@@ -3448,3 +3448,6 @@ html,body{overscroll-behavior-y:none}
 .pcfg-foot{display:flex;gap:10px;align-items:center;padding:12px 18px 16px;border-top:1px solid var(--line)}
 .pcfg-note{margin-left:auto;color:var(--sub);font-size:12.5px}
 @media (max-width:900px){ .pcfg-main{grid-template-columns:1fr;overflow:auto} .pcfg-rows{overflow:visible} }
+
+/* CH4: チェスのプロモーション選択ボタンがシートからはみ出さないようにする */
+.mbox.sheet .btns.promo .btn{min-width:0;flex:1;padding:0 6px;font-size:14px}

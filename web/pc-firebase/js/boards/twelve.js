@@ -33,7 +33,8 @@ boards.war = (b,A) => {
   ];
   for (const offset of [0,1]) {
     const i=relSeat(b,A,offset), x=offset?579:321, stock=offset?764:136;
-    const face=b.faceUp[i];
+    // 戦争(あいこ)中は場の表札が faceUp から消えるため、あいこになった札(lastRevealed)を残して見せる
+    const face=b.faceUp[i] || (b.war && !b.faceUp[0] && !b.faceUp[1] ? b.lastRevealed[i] : null);
     const rem=b.warBlindLeft[i];
     const faceHtml=face ? card(face,114,i===b.lastWinner?'hi':'','war-face-'+i) : slot(114);
     const stack=b.totalCounts[i] ? deck(b.deckCounts[i],69,'war-deck-'+i) : slot(69);
@@ -139,6 +140,7 @@ boards.hearts = (b,A) => {
   return table(html,'handtable');
 };
 
+let ginPrev=null;
 boards.ginrummy = (b,A) => {
   let html=seatAt(A,450,83,relSeat(b,A,1),b.oppCount);
   html+=at(356,237,move(A,0,deck(b.stockCount,91),'山札から引く'));
@@ -153,6 +155,20 @@ boards.ginrummy = (b,A) => {
     return b.phase==='discard'?control(face,`data-src="${c.id}"`,c.t+'を選ぶ',A.canPlay&&(A.legal.has(10+c.id)||A.legal.has(100+c.id))):face;
   }),1)}</div>`);
   if (b.me>=0) html+=at(450,402,lab('デッドウッド '+b.myDeadwood+'点'))+at(450,489,row(hand,12));
+  // GN3: ラウンドが終わった直後は、結果(ジン/ノック/アンダーカット)をカットインとパネルで見せる
+  const lr=b.lastRoundResult;
+  const lrKey=lr?`${b.roundNo}:${lr.type}:${lr.roundWinner}:${lr.pts}`:null;
+  if (lr && ginPrev && ginPrev.handle===A.handle && ginPrev.key!==lrKey && !A.reduce && !A.view.outcome) {
+    const typeName=lr.type==='gin'?'ジン':lr.type==='undercut'?'アンダーカット':'ノック';
+    const detail=lr.type==='gin'?`相手のデッドウッド ${lr.dDw}点 + 25点`
+      : lr.type==='undercut'?`デッドウッド ${lr.dDw}点 対 ${lr.kDw}点(ノックした側) + 25点`
+      : `デッドウッド ${lr.kDw}点 対 ${lr.dDw}点`;
+    html+=`<div class="cy-reveal"><div class="cy-rev-calc">${typeName}！</div><div class="cy-rev-calc"><b>${esc(A.name(lr.roundWinner))}</b> の勝ち　+${lr.pts}点</div><div>${detail}</div></div>`;
+    A.cut({ who: { name: A.name(lr.roundWinner) }, text: typeName+'!', tone: 'gold', font: 'mo', ms: 1700 });
+    A.anim(3800);
+    A.sfx('CARD_FLIP', 60);
+  }
+  ginPrev={handle:A.handle,key:lrKey};
   return table(html,'handtable');
 };
 const bird=`<svg viewBox="0 0 120 96" width="104" height="83" aria-hidden="true"><g fill="none" stroke="#e1ae65" stroke-width="1" opacity=".45"><circle cx="61" cy="44" r="31"/><circle cx="61" cy="44" r="26"/></g><path d="M8 28Q25 31 42 38L50 43Q59 41 66 47Q72 33 103 16L116 12 107 23 112 21 99 32 104 30 91 42 96 39 82 53Q73 61 67 64L60 81 56 74 52 78 52 64Q45 60 43 54L29 50 32 48 18 43 24 44 12 35 19 37Z" fill="#f0c37d"/><path d="M46 52Q44 44 48 39Q52 32 58 36L63 38 62 43 58 40Q54 39 55 45L58 50 63 54 57 59Z" fill="#fff5d9"/><path d="M59 37l7 3-4 4-1-3z" fill="#ad5a40"/><circle cx="56" cy="37.5" r="1.3" fill="#322532"/></svg>`;
@@ -176,7 +192,7 @@ boards.goita = (b,A) => {
   for(let i=0;i<4;i++){
     const seat=relSeat(b,A,i),[x,y]=places[i];
     html+=at(x,y-46,`<span class="goita-name team${seat%2}" data-public-seat="${seat}">${esc(A.name(seat))}</span>`);
-    const pairs=b.played[seat].map((p,j)=>`<div class="goita-play" data-piece="goita-${seat}-${j}">${piece(p,b,40)}<small>${j%2?'攻め':'受け'}</small></div>`);
+    const pairs=b.played[seat].map((p,j)=>`<div class="goita-play" data-piece="goita-${seat}-${j}">${piece(p,b,40)}<small>${b.playedRoles&&b.playedRoles[seat]&&b.playedRoles[seat][j]==='block'?'受け':'攻め'}</small></div>`);
     html+=at(x,y+14,row(pairs,5));
   }
   if(b.activeAttack>=0) html+=at(450,226,`<span class="attack-name">攻め <strong>${b.activeAttackName}</strong></span>`);

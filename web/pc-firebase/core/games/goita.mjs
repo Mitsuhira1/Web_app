@@ -130,6 +130,7 @@ export const GOITA_SPEC = {
         handCounts: st.hands.map((h) => h.length),
         myHand: me >= 0 && me < 4 ? st.hands[me] : [],
         played: st.played.map((pl, seat) => pl.map((x) => (x.hidden && seat !== me && !st.reason ? -1 : x.piece))),
+        playedRoles: st.played.map((pl) => pl.map((x) => x.role || 'attack')),
         lastRoundResult: st.lastRoundResult,
         pieceNames: NAMES,
         piecePts: PTS,
@@ -180,7 +181,29 @@ export const GOITA_SPEC = {
           // 受け駒を出す
           const idx = hands[p].indexOf(m);
           hands[p].splice(idx, 1);
-          played[p].push({ piece: m, hidden: false });
+          played[p].push({ piece: m, hidden: false, role: 'block' });
+          // 上がり判定 (受けで手札0枚になった時も上がり)
+          if (hands[p].length === 0) {
+            let pts = PTS[m];
+            if (kingDouble && m === 7 && played[p].length >= 2 && played[p][played[p].length - 2].piece === 7) {
+              pts = 100;
+            }
+            const team = p % 2;
+            const teamScores = s.teamScores.slice();
+            teamScores[team] += pts;
+            const lastRoundResult = { roundNo: s.roundNo, winnerSeat: p, team, lastPiece: m, pts };
+            if (teamScores[team] >= target) {
+              return attachView({
+                ...s, hands, played, teamScores, lastRoundResult, turn: -1,
+                winner: p,
+                reason: `チーム${team === 0 ? 'A(1・3番)' : 'B(2・4番)'}が${teamScores[team]}点で勝利！(上がり: ${p + 1}番・${NAMES[m]} ${pts}点)`,
+              });
+            }
+            const nextDeck = seededDeck(roundSeed(s.roundNo, teamScores));
+            const nextSt = dealRound(nextDeck, s.roundNo + 1, teamScores, p);
+            nextSt.lastRoundResult = lastRoundResult;
+            return attachView(nextSt);
+          }
           return attachView({
             ...s, hands, played, phase: 'attack', activeAttack: -1, passCount: 0,
           });
@@ -190,7 +213,7 @@ export const GOITA_SPEC = {
         const idx = hands[p].indexOf(m);
         hands[p].splice(idx, 1);
         const isFirstHidden = s.activeAttack < 0 && played[p].length % 2 === 0;
-        played[p].push({ piece: m, hidden: isFirstHidden });
+        played[p].push({ piece: m, hidden: isFirstHidden, role: 'attack' });
 
         // 上がり判定 (手札0枚)
         if (hands[p].length === 0) {

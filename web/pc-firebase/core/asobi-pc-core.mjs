@@ -38885,6 +38885,9 @@ function cardsView(st, rules, me, legal, human) {
           if (st instanceof PokerState) {
             var zones_2 = ArrayList_init_$Create$_0();
             var showAll = !(st.ew_1 == null) || st.fw_1;
+            // PO3: 結果表示中は結果に残っている手札を見せる(次の手の配札を表向きにしない)
+            var resHands = st.ew_1 == null || st.fw_1 ? null : st.ew_1.d1u_1;
+            var resFolded = st.ew_1 == null || st.fw_1 ? null : st.ew_1.e1u_1;
             var inductionVariable_13 = 0;
             var last_12 = st.lv_1;
             if (inductionVariable_13 < last_12)
@@ -38894,7 +38897,7 @@ function cardsView(st, rules, me, legal, human) {
                 if (!(p_0 === me)) {
                   var tmp_17 = cn(p_0, me, st.lv_1) + '(' + (st.uv_1[p_0] ? '\u964D\u308A' : '\u8CED\u3051' + st.vv_1[p_0]) + ')';
                   // Inline function 'kotlin.collections.map' call
-                  var this_15 = st.qv_1[p_0];
+                  var this_15 = resHands == null ? st.qv_1[p_0] : resHands[p_0];
                   // Inline function 'kotlin.collections.mapTo' call
                   var destination_18 = ArrayList_init_$Create$(this_15.length);
                   var inductionVariable_14 = 0;
@@ -38903,7 +38906,7 @@ function cardsView(st, rules, me, legal, human) {
                     var item_14 = this_15[inductionVariable_14];
                     inductionVariable_14 = inductionVariable_14 + 1 | 0;
                     // Inline function 'cardsView.<anonymous>' call
-                    var tmp$ret$63 = showAll && !st.uv_1[p_0] ? T(item_14) : new CCard('', VOID, VOID, true);
+                    var tmp$ret$63 = showAll && !(resFolded == null ? st.uv_1[p_0] : resFolded[p_0]) ? T(item_14) : new CCard('', VOID, VOID, true);
                     destination_18.i(tmp$ret$63);
                   }
                   zones_2.i(new CZone(tmp_17, destination_18));
@@ -39382,7 +39385,10 @@ function cardsView$lambda_0(it) {
 function cardsView$lambda_1($st, $me, $showAll) {
   return function (p) {
     // Inline function 'kotlin.collections.map' call
-    var this_0 = $st.qv_1[p];
+    // PO3: 結果表示中は結果に残っている手札を見せる(次の手の配札を表向きにしない)
+    var res_0 = $st.ew_1;
+    var useRes_0 = !(res_0 == null) && !$st.fw_1 && !(p === $me);
+    var this_0 = useRes_0 ? res_0.d1u_1[p] : $st.qv_1[p];
     // Inline function 'kotlin.collections.mapTo' call
     var destination = ArrayList_init_$Create$(this_0.length);
     var inductionVariable = 0;
@@ -39391,7 +39397,7 @@ function cardsView$lambda_1($st, $me, $showAll) {
       var item = this_0[inductionVariable];
       inductionVariable = inductionVariable + 1 | 0;
       // Inline function 'cardsView.<anonymous>.<anonymous>' call
-      var tmp$ret$0 = p === $me || ($showAll && !$st.uv_1[p]) ? item : -1;
+      var tmp$ret$0 = p === $me || ($showAll && !(useRes_0 ? res_0.e1u_1[p] : $st.uv_1[p])) ? item : -1;
       destination.i(tmp$ret$0);
     }
     return il(destination);
