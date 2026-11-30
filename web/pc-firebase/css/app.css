@@ -3473,3 +3473,36 @@ html,body{overscroll-behavior-y:none}
   .wolf-common .seats{flex-wrap:nowrap;overflow-x:auto}
   .wolf-common .seat{padding:4px 10px;white-space:nowrap}
 }
+
+/* マインスイーパー(PC): 上に旗・進み具合・時間の丸い枠、盤は丸い台の上、下に操作の案内(2026-11-30 ユーザーの見本。
+   共通の部品(戻る・側板・歯車)は変えない。スマホは別に決めるので、この変更は PC の幅だけ) */
+:root{--ml-teal:#C8463C;--ml-pole:#14212b;--ml-panel:transparent}
+@media (min-width:961px), (min-width:681px) and (min-height:541px){
+  :root{--ml-teal:#0e8f8a;--ml-pole:#14212b;--ml-panel:#dfe7ec;--ml-chip:#fff;--ml-chip-ink:#14212b}
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ml-teal:#3fc9c3;--ml-pole:#e9f1f5;--ml-panel:#16232c;--ml-chip:#1e2d38;--ml-chip-ink:#e6edf2}}
+  :root[data-theme="dark"]{--ml-teal:#3fc9c3;--ml-pole:#e9f1f5;--ml-panel:#16232c;--ml-chip:#1e2d38;--ml-chip-ink:#e6edf2}
+  .mine-stage{position:relative}
+  /* 上の丸い枠(戻るボタンの行の真ん中) */
+  .mine-stage .mine-foot{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:14px;padding:0;align-items:center;justify-content:center}
+  .mine-stage .mine-foot>span{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;background:var(--ml-chip);color:var(--ml-chip-ink);font-weight:900;font-size:22px;font-variant-numeric:tabular-nums;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .mine-stage .mine-foot-flag{width:26px;height:26px}
+  .mine-stage .mine-foot #mineFlags{display:none}
+  .mine-stage .mine-foot .mfp{display:inline}
+  .mine-stage .mine-foot #minePercent{display:none}
+  .mine-stage .mine-foot .sep{width:1px;height:22px;background:currentColor;opacity:.25;margin:0 2px}
+  .mine-stage .mine-foot #minePercentPc{font-size:16px;opacity:.6}
+  /* 盤: 丸い台の上に、ふくらんだ閉じたマスと、くぼんだ開いたマス */
+  .mine-stage .mine-boardwrap{margin-top:58px}
+  .mine-stage .mine-board{--cell:calc(min(calc((100cqw - 56px) / var(--mine-cols)),calc((100cqh - 36px) / var(--mine-rows))) * var(--zs,1))}
+  .mine-stage .mine-board::before{content:"";position:absolute;inset:calc(var(--cell) * -.12);border-radius:calc(var(--cell) * .3);background:var(--ml-panel);box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:-1}
+  .mine-stage .mine-cell.hidden,.mine-stage .mine-cell.flag{box-shadow:inset 0 calc(var(--cell) * .05) 0 rgba(255,255,255,.14),inset 0 calc(var(--cell) * -.06) 0 rgba(0,0,0,.22)}
+  .mine-stage .mine-cell.flag{background:color-mix(in srgb,var(--ml-hidden) 82%,#fff)}
+  /* 拡大を戻すボタン(拡大率の文字は出さない) */
+  .mine-stage .mine-zoom{right:16px;top:14px;bottom:auto;width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--ml-chip);color:var(--ml-chip-ink);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .mine-stage .mine-zoom[hidden]{display:none}
+  /* 下の操作の案内 */
+  .mine-stage .mine-legend{display:flex;flex-wrap:nowrap;justify-content:center;gap:6px 12px;padding:2px 66px 14px;color:var(--sub);font-size:clamp(10px,1.05vw,12px);font-weight:700}
+  .mine-stage .mine-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .mine-stage .mine-legend kbd{font:inherit;font-weight:800;padding:3px 8px;border-radius:7px;background:var(--ml-chip);color:var(--ml-chip-ink);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+}
+.mine-foot .mfp,.mine-legend{display:none}

@@ -41,9 +41,9 @@ const minesGame=(()=>{
  }
 
  // ---------------------------------------------------------------- 盤の描き方(対戦でも使う)
- const FLAG_SVG=c=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 18L76 36L32 54Z" fill="${c}"/><rect x="30" y="18" width="6" height="58" fill="#14212b"/><rect x="22" y="74" width="42" height="7" fill="#14212b"/></svg>`;
+ const FLAG_SVG=c=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 18L76 36L32 54Z" style="fill:${c}"/><rect x="30" y="18" width="6" height="58" style="fill:var(--ml-pole,#14212b)"/><rect x="22" y="74" width="42" height="7" style="fill:var(--ml-pole,#14212b)"/></svg>`;
  const MINE_SVG=c=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="20" fill="${c}"/>${[0,1,2,3,4,5,6,7].map(k=>{const a=k*Math.PI/4,x=Math.cos(a),y=Math.sin(a);return `<line x1="${(50+x*22).toFixed(1)}" y1="${(50+y*22).toFixed(1)}" x2="${(50+x*34).toFixed(1)}" y2="${(50+y*34).toFixed(1)}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`}).join('')}</svg>`;
- const flagColor=code=>SEAT_COLORS[Math.min(SEAT_COLORS.length-1,Math.max(0,code-20))];
+ const flagColor=code=>code===20&&!onlineMode&&S.screen==='minePlay'?'var(--ml-teal,#C8463C)':SEAT_COLORS[Math.min(SEAT_COLORS.length-1,Math.max(0,code-20))];
  const kindOf=code=>code===9?'hidden':code>=20?'flag':code===11||code===12?'mine':'open';
  // anim: [種類, 遅れ(ms), 外した旗の色]
  function cellHtml(code,i,o,anim){
@@ -104,7 +104,7 @@ const minesGame=(()=>{
   const mx=Math.max(0,(bd.offsetWidth*k-wrap.clientWidth)/2+8),my=Math.max(0,(bd.offsetHeight*k-wrap.clientHeight)/2+8);
   Z.x=Math.max(-mx,Math.min(mx,Z.x));Z.y=Math.max(-my,Math.min(my,Z.y));
   bd.style.transform=Z.s===1&&k===1?'':`translate(calc(-50% + ${Z.x}px),calc(-50% + ${Z.y}px))${Math.abs(k-1)>.001?` scale(${k.toFixed(4)})`:''}`;
-  const lab=wrap.querySelector('.mine-zoom');if(lab){lab.hidden=Z.s<=1.01;lab.textContent='×'+Z.s.toFixed(1);}
+  const lab=wrap.querySelector('.mine-zoom');if(lab)lab.hidden=Z.s<=1.01;
  }
  // ホイール(トラックパッド)は止まってから並べ直す
  function commitSoon(){clearTimeout(commitTimer);commitTimer=setTimeout(()=>applyZoom(false),160);}
@@ -113,7 +113,7 @@ const minesGame=(()=>{
   s1=Math.max(1,Math.min(MAX_SCALE,s1));const k=s1/Z.s;Z.x=px-(px-Z.x)*k;Z.y=py-(py-Z.y)*k;Z.s=s1;if(s1===1){Z.x=0;Z.y=0;}applyZoom(true);commitSoon();
  }
  // 盤の枠に操作を付ける。onLong(マスの要素) は長押し(旗)。
- function mountZoom(onLong){
+ function mountZoom(onLong,onChord){
   const wrap=$('.mine-boardwrap');if(!wrap)return;
   applyZoom();
   if(wrap._zoom)return;wrap._zoom=true;
@@ -127,10 +127,24 @@ const minesGame=(()=>{
    return cx>=0&&cx<cols&&cy>=0&&cy<rows?cells[cy*cols+cx]:null;
   };
   wrap.addEventListener('wheel',e=>{
-   if(e.ctrlKey){e.preventDefault();const [px,py]=rel(e.clientX,e.clientY);zoomAt(Z.s*Math.exp(-Math.max(-50,Math.min(50,e.deltaY))*.01),px,py);}
-   else if(Z.s>1){e.preventDefault();Z.x-=e.deltaX;Z.y-=e.deltaY;applyZoom(true);}
+   // ホイール(ctrl+ホイール・トラックパッドのつまみも同じ)で拡大・縮小。動かす時はドラッグ
+   e.preventDefault();const [px,py]=rel(e.clientX,e.clientY);zoomAt(Z.s*Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*(e.ctrlKey?.01:.0018)),px,py);
   },{passive:false});
   wrap.addEventListener('gesturestart',e=>e.preventDefault());
+  // まとめて開く: 数字を中クリック / 左右のボタンを同時に押す(押している間に出る「開く」「旗」は打ち消す)
+  if(onChord){
+   let hold=0,holdTimer=0;
+   const chordCell=e=>{const c=cellAt(e.clientX,e.clientY,e.target);if(c&&!c.disabled&&/^[1-8]$/.test(c.dataset.code||''))onChord(c);};
+   wrap.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='mouse')return;
+    if(e.button===1){e.preventDefault();chordCell(e);return;}
+    if(e.buttons===3){hold=1;clearTimeout(holdTimer);chordCell(e);}
+   });
+   wrap.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
+   addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&hold&&!e.buttons){clearTimeout(holdTimer);holdTimer=setTimeout(()=>{hold=0;},80);}});
+   const cancel=e=>{if(hold){e.stopPropagation();e.preventDefault();}};
+   wrap.addEventListener('click',cancel,true);wrap.addEventListener('contextmenu',cancel,true);
+  }
   const pts=new Map();let pinch=null,drag=null,timer=0;
   const clearLong=()=>{clearTimeout(timer);timer=0;};
   const move=e=>{
@@ -224,6 +238,12 @@ const minesGame=(()=>{
  const boardStatus = () => ({playing:'安全なマスを開いてください',won:'クリア！',lost:'地雷を踏みました'})[board.status];
  const codes=()=>board.opened.map((_,i)=>board.code(i));
  const paintOpts=()=>({attr:'data-mine-cell',cols:board.w,origin:performance.now()-lastTap.at<800?lastTap.cell:-1});
+ const ZOOM_RESET_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+ // 下の操作の案内(PC のみ。スマホは CSS で隠す)。左右の入れ替えの設定に合わせる
+ function legendHtml(){
+  const sw=personal.swapButtons,k=t=>`<kbd>${t}</kbd>`;
+  return `<div class="mine-legend" aria-hidden="true"><span>${k(sw?'右クリック':'左クリック')}開く</span><span>${k(sw?'左クリック':'右クリック')}旗</span><span>${k('数字を中クリック / 左右同時')}まとめて開く</span><span>${k('ホイール')}拡大・縮小(6倍まで)</span><span>${k('ドラッグ')}移動</span></div>`;
+ }
  function playHtml() {
   if (!board) return '';
   const members = onlineMode ? activeMembers() : [{slot:0,name:meName()}];
@@ -234,18 +254,21 @@ const minesGame=(()=>{
   const side = playSide({seats,status:`<div class="status" id="mineStatus">${boardStatus()}</div>`,actions,on:onlineMode,content});
   return `<div class="screen fit"><div class="stage mine-stage">
     ${playHeader('マインスイーパー',onlineMode?'みんなで遊ぶ・協力':'ひとりで遊ぶ','data-mine-exit')}
-    <div class="mine-boardwrap" style="--mine-cols:${board.w};--mine-rows:${board.h}"><div id="boardwrap" class="mine-board">${codes().map((c,i)=>cellHtml(c,i,paintOpts())).join('')}</div><button class="mine-zoom" data-mine-zoomreset hidden aria-label="拡大を戻す"></button><div class="mine-gen" id="mineGen" hidden>運任せのない盤面を作っています…</div></div>
-    <div class="mine-foot"><span>${FLAG_SVG(SEAT_COLORS[0]).replace('<svg','<svg class="mine-foot-flag"')} <b id="mineFlags">${board.mines-board.flags.filter(Boolean).length}</b></span><span id="mineTime">${fmtTime(board.status==='playing'&&started?performance.now()-started:elapsed)}</span><span id="minePercent">${board.percent}%</span></div>
+    <div class="mine-boardwrap" style="--mine-cols:${board.w};--mine-rows:${board.h}"><div id="boardwrap" class="mine-board">${codes().map((c,i)=>cellHtml(c,i,paintOpts())).join('')}</div><button class="mine-zoom" data-mine-zoomreset hidden aria-label="拡大を戻す">${ZOOM_RESET_SVG}</button><div class="mine-gen" id="mineGen" hidden>運任せのない盤面を作っています…</div></div>
+    <div class="mine-foot"><span class="mf-flags">${FLAG_SVG('var(--ml-teal,'+SEAT_COLORS[0]+')').replace('<svg','<svg class="mine-foot-flag"')} <b id="mineFlags">${board.mines-board.flags.filter(Boolean).length}</b><b class="mfp" id="mineFlagsPc">${board.flags.filter(Boolean).length}/${board.mines}</b><i class="mfp sep"></i><span class="mfp" id="minePercentPc">${board.percent}%</span></span><span id="mineTime">${fmtTime(board.status==='playing'&&started?performance.now()-started:elapsed)}</span><span id="minePercent">${board.percent}%</span></div>
     <div class="mine-tapseg">${tap}</div>
+    ${legendHtml()}
     ${playGear()}<div class="cutlayer" id="cutlayer"></div>${extraResultLayer(res&&performance.now()>=resAt?res:null)}</div>${side}</div>`;
  }
- function mounted(){if(S.screen!=='minePlay'||!board)return;const el=$('#boardwrap.mine-board');if(el){el._codes=codes();el._fog=false;el._dis=false;}mountZoom(cell=>move(+cell.dataset.mineCell,true));}
+ function mounted(){if(S.screen!=='minePlay'||!board)return;const el=$('#boardwrap.mine-board');if(el){el._codes=codes();el._fog=false;el._dis=false;}mountZoom(cell=>move(+cell.dataset.mineCell,true),cell=>move(+cell.dataset.mineCell,false));}
  function redraw(){
   if(S.screen!=='minePlay'||!board)return;
   paint($('#boardwrap.mine-board'),codes(),paintOpts());
   const undoButton=$('[data-mine-undo]');if(undoButton)undoButton.hidden=board.status!=='lost';
   const status=$('#mineStatus');if(status)status.textContent=boardStatus();
   const f=document.getElementById('mineFlags');if(f)f.textContent=board.mines-board.flags.filter(Boolean).length;
+  const fp=document.getElementById('mineFlagsPc');if(fp)fp.textContent=board.flags.filter(Boolean).length+'/'+board.mines;
+  const pp=document.getElementById('minePercentPc');if(pp)pp.textContent=board.percent+'%';
   const p=document.getElementById('minePercent');if(p)p.textContent=board.percent+'%';
   const sp=document.getElementById('mineSidePercent');if(sp)sp.textContent=board.percent+'%';
   tick();
@@ -309,5 +332,5 @@ const minesGame=(()=>{
   if(pauseMark){if(started)started+=performance.now()-pauseMark;pauseMark=0;}
   if(board.status==='playing'&&started)tick();
  },250);
- return{setup,setupHtml,setMode,start,playHtml,mounted,move,exit,personal,personalOptions,setPersonal,remote,actionFromGuest,requestUndo,stop,Board,LEVELS,paint,cellHtml,mountZoom,resetZoom,resetZoomState:()=>{Z.s=1;Z.x=0;Z.y=0;},longPressedRecently:()=>performance.now()-lastLong<900,get level(){return level},set level(v){if(Object.hasOwn(LEVELS,v)){level=v;store.set('mineCoopLevel',v);}},get flagMode(){return flagMode},set flagMode(v){flagMode=!!v},get board(){return board}};
+ return{ZOOM_RESET_SVG,setup,setupHtml,setMode,start,playHtml,mounted,move,exit,personal,personalOptions,setPersonal,remote,actionFromGuest,requestUndo,stop,Board,LEVELS,paint,cellHtml,mountZoom,resetZoom,resetZoomState:()=>{Z.s=1;Z.x=0;Z.y=0;},longPressedRecently:()=>performance.now()-lastLong<900,get level(){return level},set level(v){if(Object.hasOwn(LEVELS,v)){level=v;store.set('mineCoopLevel',v);}},get flagMode(){return flagMode},set flagMode(v){flagMode=!!v},get board(){return board}};
 })();

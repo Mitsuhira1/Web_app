@@ -227,7 +227,7 @@ const mineVersus = (() => {
       actions:ruleButton('mine'),on:true,content:'<div id="duelTools"></div>'});
     return `<div class="screen fit"><div class="stage mine-duel">
       ${playHeader('マインスイーパー','みんなで遊ぶ・対戦','data-extra-exit')}
-      <div class="mine-boardwrap" style="--mine-cols:${level(state.level).w};--mine-rows:${level(state.level).h}"><div class="mine-board" id="duelBoard"></div><button class="mine-zoom" data-mine-zoomreset hidden aria-label="拡大を戻す"></button></div>
+      <div class="mine-boardwrap" style="--mine-cols:${level(state.level).w};--mine-rows:${level(state.level).h}"><div class="mine-board" id="duelBoard"></div><button class="mine-zoom" data-mine-zoomreset hidden aria-label="拡大を戻す">${minesGame.ZOOM_RESET_SVG}</button></div>
       <div class="mine-foot" id="duelInfo"></div>${playGear()}<div class="cutlayer" id="cutlayer"></div>${extraResultLayer(resultFor===state.id&&state.finish?resultBox(state):null)}</div>${side}</div>`;
   }
   // 終わった後の画面(順位・タイム、もう一度・部屋に戻る)
