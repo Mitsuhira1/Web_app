@@ -1260,9 +1260,29 @@ const BK_NAMES = ['青', '黄', '赤', '緑'];
 // 場面の中の位置(PC は 900×560、スマホは 560×780)。手元の 21 個の枠は PC が 3 列×7 段、スマホが 7 列×3 段
 const BK_GEO = {
   pc: { W: 900, H: 560, frame: 480, pad: 9, bcx: 274, bcy: 280, colX: 542, colY: 40, cols: 3, slotW: 104, slotH: 58, gap: 6, icon: 11 },
-  mob: { W: 560, H: 780, frame: 528, pad: 8, bcx: 280, bcy: 278, colX: 16, colY: 556, cols: 7, slotW: 70, slotH: 56, gap: 6, icon: 9 },
+  mob: { W: 560, H: 780, frame: 528, pad: 8, bcx: 280, bcy: 278, colX: 16, colY: 556, colW: 528, cols: 7, slotW: 70, slotH: 56, gap: 6, icon: 9 },
 };
 let bkZoom = { z: 1, x: 0, y: 0, handle: null }, bkDraggedAt = 0;
+// スマホ: 盤の下の空きが無駄にならないよう、置ける場所(#boardwrap)の縦横比に合わせて場面を縦に伸ばし、
+// 手元の枠を大きくする。縦に余裕がある時は 6 列×4 段(正方形に近い枠)、ない時は 7 列×3 段
+function bkMobGeo() {
+  const G = Object.assign({}, BK_GEO.mob);
+  const wrap = document.getElementById('boardwrap');
+  if (wrap && wrap.clientWidth > 40 && wrap.clientHeight > 40) G.H = clamp(Math.round(G.W * (wrap.clientHeight - 10) / (wrap.clientWidth - 10)), 780, 1000);
+  const top = G.colY + 36, avail = G.H - top - 14; // 見出しの下から、卓の下の余白まで
+  const plan = (cols) => {
+    const rows = Math.ceil(21 / cols), w = Math.floor((G.colW - G.gap * (cols - 1)) / cols);
+    const h = Math.min(Math.floor(w * 1.05), Math.floor((avail - G.gap * (rows - 1)) / rows));
+    return { cols, w, h, size: Math.min(w, h) };
+  };
+  const best = [plan(7), plan(6)].sort((a, z) => z.size - a.size)[0];
+  G.cols = best.cols; G.slotW = best.w; G.slotH = best.h;
+  G.icon = clamp(Math.floor((best.size - 10) / 5), 8, 13);
+  // 枠が場面の下まで届かない時は、場面をその分だけ縮める(下に空きを作らない)
+  const rows = Math.ceil(21 / G.cols);
+  G.H = Math.min(G.H, top + rows * G.slotH + (rows - 1) * G.gap + 14);
+  return G;
+}
 // 1 マス(駒の色・上の光)。k は色の番号
 const bkCell = (x, y, s, k, gloss = true) => {
   const r = Math.max(2, s * .17);
@@ -1282,18 +1302,18 @@ function renderBlokus(b, A) {
   prep(A);
   const NC = window.__nineCore && window.__nineCore.blokus;
   const myTurn = !b.finished && b.currentSeat === b.me && A.view.human;
-  // 共通のプレイヤー一覧に、色と残りマス(大きな数字)をまとめて出す(盤の中には別の札を作らない)
+  // 共通のプレイヤー一覧に、色の印と残りマス(大きな数字)をまとめて出す(色は見て分かるので名前は書かない。盤の中には別の札を作らない)
   A.strip(A.view.seats.map((_, i) => {
     const cols = b.seatOfColor.map((s, c) => s === i ? c : -1).filter((c) => c >= 0);
     const left = cols.reduce((t, c) => t + b.remainingCells[c], 0);
-    const tag = cols.map((c) => `<i class="bk-plsw k${c}"></i>${BK_NAMES[c]}`).join(' ');
+    const tag = cols.map((c) => `<i class="bk-plsw k${c}" aria-label="${BK_NAMES[c]}"></i>`).join('');
     return `<div class="pl${A.view.toMove === i && !A.view.outcome ? ' turn' : ''}">${avFor(A, b, i)}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${tag}</span></span><b class="num">${left}<small>マス</small></b></div>`;
   }).join(''));
   A.round('');
   // 手番は上のプレイヤーの札と盤の中の残りマスの札で分かるので、側板の下には何も出さない(空の枠も CSS で隠す)
   A.side('');
   const mob = isMob();
-  const G = mob ? BK_GEO.mob : BK_GEO.pc;
+  const G = mob ? bkMobGeo() : BK_GEO.pc;
   const size = b.boardSize;
   if (bkZoom.handle !== A.handle) bkZoom = { z: 1, x: 0, y: 0, handle: A.handle };
   // 合法手をピース・向きごとに整理
