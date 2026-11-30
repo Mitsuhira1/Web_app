@@ -1255,21 +1255,65 @@ function t6MobileRender(b, A) {
 window.RENDER.take6 = renderTake6;
 
 // ================================================================ ブロックス
-const BK_COLORS = ['#2E6BD8', '#F2B705', '#D8402E', '#2FA84F'];
+// 色は CSS の変数(--bk-c0〜3)で塗る。ライト/ダークはアプリの設定(テーマ)に合わせて CSS が切り替える。
 const BK_NAMES = ['青', '黄', '赤', '緑'];
+// 場面の中の位置(PC は 900×560、スマホは 560×780)。手元の 21 個の枠は PC が 3 列×7 段、スマホが 7 列×3 段
+const BK_GEO = {
+  pc: { W: 900, H: 560, frame: 480, pad: 9, bcx: 274, bcy: 280, colX: 542, colY: 40, cols: 3, slotW: 104, slotH: 58, gap: 6, icon: 11 },
+  mob: { W: 560, H: 780, frame: 528, pad: 8, bcx: 280, bcy: 278, colX: 16, colY: 556, colW: 528, cols: 7, slotW: 70, slotH: 56, gap: 6, icon: 9 },
+};
 let bkZoom = { z: 1, x: 0, y: 0, handle: null }, bkDraggedAt = 0;
+// スマホ: 盤の下の空きが無駄にならないよう、置ける場所(#boardwrap)の縦横比に合わせて場面を縦に伸ばし、
+// 手元の枠を大きくする。縦に余裕がある時は 6 列×4 段(正方形に近い枠)、ない時は 7 列×3 段
+function bkMobGeo() {
+  const G = Object.assign({}, BK_GEO.mob);
+  const wrap = document.getElementById('boardwrap');
+  if (wrap && wrap.clientWidth > 40 && wrap.clientHeight > 40) G.H = clamp(Math.round(G.W * (wrap.clientHeight - 10) / (wrap.clientWidth - 10)), 780, 1000);
+  const top = G.colY + 36, avail = G.H - top - 14; // 見出しの下から、卓の下の余白まで
+  const plan = (cols) => {
+    const rows = Math.ceil(21 / cols), w = Math.floor((G.colW - G.gap * (cols - 1)) / cols);
+    const h = Math.min(Math.floor(w * 1.05), Math.floor((avail - G.gap * (rows - 1)) / rows));
+    return { cols, w, h, size: Math.min(w, h) };
+  };
+  const best = [plan(7), plan(6)].sort((a, z) => z.size - a.size)[0];
+  G.cols = best.cols; G.slotW = best.w; G.slotH = best.h;
+  G.icon = clamp(Math.floor((best.size - 10) / 5), 8, 13);
+  // 枠が場面の下まで届かない時は、場面をその分だけ縮める(下に空きを作らない)
+  const rows = Math.ceil(21 / G.cols);
+  G.H = Math.min(G.H, top + rows * G.slotH + (rows - 1) * G.gap + 14);
+  return G;
+}
+// 1 マス(駒の色・上の光)。k は色の番号
+const bkCell = (x, y, s, k, gloss = true) => {
+  const r = Math.max(2, s * .17);
+  return `<rect class="k${k}" x="${(x + .9).toFixed(1)}" y="${(y + .9).toFixed(1)}" width="${(s - 1.8).toFixed(1)}" height="${(s - 1.8).toFixed(1)}" rx="${r.toFixed(1)}"/>` +
+    (gloss ? `<rect class="bk-gloss" x="${(x + s * .2).toFixed(1)}" y="${(y + s * .16).toFixed(1)}" width="${(s * .36).toFixed(1)}" height="${(s * .13).toFixed(1)}" rx="${(s * .065).toFixed(1)}"/>` : '');
+};
+// ピースの絵(bw×bh の中に、cs の大きさのマスで中央に置く。入らない時はマスを小さくする)
+const bkShapeSvg = (shape, cs, bw, bh, k) => {
+  const w = Math.max(...shape.map((c) => c[0])) + 1, h = Math.max(...shape.map((c) => c[1])) + 1;
+  cs = Math.min(cs, bw / w, bh / h);
+  const ox = (bw - w * cs) / 2, oy = (bh - h * cs) / 2;
+  return `<svg class="bk-shape" viewBox="0 0 ${bw} ${bh}" width="${bw}" height="${bh}" aria-hidden="true">${shape.map(([x, y]) => bkCell(ox + x * cs, oy + y * cs, cs, k, cs >= 10)).join('')}</svg>`;
+};
+// 選んだピースの枠の角に出す「もう一度押すと回る」の印
+const BK_ROT_ICON = `<svg class="bk-rot" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20.5 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function renderBlokus(b, A) {
   prep(A);
   const NC = window.__nineCore && window.__nineCore.blokus;
-  const me = Math.max(0, b.me);
   const myTurn = !b.finished && b.currentSeat === b.me && A.view.human;
-  strip(A, b, (i) => {
+  // 共通のプレイヤー一覧に、色の印と残りマス(大きな数字)をまとめて出す(色は見て分かるので名前は書かない。盤の中には別の札を作らない)
+  A.strip(A.view.seats.map((_, i) => {
     const cols = b.seatOfColor.map((s, c) => s === i ? c : -1).filter((c) => c >= 0);
-    return cols.map((c) => `${BK_NAMES[c]} 残り ${b.remainingCells[c]} マス`).join(' ・ ');
-  });
+    const left = cols.reduce((t, c) => t + b.remainingCells[c], 0);
+    const tag = cols.map((c) => `<i class="bk-plsw k${c}" aria-label="${BK_NAMES[c]}"></i>`).join('');
+    return `<div class="pl${A.view.toMove === i && !A.view.outcome ? ' turn' : ''}">${avFor(A, b, i)}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${tag}</span></span><b class="num">${left}<small>マス</small></b></div>`;
+  }).join(''));
   A.round('');
-  A.side(`<div class="kv"><span>手番</span><b>${b.finished ? '終了' : `${BK_NAMES[b.currentColor]}(${esc(A.name(b.currentSeat))})`}</b></div>`);
+  // 手番は上のプレイヤーの札と盤の中の残りマスの札で分かるので、側板の下には何も出さない(空の枠も CSS で隠す)
+  A.side('');
   const mob = isMob();
+  const G = mob ? bkMobGeo() : BK_GEO.pc;
   const size = b.boardSize;
   if (bkZoom.handle !== A.handle) bkZoom = { z: 1, x: 0, y: 0, handle: A.handle };
   // 合法手をピース・向きごとに整理
@@ -1285,55 +1329,67 @@ function renderBlokus(b, A) {
     }
   }
   const myColor = b.currentColor;
-  // トレイは「自分の色」のピースを見せる(自分の番なら現在の色、それ以外は自分の最初の色)
-  const trayColor = b.me >= 0 ? (b.seatOfColor[myColor] === b.me ? myColor : b.seatOfColor.indexOf(b.me)) : myColor;
-  const remaining = b.me >= 0 ? (b.remaining[myTurn ? myColor : trayColor] || []) : [];
+  // 手元のピースは「自分の色」(自分の番なら今の色、それ以外は自分の最初の色)
+  const trayColor = b.me >= 0 ? (myTurn ? myColor : (b.seatOfColor[myColor] === b.me ? myColor : b.seatOfColor.indexOf(b.me))) : -1;
+  const remaining = trayColor >= 0 ? (b.remaining[trayColor] || []) : [];
   const selOk = A.sel && A.sel.kind === 'blokus' && A.sel.moves === A.view.moves;
-  let selPiece = selOk ? A.sel.piece : remaining.find((p) => byPiece.has(p));
+  let selPiece = selOk && remaining.includes(A.sel.piece) ? A.sel.piece : remaining.find((p) => byPiece.has(p));
   if (selPiece == null) selPiece = remaining[0];
   let selOri = selOk && A.sel.piece === selPiece ? A.sel.ori : (byPiece.get(selPiece) ? Math.min(...byPiece.get(selPiece).keys()) : 0);
   if (byPiece.get(selPiece) && !byPiece.get(selPiece).has(selOri)) selOri = Math.min(...byPiece.get(selPiece).keys());
-  const boardPx = mob ? 524 : 452;
+  const canRotate = myTurn && selPiece != null && byPiece.get(selPiece) && byPiece.get(selPiece).size > 1;
+  const rotate = () => {
+    if (!canRotate) return;
+    const oris = [...byPiece.get(selPiece).keys()].sort((a, z) => a - z);
+    A.sel = { kind: 'blokus', moves: A.view.moves, piece: selPiece, ori: oris[(oris.indexOf(selOri) + 1) % oris.length] };
+    A.redraw();
+  };
+  const boardPx = G.frame - G.pad * 2;
   const cell = boardPx / size;
-  const bx = mob ? 18 : 26, by = mob ? 40 : 52;
-  // 盤面 SVG
+  const sq = (x, y, extra = '') => `<rect x="${(x * cell + .9).toFixed(1)}" y="${(y * cell + .9).toFixed(1)}" width="${(cell - 1.8).toFixed(1)}" height="${(cell - 1.8).toFixed(1)}" rx="${Math.max(2, cell * .17).toFixed(1)}"${extra}/>`;
+  // 置かれたマス
   let cellsSvg = '';
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const v = b.board[y * size + x];
-    if (v >= 0) cellsSvg += `<rect x="${(x * cell + 1).toFixed(1)}" y="${(y * cell + 1).toFixed(1)}" width="${(cell - 2).toFixed(1)}" height="${(cell - 2).toFixed(1)}" rx="${Math.max(2, cell * .18)}" fill="${BK_COLORS[v]}"/>`;
+    if (v >= 0) cellsSvg += bkCell(x * cell, y * cell, cell, v);
   }
-  // 開始角マーカー
+  // 開始の角(まだ置いていない色だけ)
   const corners = [[0, 0], [size - 1, 0], [size - 1, size - 1], [0, size - 1]];
   let cornerSvg = '';
-  corners.forEach(([x, y], c) => { if (c < b.colorCount) cornerSvg += `<rect class="bk-corner" x="${(x * cell + cell * .22).toFixed(1)}" y="${(y * cell + cell * .22).toFixed(1)}" width="${(cell * .56).toFixed(1)}" height="${(cell * .56).toFixed(1)}" fill="none" stroke="${BK_COLORS[c]}" stroke-width="2" opacity=".65"/>`; });
-  // 直前に置かれたピースの光(他のプレイヤーが置いた時は、集中線も添えて目立たせる)
+  corners.forEach(([x, y], c) => {
+    if (c < b.colorCount && b.board[y * size + x] < 0) cornerSvg += `<rect class="bk-corner k${c}" x="${(x * cell + cell * .24).toFixed(1)}" y="${(y * cell + cell * .24).toFixed(1)}" width="${(cell * .52).toFixed(1)}" height="${(cell * .52).toFixed(1)}" rx="${(cell * .12).toFixed(1)}"/>`;
+  });
+  // 直前に置かれたピースの光(ほかの人が置いた時は、集中線も添える)
   let lastSvg = '';
   if (b.lastAction && b.lastAction.type === 'place') {
-    lastSvg = b.lastAction.cells.map((idx) => { const x = idx % size, y = Math.floor(idx / size); return `<rect x="${(x * cell + 1).toFixed(1)}" y="${(y * cell + 1).toFixed(1)}" width="${(cell - 2).toFixed(1)}" height="${(cell - 2).toFixed(1)}" rx="${Math.max(2, cell * .18)}" fill="none" stroke="#F5B921" stroke-width="6" opacity=".28"/><rect x="${(x * cell + 1).toFixed(1)}" y="${(y * cell + 1).toFixed(1)}" width="${(cell - 2).toFixed(1)}" height="${(cell - 2).toFixed(1)}" rx="${Math.max(2, cell * .18)}" fill="none" stroke="#E8A90C" stroke-width="2.2" class="bk-last"/>`; }).join('');
+    lastSvg = b.lastAction.cells.map((idx) => sq(idx % size, Math.floor(idx / size), ' class="bk-last"')).join('');
     if (b.lastAction.seat !== b.me && b.lastAction.cells.length) {
       const xs = b.lastAction.cells.map((idx) => idx % size), ys = b.lastAction.cells.map((idx) => Math.floor(idx / size));
       const x0 = Math.min(...xs) * cell, y0 = Math.min(...ys) * cell, x1 = (Math.max(...xs) + 1) * cell, y1 = (Math.max(...ys) + 1) * cell;
       const g = cell * 0.16, L = cell * 0.5, dg = L * 0.7, mx = (x0 + x1) / 2, my2 = (y0 + y1) / 2;
       const ln = (a, b2, c, d2) => `<line x1="${a.toFixed(1)}" y1="${b2.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d2.toFixed(1)}"/>`;
-      lastSvg += `<g class="bk-focus" stroke="#C07F13" stroke-width="${Math.max(2, cell * 0.09)}" stroke-linecap="round">` +
+      lastSvg += `<g class="bk-focus" stroke-width="${Math.max(2, cell * 0.09).toFixed(1)}" stroke-linecap="round">` +
         ln(x0 - g, y0 - g, x0 - g - dg, y0 - g - dg) + ln(x1 + g, y0 - g, x1 + g + dg, y0 - g - dg) +
         ln(x1 + g, y1 + g, x1 + g + dg, y1 + g + dg) + ln(x0 - g, y1 + g, x0 - g - dg, y1 + g + dg) +
         ln(mx, y0 - g, mx, y0 - g - L) + ln(mx, y1 + g, mx, y1 + g + L) +
         ln(x0 - g, my2, x0 - g - L, my2) + ln(x1 + g, my2, x1 + g + L, my2) + '</g>';
     }
   }
-  // ゴースト(選択中ピースの置ける場所)
+  // 選んだピースの置ける場所。見える印は「どこかの置き方で埋まるマス」を同じ濃さで 1 回だけ描き
+  // (置き方ごとに重ねると、重なった所だけ濃くなるため)、押す・乗せるための透明な置き方を上に重ねる
   let ghostSvg = '';
   if (NC && myTurn && selPiece != null && byPiece.get(selPiece) && byPiece.get(selPiece).get(selOri)) {
-    const oris = NC.orientationsFor(selPiece);
-    const shape = oris[selOri] || oris[0];
+    const shape = NC.orientationsFor(selPiece)[selOri] || NC.orientationsFor(selPiece)[0];
+    const marked = new Set();
+    let hits = '';
     for (const pl of byPiece.get(selPiece).get(selOri)) {
-      ghostSvg += `<g data-m="${pl.move}" class="bk-ghost" tabindex="-1">${shape.map(([dx, dy]) =>
-        `<rect x="${((pl.x + dx) * cell + 1).toFixed(1)}" y="${((pl.y + dy) * cell + 1).toFixed(1)}" width="${(cell - 2).toFixed(1)}" height="${(cell - 2).toFixed(1)}" rx="${Math.max(2, cell * .18)}" fill="${BK_COLORS[myColor]}" fill-opacity=".38" stroke="${BK_COLORS[myColor]}" stroke-width="1.6"/>`).join('')}</g>`;
+      shape.forEach(([dx, dy]) => marked.add((pl.y + dy) * size + pl.x + dx));
+      hits += `<g data-m="${pl.move}" class="bk-ghost k${myColor}" tabindex="-1">${shape.map(([dx, dy]) => sq(pl.x + dx, pl.y + dy)).join('')}</g>`;
     }
+    ghostSvg = `<g class="bk-cand k${myColor}">${[...marked].map((i) => sq(i % size, Math.floor(i / size))).join('')}</g>${hits}`;
   }
-  const gridLines = `<path class="bk-gridlines" d="${Array.from({ length: size + 1 }, (_, i) => `M${(i * cell).toFixed(1)} 0V${boardPx}M0 ${(i * cell).toFixed(1)}H${boardPx}`).join('')}" stroke="#D5C8A6" stroke-width="1"/>`;
-  // 相手の手番: CPUカーソルが「置く先」だけを指せるよう、合法手の置き場所に透明な目印を置く(ピース選びは見せない)
+  const gridLines = `<path class="bk-gridlines" d="${Array.from({ length: size + 1 }, (_, i) => `M${(i * cell).toFixed(1)} 0V${boardPx}M0 ${(i * cell).toFixed(1)}H${boardPx}`).join('')}"/>`;
+  // 相手の手番: CPU のカーソルが「置く先」だけを指せるよう、合法手の置き場所に透明な目印を置く(ピース選びは見せない)
   let aimSvg = '';
   if (NC && !myTurn && !b.finished && A.view.legal) {
     for (const m of A.view.legal) {
@@ -1341,74 +1397,67 @@ function renderBlokus(b, A) {
       const d = NC.decodeBlokusMove(m, size);
       const oris = NC.orientationsFor(d.pieceIdx);
       const shape = oris[d.oriIdx] || oris[0];
-      aimSvg += `<g data-m="${m}" class="bk-aim">${shape.map(([dx, dy]) => `<rect x="${((d.x + dx) * cell + 1).toFixed(1)}" y="${((d.y + dy) * cell + 1).toFixed(1)}" width="${(cell - 2).toFixed(1)}" height="${(cell - 2).toFixed(1)}"/>`).join('')}</g>`;
+      aimSvg += `<g data-m="${m}" class="bk-aim">${shape.map(([dx, dy]) => sq(d.x + dx, d.y + dy)).join('')}</g>`;
     }
   }
-  const gridSvg = `<svg class="bk-svg" viewBox="0 0 ${boardPx} ${boardPx}" width="${boardPx}" height="${boardPx}"><rect class="bk-bgrect" width="${boardPx}" height="${boardPx}" fill="#EFE7D2"/>${gridLines}${cellsSvg}${cornerSvg}${lastSvg}${ghostSvg}${aimSvg}</svg>`;
-  let html = `<div class="nine-table bk-table pc"></div>`;
-  html += `<div class="bk-clip">${at(bx + boardPx / 2, by + boardPx / 2, `<div class="bk-board" style="transform:translate(${bkZoom.x}px,${bkZoom.y}px) scale(${bkZoom.z})">${gridSvg}</div>`)}</div>`;
-  // トレイ
-  if (NC && b.me >= 0 && !b.finished) {
-    const shownColor = myTurn ? myColor : trayColor;
-    const oris0 = (p) => NC.orientationsFor(p)[0];
-    const pieceIcon = (p, cs) => {
-      const shape = oris0(p);
-      const w = Math.max(...shape.map((c) => c[0])) + 1, h = Math.max(...shape.map((c) => c[1])) + 1;
-      const ox = (5 - w) / 2 * cs, oy = (5 - h) / 2 * cs;
-      return `<svg viewBox="0 0 ${5 * cs} ${5 * cs}" width="${5 * cs}" height="${5 * cs}">${shape.map(([x, y]) => `<rect x="${ox + x * cs + .5}" y="${oy + y * cs + .5}" width="${cs - 1}" height="${cs - 1}" rx="2" fill="${BK_COLORS[shownColor]}"/>`).join('')}</svg>`;
-    };
-    const tray = remaining.map((p) => {
-      const can = byPiece.has(p);
-      const inner = pieceIcon(p, mob ? 6 : 8);
-      return myTurn ? control(inner, `data-bkpiece="${p}"`, `ピース ${p + 1}${can ? '' : '(置けません)'}`, true, `bk-piece${p === selPiece ? ' sel' : ''}${can ? '' : ' cannot'}`)
-        : `<span class="bk-piece">${inner}</span>`;
+  const boardSvg = `<svg class="bk-svg" viewBox="0 0 ${boardPx} ${boardPx}" width="${boardPx}" height="${boardPx}"><rect class="bk-bgrect" width="${boardPx}" height="${boardPx}"/>${gridLines}${cornerSvg}${cellsSvg}${lastSvg}${ghostSvg}${aimSvg}</svg>`;
+  let html = `<div class="bk-table${mob ? ' mob' : ''}"></div>`;
+  html += `<div class="bk-clip">${at(G.bcx, G.bcy, `<div class="bk-board" style="width:${G.frame}px;height:${G.frame}px;padding:${G.pad}px;transform:translate(${bkZoom.x}px,${bkZoom.y}px) scale(${bkZoom.z})">${boardSvg}</div>`)}</div>`;
+  // 手元のピース: 21 個の枠は常に同じ場所・同じ大きさ(置いたピースの枠は薄い影だけ残す)
+  if (NC && trayColor >= 0) {
+    const bw = G.slotW - 8, bh = G.slotH - 8;
+    const rest = new Set(remaining);
+    const stuck = myTurn && A.canPlay && A.legal.has(NC.BLOKUS_MOVE_PASS);
+    const slots = Array.from({ length: 21 }, (_, p) => {
+      if (!rest.has(p)) return `<span class="bk-slot used">${bkShapeSvg(NC.orientationsFor(p)[0], G.icon, bw, bh, trayColor)}</span>`;
+      const can = byPiece.has(p), sel = p === selPiece && myTurn && !stuck;
+      // 選んだピースは今の向きで見せる(もう一度押すと回る)
+      const shape = NC.orientationsFor(p)[sel ? selOri : 0] || NC.orientationsFor(p)[0];
+      const cls = `bk-slot${sel ? ' sel' : ''}${myTurn && !can ? ' cannot' : ''}`;
+      const inner = bkShapeSvg(shape, G.icon, bw, bh, trayColor) + (sel && canRotate ? BK_ROT_ICON : '');
+      return myTurn ? control(inner, `data-bkpiece="${p}"`, `ピース ${p + 1}${can ? '' : '(置けません)'}${sel && canRotate ? '・押すと向きが変わります' : ''}`, true, cls) : `<span class="${cls}">${inner}</span>`;
     }).join('');
-    if (mob) html += at(280, 664, `<div class="bk-tray mob"><div class="bk-tray-head">${BK_NAMES[shownColor]}のピース 残り ${remaining.length} / 21</div><div class="bk-pieces">${tray}</div></div>`);
-    else html += at(692, 306, `<div class="bk-tray"><div class="bk-tray-head">${BK_NAMES[shownColor]}のピース 残り ${remaining.length} / 21</div><div class="bk-pieces">${tray}</div></div>`);
+    const rows = Math.ceil(21 / G.cols);
+    const gridW = G.slotW * G.cols + G.gap * (G.cols - 1), gridH = G.slotH * rows + G.gap * (rows - 1);
+    const head = `<div class="bk-head" style="width:${gridW}px"><span>残りピース</span><b class="bk-count">${remaining.length}<small>/21</small></b></div>`;
+    // 置ける所がない時だけ、枠の上にパスのボタンを重ねる
+    const over = stuck ? `<div class="bk-stuck">${moveBtn(A, NC.BLOKUS_MOVE_PASS, 'パス', 'パス', 'bk-pass')}</div>` : '';
+    const grid = `<div class="bk-slots" style="width:${gridW}px;height:${gridH}px;grid-template-columns:repeat(${G.cols},${G.slotW}px);grid-auto-rows:${G.slotH}px;gap:${G.gap}px">${slots}${over}</div>`;
+    html += `<div class="bk-col" style="left:${G.colX}px;top:${G.colY}px">${head}${grid}</div>`;
   }
-  // 右の空きスペースに、全員の残りマス数を大きな数字で出す(少ない方が有利。リードしている色が分かるようにする)
-  if (!mob && b.remainingCells && b.seatOfColor) {
-    const minRem = Math.min(...b.remainingCells.slice(0, b.colorCount));
-    const standCells = Array.from({ length: b.colorCount }, (_, c) => {
-      const lead = b.remainingCells[c] === minRem;
-      return `<div class="bk-stand-cell${lead ? ' lead' : ''}"><span class="bk-stand-chip" style="background:${BK_COLORS[c]}"></span><span class="bk-stand-who">${esc(A.name(b.seatOfColor[c]))}（${BK_NAMES[c]}）</span><b class="bk-stand-num">${b.remainingCells[c]}<small>マス</small></b>${lead ? '<span class="bk-stand-tag">リード</span>' : ''}</div>`;
-    }).join('');
-    html += at(692, 499, `<div class="bk-stand"><div class="bk-stand-head">残りマス（少ない方が有利）</div><div class="bk-stand-grid">${standCells}</div></div>`);
-  }
-  if (b.lastAction && b.lastAction.type === 'pass') html += at(mob ? 280 : 450, mob ? 20 : 26, note(`${A.name(b.lastAction.seat)} は置ける場所がなくパス`));
+  if (b.lastAction && b.lastAction.type === 'pass') html += at(G.bcx, G.bcy + G.frame / 2 - 34, `<span class="bk-note">${esc(A.name(b.lastAction.seat))} は置ける場所がなくパス</span>`);
   if (!NC) setTimeout(() => { if (document.querySelector('.nine-scene[data-game="blokus"]')) drawPlay(true); }, 350);
-  // スマホでは内容に合わせて場面を低くし、その分だけ盤を大きく見せる
-  if (mob) nineSizeOverride = { w: 560, h: 760 };
-  stage(A, b, html, (d, el) => {
+  nineSizeOverride = { w: G.W, h: G.H };
+  stage(A, b, html, (d) => {
     if (Date.now() - bkDraggedAt < 300) return;
     if (d.bkpiece != null && myTurn) {
       const p = Number(d.bkpiece);
-      if (p === selPiece && byPiece.get(p)) {
-        const oris = [...byPiece.get(p).keys()].sort((a, z) => a - z);
-        const next = oris[(oris.indexOf(selOri) + 1) % oris.length];
-        A.sel = { kind: 'blokus', moves: A.view.moves, piece: p, ori: next };
-      } else A.sel = { kind: 'blokus', moves: A.view.moves, piece: p, ori: byPiece.get(p) ? Math.min(...byPiece.get(p).keys()) : 0 };
+      if (p === selPiece && byPiece.get(p)) { rotate(); return; }
+      A.sel = { kind: 'blokus', moves: A.view.moves, piece: p, ori: byPiece.get(p) ? Math.min(...byPiece.get(p).keys()) : 0 };
       A.redraw();
       return;
     }
     tapMove(A)(d);
   });
   nineSizeOverride = null;
+  const boardEl = document.querySelector('.bk-board');
+  // PC: 盤の上で右クリックすると、選んだピースの向きを変える
+  if (boardEl && !mob) boardEl.addEventListener('contextmenu', (e) => { e.preventDefault(); rotate(); });
   // スマホ: 盤の中身だけをピンチで拡縮し、拡大中はドラッグで移動する(タップと区別するため、動いた場合はクリックを無効化)
   if (mob) {
-    const boardEl = document.querySelector('.bk-board');
     const sceneEl = document.querySelector('.nine-scene');
     if (boardEl && sceneEl) {
       boardEl.style.touchAction = 'none';
-      const SW2 = +sceneEl.dataset.w || 560, SH2 = +sceneEl.dataset.h || 880;
-      const O = { x: bx + boardPx / 2, y: by + boardPx / 2 }; // 盤の中心(場面座標)
+      const SW2 = +sceneEl.dataset.w || G.W, SH2 = +sceneEl.dataset.h || G.H;
+      const O = { x: G.bcx, y: G.bcy }; // 盤の中心(場面座標)
+      const half = G.frame / 2;
       const toScene = (cx, cy) => {
         const r = sceneEl.getBoundingClientRect();
         return { x: (cx - r.left) / r.width * SW2, y: (cy - r.top) / r.height * SH2 };
       };
       const apply = (z, tx, ty) => { boardEl.style.transform = `translate(${tx}px,${ty}px) scale(${z})`; };
       const clampT = (z, tx, ty) => {
-        const lim = boardPx * (z - 1) / 2 + 60;
+        const lim = G.frame * (z - 1) / 2 + 60;
         return [clamp(tx, -lim, lim), clamp(ty, -lim, lim)];
       };
       const ptrs = new Map();
@@ -1423,7 +1472,7 @@ function renderBlokus(b, A) {
           const [p1, p2] = [...ptrs.values()];
           const mid = toScene((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
           const z0 = bkZoom.z;
-          const lp = { x: boardPx / 2 + (mid.x - O.x - bkZoom.x) / z0, y: boardPx / 2 + (mid.y - O.y - bkZoom.y) / z0 };
+          const lp = { x: half + (mid.x - O.x - bkZoom.x) / z0, y: half + (mid.y - O.y - bkZoom.y) / z0 };
           pinch = { d0: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1, z0, lp };
           pan = null;
           bkDraggedAt = Date.now();
@@ -1437,8 +1486,8 @@ function renderBlokus(b, A) {
           const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
           const z = clamp(pinch.z0 * d / pinch.d0, 1, 2.6);
           const mid = toScene((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
-          let tx = mid.x - O.x - z * (pinch.lp.x - boardPx / 2);
-          let ty = mid.y - O.y - z * (pinch.lp.y - boardPx / 2);
+          let tx = mid.x - O.x - z * (pinch.lp.x - half);
+          let ty = mid.y - O.y - z * (pinch.lp.y - half);
           if (z <= 1.001) { tx = 0; ty = 0; }
           [tx, ty] = clampT(z, tx, ty);
           bkZoom = { z, x: tx, y: ty, handle: A.handle };
@@ -1479,19 +1528,8 @@ function renderBlokus(b, A) {
       A.cut({ text: '置けるブロックがありません', sub: 'この手番はパスしてください', tone: 'red', font: 'mo', ms: 1900 });
     }
   }
-  const acts = [];
-  if (NC) {
-    // ボタンは消さずに常時表示し、使えない時はグレーアウトする
-    const canRotate = selPiece != null && byPiece.get(selPiece) && byPiece.get(selPiece).size > 1;
-    acts.push({ label: '向きを変える', fn: () => {
-      if (!canRotate) return;
-      const oris = [...byPiece.get(selPiece).keys()].sort((a, z) => a - z);
-      A.sel = { kind: 'blokus', moves: A.view.moves, piece: selPiece, ori: oris[(oris.indexOf(selOri) + 1) % oris.length] };
-      A.redraw();
-    }, enabled: A.canPlay && myTurn && !!canRotate });
-    acts.push({ label: 'パス', move: NC.BLOKUS_MOVE_PASS, cls: 'gold', enabled: A.canPlay && myTurn && A.legal.has(NC.BLOKUS_MOVE_PASS) });
-  }
-  // ゲームパッドのキーコンフィグ用: 選択中ピースの「反転」(左右鏡像の向きへ切り替える)
+  // ゲームパッド(キーの割り当て)用: 回転と反転(左右の鏡の向きへ切り替える)
+  window.__bkPadRotate = canRotate ? rotate : null;
   if (NC && myTurn && selPiece != null && byPiece.get(selPiece)) {
     window.__bkPadFlip = () => {
       const oris = NC.orientationsFor(selPiece);
@@ -1503,7 +1541,8 @@ function renderBlokus(b, A) {
       if (target != null && target !== selOri) { A.sel = { kind: 'blokus', moves: A.view.moves, piece: selPiece, ori: target }; A.redraw(); }
     };
   } else window.__bkPadFlip = null;
-  A.acts(acts);
+  // 盤の下のボタンは置かない(向きは手元のピースをもう一度押す・盤の右クリックで、パスは置けない時だけ枠の上に出る)
+  A.acts([]);
 }
 window.RENDER.blokus = renderBlokus;
 
@@ -2438,7 +2477,7 @@ const NINE_AIM = {
   },
   incangold: (b, mv, seat, q, button) => [button(mv === 1 ? /^進む$/ : /^帰る$/) || q(`[data-piece="ig-token-${seat}"]`)],
   take6: (b, mv, seat, q, button) => [q(`[data-piece="t6-back-${seat}"]`) || q(`[data-m="${mv}"]`)],
-  blokus: (b, mv, seat, q, button) => mv === 999999 ? [button(/パス/)] : [q(`[data-m="${mv}"]`)],
+  blokus: (b, mv, seat, q) => [q(`[data-m="${mv}"]`)],
   quoridor: (b, mv, seat, q, button) => mv < 100 ? [q(`[data-qpawn="${seat}"]`), q(`[data-m="${mv}"]`)] : [q(`[data-m="${mv}"]`)],
   skull: (b, mv, seat, q, button) => {
     const topOf = (s) => q(`[data-piece="sk-${s}-${Math.max(0, (b.stacks[s] || []).length - 1)}"]`);
