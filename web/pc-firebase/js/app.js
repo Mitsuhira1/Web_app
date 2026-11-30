@@ -1333,7 +1333,9 @@ function dealIntro() {
   animUntil = Math.max(animUntil, performance.now() + start + list.length * step + 300);
 }
 // CPU の手を、人と同じ操作に見せる(動かす駒をクリック → 行き先をクリック)。見せようのないゲームでは出さない
-const NO_CURSOR = new Set(['uno', 'daifugo', 'sevens', 'poker', 'holdem', 'blackjack', 'hanafuda', 'mahjong', 'speed', 'solitaire', 'hitblow', 'liarsdice']);
+// 相手のカーソルを出さないゲーム。手札や秘密の選択が見える物・見せる意味が無い物(2026-11-30 ユーザー決定。スピードは出す。ババ抜き・ルーレットも出す)
+const NO_CURSOR = new Set(['uno', 'daifugo', 'sevens', 'poker', 'holdem', 'blackjack', 'hanafuda', 'mahjong', 'solitaire', 'hitblow', 'liarsdice',
+  'skull', 'vulture', 'take6', 'incangold', 'coyote', 'chinchiro', 'goita', 'hearts', 'ginrummy', 'rummikub']);
 function aimSteps(mv) {
   const b = view && view.board; if (!b || NO_CURSOR.has(cur.id)) return [];
   const W = $('#boardwrap'), q = (sel) => (sel ? W?.querySelector(sel) || $(sel) : null), seat = view.toMove;
