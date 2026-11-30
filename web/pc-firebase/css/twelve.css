@@ -410,13 +410,16 @@
 /* 右(スマホは下)の手元: 見出しと 21 の枠 */
 .nine-scene .bk-col{position:absolute;display:flex;flex-direction:column;gap:10px}
 .bk-scores{display:grid;gap:6px}
-.bk-score{display:flex;align-items:center;justify-content:center;gap:3px;padding:0 4px;height:48px;border-radius:12px;background:var(--bk-slot);color:var(--bk-ink)}
+.bk-score{display:flex;align-items:center;gap:4px;padding:0 10px;height:40px;border-radius:12px;background:var(--bk-slot);color:var(--bk-ink)}
 .bk-score.turn{box-shadow:inset 0 0 0 2.5px var(--bk-sel)}
-.bk-swatch{width:12px;height:12px;border-radius:3.5px;background:var(--k);flex:none;margin-right:2px}
+.bk-swatch{width:13px;height:13px;border-radius:3.5px;background:var(--k);flex:none;margin-right:3px}
+.bk-who{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bk-score b{font:700 27px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
-.bk-score small{font-size:10px;font-weight:700;color:var(--bk-sub);align-self:flex-end;margin-bottom:13px}
-.nine-scene.mob .bk-score b{font-size:32px}
-.nine-scene.mob .bk-score small{font-size:12px;margin-bottom:11px}
+.bk-score small{font-size:10px;font-weight:700;color:var(--bk-sub);align-self:flex-end;margin-bottom:10px}
+.nine-scene.mob .bk-score{height:44px;padding:0 12px}
+.nine-scene.mob .bk-who{font-size:15px}
+.nine-scene.mob .bk-score b{font-size:30px}
+.nine-scene.mob .bk-score small{font-size:11px;margin-bottom:12px}
 .bk-head{display:flex;align-items:baseline;justify-content:space-between;font-weight:700;font-size:15px;color:var(--bk-sub);line-height:1}
 .bk-count{font:700 24px/1 "Barlow Condensed",sans-serif;color:var(--bk-ink);font-variant-numeric:tabular-nums}
 .bk-count small{font-size:16px;color:var(--bk-sub);margin-left:2px}
