@@ -1257,10 +1257,10 @@ window.RENDER.take6 = renderTake6;
 // ================================================================ ブロックス
 // 色は CSS の変数(--bk-c0〜3)で塗る。ライト/ダークはアプリの設定(テーマ)に合わせて CSS が切り替える。
 const BK_NAMES = ['青', '黄', '赤', '緑'];
-// 場面の中の位置(PC は 900×560、スマホは 560×888)。上に各色の残りマス、その下に手元の 21 個の枠(PC は 3 列×7 段、スマホは 7 列×3 段)
+// 場面の中の位置(PC は 900×560、スマホは 560×780)。手元の 21 個の枠は PC が 3 列×7 段、スマホが 7 列×3 段
 const BK_GEO = {
-  pc: { W: 900, H: 560, frame: 480, pad: 9, bcx: 274, bcy: 280, colX: 542, scoreY: 40, scoreW: 324, scoreCols: 2, colY: 140, cols: 3, slotW: 104, slotH: 44, gap: 6, icon: 9 },
-  mob: { W: 560, H: 888, frame: 528, pad: 8, bcx: 280, bcy: 278, colX: 16, scoreY: 554, scoreW: 528, scoreCols: 2, colY: 664, cols: 7, slotW: 70, slotH: 56, gap: 6, icon: 9 },
+  pc: { W: 900, H: 560, frame: 480, pad: 9, bcx: 274, bcy: 280, colX: 542, colY: 40, cols: 3, slotW: 104, slotH: 58, gap: 6, icon: 11 },
+  mob: { W: 560, H: 780, frame: 528, pad: 8, bcx: 280, bcy: 278, colX: 16, colY: 556, cols: 7, slotW: 70, slotH: 56, gap: 6, icon: 9 },
 };
 let bkZoom = { z: 1, x: 0, y: 0, handle: null }, bkDraggedAt = 0;
 // 1 マス(駒の色・上の光)。k は色の番号
@@ -1282,11 +1282,13 @@ function renderBlokus(b, A) {
   prep(A);
   const NC = window.__nineCore && window.__nineCore.blokus;
   const myTurn = !b.finished && b.currentSeat === b.me && A.view.human;
-  strip(A, b, (i) => {
+  // 共通のプレイヤー一覧に、色と残りマス(大きな数字)をまとめて出す(盤の中には別の札を作らない)
+  A.strip(A.view.seats.map((_, i) => {
     const cols = b.seatOfColor.map((s, c) => s === i ? c : -1).filter((c) => c >= 0);
-    // 残りマスは盤の中の札に大きく出すので、ここは色だけ
-    return cols.map((c) => BK_NAMES[c]).join(' ・ ');
-  });
+    const left = cols.reduce((t, c) => t + b.remainingCells[c], 0);
+    const tag = cols.map((c) => `<i class="bk-plsw k${c}"></i>${BK_NAMES[c]}`).join(' ');
+    return `<div class="pl${A.view.toMove === i && !A.view.outcome ? ' turn' : ''}">${avFor(A, b, i)}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${tag}</span></span><b class="num">${left}<small>マス</small></b></div>`;
+  }).join(''));
   A.round('');
   // 手番は上のプレイヤーの札と盤の中の残りマスの札で分かるので、側板の下には何も出さない(空の枠も CSS で隠す)
   A.side('');
@@ -1381,12 +1383,6 @@ function renderBlokus(b, A) {
   const boardSvg = `<svg class="bk-svg" viewBox="0 0 ${boardPx} ${boardPx}" width="${boardPx}" height="${boardPx}"><rect class="bk-bgrect" width="${boardPx}" height="${boardPx}"/>${gridLines}${cornerSvg}${cellsSvg}${lastSvg}${ghostSvg}${aimSvg}</svg>`;
   let html = `<div class="bk-table${mob ? ' mob' : ''}"></div>`;
   html += `<div class="bk-clip">${at(G.bcx, G.bcy, `<div class="bk-board" style="width:${G.frame}px;height:${G.frame}px;padding:${G.pad}px;transform:translate(${bkZoom.x}px,${bkZoom.y}px) scale(${bkZoom.z})">${boardSvg}</div>`)}</div>`;
-  // 各色の残りマス(色・アイコン・名前・大きな数字。今の手番の色は枠で示す)
-  if (b.remainingCells) {
-    const chips = Array.from({ length: b.colorCount }, (_, c) =>
-      `<div class="bk-score${!b.finished && c === b.currentColor ? ' turn' : ''}${c === trayColor ? ' mine' : ''}"><span class="bk-swatch k${c}"></span><span class="bk-av">${avFor(A, b, b.seatOfColor[c])}</span><span class="bk-who">${esc(A.name(b.seatOfColor[c]))}</span><b>${b.remainingCells[c]}</b><small>マス</small></div>`).join('');
-    html += `<div class="bk-col" style="left:${G.colX}px;top:${G.scoreY}px"><div class="bk-scores" style="width:${G.scoreW}px;grid-template-columns:repeat(${Math.min(G.scoreCols, b.colorCount)},minmax(0,1fr))">${chips}</div></div>`;
-  }
   // 手元のピース: 21 個の枠は常に同じ場所・同じ大きさ(置いたピースの枠は薄い影だけ残す)
   if (NC && trayColor >= 0) {
     const bw = G.slotW - 8, bh = G.slotH - 8;

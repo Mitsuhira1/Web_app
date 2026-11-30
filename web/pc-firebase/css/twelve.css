@@ -386,6 +386,11 @@
   --bk-table:#241E18; --bk-table-line:#3A3027; --bk-frame:#2F2821; --bk-cell:#16120E; --bk-grid:#2E271F;
   --bk-ink:#F3EBDD; --bk-sub:#A89B88; --bk-slot:#2F2821; --bk-slot-hover:#3A3128; --bk-used:#3A3229; --bk-sel:#E8B44F; --bk-gloss:.22;
   --bk-c0:#4A86F2; --bk-c1:#F5C431; --bk-c2:#EC5A45; --bk-c3:#3BBE63 }
+/* 色は側板のプレイヤー一覧でも使うので :root にも置く */
+:root{--bk-c0:#2E6BD8; --bk-c1:#F0B400; --bk-c2:#D8402E; --bk-c3:#2FA84F}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bk-c0:#4A86F2; --bk-c1:#F5C431; --bk-c2:#EC5A45; --bk-c3:#3BBE63} }
+:root[data-theme="dark"]{--bk-c0:#4A86F2; --bk-c1:#F5C431; --bk-c2:#EC5A45; --bk-c3:#3BBE63}
+.bk-plsw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--k);margin-right:4px;vertical-align:-1px}
 #boardwrap.k-blokus + #acts:empty{display:none}
 body:has(#boardwrap.k-blokus) #sidenote.custom:empty{display:none}
 .nine-scene .bk-table{position:absolute;inset:14px 12px;border-radius:24px;background:var(--bk-table);box-shadow:inset 0 0 0 1px var(--bk-table-line),0 8px 22px #00000024}
@@ -412,21 +417,6 @@ body:has(#boardwrap.k-blokus) #sidenote.custom:empty{display:none}
 .bk-clip{position:absolute;inset:0;overflow:hidden}
 /* 右(スマホは下)の手元: 見出しと 21 の枠 */
 .nine-scene .bk-col{position:absolute;display:flex;flex-direction:column;gap:10px}
-.bk-scores{display:grid;gap:6px}
-.bk-score{display:flex;align-items:center;gap:5px;padding:0 9px 0 8px;height:40px;border-radius:12px;background:var(--bk-slot);color:var(--bk-ink)}
-.bk-score.turn{box-shadow:inset 0 0 0 2.5px var(--bk-sel)}
-.bk-swatch{width:5px;height:24px;border-radius:3px;background:var(--k);flex:none;margin-right:2px}
-.bk-av{display:contents}
-.bk-score .dot,.bk-score .avatar{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;font-style:normal;flex:none;overflow:hidden}
-.bk-score .avatar svg,.bk-score .avatar img{width:100%;height:100%}
-.nine-scene.mob .bk-score .dot,.nine-scene.mob .bk-score .avatar{width:28px;height:28px;font-size:14px}
-.bk-who{flex:1;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bk-score b{font:700 27px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
-.bk-score small{font-size:10px;font-weight:700;color:var(--bk-sub);align-self:flex-end;margin-bottom:10px}
-.nine-scene.mob .bk-score{height:44px;padding:0 12px}
-.nine-scene.mob .bk-who{font-size:15px}
-.nine-scene.mob .bk-score b{font-size:30px}
-.nine-scene.mob .bk-score small{font-size:11px;margin-bottom:12px}
 .bk-head{display:flex;align-items:baseline;justify-content:space-between;font-weight:700;font-size:15px;color:var(--bk-sub);line-height:1}
 .bk-count{font:700 24px/1 "Barlow Condensed",sans-serif;color:var(--bk-ink);font-variant-numeric:tabular-nums}
 .bk-count small{font-size:16px;color:var(--bk-sub);margin-left:2px}
