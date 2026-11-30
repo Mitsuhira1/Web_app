@@ -3501,8 +3501,10 @@ html,body{overscroll-behavior-y:none}
   .mine-stage .mine-zoom{right:16px;top:14px;bottom:auto;width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--ml-chip);color:var(--ml-chip-ink);box-shadow:0 2px 10px rgba(0,0,0,.18)}
   .mine-stage .mine-zoom[hidden]{display:none}
   /* 下の操作の案内 */
-  .mine-stage .mine-legend{display:flex;flex-wrap:nowrap;justify-content:center;gap:6px 12px;padding:2px 66px 14px;color:var(--sub);font-size:clamp(10px,1.05vw,12px);font-weight:700}
+  /* 案内は読みやすさ優先: 字を大きく・濃く。1 行に入らない時は 2 行に分ける */
+  .mine-stage .mine-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;padding:4px 70px 14px;color:var(--ml-chip-ink);font-size:14px;font-weight:700;line-height:1.2}
   .mine-stage .mine-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-  .mine-stage .mine-legend kbd{font:inherit;font-weight:800;padding:3px 8px;border-radius:7px;background:var(--ml-chip);color:var(--ml-chip-ink);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+  .mine-stage .mine-legend span{opacity:.92}
+  .mine-stage .mine-legend kbd{font:inherit;font-size:13px;font-weight:900;padding:5px 10px;border-radius:8px;background:var(--ml-chip);color:var(--ml-chip-ink);border:1px solid color-mix(in srgb,var(--ml-chip-ink) 22%,transparent);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 }
 .mine-foot .mfp,.mine-legend{display:none}

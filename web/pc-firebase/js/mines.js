@@ -235,7 +235,6 @@ const minesGame=(()=>{
  function undo(){if((onlineMode&&netApi?.role!=='host')||!history.length||board?.status!=='lost')return;const snap=history.pop();board=new Board(level,board.seed);board.restore(snap);lastVersion++;publish();redraw();}
  function requestUndo(){if(!onlineMode||netApi?.role==='host')undo();else netApi?.sendAction({type:'MINE',id:matchId,move:'undo',cell:0}).catch(e=>console.warn('[Mine]',e));}
  function stop(){if(onlineMode&&netApi?.role==='host')netApi.writeState({mine:null}).catch(()=>{});else if(onlineMode)ignoreId=matchId;board=null;matchId=null;onlineMode=false;history=[];generating=0;}
- const boardStatus = () => ({playing:'安全なマスを開いてください',won:'クリア！',lost:'地雷を踏みました'})[board.status];
  const codes=()=>board.opened.map((_,i)=>board.code(i));
  const paintOpts=()=>({attr:'data-mine-cell',cols:board.w,origin:performance.now()-lastTap.at<800?lastTap.cell:-1});
  const ZOOM_RESET_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
@@ -249,9 +248,10 @@ const minesGame=(()=>{
   const members = onlineMode ? activeMembers() : [{slot:0,name:meName()}];
   const seats = `<div class="seats">${members.map(p=>`<div class="seat"><i class="dot" style="background:${SEAT_COLORS[p.slot]}"></i><span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
   const tap = seg('mine:tap',[['open','開く'],['flag','旗']],flagMode?'flag':'open');
-  const content = setupPanel('操作',setupRow('マスの操作',tap)+setupRow('地雷',`<b>${board.mines}個</b>`)+setupRow('進捗',`<b id="mineSidePercent">${board.percent}%</b>`));
+  // 側板の案内の文(安全なマスを…/地雷を踏みました/クリア！)と、地雷の数・進捗は出さない。画面(上の枠・盤・カットイン・結果)で分かる(2026-11-30 ユーザー指示)
+  const content = setupPanel('操作',setupRow('マスの操作',tap));
   const actions = ruleButton('mine')+`<button class="btn" data-mine-undo ${board.status==='lost'?'':'hidden'}>${ic('undo')}待った</button>`;
-  const side = playSide({seats,status:`<div class="status" id="mineStatus">${boardStatus()}</div>`,actions,on:onlineMode,content});
+  const side = playSide({seats,status:'',actions,on:onlineMode,content});
   return `<div class="screen fit"><div class="stage mine-stage">
     ${playHeader('マインスイーパー',onlineMode?'みんなで遊ぶ・協力':'ひとりで遊ぶ','data-mine-exit')}
     <div class="mine-boardwrap" style="--mine-cols:${board.w};--mine-rows:${board.h}"><div id="boardwrap" class="mine-board">${codes().map((c,i)=>cellHtml(c,i,paintOpts())).join('')}</div><button class="mine-zoom" data-mine-zoomreset hidden aria-label="拡大を戻す">${ZOOM_RESET_SVG}</button><div class="mine-gen" id="mineGen" hidden>運任せのない盤面を作っています…</div></div>
@@ -265,12 +265,10 @@ const minesGame=(()=>{
   if(S.screen!=='minePlay'||!board)return;
   paint($('#boardwrap.mine-board'),codes(),paintOpts());
   const undoButton=$('[data-mine-undo]');if(undoButton)undoButton.hidden=board.status!=='lost';
-  const status=$('#mineStatus');if(status)status.textContent=boardStatus();
   const f=document.getElementById('mineFlags');if(f)f.textContent=board.mines-board.flags.filter(Boolean).length;
   const fp=document.getElementById('mineFlagsPc');if(fp)fp.textContent=board.flags.filter(Boolean).length+'/'+board.mines;
   const pp=document.getElementById('minePercentPc');if(pp)pp.textContent=board.percent+'%';
   const p=document.getElementById('minePercent');if(p)p.textContent=board.percent+'%';
-  const sp=document.getElementById('mineSidePercent');if(sp)sp.textContent=board.percent+'%';
   tick();
   if(board.status!==shownStatus){
    shownStatus=board.status;
