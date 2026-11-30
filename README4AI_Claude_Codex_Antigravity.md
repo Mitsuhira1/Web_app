@@ -56,6 +56,10 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-11-30 / Claude / 胸毛絶体絶命に「手番ごとに交代」を追加
+- ユーザーの指摘(ほかのゲームにある遊び方が無い)。`js/munage.js` の準備画面に「遊び方: CPUと対戦/手番ごとに交代」。交代は 1 台の端末を 2〜6 人で回す(2 人目以降の名前を入力、CPU も 0〜(6−人数) 人混ぜられる、最初の手番は 1 人目/ランダム)。席の id は 1 人目 local・2 人目以降 local2… で、押した時はその番の人として boardMatch.actionFromGuest に渡す。次の人の番になると「○○の番」のカットイン。成績(vs_munage)には数えない。`js/app.js` の入力の処理に data-mnname を追加。ルールの文(`js/rules.js`・`js/rules-steps.js`・`docs/mockups/rules-video/munage-rules.html`)に遊び方を追記。sw.js CACHE = asobipcfb-20261130-munage-pass-1。
+- 確かめたこと: Playwright(PC)で 3 人交代+CPU 1 人を最後まで(あなた→はなこ→プレイヤー3→CPU の順に回り、飛ばした人の負けで終わる)、ページのエラーなし。CPU と対戦の遊び方は変えていない。
+
 ### 2026-11-30 / Claude / スマホでは、ゲームの準備画面の下のキーコンフィグ(ゲームパッド)のアイコンを出さない
 - ユーザーの指示。`css/app.css` のコンパクトな画面の @media で `.padentry{display:none}`(準備画面・詳細・オンラインの詳細の下のバー)。設定の「操作」の「キーコンフィグ（ゲームパッド）」の行は残す。sw.js CACHE = asobipcfb-20261130-mob-nopad-1。
 - 確かめたこと: Playwright でスマホ幅(390×844)はアイコンが出ない、PC(1280×800)は出る。

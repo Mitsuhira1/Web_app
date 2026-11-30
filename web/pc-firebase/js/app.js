@@ -1815,6 +1815,7 @@ app.addEventListener('input', (e) => {
   const t = e.target;
   if (t.id === 'nameIn') { S.set.name = t.value.trim().slice(0, 12); saveSet(); if (typeof pushMyProfile === 'function') pushMyProfile(); return; }
   if (t.dataset.pname) { const c = cfg(S.setup.id); c.names[+t.dataset.pname] = t.value; saveCfg(S.setup.id, c); return; }
+  if (t.dataset.mnname) return munageGame.setName(+t.dataset.mnname, t.value);
   if (t.id === 'volIn') return setVol(+t.value);
   if (t.dataset.rng) { S.set[t.dataset.rng] = +t.value; saveSet(); if (t.dataset.rng === 'master' && BG && !PL.paused) BG.g.gain.value = gv(); }
 });
