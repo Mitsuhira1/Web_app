@@ -39,7 +39,7 @@ const poetCards = (() => {
   delete preferences.peek; // 山札の一番上の坊主・姫の数を見せる設定は廃止した
   delete preferences.hime; // 以前の項目(既定が「そのまま」だった)は引き継がない
   const SEMIMARU = 9; // 10番 蝉丸
-  const cpuDelay = {短い:1800, ふつう:2700, 長い:3700};
+  const cpuDelay = {短い:250, ふつう:500, 長い:900};
   function setupHtml() {
     const people = online ? extraParticipants(true) : setupPanel('人数と相手',
       setupRow('CPUの人数', seg('bozu:cpu', [1,2,3,4,5].map(n=>[n,n+'人']), preferences.cpu)) +
@@ -140,7 +140,7 @@ const poetCards = (() => {
         if (!current()) return;
         hideCursor();
         boardMatch.actionFromGuest({uid:player.id,id,move:'draw',cell,turn});
-      }, cpuDelay[cpuPaceSetting(state.pace)] || 2700);
+      }, cpuDelay[cpuPaceSetting(state.pace)] || 500);
     }
   }
   // 終わった後の画面(順位と枚数、もう一度・メニュー)

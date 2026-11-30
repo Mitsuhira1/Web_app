@@ -10,6 +10,10 @@
   window.rawNow = real;
   let paused = false, pausedAt = 0, offset = 0;
   performance.now = () => (paused ? pausedAt : real()) - offset;
+  // requestAnimationFrame の時刻も同じ時計に合わせる。合わせないと、一度止めた後は performance.now() と
+  // rAF の時刻がずれ、両方を比べている動き(パクリス・ぶにょぶにょの光と粒、点数の数え上げなど)が始まった瞬間に終わってしまう。
+  const rawRAF = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (cb) => rawRAF((t) => cb((paused ? pausedAt : t) - offset));
 
   const PLAY = /^(play|slidePlay|bunyoPlay|pakurisPlay|minePlay|wolfPlay|extraPlay)$/;
   const OVERLAY = '#sheetwrap, .modal, #toast, .toast, .padcfg, #padcursor';
