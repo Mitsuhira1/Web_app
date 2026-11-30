@@ -372,52 +372,66 @@
 .t6-hand-btn:hover{transform:translateY(-8px)}
 .t6-reveal .t6-rev-cell{display:grid;place-items:center;gap:4px;font-size:13px;font-weight:700;color:#FFF3D6}
 .t6-rev-cell em{font-style:normal;color:#FF8A75;font-weight:900}
-/* ブロックス */
-.nine-scene .bk-table{border-radius:26px;background:radial-gradient(ellipse 130% 100% at 50% 30%,#5A4632 0%,#3E2E1E 60%,#241A10 100%);box-shadow:inset 0 0 0 10px #17100A,inset 0 0 50px #00000040,0 10px 24px #0003}
-.bk-board{border-radius:8px;box-shadow:0 8px 20px #00000060;line-height:0}
-.bk-svg{border-radius:8px}
-.bk-ghost{cursor:pointer}
-.bk-ghost:hover rect{fill-opacity:.55}
-.bk-last{animation:bkLastIn .45s ease}
+/* ブロックス(2026-11-30 作り直し): 色はアプリのテーマ(ライト/ダーク)に合わせる。字は Zen Kaku Gothic New、数字は Barlow Condensed */
+.nine-scene[data-game="blokus"]{
+  --bk-table:#FBF9F4; --bk-table-line:#E5DFD2; --bk-frame:#E7E3DA; --bk-cell:#FFFFFF; --bk-grid:#DEDAD1;
+  --bk-ink:#2A2118; --bk-sub:#8A7F70; --bk-slot:#F2EEE6; --bk-slot-hover:#EAE4D8; --bk-used:#D9D3C7; --bk-sel:#D99A12; --bk-gloss:.32;
+  --bk-c0:#2E6BD8; --bk-c1:#F0B400; --bk-c2:#D8402E; --bk-c3:#2FA84F;
+  font-family:"Zen Kaku Gothic New","Zen Maru Gothic",sans-serif;color:var(--bk-ink)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .nine-scene[data-game="blokus"]{
+  --bk-table:#241E18; --bk-table-line:#3A3027; --bk-frame:#2F2821; --bk-cell:#16120E; --bk-grid:#2E271F;
+  --bk-ink:#F3EBDD; --bk-sub:#A89B88; --bk-slot:#2F2821; --bk-slot-hover:#3A3128; --bk-used:#3A3229; --bk-sel:#E8B44F; --bk-gloss:.22;
+  --bk-c0:#4A86F2; --bk-c1:#F5C431; --bk-c2:#EC5A45; --bk-c3:#3BBE63 } }
+:root[data-theme="dark"] .nine-scene[data-game="blokus"]{
+  --bk-table:#241E18; --bk-table-line:#3A3027; --bk-frame:#2F2821; --bk-cell:#16120E; --bk-grid:#2E271F;
+  --bk-ink:#F3EBDD; --bk-sub:#A89B88; --bk-slot:#2F2821; --bk-slot-hover:#3A3128; --bk-used:#3A3229; --bk-sel:#E8B44F; --bk-gloss:.22;
+  --bk-c0:#4A86F2; --bk-c1:#F5C431; --bk-c2:#EC5A45; --bk-c3:#3BBE63 }
+#boardwrap.k-blokus + #acts:empty{display:none}
+.nine-scene .bk-table{position:absolute;inset:14px 12px;border-radius:24px;background:var(--bk-table);box-shadow:inset 0 0 0 1px var(--bk-table-line),0 8px 22px #00000024}
+.nine-scene .bk-table.mob{inset:4px 6px}
+.k0{--k:var(--bk-c0)} .k1{--k:var(--bk-c1)} .k2{--k:var(--bk-c2)} .k3{--k:var(--bk-c3)}
+.nine-scene[data-game="blokus"] rect[class^="k"]{fill:var(--k)}
+.bk-gloss{fill:#fff;opacity:var(--bk-gloss);pointer-events:none}
+.bk-board{background:var(--bk-frame);border-radius:14px;line-height:0;touch-action:none}
+.bk-svg{display:block;border-radius:6px}
+.bk-bgrect{fill:var(--bk-cell)}
+.bk-gridlines{fill:none;stroke:var(--bk-grid);stroke-width:1}
+.bk-corner{fill:none;stroke:var(--k);stroke-width:2;opacity:.75}
+.bk-gridlines,.bk-bgrect,.bk-corner,.bk-last,.bk-focus{pointer-events:none}
+.bk-ghost{cursor:pointer;outline:none}
+.bk-ghost rect{fill:var(--k);fill-opacity:.26;stroke:var(--k);stroke-width:1.5;stroke-opacity:.8}
+.bk-ghost:hover rect{fill-opacity:.62;stroke-opacity:1}
+.bk-last{fill:none;stroke:#F2B21C;stroke-width:2.4;animation:bkLastIn .45s ease}
 @keyframes bkLastIn{0%{opacity:0}100%{opacity:1}}
-.bk-aim{opacity:0;pointer-events:none}
-.bk-gridlines,.bk-bgrect,.bk-corner{pointer-events:none}
-.bk-focus{transform-box:fill-box;transform-origin:center;animation:bkFocus .9s ease-out forwards}
+.bk-focus{stroke:#D99A12;transform-box:fill-box;transform-origin:center;animation:bkFocus .9s ease-out forwards}
 @keyframes bkFocus{0%{opacity:0;transform:scale(.93)}22%{opacity:.95}100%{opacity:0;transform:scale(1.07)}}
-.bk-stand{width:356px;background:#F7F1DF;border-radius:14px;padding:8px 12px;box-shadow:0 6px 14px #0005}
-.bk-stand-head{font-weight:900;font-size:12.5px;color:#4A3A22;margin-bottom:9px}
-.bk-stand-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.bk-stand-cell{position:relative;display:flex;align-items:center;gap:6px;background:#EFE7D2;border-radius:9px;padding:9px 8px 4px}
-.bk-stand-cell.lead{background:#FFF3D6;box-shadow:inset 0 0 0 2.5px #E8A90C}
-.bk-stand-chip{width:15px;height:15px;border-radius:5px;flex:none}
-.bk-stand-who{font-size:11.5px;font-weight:700;color:#4A3A22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.bk-stand-num{margin-left:auto;font-size:24px;font-weight:900;color:#2A1A08;line-height:1.15;font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
-.bk-stand-num small{font-size:11px;font-weight:700;margin-left:2px}
-.bk-stand-tag{position:absolute;top:-7px;right:6px;background:#E8A90C;color:#fff;font-size:10px;font-weight:900;line-height:1;padding:1px 6px;border-radius:7px}
-.nine-scene .bk-table.pc{background:linear-gradient(165deg,#f3efe6,#e9e4d8);box-shadow:inset 0 0 0 2px #ddd6c4,0 10px 24px #0003}
-.nine-scene:has(> .bk-table.pc) .bk-svg{background:#DFE1E5;padding:10px;border-radius:14px}
-.nine-scene:has(> .bk-table.pc) .bk-board{box-shadow:0 2px 10px rgba(60,50,20,.18)}
-.nine-scene:has(> .bk-table.pc) .bk-bgrect{fill:#F8F8F6}
-.nine-scene:has(> .bk-table.pc) .bk-gridlines{stroke:#C6C9CF}
-.nine-scene:has(> .bk-table.pc) .bk-tray{background:linear-gradient(160deg,#ffffff,#edf0f4);border:1px solid #d4d8de}
-.nine-scene:has(> .bk-table.pc) .bk-piece{background:#EEF1F5;box-shadow:inset 0 1.5px 4px rgba(30,40,60,.08)}
-.nine-scene:has(> .bk-table.pc) .bk-piece.sel{background:#FFF6DA;box-shadow:inset 0 0 0 3px #E8A90C}
-.nine-scene:has(> .bk-table.pc) .bk-stand{background:linear-gradient(160deg,#ffffff,#edf0f4);border:1px solid #d4d8de}
-.nine-scene:has(> .bk-table.pc) .bk-stand-cell{background:#EEF1F5}
-.bk-tray{background:#F7F1DF;border-radius:14px;padding:12px 14px;box-shadow:0 6px 14px #0005;width:356px}
-.bk-tray.mob{width:512px}
-.bk-tray-head{font-weight:900;font-size:15px;color:#4A3A22;margin-bottom:8px}
-.bk-pieces{display:flex;flex-wrap:wrap;gap:6px}
-.bk-piece{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:9px;background:#EFE7D2}
-.bk-piece.sel{background:#FFE9A8;box-shadow:inset 0 0 0 3px #E8A90C}
-.bk-piece.cannot{opacity:.38}
-button.bk-piece{cursor:pointer;border:0;font:inherit}
-.bk-piece svg{pointer-events:none}
-button.bk-piece:hover{background:#FFE9A8}
-.bk-tray.mob .bk-pieces{gap:4px}
-.bk-tray.mob .bk-piece{width:40px;height:40px}
-.bk-board{touch-action:none}
+.bk-aim{opacity:0;pointer-events:none}
 .bk-clip{position:absolute;inset:0;overflow:hidden}
+/* 右(スマホは下)の手元: 見出し・21 の枠・選んだピース */
+.nine-scene .bk-col{position:absolute;display:flex;flex-direction:column;gap:10px}
+.bk-row{display:flex;gap:12px;align-items:flex-start}
+.bk-head{display:flex;align-items:baseline;justify-content:space-between;font-weight:700;font-size:15px;color:var(--bk-sub);line-height:1}
+.bk-count{font:700 24px/1 "Barlow Condensed",sans-serif;color:var(--bk-ink);font-variant-numeric:tabular-nums}
+.bk-count small{font-size:16px;color:var(--bk-sub);margin-left:2px}
+.bk-slots{display:grid}
+.bk-slot{display:grid;place-items:center;border-radius:10px;background:var(--bk-slot);padding:0;border:0;line-height:0}
+.bk-slot.used{background:none;box-shadow:inset 0 0 0 1.5px var(--bk-used)}
+.nine-scene[data-game="blokus"] .bk-slot.used rect[class^="k"]{fill:var(--bk-used)}
+.bk-slot.used .bk-gloss{display:none}
+.bk-slot.cannot .bk-shape{opacity:.32}
+button.bk-slot{cursor:pointer;transition:background .12s}
+button.bk-slot:hover{background:var(--bk-slot-hover)}
+.bk-slot.sel,button.bk-slot.sel:hover{box-shadow:inset 0 0 0 2.5px var(--bk-sel);background:var(--bk-slot-hover)}
+.bk-shape{pointer-events:none;overflow:visible}
+.bk-well{position:relative;display:grid;place-items:center;border-radius:16px;background:var(--bk-slot);padding:0;border:0;line-height:0;color:var(--bk-sub)}
+.bk-well.idle .bk-shape{opacity:.45}
+button.bk-well{cursor:pointer;transition:background .12s}
+button.bk-well:hover{background:var(--bk-slot-hover);color:var(--bk-ink)}
+.bk-rot{position:absolute;right:12px;bottom:12px}
+.bk-well.stuck{background:none;box-shadow:inset 0 0 0 1.5px var(--bk-used)}
+.nine-scene .bk-pass{min-width:150px;height:52px;border-radius:14px;background:linear-gradient(#F3C14B,#E0A21B);color:#2A1A08;font:700 20px/1 "Zen Kaku Gothic New",sans-serif;letter-spacing:.12em;box-shadow:0 3px 0 #B57E0E,0 6px 14px #0000002a}
+.nine-scene .bk-pass:hover{filter:brightness(1.06)}
+.nine-scene .bk-note{display:inline-block;background:#1E1914E6;color:#F7EFE2;border-radius:999px;padding:7px 16px;font-size:15px;font-weight:700;line-height:1.3;pointer-events:none}
 /* コリドール */
 .nine-scene .qd-table{border-radius:26px;background:radial-gradient(ellipse 130% 100% at 50% 30%,#4A3520 0%,#3A2A18 60%,#241708 100%);box-shadow:inset 0 0 0 10px #17100A,inset 0 0 50px #00000040,0 10px 24px #0003}
 .qd-svg{display:block}

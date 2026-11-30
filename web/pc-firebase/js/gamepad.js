@@ -455,9 +455,9 @@
     }
     if (g === 'blokus') {
       if (a === 'place') commonAction('ok');
-      else if (a === 'rotate') clickActButton('向きを変える');
+      else if (a === 'rotate') { if (typeof window.__bkPadRotate === 'function') window.__bkPadRotate(); }
       else if (a === 'flip') { if (typeof window.__bkPadFlip === 'function') window.__bkPadFlip(); }
-      else if (a === 'pass') clickActButton('パス');
+      else if (a === 'pass') { const pb = document.querySelector('#boardwrap button[data-m="999999"]'); if (pb) pb.click(); }
       return;
     }
     if (g === 'mine') {
