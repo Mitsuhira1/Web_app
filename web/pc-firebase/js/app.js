@@ -1130,6 +1130,12 @@ function showResult() {
     if (!S.set.cutin || S.set.reduce) endSound();
     recordStat(win, !win && o.winner >= 0);
     const winnerName = o.winner >= 0 ? (solo ? meName() : seatName(o.winner)) : '';
+    // 降参で終わった時は、勝ち負けの前に「○○ 降参」のカットインを全員に出す(降参した本人の画面には出さない)
+    if (/が降参しました$/.test(o.reason || '')) {
+      const rs = o.winner >= 0 && view.seats.length === 2 ? 1 - o.winner : -1;
+      const self = rs >= 0 && rs === mySeat && mode !== 'pass' && (!online || view.mine === rs);
+      if (!self) cut({ who: { name: rs >= 0 ? seatName(rs) : o.reason.replace(/が降参しました$/, '') }, text: '降参', tone: 'dark', ms: 1500, _tok: token });
+    }
     const mate = /詰み|チェックメイト|checkmate/i.test(o.reason || '');
     if (cur.id === 'chess' && mate) cut({ text: 'Checkmate', tone: 'noir', font: 'yo', ms: 1600, afterAnim: true });
     const delayWinCut = (cur.id === 'chess' && mate) || (cur.id === 'yacht' && yachtCutJust);
@@ -1815,6 +1821,7 @@ app.addEventListener('input', (e) => {
   const t = e.target;
   if (t.id === 'nameIn') { S.set.name = t.value.trim().slice(0, 12); saveSet(); if (typeof pushMyProfile === 'function') pushMyProfile(); return; }
   if (t.dataset.pname) { const c = cfg(S.setup.id); c.names[+t.dataset.pname] = t.value; saveCfg(S.setup.id, c); return; }
+  if (t.dataset.mnname) return munageGame.setName(+t.dataset.mnname, t.value);
   if (t.id === 'volIn') return setVol(+t.value);
   if (t.dataset.rng) { S.set[t.dataset.rng] = +t.value; saveSet(); if (t.dataset.rng === 'master' && BG && !PL.paused) BG.g.gain.value = gv(); }
 });

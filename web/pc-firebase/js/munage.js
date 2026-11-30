@@ -375,18 +375,30 @@ const munageGame = (() => {
   // ---- 規則と進行(坊主めくりと同じく boardMatch の上で動く) ----
   const shuffleIdx = n => { const r = crypto.getRandomValues(new Uint32Array(1))[0]; return r % n; };
   let online = false, timer, secret = null, scoredId = null, anime = null, busyUntil = 0;
-  let prefs = {cpu: 2, first: 'player', buttons: 24, rule: 'lose', ...store.get('munageSetup', {})};
+  let prefs = {cpu: 2, first: 'player', buttons: 24, rule: 'lose', mode: 'cpu', humans: 2, passCpu: 0, names: [], ...store.get('munageSetup', {})};
+  if (!Array.isArray(prefs.names)) prefs.names = [];
   const cpuDelay = {短い: 900, ふつう: 1500, 長い: 2300};
   function setup(id, on = false) { online = on; go('munageSetup'); }
   function setupHtml() {
-    const people = online ? extraParticipants(true) : setupPanel('人数と相手',
+    const pass = prefs.mode === 'pass';
+    const modePanel = `<div class="panel"><h3>遊び方</h3><div class="row">${seg('munage:mode', [['cpu', 'CPUと対戦'], ['pass', '手番ごとに交代']], pass ? 'pass' : 'cpu', 'wide')}</div></div>`;
+    // 手番ごとに交代: 同じ端末で、交代する人(2〜6 人)が順に押す。CPU も混ぜられる(合計 6 人まで)
+    const maxCpu = 6 - prefs.humans, passCpu = Math.min(prefs.passCpu, maxCpu);
+    const passPanels = setupPanel('人数と相手',
+      setupRow('交代する人', seg('munage:humans', [2, 3, 4, 5, 6].map(n => [n, n + '人']), prefs.humans)) +
+      setupRow('CPUの人数', seg('munage:passCpu', Array.from({length: maxCpu + 1}, (_, n) => [n, n ? n + '人' : 'なし']), passCpu)) +
+      setupRow('最初の手番', seg('munage:first', [['player', '1人目'], ['random', 'ランダム']], prefs.first === 'random' ? 'random' : 'player')) +
+      (passCpu ? setupRow('CPUの手番の長さ', seg('munage:pace', CPU_PACE_CHOICES, prefs.pace || 'inherit')) : '')) +
+      setupPanel('手番ごとに交代', setupRow('1人目', `<b>${esc(meName())}</b>`) +
+        Array.from({length: prefs.humans - 1}, (_, k) => setupRow(`${k + 2}人目`, `<span class="field"><input data-mnname="${k + 1}" value="${esc(prefs.names[k + 1] || '')}" placeholder="プレイヤー${k + 2}" maxlength="12" aria-label="${k + 2}人目の名前"></span>`)).join(''));
+    const people = online ? extraParticipants(true) : modePanel + (pass ? passPanels : setupPanel('人数と相手',
       setupRow('CPUの人数', seg('munage:cpu', [1, 2, 3, 4, 5].map(n => [n, n + '人']), prefs.cpu)) +
       setupRow('最初の手番', seg('munage:first', [['player', '自分'], ['cpu', 'CPU'], ['random', 'ランダム']], prefs.first)) +
-      setupRow('CPUの手番の長さ', seg('munage:pace', CPU_PACE_CHOICES, prefs.pace || 'inherit')));
+      setupRow('CPUの手番の長さ', seg('munage:pace', CPU_PACE_CHOICES, prefs.pace || 'inherit'))));
     const rule = setupPanel('ルール',
       setupRow('ボタンの数', seg('munage:buttons', [[12, '12個'], [24, '24個']], prefs.buttons)) +
       setupRow('おっさんを飛ばした人', seg('munage:rule', [['lose', '負け'], ['win', '勝ち']], prefs.rule)));
-    return extraSetupLayout('munage', online, people, rule, 'data-munage-start');
+    return extraSetupLayout('munage', online, people, rule, 'data-munage-start', !online && pass ? {modeLabel: '手番ごとに交代'} : {});
   }
   function setOption(key, value) {
     if (key === 'cpu' && [1, 2, 3, 4, 5].includes(+value)) prefs.cpu = +value;
@@ -394,9 +406,14 @@ const munageGame = (() => {
     if (key === 'pace' && CPU_PACE_CHOICES.some(([id]) => id === value)) prefs.pace = value;
     if (key === 'buttons' && [12, 24].includes(+value)) prefs.buttons = +value;
     if (key === 'rule' && ['lose', 'win'].includes(value)) prefs.rule = value;
+    if (key === 'mode' && ['cpu', 'pass'].includes(value)) prefs.mode = value;
+    if (key === 'humans' && [2, 3, 4, 5, 6].includes(+value)) { prefs.humans = +value; prefs.passCpu = Math.min(prefs.passCpu, 6 - prefs.humans); }
+    if (key === 'passCpu' && +value >= 0 && +value <= 6 - prefs.humans) prefs.passCpu = +value;
     store.set('munageSetup', prefs);
     render();
   }
+  // 手番ごとに交代の 2 人目以降の名前(入力のたびに保存。画面は描き直さない)
+  function setName(i, value) { prefs.names[i] = String(value).slice(0, 12); store.set('munageSetup', prefs); }
   function start(again) {
     const rules = {buttons: prefs.buttons, rule: prefs.rule};
     const on = again ? !!boardMatch.state?.online : online;
@@ -405,7 +422,17 @@ const munageGame = (() => {
   }
   function initial(round) {
     let turn = 0;
-    if (!round.online) {
+    let pass = false;
+    if (!round.online && round.mode === 'pass') {
+      // 手番ごとに交代: 1 人目はこの端末の人、2 人目以降は local2, local3 …(同じ端末で順に押す)
+      pass = true;
+      const humans = [2, 3, 4, 5, 6].includes(+round.humans) ? +round.humans : 2;
+      const names = Array.isArray(round.names) ? round.names : [];
+      for (let i = 1; i < humans; i++) round.seats.push({id: 'local' + (i + 1), name: (names[i] || '').trim() || `プレイヤー${i + 1}`});
+      const count = Math.max(0, Math.min(6 - humans, +round.passCpu || 0));
+      for (let i = 0; i < count; i++) round.seats.push({id: i ? 'cpu' + (i + 1) : 'cpu', name: count === 1 ? 'CPU' : 'CPU ' + (i + 1)});
+      if (round.first === 'random') turn = shuffleIdx(round.seats.length);
+    } else if (!round.online) {
       const count = [1, 2, 3, 4, 5].includes(round.cpu) ? round.cpu : 2;
       for (let i = 0; i < count; i++) round.seats.push({id: i ? 'cpu' + (i + 1) : 'cpu', name: count === 1 ? 'CPU' : 'CPU ' + (i + 1)});
       if (round.first === 'cpu') turn = 1;
@@ -414,7 +441,7 @@ const munageGame = (() => {
     const n = [12, 24].includes(+round.buttons) ? +round.buttons : 24;
     // 点火スイッチの場所は、部屋を作った人(ホスト)の手元だけに置く。ほかの人には送らない。
     secret = {id: round.id, cell: shuffleIdx(n)};
-    return {n, pressed: '0'.repeat(n), turn, last: -1, finish: false, bad: -1, loser: -1, rule: round.rule === 'win' ? 'win' : 'lose'};
+    return {n, pressed: '0'.repeat(n), turn, last: -1, finish: false, bad: -1, loser: -1, rule: round.rule === 'win' ? 'win' : 'lose', pass};
   }
   function apply(state, action) {
     if (state.finish || action.move !== 'press' || action.turn !== state.version) return false;
@@ -436,7 +463,7 @@ const munageGame = (() => {
   function changed(state) {
     clearTimeout(timer);
     if (state.finish) {
-      if (!state.online && scoredId !== state.id) {
+      if (!state.online && !state.pass && scoredId !== state.id) {
         scoredId = state.id;
         const mine = state.seats.findIndex(p => p.id === 'local');
         const won = state.rule === 'win' ? state.loser === mine : state.loser !== mine;
@@ -445,7 +472,7 @@ const munageGame = (() => {
       }
       return;
     }
-    if (state.online || state.seats[state.turn].id === 'local') return;
+    if (state.online || !state.seats[state.turn].id.startsWith('cpu')) return;
     const player = state.seats[state.turn];
     const choices = [...state.pressed].map((v, i) => v === '0' ? i : -1).filter(i => i >= 0);
     const cell = choices[shuffleIdx(choices.length)];
@@ -465,6 +492,8 @@ const munageGame = (() => {
   const cpuIcons = ['ねこ', 'きつね', 'うさぎ', 'ふくろう', 'だるま'];
   function seatIcon(state, player, index) {
     if (player.id === boardMatch.myId()) return meAv();
+    // 手番ごとに交代の 2 人目以降は、名前の頭文字
+    if (!state.online && player.id.startsWith('local')) return `<span class="avatar">${esc([...player.name][0] || '？')}</span>`;
     const avatar = state.online ? fbState.players[player.id]?.avatar : AV.findIndex(([name]) => name === cpuIcons[index - 1]);
     if (Number.isInteger(avatar) && AV[avatar]) return `<span class="avatar av">${avSvg(avatar)}</span>`;
     return `<span class="avatar">${esc([...player.name][0] || '？')}</span>`;
@@ -475,7 +504,7 @@ const munageGame = (() => {
     const side = playSide({seats: '<div class="seats" id="strip"></div>', status: '<div class="status" id="mnStatus"></div>', actions, on: state.online,
       content: '<div class="sidenote" id="mnNote"></div>', extraClass: ''});
     return `<div class="screen play-screen"><div class="stage">
-      ${playHeader('胸毛絶体絶命', playMode(state.online), 'data-extra-exit', `<b id="mnRound"></b>`)}
+      ${playHeader('胸毛絶体絶命', state.pass ? '手番ごとに交代' : playMode(state.online), 'data-extra-exit', `<b id="mnRound"></b>`)}
       <div class="boardwrap k-munage mn-wrap" id="mnTable"></div>
       ${playGear()}
       <div class="cutlayer" id="cutlayer"></div>
@@ -493,8 +522,10 @@ const munageGame = (() => {
     if (rebuilt) { table.innerHTML = boardHtml(state.n, cols); table.dataset.build = build; }
     if (!rebuilt && prev === state.version) return;
     table.dataset.version = state.version;
-    const mine = state.seats.findIndex(p => p.id === boardMatch.myId());
-    const myTurn = !state.finish && state.turn === mine;
+    // 手番ごとに交代では「自分」は決めず、この端末の人(local…)の番なら押せる
+    const isLocal = (p) => !state.online && !!p && p.id.startsWith('local');
+    const mine = state.pass ? -1 : state.seats.findIndex(p => p.id === boardMatch.myId());
+    const myTurn = !state.finish && (state.pass ? isLocal(state.seats[state.turn]) : state.turn === mine);
     const animating = consecutive && state.last >= 0;
     table.querySelectorAll('.mn-btn').forEach((b, i) => {
       const on = state.pressed[i] === '1';
@@ -509,10 +540,10 @@ const munageGame = (() => {
     // 側板
     const loserName = state.loser >= 0 ? state.seats[state.loser].name : '';
     $('#strip').innerHTML = state.seats.map((p, i) => `<div class="pl ${!state.finish && i === state.turn ? 'turn' : ''}${state.finish && i === state.loser ? ' mn-out' : ''}">${seatIcon(state, p, i)}
-      <span class="who"><span class="nm">${esc(p.name)}</span><span class="nt">${state.finish ? (i === state.loser ? (state.rule === 'win' ? '飛ばした!勝ち' : '飛ばした…負け') : '') : i === state.turn ? (i === mine ? 'ボタンを選ぶ' : '選んでいます…') : p.id.startsWith('cpu') ? 'CPU' : ''}</span></span></div>`).join('');
+      <span class="who"><span class="nm">${esc(p.name)}</span><span class="nt">${state.finish ? (i === state.loser ? (state.rule === 'win' ? '飛ばした!勝ち' : '飛ばした…負け') : '') : i === state.turn ? (i === mine || (state.pass && isLocal(p)) ? 'ボタンを選ぶ' : '選んでいます…') : p.id.startsWith('cpu') ? 'CPU' : ''}</span></span></div>`).join('');
     $('#mnStatus').textContent = state.finish
       ? `${loserName}の${state.rule === 'win' ? '勝ち' : '負け'}`
-      : myTurn ? 'ボタンを 1 つ押してください' : `${state.seats[state.turn].name}の番`;
+      : myTurn ? (state.pass ? `${state.seats[state.turn].name}の番です` : 'ボタンを 1 つ押してください') : `${state.seats[state.turn].name}の番`;
     const rest = left(state);
     $('#mnNote').innerHTML = `<div class="kv"><span>押したボタン</span><b class="num">${state.n - rest} / ${state.n}</b></div>
       <div class="kv mn-more"><span>残り</span><b class="num">${rest}個</b></div>
@@ -532,6 +563,9 @@ const munageGame = (() => {
         snd.safe();
         if (!S.set.reduce) board.querySelectorAll('.mn-man').forEach(man => man.animate([{transform: 'translateY(0)'}, {transform: 'translateY(-10px)'}, {transform: 'translateY(3px)'}, {transform: 'translateY(0)'}], {duration: 380, easing: 'ease-out'}));
         pop(board, 'セーフ!');
+        // 手番ごとに交代: 次の人に端末を渡す合図(人が 2 人以上いる時だけ)
+        const nx = state.seats[state.turn];
+        if (state.pass && isLocal(nx)) setTimeout(() => { if (boardMatch.state?.id === state.id && boardMatch.state.version === state.version) cut({text: `${nx.name}の番`, ms: 1100}); }, 650);
         // 残りが少ないほど、心臓の音を多く
         const r = left(state);
         if (r <= Math.max(3, state.n / 4)) setTimeout(() => snd.heart(r <= 2 ? 3 : 2), 420);
@@ -544,7 +578,7 @@ const munageGame = (() => {
   function showResult(state) {
     const p = $('#result');
     if (!p || boardMatch.state?.id !== state.id || !state.finish) return;
-    const win = state.rule === 'win', mine = state.seats.findIndex(x => x.id === boardMatch.myId());
+    const win = state.rule === 'win', mine = state.pass ? -1 : state.seats.findIndex(x => x.id === boardMatch.myId());
     const loser = state.seats[state.loser];
     const title = mine < 0 ? `${loser.name}の${win ? '勝ち' : '負け'}` : (state.loser === mine) === win ? 'あなたの勝ち' : 'あなたの負け';
     const host = !state.online || netApi?.role === 'host';
@@ -655,11 +689,16 @@ const munageGame = (() => {
   function button(d) {
     const state = boardMatch.state; if (!state) return;
     if (d.extraMnAgain !== undefined) return start(true);
-    if (d.extraMn !== undefined) return boardMatch.send('press', {cell: +d.extraMn, turn: state.version});
+    if (d.extraMn !== undefined) {
+      // 手番ごとに交代: 今の番の人(この端末の local…)として押す
+      const p = state.seats[state.turn];
+      if (state.pass && !state.online && p && p.id.startsWith('local')) return boardMatch.actionFromGuest({type: 'BOARD_MATCH', id: state.id, move: 'press', cell: +d.extraMn, turn: state.version, uid: p.id});
+      return boardMatch.send('press', {cell: +d.extraMn, turn: state.version});
+    }
   }
   const stop = () => { clearTimeout(timer); secret = null; if (anime) anime.onEnd = null; stopAnime(); };
   window.addEventListener('resize', () => { if (S.screen === 'extraPlay' && boardMatch.state?.game === 'munage') { const t = $('#mnTable'); if (t && t.querySelector('.mn-board') && (t.dataset.build.split('|')[2] !== String(boardMatch.state.n === 24 && narrow() ? 6 : boardMatch.state.n / 2))) boardMatch.draw(); } });
   boardMatch.register('munage', {initial, apply, changed, html, draw, button, stop});
   // sound は試験(音を書き出して確かめる)用
-  return {setup, setupHtml, setOption, start: () => start(false), sound: snd};
+  return {setup, setupHtml, setOption, setName, start: () => start(false), sound: snd};
 })();
