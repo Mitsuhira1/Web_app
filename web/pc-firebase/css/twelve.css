@@ -387,6 +387,7 @@
   --bk-ink:#F3EBDD; --bk-sub:#A89B88; --bk-slot:#2F2821; --bk-slot-hover:#3A3128; --bk-used:#3A3229; --bk-sel:#E8B44F; --bk-gloss:.22;
   --bk-c0:#4A86F2; --bk-c1:#F5C431; --bk-c2:#EC5A45; --bk-c3:#3BBE63 }
 #boardwrap.k-blokus + #acts:empty{display:none}
+body:has(#boardwrap.k-blokus) #sidenote.custom:empty{display:none}
 .nine-scene .bk-table{position:absolute;inset:14px 12px;border-radius:24px;background:var(--bk-table);box-shadow:inset 0 0 0 1px var(--bk-table-line),0 8px 22px #00000024}
 .nine-scene .bk-table.mob{inset:4px 6px}
 .k0{--k:var(--bk-c0)} .k1{--k:var(--bk-c1)} .k2{--k:var(--bk-c2)} .k3{--k:var(--bk-c3)}

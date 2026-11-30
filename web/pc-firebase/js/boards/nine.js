@@ -1284,10 +1284,12 @@ function renderBlokus(b, A) {
   const myTurn = !b.finished && b.currentSeat === b.me && A.view.human;
   strip(A, b, (i) => {
     const cols = b.seatOfColor.map((s, c) => s === i ? c : -1).filter((c) => c >= 0);
-    return cols.map((c) => `${BK_NAMES[c]} 残り ${b.remainingCells[c]} マス`).join(' ・ ');
+    // 残りマスは盤の中の札に大きく出すので、ここは色だけ
+    return cols.map((c) => BK_NAMES[c]).join(' ・ ');
   });
   A.round('');
-  A.side(`<div class="kv"><span>手番</span><b>${b.finished ? '終了' : `${BK_NAMES[b.currentColor]}(${esc(A.name(b.currentSeat))})`}</b></div>`);
+  // 手番は上のプレイヤーの札と盤の中の残りマスの札で分かるので、側板の下には何も出さない(空の枠も CSS で隠す)
+  A.side('');
   const mob = isMob();
   const G = mob ? BK_GEO.mob : BK_GEO.pc;
   const size = b.boardSize;
