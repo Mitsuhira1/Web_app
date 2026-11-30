@@ -1333,7 +1333,7 @@ function dealIntro() {
   animUntil = Math.max(animUntil, performance.now() + start + list.length * step + 300);
 }
 // CPU の手を、人と同じ操作に見せる(動かす駒をクリック → 行き先をクリック)。見せようのないゲームでは出さない
-const NO_CURSOR = new Set(['uno', 'daifugo', 'sevens', 'poker', 'holdem', 'blackjack', 'hanafuda', 'mahjong', 'speed', 'solitaire', 'hitblow']);
+const NO_CURSOR = new Set(['uno', 'daifugo', 'sevens', 'poker', 'holdem', 'blackjack', 'hanafuda', 'mahjong', 'speed', 'solitaire', 'hitblow', 'liarsdice']);
 function aimSteps(mv) {
   const b = view && view.board; if (!b || NO_CURSOR.has(cur.id)) return [];
   const W = $('#boardwrap'), q = (sel) => (sel ? W?.querySelector(sel) || $(sel) : null), seat = view.toMove;
