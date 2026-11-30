@@ -225,10 +225,10 @@ const mineVersus = (() => {
     const side = playSide({seats:'<div class="seats" id="duelSeats"></div>',
       status:'<div class="status" id="duelStatus"></div>',
       actions:ruleButton('mine'),on:true,content:'<div id="duelTools"></div>'});
-    return `<div class="screen fit"><div class="stage mine-duel">
-      ${playHeader('マインスイーパー','みんなで遊ぶ・対戦','data-extra-exit')}
+    return `<div class="screen fit${S.mineChat?' mine-chat-open':''}"><div class="stage mine-duel">
+      ${playHeader('マインスイーパー','みんなで遊ぶ・対戦','data-extra-exit','',mineTopButtons('mine',true))}
       <div class="mine-boardwrap" style="--mine-cols:${level(state.level).w};--mine-rows:${level(state.level).h}"><div class="mine-board" id="duelBoard"></div><button class="mine-zoom" data-mine-zoomreset hidden aria-label="拡大を戻す">${minesGame.ZOOM_RESET_SVG}</button></div>
-      <div class="mine-foot" id="duelInfo"></div><div class="mvs-attacks" id="duelAttacks"></div>${playGear()}<div class="cutlayer" id="cutlayer"></div>${extraResultLayer(resultFor===state.id&&state.finish?resultBox(state):null)}</div>${side}</div>`;
+      <div class="mine-foot" id="duelInfo"></div><div class="mvs-bars" id="duelBars"></div><div class="mvs-notice" id="duelNotice"></div><div class="mvs-attacks" id="duelAttacks"></div>${playGear()}<div class="cutlayer" id="cutlayer"></div>${extraResultLayer(resultFor===state.id&&state.finish?resultBox(state):null)}</div>${side}</div>`;
   }
   // 終わった後の画面(順位・タイム、もう一度・部屋に戻る)
   let resultFor=null;
@@ -257,6 +257,10 @@ const mineVersus = (() => {
     if(state.finish)$('#duelInfo').dataset.markup='',$('#duelInfo').textContent=state.ranking.map((id,i)=>`${i+1}位 ${state.seats.find(q=>q.id===id)?.name}`).join(' ／ ');
     // 画面で分かること(対戦終了・クリア・凍結中・安全なマスを…)は書かない(2026-11-30 ユーザー指示)。観戦中とお知らせだけ
     $('#duelStatus').textContent=state.finish?'':!p?'観戦中':state.notice||'';
+    // スマホ: 盤の上に 全員の進み具合(棒)とお知らせの帯(側板の代わり)
+    const nt=state.finish?'':!p?'観戦中':state.notice||'',ne=$('#duelNotice');if(ne&&ne.textContent!==nt)ne.textContent=nt;
+    const bars=state.seats.map((q,i)=>`<div class="mvs-bar${q===p?' you':''}"><span class="nm">${esc(q.name)}</span><i><b style="width:${Math.max(0,Math.min(100,q.percent))}%;background:${SEAT_COLORS[i]}"></b></i><em>${q.done?'完了':q.percent+'%'}</em></div>`).join(''),be=$('#duelBars');
+    if(be&&be.dataset.markup!==bars){be.dataset.markup=bars;be.innerHTML=bars;}
     const side=$('#duelSeats');if(side.dataset.version!==String(state.version)){
       side.dataset.version=state.version;
       side.innerHTML=state.seats.map((q,i)=>`<div class="seat"><i class="dot" style="background:${SEAT_COLORS[i]}"></i><span class="nm">${esc(q.name)}</span><b>${q.percent}%</b><small>地雷 ${q.hits}</small></div>`).join('');
@@ -268,10 +272,11 @@ const mineVersus = (() => {
     // スマホ: 盤の下に 対象+妨害の札(横に送れる)。PC は側板のまま(CSS で出し分け)
     const cards=state.config.sabotage?`<div class="mvs-head"><label class="mvs-tgt">対象 ${tgtSel}</label></div><div class="mvs-cards">${attacks.map(([key,label],i)=>state.config.enabled[i]?`<button class="mvs-card" data-extra-mine-attack="${i}" ${offAttack(key,i)?'disabled':''}><b>${label}</b><small>${state.config.cost[i]}pt</small></button>`:'').join('')}</div>`:'';
     if(strip.dataset.markup!==cards){strip.dataset.markup=cards;strip.innerHTML=cards;}
-    const options=`<div class="panel"><div class="row"><button class="btn" aria-pressed="${needsFlag}" data-extra-mine-mode>旗モード</button></div>
+    const options=`<div class="panel">
       ${state.config.sabotage?`<div class="mvs-side"><div class="row">妨害の対象 ${tgtSel}</div>
       <div class="ops">${attacks.map(([key,label],i)=>`<button class="btn" data-extra-mine-attack="${i}" ${offAttack(key,i)?'disabled':''}>${label} ${state.config.cost[i]}pt</button>`).join('')}</div></div>`:''}</div>`;
-    if(tools.dataset.markup!==options){tools.dataset.markup=options;tools.innerHTML=options;}
+    const opt=state.config.sabotage?options:'';
+    if(tools.dataset.markup!==opt){tools.dataset.markup=opt;tools.innerHTML=opt;}
     drawnVersion=state.version;
   }
   function button(d){

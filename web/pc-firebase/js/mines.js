@@ -252,10 +252,11 @@ const minesGame=(()=>{
   const content = setupPanel('操作',setupRow('マスの操作',tap));
   const actions = ruleButton('mine')+`<button class="btn" data-mine-undo ${board.status==='lost'?'':'hidden'}>${ic('undo')}待った</button>`;
   const side = playSide({seats,status:'',actions,on:onlineMode,content});
-  return `<div class="screen fit"><div class="stage mine-stage">
-    ${playHeader('マインスイーパー',onlineMode?'みんなで遊ぶ・協力':'ひとりで遊ぶ','data-mine-exit')}
+  return `<div class="screen fit${S.mineChat?' mine-chat-open':''}"><div class="stage mine-stage">
+    ${playHeader('マインスイーパー',onlineMode?'みんなで遊ぶ・協力':'ひとりで遊ぶ','data-mine-exit','',mineTopButtons('mine',onlineMode))}
     <div class="mine-boardwrap" style="--mine-cols:${board.w};--mine-rows:${board.h}"><div id="boardwrap" class="mine-board">${codes().map((c,i)=>cellHtml(c,i,paintOpts())).join('')}</div><button class="mine-zoom" data-mine-zoomreset hidden aria-label="拡大を戻す">${ZOOM_RESET_SVG}</button><div class="mine-gen" id="mineGen" hidden>運任せのない盤面を作っています…</div></div>
     <div class="mine-foot"><span class="mf-flags">${FLAG_SVG('var(--ml-teal,'+SEAT_COLORS[0]+')').replace('<svg','<svg class="mine-foot-flag"')} <b id="mineFlags">${board.mines-board.flags.filter(Boolean).length}</b><b class="mfp" id="mineFlagsPc">${board.flags.filter(Boolean).length}/${board.mines}</b><i class="mfp sep"></i><span class="mfp" id="minePercentPc">${board.percent}%</span></span><span id="mineTime">${fmtTime(board.status==='playing'&&started?performance.now()-started:elapsed)}</span><span id="minePercent">${board.percent}%</span></div>
+    ${onlineMode?`<div class="mine-chips">${members.map(p=>`<span><i style="background:${SEAT_COLORS[p.slot]}"></i>${esc(p.name)}</span>`).join('')}</div>`:''}
     <div class="mine-tapseg">${tap}</div>
     ${legendHtml()}
     ${playGear()}<div class="cutlayer" id="cutlayer"></div>${extraResultLayer(res&&performance.now()>=resAt?res:null)}</div>${side}</div>`;

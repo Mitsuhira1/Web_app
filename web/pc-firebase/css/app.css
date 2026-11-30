@@ -3550,3 +3550,38 @@ html,body{overscroll-behavior-y:none}
   #duelTools .mvs-side{display:none}
 }
 #duelStatus:empty{display:none}
+
+/* マインスイーパー(スマホ)のやり直し(2026-11-30 ユーザー指示「下の欄はほぼ全部無駄」):
+   下の側板は出さない。ルール(通信中はチャットも)は上の右に小さく。協力は参加者の名前、対戦は全員の進み具合の棒とお知らせの帯を盤の上に。
+   チャットは上のボタンで開いた時だけ、側板を下から重ねて出す */
+.mine-topbtns,.mine-chips,.mvs-bars,.mvs-notice{display:none}
+@media (max-width:680px), (max-width:960px) and (max-height:540px){
+  .screen.fit:has(> .stage.mine-stage, > .stage.mine-duel) > .side{display:none}
+  .screen.fit.mine-chat-open:has(> .stage.mine-stage, > .stage.mine-duel) > .side{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;max-height:62dvh;overflow:auto;z-index:30;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+  .screen.fit.mine-chat-open > .side > :not(.chat){display:none}
+  /* 上の右(歯車の左)に並べる。見出しの行が折り返さないよう、「ひとりで遊ぶ」などの小さい字はスマホでは出さない */
+  .stage:is(.mine-stage,.mine-duel){position:relative}
+  .stage:is(.mine-stage,.mine-duel) .stagehead>span:not(.mine-topbtns){display:none}
+  .mine-topbtns{display:flex;gap:6px;position:absolute;top:6px;right:54px;z-index:5}
+  .mine-topbtns .btn{width:38px;height:38px;min-width:0;padding:0;border-radius:50%;display:grid;place-items:center}
+  .mine-topbtns .btn[aria-pressed=true]{background:var(--ml-teal);color:var(--ml-teal-ink,#fff)}
+  /* 並び: 見出し → 上の枠 → 参加者/進み具合 → お知らせ → 盤 → 開く・旗/妨害 */
+  .mine-stage .stagehead,.mine-duel .stagehead{order:0}
+  .mine-stage .mine-foot,.mine-duel .mine-foot{order:1}
+  .mine-chips,.mvs-bars{order:2}
+  .mvs-notice{order:3}
+  .mine-stage .mine-boardwrap,.mine-duel .mine-boardwrap{order:4}
+  .mine-stage .mine-tapseg,.mine-duel .mvs-attacks{order:5}
+  .mine-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 10px 6px}
+  .mine-chips span{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--ml-chip);color:var(--ml-chip-ink);font-size:13px;font-weight:800}
+  .mine-chips i{width:10px;height:10px;border-radius:50%}
+  .mvs-bars{display:grid;gap:4px;padding:0 14px 6px}
+  .mvs-bar{display:grid;grid-template-columns:64px 1fr 40px;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--ml-ink)}
+  .mvs-bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mvs-bar i{height:8px;border-radius:99px;background:color-mix(in srgb,var(--ml-ink) 12%,transparent);overflow:hidden}
+  .mvs-bar i b{display:block;height:100%;border-radius:99px}
+  .mvs-bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+  .mvs-bar.you .nm{color:var(--ml-teal)}
+  .mvs-notice{display:block;margin:0 14px 6px;padding:6px 14px;border-radius:999px;background:var(--ml-ink);color:var(--ml-bg);font-size:12.5px;font-weight:800;text-align:center}
+  .mvs-notice:empty{display:none}
+}

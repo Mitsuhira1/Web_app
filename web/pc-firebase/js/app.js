@@ -447,6 +447,8 @@ function togglePlayChat(open) {
 }
 const matchTitle = (g,b) => g.id==='oldmaid' && b?.variant==='jiji' ? 'ジジ抜き' : g.name;
 const playHeader = (title, label, back, extra = '', tail = '') => `<div class="stagehead"><button class="btn" ${back} aria-label="戻る">${ic('back')}</button><h2>${esc(title)}</h2><span>${esc(label)}${extra}</span>${tail}</div>`;
+// マインスイーパー(ひとり・協力・対戦)のスマホ: 下の側板を出さないので、ルール(と通信中はチャット)を上に置く(2026-11-30 ユーザー指示)
+const mineTopButtons = (rule, on) => `<span class="mine-topbtns"><button class="btn" data-rule="${rule}" aria-label="ルール">${ic('book')}</button>${on ? `<button class="btn" data-minechat aria-label="チャット" aria-pressed="${!!S.mineChat}">${ic('chat')}</button>` : ''}</span>`;
 const playGear = () => `<button class="btn play-settings" data-playsettings aria-label="設定">${ic('set')}</button>`;
 const playMembers = () => `<button class="btn" data-oomembers>メンバー (${ost?.members?.length || 0})</button>`;
 const playMode = on => on ? 'みんなで遊ぶ' : 'ひとりで遊ぶ';
@@ -1713,6 +1715,7 @@ app.addEventListener('click', async (e) => {
   if (d.playsettings != null) return openPlaySettings();
   if (d.playsettingsclose != null) { closeSheet(); return; }
   if (d.chatfab != null) return togglePlayChat();
+  if (d.minechat != null) { S.mineChat = !S.mineChat; const sc = document.querySelector('.screen.fit'); if (sc) sc.classList.toggle('mine-chat-open', S.mineChat); b.setAttribute('aria-pressed', String(S.mineChat)); return; }
   if (d.chatclose != null) return togglePlayChat(false);
   if (d.sheetback != null) return closeSheet();
   if (d.detailopen != null) { S.mobDetail = true; return render(); }
