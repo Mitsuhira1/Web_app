@@ -1257,10 +1257,10 @@ window.RENDER.take6 = renderTake6;
 // ================================================================ ブロックス
 // 色は CSS の変数(--bk-c0〜3)で塗る。ライト/ダークはアプリの設定(テーマ)に合わせて CSS が切り替える。
 const BK_NAMES = ['青', '黄', '赤', '緑'];
-// 場面の中の位置(PC は 900×560、スマホは 560×756)
+// 場面の中の位置(PC は 900×560、スマホは 560×780)。手元の 21 個の枠は PC が 3 列×7 段、スマホが 7 列×3 段
 const BK_GEO = {
-  pc: { W: 900, H: 560, frame: 480, pad: 9, bcx: 274, bcy: 280, colX: 541, colY: 40, colW: 326, slot: 42, gap: 5, icon: 7, wellY: 222, wellH: 298, wellCell: 40 },
-  mob: { W: 560, H: 772, frame: 528, pad: 8, bcx: 280, bcy: 278, colX: 16, colY: 556, colW: 528, slot: 52, gap: 6, icon: 8, wellH: 168, wellCell: 26 },
+  pc: { W: 900, H: 560, frame: 480, pad: 9, bcx: 274, bcy: 280, colX: 542, colY: 40, cols: 3, slotW: 104, slotH: 58, gap: 6, icon: 11 },
+  mob: { W: 560, H: 780, frame: 528, pad: 8, bcx: 280, bcy: 278, colX: 16, colY: 556, cols: 7, slotW: 70, slotH: 56, gap: 6, icon: 9 },
 };
 let bkZoom = { z: 1, x: 0, y: 0, handle: null }, bkDraggedAt = 0;
 // 1 マス(駒の色・上の光)。k は色の番号
@@ -1269,13 +1269,15 @@ const bkCell = (x, y, s, k, gloss = true) => {
   return `<rect class="k${k}" x="${(x + .9).toFixed(1)}" y="${(y + .9).toFixed(1)}" width="${(s - 1.8).toFixed(1)}" height="${(s - 1.8).toFixed(1)}" rx="${r.toFixed(1)}"/>` +
     (gloss ? `<rect class="bk-gloss" x="${(x + s * .2).toFixed(1)}" y="${(y + s * .16).toFixed(1)}" width="${(s * .36).toFixed(1)}" height="${(s * .13).toFixed(1)}" rx="${(s * .065).toFixed(1)}"/>` : '');
 };
-// ピースの絵(box×box の中に、cs の大きさのマスで中央に置く)
-const bkShapeSvg = (shape, cs, box, k, cls = '') => {
+// ピースの絵(bw×bh の中に、cs の大きさのマスで中央に置く。入らない時はマスを小さくする)
+const bkShapeSvg = (shape, cs, bw, bh, k) => {
   const w = Math.max(...shape.map((c) => c[0])) + 1, h = Math.max(...shape.map((c) => c[1])) + 1;
-  const ox = (box - w * cs) / 2, oy = (box - h * cs) / 2;
-  return `<svg class="bk-shape ${cls}" viewBox="0 0 ${box} ${box}" width="${box}" height="${box}" aria-hidden="true">${shape.map(([x, y]) => bkCell(ox + x * cs, oy + y * cs, cs, k, cs >= 12)).join('')}</svg>`;
+  cs = Math.min(cs, bw / w, bh / h);
+  const ox = (bw - w * cs) / 2, oy = (bh - h * cs) / 2;
+  return `<svg class="bk-shape" viewBox="0 0 ${bw} ${bh}" width="${bw}" height="${bh}" aria-hidden="true">${shape.map(([x, y]) => bkCell(ox + x * cs, oy + y * cs, cs, k, cs >= 10)).join('')}</svg>`;
 };
-const BK_ROT_ICON = `<svg class="bk-rot" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20.5 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// 選んだピースの枠の角に出す「もう一度押すと回る」の印
+const BK_ROT_ICON = `<svg class="bk-rot" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20.5 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function renderBlokus(b, A) {
   prep(A);
   const NC = window.__nineCore && window.__nineCore.blokus;
@@ -1374,44 +1376,31 @@ function renderBlokus(b, A) {
   html += `<div class="bk-clip">${at(G.bcx, G.bcy, `<div class="bk-board" style="width:${G.frame}px;height:${G.frame}px;padding:${G.pad}px;transform:translate(${bkZoom.x}px,${bkZoom.y}px) scale(${bkZoom.z})">${boardSvg}</div>`)}</div>`;
   // 手元のピース: 21 個の枠は常に同じ場所・同じ大きさ(置いたピースの枠は薄い影だけ残す)
   if (NC && trayColor >= 0) {
-    const box = G.slot - 6;
+    const bw = G.slotW - 8, bh = G.slotH - 8;
     const rest = new Set(remaining);
-    const slots = Array.from({ length: 21 }, (_, p) => {
-      const shape = NC.orientationsFor(p)[0];
-      if (!rest.has(p)) return `<span class="bk-slot used">${bkShapeSvg(shape, G.icon, box, trayColor)}</span>`;
-      const can = byPiece.has(p);
-      const cls = `bk-slot${p === selPiece && myTurn ? ' sel' : ''}${myTurn && !can ? ' cannot' : ''}`;
-      const inner = bkShapeSvg(shape, G.icon, box, trayColor);
-      return myTurn ? control(inner, `data-bkpiece="${p}"`, `ピース ${p + 1}${can ? '' : '(置けません)'}`, true, cls) : `<span class="${cls}">${inner}</span>`;
-    }).join('');
-    const gridW = G.slot * 7 + G.gap * 6, gridH = G.slot * 3 + G.gap * 2;
-    const head = `<div class="bk-head" style="width:${mob ? gridW : G.colW}px"><span>残りピース</span><b class="bk-count">${remaining.length}<small>/21</small></b></div>`;
-    const grid = `<div class="bk-slots" style="grid-template-columns:repeat(7,${G.slot}px);grid-auto-rows:${G.slot}px;gap:${G.gap}px">${slots}</div>`;
-    // 選んだピースを大きく見せる場所(押すと向きが変わる)。置けない時は、ここにパスのボタンを出す
-    const wellW = mob ? G.colW - gridW - 12 : G.colW, wellH = mob ? gridH : G.wellH;
-    let well;
     const stuck = myTurn && A.canPlay && A.legal.has(NC.BLOKUS_MOVE_PASS);
-    if (stuck) well = `<div class="bk-well stuck" style="width:${wellW}px;height:${wellH}px">${moveBtn(A, NC.BLOKUS_MOVE_PASS, 'パス', 'パス', 'bk-pass')}</div>`;
-    else if (selPiece != null && !b.finished) {
-      const shape = NC.orientationsFor(selPiece)[myTurn ? selOri : 0];
-      const pic = bkShapeSvg(shape, G.wellCell, Math.min(wellW, wellH) - 16, trayColor);
-      well = canRotate
-        ? control(`${pic}${BK_ROT_ICON}`, `data-bkrot="1" style="width:${wellW}px;height:${wellH}px"`, '向きを変える', true, 'bk-well can')
-        : `<div class="bk-well${myTurn ? '' : ' idle'}" style="width:${wellW}px;height:${wellH}px">${pic}</div>`;
-    } else well = `<div class="bk-well idle" style="width:${wellW}px;height:${wellH}px"></div>`;
-    if (mob) {
-      html += `<div class="bk-col" style="left:${G.colX}px;top:${G.colY}px">${head}<div class="bk-row">${grid}${well}</div></div>`;
-    } else {
-      html += `<div class="bk-col" style="left:${G.colX}px;top:${G.colY}px;width:${G.colW}px">${head}${grid}</div>`;
-      html += `<div class="bk-col" style="left:${G.colX}px;top:${G.wellY}px">${well}</div>`;
-    }
+    const slots = Array.from({ length: 21 }, (_, p) => {
+      if (!rest.has(p)) return `<span class="bk-slot used">${bkShapeSvg(NC.orientationsFor(p)[0], G.icon, bw, bh, trayColor)}</span>`;
+      const can = byPiece.has(p), sel = p === selPiece && myTurn && !stuck;
+      // 選んだピースは今の向きで見せる(もう一度押すと回る)
+      const shape = NC.orientationsFor(p)[sel ? selOri : 0] || NC.orientationsFor(p)[0];
+      const cls = `bk-slot${sel ? ' sel' : ''}${myTurn && !can ? ' cannot' : ''}`;
+      const inner = bkShapeSvg(shape, G.icon, bw, bh, trayColor) + (sel && canRotate ? BK_ROT_ICON : '');
+      return myTurn ? control(inner, `data-bkpiece="${p}"`, `ピース ${p + 1}${can ? '' : '(置けません)'}${sel && canRotate ? '・押すと向きが変わります' : ''}`, true, cls) : `<span class="${cls}">${inner}</span>`;
+    }).join('');
+    const rows = Math.ceil(21 / G.cols);
+    const gridW = G.slotW * G.cols + G.gap * (G.cols - 1), gridH = G.slotH * rows + G.gap * (rows - 1);
+    const head = `<div class="bk-head" style="width:${gridW}px"><span>残りピース</span><b class="bk-count">${remaining.length}<small>/21</small></b></div>`;
+    // 置ける所がない時だけ、枠の上にパスのボタンを重ねる
+    const over = stuck ? `<div class="bk-stuck">${moveBtn(A, NC.BLOKUS_MOVE_PASS, 'パス', 'パス', 'bk-pass')}</div>` : '';
+    const grid = `<div class="bk-slots" style="width:${gridW}px;height:${gridH}px;grid-template-columns:repeat(${G.cols},${G.slotW}px);grid-auto-rows:${G.slotH}px;gap:${G.gap}px">${slots}${over}</div>`;
+    html += `<div class="bk-col" style="left:${G.colX}px;top:${G.colY}px">${head}${grid}</div>`;
   }
   if (b.lastAction && b.lastAction.type === 'pass') html += at(G.bcx, G.bcy + G.frame / 2 - 34, `<span class="bk-note">${esc(A.name(b.lastAction.seat))} は置ける場所がなくパス</span>`);
   if (!NC) setTimeout(() => { if (document.querySelector('.nine-scene[data-game="blokus"]')) drawPlay(true); }, 350);
   nineSizeOverride = { w: G.W, h: G.H };
   stage(A, b, html, (d) => {
     if (Date.now() - bkDraggedAt < 300) return;
-    if (d.bkrot != null) { rotate(); return; }
     if (d.bkpiece != null && myTurn) {
       const p = Number(d.bkpiece);
       if (p === selPiece && byPiece.get(p)) { rotate(); return; }
@@ -1523,7 +1512,7 @@ function renderBlokus(b, A) {
       if (target != null && target !== selOri) { A.sel = { kind: 'blokus', moves: A.view.moves, piece: selPiece, ori: target }; A.redraw(); }
     };
   } else window.__bkPadFlip = null;
-  // 盤の下のボタンは置かない(向きは手元のピース・大きな絵・右クリックで、パスは置けない時だけ右に出る)
+  // 盤の下のボタンは置かない(向きは手元のピースをもう一度押す・盤の右クリックで、パスは置けない時だけ枠の上に出る)
   A.acts([]);
 }
 window.RENDER.blokus = renderBlokus;
