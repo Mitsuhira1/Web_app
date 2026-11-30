@@ -399,8 +399,10 @@
 .bk-corner{fill:none;stroke:var(--k);stroke-width:2;opacity:.75}
 .bk-gridlines,.bk-bgrect,.bk-corner,.bk-last,.bk-focus{pointer-events:none}
 .bk-ghost{cursor:pointer;outline:none}
-.bk-ghost rect{fill:var(--k);fill-opacity:.26;stroke:var(--k);stroke-width:1.5;stroke-opacity:.8}
-.bk-ghost:hover rect{fill-opacity:.62;stroke-opacity:1}
+.bk-cand{pointer-events:none}
+.bk-cand rect{fill:var(--k);fill-opacity:.22;stroke:var(--k);stroke-width:1.3;stroke-opacity:.6}
+.bk-ghost rect{fill:var(--k);fill-opacity:0;stroke:none}
+.bk-ghost:hover rect,.bk-ghost:focus-visible rect{fill-opacity:.7;stroke:var(--k);stroke-width:1.5}
 .bk-last{fill:none;stroke:#F2B21C;stroke-width:2.4;animation:bkLastIn .45s ease}
 @keyframes bkLastIn{0%{opacity:0}100%{opacity:1}}
 .bk-focus{stroke:#D99A12;transform-box:fill-box;transform-origin:center;animation:bkFocus .9s ease-out forwards}
@@ -410,10 +412,14 @@
 /* 右(スマホは下)の手元: 見出しと 21 の枠 */
 .nine-scene .bk-col{position:absolute;display:flex;flex-direction:column;gap:10px}
 .bk-scores{display:grid;gap:6px}
-.bk-score{display:flex;align-items:center;gap:4px;padding:0 10px;height:40px;border-radius:12px;background:var(--bk-slot);color:var(--bk-ink)}
+.bk-score{display:flex;align-items:center;gap:5px;padding:0 9px 0 8px;height:40px;border-radius:12px;background:var(--bk-slot);color:var(--bk-ink)}
 .bk-score.turn{box-shadow:inset 0 0 0 2.5px var(--bk-sel)}
-.bk-swatch{width:13px;height:13px;border-radius:3.5px;background:var(--k);flex:none;margin-right:3px}
-.bk-who{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-swatch{width:5px;height:24px;border-radius:3px;background:var(--k);flex:none;margin-right:2px}
+.bk-av{display:contents}
+.bk-score .dot,.bk-score .avatar{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;font-style:normal;flex:none;overflow:hidden}
+.bk-score .avatar svg,.bk-score .avatar img{width:100%;height:100%}
+.nine-scene.mob .bk-score .dot,.nine-scene.mob .bk-score .avatar{width:28px;height:28px;font-size:14px}
+.bk-who{flex:1;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bk-score b{font:700 27px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .bk-score small{font-size:10px;font-weight:700;color:var(--bk-sub);align-self:flex-end;margin-bottom:10px}
 .nine-scene.mob .bk-score{height:44px;padding:0 12px}

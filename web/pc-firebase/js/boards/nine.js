@@ -1351,13 +1351,18 @@ function renderBlokus(b, A) {
         ln(x0 - g, my2, x0 - g - L, my2) + ln(x1 + g, my2, x1 + g + L, my2) + '</g>';
     }
   }
-  // 選んだピースの置ける場所
+  // 選んだピースの置ける場所。見える印は「どこかの置き方で埋まるマス」を同じ濃さで 1 回だけ描き
+  // (置き方ごとに重ねると、重なった所だけ濃くなるため)、押す・乗せるための透明な置き方を上に重ねる
   let ghostSvg = '';
   if (NC && myTurn && selPiece != null && byPiece.get(selPiece) && byPiece.get(selPiece).get(selOri)) {
     const shape = NC.orientationsFor(selPiece)[selOri] || NC.orientationsFor(selPiece)[0];
+    const marked = new Set();
+    let hits = '';
     for (const pl of byPiece.get(selPiece).get(selOri)) {
-      ghostSvg += `<g data-m="${pl.move}" class="bk-ghost k${myColor}" tabindex="-1">${shape.map(([dx, dy]) => sq(pl.x + dx, pl.y + dy)).join('')}</g>`;
+      shape.forEach(([dx, dy]) => marked.add((pl.y + dy) * size + pl.x + dx));
+      hits += `<g data-m="${pl.move}" class="bk-ghost k${myColor}" tabindex="-1">${shape.map(([dx, dy]) => sq(pl.x + dx, pl.y + dy)).join('')}</g>`;
     }
+    ghostSvg = `<g class="bk-cand k${myColor}">${[...marked].map((i) => sq(i % size, Math.floor(i / size))).join('')}</g>${hits}`;
   }
   const gridLines = `<path class="bk-gridlines" d="${Array.from({ length: size + 1 }, (_, i) => `M${(i * cell).toFixed(1)} 0V${boardPx}M0 ${(i * cell).toFixed(1)}H${boardPx}`).join('')}"/>`;
   // 相手の手番: CPU のカーソルが「置く先」だけを指せるよう、合法手の置き場所に透明な目印を置く(ピース選びは見せない)
@@ -1374,10 +1379,10 @@ function renderBlokus(b, A) {
   const boardSvg = `<svg class="bk-svg" viewBox="0 0 ${boardPx} ${boardPx}" width="${boardPx}" height="${boardPx}"><rect class="bk-bgrect" width="${boardPx}" height="${boardPx}"/>${gridLines}${cornerSvg}${cellsSvg}${lastSvg}${ghostSvg}${aimSvg}</svg>`;
   let html = `<div class="bk-table${mob ? ' mob' : ''}"></div>`;
   html += `<div class="bk-clip">${at(G.bcx, G.bcy, `<div class="bk-board" style="width:${G.frame}px;height:${G.frame}px;padding:${G.pad}px;transform:translate(${bkZoom.x}px,${bkZoom.y}px) scale(${bkZoom.z})">${boardSvg}</div>`)}</div>`;
-  // 各色の残りマス(色・名前・大きな数字。今の手番の色は枠で示す)
+  // 各色の残りマス(色・アイコン・名前・大きな数字。今の手番の色は枠で示す)
   if (b.remainingCells) {
     const chips = Array.from({ length: b.colorCount }, (_, c) =>
-      `<div class="bk-score${!b.finished && c === b.currentColor ? ' turn' : ''}${c === trayColor ? ' mine' : ''}"><span class="bk-swatch k${c}"></span><span class="bk-who">${esc(A.name(b.seatOfColor[c]))}</span><b>${b.remainingCells[c]}</b><small>マス</small></div>`).join('');
+      `<div class="bk-score${!b.finished && c === b.currentColor ? ' turn' : ''}${c === trayColor ? ' mine' : ''}"><span class="bk-swatch k${c}"></span><span class="bk-av">${avFor(A, b, b.seatOfColor[c])}</span><span class="bk-who">${esc(A.name(b.seatOfColor[c]))}</span><b>${b.remainingCells[c]}</b><small>マス</small></div>`).join('');
     html += `<div class="bk-col" style="left:${G.colX}px;top:${G.scoreY}px"><div class="bk-scores" style="width:${G.scoreW}px;grid-template-columns:repeat(${Math.min(G.scoreCols, b.colorCount)},minmax(0,1fr))">${chips}</div></div>`;
   }
   // 手元のピース: 21 個の枠は常に同じ場所・同じ大きさ(置いたピースの枠は薄い影だけ残す)
