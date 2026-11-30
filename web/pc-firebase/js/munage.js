@@ -377,7 +377,7 @@ const munageGame = (() => {
   let online = false, timer, secret = null, scoredId = null, anime = null, busyUntil = 0;
   let prefs = {cpu: 2, first: 'player', buttons: 24, rule: 'lose', mode: 'cpu', humans: 2, passCpu: 0, names: [], ...store.get('munageSetup', {})};
   if (!Array.isArray(prefs.names)) prefs.names = [];
-  const cpuDelay = {短い: 900, ふつう: 1500, 長い: 2300};
+  const cpuDelay = {短い: 250, ふつう: 500, 長い: 900};
   function setup(id, on = false) { online = on; go('munageSetup'); }
   function setupHtml() {
     const pass = prefs.mode === 'pass';
@@ -485,7 +485,7 @@ const munageGame = (() => {
       if (!current()) return;
       hideCursor();
       boardMatch.actionFromGuest({uid: player.id, id, move: 'press', cell, turn});
-    }, cpuDelay[cpuPaceSetting(state.pace)] || 1500);
+    }, cpuDelay[cpuPaceSetting(state.pace)] || 500);
   }
 
   // ---- 画面 ----

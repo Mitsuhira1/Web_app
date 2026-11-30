@@ -103,7 +103,7 @@ const wolfGame = (() => {
     state.serial++;
     host.commands.clear();
     state.done = [];
-    host.cpuAt = Date.now() + extraCpuDelay(host.pace);
+    host.cpuAt = Date.now() + wolfCpuDelay(host.pace);
   }
   function daybreak(state) {
     state.day++;
@@ -291,7 +291,7 @@ const wolfGame = (() => {
     if (now >= game.cpuAt) {
       const p = alive.find(p=>p.cpu && !game.commands.has(p.id));
       if (p) {
-        game.cpuAt = now + extraCpuDelay(game.pace) / 2;
+        game.cpuAt = now + wolfCpuDelay(game.pace) / 2;
         const role = roleOf(game,p);
         if (state.phase==='talk') {
           if (!state.online) {

@@ -338,14 +338,18 @@ const THINK = [300, 800, 1500];
 const PACE = { 短い: 250, ふつう: 450, 長い: 800 };
 // ルーレットは1人につき最大4操作＋確定。待ち時間は手番全体に分配する。
 const ROULETTE_CPU_BEAT = { 短い:340, ふつう:500, 長い:650 };
-const EXTRA_CPU_PACE = { 短い: 1000, ふつう: 2700, 長い: 3700 };
+// CPU が手を考え始めてから動き出すまでの待ち(ふつう 0.5 秒。2026-11-30 ユーザーの指示で 2.7 秒から短く)
+const EXTRA_CPU_PACE = { 短い: 250, ふつう: 500, 長い: 900 };
+// 人狼は会話を読む間が要るので、前の長さのまま
+const WOLF_CPU_PACE = { 短い: 1000, ふつう: 2700, 長い: 3700 };
 const CPU_PACE_CHOICES = [['inherit','共通設定'],...Object.keys(PACE).map(label=>[label,label])];
 const cpuPaceSetting = choice => Object.hasOwn(PACE,choice) ? choice : S.set.cpuLen;
 const extraCpuDelay = choice => EXTRA_CPU_PACE[cpuPaceSetting(choice)] ?? EXTRA_CPU_PACE['ふつう'];
-// クアルト: 自分が駒を決めてから CPU が置き始めるまで 1 秒、CPU が置いてから駒を選び始めるまで 0.5 秒(ふつう。短い・長いはその比率)。
+const wolfCpuDelay = choice => WOLF_CPU_PACE[cpuPaceSetting(choice)] ?? WOLF_CPU_PACE['ふつう'];
+// クアルト: 自分が駒を決めてから CPU が置き始めるまで 0.5 秒、CPU が置いてから駒を選び始めるまで 0.5 秒(ふつう。短い・長いはその比率)。
 // 置いた駒が落ちる動き(約 0.4 秒)の終わりを待ってから数え始めるので、pick 側の待ちはその分を引いた短い値にしている
-const QUARTO_CPU_PACE = { place: { 短い: 600, ふつう: 1000, 長い: 1500 }, pick: { 短い: 60, ふつう: 130, 長い: 330 } };
-const quartoCpuDelay = (choice, phase) => (QUARTO_CPU_PACE[phase === 'pick' ? 'pick' : 'place'][cpuPaceSetting(choice)]) ?? 1000;
+const QUARTO_CPU_PACE = { place: { 短い: 250, ふつう: 500, 長い: 900 }, pick: { 短い: 60, ふつう: 130, 長い: 330 } };
+const quartoCpuDelay = (choice, phase) => (QUARTO_CPU_PACE[phase === 'pick' ? 'pick' : 'place'][cpuPaceSetting(choice)]) ?? 500;
 const usesExtraCpuPace = id => id === 'roulette' || window.TWELVE_HAS(id);
 const rouletteSolo = (id, c) => id === 'roulette' && c?.opts.players === '1';
 const cpuPaceChoice = () => cpuPaceSetting(!online || isSoloIdleMatch() ? pcfg?.cpuLen : null);
