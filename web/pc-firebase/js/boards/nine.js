@@ -98,7 +98,9 @@ function stage(A, b, inner, onTap, anim) {
 // スマホ/PC の切り替わりで描き直す
 let lastMob = null;
 window.addEventListener('resize', () => {
-  const m = isMob();
+  // isMob は app.js(最後に読み込まれる)で定義されるため、読み込み途中の resize では未定義になり得る。その場合は何もしない
+  let m;
+  try { m = isMob(); } catch { return; }
   if (lastMob !== null && m !== lastMob && document.querySelector('.nine-scene') && typeof drawPlay === 'function') drawPlay(true);
   lastMob = m;
 });

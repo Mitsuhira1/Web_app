@@ -56,6 +56,10 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-11-30 スマホ版チェックの不具合修正(mobfix-20261130)を取り込み
+- `js/boards/nine.js` の resize リスナで `isMob()` を try/catch で囲んだ(`isMob` は app.js で最後に定義されるため、読み込み途中の resize で `isMob is not defined` になっていた)。CACHE は `asobipcfb-20261130-mobfix-1`。
+- Muse の ZIP の nine.js・sw.js は古い版が土台のため全置換せず、この 1 か所だけ当てた。削除したファイル・行: なし。
+
 ### 2026-11-30 AJ3(着手の反映が約 5 秒遅れる)の調査(コードは変更なし)
 - 2 ページ試験(`tools/tests/firebase-memory-net.js`・遅れ 0)で、リバーシの相手の着手を測った: 状態が届くまで 9ms、盤に出るまで約 650ms。650ms は `app.js` の `runCursor`(相手の手を CPU と同じカーソルの動きで見せる演出)で、通信ではない。`net.js`・`online.js` に意図した待ちは無い。
 - 実 Firebase の約 5 秒は通信の遅れの可能性が高く、ここでは再現できない。実機で測るなら、操作した端末と相手の端末の時刻(`Date.now()`)を、`fbState.roomState` の更新時と盤の描き直し時に記録する。
