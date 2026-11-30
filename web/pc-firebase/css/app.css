@@ -3452,3 +3452,11 @@ html,body{overscroll-behavior-y:none}
 
 /* CH4: チェスのプロモーション選択ボタンがシートからはみ出さないようにする */
 .mbox.sheet .btns.promo .btn{min-width:0;flex:1;padding:0 6px;font-size:14px}
+/* スマホの対局画面(みんなで遊ぶ): チャットのボタンを下のボタン列(待った・ルール・役の一覧・降参)の右に並べる。
+   ボタン列の右をその分あけて、降参ボタンや盤の下のボタンに重ならないようにする */
+@media (max-width:680px), (max-width:960px) and (max-height:540px){
+  .play-screen.is-online .side .ops{padding-right:50px}
+  .play-screen .chatfab{width:42px;height:42px;bottom:calc(5px + env(safe-area-inset-bottom,0px))}
+  .play-screen .chatfab svg.ic{width:20px;height:20px}
+  .play-screen .chatpop{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+}
