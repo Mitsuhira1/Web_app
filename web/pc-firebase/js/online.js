@@ -848,6 +848,19 @@ function toggleSpectating() {
   render();
 }
 
+// 「CPUに操作を任せる」を誰かが入れた/外した時、ほかの全員に知らせる(本人は自分で押したので出さない)。
+// 対局中(通常のゲームの画面)だけ。プレイヤーの情報(players の autoCpu)の変わり目で判断する。
+function noteAutoCpuChanges(next) {
+  const prev = fbState.players || {};
+  if (S.screen !== 'play' || !online || !view || view.outcome) return;
+  for (const uid of Object.keys(next)) {
+    if (!next[uid] || !prev[uid] || (netApi && uid === netApi.uid)) continue;
+    const was = !!prev[uid].autoCpu, now = !!next[uid].autoCpu;
+    if (was === now) continue;
+    const name = next[uid].name || 'プレイヤー';
+    toast({ w: 'お知らせ', t: now ? `${name}がCPUに操作を任せました` : `${name}がCPUの操作を解除しました` });
+  }
+}
 function toggleAutoCpu() {
   if (!netApi || !fbState.roomId || !netApi.uid || !online || !view || view.outcome || view.mine < 0) return;
   const p = fbState.players[netApi.uid];
@@ -1255,6 +1268,7 @@ async function createFirebaseRoom() {
       { phase: 'LOBBY', gameId: 'reversi', options: '', round: 0, hostSlot: 0, soloIdle: false, spectatorSlots: [], autoCpuSlots: [] },
       {
         onPlayers(players) {
+          noteAutoCpuChanges(players || {});
           fbState.players = players || {};
           pruneStaleCursors();
           slideGame.players();
@@ -1381,6 +1395,7 @@ async function joinFirebaseRoom(codeInput, opts = {}) {
       { name: meName(), proto: 2, avatar: Number.isInteger(S.set.av) ? S.set.av : null, wolfKey: await wolfGame.publicKey() },
       {
         onPlayers(players) {
+          noteAutoCpuChanges(players || {});
           fbState.players = players || {};
           pruneStaleCursors();
           slideGame.players();
