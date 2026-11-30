@@ -226,7 +226,7 @@
       ${b.bet && A.view.human ? `<div class="lgrid">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button class="btn ${bet.includes(n) ? 'gold' : ''}" data-bet="${n}">${n}</button>`).join('')}</div><div class="lchoices"><button class="btn gold" data-betgo="1" ${bet.length === 2 ? '' : 'disabled'}>この 2 つで回す</button></div>` : ''}</div>` : '';
     const gcard = b.guessing && A.view.human ? `<div class="lcard"><div class="lcard-h" style="background:${YEL}">夢の山の頂上</div><p>数を 1 つ決めて、ルーレットを回します。当たれば <b>$20,000</b>。</p><div class="lgrid">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button class="btn ${guess === n ? 'gold' : ''}" data-guess="${n}">${n}</button>`).join('')}</div></div>` : '';
     const log = b.log.length ? `<div class="llog">${b.log.slice(-3).map((l, k, a) => `<div class="${k === a.length - 1 ? 'new' : ''}">${money(nm(l)).replace(/&amp;/g, '&')}</div>`).join('')}</div>` : '';
-    A.board(`<div class="lifewrap2"><div class="lview" id="lview"><div class="linner">${svg}</div></div><div class="lzoom" id="lzoom" aria-label="拡大縮小"><button type="button" data-zf="1.25" aria-label="拡大">＋</button><button type="button" data-zf="0.8" aria-label="縮小">－</button><button type="button" data-zf="0" aria-label="現在位置へ">◎</button></div>${card}${gcard}<div class="lstopcard" id="lstop" hidden></div><div class="lstopcard lsqcard" id="lsq" hidden></div></div>`, (d) => {
+    A.board(`<div class="lifewrap2"><div class="lview" id="lview"><div class="linner">${svg}</div></div>${card}${gcard}<div class="lstopcard" id="lstop" hidden></div><div class="lstopcard lsqcard" id="lsq" hidden></div></div>`, (d) => {
       if (d.sqclose != null) { const e = document.getElementById('lsq'); if (e && !e.hidden) { e.hidden = true; A.sfx('BACK'); } return; }
       if (d.stopok != null) { const sEl = document.getElementById('lstop'); if (sEl) sEl.classList.add('out'); stopState = null; A.animClear(); return; }
       if (!A.view.human) return;
@@ -250,23 +250,7 @@
     // 初めて: 幅に合わせて、番の人の所へ
     if (view.h !== A.handle) { view.h = A.handle; view.z = Math.max(el.clientWidth / W, Math.min(el.clientWidth / W, el.clientHeight / H)); view.follow = -1; }
     apply(el, inner, W, H);
-    // 拡大・縮小・現在位置へボタン(スマホ向け)
-    const lz = document.getElementById('lzoom');
-    if (lz) lz.onclick = (e) => {
-      const btn = e.target.closest('[data-zf]'); if (!btn) return;
-      e.stopPropagation();
-      const f = +btn.dataset.zf, zmin = Math.min(el.clientWidth / W, el.clientHeight / H), z0 = view.z;
-      if (f === 0) {
-        view.z = Math.max(el.clientWidth / W, zmin);
-        const curP = b.players[b.turn];
-        if (curP) { const [x, y] = curP.village ? sc.village : P(curP.pos); centerOn(el, inner, W, H, x, y, true); return; }
-      } else {
-        const mx = el.clientWidth / 2, my = el.clientHeight / 2;
-        view.z = Math.min(2.2, Math.max(zmin, z0 * f));
-        view.tx = mx - (mx - view.tx) * view.z / z0; view.ty = my - (my - view.ty) * view.z / z0;
-      }
-      inner.style.transition = ''; view.live = false; apply(el, inner, W, H);
-    };
+    // 拡大・縮小はピンチ(スマホ)とホイール(PC)のみ。ボタンは置かない(ユーザー決定 2026-11-30)
     // ホイールで拡大・縮小(カーソルの所が中心)
     el.onwheel = (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, z0 = view.z; const zmin = Math.min(el.clientWidth / W, el.clientHeight / H);
       view.z = Math.min(2.2, Math.max(zmin, z0 * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); view.tx = mx - (mx - view.tx) * view.z / z0; view.ty = my - (my - view.ty) * view.z / z0; inner.style.transition = '';

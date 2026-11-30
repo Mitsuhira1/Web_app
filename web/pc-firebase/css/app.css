@@ -1257,9 +1257,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-o
 .tapg .gh{opacity:0;pointer-events:none;transition:opacity .08s}
 .tapg:hover .gh{opacity:.45}
 .c4slot .hov{opacity:0;transition:opacity .1s}
-.c4slot.h .hov{opacity:1}
+.c4slot.h .hov{opacity:1;animation:c4bob .8s ease-in-out infinite alternate}
 .c4d.c4gh{opacity:0;pointer-events:none;transition:opacity .1s}
-.c4d.c4gh.on{opacity:.38}
+.c4d.c4gh.on{opacity:0}
 .kfly{position:fixed;z-index:50;pointer-events:none;display:grid;place-items:center;filter:drop-shadow(2px 4px 3px rgba(0,0,0,.45))}
 .kfly svg{width:100%;height:100%;overflow:visible}
 .kfly.op svg{transform:rotate(180deg)}
@@ -1701,16 +1701,13 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
 
 /* ---- スマホ Web 向け最適化 (2026-11-17) ---- */
 .mob-roombar,.detail-mobhd,.detail-backdrop{display:none}
-.lzoom{position:absolute;right:12px;top:12px;z-index:4;display:flex;gap:4px;padding:3px;border-radius:999px;background:rgba(255,248,220,.92);border:2px solid #4A3520;box-shadow:0 3px 10px rgba(0,0,0,.25)}
-.lzoom button{width:32px;height:32px;border-radius:50%;font-weight:900;font-size:15px;color:#2B1D10;display:grid;place-items:center}
-.lzoom button:hover{background:rgba(185,131,24,.18)}
 
 @media (hover:none) and (pointer:coarse){
   html,body,button,a,summary,[role="switch"]{touch-action:pan-x pan-y}
   .tile:hover,.card:hover,.hand .card:hover,.cd.tap:hover,.hand2 .pc.tap:hover,.pcard.tap:hover,.mjt.big:hover,.stamps button:hover,.stpanel button:hover,.mgrid .pc.tap:hover,.upass:hover,.wheel.can:hover,.yd:not(:disabled):hover .d2{transform:none}
   .cell.can:hover::after{width:22%;height:22%;opacity:.85;background:var(--mark)}
   .scell.can:hover{background:transparent}
-  .tapg:hover .gh,.paper .dtg:hover .dgh,.c4slot:hover .ghost,.c4slot.h .hov{opacity:0}
+  .tapg:hover .gh,.paper .dtg:hover .dgh,.c4slot:hover .ghost{opacity:0}
   .quitbtn,.rcur,.aimring{display:none!important}
 }
 
@@ -3459,4 +3456,20 @@ html,body{overscroll-behavior-y:none}
   .play-screen .chatfab{width:42px;height:42px;bottom:calc(5px + env(safe-area-inset-bottom,0px))}
   .play-screen .chatfab svg.ic{width:20px;height:20px}
   .play-screen .chatpop{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+}
+
+/* 人狼(スマホ): 状態と役職を横並びにし、スクロールなしで1画面に収める(2026-11-30 提案を採用) */
+@media (max-width:680px), (max-width:960px) and (max-height:540px){
+  .wolf-screen{height:100dvh;max-height:100dvh}
+  .wolf-screen > .wolf-info{width:100%;flex-direction:row;flex-wrap:wrap;align-items:stretch;padding:8px 10px;gap:8px;overflow:visible}
+  .wolf-info > .stagehead{flex:1 1 100%}
+  .wolf-info > .panel{flex:1 1 44%;padding:8px 12px}
+  .wolf-info > #wolfRoleCard{flex:1 1 44%}
+  .wolf-info > .wolf-action{flex:1 1 100%;margin-top:0}
+  .wolf-info .row{min-height:0;padding:1px 0}
+  .wolf-stage{padding:8px;min-height:0}
+  #wolfLog{max-height:22dvh;overflow-y:auto}
+  .wolf-screen > .wolf-common{width:100%;padding:8px 10px;gap:6px}
+  .wolf-common .seats{flex-wrap:nowrap;overflow-x:auto}
+  .wolf-common .seat{padding:4px 10px;white-space:nowrap}
 }

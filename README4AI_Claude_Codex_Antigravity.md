@@ -56,6 +56,13 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-11-30 デザイン修正 3 件(designfix-20261130)を取り込み
+- 人生すごろく: ズームボタン(`.lzoom`)を撤去(`js/boards/life.js`・`css/app.css`)。拡大縮小はピンチ・ホイールのみ(ユーザー決定)。
+- 人狼: スマホ幅で状態と役職を横並びにして 1 画面に収める専用ブロックを `css/app.css` に追加。
+- コネクトフォー: 落下先のゴースト円盤を非表示、スマホでも選択列の上に持駒を出す(`.c4slot.h .hov` を hover:none の非表示から外す)+上下に揺らす。
+- Muse の ZIP の `app.css`・`sw.js` は古い版が土台のため全置換せず、上の差分だけ当てた(`life.js` は差分が上のみなので置換)。CACHE は `asobipcfb-20261130-designfix-1`。
+- 削除: 人生すごろくのズームボタンの要素・処理・CSS。ファイルの削除はなし。
+
 ### 2026-11-30 / Claude / 「CPUに操作を任せる」を入れた・外した時に、ほかの全員へお知らせ
 - `js/online.js` に noteAutoCpuChanges(players の autoCpu の変わり目を見て、本人以外に toast「○○がCPUに操作を任せました」「○○がCPUの操作を解除しました」)。ホストの onPlayers・ゲストの onPlayers の両方で、fbState.players を入れ替える前に呼ぶ。対局中(通常のゲームの画面・勝負がついていない)だけ。sw.js CACHE = asobipcfb-20261130-autocpu-note-1。
 - 確かめたこと: Playwright で対局画面に仮のオンライン状態を作り、相手の autoCpu を入れる/外すでお知らせが出る、自分の分は出ないことを確認。実際の部屋(Firebase)では未確認。
