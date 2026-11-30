@@ -56,6 +56,11 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-11-30 ルール動画リメイク(v2・全61ゲーム 311 本)と撮り直し 12 本(v3)を取り込み
+- `assets/rule-steps/` に動画を追加(v2 308 本+v3 3 本+撮り直し v3 12 本)。`js/rules-steps.js` を Muse の新形式(全 61 ゲーム)に差し替えたが、**リバーシ(rv-v2/v4・6 本)と将棋(sh-v2・7 本)は、こちらの方が新しいので従来のまま残した**(Muse 版は古い 3 本版を参照していた)。
+- 参照している動画 335 本が全部 `assets/rule-steps/` にあることを確認。`sw.js` の CACHE は `asobipcfb-20261130-rerecord-1`。
+- 削除したファイル・行: なし。旧版の動画は残してある(参照されなくなった物が多い。`assets/rule-steps/` は約 306MB)。
+
 ### 2026-11-30 Muse の改善バッチ(batchfix-20261130)を取り込み
 - 取り込み: GN3 ジンラミーの結果表示(`js/boards/twelve.js`)/ GO3・GO4 ごいた(`core/games/goita.mjs`・twelve.js)/ WR3 戦争のあいこの場札(twelve.js)/ PO3 ポーカーのショーダウン表示(`core/asobi-pc-core.mjs` を直接修正。**Kotlin ソース `core/src` の CardViews.kt には未反映なので、再ビルド前に同じ変更を入れること**)/ CH4 チェスの昇格ボタン(`fix2.js`・`css/app.css`)/ PS3・PS4 1 人用ゲームの「終了」「ひとりで遊ぶ」(`js/app.js`)。
 - 取り込まなかった物: AJ2 の `js/online.js`(こちらで根本原因から直した版が入っているため。Muse の ZIP は古い版が土台)、BS3 の `nine.js`(作り直し後の盤は戦闘中ずっと「発射」ボタンが出る作りで、すでに解決済み)、`sw.js`・`app.css` は差分だけ適用(Muse 版は他の新しい変更を持っていないため全置換しない)。CACHE は `asobipcfb-20261130-batchfix-1`。
