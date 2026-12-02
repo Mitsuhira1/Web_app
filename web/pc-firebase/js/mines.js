@@ -85,7 +85,9 @@ const minesGame=(()=>{
   el._codes=codes.slice();
   if(boom!=null){el.classList.remove('ml-shake');void el.offsetWidth;el.classList.add('ml-shake');}
   if(o.sound!==false){
-   if(boom!=null||revealed)sfx.play('CARD_FLIP',{volume:revealed>1?.4:.3});
+   // 爆発は原作と同じく専用の音(爆発の音だけを鳴らし、開いた音は重ねない)
+   if(boom!=null){if(typeof sfxBoom==='function')sfxBoom();}
+   else if(revealed)sfx.play('CARD_FLIP',{volume:revealed>1?.4:.3});
    if(flagOn||flagOff)sfx.play('TAP',{volume:.3});
   }
  }
@@ -290,8 +292,10 @@ const minesGame=(()=>{
    if(board.status==='playing'){res=null;setExtraResult(null);}
    else{
     if(!elapsed&&started)elapsed=performance.now()-started;
-    cut({text:board.status==='won'?'完成！':'残念！',tone:'felt',ms:1400});
-    res=resultBox();resAt=performance.now()+1500;setExtraResult(res,1500);
+    // 原作(MineLink)と同じ: カットインは出さない。勝ちは勝ちの音のあと 1.1 秒、負けは爆発と残りの地雷を見せて 1.8 秒で結果の画面
+    const hold=board.status==='won'?1100:1800;
+    if(board.status==='won')sfx.play('WIN');
+    res=resultBox();resAt=performance.now()+hold;setExtraResult(res,hold);
    }
   }
  }

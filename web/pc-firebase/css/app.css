@@ -3598,3 +3598,5 @@ html,body{overscroll-behavior-y:none}
 .mine-cell{font-family:"Zen Maru Gothic",system-ui,sans-serif;font-weight:900;font-size:calc(var(--cell) * .6);-webkit-font-smoothing:antialiased}
 .mine-cell.hidden,.mine-cell.flag{box-shadow:inset 0 calc(var(--cell) * -.075) 0 rgba(0,0,0,.32)}
 .mine-cell.hidden::after,.mine-cell.flag::after{content:"";position:absolute;left:15%;right:15%;top:7%;height:max(1px,calc(var(--cell) * .035));border-radius:9px;background:rgba(255,255,255,.18);pointer-events:none}
+/* 爆発: 原作と同じく、広がる輪(半径 2.4 マス)に加えて、オレンジの光(半径 1.1 マス)を重ねる */
+.ml-burst::before{content:"";position:absolute;inset:0;margin:auto;width:45.8%;height:45.8%;border-radius:50%;background:#ff8a65;opacity:.35}
