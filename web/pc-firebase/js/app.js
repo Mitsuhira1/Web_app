@@ -1164,12 +1164,20 @@ function showResult() {
   }
   // 結果の文の「2番」などは、その席の名前にする(ハーツ・ハゲタカなどで「2番が…」と出ていた 2026-12-02 レビュー)
   const reasonNames = (t) => String(t).replace(/(\d+)番(?=[がのにを])/g, (m, k) => (view.seats[+k - 1] ? seatName(+k - 1) : m));
-  const title = solo ? (o.winner === 0 ? '成功' : '終了') : o.winner < 0 ? '引き分け' : `${seatName(o.winner)} の勝利`;
+  // 3 人以上で勝者が決まらない時は、同点 1 位の人を出す(前は自分が 3 位でも「引き分け」と出ていた 2026-12-02 レビュー・大富豪)
+  const tieTop = (() => {
+    if (o.winner >= 0 || solo || !view.scores || view.seats.length < 3) return null;
+    const sc = view.seats.map((_, i) => +view.scores[i] || 0), lw = LOW_SCORE_WINS.has(cur.id) || cur.id === 'quoridor';
+    const best = lw ? Math.min(...sc) : Math.max(...sc), top = sc.map((v, i) => (v === best ? i : -1)).filter((i) => i >= 0);
+    return top.length >= 2 && top.length < sc.length ? top : null;
+  })();
+  const title = solo ? (o.winner === 0 ? '成功' : '終了') : tieTop ? `${tieTop.map((i) => seatName(i)).join('・')} が同点1位` : o.winner < 0 ? '引き分け' : `${seatName(o.winner)} の勝利`;
   // コリドールの scores は点数ではなくゴールまでの最短手数(0=到着)なので、その意味が伝わる表記にする
   const artCnt = (i) => cur.id === 'incangold' && view.board && Array.isArray(view.board.artifactsBySeat) ? (view.board.artifactsBySeat[i] || 0) : 0;
   // 脱落するゲーム(ライアーズダイス・コヨーテ)は、残りの数ではなく「脱落」だけを出す(数字だけでは何か分からない 2026-12-02 レビュー)
   const outRd = view.board && Array.isArray(view.board.outRound) ? view.board.outRound : null;
-  const scText = (i) => outRd ? (outRd[i] ? '脱落' : '') : cur.id === 'quoridor' ? (view.scores[i] >= 99 ? '到達不能' : view.scores[i] === 0 ? 'ゴール' : `あと${view.scores[i]}手`) : cur.id === 'incangold' && view.board && view.board.useArtifacts ? `${view.scores[i]}（遺物${artCnt(i)}枚）` : view.scores[i];
+  // 大富豪は合計点を「点」付きで出す(前は順位だけで、誰が何点か分からなかった 2026-12-02 レビュー)
+  const scText = (i) => outRd ? (outRd[i] ? '脱落' : '') : cur.id === 'daifugo' ? `${view.scores[i]}点` : cur.id === 'quoridor' ? (view.scores[i] >= 99 ? '到達不能' : view.scores[i] === 0 ? 'ゴール' : `あと${view.scores[i]}手`) : cur.id === 'incangold' && view.board && view.board.useArtifacts ? `${view.scores[i]}（遺物${artCnt(i)}枚）` : view.scores[i];
   const sc = cur.id !== 'uno' && view.scores && view.scores.length >= 2 ? `<div class="rscore num">${view.scores.map((s, i) => `<span>${esc(seatName(i))} <b>${scText(i)}</b></span>`).join('')}</div>` : '';
   // 3 人以上: 順位で出す(勝った人が 1 位。あとは点の多い順。大富豪は上がった順)。同点は同順位にし、引き分けの時は上がり順で差を付けない
   let rankHtml = '';
@@ -1186,7 +1194,7 @@ function showResult() {
       : (i === o.winner ? -1e9 : 0) + (o.winner >= 0 && place && place[i] >= 0 ? place[i] * 1000 - 1e6 : 0) + (cur.id === 'quoridor' || lowWins ? 1 : -1) * (+view.scores[i] || 0);
     const order = view.seats.map((_, i) => i).sort((x, y) => key(x) - key(y));
     let prevKey = null, prevRank = 0;
-    rankHtml = `<ol class="rrank">${order.map((i, k) => { const r = prevKey !== null && key(i) === prevKey ? prevRank : k + 1; prevKey = key(i); prevRank = r; return `<li class="${i === mySeat && (!online || (view && view.mine === i)) ? 'me' : ''}"><b><span class="rnum">${r}</span>位</b><span>${esc(seatName(i))}</span>${cur.id !== 'uno' && cur.id !== 'daifugo' ? `<em class="num">${scText(i)}</em>` : ''}</li>`; }).join('')}</ol>`;
+    rankHtml = `<ol class="rrank">${order.map((i, k) => { const r = prevKey !== null && key(i) === prevKey ? prevRank : k + 1; prevKey = key(i); prevRank = r; return `<li class="${i === mySeat && (!online || (view && view.mine === i)) ? 'me' : ''}"><b><span class="rnum">${r}</span>位</b><span>${esc(seatName(i))}</span>${cur.id !== 'uno' ? `<em class="num">${scText(i)}</em>` : ''}</li>`; }).join('')}</ol>`;
   }
   const two = view.seats.length === 2 && !pass && !online;
   const p = $('#result'); if (!p) return;
