@@ -1,9 +1,11 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261202-review-2";
+const CACHE = "asobipcfb-20261203-munage-release-1";
 const FILES = [
 "./css/twelve.css",
 "./css/falling.css",
 "./css/munage.css",
+"./css/munage-scene.css",
+"./audio/munage-bank.wav",
 "./js/boards/twelve.js",
 "./js/boards/nine.js",
 "./js/boards/chinchiro-motion.js",
@@ -92,6 +94,9 @@ const FILES = [
 "./js/mine-versus.js",
 "./js/poet-cards.js",
 "./js/munage.js",
+"./js/munage-art.js",
+"./js/munage-audio.js",
+"./js/munage-scene.js",
 "./js/poems.js",
 "./js/falling-fx.js",
 "./js/falling-match.js",

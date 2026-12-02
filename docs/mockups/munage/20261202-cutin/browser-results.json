@@ -1,0 +1,174 @@
+[
+  {
+    "layout": [
+      1440,
+      900,
+      12
+    ],
+    "board": {
+      "x": 26.84375,
+      "y": 72,
+      "width": 1046.3125,
+      "height": 767.984375,
+      "right": 1073.15625,
+      "bottom": 839.984375
+    },
+    "button_size": 84.390625
+  },
+  {
+    "layout": [
+      1440,
+      900,
+      24
+    ],
+    "board": {
+      "x": 18,
+      "y": 88.921875,
+      "width": 1064,
+      "height": 734.15625,
+      "right": 1082,
+      "bottom": 823.078125
+    },
+    "button_size": 55.34375
+  },
+  {
+    "layout": [
+      390,
+      844,
+      12
+    ],
+    "board": {
+      "x": 10,
+      "y": 332.953125,
+      "width": 370,
+      "height": 271.578125,
+      "right": 380,
+      "bottom": 604.53125
+    },
+    "button_size": 29.84375
+  },
+  {
+    "layout": [
+      390,
+      844,
+      24
+    ],
+    "board": {
+      "x": 10,
+      "y": 297.4375,
+      "width": 370,
+      "height": 342.609375,
+      "right": 380,
+      "bottom": 640.046875
+    },
+    "button_size": 29.828125
+  },
+  {
+    "layout": [
+      320,
+      568,
+      12
+    ],
+    "board": {
+      "x": 10,
+      "y": 236.78125,
+      "width": 300,
+      "height": 220.1875,
+      "right": 310,
+      "bottom": 456.96875
+    },
+    "button_size": 24.1875
+  },
+  {
+    "layout": [
+      320,
+      568,
+      24
+    ],
+    "board": {
+      "x": 10,
+      "y": 207.96875,
+      "width": 300,
+      "height": 277.796875,
+      "right": 310,
+      "bottom": 485.765625
+    },
+    "button_size": 24.1875
+  },
+  {
+    "expressions": "safe relief holds, then worry/restless/scared/panic by remaining buttons"
+  },
+  {
+    "audio": "mute/master/effects/disabled/suspend/hidden/explicit stop and natural end cleanly remove voices; no delayed replay"
+  },
+  {
+    "full_cinematic": [
+      1440,
+      900
+    ],
+    "result": true
+  },
+  {
+    "full_cinematic": [
+      390,
+      844
+    ],
+    "result": true
+  },
+  {
+    "full_cinematic": [
+      320,
+      568
+    ],
+    "result": true
+  },
+  {
+    "cinematic": "skip",
+    "result": true,
+    "restart": true,
+    "no_audio_replay": true
+  },
+  {
+    "cinematic": "escape",
+    "result": true,
+    "restart": true,
+    "no_audio_replay": true
+  },
+  {
+    "cinematic": "enter",
+    "result": true,
+    "restart": true,
+    "no_audio_replay": true
+  },
+  {
+    "cinematic": "pad-ok",
+    "result": true,
+    "restart": true,
+    "no_audio_replay": true
+  },
+  {
+    "cinematic": "pad-cancel",
+    "result": true,
+    "restart": true,
+    "no_audio_replay": true
+  },
+  {
+    "hidden": "ongoing scene cancelled; already-hidden finish suppressed; no audio/animation replay"
+  },
+  {
+    "reduced_motion": "setting",
+    "result": true
+  },
+  {
+    "reduced_motion": "media",
+    "result": true
+  },
+  {
+    "online": "12 legal host/guest actions synchronized through finish; mid-game spectator watches but cannot play; late spectator and returning guest show result without replay",
+    "moves": 12
+  },
+  {
+    "js_errors": [],
+    "artifacts": "/tmp/munage-cutin-check"
+  }
+]

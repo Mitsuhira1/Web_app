@@ -69,7 +69,7 @@
   };
 
   function getScope() {
-    return $('#sheetwrap') || $('.modal') || app || document.body;
+    return $('.mn-film') || $('#sheetwrap') || $('.modal') || app || document.body;
   }
 
   function isActionable(el) {
@@ -396,6 +396,13 @@
   }
 
   function commonAction(a) {
+    const film = $('.mn-film');
+    if (film) {
+      const skip = film.querySelector('.mf-skip');
+      if (a === 'ok' || a === 'cancel') skip?.click();
+      else skip?.focus({preventScroll:true});
+      return;
+    }
     if (a === 'ok') { if (!clickAtCursor()) triggerClick(ensureFocus()); return; }
     if (a === 'cancel') { handleCancel(); return; }
     if (a === 'up') return moveFocus('ArrowUp');

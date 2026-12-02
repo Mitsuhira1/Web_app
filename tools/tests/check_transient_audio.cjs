@@ -1,5 +1,6 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');let now=0,nextId=0,timers=[],events={},starts=0,stops=0,disconnected=0;
-const context={console,performance:{now:()=>now},document:{hidden:false,addEventListener:(n,f)=>(events[n]??=[]).push(f)},window:{addEventListener(){}},S:{set:{bgSound:false,master:100,sfxVol:100}},setTimeout:(f,d)=>timers.push({f,at:now+d,id:++nextId}),fetch:async()=>{throw Error('not used')}};
+// 本番では modal-pause.js が提供する、停止しない効果音用の時計。
+const context={console,rawNow:()=>now,performance:{now:()=>now},document:{hidden:false,addEventListener:(n,f)=>(events[n]??=[]).push(f)},window:{addEventListener(){}},S:{set:{bgSound:false,master:100,sfxVol:100}},setTimeout:(f,d)=>timers.push({f,at:now+d,id:++nextId}),fetch:async()=>{throw Error('not used')}};
 const source=()=>({playbackRate:{},addEventListener(){},connect(){return {connect(){}}},start(){starts++},stop(){stops++},disconnect(){disconnected++}});
 class Audio{constructor(){this.state='running';this.destination={}}createBufferSource(){return source()}createGain(){return {gain:{},connect(){}}}createBuffer(){return {getChannelData:()=>new Float32Array(1)}}}
 context.window.AudioContext=Audio;vm.createContext(context);vm.runInContext(fs.readFileSync('web/pc-firebase/js/sfx.js','utf8')+';globalThis.gate=transientAudio;globalThis.make=createSfx;',context);

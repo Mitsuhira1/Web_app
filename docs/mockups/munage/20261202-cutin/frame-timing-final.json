@@ -1,0 +1,32 @@
+[
+  {
+    "width": 390,
+    "cpuRate": 4,
+    "warm": true,
+    "frames": 474,
+    "median": 16.699999999999818,
+    "p95": 16.799999999999272,
+    "max": 133.30000000000018,
+    "longTasks": [
+      {
+        "start": 4.599999999976717,
+        "duration": 123,
+        "phase": "shock",
+        "time": "4"
+      },
+      {
+        "start": 5739.799999999988,
+        "duration": 54,
+        "phase": "twinkle",
+        "time": "5669"
+      },
+      {
+        "start": 7733,
+        "duration": 57,
+        "phase": null,
+        "time": null
+      }
+    ],
+    "errors": []
+  }
+]
