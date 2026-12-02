@@ -2109,7 +2109,9 @@ function sfxShuffle() {
 }
 function clickSound(b, d) {
   if (b.closest('#boardwrap') || b.closest('#acts') || b.matches('.cutin') || b.classList.contains('off')) return;
-  if (d.start != null) return sfxStart();
+  // スタートの音: 共通の data-start と、独自の画面のゲームのスタート(data-munage-start・data-mine-start・data-slide-start など)。
+  // 前は data-start だけで、胸毛などのスタートで鳴っていなかった(2026-12-02 ユーザーの指摘)
+  if (d.start != null || Object.keys(d).some((k) => /^[a-z][a-zA-Z]*Start$/.test(k))) return sfxStart();
   if (d.next != null || (d.tile && S.sel === d.tile && (!isMob() || S.mobDetail))) return sfxGo();
   if (d.again != null || d.resume != null) return sfxStart();
   sfx.play(b.getAttribute('aria-label') === '戻る' || d.mclose != null || d.mback != null || d.sheetback != null ? 'BACK' : 'TAP');
