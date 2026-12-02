@@ -1952,9 +1952,16 @@ function updateMaidCursorAim(scene,index) {
     expected?.classList.add('maid-pointer-aim');
   }
 }
+// ルーレットは賭けの台(縦横比が決まっている)を基準にする。#boardwrap の中で台の位置・大きさが窓の形で変わるため、
+// #boardwrap を基準にすると、窓の大きさが違う人どうしでカーソルが別の所を指していた(2026-12-02 ユーザーの指摘)
+function rouletteCursorTable() {
+  if (S.screen !== 'play' || cur?.id !== 'roulette') return null;
+  const t = $('#boardwrap .rq-table');
+  return t && t.getBoundingClientRect().width > 0 ? t : null;
+}
 function getViewportBox() {
   // 胸毛絶体絶命は盤(縦横比が決まっている)を基準にする。窓の大きさが違っても同じボタンの上に出る
-  const bw = maidCursorScene() || $('#boardwrap') || (S.screen === 'extraPlay' && $('#mnTable .mn-board')) || $('.stage') || app || (typeof document !== 'undefined' ? document.body : null);
+  const bw = maidCursorScene() || rouletteCursorTable() || $('#boardwrap') || (S.screen === 'extraPlay' && $('#mnTable .mn-board')) || $('.stage') || app || (typeof document !== 'undefined' ? document.body : null);
   return bw ? bw.getBoundingClientRect() : null;
 }
 
@@ -1963,9 +1970,13 @@ function computeNormalizedPointer(clientX, clientY, active, forceOut = false) {
   if (!r || r.width <= 0 || r.height <= 0) return null;
   const rawX = (clientX - r.left) / r.width;
   const rawY = (clientY - r.top) / r.height;
-  const out = !!forceOut || rawX < 0 || rawX > 1 || rawY < 0 || rawY > 1 || (typeof document !== 'undefined' && !!document.hidden);
-  let x = Math.max(0, Math.min(1, rawX));
-  let y = Math.max(0, Math.min(1, rawY));
+  // ルーレット: 台の外(盤の中)にいる時も出す。外かどうかは盤(#boardwrap)で決める
+  const tbl = rouletteCursorTable(), wb = tbl && $('#boardwrap')?.getBoundingClientRect();
+  const outside = wb ? clientX < wb.left || clientX > wb.right || clientY < wb.top || clientY > wb.bottom : rawX < 0 || rawX > 1 || rawY < 0 || rawY > 1;
+  const out = !!forceOut || outside || (typeof document !== 'undefined' && !!document.hidden);
+  const lo = tbl ? -1 : 0, hi = tbl ? 2 : 1;
+  let x = Math.max(lo, Math.min(hi, rawX));
+  let y = Math.max(lo, Math.min(hi, rawY));
   if (online && S.screen === 'play' && curFlip(mySeat)) {
     x = 1 - x;
     y = 1 - y;
@@ -2126,8 +2137,9 @@ function updateRemoteTargets(cursorsObj) {
   const now = performance.now();
   for (const { uid, c, slot } of validEntries) {
     const member = players[uid];
-    const x = typeof c.x === 'number' ? Math.max(0, Math.min(1, c.x)) : 0.5;
-    const y = typeof c.y === 'number' ? Math.max(0, Math.min(1, c.y)) : 0.5;
+    // ルーレットは台を基準にして台の外(-1〜2)も送る。ほかのゲームは 0〜1
+    const x = typeof c.x === 'number' ? Math.max(-1, Math.min(2, c.x)) : 0.5;
+    const y = typeof c.y === 'number' ? Math.max(-1, Math.min(2, c.y)) : 0.5;
     const out = !!c.out;
     const active = c.active !== false && !out;
     const name = (member && member.name) || c.name || 'プレイヤー';

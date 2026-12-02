@@ -26,7 +26,8 @@ const callW = async (fn, ...args) => (await callT(fn, ...args)).r;
 let mainCore = null; // 通信対戦の部屋は画面と同じスレッドで動かす
 const coreReady = import('../core/asobi-pc-core.mjs').then((m) => (mainCore = m));
 let online = false;
-const ONLINE_FNS = new Set(['viewJson', 'matchRecord', 'isConcurrent', 'cpuSeats', 'cpuChooseSeat']);
+// 通信対戦の対局は画面と同じスレッド(mainCore)にあるので、対局の番号を使う関数はここに入れる(人生すごろくの盤の地図 lifeBoardJson が無く、通信対戦で盤が出なかった 2026-12-02)
+const ONLINE_FNS = new Set(['viewJson', 'matchRecord', 'isConcurrent', 'cpuSeats', 'cpuChooseSeat', 'lifeBoardJson']);
 const call = async (fn, ...args) => (online && ONLINE_FNS.has(fn) ? mainCore[fn](...args) : callW(fn, ...args));
 const sfx = (() => { try { return createSfx(call); } catch (e) { return { init: async () => {}, play() {}, enabled: true }; } })();
 
