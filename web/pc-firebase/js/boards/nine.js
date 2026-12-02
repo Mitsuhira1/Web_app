@@ -2532,7 +2532,8 @@ function renderChinchiro(b, A) {
     if (document.querySelector('.k-chinchiro')) A.redraw();
   }, lrJust ? 4800 : 700);
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
-  A.acts([{ label: b.attempts > 0 ? 'もう一度振る' : 'サイコロを振る', move: 0, cls: 'gold', enabled: canRoll }]);
+  // 文言は「振る」で固定(前は「サイコロを振る」⇄「もう一度振る」で幅が伸び縮みしていた 2026-12-02 レビュー)
+  A.acts([{ label: '振る', move: 0, cls: 'gold', enabled: canRoll }]);
 }
 window.RENDER.chinchiro = renderChinchiro;
 
