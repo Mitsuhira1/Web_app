@@ -434,7 +434,7 @@
       return;
     }
     if (g === 'battleship') {
-      if (a === 'place') clickActButton('ここに置く');
+      if (a === 'place') { if (!clickActButton('ここに置く')) clickActButton('OK'); }
       else if (a === 'rotate') clickActButton('向きを変える');
       else if (a === 'fire') clickActButton('発射');
       return;

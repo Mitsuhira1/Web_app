@@ -43,6 +43,29 @@ const TR={
    sq(E,'flute',0,[[72,3],[69,1],[72,4],[71,3],[67,1],[71,4],[70,2],[74,2],[72,2],[70,1],[67,1],[69,4]],.8); }},
 };
 ['wa1','wa2','wa3'].forEach(k=>TR[k].g='wa'); ['yo1','yo2','yo3'].forEach(k=>TR[k].g='yo'); ['lg1','lg2'].forEach(k=>TR[k].g='cd');
+/* 海戦(バトルシップ): 金管・弦の和音・ティンパニ・小太鼓 */
+INS.horn=(o,t,m,d,v)=>{ osc(o,t,mf(m),'sawtooth',.06,Math.max(.25,d*.92),v*.2,{lp:1300,vib:d>1.5?1:0}); osc(o,t,mf(m)*1.004,'sawtooth',.06,Math.max(.25,d*.92),v*.12,{lp:950}); };
+INS.pad=(o,t,m,d,v)=>{ osc(o,t,mf(m),'sawtooth',.7,Math.max(.6,d*.95),v*.1,{lp:780}); osc(o,t,mf(m)*.997,'triangle',.7,Math.max(.6,d*.95),v*.14); };
+INS.timp=(o,t,m,d,v)=>{ const os=AX.createOscillator(),g=AX.createGain(); os.type='sine'; os.frequency.setValueAtTime(mf(m)*1.08,t); os.frequency.exponentialRampToValueAtTime(mf(m),t+.08); env(g,t,.004,.75,v*.75); os.connect(g); g.connect(o); os.start(t); os.stop(t+.85); };
+INS.snare=(o,t,m,d,v)=>{ const b=AX.createBufferSource(),g=AX.createGain(),f=AX.createBiquadFilter(); b.buffer=NB; f.type='bandpass'; f.frequency.value=m||1900; f.Q.value=.7; env(g,t,.001,.11,v); b.connect(f); f.connect(g); g.connect(o); b.start(t); b.stop(t+.16); osc(o,t,190,'triangle',.001,.06,v*.35); };
+/* 出撃: 小太鼓の行進と金管の旋律(ニ短調) */
+TR.kai2={name:'出撃',bpm:112,total:32,build(E){
+  const roots=[38,36,34,38,38,34,33,38];
+  roots.forEach((r,i)=>{ const b=i*4; E.push(['bass',b,r,1,.7]); E.push(['bass',b+2,r+7,1,.55]);
+    [0,1,2,2.5,2.75,3].forEach((k,j)=>E.push(['snare',b+k,1900,0,j===0?.32:.18]));
+    [1,3].forEach(k=>[r+24,r+27,r+31].forEach(m=>E.push(['pad',b+k,m,.6,.5]))); });
+  sq(E,'horn',0,[[62,1.5],[62,.5],[69,2],[67,1],[65,1],[64,1],[62,1],[65,1.5],[64,.5],[62,1],[60,1],[62,4],
+    [62,1.5],[62,.5],[69,2],[72,1],[70,1],[69,1],[67,1],[65,1],[67,1],[69,1],[64,1],[62,4]],.85);
+  [28,28.5,29,29.5,30,30.5].forEach((b,i)=>E.push(['timp',b,i<4?38:45,0,.35+i*.05])); }};
+/* 決戦: 速い刻みとティンパニ、高く伸びる金管(ホ短調) */
+TR.kai3={name:'決戦',bpm:138,total:32,build(E){
+  const roots=[40,40,36,36,38,38,40,40];
+  roots.forEach((r,i)=>{ const b=i*4;
+    [0,0,12,0,0,10,0,7].forEach((x,j)=>E.push(['bass',b+j*.5,r+x,.5,j%4?.4:.6]));
+    E.push(['timp',b,r,0,.6]); E.push(['timp',b+2.5,r,0,.4]); E.push(['snare',b+1,2100,0,.24]); E.push(['snare',b+3,2100,0,.24]); E.push(['snare',b+3.5,2100,0,.12]);
+    [r+24,r+28-(r===40||r===38?1:0),r+31].forEach(m=>E.push(['pad',b,m,4,.55])); });
+  sq(E,'horn',0,[[64,4],[67,4],[66,2],[64,2],[62,4],[64,8],[71,2],[72,2],[74,2],[72,2]],.85); }};
+['kai2','kai3'].forEach(k=>TR[k].g='kai');
 INS.sax=(o,t,m,d,v)=>osc(o,t,mf(m-12),'sawtooth',.04,Math.max(.2,d*.95),v*.24,{lp:1500,vib:1,bend:.98});
 Object.keys(TR).forEach(k=>{ const tr=TR[k], b0=tr.build, t0=tr.total, reps=Math.max(2,Math.round(130/(t0*60/tr.bpm))); tr.total=t0*reps; tr.build=E=>{ const E1=[]; b0(E1); for(let i=0;i<reps;i++) E1.forEach(e=>E.push([e[0],e[1]+i*t0,e[2],e[3],e[4]])); }; });
 INS.erhu=(o,t,m,d,v)=>osc(o,t,mf(m),'sawtooth',.06,Math.max(.2,d*.95),v*.2,{lp:1900,vib:1,bend:.97});
@@ -114,13 +137,13 @@ function genTrack(o){ const sec=(seed,L)=>{ const E=[];
   ['jz','最後の一曲',{seed:70,bpm:70,meter:4,scale:'maj',root:58,lead:'vib',comp:'swing',sev:1}],
 ].forEach(([g,name,o],i)=>TR['g'+i]=genTrack({...o,g,name}));
 Object.values(TR).forEach(t=>{ if(t.g==='cd'||t.g==='jz') t.g='yo'; });
-const GEN={all:'すべて',mn:'メニュー',wa:'和風',yo:'洋風',ch:'中華風'};
-const GGAMES={mn:'メニュー・設定・部屋の画面',wa:'将棋・5五将棋・碁・五目ならべ・花札',yo:'チェス・リバーシ・コネクトフォーなどの盤のゲームと、トランプのゲーム(ジャズを含む)',ch:'麻雀'};
+const GEN={all:'すべて',mn:'メニュー',wa:'和風',yo:'洋風',ch:'中華風',kai:'海戦'};
+const GGAMES={mn:'メニュー・設定・部屋の画面',wa:'将棋・5五将棋・碁・五目ならべ・花札',yo:'チェス・リバーシ・コネクトフォーなどの盤のゲームと、トランプのゲーム(ジャズを含む)',ch:'麻雀',kai:'バトルシップ'};
 const PL={genre:'all',id:null,repeat:false,paused:false,ctx:null}; let PV=null;
 S.off=S.off||[];
 const pool=()=>{ const a=Object.keys(TR).filter(k=>!S.off.includes(k)), g=a.filter(k=>PL.genre==='all'||TR[k].g===PL.genre); return g.length?g:a; };
-/* 場面に合うジャンルを初期選択にする(メニュー=メニュー、将棋・碁・花札=和風、麻雀=中華風、ほか=洋風) */
-const gameGenre=id=>['shogi','minishogi','go','gomoku','hanafuda'].includes(id)?'wa':id==='mahjong'?'ch':'yo';
+/* 場面に合うジャンルを初期選択にする(メニュー=メニュー、将棋・碁・花札=和風、麻雀=中華風、バトルシップ=海戦、ほか=洋風) */
+const gameGenre=id=>['shogi','minishogi','go','gomoku','hanafuda'].includes(id)?'wa':id==='mahjong'?'ch':id==='battleship'?'kai':'yo';
 const ctxGenre=()=>bgmGenreFor();
 function bgmPick(){ const p=pool(), q=p.filter(k=>k!==PL.id), l=q.length?q:p; if(l.length) bgmPlay(l[Math.random()*l.length|0]); else bgmStop(); }
 function bgCtx(force){ const g=ctxGenre(); if(!g||(g===PL.ctx&&!force)) return; PL.ctx=g; PL.genre=g; if(S.set.bgm&&!PL.paused&&!PV&&(!BG||TR[PL.id].g!==g)) bgmPick(); bgmSync(); }

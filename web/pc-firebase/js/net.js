@@ -15,6 +15,8 @@ export const firebaseConfig = (typeof globalThis !== "undefined" && globalThis.F
 const CDN = "https://www.gstatic.com/firebasejs/11.0.1";
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000; // 3時間
 const ROOM_IDLE_MS = 10 * 60 * 1000; // 全員が切断中のまま 10 分たった部屋は片付ける
+// アイコンの写真(64px の JPEG)。部屋の players/{uid}/photo に入れて、ほかの人にも見せる。形と大きさを確かめてから送る・使う
+const okPhoto = (v) => (typeof v === "string" && v.length < 16000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : null);
 
 export function isConfigPlaceholder(cfg = firebaseConfig) {
   return !cfg || !cfg.apiKey || cfg.apiKey === "YOUR_API_KEY" || String(cfg.apiKey).startsWith("YOUR_");
@@ -513,7 +515,8 @@ export async function createNet(core, hooks) {
     // 自分自身のプレイヤー属性(spectating, autoCpu など)を更新
     async setPlayerFlags(partial) {
       if (!currentRoomId || !uid || !partial) return;
-      if (myInfo && ("name" in partial || "avatar" in partial)) Object.assign(myInfo, "name" in partial ? { name: partial.name } : {}, "avatar" in partial ? { avatar: partial.avatar } : {});
+      if ("photo" in partial) partial = Object.assign({}, partial, { photo: okPhoto(partial.photo) });
+      if (myInfo) for (const k of ["name", "avatar", "photo"]) if (k in partial) myInfo[k] = partial[k];
       await update(ref(getDb(), `rooms/${currentRoomId}/players/${uid}`), partial);
     },
 
