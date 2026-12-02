@@ -834,7 +834,7 @@ function renderIncangold(b, A) {
   for (const [k, cnt] of Object.entries(b.hazardCounts || {})) {
     if (!cnt) continue;
     const h = HAZARDS[k];
-    side += `<div class="kv"><span style="color:${h ? h.color : '#fff'}">● ${h ? h.name : k}${(b.removedHazards || {})[k] ? '（除去済み）' : ''}</span><b class="num">× ${cnt}</b></div>`;
+    side += `<div class="kv"><span style="color:${h ? h.color : '#fff'}">● ${h ? h.name : k}${(b.removedHazards || {})[k] ? `（${b.removedHazards[k]}枚は除外）` : ''}</span><b class="num">× ${cnt}</b></div>`;
   }
   A.side(side);
   const newTile = ninePrev && ninePrev.handle === A.handle && ninePrev.pathLen != null && b.pathCards.length > ninePrev.pathLen;
@@ -920,7 +920,7 @@ function igMobileRender(b, A) {
   for (const [k, cnt] of Object.entries(b.hazardCounts || {})) {
     if (!cnt) continue;
     const h = HAZARDS[k];
-    side += `<div class="kv"><span style="color:${h ? h.color : '#fff'}">● ${h ? h.name : k}${(b.removedHazards || {})[k] ? '（除去済み）' : ''}</span><b class="num">× ${cnt}</b></div>`;
+    side += `<div class="kv"><span style="color:${h ? h.color : '#fff'}">● ${h ? h.name : k}${(b.removedHazards || {})[k] ? `（${b.removedHazards[k]}枚は除外）` : ''}</span><b class="num">× ${cnt}</b></div>`;
   }
   A.side(side);
   const newTile = ninePrev && ninePrev.handle === A.handle && ninePrev.pathLen != null && b.pathCards.length > ninePrev.pathLen;

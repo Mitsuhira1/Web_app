@@ -19,6 +19,24 @@ export function tileObj(id) {
   return { id, n, c, t: String(n) };
 }
 
+// 手番が終わった時に、場の組を見やすく並べ直す: 連番は小さい順(ジョーカーは抜けた所、余りは右端→左端)、同じ数字の組は色の順。
+// 前は CPU が足した牌が末尾に付き「11 12 13 10 9 8」のように並んでいた(2026-12-02 レビュー)
+function arrangeSet(set) {
+  const ev = evalSet(set);
+  if (!ev.valid) return set;
+  const jokers = set.filter((id) => id >= 104), tiles = set.filter((id) => id < 104);
+  if (ev.type === 'group') return tiles.slice().sort((a, b) => tileColor(a) - tileColor(b)).concat(jokers);
+  const byNum = new Map(tiles.map((t) => [tileNum(t), t]));
+  const nums = [...byNum.keys()].sort((a, b) => a - b);
+  let lo = nums[0], hi = nums[nums.length - 1], rem = jokers.length - (hi - lo + 1 - nums.length);
+  while (rem > 0 && hi < 13) { hi++; rem--; }
+  while (rem > 0 && lo > 1) { lo--; rem--; }
+  const out = [];
+  let j = 0;
+  for (let n = lo; n <= hi; n++) out.push(byNum.has(n) ? byNum.get(n) : jokers[j++]);
+  return out.length === set.length ? out : set;
+}
+
 function evalSet(set) {
   if (!set || set.length < 3) return { valid: false, sum: 0 };
   const jokers = set.filter((id) => id >= 104).length;
@@ -230,7 +248,7 @@ function makeRummikubRules(opts, rng) {
       const newlyPlayed = new Set(s.newlyPlayed);
 
       const finishTurn = (nextTurn, passes, lastAction, winner = null, reason = '') => {
-        const cleanTable = table.filter((set) => set.length > 0);
+        const cleanTable = table.filter((set) => set.length > 0).map(arrangeSet);
         return attach({
           players,
           pool,

@@ -172,19 +172,16 @@ export const VULTURE_SPEC = {
       if (lv === 0) return legal[rngInt(rng, legal.length)];
       const potSum = s.carryPot.reduce((a, b) => a + b, 0) + s.vultures[s.roundNo - 1];
       const absV = Math.abs(potSum);
-      if (potSum > 0) {
-        // プラス点が大きいほど大きい数字を狙う(少し揺らぎを入れてバッティング回避)
-        const sorted = legal.slice().sort((a, b) => a - b);
-        const targetIdx = Math.min(sorted.length - 1, Math.floor((absV / 12) * sorted.length));
-        const jitter = lv >= 2 ? (rngInt(rng, 3) - 1) : 0;
-        const idx = Math.max(0, Math.min(sorted.length - 1, targetIdx + jitter));
-        return sorted[idx];
-      } else {
-        // マイナス点は中〜小の数字で回避
-        const sorted = legal.slice().sort((a, b) => a - b);
-        const targetIdx = Math.min(sorted.length - 1, Math.floor((absV / 8) * (sorted.length * 0.6)));
-        return sorted[targetIdx];
-      }
+      // 狙う強さ(札の何番目か)を決め、揺らぎを入れる。前は中級以上の CPU が全員同じ手札・同じ式で同じ数字を出し、
+      // 毎戦バッティングしていた(2026-12-02 レビュー)。揺らぎは中級 ±2、上級 ±1 に席ごとのくせ(-1〜+1)を足す
+      const sorted = legal.slice().sort((a, b) => a - b);
+      const base = potSum > 0
+        ? Math.floor((absV / 12) * sorted.length)
+        : Math.floor((absV / 8) * (sorted.length * 0.6));
+      const spread = lv >= 2 ? 1 : 2;
+      const habit = ((seat * 7 + s.roundNo) % 3) - 1;
+      const idx = Math.max(0, Math.min(sorted.length - 1, base + rngInt(rng, spread * 2 + 1) - spread + habit));
+      return sorted[idx];
     },
   },
 };
