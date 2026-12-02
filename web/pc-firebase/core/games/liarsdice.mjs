@@ -200,6 +200,8 @@ export const LIARSDICE_SPEC = {
           canExact: !done && st.currentBid !== null && st.exactRule !== 'off',
           bidHistory: st.bidHistory,
           lastRound: st.lastRound,
+          // 脱落したラウンド(0=残っている)。結果の順位で、後から脱落した人を上にする
+          outRound: st.outRound || new Array(st.n).fill(0),
           done,
         });
       });
@@ -329,6 +331,8 @@ export const LIARSDICE_SPEC = {
         }
 
         const eliminated = losers.filter((i) => diceCounts[i] === 0);
+        const outRound = (s.outRound || new Array(n).fill(0)).slice();
+        for (const i of eliminated) if (!outRound[i]) outRound[i] = s.roundNo;
         const survivors = [];
         for (let i = 0; i < n; i++) if (diceCounts[i] > 0) survivors.push(i);
 
@@ -350,6 +354,7 @@ export const LIARSDICE_SPEC = {
           const winner = survivors.length === 1 ? survivors[0] : -1;
           return attachView({
             ...s,
+            outRound,
             diceCounts,
             turn: -1,
             lastRound,
@@ -365,6 +370,7 @@ export const LIARSDICE_SPEC = {
 
         return attachView({
           ...s,
+          outRound,
           roundNo: s.roundNo + 1,
           rngState: rolled.rngState,
           diceCounts,

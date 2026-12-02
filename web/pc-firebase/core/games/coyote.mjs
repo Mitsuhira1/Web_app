@@ -248,6 +248,8 @@ export const COYOTE_SPEC = {
           specialCards: st.useSpecial,
           lives: st.lives,
           losses: st.lives.map((lv) => st.maxLives - lv),
+          // 脱落したラウンド(0=残っている)。結果の順位で、後から脱落した人を上にする
+          outRound: st.outRound || new Array(st.n).fill(0),
           alive: st.alive,
           cards: visibleCards,
           currentBid: st.currentBid,
@@ -370,6 +372,8 @@ export const COYOTE_SPEC = {
         lives[loser] = Math.max(0, lives[loser] - 1);
         const alive = lives.map((lv) => lv > 0);
         const eliminated = !alive[loser];
+        const outRound = (s.outRound || new Array(n).fill(0)).slice();
+        if (eliminated && !outRound[loser]) outRound[loser] = s.roundNo;
 
         // 使用したカードを捨て札へ
         for (const cid of activeCardIds) {
@@ -411,6 +415,7 @@ export const COYOTE_SPEC = {
             discard,
             lives,
             alive,
+            outRound,
             turn: -1,
             lastRound,
             winner,
@@ -431,6 +436,7 @@ export const COYOTE_SPEC = {
           discard: dealt.discard,
           lives,
           alive,
+          outRound,
           cards: dealt.cards,
           turn: nextStarter,
           currentBid: 0,
