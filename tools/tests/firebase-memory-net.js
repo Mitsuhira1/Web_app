@@ -114,7 +114,7 @@ export async function createNet() {
    const kicked = read('kicked') || {}; delete kicked[uid]; write('kicked', kicked);
    let slot = existing && typeof existing.slot === 'number' ? existing.slot : 1;
    if (!existing) { for (let s = 0; s < 6; s++) { if (!used.has(s)) { slot = s; break; } } }
-   players[uid] = existing ? { ...existing, name: player.name, avatar: player.avatar, offline: null, offlineAt: null } : { ...player, uid, slot, role: 'guest', spectating: false, autoCpu: false, joinedAt: Date.now() };
+   players[uid] = existing ? { ...existing, name: player.name, avatar: player.avatar, photo: player.photo || null, offline: null, offlineAt: null } : { ...player, uid, slot, role: 'guest', spectating: false, autoCpu: false, joinedAt: Date.now() };
    write('players', players);
    notify();
    return { roomId, uid, slot, hostUid: read('hostUid'), settings, rejoined: !!existing };

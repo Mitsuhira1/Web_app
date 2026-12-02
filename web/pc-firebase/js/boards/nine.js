@@ -1808,7 +1808,7 @@ function bsBoardSvg(o) {
     const idx = (typeof sh.index === 'number') ? sh.index : Math.max(0, BS_FLEET.indexOf(g.len));
     if (sh.sunk) { sh.cells.forEach((k) => sunkCells.add(k)); s += `<g transform="translate(${g.x0 * c} ${g.y0 * c})">${bsWreck(g.len, idx, c, o.id, g.horiz)}</g>`; continue; }
     const art = bsShipArt(g.len, idx, c, false, c >= 26, `url(#bsHull${o.id})`);
-    s += `<g transform="${g.horiz ? `translate(${g.x0 * c} ${g.y0 * c})` : `translate(${g.x0 * c + c} ${g.y0 * c}) rotate(90)`}">${art}</g>`;
+    s += `<g ${sh.revealed ? 'opacity=".55" ' : ''}transform="${g.horiz ? `translate(${g.x0 * c} ${g.y0 * c})` : `translate(${g.x0 * c + c} ${g.y0 * c}) rotate(90)`}">${art}</g>`;
   }
   for (let k = 0; k < 100; k++) {
     const st = o.board ? o.board[k] : 'unknown';
@@ -1820,8 +1820,8 @@ function bsBoardSvg(o) {
     const g = bsShipGeom(o.ghost.cells.length ? o.ghost.cells : [o.ghost.anchor]);
     const len = BS_FLEET[o.ghost.ship], horiz = o.ghost.dir === 0;
     const w = horiz ? len * c : c, h = horiz ? c : len * c;
-    s += `<rect x="${g.x0 * c + 1.5}" y="${g.y0 * c + 1.5}" width="${w - 3}" height="${h - 3}" rx="6" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="2" stroke-dasharray="6 4"/>`;
-    s += `<g opacity=".72" transform="${horiz ? `translate(${g.x0 * c} ${g.y0 * c})` : `translate(${g.x0 * c + c} ${g.y0 * c}) rotate(90)`}">${bsShipArt(len, o.ghost.ship, c, false, true, `url(#bsHull${o.id})`)}</g>`;
+    s += `<g class="bs-ghostg"><rect x="${g.x0 * c + 1.5}" y="${g.y0 * c + 1.5}" width="${w - 3}" height="${h - 3}" rx="6" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="2" stroke-dasharray="6 4"/>`;
+    s += `<g opacity=".72" transform="${horiz ? `translate(${g.x0 * c} ${g.y0 * c})` : `translate(${g.x0 * c + c} ${g.y0 * c}) rotate(90)`}">${bsShipArt(len, o.ghost.ship, c, false, true, `url(#bsHull${o.id})`)}</g></g>`;
   }
   if (o.target != null && o.target >= 0) {
     const x = X(o.target), y = Y(o.target), k = c * 0.28, p = -2;
@@ -2129,84 +2129,132 @@ function bsPlayShotFx(la, geo, ships, key) {
 
 // ================================================================ バトルシップの配置(ドックからのドラッグ・右クリックで向き)
 let bsDrag = null;
-function bsAttachPlaceTools(A, b, sel0, geo) {
+// ---- 配置は 2 人同時: 各自が手元で 5 隻を並べ(下書き)、「OK」で決める。決めた艦は、自分の番が来た時に 1 隻ずつ送る。
+// 規則の手の順番(1 番の人の 5 隻 → 2 番の人の 5 隻)は変えないので、ほかの版・通信の仕組みはそのまま。両者の OK がそろうと攻撃が始まる。
+let bsDraft = null, bsSendKey = '', bsRot = null;
+function bsDraftFor(A, b) {
+  // 通信の参加者は、相手の手が届くたびに handle が作り直されるので、対局ごとに変わる token を使う
+  const key = token + ':' + b.me;
+  if (!bsDraft || bsDraft.key !== key) bsDraft = { key, ships: [null, null, null, null, null], ok: false };
+  b.myShips.forEach((sh, i) => { if (sh.placed && sh.cells) { const g = bsShipGeom(sh.cells); bsDraft.ships[i] = { dir: g.horiz ? 0 : 1, cell: g.y0 * 10 + g.x0 }; } });
+  if (b.myShips.every((sh) => sh.placed)) bsDraft.ok = true;
+  return bsDraft;
+}
+const bsDraftCells = (i, d) => bsCellsLocal(i, d.dir, d.cell % 10, Math.floor(d.cell / 10));
+// 手元で置けるか(盤の中・重ならない・隣接禁止のローカルルール)。規則の placementOk と同じ判定
+function bsDraftOk(draft, idx, dir, cell, adj) {
+  const cells = bsCellsLocal(idx, dir, cell % 10, Math.floor(cell / 10)); if (!cells.length) return false;
+  const occ = new Set(); draft.ships.forEach((d, i) => { if (d && i !== idx) bsDraftCells(i, d).forEach((k) => occ.add(k)); });
+  const nb = adj === 'all' ? [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] : adj === 'ortho' ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : [];
+  for (const k of cells) {
+    if (occ.has(k)) return false;
+    const x = k % 10, y = Math.floor(k / 10);
+    for (const [dx, dy] of nb) { const nx = x + dx, ny = y + dy; if (nx >= 0 && nx < 10 && ny >= 0 && ny < 10 && occ.has(ny * 10 + nx)) return false; }
+  }
+  return true;
+}
+// 向きを変えた時の動き: 押さえている所(pivot)を中心に 90 度回る。el は回す物、ox・oy は回す中心
+function bsRotateFx(el, toDir, ox, oy) {
+  if (!el || !el.animate) return;
+  el.style.transformOrigin = `${ox}px ${oy}px`;
+  el.animate([{ transform: `rotate(${toDir === 1 ? -90 : 90}deg)` }, { transform: 'rotate(0deg)' }], { duration: 150, easing: 'cubic-bezier(.2,.8,.3,1)' });
+}
+function bsAttachPlaceTools(A, b, sel0, geo, P) {
   const wrap = document.getElementById('boardwrap');
-  if (!wrap || !A.canPlay) return;
+  if (!wrap) return;
   const scene = wrap.querySelector('.nine-scene');
   if (!scene) return;
   const SW = +scene.dataset.w, SH = +scene.dataset.h, c = geo.cell;
-  scene.addEventListener('contextmenu', (ev) => {
-    ev.preventDefault();
-    if (bsDrag) { bsDrag.dir = 1 - bsDrag.dir; bsDrag.cell = null; if (bsDrag.paint) bsDrag.paint(); return; }
-    const sel = (A.sel && A.sel.kind === 'battleship') ? A.sel : null;
-    if (sel) { A.sel = { kind: 'battleship', moves: A.view.moves, ship: sel.ship, dir: 1 - sel.dir, cell: sel.cell }; A.sfx('TILE', 0, { volume: .3 }); A.redraw(); }
-  });
   const toScene = (e2) => { const sr = scene.getBoundingClientRect(); return [(e2.clientX - sr.left) / sr.width * SW, (e2.clientY - sr.top) / sr.height * SH]; };
   const cellFromEvent = (e2) => {
     const [sx, sy] = toScene(e2);
     const gx = Math.floor((sx - geo.x) / c), gy = Math.floor((sy - geo.y) / c);
     return gx < 0 || gx > 9 || gy < 0 || gy > 9 ? null : { gx, gy };
   };
+  scene.addEventListener('contextmenu', (ev) => {
+    ev.preventDefault();
+    if (bsDrag) { bsDrag.dir = 1 - bsDrag.dir; bsDrag.place(); bsDrag.paint(true); A.sfx('TILE', 0, { volume: .3 }); return; }
+    const sel = (A.sel && A.sel.kind === 'battleship') ? A.sel : sel0;
+    if (sel && sel.ship >= 0) { bsRot = { at: performance.now() }; A.sel = { ...sel, kind: 'battleship', moves: A.view.moves, dir: 1 - sel.dir }; A.sfx('TILE', 0, { volume: .3 }); A.redraw(); }
+  });
+  // 置いた艦をつかんで動かす時と、ドックからつかむ時の共通のドラッグ
+  const startDrag = (ev, idx, dir, grab) => {
+    const d = bsDrag = { ship: idx, dir, grab, sx: ev.clientX, sy: ev.clientY, x: ev.clientX, y: ev.clientY, active: false, cell: null, ok: false, el: null, paint: null, place: null };
+    // 今のマウスの位置から、置く場所(左上のマス)を決める。つかんだ所がマウスの下に来るようにする
+    d.place = () => {
+      const pos = cellFromEvent({ clientX: d.x, clientY: d.y });
+      if (!pos) { d.cell = null; d.ok = false; return; }
+      const len = BS_FLEET[d.ship];
+      let ox = d.dir === 0 ? pos.gx - d.grab : pos.gx, oy = d.dir === 0 ? pos.gy : pos.gy - d.grab;
+      ox = Math.max(0, Math.min(10 - (d.dir === 0 ? len : 1), ox));
+      oy = Math.max(0, Math.min(10 - (d.dir === 0 ? 1 : len), oy));
+      d.cell = oy * 10 + ox;
+      d.ok = P.ok(d.ship, d.dir, d.cell);
+    };
+    d.paint = (rot) => {
+      if (!d.el) { d.el = document.createElement('div'); d.el.className = 'bs-dragghost'; scene.appendChild(d.el); }
+      const len = BS_FLEET[d.ship];
+      const w = (d.dir === 0 ? len : 1) * c, h = (d.dir === 0 ? 1 : len) * c;
+      const fill = d.cell == null ? 'rgba(126,151,172,.88)' : d.ok ? 'rgba(61,220,116,.55)' : 'rgba(229,72,77,.55)';
+      const art = bsShipArt(len, d.ship, c, false, c >= 26, fill);
+      d.el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${d.dir === 0 ? art : `<g transform="translate(${c} 0) rotate(90)">${art}</g>`}</svg>`;
+      if (d.cell != null) {
+        d.el.style.left = (geo.x + (d.cell % 10) * c) + 'px';
+        d.el.style.top = (geo.y + Math.floor(d.cell / 10) * c) + 'px';
+        d.el.style.transform = 'none';
+        if (rot) {
+          // 回す中心は、マウスの下のマス(艦の中に収める)
+          const [sx, sy] = toScene({ clientX: d.x, clientY: d.y });
+          const px = Math.max(0, Math.min(w - 1, sx - (geo.x + (d.cell % 10) * c))), py = Math.max(0, Math.min(h - 1, sy - (geo.y + Math.floor(d.cell / 10) * c)));
+          bsRotateFx(d.el, d.dir, Math.floor(px / c) * c + c / 2, Math.floor(py / c) * c + c / 2);
+        }
+      } else {
+        const [sx, sy] = toScene({ clientX: d.x, clientY: d.y });
+        d.el.style.left = sx + 'px'; d.el.style.top = sy + 'px'; d.el.style.transform = 'translate(-50%,-50%)';
+      }
+    };
+    const onMove = (e2) => {
+      if (bsDrag !== d) return;
+      d.x = e2.clientX; d.y = e2.clientY;
+      if (!d.active && Math.hypot(e2.clientX - d.sx, e2.clientY - d.sy) > 7) { d.active = true; if (P.lift) P.lift(d.ship); }
+      if (!d.active) return;
+      d.place(); d.paint();
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      if (bsDrag === d) bsDrag = null;
+      if (d.el) d.el.remove();
+      if (!d.active) return;
+      // ドラッグの終わりのクリックを、盤のタップとして扱わない(盤の外のボタンは押せるようにする)
+      const stop = (ev2) => { if (!ev2.target.closest || !ev2.target.closest('.nine-scene')) return; ev2.stopPropagation(); ev2.preventDefault(); window.removeEventListener('click', stop, { capture: true }); };
+      window.addEventListener('click', stop, { capture: true });
+      setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 400);
+      if (d.cell != null && d.ok) P.put(d.ship, d.dir, d.cell);
+      else P.drop(d.ship, d.dir, d.cell);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp, { once: true });
+  };
   wrap.querySelectorAll('.bs-dockrow').forEach((row) => {
     const idx = Number(row.dataset.bsship);
-    if (b.myShips[idx].placed) return;
+    if (P.fixed(idx)) return;
     row.addEventListener('pointerdown', (ev) => {
       if (ev.button != null && ev.button !== 0) return;
       const icon = row.querySelector('.bs-shipicon');
       const ir = icon ? icon.getBoundingClientRect() : row.getBoundingClientRect();
       const per = ir.width / BS_FLEET[idx];
       const grab = Math.max(0, Math.min(BS_FLEET[idx] - 1, Math.floor((ev.clientX - ir.left) / per)));
-      const d = bsDrag = { ship: idx, dir: (sel0 && sel0.ship === idx) ? sel0.dir : 0, grab, sx: ev.clientX, sy: ev.clientY, x: ev.clientX, y: ev.clientY, active: false, cell: null, ok: false, el: null, paint: null };
-      const paint = () => {
-        if (!d.el) { d.el = document.createElement('div'); d.el.className = 'bs-dragghost'; scene.appendChild(d.el); }
-        const len = BS_FLEET[d.ship];
-        const w = (d.dir === 0 ? len : 1) * c, h = (d.dir === 0 ? 1 : len) * c;
-        const fill = d.cell == null ? 'rgba(126,151,172,.88)' : d.ok ? 'rgba(61,220,116,.55)' : 'rgba(229,72,77,.55)';
-        const art = bsShipArt(len, d.ship, c, false, c >= 26, fill);
-        d.el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${d.dir === 0 ? art : `<g transform="translate(${c} 0) rotate(90)">${art}</g>`}</svg>`;
-        if (d.cell != null) {
-          d.el.style.left = (geo.x + (d.cell % 10) * c) + 'px';
-          d.el.style.top = (geo.y + Math.floor(d.cell / 10) * c) + 'px';
-          d.el.style.transform = 'none';
-        } else {
-          const [sx, sy] = toScene({ clientX: d.x, clientY: d.y });
-          d.el.style.left = sx + 'px'; d.el.style.top = sy + 'px'; d.el.style.transform = 'translate(-50%,-50%)';
-        }
-      };
-      d.paint = paint;
-      const onMove = (e2) => {
-        if (bsDrag !== d) return;
-        d.x = e2.clientX; d.y = e2.clientY;
-        if (!d.active && Math.hypot(e2.clientX - d.sx, e2.clientY - d.sy) > 7) d.active = true;
-        if (!d.active) return;
-        const pos = cellFromEvent(e2);
-        if (pos) {
-          const len = BS_FLEET[d.ship];
-          let ox = d.dir === 0 ? pos.gx - d.grab : pos.gx, oy = d.dir === 0 ? pos.gy : pos.gy - d.grab;
-          ox = Math.max(0, Math.min(10 - (d.dir === 0 ? len : 1), ox));
-          oy = Math.max(0, Math.min(10 - (d.dir === 0 ? 1 : len), oy));
-          d.cell = oy * 10 + ox;
-          const cells = bsCellsLocal(d.ship, d.dir, ox, oy);
-          d.ok = cells.length > 0 && A.legal.has(d.ship * 1000 + d.dir * 100 + d.cell);
-        } else { d.cell = null; d.ok = false; }
-        paint();
-      };
-      const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        if (bsDrag === d) bsDrag = null;
-        if (d.el) d.el.remove();
-        if (!d.active) return;
-        const stop = (ev2) => { ev2.stopPropagation(); ev2.preventDefault(); };
-        window.addEventListener('click', stop, { capture: true, once: true });
-        setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 400);
-        if (d.cell != null) {
-          if (d.ok) { A.sfx('TILE', 0, { volume: .8 }); A.play(d.ship * 1000 + d.dir * 100 + d.cell); }
-          else { A.sel = { kind: 'battleship', moves: A.view.moves, ship: d.ship, dir: d.dir, cell: d.cell }; A.redraw(); }
-        }
-      };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp, { once: true });
+      startDrag(ev, idx, (sel0 && sel0.ship === idx) ? sel0.dir : (P.dirOf(idx) ?? 0), grab);
     });
+  });
+  // 盤に置いた(まだ決めていない)艦も、つかんで動かせる
+  const svg = wrap.querySelector('.bs-svg');
+  if (svg) svg.addEventListener('pointerdown', (ev) => {
+    if (ev.button != null && ev.button !== 0) return;
+    const pos = cellFromEvent(ev); if (!pos) return;
+    const k = pos.gy * 10 + pos.gx, hit = P.shipAt(k); if (hit == null) return;
+    const dd = P.dirOf(hit), anchor = P.cellOf(hit);
+    startDrag(ev, hit, dd, dd === 0 ? pos.gx - anchor % 10 : pos.gy - Math.floor(anchor / 10));
   });
 }
 
@@ -2222,12 +2270,13 @@ function renderBattleship(b, A) {
   const pips = (n) => `<span class="bs-pips">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? '' : 'off'}"></i>`).join('')}</span>`;
   A.strip(A.view.seats.map((s, i) => {
     let det;
-    if (b.phase === 'place') det = `配置 <span class="snum">${b.placedCounts[i]}</span> / 5`;
+    const mine = i === me && bsDraft && bsDraft.key === token + ':' + me ? bsDraft : null;
+    if (b.phase === 'place') det = b.placedCounts[i] >= 5 || (mine && mine.ok) ? '準備OK' : mine ? `配置 <span class="snum">${mine.ships.filter(Boolean).length}</span> / 5` : '配置中';
     else {
       const n = me >= 0 ? (i === me ? alive(b.myShips) : alive(b.enemyShips)) : alive(b.publicShips && b.publicShips[i]);
       det = `残り <span class="snum">${n}</span> 隻${pips(n)}`;
     }
-    return `<div class="pl${A.view.toMove === i && !A.view.outcome ? ' turn' : ''}">${avFor(A, b, i)}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${det}</span></span></div>`;
+    return `<div class="pl${A.view.toMove === i && !A.view.outcome && b.phase !== 'place' ? ' turn' : ''}">${avFor(A, b, i)}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${det}</span></span></div>`;
   }).join(''));
   A.round(b.phase === 'place' ? '配置' : b.phase === 'done' ? '対戦終了' : '攻撃');
   // 直前の射撃
@@ -2257,70 +2306,112 @@ function renderBattleship(b, A) {
   const G = mob
     ? { big: { x: 52, y: 66, cell: 44 }, small: { x: 40, y: 606, cell: 23 } }
     : { big: { x: 66, y: 74, cell: 38 }, small: { x: 584, y: 74, cell: 25 } };
-  if (b.phase === 'place' && me >= 0 && b.turn === me && A.canPlay) {
-    // ===== 自分の配置ターン =====
-    const unplaced = b.myShips.filter((s) => !s.placed);
-    let sel = selOk ? A.sel : null;
-    if (!sel || !unplaced.some((s) => s.index === sel.ship)) sel = { kind: 'battleship', moves: A.view.moves, ship: unplaced[0].index, dir: 0, cell: null };
-    let ghost = null, ghostMove = -1, ghostCell = null;
-    if (sel.cell != null) {
+  const myCtl = me >= 0 && A.view.seats && A.view.seats[me] && A.view.seats[me].human && !A.view.seats[me].remote && !A.view.outcome && !isMySeatAutoCpu();
+  if (b.phase === 'place' && myCtl) {
+    // ===== 配置(2 人同時。手元で並べて OK) =====
+    const draft = bsDraftFor(A, b), adj = b.noAdjacent || 'off';
+    const fixed = (i) => !!b.myShips[i].placed;   // もう送った艦は動かせない
+    const unplaced = [0, 1, 2, 3, 4].filter((i) => !draft.ships[i]);
+    let sel = A.sel && A.sel.kind === 'battleship' && A.sel.ship != null ? A.sel : null;   // 配置中は相手の手(CPU の配置)が進んでも選んだ艦を残す
+    if (!draft.ok && unplaced.length && (!sel || !unplaced.includes(sel.ship))) sel = { kind: 'battleship', moves: A.view.moves, ship: unplaced[0], dir: 0, cell: null };
+    if (draft.ok || !unplaced.length) sel = null;
+    let ghost = null, ghostCell = null;
+    if (sel && sel.cell != null) {
       const len = BS_FLEET[sel.ship];
       let gx = sel.cell % 10, gy = Math.floor(sel.cell / 10);
       if (sel.dir === 0) gx = Math.min(gx, 10 - len); else gy = Math.min(gy, 10 - len);
       ghostCell = gy * 10 + gx;
-      const cells = bsCellsLocal(sel.ship, sel.dir, gx, gy);
-      ghostMove = sel.ship * 1000 + sel.dir * 100 + ghostCell;
-      ghost = { cells, anchor: ghostCell, ship: sel.ship, dir: sel.dir, ok: cells.length > 0 && A.legal.has(ghostMove) };
+      ghost = { cells: bsCellsLocal(sel.ship, sel.dir, gx, gy), anchor: ghostCell, ship: sel.ship, dir: sel.dir, ok: bsDraftOk(draft, sel.ship, sel.dir, ghostCell, adj) };
     }
+    const shipAt = (k) => { for (let i = 0; i < 5; i++) if (draft.ships[i] && !fixed(i) && bsDraftCells(i, draft.ships[i]).includes(k)) return i; return null; };
+    const next = () => { const u = [0, 1, 2, 3, 4].filter((i) => !draft.ships[i]); return u.length ? { kind: 'battleship', moves: A.view.moves, ship: u[0], dir: 0, cell: null } : null; };
+    const P = {
+      ok: (i, d, k) => bsDraftOk(draft, i, d, k, adj),
+      fixed, shipAt,
+      dirOf: (i) => (draft.ships[i] ? draft.ships[i].dir : null),
+      cellOf: (i) => (draft.ships[i] ? draft.ships[i].cell : null),
+      lift: (i) => { if (!fixed(i)) draft.ships[i] = null; },
+      put: (i, d, k) => { draft.ships[i] = { dir: d, cell: k }; A.sel = next(); A.sfx('TILE', 0, { volume: .8 }); A.redraw(); },
+      drop: (i, d, k) => { A.sel = { kind: 'battleship', moves: A.view.moves, ship: i, dir: d, cell: k }; A.redraw(); },
+    };
     const geo = G.big;
+    const dShips = draft.ships.map((d, i) => (d ? { index: i, cells: bsDraftCells(i, d), sunk: false } : null)).filter(Boolean);
     html += plate(mob ? 30 : 44, mob ? 18 : 30, BS_ICO_ANCHOR, '自分の海域');
-    html += bsBoardSvg({ id: 'p', x: geo.x, y: geo.y, cell: geo.cell, labels: true, board: b.ownBoard, ships: b.myShips, tap: 'all', ghost });
-    // ドック: 艦を盤と同じ縮尺で並べる
+    html += bsBoardSvg({ id: 'p', x: geo.x, y: geo.y, cell: geo.cell, labels: true, board: b.ownBoard, ships: dShips, tap: draft.ok ? null : 'all', ghost });
+    // ドック: 艦を盤と同じ縮尺で並べる。置いた艦を押すと、盤から取り上げて置き直せる
     const dc = mob ? 30 : 34;
     const rows = b.myShips.map((sh) => {
-      const cls = sh.placed ? 'placed' : sel.ship === sh.index ? 'sel' : '';
-      return `<div class="bs-dockrow ${cls}" data-bsship="${sh.index}">${bsShipIcon(sh.index, dc, 'ok', [], 'dock')}<span class="nm">${sh.placed ? '✓ ' : ''}${BS_NAMES[sh.index]}</span></div>`;
+      const placed = !!draft.ships[sh.index];
+      const cls = placed ? 'placed' : sel && sel.ship === sh.index ? 'sel' : '';
+      return `<div class="bs-dockrow ${cls}" data-bsship="${sh.index}">${bsShipIcon(sh.index, dc, 'ok', [], 'dock')}<span class="nm">${placed ? '✓ ' : ''}${BS_NAMES[sh.index]}</span></div>`;
     }).join('');
-    const left = b.myShips.filter((s) => !s.placed).length;
+    const foeReady = b.placedCounts[foe] >= 5;
+    const wait = draft.ok && !foeReady ? `<div class="bs-dockwait"><div class="bs-wait">相手を待っています</div></div>` : '';
     if (mob) {
-      html += `<div class="bs-dock mob" style="left:40px;top:560px;width:480px">${rows}</div>`;
+      html += `<div class="bs-dock mob${draft.ok ? ' done' : ''}" style="left:40px;top:560px;width:480px">${rows}${wait}</div>`;
     } else {
-      html += plate(520, 30, '', 'ドック', `残り ${left} 隻`);
-      html += `<div class="bs-dock" style="left:520px;top:74px;width:340px">${rows}</div>`;
-      html += `<div class="bs-hints" style="left:522px;top:432px"><div>${bsMouse('L')}ドラッグして海域に置く</div><div>${bsMouse('R')}右クリックで縦・横を変える</div></div>`;
+      html += plate(520, 30, '', 'ドック', unplaced.length ? `残り ${unplaced.length} 隻` : '');
+      html += `<div class="bs-dock${draft.ok ? ' done' : ''}" style="left:520px;top:74px;width:340px">${rows}${wait}</div>`;
+      if (!draft.ok) html += `<div class="bs-hints" style="left:522px;top:432px"><div>${bsMouse('L')}ドラッグして海域に置く</div><div>${bsMouse('R')}右クリックで縦・横を変える</div></div>`;
     }
     html += `<div class="bs-fx"></div>`;
     stage(A, b, html, (d) => {
-      if (d.bscell != null && A.canPlay) {
-        const tapped = Number(d.bscell);
-        if (sel.cell != null && (tapped === sel.cell || tapped === ghostCell)) A.sel = { kind: 'battleship', moves: A.view.moves, ship: sel.ship, dir: 1 - sel.dir, cell: sel.cell };
-        else A.sel = { kind: 'battleship', moves: A.view.moves, ship: sel.ship, dir: sel.dir, cell: tapped };
+      if (draft.ok) return;
+      if (d.bscell != null) {
+        const tapped = Number(d.bscell), on = shipAt(tapped);
+        if (on != null && !(sel && sel.cell != null && ghost && ghost.cells.includes(tapped))) {
+          // 置いた艦を押した: 取り上げて、同じ場所に影で出す(動かす・回すができる)
+          const was = draft.ships[on]; draft.ships[on] = null;
+          A.sel = { kind: 'battleship', moves: A.view.moves, ship: on, dir: was.dir, cell: was.cell };
+        } else if (!sel) return;
+        else if (sel.cell != null && (tapped === sel.cell || tapped === ghostCell)) { bsRot = { at: performance.now() }; A.sel = { ...sel, moves: A.view.moves, dir: 1 - sel.dir }; }
+        else A.sel = { ...sel, moves: A.view.moves, cell: tapped };
         A.sfx('TILE', 0, { volume: .35 });
         A.redraw();
         return;
       }
-      if (d.bsship != null && A.canPlay) {
+      if (d.bsship != null) {
         const idx = Number(d.bsship);
-        if (!b.myShips[idx].placed) { A.sel = { kind: 'battleship', moves: A.view.moves, ship: idx, dir: idx === sel.ship ? 1 - sel.dir : sel.dir, cell: null }; A.redraw(); }
+        if (fixed(idx)) return;
+        if (draft.ships[idx]) { const was = draft.ships[idx]; draft.ships[idx] = null; A.sel = { kind: 'battleship', moves: A.view.moves, ship: idx, dir: was.dir, cell: was.cell }; }
+        else A.sel = { kind: 'battleship', moves: A.view.moves, ship: idx, dir: sel && idx === sel.ship ? 1 - sel.dir : sel ? sel.dir : 0, cell: sel && idx !== sel.ship ? null : sel ? sel.cell : null };
+        A.redraw();
         return;
       }
       tapMove(A)(d);
     });
-    bsAttachPlaceTools(A, b, sel, geo);
-    acts.push({ label: '向きを変える', fn: () => { A.sel = { kind: 'battleship', moves: A.view.moves, ship: sel.ship, dir: 1 - sel.dir, cell: sel.cell }; A.redraw(); }, enabled: true });
-    acts.push({ label: 'ここに置く', cls: 'gold', enabled: !!(ghost && ghost.ok), fn: () => { A.sfx('TILE', 0, { volume: .8 }); A.play(ghostMove); } });
+    if (!draft.ok) bsAttachPlaceTools(A, b, sel, geo, P);
+    // 向きを変えた直後は、影を押さえた所を中心に回して見せる
+    if (bsRot && performance.now() - bsRot.at < 400 && ghost) {
+      const g = document.querySelector('#boardwrap .bs-ghostg');
+      const c = geo.cell;
+      if (g) bsRotateFx(g, ghost.dir, (ghostCell % 10) * c + c / 2, Math.floor(ghostCell / 10) * c + c / 2);
+    }
+    bsRot = null;
+    if (!draft.ok) {
+      if (unplaced.length) {
+        acts.push({ label: '向きを変える', free: true, enabled: !!sel, fn: () => { bsRot = { at: performance.now() }; A.sel = { ...sel, moves: A.view.moves, dir: 1 - sel.dir }; A.redraw(); } });
+        acts.push({ label: 'ここに置く', free: true, cls: 'gold', enabled: !!(ghost && ghost.ok), fn: () => P.put(sel.ship, sel.dir, ghostCell) });
+      } else acts.push({ label: 'OK', free: true, cls: 'gold', enabled: true, fn: () => { draft.ok = true; A.sel = null; A.sfx('TILE', 0, { volume: .8 }); A.redraw(); } });
+    }
+    // OK を押した艦は、自分の番が来たら 1 隻ずつ送る(送った結果で描き直され、次の艦を送る)
+    if (draft.ok && b.turn === me && A.canPlay) {
+      const i = draft.ships.findIndex((d, k) => d && !fixed(k));
+      if (i >= 0) {
+        const m = i * 1000 + draft.ships[i].dir * 100 + draft.ships[i].cell, key = token + ':' + A.view.moves;
+        if (A.legal.has(m) && bsSendKey !== key) { bsSendKey = key; setTimeout(() => A.play(m), 0); }
+        else if (!A.legal.has(m)) { draft.ok = false; draft.ships[i] = null; }   // 起こらないはず(規則と同じ判定)。置き直してもらう
+      }
+    }
   } else if (b.phase === 'place') {
-    // ===== 相手の配置待ち / 観戦 =====
+    // ===== 観戦(または CPU に任せている間) =====
     if (me >= 0) {
       const geo = G.big;
       html += plate(mob ? 30 : 44, mob ? 18 : 30, BS_ICO_ANCHOR, '自分の海域');
       html += bsBoardSvg({ id: 'p', x: geo.x, y: geo.y, cell: geo.cell, labels: true, board: b.ownBoard, ships: b.myShips });
-      html += at(mob ? 280 : 690, mob ? 600 : 270, `<div class="bs-wait">相手が艦を配置しています…</div>`);
-    } else html += at(mob ? 280 : 450, mob ? 400 : 282, `<div class="bs-wait">配置フェーズ（観戦中）</div>`);
+    } else html += at(mob ? 280 : 450, mob ? 400 : 282, `<div class="bs-wait">配置中(観戦)</div>`);
     html += `<div class="bs-fx"></div>`;
     stage(A, b, html, tapMove(A));
-    acts.push({ label: '向きを変える', enabled: false, fn: () => {} });
-    acts.push({ label: 'ここに置く', cls: 'gold', enabled: false, fn: () => {} });
   } else if (me >= 0) {
     // ===== 攻撃 / 終了 =====
     const myTurn = b.turn === me && A.canPlay && b.phase === 'battle';
@@ -2333,12 +2424,12 @@ function renderBattleship(b, A) {
     html += bsBoardSvg({ id: 'e', x: eGeo.x, y: eGeo.y, cell: eGeo.cell, labels: true, board: b.enemyBoard, ships: b.enemyShips, tap: myTurn ? 'unknown' : null, target, hide: fxHide(onEnemy), hideShip: onEnemy && la.sunk ? la.shipIdx : undefined });
     // 敵の艦隊(見つかっていない艦は点線の輪郭)
     const ec = mob ? 15 : 15;
-    html += `<div class="bs-roster" style="left:${eGeo.x}px;top:${mob ? 528 : 478}px">${b.enemyShips.map((sh, i) => `<div class="bs-rship${sh.sunk ? ' sunk' : ''}">${bsShipIcon(i, ec, sh.sunk ? 'sunk' : 'unknown')}<span>${BS_NAMES[i]}</span></div>`).join('')}</div>`;
-    html += mob ? plate(30, 574, BS_ICO_ANCHOR, '自分の艦隊') : plate(560, 30, BS_ICO_ANCHOR, '自分の艦隊');
+    html += `<div class="bs-roster" style="left:${eGeo.x}px;top:${mob ? 528 : 478}px"><span class="bs-ftag foe">敵の艦隊<b>${alive(b.enemyShips)}</b></span>${b.enemyShips.map((sh, i) => `<div class="bs-rship${sh.sunk ? ' sunk' : ''}">${bsShipIcon(i, ec, sh.sunk ? 'sunk' : 'unknown')}<span>${BS_NAMES[i]}</span></div>`).join('')}</div>`;
+    html += mob ? plate(30, 574, BS_ICO_ANCHOR, '自分の海域') : plate(560, 30, BS_ICO_ANCHOR, '自分の海域');
     html += bsBoardSvg({ id: 'o', x: oGeo.x, y: oGeo.y, cell: oGeo.cell, labels: true, board: b.ownBoard, ships: b.myShips, hide: fxHide(onOwn), hideShip: onOwn && la.sunk ? la.shipIdx : undefined });
     // 自分の艦隊(被弾したマスに赤い点、沈んだ艦は黒ずんだ絵と赤い斜線)
     const mc = mob ? 18 : 22;
-    html += `<div class="bs-mylist${mob ? ' mob' : ''}" style="left:${mob ? 316 : 584}px;top:${mob ? 600 : 356}px">${b.myShips.map((sh, i) => {
+    html += `<div class="bs-mylist${mob ? ' mob' : ''}" style="left:${mob ? 316 : 584}px;top:${mob ? 600 : 356}px"><span class="bs-ftag mine">自分の艦隊<b>${alive(b.myShips)}</b></span>${b.myShips.map((sh, i) => {
       const hits = sh.cells ? sh.cells.map((k, j) => (b.ownBoard && b.ownBoard[k] === 'hit' ? j : -1)).filter((j) => j >= 0) : [];
       const st = sh.sunk ? 'sunk' : hits.length ? 'dmg' : 'ok';
       return `<span class="${sh.sunk ? 'sunk' : ''}">${BS_NAMES[i]}</span>${bsShipIcon(i, mc, st, sh.sunk ? [] : hits)}`;
@@ -2346,6 +2437,7 @@ function renderBattleship(b, A) {
     html += `<div class="bs-fx"></div>`;
     stage(A, b, html, (d) => {
       if (d.bscell != null && myTurn) {
+        if (Number(d.bscell) === target) { A.sel = null; return A.play(target); }   // 同じマスをもう一度押す(ダブルクリック)で発射
         A.sel = { kind: 'battleship', moves: A.view.moves, target: Number(d.bscell) };
         A.sfx('TILE', 0, { volume: .35 });
         A.redraw();
@@ -2358,7 +2450,7 @@ function renderBattleship(b, A) {
       const ms = bsPlayShotFx(la, geo, onEnemy ? b.enemyShips : b.myShips, `${A.view.moves}`);
       if (ms) A.anim(ms / (A.speed || 1));
     }
-    acts.push(target >= 0 ? { label: `${coord(target)} へ発射`, move: target, cls: 'gold', enabled: true } : { label: '発射', cls: 'gold', enabled: false, fn: () => {} });
+    acts.push(target >= 0 ? { label: '発射', move: target, cls: 'gold', enabled: true } : { label: '発射', cls: 'gold', enabled: false, fn: () => {} });
   } else {
     // 観戦: 両海域に撃沈艦のみ
     const cell = mob ? 24 : 30;
@@ -2454,9 +2546,7 @@ const NINE_STATUS = {
   quoridor: (b) => b.me >= 0 && b.turn === b.me ? 'コマを進めるか、壁を置いてください' : '',
   chinchiro: (b) => b.reason ? '' : b.me >= 0 && b.turn === b.me ? (b.attempts > 0 ? `目なし… あと ${3 - b.attempts} 回振れます` : 'サイコロを振ってください') : '',
   battleship: (b) => {
-    if (b.phase === 'place') return b.me >= 0 && b.turn === b.me ? '艦を選んで配置してください' : '相手が艦を配置しています';
-    if (b.phase === 'battle' && b.me >= 0 && b.turn === b.me) return '撃つマスを選んでください';
-    return '';
+    return '';   // 配置・攻撃とも、画面(盤・ドック・側板の札)で分かるので文は出さない
   },
   skull: (b) => b.done ? '' : {
     initial_place: '花かドクロを1枚伏せて置いてください',

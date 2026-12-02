@@ -3598,3 +3598,20 @@ html,body{overscroll-behavior-y:none}
 .mine-cell{font-family:"Zen Maru Gothic",system-ui,sans-serif;font-weight:900;font-size:calc(var(--cell) * .6);-webkit-font-smoothing:antialiased}
 .mine-cell.hidden,.mine-cell.flag{box-shadow:inset 0 calc(var(--cell) * -.075) 0 rgba(0,0,0,.32)}
 .mine-cell.hidden::after,.mine-cell.flag::after{content:"";position:absolute;left:15%;right:15%;top:7%;height:max(1px,calc(var(--cell) * .035));border-radius:9px;background:rgba(255,255,255,.18);pointer-events:none}
+
+/* アイコンの写真の大きさと位置(js/app.js の cropModal)。丸の外は暗くして、アイコンに使う所だけ明るく見せる */
+.mbox.cropbox{width:min(400px,100%)}
+.cropbody{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 18px 6px}
+.cropstage{position:relative;width:min(280px,72vw,52vh);aspect-ratio:1;overflow:hidden;border-radius:14px;background:#111;touch-action:none;cursor:grab;user-select:none}
+.cropstage:active{cursor:grabbing}
+.cropstage img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
+.cropring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.55);outline:2px solid rgba(255,255,255,.85);outline-offset:-1px;pointer-events:none}
+.cropzoom{display:flex;align-items:center;gap:10px;width:min(280px,72vw)}
+.cropzoom input{flex:1;accent-color:var(--gold);height:28px}
+.cropops{display:flex;gap:10px;padding:12px 18px 18px}
+.cropops .btn{flex:1;height:46px}
+.avgrid .avph{position:relative;display:grid}
+.avgrid .avedit{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;aspect-ratio:auto;padding:0;border-radius:50%;border:2px solid var(--surface);background:var(--gold);color:var(--on-gold);display:grid;place-items:center}
+.avgrid .avedit svg.ic{width:16px;height:16px;stroke-width:2.2}
+.avgrid .avedit:hover{border-color:var(--surface);filter:brightness(1.08)}
+.wish-avatar img{width:100%;height:100%;object-fit:cover;display:block}

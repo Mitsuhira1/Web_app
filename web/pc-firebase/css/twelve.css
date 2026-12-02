@@ -643,3 +643,11 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .ld3-side .hist b{font-variant-numeric:tabular-nums}
 .ld3-sdie{display:inline-flex;line-height:0}
 .ld3-count.mob{flex-wrap:wrap;justify-content:center;width:480px;row-gap:6px}
+/* バトルシップ: OK の後はドックを薄くし、その上に「相手を待っています」 */
+.bs-dock.done .bs-dockrow{opacity:.55;cursor:default}
+.bs-dockwait{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+/* バトルシップ: 艦隊の一覧に「敵(赤)」「自分(青)」の札。どちらの一覧か、色と言葉で分かるように */
+.bs-ftag{display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:13px;font-weight:700;line-height:1;padding:5px 9px;border-radius:999px;white-space:nowrap}
+.bs-ftag b{font-family:"Barlow Condensed",var(--font);font-size:16px;font-weight:700}
+.bs-ftag.foe{color:#ffb3a8;background:#e0645a26;box-shadow:inset 0 0 0 1px #e0645a66}
+.bs-ftag.mine{color:#a9d2ff;background:#4f9be026;box-shadow:inset 0 0 0 1px #4f9be066;grid-column:1/-1;justify-self:start;margin-bottom:2px}

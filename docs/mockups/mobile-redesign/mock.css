@@ -1,0 +1,150 @@
+/* スマホ版の盤面の見本(2026-11-30)。まだアプリには入れていない。
+   色はアプリのテーマの変数(--bg・--surface・--gold など)を使うので、明るい/暗い画面の両方で見られる。 */
+.mz{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:var(--font);
+  padding:max(6px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));gap:8px;overflow:hidden;
+  --chip:var(--surface);--chip-line:var(--line);--felt-rim:#5a3a22}
+.mz *{box-sizing:border-box}
+.mz .num{font-family:"Barlow Condensed",var(--font);font-weight:700;letter-spacing:.01em}
+
+/* 1. 上の帯: 戻る・ゲーム名・右に 待った/ルール/設定 */
+.mz-top{display:flex;align-items:center;gap:8px;height:44px;flex:none}
+.mz-top .ttl{flex:1;min-width:0;line-height:1.15}
+.mz-top .ttl b{display:block;font-size:19px;font-weight:900;white-space:nowrap}
+.mz-top .ttl small{display:block;font-size:12px;color:var(--sub);font-weight:700;white-space:nowrap}
+.mz .ib{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;flex:none;padding:0}
+.mz .ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mz .ib.off{opacity:.38}
+
+/* 2. 順番の列(3 人以上): 番の順に左から。いまの人は金の札、次の人は金の枠。間の矢印も、いま→次 だけ金色 */
+.ztq{display:flex;align-items:stretch;gap:0;flex:none;padding-top:9px}
+.ztq .ztc{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 3px 5px;border-radius:14px;background:var(--chip);border:2px solid var(--chip-line)}
+.ztq .ztc .zl1{display:flex;align-items:center;gap:5px;line-height:1}
+.ztq .ztc .znm{font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.2}
+.ztq .ztc .zct{display:flex;align-items:center;gap:3px;line-height:1}
+.ztq .ztc .zct .num{font-size:20px}
+.ztq .ztc.cur{background:var(--gold);border-color:var(--gold);color:var(--on-gold);box-shadow:0 4px 14px rgba(224,173,74,.35)}
+.ztq .ztc.nx{border-color:var(--gold)}
+.ztq .ztc.dim{opacity:.55}
+.ztq .ztc.dim .ztag{background:var(--line);color:var(--sub)}
+.ztq .ztag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;line-height:1;padding:3px 7px 3px;border-radius:99px;white-space:nowrap;letter-spacing:.05em}
+.ztq .ztc.cur .ztag{background:var(--ink);color:var(--bg)}
+.ztq .ztc.nx .ztag{background:var(--bg);color:var(--gold);border:1.5px solid var(--gold);padding:2px 7px}
+.ztq .zar{flex:none;width:10px;display:grid;place-items:center;color:var(--line)}
+.ztq .zar svg{width:9px;height:12px;fill:currentColor}
+.ztq .zar.on{color:var(--gold)}
+.ztq .zloop{flex:none;width:12px;display:grid;place-items:center;color:var(--line)}
+.ztq .zloop svg{width:13px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ztq .zloop.on{color:var(--gold)}
+.mz .zpass{font-size:11px;font-weight:900;padding:2px 6px;border-radius:6px;background:var(--line);color:var(--sub)}
+
+/* 顔(席の色の丸) */
+.mz .zav{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;color:#fff;background:var(--c,#7A6F60);
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);flex:none}
+.ztq .ztc.cur .zav{box-shadow:0 0 0 2px var(--on-gold)}
+.mz .zcardic{width:9px;height:13px;border-radius:2px;background:#B4332B;border:1.5px solid #F4EAD0;box-shadow:0 0 0 .5px rgba(0,0,0,.3);display:inline-block;flex:none}
+
+/* 2'. 2 人の対局: 相手は盤の上、自分は盤の下に、その人の物(持ち駒・取った札)と一緒の帯 */
+.zpb{position:relative;flex:none;display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:14px;background:var(--surface);border:2px solid var(--line)}
+.zpb.cur{border-color:var(--gold);box-shadow:0 0 0 3px rgba(224,173,74,.18)}
+.zpb .zwho{display:flex;align-items:center;gap:7px;flex:none;min-width:0}
+.zpb .zwho .znm{font-size:13.5px;font-weight:900;line-height:1.15;white-space:nowrap}
+.zpb .zwho small{display:block;font-size:11px;color:var(--sub);font-weight:700}
+.zpb .ztag{position:absolute;top:-10px;left:14px;font-size:11px;font-weight:900;line-height:1;padding:3px 8px;border-radius:99px;background:var(--gold);color:var(--on-gold);letter-spacing:.05em}
+
+/* 4. 下の操作ボタン(必要な物だけ。大きく、親指の届く所) */
+.mz-acts{display:flex;gap:8px;flex:none}
+.mz-acts button{flex:1;height:54px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:900 17px var(--font);display:flex;align-items:center;justify-content:center;gap:6px}
+.mz-acts button.go{background:var(--gold);border-color:var(--gold);color:var(--on-gold);box-shadow:0 4px 14px rgba(224,173,74,.3)}
+.mz-acts button small{font-size:13px;opacity:.85}
+
+/* 3. 卓(フェルト)。外枠は細く、角は少し丸く、画面の幅いっぱい */
+.zfelt{position:relative;border-radius:18px;padding:10px;background:-webkit-image-set(url("../assets/tex/noise.webp") 1x,url("../assets/tex/noise@2x.webp") 2x),radial-gradient(ellipse at 50% 38%,#34805b,#184530);
+  box-shadow:inset 0 0 0 5px var(--felt-rim),inset 0 6px 18px rgba(0,0,0,.45),0 6px 16px rgba(0,0,0,.25);color:#FFFDF5}
+
+/* ---------- 大富豪 ---------- */
+.zdf{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 12px 12px}
+.zdf .zfld{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.zdf .zfld .zcards{display:flex;--cw:80px}
+.zdf .zhist{display:flex;gap:14px;align-items:flex-end;opacity:.6}
+.zdf .zhist>span{display:flex;--cw:30px}.zdf .zhist>span .pc+.pc{margin-left:-14px}
+.zdf .zhist .zar2{color:#FFFDF5;font-size:13px;align-self:center;opacity:.8}
+.zdf .zfld .zcards .pc{box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.zdf .zfld .zcards .pc+.pc{margin-left:-30px}
+.zdf .zfld .zcards .pc:nth-child(1){transform:rotate(-5deg)}.zdf .zfld .zcards .pc:nth-child(2){transform:rotate(4deg) translateY(2px)}
+.zdf .zwho{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;background:rgba(0,0,0,.32);font-size:13px;font-weight:900}
+.zdf .zwho .zav{width:22px;height:22px;font-size:11px}
+.zdf .zbadges{position:absolute;top:12px;left:12px;display:flex;gap:6px}
+.zdf .zbadges span{font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.32);color:#FFE3A3}
+.mz .zhand{flex:none;container-type:inline-size;display:flex;flex-direction:column;gap:8px;padding-top:12px}
+.mz .zhand .zhr{flex:none;display:flex;--cw:17.4cqw}
+.mz .zhand .pc+.pc{margin-left:calc((100cqw - 7*var(--cw))/6)}
+.mz .zhand .pc .ix{font-size:calc(var(--cw)*.4);left:calc(var(--cw)*.08);top:calc(var(--cw)*.07);line-height:.98}
+.mz .zhand .pc>b{font-size:calc(var(--cw)*.52)}
+.mz .zhand .pc.joker .ix{font-size:calc(var(--cw)*.2)}
+.mz .zhand .pc.on{transform:translateY(-9px);outline:3px solid var(--mark,#FFC65C);outline-offset:1px;box-shadow:0 8px 14px rgba(0,0,0,.45)}
+.mz .zhand .pc.no{filter:brightness(.55) saturate(.6)}
+
+/* ---------- 花札 ---------- */
+.hf-cap{display:flex;gap:6px;flex:1;min-width:0}
+.hf-cap .zg{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hf-cap .zg small{font-size:11px;font-weight:900;color:var(--sub);display:flex;gap:3px;align-items:baseline;line-height:1}
+.hf-cap .zg small .num{font-size:15px;color:var(--ink)}
+.hf-cap .zg .zrow{display:flex;height:31px}
+.hf-cap .zg .zrow .pc{--cw:19px}
+.hf-cap .zg .zrow .pc+.pc{margin-left:-9px}
+.hf-cap .zg .zrow:empty{border:1.5px dashed var(--line);border-radius:4px;width:19px}
+.zpb.hf{flex-direction:column;align-items:stretch;gap:6px}
+.zpb.hf .ztop{display:flex;align-items:center;gap:8px}
+.zpb .zscore{margin-left:auto;display:flex;align-items:baseline;gap:2px;font-weight:900}
+.zpb .zscore .num{font-size:24px;line-height:1}
+.zpb .zscore small{font-size:12px;color:var(--sub)}
+.zpb .zbacks{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:900;color:var(--sub)}
+.zpb .zbacks .num{font-size:17px;color:var(--ink)}
+.zpb .zbacks i{width:11px;height:17px;border-radius:2px;background:#15151A;border:2px solid #B4332B}
+.zhfm{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px}
+.zhfm .zstock{display:flex;flex-direction:column;align-items:center;gap:4px;--cw:50px}
+.zhfm .zstock .pc{box-shadow:2px 2px 0 #0d0d10,4px 4px 0 #0d0d10,0 6px 12px rgba(0,0,0,.4)}
+.zhfm .zstock small{font-size:12px;font-weight:900;color:#FFFDF5;opacity:.85}
+.zhfm .zfield{display:grid;grid-template-columns:repeat(4,auto);gap:8px;--cw:50px}
+.zhfm .zfield .pc{box-shadow:0 4px 8px rgba(0,0,0,.35)}
+.zhfm .zfield .pc.can{outline:3px solid #FFC65C;outline-offset:2px;box-shadow:0 0 18px 4px rgba(255,198,92,.55)}
+.hf-hand{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px 10px;justify-items:center;padding:2px 14px 0;--cw:66px}
+.hf-hand .pc{box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.hf-hand .pc.on{transform:translateY(-8px);outline:3px solid #FFC65C;outline-offset:2px}
+
+/* ---------- 将棋 ---------- */
+.zsg{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.zkifu{flex:none;display:flex;gap:10px;font-size:13px;font-weight:700;color:var(--sub);overflow:hidden;white-space:nowrap;justify-content:flex-end;padding:0 4px}
+.zkifu b{color:var(--ink);font-weight:900}
+.zpb .zdai{flex:1;display:flex;gap:4px;justify-content:flex-end;min-height:44px;align-items:center}
+.zpb .zdai .zhk{position:relative;width:40px;height:44px;border-radius:10px;background:linear-gradient(135deg,#EFD39B,#DDB872);display:grid;place-items:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.zpb .zdai .zhk svg{width:30px;height:38px}
+.zpb .zdai .zhk b{position:absolute;right:-4px;bottom:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--ink);color:var(--bg);font:700 13px/18px "Barlow Condensed";text-align:center;padding:0 4px}
+.zpb.op .zdai .zhk svg{transform:rotate(180deg)}
+.zpb .zdai .znone{width:40px;height:44px;border-radius:10px;border:1.5px dashed var(--line)}
+.zsbd{position:relative;flex:none;width:100%;aspect-ratio:1/1.04;padding:8px;border-radius:6px;background:linear-gradient(135deg,#EFD39B,#DDB872);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 5px 0 #A9823F,0 10px 18px rgba(0,0,0,.3)}
+.zsbd .zg{position:relative;width:100%;height:100%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);border:1.5px solid #3b2a12}
+.zsbd .zg>i{border:.5px solid #3b2a12;position:relative}
+.zsbd .zg>i.last{background:rgba(200,120,40,.28)}
+.zsbd .zg>i.from{background:rgba(255,198,92,.6)}
+.zsbd .zg>i.can::after{content:"";position:absolute;left:50%;top:50%;width:30%;height:28%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(50,30,5,.42)}
+.zsbd .zg .zdot{position:absolute;width:5px;height:5px;border-radius:50%;background:#3b2a12;transform:translate(-50%,-50%)}
+.zsbd .zk{position:absolute;display:grid;place-items:center;pointer-events:none}
+.zsbd .zk svg{width:86%;height:94%;filter:drop-shadow(0 2px 0 #9a7437)}
+.zsbd .zk.op svg{transform:rotate(180deg)}
+.zsbd .zk.sel svg{transform:translateY(-8%) scale(1.1)}
+
+/* ---------- ルドー ---------- */
+.zld{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.zld .zbd svg{width:100%;height:auto;display:block;border-radius:10px;box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.goal4{display:flex;gap:3px}
+.goal4 i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--c);opacity:.45}
+.goal4 i.on{background:var(--c);opacity:1}
+.goal4 i.out{opacity:1}
+.ztq .ztc.cur .goal4 i{border-color:var(--on-gold)}.ztq .ztc.cur .goal4 i.on{background:var(--on-gold)}
+.ztray{flex:none;display:flex;align-items:center;justify-content:center;gap:14px;padding:12px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.ztray .zdie{position:relative;width:84px;height:84px;border-radius:20px;background:linear-gradient(#fff,#ECE4CF);box-shadow:0 6px 0 #c9bea2,0 10px 18px rgba(0,0,0,.3);display:grid;place-items:center}
+.ztray .zdie::before{content:"";position:absolute;inset:-9px;border-radius:26px;border:3px solid var(--c);opacity:.9;animation:mzring 1.4s ease-in-out infinite}
+@keyframes mzring{50%{inset:-14px;opacity:.35}}
+.ztray .zdie svg{width:64px;height:64px}
+.ztray .zlbl{font-size:15px;font-weight:900;display:flex;align-items:center;gap:8px}
