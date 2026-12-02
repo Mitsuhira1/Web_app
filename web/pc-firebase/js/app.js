@@ -109,14 +109,15 @@ function bgmGenreFor() {
 }
 
 // ---------------------------------------------------------------- メニュー
-const savedList = () => store.get('saved', []).filter((s) => s.moves > 0 && gInfo(s.id)).slice(0, 3);
+const savedList = () => store.get('saved', []).filter((s) => s.moves > 0 && gInfo(s.id)).slice(0, SAVE_MAX);
 function menuMainHtml() {
   const tiles = (c) => ORDER.map((id) => gInfo(id)).filter((g) => g && (g.category === 'BOARD') === (c === 'b') && fits(g.players))
     .map((g) => `<button class="tile ${playable(g.id) ? '' : 'soon'}" data-tile="${g.id}" aria-pressed="${S.sel === g.id}"><span class="art">${artOf(g.id)}</span>${gameWishes(g.id)}<span class="cap"><b>${dispName(g)}</b><small>${esc(g.players)}${playable(g.id) ? '' : '・準備中'}</small></span></button>`).join('');
   const nb = ORDER.filter((id) => gInfo(id) && gInfo(id).category === 'BOARD' && fits(gInfo(id).players)).length;
   const nc = ORDER.filter((id) => gInfo(id) && gInfo(id).category !== 'BOARD' && fits(gInfo(id).players)).length;
   const sv = roomActive() ? [] : savedList();
-  const cont = sv.length ? `<div class="conts"><h3>続きから</h3>${sv.map((s, k) => `<button class="resume" data-resume="${k}"><span class="th">${artOf(s.id)}</span><b>${esc(gInfo(s.id).name)}</b><span class="mv">${s.moves}手目</span><span class="go">${ic('play')}</span></button>`).join('')}</div>` : '';
+  const svShow = S.allSaves ? sv : sv.slice(0, 3), svMore = sv.length - svShow.length;
+  const cont = sv.length ? `<div class="conts"><h3>続きから</h3>${svShow.map((s, k) => `<button class="resume" data-resume="${k}"><span class="th">${artOf(s.id)}</span><b>${esc(gInfo(s.id).name)}</b><span class="mv">${s.moves}手目</span><span class="go">${ic('play')}</span></button>`).join('')}${svMore > 0 ? `<button class="btn conts-more" data-allsaves>ほか ${svMore} 件</button>` : S.allSaves && sv.length > 3 ? `<button class="btn conts-more" data-allsaves>閉じる</button>` : ''}</div>` : '';
   const roomBar = roomActive() ? `<div class="mob-roombar"><button type="button" class="btn gold" data-detailopen>${S.sel && gInfo(S.sel) ? `${esc(gInfo(S.sel).name)}・` : ''}ルーム詳細・チャットを開く</button></div>` : '';
   return `${roomBar}${cont}
     ${nb ? `<h3 class="shelfhead">ボードゲーム <i>${nb}</i></h3><div class="shelf">${tiles('b')}</div>` : ''}
@@ -1108,12 +1109,14 @@ function drawClock() {
   line.style.width = (clock.left / clock.total * 100) + '%'; line.classList.toggle('hot', hot);
 }
 
-// 途中の対局(5 つまで)と成績
+// 途中の対局と成績。中断データは 10 件まで残す(前は 3 件で、新しく始めると古い中断データが押し出されて消えていた 2026-12-02 レビュー)。
+// メニューの「続きから」は新しい 3 件を出し、残りは「ほか N 件」で開く
+const SAVE_MAX = 10;
 function saveProgress() {
   if (online || !cur || h < 0 || !view || !lastRecord) return;
   const list = store.get('saved', []).filter((s) => s.id !== cur.id);
   if (!view.outcome && view.moves > 0) list.unshift({ id: cur.id, rec: lastRecord, moves: view.moves, mode, cfg: pcfg });
-  store.set('saved', list.slice(0, 3));
+  store.set('saved', list.slice(0, SAVE_MAX));
 }
 function recordStat(won, lost) {
   if (online || mode !== 'cpu' || !view) return;
@@ -1758,6 +1761,7 @@ app.addEventListener('click', async (e) => {
   if (d.next != null && roomChoosing()) { if (isHostRoom() && (ost.members.length >= 2 || isSoloInRoom())) chooseOnline(S.sel); return; }
   if (d.next != null) { return openLocalSetup(S.sel, e.detail); }
   if (d.resume != null) return resume(savedList()[+d.resume]);
+  if (d.allsaves != null) { S.allSaves = !S.allSaves; return render(); }
   if (d.start != null) return startGame();
   if (d.again != null) { const p = $('#result'); if (p) p.hidden = true; return startMatch(+d.again); }
   if (d.piece != null) { RULES.setPiece(+d.piece); if (S.modal === 'rules') fillRules(); else fillList(); return; }
