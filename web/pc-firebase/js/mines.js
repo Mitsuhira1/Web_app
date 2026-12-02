@@ -40,6 +40,24 @@ const minesGame=(()=>{
   restore(s){if(!s||s.level!==this.level||s.seed!==this.seed||s.opened?.length!==this.mine.length||s.flags?.length!==this.mine.length)throw Error('snapshot');const lay=s.layout&&MineNoGuess.decode(s.layout,this.mine.length,s.mines??this.mines);if(lay)this.setLayout(lay,s.safeCell);else if(s.safeCell>=0)this.place(s.safeCell);this.opened=s.opened.slice();this.flags=s.flags.map(v=>v===true?1:+v||0);this.status=s.status;this.openedSafe=s.openedSafe;}
  }
 
+ // ---------------------------------------------------------------- 効果音(原作 MineLink の録音 assets/sfx/minelink/。2026-12-02 ユーザーが渡した ZIP の res/raw)
+ // 音量・速さの揺れは原作の SoundFx.kt と同じ。音の設定(音を出す・全体と効果音の音量)に従う
+ const ML_FX={REVEAL:['fx_reveal',.85],CASCADE:['fx_cascade',.9],FLAG_ON:['fx_flag_on',.7],FLAG_OFF:['fx_flag_off',.6],BOOM:['fx_boom',1],WIN:['fx_win',.8]};
+ const mlBufs={};let mlLoading=null;
+ function mlLoad(){
+  if(mlLoading)return mlLoading;const ax=typeof uiCtx==='function'?uiCtx():null;if(!ax)return null;
+  mlLoading=Promise.all(Object.entries(ML_FX).map(async([k,[f]])=>{try{const res=await fetch('assets/sfx/minelink/'+f+'.wav');mlBufs[k]=await ax.decodeAudioData(await res.arrayBuffer());}catch(e){}}));
+  return mlLoading;
+ }
+ const jitter=r=>1-r+Math.random()*r*2;
+ function mlPlay(k,o={}){
+  const ax=typeof uiCtx==='function'?uiCtx():null;if(!ax)return;
+  const b=mlBufs[k];if(!b){mlLoad();return;}
+  const src=transientAudio.track(ax.createBufferSource()),g=ax.createGain();
+  src.buffer=b;src.playbackRate.value=o.rate||1;g.gain.value=(o.volume??ML_FX[k][1])*uiGain();
+  src.connect(g);g.connect(ax.destination);src.start();
+ }
+
  // ---------------------------------------------------------------- 盤の描き方(対戦でも使う)
  const FLAG_SVG=c=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 18L76 36L32 54Z" style="fill:${c}"/><rect x="30" y="18" width="6" height="58" style="fill:var(--ml-pole,#14212b)"/><rect x="22" y="74" width="42" height="7" style="fill:var(--ml-pole,#14212b)"/></svg>`;
  const MINE_SVG=c=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="20" fill="${c}"/>${[0,1,2,3,4,5,6,7].map(k=>{const a=k*Math.PI/4,x=Math.cos(a),y=Math.sin(a);return `<line x1="${(50+x*22).toFixed(1)}" y1="${(50+y*22).toFixed(1)}" x2="${(50+x*34).toFixed(1)}" y2="${(50+y*34).toFixed(1)}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`}).join('')}</svg>`;
@@ -85,10 +103,12 @@ const minesGame=(()=>{
   el._codes=codes.slice();
   if(boom!=null){el.classList.remove('ml-shake');void el.offsetWidth;el.classList.add('ml-shake');}
   if(o.sound!==false){
-   // 爆発は原作と同じく専用の音(爆発の音だけを鳴らし、開いた音は重ねない)
-   if(boom!=null){if(typeof sfxBoom==='function')sfxBoom();}
-   else if(revealed)sfx.play('CARD_FLIP',{volume:revealed>1?.4:.3});
-   if(flagOn||flagOff)sfx.play('TAP',{volume:.3});
+   // 原作(BoardAnimator.sync)と同じ: 爆発 > 1 マス開いた > 何マスも開いた の順に 1 つ。旗は別に鳴らす
+   if(boom!=null)mlPlay('BOOM');
+   else if(revealed===1)mlPlay('REVEAL',{rate:jitter(.06)});
+   else if(revealed>1)mlPlay('CASCADE',{volume:.9*(.8+.2*Math.min(revealed,24)/24),rate:jitter(.04)});
+   if(flagOn)mlPlay('FLAG_ON',{rate:jitter(.05)});
+   if(flagOff)mlPlay('FLAG_OFF',{rate:jitter(.05)});
   }
  }
 
@@ -277,7 +297,7 @@ const minesGame=(()=>{
     ${legendHtml()}
     ${playGear()}<div class="cutlayer" id="cutlayer"></div>${extraResultLayer(res&&performance.now()>=resAt?res:null)}</div>${side}</div>`;
  }
- function mounted(){if(S.screen!=='minePlay'||!board)return;const el=$('#boardwrap.mine-board');if(el){el._codes=codes();el._fog=false;el._dis=false;}mountZoom(cell=>move(+cell.dataset.mineCell,true),cell=>move(+cell.dataset.mineCell,false));}
+ function mounted(){if(S.screen!=='minePlay'||!board)return;mlLoad();const el=$('#boardwrap.mine-board');if(el){el._codes=codes();el._fog=false;el._dis=false;}mountZoom(cell=>move(+cell.dataset.mineCell,true),cell=>move(+cell.dataset.mineCell,false));}
  function redraw(){
   if(S.screen!=='minePlay'||!board)return;
   paint($('#boardwrap.mine-board'),codes(),paintOpts());
@@ -294,7 +314,7 @@ const minesGame=(()=>{
     if(!elapsed&&started)elapsed=performance.now()-started;
     // 原作(MineLink)と同じ: カットインは出さない。勝ちは勝ちの音のあと 1.1 秒、負けは爆発と残りの地雷を見せて 1.8 秒で結果の画面
     const hold=board.status==='won'?1100:1800;
-    if(board.status==='won')sfx.play('WIN');
+    if(board.status==='won')mlPlay('WIN');
     res=resultBox();resAt=performance.now()+hold;setExtraResult(res,hold);
    }
   }
@@ -350,5 +370,5 @@ const minesGame=(()=>{
   if(pauseMark){if(started)started+=performance.now()-pauseMark;pauseMark=0;}
   if(board.status==='playing'&&started)tick();
  },250);
- return{ZOOM_RESET_SVG,setup,setupHtml,setMode,start,playHtml,mounted,move,exit,personal,personalOptions,setPersonal,remote,actionFromGuest,requestUndo,stop,Board,LEVELS,paint,cellHtml,mountZoom,resetZoom,resetZoomState:()=>{Z.s=1;Z.x=0;Z.y=0;},longPressedRecently:()=>performance.now()-lastLong<900,get level(){return level},set level(v){if(Object.hasOwn(LEVELS,v)){level=v;store.set('mineCoopLevel',v);}},get flagMode(){return flagMode},set flagMode(v){flagMode=!!v},get board(){return board}};
+ return{ZOOM_RESET_SVG,mlLoad,mlPlay,setup,setupHtml,setMode,start,playHtml,mounted,move,exit,personal,personalOptions,setPersonal,remote,actionFromGuest,requestUndo,stop,Board,LEVELS,paint,cellHtml,mountZoom,resetZoom,resetZoomState:()=>{Z.s=1;Z.x=0;Z.y=0;},longPressedRecently:()=>performance.now()-lastLong<900,get level(){return level},set level(v){if(Object.hasOwn(LEVELS,v)){level=v;store.set('mineCoopLevel',v);}},get flagMode(){return flagMode},set flagMode(v){flagMode=!!v},get board(){return board}};
 })();

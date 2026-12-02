@@ -2186,8 +2186,6 @@ function sfxGo() { const ax = uiCtx(); if (!ax) return; const t = ax.currentTime
 // スタート: 拍子木「カン」と、明るい和音が上がっていく
 function sfxStart() { const ax = uiCtx(); if (!ax) return; const t = ax.currentTime + 0.01; noise(ax, t, 0.05, 0.5, 2400, 3); note(ax, 1175, t, 0.09, 0.22, 'triangle', 880); [523, 659, 784, 1047].forEach((f, i) => { note(ax, f, t + 0.08 + i * 0.075, 0.5 - i * 0.05, 0.17); note(ax, f * 2, t + 0.08 + i * 0.075, 0.3, 0.035); }); }
 // カードを切る: 2 つの束をパラパラと噛み合わせて、最後にそろえる
-// マインスイーパーの爆発: 低い「ドン」と、はじける音(原作 MineLink の fx_boom に近づけた。録音は原作のリポジトリに無いので計算で作る)
-function sfxBoom() { const ax = uiCtx(); if (!ax) return; const t = ax.currentTime + 0.01; note(ax, 150, t, 0.5, 0.55, 'sine', 38); note(ax, 90, t, 0.35, 0.35, 'triangle', 30); noise(ax, t, 0.42, 0.75, 420, 0.6); noise(ax, t, 0.14, 0.45, 2200, 0.8); noise(ax, t + 0.05, 0.25, 0.25, 900, 0.9); }
 // 駒が崩れる「ガラガラ」
 function sfxCrumble() { const ax = uiCtx(); if (!ax) return; let t = ax.currentTime + 0.02; for (let i = 0; i < 9; i++) { noise(ax, t, 0.03, 0.22 + Math.random() * 0.15, 900 + Math.random() * 1600, 4); note(ax, 700 + Math.random() * 900, t, 0.05, 0.05, 'triangle'); t += 0.022 + Math.random() * 0.03; } noise(ax, t, 0.09, 0.1, 500, 0.8); }
 // 札が落ちる「パラパラ」

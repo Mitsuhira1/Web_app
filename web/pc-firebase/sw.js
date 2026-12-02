@@ -1,5 +1,5 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261202-mineend-2";
+const CACHE = "asobipcfb-20261202-minesfx-1";
 const FILES = [
 "./css/twelve.css",
 "./css/falling.css",
@@ -10,6 +10,12 @@ const FILES = [
 "./js/boards/chinchiro-table.js",
 "./js/boards/roulette.js",
 "./js/boards/roulette-motion.mjs",
+"./assets/sfx/minelink/fx_reveal.wav",
+"./assets/sfx/minelink/fx_cascade.wav",
+"./assets/sfx/minelink/fx_flag_on.wav",
+"./assets/sfx/minelink/fx_flag_off.wav",
+"./assets/sfx/minelink/fx_boom.wav",
+"./assets/sfx/minelink/fx_win.wav",
 "./assets/rules/bg_hit.mp4",
 "./assets/rules/bg_move.mp4",
 "./assets/rules/bj_hit.mp4",

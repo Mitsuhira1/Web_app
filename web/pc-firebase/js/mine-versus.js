@@ -10,6 +10,7 @@ const mineVersus = (() => {
   const defaults = () => ({ sabotage:true, endRank:3, penalty:10, freeze:3, stock:true, lock:0,
     enabled:attacks.map(()=>true), costs:{} });
   let lastTap={cell:-1,at:0};
+  let wonRound=null;
   let preferences = store.get('mineVersusSettings',defaults()), target, fields = new Map(), selectedLevel=levels.includes(store.get('mineVersusLevel'))?store.get('mineVersusLevel'):'normal', drawnVersion=-1, openedRound='', needsFlag=minesGame.personal.firstFlag;
   const seconds = until => Math.max(0,Math.ceil(((until||0)-Date.now())/1000));
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -246,6 +247,8 @@ const mineVersus = (() => {
     if(!other.some(q=>q.id===target))target=other[0]?.id;
     const frozen=seconds(p?.freezeTo),fogged=seconds(watched.fogTo);
     if(element.dataset.round!==state.id){element.dataset.round=state.id;element._codes=null;}
+    // 原作の効果音(録音)を読み込み、自分が解き終えた時は勝ちの音(原作の PlayScreen と同じ)
+    minesGame.mlLoad();if(p?.done&&wonRound!==state.id){wonRound=state.id;minesGame.mlPlay('WIN');}
     minesGame.paint(element,watched.codes,{attr:'data-extra-mine',cols:level(state.level).w,fog:fogged>0,disabled:!p||state.finish||p.done||frozen>0,
       origin:performance.now()-lastTap.at<800?lastTap.cell:-1});
     minesGame.mountZoom(cell=>boardMatch.send('flag',{cell:+cell.dataset.extraMine}));

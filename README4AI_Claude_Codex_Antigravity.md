@@ -56,6 +56,10 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-02 マインスイーパーの効果音を原作(MineLink)の録音に
+- ユーザーが渡した `MineLink_1.zip`(原作のプロジェクト一式。プログラムは `Mitsuhira1/data` と同じ)の `res/raw/fx_*.wav` 6 つを `web/pc-firebase/assets/sfx/minelink/` に置いた(合計 約 150KB。`sw.js` の FILES にも入れた)。
+- `mines.js` の `mlLoad`・`mlPlay`: 開く(1 マス)・連続で開く・旗を立てる・外す・爆発・勝ち。音量と速さの揺れは原作の `SoundFx.kt` と同じ。音の設定(全体・効果音の音量)に従う。前に計算で作った爆発の音 `sfxBoom` は消した。対戦も、自分が解き終えた時に勝ちの音。CACHE は `asobipcfb-20261202-minesfx-1`。
+
 ### 2026-12-02 / Claude / アイコンの写真・バトルシップ 7 件・もう一度の一覧・BGM「海戦」(ユーザーの指示)
 - アイコンの写真: 選んだ後に大きさと位置を決める画面(`js/app.js` の `cropModal`・`mountCrop`・`cropSave`。ドラッグ・ホイール・2 本指・つまみ)。元の写真(長い辺 720px)と位置を `S.set.photoSrc`・`photoPos` に残し、アイコンの欄の写真の右下の印(`data-photoedit`)から直せる。CSS は `app.css` 末尾。
 - アイコンをほかの人にすぐ見せる: 写真は今まで部屋に送っていなかった(数字の絵だけ)。64px の小さい版(`S.set.photoNet`)を `players/{uid}/photo` に送る(`pushMyProfile` で名前・番号とは別の書き込み。部屋に入った直後にも送る)。受け取り側は `netPhoto()` で形を確かめてから `slotAvHtml`・`playerBadge` に出す。参加メンバーの一覧を開いている時は `refreshMemberSheet()` で描き直す。試験用の `tools/tests/firebase-memory-net.js` も `photo` を残すようにした。2 ページの試験で約 0.3 秒で相手に出た。
