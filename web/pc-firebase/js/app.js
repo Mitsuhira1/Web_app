@@ -1685,7 +1685,9 @@ function closeSheet() {
   const s = $('#sheetwrap');
   if (s) { s.remove(); syncAppHistory(); }
 }
-function focusPrimary() { setTimeout(() => { const b = $('#sheet .btns .btn:last-child') || $('#sheet .btn.gold'); if (b) b.focus({ preventScroll: true }); }, 0); }
+// 確認のシートで最初に選ばれているボタン。取り消せない側(赤い .danger: 終了する・解散する など)には当てず、キャンセル・戻るの方にする
+// (Enter で即解散・即終了にならないように 2026-12-02 レビュー)
+function focusPrimary() { setTimeout(() => { const last = $('#sheet .btns .btn:last-child'); const b = last && last.classList.contains('danger') ? $('#sheet .btns .btn:not(.danger)') : last || $('#sheet .btn.gold'); if (b) b.focus({ preventScroll: true }); }, 0); }
 /* シングルプレイ中だけ、シート(設定・終了確認など)やモーダルを開いている間は対局を一時停止する。
    通信対戦(online)では止めない。各ゲームの進行側(時計・CPU・落下・タイマー)がこれを見て待つ */
 function modalPause() { return !online && (!!S.modal || !!$('#sheetwrap')); }

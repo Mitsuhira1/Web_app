@@ -1152,7 +1152,7 @@ function roomEntry() {
         <label class="rl-cboxes" aria-label="ルームコード">${boxes}<input id="joinIn" value="${esc(code)}" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="ルームコード" spellcheck="false" ${fbState.joining ? 'disabled' : ''}></label>
         <button class="btn primary rl-joinbtn" data-join ${busy || code.length < 4 ? 'disabled' : ''}>${fbState.joining ? '入室中…' : '参加する'}</button>
       </div>
-      ${fbState.error ? `<p class="err">${esc(fbState.error)}</p>` : ''}</section>
+      <p class="err rl-err" role="alert">${fbState.error ? esc(fbState.error) : ''}</p></section>
     <section class="panel rl-card"><h3>部屋を作る</h3>
       <button class="btn primary rl-mkbtn" data-mkroom ${busy ? 'disabled' : ''}>${fbState.creating ? '部屋を作っています…' : '部屋を作る'}</button></section>`;
   const right = `<section class="panel rl-card"><div class="pubrooms-hd"><h3>公開ルーム <span class="badge" id="pubroomsCount">${(fbState.publicRooms || []).length}</span></h3><button type="button" class="btn pubrefresh-btn${fbState.publicRoomsLoading ? ' is-spin' : ''}" data-pubrefresh aria-label="公開ルーム一覧を更新" title="更新">${ic('refresh')}</button></div><div id="pubroomsBox">${publicRoomsListHtml()}</div></section>`;
@@ -1174,7 +1174,7 @@ function roomMemberSlots(st, maxP) {
       ${m.slot === hostSlot ? '<span class="rl-crown">ホスト</span>' : ''}
       ${canManage ? `<button type="button" class="rl-dots" data-pmenu="${esc(uid)}" aria-label="${esc(m.name)}の管理メニュー" title="ホスト変更・キック">…</button>` : ''}
       ${isMe ? meAv('rl-av') : slotAvHtml(m.slot, m.name, i).replace('class="avatar', 'class="avatar rl-av')}
-      <div class="rl-nm"><span class="rl-nmt">${esc(m.name)}${isMe ? '（あなた）' : ''}</span>${tags}</div>
+      <div class="rl-nm"><span class="rl-nmt">${esc(m.name)}${isMe && m.name !== 'あなた' ? '（あなた）' : ''}</span>${tags}</div>
       <div class="rl-st"><i class="rl-dot${off ? ' off' : ''}"></i>${off ? '切断中' : '接続中'}</div>
     </div>`;
   });
@@ -1551,7 +1551,8 @@ function onlineClick(d, bElem) {
     if (!isHostRoom()) return true;
     setTimeout(focusPrimary, 0);
     openSheet(`<h2>部屋を解散しますか</h2><p>ルームを閉じ、チャット履歴を削除します。</p><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn danger" id="lvYes">解散する</button></div>`);
-    $('#lvYes').onclick = () => { closeSheet(); sfx.play('BACK'); leaveOnline('dissolve'); render(); };
+    $('#lvYes').onclick = () => { closeSheet(); sfx.play('BACK'); leaveOnline('dissolve'); render(); toast({ w: 'お知らせ', t: '部屋を解散しました' }); };
+    focusPrimary();
     return true;
   }
   if (d.specset != null) {

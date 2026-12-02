@@ -3621,3 +3621,10 @@ html,body{overscroll-behavior-y:none}
 .conts .conts-more{align-self:flex-start;height:34px;padding:0 14px;font-size:13px}
 /* ライアーズダイス: 目のボタンの中のサイコロの絵(data-die)がクリックを拾い、ボタン(data-ldface)に届かなかった(2026-12-02 レビュー) */
 .ld3-face svg,.ld3-face *{pointer-events:none}
+/* スタンプ一覧は、チャット欄の中(入力欄の上)に収め、入りきらない分はスクロール。
+   前はチャット欄より背が高く、上の段が欄の外へはみ出して押せなかった(2026-12-02 レビュー) */
+.chat .stpanel{max-height:min(300px,calc(100% - 72px));overflow-y:auto;align-content:start}
+.chatpop .stpanel{max-height:min(210px,38dvh)}
+/* コード入力の誤りの文は、出ていない時も高さを取っておく(出た時に下の「部屋を作る」のカードが動いていた 2026-12-02 レビュー) */
+.rl-err{min-height:1.5em;margin:8px 0 0}
+.rl-err:empty::before{content:"\00a0"}
