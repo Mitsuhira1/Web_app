@@ -3478,9 +3478,9 @@ html,body{overscroll-behavior-y:none}
    共通の部品(戻る・側板・歯車)は変えない。スマホは別に決めるので、この変更は PC の幅だけ) */
 :root{--ml-teal:#C8463C;--ml-pole:#14212b;--ml-panel:transparent}
 @media (min-width:961px), (min-width:681px) and (min-height:541px){
-  :root{--ml-teal:#0e8f8a;--ml-pole:#14212b;--ml-panel:#dfe7ec;--ml-chip:#fff;--ml-chip-ink:#14212b}
-  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ml-teal:#3fc9c3;--ml-pole:#e9f1f5;--ml-panel:#16232c;--ml-chip:#1e2d38;--ml-chip-ink:#e6edf2}}
-  :root[data-theme="dark"]{--ml-teal:#3fc9c3;--ml-pole:#e9f1f5;--ml-panel:#16232c;--ml-chip:#1e2d38;--ml-chip-ink:#e6edf2}
+  :root{--ml-teal:#0e8f8a;--ml-pole:#14212b;--ml-panel:var(--ml-grid);--ml-chip:#fff;--ml-chip-ink:#14212b}
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ml-teal:#3fc9c3;--ml-pole:#e9f1f5;--ml-panel:var(--ml-grid);--ml-chip:#1e2d38;--ml-chip-ink:#e6edf2}}
+  :root[data-theme="dark"]{--ml-teal:#3fc9c3;--ml-pole:#e9f1f5;--ml-panel:var(--ml-grid);--ml-chip:#1e2d38;--ml-chip-ink:#e6edf2}
   .mine-stage{position:relative}
   /* 上の丸い枠(戻るボタンの行の真ん中) */
   .mine-stage .mine-foot{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:14px;padding:0;align-items:center;justify-content:center}
@@ -3495,8 +3495,6 @@ html,body{overscroll-behavior-y:none}
   .mine-stage .mine-boardwrap{margin-top:58px}
   .mine-stage .mine-board{--cell:calc(min(calc((100cqw - 56px) / var(--mine-cols)),calc((100cqh - 36px) / var(--mine-rows))) * var(--zs,1))}
   .mine-stage .mine-board::before{content:"";position:absolute;inset:calc(var(--cell) * -.12);border-radius:calc(var(--cell) * .3);background:var(--ml-panel);box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:-1}
-  .mine-stage .mine-cell.hidden,.mine-stage .mine-cell.flag{box-shadow:inset 0 calc(var(--cell) * .05) 0 rgba(255,255,255,.14),inset 0 calc(var(--cell) * -.06) 0 rgba(0,0,0,.22)}
-  .mine-stage .mine-cell.flag{background:color-mix(in srgb,var(--ml-hidden) 82%,#fff)}
   /* 拡大を戻すボタン(拡大率の文字は出さない) */
   .mine-stage .mine-zoom{right:16px;top:14px;bottom:auto;width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--ml-chip);color:var(--ml-chip-ink);box-shadow:0 2px 10px rgba(0,0,0,.18)}
   .mine-stage .mine-zoom[hidden]{display:none}
@@ -3513,16 +3511,15 @@ html,body{overscroll-behavior-y:none}
    上に旗の数・時間(対戦はポイントを大きく)、下に 開く/旗(ひとり・協力)・妨害の札(対戦)。拡大率・「ピンチで拡大」は出さない */
 .mvs-attacks{display:none}
 @media (max-width:680px), (max-width:960px) and (max-height:540px){
-  :root{--ml-teal:#0e8f8a;--ml-panel:#dfe7ec;--ml-chip:#fff;--ml-chip-ink:#14212b;--ml-pole:#14212b}
-  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ml-teal:#3fc9c3;--ml-panel:#16232c;--ml-chip:#1e2d38;--ml-chip-ink:#e6edf2;--ml-pole:#e9f1f5;--ml-teal-ink:#06201f}}
-  :root[data-theme="dark"]{--ml-teal:#3fc9c3;--ml-panel:#16232c;--ml-chip:#1e2d38;--ml-chip-ink:#e6edf2;--ml-pole:#e9f1f5;--ml-teal-ink:#06201f}
+  :root{--ml-teal:#0e8f8a;--ml-panel:var(--ml-grid);--ml-chip:#fff;--ml-chip-ink:#14212b;--ml-pole:#14212b}
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ml-teal:#3fc9c3;--ml-panel:var(--ml-grid);--ml-chip:#1e2d38;--ml-chip-ink:#e6edf2;--ml-pole:#e9f1f5;--ml-teal-ink:#06201f}}
+  :root[data-theme="dark"]{--ml-teal:#3fc9c3;--ml-panel:var(--ml-grid);--ml-chip:#1e2d38;--ml-chip-ink:#e6edf2;--ml-pole:#e9f1f5;--ml-teal-ink:#06201f}
   /* ひとり・協力: 上の旗の数と時間を大きく、丸い枠に */
   .mine-stage .mine-foot{padding:4px 0 8px;gap:12px}
   .mine-stage .mine-foot>span{display:inline-flex;align-items:center;gap:8px;padding:7px 18px;border-radius:999px;background:var(--ml-chip);color:var(--ml-chip-ink);font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
   .mine-stage .mine-foot-flag{width:24px;height:24px}
   /* 盤: 丸い台の上に(盤の大きさは変えない) */
   .mine-stage .mine-board::before{content:"";position:absolute;inset:calc(var(--cell) * -.08);border-radius:calc(var(--cell) * .22);background:var(--ml-panel);z-index:-1}
-  .mine-stage .mine-cell.hidden,.mine-stage .mine-cell.flag{box-shadow:inset 0 calc(var(--cell) * .05) 0 rgba(255,255,255,.14),inset 0 calc(var(--cell) * -.06) 0 rgba(0,0,0,.22)}
   /* 下: 開く/旗 を青緑の丸いつまみに(案内の文・拡大率は出さない) */
   .mine-tapseg .seg{background:var(--ml-chip);border-radius:999px;padding:4px;gap:0}
   .mine-tapseg .seg button{height:46px;border-radius:999px;font-weight:900;font-size:16px;color:var(--ml-chip-ink)}
@@ -3585,3 +3582,19 @@ html,body{overscroll-behavior-y:none}
   .mvs-notice{display:block;margin:0 14px 6px;padding:6px 14px;border-radius:999px;background:var(--ml-ink);color:var(--ml-bg);font-size:12.5px;font-weight:800;text-align:center}
   .mvs-notice:empty{display:none}
 }
+
+/* マインスイーパーの盤: 原作(MineLink)に合わせる(2026-12-02 ユーザー指示「ぼやぼや。くっきり、盤面の感じも原作に」)。
+   ・どのマスも角の丸い四角で、すき間に台の色が見える(開いたマスも台と別の色。前は同じ色で格子が見えなかった)
+   ・閉じたマス(旗のマスも同じ色)は、下の縁が暗く、上に細い光の線
+   ・数字は丸くて太い字(Zen Maru Gothic の Black)
+   ・マスの幅・すき間・盤の位置は整数の px(mines.js の crisp)。半端な px で、にじんで見えていた */
+:root{--ml-grid:#d3dde5}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ml-grid:#2a3a47;--ml-open:#16222c;--ml-hidden:#3a4e5f}}
+:root[data-theme="dark"]{--ml-grid:#2a3a47;--ml-open:#16222c;--ml-hidden:#3a4e5f}
+:root{--ml-panel:var(--ml-grid)}
+.mine-board{background:var(--ml-grid);border-radius:calc(var(--cell) * .2)}
+.mine-board.px{grid-template-columns:repeat(var(--mine-cols),var(--cw));gap:var(--cg);padding:var(--cg)}
+.mine-board.px .mine-cell{width:var(--cw);height:var(--cw);aspect-ratio:auto}
+.mine-cell{font-family:"Zen Maru Gothic",system-ui,sans-serif;font-weight:900;font-size:calc(var(--cell) * .6);-webkit-font-smoothing:antialiased}
+.mine-cell.hidden,.mine-cell.flag{box-shadow:inset 0 calc(var(--cell) * -.075) 0 rgba(0,0,0,.32)}
+.mine-cell.hidden::after,.mine-cell.flag::after{content:"";position:absolute;left:15%;right:15%;top:7%;height:max(1px,calc(var(--cell) * .035));border-radius:9px;background:rgba(255,255,255,.18);pointer-events:none}

@@ -98,13 +98,27 @@ const minesGame=(()=>{
  // 指を離した時(live でない時)に、マスの大きさ(--zs)を変えて並べ直す(すき間・字がにじまない)
  function applyZoom(live=false){
   const wrap=$('.mine-boardwrap'),bd=wrap&&wrap.querySelector('.mine-board');if(!bd)return;
-  if(!live||Z.c==null||bd.style.getPropertyValue('--zs')===''){bd.style.setProperty('--zs',Z.s);Z.c=Z.s;bd.style.willChange='';}
+  if(!live||Z.c==null||bd.style.getPropertyValue('--zs')===''){bd.style.setProperty('--zs',Z.s);Z.c=Z.s;bd.style.willChange='';crisp(wrap,bd);}
   else bd.style.willChange='transform';
-  const k=Z.s/Z.c;
-  const mx=Math.max(0,(bd.offsetWidth*k-wrap.clientWidth)/2+8),my=Math.max(0,(bd.offsetHeight*k-wrap.clientHeight)/2+8);
+  const k=Z.s/Z.c,bw=bd.offsetWidth,bh=bd.offsetHeight;
+  const mx=Math.max(0,(bw*k-wrap.clientWidth)/2+8),my=Math.max(0,(bh*k-wrap.clientHeight)/2+8);
   Z.x=Math.max(-mx,Math.min(mx,Z.x));Z.y=Math.max(-my,Math.min(my,Z.y));
-  bd.style.transform=Z.s===1&&k===1?'':`translate(calc(-50% + ${Z.x}px),calc(-50% + ${Z.y}px))${Math.abs(k-1)>.001?` scale(${k.toFixed(4)})`:''}`;
+  // 位置は整数の px に置く(前は translate(-50%,-50%) で半端な位置になり、字とマスの縁がにじんでいた)
+  bd.style.left=Math.round((wrap.clientWidth-bw)/2)+'px';bd.style.top=Math.round((wrap.clientHeight-bh)/2)+'px';
+  const tx=live?Z.x:Math.round(Z.x),ty=live?Z.y:Math.round(Z.y);
+  bd.style.transform=`translate(${tx}px,${ty}px)${Math.abs(k-1)>.001?` scale(${k.toFixed(4)})`:''}`;
   const lab=wrap.querySelector('.mine-zoom');if(lab)lab.hidden=Z.s<=1.01;
+ }
+ // くっきり描く: マスの幅・すき間を整数の px にする(CSS の計算のままだと 37.62px のような半端な幅になり、ぼやけて見えた)。
+ // 置ける広さ・拡大が変わった時だけ測り直す
+ function crisp(wrap,bd){
+  const key=`${wrap.clientWidth}x${wrap.clientHeight}:${Z.s}:${bd.children.length}:${innerWidth}`;
+  if(bd._crisp===key&&bd.classList.contains('px'))return;
+  bd.classList.remove('px');
+  const c=bd.firstElementChild;if(!c)return;
+  const w=c.getBoundingClientRect().width/((new DOMMatrixReadOnly(getComputedStyle(bd).transform)).a||1);
+  const cw=Math.max(3,Math.round(w)),cg=Math.max(1,Math.round(cw/19));
+  bd.style.setProperty('--cw',cw+'px');bd.style.setProperty('--cg',cg+'px');bd.classList.add('px');bd._crisp=key;
  }
  // ホイール(トラックパッド)は止まってから並べ直す
  function commitSoon(){clearTimeout(commitTimer);commitTimer=setTimeout(()=>applyZoom(false),160);}
@@ -293,9 +307,10 @@ const minesGame=(()=>{
  // 最初に開いたマスから、論理だけで解ける配置を作る(ホストだけ。作っている間は操作を受け付けない)
  function generate(i){
   const b=board,id=matchId,token=++generating;
-  const show=setTimeout(()=>{const g=$('#mineGen');if(g&&generating===token)g.hidden=false;},250);
+  // 「作っています」は、すぐ終わる時は出さない(一瞬だけ出て消えるのが見にくい 2026-12-02 ユーザー指示)。1.2 秒以上かかる時だけ出し、出したら 0.8 秒は残す
+  let shownAt=0;const show=setTimeout(()=>{const g=$('#mineGen');if(g&&generating===token){g.hidden=false;shownAt=performance.now();}},1200);
   MineNoGuess.generateAsync(b.w,b.h,b.mines,i,b.seed).then(r=>{
-   clearTimeout(show);const g=$('#mineGen');if(g)g.hidden=true;
+   clearTimeout(show);const hide=()=>{const g=$('#mineGen');if(g)g.hidden=true;};if(shownAt)setTimeout(hide,Math.max(0,800-(performance.now()-shownAt)));else hide();
    if(generating!==token||board!==b||matchId!==id)return;
    generating=0;
    if(r?.layout)b.setLayout(r.layout,i);

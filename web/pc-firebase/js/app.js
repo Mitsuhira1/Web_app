@@ -2078,7 +2078,7 @@ document.addEventListener('pointerdown', (e) => { if (ddOpen && !e.target.closes
 document.addEventListener('pointerdown', () => { try { AX = AX || new (window.AudioContext || window.webkitAudioContext)(); AX.resume(); } catch (e) {} }, { once: true });
 // キーを押した時も、止まっている音を動かす(クリックの代わり)
 document.addEventListener('keydown', () => { try { if (AX && AX.state === 'suspended') AX.resume(); if (window.SFXCTX && window.SFXCTX.state === 'suspended') window.SFXCTX.resume(); } catch (e) {} });
-document.addEventListener('mouseover', (e) => { const b = e.target.closest && e.target.closest('button'); if (b === hvEl) return; hvEl = b; if (b && !b.disabled && !b.matches('.cell,.scell,.c4cell,.card,.cutin,.toast,.cd,.hk')) sfxHover(); });
+document.addEventListener('mouseover', (e) => { const b = e.target.closest && e.target.closest('button'); if (b === hvEl) return; hvEl = b; if (b && !b.disabled && !b.matches('.cell,.scell,.c4cell,.card,.cutin,.toast,.cd,.hk,.mine-cell')) sfxHover(); });
 // 画面のボタンの音。ゲームを決めて設定へ進む時と、スタートの時だけ特別な音
 const uiGain = () => S.set.master / 100 * S.set.sfxVol / 100;
 function uiCtx() { if (!S.set.sound || !transientAudio.allowed()) return null; try { AX = AX || new (window.AudioContext || window.webkitAudioContext)(); AX.resume(); return AX; } catch (e) { return null; } }
