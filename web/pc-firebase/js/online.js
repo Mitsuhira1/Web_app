@@ -67,8 +67,13 @@ function liveMemberNames(o) {
   if (o && Array.isArray(o.members)) o.members.forEach((m) => { if (m) m.name = liveSlotName(m.slot, m.name); });
   return o;
 }
+// ほかの人の写真のアイコン(形を確かめた物だけ使う)
+const netPhoto = (p) => (p && typeof p.photo === 'string' && p.photo.length < 16000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo) ? p.photo : null);
+// 自分のアイコンとして部屋に送る物(写真は 64px の小さい版)
+const myNetProfile = () => ({ name: meName(), avatar: Number.isInteger(S.set.av) ? S.set.av : null, photo: S.set.av === 'photo' ? (S.set.photoNet || null) : null });
 function slotAvHtml(slot, name, i) {
   const p = playerBySlot(slot);
+  if (netPhoto(p)) return `<span class="avatar av"><img src="${netPhoto(p)}" alt=""></span>`;
   if (p && Number.isInteger(p.avatar) && typeof AV !== 'undefined' && AV[p.avatar]) return `<span class="avatar av">${avSvg(p.avatar)}</span>`;
   return `<span class="avatar" style="background:${SEAT_COLORS[i % 6]};color:#fff">${esc((name || '?')[0])}</span>`;
 }
@@ -79,7 +84,9 @@ function pushMyProfile() {
   clearTimeout(profilePushTimer);
   profilePushTimer = setTimeout(() => {
     if (!netApi || !fbState.roomId) return;
-    netApi.setPlayerFlags({ name: meName(), avatar: Number.isInteger(S.set.av) ? S.set.av : null }).catch(() => {});
+    const me = myNetProfile();
+    netApi.setPlayerFlags({ name: me.name, avatar: me.avatar }).catch(() => {});
+    netApi.setPlayerFlags({ photo: me.photo }).catch(() => {});   // 写真は別に送る(届かなくても名前・アイコンの番号は変わる)
   }, 250);
 }
 function playerUidBySlot(slot) {
@@ -892,6 +899,11 @@ function openPlayerActionSheet(targetUid) {
   $('#pmKick').onclick = async () => { closeSheet(); await kickPlayerFromRoom(targetUid); };
 }
 
+// 参加メンバーの一覧を開いている時は、名前・アイコンが変わったらすぐ描き直す
+function refreshMemberSheet() {
+  const h = $('#sheet > h2'); if (!h || !/^参加メンバー/.test(h.textContent)) return;
+  openMemberSheet(); const w = $('#sheetwrap'); if (w) w.classList.remove('pop');
+}
 function openMemberSheet() {
   if (!roomActive()) return;
   const hostSlot = hostSlotOfRoom();
@@ -1275,6 +1287,7 @@ async function createFirebaseRoom() {
           syncHostPlayers(fbState.players);
           wolfGame.playersChanged();
           onlineChanged();
+          refreshMemberSheet();
         },
         onState(s) {
           fbState.roomState = s;
@@ -1324,6 +1337,7 @@ async function createFirebaseRoom() {
       initSettings
     );
     fbState.roomId = res.roomId;
+    if (S.set.av === 'photo') pushMyProfile();   // 写真のアイコンは、部屋に入った後に送る
     fbState.hostUid = res.uid;
     fbState.roomSettings = res.settings || initSettings;
     fbState.knownPlayerUids = new Set([res.uid]);
@@ -1407,6 +1421,7 @@ async function joinFirebaseRoom(codeInput, opts = {}) {
             maybeElectNewHost();
           }
           onlineChanged();
+          refreshMemberSheet();
         },
         onState(s) {
           fbState.roomState = s;
@@ -1459,6 +1474,7 @@ async function joinFirebaseRoom(codeInput, opts = {}) {
     );
 
     fbState.roomId = res.roomId;
+    if (S.set.av === 'photo') pushMyProfile();   // 写真のアイコンは、部屋に入った後に送る
     fbState.hostUid = res.hostUid || null;
     fbState.roomSettings = res.settings || Object.assign({}, DEFAULT_ROOM_SETTINGS);
     fbState.joining = false;
@@ -1821,6 +1837,7 @@ function onlineChanged() {
   }
   ost = nextOst;
   liveMemberNames(ost);
+  syncReadyNames();   // 「もう一度」の準備できた人の一覧は、どの画面でもすぐ描き直す(対局の画面の結果の上でも)
   if (ost.closed) { const msg = ost.closed; leaveOnline('skip'); S.screen = 'room'; render(); return toast({ w: 'お知らせ', t: msg }); }
   if (ost.flash !== lastFlash) {
     lastFlash = ost.flash; const t = ost.flash.slice(ost.flash.indexOf('|') + 1);
@@ -1886,6 +1903,12 @@ function onlineChanged() {
     }
     if (!$('#specSelectSheet') && !$('#pubroomDetail')) keepInputs(render);
   }
+}
+function syncReadyNames() {
+  const rn = $('#readyNames'); if (!rn || !ost) return;
+  const exSlots = new Set(spectatorSlots());
+  const t = '準備ができた人: ' + ost.members.filter((m) => !exSlots.has(m.slot) && (m.slot === ost.mySlot || ost.ready.includes(m.slot))).map((m) => m.name).join('・');
+  if (rn.textContent !== t) rn.textContent = t;
 }
 function keepInputs(fn) {
   const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart;
@@ -2353,7 +2376,7 @@ const roomChoosing = () => roomActive() && ost.phase === 'LOBBY' && !wolfGame.ac
 function playerBadge(p) {
  const color=SEAT_COLORS[((p.slot||0)%6+6)%6];
  const displayName=ost?.members?.find(m=>m.slot===p.slot)?.name||p.name||'プレイヤー';
- return `<span class="wish-player" style="--player-color:${color}"><span class="wish-avatar">${Number.isInteger(p.avatar)&&AV[p.avatar]?avSvg(p.avatar):esc(displayName[0])}</span>${esc(displayName)}</span>`;
+ return `<span class="wish-player" style="--player-color:${color}"><span class="wish-avatar">${netPhoto(p)?`<img src="${netPhoto(p)}" alt="">`:Number.isInteger(p.avatar)&&AV[p.avatar]?avSvg(p.avatar):esc(displayName[0])}</span>${esc(displayName)}</span>`;
 }
 function gameWishes(id) {
  if (!roomChoosing()) return '';
@@ -2376,7 +2399,7 @@ function roomSummary() {
    (spec ? '<small class="badge spec">観戦</small>' : '') +
    (cpu ? '<small class="badge cpu">CPU操作中</small>' : '') +
    (p && p.offline ? '<small class="badge off">切断中</small>' : '');
-  const inner = `${playerBadge({ ...m, avatar: p ? p.avatar : null })}${badges}`;
+  const inner = `${playerBadge({ ...m, avatar: p ? p.avatar : null, photo: p ? p.photo : null })}${badges}`;
   if (host && uid && uid !== myUid) {
    return `<button type="button" class="room-member-btn" data-pmenu="${esc(uid)}" title="ホスト変更・キック">${inner}</button>`;
   }

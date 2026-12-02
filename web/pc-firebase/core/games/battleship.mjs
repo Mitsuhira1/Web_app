@@ -152,8 +152,8 @@ export const BATTLESHIP_SPEC = {
         // 艦ごとの状態。自分の艦は全公開、相手は撃沈した艦のみ長さとマスを公開。
         const shipInfo = (owner, viewer) => st.ships[owner].map((cells, idx) => {
           const sunk = isSunk(st.ships[owner], idx, st.shotsBy[1 - owner]);
-          if (viewer === owner) {
-            return { index: idx, length: BATTLESHIP_FLEET[idx], placed: !!cells, sunk, cells: cells ? cells.slice() : null };
+          if (viewer === owner || st.reason) {   // 対戦が終わったら、相手の艦の位置も見せる
+            return { index: idx, length: BATTLESHIP_FLEET[idx], placed: !!cells, sunk, cells: cells ? cells.slice() : null, revealed: viewer !== owner };
           }
           return sunk
             ? { index: idx, length: BATTLESHIP_FLEET[idx], placed: true, sunk: true, cells: cells.slice() }
@@ -180,6 +180,7 @@ export const BATTLESHIP_SPEC = {
           placedShips: valid ? st.ships[me].map((c, i) => (c ? i : -1)).filter((i) => i >= 0) : null,
           placedCounts: st.ships.map((ss) => ss.filter(Boolean).length),
           shotsLeft: st.phase === 'battle' ? st.shotsLeft : 0,
+          noAdjacent,   // 画面で手元に並べる時の判定用(規則は変えない)
           lastAction,
           winner: st.winner,
           reason: st.reason,

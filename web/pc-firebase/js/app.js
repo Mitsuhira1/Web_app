@@ -663,6 +663,8 @@ function statusText() {
   if (view.outcome) return '終了';
   // ルーレットはみんなで同時に賭けるので「〇〇の番」は出さない
   if (b?.kind === 'roulette') { const me = b.me; if (me < 0) return '観戦中'; if (b.confirmed[me]) return 'ほかの人の確定を待っています'; return b.canRebuy ? 'チップを補充できます' : 'チップを選んで、賭け枠に置いてください'; }
+  // バトルシップの配置は 2 人同時なので「〇〇の番」は出さない(待っている時はドックの上に出す)
+  if (b?.kind === 'battleship' && b.phase === 'place') return '';
   if (online && view.toMove >= 0 && isSeatAutoCpu(view.toMove)) return isMySeatAutoCpu() && view.toMove === view.mine ? 'CPUが操作中…（解除ボタンで戻れます）' : 'CPUが操作中…';
   if (online && view.remote) return `${view.seats[view.toMove].name} の番です`;
   if (!view.human) return busy && !(b && b.kind === 'hitblow' && b.setting) ? `${seatName(view.toMove)} が考えています` : '';
@@ -728,7 +730,8 @@ function api() {
       const box = $('#acts'); if (!box) return;
       const autoMe = online && isMySeatAutoCpu();
       const waitT = online && ((!view.human && view.remote) || autoMe), dimT = (!view.human && !concurrent && !waitT) || busy || autoMe;
-      box.innerHTML = list.map((a, i) => `<button class="btn ${a.cls != null ? a.cls : i === list.length - 1 ? 'gold' : ''} ${waitT ? 'waiting' : ''}" data-act="${i}" ${waitT ? 'tabindex="-1"' : !a.enabled || dimT ? 'disabled' : ''}>${esc(a.label)}</button>`).join('');
+      // free: 相手の番でも押せるボタン(バトルシップの同時配置など)
+      box.innerHTML = list.map((a, i) => `<button class="btn ${a.cls != null ? a.cls : i === list.length - 1 ? 'gold' : ''} ${waitT && !a.free ? 'waiting' : ''}" data-act="${i}" ${a.free ? (!a.enabled || busy || autoMe ? 'disabled' : '') : waitT ? 'tabindex="-1"' : !a.enabled || dimT ? 'disabled' : ''}>${esc(a.label)}</button>`).join('');
       box.onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b || b.disabled || b.classList.contains('waiting') || cutOn() || (online && isMySeatAutoCpu())) return; const a = list[+b.dataset.act]; if (a.fn) a.fn(); else humanMove(a.move); };
     },
     play: humanMove, redraw: () => drawPlay(true), anim: (ms) => { animUntil = Math.max(animUntil, performance.now() + ms * SPEED()); },
@@ -1295,6 +1298,7 @@ function sfxYourTurn() {
 }
 function turnCut(a, b) {
   if (!b || b.outcome || concurrent || !b.human || b.toMove < 0) return;
+  if (b.board && b.board.kind === 'battleship' && b.board.phase === 'place') return;   // 配置は 2 人同時なので「番」のカットインを出さない
   if (online && isSeatAutoCpu(b.toMove)) return;
   // 同じ人の番が続いて見える時も、通信対戦で間に相手の手が入っていれば(手数が 2 以上進んだ)出す
   if (a && a.toMove === b.toMove && !(online && b.moves - a.moves >= 2)) return;
@@ -1341,7 +1345,7 @@ function dealIntro() {
 // CPU の手を、人と同じ操作に見せる(動かす駒をクリック → 行き先をクリック)。見せようのないゲームでは出さない
 // 相手のカーソルを出さないゲーム。手札や秘密の選択が見える物・見せる意味が無い物(2026-11-30 ユーザー決定。スピードは出す。ババ抜き・ルーレットも出す)
 const NO_CURSOR = new Set(['uno', 'daifugo', 'sevens', 'poker', 'holdem', 'blackjack', 'hanafuda', 'mahjong', 'solitaire', 'hitblow', 'liarsdice',
-  'skull', 'vulture', 'take6', 'incangold', 'coyote', 'chinchiro', 'goita', 'hearts', 'ginrummy', 'rummikub']);
+  'skull', 'vulture', 'take6', 'incangold', 'coyote', 'chinchiro', 'goita', 'hearts', 'ginrummy', 'rummikub', 'battleship']);
 function aimSteps(mv) {
   const b = view && view.board; if (!b || NO_CURSOR.has(cur.id)) return [];
   const W = $('#boardwrap'), q = (sel) => (sel ? W?.querySelector(sel) || $(sel) : null), seat = view.toMove;
@@ -1525,7 +1529,7 @@ function settings() {
 }
 function bgmOffModal() {
   return `<div class="modal"><button class="mback" data-mback aria-label="閉じる"></button><div class="mbox" role="dialog" aria-label="無効のBGM"><div class="mhd"><h3>無効のBGM</h3><button class="btn gold" data-mclose style="height:38px;width:110px">完了</button></div>
-  <div class="mbody">${['mn', 'wa', 'yo', 'ch'].map((g) => `<h4>${GEN[g]}</h4><div class="offl">${Object.keys(TR).filter((k) => TR[k].g === g).map((k) => `<div class="offr ${S.off.includes(k) ? 'x' : ''}"><button class="pv ${PV === k ? 'on' : ''}" data-pv="${k}" title="試聴" aria-label="試聴">${ic(PV === k ? 'pause' : 'play')}</button><span>${TR[k].name}</span>${sw('off:' + k, !S.off.includes(k))}</div>`).join('')}</div>`).join('')}</div></div></div>`;
+  <div class="mbody">${['mn', 'wa', 'yo', 'ch', 'kai'].map((g) => `<h4>${GEN[g]}</h4><div class="offl">${Object.keys(TR).filter((k) => TR[k].g === g).map((k) => `<div class="offr ${S.off.includes(k) ? 'x' : ''}"><button class="pv ${PV === k ? 'on' : ''}" data-pv="${k}" title="試聴" aria-label="試聴">${ic(PV === k ? 'pause' : 'play')}</button><span>${TR[k].name}</span>${sw('off:' + k, !S.off.includes(k))}</div>`).join('')}</div>`).join('')}</div></div></div>`;
 }
 function licenseModal() {
   return `<div class="modal"><button class="mback" data-mback aria-label="閉じる"></button><div class="mbox" role="dialog" aria-label="ライセンス"><div class="mhd"><h3>ライセンス</h3><button class="btn gold" data-mclose style="height:38px;width:110px">完了</button></div><div class="mbody lic" id="licbody">読み込んでいます…</div></div></div>`;
@@ -1623,6 +1627,7 @@ function render() {
   if (keepPlaySettings) openPlaySettings();
   if (S.modal === 'bgmoff') app.insertAdjacentHTML('beforeend', bgmOffModal());
   if (S.modal === 'avatar') app.insertAdjacentHTML('beforeend', avatarModal());
+  if (S.modal === 'crop' && S.crop) { app.insertAdjacentHTML('beforeend', cropModal()); mountCrop(); }
   if (S.modal === 'license') { app.insertAdjacentHTML('beforeend', licenseModal()); fillLicenses(); }
   if (S.modal === 'rules') { app.insertAdjacentHTML('beforeend', rulesModal()); fillRules(); }
   if (S.modal === 'list') { app.insertAdjacentHTML('beforeend', listModal()); fillList(); }
@@ -1761,6 +1766,9 @@ app.addEventListener('click', async (e) => {
   if (d.openfolder != null) return openDataFolder();
   if (d.firstdone != null) { S.set.name = ($('#nameIn') && $('#nameIn').value.trim()) || S.set.name; saveSet(); store.set('firstDone', true); return go('menu'); }
   if (d.photo != null) return pickPhoto();
+  if (d.photoedit != null) { if (S.set.photoSrc) openCrop(S.set.photoSrc, S.set.photoPos || {}); return; }
+  if (d.cropok != null) return cropSave();
+  if (d.cropno != null) { S.modal = (S.crop && S.crop.back) || null; S.crop = null; return render(); }
   if (d.stopen != null) { S.stOpen = !S.stOpen; if ($('.side #chatf, #chatpop #chatf')) return refreshChat(); return render(); }
   if (d.stamp != null) { S.stOpen = false; return sendChat(null, +d.stamp); }
   if (d.sw) {
@@ -1885,7 +1893,7 @@ function askClear(what) {
   setTimeout(focusPrimary, 0); openSheet(`<h2>${t}</h2><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn gold" id="clYes">${what === 'set' ? '戻す' : '消す'}</button></div>`);
   $('#clYes').onclick = () => {
     closeSheet();
-    if (what === 'set') { const keep = { name: S.set.name, av: S.set.av, photo: S.set.photo }; S.set = Object.assign({}, DEFAULT_SET, keep); S.theme = 'auto'; S.vol = 0.6; S.off = []; S.keys = { back: 'Escape', full: 'F11', undo: 'Ctrl+Z', chat: 'Enter', bgm: 'Ctrl+M', mute: 'Ctrl+Shift+M' }; saveSet(); bgmStop(); }
+    if (what === 'set') { const keep = { name: S.set.name, av: S.set.av, photo: S.set.photo, photoSrc: S.set.photoSrc, photoPos: S.set.photoPos, photoNet: S.set.photoNet }; S.set = Object.assign({}, DEFAULT_SET, keep); S.theme = 'auto'; S.vol = 0.6; S.off = []; S.keys = { back: 'Escape', full: 'F11', undo: 'Ctrl+Z', chat: 'Enter', bgm: 'Ctrl+M', mute: 'Ctrl+Shift+M' }; saveSet(); bgmStop(); }
     else store.set(what, what === 'saved' ? [] : {});
     toast({ w: 'お知らせ', t: what === 'set' ? '初期設定に戻しました' : '消しました' });
     render();
@@ -1897,14 +1905,93 @@ function pickPhoto() {
   inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) cropPhoto(f); };
   inp.click();
 }
+// アイコンの写真: 選んだ後に、大きさと位置を決める(ドラッグで移動・ホイール/2 本指/つまみで拡大縮小)。
+// 元の写真(長い辺 720px まで)と位置を S.set.photoSrc・S.set.photoPos に残し、あとから直せるようにする。アイコンは 160px の四角(表示は丸)。
 function cropPhoto(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    const m = Math.min(1, 720 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * m)); c.height = Math.max(1, Math.round(img.height * m));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    openCrop({ src: c.toDataURL('image/jpeg', 0.88), w: c.width, h: c.height }, { z: 1, x: 0, y: 0 });
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast({ w: 'お知らせ', t: '画像を読み込めませんでした' }); };
+  img.src = url;
+}
+function openCrop(src, pos) {
+  S.crop = { src: src.src, w: src.w, h: src.h, z: pos.z || 1, x: pos.x || 0, y: pos.y || 0, back: S.modal === 'avatar' ? 'avatar' : null };
+  S.modal = 'crop'; render();
+}
+function cropModal() {
+  const C = S.crop, ic = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  return `<div class="modal"><button class="mback" data-cropno aria-label="閉じる"></button><div class="mbox cropbox" role="dialog" aria-label="写真の大きさと位置">
+    <div class="mhd"><h3>写真の大きさと位置</h3></div>
+    <div class="cropbody"><div class="cropstage" id="cropStage"><img id="cropImg" src="${C.src}" alt="" draggable="false"><i class="cropring"></i></div>
+      <div class="cropzoom">${ic('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M16.5 16.5L21 21"/>')}<input type="range" id="cropZoom" min="1" max="5" step="0.01" value="${C.z}" aria-label="大きさ">${ic('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16.5 16.5L21 21"/>')}</div></div>
+    <div class="cropops"><button class="btn" data-cropno>やめる</button><button class="btn gold" data-cropok>決める</button></div></div></div>`;
+}
+function cropApply() {
+  const st = $('#cropStage'), im = $('#cropImg'), C = S.crop; if (!st || !im || !C) return;
+  const s = st.clientWidth, k = s / Math.min(C.w, C.h) * C.z, iw = C.w * k, ih = C.h * k;
+  const mx = (iw - s) / 2 / s, my = (ih - s) / 2 / s;   // 丸の外に余白が出ない範囲で動かす
+  C.x = Math.max(-mx, Math.min(mx, C.x)); C.y = Math.max(-my, Math.min(my, C.y));
+  im.style.width = iw + 'px'; im.style.height = ih + 'px';
+  im.style.transform = `translate(${(s - iw) / 2 + C.x * s}px,${(s - ih) / 2 + C.y * s}px)`;
+  const zr = $('#cropZoom'); if (zr && +zr.value !== C.z) zr.value = C.z;
+}
+// 大きさを z に変える。(px, py) は動かさない点(丸の中心からの位置、丸の幅を 1 とした割合)
+function cropZoomTo(z, px = 0, py = 0) {
+  const C = S.crop; if (!C) return; z = Math.max(1, Math.min(5, z));
+  C.x = px - (px - C.x) * (z / C.z); C.y = py - (py - C.y) * (z / C.z); C.z = z; cropApply();
+}
+function mountCrop() {
+  const st = $('#cropStage'); if (!st) return;
+  const im = $('#cropImg'); if (im.complete) cropApply(); else im.onload = cropApply;
+  const pts = new Map(); let last = null;
+  const rel = (cx, cy) => { const r = st.getBoundingClientRect(); return [(cx - r.left) / r.width - .5, (cy - r.top) / r.height - .5]; };
+  const snap = () => { const a = [...pts.values()]; if (!a.length) return null; const mx = a.reduce((v, p) => v + p[0], 0) / a.length, my = a.reduce((v, p) => v + p[1], 0) / a.length;
+    return { mx, my, d: a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0 }; };
+  st.onpointerdown = (e) => { e.preventDefault(); st.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = snap(); };
+  st.onpointermove = (e) => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    const now = snap(), C = S.crop; if (!now || !last || !C) return;
+    const w = st.getBoundingClientRect().width;
+    C.x += (now.mx - last.mx) / w; C.y += (now.my - last.my) / w;
+    if (now.d && last.d) { const [px, py] = rel(now.mx, now.my); cropZoomTo(C.z * now.d / last.d, px, py); } else cropApply();
+    last = now;
+  };
+  st.onpointerup = st.onpointercancel = (e) => { pts.delete(e.pointerId); last = snap(); };
+  st.onwheel = (e) => { e.preventDefault(); const [px, py] = rel(e.clientX, e.clientY); cropZoomTo(S.crop.z * Math.exp(-e.deltaY * .0015), px, py); };
+  const zr = $('#cropZoom'); if (zr) zr.oninput = () => cropZoomTo(+zr.value);
+}
+// 部屋でほかの人に送る写真(64px。小さくして、すぐ届くようにする)
+function smallPhoto(src) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, 64, 64);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+// 前に選んだ写真(小さい版が無い物)は、起動の時に作っておく
+function ensurePhotoNet() {
+  if (!S.set.photo || S.set.photoNet) return;
+  const img = new Image();
+  img.onload = () => { S.set.photoNet = smallPhoto(img); saveSet(); if (S.set.av === 'photo' && typeof pushMyProfile === 'function') pushMyProfile(); };
+  img.src = S.set.photo;
+}
+setTimeout(ensurePhotoNet, 0);
+function cropSave() {
+  const C = S.crop; if (!C) return;
   const img = new Image();
   img.onload = () => {
-    const s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 160;
-    c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 160, 160);
-    S.set.photo = c.toDataURL('image/jpeg', 0.85); S.set.av = 'photo'; saveSet(); if (typeof pushMyProfile === 'function') pushMyProfile(); render();
+    const N = 160, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), k = N / Math.min(C.w, C.h) * C.z;
+    g.translate(N / 2 + C.x * N, N / 2 + C.y * N); g.scale(k, k); g.drawImage(img, -C.w / 2, -C.h / 2);
+    S.set.photo = c.toDataURL('image/jpeg', 0.85); S.set.photoSrc = { src: C.src, w: C.w, h: C.h }; S.set.photoPos = { z: C.z, x: C.x, y: C.y };
+    S.set.photoNet = smallPhoto(c);
+    S.set.av = 'photo'; saveSet(); if (typeof pushMyProfile === 'function') pushMyProfile();
+    S.modal = C.back; S.crop = null; render();
   };
-  img.src = URL.createObjectURL(file);
+  img.src = C.src;
 }
 async function setWinSize(v) {
   const [w, hgt] = String(v).split('×').map(Number); if (!w) return;
@@ -1946,6 +2033,7 @@ function goBack() {
   if ($('#sheetwrap')) { snd(); return closeSheet(); }
   if (S.stOpen) { snd(); S.stOpen = false; if ($('.side #chatf, #chatpop #chatf')) return refreshChat(); return render(); }
   if (S.screen === 'play' && S.chatOpen) { snd(); return togglePlayChat(false); }
+  if (S.modal === 'crop') { snd(); S.modal = (S.crop && S.crop.back) || null; S.crop = null; return render(); }
   if (S.modal) { snd(); S.modal = null; if (PV) { PV = null; bgmStop(); if (S.set.bgm) bgmPick(); } return render(); }
   if (S.screen === 'menu' && S.mobDetail) { snd(); S.mobDetail = false; return render(); }
   if (S.screen !== 'menu' && S.screen !== 'first') snd();
