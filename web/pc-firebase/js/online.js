@@ -1986,7 +1986,15 @@ function rouletteCursorTable() {
 function getViewportBox() {
   // 胸毛絶体絶命は盤(縦横比が決まっている)を基準にする。窓の大きさが違っても同じボタンの上に出る
   const bw = maidCursorScene() || rouletteCursorTable() || $('#boardwrap') || (S.screen === 'extraPlay' && $('#mnTable .mn-board')) || $('.stage') || app || (typeof document !== 'undefined' ? document.body : null);
-  return bw ? bw.getBoundingClientRect() : null;
+  if (!bw) return null;
+  // 盤の欄(#boardwrap)の大きさは窓の縦横比で変わり、盤そのもの(縦横比が決まっている)は欄の真ん中に置かれる。
+  // 欄を基準にすると、窓の形が違う相手とはカーソルがずれる。欄の中の盤そのもの(拡大縮小された場面・盤の絵)を基準にする
+  if (bw.id === 'boardwrap') {
+    const inner = bw.querySelector(':scope > .nine-scene, :scope > .plate, :scope > svg, :scope > .tw > .table');
+    const r = inner && inner.getBoundingClientRect();
+    if (r && r.width > 40 && r.height > 40) return r;
+  }
+  return bw.getBoundingClientRect();
 }
 
 function computeNormalizedPointer(clientX, clientY, active, forceOut = false) {

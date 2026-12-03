@@ -10,9 +10,10 @@ const poetCards = (() => {
     if (n === 42) return '<span class="poet-illustration" aria-hidden="true" style="background-image:url(assets/poets/043.webp);--poet-art-size:100%;--poet-art-position:center"></span>';
     const cell = n % 25;
     const sheet = Math.floor(n / 25) + 1;
-    const x = cell % 5 * 25;
-    const y = Math.floor(cell / 5) * 25;
-    return `<span class="poet-illustration" aria-hidden="true" style="background-image:url(assets/poets/sheet-${sheet}.webp);--poet-art-position:${x}% ${y}%"></span>`;
+    // 1 枚の画像に 5×5 で並べた絵を切り出す。画像の幅(1254px)が 5 で割り切れず、隣の絵の端(扇など)が
+    // 数 px 映りこむ札があったので、少し大きく引き伸ばして(5.25 倍)まわりを約 2.4% ずつ切り落とす
+    const S = 5.25, at = k => (((k + .5) * S / 5 - .5) / (S - 1) * 100).toFixed(3);
+    return `<span class="poet-illustration" aria-hidden="true" style="background-image:url(assets/poets/sheet-${sheet}.webp);--poet-art-size:${S * 100}% ${S * 100}%;--poet-art-position:${at(cell % 5)}% ${at(Math.floor(cell / 5))}%"></span>`;
   };
   const face = n => {
     const author = hundredPoems[n][2];
@@ -91,10 +92,14 @@ const poetCards = (() => {
     if (role==='bozu' && state.last===SEMIMARU && state.semi==='all') {
       // 蝉丸: 全員の持ち札を場へ
       for (const q of state.seats) { state.discard+=q.score; q.score=0; field.push(...own(q)); q.pile=[]; if (q!==p) q.lastCard=-1; }
+      // 引いた蝉丸自身も場へ(前は数えておらず、札が消えていた)
+      field.push(state.last); state.discard++;
     } else if (role==='bozu') {
       state.discard+=p.score;
       p.score=0;
       field.push(...own(p)); p.pile=[];
+      // 引いた坊主自身も場へ(前は場に入れておらず、手持ち 0 枚で坊主を引くと札が消えていた)
+      field.push(state.last); state.discard++;
     } else {
       p.score++;
       if (role==='hime') {
@@ -330,7 +335,16 @@ const poetCards = (() => {
     table.innerHTML=state.seats.map((_,i)=>place(state,i,front,mine)).join('')
       +pileRow(state,!state.finish && state.turn===mine);
     $('#poetStatus').textContent=state.finish?winners.join('・')+'の勝ち':active.name+(state.extra?'がもう1枚':'の番');
-    if (state.finish&&resultFor!==state.id) { resultFor=state.id; setExtraResult(resultBox(state,winners),1600); }
+    if (state.finish&&resultFor!==state.id) {
+      resultFor=state.id;
+      // 勝った人のカットイン(最後の札の動きが終わってから)。そのあと結果の画面
+      // busyUntil(最後の札の動きの長さ)は、この後に決まるので一拍おいて読む
+      setTimeout(()=>{
+        const wait=Math.max(0,busyUntil-performance.now())+400;
+        setTimeout(()=>{ if(boardMatch.state?.id===state.id) cut({text:winners.join('・')+'の勝ち',font:'fude',tone:'wa-cut sakura',ms:1600}); },wait);
+        setExtraResult(resultBox(state,winners),wait+2000);
+      },0);
+    }
     $('#poetScores').innerHTML=state.seats.map((p,i)=>`<div class="seat ${!state.finish && i===state.turn?'turn':''}">${seatIcon(state,p,i)}<span class="nm">${esc(p.name)}</span><b>${p.score}枚</b></div>`).join('');
     if(pile<0 || state.last<0 || document.hidden || !consecutive || !prev)return;
     const reduced=S.set.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -430,5 +444,8 @@ const poetCards = (() => {
   const stop=()=>{clearTimeout(timer);stacks=null;shown=null;};
   boardMatch.register('bozu',{initial,apply,changed,html,draw,button,stop});
   return {setup,setupHtml,setOption,start:()=>{const rules={hime:preferences.himeBonus,semi:preferences.semi};
-    return boardMatch.start('bozu',online,online?rules:{...preferences,...rules});},face};
+    // もう一度(みんなで遊ぶ): 終わった対局が残っていると始められなかったので、ホストは片付けてから始める
+    const st=boardMatch.state, on=st?.online?true:online;
+    if (on && st?.online && st.finish) { if (netApi?.role!=='host') return; boardMatch.reset(); }
+    return boardMatch.start('bozu',on,on?rules:{...preferences,...rules});},face};
 })();
