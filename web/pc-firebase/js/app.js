@@ -216,8 +216,10 @@ function detail() {
   const mobHd = `<div class="detail-mobhd"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="btn" data-detailclose aria-label="閉じる">✕ 閉じる</button></div>`;
   const openCls = S.mobDetail ? ' open' : '';
   if (!g) return `<aside class="detail${openCls}">${mobHd}<div class="empty">ゲームを選んでください</div></aside>`;
-  if (Object.hasOwn(newGameSetup,g.id)) return `<aside class="detail${openCls}">${mobHd}<div class="scroll"><div class="hero"><span class="art">${artOf(g.id)}</span><div><h2>${esc(g.name)}</h2><p>${esc(g.intro)}</p><span class="tag">${esc(g.players)}</span></div></div></div>
-    <div class="foot">${ruleButton(g.id)}${padButton(g.id)}<button class="btn primary" data-next>進む</button></div></aside>`;
+  // 人狼は「みんなで遊ぶ」専用(CPU なし。2026-12-03 ユーザー決定): 進むの代わりに部屋の画面へ
+  const roomOnly = ONLINE_ONLY.has(g.id);
+  if (Object.hasOwn(newGameSetup,g.id)) return `<aside class="detail${openCls}">${mobHd}<div class="scroll"><div class="hero"><span class="art">${artOf(g.id)}</span><div><h2>${esc(g.name)}</h2><p>${esc(g.intro)}</p><span class="tag">${esc(g.players)}</span>${roomOnly ? '<span class="tag">みんなで遊ぶ</span>' : ''}</div></div></div>
+    <div class="foot">${ruleButton(g.id)}${padButton(g.id)}${roomOnly ? '<button class="btn primary" data-go="room">みんなで遊ぶ</button>' : '<button class="btn primary" data-next>進む</button>'}</div></aside>`;
   const c = cfg(g.id);
   const ok = playable(g.id);
   return `<aside class="detail${openCls}">${mobHd}<div class="scroll">
@@ -1693,7 +1695,10 @@ function focusPrimary() { setTimeout(() => { const last = $('#sheet .btns .btn:l
 function modalPause() { return !online && (!!S.modal || !!$('#sheetwrap')); }
 
 // ---------------------------------------------------------------- 操作
+// 部屋の参加者だけで遊ぶゲーム(ひとりで遊ぶ・CPU なし)
+const ONLINE_ONLY = new Set(['wolf']);
 function openLocalSetup(id, clickCount) {
+  if (ONLINE_ONLY.has(id)) return go('room');
   if (newGameSetup[id]) return newGameSetup[id](false);
   if (clickCount === 0) S.focusSel = '[data-start]';
   S.setup = { id, online: false };
@@ -2284,7 +2289,7 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
     CAT.push({id:'mineVersus',name:'マインスイーパー（対戦）',intro:'同じ配置で競い、ポイントを使って相手を妨害しよう。',players:'2〜6人',category:'BOARD',options:[]});
     CAT.push({id:'bozu',name:'坊主めくり',intro:'4つの山から札を引き、持ち札の数を競おう。',players:'1〜6人',category:'CARD',options:[]});
     CAT.push({id:'munage',name:'胸毛絶体絶命',intro:'大砲の中の胸毛のおっさん。順にボタンを押し、点火スイッチを押した人が飛ばしてしまう。',players:'2〜6人',category:'BOARD',options:[]});
-    CAT.push({id:'wolf',name:'人狼',intro:'話し合いと投票で、村に潜む人狼を探そう。',players:'1〜6人',category:'BOARD',options:[]});
+    CAT.push({id:'wolf',name:'人狼',intro:'話し合いと投票で、村に潜む人狼を探そう。',players:'3〜6人',category:'BOARD',options:[]});
     sfx.enabled = S.set.sound;
     S.screen = store.get('firstDone', false) ? 'menu' : 'first';
     render();

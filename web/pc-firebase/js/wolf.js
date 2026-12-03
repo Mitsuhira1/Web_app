@@ -18,11 +18,16 @@ const wolfGame = (() => {
   const participants = () => Object.values(fbState.players).filter(p=>!isSlotSpectating(p.slot)).sort((a,b) => a.slot-b.slot);
   const minimum = () => setupOnline ? Math.max(3, participants().length) : 3;
   function roster() {
-    const roles = [...Array(settings.wolves).fill('wolf'), ...['seer','medium','guard'].filter(role => settings[role])];
+    // 役職が人数より多い時は、騎士→霊媒師→占い師の順に外す(CPU を入れないので、少ない人数でも始められるように)
+    const specials = ['seer','medium','guard'].filter(role => settings[role]);
+    while (specials.length && settings.wolves + specials.length > settings.seats) specials.pop();
+    const roles = [...Array(settings.wolves).fill('wolf'), ...specials];
     while (roles.length < settings.seats) roles.push('villager');
     return roles;
   }
-  const canStart = () => !starting && settings.seats >= minimum() && settings.wolves * 2 < settings.seats &&
+  // 人狼は CPU を入れず、部屋の参加者だけで遊ぶ(2026-12-03 ユーザー決定)。人数は参加者の数で決まる
+  const syncSeats = () => { if (setupOnline) settings.seats = participants().length; };
+  const canStart = () => !starting && setupOnline && (syncSeats(), true) && settings.seats >= minimum() && settings.wolves * 2 < settings.seats &&
     roster().length === settings.seats && (!setupOnline || (canStartExtraMatch() && keyPair &&
       participants().every(p => p.uid === netApi.uid || p.wolfKey)));
   const player = uid => snapshot?.players.find(p => p.id === uid);
@@ -63,11 +68,8 @@ const wolfGame = (() => {
   function setupHtml() {
     const enabled = [['true','使う'],['false','使わない']];
     const outdated = setupOnline && participants().some(p => p.uid !== netApi?.uid && !p.wolfKey);
-    const cpus = Math.max(0,settings.seats-(setupOnline?participants().length:1));
-    const playerRows = option('合計の人数','seats',[3,4,5,6].filter(n=>n>=minimum()).map(n=>[String(n),n+'人'])) +
-      (setupOnline ? setupRow('対局者',`<b>${participants().length}人</b>`,participants().map(p=>p.name).join('・')) : '') +
-      setupRow('CPUの人数',`<b>${cpus}人</b>`) +
-      (cpus ? option('CPUの手番の長さ','pace',CPU_PACE_CHOICES) : '');
+    syncSeats();
+    const playerRows = setupRow('対局者',`<b>${participants().length}人</b>`,participants().map(p=>p.name).join('・'));
     const deal = roster();
     const roles = option('人狼の人数','wolves',[['1','1人'],['2','2人']]) +
       option('占い師','seer',enabled)+option('霊媒師','medium',enabled)+option('騎士','guard',enabled) +
@@ -77,8 +79,8 @@ const wolfGame = (() => {
       option('投票','voteSeconds',seconds)+option('夜の行動','nightSeconds',seconds);
     const chat = option('死亡後のチャット','deadChat',[['false','参加不可'],['true','参加可']]);
     const notice = outdated ? '<p class="dimtxt">全員が最新版のアプリから入室すると始められます。</p>' :
-      !canStart()&&!starting ? '<p class="dimtxt">対局者の人数と役職の組み合わせを確認してください。</p>' : '';
-    return extraSetupLayout('wolf',setupOnline,setupPanel('人数と相手',playerRows+notice)+setupPanel('役職',roles),
+      !canStart()&&!starting ? `<p class="dimtxt">${participants().length < 3 ? '3人以上で遊べます。' : '人狼の人数と役職の組み合わせを確認してください。'}</p>` : '';
+    return extraSetupLayout('wolf',setupOnline,setupPanel('対局者',playerRows+notice)+setupPanel('役職',roles),
       setupPanel('時間',timing)+setupPanel('チャット',chat),'data-wolf-start',{enabled:canStart(),label:starting?'準備中…':'スタート'});
   }
   function setOption(key, value) {
