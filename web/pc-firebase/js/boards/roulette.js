@@ -172,14 +172,14 @@ window.rouletteReady = Promise.all([
           const visible = s.kind === 'column' ? '2:1' : LABEL[s.id] || s.label;
           return `<button class="rq-spot ${s.pin ? `rq-pin ${s.pin}` : `rq-cell ${s.kind}`} ${cls}${displayed ? ' is-hit' : ''}${stakes.length ? ' has-stakes' : ''}" type="button"
             data-roulette-spot="${s.idx}" data-m="${move}" data-remove="${removable}"
-            aria-disabled="${!available}" ${available ? '' : 'tabindex="-1"'} aria-label="${esc(label)}" title="${esc(label)}"
+            aria-disabled="${!available}" ${available ? '' : 'tabindex="-1"'} aria-label="${esc(label)}" title="配当 ${s.mult}倍"
             style="--x:${s.x};--y:${s.y};--w:${s.w || 0};--h:${s.h || 0}">
             ${s.pin ? '<span class="rq-pinmark" aria-hidden="true"></span>' : `<span class="rq-spotlabel">${visible}</span>`}
             ${stakes.length ? `<span class="rq-stakes" aria-hidden="true">${stakes.map(([p, amt]) => chipMark(p.color, amt)).join('')}</span>` : ''}
           </button>`;
         }).join('')}
       </div>
-      <div class="rq-legend"><span><i class="split"></i>境界 18倍</span><span><i class="corner"></i>交点 9倍</span><span><i class="street"></i>3数字 12倍</span><span><i class="line"></i>6数字 6倍</span></div>
+      <div class="rq-legend"><span><i class="split"></i>2つの数の境目 18倍</span><span><i class="corner"></i>4つの数の角 9倍</span><span><i class="street"></i>列の端(3つの数) 12倍</span><span><i class="line"></i>2列の間の端(6つの数) 6倍</span></div>
     </section>`;
   }
 
