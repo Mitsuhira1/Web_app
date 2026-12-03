@@ -3642,3 +3642,11 @@ html,body{overscroll-behavior-y:none}
 .lbadge{min-width:3.4em;justify-content:space-between}
 /* 単位つきの数(ブロックスの「89マス」など)は、単位の分も幅を取る */
 .pl .num:has(small){min-width:5.4ch}
+/* 設定の歯車はカットイン(.cutlayer 80)や演出の幕(.mn-film 900)より上に出して、いつでも押せるようにする。
+   設定などの画面(.modal)はさらにその上に出し、カットインや演出が始まっても上書きされない(2026-12-03 ユーザーの指示) */
+.play-settings{z-index:950}
+.modal{z-index:1000}
+#padcursor{z-index:1100}
+/* 部屋を出る・部屋を解散する: 欄の中央に、同じ幅で並べる(右に寄って左が空いていた) */
+.rl-danger{justify-content:center}
+.rl-danger .btn{flex:1 1 0;width:auto;max-width:240px}

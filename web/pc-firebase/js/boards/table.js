@@ -51,6 +51,33 @@
     });
     A.anim(ms + 150);
   }
+  // 山札から引いた札を飛ばす。自分の手札の新しい札は山札から手札の位置へ、ほかの人の分は裏の札を山札から席へ
+  function flyFromStock(A, mineSel, others, ms = 360) {
+    requestAnimationFrame(() => {
+      const root = document.querySelector('#boardwrap .tw'); if (!root) return;
+      const stock = root.querySelector('.ustock .pc:last-of-type'); if (!stock) return;
+      const q = stock.getBoundingClientRect();
+      if (mineSel) root.querySelectorAll(mineSel).forEach((e, i) => {
+        const r = e.getBoundingClientRect();
+        e.animate([{ transform: `translate(${q.left + q.width / 2 - (r.left + r.width / 2)}px,${q.top + q.height / 2 - (r.top + r.height / 2)}px)` }, { transform: 'none' }],
+          { duration: ms * A.speed, delay: i * 90 * A.speed, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' });
+      });
+      const rr = root.getBoundingClientRect();
+      for (const [seat, n] of others) {
+        const dst = root.querySelector(`.tseat[data-seat="${seat}"]`); if (!dst) continue;
+        const d = dst.getBoundingClientRect();
+        for (let i = 0; i < Math.min(n, 6); i++) {
+          const g = stock.cloneNode(true); g.classList.add('udrawfly');
+          g.style.cssText = `position:absolute;left:${q.left - rr.left}px;top:${q.top - rr.top}px;width:${q.width}px;height:${q.height}px;margin:0;z-index:6;pointer-events:none`;
+          root.appendChild(g);
+          const an = g.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${d.left + d.width / 2 - (q.left + q.width / 2)}px,${d.top + d.height / 2 - (q.top + q.height / 2)}px) scale(.55)`, opacity: .2 }],
+            { duration: ms * A.speed, delay: i * 90 * A.speed, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
+          an.onfinish = an.oncancel = () => g.remove();
+        }
+      }
+    });
+    A.anim(ms + 200);
+  }
   const sheetBtns = (A, title, list) => A.sheet(`<h2>${esc(title)}</h2><div class="btns">${list.map(([l, m, st]) => `<button class="btn" data-m="${m}" ${st ? `style="${st}"` : ''}>${esc(l)}</button>`).join('')}</div>`, (box) => box.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; A.play(+x.dataset.m); })));
 
   // ------------------------------------------------------------ 大富豪
@@ -199,6 +226,11 @@
     const bundleMv = buildBundleMove(bundleSel);
     const canTap = (c, k) => ok(c) || inBundleGroup(k);
     const nf = top ? fresh(A, 'un', [top.id]) : [];
+    // 山札から引いた札(自分の手札に新しく来た札・ほかの人の枚数が増えた分)
+    const nfH = fresh(A, 'unh', hand.map((c) => c.id));
+    const pk = A.handle + ':unn', pn = prev[pk]; prev[pk] = t.n.slice();
+    const drew = pn && pn.length === t.n.length ? t.n.map((v, i) => [i, v - pn[i]]).filter(([i, d]) => i !== me && d > 0) : [];
+    const drawnMine = pn && t.n[me] > pn[me] && nfH.length && nfH.length <= 8;
     const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], note: t.decl === s.seat ? 'Oh, No!' : s.seat === next ? 'NEXT' : '', noteCls: t.decl === s.seat ? 'ohno' : 'next' })).join('');
     const drawnOnly = human && t.pass && hand.some((c) => c.hi);
     const col = OCC[t.color] || '#888';
@@ -211,7 +243,7 @@
       const bIdx = bundleSel.indexOf(k);
       const isSel = bIdx >= 0 || k === sel;
       const badge = bIdx >= 0 ? `<b class="ubord">${bIdx + 1}</b>` : '';
-      return face('uno', c, `${isSel ? 'on' : ''} ${human && !canTap(c, k) ? 'no' : ''} ${human && canTap(c, k) ? 'tap' : ''} ${c.hi ? 'hi' : ''}`, `data-k="${k}"`, badge);
+      return face('uno', c, `${isSel ? 'on' : ''} ${human && !canTap(c, k) ? 'no' : ''} ${human && canTap(c, k) ? 'tap' : ''} ${c.hi ? 'hi' : ''} ${drawnMine && nfH.includes(c.id) ? 'udrawn' : ''}`, `data-k="${k}"`, badge);
     }).join(''));
     const playCard = (k) => { const c = hand[k]; if (!c || !ok(c)) return; if (c.opts.length) return pickColor(A, c.opts); A.sel = null; A.play(c.m); };
     const playBundle = () => {
@@ -268,6 +300,7 @@
       },
     });
     if (nf.length) fly(A, '.udisc .pc.new', t.lastMover);
+    if (drawnMine || drew.length) flyFromStock(A, drawnMine ? '.hand2 .pc.udrawn' : '', drew);
     if (t.swapping && human && t.swap.length && !A.sheetOpen()) sheetBtns(A, '手札を取りかえる相手を選ぶ', t.swap.map((p) => [`${A.name(p)}(${t.n[p]}枚)`, t.mSwap + p]));
     const acts = [];
     if (bundleOn && bundleSel.length >= 2) {
