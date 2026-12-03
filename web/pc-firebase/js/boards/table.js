@@ -51,7 +51,7 @@
     });
     A.anim(ms + 150);
   }
-  const sheetBtns = (A, title, list) => A.sheet(`<h2>${esc(title)}</h2><div class="btns">${list.map(([l, m, st]) => `<button class="btn" data-m="${m}" ${st ? `style="${st}"` : ''}>${esc(l)}</button>`).join('')}</div>`, (box) => box.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; A.play(+x.dataset.m); })));
+  const sheetBtns = (A, title, list) => A.sheet(`<h2>${esc(title)}</h2><div class="btns">${list.map(([l, m, st]) => `<button class="btn" data-m="${m}" ${st ? `style="${st}"` : ''}>${esc(l)}</button>`).join('')}</div>`, (box) => box.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(+x.dataset.m); })));
 
   // ------------------------------------------------------------ 大富豪
   function daifugo(b, A) {
@@ -287,7 +287,7 @@
   function pickColor(A, opts) {
     const colorOfMove = (m) => (m >= 1000000 ? (((m - 1000000) >>> 11) & 3) : (m % 4));
     A.sheet(`<h2>ワイルド: 色を選ぶ</h2><div class="cpick">${opts.map(([, m]) => { const ci = colorOfMove(m); return `<button class="cbtn" data-m="${m}" style="--c:${OCC[ci]}">${OCN[ci]}</button>`; }).join('')}</div><div class="btns"><button class="btn" data-sheetback>キャンセル</button></div>`,
-      (box) => box.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; A.play(+x.dataset.m); })));
+      (box) => box.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(+x.dataset.m); })));
   }
 
   // ------------------------------------------------------------ 花札(こいこい)

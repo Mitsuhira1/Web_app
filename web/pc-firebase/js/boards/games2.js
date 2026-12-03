@@ -342,7 +342,7 @@ function cardsRender(b, A) {
     if (c.tog >= 0) { A.sel = mask ^ (1 << c.tog); return A.redraw(); }
     if (c.opts.length > 1 || (c.opts.length === 1 && c.m == null)) {
       A.sheet(`<h2>どうしますか</h2><div class="btns">${c.opts.map(([l, m]) => `<button data-m="${m}">${l}</button>`).join("")}</div>`, (box) => {
-        box.querySelectorAll("button[data-m]").forEach((x) => (x.onclick = () => { A.closeSheet(); A.play(+x.dataset.m); }));
+        box.querySelectorAll("button[data-m]").forEach((x) => (x.onclick = () => { A.closeSheet(); (A.playSoon || A.play)(+x.dataset.m); }));
       });
       return;
     }

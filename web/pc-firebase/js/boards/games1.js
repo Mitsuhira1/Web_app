@@ -246,7 +246,7 @@ function chess(b, A) {
     if (ms.length > 1) {
       const btns = ms.map((m) => `<button data-m="${m}" class="${cPro(m) === 5 ? "main" : ""}">${CH_NAME[cPro(m)] || "成らない"}</button>`).join("");
       A.sheet(`<h2>何に変えますか</h2><div class="btns">${btns}</div>`, (el) => {
-        el.querySelectorAll("button[data-m]").forEach((x) => (x.onclick = () => { A.closeSheet(); A.play(+x.dataset.m); }));
+        el.querySelectorAll("button[data-m]").forEach((x) => (x.onclick = () => { A.closeSheet(); (A.playSoon || A.play)(+x.dataset.m); }));
       });
       return;
     }

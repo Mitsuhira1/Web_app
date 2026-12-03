@@ -738,7 +738,11 @@ function api() {
       box.innerHTML = list.map((a, i) => `<button class="btn ${a.cls != null ? a.cls : i === list.length - 1 ? 'gold' : ''} ${waitT && !a.free ? 'waiting' : ''}" data-act="${i}" ${a.free ? (!a.enabled || busy || autoMe ? 'disabled' : '') : waitT ? 'tabindex="-1"' : !a.enabled || dimT ? 'disabled' : ''}>${esc(a.label)}</button>`).join('');
       box.onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b || b.disabled || b.classList.contains('waiting') || cutOn() || (online && isMySeatAutoCpu())) return; const a = list[+b.dataset.act]; if (a.fn) a.fn(); else humanMove(a.move); };
     },
-    play: humanMove, redraw: () => drawPlay(true), anim: (ms) => { animUntil = Math.max(animUntil, performance.now() + ms * SPEED()); },
+    play: humanMove,
+    // カットインや演出の途中で押された時も捨てずに、受け付けられるまで待って送る(麻雀の「次の局」が、押しても進まず止まっていた 2026-12-03)。
+    // それでも進まなければ描き直して、結果の画面などを出し直す
+    playSoon: (m) => { const t0 = performance.now(), mv0 = view && view.moves, h0 = h; const tryIt = async () => { if (h !== h0) return; if ((cutOn() || busy) && performance.now() - t0 < 8000) return setTimeout(tryIt, 120); await humanMove(m); if (h === h0 && view && view.moves === mv0) drawPlay(true); }; tryIt(); },
+    redraw: () => drawPlay(true), anim: (ms) => { animUntil = Math.max(animUntil, performance.now() + ms * SPEED()); },
     land: (ms) => { landMs = ms; }, sfx: (name, ms = 0, o) => transientAudio.later(() => sfx.play(name, o || {}), ms * SPEED()),
     key: (fn) => { boardKey = fn; }, round: (t) => { const e = $('#hround'); if (e) e.innerHTML = t ? String(t).split('・').map((x) => `<span class="hchip">${esc(x)}</span>`).join('') : ''; },
     side: (html, onTap) => { const n = $('#sidenote'); if (!n) return; sideCustom = true; n.classList.add('custom'); n.innerHTML = html; n.onclick = (e) => { const t = e.target.closest('[data-lm],[data-spin],[data-repay],[data-act]'); if (!t || t.disabled || t.classList.contains('waiting') || cutOn()) return; onTap(t.dataset, t); }; },

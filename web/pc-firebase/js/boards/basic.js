@@ -108,8 +108,8 @@
       if (ms.length === 2) {
         const pro = ms.find((m) => mPromo(m)), no = ms.find((m) => !mPromo(m));
         A.sheet('<h2>成りますか</h2><div class="btns"><button class="btn gold" data-y>成る</button><button class="btn" data-n>成らない</button></div>', (box) => {
-          box.querySelector('[data-y]').onclick = () => { A.closeSheet(); A.sel = null; A.play(pro); };
-          box.querySelector('[data-n]').onclick = () => { A.closeSheet(); A.sel = null; A.play(no); };
+          box.querySelector('[data-y]').onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(pro); };
+          box.querySelector('[data-n]').onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(no); };
         });
         return;
       }

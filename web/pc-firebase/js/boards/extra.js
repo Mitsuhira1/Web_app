@@ -404,7 +404,7 @@
       A.sheet(`<h2>${E(r.label)}</h2><div class="mjres">${[0, 1, 2, 3].map((p) => `<div class="${r.winners.includes(p) ? 'win' : ''}">${E(A.name(p))}<span class="num">${r.deltas[p] > 0 ? '+' : ''}${r.deltas[p]} → ${b.points[p].toLocaleString()}</span></div>`).join('')}
         ${r.tenpai.length ? `<p>テンパイ: ${r.tenpai.map((p) => E(A.name(p))).join('・')}</p>` : ''}
         ${r.scores.map((s) => `<h4>${E(A.name(s.seat))}　${E(s.desc)}</h4><p>${s.yaku.map(([n, h]) => `${E(n)} ${h >= 13 ? '役満' : h + '翻'}`).join('／')}</p><div class="mjhand small">${s.hand.map((t) => tileSvg(t, red, 'mid')).join('')}</div>`).join('')}</div>
-        <div class="btns"><button class="btn gold" id="mjNext" ${legal.has(NEXT) ? '' : 'disabled'}>${r.end ? '試合結果へ' : '次の局'}</button></div>`, (box) => { box.querySelector('#mjNext').onclick = () => { A.closeSheet(); A.play(NEXT); }; });
+        <div class="btns"><button class="btn gold" id="mjNext" ${legal.has(NEXT) ? '' : 'disabled'}>${r.end ? '試合結果へ' : '次の局'}</button></div>`, (box) => { box.querySelector('#mjNext').onclick = () => { A.closeSheet(); (A.playSoon || A.play)(NEXT); }; });
     }
   }
 

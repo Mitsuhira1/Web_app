@@ -261,7 +261,7 @@
       if (e.i == null || !A.view.human) return; const i = +e.i;
       const ms = sel != null ? A.view.legal.filter((m) => cFrom(m) === sel && cTo(m) === i) : [];
       if (ms.length === 1) { A.sel = null; return A.play(ms[0]); }
-      if (ms.length > 1) { A.sheet(`<h2>何に変えますか</h2><div class="btns promo">${ms.map((m) => `<button class="btn" data-m="${m}">${CH_NAME[cPro(m)] || '成らない'}</button>`).join('')}</div>`, (el) => el.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; A.play(+x.dataset.m); }))); return; }
+      if (ms.length > 1) { A.sheet(`<h2>何に変えますか</h2><div class="btns promo">${ms.map((m) => `<button class="btn" data-m="${m}">${CH_NAME[cPro(m)] || '成らない'}</button>`).join('')}</div>`, (el) => el.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(+x.dataset.m); }))); return; }
       A.sel = movable.has(i) && sel !== i ? i : null; A.redraw();
     });
     // 取った駒は、動いた駒が着く時に消える
