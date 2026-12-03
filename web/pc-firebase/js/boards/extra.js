@@ -345,6 +345,46 @@
   const backTile = (cls = '') => `<span class="mjt back ${cls}">${tileImg('back')}</span>`;
   const WIND = ['東', '南', '西', '北'];
   const CHI = 20000, PON = 40000, OPEN_KAN = 60000, ANKAN = 61000, ADDED_KAN = 62000, RIICHI = 1000, TSUMO = 500, RON = 501, PASS = 502, NEXT = 503, KYUSHU = 504;
+  // 局の始まり: 真ん中の山から、親から順に 4 枚ずつ 3 回 → 1 枚ずつ、最後に親のツモ。牌を混ぜる音と、置く音(ユーザーの指示 2026-12-03)
+  let mjDealSeen = '';
+  function mjDeal(b, A, me) {
+    const key = A.handle + ':' + b.round + ':' + b.honba + ':' + b.points.join(',');
+    const fresh = b.phase === 0 && b.rivers.every((r) => !r.length) && b.melds.every((m) => !m.length);
+    if (!fresh || mjDealSeen === key) { if (!fresh) mjDealSeen = ''; return; }
+    mjDealSeen = key;
+    if (A.reduce) return;
+    const root = document.querySelector('#boardwrap .mjwrap'), center = root && root.querySelector('.mjcenter'); if (!center) return;
+    const c0 = center.getBoundingClientRect(), cx = c0.left + c0.width / 2, cy = c0.top + c0.height / 2;
+    // 席ごとの牌(画面の並び順)。自分は手牌、ほかの人は裏の牌
+    const tilesOf = (p) => {
+      const k = (p - me + 4) % 4;
+      return k === 0 ? [...root.querySelectorAll('.mjhand > .mjt')] : [...root.querySelectorAll(`.mjseat.s${k} .ohand > .mjt`)];
+    };
+    const rot = (p) => [0, 90, 180, -90][(p - me + 4) % 4] * Math.PI / 180; // 席の箱を回した角度(s1 は -90° 回っているので、画面の向きを戻す角度)
+    const MIX = 700, STEP = 190;
+    A.sfx('MJ_MIX', 0, { volume: .8 });
+    let step = 0, last = 0;
+    const fly = (els, p) => {
+      const at = MIX + step * STEP, a = rot(p), cs = Math.cos(a), sn = Math.sin(a);
+      els.forEach((e, i) => {
+        if (!e) return;
+        const r = e.getBoundingClientRect(), dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+        // 回した箱の中の牌は、箱の向きの座標で動かす
+        const lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;
+        e.animate([{ transform: `translate(${lx}px,${ly}px) scale(.55)`, opacity: 0 }, { transform: `translate(${lx}px,${ly}px) scale(.55)`, opacity: 1, offset: .08 }, { transform: 'none', opacity: 1 }],
+          { duration: 280 * A.speed, delay: (at + i * 30) * A.speed, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+      });
+      A.sfx('MJ', at + 200, { volume: .55, rate: .95 + (step % 4) * .04 });
+      last = at + 300 + els.length * 30; step++;
+    };
+    const seats = [0, 1, 2, 3].map((i) => (b.dealer + i) % 4), list = seats.map((p) => tilesOf(p));
+    for (let r = 0; r < 3; r++) seats.forEach((p, i) => fly(list[i].slice(r * 4, r * 4 + 4), p));
+    seats.forEach((p, i) => fly([list[i][12]], p));
+    if (list[0].length > 13) fly(list[0].slice(13), seats[0]);
+    root.classList.add('mjdealing');
+    setTimeout(() => root.classList.remove('mjdealing'), last * A.speed);
+    A.anim(last + 150);
+  }
   function mahjong(b, A) {
     const me = b.me, legal = new Set(A.view.legal), red = b.red;
     const st = A.sel && A.sel.mj ? A.sel : { mj: 1, tile: -1, riichi: false };
@@ -376,6 +416,7 @@
         A.sel = Object.assign({}, st, { tile: t }); return A.redraw();
       }
     });
+    mjDeal(b, A, me);
     const chi = [...legal].filter((m) => m >= CHI && m < PON), pon = [...legal].filter((m) => m >= PON && m < OPEN_KAN);
     const kan = [...legal].filter((m) => (m >= OPEN_KAN && m <= OPEN_KAN + 33) || (m >= ANKAN && m <= ANKAN + 33) || (m >= ADDED_KAN && m <= ADDED_KAN + 135));
     const discard = st.tile >= 0 ? st.tile + (st.riichi ? RIICHI : 0) : -1;

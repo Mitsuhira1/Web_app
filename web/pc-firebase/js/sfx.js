@@ -353,6 +353,8 @@ function moveSound(id, m) {
     case "solitaire": { const c = m % 1000000; return c === 1 ? null : c === 0 ? ["CARD_FLIP"] : ["CARD"]; }
     case "spider": { const c = m % 1000000; return c === 1 ? null : c === 0 ? ["DEAL"] : ["CARD"]; }
     case "sevens": case "daifugo": return ["CARD"];
+    // 麻雀: 牌を切る・鳴く音。パスと次の局(配る時に混ぜる音を鳴らす)は鳴らさない
+    case "mahjong": return m === 502 || m === 503 ? null : ["MJ"];
     default: return null;
   }
 }

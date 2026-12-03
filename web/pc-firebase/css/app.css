@@ -3673,3 +3673,4 @@ body:has(.resultlayer:not([hidden])) .rcur.live{opacity:0 !important;visibility:
 .rcur.light .tag{color:#2a2218;box-shadow:0 0 0 1px #8a7d66}
 .rcur.light .tag i{background:#2a2218;color:#fff}
 .rcur.turn.light .tag{box-shadow:0 0 0 2px #8a7d66,0 3px 6px rgba(0,0,0,.3)}
+.mjwrap.mjdealing .mjhand{pointer-events:none}
