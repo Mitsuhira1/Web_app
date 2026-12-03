@@ -92,6 +92,8 @@ function fits(p) {
   return S.filter === '1人' ? lo === 1 : S.filter === '2人' ? lo <= 2 && hi >= 2 : hi >= 3;
 }
 function go(screen) {
+  // 対局の画面から「部屋に戻る」時は、ロビー(部屋の画面)ではなく、部屋の中のゲームを選ぶ画面へ(2026-12-03 ユーザーの指示)
+  if (screen === 'room' && typeof roomActive === 'function' && roomActive() && /^(play|slidePlay|minePlay|extraPlay|wolfPlay|bunyoPlay|pakurisPlay)$/.test(S.screen)) screen = 'menu';
   const m = $('.main'); if (m) (S.scrollMem = S.scrollMem || {})[S.screen] = m.scrollTop;
   if (S.screen === 'play' && screen !== 'play') leavePlay();
   if (S.screen === 'slidePlay' && screen !== 'slidePlay') slideGame.stop();

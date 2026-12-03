@@ -3650,3 +3650,4 @@ html,body{overscroll-behavior-y:none}
 /* 部屋を出る・部屋を解散する: 欄の中央に、同じ幅で並べる(右に寄って左が空いていた) */
 .rl-danger{justify-content:center}
 .rl-danger .btn{flex:1 1 0;width:auto;max-width:240px}
+.mgrid .pc.mem-empty{visibility:hidden}

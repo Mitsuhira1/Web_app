@@ -87,6 +87,16 @@
     const roundNo = A.view.outcome && t.round >= (parseInt(A.cfg && A.cfg.opts && A.cfg.opts.rounds) || 3) ? t.round : t.round + 1;
     A.round(`${roundNo}回戦`);
     const RANKN = ['大富豪', '富豪', '平民', '貧民', '大貧民'];
+    // 回の終わり: 最後の札が出た瞬間に配り直しが始まって「勝手に次が始まる」ように見えたので、その回の順位を出して区切る。
+    // ひとりで遊ぶ時は「次の回へ」を押すまで待つ(シートを開いている間は CPU が手を出さない)。みんなで遊ぶ時は数秒見せる
+    const rk = A.handle + ':dfr', pr = prev[rk]; prev[rk] = t.round;
+    if (pr != null && t.round > pr && !A.view.outcome && Array.isArray(t.prev) && t.prev.some((x) => x >= 0)) {
+      const names = total === 4 ? [RANKN[0], RANKN[1], RANKN[3], RANKN[4]] : total === 3 ? [RANKN[0], RANKN[2], RANKN[4]] : RANKN;
+      const order = t.prev.map((pl, i) => [pl, i]).filter(([pl]) => pl >= 0).sort((x, y) => x[0] - y[0]);
+      const list = `<ol class="rrank">${order.map(([pl, i]) => `<li class="${i === me ? 'me' : ''}"><b>${esc(names[pl] || `${pl + 1}位`)}</b><span>${esc(A.name(i))}</span></li>`).join('')}</ol>`;
+      if (A.isOnline) A.cut({ text: `${pr + 1}回戦 終了`, tone: 'dark', ms: 1800 });
+      else A.sheet(`<h2>${pr + 1}回戦の結果</h2>${list}<div class="btns"><button class="btn gold" id="dfNext">次の回へ</button></div>`, (box) => { const bt = box.querySelector('#dfNext'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
+    }
     const rankOf = (p) => t.place[p] >= 0 ? `${t.place[p] + 1}位で上がり` : t.prev[p] >= 0 ? (total === 4 ? [RANKN[0], RANKN[1], RANKN[3], RANKN[4]] : RANKN)[t.prev[p]] || '' : '';
     A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === me ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(rankOf(i) || t.pts[i] + '点')}</span></span><span class="num">${t.n[i]}</span></div>`).join(''));
     // 手札は弱い順(3 … A・2・ジョーカー)、同じ強さはマーク順に並べる(選ぶ札は id で持つので、並べ替えても手は変わらない)
@@ -153,14 +163,52 @@
   }
 
   // ------------------------------------------------------------ 神経衰弱
+  // 神経衰弱: 規則の側は、取った札も外れた2枚も表のまま送ってくる。画面では
+  //  ・そろった2枚は約1秒見せてから盤から消す(空いた所は空けたまま)
+  //  ・外れた2枚は約1.2秒見せてから裏に戻す(次の人がめくるまで表のまま残さない。戻した札はまためくれる)
+  let memSt = { h: -1 };
   function memory(b, A) {
     const t = b.tbl, human = A.view.human, z = b.zones[0];
-    A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === A.mySeat ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">取った組</span></span><span class="num">${t.n[i]}</span></div>`).join(''));
+    A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === A.mySeat ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">取った組</span></span><span class="num">${esc(s.v)}</span></div>`).join(''));
+    if (memSt.h !== A.handle) memSt = { h: A.handle, hidden: new Set(), pend: -1, moves: -1, missShowAt: -1, missDone: -1, pairHold: null };
     const up = z.cards.map((c, i) => (c.back ? -1 : i)).filter((i) => i >= 0);
     const nf = fresh(A, 'mm', up);
+    const moves = A.view.moves, fresh1 = memSt.moves !== moves;
+    if (fresh1) {
+      memSt.moves = moves;
+      const hi = up.filter((i) => z.cards[i].hi);
+      const newNoHi = nf.filter((i) => !z.cards[i].hi);
+      // そろった: 前の手でめくった1枚(pend)と、今めくった1枚がどちらも表のまま(外れの印なし)
+      if (memSt.pend >= 0 && newNoHi.length === 1 && !z.cards[memSt.pend].back && !z.cards[memSt.pend].hi) {
+        const pair = [memSt.pend, newNoHi[0]];
+        memSt.pairHold = pair;
+        setTimeout(() => { if (memSt.h === A.handle && memSt.pairHold === pair) { pair.forEach((i) => memSt.hidden.add(i)); memSt.pairHold = null; A.redraw(); } }, 1000 * A.speed);
+        A.anim(1100);
+        memSt.pend = -1;
+      } else memSt.pend = newNoHi.length === 1 && !hi.length ? newNoHi[0] : -1;
+      // 外れた2枚が出た(今の手で外れの印が付いた)
+      if (hi.length && nf.some((i) => z.cards[i].hi)) {
+        memSt.missShowAt = moves;
+        setTimeout(() => { if (memSt.h === A.handle && memSt.missShowAt === moves) { memSt.missDone = moves; A.redraw(); } }, 1200 * A.speed);
+        A.anim(1300);
+      }
+    }
+    // 表のままで、そろえて取った札(前の手から残っている物)は消す
+    up.forEach((i) => { const c = z.cards[i]; if (!c.hi && !nf.includes(i) && i !== memSt.pend && !(memSt.pairHold || []).includes(i)) memSt.hidden.add(i); });
+    const legal = new Set(A.view.legal || []);
+    const missBack = memSt.missDone === moves;
     const rows = Math.ceil(z.cards.length / z.cols);
-    const cells = z.cards.map((c, i) => c.back ? pc(-1, c.m != null && human ? 'tap' : '', `data-pos="${i}" ${c.m != null ? `data-k="${i}"` : ''}`) : pc(c.id, `${nf.includes(i) ? 'flipin' : ''} ${c.hi ? 'miss' : ''}`, `data-pos="${i}"`)).join('');
-    A.board(wrap('rect mem', `<div class="mgrid" style="--cols:${z.cols};--rows:${rows}">${cells}</div>`, null), (d) => { if (d.k != null && human) { const c = z.cards[+d.k]; if (c && c.m != null) A.play(c.m); } });
+    const cells = z.cards.map((c, i) => {
+      if (!c.back && memSt.hidden.has(i)) return `<span class="pc mem-empty" data-pos="${i}"></span>`;
+      if (!c.back && c.hi && missBack) { const can = human && legal.has(i); return pc(-1, can ? 'tap' : '', `data-pos="${i}" ${can ? `data-k="${i}" data-mm="${i}"` : ''}`); }
+      return c.back ? pc(-1, c.m != null && human ? 'tap' : '', `data-pos="${i}" ${c.m != null ? `data-k="${i}"` : ''}`) : pc(c.id, `${nf.includes(i) ? 'flipin' : ''} ${c.hi ? 'miss' : ''}`, `data-pos="${i}"`);
+    }).join('');
+    A.board(wrap('rect mem', `<div class="mgrid" style="--cols:${z.cols};--rows:${rows}">${cells}</div>`, null), (d) => {
+      if (d.k == null || !human) return;
+      const c = z.cards[+d.k];
+      if (c && c.m != null) return A.play(c.m);
+      if (d.mm != null && legal.has(+d.mm)) A.play(+d.mm);
+    });
     if (nf.length) A.anim(420);
     A.acts([]);
   }
