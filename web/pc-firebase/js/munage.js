@@ -282,12 +282,13 @@ const munageGame = (() => {
   const narrow = () => isMob();
   function draw(state) {
     const table = $('#mnTable'); if (!table) return;
-    const cols = state.n === 24 && narrow() ? 6 : state.n / 2;
-    const build = `${state.id}|${state.n}|${cols}`;
+    const n = [12, 24].includes(Number(state.n)) ? Number(state.n) : Math.max(2, Math.min(36, Math.floor(Number(state.n) || 24)));
+    const cols = n === 24 && narrow() ? 6 : Math.max(1, Math.floor(n / 2));
+    const build = `${state.id}|${n}|${cols}`;
     const prev = Number(table.dataset.version ?? -1);
     const consecutive = table.dataset.build === build && prev === state.version - 1;
     const rebuilt = table.dataset.build !== build;
-    if (rebuilt) { table.innerHTML = boardHtml(state.n, cols); table.dataset.build = build; }
+    if (rebuilt) { table.innerHTML = boardHtml(n, cols); table.dataset.build = build; }
     if (!rebuilt && prev === state.version) return;
     cancelEffects(); snd.stop();
     if (!state.finish) snd.prepare();
@@ -315,11 +316,11 @@ const munageGame = (() => {
     $('#mnStatus').textContent = state.finish
       ? `${loserName}の${state.rule === 'win' ? '勝ち' : '負け'}`
       : myTurn ? (state.pass ? `${state.seats[state.turn].name}の番です` : 'ボタンを 1 つ押してください') : `${state.seats[state.turn].name}の番`;
-    const rest = left(state);
-    $('#mnNote').innerHTML = `<div class="kv"><span>押したボタン</span><b class="num">${state.n - rest} / ${state.n}</b></div>
+    const rest = Math.max(0, Math.min(n, Math.floor(Number(left(state)) || 0)));
+    $('#mnNote').innerHTML = `<div class="kv"><span>押したボタン</span><b class="num">${n - rest} / ${n}</b></div>
       <div class="kv mn-more"><span>残り</span><b class="num">${rest}個</b></div>
       <div class="kv mn-more"><span>飛ばした人</span><b>${state.rule === 'win' ? '勝ち' : '負け'}</b></div>`;
-    $('#mnRound').innerHTML = `<span class="hchip">ボタン ${state.n} 個</span>`;
+    $('#mnRound').innerHTML = `<span class="hchip">ボタン ${n} 個</span>`;
     const again = $('[data-extra-mn-again]'); if (again) again.disabled = !(state.finish && (!state.online || netApi?.role === 'host'));
     if (!state.finish) { const r = $('#result'); if (r) r.hidden = true; }
     if (!animating || document.hidden) { if (state.finish) { board.classList.add('fired'); if (!anime) showResult(state); } return; }
@@ -355,10 +356,11 @@ const munageGame = (() => {
     if (!p || boardMatch.state?.id !== state.id || !state.finish) return;
     const win = state.rule === 'win', mine = state.pass ? -1 : state.seats.findIndex(x => x.id === boardMatch.myId());
     const loser = state.seats[state.loser];
+    const badNum = Number.isInteger(Number(state.bad)) ? Number(state.bad) + 1 : 0;
     const title = mine < 0 ? `${loser.name}の${win ? '勝ち' : '負け'}` : (state.loser === mine) === win ? 'あなたの勝ち' : 'あなたの負け';
     const host = !state.online || netApi?.role === 'host';
     const list = state.seats.map((x, i) => `<li class="${i === mine ? 'me' : ''}"><b>${i === state.loser ? (win ? '勝ち' : '負け') : (win ? '負け' : 'セーフ')}</b><span>${esc(x.name)}</span></li>`).join('');
-    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3><p>${esc(loser.name)}がおっさんを飛ばした(点火スイッチは ${state.bad + 1} 番)</p>
+    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3><p>${esc(loser.name)}がおっさんを飛ばした(点火スイッチは ${badNum} 番)</p>
       <ol class="rrank">${list}</ol>${host ? '' : '<p class="dimtxt">ホストが次を始めるのを待っています</p>'}
       <div class="rbtns"><button class="btn" data-extra-exit>${state.online ? '部屋に戻る' : 'メニュー'}</button>${host ? '<button class="btn primary" data-extra-mn-again>もう一度</button>' : ''}</div></div>`;
     p.hidden = false;

@@ -63,22 +63,26 @@ const minesGame=(()=>{
  const MINE_SVG=c=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="20" fill="${c}"/>${[0,1,2,3,4,5,6,7].map(k=>{const a=k*Math.PI/4,x=Math.cos(a),y=Math.sin(a);return `<line x1="${(50+x*22).toFixed(1)}" y1="${(50+y*22).toFixed(1)}" x2="${(50+x*34).toFixed(1)}" y2="${(50+y*34).toFixed(1)}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`}).join('')}</svg>`;
  const flagColor=code=>code===20&&!onlineMode&&S.screen==='minePlay'?'var(--ml-teal,#C8463C)':SEAT_COLORS[Math.min(SEAT_COLORS.length-1,Math.max(0,code-20))];
  const kindOf=code=>code===9?'hidden':code>=20?'flag':code===11||code===12?'mine':'open';
+ const safeCode=v=>{const n=Number(v);return Number.isInteger(n)&&((n>=0&&n<=12)||(n>=20&&n<=25))?n:9;};
  // anim: [種類, 遅れ(ms), 外した旗の色]
  function cellHtml(code,i,o,anim){
+  code=safeCode(code);
+  const idx=Math.max(0,Math.floor(Number(i)||0));
   const fog=o.fog&&code>0&&code<9;
   let inner=code>=20?FLAG_SVG(flagColor(code)):code===11?MINE_SVG('#14212b'):code===12?MINE_SVG('#fff'):code>0&&code<9&&!fog?code:'';
   let cls='mine-cell '+kindOf(code),style='';
   if(anim){
-   const [k,d,old]=anim;cls+=' ml-'+k;style=` style="--d:${Math.round(d)}ms"`;
+   const [k,d,old]=anim;cls+=' ml-'+k;style=` style="--d:${Math.round(Number(d)||0)}ms"`;
    if(k==='rev'||k==='show')inner+='<i class="ml-peel"></i>';
-   if(k==='unflag')inner+=`<i class="ml-flagout">${FLAG_SVG(flagColor(old))}</i>`;
+   if(k==='unflag')inner+=`<i class="ml-flagout">${FLAG_SVG(flagColor(safeCode(old)))}</i>`;
    if(k==='boom')inner+='<i class="ml-burst"></i>';
   }
-  return `<button class="${cls}" ${o.attr}="${i}" data-code="${code}"${style} aria-label="${i+1}番のマス" ${o.disabled?'disabled':''}>${inner}</button>`;
+  return `<button class="${cls}" ${o.attr}="${idx}" data-code="${code}"${style} aria-label="${idx+1}番のマス" ${o.disabled?'disabled':''}>${inner}</button>`;
  }
  // el の子(マス)を codes に合わせる。変わったマスだけ作り直し、MineLink と同じ動き(剥がれる・旗が立つ・爆発)を付ける。
- function paint(el,codes,o){
-  if(!el)return;
+ function paint(el,rawCodes,o){
+  if(!el||!Array.isArray(rawCodes))return;
+  const codes=rawCodes.map(safeCode);
   const cols=o.cols,dist=(a,b)=>Math.hypot(a%cols-b%cols,Math.floor(a/cols)-Math.floor(b/cols));
   const prev=el._codes,fog=!!o.fog,dis=!!o.disabled;
   if(!prev||prev.length!==codes.length||el.children.length!==codes.length){

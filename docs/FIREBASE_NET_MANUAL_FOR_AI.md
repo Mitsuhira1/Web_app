@@ -292,5 +292,12 @@ Firebase Rulesを独自に厳格化しているプロジェクトでは、本人
 - **片付け**: `cleanupOldRooms()` は 3 時間の期限に加え、全員が 10 分以上 `offline` の部屋も消す。公開ルーム一覧は `offline` でない人だけ数え、0 人の部屋は出さない。
 - **リロード復帰**: 部屋番号をタブの `sessionStorage['asobi-fb-room']` に保存(退出・キック・解散で消す)。起動時に `tryRejoinRoom()` → `joinFirebaseRoom(code, { rejoin: true })`。`joinRoom()` は同じ uid のノードがあれば `update` で name・avatar・wolfKey だけを書き、slot・role・spectating・autoCpu を残す(返り値 `rejoined: true`)。`hostUid` が自分なら `promoteToHostFromState()` を `fbState.rejoin` 付きで呼び、知らせを出さずにホストへ戻って対局画面に入る。匿名ログインは indexedDB に残るので uid は変わらない。
 - **名前・アイコンの即時反映**: 設定の変更で本人の `players/{uid}` の `name`・`avatar` を `setPlayerFlags()` で更新。コアの名簿(`members`・席名)は書き換えず、画面は `liveSlotName(slot)`・`slotAvHtml()` で players の今の値を表示する。
-- 試験: `tools/tests/firebase-memory-net.js` は uid を `sessionStorage` に保存し、`pagehide` で `offline` の印を付ける(リロード・タブを閉じるの模擬)。
+- **試験**: `tools/tests/firebase-memory-net.js` は uid を `sessionStorage` に保存し、`pagehide` で `offline` の印を付ける(リロード・タブを閉じるの模擬)。
+
+## 16. セキュリティ強化・公開ルーム一覧分離（`publicRooms`）・Rules（2026-12-03）
+- **公開ルーム一覧の分離 (`publicRooms/{roomId}`)**: 従来は `listPublicRooms()` / `watchPublicRooms()` / `createRoom()` が `/rooms` ルート全体を読み取っていたため、非公開部屋やチャット・写真の漏えいおよびカーソル更新による帯域増幅が起きていた。`js/net.js` で公開部屋（`settings.isPublic === true`）の最小サマリのみを `publicRooms/{roomId}`（`roomId`, `hostUid`, `hostName`, `playerCount`, `maxPlayers`, `phase`, `chatEnabled`, `vibe`, `locked`, `gameId`, `createdAt`, `updatedAt`）へホストが同期する方式へ変更した（カーソル更新では書き込まない）。
+- **ゼロダウンタイム互換**: `listPublicRooms()` / `watchPublicRooms()` は `/publicRooms` を優先参照し、旧 Rules で `/publicRooms` が `PERMISSION_DENIED` になる場合のみ従来の `/rooms` へフォールバックする。
+- **部屋作成とキック制御**: `createRoom()` は `crypto.getRandomValues`（棄却サンプリング）で 4 桁コードを生成し、`/rooms` ルートを読まず候補コードごとに `get(rooms/{cand})` で空き確認する。`joinRoom()` は `kicked/{uid}` の自己削除を廃止し、キック済み UID の再入室を拒否する。
+- **本番用セキュリティルール**: `web/pc-firebase/database.rules.json` に `/rooms` ルート読取・書込禁止、ホスト専用書込（`state`/`settings`/`kicked`）、本人書込とロック/キック検証（`players/{uid}`）、実在メンバーかつ `uid === auth.uid` 必須の操作投入（`actions/{aid}`）、40 秒以上オフライン時の引き継ぎ許可（`hostUid`）を定義した。手順・診断詳細は `docs/SECURITY_AUDIT_FIX_REPORT_20261203.md` を参照。
+
 

@@ -233,9 +233,11 @@ const mineVersus = (() => {
   }
   // 終わった後の画面(順位・タイム、もう一度・部屋に戻る)
   let resultFor=null;
+  const safeInt = (v, fallback = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.trunc(n) : fallback; };
+  const safePct = (v) => Math.max(0, Math.min(100, safeInt(v, 0)));
   function resultBox(state){
-    const me=boardMatch.myId(),host=netApi?.role==='host',t0=state.roundStart||0;
-    const rank=`<ol class="rrank">${state.ranking.map((id,i)=>{const q=state.seats.find(v=>v.id===id);return `<li class="${id===me?'me':''}"><b>${i+1}位</b><span>${esc(q?.name||'')}</span><em class="num">${q?.done?Math.max(0,(q.done-t0)/1000).toFixed(1)+'秒':q?.percent+'%'}</em></li>`;}).join('')}</ol>`;
+    const me=boardMatch.myId(),host=netApi?.role==='host',t0=safeInt(state.roundStart,0);
+    const rank=`<ol class="rrank">${state.ranking.map((id,i)=>{const q=state.seats.find(v=>v.id===id);const done=safeInt(q?.done,0);return `<li class="${id===me?'me':''}"><b>${i+1}位</b><span>${esc(q?.name||'')}</span><em class="num">${done?Math.max(0,(done-t0)/1000).toFixed(1)+'秒':safePct(q?.percent)+'%'}</em></li>`;}).join('')}</ol>`;
     return {title:'対戦終了',rank,exit:'data-extra-exit',again:host?'data-mine-vs-start':'',wait:host?'':'ホストが次を始めるのを待っています',online:true};
   }
   function draw(state){
@@ -253,8 +255,8 @@ const mineVersus = (() => {
       origin:performance.now()-lastTap.at<800?lastTap.cell:-1});
     minesGame.mountZoom(cell=>boardMatch.send('flag',{cell:+cell.dataset.extraMine}));
     // 盤の上: ポイント(大きく)・残りの旗・時間・自分にかかっている妨害。お知らせ(state.notice)は側板の案内に出す
-    const tm=Math.max(0,Math.floor((Date.now()-(state.roundStart||Date.now()))/1000)),tmTxt=`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`;
-    const info=`<span class="dv-pt"><b>${p?.points||0}</b> pt</span><span class="dv-flag">⚑ ${watched.left}</span><span class="dv-time">${tmTxt}</span>${frozen?`<span class="dv-fx">凍結 ${frozen}秒</span>`:fogged?`<span class="dv-fx">霧 ${fogged}秒</span>`:''}`;
+    const tm=Math.max(0,Math.floor((Date.now()-(safeInt(state.roundStart,Date.now())))/1000)),tmTxt=`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`;
+    const info=`<span class="dv-pt"><b>${safeInt(p?.points,0)}</b> pt</span><span class="dv-flag">⚑ ${safeInt(watched.left,0)}</span><span class="dv-time">${tmTxt}</span>${frozen?`<span class="dv-fx">凍結 ${frozen}秒</span>`:fogged?`<span class="dv-fx">霧 ${fogged}秒</span>`:''}`;
     const di=$('#duelInfo');if(di.dataset.markup!==info){di.dataset.markup=info;di.innerHTML=info;}
     if(state.finish&&resultFor!==state.id){resultFor=state.id;setExtraResult(resultBox(state),1200);}
     if(state.finish)$('#duelInfo').dataset.markup='',$('#duelInfo').textContent=state.ranking.map((id,i)=>`${i+1}位 ${state.seats.find(q=>q.id===id)?.name}`).join(' ／ ');
@@ -262,22 +264,22 @@ const mineVersus = (() => {
     $('#duelStatus').textContent=state.finish?'':!p?'観戦中':state.notice||'';
     // スマホ: 盤の上に 全員の進み具合(棒)とお知らせの帯(側板の代わり)
     const nt=state.finish?'':!p?'観戦中':state.notice||'',ne=$('#duelNotice');if(ne&&ne.textContent!==nt)ne.textContent=nt;
-    const bars=state.seats.map((q,i)=>`<div class="mvs-bar${q===p?' you':''}"><span class="nm">${esc(q.name)}</span><i><b style="width:${Math.max(0,Math.min(100,q.percent))}%;background:${SEAT_COLORS[i]}"></b></i><em>${q.done?'完了':q.percent+'%'}</em></div>`).join(''),be=$('#duelBars');
+    const bars=state.seats.map((q,i)=>{const pct=safePct(q.percent);return `<div class="mvs-bar${q===p?' you':''}"><span class="nm">${esc(q.name)}</span><i><b style="width:${pct}%;background:${SEAT_COLORS[i%SEAT_COLORS.length]}"></b></i><em>${q.done?'完了':pct+'%'}</em></div>`;}).join(''),be=$('#duelBars');
     if(be&&be.dataset.markup!==bars){be.dataset.markup=bars;be.innerHTML=bars;}
     const side=$('#duelSeats');if(side.dataset.version!==String(state.version)){
       side.dataset.version=state.version;
-      side.innerHTML=state.seats.map((q,i)=>`<div class="seat"><i class="dot" style="background:${SEAT_COLORS[i]}"></i><span class="nm">${esc(q.name)}</span><b>${q.percent}%</b><small>地雷 ${q.hits}</small></div>`).join('');
+      side.innerHTML=state.seats.map((q,i)=>`<div class="seat"><i class="dot" style="background:${SEAT_COLORS[i%SEAT_COLORS.length]}"></i><span class="nm">${esc(q.name)}</span><b>${safePct(q.percent)}%</b><small>地雷 ${safeInt(q.hits,0)}</small></div>`).join('');
     }
     const tools=$('#duelTools'),strip=$('#duelAttacks');
     if(!p||state.finish||p.done){tools.replaceChildren();tools.dataset.markup='';strip.replaceChildren();strip.dataset.markup='';return;}
     const offAttack=(key,i)=>!state.config.enabled[i]||p.points<state.config.cost[i]||(key==='shield'?(!state.config.stock&&p.shields)||seconds(p.shieldTo):!target||seconds(p.cooldowns?.[target]));
     const tgtSel=`<select data-mine-vs-target aria-label="妨害の対象">${other.map(q=>`<option value="${esc(q.id)}" ${q.id===target?'selected':''}>${esc(q.name)}</option>`).join('')}</select>`;
     // スマホ: 盤の下に 対象+妨害の札(横に送れる)。PC は側板のまま(CSS で出し分け)
-    const cards=state.config.sabotage?`<div class="mvs-head"><label class="mvs-tgt">対象 ${tgtSel}</label></div><div class="mvs-cards">${attacks.map(([key,label],i)=>state.config.enabled[i]?`<button class="mvs-card" data-extra-mine-attack="${i}" ${offAttack(key,i)?'disabled':''}><b>${label}</b><small>${state.config.cost[i]}pt</small></button>`:'').join('')}</div>`:'';
+    const cards=state.config.sabotage?`<div class="mvs-head"><label class="mvs-tgt">対象 ${tgtSel}</label></div><div class="mvs-cards">${attacks.map(([key,label],i)=>state.config.enabled[i]?`<button class="mvs-card" data-extra-mine-attack="${i}" ${offAttack(key,i)?'disabled':''}><b>${label}</b><small>${safeInt(state.config.cost[i],0)}pt</small></button>`:'').join('')}</div>`:'';
     if(strip.dataset.markup!==cards){strip.dataset.markup=cards;strip.innerHTML=cards;}
     const options=`<div class="panel">
       ${state.config.sabotage?`<div class="mvs-side"><div class="row">妨害の対象 ${tgtSel}</div>
-      <div class="ops">${attacks.map(([key,label],i)=>`<button class="btn" data-extra-mine-attack="${i}" ${offAttack(key,i)?'disabled':''}>${label} ${state.config.cost[i]}pt</button>`).join('')}</div></div>`:''}</div>`;
+      <div class="ops">${attacks.map(([key,label],i)=>`<button class="btn" data-extra-mine-attack="${i}" ${offAttack(key,i)?'disabled':''}>${label} ${safeInt(state.config.cost[i],0)}pt</button>`).join('')}</div></div>`:''}</div>`;
     const opt=state.config.sabotage?options:'';
     if(tools.dataset.markup!==opt){tools.dataset.markup=opt;tools.innerHTML=opt;}
     drawnVersion=state.version;

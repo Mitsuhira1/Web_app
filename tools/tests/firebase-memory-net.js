@@ -108,10 +108,11 @@ export async function createNet() {
    const used = new Set(Object.values(players).map((p) => (p && typeof p.slot === 'number' ? p.slot : -1)));
    if (!existing && settings.locked) throw new Error('この部屋はロックされているため参加できません');
    if (!existing && used.size >= settings.maxPlayers) throw new Error(`部屋が満員です(最大${settings.maxPlayers}人)`);
+   const kicked = read('kicked') || {};
+   if (kicked[uid]) throw new Error('この部屋からは退出させられているため参加できません');
    cb = callbacks || {};
    roomId = String(code); role = 'guest';
    playerSig = ''; stateSig = ''; settingsSig = ''; cursorSig = ''; hostUidSig = '';
-   const kicked = read('kicked') || {}; delete kicked[uid]; write('kicked', kicked);
    let slot = existing && typeof existing.slot === 'number' ? existing.slot : 1;
    if (!existing) { for (let s = 0; s < 6; s++) { if (!used.has(s)) { slot = s; break; } } }
    players[uid] = existing ? { ...existing, name: player.name, avatar: player.avatar, photo: player.photo || null, offline: null, offlineAt: null } : { ...player, uid, slot, role: 'guest', spectating: false, autoCpu: false, joinedAt: Date.now() };

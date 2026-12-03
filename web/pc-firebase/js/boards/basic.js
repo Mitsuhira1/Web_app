@@ -41,11 +41,12 @@
   };
   window.KOMA_SVG = komaSvg; // ルールの「駒の一覧」(js/rules.js)でも、盤と同じ駒の絵を使う
   let prevSh = null;
+  const escH = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function shogi(b, A) {
     const W = b.w, N = W * W, pct = 100 / W;
     const me = A.mySeat, flip = me === 1;
     const disp = (i) => { const r = Math.floor(i / W), c = i % W; return flip ? [W - 1 - r, W - 1 - c] : [r, c]; };
-    const tag = (seat) => `<div class="pl${A.view.toMove === seat && !A.view.outcome ? ' turn' : ''}"><span class="dot koma-dot"></span><span class="who"><span class="nm">${A.name(seat)}</span><span class="nt">${seat === 0 ? '先手' : '後手'}${A.note(seat) && !/先手|後手/.test(A.note(seat)) ? '・' + A.note(seat) : ''}</span></span></div>`;
+    const tag = (seat) => { const note = A.note(seat); return `<div class="pl${A.view.toMove === seat && !A.view.outcome ? ' turn' : ''}"><span class="dot koma-dot"></span><span class="who"><span class="nm">${escH(A.name(seat))}</span><span class="nt">${seat === 0 ? '先手' : '後手'}${note && !/先手|後手/.test(note) ? '・' + escH(note) : ''}</span></span></div>`; };
     A.strip(tag(me) + tag(1 - me));
     const sel = A.sel;
     const targets = new Map();

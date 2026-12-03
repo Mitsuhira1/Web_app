@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-03 セキュリティ修正・Firebase Rules・CSP（Antigravity、pc-firebase。見た目・演出・規則は不変）
+- 詳細: `docs/SECURITY_AUDIT_FIX_REPORT_20261203.md`・`web/pc-firebase/database.rules.json`。
+- **他版（exe・Android・スマホ版・旧版）で同じコードや Firebase 通信を使う場合は必ず移植すること**:
+  - `js/boards/games1.js` (`pair`)・`js/boards/basic.js` (`shogi`)・`js/boards/games2.js` (`cardsRender`) の HTML エスケープ、および `slide.js` / `mines.js` / `mine-versus.js` / `poet-cards.js` / `munage.js` / `falling-match.js` / `art.js` / `app.js` の数値・色・画像データ URL・DOM `id` 検証。
+  - `js/online.js` の UID 形式検証・ワイヤプロトコル区切り文字サニタイズ・ゲスト `HELLO|` 拒否、`js/wolf.js` の `hostUid` による投票暗号化先解決・鍵検証・チャット設定連動。
+  - **Firebase 通信（重要・新 Rules 互換）**: 本番 Firebase に `database.rules.json` を適用すると `/rooms` ルート読み取りが禁止されるため、他版（Android / Windows `.exe` / スマホ版）でも `net.js` と同様に **公開ルーム一覧の `/publicRooms/{roomId}` 同期・参照**、**`createRoom()` の `/rooms` 全件スキャン廃止（候補コード個別確認）**、**キック済みユーザーの再入室拒否（`kicked/{uid}` を消さない）** を反映すること。
+  - CSP（`script-src 'self' https://www.gstatic.com`）とインライン `<script>` の外出し（`js/boot.js`・`js/nine-core-loader.mjs`・`js/diag.js`）。
+
 ## 2026-12-02 胸毛の人物・表情・ハズレ演出（Codex、pc-firebase）
 - `js/munage-art.js`・`munage-audio.js`・`munage-scene.js`・`css/munage-scene.css` と `munage.js`・`css/munage.css` の組み込み。人物は承認済み2Dサンプル、安心顔と残数による緊張3段階、PC/縦画面で見切れない7.6秒の顔アップ→導火線→衝撃→人間大砲→キラン→結果カットイン。胴体は回転させず、足元から煙が続く（座布団への着地版・煙とカットインを省いた版は不採用）。
 - 規則・抽選は不変。演出の時計・一時停止、非表示/スキップ/退出時の音停止、演出軽減、背後のUIにフォーカスを移さない処理を一緒に移す。共通ゲームパッドの演出中スキップと、音の事前生成も含む。参照動画は `docs/mockups/munage/20261202-cutin/`。導火線アップは砲身の差し込み口へつながるよう補修（同日の `20261202-fuse-connection/` に画像）。

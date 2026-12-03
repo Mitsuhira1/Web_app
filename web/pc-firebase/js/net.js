@@ -17,6 +17,24 @@ const ROOM_TTL_MS = 3 * 60 * 60 * 1000; // 3時間
 const ROOM_IDLE_MS = 10 * 60 * 1000; // 全員が切断中のまま 10 分たった部屋は片付ける
 // アイコンの写真(64px の JPEG)。部屋の players/{uid}/photo に入れて、ほかの人にも見せる。形と大きさを確かめてから送る・使う
 const okPhoto = (v) => (typeof v === "string" && v.length < 16000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : null);
+const sanitizeName = (v, fallback = "プレイヤー") => {
+  const cleaned = Array.from(String(v ?? "").replace(/[\u0000-\u001F\u007F]/g, "").trim()).slice(0, 12).join("").trim();
+  return cleaned || fallback;
+};
+const sanitizeGameId = (v) => {
+  const s = String(v ?? "").trim();
+  return /^[a-z0-9_-]{1,40}$/i.test(s) ? s : "reversi";
+};
+function randomRoomCode() {
+  const buf = new Uint32Array(1);
+  const limit = Math.floor(0x100000000 / 9000) * 9000;
+  let n = 0;
+  do {
+    crypto.getRandomValues(buf);
+    n = buf[0];
+  } while (n >= limit);
+  return String(1000 + (n % 9000));
+}
 
 export function isConfigPlaceholder(cfg = firebaseConfig) {
   return !cfg || !cfg.apiKey || cfg.apiKey === "YOUR_API_KEY" || String(cfg.apiKey).startsWith("YOUR_");
@@ -133,36 +151,87 @@ export async function createNet(core, hooks) {
   // 起動時に signInAnonymously で自動ログインを開始
   ensureAuth().then(() => notify({ type: "auth" })).catch(() => {});
 
-  // 3時間以上経過した古い部屋を自動削除 (Cloud Functions 不使用)
-  async function cleanupOldRooms() {
-    const d = getDb();
-    const roomsRef = ref(d, "rooms");
-    const snap = await get(roomsRef);
-    const all = snap.exists() ? (snap.val() || {}) : {};
-    const now = Date.now();
-    const activeIds = new Set();
-    const removals = [];
-    for (const [id, r] of Object.entries(all)) {
-      const createdAt = r && typeof r.createdAt === "number" ? r.createdAt : (r && r.state && typeof r.state.createdAt === "number" ? r.state.createdAt : 0);
-      const ps = r && r.players ? Object.values(r.players).filter((p) => p && p.uid) : [];
-      const allOffline = ps.every((p) => p.offline && typeof p.offlineAt === "number" && now - p.offlineAt >= ROOM_IDLE_MS);
-      const idle = createdAt > 0 && now - createdAt >= ROOM_IDLE_MS && allOffline;
-      if ((createdAt > 0 && now - createdAt >= ROOM_TTL_MS) || idle) {
-        removals.push(remove(ref(d, `rooms/${id}`)).catch(() => {}));
-      } else {
-        activeIds.add(id);
-      }
-    }
-    if (removals.length) await Promise.all(removals);
-    return activeIds;
-  }
-
   let currentRoomId = null;
   let currentRole = "none";
   let unsubs = [];
   let actionUnsub = null;
   let roomCallbacks = null;
   let discHandles = [];
+  let pubDiscHandle = null;
+  let roomMeta = { createdAt: 0, settings: null, players: null, state: null, lastPubSig: null };
+
+  function resetRoomMeta() {
+    roomMeta = { createdAt: 0, settings: null, players: null, state: null, lastPubSig: null };
+  }
+
+  async function cancelPubDisconnect() {
+    if (pubDiscHandle) {
+      try { await pubDiscHandle.cancel(); } catch {}
+      pubDiscHandle = null;
+    }
+  }
+
+  // 公開ルーム一覧用の最小サマリを publicRooms/{roomId} へ同期する(カーソル更新では呼ばない)
+  // 旧 Rules 環境で /publicRooms 書き込みが拒否された場合は無視して従来の部屋動作を継続する
+  function syncPublicRoomEntry(forceRemove = false) {
+    if (!currentRoomId || !uid || currentRole !== "host") return;
+    const d = getDb();
+    const roomId = currentRoomId;
+    const settings = roomMeta.settings;
+    const players = Object.values(roomMeta.players || {}).filter((p) => p && p.uid && !p.offline);
+    const shouldList = !forceRemove && !!(settings && settings.isPublic) && players.length > 0;
+    if (!shouldList) {
+      cancelPubDisconnect();
+      if (roomMeta.lastPubSig !== "REMOVED") {
+        roomMeta.lastPubSig = "REMOVED";
+        remove(ref(d, `publicRooms/${roomId}`)).catch(() => {});
+      }
+      return;
+    }
+    const hostP = (roomMeta.players && roomMeta.players[uid]) || players.find((p) => p.role === "host") || players[0];
+    const st = roomMeta.state || {};
+    const entry = {
+      roomId,
+      hostUid: uid,
+      hostName: sanitizeName((hostP && hostP.name) || (myInfo && myInfo.name) || "ホスト", "ホスト"),
+      playerCount: Math.max(1, Math.min(6, players.length)),
+      maxPlayers: settings.maxPlayers,
+      phase: st.phase === "PLAYING" ? "PLAYING" : "LOBBY",
+      chatEnabled: settings.chatEnabled,
+      vibe: settings.vibe,
+      locked: settings.locked,
+      gameId: sanitizeGameId(st.gameId || "reversi"),
+      createdAt: roomMeta.createdAt || serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    const sig = JSON.stringify({
+      roomId: entry.roomId,
+      hostUid: entry.hostUid,
+      hostName: entry.hostName,
+      playerCount: entry.playerCount,
+      maxPlayers: entry.maxPlayers,
+      phase: entry.phase,
+      chatEnabled: entry.chatEnabled,
+      vibe: entry.vibe,
+      locked: entry.locked,
+      gameId: entry.gameId,
+      createdAt: typeof roomMeta.createdAt === "number" ? roomMeta.createdAt : 0,
+    });
+    if (players.length <= 1) {
+      if (!pubDiscHandle) {
+        try {
+          const dcPub = onDisconnect(ref(d, `publicRooms/${roomId}`));
+          dcPub.remove().catch(() => {});
+          pubDiscHandle = dcPub;
+        } catch {}
+      }
+    } else {
+      cancelPubDisconnect();
+    }
+    if (sig === roomMeta.lastPubSig) return;
+    roomMeta.lastPubSig = sig;
+    set(ref(d, `publicRooms/${roomId}`), entry).catch(() => {});
+  }
 
   function stopActionWatch() {
     if (actionUnsub) {
@@ -189,12 +258,14 @@ export async function createNet(core, hooks) {
     for (const u of unsubs) { try { u(); } catch {} }
     unsubs = [];
     if (connUnsub) { try { connUnsub(); } catch {} connUnsub = null; }
+    await cancelPubDisconnect();
     for (const d of discHandles) { try { await d.cancel(); } catch {} }
     discHandles = [];
+    resetRoomMeta();
   }
 
   // 切断(リロード・スマホで画面を離れた時など)は「切断中」の印だけを付け、席は残す。
-  // 戻らない人は、ホストが猶予の後に部屋から外す(online.js)。全員が切断中の部屋は cleanupOldRooms が片付ける。
+  // 戻らない人は、ホストが猶予の後に部屋から外す(online.js)。
   async function syncDisconnectPolicy(playerCount = 1) {
     for (const d of discHandles) { try { await d.cancel(); } catch {} }
     discHandles = [];
@@ -216,6 +287,7 @@ export async function createNet(core, hooks) {
   async function restorePresence() {
     if (!currentRoomId || !uid) return;
     const d = getDb(), roomId = currentRoomId;
+    await cancelPubDisconnect();
     await syncDisconnectPolicy();
     const pRef = ref(d, `rooms/${roomId}/players/${uid}`);
     const snap = await get(pRef).catch(() => null);
@@ -224,11 +296,17 @@ export async function createNet(core, hooks) {
       const v = snap.val() || {};
       if (typeof v.slot === "number") mySlotCache = v.slot;
       if (v.offline) await update(pRef, { offline: null, offlineAt: null }).catch(() => {});
+      if (currentRole === "host") {
+        roomMeta.lastPubSig = null;
+        syncPublicRoomEntry();
+      }
       return;
     }
     const room = await get(ref(d, `rooms/${roomId}`)).catch(() => null);
     if (!room || !room.exists() || roomId !== currentRoomId) return;
-    const players = (room.val() || {}).players || {};
+    const roomVal = room.val() || {};
+    if (roomVal.kicked && roomVal.kicked[uid]) return;
+    const players = roomVal.players || {};
     const used = new Set(Object.values(players).map((p) => (p && typeof p.slot === "number" ? p.slot : -1)));
     let slot = mySlotCache >= 0 && !used.has(mySlotCache) ? mySlotCache : -1;
     for (let s2 = 0; slot < 0 && s2 < 6; s2++) if (!used.has(s2)) slot = s2;
@@ -236,7 +314,7 @@ export async function createNet(core, hooks) {
     mySlotCache = slot;
     const info = myInfo || {};
     await set(pRef, {
-      uid, name: info.name || "プレイヤー", slot, role: "guest", proto: info.proto || 2, rules: info.rules || "",
+      uid, name: sanitizeName(info.name), slot, role: "guest", proto: info.proto || 2, rules: String(info.rules || "").slice(0, 256),
       avatar: Number.isInteger(info.avatar) ? info.avatar : null, spectating: false, autoCpu: false,
       wolfKey: info.wolfKey || null, joinedAt: serverTimestamp(),
     }).catch(() => {});
@@ -273,6 +351,37 @@ export async function createNet(core, hooks) {
     };
   }
 
+  function extractPublicRoomSummaries(all) {
+    const now = Date.now();
+    const d = getDb();
+    const list = [];
+    for (const [id, r] of Object.entries(all || {})) {
+      if (!r || typeof r !== "object" || !/^\d{4}$/.test(String(id))) continue;
+      const createdAt = typeof r.createdAt === "number" ? r.createdAt : 0;
+      if (createdAt > 0 && now - createdAt >= ROOM_TTL_MS) {
+        remove(ref(d, `publicRooms/${id}`)).catch(() => {});
+        continue;
+      }
+      const playerCount = Number(r.playerCount) || 0;
+      if (playerCount < 1) continue;
+      list.push({
+        roomId: String(r.roomId || id),
+        playerCount: Math.max(1, Math.min(6, Math.floor(playerCount))),
+        maxPlayers: Math.max(2, Math.min(6, Number(r.maxPlayers) || 6)),
+        phase: r.phase === "PLAYING" ? "PLAYING" : "LOBBY",
+        chatEnabled: r.chatEnabled !== false,
+        vibe: ["ガチ", "ボチボチ", "まったり"].includes(r.vibe) ? r.vibe : "ボチボチ",
+        locked: !!r.locked,
+        gameId: sanitizeGameId(r.gameId || "reversi"),
+        hostName: sanitizeName(r.hostName || "ホスト", "ホスト"),
+        createdAt,
+      });
+    }
+    list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    return list;
+  }
+
+  // 後方互換フォールバック用: 旧 Rules で /publicRooms が拒否された場合のみ /rooms から抽出
   function extractPublicRooms(all) {
     const now = Date.now();
     const list = [];
@@ -294,8 +403,8 @@ export async function createNet(core, hooks) {
         chatEnabled: settings.chatEnabled,
         vibe: settings.vibe,
         locked: settings.locked,
-        gameId: st.gameId || "reversi",
-        hostName: (hostP && hostP.name) || "ホスト",
+        gameId: sanitizeGameId(st.gameId || "reversi"),
+        hostName: sanitizeName((hostP && hostP.name) || "ホスト", "ホスト"),
         createdAt,
       });
     }
@@ -306,14 +415,29 @@ export async function createNet(core, hooks) {
   function watchRoom(roomId, callbacks) {
     const d = getDb();
     roomCallbacks = callbacks || {};
+    get(ref(d, `rooms/${roomId}/createdAt`)).then((snap) => {
+      if (roomId === currentRoomId && snap.exists() && typeof snap.val() === "number") {
+        roomMeta.createdAt = snap.val();
+        syncPublicRoomEntry();
+      }
+    }).catch(() => {});
     const uPlayers = onValue(ref(d, `rooms/${roomId}/players`), (snap) => {
-      callbacks.onPlayers && callbacks.onPlayers(snap.val() || {});
+      const val = snap.val() || {};
+      roomMeta.players = val;
+      syncPublicRoomEntry();
+      callbacks.onPlayers && callbacks.onPlayers(val);
     });
     const uState = onValue(ref(d, `rooms/${roomId}/state`), (snap) => {
-      callbacks.onState && callbacks.onState(snap.val());
+      const val = snap.val();
+      roomMeta.state = val;
+      syncPublicRoomEntry();
+      callbacks.onState && callbacks.onState(val);
     });
     const uSettings = onValue(ref(d, `rooms/${roomId}/settings`), (snap) => {
-      callbacks.onSettings && callbacks.onSettings(normalizeRoomSettings(snap.val()));
+      const val = normalizeRoomSettings(snap.val());
+      roomMeta.settings = val;
+      syncPublicRoomEntry();
+      callbacks.onSettings && callbacks.onSettings(val);
     });
     const uCursors = onValue(ref(d, `rooms/${roomId}/cursors`), (snap) => {
       callbacks.onCursors && callbacks.onCursors(snap.val() || {});
@@ -343,54 +467,73 @@ export async function createNet(core, hooks) {
     ensureAuth,
     syncDisconnectPolicy,
 
-    // ホストとして4桁の部屋を作成
+    // ホストとして4桁の部屋を作成(/rooms ルートを全件スキャンせず候補コードごとに確認)
     async createRoom(playerInfo, initialState, callbacks, initialSettings) {
       await clearListeners();
       const myUid = await ensureAuth();
       const d = getDb();
-      const activeIds = await cleanupOldRooms();
       let roomId = null;
-      for (let i = 0; i < 60; i++) {
-        const cand = String(Math.floor(1000 + Math.random() * 9000));
-        if (!activeIds.has(cand)) { roomId = cand; break; }
+      const now = Date.now();
+      for (let i = 0; i < 30; i++) {
+        const cand = randomRoomCode();
+        const snap = await get(ref(d, `rooms/${cand}`));
+        if (!snap.exists()) { roomId = cand; break; }
+        const r = snap.val() || {};
+        const createdAt = typeof r.createdAt === "number" ? r.createdAt : 0;
+        const ps = r.players ? Object.values(r.players).filter((p) => p && p.uid) : [];
+        const allOffline = ps.length > 0 && ps.every((p) => p.offline && typeof p.offlineAt === "number" && now - p.offlineAt >= ROOM_IDLE_MS);
+        const expired = (createdAt > 0 && now - createdAt >= ROOM_TTL_MS) || ps.length === 0 || (createdAt > 0 && now - createdAt >= ROOM_IDLE_MS && allOffline);
+        if (expired) {
+          try {
+            await remove(ref(d, `publicRooms/${cand}`)).catch(() => {});
+            await remove(ref(d, `rooms/${cand}`));
+            roomId = cand;
+            break;
+          } catch {}
+        }
       }
       if (!roomId) throw new Error("空いているルームコードが見つかりませんでした");
 
       const settings = normalizeRoomSettings(initialSettings || DEFAULT_ROOM_SETTINGS);
+      const cleanName = sanitizeName(playerInfo && playerInfo.name);
       const roomRef = ref(d, `rooms/${roomId}`);
       const nowTs = serverTimestamp();
+      const hostPlayer = {
+        uid: myUid,
+        name: cleanName,
+        slot: 0,
+        role: "host",
+        proto: (playerInfo && playerInfo.proto) || 2,
+        rules: String((playerInfo && playerInfo.rules) || "").slice(0, 256),
+        avatar: playerInfo && Number.isInteger(playerInfo.avatar) ? playerInfo.avatar : null,
+        spectating: false,
+        autoCpu: false,
+        wolfKey: (playerInfo && playerInfo.wolfKey) || null,
+        joinedAt: nowTs,
+      };
+      const initStateObj = Object.assign({
+        phase: "LOBBY",
+        gameId: "reversi",
+        options: "",
+        round: 0,
+        updatedAt: nowTs,
+      }, initialState || {});
       await set(roomRef, {
         roomId,
         hostUid: myUid,
         createdAt: nowTs,
         settings,
-        players: {
-          [myUid]: {
-            uid: myUid,
-            name: playerInfo.name || "プレイヤー",
-            slot: 0,
-            role: "host",
-            proto: playerInfo.proto || 2,
-            rules: playerInfo.rules || "",
-            avatar: Number.isInteger(playerInfo.avatar) ? playerInfo.avatar : null,
-            spectating: false,
-            autoCpu: false,
-            wolfKey: playerInfo.wolfKey || null,
-            joinedAt: nowTs,
-          }
-        },
-        state: Object.assign({
-          phase: "LOBBY",
-          gameId: "reversi",
-          options: "",
-          round: 0,
-          updatedAt: nowTs,
-        }, initialState || {})
+        players: { [myUid]: hostPlayer },
+        state: initStateObj,
       });
 
       currentRoomId = roomId;
       currentRole = "host";
-      myInfo = Object.assign({}, playerInfo); mySlotCache = 0;
+      myInfo = Object.assign({}, playerInfo, { name: cleanName }); mySlotCache = 0;
+      roomMeta.settings = settings;
+      roomMeta.players = { [myUid]: hostPlayer };
+      roomMeta.state = initStateObj;
+      syncPublicRoomEntry();
       await syncDisconnectPolicy(1);
       watchRoom(roomId, callbacks);
       return { roomId, uid: myUid, slot: 0, settings };
@@ -409,8 +552,13 @@ export async function createNet(core, hooks) {
       const roomVal = snap.val() || {};
       const createdAt = typeof roomVal.createdAt === "number" ? roomVal.createdAt : 0;
       if (createdAt > 0 && Date.now() - createdAt >= ROOM_TTL_MS) {
+        await remove(ref(d, `publicRooms/${roomId}`)).catch(() => {});
         await remove(roomRef).catch(() => {});
         throw new Error(`部屋「${roomId}」は有効期限(3時間)が切れています`);
+      }
+      const kickedMap = roomVal.kicked || {};
+      if (kickedMap[myUid]) {
+        throw new Error("この部屋からは退出させられているため参加できません");
       }
       const settings = normalizeRoomSettings(roomVal.settings);
       const players = roomVal.players || {};
@@ -423,28 +571,28 @@ export async function createNet(core, hooks) {
         for (let s = 0; s < 6; s++) { if (!usedSlots.has(s)) { slot = s; break; } }
       }
 
+      const cleanName = sanitizeName(playerInfo && playerInfo.name, (existing && existing.name) || "プレイヤー");
       const pRef = ref(d, `rooms/${roomId}/players/${myUid}`);
-      await remove(ref(d, `rooms/${roomId}/kicked/${myUid}`)).catch(() => {});
-      myInfo = Object.assign({}, playerInfo); mySlotCache = slot;
+      myInfo = Object.assign({}, playerInfo, { name: cleanName }); mySlotCache = slot;
       if (existing) {
         // 同じ人(リロード・つながり直し)は、席・役割・観戦・CPU委任をそのまま残す
         await update(pRef, {
-          name: playerInfo.name || existing.name || "プレイヤー",
-          avatar: Number.isInteger(playerInfo.avatar) ? playerInfo.avatar : null,
-          wolfKey: playerInfo.wolfKey || existing.wolfKey || null,
+          name: cleanName,
+          avatar: playerInfo && Number.isInteger(playerInfo.avatar) ? playerInfo.avatar : null,
+          wolfKey: (playerInfo && playerInfo.wolfKey) || existing.wolfKey || null,
           offline: null, offlineAt: null,
         });
       } else await set(pRef, {
         uid: myUid,
-        name: playerInfo.name || "プレイヤー",
+        name: cleanName,
         slot,
         role: "guest",
-        proto: playerInfo.proto || 2,
-        rules: playerInfo.rules || "",
-        avatar: Number.isInteger(playerInfo.avatar) ? playerInfo.avatar : null,
+        proto: (playerInfo && playerInfo.proto) || 2,
+        rules: String((playerInfo && playerInfo.rules) || "").slice(0, 256),
+        avatar: playerInfo && Number.isInteger(playerInfo.avatar) ? playerInfo.avatar : null,
         spectating: false,
         autoCpu: false,
-        wolfKey: playerInfo.wolfKey || null,
+        wolfKey: (playerInfo && playerInfo.wolfKey) || null,
         joinedAt: serverTimestamp(),
       });
 
@@ -455,12 +603,21 @@ export async function createNet(core, hooks) {
       return { roomId, uid: myUid, slot, hostUid: roomVal.hostUid || null, settings, rejoined: !!existing };
     },
 
-    // 公開ルーム一覧の取得・監視
+    // 公開ルーム一覧の取得・監視(最小サマリ /publicRooms を優先し、旧 Rules のみ /rooms にフォールバック)
     async listPublicRooms() {
       await ensureAuth();
       const d = getDb();
-      const snap = await get(ref(d, "rooms"));
-      return extractPublicRooms(snap.exists() ? snap.val() : {});
+      try {
+        const snap = await get(ref(d, "publicRooms"));
+        return extractPublicRoomSummaries(snap.exists() ? snap.val() : {});
+      } catch (err) {
+        const code = String((err && (err.code || err.message)) || "");
+        if (/PERMISSION_DENIED/i.test(code)) {
+          const snap = await get(ref(d, "rooms"));
+          return extractPublicRooms(snap.exists() ? snap.val() : {});
+        }
+        throw err;
+      }
     },
 
     watchPublicRooms(callback) {
@@ -469,10 +626,21 @@ export async function createNet(core, hooks) {
       let unsub = null;
       ensureAuth().then(() => {
         if (stopped) return;
-        unsub = onValue(ref(d, "rooms"), (snap) => {
-          callback && callback(extractPublicRooms(snap.exists() ? snap.val() : {}));
-        }, () => {
-          callback && callback([]);
+        unsub = onValue(ref(d, "publicRooms"), (snap) => {
+          callback && callback(extractPublicRoomSummaries(snap.exists() ? snap.val() : {}));
+        }, (err) => {
+          if (stopped) return;
+          const code = String((err && (err.code || err.message)) || "");
+          if (/PERMISSION_DENIED/i.test(code)) {
+            if (unsub) { try { unsub(); } catch {} unsub = null; }
+            unsub = onValue(ref(d, "rooms"), (snap) => {
+              callback && callback(extractPublicRooms(snap.exists() ? snap.val() : {}));
+            }, () => {
+              callback && callback([]);
+            });
+          } else {
+            callback && callback([]);
+          }
         });
       }).catch(() => {});
       return () => {
@@ -509,15 +677,20 @@ export async function createNet(core, hooks) {
     // A preference is advisory; only OnlineRoom's host starts/chooses actual play.
     async chooseGame(gameId, avatar) {
       if (!currentRoomId || !uid) return;
-      await update(ref(getDb(), `rooms/${currentRoomId}/players/${uid}`), { choice: gameId, avatar });
+      await update(ref(getDb(), `rooms/${currentRoomId}/players/${uid}`), {
+        choice: gameId == null ? null : sanitizeGameId(gameId),
+        avatar: Number.isInteger(avatar) ? avatar : null,
+      });
     },
 
     // 自分自身のプレイヤー属性(spectating, autoCpu など)を更新
     async setPlayerFlags(partial) {
       if (!currentRoomId || !uid || !partial) return;
-      if ("photo" in partial) partial = Object.assign({}, partial, { photo: okPhoto(partial.photo) });
-      if (myInfo) for (const k of ["name", "avatar", "photo"]) if (k in partial) myInfo[k] = partial[k];
-      await update(ref(getDb(), `rooms/${currentRoomId}/players/${uid}`), partial);
+      const clean = Object.assign({}, partial);
+      if ("name" in clean) clean.name = sanitizeName(clean.name);
+      if ("photo" in clean) clean.photo = okPhoto(clean.photo);
+      if (myInfo) for (const k of ["name", "avatar", "photo"]) if (k in clean) myInfo[k] = clean[k];
+      await update(ref(getDb(), `rooms/${currentRoomId}/players/${uid}`), clean);
     },
 
     // ホスト権限を他プレイヤーに移譲(ルームコードは維持)
@@ -525,6 +698,7 @@ export async function createNet(core, hooks) {
       if (!currentRoomId || !uid || currentRole !== "host" || !targetUid || targetUid === uid) return;
       const roomId = currentRoomId;
       stopActionWatch();
+      await cancelPubDisconnect();
       currentRole = "guest";
       const d = getDb();
       await update(ref(d, `rooms/${roomId}`), {
@@ -546,6 +720,8 @@ export async function createNet(core, hooks) {
         [`players/${uid}/role`]: "host",
       });
       startActionWatch(roomId);
+      roomMeta.lastPubSig = null;
+      syncPublicRoomEntry();
       await syncDisconnectPolicy(playerCount);
     },
 
@@ -570,8 +746,15 @@ export async function createNet(core, hooks) {
     },
 
     async writeSlideProgress(progress) {
-      if (!currentRoomId || !uid) return;
-      await set(ref(getDb(), `rooms/${currentRoomId}/players/${uid}/slide`), progress);
+      if (!currentRoomId || !uid || !progress || typeof progress !== "object") return;
+      const clean = {
+        id: String(progress.id || "").slice(0, 64),
+        moves: Number.isFinite(Number(progress.moves)) ? Math.max(0, Math.floor(Number(progress.moves))) : 0,
+        tiles: Array.isArray(progress.tiles) ? progress.tiles.slice(0, 36).map((v) => Math.max(0, Math.min(35, Math.floor(Number(v) || 0)))) : [],
+        done: !!progress.done,
+        elapsedMs: progress.elapsedMs == null ? null : (Number.isFinite(Number(progress.elapsedMs)) ? Math.max(0, Math.floor(Number(progress.elapsedMs))) : 0),
+      };
+      await set(ref(getDb(), `rooms/${currentRoomId}/players/${uid}/slide`), clean);
     },
 
     // ホストが rooms/{roomId}/state を更新
@@ -593,7 +776,12 @@ export async function createNet(core, hooks) {
     async writeCursor(cursorData) {
       if (!currentRoomId || !uid) return;
       const d = getDb();
-      await set(ref(d, `rooms/${currentRoomId}/cursors/${uid}`), Object.assign({}, cursorData, { uid, updatedAt: serverTimestamp() }));
+      const payload = Object.assign({}, cursorData, {
+        uid,
+        name: sanitizeName(cursorData && cursorData.name),
+        updatedAt: serverTimestamp(),
+      });
+      await set(ref(d, `rooms/${currentRoomId}/cursors/${uid}`), payload);
     },
 
     // (c) 解散・退出ボタンを押した際も不要になった部屋データを削除
@@ -610,6 +798,7 @@ export async function createNet(core, hooks) {
       const d = getDb();
       try {
         if (resolved === "dissolve" || (resolved === "auto" && role === "host")) {
+          await remove(ref(d, `publicRooms/${roomId}`)).catch(() => {});
           await remove(ref(d, `rooms/${roomId}`));
         } else {
           await Promise.all([

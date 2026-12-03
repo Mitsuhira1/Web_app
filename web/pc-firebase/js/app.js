@@ -43,7 +43,7 @@ const BREAK = { morris: 'ナインメンズ<wbr>モリス', chinese: 'チャイ�
 let CAT = [];
 const gInfo = (id) => CAT.find((g) => g.id === id);
 const artOf = (id) => art(ART_ID[id] || id) || '';
-const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dispName = (g) => BREAK[g.id] || esc(g.name);
 const range = (p) => { const m = String(p).match(/\d+/g).map(Number); return [m[0], m[m.length - 1]]; };
 const PLAYABLE = new Set(ORDER);
@@ -1493,7 +1493,12 @@ async function moveCpuCursor(name, targets, current, f = 1, origin = null) {
 }
 function sfxClick() { if (!S.set.sound || !S.set.hover || !AX || !transientAudio.allowed()) return; try { const t = AX.currentTime, o = transientAudio.track(AX.createOscillator()), g = AX.createGain(); o.type = 'square'; o.frequency.setValueAtTime(2200, t); o.frequency.exponentialRampToValueAtTime(1400, t + 0.012); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035 * S.set.master / 100 * S.set.sfxVol / 100 + 0.0002, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03); o.connect(g); g.connect(AX.destination); o.start(t); o.stop(t + 0.04); } catch (e) {} }
 const hideCursor = () => { const c = $('#cpuCur'); if (c) c.remove(); document.querySelectorAll('.aimring').forEach((e) => e.remove()); };
-const rcurHtml = (id, name, color, turn) => `<div class="rcur ${turn ? 'turn' : ''}" id="${id}" style="--cc:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l15 8.500-6.500 1.800L9.500 20z" fill="${color}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span class="tag"><i>${esc(name[0])}</i>${esc(name)}</span></div>`;
+const SAFE_RCUR_COLOR_RE = /^(?:#[0-9A-Fa-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([0-9.,%\s/]+\)|var\(--[A-Za-z0-9_-]+\)|[A-Za-z]+)$/;
+const rcurHtml = (id, name, color, turn) => {
+  const col = SAFE_RCUR_COLOR_RE.test(String(color || '')) ? color : '#3F78C4';
+  const nm = String(name || 'プレイヤー');
+  return `<div class="rcur ${turn ? 'turn' : ''}" id="${esc(id)}" style="--cc:${col}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l15 8.500-6.500 1.800L9.500 20z" fill="${col}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span class="tag"><i>${esc([...nm][0] || '?')}</i>${esc(nm)}</span></div>`;
+};
 
 // ---------------------------------------------------------------- 成績
 function records() {
@@ -1972,10 +1977,12 @@ function openCrop(src, pos) {
 }
 function cropModal() {
   const C = S.crop, ic = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const safeSrc = typeof C?.src === 'string' && C.src.length < 2000000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(C.src) ? C.src : '';
+  const safeZ = Number.isFinite(Number(C?.z)) ? Math.max(1, Math.min(5, Number(C.z))) : 1;
   return `<div class="modal"><button class="mback" data-cropno aria-label="閉じる"></button><div class="mbox cropbox" role="dialog" aria-label="写真の大きさと位置">
     <div class="mhd"><h3>写真の大きさと位置</h3></div>
-    <div class="cropbody"><div class="cropstage" id="cropStage"><img id="cropImg" src="${C.src}" alt="" draggable="false"><i class="cropring"></i></div>
-      <div class="cropzoom">${ic('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M16.5 16.5L21 21"/>')}<input type="range" id="cropZoom" min="1" max="5" step="0.01" value="${C.z}" aria-label="大きさ">${ic('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16.5 16.5L21 21"/>')}</div></div>
+    <div class="cropbody"><div class="cropstage" id="cropStage"><img id="cropImg" src="${safeSrc}" alt="" draggable="false"><i class="cropring"></i></div>
+      <div class="cropzoom">${ic('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M16.5 16.5L21 21"/>')}<input type="range" id="cropZoom" min="1" max="5" step="0.01" value="${safeZ}" aria-label="大きさ">${ic('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16.5 16.5L21 21"/>')}</div></div>
     <div class="cropops"><button class="btn" data-cropno>やめる</button><button class="btn gold" data-cropok>決める</button></div></div></div>`;
 }
 function cropApply() {
