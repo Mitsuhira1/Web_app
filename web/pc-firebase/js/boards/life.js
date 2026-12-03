@@ -195,8 +195,12 @@
     const fmt = (v) => '$' + Number(v).toLocaleString();
     const nm = (t) => E(String(t).replace(/\[(\d)]/g, (_, i) => A.name(+i)));
     // 席の一覧: 持ち物はいつも同じ並び・枠つき
-    A.strip(b.players.map((p, i) => `<div class="pl lpl ${i === b.turn && b.phase !== 9 ? 'turn' : ''}"><span class="dot" style="background:${COLS[i]}"></span><span class="who"><span class="nm">${E(A.name(i))}${p.finish ? `<i class="lfin">${p.finish}着</i>` : ''}</span>
-      <span class="ljob2"><i>職業</i><b>${E(p.job)}</b></span><span class="lchips"><span class="lc"><i class="ic-t"></i>券<b>${p.tickets}</b></span><span class="lc"><i class="ic-c"></i>子<b>${Math.max(0, p.children)}</b></span><span class="lc ${p.loans ? 'warn' : ''}"><i class="ic-l"></i>手形<b>${p.loans}</b></span></span></span><span class="num lmoney">${fmt(p.money)}${p.salary ? `<small>給料 ${fmt(p.salary)}</small>` : ''}</span></div>`).join(''));
+    // 席の札の所持金などは、ルーレットとコマの動きが終わってから変える(前は回した瞬間に新しい額が出て、結果が先に見えた 2026-12-03 レビュー)
+    const stripOf = (PL, TURN, PHASE) => PL.map((p, i) => `<div class="pl lpl ${i === TURN && PHASE !== 9 ? 'turn' : ''}"><span class="dot" style="background:${COLS[i]}"></span><span class="who"><span class="nm">${E(A.name(i))}${p.finish ? `<i class="lfin">${p.finish}着</i>` : ''}</span>
+      <span class="ljob2"><i>職業</i><b>${E(p.job)}</b></span><span class="lchips"><span class="lc"><i class="ic-t"></i>券<b>${p.tickets}</b></span><span class="lc"><i class="ic-c"></i>子<b>${Math.max(0, p.children)}</b></span><span class="lc ${p.loans ? 'warn' : ''}"><i class="ic-l"></i>手形<b>${p.loans}</b></span></span></span><span class="num lmoney">${fmt(p.money)}${p.salary ? `<small>給料 ${fmt(p.salary)}</small>` : ''}</span></div>`).join('');
+    const spinNow = !!(seen && b.spins !== seen.spins && b.lastSpin > 0 && seen.players);
+    clearTimeout(life.stripT);
+    A.strip(spinNow ? stripOf(seen.players, seen.turn, seen.phase) : stripOf(b.players, b.turn, b.phase));
     const spinMove = b.guessing ? (guess ? 200 + guess : -1) : 0, canSpin = A.view.human && spinMove >= 0 && A.view.legal.includes(spinMove);
     const cpuSpin = !A.view.human && b.canSpin;
     // 右の欄: ボタン 2 つと、大きなルーレット
@@ -290,7 +294,11 @@
     const me0 = b.players[b.turn];
     if (view.follow !== b.turn && me0) { view.follow = b.turn; const [x, y] = me0.village ? sc.village : P(me0.pos); centerOn(el, inner, W, H, x, y, true); }
     // ルーレットが回って、駒が 1 マスずつ進む。止まったマスを真ん中に大きく出す
-    const s0 = seen; seen = { spins: b.spins, pos: b.players.map((p) => p.pos) };
+    const s0 = seen; seen = { spins: b.spins, pos: b.players.map((p) => p.pos), players: JSON.parse(JSON.stringify(b.players)), turn: b.turn, phase: b.phase };
+    // 家の取りかえ(ハプニング)は、だれとだれの家が入れ替わったかを知らせる(前は家の札が変わるだけで気づけなかった 2026-12-03 レビュー)
+    const sw = [];
+    if (s0 && s0.players) { const pr = s0.players; b.players.forEach((p, i) => { const j = pr.findIndex((q, k) => k !== i && q && pr[i] && (q.house || '') !== (pr[i].house || '') && (q.house || '') === (p.house || '') && (pr[i].house || '') === (b.players[k]?.house || '')); if (j > i) sw.push([i, j]); }); }
+    const houseNote = (list, ms) => { if (!list.length || typeof toast !== 'function') return; const hd = A.handle; setTimeout(() => { if (A.handle !== hd) return; for (const [i, j] of list) toast({ w: 'お知らせ', t: `${A.name(i)}と${A.name(j)}が家を取りかえました` }); }, ms); };
     if (s0 && b.spins !== s0.spins && b.lastSpin > 0) {
       const wr = document.querySelector('#sidenote .wr'), dur = 1500 * A.speed;
       const lc = document.getElementById('lcard'); if (lc) { lc.hidden = true; }
@@ -316,8 +324,10 @@
           stopState = { html, start: performance.now() + dur + walk, ms: 6000, h: A.handle }; stopMs = 6000; }
       }
       { const lc = document.getElementById('lcard'); if (lc) setTimeout(() => { if (lc.isConnected) lc.hidden = false; }, dur + walk + 100); }
+      houseNote(sw, (dur + walk) / A.speed + 200);
+      { const hd = A.handle, html = stripOf(b.players, b.turn, b.phase); life.stripT = setTimeout(() => { if (A.handle === hd && document.querySelector('#strip .lpl')) A.strip(html); }, (dur + walk) / A.speed + 100); }
       A.anim(dur / A.speed + walk / A.speed + 300 + stopMs); A.land(-1);
-    } else A.land(-1);
+    } else { A.land(-1); houseNote(sw, 0); }
   }
   window.RENDER.life = life;
 })();

@@ -661,6 +661,14 @@ function playMoveSound(m) {
   const r = moveSound(cur.id === 'solitaire' && view?.board?.variant === 'spider' ? 'spider' : cur.id, m); if (r) sfx.play(r[0], r[1] || {});
 }
 const setStatus = (t) => { const e = $('#status'); if (e) e.textContent = t || ''; };
+// 自分の手の動き(ルーレット・コマの移動など)が終わる前に「○○ が考えています」に変えない(人生すごろくで結果が先に見えた 2026-12-03)
+let statusTimer = 0;
+function updateStatus() {
+  clearTimeout(statusTimer);
+  const st = statusText(), wait = animUntil - performance.now();
+  if (wait > 0 && /考えています$/.test(st)) { const my = token; statusTimer = setTimeout(() => { if (my === token && S.screen === 'play' && view) setStatus(statusText()); }, wait); }
+  else setStatus(st);
+}
 function statusText() {
   const b = view.board;
   if (b?.kind === 'roulette' && $('.rq-layout.is-spinning')) return 'スピン中…';
@@ -789,7 +797,7 @@ function drawPlay(force) {
   const omBtn = $('.side [data-oomembers]');
   if (omBtn && ost && ost.members) omBtn.textContent = `メンバー (${ost.members.length})`;
   const manualReady = $('#boardwrap .twelve-scene, #boardwrap .rq-layout')?.dataset.ready;
-  if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { setStatus(statusText()); drawClock(); return; }
+  if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { updateStatus(); drawClock(); return; }
   drawnView = view;
   $('#acts').innerHTML = ''; $('#strip').innerHTML = '';
   landMs = 0; boardKey = null; sideCustom = false; { const n = $('#sidenote'); if (n) { n.classList.remove('custom'); n.onclick = null; } }
@@ -800,7 +808,8 @@ function drawPlay(force) {
   }
   if (pendSnd != null) { const m = pendSnd; pendSnd = null; if (landMs >= 0) { if (landMs > 0) transientAudio.later(() => playMoveSound(m), landMs * SPEED()); else playMoveSound(m); } }
   if (dealPending) { dealPending = 0; dealIntro(); }
-  setStatus(statusText());
+  // 自分の手の動き(ルーレット・コマの移動など)が終わる前に「○○ が考えています」に変えない(人生すごろくで結果が先に見えた 2026-12-03)
+  updateStatus();
   drawClock();
   const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = `<div class="kv"><span>手数</span><b class="num">${view.moves}</b></div>`;
 }
