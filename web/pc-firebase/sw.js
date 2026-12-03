@@ -1,5 +1,5 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261203-fixes20-1";
+const CACHE = "asobipcfb-20261203-bgtimers-1";
 const FILES = [
 "./css/twelve.css",
 "./css/falling.css",
@@ -58,6 +58,7 @@ const FILES = [
 "./assets/rules/uno_play.mp4",
 "./assets/rules/yacht_roll.mp4",
 "./js/padconfig.js",
+"./js/bg-timers.js",
 "./js/modal-pause.js",
 "./js/gamepad.js",
 "./core/games/chinchiro.mjs",
