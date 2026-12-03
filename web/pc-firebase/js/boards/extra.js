@@ -361,26 +361,30 @@
       return k === 0 ? [...root.querySelectorAll('.mjhand > .mjt')] : [...root.querySelectorAll(`.mjseat.s${k} .ohand > .mjt`)];
     };
     const rot = (p) => [0, 90, 180, -90][(p - me + 4) % 4] * Math.PI / 180; // 席の箱を回した角度(s1 は -90° 回っているので、画面の向きを戻す角度)
-    const MIX = 700, STEP = 190;
+    // 1 周ごとに 4 人分をまとめて、さっと配る(1 枚ずつ順に待たせない。ユーザーの指示 2026-12-03)
+    const MIX = 450, ROUND = 240, SEAT = 45;
     A.sfx('MJ_MIX', 0, { volume: .8 });
-    let step = 0, last = 0;
-    const fly = (els, p) => {
-      const at = MIX + step * STEP, a = rot(p), cs = Math.cos(a), sn = Math.sin(a);
+    let last = 0;
+    const fly = (els, p, at) => {
+      const a = rot(p), cs = Math.cos(a), sn = Math.sin(a);
       els.forEach((e, i) => {
         if (!e) return;
         const r = e.getBoundingClientRect(), dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
         // 回した箱の中の牌は、箱の向きの座標で動かす
         const lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;
         e.animate([{ transform: `translate(${lx}px,${ly}px) scale(.55)`, opacity: 0 }, { transform: `translate(${lx}px,${ly}px) scale(.55)`, opacity: 1, offset: .08 }, { transform: 'none', opacity: 1 }],
-          { duration: 280 * A.speed, delay: (at + i * 30) * A.speed, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+          { duration: 200 * A.speed, delay: (at + i * 12) * A.speed, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
       });
-      A.sfx('MJ', at + 200, { volume: .55, rate: .95 + (step % 4) * .04 });
-      last = at + 300 + els.length * 30; step++;
+      last = Math.max(last, at + 220 + els.length * 12);
     };
     const seats = [0, 1, 2, 3].map((i) => (b.dealer + i) % 4), list = seats.map((p) => tilesOf(p));
-    for (let r = 0; r < 3; r++) seats.forEach((p, i) => fly(list[i].slice(r * 4, r * 4 + 4), p));
-    seats.forEach((p, i) => fly([list[i][12]], p));
-    if (list[0].length > 13) fly(list[0].slice(13), seats[0]);
+    for (let r = 0; r < 4; r++) {
+      const at = MIX + r * ROUND;
+      seats.forEach((p, i) => fly(r < 3 ? list[i].slice(r * 4, r * 4 + 4) : [list[i][12]], p, at + i * SEAT));
+      A.sfx('MJ', at + 140, { volume: .6, rate: .96 + r * .03 });
+      A.sfx('MJ', at + 140 + 2 * SEAT, { volume: .45, rate: 1.02 + r * .03 });
+    }
+    if (list[0].length > 13) { const at = MIX + 4 * ROUND; fly(list[0].slice(13), seats[0], at); A.sfx('MJ', at + 150, { volume: .5 }); }
     root.classList.add('mjdealing');
     setTimeout(() => root.classList.remove('mjdealing'), last * A.speed);
     A.anim(last + 150);
