@@ -96,7 +96,8 @@ const munageGame = (() => {
   }
 
   // 音はこのゲームだけで停止できる。スキップ・退出・非表示時に残さない。
-  const snd = window.MunageAudio.create();
+  // 音は前の版に戻した(js/munage-oldsnd.js。2026-12-03 ユーザー指示)。新しい音 MunageAudio(munage-audio.js)は読み込まない
+  const snd = window.MunageOldSound.create();
 
   // ---- 規則と進行(坊主めくりと同じく boardMatch の上で動く) ----
   const shuffleIdx = n => { const r = crypto.getRandomValues(new Uint32Array(1))[0]; return r % n; };
@@ -132,7 +133,15 @@ const munageGame = (() => {
     if (board.dataset.mood === mode) return;
     board.dataset.mood = mode;
     const face = board.querySelector('.mg-head');
-    if (face) face.outerHTML = art.head(mode);
+    if (!face) return;
+    // 表情は、新しい顔を重ねて少しずつ入れ替える(前は 1 フレームで差し替わり、ほっとした顔から戻る時に不自然だった 2026-12-03)
+    face.insertAdjacentHTML('afterend', art.head(mode));
+    const next = face.nextElementSibling;
+    if (!next || typeof face.animate !== 'function' || S.set.reduce) { face.remove(); return; }
+    face.classList.remove('mg-head'); face.classList.add('mg-head-out');
+    const ms = 260;
+    next.animate([{opacity: 0}, {opacity: 1}], {duration: ms, easing: 'ease-out'});
+    face.animate([{opacity: 1}, {opacity: 0}], {duration: ms, easing: 'ease-in', fill: 'forwards'}).onfinish = () => face.remove();
   }
   let prefs = {cpu: 2, first: 'player', buttons: 24, rule: 'lose', mode: 'cpu', humans: 2, passCpu: 0, names: [], ...store.get('munageSetup', {})};
   if (!Array.isArray(prefs.names)) prefs.names = [];

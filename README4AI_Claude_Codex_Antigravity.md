@@ -56,6 +56,11 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-03 / Claude / アプリ名の 49 を直す・胸毛の音を前の物に戻す・ほっとした顔から戻る動き
+- アプリ名: `index.html` の title と `manifest.webmanifest` が「あそび箱49」のままだった → 59。`tools/sync_app_name.cjs`(ORDER の数に合わせる。`--check` で確かめるだけ)を作り、公開の作業(`.github/workflows/pages.yml`)でもアップロード前に実行して、ずれないようにした。`web/pc`・`web/lite` などの古い版の「あそび箱30」は別のアプリなので触っていない。
+- 胸毛: ユーザー「アニメーションはストラの作ったものに差し替えた。音は前に戻して」→ 演出(`munage-scene.js`・`munage-art.js`)はそのまま、音だけ 2026-12-02 までの Web Audio の音に戻した(`js/munage-oldsnd.js`。新しい演出の合図 press・safe・heart・shock・fuse・launch・flight・chime・win・lose を前の音に当てる)。`munage-audio.js` と `audio/munage-bank.wav` は読み込まない(ファイルは残した。`sw.js` からは外した)。
+- 胸毛: ほっとした顔から戻る時に 1 フレームで戻っていた → ほっとした動き(`mnExhale`・`mnRelief`)を最後に 0 へ戻して終わるようにし、顔の差し替えは新旧を 0.26 秒重ねて入れ替える(`munage.js` の `setMood`)。CACHE は `asobipcfb-20261203-munage-oldsnd-1`。
+
 ### 2026-12-03 / Codex / 胸毛の演出を公開ブランチへ統合
 
 - ユーザーの公開指示に対応。導火線の接続まで含む承認済み演出を最新公開版へ統合。上流の手番ごとの交代、CPU設定、他ゲームの更新を保持。交代の合図は新しい演出用時計へ接続。

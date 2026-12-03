@@ -83,7 +83,7 @@ window.MunageScene = (() => {
     </svg><button type="button" class="mf-skip" aria-label="演出をスキップ">スキップ</button>`;
   }
   function play({cannon='',defs='',loser='',win=false,pace=1,onEnd=()=>{}}={}){
-    const audio=window.MunageAudio.create(),el=document.createElement('div');
+    const audio=window.MunageOldSound.create(),el=document.createElement('div');
     el.className='mn-film';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',`${loser}がおっさんを飛ばした`);
     const previousFocus=document.activeElement,inertBefore=new Map();
     let width=innerWidth,height=innerHeight,frame=0,stopped=false,nextCue=0,last=0,started=0,refs;

@@ -60,7 +60,8 @@
 @keyframes mnGlance { 0%,25%,100% { transform:translateX(0); } 40%,70% { transform:translateX(-8px); } }
 @keyframes mnNervous { 0%,100% { transform:translate(0,0); } 35% { transform:translate(-1px,-2px); } 70% { transform:translate(1px,-1px); } }
 @keyframes mnPanic { 0%,100% { transform:translate(0,0); } 25% { transform:translate(-1.3px,-1px); } 50% { transform:translate(.8px,0); } 75% { transform:translate(-.5px,-2px); } }
-@keyframes mnExhale { 0% { transform:translateY(-3px); } 75%,100% { transform:translateY(2px); } }
-@keyframes mnRelief { 0% { transform:rotate(-2deg); } 75%,100% { transform:rotate(2deg); } }
+/* ほっとした動きは、最後に元の位置(0)へ戻して終わる。前は傾いたまま止まり、表情が戻る瞬間に体と首が 1 フレームで跳ねた(2026-12-03 ユーザー指摘) */
+@keyframes mnExhale { 0% { transform:translateY(-3px); } 40% { transform:translateY(2px); } 100% { transform:translateY(0); } }
+@keyframes mnRelief { 0% { transform:rotate(-2deg); } 40% { transform:rotate(2deg); } 100% { transform:rotate(0); } }
 .reduce .mn-board .mn-man,.reduce .mn-board .mg-head,.reduce .mn-board .mg-pupil,.reduce .mn-board .mn-sweat { animation:none; }
 @media(prefers-reduced-motion:reduce){.mn-board .mn-man,.mn-board .mg-head,.mn-board .mg-pupil,.mn-board .mn-sweat { animation:none; }}
