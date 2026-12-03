@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>Oh, No! 札の作り直し案</title>
+<style>
+@font-face{font-family:"Zen Maru Gothic";font-weight:900;src:url(../../../web/pc-firebase/fonts/ZenMaruGothic-Black.woff2) format("woff2")}
+@font-face{font-family:"Dela Gothic One";src:url(../../../web/pc-firebase/fonts/DelaGothicOne.woff2) format("woff2")}
+body{margin:0;padding:24px 28px;background:#2a2620;color:#f4ead0;font-family:"Zen Maru Gothic",sans-serif}
+h1{font-size:22px;margin:0 0 4px}
+.plan{margin:22px 0 10px;padding:14px 18px;border-radius:14px;background:#38332b}
+.plan h2{margin:0 0 4px;font-size:19px}.plan p{margin:0 0 12px;font-size:13px;color:#d8ccb0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row svg{width:84px;height:122px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.gap{width:14px}
+</style></head><body>
+<h1>Oh, No! 札の作り直し案(3 案)</h1>
+<div style="font-size:13px;color:#d8ccb0">どの案も、UNO の特徴(斜めの白い楕円・角の小さな数字・4 色の四分割のワイルド・矢印 2 本のリバース・丸に斜線のスキップ)を使わない。並びは 数字(4 色)・スキップ・リバース・+2・ワイルド・+4・裏。</div>
+<div id="out"></div>
+<script>
+const COL=[['#D9433A','赤'],['#E9A928','黄'],['#2F9A5A','緑'],['#2E68C8','青']];
+const W=(inner,bg='#fff')=>`<svg viewBox="0 0 60 87"><rect width="60" height="87" rx="6" fill="${bg}"/>${inner}</svg>`;
+const T=(x,y,s,t,c,f='Zen Maru Gothic',extra='')=>`<text x="${x}" y="${y}" font-size="${s}" font-family="${f}" font-weight="900" text-anchor="middle" fill="${c}" ${extra}>${t}</text>`;
+// ---- 色ごとの印(案A)
+const MOTIF=[ // 炎・星・葉・しずく
+ (x,y,s,c)=>`<path d="M${x} ${y-s}C${x+s*.9} ${y-s*.2} ${x+s*.7} ${y+s*.8} ${x} ${y+s*.8}C${x-s*.7} ${y+s*.8} ${x-s*.9} ${y-s*.1} ${x-s*.2} ${y-s*.5}C${x-s*.1} ${y-s*.1} ${x+s*.1} ${y} ${x} ${y-s}Z" fill="${c}"/>`,
+ (x,y,s,c)=>{let d='';for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?s*.45:s;d+=(i?'L':'M')+(x+Math.cos(a)*r).toFixed(1)+' '+(y+Math.sin(a)*r).toFixed(1);}return `<path d="${d}Z" fill="${c}"/>`;},
+ (x,y,s,c)=>`<path d="M${x-s*.8} ${y+s*.8}C${x-s*.9} ${y-s*.4} ${x+s*.2} ${y-s} ${x+s*.9} ${y-s*.9}C${x+s} ${y} ${x+s*.2} ${y+s*.9} ${x-s*.8} ${y+s*.8}Z" fill="${c}"/><path d="M${x-s*.7} ${y+s*.7}L${x+s*.5} ${y-s*.5}" stroke="#fff" stroke-width="${s*.12}"/>`,
+ (x,y,s,c)=>`<path d="M${x} ${y-s}C${x+s*.3} ${y-s*.4} ${x+s*.75} ${y} ${x+s*.75} ${y+s*.35}A${s*.75} ${s*.75} 0 0 1 ${x-s*.75} ${y+s*.35}C${x-s*.75} ${y} ${x-s*.3} ${y-s*.4} ${x} ${y-s}Z" fill="${c}"/>`];
+const symA={skip:(x,y,s,c)=>`<rect x="${x-s*.55}" y="${y-s*.6}" width="${s*.3}" height="${s*1.2}" rx="${s*.08}" fill="${c}"/><rect x="${x+s*.25}" y="${y-s*.6}" width="${s*.3}" height="${s*1.2}" rx="${s*.08}" fill="${c}"/>`,
+ rev:(x,y,s,c)=>`<path d="M${x-s*.55} ${y+s*.55}V${y-s*.1}A${s*.45} ${s*.45} 0 0 1 ${x+s*.35} ${y-s*.1}V${y+s*.15}" fill="none" stroke="${c}" stroke-width="${s*.2}" stroke-linecap="round"/><path d="M${x+s*.05} ${y+s*.05}L${x+s*.35} ${y+s*.55}L${x+s*.65} ${y+s*.05}Z" fill="${c}"/>`,
+ d2:(x,y,s,c)=>T(x,y+s*.36,s,'+2',c)};
+function planA(){ // 色の札+色ごとの印。数字は真ん中の丸い窓に大きく。角は印だけ
+  const card=(ci,mid,corner=true)=>{const [c]=COL[ci];return W(`<rect x="3" y="3" width="54" height="81" rx="4.5" fill="${c}"/><rect x="9" y="17" width="42" height="53" rx="21" fill="#fff8ec"/>${mid}${corner?MOTIF[ci](11.5,11.5,5,'#fff')+`<g transform="rotate(180 30 43.5)">${MOTIF[ci](11.5,11.5,5,'#fff')}</g>`:''}`);};
+  const num=(ci,n)=>card(ci,MOTIF[ci](30,30,5,COL[ci][0])+T(30,61,26,n,'#2b2520'));
+  const sym=(ci,k)=>card(ci,MOTIF[ci](30,30,5,COL[ci][0])+symA[k](30,50,18,'#2b2520'));
+  const wild=(t)=>W(`<rect x="3" y="3" width="54" height="81" rx="4.5" fill="#2b2520"/><rect x="9" y="17" width="42" height="53" rx="21" fill="#fff8ec"/>${t?MOTIF.map((m,i)=>m([21,39,21,39][i],[27,27,61,61][i],4.5,COL[i][0])).join('')+T(30,50,16,t,'#2b2520'):MOTIF.map((m,i)=>m(19+(i%2)*22,30+Math.floor(i/2)*22,6,COL[i][0])).join('')}`);
+  const back=W(`<rect x="3" y="3" width="54" height="81" rx="4.5" fill="#2b2520"/>${MOTIF.map((m,i)=>m(18+(i%2)*24,24+Math.floor(i/2)*40,7,COL[i][0])).join('')}${T(30,49,10,'Oh,No!','#fff8ec')}`);
+  return [...COL.map((_,i)=>num(i,[3,7,0,9][i])),'gap',sym(0,'skip'),sym(1,'rev'),sym(2,'d2'),wild(''),wild('+4'),back];
+}
+function planB(){ // 生成りの紙に色の帯。和の字(とばし・もどし)で記号を文字にする
+  const card=(ci,mid)=>{const [c]=COL[ci];return W(`<rect x="3" y="3" width="54" height="13" rx="3" fill="${c}"/><rect x="3" y="71" width="54" height="13" rx="3" fill="${c}"/>${mid}`,'#f6ecd6');};
+  const num=(ci,n)=>card(ci,T(30,58,34,n,COL[ci][0],'Dela Gothic One')+T(10,13,8,n,'#fff')+T(50,82,8,n,'#fff'));
+  const word=(ci,w,s=13)=>card(ci,`<text x="30" y="${50-((w.length-1)*s)/2+s*.35}" font-size="${s}" font-family="Zen Maru Gothic" font-weight="900" fill="${COL[ci][0]}" text-anchor="middle" style="writing-mode:vertical-rl">${w}</text>`);
+  const vtext=(ci,w,s)=>card(ci,[...w].map((ch,k)=>T(30,32+k*(s+1),s,ch,COL[ci][0])).join(''));
+  const wild=(t)=>W(`${COL.map(([c],i)=>`<rect x="${3+i*13.5}" y="3" width="13.5" height="13" fill="${c}"/><rect x="${3+i*13.5}" y="71" width="13.5" height="13" fill="${c}"/>`).join('')}${T(30,t?44:50,t?12:13,'いろ','#2b2520')}${t?T(30,62,15,t,'#2b2520','Dela Gothic One'):T(30,63,13,'かえ','#2b2520')}`,'#f6ecd6');
+  const back=W(`<rect x="3" y="3" width="54" height="81" rx="4" fill="#7d2b25"/><rect x="7" y="7" width="46" height="73" rx="3" fill="none" stroke="#e8c98a" stroke-width="1.2"/>${T(30,40,11,'Oh,','#e8c98a')}${T(30,55,11,'No!','#e8c98a')}`);
+  return [...COL.map((_,i)=>num(i,[3,7,0,9][i])),'gap',vtext(0,'とばし',12),vtext(1,'もどし',12),card(2,T(30,55,24,'+2',COL[2][0],'Dela Gothic One')),wild(''),wild('+4'),back];
+}
+function planC(){ // 白い札に色の大きな丸。数字は丸の中に白抜き。ワイルドは虹の輪
+  const card=(ci,mid)=>W(`<rect x="2.5" y="2.5" width="55" height="82" rx="5" fill="none" stroke="${COL[ci][0]}" stroke-width="2"/><circle cx="30" cy="43.5" r="21" fill="${COL[ci][0]}"/>${mid}<circle cx="10" cy="10" r="4" fill="${COL[ci][0]}"/><circle cx="50" cy="77" r="4" fill="${COL[ci][0]}"/>`);
+  const num=(ci,n)=>card(ci,T(30,54,28,n,'#fff'));
+  const icon={skip:`<path d="M20 43.5H40" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M34 36L42 43.5L34 51" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="43.5" r="3" fill="#fff"/>`,
+    rev:`<path d="M38 36H24a7.5 7.5 0 0 0 0 15h4" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M35 30L41 36L35 42" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    d2:T(30,52,22,'+2','#fff')};
+  // ワイルドは 4 色の小さな丸を菱形に置く(輪にすると、ほかの有名なロゴに似て見えた)
+  const ring=`<circle cx="30" cy="43.5" r="21" fill="#2b2520"/>${COL.map(([c],i)=>`<circle cx="${30+[0,10,0,-10][i]}" cy="${43.5+[-10,0,10,0][i]}" r="6.5" fill="${c}"/>`).join('')}`;
+  const wild=(t)=>W(`<rect x="2.5" y="2.5" width="55" height="82" rx="5" fill="none" stroke="#2b2520" stroke-width="2"/>${ring}${t?`<circle cx="30" cy="43.5" r="9" fill="#fff"/>`+T(30,48,11,t,'#2b2520'):''}`);
+  const back=W(`<rect x="2.5" y="2.5" width="55" height="82" rx="5" fill="#2b2520"/>${ring}${T(30,78,8,'Oh,No!','#fff8ec')}`);
+  return [...COL.map((_,i)=>num(i,[3,7,0,9][i])),'gap',card(0,icon.skip),card(1,icon.rev),card(2,icon.d2),wild(''),wild('+4'),back];
+}
+const plans=[['案A: 色ごとの印','色の札に、色ごとの印(赤=炎・黄=星・緑=葉・青=しずく)。数字は縦長の窓に大きく。角は数字ではなく印だけ。色が見分けにくい人にも、印で分かる。',planA],
+ ['案B: 和の札','生成りの紙に、上下の色の帯。数字は太い字で色付き。記号は字で「とばし」「もどし」。ワイルドは4色の帯と「いろかえ」。',planB],
+ ['案C: 丸い印','白い札に、色の大きな丸。数字は丸の中に白抜き。記号は「先へ飛ぶ矢印」「戻る矢印」。ワイルドは4色の小さな丸。',planC]];
+document.getElementById('out').innerHTML=plans.map(([t,d,f])=>`<div class="plan"><h2>${t}</h2><p>${d}</p><div class="row">${f().map(x=>x==='gap'?'<span class="gap"></span>':x).join('')}</div></div>`).join('');
+</script></body></html>
