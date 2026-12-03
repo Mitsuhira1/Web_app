@@ -163,7 +163,7 @@
       const fresh = old && !old[i] && i === b.last;
       discs += `<span class="c4d ${col(v)} ${fresh ? 'fresh' : ''} ${win.has(i) ? 'win' : ''}" data-ci="${i}" data-r="${dr}" style="left:${c * 100 / 7}%;top:${dr * 100 / 6}%"></span>`;
     });
-    const top = Array.from({ length: 7 }, (_, c) => `<div class="c4slot" data-col="${c}">${legal.has(c) ? `<span class="c4d ${turnCol} hov"></span>` : ''}</div>`).join('');
+    const top = Array.from({ length: 7 }, (_, c) => `<div class="c4slot${c4pre === c ? ' pre' : ''}" data-col="${c}">${legal.has(c) ? `<span class="c4d ${turnCol} hov"></span>` : ''}</div>`).join('');
     const front = Array.from({ length: 42 }, (_, k) => { const dr = Math.floor(k / 7), c = k % 7, i = (5 - dr) * 7 + c; return `<button class="c4cell ${i === b.last ? 'lastc' : ''}" data-col="${c}" ${legal.has(c) && lowest(c) * 7 + c === i ? `data-land="${c}"` : ''} ${legal.has(c) ? '' : 'disabled'} aria-label="${c + 1}列"></button>`; }).join('');
     const ghostDiscs = Array.from({ length: 7 }, (_, c) => { if (!legal.has(c)) return ''; const r = lowest(c); return `<span class="c4d ${turnCol} c4gh" data-gc="${c}" style="left:${c * 100 / 7}%;top:${(5 - r) * 100 / 6}%"></span>`; }).join('');
     if (old && old.some((v, i) => v !== b.cells[i])) { A.anim(900); const fr = b.last >= 0 ? 5 - Math.floor(b.last / 7) : 3; A.land((430 + fr * 70) * 0.5); }
@@ -199,11 +199,13 @@
     if (winFill) winFill();
     const root = document.querySelector('#boardwrap .c4');
     if (root && A.view.human) {
-      const hov = (c) => { root.querySelectorAll('.c4slot.h,.c4cell.land,.c4gh.on').forEach((e) => e.classList.remove('h', 'land', 'on')); if (c == null || !legal.has(c)) return;
-        const sl = root.querySelector(`.c4slot[data-col="${c}"]`), ld = root.querySelector(`[data-land="${c}"]`), gh = root.querySelector(`[data-gc="${c}"]`); if (sl) sl.classList.add('h'); if (ld) ld.classList.add('land'); if (gh) gh.classList.add('on'); };
-      root.onmouseover = (e) => { const t = e.target.closest('[data-col]'); hov(t ? +t.dataset.col : c4pre); };
-      root.onmouseleave = () => hov(c4pre);
-      hov(c4pre);
+      // カーソルを合わせた列: 上に薄く浮かせる。クリックした列(仮置き): 普通の色で止めて置き、別の列をクリックするまで動かさない
+      const hov = (c) => { root.querySelectorAll('.c4slot.h').forEach((e) => e.classList.remove('h')); if (c == null || !legal.has(c) || c === c4pre) return;
+        const sl = root.querySelector(`.c4slot[data-col="${c}"]`); if (sl) sl.classList.add('h'); };
+      root.querySelectorAll('.c4cell.land').forEach((e) => e.classList.remove('land'));
+      if (c4pre != null) { const ld = root.querySelector(`[data-land="${c4pre}"]`); if (ld) ld.classList.add('land'); }
+      root.onmouseover = (e) => { const t = e.target.closest('[data-col]'); hov(t ? +t.dataset.col : null); };
+      root.onmouseleave = () => hov(null);
     }
     requestAnimationFrame(() => {
       const d = document.querySelector('.c4d.fresh'); if (!d) return;

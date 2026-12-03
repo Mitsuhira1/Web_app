@@ -443,7 +443,11 @@
     pcs += badges;
     // サイコロ(真ん中)。振れる時はクリックで振る
     const canRoll = legal.has(0), rolledNow = o && b.die > 0 && (o.die !== b.die || o.last !== b.last) && b.last === 0;
-    const die = `<g data-roll="1" class="${canRoll ? 'bgroll' : ''}"><rect x="${cm - 15}" y="${cm - 15}" width="30" height="30" rx="7" fill="rgba(255,253,247,.85)"/>${dieSvg(cm, cm, 20, b.die, { cls: 'ldie' })}</g>`;
+    // 次の人の番になっても、直前に出た目をそのまま(濃い色で)出しておく。まだ誰も振っていない時だけ薄い 5
+    const ld = prev.ludoDie && prev.ludoDie.h === A.handle ? prev.ludoDie : { h: A.handle, v: 0 };
+    if (b.die > 0) ld.v = b.die;
+    prev.ludoDie = ld;
+    const die = `<g data-roll="1" class="${canRoll ? 'bgroll' : ''}"><rect x="${cm - 15}" y="${cm - 15}" width="30" height="30" rx="7" fill="rgba(255,253,247,.85)"/>${dieSvg(cm, cm, 20, b.die || ld.v, { cls: 'ldie' })}</g>`;
     A.board(s + pcs + die + '</svg>', (e) => { if (e.roll != null && canRoll) return A.play(0); if (e.t != null && legal.has(+e.t)) A.play(+e.t); });
     A.acts([{ label: 'サイコロを振る', move: 0, enabled: canRoll }]);
     if (rolledNow) { shakeDice(A, '#boardwrap .ldie'); }

@@ -1015,8 +1015,9 @@ function seatCursorTo(seat, el) {
   const r0 = stage.getBoundingClientRect(), zoom = r0.width / stage.offsetWidth || 1, r = el.getBoundingClientRect();
   let c = document.getElementById('seatCur' + seat);
   if (!c) {
-    stage.insertAdjacentHTML('beforeend', rcurHtml('seatCur' + seat, seatName(seat), SEAT_COLORS[seat % SEAT_COLORS.length], true));
-    c = document.getElementById('seatCur' + seat); c.classList.add('seatcur');
+    const col = pieceCursorColor(seat) || SEAT_COLORS[seat % SEAT_COLORS.length];
+    stage.insertAdjacentHTML('beforeend', rcurHtml('seatCur' + seat, seatName(seat), col, true));
+    c = document.getElementById('seatCur' + seat); c.classList.add('seatcur'); c.classList.toggle('light', cursorColorIsLight(col));
     c.style.transform = `translate(${r0.width / 2 / zoom}px,${(r0.height + 20) / zoom}px)`; c.getBoundingClientRect();
   }
   clearTimeout(c._hide); c.style.opacity = '';
@@ -1101,12 +1102,27 @@ function startClock(my) {
     }
   }, 1000);
 }
+// 残り 5 秒から、自分の番なら画面の真ん中に大きな数字(1 秒ごとに縮みながら薄くなる)と、ふちの赤い光(Android 版と同じ)。盤の操作はじゃましない
+let countBigShown = 0;
+function countBig(n) {
+  const mine = view && view.human && !view.outcome && n >= 1 && n <= 5;
+  if (!mine) { countBigShown = 0; return; }
+  if (countBigShown === n) return;
+  countBigShown = n;
+  document.querySelectorAll('.cdbig').forEach((e) => e.remove());
+  const el = document.createElement('div');
+  el.className = 'cdbig' + (n <= 3 ? ' last' : '');
+  el.innerHTML = `<b>${n}</b>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 950);
+}
 function drawClock() {
   const bar = $('#countbar'), line = $('#cline'), track = line && line.parentElement; if (!bar) return;
   bar.classList.toggle('no-limit', !clock);
   if (track) track.classList.toggle('no-limit', !clock);
   if (!clock) { bar.innerHTML = '<span class="dimtxt">制限時間なし</span>'; line.style.width = '0'; return; }
   const hot = clock.left <= 5;
+  countBig(clock.left);
   bar.innerHTML = `残り <b class="num ${hot ? 'hot' : ''}">${clock.left}</b> 秒`;
   line.style.width = (clock.left / clock.total * 100) + '%'; line.classList.toggle('hot', hot);
 }
@@ -1447,8 +1463,9 @@ async function moveCpuCursor(name, targets, current, f = 1, origin = null) {
   const r0 = stage.getBoundingClientRect();
   let c = $('#cpuCur');
   const zoom = r0.width / stage.offsetWidth || 1;
+  const pcol = (S.screen === 'play' && view && pieceCursorColor(view.toMove)) || '#C8463C';
   if (!c) {
-    stage.insertAdjacentHTML('beforeend', rcurHtml('cpuCur', name, '#C8463C', true));
+    stage.insertAdjacentHTML('beforeend', rcurHtml('cpuCur', name, pcol, true));
     c = $('#cpuCur');
     const start = origin?.getBoundingClientRect();
     const x = start ? start.left + start.width/2 - r0.left : r0.width/2;
@@ -1456,6 +1473,7 @@ async function moveCpuCursor(name, targets, current, f = 1, origin = null) {
     c.style.transform = `translate(${x/zoom}px,${y/zoom}px)`;
     c.getBoundingClientRect();
   }
+  c.style.setProperty('--cc', pcol); c.querySelector('svg path')?.setAttribute('fill', pcol); c.classList.toggle('light', cursorColorIsLight(pcol));
   c.style.transitionDuration = Math.round(420 * f) + 'ms';
   // 設定・確認を開いている間(シングルプレイ)は、カーソルの動きも止まる(アニメーションは modal-pause.js が止める)
   const wait = async (ms) => { await new Promise((r) => setTimeout(r, ms)); while (modalPause() && current()) await new Promise((r) => setTimeout(r, 100)); };
@@ -1615,6 +1633,7 @@ let lastModal = null;
 let ddOpen = null;
 function ddClose(focusBtn) { const k = ddOpen; if (!k) return; ddOpen = null; const w = $(`.dd.open`); if (w) { w.classList.remove('open'); const l = w.querySelector('.ddlist'); if (l) l.remove(); const b = w.querySelector('.ddbtn'); b.setAttribute('aria-expanded', 'false'); if (focusBtn) b.focus({ preventScroll: true }); } }
 function render() {
+  if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
   if (lastScreen === 'play' && S.screen !== 'play' && cur?.id === 'roulette') {
     window.RENDER.roulette?.leave?.();
     animUntil = 0;

@@ -45,6 +45,26 @@ let hostSentLog = [];
 const isHostRoom = () => !!(ost && ost.role === 'host');
 const ONLINE_STAMPS = 16;
 const SEAT_COLORS = ['#C8463C', '#3F78C4', '#3E9B63', '#E0AE36', '#7A5AC0', '#5A3A22'];
+// 駒に色のあるゲームでは、対局の間だけ、プレイヤーのカーソルをその人の駒の色にする(ユーザーの指示 2026-12-03)。
+// 色は右の側板の名札の玉(.pl .dot)から読む(名札は席の順)。玉がグラデーションの時(リバーシ)は決めた色を使う
+const PIECE_CURSOR_GAMES = new Set(['reversi', 'connect4', 'ludo', 'gomoku', 'go', 'gogo', 'chinese', 'hex', 'checkers', 'chess', 'morris', 'backgammon', 'dots']);
+const PIECE_CURSOR_FIXED = { reversi: ['#1C1C1C', '#F6F2E8'] };
+function pieceCursorColor(seat) {
+  if (S.screen !== 'play' || !cur || !PIECE_CURSOR_GAMES.has(cur.id) || !(seat >= 0)) return null;
+  if (PIECE_CURSOR_FIXED[cur.id]) return PIECE_CURSOR_FIXED[cur.id][seat] || null;
+  const dot = document.querySelectorAll('#strip > .pl')[seat]?.querySelector('.dot');
+  if (!dot) return null;
+  const bg = getComputedStyle(dot).backgroundColor;
+  const m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+  if (!m || (m[4] != null && +m[4] < 0.5)) return null;
+  return '#' + [m[1], m[2], m[3]].map((v) => (+v).toString(16).padStart(2, '0')).join('');
+}
+// 白い駒の色のカーソルは、ふちと文字を濃くする
+function cursorColorIsLight(hex) {
+  const n = parseInt(String(hex).slice(1, 7), 16); if (!Number.isFinite(n)) return false;
+  const r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b > 200;
+}
 const currentRoomSettings = () => (fbState.roomId ? fbState.roomSettings : fbState.draftSettings) || DEFAULT_ROOM_SETTINGS;
 const isChatEnabled = () => !fbState.roomId || (fbState.roomSettings && fbState.roomSettings.chatEnabled !== false);
 
@@ -868,6 +888,22 @@ function noteAutoCpuChanges(next) {
     toast({ w: 'お知らせ', t: now ? `${name}がCPUに操作を任せました` : `${name}がCPUの操作を解除しました` });
   }
 }
+// 「CPUに操作を任せる」と「観戦モード」は、その対局の間だけ(ユーザーの指示 2026-12-03)。
+// 対局が終わった(結果が出た・対局の画面を出た)時に、自分の印を外す。観戦は毎回、始める前に選び直す
+let flagMatchLive = false;
+function clearMatchFlagsAtEnd() {
+  if (!online || !netApi || !netApi.uid || !fbState.roomId) { flagMatchLive = false; return; }
+  const playScr = /^(play|slidePlay|minePlay|extraPlay|wolfPlay|bunyoPlay|pakurisPlay)$/.test(S.screen);
+  const done = (S.screen === 'play' && view && view.outcome) || (S.screen !== 'play' && boardMatch.state && boardMatch.state.finish);
+  const live = playScr && !done;
+  if (flagMatchLive && !live) {
+    const p = fbState.players[netApi.uid], part = {};
+    if (p && p.autoCpu) part.autoCpu = false;
+    if (p && p.spectating) part.spectating = false;
+    if (Object.keys(part).length) { Object.assign(p, part); netApi.setPlayerFlags(part).catch(() => {}); }
+  }
+  flagMatchLive = live;
+}
 function toggleAutoCpu() {
   if (!netApi || !fbState.roomId || !netApi.uid || !online || !view || view.outcome || view.mine < 0) return;
   const p = fbState.players[netApi.uid];
@@ -1685,17 +1721,20 @@ function openSpectatorSelectSheet(g, total) {
     return `<button type="button" class="seat seat-btn spec-row${isSpec ? ' is-spec' : ''}" data-spec-slot="${m.slot}">
       <span class="spec-left">
         ${isMe ? meAv() : slotAvHtml(m.slot, m.name, i)}
-        <span class="nm">${esc(m.name)}${isMe ? '(あなた)' : ''}<small>${isH ? '<span class="badge host">ホスト</span>' : ''}${isSlotSpectating(m.slot) ? '<span class="badge spec">元々観戦</span>' : ''}</small></span>
+        <span class="nm">${esc(m.name)}${isMe ? '(あなた)' : ''}<small>${isH ? '<span class="badge host">ホスト</span>' : ''}</small></span>
       </span>
-      <span class="badge ${isSpec ? 'spec' : 'lobby'}">${isSpec ? '観戦者' : '対局する'}</span>
+      <span class="badge ${isSpec ? 'spec' : 'lobby'}">${isSpec ? '観戦' : '対局'}</span>
     </button>`;
   }).join('');
 
+  const needSpec = Math.max(0, members.length - total);
+  // 観戦にする人数はちょうど「人数 − 席の数」。説明の文は変えず、行は作り直さずに印だけ付け替える(押しても画面が動かない)。
   setTimeout(focusPrimary, 0);
   openSheet(`<div id="specSelectSheet">
-    <h2>観戦者を選んでください</h2>
-    <p id="specHint"></p>
+    <h2>観戦する人を選ぶ</h2>
+    <p class="spec-hint">「${esc(g.name)}」は ${total}人で遊びます。観戦する人を ${needSpec}人 選んでください。</p>
     <div class="seats spec-list" id="specList">${renderRows()}</div>
+    <div class="spec-count" id="specCount"></div>
     <div class="btns" style="margin-top:12px">
       <button type="button" class="btn" data-sheetback>キャンセル</button>
       <button type="button" class="btn primary" id="specStartGo">スタート</button>
@@ -1704,33 +1743,36 @@ function openSpectatorSelectSheet(g, total) {
 
   const syncUi = () => {
     const actN = activeCount();
-    const need = Math.max(0, actN - total);
-    const hint = $('#specHint');
-    if (hint) {
-      if (actN === 0) hint.textContent = `「${g.name}」の最大人数は ${total}人 です。対局する人を1人以上残してください。`;
-      else if (need > 0) hint.textContent = `「${g.name}」の最大人数（${total}人）より参加者が多いため、あと ${need}人 を観戦者にしてください。（現在 対局 ${actN}人 / 観戦 ${members.length - actN}人）`;
-      else hint.textContent = `対局 ${actN}人・観戦 ${members.length - actN}人 で開始できます。`;
-    }
-    const listEl = $('#specList');
-    if (listEl) {
-      listEl.innerHTML = renderRows();
-      listEl.querySelectorAll('[data-spec-slot]').forEach((b) => {
-        b.onclick = () => {
-          const sl = +b.dataset.specSlot;
-          if (selectedSpecs.has(sl)) selectedSpecs.delete(sl);
-          else selectedSpecs.add(sl);
-          syncUi();
-        };
-      });
-    }
+    const specN = members.length - actN;
+    const full = specN >= needSpec;
+    document.querySelectorAll('#specList [data-spec-slot]').forEach((b) => {
+      const isSpec = selectedSpecs.has(+b.dataset.specSlot);
+      b.classList.toggle('is-spec', isSpec);
+      b.classList.toggle('is-locked', !isSpec && full);
+      const bd = b.querySelector(':scope > .badge');
+      if (bd) { bd.className = 'badge ' + (isSpec ? 'spec' : 'lobby'); bd.textContent = isSpec ? '観戦' : '対局'; }
+    });
+    const cnt = $('#specCount');
+    if (cnt) cnt.textContent = `観戦 ${specN} / ${needSpec}人`;
     const goBtn = $('#specStartGo');
-    if (goBtn) goBtn.disabled = !(actN >= 1 && actN <= total);
+    if (goBtn) goBtn.disabled = actN !== total;
   };
+  // 最初から多く観戦になっている時は、後ろの人から対局に戻して人数を合わせる
+  for (const m of members.slice().reverse()) { if (members.length - activeCount() <= needSpec) break; selectedSpecs.delete(m.slot); }
+  document.querySelectorAll('#specList [data-spec-slot]').forEach((b) => {
+    b.onclick = () => {
+      const sl = +b.dataset.specSlot;
+      if (selectedSpecs.has(sl)) selectedSpecs.delete(sl);
+      else if (members.length - activeCount() < needSpec) selectedSpecs.add(sl);
+      else return;
+      syncUi();
+    };
+  });
   syncUi();
 
   $('#specStartGo').onclick = async () => {
     const actSlots = members.filter((m) => !selectedSpecs.has(m.slot)).map((m) => m.slot);
-    if (!actSlots.length || actSlots.length > total) return;
+    if (actSlots.length !== total) return;
     closeSheet();
     const spectatingByUid = {};
     for (const m of members) {
@@ -1837,6 +1879,7 @@ function onlineChanged() {
     return;
   }
   ost = nextOst;
+  clearMatchFlagsAtEnd();
   liveMemberNames(ost);
   syncReadyNames();   // 「もう一度」の準備できた人の一覧は、どの画面でもすぐ描き直す(対局の画面の結果の上でも)
   if (ost.closed) { const msg = ost.closed; leaveOnline('skip'); S.screen = 'room'; render(); return toast({ w: 'お知らせ', t: msg }); }
@@ -2320,7 +2363,7 @@ function startCursorLoop() {
       const id = 'rc_' + uid;
       seenIds.add(id);
       let el = document.getElementById(id);
-      const color = SEAT_COLORS[((slot || 0) % 6 + 6) % 6];
+      const color = pieceCursorColor(c.seat) || SEAT_COLORS[((slot || 0) % 6 + 6) % 6];
       const dispName = (member && member.name) || c.name || 'プレイヤー';
       if (!el) {
         hostEl.insertAdjacentHTML('beforeend', rcurHtml(id, dispName, color, true));
@@ -2329,6 +2372,7 @@ function startCursorLoop() {
       }
       if (el) {
         el.style.setProperty('--cc', color);
+        el.classList.toggle('light', cursorColorIsLight(color));
         const pathEl = el.querySelector('svg path');
         if (pathEl) pathEl.setAttribute('fill', color);
         const tagEl = el.querySelector('span');
