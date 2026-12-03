@@ -7,7 +7,9 @@ import { makeDeck, shuffle, cardRank, cardObj, withView } from './_utils.mjs';
  * - warCards: '1' (戦争時は1枚伏せて次で勝負・日本定番) / '3' (3枚伏せて4枚目で勝負・海外定番)
  * - twoBeatsAce: 'off' / 'on' (2がAにだけ勝つ下克上ルール)
  * - joker: 'off' (52枚) / 'on' (ジョーカー2枚入り54枚・最強)
- * - winCond: 'all' (相手の札をすべて奪ったら勝ち) / 'rounds26' (26戦・山1周で獲得枚数が多い方が勝ち)
+ * - winCond: 'all' (相手の札をすべて奪ったら勝ち) / 'rounds26' (山札を1周したら終わり。獲得した札の多い方が勝ち。
+ *   山札が尽きた時に決着していない戦争の札は、どちらの物にもしない。一般的な「1周勝負」と同じ。2026-12-03 ユーザー指示で、
+ *   前の「26戦で終わる・札が尽きた方の負け」から変えた。戦争があると 26 戦より前に山が尽きるため、判定と表示が食い違っていた)
  */
 export const WAR_SPEC = {
   id: 'war',
@@ -24,11 +26,11 @@ export const WAR_SPEC = {
     { key: 'warCards', label: '戦争(あいこ)の伏せ札', default: '1', group: 'local', hint: '日本式は1枚、海外式は3枚伏せます', values: [['1', '1枚伏せる'], ['3', '3枚伏せる']] },
     { key: 'twoBeatsAce', label: '2がAに勝つ', default: 'off', group: 'local', hint: '2対Aのときだけ2が勝つ下克上ルール', values: [['off', 'なし'], ['on', 'あり']] },
     { key: 'joker', label: 'ジョーカー', default: 'off', group: 'local', hint: '2枚追加(計54枚)・最強札', values: [['off', 'なし(52枚)'], ['on', 'あり(54枚)']] },
-    { key: 'winCond', label: '決着ルール', default: 'all', group: 'rule', hint: '「全取り」は長引く場合があります', values: [['all', '相手の札を全取り'], ['rounds26', '26戦の獲得枚数']] },
+    { key: 'winCond', label: '決着ルール', default: 'all', group: 'rule', hint: '「全取り」は長引く場合があります', values: [['all', '相手の札を全取り'], ['rounds26', '山1周の獲得枚数']] },
   ],
   sections: [
     ['概要と目的', '2人に同じ枚数ずつ裏向きに配り、せーので1枚ずつ表に出して数字の強さを比べます。強い方が場の札をすべて獲得します。'],
-    ['ローカルルール', '・Aの強さ(最強/最弱)\n・戦争の伏せ札(1枚/3枚)\n・2がAに勝つ(下克上)\n・ジョーカーあり(54枚)\n・決着ルール(全取り/26戦勝負)'],
+    ['ローカルルール', '・Aの強さ(最強/最弱)\n・戦争の伏せ札(1枚/3枚)\n・2がAに勝つ(下克上)\n・ジョーカーあり(54枚)\n・決着ルール(全取り/山1周の獲得枚数)'],
     ['戦争(あいこ)', '同じ強さの札が出たら「戦争」です。規定枚数を裏向きに伏せた後、次の1枚を表に出して勝った方が溜まった札を総取りします。'],
   ],
   makeRules(opts) {
@@ -129,8 +131,10 @@ export const WAR_SPEC = {
         let winner = -1;
         let reason = '';
 
-        // 0が引く前に両者リセット(前回の結果表示後)
-        if (p === 0 && nextFace[0] >= 0 && nextFace[1] >= 0 && !s.war) {
+        // 次の戦いの最初に引く人が、前回の表札を片付ける(前回の結果表示の後)。
+        // 前は先手が引く時だけ片付けていたので、後手が前の戦いに勝って先に引くと、先手の前の札と比べてすぐ勝負がつき、
+        // 後手だけが札を使い切っていた(2026-12-03。レビューの「判定と表示が食い違う」の元)
+        if (nextFace[0] >= 0 && nextFace[1] >= 0 && !s.war) {
           nextFace[0] = -1;
           nextFace[1] = -1;
           lastWinner = -1;
@@ -219,17 +223,22 @@ export const WAR_SPEC = {
             winner = 1; reason = '後手がすべての札を獲得しました';
           } else if (c1 === 0) {
             winner = 0; reason = '先手がすべての札を獲得しました';
-          } else if (winCond === 'rounds26' && battles >= 26) {
-            if (c0 > c1) { winner = 0; reason = `26戦終了 (${c0}枚対${c1}枚)`; }
-            else if (c1 > c0) { winner = 1; reason = `26戦終了 (${c0}枚対${c1}枚)`; }
-            else { winner = -1; reason = `26戦終了 (${c0}枚対${c0}枚で引き分け)`; }
+          } else if (winCond === 'rounds26' && (nextDecks[0].length === 0 || nextDecks[1].length === 0)) {
+            const w0 = nextWon[0].length, w1 = nextWon[1].length;
+            winner = w0 > w1 ? 0 : w1 > w0 ? 1 : -1;
+            reason = '山札を1周しました';
           } else if (battles >= 300) {
             // 無限ループ防止
             winner = c0 > c1 ? 0 : c1 > c0 ? 1 : -1;
             reason = `300戦到達 (${c0}枚対${c1}枚)`;
           }
-        } else if (nextDecks[nextTurn].length === 0 && (winCond !== 'all' || nextWon[nextTurn].length === 0)) {
-          // 戦争中に札切れ
+        } else if (winCond === 'rounds26' && nextDecks[nextTurn].length === 0) {
+          // 1周勝負で、戦争の途中で山札が尽きた(次に引く人の山札が無い): 決着していない戦争の札は数えず、獲得した札で決める
+          const w0 = nextWon[0].length, w1 = nextWon[1].length;
+          winner = w0 > w1 ? 0 : w1 > w0 ? 1 : -1;
+          reason = `決着していない戦争の札 ${nextPot.length} 枚は数えません`;
+        } else if (nextDecks[nextTurn].length === 0 && nextWon[nextTurn].length === 0) {
+          // 戦争中に札切れ(全取り)
           winner = 1 - nextTurn;
           reason = `${nextTurn === 0 ? '先手' : '後手'}の札が尽きました`;
         }
@@ -253,7 +262,10 @@ export const WAR_SPEC = {
         return s.reason ? { ys_1: s.winner, zs_1: s.reason } : null;
       },
       scores(s) {
-        return new Int32Array([s.decks[0].length + s.won[0].length, s.decks[1].length + s.won[1].length]);
+        // 1周勝負は獲得した札の枚数、全取りは持っている札(山札+獲得)の枚数
+        return winCond === 'rounds26'
+          ? new Int32Array([s.won[0].length, s.won[1].length])
+          : new Int32Array([s.decks[0].length + s.won[0].length, s.decks[1].length + s.won[1].length]);
       },
     };
   },

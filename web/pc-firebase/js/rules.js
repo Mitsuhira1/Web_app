@@ -44,7 +44,7 @@ const EXTRA_GAME_RULES = {
   ]
 };
 const EXTRA_SETUP_HINTS = {
-  war: {warCards:'同じ強さの札が出たときに伏せる枚数です。',winCond:'総取りか、26戦後の枚数で勝敗を決めます。'},
+  war: {warCards:'同じ強さの札が出たときに伏せる枚数です。',winCond:'総取りか、山札を1周した後の獲得枚数で勝敗を決めます。'},
   takoyaki: {wild:'どの絵札を好きな位置に置けるか選びます。',roundDown:'勝つたびに、次に表にする目標枚数を減らします。'},
   butanoshippo: {matchRule:'直前の札と一致したとき、場の札を引き取ります。',handPlay:'引き取った手札からも出せるようにします。'},
   oldmaid: {variant:'ジョーカー、抜いた1枚、♠Qから最後に残る札を選びます。',shuffleHand:'自分の手番に手札の並びを混ぜられます。'},
