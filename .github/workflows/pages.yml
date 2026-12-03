@@ -21,6 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # アプリ名「あそび箱N」の N をゲームの数に合わせてから公開する(index.html の title・manifest。ずれて 49 が残っていた)
+      - run: node tools/sync_app_name.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
