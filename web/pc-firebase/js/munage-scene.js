@@ -95,7 +95,12 @@ window.MunageScene = (() => {
       refs=Object.fromEntries(['shock','closeup','gasp','alert','fuse-shot','rope','burnt','fire','fire-rays','impact','impact-word','flight-shot','daylight','world','cannon','billow','launch-mask','launch-limit','tail','tail-core','flyer','twinkle','star-ring','kira','result','result-band'].map(k=>[k,q('.mf-'+k)]));
       refs.clouds=[...el.querySelectorAll('.mf-cloud')];refs.streaks=[...el.querySelectorAll('.mf-streak')];refs.blast=[...el.querySelectorAll('.mf-blast-puff')];refs.puffs=[...el.querySelectorAll('.mf-tail-puff')];
       refs.ropeLength=refs.rope.getTotalLength();
-      q('.mf-subtitle').textContent=`${[...loser].slice(0,22).join('')}の${win?'勝ち':'負け'}`;
+      // 最後のカットインは「○○の負け(勝ち)」。ボタンは最後には必ず押されるので「ゲームオーバー」は出さない(2026-12-03 ユーザー指示)。
+      // 字の大きさは、帯の幅(画面の 84%)に収まるように決める(前は「ゲームオーバー」が枠からはみ出していた)
+      const L=layout(width,height),title=`${[...loser].slice(0,12).join('')}の${win?'勝ち':'負け'}`,t=q('.mf-end-title');
+      const size=Math.min(L.w*.12,L.h*.16,L.w*.84/Math.max(3,[...title].length));
+      attrs(t,{'font-size':size,'stroke-width':size*.065,y:L.h*.5});t.textContent=title;
+      q('.mf-subtitle').textContent='';
     }
     function render(time){
       const s=sample(time,width,height),L=s.layout,k=L.scale,t=time/1000;
@@ -152,8 +157,9 @@ window.MunageScene = (() => {
         const u=smooth(span(time,6400,6610));refs['result-band'].setAttribute('transform',`translate(${(1-u)*-L.w*1.5} 0)`);
       }
     }
-    function stop() {
-      if(stopped)return;stopped=true;cancelAnimationFrame(frame);audio.stop();
+    // keepAudio: 最後まで見た時は、結果の音(負けのトロンボーン・勝ちのファンファーレ)を最後まで鳴らす(前は演出が終わる時に途中で切れた)
+    function stop(keepAudio=false) {
+      if(stopped)return;stopped=true;cancelAnimationFrame(frame);if(!keepAudio)audio.stop();
       window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('keydown',key,true);el.removeEventListener('click',click);
       el.remove();
@@ -161,7 +167,7 @@ window.MunageScene = (() => {
       inertBefore.clear();
       if(previousFocus?.isConnected && !document.hidden)previousFocus.focus({preventScroll:true});
     }
-    function finish(reason){if(stopped)return;stop();onEnd(reason);}
+    function finish(reason){if(stopped)return;stop(reason==='complete');onEnd(reason);}
     function visibility(){if(document.hidden)finish('hidden');}
     function resize(){width=innerWidth;height=innerHeight;build();render(last);q('.mf-skip')?.focus({preventScroll:true});}
     function key(e){

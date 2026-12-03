@@ -390,13 +390,18 @@ const munageGame = (() => {
       return;
     }
     const pace = typeof SPEED === 'function' ? SPEED() : 1;
-    busyUntil = performance.now() + window.MunageScene.DURATION * pace;
-    anime = window.MunageScene.play({
-      cannon: cannon(false), defs: DEFS,
-      loser: state.seats[state.loser].name, win: state.rule === 'win', pace,
-      onEnd: done
+    // 外れを押してすぐ演出を始めず、驚いた顔のまま少し間を置く(2026-12-03 ユーザー指示)
+    const lead = 1000 * pace;
+    busyUntil = performance.now() + lead + window.MunageScene.DURATION * pace;
+    after(lead, () => {
+      if (boardMatch.state?.id !== ownId || S.screen !== 'extraPlay' || anime) return;
+      anime = window.MunageScene.play({
+        cannon: cannon(false), defs: DEFS,
+        loser: state.seats[state.loser].name, win: state.rule === 'win', pace,
+        onEnd: done
+      });
+      board.classList.add('fired');
     });
-    board.classList.add('fired');
   }
   function stopAnime() {
     const current = anime; anime = null;
