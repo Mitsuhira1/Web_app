@@ -3628,3 +3628,17 @@ html,body{overscroll-behavior-y:none}
 /* コード入力の誤りの文は、出ていない時も高さを取っておく(出た時に下の「部屋を作る」のカードが動いていた 2026-12-02 レビュー) */
 .rl-err{min-height:1.5em;margin:8px 0 0}
 .rl-err:empty::before{content:"\00a0"}
+/* 側板の数字の欄は幅を固定する(2026-12-03 ユーザー指摘「自分の番になるたび右側の共通UIが微動する」)。
+   字の形に tabular-nums が無い字体なので、「1」と「8」で幅が変わり、手数・石の数・点数・残り枚数が変わるたびに
+   数字の欄と、その左の名前の欄が 1〜2px 動いていた。右寄せで、少し広めの最小幅を取る */
+.kv b.num{min-width:3ch;text-align:right}
+.pl .num{min-width:4ch;text-align:right;flex:none}
+.pl .cnt{min-width:3.7em;justify-content:space-between;flex:none}
+/* 席の札の名前の下の小さな文(.nt)が空の時も 1 行分の高さを取る。自分の番の時だけ文が出て札の高さが変わり、
+   その下の側板が上下に動いていた(胸毛など。2026-12-03) */
+@media (min-width:961px), (min-width:681px) and (min-height:541px){ .pl .nt:empty::before{content:"\00a0"} }
+/* UNO の「UNO!」の札の置き場は、札が無い時も高さを取る(出たり消えたりして名前が上下に動いた)。ルドーの残りの札は幅を固定 */
+.bslot{min-height:18.5px}
+.lbadge{min-width:3.4em;justify-content:space-between}
+/* 単位つきの数(ブロックスの「89マス」など)は、単位の分も幅を取る */
+.pl .num:has(small){min-width:5.4ch}
