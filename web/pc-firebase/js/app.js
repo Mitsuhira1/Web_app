@@ -519,14 +519,15 @@ async function refresh() {
     if (my !== token || revision !== refreshRevision) return;
     lastRecord = record;
   }
-  if (mode === 'pass' && view.human && view.toMove >= 0 && view.toMove !== mySeat) {
+  let passNext = -1;
+  // 秘密(手札・秘密の数・船の位置など)があるゲームは、前の人の手の動きを前の人の目で見せ終えてから交代の画面で覆い、その後で次の人の盤を作る(QA 2026-12-04: 交代の前に次の人の手札が見えていた・バトルシップの着弾が見えなかった)
+  if (mode === 'pass' && view.human && view.toMove >= 0 && view.toMove !== mySeat && PASS_GATE.has(cur.id)) passNext = view.toMove;
+  else if (mode === 'pass' && view.human && view.toMove >= 0 && view.toMove !== mySeat) {
     const nextSeat = view.toMove;
     const nextView = JSON.parse(await call('viewJson', h, nextSeat));
     if (my !== token || revision !== refreshRevision) return;
     mySeat = nextSeat;
     view = nextView;
-    // 秘密の数・船の位置など、前の人に見せてはいけない物があるゲームは、渡し終えるまで盤を隠す(QA 2026-12-04)
-    if (PASS_GATE.has(cur.id)) passGate(view.seats[nextSeat] ? view.seats[nextSeat].name : '');
   }
   // 通信対戦: ほかの人の手(サイコロ・札など)も、自分の手と同じように音を鳴らす
   if (online && previous && view.moves > previous.moves && pendSnd == null) {
@@ -560,6 +561,17 @@ async function refresh() {
   if (view.outcome) { stopClock(); stopConcurrent(); return showResult(); }
   if (concurrent) { busy = false; runConcurrent(my); drawPlay(); return; }
   const curTurnKey = `${my}:${view.moves}:${view.toMove}`;
+  if (passNext >= 0) {
+    stopClock();
+    const t0 = performance.now();
+    const wait = () => {
+      if (my !== token || revision !== refreshRevision || S.screen !== 'play') return;
+      const now = performance.now();
+      if (now < animUntil || now < cutBusy || cutQ.length || now - t0 < 700) return setTimeout(wait, 80);
+      mySeat = passNext; passGate(view.seats[passNext] ? view.seats[passNext].name : ''); refresh();
+    };
+    return wait();
+  }
   if (view.human) {
     if (online && isMySeatAutoCpu()) {
       stopClock();
@@ -695,7 +707,8 @@ function statusText() {
     default: return turnText();
   }
 }
-const PASS_GATE = new Set(['hitblow', 'battleship']);
+// 同じ PC で交代する時に、次の人の秘密(手札・秘密の数・船・伏せた駒・同時に選ぶ札)が見えるゲーム
+const PASS_GATE = new Set(['hitblow', 'battleship', 'mahjong', 'hanafuda', 'daifugo', 'sevens', 'holdem', 'poker', 'uno', 'takoyaki', 'oldmaid', 'hearts', 'ginrummy', 'vulture', 'goita', 'geister', 'rummikub', 'coyote', 'skull', 'liarsdice', 'incangold', 'take6']);
 // 交代の幕: 盤の上を不透明に覆い、「受け取った」を押すまで消えない(Esc・背景・戻るでは閉じない)。
 // 覆っている間は盤を display:none にして、読み上げにも出さない(QA 2026-12-04 2 回目: Esc で閉じると次の人の秘密が見えた)
 function passGate(name) {
@@ -1174,8 +1187,19 @@ function recordStat(won, lost) {
   const solo = view.seats.length === 1;
   const k = (solo ? 'solo_' : 'vs_') + cur.id;
   const a = st[k] || [0, 0, 0];
-  if (solo) a[0]++; else if (won) a[0]++; else if (lost) a[1]++; else a[2]++;
+  // 同じ対局は 1 回だけ数える(待ったで結果を取り消して勝ち直しても 1 勝。QA 2026-12-04: 同じ勝ちが 3 勝になっていた)
+  if (statRec && statRec.tok === token && statRec.k === k && a[statRec.i] > 0) a[statRec.i]--;
+  const i = solo || won ? 0 : lost ? 1 : 2;
+  a[i]++; statRec = { tok: token, k, i };
   st[k] = a; store.set('stats', st);
+}
+let statRec = null;
+// 終局の後の「待った」で結果が取り消された時は、戦績からも外す
+function unrecordStat() {
+  if (!statRec || statRec.tok !== token) return;
+  const st = store.get('stats', {}), a = st[statRec.k];
+  if (a && a[statRec.i] > 0) { a[statRec.i]--; store.set('stats', st); }
+  statRec = null;
 }
 
 // 結果
@@ -1193,7 +1217,7 @@ function showResult() {
     const endSound = () => sfx.play(pass ? (o.winner < 0 ? 'DRAW' : 'WIN') : win ? 'WIN' : o.winner < 0 && !solo ? 'DRAW' : 'LOSE');
     if (!S.set.cutin || S.set.reduce) endSound();
     recordStat(win, !win && o.winner >= 0);
-    const winnerName = o.winner >= 0 ? (solo ? meName() : seatName(o.winner)) : '';
+    const winnerName = o.winner >= 0 ? (solo ? meName() : cur.id === 'goita' && view.seats.length === 4 ? `${seatName(o.winner % 2)}・${seatName(o.winner % 2 + 2)}` : seatName(o.winner)) : '';
     // 降参で終わった時は、勝ち負けの前に「○○ 降参」のカットインを全員に出す(降参した本人の画面には出さない)
     if (/が降参しました$/.test(o.reason || '')) {
       const rs = o.winner >= 0 && view.seats.length === 2 ? 1 - o.winner : -1;
@@ -1207,12 +1231,15 @@ function showResult() {
     // ブロックスは、最後のピースが置かれた余韻を見せてから 0.5 秒空けてカットインを出す
     const winCutDelay = delayWinCut ? 1700 : cur.id === 'blokus' ? 500 : 0;
     resultGate = { key, at: performance.now() + winCutDelay + 150, done: false };
-    setTimeout(() => {
+    // ラウンドの結果の窓(ジンラミーの最後のノックなど)を開いている間は、勝ち負けのカットインを待たせる
+    const winCut = () => {
       if (key !== resultShown || !view || !view.outcome) return;
+      if (document.getElementById('sheetwrap') || performance.now() < animUntil + 150) return setTimeout(winCut, 120);
       const onShow = S.set.cutin && !S.set.reduce ? endSound : undefined;
       if (o.winner < 0) cut({ text: solo ? '終了' : '引き分け', tone: 'dark', ms: 1800, _tok: token, afterAnim: true, onShow });
       else cut({ who: null, text: `${winnerName} の勝利`, tone: o.winner === mySeat || pass ? 'gold' : 'dark', ms: 2000, _tok: token, afterAnim: true, onShow });
-    }, winCutDelay);
+    };
+    setTimeout(winCut, winCutDelay);
   }
   // 結果の文の「2番」などは、その席の名前にする(ハーツ・ハゲタカなどで「2番が…」と出ていた 2026-12-02 レビュー)
   const reasonNames = (t) => String(t).replace(/(\d+)番(?=[がのにを])/g, (m, k) => (view.seats[+k - 1] ? seatName(+k - 1) : m));
@@ -1223,7 +1250,7 @@ function showResult() {
     const best = lw ? Math.min(...sc) : Math.max(...sc), top = sc.map((v, i) => (v === best ? i : -1)).filter((i) => i >= 0);
     return top.length >= 2 && top.length < sc.length ? top : null;
   })();
-  const title = solo ? (o.winner === 0 ? '成功' : '終了') : tieTop ? `${tieTop.map((i) => seatName(i)).join('・')} が同点1位` : o.winner < 0 ? '引き分け' : `${seatName(o.winner)} の勝利`;
+  const title = solo ? (o.winner === 0 ? '成功' : '終了') : cur.id === 'goita' && view.seats.length === 4 && o.winner >= 0 ? `${seatName(o.winner % 2)}・${seatName(o.winner % 2 + 2)} の勝利` : tieTop ? `${tieTop.map((i) => seatName(i)).join('・')} が同点1位` : o.winner < 0 ? '引き分け' : `${seatName(o.winner)} の勝利`;
   // コリドールの scores は点数ではなくゴールまでの最短手数(0=到着)なので、その意味が伝わる表記にする
   const artCnt = (i) => cur.id === 'incangold' && view.board && Array.isArray(view.board.artifactsBySeat) ? (view.board.artifactsBySeat[i] || 0) : 0;
   // 脱落するゲーム(ライアーズダイス・コヨーテ)は、残りの数ではなく「脱落」だけを出す(数字だけでは何か分からない 2026-12-02 レビュー)
@@ -1244,9 +1271,17 @@ function showResult() {
       ? (i === o.winner ? -1e9 : 0) - (+view.scores[i] || 0) * 100 - artCnt(i)
       : outR ? (i === o.winner ? -1e9 : 0) - (outR[i] ? outR[i] : 1e6) * 1000 - (+view.scores[i] || 0)
       : (i === o.winner ? -1e9 : 0) + (o.winner >= 0 && place && place[i] >= 0 ? place[i] * 1000 - 1e6 : 0) + (cur.id === 'quoridor' || lowWins ? 1 : -1) * (+view.scores[i] || 0);
-    const order = view.seats.map((_, i) => i).sort((x, y) => key(x) - key(y));
+    // 麻雀は同点を起家順(席の順)で分ける。ルールの説明と同じにする(QA 2026-12-04: 全員 25000 点で 1・2・2・2 位と出ていた)
+    const key2 = cur.id === 'mahjong' ? (i) => key(i) + i * 1e-3 : key;
+    const order = view.seats.map((_, i) => i).sort((x, y) => key2(x) - key2(y));
     let prevKey = null, prevRank = 0;
-    rankHtml = `<ol class="rrank">${order.map((i, k) => { const r = prevKey !== null && key(i) === prevKey ? prevRank : k + 1; prevKey = key(i); prevRank = r; return `<li class="${i === mySeat && (!online || (view && view.mine === i)) ? 'me' : ''}"><b><span class="rnum">${r}</span>位</b><span>${esc(seatName(i))}</span>${cur.id !== 'uno' ? `<em class="num">${scText(i)}</em>` : ''}</li>`; }).join('')}</ol>`;
+    rankHtml = `<ol class="rrank">${order.map((i, k) => { const r = prevKey !== null && key2(i) === prevKey ? prevRank : k + 1; prevKey = key2(i); prevRank = r; return `<li class="${i === mySeat && (!online || (view && view.mine === i)) ? 'me' : ''}"><b><span class="rnum">${r}</span>位</b><span>${esc(seatName(i))}</span>${cur.id !== 'uno' ? `<em class="num">${scText(i)}</em>` : ''}</li>`; }).join('')}</ol>`;
+  }
+  // ごいたはチーム戦なので、個人の順位ではなくチームの点を出す(QA 2026-12-04: 同じチームの 2 人が 1 位・2 位になっていた)
+  if (cur.id === 'goita' && view.seats.length === 4 && view.scores) {
+    const team = (t) => [t, t + 2];
+    const wt = o.winner >= 0 ? o.winner % 2 : -1;
+    rankHtml = `<ol class="rrank">${[0, 1].sort((a, b) => (a === wt ? -1 : b === wt ? 1 : 0)).map((t) => `<li class="${team(t).includes(mySeat) && mode !== 'pass' ? 'me' : ''}"><b>${t === wt ? '勝ち' : wt >= 0 ? '負け' : ''}</b><span>${team(t).map((i) => esc(seatName(i))).join('・')}</span><em class="num">${view.scores[t]}</em></li>`).join('')}</ol>`;
   }
   const two = view.seats.length === 2 && !pass && !online;
   const p = $('#result'); if (!p) return;
@@ -1267,7 +1302,7 @@ function revealResult(key) {
   const tick = () => {
     if (!resultGate || resultGate.key !== key || key !== resultShown || !view || !view.outcome) return;
     const now = performance.now();
-    if (now < resultGate.at || now < animUntil || now < cutBusy || cutQ.length || passGateOn()) return setTimeout(tick, 80);
+    if (now < resultGate.at || now < animUntil || now < cutBusy || cutQ.length || passGateOn() || document.getElementById('sheetwrap')) return setTimeout(tick, 80);
     resultGate.done = true; const p = $('#result'); if (p) p.hidden = false;
   };
   tick();
@@ -1611,6 +1646,7 @@ function openPlaySettings() {
   openSheet(`<div id="playsettings"><div class="mhd"><h3>設定</h3><button class="btn" data-playsettingsclose aria-label="設定を閉じる">閉じる</button></div><div class="setwrap"><div class="setcats">${SCAT.map(([k,n])=>`<button data-scat="${k}" ${S.scat===k?'aria-current="true"':''}>${n}</button>`).join('')}</div><div class="panel setpanel">${playSettingsPanel()}</div></div></div>`);
   $('#sheet').classList.add('play-settings-dialog');
   $('#sheet').setAttribute('aria-label','設定');
+  setTimeout(() => { const c = $('[data-playsettingsclose]'); if (c && !c.closest('.mbox').contains(document.activeElement)) c.focus({ preventScroll: true }); }, 0);
 }
 function settings() {
   return `<div class="screen">${rail('settings')}<div class="main"><div class="pagehead2"><button class="btn" data-go="menu" aria-label="戻る">${ic('back')}</button><h2 class="pagehead">設定</h2></div><div class="setwrap">
@@ -1746,8 +1782,10 @@ function askQuitApp() {
   if ($('#qaYes')) return; // もう出ている
   setTimeout(focusPrimary, 0); openSheet('<h2>アプリを終了しますか</h2><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn danger" id="qaYes">終了する</button></div>'); $('#qaYes').onclick = () => { closeSheet(); if (window.__TAURI__) window.__TAURI__.core.invoke('quit_app').catch(() => window.close()); else { window.close(); setTimeout(() => toast({ w: 'お知らせ', t: '閉じられませんでした。ウィンドウの × で閉じてください' }), 300); } };
 }
+let sheetOpener = null;
 function openSheet(html) {
   const prev = $('#sheetwrap'); if (prev) prev.remove();
+  else { const a = document.activeElement; sheetOpener = a && a !== document.body && !a.closest('.modal') ? a : null; }
   app.insertAdjacentHTML('beforeend', `<div class="modal pop" id="sheetwrap"><button class="mback" data-sheetback aria-label="閉じる"></button><div class="mbox sheet" id="sheet" role="dialog">${html}</div></div>`);
   syncAppHistory();
 }
@@ -1755,6 +1793,9 @@ let sheetClosedAt = 0;
 function closeSheet() {
   const s = $('#sheetwrap'); sheetClosedAt = performance.now();
   if (s) { s.remove(); syncAppHistory(); }
+  // 閉じたら、開いたボタン(歯車など)へ戻す。前はページ本体に落ちていた
+  const o = sheetOpener; sheetOpener = null;
+  if (s && o && o.isConnected && (!document.activeElement || document.activeElement === document.body)) o.focus({ preventScroll: true });
 }
 // 確認のシートで最初に選ばれているボタン。取り消せない側(赤い .danger: 終了する・解散する など)には当てず、キャンセル・戻るの方にする
 // (Enter で即解散・即終了にならないように 2026-12-02 レビュー)
@@ -1954,6 +1995,7 @@ async function doUndo() {
   if (!endUndoOk()) return;
   if (online) { mainCore.onlineRequestUndo(); return; }
   if (busy || !view) return;
+  if (view.outcome) unrecordStat();
   token++; busy = false; stopClock();
   await call('undoMove', h);
   sel = null; prevView = null; resultShown = -1;
@@ -2242,8 +2284,17 @@ document.addEventListener('keydown', (e) => {
   }
   const k = keyOf(e), inInput = /INPUT|TEXTAREA/.test(e.target.tagName);
   if(!inInput&&S.screen==='slidePlay'&&!$('#sheetwrap')&&slideGame.key(e.key)){e.preventDefault();return;}
-  if(!inInput&&!$('#sheetwrap')&&bunyoGame.key(e.key)){e.preventDefault();return;}
-  if(!inInput&&!$('#sheetwrap')&&pakurisGame.key(e.key)){e.preventDefault();return;}
+  // 設定・ルール・確認の窓を開いている間は、Tab をその窓の中で回し、盤(落ち物・スライドなど)へキーを渡さない(QA 2026-12-04: 設定から Tab→Enter で後ろの「降参」が押せた・ルールを読む間に落ち物が動いた)
+  const topBox = [...document.querySelectorAll('.modal .mbox')].pop();
+  if (topBox && e.key === 'Tab') {
+    const f = [...topBox.querySelectorAll('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea,[tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent && x.tabIndex >= 0);
+    const i = f.indexOf(document.activeElement);
+    if (!f.length) e.preventDefault();
+    else if (i < 0 || (e.shiftKey ? i === 0 : i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    return;
+  }
+  if(!inInput&&!topBox&&!S.modal&&bunyoGame.key(e.key)){e.preventDefault();return;}
+  if(!inInput&&!topBox&&!S.modal&&pakurisGame.key(e.key)){e.preventDefault();return;}
   if (k === S.keys.back) return goBack();
   if (k === S.keys.full) { e.preventDefault(); S.set.win = S.set.win === '全画面' ? 'ウィンドウ' : '全画面'; saveSet(); setFullscreen(S.set.win === '全画面'); if (S.screen === 'settings') render(); return; }
   if (inInput && !/^Arrow(Up|Down)$/.test(e.key)) return;

@@ -158,13 +158,15 @@ boards.ginrummy = (b,A) => {
   // GN3: ラウンドが終わった直後は、結果(ジン/ノック/アンダーカット)をカットインとパネルで見せる
   const lr=b.lastRoundResult;
   const lrKey=lr?`${b.roundNo}:${lr.type}:${lr.roundWinner}:${lr.pts}`:null;
-  if (lr && ginPrev && ginPrev.handle===A.handle && ginPrev.key!==lrKey && !A.view.outcome) {
+  // 最後のラウンドも、同じように札と点を見せてから試合の結果へ進む(QA 2026-12-04: 最後のノックだけ答え合わせが出なかった)
+  const last=!!A.view.outcome;
+  if (lr && ginPrev && ginPrev.handle===A.handle && ginPrev.key!==lrKey) {
     const typeName=lr.type==='gin'?'ジン':lr.type==='undercut'?'アンダーカット':'ノック';
     if (!A.reduce) A.cut({ who: { name: A.name(lr.roundWinner) }, text: typeName+'!', tone: 'gold', font: 'mo', ms: 1700 });
     // 結果は「次のラウンドへ」を押すまで残す(QA 2026-12-04: 数秒で次のラウンドが始まり、CPU の手札も見えず検算できなかった)
     const hands=(lr.hands||[]).map((h,p)=>`<div class="ginres-row"><b>${esc(A.name(p))}${p===lr.knocker?'<small>ノック</small>':''}</b><span class="ginres-cards">${h.melds.map(m=>`<span class="ginres-meld">${m.map(c=>card(c,34)).join('')}</span>`).join('')}${h.dead.length?`<span class="ginres-dead">${h.dead.map(c=>card(c,34)).join('')}</span>`:''}</span><em>${p===lr.knocker?lr.kDw:lr.dDw}点</em></div>`).join('');
-    const ginSheet=()=>A.sheet(`<h2>${lr.roundNo?lr.roundNo+'ラウンド目・':''}${typeName}　${esc(A.name(lr.roundWinner))} +${lr.pts}点</h2>${lr.type!=='knock'?`<p>${typeName}のボーナス 25点を含む</p>`:''}<div class="ginres">${hands}</div><div class="btns"><button class="btn gold" id="ginNext">次のラウンドへ</button></div>`,(box)=>{const ok=box.querySelector('#ginNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>ok.focus(),0);}});
-    setTimeout(ginSheet,A.reduce?0:1500*A.speed);
+    const ginSheet=()=>A.sheet(`<h2>${lr.roundNo?lr.roundNo+'ラウンド目・':''}${typeName}　${esc(A.name(lr.roundWinner))} +${lr.pts}点</h2>${lr.type!=='knock'?`<p>${typeName}のボーナス 25点を含む</p>`:''}<div class="ginres">${hands}</div><div class="btns"><button class="btn gold" id="ginNext">${last?'試合の結果へ':'次のラウンドへ'}</button></div>`,(box)=>{const ok=box.querySelector('#ginNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>ok.focus(),0);}});
+    setTimeout(ginSheet,A.reduce?0:1400*A.speed);
     A.anim(1500);
     A.sfx('CARD_FLIP', 60);
   }

@@ -310,8 +310,10 @@ const fallingMatch = (() => {
   const FAST_MS = 40;
   const myBoard = id => ses && ses.id===id && ses.players[0]?.me ? ses.players[0].board : null;
   const activeFor = id => ses && ses.id===id && (S.screen===id+'Play' || (S.screen==='extraPlay' && boardMatch.state?.game===id));
+  /* ルール・設定・確認の窓を開いている間は、盤へ操作を渡さない(QA 2026-12-04: ルールを読む間にキーで落ち物が動いた) */
+  const modalUp = () => !!(S.modal || $('#sheetwrap') || document.querySelector('.modal .mbox'));
   function key(id, k) {
-    if (!activeFor(id)) return false;
+    if (!activeFor(id) || modalUp()) return false;
     if (k==='Enter') { if (ses.result?.again) { again(); return true; } return false; }
     const a=games[id].keys[k]; if (!a) return false;
     const b=myBoard(id); if (b && !b.over) {
@@ -322,7 +324,7 @@ const fallingMatch = (() => {
   /* ↓を離したら早送りをやめる */
   window.addEventListener('keyup',e=>{ if (e.key!=='ArrowDown'||!ses) return; const b=myBoard(ses.id); if (b) b.fast=false; });
   window.addEventListener('blur',()=>{ const b=ses&&myBoard(ses.id); if (b) b.fast=false; });
-  function action(id, a) { if (!activeFor(id)) return; const b=myBoard(id); if (a==='again') return again(); if (b&&!b.over) games[id].act(b,a); }
+  function action(id, a) { if (!activeFor(id)) return; const b=myBoard(id); if (a==='again') return again(); if (modalUp()) return; if (b&&!b.over) games[id].act(b,a); }
   function bindTouch(el) {
     if (!el || el._touch) return; el._touch=true; let s=null;
     /* 長押し(動かさずに 0.25 秒): 押している間は早送りで落とす。上へはらう: ホールド(パクリス) */

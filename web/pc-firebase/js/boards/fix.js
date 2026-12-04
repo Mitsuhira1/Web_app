@@ -303,7 +303,8 @@
       return `<td ${at}><span class="ycell-in"></span></td>`;
     };
     const rows = YN.map((nm, cat) => {
-      const can = canCat(cat);
+      // 出目と候補の点が見えるまでは、欄を押せない(QA 2026-12-04: 回っている間に押して 0 点で確定できた)
+      const can = canCat(cat) && !shaking;
       const row = `<tr class="yrow${can ? ' can' : ''}"${can ? ` data-cat="${cat}"` : ''}><th>${nm}</th>${Array.from({ length: b.players }, (_, k) => cell(k, cat)).join('')}</tr>`;
       if (cat !== 5) return row;
       const bonusRow = `<tr class="bonus"><th>小計 / ボーナス</th>${Array.from({ length: b.players }, (_, k) => {
@@ -336,7 +337,7 @@
       <div class="ysheet"><table><thead><tr><th>役</th>${head}</tr></thead><tbody>${rows}<tr class="total"><th>合計</th>${Array.from({ length: b.players }, (_, k) => `<td class="ys">${tot(k)}</td>`).join('')}</tr></tbody></table></div></div>`, (d) => {
       if (d.roll != null) { if (canRoll) { yRolling = true; const rb = document.querySelector('.yroll'); if (rb) rb.disabled = true; prev.yaSent = rolled ? mask : 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, mask); A.play(rollMove); } return; }
       if (d.die != null && mine && rolled) { yKeep = mask ^ (1 << +d.die); if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
-      if (d.cat != null && mine && rolled && legal.has(100 + +d.cat)) { yKeep = 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, 0); A.play(100 + +d.cat); }
+      if (d.cat != null && mine && rolled && legal.has(100 + +d.cat) && performance.now() >= yRollUntil && !yRolling) { yKeep = 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, 0); A.play(100 + +d.cat); }
     });
     if (rolledNow) {
       // ふるふる: 左右に振ってから、目が決まる

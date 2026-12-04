@@ -12792,9 +12792,10 @@ function Hanafuda$Companion$brain$lambda(r, s, seat, lv, rng, _unused_var__etf5q
 function Hanafuda$Companion$def$lambda(it) {
   return new Hanafuda(coerceIn_0(it.it('rounds', 12), 1, 12), it.jt('viewing', 'true') === 'true', it.jt('double7', 'true') === 'true', it.jt('koiDouble', 'true') === 'true');
 }
-function deal($this, seed, round, dealer, points) {
+function deal($this, seed, round, dealer, points, prev) {
+  // [PC 版] 最後の局が終わった後も、その局の場札・取り札・結果を残す(QA 2026-12-04: 終わると取り札が 0 枚に戻っていた)。Kotlin 反映済み(Hanafuda.kt)
   if (round >= $this.x1b_1)
-    return new HanaState(seed, round, dealer, listOf([emptyList(), emptyList()]), emptyList(), emptyList(), listOf([emptyList(), emptyList()]), points, -1, VOID, VOID, VOID, VOID, VOID, true);
+    return new HanaState(seed, round, dealer, listOf([emptyList(), emptyList()]), prev ? prev.i1b_1 : emptyList(), emptyList(), prev ? prev.k1b_1 : listOf([emptyList(), emptyList()]), points, -1, VOID, VOID, VOID, VOID, prev ? prev.r1b_1 : VOID, true);
   var attempt = 0;
   var cards;
   $l$1: do {
@@ -13394,7 +13395,7 @@ protoOf(Hanafuda).ps = function (s) {
 };
 protoOf(Hanafuda).j1c = function (s, m) {
   if (m === 2)
-    return deal(this, s.e1b_1, s.f1b_1 + 1 | 0, s.g1b_1, s.l1b_1);
+    return deal(this, s.e1b_1, s.f1b_1 + 1 | 0, s.g1b_1, s.l1b_1, s);
   if (m === 1) {
     // Inline function 'kotlin.collections.sumOf' call
     var sum = 0;

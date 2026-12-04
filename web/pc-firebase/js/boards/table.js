@@ -87,11 +87,13 @@
     const roundNo = A.view.outcome && t.round >= (parseInt(A.cfg && A.cfg.opts && A.cfg.opts.rounds) || 3) ? t.round : t.round + 1;
     A.round(`${roundNo}回戦`);
     const RANKN = ['大富豪', '富豪', '平民', '貧民', '大貧民'];
+    // 人数ごとの身分(結果の窓と右の側板で同じ物を使う。QA 2026-12-04: 3 人で 2 位が側板だけ「富豪」になっていた)
+    const titlesFor = (n) => n === 2 ? [RANKN[0], RANKN[4]] : n === 3 ? [RANKN[0], RANKN[2], RANKN[4]] : n === 4 ? [RANKN[0], RANKN[1], RANKN[3], RANKN[4]] : n === 5 ? RANKN : [RANKN[0], RANKN[1], ...Array(n - 4).fill(RANKN[2]), RANKN[3], RANKN[4]];
     // 回の終わり: 最後の札が出た瞬間に配り直しが始まって「勝手に次が始まる」ように見えたので、その回の順位を出して区切る。
     // ひとりで遊ぶ時は「次の回へ」を押すまで待つ(シートを開いている間は CPU が手を出さない)。みんなで遊ぶ時は数秒見せる
     const rk = A.handle + ':dfr', pr = prev[rk]; prev[rk] = t.round;
     if (pr != null && t.round > pr && !A.view.outcome && Array.isArray(t.prev) && t.prev.some((x) => x >= 0)) {
-      const names = total === 4 ? [RANKN[0], RANKN[1], RANKN[3], RANKN[4]] : total === 3 ? [RANKN[0], RANKN[2], RANKN[4]] : RANKN;
+      const names = titlesFor(total);
       const order = t.prev.map((pl, i) => [pl, i]).filter(([pl]) => pl >= 0).sort((x, y) => x[0] - y[0]);
       const list = `<ol class="rrank">${order.map(([pl, i]) => `<li class="${i === me ? 'me' : ''}"><b>${esc(names[pl] || `${pl + 1}位`)}</b><span>${esc(A.name(i))}</span></li>`).join('')}</ol>`;
       if (A.isOnline) A.cut({ text: `${pr + 1}回戦 終了`, tone: 'dark', ms: 1800 });
@@ -111,7 +113,7 @@
       if (A.isOnline) { const mine = exPairs.filter(([f, to]) => f === me || to === me).map(([f, to]) => `${A.name(f)}→${A.name(to)} ${exLine(f, to)}`).join(' / '); if (mine) A.cut({ text: '札の交換', sub: mine, tone: 'dark', ms: 2200 }); }
       else A.sheet(`<h2>札の交換</h2><ul class="dfex">${rows}</ul><div class="btns"><button class="btn gold" id="dfExOk">OK</button></div>`, (box) => { const bt = box.querySelector('#dfExOk'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
     }
-    const rankOf = (p) => t.place[p] >= 0 ? `${t.place[p] + 1}位で上がり` : t.prev[p] >= 0 ? (total === 4 ? [RANKN[0], RANKN[1], RANKN[3], RANKN[4]] : RANKN)[t.prev[p]] || '' : '';
+    const rankOf = (p) => t.place[p] >= 0 ? `${t.place[p] + 1}位で上がり` : t.prev[p] >= 0 ? titlesFor(total)[t.prev[p]] || '' : '';
     A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === me ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(rankOf(i) || t.pts[i] + '点')}</span></span><span class="num">${t.n[i]}</span></div>`).join(''));
     // 手札は弱い順(3 … A・2・ジョーカー)、同じ強さはマーク順に並べる(選ぶ札は id で持つので、並べ替えても手は変わらない)
     const dfPow = (id) => (id === 52 ? 13 : ((id % 13) + 2 - 3 + 13) % 13) * 4 + (id === 52 ? 0 : Math.floor(id / 13));
@@ -390,7 +392,8 @@
   const kindOf = (c) => LIGHTS.has(c) ? 0 : ANIMALS.has(c) ? 1 : RIBBONS.has(c) ? 2 : 3;
   function hana(b, A) {
     const t = b.tbl, me = A.mySeat, opp = 1 - me, human = A.view.human;
-    A.round(`${t.round + 1}局目`);
+    // 終わった後は、最後に遊んだ局の番号のまま(QA 2026-12-04: 3 局の設定で終わると「4局目」と出ていた)
+    A.round(`${A.view.outcome ? t.round : t.round + 1}局目`);
     A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === me ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${t.dealer === i ? '親' : '子'}${t.called.includes(i) ? '・こいこい' : ''}</span></span><span class="num">${t.pts[i]}<small>文</small></span></div>`).join(''));
     const field = zoneOf(b, /^場札/).cards, hand = zoneOf(b, /^あなたの手札/).cards;
     const sel = A.sel && A.sel.k != null && A.sel.k < hand.length ? A.sel.k : -1;
@@ -522,14 +525,17 @@
     const val = (c) => { const r = c % 13 + 2; return r === 14 ? 11 : r > 10 ? 10 : r; };
     const dShown = t.dealer.filter((c) => c >= 0);
     const dTot = t.dealerTotal >= 0 ? t.dealerTotal : dShown.reduce((a, c) => a + val(c), 0);
-    const outcome = (h) => { if (!t.delta) return ''; const dt = t.dealerTotal; if (h.bust) return '<b class="res lose">負け</b>'; if (h.nat && !(dt === 21 && t.dealer.length === 2)) return '<b class="res win">ブラックジャック</b>'; if (dt > 21 || h.t > dt) return '<b class="res win">勝ち</b>'; if (h.t < dt) return '<b class="res lose">負け</b>'; return '<b class="res push">引き分け</b>'; };
-    const handsHtml = (p, cls) => t.hands[p].map((h, k) => `<div class="bjh ${cls} ${A.view.toMove === p && t.hi === k && t.hands[p].length > 1 ? 'act' : ''}"><div class="bjc">${h.c.map((c, i) => pc(c, nf.includes(p * 1000 + k * 300 + i * 53 + c) ? 'new' : '')).join('')}</div><span class="bjt ${h.bust ? 'bust' : h.t === 21 ? 'bjack' : ''}">${h.bust ? 'バースト' : h.t}</span>${outcome(h) || chip(h.bet)}</div>`).join('');
+    // 総取り(ディーラーなし)は、手どうしではなく、その席の精算(delta)で勝ち負けを出す(QA 2026-12-04: −100 の席が緑の「勝ち」だった)
+    const pot = (typeof pcfg !== 'undefined' && pcfg && pcfg.opts && pcfg.opts.bjStyle === 'pot') || (t0.dealer.length === 0 && t0.hands.some((hs) => hs.length));
+    const outcome = (h, p) => { if (!t.delta) return ''; if (pot) { const d = t.delta[p]; return d > 0 ? '<b class="res win">勝ち</b>' : d < 0 ? '<b class="res lose">負け</b>' : '<b class="res push">引き分け</b>'; } const dt = t.dealerTotal; if (h.bust) return '<b class="res lose">負け</b>'; if (h.nat && !(dt === 21 && t.dealer.length === 2)) return '<b class="res win">ブラックジャック</b>'; if (dt > 21 || h.t > dt) return '<b class="res win">勝ち</b>'; if (h.t < dt) return '<b class="res lose">負け</b>'; return '<b class="res push">引き分け</b>'; };
+    const handsHtml = (p, cls) => t.hands[p].map((h, k) => `<div class="bjh ${cls} ${A.view.toMove === p && t.hi === k && t.hands[p].length > 1 ? 'act' : ''}"><div class="bjc">${h.c.map((c, i) => pc(c, nf.includes(p * 1000 + k * 300 + i * 53 + c) ? 'new' : '')).join('')}</div><span class="bjt ${h.bust ? 'bust' : h.t === 21 ? 'bjack' : ''}">${h.bust ? 'バースト' : h.t}</span>${outcome(h, p) || chip(h.bet)}</div>`).join('');
     const OP = { 1: [[84, 52]], 2: [[16, 52], [84, 52]], 3: [[13, 46], [87, 46], [80, 84]] };
     const others = []; for (let k = 1; k < total; k++) others.push((me + k) % total);
     const seats = others.map((seat, i) => seatHtml(A, { seat, x: OP[others.length][i][0], y: OP[others.length][i][1] }, { extra: `<div class="bjo">${handsHtml(seat, 'small')}</div>` })).join('');
-    const table = `<div class="bjd"><small>ディーラー</small><div class="bjc">${t.dealer.length ? t.dealer.map((c, i) => pc(c, nf.includes(8000 + i * 60 + c) ? (c >= 0 ? 'new' : 'new') : '')).join('') : '<span class="pc slot"></span><span class="pc slot"></span>'}</div>${t.dealer.length ? `<span class="bjt ${dTot > 21 ? 'bust' : ''}">${dTot > 21 ? 'バースト' : dTot}</span>` : ''}</div>
+    const table = pot ? '' : `<div class="bjd"><small>ディーラー</small><div class="bjc">${t.dealer.length ? t.dealer.map((c, i) => pc(c, nf.includes(8000 + i * 60 + c) ? (c >= 0 ? 'new' : 'new') : '')).join('') : '<span class="pc slot"></span><span class="pc slot"></span>'}</div>${t.dealer.length ? `<span class="bjt ${dTot > 21 ? 'bust' : ''}">${dTot > 21 ? 'バースト' : dTot}</span>` : ''}</div>`;
+    const tableAll = `${table}
       ${seats}<div class="bjme ${A.view.toMove === me && !A.view.outcome ? 'turn' : ''}"><span class="bjwho">${A.face ? A.face(24) : ''}${esc(A.name(me))}</span>${t.hands[me].length ? `<div class="bjrow">${handsHtml(me, '')}</div>` : ''}</div>`;
-    A.board(wrap('oval bjt2', table, null), () => {});
+    A.board(wrap('oval bjt2', tableAll, null), () => {});
     if (nf.length && nf.length < 12) { requestAnimationFrame(() => document.querySelectorAll('#boardwrap .pc.new').forEach((e, i) => e.animate([{ transform: 'translate(30cqw,-40cqh) rotate(40deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340 * A.speed, delay: i * 110 * A.speed, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }))); A.anim(340 + nf.length * 110); }
     // 回の結果: 数が決まったらすぐに自分の勝ち負けをカットインで表示。終わったら札を引き上げて、次に賭ける
     const newRes = t.delta && (!prevBj || prevBj.h !== A.handle || prevBj.r !== t.round);
