@@ -97,7 +97,10 @@ const munageGame = (() => {
 
   // 音はこのゲームだけで停止できる。スキップ・退出・非表示時に残さない。
   // 音は前の版に戻した(js/munage-oldsnd.js。2026-12-03 ユーザー指示)。新しい音 MunageAudio(munage-audio.js)は読み込まない
-  const snd = window.MunageOldSound.create();
+  // 音の部品が読めなかった時(通信の失敗など)も、アプリ全体を止めずに音なしで動かす(QA 2026-12-04: munage.js:100 の例外で全画面エラー)
+  const snd = window.MunageOldSound && typeof window.MunageOldSound.create === 'function'
+    ? window.MunageOldSound.create()
+    : { play() {}, stop() {}, prepare() {} };
 
   // ---- 規則と進行(坊主めくりと同じく boardMatch の上で動く) ----
   const shuffleIdx = n => { const r = crypto.getRandomValues(new Uint32Array(1))[0]; return r % n; };

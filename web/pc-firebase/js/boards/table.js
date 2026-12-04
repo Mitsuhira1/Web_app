@@ -97,6 +97,20 @@
       if (A.isOnline) A.cut({ text: `${pr + 1}回戦 終了`, tone: 'dark', ms: 1800 });
       else A.sheet(`<h2>${pr + 1}回戦の結果</h2>${list}<div class="btns"><button class="btn gold" id="dfNext">次の回へ</button></div>`, (box) => { const bt = box.querySelector('#dfNext'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
     }
+    // 札の交換(2 回戦から): だれがだれに何を渡したか。前は画面に何も出ず「交換されていない」ように見えた(2026-12-04 QA)。
+    // 自分が渡した・もらった札だけ名前を出す(ほかの人どうしは枚数だけ)
+    const ex = Array.isArray(t.ex) ? t.ex : [];
+    const cn = (id) => id === 52 ? 'ジョーカー' : SU[Math.floor(id / 13)] + RK(id);
+    const exLine = (from, to) => { const cs = ex.filter((e) => e[0] === from && e[1] === to).map((e) => e[2]); return cs.length ? (from === me || to === me ? cs.map(cn).join('・') : `${cs.length}枚`) : ''; };
+    const exPairs = [...new Set(ex.map((e) => e[0] + ',' + e[1]))].map((k) => k.split(',').map(Number));
+    const gotNow = ex.filter((e) => e[1] === me);
+    const exKey = A.handle + ':dfx:' + t.round;
+    if (t.phase !== 0 && ex.length && !prev[exKey] && t.round > 0) {
+      prev[exKey] = 1;
+      const rows = exPairs.map(([f, to]) => `<li class="${f === me || to === me ? 'me' : ''}"><span>${esc(A.name(f))} → ${esc(A.name(to))}</span><em>${esc(exLine(f, to))}</em></li>`).join('');
+      if (A.isOnline) { const mine = exPairs.filter(([f, to]) => f === me || to === me).map(([f, to]) => `${A.name(f)}→${A.name(to)} ${exLine(f, to)}`).join(' / '); if (mine) A.cut({ text: '札の交換', sub: mine, tone: 'dark', ms: 2200 }); }
+      else A.sheet(`<h2>札の交換</h2><ul class="dfex">${rows}</ul><div class="btns"><button class="btn gold" id="dfExOk">OK</button></div>`, (box) => { const bt = box.querySelector('#dfExOk'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
+    }
     const rankOf = (p) => t.place[p] >= 0 ? `${t.place[p] + 1}位で上がり` : t.prev[p] >= 0 ? (total === 4 ? [RANKN[0], RANKN[1], RANKN[3], RANKN[4]] : RANKN)[t.prev[p]] || '' : '';
     A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === me ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(rankOf(i) || t.pts[i] + '点')}</span></span><span class="num">${t.n[i]}</span></div>`).join(''));
     // 手札は弱い順(3 … A・2・ジョーカー)、同じ強さはマーク順に並べる(選ぶ札は id で持つので、並べ替えても手は変わらない)
@@ -112,7 +126,7 @@
     const nf = fresh(A, 'df', field.map((c) => c.id));
     const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], note: t.place[s.seat] >= 0 ? `${t.place[s.seat] + 1}位` : t.passed[s.seat] ? 'パス' : '', dim: t.place[s.seat] >= 0 })).join('');
     const tags = (t.rev ? '<span class="tag2 red">革命中</span>' : '') + (t.lock ? '<span class="tag2">しばり</span>' : '');
-    const center = `<div class="pile2">${field.length ? field.map((c) => pc(c.id, nf.includes(c.id) ? 'new' : '')).join('') : '<span class="none">場は空です</span>'}</div><div class="pinfo">${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? '札を交換します' : ''} ${tags}</div><div class="tround">${roundNo}回戦</div>`;
+    const center = `<div class="pile2">${field.length ? field.map((c) => pc(c.id, nf.includes(c.id) ? 'new' : '')).join('') : '<span class="none">場は空です</span>'}</div><div class="pinfo">${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? (gotNow.length ? `${esc(A.name(gotNow[0][0]))} から ${esc(gotNow.map((e) => cn(e[2])).join('・'))} をもらいました${human ? '。渡す札を選んでください' : ''}` : '札を交換します') : ''} ${tags}</div><div class="tround">${roundNo}回戦</div>`;
     const handHtml = handRow(hand, hand.map((c) => pc(c.id, `${picked.has(c.id) ? 'on' : ''} ${human && !can.has(c.id) ? 'no' : ''} ${human && can.has(c.id) ? 'tap' : ''}`, `data-card="${c.id}"`)).join(''));
     // 自分の札の前(卓の下の真ん中)にも、ほかの人と同じ名札と残りの枚数
     const mine = seatHtml(A, { seat: me, x: 50, y: 93 }, { count: t.n[me], note: t.place[me] >= 0 ? `${t.place[me] + 1}位` : t.passed[me] ? 'パス' : '', dim: t.place[me] >= 0 }).replace('class="tseat', 'class="tseat myseat');
@@ -429,9 +443,23 @@
       : `<div class="pot mid">${chip(t.pot, 'big')}<small>ポット</small></div><div class="pinfo">${t.result ? `<span class="pill">${esc(t.result)}</span>` : ''}</div><div class="tround">${t.hand + 1}ゲーム目</div>`;
     const mybet = `<div class="mybet">${t.bets[me] ? chip(t.bets[me]) : ''}${t.dealer === me ? '<i class="dlr">ディーラー</i>' : ''}</div>`;
     const handHtml = handRow(mine, mine.map((c, k) => pc(c.id, `${c.tog >= 0 && (mask >> c.tog) & 1 ? 'on swap' : ''} ${c.tog >= 0 && human ? 'tap' : ''} ${nf.includes(me * 100 + c.id) ? 'new' : ''}`, `data-k="${k}"`)).join(''), 'few' + (fold(me) ? ' folded' : ''));
+    pokerResult(t, A);
     A.board(wrap('oval pk', seats + center + mybet, handHtml), (d) => { if (d.k == null || !human) return; const c = mine[+d.k]; if (c && c.tog >= 0) { A.sel = mask ^ (1 << c.tog); A.sfx('TAP'); A.redraw(); } });
     if (nf.length && nf.length <= 5) { fly(A, '.comm .pc.new, .hand2 .pc.new', 99, 340); }
     A.acts(b.buttons.map((x) => ({ label: x.base && x.en ? (mask ? `${[0, 1, 2, 3, 4].filter((k) => (mask >> k) & 1).length}枚 替える` : '替えない') : x.label, move: x.base ? x.m + mask : x.m, enabled: human && x.en !== false, cls: /コール|チェック|替え|次の手/.test(x.label) || (x.base && x.en) ? 'gold' : '' })));
+  }
+
+  // ポーカー(ドロー): 勝負が終わると、すぐ次のゲームが配られる。前のゲームの全員の手札は卓に出さず(新しい手札と混ざる)、
+  // 結果の画面で見せる(QA 2026-12-04: 同じ札が 2 枚見えた)
+  const pkSeen = new Set();
+  function pokerResult(t, A) {
+    if (!t.prev || t.g !== 'poker') return;
+    const key = A.handle + ':' + t.hand; if (pkSeen.has(key)) return; pkSeen.add(key);
+    const win = new Set(t.prevWin || []);
+    const rows = t.prev.map((cs, p) => `<li class="${win.has(p) ? 'win' : ''} ${t.prevFold && t.prevFold[p] ? 'fold' : ''}"><b>${esc(A.name(p))}</b><span class="pkr">${cs.map((c) => pc(t.prevFold && t.prevFold[p] && p !== A.mySeat ? -1 : c, 'mini')).join('')}</span>${win.has(p) ? '<i>勝ち</i>' : t.prevFold && t.prevFold[p] ? '<i class="f">降り</i>' : ''}</li>`).join('');
+    setTimeout(() => A.sheet(`<h2>${t.hand}ゲーム目の結果${t.result ? '・' + esc(t.result) : ''}</h2><ul class="pkres">${rows}</ul><div class="btns"><button class="btn gold" id="pkResOk">次のゲームへ</button></div>`, (box) => {
+      const ok = box.querySelector('#pkResOk'); if (ok) { ok.onclick = () => A.closeSheet(); setTimeout(() => ok.focus(), 0); }
+    }), 300);
   }
 
   // ------------------------------------------------------------ ブラックジャック

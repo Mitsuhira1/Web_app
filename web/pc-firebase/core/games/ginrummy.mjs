@@ -210,9 +210,12 @@ export const GINRUMMY_SPEC = {
         }
         // phase === 'discard'
         const hand = s.hands[p];
-        const moves = hand.map((c) => 10 + c);
+        // 捨て札から取った札は、同じ番に捨てられない(一般ルール。QA 2026-12-04)。ノック・ジンで捨てるのも同じ
+        const ban = s.tookDiscard != null ? s.tookDiscard : -1;
+        const moves = hand.filter((c) => c !== ban).map((c) => 10 + c);
         // ノック/ジン可能かチェック
         for (const c of hand) {
+          if (c === ban) continue;
           const rem = hand.filter((x) => x !== c);
           const { deadwood } = solveMelds(rem);
           if (deadwood <= s.knockLimit) {
@@ -231,8 +234,10 @@ export const GINRUMMY_SPEC = {
         const discard = s.discard.slice();
 
         if (s.phase === 'draw') {
+          let took = null;
           if (m === 1 && discard.length > 0) {
-            hands[p].push(discard.pop());
+            took = discard.pop();
+            hands[p].push(took);
           } else {
             if (stock.length <= 2) {
               // 山札残り2枚以下で引き直し(ウォール) → この局は引き分けで次局へ
@@ -242,7 +247,7 @@ export const GINRUMMY_SPEC = {
             hands[p].push(stock.shift());
           }
           hands[p] = sortHand(hands[p]);
-          return attachView({ ...s, hands, stock, discard, phase: 'discard' });
+          return attachView({ ...s, hands, stock, discard, phase: 'discard', tookDiscard: took });
         }
 
         // phase === 'discard'
@@ -258,7 +263,7 @@ export const GINRUMMY_SPEC = {
             const nextDeck = nextRoundDeck(s);
             return attachView(setupRound(nextDeck, s.roundNo + 1, s.scores.slice(), 1 - p));
           }
-          return attachView({ ...s, hands, stock, discard, phase: 'draw', turn: 1 - p });
+          return attachView({ ...s, hands, stock, discard, phase: 'draw', turn: 1 - p, tookDiscard: null });
         }
 
         // ノック / ジン解決

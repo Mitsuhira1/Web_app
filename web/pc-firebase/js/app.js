@@ -401,7 +401,7 @@ async function enterPlay(resumed = false) {
   if (fresh) setTimeout(() => cut({ text: '対局開始', tone: 'gold', ms: 1200 }), 150);
   refresh();
 }
-function leavePlay() { try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
+function leavePlay() { document.body.classList.remove('passhold'); try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
 const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
   return `<button type="button" class="chatpop-back" data-chatclose aria-label="チャットを閉じる"></button>
@@ -479,7 +479,7 @@ function play() {
   const g = cur;
   const soloMatch = online && isSoloIdleMatch();
   const autoMe = online && isMySeatAutoCpu();
-  const canUndo = view && (online ? !!(ost && ost.undoOk) && !busy && !autoMe && view.moves > 0 && !(ost && ost.undoAsk) : view.undoAllowed !== false && !busy && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human) || !!view.outcome));
+  const canUndo = view && (online ? !!(ost && ost.undoOk) && !busy && !autoMe && view.moves > 0 && !(ost && ost.undoAsk) && endUndoOk() : view.undoAllowed !== false && !busy && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human)) && endUndoOk());
   const listLabel = /shogi|gogo|chess/.test(g.id) ? '駒の一覧' : '役の一覧';
   const mob = isMob();
   if (!mob && S.chatOpen) S.chatOpen = false;
@@ -525,6 +525,8 @@ async function refresh() {
     if (my !== token || revision !== refreshRevision) return;
     mySeat = nextSeat;
     view = nextView;
+    // 秘密の数・船の位置など、前の人に見せてはいけない物があるゲームは、渡し終えるまで盤を隠す(QA 2026-12-04)
+    if (PASS_GATE.has(cur.id)) passGate(view.seats[nextSeat] ? view.seats[nextSeat].name : '');
   }
   // 通信対戦: ほかの人の手(サイコロ・札など)も、自分の手と同じように音を鳴らす
   if (online && previous && view.moves > previous.moves && pendSnd == null) {
@@ -646,7 +648,13 @@ async function cpuTurn(my, opts = {}) {
 let turnPending = 0; // 「あなたの番です」が出終わるまでは操作しない(出る前の待ち時間も含む)
 const cutOn = () => !!document.querySelector('#cutlayer .cutin:not(.out)') || performance.now() < turnPending;
 async function humanMove(m) {
-  if (cutOn()) return;
+  // カットイン中の盤のクリックは捨てる。ただし、ダイアログのボタン(押すと閉じてから手を打つ)の手は、
+  // カットインが終わるのを待って打つ(捨てるとダイアログだけ消えて進まなくなった。麻雀の流局の「次の局」2026-12-04 QA)
+  if (cutOn()) {
+    if (performance.now() - sheetClosedAt > 80) return;
+    const my0 = token;
+    while (cutOn()) { await new Promise((r) => setTimeout(r, 120)); if (my0 !== token) return; }
+  }
   if (online && isMySeatAutoCpu()) return;
   if (!view || (!view.human && !concurrent) || busy || m == null || m < 0) return;
   sel = null; stopClock();
@@ -686,6 +694,12 @@ function statusText() {
     case 'chess': return b.check ? 'チェックされています' : turnText();
     default: return turnText();
   }
+}
+const PASS_GATE = new Set(['hitblow', 'battleship']);
+function passGate(name) {
+  document.body.classList.add('passhold');
+  openSheet(`<h2>${esc(name)} に交代</h2><p>画面を渡してから押してください。</p><div class="btns"><button class="btn gold" id="passOk">準備OK</button></div>`);
+  const ok = $('#passOk'); if (ok) { ok.onclick = () => { document.body.classList.remove('passhold'); closeSheet(); }; setTimeout(() => ok.focus(), 0); }
 }
 const turnText = () => mode === 'pass' ? `${view.seats[view.toMove].name} の番です` : 'あなたの番です';
 const seatName = (seat) => seat === mySeat && mode !== 'pass' && (!online || (view && view.mine === seat)) ? meName() : view.seats[seat] && (view.seats[seat].human || view.seats[seat].remote) ? (online && typeof liveSlotName === 'function' ? liveSlotName(seatToSlot(seat), view.seats[seat].name) : view.seats[seat].name) : (view.seats.filter((s) => !s.human && !s.remote).length > 1 ? 'CPU ' + (seat + 1) : 'CPU');
@@ -771,7 +785,7 @@ function drawPlay(force) {
     if (mt) mt.hidden = !(online && mine); }
   const ops = $('.side .ops');
   if (ops) {
-    const canUndo = online ? !!(ost && ost.undoOk) && !busy && !autoMe && view.moves > 0 && !(ost && ost.undoAsk) : view.undoAllowed !== false && !busy && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human) || !!view.outcome);
+    const canUndo = online ? !!(ost && ost.undoOk) && !busy && !autoMe && view.moves > 0 && !(ost && ost.undoAsk) && endUndoOk() : view.undoAllowed !== false && !busy && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human)) && endUndoOk();
     ops.querySelector('[data-undo]').disabled = !canUndo;
     ops.querySelector('[data-resign]').disabled = !((view.canResign && view.human || solQuitMove() != null) && !view.outcome && !busy && !autoMe);
   }
@@ -1220,9 +1234,9 @@ function showResult() {
     const ready = ost ? ost.ready.length : 0, total = ost ? ost.members.length : 0;
     const mineReady = ost && ost.ready.includes(ost.mySlot);
     const isSpec = view && view.mine < 0;
-    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<p class="dimtxt">再戦の準備 ${ready}/${total}人</p><div class="rbtns">${ost && ost.undoOk && !isSpec ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}${isSpec ? `<button class="btn" data-go="room">部屋に戻る</button>` : `<button class="btn" data-olobby>同じ部屋でほかのゲーム</button>`}<button class="btn primary" data-oagain ${!isHostRoom() && mineReady ? 'disabled' : ''}>${isHostRoom() ? 'もう一度' : mineReady ? '準備できました' : isSpec ? '次の対局に参加する' : 'もう一度'}</button></div></div>`;
+    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<p class="dimtxt">再戦の準備 ${ready}/${total}人</p><div class="rbtns">${ost && ost.undoOk && !isSpec && endUndoOk() ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}${isSpec ? `<button class="btn" data-go="room">部屋に戻る</button>` : `<button class="btn" data-olobby>同じ部屋でほかのゲーム</button>`}<button class="btn primary" data-oagain ${!isHostRoom() && mineReady ? 'disabled' : ''}>${isHostRoom() ? 'もう一度' : mineReady ? '準備できました' : isSpec ? '次の対局に参加する' : 'もう一度'}</button></div></div>`;
   } else {
-    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<div class="rbtns">${view.undoAllowed !== false && view.moves > 0 ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}<button class="btn" data-go="menu">メニュー</button>${two ? `<button class="btn" data-again="${1 - lastSeat}">${mySeat === 0 ? '後手' : '先手'}でもう一度</button>` : ''}<button class="btn primary" data-again="${lastSeat}">もう一度</button></div></div>`;
+    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<div class="rbtns">${view.undoAllowed !== false && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human)) && endUndoOk() ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}<button class="btn" data-go="menu">メニュー</button>${two ? `<button class="btn" data-again="${1 - lastSeat}">${mySeat === 0 ? '後手' : '先手'}でもう一度</button>` : ''}<button class="btn primary" data-again="${lastSeat}">もう一度</button></div></div>`;
   }
   { const waitMs = Math.max(0, animUntil - performance.now(), cutBusy - performance.now()); setTimeout(() => { if ($('#result') && view && view.outcome) $('#result').hidden = false; }, (S.set.cutin && !S.set.reduce ? 2300 : 200) + waitMs); }
 }
@@ -1702,8 +1716,9 @@ function openSheet(html) {
   app.insertAdjacentHTML('beforeend', `<div class="modal pop" id="sheetwrap"><button class="mback" data-sheetback aria-label="閉じる"></button><div class="mbox sheet" id="sheet" role="dialog">${html}</div></div>`);
   syncAppHistory();
 }
+let sheetClosedAt = 0;
 function closeSheet() {
-  const s = $('#sheetwrap');
+  const s = $('#sheetwrap'); sheetClosedAt = performance.now(); document.body.classList.remove('passhold');
   if (s) { s.remove(); syncAppHistory(); }
 }
 // 確認のシートで最初に選ばれているボタン。取り消せない側(赤い .danger: 終了する・解散する など)には当てず、キャンセル・戻るの方にする
@@ -1892,7 +1907,14 @@ app.addEventListener('input', (e) => {
 app.addEventListener('change', (e) => {
   if (e.target.dataset && e.target.dataset.sel) { const k = e.target.dataset.sel; S.set[k] = e.target.value; saveSet(); if (k === 'res') setWinSize(e.target.value); return; } if (e.target.id === 'nameIn' && S.screen === 'settings') render(); if (e.target.id === 'volIn') saveSet(); });
 
+// 終局後の「待った」: 降参・時間切れで終わった対局は戻せない(結果を取り消せてしまっていた 2026-12-04 QA)。
+// 同じ PC で交代して遊ぶ対局は、対局中も待ったが無いので、終わった後も出さない
+function endUndoOk() {
+  const o = view && view.outcome; if (!o) return true;
+  return !/降参|時間切れ/.test(o.reason || '');
+}
 async function doUndo() {
+  if (!endUndoOk()) return;
   if (online) { mainCore.onlineRequestUndo(); return; }
   if (busy || !view) return;
   token++; busy = false; stopClock();

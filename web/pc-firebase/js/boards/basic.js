@@ -92,6 +92,8 @@
     if (old && b.last !== old.last && lastFrom < N && old.cells && old.cells[lastTo]) {
       for (const side of [0, 1]) for (const k of HAND_ORDER) if ((b.hands[side * 8 + k] || 0) > (old.hands[side * 8 + k] || 0)) capFly = { side, k, v: old.cells[lastTo] };
     }
+    // 前の手で飛ばした駒が(止められた・取り消された動きで)残っていたら消す(QA 2026-12-04: 取った駒が盤に残って見える)
+    if (!old || b.last !== old.last) document.querySelectorAll('.kfly').forEach((e) => e.remove());
     if (old && b.last !== old.last) { A.anim(capFly ? 900 : 420); A.land(lastFrom < N ? 340 : 280); if (capFly) A.sfx('KOMA', 760, { volume: .55, rate: .9 }); }
     prevSh = { h: A.handle, last: b.last, cells: b.cells.slice(), hands: b.hands.slice() };
     A.board(`<div class="shwrap ${W === 5 ? 'small' : ''}">${hand(1 - me)}<div class="sboard"><div class="sgrid" style="grid-template-columns:repeat(${W},1fr);grid-template-rows:repeat(${W},1fr)"><svg class="slines" viewBox="0 0 ${W * 10} ${W * 10}" preserveAspectRatio="none" aria-hidden="true">${lines}${stars}</svg>${cells}${pieces}</div></div>${hand(me)}</div>`, (d) => {
@@ -135,7 +137,7 @@
           document.body.appendChild(g);
           hk.animate([{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 760 * A.speed });
           const dx = z.left + z.width / 2 - (a.left + a.width / 2), dy = z.top + z.height / 2 - (a.top + a.height / 2), sc = z.height / a.height;
-          g.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .42 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(180deg) scale(1.15)`, opacity: 1, offset: .7 }, { transform: `translate(${dx}px,${dy}px) rotate(180deg) scale(${sc})`, opacity: 1 }], { duration: 780 * A.speed, easing: 'cubic-bezier(.4,0,.3,1)' }).onfinish = () => { g.remove(); hk.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 180 }); };
+          const ga = g.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .42 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(180deg) scale(1.15)`, opacity: 1, offset: .7 }, { transform: `translate(${dx}px,${dy}px) rotate(180deg) scale(${sc})`, opacity: 1 }], { duration: 780 * A.speed, easing: 'cubic-bezier(.4,0,.3,1)' }); ga.oncancel = () => g.remove(); ga.onfinish = () => { g.remove(); hk.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 180 }); };
         }
       }
     });

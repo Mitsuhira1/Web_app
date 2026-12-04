@@ -3674,3 +3674,16 @@ body:has(.resultlayer:not([hidden])) .rcur.live{opacity:0 !important;visibility:
 .rcur.light .tag i{background:#2a2218;color:#fff}
 .rcur.turn.light .tag{box-shadow:0 0 0 2px #8a7d66,0 3px 6px rgba(0,0,0,.3)}
 .mjwrap.mjdealing .mjhand{pointer-events:none}
+/* 大富豪の札の交換の一覧 */
+.dfex{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dfex li{display:flex;justify-content:space-between;gap:16px;padding:8px 12px;border-radius:10px;background:var(--surface2)}
+.dfex li.me{font-weight:800;box-shadow:inset 0 0 0 2px var(--gold)}
+.dfex em{font-style:normal}
+body.passhold #boardwrap,body.passhold #acts{visibility:hidden}
+.pkres{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:6px}
+.pkres li{display:grid;grid-template-columns:7em 1fr 3em;align-items:center;gap:8px;padding:4px 8px;border-radius:8px}
+.pkres li.win{background:rgba(214,170,60,.18)}
+.pkres li.fold{opacity:.55}
+.pkres .pkr{display:flex;gap:4px}
+.pkres i{font-style:normal;font-weight:700;color:#A8781A}
+.pkres i.f{color:inherit;font-weight:400}

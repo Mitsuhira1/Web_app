@@ -3203,7 +3203,7 @@ function replay($this, list) {
 }
 function Companion_4() {
   Companion_instance_4 = this;
-  this.ru_1 = setOf(['reversi', 'connect4', 'gomoku', 'hex', 'morris', 'hare', 'checkers', 'chess', 'shogi', 'gogo', 'go', 'mancala', 'dots', 'backgammon']);
+  this.ru_1 = setOf(['reversi', 'connect4', 'gomoku', 'hex', 'morris', 'hare', 'checkers', 'chess', 'shogi', 'gogo', 'go', 'mancala', 'dots', 'backgammon', 'chinese']);
 }
 protoOf(Companion_4).su = function (seat) {
   return -1000000 - seat | 0;
@@ -8832,6 +8832,7 @@ function startRound($this, seed, round, prev, points, lastPlaces, m, mover) {
   }
   var rich = indexOf(prev, 0);
   var poor = indexOf(prev, $this.z16_1 - 1 | 0);
+  var dfBefore = hands.slice(); // [PC 版] 交換で動いた札を画面に出すため、動かす前の手札を覚える(Kotlin 未反映)
   moveStrongest($this, hands, poor, rich, 2);
   if ($this.z16_1 >= 4) {
     moveStrongest($this, hands, indexOf(prev, $this.z16_1 - 2 | 0), indexOf(prev, 1), 1);
@@ -8844,7 +8845,20 @@ function startRound($this, seed, round, prev, points, lastPlaces, m, mover) {
     tmp_14[tmp_12] = -1;
     tmp_12 = tmp_12 + 1 | 0;
   }
-  return new DaifugoState($this.z16_1, seed, round, hands, -1, -1, tmp_11, false, 0, tmp_14, prev, points, 0, rich, new Long(0, 0), m, mover, lastPlaces, false, false);
+  var dfSt = new DaifugoState($this.z16_1, seed, round, hands, -1, -1, tmp_11, false, 0, tmp_14, prev, points, 0, rich, new Long(0, 0), m, mover, lastPlaces, false, false);
+  dfSt.dfEx = dfMoved(dfBefore, hands);
+  return dfSt;
+}
+// [PC 版] 札(0..52)の持ち主が変わった物を [渡した人, もらった人, 札] で返す
+function dfMoved(before, after) {
+  var bit = function (h, c) { return c < 32 ? (h.a1_1 >>> c) & 1 : (h.b1_1 >>> (c - 32)) & 1; };
+  var out = [];
+  for (var c = 0; c < 53; c++) {
+    var f = -1, t = -1;
+    for (var i = 0; i < before.length; i++) { if (bit(before[i], c)) f = i; if (bit(after[i], c)) t = i; }
+    if (f >= 0 && t >= 0 && f !== t) out.push([f, t, c]);
+  }
+  return out;
 }
 function moveStrongest($this, hands, from, to, n) {
   // Inline function 'kotlin.repeat' call
@@ -9134,7 +9148,10 @@ function nextOpen($this, place, passed, from) {
   return nextActive($this, place, from);
 }
 function copy($this, s, hands, field, fieldOwner, passed, rev, lock, place, phase, turn, gone, m, mover, cleared, jback, pGive, pDiscard, pBomb, pSkip, pClear) {
-  return new DaifugoState($this.z16_1, s.q15_1, s.r15_1, hands, field, fieldOwner, passed, rev, lock, place, s.z15_1, s.a16_1, phase, turn, gone, m, mover, s.g16_1, cleared, false, jback, pGive, pDiscard, pBomb, pSkip, pClear);
+  var dfSt = new DaifugoState($this.z16_1, s.q15_1, s.r15_1, hands, field, fieldOwner, passed, rev, lock, place, s.z15_1, s.a16_1, phase, turn, gone, m, mover, s.g16_1, cleared, false, jback, pGive, pDiscard, pBomb, pSkip, pClear);
+  if (s.dfEx) dfSt.dfEx = s.dfEx; // [PC 版] その回の交換の記録を持ち越す
+  if (s.b16_1 === 0) dfSt.dfEx = (s.dfEx || []).concat(dfMoved(s.s15_1, hands));
+  return dfSt;
 }
 function copy$default($this, s, hands, field, fieldOwner, passed, rev, lock, place, phase, turn, gone, m, mover, cleared, jback, pGive, pDiscard, pBomb, pSkip, pClear, $super) {
   hands = hands === VOID ? s.s15_1 : hands;
@@ -38886,8 +38903,10 @@ function cardsView(st, rules, me, legal, human) {
             var zones_2 = ArrayList_init_$Create$_0();
             var showAll = !(st.ew_1 == null) || st.fw_1;
             // PO3: 結果表示中は結果に残っている手札を見せる(次の手の配札を表向きにしない)
-            var resHands = st.ew_1 == null || st.fw_1 ? null : st.ew_1.d1u_1;
-            var resFolded = st.ew_1 == null || st.fw_1 ? null : st.ew_1.e1u_1;
+            // [PC 版] 前の勝負の手札は卓に出さず(新しい手札と同じ札が 2 枚見えた。QA 2026-12-04)、"prev" で渡して結果の画面で見せる。Kotlin 未反映
+            if (!(st.ew_1 == null) && !st.fw_1) showAll = false;
+            var resHands = null;
+            var resFolded = null;
             var inductionVariable_13 = 0;
             var last_12 = st.lv_1;
             if (inductionVariable_13 < last_12)
@@ -38972,7 +38991,7 @@ function cardsView(st, rules, me, legal, human) {
             var tmp_27 = joinToString(tmp_26, ',', '[', ']', VOID, VOID, cardsView$lambda_1(st, me, showAll));
             var tmp6_safe_receiver = st.ew_1;
             var tmp7_elvis_lhs = tmp6_safe_receiver == null ? null : tmp6_safe_receiver.h1u_1;
-            return cardsJson(info, zones_2, btn_2, tmp_21, tmp_25 + ('"cards":' + tmp_27 + ',"result":' + qs(tmp7_elvis_lhs == null ? '' : tmp7_elvis_lhs) + ',"hand":' + st.nv_1 + '}'));
+            return cardsJson(info, zones_2, btn_2, tmp_21, tmp_25 + ('"cards":' + tmp_27 + ',"result":' + qs(tmp7_elvis_lhs == null ? '' : tmp7_elvis_lhs) + ',"hand":' + st.nv_1 + (st.ew_1 == null || st.fw_1 ? '' : ',"prev":' + JSON.stringify(st.ew_1.d1u_1.map(function (hs) { return Array.from(hs); })) + ',"prevFold":' + JSON.stringify(Array.from(st.ew_1.e1u_1)) + ',"prevWin":' + il(st.ew_1.f1u_1)) + '}'));
           } else {
             if (st instanceof HoldemState) {
               var zones_3 = ArrayList_init_$Create$_0();
@@ -39314,7 +39333,7 @@ function cardsView(st, rules, me, legal, human) {
                       destination_34.i(tmp$ret$120);
                     }
                      while (!(item_30 === last_24));
-                  var tmp_55 = '{"g":"daifugo","rev":' + st.w15_1 + ',"lock":' + st.x15_1 + ',"phase":' + st.b16_1 + ',"round":' + st.r15_1 + ',"fieldOwner":' + st.u15_1 + ',"n":' + il(destination_34) + ',"pts":' + il(toList_0(st.a16_1)) + ',"passed":' + bl(toList_1(st.v15_1)) + ',"place":' + il(toList_0(st.y15_1)) + ',"prev":' + il(toList_0(st.z15_1)) + ',';
+                  var tmp_55 = '{"g":"daifugo","rev":' + st.w15_1 + ',"lock":' + st.x15_1 + ',"phase":' + st.b16_1 + ',"round":' + st.r15_1 + ',"fieldOwner":' + st.u15_1 + ',"n":' + il(destination_34) + ',"pts":' + il(toList_0(st.a16_1)) + ',"passed":' + bl(toList_1(st.v15_1)) + ',"place":' + il(toList_0(st.y15_1)) + ',"prev":' + il(toList_0(st.z15_1)) + ',"ex":' + JSON.stringify(st.dfEx || []) + ',';
                   var tmp_56 = human ? toList(take_1(legal, 400)) : emptyList();
                   return cardsJson(tmp_53, zones_5, btn_5, tmp_54, tmp_55 + ('"moves":' + joinToString(tmp_56, ',', '[', ']', VOID, VOID, cardsView$lambda_6) + '}'));
                 }
@@ -39387,7 +39406,9 @@ function cardsView$lambda_1($st, $me, $showAll) {
     // Inline function 'kotlin.collections.map' call
     // PO3: 結果表示中は結果に残っている手札を見せる(次の手の配札を表向きにしない)
     var res_0 = $st.ew_1;
-    var useRes_0 = !(res_0 == null) && !$st.fw_1 && !(p === $me);
+    // [PC 版] 前の手札は卓に出さない(上と同じ。Kotlin 未反映)
+    if (!(res_0 == null) && !$st.fw_1) $showAll = false;
+    var useRes_0 = false;
     var this_0 = useRes_0 ? res_0.d1u_1[p] : $st.qv_1[p];
     // Inline function 'kotlin.collections.mapTo' call
     var destination = ArrayList_init_$Create$(this_0.length);
