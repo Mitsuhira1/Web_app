@@ -60,6 +60,7 @@
 | `boards/table.js` | 花札・7ならべ・神経衰弱・ポーカー・ホールデム・ブラックジャック・大富豪・Oh, No! |
 | `boards/extra.js` / `boards/life.js` | 麻雀・スピード・ソリティア / 人生すごろく |
 | `boards/twelve.js`(規則は `core/games/<id>.mjs`) | 戦争・たこ焼き・ぶたのしっぽ・ババ抜き・ハーツ・ジンラミー・ハゲタカ・ごいた・クアルト・ガイスター・ラミィキューブ・ペグ・ソリティア |
+| `boards/quarto-ui.js`・`boards/quarto-scene.mjs` | クアルトの操作と3D描画。承認済み見本は `docs/mockups/quarto/20261203-3d/` |
 | `boards/nine.js`(規則は `core/games/<id>.mjs`、状態・カーソル・音は twelve.js 経由で委譲) | コヨーテ・スカル・ライアーズダイス・インカの黄金・6ニムト・ブロックス・コリドール・バトルシップ・チンチロリン |
 | `boards/roulette.js`(＋ `roulette-motion.mjs`・`core/games/roulette.mjs`) | ルーレット |
 | `slide.js` / `bunyo.js` / `pakuris.js` / `mines.js`・`mine-versus.js`・`mine-noguess.js` / `poet-cards.js` / `wolf.js` | スライドパズル / ぶにょぶにょ / パクリス / マインスイーパー / 坊主めくり / 人狼 |

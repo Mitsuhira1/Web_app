@@ -682,6 +682,11 @@ function renderTwelve(b,base) {
     const avatar=b.me===i&&mode!=='pass'?A.face():`<span class="dot face">${esc(A.name(i)[0])}</span>`;
     return `<div class="pl${A.view.toMove===i?' turn':''}">${avatar}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(seatDetail(b,i))}</span></span></div>`;
   }).join(''));
+  if (b.kind==='quarto' && window.QuartoBoard3D?.render(b,A,token,qName)) {
+    A.acts(actionList(b,A));
+    previous=null; // feedback and movement are already handled in the 3D scene
+    return;
+  }
   const wrap=document.getElementById('boardwrap');
   const scrollPositions=b.kind==='rummikub'
     ? ['.tile-melds','.tile-rack'].map(selector=>[selector,wrap.querySelector(selector)?.scrollTop||0])
@@ -727,7 +732,8 @@ window.TWELVE_AIM = (b,mv,seat,q,button) => {
     case 'ginrummy': return [move(b.phase==='draw'?mv:1)];
     case 'goita': return [mv===99 ? button(/^パス$/) : q(`[data-public-seat="${seat}"]`)];
     case 'quarto':
-      return b.phase==='pick' ? [move(mv)] : [q('.qtray .chosen'),q(`[data-quarto-cell="${mv}"]`)];
+      return b.phase==='pick' ? [q(`[data-quarto-rack="${mv}"]`) || move(mv)]
+        : [q('[data-quarto-chosen]') || q('.qtray .chosen'), q(`[data-quarto-cell="${mv}"]`)];
     case 'geister': {
       if (b.phase==='setup') return mv===99 ? [button(/配置決定/)] : [];
       const cell = i => q(`.ghost-cell[data-src="${i}"]`);
