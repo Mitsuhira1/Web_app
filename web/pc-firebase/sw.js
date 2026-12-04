@@ -1,5 +1,5 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261204-qa-5";
+const CACHE = "asobipcfb-20261204-qa-5-mancala";
 const FILES = [
 "./css/twelve.css",
 "./css/falling.css",
@@ -161,6 +161,18 @@ const FILES = [
 "./js/boards/cards.js",
 "./js/boards/extra.js",
 "./js/boards/fix.js",
+"./js/boards/mancala.mjs",
+"./js/boards/mancala-motion.mjs",
+"./assets/mancala/board.webp",
+"./audio/mancala_drop_1.mp3",
+"./audio/mancala_drop_2.mp3",
+"./audio/mancala_drop_3.mp3",
+"./audio/mancala_drop_7.mp3",
+"./audio/mancala_drop_10.mp3",
+"./audio/mancala_capture_2.mp3",
+"./audio/mancala_capture_11.mp3",
+"./audio/mancala_capture_12.mp3",
+"./assets/mancala/stones.webp",
 "./js/boards/fix2.js",
 "./js/boards/games1.js",
 "./js/boards/games2.js",

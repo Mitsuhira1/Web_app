@@ -3718,3 +3718,12 @@ body.passhold #boardwrap,body.passhold #acts{display:none !important}
 .uitight .mine-legend{display:none}
 .uitight .mine-stage .mine-boardwrap{margin-left:72px}
 .uitight .mine-stage .mine-foot{top:64px}
+/* The canvas and its keyboard/touch targets share the full board rectangle. */
+.k-mancala .mancala-live{position:absolute;inset:0;overflow:hidden}
+.mancala-live canvas{display:block;width:100%;height:100%;pointer-events:none}
+.mancala-live .mancala-pocket{position:absolute;transform:translate(-50%,-50%);padding:0;border:0;background:transparent;box-shadow:none;touch-action:manipulation;cursor:pointer}
+.mancala-live .mancala-pocket:disabled{cursor:default;opacity:1}
+.mancala-live .mancala-pocket.last{box-shadow:inset 0 0 0 2px #b3753b}
+.mancala-live.show-hints .mancala-pocket:enabled{box-shadow:inset 0 0 0 2px #bb873f}
+.mancala-live .mancala-pocket:enabled:focus-visible{outline:3px solid #2b73a3;outline-offset:1px}
+@media (hover:hover){.mancala-live .mancala-pocket:enabled:hover{box-shadow:inset 0 0 0 3px #ae6822}}
