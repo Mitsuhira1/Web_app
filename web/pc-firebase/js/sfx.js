@@ -14,7 +14,7 @@ const transientAudio = (() => {
     return setTimeout(() => { if (ownEpoch === epoch && allowed() && rawNow() - due < 250) fn(); }, delay);
   };
   const guard = fn => { const ownEpoch = epoch; return (...args) => { if (ownEpoch === epoch && allowed()) return fn(...args); }; };
-  return {allowed, track, later, guard};
+  return {allowed, track, later, guard, clear};
 })();
 // 効果音。元のアプリと同じ「計算で作る音」(Kotlin の Synth)と、本物の録音(碁石=KaTrain、将棋の駒=ShogiHome。どちらも MIT License。ルーレットの球が転がる音=Freesound の InspectorJ)を鳴らす。
 const SAMPLES = {

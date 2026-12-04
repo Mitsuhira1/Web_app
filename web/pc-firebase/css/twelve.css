@@ -1,6 +1,9 @@
 /* 承認済みの12盤面。対局画面の共通UIは app.css を使う。 */
 .twelve-scene{position:absolute;left:50%;top:50%;width:900px;height:560px;transform:translate(-50%,-50%) scale(var(--scene-scale,1));isolation:isolate;line-height:1.2}
 .twelve-scene .anchor{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;white-space:nowrap}
+/* 置き場の枠(.anchor)は回さないので、斜めに置いた札(ぶたのしっぽの輪)では隣の札の枠が札にかぶってタップを奪う。枠はタップを通し、中身だけで受ける(QA5) */
+.twelve-scene .anchor{pointer-events:none}
+.twelve-scene .anchor>*{pointer-events:auto}
 .twelve-scene .twelve-table{position:absolute;left:17px;right:17px;top:22px;bottom:30px;width:auto;height:auto;aspect-ratio:auto;padding:13px;border-radius:160px}
 .twelve-scene .twelve-table .feltin{border-radius:147px}
 .twelve-scene .twelve-table.rect,.twelve-scene .twelve-table.rect .feltin{border-radius:30px}

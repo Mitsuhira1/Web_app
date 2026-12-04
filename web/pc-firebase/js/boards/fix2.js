@@ -122,7 +122,8 @@
     // 取られた石は、少しの間うすく残して消す
     const ghosts = d.gone.map(([j, v]) => { const [x, y] = P(j); return `<g data-gh="${j}">${stoneG(x, y, G * .47, v === 1 ? 'kB' : 'kW')}</g>`; }).join('');
     A.board(s + st + ghosts + taps + '</svg>', (e) => { if (e.i != null && legal.has(+e.i)) A.play(+e.i); });
-    A.acts([{ label: 'パス', move: n * n, enabled: legal.has(n * n) }, { label: '降参', move: n * n + 1, enabled: legal.has(n * n + 1) }]);
+    // 降参は右の共通の「降参」(確認あり)だけにする。前は盤の下の金色の「降参」が確認なしで負けになった(QA 2026-12-04)
+    A.acts([{ label: 'パス', move: n * n, enabled: legal.has(n * n) }]);
     d.adds.forEach((i) => animPlace(q(`[data-pc="${i}"]`), 230 * A.speed));
     d.gone.forEach(([j]) => animGone(q(`[data-gh="${j}"]`), 260 * A.speed, 240 * A.speed));
     if (d.adds.length) { A.land(200); A.anim(d.gone.length ? 520 : 260); }

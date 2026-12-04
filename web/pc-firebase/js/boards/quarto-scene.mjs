@@ -6,6 +6,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 const DEFAULT_YAW = .24;
 const DEFAULT_PITCH = .71;
 const CELL_PITCH = 1.4;
+// 運ぶ駒の足の高さ。盤の上の一番高い駒(井戸の底 .37 + 背の高い駒 1.28)より上。
+const CLEAR_Y = 1.82;
 const clamp = THREE.MathUtils.clamp;
 
 function roundedRectangle(width, depth, radius) {
@@ -176,8 +178,17 @@ function setupWorld(scene) {
     color: 0xeac181, transparent: true, opacity: .22, depthWrite: false,
   }));
   chosenRing.position.y = .284;
-  const focus = ring(scene, .48, .045, winMaterial);
+  // 狙っている所の印。細い金の輪だけでは見えにくかった(QA)ので、太い輪と明るい円で井戸ごと光らせる。
+  const focus = new THREE.Group();
+  const focusGlow = new THREE.Mesh(new THREE.CircleGeometry(.5, 48), new THREE.MeshBasicMaterial({
+    color: 0xffa000, transparent: true, opacity: .5, depthWrite: false,
+  }));
+  focusGlow.rotation.x = -Math.PI / 2;
+  focus.add(focusGlow);
+  ring(focus, .49, .12, new THREE.MeshBasicMaterial({color: 0xff8a00}));
+  focus.userData.glow = focusGlow;
   focus.visible = false;
+  scene.add(focus);
 
   const pieces = Array.from({length: 16}, (_, i) => makePiece(i, materials));
   scene.add(...pieces);
@@ -217,6 +228,7 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
   const events = new AbortController();
   let observer, world, environment, frameId = 0, disposed = false, contextLost = false;
   let width = 0, height = 0, compact = false, yaw = DEFAULT_YAW, pitch = DEFAULT_PITCH;
+  let hoverPiece = -1;
   let previous, activePointer = null, focusType, focusId, actionStart = false;
   let cameraDirty = true, layout, deckBounds = [];
   const focusTarget = new THREE.Vector3(.25, .25, .2);
@@ -242,6 +254,7 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
     events.abort();
     cancelAnimationFrame(frameId);
     flights.clear();
+    glowMaterials.forEach(material => material.dispose());
     observer?.disconnect();
     const geometries = new Set(), materials = new Set();
     scene.traverse(item => {
@@ -371,6 +384,26 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
     onLayout?.(layout);
   }
 
+  // 置き場の駒は隣の駒と近く、下の輪が隠れるので、駒そのものを橙色に光らせる。
+  const glowMaterials = new Map();
+  function tint(id, on) {
+    if (id < 0) return;
+    world.pieces[id].traverse(mesh => {
+      if (!mesh.isMesh) return;
+      if (on) {
+        const base = mesh.userData.baseMaterial || mesh.material;
+        mesh.userData.baseMaterial = base;
+        if (!glowMaterials.has(base)) {
+          const glow = base.clone();
+          glow.onBeforeCompile = base.onBeforeCompile; // 木目は clone で引き継がれない
+          if (glow.emissive) { glow.emissive.set(0xff8a00); glow.emissiveIntensity = .7; }
+          glowMaterials.set(base, glow);
+        }
+        mesh.material = glowMaterials.get(base);
+      } else if (mesh.userData.baseMaterial) mesh.material = mesh.userData.baseMaterial;
+    });
+  }
+
   function setFocus(type, id) {
     if (focusType === type && focusId === id) return;
     focusType = type;
@@ -383,9 +416,13 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
     const p = focusType === 'rack' ? rack[focusId] : focusType === 'cell' ? cells[focusId] : null;
     world.focus.visible = !!p;
     if (p) {
-      world.focus.position.copy(p).y = focusType === 'rack' ? .294 : .569;
-      world.focus.scale.setScalar(focusType === 'rack' ? .78 : 1);
+      world.focus.position.copy(p).y = focusType === 'rack' ? .296 : .571;
+      // 置き場の駒は円の上に立つので、円は駒の外に出る大きさにし、駒そのものも少し持ち上げる。
+      world.focus.scale.setScalar(focusType === 'rack' ? .92 : 1);
+      world.focus.userData.glow.visible = focusType !== 'rack';
     }
+    const nextHover = focusType === 'rack' ? previous?.indexOf(16 + focusId) ?? -1 : -1;
+    if (nextHover !== hoverPiece) { tint(hoverPiece, false); tint(nextHover, true); hoverPiece = nextHover; }
   }
 
   function update(board, {animate = false, reduce = false, speed = 1} = {}) {
@@ -403,7 +440,7 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
     previous = next;
     if (animate && !reduce && !document.hidden && forward) {
       const handing = next[moved] === -1;
-      duration = Math.round((handing ? 2100 : 2450) * speed);
+      duration = Math.round((handing ? 900 : 1050) * speed); // 長すぎた(QA)ので 2.1〜2.45 秒から短くした
       flights.set(moved, {from: world.pieces[moved].position.clone(), to: destination(next[moved]).clone(),
         start: performance.now(), duration, landing: !handing});
     } else if (!old || changes.length || (reduce && flights.size)) {
@@ -419,15 +456,19 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
     for (const [id, flight] of flights) {
       const piece = world.pieces[id];
       const t = clamp((now-flight.start) / flight.duration, 0, 1);
-      // Reserve the final beat for a tiny settling tilt after the foot enters the well.
-      const travel = Math.min(1, t / (flight.landing ? .91 : 1));
-      const easing = travel**3 * (travel * (6*travel-15) + 10);
-      const arc = Math.sin(Math.PI * easing);
-      piece.position.lerpVectors(flight.from, flight.to, easing);
-      piece.position.y += Math.max(0,arc)**.8 * 1.1;
-      piece.rotation.set(arc*.035, arc*.12, -arc*.035);
-      if (flight.landing && t > .91) {
-        const settleFraction = (t-.91) / .09;
+      // 真上に持ち上げ → 一番高い駒より上を横に運ぶ → 真下に下ろす。
+      // 以前は弧の高さが足りず、横に動きながら上がり下がりするので、背の高い駒を突き抜けることがあった(QA)。
+      const smooth = x => { x = clamp(x, 0, 1); return x**3 * (x * (6*x-15) + 10); };
+      const end = flight.landing ? .93 : 1;
+      const rise = smooth(t / .26), across = smooth((t-.22) / (.76-.22)), fall = smooth((t-.72) / (end-.72));
+      const top = CLEAR_Y + Math.max(0, Math.max(flight.from.y, flight.to.y) - .37);
+      piece.position.x = flight.from.x + (flight.to.x-flight.from.x) * across;
+      piece.position.z = flight.from.z + (flight.to.z-flight.from.z) * across;
+      piece.position.y = t < .72 ? flight.from.y + (top-flight.from.y) * rise : top + (flight.to.y-top) * fall;
+      const sway = Math.sin(Math.PI * across);
+      piece.rotation.set(sway*.03, sway*.1, -sway*.03);
+      if (flight.landing && t > end) {
+        const settleFraction = (t-end) / (1-end);
         piece.rotation.z = Math.sin(settleFraction * 2*Math.PI)*.018*(1-settleFraction)**2;
       }
       if (t >= 1) {
@@ -443,6 +484,15 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
     if (disposed || contextLost || document.hidden || !width || !height) return;
     if (cameraDirty) updateView();
     movePieces(now);
+    // 置き場で狙っている駒を少し持ち上げる(なめらかに上げ下げ)。
+    let lifting = false;
+    world.pieces.forEach((piece, id) => {
+      if (flights.has(id) || !previous || previous[id] < 16) return;
+      const want = destination(previous[id]).y + (id === hoverPiece ? .28 : 0);
+      const dy = want - piece.position.y;
+      if (Math.abs(dy) < .002) piece.position.y = want;
+      else { piece.position.y += dy * .3; lifting = true; }
+    });
     world.shadows.forEach((shadow, id) => {
       const p = world.pieces[id].position;
       const onBoard = Math.abs(p.x-world.board.position.x) <= 3.4 && Math.abs(p.z-world.board.position.z) <= 3.4;
@@ -453,7 +503,7 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
       shadow.material.opacity = .45/(1+lift*1.4);
     });
     renderer.render(scene,camera);
-    if (flights.size) requestDraw();
+    if (flights.size || lifting) requestDraw();
   }
 
   function requestDraw() {
