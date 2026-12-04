@@ -401,7 +401,7 @@ async function enterPlay(resumed = false) {
   if (fresh) setTimeout(() => cut({ text: '対局開始', tone: 'gold', ms: 1200 }), 150);
   refresh();
 }
-function leavePlay() { document.body.classList.remove('passhold'); try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
+function leavePlay() { passGateClear(); try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
 const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
   return `<button type="button" class="chatpop-back" data-chatclose aria-label="チャットを閉じる"></button>
@@ -696,11 +696,22 @@ function statusText() {
   }
 }
 const PASS_GATE = new Set(['hitblow', 'battleship']);
+// 交代の幕: 盤の上を不透明に覆い、「受け取った」を押すまで消えない(Esc・背景・戻るでは閉じない)。
+// 覆っている間は盤を display:none にして、読み上げにも出さない(QA 2026-12-04 2 回目: Esc で閉じると次の人の秘密が見えた)
 function passGate(name) {
+  passGateClear();
   document.body.classList.add('passhold');
-  openSheet(`<h2>${esc(name)} に交代</h2><p>画面を渡してから押してください。</p><div class="btns"><button class="btn gold" id="passOk">準備OK</button></div>`);
-  const ok = $('#passOk'); if (ok) { ok.onclick = () => { document.body.classList.remove('passhold'); closeSheet(); }; setTimeout(() => ok.focus(), 0); }
+  app.setAttribute('inert', '');
+  document.body.insertAdjacentHTML('beforeend', `<div class="passgate" id="passgate" role="dialog" aria-modal="true" aria-labelledby="pgTitle"><div class="pgbox"><h2 id="pgTitle">${esc(name)} に交代</h2><p>画面を渡してから押してください。</p><button class="btn gold" id="passOk">受け取った</button></div></div>`);
+  const ok = $('#passOk'); ok.onclick = () => { passGateClear(); if (S.screen === 'play') drawPlay(); };
+  setTimeout(() => ok.focus(), 0);
+  const w = $('#boardwrap'); if (w) w.innerHTML = '';
 }
+function passGateClear() {
+  const g = document.getElementById('passgate'); if (g) g.remove();
+  document.body.classList.remove('passhold'); app.removeAttribute('inert');
+}
+const passGateOn = () => !!document.getElementById('passgate');
 const turnText = () => mode === 'pass' ? `${view.seats[view.toMove].name} の番です` : 'あなたの番です';
 const seatName = (seat) => seat === mySeat && mode !== 'pass' && (!online || (view && view.mine === seat)) ? meName() : view.seats[seat] && (view.seats[seat].human || view.seats[seat].remote) ? (online && typeof liveSlotName === 'function' ? liveSlotName(seatToSlot(seat), view.seats[seat].name) : view.seats[seat].name) : (view.seats.filter((s) => !s.human && !s.remote).length > 1 ? 'CPU ' + (seat + 1) : 'CPU');
 function flipCard(node, duration, cardClass) {
@@ -736,6 +747,7 @@ function api() {
     strip: (html) => { const e = $('#strip'); if (e) e.innerHTML = html; },
     board: (html, onTap) => {
       const wrap = $('#boardwrap'); if (!wrap) return;
+      if (passGateOn()) { wrap.innerHTML = ''; const ac = $('#acts'); if (ac) ac.innerHTML = ''; return; } // 交代の幕の間は盤を作らない(次の人の秘密を残さない)
       if (dragHold) { const f = dragHold; dragHold = null; f(); }
       wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
@@ -1099,12 +1111,18 @@ function startClock(my) {
   stopClock();
   const total = +(pcfg && pcfg.limit) || 0;
   if (!total) return drawClock();
-  clock = { left: total, total, t: null };
+  clock = { left: total, total, t: null, ms: total * 1000, at: performance.now() };
   drawClock();
+  // 持ち時間は、実際に盤を操作できる間だけ減らす(QA 2026-12-04 2 回目: 開始・手番のカットインの間も減り、15 秒の制限で押せた時は残り 13 秒だった)。
+  // 設定・確認・交代の幕・カットイン・盤の動きの間は数えない
   clock.t = setInterval(async () => {
     if (my !== token || !clock) return stopClock();
-    if (modalPause()) return; // 設定・確認を開いている間は持ち時間を数えない
-    clock.left--;
+    const now = performance.now(), dt = now - clock.at; clock.at = now;
+    if (modalPause() || cutOn() || passGateOn() || busy || now < animUntil) return;
+    clock.ms -= dt;
+    const left = Math.max(0, Math.ceil(clock.ms / 1000 - 1e-6));
+    if (left === clock.left) return;
+    clock.left = left;
     if (clock.left > 0 && clock.left <= 5) sfx.play(clock.left <= 3 ? 'COUNT_LAST' : 'COUNT');
     drawClock();
     if (clock.left <= 0) {
@@ -1114,7 +1132,7 @@ function startClock(my) {
       await call('timeoutPlay', h, lose);
       if (my === token) refresh();
     }
-  }, 1000);
+  }, 100);
 }
 // 残り 5 秒から、自分の番なら画面の真ん中に大きな数字(1 秒ごとに縮みながら薄くなる)と、ふちの赤い光(Android 版と同じ)。盤の操作はじゃましない
 let countBigShown = 0;
@@ -1170,6 +1188,7 @@ function showResult() {
   const key = `${online ? 'o' : 'l'}${h}:${view.moves}:${o.winner}`; // 対局ごとに 1 回だけ(次の対局が始まった後に、前の勝利を出し直さない)
   if (resultShown !== key) {
     resultShown = key;
+    { const rp = $('#result'); if (rp) rp.classList.remove('review'); }
     // 勝ち負けの音は、カットインが実際に出た時に鳴らす(ルーレットの回転など、盤の動きが終わるのを待ってから出るため)。カットインを出さない設定の時はすぐ鳴らす
     const endSound = () => sfx.play(pass ? (o.winner < 0 ? 'DRAW' : 'WIN') : win ? 'WIN' : o.winner < 0 && !solo ? 'DRAW' : 'LOSE');
     if (!S.set.cutin || S.set.reduce) endSound();
@@ -1187,6 +1206,7 @@ function showResult() {
     yachtCutJust = false;
     // ブロックスは、最後のピースが置かれた余韻を見せてから 0.5 秒空けてカットインを出す
     const winCutDelay = delayWinCut ? 1700 : cur.id === 'blokus' ? 500 : 0;
+    resultGate = { key, at: performance.now() + winCutDelay + 150, done: false };
     setTimeout(() => {
       if (key !== resultShown || !view || !view.outcome) return;
       const onShow = S.set.cutin && !S.set.reduce ? endSound : undefined;
@@ -1234,12 +1254,26 @@ function showResult() {
     const ready = ost ? ost.ready.length : 0, total = ost ? ost.members.length : 0;
     const mineReady = ost && ost.ready.includes(ost.mySlot);
     const isSpec = view && view.mine < 0;
-    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<p class="dimtxt">再戦の準備 ${ready}/${total}人</p><div class="rbtns">${ost && ost.undoOk && !isSpec && endUndoOk() ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}${isSpec ? `<button class="btn" data-go="room">部屋に戻る</button>` : `<button class="btn" data-olobby>同じ部屋でほかのゲーム</button>`}<button class="btn primary" data-oagain ${!isHostRoom() && mineReady ? 'disabled' : ''}>${isHostRoom() ? 'もう一度' : mineReady ? '準備できました' : isSpec ? '次の対局に参加する' : 'もう一度'}</button></div></div>`;
+    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<p class="dimtxt">再戦の準備 ${ready}/${total}人</p><div class="rbtns">${ost && ost.undoOk && !isSpec && endUndoOk() ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}<button class="btn" data-review>盤面を見返す</button>${isSpec ? `<button class="btn" data-go="room">部屋に戻る</button>` : `<button class="btn" data-olobby>同じ部屋でほかのゲーム</button>`}<button class="btn primary" data-oagain ${!isHostRoom() && mineReady ? 'disabled' : ''}>${isHostRoom() ? 'もう一度' : mineReady ? '準備できました' : isSpec ? '次の対局に参加する' : 'もう一度'}</button></div></div><button class="btn rback" data-rback>結果に戻る</button>`;
   } else {
-    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<div class="rbtns">${view.undoAllowed !== false && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human)) && endUndoOk() ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}<button class="btn" data-go="menu">メニュー</button>${two ? `<button class="btn" data-again="${1 - lastSeat}">${mySeat === 0 ? '後手' : '先手'}でもう一度</button>` : ''}<button class="btn primary" data-again="${lastSeat}">もう一度</button></div></div>`;
+    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<div class="rbtns">${view.undoAllowed !== false && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human)) && endUndoOk() ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}<button class="btn" data-review>盤面を見返す</button><button class="btn" data-go="menu">メニュー</button>${two ? `<button class="btn" data-again="${1 - lastSeat}">${mySeat === 0 ? '後手' : '先手'}でもう一度</button>` : ''}<button class="btn primary" data-again="${lastSeat}">もう一度</button></div></div><button class="btn rback" data-rback>結果に戻る</button>`;
   }
-  { const waitMs = Math.max(0, animUntil - performance.now(), cutBusy - performance.now()); setTimeout(() => { if ($('#result') && view && view.outcome) $('#result').hidden = false; }, (S.set.cutin && !S.set.reduce ? 2300 : 200) + waitMs); }
+  // 結果の欄は、最後の手の動き → 勝ち負けのカットイン → 結果の欄 の順に出す(2026-12-04 QA: カットインの途中で欄が重なっていた・速い設定では間が空いていた)
+  if (resultGate && resultGate.key === key) { if (resultGate.done) p.hidden = false; else if (!resultGate.ticking) revealResult(key); }
 }
+let resultGate = null;
+function revealResult(key) {
+  resultGate.ticking = true;
+  const tick = () => {
+    if (!resultGate || resultGate.key !== key || key !== resultShown || !view || !view.outcome) return;
+    const now = performance.now();
+    if (now < resultGate.at || now < animUntil || now < cutBusy || cutQ.length || passGateOn()) return setTimeout(tick, 80);
+    resultGate.done = true; const p = $('#result'); if (p) p.hidden = false;
+  };
+  tick();
+}
+// 終わった後に盤を見返す(結果の欄を隠し、「結果に戻る」だけ出す)
+function resultReview(on) { const p = $('#result'); if (p) p.classList.toggle('review', on); const b = on ? $('#result [data-rback]') : $('#result [data-review]'); if (b) b.focus(); }
 
 // 盤の上の出来事(カットイン)
 function detectEvents(a, b) {
@@ -1718,7 +1752,7 @@ function openSheet(html) {
 }
 let sheetClosedAt = 0;
 function closeSheet() {
-  const s = $('#sheetwrap'); sheetClosedAt = performance.now(); document.body.classList.remove('passhold');
+  const s = $('#sheetwrap'); sheetClosedAt = performance.now();
   if (s) { s.remove(); syncAppHistory(); }
 }
 // 確認のシートで最初に選ばれているボタン。取り消せない側(赤い .danger: 終了する・解散する など)には当てず、キャンセル・戻るの方にする
@@ -1813,6 +1847,8 @@ app.addEventListener('click', async (e) => {
   if (d.piece != null) { RULES.setPiece(+d.piece); if (S.modal === 'rules') fillRules(); else fillList(); return; }
   if (d.rule) { S.rulesId = d.rule; S.modal = 'rules'; return render(); }
   if (d.list != null) { S.modal = 'list'; return render(); }
+  if (d.review != null) return resultReview(true);
+  if (d.rback != null) return resultReview(false);
   if (d.undo != null) return doUndo();
   if (d.resign != null) return askResign();
   if (d.pstep) { const g = gInfo(S.setup.id), c = cfg(g.id), ps = g.options.find((o) => o.key === 'players'); const i = Math.max(0, ps.values.findIndex(([v]) => v === c.opts.players)) + +d.pstep; if (ps.values[i]) { c.opts.players = ps.values[i][0]; saveCfg(g.id, c); syncOnlineOptions(); } return render(); }
@@ -2098,6 +2134,7 @@ function syncAppHistory() {
   }
 }
 function goBack() {
+  if (passGateOn()) return; // 交代の幕は「受け取った」でしか閉じない
   const snd = () => sfx.play('BACK');
   if ($('#sheetwrap')) { snd(); return closeSheet(); }
   if (S.stOpen) { snd(); S.stOpen = false; if ($('.side #chatf, #chatpop #chatf')) return refreshChat(); return render(); }
@@ -2195,6 +2232,7 @@ function focusNav(el) {
 }
 const keyOf = (e) => (e.ctrlKey ? 'Ctrl+' : '') + (e.shiftKey && e.key.length > 1 ? 'Shift+' : e.shiftKey && e.ctrlKey ? 'Shift+' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
 document.addEventListener('keydown', (e) => {
+  if (passGateOn()) { if (e.key === 'Tab') { e.preventDefault(); const o = $('#passOk'); if (o) o.focus(); } else if (e.key !== 'Enter' && e.key !== ' ') e.preventDefault(); return; }
   if (S.rekey) { if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return; e.preventDefault(); S.keys[S.rekey] = keyOf(e); S.rekey = null; saveSet(); return render(); }
   if (ddOpen) {
     if (e.key === 'Escape') { e.preventDefault(); return ddClose(true); }

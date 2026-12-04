@@ -3679,7 +3679,6 @@ body:has(.resultlayer:not([hidden])) .rcur.live{opacity:0 !important;visibility:
 .dfex li{display:flex;justify-content:space-between;gap:16px;padding:8px 12px;border-radius:10px;background:var(--surface2)}
 .dfex li.me{font-weight:800;box-shadow:inset 0 0 0 2px var(--gold)}
 .dfex em{font-style:normal}
-body.passhold #boardwrap,body.passhold #acts{visibility:hidden}
 .pkres{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:6px}
 .pkres li{display:grid;grid-template-columns:7em 1fr 3em;align-items:center;gap:8px;padding:4px 8px;border-radius:8px}
 .pkres li.win{background:rgba(214,170,60,.18)}
@@ -3703,3 +3702,14 @@ body.passhold #boardwrap,body.passhold #acts{visibility:hidden}
 .goires-left{opacity:.6}
 .pkres.hd li{grid-template-columns:7em auto 1fr 4em}
 .hdboard{display:flex;gap:4px;justify-content:center;margin:6px 0}
+body.passhold #boardwrap,body.passhold #acts{display:none !important}
+.passgate{position:fixed;inset:0;z-index:9000;background:var(--bg,#efe7d6);display:grid;place-items:center}
+.passgate .pgbox{text-align:center;display:grid;gap:14px;padding:32px 40px;border-radius:16px;background:var(--panel,#fffdf6);box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.passgate h2{margin:0}
+.passgate p{margin:0;opacity:.75}
+
+/* 盤面を見返す: 結果の欄を隠して盤を見せ、「結果に戻る」だけ盤の下に出す(2026-12-04 QA) */
+.resultlayer .rback{display:none}
+.resultlayer.review{background:none;pointer-events:none;place-items:end center;padding-bottom:14px;animation:none}
+.resultlayer.review .rbox{display:none}
+.resultlayer.review .rback{display:inline-flex;pointer-events:auto;box-shadow:0 6px 18px rgba(0,0,0,.35)}
