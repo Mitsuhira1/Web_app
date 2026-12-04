@@ -697,7 +697,7 @@ function statusText() {
   if (extraStatus) return extraStatus;
   switch (b.kind) {
     case 'roulette': return b.canRebuy ? 'チップを補充できます' : 'チップを選んで、賭け枠に置いてください';
-    case 'mancala': return b.extra ? '倉に入りました。もう1回まけます' : turnText();
+    case 'mancala': return b.extra ? '倉に入りました。もう1回まけます' : b.captured ? b.captured+'個横取り。'+turnText() : turnText();
     case 'morris': return b.removing ? '取る相手のコマを選んでください' : b.inHand[b.turn] > 0 ? `空いている点に置いてください(あと${b.inHand[b.turn]}個)` : '動かすコマを選び、行き先を選んでください';
     case 'hex': return b.turn === 0 ? '赤の番: 上と下をつなぎます' : '青の番: 左と右をつなぎます';
     case 'backgammon': return b.dice.length ? '動かす駒を選び、行き先を選んでください' : 'サイコロを振ってください';
@@ -823,7 +823,7 @@ function drawPlay(force) {
   }
   const omBtn = $('.side [data-oomembers]');
   if (omBtn && ost && ost.members) omBtn.textContent = `メンバー (${ost.members.length})`;
-  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .rq-layout, #boardwrap .quarto-live')?.dataset.ready;
+  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .rq-layout, #boardwrap .quarto-live, #boardwrap .mancala-live')?.dataset.ready;
   if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { setStatus(statusText()); drawClock(); return; }
   drawnView = view;
   $('#acts').innerHTML = ''; $('#strip').innerHTML = '';
@@ -1717,6 +1717,7 @@ let lastModal = null;
 let ddOpen = null;
 function ddClose(focusBtn) { const k = ddOpen; if (!k) return; ddOpen = null; const w = $(`.dd.open`); if (w) { w.classList.remove('open'); const l = w.querySelector('.ddlist'); if (l) l.remove(); const b = w.querySelector('.ddbtn'); b.setAttribute('aria-expanded', 'false'); if (focusBtn) b.focus({ preventScroll: true }); } }
 function render() {
+  if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'mancala')) window.RENDER.mancala?.leave?.();
   if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
   if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'quarto')) window.QuartoBoard3D?.leave();
   if (lastScreen === 'play' && S.screen !== 'play' && cur?.id === 'roulette') {

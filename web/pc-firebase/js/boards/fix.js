@@ -1,4 +1,4 @@
-/* 描き直した盤(2026-11-14): ヘックス・マンカラ・ドット＆ボックス・ウサギと猟犬・ヒット＆ブロー・ヨット。規則は持たない。 */
+/* 描き直した盤(2026-11-14): ヘックス・ドット＆ボックス・ウサギと猟犬・ヒット＆ブロー・ヨット。規則は持たない。 */
 (() => {
   const { pair } = window.BOARDKIT;
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -7,8 +7,7 @@
    <radialGradient id="fU" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9CC1F0"/><stop offset=".45" stop-color="#3F78C4"/><stop offset="1" stop-color="#1F4577"/></radialGradient>
    <radialGradient id="fG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#A9E0B6"/><stop offset=".45" stop-color="#3E9B63"/><stop offset="1" stop-color="#1D5A37"/></radialGradient>
    <radialGradient id="fY" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFF0A8"/><stop offset=".45" stop-color="#E6B21F"/><stop offset="1" stop-color="#9A7208"/></radialGradient>
-   <radialGradient id="fP" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#D9C2F5"/><stop offset=".45" stop-color="#8A5FD0"/><stop offset="1" stop-color="#4B2F86"/></radialGradient>
-   <radialGradient id="fPit" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#3a2414"/><stop offset=".7" stop-color="#4d301b"/><stop offset="1" stop-color="#6b4526"/></radialGradient>`;
+   <radialGradient id="fP" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#D9C2F5"/><stop offset=".45" stop-color="#8A5FD0"/><stop offset="1" stop-color="#4B2F86"/></radialGradient>`;
 
   // ---------------------------------------------------------------- ヘックス(線をくっきり。影の重ね描きをしない)
   function hex(b, A) {
@@ -35,125 +34,6 @@
     prev.hex = { h: A.handle, cells: b.cells.slice() };
     A.board(s + cells + stones + '</svg>', (d) => { if (d.i != null && legal.has(+d.i)) A.play(+d.i); });
     A.anim(260);
-  }
-
-  // ---------------------------------------------------------------- マンカラ(見本: 木の盤・くぼみ・色つきの玉・数の札)
-  const rng = (seed) => { let s = seed % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
-  // 盤の木枠。art.js の wood(6, 6, 788, 368, 60, 'xWal') と同じ見た目だが、影(ぼかし)と木目(雑音)は前もって作った画像
-  // (tools/build_textures.cjs が作る assets/tex/mancala-*.webp)。盤は玉が動くたびに描き直すので、毎回計算すると重かった。
-  // 木の色とふちの線は SVG のまま(くっきりさせるため)。重ねる順と木目の濃さ(.4)は wood() と同じ。
-  const mancalaFrame = '<image href="assets/tex/mancala-shadow.webp" x="-4" y="-4" width="808" height="388" preserveAspectRatio="none"/>'
-    + '<rect x="6" y="6" width="788" height="368" rx="60" fill="url(#xWal)"/>'
-    + '<image href="assets/tex/mancala-grain.webp" x="26" y="26" width="748" height="328" preserveAspectRatio="none" opacity=".4"/>'
-    + '<rect x="7" y="7" width="786" height="366" rx="60" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.500"/>';
-  // 盤を描き直した時に画像が一瞬抜けないよう、先に読んでおく
-  for (const f of ['shadow', 'grain']) { const im = new Image(); im.src = `assets/tex/mancala-${f}.webp`; (window.__texKeep ||= []).push(im); }
-  function mancala(b, A) {
-    pair(A, '下の列(先手)', '#7B5233', '上の列(後手)', '#B98F4C', [b.pits[6], b.pits[13]]);
-    const legal = new Set(A.view.human ? A.view.legal : []);
-    const flip = A.mySeat === 1, Wd = 800, Ht = 380;
-    const pos = (i) => { let x, y; if (i <= 5) { x = 170 + i * 92; y = 262; } else if (i === 6) { x = 730; y = 190; } else if (i <= 12) { x = 170 + (12 - i) * 92; y = 118; } else { x = 70; y = 190; } return flip ? [Wd - x, Ht - y] : [x, y]; };
-    const old = prev.man && prev.man.h === A.handle ? prev.man.pits : null;
-    // まいた順(まいた穴の次から反時計回り。相手の倉は飛ばす)
-    const order = {};
-    let capSide = -1, capStore = -1, capLand = -1, capOpp = -1, capSteps = 0;
-    if (old && b.last >= 0 && b.last < 14) {
-      const side = b.last <= 5 ? 0 : 1;
-      let p = b.last, k = 0;
-      const steps = old[b.last] || 0;
-      for (let n = 0; n < 60 && k < steps; n++) {
-        p = (p + 1) % 14;
-        if (p === (side === 0 ? 13 : 6)) continue;
-        if (order[p] == null) order[p] = [];
-        order[p].push(k++);
-      }
-      if (b.captured > 0 && steps > 0 && p >= 0 && p !== 6 && p !== 13) {
-        capSide = side;
-        capStore = side === 0 ? 6 : 13;
-        capLand = p;
-        capOpp = 12 - p;
-        capSteps = steps;
-      }
-    }
-    const capStartDelay = capStore >= 0 ? Math.max(180, (capSteps - 0.25) * 240) * A.speed : 0;
-    // 横取り元の玉の初期座標を再現
-    const oppOrigins = [];
-    if (capOpp >= 0) {
-      const [ox, oy] = pos(capOpp);
-      const rOpp = rng(capOpp * 131 + 17);
-      const oppWas = old ? old[capOpp] : Math.max(0, b.captured - 1);
-      for (let k = 0; k < oppWas; k++) {
-        const a = rOpp() * 6.283, d = Math.sqrt(rOpp()) * (oppWas > 12 ? 1 : .9);
-        oppOrigins.push([ox + Math.cos(a) * d * 24, oy + Math.sin(a) * d * 24]);
-        rOpp();
-      }
-    }
-    let s = `<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="マンカラの盤"><defs>${GRAD}</defs>${mancalaFrame}`;
-    let maxDelay = 0, capOverlay = '';
-    const drops = [];
-    for (let i = 0; i < 14; i++) {
-      const [x, y] = pos(i), store = i === 6 || i === 13, n = b.pits[i], rx = store ? 40 : 38, ry = store ? 118 : 38;
-      s += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#fPit)" stroke="#2a180c" stroke-width="3"/><ellipse cx="${x}" cy="${y + 3}" rx="${rx}" ry="${ry}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="2.5"/>`;
-      if (!store && legal.has(i)) s += `<circle cx="${x}" cy="${y}" r="44" fill="none" stroke="#FFC65C" stroke-width="4" class="mcan"/>`;
-      if (b.last === i && n === 0) s += `<circle cx="${x}" cy="${y}" r="44" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/><circle cx="${x}" cy="${y}" r="44" fill="none" stroke="#E2553A" stroke-width="2.6"/>`;
-      // 玉: 穴ごとに決まった並び(数が同じなら同じ場所)
-      const r = rng(i * 131 + 17), was = old ? old[i] : n, add = n - was;
-      const capStartIdx = (i === capStore && b.captured > 0) ? Math.max(was, n - b.captured) : n;
-      for (let k = 0; k < n; k++) {
-        const a = r() * 6.283, d = Math.sqrt(r()) * (store ? 1 : 1) * (n > 12 ? 1 : .9), bx = x + Math.cos(a) * d * (rx - 14), by = y + Math.sin(a) * d * (ry - 14), col = 'RUGYP'[Math.floor(r() * 5)];
-        const stoneInner = `<circle cx="${bx + 1.5}" cy="${by + 3}" r="11" fill="#000" opacity=".35"/><circle cx="${bx}" cy="${by}" r="11" fill="url(#f${col})"/><ellipse cx="${bx - 3.4}" cy="${by - 5}" rx="4" ry="2.2" fill="#fff" opacity=".55" transform="rotate(-28 ${bx - 3.4} ${by - 5})"/>`;
-        if (old && i === capStore && k >= capStartIdx) {
-          const ci = k - capStartIdx;
-          const [ox, oy] = ci === 0 ? pos(capLand) : (oppOrigins[ci - 1] || pos(capOpp));
-          const dl = capStartDelay + ci * 45 * A.speed;
-          maxDelay = Math.max(maxDelay, dl + 420 * A.speed);
-          drops.push(dl + 220 * A.speed);
-          capOverlay += `<g class="mcap-stone" data-ox="${(ox - bx).toFixed(1)}" data-oy="${(oy - by).toFixed(1)}" data-dl="${Math.round(dl)}" style="opacity:0;transform-origin:${bx}px ${by}px" pointer-events="none">${stoneInner}</g>`;
-          continue;
-        }
-        let cls = '', st = '';
-        if (old && k >= was && add > 0) { const ord = (order[i] || [])[k - was]; const dl = (ord != null ? ord * 240 : 120) * A.speed; maxDelay = Math.max(maxDelay, dl); cls = 'mdrop'; st = `animation-delay:${dl}ms;`; drops.push(dl); }
-        s += `<g class="${cls}" style="${st}transform-origin:${bx}px ${by}px" pointer-events="none">${stoneInner}</g>`;
-      }
-      const tag = (tx, tyy) => `<g pointer-events="none"><rect x="${tx - 22}" y="${tyy - 16}" width="44" height="32" rx="8" fill="#FFFDF5" stroke="#B9AC8C" stroke-width="1.5"/><text x="${tx}" y="${tyy + 8}" text-anchor="middle" font-size="22" font-weight="900" fill="#15151A" font-family="inherit">${n}</text></g>`;
-      const upper = (i > 6 && i < 13) !== flip;
-      s += store ? tag(x, y - 140 + 0) : tag(x, upper ? y - 68 : y + 68);
-      if (!store) s += `<circle cx="${x}" cy="${y}" r="46" fill="transparent" data-pit="${i}" class="${legal.has(i) ? 'mtap' : ''}"/>`;
-    }
-    if (capStore >= 0) {
-      const [lx, ly] = pos(capLand), [ox, oy] = pos(capOpp), [sx, sy] = pos(capStore);
-      const ringDl = Math.round(capStartDelay);
-      // 自分の空穴に着地した玉も見せてから倉へ飛ばす
-      const landDl = Math.max(0, Math.round((capSteps - 1) * 240 * A.speed));
-      capOverlay = `<g class="mdrop mcap-land" data-hide="${ringDl}" style="animation-delay:${landDl}ms;transform-origin:${lx}px ${ly}px" pointer-events="none"><circle cx="${lx + 1.5}" cy="${ly + 3}" r="11" fill="#000" opacity=".35"/><circle cx="${lx}" cy="${ly}" r="11" fill="url(#fY)"/><ellipse cx="${lx - 3.4}" cy="${ly - 5}" rx="4" ry="2.2" fill="#fff" opacity=".55" transform="rotate(-28 ${lx - 3.4} ${ly - 5})"/></g>` +
-        `<circle cx="${lx}" cy="${ly}" r="44" fill="none" stroke="#FFC65C" class="mcap-ring" style="animation-delay:${ringDl}ms" pointer-events="none"/>` +
-        `<circle cx="${ox}" cy="${oy}" r="46" fill="none" stroke="#FF6B4A" class="mcap-ring" style="animation-delay:${ringDl}ms" pointer-events="none"/>` +
-        `<path d="M${ox} ${oy} Q ${(ox + sx) / 2} ${Math.min(oy, sy) - 54} ${sx} ${sy}" fill="none" stroke="#FFC65C" stroke-width="3.5" stroke-dasharray="7 6" class="mcap-ring" style="animation-delay:${ringDl}ms" pointer-events="none"/>` +
-        capOverlay +
-        `<g class="mcap-tag" style="animation-delay:${Math.round(capStartDelay + 110 * A.speed)}ms;transform-origin:${sx}px ${sy}px" pointer-events="none"><rect x="${sx - 56}" y="${sy - 22}" width="112" height="36" rx="18" fill="#E2492F" stroke="#FFFDF5" stroke-width="2.5"/><text x="${sx}" y="${sy + 2}" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFDF5" font-family="inherit">+${b.captured} 横取り!</text></g>`;
-    }
-    s += capOverlay + '</svg>';
-    prev.man = { h: A.handle, pits: b.pits.slice() };
-    A.board(s, (d) => { if (d.pit != null && legal.has(+d.pit)) A.play(+d.pit); });
-    if (capStore >= 0) {
-      requestAnimationFrame(() => {
-        const landEl = document.querySelector('#boardwrap .mcap-land');
-        if (landEl) {
-          const hideAt = +landEl.dataset.hide || 200;
-          setTimeout(() => { if (landEl.isConnected) landEl.style.display = 'none'; }, hideAt);
-        }
-        document.querySelectorAll('#boardwrap .mcap-stone').forEach((el) => {
-          const dx = +el.dataset.ox || 0, dy = +el.dataset.oy || 0, dl = +el.dataset.dl || 0;
-          const midX = dx * 0.46, midY = dy * 0.46 - 56;
-          el.animate([
-            { transform: `translate(${dx}px,${dy}px) scale(1.05)`, opacity: 1, offset: 0 },
-            { transform: `translate(${midX.toFixed(1)}px,${midY.toFixed(1)}px) scale(1.28)`, opacity: 1, offset: 0.52 },
-            { transform: 'translate(0,0) scale(1)', opacity: 1, offset: 1 },
-          ], { duration: Math.max(240, 430 * A.speed), delay: dl, easing: 'cubic-bezier(.22,.88,.32,1)', fill: 'forwards' });
-        });
-      });
-    }
-    if (drops.length) { drops.sort((a, c) => a - c).forEach((dl, k) => { if (k === 0 || dl - drops[k - 1] > 30) A.sfx('MARBLE', dl / A.speed + 120, { rate: 0.95 + Math.random() * 0.1 }); }); A.land(-1); A.anim(maxDelay / A.speed + 450); }
   }
 
   // ---------------------------------------------------------------- ドット＆ボックス(白い紙。線は片側から伸びる)
@@ -350,5 +230,5 @@
     }
   }
 
-  Object.assign(window.RENDER, { hex, mancala, dots, hare, hitblow, yacht });
+  Object.assign(window.RENDER, { hex, dots, hare, hitblow, yacht });
 })();
