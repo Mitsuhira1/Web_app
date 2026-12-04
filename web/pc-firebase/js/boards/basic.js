@@ -4,7 +4,15 @@
   let prevRev = null;
   function reversi(b, A) {
     const { pair } = window.BOARDKIT;
-    pair(A, '黒', 'radial-gradient(circle at 34% 26%,#7d7d7d,#262626 36%,#060606 78%)', '白', 'radial-gradient(circle at 34% 26%,#fff,#f3efe3 48%,#bdb5a0)', [b.black, b.white]);
+    const tags = (cnt) => pair(A, '黒', 'radial-gradient(circle at 34% 26%,#7d7d7d,#262626 36%,#060606 78%)', '白', 'radial-gradient(circle at 34% 26%,#fff,#f3efe3 48%,#bdb5a0)', cnt);
+    // 石の数は、裏返しが終わってから新しい数にする(QA 2026-12-04: 反転の途中で数だけ先に変わっていた)
+    const old0 = prevRev && prevRev.h === A.handle ? prevRev.cells : null;
+    const flipping = old0 && old0.some((v, i) => v !== b.cells[i]) && !A.reduce;
+    if (flipping) {
+      tags([old0.filter((v) => v === 1).length, old0.filter((v) => v === 2).length]);
+      const mv = A.view.moves, hd = A.handle;
+      setTimeout(() => { if (typeof view !== 'undefined' && view && view.moves === mv && typeof h !== 'undefined' && h === hd) tags([b.black, b.white]); }, 650 * (A.speed || 1));
+    } else tags([b.black, b.white]);
     const hints = new Set(A.view.human && A.hints ? A.view.legal : []);
     const can = new Set(A.view.human ? A.view.legal : []);
     const old = prevRev && prevRev.h === A.handle ? prevRev.cells : null;

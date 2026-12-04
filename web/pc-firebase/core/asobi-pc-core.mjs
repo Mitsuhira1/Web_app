@@ -32297,7 +32297,9 @@ protoOf(Speed).ss = function (rng) {
   return new SpeedState(tmp, tmp_0, list_1);
 };
 protoOf(Speed).x1z = function (a, b) {
-  var delta = abs(Cards_getInstance().f11(a) - Cards_getInstance().f11(b) | 0);
+  // [PC 版] A を 1(いちばん下)として数える。前は A がいちばん上で、K と A はいつもつながり、設定は A と 2 を切り替えていた(QA 2026-12-04)。Kotlin 反映済み(Speed.kt)
+  var lo = function (c) { var r = Cards_getInstance().f11(c); return r === 14 ? 1 : r; };
+  var delta = abs(lo(a) - lo(b) | 0);
   return delta === 1 || (this.u1z_1 && delta === 12);
 };
 protoOf(Speed).y1z = function (s) {

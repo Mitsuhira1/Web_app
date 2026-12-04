@@ -180,7 +180,9 @@ const fallingMatch = (() => {
   function sizesFor(id, n) {
     const g=games[id], mob=isMob(), H=g.H, k=n-1;
     /* スマホ: 画面の高さから、上の見出し・下の側板(共通)を引いた分に収める(スクロールしない)。はみ出したら mountViews で 1 段ずつ小さくする */
-    const aw=Math.max(260,(mob?window.innerWidth-24:window.innerWidth-340-44)), ah=Math.max(200,(mob?window.innerHeight-150-(ses?.shrink||0)*16:window.innerHeight-96));
+    /* 「文字と部品の大きさ」(body の zoom)の分だけ、使える広さは小さい(QA 2026-12-04: 125%・150% で盤の底が画面の外に出ていた) */
+    const uz=parseFloat(getComputedStyle(document.body).zoom)||1, iw=window.innerWidth/uz, ih=window.innerHeight/uz;
+    const aw=Math.max(260,(mob?iw-24:iw-340-44)), ah=Math.max(200,(mob?ih-150-(ses?.shrink||0)*16:ih-96));
     const cap=id==='bunyo'?46:30, fit=test=>{ for (let c=cap;c>6;c--) if (test(c)) return c; return 6; };
     const same=c=>({c,nc:c});
     if (n===1) return {mode:'solo',sizes:[same(fit(c=>playerWidth(id,c)<=aw&&H*c+90<=ah))]};

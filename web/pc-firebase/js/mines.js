@@ -139,7 +139,9 @@ const minesGame=(()=>{
   if(bd._crisp===key&&bd.classList.contains('px'))return;
   bd.classList.remove('px');
   const c=bd.firstElementChild;if(!c)return;
-  const w=c.getBoundingClientRect().width/((new DOMMatrixReadOnly(getComputedStyle(bd).transform)).a||1);
+  // getBoundingClientRect は「文字と部品の大きさ」(body の zoom)を掛けた後の大きさなので、zoom で割って CSS の px に戻す(QA 2026-12-04: 150% でマスが 1.5 倍になり、盤の上下が切れていた)
+  const uz=parseFloat(getComputedStyle(document.body).zoom)||1;
+  const w=c.getBoundingClientRect().width/uz/((new DOMMatrixReadOnly(getComputedStyle(bd).transform)).a||1);
   const cw=Math.max(3,Math.round(w)),cg=Math.max(1,Math.round(cw/19));
   bd.style.setProperty('--cw',cw+'px');bd.style.setProperty('--cg',cg+'px');bd.classList.add('px');bd._crisp=key;
  }

@@ -1132,7 +1132,7 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .lsq{font:700 12.5px/1.32 var(--font);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;height:auto;max-height:100%}
 /* 麻雀: 卓を大きく、手牌は卓のすぐ下 */
 .mjwrap{gap:.6cqh}
-.mjt.big{--w:clamp(34px,min(5.2cqw,9cqh),70px)}
+.mjt.big{--w:clamp(18px,min(5.2cqw,9cqh),70px)} /* 最小を 34px→18px: 狭い画面・150% で手牌が側板へはみ出していた(QA 2026-12-04) */
 .mjinfo{min-height:0;font-size:2.2cqh;line-height:1.2}
 .mjhand{padding:1.4cqh 0 .4cqh}
 
@@ -3713,3 +3713,8 @@ body.passhold #boardwrap,body.passhold #acts{display:none !important}
 .resultlayer.review{background:none;pointer-events:none;place-items:end center;padding-bottom:14px;animation:none}
 .resultlayer.review .rbox{display:none}
 .resultlayer.review .rback{display:inline-flex;pointer-events:auto;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+
+/* 使える高さが少ない時(文字と部品の大きさ 150% など)は、マインスイーパーの操作の説明をたたんで盤を大きくする(QA 2026-12-04) */
+.uitight .mine-legend{display:none}
+.uitight .mine-stage .mine-boardwrap{margin-left:72px}
+.uitight .mine-stage .mine-foot{top:64px}
