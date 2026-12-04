@@ -798,7 +798,7 @@ function drawPlay(force) {
   }
   const omBtn = $('.side [data-oomembers]');
   if (omBtn && ost && ost.members) omBtn.textContent = `メンバー (${ost.members.length})`;
-  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .rq-layout')?.dataset.ready;
+  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .rq-layout, #boardwrap .quarto-live')?.dataset.ready;
   if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { setStatus(statusText()); drawClock(); return; }
   drawnView = view;
   $('#acts').innerHTML = ''; $('#strip').innerHTML = '';
@@ -1648,6 +1648,7 @@ let ddOpen = null;
 function ddClose(focusBtn) { const k = ddOpen; if (!k) return; ddOpen = null; const w = $(`.dd.open`); if (w) { w.classList.remove('open'); const l = w.querySelector('.ddlist'); if (l) l.remove(); const b = w.querySelector('.ddbtn'); b.setAttribute('aria-expanded', 'false'); if (focusBtn) b.focus({ preventScroll: true }); } }
 function render() {
   if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
+  if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'quarto')) window.QuartoBoard3D?.leave();
   if (lastScreen === 'play' && S.screen !== 'play' && cur?.id === 'roulette') {
     window.RENDER.roulette?.leave?.();
     animUntil = 0;

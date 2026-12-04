@@ -651,3 +651,14 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .bs-ftag b{font-family:"Barlow Condensed",var(--font);font-size:16px;font-weight:700}
 .bs-ftag.foe{color:#ffb3a8;background:#e0645a26;box-shadow:inset 0 0 0 1px #e0645a66}
 .bs-ftag.mine{color:#a9d2ff;background:#4f9be026;box-shadow:inset 0 0 0 1px #4f9be066;grid-column:1/-1;justify-self:start;margin-bottom:2px}
+
+/* The canvas and its accessible, projected targets share boardwrap coordinates. */
+.quarto-live,.quarto-surface,.quarto-controls{position:absolute;inset:0}
+.quarto-live{overflow:hidden;isolation:isolate}
+.quarto-surface canvas{display:block;width:100%;height:100%;touch-action:none}
+.quarto-controls{pointer-events:none}
+.quarto-hit,.quarto-chosen{position:absolute;transform:translate(-50%,-50%)}
+.quarto-hit{appearance:none;margin:0;padding:0;min-width:0;min-height:0;border:0;background:transparent;border-radius:42%;box-shadow:none;color:inherit;touch-action:manipulation}
+.quarto-hit:enabled{pointer-events:auto;cursor:pointer}
+.quarto-hit:disabled,.quarto-chosen{pointer-events:none}
+.quarto-hit:focus-visible,.quarto-hit.gp-focus{outline:2px solid var(--mark,#efb34b);outline-offset:2px;box-shadow:0 0 0 1px #3a261a}

@@ -1,0 +1,15 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "pieces": 16,
+  "externalRequests": [],
+  "jsErrors": [],
+  "orbit": true,
+  "durationSeconds": 16,
+  "framesPerSecond": 30,
+  "frames": 481,
+  "recording": "fixed timeline captures; not a performance measurement",
+  "sourceBaseCommit": "854b306"
+}

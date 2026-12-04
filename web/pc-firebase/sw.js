@@ -1,11 +1,14 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261204-qa-2";
+const CACHE = "asobipcfb-20261204-quarto-3d-1";
 const FILES = [
 "./css/twelve.css",
 "./css/falling.css",
 "./css/munage.css",
 "./css/munage-scene.css",
 "./js/boards/twelve.js",
+"./js/boards/quarto-ui.js",
+"./js/boards/quarto-scene.mjs",
+"./js/vendor/three.module.js",
 "./js/boards/nine.js",
 "./js/boards/chinchiro-motion.js",
 "./js/boards/chinchiro-table.js",
