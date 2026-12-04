@@ -3687,3 +3687,19 @@ body.passhold #boardwrap,body.passhold #acts{visibility:hidden}
 .pkres .pkr{display:flex;gap:4px}
 .pkres i{font-style:normal;font-weight:700;color:#A8781A}
 .pkres i.f{color:inherit;font-weight:400}
+.ginres{display:grid;gap:10px;margin:8px 0}
+.ginres-row{display:grid;grid-template-columns:6em minmax(0,1fr) 3.5em;align-items:center;gap:8px}
+.ginres-row small{display:block;font-weight:400;font-size:12px;opacity:.7}
+.ginres-cards{display:flex;flex-wrap:wrap;gap:10px;min-width:0}
+.ginres-meld,.ginres-dead{display:flex;flex-wrap:wrap;gap:2px;min-width:0}
+.ginres-dead{opacity:.75;outline:1px dashed rgba(160,60,40,.5);outline-offset:3px;border-radius:4px}
+.ginres-row em{font-style:normal;font-weight:700;text-align:right}
+.goires{display:grid;gap:8px;margin:8px 0}
+.goires-row{display:grid;grid-template-columns:6em minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 6px;border-radius:8px}
+.goires-row.win{background:rgba(214,170,60,.18)}
+.goires-row>span{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.goires-pc{display:inline-flex;flex-direction:column;align-items:center}
+.goires-pc small{font-size:10px;opacity:.7}
+.goires-left{opacity:.6}
+.pkres.hd li{grid-template-columns:7em auto 1fr 4em}
+.hdboard{display:flex;gap:4px;justify-content:center;margin:6px 0}

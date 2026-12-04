@@ -291,7 +291,10 @@ export const GINRUMMY_SPEC = {
         }
         const scores = s.scores.slice();
         scores[roundWinner] += pts;
-        const lastRoundResult = { roundWinner, pts, type, kDw: kSolve.deadwood, dDw: dSolve.deadwood };
+        // 結果の画面で両者の手札(組と残り札)を見せる(QA 2026-12-04: CPU の手札が見えず検算できなかった)
+        const shown = (h, sv) => { const inM = new Set(sv.melds.flat()); return { melds: sv.melds.map((m) => m.map(cardObj)), dead: h.filter((c) => !inM.has(c)).map(cardObj) }; };
+        const lastRoundResult = { roundWinner, pts, type, kDw: kSolve.deadwood, dDw: dSolve.deadwood, knocker, roundNo: s.roundNo,
+          hands: knocker === 0 ? [shown(hands[0], kSolve), shown(hands[1], dSolve)] : [shown(hands[0], dSolve), shown(hands[1], kSolve)] };
 
         if (scores[roundWinner] >= target) {
           return attachView({

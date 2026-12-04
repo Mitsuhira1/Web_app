@@ -191,7 +191,9 @@ export const GOITA_SPEC = {
             const team = p % 2;
             const teamScores = s.teamScores.slice();
             teamScores[team] += pts;
-            const lastRoundResult = { roundNo: s.roundNo, winnerSeat: p, team, lastPiece: m, pts };
+            const lastRoundResult = { roundNo: s.roundNo, winnerSeat: p, team, lastPiece: m, pts, teamScores: teamScores.slice(),
+            // 結果の画面で見せる: 各自が出した駒(伏せた駒は伏せたまま)と、残った駒(QA 2026-12-04)
+            played: played.map((pl) => pl.map((x) => ({ p: x.piece, r: x.role || 'attack', h: !!x.hidden }))), left: hands.map((h) => h.slice()) };
             if (teamScores[team] >= target) {
               return attachView({
                 ...s, hands, played, teamScores, lastRoundResult, turn: -1,
@@ -224,7 +226,9 @@ export const GOITA_SPEC = {
           const team = p % 2;
           const teamScores = s.teamScores.slice();
           teamScores[team] += pts;
-          const lastRoundResult = { roundNo: s.roundNo, winnerSeat: p, team, lastPiece: m, pts };
+          const lastRoundResult = { roundNo: s.roundNo, winnerSeat: p, team, lastPiece: m, pts, teamScores: teamScores.slice(),
+            // 結果の画面で見せる: 各自が出した駒(伏せた駒は伏せたまま)と、残った駒(QA 2026-12-04)
+            played: played.map((pl) => pl.map((x) => ({ p: x.piece, r: x.role || 'attack', h: !!x.hidden }))), left: hands.map((h) => h.slice()) };
 
           if (teamScores[team] >= target) {
             // 個人スコア互換のため winner = team (0 or 1), ただしSeatベースで表現
