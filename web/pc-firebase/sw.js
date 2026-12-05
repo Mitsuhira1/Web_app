@@ -1,5 +1,5 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261205-connect4-front";
+const CACHE = "asobipcfb-20261205-connect4-hover";
 const FILES = [
 "./assets/connect4/board.webp","./assets/connect4/red.webp","./assets/connect4/blue.webp",
 "./css/twelve.css",
