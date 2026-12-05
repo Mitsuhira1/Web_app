@@ -256,7 +256,7 @@ function go(b, A) {
   }
   s += "</svg>";
   A.board(s, (d) => { if (d.i != null && legal.has(+d.i)) A.play(+d.i); });
-  A.acts([{ label: "パス", move: n * n, enabled: legal.has(n * n) }, { label: "降参", move: n * n + 1, enabled: legal.has(n * n + 1) }]);
+  A.acts([{ label: "パス", move: n * n, enabled: legal.has(n * n) }]);
 }
 
 // ------------------------------------------------------------ サイコロ役づくり(ヨット)

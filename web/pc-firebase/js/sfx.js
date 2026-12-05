@@ -14,10 +14,12 @@ const transientAudio = (() => {
     return setTimeout(() => { if (ownEpoch === epoch && allowed() && rawNow() - due < 250) fn(); }, delay);
   };
   const guard = fn => { const ownEpoch = epoch; return (...args) => { if (ownEpoch === epoch && allowed()) return fn(...args); }; };
-  return {allowed, track, later, guard};
+  return {allowed, track, later, guard, clear};
 })();
 // 効果音。元のアプリと同じ「計算で作る音」(Kotlin の Synth)と、本物の録音(碁石=KaTrain、将棋の駒=ShogiHome。どちらも MIT License。ルーレットの球が転がる音=Freesound の InspectorJ)を鳴らす。
 const SAMPLES = {
+  MANCALA_DROP: [1,2,3,7,10].map(i => "mancala_drop_"+i),
+  MANCALA_CAPTURE: [2,11,12].map(i => "mancala_capture_"+i),
   GO: ["go_stone_1", "go_stone_2", "go_stone_3", "go_stone_4", "go_stone_5"],
   STONE: ["go_stone_1", "go_stone_2", "go_stone_3", "go_stone_4", "go_stone_5"],
   FLIP: ["go_stone_1", "go_stone_2", "go_stone_3", "go_stone_4", "go_stone_5"],
@@ -175,6 +177,7 @@ function createSfx(call) {
     const c = ensure();
     if (!c) return;
     loadRoll(c);
+    list.unshift({name:"MANCALA_DROP",volume:.65},{name:"MANCALA_CAPTURE",volume:.75});
     for (const s of list) vol[s.name] = s.volume;
     for (const s of list) {
       bufs[s.name] = [];
@@ -311,7 +314,7 @@ function createSfx(call) {
 function moveSound(id, m) {
   switch (id) {
     case "reversi": return ["STONE"];
-    case "connect4": return ["DISC", { rate: 0.96 + (m % 3) * 0.03 }];
+    case "connect4": return ["MANCALA_DROP"];
     case "gomoku": return ["GO"];
     case "go": return m >= 0 && m < 361 ? ["GO"] : null;
     case "shogi": case "gogo": return ["KOMA"];
@@ -319,7 +322,7 @@ function moveSound(id, m) {
     case "checkers": case "hex": case "hare": return ["WOOD", { rate: 1 + (m % 4) * 0.03 }];
     case "morris": return m >= 1000 ? ["TAKE"] : ["WOOD"];
     case "chinese": return ["PEG", { rate: 1 + (m % 5) * 0.03 }];
-    case "mancala": return ["MARBLE"];
+    case "mancala": return [view?.board?.captured > 0 ? "MANCALA_CAPTURE" : "MANCALA_DROP"];
     case "dots": return ["PEN"];
     case "hitblow": return ["TILE"];
     case "yacht": return m < 100 ? ["DICE"] : ["SCRIBBLE"];

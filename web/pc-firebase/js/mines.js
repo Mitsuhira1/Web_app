@@ -143,7 +143,9 @@ const minesGame=(()=>{
   if(bd._crisp===key&&bd.classList.contains('px'))return;
   bd.classList.remove('px');
   const c=bd.firstElementChild;if(!c)return;
-  const w=c.getBoundingClientRect().width/((new DOMMatrixReadOnly(getComputedStyle(bd).transform)).a||1);
+  // getBoundingClientRect は「文字と部品の大きさ」(body の zoom)を掛けた後の大きさなので、zoom で割って CSS の px に戻す(QA 2026-12-04: 150% でマスが 1.5 倍になり、盤の上下が切れていた)
+  const uz=parseFloat(getComputedStyle(document.body).zoom)||1;
+  const w=c.getBoundingClientRect().width/uz/((new DOMMatrixReadOnly(getComputedStyle(bd).transform)).a||1);
   const cw=Math.max(3,Math.round(w)),cg=Math.max(1,Math.round(cw/19));
   bd.style.setProperty('--cw',cw+'px');bd.style.setProperty('--cg',cg+'px');bd.classList.add('px');bd._crisp=key;
  }
@@ -207,6 +209,8 @@ const minesGame=(()=>{
   };
   wrap.addEventListener('pointerdown',e=>{
    if(e.button>0)return;
+   // 長押し・ドラッグの後に止めるのは「その指を離した時のクリック」だけ。新しく触れたら止めない(QA5: 長押しの直後に別のマスを押しても開かなかった)
+   if(!pts.size)suppressUntil=0;
    pts.set(e.pointerId,[e.clientX,e.clientY]);
    if(pts.size===1){addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);}
    if(pts.size===2){

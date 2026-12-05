@@ -122,11 +122,23 @@ def test_csp_and_games(browser):
     assert nine_loaded, "window.__nineCore did not load under CSP"
 
     # 3. Verify games render cleanly without CSP or page errors
-    # Core board games (Reversi, Shogi, Quarto, Battleship)
-    for gid in ("reversi", "shogi", "quarto", "battleship"):
+    # Core board games including newly updated Connect 4, Mancala, Quarto 3D (Three.js), Battleship
+    for gid in ("reversi", "shogi", "connect4", "mancala", "quarto", "battleship"):
         page.evaluate(f"() => {{ S.setup = {{ id: '{gid}', online: false }}; startGame(); }}")
         page.wait_for_selector("#boardwrap", timeout=10000)
-        page.wait_for_timeout(250)
+        if gid == "connect4":
+            page.wait_for_selector("#boardwrap .c4", timeout=5000)
+            page.wait_for_timeout(300)
+        elif gid == "mancala":
+            page.wait_for_selector("#boardwrap canvas, #boardwrap svg", timeout=5000)
+            page.wait_for_timeout(400)
+        elif gid == "quarto":
+            # Allow dynamic import of quarto-scene.mjs + three.module.js under strict CSP
+            page.wait_for_timeout(900)
+            quarto_ok = page.evaluate("() => !!document.querySelector('#boardwrap canvas, #boardwrap svg, #boardwrap .q3d')")
+            assert quarto_ok, "Quarto board did not render under strict CSP"
+        else:
+            page.wait_for_timeout(250)
 
     # Extra games (Slide, Minesweeper + Worker, Bozu, Munage, Wolf + WebCrypto, Bunyo/Pakuris + Blob Worker)
     page.evaluate("() => { slideGame.setup(false); }")

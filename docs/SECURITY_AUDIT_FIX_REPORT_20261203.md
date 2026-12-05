@@ -29,7 +29,7 @@
 | **M-2** | 中 | ワイヤプロトコル区切り文字注入（`\|`, `,`, `:`, `;`, `^`, `~`）およびゲスト `HELLO\|` 偽装 | `js/online.js` | **コード修正済** | `applyRemoteStateOnGuest()` / `syncHostPlayers()` で全トークン・数値を無害化。`handleGuestActionOnHost()` で長さ上限（2048字）・改行/NUL 除去・ゲスト発の `HELLO\|` 拒否を追加 |
 | **M-4** | 中 | CSP 未設定とインライン `<script>` | `index.html`, `diag.html`, `js/boot.js`, `js/nine-core-loader.mjs`, `js/diag.js`, `sw.js` | **コード修正済** | インライン `<script>` を外部ファイルへ分離し、`script-src 'self' https://www.gstatic.com`（`'unsafe-inline'`・`'unsafe-eval'` なし）の厳格な CSP を `index.html` / `diag.html` に設定 |
 | **L-1** | 低 | ローカル保存写真データ URL の形式検証・未使用プレビュー関数のエスケープ・`esc()` 強化 | `js/art.js`, `js/app.js`, `js/boards/games2.js` | **コード修正済** | `esc()` にシングルクォート (`'`) 追加。`art.js` と `cropModal()` で `data:image/(jpeg\|png\|webp);base64,...` 形式を検証。`cutin` / `fxRun` / `cardsRender` をエスケープ |
-| **L-2** | 低 | Service Worker のクエリ付き URL キャッシュ混入防止 | `sw.js` | **コード修正済** | 新規外部スクリプトを `FILES` へ追加し、`CACHE` を `asobipcfb-20261204-security-ban-1` へ更新。クエリ付き URL（`?diag` 等）を Cache API に保存しないよう制限 |
+| **L-2** | 低 | Service Worker のクエリ付き URL キャッシュ混入防止 | `sw.js` | **コード修正済** | 新規外部スクリプトを `FILES` へ追加し、`CACHE` を `asobipcfb-20261205-security-ban-1` へ更新。クエリ付き URL（`?diag` 等）を Cache API に保存しないよう制限 |
 | **R-1** | 情報（設計） | GitHub Pages 同一オリジン共有・既存ゲーム共通シード (`state/seed`)・4 桁ルームコード | 全体設計 | **残存（仕様上の考慮事項）** | 下記「4. 設計上の残存事項と今後の検討ポイント」に記載 |
 
 ---
@@ -56,7 +56,7 @@
    - `web/pc-firebase/database.rules.json`: 本番適用用の Realtime Database Security Rules（詳細は次節）。
 4. **厳格な Content Security Policy (CSP) と外部スクリプト化**
    - `web/pc-firebase/index.html`, `diag.html`: インライン `<script>` を `js/boot.js`, `js/nine-core-loader.mjs`, `js/diag.js` へ分離し、`script-src 'self' https://www.gstatic.com`（`'unsafe-inline'` / `'unsafe-eval'` なし）を設定。Firebase Auth / RTDB / App Check・Web Worker / Blob Worker・Tauri IPC (`ipc:`, `tauri:`)・ローカル画像/動画 (`data:`, `blob:`) をすべて許可。
-   - `web/pc-firebase/sw.js`: 新規外部 JS を `FILES` へ追加し、`CACHE` を `asobipcfb-20261204-security-ban-1` へ更新。クエリ付き URL のキャッシュ保存を除外。
+   - `web/pc-firebase/sw.js`: 新規外部 JS を `FILES` へ追加し、`CACHE` を `asobipcfb-20261205-security-ban-1` へ更新。クエリ付き URL のキャッシュ保存を除外。
 
 ---
 
@@ -172,13 +172,13 @@
 ## 5. 検証結果
 
 ### 実施・合格した自動検証
-1. **構文・JSON 検証**: 変更・追加した全 19 ファイルの `node --check`、[`web/pc-firebase/database.rules.json`](../web/pc-firebase/database.rules.json) の JSON 構文検証、`node tools/sync_app_name.cjs --check` — **全合格**。
-2. **既存 Node 回帰テスト一式**: `tools/tests/test_*.mjs`, `test_*.cjs`, `check_*.cjs`（全ゲームコア規則、胸毛・チンチロ軌道・音声、カーソル送信、transient audio）— **全合格**。
+1. **構文・JSON 検証**: 変更・追加および最新本流統合後の全 JS/MJS ファイルの `node --check`、[`web/pc-firebase/database.rules.json`](../web/pc-firebase/database.rules.json) の JSON 構文検証、`node tools/sync_app_name.cjs --check` — **全合格**。
+2. **既存 Node 回帰テスト一式**: `tools/tests/test_*.mjs`, `test_*.cjs`, `check_*.cjs`（全ゲームコア規則、マンカラ石移動、胸毛・チンチロ軌道・音声、カーソル送信、transient audio）— **全合格**。
 3. **`net.js` 単体セキュリティ検証** (`node tools/tests/test_net_security.mjs`):
    - 新 Rules モード（`/rooms` ルート読取拒否・`/publicRooms` 許可）: `createRoom` の `/rooms` ルート非読取・CSPRNG 4桁コード生成・`publicRooms` サマリ同期・カーソル更新時の非書き込み・公開/非公開切替・**キック後の再入室成功**・**BAN 後の再入室拒否（`banned/{uid}` 保護）**・`slide.moves` 無害化・ホスト交代後の `hostUid` 更新・解散時の両ノード削除 — **合格**。
    - 旧 Rules モード（`/publicRooms` 拒否・`/rooms` 許可）: ゼロダウンタイム後方互換フォールバック — **合格**。
 4. **ヘッドレス Chrome (Playwright) 実ブラウザ検証** (`python3 tools/tests/test_security_hardening.py`):
-   - 厳格な CSP 下での `index.html`・`diag.html`・外部化モジュール (`boot.js`, `nine-core-loader.mjs`, `diag.js`)・代表ゲーム（リバーシ・将棋・クアルト・バトルシップ・スライド・マインスイーパー＋Worker・坊主めくり・胸毛・人狼＋WebCrypto・ぶにょぶにょ＋Blob Worker）の起動・描画で **CSP 違反 0 件・ページエラー 0 件・コンソールエラー 0 件**。
+   - 厳格な CSP 下での `index.html`・`diag.html`・外部化モジュール (`boot.js`, `nine-core-loader.mjs`, `diag.js`)・代表ゲーム（リバーシ・将棋・**コネクトフォー木製盤・マンカラ木製盤・クアルト 3D (Three.js)**・バトルシップ・スライド・マインスイーパー＋Worker・坊主めくり・胸毛・人狼＋WebCrypto・ぶにょぶにょ＋Blob Worker）の起動・描画で **CSP 違反 0 件・ページエラー 0 件・コンソールエラー 0 件**。
    - 2 クライアント通信対戦での XSS 入力（HTML タグ・引用符を含む名前、不正な `slide.moves`、不正なマインスイーパーコード、不正なカーソル UID/色）の無害化・エスケープ表示を確認 — **合格**。
    - ワイヤプロトコル区切り文字（`|`, `,`, `:`, `;`, `^`, `~`）を含む名前でのロビー同期継続 — **合格**。
    - 人狼ホスト交代後（slot 1 がホスト）の暗号化投票復号成功と、チャット無効時の人狼チャット拒否 — **合格**。

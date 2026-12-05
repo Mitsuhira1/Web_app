@@ -4,7 +4,15 @@
   let prevRev = null;
   function reversi(b, A) {
     const { pair } = window.BOARDKIT;
-    pair(A, '黒', 'radial-gradient(circle at 34% 26%,#7d7d7d,#262626 36%,#060606 78%)', '白', 'radial-gradient(circle at 34% 26%,#fff,#f3efe3 48%,#bdb5a0)', [b.black, b.white]);
+    const tags = (cnt) => pair(A, '黒', 'radial-gradient(circle at 34% 26%,#7d7d7d,#262626 36%,#060606 78%)', '白', 'radial-gradient(circle at 34% 26%,#fff,#f3efe3 48%,#bdb5a0)', cnt);
+    // 石の数は、裏返しが終わってから新しい数にする(QA 2026-12-04: 反転の途中で数だけ先に変わっていた)
+    const old0 = prevRev && prevRev.h === A.handle ? prevRev.cells : null;
+    const flipping = old0 && old0.some((v, i) => v !== b.cells[i]) && !A.reduce;
+    if (flipping) {
+      tags([old0.filter((v) => v === 1).length, old0.filter((v) => v === 2).length]);
+      const mv = A.view.moves, hd = A.handle;
+      setTimeout(() => { if (typeof view !== 'undefined' && view && view.moves === mv && typeof h !== 'undefined' && h === hd) tags([b.black, b.white]); }, 650 * (A.speed || 1));
+    } else tags([b.black, b.white]);
     const hints = new Set(A.view.human && A.hints ? A.view.legal : []);
     const can = new Set(A.view.human ? A.view.legal : []);
     const old = prevRev && prevRev.h === A.handle ? prevRev.cells : null;
@@ -93,6 +101,8 @@
     if (old && b.last !== old.last && lastFrom < N && old.cells && old.cells[lastTo]) {
       for (const side of [0, 1]) for (const k of HAND_ORDER) if ((b.hands[side * 8 + k] || 0) > (old.hands[side * 8 + k] || 0)) capFly = { side, k, v: old.cells[lastTo] };
     }
+    // 前の手で飛ばした駒が(止められた・取り消された動きで)残っていたら消す(QA 2026-12-04: 取った駒が盤に残って見える)
+    if (!old || b.last !== old.last) document.querySelectorAll('.kfly').forEach((e) => e.remove());
     if (old && b.last !== old.last) { A.anim(capFly ? 900 : 420); A.land(lastFrom < N ? 340 : 280); if (capFly) A.sfx('KOMA', 760, { volume: .55, rate: .9 }); }
     prevSh = { h: A.handle, last: b.last, cells: b.cells.slice(), hands: b.hands.slice() };
     A.board(`<div class="shwrap ${W === 5 ? 'small' : ''}">${hand(1 - me)}<div class="sboard"><div class="sgrid" style="grid-template-columns:repeat(${W},1fr);grid-template-rows:repeat(${W},1fr)"><svg class="slines" viewBox="0 0 ${W * 10} ${W * 10}" preserveAspectRatio="none" aria-hidden="true">${lines}${stars}</svg>${cells}${pieces}</div></div>${hand(me)}</div>`, (d) => {
@@ -136,7 +146,7 @@
           document.body.appendChild(g);
           hk.animate([{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 760 * A.speed });
           const dx = z.left + z.width / 2 - (a.left + a.width / 2), dy = z.top + z.height / 2 - (a.top + a.height / 2), sc = z.height / a.height;
-          g.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .42 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(180deg) scale(1.15)`, opacity: 1, offset: .7 }, { transform: `translate(${dx}px,${dy}px) rotate(180deg) scale(${sc})`, opacity: 1 }], { duration: 780 * A.speed, easing: 'cubic-bezier(.4,0,.3,1)' }).onfinish = () => { g.remove(); hk.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 180 }); };
+          const ga = g.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .42 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(180deg) scale(1.15)`, opacity: 1, offset: .7 }, { transform: `translate(${dx}px,${dy}px) rotate(180deg) scale(${sc})`, opacity: 1 }], { duration: 780 * A.speed, easing: 'cubic-bezier(.4,0,.3,1)' }); ga.oncancel = () => g.remove(); ga.onfinish = () => { g.remove(); hk.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 180 }); };
         }
       }
     });
@@ -201,7 +211,7 @@
     const root = document.querySelector('#boardwrap .c4');
     if (root && A.view.human) {
       // カーソルを合わせた列: 上に薄く浮かせる。クリックした列(仮置き): 普通の色で止めて置き、別の列をクリックするまで動かさない
-      const hov = (c) => { root.querySelectorAll('.c4slot.h').forEach((e) => e.classList.remove('h')); if (c == null || !legal.has(c) || c === c4pre) return;
+      const hov = (c) => { root.querySelectorAll('.c4slot.h').forEach((e) => e.classList.remove('h')); if (c == null || !legal.has(c) || c4pre != null) return;
         const sl = root.querySelector(`.c4slot[data-col="${c}"]`); if (sl) sl.classList.add('h'); };
       root.querySelectorAll('.c4cell.land').forEach((e) => e.classList.remove('land'));
       if (c4pre != null) { const ld = root.querySelector(`[data-land="${c4pre}"]`); if (ld) ld.classList.add('land'); }
@@ -210,7 +220,7 @@
     }
     requestAnimationFrame(() => {
       const d = document.querySelector('.c4d.fresh'); if (!d) return;
-      const dr = +d.dataset.r, h = d.offsetHeight / 0.8, dist = (dr + 1.15) * h, K = (o, y, e) => ({ offset: o, transform: `translateY(${-y}px)`, easing: e });
+      const dr = +d.dataset.r, h = d.offsetHeight / 0.94, dist = (dr + 1.15) * h, K = (o, y, e) => ({ offset: o, transform: `translateY(${-y}px)`, easing: e });
       d.animate([K(0, dist, 'cubic-bezier(.5,0,1,.7)'), K(.5, 0, 'cubic-bezier(0,.5,.5,1)'), K(.66, h * .42, 'cubic-bezier(.5,0,1,.5)'), K(.8, 0, 'cubic-bezier(0,.5,.5,1)'), K(.88, h * .14, 'cubic-bezier(.5,0,1,.5)'), K(.95, 0, 'ease-out'), K(.975, h * .035, 'ease-in'), K(1, 0)], { duration: (430 + dr * 70) * A.speed });
     });
   }

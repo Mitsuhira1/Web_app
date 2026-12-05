@@ -180,7 +180,9 @@ const fallingMatch = (() => {
   function sizesFor(id, n) {
     const g=games[id], mob=isMob(), H=g.H, k=n-1;
     /* スマホ: 画面の高さから、上の見出し・下の側板(共通)を引いた分に収める(スクロールしない)。はみ出したら mountViews で 1 段ずつ小さくする */
-    const aw=Math.max(260,(mob?window.innerWidth-24:window.innerWidth-340-44)), ah=Math.max(200,(mob?window.innerHeight-150-(ses?.shrink||0)*16:window.innerHeight-96));
+    /* 「文字と部品の大きさ」(body の zoom)の分だけ、使える広さは小さい(QA 2026-12-04: 125%・150% で盤の底が画面の外に出ていた) */
+    const uz=parseFloat(getComputedStyle(document.body).zoom)||1, iw=window.innerWidth/uz, ih=window.innerHeight/uz;
+    const aw=Math.max(260,(mob?iw-24:iw-340-44)), ah=Math.max(200,(mob?ih-150-(ses?.shrink||0)*16:ih-96));
     const cap=id==='bunyo'?46:30, fit=test=>{ for (let c=cap;c>6;c--) if (test(c)) return c; return 6; };
     const same=c=>({c,nc:c});
     if (n===1) return {mode:'solo',sizes:[same(fit(c=>playerWidth(id,c)<=aw&&H*c+90<=ah))]};
@@ -313,8 +315,10 @@ const fallingMatch = (() => {
   const FAST_MS = 40;
   const myBoard = id => ses && ses.id===id && ses.players[0]?.me ? ses.players[0].board : null;
   const activeFor = id => ses && ses.id===id && (S.screen===id+'Play' || (S.screen==='extraPlay' && boardMatch.state?.game===id));
+  /* ルール・設定・確認の窓を開いている間は、盤へ操作を渡さない(QA 2026-12-04: ルールを読む間にキーで落ち物が動いた) */
+  const modalUp = () => !!(S.modal || $('#sheetwrap') || document.querySelector('.modal .mbox'));
   function key(id, k) {
-    if (!activeFor(id)) return false;
+    if (!activeFor(id) || modalUp()) return false;
     if (k==='Enter') { if (ses.result?.again) { again(); return true; } return false; }
     const a=games[id].keys[k]; if (!a) return false;
     const b=myBoard(id); if (b && !b.over) {
@@ -325,7 +329,7 @@ const fallingMatch = (() => {
   /* ↓を離したら早送りをやめる */
   window.addEventListener('keyup',e=>{ if (e.key!=='ArrowDown'||!ses) return; const b=myBoard(ses.id); if (b) b.fast=false; });
   window.addEventListener('blur',()=>{ const b=ses&&myBoard(ses.id); if (b) b.fast=false; });
-  function action(id, a) { if (!activeFor(id)) return; const b=myBoard(id); if (a==='again') return again(); if (b&&!b.over) games[id].act(b,a); }
+  function action(id, a) { if (!activeFor(id)) return; const b=myBoard(id); if (a==='again') return again(); if (modalUp()) return; if (b&&!b.over) games[id].act(b,a); }
   function bindTouch(el) {
     if (!el || el._touch) return; el._touch=true; let s=null;
     /* 長押し(動かさずに 0.25 秒): 押している間は早送りで落とす。上へはらう: ホールド(パクリス) */
@@ -333,6 +337,8 @@ const fallingMatch = (() => {
     el.addEventListener('pointerdown',e=>{ if (e.pointerType==='mouse') return; s={x:e.clientX,y:e.clientY,t:performance.now(),mx:0,moved:false,long:false}; el.setPointerCapture?.(e.pointerId);
       const st=s; st.timer=setTimeout(()=>{ if (s!==st||st.moved||!ses) return; const b=myBoard(ses.id); if (!b||b.over) return; st.long=true; b.fast=true; b.nextAt=performance.now(); },250); });
     el.addEventListener('pointermove',e=>{ if (!s||!ses) return; const b=myBoard(ses.id), c=ses.layout?.sizes[0]?.c||20; if (!b) return;
+      // 縦に動き始めたら長押し(早送り)にしない。はらう途中で 0.25 秒をまたぐと早送りになっていた(QA5)
+      if (!s.long&&Math.abs(e.clientY-s.y)>Math.max(10,c*.5)) { clearTimeout(s.timer); s.flick=true; }
       const dx=e.clientX-s.x, steps=Math.trunc(dx/c)-s.mx;
       for (let i=0;i<Math.abs(steps);i++) games[ses.id].act(b,steps>0?'right':'left');
       if (steps) { s.mx+=steps; s.moved=true; } });

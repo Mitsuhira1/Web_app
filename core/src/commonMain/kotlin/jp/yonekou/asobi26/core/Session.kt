@@ -189,7 +189,7 @@ class Session<S>(
     }
 
     companion object {
-        val RESIGN_GAMES = setOf("reversi", "connect4", "gomoku", "hex", "morris", "hare", "checkers", "chess", "shogi", "gogo", "go", "mancala", "dots", "backgammon")
+        val RESIGN_GAMES = setOf("reversi", "connect4", "gomoku", "hex", "morris", "hare", "checkers", "chess", "shogi", "gogo", "go", "mancala", "dots", "backgammon", "chinese")
         fun resignMove(seat: Int): Int = -1_000_000 - seat
         fun resignSeat(move: Int): Int? = if (move in -1_000_001..-1_000_000) -1_000_000 - move else null
         /** 時間切れの負け(2人のゲーム) */

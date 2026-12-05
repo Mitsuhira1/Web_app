@@ -475,7 +475,9 @@
       return tileSvg(t, red, `big ${myTurn && !ok ? 'dim' : ''} ${st.tile === t ? 'pick' : ''} ${t === b.drawn && b.turn === me ? 'drawn' : ''}`, `data-t="${t}"`);
     }).join('');
     const myMelds = b.melds[me].map((m) => `<span class="meld">${m.tiles.map((t) => tileSvg(t, red, 'mid')).join('')}</span>`).join('');
-    const info = b.phase === 1 ? `${E(A.name(b.discarder))} の捨て牌に応答` : b.phase === 2 ? '局の結果' : `${E(A.name(b.turn))}: ${E(b.action)}`;
+    // 終局の後は手番の席が無い(-1)ので、名前は和了した人にする(QA5: 見返すと人の和了が「CPU: ツモ和了」になっていた)
+    const actor = b.turn >= 0 && b.turn < 4 ? b.turn : (b.result && b.result.winners && b.result.winners.length ? b.result.winners[0] : -1);
+    const info = b.phase === 1 ? `${E(A.name(b.discarder))} の捨て牌に応答` : b.phase === 2 ? '局の結果' : actor >= 0 ? `${E(A.name(actor))}: ${E(b.action)}` : E(b.action);
     const mjOld = mjSnap();
     A.board(`<div class="mjwrap"><div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div><div class="mjinfo">${info}${b.furiten ? '<em>フリテン</em>' : ''}</div><div class="mjhand">${hand}<span class="grow"></span>${myMelds}</div></div>`, (d) => {
       if (d.t != null && myTurn) {
@@ -511,7 +513,7 @@
     if (b.phase === 2 && b.result && A.view.human && !A.sheetOpen()) {
       const r = b.result;
       A.sheet(`<h2>${E(r.label)}</h2><div class="mjres">${[0, 1, 2, 3].map((p) => `<div class="${r.winners.includes(p) ? 'win' : ''}">${E(A.name(p))}<span class="num">${r.deltas[p] > 0 ? '+' : ''}${r.deltas[p]} → ${b.points[p].toLocaleString()}</span></div>`).join('')}
-        ${r.tenpai.length ? `<p>テンパイ: ${r.tenpai.map((p) => E(A.name(p))).join('・')}</p>` : ''}
+        ${r.tenpai.length ? `<p>テンパイ: ${r.tenpai.map((p) => E(A.name(p))).join('・')}</p>` : !r.winners.length && /流局/.test(r.label) && !/途中|九種|四風|四開|四家/.test(r.label) ? '<p>全員ノーテン</p>' : ''}
         ${r.scores.map((s) => `<h4>${E(A.name(s.seat))}　${E(s.desc)}</h4><p>${s.yaku.map(([n, h]) => `${E(n)} ${h >= 13 ? '役満' : h + '翻'}`).join('／')}</p><div class="mjhand small">${s.hand.map((t) => tileSvg(t, red, 'mid')).join('')}</div>`).join('')}</div>
         <div class="btns"><button class="btn gold" id="mjNext" ${legal.has(NEXT) ? '' : 'disabled'}>${r.end ? '試合結果へ' : '次の局'}</button></div>`, (box) => { box.querySelector('#mjNext').onclick = () => { A.closeSheet(); A.play(NEXT); }; });
     }
