@@ -262,29 +262,94 @@ function first(){ return `<div class="screen" style="align-items:center;justify-
    <div class="frlab"><span>アイコン</span><button class="btn" style="height:36px" data-photo>写真を選ぶ</button></div>${avGrid()}
    <div class="frops"><button class="btn" data-firstdone>スキップ</button><button class="btn primary" data-firstdone>はじめる</button></div></div></div>`; }
 
-/* ---- Oh, No! の札(全種類。ワイルドは、色を選ぶと札そのものがその色になる) ---- */
-const OC=['#E0453A','#F2B629','#2E9E5B','#2F6FD0'], OCN=['赤','黄','緑','青'], OBK='#23232D';
-const pin=(x,y,r)=>[[0,-1,1,0],[1,0,0,1],[0,1,-1,0],[-1,0,0,-1]].map(([a,b,c,d],i)=>`<path d="M${x} ${y}L${x+a*r} ${y+b*r}A${r} ${r} 0 0 1 ${x+c*r} ${y+d*r}Z" fill="${OC[i]}"/>`).join('')+`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="${r*.14}"/>`;
-// リバース: 丸く回る 2 本の矢印(重ならない)
-function revSym(x,y,z,c){ const r=z*.3, w=z*.12, h=z*.2, P=(a)=>[x+r*Math.cos(a),y+r*Math.sin(a)], d=Math.PI/180;
-  const arc=(a0,a1)=>{ const [sx,sy]=P(a0*d),[ex,ey]=P(a1*d), t=[-Math.sin(a1*d),Math.cos(a1*d)], n=[Math.cos(a1*d),Math.sin(a1*d)];
-    return `<path d="M${sx.toFixed(2)} ${sy.toFixed(2)}A${r} ${r} 0 0 1 ${ex.toFixed(2)} ${ey.toFixed(2)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><path d="M${(ex+t[0]*h).toFixed(2)} ${(ey+t[1]*h).toFixed(2)}L${(ex+n[0]*h*.75).toFixed(2)} ${(ey+n[1]*h*.75).toFixed(2)}L${(ex-n[0]*h*.75).toFixed(2)} ${(ey-n[1]*h*.75).toFixed(2)}Z" fill="${c}"/>`; };
-  return arc(205,320)+arc(25,140); }
-function ohCard(kind,ci,chosen=-1){ const W=`<svg class="ohc" viewBox="0 0 60 87" role="img" aria-label="${kind}">`;
-  if(kind==='back') return W+`<rect width="60" height="87" rx="8" fill="#fff"/><rect x="3" y="3" width="54" height="81" rx="6" fill="#1B1F2C"/><g transform="rotate(-24 30 43.500)"><text x="31" y="49" font-size="14" font-weight="900" text-anchor="middle" fill="#D6332B">Oh,No!</text><text x="30" y="48" font-size="14" font-weight="900" text-anchor="middle" fill="#FFD94F">Oh,No!</text></g></svg>`;
-  const wild=kind==='wild'||kind==='+4', col=wild?(chosen>=0?OC[chosen]:OBK):OC[ci], ink=wild&&chosen<0?OBK:col;
-  const sym=(k,x,y,z,c)=>k==='skip'?`<circle cx="${x}" cy="${y}" r="${z*.42}" fill="none" stroke="${c}" stroke-width="${z*.17}"/><path d="M${x-z*.3} ${y+z*.3}L${x+z*.3} ${y-z*.3}" stroke="${c}" stroke-width="${z*.17}" stroke-linecap="round"/>`
-    :k==='rev'?revSym(x,y,z,c)
-    :`<text x="${x}" y="${y+z*.36}" font-size="${z*(String(k).length>1?.78:1)}" font-weight="900" text-anchor="middle" fill="${c}">${k}</text>`;
-  let mid;
-  if(kind==='wild') mid=chosen<0?`<g transform="rotate(28 30 43.500)" clip-path="url(#xOhE)"><rect x="0" y="0" width="30" height="43.500" fill="${OC[0]}"/><rect x="30" y="0" width="30" height="43.500" fill="${OC[1]}"/><rect x="30" y="43.500" width="30" height="43.500" fill="${OC[2]}"/><rect x="0" y="43.500" width="30" height="43.500" fill="${OC[3]}"/></g>`
-      :`<ellipse cx="30" cy="43.500" rx="19" ry="30" fill="#fff" transform="rotate(28 30 43.500)"/>${pin(30,43.5,13)}<circle cx="30" cy="43.500" r="7.500" fill="${col}" stroke="#fff" stroke-width="2"/>`;
-  else if(kind==='+4') mid=(chosen<0?`<g transform="rotate(28 30 43.500)" clip-path="url(#xOhE)"><rect x="0" y="0" width="30" height="43.500" fill="${OC[0]}"/><rect x="30" y="0" width="30" height="43.500" fill="${OC[1]}"/><rect x="30" y="43.500" width="30" height="43.500" fill="${OC[2]}"/><rect x="0" y="43.500" width="30" height="43.500" fill="${OC[3]}"/></g><text x="30" y="52" font-size="23" font-weight="900" text-anchor="middle" fill="#fff" stroke="${OBK}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">+4</text>`
-      :`<ellipse cx="30" cy="43.500" rx="19" ry="30" fill="#fff" transform="rotate(28 30 43.500)"/><text x="31.2" y="52.4" font-size="23" font-weight="900" text-anchor="middle" fill="${OBK}" opacity=".85">+4</text><text x="30" y="52" font-size="23" font-weight="900" text-anchor="middle" fill="${col}">+4</text>`);
-  else if(kind==='+2') mid=`<ellipse cx="30" cy="43.500" rx="19" ry="30" fill="#fff" transform="rotate(28 30 43.500)"/><g transform="rotate(12 30 43.500)"><rect x="20.2" y="36.8" width="13" height="19" rx="2.500" fill="${OBK}" opacity=".85"/><rect x="29.2" y="29.8" width="13" height="19" rx="2.500" fill="${OBK}" opacity=".85"/><rect x="19" y="36" width="13" height="19" rx="2.500" fill="${col}" stroke="#fff" stroke-width="1.500"/><rect x="28" y="29" width="13" height="19" rx="2.500" fill="${col}" stroke="#fff" stroke-width="1.500"/></g>`;
-  else mid=`<ellipse cx="30" cy="43.500" rx="19" ry="30" fill="#fff" transform="rotate(28 30 43.500)"/>`+(typeof kind==='number'?`<text x="31.200" y="55.700" font-size="34" font-weight="900" text-anchor="middle" fill="${OBK}" opacity=".85">${kind}</text>`:`<g opacity=".85">${sym(kind,31.2,44.3,30,OBK)}</g>`)+sym(kind,30,43.5,typeof kind==='number'?34:30,col);
-  const corner=wild&&kind==='wild'?pin(11,13,5.5):sym(kind==='+4'?'+4':kind,11,13,11,'#fff'), mark=wild&&chosen>=0&&kind==='+4'?pin(49,13,4.5)+pin(11,74,4.5):'';
-  return W+`<rect width="60" height="87" rx="8" fill="#fff"/><rect x="3" y="3" width="54" height="81" rx="6" fill="${col}"/>${mid}${corner}<g transform="rotate(180 30 43.500)">${corner}</g>${mark}</svg>`; }
+/* ---- Oh, No! の札(案A: 色ごとの印。2026-12-05 ユーザーの選択。見本は docs/mockups/ohno-redesign/)
+   赤=炎・黄=星・緑=葉・青=しずく。数字は真ん中の窓に大きく、角は印だけ。
+   特殊カードは、場に出た時に動く(ohFace の t = 場に着いてからの秒。Infinity が止まった絵)。
+   ワイルドと +4 は、色を選ぶと札の真ん中から選んだ色が燃え広がる。
+   影・ぼかしは SVG の filter の中で付ける(CSS の filter は入れ子の svg に付けない: CLAUDE.md の Edge の記録) */
+const OC=['#E0453A','#F2B629','#2E9E5B','#2F6FD0'], OCN=['赤','黄','緑','青'], OBK='#2b2520', OCR='#fff8ec';
+const OMOT=[ // 炎・星・葉・しずく
+ (x,y,s,c)=>`<path d="M${x} ${y-s}C${x+s*.9} ${y-s*.2} ${x+s*.7} ${y+s*.8} ${x} ${y+s*.8}C${x-s*.7} ${y+s*.8} ${x-s*.9} ${y-s*.1} ${x-s*.2} ${y-s*.5}C${x-s*.1} ${y-s*.1} ${x+s*.1} ${y} ${x} ${y-s}Z" fill="${c}"/>`,
+ (x,y,s,c)=>{let d='';for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?s*.45:s;d+=(i?'L':'M')+(x+Math.cos(a)*r).toFixed(2)+' '+(y+Math.sin(a)*r).toFixed(2);}return `<path d="${d}Z" fill="${c}"/>`;},
+ (x,y,s,c)=>`<path d="M${x-s*.8} ${y+s*.8}C${x-s*.9} ${y-s*.4} ${x+s*.2} ${y-s} ${x+s*.9} ${y-s*.9}C${x+s} ${y} ${x+s*.2} ${y+s*.9} ${x-s*.8} ${y+s*.8}Z" fill="${c}"/><path d="M${x-s*.7} ${y+s*.7}L${x+s*.5} ${y-s*.5}" stroke="#fff" stroke-width="${s*.12}"/>`,
+ (x,y,s,c)=>`<path d="M${x} ${y-s}C${x+s*.3} ${y-s*.4} ${x+s*.75} ${y} ${x+s*.75} ${y+s*.35}A${s*.75} ${s*.75} 0 0 1 ${x-s*.75} ${y+s*.35}C${x-s*.75} ${y} ${x-s*.3} ${y-s*.4} ${x} ${y-s}Z" fill="${c}"/>`];
+const ohT=(x,y,s,t,c)=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="900" text-anchor="middle" fill="${c}">${t}</text>`;
+const ohFrame=(fill)=>`<rect width="60" height="87" rx="6" fill="#fff"/><rect x="3" y="3" width="54" height="81" rx="4.5" fill="${fill}"/><rect x="9" y="17" width="42" height="53" rx="21" fill="${OCR}"/>`;
+const ohCorners=(ci)=>OMOT[ci](11.5,11.5,5,'#fff')+`<g transform="rotate(180 30 43.5)">${OMOT[ci](11.5,11.5,5,'#fff')}</g>`;
+const ohWildCorners=()=>[0,1,2,3].map(i=>OMOT[i](i%2?48.5:11.5,i<2?11.5:75.5,3.6,OC[i])).join('');
+const ohMini=(x,y,c,rot=0,o=1,w=15,h=21)=>`<g opacity="${o}" transform="rotate(${rot} ${x+w/2} ${y+h})"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.6" fill="${c}" stroke="${OBK}" stroke-width="1.2"/><rect x="${x+3.2}" y="${y+4}" width="${w-6.4}" height="${h-8}" rx="${(w-6.4)/2}" fill="${OCR}"/></g>`;
+const ohE=(t)=>t<=0?0:t>=1?1:1-Math.pow(1-t,3), ohC=(v)=>v<0?0:v>1?1:v;
+const ohBack=(t)=>{t=ohC(t);const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);};
+// 動きの長さ(秒)。これを過ぎたら止まった絵
+const OH_DUR={skip:1.75,rev:2.1,'+2':1.0,wild:1.8,'+4':1.9};
+// スキップ: 自分の色の印が、次の人(●)を飛び越えて、その次の人に着く
+function ohSkip(ci,t){ const out=t<.2?1-t/.2:0, s=t<.2?1:ohE(ohC((t-.3)/1.2)), fade=t<.2?out:t<.3?0:ohC((t-.3)/.12);
+  const P=[[18,54],[30,22],[42,54]], q=(u)=>[(1-u)*(1-u)*P[0][0]+2*(1-u)*u*P[1][0]+u*u*P[2][0],(1-u)*(1-u)*P[0][1]+2*(1-u)*u*P[1][1]+u*u*P[2][1]-4];
+  const [hx,hy]=q(s), hit=t<.2?1:ohC((s-.45)/.15), L=46, a=t<.2?out:1;
+  return `<path d="M18 50Q30 18 42 50" fill="none" stroke="${OBK}" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-s)}" opacity="${.55*a}"/>
+   <circle cx="18" cy="56" r="3.6" fill="${OBK}"/><circle cx="30" cy="56" r="${3.6-hit*a*.8}" fill="${OBK}" opacity="${1-hit*a*.75}"/>
+   ${hit*a>0?`<path d="M27 53l6 6M33 53l-6 6" stroke="${OC[ci]}" stroke-width="1.8" stroke-linecap="round" opacity="${hit*a}"/>`:''}
+   <circle cx="42" cy="56" r="3.6" fill="${OBK}"/><g opacity="${fade}">${OMOT[ci](hx,hy,5.5,OC[ci])}</g>`; }
+// リバース: 回る 2 本の矢印が、裏返って逆に回り、元に戻る
+function ohRev(ci,t){ let ang=0, sx=1;
+  if(t<.8) ang=ohE(t/.8)*360; else if(t<1.05) sx=Math.cos(ohC((t-.8)/.25)*Math.PI); else if(t<1.85){ sx=-1; ang=ohE((t-1.05)/.8)*360; } else if(t<2.1) sx=-Math.cos(ohC((t-1.85)/.25)*Math.PI);
+  const r=11,cx=30,cy=43.5, arc=(a0,a1)=>{const R=d=>d*Math.PI/180,x0=cx+r*Math.cos(R(a0)),y0=cy+r*Math.sin(R(a0)),x1=cx+r*Math.cos(R(a1)),y1=cy+r*Math.sin(R(a1));
+    const tx=-Math.sin(R(a1)),ty=Math.cos(R(a1)),nx=Math.cos(R(a1)),ny=Math.sin(R(a1));
+    return `<path d="M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" fill="none" stroke="${OBK}" stroke-width="3.4" stroke-linecap="round"/><path d="M${(x1+tx*4.6).toFixed(2)} ${(y1+ty*4.6).toFixed(2)}L${(x1+nx*4.4).toFixed(2)} ${(y1+ny*4.4).toFixed(2)}L${(x1-nx*4.4).toFixed(2)} ${(y1-ny*4.4).toFixed(2)}Z" fill="${OBK}" stroke="${OBK}" stroke-width="1.2" stroke-linejoin="round"/>`;};
+  return `<g transform="translate(${cx} ${cy}) scale(${sx.toFixed(3)} 1) rotate(${ang.toFixed(1)}) translate(${-cx} ${-cy})">${arc(-160,-20)}${arc(20,160)}</g>${OMOT[ci](cx,cy,3.6,OC[ci])}`; }
+// +2: 2 枚の札が浮いて、たたきつけられ、「+2」が弾む
+function ohD2(ci,t){ const up=t<.22?ohE(t/.22):t<.4?1-ohC((t-.22)/.18):0, pop=ohC((t-.4)/.5), sc=pop>0&&pop<1?1+.35*Math.sin(pop*Math.PI)*(1-pop*.5):1;
+  return ohMini(15,26-9*up,OC[ci],-10-6*up)+ohMini(27,29-11*up,OC[ci],8+6*up)+`<g transform="translate(30 59) scale(${sc.toFixed(3)}) translate(-30 -59)">${ohT(30,63.5,13,'+2',OBK)}</g>`; }
+// ワイルドの真ん中: 4 色の印が回る(spin は回る角度)
+const ohFour=(spin=0,s=5.6,r=10.5)=>[0,1,2,3].map(i=>{const b=spin+(i*90-135)*Math.PI/180;return OMOT[i](30+Math.cos(b)*r,43.5+Math.sin(b)*r,s,OC[i]);}).join('');
+const ohFan=(k=1)=>[0,1,2,3].map(i=>ohMini(22.5,27,OC[i],(-27+i*18)*k)).join('');
+const ohD4mid=(k=1,sc=1)=>ohFan(k)+`<g transform="translate(30 59) scale(${sc.toFixed(3)}) translate(-30 -59)">${ohT(30,63.5,13,'+4',OBK)}</g>`;
+let ohUid=0;
+// 燃え広がり: 黒い札(dark)の上に、選んだ色の札(lit)を、真ん中から広がる穴(ぎざぎざの縁)で見せる
+function ohBurn(dark,lit,b,t){ const id='ohb'+(++ohUid), R=b<=0?0:4+(b*.55+ohE(b)*.45)*66, ring=b<=0||b>=1?0:1-Math.pow(b,3), seed=Math.floor(t*14)%50+1;
+  const ell=(extra)=>`<ellipse cx="30" cy="43.5" rx="${(R*.75).toFixed(2)}" ry="${R.toFixed(2)}" ${extra}/>`;
+  const emb=ring>0?Array.from({length:9},(_,k)=>{const a=k*2.4+t*1.7,rr=R*(.92+.08*Math.sin(k*7+t*9));return `<circle cx="${(30+Math.cos(a)*rr*.75).toFixed(2)}" cy="${(43.5+Math.sin(a)*rr).toFixed(2)}" r="${(1.1+.7*Math.sin(k+t*20)).toFixed(2)}" fill="url(#${id}e)" opacity="${ring.toFixed(3)}"/>`;}).join(''):'';
+  return `<defs><filter id="${id}r" filterUnits="userSpaceOnUse" x="-20" y="-20" width="100" height="127"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>
+   <filter id="${id}g" filterUnits="userSpaceOnUse" x="-20" y="-20" width="100" height="127"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="1.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="d"/></feMerge></filter>
+   <mask id="${id}m" maskUnits="userSpaceOnUse" x="-10" y="-10" width="80" height="107"><rect x="-10" y="-10" width="80" height="107" fill="#000"/>${R>0?ell(`fill="#fff" filter="url(#${id}r)"`):''}</mask>
+   <clipPath id="${id}c"><rect width="60" height="87" rx="6"/></clipPath>
+   <radialGradient id="${id}e"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></radialGradient></defs>
+   ${dark}<g mask="url(#${id}m)">${lit}</g><g clip-path="url(#${id}c)">${ring>0?ell(`fill="none" stroke="#ffb02e" stroke-width="2.6" opacity="${ring.toFixed(3)}" filter="url(#${id}g)"`)+ell(`fill="none" stroke="#fff3b0" stroke-width="1" opacity="${ring.toFixed(3)}" filter="url(#${id}g)"`):''}${emb}</g>`; }
+// 札の中身。t は場に着いてからの秒(Infinity なら止まった絵)
+function ohFace(kind,ci,chosen=-1,t=Infinity){
+  if(kind==='back') return `<rect width="60" height="87" rx="6" fill="#fff"/><rect x="3" y="3" width="54" height="81" rx="4.5" fill="${OBK}"/>${[0,1,2,3].map(i=>OMOT[i](30+(i%2?9:-9),30+(i<2?-9:9),6,OC[i])).join('')}${ohT(30,66,10,'Oh,No!',OCR)}`;
+  if(typeof kind==='number') return ohFrame(OC[ci])+ohCorners(ci)+OMOT[ci](30,30,5,OC[ci])+ohT(30,61,26,kind,OBK);
+  const done=!(t<OH_DUR[kind]);
+  if(kind==='skip') return ohFrame(OC[ci])+ohCorners(ci)+ohSkip(ci,done?9:t);
+  if(kind==='rev') return ohFrame(OC[ci])+ohCorners(ci)+ohRev(ci,done?9:t);
+  if(kind==='+2') return ohFrame(OC[ci])+ohCorners(ci)+ohD2(ci,done?9:t);
+  const w=kind==='wild';
+  const dark=(spin)=>ohFrame(OBK)+ohWildCorners()+(w?ohFour(spin):ohD4mid());
+  if(chosen<0) return dark(0);
+  const lit=ohFrame(OC[chosen])+ohCorners(chosen)+(w?OMOT[chosen](30,43.5,10,OC[chosen]):ohD4mid());
+  if(done) return lit;
+  // 印が速く回ってから(+4 は札が閉じて開く)、真ん中から燃え広がる
+  const b=ohC((t-.45)/1.25);
+  const spin=w?ohE(ohC(t/.6))*Math.PI*2:0;
+  const darkNow=w?dark(spin):ohFrame(OBK)+ohWildCorners()+ohD4mid(1-.85*Math.sin(ohC(t/.5)*Math.PI),1);
+  return b<=0?darkNow:ohBurn(darkNow,lit,b,t);
+}
+function ohCard(kind,ci,chosen=-1){ return `<svg class="ohc" viewBox="0 0 60 87" role="img" aria-label="${kind}">${ohFace(kind,ci,chosen)}</svg>`; }
+// 場に出た札を動かす(svg の中身を描き直す)。delay は飛んでくる間(ミリ秒)。止まった絵は ohCard と同じ
+// blocked() が真の間(カットインが札にかぶっている間)は時計を止める。hold(ms) は、動き終わるまで次の手を待たせる
+function ohAnimate(svg,kind,ci,chosen,delay=0,speed=1,blocked=null,hold=null){
+  if(!svg||!(kind in OH_DUR)||(kind==='wild'||kind==='+4')&&chosen<0) return 0;
+  const sp=Math.max(.3,speed), end=OH_DUR[kind];
+  svg.innerHTML=ohFace(kind,ci,chosen,0);
+  let t=0, last=performance.now(), wait=delay;
+  const step=(now)=>{ if(!svg.isConnected) return; const dt=now-last; last=now;
+    if(wait>0) wait-=dt; else if(!(blocked&&blocked())) t+=dt/1000*sp;
+    if(t>=end){ svg.innerHTML=ohFace(kind,ci,chosen); return; }
+    if(hold) hold(Math.max(0,wait)+(end-t)/sp*1000+150);
+    if(t>0) svg.innerHTML=ohFace(kind,ci,chosen,t); requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  return delay+end/sp*1000;
+}
 function ohno(){ const row=(t,cards)=>`<h3 class="shelfhead">${t}</h3><div class="ohrow">${cards}</div>`, cap=(c,n)=>`<figure>${c}<figcaption>${n}</figcaption></figure>`;
   return `<div class="screen"><div class="main"><h2 class="pagehead">Oh, No! の札</h2>
    ${row('数字の札',OC.map((_,ci)=>`<div class="ohline">${[0,1,2,3,4,5,6,7,8,9].map(n=>ohCard(n,ci)).join('')}</div>`).join(''))}

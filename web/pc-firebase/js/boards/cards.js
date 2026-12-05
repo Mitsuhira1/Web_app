@@ -8,6 +8,14 @@
     const kind = value <= 9 ? value : { 10: 'skip', 11: 'rev', 12: '+2', 13: 'wild', 14: '+4' }[value];
     return ohCard(kind, color, chosen >= 0 && value >= 13 ? chosen : -1);
   }
+  // 札の種類(場に出た時の動きに使う)
+  window.OHINFO = (id) => {
+    const card = Math.floor(id / 10), chosen = id % 10 === 9 ? -1 : id % 10;
+    const color = card >= 100 ? 4 : Math.floor(card / 25);
+    const k = card % 25, value = card >= 100 ? (card < 104 ? 13 : 14) : k === 0 ? 0 : (k + 1) >> 1;
+    const kind = value <= 9 ? value : { 10: 'skip', 11: 'rev', 12: '+2', 13: 'wild', 14: '+4' }[value];
+    return { kind, color, chosen: chosen >= 0 && value >= 13 ? chosen : -1 };
+  };
 
   // ---------------------------------------------------------------- 花札(月の植物 + 光・タネ・短冊)
   const LIGHTS = new Set([0, 8, 28, 40, 44]), ANIMALS = new Set([4, 12, 16, 20, 24, 32, 36, 41, 29]), RIBBONS = new Set([1, 5, 9, 13, 17, 21, 25, 33, 37, 42]);

@@ -367,7 +367,19 @@
         if (c && ok(c)) playCard(k);
       },
     });
-    if (nf.length) fly(A, '.udisc .pc.new', t.lastMover);
+    if (nf.length) {
+      fly(A, '.udisc .pc.new', t.lastMover);
+      // 特殊カードは、場に着いてから札の中の絵が動く(ワイルド・+4 は選んだ色が真ん中から燃え広がる)
+      const info = window.OHINFO && top && top.id >= 0 ? window.OHINFO(top.id) : null;
+      const reduce = typeof S !== 'undefined' && S.set && S.set.reduce;
+      if (info && typeof ohAnimate === 'function' && !reduce) {
+        const sp = Math.max(.3, A.speed || 1);
+        // カットイン(スキップ・ワイルドなど)が札にかぶっている間は止め、動き終わるまで次の手を待たせる
+        const ms = ohAnimate(document.querySelector('#boardwrap .udisc .pc.new svg'), info.kind, info.color, info.chosen, 380 * sp, 1 / sp,
+          () => typeof cutOn === 'function' && cutOn(), (w) => A.anim(w / sp));
+        if (ms) A.anim(ms / sp + 120);
+      }
+    }
     if (drawnMine || drew.length) flyFromStock(A, drawnMine ? '.hand2 .pc.udrawn' : '', drew);
     if (t.swapping && human && t.swap.length && !A.sheetOpen()) sheetBtns(A, '手札を取りかえる相手を選ぶ', t.swap.map((p) => [`${A.name(p)}(${t.n[p]}枚)`, t.mSwap + p]));
     const acts = [];
