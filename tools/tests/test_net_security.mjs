@@ -282,15 +282,25 @@ assert.equal(getAt(`publicRooms/${created.roomId}`).playerCount, 2, 'publicRooms
 await guestNet.writeSlideProgress({ id: 'm1', moves: '"><script>', tiles: [0, 1, 2, 3], done: false, elapsedMs: null });
 assert.equal(getAt(`rooms/${created.roomId}/players/uid_guest_2/slide`).moves, 0, 'malicious slide.moves coerced to 0');
 
+// Kick: guest is removed, then CAN rejoin cleanly (kicked flag cleared)
 await hostNet.kickPlayer('uid_guest_2');
 await tick();
 assert.ok(getAt(`rooms/${created.roomId}/kicked/uid_guest_2`), 'kicked timestamp recorded');
+await guestNet.joinRoom(created.roomId, { name: '再入室OK', proto: 2 }, {});
+await tick();
+assert.equal(getAt(`rooms/${created.roomId}/kicked/uid_guest_2`), undefined, 'kicked marker cleared upon rejoin');
+assert.ok(getAt(`rooms/${created.roomId}/players/uid_guest_2`), 'kicked guest rejoined successfully');
+
+// BAN: guest is removed and CANNOT rejoin (banned marker persists)
+await hostNet.banPlayer('uid_guest_2');
+await tick();
+assert.ok(getAt(`rooms/${created.roomId}/banned/uid_guest_2`), 'banned timestamp recorded');
 await assert.rejects(
-  () => guestNet.joinRoom(created.roomId, { name: '再入室', proto: 2 }, {}),
-  /退出させられている/,
-  'kicked guest must be rejected from rejoining'
+  () => guestNet.joinRoom(created.roomId, { name: '再入室NG', proto: 2 }, {}),
+  /BANされている/,
+  'banned guest must be rejected from rejoining'
 );
-assert.ok(getAt(`rooms/${created.roomId}/kicked/uid_guest_2`), 'kicked marker must NOT be deleted by guest');
+assert.ok(getAt(`rooms/${created.roomId}/banned/uid_guest_2`), 'banned marker must NOT be deleted by guest');
 
 // Join third player, transfer host, assume host -> publicRooms hostUid updates
 store.nextUid = 'uid_guest_3';

@@ -297,7 +297,7 @@ Firebase Rulesを独自に厳格化しているプロジェクトでは、本人
 ## 16. セキュリティ強化・公開ルーム一覧分離（`publicRooms`）・Rules（2026-12-03）
 - **公開ルーム一覧の分離 (`publicRooms/{roomId}`)**: 従来は `listPublicRooms()` / `watchPublicRooms()` / `createRoom()` が `/rooms` ルート全体を読み取っていたため、非公開部屋やチャット・写真の漏えいおよびカーソル更新による帯域増幅が起きていた。`js/net.js` で公開部屋（`settings.isPublic === true`）の最小サマリのみを `publicRooms/{roomId}`（`roomId`, `hostUid`, `hostName`, `playerCount`, `maxPlayers`, `phase`, `chatEnabled`, `vibe`, `locked`, `gameId`, `createdAt`, `updatedAt`）へホストが同期する方式へ変更した（カーソル更新では書き込まない）。
 - **ゼロダウンタイム互換**: `listPublicRooms()` / `watchPublicRooms()` は `/publicRooms` を優先参照し、旧 Rules で `/publicRooms` が `PERMISSION_DENIED` になる場合のみ従来の `/rooms` へフォールバックする。
-- **部屋作成とキック制御**: `createRoom()` は `crypto.getRandomValues`（棄却サンプリング）で 4 桁コードを生成し、`/rooms` ルートを読まず候補コードごとに `get(rooms/{cand})` で空き確認する。`joinRoom()` は `kicked/{uid}` の自己削除を廃止し、キック済み UID の再入室を拒否する。
-- **本番用セキュリティルール**: `web/pc-firebase/database.rules.json` に `/rooms` ルート読取・書込禁止、ホスト専用書込（`state`/`settings`/`kicked`）、本人書込とロック/キック検証（`players/{uid}`）、実在メンバーかつ `uid === auth.uid` 必須の操作投入（`actions/{aid}`）、40 秒以上オフライン時の引き継ぎ許可（`hostUid`）を定義した。手順・診断詳細は `docs/SECURITY_AUDIT_FIX_REPORT_20261203.md` を参照。
+- **部屋作成とキック／BAN 制御**: `createRoom()` は `crypto.getRandomValues`（棄却サンプリング）で 4 桁コードを生成し、`/rooms` ルートを読まず候補コードごとに `get(rooms/{cand})` で空き確認する。**キック (`kicked/{uid}`)** は一時退出（再入室可能：`joinRoom()` 時に本人の `kicked/{uid}` を消去）、**BAN (`banned/{uid}`)** は確認ダイアログ（OK）経由でホストのみが書き込み可能な再入室禁止（`joinRoom()`・RTDB Rules 双方で拒否）。
+- **本番用セキュリティルール**: `web/pc-firebase/database.rules.json` に `/rooms` ルート読取・書込禁止、ホスト専用書込（`state`/`settings`/`banned`）、本人書込とロック/BAN 検証（`players/{uid}`）、実在メンバーかつ `uid === auth.uid` 必須の操作投入（`actions/{aid}`）、40 秒以上オフライン時の引き継ぎ許可（`hostUid`）を定義した。手順・診断詳細は `docs/SECURITY_AUDIT_FIX_REPORT_20261203.md` を参照。
 
 

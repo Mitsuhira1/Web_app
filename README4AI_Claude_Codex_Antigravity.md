@@ -56,12 +56,12 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
-### 2026-12-03 / Antigravity / セキュリティ診断・修正一式と Firebase セキュリティルール作成（見た目・アニメーション・規則は不変）
+### 2026-12-03〜04 / Antigravity / セキュリティ診断・修正一式・Firebase Rules・BAN機能追加（見た目・アニメーション・規則は不変）
 - 報告書・Firebase 設定手順書: `docs/SECURITY_AUDIT_FIX_REPORT_20261203.md`、本番用 RTDB ルール: `web/pc-firebase/database.rules.json`。
 - XSS・入力検証修正: `js/boards/games1.js`(`pair`)・`js/boards/basic.js`(`shogi`)・`js/boards/games2.js`(`cardsRender`)の HTML エスケープ、`js/slide.js`・`js/mines.js`・`js/mine-versus.js`・`js/poet-cards.js`・`js/munage.js`・`js/falling-match.js` のリモート数値/コード検証、`js/app.js`(`esc` に `'` 追加、`rcurHtml` の id/color 検証、`cropModal` 画像 URL 検証)、`js/art.js`(`safeLocalPhoto`、`cutin`/`fxRun` エスケープ)。
-- 通信・人狼・Firebase 強化: `js/online.js`(UID 形式検証、表示名/ワイヤプロトコル区切り文字サニタイズ、ゲスト `HELLO|` 拒否)、`js/wolf.js`(`hostUid` 保持によるホスト交代後の投票暗号化先修正、公開鍵検証・更新上限、部屋チャット無効連動)、`js/net.js`(CSPRNG 4 桁ルームコード、公開一覧用 `/publicRooms/{roomId}` 同期と旧 Rules 向け `/rooms` 自動フォールバック、`/rooms` 全件スキャン撤廃、キック済み再入室拒否)。
-- CSP・SW: `index.html` / `diag.html` のインライン `<script>` を `js/boot.js`・`js/nine-core-loader.mjs`・`js/diag.js` へ外出し、`script-src 'self' https://www.gstatic.com`（`'unsafe-inline'` / `'unsafe-eval'` なし）の CSP を設定。`sw.js` に新規 JS を追加し、クエリ付き URL のキャッシュ保存を除外。CACHE = `asobipcfb-20261203-security-1`。
-- 検証: 全 19 ファイル構文・JSON 検査、`sync_app_name.cjs --check`、既存 Node テスト全件、`tools/tests/test_net_security.mjs`（新旧 Rules 両モード）、`tools/tests/test_security_hardening.py`（Headless Chrome / Playwright、CSP 違反 0・ページエラー 0・2 クライアント XSS/ワイヤ/人狼/キック試験）全合格。本番 Firebase・実機 Edge/Tauri/スマホは未検証（`docs/CHECKLIST_PENDING.md` に記録）。
+- 通信・人狼・Firebase 強化とキック/BAN 分離: `js/online.js`(UID 形式検証、表示名/ワイヤプロトコル区切り文字サニタイズ、ゲスト `HELLO|` 拒否、プレイヤー管理メニューとメンバー一覧に「BAN」ボタン＋確認ダイアログ「キャンセル / OK」追加)、`js/wolf.js`(`hostUid` 保持によるホスト交代後の投票暗号化先修正、公開鍵検証・更新上限、部屋チャット無効連動)、`js/net.js`(CSPRNG 4 桁ルームコード、公開一覧用 `/publicRooms/{roomId}` 同期と旧 Rules 向け `/rooms` 自動フォールバック、`/rooms` 全件スキャン撤廃、キック＝再入室可 `kicked/{uid}` と BAN＝再入室不可 `banned/{uid}` の分離)。
+- CSP・SW: `index.html` / `diag.html` のインライン `<script>` を `js/boot.js`・`js/nine-core-loader.mjs`・`js/diag.js` へ外出し、`script-src 'self' https://www.gstatic.com`（`'unsafe-inline'` / `'unsafe-eval'` なし）の CSP を設定。`sw.js` に新規 JS を追加し、クエリ付き URL のキャッシュ保存を除外。CACHE = `asobipcfb-20261204-security-ban-1`。
+- 検証: 全 19 ファイル構文・JSON 検査、`sync_app_name.cjs --check`、既存 Node テスト全件、`tools/tests/test_net_security.mjs`（新旧 Rules 両モード・キック再入室可/BAN 再入室不可）、`tools/tests/test_security_hardening.py`（Headless Chrome / Playwright、CSP 違反 0・ページエラー 0・2 クライアント XSS/ワイヤ/人狼/キック再入室/BAN 確認キャンセル・OK・再入室拒否）全合格。本番 Firebase・実機 Edge/Tauri/スマホは未検証（`docs/CHECKLIST_PENDING.md` に記録）。
 
 ### 2026-12-03 / Claude / 麻雀の配牌の動きと音
 - `extra.js` `mjDeal`: 局の始まり(捨て牌・鳴きが無い最初の描画。局・本場・点で 1 回だけ)に、牌を混ぜる音(MJ_MIX)のあと、真ん中から 1 周ごとに 4 人分をまとめてさっと(親→南→西→北を 45ms ずつずらして)4 枚ずつ 3 周・1 枚ずつ・親のツモを飛ばす(全部で約 1.7 秒)。置く音は MJ。回した席(`.mjseat.s1〜3`)の牌は箱の向きの座標で動かす。配っている間は手牌を押せない・CPU は待つ(`A.anim`)。

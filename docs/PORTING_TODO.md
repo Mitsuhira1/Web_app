@@ -11,7 +11,7 @@
 - **他版（exe・Android・スマホ版・旧版）で同じコードや Firebase 通信を使う場合は必ず移植すること**:
   - `js/boards/games1.js` (`pair`)・`js/boards/basic.js` (`shogi`)・`js/boards/games2.js` (`cardsRender`) の HTML エスケープ、および `slide.js` / `mines.js` / `mine-versus.js` / `poet-cards.js` / `munage.js` / `falling-match.js` / `art.js` / `app.js` の数値・色・画像データ URL・DOM `id` 検証。
   - `js/online.js` の UID 形式検証・ワイヤプロトコル区切り文字サニタイズ・ゲスト `HELLO|` 拒否、`js/wolf.js` の `hostUid` による投票暗号化先解決・鍵検証・チャット設定連動。
-  - **Firebase 通信（重要・新 Rules 互換）**: 本番 Firebase に `database.rules.json` を適用すると `/rooms` ルート読み取りが禁止されるため、他版（Android / Windows `.exe` / スマホ版）でも `net.js` と同様に **公開ルーム一覧の `/publicRooms/{roomId}` 同期・参照**、**`createRoom()` の `/rooms` 全件スキャン廃止（候補コード個別確認）**、**キック済みユーザーの再入室拒否（`kicked/{uid}` を消さない）** を反映すること。
+  - **Firebase 通信（重要・新 Rules 互換）**: 本番 Firebase に `database.rules.json` を適用すると `/rooms` ルート読み取りが禁止されるため、他版（Android / Windows `.exe` / スマホ版）でも `net.js` と同様に **公開ルーム一覧の `/publicRooms/{roomId}` 同期・参照**、**`createRoom()` の `/rooms` 全件スキャン廃止（候補コード個別確認）**、**キック（`kicked/{uid}`・再入室可）と BAN（`banned/{uid}`・確認画面 OK 押下で実行・再入室不可）の分離** を反映すること。
   - CSP（`script-src 'self' https://www.gstatic.com`）とインライン `<script>` の外出し（`js/boot.js`・`js/nine-core-loader.mjs`・`js/diag.js`）。
 
 ## 2026-12-02 胸毛の人物・表情・ハズレ演出（Codex、pc-firebase）

@@ -22,7 +22,7 @@ export async function createNet() {
  const read = (key) => JSON.parse(localStorage.getItem('test-' + key) || 'null');
  const write = (key, value) => localStorage.setItem('test-' + key, JSON.stringify(value));
  const clearAll = () => {
-  for (const k of ['room', 'hostUid', 'players', 'state', 'settings', 'kicked']) localStorage.removeItem('test-' + k);
+  for (const k of ['room', 'hostUid', 'players', 'state', 'settings', 'kicked', 'banned']) localStorage.removeItem('test-' + k);
   for (let i = localStorage.length - 1; i >= 0; i--) {
    const key = localStorage.key(i);
    if (key && key.startsWith('test-cursor-')) localStorage.removeItem(key);
@@ -61,6 +61,8 @@ export async function createNet() {
   }
   if (!roomId) return;
   if (!read('room')) { roomId = null; role = null; cb.onRoomRemoved?.(); return; }
+  const banned = read('banned') || {};
+  if (banned[uid]) { const bv = banned[uid]; roomId = null; role = null; cb.onBanned?.(bv); return; }
   const kicked = read('kicked') || {};
   if (kicked[uid]) { const kv = kicked[uid]; roomId = null; role = null; cb.onKicked?.(kv); return; }
   const hUid = read('hostUid');
@@ -93,7 +95,7 @@ export async function createNet() {
    playerSig = ''; stateSig = ''; settingsSig = ''; cursorSig = ''; hostUidSig = '';
    clearAll();
    const settings = normalizeSettings(initialSettings || DEFAULT_SETTINGS);
-   write('room', roomId); write('hostUid', uid); write('kicked', {});
+   write('room', roomId); write('hostUid', uid); write('kicked', {}); write('banned', {});
    write('settings', settings);
    write('players', { [uid]: { ...player, uid, slot: 0, role: 'host', spectating: false, autoCpu: false, joinedAt: Date.now() } });
    write('state', state);
@@ -106,10 +108,12 @@ export async function createNet() {
    const players = read('players') || {};
    const existing = players[uid];
    const used = new Set(Object.values(players).map((p) => (p && typeof p.slot === 'number' ? p.slot : -1)));
+   const banned = read('banned') || {};
+   if (banned[uid]) throw new Error('この部屋からBANされているため参加できません');
    if (!existing && settings.locked) throw new Error('この部屋はロックされているため参加できません');
    if (!existing && used.size >= settings.maxPlayers) throw new Error(`部屋が満員です(最大${settings.maxPlayers}人)`);
    const kicked = read('kicked') || {};
-   if (kicked[uid]) throw new Error('この部屋からは退出させられているため参加できません');
+   if (kicked[uid]) { delete kicked[uid]; write('kicked', kicked); }
    cb = callbacks || {};
    roomId = String(code); role = 'guest';
    playerSig = ''; stateSig = ''; settingsSig = ''; cursorSig = ''; hostUidSig = '';
@@ -164,6 +168,14 @@ export async function createNet() {
    const kicked = read('kicked') || {}; kicked[targetUid] = Date.now();
    localStorage.removeItem('test-cursor-' + targetUid);
    write('kicked', kicked); write('players', players); notify();
+  },
+  async banPlayer(targetUid) {
+   if (role !== 'host' || !targetUid || targetUid === uid) return;
+   const players = read('players') || {}; delete players[targetUid];
+   const kicked = read('kicked') || {}; delete kicked[targetUid];
+   const banned = read('banned') || {}; banned[targetUid] = Date.now();
+   localStorage.removeItem('test-cursor-' + targetUid);
+   write('kicked', kicked); write('banned', banned); write('players', players); notify();
   },
   async removePlayer(targetUid) {
    if (role !== 'host' || !targetUid || targetUid === uid) return;

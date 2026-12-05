@@ -55,13 +55,19 @@
         },
         "kicked": {
           "$uid": {
+            ".write": "auth != null && (data.parent().parent().child('hostUid').val() === auth.uid || ($uid === auth.uid && !newData.exists()))",
+            ".validate": "newData.isNumber()"
+          }
+        },
+        "banned": {
+          "$uid": {
             ".write": "auth != null && data.parent().parent().child('hostUid').val() === auth.uid",
             ".validate": "newData.isNumber()"
           }
         },
         "players": {
           "$uid": {
-            ".write": "auth != null && (($uid === auth.uid && (!newData.exists() || data.exists() || (data.parent().parent().child('settings').child('locked').val() !== true && !data.parent().parent().child('kicked').child(auth.uid).exists()))) || (!newData.exists() && data.parent().parent().child('hostUid').val() === auth.uid))",
+            ".write": "auth != null && (($uid === auth.uid && (!newData.exists() || (data.exists() && !data.parent().parent().child('banned').child(auth.uid).exists()) || (data.parent().parent().child('settings').child('locked').val() !== true && !data.parent().parent().child('banned').child(auth.uid).exists()))) || (!newData.exists() && data.parent().parent().child('hostUid').val() === auth.uid))",
             ".validate": "$uid.matches(/^[A-Za-z0-9_-]{1,128}$/) && newData.hasChildren(['uid', 'name', 'slot', 'role'])",
             "uid": { ".validate": "newData.val() === $uid" },
             "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },

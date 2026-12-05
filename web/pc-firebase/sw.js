@@ -1,5 +1,5 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261203-security-1";
+const CACHE = "asobipcfb-20261204-security-ban-1";
 const FILES = [
 "./js/boot.js",
 "./js/nine-core-loader.mjs",

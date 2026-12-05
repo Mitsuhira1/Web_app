@@ -20,7 +20,7 @@
 |---|---|---|---|---|---|
 | **C-1** | 致命的 | 格納型/通信 XSS（プレイヤー名） | `js/boards/games1.js`, `js/boards/basic.js` | **コード修正済** | 13ゲーム（リバーシ・将棋・5五将棋・四つ並べ・五目ならべ・ヘックス・マンカラ・モリス・チェッカー・チェス・バックギャモン・ドット・碁）の盤側名札で未エスケープだった名前・注記・数値を HTML エスケープ。`online.js` / `net.js` 側でも制御文字除去と文字数制限を実施 |
 | **C-2** | 致命的 | Firebase RTDB の権限不足（公開/非公開部屋の全件読み取り・なりすまし書き込みリスク） | `js/net.js`, `database.rules.json` | **コード修正済＋Firebase設定で完了** | 公開ルーム一覧用の最小サマリ `/publicRooms/{roomId}` を分離し、`/rooms` ルートの `.read` / `.write` を完全遮断する `database.rules.json` を作成。旧 Rules 環境でも動作を壊さない後方互換フォールバック付き |
-| **C-3** | 致命的 | キック済みユーザーの自己解除・再入室バイパス | `js/net.js`, `database.rules.json`, `tools/tests/firebase-memory-net.js` | **コード修正済＋Firebase設定で完了** | 参加側で `kicked/{uid}` を自動削除していた処理を削除し、キック済み UID の再入室を拒否。RTDB Rules でも `kicked/{uid}` をホスト専用書込とし、キック済み UID の `players/{uid}` 新規作成を拒否 |
+| **C-3** | 致命的 | キック/BAN の再入室制御（キック＝一時退出、BAN＝再入室不可の分離と DB 側強制） | `js/net.js`, `js/online.js`, `database.rules.json`, `tools/tests/firebase-memory-net.js` | **コード修正済＋Firebase設定で完了** | **キック**（一時退出・再入室可能：`kicked/{uid}`）と **BAN**（確認画面で OK 押下後に実行・再入室不可：`banned/{uid}`）を明確に分離。`banned/{uid}` はホスト専用書込とし、BAN 済み UID の再入室をクライアント・RTDB Rules 双方で完全拒否 |
 | **H-1** | 高 | ゲスト制御値による XSS（スライドパズル手数） | `js/slide.js`, `js/net.js` | **コード修正済** | `players/{uid}/slide` の `moves`・`elapsedMs`・`slot` を安全な整数へ強制変換し、`players()` でも整数型を必須化 |
 | **H-2** | 高 | リモート状態値の未検証 HTML 埋め込み | `js/mines.js`, `js/mine-versus.js`, `js/poet-cards.js`, `js/munage.js`, `js/falling-match.js` | **コード修正済** | マインスイーパーのセルコード、対戦マインスイーパー進捗/点数/コスト、坊主めくり枚数/得点、胸毛絶体絶命ボタン数/残数/当たり番号、落ち物スコア/先取数をすべて安全な範囲の数値へ検証・変換 |
 | **H-3** | 高 | ルーム作成時の `/rooms` 全件スキャン・`Math.random()` によるルームコード生成・カーソル更新による帯域増幅 | `js/net.js`, `database.rules.json` | **コード修正済＋Firebase設定で完了** | `crypto.getRandomValues`（棄却サンプリング）による 4 桁ルームコード生成へ変更。`/rooms` ルート全件スキャンを廃止し候補コード単位の個別確認へ変更。公開一覧を `/publicRooms` に分離し、カーソル更新で一覧が書き換わらない設計に変更 |
@@ -29,22 +29,22 @@
 | **M-2** | 中 | ワイヤプロトコル区切り文字注入（`\|`, `,`, `:`, `;`, `^`, `~`）およびゲスト `HELLO\|` 偽装 | `js/online.js` | **コード修正済** | `applyRemoteStateOnGuest()` / `syncHostPlayers()` で全トークン・数値を無害化。`handleGuestActionOnHost()` で長さ上限（2048字）・改行/NUL 除去・ゲスト発の `HELLO\|` 拒否を追加 |
 | **M-4** | 中 | CSP 未設定とインライン `<script>` | `index.html`, `diag.html`, `js/boot.js`, `js/nine-core-loader.mjs`, `js/diag.js`, `sw.js` | **コード修正済** | インライン `<script>` を外部ファイルへ分離し、`script-src 'self' https://www.gstatic.com`（`'unsafe-inline'`・`'unsafe-eval'` なし）の厳格な CSP を `index.html` / `diag.html` に設定 |
 | **L-1** | 低 | ローカル保存写真データ URL の形式検証・未使用プレビュー関数のエスケープ・`esc()` 強化 | `js/art.js`, `js/app.js`, `js/boards/games2.js` | **コード修正済** | `esc()` にシングルクォート (`'`) 追加。`art.js` と `cropModal()` で `data:image/(jpeg\|png\|webp);base64,...` 形式を検証。`cutin` / `fxRun` / `cardsRender` をエスケープ |
-| **L-2** | 低 | Service Worker のクエリ付き URL キャッシュ混入防止 | `sw.js` | **コード修正済** | 新規外部スクリプトを `FILES` へ追加し、`CACHE` を `asobipcfb-20261203-security-1` へ更新。クエリ文字列付き URL（`?diag` 等）を Cache API に保存しないよう制限 |
+| **L-2** | 低 | Service Worker のクエリ付き URL キャッシュ混入防止 | `sw.js` | **コード修正済** | 新規外部スクリプトを `FILES` へ追加し、`CACHE` を `asobipcfb-20261204-security-ban-1` へ更新。クエリ付き URL（`?diag` 等）を Cache API に保存しないよう制限 |
 | **R-1** | 情報（設計） | GitHub Pages 同一オリジン共有・既存ゲーム共通シード (`state/seed`)・4 桁ルームコード | 全体設計 | **残存（仕様上の考慮事項）** | 下記「4. 設計上の残存事項と今後の検討ポイント」に記載 |
 
 ---
 
 ## 2. コード修正の詳細（見た目・アニメーション不変）
 
-本修正では **CSS ファイル・画像/音声アセット・アニメーション制御・ゲーム規則 (`core/*.mjs`) には一切手を触れていません**。変更は以下の防御処理のみに限定しています。
+本修正では **CSS ファイル・画像/音声アセット・アニメーション制御・ゲーム規則 (`core/*.mjs`) には一切手を触れていません**。変更は以下の防御処理と管理操作（BAN 追加）のみに限定しています。
 
 1. **HTML エスケープと型検証（XSS 対策）**
    - `web/pc-firebase/js/boards/games1.js` (`pair`), `web/pc-firebase/js/boards/basic.js` (`shogi`), `web/pc-firebase/js/boards/games2.js` (`cardsRender`): プレイヤー名・注記・表示文字列をローカル `escH()` でエスケープ。
    - `web/pc-firebase/js/app.js`: グローバル `esc()` に `'` → `&#39;` を追加。`rcurHtml()` で `id` エスケープと CSS 色形式検証を追加。`cropModal()` で画像データ URL と拡大率を検証。
    - `web/pc-firebase/js/art.js`: `safeLocalPhoto()` で `S.set.photo` のデータ URL 形式を検証。`cutin()` / `fxRun()` をエスケープ。
    - `web/pc-firebase/js/slide.js`, `mines.js`, `mine-versus.js`, `poet-cards.js`, `munage.js`, `falling-match.js`: 通信経由の数値・セルコード・枚数・ボタン数・得点を描画前に有限整数へ検証・変換。
-2. **通信プロトコルと人狼暗号の堅牢化**
-   - `web/pc-firebase/js/online.js`: `SAFE_UID_RE` による UID 検証、`sanitizeDisplayName()` による制御文字除去と 12 文字制限、ワイヤプロトコル組み立て時の区切り文字サニタイズ、ゲストからの `HELLO|` 拒否を追加。
+2. **通信プロトコルと人狼暗号の堅牢化・キック/BAN 分離**
+   - `web/pc-firebase/js/online.js`: `SAFE_UID_RE` による UID 検証、`sanitizeDisplayName()` による制御文字除去と 12 文字制限、ワイヤプロトコル区切り文字サニタイズ、ゲストからの `HELLO|` 拒否を追加。さらにホストのプレイヤー管理メニュー・参加メンバー一覧に **「BAN」ボタン** を追加（押下時に「〇〇をBANしますか」確認ダイアログを表示し、**「OK」** 押下で実行。**「キック」** は一時退出・再入室可能、**「BAN」** は再入室不可）。
    - `web/pc-firebase/js/wolf.js`: `host.state.hostUid` の記録、ゲスト投票暗号化先の実ホスト解決、`isValidWolfKey()` と鍵更新回数上限（3回）の追加、`canSpeak()` での部屋チャット設定連動。
 3. **Firebase クライアントとセキュリティルール対応**
    - `web/pc-firebase/js/net.js`:
@@ -52,11 +52,11 @@
      - 公開ルーム一覧用ノード `/publicRooms/{roomId}` の自動同期（公開設定 ON のホストのみ、最小メタデータのみ書き込み、カーソル更新では一切発火しない）。単独ホスト切断時は `onDisconnect` で `/publicRooms/{roomId}` を自動削除し、再接続 (`restorePresence`) で再登録。
      - **ゼロダウンタイム後方互換**: 新 Rules 未適用時に `/publicRooms` の読み取りが `PERMISSION_DENIED` となった場合のみ従来の `/rooms` 読み取りへフォールバック。`/publicRooms` 書き込み失敗も非致命扱いとし、アプリ更新と Firebase Console 設定のタイミング差で停止しない設計。
      - `createRoom()` から `/rooms` ルート全件読み取りを撤廃し、候補コードごとの個別存在確認へ変更。
-     - `joinRoom()` で `kicked/{uid}` の自己削除を削除し、キック済みユーザーの再入室を拒否。
+     - `banPlayer()` を新設し、`rooms/{roomId}/banned/{uid}` に記録。`joinRoom()` では **BAN 済みユーザーを拒否** し、**キック済みユーザー（未 BAN）は再入室可能** として `kicked/{uid}` をクリアする。
    - `web/pc-firebase/database.rules.json`: 本番適用用の Realtime Database Security Rules（詳細は次節）。
 4. **厳格な Content Security Policy (CSP) と外部スクリプト化**
    - `web/pc-firebase/index.html`, `diag.html`: インライン `<script>` を `js/boot.js`, `js/nine-core-loader.mjs`, `js/diag.js` へ分離し、`script-src 'self' https://www.gstatic.com`（`'unsafe-inline'` / `'unsafe-eval'` なし）を設定。Firebase Auth / RTDB / App Check・Web Worker / Blob Worker・Tauri IPC (`ipc:`, `tauri:`)・ローカル画像/動画 (`data:`, `blob:`) をすべて許可。
-   - `web/pc-firebase/sw.js`: 新規外部 JS を `FILES` へ追加し、`CACHE` を `asobipcfb-20261203-security-1` へ更新。クエリ付き URL のキャッシュ保存を除外。
+   - `web/pc-firebase/sw.js`: 新規外部 JS を `FILES` へ追加し、`CACHE` を `asobipcfb-20261204-security-ban-1` へ更新。クエリ付き URL のキャッシュ保存を除外。
 
 ---
 
@@ -90,8 +90,8 @@
 #### このルールで守られること
 - `/rooms` ルートの `.read: false` / `.write: false` により、**非公開部屋・チャット・写真アイコン・人狼暗号データ・他部屋の盤面の一括取得を完全遮断**。
 - `/publicRooms/{roomId}` には公開設定 ON の部屋の最小サマリ（部屋番号・人数・ゲームID・雰囲気など）のみ配置され、チャットや写真は含まれません。
-- `rooms/{roomId}/state`・`settings`・`kicked` は **現在のホスト (`hostUid === auth.uid`) のみ書き込み可**。
-- `rooms/{roomId}/players/{uid}` は本人のみ書き込み可。ロック中またはキック済みの部屋への新規参加は DB 側でも拒否。
+- `rooms/{roomId}/state`・`settings`・`banned` は **現在のホスト (`hostUid === auth.uid`) のみ書き込み可**（BAN された本人は `banned/{uid}` を消せない）。
+- `rooms/{roomId}/players/{uid}` は本人のみ書き込み可。ロック中または **BAN 済み** の部屋への再入室は DB 側でも完全拒否（一方、**キックのみ** の場合は再入室可能）。
 - `rooms/{roomId}/actions/{aid}` は**部屋に実在する参加者のみ作成可**、かつ `uid === auth.uid` を強制（他者へのなりすまし着手・チャット送信・人狼投票を遮断）。
 - ホスト交代（`transferHost`）と 45 秒切断後の自動引き継ぎ（`assumeHost`、`offlineAt` から 40 秒以上経過後のみ許可）に対応。
 
@@ -175,16 +175,16 @@
 1. **構文・JSON 検証**: 変更・追加した全 19 ファイルの `node --check`、[`web/pc-firebase/database.rules.json`](../web/pc-firebase/database.rules.json) の JSON 構文検証、`node tools/sync_app_name.cjs --check` — **全合格**。
 2. **既存 Node 回帰テスト一式**: `tools/tests/test_*.mjs`, `test_*.cjs`, `check_*.cjs`（全ゲームコア規則、胸毛・チンチロ軌道・音声、カーソル送信、transient audio）— **全合格**。
 3. **`net.js` 単体セキュリティ検証** (`node tools/tests/test_net_security.mjs`):
-   - 新 Rules モード（`/rooms` ルート読取拒否・`/publicRooms` 許可）: `createRoom` の `/rooms` ルート非読取・CSPRNG 4桁コード生成・`publicRooms` サマリ同期・カーソル更新時の非書き込み・公開/非公開切替・キック再入室拒否・`slide.moves` 無害化・ホスト交代後の `hostUid` 更新・解散時の両ノード削除 — **合格**。
+   - 新 Rules モード（`/rooms` ルート読取拒否・`/publicRooms` 許可）: `createRoom` の `/rooms` ルート非読取・CSPRNG 4桁コード生成・`publicRooms` サマリ同期・カーソル更新時の非書き込み・公開/非公開切替・**キック後の再入室成功**・**BAN 後の再入室拒否（`banned/{uid}` 保護）**・`slide.moves` 無害化・ホスト交代後の `hostUid` 更新・解散時の両ノード削除 — **合格**。
    - 旧 Rules モード（`/publicRooms` 拒否・`/rooms` 許可）: ゼロダウンタイム後方互換フォールバック — **合格**。
 4. **ヘッドレス Chrome (Playwright) 実ブラウザ検証** (`python3 tools/tests/test_security_hardening.py`):
    - 厳格な CSP 下での `index.html`・`diag.html`・外部化モジュール (`boot.js`, `nine-core-loader.mjs`, `diag.js`)・代表ゲーム（リバーシ・将棋・クアルト・バトルシップ・スライド・マインスイーパー＋Worker・坊主めくり・胸毛・人狼＋WebCrypto・ぶにょぶにょ＋Blob Worker）の起動・描画で **CSP 違反 0 件・ページエラー 0 件・コンソールエラー 0 件**。
    - 2 クライアント通信対戦での XSS 入力（HTML タグ・引用符を含む名前、不正な `slide.moves`、不正なマインスイーパーコード、不正なカーソル UID/色）の無害化・エスケープ表示を確認 — **合格**。
    - ワイヤプロトコル区切り文字（`|`, `,`, `:`, `;`, `^`, `~`）を含む名前でのロビー同期継続 — **合格**。
    - 人狼ホスト交代後（slot 1 がホスト）の暗号化投票復号成功と、チャット無効時の人狼チャット拒否 — **合格**。
-   - キック済みゲストの再入室拒否 — **合格**。
+   - キック後の再入室成功、BAN 押下時の確認ダイアログ（キャンセル時は維持／OK 押下で BAN 実行）、BAN 済みゲストの再入室拒否 — **合格**。
 
 ### 未検証（実機・本番環境で確認が必要な事項）
-- 本番 Firebase プロジェクト (`asobi-box`) への `database.rules.json` 公開後の 2 端末以上の実通信（公開ルーム一覧・非公開部屋・ロック・キック・ホスト交代・45 秒切断自動引き継ぎ・写真アイコン・人狼・マインスイーパー・スライドパズル）。
+- 本番 Firebase プロジェクト (`asobi-box`) への `database.rules.json` 公開後の 2 端末以上の実通信（公開ルーム一覧・非公開部屋・ロック・キック再入室・BAN 確認＆再入室拒否・ホスト交代・45 秒切断自動引き継ぎ・写真アイコン・人狼・マインスイーパー・スライドパズル）。
 - Windows 実機（Edge / Tauri `.exe`）および実スマホ（Android / iOS）での CSP・Service Worker 更新・API キー制限適用後の動作確認。
 - 上記確認項目は `docs/CHECKLIST_PENDING.md` の先頭に追加済みです。

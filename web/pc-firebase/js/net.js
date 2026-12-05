@@ -305,7 +305,7 @@ export async function createNet(core, hooks) {
     const room = await get(ref(d, `rooms/${roomId}`)).catch(() => null);
     if (!room || !room.exists() || roomId !== currentRoomId) return;
     const roomVal = room.val() || {};
-    if (roomVal.kicked && roomVal.kicked[uid]) return;
+    if ((roomVal.kicked && roomVal.kicked[uid]) || (roomVal.banned && roomVal.banned[uid])) return;
     const players = roomVal.players || {};
     const used = new Set(Object.values(players).map((p) => (p && typeof p.slot === "number" ? p.slot : -1)));
     let slot = mySlotCache >= 0 && !used.has(mySlotCache) ? mySlotCache : -1;
@@ -449,10 +449,13 @@ export async function createNet(core, hooks) {
     unsubs.push(uPlayers, uState, uSettings, uCursors, uRoot);
     watchConnection();
     if (uid) {
+      const uBanned = onValue(ref(d, `rooms/${roomId}/banned/${uid}`), (snap) => {
+        if (snap.exists()) callbacks.onBanned && callbacks.onBanned(snap.val());
+      });
       const uKicked = onValue(ref(d, `rooms/${roomId}/kicked/${uid}`), (snap) => {
         if (snap.exists()) callbacks.onKicked && callbacks.onKicked(snap.val());
       });
-      unsubs.push(uKicked);
+      unsubs.push(uBanned, uKicked);
     }
     if (currentRole === "host" && callbacks.onAction) {
       startActionWatch(roomId);
@@ -556,9 +559,9 @@ export async function createNet(core, hooks) {
         await remove(roomRef).catch(() => {});
         throw new Error(`部屋「${roomId}」は有効期限(3時間)が切れています`);
       }
-      const kickedMap = roomVal.kicked || {};
-      if (kickedMap[myUid]) {
-        throw new Error("この部屋からは退出させられているため参加できません");
+      const bannedMap = roomVal.banned || {};
+      if (bannedMap[myUid]) {
+        throw new Error("この部屋からBANされているため参加できません");
       }
       const settings = normalizeRoomSettings(roomVal.settings);
       const players = roomVal.players || {};
@@ -573,6 +576,9 @@ export async function createNet(core, hooks) {
 
       const cleanName = sanitizeName(playerInfo && playerInfo.name, (existing && existing.name) || "プレイヤー");
       const pRef = ref(d, `rooms/${roomId}/players/${myUid}`);
+      if (roomVal.kicked && roomVal.kicked[myUid]) {
+        await remove(ref(d, `rooms/${roomId}/kicked/${myUid}`)).catch(() => {});
+      }
       myInfo = Object.assign({}, playerInfo, { name: cleanName }); mySlotCache = slot;
       if (existing) {
         // 同じ人(リロード・つながり直し)は、席・役割・観戦・CPU委任をそのまま残す
@@ -725,12 +731,24 @@ export async function createNet(core, hooks) {
       await syncDisconnectPolicy(playerCount);
     },
 
-    // ホストが指定プレイヤーをキックする
+    // ホストが指定プレイヤーをキックする(一時退出・再入室可能)
     async kickPlayer(targetUid) {
       if (!currentRoomId || !uid || currentRole !== "host" || !targetUid || targetUid === uid) return;
       const d = getDb();
       await update(ref(d, `rooms/${currentRoomId}`), {
         [`kicked/${targetUid}`]: serverTimestamp(),
+        [`players/${targetUid}`]: null,
+        [`cursors/${targetUid}`]: null,
+      });
+    },
+
+    // ホストが指定プレイヤーをBANする(この部屋へ再入室不可)
+    async banPlayer(targetUid) {
+      if (!currentRoomId || !uid || currentRole !== "host" || !targetUid || targetUid === uid) return;
+      const d = getDb();
+      await update(ref(d, `rooms/${currentRoomId}`), {
+        [`banned/${targetUid}`]: serverTimestamp(),
+        [`kicked/${targetUid}`]: null,
         [`players/${targetUid}`]: null,
         [`cursors/${targetUid}`]: null,
       });

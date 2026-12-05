@@ -523,6 +523,7 @@ function syncHostPlayers(playersMap) {
     peerNames.set(p.uid, cleanName);
     if (Number.isInteger(p.slot) && p.slot >= 0 && p.slot < 6) peerSlots.set(p.uid, p.slot);
     if (!uidToPeerId.has(p.uid)) {
+      fbState.kickedUids.delete(p.uid);
       const peerId = 'fb_' + (peerSeq++);
       uidToPeerId.set(p.uid, peerId);
       peerIdToUid.set(peerId, p.uid);
@@ -879,6 +880,7 @@ async function kickPlayerFromRoom(targetUid) {
   const targetName = target.name || 'プレイヤー';
   const targetSlot = typeof target.slot === 'number' ? target.slot : -1;
   fbState.kickedUids.add(targetUid);
+  fbState.knownPlayerUids.delete(targetUid);
   if (ost && ost.phase === 'PLAYING' && targetSlot >= 0) {
     try { mainCore.onlineConvertSeatToCpu(targetSlot); } catch (e) {}
   }
@@ -887,12 +889,53 @@ async function kickPlayerFromRoom(targetUid) {
     uidToPeerId.delete(targetUid);
     peerIdToUid.delete(peerId);
     peerNames.delete(targetUid);
+    peerSlots.delete(targetUid);
     mainCore.netUnlinked(peerId);
   }
   await netApi.kickPlayer(targetUid);
   mainCore.onlineSystemChat(`${targetName}がキックされました`);
   scheduleHostSync();
   toast({ w: 'お知らせ', t: `${targetName}をキックしました` });
+}
+
+async function banPlayerFromRoom(targetUid) {
+  if (!isHostRoom() || !netApi || !targetUid || targetUid === netApi.uid) return;
+  const target = playerByUid(targetUid);
+  if (!target) return;
+  const targetName = target.name || 'プレイヤー';
+  const targetSlot = typeof target.slot === 'number' ? target.slot : -1;
+  fbState.kickedUids.add(targetUid);
+  fbState.knownPlayerUids.delete(targetUid);
+  if (ost && ost.phase === 'PLAYING' && targetSlot >= 0) {
+    try { mainCore.onlineConvertSeatToCpu(targetSlot); } catch (e) {}
+  }
+  const peerId = uidToPeerId.get(targetUid);
+  if (peerId) {
+    uidToPeerId.delete(targetUid);
+    peerIdToUid.delete(peerId);
+    peerNames.delete(targetUid);
+    peerSlots.delete(targetUid);
+    mainCore.netUnlinked(peerId);
+  }
+  await netApi.banPlayer(targetUid);
+  mainCore.onlineSystemChat(`${targetName}がBANされました`);
+  scheduleHostSync();
+  toast({ w: 'お知らせ', t: `${targetName}をBANしました` });
+}
+
+function confirmBanPlayer(targetUid) {
+  if (!isHostRoom() || !netApi || !targetUid || targetUid === netApi.uid) return;
+  const p = playerByUid(targetUid);
+  if (!p) return;
+  const name = p.name || 'プレイヤー';
+  setTimeout(focusPrimary, 0);
+  openSheet(`<h2>${esc(name)}をBANしますか</h2>
+    <p>BANすると、このプレイヤーはこの部屋に再入室できなくなります。</p>
+    <div class="btns">
+      <button class="btn" data-sheetback>キャンセル</button>
+      <button class="btn danger" id="pmBanOk">OK</button>
+    </div>`);
+  $('#pmBanOk').onclick = async () => { closeSheet(); await banPlayerFromRoom(targetUid); };
 }
 
 function toggleSpectating() {
@@ -962,9 +1005,11 @@ function openPlayerActionSheet(targetUid) {
       <button class="btn" data-sheetback>キャンセル</button>
       <button class="btn gold" id="pmHost">ホストを変更</button>
       <button class="btn danger" id="pmKick">キック</button>
+      <button class="btn danger" id="pmBan">BAN</button>
     </div>`);
   $('#pmHost').onclick = async () => { closeSheet(); await transferHostToPlayer(targetUid); };
   $('#pmKick').onclick = async () => { closeSheet(); await kickPlayerFromRoom(targetUid); };
+  $('#pmBan').onclick = () => { confirmBanPlayer(targetUid); };
 }
 
 // 参加メンバーの一覧を開いている時は、名前・アイコンが変わったらすぐ描き直す
@@ -995,7 +1040,7 @@ function openMemberSheet() {
         ${isMe ? meAv() : slotAvHtml(m.slot, m.name, i)}
         <span class="nm">${esc(m.name)}${isMe ? '(あなた)' : ''}<small>${badges || '参加者・接続中'}</small></span>
       </div>
-      ${canManage ? `<div style="display:flex;gap:6px"><button class="btn" data-pm-host="${esc(uid)}">ホストを変更</button><button class="btn danger" data-pm-kick="${esc(uid)}">キック</button></div>` : ''}
+      ${canManage ? `<div style="display:flex;gap:6px"><button class="btn" data-pm-host="${esc(uid)}">ホストを変更</button><button class="btn danger" data-pm-kick="${esc(uid)}">キック</button><button class="btn danger" data-pm-ban="${esc(uid)}">BAN</button></div>` : ''}
     </div>`;
   }).join('');
   const maxP = (fbState.roomSettings && fbState.roomSettings.maxPlayers) || 6;
@@ -1005,6 +1050,9 @@ function openMemberSheet() {
   });
   document.querySelectorAll('[data-pm-kick]').forEach((b) => {
     b.onclick = async () => { const u = b.dataset.pmKick; closeSheet(); await kickPlayerFromRoom(u); };
+  });
+  document.querySelectorAll('[data-pm-ban]').forEach((b) => {
+    b.onclick = () => { const u = b.dataset.pmBan; confirmBanPlayer(u); };
   });
 }
 
@@ -1240,7 +1288,7 @@ function roomMemberSlots(st, maxP) {
     const canManage = host && uid && uid !== myUid;
     return `<div class="rl-slot">
       ${m.slot === hostSlot ? '<span class="rl-crown">ホスト</span>' : ''}
-      ${canManage ? `<button type="button" class="rl-dots" data-pmenu="${esc(uid)}" aria-label="${esc(m.name)}の管理メニュー" title="ホスト変更・キック">…</button>` : ''}
+      ${canManage ? `<button type="button" class="rl-dots" data-pmenu="${esc(uid)}" aria-label="${esc(m.name)}の管理メニュー" title="ホスト変更・キック・BAN">…</button>` : ''}
       ${isMe ? meAv('rl-av') : slotAvHtml(m.slot, m.name, i).replace('class="avatar', 'class="avatar rl-av')}
       <div class="rl-nm"><span class="rl-nmt">${esc(m.name)}${isMe && m.name !== 'あなた' ? '（あなた）' : ''}</span>${tags}</div>
       <div class="rl-st"><i class="rl-dot${off ? ' off' : ''}"></i>${off ? '切断中' : '接続中'}</div>
@@ -1394,6 +1442,14 @@ async function createFirebaseRoom() {
             toast({ w: 'お知らせ', t: 'ホストによってルームからキックされました' });
           }
         },
+        onBanned() {
+          if (fbState.roomId) {
+            leaveOnline('skip');
+            S.screen = 'room';
+            render();
+            toast({ w: 'お知らせ', t: 'ホストによってルームからBANされました' });
+          }
+        },
         onRoomRemoved() {
           if (fbState.roomId) {
             leaveOnline('skip');
@@ -1528,6 +1584,14 @@ async function joinFirebaseRoom(codeInput, opts = {}) {
             S.screen = 'room';
             render();
             toast({ w: 'お知らせ', t: 'ホストによってルームからキックされました' });
+          }
+        },
+        onBanned() {
+          if (fbState.roomId) {
+            leaveOnline('skip');
+            S.screen = 'room';
+            render();
+            toast({ w: 'お知らせ', t: 'ホストによってルームからBANされました' });
           }
         },
         onRoomRemoved() {
@@ -2498,7 +2562,7 @@ function roomSummary() {
    (p && p.offline ? '<small class="badge off">切断中</small>' : '');
   const inner = `${playerBadge({ ...m, avatar: p ? p.avatar : null, photo: p ? p.photo : null })}${badges}`;
   if (host && uid && uid !== myUid) {
-   return `<button type="button" class="room-member-btn" data-pmenu="${esc(uid)}" title="ホスト変更・キック">${inner}</button>`;
+   return `<button type="button" class="room-member-btn" data-pmenu="${esc(uid)}" title="ホスト変更・キック・BAN">${inner}</button>`;
   }
   return `<div>${inner}</div>`;
  }).join('');

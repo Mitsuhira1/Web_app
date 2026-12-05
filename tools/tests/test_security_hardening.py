@@ -85,7 +85,9 @@ def test_database_rules_invariants():
     assert "hostUid" in room["state"][".write"]
     assert "hostUid" in room["settings"][".write"]
     assert "hostUid" in room["kicked"]["$uid"][".write"]
-    assert "kicked" in room["players"]["$uid"][".write"]
+    assert "hostUid" in room["banned"]["$uid"][".write"]
+    assert "auth.uid" not in room["banned"]["$uid"][".write"].replace("=== auth.uid", ""), "banned/$uid must be host-only"
+    assert "banned" in room["players"]["$uid"][".write"]
     assert "locked" in room["players"]["$uid"][".write"]
     assert "newData.child('uid').val() === auth.uid" in room["actions"]["$aid"][".write"]
     assert "data.parent().parent().child('players').child(auth.uid).exists()" in room["actions"]["$aid"][".write"]
@@ -342,9 +344,35 @@ def test_multiplayer_xss_wire_kick_wolf(browser):
     guest.evaluate("() => { wolfGame.reset(); netApi.writeState({wolf: null}); }")
     host.wait_for_timeout(250)
 
-    # 6. Kick ban enforcement: current host (guest page) kicks host page -> kicked user cannot rejoin
+    # 6. Kick (rejoinable) + BAN (confirm dialog -> OK -> permanent ban)
+    # 6a. Kick: current host (guest page) kicks host page -> kicked user CAN rejoin
     guest.evaluate(f"() => kickPlayerFromRoom({json.dumps(host_uid)})")
     host.wait_for_function("() => !fbState.roomId", timeout=10000)
+    host.evaluate(f"() => joinFirebaseRoom({json.dumps(room_code)})")
+    host.wait_for_function("() => !!(fbState && fbState.roomId)", timeout=10000)
+    guest.wait_for_function("() => Object.keys(fbState.players || {}).length === 2", timeout=10000)
+    print("PASS: Kick -> rejoin succeeds cleanly")
+
+    # 6b. BAN UI confirmation: open action sheet -> click BAN -> confirm sheet appears with Cancel & OK
+    guest.evaluate(f"() => openPlayerActionSheet({json.dumps(host_uid)})")
+    guest.wait_for_selector("#pmBan", timeout=5000)
+    guest.click("#pmBan")
+    guest.wait_for_selector("#pmBanOk", timeout=5000)
+    ok_label = guest.locator("#pmBanOk").inner_text().strip()
+    assert ok_label == "OK", f"Expected BAN confirm button label 'OK', got {ok_label!r}"
+    # Clicking Cancel closes sheet without banning
+    guest.click("#sheet [data-sheetback]")
+    guest.wait_for_timeout(200)
+    assert host.evaluate("() => !!(fbState && fbState.roomId)"), "Player should NOT be banned after cancelling"
+
+    # Open member sheet -> click BAN -> click OK -> player is banned and CANNOT rejoin
+    guest.evaluate("() => openMemberSheet()")
+    guest.wait_for_selector(f'[data-pm-ban="{host_uid}"]', timeout=5000)
+    guest.click(f'[data-pm-ban="{host_uid}"]')
+    guest.wait_for_selector("#pmBanOk", timeout=5000)
+    guest.click("#pmBanOk")
+    host.wait_for_function("() => !fbState.roomId", timeout=10000)
+
     rejoin_err = host.evaluate(f"""async () => {{
       try {{
         await netApi.joinRoom({json.dumps(room_code)}, {{ name: '再入室テスト', proto: 2 }}, {{}});
@@ -353,8 +381,8 @@ def test_multiplayer_xss_wire_kick_wolf(browser):
         return e.message || String(e);
       }}
     }}""")
-    assert rejoin_err and "退出させられている" in rejoin_err, f"Kicked user was able to rejoin! err={rejoin_err}"
-    print("PASS: Kick ban rejoin rejection verified")
+    assert rejoin_err and "BANされている" in rejoin_err, f"Banned user was able to rejoin! err={rejoin_err}"
+    print("PASS: BAN confirmation dialog (Cancel / OK) & permanent ban rejoin rejection verified")
 
     assert not h_csp and not g_csp, f"CSP errors in multiplayer test: host={h_csp}, guest={g_csp}"
     assert not h_perr and not g_perr, f"Page errors in multiplayer test: host={h_perr}, guest={g_perr}"
