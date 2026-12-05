@@ -68,6 +68,19 @@ function cursorColorIsLight(hex) {
 const currentRoomSettings = () => (fbState.roomId ? fbState.roomSettings : fbState.draftSettings) || DEFAULT_ROOM_SETTINGS;
 const isChatEnabled = () => !fbState.roomId || (fbState.roomSettings && fbState.roomSettings.chatEnabled !== false);
 
+const SAFE_UID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+const isSafeUid = (u) => typeof u === 'string' && SAFE_UID_RE.test(u);
+const sanitizeDisplayName = (raw, fallback = 'プレイヤー') => {
+  const cleaned = Array.from(String(raw ?? '').replace(/[\u0000-\u001F\u007F]/g, '').trim()).slice(0, 12).join('').trim();
+  return cleaned || fallback;
+};
+const wireToken = (raw, fallback = '') => String(raw ?? '').replace(/[|,:;^~\r\n\0]/g, ' ').trim() || fallback;
+const wireChatText = (raw) => String(raw ?? '').replace(/[|\r\n\0]/g, ' ').slice(0, 200);
+const wireGameId = (raw) => { const s = String(raw ?? '').trim(); return /^[a-z0-9_-]{1,40}$/i.test(s) ? s : 'reversi'; };
+const wireSeed = (raw) => { const s = String(raw ?? '').trim(); return /^-?\d{1,24}$/.test(s) ? s : '1'; };
+const wireInt = (raw, fallback = 0) => { const n = Number(raw); return Number.isFinite(n) ? Math.trunc(n) : fallback; };
+const wireIntList = (arr) => (Array.isArray(arr) ? arr.map((v) => Number(v)).filter(Number.isFinite).map(Math.trunc) : []);
+
 function playerByUid(uid) {
   return (uid && fbState.players && fbState.players[uid]) || null;
 }
@@ -81,7 +94,7 @@ function playerBySlot(slot) {
 // 名前・アイコンは players/{uid} の今の値を使う(入り直さなくても変更が反映される)
 function liveSlotName(slot, fallback) {
   const p = playerBySlot(slot);
-  return (p && p.name) || fallback;
+  return sanitizeDisplayName((p && p.name) || fallback, fallback || 'プレイヤー');
 }
 function liveMemberNames(o) {
   if (o && Array.isArray(o.members)) o.members.forEach((m) => { if (m) m.name = liveSlotName(m.slot, m.name); });
@@ -357,44 +370,53 @@ function applyRemoteStateOnGuest(s) {
   const bySlot = new Map();
   if (Array.isArray(s.members)) {
     for (const m of s.members) {
-      if (m && typeof m.slot === 'number') bySlot.set(m.slot, { slot: m.slot, name: m.name || 'プレイヤー' });
+      if (m && Number.isInteger(m.slot) && m.slot >= 0 && m.slot < 6) {
+        bySlot.set(m.slot, { slot: m.slot, name: sanitizeDisplayName(m.name) });
+      }
     }
   }
   for (const p of Object.values(fbState.players || {})) {
-    if (p && typeof p.slot === 'number' && !bySlot.has(p.slot)) {
-      bySlot.set(p.slot, { slot: p.slot, name: p.name || 'プレイヤー' });
+    if (p && Number.isInteger(p.slot) && p.slot >= 0 && p.slot < 6 && !bySlot.has(p.slot)) {
+      bySlot.set(p.slot, { slot: p.slot, name: sanitizeDisplayName(p.name) });
     }
   }
   const membersList = [...bySlot.values()].sort((a, b) => (a.slot || 0) - (b.slot || 0));
   const myEntry = membersList.find((m) => myPlayer && m.slot === myPlayer.slot) || myPlayer;
-  if (!myEntry || typeof myEntry.slot !== 'number') return;
+  if (!myEntry || !Number.isInteger(myEntry.slot) || myEntry.slot < 0 || myEntry.slot >= 6) return;
 
   if (!guestApplied.welcomed) {
     guestApplied.welcomed = true;
     mainCore.netText('host', `WELCOME|${myEntry.slot}|2`);
   }
 
-  const encOpts = String(s.options || '').split(';').filter(Boolean).map((kv) => kv.replace('=', '~')).join('^');
-  const rosterStr = membersList.map((m) => `${m.slot}:${m.name}`).join(',');
-  const compatStr = membersList.map((m) => `${m.slot}:2`).join(',');
-  const rSig = `${s.gameId}|${encOpts}|${rosterStr}`;
+  const safeGameId = wireGameId(s.gameId);
+  const encOpts = String(s.options || '')
+    .replace(/[|\r\n\0]/g, '')
+    .split(';')
+    .filter(Boolean)
+    .map((kv) => kv.replace(/[\^~]/g, '').replace('=', '~'))
+    .join('^');
+  const rosterStr = membersList.map((m) => `${wireInt(m.slot)}:${wireToken(m.name, 'プレイヤー')}`).join(',');
+  const compatStr = membersList.map((m) => `${wireInt(m.slot)}:2`).join(',');
+  const rSig = `${safeGameId}|${encOpts}|${rosterStr}`;
   if (rSig !== guestApplied.rosterSig) {
     guestApplied.rosterSig = rSig;
-    mainCore.netText('host', `ROSTER|${s.gameId || 'reversi'}|${encOpts}|${rosterStr}`);
+    mainCore.netText('host', `ROSTER|${safeGameId}|${encOpts}|${rosterStr}`);
     mainCore.netText('host', `COMPAT|${compatStr}`);
   }
 
-  const round = +s.round || 0;
+  const round = Math.max(0, wireInt(s.round, 0));
+  const safeSeatSlots = wireIntList(s.seatSlots);
   if (s.phase === 'PLAYING' && round > 0) {
     if (guestApplied.round !== round || guestApplied.phase !== 'PLAYING') {
       guestApplied.round = round;
       guestApplied.phase = 'PLAYING';
       guestApplied.movesSig = '';
       guestApplied.undoAskId = -1;
-      const slots = Array.isArray(s.seatSlots) && s.seatSlots.length ? s.seatSlots.join(',') : '0,1';
-      mainCore.netText('host', `BEGIN|${round}|${s.gameId || 'reversi'}|${encOpts}|${s.seed || '1'}|${slots}`);
+      const slots = safeSeatSlots.length ? safeSeatSlots.join(',') : '0,1';
+      mainCore.netText('host', `BEGIN|${round}|${safeGameId}|${encOpts}|${wireSeed(s.seed)}|${slots}`);
     }
-    const moves = Array.isArray(s.moves) ? s.moves : [];
+    const moves = wireIntList(s.moves);
     const mSig = `${round}:${moves.join(',')}`;
     if (mSig !== guestApplied.movesSig) {
       const prevMoves = guestApplied.movesSig.startsWith(round + ':')
@@ -413,7 +435,7 @@ function applyRemoteStateOnGuest(s) {
   }
 
   // 再戦準備
-  const readyArr = Array.isArray(s.ready) ? s.ready : [];
+  const readyArr = wireIntList(s.ready);
   const readySig = `${round}:${readyArr.join(',')}`;
   if (readySig !== guestApplied.readySig && guestApplied.phase === 'PLAYING') {
     guestApplied.readySig = readySig;
@@ -421,40 +443,47 @@ function applyRemoteStateOnGuest(s) {
   }
 
   // 時計
-  if (s.clock && s.clock.round === round && guestApplied.phase === 'PLAYING') {
-    const cSig = `${round}:${s.clock.index}:${s.clock.seconds}`;
+  if (s.clock && wireInt(s.clock.round, -1) === round && guestApplied.phase === 'PLAYING') {
+    const cIdx = wireInt(s.clock.index, -1);
+    const cSec = wireInt(s.clock.seconds, -1);
+    const cSig = `${round}:${cIdx}:${cSec}`;
     if (cSig !== guestApplied.clockSig) {
       guestApplied.clockSig = cSig;
-      mainCore.netText('host', `CLOCK|${round}|${s.clock.index}|${s.clock.seconds}`);
+      mainCore.netText('host', `CLOCK|${round}|${cIdx}|${cSec}`);
     }
   }
 
   // 待ったの依頼・結果 (対局に参加している席のみに依頼カードを出す)
-  const isSeated = Array.isArray(s.seatSlots) && s.seatSlots.includes(myEntry.slot);
-  if (s.undoAsk && s.undoAsk.round === round && isSeated) {
-    if (guestApplied.undoAskId !== s.undoAsk.id) {
-      guestApplied.undoAskId = s.undoAsk.id;
-      mainCore.netText('host', `UNDO_ASK|${round}|${s.undoAsk.id}|${s.undoAsk.slot}|${s.undoAsk.target}`);
+  const isSeated = safeSeatSlots.includes(myEntry.slot);
+  if (s.undoAsk && wireInt(s.undoAsk.round, -1) === round && isSeated) {
+    const askId = wireInt(s.undoAsk.id, -1);
+    if (askId >= 0 && guestApplied.undoAskId !== askId) {
+      guestApplied.undoAskId = askId;
+      mainCore.netText('host', `UNDO_ASK|${round}|${askId}|${wireInt(s.undoAsk.slot, 0)}|${wireInt(s.undoAsk.target, 0)}`);
     }
   }
-  if (s.undoResult && s.undoResult.seq > guestApplied.undoResSeq && s.undoResult.round === round) {
-    guestApplied.undoResSeq = s.undoResult.seq;
+  if (s.undoResult && wireInt(s.undoResult.seq, 0) > guestApplied.undoResSeq && wireInt(s.undoResult.round, -1) === round) {
+    const resSeq = wireInt(s.undoResult.seq, 0);
+    guestApplied.undoResSeq = resSeq;
     const r = s.undoResult;
+    const rId = wireInt(r.id, 0);
+    const rSlot = wireInt(r.slot, 0);
     if (r.ok) {
-      const mStr = Array.isArray(r.moves) ? r.moves.join(',') : '';
+      const mStr = wireIntList(r.moves).join(',');
       guestApplied.movesSig = `${round}:${mStr}`;
-      mainCore.netText('host', `UNDO_DONE|${round}|${r.id}|1|${r.slot}|${mStr}`);
+      mainCore.netText('host', `UNDO_DONE|${round}|${rId}|1|${rSlot}|${mStr}`);
     } else {
-      mainCore.netText('host', `UNDO_DONE|${round}|${r.id}|0|${r.slot}|${r.by}`);
+      mainCore.netText('host', `UNDO_DONE|${round}|${rId}|0|${rSlot}|${wireInt(r.by, 0)}`);
     }
   }
 
   // チャット (ゲスト側の現在のラウンド値に合わせて配送し、新規参加直後や複数局後もすべて受け取る)
   const chats = Array.isArray(s.chat) ? s.chat : [];
   for (const c of chats) {
-    if (c && c.seq > guestApplied.chatSeq) {
-      guestApplied.chatSeq = c.seq;
-      mainCore.netText('host', `CHAT|${guestApplied.round}|${c.seq}|${c.slot}|${c.kind}|${c.body}`);
+    const seq = c ? wireInt(c.seq, 0) : 0;
+    if (c && seq > guestApplied.chatSeq) {
+      guestApplied.chatSeq = seq;
+      mainCore.netText('host', `CHAT|${guestApplied.round}|${seq}|${wireInt(c.slot, 0)}|${wireInt(c.kind, 0)}|${wireChatText(c.body)}`);
     }
   }
 }
@@ -484,26 +513,29 @@ function syncHostPlayers(playersMap) {
   const myUid = netApi.uid;
   const currentUids = new Set();
 
-  const entries = Object.values(playersMap || {}).filter((p) => p && p.uid && p.uid !== myUid);
+  const entries = Object.values(playersMap || {}).filter((p) => p && isSafeUid(p.uid) && p.uid !== myUid);
   entries.sort((a, b) => (a.slot ?? 99) - (b.slot ?? 99));
 
   const newlyJoinedNames = [];
   for (const p of entries) {
     currentUids.add(p.uid);
-    peerNames.set(p.uid, p.name || 'プレイヤー');
-    if (typeof p.slot === 'number') peerSlots.set(p.uid, p.slot);
+    const cleanName = sanitizeDisplayName(p.name);
+    peerNames.set(p.uid, cleanName);
+    if (Number.isInteger(p.slot) && p.slot >= 0 && p.slot < 6) peerSlots.set(p.uid, p.slot);
     if (!uidToPeerId.has(p.uid)) {
+      fbState.kickedUids.delete(p.uid);
       const peerId = 'fb_' + (peerSeq++);
       uidToPeerId.set(p.uid, peerId);
       peerIdToUid.set(peerId, p.uid);
       mainCore.netLinked(peerId);
-      const slotArg = typeof p.slot === 'number' ? p.slot : '';
-      mainCore.netText(peerId, `HELLO|${p.name || 'プレイヤー'}|${p.proto || 2}|${p.rules || ''}|${slotArg}`);
+      const slotArg = Number.isInteger(p.slot) && p.slot >= 0 && p.slot < 6 ? p.slot : '';
+      const safeProto = wireInt(p.proto, 2);
+      const safeRules = String(p.rules || '').replace(/[|\r\n\0]/g, '').slice(0, 256);
+      mainCore.netText(peerId, `HELLO|${wireToken(cleanName, 'プレイヤー')}|${safeProto}|${safeRules}|${slotArg}`);
       if (!fbState.knownPlayerUids.has(p.uid)) {
         fbState.knownPlayerUids.add(p.uid);
-        const nm = p.name || 'プレイヤー';
-        newlyJoinedNames.push(nm);
-        mainCore.onlineSystemChat(`${nm}が参加しました`);
+        newlyJoinedNames.push(cleanName);
+        mainCore.onlineSystemChat(`${cleanName}が参加しました`);
       }
       scheduleHostSync();
     }
@@ -538,7 +570,7 @@ function syncHostPlayers(playersMap) {
 
   if (newlyJoinedNames.length && fbState.soloIdle && ost && ost.phase === 'PLAYING') {
     const fresh = newlyJoinedNames.filter((_, idx) => {
-      const e = entries.find((x) => (x.name || 'プレイヤー') === newlyJoinedNames[idx]);
+      const e = entries.find((x) => sanitizeDisplayName(x.name) === newlyJoinedNames[idx]);
       if (!e || fbState.promptedJoinUids.has(e.uid)) return false;
       fbState.promptedJoinUids.add(e.uid);
       return true;
@@ -549,16 +581,17 @@ function syncHostPlayers(playersMap) {
 }
 
 function handleGuestActionOnHost(act) {
-  if (!act || !act.uid || !netApi || netApi.role !== 'host' || !mainCore) return;
+  if (!act || !isSafeUid(act.uid) || !netApi || netApi.role !== 'host' || !mainCore) return;
   const peerId = uidToPeerId.get(act.uid);
   if (!peerId) return;
   if (act.type === 'MINE') { minesGame.actionFromGuest(act); return; }
   if (act.type === 'BOARD_MATCH') { boardMatch.actionFromGuest(act); return; }
   if (act.type === 'WOLF') { wolfGame.actionFromGuest(act); return; }
-  if (act.type === 'WIRE' && typeof act.text === 'string' && act.text.startsWith('CHAT_REQ|') && !wolfGame.canRoomChat(act.uid)) return;
-  if (act.type === 'WIRE' && typeof act.text === 'string') {
-    if (act.text.startsWith('CHAT_REQ|') && !isChatEnabled()) return;
-    mainCore.netText(peerId, act.text);
+  if (act.type === 'WIRE' && typeof act.text === 'string' && act.text.length <= 2048) {
+    const cleanText = act.text.replace(/[\r\n\0]/g, '');
+    if (cleanText.startsWith('HELLO|')) return;
+    if (cleanText.startsWith('CHAT_REQ|') && (!isChatEnabled() || !wolfGame.canRoomChat(act.uid))) return;
+    mainCore.netText(peerId, cleanText);
     scheduleHostSync();
   }
 }
@@ -847,6 +880,7 @@ async function kickPlayerFromRoom(targetUid) {
   const targetName = target.name || 'プレイヤー';
   const targetSlot = typeof target.slot === 'number' ? target.slot : -1;
   fbState.kickedUids.add(targetUid);
+  fbState.knownPlayerUids.delete(targetUid);
   if (ost && ost.phase === 'PLAYING' && targetSlot >= 0) {
     try { mainCore.onlineConvertSeatToCpu(targetSlot); } catch (e) {}
   }
@@ -855,12 +889,53 @@ async function kickPlayerFromRoom(targetUid) {
     uidToPeerId.delete(targetUid);
     peerIdToUid.delete(peerId);
     peerNames.delete(targetUid);
+    peerSlots.delete(targetUid);
     mainCore.netUnlinked(peerId);
   }
   await netApi.kickPlayer(targetUid);
   mainCore.onlineSystemChat(`${targetName}がキックされました`);
   scheduleHostSync();
   toast({ w: 'お知らせ', t: `${targetName}をキックしました` });
+}
+
+async function banPlayerFromRoom(targetUid) {
+  if (!isHostRoom() || !netApi || !targetUid || targetUid === netApi.uid) return;
+  const target = playerByUid(targetUid);
+  if (!target) return;
+  const targetName = target.name || 'プレイヤー';
+  const targetSlot = typeof target.slot === 'number' ? target.slot : -1;
+  fbState.kickedUids.add(targetUid);
+  fbState.knownPlayerUids.delete(targetUid);
+  if (ost && ost.phase === 'PLAYING' && targetSlot >= 0) {
+    try { mainCore.onlineConvertSeatToCpu(targetSlot); } catch (e) {}
+  }
+  const peerId = uidToPeerId.get(targetUid);
+  if (peerId) {
+    uidToPeerId.delete(targetUid);
+    peerIdToUid.delete(peerId);
+    peerNames.delete(targetUid);
+    peerSlots.delete(targetUid);
+    mainCore.netUnlinked(peerId);
+  }
+  await netApi.banPlayer(targetUid);
+  mainCore.onlineSystemChat(`${targetName}がBANされました`);
+  scheduleHostSync();
+  toast({ w: 'お知らせ', t: `${targetName}をBANしました` });
+}
+
+function confirmBanPlayer(targetUid) {
+  if (!isHostRoom() || !netApi || !targetUid || targetUid === netApi.uid) return;
+  const p = playerByUid(targetUid);
+  if (!p) return;
+  const name = p.name || 'プレイヤー';
+  setTimeout(focusPrimary, 0);
+  openSheet(`<h2>${esc(name)}をBANしますか</h2>
+    <p>BANすると、このプレイヤーはこの部屋に再入室できなくなります。</p>
+    <div class="btns">
+      <button class="btn" data-sheetback>キャンセル</button>
+      <button class="btn danger" id="pmBanOk">OK</button>
+    </div>`);
+  $('#pmBanOk').onclick = async () => { closeSheet(); await banPlayerFromRoom(targetUid); };
 }
 
 function toggleSpectating() {
@@ -930,9 +1005,11 @@ function openPlayerActionSheet(targetUid) {
       <button class="btn" data-sheetback>キャンセル</button>
       <button class="btn gold" id="pmHost">ホストを変更</button>
       <button class="btn danger" id="pmKick">キック</button>
+      <button class="btn danger" id="pmBan">BAN</button>
     </div>`);
   $('#pmHost').onclick = async () => { closeSheet(); await transferHostToPlayer(targetUid); };
   $('#pmKick').onclick = async () => { closeSheet(); await kickPlayerFromRoom(targetUid); };
+  $('#pmBan').onclick = () => { confirmBanPlayer(targetUid); };
 }
 
 // 参加メンバーの一覧を開いている時は、名前・アイコンが変わったらすぐ描き直す
@@ -963,7 +1040,7 @@ function openMemberSheet() {
         ${isMe ? meAv() : slotAvHtml(m.slot, m.name, i)}
         <span class="nm">${esc(m.name)}${isMe ? '(あなた)' : ''}<small>${badges || '参加者・接続中'}</small></span>
       </div>
-      ${canManage ? `<div style="display:flex;gap:6px"><button class="btn" data-pm-host="${esc(uid)}">ホストを変更</button><button class="btn danger" data-pm-kick="${esc(uid)}">キック</button></div>` : ''}
+      ${canManage ? `<div style="display:flex;gap:6px"><button class="btn" data-pm-host="${esc(uid)}">ホストを変更</button><button class="btn danger" data-pm-kick="${esc(uid)}">キック</button><button class="btn danger" data-pm-ban="${esc(uid)}">BAN</button></div>` : ''}
     </div>`;
   }).join('');
   const maxP = (fbState.roomSettings && fbState.roomSettings.maxPlayers) || 6;
@@ -973,6 +1050,9 @@ function openMemberSheet() {
   });
   document.querySelectorAll('[data-pm-kick]').forEach((b) => {
     b.onclick = async () => { const u = b.dataset.pmKick; closeSheet(); await kickPlayerFromRoom(u); };
+  });
+  document.querySelectorAll('[data-pm-ban]').forEach((b) => {
+    b.onclick = () => { const u = b.dataset.pmBan; confirmBanPlayer(u); };
   });
 }
 
@@ -1208,7 +1288,7 @@ function roomMemberSlots(st, maxP) {
     const canManage = host && uid && uid !== myUid;
     return `<div class="rl-slot">
       ${m.slot === hostSlot ? '<span class="rl-crown">ホスト</span>' : ''}
-      ${canManage ? `<button type="button" class="rl-dots" data-pmenu="${esc(uid)}" aria-label="${esc(m.name)}の管理メニュー" title="ホスト変更・キック">…</button>` : ''}
+      ${canManage ? `<button type="button" class="rl-dots" data-pmenu="${esc(uid)}" aria-label="${esc(m.name)}の管理メニュー" title="ホスト変更・キック・BAN">…</button>` : ''}
       ${isMe ? meAv('rl-av') : slotAvHtml(m.slot, m.name, i).replace('class="avatar', 'class="avatar rl-av')}
       <div class="rl-nm"><span class="rl-nmt">${esc(m.name)}${isMe && m.name !== 'あなた' ? '（あなた）' : ''}</span>${tags}</div>
       <div class="rl-st"><i class="rl-dot${off ? ' off' : ''}"></i>${off ? '切断中' : '接続中'}</div>
@@ -1362,6 +1442,14 @@ async function createFirebaseRoom() {
             toast({ w: 'お知らせ', t: 'ホストによってルームからキックされました' });
           }
         },
+        onBanned() {
+          if (fbState.roomId) {
+            leaveOnline('skip');
+            S.screen = 'room';
+            render();
+            toast({ w: 'お知らせ', t: 'ホストによってルームからBANされました' });
+          }
+        },
         onRoomRemoved() {
           if (fbState.roomId) {
             leaveOnline('skip');
@@ -1496,6 +1584,14 @@ async function joinFirebaseRoom(codeInput, opts = {}) {
             S.screen = 'room';
             render();
             toast({ w: 'お知らせ', t: 'ホストによってルームからキックされました' });
+          }
+        },
+        onBanned() {
+          if (fbState.roomId) {
+            leaveOnline('skip');
+            S.screen = 'room';
+            render();
+            toast({ w: 'お知らせ', t: 'ホストによってルームからBANされました' });
           }
         },
         onRoomRemoved() {
@@ -2158,7 +2254,7 @@ const remoteCursors = new Map(); // uid -> { curX, curY, tx, ty, active, out, sl
 let cursorAnimFrame = null;
 
 function isCursorOwnerValid(uid, c) {
-  if (!c || c.mobile) return false;
+  if (!isSafeUid(uid) || !c || c.mobile) return false;
   const myUid = netApi ? netApi.uid : null;
   if (myUid && uid === myUid) return false;
   const players = fbState && fbState.players ? fbState.players : null;
@@ -2466,7 +2562,7 @@ function roomSummary() {
    (p && p.offline ? '<small class="badge off">切断中</small>' : '');
   const inner = `${playerBadge({ ...m, avatar: p ? p.avatar : null, photo: p ? p.photo : null })}${badges}`;
   if (host && uid && uid !== myUid) {
-   return `<button type="button" class="room-member-btn" data-pmenu="${esc(uid)}" title="ホスト変更・キック">${inner}</button>`;
+   return `<button type="button" class="room-member-btn" data-pmenu="${esc(uid)}" title="ホスト変更・キック・BAN">${inner}</button>`;
   }
   return `<div>${inner}</div>`;
  }).join('');

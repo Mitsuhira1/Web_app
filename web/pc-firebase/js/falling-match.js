@@ -201,10 +201,11 @@ const fallingMatch = (() => {
   }
   const star = on => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.2 5.6.8-4.1 3.9 1 5.6L10 14.6 5 17.3l1-5.6L1.9 7.8l5.6-.8z" fill="${on?'#F2C14E':'none'}" stroke="${on?'#FFF3C4':'#8C7652'}" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
   function winHtml(players, wins, target, duel) {
-    if (duel) { const [me,op]=players, s=(w,rev)=>{ const a=Array.from({length:target},(_,i)=>star(i<w)); return (rev?a.reverse():a).join(''); };
-      return `<div class="fwin"><span class="cap">${target}本先取</span><div class="pill">${s(wins[op.pid]||0,true)}<span class="word">WIN</span>${s(wins[me.pid]||0)}</div></div>`; }
+    const safeTarget = Math.max(1, Math.min(20, Math.floor(Number(target) || 2)));
+    if (duel) { const [me,op]=players, s=(w,rev)=>{ const a=Array.from({length:safeTarget},(_,i)=>star(i<w)); return (rev?a.reverse():a).join(''); };
+      return `<div class="fwin"><span class="cap">${safeTarget}本先取</span><div class="pill">${s(wins[op.pid]||0,true)}<span class="word">WIN</span>${s(wins[me.pid]||0)}</div></div>`; }
     const order=[...players.slice(1),players[0]];
-    return `<div class="fwinboard"><div class="hd"><span class="word">WIN</span><span class="cap">${target}本先取</span></div>${order.map(p=>`<div class="r ${p.me?'me':''}"><i class="d" style="background:${p.color}"></i><span class="nm">${esc(p.name)}</span><span class="st">${Array.from({length:target},(_,k)=>star(k<(wins[p.pid]||0))).join('')}</span></div>`).join('')}</div>`;
+    return `<div class="fwinboard"><div class="hd"><span class="word">WIN</span><span class="cap">${safeTarget}本先取</span></div>${order.map(p=>`<div class="r ${p.me?'me':''}"><i class="d" style="background:${p.color}"></i><span class="nm">${esc(p.name)}</span><span class="st">${Array.from({length:safeTarget},(_,k)=>star(k<(wins[p.pid]||0))).join('')}</span></div>`).join('')}</div>`;
   }
   function plateHtml(pl, small) {
     return `<div class="fplate ${small?'small':''}" style="--pc:${pl.color}">${pl.av}<span class="nm">${esc(pl.name)}</span></div>`;
@@ -214,7 +215,9 @@ const fallingMatch = (() => {
     const gauge=ses.id==='pakuris'?`<div class="fgauge" id="fbg${i}" style="height:${g.H*c+4}px"><b></b></div>`:'';
     const notice=ses.id==='bunyo'?`<div class="fnotice" id="fbg${i}" style="--nb:${Math.max(7,Math.round(c*.42))}px;height:${Math.max(9,Math.round(c*.5))}px"></div>`:'';
     const board=`<div class="fframe ${pl.me?'mine':''}" id="fbf${i}" style="--c:${c}px;--w:${g.W};--h:${g.H}"><div class="finner" id="fbv${i}"></div></div>`;
-    const under=`<div class="funder" style="width:${bw}px"><div class="fscore" id="fbs${i}" data-v="${pl.board?.score??pl.remote?.score??0}" style="font-size:${Math.max(10,Math.min(30,bw*.11)).toFixed(1)}px">${scoreHtml(pl.board?.score??pl.remote?.score??0)}</div>${plateHtml(pl,small)}</div>`;
+    const rawScore=pl.board?.score??pl.remote?.score??0;
+    const safeScore=Number.isFinite(Number(rawScore))?Math.max(0,Math.floor(Number(rawScore))):0;
+    const under=`<div class="funder" style="width:${bw}px"><div class="fscore" id="fbs${i}" data-v="${safeScore}" style="font-size:${Math.max(10,Math.min(30,bw*.11)).toFixed(1)}px">${scoreHtml(safeScore)}</div>${plateHtml(pl,small)}</div>`;
     const nextW=nextWidth(ses.id,c);
     const next=`<div class="fnext" id="fbn${i}" style="width:${nextW}px;${ses.id==='bunyo'?`margin-top:${Math.max(9,Math.round(c*.5))+4}px`:''}"></div>`;
     const tags=opts.tags?`<div class="ftags" id="fbt${i}"></div>`:'';

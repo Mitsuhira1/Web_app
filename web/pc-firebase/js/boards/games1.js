@@ -17,10 +17,12 @@ const BW = { 1: "gB", 2: "gW" };
 const RY = { 1: "gR", 2: "gY" };
 const GOLD = "#E0AD4A";
 
+const escH = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
 function pair(A, aLabel, aColor, bLabel, bColor, nums) {
   // 元のアプリの名札: 駒の色の玉・名前・ひとこと(番・強さ・先攻後攻)・大きな数字。番の人は金の枠
   const mk = (seat, label, color, n) =>
-    `<div class="pl${A.view.toMove === seat && !A.view.outcome ? " turn" : ""}"><span class="dot" style="background:${color}"></span><span class="who"><span class="nm">${A.name(seat)}</span><span class="nt">${(A.note && A.note(seat)) || label}</span></span>${n == null ? "" : `<span class="num">${n}</span>`}</div>`;
+    `<div class="pl${A.view.toMove === seat && !A.view.outcome ? " turn" : ""}"><span class="dot" style="background:${color}"></span><span class="who"><span class="nm">${escH(A.name(seat))}</span><span class="nt">${escH((A.note && A.note(seat)) || label)}</span></span>${n == null ? "" : `<span class="num">${escH(n)}</span>`}</div>`;
   A.strip(mk(0, aLabel, aColor, nums && nums[0]) + mk(1, bLabel, bColor, nums && nums[1]));
 }
 

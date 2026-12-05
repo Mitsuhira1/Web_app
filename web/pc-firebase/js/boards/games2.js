@@ -317,31 +317,33 @@ const RENDER2 = { dots, hitblow, hare, chinese, ludo, backgammon, go, yacht };
 
 // ------------------------------------------------------------ カードゲーム共通(札・ボタン・点数を Kotlin から受け取って描く)
 const CCOL = { 赤: "#C8463C", 黄: "#C79A12", 緑: "#3E9B63", 青: "#3F78C4" };
+const escH = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function cardsRender(b, A) {
-  A.strip(b.scores.map((s) => `<div class="pl${s.turn ? " turn" : ""}">${s.name === "あなた" && A.face ? A.face(24) : ""}<span class="who"><span class="nm">${s.name}</span><span class="nt">${s.v}</span></span></div>`).join(""));
+  A.strip(b.scores.map((s) => `<div class="pl${s.turn ? " turn" : ""}">${s.name === "あなた" && A.face ? A.face(24) : ""}<span class="who"><span class="nm">${escH(s.name)}</span><span class="nt">${escH(s.v)}</span></span></div>`).join(""));
   const mask = A.sel || 0;
   const human = A.view.human;
   const cardHtml = (c, zi, ki) => {
-    if (c.empty) return `<div class="cd empty"><span>${c.t}</span></div>`;
+    if (c.empty) return `<div class="cd empty"><span>${escH(c.t)}</span></div>`;
     if (c.back) return `<div class="cd back${c.m != null && human ? " tap" : ""}" ${c.m != null && human ? `data-z="${zi}" data-k="${ki}"` : ""}></div>`;
     const clickable = human && (c.m != null || c.opts.length || c.tog >= 0);
     const col = CCOL[c.t[0]];
     const on = c.tog >= 0 && (mask >> c.tog) & 1;
     const f = window.CARDFACE && window.CARDFACE(A.game, c);
-    if (f) return `<div class="cd ${f.cls}${clickable ? " tap" : ""}${c.hi ? " hi" : ""}${on ? " on" : ""}" ${clickable ? `data-z="${zi}" data-k="${ki}"` : ""} title="${c.t}">${f.html}${on ? '<i class="tg">替える</i>' : ""}</div>`;
-    return `<div class="cd${c.red ? " red" : ""}${clickable ? " tap" : ""}${c.hi ? " hi" : ""}${on ? " on" : ""}" ${col ? `style="border-color:${col};color:${col}"` : ""} ${clickable ? `data-z="${zi}" data-k="${ki}"` : ""}>${c.t}${on ? '<i class="tg">替える</i>' : ""}</div>`;
+    if (f) return `<div class="cd ${f.cls}${clickable ? " tap" : ""}${c.hi ? " hi" : ""}${on ? " on" : ""}" ${clickable ? `data-z="${zi}" data-k="${ki}"` : ""} title="${escH(c.t)}">${f.html}${on ? '<i class="tg">替える</i>' : ""}</div>`;
+    return `<div class="cd${c.red ? " red" : ""}${clickable ? " tap" : ""}${c.hi ? " hi" : ""}${on ? " on" : ""}" ${col ? `style="border-color:${col};color:${col}"` : ""} ${clickable ? `data-z="${zi}" data-k="${ki}"` : ""}>${escH(c.t)}${on ? '<i class="tg">替える</i>' : ""}</div>`;
   };
   const zones = b.zones.map((z, zi) => {
-    const style = z.cols ? `style="grid-template-columns:repeat(${z.cols},1fr)"` : "";
-    return `<div class="zone">${z.label ? `<div class="zl">${z.label}</div>` : ""}<div class="cds${z.cols ? " grid" : ""}" ${style}>${z.cards.map((c, ki) => cardHtml(c, zi, ki)).join("") || '<span class="zn">なし</span>'}</div></div>`;
+    const cols = Number.isInteger(Number(z.cols)) && Number(z.cols) > 0 ? Number(z.cols) : 0;
+    const style = cols ? `style="grid-template-columns:repeat(${cols},1fr)"` : "";
+    return `<div class="zone">${z.label ? `<div class="zl">${escH(z.label)}</div>` : ""}<div class="cds${cols ? " grid" : ""}" ${style}>${z.cards.map((c, ki) => cardHtml(c, zi, ki)).join("") || '<span class="zn">なし</span>'}</div></div>`;
   }).join("");
-  A.board(`<div class="cardtable">${b.info ? `<div class="cinfo">${b.info}</div>` : ""}${zones}</div>`, (d, el) => {
+  A.board(`<div class="cardtable">${b.info ? `<div class="cinfo">${escH(b.info)}</div>` : ""}${zones}</div>`, (d, el) => {
     const t = el.closest("[data-z]");
     if (!t || !human) return;
     const c = b.zones[+t.dataset.z].cards[+t.dataset.k];
     if (c.tog >= 0) { A.sel = mask ^ (1 << c.tog); return A.redraw(); }
     if (c.opts.length > 1 || (c.opts.length === 1 && c.m == null)) {
-      A.sheet(`<h2>どうしますか</h2><div class="btns">${c.opts.map(([l, m]) => `<button data-m="${m}">${l}</button>`).join("")}</div>`, (box) => {
+      A.sheet(`<h2>どうしますか</h2><div class="btns">${c.opts.map(([l, m]) => `<button data-m="${Number(m) || 0}">${escH(l)}</button>`).join("")}</div>`, (box) => {
         box.querySelectorAll("button[data-m]").forEach((x) => (x.onclick = () => { A.closeSheet(); A.play(+x.dataset.m); }));
       });
       return;

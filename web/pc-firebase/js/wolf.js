@@ -130,10 +130,10 @@ const wolfGame = (() => {
       if (S.screen !== 'wolfSetup' || (roomId && netApi.roomId !== roomId)) return;
       const players = deal.map((_,i) => ({ id:members[i]?.uid || 'cpu-'+i, alive:true,
         name:members[i]?.name || 'CPU '+(i+1-members.length), cpu:i>=members.length }));
-      host = { keys, keyData:new Map(recipients.map(p=>[p.uid,p.wolfKey])), roomId, deal, commands:new Map(), notes:new Map(), lastGuard:new Map(), cpuAt:0,
+      host = { keys, keyData:new Map(recipients.map(p=>[p.uid,p.wolfKey])), keyRotations:new Map(), roomId, deal, commands:new Map(), notes:new Map(), lastGuard:new Map(), cpuAt:0,
         publishing:false, dirty:false, voteSeconds:settings.voteSeconds, nightSeconds:settings.nightSeconds, pace:settings.pace,
         state:{ id:Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join(''),
-          online:!!roomId, players, roles:roster(), day:0, serial:0, version:0, deadChat:settings.deadChat,
+          online:!!roomId, hostUid:roomId?(netApi?.uid||null):null, players, roles:roster(), day:0, serial:0, version:0, deadChat:settings.deadChat,
           minutes:settings.minutes, chat:[], events:[], eventSeq:0, readyCount:0 } };
       daybreak(host.state);
       selected = '';
@@ -185,14 +185,18 @@ const wolfGame = (() => {
       game.retryAt = Date.now() + 2500;
     } finally { game.publishing = false; }
   }
+  const isValidWolfKey = (k) => typeof k === 'string' && k.length >= 100 && k.length <= 2048 && /^[A-Za-z0-9+/=]+$/.test(k);
   async function playersChanged() {
     const game = host;
     if (!game?.roomId) return;
     for (const p of participants()) {
-      if (!game.keys.has(p.uid) || !p.wolfKey || game.keyData.get(p.uid)===p.wolfKey) continue;
+      if (!game.keys.has(p.uid) || !isValidWolfKey(p.wolfKey) || game.keyData.get(p.uid)===p.wolfKey) continue;
+      const rot = game.keyRotations.get(p.uid) || 0;
+      if (rot >= 3) continue; // 異常な鍵差し替え連打を制限(リロード再発行は数回まで許容)
       try {
         const key = await importKey(p.wolfKey);
         if (host!==game || fbState.players[p.uid]?.wolfKey!==p.wolfKey) continue;
+        game.keyRotations.set(p.uid, rot + 1);
         game.keyData.set(p.uid,p.wolfKey);
         game.keys.set(p.uid,key);
         applyHost();
@@ -357,7 +361,7 @@ const wolfGame = (() => {
     }
     return changed;
   }
-  const canSpeak = (p, state) => !!p && (p.alive || state.deadChat);
+  const canSpeak = (p, state) => !!p && (p.alive || state.deadChat) && (!state.online || typeof isChatEnabled !== 'function' || isChatEnabled());
   function canRoomChat(uid) { return !snapshot?.online || canSpeak(player(uid),snapshot); }
   async function actionFromGuest(action, local = false) {
     const game = host;
@@ -402,7 +406,10 @@ const wolfGame = (() => {
     try {
       const roomId = netApi.roomId, uid = netApi.uid;
       if (move==='choose' || move==='skip') {
-        const owner = participants().find(p=>p.slot===0);
+        const list = participants();
+        const hostUid = snapshot.hostUid || fbState.hostUid;
+        const owner = (hostUid && list.find(p=>p.uid===hostUid)) || list.find(p=>p.role==='host') || list.find(p=>p.slot===0);
+        if (!owner || !isValidWolfKey(owner.wolfKey)) throw new Error('host key missing');
         const index = snapshot.players.findIndex(p=>p.id===data.target);
         const packet = await encode([action.id,action.serial,index,uid],await importKey(owner.wolfKey));
         if (netApi.roomId!==roomId || snapshot?.id!==action.id) return;

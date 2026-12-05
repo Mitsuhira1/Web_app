@@ -172,15 +172,18 @@ const poetCards = (() => {
     if (Number.isInteger(avatar) && AV[avatar]) return `<span class="avatar av">${avSvg(avatar)}</span>`;
     return `<span class="avatar">${esc([...player.name][0] || '？')}</span>`;
   }
-  const stackDepth = (count, held = false) => Math.sqrt(count) * (held ? 1.8 : 3);
+  const nonNegInt = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };
+  const stackDepth = (count, held = false) => Math.sqrt(nonNegInt(count)) * (held ? 1.8 : 3);
   function stack(count, held = false) {
     // 札の上面を持ち上げ、下端に紙の層を描く。卓上の山と小さい持ち札で同じ縮尺曲線を使う。
-    const depth = stackDepth(count,held);
-    return `<span class="poet-slot${held ? ' poet-hand' : ''}" data-count="${count}"
-      aria-hidden="true" style="--depth:${depth.toFixed(2)}px">${count ? '<span class="poet-card back"></span>' : ''}</span>`;
+    const n = nonNegInt(count);
+    const depth = stackDepth(n,held);
+    return `<span class="poet-slot${held ? ' poet-hand' : ''}" data-count="${n}"
+      aria-hidden="true" style="--depth:${depth.toFixed(2)}px">${n ? '<span class="poet-card back"></span>' : ''}</span>`;
   }
   function place(state, index, front, mine) {
     const player = state.seats[index];
+    const score = nonNegInt(player.score);
     const count = state.seats.length;
     const offset = (index - front + count) % count;
     // 手前は固定し、残りの席を上半分の楕円に沿って並べる。
@@ -193,19 +196,21 @@ const poetCards = (() => {
     const role = last >= 0 ? roleName[cardRole(last)] : '';
     return `<div class="poet-place ${offset ? '' : 'front'} ${index===state.turn && !state.finish ? 'turn' : ''}"
       data-poet-seat="${index}" style="left:${x}%;top:${y}%;--seat:${SEAT_COLORS[index%SEAT_COLORS.length]}">
-      <div class="poet-reveal poet-own" data-count="${player.score}" data-score="${player.score}" style="--k:${Math.min(1,Math.sqrt(player.score)/10).toFixed(3)}"
-        aria-label="持ち札${player.score}枚">${top>=0 && player.score>0 ? face(top) : ''}</div>
+      <div class="poet-reveal poet-own" data-count="${score}" data-score="${score}" style="--k:${Math.min(1,Math.sqrt(score)/10).toFixed(3)}"
+        aria-label="持ち札${score}枚">${top>=0 && score>0 ? face(top) : ''}</div>
       <div class="poet-tally"><span class="poet-identity">${seatIcon(state,player,index)}<span class="poet-name">${esc(player.name)}</span></span>
       <span class="poet-role">${role || '&nbsp;'}</span></div>
     </div>`;
   }
   function pileRow(state, canDraw) {
-    const piles = state.piles.map((n,i)=>`<button class="poet-pick" data-extra-poet-pick="${i}"
+    const safePiles = (Array.isArray(state.piles) ? state.piles : []).map(nonNegInt);
+    const discard = nonNegInt(state.discard);
+    const piles = safePiles.map((n,i)=>`<button class="poet-pick" data-extra-poet-pick="${i}"
       ${canDraw && n ? '' : 'disabled'} aria-label="山札${i+1} 残り${n}枚">
       ${stack(n)}<b>${n}枚</b></button>`).join('');
-    return `<div class="poet-piles${state.version === 0 ? ' dealing' : ''}" style="--row-depth:${stackDepth(Math.max(...state.piles,state.discard))}px">
+    return `<div class="poet-piles${state.version === 0 ? ' dealing' : ''}" style="--row-depth:${stackDepth(Math.max(0,...safePiles,discard))}px">
       <div class="poet-bank" role="group" aria-label="山札"><span class="poet-caption" aria-hidden="true">山札</span>${piles}</div>
-      <div class="poet-pot"><span class="poet-caption">場札</span>${stack(state.discard)}<b>${state.discard}枚</b></div></div>`;
+      <div class="poet-pot"><span class="poet-caption">場札</span>${stack(discard)}<b>${discard}枚</b></div></div>`;
   }
 
   // 卓の中での位置(画面の拡大率を戻した CSS ピクセル)
@@ -345,7 +350,7 @@ const poetCards = (() => {
         setExtraResult(resultBox(state,winners),wait+2000);
       },0);
     }
-    $('#poetScores').innerHTML=state.seats.map((p,i)=>`<div class="seat ${!state.finish && i===state.turn?'turn':''}">${seatIcon(state,p,i)}<span class="nm">${esc(p.name)}</span><b>${p.score}枚</b></div>`).join('');
+    $('#poetScores').innerHTML=state.seats.map((p,i)=>`<div class="seat ${!state.finish && i===state.turn?'turn':''}">${seatIcon(state,p,i)}<span class="nm">${esc(p.name)}</span><b>${nonNegInt(p.score)}枚</b></div>`).join('');
     if(pile<0 || state.last<0 || document.hidden || !consecutive || !prev)return;
     const reduced=S.set.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const role=cardRole(state.last);
