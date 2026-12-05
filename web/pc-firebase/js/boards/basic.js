@@ -49,11 +49,12 @@
   };
   window.KOMA_SVG = komaSvg; // ルールの「駒の一覧」(js/rules.js)でも、盤と同じ駒の絵を使う
   let prevSh = null;
+  const escH = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function shogi(b, A) {
     const W = b.w, N = W * W, pct = 100 / W;
     const me = A.mySeat, flip = me === 1;
     const disp = (i) => { const r = Math.floor(i / W), c = i % W; return flip ? [W - 1 - r, W - 1 - c] : [r, c]; };
-    const tag = (seat) => `<div class="pl${A.view.toMove === seat && !A.view.outcome ? ' turn' : ''}"><span class="dot koma-dot"></span><span class="who"><span class="nm">${A.name(seat)}</span><span class="nt">${seat === 0 ? '先手' : '後手'}${A.note(seat) && !/先手|後手/.test(A.note(seat)) ? '・' + A.note(seat) : ''}</span></span></div>`;
+    const tag = (seat) => { const note = A.note(seat); return `<div class="pl${A.view.toMove === seat && !A.view.outcome ? ' turn' : ''}"><span class="dot koma-dot"></span><span class="who"><span class="nm">${escH(A.name(seat))}</span><span class="nt">${seat === 0 ? '先手' : '後手'}${note && !/先手|後手/.test(note) ? '・' + escH(note) : ''}</span></span></div>`; };
     A.strip(tag(me) + tag(1 - me));
     const sel = A.sel;
     const targets = new Map();
@@ -210,7 +211,7 @@
     const root = document.querySelector('#boardwrap .c4');
     if (root && A.view.human) {
       // カーソルを合わせた列: 上に薄く浮かせる。クリックした列(仮置き): 普通の色で止めて置き、別の列をクリックするまで動かさない
-      const hov = (c) => { root.querySelectorAll('.c4slot.h').forEach((e) => e.classList.remove('h')); if (c == null || !legal.has(c) || c === c4pre) return;
+      const hov = (c) => { root.querySelectorAll('.c4slot.h').forEach((e) => e.classList.remove('h')); if (c == null || !legal.has(c) || c4pre != null) return;
         const sl = root.querySelector(`.c4slot[data-col="${c}"]`); if (sl) sl.classList.add('h'); };
       root.querySelectorAll('.c4cell.land').forEach((e) => e.classList.remove('land'));
       if (c4pre != null) { const ld = root.querySelector(`[data-land="${c4pre}"]`); if (ld) ld.classList.add('land'); }
@@ -219,7 +220,7 @@
     }
     requestAnimationFrame(() => {
       const d = document.querySelector('.c4d.fresh'); if (!d) return;
-      const dr = +d.dataset.r, h = d.offsetHeight / 0.8, dist = (dr + 1.15) * h, K = (o, y, e) => ({ offset: o, transform: `translateY(${-y}px)`, easing: e });
+      const dr = +d.dataset.r, h = d.offsetHeight / 0.94, dist = (dr + 1.15) * h, K = (o, y, e) => ({ offset: o, transform: `translateY(${-y}px)`, easing: e });
       d.animate([K(0, dist, 'cubic-bezier(.5,0,1,.7)'), K(.5, 0, 'cubic-bezier(0,.5,.5,1)'), K(.66, h * .42, 'cubic-bezier(.5,0,1,.5)'), K(.8, 0, 'cubic-bezier(0,.5,.5,1)'), K(.88, h * .14, 'cubic-bezier(.5,0,1,.5)'), K(.95, 0, 'ease-out'), K(.975, h * .035, 'ease-in'), K(1, 0)], { duration: (430 + dr * 70) * A.speed });
     });
   }

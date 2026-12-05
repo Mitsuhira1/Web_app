@@ -314,7 +314,7 @@ function createSfx(call) {
 function moveSound(id, m) {
   switch (id) {
     case "reversi": return ["STONE"];
-    case "connect4": return ["DISC", { rate: 0.96 + (m % 3) * 0.03 }];
+    case "connect4": return ["MANCALA_DROP"];
     case "gomoku": return ["GO"];
     case "go": return m >= 0 && m < 361 ? ["GO"] : null;
     case "shogi": case "gogo": return ["KOMA"];

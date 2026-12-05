@@ -109,7 +109,7 @@
     const exKey = A.handle + ':dfx:' + t.round;
     if (t.phase !== 0 && ex.length && !prev[exKey] && t.round > 0) {
       prev[exKey] = 1;
-      const rows = exPairs.map(([f, to]) => `<li class="${f === me || to === me ? 'me' : ''}"><span>${esc(A.name(f))} → ${esc(A.name(to))}</span><em>${esc(exLine(f, to))}</em></li>`).join('');
+      const rows = exPairs.map(([f, to]) => `<li class="${f === me || to === me ? 'mine' : ''}"><span>${esc(A.name(f))} → ${esc(A.name(to))}</span><em>${esc(exLine(f, to))}</em></li>`).join('');
       if (A.isOnline) { const mine = exPairs.filter(([f, to]) => f === me || to === me).map(([f, to]) => `${A.name(f)}→${A.name(to)} ${exLine(f, to)}`).join(' / '); if (mine) A.cut({ text: '札の交換', sub: mine, tone: 'dark', ms: 2200 }); }
       else A.sheet(`<h2>札の交換</h2><ul class="dfex">${rows}</ul><div class="btns"><button class="btn gold" id="dfExOk">OK</button></div>`, (box) => { const bt = box.querySelector('#dfExOk'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
     }
@@ -201,7 +201,9 @@
         setTimeout(() => { if (memSt.h === A.handle && memSt.pairHold === pair) { pair.forEach((i) => memSt.hidden.add(i)); memSt.pairHold = null; A.redraw(); } }, 1000 * A.speed);
         A.anim(1100);
         memSt.pend = -1;
-      } else memSt.pend = newNoHi.length === 1 && !hi.length ? newNoHi[0] : -1;
+      // 前の外れ(表のまま・印つき)が残っていても、新しくめくった1枚はこの手番の1枚目(QA5: 速くめくると
+      // 1枚目が「取った札」と見なされて消え、外れて押せる札になっても空欄のままだった)
+      } else memSt.pend = newNoHi.length === 1 ? newNoHi[0] : -1;
       // 外れた2枚が出た(今の手で外れの印が付いた)
       if (hi.length && nf.some((i) => z.cards[i].hi)) {
         memSt.missShowAt = moves;
@@ -210,8 +212,10 @@
       }
     }
     // 表のままで、そろえて取った札(前の手から残っている物)は消す
-    up.forEach((i) => { const c = z.cards[i]; if (!c.hi && !nf.includes(i) && i !== memSt.pend && !(memSt.pairHold || []).includes(i)) memSt.hidden.add(i); });
     const legal = new Set(A.view.legal || []);
+    up.forEach((i) => { const c = z.cards[i]; if (!c.hi && !legal.has(i) && !nf.includes(i) && i !== memSt.pend && !(memSt.pairHold || []).includes(i)) memSt.hidden.add(i); });
+    // 外れの印が付いた札・まためくれる札は取った札ではない。消した印が残っていたら戻す
+    up.forEach((i) => { if (z.cards[i].hi || legal.has(i)) memSt.hidden.delete(i); });
     const missBack = memSt.missDone === moves;
     const rows = Math.ceil(z.cards.length / z.cols);
     const cells = z.cards.map((c, i) => {

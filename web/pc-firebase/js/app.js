@@ -43,7 +43,7 @@ const BREAK = { morris: 'ナインメンズ<wbr>モリス', chinese: 'チャイ�
 let CAT = [];
 const gInfo = (id) => CAT.find((g) => g.id === id);
 const artOf = (id) => art(ART_ID[id] || id) || '';
-const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dispName = (g) => BREAK[g.id] || esc(g.name);
 const range = (p) => { const m = String(p).match(/\d+/g).map(Number); return [m[0], m[m.length - 1]]; };
 const PLAYABLE = new Set(ORDER);
@@ -660,8 +660,9 @@ async function cpuTurn(my, opts = {}) {
   if (!online) pendSnd = quiet ? null : mv; lastPlayed = mv; hideCursor();
   await refresh();
 }
-let turnPending = 0; // 「あなたの番です」が出終わるまでは操作しない(出る前の待ち時間も含む)
-const cutOn = () => !!document.querySelector('#cutlayer .cutin:not(.out)') || performance.now() < turnPending;
+let turnPending = 0; // 「あなたの番です」を出す予定の間(出たら 0)
+// 操作を止めるのは、普通のカットインが出ている間だけ。「○○の番です」(soft)は盤を覆わず、出ている間も打てる(QA5: 対局の最初や毎手、押せない間があった)
+const cutOn = () => !!document.querySelector('#cutlayer .cutin:not(.out):not(.soft)');
 // 札が重なって並ぶ時(ぶたのしっぽの輪・6ニムトの手札など)は、押した点を含む札のうち、中心がいちばん近い札を選ぶ。
 // 前は上に重なった隣の札が選ばれ、19番の中央を押すと 20番をめくっていた(QA 2026-12-04 スマホ)。キーボード(Enter)では選んだ札のまま
 function pickOverlap(t, e) {
@@ -679,6 +680,7 @@ function pickOverlap(t, e) {
 let passWait = false;
 async function humanMove(m) {
   if (passWait) return;
+  if (cut._soft) { const f = cut._soft; cut._soft = null; f(); }
   // カットイン中の盤のクリックは捨てる。ただし、ダイアログのボタン(押すと閉じてから手を打つ)の手は、
   // カットインが終わるのを待って打つ(捨てるとダイアログだけ消えて進まなくなった。麻雀の流局の「次の局」2026-12-04 QA)
   if (cutOn()) {
@@ -1262,14 +1264,15 @@ function showResult() {
     yachtCutJust = false;
     // ブロックスは、最後のピースが置かれた余韻を見せてから 0.5 秒空けてカットインを出す
     const winCutDelay = delayWinCut ? 1700 : cur.id === 'blokus' ? 500 : 0;
-    resultGate = { key, at: performance.now() + winCutDelay + 150, done: false };
+    resultGate = { key, at: performance.now() + winCutDelay + 150, done: false, cutPending: true };
     // ラウンドの結果の窓(ジンラミーの最後のノックなど)を開いている間は、勝ち負けのカットインを待たせる
     const winCut = () => {
       if (key !== resultShown || !view || !view.outcome) return;
       if (document.getElementById('sheetwrap') || performance.now() < animUntil + 150) return setTimeout(winCut, 120);
       const onShow = S.set.cutin && !S.set.reduce ? endSound : undefined;
+      if (resultGate && resultGate.key === key) resultGate.cutPending = false;
       if (o.winner < 0) cut({ text: solo ? '終了' : '引き分け', tone: 'dark', ms: 1800, _tok: token, afterAnim: true, onShow });
-      else cut({ who: null, text: `${winnerName} の勝利`, tone: o.winner === mySeat || pass ? 'gold' : 'dark', ms: 2000, _tok: token, afterAnim: true, onShow });
+      else cut({ who: null, text: solo ? 'クリア' : `${winnerName} の勝利`, /* ひとりで遊ぶゲーム(ペグなど)は「あなた の勝利」でなく「クリア」(QA5) */ tone: o.winner === mySeat || pass ? 'gold' : 'dark', ms: 2000, _tok: token, afterAnim: true, onShow });
     };
     setTimeout(winCut, winCutDelay);
   }
@@ -1289,7 +1292,16 @@ function showResult() {
   const outRd = view.board && Array.isArray(view.board.outRound) ? view.board.outRound : null;
   // 大富豪は合計点を「点」付きで出す(前は順位だけで、誰が何点か分からなかった 2026-12-02 レビュー)
   const scText = (i) => outRd ? (outRd[i] ? '脱落' : '') : cur.id === 'daifugo' ? `${view.scores[i]}点` : cur.id === 'quoridor' ? (view.scores[i] >= 99 ? '到達不能' : view.scores[i] === 0 ? 'ゴール' : `あと${view.scores[i]}手`) : cur.id === 'incangold' && view.board && view.board.useArtifacts ? `${view.scores[i]}（遺物${artCnt(i)}枚）` : view.scores[i];
-  const sc = cur.id !== 'uno' && view.scores && view.scores.length >= 2 ? `<div class="rscore num">${view.scores.map((s, i) => `<span>${esc(seatName(i))} <b>${scText(i)}</b></span>`).join('')}</div>` : '';
+  // 碁: 数字だけだと取った石の数なのに点に見えた(勝った白が 0、負けた黒が 1 QA5)。地・アゲハマ・コミの内訳を出す
+  const goSc = (() => {
+    const g = view.board; if (cur.id !== 'go' || !g || !Array.isArray(g.captures)) return null;
+    if (!Array.isArray(g.owner)) return `<div class="rscore num">${[0, 1].map((i) => `<span>${esc(seatName(i))}(${i === 0 ? '黒' : '白'}) <b>アゲハマ ${+g.captures[i] || 0}</b></span>`).join('')}</div>`; // 投了など、地を数えずに終わった時
+    const terr = [0, 0], pris = [+g.captures[0] || 0, +g.captures[1] || 0];
+    g.owner.forEach((o, i) => { if (o === 1) terr[0]++; else if (o === 2) terr[1]++; if (g.dead && g.dead[i]) { if (g.board[i] === 2) pris[0]++; else if (g.board[i] === 1) pris[1]++; } });
+    const line = (i) => `地 ${terr[i]} + アゲハマ ${pris[i]}${i === 1 ? ' + コミ 6.5' : ''} = ${terr[i] + pris[i] + (i === 1 ? 6.5 : 0)}`;
+    return `<div class="rscore num">${[0, 1].map((i) => `<span>${esc(seatName(i))}(${i === 0 ? '黒' : '白'}) <b>${line(i)}</b></span>`).join('')}</div>`;
+  })();
+  const sc = goSc ? goSc : cur.id !== 'uno' && view.scores && view.scores.length >= 2 ? `<div class="rscore num">${view.scores.map((s, i) => `<span>${esc(seatName(i))} <b>${scText(i)}</b></span>`).join('')}</div>` : '';
   // 3 人以上: 順位で出す(勝った人が 1 位。あとは点の多い順。大富豪は上がった順)。同点は同順位にし、引き分けの時は上がり順で差を付けない
   let rankHtml = '';
   if (view.seats.length >= 3 && view.scores) {
@@ -1307,13 +1319,13 @@ function showResult() {
     const key2 = cur.id === 'mahjong' ? (i) => key(i) + i * 1e-3 : key;
     const order = view.seats.map((_, i) => i).sort((x, y) => key2(x) - key2(y));
     let prevKey = null, prevRank = 0;
-    rankHtml = `<ol class="rrank">${order.map((i, k) => { const r = prevKey !== null && key2(i) === prevKey ? prevRank : k + 1; prevKey = key2(i); prevRank = r; return `<li class="${i === mySeat && (!online || (view && view.mine === i)) ? 'me' : ''}"><b><span class="rnum">${r}</span>位</b><span>${esc(seatName(i))}</span>${cur.id !== 'uno' ? `<em class="num">${scText(i)}</em>` : ''}</li>`; }).join('')}</ol>`;
+    rankHtml = `<ol class="rrank">${order.map((i, k) => { const r = prevKey !== null && key2(i) === prevKey ? prevRank : k + 1; prevKey = key2(i); prevRank = r; return `<li class="${i === mySeat && (!online || (view && view.mine === i)) ? 'mine' : ''}"><b><span class="rnum">${r}</span>位</b><span>${esc(seatName(i))}</span>${cur.id !== 'uno' ? `<em class="num">${scText(i)}</em>` : ''}</li>`; }).join('')}</ol>`;
   }
   // ごいたはチーム戦なので、個人の順位ではなくチームの点を出す(QA 2026-12-04: 同じチームの 2 人が 1 位・2 位になっていた)
   if (cur.id === 'goita' && view.seats.length === 4 && view.scores) {
     const team = (t) => [t, t + 2];
     const wt = o.winner >= 0 ? o.winner % 2 : -1;
-    rankHtml = `<ol class="rrank">${[0, 1].sort((a, b) => (a === wt ? -1 : b === wt ? 1 : 0)).map((t) => `<li class="${team(t).includes(mySeat) && mode !== 'pass' ? 'me' : ''}"><b>${t === wt ? '勝ち' : wt >= 0 ? '負け' : ''}</b><span>${team(t).map((i) => esc(seatName(i))).join('・')}</span><em class="num">${view.scores[t]}</em></li>`).join('')}</ol>`;
+    rankHtml = `<ol class="rrank">${[0, 1].sort((a, b) => (a === wt ? -1 : b === wt ? 1 : 0)).map((t) => `<li class="${team(t).includes(mySeat) && mode !== 'pass' ? 'mine' : ''}"><b>${t === wt ? '勝ち' : wt >= 0 ? '負け' : ''}</b><span>${team(t).map((i) => esc(seatName(i))).join('・')}</span><em class="num">${view.scores[t]}</em></li>`).join('')}</ol>`;
   }
   const two = view.seats.length === 2 && !pass && !online;
   const p = $('#result'); if (!p) return;
@@ -1334,7 +1346,8 @@ function revealResult(key) {
   const tick = () => {
     if (!resultGate || resultGate.key !== key || key !== resultShown || !view || !view.outcome) return;
     const now = performance.now();
-    if (now < resultGate.at || now < animUntil || now < cutBusy || cutQ.length || passGateOn() || document.getElementById('sheetwrap')) return setTimeout(tick, 80);
+    // 勝ち負けのカットインが出る前に結果の欄を出さない(QA5: 欄が一瞬出てから帯に覆われた)
+    if (resultGate.cutPending || now < resultGate.at || now < animUntil || now < cutBusy || cutQ.length || passGateOn() || document.getElementById('sheetwrap')) return setTimeout(tick, 80);
     resultGate.done = true; const p = $('#result'); if (p) p.hidden = false;
   };
   tick();
@@ -1433,7 +1446,10 @@ function cut(c) {
   o.innerHTML = `<button class="cutin ${c.tone} f-${font} ${who && c.sub ? 'tall' : ''} ${c.soft ? 'soft' : ''}" aria-label="閉じる" tabindex="-1"><span class="veil"></span><span class="band"></span><span class="txt">${who ? `<span class="who">${who.av || ''}${esc(who.name)}</span>` : ''}<span class="mainl" style="font-size:min(${who || c.sub ? 12 : 17}cqh,${(82 / len).toFixed(1)}cqw)">${esc(c.text)}</span>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></button>`;
   const el = o.firstChild; let done = false;
   const end = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 280); if (c.onEnd) try { c.onEnd(); } catch (e) {} };
-  setTimeout(end, c.ms * SPEED());
+  const timer = setTimeout(end, c.ms * SPEED());
+  // 押したら閉じる(「閉じる」のボタンなのに閉じなかった QA5)。後ろの盤へは渡さない
+  el.addEventListener('click', (e) => { e.stopPropagation(); if (done) return; clearTimeout(timer); cutBusy = Math.min(cutBusy, performance.now() + 300); clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); end(); });
+  if (c.soft) cut._soft = end;
 }
 
 // CPU のカーソル(打つ場所へ動かしてから打つ)
@@ -1465,10 +1481,12 @@ function turnCut(a, b) {
     if (isSelfTurn) transientAudio.later(() => { if (view && view.toMove === b.toMove && view.human && !view.outcome) sfxYourTurn(); }, a ? 800 : 1450);
     return;
   }
+  // 手番ごとに交代で、交代の画面が出るゲームは、その画面が「○○に交代」を出すので帯は出さない(毎手、盤の真ん中に出ていた)
+  if (mode === 'pass' && PASS_GATE.has(cur.id)) { if (isSelfTurn) transientAudio.later(() => { if (view && view.toMove === b.toMove && view.human && !view.outcome) sfxYourTurn(); }, a ? 800 : 1450); return; }
   const text = mode === 'pass' ? `${b.seats[b.toMove].name} の番です` : 'あなたの番です';
   turnPending = performance.now() + 6000;
   transientAudio.later(() => {
-    if (view && view.toMove === b.toMove && view.human && !view.outcome) {
+    if (view && view.toMove === b.toMove && view.moves === b.moves && view.human && !view.outcome) {
       cut({ text, tone: 'gold', ms: 900, soft: true, afterAnim: true, _tok: token, onShow: isSelfTurn ? sfxYourTurn : undefined, onEnd: () => { turnPending = 0; } });
     } else turnPending = 0;
   }, a ? 800 : 1450);
@@ -1609,7 +1627,12 @@ async function moveCpuCursor(name, targets, current, f = 1, origin = null) {
 }
 function sfxClick() { if (!S.set.sound || !S.set.hover || !AX || !transientAudio.allowed()) return; try { const t = AX.currentTime, o = transientAudio.track(AX.createOscillator()), g = AX.createGain(); o.type = 'square'; o.frequency.setValueAtTime(2200, t); o.frequency.exponentialRampToValueAtTime(1400, t + 0.012); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035 * S.set.master / 100 * S.set.sfxVol / 100 + 0.0002, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03); o.connect(g); g.connect(AX.destination); o.start(t); o.stop(t + 0.04); } catch (e) {} }
 const hideCursor = () => { const c = $('#cpuCur'); if (c) c.remove(); document.querySelectorAll('.aimring').forEach((e) => e.remove()); };
-const rcurHtml = (id, name, color, turn) => `<div class="rcur ${turn ? 'turn' : ''}" id="${id}" style="--cc:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l15 8.500-6.500 1.800L9.500 20z" fill="${color}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span class="tag"><i>${esc(name[0])}</i>${esc(name)}</span></div>`;
+const SAFE_RCUR_COLOR_RE = /^(?:#[0-9A-Fa-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([0-9.,%\s/]+\)|var\(--[A-Za-z0-9_-]+\)|[A-Za-z]+)$/;
+const rcurHtml = (id, name, color, turn) => {
+  const col = SAFE_RCUR_COLOR_RE.test(String(color || '')) ? color : '#3F78C4';
+  const nm = String(name || 'プレイヤー');
+  return `<div class="rcur ${turn ? 'turn' : ''}" id="${esc(id)}" style="--cc:${col}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l15 8.500-6.500 1.800L9.500 20z" fill="${col}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span class="tag"><i>${esc([...nm][0] || '?')}</i>${esc(nm)}</span></div>`;
+};
 
 // ---------------------------------------------------------------- 成績
 function records() {
@@ -1761,7 +1784,7 @@ function render() {
   const keepPlaySettings = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && !!$('#playsettings');
   document.documentElement.classList.toggle('lite', S.set.look === '軽量');
   document.documentElement.classList.toggle('reduce', !!S.set.reduce);
-  { const z = S.set.scale === '100%' ? 1 : parseInt(S.set.scale, 10) / 100; document.body.style.zoom = z === 1 ? '' : z;
+  { const z = S.set.scale === '100%' ? 1 : parseInt(S.set.scale, 10) / 100; document.body.style.zoom = z === 1 ? '' : z; document.documentElement.classList.toggle('zoomed', z > 1); document.documentElement.style.setProperty('--dvh', z === 1 ? '1dvh' : `calc(1dvh / ${z})`);
     // 拡大した時も、画面からはみ出さないように(モバイル幅ではスクロールを妨げない)
     const mob = isMob();
     document.body.style.height = (z === 1 || mob) ? '' : (100 / z) + 'vh'; document.body.style.width = (z === 1 || mob) ? '' : (100 / z) + 'vw';
@@ -2114,10 +2137,12 @@ function openCrop(src, pos) {
 }
 function cropModal() {
   const C = S.crop, ic = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const safeSrc = typeof C?.src === 'string' && C.src.length < 2000000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(C.src) ? C.src : '';
+  const safeZ = Number.isFinite(Number(C?.z)) ? Math.max(1, Math.min(5, Number(C.z))) : 1;
   return `<div class="modal"><button class="mback" data-cropno aria-label="閉じる"></button><div class="mbox cropbox" role="dialog" aria-label="写真の大きさと位置">
     <div class="mhd"><h3>写真の大きさと位置</h3></div>
-    <div class="cropbody"><div class="cropstage" id="cropStage"><img id="cropImg" src="${C.src}" alt="" draggable="false"><i class="cropring"></i></div>
-      <div class="cropzoom">${ic('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M16.5 16.5L21 21"/>')}<input type="range" id="cropZoom" min="1" max="5" step="0.01" value="${C.z}" aria-label="大きさ">${ic('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16.5 16.5L21 21"/>')}</div></div>
+    <div class="cropbody"><div class="cropstage" id="cropStage"><img id="cropImg" src="${safeSrc}" alt="" draggable="false"><i class="cropring"></i></div>
+      <div class="cropzoom">${ic('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M16.5 16.5L21 21"/>')}<input type="range" id="cropZoom" min="1" max="5" step="0.01" value="${safeZ}" aria-label="大きさ">${ic('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16.5 16.5L21 21"/>')}</div></div>
     <div class="cropops"><button class="btn" data-cropno>やめる</button><button class="btn gold" data-cropok>決める</button></div></div></div>`;
 }
 function cropApply() {

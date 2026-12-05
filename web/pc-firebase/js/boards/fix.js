@@ -121,6 +121,9 @@
     const used = new Set(entered.split(''));
     const label = b.setting && !human && !b.solo && b.secrets[me] >= 0 ? '相手の数を当ててください' : b.setting ? 'あなたの秘密の数を決めてください' : b.solo ? 'CPU が決めた数を当ててください' : human ? '相手の数を当ててください' : `${esc(A.name(turn >= 0 ? turn : 0))} が考えています`;
     const secret = !b.solo && b.secrets[me] >= 0 ? `<div class="hbs"><small>あなたの数</small>${tiles(pad0(b.secrets[me]), 'mine')}</div>` : '';
+    // 決着した後は、両方の秘密の数を見せ、「考えています」と押せない数字のボタンは出さない(QA5)
+    const over = !!A.view.outcome;
+    const reveal = over ? (b.solo ? [0] : [me, 1 - me]).filter((p) => b.secrets[p] >= 0).map((p) => `<div class="hbs"><small>${b.solo ? '答え' : p === me ? 'あなたの数' : esc(A.name(p)) + ' の数'}</small>${tiles(pad0(b.secrets[p]), p === me && !b.solo ? 'mine' : '')}</div>`).join('') : '';
     const full = entered.length === b.digits;
     const padHtml = `<div class="hbpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((d) => `<button data-d="${d}" ${!human || used.has(String(d)) || entered.length >= b.digits ? 'disabled' : ''}>${d}</button>`).join('')}<button data-d="clr" class="clr" ${!human || !entered ? 'disabled' : ''}>取り消し</button><button data-d="ok" class="ok" ${full && human ? '' : 'disabled'}>決定</button></div>`;
     const decide = () => { if (!(entered.length === b.digits && human)) return; const m = parseInt(entered, 10); A.sel = null; A.play(m); };
@@ -129,7 +132,7 @@
     A.key((e) => { if (/^[0-9]$/.test(e.key)) return input(e.key); if (e.key === 'Backspace') return input('del'); if (e.key === 'Enter' && entered.length === b.digits) return input('ok'); if (e.key === 'Delete') return input('clr'); return false; });
     prev.hb = { h: A.handle, n: b.solo ? [(b.guesses[0] || []).length, 0] : [(b.guesses[me] || []).length, (b.guesses[1 - me] || []).length] };
     A.board(`<div class="hb2"><div class="hbleft">${b.solo ? list(0, 'あなたの答え', 0) : list(me, 'あなたの答え', 0) + list(1 - me, '相手の答え', 1)}</div>
-      <div class="hbright">${secret}<div class="hbl">${label}</div><div class="hbentry">${Array.from({ length: b.digits }, (_, i) => `<span class="${entered[i] != null ? 'f' : ''} ${i === entered.length && human ? 'cur' : ''}">${entered[i] ?? ''}</span>`).join('')}</div>${padHtml}</div></div>`, (d) => { if (d.d != null) input(d.d); });
+      <div class="hbright">${over ? reveal : `${secret}<div class="hbl">${label}</div><div class="hbentry">${Array.from({ length: b.digits }, (_, i) => `<span class="${entered[i] != null ? 'f' : ''} ${i === entered.length && human ? 'cur' : ''}">${entered[i] ?? ''}</span>`).join('')}</div>${padHtml}`}</div></div>`, (d) => { if (d.d != null) input(d.d); });
     requestAnimationFrame(() => document.querySelectorAll('.hbrows').forEach((e) => (e.scrollTop = e.scrollHeight)));
   }
 
