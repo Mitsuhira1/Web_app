@@ -35,9 +35,9 @@ const miniCard=(x,y,c,rot=0)=>`<g transform="rotate(${rot} ${x+7} ${y+10})"><rec
 function v1(){
   const skip=(ci)=>base(ci,`<circle cx="30" cy="54" r="5" fill="${INK}"/><path d="M15 56Q30 22 45 56" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/><path d="M40 52L46 58L48 50" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`);
   const rev=(ci)=>base(ci,`<path d="M40 38A11 11 0 1 0 41 50" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M35 34L41 38L36 44" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`);
-  const d2=(ci)=>base(ci,miniCard(19,32,COL[ci],-10)+miniCard(27,36,COL[ci],8)+T(30,66,11,'+2',INK));
+  const d2=(ci)=>base(ci,miniCard(19,26,COL[ci],-10)+miniCard(27,29,COL[ci],8)+T(30,63,11,'+2',INK));
   const wild=dark(four(30,43.5,8,6),'');
-  const d4=dark([0,1,2,3].map(i=>miniCard(14.5+i*5,31+(i%2)*2,COL[i],-12+i*8)).join('')+T(30,66,11,'+4',INK));
+  const d4=dark([0,1,2,3].map(i=>miniCard(14.5+i*5,26+(i%2)*2,COL[i],-12+i*8)).join('')+T(30,63,11,'+4',INK));
   const back=W(`<rect x="3" y="3" width="54" height="81" rx="4.5" fill="${INK}"/>${four(30,30,9,6)}${T(30,66,10,'Oh,No!',CREAM)}`);
   return [num(0,3),num(3,7),'gap',[skip(0),'スキップ'],[rev(1),'リバース'],[d2(2),'+2'],[wild,'ワイルド'],[d4,'+4'],[back,'裏']];
 }
