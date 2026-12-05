@@ -8164,13 +8164,41 @@ function ConnectFour$brain$lambda(rules, s, seat, level, rng, budget) {
       tmp = ConnectFour_getInstance().bi_1.jv().xt(s, seat, 4, budget, rng, 10);
       break;
     case 2:
-      tmp = ConnectFour_getInstance().bi_1.jv().xt(s, seat, 7, budget, rng, 4);
+      tmp = ConnectFour$hardPick(rules, s, seat, legal, budget, rng);
       break;
     default:
       noWhenBranchMatchedException();
       break;
   }
   return tmp;
+}
+// 上級: 勝てる手はすぐ打つ。相手の次の一手での勝ちを許す手は、ほかに手がある限り選ばない(QA PC-CPU-02。Kotlin の ConnectFour.kt にも同じ物)
+function ConnectFour$hardPick(rules, s, seat, legal, budget, rng) {
+  var i, k;
+  for (i = 0; i < legal.length; i++)
+    if (rules.ws(s, legal[i]).d15_1 === seat)
+      return legal[i];
+  var safe = [];
+  for (i = 0; i < legal.length; i++) {
+    var t = rules.ws(s, legal[i]);
+    var om = rules.ps(t);
+    var ok = true;
+    for (k = 0; k < om.length; k++)
+      if (rules.ws(t, om[k]).d15_1 === (1 - seat | 0)) {
+        ok = false;
+        break;
+      }
+    if (ok)
+      safe.push(legal[i]);
+  }
+  var m = ConnectFour_getInstance().bi_1.jv().xt(s, seat, 7, budget, rng, 4);
+  if (safe.length === 0 || safe.indexOf(m) >= 0)
+    return m;
+  var order = [3, 2, 4, 1, 5, 0, 6];
+  for (k = 0; k < order.length; k++)
+    if (safe.indexOf(order[k]) >= 0)
+      return order[k];
+  return m;
 }
 function ConnectFour$def$lambda(it) {
   return ConnectFour_getInstance();
@@ -11896,6 +11924,10 @@ function Gomoku$Companion$brain$lambda(rules, s, seat, level, rng, budget) {
       tmp_0 = tmp_3;
       break;
     case 2:
+      // 上級: 自分が五にできる所があれば、評価より先にそこへ打つ(QA CPU-01。Kotlin の Gomoku.kt にも同じ物)
+      var myFive = Companion_getInstance_11().x1a(s.j1a_1, seat + 1 | 0, g.r1a_1);
+      if (!myFive.q())
+        return myFive.p(0);
       if (scored.p(0).qc_1 >= 1000000)
         return scored.p(0).pc_1;
       var me = seat + 1 | 0;

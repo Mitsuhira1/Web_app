@@ -231,7 +231,8 @@ export const WAR_SPEC = {
           } else if (winCond === 'rounds26' && (nextDecks[0].length === 0 || nextDecks[1].length === 0)) {
             const w0 = nextWon[0].length, w1 = nextWon[1].length;
             winner = w0 > w1 ? 0 : w1 > w0 ? 1 : -1;
-            reason = w0 === w1 ? `獲得 ${w0}枚対${w1}枚で引き分け` : `獲得 ${w0}枚対${w1}枚`;
+            // 何戦で山が尽きたかを書く(QA PC-WAR-03: 26 戦より前に終わった理由が分からなかった)
+            reason = `山札が尽きて${battles}戦で終了。` + (w0 === w1 ? `獲得 ${w0}枚対${w1}枚で引き分け` : `獲得 ${w0}枚対${w1}枚`);
           } else if (battles >= 300) {
             // 無限ループ防止
             winner = c0 > c1 ? 0 : c1 > c0 ? 1 : -1;
@@ -241,7 +242,7 @@ export const WAR_SPEC = {
           // 1周勝負で、戦争の途中で山札が尽きた(次に引く人の山札が無い): 決着していない戦争の札は数えず、獲得した札で決める
           const w0 = nextWon[0].length, w1 = nextWon[1].length;
           winner = w0 > w1 ? 0 : w1 > w0 ? 1 : -1;
-          reason = `獲得 ${w0}枚対${w1}枚(決着していない戦争の札 ${nextPot.length} 枚は数えない)`;
+          reason = `山札が尽きて${battles}戦で終了。獲得 ${w0}枚対${w1}枚(決着していない戦争の札 ${nextPot.length} 枚は数えない)`;
         } else if (nextDecks[nextTurn].length === 0 && nextWon[nextTurn].length === 0) {
           // 戦争中に札切れ(全取り)
           winner = 1 - nextTurn;

@@ -28,7 +28,8 @@ const groupCards=(a,w,gap=5)=>row(a.map(c=>card(c,w)),gap);
 const boards = {};
 boards.war = (b,A) => {
   const body = [
-    labelAt(450,84,'第'+Math.max(1,b.battles)+'戦'),
+    // 出している途中の勝負(片方だけ出した・戦争の途中)は、次の戦の番号にする(QA PC-WAR-02: 第2戦の札を出しても「第1戦」のままだった)
+    labelAt(450,84,'第'+Math.max(1,b.battles+(b.war||(!!b.faceUp[0])!==(!!b.faceUp[1])?1:0))+'戦'),
     at(450,266,'<span class="versus">対</span>')
   ];
   for (const offset of [0,1]) {
@@ -113,8 +114,19 @@ boards.oldmaid = (b,A) => {
   return table(seatAt(A,450,99,b.target,cards)+fan+ownHand,'rect');
 };
 
+let heartsPrev=null;
 boards.hearts = (b,A) => {
   const coords=[[450,323],[345,236],[450,158],[555,236]];
+  // シュート・ザ・ムーンの精算は「今回」の点(取った点)からは分からないので、局が終わった時にカットインで知らせる(QA PC-HEARTS-02)
+  const hp=heartsPrev&&heartsPrev.h===A.handle?heartsPrev:null;
+  if(hp&&A.view.moves>hp.moves&&b.totalScores.some((v,i)=>v!==hp.total[i])){
+    const d=b.totalScores.map((v,i)=>v-hp.total[i]),sum=d.reduce((a,v)=>a+v,0);
+    if(sum!==26&&sum!==16){
+      const mi=d.indexOf(Math.min(...d));
+      A.cut({who:{name:A.name(mi)},text:'シュート・ザ・ムーン',sub:sum>26?'ほかの3人に +26点':'自分の点から −26点',tone:'dark',ms:2400,afterAnim:true});
+    }
+  }
+  heartsPrev={h:A.handle,moves:A.view.moves,total:b.totalScores.slice()};
   let html='';
   [[160,229],[450,69],[740,229]].forEach(([x,y],i)=>{
     const s=relSeat(b,A,i+1);
@@ -134,9 +146,13 @@ boards.hearts = (b,A) => {
   }
   html+=at(450,407,lab(passing?'手札交換':'第'+b.trickNo+'トリック'));
   const w=handWidth(63,b.myHand.length,5);
-  html+=at(450,489,row(b.myHand.map(c=>move(A,c.id,
-    card(c,w,b.myPassPicks.includes(c.id)?'hi':A.canPlay&&!A.legal.has(c.id)?'muted':'','hearts-hand-'+c.id),
-    c.t+(passing?'を選ぶ':'を出す'))),5));
+  // 交換の札を 3 枚選んだ後は、ほかの札は押せない(押しても何も変わらないのに手数と時計だけ進んだ。QA PC-HEARTS-01)。選んだ札を押すと外せる
+  const full=passing&&b.myPassPicks.length>=3;
+  html+=at(450,489,row(b.myHand.map(c=>{
+    const picked=b.myPassPicks.includes(c.id),off=full&&!picked;
+    const face=card(c,w,picked?'hi':(A.canPlay&&!A.legal.has(c.id))||off?'muted':'','hearts-hand-'+c.id);
+    return off?control(face,'',c.t,false):move(A,c.id,face,c.t+(passing?(picked?'を外す':'を選ぶ'):'を出す'));
+  }),5));
   return table(html,'handtable');
 };
 
@@ -165,7 +181,7 @@ boards.ginrummy = (b,A) => {
     if (!A.reduce) A.cut({ who: { name: A.name(lr.roundWinner) }, text: typeName+'!', tone: 'gold', font: 'mo', ms: 1700 });
     // 結果は「次のラウンドへ」を押すまで残す(QA 2026-12-04: 数秒で次のラウンドが始まり、CPU の手札も見えず検算できなかった)
     const hands=(lr.hands||[]).map((h,p)=>`<div class="ginres-row"><b>${esc(A.name(p))}${p===lr.knocker?'<small>ノック</small>':''}</b><span class="ginres-cards">${h.melds.map(m=>`<span class="ginres-meld">${m.map(c=>card(c,34)).join('')}</span>`).join('')}${h.dead.length?`<span class="ginres-dead">${h.dead.map(c=>card(c,34)).join('')}</span>`:''}</span><em>${p===lr.knocker?lr.kDw:lr.dDw}点</em></div>`).join('');
-    const ginSheet=()=>A.sheet(`<h2>${lr.roundNo?lr.roundNo+'ラウンド目・':''}${typeName}　${esc(A.name(lr.roundWinner))} +${lr.pts}点</h2>${lr.type!=='knock'?`<p>${typeName}のボーナス 25点を含む</p>`:''}<div class="ginres">${hands}</div><div class="btns"><button class="btn gold" id="ginNext">${last?'試合の結果へ':'次のラウンドへ'}</button></div>`,(box)=>{const ok=box.querySelector('#ginNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>ok.focus(),0);}});
+    const ginSheet=()=>A.sheet(`<h2>${lr.roundNo?lr.roundNo+'ラウンド目・':''}${typeName}　${esc(A.name(lr.roundWinner))} +${lr.pts}点</h2>${lr.type!=='knock'?`<p>${typeName}のボーナス 25点を含む</p>`:''}<div class="ginres">${hands}</div><div class="btns"><button class="btn gold" id="ginNext">${last?'試合の結果へ':'次のラウンドへ'}</button></div>`,(box)=>{const ok=box.querySelector('#ginNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>{ok.focus({preventScroll:true}); for(let e=box;e&&e!==document.body;e=e.parentElement) e.scrollTop=0;},0);}});
     setTimeout(ginSheet,A.reduce?0:1400*A.speed);
     A.anim(1500);
     A.sfx('CARD_FLIP', 60);
@@ -424,6 +440,14 @@ boards.pegsolitaire = (b,A) =>{
  }).join('');
  return at(450,274,`<div class="peg-board"><div class="peg-inner">${holes}</div></div>`);
 };
+// ラミーキューブの「戻す」「引く」の後に並ぶボタン(新しい組・手牌に戻す・ターン確定)
+function rmRest(b,A) {
+  const a=[];
+  if(b.selected) a.push([599,'新しい組']);
+  if(A.legal.has(600)) a.push([600,'手牌に戻す']);
+  a.push([1,'ターン確定']);
+  return a.map(([m,label])=>({label,move:m,enabled:A.canPlay&&A.legal.has(m)}));
+}
 function seatDetail(b,i) {
   switch(b.kind){
     case 'war': return '持ち札 '+b.totalCounts[i]+'枚';
@@ -473,7 +497,12 @@ function actionList(b,A) {
     case 'goita': if(b.phase==='block') actions=[[99,'パス']]; break;
     case 'geister': actions=b.phase==='setup'?[[99,'配置決定']]:[...A.legal].filter(m=>m>=2000).map(m=>[m,'脱出']); break;
     case 'rummikub':
-      actions=[[2,'戻す'],[0,'山から引く']];
+      {
+        // 山が無い時は引けずにパスになる(QA PC-RUMMI-01)。場に出しかけの牌がある時は、戻すことを名前で示し、押したら確かめる(QA PC-RUMMI-03)
+        const editing=(b.newlyPlayed||[]).length>0, draw=b.poolCount>0?'山から引く':'パス';
+        actions=[[2,'戻す'],[0,editing?'戻して'+draw:draw]];
+        if(editing) return actions.map(([m,label])=>({label,move:m,enabled:A.canPlay&&A.legal.has(m),fn:m!==0?null:()=>A.sheet(`<h2>出した牌を手牌に戻して、${b.poolCount>0?'山から1枚引きますか':'パスしますか'}</h2><div class="btns"><button class="btn" id="rmNo">やめる</button><button class="btn gold" id="rmYes">${draw}</button></div>`,(box)=>{box.querySelector('#rmNo').onclick=()=>A.closeSheet();box.querySelector('#rmYes').onclick=()=>{A.closeSheet();(A.playSoon||A.play)(0);};setTimeout(()=>box.querySelector('#rmNo').focus(),0);})})).concat(rmRest(b,A));
+      }
       if(b.selected) actions.push([599,'新しい組']);
       if(A.legal.has(600)) actions.push([600,'手牌に戻す']);
       actions.push([1,'ターン確定']);
@@ -747,7 +776,7 @@ window.TWELVE_AIM = (b,mv,seat,q,button) => {
     case 'rummikub':
       if (mv>=2000) return [move(mv)];
       if (mv>=500 && mv<599) return [q(`[data-rummi-set="${mv-500}"]`)];
-      return mv===0 || mv===1 ? [button(mv===0?/山から引く/:/ターン確定/)] : [];
+      return mv===0 || mv===1 ? [button(mv===0?/山から引く|パス/:/ターン確定/)] : [];
     default: return window.NINE_AIM ? window.NINE_AIM(b,mv,seat,q,button) : [];
   }
 };

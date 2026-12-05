@@ -83,14 +83,19 @@
       app.innerHTML = '<div style="max-width:520px;margin:12vh auto;padding:24px;border-radius:14px;background:#FFFDF8;color:#2A1A08;font:15px/1.7 sans-serif;box-shadow:0 6px 24px #0004">'
         + '<b style="font-size:18px">画面を開けませんでした</b><p style="margin:8px 0;white-space:pre-wrap;word-break:break-all;color:#7a3a2a">' + msg + '</p>'
         + '<p style="margin:8px 0">古い保存ファイルが残っている時に起きることがあります。下のボタンで読み込み直してください。</p>'
+        + '<button id="bootRetry" style="font:inherit;padding:8px 16px;margin:0 8px 8px 0;border-radius:10px;border:1px solid #4a2e1c;background:#fff;color:#4a2e1c;cursor:pointer">もう一度読み込む</button>'
         + '<button id="bootReset" style="font:inherit;padding:8px 16px;border-radius:10px;border:0;background:#4a2e1c;color:#fff;cursor:pointer">保存ファイルを消して読み込み直す</button></div>';
+      // 保存ファイル(オフライン用)を消さずに読み込み直す(QA BOOT-01: 一時的な配信の失敗ならこれで戻る)
+      document.getElementById('bootRetry').onclick = function () { location.reload(); };
+      // 消すのはこのゲーム(あそび箱 PC 版)の保存ファイルと登録だけ。同じホストのほかのアプリには触れない(QA BOOT-02)。対局の保存(localStorage)は消さない
       document.getElementById('bootReset').onclick = function () {
-        try { sessionStorage.clear(); } catch (e) {}
+        try { Object.keys(sessionStorage).forEach(function (k) { if (/^asobi/.test(k)) sessionStorage.removeItem(k); }); } catch (e) {}
         var done = function () { location.reload(); };
+        var scope = new URL('./', location.href).href;
         try {
           Promise.all([
-            window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : 0,
-            navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : 0
+            window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^asobipcfb-/.test(k); }).map(function (k) { return caches.delete(k); })); }) : 0,
+            navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.filter(function (r) { return r.scope === scope; }).map(function (r) { return r.unregister(); })); }) : 0
           ]).then(done, done);
         } catch (e) { done(); }
       };

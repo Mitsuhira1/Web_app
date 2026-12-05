@@ -155,7 +155,11 @@
     A.strip(Array.from({ length: b.players }, (_, k) => `<div class="pl${turn === k && !over ? ' turn' : ''}">${k === me ? A.face(24) : `<span class="dot face">${esc(A.name(k)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(k))}</span><span class="nt">合計</span></span><span class="num">${tot(k)}</span></div>`).join(''));
     const old = prev.ya && prev.ya.h === A.handle ? prev.ya : null;
     const rolled = b.rollsLeft < 3, mine = A.view.human && !over;
-    if (!old || old.turn !== b.turn || !rolled) {
+    // 残すサイコロは、読み込み直し・「続きから」でも同じ対局・同じ手なら戻す(QA PC-YACHT-01: 再開するとキープが消え、残したはずの目まで振り直した)
+    const rec = typeof lastRecord === 'string' ? lastRecord : '';
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('asobi-ykeep') || 'null'); } catch (e) {}
+    if (!old && rolled && mine && !A.isOnline && saved && rec && saved.r === rec) yKeep = saved.k | 0;
+    else if (!old || old.turn !== b.turn || !rolled) {
       yKeep = 0;
       if (A.isOnline && mine && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, 0);
     }
@@ -188,7 +192,7 @@
     const rows = YN.map((nm, cat) => {
       // 出目と候補の点が見えるまでは、欄を押せない(QA 2026-12-04: 回っている間に押して 0 点で確定できた)
       const can = canCat(cat) && !shaking;
-      const row = `<tr class="yrow${can ? ' can' : ''}"${can ? ` data-cat="${cat}"` : ''}><th>${nm}</th>${Array.from({ length: b.players }, (_, k) => cell(k, cat)).join('')}</tr>`;
+      const row = `<tr class="yrow${can ? ' can' : ''}"${can ? ` data-cat="${cat}"` : ''}><th>${can ? `<button type="button" class="ycat" data-cat="${cat}" aria-label="${nm}に書き込む">${nm}</button>` : nm}</th>${Array.from({ length: b.players }, (_, k) => cell(k, cat)).join('')}</tr>`;
       if (cat !== 5) return row;
       const bonusRow = `<tr class="bonus"><th>小計 / ボーナス</th>${Array.from({ length: b.players }, (_, k) => {
         const t = b.sheets[k].slice(0, 6).reduce((a, c) => a + Math.max(c, 0), 0);
@@ -219,7 +223,7 @@
       </div></div>
       <div class="ysheet"><table><thead><tr><th>役</th>${head}</tr></thead><tbody>${rows}<tr class="total"><th>合計</th>${Array.from({ length: b.players }, (_, k) => `<td class="ys">${tot(k)}</td>`).join('')}</tr></tbody></table></div></div>`, (d) => {
       if (d.roll != null) { if (canRoll) { yRolling = true; const rb = document.querySelector('.yroll'); if (rb) rb.disabled = true; prev.yaSent = rolled ? mask : 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, mask); A.play(rollMove); } return; }
-      if (d.die != null && mine && rolled) { yKeep = mask ^ (1 << +d.die); if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
+      if (d.die != null && mine && rolled) { yKeep = mask ^ (1 << +d.die); try { if (rec && !A.isOnline) localStorage.setItem('asobi-ykeep', JSON.stringify({ r: rec, k: yKeep })); } catch (e) {} if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
       if (d.cat != null && mine && rolled && legal.has(100 + +d.cat) && performance.now() >= yRollUntil && !yRolling) { yKeep = 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, 0); A.play(100 + +d.cat); }
     });
     if (rolledNow) {

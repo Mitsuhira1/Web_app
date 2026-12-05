@@ -228,6 +228,7 @@
     // 盤の下のボタンは置かない(やめる=右の「降参」、組札へ=ダブルクリック、配る=山札をタップ)
     A.acts([]);
   }
+  let spiDealAt = 0, spiStuck = '';
   function solDrag(A, legal, enc) {
     A.drag({
       src: '[data-src]',
@@ -277,7 +278,8 @@
     };
     const autoMove = (src, n) => { const d = bestDest(src, n); if (d != null) { A.sel = null; A.play(enc(src, n, d)); return true; } return false; };
     A.board(`<div class="felt-table sol spider"${solWStyle(10)}><div class="soltop">${stock}<span class="grow"></span>${done}</div><div class="soltab">${piles}</div></div>`, (d, el) => {
-      if (d.draw != null) { if (canDeal) { A.sel = null; A.play(seat * SEAT); } return; }
+      // 前の 10 枚が配り終わるまでは、次の配札をしない(QA PC-SPI-02: 続けて押すと 50→40→30 枚と 2 回配られた)
+      if (d.draw != null) { if (canDeal && performance.now() - spiDealAt > 400 && !(typeof animUntil !== 'undefined' && performance.now() < animUntil)) { spiDealAt = performance.now(); A.sel = null; A.play(seat * SEAT); } return; }
       if (d.src != null) {
         const src = +d.src, n = +d.n;
         if (sel && sel.src === src && (sel.n === n || solQuickAgain())) { if (autoMove(sel.src, sel.n)) return; A.sel = null; return A.redraw(); }
@@ -290,6 +292,11 @@
       if (d.dest != null && sel) { const m = enc(sel.src, sel.n, +d.dest); A.sel = null; if (legal.has(m)) return A.play(m); return A.redraw(); }
     });
     watchSolitaire();
+    // 山札も動かせる札も無くなったら、そのことを知らせる(QA PC-SPI-03: 「あなたの番です」のままで、詰んだのか分からなかった)
+    if (A.view.human && !A.view.outcome && ![...legal].some((m) => Math.floor(m / SEAT) === seat)) {
+      const key = A.handle + ':' + A.view.moves;
+      if (spiStuck !== key) { spiStuck = key; A.cut({ text: '動かせる札がありません', sub: '右の「降参」で終わりにできます', tone: 'dark', ms: 2200, afterAnim: true }); }
+    }
     solSlide(A, snap, { deal: b.last === 0, reveal: b.last !== 0 });
     // そろった 13 枚は、列から組札の置き場へ飛ばす
     if (!A.reduce && snap.cid.size) {
@@ -508,9 +515,13 @@
       { label: 'パス', move: PASS, enabled: legal.has(PASS) },
       { label: 'ロン', move: RON, enabled: legal.has(RON) },
       { label: 'ツモ', move: TSUMO, enabled: legal.has(TSUMO) },
+      // 局の結果の窓を閉じても(Esc・外を押す)、次へ進むボタンを盤の下に残す(QA MJ-02)
+      { label: b.result && b.result.end ? '試合結果へ' : '次の局', move: NEXT, enabled: b.phase === 2 && legal.has(NEXT) },
       { label: '打牌', move: discard, enabled: myTurn && discard >= 0 && legal.has(discard) },
     ].filter((x, i, l) => x.enabled || i === l.length - 1));
-    if (b.phase === 2 && b.result && A.view.human && !A.sheetOpen()) {
+    // 手番ごとに交代で次の人に渡す時は、受け取ってから結果の窓を出す(QA MJ-01: 先に出た「試合結果へ」は押しても進まず、受け取った後にもう一度押す必要があった)
+    const handing = (typeof passWait !== 'undefined' && passWait) || (typeof passGateOn === 'function' && passGateOn());
+    if (b.phase === 2 && b.result && A.view.human && !A.sheetOpen() && !handing && legal.has(NEXT)) {
       const r = b.result;
       A.sheet(`<h2>${E(r.label)}</h2><div class="mjres">${[0, 1, 2, 3].map((p) => `<div class="${r.winners.includes(p) ? 'win' : ''}">${E(A.name(p))}<span class="num">${r.deltas[p] > 0 ? '+' : ''}${r.deltas[p]} → ${b.points[p].toLocaleString()}</span></div>`).join('')}
         ${r.tenpai.length ? `<p>テンパイ: ${r.tenpai.map((p) => E(A.name(p))).join('・')}</p>` : !r.winners.length && /流局/.test(r.label) && !/途中|九種|四風|四開|四家/.test(r.label) ? '<p>全員ノーテン</p>' : ''}

@@ -11,7 +11,14 @@
     if (flipping) {
       tags([old0.filter((v) => v === 1).length, old0.filter((v) => v === 2).length]);
       const mv = A.view.moves, hd = A.handle;
-      setTimeout(() => { if (typeof view !== 'undefined' && view && view.moves === mv && typeof h !== 'undefined' && h === hd) tags([b.black, b.white]); }, 650 * (A.speed || 1));
+      const upd = () => { if (typeof view !== 'undefined' && view && view.moves === mv && typeof h !== 'undefined' && h === hd) tags([b.black, b.white]); };
+      // 決まった時間ではなく、画面の裏返しが本当に終わった時に数を変える(QA REV-01: 「速い」や設定で止めた時に数だけ先に変わった)
+      setTimeout(() => {
+        const st = [...document.querySelectorAll('#boardwrap .stone.flip, #boardwrap .stone.drop')];
+        const an = st.flatMap((e) => (e.getAnimations ? e.getAnimations() : []));
+        if (!an.length) return void setTimeout(upd, 650 * (A.speed || 1));
+        Promise.all(an.map((a) => a.finished.catch(() => {}))).then(upd);
+      }, 0);
     } else tags([b.black, b.white]);
     const hints = new Set(A.view.human && A.hints ? A.view.legal : []);
     const can = new Set(A.view.human ? A.view.legal : []);

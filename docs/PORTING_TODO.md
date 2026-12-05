@@ -6,6 +6,11 @@
 
 ---
 
+## 2026-12-05 ほかの AI の試験「あそび箱59」80 件(Claude、pc-firebase。規則は不変)
+- **CPU(規則ではない)**: 五目ならべ上級は自分の五を最優先、コネクトフォー上級は勝ち手→相手の即勝ちを許さない手。`Gomoku.kt`・`ConnectFour.kt` は直した。Kotlin から作る版(Android・exe)は作り直しが要る。**`web/pc-firebase/core/asobi-pc-core.mjs` は直接直してあるので、Kotlin から作り直す時に上書きされても同じになる**(ほかの直接の直し=大富豪の `dfEx` は今まで通り要注意)。
+- 結果の文だけ変えた(勝ち方は同じ): `core/games/rummikub.mjs`(同点は先の席と書く)、`core/games/war.mjs`(山が尽きた戦数)。
+- 画面: 保存の読み直し(`state.js`)、中断の確認、Enter 長押し、カットインの列、「○○の番です」で盤を止めない、続けて押した時の受け付け、ソリティア・ブロックスの押した物、チェスのドラッグ、リバーシの数、マインスイーパーの拡大、ハーツ・ラミーキューブ・インカ・戦争・ヨット・スパイダーの表示、`sw.js` の 404/5xx の扱い。
+
 ## 2026-12-03〜05 セキュリティ修正・BAN追加・Firebase Rules・CSP（Antigravity、pc-firebase。見た目・演出・規則は不変）
 - 詳細: `docs/SECURITY_AUDIT_FIX_REPORT_20261203.md`・`web/pc-firebase/database.rules.json`。
 - **他版（exe・Android・スマホ版・旧版）で同じコードや Firebase 通信を使う場合は必ず移植すること**:

@@ -134,6 +134,8 @@ class Gomoku(val exact: Boolean) : Rules<GomokuState> {
                     else softPick(rng, scored.take(6), 0.25) { kotlin.math.ln(it.second + 1.0) }.first
                 }
                 Level.HARD -> {
+                    // 自分が五にできる所があれば、評価より先にそこへ打つ(相手の五を止める手が上に来ることがあった)
+                    fivePoints(s.cells, seat + 1, g.exact).firstOrNull()?.let { return@Brain it }
                     if (scored[0].second >= 1_000_000) return@Brain scored[0].first
                     val me = seat + 1
                     val opp = 2 - seat

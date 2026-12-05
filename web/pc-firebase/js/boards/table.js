@@ -439,7 +439,7 @@
         const canNext = human && A.view.legal.includes(2);
         setTimeout(() => A.sheet(`<h2>${t.round + 1}局目の結果</h2><p>${esc(txt)}</p><div class="rscore num">${[me, opp].map((i) => `<span>${esc(A.name(i))} <b>${t.pts[i]}文</b></span>`).join('')}</div><div class="btns"><button class="btn gold" id="hanaNext">次の局へ</button></div>`, (box) => {
           const ok = box.querySelector('#hanaNext'); if (!ok) return; setTimeout(() => ok.focus(), 0);
-          ok.onclick = () => { A.closeSheet(); const v = typeof view !== 'undefined' ? view : null; if (canNext && v && v.human && v.board && v.board.tbl && v.board.tbl.phase === 3 && v.board.tbl.round === t.round && v.legal.includes(2)) A.play(2); };
+          ok.onclick = () => { A.closeSheet(); const v = typeof view !== 'undefined' ? view : null; if (v && v.human && v.board && v.board.tbl && v.board.tbl.phase === 3 && v.board.tbl.round === t.round && v.legal.includes(2)) A.play(2); };
         }), 0);
       }
     }
@@ -489,7 +489,6 @@
   function holdemResult(t, A) {
     if (t.g !== 'holdem' || t.street < 4 || !t.payouts || !t.payouts.length) return;
     const key = A.handle + ':' + t.round; if (hdSeen.has(key)) return; hdSeen.add(key);
-    const canNext = A.view.human && A.view.legal.includes(3);
     const rows = t.cards.map((cs, p) => {
       const folded = t.fold.includes(p), open = cs.every((c) => c >= 0), win = t.payouts[p] > 0;
       const name = open && !folded && t.board.length === 5 ? HR[best5(cs.concat(t.board))] : '';
@@ -497,7 +496,7 @@
     }).join('');
     setTimeout(() => A.sheet(`<h2>${t.round + 1}手目の結果</h2><div class="pkr hdboard">${t.board.map((c) => pc(c, 'mini')).join('')}</div><ul class="pkres hd">${rows}</ul><div class="btns"><button class="btn gold" id="hdNext">次の手へ</button></div>`, (box) => {
       const ok = box.querySelector('#hdNext'); if (!ok) return; setTimeout(() => ok.focus(), 0);
-      ok.onclick = () => { A.closeSheet(); const v = typeof view !== 'undefined' ? view : null; if (canNext && v && v.human && v.board && v.board.tbl && v.board.tbl.street >= 4 && v.board.tbl.round === t.round && v.legal.includes(3)) A.play(3); };
+      ok.onclick = () => { A.closeSheet(); const v = typeof view !== 'undefined' ? view : null; if (v && v.human && v.board && v.board.tbl && v.board.tbl.street >= 4 && v.board.tbl.round === t.round && v.legal.includes(3)) A.play(3); };
     }), 0);
   }
 

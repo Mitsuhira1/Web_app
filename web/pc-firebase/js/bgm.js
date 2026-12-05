@@ -177,6 +177,8 @@ bgs.innerHTML=`${[['prev','前の曲'],['toggle','再生'],['next','次の曲'],
   <button data-bg="mute" id="bgMute" title="消音" aria-label="消音">${ic('spk')}</button><input type="range" id="bgVol" min="0" max="100" value="60" aria-label="BGMの音量">`;
 function setVol(v){ S.vol=v/100; S.mute=false; if(BG&&!PL.paused) BG.g.gain.value=gv(); const a=$('#volIn'), b=$('#bgVol'); if(a) a.value=v; b.value=v; $('#bgMute').innerHTML=ic('spk'); }
 $('#bgVol').addEventListener('input',e=>setVol(+e.target.value));
+// 下の BGM の欄で変えた音量も保存する(QA PC-AUDIO-01: 読み込み直すと元の音量に戻った)
+$('#bgVol').addEventListener('change',()=>saveSet());
 bgs.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) bgAct(b.dataset.bg); });
 $('#bgSeek').addEventListener('input',e=>{ bgSeeking=true; if(BG) $('#bgTime').textContent=`${mmss(e.target.value/1000*BG.dur)} / ${mmss(BG.dur)}`; });
 $('#bgSeek').addEventListener('change',e=>{ bgSeeking=false; if(!BG)return; const p=e.target.value/1000*BG.dur; if(PL.paused) PL.pp=p; else bgSeek(p); });

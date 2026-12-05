@@ -573,7 +573,16 @@ const wolfGame = (() => {
       }).catch(error=>console.warn('[Wolf] animation',error));
     }
   }
+  let lastTick = Date.now();
   setInterval(() => {
+    const now = Date.now(), dt = now - lastTick; lastTick = now;
+    // ひとりで遊ぶ時は、設定・ルール・役職の一覧などを開いている間、残り時間と CPU の話し合いを止める(QA PC-WOLF-01)
+    if (host && host.state && !host.state.online && S.screen==='wolfPlay' && typeof modalPause==='function' && modalPause()) {
+      if (host.state.deadline) host.state.deadline += dt;
+      if (host.cpuAt) host.cpuAt += dt;
+      if (snapshot && snapshot !== host.state && snapshot.deadline) snapshot.deadline += dt;
+      return;
+    }
     if (host) {
       if (advance(Date.now())) applyHost();
       if (host.dirty && !(Date.now()<host.retryAt)) publish();

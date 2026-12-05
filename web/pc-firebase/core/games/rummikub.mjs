@@ -288,7 +288,9 @@ function makeRummikubRules(opts, rng) {
           const totals = racks.map((r) => r.reduce((acc, id) => acc + tilePenalty(id, jokerPenalty), 0));
           let best = 0;
           for (let i = 1; i < players; i++) if (totals[i] < totals[best]) best = i;
-          return finishTurn(s.turn, passes, act, best, '山札切れ・全員パス（手牌の合計点が最少で勝利）');
+          // 同じ最少点が何人もいる時は、先の席の人の勝ち(勝ち方は変えず、理由に書く。QA PC-RUMMI-02)
+          const tie = totals.filter((t) => t === totals[best]).length > 1;
+          return finishTurn(s.turn, passes, act, best, tie ? '山札切れ・全員パス（手牌の合計点が最少で勝利。同点は先の席）' : '山札切れ・全員パス（手牌の合計点が最少で勝利）');
         }
         return finishTurn((s.turn + 1) % players, passes, act);
       }

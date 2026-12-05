@@ -413,9 +413,12 @@
     if (a === 'tabNext') return handleBumper(1);
     if (a === 'settings') {
       if ($('#sheetwrap')) { closeSheet(); return; }
+      // ルールなどの窓を開いている時は、その窓を閉じるだけ。対局中に全体の設定へ移って対局が消えないように(QA PC-KEY-05)
+      if (S.modal) { if (typeof goBack === 'function') goBack(); return; }
       const scope = getScope();
       const playSet = scope.querySelector('[data-playsettings], [data-slide-settings], [data-bunyo-settings], [data-pakuris-settings], [data-mine-settings]');
       if (playSet && !$('.modal')) { triggerClick(playSet); return; }
+      if (PLAY_SCREENS.includes(S.screen)) return; // 対局中は対局の設定だけ(歯車が無い画面では何もしない)
       if (S.screen === 'settings') { go('menu'); return; }
       go('settings');
       return;
@@ -448,7 +451,8 @@
     }
     if (g === 'quoridor') {
       const idx = mySeatIdx();
-      const pawn = idx >= 0 ? document.querySelector(`#boardwrap [data-qpawn="${idx}"]`) : null;
+      // 通信でない対局(ひとり・同じPC)では席の番号が取れないので、盤の「自分の駒」の印で探す(QA PC-KEY-08)
+      const pawn = (idx >= 0 ? document.querySelector(`#boardwrap [data-qpawn="${idx}"]`) : null) || document.querySelector('#boardwrap .qd-pawn.me[data-qpawn]');
       if (a === 'move') { dispatchOn(pawn, 'click'); return; }
       if (a === 'wallmode') {
         const canWall = [...document.querySelectorAll('#acts button')].some((x) => !x.disabled && x.textContent.includes('壁を置く'));
@@ -470,6 +474,8 @@
     if (g === 'mine') {
       const cell = mineCellTarget();
       if (!cell) return;
+      // 周りを開くは、旗モードでも開く(クリックにすると旗モードでは旗になった。QA PC-MINE-04)
+      if (a === 'chord' && S.screen === 'minePlay' && cell.dataset.mineCell != null) { if (/^[1-8]$/.test(cell.dataset.code || '')) minesGame.chord(+cell.dataset.mineCell); return; }
       if (a === 'open' || a === 'chord') dispatchOn(cell, 'click');
       else if (a === 'flag') dispatchOn(cell, 'contextmenu');
     }

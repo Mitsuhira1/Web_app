@@ -59,6 +59,9 @@ const lvIndex = (t) => Math.max(0, LV.indexOf(t));
 
 const app = $('#app');
 const meName = () => S.set.name || 'あなた';
+// 規則の側に渡す名前。半角の , | : ; = は名前の区切り・対局の記録の区切りに使われているので、同じ形の全角にする
+// (QA PC-NAME-01: 「赤,青」の「青」が 2 人目の名前になった / PC-NAME-02: 「赤|青」が続きから開くと「赤青」になった)
+const engName = (t) => String(t).replace(/[,|:;=]/g, (c) => ({ ',': '，', '|': '｜', ':': '：', ';': '；', '=': '＝' }[c])).replace(/[\r\n\t]/g, ' ');
 const isMob = () => window.innerWidth <= 680 || (window.innerWidth <= 960 && window.innerHeight <= 540);
 const isTouchDevice = () => {
   if (typeof window === 'undefined') return false;
@@ -95,6 +98,8 @@ function go(screen) {
   // 対局の画面から「部屋に戻る」時は、ロビー(部屋の画面)ではなく、部屋の中のゲームを選ぶ画面へ(2026-12-03 ユーザーの指示)
   if (screen === 'room' && typeof roomActive === 'function' && roomActive() && /^(play|slidePlay|minePlay|extraPlay|wolfPlay|bunyoPlay|pakurisPlay)$/.test(S.screen)) screen = 'menu';
   const m = $('.main'); if (m) (S.scrollMem = S.scrollMem || {})[S.screen] = m.scrollTop;
+  // 前の画面で出す予定だった結果は出さない(QA PC-SLIDE-01: 完成の直後に出て同じパズルを始めると、新しい盤に前の「完成！」が出た)
+  if (screen !== S.screen) clearTimeout(setExtraResult.t);
   if (S.screen === 'play' && screen !== 'play') leavePlay();
   if (S.screen === 'slidePlay' && screen !== 'slidePlay') slideGame.stop();
   if (S.screen === 'minePlay' && screen !== 'minePlay') minesGame.stop();
@@ -133,6 +138,8 @@ function menu() {
 function switchPlayerFilter(v) {
   if (S.filter === v) return;
   S.filter = v;
+  // 選んでいたゲームが一覧から消えたら、右の詳しい欄も選ぶ前に戻す(QA PC-MENU-01: 消えたゲームの「進む」が押せた)
+  if (S.sel) { const g = gInfo(S.sel === 'mineVersus' ? 'mine' : S.sel); if (g && !fits(g.players)) { S.sel = null; const dt = $('.detail'); if (dt) dt.outerHTML = detail(); } }
   const main = $('.main');
   if (S.screen !== 'menu' || !main || S.set.reduce || typeof main.animate !== 'function') {
     S.filterChanged = true;
@@ -238,7 +245,8 @@ function detail() {
 function cfg(id) {
   const all = store.get('cfg', {});
   const g = gInfo(id);
-  const c = Object.assign({ mode: 'cpu', level: lvIndex(S.set.cpuLv), seat: 0, limit: 0, tout: 'random', humans: 2, names: ['', '', '', '', '', ''], rotate: false, opts: {} }, all[id] || {});
+  // 保存した物の写しを返す(前は opts・names が保存した物と同じ物で、新しい対局の設定を触ると、続きの対局や再戦の条件まで変わっていた。QA PC-SAVE-03)
+  const c = Object.assign({ mode: 'cpu', level: lvIndex(S.set.cpuLv), seat: 0, limit: 0, tout: 'random', humans: 2, names: ['', '', '', '', '', ''], rotate: false, opts: {} }, JSON.parse(JSON.stringify(all[id] || {})));
   if (g) for (const o of g.options) if (c.opts[o.key] == null || !o.values.some(([v]) => v === c.opts[o.key])) c.opts[o.key] = o.default;
   return c;
 }
@@ -280,6 +288,8 @@ function setup() {
   const total = seatsCache[key] || range(g.players)[0];
   if (!seatsCache[key]) callW('seatCount', id, engineOpts(g, c)).then((n) => { seatsCache[key] = n; if (S.screen === 'setup') render(); });
   const solo = total === 1;
+  // 合計の人数を減らしたら、交代する人もそれに合わせる(QA PC-SEAT-01: 合計 2 人で交代 4 人と出て、3・4 人目の名前を入れられた)
+  if (seatsCache[key] && c.humans > total && total >= 2) { c.humans = total; saveCfg(id, c); }
   const canPass = range(g.players)[1] >= 2 && !['speed', 'solitaire'].includes(id) && !rouletteSolo(id, c);
   const pass = c.mode === 'pass' && canPass;
   const ps = g.options.find((o) => o.key === 'players');
@@ -323,7 +333,7 @@ function setup() {
       <div class="row"><span>交代する人</span><span class="stepper"><button data-hstep="-1" aria-label="減らす" ${c.humans > 2 ? '' : 'disabled'}>−</button><b class="num">${c.humans}人</b><button data-hstep="1" aria-label="増やす" ${c.humans < total ? '' : 'disabled'}>＋</button></span></div>
       <div class="row"><span>1人目</span><b>${esc(meName())}</b></div>
       ${Array.from({ length: Math.max(1, c.humans - 1) }, (_, k) => `<div class="row"><span>${k + 2}人目</span><span class="field"><input data-pname="${k + 1}" value="${esc(c.names[k + 1] || '')}" placeholder="プレイヤー${k + 2}" maxlength="12" aria-label="${k + 2}人目の名前"></span></div>`).join('')}
-      <div class="row"><span>上下反対に表示</span>${sw('c:rotate', c.rotate)}</div></div>`}`;
+      ${ROTATE_GAMES.has(id) ? `<div class="row"><span>上下反対に表示</span>${sw('c:rotate', c.rotate)}</div>` : ''}</div>`}`;
   const right = `
      ${rule.length ? `<div class="panel"><h3>ルール</h3>${rule.map(rowOpt).join('')}</div>` : ''}
      ${local.length ? `<div class="panel"><h3>ローカルルール</h3>${local.map(rowOpt).join('')}</div>` : ''}
@@ -332,7 +342,7 @@ function setup() {
        '<p class="dimtxt">時間切れになると、代わりに一手進みます。</p>')
      : `<div class="panel"><h3>時間</h3>
       <div class="row"><span>1手の制限時間</span>${seg('c:limit', [[0, 'なし'], [15, '15秒'], [30, '30秒'], [60, '60秒']], c.limit)}</div>
-      ${soloOn ? '<p class="dimtxt" style="margin:6px 0 0">待機中の1人プレイは「待った」が自由に使えます。</p>' : `<div class="row ${c.limit ? '' : 'dim'}"><span>時間切れ</span>${seg('c:tout', [['random', 'ランダムな一手'], ['lose', '負け']], c.tout)}</div>`}</div>`}`;
+      ${soloOn ? '<p class="dimtxt" style="margin:6px 0 0">待機中の1人プレイは「待った」が自由に使えます。</p>' : `<div class="row ${c.limit ? '' : 'dim'}"><span>時間切れ</span>${seg('c:tout', [['random', 'ランダムな一手'], ['lose', '負け', total !== 2]], total !== 2 ? 'random' : c.tout)}</div>${total !== 2 ? '<p class="dimtxt" style="margin:4px 0 0">「負け」は 2 人の時だけ選べます。</p>' : ''}`}</div>`}`;
   const label = soloOn ? '1人プレイ(待機中)' : on ? 'みんなで遊ぶ' : g.category === 'BOARD' ? 'ボードゲーム' : 'カードゲーム';
   return setupLayout(id, label, on ? 'room' : 'menu', left, right, '<button class="btn primary" data-start>スタート</button>');
 }
@@ -361,27 +371,37 @@ const rouletteSolo = (id, c) => id === 'roulette' && c?.opts.players === '1';
 const cpuPaceChoice = () => cpuPaceSetting(!online || isSoloIdleMatch() ? pcfg?.cpuLen : null);
 const SPEED = () => ({ ゆっくり: 1.5, ふつう: 1, 速い: 0.6 }[S.set.speed] || 1) * (S.set.reduce ? 0.01 : 1);
 const PASS_MOVES = { reversi: 64, ludo: 99, backgammon: 999 };
-async function startMatch(forceSeat) {
+// 手番ごとに交代で「上下反対に表示」が効くゲーム(2 人目の番は盤を 180° 回す)。将棋・チェス・チェッカーはいつも手番の人の向きに回るので出さない。
+// 重さで落ちる盤(コネクトフォー)・向きのある盤は回さない(QA PC-VIEW-02: スイッチがどのゲームにも効いていなかった)
+const ROTATE_GAMES = new Set(['reversi', 'go', 'gomoku', 'hex', 'dots', 'morris']);
+// again: 「もう一度」。終えた対局と同じ条件で始める(新しい対局の設定で選んだだけの物は使わない。QA PC-SAVE-03)
+async function startMatch(forceSeat, again = false) {
+  passResume = false;
+  const prevCfg = again && pcfg && cur && cur.id === S.setup.id ? JSON.parse(JSON.stringify(pcfg)) : null;
+  pendingClock = null; try { sessionStorage.removeItem('asobi-clock'); } catch (e) {}
   online = false; token++; passWait = false; sel = null; prevView = null; view = null; drawnView = null; resultShown = -1; stopClock();
   { const p = $('#result'); if (p) p.hidden = true; }
-  const g = cur = gInfo(S.setup.id); const c = pcfg = cfg(g.id);
+  const g = cur = gInfo(S.setup.id); const c = pcfg = prevCfg || cfg(g.id);
   const single = rouletteSolo(g.id, c);
   mode = !single && c.mode === 'pass' && range(g.players)[1] >= 2 ? 'pass' : 'cpu';
   let seat = forceSeat != null ? forceSeat : c.seat === -1 ? (Math.random() < 0.5 ? 0 : 1) : c.seat;
   if (single || (range(g.players)[0] === 1 && range(g.players)[1] === 1)) seat = 0;
   const seed = String(Math.floor(Math.random() * 2 ** 40) + 1);
   if (mode === 'pass') {
-    const n = c.humans; const names = [meName(), ...c.names.slice(1, n).map((x, i) => x || `プレイヤー${i + 2}`)];
+    const n = Math.max(2, Math.min(c.humans, (await callW('seatCount', g.id, engineOpts(g, c))) || c.humans)); const names = [meName(), ...c.names.slice(1, n).map((x, i) => x || `プレイヤー${i + 2}`)].map(engName);
     h = await callW('newMatchNamed', g.id, engineOpts(g, c), seed, Array.from({ length: n }, (_, i) => i).join(','), c.level, names.join(','));
     seat = 0;
-  } else h = await callW('newMatchNamed', g.id, engineOpts(g, c), seed, String(seat), c.level, meName());
+  } else h = await callW('newMatchNamed', g.id, engineOpts(g, c), seed, String(seat), c.level, engName(meName()));
   mySeat = lastSeat = seat;
   enterPlay();
 }
 async function resume(s) {
   cur = gInfo(s.id); if (!cur) return;
+  pendingClock = s.clock || null;
+  try { const c = JSON.parse(sessionStorage.getItem('asobi-clock') || 'null'); if (c && c.id === s.id && c.moves >= s.moves) pendingClock = c; } catch (e) {}
   S.setup = { id: s.id, online: false }; pcfg = Object.assign(cfg(s.id), s.cfg || {});
   online = false; token++; passWait = false; sel = null; prevView = null; view = null; drawnView = null; resultShown = -1; mode = s.mode || 'cpu';
+  passResume = mode === 'pass';
   h = await callW('restoreMatch', s.rec);
   if (h < 0) return toast({ w: 'お知らせ', t: '続きを読み込めませんでした' });
   const v0 = JSON.parse(await call('viewJson', h, 0));
@@ -403,7 +423,10 @@ async function enterPlay(resumed = false) {
   if (fresh) setTimeout(() => cut({ text: '対局開始', tone: 'gold', ms: 1200 }), 150);
   refresh();
 }
-function leavePlay() { passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
+function leavePlay() {
+  // やめる時の残り時間を、続きの記録に入れておく(QA TIME-01)
+  try { const c = clockSave(); if (c) { store.fresh(); const l = store.get('saved', []), e = l.find((x) => x.id === cur.id); if (e && e.moves === c.moves) { e.clock = c; store.set('saved', l); } } sessionStorage.removeItem('asobi-clock'); } catch (e) {}
+  sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
 const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
   return `<button type="button" class="chatpop-back" data-chatclose aria-label="チャットを閉じる"></button>
@@ -523,7 +546,7 @@ async function refresh() {
   }
   let passNext = -1;
   // 秘密(手札・秘密の数・船の位置など)があるゲームは、前の人の手の動きを前の人の目で見せ終えてから交代の画面で覆い、その後で次の人の盤を作る(QA 2026-12-04: 交代の前に次の人の手札が見えていた・バトルシップの着弾が見えなかった)
-  if (mode === 'pass' && view.human && view.toMove >= 0 && view.toMove !== mySeat && PASS_GATE.has(cur.id)) passNext = view.toMove;
+  if (mode === 'pass' && view.human && view.toMove >= 0 && (view.toMove !== mySeat || passResume) && PASS_GATE.has(cur.id)) passNext = view.toMove;
   else if (mode === 'pass' && view.human && view.toMove >= 0 && view.toMove !== mySeat) {
     const nextSeat = view.toMove;
     const nextView = JSON.parse(await call('viewJson', h, nextSeat));
@@ -570,8 +593,8 @@ async function refresh() {
       if (my !== token || S.screen !== 'play') { passWait = false; return; }
       if (revision !== refreshRevision) return;
       const now = performance.now();
-      if (now < animUntil || now < cutBusy || cutQ.length || now - t0 < 700) return setTimeout(wait, 80);
-      mySeat = passNext; passWait = false; passGate(view.seats[passNext] ? view.seats[passNext].name : ''); refresh();
+      if (!passResume && (now < animUntil || now < cutBusy || cutQ.length || now - t0 < 700)) return setTimeout(wait, 80);
+      passResume = false; mySeat = passNext; passWait = false; passGate(view.seats[passNext] ? view.seats[passNext].name : ''); refresh();
     };
     return wait();
   }
@@ -667,6 +690,9 @@ const cutOn = () => !!document.querySelector('#cutlayer .cutin:not(.out):not(.so
 // 前は上に重なった隣の札が選ばれ、19番の中央を押すと 20番をめくっていた(QA 2026-12-04 スマホ)。キーボード(Enter)では選んだ札のまま
 function pickOverlap(t, e) {
   if (!t || !t.dataset || e.detail === 0 || !(t.dataset.m != null || t.dataset.src != null)) return t;
+  // 縦に重ねて見えている所を押す列(ソリティア・スパイダー)と、ブロックスの置き場所の候補は、押した物そのものを使う
+  // (QA SOL-01: 2♣ を押すと上の 3 枚が選ばれた / BLK-01: 押した候補と別の候補が確定した)
+  if (t.closest('.spile, .slot, .bk-svg')) return t;
   const key = t.dataset.m != null ? 'm' : 'src', x = e.clientX, y = e.clientY;
   let best = t, bd = Infinity;
   for (const el of document.querySelectorAll(`#boardwrap [data-${key}]`)) {
@@ -678,6 +704,8 @@ function pickOverlap(t, e) {
 }
 // 手番が次の人に移ってから交代の画面が出るまでの間(前の人の手の動きを見せている間)は、どの手も受け付けない(QA 2026-12-04: ごいたで前の人が次の人のパスを押せた)
 let passWait = false;
+// 続きから・読み込み直しの時は、だれの番でも、まず交代の幕を出す(QA PASS-01: 1 人目に戻す幕が読み込み直しで消え、受け取る前に手札が見えた)
+let passResume = false;
 async function humanMove(m) {
   if (passWait) return;
   if (cut._soft) { const f = cut._soft; cut._soft = null; f(); }
@@ -690,12 +718,20 @@ async function humanMove(m) {
   }
   if (online && isMySeatAutoCpu()) return;
   if (!view || (!view.human && !concurrent) || busy || m == null || m < 0) return;
+  // 前の手を打っている途中と、前の人の手の動き(石の落下など)が終わるまでは、次の人の手にしない
+  // (QA PC-C4-01: 4 列目を続けて 2 回押すと、赤の石が落ちる前に青の石も入った)
+  if (!concurrent && (humanMoving || (humanLast.h === h && humanLast.seat !== view.toMove && performance.now() < animUntil))) return;
   sel = null; stopClock();
-  const my = token;
-  const ok = online ? mainCore.onlinePlay(h, m) : await call('playMove', h, m);
-  if (ok) { if (!online) pendSnd = m; lastPlayed = m; }
-  if (my === token) await refresh();
+  const my = token, seat0 = view.toMove;
+  humanMoving = true;
+  let ok;
+  try {
+    ok = online ? mainCore.onlinePlay(h, m) : await call('playMove', h, m);
+    if (ok) { if (!online) pendSnd = m; lastPlayed = m; humanLast = { h, seat: seat0 }; }
+    if (my === token) await refresh();
+  } finally { humanMoving = false; }
 }
+let humanMoving = false, humanLast = { h: null, seat: -1 };
 function playMoveSound(m) {
   // ソリティアは各自の盤を同時に進めるので、見えていない盤(CPU・ほかの人)の手では鳴らさない
   if (cur.id === 'solitaire' && Math.floor(m / 1000000) !== (view && view.board ? view.board.me : mySeat)) return;
@@ -791,7 +827,7 @@ function api() {
       const wrap = $('#boardwrap'); if (!wrap) return;
       if (passGateOn()) { wrap.innerHTML = ''; const ac = $('#acts'); if (ac) ac.innerHTML = ''; return; } // 交代の幕の間は盤を作らない(次の人の秘密を残さない)
       if (dragHold) { const f = dragHold; dragHold = null; f(); }
-      wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '');
+      wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (mode === 'pass' && pcfg && pcfg.rotate && ROTATE_GAMES.has(cur.id) && mySeat % 2 === 1 ? ' rot180' : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
       wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html;
       // 表になった札(.flipin)は、裏から表へ本当にめくる(前は表の札を裏返しのまま回していたので、字・マークが左右反対に見えた)
@@ -819,7 +855,15 @@ function api() {
     drag: (o) => setupDrag(o),
     takeDrop: () => { const d = dragDrop; dragDrop = null; return d && performance.now() - d.at < 1500 ? d : null; },
     get cfg() { return pcfg || {}; }, get lastMove() { return lastPlayed; }, get reduce() { return !!S.set.reduce; },
-    sheet: (html, init) => { openSheet(html); if (init) init($('#sheet')); }, closeSheet,
+    // 局の結果などの窓。遅れて出す時も、その対局の中だけで出す。設定・確認・ルールを開いている間は、閉じてから出す
+    // (QA PC-LAYER-01: ジンラミーの採点が設定を上書きした・別のゲームに出た)
+    sheet: (() => { const tok = token; const show = (html, init) => {
+      if (tok !== token || S.screen !== 'play') return;
+      const cur0 = $('#sheetwrap');
+      // 交代の幕の前後(次の人に渡す間)も待つ。受け取った人がその窓のボタンで進められるように(QA PC-ROUND-02・MJ-01)
+      if (S.modal || passWait || passGateOn() || (cur0 && !cur0.dataset.board)) return setTimeout(() => show(html, init), 150);
+      openSheet(html); const w = $('#sheetwrap'); if (w) w.dataset.board = '1'; if (init) init($('#sheet'));
+    }; return show; })(), closeSheet,
     get sel() { return sel; }, set sel(v) { sel = v; },
     get hints() { return S.set.hints; }, get caps() { return S.set.caps; }, get pre() { return S.set.pre; },
     flipCard: (node, ms, cardClass) => { if (!S.set.reduce) flipCard(node, ms * SPEED(), cardClass); },
@@ -901,11 +945,12 @@ function setupDrag(o) {
       const gL = r.left + dx, gT = r.top + dy, gR = r.right + dx, gB = r.bottom + dy;
       const gCx = (gL + gR) * 0.5, gCy = (gT + gB) * 0.5;
       const cands = wrap.querySelectorAll(o.dst);
-      let best = null, bestArea = 0, bestDist = Infinity;
+      let best = null, bestArea = 0, bestDist = Infinity, blockArea = 0;
       for (const cand of cands) {
-        if (cand === src || stackEls.includes(cand)) continue;
-        if (src.parentElement && cand === src.parentElement && cand.hasAttribute('data-dest')) continue;
-        if (typeof o.canDrop === 'function' && !o.canDrop(src, cand)) continue;
+        // 置けない置き場(元の列・ルールで置けない列)も重なりは測る。いちばん重なっているのが置けない所なら、隣の列に入れずに戻す
+        // (QA PC-SPI-01: 空いた 3 列目の真ん中で離すと、少しかすった 2 列目に入った)
+        const blocked = cand === src || stackEls.includes(cand) || (src.parentElement && cand === src.parentElement && cand.hasAttribute('data-dest')) || (typeof o.canDrop === 'function' && !o.canDrop(src, cand));
+        if (blocked && (cand === src || stackEls.includes(cand))) continue;
         const cr = cand.getBoundingClientRect();
         if (cr.width <= 0 || cr.height <= 0) continue;
         let cTop = cr.top, cBottom = cr.bottom, cLeft = cr.left, cRight = cr.right;
@@ -922,6 +967,7 @@ function setupDrag(o) {
         const ih = Math.max(0, Math.min(gB, cBottom) - Math.max(gT, cTop));
         const area = iw * ih;
         if (area <= 0) continue;
+        if (blocked) { blockArea = Math.max(blockArea, area); continue; }
         const cx = (cLeft + cRight) * 0.5, cy = (cTop + cBottom) * 0.5;
         const dist = (gCx - cx) * (gCx - cx) + (gCy - cy) * (gCy - cy);
         if (area > bestArea + 1 || (Math.abs(area - bestArea) <= 1 && dist < bestDist)) {
@@ -930,7 +976,7 @@ function setupDrag(o) {
           best = cand;
         }
       }
-      return best;
+      return blockArea > bestArea ? null : best;
     };
     const move = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
@@ -1153,12 +1199,17 @@ function startOnlineClock(my) {
   }, 250);
 }
 function stopClock() { if (clock) { clearInterval(clock.t); clock = null; } drawClock(); }
+let pendingClock = null;
+const clockSave = () => (clock && view && !view.outcome && !online ? { moves: view.moves, ms: Math.max(0, Math.round(clock.ms)) } : null);
 function startClock(my) {
   if (online) return startOnlineClock(my);
   stopClock();
   const total = +(pcfg && pcfg.limit) || 0;
   if (!total) return drawClock();
   clock = { left: total, total, t: null, ms: total * 1000, at: performance.now() };
+  // 読み込み直し・続きからで、同じ手番の残り時間を満タンに戻さない(QA TIME-01)
+  if (pendingClock && view && pendingClock.moves === view.moves && pendingClock.ms >= 0) { clock.ms = Math.min(clock.ms, pendingClock.ms); clock.left = Math.max(0, Math.ceil(clock.ms / 1000 - 1e-6)); }
+  pendingClock = null;
   drawClock();
   // 持ち時間は、実際に盤を操作できる間だけ減らす(QA 2026-12-04 2 回目: 開始・手番のカットインの間も減り、15 秒の制限で押せた時は残り 13 秒だった)。
   // 設定・確認・交代の幕・カットイン・盤の動きの間は数えない
@@ -1170,6 +1221,7 @@ function startClock(my) {
     const left = Math.max(0, Math.ceil(clock.ms / 1000 - 1e-6));
     if (left === clock.left) return;
     clock.left = left;
+    try { sessionStorage.setItem('asobi-clock', JSON.stringify(Object.assign({ id: cur.id }, clockSave()))); } catch (e) {}
     if (clock.left > 0 && clock.left <= 5) sfx.play(clock.left <= 3 ? 'COUNT_LAST' : 'COUNT');
     drawClock();
     if (clock.left <= 0) {
@@ -1209,10 +1261,14 @@ function drawClock() {
 // 途中の対局と成績。中断データは 10 件まで残す(前は 3 件で、新しく始めると古い中断データが押し出されて消えていた 2026-12-02 レビュー)。
 // メニューの「続きから」は新しい 3 件を出し、残りは「ほか N 件」で開く
 const SAVE_MAX = 10;
+let savedTok = -1;
 function saveProgress() {
   if (online || !cur || h < 0 || !view || !lastRecord) return;
+  // まだ 1 手も指していない時は、前の続きを残す(QA SAVE-02)。この対局で保存した後に待ったで 0 手に戻した時だけ消す
+  if (!view.outcome && !(view.moves > 0) && savedTok !== token) return;
+  store.fresh();
   const list = store.get('saved', []).filter((s) => s.id !== cur.id);
-  if (!view.outcome && view.moves > 0) list.unshift({ id: cur.id, rec: lastRecord, moves: view.moves, mode, cfg: pcfg });
+  if (!view.outcome && view.moves > 0) { list.unshift({ id: cur.id, rec: lastRecord, moves: view.moves, mode, cfg: pcfg, clock: clockSave() }); savedTok = token; }
   store.set('saved', list.slice(0, SAVE_MAX));
 }
 function recordStat(won, lost) {
@@ -1259,7 +1315,7 @@ function showResult() {
       if (!self) cut({ who: { name: rs >= 0 ? seatName(rs) : o.reason.replace(/が降参しました$/, '') }, text: '降参', tone: 'dark', ms: 1500, _tok: token });
     }
     const mate = /詰み|チェックメイト|checkmate/i.test(o.reason || '');
-    if (cur.id === 'chess' && mate) cut({ text: 'Checkmate', tone: 'noir', font: 'yo', ms: 1600, afterAnim: true });
+    if (cur.id === 'chess' && mate) cut({ text: 'Checkmate', tone: 'noir', font: 'yo', ms: 1600, afterAnim: true, _tok: token });
     const delayWinCut = (cur.id === 'chess' && mate) || (cur.id === 'yacht' && yachtCutJust);
     yachtCutJust = false;
     // ブロックスは、最後のピースが置かれた余韻を見せてから 0.5 秒空けてカットインを出す
@@ -1282,10 +1338,15 @@ function showResult() {
   const tieTop = (() => {
     if (o.winner >= 0 || solo || !view.scores || view.seats.length < 3) return null;
     const sc = view.seats.map((_, i) => +view.scores[i] || 0), lw = LOW_SCORE_WINS.has(cur.id) || cur.id === 'quoridor';
-    const best = lw ? Math.min(...sc) : Math.max(...sc), top = sc.map((v, i) => (v === best ? i : -1)).filter((i) => i >= 0);
+    const best = lw ? Math.min(...sc) : Math.max(...sc);
+    let top = sc.map((v, i) => (v === best ? i : -1)).filter((i) => i >= 0);
+    // インカの黄金は、順位表と同じく遺物の枚数で分けた後の 1 位だけにする(QA PC-INCA-01: 遺物で 3 位の人も「同点1位」に入った)
+    const arts = cur.id === 'incangold' && view.board && view.board.useArtifacts && Array.isArray(view.board.artifactsBySeat) ? view.board.artifactsBySeat : null;
+    if (arts) { const ma = Math.max(...top.map((i) => arts[i] || 0)); top = top.filter((i) => (arts[i] || 0) === ma); }
+    if (top.length === 1) return top;
     return top.length >= 2 && top.length < sc.length ? top : null;
   })();
-  const title = solo ? (o.winner === 0 ? '成功' : '終了') : cur.id === 'goita' && view.seats.length === 4 && o.winner >= 0 ? `${seatName(o.winner % 2)}・${seatName(o.winner % 2 + 2)} の勝利` : tieTop ? `${tieTop.map((i) => seatName(i)).join('・')} が同点1位` : o.winner < 0 ? '引き分け' : `${seatName(o.winner)} の勝利`;
+  const title = solo ? (o.winner === 0 ? '成功' : '終了') : cur.id === 'goita' && view.seats.length === 4 && o.winner >= 0 ? `${seatName(o.winner % 2)}・${seatName(o.winner % 2 + 2)} の勝利` : tieTop ? (tieTop.length === 1 ? `${seatName(tieTop[0])} の勝利` : `${tieTop.map((i) => seatName(i)).join('・')} が同点1位`) : o.winner < 0 ? '引き分け' : `${seatName(o.winner)} の勝利`;
   // コリドールの scores は点数ではなくゴールまでの最短手数(0=到着)なので、その意味が伝わる表記にする
   const artCnt = (i) => cur.id === 'incangold' && view.board && Array.isArray(view.board.artifactsBySeat) ? (view.board.artifactsBySeat[i] || 0) : 0;
   // 脱落するゲーム(ライアーズダイス・コヨーテ)は、残りの数ではなく「脱落」だけを出す(数字だけでは何か分からない 2026-12-02 レビュー)
@@ -1429,9 +1490,13 @@ function detectEvents(a, b) {
 const FONT_OF = (id) => (['shogi', 'gogo', 'go', 'gomoku', 'hanafuda'].includes(id) ? 'wa' : id === 'mahjong' ? 'china' : ['uno', 'sevens', 'memory', 'speed', 'daifugo', 'solitaire'].includes(id) ? 'mo' : 'yo');
 let cutBusy = 0; const cutQ = [];
 function cut(c) {
+  if (c._tok == null) c._tok = token; // 出す前に別の対局に移ったら出さない
   if (c.onShow && !c._soundGuarded) { c.onShow = transientAudio.guard(c.onShow); c._soundGuarded = true; }
-  if (!S.set.cutin || S.set.reduce) { if (c.onEnd) c.onEnd(); return; }
-  const o = $('#cutlayer'); if (!o) return;
+  // 出さない時は、待ちの列からも外す(QA FX-01: 待っている間にカットインを切ると列に残り、結果の欄がずっと出なかった)
+  const drop = () => { const i = cutQ.indexOf(c); if (i >= 0) cutQ.splice(i, 1); };
+  if (!S.set.cutin || S.set.reduce) { drop(); if (c.onEnd) c.onEnd(); return; }
+  const o = $('#cutlayer'); if (!o) { drop(); return; }
+  if (c._tok != null && c._tok !== token) { drop(); if (c.onEnd) c.onEnd(); return; }
   // 前のカットインや、駒・札の動きが終わってから出す
   const wait = Math.max(cutBusy - performance.now(), c.afterAnim ? animUntil - performance.now() + 60 : 0);
   if (wait > 0 || (cutQ.length && cutQ[0] !== c)) { if (!cutQ.includes(c)) cutQ.push(c); setTimeout(() => { if (cutQ.includes(c)) cut(c); }, Math.max(40, Math.min(wait, 120))); return; }
@@ -1439,7 +1504,8 @@ function cut(c) {
   if (c._tok != null && c._tok !== token) { if (c.onEnd) c.onEnd(); return; }
   cutBusy = performance.now() + c.ms * SPEED() + 300;
   if (c.onShow) try { c.onShow(); } catch (e) {}
-  document.documentElement.classList.add('cutting'); clearTimeout(cut._t); cut._t = setTimeout(() => document.documentElement.classList.remove('cutting'), c.ms * SPEED() + 200);
+  // 「○○の番です」(soft)は出ている間も打てるので、盤を止めない(QA PC-C4-01 の追試: 帯が出ている約 1 秒、盤が押せなかった)
+  if (!c.soft) { document.documentElement.classList.add('cutting'); clearTimeout(cut._t); cut._t = setTimeout(() => document.documentElement.classList.remove('cutting'), c.ms * SPEED() + 200); }
   const font = c.font || (cur ? FONT_OF(cur.id) : 'mo');
   const len = [...c.text].reduce((n, ch) => n + (ch.charCodeAt(0) < 128 ? 0.58 : 1), 0);
   const who = c.who;
@@ -1625,7 +1691,7 @@ async function moveCpuCursor(name, targets, current, f = 1, origin = null) {
     await wait((k === steps.length - 1 ? 160 : el.matches('.yd') ? 90 : 230) * f); if (!current() || !c.isConnected) return;
   }
 }
-function sfxClick() { if (!S.set.sound || !S.set.hover || !AX || !transientAudio.allowed()) return; try { const t = AX.currentTime, o = transientAudio.track(AX.createOscillator()), g = AX.createGain(); o.type = 'square'; o.frequency.setValueAtTime(2200, t); o.frequency.exponentialRampToValueAtTime(1400, t + 0.012); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035 * S.set.master / 100 * S.set.sfxVol / 100 + 0.0002, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03); o.connect(g); g.connect(AX.destination); o.start(t); o.stop(t + 0.04); } catch (e) {} }
+function sfxClick() { if (!S.set.sound || !S.set.hover || !AX || !transientAudio.allowed() || !(S.set.master > 0 && S.set.sfxVol > 0)) return; try { const t = AX.currentTime, o = transientAudio.track(AX.createOscillator()), g = AX.createGain(); o.type = 'square'; o.frequency.setValueAtTime(2200, t); o.frequency.exponentialRampToValueAtTime(1400, t + 0.012); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035 * S.set.master / 100 * S.set.sfxVol / 100 + 0.0002, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03); o.connect(g); g.connect(AX.destination); o.start(t); o.stop(t + 0.04); } catch (e) {} }
 const hideCursor = () => { const c = $('#cpuCur'); if (c) c.remove(); document.querySelectorAll('.aimring').forEach((e) => e.remove()); };
 const SAFE_RCUR_COLOR_RE = /^(?:#[0-9A-Fa-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([0-9.,%\s/]+\)|var\(--[A-Za-z0-9_-]+\)|[A-Za-z]+)$/;
 const rcurHtml = (id, name, color, turn) => {
@@ -1649,7 +1715,8 @@ function records() {
 
 // ---------------------------------------------------------------- 設定
 const SCAT = [['game', '対局'], ['view', '表示'], ['sound', 'サウンド'], ['ctrl', '操作'], ['prof', 'プロフィール'], ['data', 'データ'], ['about', 'アプリについて']];
-const KEYNAME = { back: '戻る', full: '全画面', undo: '待った', chat: 'チャットを送る', bgm: 'BGM 再生/一時停止', mute: '消音' };
+// 消音のキーは BGM だけを消す(下の BGM の欄の消音ボタンと同じ。QA PC-AUDIO-03: 「消音」なのに効果音は消えなかった)
+const KEYNAME = { back: '戻る', full: '全画面', undo: '待った', chat: 'チャットを送る', bgm: 'BGM 再生/一時停止', mute: 'BGM の消音' };
 const SDEF = {
   game: [['置ける場所の表示', 'sw', 'hints'], ['取れる駒の表示', 'sw', 'caps'], ['仮置きする', 'sw', 'pre'], ['CPUの強さ', 'seg', 'cpuLv', LV], ['CPUの手番の長さ', 'seg', 'cpuLen', ['短い', 'ふつう', '長い']], ['相手のカーソル', 'seg', 'cursor', ['表示しない', '手番のみ', '全員']], ['カットイン', 'sw', 'cutin'], ['アニメーションの速度', 'seg', 'speed', ['ゆっくり', 'ふつう', '速い']]],
   view: [['テーマ', 'theme'], ['画面', 'seg', 'win', ['ウィンドウ', '全画面']], ['ウィンドウの大きさ', 'sel', 'res', ['1280×720', '1366×768', '1600×900', '1920×1080', '2560×1440']], ['文字と部品の大きさ', 'seg', 'scale', ['100%', '125%', '150%']], ['盤の質感', 'seg', 'look', ['軽量', '標準']], ['アニメーションの省略', 'sw', 'reduce'], ['チャットの通知', 'sw', 'notify']],
@@ -1659,10 +1726,13 @@ const SDEF = {
   data: [['途中の対局', 'btn', 'すべて消す', 'data-clear="saved"'], ['成績', 'btn', '消す', 'data-clear="stats"'], ['保存の場所', 'btn', 'フォルダを開く', 'data-openfolder'], ['設定', 'btn', '初期設定に戻す', 'data-clear="set"']],
   about: [['版', 'txt', APP_VERSION], ['ライセンス', 'btn', '開く', 'data-modal="license"']],
 };
+const appWindow = () => !!window.__TAURI__ || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
 function setRow([l, t, k, x]) {
   const th = { auto: '端末に合わせる', light: 'ライト', dark: 'ダーク' }; let c = '';
   if (t === 'sw') c = sw(k, S.set[k]);
   else if (t === 'seg') c = seg(k, x, S.set[k]);
+  // ウィンドウの大きさは、ブラウザのタブでは変えられないので、選べるようにしない(QA PC-VIEW-03: 変わらないのに選んだ大きさが残った)
+  else if (t === 'sel' && k === 'res' && !appWindow()) c = `<span class="ctl"><button class="ddbtn" disabled aria-label="${l}"><span>${innerWidth}×${innerHeight}</span></button></span>`;
   else if (t === 'sel') { const op = ddOpen === k, v = String(S.set[k]);
     c = `<span class="ctl dd${op ? ' open' : ''}"><button class="ddbtn" data-dd="${k}" aria-haspopup="listbox" aria-expanded="${op}" aria-label="${l}"><span>${esc(v)}</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>${op ? `<div class="ddlist" role="listbox">${x.map((o) => `<button class="ddopt${o === v ? ' on' : ''}" role="option" aria-selected="${o === v}" data-ddk="${k}" data-ddv="${o}">${o}${o === v ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</button>`).join('')}</div>` : ''}</span>`; }
   else if (t === 'theme') c = seg('theme', Object.entries(th), S.theme);
@@ -1675,7 +1745,9 @@ function setRow([l, t, k, x]) {
   else if (t === 'txt') c = `<span class="ctl"><b class="num" style="flex:1;text-align:center">${k}</b></span>`;
   else if (t === 'name') c = `<span class="field"><input id="nameIn" value="${esc(S.set.name)}" maxlength="12" placeholder="あなた" aria-label="表示名"></span>`;
   else if (t === 'icon') c = `<span class="ctl">${meAv()}<button class="btn" style="height:38px;flex:1" data-modal="avatar">選ぶ</button></span>`;
-  const sub = l === '保存の場所' ? `<small class="sub path">${esc(S.dataPath || (window.__TAURI__ ? '' : 'このブラウザの中(localStorage)'))}</small>` : '';
+  // 仮置きを使うゲームは一部だけ(QA PC-PRE-01: オンにしても、ほかのゲームは 1 回で打たれた)
+  const preSub = () => `<small class="sub">${['connect4', 'uno', 'hanafuda'].map((id) => { const g = gInfo(id); return g ? g.name : ''; }).filter(Boolean).join('・')}で使います</small>`;
+  const sub = k === 'pre' && t === 'sw' ? preSub() : l === 'ウィンドウの大きさ' && !appWindow() ? '<small class="sub">アプリとしてインストールした時に変えられます</small>' : l === '保存の場所' ? `<small class="sub path">${esc(S.dataPath || (window.__TAURI__ ? '' : 'このブラウザの中(localStorage)'))}</small>` : '';
   return `<div class="row"><span>${l}${sub}</span>${c}</div>`;
 }
 if (window.__TAURI__) window.__TAURI__.core.invoke('data_folder_path').then((p) => { S.dataPath = p; if (S.screen === 'settings') render(); }).catch(() => {});
@@ -1729,7 +1801,11 @@ async function fillRules() {
   const id = S.rulesId;
   // 1 つのゲームに 2 種類の説明がある物(ソリティア=クロンダイク/スパイダー、マインスイーパー=ふつう/対戦)は、上の切り替えで選ぶ
   const tabs = RULE_VARIANTS[id];
-  const vkey = tabs ? ((S.ruleVar || {})[id] || (id === 'solitaire' && S.screen === 'play' && view?.board?.variant === 'spider' ? 'spider' : id === 'mine' && S.sel === 'mineVersus' ? 'mineVersus' : tabs[0][0])) : id;
+  // 最初は、今の遊び方の説明(対局中はその対局、始める前は選んでいる種類)。上で切り替えた物は、この窓を開いている間だけ(QA PC-RULE-01)
+  const ctxVar = id === 'solitaire'
+    ? ((S.screen === 'play' && cur?.id === 'solitaire' ? view?.board?.variant : S.screen === 'setup' && S.setup.id === 'solitaire' ? cfg('solitaire').opts.variant : null) === 'spider' ? 'spider' : 'solitaire')
+    : id === 'mine' ? ((S.screen === 'extraPlay' && S.sel === 'mineVersus') || (S.screen === 'mineSetup' && store.get('minePlayType', 'coop') === 'versus') || (S.screen === 'menu' && S.sel === 'mineVersus') ? 'mineVersus' : 'mine') : null;
+  const vkey = tabs ? ((S.ruleVar || {})[id] || ctxVar || tabs[0][0]) : id;
   const vs = window.RULE_STEPS && window.RULE_STEPS[vkey];
   if (vs) return fillRuleSteps(b, vs, tabs && `<div class="seg rs-tabs">${tabs.map(([k, n]) => `<button type="button" data-rvar="${k}" aria-pressed="${k === vkey}">${n}</button>`).join('')}</div>`, id);
   const secs = EXTRA_GAME_RULES[id] || JSON.parse(await callW('rulesJson', id));
@@ -1747,6 +1823,7 @@ function fillRuleSteps(b, vs, tabsHtml = '', gid = '') {
   const play = (i, auto = true) => {
     btns.forEach((x, k) => x.setAttribute('aria-pressed', String(k === i)));
     v.dataset.i = i; v.src = 'assets/rule-steps/' + vs.steps[i].src;
+    b.querySelector('.rs-top').classList.remove('rs-novid'); // 前の動画が読めなかった後も、次の動画は試す(QA PC-VIDEO-01)
     if (auto && !reduce) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
   };
   btns.forEach((x, i) => { x.onclick = () => play(i); });
@@ -1754,6 +1831,7 @@ function fillRuleSteps(b, vs, tabsHtml = '', gid = '') {
   v.addEventListener('ended', () => { const n = +v.dataset.i + 1; if (n < vs.steps.length) play(n); });
   // 動画を読み込めない時(オフラインなど)は、動画の欄を消して、ステップの文だけの説明にする
   v.addEventListener('error', () => { b.querySelector('.rs-top').classList.add('rs-novid'); });
+  v.addEventListener('loadeddata', () => { b.querySelector('.rs-top').classList.remove('rs-novid'); });
   play(0);
 }
 function listModal() {
@@ -1781,10 +1859,10 @@ function render() {
     animUntil = 0;
   }
   if (!['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen)) document.querySelectorAll('.rcur.live').forEach(e=>e.remove());
-  const keepPlaySettings = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && !!$('#playsettings');
+  const keepPlaySettings = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && !!$('#playsettings') && { scroll: ($('#playsettings .setpanel') || {}).scrollTop || 0 };
   document.documentElement.classList.toggle('lite', S.set.look === '軽量');
   document.documentElement.classList.toggle('reduce', !!S.set.reduce);
-  { const z = S.set.scale === '100%' ? 1 : parseInt(S.set.scale, 10) / 100; document.body.style.zoom = z === 1 ? '' : z; document.documentElement.classList.toggle('zoomed', z > 1); document.documentElement.style.setProperty('--dvh', z === 1 ? '1dvh' : `calc(1dvh / ${z})`);
+  { const z = S.set.scale === '100%' ? 1 : parseInt(S.set.scale, 10) / 100; document.body.style.zoom = z === 1 ? '' : z; document.documentElement.classList.toggle('zoomed', z > 1); document.documentElement.style.setProperty('--dvh', z === 1 ? '1dvh' : `calc(1dvh / ${z})`); document.documentElement.style.setProperty('--dvw', z === 1 ? '1vw' : `calc(1vw / ${z})`);
     // 拡大した時も、画面からはみ出さないように(モバイル幅ではスクロールを妨げない)
     const mob = isMob();
     document.body.style.height = (z === 1 || mob) ? '' : (100 / z) + 'vh'; document.body.style.width = (z === 1 || mob) ? '' : (100 / z) + 'vw';
@@ -1811,7 +1889,12 @@ function render() {
   if (S.focusSel) { const f = $(S.focusSel); S.focusSel = null; if (f) f.focus({ preventScroll: true }); }
   else if (fKey && lastScreenFocus === S.screen) { const f = $(fKey); if (f) f.focus({ preventScroll: true }); }
   lastScreenFocus = S.screen;
-  if (keepPlaySettings) openPlaySettings();
+  if (keepPlaySettings) {
+    const ps = keepPlaySettings.scroll; openPlaySettings();
+    // スイッチなどを押した後も、押した所を選んだままにする(QA PC-KEY-13: 次の Space で設定が閉じた)
+    const sp = $('#playsettings .setpanel'); if (sp && ps) sp.scrollTop = ps;
+    if (fKey) { const f = $('#playsettings ' + fKey); if (f) f.focus({ preventScroll: true }); }
+  }
   if (S.modal === 'bgmoff') app.insertAdjacentHTML('beforeend', bgmOffModal());
   if (S.modal === 'avatar') app.insertAdjacentHTML('beforeend', avatarModal());
   if (S.modal === 'crop' && S.crop) { app.insertAdjacentHTML('beforeend', cropModal()); mountCrop(); }
@@ -1821,6 +1904,8 @@ function render() {
   if (S.modal === 'padcfg') { app.insertAdjacentHTML('beforeend', PADCFG.modalHtml()); PADCFG.paintPad(); }
   // 窓を開いた時だけ、ふわっと出す(中身の描き直しでは出し直さない)
   if (S.modal && S.modal !== lastModal) { const m = app.querySelector(':scope > .modal:last-of-type'); if (m) m.classList.add('pop'); }
+  // ルールを閉じたら、開いた「ルール」ボタンを選んだ状態に戻す(QA PC-RULE-02: 次の Enter で対局の設定へ進んだ)
+  if (!S.modal && lastModal === 'rules' && S.ruleOpener) { const f = $(S.ruleOpener); S.ruleOpener = null; if (f) f.focus({ preventScroll: true }); }
   lastModal = S.modal;
   if (S.screen === 'play') { if (view) drawPlay(true); if (view && view.outcome) showResult(); }
   if (S.screen === 'slidePlay') slideGame.side();
@@ -1840,7 +1925,7 @@ function askQuitApp() {
   if ($('#qaYes')) return; // もう出ている
   setTimeout(focusPrimary, 0); openSheet('<h2>アプリを終了しますか</h2><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn danger" id="qaYes">終了する</button></div>'); $('#qaYes').onclick = () => { closeSheet(); if (window.__TAURI__) window.__TAURI__.core.invoke('quit_app').catch(() => window.close()); else { window.close(); setTimeout(() => toast({ w: 'お知らせ', t: '閉じられませんでした。ウィンドウの × で閉じてください' }), 300); } };
 }
-let sheetOpener = null;
+let sheetOpener = null, sheetReturn = null;
 function openSheet(html) {
   const prev = $('#sheetwrap'); if (prev) prev.remove();
   else { const a = document.activeElement; sheetOpener = a && a !== document.body && !a.closest('.modal') ? a : null; }
@@ -1850,14 +1935,18 @@ function openSheet(html) {
 let sheetClosedAt = 0;
 function closeSheet() {
   const s = $('#sheetwrap'); sheetClosedAt = performance.now();
+  const back = sheetReturn; sheetReturn = null;
   if (s) { s.remove(); syncAppHistory(); }
+  // 対局の設定の中から開いた確認は、閉じたら設定に戻る(QA PC-DATA-01: キャンセルで設定まで閉じて時計が動き出した)
+  if (s && back) { back(); return; }
   // 閉じたら、開いたボタン(歯車など)へ戻す。前はページ本体に落ちていた
   const o = sheetOpener; sheetOpener = null;
   if (s && o && o.isConnected && (!document.activeElement || document.activeElement === document.body)) o.focus({ preventScroll: true });
 }
 // 確認のシートで最初に選ばれているボタン。取り消せない側(赤い .danger: 終了する・解散する など)には当てず、キャンセル・戻るの方にする
 // (Enter で即解散・即終了にならないように 2026-12-02 レビュー)
-function focusPrimary() { setTimeout(() => { const last = $('#sheet .btns .btn:last-child'); const b = last && last.classList.contains('danger') ? $('#sheet .btns .btn:not(.danger)') : last || $('#sheet .btn.gold'); if (b) b.focus({ preventScroll: true }); }, 0); }
+// 確認(キャンセルがある窓)は、いつもキャンセルを選んでおく。降参・全部消す・終了などを Enter 1 回で決めない(QA KEY-01)
+function focusPrimary() { setTimeout(() => { const cancel = $('#sheet .btns [data-sheetback]'); const last = $('#sheet .btns .btn:last-child'); const b = cancel || (last && last.classList.contains('danger') ? $('#sheet .btns .btn:not(.danger)') : last || $('#sheet .btn.gold')); if (b) b.focus({ preventScroll: true }); }, 0); }
 /* シングルプレイ中だけ、シート(設定・終了確認など)やモーダルを開いている間は対局を一時停止する。
    通信対戦(online)では止めない。各ゲームの進行側(時計・CPU・落下・タイマー)がこれを見て待つ */
 // 使える高さ(文字と部品の大きさで割った分)が少ない時は、盤の下の操作の説明などをたたむ(QA 2026-12-04: 1024×620・150% でマインスイーパーの盤がとても小さくなった)
@@ -1875,9 +1964,22 @@ function openLocalSetup(id, clickCount) {
   S.setup = { id, online: false };
   return go('setup');
 }
+// 新しく始める前に、消える途中の対局を知らせる(QA SAVE-02: 同じゲームの続きが黙って消えた / PC-SAVE-04: 11 本目で一番古い続きが黙って消えた)。
+// 消えるのは新しい対局で最初の 1 手を指した時(0 手のまま戻れば、前の続きは残る)
 function startGame() {
   if (S.setup.online) return onlineChooseAndStart();
-  startMatch(null);
+  store.fresh();
+  const id = S.setup.id, all = store.get('saved', []).filter((x) => x.moves > 0 && gInfo(x.id));
+  const old = all.find((x) => x.id === id);
+  const evict = !old && all.length >= SAVE_MAX ? all[all.length - 1] : null;
+  if (!old && !evict) return startMatch(null);
+  const nm = (x) => `${esc(gInfo(x.id).name)}(${x.moves}手目)`;
+  setTimeout(focusPrimary, 0);
+  openSheet(old
+    ? `<h2>途中の対局があります</h2><p>新しく始めて 1 手指すと、${nm(old)}の続きは消えます。</p><div class="btns" style="flex-wrap:wrap"><button class="btn" data-sheetback>キャンセル</button><button class="btn" id="ngResume">続きから</button><button class="btn gold" id="ngNew">新しく始める</button></div>`
+    : `<h2>途中の対局は ${SAVE_MAX} 件まで</h2><p>新しく始めて 1 手指すと、いちばん古い${nm(evict)}の続きが消えます。</p><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn gold" id="ngNew">新しく始める</button></div>`);
+  $('#ngNew').onclick = () => { closeSheet(); startMatch(null); };
+  const r = $('#ngResume'); if (r) r.onclick = () => { closeSheet(); resume(old); };
 }
 app.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -1949,9 +2051,9 @@ app.addEventListener('click', async (e) => {
   if (d.resume != null) return resume(savedList()[+d.resume]);
   if (d.allsaves != null) { S.allSaves = !S.allSaves; return render(); }
   if (d.start != null) return startGame();
-  if (d.again != null) { const p = $('#result'); if (p) p.hidden = true; return startMatch(+d.again); }
+  if (d.again != null) { const p = $('#result'); if (p) p.hidden = true; return startMatch(+d.again, true); }
   if (d.piece != null) { RULES.setPiece(+d.piece); if (S.modal === 'rules') fillRules(); else fillList(); return; }
-  if (d.rule) { S.rulesId = d.rule; S.modal = 'rules'; return render(); }
+  if (d.rule) { S.rulesId = d.rule; if (S.ruleVar) delete S.ruleVar[d.rule]; S.ruleOpener = `[data-rule="${d.rule}"]`; S.modal = 'rules'; return render(); }
   if (d.list != null) { S.modal = 'list'; return render(); }
   if (d.review != null) return resultReview(true);
   if (d.rback != null) return resultReview(false);
@@ -2100,12 +2202,18 @@ function askResign() {
   setTimeout(focusPrimary, 0); openSheet('<h2>降参しますか</h2><p>この対局はあなたの負けになります。</p><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn gold" id="rgYes">降参する</button></div>');
   $('#rgYes').onclick = async () => { closeSheet(); stopClock(); if (online) mainCore.onlineResign(); else await call('resignMatch', h, mySeat); refresh(); };
 }
+const clearGameBests = () => store.del('mineBest');
 function askClear(what) {
   const t = { saved: '途中の対局をすべて消しますか', stats: '成績を消しますか', set: '設定を初期設定に戻しますか' }[what];
-  setTimeout(focusPrimary, 0); openSheet(`<h2>${t}</h2><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn gold" id="clYes">${what === 'set' ? '戻す' : '消す'}</button></div>`);
+  // 何が消える・残るかを書く(QA PC-STATS-01・PC-RESET-01)
+  const sub = { stats: 'マインスイーパーの自己ベストも消します。途中の対局は消えません。', set: 'キーコンフィグ（ゲームパッド）も初期設定に戻ります。名前とアイコンは残ります。' }[what];
+  const fromPlay = !!$('#playsettings');
+  setTimeout(focusPrimary, 0); openSheet(`<h2>${t}</h2>${sub ? `<p>${sub}</p>` : ''}<div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn gold" id="clYes">${what === 'set' ? '戻す' : '消す'}</button></div>`);
+  if (fromPlay) sheetReturn = () => { openPlaySettings(); const b = $(`#playsettings [data-clear="${what}"]`); if (b) b.focus({ preventScroll: true }); };
   $('#clYes').onclick = () => {
     closeSheet();
-    if (what === 'set') { const keep = { name: S.set.name, av: S.set.av, photo: S.set.photo, photoSrc: S.set.photoSrc, photoPos: S.set.photoPos, photoNet: S.set.photoNet }; S.set = Object.assign({}, DEFAULT_SET, keep); S.theme = 'auto'; S.vol = 0.6; S.off = []; S.keys = { back: 'Escape', full: 'F11', undo: 'Ctrl+Z', chat: 'Enter', bgm: 'Ctrl+M', mute: 'Ctrl+Shift+M' }; saveSet(); bgmStop(); }
+    if (what === 'set') { const keep = { name: S.set.name, av: S.set.av, photo: S.set.photo, photoSrc: S.set.photoSrc, photoPos: S.set.photoPos, photoNet: S.set.photoNet }; S.set = Object.assign({}, DEFAULT_SET, keep); S.theme = 'auto'; S.vol = 0.6; S.off = []; S.keys = { back: 'Escape', full: 'F11', undo: 'Ctrl+Z', chat: 'Enter', bgm: 'Ctrl+M', mute: 'Ctrl+Shift+M' }; saveSet(); bgmStop(); try { PADCFG.cfg = padDefaults(); PADCFG.waiting = null; PADCFG.save(); } catch (er) {} }
+    else if (what === 'stats') { store.set('stats', {}); clearGameBests(); }
     else store.set(what, what === 'saved' ? [] : {});
     toast({ w: 'お知らせ', t: what === 'set' ? '初期設定に戻しました' : '消しました' });
     render();
@@ -2221,6 +2329,11 @@ async function setFullscreen(on) {
 
 // キー
 // 戻る(Esc・マウスの戻るボタン・ブラウザ/Android の戻るボタン)
+// 保存しない独自の画面のゲームを遊んでいる途中か(結果が出ていなければ途中。閉じる・読み込み直す前の確認に使う)
+function unsavedPlay() {
+  if (online || !['minePlay', 'slidePlay', 'bunyoPlay', 'pakurisPlay', 'extraPlay', 'wolfPlay'].includes(S.screen)) return false;
+  const r = $('#result'); return !(r && !r.hidden && r.textContent.trim());
+}
 let pendingGuardPop = 0;
 function canGoBackInApp() {
   if ($('#sheetwrap')) return true;
@@ -2245,7 +2358,9 @@ function syncAppHistory() {
 function goBack() {
   if (passGateOn()) return; // 交代の幕は「受け取った」でしか閉じない
   const snd = () => sfx.play('BACK');
-  if ($('#sheetwrap')) { snd(); return closeSheet(); }
+  // 窓が重なっている時は、いちばん上の窓から閉じる(QA PC-KEY-12: 設定の上のアイコン選びで Esc を押すと、後ろの設定が閉じた)
+  const topWin = [...document.querySelectorAll('.modal')].pop();
+  if ($('#sheetwrap') && !(S.modal && topWin && topWin.id !== 'sheetwrap')) { snd(); return closeSheet(); }
   if (S.stOpen) { snd(); S.stOpen = false; if ($('.side #chatf, #chatpop #chatf')) return refreshChat(); return render(); }
   if (S.screen === 'play' && S.chatOpen) { snd(); return togglePlayChat(false); }
   if (S.modal === 'crop') { snd(); S.modal = (S.crop && S.crop.back) || null; S.crop = null; return render(); }
@@ -2312,7 +2427,7 @@ window.addEventListener('mouseup', (e) => { if (e.button === 3) { e.preventDefau
 ['touchstart', 'touchmove'].forEach((t) => document.addEventListener(t, (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false }));
 // 矢印キーで、押せる所を移る(Enter で押す)
 function navMove(key) {
-  const scope = $('#sheetwrap') || $('.modal') || app;
+  const scope = [...document.querySelectorAll('.modal')].pop() || app; // いちばん上の窓の中だけ(QA PC-KEY-12)
   const all = [...scope.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([type=hidden])')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 2 && r.height > 2 && !x.closest('[hidden],[inert],.is-hidden') && !x.matches('.mback,.cutin,.switch[aria-hidden]'); });
   if (!all.length) return;
   let curEl = document.activeElement;
@@ -2339,17 +2454,55 @@ function focusNav(el) {
   if (el.dataset.tile && S.screen === 'menu' && S.sel !== el.dataset.tile) { S.sel = el.dataset.tile; document.querySelectorAll('[data-tile]').forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.tile === S.sel))); const dt = $('.detail'); if (dt) dt.outerHTML = detail(); sfxHover(); }
   el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
-const keyOf = (e) => (e.ctrlKey ? 'Ctrl+' : '') + (e.shiftKey && e.key.length > 1 ? 'Shift+' : e.shiftKey && e.ctrlKey ? 'Shift+' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+// キーの名前。Alt・Shift+文字も名前に残す(QA PC-KEY-10: Alt+J・Shift+J を登録すると J だけで動いた)。
+// Shift で打つ記号(! など)は配列で変わるので Shift を付けない
+const keyOf = (e) => (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.metaKey ? 'Meta+' : '') + (e.shiftKey && (e.key.length > 1 || e.ctrlKey || e.altKey || e.metaKey || /^[a-z]$/i.test(e.key)) ? 'Shift+' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+// 同じキーをほかの操作で使っていたら、その操作の名前(QA PC-IN-03: 戻ると BGM に同じキーを登録できた)
+function keyConflict(k, except) {
+  for (const a in S.keys) if (a !== except && S.keys[a] === k) return KEYNAME[a] || a;
+  try {
+    if (typeof PADCFG !== 'undefined') for (const scope in PADCFG.cfg.kb) for (const a in PADCFG.cfg.kb[scope]) if (PADCFG.cfg.kb[scope][a] === k && `${scope}:${a}` !== except) {
+      const rows = scope === 'common' ? PAD_COMMON : (PAD_GAMES[scope] || {}).rows || [];
+      const r = rows.find((x) => x[0] === a);
+      return `キーコンフィグ（ゲームパッド）の${scope === 'common' ? '' : (PAD_GAMES[scope] ? PAD_GAMES[scope].name + 'の' : '')}「${r ? r[1] : a}」`;
+    }
+  } catch (er) {}
+  return '';
+}
+// 割り当てられないキー: 方向キー(選ぶ所の移動・盤の操作)・Space(ボタンを押す)・Tab(次へ)。Enter はチャットを送る時だけ
+const keyReserved = (k, action) => /^(Shift\+)?(Arrow(Up|Down|Left|Right)|Tab| )$/.test(k) || (k === 'Enter' && action !== 'chat');
+const textInput = (t) => !!(t && t.matches && t.matches('textarea, [contenteditable=""], [contenteditable="true"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=password], input[type=url], input[type=tel]'));
 document.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) return; // 日本語の変換中は何もしない
+  // Enter・Space を押したままにした時の繰り返しで、開いたばかりの確認のボタンまで押さない(QA KEY-01: 長押しで降参・全消去まで確定した)
+  if (e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('button,[role=button],[role=switch]')) { e.preventDefault(); return; }
   if (passGateOn()) { if (e.key === 'Tab') { e.preventDefault(); const o = $('#passOk'); if (o) o.focus(); } else if (e.key !== 'Enter' && e.key !== ' ') e.preventDefault(); return; }
-  if (S.rekey) { if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return; e.preventDefault(); S.keys[S.rekey] = keyOf(e); S.rekey = null; saveSet(); return render(); }
+  if (S.rekey) {
+    if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+    e.preventDefault();
+    const a = S.rekey;
+    // Esc・Tab は待つのをやめる(元のキーのまま。QA PC-KEY-11)
+    if (e.key === 'Escape' || e.key === 'Tab') { S.rekey = null; render(); const b = $(`[data-rekey="${a}"]`); if (b) b.focus({ preventScroll: true }); return; }
+    const nk = keyOf(e);
+    if (keyReserved(nk, a)) return toast({ w: 'お知らせ', t: `${keyLabel(nk) === ' ' ? 'Space' : keyLabel(nk)} は割り当てられません` });
+    const used = keyConflict(nk, a);
+    if (used) return toast({ w: 'お知らせ', t: `${keyLabel(nk)} は${used}で使っています。ほかのキーを押してください` });
+    S.keys[a] = nk; S.rekey = null; saveSet(); render(); const b = $(`[data-rekey="${a}"]`); if (b) b.focus({ preventScroll: true }); return;
+  }
   if (ddOpen) {
     if (e.key === 'Escape') { e.preventDefault(); return ddClose(true); }
     if (/^Arrow(Up|Down)$/.test(e.key) || e.key === 'Home' || e.key === 'End') { e.preventDefault(); const o = [...document.querySelectorAll('.ddopt')]; let i = o.indexOf(document.activeElement); i = e.key === 'Home' ? 0 : e.key === 'End' ? o.length - 1 : i < 0 ? o.findIndex((x) => x.classList.contains('on')) : Math.max(0, Math.min(o.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); if (o[i]) o[i].focus({ preventScroll: true }); return; }
     if (e.key === 'Tab') ddClose(false);
   }
-  const k = keyOf(e), inInput = /INPUT|TEXTAREA/.test(e.target.tagName);
-  if(!inInput&&S.screen==='slidePlay'&&!$('#sheetwrap')&&slideGame.key(e.key)){e.preventDefault();return;}
+  const k = keyOf(e), inInput = /INPUT|TEXTAREA/.test(e.target.tagName), textIn = textInput(e.target);
+  // 名前などを打っている間は、文字のキーを近道に使わない(QA PC-KEY-09: 戻るを R にすると、名前に r が打てず画面が戻った)
+  const typing = textIn && !e.ctrlKey && !e.altKey && !e.metaKey && e.key !== 'Escape' && !/^F\d+$/.test(e.key);
+  const anyModal = !!(S.modal || $('#sheetwrap') || document.querySelector('.modal'));
+  // ゲームパッドのキーコンフィグでこのゲームの操作に割り当てたキーは、ゲームの決まったキーより先(QA PC-KEY-07: ↑ をハードドロップにしても回転した)
+  const padGameKey = !inInput && !anyModal && typeof PADCFG !== 'undefined' && (() => { try { const g = PADCFG.mapGame(PADCFG.currentGame()); const a = g && PADCFG.kbActionFor(g, k); return !!(a && !(PAD_KB_DEFAULTS[g] && PAD_KB_DEFAULTS[g][a] === k)); } catch (er) { return false; } })();
+  if (padGameKey && k !== S.keys.back) return;
+  // ルール・設定などの窓を開いている間は、盤を動かさない(QA PC-IN-01: ルールを開いたままスライドパズルが解けた)
+  if(!inInput&&S.screen==='slidePlay'&&!anyModal&&slideGame.key(e.key)){e.preventDefault();return;}
   // 設定・ルール・確認の窓を開いている間は、Tab をその窓の中で回し、盤(落ち物・スライドなど)へキーを渡さない(QA 2026-12-04: 設定から Tab→Enter で後ろの「降参」が押せた・ルールを読む間に落ち物が動いた)
   const topBox = [...document.querySelectorAll('.modal .mbox')].pop();
   if (topBox && e.key === 'Tab') {
@@ -2361,10 +2514,13 @@ document.addEventListener('keydown', (e) => {
   }
   if(!inInput&&!topBox&&!S.modal&&bunyoGame.key(e.key)){e.preventDefault();return;}
   if(!inInput&&!topBox&&!S.modal&&pakurisGame.key(e.key)){e.preventDefault();return;}
-  if (k === S.keys.back) return goBack();
-  if (k === S.keys.full) { e.preventDefault(); S.set.win = S.set.win === '全画面' ? 'ウィンドウ' : '全画面'; saveSet(); setFullscreen(S.set.win === '全画面'); if (S.screen === 'settings') render(); return; }
+  if (!typing && k === S.keys.back) { e.preventDefault(); return goBack(); }
+  if (!typing && k === S.keys.full) { e.preventDefault(); S.set.win = S.set.win === '全画面' ? 'ウィンドウ' : '全画面'; saveSet(); setFullscreen(S.set.win === '全画面'); if (S.screen === 'settings') render(); return; }
+  if (textIn) return;
   if (inInput && !/^Arrow(Up|Down)$/.test(e.key)) return;
-  if (S.screen === 'play' && boardKey && !$('#sheetwrap') && !S.modal && !cutOn() && boardKey(e)) { e.preventDefault(); return; }
+  // ボタン(盤の外)を選んでいる時の Enter・Space はそのボタンを押す。Ctrl・Alt 付きの数字などは盤に渡さない(QA PC-IN-02: 「取り消し」「ルール」を選んで Enter で、入れた数が確定した)
+  const onBtn = (e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.matches && document.activeElement.matches('button,[role=button],[role=switch],a[href],input,select') && !document.activeElement.closest('#boardwrap');
+  if (S.screen === 'play' && boardKey && !onBtn && !e.ctrlKey && !e.altKey && !e.metaKey && !anyModal && !cutOn() && boardKey(e)) { e.preventDefault(); return; }
   // 設定・確認の窓を開いている間は、待った(Ctrl+Z)などの対局のショートカットを効かせない(QA 2026-12-04)
   if (k === S.keys.undo && S.screen === 'play' && !topBox && !S.modal) { e.preventDefault(); const u = $('[data-undo]'); if (u && !u.disabled) doUndo(); return; }
   if (k === S.keys.bgm) { e.preventDefault(); return bgAct('toggle'); }
@@ -2382,7 +2538,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------------------------------------------------------------- 音(カーソル音・チャットの音)
 let hvT = 0, hvEl = null;
 function sfxHover() {
-  if (!S.set.sound || !S.set.hover || !AX || !transientAudio.allowed()) return; const now = performance.now(); if (now - hvT < 45) return; hvT = now;
+  if (!S.set.sound || !S.set.hover || !AX || !transientAudio.allowed() || !(uiGain() > 0)) return; const now = performance.now(); if (now - hvT < 45) return; hvT = now;
   const t = AX.currentTime, o = transientAudio.track(AX.createOscillator()), g = AX.createGain(), f = AX.createBiquadFilter(); o.type = 'triangle'; o.frequency.setValueAtTime(1320, t); o.frequency.exponentialRampToValueAtTime(990, t + 0.035);
   f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 2; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09 * S.set.master / 100 * S.set.sfxVol / 100 + 0.0002, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
   o.connect(f); f.connect(g); g.connect(AX.destination); o.start(t); o.stop(t + 0.08);
@@ -2394,7 +2550,8 @@ document.addEventListener('keydown', () => { try { if (AX && AX.state === 'suspe
 document.addEventListener('mouseover', (e) => { const b = e.target.closest && e.target.closest('button'); if (b === hvEl) return; hvEl = b; if (b && !b.disabled && !b.matches('.cell,.scell,.c4cell,.card,.cutin,.toast,.cd,.hk,.mine-cell')) sfxHover(); });
 // 画面のボタンの音。ゲームを決めて設定へ進む時と、スタートの時だけ特別な音
 const uiGain = () => S.set.master / 100 * S.set.sfxVol / 100;
-function uiCtx() { if (!S.set.sound || !transientAudio.allowed()) return null; try { AX = AX || new (window.AudioContext || window.webkitAudioContext)(); AX.resume(); return AX; } catch (e) { return null; } }
+// 全体か効果音の音量が 0 の時は、ごく小さい音も作らない(QA PC-AUDIO-04)
+function uiCtx() { if (!S.set.sound || !transientAudio.allowed() || !(uiGain() > 0)) return null; try { AX = AX || new (window.AudioContext || window.webkitAudioContext)(); AX.resume(); return AX; } catch (e) { return null; } }
 function note(ax, f, t, dur, vol, type = 'sine', to) {
   const o = transientAudio.track(ax.createOscillator()), g = ax.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * uiGain() + 0.0002, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);

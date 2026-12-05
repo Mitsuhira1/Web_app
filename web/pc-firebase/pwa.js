@@ -2,7 +2,8 @@
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).then((r) => r.update()).catch(() => {});
 // 対局中・部屋にいる時に閉じようとしたら、ブラウザの確認を出す(自分で作った窓は出せない)
 addEventListener('beforeunload', (e) => {
-  try { if ((S.screen === 'play' && view && !view.outcome) || (ost && ost.role !== 'none')) { e.preventDefault(); e.returnValue = ''; } } catch (er) {}
+  // 保存しないゲーム(マインスイーパー・スライドパズル・落ち物・坊主めくりなど)も、遊んでいる途中なら確かめる(QA NAV-01)
+  try { if ((S.screen === 'play' && view && !view.outcome) || (ost && ost.role !== 'none') || (typeof unsavedPlay === 'function' && unsavedPlay())) { e.preventDefault(); e.returnValue = ''; } } catch (er) {}
 });
 // ウィンドウの大きさ: アプリとして開いた時は、その大きさにする(ブラウザのタブでは変えられない)
 async function setWinSize(v) {

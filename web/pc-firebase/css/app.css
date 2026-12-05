@@ -1639,7 +1639,8 @@ html.reduce .wfx .wpop{display:none!important}
 .play-settings{position:absolute;left:16px;bottom:26px;z-index:16;width:46px;height:46px;border-radius:50%;box-shadow:0 4px 12px #0004;background:var(--surface);display:grid;place-items:center}
 .play-settings svg{width:24px;height:24px}
 .mbox.sheet.play-settings-dialog{
-  width:min(900px,94vw);height:min(660px,calc(86 * var(--dvh,1dvh)));max-height:calc(86 * var(--dvh,1dvh));
+  /* 文字と部品の大きさを上げても画面からはみ出さない(QA VIEW-01: 1024 幅・150% で「閉じる」が画面の外だった) */
+  width:min(900px,calc(94 * var(--dvw,1vw)));height:min(660px,calc(86 * var(--dvh,1dvh)));max-height:calc(86 * var(--dvh,1dvh));
   display:flex;flex-direction:column;overflow:hidden;animation:settingsFloat .2s ease-out;
 }
 #playsettings{display:flex;flex-direction:column;flex:1;min-height:0}
@@ -3746,3 +3747,10 @@ body.passhold #boardwrap,body.passhold #acts{display:none !important}
 .c4 .c4d.u{background: url("../assets/connect4/blue.webp") center/contain no-repeat}
 .c4 .c4discs .c4d{width:calc(94% / 7);height:calc(94% / 6);margin:calc(3% / 7)}
 .c4 .c4slot .c4d{width:94%;height:94%;margin:0}
+
+/* 手番ごとに交代の「上下反対に表示」: 2 人目の番は盤を 180° 回す(QA PC-VIEW-02) */
+.boardwrap.rot180 > * { rotate: 180deg; }
+
+/* ヨット: 書き込める役の名前はボタンにして、キーボード(Tab・方向キー・Enter)でも選べるようにする(QA PC-YACHT-02) */
+.yacht2 .ycat{all:unset;display:block;width:100%;cursor:pointer;border-radius:4px}
+.yacht2 .ycat:focus-visible{outline:2px solid var(--gold,#C9A227);outline-offset:2px}

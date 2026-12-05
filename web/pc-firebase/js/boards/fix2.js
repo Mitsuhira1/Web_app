@@ -258,13 +258,44 @@
     }
     const XY = (i) => { const [r, c] = D(i); return [2 + c * 10, 2 + r * 10]; };
     const ghosts = d.gone.map(([j, v]) => `<g data-gh="${j}">${piece(v, ...XY(j))}</g>`).join('');
+    // from の駒を i へ動かす(1 つなら打つ。昇格の候補が複数なら選ぶ)。動かせなければ false
+    const moveTo = (from, i) => {
+      const ms = from != null ? A.view.legal.filter((m) => cFrom(m) === from && cTo(m) === i) : [];
+      if (ms.length === 1) { A.sel = null; A.play(ms[0]); return true; }
+      if (ms.length > 1) { A.sheet(`<h2>何に変えますか</h2><div class="btns promo">${ms.map((m) => `<button class="btn" data-m="${m}">${CH_NAME[cPro(m)] || '成らない'}</button>`).join('')}</div>`, (el) => el.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(+x.dataset.m); }))); return true; }
+      return false;
+    };
     A.board(s + ghosts + st + taps + '</svg>', (e) => {
       if (e.i == null || !A.view.human) return; const i = +e.i;
-      const ms = sel != null ? A.view.legal.filter((m) => cFrom(m) === sel && cTo(m) === i) : [];
-      if (ms.length === 1) { A.sel = null; return A.play(ms[0]); }
-      if (ms.length > 1) { A.sheet(`<h2>何に変えますか</h2><div class="btns promo">${ms.map((m) => `<button class="btn" data-m="${m}">${CH_NAME[cPro(m)] || '成らない'}</button>`).join('')}</div>`, (el) => el.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(+x.dataset.m); }))); return; }
+      if (moveTo(sel, i)) return;
       A.sel = movable.has(i) && sel !== i ? i : null; A.redraw();
     });
+    // 設定「駒の動かし方」がドラッグ・両方の時は、駒を押したまま行き先へ動かして放しても指せる(QA PC-IN-04)
+    const svgEl = document.querySelector('#boardwrap svg[aria-label="チェスの盤"]');
+    if (svgEl && A.view.human && !(typeof S !== 'undefined' && S.set && S.set.drag === 'クリック')) svgEl.onpointerdown = (e) => {
+      if (e.button !== 0) return;
+      const t = e.target.closest && e.target.closest('[data-i]'); if (!t) return;
+      const from = +t.dataset.i; if (!movable.has(from)) return;
+      const pc = svgEl.querySelector(`[data-pc="${from}"]`), ctm = svgEl.getScreenCTM(); if (!pc || !ctm) return;
+      const sx = e.clientX, sy = e.clientY; let moved = false;
+      const mv = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (!moved && Math.hypot(dx, dy) < 6) return;
+        moved = true; pc.setAttribute('transform', `translate(${dx / ctm.a},${dy / ctm.d})`); pc.style.pointerEvents = 'none';
+      };
+      const up = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if (!moved) return;
+        if (typeof dragJust !== 'undefined') { dragJust = true; setTimeout(() => { dragJust = false; }, 0); }
+        pc.removeAttribute('transform'); pc.style.pointerEvents = '';
+        if (ev.type === 'pointercancel') return;
+        const hit = document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x.dataset && x.dataset.i != null && svgEl.contains(x));
+        if (!hit || !moveTo(from, +hit.dataset.i)) { A.sel = null; A.redraw(); }
+      };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    };
     // 取った駒は、動いた駒が着く時に消える
     const ms = 360 * A.speed;
     d.moves.forEach(([f, t]) => animSlide(q(`[data-pc="${t}"]`), [XY(f), XY(t)], ms, Math.abs(b.board[t]) === 2 ? .12 : .04));

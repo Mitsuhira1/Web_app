@@ -46,7 +46,8 @@ const minesGame=(()=>{
  const mlBufs={};let mlLoading=null;
  function mlLoad(){
   if(mlLoading)return mlLoading;const ax=typeof uiCtx==='function'?uiCtx():null;if(!ax)return null;
-  mlLoading=Promise.all(Object.entries(ML_FX).map(async([k,[f]])=>{try{const res=await fetch('assets/sfx/minelink/'+f+'.wav');mlBufs[k]=await ax.decodeAudioData(await res.arrayBuffer());}catch(e){}}));
+  // 読めなかった音は、少し置いてから読み直す(QA PC-AUDIO-02: 1 回失敗すると、ページを開き直すまで旗の音が鳴らなかった)
+  mlLoading=Promise.all(Object.entries(ML_FX).filter(([k])=>!mlBufs[k]).map(async([k,[f]])=>{try{const res=await fetch('assets/sfx/minelink/'+f+'.wav');if(!res.ok)throw new Error(res.status);mlBufs[k]=await ax.decodeAudioData(await res.arrayBuffer());}catch(e){}})).then(()=>{if(Object.keys(ML_FX).some(k=>!mlBufs[k]))setTimeout(()=>{mlLoading=null;},2000);});
   return mlLoading;
  }
  const jitter=r=>1-r+Math.random()*r*2;
@@ -97,11 +98,12 @@ const minesGame=(()=>{
   const center=boom??origin;let revealed=0,flagOn=0,flagOff=0;
   for(const i of changed){
    const a=prev[i],c=codes[i];let anim=null;
-   if(c>=0&&c<9&&(a===9||a>=20)){anim=['rev',Math.min(dist(i,origin)*22,420)];revealed++;}
+   // アニメーションの省略の時は、順に開く待ちも無くす(QA PC-MINE-05)
+   if(c>=0&&c<9&&(a===9||a>=20)){anim=['rev',S.set.reduce?0:Math.min(dist(i,origin)*22,420)];revealed++;}
    else if(c>=20&&a===9){anim=['flag',0];flagOn++;}
    else if(c===9&&a>=20){anim=['unflag',0,a];flagOff++;}
    else if(c===12&&a!==12)anim=['boom',0];
-   else if(c===11&&a!==11)anim=['show',250+Math.min(dist(i,center)*55,1000)];
+   else if(c===11&&a!==11)anim=['show',S.set.reduce?0:250+Math.min(dist(i,center)*55,1000)];
    const child=el.children[i];if(child)child.outerHTML=cellHtml(c,i,o,anim);
   }
   el._codes=codes.slice();
@@ -124,16 +126,25 @@ const minesGame=(()=>{
  // 指を離した時(live でない時)に、マスの大きさ(--zs)を変えて並べ直す(すき間・字がにじまない)
  function applyZoom(live=false){
   const wrap=$('.mine-boardwrap'),bd=wrap&&wrap.querySelector('.mine-board');if(!bd)return;
+  // 並べ直すとマスの幅が整数の px に丸められ、盤の大きさが少し変わる。ホイールを回した所のマスが動かないように、並べ直しの前後で位置を合わせる(QA PC-MINE-03)
+  let anc=null;if(!live&&Z.anchor){const r0=bd.getBoundingClientRect();if(r0.width&&r0.height)anc=[Z.anchor[0],Z.anchor[1],(Z.anchor[0]-r0.left)/r0.width,(Z.anchor[1]-r0.top)/r0.height];}
+  if(!live)Z.anchor=null;
   if(!live||Z.c==null||bd.style.getPropertyValue('--zs')===''){bd.style.setProperty('--zs',Z.s);Z.c=Z.s;bd.style.willChange='';crisp(wrap,bd);}
   // will-change:transform にすると、拡大の途中は前の大きさの絵を引き伸ばすため一瞬ぼやける。付けずに、毎回その大きさで描かせる
   else bd.style.willChange='';
   const k=Z.s/Z.c,bw=bd.offsetWidth,bh=bd.offsetHeight;
-  const mx=Math.max(0,(bw*k-wrap.clientWidth)/2+8),my=Math.max(0,(bh*k-wrap.clientHeight)/2+8);
-  Z.x=Math.max(-mx,Math.min(mx,Z.x));Z.y=Math.max(-my,Math.min(my,Z.y));
-  // 位置は整数の px に置く(前は translate(-50%,-50%) で半端な位置になり、字とマスの縁がにじんでいた)
-  bd.style.left=Math.round((wrap.clientWidth-bw)/2)+'px';bd.style.top=Math.round((wrap.clientHeight-bh)/2)+'px';
-  const tx=live?Z.x:Math.round(Z.x),ty=live?Z.y:Math.round(Z.y);
-  bd.style.transform=`translate(${tx}px,${ty}px)${Math.abs(k-1)>.001?` scale(${k.toFixed(4)})`:''}`;
+  // 動かせる幅: 盤が枠より大きい時ははみ出した分(+8px)、小さい時は枠の中に収まる分(前は 0 で真ん中に戻され、ホイールを回した所のマスが横にずれた。QA PC-MINE-03)
+  const lim=(a,b)=>a>b?(a-b)/2+8:(b-a)/2;
+  const mx=lim(bw*k,wrap.clientWidth),my=lim(bh*k,wrap.clientHeight);
+  const place=()=>{
+   Z.x=Math.max(-mx,Math.min(mx,Z.x));Z.y=Math.max(-my,Math.min(my,Z.y));
+   // 位置は整数の px に置く(前は translate(-50%,-50%) で半端な位置になり、字とマスの縁がにじんでいた)
+   bd.style.left=Math.round((wrap.clientWidth-bw)/2)+'px';bd.style.top=Math.round((wrap.clientHeight-bh)/2)+'px';
+   const tx=live?Z.x:Math.round(Z.x),ty=live?Z.y:Math.round(Z.y);
+   bd.style.transform=`translate(${tx}px,${ty}px)${Math.abs(k-1)>.001?` scale(${k.toFixed(4)})`:''}`;
+  };
+  place();
+  if(anc&&Z.s>1){const r1=bd.getBoundingClientRect(),uz=parseFloat(getComputedStyle(document.body).zoom)||1;Z.x+=(anc[0]-(r1.left+anc[2]*r1.width))/uz;Z.y+=(anc[1]-(r1.top+anc[3]*r1.height))/uz;place();}
   const lab=wrap.querySelector('.mine-zoom');if(lab)lab.hidden=Z.s<=1.01;
  }
  // くっきり描く: マスの幅・すき間を整数の px にする(CSS の計算のままだと 37.62px のような半端な幅になり、ぼやけて見えた)。
@@ -152,7 +163,8 @@ const minesGame=(()=>{
  // ホイール(トラックパッド)は止まってから並べ直す
  function commitSoon(){clearTimeout(commitTimer);commitTimer=setTimeout(()=>applyZoom(false),90);}
  function resetZoom(){Z.s=1;Z.x=0;Z.y=0;applyZoom();}
- function zoomAt(s1,px,py){ // px,py: 盤の枠の中心からの位置
+ function zoomAt(s1,px,py,anchor){ // px,py: 盤の枠の中心からの位置(CSS の px) / anchor: 画面の座標(並べ直しの後もこの点のマスを動かさない)
+  Z.anchor=anchor||null;
   s1=Math.max(1,Math.min(MAX_SCALE,s1));const k=s1/Z.s;Z.x=px-(px-Z.x)*k;Z.y=py-(py-Z.y)*k;Z.s=s1;if(s1===1){Z.x=0;Z.y=0;}applyZoom(true);commitSoon();
  }
  // 盤の枠に操作を付ける。onLong(マスの要素) は長押し(旗)。
@@ -160,7 +172,8 @@ const minesGame=(()=>{
   const wrap=$('.mine-boardwrap');if(!wrap)return;
   applyZoom();
   if(wrap._zoom)return;wrap._zoom=true;
-  const rel=(x,y)=>{const r=wrap.getBoundingClientRect();return [x-r.left-r.width/2,y-r.top-r.height/2];};
+  // 画面の座標 → 盤の枠の中心からの位置。「文字と部品の大きさ」(body の zoom)の分を割って、transform と同じ CSS の px にする(QA PC-MINE-03: 125%・150% でずれた)
+  const rel=(x,y)=>{const r=wrap.getBoundingClientRect(),uz=parseFloat(getComputedStyle(document.body).zoom)||1;return [(x-r.left-r.width/2)/uz,(y-r.top-r.height/2)/uz];};
   // マスとマスのすき間を押した時は、いちばん近いマス(MineLink と同じく、押した位置のマス)
   const cellAt=(x,y,target)=>{
    const hit=target?.closest?.('[data-mine-cell],[data-extra-mine]');if(hit)return hit;
@@ -171,20 +184,20 @@ const minesGame=(()=>{
   };
   wrap.addEventListener('wheel',e=>{
    // ホイール(ctrl+ホイール・トラックパッドのつまみも同じ)で拡大・縮小。動かす時はドラッグ
-   e.preventDefault();const [px,py]=rel(e.clientX,e.clientY);zoomAt(Z.s*Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*(e.ctrlKey?.01:.0018)),px,py);
+   e.preventDefault();const [px,py]=rel(e.clientX,e.clientY);zoomAt(Z.s*Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*(e.ctrlKey?.01:.0018)),px,py,[e.clientX,e.clientY]);
   },{passive:false});
   wrap.addEventListener('gesturestart',e=>e.preventDefault());
   // まとめて開く: 数字を中クリック / 左右のボタンを同時に押す(押している間に出る「開く」「旗」は打ち消す)
   if(onChord){
    let hold=0,holdTimer=0;
    const chordCell=e=>{const c=cellAt(e.clientX,e.clientY,e.target);if(c&&!c.disabled&&/^[1-8]$/.test(c.dataset.code||''))onChord(c);};
-   wrap.addEventListener('pointerdown',e=>{
-    if(e.pointerType!=='mouse')return;
+   // 2 つ目のボタンは pointerdown が来ない(同じマウスのまま押すボタンが増えるだけ)ので、mousedown で見る(QA PC-MINE-01: 右→左の順だと開かなかった)
+   wrap.addEventListener('mousedown',e=>{
     if(e.button===1){e.preventDefault();chordCell(e);return;}
-    if(e.buttons===3){hold=1;clearTimeout(holdTimer);chordCell(e);}
+    if((e.buttons&3)===3&&!hold){hold=1;clearTimeout(holdTimer);chordCell(e);}
    });
    wrap.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
-   addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&hold&&!e.buttons){clearTimeout(holdTimer);holdTimer=setTimeout(()=>{hold=0;},80);}});
+   addEventListener('mouseup',e=>{if(hold&&!(e.buttons&3)){clearTimeout(holdTimer);holdTimer=setTimeout(()=>{hold=0;},80);}});
    const cancel=e=>{if(hold){e.stopPropagation();e.preventDefault();}};
    wrap.addEventListener('click',cancel,true);wrap.addEventListener('contextmenu',cancel,true);
   }
@@ -357,7 +370,8 @@ const minesGame=(()=>{
   if(!flag&&!board.placed&&!board.flags[i]&&personal.noGuess){generate(i);return;}
   const before=board.status,snap=board.snapshot();
   if(flag)board.flag(i,slot+1);
-  else{if(board.opened[i])board.chord(i);else{if(!started)started=performance.now();board.open(i);}}
+  // 時計は、実際にマスが開いた時から(旗の立ったマスを押しただけでは動かさない。QA PC-MINE-02)
+  else{if(board.opened[i])board.chord(i);else if(!board.flags[i]){if(!started)started=performance.now();board.open(i);}}
   history.push(snap);if(history.length>30)history.shift();
   if(onlineMode){lastVersion++;publish();}
   if(before!==board.status){
@@ -379,5 +393,5 @@ const minesGame=(()=>{
   if(pauseMark){if(started)started+=performance.now()-pauseMark;pauseMark=0;}
   if(board.status==='playing'&&started)tick();
  },250);
- return{ZOOM_RESET_SVG,mlLoad,mlPlay,setup,setupHtml,setMode,start,playHtml,mounted,move,exit,personal,personalOptions,setPersonal,remote,actionFromGuest,requestUndo,stop,Board,LEVELS,paint,cellHtml,mountZoom,resetZoom,resetZoomState:()=>{Z.s=1;Z.x=0;Z.y=0;},longPressedRecently:()=>performance.now()-lastLong<900,get level(){return level},set level(v){if(Object.hasOwn(LEVELS,v)){level=v;store.set('mineCoopLevel',v);}},get flagMode(){return flagMode},set flagMode(v){flagMode=!!v},get board(){return board}};
+ return{chord:i=>move(i,false),ZOOM_RESET_SVG,mlLoad,mlPlay,setup,setupHtml,setMode,start,playHtml,mounted,move,exit,personal,personalOptions,setPersonal,remote,actionFromGuest,requestUndo,stop,Board,LEVELS,paint,cellHtml,mountZoom,resetZoom,resetZoomState:()=>{Z.s=1;Z.x=0;Z.y=0;},longPressedRecently:()=>performance.now()-lastLong<900,get level(){return level},set level(v){if(Object.hasOwn(LEVELS,v)){level=v;store.set('mineCoopLevel',v);}},get flagMode(){return flagMode},set flagMode(v){flagMode=!!v},get board(){return board}};
 })();

@@ -245,10 +245,20 @@
       if (qEl) qEl.onclick = (e) => { if (!e.target.closest('[data-sqclose]')) return; e.stopPropagation(); if (!qEl.hidden) { qEl.hidden = true; A.sfx('BACK'); } }; }
     const el = document.getElementById('lview'), inner = el.firstElementChild;
     // 止まったマスの説明(ルールを開くなどで描き直しても、残りの時間だけ出す)
-    const showStop = () => { const st = stopState, sEl = document.getElementById('lstop'); if (!st || !sEl || st.h !== A.handle) return; const now = performance.now(), left = st.start + st.ms - now; if (left <= 0) { stopState = null; return; }
+    // 設定・ルールなどを開いている間は、説明の残り時間を減らさない(QA PC-LIFE-01: 窓の後ろで説明が消えて、何でお金をもらったか読めなかった)
+    const stopLeft = (st) => st.start + st.ms - (st.pauseAt || performance.now());
+    const showStop = () => { const st = stopState, sEl = document.getElementById('lstop'); if (!st || !sEl || st.h !== A.handle) return; const now = performance.now(), left = stopLeft(st); if (left <= 0) { stopState = null; return; }
       if (now < st.start) { setTimeout(showStop, st.start - now); return; }
-      sEl.innerHTML = st.html; sEl.hidden = false; sEl.classList.remove('out'); const bar = sEl.querySelector('.lbar i'); if (bar) bar.animate([{ transform: `scaleX(${left / st.ms})` }, { transform: 'scaleX(0)' }], { duration: left, easing: 'linear', fill: 'forwards' });
-      clearTimeout(showStop.t); showStop.t = setTimeout(() => { if (sEl.isConnected) sEl.classList.add('out'); if (stopState === st) stopState = null; showStop.t = setTimeout(() => { if (sEl.isConnected && sEl.classList.contains('out')) sEl.hidden = true; }, 350); }, left); };
+      sEl.innerHTML = st.html; sEl.hidden = false; sEl.classList.remove('out'); const bar = sEl.querySelector('.lbar i'); const an = bar ? bar.animate([{ transform: `scaleX(${left / st.ms})` }, { transform: 'scaleX(0)' }], { duration: left, easing: 'linear', fill: 'forwards' }) : null;
+      if (an && st.pauseAt) an.pause();
+      clearTimeout(showStop.t);
+      const tick = () => { if (!sEl.isConnected || stopState !== st) return;
+        const paused = typeof modalPause === 'function' && modalPause();
+        if (paused && !st.pauseAt) { st.pauseAt = performance.now(); if (an) an.pause(); }
+        else if (!paused && st.pauseAt) { st.start += performance.now() - st.pauseAt; st.pauseAt = 0; if (an) an.play(); }
+        if (stopLeft(st) > 0) { showStop.t = setTimeout(tick, 120); return; }
+        sEl.classList.add('out'); stopState = null; showStop.t = setTimeout(() => { if (sEl.isConnected && sEl.classList.contains('out')) sEl.hidden = true; }, 350); };
+      showStop.t = setTimeout(tick, 120); };
     setTimeout(showStop, 0);
     const W = sc.W, H = sc.H;
     // 初めて: 幅に合わせて、番の人の所へ

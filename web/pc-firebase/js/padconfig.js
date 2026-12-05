@@ -388,6 +388,13 @@ const PADCFG = {
   },
   assignKey(keyStr) {
     if (!this.waiting) return;
+    if (keyStr === 'Tab') { this.cancelAssign(); return; } // Tab は待つのをやめる(QA PC-KEY-11)
+    // 同じ所(共通・同じゲーム)の別の操作や、設定の「操作」のキーと同じなら登録しない(QA PC-IN-03)
+    const { scope, key } = this.waiting;
+    let used = '';
+    for (const a in S.keys) if (S.keys[a] === keyStr) used = `設定の「${(typeof KEYNAME !== 'undefined' && KEYNAME[a]) || a}」`;
+    for (const a in this.cfg.kb[scope] || {}) if (a !== key && this.cfg.kb[scope][a] === keyStr) { const rows = scope === 'common' ? PAD_COMMON : PAD_GAMES[scope].rows; const r = rows.find((x) => x[0] === a); used = `「${r ? r[1] : a}」`; }
+    if (used) { if (typeof toast === 'function') toast({ w: 'キーコンフィグ', t: `${kbLabel(keyStr)} は${used}で使っています。ほかのキーを押してください` }); return; }
     this.cfg.kb[this.waiting.scope][this.waiting.key] = keyStr;
     this.waiting = null;
     this.save(); this.refresh();
@@ -470,6 +477,8 @@ document.addEventListener('click', (e) => {
   const gb = e.target.closest('[data-pc-game]');
   if (gb && !gb.disabled) { PADCFG.game = gb.dataset.pcGame; PADCFG.waiting = null; PADCFG.sel = null; PADCFG.refresh(); return; }
   const rs = e.target.closest('[data-pc-reset]');
+  // すべて戻す時は、もう一度押して確かめる(QA PC-RESET-01: 確かめずにすぐ戻った)
+  if (rs && !rs.disabled && rs.dataset.pcReset === 'all' && !rs.dataset.armed) { rs.dataset.armed = '1'; const t0 = rs.textContent; rs.textContent = 'もう一度押すと、すべて戻します'; setTimeout(() => { if (rs.isConnected) { delete rs.dataset.armed; rs.textContent = t0; } }, 3000); return; }
   if (rs && !rs.disabled) { PADCFG.reset(rs.dataset.pcReset === 'all' ? 'all' : PADCFG.scopeId()); return; }
   const pb = e.target.closest('#pcfgPad .pbtn');
   if (pb) { PADCFG.padClick(pb.dataset.btn); return; }
@@ -504,7 +513,7 @@ document.addEventListener('keydown', (e) => {
   if (typeof S === 'undefined' || S.rekey) return;
   const t = e.target;
   if (t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName || '') || t.isContentEditable)) return;
-  if (/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return;   // 矢印キーはアプリ側(navMove/各ゲーム)が処理する
+  if (e.isComposing || e.repeat && (e.key === 'Enter' || e.key === ' ')) return;
   const k = keyOf(e);
   if (k === S.keys.back) return;                            // 戻るキーはアプリ側が処理する
   if (!window.PADACT) return;
@@ -512,7 +521,11 @@ document.addEventListener('keydown', (e) => {
   const nativeOk = (k === 'Enter' || k === ' ') && ae && ae.matches && ae.matches('button, input, select, textarea, [role="switch"]');
   const game = PADCFG.mapGame(PADCFG.currentGame());
   const inPlay = ['play', 'extraPlay', 'bunyoPlay', 'pakurisPlay', 'minePlay', 'slidePlay', 'wolfPlay'].includes(S.screen);
-  if (game && inPlay) {
+  // 設定・ルール・確認・交代の幕の間は、ゲームの操作のキーを効かせない(QA PC-KEY-06: 設定を開いたままコリドールの壁が置けた)
+  const overlay = !!(S.modal || document.getElementById('sheetwrap') || document.querySelector('.modal') || document.getElementById('passgate'));
+  // 矢印キーは、このゲームに割り当てていなければアプリ側(navMove/各ゲーム)が処理する(割り当てた時はこちらが先。QA PC-KEY-07)
+  if (/^Arrow(Up|Down|Left|Right)$/.test(e.key) && !(game && inPlay && !overlay && PADCFG.kbActionFor(game, k))) return;
+  if (game && inPlay && !overlay) {
     const act = PADCFG.kbActionFor(game, k);
     if (act) {
       if (act === 'ok' && nativeOk) return;

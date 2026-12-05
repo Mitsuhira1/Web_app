@@ -104,7 +104,13 @@ object ConnectFour : Rules<C4State> {
             // 中級: 4手先まで読み、最善に近い手から選ぶ(勝てる手・負けを防ぐ手は外さない)
             Level.NORMAL -> search.get().pick(s, seat, 4, budget, rng, temp = 10)
             // 上級: 7手先まで読み、ほぼ最善の手から選ぶ(読み切りはしない。上手な人くらい)
-            Level.HARD -> search.get().pick(s, seat, 7, budget, rng, temp = 4)
+            // 勝てる手はすぐ打つ。相手の次の一手での勝ちを許す手は、ほかに手がある限り選ばない
+            Level.HARD -> {
+                legal.firstOrNull { rules.play(s, it).winner == seat }?.let { return@Brain it }
+                val safe = legal.filter { m -> val t = rules.play(s, m); rules.legalMoves(t).none { rules.play(t, it).winner == 1 - seat } }
+                val m = search.get().pick(s, seat, 7, budget, rng, temp = 4)
+                if (safe.isEmpty() || m in safe) m else ORDER.firstOrNull { it in safe } ?: m
+            }
         }
     }
 

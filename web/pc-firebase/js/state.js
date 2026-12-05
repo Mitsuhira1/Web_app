@@ -3,12 +3,18 @@
 const STORE_KEY = 'asobi30pc';
 const store = (() => {
   let data = {};
-  try { data = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { data = {}; }
+  const read = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return null; } };
+  data = read() || {};
   const flush = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {} };
+  // 別のタブで書いた物を、古い中身で上書きしない(QA 2026-12-05 SAVE-01: 先に開いていたタブで設定を変えると、
+  // ほかのタブで保存した途中の対局が消えていた)。書く直前に今の中身を読み直し、変えるキーだけを入れ替える
+  const fresh = () => { const d = read(); if (d) data = d; };
+  window.addEventListener('storage', (e) => { if (e.key === STORE_KEY || e.key == null) fresh(); });
   return {
     get(k, d) { return k in data ? data[k] : d; },
-    set(k, v) { data[k] = v; flush(); },
-    del(k) { delete data[k]; flush(); },
+    set(k, v) { fresh(); data[k] = v; flush(); },
+    del(k) { fresh(); delete data[k]; flush(); },
+    fresh,
     all() { return data; },
     reset(keep) { const k = {}; (keep || []).forEach((x) => { if (x in data) k[x] = data[x]; }); data = k; flush(); },
   };

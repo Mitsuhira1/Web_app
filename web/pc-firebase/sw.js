@@ -1,5 +1,5 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261205-nextq-sec-1";
+const CACHE = "asobipcfb-20261205-qa59-1";
 const FILES = [
 "./js/boot.js",
 "./js/nine-core-loader.mjs",
@@ -323,6 +323,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
   e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => {
     if (res.ok && !url.search) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+    // サーバーが一時的に 404・5xx を返した時も、保存してある同じ版のファイルがあればそれで起動する(QA BOOT-01)
+    if (res.status === 404 || res.status >= 500) return caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || res);
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === "navigate" ? caches.match("./index.html") : Response.error()))));
 });
