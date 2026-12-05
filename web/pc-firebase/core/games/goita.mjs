@@ -27,7 +27,8 @@ export const GOITA_SPEC = {
   sections: [
     ['概要と目的', '4人が向かい合う2チーム(1・3番 vs 2・4番)に分かれ、各8枚配られた竹駒を早く出し切ることを目指します。上がった時の最後の「攻め駒」の点数がチームに入り、先に150点に達したチームが勝ちです。'],
     ['駒と点数', 'し(10枚)=10点 / 香(4枚)=20点 / 馬(4枚)=20点 / 銀(4枚)=30点 / 金(4枚)=30点 / 角(2枚)=40点 / 飛(2枚)=40点 / 王(2枚)=50点。'],
-    ['受けと攻め', '前の人が出した「攻め駒」を同じ駒(または王)で「受け」て、自分の「攻め駒」を出します。王は「し・香」以外の攻めを受けられます。全員パスして親に戻ったら、好きな駒で新たに攻められます(1枚目は伏せて出せます)。'],
+    ['受けと攻め', '前の人が出した「攻め駒」を同じ駒(または王)で「受け」て、自分の「攻め駒」を出します。王は「し・香」以外の攻めを受けられます。親(最初の人)と、全員がパスして番が戻った人は、まず1枚を伏せて出し、続けてもう1枚で攻めます。伏せた駒は自分にしか見えず、局の終わりに表になります。'],
+    ['王で攻める', '王で攻められるのは、もう1枚の王がすでに表で出ている時か、自分が王を2枚持っている時、または最後の1枚の時だけです。'],
   ],
   makeRules(opts) {
     const target = opts.it('target', 150);
@@ -95,7 +96,9 @@ export const GOITA_SPEC = {
         played: [[], [], [], []], // { piece, hidden }
         teamScores,
         turn: dealer,
-        phase: 'attack', // 'block' | 'attack'
+        // 'hide': 親(または全員パスで番が戻った人)が 1 枚伏せる → 'attack': 表で攻める → 'block': 次の人が受けるかパス
+        // (2026-12-05 ルールどおりに: 前は伏せた 1 枚がそのまま攻め駒になり、表で見えて、その駒で受けさせていた)
+        phase: 'hide',
         activeAttack: -1,
         attacker: dealer,
         passCount: 0,
@@ -130,6 +133,7 @@ export const GOITA_SPEC = {
         handCounts: st.hands.map((h) => h.length),
         myHand: me >= 0 && me < 4 ? st.hands[me] : [],
         played: st.played.map((pl, seat) => pl.map((x) => (x.hidden && seat !== me && !st.reason ? -1 : x.piece))),
+        // 伏せた駒が自分の物の時は、自分にだけ見えている印を付けるために役割を送る(hide/attack/block)
         playedRoles: st.played.map((pl) => pl.map((x) => x.role || 'attack')),
         lastRoundResult: st.lastRoundResult,
         pieceNames: NAMES,
@@ -150,8 +154,13 @@ export const GOITA_SPEC = {
         if (s.reason) return new Int32Array(0);
         const hand = s.hands[s.turn];
         const uniq = Array.from(new Set(hand));
+        if (s.phase === 'hide') return new Int32Array(uniq); // どの駒でも伏せられる
         if (s.phase === 'attack') {
-          return new Int32Array(uniq); // 0..7 の駒種を攻めとして出す
+          // 王で攻められるのは、もう 1 枚の王が表で出ている・王を 2 枚持っている・最後の 1 枚の時だけ
+          const kingOut = s.played.some((pl) => pl.some((x) => x.piece === 7 && !x.hidden));
+          const kingOk = kingOut || hand.filter((k) => k === 7).length >= 2 || hand.length === 1;
+          const list = uniq.filter((k) => k !== 7 || kingOk);
+          return new Int32Array(list.length ? list : uniq);
         }
         // phase === 'block'
         const moves = uniq.filter((k) => canBlock(k, s.activeAttack));
@@ -173,7 +182,7 @@ export const GOITA_SPEC = {
             if (nextP === s.attacker || passCount >= 3) {
               // 一巡して親に戻った → 親が新たに攻める(1枚伏せ/通常攻め)
               return attachView({
-                ...s, hands, played, turn: s.attacker, phase: 'attack', activeAttack: -1, passCount: 0,
+                ...s, hands, played, turn: s.attacker, phase: 'hide', activeAttack: -1, passCount: 0,
               });
             }
             return attachView({ ...s, hands, played, turn: nextP, passCount });
@@ -211,11 +220,18 @@ export const GOITA_SPEC = {
           });
         }
 
+        if (s.phase === 'hide') {
+          // 1 枚伏せる。続けて同じ人が攻める
+          const hi = hands[p].indexOf(m);
+          hands[p].splice(hi, 1);
+          played[p].push({ piece: m, hidden: true, role: 'hide' });
+          return attachView({ ...s, hands, played, phase: 'attack', activeAttack: -1, passCount: 0 });
+        }
+
         // phase === 'attack'
         const idx = hands[p].indexOf(m);
         hands[p].splice(idx, 1);
-        const isFirstHidden = s.activeAttack < 0 && played[p].length % 2 === 0;
-        played[p].push({ piece: m, hidden: isFirstHidden, role: 'attack' });
+        played[p].push({ piece: m, hidden: false, role: 'attack' });
 
         // 上がり判定 (手札0枚)
         if (hands[p].length === 0) {
@@ -262,6 +278,14 @@ export const GOITA_SPEC = {
       const legal = Array.from(rules.legalMoves(s));
       const lv = brainLevel(level);
       if (lv === 0) return legal[rngInt(rng, legal.length)];
+      if (s.phase === 'hide') {
+        // 伏せる駒: 王は伏せない。同じ種類を多く持つ物の中で、安い物から伏せる(攻め・受けに使える駒を残す)
+        const hand = s.hands[seat], cnt = new Map();
+        for (const c of hand) cnt.set(c, (cnt.get(c) || 0) + 1);
+        const pool = legal.filter((k) => k !== 7);
+        const list = (pool.length ? pool : legal).slice().sort((a, b) => (cnt.get(b) - cnt.get(a)) || (a - b));
+        return lv >= 2 ? list[0] : list[rngInt(rng, Math.min(2, list.length))];
+      }
       if (s.phase === 'block') {
         const blocks = legal.filter((m) => m !== 99);
         if (blocks.length === 0) return 99;

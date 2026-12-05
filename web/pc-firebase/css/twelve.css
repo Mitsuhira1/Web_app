@@ -665,3 +665,8 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .quarto-hit:enabled{pointer-events:auto;cursor:pointer}
 .quarto-hit:disabled,.quarto-chosen{pointer-events:none}
 .quarto-hit:focus-visible,.quarto-hit.gp-focus{outline:2px solid var(--mark,#efb34b);outline-offset:2px;box-shadow:0 0 0 1px #3a261a}
+/* ごいた: 伏せた駒(自分の物は表で見えるが、伏せていると分かるよう薄く)。手駒の台は 8 枚分の幅で固定し、出すたびに縮まないように(2026-12-05) */
+.twelve-scene .goita-play.hid .goita-piece,.goires-pc.hid .goita-piece{opacity:.55}
+.twelve-scene .goita-play.hid small,.goires-pc.hid small{color:#7a6a8a}
+.twelve-scene .wood-rack{min-width:calc(8 * 63px + 7 * 12px + 44px);box-sizing:border-box;display:flex;justify-content:center}
+.twelve-scene .goita-grid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 6px;justify-content:center}

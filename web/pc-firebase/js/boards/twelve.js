@@ -194,11 +194,14 @@ boards.goita = (b,A) => {
   for(let i=0;i<4;i++){
     const seat=relSeat(b,A,i),[x,y]=places[i];
     html+=at(x,y-46,`<span class="goita-name team${seat%2}" data-public-seat="${seat}">${esc(A.name(seat))}</span>`);
-    const pairs=b.played[seat].map((p,j)=>`<div class="goita-play" data-piece="goita-${seat}-${j}">${piece(p,b,40)}<small>${b.playedRoles&&b.playedRoles[seat]&&b.playedRoles[seat][j]==='block'?'受け':'攻め'}</small></div>`);
-    html+=at(x,y+14,row(pairs,5));
+    const role=(j)=>(b.playedRoles&&b.playedRoles[seat]&&b.playedRoles[seat][j])||'attack';
+    const pairs=b.played[seat].map((p,j)=>`<div class="goita-play${role(j)==='hide'?' hid':''}" data-piece="goita-${seat}-${j}">${piece(p,b,30)}<small>${{hide:'伏せ',block:'受け',attack:'攻め'}[role(j)]}</small></div>`);
+    // 8 枚まで出るので 4 枚ずつ 2 段にして、卓の外へはみ出さないようにする(2026-12-05 レビュー)
+    // 1 段目の位置を決めて下へ伸ばす(真ん中で合わせると、2 段になった時に上の名前の札に重なった)
+    html+=at(x,y+14,`<div class="goita-grid" style="transform:translateY(calc(50% - 40px))">${pairs.join('')}</div>`);
   }
-  if(b.activeAttack>=0) html+=at(450,226,`<span class="attack-name">攻め <strong>${b.activeAttackName}</strong></span>`);
-  if(b.me>=0) html+=at(450,489,`<div class="wood-rack">${row(b.myHand.map(p=>move(A,p,piece(p,b,63),b.pieceNames[p]+'を出す')),12)}</div>`);
+  if(b.activeAttack>=0) html+=at(450,241,`<span class="attack-name">攻め <strong>${b.activeAttackName}</strong></span>`);
+  if(b.me>=0) html+=at(450,489,`<div class="wood-rack">${row(b.myHand.map(p=>move(A,p,piece(p,b,63),b.pieceNames[p]+(b.phase==='hide'?'を伏せる':'を出す'))),12)}</div>`);
   // ラウンドの結果: 押すまで次のラウンドを始めない(QA 2026-12-04: 内訳を見る前に次へ進んでいた)
   const lr=b.lastRoundResult;
   if(lr&&lr.played&&!A.view.outcome){
@@ -206,7 +209,7 @@ boards.goita = (b,A) => {
     if(goitaSeen.has(A.handle+':?')&&!goitaSeen.has(key)){
       goitaSeen.add(key);
       const me=ownSeat(b);
-      const rows=[0,1,2,3].map(seat=>`<div class="goires-row ${seat===lr.winnerSeat?'win':''}"><b class="team${seat%2}">${esc(A.name(seat))}</b><span>${lr.played[seat].map(x=>`<span class="goires-pc">${piece(x.h&&seat!==me?-1:x.p,b,30)}<small>${x.r==='block'?'受け':'攻め'}</small></span>`).join('')}</span><span class="goires-left">${lr.left[seat].length?`残り${lr.left[seat].length}枚`:''}</span></div>`).join('');
+      const rows=[0,1,2,3].map(seat=>`<div class="goires-row ${seat===lr.winnerSeat?'win':''}"><b class="team${seat%2}">${esc(A.name(seat))}</b><span>${lr.played[seat].map(x=>`<span class="goires-pc${x.h?' hid':''}">${piece(x.p,b,30)}<small>${x.r==='block'?'受け':x.h||x.r==='hide'?'伏せ':'攻め'}</small></span>`).join('')}</span><span class="goires-left">${lr.left[seat].length?`残り${lr.left[seat].length}枚`:''}</span></div>`).join('');
       const teamName=(t)=>[0,1,2,3].filter(i=>i%2===t).map(i=>esc(A.name(i))).join('・');
       setTimeout(()=>A.sheet(`<h2>${lr.roundNo}ラウンド目・${esc(A.name(lr.winnerSeat))} が上がり　+${lr.pts}点</h2><div class="goires">${rows}</div><div class="rscore num">${[0,1].map(t=>`<span>${teamName(t)} <b>${(lr.teamScores||b.teamScores)[t]}点</b></span>`).join('')}</div><div class="btns"><button class="btn gold" id="goNext">次のラウンドへ</button></div>`,(box)=>{const ok=box.querySelector('#goNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>ok.focus(),0);}}),A.reduce?0:900*A.speed);
     }
@@ -502,7 +505,7 @@ function status(b) {
     case 'hearts': return b.phase==='pass'?'渡す札を3枚選んでください':'出す札を選んでください';
     case 'ginrummy': return b.phase==='draw'?'札を引いてください':'捨てる札を選んでください';
     case 'vulture': return '出す札を選んでください';
-    case 'goita': return b.phase==='block'?'受ける駒を選ぶか、パスしてください':'攻める駒を選んでください';
+    case 'goita': return b.phase==='block'?'受ける駒を選ぶか、パスしてください':b.phase==='hide'?'伏せる駒を選んでください':'攻める駒を選んでください';
     case 'quarto': return b.phase==='pick'?'相手に渡す駒を選んでください':'渡された駒を置いてください';
     case 'geister': return b.phase==='setup'?'駒を2つ選んで入れ替えられます':'駒と移動先を選んでください';
     case 'rummikub': return b.selected?'組を選ぶか、新しい組を作ってください':'手牌か場の牌を選んでください';
