@@ -121,7 +121,8 @@ const minesGame=(()=>{
  function applyZoom(live=false){
   const wrap=$('.mine-boardwrap'),bd=wrap&&wrap.querySelector('.mine-board');if(!bd)return;
   if(!live||Z.c==null||bd.style.getPropertyValue('--zs')===''){bd.style.setProperty('--zs',Z.s);Z.c=Z.s;bd.style.willChange='';crisp(wrap,bd);}
-  else bd.style.willChange='transform';
+  // will-change:transform にすると、拡大の途中は前の大きさの絵を引き伸ばすため一瞬ぼやける。付けずに、毎回その大きさで描かせる
+  else bd.style.willChange='';
   const k=Z.s/Z.c,bw=bd.offsetWidth,bh=bd.offsetHeight;
   const mx=Math.max(0,(bw*k-wrap.clientWidth)/2+8),my=Math.max(0,(bh*k-wrap.clientHeight)/2+8);
   Z.x=Math.max(-mx,Math.min(mx,Z.x));Z.y=Math.max(-my,Math.min(my,Z.y));
@@ -138,12 +139,14 @@ const minesGame=(()=>{
   if(bd._crisp===key&&bd.classList.contains('px'))return;
   bd.classList.remove('px');
   const c=bd.firstElementChild;if(!c)return;
-  const w=c.getBoundingClientRect().width/((new DOMMatrixReadOnly(getComputedStyle(bd).transform)).a||1);
+  // getBoundingClientRect は「文字と部品の大きさ」(body の zoom)を掛けた後の大きさなので、zoom で割って CSS の px に戻す(QA 2026-12-04: 150% でマスが 1.5 倍になり、盤の上下が切れていた)
+  const uz=parseFloat(getComputedStyle(document.body).zoom)||1;
+  const w=c.getBoundingClientRect().width/uz/((new DOMMatrixReadOnly(getComputedStyle(bd).transform)).a||1);
   const cw=Math.max(3,Math.round(w)),cg=Math.max(1,Math.round(cw/19));
   bd.style.setProperty('--cw',cw+'px');bd.style.setProperty('--cg',cg+'px');bd.classList.add('px');bd._crisp=key;
  }
  // ホイール(トラックパッド)は止まってから並べ直す
- function commitSoon(){clearTimeout(commitTimer);commitTimer=setTimeout(()=>applyZoom(false),160);}
+ function commitSoon(){clearTimeout(commitTimer);commitTimer=setTimeout(()=>applyZoom(false),90);}
  function resetZoom(){Z.s=1;Z.x=0;Z.y=0;applyZoom();}
  function zoomAt(s1,px,py){ // px,py: 盤の枠の中心からの位置
   s1=Math.max(1,Math.min(MAX_SCALE,s1));const k=s1/Z.s;Z.x=px-(px-Z.x)*k;Z.y=py-(py-Z.y)*k;Z.s=s1;if(s1===1){Z.x=0;Z.y=0;}applyZoom(true);commitSoon();

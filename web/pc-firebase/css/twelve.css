@@ -1,6 +1,9 @@
 /* 承認済みの12盤面。対局画面の共通UIは app.css を使う。 */
 .twelve-scene{position:absolute;left:50%;top:50%;width:900px;height:560px;transform:translate(-50%,-50%) scale(var(--scene-scale,1));isolation:isolate;line-height:1.2}
 .twelve-scene .anchor{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;white-space:nowrap}
+/* 置き場の枠(.anchor)は回さないので、斜めに置いた札(ぶたのしっぽの輪)では隣の札の枠が札にかぶってタップを奪う。枠はタップを通し、中身だけで受ける(QA5) */
+.twelve-scene .anchor{pointer-events:none}
+.twelve-scene .anchor>*{pointer-events:auto}
 .twelve-scene .twelve-table{position:absolute;left:17px;right:17px;top:22px;bottom:30px;width:auto;height:auto;aspect-ratio:auto;padding:13px;border-radius:160px}
 .twelve-scene .twelve-table .feltin{border-radius:147px}
 .twelve-scene .twelve-table.rect,.twelve-scene .twelve-table.rect .feltin{border-radius:30px}
@@ -456,7 +459,7 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .qd-stock-dot{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 0 0 2px #FFFFFF40}
 .qd-stock-bar{width:34px;height:9px;border-radius:5px;background:linear-gradient(180deg,#D8A95E,#A97A38);box-shadow:0 1px 3px #0006}
 .qd-stock-bar.v{width:9px;height:34px}
-.qd-stock.side .qd-stock{flex-direction:column}
+.qd-vstock .qd-stock{flex-direction:column}
 /* バトルシップ */
 .nine-note{font-size:19px;font-weight:700;color:#EAF4FB;background:#00000038;padding:10px 22px;border-radius:999px;white-space:nowrap}
 @keyframes bsPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
@@ -651,3 +654,14 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .bs-ftag b{font-family:"Barlow Condensed",var(--font);font-size:16px;font-weight:700}
 .bs-ftag.foe{color:#ffb3a8;background:#e0645a26;box-shadow:inset 0 0 0 1px #e0645a66}
 .bs-ftag.mine{color:#a9d2ff;background:#4f9be026;box-shadow:inset 0 0 0 1px #4f9be066;grid-column:1/-1;justify-self:start;margin-bottom:2px}
+
+/* The canvas and its accessible, projected targets share boardwrap coordinates. */
+.quarto-live,.quarto-surface,.quarto-controls{position:absolute;inset:0}
+.quarto-live{overflow:hidden;isolation:isolate}
+.quarto-surface canvas{display:block;width:100%;height:100%;touch-action:none}
+.quarto-controls{pointer-events:none}
+.quarto-hit,.quarto-chosen{position:absolute;transform:translate(-50%,-50%)}
+.quarto-hit{appearance:none;margin:0;padding:0;min-width:0;min-height:0;border:0;background:transparent;border-radius:42%;box-shadow:none;color:inherit;touch-action:manipulation}
+.quarto-hit:enabled{pointer-events:auto;cursor:pointer}
+.quarto-hit:disabled,.quarto-chosen{pointer-events:none}
+.quarto-hit:focus-visible,.quarto-hit.gp-focus{outline:2px solid var(--mark,#efb34b);outline-offset:2px;box-shadow:0 0 0 1px #3a261a}

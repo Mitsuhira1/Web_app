@@ -292,7 +292,7 @@
       sEl.innerHTML = `<div class="lcard-h" style="background:${lk[0]};color:${lk[3] || INK}">${E(lk[1] || 'マス')}</div><p>${money((q.texts || [])[b.grade] || q.text)}</p>${q.ticket ? '<div class="lsqticket"><span class="lbadge-t">ゆめ券</span>止まると、ゆめチケットも1枚もらえる。</div>' : ''}<div class="lstopfoot"><span></span><button class="btn gold lok" data-sqclose="1">閉じる</button></div>`; sEl.hidden = false; };
     // 番が変わった時は、番の人の所へ
     const me0 = b.players[b.turn];
-    if (view.follow !== b.turn && me0) { view.follow = b.turn; const [x, y] = me0.village ? sc.village : P(me0.pos); centerOn(el, inner, W, H, x, y, true); }
+    // 手番・ルーレット・進んだ時に視点を自動で動かさない(2026-12-03 ユーザーの指示: 強制的な画面スクロールは一切しない)
     // ルーレットが回って、駒が 1 マスずつ進む。止まったマスを真ん中に大きく出す
     const s0 = seen; seen = { spins: b.spins, pos: b.players.map((p) => p.pos), players: JSON.parse(JSON.stringify(b.players)), turn: b.turn, phase: b.phase };
     // 家の取りかえ(ハプニング)は、だれとだれの家が入れ替わったかを知らせる(前は家の札が変わるだけで気づけなかった 2026-12-03 レビュー)

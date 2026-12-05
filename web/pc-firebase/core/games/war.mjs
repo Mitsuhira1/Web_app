@@ -60,8 +60,14 @@ export const WAR_SPEC = {
     function drawCard(s, p) {
       if (s.decks[p].length > 0) return { card: s.decks[p][0], deck: s.decks[p].slice(1), won: s.won[p].slice(), reshuffled: false };
       if (winCond === 'all' && s.won[p].length > 0) {
-        // 獲得札を山札に戻す(決定論的に逆順+ローテーションでシャッフル相当)
-        const nextDeck = s.won[p].slice().reverse();
+        // 獲得札を混ぜて山札に戻す(同じ局面からは同じ結果になるよう、札と戦数から決まる混ぜ方。
+        // 以前は逆順に並べるだけで、同じ並びが繰り返して決着がつかないことが多かった)
+        const nextDeck = s.won[p].slice();
+        let x = (Math.imul((s.battles || 0) + 1, 2654435761) + nextDeck.reduce((a, c) => (Math.imul(a, 31) + c + 7) | 0, 17)) >>> 0;
+        for (let i = nextDeck.length - 1; i > 0; i--) {
+          x = (Math.imul(x ^ (x >>> 15), 2246822507) + 0x9e3779b9) >>> 0;
+          const j = x % (i + 1); const t = nextDeck[i]; nextDeck[i] = nextDeck[j]; nextDeck[j] = t;
+        }
         return { card: nextDeck[0], deck: nextDeck.slice(1), won: [], reshuffled: true };
       }
       return null;
@@ -131,16 +137,15 @@ export const WAR_SPEC = {
         let winner = -1;
         let reason = '';
 
-        // 次の戦いの最初に引く人が、前回の表札を片付ける(前回の結果表示の後)。
-        // 前は先手が引く時だけ片付けていたので、後手が前の戦いに勝って先に引くと、先手の前の札と比べてすぐ勝負がつき、
-        // 後手だけが札を使い切っていた(2026-12-03。レビューの「判定と表示が食い違う」の元)
+        // 前の勝負の札が両方出たままなら、新しい勝負の前に片付ける(QA 2026-12-04: 以前は先手が出す時しか片付けず、
+        // 後手から始まると前の勝負の先手の札とそのまま比べてしまい、手が勝手に進み・札が逆の側に数えられていた)
         if (nextFace[0] >= 0 && nextFace[1] >= 0 && !s.war) {
           nextFace[0] = -1;
           nextFace[1] = -1;
           lastWinner = -1;
         }
 
-        const drawn = drawCard({ decks: nextDecks, won: nextWon }, p);
+        const drawn = drawCard({ decks: nextDecks, won: nextWon, battles: s.battles }, p);
         if (!drawn) {
           // 札切れで敗北
           winner = 1 - p;
@@ -177,7 +182,7 @@ export const WAR_SPEC = {
             nextWon[1].push(...nextPot);
             nextPot.length = 0;
             lastWinner = 1;
-            nextTurn = 1;
+            nextTurn = 0; // 次の勝負も先手から出す(交互に1枚ずつ)
           } else {
             // 戦争突入！
             nextWar = true;
@@ -203,7 +208,7 @@ export const WAR_SPEC = {
             nextPot.length = 0;
             nextWar = false;
             lastWinner = 1;
-            nextTurn = 1;
+            nextTurn = 0; // 次の勝負も先手から出す(交互に1枚ずつ)
           } else {
             // 再戦争！
             nextBlind[0] = warCards;
@@ -226,7 +231,7 @@ export const WAR_SPEC = {
           } else if (winCond === 'rounds26' && (nextDecks[0].length === 0 || nextDecks[1].length === 0)) {
             const w0 = nextWon[0].length, w1 = nextWon[1].length;
             winner = w0 > w1 ? 0 : w1 > w0 ? 1 : -1;
-            reason = '山札を1周しました';
+            reason = w0 === w1 ? `獲得 ${w0}枚対${w1}枚で引き分け` : `獲得 ${w0}枚対${w1}枚`;
           } else if (battles >= 300) {
             // 無限ループ防止
             winner = c0 > c1 ? 0 : c1 > c0 ? 1 : -1;
@@ -236,7 +241,7 @@ export const WAR_SPEC = {
           // 1周勝負で、戦争の途中で山札が尽きた(次に引く人の山札が無い): 決着していない戦争の札は数えず、獲得した札で決める
           const w0 = nextWon[0].length, w1 = nextWon[1].length;
           winner = w0 > w1 ? 0 : w1 > w0 ? 1 : -1;
-          reason = `決着していない戦争の札 ${nextPot.length} 枚は数えません`;
+          reason = `獲得 ${w0}枚対${w1}枚(決着していない戦争の札 ${nextPot.length} 枚は数えない)`;
         } else if (nextDecks[nextTurn].length === 0 && nextWon[nextTurn].length === 0) {
           // 戦争中に札切れ(全取り)
           winner = 1 - nextTurn;

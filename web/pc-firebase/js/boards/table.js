@@ -51,6 +51,33 @@
     });
     A.anim(ms + 150);
   }
+  // 山札から引いた札を飛ばす。自分の手札の新しい札は山札から手札の位置へ、ほかの人の分は裏の札を山札から席へ
+  function flyFromStock(A, mineSel, others, ms = 360) {
+    requestAnimationFrame(() => {
+      const root = document.querySelector('#boardwrap .tw'); if (!root) return;
+      const stock = root.querySelector('.ustock .pc:last-of-type'); if (!stock) return;
+      const q = stock.getBoundingClientRect();
+      if (mineSel) root.querySelectorAll(mineSel).forEach((e, i) => {
+        const r = e.getBoundingClientRect();
+        e.animate([{ transform: `translate(${q.left + q.width / 2 - (r.left + r.width / 2)}px,${q.top + q.height / 2 - (r.top + r.height / 2)}px)` }, { transform: 'none' }],
+          { duration: ms * A.speed, delay: i * 90 * A.speed, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' });
+      });
+      const rr = root.getBoundingClientRect();
+      for (const [seat, n] of others) {
+        const dst = root.querySelector(`.tseat[data-seat="${seat}"]`); if (!dst) continue;
+        const d = dst.getBoundingClientRect();
+        for (let i = 0; i < Math.min(n, 6); i++) {
+          const g = stock.cloneNode(true); g.classList.add('udrawfly');
+          g.style.cssText = `position:absolute;left:${q.left - rr.left}px;top:${q.top - rr.top}px;width:${q.width}px;height:${q.height}px;margin:0;z-index:6;pointer-events:none`;
+          root.appendChild(g);
+          const an = g.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${d.left + d.width / 2 - (q.left + q.width / 2)}px,${d.top + d.height / 2 - (q.top + q.height / 2)}px) scale(.55)`, opacity: .2 }],
+            { duration: ms * A.speed, delay: i * 90 * A.speed, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
+          an.onfinish = an.oncancel = () => g.remove();
+        }
+      }
+    });
+    A.anim(ms + 200);
+  }
   const sheetBtns = (A, title, list) => A.sheet(`<h2>${esc(title)}</h2><div class="btns">${list.map(([l, m, st]) => `<button class="btn" data-m="${m}" ${st ? `style="${st}"` : ''}>${esc(l)}</button>`).join('')}</div>`, (box) => box.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(+x.dataset.m); })));
 
   // ------------------------------------------------------------ 大富豪
@@ -60,7 +87,33 @@
     const roundNo = A.view.outcome && t.round >= (parseInt(A.cfg && A.cfg.opts && A.cfg.opts.rounds) || 3) ? t.round : t.round + 1;
     A.round(`${roundNo}回戦`);
     const RANKN = ['大富豪', '富豪', '平民', '貧民', '大貧民'];
-    const rankOf = (p) => t.place[p] >= 0 ? `${t.place[p] + 1}位で上がり` : t.prev[p] >= 0 ? (total === 4 ? [RANKN[0], RANKN[1], RANKN[3], RANKN[4]] : RANKN)[t.prev[p]] || '' : '';
+    // 人数ごとの身分(結果の窓と右の側板で同じ物を使う。QA 2026-12-04: 3 人で 2 位が側板だけ「富豪」になっていた)
+    const titlesFor = (n) => n === 2 ? [RANKN[0], RANKN[4]] : n === 3 ? [RANKN[0], RANKN[2], RANKN[4]] : n === 4 ? [RANKN[0], RANKN[1], RANKN[3], RANKN[4]] : n === 5 ? RANKN : [RANKN[0], RANKN[1], ...Array(n - 4).fill(RANKN[2]), RANKN[3], RANKN[4]];
+    // 回の終わり: 最後の札が出た瞬間に配り直しが始まって「勝手に次が始まる」ように見えたので、その回の順位を出して区切る。
+    // ひとりで遊ぶ時は「次の回へ」を押すまで待つ(シートを開いている間は CPU が手を出さない)。みんなで遊ぶ時は数秒見せる
+    const rk = A.handle + ':dfr', pr = prev[rk]; prev[rk] = t.round;
+    if (pr != null && t.round > pr && !A.view.outcome && Array.isArray(t.prev) && t.prev.some((x) => x >= 0)) {
+      const names = titlesFor(total);
+      const order = t.prev.map((pl, i) => [pl, i]).filter(([pl]) => pl >= 0).sort((x, y) => x[0] - y[0]);
+      const list = `<ol class="rrank">${order.map(([pl, i]) => `<li class="${i === me ? 'me' : ''}"><b>${esc(names[pl] || `${pl + 1}位`)}</b><span>${esc(A.name(i))}</span></li>`).join('')}</ol>`;
+      if (A.isOnline) A.cut({ text: `${pr + 1}回戦 終了`, tone: 'dark', ms: 1800 });
+      else A.sheet(`<h2>${pr + 1}回戦の結果</h2>${list}<div class="btns"><button class="btn gold" id="dfNext">次の回へ</button></div>`, (box) => { const bt = box.querySelector('#dfNext'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
+    }
+    // 札の交換(2 回戦から): だれがだれに何を渡したか。前は画面に何も出ず「交換されていない」ように見えた(2026-12-04 QA)。
+    // 自分が渡した・もらった札だけ名前を出す(ほかの人どうしは枚数だけ)
+    const ex = Array.isArray(t.ex) ? t.ex : [];
+    const cn = (id) => id === 52 ? 'ジョーカー' : SU[Math.floor(id / 13)] + RK(id);
+    const exLine = (from, to) => { const cs = ex.filter((e) => e[0] === from && e[1] === to).map((e) => e[2]); return cs.length ? (from === me || to === me ? cs.map(cn).join('・') : `${cs.length}枚`) : ''; };
+    const exPairs = [...new Set(ex.map((e) => e[0] + ',' + e[1]))].map((k) => k.split(',').map(Number));
+    const gotNow = ex.filter((e) => e[1] === me);
+    const exKey = A.handle + ':dfx:' + t.round;
+    if (t.phase !== 0 && ex.length && !prev[exKey] && t.round > 0) {
+      prev[exKey] = 1;
+      const rows = exPairs.map(([f, to]) => `<li class="${f === me || to === me ? 'me' : ''}"><span>${esc(A.name(f))} → ${esc(A.name(to))}</span><em>${esc(exLine(f, to))}</em></li>`).join('');
+      if (A.isOnline) { const mine = exPairs.filter(([f, to]) => f === me || to === me).map(([f, to]) => `${A.name(f)}→${A.name(to)} ${exLine(f, to)}`).join(' / '); if (mine) A.cut({ text: '札の交換', sub: mine, tone: 'dark', ms: 2200 }); }
+      else A.sheet(`<h2>札の交換</h2><ul class="dfex">${rows}</ul><div class="btns"><button class="btn gold" id="dfExOk">OK</button></div>`, (box) => { const bt = box.querySelector('#dfExOk'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
+    }
+    const rankOf = (p) => t.place[p] >= 0 ? `${t.place[p] + 1}位で上がり` : t.prev[p] >= 0 ? titlesFor(total)[t.prev[p]] || '' : '';
     A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === me ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(rankOf(i) || t.pts[i] + '点')}</span></span><span class="num">${t.n[i]}</span></div>`).join(''));
     // 手札は弱い順(3 … A・2・ジョーカー)、同じ強さはマーク順に並べる(選ぶ札は id で持つので、並べ替えても手は変わらない)
     const dfPow = (id) => (id === 52 ? 13 : ((id % 13) + 2 - 3 + 13) % 13) * 4 + (id === 52 ? 0 : Math.floor(id / 13));
@@ -75,7 +128,7 @@
     const nf = fresh(A, 'df', field.map((c) => c.id));
     const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], note: t.place[s.seat] >= 0 ? `${t.place[s.seat] + 1}位` : t.passed[s.seat] ? 'パス' : '', dim: t.place[s.seat] >= 0 })).join('');
     const tags = (t.rev ? '<span class="tag2 red">革命中</span>' : '') + (t.lock ? '<span class="tag2">しばり</span>' : '');
-    const center = `<div class="pile2">${field.length ? field.map((c) => pc(c.id, nf.includes(c.id) ? 'new' : '')).join('') : '<span class="none">場は空です</span>'}</div><div class="pinfo">${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? '札を交換します' : ''} ${tags}</div><div class="tround">${roundNo}回戦</div>`;
+    const center = `<div class="pile2">${field.length ? field.map((c) => pc(c.id, nf.includes(c.id) ? 'new' : '')).join('') : '<span class="none">場は空です</span>'}</div><div class="pinfo">${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? (gotNow.length ? `${esc(A.name(gotNow[0][0]))} から ${esc(gotNow.map((e) => cn(e[2])).join('・'))} をもらいました${human ? '。渡す札を選んでください' : ''}` : '札を交換します') : ''} ${tags}</div><div class="tround">${roundNo}回戦</div>`;
     const handHtml = handRow(hand, hand.map((c) => pc(c.id, `${picked.has(c.id) ? 'on' : ''} ${human && !can.has(c.id) ? 'no' : ''} ${human && can.has(c.id) ? 'tap' : ''}`, `data-card="${c.id}"`)).join(''));
     // 自分の札の前(卓の下の真ん中)にも、ほかの人と同じ名札と残りの枚数
     const mine = seatHtml(A, { seat: me, x: 50, y: 93 }, { count: t.n[me], note: t.place[me] >= 0 ? `${t.place[me] + 1}位` : t.passed[me] ? 'パス' : '', dim: t.place[me] >= 0 }).replace('class="tseat', 'class="tseat myseat');
@@ -126,14 +179,52 @@
   }
 
   // ------------------------------------------------------------ 神経衰弱
+  // 神経衰弱: 規則の側は、取った札も外れた2枚も表のまま送ってくる。画面では
+  //  ・そろった2枚は約1秒見せてから盤から消す(空いた所は空けたまま)
+  //  ・外れた2枚は約1.2秒見せてから裏に戻す(次の人がめくるまで表のまま残さない。戻した札はまためくれる)
+  let memSt = { h: -1 };
   function memory(b, A) {
     const t = b.tbl, human = A.view.human, z = b.zones[0];
-    A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === A.mySeat ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">取った組</span></span><span class="num">${t.n[i]}</span></div>`).join(''));
+    A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === A.mySeat ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">取った組</span></span><span class="num">${esc(s.v)}</span></div>`).join(''));
+    if (memSt.h !== A.handle) memSt = { h: A.handle, hidden: new Set(), pend: -1, moves: -1, missShowAt: -1, missDone: -1, pairHold: null };
     const up = z.cards.map((c, i) => (c.back ? -1 : i)).filter((i) => i >= 0);
     const nf = fresh(A, 'mm', up);
+    const moves = A.view.moves, fresh1 = memSt.moves !== moves;
+    if (fresh1) {
+      memSt.moves = moves;
+      const hi = up.filter((i) => z.cards[i].hi);
+      const newNoHi = nf.filter((i) => !z.cards[i].hi);
+      // そろった: 前の手でめくった1枚(pend)と、今めくった1枚がどちらも表のまま(外れの印なし)
+      if (memSt.pend >= 0 && newNoHi.length === 1 && !z.cards[memSt.pend].back && !z.cards[memSt.pend].hi) {
+        const pair = [memSt.pend, newNoHi[0]];
+        memSt.pairHold = pair;
+        setTimeout(() => { if (memSt.h === A.handle && memSt.pairHold === pair) { pair.forEach((i) => memSt.hidden.add(i)); memSt.pairHold = null; A.redraw(); } }, 1000 * A.speed);
+        A.anim(1100);
+        memSt.pend = -1;
+      } else memSt.pend = newNoHi.length === 1 && !hi.length ? newNoHi[0] : -1;
+      // 外れた2枚が出た(今の手で外れの印が付いた)
+      if (hi.length && nf.some((i) => z.cards[i].hi)) {
+        memSt.missShowAt = moves;
+        setTimeout(() => { if (memSt.h === A.handle && memSt.missShowAt === moves) { memSt.missDone = moves; A.redraw(); } }, 1200 * A.speed);
+        A.anim(1300);
+      }
+    }
+    // 表のままで、そろえて取った札(前の手から残っている物)は消す
+    up.forEach((i) => { const c = z.cards[i]; if (!c.hi && !nf.includes(i) && i !== memSt.pend && !(memSt.pairHold || []).includes(i)) memSt.hidden.add(i); });
+    const legal = new Set(A.view.legal || []);
+    const missBack = memSt.missDone === moves;
     const rows = Math.ceil(z.cards.length / z.cols);
-    const cells = z.cards.map((c, i) => c.back ? pc(-1, c.m != null && human ? 'tap' : '', `data-pos="${i}" ${c.m != null ? `data-k="${i}"` : ''}`) : pc(c.id, `${nf.includes(i) ? 'flipin' : ''} ${c.hi ? 'miss' : ''}`, `data-pos="${i}"`)).join('');
-    A.board(wrap('rect mem', `<div class="mgrid" style="--cols:${z.cols};--rows:${rows}">${cells}</div>`, null), (d) => { if (d.k != null && human) { const c = z.cards[+d.k]; if (c && c.m != null) A.play(c.m); } });
+    const cells = z.cards.map((c, i) => {
+      if (!c.back && memSt.hidden.has(i)) return `<span class="pc mem-empty" data-pos="${i}"></span>`;
+      if (!c.back && c.hi && missBack) { const can = human && legal.has(i); return pc(-1, can ? 'tap' : '', `data-pos="${i}" ${can ? `data-k="${i}" data-mm="${i}"` : ''}`); }
+      return c.back ? pc(-1, c.m != null && human ? 'tap' : '', `data-pos="${i}" ${c.m != null ? `data-k="${i}"` : ''}`) : pc(c.id, `${nf.includes(i) ? 'flipin' : ''} ${c.hi ? 'miss' : ''}`, `data-pos="${i}"`);
+    }).join('');
+    A.board(wrap('rect mem', `<div class="mgrid" style="--cols:${z.cols};--rows:${rows}">${cells}</div>`, null), (d) => {
+      if (d.k == null || !human) return;
+      const c = z.cards[+d.k];
+      if (c && c.m != null) return A.play(c.m);
+      if (d.mm != null && legal.has(+d.mm)) A.play(+d.mm);
+    });
     if (nf.length) A.anim(420);
     A.acts([]);
   }
@@ -199,6 +290,11 @@
     const bundleMv = buildBundleMove(bundleSel);
     const canTap = (c, k) => ok(c) || inBundleGroup(k);
     const nf = top ? fresh(A, 'un', [top.id]) : [];
+    // 山札から引いた札(自分の手札に新しく来た札・ほかの人の枚数が増えた分)
+    const nfH = fresh(A, 'unh', hand.map((c) => c.id));
+    const pk = A.handle + ':unn', pn = prev[pk]; prev[pk] = t.n.slice();
+    const drew = pn && pn.length === t.n.length ? t.n.map((v, i) => [i, v - pn[i]]).filter(([i, d]) => i !== me && d > 0) : [];
+    const drawnMine = pn && t.n[me] > pn[me] && nfH.length && nfH.length <= 8;
     const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], note: t.decl === s.seat ? 'Oh, No!' : s.seat === next ? 'NEXT' : '', noteCls: t.decl === s.seat ? 'ohno' : 'next' })).join('');
     const drawnOnly = human && t.pass && hand.some((c) => c.hi);
     const col = OCC[t.color] || '#888';
@@ -211,7 +307,7 @@
       const bIdx = bundleSel.indexOf(k);
       const isSel = bIdx >= 0 || k === sel;
       const badge = bIdx >= 0 ? `<b class="ubord">${bIdx + 1}</b>` : '';
-      return face('uno', c, `${isSel ? 'on' : ''} ${human && !canTap(c, k) ? 'no' : ''} ${human && canTap(c, k) ? 'tap' : ''} ${c.hi ? 'hi' : ''}`, `data-k="${k}"`, badge);
+      return face('uno', c, `${isSel ? 'on' : ''} ${human && !canTap(c, k) ? 'no' : ''} ${human && canTap(c, k) ? 'tap' : ''} ${c.hi ? 'hi' : ''} ${drawnMine && nfH.includes(c.id) ? 'udrawn' : ''}`, `data-k="${k}"`, badge);
     }).join(''));
     const playCard = (k) => { const c = hand[k]; if (!c || !ok(c)) return; if (c.opts.length) return pickColor(A, c.opts); A.sel = null; A.play(c.m); };
     const playBundle = () => {
@@ -268,6 +364,7 @@
       },
     });
     if (nf.length) fly(A, '.udisc .pc.new', t.lastMover);
+    if (drawnMine || drew.length) flyFromStock(A, drawnMine ? '.hand2 .pc.udrawn' : '', drew);
     if (t.swapping && human && t.swap.length && !A.sheetOpen()) sheetBtns(A, '手札を取りかえる相手を選ぶ', t.swap.map((p) => [`${A.name(p)}(${t.n[p]}枚)`, t.mSwap + p]));
     const acts = [];
     if (bundleOn && bundleSel.length >= 2) {
@@ -295,7 +392,8 @@
   const kindOf = (c) => LIGHTS.has(c) ? 0 : ANIMALS.has(c) ? 1 : RIBBONS.has(c) ? 2 : 3;
   function hana(b, A) {
     const t = b.tbl, me = A.mySeat, opp = 1 - me, human = A.view.human;
-    A.round(`${t.round + 1}局目`);
+    // 終わった後は、最後に遊んだ局の番号のまま(QA 2026-12-04: 3 局の設定で終わると「4局目」と出ていた)
+    A.round(`${A.view.outcome ? t.round : t.round + 1}局目`);
     A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === me ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${t.dealer === i ? '親' : '子'}${t.called.includes(i) ? '・こいこい' : ''}</span></span><span class="num">${t.pts[i]}<small>文</small></span></div>`).join(''));
     const field = zoneOf(b, /^場札/).cards, hand = zoneOf(b, /^あなたの手札/).cards;
     const sel = A.sel && A.sel.k != null && A.sel.k < hand.length ? A.sel.k : -1;
@@ -328,7 +426,21 @@
     if (t.phase === 1 && human && tgt.size) acts.push({ label: '光っている場札から、取る札を選んでください', enabled: false, cls: '' });
     if (t.phase === 0 && human && sel >= 0 && hand[sel]) { const ms = movesOf(hand[sel]); const plain = ms.find((m) => (m - t.mPlay) % 64 === 0); if (ms.length === 1) acts.push({ label: tgt.size ? '合わせて取る' : '場に出す', enabled: true, cls: 'gold', fn: () => { A.sel = null; A.play(ms[0]); } }); else if (plain != null) acts.push({ label: '場に出す', enabled: true, cls: '', fn: () => { A.sel = null; A.play(plain); } }); }
     A.acts(acts);
+    // 局の終わり(役・点): 押すまで次の局へ進まない(QA 2026-12-04: CPU が「次へ」を押して数秒で次の局になり、内訳が見られなかった)
+    if (t.phase === 3 && t.result) {
+      const key = A.handle + ':' + t.round;
+      if (!hanaSeen.has(key)) {
+        hanaSeen.add(key);
+        const txt = String(t.result).replace(/(\d+)番/g, (m, k) => (A.view.seats[+k - 1] ? A.name(+k - 1) : m));
+        const canNext = human && A.view.legal.includes(2);
+        setTimeout(() => A.sheet(`<h2>${t.round + 1}局目の結果</h2><p>${esc(txt)}</p><div class="rscore num">${[me, opp].map((i) => `<span>${esc(A.name(i))} <b>${t.pts[i]}文</b></span>`).join('')}</div><div class="btns"><button class="btn gold" id="hanaNext">次の局へ</button></div>`, (box) => {
+          const ok = box.querySelector('#hanaNext'); if (!ok) return; setTimeout(() => ok.focus(), 0);
+          ok.onclick = () => { A.closeSheet(); const v = typeof view !== 'undefined' ? view : null; if (canNext && v && v.human && v.board && v.board.tbl && v.board.tbl.phase === 3 && v.board.tbl.round === t.round && v.legal.includes(2)) A.play(2); };
+        }), 0);
+      }
+    }
   }
+  const hanaSeen = new Set();
 
   // ------------------------------------------------------------ ポーカー・テキサスポーカー
   function poker(b, A) {
@@ -348,9 +460,54 @@
       : `<div class="pot mid">${chip(t.pot, 'big')}<small>ポット</small></div><div class="pinfo">${t.result ? `<span class="pill">${esc(t.result)}</span>` : ''}</div><div class="tround">${t.hand + 1}ゲーム目</div>`;
     const mybet = `<div class="mybet">${t.bets[me] ? chip(t.bets[me]) : ''}${t.dealer === me ? '<i class="dlr">ディーラー</i>' : ''}</div>`;
     const handHtml = handRow(mine, mine.map((c, k) => pc(c.id, `${c.tog >= 0 && (mask >> c.tog) & 1 ? 'on swap' : ''} ${c.tog >= 0 && human ? 'tap' : ''} ${nf.includes(me * 100 + c.id) ? 'new' : ''}`, `data-k="${k}"`)).join(''), 'few' + (fold(me) ? ' folded' : ''));
+    pokerResult(t, A); holdemResult(t, A);
     A.board(wrap('oval pk', seats + center + mybet, handHtml), (d) => { if (d.k == null || !human) return; const c = mine[+d.k]; if (c && c.tog >= 0) { A.sel = mask ^ (1 << c.tog); A.sfx('TAP'); A.redraw(); } });
     if (nf.length && nf.length <= 5) { fly(A, '.comm .pc.new, .hand2 .pc.new', 99, 340); }
     A.acts(b.buttons.map((x) => ({ label: x.base && x.en ? (mask ? `${[0, 1, 2, 3, 4].filter((k) => (mask >> k) & 1).length}枚 替える` : '替えない') : x.label, move: x.base ? x.m + mask : x.m, enabled: human && x.en !== false, cls: /コール|チェック|替え|次の手/.test(x.label) || (x.base && x.en) ? 'gold' : '' })));
+  }
+
+  // テキサスポーカー: ショーダウンの結果(全員の手札・役名・配当)を、押すまで出しておく(QA 2026-12-04: CPU が次へ進め、役名も出ないまま次の手になっていた)
+  const HR = ['ハイカード', 'ワンペア', 'ツーペア', 'スリーカード', 'ストレート', 'フラッシュ', 'フルハウス', 'フォーカード', 'ストレートフラッシュ'];
+  function best5(cards) {
+    let best = -1;
+    const n = cards.length;
+    const cat = (cs) => {
+      const r = cs.map((c) => c % 13 + 2).sort((x, y) => y - x), su = cs.map((c) => Math.floor(c / 13));
+      const fl = su.every((x) => x === su[0]);
+      const u = [...new Set(r)]; const st = u.length === 5 && (r[0] - r[4] === 4 || (r[0] === 14 && r[1] === 5));
+      const cnt = Object.values(r.reduce((m, x) => ((m[x] = (m[x] || 0) + 1), m), {})).sort((x, y) => y - x);
+      return st && fl ? 8 : cnt[0] === 4 ? 7 : cnt[0] === 3 && cnt[1] === 2 ? 6 : fl ? 5 : st ? 4 : cnt[0] === 3 ? 3 : cnt[0] === 2 && cnt[1] === 2 ? 2 : cnt[0] === 2 ? 1 : 0;
+    };
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) for (let d = c + 1; d < n; d++) for (let e = d + 1; e < n; e++) best = Math.max(best, cat([cards[a], cards[b], cards[c], cards[d], cards[e]]));
+    return best;
+  }
+  const hdSeen = new Set();
+  function holdemResult(t, A) {
+    if (t.g !== 'holdem' || t.street < 4 || !t.payouts || !t.payouts.length) return;
+    const key = A.handle + ':' + t.round; if (hdSeen.has(key)) return; hdSeen.add(key);
+    const canNext = A.view.human && A.view.legal.includes(3);
+    const rows = t.cards.map((cs, p) => {
+      const folded = t.fold.includes(p), open = cs.every((c) => c >= 0), win = t.payouts[p] > 0;
+      const name = open && !folded && t.board.length === 5 ? HR[best5(cs.concat(t.board))] : '';
+      return `<li class="${win ? 'win' : ''} ${folded ? 'fold' : ''}"><b>${esc(A.name(p))}</b><span class="pkr">${cs.map((c) => pc(folded ? -1 : c, 'mini')).join('')}</span><span>${folded ? '降り' : esc(name)}</span><i>${win ? '+' + t.payouts[p] : ''}</i></li>`;
+    }).join('');
+    setTimeout(() => A.sheet(`<h2>${t.round + 1}手目の結果</h2><div class="pkr hdboard">${t.board.map((c) => pc(c, 'mini')).join('')}</div><ul class="pkres hd">${rows}</ul><div class="btns"><button class="btn gold" id="hdNext">次の手へ</button></div>`, (box) => {
+      const ok = box.querySelector('#hdNext'); if (!ok) return; setTimeout(() => ok.focus(), 0);
+      ok.onclick = () => { A.closeSheet(); const v = typeof view !== 'undefined' ? view : null; if (canNext && v && v.human && v.board && v.board.tbl && v.board.tbl.street >= 4 && v.board.tbl.round === t.round && v.legal.includes(3)) A.play(3); };
+    }), 0);
+  }
+
+  // ポーカー(ドロー): 勝負が終わると、すぐ次のゲームが配られる。前のゲームの全員の手札は卓に出さず(新しい手札と混ざる)、
+  // 結果の画面で見せる(QA 2026-12-04: 同じ札が 2 枚見えた)
+  const pkSeen = new Set();
+  function pokerResult(t, A) {
+    if (!t.prev || t.g !== 'poker') return;
+    const key = A.handle + ':' + t.hand; if (pkSeen.has(key)) return; pkSeen.add(key);
+    const win = new Set(t.prevWin || []);
+    const rows = t.prev.map((cs, p) => `<li class="${win.has(p) ? 'win' : ''} ${t.prevFold && t.prevFold[p] ? 'fold' : ''}"><b>${esc(A.name(p))}</b><span class="pkr">${cs.map((c) => pc(t.prevFold && t.prevFold[p] && p !== A.mySeat ? -1 : c, 'mini')).join('')}</span>${win.has(p) ? '<i>勝ち</i>' : t.prevFold && t.prevFold[p] ? '<i class="f">降り</i>' : ''}</li>`).join('');
+    setTimeout(() => A.sheet(`<h2>${t.hand}ゲーム目の結果${t.result ? '・' + esc(t.result) : ''}</h2><ul class="pkres">${rows}</ul><div class="btns"><button class="btn gold" id="pkResOk">次のゲームへ</button></div>`, (box) => {
+      const ok = box.querySelector('#pkResOk'); if (ok) { ok.onclick = () => A.closeSheet(); setTimeout(() => ok.focus(), 0); }
+    }), 300);
   }
 
   // ------------------------------------------------------------ ブラックジャック
@@ -368,14 +525,17 @@
     const val = (c) => { const r = c % 13 + 2; return r === 14 ? 11 : r > 10 ? 10 : r; };
     const dShown = t.dealer.filter((c) => c >= 0);
     const dTot = t.dealerTotal >= 0 ? t.dealerTotal : dShown.reduce((a, c) => a + val(c), 0);
-    const outcome = (h) => { if (!t.delta) return ''; const dt = t.dealerTotal; if (h.bust) return '<b class="res lose">負け</b>'; if (h.nat && !(dt === 21 && t.dealer.length === 2)) return '<b class="res win">ブラックジャック</b>'; if (dt > 21 || h.t > dt) return '<b class="res win">勝ち</b>'; if (h.t < dt) return '<b class="res lose">負け</b>'; return '<b class="res push">引き分け</b>'; };
-    const handsHtml = (p, cls) => t.hands[p].map((h, k) => `<div class="bjh ${cls} ${A.view.toMove === p && t.hi === k && t.hands[p].length > 1 ? 'act' : ''}"><div class="bjc">${h.c.map((c, i) => pc(c, nf.includes(p * 1000 + k * 300 + i * 53 + c) ? 'new' : '')).join('')}</div><span class="bjt ${h.bust ? 'bust' : h.t === 21 ? 'bjack' : ''}">${h.bust ? 'バースト' : h.t}</span>${outcome(h) || chip(h.bet)}</div>`).join('');
+    // 総取り(ディーラーなし)は、手どうしではなく、その席の精算(delta)で勝ち負けを出す(QA 2026-12-04: −100 の席が緑の「勝ち」だった)
+    const pot = (typeof pcfg !== 'undefined' && pcfg && pcfg.opts && pcfg.opts.bjStyle === 'pot') || (t0.dealer.length === 0 && t0.hands.some((hs) => hs.length));
+    const outcome = (h, p) => { if (!t.delta) return ''; if (pot) { const d = t.delta[p]; return d > 0 ? '<b class="res win">勝ち</b>' : d < 0 ? '<b class="res lose">負け</b>' : '<b class="res push">引き分け</b>'; } const dt = t.dealerTotal; if (h.bust) return '<b class="res lose">負け</b>'; if (h.nat && !(dt === 21 && t.dealer.length === 2)) return '<b class="res win">ブラックジャック</b>'; if (dt > 21 || h.t > dt) return '<b class="res win">勝ち</b>'; if (h.t < dt) return '<b class="res lose">負け</b>'; return '<b class="res push">引き分け</b>'; };
+    const handsHtml = (p, cls) => t.hands[p].map((h, k) => `<div class="bjh ${cls} ${A.view.toMove === p && t.hi === k && t.hands[p].length > 1 ? 'act' : ''}"><div class="bjc">${h.c.map((c, i) => pc(c, nf.includes(p * 1000 + k * 300 + i * 53 + c) ? 'new' : '')).join('')}</div><span class="bjt ${h.bust ? 'bust' : h.t === 21 ? 'bjack' : ''}">${h.bust ? 'バースト' : h.t}</span>${outcome(h, p) || chip(h.bet)}</div>`).join('');
     const OP = { 1: [[84, 52]], 2: [[16, 52], [84, 52]], 3: [[13, 46], [87, 46], [80, 84]] };
     const others = []; for (let k = 1; k < total; k++) others.push((me + k) % total);
     const seats = others.map((seat, i) => seatHtml(A, { seat, x: OP[others.length][i][0], y: OP[others.length][i][1] }, { extra: `<div class="bjo">${handsHtml(seat, 'small')}</div>` })).join('');
-    const table = `<div class="bjd"><small>ディーラー</small><div class="bjc">${t.dealer.length ? t.dealer.map((c, i) => pc(c, nf.includes(8000 + i * 60 + c) ? (c >= 0 ? 'new' : 'new') : '')).join('') : '<span class="pc slot"></span><span class="pc slot"></span>'}</div>${t.dealer.length ? `<span class="bjt ${dTot > 21 ? 'bust' : ''}">${dTot > 21 ? 'バースト' : dTot}</span>` : ''}</div>
+    const table = pot ? '' : `<div class="bjd"><small>ディーラー</small><div class="bjc">${t.dealer.length ? t.dealer.map((c, i) => pc(c, nf.includes(8000 + i * 60 + c) ? (c >= 0 ? 'new' : 'new') : '')).join('') : '<span class="pc slot"></span><span class="pc slot"></span>'}</div>${t.dealer.length ? `<span class="bjt ${dTot > 21 ? 'bust' : ''}">${dTot > 21 ? 'バースト' : dTot}</span>` : ''}</div>`;
+    const tableAll = `${table}
       ${seats}<div class="bjme ${A.view.toMove === me && !A.view.outcome ? 'turn' : ''}"><span class="bjwho">${A.face ? A.face(24) : ''}${esc(A.name(me))}</span>${t.hands[me].length ? `<div class="bjrow">${handsHtml(me, '')}</div>` : ''}</div>`;
-    A.board(wrap('oval bjt2', table, null), () => {});
+    A.board(wrap('oval bjt2', tableAll, null), () => {});
     if (nf.length && nf.length < 12) { requestAnimationFrame(() => document.querySelectorAll('#boardwrap .pc.new').forEach((e, i) => e.animate([{ transform: 'translate(30cqw,-40cqh) rotate(40deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340 * A.speed, delay: i * 110 * A.speed, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }))); A.anim(340 + nf.length * 110); }
     // 回の結果: 数が決まったらすぐに自分の勝ち負けをカットインで表示。終わったら札を引き上げて、次に賭ける
     const newRes = t.delta && (!prevBj || prevBj.h !== A.handle || prevBj.r !== t.round);

@@ -12,7 +12,8 @@ class Speed(val wrap:Boolean=true):ConcurrentRules<SpeedState>{
         val deck=Cards.deck(rng.nextLong()).toList()
         return SpeedState(List(2){deck.drop(it*26).take(4)},List(2){deck.drop(it*26+5).take(21)},List(2){deck[it*26+4]})
     }
-    fun adjacent(a:Int,b:Int):Boolean{val delta=kotlin.math.abs(Cards.rank(a)-Cards.rank(b));return delta==1||(wrap&&delta==12)}
+    // A を 1(いちばん下)として数える。wrap は K と A をつなぐか(設定の名前どおり。QA 2026-12-04)
+    fun adjacent(a:Int,b:Int):Boolean{val lo={c:Int->Cards.rank(c).let{r->if(r==14)1 else r}};val delta=kotlin.math.abs(lo(a)-lo(b));return delta==1||(wrap&&delta==12)}
     private fun plays(s:SpeedState,p:Int)=s.hands[p].flatMap{card->s.tops.indices.filter{adjacent(card,s.tops[it])}.map{p*SEAT+PLAY+card*2+it}}
     override fun toMove(s:SpeedState)=if(s.over)-1 else if(legalMovesFor(s,0).isNotEmpty())0 else 1
     override fun legalMovesFor(s:SpeedState,seat:Int):IntArray{

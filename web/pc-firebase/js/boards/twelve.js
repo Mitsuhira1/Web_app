@@ -158,14 +158,16 @@ boards.ginrummy = (b,A) => {
   // GN3: ラウンドが終わった直後は、結果(ジン/ノック/アンダーカット)をカットインとパネルで見せる
   const lr=b.lastRoundResult;
   const lrKey=lr?`${b.roundNo}:${lr.type}:${lr.roundWinner}:${lr.pts}`:null;
-  if (lr && ginPrev && ginPrev.handle===A.handle && ginPrev.key!==lrKey && !A.reduce && !A.view.outcome) {
+  // 最後のラウンドも、同じように札と点を見せてから試合の結果へ進む(QA 2026-12-04: 最後のノックだけ答え合わせが出なかった)
+  const last=!!A.view.outcome;
+  if (lr && ginPrev && ginPrev.handle===A.handle && ginPrev.key!==lrKey) {
     const typeName=lr.type==='gin'?'ジン':lr.type==='undercut'?'アンダーカット':'ノック';
-    const detail=lr.type==='gin'?`相手のデッドウッド ${lr.dDw}点 + 25点`
-      : lr.type==='undercut'?`デッドウッド ${lr.dDw}点 対 ${lr.kDw}点(ノックした側) + 25点`
-      : `デッドウッド ${lr.kDw}点 対 ${lr.dDw}点`;
-    html+=`<div class="cy-reveal"><div class="cy-rev-calc">${typeName}！</div><div class="cy-rev-calc"><b>${esc(A.name(lr.roundWinner))}</b> の勝ち　+${lr.pts}点</div><div>${detail}</div></div>`;
-    A.cut({ who: { name: A.name(lr.roundWinner) }, text: typeName+'!', tone: 'gold', font: 'mo', ms: 1700 });
-    A.anim(3800);
+    if (!A.reduce) A.cut({ who: { name: A.name(lr.roundWinner) }, text: typeName+'!', tone: 'gold', font: 'mo', ms: 1700 });
+    // 結果は「次のラウンドへ」を押すまで残す(QA 2026-12-04: 数秒で次のラウンドが始まり、CPU の手札も見えず検算できなかった)
+    const hands=(lr.hands||[]).map((h,p)=>`<div class="ginres-row"><b>${esc(A.name(p))}${p===lr.knocker?'<small>ノック</small>':''}</b><span class="ginres-cards">${h.melds.map(m=>`<span class="ginres-meld">${m.map(c=>card(c,34)).join('')}</span>`).join('')}${h.dead.length?`<span class="ginres-dead">${h.dead.map(c=>card(c,34)).join('')}</span>`:''}</span><em>${p===lr.knocker?lr.kDw:lr.dDw}点</em></div>`).join('');
+    const ginSheet=()=>A.sheet(`<h2>${lr.roundNo?lr.roundNo+'ラウンド目・':''}${typeName}　${esc(A.name(lr.roundWinner))} +${lr.pts}点</h2>${lr.type!=='knock'?`<p>${typeName}のボーナス 25点を含む</p>`:''}<div class="ginres">${hands}</div><div class="btns"><button class="btn gold" id="ginNext">${last?'試合の結果へ':'次のラウンドへ'}</button></div>`,(box)=>{const ok=box.querySelector('#ginNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>ok.focus(),0);}});
+    setTimeout(ginSheet,A.reduce?0:1400*A.speed);
+    A.anim(1500);
     A.sfx('CARD_FLIP', 60);
   }
   ginPrev={handle:A.handle,key:lrKey};
@@ -197,8 +199,22 @@ boards.goita = (b,A) => {
   }
   if(b.activeAttack>=0) html+=at(450,226,`<span class="attack-name">攻め <strong>${b.activeAttackName}</strong></span>`);
   if(b.me>=0) html+=at(450,489,`<div class="wood-rack">${row(b.myHand.map(p=>move(A,p,piece(p,b,63),b.pieceNames[p]+'を出す')),12)}</div>`);
+  // ラウンドの結果: 押すまで次のラウンドを始めない(QA 2026-12-04: 内訳を見る前に次へ進んでいた)
+  const lr=b.lastRoundResult;
+  if(lr&&lr.played&&!A.view.outcome){
+    const key=A.handle+':'+lr.roundNo;
+    if(goitaSeen.has(A.handle+':?')&&!goitaSeen.has(key)){
+      goitaSeen.add(key);
+      const me=ownSeat(b);
+      const rows=[0,1,2,3].map(seat=>`<div class="goires-row ${seat===lr.winnerSeat?'win':''}"><b class="team${seat%2}">${esc(A.name(seat))}</b><span>${lr.played[seat].map(x=>`<span class="goires-pc">${piece(x.h&&seat!==me?-1:x.p,b,30)}<small>${x.r==='block'?'受け':'攻め'}</small></span>`).join('')}</span><span class="goires-left">${lr.left[seat].length?`残り${lr.left[seat].length}枚`:''}</span></div>`).join('');
+      const teamName=(t)=>[0,1,2,3].filter(i=>i%2===t).map(i=>esc(A.name(i))).join('・');
+      setTimeout(()=>A.sheet(`<h2>${lr.roundNo}ラウンド目・${esc(A.name(lr.winnerSeat))} が上がり　+${lr.pts}点</h2><div class="goires">${rows}</div><div class="rscore num">${[0,1].map(t=>`<span>${teamName(t)} <b>${(lr.teamScores||b.teamScores)[t]}点</b></span>`).join('')}</div><div class="btns"><button class="btn gold" id="goNext">次のラウンドへ</button></div>`,(box)=>{const ok=box.querySelector('#goNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>ok.focus(),0);}}),A.reduce?0:900*A.speed);
+    }
+  }
+  goitaSeen.add(A.handle+':?');
   return html;
 };
+const goitaSeen=new Set();
 const svg=(w,h,body)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${body}</svg>`;
 const qName=p=>[p&1?'濃色':'淡色',p&2?'高':'低',p&4?'四角':'丸',p&8?'穴あり':'穴なし'].join('・');
 // クアルト: 盤・穴・駒を 3 次元の座標で作り、遠近法で写して描く(奥から順に塗る)。
@@ -668,6 +684,11 @@ function renderTwelve(b,base) {
     const avatar=b.me===i&&mode!=='pass'?A.face():`<span class="dot face">${esc(A.name(i)[0])}</span>`;
     return `<div class="pl${A.view.toMove===i?' turn':''}">${avatar}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(seatDetail(b,i))}</span></span></div>`;
   }).join(''));
+  if (b.kind==='quarto' && window.QuartoBoard3D?.render(b,A,token,qName)) {
+    A.acts(actionList(b,A));
+    previous=null; // feedback and movement are already handled in the 3D scene
+    return;
+  }
   const wrap=document.getElementById('boardwrap');
   const scrollPositions=b.kind==='rummikub'
     ? ['.tile-melds','.tile-rack'].map(selector=>[selector,wrap.querySelector(selector)?.scrollTop||0])
@@ -713,7 +734,8 @@ window.TWELVE_AIM = (b,mv,seat,q,button) => {
     case 'ginrummy': return [move(b.phase==='draw'?mv:1)];
     case 'goita': return [mv===99 ? button(/^パス$/) : q(`[data-public-seat="${seat}"]`)];
     case 'quarto':
-      return b.phase==='pick' ? [move(mv)] : [q('.qtray .chosen'),q(`[data-quarto-cell="${mv}"]`)];
+      return b.phase==='pick' ? [q(`[data-quarto-rack="${mv}"]`) || move(mv)]
+        : [q('[data-quarto-chosen]') || q('.qtray .chosen'), q(`[data-quarto-cell="${mv}"]`)];
     case 'geister': {
       if (b.phase==='setup') return mv===99 ? [button(/配置決定/)] : [];
       const cell = i => q(`.ghost-cell[data-src="${i}"]`);

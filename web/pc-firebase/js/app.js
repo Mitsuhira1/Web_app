@@ -92,6 +92,8 @@ function fits(p) {
   return S.filter === '1人' ? lo === 1 : S.filter === '2人' ? lo <= 2 && hi >= 2 : hi >= 3;
 }
 function go(screen) {
+  // 対局の画面から「部屋に戻る」時は、ロビー(部屋の画面)ではなく、部屋の中のゲームを選ぶ画面へ(2026-12-03 ユーザーの指示)
+  if (screen === 'room' && typeof roomActive === 'function' && roomActive() && /^(play|slidePlay|minePlay|extraPlay|wolfPlay|bunyoPlay|pakurisPlay)$/.test(S.screen)) screen = 'menu';
   const m = $('.main'); if (m) (S.scrollMem = S.scrollMem || {})[S.screen] = m.scrollTop;
   if (S.screen === 'play' && screen !== 'play') leavePlay();
   if (S.screen === 'slidePlay' && screen !== 'slidePlay') slideGame.stop();
@@ -360,7 +362,7 @@ const cpuPaceChoice = () => cpuPaceSetting(!online || isSoloIdleMatch() ? pcfg?.
 const SPEED = () => ({ ゆっくり: 1.5, ふつう: 1, 速い: 0.6 }[S.set.speed] || 1) * (S.set.reduce ? 0.01 : 1);
 const PASS_MOVES = { reversi: 64, ludo: 99, backgammon: 999 };
 async function startMatch(forceSeat) {
-  online = false; token++; sel = null; prevView = null; view = null; drawnView = null; resultShown = -1; stopClock();
+  online = false; token++; passWait = false; sel = null; prevView = null; view = null; drawnView = null; resultShown = -1; stopClock();
   { const p = $('#result'); if (p) p.hidden = true; }
   const g = cur = gInfo(S.setup.id); const c = pcfg = cfg(g.id);
   const single = rouletteSolo(g.id, c);
@@ -379,7 +381,7 @@ async function startMatch(forceSeat) {
 async function resume(s) {
   cur = gInfo(s.id); if (!cur) return;
   S.setup = { id: s.id, online: false }; pcfg = Object.assign(cfg(s.id), s.cfg || {});
-  online = false; token++; sel = null; prevView = null; view = null; drawnView = null; resultShown = -1; mode = s.mode || 'cpu';
+  online = false; token++; passWait = false; sel = null; prevView = null; view = null; drawnView = null; resultShown = -1; mode = s.mode || 'cpu';
   h = await callW('restoreMatch', s.rec);
   if (h < 0) return toast({ w: 'お知らせ', t: '続きを読み込めませんでした' });
   const v0 = JSON.parse(await call('viewJson', h, 0));
@@ -401,7 +403,7 @@ async function enterPlay(resumed = false) {
   if (fresh) setTimeout(() => cut({ text: '対局開始', tone: 'gold', ms: 1200 }), 150);
   refresh();
 }
-function leavePlay() { try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
+function leavePlay() { passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
 const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
   return `<button type="button" class="chatpop-back" data-chatclose aria-label="チャットを閉じる"></button>
@@ -479,7 +481,7 @@ function play() {
   const g = cur;
   const soloMatch = online && isSoloIdleMatch();
   const autoMe = online && isMySeatAutoCpu();
-  const canUndo = view && (online ? !!(ost && ost.undoOk) && !busy && !autoMe && view.moves > 0 && !(ost && ost.undoAsk) : view.undoAllowed !== false && !busy && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human) || !!view.outcome));
+  const canUndo = view && (online ? !!(ost && ost.undoOk) && !busy && !autoMe && view.moves > 0 && !(ost && ost.undoAsk) && endUndoOk() : view.undoAllowed !== false && !busy && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human)) && endUndoOk());
   const listLabel = /shogi|gogo|chess/.test(g.id) ? '駒の一覧' : '役の一覧';
   const mob = isMob();
   if (!mob && S.chatOpen) S.chatOpen = false;
@@ -519,7 +521,10 @@ async function refresh() {
     if (my !== token || revision !== refreshRevision) return;
     lastRecord = record;
   }
-  if (mode === 'pass' && view.human && view.toMove >= 0 && view.toMove !== mySeat) {
+  let passNext = -1;
+  // 秘密(手札・秘密の数・船の位置など)があるゲームは、前の人の手の動きを前の人の目で見せ終えてから交代の画面で覆い、その後で次の人の盤を作る(QA 2026-12-04: 交代の前に次の人の手札が見えていた・バトルシップの着弾が見えなかった)
+  if (mode === 'pass' && view.human && view.toMove >= 0 && view.toMove !== mySeat && PASS_GATE.has(cur.id)) passNext = view.toMove;
+  else if (mode === 'pass' && view.human && view.toMove >= 0 && view.toMove !== mySeat) {
     const nextSeat = view.toMove;
     const nextView = JSON.parse(await call('viewJson', h, nextSeat));
     if (my !== token || revision !== refreshRevision) return;
@@ -558,6 +563,18 @@ async function refresh() {
   if (view.outcome) { stopClock(); stopConcurrent(); return showResult(); }
   if (concurrent) { busy = false; runConcurrent(my); drawPlay(); return; }
   const curTurnKey = `${my}:${view.moves}:${view.toMove}`;
+  if (passNext >= 0) {
+    stopClock(); passWait = true;
+    const t0 = performance.now();
+    const wait = () => {
+      if (my !== token || S.screen !== 'play') { passWait = false; return; }
+      if (revision !== refreshRevision) return;
+      const now = performance.now();
+      if (now < animUntil || now < cutBusy || cutQ.length || now - t0 < 700) return setTimeout(wait, 80);
+      mySeat = passNext; passWait = false; passGate(view.seats[passNext] ? view.seats[passNext].name : ''); refresh();
+    };
+    return wait();
+  }
   if (view.human) {
     if (online && isMySeatAutoCpu()) {
       stopClock();
@@ -645,8 +662,30 @@ async function cpuTurn(my, opts = {}) {
 }
 let turnPending = 0; // 「あなたの番です」が出終わるまでは操作しない(出る前の待ち時間も含む)
 const cutOn = () => !!document.querySelector('#cutlayer .cutin:not(.out)') || performance.now() < turnPending;
+// 札が重なって並ぶ時(ぶたのしっぽの輪・6ニムトの手札など)は、押した点を含む札のうち、中心がいちばん近い札を選ぶ。
+// 前は上に重なった隣の札が選ばれ、19番の中央を押すと 20番をめくっていた(QA 2026-12-04 スマホ)。キーボード(Enter)では選んだ札のまま
+function pickOverlap(t, e) {
+  if (!t || !t.dataset || e.detail === 0 || !(t.dataset.m != null || t.dataset.src != null)) return t;
+  const key = t.dataset.m != null ? 'm' : 'src', x = e.clientX, y = e.clientY;
+  let best = t, bd = Infinity;
+  for (const el of document.querySelectorAll(`#boardwrap [data-${key}]`)) {
+    if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.classList.contains('twelve-static')) continue;
+    const r = el.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+    const d = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2); if (d < bd) { bd = d; best = el; }
+  }
+  return best;
+}
+// 手番が次の人に移ってから交代の画面が出るまでの間(前の人の手の動きを見せている間)は、どの手も受け付けない(QA 2026-12-04: ごいたで前の人が次の人のパスを押せた)
+let passWait = false;
 async function humanMove(m) {
-  if (cutOn()) return;
+  if (passWait) return;
+  // カットイン中の盤のクリックは捨てる。ただし、ダイアログのボタン(押すと閉じてから手を打つ)の手は、
+  // カットインが終わるのを待って打つ(捨てるとダイアログだけ消えて進まなくなった。麻雀の流局の「次の局」2026-12-04 QA)
+  if (cutOn()) {
+    if (performance.now() - sheetClosedAt > 80) return;
+    const my0 = token;
+    while (cutOn()) { await new Promise((r) => setTimeout(r, 120)); if (my0 !== token) return; }
+  }
   if (online && isMySeatAutoCpu()) return;
   if (!view || (!view.human && !concurrent) || busy || m == null || m < 0) return;
   sel = null; stopClock();
@@ -685,7 +724,7 @@ function statusText() {
   if (extraStatus) return extraStatus;
   switch (b.kind) {
     case 'roulette': return b.canRebuy ? 'チップを補充できます' : 'チップを選んで、賭け枠に置いてください';
-    case 'mancala': return b.extra ? '倉に入りました。もう1回まけます' : turnText();
+    case 'mancala': return b.extra ? '倉に入りました。もう1回まけます' : b.captured ? b.captured+'個横取り。'+turnText() : turnText();
     case 'morris': return b.removing ? '取る相手のコマを選んでください' : b.inHand[b.turn] > 0 ? `空いている点に置いてください(あと${b.inHand[b.turn]}個)` : '動かすコマを選び、行き先を選んでください';
     case 'hex': return b.turn === 0 ? '赤の番: 上と下をつなぎます' : '青の番: 左と右をつなぎます';
     case 'backgammon': return b.dice.length ? '動かす駒を選び、行き先を選んでください' : 'サイコロを振ってください';
@@ -695,6 +734,24 @@ function statusText() {
     default: return turnText();
   }
 }
+// 同じ PC で交代する時に、次の人の秘密(手札・秘密の数・船・伏せた駒・同時に選ぶ札)が見えるゲーム
+const PASS_GATE = new Set(['hitblow', 'battleship', 'mahjong', 'hanafuda', 'daifugo', 'sevens', 'holdem', 'poker', 'uno', 'takoyaki', 'oldmaid', 'hearts', 'ginrummy', 'vulture', 'goita', 'geister', 'rummikub', 'coyote', 'skull', 'liarsdice', 'incangold', 'take6']);
+// 交代の幕: 盤の上を不透明に覆い、「受け取った」を押すまで消えない(Esc・背景・戻るでは閉じない)。
+// 覆っている間は盤を display:none にして、読み上げにも出さない(QA 2026-12-04 2 回目: Esc で閉じると次の人の秘密が見えた)
+function passGate(name) {
+  passGateClear();
+  document.body.classList.add('passhold');
+  app.setAttribute('inert', '');
+  document.body.insertAdjacentHTML('beforeend', `<div class="passgate" id="passgate" role="dialog" aria-modal="true" aria-labelledby="pgTitle"><div class="pgbox"><h2 id="pgTitle">${esc(name)} に交代</h2><p>画面を渡してから押してください。</p><button class="btn gold" id="passOk">受け取った</button></div></div>`);
+  const ok = $('#passOk'); ok.onclick = () => { passGateClear(); if (S.screen === 'play') drawPlay(); };
+  setTimeout(() => ok.focus(), 0);
+  const w = $('#boardwrap'); if (w) w.innerHTML = '';
+}
+function passGateClear() {
+  const g = document.getElementById('passgate'); if (g) g.remove();
+  document.body.classList.remove('passhold'); app.removeAttribute('inert');
+}
+const passGateOn = () => !!document.getElementById('passgate');
 const turnText = () => mode === 'pass' ? `${view.seats[view.toMove].name} の番です` : 'あなたの番です';
 const seatName = (seat) => seat === mySeat && mode !== 'pass' && (!online || (view && view.mine === seat)) ? meName() : view.seats[seat] && (view.seats[seat].human || view.seats[seat].remote) ? (online && typeof liveSlotName === 'function' ? liveSlotName(seatToSlot(seat), view.seats[seat].name) : view.seats[seat].name) : (view.seats.filter((s) => !s.human && !s.remote).length > 1 ? 'CPU ' + (seat + 1) : 'CPU');
 function flipCard(node, duration, cardClass) {
@@ -730,13 +787,14 @@ function api() {
     strip: (html) => { const e = $('#strip'); if (e) e.innerHTML = html; },
     board: (html, onTap) => {
       const wrap = $('#boardwrap'); if (!wrap) return;
+      if (passGateOn()) { wrap.innerHTML = ''; const ac = $('#acts'); if (ac) ac.innerHTML = ''; return; } // 交代の幕の間は盤を作らない(次の人の秘密を残さない)
       if (dragHold) { const f = dragHold; dragHold = null; f(); }
       wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
       wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html;
       // 表になった札(.flipin)は、裏から表へ本当にめくる(前は表の札を裏返しのまま回していたので、字・マークが左右反対に見えた)
       wrap.querySelectorAll('.pc.flipin').forEach((e) => { e.classList.remove('flipin'); if (!S.set.reduce) flipCard(e, 420 * SPEED(), 'pc'); });
-      wrap.onclick = (e) => { if (busy || cutOn() || dragJust || (online && isMySeatAutoCpu())) return; const t = e.target.closest('[data-sq],[data-roll],[data-spin],[data-off],[data-tok],[data-i],[data-col],[data-hand],[data-m],[data-z],[data-k],[data-e],[data-p],[data-pt],[data-d],[data-c],[data-a],[data-s],[data-t],[data-tgt],[data-card],[data-src],[data-dest],[data-draw],[data-lm],[data-guess],[data-bet],[data-pass],[data-pit],[data-die],[data-cat],[data-seat],[data-bscell],[data-bsship],[data-bkpiece],[data-qdhit],[data-qpawn],[data-ldface]') || e.target; onTap(t.dataset || {}, t); };
+      wrap.onclick = (e) => { if (busy || cutOn() || dragJust || (online && isMySeatAutoCpu())) return; const t = e.target.closest('[data-sq],[data-roll],[data-spin],[data-off],[data-tok],[data-i],[data-col],[data-hand],[data-m],[data-z],[data-k],[data-e],[data-p],[data-pt],[data-d],[data-c],[data-a],[data-s],[data-t],[data-tgt],[data-card],[data-src],[data-dest],[data-draw],[data-lm],[data-guess],[data-bet],[data-pass],[data-pit],[data-die],[data-cat],[data-seat],[data-bscell],[data-bsship],[data-bkpiece],[data-qdhit],[data-qpawn],[data-ldface]') || e.target; onTap(pickOverlap(t, e).dataset || {}, pickOverlap(t, e)); };
     },
     acts: (list) => {
       const box = $('#acts'); if (!box) return;
@@ -783,7 +841,7 @@ function drawPlay(force) {
     if (mt) mt.hidden = !(online && mine); }
   const ops = $('.side .ops');
   if (ops) {
-    const canUndo = online ? !!(ost && ost.undoOk) && !busy && !autoMe && view.moves > 0 && !(ost && ost.undoAsk) : view.undoAllowed !== false && !busy && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human) || !!view.outcome);
+    const canUndo = online ? !!(ost && ost.undoOk) && !busy && !autoMe && view.moves > 0 && !(ost && ost.undoAsk) && endUndoOk() : view.undoAllowed !== false && !busy && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human)) && endUndoOk();
     ops.querySelector('[data-undo]').disabled = !canUndo;
     ops.querySelector('[data-resign]').disabled = !((view.canResign && view.human || solQuitMove() != null) && !view.outcome && !busy && !autoMe);
   }
@@ -796,7 +854,7 @@ function drawPlay(force) {
   }
   const omBtn = $('.side [data-oomembers]');
   if (omBtn && ost && ost.members) omBtn.textContent = `メンバー (${ost.members.length})`;
-  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .rq-layout')?.dataset.ready;
+  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .rq-layout, #boardwrap .quarto-live, #boardwrap .mancala-live')?.dataset.ready;
   if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { updateStatus(); drawClock(); return; }
   drawnView = view;
   $('#acts').innerHTML = ''; $('#strip').innerHTML = '';
@@ -1028,8 +1086,9 @@ function seatCursorTo(seat, el) {
   const r0 = stage.getBoundingClientRect(), zoom = r0.width / stage.offsetWidth || 1, r = el.getBoundingClientRect();
   let c = document.getElementById('seatCur' + seat);
   if (!c) {
-    stage.insertAdjacentHTML('beforeend', rcurHtml('seatCur' + seat, seatName(seat), SEAT_COLORS[seat % SEAT_COLORS.length], true));
-    c = document.getElementById('seatCur' + seat); c.classList.add('seatcur');
+    const col = pieceCursorColor(seat) || SEAT_COLORS[seat % SEAT_COLORS.length];
+    stage.insertAdjacentHTML('beforeend', rcurHtml('seatCur' + seat, seatName(seat), col, true));
+    c = document.getElementById('seatCur' + seat); c.classList.add('seatcur'); c.classList.toggle('light', cursorColorIsLight(col));
     c.style.transform = `translate(${r0.width / 2 / zoom}px,${(r0.height + 20) / zoom}px)`; c.getBoundingClientRect();
   }
   clearTimeout(c._hide); c.style.opacity = '';
@@ -1097,12 +1156,18 @@ function startClock(my) {
   stopClock();
   const total = +(pcfg && pcfg.limit) || 0;
   if (!total) return drawClock();
-  clock = { left: total, total, t: null };
+  clock = { left: total, total, t: null, ms: total * 1000, at: performance.now() };
   drawClock();
+  // 持ち時間は、実際に盤を操作できる間だけ減らす(QA 2026-12-04 2 回目: 開始・手番のカットインの間も減り、15 秒の制限で押せた時は残り 13 秒だった)。
+  // 設定・確認・交代の幕・カットイン・盤の動きの間は数えない
   clock.t = setInterval(async () => {
     if (my !== token || !clock) return stopClock();
-    if (modalPause()) return; // 設定・確認を開いている間は持ち時間を数えない
-    clock.left--;
+    const now = performance.now(), dt = now - clock.at; clock.at = now;
+    if (modalPause() || cutOn() || passGateOn() || busy || now < animUntil) return;
+    clock.ms -= dt;
+    const left = Math.max(0, Math.ceil(clock.ms / 1000 - 1e-6));
+    if (left === clock.left) return;
+    clock.left = left;
     if (clock.left > 0 && clock.left <= 5) sfx.play(clock.left <= 3 ? 'COUNT_LAST' : 'COUNT');
     drawClock();
     if (clock.left <= 0) {
@@ -1112,7 +1177,21 @@ function startClock(my) {
       await call('timeoutPlay', h, lose);
       if (my === token) refresh();
     }
-  }, 1000);
+  }, 100);
+}
+// 残り 5 秒から、自分の番なら画面の真ん中に大きな数字(1 秒ごとに縮みながら薄くなる)と、ふちの赤い光(Android 版と同じ)。盤の操作はじゃましない
+let countBigShown = 0;
+function countBig(n) {
+  const mine = view && view.human && !view.outcome && n >= 1 && n <= 5;
+  if (!mine) { countBigShown = 0; return; }
+  if (countBigShown === n) return;
+  countBigShown = n;
+  document.querySelectorAll('.cdbig').forEach((e) => e.remove());
+  const el = document.createElement('div');
+  el.className = 'cdbig' + (n <= 3 ? ' last' : '');
+  el.innerHTML = `<b>${n}</b>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 950);
 }
 function drawClock() {
   const bar = $('#countbar'), line = $('#cline'), track = line && line.parentElement; if (!bar) return;
@@ -1120,6 +1199,7 @@ function drawClock() {
   if (track) track.classList.toggle('no-limit', !clock);
   if (!clock) { bar.innerHTML = '<span class="dimtxt">制限時間なし</span>'; line.style.width = '0'; return; }
   const hot = clock.left <= 5;
+  countBig(clock.left);
   bar.innerHTML = `残り <b class="num ${hot ? 'hot' : ''}">${clock.left}</b> 秒`;
   line.style.width = (clock.left / clock.total * 100) + '%'; line.classList.toggle('hot', hot);
 }
@@ -1139,8 +1219,19 @@ function recordStat(won, lost) {
   const solo = view.seats.length === 1;
   const k = (solo ? 'solo_' : 'vs_') + cur.id;
   const a = st[k] || [0, 0, 0];
-  if (solo) a[0]++; else if (won) a[0]++; else if (lost) a[1]++; else a[2]++;
+  // 同じ対局は 1 回だけ数える(待ったで結果を取り消して勝ち直しても 1 勝。QA 2026-12-04: 同じ勝ちが 3 勝になっていた)
+  if (statRec && statRec.tok === token && statRec.k === k && a[statRec.i] > 0) a[statRec.i]--;
+  const i = solo || won ? 0 : lost ? 1 : 2;
+  a[i]++; statRec = { tok: token, k, i };
   st[k] = a; store.set('stats', st);
+}
+let statRec = null;
+// 終局の後の「待った」で結果が取り消された時は、戦績からも外す
+function unrecordStat() {
+  if (!statRec || statRec.tok !== token) return;
+  const st = store.get('stats', {}), a = st[statRec.k];
+  if (a && a[statRec.i] > 0) { a[statRec.i]--; store.set('stats', st); }
+  statRec = null;
 }
 
 // 結果
@@ -1153,11 +1244,12 @@ function showResult() {
   const key = `${online ? 'o' : 'l'}${h}:${view.moves}:${o.winner}`; // 対局ごとに 1 回だけ(次の対局が始まった後に、前の勝利を出し直さない)
   if (resultShown !== key) {
     resultShown = key;
+    { const rp = $('#result'); if (rp) rp.classList.remove('review'); }
     // 勝ち負けの音は、カットインが実際に出た時に鳴らす(ルーレットの回転など、盤の動きが終わるのを待ってから出るため)。カットインを出さない設定の時はすぐ鳴らす
     const endSound = () => sfx.play(pass ? (o.winner < 0 ? 'DRAW' : 'WIN') : win ? 'WIN' : o.winner < 0 && !solo ? 'DRAW' : 'LOSE');
     if (!S.set.cutin || S.set.reduce) endSound();
     recordStat(win, !win && o.winner >= 0);
-    const winnerName = o.winner >= 0 ? (solo ? meName() : seatName(o.winner)) : '';
+    const winnerName = o.winner >= 0 ? (solo ? meName() : cur.id === 'goita' && view.seats.length === 4 ? `${seatName(o.winner % 2)}・${seatName(o.winner % 2 + 2)}` : seatName(o.winner)) : '';
     // 降参で終わった時は、勝ち負けの前に「○○ 降参」のカットインを全員に出す(降参した本人の画面には出さない)
     if (/が降参しました$/.test(o.reason || '')) {
       const rs = o.winner >= 0 && view.seats.length === 2 ? 1 - o.winner : -1;
@@ -1170,12 +1262,16 @@ function showResult() {
     yachtCutJust = false;
     // ブロックスは、最後のピースが置かれた余韻を見せてから 0.5 秒空けてカットインを出す
     const winCutDelay = delayWinCut ? 1700 : cur.id === 'blokus' ? 500 : 0;
-    setTimeout(() => {
+    resultGate = { key, at: performance.now() + winCutDelay + 150, done: false };
+    // ラウンドの結果の窓(ジンラミーの最後のノックなど)を開いている間は、勝ち負けのカットインを待たせる
+    const winCut = () => {
       if (key !== resultShown || !view || !view.outcome) return;
+      if (document.getElementById('sheetwrap') || performance.now() < animUntil + 150) return setTimeout(winCut, 120);
       const onShow = S.set.cutin && !S.set.reduce ? endSound : undefined;
       if (o.winner < 0) cut({ text: solo ? '終了' : '引き分け', tone: 'dark', ms: 1800, _tok: token, afterAnim: true, onShow });
       else cut({ who: null, text: `${winnerName} の勝利`, tone: o.winner === mySeat || pass ? 'gold' : 'dark', ms: 2000, _tok: token, afterAnim: true, onShow });
-    }, winCutDelay);
+    };
+    setTimeout(winCut, winCutDelay);
   }
   // 結果の文の「2番」などは、その席の名前にする(ハーツ・ハゲタカなどで「2番が…」と出ていた 2026-12-02 レビュー)
   const reasonNames = (t) => String(t).replace(/(\d+)番(?=[がのにを])/g, (m, k) => (view.seats[+k - 1] ? seatName(+k - 1) : m));
@@ -1186,7 +1282,7 @@ function showResult() {
     const best = lw ? Math.min(...sc) : Math.max(...sc), top = sc.map((v, i) => (v === best ? i : -1)).filter((i) => i >= 0);
     return top.length >= 2 && top.length < sc.length ? top : null;
   })();
-  const title = solo ? (o.winner === 0 ? '成功' : '終了') : tieTop ? `${tieTop.map((i) => seatName(i)).join('・')} が同点1位` : o.winner < 0 ? '引き分け' : `${seatName(o.winner)} の勝利`;
+  const title = solo ? (o.winner === 0 ? '成功' : '終了') : cur.id === 'goita' && view.seats.length === 4 && o.winner >= 0 ? `${seatName(o.winner % 2)}・${seatName(o.winner % 2 + 2)} の勝利` : tieTop ? `${tieTop.map((i) => seatName(i)).join('・')} が同点1位` : o.winner < 0 ? '引き分け' : `${seatName(o.winner)} の勝利`;
   // コリドールの scores は点数ではなくゴールまでの最短手数(0=到着)なので、その意味が伝わる表記にする
   const artCnt = (i) => cur.id === 'incangold' && view.board && Array.isArray(view.board.artifactsBySeat) ? (view.board.artifactsBySeat[i] || 0) : 0;
   // 脱落するゲーム(ライアーズダイス・コヨーテ)は、残りの数ではなく「脱落」だけを出す(数字だけでは何か分からない 2026-12-02 レビュー)
@@ -1207,9 +1303,17 @@ function showResult() {
       ? (i === o.winner ? -1e9 : 0) - (+view.scores[i] || 0) * 100 - artCnt(i)
       : outR ? (i === o.winner ? -1e9 : 0) - (outR[i] ? outR[i] : 1e6) * 1000 - (+view.scores[i] || 0)
       : (i === o.winner ? -1e9 : 0) + (o.winner >= 0 && place && place[i] >= 0 ? place[i] * 1000 - 1e6 : 0) + (cur.id === 'quoridor' || lowWins ? 1 : -1) * (+view.scores[i] || 0);
-    const order = view.seats.map((_, i) => i).sort((x, y) => key(x) - key(y));
+    // 麻雀は同点を起家順(席の順)で分ける。ルールの説明と同じにする(QA 2026-12-04: 全員 25000 点で 1・2・2・2 位と出ていた)
+    const key2 = cur.id === 'mahjong' ? (i) => key(i) + i * 1e-3 : key;
+    const order = view.seats.map((_, i) => i).sort((x, y) => key2(x) - key2(y));
     let prevKey = null, prevRank = 0;
-    rankHtml = `<ol class="rrank">${order.map((i, k) => { const r = prevKey !== null && key(i) === prevKey ? prevRank : k + 1; prevKey = key(i); prevRank = r; return `<li class="${i === mySeat && (!online || (view && view.mine === i)) ? 'me' : ''}"><b><span class="rnum">${r}</span>位</b><span>${esc(seatName(i))}</span>${cur.id !== 'uno' ? `<em class="num">${scText(i)}</em>` : ''}</li>`; }).join('')}</ol>`;
+    rankHtml = `<ol class="rrank">${order.map((i, k) => { const r = prevKey !== null && key2(i) === prevKey ? prevRank : k + 1; prevKey = key2(i); prevRank = r; return `<li class="${i === mySeat && (!online || (view && view.mine === i)) ? 'me' : ''}"><b><span class="rnum">${r}</span>位</b><span>${esc(seatName(i))}</span>${cur.id !== 'uno' ? `<em class="num">${scText(i)}</em>` : ''}</li>`; }).join('')}</ol>`;
+  }
+  // ごいたはチーム戦なので、個人の順位ではなくチームの点を出す(QA 2026-12-04: 同じチームの 2 人が 1 位・2 位になっていた)
+  if (cur.id === 'goita' && view.seats.length === 4 && view.scores) {
+    const team = (t) => [t, t + 2];
+    const wt = o.winner >= 0 ? o.winner % 2 : -1;
+    rankHtml = `<ol class="rrank">${[0, 1].sort((a, b) => (a === wt ? -1 : b === wt ? 1 : 0)).map((t) => `<li class="${team(t).includes(mySeat) && mode !== 'pass' ? 'me' : ''}"><b>${t === wt ? '勝ち' : wt >= 0 ? '負け' : ''}</b><span>${team(t).map((i) => esc(seatName(i))).join('・')}</span><em class="num">${view.scores[t]}</em></li>`).join('')}</ol>`;
   }
   const two = view.seats.length === 2 && !pass && !online;
   const p = $('#result'); if (!p) return;
@@ -1217,12 +1321,26 @@ function showResult() {
     const ready = ost ? ost.ready.length : 0, total = ost ? ost.members.length : 0;
     const mineReady = ost && ost.ready.includes(ost.mySlot);
     const isSpec = view && view.mine < 0;
-    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<p class="dimtxt">再戦の準備 ${ready}/${total}人</p><div class="rbtns">${ost && ost.undoOk && !isSpec ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}${isSpec ? `<button class="btn" data-go="room">部屋に戻る</button>` : `<button class="btn" data-olobby>同じ部屋でほかのゲーム</button>`}<button class="btn primary" data-oagain ${!isHostRoom() && mineReady ? 'disabled' : ''}>${isHostRoom() ? 'もう一度' : mineReady ? '準備できました' : isSpec ? '次の対局に参加する' : 'もう一度'}</button></div></div>`;
+    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<p class="dimtxt">再戦の準備 ${ready}/${total}人</p><div class="rbtns">${ost && ost.undoOk && !isSpec && endUndoOk() ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}<button class="btn" data-review>盤面を見返す</button>${isSpec ? `<button class="btn" data-go="room">部屋に戻る</button>` : `<button class="btn" data-olobby>同じ部屋でほかのゲーム</button>`}<button class="btn primary" data-oagain ${!isHostRoom() && mineReady ? 'disabled' : ''}>${isHostRoom() ? 'もう一度' : mineReady ? '準備できました' : isSpec ? '次の対局に参加する' : 'もう一度'}</button></div></div><button class="btn rback" data-rback>結果に戻る</button>`;
   } else {
-    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<div class="rbtns">${view.undoAllowed !== false && view.moves > 0 ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}<button class="btn" data-go="menu">メニュー</button>${two ? `<button class="btn" data-again="${1 - lastSeat}">${mySeat === 0 ? '後手' : '先手'}でもう一度</button>` : ''}<button class="btn primary" data-again="${lastSeat}">もう一度</button></div></div>`;
+    p.innerHTML = `<div class="rbox"><h3>${esc(title)}</h3>${o.reason ? `<p>${esc(reasonNames(o.reason))}</p>` : ''}${rankHtml || sc}<div class="rbtns">${view.undoAllowed !== false && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human)) && endUndoOk() ? `<button class="btn" data-undo>${ic('undo')}待った</button>` : ''}<button class="btn" data-review>盤面を見返す</button><button class="btn" data-go="menu">メニュー</button>${two ? `<button class="btn" data-again="${1 - lastSeat}">${mySeat === 0 ? '後手' : '先手'}でもう一度</button>` : ''}<button class="btn primary" data-again="${lastSeat}">もう一度</button></div></div><button class="btn rback" data-rback>結果に戻る</button>`;
   }
-  { const waitMs = Math.max(0, animUntil - performance.now(), cutBusy - performance.now()); setTimeout(() => { if ($('#result') && view && view.outcome) $('#result').hidden = false; }, (S.set.cutin && !S.set.reduce ? 2300 : 200) + waitMs); }
+  // 結果の欄は、最後の手の動き → 勝ち負けのカットイン → 結果の欄 の順に出す(2026-12-04 QA: カットインの途中で欄が重なっていた・速い設定では間が空いていた)
+  if (resultGate && resultGate.key === key) { if (resultGate.done) p.hidden = false; else if (!resultGate.ticking) revealResult(key); }
 }
+let resultGate = null;
+function revealResult(key) {
+  resultGate.ticking = true;
+  const tick = () => {
+    if (!resultGate || resultGate.key !== key || key !== resultShown || !view || !view.outcome) return;
+    const now = performance.now();
+    if (now < resultGate.at || now < animUntil || now < cutBusy || cutQ.length || passGateOn() || document.getElementById('sheetwrap')) return setTimeout(tick, 80);
+    resultGate.done = true; const p = $('#result'); if (p) p.hidden = false;
+  };
+  tick();
+}
+// 終わった後に盤を見返す(結果の欄を隠し、「結果に戻る」だけ出す)
+function resultReview(on) { const p = $('#result'); if (p) p.classList.toggle('review', on); const b = on ? $('#result [data-rback]') : $('#result [data-review]'); if (b) b.focus(); }
 
 // 盤の上の出来事(カットイン)
 function detectEvents(a, b) {
@@ -1460,8 +1578,9 @@ async function moveCpuCursor(name, targets, current, f = 1, origin = null) {
   const r0 = stage.getBoundingClientRect();
   let c = $('#cpuCur');
   const zoom = r0.width / stage.offsetWidth || 1;
+  const pcol = (S.screen === 'play' && view && pieceCursorColor(view.toMove)) || '#C8463C';
   if (!c) {
-    stage.insertAdjacentHTML('beforeend', rcurHtml('cpuCur', name, '#C8463C', true));
+    stage.insertAdjacentHTML('beforeend', rcurHtml('cpuCur', name, pcol, true));
     c = $('#cpuCur');
     const start = origin?.getBoundingClientRect();
     const x = start ? start.left + start.width/2 - r0.left : r0.width/2;
@@ -1469,6 +1588,7 @@ async function moveCpuCursor(name, targets, current, f = 1, origin = null) {
     c.style.transform = `translate(${x/zoom}px,${y/zoom}px)`;
     c.getBoundingClientRect();
   }
+  c.style.setProperty('--cc', pcol); c.querySelector('svg path')?.setAttribute('fill', pcol); c.classList.toggle('light', cursorColorIsLight(pcol));
   c.style.transitionDuration = Math.round(420 * f) + 'ms';
   // 設定・確認を開いている間(シングルプレイ)は、カーソルの動きも止まる(アニメーションは modal-pause.js が止める)
   const wait = async (ms) => { await new Promise((r) => setTimeout(r, ms)); while (modalPause() && current()) await new Promise((r) => setTimeout(r, 100)); };
@@ -1558,6 +1678,7 @@ function openPlaySettings() {
   openSheet(`<div id="playsettings"><div class="mhd"><h3>設定</h3><button class="btn" data-playsettingsclose aria-label="設定を閉じる">閉じる</button></div><div class="setwrap"><div class="setcats">${SCAT.map(([k,n])=>`<button data-scat="${k}" ${S.scat===k?'aria-current="true"':''}>${n}</button>`).join('')}</div><div class="panel setpanel">${playSettingsPanel()}</div></div></div>`);
   $('#sheet').classList.add('play-settings-dialog');
   $('#sheet').setAttribute('aria-label','設定');
+  setTimeout(() => { const c = $('[data-playsettingsclose]'); if (c && !c.closest('.mbox').contains(document.activeElement)) c.focus({ preventScroll: true }); }, 0);
 }
 function settings() {
   return `<div class="screen">${rail('settings')}<div class="main"><div class="pagehead2"><button class="btn" data-go="menu" aria-label="戻る">${ic('back')}</button><h2 class="pagehead">設定</h2></div><div class="setwrap">
@@ -1628,6 +1749,9 @@ let lastModal = null;
 let ddOpen = null;
 function ddClose(focusBtn) { const k = ddOpen; if (!k) return; ddOpen = null; const w = $(`.dd.open`); if (w) { w.classList.remove('open'); const l = w.querySelector('.ddlist'); if (l) l.remove(); const b = w.querySelector('.ddbtn'); b.setAttribute('aria-expanded', 'false'); if (focusBtn) b.focus({ preventScroll: true }); } }
 function render() {
+  if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'mancala')) window.RENDER.mancala?.leave?.();
+  if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
+  if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'quarto')) window.QuartoBoard3D?.leave();
   if (lastScreen === 'play' && S.screen !== 'play' && cur?.id === 'roulette') {
     window.RENDER.roulette?.leave?.();
     animUntil = 0;
@@ -1639,7 +1763,8 @@ function render() {
   { const z = S.set.scale === '100%' ? 1 : parseInt(S.set.scale, 10) / 100; document.body.style.zoom = z === 1 ? '' : z;
     // 拡大した時も、画面からはみ出さないように(モバイル幅ではスクロールを妨げない)
     const mob = isMob();
-    document.body.style.height = (z === 1 || mob) ? '' : (100 / z) + 'vh'; document.body.style.width = (z === 1 || mob) ? '' : (100 / z) + 'vw'; }
+    document.body.style.height = (z === 1 || mob) ? '' : (100 / z) + 'vh'; document.body.style.width = (z === 1 || mob) ? '' : (100 / z) + 'vw';
+    uiTight(); }
   if (S.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = S.theme;
   const screens = { first, menu, setup, play, settings, records, room, slideSetup:slideGame.setupHtml, slidePlay:slideGame.playHtml, bunyoSetup:bunyoGame.setupHtml, bunyoPlay:bunyoGame.playHtml, pakurisSetup:pakurisGame.setupHtml, pakurisPlay:pakurisGame.playHtml, mineSetup:minesGame.setupHtml, minePlay:minesGame.playHtml, wolfSetup:wolfGame.setupHtml, wolfPlay:wolfGame.playHtml, poetSetup:poetCards.setupHtml, munageSetup:munageGame.setupHtml, extraPlay:boardMatch.playHtml };
   if (S.screen === 'setup' && !gInfo(S.setup.id)) S.screen = 'menu';
@@ -1691,20 +1816,29 @@ function askQuitApp() {
   if ($('#qaYes')) return; // もう出ている
   setTimeout(focusPrimary, 0); openSheet('<h2>アプリを終了しますか</h2><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn danger" id="qaYes">終了する</button></div>'); $('#qaYes').onclick = () => { closeSheet(); if (window.__TAURI__) window.__TAURI__.core.invoke('quit_app').catch(() => window.close()); else { window.close(); setTimeout(() => toast({ w: 'お知らせ', t: '閉じられませんでした。ウィンドウの × で閉じてください' }), 300); } };
 }
+let sheetOpener = null;
 function openSheet(html) {
   const prev = $('#sheetwrap'); if (prev) prev.remove();
+  else { const a = document.activeElement; sheetOpener = a && a !== document.body && !a.closest('.modal') ? a : null; }
   app.insertAdjacentHTML('beforeend', `<div class="modal pop" id="sheetwrap"><button class="mback" data-sheetback aria-label="閉じる"></button><div class="mbox sheet" id="sheet" role="dialog">${html}</div></div>`);
   syncAppHistory();
 }
+let sheetClosedAt = 0;
 function closeSheet() {
-  const s = $('#sheetwrap');
+  const s = $('#sheetwrap'); sheetClosedAt = performance.now();
   if (s) { s.remove(); syncAppHistory(); }
+  // 閉じたら、開いたボタン(歯車など)へ戻す。前はページ本体に落ちていた
+  const o = sheetOpener; sheetOpener = null;
+  if (s && o && o.isConnected && (!document.activeElement || document.activeElement === document.body)) o.focus({ preventScroll: true });
 }
 // 確認のシートで最初に選ばれているボタン。取り消せない側(赤い .danger: 終了する・解散する など)には当てず、キャンセル・戻るの方にする
 // (Enter で即解散・即終了にならないように 2026-12-02 レビュー)
 function focusPrimary() { setTimeout(() => { const last = $('#sheet .btns .btn:last-child'); const b = last && last.classList.contains('danger') ? $('#sheet .btns .btn:not(.danger)') : last || $('#sheet .btn.gold'); if (b) b.focus({ preventScroll: true }); }, 0); }
 /* シングルプレイ中だけ、シート(設定・終了確認など)やモーダルを開いている間は対局を一時停止する。
    通信対戦(online)では止めない。各ゲームの進行側(時計・CPU・落下・タイマー)がこれを見て待つ */
+// 使える高さ(文字と部品の大きさで割った分)が少ない時は、盤の下の操作の説明などをたたむ(QA 2026-12-04: 1024×620・150% でマインスイーパーの盤がとても小さくなった)
+function uiTight() { const z = parseFloat(document.body.style.zoom) || 1; document.documentElement.classList.toggle('uitight', !isMob() && innerHeight / z < 520); }
+addEventListener('resize', () => uiTight());
 function modalPause() { return !online && (!!S.modal || !!$('#sheetwrap')); }
 
 // ---------------------------------------------------------------- 操作
@@ -1795,6 +1929,8 @@ app.addEventListener('click', async (e) => {
   if (d.piece != null) { RULES.setPiece(+d.piece); if (S.modal === 'rules') fillRules(); else fillList(); return; }
   if (d.rule) { S.rulesId = d.rule; S.modal = 'rules'; return render(); }
   if (d.list != null) { S.modal = 'list'; return render(); }
+  if (d.review != null) return resultReview(true);
+  if (d.rback != null) return resultReview(false);
   if (d.undo != null) return doUndo();
   if (d.resign != null) return askResign();
   if (d.pstep) { const g = gInfo(S.setup.id), c = cfg(g.id), ps = g.options.find((o) => o.key === 'players'); const i = Math.max(0, ps.values.findIndex(([v]) => v === c.opts.players)) + +d.pstep; if (ps.values[i]) { c.opts.players = ps.values[i][0]; saveCfg(g.id, c); syncOnlineOptions(); } return render(); }
@@ -1889,10 +2025,18 @@ app.addEventListener('input', (e) => {
 app.addEventListener('change', (e) => {
   if (e.target.dataset && e.target.dataset.sel) { const k = e.target.dataset.sel; S.set[k] = e.target.value; saveSet(); if (k === 'res') setWinSize(e.target.value); return; } if (e.target.id === 'nameIn' && S.screen === 'settings') render(); if (e.target.id === 'volIn') saveSet(); });
 
+// 終局後の「待った」: 降参・時間切れで終わった対局は戻せない(結果を取り消せてしまっていた 2026-12-04 QA)。
+// 同じ PC で交代して遊ぶ対局は、対局中も待ったが無いので、終わった後も出さない
+function endUndoOk() {
+  const o = view && view.outcome; if (!o) return true;
+  return !/降参|時間切れ/.test(o.reason || '');
+}
 async function doUndo() {
+  if (!endUndoOk()) return;
   if (online) { mainCore.onlineRequestUndo(); return; }
   if (busy || !view) return;
-  token++; busy = false; stopClock();
+  if (view.outcome) unrecordStat();
+  token++; passWait = false; busy = false; stopClock();
   await call('undoMove', h);
   sel = null; prevView = null; resultShown = -1;
   const p = $('#result'); if (p) p.hidden = true;
@@ -2073,6 +2217,7 @@ function syncAppHistory() {
   }
 }
 function goBack() {
+  if (passGateOn()) return; // 交代の幕は「受け取った」でしか閉じない
   const snd = () => sfx.play('BACK');
   if ($('#sheetwrap')) { snd(); return closeSheet(); }
   if (S.stOpen) { snd(); S.stOpen = false; if ($('.side #chatf, #chatpop #chatf')) return refreshChat(); return render(); }
@@ -2170,6 +2315,7 @@ function focusNav(el) {
 }
 const keyOf = (e) => (e.ctrlKey ? 'Ctrl+' : '') + (e.shiftKey && e.key.length > 1 ? 'Shift+' : e.shiftKey && e.ctrlKey ? 'Shift+' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
 document.addEventListener('keydown', (e) => {
+  if (passGateOn()) { if (e.key === 'Tab') { e.preventDefault(); const o = $('#passOk'); if (o) o.focus(); } else if (e.key !== 'Enter' && e.key !== ' ') e.preventDefault(); return; }
   if (S.rekey) { if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return; e.preventDefault(); S.keys[S.rekey] = keyOf(e); S.rekey = null; saveSet(); return render(); }
   if (ddOpen) {
     if (e.key === 'Escape') { e.preventDefault(); return ddClose(true); }
@@ -2178,13 +2324,23 @@ document.addEventListener('keydown', (e) => {
   }
   const k = keyOf(e), inInput = /INPUT|TEXTAREA/.test(e.target.tagName);
   if(!inInput&&S.screen==='slidePlay'&&!$('#sheetwrap')&&slideGame.key(e.key)){e.preventDefault();return;}
-  if(!inInput&&!$('#sheetwrap')&&bunyoGame.key(e.key)){e.preventDefault();return;}
-  if(!inInput&&!$('#sheetwrap')&&pakurisGame.key(e.key)){e.preventDefault();return;}
+  // 設定・ルール・確認の窓を開いている間は、Tab をその窓の中で回し、盤(落ち物・スライドなど)へキーを渡さない(QA 2026-12-04: 設定から Tab→Enter で後ろの「降参」が押せた・ルールを読む間に落ち物が動いた)
+  const topBox = [...document.querySelectorAll('.modal .mbox')].pop();
+  if (topBox && e.key === 'Tab') {
+    const f = [...topBox.querySelectorAll('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea,[tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent && x.tabIndex >= 0);
+    const i = f.indexOf(document.activeElement);
+    if (!f.length) e.preventDefault();
+    else if (i < 0 || (e.shiftKey ? i === 0 : i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    return;
+  }
+  if(!inInput&&!topBox&&!S.modal&&bunyoGame.key(e.key)){e.preventDefault();return;}
+  if(!inInput&&!topBox&&!S.modal&&pakurisGame.key(e.key)){e.preventDefault();return;}
   if (k === S.keys.back) return goBack();
   if (k === S.keys.full) { e.preventDefault(); S.set.win = S.set.win === '全画面' ? 'ウィンドウ' : '全画面'; saveSet(); setFullscreen(S.set.win === '全画面'); if (S.screen === 'settings') render(); return; }
   if (inInput && !/^Arrow(Up|Down)$/.test(e.key)) return;
   if (S.screen === 'play' && boardKey && !$('#sheetwrap') && !S.modal && !cutOn() && boardKey(e)) { e.preventDefault(); return; }
-  if (k === S.keys.undo && S.screen === 'play') { e.preventDefault(); const u = $('[data-undo]'); if (u && !u.disabled) doUndo(); return; }
+  // 設定・確認の窓を開いている間は、待った(Ctrl+Z)などの対局のショートカットを効かせない(QA 2026-12-04)
+  if (k === S.keys.undo && S.screen === 'play' && !topBox && !S.modal) { e.preventDefault(); const u = $('[data-undo]'); if (u && !u.disabled) doUndo(); return; }
   if (k === S.keys.bgm) { e.preventDefault(); return bgAct('toggle'); }
   if (k === S.keys.mute) { e.preventDefault(); return bgAct('mute'); }
   if (/^Arrow(Up|Down|Left|Right)$/.test(e.key) && !e.ctrlKey && !e.altKey && !(e.target.type === 'range')) { e.preventDefault(); return navMove(e.key); }

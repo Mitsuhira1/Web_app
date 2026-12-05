@@ -345,6 +345,113 @@
   const backTile = (cls = '') => `<span class="mjt back ${cls}">${tileImg('back')}</span>`;
   const WIND = ['東', '南', '西', '北'];
   const CHI = 20000, PON = 40000, OPEN_KAN = 60000, ANKAN = 61000, ADDED_KAN = 62000, RIICHI = 1000, TSUMO = 500, RON = 501, PASS = 502, NEXT = 503, KYUSHU = 504;
+  // 局の始まり: 真ん中の山から、親から順に 4 枚ずつ 3 回 → 1 枚ずつ、最後に親のツモ。牌を混ぜる音と、置く音(ユーザーの指示 2026-12-03)
+  let mjDealSeen = '';
+  function mjDeal(b, A, me) {
+    const key = A.handle + ':' + b.round + ':' + b.honba + ':' + b.points.join(',');
+    const fresh = b.phase === 0 && b.rivers.every((r) => !r.length) && b.melds.every((m) => !m.length);
+    if (!fresh || mjDealSeen === key) { if (!fresh) mjDealSeen = ''; return false; }
+    mjDealSeen = key;
+    if (A.reduce) return true;
+    const root = document.querySelector('#boardwrap .mjwrap'), center = root && root.querySelector('.mjcenter'); if (!center) return;
+    const c0 = center.getBoundingClientRect(), cx = c0.left + c0.width / 2, cy = c0.top + c0.height / 2;
+    // 席ごとの牌(画面の並び順)。自分は手牌、ほかの人は裏の牌
+    const tilesOf = (p) => {
+      const k = (p - me + 4) % 4;
+      return k === 0 ? [...root.querySelectorAll('.mjhand > .mjt')] : [...root.querySelectorAll(`.mjseat.s${k} .ohand > .mjt`)];
+    };
+    const rot = (p) => [0, 90, 180, -90][(p - me + 4) % 4] * Math.PI / 180; // 席の箱を回した角度(s1 は -90° 回っているので、画面の向きを戻す角度)
+    // 1 周ごとに 4 人分をまとめて、さっと配る(1 枚ずつ順に待たせない。ユーザーの指示 2026-12-03)
+    const MIX = 450, ROUND = 240, SEAT = 45;
+    A.sfx('MJ_MIX', 0, { volume: .8 });
+    let last = 0;
+    const fly = (els, p, at) => {
+      const a = rot(p), cs = Math.cos(a), sn = Math.sin(a);
+      els.forEach((e, i) => {
+        if (!e) return;
+        const r = e.getBoundingClientRect(), dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+        // 回した箱の中の牌は、箱の向きの座標で動かす
+        const lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;
+        e.animate([{ transform: `translate(${lx}px,${ly}px) scale(.55)`, opacity: 0 }, { transform: `translate(${lx}px,${ly}px) scale(.55)`, opacity: 1, offset: .08 }, { transform: 'none', opacity: 1 }],
+          { duration: 200 * A.speed, delay: (at + i * 12) * A.speed, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+      });
+      last = Math.max(last, at + 220 + els.length * 12);
+    };
+    const seats = [0, 1, 2, 3].map((i) => (b.dealer + i) % 4), list = seats.map((p) => tilesOf(p));
+    for (let r = 0; r < 4; r++) {
+      const at = MIX + r * ROUND;
+      seats.forEach((p, i) => fly(r < 3 ? list[i].slice(r * 4, r * 4 + 4) : [list[i][12]], p, at + i * SEAT));
+      A.sfx('MJ', at + 140, { volume: .6, rate: .96 + r * .03 });
+      A.sfx('MJ', at + 140 + 2 * SEAT, { volume: .45, rate: 1.02 + r * .03 });
+    }
+    if (list[0].length > 13) { const at = MIX + 4 * ROUND; fly(list[0].slice(13), seats[0], at); A.sfx('MJ', at + 150, { volume: .5 }); }
+    root.classList.add('mjdealing');
+    setTimeout(() => root.classList.remove('mjdealing'), last * A.speed);
+    A.anim(last + 150);
+    return true;
+  }
+  // 牌を切る・ツモる動き(ユーザーの指示 2026-12-03): 切った牌は手元から河へ飛び、残りの手牌はすき間を詰めるように寄る。
+  // ツモった牌は真ん中の山から手元へ。前の画面の牌の位置(描き直す前)と比べて動かす
+  let mjPrev = null;
+  function mjSnap() {
+    const root = document.querySelector('#boardwrap .mjwrap'); if (!root) return null;
+    const R = (e) => e.getBoundingClientRect();
+    return {
+      mine: new Map([...root.querySelectorAll('.mjhand > .mjt[data-t]')].map((e) => [+e.dataset.t, R(e)])),
+      oh: [1, 2, 3].map((k) => [...root.querySelectorAll(`.mjseat.s${k} .ohand > .mjt.back`)].map(R)),
+    };
+  }
+  function mjMoves(b, A, me, old) {
+    const prev = mjPrev; mjPrev = { h: A.handle, riv: b.rivers.map((r) => r.length), cnt: b.counts.slice(), hand: b.hand.join(',') };
+    if (!old || !prev || prev.h !== A.handle || A.reduce) return;
+    const same = prev.hand === mjPrev.hand && prev.riv.every((n, p) => n === mjPrev.riv[p]) && prev.cnt.every((n, p) => n === mjPrev.cnt[p]);
+    if (same) return;
+    const root = document.querySelector('#boardwrap .mjwrap'), center = root && root.querySelector('.mjcenter'); if (!center) return;
+    const R = (e) => e.getBoundingClientRect(), mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+    const rot = (k) => [0, 90, 180, -90][k] * Math.PI / 180;
+    // 画面の向きの差を、回した席の箱の中の向きに直して動かす
+    const from = (e, k, fr, ms, delay, opts = {}) => {
+      const [nx, ny] = mid(R(e)), [ox, oy] = Array.isArray(fr) ? fr : mid(fr), dx = ox - nx, dy = oy - ny;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      const a = rot(k), lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+      const base = e.classList.contains('side') ? ' rotate(90deg)' : '';
+      const arc = opts.arc ? ` translateY(${-opts.arc}px)` : '';
+      const kf = [{ transform: `translate(${lx}px,${ly}px)${opts.s0 ? ` scale(${opts.s0})` : ''}${base}` }];
+      if (opts.arc) kf.push({ transform: `translate(${lx * .45}px,${ly * .45}px)${arc} scale(${((opts.s0 || 1) * .45 + .55 * 1.05).toFixed(3)})${base}`, offset: .5 });
+      kf.push({ transform: (base.trim() || 'none') });
+      e.animate(kf, { duration: ms * A.speed, delay: delay * A.speed, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
+    };
+    const wall = mid(R(center));
+    let end = 0;
+    for (let k = 0; k < 4; k++) {
+      const p = (me + k) % 4;
+      const disc = b.rivers[p].length === prev.riv[p] + 1;
+      const seat = root.querySelector(`.mjseat.s${k}`);
+      let gone = -1; // ほかの人の手で、切った牌があった所(どの牌かは見えないので、ツモ切りなら右端、手出しなら手の中のどこか)
+      if (k > 0) {
+        const o = old.oh[k - 1] || [], now = [...root.querySelectorAll(`.mjseat.s${k} .ohand > .mjt.back`)];
+        if (disc && o.length === now.length + 1) {
+          gone = Math.random() < .35 ? o.length - 1 : Math.floor(Math.random() * o.length);
+          now.forEach((e, i) => from(e, k, o[i < gone ? i : i + 1], 240, 140));
+        } else if (o.length + 1 === now.length) { // ツモ: 山から右端へ
+          from(now[now.length - 1], k, wall, 260, disc ? 300 : 60, { s0: .6 }); end = Math.max(end, (disc ? 300 : 60) + 260);
+        }
+      }
+      if (disc) {
+        const t = b.rivers[p][b.rivers[p].length - 1], river = seat && seat.querySelectorAll('.river > .mjt'), el = river && river[river.length - 1];
+        const src = k === 0 ? old.mine.get(t) : old.oh[k - 1] && old.oh[k - 1][gone >= 0 ? gone : old.oh[k - 1].length - 1];
+        if (el && src) { const w = R(el); from(el, k, src, 300, 0, { arc: 10, s0: Math.max(src.width, src.height) / Math.max(1, w.width, w.height) }); A.land(260); end = Math.max(end, 320); }
+      }
+    }
+    // 自分の手: 切った後に寄る・ツモった牌は山から(新しい牌は前の画面に無い牌)
+    const drewMine = b.hand.length > old.mine.size;
+    root.querySelectorAll('.mjhand > .mjt[data-t]').forEach((e) => {
+      const was = old.mine.get(+e.dataset.t);
+      if (was) from(e, 0, was, 240, 140);
+      else if (drewMine) { from(e, 0, wall, 280, 300, { s0: .6 }); end = Math.max(end, 580); }
+    });
+    if (end) A.anim(end + 60);
+  }
   function mahjong(b, A) {
     const me = b.me, legal = new Set(A.view.legal), red = b.red;
     const st = A.sel && A.sel.mj ? A.sel : { mj: 1, tile: -1, riichi: false };
@@ -369,6 +476,7 @@
     }).join('');
     const myMelds = b.melds[me].map((m) => `<span class="meld">${m.tiles.map((t) => tileSvg(t, red, 'mid')).join('')}</span>`).join('');
     const info = b.phase === 1 ? `${E(A.name(b.discarder))} の捨て牌に応答` : b.phase === 2 ? '局の結果' : `${E(A.name(b.turn))}: ${E(b.action)}`;
+    const mjOld = mjSnap();
     A.board(`<div class="mjwrap"><div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div><div class="mjinfo">${info}${b.furiten ? '<em>フリテン</em>' : ''}</div><div class="mjhand">${hand}<span class="grow"></span>${myMelds}</div></div>`, (d) => {
       if (d.t != null && myTurn) {
         const t = +d.t;
@@ -376,6 +484,7 @@
         A.sel = Object.assign({}, st, { tile: t }); return A.redraw();
       }
     });
+    if (!mjDeal(b, A, me)) mjMoves(b, A, me, mjOld);
     const chi = [...legal].filter((m) => m >= CHI && m < PON), pon = [...legal].filter((m) => m >= PON && m < OPEN_KAN);
     const kan = [...legal].filter((m) => (m >= OPEN_KAN && m <= OPEN_KAN + 33) || (m >= ANKAN && m <= ANKAN + 33) || (m >= ADDED_KAN && m <= ADDED_KAN + 135));
     const discard = st.tile >= 0 ? st.tile + (st.riichi ? RIICHI : 0) : -1;
@@ -402,7 +511,7 @@
     if (b.phase === 2 && b.result && A.view.human && !A.sheetOpen()) {
       const r = b.result;
       A.sheet(`<h2>${E(r.label)}</h2><div class="mjres">${[0, 1, 2, 3].map((p) => `<div class="${r.winners.includes(p) ? 'win' : ''}">${E(A.name(p))}<span class="num">${r.deltas[p] > 0 ? '+' : ''}${r.deltas[p]} → ${b.points[p].toLocaleString()}</span></div>`).join('')}
-        ${r.tenpai.length ? `<p>テンパイ: ${r.tenpai.map((p) => E(A.name(p))).join('・')}</p>` : ''}
+        ${r.tenpai.length ? `<p>テンパイ: ${r.tenpai.map((p) => E(A.name(p))).join('・')}</p>` : !r.winners.length && /流局/.test(r.label) && !/途中|九種|四風|四開|四家/.test(r.label) ? '<p>全員ノーテン</p>' : ''}
         ${r.scores.map((s) => `<h4>${E(A.name(s.seat))}　${E(s.desc)}</h4><p>${s.yaku.map(([n, h]) => `${E(n)} ${h >= 13 ? '役満' : h + '翻'}`).join('／')}</p><div class="mjhand small">${s.hand.map((t) => tileSvg(t, red, 'mid')).join('')}</div>`).join('')}</div>
         <div class="btns"><button class="btn gold" id="mjNext" ${legal.has(NEXT) ? '' : 'disabled'}>${r.end ? '試合結果へ' : '次の局'}</button></div>`, (box) => { box.querySelector('#mjNext').onclick = () => { A.closeSheet(); (A.playSoon || A.play)(NEXT); }; });
     }

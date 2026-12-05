@@ -369,7 +369,7 @@ export const QUORIDOR_SPEC = {
       if (lv === 0) {
         return legal[rngInt(rng, legal.length)];
       }
-      if (lv === 1 || wallMoves.length === 0) {
+      if (wallMoves.length === 0) {
         const adv = bestAdvance();
         return adv >= 0 ? adv : legal[rngInt(rng, legal.length)];
       }
@@ -424,7 +424,9 @@ export const QUORIDOR_SPEC = {
               bestWall = m;
             }
           }
-          if (bestWall >= 0) return bestWall;
+          // 中級は、効き目の大きい壁(2 手以上遅らせる)か、相手がゴールのすぐ近くの時だけ置く
+          // (QA 2026-12-04: 中級は壁を一度も使わず、相手がゴールまで 1 手でも置かなかった)
+          if (bestWall >= 0 && (lv >= 2 || bestGain >= 2 || threatLen <= 2)) return bestWall;
         }
       }
       const adv = bestAdvance();

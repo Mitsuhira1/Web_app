@@ -9,8 +9,9 @@ data class HanaState(val seed:Long,val round:Int,val dealer:Int,val hands:List<L
 class Hanafuda(val rounds:Int=12,val viewing:Boolean=true,val doubleSeven:Boolean=true,val koiDouble:Boolean=true):Rules<HanaState>{
     override val playerCount=2
     override fun initial(rng:Random)=deal(rng.nextLong(),0,0,listOf(0,0))
-    private fun deal(seed:Long,round:Int,dealer:Int,points:List<Int>):HanaState{
-        if(round>=rounds)return HanaState(seed,round,dealer,listOf(emptyList(),emptyList()),emptyList(),emptyList(),listOf(emptyList(),emptyList()),points,-1,over=true)
+    // 最後の局が終わった後も、その局の場札・取り札・結果を残す(QA 2026-12-04)
+    private fun deal(seed:Long,round:Int,dealer:Int,points:List<Int>,prev:HanaState?=null):HanaState{
+        if(round>=rounds)return HanaState(seed,round,dealer,listOf(emptyList(),emptyList()),prev?.field?:emptyList(),emptyList(),prev?.captured?:listOf(emptyList(),emptyList()),points,-1,result=prev?.result?:"",over=true)
         var attempt=0;var cards:List<Int>
         do{cards=(0..47).shuffled(Random(seed+round*104729L+attempt++))}while(cards.take(8).groupingBy{it/4}.eachCount().any{it.value==4})
         val hands=listOf(cards.drop(8).take(8),cards.drop(16).take(8))
@@ -39,7 +40,7 @@ class Hanafuda(val rounds:Int=12,val viewing:Boolean=true,val doubleSeven:Boolea
         return s.copy(field=field,captured=captured,lastMover=s.turn)
     }
     override fun play(s:HanaState,m:Int):HanaState{
-        if(m==NEXT)return deal(s.seed,s.round+1,s.dealer,s.points)
+        if(m==NEXT)return deal(s.seed,s.round+1,s.dealer,s.points,s)
         if(m==STOP){val base=yaku(s.captured[s.turn],viewing).sumOf{it.second};val multiplier=(if(doubleSeven&&base>=7)2 else 1)*(if(koiDouble&&(1-s.turn) in s.called)2 else 1);return finish(s,s.turn,base*multiplier,"役 ${base}点"+(if(multiplier>1)" ×$multiplier" else ""))}
         if(m==KOI){val previous=s.lastYaku.toMutableList();previous[s.turn]=yaku(s.captured[s.turn],viewing).sumOf{it.second};return finishTurn(s.copy(lastYaku=previous,called=s.called+s.turn))}
         if(s.phase==0){val code=m-PLAY;val card=code/64;val target=code%64-1;val hands=s.hands.map{it.toMutableList()};hands[s.turn].remove(card)

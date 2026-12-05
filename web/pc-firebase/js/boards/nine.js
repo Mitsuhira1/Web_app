@@ -1657,8 +1657,8 @@ function renderQuoridor(b, A) {
   html += pawnsHtml;
   html += at(mob ? 280 : 450, (mob ? 420 : 282) - boardPx / 2 - 24, stock((me + 1) % b.n, true));
   html += at(mob ? 280 : 450, (mob ? 420 : 282) + boardPx / 2 + 24, stock(me, true));
-  if (b.n >= 3) html += at((mob ? 280 : 450) - boardPx / 2 - 30, mob ? 420 : 282, `<div class="qd-stock side">${stock((me + 2) % b.n, false)}</div>`);
-  if (b.n >= 4) html += at((mob ? 280 : 450) + boardPx / 2 + 30, mob ? 420 : 282, `<div class="qd-stock side">${stock((me + 3) % b.n, false)}</div>`);
+  if (b.n >= 3) html += at((mob ? 280 : 450) - boardPx / 2 - 30, mob ? 420 : 282, `<div class="qd-vstock">${stock((me + 2) % b.n, false)}</div>`);
+  if (b.n >= 4) html += at((mob ? 280 : 450) + boardPx / 2 + 30, mob ? 420 : 282, `<div class="qd-vstock">${stock((me + 3) % b.n, false)}</div>`);
   stage(A, b, html, (d) => {
     // 自分のコマをタップ: 黄色い枠で選んでから、行き先をタップして動かす
     if (d.qpawn != null && +d.qpawn === b.me && A.canPlay && b.turn === b.me) {
@@ -2417,7 +2417,9 @@ function renderBattleship(b, A) {
     const myTurn = b.turn === me && A.canPlay && b.phase === 'battle';
     const target = myTurn && selOk && A.sel.target != null ? A.sel.target : -1;
     // 演出を流す射撃は、盤にはまだ印を描かない(演出の最後で同じ印になる)
-    const onEnemy = fresh && la.seat === me, onOwn = fresh && la.seat !== me;
+    // 動きを省略する時は演出の層を作らないので、印・沈んだ船は最初から盤に描く(QA 2026-12-04 2 回目: 最後に沈めた船が盤に出なかった)
+    const fxOn = fresh && !A.reduce;
+    const onEnemy = fxOn && la.seat === me, onOwn = fxOn && la.seat !== me;
     const fxHide = (on) => on ? new Set([la.cell]) : null;
     const eGeo = G.big, oGeo = G.small;
     html += plate(mob ? 30 : 44, mob ? 18 : 30, BS_ICO_SCOPE, '敵の海域');
@@ -2448,7 +2450,12 @@ function renderBattleship(b, A) {
     if (fresh && !A.reduce) {
       const geo = onEnemy ? eGeo : oGeo;
       const ms = bsPlayShotFx(la, geo, onEnemy ? b.enemyShips : b.myShips, `${A.view.moves}`);
-      if (ms) A.anim(ms / (A.speed || 1));
+      if (ms) {
+        A.anim(ms / (A.speed || 1));
+        // 演出が終わったら、確定した盤(最後の印・沈んだ船を含む)を描き直す。演出の層だけに残さない
+        const mv = A.view.moves, hd = A.handle;
+        setTimeout(() => { if (typeof view !== 'undefined' && view && view.moves === mv && typeof h !== 'undefined' && h === hd && document.querySelector('#boardwrap .bs-fx')) A.redraw(); }, ms / (A.speed || 1) + 80);
+      }
     }
     acts.push(target >= 0 ? { label: '発射', move: target, cls: 'gold', enabled: true } : { label: '発射', cls: 'gold', enabled: false, fn: () => {} });
   } else {

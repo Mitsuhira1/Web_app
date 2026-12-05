@@ -1132,7 +1132,7 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .lsq{font:700 12.5px/1.32 var(--font);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;height:auto;max-height:100%}
 /* 麻雀: 卓を大きく、手牌は卓のすぐ下 */
 .mjwrap{gap:.6cqh}
-.mjt.big{--w:clamp(34px,min(5.2cqw,9cqh),70px)}
+.mjt.big{--w:clamp(18px,min(5.2cqw,9cqh),70px)} /* 最小を 34px→18px: 狭い画面・150% で手牌が側板へはみ出していた(QA 2026-12-04) */
 .mjinfo{min-height:0;font-size:2.2cqh;line-height:1.2}
 .mjhand{padding:1.4cqh 0 .4cqh}
 
@@ -3642,3 +3642,88 @@ html,body{overscroll-behavior-y:none}
 .lbadge{min-width:3.4em;justify-content:space-between}
 /* 単位つきの数(ブロックスの「89マス」など)は、単位の分も幅を取る */
 .pl .num:has(small){min-width:5.4ch}
+/* 設定の歯車はカットイン(.cutlayer 80)や演出の幕(.mn-film 900)より上に出して、いつでも押せるようにする。
+   設定などの画面(.modal)はさらにその上に出し、カットインや演出が始まっても上書きされない(2026-12-03 ユーザーの指示) */
+.play-settings{z-index:950}
+.modal{z-index:1000}
+#padcursor{z-index:1100}
+/* 部屋を出る・部屋を解散する: 欄の中央に、同じ幅で並べる(右に寄って左が空いていた) */
+.rl-danger{justify-content:center}
+.rl-danger .btn{flex:1 1 0;width:auto;max-width:240px}
+.mgrid .pc.mem-empty{visibility:hidden}
+.spec-hint{min-height:2.8em;margin:6px 0}
+.spec-row .badge{min-width:3.5em;text-align:center}
+.spec-row.is-locked{opacity:.45;cursor:not-allowed}
+.spec-count{text-align:right;font-weight:700;min-height:1.4em}
+/* 残り 5 秒からのカウントダウン(自分の番だけ) */
+.cdbig{position:fixed;inset:0;z-index:900;pointer-events:none;display:grid;place-items:center;
+  box-shadow:inset 0 0 12vmin rgba(214,51,43,.35);animation:cdglow .9s ease-out forwards}
+.cdbig.last{box-shadow:inset 0 0 14vmin rgba(214,51,43,.5)}
+.cdbig b{font-size:min(22vmin,190px);font-weight:900;color:#d6332b;line-height:1;text-shadow:0 2px 10px rgba(0,0,0,.18);animation:cdnum .9s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes cdglow{to{box-shadow:inset 0 0 12vmin rgba(214,51,43,0)}}
+@keyframes cdnum{from{transform:scale(1.5);opacity:.75}to{transform:scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cdbig,.cdbig b{animation:none;opacity:.6}}
+/* 結果の画面が出ている間は、相手のカーソルを出さない(結果の上にかぶっていた 2026-12-03) */
+body:has(.resultlayer:not([hidden])) .rcur.live{opacity:0 !important;visibility:hidden}
+/* コネクトフォー: 合わせた列は上に薄く浮かせ、クリックした列(仮置き)は普通の色で止めて置く */
+.c4slot.h .hov{opacity:.4;animation:c4bob .8s ease-in-out infinite alternate}
+.c4slot.pre .hov{opacity:1;animation:none}
+/* 白い駒の色のカーソル(リバーシの白など): ふちと名札の文字を濃くする */
+.rcur.light svg path{stroke:#3a3226 !important}
+.rcur.light .tag{color:#2a2218;box-shadow:0 0 0 1px #8a7d66}
+.rcur.light .tag i{background:#2a2218;color:#fff}
+.rcur.turn.light .tag{box-shadow:0 0 0 2px #8a7d66,0 3px 6px rgba(0,0,0,.3)}
+.mjwrap.mjdealing .mjhand{pointer-events:none}
+/* 大富豪の札の交換の一覧 */
+.dfex{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dfex li{display:flex;justify-content:space-between;gap:16px;padding:8px 12px;border-radius:10px;background:var(--surface2)}
+.dfex li.me{font-weight:800;box-shadow:inset 0 0 0 2px var(--gold)}
+.dfex em{font-style:normal}
+.pkres{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:6px}
+.pkres li{display:grid;grid-template-columns:7em 1fr 3em;align-items:center;gap:8px;padding:4px 8px;border-radius:8px}
+.pkres li.win{background:rgba(214,170,60,.18)}
+.pkres li.fold{opacity:.55}
+.pkres .pkr{display:flex;gap:4px}
+.pkres i{font-style:normal;font-weight:700;color:#A8781A}
+.pkres i.f{color:inherit;font-weight:400}
+.ginres{display:grid;gap:10px;margin:8px 0}
+.ginres-row{display:grid;grid-template-columns:6em minmax(0,1fr) 3.5em;align-items:center;gap:8px}
+.ginres-row small{display:block;font-weight:400;font-size:12px;opacity:.7}
+.ginres-cards{display:flex;flex-wrap:wrap;gap:10px;min-width:0}
+.ginres-meld,.ginres-dead{display:flex;flex-wrap:wrap;gap:2px;min-width:0}
+.ginres-dead{opacity:.75;outline:1px dashed rgba(160,60,40,.5);outline-offset:3px;border-radius:4px}
+.ginres-row em{font-style:normal;font-weight:700;text-align:right}
+.goires{display:grid;gap:8px;margin:8px 0}
+.goires-row{display:grid;grid-template-columns:6em minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 6px;border-radius:8px}
+.goires-row.win{background:rgba(214,170,60,.18)}
+.goires-row>span{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.goires-pc{display:inline-flex;flex-direction:column;align-items:center}
+.goires-pc small{font-size:10px;opacity:.7}
+.goires-left{opacity:.6}
+.pkres.hd li{grid-template-columns:7em auto 1fr 4em}
+.hdboard{display:flex;gap:4px;justify-content:center;margin:6px 0}
+body.passhold #boardwrap,body.passhold #acts{display:none !important}
+.passgate{position:fixed;inset:0;z-index:9000;background:var(--bg,#efe7d6);display:grid;place-items:center}
+.passgate .pgbox{text-align:center;display:grid;gap:14px;padding:32px 40px;border-radius:16px;background:var(--panel,#fffdf6);box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.passgate h2{margin:0}
+.passgate p{margin:0;opacity:.75}
+
+/* 盤面を見返す: 結果の欄を隠して盤を見せ、「結果に戻る」だけ盤の下に出す(2026-12-04 QA) */
+.resultlayer .rback{display:none}
+.resultlayer.review{background:none;pointer-events:none;place-items:end center;padding-bottom:14px;animation:none}
+.resultlayer.review .rbox{display:none}
+.resultlayer.review .rback{display:inline-flex;pointer-events:auto;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+
+/* 使える高さが少ない時(文字と部品の大きさ 150% など)は、マインスイーパーの操作の説明をたたんで盤を大きくする(QA 2026-12-04) */
+.uitight .mine-legend{display:none}
+.uitight .mine-stage .mine-boardwrap{margin-left:72px}
+.uitight .mine-stage .mine-foot{top:64px}
+/* The canvas and its keyboard/touch targets share the full board rectangle. */
+.k-mancala .mancala-live{position:absolute;inset:0;overflow:hidden}
+.mancala-live canvas{display:block;width:100%;height:100%;pointer-events:none}
+.mancala-live .mancala-pocket{position:absolute;transform:translate(-50%,-50%);padding:0;border:0;background:transparent;box-shadow:none;touch-action:manipulation;cursor:pointer}
+.mancala-live .mancala-pocket:disabled{cursor:default;opacity:1}
+.mancala-live .mancala-pocket.last{box-shadow:inset 0 0 0 2px #b3753b}
+.mancala-live.show-hints .mancala-pocket:enabled{box-shadow:inset 0 0 0 2px #bb873f}
+.mancala-live .mancala-pocket:enabled:focus-visible{outline:3px solid #2b73a3;outline-offset:1px}
+@media (hover:hover){.mancala-live .mancala-pocket:enabled:hover{box-shadow:inset 0 0 0 3px #ae6822}}

@@ -36,12 +36,12 @@
   }
   // 置く(上から)・滑らせる・消える
   function animPlace(el, ms, delay = 0) { if (!el) return; el.style.transformOrigin = 'center'; tr(el); el.animate([{ transform: 'translateY(-40%) scale(1.35)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], { duration: ms, delay, easing: 'cubic-bezier(.3,.9,.4,1)', fill: 'backwards' }); }
-  function animSlide(el, pts, ms, lift = 0) {
+  function animSlide(el, pts, ms, lift = 0, delay = 0) {
     if (!el || pts.length < 2) return; const [ex, ey] = pts[pts.length - 1];
     const fr = []; const n = pts.length - 1;
     pts.forEach(([x, y], k) => { fr.push({ transform: `translate(${x - ex}px,${y - ey}px) scale(${k > 0 && k < n ? 1 + lift : k === 0 ? 1 + lift * .6 : 1})`, offset: k / n }); if (k < n && lift) { const [x2, y2] = pts[k + 1]; fr.push({ transform: `translate(${(x + x2) / 2 - ex}px,${(y + y2) / 2 - ey}px) scale(${1 + lift * 1.6})`, offset: (k + .5) / n }); } });
     fr.sort((a, b) => a.offset - b.offset); el.style.transformOrigin = 'center'; tr(el);
-    el.animate(fr, { duration: ms, easing: 'cubic-bezier(.45,.05,.3,1)' });
+    el.animate(fr, { duration: ms, delay, fill: delay ? 'backwards' : 'none', easing: 'cubic-bezier(.45,.05,.3,1)' });
   }
   function animHop(el, pts, ms, h) {
     if (!el || pts.length < 2) return; const [ex, ey] = pts[pts.length - 1], n = pts.length - 1, fr = [];
@@ -122,7 +122,8 @@
     // 取られた石は、少しの間うすく残して消す
     const ghosts = d.gone.map(([j, v]) => { const [x, y] = P(j); return `<g data-gh="${j}">${stoneG(x, y, G * .47, v === 1 ? 'kB' : 'kW')}</g>`; }).join('');
     A.board(s + st + ghosts + taps + '</svg>', (e) => { if (e.i != null && legal.has(+e.i)) A.play(+e.i); });
-    A.acts([{ label: 'パス', move: n * n, enabled: legal.has(n * n) }, { label: '降参', move: n * n + 1, enabled: legal.has(n * n + 1) }]);
+    // 降参は右の共通の「降参」(確認あり)だけにする。前は盤の下の金色の「降参」が確認なしで負けになった(QA 2026-12-04)
+    A.acts([{ label: 'パス', move: n * n, enabled: legal.has(n * n) }]);
     d.adds.forEach((i) => animPlace(q(`[data-pc="${i}"]`), 230 * A.speed));
     d.gone.forEach(([j]) => animGone(q(`[data-gh="${j}"]`), 260 * A.speed, 240 * A.speed));
     if (d.adds.length) { A.land(200); A.anim(d.gone.length ? 520 : 260); }
@@ -414,7 +415,7 @@
     A.strip(Array.from({ length: b.n }, (_, k) => `<div class="pl${A.view.toMove === k ? ' turn' : ''}"><span class="dot" style="background:${LC[b.slots[k]]}"></span><span class="who"><span class="nm">${esc(A.name(k))}</span></span><span class="lbadge" title="家の駒"><i class="hm" style="--c:${LC[b.slots[k]]}"></i>${b.pos[k].filter((p) => p < 0).length}</span><span class="lbadge" title="ゴールした駒"><i class="gl"></i>${b.pos[k].filter((p) => p === 56).length}</span></div>`).join(''));
     const legal = new Set(A.view.human ? A.view.legal : []), C = ([x, y]) => [x * U + U / 2, y * U + U / 2];
     const used = new Set(b.slots);
-    let s = `<svg viewBox="-4 -4 ${Wd + 8} ${Wd + 8}" role="img" aria-label="ルドーの盤"><defs>${DEFS}</defs><rect x="-4" y="-4" width="${Wd + 8}" height="${Wd + 8}" rx="8" fill="#6a4429"/><rect x="0" y="0" width="${Wd}" height="${Wd}" rx="2" fill="#FFFDF7"/>`;
+    let s = `<svg viewBox="-4 -4 ${Wd + 8} ${Wd + 8}" role="img" aria-label="ルドーの盤"><defs>${DEFS}<clipPath id="ludoClip"><rect x="0" y="0" width="${Wd}" height="${Wd}" rx="6"/></clipPath></defs><rect x="-4" y="-4" width="${Wd + 8}" height="${Wd + 8}" rx="10" fill="#6a4429"/><g clip-path="url(#ludoClip)">`;
     for (let k = 0; k < 4; k++) {
       const [bx, by] = YARD[k], on = used.has(k);
       s += `<rect x="${bx * U}" y="${by * U}" width="${6 * U}" height="${6 * U}" fill="${on ? LC[k] : LL[k]}"/><rect x="${bx * U + U}" y="${by * U + U}" width="${4 * U}" height="${4 * U}" rx="${U * .6}" fill="#FFFDF7"/>`;
@@ -424,6 +425,7 @@
     for (let k = 0; k < 4; k++) for (let i = 0; i < 5; i++) { const [x, y] = HOMEC[k](i); s += `<rect x="${x * U}" y="${y * U}" width="${U}" height="${U}" fill="${LC[k]}" stroke="#9A9184" stroke-width=".5"/>`; }
     const c0 = 6 * U, c1 = 9 * U, cm = 7.5 * U;
     s += `<polygon points="${c0},${c0} ${c1},${c0} ${cm},${cm}" fill="${LC[1]}"/><polygon points="${c1},${c0} ${c1},${c1} ${cm},${cm}" fill="${LC[2]}"/><polygon points="${c1},${c1} ${c0},${c1} ${cm},${cm}" fill="${LC[3]}"/><polygon points="${c0},${c1} ${c0},${c0} ${cm},${cm}" fill="${LC[0]}"/>`;
+    s += '</g>';
     // 駒(重なる時は少しずらす)
     const key = 'ludo', o = prev[key] && prev[key].h === A.handle ? prev[key] : null;
     prev[key] = { h: A.handle, pos: b.pos.map((p) => p.slice()), die: b.die, last: b.last };
@@ -443,11 +445,21 @@
     pcs += badges;
     // サイコロ(真ん中)。振れる時はクリックで振る
     const canRoll = legal.has(0), rolledNow = o && b.die > 0 && (o.die !== b.die || o.last !== b.last) && b.last === 0;
-    const die = `<g data-roll="1" class="${canRoll ? 'bgroll' : ''}"><rect x="${cm - 15}" y="${cm - 15}" width="30" height="30" rx="7" fill="rgba(255,253,247,.85)"/>${dieSvg(cm, cm, 20, b.die, { cls: 'ldie' })}</g>`;
+    // 次の人の番になっても、直前に出た目をそのまま(濃い色で)出しておく。まだ誰も振っていない時だけ薄い 5
+    const ld = prev.ludoDie && prev.ludoDie.h === A.handle ? prev.ludoDie : { h: A.handle, v: 0 };
+    if (b.die > 0) ld.v = b.die;
+    prev.ludoDie = ld;
+    const die = `<g data-roll="1" class="${canRoll ? 'bgroll' : ''}"><rect x="${cm - 15}" y="${cm - 15}" width="30" height="30" rx="7" fill="rgba(255,253,247,.85)"/>${dieSvg(cm, cm, 20, b.die || ld.v, { cls: 'ldie' })}</g>`;
     A.board(s + pcs + die + '</svg>', (e) => { if (e.roll != null && canRoll) return A.play(0); if (e.t != null && legal.has(+e.t)) A.play(+e.t); });
     A.acts([{ label: 'サイコロを振る', move: 0, enabled: canRoll }]);
     if (rolledNow) { shakeDice(A, '#boardwrap .ldie'); }
     // 動いた駒: 1 マスずつ跳ねて進む。取られた駒は家に戻る
+    // はじかれた駒は、はじいた駒が着いてから家に戻る(前は着く前から動き出していた)
+    let arriveMs = 0;
+    if (o) for (let k = 0; k < b.n; k++) for (let t = 0; t < 4; t++) {
+      const a = o.pos[k][t], z = b.pos[k][t]; if (!(z > a)) continue;
+      arriveMs = Math.max(arriveMs, Math.min(2400, 230 * (z - Math.max(a, -1)) + 60) * A.speed);
+    }
     if (o) for (let k = 0; k < b.n; k++) for (let t = 0; t < 4; t++) {
       const a = o.pos[k][t], z = b.pos[k][t]; if (a === z) continue;
       const slot = b.slots[k], el = q(`[data-tok="${k}-${t}"]`); if (!el) continue;
@@ -455,8 +467,8 @@
       let pts;
       if (z > a) { pts = []; for (let p = Math.max(a, -1); p <= z; p++) { if (p === -1 && a >= 0) continue; pts.push(P0(p)); } } else pts = [P0(a), P0(z)];
       const ms = Math.min(2400, 230 * (pts.length - 1) + 60) * A.speed;
-      if (z > a) { animHop(el, pts, ms, U * .9); for (let k2 = 1; k2 < pts.length - 1; k2++) A.sfx('WOOD', (ms * k2 / (pts.length - 1)) / A.speed, { volume: .45, rate: 1.2 }); } else animSlide(el, pts, ms, .05);
-      A.land(ms / A.speed - 20); A.anim(ms / A.speed + 80);
+      if (z > a) { animHop(el, pts, ms, U * .9); for (let k2 = 1; k2 < pts.length - 1; k2++) A.sfx('WOOD', (ms * k2 / (pts.length - 1)) / A.speed, { volume: .45, rate: 1.2 }); A.land(ms / A.speed - 20); A.anim(ms / A.speed + 80); }
+      else { animSlide(el, pts, ms, .05, arriveMs); A.anim((arriveMs + ms) / A.speed + 80); }
     }
   }
   function starPath(x, y, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q2 = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + (x + Math.cos(a) * q2).toFixed(1) + ' ' + (y + Math.sin(a) * q2).toFixed(1); } return d + 'Z'; }
