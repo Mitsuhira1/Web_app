@@ -205,6 +205,8 @@ const minesGame=(()=>{
   };
   wrap.addEventListener('pointerdown',e=>{
    if(e.button>0)return;
+   // 長押し・ドラッグの後に止めるのは「その指を離した時のクリック」だけ。新しく触れたら止めない(QA5: 長押しの直後に別のマスを押しても開かなかった)
+   if(!pts.size)suppressUntil=0;
    pts.set(e.pointerId,[e.clientX,e.clientY]);
    if(pts.size===1){addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);}
    if(pts.size===2){

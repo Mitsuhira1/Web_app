@@ -1,3 +1,4 @@
+/* 画面の高さは dvh を直接使わず var(--dvh) を使う。「文字と部品の大きさ」は body の zoom なので、dvh も拡大されて画面からはみ出す(--dvh = 1dvh ÷ 倍率。js/app.js で設定) */
 [hidden]{display:none!important}
 /* 字(すべて同梱。SIL Open Font License 1.1) */
 @font-face{font-family:"Zen Maru Gothic";font-weight:500;src:url(../fonts/ZenMaruGothic-Medium.woff2) format("woff2");font-display:swap}
@@ -383,6 +384,8 @@ svg.stamp{width:100%;height:100%;--face:#F6D77A;--skin:#F2C79A;--walnut:#4A3220;
 .cutin .txt{position:relative;display:flex;flex-direction:column;align-items:center;font-family:var(--koma);font-size:17cqh;line-height:1.1;color:var(--ct);letter-spacing:.06em;text-shadow:0 .6cqh 0 rgba(0,0,0,.28);transform:rotate(-4deg);animation:txtIn .44s cubic-bezier(.2,1.35,.4,1) .08s both}
 .cutin .txt.lat{font-family:var(--font);font-weight:900;font-size:15cqh}
 .cutin .txt small{font-family:var(--font);font-weight:900;font-size:4.2cqh;letter-spacing:.2em;text-shadow:none;opacity:.9}
+/* 消えていく途中の帯・「○○の番です」の帯は、押しても後ろの盤に届くように(QA5) */
+.cutlayer .cutin.out,.cutlayer .cutin.soft{pointer-events:none}
 .cutin.out .veil{animation:fxfade .26s reverse both}
 .cutin.out .band{animation:bandOut .26s cubic-bezier(.6,0,.9,.4) both}
 .cutin.out .txt{animation:txtOut .22s cubic-bezier(.6,0,.9,.4) both}
@@ -640,7 +643,7 @@ input,textarea{user-select:text}
 .invite{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:10px}
 .invite p{margin:4px 0}
 .hrow{display:flex;gap:8px}
-.mbox.sheet{width:min(440px,100%);padding:20px 22px}
+.mbox.sheet{width:min(440px,100%);padding:20px 22px;overflow-y:auto;overscroll-behavior:contain} /* 中身が画面より高い時(狭い縦画面のジンラミーの採点など)は中でスクロール(QA5) */
 .mbox.sheet h2{margin:0 0 8px;font-size:18px;font-weight:900}
 .mbox.sheet p{margin:0 0 12px;color:var(--sub)}
 .mbox.sheet .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
@@ -1250,7 +1253,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-o
 
 /* ---------- 2026-11-15 ---------- */
 .btn.waiting{pointer-events:none}
-.cutin.soft{pointer-events:auto}
+/* (2026-12-05 QA5) 「○○の番です」の帯は押しても後ろの盤に届く(.cutin.soft は pointer-events:none のまま) */
 .pagehead2{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .pagehead2 .pagehead{margin:0}
 .pagehead2 .btn{width:44px;height:44px;padding:0;justify-content:center}
@@ -1580,7 +1583,7 @@ html.reduce .stagehead .myturn{animation:none}
 .rrank li{display:flex;align-items:center;gap:10px;padding:5px 12px;border-radius:10px;background:var(--surface2);font-weight:700}
 .rrank li b{min-width:3em;color:var(--gold);font-variant-numeric:tabular-nums;text-align:left}
 .rrank .rnum{display:inline-block;min-width:1.1em;text-align:center}
-.rrank li.me{box-shadow:inset 0 0 0 2px var(--gold);margin-top:0;border-top:0;width:auto}
+.rrank li.mine{box-shadow:inset 0 0 0 2px var(--gold);margin-top:0;border-top:0;width:auto}
 .rrank li em{margin-left:auto;font-style:normal}
 /* 通信対戦: 相手の番は、盤の中の操作ボタン(サイコロを振る・引く・パス・ルーレットなど)も灰色で、光らせない */
 .stage.notmine .yroll,.stage.notmine #boardwrap [data-roll],.stage.notmine #boardwrap [data-draw],.stage.notmine #boardwrap .upass,.stage.notmine #boardwrap .ustock,.stage.notmine .side [data-spin],.stage.notmine .side [data-lm],.stage.notmine .side [data-act]{filter:grayscale(1);opacity:.55;animation:none!important;box-shadow:none!important}
@@ -1636,7 +1639,7 @@ html.reduce .wfx .wpop{display:none!important}
 .play-settings{position:absolute;left:16px;bottom:26px;z-index:16;width:46px;height:46px;border-radius:50%;box-shadow:0 4px 12px #0004;background:var(--surface);display:grid;place-items:center}
 .play-settings svg{width:24px;height:24px}
 .mbox.sheet.play-settings-dialog{
-  width:min(900px,94vw);height:min(660px,86dvh);max-height:86dvh;
+  width:min(900px,94vw);height:min(660px,calc(86 * var(--dvh,1dvh)));max-height:calc(86 * var(--dvh,1dvh));
   display:flex;flex-direction:column;overflow:hidden;animation:settingsFloat .2s ease-out;
 }
 #playsettings{display:flex;flex-direction:column;flex:1;min-height:0}
@@ -1712,7 +1715,7 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
 }
 
 @media (max-width:680px), (max-width:960px) and (max-height:540px){
-  html,body{height:auto;min-height:100dvh;overflow-x:clip;overflow-y:visible;-webkit-overflow-scrolling:touch}
+  html,body{height:auto;min-height:calc(100 * var(--dvh,1dvh));overflow-x:clip;overflow-y:visible;-webkit-overflow-scrolling:touch}
   body{overscroll-behavior-y:contain}
   .app{flex:1 0 auto;min-height:0}
   .screen{flex:1 0 auto;flex-direction:column;min-height:0;overflow:visible}
@@ -1741,7 +1744,7 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
   .mob-roombar{display:block;margin-bottom:12px}
   .mob-roombar .btn{width:100%}
   .detail-backdrop{display:block;position:fixed;inset:0;z-index:21;background:rgba(0,0,0,.48);animation:fxfade .18s both}
-  .detail{position:fixed;left:0;right:0;bottom:0;z-index:22;width:auto;max-height:84dvh;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 32px rgba(0,0,0,.38);
+  .detail{position:fixed;left:0;right:0;bottom:0;z-index:22;width:auto;max-height:calc(84 * var(--dvh,1dvh));border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 32px rgba(0,0,0,.38);
     transform:translateY(105%);visibility:hidden;pointer-events:none;transition:transform .22s cubic-bezier(.22,.85,.32,1),visibility .22s}
   .detail.open{transform:translateY(0);visibility:visible;pointer-events:auto}
   .detail-mobhd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 4px;flex:none;position:relative}
@@ -1752,8 +1755,8 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
   .detail-mobhd .btn{margin-left:auto;height:32px;padding:0 12px;font-size:12px;border-radius:999px}
   .detail .scroll{padding:8px 14px 12px}
   .detail .foot{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))}
-  .online-detail>.scroll{max-height:36dvh;flex:0 1 auto}
-  .online-detail .chat{min-height:165px;max-height:32dvh;margin:6px 12px}
+  .online-detail>.scroll{max-height:calc(36 * var(--dvh,1dvh));flex:0 1 auto}
+  .online-detail .chat{min-height:165px;max-height:calc(32 * var(--dvh,1dvh));margin:6px 12px}
 
   /* 設定・部屋・成績・モーダル */
   .setuphead{padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));gap:8px 10px}
@@ -1765,7 +1768,7 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
   .setupfoot .btn{flex:1;min-width:0}
   .cols{grid-template-columns:1fr}
   .modal{padding:max(12px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));overflow-y:auto}
-  .mbox.wide{width:100%;height:min(88dvh,100%)}
+  .mbox.wide{width:100%;height:min(calc(88 * var(--dvh,1dvh)),100%)}
   .rcols{columns:1}
 
   /* 対局画面全体 */
@@ -1798,7 +1801,7 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
   .boardwrap.k-mancala{max-width:700px;aspect-ratio:1.85}
   .boardwrap.k-hare{max-width:680px;aspect-ratio:1.72}
   .boardwrap.k-backgammon{max-width:680px;aspect-ratio:1.4}
-  .boardwrap.k-life{max-width:none;aspect-ratio:auto;height:clamp(360px,60dvh,520px);container-type:size}
+  .boardwrap.k-life{max-width:none;aspect-ratio:auto;height:clamp(360px,calc(60 * var(--dvh,1dvh)),520px);container-type:size}
 
   /* 将棋・五々将棋: 縦積み + 横並び駒台 */
   .boardwrap.k-shogi{max-width:520px;aspect-ratio:auto;height:auto;container-type:inline-size}
@@ -1865,7 +1868,7 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
   .boardwrap.k-speed .pcard.big{--w:min(10.5cqh,16cqw)}
 
   /* ソリティア */
-  .boardwrap.k-solitaire{max-width:680px;aspect-ratio:auto;height:clamp(440px,70dvh,620px);container-type:size}
+  .boardwrap.k-solitaire{max-width:680px;aspect-ratio:auto;height:clamp(440px,calc(70 * var(--dvh,1dvh)),620px);container-type:size}
   .boardwrap.k-solitaire .felt-table.sol{width:100%;height:100%;border-width:8px;border-radius:16px;padding:10px 8px;gap:10px}
   .boardwrap.k-solitaire .sol .soltop{gap:4px}
   .boardwrap.k-solitaire .sol .soltop .pcard{--w:min(64px,calc((100cqw - 56px) / 7 * .94))}
@@ -1946,12 +1949,12 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
 }
 
 @media (max-height:540px) and (max-width:960px){
-  .boardwrap{max-width:min(100%,82dvh)}
-  .boardwrap.k-shogi{max-width:min(100%,82dvh)}
-  .boardwrap.k-cards{max-width:680px;height:clamp(300px,82dvh,410px)}
-  .boardwrap.k-life{max-width:none;height:clamp(260px,76dvh,380px)}
-  .boardwrap.k-solitaire{max-width:640px;height:clamp(320px,82dvh,440px)}
-  .detail{max-height:92dvh}
+  .boardwrap{max-width:min(100%,calc(82 * var(--dvh,1dvh)))}
+  .boardwrap.k-shogi{max-width:min(100%,calc(82 * var(--dvh,1dvh)))}
+  .boardwrap.k-cards{max-width:680px;height:clamp(300px,calc(82 * var(--dvh,1dvh)),410px)}
+  .boardwrap.k-life{max-width:none;height:clamp(260px,calc(76 * var(--dvh,1dvh)),380px)}
+  .boardwrap.k-solitaire{max-width:640px;height:clamp(320px,calc(82 * var(--dvh,1dvh)),440px)}
+  .detail{max-height:calc(92 * var(--dvh,1dvh))}
 }
 
 /* ---- ルーム設定・公開ルーム一覧・チャット無効・観戦者選択 (2026-11-17) ---- */
@@ -1983,7 +1986,7 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
 .pub-detail-game .art svg{width:100%;height:100%;display:block}
 .chat.chat-off .log{display:grid;place-items:center;text-align:center}
 .chat.chat-off form{opacity:.5}
-.spec-list{margin:10px 0;max-height:46dvh;overflow:auto}
+.spec-list{margin:10px 0;max-height:calc(46 * var(--dvh,1dvh));overflow:auto}
 .spec-row{justify-content:space-between;padding:8px 12px}
 .spec-row.is-spec{opacity:.78;background:var(--surface2)}
 .spec-left{display:flex;align-items:center;gap:10px;min-width:0}
@@ -2171,14 +2174,14 @@ html.reduce .pubrefresh-btn.is-spin svg.ic{animation:none}
 @keyframes chatFabPop{0%{transform:scale(.84)}55%{transform:scale(1.1)}100%{transform:scale(1)}}
 .chatfab-badge{position:absolute;top:-5px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:900;line-height:18px;text-align:center;border:2px solid var(--surface);box-shadow:0 2px 6px rgba(0,0,0,.3);font-variant-numeric:tabular-nums}
 .chatpop-back{position:fixed;inset:0;z-index:24;background:rgba(0,0,0,.28);border:0;padding:0;animation:fxfade .16s both}
-.chatpop{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:25;width:min(360px,calc(100vw - 24px));height:min(350px,56dvh);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 38px rgba(0,0,0,.42);overflow:hidden;transform-origin:bottom right;animation:chatPopIn .22s cubic-bezier(.22,.85,.32,1) both}
+.chatpop{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:25;width:min(360px,calc(100vw - 24px));height:min(350px,calc(56 * var(--dvh,1dvh)));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 38px rgba(0,0,0,.42);overflow:hidden;transform-origin:bottom right;animation:chatPopIn .22s cubic-bezier(.22,.85,.32,1) both}
 @keyframes chatPopIn{from{opacity:0;transform:translateY(14px) scale(.88)}to{opacity:1;transform:none}}
 html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{animation:none}
 .chatpop-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);background:var(--surface2);flex:none}
 .chatpop-hd b{font-size:13.5px;font-weight:900}
 .chatpop-close{width:30px;height:30px;padding:0;border-radius:999px;font-size:14px;line-height:1}
 .chatpop .chat{flex:1;min-height:0;border:0;border-radius:0}
-.chatpop .stpanel{max-height:min(210px,38dvh)}
+.chatpop .stpanel{max-height:min(210px,calc(38 * var(--dvh,1dvh)))}
 body:has(#bgs:not([hidden])) .chatfab{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 
@@ -2213,7 +2216,7 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
 }
 
 @media (max-width:680px) and (min-height:541px){
-  html:has(.play-screen),body:has(.play-screen){height:100dvh;min-height:100dvh;overflow:hidden}
+  html:has(.play-screen),body:has(.play-screen){height:calc(100 * var(--dvh,1dvh));min-height:calc(100 * var(--dvh,1dvh));overflow:hidden}
   body:has(.play-screen) .app{flex:1 1 0;min-height:0;overflow:hidden}
   .screen.play-screen{
     position:relative;
@@ -2228,6 +2231,9 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
     padding:max(6px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));
     align-items:stretch;
   }
+  /* 文字と部品を大きくした時(125%・150%)は、上の札と案内だけで画面が埋まり盤の行が 0 になる(QA5: 麻雀の手牌・ルドーのサイコロに届かない)。
+     盤の行に画面の 8 割の高さを取り、はみ出した分は画面を縦にスクロールして届くようにする */
+  html.zoomed .screen.play-screen{overflow-y:auto;overscroll-behavior:contain;grid-template-rows:max-content max-content max-content max-content max-content minmax(calc(80 * var(--dvh,1dvh)),1fr) max-content max-content max-content max-content}
   .play-screen .stage,.play-screen .side{display:contents}
 
   /* 上部: 戻る + ゲーム名 + 設定ボタン */
@@ -2393,7 +2399,7 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
 }
 
 @media (max-height:540px) and (max-width:960px){
-  .screen.play-screen{flex-direction:row;height:100dvh;min-height:100dvh;overflow:hidden}
+  .screen.play-screen{flex-direction:row;height:calc(100 * var(--dvh,1dvh));min-height:calc(100 * var(--dvh,1dvh));overflow:hidden}
   .play-screen .stage{flex:1;min-width:0;min-height:0;height:100%;padding:6px 10px 4px max(10px,env(safe-area-inset-left,0px));overflow:hidden}
   .play-screen .stagehead{margin-bottom:4px;min-height:30px;padding-right:40px;gap:4px 8px}
   .play-screen .stagehead .btn{height:30px;padding:0 8px;font-size:12px}
@@ -2441,7 +2447,7 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
   .play-screen .side .ops{display:grid;grid-template-columns:1fr 1fr;gap:5px}
   .play-screen .side .ops .btn{height:32px;font-size:11.5px;padding:0 4px}
   .play-screen .side .online-ops{padding-right:0;padding-bottom:52px}
-  .chatpop{height:min(280px,74dvh)}
+  .chatpop{height:min(280px,calc(74 * var(--dvh,1dvh)))}
 }
 
 /* スライドパズル */
@@ -3206,11 +3212,11 @@ body.gpnav .tile[aria-pressed="true"]:not(:focus-visible):not(.gp-focus) { outli
 /* ---- スマホ: スクロールしない対局画面(.screen.fit。マインスイーパー・スライドパズル・ぶにょぶにょ・パクリス)
    画面の高さに収め、盤が残りいっぱいに広がる。右の側板(共通)は下に小さくまとめる(札・案内・ボタン)。 */
 @media (max-width:680px), (max-width:960px) and (max-height:540px){
-  html:has(.screen.fit),body:has(.screen.fit){height:100dvh;min-height:100dvh;overflow:hidden;overscroll-behavior:none}
+  html:has(.screen.fit),body:has(.screen.fit){height:calc(100 * var(--dvh,1dvh));min-height:calc(100 * var(--dvh,1dvh));overflow:hidden;overscroll-behavior:none}
   body:has(.screen.fit) .app{flex:1 1 0;min-height:0;overflow:hidden}
   .screen.fit{flex:1 1 0;min-height:0;height:100%;overflow:hidden;flex-direction:column}
   .screen.fit>.stage{flex:1 1 0;min-height:0;overflow:hidden;padding-bottom:4px}
-  .screen.fit>.side{flex:none;max-height:32dvh;overflow-y:auto;overscroll-behavior:contain;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;padding:6px max(10px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+  .screen.fit>.side{flex:none;max-height:calc(32 * var(--dvh,1dvh));overflow-y:auto;overscroll-behavior:contain;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;padding:6px max(10px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
   .screen.fit>.side>.seats{width:100%;display:flex;flex-direction:row;flex-wrap:wrap;gap:4px}
   .screen.fit>.side>.seats .seat{flex:1 1 30%;min-width:0;min-height:0;padding:3px 10px;gap:6px;font-size:13px}
   .screen.fit>.side>.status{flex:1 1 150px;min-width:0;min-height:34px;padding:4px 10px;font-size:12.5px;display:flex;align-items:center}
@@ -3460,7 +3466,7 @@ html,body{overscroll-behavior-y:none}
 
 /* 人狼(スマホ): 状態と役職を横並びにし、スクロールなしで1画面に収める(2026-11-30 提案を採用) */
 @media (max-width:680px), (max-width:960px) and (max-height:540px){
-  .wolf-screen{height:100dvh;max-height:100dvh}
+  .wolf-screen{height:calc(100 * var(--dvh,1dvh));max-height:calc(100 * var(--dvh,1dvh))}
   .wolf-screen > .wolf-info{width:100%;flex-direction:row;flex-wrap:wrap;align-items:stretch;padding:8px 10px;gap:8px;overflow:visible}
   .wolf-info > .stagehead{flex:1 1 100%}
   .wolf-info > .panel{flex:1 1 44%;padding:8px 12px}
@@ -3468,7 +3474,7 @@ html,body{overscroll-behavior-y:none}
   .wolf-info > .wolf-action{flex:1 1 100%;margin-top:0}
   .wolf-info .row{min-height:0;padding:1px 0}
   .wolf-stage{padding:8px;min-height:0}
-  #wolfLog{max-height:22dvh;overflow-y:auto}
+  #wolfLog{max-height:calc(22 * var(--dvh,1dvh));overflow-y:auto}
   .wolf-screen > .wolf-common{width:100%;padding:8px 10px;gap:6px}
   .wolf-common .seats{flex-wrap:nowrap;overflow-x:auto}
   .wolf-common .seat{padding:4px 10px;white-space:nowrap}
@@ -3554,7 +3560,7 @@ html,body{overscroll-behavior-y:none}
 .mine-topbtns,.mine-chips,.mvs-bars,.mvs-notice{display:none}
 @media (max-width:680px), (max-width:960px) and (max-height:540px){
   .screen.fit:has(> .stage.mine-stage, > .stage.mine-duel) > .side{display:none}
-  .screen.fit.mine-chat-open:has(> .stage.mine-stage, > .stage.mine-duel) > .side{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;max-height:62dvh;overflow:auto;z-index:30;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+  .screen.fit.mine-chat-open:has(> .stage.mine-stage, > .stage.mine-duel) > .side{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;max-height:calc(62 * var(--dvh,1dvh));overflow:auto;z-index:30;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35)}
   .screen.fit.mine-chat-open > .side > :not(.chat){display:none}
   /* 上の右(歯車の左)に並べる。見出しの行が折り返さないよう、「ひとりで遊ぶ」などの小さい字はスマホでは出さない */
   .stage:is(.mine-stage,.mine-duel){position:relative}
@@ -3624,7 +3630,7 @@ html,body{overscroll-behavior-y:none}
 /* スタンプ一覧は、チャット欄の中(入力欄の上)に収め、入りきらない分はスクロール。
    前はチャット欄より背が高く、上の段が欄の外へはみ出して押せなかった(2026-12-02 レビュー) */
 .chat .stpanel{max-height:min(300px,calc(100% - 72px));overflow-y:auto;align-content:start}
-.chatpop .stpanel{max-height:min(210px,38dvh)}
+.chatpop .stpanel{max-height:min(210px,calc(38 * var(--dvh,1dvh)))}
 /* コード入力の誤りの文は、出ていない時も高さを取っておく(出た時に下の「部屋を作る」のカードが動いていた 2026-12-02 レビュー) */
 .rl-err{min-height:1.5em;margin:8px 0 0}
 .rl-err:empty::before{content:"\00a0"}
@@ -3677,7 +3683,7 @@ body:has(.resultlayer:not([hidden])) .rcur.live{opacity:0 !important;visibility:
 /* 大富豪の札の交換の一覧 */
 .dfex{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .dfex li{display:flex;justify-content:space-between;gap:16px;padding:8px 12px;border-radius:10px;background:var(--surface2)}
-.dfex li.me{font-weight:800;box-shadow:inset 0 0 0 2px var(--gold)}
+.dfex li.mine{font-weight:800;box-shadow:inset 0 0 0 2px var(--gold)}
 .dfex em{font-style:normal}
 .pkres{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:6px}
 .pkres li{display:grid;grid-template-columns:7em 1fr 3em;align-items:center;gap:8px;padding:4px 8px;border-radius:8px}

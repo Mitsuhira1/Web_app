@@ -475,7 +475,9 @@
       return tileSvg(t, red, `big ${myTurn && !ok ? 'dim' : ''} ${st.tile === t ? 'pick' : ''} ${t === b.drawn && b.turn === me ? 'drawn' : ''}`, `data-t="${t}"`);
     }).join('');
     const myMelds = b.melds[me].map((m) => `<span class="meld">${m.tiles.map((t) => tileSvg(t, red, 'mid')).join('')}</span>`).join('');
-    const info = b.phase === 1 ? `${E(A.name(b.discarder))} の捨て牌に応答` : b.phase === 2 ? '局の結果' : `${E(A.name(b.turn))}: ${E(b.action)}`;
+    // 終局の後は手番の席が無い(-1)ので、名前は和了した人にする(QA5: 見返すと人の和了が「CPU: ツモ和了」になっていた)
+    const actor = b.turn >= 0 && b.turn < 4 ? b.turn : (b.result && b.result.winners && b.result.winners.length ? b.result.winners[0] : -1);
+    const info = b.phase === 1 ? `${E(A.name(b.discarder))} の捨て牌に応答` : b.phase === 2 ? '局の結果' : actor >= 0 ? `${E(A.name(actor))}: ${E(b.action)}` : E(b.action);
     const mjOld = mjSnap();
     A.board(`<div class="mjwrap"><div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div><div class="mjinfo">${info}${b.furiten ? '<em>フリテン</em>' : ''}</div><div class="mjhand">${hand}<span class="grow"></span>${myMelds}</div></div>`, (d) => {
       if (d.t != null && myTurn) {

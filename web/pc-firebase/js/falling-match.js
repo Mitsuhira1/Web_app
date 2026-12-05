@@ -334,6 +334,8 @@ const fallingMatch = (() => {
     el.addEventListener('pointerdown',e=>{ if (e.pointerType==='mouse') return; s={x:e.clientX,y:e.clientY,t:performance.now(),mx:0,moved:false,long:false}; el.setPointerCapture?.(e.pointerId);
       const st=s; st.timer=setTimeout(()=>{ if (s!==st||st.moved||!ses) return; const b=myBoard(ses.id); if (!b||b.over) return; st.long=true; b.fast=true; b.nextAt=performance.now(); },250); });
     el.addEventListener('pointermove',e=>{ if (!s||!ses) return; const b=myBoard(ses.id), c=ses.layout?.sizes[0]?.c||20; if (!b) return;
+      // 縦に動き始めたら長押し(早送り)にしない。はらう途中で 0.25 秒をまたぐと早送りになっていた(QA5)
+      if (!s.long&&Math.abs(e.clientY-s.y)>Math.max(10,c*.5)) { clearTimeout(s.timer); s.flick=true; }
       const dx=e.clientX-s.x, steps=Math.trunc(dx/c)-s.mx;
       for (let i=0;i<Math.abs(steps);i++) games[ses.id].act(b,steps>0?'right':'left');
       if (steps) { s.mx+=steps; s.moved=true; } });
