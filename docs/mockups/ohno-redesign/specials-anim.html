@@ -67,7 +67,7 @@ function rev(t,ci=1){ const p=t%3.2; let ang, sx=1;
 function d2(t,ci=2){ const p=t%2.8;
   const c1=ease(p/.35), c2=ease((p-.28)/.35), pop=clamp((p-.7)/.3), sc=pop>0?back(pop):0, fade=p>2.4?1-clamp((p-2.4)/.3):1;
   return frame(COL[ci])+corners(ci)+`<g opacity="${fade}">${miniCard(15,24-30*(1-c1),COL[ci],-10,c1)}${miniCard(27,27-30*(1-c2),COL[ci],8,c2)}
-   <g transform="translate(30 64) scale(${sc}) translate(-30 -64)">${T(30,68,13,'+2',INK)}</g></g>`; }
+   <g transform="translate(30 59) scale(${sc}) translate(-30 -59)">${T(30,63.5,13,'+2',INK)}</g></g>`; }
 
 // ワイルド: 4色の印が真ん中を回る
 function wild(t){ const a=t*80*Math.PI/180, pulse=1+.08*Math.sin(t*4);
@@ -76,7 +76,7 @@ function wild(t){ const a=t*80*Math.PI/180, pulse=1+.08*Math.sin(t*4);
 // +4: 4色の札が扇のように開き、「+4」が弾む
 function d4(t){ const p=t%3, fade=p>2.6?1-clamp((p-2.6)/.3):p<.1?clamp(p/.1):1, pop=clamp((p-1)/.3), sc=pop>0?back(pop):0;
   const cards=[0,1,2,3].map(i=>{const k=ease((p-.2-i*.12)/.45);return miniCard(22.5,27,COL[i],(-27+i*18)*k,1);}).join('');
-  return frame(INK)+wildCorners()+`<g opacity="${fade}">${cards}<g transform="translate(30 66) scale(${sc}) translate(-30 -66)">${T(30,70,13,'+4',INK)}</g></g>`; }
+  return frame(INK)+wildCorners()+`<g opacity="${fade}">${cards}<g transform="translate(30 59) scale(${sc}) translate(-30 -59)">${T(30,63.5,13,'+4',INK)}</g></g>`; }
 
 // 場の見本: ワイルドを出す → 色を選ぶ → 真ん中から燃え広がって色が変わる
 const PER=5.6, ORDER=[0,3,2,1];
