@@ -3733,3 +3733,16 @@ body.passhold #boardwrap,body.passhold #acts{display:none !important}
 .mancala-live.show-hints .mancala-pocket:enabled{box-shadow:inset 0 0 0 2px #bb873f}
 .mancala-live .mancala-pocket:enabled:focus-visible{outline:3px solid #2b73a3;outline-offset:1px}
 @media (hover:hover){.mancala-live .mancala-pocket:enabled:hover{box-shadow:inset 0 0 0 3px #ae6822}}
+
+/* Front elevation of the drilled board. The artwork spans 9 × 7 cell units. */
+.play-screen .boardwrap.k-c4>.c4{width:min(96cqw,104cqh)}
+.c4 .c4top{padding:0 11.1111%}
+.c4 .c4board{margin:0;aspect-ratio:9/7;background:none;border:0;border-radius:0;box-shadow:none}
+.c4 .c4board::before,.c4 .c4wood::before,.c4 .c4base,.c4 .c4floor{display:none}
+.c4 .c4wood{inset:0;mask:none;background: url("../assets/connect4/board.webp") center/100% 100% no-repeat}
+.c4 .c4front,.c4 .c4discs{inset:4.285714% 11.111111% 10%;background:none}
+.c4 .c4cell:not(.land):not(.lastc)::after{box-shadow:none}
+.c4 .c4d.r{background: url("../assets/connect4/red.webp") center/contain no-repeat}
+.c4 .c4d.u{background: url("../assets/connect4/blue.webp") center/contain no-repeat}
+.c4 .c4discs .c4d{width:calc(94% / 7);height:calc(94% / 6);margin:calc(3% / 7)}
+.c4 .c4slot .c4d{width:94%;height:94%;margin:0}
