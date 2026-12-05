@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>Oh, No! 特殊カードの作り直し案</title>
+<style>
+@font-face{font-family:"Zen Maru Gothic";font-weight:900;src:url(../../../web/pc-firebase/fonts/ZenMaruGothic-Black.woff2) format("woff2")}
+body{margin:0;padding:24px 28px;background:#2a2620;color:#f4ead0;font-family:"Zen Maru Gothic",sans-serif}
+h1{font-size:22px;margin:0 0 4px}
+.plan{margin:18px 0 8px;padding:14px 18px;border-radius:14px;background:#38332b}
+.plan h2{margin:0 0 4px;font-size:19px}.plan p{margin:0 0 12px;font-size:13px;color:#d8ccb0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+figure{margin:0;text-align:center}figcaption{font-size:11px;color:#d8ccb0;margin-top:4px}
+.row svg{width:84px;height:122px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.gap{width:14px}
+</style></head><body>
+<h1>Oh, No! 特殊カードの作り直し案(案A がもと)</h1>
+<div style="font-size:13px;color:#d8ccb0">数字の札は案A のまま(左の 2 枚)。特殊カード(スキップ・リバース・+2・ワイルド・+4・裏)を 3 通りに作り直した。</div>
+<div id="out"></div>
+<script>
+const COL=['#D9433A','#E9A928','#2F9A5A','#2E68C8'],INK='#2b2520',CREAM='#fff8ec';
+const W=(inner,bg='#fff')=>`<svg viewBox="0 0 60 87"><rect width="60" height="87" rx="6" fill="${bg}"/>${inner}</svg>`;
+const T=(x,y,s,t,c,extra='')=>`<text x="${x}" y="${y}" font-size="${s}" font-family="Zen Maru Gothic" font-weight="900" text-anchor="middle" fill="${c}" ${extra}>${t}</text>`;
+const MOTIF=[
+ (x,y,s,c)=>`<path d="M${x} ${y-s}C${x+s*.9} ${y-s*.2} ${x+s*.7} ${y+s*.8} ${x} ${y+s*.8}C${x-s*.7} ${y+s*.8} ${x-s*.9} ${y-s*.1} ${x-s*.2} ${y-s*.5}C${x-s*.1} ${y-s*.1} ${x+s*.1} ${y} ${x} ${y-s}Z" fill="${c}"/>`,
+ (x,y,s,c)=>{let d='';for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?s*.45:s;d+=(i?'L':'M')+(x+Math.cos(a)*r).toFixed(1)+' '+(y+Math.sin(a)*r).toFixed(1);}return `<path d="${d}Z" fill="${c}"/>`;},
+ (x,y,s,c)=>`<path d="M${x-s*.8} ${y+s*.8}C${x-s*.9} ${y-s*.4} ${x+s*.2} ${y-s} ${x+s*.9} ${y-s*.9}C${x+s} ${y} ${x+s*.2} ${y+s*.9} ${x-s*.8} ${y+s*.8}Z" fill="${c}"/><path d="M${x-s*.7} ${y+s*.7}L${x+s*.5} ${y-s*.5}" stroke="#fff" stroke-width="${s*.12}"/>`,
+ (x,y,s,c)=>`<path d="M${x} ${y-s}C${x+s*.3} ${y-s*.4} ${x+s*.75} ${y} ${x+s*.75} ${y+s*.35}A${s*.75} ${s*.75} 0 0 1 ${x-s*.75} ${y+s*.35}C${x-s*.75} ${y} ${x-s*.3} ${y-s*.4} ${x} ${y-s}Z" fill="${c}"/>`];
+const corners=(ci,c='#fff')=>MOTIF[ci](11.5,11.5,5,c)+`<g transform="rotate(180 30 43.5)">${MOTIF[ci](11.5,11.5,5,c)}</g>`;
+const base=(ci,mid)=>W(`<rect x="3" y="3" width="54" height="81" rx="4.5" fill="${COL[ci]}"/><rect x="9" y="17" width="42" height="53" rx="21" fill="${CREAM}"/>${mid}${corners(ci)}`);
+const num=(ci,n)=>base(ci,MOTIF[ci](30,30,5,COL[ci])+T(30,61,26,n,INK));
+// 黒い札(ワイルド)
+const dark=(mid,cornerFn)=>W(`<rect x="3" y="3" width="54" height="81" rx="4.5" fill="${INK}"/><rect x="9" y="17" width="42" height="53" rx="21" fill="${CREAM}"/>${mid}${cornerFn||''}`);
+const four=(cx,cy,r,s)=>MOTIF.map((m,i)=>m(cx+[-r,r,-r,r][i],cy+[-r,-r,r,r][i],s,COL[i])).join('');
+const miniCard=(x,y,c,rot=0)=>`<g transform="rotate(${rot} ${x+7} ${y+10})"><rect x="${x}" y="${y}" width="14" height="20" rx="2.5" fill="${c}" stroke="${INK}" stroke-width="1.2"/><rect x="${x+3}" y="${y+4}" width="8" height="12" rx="4" fill="${CREAM}"/></g>`;
+
+// ---- 案1: 絵で表す(飛び越える矢印・一周の矢印・重なった札)
+function v1(){
+  const skip=(ci)=>base(ci,`<circle cx="30" cy="54" r="5" fill="${INK}"/><path d="M15 56Q30 22 45 56" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/><path d="M40 52L46 58L48 50" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const rev=(ci)=>base(ci,`<path d="M40 38A11 11 0 1 0 41 50" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M35 34L41 38L36 44" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const d2=(ci)=>base(ci,miniCard(19,32,COL[ci],-10)+miniCard(27,36,COL[ci],8)+T(30,66,11,'+2',INK));
+  const wild=dark(four(30,43.5,8,6),'');
+  const d4=dark([0,1,2,3].map(i=>miniCard(14.5+i*5,31+(i%2)*2,COL[i],-12+i*8)).join('')+T(30,66,11,'+4',INK));
+  const back=W(`<rect x="3" y="3" width="54" height="81" rx="4.5" fill="${INK}"/>${four(30,30,9,6)}${T(30,66,10,'Oh,No!',CREAM)}`);
+  return [num(0,3),num(3,7),'gap',[skip(0),'スキップ'],[rev(1),'リバース'],[d2(2),'+2'],[wild,'ワイルド'],[d4,'+4'],[back,'裏']];
+}
+// ---- 案2: ことばで表す(とばす・もどる・2まい・いろ)
+function v2(){
+  const word=(ci,a)=>base(ci,MOTIF[ci](30,28,4.5,COL[ci])+T(30,55,10.5,a,INK));
+  const big=(ci,a,s=15)=>base(ci,MOTIF[ci](30,28,4.5,COL[ci])+T(30,58,s,a,INK));
+  const wild=dark(four(30,33,6,4.5)+T(30,58,12,'いろ',INK));
+  const d4=dark(four(30,33,6,4.5)+T(30,60,13,'+4',INK));
+  const back=W(`<rect x="3" y="3" width="54" height="81" rx="4.5" fill="${INK}"/><rect x="9" y="17" width="42" height="53" rx="21" fill="none" stroke="${CREAM}" stroke-width="1.5"/>${T(30,41,10,'Oh,',CREAM)}${T(30,56,10,'No!',CREAM)}`);
+  return [num(0,3),num(3,7),'gap',[word(0,'とばす'),'スキップ'],[word(1,'もどる'),'リバース'],[big(2,'+2'),'+2'],[wild,'ワイルド'],[d4,'+4'],[back,'裏']];
+}
+// ---- 案3: 印が動く(印を飛び越える・印が向きを変える・印が増える)
+function v3(){
+  const skip=(ci)=>base(ci,MOTIF[ci](21,50,5.5,COL[ci])+MOTIF[ci](39,50,5.5,COL[ci])+`<path d="M15 44Q30 22 45 44" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 4.2"/><path d="M41 41L45.5 45L46.5 39.5" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const rev=(ci)=>base(ci,`<g transform="translate(30 36)">${MOTIF[ci](0,0,6,COL[ci])}</g><g transform="translate(30 56) rotate(180)">${MOTIF[ci](0,0,6,COL[ci])}</g><path d="M42 36V56" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><path d="M39 52L42 57L45 52M39 40L42 35L45 40" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const d2=(ci)=>base(ci,MOTIF[ci](24,34,5,COL[ci])+MOTIF[ci](36,34,5,COL[ci])+T(30,62,14,'+2',INK));
+  const wild=dark(four(30,43.5,9,7));
+  const d4=dark(four(30,36,7,5)+T(30,63,14,'+4',INK));
+  const back=W(`<rect x="3" y="3" width="54" height="81" rx="4.5" fill="${INK}"/>${four(30,40,11,7.5)}${T(30,74,9,'Oh,No!',CREAM)}`);
+  return [num(0,3),num(3,7),'gap',[skip(0),'スキップ'],[rev(1),'リバース'],[d2(2),'+2'],[wild,'ワイルド'],[d4,'+4'],[back,'裏']];
+}
+const plans=[['特殊1: 絵で表す','スキップは「人(●)を飛び越える矢印」、リバースは「ぐるっと1周して戻る1本の矢印」、+2・+4 は「重なった札」。',v1],
+ ['特殊2: ことばで表す','スキップは「とばす」、リバースは「もどる」と字で書く。ワイルドは「いろ」。字が読めれば説明が要らない。',v2],
+ ['特殊3: 印が動く','その札の色の印で表す。スキップは「印を飛び越える点線」、リバースは「上下で向きが逆の印」、+2 は「印が2つ」。ワイルドは4色の印。',v3]];
+document.getElementById('out').innerHTML=plans.map(([t,d,f])=>`<div class="plan"><h2>${t}</h2><p>${d}</p><div class="row">${f().map(x=>x==='gap'?'<span class="gap"></span>':Array.isArray(x)?`<figure>${x[0]}<figcaption>${x[1]}</figcaption></figure>`:`<figure>${x}<figcaption>数字</figcaption></figure>`).join('')}</div></div>`).join('');
+</script></body></html>
