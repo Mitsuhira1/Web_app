@@ -38,7 +38,7 @@ canvas.ffx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
 .fnext .lbl{font-family:"Dela Gothic One",var(--font);font-size:12px;letter-spacing:.1em;color:var(--sub)}
 .fnext .nx{width:100%;border-radius:10px;background:var(--surface2);display:grid;place-items:center;border:1px solid var(--line)}
 .fnext .nx.first{outline:2px solid var(--gold);outline-offset:-1px;background:var(--surface)}
-.fnext .mini{position:relative}
+.fnext .mini{position:relative;display:block;border-radius:0;overflow:visible;flex:none} /* app.css の .mini(メニューの小さな絵: 角丸・はみ出しを隠す)が効いて、端のブロックが削れていた */
 .fb-bnext{position:relative}
 .fb-bnext .nx{position:absolute}
 .fb-bnext .p{position:absolute}

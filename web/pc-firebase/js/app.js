@@ -1602,7 +1602,8 @@ async function moveCpuCursor(name, targets, current, f = 1, origin = null) {
     sfxClick();
     // 動かす駒を選んだ印
     if (el.matches('.yd')) el.classList.toggle('held');
-    else if (k < steps.length - 1 && steps[k + 1] !== el) { const ring = document.createElement('div'); ring.className = 'aimring'; Object.assign(ring.style, { left: r.left - r0.left + 'px', top: r.top - r0.top + 'px', width: r.width + 'px', height: r.height + 'px' }); stage.appendChild(ring); }
+    // クアルトは、置き場の駒をつかむ時の赤い枠を出さない(2026-12-05 ユーザーの指示: 不要)
+    else if (k < steps.length - 1 && steps[k + 1] !== el && cur?.id !== 'quarto') { const ring = document.createElement('div'); ring.className = 'aimring'; Object.assign(ring.style, { left: r.left - r0.left + 'px', top: r.top - r0.top + 'px', width: r.width + 'px', height: r.height + 'px' }); stage.appendChild(ring); }
     await wait((k === steps.length - 1 ? 160 : el.matches('.yd') ? 90 : 230) * f); if (!current() || !c.isConnected) return;
   }
 }

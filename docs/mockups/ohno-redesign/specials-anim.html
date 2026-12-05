@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>Oh, No! 特殊カードの動き(見本)</title>
+<style>
+@font-face{font-family:"Zen Maru Gothic";font-weight:900;src:url(../../../web/pc-firebase/fonts/ZenMaruGothic-Black.woff2) format("woff2")}
+html,body{margin:0;background:#2a2620;color:#f4ead0;font-family:"Zen Maru Gothic",sans-serif}
+body{width:1280px;height:720px;overflow:hidden;box-sizing:border-box;padding:22px 34px}
+h1{font-size:22px;margin:0 0 14px}
+.row{display:flex;gap:26px;justify-content:center}
+figure{margin:0;text-align:center}figcaption{font-size:15px;color:#d8ccb0;margin-top:6px}
+.row svg{width:150px;height:217.5px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.demo{margin-top:18px;display:flex;gap:30px;align-items:center;justify-content:center}
+.felt{position:relative;width:640px;height:300px;border-radius:26px;background:radial-gradient(ellipse at 50% 45%,#2f6b4f,#1f4a37 70%);box-shadow:inset 0 0 0 8px #5a3b22,inset 0 0 30px rgba(0,0,0,.5);overflow:hidden}
+.felt svg{position:absolute;left:0;top:0;width:640px;height:300px}
+.dcap{font-size:15px;color:#d8ccb0;width:260px;line-height:1.7}
+</style></head><body>
+<h1>Oh, No! 特殊カードの動き(案A がもと・見本)</h1>
+<div class="row">
+  <figure><svg id="c-skip" viewBox="0 0 60 87"></svg><figcaption>スキップ</figcaption></figure>
+  <figure><svg id="c-rev" viewBox="0 0 60 87"></svg><figcaption>リバース</figcaption></figure>
+  <figure><svg id="c-d2" viewBox="0 0 60 87"></svg><figcaption>+2</figcaption></figure>
+  <figure><svg id="c-wild" viewBox="0 0 60 87"></svg><figcaption>ワイルド</figcaption></figure>
+  <figure><svg id="c-d4" viewBox="0 0 60 87"></svg><figcaption>+4</figcaption></figure>
+</div>
+<div class="demo">
+  <div class="felt"><svg id="felt" viewBox="0 0 640 300"></svg></div>
+</div>
+<script>
+const COL=['#D9433A','#E9A928','#2F9A5A','#2E68C8'],INK='#2b2520',CREAM='#fff8ec';
+const T=(x,y,s,t,c,extra='')=>`<text x="${x}" y="${y}" font-size="${s}" font-family="Zen Maru Gothic" font-weight="900" text-anchor="middle" fill="${c}" ${extra}>${t}</text>`;
+const MOTIF=[
+ (x,y,s,c)=>`<path d="M${x} ${y-s}C${x+s*.9} ${y-s*.2} ${x+s*.7} ${y+s*.8} ${x} ${y+s*.8}C${x-s*.7} ${y+s*.8} ${x-s*.9} ${y-s*.1} ${x-s*.2} ${y-s*.5}C${x-s*.1} ${y-s*.1} ${x+s*.1} ${y} ${x} ${y-s}Z" fill="${c}"/>`,
+ (x,y,s,c)=>{let d='';for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?s*.45:s;d+=(i?'L':'M')+(x+Math.cos(a)*r).toFixed(2)+' '+(y+Math.sin(a)*r).toFixed(2);}return `<path d="${d}Z" fill="${c}"/>`;},
+ (x,y,s,c)=>`<path d="M${x-s*.8} ${y+s*.8}C${x-s*.9} ${y-s*.4} ${x+s*.2} ${y-s} ${x+s*.9} ${y-s*.9}C${x+s} ${y} ${x+s*.2} ${y+s*.9} ${x-s*.8} ${y+s*.8}Z" fill="${c}"/><path d="M${x-s*.7} ${y+s*.7}L${x+s*.5} ${y-s*.5}" stroke="#fff" stroke-width="${s*.12}"/>`,
+ (x,y,s,c)=>`<path d="M${x} ${y-s}C${x+s*.3} ${y-s*.4} ${x+s*.75} ${y} ${x+s*.75} ${y+s*.35}A${s*.75} ${s*.75} 0 0 1 ${x-s*.75} ${y+s*.35}C${x-s*.75} ${y} ${x-s*.3} ${y-s*.4} ${x} ${y-s}Z" fill="${c}"/>`];
+const corners=(ci,c='#fff')=>MOTIF[ci](11.5,11.5,5,c)+`<g transform="rotate(180 30 43.5)">${MOTIF[ci](11.5,11.5,5,c)}</g>`;
+const frame=(fill)=>`<rect width="60" height="87" rx="6" fill="#fff"/><rect x="3" y="3" width="54" height="81" rx="4.5" fill="${fill}"/><rect x="9" y="17" width="42" height="53" rx="21" fill="${CREAM}"/>`;
+const wildCorners=()=>[0,1,2,3].map(i=>MOTIF[i](i%2?48.5:11.5,i<2?11.5:75.5,3.6,COL[i])).join('');
+const miniCard=(x,y,c,rot=0,o=1,w=15,h=21)=>`<g opacity="${o}" transform="rotate(${rot} ${x+w/2} ${y+h})"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.6" fill="${c}" stroke="${INK}" stroke-width="1.2"/><rect x="${x+3.2}" y="${y+4}" width="${w-6.4}" height="${h-8}" rx="${(w-6.4)/2}" fill="${CREAM}"/></g>`;
+const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3);
+const back=t=>{t=Math.max(0,Math.min(1,t));const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);};
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+
+// スキップ: 自分の色の印が、次の人(●)を飛び越えて、その次の人に着く。飛ばされた人は薄くなる
+function skip(t,ci=0){ const p=(t%2.6)/2.6, s=clamp(p/.55), e=ease(s);
+  const P=[[18,54],[30,22],[42,54]], q=(u)=>[(1-u)*(1-u)*P[0][0]+2*(1-u)*u*P[1][0]+u*u*P[2][0],(1-u)*(1-u)*P[0][1]+2*(1-u)*u*P[1][1]+u*u*P[2][1]-4];
+  const [hx,hy]=q(e), fade=p>.82?1-clamp((p-.82)/.15):1, hit=clamp((e-.45)/.15);
+  const L=46;
+  return frame(COL[ci])+corners(ci)+`<g opacity="${fade}">
+   <path d="M18 50Q30 18 42 50" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-e)}" opacity=".55"/>
+   <circle cx="18" cy="56" r="3.6" fill="${INK}"/><circle cx="30" cy="56" r="${3.6-hit*.8}" fill="${INK}" opacity="${1-hit*.75}"/>
+   ${hit>0?`<path d="M${27} ${53}l6 6M${33} ${53}l-6 6" stroke="${COL[ci]}" stroke-width="1.8" stroke-linecap="round" opacity="${hit}"/>`:''}
+   <circle cx="42" cy="56" r="3.6" fill="${INK}"/>
+   ${MOTIF[ci](hx,hy,5.5,COL[ci])}</g>`; }
+
+// リバース: 回る2本の矢印が、途中で裏返って逆に回る
+function rev(t,ci=1){ const p=t%3.2; let ang, sx=1;
+  if(p<1.3){ang=ease(p/1.3)*300;}
+  else if(p<1.65){ang=300; sx=Math.cos(clamp((p-1.3)/.35)*Math.PI);}
+  else {ang=300+ease((p-1.65)/1.3)*300; sx=-1;}
+  const fade=p>2.95?1-clamp((p-2.95)/.25):p<.15?clamp(p/.15):1;
+  const r=11,cx=30,cy=43.5, arc=(a0,a1)=>{const R=d=>d*Math.PI/180,x0=cx+r*Math.cos(R(a0)),y0=cy+r*Math.sin(R(a0)),x1=cx+r*Math.cos(R(a1)),y1=cy+r*Math.sin(R(a1));
+    const tx=-Math.sin(R(a1)),ty=Math.cos(R(a1)),nx=Math.cos(R(a1)),ny=Math.sin(R(a1));
+    return `<path d="M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><path d="M${x1+tx*4.6} ${y1+ty*4.6}L${x1+nx*4.4} ${y1+ny*4.4}L${x1-nx*4.4} ${y1-ny*4.4}Z" fill="${INK}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`;};
+  return frame(COL[ci])+corners(ci)+`<g opacity="${fade}" transform="translate(${cx} ${cy}) scale(${sx} 1) rotate(${ang}) translate(${-cx} ${-cy})">${arc(-160,-20)}${arc(20,160)}</g>${MOTIF[ci](cx,cy,3.6,COL[ci])}`; }
+
+// +2: 札が2枚、上から落ちて重なり、「+2」が弾む
+function d2(t,ci=2){ const p=t%2.8;
+  const c1=ease(p/.35), c2=ease((p-.28)/.35), pop=clamp((p-.7)/.3), sc=pop>0?back(pop):0, fade=p>2.4?1-clamp((p-2.4)/.3):1;
+  return frame(COL[ci])+corners(ci)+`<g opacity="${fade}">${miniCard(15,24-30*(1-c1),COL[ci],-10,c1)}${miniCard(27,27-30*(1-c2),COL[ci],8,c2)}
+   <g transform="translate(30 64) scale(${sc}) translate(-30 -64)">${T(30,68,13,'+2',INK)}</g></g>`; }
+
+// ワイルド: 4色の印が真ん中を回る
+function wild(t){ const a=t*80*Math.PI/180, pulse=1+.08*Math.sin(t*4);
+  return frame(INK)+wildCorners()+[0,1,2,3].map(i=>{const b=a+i*Math.PI/2;return MOTIF[i](30+Math.cos(b)*10.5,43.5+Math.sin(b)*10.5,5.6*pulse,COL[i]);}).join(''); }
+
+// +4: 4色の札が扇のように開き、「+4」が弾む
+function d4(t){ const p=t%3, fade=p>2.6?1-clamp((p-2.6)/.3):p<.1?clamp(p/.1):1, pop=clamp((p-1)/.3), sc=pop>0?back(pop):0;
+  const cards=[0,1,2,3].map(i=>{const k=ease((p-.2-i*.12)/.45);return miniCard(22.5,27,COL[i],(-27+i*18)*k,1);}).join('');
+  return frame(INK)+wildCorners()+`<g opacity="${fade}">${cards}<g transform="translate(30 66) scale(${sc}) translate(-30 -66)">${T(30,70,13,'+4',INK)}</g></g>`; }
+
+// 場の見本: ワイルドを出す → 色を選ぶ → 真ん中から燃え広がって色が変わる
+const PER=5.6, ORDER=[0,3,2,1];
+const defs=`<defs>
+ <filter id="rag" filterUnits="userSpaceOnUse" x="-20" y="-20" width="100" height="127"><feTurbulence id="turb" type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>
+ <filter id="glow" filterUnits="userSpaceOnUse" x="-20" y="-20" width="100" height="127"><feTurbulence id="turb2" type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="1.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="d"/></feMerge></filter>
+ <filter id="halo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+ <clipPath id="cardclip"><rect width="60" height="87" rx="6"/></clipPath>
+ <radialGradient id="emb"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></radialGradient>
+</defs>`;
+function felt(t){
+  const cyc=Math.floor(t/PER), p=t%PER, ci=COL[ORDER[cyc%4]]?ORDER[cyc%4]:0;
+  // 札の飛び込み
+  const fly=ease(p/.5), fx=320, fy=150, sx=320+0*(1-fly), sy=150+190*(1-fly), sc=2.5+.4*(1-fly), rot=-14*(1-fly);
+  // 色の選択
+  const pickIn=clamp((p-.75)/.25), pickOut=clamp((p-1.85)/.2), pickVis=pickIn*(1-pickOut), chosen=p>1.45;
+  // 燃え広がり
+  const b=clamp((p-2.0)/1.25), R=b<=0?0:4+(b*.55+ease(b)*.45)*66, ringO=b<=0||b>=1?0:(1-Math.pow(b,3));
+  const endFade=p>PER-.45?1-clamp((p-(PER-.45))/.4):1;
+  const turbSeed=Math.floor(t*14)%50+1;
+  const dark=frame(INK)+wildCorners()+[0,1,2,3].map(i=>MOTIF[i](30+(i%2?6:-6),43.5+(i<2?-6:6),5.2,COL[i])).join('');
+  const lit=frame(COL[ci])+corners(ci)+MOTIF[ci](30,41,10,COL[ci]);
+  const embers=b>0&&b<1?Array.from({length:9},(_,k)=>{const a=k*2.4+t*1.7,rr=R*(.92+.08*Math.sin(k*7+t*9)),ex=30+Math.cos(a)*rr*.75,ey=43.5+Math.sin(a)*rr;return `<circle cx="${ex}" cy="${ey}" r="${1.1+.7*Math.sin(k+t*20)}" fill="url(#emb)" opacity="${ringO}"/>`;}).join(''):'';
+  const card=`<g transform="translate(${sx} ${sy}) rotate(${rot}) scale(${sc}) translate(-30 -43.5)" opacity="${endFade}">
+    ${dark}
+    <mask id="bm" maskUnits="userSpaceOnUse" x="-10" y="-10" width="80" height="107"><rect x="-10" y="-10" width="80" height="107" fill="#000"/>${R>0?`<ellipse cx="30" cy="43.5" rx="${R*.75}" ry="${R}" fill="#fff" filter="url(#rag)"/>`:''}</mask>
+    <g mask="url(#bm)">${lit}</g>
+    <g clip-path="url(#cardclip)">${R>0?`<ellipse cx="30" cy="43.5" rx="${R*.75}" ry="${R}" fill="none" stroke="#ffb02e" stroke-width="2.6" opacity="${ringO}" filter="url(#glow)"/><ellipse cx="30" cy="43.5" rx="${R*.75}" ry="${R}" fill="none" stroke="#fff3b0" stroke-width="1" opacity="${ringO}" filter="url(#glow)"/>`:''}${embers}</g>
+  </g>`;
+  const halo=clamp((p-2.6)/.6), aura=halo>0?`<rect x="${fx-30*sc-6}" y="${fy-43.5*sc-6}" width="${60*sc+12}" height="${87*sc+12}" rx="18" fill="${COL[ci]}" opacity="${.75*ease(halo)*endFade}" filter="url(#halo)"/>`:'';
+  const picker=pickVis>0?`<g opacity="${pickVis}" transform="translate(${fx+150} ${fy}) scale(${.8+.2*ease(pickIn)})">
+    <rect x="-46" y="-46" width="92" height="92" rx="18" fill="#fff8ec" opacity=".96"/>
+    ${[0,1,2,3].map(i=>{const x=i%2?20:-20,y=i<2?-20:20,on=chosen&&i===ci,s=on?1+.18*Math.sin(clamp((p-1.45)/.25)*Math.PI):1;
+      return `<g transform="translate(${x} ${y}) scale(${s})"><circle r="17" fill="${COL[i]}" ${on?'stroke="#2b2520" stroke-width="3"':''}/>${MOTIF[i](0,0,8,'#fff')}</g>`;}).join('')}</g>`:'';
+  return defs+aura+card+picker;
+}
+const els={skip:document.getElementById('c-skip'),rev:document.getElementById('c-rev'),d2:document.getElementById('c-d2'),wild:document.getElementById('c-wild'),d4:document.getElementById('c-d4'),felt:document.getElementById('felt')};
+const t0=performance.now();
+function draw(t){
+  els.skip.innerHTML=skip(t); els.rev.innerHTML=rev(t); els.d2.innerHTML=d2(t); els.wild.innerHTML=wild(t); els.d4.innerHTML=d4(t);
+  els.felt.innerHTML=felt(t);
+  const s=Math.floor(t*14)%50+1; els.felt.querySelectorAll('feTurbulence').forEach(f=>f.setAttribute('seed',s));
+}
+window.drawAt=draw;
+function frameLoop(now){ if(!window.still) draw((now-t0)/1000); requestAnimationFrame(frameLoop); }
+requestAnimationFrame(frameLoop);
+</script></body></html>

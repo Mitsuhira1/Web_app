@@ -56,6 +56,12 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-05 / Claude / パクリスの NEXT・HOLD の駒の端が削れる・クアルトの赤い枠・Oh, No! の動きの見本
+- パクリス: NEXT・HOLD の駒の箱 `.mini` に、`app.css` のメニュー用 `.mini`(角丸 8px・`overflow:hidden`)が効いて、端のブロックが削れていた。`css/falling.css` の `.fnext .mini` で打ち消した。**クラス名 `.mini` は app.css で使われているので、ゲームの部品に付ける時は注意**。
+- クアルト: CPU が置き場の駒をつかむ時の赤い枠(`.aimring`)を出さない(`js/app.js` の `moveCpuCursor`。ユーザー: 不要)。
+- Oh, No!: 特殊カードを動きで表す見本と、ワイルドで色を選ぶと札の真ん中から燃え広がって色が変わる見本(`docs/mockups/ohno-redesign/specials-anim.html`・`.mp4`)。燃える縁は SVG の mask と `feTurbulence`/`feDisplacementMap`(アプリに入れる時は CSS の filter を入れ子の svg に付けない。CLAUDE.md の Edge の記録)。
+- sw.js の CACHE を `asobipcfb-20261205-nextq-1` に。
+
 ### 2026-12-05 / Claude / パクリス 4 人の並べ方・局ごとの結果の画面の見本(ユーザーの選択待ち)
 - `docs/mockups/pakuris-4p/`(3 案)と `docs/mockups/round-result/`(ア・イ・ウ、大富豪で撮った)。アプリのコードは変えていない。
 - Oh, No! の特殊カードの作り直し案は `docs/mockups/ohno-redesign/specials.html`。選ばれたら `js/art.js` の `ohCard` に入れる。
