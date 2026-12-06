@@ -3,3 +3,7 @@
  * RBMK 盤面（index.html）と他プラントの盤面（pwr/ bwr/ steam/ gtcc/ hydro/）で共通に読み込む。 */
 @font-face{font-family:"Power Panel Maru";src:url(../fonts/PowerPanelMaru-Regular-v1.woff2) format("woff2");font-weight:100 500;font-display:swap}
 @font-face{font-family:"Power Panel Maru";src:url(../fonts/PowerPanelMaru-Bold-v1.woff2) format("woff2");font-weight:600 900;font-display:swap}
+/* 銘板フォント Power Panel Meiban v1（Noto Sans JP Light を下書きに、輪郭を起こし直した細い丸ゴシック。SIL OFL 1.1）
+ * ライセンス: ../fonts/OFL-PowerPanelMeiban.txt / 原本と作り方: ../tools/font/
+ * 1号機の主盤面の銘板・短い設備名・照光ボタンの文字だけに使う（css/panel-c.css）。本文・7 セグの数値には使わない。 */
+@font-face{font-family:"Power Panel Meiban";src:url(../fonts/PowerPanelMeiban-Regular-v1.woff2) format("woff2");font-weight:400;font-display:swap}

@@ -651,7 +651,7 @@
     });
     return {
       role: this.role, fuelFreeze: this.fuelFreeze,
-      mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out }; }), mcpEff: this.mcpEff,
+      mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out, run: m.prev }; }), mcpEff: this.mcpEff,   // run: 前の 1 歩で実際に回っていたか(表示用)
       fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out }; }), fwEff: this.fwEff || 0,
       cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), mu: this.mu.map(function (c) { return c.run; }),
       cst: this.cst.slice(), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve },

@@ -73,7 +73,7 @@ function dialSVG(id,label,tag){
   return '<div class="sy"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#e8e6da" stroke="#333" stroke-width="2"/>'+ticks+'<line id="'+id+'" x1="50" y1="50" x2="50" y2="18" stroke="#141414" stroke-width="2.5"/><circle cx="50" cy="50" r="4" fill="#141414"/></svg><div class="lab">'+label+'</div><div><span class="tagplate" style="background:var(--tag);padding:0 6px;font-size:10px;font-weight:700">'+tag+'</span></div></div>'}
 $('#selsynC').innerHTML=dialSVG('syNeedleA','A群','34-61')+dialSVG('syNeedleB','B群','34-63')+dialSVG('syNeedleAll','全棒 平均','34-65');
 // pumps rows
-function pumpRowC(i){return '<div class="prow"><span class="pn">P-'+(i+1)+'</span><span class="lamp" data-lamp="'+i+'"></span><button data-pump="'+i+'" data-pumact="on">起動</button><button data-pump="'+i+'" data-pumact="off">停止</button></div>'}
+function pumpRowC(i){return '<div class="prow"><span class="pn">P-'+(i+1)+'</span><span class="stat" data-st="mcp'+i+'" data-lens="am" data-nolang>停止</span><button data-pump="'+i+'" data-pumact="on" data-lens="gn">起動</button><button data-pump="'+i+'" data-pumact="off" data-lens="rd">停止</button></div>'}
 $('#pumpsC').innerHTML=[0,1,2,3,4,5,6,7].map(pumpRowC).join('');
 // E tag list
 // reactivity lists
@@ -139,6 +139,41 @@ function drawTrend(cv,series){
   });
 }
 var lastCoreDraw=0;
+// ---------- 主盤面の照光押ボタンと状態の窓 ----------
+// 押した時ではなく、シミュレータの状態から毎回決める(起動を押しても、実際に回るまで「運転」は点かない)。
+var ST_TXT={ja:{run:'運転',start:'始動中',stop:'停止',fault:'故障'},en:{run:'RUNNING',start:'STARTING',stop:'STOPPED',fault:'FAULT'}};
+function setStat(el,st){
+  if(!el)return; var lang=document.documentElement.lang==='en'?'en':'ja', key=st+lang;
+  if(el._st===key)return; el._st=key; el.textContent=ST_TXT[lang][st]; el.dataset.state=st;
+  el.dataset.lens=st==='fault'?'ye':'am';
+  el.classList.toggle('on',st!=='stop'); el.classList.toggle('blink',st==='start');
+}
+function setLit(el,on){if(el&&el.classList.contains('on')!==on)el.classList.toggle('on',on)}
+function panelLamps(s,bs,als){
+  var mc=document.getElementById('main-c'); if(!mc||view!=='main')return;
+  var br=(bs&&bs.broken)||{};
+  for(var i=0;i<8;i++){
+    var m=bs&&bs.mcp?bs.mcp[i]:null, run=m&&m.run!=null?!!m.run:!!pumps[i], st;
+    if(br['mcp'+(i+1)])st='fault'; else if(!run)st='stop'; else st=(m&&!m.out)?'start':'run';   // 出口弁を開ける前は始動中
+    setStat(mc.querySelector('[data-st="mcp'+i+'"]'),st);
+    setLit(mc.querySelector('[data-pump="'+i+'"][data-pumact="on"]'),st==='run'||st==='start');
+    setLit(mc.querySelector('[data-pump="'+i+'"][data-pumact="off"]'),st==='stop'||st==='fault');
+  }
+  var e=bs&&bs.eccs;
+  if(e){
+    var d=e.d||{}, sts=[e.p[0]?'run':'stop',e.p[1]?'run':'stop',br.eccsd?'fault':(d.run?(d.rpm<0.95*(d.set||1500)?'start':'run'):'stop')];
+    ['1','2','d'].forEach(function(k,j){
+      setStat(mc.querySelector('[data-st="'+['eccsP1','eccsP2','eccsD'][j]+'"]'),sts[j]);
+      setLit(mc.querySelector('[data-act="eccs-start-'+k+'"]'),sts[j]==='run'||sts[j]==='start');
+      setLit(mc.querySelector('[data-act="eccs-stop-'+k+'"]'),sts[j]==='stop'||sts[j]==='fault');
+    });
+  }
+  setLit(mc.querySelector('[data-act="tg-trip"]'),!!s.turbineTripped);
+  setLit(mc.querySelector('[data-act="msiv-open"]'),msivOpen); setLit(mc.querySelector('[data-act="msiv-close"]'),!msivOpen);
+  setLit(document.getElementById('azBtnC'),!!s.azActive);
+  setLit(document.getElementById('azCoverBtn'),coverOpen);
+  setLit(mc.querySelector('[data-act="ack"]'),als.some(function(a){return !acked[a.id]}));
+}
 function render(){
   var s=sim.getState();
   var bs=curBs(); if(window.RbmkUI&&bs)RbmkUI.render(s,bs,view,pumps);
@@ -148,7 +183,6 @@ function render(){
   STRIPS.forEach(function(st,i){var v=st[4](s);var mk=$('#stripMk'+i),val=$('#stripVal'+i);if(mk)mk.style.left=(clamp((v-st[2])/(st[3]-st[2]),0,1)*100)+'%';if(val){var sv=(st[0]==='23-14')?sgn(v):fmt(v,st[0]==='23-11'?2:0);var h=sv+' <span class="unit">'+st[5]+'</span>';if(val._h!==h){val._h=h;val.innerHTML=h}}});
   // E tags
   // lamps & pump buttons
-  $$('[data-lamp]').forEach(function(el){var on=pumps[+el.dataset.lamp];el.className='lamp '+(on?'gn':'')});
   // selsyn needles: rod insertion 0..1 -> cm 0..700 -> angle -120..120
   var ang=-120+s.rodInsertion*240;
   ['syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){var n=document.getElementById(id);if(n)n.setAttribute('transform','rotate('+ang+' 50 50)')});
@@ -162,6 +196,7 @@ function render(){
   }
   $$('.tile').forEach(function(t){var on=als.some(function(a){return a.id===t.dataset.tile});t.className='tile'+(on?' act':'')+(on&&!acked[t.dataset.tile]?' unack':'')});
   $$('[data-act="buzzer"]').forEach(function(b){b.classList.toggle('on',buzzerOff);b.setAttribute('aria-pressed',buzzerOff?'true':'false')});
+  panelLamps(s,bs,als);
   var almHTML=als.length?als.map(function(a){return '<tr class="'+(acked[a.id]?'':'unack')+'"><td class="num">'+BINDS.time(s)+'</td><td>'+a.pri+'</td><td class="num">'+(a.tag||a.id)+'</td><td class="num">'+(a.value||'')+'</td><td>'+a.state+'</td><td>'+(acked[a.id]?'ACK':'UNACK')+'</td><td><button data-ackone="'+a.id+'">ACK</button></td></tr>'}).join(''):'<tr><td colspan="7">―</td></tr>';
   $$('.almBody').forEach(function(tb){
     var nextH=view==='aux'&&document.body.dataset.style==='c'

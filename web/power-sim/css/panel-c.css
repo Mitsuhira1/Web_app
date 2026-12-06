@@ -1,0 +1,96 @@
+/* 1号機 RBMK の主盤面(#main-c)を、実物の工業用制御盤に寄せる。
+ * - 銘板・短い設備名・照光ボタンの文字は自作の銘板フォント「Power Panel Meiban」(fonts/OFL-PowerPanelMeiban.txt)。
+ *   本文・7 セグの数値(.dig/.num/.unit)には使わない。
+ * - ボタンは角形の照光押ボタン: 黒〜濃い灰の細い枠(ベゼル)の中に、角の少し丸い乳白のレンズ。
+ *   点灯は .on(状態から毎回決める。押しただけでは点けない)。色は data-lens(gn 緑・rd 赤・am 橙・ye 黄、無しは白)。
+ *   押している間はレンズの面と文字が 1px 沈むだけで、色は変えない。外への光・強い艶は付けない。
+ * 盤の大きさを変えないよう、ボタンの高さは前とほぼ同じ(約 21px)にしてある。 */
+
+#main-c .mp,#main-c .tagplate,#main-c .pn,#main-c .lab,#main-c button,#main-c .tile,#main-c .stat,#main-c .azttl{
+  font-family:"Power Panel Meiban","Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
+  font-weight:400;font-synthesis:none
+}
+#main-c .pttl{font-weight:400}
+#main-c .pn{font-weight:400;font-size:11.5px}
+
+/* 銘板(見出し): 白い樹脂の板に黒い彫り文字 */
+#main-c .mp{display:inline-block;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;
+  padding:0 7px;font-size:12.5px;line-height:17px;letter-spacing:.04em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
+#main-c .tagplate{font-weight:400;letter-spacing:.03em}
+#main-c .azttl{font-weight:400;letter-spacing:.06em}
+#main-c .tile{font-weight:400}
+
+/* ---------- 角形の照光押ボタン ---------- */
+#main-c button,#main-c .stat{
+  --lens:#c9c8be;                 /* 消灯: くすんだ乳白〜灰 */
+  --lit:#fbf5de;                  /* 点灯: 白 */
+  --py:1px;
+  position:relative;isolation:isolate;
+  color:#111312;font-size:11px;line-height:13px;letter-spacing:.02em;white-space:nowrap;
+  padding:calc(var(--py) + 2px) 5px calc(var(--py) + 2px);   /* + 2px はベゼルの幅 */
+  background:linear-gradient(180deg,#323431 0%,#1b1c1a 100%);
+  border:1px solid #0a0b0a;border-radius:2px;
+  box-shadow:0 1px 0 rgba(255,255,255,.10) !important;
+  filter:none !important;transform:none !important;transition:none !important;
+  opacity:1
+}
+/* レンズ: 中はほぼ均一。ベゼル際と四隅だけが内側の影でわずかに暗い(四隅に点は作らない)。上の縁に細い映り込み、下の縁にごく薄い影 */
+#main-c button::before,#main-c .stat::before{
+  content:"";position:absolute;inset:2px;z-index:-1;border-radius:3px;
+  background:var(--lens);
+  box-shadow:inset 0 0 2px 1px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.50),inset 0 -1px 0 rgba(0,0,0,.10)
+}
+#main-c [data-lens="gn"]{--lens:#bcc3b6;--lit:#a8ec95}
+#main-c [data-lens="rd"]{--lens:#cbbab5;--lit:#ff9a86}
+#main-c [data-lens="am"]{--lens:#ccc1b0;--lit:#ffbb55}
+#main-c [data-lens="ye"]{--lens:#cbc7ad;--lit:#ffe766}
+/* 点灯: レンズの中だけが光る */
+#main-c button.on::before,#main-c .stat.on::before{
+  background:var(--lit);
+  background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%);
+  box-shadow:inset 0 0 2px 1px rgba(60,40,0,.16),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08)
+}
+/* 盤の共通の飾り(simshell.css の立体キーキャップ・押下中のアンバー点灯・ホバーの明るさ)を、この盤では使わない */
+#main-c button:hover:not(:disabled){filter:none !important}
+#main-c button.on:not(:disabled),#main-c button.sel:not(:disabled){box-shadow:0 1px 0 rgba(255,255,255,.10) !important}
+#main-c button:active:not(:disabled),#main-c #azBtnC:active:not(:disabled),#main-c button.is-pressed{
+  background:linear-gradient(180deg,#323431 0%,#1b1c1a 100%) !important;
+  color:#111312 !important;border-color:#0a0b0a !important;filter:none !important;transform:none !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.10) !important;
+  padding-top:calc(var(--py) + 3px) !important;padding-bottom:calc(var(--py) + 1px) !important   /* 文字が 1px 沈む */
+}
+/* 押している間: レンズの面が 1px 沈む(上の縁はベゼルの影に入る)。点灯の状態は変えない */
+#main-c button:active:not(:disabled)::before,#main-c button.is-pressed::before{   /* .is-pressed は見本(tools/font/specimen.html)用 */
+  
+  transform:translateY(1px);
+  box-shadow:inset 0 0 2px 1px rgba(0,0,0,.16),inset 0 1px 1px rgba(0,0,0,.22),inset 0 -1px 0 rgba(0,0,0,.06)
+}
+/* 押せない時: レンズはそのまま(点灯も見える)。文字だけ薄く */
+#main-c button:disabled{opacity:1;cursor:default}
+#main-c button:disabled:not(.on){color:rgba(17,19,18,.42)}
+#main-c button:disabled:not(.on)::before{background:color-mix(in srgb,var(--lens) 88%,#3a3d3a)}
+
+/* 大きいボタン(AZ-5) */
+#main-c #azBtnC{--py:6px;font-size:16px;line-height:20px;letter-spacing:.08em;border-width:1px}
+#main-c #azBtnC::before{inset:3px}
+#main-c #azBtnC:disabled{background:linear-gradient(180deg,#323431 0%,#1b1c1a 100%)}
+
+/* 行ごとのボタンの横の余白(前の盤と同じ幅に収める) */
+#main-c .prow button,#main-c .eccrow button{padding-left:2px;padding-right:2px}
+
+/* ---------- 状態の窓(押せない照光表示): 運転 / 始動中 / 停止 / 故障 を文字でも出す ---------- */
+#main-c .stat{display:inline-block;flex:none;width:44px;text-align:center;font-size:10.5px;cursor:default;user-select:none}
+html[lang="en"] #main-c .stat{width:54px;font-size:9.5px;letter-spacing:0}
+/* 始動中: ゆっくり点滅(文字でも「始動中」と出るので、動きを減らす設定では点けたまま) */
+#main-c .stat.on.blink::before{animation:statBlink 1.6s steps(1,end) infinite}
+@keyframes statBlink{0%{background:var(--lit)}62%{background:var(--lens)}}
+@media (prefers-reduced-motion:reduce){#main-c .stat.on.blink::before{animation:none}}
+
+/* キーボードの選択枠は simshell.css の黄色い枠をそのまま使う(ベゼルの外に出る) */
+
+/* 英語では語が長いので、行に収まるよう文字を少し小さく・詰める(盤の大きさは変えない) */
+#main-c .mp,#main-c .tagplate{white-space:nowrap}
+html[lang="en"] #main-c .mp{font-size:11.5px;letter-spacing:0;padding:0 5px}
+html[lang="en"] #main-c .brow button,html[lang="en"] #main-c .pttl button{font-size:10px;letter-spacing:0;padding-left:3px;padding-right:3px}
+html[lang="en"] #main-c .brow .lab,html[lang="en"] #main-c .pttl .lab{font-size:10px}

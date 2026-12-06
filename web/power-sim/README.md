@@ -24,17 +24,20 @@ web/power-sim/
   icon-192.png / icon-512.png  ホーム画面・PWA 用 PNG アイコン（192×192 / 512×512）
   manifest.json           Web アプリマニフェスト（ホーム画面追加・スタンドアロン表示用）
   css/
-    font.css              盤面フォント Power Panel Maru v1 の @font-face（全プラント共通）
+    font.css              盤面フォント Power Panel Maru v1・銘板フォント Power Panel Meiban v1 の @font-face
     menu.css              トップメニュー画面のスタイル
     manual.css            号機別運転マニュアル（メニュータブ＆盤外モーダル共用）のスタイル
     base.css              共通スタイル
     simshell.css          全プラント共通シェル帯(#simbar)・立体ベベル陰影・押下中(:active)ハイライト
     skin-c.css            スキンC（操作盤風）の変数・固有ルール
     seg.css               7セグメント表示（SVG セグメント描画方式。レンダラ用クラスのみ）
+    panel-c.css           1号機の主盤面だけ: 銘板フォント・角形の照光押ボタン・状態の窓（運転/始動中/停止/故障）
   fonts/
     PowerPanelMaru-Regular-v1.woff2   盤面フォント通常体（自己ホスト）
     PowerPanelMaru-Bold-v1.woff2      盤面フォント太字（自己ホスト）
     OFL-PowerPanelMaru.txt            ライセンス表記（SIL OFL 1.1、土台 Noto Sans CJK JP）
+    PowerPanelMeiban-Regular-v1.woff2 銘板フォント（自作の細い丸ゴシック。1号機の主盤面の銘板・設備名・照光ボタンの文字だけ）
+    OFL-PowerPanelMeiban.txt          ライセンス表記（SIL OFL 1.1、下書き Noto Sans JP Light）
   js/
     firebase-config.js    Firebase Web 設定（このファイルだけ差し替えればプロジェクト変更可）
     seg.js                7セグメント表示レンダラ（SVG セグメント描画方式。DSEG フォント方式は廃止済み）
@@ -48,6 +51,7 @@ web/power-sim/
     i18n.js               表示言語切替（日本語／English、設定は localStorage の pps-lang）
     trouble.js            トラブル対応システム本体（core/trouble.js と同一）
     trouble-ui.js         トラブル起動ドライバ（メニュー起動設定からの URL パラメータ専用・盤面内 UI なし）
+    panel-click.js        1号機の主盤面の押ボタンの音（#main-c の data-click-src に実録のクリック音のファイルを書いた時だけ鳴る）
     multiplayer.js        マルチプレイ基盤（ホスト権威型。設計は docs/DESIGN-multiplayer.md）
     plants/               他プラント 5 種の本格エンジン（core/ 版と同一。全種で完全冷態停止からの立ち上げに対応）
       engine-pwr.js / engine-bwr.js / engine-steam.js / engine-gtcc.js / engine-hydro.js
@@ -84,6 +88,7 @@ web/power-sim/
 
 - **7セグメント表示**: SVG セグメント描画方式へ差し替え・縦棒比率を最適化済み（2026-12-06）。小数点は独立セルの丸ドット、消灯セグメントは薄いゴーストで描画する。`js/seg.js`＋`css/seg.css` が正本。
 - **盤面フォント**: `Power Panel Maru v1`（SIL OFL 1.1）を自己ホストで全 6 プラントへ適用済み（2026-12-05）。
+- **1号機の主盤面を実物の工業用制御盤に寄せた**（2026-12-06）: 自作の銘板フォント `Power Panel Meiban v1`（原本・作り方は `tools/font/`）と、角形の照光押ボタン（`css/panel-c.css`）。ボタンの点灯と状態の窓（運転/始動中/停止/故障）は押した時ではなく、シミュレータの状態から毎フレーム決める（`js/app.js` の `panelLamps`）。押した時の音は実録のファイルを置くまで鳴らない（`js/panel-click.js`）。
 - **他プラント 5 種の盤面結線＆完全冷態起動**: `pwr/`・`bwr/`・`steam/`・`gtcc/`・`hydro/` を `web/power-sim/` 配下へ取り込み、全 6 エンジンで完全冷態停止／待機から定格出力までの立ち上げ動作を検証済み（2026-12-06）。エンジン未対応の操作はグレーアウト、未モデル計器は消灯表示（`---`）で残している。
 - **Firebase 接続設定**: 専用プロジェクト（`elecsim-921c5`）へ切り替え・`publicRooms` 分離・厳格 CSP・`database-rules.json` 作成済み（2026-12-05）。GitHub Pages 公開後の実接続確認と、RBMK 燃料温度基準（920℃／612℃）統一が残件。
 

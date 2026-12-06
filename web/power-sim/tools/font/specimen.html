@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>銘板フォントと照光押ボタンの見本</title>
+<!-- 見本の画像は tools/font/shoot_specimen.js で撮る。盤と同じ CSS をそのまま読む -->
+<link rel="stylesheet" href="../../css/font.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/skin-c.css">
+<link rel="stylesheet" href="../../css/simshell.css">
+<link rel="stylesheet" href="../../css/panel-c.css">
+<style>
+body{margin:0;background:#54585b;color:#e8e8e2;font-family:"Power Panel Maru",sans-serif}
+#simStage{display:block;overflow:visible}
+.sheet{padding:18px 22px;background:var(--panel);width:max-content}
+.h{font-size:13px;color:#e8e8e2;margin:0 0 10px}
+.big{display:flex;flex-wrap:wrap;gap:14px 26px;width:1180px;background:#ecebe4;padding:22px 26px;border:1px solid #2c2e2b}
+.big span{font-family:"Power Panel Meiban";font-size:60px;line-height:1.15;color:#111}
+.small{display:flex;gap:22px;margin-top:12px;align-items:baseline}
+.small span{font-family:"Power Panel Meiban";color:#111;background:#ecebe4;padding:2px 8px}
+table{border-collapse:separate;border-spacing:10px 7px}
+th{font-size:12px;font-weight:400;color:#e8e8e2;text-align:center;padding:0 4px}
+td.l{font-size:12px;color:#d8d8d0;text-align:right;padding-right:6px}
+#main-c.s12 button,#main-c.s12 .stat{font-size:12px;line-height:14px;--py:2px;min-width:58px}
+#main-c.s15 button,#main-c.s15 .stat{font-size:15px;line-height:18px;--py:3px;min-width:72px;padding-left:8px;padding-right:8px}
+#main-c .stat{width:auto}
+</style>
+</head>
+<body data-style="c" class="sim-page">
+<main id="simStage">
+
+<div class="sheet" id="glyphs">
+  <p class="h">字形の見本(60px)</p>
+  <div class="big"><span>動力制御盤</span><span>中継端子箱 2</span><span>起動</span><span>停止</span><span>運転</span><span>始動中</span><span>故障</span><span>警報確認</span><span>ブザー止</span><span>EF-003</span></div>
+  <div class="small"><span style="font-size:12px">12px 動力制御盤 中継端子箱 2 起動 停止 運転 始動中 故障 警報確認 ブザー止 EF-003</span></div>
+  <div class="small"><span style="font-size:15px">15px 動力制御盤 中継端子箱 2 起動 停止 運転 始動中 故障 警報確認 ブザー止 EF-003</span></div>
+</div>
+
+<div class="sheet" id="buttons12"><section id="main-c" class="s12">
+  <p class="h">照光押ボタン 12px</p>
+  <table>
+    <tr><th></th><th>消灯</th><th>点灯</th><th>押している間(消灯)</th><th>押している間(点灯)</th></tr>
+    <tr><td class="l">緑</td><td><button data-lens="gn">起動</button></td><td><button data-lens="gn" class="on">起動</button></td><td><button data-lens="gn" class="is-pressed">起動</button></td><td><button data-lens="gn" class="on is-pressed">起動</button></td></tr>
+    <tr><td class="l">赤</td><td><button data-lens="rd">停止</button></td><td><button data-lens="rd" class="on">停止</button></td><td><button data-lens="rd" class="is-pressed">停止</button></td><td><button data-lens="rd" class="on is-pressed">停止</button></td></tr>
+    <tr><td class="l">黄</td><td><button data-lens="ye">警報確認</button></td><td><button data-lens="ye" class="on">警報確認</button></td><td><button data-lens="ye" class="is-pressed">警報確認</button></td><td><button data-lens="ye" class="on is-pressed">警報確認</button></td></tr>
+    <tr><td class="l">白</td><td><button>ブザー止</button></td><td><button class="on">ブザー止</button></td><td><button class="is-pressed">ブザー止</button></td><td><button class="on is-pressed">ブザー止</button></td></tr>
+    <tr><td class="l">白</td><td><button>EF-003</button></td><td><button class="on">EF-003</button></td><td><button class="is-pressed">EF-003</button></td><td><button class="on is-pressed">EF-003</button></td></tr>
+    <tr><td class="l">押せない</td><td><button disabled>復帰</button></td><td><button data-lens="rd" class="on" disabled>AZ-5</button></td><td></td><td></td></tr>
+  </table>
+  <table>
+    <tr><th></th><th>停止</th><th>始動中</th><th>運転</th><th>故障</th></tr>
+    <tr><td class="l">状態の窓</td><td><span class="stat" data-lens="am">停止</span></td><td><span class="stat on" data-lens="am">始動中</span></td><td><span class="stat on" data-lens="am">運転</span></td><td><span class="stat on" data-lens="ye">故障</span></td></tr>
+  </table>
+</section></div>
+
+<div class="sheet" id="buttons15"><section id="main-c" class="s15">
+  <p class="h">照光押ボタン 15px</p>
+  <table>
+    <tr><th></th><th>消灯</th><th>点灯</th><th>押している間(消灯)</th><th>押している間(点灯)</th></tr>
+    <tr><td class="l">緑</td><td><button data-lens="gn">起動</button></td><td><button data-lens="gn" class="on">起動</button></td><td><button data-lens="gn" class="is-pressed">起動</button></td><td><button data-lens="gn" class="on is-pressed">起動</button></td></tr>
+    <tr><td class="l">赤</td><td><button data-lens="rd">停止</button></td><td><button data-lens="rd" class="on">停止</button></td><td><button data-lens="rd" class="is-pressed">停止</button></td><td><button data-lens="rd" class="on is-pressed">停止</button></td></tr>
+    <tr><td class="l">黄</td><td><button data-lens="ye">警報確認</button></td><td><button data-lens="ye" class="on">警報確認</button></td><td><button data-lens="ye" class="is-pressed">警報確認</button></td><td><button data-lens="ye" class="on is-pressed">警報確認</button></td></tr>
+    <tr><td class="l">白</td><td><button>ブザー止</button></td><td><button class="on">ブザー止</button></td><td><button class="is-pressed">ブザー止</button></td><td><button class="on is-pressed">ブザー止</button></td></tr>
+    <tr><td class="l">白</td><td><button>EF-003</button></td><td><button class="on">EF-003</button></td><td><button class="is-pressed">EF-003</button></td><td><button class="on is-pressed">EF-003</button></td></tr>
+    <tr><td class="l">押せない</td><td><button disabled>復帰</button></td><td><button data-lens="rd" class="on" disabled>AZ-5</button></td><td></td><td></td></tr>
+  </table>
+  <table>
+    <tr><th></th><th>停止</th><th>始動中</th><th>運転</th><th>故障</th></tr>
+    <tr><td class="l">状態の窓</td><td><span class="stat" data-lens="am">停止</span></td><td><span class="stat on" data-lens="am">始動中</span></td><td><span class="stat on" data-lens="am">運転</span></td><td><span class="stat on" data-lens="ye">故障</span></td></tr>
+  </table>
+</section></div>
+
+</main>
+</body>
+</html>
