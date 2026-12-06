@@ -2,6 +2,7 @@
 <html lang="ja" class="sim-root">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PWR-4 主盤面</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
@@ -77,6 +78,8 @@ button.wide{width:100%}
 .atile{background:#a9a58f;color:#3a3a30;font-size:11px;font-weight:700;text-align:center;padding:6px 1px;border:1px solid #55543f;white-space:nowrap;overflow:hidden}
 .atile.y{background:#e8b81c;color:#222}
 .atile.r{background:#d42a1e;color:#fff}
+.atile.blink{outline:2px solid #fff;outline-offset:-2px;animation:pwrBlink .6s steps(2,start) infinite}
+@keyframes pwrBlink{50%{filter:brightness(.55)}}
 /* strips */
 .strip{display:grid;grid-template-columns:34px 74px 1fr 86px;align-items:center;gap:5px;margin-bottom:2px}
 .scwrap{position:relative;padding:10px 13px 0}
@@ -224,7 +227,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
    <div id="strips"></div>
   </div>
   <div class="panel">
-   <div class="phead"><span class="t">記録計</span><span class="tagno">42-11</span>
+   <div class="phead" id="recHead"><span class="t">記録計</span><span class="tagno">42-11</span>
     <span style="margin-left:auto;font-size:10px;color:#c22e1f">■ 熱出力</span>
     <span style="font-size:10px;color:#2456a8">■ 一次圧力</span></div>
    <canvas id="rec" width="440" height="140"></canvas>
@@ -423,6 +426,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 </svg>
 </div></div>
 </div></main>
+<script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-pwr.js"></script>
 <script>
 "use strict";
@@ -443,6 +447,10 @@ let rcpOn=[true,true,true,true];
 let feedAuto=true;
 let coverOpen=false;
 let acked=true;
+let buzzerSilenced=false;
+let isDiagram=false;
+let recData=null;
+let readyForUrl=false;
 let prevAlarmSig="";
 let testUntil=0;
 let powHist=[];
@@ -576,27 +584,44 @@ bindToggle("govPlus",()=>{const v=sim.getState().turbineValve;sim.setTurbineValv
 bindToggle("govMinus",()=>{const v=sim.getState().turbineValve;sim.setTurbineValve(Math.round(clamp(v-0.05,0,1)*100)/100);});
 bindToggle("covBtn",()=>{coverOpen=!coverOpen;setText($("covBtn"),coverOpen?"カバー閉":"カバー開");setText($("covLab"),coverOpen?"カバー開":"カバー閉");});
 bindToggle("tripBtn",()=>sim.az5());
-bindToggle("tripReset",()=>{sim.resetAZ();acked=true;});
-bindToggle("almAck",()=>{acked=true;});
+bindToggle("tripReset",()=>{sim.resetAZ();acked=true;buzzerSilenced=true;});
+bindToggle("almAck",()=>{acked=true;buzzerSilenced=true;});
 bindToggle("almTest",()=>{testUntil=performance.now()+900;});
-bindToggle("buzOff",()=>{acked=true;});
+bindToggle("buzOff",()=>{buzzerSilenced=true;});
 bindToggle("lampBtn",()=>document.body.classList.toggle("dim"));
+
+function syncUrl(){
+ if(!readyForUrl||!window.PPSShell)return;
+ window.PPSShell.replaceURL({ic:currentIc,scale:timeScale,view:isDiagram?"diagram":null});
+}
 
 document.querySelectorAll(".rateBtn").forEach(b=>b.addEventListener("click",()=>{
  timeScale=Number(b.dataset.r);
  document.querySelectorAll(".rateBtn").forEach(x=>tog(x,x===b));
+ syncUrl();
 }));
 $("tabMainBtn").addEventListener("click",()=>switchTab(true));
 $("tabDiaBtn").addEventListener("click",()=>switchTab(false));
-function switchTab(main){
+function switchTab(main,updateUrl){
+ isDiagram=!main;
  $("mainTab").style.display=main?"block":"none";$("diaTab").style.display=main?"none":"block";
  tog($("tabMainBtn"),main);tog($("tabDiaBtn"),!main);
+ if(window.PPSShell){
+  window.PPSShell.syncTabs([
+   {btn:$("tabMainBtn"),active:main,panelId:"mainTab"},
+   {btn:$("tabDiaBtn"),active:!main,panelId:"diaTab"}
+  ]);
+ }
+ if(updateUrl!==false)syncUrl();
 }
 
 /* ---------- settings: plant switch & initial conditions ---------- */
 document.querySelectorAll(".plantbtn").forEach(b=>b.addEventListener("click",()=>{
  const p=b.dataset.plant;
- if(p&&p!=="pwr")location.href=(p==="rbmk"?"../rbmk.html":"../"+p+"/");
+ if(p&&p!=="pwr"){
+  const dest=(p==="rbmk"?"../rbmk.html":"../"+p+"/");
+  location.href=window.PPSShell?window.PPSShell.plantHref(dest,timeScale):dest;
+ }
 }));
 function resetSim(icId){
  currentIc=icId;
@@ -607,12 +632,14 @@ function resetSim(icId){
  coverOpen=false;
  setText($("covBtn"),"カバー開");
  setText($("covLab"),"カバー閉");
- acked=true;prevAlarmSig="";testUntil=0;
+ acked=true;buzzerSilenced=false;prevAlarmSig="";testUntil=0;
  powHist=[{t:st.t,n:st.powerFrac}];lastPowT=st.t;
- hist=[{p:st.thermalFrac*100,pr:st.primaryPressureMPa}];lastHist=st.t;
+ hist=[{t:st.t,p:st.thermalFrac*100,pr:st.primaryPressureMPa}];lastHist=st.t;
  drawRec();
  document.querySelectorAll(".icbtn").forEach(b=>tog(b,b.dataset.ic===icId));
+ syncUrl();
  render(st);
+ if(recData)recData.update(true);
 }
 document.querySelectorAll(".icbtn").forEach(b=>b.addEventListener("click",()=>resetSim(b.dataset.ic)));
 
@@ -623,6 +650,7 @@ function drawRec(){
  rx.fillStyle="#ddd6bd";rx.fillRect(0,0,W,H);
  rx.strokeStyle="#b9b096";rx.lineWidth=1;
  for(let i=1;i<6;i++){const gy=Math.round(H*i/6);rx.beginPath();rx.moveTo(0,gy);rx.lineTo(W,gy);rx.stroke();}
+ if(recData)recData.update();
  if(hist.length<2)return;
  const draw=(key,max,col)=>{rx.strokeStyle=col;rx.lineWidth=1.6;rx.beginPath();
   hist.forEach((h,i)=>{const x=i/239*W,y=H-clamp(h[key]/max,0,1)*(H-8)-4;i?rx.lineTo(x,y):rx.moveTo(x,y);});rx.stroke();};
@@ -688,20 +716,26 @@ function render(st){
  const testOn=performance.now()<testUntil;
  let anyY=false,anyR=false;
  const actIds=[];
- ALM.forEach((a,i)=>{
+ const lvArr=ALM.map((a,i)=>{
   const realLv=a[1](st);
   if(realLv>0)actIds.push(i+":"+realLv);
   if(realLv===1)anyY=true;
   if(realLv===2)anyR=true;
-  const lv=testOn?1:realLv;
-  almEls[i].className="atile"+(lv===2?" r":lv===1?" y":"");
+  return realLv;
  });
  const sig=actIds.join(",");
  if(sig!==prevAlarmSig){
   const prevSet=new Set(prevAlarmSig?prevAlarmSig.split(","):[]);
-  if(actIds.some(k=>!prevSet.has(k)))acked=false;
+  if(actIds.some(k=>!prevSet.has(k))){acked=false;buzzerSilenced=false;}
   prevAlarmSig=sig;
  }
+ lvArr.forEach((realLv,i)=>{
+  const lv=testOn?1:realLv;
+  const blk=(!testOn&&realLv>0&&!acked)?" blink":"";
+  almEls[i].className="atile"+(lv===2?" r":lv===1?" y":"")+blk;
+ });
+ tog($("buzOff"),buzzerSilenced);
+ $("buzOff").setAttribute("aria-pressed",buzzerSilenced?"true":"false");
  const dot=$("stateDot"),stEl=$("stateTxt");
  if(st.damaged){dot.className="dot red";setText(stEl,"炉心損傷");}
  else if(st.scramActive){dot.className="dot red";setText(stEl,"原子炉トリップ");}
@@ -755,7 +789,7 @@ function render(st){
  /* recorder */
  if(st.t-lastHist>=2||(hist.length<2&&st.t>0.2)){
   lastHist=st.t;
-  hist.push({p:st.thermalFrac*100,pr:st.primaryPressureMPa});
+  hist.push({t:st.t,p:st.thermalFrac*100,pr:st.primaryPressureMPa});
   if(hist.length>240)hist.shift();
   drawRec();
  }
@@ -787,6 +821,19 @@ function render(st){
  $("pipeChg").classList.toggle("flow",st.boronMode!=="none");
 }
 
+if(window.PPSShell){
+ recData=window.PPSShell.attachRecData({
+  canvasId:"rec",
+  headerEl:$("recHead"),
+  titleJa:"PWR-4 記録計 履歴データ",
+  titleEn:"PWR-4 RECORDER HISTORY",
+  cols:[
+   {labelJa:"熱出力",labelEn:"THERMAL PWR",unit:"%"},
+   {labelJa:"一次圧力",labelEn:"RCS PRESS",unit:"MPa"}
+  ],
+  getRows:()=>hist.map(h=>[h.t,h.p.toFixed(1),h.pr.toFixed(2)])
+ });
+}
 try{localStorage.setItem("pps-last-plant","pwr");}catch(e){}
 if($("menuBtn"))$("menuBtn").addEventListener("click",()=>{location.href="../";});
 const _qs=new URLSearchParams(location.search);
@@ -797,7 +844,8 @@ if(_sc!==null&&!isNaN(Number(_sc))){
  document.querySelectorAll(".rateBtn").forEach(b=>tog(b,Number(b.dataset.r)===timeScale));
 }
 resetSim((_ic&&PWR.INITIAL_CONDITIONS&&PWR.INITIAL_CONDITIONS[_ic])?_ic:"rated");
-if(_qs.get("view")==="diagram")switchTab(false);
+switchTab(_qs.get("view")!=="diagram",false);
+readyForUrl=true;
 requestAnimationFrame(frame);
 </script>
 <script>
@@ -843,7 +891,7 @@ const I18N_RE=[[/^制御棒 ([\d,]+) step$/,"RODS $1 STEP"],[/^ホウ素 ([\d,]+
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
-const _orig=new WeakMap(), _self=new WeakMap();
+const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}
 function _render(orig){
   const core=_norm(orig); if(!core) return orig;
@@ -858,8 +906,25 @@ function _trNode(n){
   const out=_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
+function _trAttrs(el){
+  if(!el||el.nodeType!==1) return;
+  if(el.closest&&el.closest("[data-nolang]")) return;
+  let rec=_attrOrig.get(el);
+  for(const attr of ["title","aria-label"]){
+    const cur=el.getAttribute(attr);
+    if(cur==null) continue;
+    if(!rec){ rec={}; _attrOrig.set(el,rec); }
+    if(!(attr in rec)) rec[attr]=cur;
+    const out=_render(rec[attr]);
+    if(out!==cur) el.setAttribute(attr,out);
+  }
+}
 function _walk(root){
   if(!root) return;
+  if(root.nodeType===1){
+    _trAttrs(root);
+    root.querySelectorAll("[title],[aria-label]").forEach(_trAttrs);
+  }
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
     const p=n.parentElement; if(!p) return NodeFilter.FILTER_REJECT;
     if(p.tagName==="SCRIPT"||p.tagName==="STYLE") return NodeFilter.FILTER_REJECT;
@@ -1072,7 +1137,14 @@ function convertTextNode(node){
   var frag=document.createDocumentFragment();
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
-    if(r.seg&&r.convert) frag.appendChild(buildInlineSVG(r.cells));
+    if(r.seg&&r.convert){
+      var sr=document.createElement("span");
+      sr.className="seg7sr";
+      sr.setAttribute("data-nolang","");
+      sr.textContent=r.v;
+      frag.appendChild(sr);
+      frag.appendChild(buildInlineSVG(r.cells));
+    }
     else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));
     if(r.post)frag.appendChild(document.createTextNode(r.post));
@@ -1083,7 +1155,7 @@ function convertHTML(el){
   if(el.classList&&el.classList.contains("tg"))return;
   var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement; if(!p)return NodeFilter.FILTER_REJECT;
-    if(p.closest("small,.unit,.seg7,script,style"))return NodeFilter.FILTER_REJECT;
+    if(p.closest("small,.unit,.seg7,.seg7sr,script,style"))return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT;
   }});
   var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
@@ -1141,6 +1213,7 @@ function convertSVG(el){
   var startX=X-(anchor==="middle"?total/2:anchor==="end"?total:0);
   var layer=document.createElementNS(NS,"g");
   layer.setAttribute("class","seg7layer");
+  layer.setAttribute("aria-hidden","true");
   layer.setAttribute("data-nolang","");
   layer.setAttribute("pointer-events","none");
   var cx=startX;
@@ -1194,7 +1267,5 @@ scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
-
-<script src="../js/viewport.js"></script>
 </body>
 </html>

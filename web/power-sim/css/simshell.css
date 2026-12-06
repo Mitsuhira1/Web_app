@@ -380,3 +380,235 @@ body.sim-page {
 #simbar button:disabled {
   transform: none !important;
 }
+
+/* ---------- 7セグアクセシブル実テキスト保持 (A06) ---------- */
+.seg7sr {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ---------- キーボードフォーカス可視化 (C01 / A11 / B03) ---------- */
+#simbar button:focus-visible,
+.sim-page #simStage button:focus-visible,
+.sim-page #fpPanel:focus-visible {
+  outline: 2px solid #f5c842 !important;
+  outline-offset: 1px !important;
+}
+
+/* ---------- 記録計データ表ポップオーバー (C04) ---------- */
+.rec-data-btn {
+  font-family: inherit;
+  font-size: 10px !important;
+  font-weight: 700;
+  padding: 1px 7px !important;
+  margin-left: 6px;
+  background: #464c52 !important;
+  color: #e8e6da !important;
+  border: 1px solid #22262a !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rec-data-pop {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 420;
+  width: min(460px, calc(100vw - 24px));
+  max-height: min(360px, calc(100vh - 80px));
+  background: #23272b;
+  color: #e6eae2;
+  border: 2px solid #101214;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  font-family: "Power Panel Maru", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  font-size: 12px;
+}
+.rec-data-pop[hidden] {
+  display: none;
+}
+.rec-data-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #31363c;
+  border-bottom: 1px solid #14171a;
+  font-weight: 700;
+}
+.rec-data-close {
+  background: #4b525a !important;
+  color: #f0eee4 !important;
+  border: 1px solid #16191c !important;
+  padding: 2px 8px !important;
+  font-size: 12px !important;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rec-data-body {
+  overflow: auto;
+  padding: 6px 8px;
+}
+.rec-data-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.rec-data-tbl th,
+.rec-data-tbl td {
+  border: 1px solid #3c4248;
+  padding: 3px 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+.rec-data-tbl th {
+  background: #2d3238;
+  color: #dfe4dc;
+  text-align: center;
+}
+.rec-data-tbl td:first-child {
+  text-align: center;
+  font-family: Consolas, "Courier New", monospace;
+}
+.rec-data-empty {
+  text-align: center !important;
+  color: #aeb6ad;
+  padding: 12px 6px !important;
+}
+
+/* ---------- 狭幅・スマホ表示モード (A07: PC 861px以上は一切影響なし) ---------- */
+#mobModeBtn {
+  display: none;
+}
+@media (max-width: 860px) {
+  #mobModeBtn {
+    display: inline-block;
+  }
+  #simbar {
+    height: auto;
+    min-height: 38px;
+    flex-wrap: wrap;
+    padding: 5px 8px;
+    gap: 6px;
+  }
+  #simbar .sb-left {
+    order: 1;
+  }
+  #simbar .sb-right {
+    order: 2;
+    margin-left: auto;
+  }
+  #simbar .sb-center {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    margin: 0;
+  }
+  #simbar button {
+    min-height: 30px;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  #simbar .sb-badge {
+    display: none;
+  }
+  #simbar .setpop {
+    right: 0;
+    left: auto;
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+  }
+  #simbar .setrow {
+    flex-wrap: wrap;
+  }
+}
+
+/* スマホ拡大（通常サイズ縦積み）モード */
+body.sim-page.sim-mobile #simStage {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  -webkit-overflow-scrolling: touch;
+}
+body.sim-page.sim-mobile #simStage > #app,
+body.sim-page.sim-mobile #simStage > #panel,
+body.sim-page.sim-mobile #simStage > #board {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 100%;
+  transform: none !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+}
+body.sim-page.sim-mobile #hdr,
+body.sim-page.sim-mobile #topbar,
+body.sim-page.sim-mobile #tabs,
+body.sim-page.sim-mobile #tabbar {
+  height: auto !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  padding: 6px 8px !important;
+}
+body.sim-page.sim-mobile #topbar > div {
+  flex-wrap: wrap !important;
+  margin-left: 0 !important;
+  max-width: 100%;
+}
+body.sim-page.sim-mobile #mainTab,
+body.sim-page.sim-mobile #diaTab,
+body.sim-page.sim-mobile #main,
+body.sim-page.sim-mobile #diag,
+body.sim-page.sim-mobile #viewMain,
+body.sim-page.sim-mobile #viewDiagram,
+body.sim-page.sim-mobile #views {
+  height: auto !important;
+  overflow: visible !important;
+}
+body.sim-page.sim-mobile #cols,
+body.sim-page.sim-mobile #main,
+body.sim-page.sim-mobile #mainView,
+body.sim-page.sim-mobile #viewMain,
+body.sim-page.sim-mobile .view .grid {
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+  gap: 8px !important;
+}
+body.sim-page.sim-mobile #desk,
+body.sim-page.sim-mobile #deskRow {
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+  gap: 8px !important;
+}
+body.sim-page.sim-mobile .col,
+body.sim-page.sim-mobile .sect,
+body.sim-page.sim-mobile .panel {
+  width: 100% !important;
+  height: auto !important;
+  flex: none !important;
+}
+body.sim-page.sim-mobile #diaWrap,
+body.sim-page.sim-mobile #diagWrap,
+body.sim-page.sim-mobile #diagbox,
+body.sim-page.sim-mobile #diaSect,
+body.sim-page.sim-mobile #view-diagram .dg {
+  height: 62vh !important;
+  min-height: 280px !important;
+}
+body.sim-page.sim-mobile #simStage button {
+  min-height: 30px;
+}
+

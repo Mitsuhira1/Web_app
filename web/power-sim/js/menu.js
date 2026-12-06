@@ -143,13 +143,15 @@
       catThm: '火力発電 (2)',
       catHyd: '水力・揚水発電 (1)',
       mfDia: '系', mfTrb: '故', mfMp: '通',
-      lampDia: '系統図', lampTrb: 'トラブル対応', lampMp: 'マルチプレイ',
+      lampDia: '系統図', lampTrb: 'トラブル対応', lampMp: 'マルチプレイ対応', lampMpOff: 'マルチ: 非対応 (RBMKのみ)',
+      mpRbmOnly: '※ マルチプレイは RBMK-1000 のみ対応（この号機は非対応）',
+      cardMpNa: '単独のみ',
       ratedOut: '定格電気出力',
       schCap: '系統構成（単線概略）',
       icTitle: '初期条件選択',
       thNo: '番号', thCond: '運転状態', thCat: '区分', thOut: '初期出力',
-      cfgTitle: '起動設定',
-      cfgMode: '運転モード', modeSolo: '単独運転', modeMulti: 'マルチプレイ',
+      cfgTitle: '起動設定', btnResetCfg: '既定に戻す',
+      cfgMode: '運転モード', modeSolo: '単独運転', modeMulti: 'マルチプレイ', modeMultiNa: 'マルチ (非対応)',
       cfgSkin: '盤面スタイル', skinC: 'C 操作盤', skinB: 'B 原作', skinE: 'E DCS',
       cfgScale: '初期倍率', scStop: '停止',
       btnGo: 'この条件で運転開始', btnDia: '系統図から開始',
@@ -157,7 +159,7 @@
       mpName: '名前', mpNamePh: 'プレイヤー名', mpTrans: '接続',
       mpTransFb: 'Firebase', mpTransLoc: 'ローカル（同一ブラウザ）',
       mpCreateT: '部屋を作る', mpPubChk: '公開ルームにする', mpCreateBtn: '部屋を作って起動',
-      mpJoinT: 'コードで参加', mpJoinBtn: '参加して起動',
+      mpJoinT: 'コードで参加', mpCodeLbl: '参加コード（4桁の数字）', mpJoinBtn: '参加して起動',
       mpPubT: '公開ルーム一覧', mpRefresh: '更新',
       mpPubInit: '「更新」で公開中の部屋を取得します。',
       mpPubLoading: '取得中…', mpPubNone: '公開ルームはありません。',
@@ -174,13 +176,15 @@
       catThm: 'THERMAL (2)',
       catHyd: 'HYDRO / PUMPED (1)',
       mfDia: 'D', mfTrb: 'T', mfMp: 'M',
-      lampDia: 'DIAGRAM', lampTrb: 'TROUBLE', lampMp: 'MULTIPLAYER',
+      lampDia: 'DIAGRAM', lampTrb: 'TROUBLE', lampMp: 'MULTIPLAYER OK', lampMpOff: 'MULTI: N/A (RBMK ONLY)',
+      mpRbmOnly: 'Multiplayer is supported on RBMK-1000 only (not supported on this unit).',
+      cardMpNa: 'SOLO ONLY',
       ratedOut: 'RATED ELECTRIC OUTPUT',
       schCap: 'SYSTEM SCHEMATIC (SINGLE-LINE)',
       icTitle: 'INITIAL CONDITION',
       thNo: 'NO.', thCond: 'CONDITION', thCat: 'MODE', thOut: 'INIT OUTPUT',
-      cfgTitle: 'LAUNCH SETTINGS',
-      cfgMode: 'OP MODE', modeSolo: 'SOLO', modeMulti: 'MULTIPLAYER',
+      cfgTitle: 'LAUNCH SETTINGS', btnResetCfg: 'RESET DEFAULTS',
+      cfgMode: 'OP MODE', modeSolo: 'SOLO', modeMulti: 'MULTIPLAYER', modeMultiNa: 'MULTI (N/A)',
       cfgSkin: 'PANEL STYLE', skinC: 'C PANEL', skinB: 'B ORIG', skinE: 'E DCS',
       cfgScale: 'INIT RATE', scStop: 'PAUSE',
       btnGo: 'START SIMULATION', btnDia: 'OPEN DIAGRAM',
@@ -188,7 +192,7 @@
       mpName: 'NAME', mpNamePh: 'Player name', mpTrans: 'LINK',
       mpTransFb: 'Firebase', mpTransLoc: 'Local (Same Browser)',
       mpCreateT: 'CREATE ROOM', mpPubChk: 'Public Room', mpCreateBtn: 'CREATE & LAUNCH',
-      mpJoinT: 'JOIN BY CODE', mpJoinBtn: 'JOIN & LAUNCH',
+      mpJoinT: 'JOIN BY CODE', mpCodeLbl: 'ROOM CODE (4 DIGITS)', mpJoinBtn: 'JOIN & LAUNCH',
       mpPubT: 'PUBLIC ROOMS', mpRefresh: 'REFRESH',
       mpPubInit: 'Click REFRESH to list active public rooms.',
       mpPubLoading: 'Loading...', mpPubNone: 'No public rooms found.',
@@ -330,8 +334,10 @@
       tail;
   }
 
-  /* ---------- state ---------- */
+  /* ---------- state (A09 / A15 / D02 / D03) ---------- */
+  var SESS_KEY = 'pps-menu-state-v1';
   var initLang = 'ja', initPlant = 'rbmk', initSkin = 'c';
+  var savedSess = null;
   try {
     var l0 = localStorage.getItem('pps-lang');
     if (l0 === 'en' || l0 === 'ja') initLang = l0;
@@ -339,22 +345,50 @@
     if (p0 && PLANTS.some(function (x) { return x.id === p0; })) initPlant = p0;
     var s0 = localStorage.getItem('pps-unified-style');
     if (s0 && 'cbe'.indexOf(s0) >= 0) initSkin = s0;
+    savedSess = JSON.parse(sessionStorage.getItem(SESS_KEY) || 'null');
   } catch (e) {}
+
+  function validIcIdx(plantId, idx) {
+    var p = PLANTS.find(function (x) { return x.id === plantId; }) || PLANTS[0];
+    var n = Math.floor(Number(idx));
+    return (isFinite(n) && n >= 0 && n < p.ics.length) ? n : 0;
+  }
+
+  var initPlantIc = (savedSess && savedSess.plantIc && typeof savedSess.plantIc === 'object') ? Object.assign({}, savedSess.plantIc) : {};
+  var initScale = (savedSess && [0, 1, 5, 20].indexOf(Number(savedSess.scale)) >= 0) ? Number(savedSess.scale) : 5;
+  var initRbmkSkin = (savedSess && typeof savedSess.rbmkSkin === 'string' && 'cbe'.indexOf(savedSess.rbmkSkin) >= 0) ? savedSess.rbmkSkin : initSkin;
 
   var state = {
     tab: 'plants',
     lang: initLang,
     plantId: initPlant,
-    icIdx: 0,
+    plantIc: initPlantIc,
+    icIdx: validIcIdx(initPlant, initPlantIc[initPlant]),
     mode: 'solo',
-    skin: initPlant === 'rbmk' ? initSkin : 'c',
-    scale: 5
+    rbmkSkin: initRbmkSkin,
+    scale: initScale,
+    mpErrKey: null,
+    mpErrRaw: '',
+    mpPubKey: 'mpPubInit'
   };
+
+  function persistMenuSession() {
+    try {
+      sessionStorage.setItem(SESS_KEY, JSON.stringify({
+        scale: state.scale,
+        plantIc: state.plantIc,
+        rbmkSkin: state.rbmkSkin
+      }));
+    } catch (e) {}
+  }
 
   function T() { return TXT[state.lang] || TXT.ja; }
   function getPlant() {
     for (var i = 0; i < PLANTS.length; i++) if (PLANTS[i].id === state.plantId) return PLANTS[i];
     return PLANTS[0];
+  }
+  function effectiveSkin(p) {
+    return (p && p.id === 'rbmk') ? state.rbmkSkin : 'c';
   }
   function pName(p) { return state.lang === 'en' ? p.nameEn : p.nameJa; }
   function pSub(p) { return state.lang === 'en' ? p.subEn : p.subJa; }
@@ -365,10 +399,11 @@
     var qs = new URLSearchParams();
     qs.set('ic', ic.id);
     qs.set('scale', String(state.scale));
-    if (p.id === 'rbmk') qs.set('style', state.skin);
+    if (p.id === 'rbmk') qs.set('style', state.rbmkSkin);
     if (startInDiagram) qs.set('view', 'diagram');
     if (p.id === 'rbmk' && state.mode === 'multi') qs.set('mp', '1');
     try { localStorage.setItem('pps-last-plant', p.id); } catch (e) {}
+    persistMenuSession();
     return p.url + '?' + qs.toString();
   }
 
@@ -381,8 +416,12 @@
     $('#tabMp').textContent = t.tabMp;
     $('#tabPlants').classList.toggle('on', state.tab === 'plants');
     $('#tabMp').classList.toggle('on', state.tab === 'mp');
+    $('#tabPlants').setAttribute('aria-selected', state.tab === 'plants' ? 'true' : 'false');
+    $('#tabMp').setAttribute('aria-selected', state.tab === 'mp' ? 'true' : 'false');
     $('#langJa').classList.toggle('on', state.lang === 'ja');
     $('#langEn').classList.toggle('on', state.lang === 'en');
+    $('#langJa').setAttribute('aria-pressed', state.lang === 'ja' ? 'true' : 'false');
+    $('#langEn').setAttribute('aria-pressed', state.lang === 'en' ? 'true' : 'false');
     $('#viewPlants').classList.toggle('act', state.tab === 'plants');
     $('#viewMp').classList.toggle('act', state.tab === 'mp');
   }
@@ -400,8 +439,9 @@
     groups.forEach(function (g) {
       html += '<div class="cat-hd"><span>' + esc(g.label) + '</span></div>';
       PLANTS.filter(function (p) { return p.cat === g.k; }).forEach(function (p) {
-        var sel = p.id === state.plantId ? ' sel' : '';
-        html += '<div class="item' + sel + '" data-id="' + p.id + '" role="button" tabindex="0">' +
+        var isSel = p.id === state.plantId;
+        var sel = isSel ? ' sel' : '';
+        html += '<div class="item' + sel + '" data-id="' + p.id + '" data-fkey="plant:' + p.id + '" role="button" tabindex="0" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
           '<div class="it-top"><span class="it-led"></span><span class="tagplate">' + esc(p.tag) + '</span>' +
           '<span class="it-name">' + esc(pName(p)) + '</span>' +
           '<span class="it-mw"><b>' + esc(p.ratedNum) + '</b><i>' + esc(p.ratedUnit) + '</i></span></div>' +
@@ -409,28 +449,40 @@
           '<span class="mini-f">' +
             '<span class="mf' + (p.features.diagram ? ' on' : '') + '">' + esc(t.mfDia) + '</span>' +
             '<span class="mf' + (p.features.trouble ? ' on' : '') + '">' + esc(t.mfTrb) + '</span>' +
-            '<span class="mf' + (p.features.multi ? ' on' : '') + '">' + esc(t.mfMp) + '</span>' +
+            (p.features.multi
+              ? '<span class="mf on">' + esc(t.mfMp) + '</span>'
+              : '<span class="it-mpnote">' + esc(t.cardMpNa) + '</span>') +
           '</span></div></div>';
       });
     });
     var list = $('#sideList');
     list.innerHTML = html;
     list.querySelectorAll('.item').forEach(function (el) {
-      el.addEventListener('click', function () { selectPlant(el.dataset.id); });
+      el.addEventListener('click', function () { selectPlant(el.dataset.id, 'plant:' + el.dataset.id); });
       el.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectPlant(el.dataset.id); }
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectPlant(el.dataset.id, 'plant:' + el.dataset.id); }
       });
     });
   }
 
-  function selectPlant(id) {
+  function selectPlant(id, focusKey) {
+    // D02: 同じ号機カードを再選択しても IC / 倍率 / スタイルをリセットしない
+    if (id === state.plantId) {
+      if (focusKey) {
+        var same = document.querySelector('[data-fkey="' + focusKey + '"]');
+        if (same) same.focus({ preventScroll: true });
+      }
+      return;
+    }
     state.plantId = id;
-    state.icIdx = 0;
     var p = getPlant();
-    if (p.skins.indexOf(state.skin) < 0) state.skin = 'c';
+    // A09: 切替先の号機に保存済みの有効な IC を復元（未設定なら IC-01 = 0）
+    state.icIdx = validIcIdx(id, state.plantIc[id]);
+    // A15: state.rbmkSkin は上書きしない（PWR等を挟んでも RBMK の B/E を保持）
     if (!p.features.multi) state.mode = 'solo';
     try { localStorage.setItem('pps-last-plant', p.id); } catch (e) {}
-    render();
+    persistMenuSession();
+    render(focusKey || ('plant:' + id));
   }
 
   function renderStation() {
@@ -438,6 +490,7 @@
     var p = getPlant();
     var ic = p.ics[state.icIdx] || p.ics[0];
     var en = state.lang === 'en';
+    var skin = effectiveSkin(p);
     var st = $('#station');
     st.innerHTML =
       '<div class="st-top">' +
@@ -446,7 +499,7 @@
         '<div class="st-lamps">' +
           '<span class="slamp' + (p.features.diagram ? ' on' : '') + '">' + esc(t.lampDia) + '</span>' +
           '<span class="slamp' + (p.features.trouble ? ' on' : '') + '">' + esc(t.lampTrb) + '</span>' +
-          '<span class="slamp' + (p.features.multi ? ' on' : '') + '">' + esc(t.lampMp) + '</span>' +
+          '<span class="slamp' + (p.features.multi ? ' on' : '') + '">' + esc(p.features.multi ? t.lampMp : t.lampMpOff) + '</span>' +
         '</div>' +
       '</div>' +
       '<div class="kpi-bar">' +
@@ -461,11 +514,12 @@
       '</div>' +
       '<div class="deck">' +
         '<div class="dpanel">' +
-          '<div class="dttl">' + esc(t.icTitle) + ' <span class="tagplate">IC</span></div>' +
-          '<table class="ictbl"><thead><tr><th>' + esc(t.thNo) + '</th><th>' + esc(t.thCond) + '</th><th>' + esc(t.thCat) + '</th><th class="r">' + esc(t.thOut) + '</th></tr></thead><tbody>' +
+          '<div class="dttl" id="icDeckTitle">' + esc(t.icTitle) + ' <span class="tagplate">IC</span></div>' +
+          '<table class="ictbl" aria-labelledby="icDeckTitle"><thead><tr><th>' + esc(t.thNo) + '</th><th>' + esc(t.thCond) + '</th><th>' + esc(t.thCat) + '</th><th class="r">' + esc(t.thOut) + '</th></tr></thead><tbody>' +
             p.ics.map(function (item, idx) {
-              return '<tr class="ic-row' + (idx === state.icIdx ? ' on' : '') + '" data-ic="' + idx + '">' +
-                '<td><span class="radio-dot"></span>' + esc(item.tag) + '</td>' +
+              var on = idx === state.icIdx;
+              return '<tr class="ic-row' + (on ? ' on' : '') + '" data-ic="' + idx + '">' +
+                '<td><label class="ic-lbl"><input type="radio" class="ic-radio" name="menuIc" value="' + idx + '" data-fkey="ic:' + idx + '"' + (on ? ' checked' : '') + '><span>' + esc(item.tag) + '</span></label></td>' +
                 '<td>' + esc(en ? item.en : item.ja) + '</td>' +
                 '<td>' + esc(en ? item.stEn : item.stJa) + '</td>' +
                 '<td class="r">' + esc(item.out) + '</td></tr>';
@@ -473,54 +527,94 @@
           '</tbody></table>' +
         '</div>' +
         '<div class="dpanel">' +
-          '<div class="dttl">' + esc(t.cfgTitle) + '</div>' +
+          '<div class="dttl"><span>' + esc(t.cfgTitle) + '</span><button type="button" class="btn-rst" id="btnResetCfg" data-fkey="resetCfg">' + esc(t.btnResetCfg) + '</button></div>' +
           '<div class="cfg-list">' +
             '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgMode) + '</span><div class="cfg-g">' +
-              '<button class="btn' + (state.mode === 'solo' ? ' on' : '') + '" data-mode="solo">' + esc(t.modeSolo) + '</button>' +
-              '<button class="btn' + (state.mode === 'multi' ? ' on' : '') + '" data-mode="multi"' + (p.features.multi ? '' : ' disabled') + '>' + esc(t.modeMulti) + '</button>' +
+              '<button type="button" class="btn' + (state.mode === 'solo' ? ' on' : '') + '" data-mode="solo" data-fkey="mode:solo" aria-pressed="' + (state.mode === 'solo' ? 'true' : 'false') + '">' + esc(t.modeSolo) + '</button>' +
+              '<button type="button" class="btn' + (state.mode === 'multi' ? ' on' : '') + '" data-mode="multi" data-fkey="mode:multi" aria-pressed="' + (state.mode === 'multi' ? 'true' : 'false') + '"' + (p.features.multi ? '' : ' disabled') + '>' + esc(p.features.multi ? t.modeMulti : t.modeMultiNa) + '</button>' +
             '</div></div>' +
+            (p.features.multi ? '' : '<div class="cfg-note">' + esc(t.mpRbmOnly) + '</div>') +
             '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgSkin) + '</span><div class="cfg-g">' +
-              '<button class="btn' + (state.skin === 'c' ? ' on' : '') + '" data-skin="c">' + esc(t.skinC) + '</button>' +
-              '<button class="btn' + (state.skin === 'b' ? ' on' : '') + '" data-skin="b"' + (p.skins.indexOf('b') >= 0 ? '' : ' disabled') + '>' + esc(t.skinB) + '</button>' +
-              '<button class="btn' + (state.skin === 'e' ? ' on' : '') + '" data-skin="e"' + (p.skins.indexOf('e') >= 0 ? '' : ' disabled') + '>' + esc(t.skinE) + '</button>' +
+              '<button type="button" class="btn' + (skin === 'c' ? ' on' : '') + '" data-skin="c" data-fkey="skin:c" aria-pressed="' + (skin === 'c' ? 'true' : 'false') + '">' + esc(t.skinC) + '</button>' +
+              '<button type="button" class="btn' + (skin === 'b' ? ' on' : '') + '" data-skin="b" data-fkey="skin:b" aria-pressed="' + (skin === 'b' ? 'true' : 'false') + '"' + (p.skins.indexOf('b') >= 0 ? '' : ' disabled') + '>' + esc(t.skinB) + '</button>' +
+              '<button type="button" class="btn' + (skin === 'e' ? ' on' : '') + '" data-skin="e" data-fkey="skin:e" aria-pressed="' + (skin === 'e' ? 'true' : 'false') + '"' + (p.skins.indexOf('e') >= 0 ? '' : ' disabled') + '>' + esc(t.skinE) + '</button>' +
             '</div></div>' +
-            '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgScale) + '</span><div class="cfg-g">' +
+            '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgScale) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgScale) + '">' +
               [0, 1, 5, 20].map(function (sc) {
-                return '<button class="btn' + (state.scale === sc ? ' on' : '') + '" data-scale="' + sc + '">' + esc(sc === 0 ? t.scStop : '×' + sc) + '</button>';
+                var on = state.scale === sc;
+                return '<button type="button" class="btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-scale="' + sc + '" data-fkey="scale:' + sc + '">' + esc(sc === 0 ? t.scStop : '×' + sc) + '</button>';
               }).join('') +
             '</div></div>' +
           '</div>' +
           '<div class="launch-bar">' +
-            '<button class="btn-go" id="btnLaunchMain"><span class="go-led"></span>' + esc(t.btnGo) + '</button>' +
-            '<button class="btn-dg" id="btnLaunchDia">' + esc(t.btnDia) + '</button>' +
+            '<button type="button" class="btn-go" id="btnLaunchMain" data-fkey="launchMain"><span class="go-led"></span>' + esc(t.btnGo) + '</button>' +
+            '<button type="button" class="btn-dg" id="btnLaunchDia" data-fkey="launchDia">' + esc(t.btnDia) + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
 
-    st.querySelectorAll('[data-ic]').forEach(function (r) {
-      r.addEventListener('click', function () { state.icIdx = +r.dataset.ic; render(); });
+    // A02: IC ラジオ入力と行クリックの両方で選択・フォーカス維持
+    function pickIc(idx) {
+      state.icIdx = validIcIdx(state.plantId, idx);
+      state.plantIc[state.plantId] = state.icIdx;
+      persistMenuSession();
+      render('ic:' + state.icIdx);
+    }
+    st.querySelectorAll('.ic-radio').forEach(function (inp) {
+      inp.addEventListener('change', function () { pickIc(+inp.value); });
     });
+    st.querySelectorAll('tr[data-ic]').forEach(function (r) {
+      r.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.classList && ev.target.classList.contains('ic-radio')) return;
+        pickIc(+r.dataset.ic);
+      });
+    });
+
     st.querySelectorAll('[data-mode]').forEach(function (b) {
-      b.addEventListener('click', function () { if (!b.disabled) { state.mode = b.dataset.mode; render(); } });
+      b.addEventListener('click', function () {
+        if (!b.disabled) {
+          state.mode = b.dataset.mode;
+          render('mode:' + state.mode);
+        }
+      });
     });
     st.querySelectorAll('[data-skin]').forEach(function (b) {
       b.addEventListener('click', function () {
         if (!b.disabled) {
-          state.skin = b.dataset.skin;
-          try { localStorage.setItem('pps-unified-style', state.skin); } catch (e) {}
-          render();
+          if (state.plantId === 'rbmk') {
+            state.rbmkSkin = b.dataset.skin;
+            try { localStorage.setItem('pps-unified-style', state.rbmkSkin); } catch (e) {}
+            persistMenuSession();
+          }
+          render('skin:' + b.dataset.skin);
         }
       });
     });
     st.querySelectorAll('[data-scale]').forEach(function (b) {
-      b.addEventListener('click', function () { state.scale = +b.dataset.scale; render(); });
+      b.addEventListener('click', function () {
+        state.scale = +b.dataset.scale;
+        persistMenuSession();
+        render('scale:' + state.scale);
+      });
+    });
+    $('#btnResetCfg').addEventListener('click', function () {
+      state.icIdx = 0;
+      state.plantIc[state.plantId] = 0;
+      state.scale = 5;
+      state.mode = 'solo';
+      if (state.plantId === 'rbmk') {
+        state.rbmkSkin = 'c';
+        try { localStorage.setItem('pps-unified-style', 'c'); } catch (e) {}
+      }
+      persistMenuSession();
+      render('resetCfg');
     });
     $('#btnLaunchMain').addEventListener('click', function () { location.href = buildLaunchURL(false); });
     $('#btnLaunchDia').addEventListener('click', function () { location.href = buildLaunchURL(true); });
 
     var modeStr = state.mode === 'multi' ? t.modeMulti : t.modeSolo;
     var icLabel = en ? ic.en : ic.ja;
-    $('#footText').textContent = p.tag + ' ' + pName(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + ' / ' + state.skin.toUpperCase() + ' / ' + (state.scale === 0 ? t.scStop : '×' + state.scale);
+    $('#footText').textContent = p.tag + ' ' + pName(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + ' / ' + skin.toUpperCase() + ' / ' + (state.scale === 0 ? t.scStop : '×' + state.scale);
   }
 
   /* ---------- Multiplayer Lobby Tab ---------- */
@@ -551,6 +645,21 @@
     return fbSdk;
   }
 
+  function renderMpError() {
+    var t = T();
+    var msg = '';
+    if (state.mpErrKey && t[state.mpErrKey]) msg = t[state.mpErrKey];
+    else if (state.mpErrRaw) msg = state.mpErrRaw;
+    $('#mpErr').textContent = msg;
+    $('#mpCodeIn').setAttribute('aria-invalid', state.mpErrKey === 'mpCodeErr' ? 'true' : 'false');
+  }
+
+  function setMpError(key, raw) {
+    state.mpErrKey = key || null;
+    state.mpErrRaw = raw || '';
+    renderMpError();
+  }
+
   function renderMpTexts() {
     var t = T();
     $('#mpTitle').textContent = t.mpTitle;
@@ -564,15 +673,28 @@
     $('#mpPubChkLbl').textContent = t.mpPubChk;
     $('#mpCreateGo').textContent = t.mpCreateBtn;
     $('#mpJoinT').textContent = t.mpJoinT;
+    var cl = $('#mpCodeLbl'); if (cl) cl.textContent = t.mpCodeLbl;
     $('#mpJoinGo').textContent = t.mpJoinBtn;
     $('#mpPubT').textContent = t.mpPubT;
     $('#mpPubRefresh').textContent = t.mpRefresh;
+    var pubBox = $('#mpPubList');
+    if (pubBox && state.mpPubKey && t[state.mpPubKey]) {
+      pubBox.innerHTML = '<div class="mp-empty">' + esc(t[state.mpPubKey]) + '</div>';
+    }
+    // D03: 言語切替時に既存エラーも新しい言語で即再描画する
+    renderMpError();
   }
 
   function saveMpName() {
     var nm = safeName($('#mpNameIn').value, 'プレイヤー');
     try { localStorage.setItem('pps-mp-name', nm); } catch (e) {}
     return nm;
+  }
+
+  function normalizeRoomCode(raw) {
+    return String(raw || '').replace(/[０-９]/g, function (ch) {
+      return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+    }).trim();
   }
 
   function launchMp(action, code) {
@@ -591,7 +713,8 @@
   async function refreshPublicRooms() {
     var t = T();
     var box = $('#mpPubList');
-    $('#mpErr').textContent = '';
+    setMpError(null, '');
+    state.mpPubKey = 'mpPubLoading';
     box.innerHTML = '<div class="mp-empty">' + esc(t.mpPubLoading) + '</div>';
     var trans = $('#mpTransSel').value;
     try {
@@ -621,9 +744,11 @@
       }
       rooms.sort(function (a, b) { return a.code < b.code ? -1 : 1; });
       if (!rooms.length) {
+        state.mpPubKey = 'mpPubNone';
         box.innerHTML = '<div class="mp-empty">' + esc(t.mpPubNone) + '</div>';
         return;
       }
+      state.mpPubKey = null;
       box.innerHTML = '';
       rooms.forEach(function (r) {
         var div = document.createElement('div');
@@ -634,16 +759,26 @@
         box.appendChild(div);
       });
     } catch (e) {
+      state.mpPubKey = null;
       box.innerHTML = '<div class="mp-empty">' + esc((e && e.message) || String(e)) + '</div>';
     }
   }
 
-  function render() {
+  function render(explicitFocusKey) {
+    // A03: 再描画前に現在フォーカス中のキーを記録し、描画後に復元する
+    var prevKey = explicitFocusKey;
+    if (!prevKey && document.activeElement && document.activeElement.getAttribute) {
+      prevKey = document.activeElement.getAttribute('data-fkey');
+    }
     renderHeader();
     renderSidebar();
     renderStation();
     renderMpTexts();
     if (window.PPSeg && window.PPSeg.apply) window.PPSeg.apply();
+    if (prevKey) {
+      var target = document.querySelector('[data-fkey="' + prevKey + '"]');
+      if (target && !target.disabled) target.focus({ preventScroll: true });
+    }
   }
 
   function init() {
@@ -666,22 +801,29 @@
 
     $('#mpCreateGo').addEventListener('click', function () { launchMp('create', ''); });
     $('#mpJoinGo').addEventListener('click', function () {
-      var c = ($('#mpCodeIn').value || '').trim();
-      if (!/^\d{4}$/.test(c)) { $('#mpErr').textContent = T().mpCodeErr; return; }
-      $('#mpErr').textContent = '';
+      var c = normalizeRoomCode($('#mpCodeIn').value);
+      if (!/^\d{4}$/.test(c)) { setMpError('mpCodeErr', ''); return; }
+      setMpError(null, '');
       launchMp('join', c);
+    });
+    $('#mpCodeIn').addEventListener('input', function () {
+      var el = $('#mpCodeIn');
+      var norm = normalizeRoomCode(el.value);
+      if (el.value !== norm) el.value = norm;
+      if (state.mpErrKey === 'mpCodeErr') setMpError(null, '');
     });
     $('#mpCodeIn').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('#mpJoinGo').click(); });
     $('#mpPubRefresh').addEventListener('click', refreshPublicRooms);
 
-    document.addEventListener('keydown', function (ev) {
+    // A04: 上下キーでの号機切替は設備一覧 (#sideList) にフォーカスがある時だけに限定
+    $('#sideList').addEventListener('keydown', function (ev) {
       if (state.tab !== 'plants') return;
-      if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
         ev.preventDefault();
         var idx = PLANTS.findIndex(function (p) { return p.id === state.plantId; });
         var next = (idx + (ev.key === 'ArrowDown' ? 1 : -1) + PLANTS.length) % PLANTS.length;
-        selectPlant(PLANTS[next].id);
+        var nextId = PLANTS[next].id;
+        selectPlant(nextId, 'plant:' + nextId);
       }
     });
 

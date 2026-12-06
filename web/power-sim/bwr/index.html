@@ -2,6 +2,7 @@
 <html lang="ja" class="sim-root">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BWR-5 制御盤</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
@@ -458,7 +459,7 @@
         <g><rect class="dbox" x="486" y="156" width="150" height="52"/><text class="dtag" x="496" y="174">PI-201</text><text class="dval" id="dvPress" x="496" y="196">7.07 MPa</text></g>
         <g><rect class="dbox" x="120" y="180" width="150" height="52"/><text class="dtag" x="130" y="198">FI-301</text><text class="dval" id="dvFlow" x="130" y="220">100.0 %</text></g>
         <g><rect class="dbox" x="120" y="240" width="150" height="52"/><text class="dtag" x="130" y="258">QI-402</text><text class="dval" id="dvVoid" x="130" y="280">36.9 %</text></g>
-        <g><rect class="dbox" x="486" y="252" width="150" height="52"/><text class="dtag" x="496" y="270">LI-210</text><text class="dval" id="dvLevel" x="496" y="292">+0 mm</text></g>
+        <g><rect class="dbox" x="486" y="252" width="150" height="52"/><text class="dtag" x="496" y="270">LI-210</text><text class="dval" id="dvLevel" x="496" y="292">0 mm</text></g>
         <g><rect class="dbox" x="1058" y="86" width="160" height="52"/><text class="dtag" x="1068" y="104">EI-601</text><text class="dval" id="dvMwe" x="1068" y="126">1,098 MWe</text></g>
         <g><rect class="dbox" x="1058" y="300" width="160" height="52"/><text class="dtag" x="1068" y="318">FI-210</text><text class="dval" id="dvFeed" x="1068" y="340">6,430 t/h</text></g>
         <g><rect class="dbox" x="1058" y="420" width="160" height="52"/><text class="dtag" x="1068" y="438">TI-701</text><text class="dval" id="dvSteam" x="1068" y="460">287 ℃</text></g>
@@ -468,6 +469,7 @@
 </div>
 </main>
 
+<script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-bwr.js"></script>
 <script>
 "use strict";
@@ -508,6 +510,10 @@ let currentIc = "rated";
 let rate = 5;
 let coverOpen = false;
 let ack = false;
+let buzzerSilenced = false;
+let isDiag = false;
+let recData = null;
+let readyForUrl = false;
 let lampTest = 0;
 let prevAlarmKey = "";
 let savedRecircCmd = 1.0;
@@ -540,7 +546,7 @@ const STRIPS = [
   { id: "ni", tag: "71-03", lab: "APRM出力",   unit: "%",   min: 0,     max: 130,  get: s => s.powerFrac * 100,    f: v => fmt(v, 1), rz: [[118, 130]], rl: [118] },
   { id: "ei", tag: "71-05", lab: "電気出力",   unit: "MWe", min: 0,     max: 1300, get: s => s.electricMW,         f: v => fmt(v),    rz: [] },
   { id: "pi", tag: "72-11", lab: "原子炉圧力", unit: "MPa", min: 0,     max: 9,    get: s => s.pressureMPa,        f: v => fmt(v, 2), rz: [[7.85, 9]],  rl: [7.85] },
-  { id: "li", tag: "72-14", lab: "原子炉水位", unit: "mm",  min: -1200, max: 1200, get: s => s.waterLevelM * 1000, f: v => { const r = Math.round(v) || 0; return (r >= 0 ? "+" : "") + fmt(r); }, rz: [[-1200, -800], [800, 1200]], rl: [-800, 800] },
+  { id: "li", tag: "72-14", lab: "原子炉水位", unit: "mm",  min: -1200, max: 1200, get: s => s.waterLevelM * 1000, f: v => { const r = Math.round(v) || 0; return (r > 0 ? "+" : "") + fmt(r); }, rz: [[-1200, -800], [800, 1200]], rl: [-800, 800] },
   { id: "fi", tag: "73-11", lab: "炉心流量",   unit: "%",   min: 0,     max: 130,  get: s => s.flowFrac * 100,     f: v => fmt(v, 1), rz: [[0, 45]],    rl: [45] },
   { id: "fw", tag: "73-15", lab: "給水流量",   unit: "t/h", min: 0,     max: 7000, get: s => s.feedFlowKgS * 3.6,  f: v => fmt(v),    rz: [] },
   { id: "ti", tag: "74-08", lab: "冷却材温度", unit: "℃",   min: 0,     max: 350,  get: s => s.coolantTempC,       f: v => fmt(v),    rz: [[294, 350]], rl: [294] }
@@ -648,7 +654,7 @@ drawGaugeOff($("gB"));
 function recordHist(st) {
   if (lastRecT < 0 || st.t - lastRecT >= 1.0) {
     lastRecT = st.t;
-    hist.push([st.powerFrac * 100, st.pressureMPa]);
+    hist.push([st.t, st.powerFrac * 100, st.pressureMPa]);
     if (hist.length > 220) hist.shift();
   }
 }
@@ -658,6 +664,7 @@ function drawRec() {
   ctx.strokeStyle = "rgba(120,110,80,.35)"; ctx.lineWidth = 1;
   for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, H * i / 4); ctx.lineTo(W, H * i / 4); ctx.stroke(); }
   for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(W * i / 8, 0); ctx.lineTo(W * i / 8, H); ctx.stroke(); }
+  if (recData) recData.update();
   if (!hist.length) return;
   const plot = (idx, max, col) => {
     ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = 1.6;
@@ -672,8 +679,8 @@ function drawRec() {
     }
     ctx.stroke();
   };
-  plot(0, 130, "#c22e14");
-  plot(1, 9, "#274b8f");
+  plot(1, 130, "#c22e14");
+  plot(2, 9, "#274b8f");
 }
 
 /* ---------- helpers for engine state ---------- */
@@ -694,6 +701,10 @@ function stateLabel(st) {
   if (st.powerFrac < 0.02) return "待機中";
   return "運転中";
 }
+function syncUrl() {
+  if (!readyForUrl || !window.PPSShell) return;
+  window.PPSShell.replaceURL({ ic: currentIc, scale: rate, view: isDiag ? "diagram" : null });
+}
 
 /* ---------- initial condition management ---------- */
 function initSim(icId) {
@@ -703,6 +714,7 @@ function initSim(icId) {
   hist = [];
   lastRecT = -1;
   ack = false;
+  buzzerSilenced = false;
   lampTest = 0;
   prevAlarmKey = "";
   coverOpen = false;
@@ -711,7 +723,9 @@ function initSim(icId) {
   manualFeedValve = clamp(st.feedFlowFrac / 1.06, 0, 1);
   recordHist(st);
   document.querySelectorAll("#icBtns [data-ic]").forEach(b => b.classList.toggle("on", b.dataset.ic === currentIc));
+  syncUrl();
   refresh();
+  if (recData) recData.update(true);
 }
 
 /* ---------- UI refresh ---------- */
@@ -774,7 +788,10 @@ function refresh() {
   const activeKey = ANN.filter(([k, , , av]) => av && annNow[k]).map(([k]) => k).join(",");
   if (activeKey && activeKey !== prevAlarmKey) {
     const prevSet = new Set(prevAlarmKey ? prevAlarmKey.split(",") : []);
-    if (activeKey.split(",").some(k => !prevSet.has(k))) ack = false;
+    if (activeKey.split(",").some(k => !prevSet.has(k))) {
+      ack = false;
+      buzzerSilenced = false;
+    }
   }
   prevAlarmKey = activeKey;
   ANN.forEach(([k, , sev, avail]) => {
@@ -783,6 +800,8 @@ function refresh() {
     const on = annNow[k] || lampTest > 0;
     e.className = "atile" + (on ? (sev === "t" ? " trip" : " caution") : "") + ((on && ack && lampTest === 0) ? " ack" : "");
   });
+  $("buzzerBtn").classList.toggle("sel", buzzerSilenced);
+  $("buzzerBtn").setAttribute("aria-pressed", buzzerSilenced ? "true" : "false");
 
   /* recirculation (synchronized 2-loop lumped model in engine) */
   const rcRunning = !st.pumpTripped && st.recircPumpSpeed > 0.01;
@@ -845,7 +864,7 @@ function refresh() {
   setText("dvPress", fmt(st.pressureMPa, 2) + " MPa");
   setText("dvFlow", fmt(st.flowFrac * 100, 1) + " %");
   setText("dvVoid", fmt(st.voidFrac * 100, 1) + " %");
-  setText("dvLevel", (levelMm >= 0 ? "+" : "") + fmt(levelMm, 0) + " mm");
+  setText("dvLevel", (levelMm > 0 ? "+" : "") + fmt(levelMm, 0) + " mm");
   setText("dvMwe", fmt(st.electricMW) + " MWe");
   setText("dvFeed", fmt(st.feedFlowKgS * 3.6) + " t/h");
   setText("dvSteam", fmt(st.coolantTempC, 0) + " ℃");
@@ -944,19 +963,20 @@ $("coverBtn").onclick = () => {
   $("scramCover").classList.toggle("open", coverOpen);
   refresh();
 };
-$("scramBtn").onclick = () => { sim.scram(); ack = false; refresh(); };
+$("scramBtn").onclick = () => { sim.scram(); ack = false; buzzerSilenced = false; refresh(); };
 $("scramResetBtn").onclick = () => {
   const st = sim.getState();
   if (st.scramActive && st.powerFrac < 0.20 && st.pressureMPa <= 7.85) {
     sim.resetScram();
     ack = true;
+    buzzerSilenced = true;
     refresh();
   }
 };
-$("ackBtn").onclick = () => { ack = true; refresh(); };
-$("buzzerBtn").onclick = () => { ack = true; refresh(); };
+$("ackBtn").onclick = () => { ack = true; buzzerSilenced = true; refresh(); };
+$("buzzerBtn").onclick = () => { buzzerSilenced = true; refresh(); };
 $("lampTestBtn").onclick = () => { lampTest = 12; refresh(); };
-document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.onclick = () => { rate = +b.dataset.rate; refresh(); });
+document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.onclick = () => { rate = +b.dataset.rate; syncUrl(); refresh(); });
 
 /* plant & initial condition settings */
 const PLANT_URLS = { rbmk: "../rbmk.html", pwr: "../pwr/", bwr: "../bwr/", steam: "../steam/", gtcc: "../gtcc/", hydro: "../hydro/" };
@@ -965,7 +985,9 @@ if ($("menuBtn")) $("menuBtn").addEventListener("click", () => { location.href =
 document.querySelectorAll("#plantBtns [data-plant]").forEach(b => {
   b.addEventListener("click", () => {
     const p = b.dataset.plant;
-    if (p && p !== "bwr" && PLANT_URLS[p]) location.href = PLANT_URLS[p];
+    if (p && p !== "bwr" && PLANT_URLS[p]) {
+      location.href = window.PPSShell ? window.PPSShell.plantHref(PLANT_URLS[p], rate) : PLANT_URLS[p];
+    }
   });
 });
 $("icBtns").innerHTML = Object.keys(BWR.INITIAL_CONDITIONS).map(id => {
@@ -976,23 +998,45 @@ document.querySelectorAll("#icBtns [data-ic]").forEach(b => {
   b.addEventListener("click", () => initSim(b.dataset.ic));
 });
 
-function showTab(diag) {
+function showTab(diag, updateUrl) {
+  isDiag = !!diag;
   $("mainView").style.display = diag ? "none" : "flex";
   $("deskRow").style.display = diag ? "none" : "flex";
   $("diagView").style.display = diag ? "flex" : "none";
   $("tabMain").classList.toggle("sel", !diag);
   $("tabDiag").classList.toggle("sel", diag);
+  if (window.PPSShell) {
+    window.PPSShell.syncTabs([
+      { btn: $("tabMain"), active: !diag, panelId: "mainView" },
+      { btn: $("tabDiag"), active: diag, panelId: "diagView" }
+    ]);
+  }
+  if (updateUrl !== false) syncUrl();
 }
 $("tabMain").onclick = () => showTab(false);
 $("tabDiag").onclick = () => showTab(true);
 
 /* ---------- main loop ---------- */
+if (window.PPSShell) {
+  recData = window.PPSShell.attachRecData({
+    canvasId: "recChart",
+    headerEl: document.querySelector("#recSect .secthead"),
+    titleJa: "BWR-5 記録計 履歴データ",
+    titleEn: "BWR-5 RECORDER HISTORY",
+    cols: [
+      { labelJa: "APRM出力", labelEn: "APRM", unit: "%" },
+      { labelJa: "原子炉圧力", labelEn: "PRESS", unit: "MPa" }
+    ],
+    getRows: () => hist.map(h => [h[0], h[1].toFixed(1), h[2].toFixed(2)])
+  });
+}
 const _qs = new URLSearchParams(location.search);
 const _ic = _qs.get("ic");
 const _sc = _qs.get("scale");
 if (_sc !== null && !isNaN(Number(_sc))) rate = Number(_sc);
 initSim((_ic && BWR.INITIAL_CONDITIONS && BWR.INITIAL_CONDITIONS[_ic]) ? _ic : "rated");
-if (location.hash === "#diagram" || _qs.get("view") === "diagram") showTab(true);
+showTab(location.hash === "#diagram" || _qs.get("view") === "diagram", false);
+readyForUrl = true;
 let last = performance.now(), uiCnt = 0;
 function loop(now) {
   const real = Math.min(0.25, (now - last) / 1000); last = now;
@@ -1035,7 +1079,7 @@ const I18N_RE=[[/^熱出力 ([\d.,]+) %$/,"THERMAL OUTPUT $1 %"],[/^定格 ([\d.
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
-const _orig=new WeakMap(), _self=new WeakMap();
+const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}
 function _render(orig){
   const core=_norm(orig); if(!core) return orig;
@@ -1050,8 +1094,25 @@ function _trNode(n){
   const out=_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
+function _trAttrs(el){
+  if(!el||el.nodeType!==1) return;
+  if(el.closest&&el.closest("[data-nolang]")) return;
+  let rec=_attrOrig.get(el);
+  for(const attr of ["title","aria-label"]){
+    const cur=el.getAttribute(attr);
+    if(cur==null) continue;
+    if(!rec){ rec={}; _attrOrig.set(el,rec); }
+    if(!(attr in rec)) rec[attr]=cur;
+    const out=_render(rec[attr]);
+    if(out!==cur) el.setAttribute(attr,out);
+  }
+}
 function _walk(root){
   if(!root) return;
+  if(root.nodeType===1){
+    _trAttrs(root);
+    root.querySelectorAll("[title],[aria-label]").forEach(_trAttrs);
+  }
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
     const p=n.parentElement; if(!p) return NodeFilter.FILTER_REJECT;
     if(p.tagName==="SCRIPT"||p.tagName==="STYLE") return NodeFilter.FILTER_REJECT;
@@ -1264,7 +1325,14 @@ function convertTextNode(node){
   var frag=document.createDocumentFragment();
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
-    if(r.seg&&r.convert) frag.appendChild(buildInlineSVG(r.cells));
+    if(r.seg&&r.convert){
+      var sr=document.createElement("span");
+      sr.className="seg7sr";
+      sr.setAttribute("data-nolang","");
+      sr.textContent=r.v;
+      frag.appendChild(sr);
+      frag.appendChild(buildInlineSVG(r.cells));
+    }
     else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));
     if(r.post)frag.appendChild(document.createTextNode(r.post));
@@ -1275,7 +1343,7 @@ function convertHTML(el){
   if(el.classList&&el.classList.contains("tg"))return;
   var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement; if(!p)return NodeFilter.FILTER_REJECT;
-    if(p.closest("small,.unit,.seg7,script,style"))return NodeFilter.FILTER_REJECT;
+    if(p.closest("small,.unit,.seg7,.seg7sr,script,style"))return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT;
   }});
   var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
@@ -1333,6 +1401,7 @@ function convertSVG(el){
   var startX=X-(anchor==="middle"?total/2:anchor==="end"?total:0);
   var layer=document.createElementNS(NS,"g");
   layer.setAttribute("class","seg7layer");
+  layer.setAttribute("aria-hidden","true");
   layer.setAttribute("data-nolang","");
   layer.setAttribute("pointer-events","none");
   var cx=startX;
@@ -1386,7 +1455,5 @@ scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
-
-<script src="../js/viewport.js"></script>
 </body>
 </html>

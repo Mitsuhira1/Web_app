@@ -55,6 +55,34 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-06 / Antigravity / 発電所シミュレータ(`web/power-sim/`)第5回検証統合版の全29件(D01–D04・C01–C05・B01–B04・A01–A16)一括修正
+- **第5回新発見(D01–D04)**:
+  - `D01`(`js/app.js`): RBMK 系統図の設備詳細パネル(`#fpPanel`)を `render()` ごとに数値セル(`#fpVal*`)だけ差分更新する `updateFP(s)` を追加し、系統図のライブ値と常時一致しつつ操作ボタンのフォーカスを維持。
+  - `D02`(`js/menu.js`): 選択中号機カードの再クリック時に `icIdx`/倍率/スタイルを初期化せずそのまま維持。
+  - `D03`(`js/menu.js`): マルチプレイロビーのエラー・公開ルーム案内文をキー(`mpErrKey`/`mpPubKey`)で保持し、言語切替時に入力値保持のまま即座に切替言語へ再描画。
+  - `D04`(`js/app.js`・`rbmk.html`・`{bwr,steam,hydro}/index.html`): 丸め結果が 0 になる水位・指令差から `-0`/`+0`/`+-0` 符号を除去し無符号の `0` 表示へ統一。
+- **第4回(C01–C05)**:
+  - `C01`(`rbmk.html`・`js/app.js`): `#fpPanel` に `role="dialog"`・開時フォーカス移動・パネル内 Tab トラップ・`Escape` 閉鎖＋起動元設備ボタンへのフォーカス復帰・`#fpClose` の `aria-label="設備詳細を閉じる"` を実装。
+  - `C02`(`rbmk.html`・`js/app.js`・`js/i18n.js`): `DS-1`〜`DS-4` に `data-eq-label` を付与し、`DS-1（DS-1〜4 共通値）`／`DS-1 (DS-1–4 Shared)` と押した号機＋共通値である旨を明示。
+  - `C03`(`js/app.js`・`js/i18n.js`): RBMK 設備詳細の蒸気流量行を `蒸気流量`(`STEAM FLOW`)へ分離し、プラント切替の `汽力`(`STEAM`)との誤訳衝突を解消(あわせて RBMK `トラブル` タブの `TROUBLE` 訳を追加)。
+  - `C04`(`js/viewport.js`・`css/simshell.css`・`{pwr,bwr,steam,gtcc,hydro}/index.html`): 5 単独プラントの記録計 canvas に `role="img"`・`aria-label`・`aria-describedby` と、時刻・系列・値・単位を表示する `[データ]` ポップオーバー表(空時は `記録なし`、`aria-live` なし、`Escape` 閉鎖・フォーカス復帰、言語切替即時同期)を実装。
+  - `C05`(`steam/index.html`・`hydro/index.html`): 汽力・水力の設定ポップアップで初期条件選択時にポップアップを閉じないよう統一(全 5 プラントで開いたままクリックした IC ボタンにフォーカス維持)。
+- **第3回(B01–B04)**:
+  - `B01`(`js/viewport.js`・`js/app.js`・`{pwr,bwr,steam,gtcc,hydro}/index.html`): 全 6 プラントの設定からの号機切替で `PPSShell.plantHref` により現在の模擬速度(`scale=0` 停止含む)を引き継ぎ。
+  - `B02`/`A10`(`js/viewport.js`・`js/app.js`・`{pwr,bwr,steam,gtcc,hydro}/index.html`): IC・模擬速度・主盤面↔系統図タブ切替を `history.replaceState` で URL クエリへ同期し、再読込時に現在状態を維持。
+  - `B03`(`js/viewport.js`・`js/app.js`・`{pwr,bwr,steam,gtcc,hydro}/index.html`): 全 6 プラントの模擬速度ボタングループへ `role="radiogroup"`/`role="radio"`/`aria-checked`、主盤面↔系統図タブへ `role="tablist"`/`role="tab"`/`aria-selected` を同期。
+  - `B04`(`js/i18n.js`・`{pwr,bwr,steam,gtcc,hydro}/index.html`): i18n ウォーカーに `title`/`aria-label` 属性翻訳(`_attrOrig` WeakMap)を追加し、英語モードで `#menuBtn` の `title="MENU"` 等を往復翻訳。
+- **第1〜2回(A01–A16)**:
+  - `A01`/`A14`(`hydro/index.html`): 水力 `初期状態` ボタンで現在の模擬速度(`停止`/`×20` 等)を維持し、全履歴消去を行う `#recBtn` を `トレンド消去`(`CLEAR TREND`)へ改称。
+  - `A02`/`A03`/`A04`/`A09`/`A12`/`A13`/`A15`(`index.html`・`css/menu.css`・`js/menu.js`): メニュー IC 表のネイティブラジオ化、再描画後のフォーカス復元(`data-fkey`)と ARIA 状態、上下キー号機切替の `#sideList` 限定、`sessionStorage`(`pps-menu-state-v1`)による号機別 IC/倍率/RBMK スキン保持＋`既定に戻す` ボタン、ロビーの可視 `<label>`/`aria-describedby`/`role="alert"`＋全角数字自動半角化、非 RBMK マルチ非対応のテキスト明示、RBMK スキン(`state.rbmkSkin`)独立保持を実装。
+  - `A05`(`js/app.js`・`{pwr,bwr,steam,gtcc,hydro}/index.html`): 全 6 プラントで `ブザー止` を警報確認(`acked`/`unacked`)から分離し、消音後も未確認警報点滅を維持(新規警報発生でブザー復帰、`確認` で点滅停止)。
+  - `A06`(`js/seg.js`・`css/seg.css`・`css/simshell.css`・`{pwr,bwr,steam,gtcc,hydro}/index.html`): インライン 7 セグ SVG の直前に視覚隠しテキスト `<span class="seg7sr" data-nolang="">` を併置し、SVG オーバーレイ `seg7layer` に `aria-hidden="true"` を付与してアクセシビリティツリー・コピーで実数値を保持。
+  - `A07`(`rbmk.html`・`{pwr,bwr,steam,gtcc,hydro}/index.html`・`css/simshell.css`・`css/menu.css`・`js/viewport.js`): 全 6 プラントへ `<meta name="viewport">` 追加、860px 以下で縦積み通常サイズ(`sim-mobile`)＋`[全体盤面]`/`[拡大表示]` ワンタップ切替を実装(PC 861px 以上は従来フィット維持)。
+  - `A08`(`steam/index.html`・`gtcc/index.html`): 上部帯の号機コードをメニューと統一(`THR-01`→`THM-01`、`THR-02`→`THM-02`)。
+  - `A11`(`js/viewport.js`): 全 5 プラント設定ポップアップ＋RBMK 設定ドロワーへ `aria-expanded`/`aria-controls`/`Escape` 閉鎖＋フォーカス復帰を実装。
+  - `A16`(`css/font.css`): `@font-face` を `font-display: swap` へ変更。
+- **検証**: 全 15 JS＋全 7 HTML インラインスクリプトの構文検査・1ファイル1ドット規則・既存 Node 物理テスト 7 本すべて PASS。Playwright + Chrome で全 29 項目(D01–D04・C01–C05・B01–B04・A01–A16)の自動検証 29/29 PASS(ブラウザコンソール/ページエラー 0)、デスクトップ(1920×1080 / 1363×936)およびモバイル(390×844 / 800×360)の全スクリーンショットを目視確認。
+
 ### 2026-12-06 / Antigravity / 発電所シミュレータ(`web/power-sim/`)の7セグ縦棒修正・全画面自動フィット・時間倍率の盤外化・全6プラント完全コールドスタート・立体感＆押下フィードバック強化
 - **7セグ縦棒比率の修正**(`js/seg.js`・`{pwr,bwr,steam,gtcc,hydro}/index.html`): 10×18 セルに対し線幅 1.9・縦棒長 7.10(直胴部 5.20、従来の約 2.8 倍)・45°マイター角隙間約 0.62 へ刷新し、縦棒が点に見える問題を全 6 プラント＋メニュー画面で解消。
 - **画面余白の解消＆盤外シミュレータ帯**(`css/simshell.css`・`js/viewport.js`・`rbmk.html`・`{pwr,bwr,steam,gtcc,hydro}/index.html`・`css/base.css`・`js/app.js`・`js/multiplayer.js`・`js/i18n.js`):

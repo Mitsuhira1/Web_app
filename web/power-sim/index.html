@@ -15,16 +15,18 @@
   <header id="hdr">
     <div class="ttl" id="hdrTitle">発電所運転シミュレータ 教官卓</div>
     <span class="tagplate">IST-01</span>
-    <nav class="htabs" aria-label="メニュー切替">
-      <button class="htab on" id="tabPlants">号機選択・起動</button>
-      <button class="htab" id="tabMp">マルチプレイロビー</button>
+    <nav class="htabs" role="tablist" aria-label="メニュー切替">
+      <button class="htab on" id="tabPlants" role="tab" aria-selected="true" aria-controls="viewPlants">号機選択・起動</button>
+      <button class="htab" id="tabMp" role="tab" aria-selected="false" aria-controls="viewMp">マルチプレイロビー</button>
     </nav>
     <div class="sp"></div>
-    <button class="hbtn on" id="langJa">日本語</button>
-    <button class="hbtn" id="langEn">EN</button>
+    <div class="hlang">
+      <button class="hbtn on" id="langJa" aria-pressed="true">日本語</button>
+      <button class="hbtn" id="langEn" aria-pressed="false">EN</button>
+    </div>
   </header>
 
-  <main class="mview act" id="viewPlants">
+  <main class="mview act" id="viewPlants" role="tabpanel" aria-labelledby="tabPlants">
     <aside class="side">
       <div class="side-hd"><span id="sideTitle">設備一覧</span><span class="tagplate" id="sideCount">6 号機</span></div>
       <div class="side-list" id="sideList"></div>
@@ -32,7 +34,7 @@
     <section class="station" id="station"></section>
   </main>
 
-  <section class="mview" id="viewMp">
+  <section class="mview" id="viewMp" role="tabpanel" aria-labelledby="tabMp">
     <div class="mp-wrap">
       <div class="mp-head">
         <span class="tagplate">MP-00</span>
@@ -60,7 +62,8 @@
         </div>
         <div class="mp-card">
           <div class="mp-cttl"><span class="tagplate">02</span><span id="mpJoinT">コードで参加</span></div>
-          <input type="text" class="mp-in mp-in-code" id="mpCodeIn" maxlength="4" inputmode="numeric" placeholder="0000">
+          <label class="mp-codelbl" for="mpCodeIn" id="mpCodeLbl">参加コード（4桁）</label>
+          <input type="text" class="mp-in mp-in-code" id="mpCodeIn" maxlength="4" inputmode="numeric" placeholder="0000" aria-describedby="mpErr">
           <button class="btn-go" id="mpJoinGo">参加して起動</button>
         </div>
         <div class="mp-card">
@@ -69,7 +72,7 @@
           <button class="btn-dg" id="mpPubRefresh">更新</button>
         </div>
       </div>
-      <div class="mp-err" id="mpErr"></div>
+      <div class="mp-err" id="mpErr" role="alert" aria-live="polite"></div>
     </div>
   </section>
 

@@ -2,6 +2,7 @@
 <html lang="ja" class="sim-root">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>汽力 3号機 — ドラム型ボイラー</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
@@ -147,7 +148,7 @@ html[lang=en] .dlab{font-size:10px}
 <header id="simbar">
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
-    <span class="sb-badge">THR-01</span>
+    <span class="sb-badge">THM-01</span>
     <span class="sb-unit">汽力 3号機</span>
   </div>
   <div class="sb-center">
@@ -356,6 +357,7 @@ html[lang=en] .dlab{font-size:10px}
  </div>
 </div>
 </div></main>
+<script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-steam.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -364,7 +366,8 @@ function fmt(v,d){if(!Number.isFinite(v))return '---';if(Math.abs(v)<0.5*Math.po
 function setText(el,val){if(!el||el._raw===val)return;el._raw=val;el.textContent=val;}
 const ENGINE=window.PowerPlantSimSteam;
 let sim,st,currentIcId='rated',timeScale=5,histAcc=0,mftLatched=false,seenEventsLen=0,lampTestUntil=0;
-const hist=[];
+let buzzerSilenced=false,isDiag=false,recData=null,readyForUrl=false;
+const hist=[],recLog=[];
 const unacked=new Set();
 let prevAlarmIds=new Set();
 /* ---------- strips ---------- */
@@ -417,6 +420,10 @@ $('alarms').innerHTML=ALM.map(a=>`<div class="alm${a.na?' na':''}" id="al-${a.id
 function syncIcButtons(){
  document.querySelectorAll('[data-ic]').forEach(b=>b.classList.toggle('on',b.dataset.ic===currentIcId));
 }
+function syncUrl(){
+ if(!readyForUrl||!window.PPSShell)return;
+ window.PPSShell.replaceURL({ic:currentIcId,scale:timeScale,view:isDiag?'diagram':null});
+}
 function initSim(icId){
  currentIcId=icId;
  sim=ENGINE.createSteamSimulator(icId);
@@ -424,11 +431,14 @@ function initSim(icId){
  if(icDef&&icDef.started)sim.step(1e-4,1);
  st=sim.getState();
  histAcc=0;mftLatched=false;seenEventsLen=sim.events.length;
- unacked.clear();prevAlarmIds=new Set();
- hist.length=0;
+ unacked.clear();prevAlarmIds=new Set();buzzerSilenced=false;
+ hist.length=0;recLog.length=0;
  for(let i=0;i<280;i++)hist.push([st.drumLevelIndicatedMm,st.drumLevelTrueMm,st.drumPressureMPa*10]);
+ recLog.push([st.t,st.drumLevelIndicatedMm,st.drumLevelTrueMm,st.drumPressureMPa]);
  syncIcButtons();
+ syncUrl();
  render();
+ if(recData)recData.update(true);
 }
 function checkEngineEvents(){
  if(sim.events.length>seenEventsLen){
@@ -457,6 +467,7 @@ function derivePhase(){
 const ctx=$('chart').getContext('2d');
 function drawChart(){const W=436,H=148;ctx.fillStyle='#e8e2cc';ctx.fillRect(0,0,W,H);
  ctx.strokeStyle='#c9c2a8';ctx.lineWidth=1;for(let y=0;y<=4;y++){ctx.beginPath();ctx.moveTo(0,y*H/4);ctx.lineTo(W,y*H/4);ctx.stroke();}
+ if(recData)recData.update();
  if(hist.length<2)return;
  const cols=['#b3231b','#2050a0','#3a7d2c'];
  for(let s=0;s<3;s++){ctx.strokeStyle=cols[s];ctx.lineWidth=1.6;ctx.beginPath();
@@ -491,12 +502,14 @@ function render(){
   const el=$('al-'+a.id);
   if(a.na){el.className='alm na';return;}
   const lv=a.lv();
-  if(lv){n++;nowIds.add(a.id);if(!prevAlarmIds.has(a.id))unacked.add(a.id);}
+  if(lv){n++;nowIds.add(a.id);if(!prevAlarmIds.has(a.id)){unacked.add(a.id);buzzerSilenced=false;}}
   else{unacked.delete(a.id);}
   if(testing){el.className='alm warn';}
   else{el.className='alm'+(lv?' '+lv:'')+(lv&&unacked.has(a.id)?' blink':'');}
  });
  prevAlarmIds=nowIds;
+ $('bBuzz').classList.toggle('sel',buzzerSilenced);
+ $('bBuzz').setAttribute('aria-pressed',buzzerSilenced?'true':'false');
  setText($('almCnt'),n+' 件');
  /* kpi */
  setText($('kEff'),fmt(effPct,1));
@@ -539,7 +552,7 @@ function render(){
  setText($('dFwF'),fmt(feedTph,0)+' t/h');
  setText($('dDrum'),fmt(st.drumPressureMPa,2)+' MPa');
  const lvlR=Math.abs(st.drumLevelIndicatedMm)<0.5?0:st.drumLevelIndicatedMm;
- setText($('dLvl'),(lvlR>=0?'+':'')+fmt(lvlR,0)+' mm');
+ setText($('dLvl'),(lvlR>0?'+':'')+fmt(lvlR,0)+' mm');
  setText($('dFurn'),st.burning?fmt(fuelTph,0)+' t/h':'');
  setText($('dMs'),fmt(st.mainSteamPressureMPa,1)+' MPa / '+fmt(st.mainSteamTempC,0)+' ℃');
  setText($('dRh'),fmt(st.reheatSteamTempC,0)+' ℃');
@@ -560,14 +573,27 @@ function render(){
 function on(id,fn){$(id).addEventListener('click',fn);}
 document.querySelectorAll('[data-ic]').forEach(b=>b.addEventListener('click',()=>{
  initSim(b.dataset.ic);
- const pop=$('setPop');if(pop&&b.classList.contains('icopt'))pop.hidden=true;
 }));
 document.querySelectorAll('[data-href]').forEach(b=>b.addEventListener('click',()=>{
  if(b.classList.contains('on')){const pop=$('setPop');if(pop)pop.hidden=true;return;}
- location.href=b.dataset.href;
+ location.href=window.PPSShell?window.PPSShell.plantHref(b.dataset.href,timeScale):b.dataset.href;
 }));
-on('tabMain',()=>{$('tabMain').classList.add('on');$('tabDiag').classList.remove('on');$('main').style.display='grid';$('diag').style.display='none';});
-on('tabDiag',()=>{$('tabDiag').classList.add('on');$('tabMain').classList.remove('on');$('main').style.display='none';$('diag').style.display='block';});
+function switchTab(diag,updateUrl){
+ isDiag=!!diag;
+ $('tabMain').classList.toggle('on',!diag);
+ $('tabDiag').classList.toggle('on',diag);
+ $('main').style.display=diag?'none':'grid';
+ $('diag').style.display=diag?'block':'none';
+ if(window.PPSShell){
+  window.PPSShell.syncTabs([
+   {btn:$('tabMain'),active:!diag,panelId:'main'},
+   {btn:$('tabDiag'),active:diag,panelId:'diag'}
+  ]);
+ }
+ if(updateUrl!==false)syncUrl();
+}
+on('tabMain',()=>switchTab(false));
+on('tabDiag',()=>switchTab(true));
 on('bPurge',()=>{sim.commandPurge();st=sim.getState();render();});
 on('bIgn',()=>{sim.commandIgnite();st=sim.getState();render();});
 on('bFdfA',()=>{if(st.fanRunning)sim.stopFan();else sim.startFan();st=sim.getState();render();});
@@ -585,13 +611,27 @@ on('bCmd',()=>{sim.setLoadDemandMW(nextCmdTarget(st.loadDemandMW!==undefined?st.
 on('bGovA',()=>{sim.setGovernorAuto(!st.govAuto);st=sim.getState();render();});
 on('bLdM',()=>{sim.setLoadDemandMW((st.loadDemandMW!==undefined?st.loadDemandMW:sim.loadDemandMW)-25);st=sim.getState();render();});
 on('bLdP',()=>{sim.setLoadDemandMW((st.loadDemandMW!==undefined?st.loadDemandMW:sim.loadDemandMW)+25);st=sim.getState();render();});
-document.querySelectorAll('.rtbtn').forEach(b=>b.addEventListener('click',()=>{timeScale=+b.dataset.t;document.querySelectorAll('.rtbtn').forEach(x=>x.classList.toggle('sel',x===b));}));
+document.querySelectorAll('.rtbtn').forEach(b=>b.addEventListener('click',()=>{timeScale=+b.dataset.t;document.querySelectorAll('.rtbtn').forEach(x=>x.classList.toggle('sel',x===b));syncUrl();}));
 on('tripbtn',()=>{sim.mft();st=sim.getState();render();});
 on('bReset',()=>{sim.resetMFT();st=sim.getState();render();});
-on('bAck',()=>{unacked.clear();render();});
-on('bBuzz',()=>{unacked.clear();render();});
+on('bAck',()=>{unacked.clear();buzzerSilenced=true;render();});
+on('bBuzz',()=>{buzzerSilenced=true;render();});
 on('bLamp',()=>{lampTestUntil=performance.now()+900;render();setTimeout(()=>render(),920);});
 /* ---------- init & loop ---------- */
+if(window.PPSShell){
+ recData=window.PPSShell.attachRecData({
+  canvasId:'chart',
+  headerEl:$('chart').previousElementSibling,
+  titleJa:'汽力 3号機 記録計 履歴データ',
+  titleEn:'STEAM UNIT 3 RECORDER HISTORY',
+  cols:[
+   {labelJa:'ドラム水位 指示',labelEn:'DRUM LVL IND',unit:'mm'},
+   {labelJa:'ドラム水位 保有',labelEn:'DRUM LVL ACT',unit:'mm'},
+   {labelJa:'ドラム圧力',labelEn:'DRUM PRESS',unit:'MPa'}
+  ],
+  getRows:()=>recLog.map(h=>[h[0],Math.round(h[1])||0,Math.round(h[2])||0,h[3].toFixed(2)])
+ });
+}
 try{localStorage.setItem('pps-last-plant','steam');}catch(e){}
 if($('menuBtn'))$('menuBtn').addEventListener('click',()=>{location.href='../';});
 const _qs=new URLSearchParams(location.search);
@@ -602,7 +642,8 @@ if(_sc!==null&&!isNaN(Number(_sc))){
  document.querySelectorAll('.rtbtn').forEach(x=>x.classList.toggle('sel',Number(x.dataset.t)===timeScale));
 }
 initSim((_ic&&ENGINE.INITIAL_CONDITIONS&&ENGINE.INITIAL_CONDITIONS[_ic])?_ic:'rated');
-if(_qs.get('view')==='diagram')$('tabDiag').click();
+switchTab(_qs.get('view')==='diagram',false);
+readyForUrl=true;
 let last=performance.now();
 function loop(now){
  const rdt=Math.min((now-last)/1000,0.1);last=now;
@@ -613,6 +654,8 @@ function loop(now){
    const nPush=Math.min(Math.floor(histAcc),30);
    histAcc-=Math.floor(histAcc);
    for(let k=0;k<nPush;k++){hist.push([st.drumLevelIndicatedMm,st.drumLevelTrueMm,st.drumPressureMPa*10]);if(hist.length>280)hist.shift();}
+   recLog.push([st.t,st.drumLevelIndicatedMm,st.drumLevelTrueMm,st.drumPressureMPa]);
+   if(recLog.length>280)recLog.shift();
   }
  }
  render();
@@ -657,7 +700,7 @@ const I18N_RE=[[/^(\d+) \/ 20 点火$/,"$1 / 20 LIT"],[/^(\d+) 件$/,"$1 ACTIVE"
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
-const _orig=new WeakMap(), _self=new WeakMap();
+const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}
 function _render(orig){
   const core=_norm(orig); if(!core) return orig;
@@ -672,8 +715,25 @@ function _trNode(n){
   const out=_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
+function _trAttrs(el){
+  if(!el||el.nodeType!==1) return;
+  if(el.closest&&el.closest("[data-nolang]")) return;
+  let rec=_attrOrig.get(el);
+  for(const attr of ["title","aria-label"]){
+    const cur=el.getAttribute(attr);
+    if(cur==null) continue;
+    if(!rec){ rec={}; _attrOrig.set(el,rec); }
+    if(!(attr in rec)) rec[attr]=cur;
+    const out=_render(rec[attr]);
+    if(out!==cur) el.setAttribute(attr,out);
+  }
+}
 function _walk(root){
   if(!root) return;
+  if(root.nodeType===1){
+    _trAttrs(root);
+    root.querySelectorAll("[title],[aria-label]").forEach(_trAttrs);
+  }
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
     const p=n.parentElement; if(!p) return NodeFilter.FILTER_REJECT;
     if(p.tagName==="SCRIPT"||p.tagName==="STYLE") return NodeFilter.FILTER_REJECT;
@@ -886,7 +946,14 @@ function convertTextNode(node){
   var frag=document.createDocumentFragment();
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
-    if(r.seg&&r.convert) frag.appendChild(buildInlineSVG(r.cells));
+    if(r.seg&&r.convert){
+      var sr=document.createElement("span");
+      sr.className="seg7sr";
+      sr.setAttribute("data-nolang","");
+      sr.textContent=r.v;
+      frag.appendChild(sr);
+      frag.appendChild(buildInlineSVG(r.cells));
+    }
     else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));
     if(r.post)frag.appendChild(document.createTextNode(r.post));
@@ -897,7 +964,7 @@ function convertHTML(el){
   if(el.classList&&el.classList.contains("tg"))return;
   var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement; if(!p)return NodeFilter.FILTER_REJECT;
-    if(p.closest("small,.unit,.seg7,script,style"))return NodeFilter.FILTER_REJECT;
+    if(p.closest("small,.unit,.seg7,.seg7sr,script,style"))return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT;
   }});
   var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
@@ -955,6 +1022,7 @@ function convertSVG(el){
   var startX=X-(anchor==="middle"?total/2:anchor==="end"?total:0);
   var layer=document.createElementNS(NS,"g");
   layer.setAttribute("class","seg7layer");
+  layer.setAttribute("aria-hidden","true");
   layer.setAttribute("data-nolang","");
   layer.setAttribute("pointer-events","none");
   var cx=startX;
@@ -1008,7 +1076,5 @@ scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
-
-<script src="../js/viewport.js"></script>
 </body>
 </html>

@@ -187,7 +187,14 @@ function convertTextNode(node){
   var frag=document.createDocumentFragment();
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
-    if(r.seg&&r.convert) frag.appendChild(buildInlineSVG(r.cells));
+    if(r.seg&&r.convert){
+      var sr=document.createElement("span");
+      sr.className="seg7sr";
+      sr.setAttribute("data-nolang","");
+      sr.textContent=r.v;
+      frag.appendChild(sr);
+      frag.appendChild(buildInlineSVG(r.cells));
+    }
     else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));
     if(r.post)frag.appendChild(document.createTextNode(r.post));
@@ -198,7 +205,7 @@ function convertHTML(el){
   if(el.classList&&el.classList.contains("tg"))return;
   var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement; if(!p)return NodeFilter.FILTER_REJECT;
-    if(p.closest("small,.unit,.seg7,script,style"))return NodeFilter.FILTER_REJECT;
+    if(p.closest("small,.unit,.seg7,.seg7sr,script,style"))return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT;
   }});
   var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
@@ -257,6 +264,7 @@ function convertSVG(el){
   var layer=document.createElementNS(NS,"g");
   layer.setAttribute("class","seg7layer");
   layer.setAttribute("data-nolang","");
+  layer.setAttribute("aria-hidden","true");
   layer.setAttribute("pointer-events","none");
   var cx=startX;
   items.forEach(function(it){

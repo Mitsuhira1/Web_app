@@ -2,6 +2,7 @@
 <html lang="ja" class="sim-root">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>揚水発電所 — 水力・揚水</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
@@ -96,7 +97,9 @@
   .alm.y{background:#e8a91c;color:#2e2303;box-shadow:0 0 7px rgba(232,169,28,.65)}
   .alm.r{background:#c22e14;color:#fff;box-shadow:0 0 9px rgba(194,46,20,.8)}
   .alm.r.blink{animation:blk .55s steps(2) infinite}
+  .alm.y.blink{animation:blkY .55s steps(2) infinite}
   @keyframes blk{50%{background:#7d1503}}
+  @keyframes blkY{50%{background:#8f6810}}
   html[lang=en] .alm{font-size:9.8px;letter-spacing:.01em}
   /* 記録計 */
   #recWrap{background:#e9e4d0;border:1px solid #55503c;border-radius:1px;padding:3px;box-shadow:inset 0 1px 4px rgba(0,0,0,.3)}
@@ -263,7 +266,7 @@
           </div>
           <div class="lfd">
             <span class="tag">指令差</span>
-            <div class="win num" id="wDiff">+0<small> MW</small></div>
+            <div class="win num" id="wDiff">0<small> MW</small></div>
           </div>
         </div>
       </div>
@@ -301,12 +304,13 @@
     </div>
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">記録計</span><span class="tag y">01-31</span><span class="tag">初期化</span></div>
-      <div class="drow" style="margin-top:10px"><button id="recBtn">記録計 送り</button><button id="rstBtn">初期状態</button></div>
+      <div class="drow" style="margin-top:10px"><button id="recBtn">トレンド消去</button><button id="rstBtn">初期状態</button></div>
     </div>
   </div>
 </div>
 </main>
 
+<script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-hydro.js"></script>
 <script>
 "use strict";
@@ -465,21 +469,37 @@ buildDiagram();
 let currentIcId="rated";
 let sim=null;
 let lastState=null;
-let ui={ speed:1, gvRatePct:8.333, almAck:true, almTestT:0, hist:[], histT:0, prevAlarms:"", flowPhase:0 };
+let recData=null;
+let readyForUrl=false;
+let ui={ speed:1, gvRatePct:8.333, almAck:true, buzzerSilenced:false, isDiag:false, almTestT:0, hist:[], recLog:[], histT:0, prevAlarms:"", flowPhase:0 };
+
+function syncUrl(){
+  if(!readyForUrl||!window.PPSShell) return;
+  window.PPSShell.replaceURL({ ic: currentIcId, scale: ui.speed, view: ui.isDiag ? "diagram" : null });
+}
+
+function activeAlmKeys(s){
+  const st = almStates(s);
+  return Object.keys(st).filter(k => st[k]).sort();
+}
 
 function initSim(icId){
   currentIcId = (icId && INITIAL_CONDITIONS[icId]) ? icId : currentIcId;
   sim = createHydroSimulator(currentIcId);
   lastState = sim.step(0.001, 1);
   ui.almAck = true;
+  ui.buzzerSilenced = false;
   ui.almTestT = 0;
   ui.histT = 0;
   ui.flowPhase = 0;
-  ui.prevAlarms = (lastState.alarms||[]).map(a=>a.id).sort().join(",");
+  ui.prevAlarms = activeAlmKeys(lastState).join(",");
   const p0 = signedPowerMW(lastState);
   const pr0 = penstockMPa(lastState);
   ui.hist = Array.from({length:150}, ()=>[p0, pr0]);
+  ui.recLog = [[lastState.t, p0, pr0]];
   document.querySelectorAll("[data-ic]").forEach(b=>b.classList.toggle("on", b.dataset.ic===currentIcId));
+  syncUrl();
+  if(recData) recData.update(true);
 }
 initSim("rated");
 
@@ -527,7 +547,7 @@ function draw(s){
   if(s.mode==="generate" && !s.isolated){
     diffEl.className="win num";
     const diff = Math.round(pTot - dem) || 0;
-    setHTML(diffEl, `${diff>=0?"+":""}${fmt(diff)}<small> MW</small>`);
+    setHTML(diffEl, `${diff>0?"+":""}${fmt(diff)}<small> MW</small>`);
   }else{
     diffEl.className="win num off";
     setHTML(diffEl, `---<small> MW</small>`);
@@ -611,9 +631,12 @@ function draw(s){
     const e = $("alm-"+k);
     if(!used){ e.className="alm na"; continue; }
     const v = ui.almTestT>0 ? "y" : st[k];
-    e.className = "alm" + (v==="y" ? " y" : v==="r" ? " r" + (ui.almAck ? "" : " blink") : "");
+    const unackBlk = (ui.almTestT===0 && !ui.almAck) ? " blink" : "";
+    e.className = "alm" + (v==="y" ? " y" + unackBlk : v==="r" ? " r" + unackBlk : "");
     if(v) cnt++;
   }
+  $("buzBtn").classList.toggle("on", ui.buzzerSilenced);
+  $("buzBtn").setAttribute("aria-pressed", ui.buzzerSilenced ? "true" : "false");
   setText($("almCnt"), cnt+" 件");
 
   // 系統図
@@ -665,6 +688,7 @@ function draw(s){
       j?ctx.lineTo(x,y):ctx.moveTo(x,y);
     }); ctx.stroke();
   }
+  if(recData) recData.update();
 }
 
 /* ---------- 操作結線（エンジンの公開メソッドへ） ---------- */
@@ -721,14 +745,13 @@ $("rejBtn").onclick=()=>{
   else { sim.commandLoadRejection(100 / ui.gvRatePct); }
 };
 $("lampBtn").onclick=()=>{$("panel").classList.toggle("dim");};
-$("ackBtn").onclick=()=>{ui.almAck=true;};
-$("almTest").onclick=()=>{ui.almTestT=3; ui.almAck=false;};
-$("buzBtn").onclick=()=>{ui.almAck=true;};
-$("recBtn").onclick=()=>{ui.hist=[];};
+$("ackBtn").onclick=()=>{ui.almAck=true; ui.buzzerSilenced=true;};
+$("almTest").onclick=()=>{ui.almTestT=3;};
+$("buzBtn").onclick=()=>{ui.buzzerSilenced=true;};
+$("recBtn").onclick=()=>{ui.hist=[]; ui.recLog=[]; if(recData) recData.update(true);};
 $("rstBtn").onclick=()=>{
   initSim(currentIcId);
-  ui.speed=1; ui.gvRatePct=8.333;
-  document.querySelectorAll("[data-spd]").forEach(b=>b.classList.toggle("on",b.dataset.spd==="1"));
+  ui.gvRatePct=8.333;
   document.querySelectorAll("[data-rate]").forEach(b=>b.classList.toggle("on",b.dataset.rate==="8.333"));
 };
 document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{
@@ -738,18 +761,45 @@ document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("[data-spd]").forEach(b=>b.onclick=()=>{
   ui.speed=+b.dataset.spd;
   document.querySelectorAll("[data-spd]").forEach(x=>x.classList.toggle("on",x===b));
+  syncUrl();
 });
 document.querySelectorAll("[data-plant]").forEach(b=>b.onclick=()=>{
   const dest=b.dataset.plant;
   if(dest==="../hydro/"){ $("setPop").hidden=true; return; }
-  location.href=dest;
+  location.href=window.PPSShell ? window.PPSShell.plantHref(dest, ui.speed) : dest;
 });
 document.querySelectorAll("[data-ic]").forEach(b=>b.onclick=()=>{
   initSim(b.dataset.ic);
-  $("setPop").hidden=true;
 });
-$("tabMain").onclick=()=>{$("viewMain").style.display="grid";$("viewDiagram").style.display="none";$("tabMain").classList.add("on");$("tabDia").classList.remove("on");};
-$("tabDia").onclick=()=>{$("viewMain").style.display="none";$("viewDiagram").style.display="block";$("tabDia").classList.add("on");$("tabMain").classList.remove("on");};
+function switchTab(diag, updateUrl){
+  ui.isDiag = !!diag;
+  $("viewMain").style.display = diag ? "none" : "grid";
+  $("viewDiagram").style.display = diag ? "block" : "none";
+  $("tabMain").classList.toggle("on", !diag);
+  $("tabDia").classList.toggle("on", diag);
+  if(window.PPSShell){
+    window.PPSShell.syncTabs([
+      { btn: $("tabMain"), active: !diag, panelId: "viewMain" },
+      { btn: $("tabDia"), active: diag, panelId: "viewDiagram" }
+    ]);
+  }
+  if(updateUrl !== false) syncUrl();
+}
+$("tabMain").onclick=()=>switchTab(false);
+$("tabDia").onclick=()=>switchTab(true);
+if(window.PPSShell){
+  recData = window.PPSShell.attachRecData({
+    canvasId: "rec",
+    headerEl: $("recWrap").previousElementSibling,
+    titleJa: "揚水 PS-01 記録計 履歴データ",
+    titleEn: "HYDRO PS-01 RECORDER HISTORY",
+    cols: [
+      { labelJa: "合計出力", labelEn: "OUTPUT", unit: "MW" },
+      { labelJa: "鉄管圧力", labelEn: "PENSTOCK", unit: "MPa" }
+    ],
+    getRows: () => ui.recLog.map(h => [h[0], Math.round(h[1]) || 0, h[2].toFixed(2)])
+  });
+}
 try{localStorage.setItem("pps-last-plant","hydro");}catch(e){}
 if($("menuBtn"))$("menuBtn").onclick=()=>{location.href="../";};
 const _qs=new URLSearchParams(location.search);
@@ -760,7 +810,8 @@ if(_sc!==null&&!isNaN(Number(_sc))){
   ui.speed=Number(_sc);
   document.querySelectorAll("[data-spd]").forEach(x=>x.classList.toggle("on",Number(x.dataset.spd)===ui.speed));
 }
-if(_qs.get("view")==="diagram")$("tabDia").onclick();
+switchTab(_qs.get("view")==="diagram", false);
+readyForUrl = true;
 
 /* テスト・検証用に現在シミュレータへの参照を公開 */
 window.__HYDRO_UI__ = { get sim(){ return sim; }, get state(){ return lastState; }, initSim };
@@ -775,8 +826,11 @@ function loop(now){
     ui.histT += dtSim;
     if(ui.histT >= 1.2){
       ui.histT = 0;
-      ui.hist.push([signedPowerMW(lastState), penstockMPa(lastState)]);
+      const pw = signedPowerMW(lastState), pr = penstockMPa(lastState);
+      ui.hist.push([pw, pr]);
       if(ui.hist.length > 150) ui.hist.shift();
+      ui.recLog.push([lastState.t, pw, pr]);
+      if(ui.recLog.length > 150) ui.recLog.shift();
     }
     if(Math.abs(lastState.flowM3s) > 0.5){
       const spd = clamp(Math.abs(lastState.flowM3s)/180, 0.4, 4);
@@ -786,9 +840,11 @@ function loop(now){
     lastState = sim.getState();
   }
   if(ui.almTestT>0) ui.almTestT=Math.max(0, ui.almTestT-dtReal);
-  const curAlarms=(lastState.alarms||[]).map(a=>a.id).sort().join(",");
+  const curKeys=activeAlmKeys(lastState);
+  const curAlarms=curKeys.join(",");
   if(curAlarms!==ui.prevAlarms){
-    if((lastState.alarms||[]).some(a=>a.id==="OVERSPEED")) ui.almAck=false;
+    const prevSet=new Set(ui.prevAlarms ? ui.prevAlarms.split(",") : []);
+    if(curKeys.some(k=>!prevSet.has(k))){ ui.almAck=false; ui.buzzerSilenced=false; }
     ui.prevAlarms=curAlarms;
   }
   draw(lastState);
@@ -820,7 +876,7 @@ const I18N={
 "GV速度":"GV RATE","調速機":"GOVERNOR","遅 8%/s":"SLOW 8%/s","標 16%/s":"STD 16%/s","速 28%/s":"FAST 28%/s",
 "給気 全台 切":"AIR ADM ALL OFF","盤照明 切替":"PANEL LIGHT",
 "警報操作":"ALARM CONTROL","確認":"ACK","試験":"TEST","ブザー止":"BUZZER STOP","リセット":"RESET",
-"倍率":"RATE","記録計 送り":"CHART FEED","初期状態":"INITIAL STATE",
+"倍率":"RATE","記録計 送り":"CHART FEED","トレンド消去":"CLEAR TREND","初期状態":"INITIAL STATE",
 "上池 81-11":"UPPER RESERVOIR 81-11","上部ダム":"UPPER DAM","サージタンク 81-21":"SURGE TANK 81-21",
 "水圧鉄管 81-22":"PENSTOCK 81-22","発電所 81-31":"POWERHOUSE 81-31","放水路 81-32":"TAILRACE 81-32",
 "下池 81-12":"LOWER RESERVOIR 81-12","下部ダム":"LOWER DAM","送電 81-41":"POWER GRID 81-41","水位":"LVL",
@@ -837,7 +893,7 @@ const I18N_RE=[
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
-const _orig=new WeakMap(), _self=new WeakMap();
+const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}
 function _render(orig){
   const core=_norm(orig); if(!core) return orig;
@@ -852,8 +908,25 @@ function _trNode(n){
   const out=_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
+function _trAttrs(el){
+  if(!el||el.nodeType!==1) return;
+  if(el.closest&&el.closest("[data-nolang]")) return;
+  let rec=_attrOrig.get(el);
+  for(const attr of ["title","aria-label"]){
+    const cur=el.getAttribute(attr);
+    if(cur==null) continue;
+    if(!rec){ rec={}; _attrOrig.set(el,rec); }
+    if(!(attr in rec)) rec[attr]=cur;
+    const out=_render(rec[attr]);
+    if(out!==cur) el.setAttribute(attr,out);
+  }
+}
 function _walk(root){
   if(!root) return;
+  if(root.nodeType===1){
+    _trAttrs(root);
+    root.querySelectorAll("[title],[aria-label]").forEach(_trAttrs);
+  }
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
     const p=n.parentElement; if(!p) return NodeFilter.FILTER_REJECT;
     if(p.tagName==="SCRIPT"||p.tagName==="STYLE") return NodeFilter.FILTER_REJECT;
@@ -1066,7 +1139,14 @@ function convertTextNode(node){
   var frag=document.createDocumentFragment();
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
-    if(r.seg&&r.convert) frag.appendChild(buildInlineSVG(r.cells));
+    if(r.seg&&r.convert){
+      var sr=document.createElement("span");
+      sr.className="seg7sr";
+      sr.setAttribute("data-nolang","");
+      sr.textContent=r.v;
+      frag.appendChild(sr);
+      frag.appendChild(buildInlineSVG(r.cells));
+    }
     else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));
     if(r.post)frag.appendChild(document.createTextNode(r.post));
@@ -1077,7 +1157,7 @@ function convertHTML(el){
   if(el.classList&&el.classList.contains("tg"))return;
   var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement; if(!p)return NodeFilter.FILTER_REJECT;
-    if(p.closest("small,.unit,.seg7,script,style"))return NodeFilter.FILTER_REJECT;
+    if(p.closest("small,.unit,.seg7,.seg7sr,script,style"))return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT;
   }});
   var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
@@ -1135,6 +1215,7 @@ function convertSVG(el){
   var startX=X-(anchor==="middle"?total/2:anchor==="end"?total:0);
   var layer=document.createElementNS(NS,"g");
   layer.setAttribute("class","seg7layer");
+  layer.setAttribute("aria-hidden","true");
   layer.setAttribute("data-nolang","");
   layer.setAttribute("pointer-events","none");
   var cx=startX;
@@ -1188,7 +1269,5 @@ scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
-
-<script src="../js/viewport.js"></script>
 </body>
 </html>

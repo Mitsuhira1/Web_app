@@ -2,6 +2,7 @@
 <html lang="ja" class="sim-root">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GTCC No.1軸 — M701JAC</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
@@ -180,7 +181,7 @@
 <header id="simbar">
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
-    <span class="sb-badge">THR-02</span>
+    <span class="sb-badge">THM-02</span>
     <span class="sb-unit">GTCC-1</span>
   </div>
   <div class="sb-center">
@@ -538,6 +539,7 @@
   </div>
 </div>
 </main>
+<script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-gtcc.js"></script>
 <script>
 "use strict";
@@ -592,22 +594,30 @@ gaugeArc("egtArc",780,900,900);
 function needle(el,v,max){const a=-210+clamp(v,0,max)/max*240;el.setAttribute("transform",`rotate(${a} 52 52)`);}
 
 /* ---------- エンジン状態管理 ---------- */
-let sim=null,currentIc="rated",rate=5,acked=true,autoStartPending=false,feedAcc=0,lampTestUntil=0;
+let sim=null,currentIc="rated",rate=5,acked=true,buzzerSilenced=false,isDiag=false,recData=null,readyForUrl=false,autoStartPending=false,feedAcc=0,lampTestUntil=0;
 let prevAlarms=new Set();
-const hist={gt:[],st:[],tot:[]};
+const hist={t:[],gt:[],st:[],tot:[]};
+
+function syncUrl(){
+  if(!readyForUrl||!window.PPSShell)return;
+  window.PPSShell.replaceURL({ic:currentIc,scale:rate,view:isDiag?"diagram":null});
+}
 
 function initSim(icId){
   sim=ENG.createSimulator(icId);
   currentIc=icId;
   autoStartPending=false;
   acked=true;
+  buzzerSilenced=false;
   feedAcc=0;
   prevAlarms=new Set();
-  hist.gt.length=0;hist.st.length=0;hist.tot.length=0;
+  hist.t.length=0;hist.gt.length=0;hist.st.length=0;hist.tot.length=0;
   const s0=sim.getState();
-  hist.gt.push(s0.gtPowerMW);hist.st.push(s0.stPowerMW);hist.tot.push(s0.grossMW);
+  hist.t.push(s0.t);hist.gt.push(s0.gtPowerMW);hist.st.push(s0.stPowerMW);hist.tot.push(s0.grossMW);
   document.querySelectorAll(".icbtn").forEach(b=>b.classList.toggle("on",b.dataset.ic===icId));
+  syncUrl();
   render();drawRec();
+  if(recData)recData.update(true);
 }
 
 /* ---------- 表示更新 ---------- */
@@ -699,7 +709,7 @@ function render(){
     alStTrip:st.stTripped
   };
   const nextSet=new Set();
-  Object.keys(al).forEach(k=>{if(al[k]){nextSet.add(k);if(!prevAlarms.has(k))acked=false;}});
+  Object.keys(al).forEach(k=>{if(al[k]){nextSet.add(k);if(!prevAlarms.has(k)){acked=false;buzzerSilenced=false;}}});
   prevAlarms=nextSet;
   const testing=performance.now()<lampTestUntil;
   Object.keys(al).forEach(k=>{
@@ -708,6 +718,8 @@ function render(){
     const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip";
     e.className="atile"+(al[k]?(isRed?" on-red":" on-amber")+(acked?"":" blink"):"");
   });
+  $("btnBuzzer").classList.toggle("sel",buzzerSilenced);
+  $("btnBuzzer").setAttribute("aria-pressed",buzzerSilenced?"true":"false");
 
   /* ボタンの有効/無効 (未実装 .unimpl は常に disabled) */
   const dis=(id,v)=>{$(id).disabled=v;};
@@ -754,6 +766,7 @@ function drawRec(){
   const line=(arr,max,color)=>{if(!arr.length)return;ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.beginPath();
     arr.forEach((v,i)=>{const x=i/(179)*W,y=H-6-clamp(v/max,0,1)*(H-14);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();};
   line(hist.gt,1000,"#1d1f20");line(hist.st,1000,"#2050a0");line(hist.tot,1000,"#b03024");
+  if(recData)recData.update();
 }
 
 /* ---------- 操作 (エンジン公開メソッド結線) ---------- */
@@ -764,13 +777,13 @@ on("btnStart",()=>{
     sim.commandIgnite();autoStartPending=false;
   }else if(st.seq==="stopped"||st.seq==="tripped"){
     sim.startFan();
-    if(sim.commandPurge()){autoStartPending=true;acked=true;}
+    if(sim.commandPurge()){autoStartPending=true;acked=true;buzzerSilenced=true;}
   }
   render();
 });
 on("btnStop",()=>{autoStartPending=false;sim.shutdown();render();});
-on("tripBtn",()=>{autoStartPending=false;sim.tripGT();acked=false;render();});
-on("btnReset",()=>{sim.resetGT();acked=true;render();});
+on("tripBtn",()=>{autoStartPending=false;sim.tripGT();acked=false;buzzerSilenced=false;render();});
+on("btnReset",()=>{sim.resetGT();acked=true;buzzerSilenced=true;render();});
 on("btnLoadUp",()=>{
   if(sim.govAuto)sim.setLoadDemandMW(sim.getState().loadDemandMW+10);
   else sim.setFuelFlow(sim.fuelCmdKgS+1);
@@ -792,29 +805,56 @@ document.querySelectorAll("[data-amb]").forEach(b=>b.addEventListener("click",()
 on("btnStRoll",()=>{sim.resetST();render();});
 on("btnStStop",()=>{sim.tripST();render();});
 on("btnBrkClose",()=>{sim.commandSynchronize();render();});
-on("btnAlmAck",()=>{acked=true;render();});
-on("btnBuzzer",()=>{acked=true;render();});
+on("btnAlmAck",()=>{acked=true;buzzerSilenced=true;render();});
+on("btnBuzzer",()=>{buzzerSilenced=true;render();});
 on("btnAlmTest",()=>{lampTestUntil=performance.now()+900;render();setTimeout(()=>render(),920);});
-on("btnRec",()=>{hist.gt.splice(0,30);hist.st.splice(0,30);hist.tot.splice(0,30);drawRec();});
+on("btnRec",()=>{hist.t.splice(0,30);hist.gt.splice(0,30);hist.st.splice(0,30);hist.tot.splice(0,30);drawRec();if(recData)recData.update(true);});
 on("btnLight",()=>$("panel").classList.toggle("dim"));
 document.querySelectorAll("[data-rate]").forEach(b=>b.addEventListener("click",()=>{
   rate=+b.dataset.rate;
   document.querySelectorAll("[data-rate]").forEach(x=>x.classList.toggle("sel",x===b));
+  syncUrl();
   render();
 }));
 document.querySelectorAll(".plantbtn").forEach(b=>b.addEventListener("click",()=>{
   if(b.classList.contains("on")){$("setPop").hidden=true;return;}
-  location.href=b.dataset.href;
+  location.href=window.PPSShell?window.PPSShell.plantHref(b.dataset.href,rate):b.dataset.href;
 }));
 document.querySelectorAll(".icbtn").forEach(b=>b.addEventListener("click",()=>{
   initSim(b.dataset.ic);
 }));
-on("tabMain",()=>{$("mainView").style.display="grid";$("diagView").style.display="none";
-  $("tabMain").classList.add("sel");$("tabDiag").classList.remove("sel");});
-on("tabDiag",()=>{$("mainView").style.display="none";$("diagView").style.display="flex";
-  $("tabDiag").classList.add("sel");$("tabMain").classList.remove("sel");});
+function switchTab(diag,updateUrl){
+  isDiag=!!diag;
+  $("mainView").style.display=diag?"none":"grid";
+  $("diagView").style.display=diag?"flex":"none";
+  $("tabMain").classList.toggle("sel",!diag);
+  $("tabDiag").classList.toggle("sel",diag);
+  if(window.PPSShell){
+    window.PPSShell.syncTabs([
+      {btn:$("tabMain"),active:!diag,panelId:"mainView"},
+      {btn:$("tabDiag"),active:diag,panelId:"diagView"}
+    ]);
+  }
+  if(updateUrl!==false)syncUrl();
+}
+on("tabMain",()=>switchTab(false));
+on("tabDiag",()=>switchTab(true));
 
 /* ---------- 初期化とループ ---------- */
+if(window.PPSShell){
+  recData=window.PPSShell.attachRecData({
+    canvasId:"recCanvas",
+    headerEl:document.querySelector("#recSect .secthead"),
+    titleJa:"GTCC-1 記録計 履歴データ",
+    titleEn:"GTCC-1 RECORDER HISTORY",
+    cols:[
+      {labelJa:"GT出力",labelEn:"GT PWR",unit:"MW"},
+      {labelJa:"ST出力",labelEn:"ST PWR",unit:"MW"},
+      {labelJa:"合計出力",labelEn:"TOTAL",unit:"MW"}
+    ],
+    getRows:()=>hist.t.map((t,i)=>[t,Math.round(hist.gt[i])||0,Math.round(hist.st[i])||0,Math.round(hist.tot[i])||0])
+  });
+}
 try{localStorage.setItem("pps-last-plant","gtcc");}catch(e){}
 if($("menuBtn"))$("menuBtn").addEventListener("click",()=>{location.href="../";});
 const _qs=new URLSearchParams(location.search);
@@ -825,7 +865,8 @@ if(_sc!==null&&!isNaN(Number(_sc))){
   document.querySelectorAll("[data-rate]").forEach(x=>x.classList.toggle("sel",Number(x.dataset.rate)===rate));
 }
 initSim((_ic&&ENG.INITIAL_CONDITIONS&&ENG.INITIAL_CONDITIONS[_ic])?_ic:"rated");
-if(_qs.get("view")==="diagram")$("tabDiag").click();
+switchTab(_qs.get("view")==="diagram",false);
+readyForUrl=true;
 let last=performance.now();
 setInterval(()=>{
   const now=performance.now();let dtR=Math.min(0.25,(now-last)/1000);last=now;
@@ -837,8 +878,8 @@ setInterval(()=>{
     feedAcc+=dtR*rate;
     while(feedAcc>=8){
       feedAcc-=8;
-      hist.gt.push(st.gtPowerMW);hist.st.push(st.stPowerMW);hist.tot.push(st.grossMW);
-      if(hist.gt.length>180){hist.gt.shift();hist.st.shift();hist.tot.shift();}
+      hist.t.push(st.t);hist.gt.push(st.gtPowerMW);hist.st.push(st.stPowerMW);hist.tot.push(st.grossMW);
+      if(hist.gt.length>180){hist.t.shift();hist.gt.shift();hist.st.shift();hist.tot.shift();}
     }
   }
   render();drawRec();
@@ -877,7 +918,7 @@ const I18N_RE=[];
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
-const _orig=new WeakMap(), _self=new WeakMap();
+const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}
 function _render(orig){
   const core=_norm(orig); if(!core) return orig;
@@ -892,8 +933,25 @@ function _trNode(n){
   const out=_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
+function _trAttrs(el){
+  if(!el||el.nodeType!==1) return;
+  if(el.closest&&el.closest("[data-nolang]")) return;
+  let rec=_attrOrig.get(el);
+  for(const attr of ["title","aria-label"]){
+    const cur=el.getAttribute(attr);
+    if(cur==null) continue;
+    if(!rec){ rec={}; _attrOrig.set(el,rec); }
+    if(!(attr in rec)) rec[attr]=cur;
+    const out=_render(rec[attr]);
+    if(out!==cur) el.setAttribute(attr,out);
+  }
+}
 function _walk(root){
   if(!root) return;
+  if(root.nodeType===1){
+    _trAttrs(root);
+    root.querySelectorAll("[title],[aria-label]").forEach(_trAttrs);
+  }
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
     const p=n.parentElement; if(!p) return NodeFilter.FILTER_REJECT;
     if(p.tagName==="SCRIPT"||p.tagName==="STYLE") return NodeFilter.FILTER_REJECT;
@@ -1106,7 +1164,14 @@ function convertTextNode(node){
   var frag=document.createDocumentFragment();
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
-    if(r.seg&&r.convert) frag.appendChild(buildInlineSVG(r.cells));
+    if(r.seg&&r.convert){
+      var sr=document.createElement("span");
+      sr.className="seg7sr";
+      sr.setAttribute("data-nolang","");
+      sr.textContent=r.v;
+      frag.appendChild(sr);
+      frag.appendChild(buildInlineSVG(r.cells));
+    }
     else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));
     if(r.post)frag.appendChild(document.createTextNode(r.post));
@@ -1117,7 +1182,7 @@ function convertHTML(el){
   if(el.classList&&el.classList.contains("tg"))return;
   var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement; if(!p)return NodeFilter.FILTER_REJECT;
-    if(p.closest("small,.unit,.seg7,script,style"))return NodeFilter.FILTER_REJECT;
+    if(p.closest("small,.unit,.seg7,.seg7sr,script,style"))return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT;
   }});
   var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
@@ -1175,6 +1240,7 @@ function convertSVG(el){
   var startX=X-(anchor==="middle"?total/2:anchor==="end"?total:0);
   var layer=document.createElementNS(NS,"g");
   layer.setAttribute("class","seg7layer");
+  layer.setAttribute("aria-hidden","true");
   layer.setAttribute("data-nolang","");
   layer.setAttribute("pointer-events","none");
   var cx=startX;
@@ -1228,7 +1294,5 @@ scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
-
-<script src="../js/viewport.js"></script>
 </body>
 </html>

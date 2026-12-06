@@ -3,7 +3,7 @@ const I18N={
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","マルチ":"MULTI","⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO","設定":"SETTINGS","表示言語":"LANGUAGE",
 "盤面スタイル":"PANEL STYLE","C 操作盤":"C PANEL","B 原作":"B ORIGINAL","初期条件":"INITIAL CONDITION",
 "IC-01 定格":"IC-01 RATED","IC-02 低出力":"IC-02 LOW POWER","IC-03 冷態停止":"IC-03 COLD STOP","系統図":"SYSTEM DIAGRAM","系統図タブを開く":"OPEN DIAGRAM TAB",
-"主盤面":"MAIN PANEL","記録・警報":"TREND / ALARMS",
+"主盤面":"MAIN PANEL","記録・警報":"TREND / ALARMS","トラブル":"TROUBLE",
 "AZ リセット":"AZ RESET","AZ-5 作動":"AZ-5 ACTUATE","AZ-5 保護系":"AZ-5 PROTECTION","AZ-5 手動操作: 全制御棒挿入を開始":"AZ-5 MANUAL: ALL ROD INSERTION STARTED","AZ-5 作動（手動）":"AZ-5 ACTUATED (MANUAL)",
 "A群":"GROUP A","B群":"GROUP B","BWR (拡張予定)":"BWR (PLANNED)","PWR (拡張予定)":"PWR (PLANNED)",
 "CPS冷却水":"CPS COOLING WATER","DSP-601 送電指令":"DSP-601 DISPATCH","LIC-210 分離器水位":"LIC-210 SEPARATOR LEVEL",
@@ -30,8 +30,9 @@ const I18N={
 "運転余裕反応度":"OPERATIONAL REACTIVITY MARGIN","閉":"CLOSE","開":"OPEN","電気出力":"ELEC OUTPUT","駆動温度":"DRIVE TEMP",
 "制御棒 自動制御 ON":"ROD AUTO CTRL ON",
 "21-03 熱出力":"21-03 THERMAL POWER","21-05 電気出力":"21-05 ELEC OUTPUT","23-11 分離器圧力":"23-11 SEPARATOR PRESS",
-"23-14 分離器水位":"23-14 SEPARATOR LEVEL","25-02 循環流量":"25-02 CIRC FLOW","27-08 燃料温度":"27-08 FUEL TEMP","初期条件 IC-01（定格）を読み込みました":"INITIAL CONDITION IC-01 (RATED) LOADED"};
-const I18N_RE=[[/^MCP-(\d) トリップ（手動）$/,"MCP-$1 TRIP (MANUAL)"],[/^給水ポンプ FWP-(\d) 起動$/,"FWP-$1 START"],[/^負荷設定 ([\d,]+) MW$/,"LOAD SETPOINT $1 MW"]];
+"23-14 分離器水位":"23-14 SEPARATOR LEVEL","25-02 循環流量":"25-02 CIRC FLOW","27-08 燃料温度":"27-08 FUEL TEMP","初期条件 IC-01（定格）を読み込みました":"INITIAL CONDITION IC-01 (RATED) LOADED",
+"蒸気流量":"STEAM FLOW","設備詳細を閉じる":"Close equipment detail","DS-1〜4 共通値":"DS-1–4 Shared"};
+const I18N_RE=[[/^MCP-(\d) トリップ（手動）$/,"MCP-$1 TRIP (MANUAL)"],[/^給水ポンプ FWP-(\d) 起動$/,"FWP-$1 START"],[/^負荷設定 ([\d,]+) MW$/,"LOAD SETPOINT $1 MW"],[/^(DS-\d)（DS-1〜4 共通値）$/,"$1 (DS-1–4 Shared)"]];
 const I18N_BIDIR=true;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
 Object.assign(I18N_REV,{"OVERVIEW":"主盤面","SCHEMATIC":"系統図","REACTOR":"原子炉","POWER":"出力","CORE":"炉心","PUMPS":"ポンプ","GRID":"系統","ALARM LIST":"警報リスト","EVENT LOG":"イベントログ","NO ALARM":"警報なし","NO ALARMS":"警報なし","MAN":"手動","LEVEL":"水位","TEMP":"温度","FLOW":"流量","SPEED":"回転数","VALVE":"弁","ON":"入","OFF":"切",
@@ -43,10 +44,11 @@ Object.assign(I18N_REV,{"OVERVIEW":"主盤面","SCHEMATIC":"系統図","REACTOR"
 "ORM RODS":"ORM 本","GRP A POS %":"A群 棒位置 %","GRP B POS %":"B群 棒位置 %","CPS RODS":"CPS 棒数",
 "DRUM PRESS kPa":"ドラム圧力 kPa","DRUM LEVEL cm":"ドラム水位 cm","STEAM kg/s":"蒸気 kg/s","FEED kg/s":"給水 kg/s",
 "CIRC FLOW %":"循環流量 %","FLOW %":"流量 %","GOV VALVE %":"ガバナ弁 %","GEN MW":"発電機 MW","FREQ Hz":"周波数 Hz",
-"SPEED rpm":"回転数 rpm","STEAM kg/s":"蒸気 kg/s","CTRL VALVE %":"調節弁 %","GEN kV":"発電機 kV","DEMAND MWe":"指令 MWe",
-"AUTO: OFF":"自動: 切","VALVE -":"弁 －","VALVE +":"弁 ＋","VALVE −":"弁 －","RUN":"運転","SUM":"合計"});
+"SPEED rpm":"回転数 rpm","CTRL VALVE %":"調節弁 %","GEN kV":"発電機 kV","DEMAND MWe":"指令 MWe",
+"AUTO: OFF":"自動: 切","VALVE -":"弁 －","VALVE +":"弁 ＋","VALVE −":"弁 －","RUN":"運転","SUM":"合計",
+"STEAM FLOW":"蒸気流量","Close equipment detail":"設備詳細を閉じる"});
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
-const _orig=new WeakMap(), _self=new WeakMap();
+const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}
 function _render(orig){
   const core=_norm(orig); if(!core) return orig;
@@ -61,8 +63,24 @@ function _trNode(n){
   const out=_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
+function _trAttrs(el){
+  if(!el||el.nodeType!==1) return;
+  if(el.closest&&el.closest("[data-nolang]")) return;
+  ["title","aria-label"].forEach(attr=>{
+    if(!el.hasAttribute(attr)) return;
+    let map=_attrOrig.get(el);
+    if(!map){ map={}; _attrOrig.set(el,map); }
+    if(!(attr in map)) map[attr]=el.getAttribute(attr);
+    const out=_render(map[attr]);
+    if(out!==el.getAttribute(attr)) el.setAttribute(attr,out);
+  });
+}
 function _walk(root){
   if(!root) return;
+  if(root.nodeType===1){
+    _trAttrs(root);
+    root.querySelectorAll("[title],[aria-label]").forEach(_trAttrs);
+  }
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
     const p=n.parentElement; if(!p) return NodeFilter.FILTER_REJECT;
     if(p.tagName==="SCRIPT"||p.tagName==="STYLE") return NodeFilter.FILTER_REJECT;
