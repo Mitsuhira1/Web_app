@@ -1,0 +1,40 @@
+/* 見本だけの見た目(本実装では base.css に入れる) */
+.view.mk{padding:8px}
+.mkgrid{display:grid;gap:8px;height:100%}
+.mkgrid .col{display:flex;flex-direction:column;gap:8px;min-height:0}
+.g3a{grid-template-columns:1.75fr 1fr 1.15fr}
+.g3b{grid-template-columns:1fr 1.25fr 1fr}
+.g3c{grid-template-columns:1fr 1.15fr 1fr}
+.g3d{grid-template-columns:1.3fr 1.1fr 1fr}
+.w110{min-width:110px}.w150{min-width:150px}
+.mkleg{font-size:10px;display:inline-flex;align-items:center;gap:3px}
+.mkleg i{display:inline-block;width:10px;height:10px;border:1px solid var(--line)}
+.mkcask{background:var(--panel2);border:1px solid var(--line);padding:8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mkcask.spent{background:#8f8a7a}
+.mkprobe{width:34px;height:34px;border-radius:50% !important;background:#d9c24a;border:2px solid #4c4636}
+.mklamps{display:flex;gap:12px;font-size:11px}
+.mklamps span{display:inline-flex;align-items:center;gap:4px}
+.brow.mkb2,.brow.mkb3,.brow.mkb4{gap:3px}
+.brow.mkb2 button,.brow.mkb3 button,.brow.mkb4 button{flex:none;min-width:48px}
+.mkrow{display:grid;grid-template-columns:52px 128px 80px 80px 1fr;gap:4px;align-items:center;font-size:11px;margin:3px 0}
+.mkrow.fw{grid-template-columns:52px 82px 82px 128px 1fr}
+.mkrow.mc{grid-template-columns:40px 92px 92px 1fr}
+.mkrow.h{font-size:10px;opacity:.8;margin-bottom:0}
+.mkrow>span{display:flex;gap:3px;align-items:center}
+.mkrow button{flex:1;padding:1px 0;font-size:11px}
+.mkrow .pn{font-weight:700}
+.prow .pn.mw{width:70px}.prow .pn.mw2{width:78px}
+.prow .dig{min-width:96px}
+.mkpick{display:grid;grid-template-columns:repeat(4,1fr);gap:3px 8px;font-size:11px;margin-bottom:6px}
+.mkpick label{display:flex;align-items:center;gap:4px}
+.mkpick i{display:inline-block;width:12px;height:4px}
+.mkrep{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.mkrep button{padding:5px 4px}
+.mkmodal{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:30}
+.mkmodal.act{display:flex}
+.mkbox{background:var(--panel2);border:2px solid var(--line);padding:12px;width:640px}
+.mkslots td{padding:4px 6px}
+.eccrow{display:flex;align-items:center;gap:4px;font-size:11px;margin:2px 0}
+.eccrow .pn{width:64px;font-weight:700}
+.eccrow button{flex:1;padding:1px 0;font-size:11px}
+.eccrow .dig{min-width:96px}

@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ja" class="sim-root">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1号機 RBMK-1000</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../web/power-sim/css/font.css">
+<link rel="stylesheet" href="../../../web/power-sim/css/base.css">
+<link rel="stylesheet" href="../../../web/power-sim/css/skin-c.css">
+<link rel="stylesheet" href="../../../web/power-sim/css/skin-b.css">
+<link rel="stylesheet" href="../../../web/power-sim/css/seg.css">
+<link rel="stylesheet" href="../../../web/power-sim/css/simshell.css">
+<link rel="stylesheet" href="../../../web/power-sim/css/manual.css">
+<link rel="stylesheet" href="mock.css">
+</head>
+<body data-style="c" class="sim-page">
+<header id="simbar">
+  <div class="sb-left">
+    <button id="menuBtn" title="メニュー">◀ メニュー</button>
+    <span class="sb-badge">NUC-01</span>
+    <span class="sb-unit">1号機 RBMK-1000</span>
+  </div>
+  <div class="sb-center">
+    <span class="sb-lab" id="scaleLab">模擬速度</span>
+    <div class="sb-rates">
+      <button data-scale="0">停止</button><button data-scale="1">×1</button><button data-scale="5" class="sel">×5</button><button data-scale="20">×20</button>
+    </div>
+  </div>
+  <div class="sb-right">
+    <button id="mkSaveBtn">保存・読込</button>
+    <button id="gearBtn" title="設定">&#9881; 設定</button>
+  </div>
+</header>
+<main id="simStage">
+<div id="app" style="position:relative">
+  <div id="hdr">
+    <div class="ttl" id="hdrTitle">БЩУ-4&nbsp; RBMK-1000</div>
+    <span class="hitem" id="hdrSub">11-01</span>
+    <div class="sp"></div>
+    <span class="hitem">GEN</span><span class="hval num" data-bind="elecMW">751</span><span class="hitem">MWe</span>
+    <span class="hitem">TIME</span><span class="hval sm num" data-bind="time">00:00:00</span>
+    <span class="hitem">MODE</span><span class="hval sm" id="modeVal" style="text-align:center">POWER OP</span>
+  </div>
+  <div id="tabs">
+    <button data-view="main" class="sel" id="tabMain">主盤面</button>
+    <button data-mk="mk-fuel">炉心・燃料</button><button data-mk="mk-feed">給水・復水</button><button data-mk="mk-turb">タービン・復水器</button>
+    <button data-view="diagram" id="tabDiagram">系統図</button>
+    <button data-view="aux" id="tabAux" style="display:none">補助</button><button data-mk="mk-maint">記録・保守</button>
+    <div class="sp"></div>
+  </div>
+  <div id="views">
+    <!-- ================= MAIN C ================= -->
+    <section class="view" id="main-c"><div class="grid">
+      <div class="col">
+        <div class="panel" style="flex:none">
+          <div class="pttl">炉心図 <span class="tagplate">11-01</span><span style="margin-left:auto" class="lab">定格 <span class="num" data-bind="powerPct">75.0</span> %</span></div>
+          <canvas id="coreMapC" width="316" height="252" style="width:100%;height:252px;display:block;background:#585d55"></canvas>
+          <div style="display:flex;gap:6px;margin-top:5px">
+            <span class="lab" style="align-self:center">ORM</span><span class="dig" style="flex:1"><span data-bind="orm">38.0</span> <span class="unit">本</span></span>
+            <span class="lab" style="align-self:center">Xe-135</span><span class="dig" style="flex:1" data-bind="xe">0.84</span>
+            <span class="lab" style="align-self:center">周期 T</span><span class="dig" style="flex:1" data-bind="period">∞ s</span>
+          </div>
+        </div>
+        <div class="panel" style="flex:1">
+          <div class="pttl">棒位置 セルシン <span class="tagplate">×100 cm</span></div>
+          <div class="selsyn" id="selsynC"></div>
+          <div class="pttl" style="margin-top:8px">SKALA <span class="tagplate">SKALA</span></div>
+          <div class="kv"><span class="lab">ORM</span><span class="dig"><span data-bind="orm">38.0</span> <span class="unit">本</span></span><span class="lab">Xe-135</span><span class="dig" data-bind="xe">0.84</span><span class="lab">I-135</span><span class="dig" data-bind="iodine">0.95</span></div>
+          <div class="kv"><span class="lab">反応度</span><span class="dig"><span data-bind="rhoTotal">0</span> <span class="unit">pcm</span></span><span class="lab">崩壊熱</span><span class="dig"><span data-bind="decayPct">7.0</span> <span class="unit">%</span></span></div><div class="kv"><span class="lab">棒位置</span><span class="dig"><span data-bind="rodCm">420</span> <span class="unit">cm</span></span><span class="lab">駆動温度</span><span class="dig">68 <span class="unit">℃</span></span></div><div class="kv"><span class="lab">CPS冷却水</span><span class="dig">42 <span class="unit">℃</span></span><span class="lab">周期 T</span><span class="dig" data-bind="period">∞ s</span></div><div class="kv"><span class="lab">燃焼度</span><span class="dig">11.2 <span class="unit">MWd/kg</span></span><span class="lab">LOG N</span><span class="dig">-0.12</span></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel" style="flex:none">
+          <div class="pttl">警報 <span class="tagplate">12-01</span><span style="margin-left:auto"></span>
+            <button data-act="ack">確認</button><button data-act="alm-test">試験</button><button data-act="buzzer">ブザー止</button></div>
+          <div class="tiles" id="tilesC"></div>
+        </div>
+        <div class="panel" style="flex:none">
+          <div class="pttl">指示 <span class="tagplate">21-01</span></div>
+          <div id="stripsC"></div>
+        </div>
+        <div class="panel" style="flex:1;min-height:0">
+          <div class="pttl">記録計 <span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span style="color:#a0271c">■</span> 熱出力　<span style="color:#27407e">■</span> 圧力</span></div>
+          <div style="height:calc(100% - 24px)"><canvas class="trend" id="trendC"></canvas></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel" style="flex:none">
+          <div class="pttl">主循環ポンプ <span class="tagplate">31-01</span><span style="margin-left:auto" class="lab"><span data-bind="pumpsOn">6</span> 台 運転</span></div>
+          <div class="pumpgrid" id="pumpsC"></div>
+        </div>
+        <div class="panel" style="flex:none">
+          <div class="pttl">制御棒 <span class="tagplate">34-01</span><span style="margin-left:auto" class="lab">挿入 <span class="num" data-bind="rodPct">60</span> %</span></div>
+          <div class="brow" style="display:flex;gap:4px">
+            <button data-act="rod-auto" id="rodAutoBtnC">自動</button><button data-act="rod-man" id="rodManBtnC" class="on">手動</button>
+            <button data-act="rod-out">引抜</button><button data-act="rod-in">挿入</button><button data-act="rod-hold">保持</button>
+          </div>
+          <div class="brow" style="display:flex;gap:4px;margin-top:4px">
+            <button data-act="rod-grp-all" class="grpBtn on">全棒</button><button data-act="rod-grp-a" class="grpBtn">A群</button><button data-act="rod-grp-b" class="grpBtn">B群</button>
+            <span class="lab" style="align-self:center;margin-left:6px">給水 <span class="tagplate">35-01</span></span>
+            <button data-act="feed-auto" id="feedAutoBtnC" class="on">自動</button><button data-act="feed-man" id="feedManBtnC">手動</button>
+            <button data-act="feed-minus">－</button><button data-act="feed-plus">＋</button>
+          </div>
+          <div class="brow" style="display:flex;gap:4px;margin-top:4px;align-items:center"><span class="lab">出力設定 <span class="tagplate">33-01</span></span><button style="flex:none;width:34px">－</button><span class="dig" style="min-width:96px">75.0 <span class="unit">%</span></span><button style="flex:none;width:34px">＋</button><span class="lab" style="margin-left:6px">熱出力補正</span><button class="on" style="flex:none;width:40px">入</button></div>
+        </div>
+        <div class="panel" style="flex:none">
+          <div class="pttl">タービン発電機 <span class="tagplate">51-01</span><span style="margin-left:auto" class="lab">負荷設定</span>
+            <button data-act="demand-500">500</button><button data-act="demand-750" class="demBtn on">750</button><button data-act="demand-1000">1000</button><span class="unit">MWe</span></div>
+          <div class="brow" style="display:flex;gap:4px">
+            <button data-act="tg-trip">TG 停止</button><button data-act="tg-reset" id="tgResetBtn">TG 復帰</button>
+            <button data-act="msiv-close">主蒸気弁 閉</button><button data-act="msiv-open">主蒸気弁 開</button>
+            <button data-act="tv-minus">弁 －</button><button data-act="tv-plus">弁 ＋</button>
+          </div>
+          <div class="kv" id="cTurbKv" style="margin-top:4px"><span class="lab">タービン弁</span><span class="dig"><span data-bind="tvPct">100</span> <span class="unit">%</span></span><span class="lab">送電指令</span><span class="dig"><span data-bind="demand">750</span> <span class="unit">MWe</span></span><span class="lab">主蒸気弁</span><span class="dig" id="msivVal">開</span></div>
+          <div class="kv" style="margin-top:2px"><span class="lab">回転数</span><span class="dig" style="min-width:96px">3000 <span class="unit">rpm</span></span><span class="lab">真空</span><span class="dig" style="min-width:86px">96 <span class="unit">kPa</span></span><span class="lab">遮断器</span><span><i class="lamp gn"></i> <span class="lab">投入</span></span></div>
+        </div>
+        <div class="azbox">
+          <div class="azttl">AZ-5　АВАРИЙНАЯ ЗАЩИТА</div>
+          <div class="brow" style="display:flex;gap:4px;margin-top:4px">
+            <button id="azBtnC" data-act="az5" style="flex:2">AZ-5</button>
+            <button data-act="az-cover" id="azCoverBtn" style="flex:1">カバー 開</button>
+            <button data-act="az-reset" id="azResetBtnC" style="flex:1" disabled>復帰</button>
+          </div>
+        </div>
+        <div class="panel" style="flex:1">
+          <div class="pttl">ECCS <span class="tagplate">61-01</span><span style="margin-left:auto" class="lab">注入</span><span class="dig" style="min-width:96px">0 <span class="unit">t/h</span></span></div>
+          <div class="eccrow"><span class="pn">電動 P-1</span><i class="lamp"></i><button>起動</button><button>停止</button><span class="dig">0 <span class="unit">t/h</span></span></div>
+          <div class="eccrow"><span class="pn">電動 P-2</span><i class="lamp"></i><button>起動</button><button>停止</button><span class="dig">0 <span class="unit">t/h</span></span></div>
+          <div class="eccrow"><span class="pn">ディーゼル</span><i class="lamp"></i><button>起動</button><button>停止</button><span class="dig">0 <span class="unit">rpm</span></span></div>
+          <div class="eccrow"><span class="pn">注入弁</span><button class="on">自動</button><button>開</button><button>閉</button><span class="dig">0 <span class="unit">%</span></span></div>
+        </div>
+      </div>
+    </div></section>
+
+    <!-- ================= MAIN B ================= -->
+    <section class="view" id="main-b"><div class="grid">
+      <div class="col">
+        <div class="win" style="flex:1"><div class="wt"><span>OVERVIEW SCHEMATIC</span><span>□</span></div><div class="wb">
+          <svg viewBox="0 0 210 300" style="width:100%;height:300px;background:#060606">
+            <g stroke="#8b978a" fill="none" stroke-width="1.5">
+              <rect x="18" y="18" width="58" height="20"/><rect x="128" y="18" width="58" height="20"/>
+              <path d="M47 38 V120 M157 38 V120 M47 120 H157 M102 120 V168"/>
+              <rect x="66" y="168" width="72" height="72"/>
+              <path d="M102 240 V282 M30 282 H180"/>
+            </g>
+            <g fill="#c8cfc0" font-size="9" font-family="monospace">
+              <text x="26" y="12">DRUM A</text><text x="136" y="12">DRUM B</text>
+              <text x="84" y="262">CORE</text><text x="150" y="140">TG</text>
+            </g>
+            <circle cx="186" cy="128" r="10" stroke="#8b978a" fill="none"/>
+          </svg>
+          <div class="kv"><span class="lab">DRUM PRESS kPa</span><span class="dig" data-bind="pressKpa">6,990</span></div>
+          <div class="kv"><span class="lab">DRUM LEVEL cm</span><span class="dig" data-bind="levelCm">+1.2</span></div>
+        </div></div>
+        <div class="win" style="flex:none"><div class="wt"><span>STEAM DRUM FLOWS</span><span>□</span></div><div class="wb">
+          <div class="kv"><span class="lab">STEAM kg/s</span><span class="dig" data-bind="steamKgs">892</span></div>
+          <div class="kv"><span class="lab">FEED kg/s</span><span class="dig" data-bind="feedKgs">892</span></div>
+          <div class="kv"><span class="lab">CIRC FLOW %</span><span class="dig" data-bind="flowPct">100</span></div>
+        </div></div>
+      </div>
+      <div class="col">
+        <div class="win" style="flex:none"><div class="wt"><span>MAIN CONSOLE — UNIT 4</span><span>□</span></div><div class="wb">
+          <div style="display:flex;gap:8px">
+            <div style="flex:none;text-align:center">
+              <canvas id="coreMapB" width="196" height="196" style="width:196px;height:196px;background:#aeb6a4;display:block"></canvas>
+              <div class="lab" style="margin-top:3px">ABSORBER ROD CONTROL</div>
+            </div>
+            <div style="flex:1">
+              <div class="kv"><span class="lab">NEUTRON FLUX %FP</span><span class="dig big" data-bind="powerPct">75.0</span></div>
+              <div class="kv"><span class="lab">THERMAL POWER MWt</span><span class="dig big" data-bind="powerMWt">2,400</span></div>
+              <div class="kv"><span class="lab">REACTIVITY pcm</span><span class="dig big" data-bind="rhoTotal">0</span></div>
+              <div class="brow" style="margin-top:5px"><button data-act="rod-auto" class="rodAutoBtn">AUTO: OFF</button><button data-act="az5" class="azBtnB" style="background:#a0271c;color:#fff;font-weight:700">AZ-5</button></div>
+              <div class="kv" style="margin-top:5px"><span class="lab">ROD POS %</span><span class="dig"><span data-bind="rodPct">60.0</span></span></div>
+              <div class="brow"><button data-act="rod-out">PULL</button><button data-act="rod-hold">HOLD</button><button data-act="rod-in">INSERT</button></div>
+              <div class="kv"><span class="lab">ORM RODS</span><span class="dig" data-bind="orm">38</span></div>
+              <div class="kv"><span class="lab">GRP A POS %</span><span class="dig" data-bind="rodPct">60.0</span></div>
+              <div class="kv"><span class="lab">GRP B POS %</span><span class="dig" data-bind="rodPct">60.0</span></div>
+              <div class="kv"><span class="lab">CPS RODS</span><span class="dig">211</span></div>
+            </div>
+          </div>
+        </div></div>
+        <div style="display:flex;gap:8px;flex:1;min-height:0">
+          <div class="win" style="flex:1"><div class="wt"><span>LOOP 1 — RECIRCULATION PUMPS</span><span>□</span></div><div class="wb" id="pumpsB1"></div></div>
+          <div class="win" style="flex:1"><div class="wt"><span>LOOP 2 — RECIRCULATION PUMPS</span><span>□</span></div><div class="wb" id="pumpsB2"></div></div>
+          <div class="win" style="flex:1"><div class="wt"><span>FEEDWATER PUMPS</span><span>□</span></div><div class="wb">
+            <div class="kv"><span class="lab">FEED kg/s</span><span class="dig" data-bind="feedKgs">892</span></div>
+            <div class="kv"><span class="lab">CTRL VALVE %</span><span class="dig" data-bind="feedPct">78</span></div>
+            <div class="brow"><button data-act="feed-auto" class="feedAutoBtn on">AUTO</button><button data-act="feed-man" class="feedManBtn">MAN</button></div>
+            <div class="brow" style="margin-top:4px"><button data-act="feed-minus">－</button><button data-act="feed-plus">＋</button></div>
+            <div class="kv" style="margin-top:4px"><span class="lab">ECC</span><button data-act="ecc-toggle" id="eccBtnB">IN</button></div>
+            <div class="kv"><span class="lab">AUTO SCRAM</span><button data-act="scram-toggle" id="scramBtnB">EN</button></div>
+          </div></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="win" style="flex:none"><div class="wt"><span>TURBINE CONTROL</span><span>□</span></div><div class="wb">
+          <div class="kv"><span class="lab">GOV VALVE %</span><span class="dig" data-bind="tvPct">100</span></div>
+          <div class="kv"><span class="lab">GEN MW</span><span class="dig" data-bind="elecMW">751</span></div>
+          <div class="kv"><span class="lab">FREQ Hz</span><span class="dig">50.00</span></div>
+          <div class="kv"><span class="lab">SPEED rpm</span><span class="dig">3,000</span></div>
+          <div class="kv"><span class="lab">STEAM kg/s</span><span class="dig" data-bind="steamKgs">892</span></div>
+          <div class="brow" style="margin-top:4px"><button data-act="tv-minus">VALVE －</button><button data-act="tv-plus">VALVE ＋</button></div>
+          <div class="brow" style="margin-top:4px"><button data-act="tg-trip">TRIP</button><button data-act="tg-reset" class="tgResetBtn">RESET</button><button data-act="msiv-close">MSIV CLOSE</button><button data-act="msiv-open">MSIV OPEN</button></div>
+        </div></div>
+        <div class="win" style="flex:none"><div class="wt"><span>ELECTRICAL</span><span>□</span></div><div class="wb">
+          <div class="kv"><span class="lab">GEN kV</span><span class="dig">15.75</span></div>
+          <div class="kv"><span class="lab">GRID</span><span class="dig">SYNC</span></div>
+          <div class="kv"><span class="lab">DEMAND MWe</span><span class="dig" data-bind="demand">750</span></div>
+          <div class="brow"><button data-act="demand-500">500</button><button data-act="demand-750" class="demBtn on">750</button><button data-act="demand-1000">1000</button></div>
+        </div></div>
+        <div class="win" style="flex:1"><div class="wt"><span>ALARMS</span><span>□</span></div><div class="wb">
+          <div class="tiles" id="tilesB" style="grid-template-columns:repeat(3,1fr)"></div>
+          <div class="kv" style="margin-top:6px"><span class="lab num" data-bind="time">00:00:00</span><span class="lab" id="almSummaryB">NO ALARMS</span></div>
+          <div class="brow" style="margin-top:4px"><button data-act="ack">ACK</button><button data-act="az-reset" class="azResetBtn" disabled>RETURN</button></div>
+        </div></div>
+      </div>
+    </div></section>
+
+    <!-- ================= DIAGRAM ================= -->
+    <section class="view" id="view-diagram"><div id="dgWrap">
+      <svg id="dgSvg" viewBox="0 0 1248 690" preserveAspectRatio="none">
+        <g stroke="var(--dg-line)" fill="none" stroke-width="2" opacity="0.92">
+          <path d="M225 52 H1005 M1005 52 V170"/>
+          <path d="M300 108 V300 M520 108 V300 M730 108 V300 M950 108 V300"/>
+          <path d="M180 300 H1068 M180 348 H1068"/>
+          <path d="M240 300 V348 M350 300 V348 M460 300 V348 M570 300 V348 M690 300 V348 M800 300 V348 M910 300 V348 M1020 300 V348"/>
+          <path d="M520 108 V140 M730 108 V140 M520 140 H730 M600 140 V380 M650 140 V380"/>
+          <path d="M480 348 V560 H600 V530 M768 348 V560 H648 V530"/>
+          <path d="M90 140 V348 M90 348 H180"/>
+          <path d="M1060 200 H1090 M1005 230 V420"/>
+          <path d="M960 460 V500 H200 M170 430 V89 M170 89 H225"/>
+          
+        </g>
+        <g fill="none" stroke="var(--dg-line)" stroke-width="2">
+          <rect x="225" y="70" width="150" height="38"/><rect x="445" y="70" width="150" height="38"/>
+          <rect x="655" y="70" width="150" height="38"/><rect x="875" y="70" width="150" height="38"/>
+          <rect x="524" y="380" width="200" height="150"/>
+          <rect x="950" y="170" width="110" height="60"/><rect x="1090" y="170" width="110" height="60"/>
+          <rect x="945" y="420" width="120" height="40"/>
+          <rect x="140" y="430" width="60" height="34"/>
+          <circle cx="90" cy="112" r="16"/><circle cx="90" cy="82" r="16"/>
+        </g>
+        <g fill="var(--dg-bg)" stroke="var(--dg-line)" stroke-width="2">
+          <circle cx="240" cy="324" r="17"/><circle cx="350" cy="324" r="17"/><circle cx="460" cy="324" r="17"/><circle cx="570" cy="324" r="17"/>
+          <circle cx="690" cy="324" r="17"/><circle cx="800" cy="324" r="17"/><circle cx="910" cy="324" r="17"/><circle cx="1020" cy="324" r="17"/>
+        </g>
+        <g fill="var(--dg-line)">
+          <path d="M240 314 L250 334 L230 334 Z"/><path d="M350 314 L360 334 L340 334 Z"/><path d="M460 314 L470 334 L450 334 Z"/><path d="M570 314 L580 334 L560 334 Z"/>
+          <path d="M690 314 L700 334 L680 334 Z"/><path d="M800 314 L810 334 L790 334 Z"/><path d="M910 314 L920 334 L900 334 Z"/><path d="M1020 314 L1030 334 L1010 334 Z"/>
+        </g>
+      </svg>
+      <button class="dgEq" style="left:24%;top:13%" data-eq="drum" data-eq-label="DS-1">DS-1</button>
+      <button class="dgEq" style="left:41.7%;top:13%" data-eq="drum" data-eq-label="DS-2">DS-2</button>
+      <button class="dgEq" style="left:58.5%;top:13%" data-eq="drum" data-eq-label="DS-3">DS-3</button>
+      <button class="dgEq" style="left:76%;top:13%" data-eq="drum" data-eq-label="DS-4">DS-4</button>
+      <span class="dgVal num" style="left:50%;top:4.5%">PIC-201 <span data-bind="press">7.00</span> MPa</span>
+      <span class="dgVal num" style="left:41.7%;top:33%">LIC-201 <span data-bind="levelMM">0</span> mm</span>
+      <span class="dgVal num" style="left:58.5%;top:33%">LIC-202 <span data-bind="levelMM">0</span> mm</span>
+      <button class="dgEq" style="left:50%;top:66%" data-eq="core">R-401 CORE</button>
+      <span class="dgVal num" style="left:50%;top:57.5%">NI-401 <span data-bind="powerMWt">3,200</span> MWt</span>
+      <span class="dgVal num" style="left:50%;top:79%">TI-401 <span data-bind="fuelT">920</span> °C</span>
+      <button class="dgEq" style="left:19.2%;top:53%" data-eq="pump0">MCP-1</button>
+      <button class="dgEq" style="left:28%;top:53%" data-eq="pump1">MCP-2</button>
+      <button class="dgEq" style="left:36.9%;top:53%" data-eq="pump2">MCP-3</button>
+      <button class="dgEq" style="left:45.7%;top:53%" data-eq="pump3">MCP-4</button>
+      <button class="dgEq" style="left:55.3%;top:53%" data-eq="pump4">MCP-5</button>
+      <button class="dgEq" style="left:64.1%;top:53%" data-eq="pump5">MCP-6</button>
+      <button class="dgEq" style="left:72.9%;top:53%" data-eq="pump6">MCP-7</button>
+      <button class="dgEq" style="left:81.7%;top:53%" data-eq="pump7">MCP-8</button>
+      <span class="dgVal num" style="left:23.5%;top:38.5%">FI-101 <span data-bind="flowPct">100</span> %</span>
+      <span class="dgVal num" style="left:69.5%;top:38.5%">FI-102 <span data-bind="flowPct">100</span> %</span>
+      <button class="dgEq" style="left:80.5%;top:29%" data-eq="tg">TG-1</button>
+      <button class="dgEq" style="left:91.7%;top:29%" data-eq="gen">GEN-1</button>
+      <span class="dgVal num" style="left:88%;top:36%">JI-501 <span data-bind="elecMW">1,000</span> MWe</span>
+      <button class="dgEq" style="left:80.5%;top:64%" data-eq="cond">CND-1</button>
+      <button class="dgEq" style="left:13.6%;top:65%" data-eq="feed">FWP-1</button>
+      <span class="dgVal num" style="left:13.6%;top:72%">FI-210 <span data-bind="feedKgs">892</span> kg/s</span>
+      <button class="dgEq" style="left:7.2%;top:21%" data-eq="eccs">ECCS-601</button>
+      <span class="dgVal num" style="left:10%;top:90%">ORM <span data-bind="orm">19.4</span></span>
+      <div id="fpPanel" role="dialog" aria-modal="true" aria-labelledby="fpTitle" tabindex="-1"><div class="fh"><span id="fpTitle">FP</span><button id="fpClose" aria-label="設備詳細を閉じる" style="padding:0 8px">×</button></div><div class="fb" id="fpBody"></div></div>
+    </div></section>
+
+    <!-- ================= AUX ================= -->
+    <section class="view" id="aux-c"><div style="display:flex;gap:8px;height:100%">
+      <div class="panel" style="flex:1.4;min-height:0">
+        <div class="pttl">記録計 <span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span style="color:#a0271c">■</span> 熱出力　<span style="color:#27407e">■</span> 圧力　<span style="color:#4a7d3a">■</span> Xe-135</span></div>
+        <div style="height:calc(100% - 24px)"><canvas class="trend" id="trendAuxC"></canvas></div>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-height:0">
+        <div class="panel" style="flex:none"><div class="pttl">警報履歴 <span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-act="ack">確認</button></div>
+          <table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody class="almBody"></tbody></table>
+        </div>
+        <div class="panel" style="flex:1"><div class="pttl">反応度 <span class="tagplate">34-02</span></div><div id="rgListC"></div>
+          <div class="kv" style="border-top:1px solid var(--line)"><span class="lab" style="font-weight:700">合計</span><span class="dig" data-bind="rhoTotal">0</span></div>
+        </div>
+      </div>
+    </div></section>
+
+    <section class="view" id="aux-b"><div style="display:flex;gap:8px;height:100%">
+      <div class="win" style="flex:1.3"><div class="wt"><span>REACTOR — SKALA</span><span>□</span></div><div class="wb">
+        <div class="kv"><span class="lab">NEUTRON FLUX %FP</span><span class="dig big" data-bind="powerPct">75.0</span></div>
+        <div class="kv"><span class="lab">PERIOD sec</span><span class="dig big" data-bind="period">∞</span></div>
+        <div class="kv"><span class="lab">FUEL TEMP °C</span><span class="dig" data-bind="fuelT">612</span></div>
+        <div class="kv"><span class="lab">CORE INLET °C</span><span class="dig">270</span></div>
+        <div class="kv"><span class="lab">CORE OUTLET °C</span><span class="dig" data-bind="coolOut">284</span></div>
+        <div class="kv"><span class="lab">XENON-135 %</span><span class="dig" data-bind="xePct">84</span></div>
+        <div class="kv"><span class="lab">IODINE-135 %</span><span class="dig" data-bind="iodinePct">95</span></div>
+        <div class="kv"><span class="lab">VOID %</span><span class="dig" data-bind="voidPct">31</span></div>
+        <div class="kv"><span class="lab">ORM RODS</span><span class="dig" data-bind="orm">38</span></div>
+        <div class="kv"><span class="lab">AUTO RODS</span><span class="dig">12</span></div>
+        <div class="kv"><span class="lab">MANUAL RODS</span><span class="dig">115</span></div>
+        <div class="kv"><span class="lab">EMERG RODS</span><span class="dig">24</span></div>
+        <div class="kv"><span class="lab">LOCAL EMERG</span><span class="dig">24</span></div>
+        <div class="kv"><span class="lab">SHORTENED</span><span class="dig">24</span></div>
+        <div class="kv"><span class="lab">TOTAL CPS</span><span class="dig">211</span></div>
+      </div></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-height:0">
+        <div class="win"><div class="wt"><span>REACTIVITY — pcm</span><span>□</span></div><div class="wb"><div id="rgListB"></div>
+          <div class="kv" style="border-top:1px solid var(--line)"><span class="lab" style="font-weight:700">TOTAL</span><span class="dig" data-bind="rhoTotal">0</span></div></div></div>
+        <div class="win" style="flex:1"><div class="wt"><span>EVENT LOG</span><span>□</span></div><div class="wb">
+          <div id="eventLogB" class="num" style="font-size:11px;line-height:1.7;background:#060606;color:#cfd8c2;padding:6px;height:calc(100% - 6px);overflow:hidden"></div>
+        </div></div>
+      </div>
+    </div></section>
+
+<!-- ===== 見本: 増やす画面(build.py が rbmk.html に差し込む) ===== -->
+<!--FUEL-->
+<section class="view mk" id="mk-fuel"><div class="mkgrid g3a">
+  <div class="col">
+    <div class="panel" style="flex:1;min-height:0">
+      <div class="pttl">炉心 燃料チャンネル <span class="tagplate">13-01</span><span style="margin-left:auto" class="lab">燃焼度</span>
+        <span class="mkleg"><i style="background:#cfe0a8"></i>0</span><span class="mkleg"><i style="background:#d9b550"></i>10</span><span class="mkleg"><i style="background:#8a6a3a"></i>20 <span class="unit">MWd/kg</span></span></div>
+      <div style="display:grid;grid-template-columns:1fr 96px;gap:8px;height:calc(100% - 24px)">
+        <canvas id="mkCore" width="560" height="560" style="width:100%;height:100%;min-height:0;object-fit:contain;display:block"></canvas>
+        <div style="display:flex;flex-direction:column;gap:8px;justify-content:center">
+          <div class="mkcask" id="mkNew"><div class="lab">新燃料</div><div class="dig big">24</div><div class="lab">集合体</div></div>
+          <div class="mkcask" id="mkProbe"><div class="lab">測定子</div><div class="mkprobe"></div></div>
+          <div class="mkcask spent" id="mkSpent"><div class="lab">使用済み</div><div class="dig big">318</div><div class="lab">集合体</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="panel" style="flex:none">
+      <div class="pttl">燃料監視 <span class="tagplate">13-11</span><span style="margin-left:auto" class="lab">チャンネル</span><span class="dig" style="min-width:74px">32-44</span></div>
+      <div class="kv"><span class="lab">燃焼度</span><span class="dig w110">17.6 <span class="unit">MWd/kg</span></span></div>
+      <div class="kv"><span class="lab">残り反応度</span><span class="dig w110">12 <span class="unit">%</span></span></div>
+      <div class="kv"><span class="lab">チャンネル出力</span><span class="dig w110">1.84 <span class="unit">MW</span></span></div>
+      <div class="kv"><span class="lab">出口温度</span><span class="dig w110">284 <span class="unit">℃</span></span></div>
+      <div class="kv"><span class="lab">流量</span><span class="dig w110">27.1 <span class="unit">t/h</span></span></div>
+    </div>
+    <div class="panel" style="flex:none">
+      <div class="pttl">燃料交換機 <span class="tagplate">РЗМ</span></div>
+      <div class="mklamps"><span><i class="lamp gn"></i>待機</span><span><i class="lamp"></i>接続</span><span><i class="lamp"></i>抜取</span><span><i class="lamp"></i>装荷</span></div>
+      <div class="brow" style="margin-top:5px"><button>接続</button><button disabled>抜取</button><button disabled>装荷</button><button disabled>離脱</button></div>
+      <div class="kv" style="margin-top:5px"><span class="lab">機内</span><span class="dig w110">空</span></div>
+    </div>
+    <div class="panel" style="flex:1">
+      <div class="pttl">炉全体 <span class="tagplate">13-21</span></div>
+      <div class="kv"><span class="lab">平均燃焼度</span><span class="dig w110">11.2 <span class="unit">MWd/kg</span></span></div>
+      <div class="kv"><span class="lab">燃料の余裕</span><span class="dig w110">58 <span class="unit">%</span></span></div>
+      <div class="kv"><span class="lab">交換 今日</span><span class="dig w110">2 <span class="unit">体</span></span></div>
+      <div class="strip" style="margin-top:6px"><span class="nm">13-24 出力分布 偏り</span><div class="bar"><div class="rz" style="left:80%;right:0"></div><div class="mk" style="left:34%"></div></div><span class="dig val">1.34</span></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="panel" style="flex:none">
+      <div class="pttl">出力調整 <span class="tagplate">33-01</span></div>
+      <div class="kv"><span class="lab">出力設定</span><button>－</button><span class="dig w110">75.0 <span class="unit">%</span></span><button>＋</button></div>
+      <div class="kv"><span class="lab">熱出力補正</span><span class="brow mkb2"><button class="on">入</button><button>切</button></span></div>
+      <div class="kv"><span class="lab">自動 SCRAM</span><span class="brow mkb2"><button class="on">入</button><button>切</button></span></div>
+      <div class="kv"><span class="lab">中性子束</span><span class="dig w110">75.2 <span class="unit">%</span></span></div>
+      <div class="kv"><span class="lab">LOG N</span><span class="dig w110">-0.12</span></div>
+      <div class="kv"><span class="lab">中性子の増え方</span><span class="dig w110">0.00 <span class="unit">%/s</span></span></div>
+    </div>
+    <div class="panel" style="flex:none">
+      <div class="pttl">停止時冷却 <span class="tagplate">36-01</span></div>
+      <div class="mkrow h"><span></span><span>ポンプ</span><span>入口弁</span><span>出口弁</span><span>流量</span></div>
+      <div class="mkrow"><span class="pn">ループ 1</span><span><i class="lamp"></i><button>起動</button><button>停止</button></span><span><button>開</button><button class="on">閉</button></span><span><button>開</button><button class="on">閉</button></span><span class="dig">0 <span class="unit">t/h</span></span></div>
+      <div class="mkrow"><span class="pn">ループ 2</span><span><i class="lamp"></i><button>起動</button><button>停止</button></span><span><button>開</button><button class="on">閉</button></span><span><button>開</button><button class="on">閉</button></span><span class="dig">0 <span class="unit">t/h</span></span></div>
+      <div class="kv"><span class="lab">出口温度</span><span class="dig w110">— <span class="unit">℃</span></span><span class="lab">燃料 最高</span><span class="dig w110">612 <span class="unit">℃</span></span></div>
+    </div>
+    <div class="panel" style="flex:1">
+      <div class="pttl">炉ドレン <span class="tagplate">36-11</span></div>
+      <div class="kv"><span class="brow mkb3"><button class="on">自動</button><button>開</button><button>閉</button></span><span class="lab">弁</span><span class="dig w110">0 <span class="unit">%</span></span></div>
+    </div>
+  </div>
+</div></section>
+<!--FEED-->
+<section class="view mk" id="mk-feed"><div class="mkgrid g3b">
+  <div class="col">
+    <div class="panel" style="flex:none">
+      <div class="pttl">復水貯蔵タンク <span class="tagplate">41-01</span></div>
+      <div class="strip"><span class="nm">41-02 タンク A</span><div class="bar"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" style="left:72%"></div></div><span class="dig val">72 <span class="unit">%</span></span></div>
+      <div class="strip"><span class="nm">41-03 タンク B</span><div class="bar"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" style="left:66%"></div></div><span class="dig val">66 <span class="unit">%</span></span></div>
+      <div class="prow"><span class="pn mw">補給 1</span><i class="lamp"></i><button>起動</button><button>停止</button></div>
+      <div class="prow"><span class="pn mw">補給 2</span><i class="lamp"></i><button>起動</button><button>停止</button></div>
+    </div>
+    <div class="panel" style="flex:none">
+      <div class="pttl">ホットウェル <span class="tagplate">42-01</span></div>
+      <div class="strip"><span class="nm">42-02 水位</span><div class="bar"><div class="rz lft" style="left:0;width:15%"></div><div class="rz" style="left:85%;right:0"></div><div class="mk" style="left:50%"></div></div><span class="dig val">0 <span class="unit">mm</span></span></div>
+      <div class="kv"><span class="lab">補給弁</span><span class="brow mkb2"><button class="on">自動</button><button>手動</button></span><button>－</button><span class="dig">35 <span class="unit">%</span></span><button>＋</button></div>
+    </div>
+    <div class="panel" style="flex:none">
+      <div class="pttl">復水ポンプ <span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span class="num">2</span> 台 運転</span></div>
+      <div class="prow"><span class="pn mw">КЭН-1</span><i class="lamp gn"></i><button>起動</button><button>停止</button></div>
+      <div class="prow"><span class="pn mw">КЭН-2</span><i class="lamp gn"></i><button>起動</button><button>停止</button></div>
+      <div class="prow"><span class="pn mw">КЭН-3</span><i class="lamp"></i><button>起動</button><button>停止</button></div>
+    </div>
+    <div class="panel" style="flex:1">
+      <div class="pttl">復水浄化 <span class="tagplate">43-01</span></div>
+      <div class="prow"><span class="pn mw">脱塩器 A</span><i class="lamp gn"></i><button class="on">使用</button><button>再生</button></div>
+      <div class="prow"><span class="pn mw">脱塩器 B</span><i class="lamp wh"></i><button>使用</button><button>再生</button></div>
+      <div class="kv"><span class="lab">導電率</span><span class="dig w110">0.12 <span class="unit">µS/cm</span></span></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="panel" style="flex:none">
+      <div class="pttl">脱気器 <span class="tagplate">44-01</span></div>
+      <div class="strip"><span class="nm">44-02 水位</span><div class="bar"><div class="rz lft" style="left:0;width:15%"></div><div class="rz" style="left:88%;right:0"></div><div class="mk" style="left:55%"></div></div><span class="dig val">2.1 <span class="unit">m</span></span></div>
+      <div class="strip"><span class="nm">44-03 圧力</span><div class="bar"><div class="rz" style="left:85%;right:0"></div><div class="mk" style="left:50%"></div></div><span class="dig val">0.69 <span class="unit">MPa</span></span></div>
+      <div class="kv"><span class="lab">水位調整弁</span><span class="brow mkb2"><button class="on">自動</button><button>手動</button></span><button>－</button><span class="dig">48 <span class="unit">%</span></span><button>＋</button></div>
+      <div class="kv"><span class="lab">加熱蒸気</span><span class="brow mkb2"><button class="on">自動</button><button>手動</button></span><button>－</button><span class="dig">52 <span class="unit">%</span></span><button>＋</button></div>
+    </div>
+    <div class="panel" style="flex:1">
+      <div class="pttl">給水ポンプ <span class="tagplate">45-01</span><span style="margin-left:auto" class="lab"><span class="num">3</span> 台 運転</span></div>
+      <div class="mkrow fw h"><span></span><span>入口弁</span><span>出口弁</span><span>ポンプ</span><span>流量</span></div>
+      <div class="mkrow fw"><span class="pn">ПЭН-1</span><span><button class="on">開</button><button>閉</button></span><span><button class="on">開</button><button>閉</button></span><span><i class="lamp gn"></i><button>起動</button><button>停止</button></span><span class="dig">1210 <span class="unit">t/h</span></span></div>
+      <div class="mkrow fw"><span class="pn">ПЭН-2</span><span><button class="on">開</button><button>閉</button></span><span><button class="on">開</button><button>閉</button></span><span><i class="lamp gn"></i><button>起動</button><button>停止</button></span><span class="dig">1205 <span class="unit">t/h</span></span></div>
+      <div class="mkrow fw"><span class="pn">ПЭН-3</span><span><button class="on">開</button><button>閉</button></span><span><button class="on">開</button><button>閉</button></span><span><i class="lamp gn"></i><button>起動</button><button>停止</button></span><span class="dig">1198 <span class="unit">t/h</span></span></div>
+      <div class="mkrow fw"><span class="pn">ПЭН-4</span><span><button>開</button><button class="on">閉</button></span><span><button>開</button><button class="on">閉</button></span><span><i class="lamp"></i><button>起動</button><button>停止</button></span><span class="dig">0 <span class="unit">t/h</span></span></div>
+      <div class="mkrow fw"><span class="pn">ПЭН-5</span><span><button>開</button><button class="on">閉</button></span><span><button>開</button><button class="on">閉</button></span><span><i class="lamp"></i><button>起動</button><button>停止</button></span><span class="dig">0 <span class="unit">t/h</span></span></div>
+      <div class="pttl" style="margin-top:10px">分離器 水位制御 <span class="tagplate">35-01</span></div>
+      <div class="kv"><span class="lab">制御</span><span class="brow mkb2"><button>1 要素</button><button class="on">3 要素</button></span><span class="lab">弁</span><span class="brow mkb2"><button>起動弁</button><button class="on">主弁</button></span></div>
+      <div class="kv"><span class="lab">水位設定</span><button>－</button><span class="dig w110">0 <span class="unit">mm</span></span><button>＋</button><span class="lab">給水</span><span class="dig w110">3613 <span class="unit">t/h</span></span></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="panel" style="flex:1">
+      <div class="pttl">主循環ポンプ 弁 <span class="tagplate">31-11</span></div>
+      <div class="mkrow mc h"><span></span><span>入口弁</span><span>出口弁</span><span>流量</span></div>
+      <div class="mkrow mc"><span class="pn">P-1</span><span><button class="on">開</button><button>閉</button></span><span><button class="on">開</button><button>閉</button></span><span class="dig">7000 <span class="unit">m³/h</span></span></div>
+      <div class="mkrow mc"><span class="pn">P-2</span><span><button class="on">開</button><button>閉</button></span><span><button class="on">開</button><button>閉</button></span><span class="dig">7000 <span class="unit">m³/h</span></span></div>
+      <div class="mkrow mc"><span class="pn">P-3</span><span><button class="on">開</button><button>閉</button></span><span><button class="on">開</button><button>閉</button></span><span class="dig">7000 <span class="unit">m³/h</span></span></div>
+      <div class="mkrow mc"><span class="pn">P-4</span><span><button class="on">開</button><button>閉</button></span><span><button>開</button><button class="on">閉</button></span><span class="dig">0 <span class="unit">m³/h</span></span></div>
+      <div class="mkrow mc"><span class="pn">P-5</span><span><button class="on">開</button><button>閉</button></span><span><button class="on">開</button><button>閉</button></span><span class="dig">7000 <span class="unit">m³/h</span></span></div>
+      <div class="mkrow mc"><span class="pn">P-6</span><span><button class="on">開</button><button>閉</button></span><span><button class="on">開</button><button>閉</button></span><span class="dig">7000 <span class="unit">m³/h</span></span></div>
+      <div class="mkrow mc"><span class="pn">P-7</span><span><button class="on">開</button><button>閉</button></span><span><button class="on">開</button><button>閉</button></span><span class="dig">7000 <span class="unit">m³/h</span></span></div>
+      <div class="mkrow mc"><span class="pn">P-8</span><span><button class="on">開</button><button>閉</button></span><span><button>開</button><button class="on">閉</button></span><span class="dig">0 <span class="unit">m³/h</span></span></div>
+      <div class="kv" style="margin-top:6px"><span class="lab">ループ 1</span><span class="dig w110">21000 <span class="unit">m³/h</span></span><span class="lab">ループ 2</span><span class="dig w110">21000 <span class="unit">m³/h</span></span></div>
+    </div>
+  </div>
+</div></section>
+<!--TURB-->
+<section class="view mk" id="mk-turb"><div class="mkgrid g3c">
+  <div class="col">
+    <div class="panel" style="flex:none">
+      <div class="pttl">タービン補機 <span class="tagplate">52-01</span></div>
+      <div class="prow"><span class="pn mw2">潤滑油</span><i class="lamp gn"></i><button>起動</button><button>停止</button><span class="dig">0.12 <span class="unit">MPa</span></span></div>
+      <div class="prow"><span class="pn mw2">制御油</span><i class="lamp gn"></i><button>起動</button><button>停止</button><span class="dig">2.0 <span class="unit">MPa</span></span></div>
+      <div class="prow"><span class="pn mw2">ドレン</span><i class="lamp"></i><button>開</button><button class="on">閉</button><span class="dig" style="visibility:hidden">0 <span class="unit">MPa</span></span></div>
+      <div class="prow"><span class="pn mw2">グランド蒸気</span><i class="lamp gn"></i><button>起動</button><button>停止</button><span class="dig">0.11 <span class="unit">MPa</span></span></div>
+      <div class="prow"><span class="pn mw2">ターニング</span><i class="lamp"></i><button>入</button><button class="on">切</button><span class="dig">— <span class="unit">rpm</span></span></div>
+    </div>
+    <div class="panel" style="flex:1">
+      <div class="pttl">振動・伸び差 <span class="tagplate">52-21</span></div>
+      <div class="strip"><span class="nm">52-22 振動</span><div class="bar"><div class="rz" style="left:70%;right:0"></div><div class="mk" style="left:22%"></div></div><span class="dig val">2.2 <span class="unit">mm/s</span></span></div>
+      <div class="strip"><span class="nm">52-23 伸び差</span><div class="bar"><div class="rz lft" style="left:0;width:12%"></div><div class="rz" style="left:88%;right:0"></div><div class="mk" style="left:54%"></div></div><span class="dig val">+0.8 <span class="unit">mm</span></span></div>
+      <div class="strip"><span class="nm">52-24 軸受温度</span><div class="bar"><div class="rz" style="left:80%;right:0"></div><div class="mk" style="left:48%"></div></div><span class="dig val">68 <span class="unit">℃</span></span></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="panel" style="flex:none">
+      <div class="pttl">昇速制御 <span class="tagplate">53-01</span></div>
+      <div class="kv"><span class="lab">回転数</span><span class="dig big w150">3000 <span class="unit">rpm</span></span><span class="lab">目標</span><span class="dig w110">3000 <span class="unit">rpm</span></span></div>
+      <div class="kv"><span class="lab">止める所</span><span class="brow mkb4"><button>750</button><button>1500</button><button>2250</button><button class="on">3000</button></span></div>
+      <div class="kv"><span class="lab">上げる速さ</span><span class="brow mkb3"><button>遅</button><button class="on">中</button><button>速</button></span></div>
+      <div class="kv"><span class="lab">制御</span><span class="brow mkb2"><button class="on">自動</button><button>手動</button></span><span class="lab">弁</span><span class="brow mkb2"><button>起動弁</button><button class="on">主弁</button></span></div>
+      <div class="kv"><span class="lab">圧力設定</span><button>－</button><span class="dig w110">6.50 <span class="unit">MPa</span></span><button>＋</button><span class="lab">弁開度</span><span class="dig w110">78 <span class="unit">%</span></span></div>
+    </div>
+    <div class="panel" style="flex:1">
+      <div class="pttl">発電機 <span class="tagplate">54-01</span></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div id="mkSync" style="width:150px;flex:none"></div>
+        <div style="flex:1">
+          <div class="kv"><span class="lab">発電機</span><span class="dig w110">50.00 <span class="unit">Hz</span></span></div>
+          <div class="kv"><span class="lab">系統</span><span class="dig w110">50.00 <span class="unit">Hz</span></span></div>
+          <div class="kv"><span class="lab">電圧</span><span class="dig w110">20.0 <span class="unit">kV</span></span></div>
+          <div class="kv"><span class="lab">出力</span><span class="dig w110">751 <span class="unit">MWe</span></span></div>
+          <div class="kv"><span class="lab">遮断器</span><i class="lamp gn"></i><span class="brow mkb2"><button class="on">投入</button><button>開放</button></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="panel" style="flex:none">
+      <div class="pttl">復水器 <span class="tagplate">55-01</span></div>
+      <div class="strip"><span class="nm">55-02 真空</span><div class="bar"><div class="rz lft" style="left:0;width:25%"></div><div class="mk" style="left:92%"></div></div><span class="dig val">96 <span class="unit">kPa</span></span></div>
+      <div class="prow"><span class="pn mw2">循環水 1</span><i class="lamp gn"></i><button>起動</button><button>停止</button><span class="dig">18 <span class="unit">km³/h</span></span></div>
+      <div class="prow"><span class="pn mw2">循環水 2</span><i class="lamp gn"></i><button>起動</button><button>停止</button><span class="dig">18 <span class="unit">km³/h</span></span></div>
+      <div class="prow"><span class="pn mw2">真空ポンプ</span><i class="lamp gn"></i><button>起動</button><button>停止</button><span class="dig" style="visibility:hidden">0 <span class="unit">MPa</span></span></div>
+      <div class="prow"><span class="pn mw2">真空破壊弁</span><i class="lamp"></i><button>開</button><button class="on">閉</button><span class="dig" style="visibility:hidden">0 <span class="unit">MPa</span></span></div>
+    </div>
+    <div class="panel" style="flex:1">
+      <div class="pttl">主蒸気ダンプ <span class="tagplate">БРУ-К</span></div>
+      <div class="kv"><span class="lab">制御</span><span class="brow mkb2"><button class="on">自動</button><button>手動</button></span></div>
+      <div class="kv"><span class="lab">圧力設定</span><button>－</button><span class="dig w110">7.20 <span class="unit">MPa</span></span><button>＋</button></div>
+      <div class="kv"><span class="lab">開度</span><button>－</button><span class="dig w110">0 <span class="unit">%</span></span><button>＋</button></div>
+      <div class="strip" style="margin-top:6px"><span class="nm">55-12 ダンプ流量</span><div class="bar"><div class="mk" style="left:0%"></div></div><span class="dig val">0 <span class="unit">t/h</span></span></div>
+    </div>
+  </div>
+</div></section>
+<!--MAINT-->
+<section class="view mk" id="mk-maint"><div class="mkgrid g3d">
+  <div class="col">
+    <div class="panel" style="flex:1;min-height:0">
+      <div class="pttl">記録計 <span class="tagplate">42-11</span><span style="margin-left:auto"></span><button>選ぶ</button></div>
+      <div class="mkpick">
+        <label><input type="checkbox" checked><i style="background:#a0271c"></i>熱出力</label>
+        <label><input type="checkbox" checked><i style="background:#27407e"></i>分離器圧力</label>
+        <label><input type="checkbox" checked><i style="background:#4a7d3a"></i>分離器水位</label>
+        <label><input type="checkbox"><i style="background:#7a4a8c"></i>Xe-135</label>
+        <label><input type="checkbox"><i style="background:#8a6a3a"></i>回転数</label>
+        <label><input type="checkbox"><i style="background:#3a7a7a"></i>復水器 真空</label>
+        <label><input type="checkbox"><i style="background:#555"></i>脱気器 水位</label>
+        <label><input type="checkbox"><i style="background:#9a7a20"></i>給水流量</label>
+      </div>
+      <div style="height:calc(100% - 92px)"><canvas class="trend" id="mkTrend" width="600" height="400"></canvas></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="panel" style="flex:1">
+      <div class="pttl">現場報告 <span class="tagplate">61-01</span></div>
+      <table class="alm"><thead><tr><th>時刻</th><th>機器</th><th>状態</th><th></th></tr></thead><tbody>
+        <tr class="unack"><td class="num">01:12:40</td><td>КЭН-3</td><td>軸受 過熱</td><td><button>自分で直す</button> <button>業者に頼む</button></td></tr>
+        <tr><td class="num">00:48:05</td><td>復水器 細管</td><td>修理中</td><td class="num">00:22:00</td></tr>
+        <tr><td class="num">00:20:31</td><td>HEPA フィルタ</td><td>直した</td><td></td></tr>
+      </tbody></table>
+      <div class="pttl" style="margin-top:12px">修理・交換 <span class="tagplate">61-11</span></div>
+      <div class="mkrep">
+        <button>復水器 破裂板</button><button>空気抽出器</button><button>停止時冷却 熱交換器 1</button><button>停止時冷却 熱交換器 2</button>
+        <button>HEPA フィルタ</button><button disabled>落とした燃料</button><button>復水器 細管</button><button disabled>ECCS ディーゼル</button><button disabled>燃料チャンネル 破損</button>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="panel" style="flex:none">
+      <div class="pttl">収支 <span class="tagplate">71-01</span><span style="margin-left:auto" class="lab">今日</span></div>
+      <div class="kv"><span class="lab">売電</span><span class="dig w150">+18,020 <span class="unit">千₽</span></span></div>
+      <div class="kv"><span class="lab">新燃料</span><span class="dig w150">-1,600 <span class="unit">千₽</span></span></div>
+      <div class="kv"><span class="lab">使用済み燃料 保管</span><span class="dig w150">-420 <span class="unit">千₽</span></span></div>
+      <div class="kv"><span class="lab">修理</span><span class="dig w150">-950 <span class="unit">千₽</span></span></div>
+      <div class="kv"><span class="lab">浄化 再生</span><span class="dig w150">-120 <span class="unit">千₽</span></span></div>
+      <div class="kv" style="border-top:1px solid var(--line);margin-top:3px;padding-top:3px"><span class="lab" style="font-weight:700">合計</span><span class="dig w150">+14,930 <span class="unit">千₽</span></span></div>
+      <div class="kv"><span class="lab" style="font-weight:700">残高</span><span class="dig w150">52,300 <span class="unit">千₽</span></span></div>
+    </div>
+    <div class="panel" style="flex:none">
+      <div class="pttl">HEPA フィルタ <span class="tagplate">62-01</span></div>
+      <div class="strip"><span class="nm">62-02 差圧</span><div class="bar"><div class="rz" style="left:80%;right:0"></div><div class="mk" style="left:31%"></div></div><span class="dig val">0.8 <span class="unit">kPa</span></span></div>
+      <div class="strip"><span class="nm">62-03 排気 放射線</span><div class="bar"><div class="rz" style="left:75%;right:0"></div><div class="mk" style="left:8%"></div></div><span class="dig val">0.3 <span class="unit">µSv/h</span></span></div>
+      <div class="kv"><span class="lab">空気の流れ</span><span class="brow mkb2"><button>開</button><button class="on">閉</button></span></div>
+    </div>
+    <div class="panel" style="flex:1"><div class="pttl">警報履歴 <span class="tagplate">12-02</span><span style="margin-left:auto"></span><button>確認</button></div>
+      <table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody>
+        <tr><td class="num">01:12:40</td><td>КЭН-3</td><td>故障</td></tr><tr><td class="num">00:48:05</td><td>55-02</td><td>真空 低</td></tr>
+      </tbody></table></div>
+  </div>
+</div></section>
+
+    <!-- ================= SETTINGS ================= -->
+    <div id="settings">
+      <h2>設定 <button id="setClose" style="float:right;padding:0 10px">×</button></h2>
+      <div class="secT">プラント</div>
+      <div class="styRow plantRow">
+        <button data-plant="rbmk" class="on">RBMK</button><button data-plant="pwr">PWR</button><button data-plant="bwr">BWR</button>
+        <button data-plant="steam">汽力</button><button data-plant="gtcc">GTCC</button><button data-plant="hydro">水力</button>
+      </div>
+      <div class="secT">盤面スタイル</div>
+      <div class="styRow">
+        <button data-style-btn="c">C 操作盤</button><button data-style-btn="b">B 原作</button>
+      </div>
+      <div class="secT">表示言語</div>
+      <div class="styRow">
+        <button class="langbtn" data-lang="ja">日本語</button><button class="langbtn" data-lang="en">English</button>
+      </div>
+      <div class="secT">初期条件</div>
+      <div class="styRow" style="flex-wrap:wrap">
+        <button data-ic="rated">IC-01 定格</button><button data-ic="low_power_test">IC-02 低出力</button><button data-ic="cold_shutdown">IC-03 冷態停止</button>
+      </div>
+      <div class="secT">系統図</div>
+      <div class="styRow"><button id="setGoDiagram">系統図タブを開く</button></div>
+    </div>
+  </div>
+
+<div id="mkSave" class="mkmodal"><div class="mkbox">
+  <div class="pttl" style="font-size:14px">保存・読込 <span class="tagplate">IC</span><span style="margin-left:auto"></span><button id="mkSaveClose">×</button></div>
+  <table class="alm mkslots"><thead><tr><th>番号</th><th>名前</th><th>模擬時刻</th><th>出力</th><th></th></tr></thead><tbody>
+    <tr><td class="num">1</td><td>定格 運転中</td><td class="num">01:12:40</td><td class="num">751 MWe</td><td><button>保存</button> <button>読込</button> <button>消す</button></td></tr>
+    <tr><td class="num">2</td><td>臨界の前</td><td class="num">00:40:02</td><td class="num">0 MWe</td><td><button>保存</button> <button>読込</button> <button>消す</button></td></tr>
+    <tr><td class="num">3</td><td style="opacity:.5">空き</td><td></td><td></td><td><button>保存</button> <button disabled>読込</button> <button disabled>消す</button></td></tr>
+    <tr><td class="num">4</td><td style="opacity:.5">空き</td><td></td><td></td><td><button>保存</button> <button disabled>読込</button> <button disabled>消す</button></td></tr>
+    <tr><td class="num">5</td><td style="opacity:.5">空き</td><td></td><td></td><td><button>保存</button> <button disabled>読込</button> <button disabled>消す</button></td></tr>
+  </tbody></table>
+  <div class="brow" style="margin-top:10px"><button>ファイルに書き出す</button><button>ファイルから読む</button></div>
+</div></div>
+
+  <div id="almStrip"><span>ALM</span><span id="almStripTxt">NO ALARM</span><span style="margin-left:auto" class="num" data-bind="time">00:00:00</span></div>
+</div>
+</main>
+<script src="../../../web/power-sim/js/manuals.js"></script>
+<script src="../../../web/power-sim/js/viewport.js"></script>
+<script src="../../../web/power-sim/js/firebase-config.js"></script>
+<script src="../../../web/power-sim/js/seg.js"></script>
+<script src="../../../web/power-sim/js/engine.js"></script>
+<script src="../../../web/power-sim/js/app.js"></script>
+<script src="../../../web/power-sim/js/i18n.js"></script>
+<script src="../../../web/power-sim/js/trouble.js"></script>
+<script src="../../../web/power-sim/js/trouble-ui.js"></script>
+<script src="../../../web/power-sim/js/multiplayer.js"></script>
+<script src="mock.js"></script>
+</body>
+</html>
