@@ -1,0 +1,34 @@
+/* 案 A: 丸い押ボタン + 白い銘板(写真の方式)。
+ * ボタン = 白い銘板の板に、黒い縁の丸いキャップ。押せる物は全部「丸」。
+ * 表示(状態の窓・警報窓・7 セグ) = 四角い窓。光る四角は表示。
+ * キャップは色付き(起動 緑・停止 赤・確認 黄・ほかは黒)。選んでいる/動いている時はキャップが光る。 */
+#main-c button{
+  background:linear-gradient(180deg,#eeede6 0%,#d9d8cf 100%) !important;
+  border:1px solid #5e605b !important;border-radius:2px;color:#151715 !important;
+  box-shadow:0 1px 0 rgba(0,0,0,.35) !important;
+  padding-left:18px !important;padding-right:3px !important;text-align:left;
+}
+#main-c button:active:not(:disabled),#main-c button.is-pressed{background:linear-gradient(180deg,#eeede6 0%,#d9d8cf 100%) !important}
+/* 丸いキャップ: 黒い縁(カラー)の中に、少し盛り上がった色付きのキャップ */
+#main-c button::before{
+  inset:auto !important;left:4px !important;top:50% !important;width:10px;height:10px;margin-top:-5px;border-radius:50% !important;
+  --cap:#2a2b29;--capLit:#fff3cf;
+  background:radial-gradient(circle at 40% 32%,color-mix(in srgb,var(--cap) 55%,#fff) 0 18%,var(--cap) 55%,color-mix(in srgb,var(--cap) 70%,#000) 100%) !important;
+  box-shadow:0 0 0 2px #121311,0 0 0 3px #6f716b,0 1px 2px 3px rgba(0,0,0,.25) !important
+}
+#main-c button[data-lens="gn"]::before{--cap:#2f8a3e;--capLit:#9df08a}
+#main-c button[data-lens="rd"]::before{--cap:#b8261b;--capLit:#ff8a72}
+#main-c button[data-lens="ye"]::before{--cap:#c9a414;--capLit:#ffe766}
+#main-c button[data-lens="am"]::before{--cap:#c8701a;--capLit:#ffbb55}
+#main-c button.on::before{
+  background:radial-gradient(circle at 45% 40%,#fff 0 12%,var(--capLit) 45%,color-mix(in srgb,var(--capLit) 80%,#000) 100%) !important}
+#main-c button:active:not(:disabled)::before,#main-c button.is-pressed::before{transform:translateY(1px);box-shadow:0 0 0 2px #121311,0 0 0 3px #6f716b !important}
+#main-c button:disabled{color:rgba(21,23,21,.4) !important}
+#main-c button:disabled::before{opacity:.55}
+/* AZ-5: 大きなきのこ形の非常ボタン(黄色い座の上に赤) */
+#main-c #azBtnC{padding-left:58px !important;font-size:17px !important;background:linear-gradient(180deg,#f1d24a,#d9b52a) !important;border-color:#5c4a0a !important}
+#main-c #azBtnC::before{left:14px !important;width:30px;height:30px;margin-top:-15px;--cap:#c0261a}
+/* 表示: 四角い窓は盤に埋め込む(影は内側だけ) */
+#main-c .stat{border-radius:0 !important;background:#0d0e0d !important;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.12) !important}
+#main-c .stat::before{border-radius:0 !important;inset:2px !important}
+#main-c .lamp{border-radius:50%;border:2px solid #121311}

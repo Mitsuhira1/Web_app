@@ -1,0 +1,17 @@
+/* 見本(全案共通): 警報装置を制御盤の警報窓(アナンシエータ)にする。
+ * 窓は盤に埋め込んだ四角い乳白の板を、黒い細い桟で区切って並べる。押せない。
+ * 消えている時: 灰色の板に彫った黒い字(暗い盤 = 正常)。
+ * 出た時: 中から光る。重い警報(AZ-5 作動・炉心損傷・出力高)は赤、ほかは橙。
+ * 確認するまでは速く点滅、確認したら点きっぱなし。 */
+#main-c #tilesC{gap:2px;background:#0c0d0c;padding:3px;border:1px solid #000;border-radius:1px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.12)}
+#main-c .tile{background:#a2a39b;color:#2b2d2b;border:0;border-radius:0;font-size:12px;line-height:15px;padding:6px 2px;letter-spacing:.05em;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 9px rgba(0,0,0,.32);text-shadow:0 1px 0 rgba(255,255,255,.32)}
+#main-c .tile.act{background:#ffc552;background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%);color:#111;text-shadow:none;
+  box-shadow:inset 0 0 9px rgba(120,55,0,.30)}
+#main-c .tile.act[data-tile="AZ5"],#main-c .tile.act[data-tile="CORE_DAMAGE"],#main-c .tile.act[data-tile="POWER_HIGH"]{
+  background:radial-gradient(130% 170% at 50% 45%,#ff9580 55%,#ec5c45 100%)}
+#main-c .tile.act.unack{animation:annFlash .6s steps(1,end) infinite}
+@keyframes annFlash{50%{background:#a2a39b;color:#2b2d2b}}
+/* 撮る時は点滅を「点いている側」で止める */
+.mock-shot #main-c .tile,.mock-shot #main-c .stat::before{animation:none !important}
