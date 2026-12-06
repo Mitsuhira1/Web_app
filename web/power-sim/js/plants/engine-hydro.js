@@ -1,0 +1,502 @@
+/*
+ * power-plant-sim / hydro engine (水力・揚水: フランシス形ポンプ水車 + 上下調整池 + 水撃)
+ * 純JavaScript・依存なし。ブラウザ (window.PowerPlantSimHydro) と Node (module.exports) 両対応。
+ * 既存 engine-steam.js の API 思想 (command* / getState / step(dtReal, timeScale) のサブステップ積分) を踏襲する。
+ *
+ * モデル方針 (詳細と出典は SPEC-hydro.md):
+ *  - 出力は P = ρgQHη を式から解く。Q はガイドベーン開度と総落差・管路損失 (流量二乗) の
+ *    釣合いから陰的に解き、落差は上下池の水収支で変動する水位から決まる。
+ *  - 効率は運転点 (Q, H, N) に対する丘陵図の代表モデル (BEP からの二次低下 + 部分負荷
+ *    ラフ領域の効率低下と圧力脈動を連続量として表現)。禁止帯フラグではない。
+ *  - 水撃は Joukowsky 式 Δp = ρaΔv を基礎とし、圧力波速度は管路弾性込みの Korteweg 式。
+ *    弁閉鎖時間 Tc と波の往復時間 Tr = 2L/a の関係で急閉 (Joukowsky 全量) / 緩閉
+ *    (Michaud 式) を切り替え、Allievi の包絡の範囲で最大圧力上昇を与える。
+ *  - 揚水はポンプ逆特性で消費電力と揚水量を解く。往復効率は固定値ではなく、
+ *    発電・揚水それぞれの計算の積 (エネルギー積算の比) として出る。
+ *  - 回転数変動は GD2 (慣性定数 H) の運動方程式とガバナ一次モデルで解き、
+ *    負荷遮断時は圧力上昇 (ガイドベーン閉鎖に伴う水撃) と連成させる。
+ * 教育・ゲーム用途のオリジナル実装。実プラントの運転訓練・運転操作には使用できない。
+ */
+(function (global) {
+  'use strict';
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  // ================================================================
+  // 1. 物理定数・水撃の基礎式 (出典は SPEC-hydro.md)
+  // ================================================================
+  var RHO = 998;              // 水の密度 [kg/m3] (20℃, CRC Handbook)
+  var G = 9.80665;            // 標準重力加速度 [m/s2] (NIST)
+  var K_WATER = 2.2e9;        // 水の体積弾性率 [Pa] (20℃, 標準流体力学教科書)
+  var E_STEEL = 200e9;        // 鋼のヤング率 [Pa]
+  var P_ATM_PA = 101325;      // 標準大気圧 [Pa]
+  var P_VAPOR_PA = 2339;      // 水の飽和蒸気圧 [Pa] (20℃)
+
+  // 圧力波速度 (Korteweg 式): 管壁の弾性で純水中の音速 sqrt(K/ρ) より低下する。
+  // a = sqrt(K/ρ) / sqrt(1 + (K/E)(D/e) c1), c1 は管の拘束条件係数 (両端固定で 1-ν^2 ≈ 0.91)
+  function waveSpeed(rho, K, E, D, e, c1) {
+    var a0 = Math.sqrt(K / rho);
+    return a0 / Math.sqrt(1 + (K / E) * (D / e) * (c1 === undefined ? 0.91 : c1));
+  }
+  // Joukowsky 式: 瞬時閉鎖時の圧力上昇 Δp = ρ a Δv [Pa] / 水頭換算 ΔH = a Δv / g [m]
+  function joukowskyPa(deltaV, a, rho) { return (rho || RHO) * (a || PLANT.waveSpeedMs) * deltaV; }
+  function joukowskyHead(deltaV, a) { return (a || PLANT.waveSpeedMs) * deltaV / G; }
+  // Allievi / Michaud: 閉鎖時間 Tc と往復時間 Tr = 2L/a の関係で最大水頭上昇を返す。
+  //  Tc <= Tr (急閉): Joukowsky 全量 ΔH = a v0 / g
+  //  Tc >  Tr (緩閉): Michaud ΔH = 2 L v0 / (g Tc)  (特性曲線法の包絡の一次近似)
+  function maxSurgeHead(v0, closureTimeS, L, a) {
+    var Tr = 2 * L / a;
+    if (closureTimeS <= Tr) return a * v0 / G;
+    return 2 * L * v0 / (G * closureTimeS);
+  }
+
+  // ================================================================
+  // 2. プラント定義 (代表的大規模揚水: 奥多々良木級)
+  // ================================================================
+  // 諸元の出典は SPEC-hydro.md の対応表を参照。公表値と同定値を区別してある。
+  var PLANT = {
+    id: 'hydro-okutataragi', name: '揚水式水力 フランシス形ポンプ水車 1932MW級 (奥多々良木級)',
+    units: 6,                              // ポンプ水車台数 (既設4台 310MW級 + 増設2台 370MW級を等価6台で集約)
+    ratedGrossMW: 1932,                    // 認可出力合計 [MW] (関西電力公表)
+    ratedSpeedRpm: 360,                    // 定格回転数 (60Hz, 20極同期機)
+    gridFreqHz: 60,
+    grossHeadRatedM: 387.5,                // 最大有効落差 [m] (公表)
+    designHeadM: 383.4,                    // 設計落差 [m] (公表)
+    qGenRatedTotalM3s: 594,                // 最大使用水量 合計 [m3/s] (公表: 376+218)
+    qPumpRatedTotalM3s: 485,               // 最大揚水量 合計 [m3/s] (公表)
+    upperTotalM3: 33387000,                // 上池 総貯水容量 [m3] (公表)
+    lowerTotalM3: 19440000,                // 下池 総貯水容量 [m3] (公表)
+    usableVolumeM3: 17380000,              // 有効貯水容量 [m3] (公表, 下池)
+    upperAreaM2: 621000,                   // 上池水面面積 (有効容量/水位変動幅28m から同定)
+    lowerAreaM2: 668000,                   // 下池水面面積 (有効容量/水位変動幅26m から同定)
+    upperLevelRangeM: 28, lowerLevelRangeM: 26,
+    // 水圧管路 (3条, 1条あたり2台分を通水)。長さ・径は公表レンジ内の代表値、肉厚は同定値。
+    penstockCount: 3, penstockLengthM: 650, penstockDiameterM: 4.9, penstockWallM: 0.055,
+    // 管路損失: 定格流量時に総落差の約3.6% (14.0m) となるよう同定した二乗損失係数
+    //   hL = lossK * Qtotal^2  (Qtotal は全台合計流量)
+    lossK: 14.0 / (594 * 594),
+    etaTurbineBEP: 0.905,                  // 水車最高効率 (フランシス形ポンプ水車の公表レンジ 0.90-0.93 内)
+    etaPumpBEP: 0.895,                     // ポンプ最高効率 (同 0.88-0.91 内)
+    etaGenerator: 0.985, etaMotor: 0.985,  // 発電電動機効率
+    inertiaHSec: 5.0,                      // 回転体慣性定数 H [s] (GD2 相当, 大形水車発電機の代表レンジ 4-6s)
+    droop: 0.04,                           // ガバナ速度調定率 4%
+    runnerDiameterM: 5.6,                  // ランナ径 (同定値, 比速度から)
+    suctionHeadM: -55,                     // 吸出し高さ相当 (地下式高落差揚水ランナの押込水頭, 定格で余裕>1となる同定値)
+    auxRateRated: 0.008                    // 所内率 (水力は小さい)
+  };
+  PLANT.waveSpeedMs = waveSpeed(RHO, K_WATER, E_STEEL, PLANT.penstockDiameterM, PLANT.penstockWallM);
+  PLANT.waveRoundTripS = 2 * PLANT.penstockLengthM / PLANT.waveSpeedMs;
+  PLANT.penstockAreaM2 = Math.PI * Math.pow(PLANT.penstockDiameterM / 2, 2);
+
+  var INITIAL_CONDITIONS = {
+    rated:   { id: 'rated',   name: '定格発電中',     mode: 'generate', loadFrac: 1.0, upperFrac: 0.75 },
+    load50:  { id: 'load50',  name: '50%発電中',      mode: 'generate', loadFrac: 0.5, upperFrac: 0.60 },
+    pumping: { id: 'pumping', name: '定格揚水中',     mode: 'pump',     loadFrac: 1.0, upperFrac: 0.35 },
+    standby: { id: 'standby', name: '待機 (両池中位)', mode: 'standby', loadFrac: 0,   upperFrac: 0.50 }
+  };
+
+  // ================================================================
+  // 3. 効率モデル (丘陵図の代表的扱い)
+  // ================================================================
+  // 単位流量 q = Q_unit / Q_BEP_unit、単位回転数・単位落差で正規化した運転点に対し、
+  // BEP からの二次低下を基本形とし、部分負荷ラフ領域 (ドラフトチューブ旋回流域) では
+  // 効率の追加低下と圧力脈動 (振動指標) が連続量として現れる。丘陵図の等効率線の
+  // 実形状 (BEP を頂点とする同心楕円状 + ラフ領域の落ち込み) の代表モデルである。
+  function turbineEta(q, headRatio, speedRatio) {
+    // headRatio/speedRatio のずれは単位流量・単位回転数のずれとして効く
+    var qEff = q * Math.sqrt(Math.max(headRatio, 0.05)) / Math.max(speedRatio, 0.2);
+    var eta = PLANT.etaTurbineBEP * (1 - 0.55 * Math.pow(qEff - 1, 2) - 0.10 * Math.pow(Math.max(0, 0.6 - qEff), 2) * 4);
+    // ラフ領域: q ≈ 0.45-0.65 で旋回流による落ち込み (深さ約5ポイント, ガウス形)
+    eta -= 0.05 * Math.exp(-Math.pow((qEff - 0.55) / 0.09, 2));
+    // 過負荷側の落ち込み
+    eta -= 0.06 * Math.pow(Math.max(0, qEff - 1.12), 2) * 8;
+    return clamp(eta, 0.30, PLANT.etaTurbineBEP);
+  }
+  // ラフ領域の振動・圧力脈動指標 (0..1)。効率低下と同じ物理 (旋回流) から出す連続量。
+  function roughZoneIndex(q, headRatio, speedRatio) {
+    var qEff = q * Math.sqrt(Math.max(headRatio || 1, 0.05)) / Math.max(speedRatio || 1, 0.2);
+    var partLoad = Math.exp(-Math.pow((qEff - 0.55) / 0.11, 2));       // 部分負荷ラフ
+    var highLoad = 0.5 * Math.exp(-Math.pow((qEff - 1.10) / 0.05, 2)); // 過負荷ラフ (BEP ではほぼ 0)
+    return clamp(partLoad + highLoad, 0, 1);
+  }
+  function pumpEta(q) {
+    var eta = PLANT.etaPumpBEP * (1 - 0.65 * Math.pow(q - 1, 2));
+    eta -= 0.04 * Math.exp(-Math.pow((q - 0.6) / 0.10, 2)); // ポンプ側の不安定域 (サージング近傍)
+    return clamp(eta, 0.30, PLANT.etaPumpBEP);
+  }
+  // 比速度 (流量比速度) nq = N sqrt(Q_unit) / H^(3/4)  [rpm, m3/s, m]
+  function specificSpeedQ(Nrpm, qUnit, H) { return Nrpm * Math.sqrt(Math.max(qUnit, 0)) / Math.pow(Math.max(H, 1), 0.75); }
+  // キャビテーション指標: 必要トーマ係数 (比速度と運転点の経験式) に対する
+  // プラント側トーマ係数の余裕。margin < 1 で発生域。厳密予測ではなく指標 (SPEC参照)。
+  function cavitationMargin(qUnit, Hnet, speedRatio) {
+    var nq = specificSpeedQ(PLANT.ratedSpeedRpm * (speedRatio || 1), qUnit, Hnet);
+    var sigmaReq = 0.00042 * Math.pow(nq, 1.55) * (1 + 0.8 * Math.pow(Math.abs(qUnit / (PLANT.qGenRatedTotalM3s / PLANT.units) - 1), 2));
+    // プラント側: 利用可能吸込水頭 = 大気圧水頭 - 蒸気圧水頭 + 吸出し高さ (押込側を正)
+    var NPSHa = (P_ATM_PA - P_VAPOR_PA) / (RHO * G) - PLANT.suctionHeadM;
+    var sigmaPlant = NPSHa / Math.max(Hnet, 1);
+    return { sigmaReq: sigmaReq, sigmaPlant: sigmaPlant, margin: sigmaPlant / Math.max(sigmaReq, 1e-9) };
+  }
+
+  // ================================================================
+  // 4. シミュレータ本体
+  // ================================================================
+  function HydroSim(ic) {
+    var P = PLANT;
+    this.ic = ic; this.def = P; this.t = 0;
+    this.mode = ic.mode;                                   // 'generate' | 'pump' | 'standby'
+    this.unitsOnline = P.units;
+    this.upperVolumeM3 = P.usableVolumeM3 * ic.upperFrac;
+    this.lowerVolumeM3 = P.usableVolumeM3 * (1 - ic.upperFrac) + (P.lowerTotalM3 - P.usableVolumeM3) * 0;
+    // 注: 水収支の検証のため「有効容量の枠内」で両池を管理し、合計を一定に保つ
+    this.lowerVolumeM3 = P.usableVolumeM3 - this.upperVolumeM3;
+    this.totalVolumeM3 = this.upperVolumeM3 + this.lowerVolumeM3;
+    this.gv = ic.mode === 'generate' ? ic.loadFrac : (ic.mode === 'pump' ? 0.9 : 0); // ガイドベーン開度 0..1
+    this.gvTarget = this.gv;
+    this.gvRatePerS = 1 / 12;                              // 通常の全閉時間 12秒相当 (緩閉)
+    this.flowM3s = 0;                                      // 正: 発電方向
+    this.speedRpm = P.ratedSpeedRpm;
+    this.synchronized = ic.mode !== 'standby';
+    this.isolated = false;                                 // 負荷遮断 (系統から分離) 状態
+    this.powerDemandMW = P.ratedGrossMW * (ic.mode === 'generate' ? ic.loadFrac : 0);
+    this.govAuto = true;
+    this._surgeArmed = true;                               // 閉鎖エピソードごとのサージ発生ガード
+    this.surgeHeadM = 0;                                   // 水撃による水頭変動 (現在値)
+    this.surgePeakM = 0; this.surgeT = 1e9;                // 直近イベントのピークと経過時間
+    this.surgeAmpM = 0;
+    this.energyGenMWh = 0; this.energyPumpMWh = 0;         // エネルギー積算 (往復効率の分子分母)
+    this.volumeResidualM3 = 0;
+    this.grossMW = 0; this.pumpInputMW = 0;
+    this.alarms = []; this.events = [];
+    this.hydroCal = 1.0;
+    // 定格点で釣り合うよう同定: 定格流量・定格落差での計算出力が公表出力に一致する係数 (IC非依存)
+    var stRated = this._hydraulics(1.0, P.grossHeadRatedM);
+    var pRatedCalc = this._genPowerMW(stRated);
+    if (pRatedCalc > 1) this.hydroCal = P.ratedGrossMW / pRatedCalc;
+    // 部分負荷発電 IC では目標出力に釣り合う初期ガイドベーン開度を二分探索で求める
+    if (ic.mode === 'generate' && ic.loadFrac > 0 && ic.loadFrac < 0.99) {
+      var lo = 0.05, hi = 1.0, Hg0 = this._grossHead(), targetMW = P.ratedGrossMW * ic.loadFrac;
+      for (var bi = 0; bi < 24; bi++) {
+        var mid = 0.5 * (lo + hi);
+        if (this._genPowerMW(this._hydraulics(mid, Hg0)) < targetMW) lo = mid; else hi = mid;
+      }
+      this.gv = 0.5 * (lo + hi);
+      this.gvTarget = this.gv;
+    }
+    var HgInit = this._grossHead();
+    var s0 = this._hydraulics(this.gv, HgInit);
+    if (ic.mode === 'generate') {
+      this.flowM3s = s0.q;
+      this.grossMW = this._genPowerMW(s0);
+      this.currentHead = { gross: HgInit, loss: s0.hLoss, net: s0.hNet };
+      this.currentEta = s0.q > 0.5 ? turbineEta((s0.q / this.unitsOnline) / (P.qGenRatedTotalM3s / P.units), s0.hNet / P.designHeadM, 1) : 0;
+      this.currentRough = s0.q > 0.5 ? roughZoneIndex((s0.q / this.unitsOnline) / (P.qGenRatedTotalM3s / P.units), s0.hNet / P.designHeadM, 1) : 0;
+    } else if (ic.mode === 'pump') {
+      var qP0 = this._pumpFlow(this.gv, HgInit);
+      var hLossP0 = P.lossK * qP0 * qP0;
+      this.flowM3s = -qP0;
+      this.pumpInputMW = this._pumpInputMW(qP0, HgInit);
+      this.currentHead = { gross: HgInit, loss: hLossP0, net: HgInit + hLossP0 };
+      this.currentEta = pumpEta((qP0 / this.unitsOnline) / (P.qPumpRatedTotalM3s / P.units));
+      this.currentRough = 0;
+    } else {
+      this.flowM3s = 0;
+      this.currentHead = { gross: HgInit, loss: 0, net: HgInit };
+      this.currentEta = 0; this.currentRough = 0;
+    }
+    this.currentCavitation = cavitationMargin(Math.abs(this.flowM3s) / Math.max(this.unitsOnline, 1), Math.max(this.currentHead.net, 1), 1);
+  }
+
+  HydroSim.prototype._grossHead = function () {
+    var P = PLANT;
+    var upperLevel = this.upperVolumeM3 / P.upperAreaM2;   // 有効容量下端を 0 とする水位
+    var lowerLevel = this.lowerVolumeM3 / P.lowerAreaM2;
+    // 定格水位組合せ (upperFrac 0.75 側) で grossHeadRated になるよう基準を置く
+    var upperRef = P.usableVolumeM3 * 0.75 / P.upperAreaM2;
+    var lowerRef = P.usableVolumeM3 * 0.25 / P.lowerAreaM2;
+    return P.grossHeadRatedM + (upperLevel - upperRef) - (lowerLevel - lowerRef);
+  };
+  // 発電方向の水理: Q は gv と落差・損失の釣合いから陰的に解く
+  //   Q = C * gv * sqrt(Hgross - lossK Q^2)  =>  Q = C gv sqrt(Hgross) / sqrt(1 + (C gv)^2 lossK)
+  //   C は定格点 (gv=1, Hgross=387.5) で Q=594 となるよう決まる定数 (台数で比例)。
+  HydroSim.prototype._hydraulics = function (gv, Hgross) {
+    var P = PLANT;
+    var Ctotal = (P.qGenRatedTotalM3s / Math.sqrt(P.grossHeadRatedM - P.lossK * P.qGenRatedTotalM3s * P.qGenRatedTotalM3s));
+    var C = Ctotal * (this.unitsOnline / P.units) * Math.max(gv, 0);
+    var Hg = Math.max(Hgross, 0);
+    var q = C * Math.sqrt(Hg) / Math.sqrt(1 + C * C * P.lossK);
+    var hLoss = P.lossK * q * q;
+    var hNet = Math.max(Hg - hLoss, 0);
+    return { q: q, hLoss: hLoss, hNet: hNet };
+  };
+  HydroSim.prototype._genPowerMW = function (st) {
+    var P = PLANT;
+    if (st.q <= 0.01) return 0;
+    var qUnit = st.q / Math.max(this.unitsOnline, 1);
+    var qBEP = P.qGenRatedTotalM3s / P.units;
+    var eta = turbineEta(qUnit / qBEP, st.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm);
+    return RHO * G * st.q * st.hNet * eta * P.etaGenerator * this.hydroCal / 1e6;
+  };
+  // 揚水方向: ポンプ特性 H_pump(Q) と管路所要水頭の交点で流量が決まる。
+  // ガイドベーン開度で特性を絞る一次モデルとし、所要水頭で割って解く。
+  HydroSim.prototype._pumpFlow = function (gv, Hgross) {
+    var P = PLANT;
+    var qBEPtotal = P.qPumpRatedTotalM3s * (this.unitsOnline / P.units);
+    // 定格揚水点 (Hgross=387.5, Q=485) を通るよう基準化した開度-流量関係 + 落差補正
+    var q = gv * qBEPtotal * Math.sqrt((P.grossHeadRatedM + P.lossK * qBEPtotal * qBEPtotal) / Math.max(Hgross + P.lossK * qBEPtotal * qBEPtotal, 1));
+    return clamp(q, 0, qBEPtotal * 1.15);
+  };
+  HydroSim.prototype._pumpInputMW = function (qPump, Hgross) {
+    var P = PLANT;
+    if (qPump <= 0.01) return 0;
+    var hTotal = Hgross + P.lossK * qPump * qPump;         // 揚程 = 総落差 + 損失
+    var qUnit = qPump / Math.max(this.unitsOnline, 1);
+    var qBEP = P.qPumpRatedTotalM3s / P.units;
+    var eta = pumpEta(qUnit / qBEP);
+    return RHO * G * qPump * hTotal / eta / P.etaMotor / 1e6;
+  };
+
+  // ---- 操作API ----
+  HydroSim.prototype._event = function (type, msg) {
+    this.events.push({ t: this.t, type: type, msg: msg });
+    if (this.events.length > 500) this.events.shift();
+  };
+  HydroSim.prototype._alarm = function (id, active, msg) {
+    var has = this.alarms.some(function (a) { return a.id === id; });
+    if (active && !has) { this.alarms.push({ id: id, msg: msg, since: this.t }); this._event('ALARM', msg); }
+    if (!active && has) this.alarms = this.alarms.filter(function (a) { return a.id !== id; });
+  };
+  HydroSim.prototype.setMode = function (mode) {
+    if (['generate', 'pump', 'standby'].indexOf(mode) < 0) return false;
+    this.mode = mode;
+    if (mode === 'standby') { this.gvTarget = 0; }
+    if (mode === 'generate') {
+      if (this.gvTarget <= 0) this.gvTarget = 0.5;
+      if (this.govAuto && this.powerDemandMW <= 0) this.powerDemandMW = PLANT.ratedGrossMW * 0.5;
+      this.isolated = false;
+    }
+    if (mode === 'pump') {
+      if (this.gvTarget <= 0) this.gvTarget = 0.9;
+      this.isolated = false;
+    }
+    this.synchronized = mode !== 'standby';
+    this._event('MODE', '運転モード: ' + mode);
+    return true;
+  };
+  HydroSim.prototype.setPowerDemandMW = function (mw) {
+    this.powerDemandMW = clamp(mw, 0, PLANT.ratedGrossMW * 1.02);
+    if (this.mode !== 'generate') this.mode = 'generate';
+    this.govAuto = true;
+  };
+  HydroSim.prototype.setGuideVane = function (gv, ratePerS) {
+    this.gvTarget = clamp(gv, 0, 1);
+    if (ratePerS) this.gvRatePerS = clamp(ratePerS, 0.02, 20);
+    this.govAuto = false;
+  };
+  HydroSim.prototype.setUnitsOnline = function (n) { this.unitsOnline = clamp(Math.round(n), 1, PLANT.units); };
+  HydroSim.prototype.setGovernorAuto = function (on) { this.govAuto = !!on; };
+  // 負荷遮断: 電気的負荷が消え、ガイドベーンが closureTimeS で閉じる。圧力上昇と回転数上昇が連成する。
+  HydroSim.prototype.commandLoadRejection = function (closureTimeS) {
+    var Tc = clamp(closureTimeS || 12, 0.05, 120);
+    this.isolated = true; this.synchronized = false;
+    this._startSurge(Tc);
+    this.gvTarget = 0; this.gvRatePerS = 1 / Tc; this.govAuto = false;
+    this._event('LOAD_REJECTION', '負荷遮断 (ガイドベーン閉鎖時間 ' + Tc + 's)');
+    return true;
+  };
+  HydroSim.prototype.commandTrip = function () { return this.commandLoadRejection(6); };
+  HydroSim.prototype.commandResync = function () {
+    if (Math.abs(this.speedRpm - PLANT.ratedSpeedRpm) > PLANT.ratedSpeedRpm * 0.02) {
+      this._event('IL_FAIL', '並列不可: 回転数が定格±2%外'); return false;
+    }
+    this.isolated = false; this.synchronized = true; this.govAuto = true;
+    this._event('SYNC', '再並列'); return true;
+  };
+  // 水撃イベント開始: 現在の管内流速と閉鎖時間から Allievi/Michaud 包絡でピークを決める
+  HydroSim.prototype._startSurge = function (closureTimeS) {
+    var P = PLANT;
+    var qPerPenstock = Math.abs(this.flowM3s) / P.penstockCount;
+    var v0 = qPerPenstock / P.penstockAreaM2;
+    this.surgeAmpM = maxSurgeHead(v0, closureTimeS, P.penstockLengthM, P.waveSpeedMs);
+    this.surgePeakM = this.surgeAmpM;
+    this.surgeT = 0;
+    this._surgeArmed = false;
+    this._event('SURGE', '水撃ピーク水頭上昇 ' + this.surgeAmpM.toFixed(0) + 'm (閉鎖 ' + closureTimeS + 's, Tr=' + P.waveRoundTripS.toFixed(2) + 's)');
+  };
+
+  // ---- 1サブステップ ----
+  HydroSim.prototype._substep = function (dt) {
+    this.t += dt;
+    var P = PLANT;
+    var Hgross = this._grossHead();
+
+    // ===== ガバナ (発電モード, 系統接続時): 出力指令 + 速度調定率 (ドループ) =====
+    if (this.mode === 'generate' && this.govAuto && this.synchronized) {
+      var err = this.powerDemandMW - this.grossMW;
+      this.gvTarget = clamp(this.gvTarget + err * 0.00004 * dt * 10, 0, 1);
+    }
+    // 孤立時 (負荷遮断後) は速度ガバナ: 定格速度へ戻すよう開度を絞る (一次モデル, PI の P 項 + 調定率)
+    if (this.isolated) {
+      var speedErr = (P.ratedSpeedRpm - this.speedRpm) / P.ratedSpeedRpm;
+      this.gvTarget = clamp(this.gvTarget + (speedErr / P.droop) * 0.02 * dt, 0, 0.6);
+    }
+    // ===== ガイドベーン駆動 (レート制限) =====
+    var gvPrev = this.gv;
+    var dgvMax = this.gvRatePerS * dt;
+    this.gv += clamp(this.gvTarget - this.gv, -dgvMax, dgvMax);
+    // 通常運転中の速い閉鎖でも水撃は発生する: 閉鎖速度から等価閉鎖時間を見積もり、
+    // 有意な流量変化があればサージを開始する (負荷遮断イベント以外)
+    if (this.gvTarget >= this.gv - 1e-9) this._surgeArmed = true; // 閉鎖中でなければ再アーム
+    if (this._surgeArmed && gvPrev - this.gv > 0.02 && this.mode === 'generate' && Math.abs(this.flowM3s) > 50) {
+      // 等価閉鎖時間は「閉鎖開始時点の開度 / 閉鎖速度」で見積もる (閉鎖エピソードに1回だけ発生)
+      var tcEq = gvPrev / Math.max(this.gvRatePerS, 1e-6);
+      if (tcEq < 30) this._startSurge(Math.max(tcEq, 0.1));
+    }
+
+    // ===== 流量・出力 (モード別) =====
+    var genMW = 0, pumpMW = 0, qSigned = 0;
+    if (this.mode === 'generate') {
+      var st = this._hydraulics(this.gv, Hgross);
+      // 水柱慣性: 流量は水理釣合いへ時定数 (L/(gA) 系, 約2秒) で追随する
+      this.flowM3s += (st.q - this.flowM3s) * (1 - Math.exp(-dt / 2.0));
+      qSigned = this.flowM3s;
+      var stNow = this._hydraulics(this.gv, Hgross);
+      stNow.q = this.flowM3s;
+      stNow.hLoss = P.lossK * this.flowM3s * this.flowM3s;
+      stNow.hNet = Math.max(Hgross - stNow.hLoss, 0);
+      genMW = this.isolated && this.gv <= 0.001 && this.flowM3s < 1 ? 0 : this._genPowerMW(stNow);
+      // 孤立時は電気負荷なし: 発電出力 (系統への送電) は 0、機械トルクのみが回転数を動かす
+      this.mechMW = genMW;
+      if (this.isolated) genMW = 0;
+    } else if (this.mode === 'pump') {
+      var qP = this._pumpFlow(this.gv, Hgross);
+      this.flowM3s += (-qP - this.flowM3s) * (1 - Math.exp(-dt / 2.5));
+      qSigned = this.flowM3s;
+      pumpMW = this._pumpInputMW(Math.abs(this.flowM3s), Hgross);
+      this.mechMW = -pumpMW;
+    } else {
+      this.flowM3s += (0 - this.flowM3s) * (1 - Math.exp(-dt / 2.0));
+      qSigned = this.flowM3s;
+      this.mechMW = 0;
+    }
+    this.grossMW = genMW; this.pumpInputMW = pumpMW;
+
+    // ===== 水収支: 池体積は流量の積分そのもの (残差監視つき) =====
+    var dV = -qSigned * dt; // 発電で上池は減る
+    var upPrev = this.upperVolumeM3, lowPrev = this.lowerVolumeM3;
+    this.upperVolumeM3 = clamp(this.upperVolumeM3 + dV, 0, P.usableVolumeM3);
+    this.lowerVolumeM3 = clamp(this.lowerVolumeM3 - dV, 0, P.usableVolumeM3);
+    this.volumeResidualM3 = (this.upperVolumeM3 + this.lowerVolumeM3) - this.totalVolumeM3;
+    // エネルギー積算 (往復効率はこの積算の比として出る)
+    if (genMW > 0) this.energyGenMWh += genMW * dt / 3600;
+    if (pumpMW > 0) this.energyPumpMWh += pumpMW * dt / 3600;
+
+    // ===== 水撃サージの時間発展: 反射波の減衰振動 (周期 4L/a, 摩擦で減衰) =====
+    if (this.surgeT < 60) {
+      this.surgeT += dt;
+      var period = 4 * P.penstockLengthM / P.waveSpeedMs;
+      var decay = Math.exp(-this.surgeT / 6);
+      this.surgeHeadM = this.surgeAmpM * Math.cos(2 * Math.PI * this.surgeT / period) * decay;
+      // 圧力上昇は有効落差を一時的に押し上げる (連成): 流量計算へのフィードバックは
+      // 次サブステップの _grossHead には入れず、状態量として公開し回転数側のトルクに効かせる
+    } else { this.surgeHeadM *= Math.exp(-dt / 2); }
+
+    // ===== 回転数: GD2 の運動方程式 (系統接続時は拘束、孤立時は自由) =====
+    if (this.synchronized) {
+      this.speedRpm = P.ratedSpeedRpm;
+    } else if (this.mode !== 'standby' || Math.abs(this.flowM3s) > 0.5) {
+      // 単位系 (pu): 2H dω/dt = Pm - Pe - Ploss。Pm は流量比と速度特性 (暴走でトルク消滅) から。
+      var omegaPu = this.speedRpm / P.ratedSpeedRpm;
+      var flowPu = clamp(Math.abs(this.flowM3s) / P.qGenRatedTotalM3s, 0, 1.2);
+      var pmPu = this.mode === 'generate' ? flowPu * clamp(1 - (omegaPu - 1) / 0.45, 0, 1.3) : -0.8 * flowPu;
+      // サージ圧力はトルクを一時的に押し上げる (連成項)
+      if (this.mode === 'generate') pmPu *= (1 + this.surgeHeadM / Math.max(Hgross, 1) * 0.5);
+      var pePu = this.isolated ? 0 : (this.mode === 'pump' ? 0.85 * flowPu : 0);
+      // 風損・軸受摩擦損 (定格回転数で 約2.5%): 負荷遮断後にガイドベーン全閉すると緩やかに減速する
+      var lossPu = 0.025 * omegaPu * omegaPu;
+      var domega = (pmPu - pePu - lossPu) / (2 * P.inertiaHSec) * dt;
+      this.speedRpm = clamp(P.ratedSpeedRpm * (omegaPu + domega), 0, P.ratedSpeedRpm * 1.6);
+    }
+    if (this.mode === 'standby' && !this.synchronized) {
+      this.speedRpm += (0 - this.speedRpm) * (1 - Math.exp(-dt / 300)); // 停止へ緩慢に
+    }
+
+    // ===== アラーム =====
+    var upperFrac = this.upperVolumeM3 / P.usableVolumeM3;
+    this._alarm('UPPER_LOW', upperFrac < 0.03, '上池水位低 (空転域)');
+    this._alarm('UPPER_HIGH', upperFrac > 0.97, '上池水位高 (越流域)');
+    this._alarm('SURGE_HIGH', this.surgeHeadM > 0.35 * Hgross, '水撃圧力上昇大');
+    var stC = this._hydraulics(this.gv, Hgross);
+    var qNowAbs = Math.abs(this.flowM3s);
+    var hLossNow = P.lossK * qNowAbs * qNowAbs;
+    var hHeadNow = this.mode === 'pump' ? (Hgross + hLossNow) : Math.max(Hgross - hLossNow, 0);
+    var qUnitNow = qNowAbs / Math.max(this.unitsOnline, 1);
+    var cav = cavitationMargin(qUnitNow, Math.max(stC.hNet, 1), this.speedRpm / P.ratedSpeedRpm);
+    this._alarm('CAVITATION', this.mode === 'generate' && qNowAbs > 10 && cav.margin < 1.0, 'キャビテーション指標 余裕なし');
+    this._alarm('OVERSPEED', this.speedRpm > P.ratedSpeedRpm * 1.12, '過速度');
+    this.currentCavitation = cav;
+    this.currentEta = this.mode === 'generate' && stC.q > 0.5
+      ? turbineEta((stC.q / this.unitsOnline) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm)
+      : (this.mode === 'pump' ? pumpEta((qNowAbs / this.unitsOnline) / (P.qPumpRatedTotalM3s / P.units)) : 0);
+    this.currentRough = this.mode === 'generate' && stC.q > 0.5
+      ? roughZoneIndex((stC.q / this.unitsOnline) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm) : 0;
+    this.currentHead = { gross: Hgross, loss: hLossNow, net: hHeadNow };
+  };
+
+  HydroSim.prototype.step = function (dtReal, timeScale) {
+    var scale = (timeScale === undefined || timeScale === null) ? 1 : timeScale;
+    var dtSim = Math.max(0, dtReal) * scale;
+    if (dtSim === 0) return this.getState();
+    // サージ振動 (周期 約2.5秒) を解像するため、サージ中は刻みを細かくする
+    var maxDt = this.surgeT < 10 ? 0.02 : 0.25;
+    var steps = Math.min(Math.ceil(dtSim / maxDt), 2000000);
+    var h = dtSim / steps;
+    for (var i = 0; i < steps; i++) this._substep(h);
+    return this.getState();
+  };
+
+  HydroSim.prototype.getState = function () {
+    var P = PLANT;
+    var aux = this.grossMW * P.auxRateRated;
+    var rtEff = this.energyPumpMWh > 1 ? this.energyGenMWh / this.energyPumpMWh : null;
+    return {
+      t: this.t, plantId: P.id, icId: this.ic.id, mode: this.mode,
+      unitsOnline: this.unitsOnline, guideVane: this.gv, guideVaneTarget: this.gvTarget,
+      flowM3s: this.flowM3s,
+      grossHeadM: this.currentHead ? this.currentHead.gross : this._grossHead(),
+      headLossM: this.currentHead ? this.currentHead.loss : 0,
+      netHeadM: this.currentHead ? this.currentHead.net : 0,
+      surgeHeadM: this.surgeHeadM, surgePeakM: this.surgePeakM,
+      upperVolumeM3: this.upperVolumeM3, lowerVolumeM3: this.lowerVolumeM3,
+      upperLevelFrac: this.upperVolumeM3 / P.usableVolumeM3,
+      lowerLevelFrac: this.lowerVolumeM3 / P.usableVolumeM3,
+      volumeResidualM3: this.volumeResidualM3,
+      speedRpm: this.speedRpm, synchronized: this.synchronized, isolated: this.isolated,
+      grossMW: this.grossMW, netMW: Math.max(0, this.grossMW - aux), auxMW: aux,
+      pumpInputMW: this.pumpInputMW,
+      plantEfficiency: this.grossMW > 1 ? this.grossMW / (RHO * G * Math.max(this.flowM3s, 0) * (this.currentHead ? this.currentHead.gross : 1) / 1e6) : 0,
+      turbineEta: this.currentEta || 0, roughZoneIndex: this.currentRough || 0,
+      cavitation: this.currentCavitation || null,
+      energyGenMWh: this.energyGenMWh, energyPumpMWh: this.energyPumpMWh,
+      roundTripEfficiency: rtEff,
+      waveSpeedMs: P.waveSpeedMs, waveRoundTripS: P.waveRoundTripS,
+      alarms: this.alarms.slice(), events: this.events.slice(-50)
+    };
+  };
+
+  function createHydroSimulator(icId) {
+    var ic = INITIAL_CONDITIONS[icId || 'rated'];
+    if (!ic) throw new Error('unknown ic: ' + icId);
+    return new HydroSim(ic);
+  }
+
+  var helpers = {
+    waveSpeed: waveSpeed, joukowskyPa: joukowskyPa, joukowskyHead: joukowskyHead,
+    maxSurgeHead: maxSurgeHead, turbineEta: turbineEta, pumpEta: pumpEta,
+    roughZoneIndex: roughZoneIndex, specificSpeedQ: specificSpeedQ,
+    cavitationMargin: cavitationMargin, RHO: RHO, G: G, K_WATER: K_WATER
+  };
+  var api = { createHydroSimulator: createHydroSimulator, PLANT: PLANT,
+              INITIAL_CONDITIONS: INITIAL_CONDITIONS, HydroSim: HydroSim, helpers: helpers };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.PowerPlantSimHydro = api;
+})(typeof window !== 'undefined' ? window : globalThis);

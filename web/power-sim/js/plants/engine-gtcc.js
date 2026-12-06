@@ -1,0 +1,871 @@
+/*
+ * power-plant-sim / GTCC engine (ガスタービンコンバインドサイクル)
+ * 三菱重工 M701JAC 級 (1650℃級, 圧力比25, 1x1シングルシャフト構成) を代表プラントとする
+ * 本格計算エンジン。純JavaScript・依存なし。ブラウザ (window.PowerPlantSimGTCC) と
+ * Node (module.exports) の両対応。既存エンジン (engine-pwr.js / engine-steam.js) の
+ * API思想 (createSimulator系 / command* / getState / step(dt, timeScale) の
+ * サブステップ積分) を踏襲する独立モジュール。
+ *
+ * モデル方針 (詳細と出典は SPEC-gtcc.md):
+ *  - GT は Brayton サイクルを式から解く。空気・燃焼ガスの cp は温度依存多項式
+ *    (Cengel の理想気体空気 cp 多項式) を解析積分し、等エントロピー変化は
+ *    エントロピー関数 φ(T)=∫cp/T dT と R ln(PR) の釣合いを二分法で解く。
+ *  - 圧縮機/タービンは断熱効率で実変化を求める。燃焼器は燃料 LHV と燃焼効率から
+ *    エネルギー収支で TIT を解き、制御は TIT 上限と排ガス温度上限で燃料を制限する。
+ *  - 吸気条件 (温度・圧力・湿度) は湿り空気密度の式から質量流量に効く。
+ *  - HRSG は3圧再熱式を圧力レベル別の熱収支で解く。HP蒸気量はピンチポイント
+ *    温度差で決まるガス側上限から求め、IP/LP も同様。煙道ガス温度プロファイルを
+ *    区間ごとに追い、スタック温度は節炭器収支の結果として出る。
+ *  - 蒸気タービンは圧力レベル別の等エントロピー落差×内部効率 (物性は IF97 準拠の
+ *    飽和表+過熱近似、汽力エンジンと同水準の扱い) で解く。HRSG の遅れは
+ *    水・金属の熱容量から算定した時定数の一次遅れで表す。
+ *  - 起動シーケンス (パージ→点火→昇速→同期→負荷) は回転数・温度・圧力の
+ *    物理量で判定する。
+ * 教育・ゲーム用途のオリジナル実装。実プラントの運転訓練・運転操作には使用できない。
+ */
+(function (global) {
+  'use strict';
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function lerp(a, b, f) { return a + (b - a) * f; }
+
+  // ================================================================
+  // 1. 空気・燃焼ガスの物性 (温度依存 cp, 解析積分)
+  // ================================================================
+  // cp_air(T) [kJ/kgK], T [K]: Cengel "Thermodynamics: An Engineering Approach" の
+  // 理想気体空気 cp 多項式 (250〜1200K)。1200K 超は 1200K の値から緩い傾きで延長する
+  // (高温側は燃焼ガス係数で別途補正する。SPEC-gtcc.md §5 の不確かさ参照)。
+  var CP_A = [1.048, -3.83e-4, 9.45e-7, -5.49e-10, 7.93e-14];
+  var CP_T_MAX = 1200, CP_SLOPE_HI = 7.0e-5; // kJ/kgK^2
+  function cpPolyAt(T) {
+    return CP_A[0] + CP_A[1] * T + CP_A[2] * T * T + CP_A[3] * T * T * T + CP_A[4] * T * T * T * T;
+  }
+  var CP_AT_1200 = cpPolyAt(CP_T_MAX);
+  function cpAirKJkgK(T) {
+    T = clamp(T, 200, 2400);
+    if (T <= CP_T_MAX) return cpPolyAt(T);
+    return CP_AT_1200 + CP_SLOPE_HI * (T - CP_T_MAX);
+  }
+  // h(T)-h(Tref) [kJ/kg] (Tref=273.15K)。多項式の解析積分。
+  function hAirKJkg(T, Tref) {
+    Tref = Tref === undefined ? 273.15 : Tref;
+    function F(T) {
+      if (T <= CP_T_MAX) return CP_A[0] * T + CP_A[1] * T * T / 2 + CP_A[2] * T * T * T / 3 + CP_A[3] * Math.pow(T, 4) / 4 + CP_A[4] * Math.pow(T, 5) / 5;
+      var f1200 = CP_A[0] * CP_T_MAX + CP_A[1] * CP_T_MAX * CP_T_MAX / 2 + CP_A[2] * Math.pow(CP_T_MAX, 3) / 3 + CP_A[3] * Math.pow(CP_T_MAX, 4) / 4 + CP_A[4] * Math.pow(CP_T_MAX, 5) / 5;
+      var d = T - CP_T_MAX;
+      return f1200 + CP_AT_1200 * d + CP_SLOPE_HI * d * d / 2;
+    }
+    return F(T) - F(Tref);
+  }
+  // φ(T)-φ(Tref) = ∫ cp/T dT [kJ/kgK]
+  function phiAirKJkgK(T, Tref) {
+    Tref = Tref === undefined ? 273.15 : Tref;
+    function G(T) {
+      if (T <= CP_T_MAX) return CP_A[0] * Math.log(T) + CP_A[1] * T + CP_A[2] * T * T / 2 + CP_A[3] * T * T * T / 3 + CP_A[4] * Math.pow(T, 4) / 4;
+      var g1200 = CP_A[0] * Math.log(CP_T_MAX) + CP_A[1] * CP_T_MAX + CP_A[2] * CP_T_MAX * CP_T_MAX / 2 + CP_A[3] * Math.pow(CP_T_MAX, 3) / 3 + CP_A[4] * Math.pow(CP_T_MAX, 4) / 4;
+      var c0 = CP_AT_1200 - CP_SLOPE_HI * CP_T_MAX;
+      return g1200 + c0 * Math.log(T / CP_T_MAX) + CP_SLOPE_HI * (T - CP_T_MAX);
+    }
+    return G(T) - G(Tref);
+  }
+  // 燃焼ガス (天然ガスの希薄燃焼生成物): 組成の大半は空気だが CO2/H2O 分で cp が上がる。
+  // cp_gas = 1.04*cp_air + 0.020 [kJ/kgK] とする近似 (SPEC §5)。R_gas は組成からの値。
+  var GAS_CP_FACTOR = 1.04, GAS_CP_ADD = 0.020;
+  var R_AIR = 0.287, R_GAS = 0.290; // kJ/kgK
+  function cpGasKJkgK(T) { return GAS_CP_FACTOR * cpAirKJkgK(T) + GAS_CP_ADD; }
+  function hGasKJkg(T, Tref) { Tref = Tref === undefined ? 273.15 : Tref; return GAS_CP_FACTOR * hAirKJkg(T, Tref) + GAS_CP_ADD * (T - Tref); }
+  function phiGasKJkgK(T, Tref) { Tref = Tref === undefined ? 273.15 : Tref; return GAS_CP_FACTOR * phiAirKJkgK(T, Tref) + GAS_CP_ADD * Math.log(T / Tref); }
+  // 等エントロピー温度の二分法ソルバ: phi(T2)-phi(T1) = dPhi となる T2
+  function isentropicT(T1, dPhi, isGas) {
+    var phi = isGas ? phiGasKJkgK : phiAirKJkgK;
+    var target = phi(T1) + dPhi;
+    var lo = 200, hi = 2600;
+    if (target <= phi(lo)) return lo;
+    if (target >= phi(hi)) return hi;
+    for (var i = 0; i < 40; i++) {
+      var mid = 0.5 * (lo + hi);
+      if (phi(mid) < target) lo = mid; else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+  // h から T を逆引き
+  function tempFromH(hTarget, isGas, guess) {
+    var hF = isGas ? hGasKJkg : hAirKJkg;
+    var lo = 200, hi = 2600;
+    if (hTarget <= hF(lo)) return lo;
+    if (hTarget >= hF(hi)) return hi;
+    for (var i = 0; i < 40; i++) {
+      var mid = 0.5 * (lo + hi);
+      if (hF(mid) < hTarget) lo = mid; else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+  // 理想 Brayton 効率 (照合用に公開): η = 1 - rp^(-(κ-1)/κ)
+  function idealBraytonEta(rp, kappa) { return 1 - Math.pow(rp, -(kappa - 1) / kappa); }
+
+  // ================================================================
+  // 2. 水・蒸気物性 (IAPWS IF97 準拠の表補間。汽力エンジンと同水準)
+  // ================================================================
+  var TC_K = 647.096, PC_MPA = 22.064;
+  var WAGNER = [-7.85951783, 1.84408259, -11.7866497, 22.6807411, -15.9618719, 1.80122502];
+  var WAGNER_EXP = [1.0, 1.5, 3.0, 3.5, 4.0, 7.5];
+  function saturationPressureMPa(Tk) {
+    if (Tk <= 273.16) Tk = 273.16; if (Tk >= TC_K) return PC_MPA;
+    var tau = 1 - Tk / TC_K, s = 0;
+    for (var i = 0; i < 6; i++) s += WAGNER[i] * Math.pow(tau, WAGNER_EXP[i]);
+    return PC_MPA * Math.exp(s * TC_K / Tk);
+  }
+  var _tsatCache = {};
+  function saturationTempC(pMPa) {
+    var key = Math.round(pMPa * 2000);
+    if (_tsatCache[key] !== undefined) return _tsatCache[key];
+    var lo = 273.16, hi = TC_K - 1e-6;
+    if (pMPa <= saturationPressureMPa(lo)) return lo - 273.15;
+    if (pMPa >= PC_MPA) return TC_K - 273.15;
+    for (var i = 0; i < 40; i++) {
+      var mid = 0.5 * (lo + hi);
+      if (saturationPressureMPa(mid) < pMPa) lo = mid; else hi = mid;
+    }
+    var _r = 0.5 * (lo + hi) - 273.15;
+    _tsatCache[key] = _r;
+    return _r;
+  }
+  var SAT_T = [0, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 344.8, 350, 360, 370];
+  var SAT_HF = [0.0, 104.9, 209.3, 313.9, 419.2, 525.1, 632.2, 741.1, 852.4, 966.8, 1085.4, 1210.7, 1344.0, 1493.7, 1610.5, 1670.9, 1760.5, 1893.4];
+  var SAT_HG = [2501.4, 2547.2, 2592.1, 2634.6, 2675.5, 2713.1, 2746.4, 2773.2, 2793.7, 2801.9, 2799.5, 2779.0, 2749.0, 2680.0, 2595.0, 2563.6, 2442.0, 2257.0];
+  function interpSat(table, tC) {
+    if (tC <= SAT_T[0]) return table[0];
+    for (var i = 1; i < SAT_T.length; i++) {
+      if (tC <= SAT_T[i]) { var f = (tC - SAT_T[i - 1]) / (SAT_T[i] - SAT_T[i - 1]); return table[i - 1] + f * (table[i] - table[i - 1]); }
+    }
+    return table[table.length - 1];
+  }
+  function hfSatKJkg(tC) { return interpSat(SAT_HF, tC); }
+  function hgSatKJkg(tC) { return interpSat(SAT_HG, tC); }
+  // 過熱蒸気表 (IF97/JSME 公表値, 汽力エンジンと同一の節点): 圧力ごとに [T, h, v]
+  var SUPER = {
+    0.5: [[200, 2855.4, 0.4249], [300, 3064.6, 0.5226], [400, 3271.9, 0.6173], [500, 3483.9, 0.7109], [600, 3697.9, 0.8041]],
+    1.0: [[200, 2827.9, 0.2059], [300, 3051.2, 0.2580], [400, 3263.5, 0.3066], [500, 3478.4, 0.3541], [600, 3690.3, 0.4011]],
+    3.0: [[300, 2993.6, 0.08114], [400, 3230.9, 0.09936], [500, 3456.5, 0.11619], [600, 3682.3, 0.13243]],
+    5.0: [[300, 2924.5, 0.04532], [400, 3195.7, 0.05781], [500, 3434.7, 0.06858], [600, 3666.5, 0.07869]],
+    10.0: [[400, 3241.7, 0.02641], [500, 3375.1, 0.03279], [600, 3625.8, 0.03837]],
+    15.0: [[400, 3159.2, 0.01565], [500, 3310.8, 0.02002], [600, 3583.3, 0.02367]],
+    20.0: [[400, 2977.0, 0.00994], [500, 3239.8, 0.01477], [600, 3529.1, 0.01818]]
+  };
+  var SUPER_P = Object.keys(SUPER).map(Number).sort(function (a, b) { return a - b; });
+  function superAtP(pKey, tC, col) {
+    var rows = SUPER[pKey]; var t = clamp(tC, rows[0][0], rows[rows.length - 1][0]);
+    for (var i = 0; i < rows.length - 1; i++) {
+      if (t <= rows[i + 1][0]) { var f = (t - rows[i][0]) / (rows[i + 1][0] - rows[i][0]); return lerp(rows[i][col], rows[i + 1][col], f); }
+    }
+    return rows[rows.length - 1][col];
+  }
+  function superInterp(pMPa, tC, col) {
+    var p = clamp(pMPa, SUPER_P[0], SUPER_P[SUPER_P.length - 1]);
+    for (var i = 0; i < SUPER_P.length - 1; i++) {
+      if (p <= SUPER_P[i + 1]) {
+        var f = (Math.log(p) - Math.log(SUPER_P[i])) / (Math.log(SUPER_P[i + 1]) - Math.log(SUPER_P[i]));
+        return lerp(superAtP(SUPER_P[i], tC, col), superAtP(SUPER_P[i + 1], tC, col), f);
+      }
+    }
+    return superAtP(SUPER_P[SUPER_P.length - 1], tC, col);
+  }
+  function hSuperKJkg(pMPa, tC) {
+    var ts = saturationTempC(pMPa);
+    if (tC <= ts + 0.5) return hgSatKJkg(ts);
+    return superInterp(pMPa, tC, 1);
+  }
+  function sfSatKJkgK(pMPa) {
+    var T = saturationTempC(pMPa) + 273.15;
+    return 4.186 * Math.log(T / 273.15) * (1 - 0.06 * Math.max(0, (T - 373) / 300));
+  }
+  function sgSatKJkgK(pMPa) {
+    var ts = saturationTempC(pMPa);
+    return sfSatKJkgK(pMPa) + (hgSatKJkg(ts) - hfSatKJkg(ts)) / (ts + 273.15);
+  }
+  function sSuperKJkgK(pMPa, tC) {
+    var ts = saturationTempC(pMPa);
+    if (tC <= ts + 0.5) return sgSatKJkgK(pMPa);
+    var cp = (hSuperKJkg(pMPa, tC) - hgSatKJkg(ts)) / Math.max(tC - ts, 1);
+    return sgSatKJkgK(pMPa) + cp * Math.log((tC + 273.15) / (ts + 273.15));
+  }
+  function hIsentropicToKJkg(pFrom, hFrom, sFrom, pTo) {
+    var sf = sfSatKJkgK(pTo), sg = sgSatKJkgK(pTo);
+    if (sFrom >= sg) {
+      var lo = saturationTempC(pTo) + 1, hi = 650;
+      for (var i = 0; i < 30; i++) { var mid = (lo + hi) / 2; if (sSuperKJkgK(pTo, mid) < sFrom) lo = mid; else hi = mid; }
+      return hSuperKJkg(pTo, (lo + hi) / 2);
+    }
+    var x = clamp((sFrom - sf) / (sg - sf), 0, 1);
+    var ts = saturationTempC(pTo);
+    return hfSatKJkg(ts) + x * (hgSatKJkg(ts) - hfSatKJkg(ts));
+  }
+  function hWaterKJkg(tC) { return (4.19 + 0.0011 * Math.max(0, tC - 100)) * tC; }
+
+  // ================================================================
+  // 3. プラント定義 (M701JAC級, 1x1)
+  //    出典は SPEC-gtcc.md §1 の対応表を参照。
+  // ================================================================
+  var DEF = {
+    id: 'gtcc701jac', name: 'GTCC (M701JAC級, 1x1, 三圧再熱)',
+    ratedSpeedRpm: 3000,
+    pressureRatioRated: 25.0,          // MHI公表値 25:1
+    titRatedC: 1650,                   // タービン入口温度 1650℃級 (MHI公表)
+    gtRatedMW: 574,                    // GT単機 ISO定格 (MHI公表, 2015年型)
+    gtEtaRated: 0.434,                 // GT単機効率 LHV (同上)
+    exhaustFlowRatedKgS: 1024,         // 排ガス流量 (同上, 参考値)
+    exhaustTempRatedC: 646,            // 排ガス温度 (同上, 参考値)
+    ccRatedMW: 840,                    // コンバインド出力 1x1 (同上)
+    ccEtaRated: 0.64,                  // コンバインド効率 LHV >64% (同上)
+    fuelLHV_MJkg: 50.0,                // 天然ガス LHV (メタン 50.0 MJ/kg 級)
+    etaCombustor: 0.99,                // 燃焼効率 (大型DLN燃焼器の代表値)
+    etaCompressor: 0.91,               // 圧縮機断熱効率 (公表レンジ 0.88〜0.91 から選定)
+    etaTurbine: 0.92,                  // タービン段落効率 (コア流, 公表レンジ 0.88〜0.92 から選定)
+    etaCoolingExpansion: 0.70,         // 冷却空気の部分膨張効率 (同定不能係数, SPEC §5)
+    etaGenerator: 0.985, etaMechanical: 0.99,
+    combustorPressureLossFrac: 0.03,   // 燃焼器圧損 (入口圧の3%, 標準値)
+    exhaustBackpressureKPa: 4.0,       // HRSG+煙道の背圧
+    coolingAirFrac: 0.12,              // 冷却空気割合 (1650℃級の公表レンジ 0.10〜0.25, SPEC §5)
+    // 定格空気流量は「定格点で GT 出力 574MW と釣り合う」よう同定した値 (SPEC §3)。
+    airFlowRatedKgS: 975,
+    // HRSG (三圧再熱, MHI技報のタイGTCC実機諸元に基づく)
+    hpPressureRatedMPa: 16.1, hpTempC: 600,   // HP主蒸気 (16.1MPaG x 600℃)
+    ipPressureRatedMPa: 3.1, ipTempC: 600,    // IP再熱 (3.1MPaG x 600℃, 再熱出口)
+    lpPressureRatedMPa: 0.51, lpTempC: 306,   // LP蒸気 (0.51MPaG x 306℃)
+    pinchHP_K: 10, pinchIP_K: 12, pinchLP_K: 12, // ピンチポイント温度差 (設計標準 8〜15K)
+    approachHP_K: 6,                        // 節炭器アプローチ (標準 3〜8K)
+    hrsgLossFrac: 0.01,                     // HRSG 放熱損失
+    feedTempC: 110,                         // HRSG入口給水 (復水+LP節炭器出口の集約値)
+    condenserPressureRatedKPa: 4.9,         // 冷却水20℃時 (汽力と同条件)
+    etaST_HP: 0.85, etaST_IP: 0.87, etaST_LP: 0.88, // 蒸気タービン段落群内部効率
+    auxRate: 0.022,                         // 所内率 (GTCC代表値 約2%)
+    titLimitC: 1650, exhaustTempLimitC: 800, // 制御上限 (排ガス上限は金属保護の余裕値)
+    rampMWPerMin: 66,                       // MHI公表 ランプレート 66 MW/min
+    turndownFrac: 0.50                      // MHI公表 ターンダウン 50%
+  };
+  // HRSG 熱容量からの時定数算定 (SPEC §3): 水インベントリ+金属の熱容量 C [MJ/K] を
+  // 定格ガス熱容量率 m*cp [MW/K] で割ると応答の時定数になる。
+  (function () {
+    var mCp = DEF.airFlowRatedKgS * 1.10 / 1000; // MW/K (排ガス側, 約 0.94 MW/K)
+    DEF.tauHRSG_HP = 260e3 / (mCp * 1000) * 1000 / 1000; // 下で秒単位に直す
+    // C_HP: ドラム水 25t*5.0 + 金属 180t*0.5 = 215 MJ/K → tau = C/(m cp) [s]
+    DEF.tauHRSG_HP = 215000 / (DEF.airFlowRatedKgS * 1.10); // ≈ 228 s
+    DEF.tauHRSG_IP = 160000 / (DEF.airFlowRatedKgS * 1.10); // ≈ 170 s
+    DEF.tauHRSG_LP = 120000 / (DEF.airFlowRatedKgS * 1.10); // ≈ 128 s
+    DEF.tauSteamChest = 45; // 蒸気室+主蒸気管の遅れ (金属・蒸気在庫からの見積り)
+    DEF.tauExhaustMetal = 20; // 排ガスダクト金属の遅れ
+    // ロータ慣性: 回転体質量・半径からの見積り (SPEC §3)。定格回転の運動エネルギー
+    DEF.rotorKE_GJ = 8.4; // 0.5*J*ω^2, J≈1.7e5 kg m2, ω=314 rad/s
+  })();
+
+  var INITIAL_CONDITIONS = {
+    rated: { id: 'rated', name: '定格運転中', loadFrac: 1.0, started: true },
+    load70: { id: 'load70', name: '70%負荷運転中', loadFrac: 0.7, started: true },
+    load50: { id: 'load50', name: '50%負荷運転中', loadFrac: 0.5, started: true },
+    cold: { id: 'cold', name: '停止中 (起動前)', loadFrac: 0, started: false }
+  };
+
+  // ================================================================
+  // 4. GT サイクル計算 (式から解く中核)
+  //    入力: 空気質量流量, 燃料質量流量, 吸気条件, 圧力比
+  //    出力: 各部温度・圧力, 圧縮機/タービン仕事, 正味出力, 効率, 排ガス状態
+  // ================================================================
+  function solveGTCycle(opt) {
+    var T1 = opt.ambTempC + 273.15;
+    var p1 = opt.ambPressureKPa; // kPa
+    var rp = Math.max(opt.pressureRatio, 1.01);
+    var mAir = opt.airFlowKgS, mFuel = opt.fuelFlowKgS;
+    // --- 圧縮機: 等エントロピー出口を φ の釣合いから解き、効率で実出口を求める
+    var T2s = isentropicT(T1, R_AIR * Math.log(rp), false);
+    var h1 = hAirKJkg(T1), h2s = hAirKJkg(T2s);
+    var etaC = opt.etaCompressor !== undefined ? opt.etaCompressor : DEF.etaCompressor;
+    var h2 = h1 + (h2s - h1) / etaC;
+    var T2 = tempFromH(h2, false);
+    var p2 = p1 * rp;
+    var wComp = mAir * (h2 - h1) / 1000; // MW
+    // --- 冷却空気の分離 (冷却タービンの教科書モデル):
+    // 圧縮機吐出空気のうち coolingAirFrac は燃焼器を通らず翼冷却へ回る。
+    // コア流だけが TIT まで加熱され、冷却空気は圧縮機出口温度のまま
+    // タービン内で部分膨張して仕事の一部を担い、排ガスに合流する。
+    var mCool = DEF.coolingAirFrac * mAir;
+    var mCoreAir = mAir - mCool;
+    // --- 燃焼器: エネルギー収支 (コア空気+燃料+燃焼熱 = コア生成ガス)
+    // (mCoreAir+mFuel)*h3 = mCoreAir*h2 + mFuel*LHV*eta_b。燃料顕熱は小さいため 0 と置く (SPEC §5)。
+    var mCoreGas = mCoreAir + mFuel;
+    var h3 = mFuel > 1e-9
+      ? (mCoreAir * h2 + mFuel * DEF.fuelLHV_MJkg * 1000 * DEF.etaCombustor) / mCoreGas
+      : h2;
+    var T3 = tempFromH(h3, true);
+    var p3 = p2 * (1 - DEF.combustorPressureLossFrac);
+    // --- タービン: 膨張比は HRSG 背圧まで。コア流と冷却流を別々に膨張させ合流させる
+    var p4 = p1 + DEF.exhaustBackpressureKPa;
+    var prT = Math.max(p3 / p4, 1.01);
+    var T4s = isentropicT(T3, -R_GAS * Math.log(prT), true);
+    var h3g = hGasKJkg(T3), h4s = hGasKJkg(T4s);
+    var etaT = opt.etaTurbine !== undefined ? opt.etaTurbine : DEF.etaTurbine;
+    var h4core = h3g - etaT * (h3g - h4s);
+    // 冷却空気: 圧縮機出口 (T2, p2) から排圧まで部分膨張 (効率 etaCoolingExpansion)
+    var Tcs = isentropicT(T2, -R_AIR * Math.log(Math.max(p2 / p4, 1.01)), false);
+    var hCs = hAirKJkg(Tcs);
+    var hCoolOut = h2 - DEF.etaCoolingExpansion * (h2 - hCs);
+    var mGas = mAir + mFuel;
+    var wTurb = (mCoreGas * (h3g - h4core) + mCool * (h2 - hCoolOut)) / 1000; // MW
+    // 合流後の排ガスエンタルピーは両流のエネルギー収支から
+    var h4 = (mCoreGas * h4core + mCool * hCoolOut) / mGas;
+    var T4 = tempFromH(h4, true);
+    var wNetShaft = (wTurb - wComp) * DEF.etaMechanical;
+    var gtMW = Math.max(wNetShaft, 0) * DEF.etaGenerator;
+    var fuelMW = mFuel * DEF.fuelLHV_MJkg;
+    return {
+      T1K: T1, T2K: T2, T2sK: T2s, T3K: T3, T4K: T4, T4sK: T4s,
+      compressorExitC: T2 - 273.15, titC: T3 - 273.15, exhaustTempC: T4 - 273.15,
+      p2KPa: p2, p3KPa: p3, p4KPa: p4, turbinePR: prT,
+      compressorMW: wComp, turbineMW: wTurb, netShaftMW: wNetShaft,
+      gtMW: gtMW, fuelMW: fuelMW, gtEta: fuelMW > 0.1 ? gtMW / fuelMW : 0,
+      mAir: mAir, mFuel: mFuel, mGas: mGas,
+      hExhaustKJkg: hGasKJkg(T4), hAmbientKJkg: hGasKJkg(T1)
+    };
+  }
+  // TIT から必要燃料流量を逆解く (定格点の同定・制御FF用)。
+  // h3(TIT) が与えられれば燃焼器収支は燃料について線形。
+  function fuelForTIT(mAir, T2K, titK) {
+    var h2 = hAirKJkg(T2K), h3 = hGasKJkg(titK);
+    // 燃料が加熱するのはコア空気 (冷却空気を除く) のみ:
+    // (mCore+mF)*h3 = mCore*h2 + mF*LHV*eta_b → mF = mCore*(h3-h2)/(LHV*eta_b - h3)
+    var mCore = mAir * (1 - DEF.coolingAirFrac);
+    var denom = DEF.fuelLHV_MJkg * 1000 * DEF.etaCombustor - h3;
+    if (denom <= 0) return 0;
+    return Math.max(mCore * (h3 - h2) / denom, 0);
+  }
+  // 湿り空気密度 [kg/m3]: 乾燥空気分圧と水蒸気分圧の和 (理想気体)。
+  // psat は Wagner 式 (IAPWS)。適用範囲は SPEC §5 (気温 -20〜50℃, RH 0〜100%)。
+  function moistAirDensityKgM3(tempC, pressureKPa, rhFrac) {
+    var T = tempC + 273.15;
+    var psat = saturationPressureMPa(T) * 1000; // kPa
+    var pv = clamp(rhFrac, 0, 1) * psat;
+    var pd = Math.max(pressureKPa - pv, 1);
+    return pd / (0.287 * T) + pv / (0.4615 * T);
+  }
+
+  // ================================================================
+  // 5. HRSG + 蒸気タービン (熱収支から解く)
+  //    ガス温度プロファイルを HP過熱+蒸発 / HP節炭器+再熱 / IP / LP の
+  //    区間に分け、各蒸発区間はピンチでガス出口温度が決まる。
+  // ================================================================
+  function solveHRSG(exh) {
+    // exh: { mGas, exhaustTempC, cpGasAvg }
+    var d = DEF;
+    var mG = exh.mGas, Tg = exh.exhaustTempC;
+    var cpG = 1.13; // 排ガス平均 cp [kJ/kgK] (300〜750℃域の燃焼ガス代表値, SPEC §5)
+    var loss = 1 - d.hrsgLossFrac;
+    function gasHeatMW(fromC, toC) { return mG * cpG * Math.max(fromC - toC, 0) / 1000 * loss; }
+    // 圧力は滑圧: 流量比で HP/IP/LP とも下がる (下限あり)
+    var fr = clamp(exh.loadFrac !== undefined ? exh.loadFrac : 1, 0, 1.1);
+    var pHP = d.hpPressureRatedMPa * clamp(0.45 + 0.55 * fr, 0.45, 1.0);
+    var pIP = d.ipPressureRatedMPa * clamp(0.45 + 0.55 * fr, 0.45, 1.0);
+    var pLP = d.lpPressureRatedMPa * clamp(0.5 + 0.5 * fr, 0.5, 1.0);
+    var tsHP = saturationTempC(pHP), tsIP = saturationTempC(pIP), tsLP = saturationTempC(pLP);
+    var result = { pHP: pHP, pIP: pIP, pLP: pLP, tsHP: tsHP, tsIP: tsIP, tsLP: tsLP,
+      hpFlow: 0, ipFlow: 0, lpFlow: 0, hpTempC: Math.max(Tg, 0), stackTempC: Tg, pinchHP: Tg - tsHP, pinchIP: 0, pinchLP: 0,
+      qRecoveredMW: 0, residualMW: 0, stMW: 0, condKPa: d.condenserPressureRatedKPa };
+    if (mG < 1 || Tg < 120) {
+      result.pHP = 0.101; result.pIP = 0.101; result.pLP = 0.101;
+      result.tsHP = saturationTempC(0.101); result.tsIP = result.tsHP; result.tsLP = result.tsHP;
+      result.pinchHP = 0; result.stackTempC = Tg;
+      return result;
+    }
+    result.hpTempC = d.hpTempC;
+    // --- HP: 過熱器+再熱器+蒸発器の高温区間。ガス出口 = Tsat(HP)+ピンチ。
+    // この区間のガス熱は HP蒸気生成と再熱に使われる。再熱量は HP タービン出口
+    // エンタルピーに依存するため、HP流量と再熱量を2回反復して解く。
+    var hHP = hSuperKJkg(pHP, d.hpTempC);
+    var hEcoOutHP = hfSatKJkg(tsHP) - 4.19 * d.approachHP_K; // アプローチ分だけ飽和水未満
+    var TgAfterHPevap = tsHP + d.pinchHP_K;
+    var hpFlow = 0, reheatDutyMW = 0, hHPexit = 0;
+    if (Tg > TgAfterHPevap + 5) {
+      var qHot = gasHeatMW(Tg, TgAfterHPevap);
+      for (var it = 0; it < 5; it++) {
+        hpFlow = Math.max((qHot - reheatDutyMW) * 1000 / Math.max(hHP - hEcoOutHP, 100), 0);
+        // HP タービン出口 (低温再熱) を求め、再熱量を更新する
+        var sHP = sSuperKJkgK(pHP, d.hpTempC);
+        var h2sHP = hIsentropicToKJkg(pHP, hHP, sHP, pIP);
+        hHPexit = hHP - d.etaST_HP * (hHP - h2sHP);
+        reheatDutyMW = hpFlow * (hSuperKJkg(pIP, d.ipTempC) - hHPexit) / 1000;
+      }
+      // 最後に再熱量を固定して HP 流量を解き直し、ピンチ条件と厳密に一致させる
+      hpFlow = Math.max((qHot - reheatDutyMW) * 1000 / Math.max(hHP - hEcoOutHP, 100), 0);
+    }
+    // --- IP: 蒸発器区間 (ガス入口は高温区間出口)
+    var TgAfterIPevap = tsIP + d.pinchIP_K;
+    var hIP = hSuperKJkg(pIP, d.ipTempC);
+    var hEcoOutIP = hfSatKJkg(tsIP) - 4.19 * d.approachHP_K;
+    var ipFlow = 0;
+    if (TgAfterHPevap > TgAfterIPevap + 5 && Tg > TgAfterHPevap + 5) {
+      var qIP = gasHeatMW(TgAfterHPevap, TgAfterIPevap);
+      ipFlow = qIP * 1000 / Math.max(hIP - hEcoOutIP, 100);
+    }
+    // --- LP: 同様
+    var TgAfterLPevap = tsLP + d.pinchLP_K;
+    var hLP = hSuperKJkg(pLP, d.lpTempC);
+    var hEcoOutLP = hfSatKJkg(tsLP) - 4.19 * d.approachHP_K;
+    var lpFlow = 0;
+    if (TgAfterIPevap > TgAfterLPevap + 5 && Tg > TgAfterHPevap + 5) {
+      var qLP = gasHeatMW(TgAfterIPevap, TgAfterLPevap);
+      lpFlow = qLP * 1000 / Math.max(hLP - hEcoOutLP, 100);
+    }
+    // --- 全体熱収支による流量の確定:
+    // ピンチで決まる流量 (上限) のままでは、給水加熱まで含めた蒸気側の総受熱が
+    // 「ガスをスタック下限 85℃ まで冷やして得られる熱」を超える場合がある
+    // (節炭器がガス流路全体に分散する実機でも同じ総量制約がある)。
+    // その場合は IP/LP (低圧側) から比例配分で流量を絞り、総収支を閉じる。
+    // HP は高温区間のピンチで決まる流量を優先的に維持する。
+    var hFeedLPin = hWaterKJkg(d.feedTempC);
+    var dutyHP = hpFlow * (hHP - hFeedLPin) / 1000, dutyIP = ipFlow * (hIP - hFeedLPin) / 1000, dutyLP = lpFlow * (hLP - hFeedLPin) / 1000;
+    var qAvail = gasHeatMW(Tg, 85); // スタック下限 85℃ (結露・腐食回避) までの利用可能熱
+    var dTotal = dutyHP + dutyIP + dutyLP + reheatDutyMW;
+    if (dTotal > qAvail && dTotal > 0) {
+      var excess = dTotal - qAvail;
+      var lowDuty = dutyIP + dutyLP;
+      if (lowDuty > 0) {
+        var sLow = clamp(1 - excess / lowDuty, 0, 1);
+        ipFlow *= sLow; lpFlow *= sLow;
+        dutyIP *= sLow; dutyLP *= sLow; dTotal = dutyHP + dutyIP + dutyLP + reheatDutyMW;
+      }
+      if (dTotal > qAvail && dutyHP > 0) { // それでも超える場合は HP も絞る
+        var sHP = clamp((qAvail - reheatDutyMW) / Math.max(dutyHP, 0.01), 0, 1);
+        hpFlow *= sHP; dutyHP *= sHP;
+        reheatDutyMW *= sHP; dTotal = dutyHP + dutyIP + dutyLP + reheatDutyMW;
+      }
+    }
+    // --- ガス温度カスケード (実流量の duty から各区間出口温度と実ピンチを求める)
+    // 物理的な並び: [HP過熱+再熱+HP蒸発] → [IP蒸発] → [LP蒸発] → [節炭器群 (集約)]
+    var mCpLoss = mG * cpG * loss / 1000; // MW/K
+    var tg1 = Tg - (hpFlow * (hHP - hEcoOutHP) / 1000 + reheatDutyMW) / mCpLoss;
+    var tg2 = tg1 - (ipFlow * (hIP - hEcoOutIP) / 1000) / mCpLoss;
+    var tg3 = tg2 - (lpFlow * (hLP - hEcoOutLP) / 1000) / mCpLoss;
+    var ecoDuty = (hpFlow * (hEcoOutHP - hFeedLPin) + ipFlow * (hEcoOutIP - hFeedLPin) + lpFlow * (hEcoOutLP - hFeedLPin)) / 1000;
+    var stack = tg3 - ecoDuty / mCpLoss;
+    if (stack < 80) stack = 80; // 集約モデルの下限 (SPEC §5)
+    result.hpFlow = hpFlow; result.ipFlow = ipFlow; result.lpFlow = lpFlow;
+    result.stackTempC = stack;
+    result.pinchHP = tg1 - tsHP;
+    result.pinchIP = tg2 - tsIP;
+    result.pinchLP = tg3 - tsLP;
+    result.qRecoveredMW = mG * cpG * (Tg - stack) / 1000 * loss;
+    // 蒸気側が受け取る熱: 各蒸気流の (入口給水→出口蒸気) エンタルピー増 + 再熱分 (後段で加算)
+    var qSteamSide = (hpFlow * (hHP - hFeedLPin) + ipFlow * (hIP - hFeedLPin) + lpFlow * (hLP - hFeedLPin)) / 1000;
+    result.qSteamNoReheatMW = qSteamSide;
+    // --- 蒸気タービン: HP (主蒸気→再熱圧) / IP (再熱+IP蒸気→LP圧) / LP (→復水器)
+    var pCond = d.condenserPressureRatedKPa / 1000;
+    var h1 = hHP, s1 = sSuperKJkgK(pHP, d.hpTempC);
+    var h2s = hIsentropicToKJkg(pHP, h1, s1, pIP);
+    var h2 = h1 - d.etaST_HP * (h1 - h2s); // HP出口 = 低温再熱
+    var tColdRH = (function () { // 低温再熱温度を h2 から概算 (表示用)
+      var lo = tsIP + 1, hi = 640;
+      for (var i = 0; i < 25; i++) { var mid = (lo + hi) / 2; if (hSuperKJkg(pIP, mid) < h2) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    })();
+    var h3 = hSuperKJkg(pIP, d.ipTempC), s3 = sSuperKJkgK(pIP, d.ipTempC);
+    var h4s = hIsentropicToKJkg(pIP, h3, s3, pLP);
+    var h4 = h3 - d.etaST_IP * (h3 - h4s);
+    var h5s = hIsentropicToKJkg(pLP, hSuperKJkg(pLP, d.lpTempC), sSuperKJkgK(pLP, d.lpTempC), pCond);
+    var hLPin = hSuperKJkg(pLP, d.lpTempC);
+    var h5lp = hLPin - d.etaST_LP * (hLPin - h5s);
+    // IP/LP 段: IP出口 (h4) の流量は (再熱流量+IP蒸気)、LP入口で LP蒸気が合流する
+    var rhFlow = hpFlow; // 再熱流量 = HP流量 (抽気は集約モデルでは無視, SPEC §5)
+    var wHP = hpFlow * (h1 - h2) / 1000;
+    var wIP = (rhFlow + ipFlow) * (h3 - h4) / 1000;
+    // LP段は IP排気と LP蒸気の混合エンタルピーから復水器まで
+    var mixFlow = rhFlow + ipFlow + lpFlow;
+    var hMix = mixFlow > 0 ? ((rhFlow + ipFlow) * h4 + lpFlow * hLPin) / mixFlow : hLPin;
+    var sMixApprox = sSuperKJkgK(pLP, d.lpTempC); // 混合後の代表エントロピー (近似, SPEC §5)
+    var hExhaustS = hIsentropicToKJkg(pLP, hMix, sMixApprox, pCond);
+    var wLP = mixFlow * (hMix - (hMix - d.etaST_LP * (hMix - hExhaustS))) / 1000;
+    var stShaft = wHP + wIP + wLP;
+    result.stMW = Math.max(stShaft, 0) * d.etaGenerator;
+    result.coldReheatTempC = tColdRH;
+    result.reheatDutyMW = rhFlow * (h3 - h2) / 1000;
+    // 収支残差: ガス側回収熱 - (蒸気側受熱 + 再熱分)。再熱は HP 排気への再加熱であり
+    // 蒸気側受熱に含めて照合する。
+    result.residualMW = result.qRecoveredMW - (qSteamSide + result.reheatDutyMW);
+    return result;
+  }
+
+  // ================================================================
+  // 6. シミュレータ本体
+  // ================================================================
+  function GTCCSim(ic) {
+    var d = DEF, L = ic.loadFrac;
+    this.def = d; this.ic = ic; this.t = 0;
+    // 吸気条件 (ISO条件を既定: 15℃, 101.325kPa, RH60%)
+    this.ambTempC = 15; this.ambPressureKPa = 101.325; this.ambRH = 0.60;
+    // GT 状態
+    this.seq = ic.started ? 'loaded' : 'stopped'; // stopped|purge|accel|fsnl|loaded|tripped
+    this.speedFrac = ic.started ? 1 : 0;
+    this.purgeDone = !!ic.started; this.purging = false; this.purgeTimer = 0; this.fanRunning = !!ic.started;
+    this.ignited = !!ic.started;
+    this.synchronized = !!ic.started;
+    this.igvFrac = ic.started ? clamp(0.55 + 0.45 * L, 0.55, 1) : 0.55;
+    this.airFlowKgS = ic.started ? this._airFlowTarget(L) : 0;
+    this.fuelFlowKgS = 0; this.fuelCmdKgS = 0;
+    this.loadDemandMW = d.ccRatedMW * L;
+    this.govAuto = true;
+    this.titLimitActive = false; this.exhaustLimitActive = false;
+    // サイクル計算の現在値 (初期は定常解で置く)
+    this.cycle = null; this.exhaustTempStateC = 25;
+    // HRSG/ST 状態 (一次遅れの状態変数)
+    this.hpFlow = 0; this.ipFlow = 0; this.lpFlow = 0; this.stPowerMW = 0;
+    this.hrsg = null;
+    this.cwTempC = 20; this.cwFlowFrac = 1.0;
+    this.condPressureKPa = d.condenserPressureRatedKPa;
+    this.gtTripped = false; this.stTripped = false;
+    this.alarms = []; this.events = [];
+    if (ic.started) {
+      // 定常解へ初期化: 目標負荷に合う燃料を TIT/出力の反復で求める
+      this._initLoaded(L);
+    } else {
+      this.cycle = solveGTCycle({ ambTempC: 15, ambPressureKPa: 101.325, airFlowKgS: 0.001, fuelFlowKgS: 0, pressureRatio: 1.01 });
+      this.exhaustTempStateC = 15;
+      this.hrsg = solveHRSG({ mGas: 0, exhaustTempC: 15, loadFrac: 0 });
+    }
+    this.massEnergyResidualMW = this.hrsg ? this.hrsg.residualMW : 0;
+  }
+  // 吸気条件と IGV から決まる空気質量流量 (定格体積流量×密度比×IGV特性)
+  GTCCSim.prototype._airFlowTarget = function (loadFracHint) {
+    var d = DEF;
+    var rho = moistAirDensityKgM3(this.ambTempC, this.ambPressureKPa, this.ambRH);
+    var rhoISO = moistAirDensityKgM3(15, 101.325, 0.60);
+    var igv = this.igvFrac;
+    // 定格回転では体積流量は IGV 開度で決まり、質量流量は密度に比例する
+    return d.airFlowRatedKgS * (rho / rhoISO) * (0.35 + 0.65 * igv) / 1.0 * (loadFracHint === undefined ? 1 : 1);
+  };
+  GTCCSim.prototype._pressureRatioNow = function () {
+    var d = DEF;
+    // 圧縮機マップの簡略: 定格回転で圧力比は補正流量の 1.5 乗に概ね比例する
+    var rho = moistAirDensityKgM3(this.ambTempC, this.ambPressureKPa, this.ambRH);
+    var rhoISO = moistAirDensityKgM3(15, 101.325, 0.60);
+    var volFrac = (0.35 + 0.65 * this.igvFrac) * this.speedFrac;
+    var pr = 1 + (d.pressureRatioRated - 1) * Math.pow(clamp(volFrac, 0, 1.1), 1.5) * clamp(this.speedFrac * this.speedFrac, 0, 1);
+    // 吸気温度が高いと補正回転数が下がり圧力比が落ちる (補正回転数 N/sqrt(T) の効果)
+    pr = 1 + (pr - 1) * Math.pow(288.15 / (this.ambTempC + 273.15), 0.5);
+    return Math.max(pr, 1.01);
+  };
+  GTCCSim.prototype._initLoaded = function (L) {
+    var d = DEF;
+    this.igvFrac = clamp(0.55 + 0.45 * Math.max(L, 0.35), 0.55, 1);
+    this.airFlowKgS = this._airFlowTarget();
+    var pr = this._pressureRatioNow();
+    // 目標 GT 出力 = 全体目標 - ST 推定。まず TIT 定格で解き、ST を引いて反復する
+    var targetTotal = d.ccRatedMW * L;
+    // 初期値: 無燃料サイクルで圧縮機出口温度を求めてから TIT 定格の燃料を逆解く
+    var cyc0 = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this.ambPressureKPa, airFlowKgS: this.airFlowKgS, fuelFlowKgS: 0, pressureRatio: pr });
+    var fuel = fuelForTIT(this.airFlowKgS, cyc0.T2K, d.titRatedC + 273.15) * clamp(L / 0.9, 0.25, 1.0);
+    // T2 を正しく求めるためサイクルを解きながら燃料を調整する (出力目標への単調反復)
+    var stEst = 0;
+    for (var iter = 0; iter < 40; iter++) {
+      var cyc = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this.ambPressureKPa, airFlowKgS: this.airFlowKgS, fuelFlowKgS: fuel, pressureRatio: pr });
+      var hr = solveHRSG({ mGas: cyc.mGas, exhaustTempC: cyc.exhaustTempC, loadFrac: clamp((cyc.gtMW + stEst) / d.ccRatedMW, 0, 1.1) });
+      stEst = hr.stMW;
+      var total = cyc.gtMW + stEst;
+      var err = targetTotal - total;
+      if (Math.abs(err) < 1.5) break;
+      fuel = clamp(fuel + err * 0.012, 0, 60); // MW→kg/s の概算ゲイン (LHV 50MJ/kg, 効率込み)
+      if (cyc.titC > d.titLimitC && err > 0) break; // TIT 上限ではそれ以上燃料を増やさない
+    }
+    this.fuelFlowKgS = fuel; this.fuelCmdKgS = fuel;
+    this.cycle = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this.ambPressureKPa, airFlowKgS: this.airFlowKgS, fuelFlowKgS: fuel, pressureRatio: pr });
+    this.exhaustTempStateC = this.cycle.exhaustTempC;
+    this.hrsg = solveHRSG({ mGas: this.cycle.mGas, exhaustTempC: this.cycle.exhaustTempC, loadFrac: L });
+    this.hpFlow = this.hrsg.hpFlow; this.ipFlow = this.hrsg.ipFlow; this.lpFlow = this.hrsg.lpFlow;
+    this.stPowerMW = this.hrsg.stMW;
+  };
+
+  // ---- 操作API ----
+  GTCCSim.prototype._event = function (type, msg) { this.events.push({ t: this.t, type: type, msg: msg }); if (this.events.length > 500) this.events.shift(); };
+  GTCCSim.prototype._alarm = function (id, active, msg) {
+    var has = this.alarms.some(function (a) { return a.id === id; });
+    if (active && !has) { this.alarms.push({ id: id, msg: msg, since: this.t }); this._event('ALARM', msg); }
+    if (!active && has) this.alarms = this.alarms.filter(function (a) { return a.id !== id; });
+  };
+  GTCCSim.prototype.setAmbient = function (tempC, pressureKPa, rhFrac) {
+    if (tempC !== undefined) this.ambTempC = clamp(tempC, -20, 50);
+    if (pressureKPa !== undefined) this.ambPressureKPa = clamp(pressureKPa, 70, 110);
+    if (rhFrac !== undefined) this.ambRH = clamp(rhFrac, 0, 1);
+  };
+  GTCCSim.prototype.setLoadDemandMW = function (mw) { this.loadDemandMW = clamp(mw, 0, DEF.ccRatedMW * 1.05); this.govAuto = true; };
+  GTCCSim.prototype.setLoadFrac = function (f) { this.setLoadDemandMW(DEF.ccRatedMW * clamp(f, 0, 1.05)); };
+  GTCCSim.prototype.setFuelFlow = function (kgS) { this.fuelCmdKgS = clamp(kgS, 0, 60); this.govAuto = false; };
+  GTCCSim.prototype.setGovernorAuto = function (on) { this.govAuto = !!on; };
+  GTCCSim.prototype.setIGV = function (f) { this.igvFrac = clamp(f, 0.4, 1); this.igvManual = true; };
+  GTCCSim.prototype.setCoolingWater = function (frac, tempC) {
+    if (frac !== undefined) this.cwFlowFrac = clamp(frac, 0, 1.2);
+    if (tempC !== undefined) this.cwTempC = clamp(tempC, 0, 40);
+  };
+  GTCCSim.prototype.startFan = function () { this.fanRunning = true; this._event('FAN', '補機起動: 吸気系ファン/スタータ準備'); return true; };
+  GTCCSim.prototype.commandPurge = function () {
+    if (this.seq !== 'stopped' && this.seq !== 'tripped' && this.seq !== 'crank') { this._event('IL_FAIL', 'パージ不可: 状態 ' + this.seq); return false; }
+    if (!this.fanRunning) { this._event('IL_FAIL', 'パージ不可: スタータ/ファン未起動'); return false; }
+    this.seq = 'purge'; this.purging = true; this.purgeTimer = 0; this.purgeDone = false;
+    this._event('PURGE', '炉内パージ開始 (クランク回転で吸気量を確保)');
+    return true;
+  };
+  GTCCSim.prototype.commandIgnite = function () {
+    if (!this.purgeDone) { this._event('IL_FAIL', '点火不可: パージ未完了'); return false; }
+    if (this.speedFrac < 0.12 || this.speedFrac > 0.35) { this._event('IL_FAIL', '点火不可: 回転数 ' + (this.speedFrac * 100).toFixed(0) + '% が点火帯 (12〜35%) 外'); return false; }
+    this.ignited = true; this.seq = 'accel'; this.gtTripped = false; this.shuttingDown = false;
+    this._event('IGNITE', '点火 (昇速開始)');
+    return true;
+  };
+  GTCCSim.prototype.commandSynchronize = function () {
+    if (this.seq !== 'fsnl') { this._event('IL_FAIL', '並列不可: 無負荷定格回転に未到達 (状態 ' + this.seq + ')'); return false; }
+    if (this.speedFrac < 0.99 || this.speedFrac > 1.01) { this._event('IL_FAIL', '並列不可: 回転数が定格±1%外'); return false; }
+    this.synchronized = true; this.seq = 'loaded'; this.govAuto = true; this.shuttingDown = false;
+    if (this.loadDemandMW < DEF.ccRatedMW * DEF.turndownFrac * 0.4) this.loadDemandMW = DEF.ccRatedMW * 0.25;
+    this._event('SYNC', '発電機並列');
+    return true;
+  };
+  GTCCSim.prototype.tripGT = function () {
+    if (!this.gtTripped) { this.gtTripped = true; this.ignited = false; this.synchronized = false; this.purging = false; this.shuttingDown = false; this.seq = 'tripped'; this.fuelCmdKgS = 0; this._event('GT_TRIP', 'ガスタービントリップ: 燃料遮断'); }
+  };
+  GTCCSim.prototype.tripTurbine = function () { this.tripGT(); }; // 互換名
+  GTCCSim.prototype.resetGT = function () {
+    if (!this.gtTripped) return false;
+    this.gtTripped = false; this.purgeDone = false; this.seq = 'stopped';
+    this._event('GT_RESET', 'GTトリップ リセット');
+    return true;
+  };
+  GTCCSim.prototype.tripST = function () { if (!this.stTripped) { this.stTripped = true; this._event('ST_TRIP', '蒸気タービントリップ'); } };
+  GTCCSim.prototype.resetST = function () {
+    if (!this.stTripped) return false;
+    this.stTripped = false;
+    this._event('ST_RESET', '蒸気タービントリップ リセット');
+    return true;
+  };
+  GTCCSim.prototype.setIGVAuto = function () { this.igvManual = false; };
+  GTCCSim.prototype.shutdown = function () {
+    this.loadDemandMW = 0; this.govAuto = true;
+    if (this.seq !== 'loaded') {
+      this.ignited = false; this.synchronized = false; this.purging = false; this.shuttingDown = false;
+      this.fuelCmdKgS = 0; this.seq = 'stopped';
+      this._event('SHUTDOWN_COMPLETE', '通常停止: 燃料遮断');
+      return;
+    }
+    this._event('SHUTDOWN', '通常停止: 解列後に燃料遮断する');
+    // 解列・燃料遮断は _substep 側で負荷が下がってから行う。即時の状態遷移はしない。
+    this.shuttingDown = true;
+  };
+
+  // ---- 1サブステップ ----
+  GTCCSim.prototype._substep = function (h) {
+    var d = DEF;
+    this.t += h;
+    // ===== シーケンスと回転数 =====
+    // 回転エネルギーの収支: d(KE)/dt = 加速に回る正味軸動力 (スタータ+GT軸出力-負荷)
+    // KE = KE_rated * speedFrac^2。スタータは 60% 回転まで補助する (実機の起動装置)。
+    var starterMW = 0;
+    if (this.seq === 'purge') {
+      starterMW = 6; // クランク回転を維持・加速するスタータ動力 (MW級モータ)
+      var ke = d.rotorKE_GJ * 1000 * this.speedFrac * this.speedFrac; // MJ
+      var pNet = starterMW - 1.2 * this.speedFrac * this.speedFrac; // 風損・摩擦 (回転の2乗)
+      ke += pNet * h; ke = Math.max(ke, 0);
+      this.speedFrac = Math.sqrt(ke / (d.rotorKE_GJ * 1000));
+      if (this.speedFrac > 0.22) this.speedFrac = 0.22; // クランク回転で保持
+      // パージ判定: 吸気量が定格の15%以上で継続 (実機の数分を加速判定, SPEC §4)
+      var airNow = this._airFlowTarget() * this.speedFrac / 0.22 * 0.22; // クランク時の体積流量比は回転比
+      var volFrac = this.speedFrac; // 体積流量は回転数に比例
+      if (volFrac > 0.15) this.purgeTimer += h;
+      if (this.purgeTimer > 60) { this.purging = false; this.purgeDone = true; this.seq = 'crank'; this._event('PURGE_DONE', 'パージ完了 (点火待機クランク保持)'); }
+    } else if (this.seq === 'crank') {
+      // パージ完了後は点火操作までスタータでクランク回転 (22% = 660rpm) を保持する
+      starterMW = 6;
+      var keC = d.rotorKE_GJ * 1000 * this.speedFrac * this.speedFrac;
+      var pNetC = starterMW - 1.2 * this.speedFrac * this.speedFrac;
+      keC = Math.max(keC + pNetC * h, 0);
+      this.speedFrac = Math.min(Math.sqrt(keC / (d.rotorKE_GJ * 1000)), 0.22);
+    } else if (this.seq === 'accel') {
+      // 燃料スケジュール: 回転とともに増やす (昇速燃料)。TIT で制限する。
+      var fuelSched = 2.0 + 20.0 * this.speedFrac * this.speedFrac;
+      this.fuelCmdKgS = this.govAuto || true ? fuelSched : this.fuelCmdKgS;
+      starterMW = this.speedFrac < 0.6 ? 6 : 0;
+      var keA = d.rotorKE_GJ * 1000 * this.speedFrac * this.speedFrac;
+      var shaft = this.cycle ? Math.max(this.cycle.netShaftMW, 0) : 0;
+      var pAcc = starterMW + shaft * clamp(this.speedFrac * 2, 0, 1) - 1.2 * this.speedFrac * this.speedFrac - 2.0;
+      keA += clamp(pAcc, -5, 30) * h; keA = Math.max(keA, d.rotorKE_GJ * 1000 * 0.04);
+      this.speedFrac = clamp(Math.sqrt(keA / (d.rotorKE_GJ * 1000)), 0.1, 1.0);
+      if (this.speedFrac >= 0.995) { this.seq = 'fsnl'; this.speedFrac = 1.0; this.fuelCmdKgS = 4.2; this._event('FSNL', '無負荷定格回転 (FSNL) 到達'); }
+    } else if (this.seq === 'fsnl') {
+      this.speedFrac = 1.0;
+      this.fuelCmdKgS = 4.2; // 無負荷燃料 (サイクル計算上の保持燃料に寄せる)
+    } else if (this.seq === 'tripped' || this.seq === 'stopped') {
+      if (!this.ignited) {
+        // コーストダウン: 風損で減速
+        var keT = d.rotorKE_GJ * 1000 * this.speedFrac * this.speedFrac;
+        keT -= (1.2 * this.speedFrac * this.speedFrac + 0.3) * h * 8;
+        this.speedFrac = Math.sqrt(Math.max(keT, 0) / (d.rotorKE_GJ * 1000));
+        if (this.speedFrac < 0.01) { this.speedFrac = 0; if (this.seq === 'tripped') this.seq = 'stopped'; }
+      }
+    }
+    if (this.shuttingDown && this.seq === 'loaded') {
+      if (this.loadDemandMW <= 1) { /* 下で負荷が下がり切ったら遮断 */ }
+    }
+    // ===== 空気流量 (IGV+回転+密度) =====
+    if (!this.igvManual && this.synchronized) {
+      var lf = clamp(this.loadDemandMW / d.ccRatedMW, 0, 1.05);
+      this.igvFrac += (clamp(0.55 + 0.45 * Math.max(lf, 0.3), 0.55, 1) - this.igvFrac) * (1 - Math.exp(-h / 8));
+    }
+    var airTarget = 0;
+    if (this.seq === 'purge' || this.seq === 'crank' || this.seq === 'accel' || this.seq === 'fsnl' || this.seq === 'loaded') {
+      airTarget = this._airFlowTarget() * clamp(this.speedFrac / Math.max(this.speedFrac, 1), 0, 1);
+      // 体積流量は回転数に比例: 定格回転で _airFlowTarget、クランクでは回転比
+      airTarget = this._airFlowTarget() * (this.seq === 'loaded' || this.seq === 'fsnl' ? 1 : clamp(this.speedFrac, 0, 1) / 1) * (this.speedFrac >= 0.99 ? 1 : clamp(this.speedFrac * 4, 0, 1));
+      if (this.seq === 'loaded' || this.seq === 'fsnl') airTarget = this._airFlowTarget();
+    }
+    this.airFlowKgS += (airTarget - this.airFlowKgS) * (1 - Math.exp(-h / 4));
+    if (this.seq === 'stopped' || this.seq === 'tripped') this.airFlowKgS += (0 - this.airFlowKgS) * (1 - Math.exp(-h / 20));
+    // ===== 燃料制御 (負荷運転時) =====
+    if (this.seq === 'loaded' && this.govAuto) {
+      // 協調: GT が (全体目標 - 現在の ST 出力) を担う。ST は遅れて追随する。
+      // 通常停止 (shuttingDown) 中は解列・消火に向けて下限 0 MW まで降下を許す
+      var gtMin = this.shuttingDown ? 0 : d.gtRatedMW * 0.15;
+      var gtTarget = clamp(this.loadDemandMW - this.stPowerMW, gtMin, d.gtRatedMW * 1.02);
+      var gtErr = gtTarget - (this.cycle ? this.cycle.gtMW : 0);
+      var dFuel = clamp(gtErr * 0.004, -0.05, 0.05) * h * 10;
+      // ランプレート制限 (66 MW/min 相当の燃料変化率)
+      var maxDFuel = (d.rampMWPerMin / 60) / (d.gtRatedMW / 27) * h; // 概算: 定格燃料27kg/s ↔ 574MW
+      this.fuelCmdKgS = clamp(this.fuelCmdKgS + clamp(dFuel, -maxDFuel * 3, maxDFuel * 3), 0, 40);
+      if (this.shuttingDown && this.loadDemandMW <= 0 && (this.cycle.gtMW < 30 || (this.cycle.gtMW + this.stPowerMW) < 60)) {
+        this.ignited = false; this.synchronized = false; this.seq = 'stopped';
+        this.fuelCmdKgS = 0; this.shuttingDown = false;
+        this._event('SHUTDOWN_COMPLETE', '通常停止完了: 解列・燃料遮断');
+      }
+    }
+    if (this.gtTripped || this.seq === 'stopped' || this.seq === 'purge' || this.seq === 'crank') this.fuelCmdKgS = 0;
+    // TIT/排ガス制限: サイクルを仮計算し、上限超過なら燃料を比例で絞る
+    var pr = this._pressureRatioNow();
+    var fuelTrial = this.fuelFlowKgS + clamp(this.fuelCmdKgS - this.fuelFlowKgS, -h / 1.5, h / 1.5);
+    var trial = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this.ambPressureKPa, airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: Math.max(fuelTrial, 0), pressureRatio: pr });
+    this.titLimitActive = false; this.exhaustLimitActive = false;
+    if (this.ignited && trial.titC > d.titLimitC && fuelTrial > 0.1) {
+      // TIT を上限に保つ燃料へ補正 (燃焼器収支は燃料に単調)
+      var fLim = fuelForTIT(Math.max(this.airFlowKgS, 0.001), trial.T2K, d.titLimitC + 273.15);
+      fuelTrial = Math.min(fuelTrial, fLim);
+      this.titLimitActive = true;
+    }
+    if (this.ignited && trial.exhaustTempC > d.exhaustTempLimitC && fuelTrial > 0.1) {
+      fuelTrial *= 0.98; this.exhaustLimitActive = true;
+    }
+    this.fuelFlowKgS = Math.max(fuelTrial, 0);
+    this.cycle = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this.ambPressureKPa, airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: this.fuelFlowKgS, pressureRatio: pr });
+    if (!this.synchronized) { /* 未並列時は発電しない (軸動力は昇速に回る) */ }
+    // ===== 排ガス温度の遅れ (ダクト金属) と HRSG =====
+    this.exhaustTempStateC += (this.cycle.exhaustTempC - this.exhaustTempStateC) * (1 - Math.exp(-h / d.tauExhaustMetal));
+    var loadFracNow = clamp(((this.synchronized ? this.cycle.gtMW : 0) + this.stPowerMW) / d.ccRatedMW, 0, 1.1);
+    // HRSG の準定常解は排ガス状態の変化 (時定数20秒) に対してゆっくり変わるため
+    // 2秒ごとに解き直す (積分精度への影響は一次遅れの時定数 128〜228秒 に対して無視できる)
+    this._hrsgAge = (this._hrsgAge || 0) + h;
+    var hrTarget = this._hrsgTarget;
+    if (!hrTarget || this._hrsgAge >= 2.0) {
+      hrTarget = solveHRSG({ mGas: this.cycle.mGas, exhaustTempC: this.exhaustTempStateC, loadFrac: loadFracNow });
+      this._hrsgTarget = hrTarget; this._hrsgAge = 0;
+    }
+    this.hrsg = hrTarget;
+    // 蒸気流量は熱容量から算定した時定数で遅れる
+    this.hpFlow += (hrTarget.hpFlow - this.hpFlow) * (1 - Math.exp(-h / d.tauHRSG_HP));
+    this.ipFlow += (hrTarget.ipFlow - this.ipFlow) * (1 - Math.exp(-h / d.tauHRSG_IP));
+    this.lpFlow += (hrTarget.lpFlow - this.lpFlow) * (1 - Math.exp(-h / d.tauHRSG_LP));
+    // ST 出力: 遅れた流量でタービン計算をやり直す (流量だけ差し替えた近似計算)
+    var stTarget = 0;
+    if (!this.stTripped && (this.hpFlow + this.ipFlow + this.lpFlow) > 0.5) {
+      // 遅れた実流量と目標流量の比で ST 目標出力を補正する (段落計算自体は hrTarget の解を使う)
+      stTarget = hrTarget.stMW * clamp((this.hpFlow + this.ipFlow + this.lpFlow) / Math.max(hrTarget.hpFlow + hrTarget.ipFlow + hrTarget.lpFlow, 0.01), 0, 1.3);
+      stTarget = Math.min(stTarget, hrTarget.stMW * 1.05 + 5);
+    }
+    this.stPowerMW += (stTarget - this.stPowerMW) * (1 - Math.exp(-h / d.tauSteamChest));
+    if (this.stTripped) this.stPowerMW += (0 - this.stPowerMW) * (1 - Math.exp(-h / 30));
+    this.massEnergyResidualMW = hrTarget.residualMW;
+    // ===== 復水器 (冷却水との熱収支, 汽力と同形式) =====
+    // 冷却水熱容量率: 定格冷却水量 約6,250 kg/s × 4.186 kJ/kgK ≈ 26.2 MW/K (定格排熱 ~210MW で ΔTcw ≈ 8K, 復水圧 ~4.9kPa)
+    var exhaustSteamKgS = (this.hpFlow + this.ipFlow + this.lpFlow) * 0.55;
+    var cwCap = 26.2 * this.cwFlowFrac; // MW/K
+    var cwOut = this.cwTempC + (exhaustSteamKgS * 2100 / 1000) / Math.max(cwCap, 0.5);
+    var condSatC = cwOut + 4.5 / Math.max(this.cwFlowFrac, 0.15);
+    var condTarget = saturationPressureMPa(condSatC + 273.15) * 1000;
+    this.condPressureKPa += (clamp(condTarget, 1.5, 60) - this.condPressureKPa) * (1 - Math.exp(-h / 60));
+    // ===== アラーム =====
+    this._alarm('TIT_HIGH', this.cycle.titC > d.titLimitC - 5 && this.ignited, 'タービン入口温度高 (制限動作中)');
+    this._alarm('EXH_HIGH', this.cycle.exhaustTempC > 780, '排ガス温度高');
+    this._alarm('COND_VAC_LOW', this.condPressureKPa > 12, '復水器真空低');
+    this._alarm('OVERSPEED', this.speedFrac > 1.1, '過速度');
+    if (this.speedFrac > 1.12 && !this.gtTripped) this.tripGT();
+  };
+
+  GTCCSim.prototype.step = function (dtReal, timeScale) {
+    var scale = (timeScale === undefined || timeScale === null) ? 1 : timeScale;
+    var dtSim = Math.max(0, dtReal) * scale;
+    if (dtSim === 0) return this.getState();
+    var maxDt = 0.5; // 最速の時定数 (燃料弁 約1.5秒, 排ガス金属 20秒) に対し十分細かい
+    var steps = Math.min(Math.ceil(dtSim / maxDt), 400000);
+    var h = dtSim / steps;
+    for (var i = 0; i < steps; i++) this._substep(h);
+    return this.getState();
+  };
+
+  GTCCSim.prototype.getState = function () {
+    var d = DEF, c = this.cycle, hr = this.hrsg;
+    var gtMW = this.synchronized ? c.gtMW : 0;
+    var grossMW = gtMW + (this.synchronized || this.stPowerMW > 0 ? this.stPowerMW : 0);
+    if (!this.synchronized && this.seq !== 'loaded') grossMW = this.stPowerMW > 0.5 && this.synchronized ? this.stPowerMW : grossMW;
+    grossMW = gtMW + this.stPowerMW;
+    var auxMW = grossMW * d.auxRate;
+    var netMW = Math.max(grossMW - auxMW, 0);
+    var fuelMW = c.fuelMW;
+    return {
+      t: this.t, plantId: d.id, icId: this.ic.id, seq: this.seq,
+      ambTempC: this.ambTempC, ambPressureKPa: this.ambPressureKPa, ambRH: this.ambRH,
+      speedRpm: this.speedFrac * d.ratedSpeedRpm, speedFrac: this.speedFrac,
+      purgeDone: this.purgeDone, ignited: this.ignited, synchronized: this.synchronized,
+      igvFrac: this.igvFrac, airFlowKgS: this.airFlowKgS,
+      fuelFlowKgS: this.fuelFlowKgS, fuelInputMW: fuelMW,
+      pressureRatio: this._pressureRatioNow(),
+      compressorExitC: c.compressorExitC, compressorExitKPa: c.p2KPa,
+      titC: c.titC, exhaustTempC: c.exhaustTempC, exhaustFlowKgS: c.mGas,
+      gtPowerMW: gtMW, gtEta: c.gtEta, compressorMW: c.compressorMW, turbineMW: c.turbineMW,
+      titLimitActive: this.titLimitActive, exhaustLimitActive: this.exhaustLimitActive,
+      hpSteamFlowKgS: this.hpFlow, ipSteamFlowKgS: this.ipFlow, lpSteamFlowKgS: this.lpFlow,
+      hpSteamPressureMPa: hr ? hr.pHP : 0.101, hpSteamTempC: hr && hr.hpTempC !== undefined ? hr.hpTempC : this.ambTempC,
+      ipSteamPressureMPa: hr ? hr.pIP : 0.101, lpSteamPressureMPa: hr ? hr.pLP : 0.101,
+      coldReheatTempC: hr && hr.coldReheatTempC ? hr.coldReheatTempC : 0,
+      stackTempC: hr ? hr.stackTempC : this.ambTempC,
+      pinchHP_K: hr ? hr.pinchHP : 0, pinchIP_K: hr ? hr.pinchIP : 0, pinchLP_K: hr ? hr.pinchLP : 0,
+      hrsgRecoveredMW: hr ? hr.qRecoveredMW : 0,
+      stPowerMW: this.stPowerMW, grossMW: grossMW, auxMW: auxMW, netMW: netMW, electricMW: netMW,
+      ccEta: fuelMW > 1 ? grossMW / fuelMW : 0, ccEtaNet: fuelMW > 1 ? netMW / fuelMW : 0,
+      loadDemandMW: this.loadDemandMW,
+      condPressureKPa: this.condPressureKPa,
+      massEnergyResidualMW: this.massEnergyResidualMW,
+      gtTripped: this.gtTripped, stTripped: this.stTripped,
+      alarms: this.alarms.slice(), events: this.events.slice(-50)
+    };
+  };
+
+  function createSimulator(icId) {
+    var ic = INITIAL_CONDITIONS[icId || 'rated'];
+    if (!ic) throw new Error('unknown ic: ' + icId);
+    return new GTCCSim(ic);
+  }
+  function createGTCCSimulator(a, b) {
+    if (typeof a === 'string' && INITIAL_CONDITIONS[a]) return createSimulator(a);
+    if (typeof b === 'string' && INITIAL_CONDITIONS[b]) return createSimulator(b);
+    return createSimulator('rated');
+  }
+
+  var api = { createSimulator: createGTCCSimulator, createGTCCSimulator: createGTCCSimulator,
+    PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: GTCCSim,
+    solveGTCycle: solveGTCycle, solveHRSG: solveHRSG, fuelForTIT: fuelForTIT,
+    idealBraytonEta: idealBraytonEta, moistAirDensityKgM3: moistAirDensityKgM3,
+    properties: { cpAirKJkgK: cpAirKJkgK, hAirKJkg: hAirKJkg, cpGasKJkgK: cpGasKJkgK, hGasKJkg: hGasKJkg,
+      saturationTempC: saturationTempC, saturationPressureMPa: saturationPressureMPa,
+      hfSatKJkg: hfSatKJkg, hgSatKJkg: hgSatKJkg, hSuperKJkg: hSuperKJkg, sSuperKJkgK: sSuperKJkgK } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.PowerPlantSimGTCC = api;
+})(typeof window !== 'undefined' ? window : globalThis);

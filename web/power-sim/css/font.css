@@ -1,0 +1,5 @@
+/* 盤面フォント Power Panel Maru v1（Noto Sans CJK JP を土台に角を円弧化した派生。SIL OFL 1.1）
+ * ライセンス: ../fonts/OFL-PowerPanelMaru.txt
+ * RBMK 盤面（index.html）と他プラントの盤面（pwr/ bwr/ steam/ gtcc/ hydro/）で共通に読み込む。 */
+@font-face{font-family:"Power Panel Maru";src:url(../fonts/PowerPanelMaru-Regular-v1.woff2) format("woff2");font-weight:100 500;font-display:block}
+@font-face{font-family:"Power Panel Maru";src:url(../fonts/PowerPanelMaru-Bold-v1.woff2) format("woff2");font-weight:600 900;font-display:block}

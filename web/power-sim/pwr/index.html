@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>PWR-4 主盤面</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../css/font.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+html,body{width:1280px;height:800px;overflow:hidden;background:#4c5154}
+body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:#1c1e20;
+ -webkit-user-select:none;user-select:none}
+.num{font-family:Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums}
+/* ===== header ===== */
+#hdr{height:44px;background:#61666a;border-bottom:2px solid #33373a;display:flex;align-items:center;gap:8px;padding:0 10px}
+.plate{background:#2f3235;color:#e8e6da;font-weight:700;font-size:15px;padding:5px 12px;letter-spacing:1px;white-space:nowrap}
+.plate.light{background:#d8d2bd;color:#222;font-size:12px;padding:4px 8px}
+.tagno{background:#e8c832;color:#222;font-size:11px;font-weight:700;padding:3px 7px;white-space:nowrap}
+.hwin{background:#101214;color:#dfe8d8;padding:3px 10px;font-size:16px;min-width:86px;text-align:right;white-space:nowrap}
+.hwin small{font-size:10px;color:#9aa48f;margin-left:3px}
+.hlab{font-size:10px;color:#e8e6da;white-space:nowrap}
+#stateLamp{margin-left:auto;display:flex;align-items:center;gap:6px;background:#2f3235;color:#e8e6da;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.dot{width:11px;height:11px;background:#7fae6d;display:inline-block;flex:none}
+.dot.red{background:#d42a1e}
+.dot.yel{background:#e0a81c}
+/* ===== tab bar ===== */
+#tabs{height:32px;background:#565b5f;display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:2px solid #33373a}
+.tabbtn{background:#3c4043;color:#cfd2cd;font-size:13px;font-weight:700;padding:5px 22px;border:1px solid #22252a;cursor:pointer}
+.tabbtn.on{background:#d8d2bd;color:#1c1e20}
+#tabs .sp{flex:1}
+.setwrap{position:relative}
+.setpop{position:absolute;right:0;top:calc(100% + 6px);z-index:60;background:#565b5f;border:1px solid #33373a;padding:8px;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:6px}
+.setpop[hidden]{display:none}
+.setrow{display:flex;align-items:center;gap:4px}
+.setlab{font-size:11.5px;font-weight:700;color:#e8e6da;white-space:nowrap;min-width:56px}
+html[lang=en] .setlab{min-width:86px}
+.langbtn,.setopt{font-family:inherit;font-size:12px;font-weight:700;padding:5px 10px;background:#6d7276;color:#d8d5c8;border:1px solid #43484c;cursor:pointer;white-space:nowrap}
+.langbtn.on,.setopt.on{background:#e7e1cb;color:#26241c}
+html[lang=en] .strip{grid-template-columns:34px 94px 1fr 86px}
+html[lang=en] .strip .lb{font-size:10px}
+html[lang=en] .atile{font-size:10px}
+.tstat{color:#e8e6da;font-size:12px}
+/* ===== panels ===== */
+#mainTab{padding:6px;height:724px}
+#cols{display:grid;grid-template-columns:392px 470px 386px;gap:6px;height:620px}
+#desk{display:flex;gap:6px;height:80px;margin-top:6px}
+body.dim .panel{background:#7d8386}
+#diaTab{display:none;height:724px;padding:6px}
+.panel{background:#686d70;border:1.5px solid #33373a;padding:5px;position:relative}
+.phead{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.phead .t{font-size:12px;font-weight:700;color:#e8e6da;background:#3c4043;padding:2px 8px}
+.phead .tagno{margin-left:auto}
+button{font-family:inherit;cursor:pointer;border:1px solid #26282c;background:#83898d;color:#14161a;font-size:11px;font-weight:700;padding:2px 4px;line-height:1.22}
+button:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.3)}
+button.on{background:#d8d2bd}
+button.grn{background:#4d7a48;color:#eef2e6}
+button.drk{background:#5a3f3c;color:#e8ddd8}
+button.wide{width:100%}
+.lamp{display:inline-block;width:9px;height:9px;background:#3a3d40;border:1px solid #222;margin-right:3px;vertical-align:-1px}
+.lamp.g{background:#69a84f}.lamp.r{background:#e02818}.lamp.w{background:#e8e6da}.lamp.y{background:#e8b81c}
+.dwin{background:#101214;color:#dfe8d8;text-align:right;padding:1px 6px;font-size:14px}
+.dwin small{font-size:9px;color:#9aa48f;margin-left:2px}
+.dwin.offval{color:#596058;justify-content:center}
+.lbl.offval{color:#b0b4ae;opacity:.55}
+.dialbox.offgauge .dial{opacity:.48;filter:saturate(.2)}
+.dialbox.offgauge .lbl{opacity:.55}
+.row{display:flex;align-items:center;gap:4px}
+.lbl{font-size:11px;color:#e8e6da;font-weight:700;white-space:nowrap}
+/* core map */
+#coreMap{width:236px;margin:0 auto;display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#565b54;padding:4px}
+.tile{aspect-ratio:1;background:#8b957f}
+.tile.hot1{background:#c9b458}.tile.hot2{background:#cf8433}.tile.hot3{background:#c25e1e}
+.tile.out{background:transparent}
+/* alarm tiles */
+#alarms{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.atile{background:#a9a58f;color:#3a3a30;font-size:11px;font-weight:700;text-align:center;padding:6px 1px;border:1px solid #55543f;white-space:nowrap;overflow:hidden}
+.atile.y{background:#e8b81c;color:#222}
+.atile.r{background:#d42a1e;color:#fff}
+/* strips */
+.strip{display:grid;grid-template-columns:34px 74px 1fr 86px;align-items:center;gap:5px;margin-bottom:2px}
+.scwrap{position:relative;padding:10px 13px 0}
+.strip .tg{font-size:10px;color:#e8e6da;background:#3c4043;text-align:center;padding:2px 0}
+.strip .lb{font-size:11px;color:#f0eee2;font-weight:700;white-space:nowrap}
+.scale{position:relative;height:16px;background:#d8d2bd;border:1px solid #3a3a30}
+.scale .rz{position:absolute;top:0;bottom:0;background:#c22e1f;opacity:.85}
+.scale .ptr{position:absolute;top:-3px;width:2.5px;height:23px;background:#14161a}
+.scale .tk{position:absolute;bottom:calc(100% + 1px);font-size:9.5px;line-height:1;color:#f0eee2;transform:translateX(-50%);white-space:nowrap}
+/* dials */
+.dials{display:flex;gap:6px}
+.dialbox{flex:1;background:#5b6063;border:1px solid #33373a;text-align:center;padding:3px 2px}
+.dial{width:80px;height:80px;margin:0 auto;display:block}
+.dialtag{display:inline-block;background:#e8c832;color:#222;font-size:10px;font-weight:700;padding:1px 6px;margin-top:2px}
+/* ops */
+.opsec{margin-bottom:3px}
+.opgrid{display:grid;gap:3px}
+.oprow{display:grid;grid-template-columns:64px 14px 1fr 1fr;gap:3px;align-items:center;margin-bottom:2px}
+.oprow .nm{font-size:11px;font-weight:700;color:#f0eee2;white-space:nowrap}
+html[lang=en] .oprow{grid-template-columns:92px 12px 1fr 1fr}
+html[lang=en] .oprow .nm{font-size:10px}
+canvas#rec{width:100%;height:140px;background:#ddd6bd;display:block;border:1px solid #3a3a30}
+/* trip box */
+#tripBox{background:#7a6a35;border:2px solid #33373a;padding:6px;text-align:center}
+#tripBtn{background:#a31f14;color:#fff;font-size:16px;font-weight:700;width:100%;padding:8px 0;letter-spacing:2px}
+#tripBtn:disabled{opacity:.4}
+/* diagram */
+#diaWrap{background:#22262a;border:1.5px solid #101214;height:100%;padding:4px}
+svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,monospace}
+.flow{stroke-dasharray:7 6;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-13}}
+/* ==== 単位欄分離（数値欄と単位欄を分け、単位幅による桁ずれを解消） ==== */
+.hwin{display:flex;align-items:baseline;justify-content:flex-end}
+.hwin small{flex:none;text-align:left;width:27px;margin-left:3px}
+.dwin{display:flex;align-items:baseline;justify-content:flex-end}
+.dwin small{flex:none;text-align:left;width:29px;margin-left:2px}
+.strip .dwin small{width:23px}
+/* ==== 7セグメント表示 (DSEG7 Classic, SIL OFL 1.1, subset: 0-9 . - : space) ==== */
+
+.num{font-family:Consolas,"Courier New",monospace}
+svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospace}
+</style>
+</head>
+<body>
+<div id="hdr">
+ <div class="plate">PWR-4</div>
+ <div class="plate light">加圧水型 4ループ</div>
+ <span class="tagno">11-01</span><span class="tagno" style="background:#8b957f">11-02</span>
+ <span class="hlab">電気出力</span><div class="hwin num"><span id="hMWe">1,150</span><small>MWe</small></div>
+ <span class="hlab">熱出力</span><div class="hwin num"><span id="hMWt">3,411</span><small>MWt</small></div>
+ <span class="hlab">指令</span><div class="hwin num"><span id="hCmd">1,150</span><small>MWe</small></div>
+ <span class="hlab">時刻</span><div class="hwin num" id="hClock">00:00:00</div>
+ <div id="stateLamp"><span class="dot" id="stateDot"></span><span id="stateTxt">定格運転</span></div>
+</div>
+<div id="tabs">
+ <button class="tabbtn on" id="tabMainBtn">主盤面</button>
+ <button class="tabbtn" id="tabDiaBtn">系統図</button>
+ <span class="sp"></span>
+ <span class="tstat num" id="tabStat">RCS 15.51 MPa&nbsp;&nbsp;Tavg 304.5 ℃</span>
+ <span class="setwrap"><button class="tabbtn" id="setBtn" style="padding:5px 12px">⚙ 設定</button>
+  <span class="setpop" id="setPop" hidden>
+   <span class="setrow"><span class="setlab">プラント</span>
+    <button class="setopt plantbtn" data-plant="rbmk">RBMK</button>
+    <button class="setopt plantbtn on" data-plant="pwr">PWR</button>
+    <button class="setopt plantbtn" data-plant="bwr">BWR</button>
+    <button class="setopt plantbtn" data-plant="steam">汽力</button>
+    <button class="setopt plantbtn" data-plant="gtcc">GTCC</button>
+    <button class="setopt plantbtn" data-plant="hydro">水力</button>
+   </span>
+   <span class="setrow"><span class="setlab">初期条件</span>
+    <button class="setopt icbtn on" data-ic="rated">IC-01 定格</button>
+    <button class="setopt icbtn" data-ic="hot_zero_power">IC-02 高温零出力</button>
+    <button class="setopt icbtn" data-ic="cold_shutdown">IC-03 低温停止</button>
+   </span>
+   <span class="setrow"><span class="setlab">表示言語</span>
+    <button class="langbtn" data-lang="ja">日本語</button>
+    <button class="langbtn" data-lang="en">English</button>
+   </span>
+  </span>
+ </span>
+</div>
+<div id="mainTab"><div id="cols">
+ <!-- LEFT -->
+ <div>
+  <div class="panel" style="margin-bottom:6px">
+   <div class="phead"><span class="t">炉心図</span><span class="lbl">193 体</span><span class="tagno">11-11</span></div>
+   <div id="coreMap"></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;margin-top:5px">
+    <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
+    <div><div class="lbl">周期 T s</div><div class="dwin num" id="wPer">∞</div></div>
+    <div><div class="lbl">Xe-135</div><div class="dwin num" id="wXe">1.00</div></div>
+    <div><div class="lbl">ホウ素 ppm</div><div class="dwin num" id="wB">1,000</div></div>
+   </div>
+  </div>
+  <div class="panel" style="margin-bottom:6px">
+   <div class="phead"><span class="t">棒位置 セルシン</span><span class="tagno">34-11</span></div>
+   <div class="dialbox" style="background:none;border:none;padding:0"><div class="dials">
+    <div class="dialbox"><svg class="dial" id="dialD" viewBox="0 0 100 100"></svg><div class="lbl">制御群 D</div><div><span class="dialtag">34-61</span></div></div>
+    <div class="dialbox offgauge"><svg class="dial" id="dialS" viewBox="0 0 100 100"></svg><div class="lbl">停止群</div><div><span class="dialtag">34-63</span></div></div>
+    <div class="dialbox"><svg class="dial" id="dialP" viewBox="0 0 100 100"></svg><div class="lbl">一次圧力 MPa</div><div><span class="dialtag">34-65</span></div></div>
+   </div></div>
+  </div>
+  <div class="panel">
+   <div class="phead"><span class="t">格納容器</span><span class="tagno">61-01</span></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
+    <div><div class="lbl">圧力 kPa</div><div class="dwin num offval" id="wCvp">---</div></div>
+    <div><div class="lbl">温度 ℃</div><div class="dwin num offval" id="wCvt">---</div></div>
+    <div><div class="lbl">スプレイ</div><div class="dwin num offval" id="wCvs">---</div></div>
+   </div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px">
+    <div><div class="lbl">余熱除去出口 ℃</div><div class="dwin num offval" id="wRhr">---</div></div>
+    <div><div class="lbl">安全注入 t/h</div><div class="dwin num offval" id="wSi">---</div></div>
+   </div>
+  </div>
+ </div>
+ <!-- CENTER -->
+ <div>
+  <div class="panel" style="margin-bottom:6px">
+   <div class="phead"><span class="t">警報</span><span class="tagno">12-01</span>
+    <span style="margin-left:auto"></span>
+    <button id="almAck">確認</button><button id="almTest">試験</button></div>
+   <div id="alarms"></div>
+  </div>
+  <div class="panel" style="margin-bottom:6px">
+   <div class="phead"><span class="t">指示</span><span class="tagno">21-01</span></div>
+   <div id="strips"></div>
+  </div>
+  <div class="panel">
+   <div class="phead"><span class="t">記録計</span><span class="tagno">42-11</span>
+    <span style="margin-left:auto;font-size:10px;color:#c22e1f">■ 熱出力</span>
+    <span style="font-size:10px;color:#2456a8">■ 一次圧力</span></div>
+   <canvas id="rec" width="440" height="140"></canvas>
+  </div>
+ </div>
+ <!-- RIGHT : OPS -->
+ <div>
+  <div class="panel opsec">
+   <div class="phead"><span class="t">一次冷却材ポンプ</span><span class="tagno">31-01</span></div>
+   <div id="rcpOps"></div>
+  </div>
+  <div class="panel opsec">
+   <div class="phead"><span class="t">制御棒</span><span class="tagno">34-01</span>
+    <span style="margin-left:auto" class="lbl" id="rodModeLab">手動</span></div>
+   <div class="row" style="margin-bottom:3px">
+    <button id="rodAuto" style="flex:1" disabled>自動</button>
+    <button id="rodMan" class="on" style="flex:1">手動</button>
+    <button id="rodGrpD" style="flex:1" disabled>D群</button>
+    <button id="rodGrpAll" style="flex:1" disabled>全群</button>
+   </div>
+   <div class="row">
+    <button id="rodOut" style="flex:1">引抜</button>
+    <button id="rodIn" style="flex:1">挿入</button>
+    <div class="dwin num" style="flex:1" id="wSteps">103<small>step</small></div>
+   </div>
+  </div>
+  <div class="panel opsec">
+   <div class="phead"><span class="t">化学体積制御 CVCS</span><span class="tagno">35-01</span></div>
+   <div class="row" style="margin-bottom:3px">
+    <button id="cvBor" style="flex:1">濃縮</button>
+    <button id="cvDil" style="flex:1">希釈</button>
+    <button id="cvOff" class="on" style="flex:1">停止</button>
+   </div>
+   <div class="oprow"><span class="nm">充填ポンプ</span><span class="lamp" id="chgLamp"></span>
+    <button id="chgOn" class="grn" disabled>起動</button><button id="chgOff" disabled>停止</button></div>
+   <div class="oprow"><span class="nm">抽出弁</span><span class="lamp" id="ltdLamp"></span>
+    <button id="ltdOpen" disabled>開</button><button id="ltdClose" class="drk" disabled>閉</button></div>
+   <div class="phead" style="margin-top:5px"><span class="t">加圧器</span><span class="tagno">36-01</span></div>
+   <div class="oprow"><span class="nm">ヒータ</span><span class="lamp" id="htrLamp"></span>
+    <button id="htrOn" class="grn" disabled>入</button><button id="htrOff" disabled>切</button></div>
+   <div class="oprow"><span class="nm">スプレイ弁</span><span class="lamp" id="sprLamp"></span>
+    <button id="sprOpen" disabled>開</button><button id="sprClose" class="drk" disabled>閉</button></div>
+  </div>
+  <div class="panel opsec">
+   <div class="phead"><span class="t">給水</span><span class="tagno">37-01</span>
+    <span style="margin-left:auto" class="lbl" id="fwModeLab">自動</span></div>
+   <div id="fwOps"></div>
+   <div class="row" style="margin-top:3px">
+    <button id="fwAuto" class="on" style="flex:1">給水弁 自動</button>
+    <button id="fwMan" style="flex:1">手動</button>
+    <button id="fwMinus" style="flex:.5" disabled>−</button>
+    <button id="fwPlus" style="flex:.5" disabled>＋</button>
+   </div>
+  </div>
+  <div class="panel opsec">
+   <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span>
+    <span style="margin-left:auto" class="lbl num offval" id="wRpm">--- rpm</span></div>
+   <div class="oprow"><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
+    <button id="tgOn" class="grn" disabled>起動</button><button id="tgOff">停止</button></div>
+   <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span>
+    <button id="cbOn" class="grn" disabled>入</button><button id="cbOff" disabled>切</button></div>
+   <div class="row" style="margin-bottom:3px">
+    <span class="lbl" style="width:52px">ガバナ弁</span>
+    <button id="govMinus" style="flex:1">−</button>
+    <div class="dwin num" style="flex:1" id="wGov">100<small>%</small></div>
+    <button id="govPlus" style="flex:1">＋</button>
+   </div>
+   <div class="oprow"><span class="nm">主蒸気弁</span><span class="lamp" id="msvLamp"></span>
+    <button id="msvOpen" disabled>開</button><button id="msvClose" class="drk" disabled>閉</button></div>
+   <div class="oprow"><span class="nm">バイパス弁</span><span class="lamp" id="bpvLamp"></span>
+    <button id="bpvOpen" disabled>開</button><button id="bpvClose" class="drk" disabled>閉</button></div>
+  </div>
+ </div>
+</div>
+<div id="desk">
+ <div id="tripBox" style="width:392px">
+  <div class="row" style="justify-content:space-between"><span class="lbl" style="color:#fff">原子炉トリップ</span><span class="tagno">A3-1</span><span class="lbl" style="color:#fff" id="covLab">カバー閉</span></div>
+  <div class="row" style="margin-top:4px">
+   <button id="covBtn" style="flex:1">カバー開</button>
+   <button id="tripBtn" style="flex:2" disabled>トリップ</button>
+   <button id="tripReset" style="flex:1" disabled>復帰</button>
+  </div>
+ </div>
+ <div class="panel" style="flex:1">
+  <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+   <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn" disabled>起動</button><button id="rhrOff" disabled>停止</button></div>
+   <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn" disabled>起動</button><button id="siOff" disabled>停止</button></div>
+   <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn" disabled>起動</button><button id="cvsOff" disabled>停止</button></div>
+  </div>
+ </div>
+ <div class="panel" style="width:386px">
+  <div class="phead"><span class="t">操作キー</span><span class="tagno">01-11</span></div>
+  <div class="row">
+   <span class="lbl">倍率</span>
+   <button class="rateBtn" data-r="0" style="flex:1">停止</button>
+   <button class="rateBtn" data-r="1" style="flex:1">×1</button>
+   <button class="rateBtn on" data-r="5" style="flex:1">×5</button>
+   <button class="rateBtn" data-r="20" style="flex:1">×20</button>
+   <button id="buzOff" style="flex:1">ブザー止</button>
+   <button id="lampBtn" style="flex:1">盤照明 切替</button>
+  </div>
+ </div>
+</div>
+</div>
+<div id="diaTab"><div id="diaWrap">
+<svg id="diaSvg" viewBox="0 0 1252 692" width="100%" height="100%">
+<defs><marker id="arw" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#9aa48f"/></marker></defs>
+<!-- containment -->
+<rect x="16" y="12" width="762" height="642" fill="none" stroke="#7d8386" stroke-width="2" stroke-dasharray="10 6"/>
+<text x="28" y="34" fill="#cfd2cd" font-size="14" font-weight="bold">格納容器 CV-1</text>
+<!-- accumulators -->
+<circle cx="70" cy="86" r="24" fill="#33373b" stroke="#9aa48f"/><circle cx="126" cy="86" r="24" fill="#33373b" stroke="#9aa48f"/>
+<text x="46" y="126" fill="#9aa48f" font-size="10">蓄圧タンク ACC-1/2</text>
+<!-- pressurizer -->
+<rect x="298" y="66" width="46" height="138" fill="#33373b" stroke="#9aa48f"/>
+<rect id="dPzrLvl" x="298" y="128" width="46" height="76" fill="#4a5560" stroke="#9aa48f"/>
+<text x="321" y="56" fill="#cfd2cd" font-size="11" text-anchor="middle">加圧器 PZR-1</text>
+<text id="dPzr" x="290" y="114" fill="#dfe8d8" font-size="12" text-anchor="end">15.51 MPa / 55 %</text>
+<!-- reactor vessel -->
+<rect x="150" y="238" width="98" height="186" fill="#33373b" stroke="#9aa48f" stroke-width="2"/>
+<rect x="162" y="330" width="74" height="82" fill="#5a4632" stroke="#9aa48f"/>
+<text x="152" y="228" fill="#cfd2cd" font-size="11">原子炉 RV-1</text>
+<text id="dThot" x="120" y="452" fill="#dfe8d8" font-size="12">高温側 321.0 ℃</text>
+<text id="dTcold" x="120" y="470" fill="#dfe8d8" font-size="12">低温側 288.0 ℃</text>
+<!-- SGs -->
+<g id="sgGroup"></g>
+<!-- RCPs -->
+<g id="rcpGroup"></g>
+<!-- primary piping -->
+<path id="pipeHot" d="M248,262 H760" stroke="#8b95a0" stroke-width="5" fill="none"/>
+<path id="pipeCold" d="M760,470 H560 M440,470 H248" stroke="#8b95a0" stroke-width="5" fill="none"/>
+<path d="M321,204 V228 H392" stroke="#8b95a0" stroke-width="3" fill="none"/>
+<text x="600" y="180" fill="#9aa48f" font-size="10">高温側配管</text>
+<text x="252" y="512" fill="#9aa48f" font-size="10">低温側配管</text>
+<!-- CVCS -->
+<rect x="30" y="520" width="94" height="44" fill="#33373b" stroke="#9aa48f"/>
+<text x="77" y="538" fill="#cfd2cd" font-size="9.5" text-anchor="middle">体積制御タンク</text><text x="77" y="554" fill="#9aa48f" font-size="10" text-anchor="middle">VCT-1</text>
+<rect x="30" y="586" width="94" height="44" fill="#33373b" stroke="#9aa48f"/>
+<text x="77" y="604" fill="#cfd2cd" font-size="9.5" text-anchor="middle">ホウ酸タンク</text><text x="77" y="620" fill="#9aa48f" font-size="10" text-anchor="middle">BAT-1</text>
+<circle id="dChg" cx="180" cy="542" r="14" fill="#33373b" stroke="#9aa48f"/>
+<text x="150" y="572" fill="#9aa48f" font-size="10">充填ポンプ CHP-1</text>
+<path id="pipeChg" d="M124,542 H166 M194,542 H300 V486" stroke="#8b95a0" stroke-width="3" fill="none"/>
+<text id="dB" x="30" y="652" fill="#dfe8d8" font-size="12">ホウ素 1,000 ppm</text>
+<!-- RHR -->
+<rect x="330" y="520" width="80" height="40" fill="#33373b" stroke="#9aa48f"/>
+<text x="370" y="538" fill="#cfd2cd" font-size="10" text-anchor="middle">余熱除去クーラ</text><text x="370" y="554" fill="#9aa48f" font-size="10" text-anchor="middle">RHX-1</text>
+<circle id="dRhr" cx="452" cy="540" r="14" fill="#33373b" stroke="#9aa48f"/>
+<text x="424" y="570" fill="#9aa48f" font-size="10">RHRポンプ RHP-1</text>
+<path id="pipeRhr" d="M370,470 V520 M410,540 H438 M466,540 H560 V486" stroke="#8b95a0" stroke-width="3" fill="none"/>
+<!-- SI -->
+<rect x="560" y="586" width="120" height="44" fill="#33373b" stroke="#9aa48f"/>
+<text x="620" y="604" fill="#cfd2cd" font-size="10" text-anchor="middle">燃料取替用水タンク</text><text x="620" y="620" fill="#9aa48f" font-size="10" text-anchor="middle">RWST-1</text>
+<circle id="dSi" cx="716" cy="608" r="14" fill="#33373b" stroke="#9aa48f"/>
+<text x="688" y="638" fill="#9aa48f" font-size="10">安全注入ポンプ SIP-1</text>
+<path id="pipeSi" d="M680,608 H702 M730,608 H756 V440" stroke="#8b95a0" stroke-width="3" fill="none"/>
+<!-- secondary -->
+<path id="pipeSteam" d="M470,196 V120 H800 V96 H880" stroke="#8b95a0" stroke-width="5" fill="none"/>
+<text x="560" y="110" fill="#9aa48f" font-size="10">主蒸気ヘッダ</text>
+<text id="dSg" x="560" y="86" fill="#dfe8d8" font-size="12">SG圧力 6.89 MPa</text>
+<g transform="translate(884,96)"><path d="M0,-13 L22,0 L0,13 L-22,0 z" fill="#33373b" stroke="#9aa48f"/><path d="M-22,0 H22 M0,-13 V13" stroke="#9aa48f"/></g>
+<text x="872" y="66" fill="#cfd2cd" font-size="10.5" text-anchor="middle">主蒸気止め弁 MSV-1</text>
+<rect x="930" y="66" width="140" height="62" fill="#33373b" stroke="#9aa48f" stroke-width="2"/>
+<text x="1000" y="94" fill="#cfd2cd" font-size="12" text-anchor="middle">タービン TG-1</text>
+<text id="dRpm" x="1000" y="114" fill="#6a7068" font-size="11" text-anchor="middle">--- rpm</text>
+<rect x="1094" y="66" width="98" height="62" fill="#33373b" stroke="#9aa48f" stroke-width="2"/>
+<text x="1143" y="94" fill="#cfd2cd" font-size="11" text-anchor="middle">発電機 G-1</text>
+<text id="dMWe" x="1143" y="114" fill="#dfe8d8" font-size="11" text-anchor="middle">1,150 MWe</text>
+<path d="M1070,97 H1094 M1192,97 H1218" stroke="#8b95a0" stroke-width="4"/>
+<rect id="dCb" x="1218" y="86" width="20" height="20" fill="#3a3d40" stroke="#9aa48f"/>
+<text x="1240" y="56" fill="#9aa48f" font-size="10" text-anchor="end">遮断器 CB-1 ／ 送電</text>
+<!-- bypass -->
+<path id="pipeByp" d="M1010,128 V238" stroke="#8b95a0" stroke-width="3" fill="none"/>
+<g transform="translate(1010,182)"><path d="M0,-10 L16,0 L0,10 L-16,0 z" fill="#33373b" stroke="#9aa48f"/></g>
+<text x="1032" y="186" fill="#9aa48f" font-size="10">バイパス弁 CV-502</text>
+<!-- condenser + feed -->
+<rect x="940" y="238" width="130" height="48" fill="#33373b" stroke="#9aa48f"/>
+<text x="1005" y="260" fill="#cfd2cd" font-size="11" text-anchor="middle">復水器 CND-1</text>
+<text id="dVac" x="1005" y="278" fill="#6a7068" font-size="11" text-anchor="middle">真空 ---</text>
+<circle id="dCep" cx="1005" cy="330" r="14" fill="#33373b" stroke="#9aa48f"/>
+<text x="1030" y="334" fill="#9aa48f" font-size="10">復水ポンプ CEP-1</text>
+<rect x="930" y="368" width="150" height="34" fill="#33373b" stroke="#9aa48f"/>
+<text x="1005" y="390" fill="#cfd2cd" font-size="10" text-anchor="middle">低圧給水加熱器 HTR-1</text>
+<rect x="930" y="424" width="150" height="34" fill="#33373b" stroke="#9aa48f"/>
+<text x="1005" y="446" fill="#cfd2cd" font-size="10" text-anchor="middle">脱気器 DA-1</text>
+<circle id="dMfpA" cx="962" cy="500" r="15" fill="#33373b" stroke="#9aa48f"/><circle id="dMfpB" cx="1030" cy="500" r="15" fill="#33373b" stroke="#9aa48f"/>
+<text x="938" y="504" fill="#9aa48f" font-size="10" text-anchor="end">主給水ポンプ MFP-A/B</text>
+<rect x="930" y="552" width="150" height="34" fill="#33373b" stroke="#9aa48f"/>
+<text x="1005" y="574" fill="#cfd2cd" font-size="10" text-anchor="middle">高圧給水加熱器 HTR-2</text>
+<path id="pipeFeed" d="M1005,458 V485 M1005,515 V552 M1005,586 V640 H470 V210" stroke="#8b95a0" stroke-width="4" fill="none"/>
+<text id="dFeed" x="1014" y="630" fill="#dfe8d8" font-size="12">給水 6,812 t/h</text>
+<rect x="1104" y="424" width="122" height="40" fill="#33373b" stroke="#9aa48f"/>
+<text x="1165" y="447" fill="#cfd2cd" font-size="9.5" text-anchor="middle">復水貯蔵タンク CST-1</text>
+<circle id="dAfw" cx="1165" cy="500" r="14" fill="#33373b" stroke="#9aa48f"/>
+<text x="1165" y="532" fill="#9aa48f" font-size="10" text-anchor="middle">補助給水ポンプ AFW-A/B</text>
+<path d="M1165,464 V486 M1165,514 V640 H1090" stroke="#8b95a0" stroke-width="3" fill="none"/>
+<text id="dSteam" x="800" y="140" fill="#dfe8d8" font-size="12">蒸気 6,812 t/h</text>
+<text id="dRod" x="150" y="140" fill="#dfe8d8" font-size="12">制御棒 103 step</text>
+<path d="M199,238 V170 H470" stroke="#8b95a0" stroke-width="3" fill="none" stroke-dasharray="4 4"/>
+<text x="210" y="162" fill="#9aa48f" font-size="10">制御棒駆動装置 CRDM</text>
+</svg>
+</div></div>
+<script src="../js/plants/engine-pwr.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(v,d=0)=>Number(v).toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d});
+function setText(el,s){if(el&&el._lastTxt!==s){el._lastTxt=s;el.textContent=s;}}
+function setHtml(el,s){if(el&&el._lastHtml!==s){el._lastHtml=s;el.innerHTML=s;}}
+
+/* ---------- engine & UI state ---------- */
+const PWR=window.PowerPlantSimPWR;
+const DEF=PWR.PLANT_DEFINITION;
+const STEAM_RATED_TPH=DEF.mdotSteamRatedKgS*3.6;
+let currentIc="rated";
+let sim=PWR.createSimulator(currentIc);
+let timeScale=5;
+let rcpOn=[true,true,true,true];
+let feedAuto=true;
+let coverOpen=false;
+let acked=true;
+let prevAlarmSig="";
+let testUntil=0;
+let powHist=[];
+let lastPowT=-9;
+let hist=[];
+let lastHist=-9;
+
+function syncPumps(){sim.setPumpsRunning(rcpOn.filter(Boolean).length);}
+
+/* ---------- build core map ---------- */
+const cm=$("coreMap"),tiles=[];
+for(let y=0;y<15;y++)for(let x=0;x<15;x++){const d=document.createElement("div");const dx=x-7,dy=y-7,r=Math.hypot(dx,dy);
+ d.className="tile"+(r>7.4?" out":"");d.dataset.r=r;cm.appendChild(d);tiles.push(d);}
+
+/* ---------- alarms (from engine alarms & state) ---------- */
+function hasEngAlarm(st,id){return st.alarms.some(a=>a.id===id);}
+const ALM=[
+ ["一次圧力 高",st=>st.primaryPressureMPa>16.9?2:(hasEngAlarm(st,"PRESS_HIGH")?1:0)],
+ ["一次圧力 低",st=>hasEngAlarm(st,"PRESS_LOW")?1:0],
+ ["加圧器水位 高",st=>st.pressurizerLevelFrac>0.72?1:0],
+ ["加圧器水位 低",st=>st.pressurizerLevelFrac<0.28?1:0],
+ ["SG水位 低",st=>st.sgLevelFrac<0.50?2:(hasEngAlarm(st,"SG_LEVEL_LOW")?1:0)],
+ ["SG圧力 高",st=>st.sgPressureMPa>8.3?2:(hasEngAlarm(st,"SG_PRESS_HIGH")?1:0)],
+ ["一次流量 低",st=>(st.flowFrac<0.80&&st.icId!=="cold_shutdown")?1:0],
+ ["出力 高",st=>st.powerFrac>1.18?2:(hasEngAlarm(st,"POWER_HIGH")?1:0)],
+ ["燃料温度 高",st=>st.damaged?2:(hasEngAlarm(st,"FUEL_TEMP_HIGH")?1:0)],
+ ["Xe 蓄積",st=>hasEngAlarm(st,"XE_HIGH")?1:0],
+ ["TGトリップ",st=>st.turbineTripped?2:0],
+ ["原子炉トリップ",st=>st.scramActive?2:0]
+];
+const almBox=$("alarms"),almEls=ALM.map(a=>{const d=document.createElement("div");d.className="atile";d.textContent=a[0];almBox.appendChild(d);return d;});
+
+/* ---------- strips (ranges & red zones aligned to engine-pwr.js & SPEC-pwr) ---------- */
+const STRIPS=[
+ ["21-03","熱出力","MWt",0,4200,st=>st.thermalMW,[[3752,4200]]],
+ ["21-05","電気出力","MWe",0,1400,st=>st.electricMW,[]],
+ ["23-11","一次圧力","MPa",0,20,st=>st.primaryPressureMPa,[[0,14.8],[16.9,20]]],
+ ["23-14","加圧器水位","%",0,100,st=>st.pressurizerLevelFrac*100,[[0,15],[85,100]]],
+ ["25-02","一次平均温度","℃",260,340,st=>st.tAvgC,[[325,340]]],
+ ["25-04","高温側温度","℃",260,360,st=>st.tHotC,[[338,360]]],
+ ["27-08","一次流量","%",0,130,st=>st.flowFrac*100,[[0,50]]],
+ ["28-01","SG圧力","MPa",0,10,st=>st.sgPressureMPa,[[8.3,10]]],
+ ["28-03","SG水位","%",0,150,st=>st.sgLevelFrac*100,[[0,75],[135,150]]]
+];
+const stripBox=$("strips"),stripEls=STRIPS.map(s=>{
+ const row=document.createElement("div");row.className="strip";
+ row.innerHTML=`<span class="tg">${s[0]}</span><span class="lb">${s[1]}</span><div class="scwrap"><div class="scale">${s[6].map(z=>{const R=s[4]-s[3];let l=(z[0]-s[3])/R*100,w=(z[1]-z[0])/R*100;if(z[0]<=s[3]&&w>25){l=0;w=5;}else if(z[1]>=s[4]&&w>25){l=95;w=5;}else{w=Math.max(1.2,w);}return `<span class="rz" style="left:${l}%;width:${w}%"></span>`;}).join("")}<span class="ptr"></span><span class="tk" style="left:0%">${s[3]}</span><span class="tk" style="left:50%">${(s[3]+s[4])/2}</span><span class="tk" style="left:100%">${s[4]}</span></div></div><div class="dwin num"></div>`;
+ stripBox.appendChild(row);return{cfg:s,ptr:row.querySelector(".ptr"),win:row.querySelector(".dwin")};});
+
+/* ---------- dials ---------- */
+function makeDial(id,max,redFracs,fmtFn,off){
+ const svg=$(id);let g="";
+ g+=`<circle cx="50" cy="50" r="46" fill="${off?"#9ea096":"#ddd6bd"}" stroke="#333" stroke-width="2"/>`;
+ redFracs.forEach(z=>{const a1=(-120+240*z[0])*Math.PI/180,a2=(-120+240*z[1])*Math.PI/180;
+  g+=`<path d="M ${50+40*Math.sin(a1)} ${50-40*Math.cos(a1)} A 40 40 0 0 1 ${50+40*Math.sin(a2)} ${50-40*Math.cos(a2)}" stroke="#c22e1f" stroke-width="5" fill="none"/>`;});
+ for(let i=0;i<=10;i++){const a=(-120+240*i/10)*Math.PI/180;const v=max*i/10;
+  g+=`<line x1="${50+36*Math.sin(a)}" y1="${50-36*Math.cos(a)}" x2="${50+42*Math.sin(a)}" y2="${50-42*Math.cos(a)}" stroke="${off?"#555":"#222"}" stroke-width="1.5"/>`;
+  g+=`<text x="${50+27*Math.sin(a)}" y="${50-27*Math.cos(a)+3}" font-size="8" text-anchor="middle" fill="${off?"#555":"#222"}">${fmtFn(v)}</text>`;}
+ if(off){
+  g+=`<text x="50" y="54" font-size="13" font-weight="bold" text-anchor="middle" fill="#4a4d48">---</text>`;
+ }else{
+  g+=`<line class="ndl" x1="50" y1="56" x2="50" y2="16" stroke="#14161a" stroke-width="2.5"/><circle cx="50" cy="50" r="4" fill="#14161a"/>`;
+ }
+ svg.innerHTML=g;return svg.querySelector(".ndl");
+}
+const ndlD=makeDial("dialD",228,[],v=>Math.round(v),false);
+makeDial("dialS",228,[],v=>Math.round(v),true);
+const ndlP=makeDial("dialP",20,[[16.9/20,1]],v=>Math.round(v),false);
+function setDial(ndl,v,max){ndl.setAttribute("transform",`rotate(${-120+240*clamp(v/max,0,1)} 50 50)`);}
+
+/* ---------- ops rows ---------- */
+function opRow2(parent,nm,lampId,onId,offId,disabled){
+ const c=document.createElement("div");c.style.cssText="display:grid;grid-template-columns:44px 12px 1fr 1fr;gap:2px;align-items:center";
+ const dis=disabled?" disabled":"";
+ c.innerHTML=`<span style="font-size:10px;font-weight:700;color:#f0eee2;white-space:nowrap">${nm}</span><span class="lamp" id="${lampId}"></span><button id="${onId}" class="grn"${dis}>起動</button><button id="${offId}"${dis}>停止</button>`;
+ parent.appendChild(c);}
+$("rcpOps").style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:3px";
+for(let i=0;i<4;i++)opRow2($("rcpOps"),"RCP-"+(i+1),"rcpLamp"+i,"rcpOn"+i,"rcpOff"+i,false);
+$("fwOps").style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:3px";
+[["MFP-A",0],["MFP-B",1],["AFW-A",2],["AFW-B",3]].forEach(a=>opRow2($("fwOps"),a[0],"fwLamp"+a[1],"fwOn"+a[1],"fwOff"+a[1],true));
+
+/* ---------- diagram SG / RCP ---------- */
+const sgG=$("sgGroup"),rcpG=$("rcpGroup");let sgLvlEls=[],sgValEls=[],rcpEls=[];
+for(let i=0;i<4;i++){const x=420+i*80;
+ sgG.innerHTML+=`<path d="M${x+26},188 V210" stroke="#8b95a0" stroke-width="4"/><rect x="${x}" y="210" width="52" height="150" fill="#33373b" stroke="#9aa48f"/><rect id="dSgLvl${i}" x="${x+4}" y="266" width="44" height="94" fill="#4a5560"/><text x="${x+2}" y="200" fill="#cfd2cd" font-size="11">SG-${i+1}</text><text id="dSgVal${i}" x="${x-2}" y="382" fill="#dfe8d8" font-size="11">100 %</text>`;
+ rcpG.innerHTML+=`<path d="M${x+26},360 V453" stroke="#8b95a0" stroke-width="4"/><circle id="dRcp${i}" cx="${x+26}" cy="470" r="17" fill="#33373b" stroke="#9aa48f"/><text x="${x+2}" y="502" fill="#9aa48f" font-size="10">RCP-${i+1}</text>`;}
+sgLvlEls=[0,1,2,3].map(i=>$("dSgLvl"+i));sgValEls=[0,1,2,3].map(i=>$("dSgVal"+i));rcpEls=[0,1,2,3].map(i=>$("dRcp"+i));
+$("pipeHot").setAttribute("d","M248,262 H392 V188 H746 V210");
+$("pipeCold").setAttribute("d","M248,424 V520 H712");
+
+/* ---------- helpers & bindings ---------- */
+function tog(btn,on){btn.classList.toggle("on",!!on);}
+function bindToggle(id,fn){$(id).addEventListener("click",()=>{if(!$(id).disabled){fn();render(sim.getState());}});}
+
+for(let i=0;i<4;i++){
+ bindToggle("rcpOn"+i,()=>{rcpOn[i]=true;syncPumps();});
+ bindToggle("rcpOff"+i,()=>{rcpOn[i]=false;syncPumps();});
+}
+[["rodOut",-1],["rodIn",1]].forEach(([id,dir])=>{
+ const b=$(id);
+ let holdTimer=null,holding=false,down=false;
+ b.addEventListener("pointerdown",()=>{
+  if(b.disabled)return;
+  down=true;holding=false;
+  clearTimeout(holdTimer);
+  holdTimer=setTimeout(()=>{holding=true;sim.commandRods(dir<0?0:1);},240);
+ });
+ const release=cancelled=>{
+  clearTimeout(holdTimer);
+  if(!down)return;
+  down=false;
+  if(holding){holding=false;sim.commandRods(sim.getState().rodInsertion);}
+  else if(!cancelled&&!b.disabled){sim.moveRods(dir/228);}
+  render(sim.getState());
+ };
+ b.addEventListener("pointerup",()=>release(false));
+ b.addEventListener("pointercancel",()=>release(true));
+ b.addEventListener("pointerleave",()=>{if(holding)release(true);else{clearTimeout(holdTimer);down=false;}});
+ b.addEventListener("click",e=>{if(e.detail===0&&!b.disabled){sim.moveRods(dir/228);render(sim.getState());}});
+});
+bindToggle("cvBor",()=>sim.setBoronMode("borate",10));
+bindToggle("cvDil",()=>sim.setBoronMode("dilute",10));
+bindToggle("cvOff",()=>sim.setBoronMode("none"));
+bindToggle("fwAuto",()=>{feedAuto=true;sim.setFeedAuto(true);});
+bindToggle("fwMan",()=>{feedAuto=false;sim.setFeedAuto(false);});
+bindToggle("fwMinus",()=>{const st=sim.getState();if(!st.feedAuto)sim.setFeedFlow(Math.round(clamp(st.feedFlowFrac-0.05,0,1.3)*100)/100);});
+bindToggle("fwPlus",()=>{const st=sim.getState();if(!st.feedAuto)sim.setFeedFlow(Math.round(clamp(st.feedFlowFrac+0.05,0,1.3)*100)/100);});
+bindToggle("tgOn",()=>sim.resetTurbine());
+bindToggle("tgOff",()=>sim.tripTurbine());
+bindToggle("govPlus",()=>{const v=sim.getState().turbineValve;sim.setTurbineValve(Math.round(clamp(v+0.05,0,1)*100)/100);});
+bindToggle("govMinus",()=>{const v=sim.getState().turbineValve;sim.setTurbineValve(Math.round(clamp(v-0.05,0,1)*100)/100);});
+bindToggle("covBtn",()=>{coverOpen=!coverOpen;setText($("covBtn"),coverOpen?"カバー閉":"カバー開");setText($("covLab"),coverOpen?"カバー開":"カバー閉");});
+bindToggle("tripBtn",()=>sim.az5());
+bindToggle("tripReset",()=>{sim.resetAZ();acked=true;});
+bindToggle("almAck",()=>{acked=true;});
+bindToggle("almTest",()=>{testUntil=performance.now()+900;});
+bindToggle("buzOff",()=>{acked=true;});
+bindToggle("lampBtn",()=>document.body.classList.toggle("dim"));
+
+document.querySelectorAll(".rateBtn").forEach(b=>b.addEventListener("click",()=>{
+ timeScale=Number(b.dataset.r);
+ document.querySelectorAll(".rateBtn").forEach(x=>tog(x,x===b));
+}));
+$("tabMainBtn").addEventListener("click",()=>switchTab(true));
+$("tabDiaBtn").addEventListener("click",()=>switchTab(false));
+function switchTab(main){
+ $("mainTab").style.display=main?"block":"none";$("diaTab").style.display=main?"none":"block";
+ tog($("tabMainBtn"),main);tog($("tabDiaBtn"),!main);
+}
+
+/* ---------- settings: plant switch & initial conditions ---------- */
+document.querySelectorAll(".plantbtn").forEach(b=>b.addEventListener("click",()=>{
+ const p=b.dataset.plant;
+ if(p&&p!=="pwr")location.href=(p==="rbmk"?"../":"../"+p+"/");
+}));
+function resetSim(icId){
+ currentIc=icId;
+ sim=PWR.createSimulator(icId);
+ const st=sim.getState();
+ rcpOn=[0,1,2,3].map(i=>i<st.pumpsRunning);
+ feedAuto=true;
+ coverOpen=false;
+ setText($("covBtn"),"カバー開");
+ setText($("covLab"),"カバー閉");
+ acked=true;prevAlarmSig="";testUntil=0;
+ powHist=[{t:st.t,n:st.powerFrac}];lastPowT=st.t;
+ hist=[{p:st.thermalFrac*100,pr:st.primaryPressureMPa}];lastHist=st.t;
+ drawRec();
+ document.querySelectorAll(".icbtn").forEach(b=>tog(b,b.dataset.ic===icId));
+ render(st);
+}
+document.querySelectorAll(".icbtn").forEach(b=>b.addEventListener("click",()=>resetSim(b.dataset.ic)));
+
+/* ---------- recorder ---------- */
+const rec=$("rec"),rx=rec.getContext("2d");
+function drawRec(){
+ const W=rec.width,H=rec.height;
+ rx.fillStyle="#ddd6bd";rx.fillRect(0,0,W,H);
+ rx.strokeStyle="#b9b096";rx.lineWidth=1;
+ for(let i=1;i<6;i++){const gy=Math.round(H*i/6);rx.beginPath();rx.moveTo(0,gy);rx.lineTo(W,gy);rx.stroke();}
+ if(hist.length<2)return;
+ const draw=(key,max,col)=>{rx.strokeStyle=col;rx.lineWidth=1.6;rx.beginPath();
+  hist.forEach((h,i)=>{const x=i/239*W,y=H-clamp(h[key]/max,0,1)*(H-8)-4;i?rx.lineTo(x,y):rx.moveTo(x,y);});rx.stroke();};
+ draw("p",120,"#c22e1f");draw("pr",25,"#2456a8");
+}
+
+/* ---------- period from engine power trajectory ---------- */
+function recordPeriodSample(st){
+ if(st.t-lastPowT>=0.5){
+  lastPowT=st.t;
+  powHist.push({t:st.t,n:st.powerFrac});
+  while(powHist.length>2&&st.t-powHist[0].t>6)powHist.shift();
+ }
+}
+function calcPeriodText(){
+ if(powHist.length<2)return "∞";
+ const a=powHist[0],b=powHist[powHist.length-1];
+ const dt=b.t-a.t;
+ if(dt<0.4||a.n<=1e-12||b.n<=1e-12)return "∞";
+ const rate=Math.log(b.n/a.n)/dt;
+ if(!isFinite(rate)||Math.abs(rate)<1e-4)return "∞";
+ const T=1/rate;
+ if(!isFinite(T)||Math.abs(T)>9999)return "∞";
+ return (T>0?"+":"−")+Math.round(Math.abs(T));
+}
+
+/* ---------- main loop ---------- */
+let lastT=performance.now();
+function frame(now){
+ const dtR=Math.min(0.05,Math.max(0,(now-lastT)/1000));lastT=now;
+ const st=(timeScale>0&&dtR>0)?sim.step(dtR,timeScale):sim.getState();
+ recordPeriodSample(st);
+ render(st);
+ requestAnimationFrame(frame);
+}
+
+function render(st){
+ const steps=Math.round((1-st.rodInsertion)*228);
+ const govPct=Math.round(st.turbineValve*100);
+ const steamTph=st.steamFlowFrac*STEAM_RATED_TPH;
+ const feedTph=st.feedFlowFrac*STEAM_RATED_TPH;
+ const pzrPct=st.pressurizerLevelFrac*100;
+ const sgPct=st.sgLevelFrac*100;
+
+ /* header & tab status */
+ setText($("hMWe"),fmt(st.electricMW));
+ setText($("hMWt"),fmt(st.thermalMW));
+ setText($("hCmd"),fmt(st.gridDemandMW));
+ const tt=Math.floor(st.t);
+ setText($("hClock"),[tt/3600,tt/60%60,tt%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":"));
+ setText($("tabStat"),`RCS ${st.primaryPressureMPa.toFixed(2)} MPa  Tavg ${st.tAvgC.toFixed(1)} ℃`);
+
+ /* core summary & controls */
+ setText($("wPow"),(st.powerFrac*100).toFixed(1));
+ setText($("wPer"),calcPeriodText());
+ setText($("wXe"),st.xenon.toFixed(2));
+ setText($("wB"),fmt(st.boronPpm));
+ setHtml($("wSteps"),fmt(steps)+"<small>step</small>");
+ setHtml($("wGov"),govPct+"<small>%</small>");
+ setText($("fwModeLab"),feedAuto?"自動":("手動 "+Math.round(st.feedFlowFrac*100)+" %"));
+
+ /* alarms & state lamp */
+ const testOn=performance.now()<testUntil;
+ let anyY=false,anyR=false;
+ const actIds=[];
+ ALM.forEach((a,i)=>{
+  const realLv=a[1](st);
+  if(realLv>0)actIds.push(i+":"+realLv);
+  if(realLv===1)anyY=true;
+  if(realLv===2)anyR=true;
+  const lv=testOn?1:realLv;
+  almEls[i].className="atile"+(lv===2?" r":lv===1?" y":"");
+ });
+ const sig=actIds.join(",");
+ if(sig!==prevAlarmSig){
+  const prevSet=new Set(prevAlarmSig?prevAlarmSig.split(","):[]);
+  if(actIds.some(k=>!prevSet.has(k)))acked=false;
+  prevAlarmSig=sig;
+ }
+ const dot=$("stateDot"),stEl=$("stateTxt");
+ if(st.damaged){dot.className="dot red";setText(stEl,"炉心損傷");}
+ else if(st.scramActive){dot.className="dot red";setText(stEl,"原子炉トリップ");}
+ else if(st.turbineTripped){dot.className="dot red";setText(stEl,"タービントリップ");}
+ else if((anyY||anyR)&&!acked){dot.className="dot yel";setText(stEl,"警報発生");}
+ else{
+  dot.className="dot";
+  if(st.icId==="cold_shutdown"&&st.thermalFrac<0.01)setText(stEl,"低温停止");
+  else if(st.thermalFrac<0.01)setText(stEl,"高温零出力");
+  else if(st.thermalFrac>0.95)setText(stEl,"定格運転");
+  else setText(stEl,"運転中");
+ }
+
+ /* strips */
+ stripEls.forEach(o=>{
+  const v=o.cfg[5](st);
+  const f=clamp((v-o.cfg[3])/(o.cfg[4]-o.cfg[3]),0,1);
+  o.ptr.style.left=`calc(${f*100}% - 1px)`;
+  setHtml(o.win,fmt(v,o.cfg[4]<=20?2:0)+`<small>${o.cfg[2]}</small>`);
+ });
+ setDial(ndlD,steps,228);
+ setDial(ndlP,st.primaryPressureMPa,20);
+
+ /* core tiles */
+ tiles.forEach(t=>{
+  if(t.classList.contains("out"))return;
+  const r=Number(t.dataset.r);
+  const heat=st.thermalFrac*(1-0.45*(r/7.5)*(r/7.5));
+  t.className="tile"+(heat>0.82?" hot3":heat>0.62?" hot2":heat>0.42?" hot1":"");
+ });
+
+ /* lamps & buttons */
+ for(let i=0;i<4;i++)$("rcpLamp"+i).className="lamp "+(rcpOn[i]?"g":"");
+ $("htrLamp").className="lamp "+(st.pressurizerHeaterFrac>0.01?"w":"");
+ $("sprLamp").className="lamp "+(st.pressurizerSprayFrac>0.01?"w":"");
+ $("tgLamp").className="lamp "+(st.turbineTripped?"r":((st.turbineValve>0.01||st.electricMW>1)?"g":""));
+ tog($("cvBor"),st.boronMode==="borate");
+ tog($("cvDil"),st.boronMode==="dilute");
+ tog($("cvOff"),st.boronMode==="none");
+ feedAuto=st.feedAuto!==undefined?st.feedAuto:feedAuto;
+ tog($("fwAuto"),feedAuto);
+ tog($("fwMan"),!feedAuto);
+ $("fwMinus").disabled=$("fwPlus").disabled=feedAuto;
+ $("rodOut").disabled=$("rodIn").disabled=st.scramActive;
+ $("tgOn").disabled=!(st.turbineTripped&&!st.scramActive);
+ $("tgOff").disabled=st.turbineTripped;
+ $("govPlus").disabled=$("govMinus").disabled=st.turbineTripped;
+ $("tripBtn").disabled=!coverOpen||st.scramActive;
+ $("tripReset").disabled=!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3);
+
+ /* recorder */
+ if(st.t-lastHist>=2||(hist.length<2&&st.t>0.2)){
+  lastHist=st.t;
+  hist.push({p:st.thermalFrac*100,pr:st.primaryPressureMPa});
+  if(hist.length>240)hist.shift();
+  drawRec();
+ }
+
+ /* diagram */
+ setText($("dThot"),"高温側 "+st.tHotC.toFixed(1)+" ℃");
+ setText($("dTcold"),"低温側 "+st.tColdC.toFixed(1)+" ℃");
+ setText($("dPzr"),st.primaryPressureMPa.toFixed(2)+" MPa / "+Math.round(pzrPct)+" %");
+ const pzrH=138*clamp(st.pressurizerLevelFrac,0.05,0.95);
+ $("dPzrLvl").setAttribute("height",pzrH.toFixed(1));
+ $("dPzrLvl").setAttribute("y",(204-pzrH).toFixed(1));
+ setText($("dSg"),"SG圧力 "+st.sgPressureMPa.toFixed(2)+" MPa");
+ setText($("dSteam"),"蒸気 "+fmt(steamTph)+" t/h");
+ setText($("dFeed"),"給水 "+fmt(feedTph)+" t/h");
+ setText($("dMWe"),fmt(st.electricMW)+" MWe");
+ setText($("dB"),"ホウ素 "+fmt(st.boronPpm)+" ppm");
+ setText($("dRod"),"制御棒 "+fmt(steps)+" step");
+ const sgH=clamp(st.sgLevelFrac/1.5,0,1)*141;
+ for(let i=0;i<4;i++){
+  sgLvlEls[i].setAttribute("height",sgH.toFixed(1));
+  sgLvlEls[i].setAttribute("y",(360-sgH).toFixed(1));
+  setText(sgValEls[i],Math.round(sgPct)+" %");
+  rcpEls[i].setAttribute("fill",rcpOn[i]?"#69a84f":"#33373b");
+ }
+ $("pipeHot").classList.toggle("flow",st.flowFrac>0.05);
+ $("pipeCold").classList.toggle("flow",st.flowFrac>0.05);
+ $("pipeSteam").classList.toggle("flow",st.steamFlowFrac>0.03);
+ $("pipeFeed").classList.toggle("flow",st.feedFlowFrac>0.03);
+ $("pipeChg").classList.toggle("flow",st.boronMode!=="none");
+}
+
+resetSim("rated");
+requestAnimationFrame(frame);
+</script>
+<script>
+/* ===== 表示言語切替 (日本語 / English) ===== */
+const I18N={
+"⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
+"初期条件":"INITIAL COND","IC-01 定格":"IC-01 RATED","IC-02 高温零出力":"IC-02 HZP","IC-03 低温停止":"IC-03 COLD SD",
+"PWR-4 主盤面":"PWR-4 MAIN PANEL","加圧水型 4ループ":"PWR 4-LOOP",
+"電気出力":"ELEC OUTPUT","熱出力":"THERMAL OUTPUT","指令":"DEMAND","時刻":"TIME",
+"定格運転":"RATED POWER","運転中":"RUNNING","運転":"RUNNING","警報発生":"ALARM ACTIVE",
+"炉心損傷":"CORE DAMAGE","タービントリップ":"TURBINE TRIP","高温零出力":"HOT ZERO PWR","低温停止":"COLD SHUTDOWN",
+"主盤面":"MAIN PANEL","系統図":"SYSTEM DIAGRAM",
+"警報":"ALARMS","一次圧力 高":"RCS PRESS HI","一次圧力 低":"RCS PRESS LO","加圧器水位 高":"PZR LEVEL HI","加圧器水位 低":"PZR LEVEL LO",
+"SG水位 低":"SG LEVEL LO","SG水位 低低":"SG LEVEL LO-LO","SG圧力 高":"SG PRESS HI","一次流量 低":"RCS FLOW LO","Tavg 高":"TAVG HI",
+"出力 高":"POWER HI","燃料温度 高":"FUEL TEMP HI","Xe 蓄積":"XE BUILDUP","TGトリップ":"TG TRIP",
+"高温側温度 高":"HOT LEG TEMP HI","給水流量 低":"FEED FLOW LO","ホウ酸 低":"BORIC ACID LO","原子炉トリップ":"REACTOR TRIP",
+"確認":"ACK","試験":"TEST","指示":"INDICATION","記録計":"RECORDER","■ 熱出力":"■ THERMAL PWR","■ 一次圧力":"■ RCS PRESS",
+"一次圧力":"RCS PRESS","加圧器水位":"PZR LEVEL","一次平均温度":"TAVG","高温側温度":"HOT LEG TEMP","一次流量":"RCS FLOW","SG圧力":"SG PRESS","SG水位":"SG LEVEL",
+"炉心図":"CORE MAP","出力 %":"OUTPUT %","周期 T s":"PERIOD T s","ホウ素 ppm":"BORON ppm","ホウ素":"BORON",
+"棒位置 セルシン":"ROD POSITION SELSYN","制御群 D":"CONTROL GROUP D","停止群":"SHUTDOWN GROUP","一次圧力 MPa":"RCS PRESS MPa",
+"格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h",
+"カバー開":"COVER OPEN","カバー閉":"COVER CLOSED","トリップ":"TRIP","復帰":"RESET",
+"安全系":"SAFETY SYSTEMS","余熱除去":"RHR","安全注入":"SI","CVスプレイ":"CV SPRAY",
+"操作キー":"CONTROL KEYS","倍率":"RATE","ブザー止":"BUZZER STOP","盤照明 切替":"PANEL LIGHT",
+"一次冷却材ポンプ":"REACTOR COOLANT PUMPS","制御棒":"CONTROL RODS","自動":"AUTO","手動":"MANUAL","全群":"ALL GROUPS","D群":"GROUP D",
+"引抜":"WITHDRAW","挿入":"INSERT","化学体積制御 CVCS":"CVCS","濃縮":"BORATION","希釈":"DILUTION","停止":"STOP",
+"充填ポンプ":"CHARGING PUMP","抽出弁":"LETDOWN VLV","起動":"START","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF",
+"加圧器":"PRESSURIZER","ヒータ":"HEATER","スプレイ弁":"SPRAY VLV","スプレイ":"SPRAY","給水":"FEEDWATER","給水弁 自動":"FEED VLV AUTO",
+"タービン発電機":"TURBINE GENERATOR","遮断器":"BREAKER","ガバナ弁":"GOV VLV","主蒸気弁":"MAIN STEAM VLV","バイパス弁":"BYPASS VLV",
+"原子炉 RV-1":"REACTOR RV-1","加圧器 PZR-1":"PRESSURIZER PZR-1","制御棒駆動装置 CRDM":"CRDM","ホウ酸タンク":"BORIC ACID TANK",
+"体積制御タンク":"VOL CTRL TANK","充填ポンプ CHP-1":"CHARGING PUMP CHP-1","余熱除去クーラ":"RHR COOLER",
+"安全注入ポンプ SIP-1":"SI PUMP SIP-1","蓄圧タンク ACC-1/2":"ACCUMULATOR ACC-1/2","燃料取替用水タンク":"RWST",
+"格納容器 CV-1":"CONTAINMENT CV-1","主蒸気止め弁 MSV-1":"MSIV MSV-1","タービン TG-1":"TURBINE TG-1","発電機 G-1":"GENERATOR G-1",
+"遮断器 CB-1 ／ 送電":"BREAKER CB-1 / GRID","復水器 CND-1":"CONDENSER CND-1","復水ポンプ CEP-1":"CONDENSATE PUMP CEP-1",
+"復水貯蔵タンク CST-1":"COND STOR CST-1","脱気器 DA-1":"DEAERATOR DA-1","低圧給水加熱器 HTR-1":"LP HEATER HTR-1",
+"高圧給水加熱器 HTR-2":"HP HEATER HTR-2","主給水ポンプ MFP-A/B":"MAIN FEED PUMP MFP-A/B","補助給水ポンプ AFW-A/B":"AUX FEED PUMP A/B",
+"バイパス弁 CV-502":"BYPASS VLV CV-502","主蒸気ヘッダ":"MAIN STEAM HEADER","高温側配管":"HOT LEG PIPE","低温側配管":"COLD LEG PIPE",
+"高温側":"HOT LEG","低温側":"COLD LEG","蒸気":"STEAM","RHRポンプ RHP-1":"RHR PUMP RHP-1","真空 ---":"VACUUM ---"};
+const I18N_RE=[[/^制御棒 ([\d,]+) step$/,"RODS $1 STEP"],[/^ホウ素 ([\d,]+) ppm$/,"BORON $1 ppm"],
+[/^SG圧力 ([\d.]+) MPa$/,"SG PRESS $1 MPa"],[/^低温側 (-?[\d.]+) ℃$/,"COLD LEG $1 ℃"],[/^高温側 (-?[\d.]+) ℃$/,"HOT LEG $1 ℃"],
+[/^給水 ([\d,]+) t\/h$/,"FEED $1 t/h"],[/^蒸気 ([\d,]+) t\/h$/,"STEAM $1 t/h"],[/^(\d+) 体$/,"$1 ASSY"],
+[/^真空 ([\d.]+) kPa$/,"VACUUM $1 kPa"],[/^手動 (\d+) %$/,"MANUAL $1 %"]];
+const I18N_BIDIR=false;
+const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
+let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
+const _orig=new WeakMap(), _self=new WeakMap();
+function _norm(s){return s.replace(/\s+/g," ").trim();}
+function _render(orig){
+  const core=_norm(orig); if(!core) return orig;
+  let rep=null;
+  if(LANG==="en"){ rep=I18N[core]; if(rep==null){ for(const [re,tpl] of I18N_RE){ if(re.test(core)){ rep=core.replace(re,tpl); break; } } } }
+  else if(I18N_BIDIR){ rep=I18N_REV[core]; }
+  if(rep==null||rep===core) return orig;
+  const m=orig.match(/^(\s*)[\s\S]*?(\s*)$/); return (m?m[1]:"")+rep+(m?m[2]:"");
+}
+function _trNode(n){
+  if(!_orig.has(n)) _orig.set(n,n.nodeValue);
+  const out=_render(_orig.get(n));
+  if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
+}
+function _walk(root){
+  if(!root) return;
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+    const p=n.parentElement; if(!p) return NodeFilter.FILTER_REJECT;
+    if(p.tagName==="SCRIPT"||p.tagName==="STYLE") return NodeFilter.FILTER_REJECT;
+    if(p.closest&&p.closest("[data-nolang]")) return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT;}});
+  const ns=[]; while(tw.nextNode()) ns.push(tw.currentNode); ns.forEach(_trNode);
+}
+const _titleOrig=document.title;
+function applyLang(l){
+  LANG=l; try{ localStorage.setItem("pps-lang",l); }catch(e){}
+  document.documentElement.lang=(l==="en"?"en":"ja");
+  document.title=_render(_titleOrig);
+  _walk(document.body);
+  document.querySelectorAll(".langbtn").forEach(b=>b.classList.toggle("on",b.dataset.lang===l));
+}
+new MutationObserver(ms=>{
+  for(const m of ms){
+    if(m.type==="characterData"){
+      const n=m.target;
+      if(_self.get(n)===n.nodeValue){ _self.delete(n); continue; }
+      _orig.set(n,n.nodeValue); _trNode(n);
+    }else if(m.type==="childList"){
+      m.addedNodes.forEach(n=>{
+        if(n.nodeType===3){ _orig.set(n,n.nodeValue); _trNode(n); }
+        else if(n.nodeType===1) _walk(n);
+      });
+    }
+  }
+}).observe(document.body,{subtree:true,childList:true,characterData:true});
+(function(){
+  const btn=document.getElementById("setBtn"), pop=document.getElementById("setPop");
+  if(btn&&pop){
+    btn.addEventListener("click",e=>{ e.stopPropagation(); pop.hidden=!pop.hidden; });
+    document.addEventListener("click",e=>{ if(!pop.hidden&&!(e.target.closest&&e.target.closest(".setwrap"))) pop.hidden=true; });
+  }
+  document.querySelectorAll(".langbtn").forEach(b=>b.addEventListener("click",()=>applyLang(b.dataset.lang)));
+  applyLang(LANG);
+})();
+</script>
+<style>
+.seg7{flex:none}
+.seg7src{opacity:0!important}
+</style>
+<script>
+/* ==== SEG7: true 7-segment rendering with SVG segment polygons (replaces font-based digits) ==== */
+(function(){
+"use strict";
+var NS="http://www.w3.org/2000/svg";
+var SEL=".num,svg text[id^=d]";
+var SVG_ID_ONLY=false;
+/* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 2.5 */
+function hs(yc){return "1.05,"+yc+" 2.35,"+(yc-1.25)+" 7.65,"+(yc-1.25)+" 8.95,"+yc+" 7.65,"+(yc+1.25)+" 2.35,"+(yc+1.25);}
+function vs(xc,y1,y2){return xc+","+y1+" "+(xc+1.25)+","+(y1+1.3)+" "+(xc+1.25)+","+(y2-1.3)+" "+xc+","+y2+" "+(xc-1.25)+","+(y2-1.3)+" "+(xc-1.25)+","+(y1+1.3);}
+var SEGP={A:hs(1.25),G:hs(9),D:hs(16.75),F:vs(1.25,3.0,7.45),B:vs(8.75,3.0,7.45),E:vs(1.25,10.55,15.0),C:vs(8.75,10.55,15.0)};
+var DIGM={"0":"ABCDEF","1":"BC","2":"ABGED","3":"ABGCD","4":"FGBC","5":"AFGCD","6":"AFGEDC","7":"ABC","8":"ABCDEFG","9":"ABCDFG"};
+var ADV={d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
+var GHOST="0.09";
+function ensureDefs(){
+  if(document.getElementById("seg7defs"))return;
+  var s=document.createElementNS(NS,"svg");
+  s.setAttribute("id","seg7defs"); s.setAttribute("aria-hidden","true");
+  s.style.cssText="position:absolute;width:0;height:0;overflow:hidden";
+  var defs=document.createElementNS(NS,"defs");
+  function pol(id,pts){var p=document.createElementNS(NS,"polygon");p.setAttribute("id",id);p.setAttribute("points",pts);defs.appendChild(p);}
+  function cir(id,cx,cy,r){var c=document.createElementNS(NS,"circle");c.setAttribute("id",id);c.setAttribute("cx",cx);c.setAttribute("cy",cy);c.setAttribute("r",r);defs.appendChild(c);}
+  for(var k in SEGP) pol("seg7"+k,SEGP[k]);
+  pol("seg7P","5,5.1 6.25,6.4 6.25,11.6 5,12.9 3.75,11.6 3.75,6.4");
+  cir("seg7dot",1.75,16.2,1.6);
+  cir("seg7cdot",1.75,14.6,1.45);
+  pol("seg7ct","2.55,15.4 3.35,15.9 1.75,18.0 0.95,17.4");
+  cir("seg7c1",1.75,6.1,1.5);
+  cir("seg7c2",1.75,11.9,1.5);
+  s.appendChild(defs);
+  var sc=document.createElementNS(NS,"text"); sc.setAttribute("id","seg7scratch"); sc.setAttribute("x","0"); sc.setAttribute("y","-50");
+  s.appendChild(sc);
+  document.body.appendChild(s);
+}
+function use(id,fill,ghost){
+  var u=document.createElementNS(NS,"use");
+  u.setAttribute("href","#"+id);
+  u.setAttribute("fill",fill);
+  if(ghost)u.setAttribute("fill-opacity",GHOST);
+  return u;
+}
+function digitGroup(ch,fill){
+  var g=document.createElementNS(NS,"g");
+  var on=DIGM[ch]||"";
+  var letters="ABCDEFG";
+  for(var i=0;i<7;i++){
+    var L=letters[i];
+    g.appendChild(use("seg7"+L,fill,on.indexOf(L)<0));
+  }
+  return g;
+}
+function cellGroup(cell,fill){
+  var g=document.createElementNS(NS,"g");
+  if(cell.k==="d") return digitGroup(cell.v,fill);
+  if(cell.k==="minus"){ g.appendChild(use("seg7G",fill,false)); 
+    var letters="ABCDEF"; for(var i=0;i<6;i++) g.appendChild(use("seg7"+letters[i],fill,true));
+    return g; }
+  if(cell.k==="plus"){ g.appendChild(use("seg7G",fill,false)); g.appendChild(use("seg7P",fill,false)); return g; }
+  if(cell.k==="pm"){ g.appendChild(use("seg7G",fill,false)); g.appendChild(use("seg7P",fill,false)); g.appendChild(use("seg7D",fill,false)); return g; }
+  if(cell.k==="dot"){ g.appendChild(use("seg7dot",fill,false)); return g; }
+  if(cell.k==="colon"){ g.appendChild(use("seg7c1",fill,false)); g.appendChild(use("seg7c2",fill,false)); return g; }
+  if(cell.k==="comma"){ g.appendChild(use("seg7cdot",fill,false)); g.appendChild(use("seg7ct",fill,false)); return g; }
+  return g; /* space: empty */
+}
+/* tokenizer: splits a string into text runs and segment cells */
+function isD(c){return c>="0"&&c<="9";}
+function tokenize(str){
+  var cells=[],i=0,n=str.length;
+  function pt(s){var l=cells[cells.length-1]; if(l&&l.k==="text")l.v+=s; else cells.push({k:"text",v:s});}
+  while(i<n){
+    var c=str[i];
+    if(isD(c)){cells.push({k:"d",v:c});i++;}
+    else if(c==="."){ if((i>0&&isD(str[i-1]))||(i+1<n&&isD(str[i+1]))){cells.push({k:"dot",v:"."});i++;} else {pt(c);i++;} }
+    else if(c===","){ if(i>0&&isD(str[i-1])&&i+1<n&&isD(str[i+1])){cells.push({k:"comma",v:","});i++;} else {pt(c);i++;} }
+    else if(c===":"){ if(i>0&&isD(str[i-1])&&i+1<n&&isD(str[i+1])){cells.push({k:"colon",v:":"});i++;} else {pt(c);i++;} }
+    else if(c==="-"||c==="\u2212"||c==="\u2013"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"minus",v:"-"});i++;} else {pt(c);i++;} }
+    else if(c==="+"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"plus",v:"+"});i++;} else {pt(c);i++;} }
+    else if(c==="\u00B1"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"pm",v:"\u00B1"});i++;} else {pt(c);i++;} }
+    else if(c===" "||c==="\u00A0"){cells.push({k:"space",v:" "});i++;}
+    else {pt(c);i++;}
+  }
+  return cells;
+}
+/* group cells into runs; decide per run whether it is a real value (convert) or identifier/label (keep text) */
+function runsOf(str){
+  var cells=tokenize(str), runs=[], cur=null;
+  function flush(){ if(cur){runs.push(cur); cur=null;} }
+  for(var i=0;i<cells.length;i++){
+    var c=cells[i];
+    if(c.k==="text"){ flush(); runs.push({seg:false,v:c.v}); }
+    else { if(!cur)cur={seg:true,cells:[]}; cur.cells.push(c); }
+  }
+  flush();
+  /* trim leading/trailing space cells of seg runs into text */
+  runs.forEach(function(r){
+    if(!r.seg)return;
+    while(r.cells.length&&r.cells[0].k==="space"){r.cells.shift(); r.pre=(r.pre||"")+" ";}
+    while(r.cells.length&&r.cells[r.cells.length-1].k==="space"){r.cells.pop(); r.post=" "+(r.post||"");}
+  });
+  /* split seg runs at interior spaces so each number is judged on its own
+     (e.g. "PIC-201 7.00": tag stays text, the value converts) */
+  var split=[];
+  runs.forEach(function(r){
+    if(!r.seg){ split.push(r); return; }
+    if(!r.cells.length){ split.push({seg:false,v:(r.pre||"")+(r.post||"")}); return; }
+    var mark=split.length, part=null;
+    function flushPart(){ if(part){split.push(part); part=null;} }
+    r.cells.forEach(function(c){
+      if(c.k==="space"){ flushPart(); split.push({seg:false,v:" "}); }
+      else { if(!part)part={seg:true,cells:[]}; part.cells.push(c); }
+    });
+    flushPart();
+    /* re-attach trimmed boundary spaces to this run's edge parts */
+    var segs=split.slice(mark).filter(function(x){return x.seg;});
+    if(r.pre&&segs.length)segs[0].pre=r.pre;
+    if(r.post&&segs.length)segs[segs.length-1].post=r.post;
+  });
+  runs=split;
+  for(var j=0;j<runs.length;j++){
+    var r=runs[j]; if(!r.seg)continue;
+    var hasDigit=r.cells.some(function(c){return c.k==="d";});
+    var convert=hasDigit;
+    if(convert){
+      /* minus in the middle of a run (e.g. 81-11 tag / range) -> identifier, keep text */
+      for(var m=0;m<r.cells.length;m++){ if(r.cells[m].k==="minus"&&m>0){convert=false;break;} }
+    }
+    if(convert){
+      var prev=j>0?runs[j-1]:null;
+      var pv=(prev&&!prev.seg?prev.v:"")+(r.pre||"");
+      if(/[A-Za-z]$/.test(pv)||/[A-Za-z][-\.]$/.test(pv)) convert=false; /* NI-401, AZ5, No.1, O2 */
+    }
+    r.convert=convert;
+    r.v=r.cells.map(function(c){return c.v;}).join("");
+  }
+  return runs;
+}
+function runWidth(cells){ var w=0; for(var i=0;i<cells.length;i++)w+=ADV[cells[i].k]||5.6; return w; }
+/* build an inline SVG element (HTML context) for one converted run */
+function buildInlineSVG(cells){
+  var total=runWidth(cells);
+  var vbW=total+1.9, vbH=18.8;
+  var svg=document.createElementNS(NS,"svg");
+  svg.setAttribute("class","seg7");
+  svg.setAttribute("viewBox","-1.6 -0.4 "+vbW+" "+vbH);
+  svg.setAttribute("aria-hidden","true");
+  svg.style.width=(vbW/vbH*1.03)+"em";
+  svg.style.height="1.03em";
+  var g=document.createElementNS(NS,"g");
+  g.setAttribute("transform","skewX(-4)");
+  var x=0;
+  cells.forEach(function(c){
+    if(c.k!=="space"){
+      var cg=cellGroup(c,"currentColor");
+      cg.setAttribute("transform","translate("+x+",0)");
+      g.appendChild(cg);
+    }
+    x+=ADV[c.k]||5.6;
+  });
+  svg.appendChild(g);
+  return svg;
+}
+function convertTextNode(node){
+  var str=node.nodeValue;
+  if(!str||!/\d/.test(str))return;
+  var runs=runsOf(str);
+  if(!runs.some(function(r){return r.seg&&r.convert;}))return;
+  var frag=document.createDocumentFragment();
+  runs.forEach(function(r){
+    if(r.pre)frag.appendChild(document.createTextNode(r.pre));
+    if(r.seg&&r.convert) frag.appendChild(buildInlineSVG(r.cells));
+    else if(r.seg) frag.appendChild(document.createTextNode(r.v));
+    else frag.appendChild(document.createTextNode(r.v));
+    if(r.post)frag.appendChild(document.createTextNode(r.post));
+  });
+  node.parentNode.replaceChild(frag,node);
+}
+function convertHTML(el){
+  if(el.classList&&el.classList.contains("tg"))return;
+  var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    var p=n.parentElement; if(!p)return NodeFilter.FILTER_REJECT;
+    if(p.closest("small,.unit,.seg7,script,style"))return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT;
+  }});
+  var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(convertTextNode);
+}
+/* ---- SVG <text> overlay ---- */
+var svgRecs=new WeakMap();
+function measure(txt,ff,fs,fw,ls){
+  var sc=document.getElementById("seg7scratch");
+  if(!sc)return txt.length*fs*0.6;
+  sc.setAttribute("font-family",ff); sc.setAttribute("font-size",fs);
+  if(ls&&ls!=="normal"&&ls!=="0px")sc.setAttribute("letter-spacing",ls); else sc.removeAttribute("letter-spacing");
+  if(fw)sc.setAttribute("font-weight",fw); else sc.removeAttribute("font-weight");
+  function W(t){ sc.textContent=t; var v=0; try{v=sc.getComputedTextLength();}catch(e){} return v; }
+  /* sentinel digits: boundary spaces of an isolated SVG text measure as 0,
+     so measure "0<txt>0" minus "00" to keep leading/trailing space widths */
+  var w=W("0"+txt+"0")-W("00");
+  return w>0?w:txt.length*fs*0.6;
+}
+function convertSVG(el){
+  if(SVG_ID_ONLY&&!el.getAttribute("id"))return;
+  var str=el.textContent||"";
+  var rec=svgRecs.get(el);
+  if(rec&&rec.str===str)return;
+  if(!/\d/.test(str)){
+    if(rec){rec.layer.remove(); svgRecs.delete(el); el.classList.remove("seg7src");}
+    return;
+  }
+  var runs=runsOf(str);
+  if(!runs.some(function(r){return r.seg&&r.convert;})){
+    if(rec){rec.layer.remove(); svgRecs.delete(el); el.classList.remove("seg7src");}
+    return;
+  }
+  var cs=getComputedStyle(el);
+  var fs=parseFloat(el.getAttribute("font-size")||cs.fontSize)||12;
+  var fill=el.getAttribute("fill")||cs.fill||"#fff";
+  var ff=cs.fontFamily, fw=cs.fontWeight, ls=cs.letterSpacing;
+  var xa=el.getAttribute("x"), ya=el.getAttribute("y");
+  if(xa==null||ya==null)return;
+  var X=parseFloat(xa), Y=parseFloat(ya);
+  var anchor=el.getAttribute("text-anchor")||cs.textAnchor||"start";
+  var s=fs/18;
+  /* layout */
+  var items=[], total=0;
+  runs.forEach(function(r){
+    var w;
+    if(r.seg&&r.convert){
+      if(r.pre){ var wp=measure(r.pre,ff,fs,fw,ls); items.push({seg:false,v:r.pre,w:wp}); total+=wp; }
+      w=runWidth(r.cells)*s; items.push({seg:true,cells:r.cells,w:w});
+      if(r.post){ var wq=measure(r.post,ff,fs,fw,ls); items.push({seg:false,v:r.post,w:wq}); total+=wq; }
+    }
+    else { var t=(r.pre||"")+(r.v||"")+(r.post||""); if(!t)return; w=measure(t,ff,fs,fw,ls); items.push({seg:false,v:t,w:w}); }
+    total+=w;
+  });
+  var startX=X-(anchor==="middle"?total/2:anchor==="end"?total:0);
+  var layer=document.createElementNS(NS,"g");
+  layer.setAttribute("class","seg7layer");
+  layer.setAttribute("data-nolang","");
+  layer.setAttribute("pointer-events","none");
+  var cx=startX;
+  items.forEach(function(it){
+    if(it.seg){
+      var g=document.createElementNS(NS,"g");
+      g.setAttribute("transform","translate("+cx+","+(Y-fs)+") skewX(-4) scale("+s+")");
+      var x=0;
+      it.cells.forEach(function(c){
+        if(c.k!=="space"){
+          var cg=cellGroup(c,fill);
+          cg.setAttribute("transform","translate("+x+",0)");
+          g.appendChild(cg);
+        }
+        x+=ADV[c.k]||5.6;
+      });
+      layer.appendChild(g);
+    }else{
+      var t=document.createElementNS(NS,"text");
+      t.setAttribute("x",cx); t.setAttribute("y",Y);
+      t.setAttribute("font-size",fs); t.setAttribute("fill",fill);
+      t.setAttribute("font-family",ff);
+      if(ls&&ls!=="normal"&&ls!=="0px")t.setAttribute("letter-spacing",ls);
+      if(fw&&fw!=="400")t.setAttribute("font-weight",fw);
+      t.textContent=it.v;
+      layer.appendChild(t);
+    }
+    cx+=it.w;
+  });
+  if(rec)rec.layer.remove();
+  el.parentNode.insertBefore(layer,el.nextSibling);
+  el.classList.add("seg7src");
+  svgRecs.set(el,{str:str,layer:layer});
+}
+function scan(){
+  ensureDefs();
+  var els=document.querySelectorAll(SEL);
+  for(var i=0;i<els.length;i++){
+    var el=els[i];
+    if(el.namespaceURI===NS&&el.tagName==="text") convertSVG(el);
+    else if(el instanceof HTMLElement) convertHTML(el);
+  }
+}
+var scheduled=false;
+function schedule(){
+  if(scheduled)return; scheduled=true;
+  requestAnimationFrame(function(){ scheduled=false; scan(); });
+}
+new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true});
+scan();
+setTimeout(scan,600); setTimeout(scan,1800);
+})();
+</script>
+
+</body>
+</html>

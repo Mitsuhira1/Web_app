@@ -1,0 +1,83 @@
+# power-sim — 発電所シミュレータ（GitHub Webアプリ形式）
+
+あそび箱（pc-firebase）と同じ形式の、ビルド工程なし・複数ファイル構成の Web アプリです。
+`unified/index.html`（単体ファイル版）をそのまま再構成したもので、機能・盤面は単体版と同一です。
+
+想定の公開先: Web_app リポジトリ（Mitsuhira1/Web_app）の `web/power-sim/` フォルダ（GitHub Pages は `web/` を公開）
+→ https://mitsuhira1.github.io/Web_app/power-sim/
+
+## リポジトリへの取り込み手順
+
+1. このフォルダの中身を、リポジトリの `web/power-sim/` フォルダとしてそのまま置く（`.github/workflows/pages.yml` が `web/` を公開するため、URL は `/Web_app/power-sim/` になる）。
+2. それだけで GitHub Pages で公開される。ビルド・変換は不要。
+3. パスはすべて相対パス（`css/…`、`js/…`、`fonts/…`、`../js/plants/…`）なので、サブパス配信でも壊れない。
+
+※ Web_app リポジトリへのコミット・プッシュは、ユーザーの許可を得てから行うこと（従来の取り決め）。
+
+## フォルダ構成
+
+```
+web/power-sim/
+  index.html              RBMK-1000 盤面（C/B/E スキン切替・系統図・トラブル・マルチプレイ）。設定から他プラントへ切替可能
+  css/
+    font.css              盤面フォント Power Panel Maru v1 の @font-face（全プラント共通）
+    base.css              共通スタイル
+    skin-c.css            スキンC（操作盤風）の変数・固有ルール
+    skin-b.css            スキンB（原作ベース）の変数・固有ルール
+    skin-e.css            スキンE（近代DCS風）の変数・固有ルール
+    seg.css               7セグメント表示（SVG セグメント描画方式。レンダラ用クラスのみ）
+  fonts/
+    PowerPanelMaru-Regular-v1.woff2   盤面フォント通常体（自己ホスト）
+    PowerPanelMaru-Bold-v1.woff2      盤面フォント太字（自己ホスト）
+    OFL-PowerPanelMaru.txt            ライセンス表記（SIL OFL 1.1、土台 Noto Sans CJK JP）
+  js/
+    firebase-config.js    Firebase Web 設定（このファイルだけ差し替えればプロジェクト変更可）
+    seg.js                7セグメント表示レンダラ（SVG セグメント描画方式。DSEG フォント方式は廃止済み）
+    engine.js             RBMK 本格エンジン（core/engine.js と同一セマンティクス。故障注入API含む）
+    app.js                画面制御（プラント切替・スキン切替・系統図タブ・倍率・初期条件・警報）
+    i18n.js               表示言語切替（日本語／English、設定は localStorage の pps-lang）
+    trouble.js            トラブル対応システム本体（core/trouble.js と同一）
+    trouble-ui.js         トラブルタブの UI
+    multiplayer.js        マルチプレイ基盤（ホスト権威型。設計は docs/DESIGN-multiplayer.md）
+    plants/               他プラント 5 種の本格エンジン（core/ 版と同一）
+      engine-pwr.js / engine-bwr.js / engine-steam.js / engine-gtcc.js / engine-hydro.js
+  pwr/ bwr/ steam/ gtcc/ hydro/
+    index.html            各プラントの C 盤面＋系統図タブ（各本格エンジン結線済み・日英切替・初期条件切替・プラント切替）
+    REFERENCES.md         各プラント盤面の参考資料メモ
+  docs/
+    DESIGN-multiplayer.md マルチプレイ設計書
+    DESIGN-trouble.md     トラブル対応システム設計書
+  database-rules.json     Firebase Realtime Database 本番用セキュリティルール
+```
+
+## Firebase について
+
+- 発電所シミュレータ専用の Firebase プロジェクト（`elecsim-921c5`、Spark 無料プラン・`asia-southeast1`）を使用する。Web 設定は `js/firebase-config.js` に分離してある。
+- データパスは **`powersim/rooms/{code}`** と公開ルーム最小サマリ **`powersim/publicRooms/{code}`** に分離し、`powersim/rooms` ルートの読取を禁止した本番ルール（`database-rules.json`）で保護する。
+- 同期方式はホスト権威型: ホストのブラウザだけがエンジンを回して状態スナップショット（5Hz）を配信し、ゲストは操作コマンドを送る。詳細は `docs/DESIGN-multiplayer.md`。
+- Firebase が使えない場合のフォールバックとして、同一ブラウザ内（別タブ・別ウィンドウ）で同期するローカルトランスポートも `multiplayer.js` に内蔵されている。画面上の接続表示で、どちらのトランスポートで接続中かを明示する。
+
+## 収録している機能
+
+- 6 プラント切替（設定から RBMK / PWR / BWR / 汽力 / GTCC / 水力。言語設定 `pps-lang` を維持して遷移）
+- 盤面スキンの設定切替（RBMK のみ: C 操作盤風／B 原作ベース／E 近代DCS風。他 5 プラントは C 盤面＋系統図タブ）
+- 系統図タブ（全プラント・全スキン共通。値はライブ更新、RBMK は機器クリックでフェースプレート操作）
+- 表示言語の日本語／English 切替（設定から。localStorage `pps-lang` で全プラント共通保存）
+- 初期条件切替（各プラントの本格エンジンが持つ全 IC に対応）
+- 時間倍率（停止／×1／×5／×20）
+- トラブル対応・マルチプレイ（RBMK 盤面）
+
+## 未完の区切り（正直な現状）
+
+- **7セグメント表示**: SVG セグメント描画方式へ差し替え済み（2026-12-05）。小数点は独立セルの丸ドット、消灯セグメントは薄いゴーストで描画する。`js/seg.js`＋`css/seg.css` が正本。
+- **盤面フォント**: `Power Panel Maru v1`（SIL OFL 1.1）を自己ホストで全 6 プラントへ適用済み（2026-12-05）。
+- **他プラント 5 種の盤面結線**: `pwr/`・`bwr/`・`steam/`・`gtcc/`・`hydro/` を `web/power-sim/` 配下へ取り込み、各本格エンジン（`js/plants/engine-*.js`）へ結線済み（2026-12-05）。エンジン未対応の操作はグレーアウト、未モデル計器は消灯表示（`---`）で残している。
+- **Firebase 接続設定**: 専用プロジェクト（`elecsim-921c5`）へ切り替え・`publicRooms` 分離・厳格 CSP・`database-rules.json` 作成済み（2026-12-05）。GitHub Pages 公開後の実接続確認と、RBMK 燃料温度基準（920℃／612℃）統一が残件。
+- **統合版の補助画面**（B の REACTOR、C/E の記録・警報）は定常時に表示が疎い（単体版からの既知事項）。
+
+## 盤面の確定基準（ファイル分割後も維持）
+
+- 盤面の文字はタグ・ラベル・単位・目盛・警報タグのみ。説明文・注釈・バッジは置かない
+- 赤はリミット（計器目盛の赤ゾーン）とトリップ用ランプ専用。装飾に使わない
+- 数字は等幅。数値欄と単位欄は固定幅で分離し、値が変わっても位置が動かない
+- 押せない操作は消さずにグレーアウトで残す。操作でレイアウトが跳ねない

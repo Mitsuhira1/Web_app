@@ -1,0 +1,350 @@
+/* power-sim webapp — 画面制御（スキン切替・系統図・倍率・初期条件） */
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function clamp(v,a,b){return v<a?a:(v>b?b:v)}
+function fmt(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
+function sgn(n){return (n>0?'+':'')+fmt(Math.round(n))}
+
+// ---------- state ----------
+var params={}; try{var h=location.hash.slice(1);h.split('&').forEach(function(p){var kv=p.split('=');if(kv[0])params[kv[0]]=kv[1]})}catch(e){}
+var style='c'; try{style=localStorage.getItem('pps-unified-style')||'c'}catch(e){}
+if(params.style&&'cbe'.indexOf(params.style)>=0)style=params.style;
+var view=params.view||'main'; if(['main','diagram','aux','trouble'].indexOf(view)<0)view='main';
+var sim=PowerPlantSim.createSimulator('rbmk1000','rated');
+var timeScale=params.scale?parseFloat(params.scale):5;
+var pumps=[1,1,1,1,1,1,0,0];
+var rodAuto=false, rodGroup='ALL', msivOpen=true, savedValve=1.0, eccIn=true, scramEn=true;
+var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='';
+var hist=[]; // {t,power,press,xe}
+var demandMW=750;
+
+function syncPumps(){var n=pumps.reduce(function(a,b){return a+b},0);sim.setPumpsRunning(n);return n}
+syncPumps(); sim.setGridDemandMW(demandMW);
+
+// ---------- static construction ----------
+// C alarm tiles
+var TILEDEF=[['ORM_LOW','ORM 低'],['POWER_HIGH','出力 高'],['PRESS_HIGH','圧力 高'],['LEVEL_LOW','水位 低低'],['FLOW_LOW','流量 低'],['FUEL_TEMP_HIGH','温度 高'],['XE_HIGH','Xe 蓄積'],['AZ5','AZ-5 作動'],['TG_TRIP','TG 停止'],['PUMP_LOW','ポンプ 停止'],['CORE_DAMAGE','炉心 損傷'],['VOID_HIGH','ボイド 高']];
+function tileHTML(){return TILEDEF.map(function(d){return '<div class="tile" data-tile="'+d[0]+'">'+d[1]+'</div>'}).join('')}
+$('#tilesC').innerHTML=tileHTML(); $('#tilesB').innerHTML=tileHTML();
+// C strips
+var STRIPS=[['21-03','熱出力',0,3200,function(s){return s.thermalMW},'MWt',2640],['21-05','電気出力',0,1200,function(s){return s.electricMW},'MWe',1000],['23-11','分離器圧力',0,10,function(s){return s.drumPressureMPa},'MPa',7.6],['23-14','分離器水位',-150,150,function(s){return s.drumLevelIndicated*100},'mm',120],['25-02','循環流量',0,130,function(s){return s.flowFrac*100},'%',null],['27-08','燃料温度',0,1400,function(s){return s.fuelTempC},'℃',1150]];
+$('#stripsC').innerHTML=STRIPS.map(function(st,i){
+  var rz=''; if(st[6]!=null){var p=(st[6]-st[2])/(st[3]-st[2])*100;rz='<div class="rz" style="left:'+p+'%;right:0"></div>'}
+  if(st[0]==='23-14'){rz='<div class="rz lft" style="left:0;width:10%"></div><div class="rz" style="left:90%;right:0"></div>'}
+  if(st[0]==='25-02'){rz='<div class="rz lft" style="left:0;width:34%"></div>'}
+  return '<div class="strip"><span class="nm">'+st[0]+' '+st[1]+'</span><div class="bar">'+rz+'<div class="mk" id="stripMk'+i+'"></div></div><span class="dig val" id="stripVal'+i+'">0</span></div>'}).join('');
+// selsyn dials
+function dialSVG(id,label,tag){
+  var ticks=''; for(var a=0;a<=7;a++){var ang=-120+a*(240/7);var rad=(ang-90)*Math.PI/180;var x1=50+Math.cos(rad)*34,y1=50+Math.sin(rad)*34,x2=50+Math.cos(rad)*40,y2=50+Math.sin(rad)*40;
+    ticks+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#222" stroke-width="1.5"/><text x="'+(50+Math.cos(rad)*27)+'" y="'+(54+Math.sin(rad)*27)+'" font-size="9" text-anchor="middle" fill="#222">'+a+'</text>'}
+  return '<div class="sy"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#e8e6da" stroke="#333" stroke-width="2"/>'+ticks+'<line id="'+id+'" x1="50" y1="50" x2="50" y2="18" stroke="#141414" stroke-width="2.5"/><circle cx="50" cy="50" r="4" fill="#141414"/></svg><div class="lab">'+label+'</div><div><span class="tagplate" style="background:var(--tag);padding:0 6px;font-size:10px;font-weight:700">'+tag+'</span></div></div>'}
+$('#selsynC').innerHTML=dialSVG('syNeedleA','A群','34-61')+dialSVG('syNeedleB','B群','34-63')+dialSVG('syNeedleAll','全棒 平均','34-65');
+// pumps rows
+function pumpRowC(i){return '<div class="prow"><span class="pn">P-'+(i+1)+'</span><span class="lamp" data-lamp="'+i+'"></span><button data-pump="'+i+'" data-pumact="on">起動</button><button data-pump="'+i+'" data-pumact="off">停止</button></div>'}
+$('#pumpsC').innerHTML=[0,1,2,3,4,5,6,7].map(pumpRowC).join('');
+function pumpRowB(i,loop){return '<div style="margin-bottom:3px"><div class="kv"><span class="lab">MCP-'+(i+1)+' LOOP '+loop+'</span><span class="lamp" data-lamp="'+i+'"></span></div><div class="kv"><span class="lab">FLOW %</span><span class="dig" data-pumpflow="'+i+'">14</span></div><div class="brow"><button data-pump="'+i+'" data-pumact="on">START</button><button data-pump="'+i+'" data-pumact="off">STOP</button><button data-pump="'+i+'" data-pumact="on">DISCH</button><button data-pump="'+i+'" data-pumact="off">SUCT</button></div></div>'}
+$('#pumpsB1').innerHTML=[0,1,2,3].map(function(i){return pumpRowB(i,1)}).join('');
+$('#pumpsB2').innerHTML=[4,5,6,7].map(function(i){return pumpRowB(i,2)}).join('');
+$('#pumpsE').innerHTML=[0,1,2,3,4,5,6,7].map(function(i){return '<div class="prow"><span class="pn" style="width:52px">P-101'+'ABCDEFGH'[i]+'</span><span class="lamp" data-lamp="'+i+'"></span><button data-pump="'+i+'" data-pumact="on">RUN</button><button data-pump="'+i+'" data-pumact="off">STOP</button></div>'}).join('');
+// E tag list
+var TAGS=[['NI-401','原子炉出力',function(s){return fmt(s.thermalMW)},'MWt',0,3200,3000],['EI-601','発電機出力',function(s){return fmt(s.electricMW)},'MWe',0,1100,1050],['PI-201','分離器圧力',function(s){return s.drumPressureMPa.toFixed(2)},'MPa',0,10,7.6],['TI-301','燃料温度',function(s){return fmt(s.fuelTempC)},'℃',0,1400,1150],['FI-101','循環流量',function(s){return fmt(s.flowFrac*100)},'%',0,130,null],['LI-210','分離器水位',function(s){return fmt(s.drumLevelIndicated*100)},'mm',-150,150,120],['QI-404','ボイド率',function(s){return fmt(s.voidFrac*100)},'%',0,100,80],['XE-402','キセノン135',function(s){return s.xenon.toFixed(2)},'',0,2.5,1.8],['SI-601','タービン回転数',function(){return '3,000'},'rpm',0,3600,null],['FI-210','給水流量',function(s){return fmt(s.feedFlowFrac*100)},'%',0,130,null],['TI-205','分離器温度',function(s){return fmt(273+s.thermalFrac*12)},'℃',0,320,null],['PI-701','復水器真空',function(){return '5.0'},'kPa',0,12,10],['ORM-403','運転余裕反応度',function(s){return s.ormRods.toFixed(1)},'本',0,40,null]];
+$('#tagListE').innerHTML=TAGS.map(function(t,i){return '<div class="tagrow"><span class="tg num">'+t[0]+'</span><span id="tagVal'+i+'" class="num" style="text-align:right;font-size:13px">0</span><span class="unit">'+t[3]+'</span><span class="bandbar"><span class="nr" style="left:15%;right:15%"></span>'+(t[6]!=null?'<span class="rl" style="left:'+((t[6]-t[4])/(t[5]-t[4])*100)+'%"></span>':'')+'<span class="mk" id="tagMk'+i+'"></span></span></div><div style="font-size:10px;margin-top:-2px">'+t[1]+'</div>'}).join('');
+// reactivity lists
+var RGDEF=[['ROD-501','rodPcm'],['XE-402','xenonPcm'],['QI-404','voidPcm'],['TI-301','fuelTempPcm'],['AZ5-TIP','graphiteTipPcm']];
+function rgHTML(){return RGDEF.map(function(r){return '<div class="kv"><span class="lab num">'+r[0]+'</span><span class="dig" data-rg="'+r[1]+'">0</span></div>'}).join('')}
+$('#rgListE').innerHTML=rgHTML(); $('#rgListE2').innerHTML=rgHTML(); $('#rgListC').innerHTML=rgHTML(); $('#rgListB').innerHTML=rgHTML();
+
+// ---------- bindings ----------
+function periodEst(){if(hist.length<3)return '∞';var a=hist[Math.max(0,hist.length-8)],b=hist[hist.length-1];var dt=b.t-a.t;if(dt<=0||a.power<=0.001)return '∞';var r=(b.power-a.power)/dt/a.power;if(Math.abs(r)<0.0004)return '∞';var T=1/r;return (T>0?'+':'')+fmt(T)+' s'}
+var BINDS={
+  time:function(s){var t=Math.floor(s.t);var hh=String(Math.floor(t/3600)).padStart(2,'0'),mm=String(Math.floor(t/60)%60).padStart(2,'0'),ss=String(t%60).padStart(2,'0');return hh+':'+mm+':'+ss},
+  elecMW:function(s){return fmt(s.electricMW)}, powerMWt:function(s){return fmt(s.thermalMW)},
+  powerPct:function(s){return (s.powerFrac*100).toFixed(1)},
+  press:function(s){return s.drumPressureMPa.toFixed(2)}, pressKpa:function(s){return fmt(s.drumPressureMPa*1000)},
+  fuelT:function(s){return fmt(s.fuelTempC)}, coolOut:function(s){return fmt(s.coolantTempC+14)},
+  xe:function(s){return s.xenon.toFixed(2)}, xePct:function(s){return fmt(s.xenon*84)}, iodine:function(s){return s.iodine.toFixed(2)}, iodinePct:function(s){return fmt(s.iodine*95)},
+  orm:function(s){return s.ormRods.toFixed(1)}, rodCm:function(s){return fmt(s.rodInsertion*700)}, rodPct:function(s){return fmt(s.rodInsertion*100)},
+  flowPct:function(s){return fmt(s.flowFrac*100)}, voidPct:function(s){return fmt(s.voidFrac*100)},
+  levelMM:function(s){return (s.drumLevelIndicated>=0?'+':'')+fmt(s.drumLevelIndicated*100)},
+  levelCm:function(s){return (s.drumLevelIndicated>=0?'+':'')+(s.drumLevelIndicated*10).toFixed(1)},
+  feedPct:function(s){return fmt(s.feedFlowFrac*100)}, feedKgs:function(s){return fmt(s.feedFlowFrac*892)}, steamKgs:function(s){return fmt(s.thermalFrac*892)},
+  tvPct:function(s){return fmt(s.turbineValve*100)}, demand:function(){return fmt(demandMW)},
+  rhoTotal:function(s){return sgn(s.reactivity.totalPcm)}, decayPct:function(s){return (s.decayHeatFrac*100).toFixed(1)},
+  period:function(){return periodEst()}, pumpsOn:function(){return String(pumps.reduce(function(a,b){return a+b},0))}
+};
+function alarmsNow(s){
+  var a=s.alarms.map(function(x){return {id:x.id,pri:x.id==='ORM_LOW'||x.id==='PRESS_HIGH'?'P1':'P2',tag:x.id,value:'',state:'ACT'}});
+  if(s.azActive)a.push({id:'AZ5',pri:'P1',tag:'AZ5-501',value:sgn(s.reactivity.graphiteTipPcm)+' pcm',state:'ACT'});
+  if(s.turbineTripped)a.push({id:'TG_TRIP',pri:'P2',tag:'TG-601',value:'0 MWe',state:'ACT'});
+  if(s.damaged)a.push({id:'CORE_DAMAGE',pri:'P1',tag:'CORE',value:'',state:'ACT'});
+  if(pumps.reduce(function(x,y){return x+y},0)<6)a.push({id:'PUMP_LOW',pri:'P2',tag:'MCP-101',value:String(pumps.reduce(function(x,y){return x+y},0))+' RUN',state:'ACT'});
+  if(s.voidFrac>0.55)a.push({id:'VOID_HIGH',pri:'P2',tag:'QI-404',value:fmt(s.voidFrac*100)+' %',state:'ACT'});
+  return a;
+}
+
+// ---------- render ----------
+function drawCore(cv,s){
+  var ctx=cv.getContext('2d');var W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+  var cx=W/2,cy=H/2,R=Math.min(W,H)/2-6;var cell=R/7.5;
+  for(var gy=-7;gy<=7;gy++)for(var gx=-7;gx<=7;gx++){
+    var d=Math.sqrt(gx*gx+gy*gy); if(d>7.4)continue;
+    var heat=clamp(s.thermalFrac*(1.15-d*0.09),0,1.6);
+    var rC,gC,bC;
+    if(s.fuelTempC>1150&&d<3){rC=176;gC=48;bC=36}
+    else{var t=clamp(heat,0,1);rC=Math.round(112+t*130);gC=Math.round(122+t*40);bC=Math.round(96-t*50)}
+    ctx.fillStyle='rgb('+rC+','+gC+','+bC+')';
+    ctx.fillRect(cx+gx*cell-cell/2+1,cy+gy*cell-cell/2+1,cell-2,cell-2);
+  }
+  ctx.strokeStyle='rgba(20,20,20,.5)';ctx.strokeRect(cx-R,cy-R,0,0);
+}
+function drawTrend(cv,series){
+  var ctx=cv.getContext('2d');var W=cv.clientWidth*2,H=cv.clientHeight*2;if(cv.width!==W&&W>0){cv.width=W;cv.height=H}
+  ctx.clearRect(0,0,W,H);ctx.lineWidth=2;
+  var dark=document.body.dataset.style==='b';
+  ctx.strokeStyle=dark?'#3a4438':'#c6c2ae';ctx.lineWidth=1;
+  for(var i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke()}
+  if(hist.length<2)return;
+  var t1=hist[hist.length-1].t,t0=t1-Math.max(60,(t1-hist[0].t));
+  series.forEach(function(se){
+    ctx.strokeStyle=se.color;ctx.lineWidth=2.4;ctx.beginPath();
+    hist.forEach(function(p,idx){var x=(p.t-t0)/(t1-t0||1)*W;var y=H-(clamp(se.get(p)/se.max,0,1))*(H-16)-4;if(idx===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+    ctx.stroke();
+  });
+}
+var lastCoreDraw=0;
+function render(){
+  var s=sim.getState();
+  Object.keys(BINDS).forEach(function(k){$$('[data-bind="'+k+'"]').forEach(function(el){el.textContent=BINDS[k](s)})});
+  $$('[data-rg]').forEach(function(el){el.textContent=sgn(s.reactivity[el.dataset.rg])});
+  // strips C
+  STRIPS.forEach(function(st,i){var v=st[4](s);var mk=$('#stripMk'+i),val=$('#stripVal'+i);if(mk)mk.style.left=(clamp((v-st[2])/(st[3]-st[2]),0,1)*100)+'%';if(val)val.innerHTML=fmt(v,v<10&&v>-10?2:0)+' <span class="unit">'+st[5]+'</span>'});
+  // E tags
+  TAGS.forEach(function(t,i){var el=$('#tagVal'+i);if(el)el.textContent=t[2](s);var mk=$('#tagMk'+i);if(mk){var raw=parseFloat(String(t[2](s)).replace(/,/g,''));mk.style.left=(clamp((raw-t[4])/(t[5]-t[4]),0,1)*100)+'%'}});
+  // lamps & pump buttons
+  $$('[data-lamp]').forEach(function(el){var on=pumps[+el.dataset.lamp];el.className='lamp '+(on?'gn':'')});
+  $$('[data-pumpflow]').forEach(function(el){el.textContent=pumps[+el.dataset.pumpflow]?fmt(s.flowFrac*16.7):'0'});
+  // selsyn needles: rod insertion 0..1 -> cm 0..700 -> angle -120..120
+  var ang=-120+s.rodInsertion*240;
+  ['syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){var n=document.getElementById(id);if(n)n.setAttribute('transform','rotate('+ang+' 50 50)')});
+  // alarms
+  var als=alarmsNow(s);var ids=als.map(function(a){return a.id}).join(',');
+  if(ids!==lastAlmIds){als.forEach(function(a){if(lastAlmIds.indexOf(a.id)<0&&a.id){almLog.push({t:s.t,id:a.id,tag:a.tag||a.id});if(almLog.length>14)almLog.shift()}});lastAlmIds=ids}
+  $$('.tile').forEach(function(t){var on=als.some(function(a){return a.id===t.dataset.tile});t.className='tile'+(on?' act':'')+(on&&!acked[t.dataset.tile]&&!buzzerOff?' unack':'')});
+  var almHTML=als.length?als.map(function(a){return '<tr class="'+(acked[a.id]?'':'unack')+'"><td class="num">'+BINDS.time(s)+'</td><td>'+a.pri+'</td><td class="num">'+(a.tag||a.id)+'</td><td class="num">'+(a.value||'')+'</td><td>'+a.state+'</td><td>'+(acked[a.id]?'ACK':'UNACK')+'</td><td><button data-ackone="'+a.id+'">ACK</button></td></tr>'}).join(''):'<tr><td colspan="7">―</td></tr>';
+  $$('.almBody').forEach(function(tb){tb.innerHTML=view==='aux'&&document.body.dataset.style==='c'
+    ? (almLog.length?almLog.slice().reverse().map(function(l){return '<tr><td class="num">'+BINDS.time({t:l.t})+'</td><td class="num">'+l.tag+'</td><td>ACT</td></tr>'}).join(''):'<tr><td colspan="3">―</td></tr>')
+    : almHTML});
+  var ev=$('#eventLogB'); if(ev){ev.innerHTML=sim.events.slice(-9).map(function(e){return BINDS.time({t:e.t})+'  '+e.type}).join('<br>')||'―'}
+  var sb=$('#almSummaryB'); if(sb)sb.textContent=als.length?als.map(function(a){return a.id}).join(' / '):'NO ALARMS';
+  var ast=$('#almStripTxt'); ast.innerHTML=als.length?als.map(function(a){return '<span class="a1">'+(a.tag||a.id)+'</span>'}).join('　'):'NO ALARM';
+  $('#modeVal').textContent=s.damaged?'CORE DAMAGE':(s.azActive?'AZ-5 ACT':'POWER OP');
+  // button states
+  $$('.azResetBtn').forEach(function(b){b.disabled=!(s.azActive&&s.powerFrac<0.02&&!s.damaged)});
+  var azr=$('#azResetBtnC'); if(azr)azr.disabled=!(s.azActive&&s.powerFrac<0.02&&!s.damaged);
+  $$('.azBtnB,.azBtnE,#azBtnC').forEach(function(b){b.disabled=s.azActive||s.damaged});
+  $$('.tgResetBtn').forEach(function(b){b.disabled=!s.turbineTripped});
+  var sl=$('#rodSliderE'); if(sl&&document.activeElement!==sl)sl.value=(1-s.rodInsertion)*100;
+  // trends (only visible canvases cheap)
+  if(view==='main'&&style==='c')drawTrend($('#trendC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'}]);
+  if(view==='main'&&style==='e'){drawTrend($('#trendE'),[{get:function(p){return p.power},max:1.3,color:'#444'},{get:function(p){return p.press},max:10,color:'#999'}]);drawTrend($('#trendXeE'),[{get:function(p){return p.xe},max:2.2,color:'#444'}])}
+  if(view==='aux'&&style==='c')drawTrend($('#trendAuxC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'},{get:function(p){return p.xe},max:2.2,color:'#4a7d3a'}]);
+  if(view==='aux'&&style==='e')drawTrend($('#trendAuxE'),[{get:function(p){return p.power},max:1.3,color:'#444'}]);
+  var now=performance.now(); if(now-lastCoreDraw>600){lastCoreDraw=now;var c1=$('#coreMapC');if(c1&&view==='main'&&style==='c')drawCore(c1,s);var c2=$('#coreMapB');if(c2&&view==='main'&&style==='b')drawCore(c2,s)}
+}
+
+// ---------- actions ----------
+function doAct(act,el){
+  var s=sim.getState();
+  switch(act){
+    case 'rod-out': sim.commandRods(s.rodInsertion-0.05); rodAuto=false; break;
+    case 'rod-in': sim.commandRods(s.rodInsertion+0.05); rodAuto=false; break;
+    case 'rod-hold': sim.commandRods(s.rodInsertion); rodAuto=false; break;
+    case 'rod-auto': rodAuto=!rodAuto; break;
+    case 'rod-man': rodAuto=false; break;
+    case 'rod-grp-all': rodGroup='ALL'; break;
+    case 'rod-grp-a': rodGroup='A'; break;
+    case 'rod-grp-b': rodGroup='B'; break;
+    case 'feed-auto': sim.setFeedAuto(true); break;
+    case 'feed-man': sim.setFeedAuto(false); break;
+    case 'feed-plus': if(!sim.feedAuto)sim.feedValve=clamp(sim.feedValve+0.05,0,1); break;
+    case 'feed-minus': if(!sim.feedAuto)sim.feedValve=clamp(sim.feedValve-0.05,0,1); break;
+    case 'az5': if(coverOpen||style!=='c'||true){sim.az5()} break;
+    case 'az-cover': coverOpen=!coverOpen; el.textContent=coverOpen?'カバー 閉':'カバー 開'; break;
+    case 'az-reset': sim.resetAZ(); break;
+    case 'tg-trip': sim.tripTurbine(); break;
+    case 'tg-reset': sim.turbineTripped=false; sim._event&&sim._event('TG_RESET','TG復帰'); break;
+    case 'msiv-close': if(msivOpen){msivOpen=false;savedValve=s.turbineValve;sim.setTurbineValve(0)} break;
+    case 'msiv-open': if(!msivOpen){msivOpen=true;sim.setTurbineValve(savedValve)} break;
+    case 'tv-plus': sim.setTurbineValve(s.turbineValve+0.05); if(!msivOpen){savedValve=sim.turbineValve} break;
+    case 'tv-minus': sim.setTurbineValve(Math.max(0,s.turbineValve-0.05)); if(!msivOpen){savedValve=sim.turbineValve} break;
+    case 'demand-500': case 'demand-750': case 'demand-1000': demandMW=+act.split('-')[1]; sim.setGridDemandMW(demandMW); break;
+    case 'ack': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); break;
+    case 'ack-all': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); break;
+    case 'alm-test': break;
+    case 'buzzer': buzzerOff=!buzzerOff; break;
+    case 'ecc-toggle': eccIn=!eccIn; el.textContent=eccIn?'IN':'OUT'; break;
+    case 'scram-toggle': scramEn=!scramEn; el.textContent=scramEn?'EN':'DIS'; break;
+  }
+  var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
+  $$('.rodAutoBtn').forEach(function(b){b.textContent=rodAuto?(b.closest('#main-b')?'AUTO: ON':'AUTO'):'AUTO: OFF'; if(b.closest('#main-e'))b.textContent=rodAuto?'AUTO':'AUTO'; b.classList.toggle('on',rodAuto)});
+  $$('.feedAutoBtn').forEach(function(b){b.classList.toggle('on',sim.feedAuto)}); $$('.feedManBtn').forEach(function(b){b.classList.toggle('on',!sim.feedAuto)});
+  $$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});
+  var ra=$('#rodAutoBtnC'),rm=$('#rodManBtnC'); if(ra){ra.classList.toggle('on',rodAuto);rm.classList.toggle('on',!rodAuto)}
+  var fa=$('#feedAutoBtnC'),fm=$('#feedManBtnC'); if(fa){fa.classList.toggle('on',sim.feedAuto);fm.classList.toggle('on',!sim.feedAuto)}
+  $$('.grpBtn').forEach(function(b){b.classList.toggle('on',(rodGroup==='ALL'&&b.dataset.act==='rod-grp-all')||(rodGroup==='A'&&b.dataset.act==='rod-grp-a')||(rodGroup==='B'&&b.dataset.act==='rod-grp-b'))});
+  if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'act',act:act});
+  render();
+}
+document.addEventListener('click',function(e){
+  var t=e.target;
+  var pb=t.closest('[data-pump]'); if(pb){var i=+pb.dataset.pump;pumps[i]=pb.dataset.pumact==='on'?1:0;syncPumps();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'pump',idx:i,on:pumps[i]===1});render();return}
+  var ab=t.closest('[data-act]'); if(ab&&!ab.disabled){doAct(ab.dataset.act,ab);return}
+  var ao=t.closest('[data-ackone]'); if(ao){acked[ao.dataset.ackone]=1;if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ack',id:ao.dataset.ackone});render();return}
+  var vb=t.closest('#tabs [data-view]'); if(vb){setView(vb.dataset.view);return}
+  var sc=t.closest('[data-scale]'); if(sc){timeScale=parseFloat(sc.dataset.scale);$$('#tabs [data-scale]').forEach(function(b){b.classList.toggle('sel',b===sc)});if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'scale',value:timeScale});return}
+  var eq=t.closest('[data-eq]'); if(eq){openFP(eq.dataset.eq);return}
+  var sb2=t.closest('[data-style-btn]'); if(sb2){setStyle(sb2.dataset.styleBtn);return}
+  var ic=t.closest('[data-ic]'); if(ic){sim=PowerPlantSim.createSimulator('rbmk1000',ic.dataset.ic);pumps=ic.dataset.ic==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1];syncPumps();sim.setGridDemandMW(demandMW);hist=[];almLog=[];acked={};mpAckedBy={};if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:ic.dataset.ic});render();return}
+});
+$('#gearBtn').addEventListener('click',function(){$('#settings').classList.add('act')});
+$('#setClose').addEventListener('click',function(){$('#settings').classList.remove('act')});
+$('#setGoDiagram').addEventListener('click',function(){$('#settings').classList.remove('act');setView('diagram')});
+/* プラント選択: RBMK 以外は power-sim/<plant>/ の各プラント盤面へ移る（言語設定 pps-lang は共通） */
+document.querySelectorAll('[data-plant]').forEach(function(b){b.addEventListener('click',function(){var p=b.getAttribute('data-plant');if(p!=='rbmk')location.href=p+'/';})});
+$('#fpClose').addEventListener('click',function(){$('#fpPanel').classList.remove('act')});
+$('#rodSliderE').addEventListener('input',function(e){sim.commandRods(1-(+e.target.value)/100);rodAuto=false});
+
+// ---------- faceplate (diagram) ----------
+var FPDEF={
+  core:{t:'R-401 CORE',rows:function(s){return [['NI-401',fmt(s.thermalMW)+' MWt'],['ORM',s.ormRods.toFixed(1)+' 本'],['TI-401',fmt(s.fuelTempC)+' °C'],['RHO',sgn(s.reactivity.totalPcm)+' pcm']]},acts:[['rod-out','PULL'],['rod-in','INSERT'],['az5','AZ-5']]},
+  drum:{t:'DS DRUM SEPARATOR',rows:function(s){return [['PIC-201',s.drumPressureMPa.toFixed(2)+' MPa'],['LIC',BINDS.levelMM(s)+' mm'],['STEAM',fmt(s.thermalFrac*892)+' kg/s']]},acts:[['tv-plus','TV ＋'],['tv-minus','TV －']]},
+  tg:{t:'TG-1 TURBINE',rows:function(s){return [['VALVE',fmt(s.turbineValve*100)+' %'],['SPEED','3,000 rpm'],['GEN',fmt(s.electricMW)+' MWe']]},acts:[['tv-plus','VALVE ＋'],['tv-minus','VALVE －'],['tg-trip','TRIP'],['tg-reset','RESET']]},
+  gen:{t:'GEN-1',rows:function(s){return [['JI-501',fmt(s.electricMW)+' MWe'],['DEMAND',fmt(demandMW)+' MWe']]},acts:[['demand-500','500'],['demand-750','750'],['demand-1000','1000']]},
+  cond:{t:'CND-1 CONDENSER',rows:function(){return [['PI-701','5.0 kPa'],['TEMP','32 °C']]},acts:[]},
+  feed:{t:'FWP FEEDWATER',rows:function(s){return [['FI-210',fmt(s.feedFlowFrac*892)+' kg/s'],['MV',fmt(s.feedFlowFrac*100)+' %'],['MODE',sim.feedAuto?'AUT':'MAN']]},acts:[['feed-auto','AUT'],['feed-man','MAN'],['feed-minus','－'],['feed-plus','＋']]},
+  eccs:{t:'ECCS-601',rows:function(){return [['STATE',eccIn?'IN':'OUT'],['ACCUM','READY']]},acts:[['ecc-toggle','IN / OUT']]}
+};
+function openFP(eq){
+  var def,pumpIdx=null;
+  if(eq.indexOf('pump')===0){pumpIdx=+eq.slice(4);def={t:'MCP-'+(pumpIdx+1),rows:function(s){return [['STATE',pumps[pumpIdx]?'RUN':'STOP'],['FLOW',pumps[pumpIdx]?fmt(s.flowFrac*16.7)+' %':'0 %'],['LOOP',pumpIdx<4?'1':'2']]},acts:[['__pon','START'],['__poff','STOP']]}}
+  else def=FPDEF[eq]; if(!def)return;
+  var s=sim.getState();
+  $('#fpTitle').textContent=def.t;
+  $('#fpBody').innerHTML=def.rows(s).map(function(r){return '<div class="kv"><span class="lab">'+r[0]+'</span><span class="dig">'+r[1]+'</span></div>'}).join('')
+    +(def.acts.length?'<div class="brow">'+def.acts.map(function(a){return '<button data-fpact="'+a[0]+'">'+a[1]+'</button>'}).join('')+'</div>':'');
+  $$('#fpBody [data-fpact]').forEach(function(b){b.addEventListener('click',function(){
+    var a=b.dataset.fpact;
+    if(a==='__pon'){pumps[pumpIdx]=1;syncPumps()} else if(a==='__poff'){pumps[pumpIdx]=0;syncPumps()}
+    else doAct(a,b);
+    openFP(eq);
+  })});
+  $('#fpPanel').classList.add('act');
+}
+
+// ---------- view / style ----------
+var STYLEMETA={c:{title:'БЩУ-4\u00A0 RBMK-1000',sub:'11-01',main:'主盤面',diagram:'系統図',aux:'記録・警報'},
+  b:{title:'RBMK-1000\u00A0 UNIT 4',sub:'SIM',main:'OVERVIEW',diagram:'SCHEMATIC',aux:'REACTOR'},
+  e:{title:'HIS-01\u00A0 RBMK-1000\u00A0 UNIT-4',sub:'HIS-01',main:'OVR-401',diagram:'GR-401',aux:'TR / ALM'}};
+function applyView(){
+  $$('.view').forEach(function(v){v.classList.remove('act')});
+  var id=view==='main'?('main-'+style):(view==='diagram'?'view-diagram':(view==='trouble'?'view-trouble':'aux-'+style));
+  var el=document.getElementById(id); if(el)el.classList.add('act');
+  $$('#tabs [data-view]').forEach(function(b){b.classList.toggle('sel',b.dataset.view===view)});
+  render();
+}
+function setView(v){view=v;applyView()}
+function setStyle(s2){
+  style=s2; document.body.dataset.style=s2;
+  try{localStorage.setItem('pps-unified-style',s2)}catch(e){}
+  var m=STYLEMETA[s2]; $('#hdrTitle').innerHTML=m.title; $('#hdrSub').textContent=m.sub;
+  $('#tabMain').textContent=m.main; $('#tabDiagram').textContent=m.diagram; $('#tabAux').textContent=m.aux;
+  $$('[data-style-btn]').forEach(function(b){b.classList.toggle('sel',b.dataset.styleBtn===s2)});
+  applyView();
+}
+setStyle(style); setView(view);
+$$('#tabs [data-scale]').forEach(function(b){b.classList.toggle('sel',parseFloat(b.dataset.scale)===timeScale)});
+
+// ---------- main loop ----------
+if(params.simsec){var remain=+params.simsec;while(remain>0){var chunk=Math.min(remain,5);sim.step(chunk/timeScale,timeScale);var st0=sim.getState();hist.push({t:st0.t,power:st0.powerFrac,press:st0.drumPressureMPa,xe:st0.xenon});remain-=chunk}}
+if(params.pump){params.pump.split(',').forEach(function(p){var kv=p.split(':');pumps[+kv[0]]=+kv[1]});syncPumps()}
+if(params.rod){sim.commandRods(parseFloat(params.rod));sim.step(2,timeScale)}
+var lastTs=performance.now(),histAcc=0;
+function loop(ts){
+  var dt=Math.min(0.12,(ts-lastTs)/1000); lastTs=ts;
+  if(timeScale>0){
+    sim.step(dt,timeScale);
+    if(window.TroubleUI)TroubleUI._tick(sim,dt*timeScale);
+    if(rodAuto&&!sim.azActive){var s=sim.getState();var target=demandMW/1000;var err=s.powerFrac-target;sim.commandRods(clamp(s.rodInsertion+err*0.10*dt*timeScale,-0,1))}
+    histAcc+=dt*timeScale;
+    if(histAcc>2){histAcc=0;var st=sim.getState();hist.push({t:st.t,power:st.powerFrac,press:st.drumPressureMPa,xe:st.xenon});if(hist.length>600)hist.shift()}
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+render();
+requestAnimationFrame(loop);
+
+// ---------- multiplayer hooks (PPSHooks) ----------
+var mpAckedBy={}, mpGuest=false, mpFakeSim=null;
+function mpSyncToggleLabels(){
+  var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
+  var eb=$('#eccBtnB'); if(eb)eb.textContent=eccIn?'IN':'OUT';
+  var sb2=$('#scramBtnB'); if(sb2)sb2.textContent=scramEn?'EN':'DIS';
+  var cv=$('#azCoverBtn'); if(cv)cv.textContent=coverOpen?'カバー 閉':'カバー 開';
+  $$('.feedAutoBtn').forEach(function(b){b.classList.toggle('on',sim.feedAuto)}); $$('.feedManBtn').forEach(function(b){b.classList.toggle('on',!sim.feedAuto)});
+  $$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});
+  var ra=$('#rodAutoBtnC'),rm=$('#rodManBtnC'); if(ra){ra.classList.toggle('on',rodAuto);rm.classList.toggle('on',!rodAuto)}
+  var fa=$('#feedAutoBtnC'),fm=$('#feedManBtnC'); if(fa){fa.classList.toggle('on',sim.feedAuto);fm.classList.toggle('on',!sim.feedAuto)}
+  $$('.grpBtn').forEach(function(b){b.classList.toggle('on',(rodGroup==='ALL'&&b.dataset.act==='rod-grp-all')||(rodGroup==='A'&&b.dataset.act==='rod-grp-a')||(rodGroup==='B'&&b.dataset.act==='rod-grp-b'))});
+  $$('#tabs [data-scale]').forEach(function(b){b.classList.toggle('sel',parseFloat(b.dataset.scale)===timeScale)});
+}
+function mpFake(){
+  if(mpFakeSim)return mpFakeSim;
+  var tmp=PowerPlantSim.createSimulator('rbmk1000','rated');
+  mpFakeSim={_state:tmp.getState(),events:[],feedAuto:true,feedValve:1,azActive:false,turbineTripped:false,
+    getState:function(){return this._state},step:function(){return this._state},
+    commandRods:function(){},moveRods:function(){},setPumpsRunning:function(){},setTurbineValve:function(){},setGridDemandMW:function(){},setFeedAuto:function(){},az5:function(){},resetAZ:function(){},tripTurbine:function(){},_event:function(){}};
+  return mpFakeSim;
+}
+window.PPSHooks={
+  getSnapshot:function(){return {state:sim.getState(),ui:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,msivOpen:msivOpen,eccIn:eccIn,scramEn:scramEn,coverOpen:coverOpen,demandMW:demandMW,timeScale:timeScale,feedAuto:!!sim.feedAuto,feedValve:sim.feedValve,azActive:!!sim.azActive,turbineTripped:!!sim.turbineTripped},events:(sim.events||[]).slice(-12),almLog:almLog.slice(-14),acked:Object.assign({},acked),ackedBy:JSON.parse(JSON.stringify(mpAckedBy))}},
+  applySnapshot:function(snap){
+    if(!snap||!snap.state)return;
+    var ui=snap.ui||{};
+    pumps=(ui.pumps||pumps).slice(); rodAuto=!!ui.rodAuto; rodGroup=ui.rodGroup||'ALL'; msivOpen=ui.msivOpen!==false; eccIn=ui.eccIn!==false; scramEn=ui.scramEn!==false; coverOpen=!!ui.coverOpen;
+    demandMW=ui.demandMW||750; if(typeof ui.timeScale==='number')timeScale=ui.timeScale;
+    almLog=(snap.almLog||[]).slice(); acked=Object.assign({},snap.acked||{}); mpAckedBy=JSON.parse(JSON.stringify(snap.ackedBy||{}));
+    if(mpGuest){var f=mpFake(); f._state=snap.state; f.events=(snap.events||[]).slice(); f.feedAuto=!!ui.feedAuto; f.feedValve=(typeof ui.feedValve==='number')?ui.feedValve:1; f.azActive=!!ui.azActive; f.turbineTripped=!!ui.turbineTripped;}
+    mpSyncToggleLabels(); render();
+  },
+  execCommand:function(cmd,meta){
+    if(!cmd)return null; var name=(meta&&meta.name)||'ゲスト'; var desc=null;
+    window.__PPS_SUPPRESS_LOG=true;
+    try{
+      if(cmd.kind==='act'){
+        if(cmd.act==='ack'||cmd.act==='ack-all'){alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});desc='ackall';}
+        else{doAct(cmd.act,document.createElement('button'));desc='act';}
+      }else if(cmd.kind==='pump'){pumps[cmd.idx]=cmd.on?1:0;syncPumps();desc='pump';}
+      else if(cmd.kind==='scale'){timeScale=cmd.value;desc='scale';}
+      else if(cmd.kind==='ic'){sim=PowerPlantSim.createSimulator('rbmk1000',cmd.ic);pumps=cmd.ic==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1];syncPumps();sim.setGridDemandMW(demandMW);hist=[];almLog=[];acked={};mpAckedBy={};desc='ic';}
+      else if(cmd.kind==='slider'){sim.commandRods(1-(+cmd.value)/100);rodAuto=false;desc='slider';}
+      else if(cmd.kind==='ack'){acked[cmd.id]=1;mpAckedBy[cmd.id]={name:name,t:sim.getState().t};desc='ack';}
+      else if(cmd.kind==='ackall'){alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});desc='ackall';}
+      mpSyncToggleLabels(); render();
+    }catch(e){}
+    window.__PPS_SUPPRESS_LOG=false;
+    return desc;
+  },
+  noteAck:function(id,name){acked[id]=1;mpAckedBy[id]={name:name,t:sim.getState().t};render();},
+  noteAckAll:function(name){alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});render();},
+  setGuestMode:function(on){
+    mpGuest=!!on;
+    if(on){sim=mpFake();}
+    else{sim=PowerPlantSim.createSimulator('rbmk1000','rated');pumps=[1,1,1,1,1,1,0,0];syncPumps();sim.setGridDemandMW(demandMW);hist=[];almLog=[];acked={};mpAckedBy={};render();}
+  },
+  isGuest:function(){return mpGuest}
+};
+})();
+

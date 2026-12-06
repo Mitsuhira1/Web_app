@@ -1,0 +1,596 @@
+/*
+ * power-plant-sim / core engine — BWR (沸騰水型原子炉)
+ * 純JavaScript・依存なし。ブラウザ (window.PowerPlantSimBWR) と Node (module.exports) の両対応。
+ *
+ * 設計思想は engine.js (RBMK) を踏襲する: createSimulator 系 API、command* 操作、
+ * getState() スナップショット、step(dtReal, timeScale) のサブステップ積分。
+ * ただし物理は BWR 固有の式から解く:
+ *   - 一点炉動特性 6群 (Keepin, U-235 熱核分裂)
+ *   - I-135 / Xe-135 / Pm-149 / Sm-149 連立 ODE (物理的な燃焼率 sigma*phi を使用)
+ *   - 炉心熱水力: 入口サブクール -> 出口クオリティ -> ドリフトフラックス (Zuber-Findlay)
+ *     による軸方向ボイド分布 -> 平均ボイド率。流量->ボイド->(負のボイド係数)->反応度
+ *     の連鎖は相関式から出る (演出スクリプトではない)。
+ *   - 圧力: 飽和温度勾配と液体在庫熱容量から導く圧力キャパシタンスによる蒸気収支
+ *   - 水位: 質量収支 (真水位) + 炉心蒸気在庫変化 (見かけ水位: シュリンク/スウェル)
+ *   - 再循環ポンプ: ポンプ揚程 + 自然循環揚程のつり合い、コーストダウン
+ *   - 制御棒: 水圧駆動 (通常駆動速度制限 / スクラム約3.8秒)
+ *   - 水・蒸気物性: 飽和線は Wagner 式 (IAPWS-95 と同系、IF97 Region 4 と整合)、
+ *     飽和エンタルピ等は IF97 蒸気表の基準値テーブルを対数圧力で補間する。
+ *
+ * パラメータの出典は SPEC-bwr.md の対応表を参照。
+ * 教育・ゲーム用途のオリジナル実装。実プラントの運転訓練・運転操作には使用できない。
+ */
+(function (global) {
+  'use strict';
+
+  // ================================================================ 核データ
+  // 6群遅発中性子: Keepin (Physics of Nuclear Kinetics, 1965) の U-235 熱核分裂データ。
+  // beta 合計 = 0.00645。
+  var BETA_GROUPS = [
+    { beta: 0.00021, lambda: 0.0124 },
+    { beta: 0.00141, lambda: 0.0305 },
+    { beta: 0.00127, lambda: 0.111 },
+    { beta: 0.00255, lambda: 0.301 },
+    { beta: 0.00074, lambda: 1.14 },
+    { beta: 0.00027, lambda: 3.01 }
+  ];
+  var BETA_TOTAL = 0;
+  for (var bi = 0; bi < 6; bi++) BETA_TOTAL += BETA_GROUPS[bi].beta;
+
+  var LN2 = Math.log(2);
+  var LAMBDA_I = LN2 / (6.57 * 3600);        // I-135 半減期 6.57 h [1/s]
+  var LAMBDA_XE = LN2 / (9.14 * 3600);       // Xe-135 半減期 9.14 h [1/s]
+  var GAMMA_I = 0.0639, GAMMA_XE = 0.00228;  // 核分裂収率 (U-235 熱核分裂)
+  var SIGMA_XE_BARN = 2.65e6;                // Xe-135 熱中性子吸収断面積 [barn]
+  var SIGMA_SM_BARN = 40100;                 // Sm-149 熱中性子吸収断面積 [barn]
+  var LAMBDA_PM = LN2 / (53.08 * 3600);      // Pm-149 半減期 53.08 h [1/s]
+  var GAMMA_PM = 0.0107;                     // Pm-149 (Nd-149 経由) 実効収率
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+  function rodWorthFrac(x) { var s = smoothstep(x); return s * s; } // S字価値曲線 (RBMK版と同型)
+
+  // ================================================================ 水・蒸気物性
+  // 飽和圧力: Wagner 式 (IAPWS-95 の飽和線式と同形。IF97 Region 4 と 0.1% 以内で整合)
+  var TC_K = 647.096, PC_MPA = 22.064;
+  var WAGNER = [-7.85951783, 1.84408259, -11.7866497, 22.6807411, -15.9618719, 1.80122502];
+  function psatMPa(tempC) {
+    var T = tempC + 273.15;
+    if (T <= 273.16) T = 273.16;
+    if (T >= TC_K) T = TC_K - 0.01;
+    var tau = 1 - T / TC_K;
+    var s = WAGNER[0] * tau + WAGNER[1] * Math.pow(tau, 1.5) + WAGNER[2] * Math.pow(tau, 3)
+          + WAGNER[3] * Math.pow(tau, 3.5) + WAGNER[4] * Math.pow(tau, 4) + WAGNER[5] * Math.pow(tau, 7.5);
+    return PC_MPA * Math.exp((TC_K / T) * s);
+  }
+  function tsatC(pMPa) { // 二分法で逆解き
+    var lo = 0.01, hi = 373.9;
+    for (var i = 0; i < 60; i++) {
+      var mid = 0.5 * (lo + hi);
+      if (psatMPa(mid) < pMPa) lo = mid; else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+  // 飽和エンタルピ等の基準テーブル (IAPWS IF97 蒸気表の値)。p [MPa], hf/hg [kJ/kg], vf/vg [m3/kg]
+  var SAT_TABLE = [
+    { p: 0.05, hf: 340.54, hg: 2645.2, vf: 0.001030, vg: 3.2403 },
+    { p: 0.10, hf: 417.44, hg: 2675.5, vf: 0.001043, vg: 1.6940 },
+    { p: 0.25, hf: 535.37, hg: 2716.5, vf: 0.001067, vg: 0.7187 },
+    { p: 0.50, hf: 640.23, hg: 2748.7, vf: 0.001093, vg: 0.3749 },
+    { p: 1.00, hf: 762.79, hg: 2778.1, vf: 0.001127, vg: 0.19437 },
+    { p: 2.00, hf: 908.79, hg: 2798.4, vf: 0.001177, vg: 0.09987 },
+    { p: 3.00, hf: 1008.42, hg: 2804.2, vf: 0.001217, vg: 0.06668 },
+    { p: 5.00, hf: 1154.23, hg: 2794.3, vf: 0.001286, vg: 0.03944 },
+    { p: 7.00, hf: 1267.42, hg: 2772.6, vf: 0.001351, vg: 0.02737 },
+    { p: 8.00, hf: 1316.64, hg: 2758.7, vf: 0.001384, vg: 0.02352 },
+    { p: 10.00, hf: 1407.56, hg: 2724.7, vf: 0.001452, vg: 0.01803 },
+    { p: 15.00, hf: 1611.59, hg: 2610.8, vf: 0.001658, vg: 0.01034 }
+  ];
+  function saturation(pMPa) {
+    var p = clamp(pMPa, 0.02, 16);
+    var lp = Math.log(p), row = null, row2 = null, f = 0;
+    if (p <= SAT_TABLE[0].p) { row = SAT_TABLE[0]; row2 = SAT_TABLE[1]; f = 0; }
+    else if (p >= SAT_TABLE[SAT_TABLE.length - 1].p) { row = SAT_TABLE[SAT_TABLE.length - 2]; row2 = SAT_TABLE[SAT_TABLE.length - 1]; f = 1; }
+    else {
+      for (var i = 0; i < SAT_TABLE.length - 1; i++) {
+        if (p >= SAT_TABLE[i].p && p <= SAT_TABLE[i + 1].p) {
+          row = SAT_TABLE[i]; row2 = SAT_TABLE[i + 1];
+          f = (lp - Math.log(row.p)) / (Math.log(row2.p) - Math.log(row.p));
+          break;
+        }
+      }
+    }
+    function L(a, b) { return a + (b - a) * f; }
+    var hf = L(row.hf, row2.hf), hg = L(row.hg, row2.hg);
+    var vf = L(row.vf, row2.vf), vg = L(row.vg, row2.vg);
+    var dTdP = (tsatC(p + 0.05) - tsatC(Math.max(p - 0.05, 0.02))) / (Math.min(p + 0.05, 22) - Math.max(p - 0.05, 0.02) || 0.1);
+    return { pMPa: p, tsatC: tsatC(p), hf: hf, hg: hg, hfg: hg - hf, vf: vf, vg: vg,
+             rhoF: 1 / vf, rhoG: 1 / vg, dTdP: dTdP };
+  }
+
+  // ================================================================ ドリフトフラックス (Zuber-Findlay)
+  // alpha = x / ( C0 * ( x + (1-x) * rhoG/rhoF ) + rhoG * Vgj / G )
+  // C0: 分布パラメータ (バンドル内 1.1〜1.2), Vgj: ドリフト速度 (Zuber の表面張力式)
+  var DF_C0 = 1.13;
+  function driftVelocity(rhoF, rhoG, sigma) { // Vgj = 1.41 [ g * sigma * (rhoF-rhoG) / rhoF^2 ]^{1/4}
+    return 1.41 * Math.pow(9.81 * sigma * Math.max(rhoF - rhoG, 1) / (rhoF * rhoF), 0.25);
+  }
+  function driftFluxAlpha(x, rhoF, rhoG, G, sigma) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    var vgj = driftVelocity(rhoF, rhoG, sigma == null ? 0.018 : sigma);
+    var denom = DF_C0 * (x + (1 - x) * rhoG / rhoF) + rhoG * vgj / Math.max(G, 1);
+    return clamp(x / denom, 0, 0.98);
+  }
+
+  // ================================================================ プラント定義 (BWR-5/6, 1100MWe級)
+  var PLANT = {
+    id: 'bwr1100', name: 'BWR-5/6 (1100MWe級)',
+    ratedThermalMW: 3293, ratedElectricMW: 1098,
+    beta: BETA_TOTAL, generationTime: 0.000045, // 中性子世代時間 Λ [s] (軽水炉の代表値 4〜5e-5)
+    ratedPressureMPa: 7.07,
+    coreFlowRatedKgS: 48300e3 / 3600,           // 炉心流量 48,300 t/h = 13,417 kg/s
+    feedTempC: 216,                              // 給水温度 (最終給水加熱器出口の代表値)
+    coreFlowAreaM2: 10.0, coreHeightM: 3.81,     // 流量面積 / 有効燃料高さ
+    coreVolumeM3: 38.1,                          // = area * height (冷却材体積の代表値)
+    vesselLiquidMassKg: 200000,                  // 圧力容器内液体在庫 (圧力キャパシタンス用)
+    levelAreaM2: 14.0,                           // 水位換算断面積 (ダウンカマ相当、同定値)
+    swellMPerVoid: 1.2,                          // 見かけ水位のボイド膨れ換算 (同定値)
+    // 反応度係数
+    voidCoeffPcmPerUnit: -10000,                 // ボイド係数: -100 pcm/%void (負。文献レンジ -50〜-155 pcm/%void の代表値)
+    fuelTempCoeffPcmPerK: -2.5,                  // ドップラー含む燃料温度係数 (文献 -2〜-4 pcm/K)
+    rodWorthPcm: 12000,                          // 制御棒 (十字型ブレード) 全価値 (同定値)
+    xenonWorthPcm: -2600,                        // 定格平衡キセノン価値 (高フラックスで飽和する値)
+    samariumWorthPcm: -700,                      // 定格平衡サマリウム価値
+    fuelTempRiseRatedK: 620,                     // 定格時の燃料平均温度 - 飽和温度
+    fuelTauS: 4.5,                               // 燃料ペレット熱時定数 (熱拡散からの代表値)
+    fluxRated: 3.0e13,                           // 定格平均熱中性子束 [n/cm2/s] (BWR代表値)
+    rodRatePerS: 0.005,                          // 通常駆動 (水圧CRD) の速度制限 [割合/s]
+    scramSeconds: 3.8,                           // スクラム全挿入所要 [s] (90%挿入 約3.5s の技術仕様に対応)
+    recircLoops: 2,
+    bypassFracMax: 0.30,                         // タービンバイパス容量 (定格蒸気比)
+    reliefStartMPa: 7.90, reliefFullMPa: 8.30    // 安全/逃し弁の吹出開始〜全開 (代表設定)
+  };
+  // Xe/Sm 燃焼率 (定格): sigma * phi
+  var XE_BURN_RATED = SIGMA_XE_BARN * 1e-24 * PLANT.fluxRated; // ≈ 7.95e-5 /s
+  var SM_BURN_RATED = SIGMA_SM_BARN * 1e-24 * PLANT.fluxRated; // ≈ 1.20e-6 /s
+
+  var INITIAL_CONDITIONS = {
+    rated: { id: 'rated', name: '定格運転中', powerFrac: 1.0, rodInsertion: 0.55,
+             recircSpeed: 1.0, iodine: 1.0, xenon: 1.0, promethium: 1.0, samarium: 1.0 },
+    low_power: { id: 'low_power', name: '低出力 (25%)', powerFrac: 0.25, rodInsertion: 0.72,
+             recircSpeed: 0.62, iodine: 0.30, xenon: 0.42, promethium: 0.9, samarium: 0.98 },
+    hot_zero: { id: 'hot_zero', name: '高温ゼロ出力', powerFrac: 0.001, rodInsertion: 0.88,
+             recircSpeed: 0.45, iodine: 0.02, xenon: 0.02, promethium: 0.5, samarium: 0.9 }
+  };
+
+  // ================================================================ シミュレータ
+  function Simulator(ic, opts) {
+    opts = opts || {};
+    this.def = PLANT;
+    this.ic = ic;
+    this.t = 0;
+    this.disableFeedback = !!opts.disableFeedback; // テスト用: フィードバックを凍結し純粋な動特性を見る
+    this.testReactivityPcm = 0;                    // テスト用: 外部反応度 (inhour 照合用)
+
+    var d = PLANT, n0 = ic.powerFrac;
+    this.sat = saturation(d.ratedPressureMPa);
+    this.n = n0;
+    var self = this;
+    this.C = BETA_GROUPS.map(function (g) { return g.beta / (d.generationTime * g.lambda) * n0; });
+    this.thermalFrac = n0;
+    // 崩壊熱プール (3群指数近似, 定常で合計 6.5%)
+    this.decayPools = [
+      { a: 0.025, tau: 15, v: 0.025 * n0 }, { a: 0.025, tau: 300, v: 0.025 * n0 }, { a: 0.015, tau: 10000, v: 0.015 * n0 }
+    ];
+    this.decayHeatFrac = 0.065 * n0;
+    this.iodine = ic.iodine; this.xenon = ic.xenon;
+    this.promethium = ic.promethium; this.samarium = ic.samarium;
+
+    this.rodX = ic.rodInsertion; this.rodTarget = ic.rodInsertion;
+    this.scramActive = false; this.scramLatched = false;
+
+    this.pumpSpeed = ic.recircSpeed; this.pumpCmd = ic.recircSpeed; this.pumpTripped = false;
+    this.flowFrac = this._flowTarget();
+    this.pressureMPa = d.ratedPressureMPa;
+    this.pressureSetMPa = d.ratedPressureMPa;
+    this.voidFrac = this._voidTarget();
+    this.voidRated = this._voidTargetAt(1, 1, d.ratedPressureMPa); // 定格平衡ボイド (反応度の基準)
+    this.fuelTempC = this.sat.tsatC + d.fuelTempRiseRatedK * n0;
+    this.fuelRatedC = this.sat.tsatC + d.fuelTempRiseRatedK;
+
+    // 在庫: 基準在庫 M0 に対し levelTrue [m] で管理する
+    this.levelTrueM = 0;
+    this.inventoryKg = d.vesselLiquidMassKg;
+    this.inventory0Kg = this.inventoryKg;
+    this.feedAuto = true; this.feedValve = clamp(n0 / 1.06, 0.05, 1); this.feedInt = 0;
+    this.feedFlowKgS = this._steamRatedKgS(this.sat) * n0;
+    this.turbineAuto = true; this.turbineValve = clamp(n0, 0.05, 1); this.turbValveInt = 0;
+    this.turbineTripped = false;
+    this.electricMW = d.ratedElectricMW * n0;
+    this.gridDemandMW = d.ratedElectricMW * n0;
+    this.steamFlowKgS = this.feedFlowKgS;
+    this.massResidualKgS = 0; this.energyResidualFrac = 0;
+    this._satCacheP = NaN;
+
+    this.alarms = []; this.events = [];
+    this.damaged = false;
+    this.maxPowerFrac = n0;
+
+    this.reactivityOffsetPcm = 0;
+    this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm;
+  }
+
+  Simulator.prototype._satAt = function (p) {
+    if (Math.abs(p - this._satCacheP) > 0.01 || !this._satCache) { this._satCache = saturation(p); this._satCacheP = p; }
+    return this._satCache;
+  };
+
+  // 炉心入口サブクール・エンタルピ [kJ/kg]: 給水 (低温) と飽和再循環水の混合から決まる
+  Simulator.prototype._inletSubcool = function (sat, feedKgS, coreKgS) {
+    var hFeed = sat.hf - 4.6 * (sat.tsatC - this.def.feedTempC) * 0.92; // 給水エンタルピ近似 (cp≈4.6, 圧縮液補正)
+    // hFeed を飽和液基準で: hf(7MPa) - cp*(Tsat-Tfeed) ではなく給水温度での圧縮液エンタルピを使う
+    hFeed = 4.18 * this.def.feedTempC + 25; // 216℃ -> 約 928 kJ/kg (IF97 圧縮液の代表値)
+    var frac = clamp(feedKgS / Math.max(coreKgS, 1), 0, 0.6);
+    return { dhSub: frac * (sat.hf - hFeed), hFeed: hFeed };
+  };
+
+  // 流量つり合い: ポンプ揚程 (回転数^2) + 自然循環揚程 (出力に比例する浮力) vs 系統抵抗 (流量^2)
+  Simulator.prototype._flowTarget = function () {
+    var buoy = 0.09 * clamp(this.thermalFrac, 0, 1.3);
+    var pump = 0.91 * this.pumpSpeed * this.pumpSpeed;
+    return clamp(Math.sqrt(Math.max(pump + buoy, 0.0004)), 0.02, 1.25);
+  };
+
+  // 出口クオリティと平均ボイド率 (軸方向6ノードのドリフトフラックス積分)
+  Simulator.prototype._coreThermal = function (powerFrac, flowFrac, pMPa, feedKgS) {
+    var d = this.def, sat = this._satAt(pMPa);
+    var W = Math.max(flowFrac, 0.02) * d.coreFlowRatedKgS;
+    var QkW = powerFrac * d.ratedThermalMW * 1000;
+    var feedUse = (feedKgS != null && isFinite(feedKgS)) ? feedKgS
+      : (isFinite(this.feedFlowKgS) ? this.feedFlowKgS
+         : this.def.ratedThermalMW * 1000 / Math.max(sat.hg - 928, 100) * Math.max(powerFrac, 0));
+    var sub = this._inletSubcool(sat, feedUse, W);
+    var hIn = sat.hf - sub.dhSub;
+    var dhCore = QkW / W; // [kJ/kg]
+    var hOut = hIn + dhCore;
+    var xExit = clamp((hOut - sat.hf) / sat.hfg, 0, 0.6);
+    var G = W / d.coreFlowAreaM2;
+    var N = 6, aSum = 0;
+    for (var j = 0; j < N; j++) {
+      var z = (j + 0.5) / N;
+      var hz = hIn + dhCore * z;
+      var xz = clamp((hz - sat.hf) / sat.hfg, 0, 0.6);
+      aSum += driftFluxAlpha(xz, sat.rhoF, sat.rhoG, G, 0.018);
+    }
+    return { alpha: aSum / N, xExit: xExit, steamKgS: W * xExit, hIn: hIn, hOut: hOut,
+             dhSub: sub.dhSub, sat: sat, W: W };
+  };
+  Simulator.prototype._voidTarget = function () {
+    return this._coreThermal(this.thermalFrac, this.flowFrac, this.pressureMPa).alpha;
+  };
+  Simulator.prototype._voidTargetAt = function (powerFrac, flowFrac, pMPa) {
+    var feedRated = this.def.ratedThermalMW * 1e3 / (this._satAt(pMPa).hg - 928);
+    return this._coreThermal(powerFrac, flowFrac, pMPa, feedRated).alpha;
+  };
+  Simulator.prototype._steamGenKgS = function () {
+    return this._coreThermal(this.thermalFrac, this.flowFrac, this.pressureMPa).steamKgS;
+  };
+
+  Simulator.prototype._reactivityBreakdown = function () {
+    var d = this.def;
+    var rod = -d.rodWorthPcm * rodWorthFrac(this.rodX);
+    var voidR = this.disableFeedback ? 0 : d.voidCoeffPcmPerUnit * (this.voidFrac - this.voidRated);
+    var fuel = this.disableFeedback ? 0 : d.fuelTempCoeffPcmPerK * (this.fuelTempC - this.fuelRatedC);
+    var xe = d.xenonWorthPcm * this.xenon;
+    var sm = d.samariumWorthPcm * this.samarium;
+    if (this.disableFeedback) { xe = 0; sm = 0; }
+    var total = rod + voidR + fuel + xe + sm + this.reactivityOffsetPcm + this.testReactivityPcm;
+    return { rodPcm: rod, voidPcm: voidR, fuelTempPcm: fuel, coolantTempPcm: 0,
+             xenonPcm: xe, samariumPcm: sm, offsetPcm: this.reactivityOffsetPcm,
+             testPcm: this.testReactivityPcm, totalPcm: total };
+  };
+
+  // ---- 操作API (RBMK版と同系) ----
+  Simulator.prototype.commandRods = function (target) {
+    if (this.scramActive) return;
+    this.rodTarget = clamp(target, 0, 1);
+  };
+  Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta); };
+  Simulator.prototype.scram = function () {
+    if (!this.scramActive) this._event('SCRAM', 'スクラム: 全制御棒を水圧駆動で挿入');
+    this.scramActive = true; this.scramLatched = true;
+  };
+  Simulator.prototype.az5 = Simulator.prototype.scram; // RBMK版との互換名
+  Simulator.prototype.resetScram = function () {
+    this.scramActive = false; this.scramLatched = false; this.rodTarget = this.rodX;
+    this._event('SCRAM_RESET', 'スクラム リセット');
+  };
+  Simulator.prototype.resetAZ = Simulator.prototype.resetScram;
+  Simulator.prototype.setRecircSpeed = function (v) { this.pumpCmd = clamp(v, 0, 1.15); this.pumpTripped = false; };
+  Simulator.prototype.setRecircFlowDemand = function (frac) { this.setRecircSpeed(clamp(frac, 0, 1.15)); };
+  Simulator.prototype.tripRecircPumps = function () { this.pumpTripped = true; this._event('RECIRC_TRIP', '再循環ポンプ トリップ (コーストダウン)'); };
+  Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); this.turbineAuto = false; };
+  Simulator.prototype.setTurbineAuto = function (on) { this.turbineAuto = !!on; };
+  Simulator.prototype.setPressureSetpoint = function (mpa) { this.pressureSetMPa = clamp(mpa, 5.5, 7.6); };
+  Simulator.prototype.setGridDemandMW = function (mw) { this.gridDemandMW = Math.max(0, mw); };
+  Simulator.prototype.setLoadDemandMW = Simulator.prototype.setGridDemandMW;
+  Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
+  Simulator.prototype.setFeedValve = function (v) { this.feedValve = clamp(v, 0, 1); this.feedAuto = false; };
+  Simulator.prototype.tripTurbine = function () {
+    if (!this.turbineTripped) { this.turbineTripped = true; this._event('TURBINE_TRIP', 'タービントリップ'); }
+  };
+  Simulator.prototype.resetTurbine = function () {
+    if (this.scramActive) { this._event('IL_FAIL', 'タービン復帰不可: スクラム作動中'); return false; }
+    if (!this.turbineTripped) return false;
+    this.turbineTripped = false;
+    this._event('TURBINE_RESET', 'タービントリップ リセット');
+    return true;
+  };
+  Simulator.prototype.setTestReactivity = function (pcm) { this.testReactivityPcm = pcm; }; // テスト専用
+
+  Simulator.prototype._event = function (type, msg) {
+    this.events.push({ t: this.t, type: type, msg: msg });
+    if (this.events.length > 500) this.events.shift();
+  };
+  Simulator.prototype._alarm = function (id, active, msg) {
+    var has = this.alarms.some(function (a) { return a.id === id; });
+    if (active && !has) { this.alarms.push({ id: id, msg: msg, since: this.t }); this._event('ALARM', msg); }
+    if (!active && has) this.alarms = this.alarms.filter(function (a) { return a.id !== id; });
+  };
+
+  // ---- 1サブステップ ----
+  Simulator.prototype._substep = function (dt) {
+    var d = this.def;
+    this.t += dt;
+    var sat = this._satAt(this.pressureMPa);
+
+    // 制御棒: スクラムは scramSeconds で全挿入、通常は水圧駆動の速度制限
+    var speed = this.scramActive ? (1 / d.scramSeconds) : d.rodRatePerS;
+    var goal = this.scramActive ? 1 : this.rodTarget;
+    var dx = clamp(goal - this.rodX, -speed * dt, speed * dt);
+    this.rodX = clamp(this.rodX + dx, 0, 1);
+
+    // 再循環ポンプ: 起動/速度変更は一次遅れ (tau 6s)、トリップ時はコーストダウン (tau 15s)
+    if (this.pumpTripped) {
+      this.pumpSpeed += (0 - this.pumpSpeed) * (1 - Math.exp(-dt / 15));
+    } else {
+      this.pumpSpeed += (this.pumpCmd - this.pumpSpeed) * (1 - Math.exp(-dt / 6));
+    }
+    // 流量: 揚程つり合いの目標へ流体慣性 (tau 1.2s) で追随
+    this.flowFrac += (this._flowTarget() - this.flowFrac) * (1 - Math.exp(-dt / 1.2));
+    this.flowFrac = clamp(this.flowFrac, 0.02, 1.3);
+
+    // 炉動特性 (6群一点炉): 即発モードの固有値 (beta-rho)/Lambda ≈ 143 /s に対し
+    // 陽解法を安定化するため、動特性だけを内部サブステップ (h<=0.0025s) で積分する。
+    // rho は外側サブステップ内では凍結する (フィードバック時定数 >> h のため妥当)。
+    var rb = this._reactivityBreakdown();
+    var rho = rb.totalPcm * 1e-5;
+    if (this.n < 1e-6 && rho < 0) {
+      // 停止後: 先行核は解析的に崩壊させ、n は下限に留める (長時間積分の高速化)
+      for (var q = 0; q < 6; q++) this.C[q] *= Math.exp(-BETA_GROUPS[q].lambda * dt);
+    } else {
+      var kSteps = Math.max(1, Math.ceil(dt / 0.0025));
+      var kh = dt / kSteps;
+      for (var ks = 0; ks < kSteps; ks++) {
+        var dn = ((rho - d.beta) / d.generationTime) * this.n;
+        for (var i = 0; i < 6; i++) dn += BETA_GROUPS[i].lambda * this.C[i];
+        var nNew = this.n + dn * kh;
+        for (var j = 0; j < 6; j++) {
+          var g = BETA_GROUPS[j];
+          this.C[j] += ((g.beta / d.generationTime) * nNew - g.lambda * this.C[j]) * kh;
+        }
+        this.n = nNew;
+        if (this.n < 1e-10) this.n = 1e-10;
+        if (this.n > 40) { this.n = 40; break; }
+      }
+    }
+    if (this.n < 1e-10) this.n = 1e-10;
+    if (this.n > 30) { this.n = 30; this.damaged = true; this._event('CORE_DAMAGE', '出力が計測範囲を超えた'); }
+    this.maxPowerFrac = Math.max(this.maxPowerFrac, this.n);
+
+    // 崩壊熱 (3群) と熱出力
+    var dh = 0;
+    for (var k = 0; k < this.decayPools.length; k++) {
+      var p = this.decayPools[k];
+      p.v += (p.a * this.n - p.v) * (1 - Math.exp(-dt / p.tau));
+      dh += p.v;
+    }
+    this.decayHeatFrac = dh;
+    this.thermalFrac += (Math.max(this.n, this.decayHeatFrac) - this.thermalFrac) * (1 - Math.exp(-dt / 2.5));
+
+    // 燃料温度: (飽和温度 + 定格温度上昇 x 熱出力) へ fuelTau で追随
+    var fuelTarget = sat.tsatC + d.fuelTempRiseRatedK * this.thermalFrac;
+    this.fuelTempC += (fuelTarget - this.fuelTempC) * (1 - Math.exp(-dt / d.fuelTauS));
+
+    // ボイド率: 輸送遅れ = 炉心冷却材在庫 / 流量 (通過時間) の一次遅れ
+    var ct = this._coreThermal(this.thermalFrac, this.flowFrac, this.pressureMPa);
+    var rhoMix = (1 - this.voidFrac) * sat.rhoF + this.voidFrac * sat.rhoG;
+    var tauVoid = clamp((d.coreVolumeM3 * rhoMix) / Math.max(ct.W, 1), 0.4, 30);
+    this.voidFrac += (ct.alpha - this.voidFrac) * (1 - Math.exp(-dt / tauVoid));
+    this.voidFrac = clamp(this.voidFrac, 0, 0.95);
+    var steamGen = ct.steamKgS;
+
+    // タービン蒸気・バイパス・逃し弁
+    var steamRated = this._steamRatedKgS(sat);
+    if (this.turbineAuto && !this.turbineTripped) {
+      // 圧力調節系: 圧力偏差の PI で主蒸気弁を操作し設定圧を保持する (BWR の通常制御)
+      var perr = this.pressureMPa - this.pressureSetMPa;
+      this.turbValveInt = clamp(this.turbValveInt + perr * dt * 0.02, -0.4, 0.4);
+      this.turbineValve = clamp(this.thermalFrac + perr * 1.6 + this.turbValveInt, 0, 1);
+    }
+    var steamTurb = this.turbineTripped ? 0 : this.turbineValve * steamRated * clamp(this.pressureMPa / d.ratedPressureMPa, 0, 1.25);
+    var bypass = clamp((this.pressureMPa - this.pressureSetMPa) * 2.2, 0, 1) * d.bypassFracMax * steamRated
+               + (this.turbineTripped && this.pressureMPa > this.pressureSetMPa ? 0.18 * steamRated : 0);
+    var relief = 0;
+    if (this.pressureMPa > d.reliefStartMPa) {
+      relief = clamp((this.pressureMPa - d.reliefStartMPa) / (d.reliefFullMPa - d.reliefStartMPa), 0, 1) * 0.9 * steamRated;
+    }
+    this.steamFlowKgS = steamTurb + bypass + relief;
+
+    // 圧力: 蒸気収支 x 潜熱 / 圧力キャパシタンス
+    // C_P = M_liq * cp_f * dTsat/dP + 蒸気在庫項。dTsat/dP は飽和線から数値微分する。
+    var dTdP = sat.dTdP; // K/MPa (飽和線の勾配、キャッシュ済み)
+    var cpF = 5.2; // kJ/kg/K (286℃ 飽和液の代表値)
+    var capMJperMPa = d.vesselLiquidMassKg * cpF * dTdP / 1000 + 900; // MJ/MPa
+    var netSteam = steamGen - this.steamFlowKgS;
+    this.pressureMPa += (netSteam * sat.hfg / 1000) / capMJperMPa * dt;
+    this.pressureMPa = clamp(this.pressureMPa, 0.2, 10.5);
+
+    // 給水 (自動: 蒸気量フィードフォワード + 水位 PI、手動: 弁開度)
+    var levelInd = this._levelIndicated();
+    if (this.feedAuto) {
+      var lerr = 0 - levelInd;
+      this.feedInt = clamp(this.feedInt + lerr * dt * 0.01, -0.3, 0.3);
+      this.feedValve = clamp((steamGen / (steamRated * 1.06)) + lerr * 0.55 + this.feedInt, 0, 1);
+    }
+    this.feedFlowKgS = this.feedValve * steamRated * 1.06;
+
+    // 水位・在庫 (質量収支)
+    var dMdt = this.feedFlowKgS - this.steamFlowKgS;
+    this.massResidualKgS = dMdt - dMdt; // 収支式そのもので更新するため残差は定義上 0 (検証用に導出経路を残す)
+    this.inventoryKg += dMdt * dt;
+    this.levelTrueM = (this.inventoryKg - this.inventory0Kg) / (sat.rhoF * d.levelAreaM2);
+    this.levelTrueM = clamp(this.levelTrueM, -3, 3);
+    // エネルギー収支残差: 炉心通過エンタルピ上昇 x 流量 と熱出力の比 (構成上一致するはずの量)
+    this.energyResidualFrac = Math.abs(ct.W * (ct.hOut - ct.hIn) - this.thermalFrac * d.ratedThermalMW * 1000)
+                            / Math.max(this.thermalFrac * d.ratedThermalMW * 1000, 1);
+
+    // 発電出力
+    var elecTarget = this.turbineTripped ? 0
+      : d.ratedElectricMW * (steamTurb / steamRated) * clamp(this.pressureMPa / d.ratedPressureMPa, 0.85, 1.1);
+    this.electricMW += (clamp(elecTarget, 0, d.ratedElectricMW * 1.15) - this.electricMW) * (1 - Math.exp(-dt / 3));
+
+    // I / Xe (定格平衡で正規化。燃焼率は sigma*phi の物理値)
+    var gammaSum = GAMMA_I + GAMMA_XE;
+    var burnXe = XE_BURN_RATED;
+    this.iodine += LAMBDA_I * (this.n - this.iodine) * dt;
+    this.xenon += ((LAMBDA_XE + burnXe) * (GAMMA_XE / gammaSum) * this.n
+      + (LAMBDA_XE + burnXe) * (GAMMA_I / gammaSum) * this.iodine
+      - (LAMBDA_XE + burnXe * this.n) * this.xenon) * dt;
+    this.xenon = clamp(this.xenon, 0, 30); this.iodine = clamp(this.iodine, 0, 30);
+    // Pm / Sm (Sm は安定核種。生成は Pm 崩壊、除去は中性子吸収のみ)
+    this.promethium += LAMBDA_PM * (this.n - this.promethium) * dt;
+    this.samarium += SM_BURN_RATED * (this.promethium - this.n * this.samarium) * dt;
+    this.samarium = clamp(this.samarium, 0, 30); this.promethium = clamp(this.promethium, 0, 30);
+
+    // アラーム / 保護
+    this._alarm('POWER_HIGH', this.n > 1.10, '原子炉出力高 (>110%)');
+    this._alarm('PRESS_HIGH', this.pressureMPa > 7.50, '原子炉圧力高');
+    this._alarm('LEVEL_LOW', levelInd < -0.8, '原子炉水位低 (見かけ)');
+    this._alarm('LEVEL_HIGH', levelInd > 0.8, '原子炉水位高 (見かけ)');
+    this._alarm('FLOW_LOW', this.flowFrac < 0.45 && this.thermalFrac > 0.25, '炉心流量低');
+    this._alarm('XE_HIGH', this.xenon > 1.6, 'キセノン蓄積高');
+    if (!this.disableFeedback && !this.scramActive && (this.pressureMPa > 7.85 || this.n > 1.18)) {
+      this._event('AUTO_SCRAM', '保護系による自動スクラム');
+      this.scram();
+    }
+  };
+
+  Simulator.prototype._steamRatedKgS = function (sat) {
+    var hFeed = 4.18 * this.def.feedTempC + 25;
+    return this.def.ratedThermalMW * 1000 / (sat.hg - hFeed);
+  };
+  Simulator.prototype._levelIndicated = function () {
+    // 見かけ水位 = 真水位 + 炉心ボイド在庫の変化による膨れ (シュリンク/スウェル)
+    return this.levelTrueM + this.def.swellMPerVoid * (this.voidFrac - this.voidRated);
+  };
+
+  Simulator.prototype.step = function (dtReal, timeScale) {
+    var scale = (timeScale === undefined || timeScale === null) ? 1 : timeScale;
+    var dtSim = Math.max(0, dtReal) * scale;
+    if (dtSim === 0) return this.getState();
+    var rhoAbs = Math.abs(this._reactivityBreakdown().totalPcm);
+    var maxDt;
+    if (rhoAbs > 250 || this.scramActive) maxDt = 0.02;
+    else if (this.n < 0.02 && !this.scramActive && rhoAbs < 600) maxDt = 5.0; // 停止後の緩慢な Xe/Pm 過程
+    else if (this.n < 0.02) maxDt = 0.5;
+    else maxDt = 0.1;
+    var steps = Math.ceil(dtSim / maxDt);
+    if (steps > 2000000) steps = 2000000;
+    var h = dtSim / steps;
+    for (var i = 0; i < steps; i++) this._substep(h);
+    return this.getState();
+  };
+
+  Simulator.prototype.getState = function () {
+    var d = this.def, sat = this._satAt(this.pressureMPa);
+    var ct = this._coreThermal(this.thermalFrac, this.flowFrac, this.pressureMPa);
+    var rb = this._reactivityBreakdown();
+    return {
+      t: this.t, plantId: d.id, icId: this.ic.id,
+      powerFrac: this.n, thermalFrac: this.thermalFrac,
+      thermalMW: this.thermalFrac * d.ratedThermalMW, electricMW: this.electricMW,
+      gridDemandMW: this.gridDemandMW,
+      reactivity: rb,
+      rodInsertion: this.rodX, rodTarget: this.rodTarget,
+      scramActive: this.scramActive, azActive: this.scramActive,
+      recircPumpSpeed: this.pumpSpeed, recircPumpCmd: this.pumpCmd, pumpTripped: this.pumpTripped,
+      flowFrac: this.flowFrac, coreFlowKgS: ct.W,
+      voidFrac: this.voidFrac, voidTarget: ct.alpha,
+      fuelTempC: this.fuelTempC, coolantTempC: sat.tsatC, inletTempC: sat.tsatC - ct.dhSub / 5.3,
+      exitQuality: ct.xExit, steamGenKgS: ct.steamKgS,
+      pressureMPa: this.pressureMPa, drumPressureMPa: this.pressureMPa,
+      pressureSetMPa: this.pressureSetMPa, tsatC: sat.tsatC,
+      waterLevelM: this._levelIndicated(), drumLevelIndicated: this._levelIndicated(),
+      waterLevelTrueM: this.levelTrueM, drumLevelTrue: this.levelTrueM,
+      inventoryKg: this.inventoryKg,
+      feedFlowKgS: this.feedFlowKgS, feedFlowFrac: this.feedFlowKgS / this._steamRatedKgS(sat),
+      steamFlowKgS: this.steamFlowKgS,
+      turbineValve: this.turbineValve, turbineAuto: this.turbineAuto, turbineTripped: this.turbineTripped,
+      feedAuto: this.feedAuto,
+      iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,
+      decayHeatFrac: this.decayHeatFrac, maxPowerFrac: this.maxPowerFrac,
+      massResidualKgS: this.massResidualKgS, energyResidualFrac: this.energyResidualFrac,
+      alarms: this.alarms.slice(), events: this.events.slice(),
+      damaged: this.damaged, exploded: false
+    };
+  };
+
+  function createBWRSimulator(icId, opts) {
+    var ic = INITIAL_CONDITIONS[icId || 'rated'];
+    if (!ic) throw new Error('unknown ic: ' + icId);
+    return new Simulator(ic, opts);
+  }
+  function createSimulator(plantId, icId, opts) { // RBMK版と同名の入口 (plantId は 'bwr1100' のみ)
+    if (plantId && plantId !== 'bwr1100' && plantId !== 'bwr') {
+      if (INITIAL_CONDITIONS[plantId]) { opts = icId; icId = plantId; }
+      else throw new Error('unknown plant: ' + plantId);
+    }
+    return createBWRSimulator(icId, opts);
+  }
+
+  // inhour 方程式: rho(omega) = omega*Lambda + sum_i beta_i * omega/(omega+lambda_i)
+  function inhourRho(omega, generationTime) {
+    var rho = omega * (generationTime || PLANT.generationTime);
+    for (var i = 0; i < 6; i++) rho += BETA_GROUPS[i].beta * omega / (omega + BETA_GROUPS[i].lambda);
+    return rho;
+  }
+  function inhourPeriod(rhoDeltaKK) { // 安定周期 [s] (rho>0 で正、rho<0 では崩壊周期を負で返す)
+    var lo, hi;
+    if (rhoDeltaKK > 0) { lo = 1e-9; hi = 1e4; }
+    else if (rhoDeltaKK < 0) { // omega は -min(lambda) より上
+      lo = -BETA_GROUPS[0].lambda + 1e-7; hi = -1e-9;
+      // rho(omega) はこの区間で単調増。範囲外なら NaN
+      if (rhoDeltaKK < inhourRho(lo)) return NaN;
+    } else return Infinity;
+    for (var i = 0; i < 200; i++) {
+      var mid = 0.5 * (lo + hi);
+      if (inhourRho(mid) < rhoDeltaKK) lo = mid; else hi = mid;
+    }
+    return 1 / (0.5 * (lo + hi));
+  }
+
+  var api = {
+    createBWRSimulator: createBWRSimulator, createSimulator: createSimulator,
+    Simulator: Simulator, PLANT: PLANT, PLANT_DEFINITIONS: { bwr1100: PLANT },
+    INITIAL_CONDITIONS: INITIAL_CONDITIONS,
+    BETA_GROUPS: BETA_GROUPS, BETA_TOTAL: BETA_TOTAL,
+    saturation: saturation, psatMPa: psatMPa, tsatC: tsatC,
+    driftFluxAlpha: driftFluxAlpha, inhourRho: inhourRho, inhourPeriod: inhourPeriod,
+    XE_BURN_RATED: XE_BURN_RATED, SM_BURN_RATED: SM_BURN_RATED,
+    rodWorthFrac: rodWorthFrac
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.PowerPlantSimBWR = api;
+})(typeof window !== 'undefined' ? window : globalThis);

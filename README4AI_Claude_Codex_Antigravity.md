@@ -55,6 +55,25 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-05 / Antigravity / 発電所シミュレータ(`web/power-sim/`)の配置・Power Panel Maru 適用・他プラント 5 種の本格エンジン結線＋エンジン不具合修正・マルチプレイセキュリティ強化
+- 引き継ぎ ZIP (`power-sim/`) を GitHub Pages 公開ディレクトリに合わせて `web/power-sim/` へ配置。
+- `Power Panel Maru v1` (`fonts/PowerPanelMaru-{Regular,Bold}-v1.woff2`・`OFL-PowerPanelMaru.txt`・`css/font.css`) を自己ホストで組み込み、RBMK および他 5 プラントへ適用(7 セグメント SVG レンダラは無変更で維持)。
+- RBMK (`web/power-sim/index.html`・`css/base.css`・`js/app.js`・`js/i18n.js`) の設定に 6 プラント選択を追加。
+- 他プラント 5 種 (`web/power-sim/{pwr,bwr,steam,gtcc,hydro}/index.html`・`REFERENCES.md`) を単体見本から取り込み、簡易モデルを廃止して `web/power-sim/js/plants/engine-*.js` に結線。
+- 5 エンジンの不具合修正と UI 結線更新:
+  - 水力(`engine-hydro.js`): 吸出し高さ `-55 m` で定格キャビテーション誤警報解消、`hydroCal` 定格点固定＋部分負荷初期 GV 二分探索、孤立時風損による自然減速(再並列可)、`setMode('generate')` 指令整合、揚水時全揚程(`Hgross+hLoss`)、初期値計算、`timeScale=0`。
+  - GTCC(`engine-gtcc.js`): `shutdown()` の 0 MW 降下→正常解列・消火、パージ完了後のクランク維持(`crank`)、復水器冷却水熱容量の単位修正(`26.2 MW/K`→定格 `4.90 kPa`)、冷態 HRSG 圧力/温度(`0.101 MPa`/周囲温)、`resetGT`/`resetST`/`setIGVAuto` 追加、`timeScale=0`、盤面の復帰/STロール結線。
+  - PWR(`engine-pwr.js`): `cold_shutdown` 圧力設定 2.5 MPa 保持、`hot_zero_power` `SG_PRESS_HIGH` 誤警報解消、`resetTurbine`/`setFeedFlow`＋`feedAuto` 露出、`timeScale=0`、盤面の給水弁 `−/＋`・`TG-1 起動` 結線。
+  - BWR(`engine-bwr.js`): 自動給水 FF を `1.06` 余裕係数と整合(開始直後の +5.6% 出力スパイク解消)、`resetTurbine` 追加、`timeScale=0`、盤面の `TG-1 起動` 結線。
+  - 汽力(`engine-steam.js`): 冷態ドラム水張り質量・非燃焼時 SH/RH 温度・非燃焼時 `O2_HIGH` 誤警報修正、`load80` 初期ガバナ開度・定格基準 `turbineCal`・初期 `grossMW`/水位計算、復水器冷却水熱容量単位修正(`83.7 MW/K`)、`resetMFT`/`stopFan`・`getState()` 露出拡充、`timeScale=0`、盤面の復帰結線。
+- マルチプレイ基盤のセキュリティ強化(あそび箱 `web/pc-firebase/` 同水準):
+  - `web/power-sim/js/multiplayer.js`: 公開ルーム一覧を `powersim/publicRooms/{roomId}` に分離(ホストが作成・人数変化・フェーズ変化時のみ最小サマリを同期、スナップショット/カーソル更新では書き込まない、旧 Rules 環境フォールバック付き)。`createRoom()` から `powersim/rooms` ルート全件読取を廃止し `crypto.getRandomValues`＋個別空き確認に変更。退出/解散時の `onDisconnect` キャンセル、`safeColor`/`safeName`/`SAFE_UID_RE`・座標範囲・文字数制限、`auth/unauthorized-domain` 明示エラーを追加。
+  - `web/power-sim/js/firebase-config.js`: 専用 Firebase プロジェクト(`elecsim-921c5`, `asia-southeast1`)へ切替。
+  - `web/power-sim/database-rules.json`: 本番用 RTDB Rules を新設(`powersim/rooms` ルート読取/書込禁止、`powersim/publicRooms` 公開一覧、`phase === 'playing'` 後の `role` 昇格禁止、`observer` の操作/チャット/メモ書込禁止、`color` の `#rrggbb` 検証、解散後ゾンビノード防止)。
+  - `web/power-sim/index.html`: 厳格な CSP (`script-src 'self' https://www.gstatic.com`, `'unsafe-inline'`/`'unsafe-eval'` なし) を追加。
+  - `web/power-sim/docs/DESIGN-multiplayer.md`: §3 のデータ構造と `publicRooms`・`database-rules.json` の説明を更新。
+- 検証: 公式テスト 7 本(222 項目＋トラブル 29 項目)全 PASS＋不具合修正回帰テスト 33 項目全 PASS、RTDB Rules 検証 45 項目全 PASS、Playwright + Chrome で全 6 プラントのエラー 0 件・HTTP 4xx/5xx 0 件・フォント読込・6 プラント相互遷移・修正後 5 盤面、および RBMK の厳格 CSP 下での CSP 違反 0 件・Firebase `publicRooms` 同期/非ルート読取/XSS 無害化/解散・Local 2 タブ通信・`elecsim-921c5` 設定読込を目視＋自動確認。
+
 ### 2026-12-05 / Claude / ほかの AI の試験「あそび箱59」80 件(PC 版)
 - 報告の 80 件を直した(`web/pc-firebase/`)。`sw.js` の `CACHE` を `asobipcfb-20261205-qa59-1` に。
 - 保存: `js/state.js` の `store` は書く前に localStorage を読み直す(別タブの保存を消していた)。同じゲームの中断があると「スタート」で確かめる/11 本目で一番古い物を消す時も確かめる。`cfg()` を深い写しに(再戦で別の設定になった)。半角の `, | : ; =` を名前から外して全角に(`engName`)。
