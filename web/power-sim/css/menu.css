@@ -215,12 +215,71 @@ select:focus-visible{
 .mp-codelbl{font-size:11.5px;font-weight:700;color:var(--muted)}
 .it-mpnote{font-size:9.5px;font-weight:700;color:var(--muted);margin-left:4px;white-space:nowrap}
 
+/* ---------- 押せる物 = 角形の照光押しボタン、押せない表示 = 窓・ランプ(主盤面 panel-c.css と同じ考え) ----------
+ * ボタン: 盤から少し出っ張った黒い枠に、色の付いた四角いキャップ(::before)。字はキャップに書いてある(黒い字)。
+ *   キャップの色(--key): 白(ふつう)・緑(運転開始・マニュアルの「この号機を起動」)・黄(運転マニュアル)。消えている時はくすんだ色、選んでいる時(.on)は中から光る。
+ *   押している間はキャップが 1px 沈んで少し暗くなる(上のアンバー点灯は使わない)。ボタンは伸ばさず、行ごとに高さをそろえる。
+ * 表示: .slamp(系統図/トラブル対応/マルチプレイ対応)= ランプ + 字。.mf(系・故・通)= 小さな窓。
+ *   号機の札・初期条件の左の丸 = 選んでいる物の表示ランプ(札・行そのものを押して選ぶ)。 */
+.htab,.hbtn,.btn,.btn-man,.btn-rst,.btn-go,.btn-dg,.man-launch{
+  --key:#fff8e2;
+  position:relative;isolation:isolate;box-sizing:border-box;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  height:30px;padding:1px 10px 0;color:#111312 !important;white-space:nowrap;
+  background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%) !important;
+  border:1px solid #000 !important;border-radius:2px;
+  box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important;
+  filter:none !important;transform:none !important;transition:none !important}
+.htab::before,.hbtn::before,.btn::before,.btn-man::before,.btn-rst::before,.btn-go::before,.btn-dg::before,.man-launch::before{
+  content:"";position:absolute;inset:3px;z-index:-1;border-radius:1px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)}
+.htab.on::before,.hbtn.on::before,.btn.on::before{
+  background:radial-gradient(120% 150% at 50% 45%,color-mix(in srgb,var(--key) 35%,#fff) 0%,var(--key) 60%,color-mix(in srgb,var(--key) 82%,#000) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)}
+.htab:active:not(:disabled),.hbtn:active:not(:disabled),.btn:active:not(:disabled),.btn-man:active:not(:disabled),
+.btn-rst:active:not(:disabled),.btn-go:active:not(:disabled),.btn-dg:active:not(:disabled),.man-launch:active:not(:disabled){
+  background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%) !important;color:#111312 !important;border-color:#000 !important;
+  transform:none !important;box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 2px rgba(0,0,0,.55) !important;padding-top:2px}
+.htab:active:not(:disabled)::before,.hbtn:active:not(:disabled)::before,.btn:active:not(:disabled)::before,.btn-man:active:not(:disabled)::before,
+.btn-rst:active:not(:disabled)::before,.btn-go:active:not(:disabled)::before,.btn-dg:active:not(:disabled)::before,.man-launch:active:not(:disabled)::before{transform:translateY(1px);filter:brightness(.88)}
+.btn:disabled{opacity:1}
+.btn:disabled:not(.on){color:rgba(17,19,18,.4) !important}
+.htabs,.hlang{gap:6px;align-items:center}
+.btn{min-width:68px}
+.cfg-list{gap:9px}
+.cfg-r{align-items:center}
+.cfg-g{gap:8px;align-items:center;flex:none}
+.btn-rst{height:24px;padding:1px 8px 0}
+.btn-man{--key:#ffe02a}
+.launch-bar{display:flex;justify-content:flex-end;gap:12px;align-items:center}
+.btn-go,.btn-dg{height:52px;gap:0}
+.btn-go{--key:#4fe055;min-width:230px;font-size:15.5px;letter-spacing:.06em}
+.btn-dg{min-width:150px}
+.btn-go .go-led{display:none}
+.man-launch{--key:#4fe055;height:34px;padding:1px 14px 0}
+/* 表示: 対応の有無 = ランプ + 字 */
+.slamp,.slamp.on{display:inline-flex;align-items:center;gap:5px;border:0;background:none !important;box-shadow:none !important;padding:0 4px;color:#7a7f79}
+.slamp::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 40% 35%,#6f8a6c 0 12%,#2f4a30 50%,#172617 100%);box-shadow:0 0 0 1.5px #0d0e0d,0 0 0 2.5px #8b8d85,inset 0 0 2px rgba(0,0,0,.6)}
+.slamp.on{color:#14171a}
+.slamp.on::before{background:radial-gradient(circle at 45% 40%,#fff 0 18%,#a9ff95 50%,#4f9a45 100%);box-shadow:0 0 0 1.5px #0d0e0d,0 0 0 2.5px #8b8d85,0 0 6px 2px #5cff4a}
+/* 表示: 系・故・通 = 小さな窓 */
+.mf{border-radius:0;border:1px solid #121311;width:17px;height:16px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  background:#a9aba3;color:#55574f;box-shadow:inset 0 0 3px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.7)}
+.mf.on{background:radial-gradient(circle at 50% 45%,#c3f7b3 40%,#66d06f 100%);color:#0f1a10;border-color:#121311}
+/* 表示: 選んでいる号機・初期条件のランプ */
+.it-led,.ictbl .ic-radio{appearance:none;width:11px;height:11px;border:0;border-radius:50%;margin:0 4px 0 2px;flex:none;
+  background:radial-gradient(circle at 40% 35%,#8a8c80 0 12%,#4d5048 50%,#25271f 100%);box-shadow:0 0 0 1.5px #0d0e0d,0 0 0 2.5px #8b8d85,inset 0 0 2px rgba(0,0,0,.6)}
+.item.sel .it-led,.man-item.sel .it-led,.ictbl .ic-radio:checked{background:radial-gradient(circle at 45% 40%,#fff 0 18%,#a9ff95 50%,#4f9a45 100%);
+  border-color:transparent;box-shadow:0 0 0 1.5px #0d0e0d,0 0 0 2.5px #8b8d85,0 0 6px 2px #5cff4a}
+
 /* 狭幅・スマホ対応 (A07: ヘッダー・フッター折り返しで横スクロール・欠け防止) */
 @media (max-width: 780px){
   #hdr{height:auto;flex-wrap:wrap;padding:7px 10px;gap:6px}
   .ttl{font-size:13.5px;white-space:normal}
   .htabs{margin-left:0;width:100%;order:3;flex-wrap:wrap}
-  .htab{flex:1 1 auto;padding:7px 6px;font-size:11.5px}
+  .htab{flex:1 1 auto;padding:1px 6px 0;font-size:11.5px}
   .sp{display:none}
   .hlang{margin-left:auto}
   .st-top{flex-wrap:wrap;gap:8px}
@@ -228,7 +287,7 @@ select:focus-visible{
   .cfg-r{flex-wrap:wrap}
   .cfg-k{width:100%}
   .cfg-note{margin-left:0}
-  .launch-bar{grid-template-columns:1fr}
+  .launch-bar{flex-direction:column;align-items:stretch}
   .man-reader{padding:10px 12px}
   #foot{height:auto;flex-wrap:wrap;padding:6px 10px;white-space:normal}
   .fr{margin-left:0}

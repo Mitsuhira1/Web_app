@@ -126,7 +126,7 @@ function drawCore(cv,s){
   ctx.strokeStyle='rgba(20,20,20,.5)';ctx.strokeRect(cx-R,cy-R,0,0);
 }
 function drawTrend(cv,series){
-  var ctx=cv.getContext('2d');var W=cv.clientWidth*2,H=cv.clientHeight*2;if(cv.width!==W&&W>0){cv.width=W;cv.height=H}
+  var ctx=cv.getContext('2d');var W=cv.clientWidth*2,H=cv.clientHeight*2;if((cv.width!==W||cv.height!==H)&&W>0){cv.width=W;cv.height=H}
   ctx.clearRect(0,0,W,H);ctx.lineWidth=2;
   ctx.strokeStyle='#c6c2ae';ctx.lineWidth=1;
   for(var i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke()}

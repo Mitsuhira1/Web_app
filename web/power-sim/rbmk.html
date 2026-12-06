@@ -80,6 +80,14 @@
             <button data-act="ack" data-lens="ye">確認</button><button data-act="alm-test">試験</button><button data-act="buzzer">ブザー止</button></div>
           <div class="tiles" id="tilesC"></div>
         </div>
+        <div class="azbox">
+          <div class="azttl">AZ-5　АВАРИЙНАЯ ЗАЩИТА</div>
+          <div class="brow" style="display:flex;margin-top:4px">
+            <button id="azBtnC" data-act="az5" data-lens="rd">AZ-5</button>
+            <button data-act="az-cover" id="azCoverBtn" data-lens="am">カバー 開</button>
+            <button data-act="az-reset" id="azResetBtnC" disabled>復帰</button>
+          </div>
+        </div>
         <div class="panel" style="flex:none">
           <div class="pttl"><span class="mp">指示</span> <span class="tagplate">21-01</span></div>
           <div id="stripsC"></div>
@@ -118,14 +126,6 @@
           </div>
           <div class="kv" id="cTurbKv" style="margin-top:4px"><span class="lab">タービン弁</span><span class="dig"><span data-bind="tvPct">100</span> <span class="unit">%</span></span><span class="lab">送電指令</span><span class="dig"><span data-bind="demand">750</span> <span class="unit">MWe</span></span><span class="lab">主蒸気弁</span><span class="dig" id="msivVal">開</span></div>
           <div class="kv" style="margin-top:2px"><span class="lab">回転数</span><span class="dig" style="min-width:96px"><span data-v="rpm">0</span> <span class="unit">rpm</span></span><span class="lab">真空</span><span class="dig" style="min-width:86px"><span data-v="vac">0</span> <span class="unit">kPa</span></span><span class="lab">遮断器</span><span><i class="lamp" data-l="brk"></i> <span class="lab" data-v="brkTxt">開放</span></span></div>
-        </div>
-        <div class="azbox">
-          <div class="azttl">AZ-5　АВАРИЙНАЯ ЗАЩИТА</div>
-          <div class="brow" style="display:flex;gap:4px;margin-top:4px">
-            <button id="azBtnC" data-act="az5" data-lens="rd" style="flex:2">AZ-5</button>
-            <button data-act="az-cover" id="azCoverBtn" data-lens="am" style="flex:1">カバー 開</button>
-            <button data-act="az-reset" id="azResetBtnC" style="flex:1" disabled>復帰</button>
-          </div>
         </div>
         <div class="panel" style="flex:1">
           <div class="pttl"><span class="mp">ECCS</span> <span class="tagplate">61-01</span><span style="margin-left:auto" class="lab">注入</span><span class="dig" style="min-width:96px"><span data-v="eccsFlow">0</span> <span class="unit">t/h</span></span></div>
