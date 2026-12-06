@@ -10,7 +10,6 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/skin-c.css">
 <link rel="stylesheet" href="css/skin-b.css">
-<link rel="stylesheet" href="css/skin-e.css">
 <link rel="stylesheet" href="css/seg.css">
 <link rel="stylesheet" href="css/simshell.css">
 <link rel="stylesheet" href="css/manual.css">
@@ -207,54 +206,6 @@
       </div>
     </div></section>
 
-    <!-- ================= MAIN E ================= -->
-    <section class="view" id="main-e"><div class="grid">
-      <div class="col">
-        <div class="panel" style="flex:1;overflow:hidden">
-          <div class="pttl">OVR-401 <span style="margin-left:auto" class="lab">UNIT-4</span></div>
-          <div id="tagListE"></div>
-        </div>
-      </div>
-      <div class="col">
-        <div class="panel" style="flex:3;min-height:0">
-          <div class="pttl">TR-401 <span style="margin-left:auto" class="lab">-10 MIN</span></div>
-          <div style="height:calc(100% - 24px)"><canvas class="trend" id="trendE"></canvas></div>
-        </div>
-        <div style="display:flex;gap:8px;flex:none;height:218px">
-          <div class="panel" style="flex:1">
-            <div class="pttl">RG-410 <span style="margin-left:auto" class="lab">pcm</span></div>
-            <div id="rgListE"></div>
-            <div class="kv" style="border-top:1px solid var(--line);margin-top:4px"><span class="lab" style="font-weight:700">SUM</span><span class="dig" data-bind="rhoTotal">0</span></div>
-          </div>
-          <div class="panel" style="flex:1;min-height:0">
-            <div class="pttl">TR-402 <span style="margin-left:auto" class="lab">XE-402</span></div>
-            <div style="height:calc(100% - 46px)"><canvas class="trend" id="trendXeE"></canvas></div>
-            <div class="kv"><span class="lab">XE-402</span><span class="dig" data-bind="xe">0.84</span><span class="lab">+12H</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="col" style="overflow:hidden">
-        <div class="fp"><div class="fh"><span>SIC-501 制御棒位置</span><span>MAN</span></div><div class="fb">
-          <div class="kv"><span class="dig big"><span data-bind="rodPct">60.0</span> <span class="unit">%</span></span><span class="lab">SV <span class="num" data-bind="rodPct">60</span> %</span></div>
-          <input type="range" id="rodSliderE" min="0" max="100" step="0.5" value="40" style="width:100%">
-          <div class="brow" style="display:flex;gap:4px;margin-top:3px"><button data-act="rod-out" style="flex:1">OUT</button><button data-act="rod-hold" style="flex:1">HOLD</button><button data-act="rod-in" style="flex:1">IN</button><button data-act="rod-auto" class="rodAutoBtn" style="flex:1">AUTO</button></div>
-        </div></div>
-        <div class="fp"><div class="fh"><span>MCP-101 主循環ポンプ</span><span>AUT</span></div><div class="fb" id="pumpsE"></div></div>
-        <div class="fp"><div class="fh"><span>LIC-210 分離器水位</span><span class="feedModeLab">AUT</span></div><div class="fb">
-          <div class="kv"><span class="dig big"><span data-bind="levelMM">+12</span> <span class="unit">mm</span></span><span class="lab">MV <span class="num" data-bind="feedPct">78</span> %</span></div>
-          <div class="brow" style="display:flex;gap:4px"><button data-act="feed-auto" class="feedAutoBtn on" style="flex:1">AUT</button><button data-act="feed-man" class="feedManBtn" style="flex:1">MAN</button><button data-act="feed-minus" style="flex:1">－</button><button data-act="feed-plus" style="flex:1">＋</button></div>
-        </div></div>
-        <div class="fp"><div class="fh"><span>DSP-601 送電指令</span><span>―</span></div><div class="fb">
-          <div class="kv"><span class="dig big"><span data-bind="demand">750</span> <span class="unit">MWe</span></span>
-          <span style="display:flex;gap:4px"><button data-act="demand-500">500</button><button data-act="demand-750" class="demBtn on">750</button><button data-act="demand-1000">1000</button></span></div>
-          <div class="brow" style="display:flex;gap:4px;margin-top:3px"><button data-act="tg-trip" style="flex:1">TG TRIP</button><button data-act="tg-reset" class="tgResetBtn" style="flex:1">TG RESET</button><button data-act="msiv-close" style="flex:1">MSIV 閉</button><button data-act="msiv-open" style="flex:1">MSIV 開</button></div>
-        </div></div>
-        <div class="fp" style="margin-bottom:0"><div class="fh"><span>AZ-5 保護系</span><span><button data-act="az-reset" class="azResetBtn" disabled style="padding:0 8px">RESET</button></span></div><div class="fb">
-          <button data-act="az5" class="azBtnE" style="width:100%;background:#a0271c;color:#fff;font-weight:700;font-size:15px;padding:7px 0">AZ-5</button>
-        </div></div>
-      </div>
-    </div></section>
-
     <!-- ================= DIAGRAM ================= -->
     <section class="view" id="view-diagram"><div id="dgWrap">
       <svg id="dgSvg" viewBox="0 0 1248 690" preserveAspectRatio="none">
@@ -362,19 +313,6 @@
       </div>
     </div></section>
 
-    <section class="view" id="aux-e"><div style="display:flex;gap:8px;height:100%">
-      <div class="panel" style="flex:1.5;min-height:0">
-        <div class="pttl">ALM-401 <span style="margin-left:auto"></span><button data-act="ack">ACK</button><button data-act="ack-all" style="margin-left:4px">ALL ACK</button></div>
-        <table class="alm"><thead><tr><th>TIME</th><th>PRI</th><th>TAG</th><th>VALUE</th><th>STATE</th><th>ACK</th><th></th></tr></thead><tbody class="almBody"></tbody></table>
-      </div>
-      <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-height:0">
-        <div class="panel" style="flex:1;min-height:0"><div class="pttl">TR-401 <span style="margin-left:auto" class="lab">-10 MIN</span></div>
-          <div style="height:calc(100% - 24px)"><canvas class="trend" id="trendAuxE"></canvas></div></div>
-        <div class="panel" style="flex:none"><div class="pttl">RG-410 <span style="margin-left:auto" class="lab">pcm</span></div><div id="rgListE2"></div>
-          <div class="kv" style="border-top:1px solid var(--line)"><span class="lab" style="font-weight:700">SUM</span><span class="dig" data-bind="rhoTotal">0</span></div></div>
-      </div>
-    </div></section>
-
     <!-- ================= SETTINGS ================= -->
     <div id="settings">
       <h2>設定 <button id="setClose" style="float:right;padding:0 10px">×</button></h2>
@@ -385,7 +323,7 @@
       </div>
       <div class="secT">盤面スタイル</div>
       <div class="styRow">
-        <button data-style-btn="c">C 操作盤</button><button data-style-btn="b">B 原作</button><button data-style-btn="e">E DCS</button>
+        <button data-style-btn="c">C 操作盤</button><button data-style-btn="b">B 原作</button>
       </div>
       <div class="secT">表示言語</div>
       <div class="styRow">

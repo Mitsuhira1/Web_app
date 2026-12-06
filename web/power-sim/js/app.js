@@ -19,7 +19,8 @@ try{
 }catch(e){}
 try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c'; try{style=localStorage.getItem('pps-unified-style')||'c'}catch(e){}
-if(params.style&&'cbe'.indexOf(params.style)>=0)style=params.style;
+if('cb'.indexOf(style)<0||style.length!==1)style='c';
+if(params.style&&'cb'.indexOf(params.style)>=0)style=params.style;
 var view=params.view||'main'; if(['main','diagram','aux'].indexOf(view)<0)view='main';
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'rated';
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1])}
@@ -69,14 +70,11 @@ $('#pumpsC').innerHTML=[0,1,2,3,4,5,6,7].map(pumpRowC).join('');
 function pumpRowB(i,loop){return '<div style="margin-bottom:3px"><div class="kv"><span class="lab">MCP-'+(i+1)+' LOOP '+loop+'</span><span class="lamp" data-lamp="'+i+'"></span></div><div class="kv"><span class="lab">FLOW %</span><span class="dig" data-pumpflow="'+i+'">14</span></div><div class="brow"><button data-pump="'+i+'" data-pumact="on">START</button><button data-pump="'+i+'" data-pumact="off">STOP</button><button data-pump="'+i+'" data-pumact="on">DISCH</button><button data-pump="'+i+'" data-pumact="off">SUCT</button></div></div>'}
 $('#pumpsB1').innerHTML=[0,1,2,3].map(function(i){return pumpRowB(i,1)}).join('');
 $('#pumpsB2').innerHTML=[4,5,6,7].map(function(i){return pumpRowB(i,2)}).join('');
-$('#pumpsE').innerHTML=[0,1,2,3,4,5,6,7].map(function(i){return '<div class="prow"><span class="pn" style="width:52px">P-101'+'ABCDEFGH'[i]+'</span><span class="lamp" data-lamp="'+i+'"></span><button data-pump="'+i+'" data-pumact="on">RUN</button><button data-pump="'+i+'" data-pumact="off">STOP</button></div>'}).join('');
 // E tag list
-var TAGS=[['NI-401','原子炉出力',function(s){return fmt(s.thermalMW)},'MWt',0,3200,3000],['EI-601','発電機出力',function(s){return fmt(s.electricMW)},'MWe',0,1100,1050],['PI-201','分離器圧力',function(s){return s.drumPressureMPa.toFixed(2)},'MPa',0,10,7.6],['TI-301','燃料温度',function(s){return fmt(s.fuelTempC)},'℃',0,1400,1150],['FI-101','循環流量',function(s){return fmt(s.flowFrac*100)},'%',0,130,null],['LI-210','分離器水位',function(s){return sgn(s.drumLevelIndicated*100)},'mm',-150,150,120],['QI-404','ボイド率',function(s){return fmt(s.voidFrac*100)},'%',0,100,80],['XE-402','キセノン135',function(s){return s.xenon.toFixed(2)},'',0,2.5,1.8],['SI-601','タービン回転数',function(s){return s.turbineTripped?'0':'3,000'},'rpm',0,3600,null],['FI-210','給水流量',function(s){return fmt(s.feedFlowFrac*100)},'%',0,130,null],['TI-205','分離器温度',function(s){return fmt(s.coolantTempC)},'℃',0,320,null],['PI-701','復水器真空',function(){return '5.0'},'kPa',0,12,10],['ORM-403','運転余裕反応度',function(s){return s.ormRods.toFixed(1)},'本',0,40,null]];
-$('#tagListE').innerHTML=TAGS.map(function(t,i){return '<div class="tagrow"><span class="tg num">'+t[0]+'</span><span id="tagVal'+i+'" class="num" style="text-align:right;font-size:13px">0</span><span class="unit">'+t[3]+'</span><span class="bandbar"><span class="nr" style="left:15%;right:15%"></span>'+(t[6]!=null?'<span class="rl" style="left:'+((t[6]-t[4])/(t[5]-t[4])*100)+'%"></span>':'')+'<span class="mk" id="tagMk'+i+'"></span></span></div><div style="font-size:10px;margin-top:-2px">'+t[1]+'</div>'}).join('');
 // reactivity lists
 var RGDEF=[['ROD-501','rodPcm'],['XE-402','xenonPcm'],['QI-404','voidPcm'],['TI-301','fuelTempPcm'],['AZ5-TIP','graphiteTipPcm']];
 function rgHTML(){return RGDEF.map(function(r){return '<div class="kv"><span class="lab num">'+r[0]+'</span><span class="dig" data-rg="'+r[1]+'">0</span></div>'}).join('')}
-$('#rgListE').innerHTML=rgHTML(); $('#rgListE2').innerHTML=rgHTML(); $('#rgListC').innerHTML=rgHTML(); $('#rgListB').innerHTML=rgHTML();
+$('#rgListC').innerHTML=rgHTML(); $('#rgListB').innerHTML=rgHTML();
 
 // ---------- bindings ----------
 function periodEst(){if(hist.length<3)return '∞';var a=hist[Math.max(0,hist.length-8)],b=hist[hist.length-1];var dt=b.t-a.t;if(dt<=0||a.power<=0.001)return '∞';var r=(b.power-a.power)/dt/a.power;if(Math.abs(r)<0.0004)return '∞';var T=1/r;return sgn(T)+' s'}
@@ -143,7 +141,6 @@ function render(){
   // strips C
   STRIPS.forEach(function(st,i){var v=st[4](s);var mk=$('#stripMk'+i),val=$('#stripVal'+i);if(mk)mk.style.left=(clamp((v-st[2])/(st[3]-st[2]),0,1)*100)+'%';if(val){var sv=(st[0]==='23-14')?sgn(v):fmt(v,st[0]==='23-11'?2:0);var h=sv+' <span class="unit">'+st[5]+'</span>';if(val._h!==h){val._h=h;val.innerHTML=h}}});
   // E tags
-  TAGS.forEach(function(t,i){var vStr=t[2](s);var el=$('#tagVal'+i);setTxt(el,vStr);var mk=$('#tagMk'+i);if(mk){var raw=parseFloat(String(vStr).replace(/,/g,''));mk.style.left=(clamp((raw-t[4])/(t[5]-t[4]),0,1)*100)+'%'}});
   // lamps & pump buttons
   $$('[data-lamp]').forEach(function(el){var on=pumps[+el.dataset.lamp];el.className='lamp '+(on?'gn':'')});
   $$('[data-pumpflow]').forEach(function(el){setTxt(el,pumps[+el.dataset.pumpflow]?fmt(s.flowFrac*16.7):'0')});
@@ -176,14 +173,11 @@ function render(){
   var azr=$('#azResetBtnC'); if(azr)azr.disabled=!(s.azActive&&s.powerFrac<0.02&&!s.damaged);
   $$('.azBtnB,.azBtnE,#azBtnC').forEach(function(b){b.disabled=s.azActive||s.damaged});
   $$('.tgResetBtn,#tgResetBtn').forEach(function(b){b.disabled=!s.turbineTripped});
-  var sl=$('#rodSliderE'); if(sl&&document.activeElement!==sl)sl.value=(1-s.rodInsertion)*100;
   // D01: 開いている設備詳細の値欄だけを同一フレームの現在値で更新（ボタン再生成・フォーカス喪失なし）
   updateFP(s);
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c')drawTrend($('#trendC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'}]);
-  if(view==='main'&&style==='e'){drawTrend($('#trendE'),[{get:function(p){return p.power},max:1.3,color:'#444'},{get:function(p){return p.press},max:10,color:'#999'}]);drawTrend($('#trendXeE'),[{get:function(p){return p.xe},max:2.2,color:'#444'}])}
   if(view==='aux'&&style==='c')drawTrend($('#trendAuxC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'},{get:function(p){return p.xe},max:2.2,color:'#4a7d3a'}]);
-  if(view==='aux'&&style==='e')drawTrend($('#trendAuxE'),[{get:function(p){return p.power},max:1.3,color:'#444'}]);
   var now=performance.now(); if(now-lastCoreDraw>600){lastCoreDraw=now;var c1=$('#coreMapC');if(c1&&view==='main'&&style==='c')drawCore(c1,s);var c2=$('#coreMapB');if(c2&&view==='main'&&style==='b')drawCore(c2,s)}
 }
 
@@ -221,7 +215,7 @@ function doAct(act,el){
     case 'scram-toggle': scramEn=!scramEn; el.textContent=scramEn?'EN':'DIS'; break;
   }
   var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
-  $$('.rodAutoBtn').forEach(function(b){b.textContent=rodAuto?(b.closest('#main-b')?'AUTO: ON':'AUTO'):'AUTO: OFF'; if(b.closest('#main-e'))b.textContent=rodAuto?'AUTO':'AUTO'; b.classList.toggle('on',rodAuto)});
+  $$('.rodAutoBtn').forEach(function(b){b.textContent=rodAuto?(b.closest('#main-b')?'AUTO: ON':'AUTO'):'AUTO: OFF'; b.classList.toggle('on',rodAuto)});
   $$('.feedAutoBtn').forEach(function(b){b.classList.toggle('on',sim.feedAuto)}); $$('.feedManBtn').forEach(function(b){b.classList.toggle('on',!sim.feedAuto)});
   $$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});
   var ra=$('#rodAutoBtnC'),rm=$('#rodManBtnC'); if(ra){ra.classList.toggle('on',rodAuto);rm.classList.toggle('on',!rodAuto)}
@@ -248,7 +242,6 @@ $('#setGoDiagram').addEventListener('click',function(){$('#settings').classList.
 /* プラント選択 (B01: 現在の模擬速度・停止状態を維持したまま別プラントへ移動) */
 document.querySelectorAll('[data-plant]').forEach(function(b){b.addEventListener('click',function(){var p=b.getAttribute('data-plant');if(p!=='rbmk')location.href=(window.PPSShell?window.PPSShell.plantHref(p+'/',timeScale):(p+'/'));})});
 $('#fpClose').addEventListener('click',function(){closeFP(true)});
-$('#rodSliderE').addEventListener('input',function(e){sim.commandRods(1-(+e.target.value)/100);rodAuto=false});
 
 // ---------- faceplate (diagram: D01 ライブ更新 / C01 キーボード操作 / C02 DS共通明示 / C03 蒸気流量) ----------
 var FPDEF={
@@ -325,8 +318,7 @@ document.addEventListener('keydown',function(ev){
 
 // ---------- view / style ----------
 var STYLEMETA={c:{title:'БЩУ-4\u00A0 RBMK-1000',sub:'11-01',main:'主盤面',diagram:'系統図',aux:'記録・警報'},
-  b:{title:'RBMK-1000\u00A0 UNIT 4',sub:'SIM',main:'OVERVIEW',diagram:'SCHEMATIC',aux:'REACTOR'},
-  e:{title:'HIS-01\u00A0 RBMK-1000\u00A0 UNIT-4',sub:'HIS-01',main:'OVR-401',diagram:'GR-401',aux:'TR / ALM'}};
+  b:{title:'RBMK-1000\u00A0 UNIT 4',sub:'SIM',main:'OVERVIEW',diagram:'SCHEMATIC',aux:'REACTOR'}};
 function applyView(){
   if(view!=='diagram')closeFP(false);
   $$('.view').forEach(function(v){v.classList.remove('act')});

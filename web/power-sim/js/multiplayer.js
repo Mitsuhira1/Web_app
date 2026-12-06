@@ -984,7 +984,6 @@ function applyRoleLocks() {
   $$("[data-ackone]").forEach(function (el) { lockEl(el, canIDo({ kind: "ack" })); });
   $$("[data-scale]").forEach(function (el) { lockEl(el, canIDo({ kind: "scale" })); });
   $$("[data-ic]").forEach(function (el) { lockEl(el, canIDo({ kind: "ic" })); });
-  lockEl($("#rodSliderE"), canIDo({ kind: "slider" }));
   $$("[data-fpact]").forEach(function (el) {
     var a = el.dataset.fpact;
     if (a === "__pon" || a === "__poff") lockEl(el, canIDo({ kind: "pump" }));
@@ -1025,16 +1024,6 @@ function setupIntercept() {
     e.preventDefault(); e.stopPropagation();
     if (canIDo(cmd)) { cmd.uid = MP.uid; MP.transport.pushAction(cmd); }
     else denyNote();
-  }, true);
-  var sliderLast = 0;
-  document.addEventListener("input", function (e) {
-    if (!MP.active || MP.isHost || MP.phase !== "playing") return;
-    if (e.target && e.target.id === "rodSliderE") {
-      e.preventDefault(); e.stopPropagation();
-      var now = Date.now(); if (now - sliderLast < 150) return; sliderLast = now;
-      var cmd = { kind: "slider", value: +e.target.value };
-      if (canIDo(cmd)) { cmd.uid = MP.uid; MP.transport.pushAction(cmd); } else denyNote();
-    }
   }, true);
 }
 

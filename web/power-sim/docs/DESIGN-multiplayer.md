@@ -183,7 +183,7 @@ web/powersim/                     （例。あそび箱の web/pc-firebase と�
 ### multiplayer.js の組み込み契約
 
 - API: `window.PPSHooks`（getSnapshot / applySnapshot / execCommand / noteAck / noteAckAll / setGuestMode / isGuest）と、操作ログ通知 `window.PPSOpLog`（盤面側の操作分岐から呼ぶ）。
-- DOM: `#app`（盤面ルート。カーソル層の基準矩形）、`#gearBtn`（ヘッダ。MP ボタンをその直前に挿入する）、`#tabs [data-view]`（自カーソルの画面名の追跡）、操作要素の属性体系（`data-act` / `data-pump` / `data-ackone` / `data-fpact` / `data-ic` / `#tabs [data-scale]` / `#rodSliderE` / `#fpTitle` / `#fpPanel`）。
+- DOM: `#app`（盤面ルート。カーソル層の基準矩形）、`#gearBtn`（ヘッダ。MP ボタンをその直前に挿入する）、`#tabs [data-view]`（自カーソルの画面名の追跡）、操作要素の属性体系（`data-act` / `data-pump` / `data-ackone` / `data-fpact` / `data-ic` / `#tabs [data-scale]` / `#fpTitle` / `#fpPanel`）。
 - 盤面側の状態はエンジン `getState()` と UI 状態（pumps 配列、rodAuto、demandMW、timeScale、acked 等）をスナップショットに含めること（§5）。
 
 なお Web_app リポジトリへの書き込みは従来どおり許可制であり、本設計・実装の段階ではリポジトリへは一切触れない。組み込みは引き継ぎ ZIP＋メモで行う。
