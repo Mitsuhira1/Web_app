@@ -1,0 +1,382 @@
+/* =====================================================================
+ * power-sim 共通シミュレータシェル帯 (#simbar) + ビューポート自動フィット
+ * + 操作盤の立体感（ベベル・奥行き・計器凹枠）& 押下中ハイライト (:active)
+ * ===================================================================== */
+
+html.sim-root,
+body.sim-page {
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: radial-gradient(ellipse at 50% 0%, #2a3036 0%, #1a1e22 65%, #121518 100%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* ---------- 盤外シミュレータ操作帯 (#simbar) ---------- */
+#simbar {
+  flex: none;
+  height: 38px;
+  width: 100%;
+  background: linear-gradient(180deg, #2d3238 0%, #21252a 55%, #1a1e22 100%);
+  border-bottom: 2px solid #0e1012;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  position: relative;
+  z-index: 260;
+  color: #e4e7e2;
+  font-family: "Power Panel Maru", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  font-size: 12px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#simbar .sb-left,
+#simbar .sb-center,
+#simbar .sb-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#simbar .sb-center {
+  margin: 0 auto;
+  background: #14171a;
+  border: 1px solid #3c4249;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 3px 6px 3px 9px;
+  gap: 5px;
+}
+#simbar .sb-unit {
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: #dfe4dc;
+  padding: 2px 8px;
+  background: #15181b;
+  border: 1px solid #3c4249;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+#simbar .sb-badge {
+  font-weight: 700;
+  font-size: 10.5px;
+  color: #161816;
+  background: linear-gradient(180deg, #e8c344 0%, #cfa120 100%);
+  border: 1px solid #6b530d;
+  padding: 2px 6px;
+  letter-spacing: 0.05em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 2px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+#simbar .sb-lab {
+  font-size: 11px;
+  font-weight: 700;
+  color: #aeb6ad;
+  letter-spacing: 0.05em;
+  margin-right: 3px;
+  white-space: nowrap;
+}
+#simbar .sb-rates {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* #simbar 内の全ボタン（メニュー・模擬速度・マルチ・設定） */
+#simbar button {
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 4px 10px;
+  color: #e6eae4;
+  background: linear-gradient(180deg, #4b525a 0%, #373d43 55%, #2d3238 100%);
+  border: 1px solid #16191c;
+  box-shadow: 0 2px 0 #101214, 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.08s ease, background 0.06s ease;
+}
+#simbar button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+#simbar .sb-rates button {
+  min-width: 44px;
+  padding: 3px 9px;
+}
+#simbar .sb-rates button.on,
+#simbar .sb-rates button.sel {
+  background: linear-gradient(180deg, #45925d 0%, #2d6c42 100%);
+  color: #f4fbf4;
+  border-color: #163d23;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 7px rgba(69, 178, 102, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  outline: none;
+}
+#simbar #menuBtn {
+  background: linear-gradient(180deg, #4a5562 0%, #343d48 100%);
+}
+#simbar #mpBtn.mp-on {
+  background: linear-gradient(180deg, #b87822 0%, #8a5410 100%);
+  color: #fff3cf;
+}
+
+/* #simbar 内の設定ポップアップ（スケール外で常に鮮明・クリッピングなし） */
+#simbar .setwrap {
+  position: relative;
+}
+#simbar .setpop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 7px);
+  z-index: 400;
+  background: linear-gradient(180deg, #4d5359 0%, #3b4046 100%);
+  border: 1px solid #1b1e22;
+  padding: 10px 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#simbar .setpop[hidden] {
+  display: none;
+}
+#simbar .setrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#simbar .setlab {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #e8e6da;
+  white-space: nowrap;
+  min-width: 62px;
+}
+#simbar .setgrp,
+#simbar .setbtns {
+  display: flex;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+#simbar .setpop button {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  background: linear-gradient(180deg, #6b7178 0%, #555b62 100%);
+  color: #ebe9de;
+}
+#simbar .setpop button.on {
+  background: linear-gradient(180deg, #f0ead5 0%, #d8d0b4 100%);
+  color: #1f1e18;
+  border-color: #6b654e;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- 盤面ステージ（中央フィット・余白最小化） ---------- */
+#simStage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#simStage > #app,
+#simStage > #panel,
+#simStage > #board {
+  flex: none;
+  margin: 0 !important;
+  transform-origin: center center;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.68), 0 0 0 2px #2c3136, inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- 立体感の強化（操作盤の平面感解消：元の配色・グラデーションを保持しつつ多層ベベル陰影で造形） ---------- */
+/* パネル外枠・モジュール区画に金属ベベルと落とし影を付与 */
+.sim-page .panel,
+.sim-page .sect {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 1px 0 0 rgba(255, 255, 255, 0.12),
+    inset 0 12px 18px -12px rgba(255, 255, 255, 0.15),
+    inset 0 -12px 18px -12px rgba(0, 0, 0, 0.26),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.36),
+    0 2px 5px rgba(0, 0, 0, 0.36);
+}
+.sim-page #hdr,
+.sim-page #topbar {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 2px 5px rgba(0, 0, 0, 0.34);
+}
+.sim-page #tabs,
+.sim-page #tabbar {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* 銘板（エンボス立体プレート） */
+.sim-page .tagplate,
+.sim-page .tag,
+.sim-page .tagno,
+.sim-page .plate,
+.sim-page .dialtag {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.44);
+}
+
+/* デジタル表示窓・計器窓（深い凹みベゼル＋ガラス内影＋発光感） */
+.sim-page .win,
+.sim-page .dwin,
+.sim-page .hwin,
+.sim-page .dig,
+.sim-page #hdr .hval,
+.sim-page #clock,
+.sim-page .kpi .k .kv {
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.sim-page .win.cream,
+.sim-page .dwin.cream {
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(60, 56, 40, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.26);
+}
+.sim-page .win svg,
+.sim-page .dwin svg,
+.sim-page .hwin svg,
+.sim-page .dig svg,
+.sim-page #hdr .hval svg,
+.sim-page #clock svg {
+  filter: drop-shadow(0 0 2px rgba(190, 240, 155, 0.28));
+}
+
+/* ストリップ指示計・記録計・系統図の凹枠ベゼル */
+.sim-page .scale,
+.sim-page .track,
+.sim-page .gauge,
+.sim-page .strip .bar,
+.sim-page .lbar,
+.sim-page .bandbar,
+.sim-page canvas#rec,
+.sim-page canvas#chart,
+.sim-page canvas.trend,
+.sim-page #recCase,
+.sim-page #recWrap,
+.sim-page #diaWrap,
+.sim-page #diagWrap,
+.sim-page #diagbox,
+.sim-page #coreMap,
+.sim-page #coreMapC,
+.sim-page #coreMapB {
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.25),
+    0 1px 0 rgba(255, 255, 255, 0.24);
+}
+.sim-page .dialbox,
+.sim-page .gunit {
+  box-shadow:
+    inset 0 1px 4px rgba(0, 0, 0, 0.42),
+    0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* 警報窓・シーケンス窓（半透明ポリカカバー風の立体ベゼル） */
+.sim-page .tile,
+.sim-page .atile,
+.sim-page .alm,
+.sim-page .stile {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 6px 8px -5px rgba(255, 255, 255, 0.22),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.36);
+}
+
+/* パイロットランプ（レンズの立体光沢） */
+.sim-page .lamp,
+.sim-page .dot {
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.55),
+    0 1px 1px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- 盤内プッシュボタンの立体キーキャップ造形 ---------- */
+.sim-page #simStage button:not(:disabled):not(.dgEq):not(#tripBtn) {
+  box-shadow:
+    0 2px 0 rgba(16, 18, 20, 0.88),
+    0 3px 5px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 8px 10px -6px rgba(255, 255, 255, 0.22),
+    inset 0 -8px 10px -6px rgba(0, 0, 0, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+  transition: filter 0.08s ease, transform 0.04s ease, box-shadow 0.05s ease;
+}
+.sim-page #simStage button:hover:not(:disabled):not(.dgEq) {
+  filter: brightness(1.09);
+}
+.sim-page #simStage button.on:not(:disabled):not(#tripBtn),
+.sim-page #simStage button.sel:not(:disabled):not(#tripBtn) {
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* ---------- クリック中（押下中）の明確な色変化フィードバック ---------- */
+/* 通常ボタン・タブ・操作キー・シェル帯ボタン：押している間は高視認アンバー点灯＋沈み込み */
+.sim-page button:active:not(:disabled):not(.dgEq),
+#simbar button:active:not(:disabled) {
+  background: linear-gradient(180deg, #cf9114 0%, #f0be3e 100%) !important;
+  color: #161309 !important;
+  border-color: #6b4906 !important;
+  filter: none !important;
+  transform: translateY(1.5px) !important;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 236, 160, 0.55),
+    0 0 8px rgba(240, 190, 62, 0.55) !important;
+}
+
+/* 非常停止・スクラム・トリップ等の赤色ボタン：押している間は高輝度レッド発光＋沈み込み */
+.sim-page #tripBtn:active:not(:disabled),
+.sim-page #tripbtn:active:not(:disabled),
+.sim-page #scramBtn:active:not(:disabled),
+.sim-page #azBtnC:active:not(:disabled),
+.sim-page .azBtnB:active:not(:disabled),
+.sim-page .azBtnE:active:not(:disabled),
+.sim-page button.red:active:not(:disabled),
+.sim-page button.redb:active:not(:disabled) {
+  background: linear-gradient(180deg, #ef3a22 0%, #ff7352 100%) !important;
+  color: #ffffff !important;
+  border-color: #5e0d04 !important;
+  filter: none !important;
+  transform: translateY(2px) !important;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    0 0 12px rgba(255, 92, 58, 0.78) !important;
+}
+
+/* 系統図オーバーレイ機器ボタンの押下色 */
+.sim-page button.dgEq:active:not(:disabled) {
+  background: rgba(240, 190, 62, 0.35) !important;
+  border-color: #f0be3e !important;
+  color: #fff6d0 !important;
+}
+
+/* 無効ボタンは押下しても変化させない */
+.sim-page button:disabled,
+#simbar button:disabled {
+  transform: none !important;
+}

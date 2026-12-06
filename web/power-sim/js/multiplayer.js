@@ -917,7 +917,7 @@ var VIEW_LABEL = { main: "主盤面", diagram: "系統図", aux: "補助" };
 function cursorLoop() {
   var layer = $("#mpCursors"), app = $("#app");
   if (layer && app && MP.active) {
-    var rect = app.getBoundingClientRect();
+    var aw = app.clientWidth || 1280, ah = app.clientHeight || 800;
     var seen = {};
     Object.keys(MP.cursors || {}).forEach(function (uid) {
       if (uid === MP.uid || !SAFE_UID_RE.test(uid)) return;
@@ -935,9 +935,9 @@ function cursorLoop() {
         el.innerHTML = '<svg width="20" height="26" viewBox="0 0 20 26"><path d="M2 1 L18 12 L10.5 13.5 L14 22 L10.5 24 L7 16 L2.5 20 Z" fill="' + esc(col) + '" stroke="#101216" stroke-width="1.4"/></svg>' +
           '<span class="mp-cur-tag"><i style="background:' + esc(col) + '">' + esc((c.name || "?").slice(0, 1)) + "</i>" + esc(c.name || "") + '<span class="vw"></span></span>';
         layer.appendChild(el);
-        rec = cursorEls[uid] = { el: el, x: cx * rect.width, y: cy * rect.height, tx: 0, ty: 0 };
+        rec = cursorEls[uid] = { el: el, x: cx * aw, y: cy * ah, tx: 0, ty: 0 };
       }
-      rec.tx = cx * rect.width; rec.ty = cy * rect.height;
+      rec.tx = cx * aw; rec.ty = cy * ah;
       rec.x += (rec.tx - rec.x) * 0.35; rec.y += (rec.ty - rec.y) * 0.35;
       rec.el.style.transform = "translate(" + rec.x.toFixed(1) + "px," + rec.y.toFixed(1) + "px)";
       var vw = rec.el.querySelector(".vw");
@@ -982,7 +982,7 @@ function applyRoleLocks() {
   $$("[data-act]").forEach(function (el) { lockEl(el, canIDo({ kind: "act", act: el.dataset.act })); });
   $$("[data-pump]").forEach(function (el) { lockEl(el, canIDo({ kind: "pump" })); });
   $$("[data-ackone]").forEach(function (el) { lockEl(el, canIDo({ kind: "ack" })); });
-  $$("#tabs [data-scale]").forEach(function (el) { lockEl(el, canIDo({ kind: "scale" })); });
+  $$("[data-scale]").forEach(function (el) { lockEl(el, canIDo({ kind: "scale" })); });
   $$("[data-ic]").forEach(function (el) { lockEl(el, canIDo({ kind: "ic" })); });
   lockEl($("#rodSliderE"), canIDo({ kind: "slider" }));
   $$("[data-fpact]").forEach(function (el) {
@@ -1006,7 +1006,7 @@ function setupIntercept() {
     var ao = t.closest && t.closest("[data-ackone]");
     var fb = t.closest && t.closest("[data-fpact]");
     var ab = t.closest && t.closest("[data-act]");
-    var sc = t.closest && t.closest("#tabs [data-scale]");
+    var sc = t.closest && t.closest("[data-scale]");
     var ic = t.closest && t.closest("[data-ic]");
     if (pb) cmd = { kind: "pump", idx: +pb.dataset.pump, on: pb.dataset.pumact === "on" };
     else if (ao) cmd = { kind: "ack", id: ao.dataset.ackone };

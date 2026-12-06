@@ -161,9 +161,10 @@
   // ρ一定のサブステップでは動特性は線形系 dy/dt = A y (y=[n, C1..C6])。
   // 後退オイラー (I - hA) y' = y を 7x7 ガウス消去で解く。L安定なので
   // 即発モード (Λ=2e-5s) が stiff でも大きな h で発散しない。
-  function solveKineticsBE(y, rho, h, Lambda) {
+  function solveKineticsBE(y, rho, h, Lambda, source) {
     var N = 7, A = [], b = [], i, j;
     for (i = 0; i < N; i++) { A.push(new Array(N).fill(0)); b.push(y[i]); }
+    if (source) b[0] += h * source;
     A[0][0] = 1 - h * (rho - BETA_TOTAL) / Lambda;
     for (j = 1; j < N; j++) A[0][j] = -h * BETA_GROUPS[j - 1].lambda;
     for (i = 1; i < N; i++) {
@@ -220,7 +221,8 @@
     // (そうでないと零出力でもSGが一次系から大量の熱を奪い、見かけの正反応度になる)
     this.sgPressureMPa = ic.id === 'hot_zero_power' ? saturationPressureMPa(291.7 + 273.15)
       : ic.id === 'cold_shutdown' ? 0.5 : d.sgPressureRatedMPa;
-    this.sgSetMPa = this.sgPressureMPa; // 蒸気ダンプ等の基準となる運転圧力 (ICごとに異なる)
+    // 低温停止からの起動時は定格SG圧力を目標圧力とし、昇温に伴って自然昇圧できるようにする
+    this.sgSetMPa = ic.id === 'cold_shutdown' ? d.sgPressureRatedMPa : this.sgPressureMPa;
     this.sgMassKg = d.sgInventoryRatedKg;
     this.steamFlowFrac = heatFrac; this.feedFlowFrac = heatFrac; this.feedAuto = true;
     this.turbineValve = ic.turbineValve; this.turbineTripped = false;
@@ -231,8 +233,9 @@
     this._prevTAvg = this.tAvgC;
     this.massEnergyResidual = 0; // 直近ステップの収支残差 (検証用に保持)
     // 初期状態で総反応度 = 0 となるよう未モデル化分 (燃焼度等) を相殺
+    // ただし低温停止 (cold_shutdown) では未臨界余裕 (-5150 pcm) を持たせ、棒引抜+ホウ素希釈で臨界→定格到達できるようにする
     this.reactivityOffsetPcm = 0;
-    this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm;
+    this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm - (ic.id === 'cold_shutdown' ? 5150 : 0);
   }
 
   Simulator.prototype._heatFrac = function () {
@@ -339,7 +342,8 @@
     var rb = this._reactivityBreakdown();
     var rho = rb.totalPcm * 1e-5;
     var y = [this.n, this.C[0], this.C[1], this.C[2], this.C[3], this.C[4], this.C[5]];
-    var out = solveKineticsBE(y, rho, h, d.generationTime);
+    var srcN = (this.ic.id === 'cold_shutdown') ? 2e-6 : 0; // 低温停止時の起動用中性子源
+    var out = solveKineticsBE(y, rho, h, d.generationTime, srcN);
     this.n = clamp(out[0], 1e-12, 50);
     for (var i = 0; i < 6; i++) this.C[i] = Math.max(out[i + 1], 0);
     this.maxPowerFrac = Math.max(this.maxPowerFrac, this.n);
@@ -361,15 +365,29 @@
     var dd1 = thotSG - tSatSG, dd2 = tcoldSG - tSatSG, lmtdSG;
     if (dd1 > 0.5 && dd2 > 0.5) lmtdSG = (dd1 - dd2) / Math.log(dd1 / dd2);
     else lmtdSG = this.tAvgC - tSatSG;
-    var qSG = this.ic.id === 'cold_shutdown' ? 0 : d.uaSGMWperK * lmtdSG;
+    // 低温停止中 (一次温度 <= SG飽和温度) のみ逆伝熱を遮断し、昇温して tAvg > tSatSG になれば自然にSGを加熱・昇圧する
+    var qSG = (this.ic.id === 'cold_shutdown' && lmtdSG <= 0) ? 0 : d.uaSGMWperK * lmtdSG;
     // 一次冷却材: MC dTavg/dt = Qfc - Qsg
     var cpC = coolantCpKJkgK(this.tAvgC);
     var mcCoolMJperK = d.coolantMassKg * cpC / 1000;
     var tAvgPrev = this.tAvgC;
     this.tAvgC += (qFC - qSG) / mcCoolMJperK * h;
+    // 低温停止からの昇温時: 一次温度に応じた P-T 曲線に沿って加圧器設定圧を 2.5 → 15.51 MPa へ昇圧する
+    // (60℃のまま待機する cold_shutdown 時は tAvg <= 70℃ なので 2.5 MPa 保持が維持される)
+    if (this.ic.id === 'cold_shutdown' && this.tAvgC > 70) {
+      var ptFrac = smoothstep((this.tAvgC - 70) / 210);
+      var pTargetPT = 2.5 + (d.primaryPressureRatedMPa - 2.5) * ptFrac;
+      if (pTargetPT > this.primaryPressureSetMPa) this.primaryPressureSetMPa = pTargetPT;
+    }
     // ---- 加圧器: 質量・エネルギー収支 (サージ + ヒータ蒸発 - スプレイ凝縮)
     var alphaEff = 0.00075; // 実効体膨張率 (水の圧縮性で割り引いた値, SPEC §4 同定不能係数)
     var surgeM3 = d.rcsVolumeM3 * alphaEff * (this.tAvgC - tAvgPrev); // このステップの流入体積
+    // 低温停止からの昇温時は CVCS 抽出系が熱膨張分を抜き出して加圧器水位をプログラム値 (55%) 付近に維持する
+    var cvcsLetdownM3 = 0;
+    if (this.ic.id === 'cold_shutdown' && this.tAvgC > 70) {
+      cvcsLetdownM3 = (this.pressurizerLevelFrac - 0.55) * d.pressurizerVolumeM3 * (1 - Math.exp(-h / 45));
+    }
+    var netSurgeM3 = surgeM3 - cvcsLetdownM3;
     var vSteam = d.pressurizerVolumeM3 * (1 - this.pressurizerLevelFrac);
     var pSet = this.primaryPressureSetMPa;
     this.pzrHeaterFrac = clamp((pSet - this.primaryPressureMPa) * 2.0, 0, 1);
@@ -378,13 +396,14 @@
     // ヒータ (最大1.8MW) による蒸発で生じる蒸気体積 [m3]: mdot=Q/hfg, 蒸気密度は約65kg/m3 (15.5MPa飽和)
     var evapM3 = (this.pzrHeaterFrac * 1800 / hfgPzr) / 65 * h;
     var sprayCondM3 = this.pzrSprayFrac * 0.004 * h; // スプレイ凝縮による蒸気体積減少 [m3]
-    var dVSteam = -surgeM3 - evapM3 + sprayCondM3;
+    var dVSteam = -netSurgeM3 - evapM3 + sprayCondM3;
     // 蒸気を多方圧縮とみなし dP/P = -1.25 dV/V
     this.primaryPressureMPa += -1.25 * this.primaryPressureMPa * (dVSteam / Math.max(vSteam, 5)) ;
     // 圧力の緩和項: 安全弁/漏えい等の未モデル化分の弱い復帰 (定格近傍のみ, 係数はSPEC明記)
-    this.primaryPressureMPa += (pSet - this.primaryPressureMPa) * (1 - Math.exp(-h / 3600)) * (this.scramActive ? 0 : 0.15);
+    var relaxRate = (this.ic.id === 'cold_shutdown' && this.tAvgC > 70) ? (1 - Math.exp(-h / 180)) : (1 - Math.exp(-h / 3600)) * 0.15;
+    this.primaryPressureMPa += (pSet - this.primaryPressureMPa) * relaxRate * (this.scramActive ? 0 : 1);
     this.primaryPressureMPa = clamp(this.primaryPressureMPa, 0.1, 19.0);
-    this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + surgeM3 / d.pressurizerVolumeM3, 0.05, 0.95);
+    this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + netSurgeM3 / d.pressurizerVolumeM3, 0.05, 0.95);
     // ---- SG二次側: 質量・エネルギー収支
     var mdotTurbine = this.turbineTripped ? 0.002 * d.mdotSteamRatedKgS
       : this.turbineValve * d.mdotSteamRatedKgS * clamp(this.sgPressureMPa / d.sgPressureRatedMPa, 0, 1.25);
@@ -421,7 +440,7 @@
     this.promethium = clamp(this.promethium, 0, 30); this.samarium = clamp(this.samarium, 0, 30);
     // ---- アラーム/保護
     this._alarm('PRESS_HIGH', this.primaryPressureMPa > 16.2, '一次系圧力高 (>16.2MPa)');
-    this._alarm('PRESS_LOW', this.primaryPressureMPa < 14.8 && this.ic.id !== 'cold_shutdown', '一次系圧力低 (<14.8MPa)');
+    this._alarm('PRESS_LOW', this.primaryPressureMPa < 14.8 && (this.ic.id !== 'cold_shutdown' || this.tAvgC > 270), '一次系圧力低 (<14.8MPa)');
     this._alarm('SG_PRESS_HIGH', this.sgPressureMPa > Math.max(7.6, this.sgSetMPa + 0.25), '蒸気発生器圧力高');
     this._alarm('SG_LEVEL_LOW', this.sgMassKg < 0.75 * d.sgInventoryRatedKg, '蒸気発生器水位低');
     this._alarm('POWER_HIGH', this.n > 1.10, '原子炉出力高 (>110%)');
@@ -441,8 +460,17 @@
     if (dtSim === 0) return this.getState();
     var remaining = dtSim, guard = 0;
     while (remaining > 1e-12 && guard++ < 2000000) {
-      var rb = Math.abs(this._reactivityBreakdown().totalPcm);
-      var hMax = this.n < 0.02 ? 1.0 : (rb > 250 || this.scramActive ? 0.05 : 0.2);
+      var rbPcm = this._reactivityBreakdown().totalPcm;
+      var rb = Math.abs(rbPcm);
+      var hMax;
+      if (rbPcm > 20) {
+        hMax = (this.n < 0.005 && rbPcm < 150) ? 0.2 : 0.05;
+        if (rbPcm > 400) hMax = 0.005;
+        var rhoNow = rbPcm * 1e-5;
+        if (rhoNow > this.def.beta) hMax = Math.min(hMax, 0.4 * this.def.generationTime / (rhoNow - this.def.beta));
+      } else {
+        hMax = this.n < 0.02 ? 1.0 : (rb > 250 || this.scramActive ? 0.05 : 0.2);
+      }
       var h = Math.min(hMax, remaining);
       this._substep(h);
       remaining -= h;

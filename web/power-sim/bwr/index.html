@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" class="sim-root">
 <head>
 <meta charset="utf-8">
 <title>BWR-5 制御盤</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
+<link rel="stylesheet" href="../css/simshell.css">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  html,body{width:1280px;height:800px;overflow:hidden;background:#3a3d3f}
   body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:#26282a;
        -webkit-user-select:none;user-select:none}
   .num{font-family:Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
@@ -150,7 +150,54 @@
 .eqrow .win{width:90px}
 </style>
 </head>
-<body>
+<body class="sim-page">
+<header id="simbar">
+  <div class="sb-left">
+    <button id="menuBtn" title="メニュー">◀ メニュー</button>
+    <span class="sb-badge">NUC-03</span>
+    <span class="sb-unit">BWR-5</span>
+  </div>
+  <div class="sb-center">
+    <span class="sb-lab">模擬速度</span>
+    <div class="sb-rates" id="rateGrid">
+      <button data-rate="0">停止</button>
+      <button data-rate="1">×1</button>
+      <button class="sel" data-rate="5">×5</button>
+      <button data-rate="20">×20</button>
+    </div>
+  </div>
+  <div class="sb-right">
+    <span class="setwrap"><button id="setBtn">⚙ 設定</button>
+      <span class="setpop" id="setPop" hidden>
+        <span class="setrow"><span class="setlab">プラント</span>
+          <span class="setgrp" id="plantBtns">
+            <button class="setbtn" data-plant="rbmk">RBMK</button>
+            <button class="setbtn" data-plant="pwr">PWR</button>
+            <button class="setbtn on" data-plant="bwr">BWR</button>
+            <button class="setbtn" data-plant="steam">汽力</button>
+            <button class="setbtn" data-plant="gtcc">GTCC</button>
+            <button class="setbtn" data-plant="hydro">水力</button>
+          </span>
+        </span>
+        <span class="setrow"><span class="setlab">初期条件</span>
+          <span class="setgrp" id="icBtns">
+            <button class="setbtn on" data-ic="rated">定格運転中</button>
+            <button class="setbtn" data-ic="low_power">低出力 (25%)</button>
+            <button class="setbtn" data-ic="hot_zero">高温ゼロ出力</button>
+            <button class="setbtn" data-ic="cold_shutdown">冷態停止 (完全停止)</button>
+          </span>
+        </span>
+        <span class="setrow"><span class="setlab">表示言語</span>
+          <span class="setgrp">
+            <button class="langbtn" data-lang="ja">日本語</button>
+            <button class="langbtn" data-lang="en">English</button>
+          </span>
+        </span>
+      </span>
+    </span>
+  </div>
+</header>
+<main id="simStage">
 <div id="panel">
   <!-- top bar -->
   <div class="sect" id="topbar">
@@ -167,40 +214,12 @@
       <span class="tag">時刻</span>
       <div class="win num" id="simClock">00:00:00</div>
       <div class="win num" id="stateWin" style="min-width:104px;text-align:center">定格運転</div>
-      <button class="tabbtn" id="menuBtn" style="padding:6px 12px">メニュー</button>
-      <span class="setwrap"><button class="tabbtn" id="setBtn" style="padding:6px 12px">⚙ 設定</button>
-        <span class="setpop" id="setPop" hidden>
-          <span class="setrow"><span class="setlab">プラント</span>
-            <span class="setgrp" id="plantBtns">
-              <button class="setbtn" data-plant="rbmk">RBMK</button>
-              <button class="setbtn" data-plant="pwr">PWR</button>
-              <button class="setbtn on" data-plant="bwr">BWR</button>
-              <button class="setbtn" data-plant="steam">汽力</button>
-              <button class="setbtn" data-plant="gtcc">GTCC</button>
-              <button class="setbtn" data-plant="hydro">水力</button>
-            </span>
-          </span>
-          <span class="setrow"><span class="setlab">初期条件</span>
-            <span class="setgrp" id="icBtns">
-              <button class="setbtn on" data-ic="rated">定格運転中</button>
-              <button class="setbtn" data-ic="low_power">低出力 (25%)</button>
-              <button class="setbtn" data-ic="hot_zero">高温ゼロ出力</button>
-            </span>
-          </span>
-          <span class="setrow"><span class="setlab">表示言語</span>
-            <span class="setgrp">
-              <button class="langbtn" data-lang="ja">日本語</button>
-              <button class="langbtn" data-lang="en">English</button>
-            </span>
-          </span>
-        </span>
-      </span>
     </div>
   </div>
 
   <!-- main view -->
   <div id="mainView">
-    <div class="col" style="width:386px;flex:none">
+    <div class="col" style="flex:1.02;min-width:0">
       <div class="sect" id="coreSect">
         <div class="secthead"><span class="tag">炉心図</span><span class="tag y">61-11</span>
           <span class="tag" id="coreStateTag" style="margin-left:auto">熱出力 100 %</span></div>
@@ -232,7 +251,7 @@
       </div>
     </div>
 
-    <div class="col" style="flex:1">
+    <div class="col" style="flex:1.28;min-width:0">
       <div class="sect" id="annunSect">
         <div class="secthead"><span class="tag">警報</span><span class="tag y">63-01</span>
           <span style="margin-left:auto;display:flex;gap:6px">
@@ -256,7 +275,7 @@
       </div>
     </div>
 
-    <div class="col" style="width:392px;flex:none">
+    <div class="col" style="flex:1.02;min-width:0">
       <div class="sect" id="recircSect">
         <div class="secthead"><span class="tag">再循環</span><span class="tag y">66-01</span>
           <span class="tag" id="flowTag" style="margin-left:auto">炉心流量 100 %</span></div>
@@ -311,7 +330,7 @@
         <button class="pbtn" id="loadUpBtn">＋</button>
       </div>
     </div>
-    <div class="sect" style="width:308px;flex:none">
+    <div class="sect" style="flex:0.95;min-width:0">
       <div class="secthead"><span class="tag">格納容器</span><span class="tag y">69-01</span></div>
       <div style="display:flex;gap:6px">
         <div class="cw"><span class="tag g">DW圧力</span><div class="win num off" id="wDwP">--- <small>kPa</small></div></div>
@@ -327,10 +346,9 @@
       </div>
     </div>
     <div class="sect" style="flex:1">
-      <div class="secthead"><span class="tag">非常系</span><span class="tag y">70-01</span>
-        <span class="tag" id="rateTag" style="margin-left:auto">倍率 ×5</span></div>
+      <div class="secthead"><span class="tag">非常系</span><span class="tag y">70-01</span></div>
       <div style="display:flex;gap:6px">
-        <div style="flex:1.1;display:flex;flex-direction:column;gap:5px">
+        <div style="flex:1.1;display:flex;flex-direction:column;gap:5px;justify-content:center">
           <div class="btnrow">
             <button class="pbtn green unavail" id="rcicBtn" disabled><span class="lamp" id="rcicLamp"></span>RCIC 起動</button>
             <button class="pbtn green unavail" id="hpcsBtn" disabled><span class="lamp" id="hpcsLamp"></span>HPCS 起動</button>
@@ -338,12 +356,6 @@
           <div class="btnrow">
             <button class="pbtn green unavail" id="lpcsBtn" disabled><span class="lamp" id="lpcsLamp"></span>LPCS 起動</button>
             <button class="pbtn green unavail" id="slcBtn" disabled><span class="lamp" id="slcLamp"></span>SLC 起動</button>
-          </div>
-          <div class="btnrow" id="rateGrid">
-            <button class="pbtn" data-rate="0">停止</button>
-            <button class="pbtn" data-rate="1">×1</button>
-            <button class="pbtn sel" data-rate="5">×5</button>
-            <button class="pbtn" data-rate="20">×20</button>
           </div>
         </div>
         <div style="width:172px;flex:none;display:flex;flex-direction:column;gap:5px">
@@ -454,6 +466,7 @@
     </div>
   </div>
 </div>
+</main>
 
 <script src="../js/plants/engine-bwr.js"></script>
 <script>
@@ -677,6 +690,7 @@ function stateLabel(st) {
   if (st.damaged) return "炉心損傷";
   if (st.scramActive) return "スクラム";
   if (st.powerFrac >= 0.95) return "定格運転";
+  if (st.icId === "cold_shutdown" && st.coolantTempC < 100 && st.powerFrac < 0.01) return "冷態停止";
   if (st.powerFrac < 0.02) return "待機中";
   return "運転中";
 }
@@ -693,7 +707,7 @@ function initSim(icId) {
   prevAlarmKey = "";
   coverOpen = false;
   $("scramCover").classList.remove("open");
-  savedRecircCmd = st.recircPumpCmd > 0.05 ? st.recircPumpCmd : 1.0;
+  savedRecircCmd = st.recircPumpCmd > 0.05 ? st.recircPumpCmd : (currentIc === "cold_shutdown" ? 0.45 : 1.0);
   manualFeedValve = clamp(st.feedFlowFrac / 1.06, 0, 1);
   recordHist(st);
   document.querySelectorAll("#icBtns [data-ic]").forEach(b => b.classList.toggle("on", b.dataset.ic === currentIc));
@@ -772,12 +786,13 @@ function refresh() {
 
   /* recirculation (synchronized 2-loop lumped model in engine) */
   const rcRunning = !st.pumpTripped && st.recircPumpSpeed > 0.01;
+  const rcStopped = st.pumpTripped || st.recircPumpCmd < 0.01;
   const rcSpdHtml = fmt(st.recircPumpSpeed * 100, 0) + " <small>%</small>";
   for (let i = 0; i < 2; i++) {
     setLamp("rcLamp" + i, rcRunning);
     setHTML("rcSpd" + i, rcSpdHtml);
-    $("rcStart" + i).disabled = !st.pumpTripped;
-    $("rcStop" + i).disabled = st.pumpTripped;
+    $("rcStart" + i).disabled = !rcStopped;
+    $("rcStop" + i).disabled = rcStopped;
     $("rcSpdUp" + i).disabled = st.pumpTripped || st.recircPumpCmd >= 1.15 - 1e-6;
     $("rcSpdDn" + i).disabled = st.pumpTripped || st.recircPumpCmd <= 0.001;
   }
@@ -815,7 +830,6 @@ function refresh() {
   $("scramResetBtn").disabled = !canReset;
   setLamp("resetLamp", canReset, "white");
   document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.classList.toggle("sel", +b.dataset.rate === rate));
-  setText("rateTag", "倍率 " + (rate === 0 ? "停止" : "×" + rate));
 
   /* selsyn & core map & recorder */
   drawGauge($("gAll"), wAvg * 48);
@@ -995,8 +1009,8 @@ requestAnimationFrame(loop);
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
 const I18N={
-"メニュー":"MENU","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
-"汽力":"STEAM","水力":"HYDRO","定格運転中":"RATED","低出力 (25%)":"LOW PWR 25%","高温ゼロ出力":"HOT ZERO",
+"メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
+"汽力":"STEAM","水力":"HYDRO","定格運転中":"RATED","低出力 (25%)":"LOW PWR 25%","高温ゼロ出力":"HOT ZERO","冷態停止 (完全停止)":"COLD SHUTDOWN","冷態停止":"COLD SHUTDOWN",
 "BWR-5 制御盤":"BWR-5 CONTROL PANEL",
 "主盤面":"MAIN PANEL","系統図":"SYSTEM DIAGRAM","指令":"DEMAND","時刻":"TIME",
 "運転中":"RUNNING","定格運転":"RATED POWER","待機中":"STANDBY","スクラム":"SCRAM","炉心損傷":"CORE DAMAGE",
@@ -1088,10 +1102,10 @@ new MutationObserver(ms=>{
 var NS="http://www.w3.org/2000/svg";
 var SEL=".num,.dval";
 var SVG_ID_ONLY=false;
-/* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 2.5 */
-function hs(yc){return "1.05,"+yc+" 2.35,"+(yc-1.25)+" 7.65,"+(yc-1.25)+" 8.95,"+yc+" 7.65,"+(yc+1.25)+" 2.35,"+(yc+1.25);}
-function vs(xc,y1,y2){return xc+","+y1+" "+(xc+1.25)+","+(y1+1.3)+" "+(xc+1.25)+","+(y2-1.3)+" "+xc+","+y2+" "+(xc-1.25)+","+(y2-1.3)+" "+(xc-1.25)+","+(y1+1.3);}
-var SEGP={A:hs(1.25),G:hs(9),D:hs(16.75),F:vs(1.25,3.0,7.45),B:vs(8.75,3.0,7.45),E:vs(1.25,10.55,15.0),C:vs(8.75,10.55,15.0)};
+/* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 1.9, full-height vertical bars */
+function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+yc+" 7.7,"+(yc+0.95)+" 2.3,"+(yc+0.95);}
+function vs(xc,y1,y2){return xc+","+y1+" "+(xc+0.95)+","+(y1+0.95)+" "+(xc+0.95)+","+(y2-0.95)+" "+xc+","+y2+" "+(xc-0.95)+","+(y2-0.95)+" "+(xc-0.95)+","+(y1+0.95);}
+var SEGP={A:hs(0.95),G:hs(9),D:hs(17.05),F:vs(0.95,1.45,8.55),B:vs(9.05,1.45,8.55),E:vs(0.95,9.45,16.55),C:vs(9.05,9.45,16.55)};
 var DIGM={"0":"ABCDEF","1":"BC","2":"ABGED","3":"ABGCD","4":"FGBC","5":"AFGCD","6":"AFGEDC","7":"ABC","8":"ABCDEFG","9":"ABCDFG"};
 var ADV={d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
 var GHOST="0.09";
@@ -1104,12 +1118,12 @@ function ensureDefs(){
   function pol(id,pts){var p=document.createElementNS(NS,"polygon");p.setAttribute("id",id);p.setAttribute("points",pts);defs.appendChild(p);}
   function cir(id,cx,cy,r){var c=document.createElementNS(NS,"circle");c.setAttribute("id",id);c.setAttribute("cx",cx);c.setAttribute("cy",cy);c.setAttribute("r",r);defs.appendChild(c);}
   for(var k in SEGP) pol("seg7"+k,SEGP[k]);
-  pol("seg7P","5,5.1 6.25,6.4 6.25,11.6 5,12.9 3.75,11.6 3.75,6.4");
-  cir("seg7dot",1.75,16.2,1.6);
-  cir("seg7cdot",1.75,14.6,1.45);
-  pol("seg7ct","2.55,15.4 3.35,15.9 1.75,18.0 0.95,17.4");
-  cir("seg7c1",1.75,6.1,1.5);
-  cir("seg7c2",1.75,11.9,1.5);
+  pol("seg7P","5,5.0 5.95,5.95 5.95,12.05 5,13.0 4.05,12.05 4.05,5.95");
+  cir("seg7dot",1.75,16.4,1.35);
+  cir("seg7cdot",1.75,14.8,1.25);
+  pol("seg7ct","2.45,15.5 3.15,16.0 1.75,18.0 1.05,17.4");
+  cir("seg7c1",1.75,6.0,1.25);
+  cir("seg7c2",1.75,12.0,1.25);
   s.appendChild(defs);
   var sc=document.createElementNS(NS,"text"); sc.setAttribute("id","seg7scratch"); sc.setAttribute("x","0"); sc.setAttribute("y","-50");
   s.appendChild(sc);
@@ -1373,5 +1387,6 @@ setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
 
+<script src="../js/viewport.js"></script>
 </body>
 </html>

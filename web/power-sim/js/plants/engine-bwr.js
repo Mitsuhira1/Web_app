@@ -161,7 +161,9 @@
     low_power: { id: 'low_power', name: '低出力 (25%)', powerFrac: 0.25, rodInsertion: 0.72,
              recircSpeed: 0.62, iodine: 0.30, xenon: 0.42, promethium: 0.9, samarium: 0.98 },
     hot_zero: { id: 'hot_zero', name: '高温ゼロ出力', powerFrac: 0.001, rodInsertion: 0.88,
-             recircSpeed: 0.45, iodine: 0.02, xenon: 0.02, promethium: 0.5, samarium: 0.9 }
+             recircSpeed: 0.45, iodine: 0.02, xenon: 0.02, promethium: 0.5, samarium: 0.9 },
+    cold_shutdown: { id: 'cold_shutdown', name: '冷態停止 (完全停止)', powerFrac: 1e-6, rodInsertion: 1.0,
+             recircSpeed: 0.0, iodine: 0.0, xenon: 0.0, promethium: 0.0, samarium: 0.6, cold: true }
   };
 
   // ================================================================ シミュレータ
@@ -173,8 +175,10 @@
     this.disableFeedback = !!opts.disableFeedback; // テスト用: フィードバックを凍結し純粋な動特性を見る
     this.testReactivityPcm = 0;                    // テスト用: 外部反応度 (inhour 照合用)
 
-    var d = PLANT, n0 = ic.powerFrac;
-    this.sat = saturation(d.ratedPressureMPa);
+    var d = PLANT, n0 = ic.powerFrac, isCold = !!ic.cold;
+    this.pressureMPa = isCold ? 0.101 : d.ratedPressureMPa;
+    this.pressureSetMPa = d.ratedPressureMPa;
+    this.sat = saturation(this.pressureMPa);
     this.n = n0;
     var self = this;
     this.C = BETA_GROUPS.map(function (g) { return g.beta / (d.generationTime * g.lambda) * n0; });
@@ -192,23 +196,22 @@
 
     this.pumpSpeed = ic.recircSpeed; this.pumpCmd = ic.recircSpeed; this.pumpTripped = false;
     this.flowFrac = this._flowTarget();
-    this.pressureMPa = d.ratedPressureMPa;
-    this.pressureSetMPa = d.ratedPressureMPa;
-    this.voidFrac = this._voidTarget();
     this.voidRated = this._voidTargetAt(1, 1, d.ratedPressureMPa); // 定格平衡ボイド (反応度の基準)
-    this.fuelTempC = this.sat.tsatC + d.fuelTempRiseRatedK * n0;
-    this.fuelRatedC = this.sat.tsatC + d.fuelTempRiseRatedK;
+    this.coolantTempC = isCold ? 35 : this.sat.tsatC;
+    this.voidFrac = isCold ? 0 : this._voidTarget();
+    this.fuelTempC = this.coolantTempC + d.fuelTempRiseRatedK * n0;
+    this.fuelRatedC = saturation(d.ratedPressureMPa).tsatC + d.fuelTempRiseRatedK;
 
     // 在庫: 基準在庫 M0 に対し levelTrue [m] で管理する
     this.levelTrueM = 0;
     this.inventoryKg = d.vesselLiquidMassKg;
     this.inventory0Kg = this.inventoryKg;
-    this.feedAuto = true; this.feedValve = clamp(n0 / 1.06, 0.05, 1); this.feedInt = 0;
-    this.feedFlowKgS = this._steamRatedKgS(this.sat) * n0;
-    this.turbineAuto = true; this.turbineValve = clamp(n0, 0.05, 1); this.turbValveInt = 0;
-    this.turbineTripped = false;
-    this.electricMW = d.ratedElectricMW * n0;
-    this.gridDemandMW = d.ratedElectricMW * n0;
+    this.feedAuto = true; this.feedValve = isCold ? 0 : clamp(n0 / 1.06, 0.05, 1); this.feedInt = 0;
+    this.feedFlowKgS = isCold ? 0 : this._steamRatedKgS(this.sat) * n0;
+    this.turbineAuto = true; this.turbineValve = isCold ? 0 : clamp(n0, 0.05, 1); this.turbValveInt = 0;
+    this.turbineTripped = isCold;
+    this.electricMW = isCold ? 0 : d.ratedElectricMW * n0;
+    this.gridDemandMW = isCold ? 0 : d.ratedElectricMW * n0;
     this.steamFlowKgS = this.feedFlowKgS;
     this.massResidualKgS = 0; this.energyResidualFrac = 0;
     this._satCacheP = NaN;
@@ -218,7 +221,7 @@
     this.maxPowerFrac = n0;
 
     this.reactivityOffsetPcm = 0;
-    this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm;
+    this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm - (isCold ? 2500 : 0);
   }
 
   Simulator.prototype._satAt = function (p) {
@@ -228,9 +231,8 @@
 
   // 炉心入口サブクール・エンタルピ [kJ/kg]: 給水 (低温) と飽和再循環水の混合から決まる
   Simulator.prototype._inletSubcool = function (sat, feedKgS, coreKgS) {
-    var hFeed = sat.hf - 4.6 * (sat.tsatC - this.def.feedTempC) * 0.92; // 給水エンタルピ近似 (cp≈4.6, 圧縮液補正)
-    // hFeed を飽和液基準で: hf(7MPa) - cp*(Tsat-Tfeed) ではなく給水温度での圧縮液エンタルピを使う
-    hFeed = 4.18 * this.def.feedTempC + 25; // 216℃ -> 約 928 kJ/kg (IF97 圧縮液の代表値)
+    // 給水温度での圧縮液エンタルピ (定格216℃→928 kJ/kg。低圧・冷態起動時は飽和液以下に制限して負のサブクールを防ぐ)
+    var hFeed = Math.min(4.18 * this.def.feedTempC + 25, Math.max(150, sat.hf - 150));
     var frac = clamp(feedKgS / Math.max(coreKgS, 1), 0, 0.6);
     return { dhSub: frac * (sat.hf - hFeed), hFeed: hFeed };
   };
@@ -366,14 +368,15 @@
     // rho は外側サブステップ内では凍結する (フィードバック時定数 >> h のため妥当)。
     var rb = this._reactivityBreakdown();
     var rho = rb.totalPcm * 1e-5;
-    if (this.n < 1e-6 && rho < 0) {
+    var srcBwr = (!this.disableFeedback && this.ic.cold) ? 2e-6 : 0; // 冷態停止からの起動用中性子源
+    if (this.n < 1e-6 && rho < 0 && !srcBwr) {
       // 停止後: 先行核は解析的に崩壊させ、n は下限に留める (長時間積分の高速化)
       for (var q = 0; q < 6; q++) this.C[q] *= Math.exp(-BETA_GROUPS[q].lambda * dt);
     } else {
       var kSteps = Math.max(1, Math.ceil(dt / 0.0025));
       var kh = dt / kSteps;
       for (var ks = 0; ks < kSteps; ks++) {
-        var dn = ((rho - d.beta) / d.generationTime) * this.n;
+        var dn = ((rho - d.beta) / d.generationTime) * this.n + srcBwr;
         for (var i = 0; i < 6; i++) dn += BETA_GROUPS[i].lambda * this.C[i];
         var nNew = this.n + dn * kh;
         for (var j = 0; j < 6; j++) {
@@ -399,17 +402,28 @@
     this.decayHeatFrac = dh;
     this.thermalFrac += (Math.max(this.n, this.decayHeatFrac) - this.thermalFrac) * (1 - Math.exp(-dt / 2.5));
 
-    // 燃料温度: (飽和温度 + 定格温度上昇 x 熱出力) へ fuelTau で追随
-    var fuelTarget = sat.tsatC + d.fuelTempRiseRatedK * this.thermalFrac;
+    // 冷態サブクール域 (coolantTempC < Tsat): 沸騰開始までは炉心熱で保有水を顕熱昇温する
+    var subcooledCold = this.coolantTempC < sat.tsatC - 0.5;
+    if (subcooledCold) {
+      var qCoreMW = this.thermalFrac * d.ratedThermalMW;
+      var heatCapMJperK = d.vesselLiquidMassKg * 4.2 / 1000; // ≈ 840 MJ/K
+      this.coolantTempC = Math.min(sat.tsatC, this.coolantTempC + (qCoreMW / heatCapMJperK) * dt);
+    } else {
+      this.coolantTempC = sat.tsatC;
+    }
+
+    // 燃料温度: (冷却材温度 + 定格温度上昇 x 熱出力) へ fuelTau で追随
+    var fuelTarget = this.coolantTempC + d.fuelTempRiseRatedK * this.thermalFrac;
     this.fuelTempC += (fuelTarget - this.fuelTempC) * (1 - Math.exp(-dt / d.fuelTauS));
 
     // ボイド率: 輸送遅れ = 炉心冷却材在庫 / 流量 (通過時間) の一次遅れ
     var ct = this._coreThermal(this.thermalFrac, this.flowFrac, this.pressureMPa);
     var rhoMix = (1 - this.voidFrac) * sat.rhoF + this.voidFrac * sat.rhoG;
     var tauVoid = clamp((d.coreVolumeM3 * rhoMix) / Math.max(ct.W, 1), 0.4, 30);
-    this.voidFrac += (ct.alpha - this.voidFrac) * (1 - Math.exp(-dt / tauVoid));
+    var alphaTarget = subcooledCold ? 0 : ct.alpha;
+    this.voidFrac += (alphaTarget - this.voidFrac) * (1 - Math.exp(-dt / tauVoid));
     this.voidFrac = clamp(this.voidFrac, 0, 0.95);
-    var steamGen = ct.steamKgS;
+    var steamGen = subcooledCold ? 0 : ct.steamKgS;
 
     // タービン蒸気・バイパス・逃し弁
     var steamRated = this._steamRatedKgS(sat);
@@ -435,14 +449,20 @@
     var capMJperMPa = d.vesselLiquidMassKg * cpF * dTdP / 1000 + 900; // MJ/MPa
     var netSteam = steamGen - this.steamFlowKgS;
     this.pressureMPa += (netSteam * sat.hfg / 1000) / capMJperMPa * dt;
-    this.pressureMPa = clamp(this.pressureMPa, 0.2, 10.5);
+    this.pressureMPa = clamp(this.pressureMPa, 0.10, 10.5);
 
     // 給水 (自動: 蒸気量フィードフォワード + 水位 PI、手動: 弁開度)
     var levelInd = this._levelIndicated();
     if (this.feedAuto) {
       var lerr = 0 - levelInd;
       this.feedInt = clamp(this.feedInt + lerr * dt * 0.01, -0.3, 0.3);
-      this.feedValve = clamp((steamGen / (steamRated * 1.06)) + lerr * 0.55 + this.feedInt, 0, 1);
+      // 冷態停止で水位が低く見えるのはボイド0のため (定格ボイド基準)。蒸気発生0かつ真水位>=0では過剰注水しない
+      if (this.ic.cold && steamGen < 1 && this.steamFlowKgS < 1 && this.levelTrueM >= -0.05) {
+        this.feedValve = 0;
+        this.feedInt = 0;
+      } else {
+        this.feedValve = clamp((steamGen / (steamRated * 1.06)) + lerr * 0.55 + this.feedInt, 0, 1);
+      }
     }
     this.feedFlowKgS = this.feedValve * steamRated * 1.06;
 
@@ -488,8 +508,8 @@
   };
 
   Simulator.prototype._steamRatedKgS = function (sat) {
-    var hFeed = 4.18 * this.def.feedTempC + 25;
-    return this.def.ratedThermalMW * 1000 / (sat.hg - hFeed);
+    var hFeed = Math.min(4.18 * this.def.feedTempC + 25, Math.max(150, sat.hf - 150));
+    return this.def.ratedThermalMW * 1000 / Math.max(sat.hg - hFeed, 500);
   };
   Simulator.prototype._levelIndicated = function () {
     // 見かけ水位 = 真水位 + 炉心ボイド在庫の変化による膨れ (シュリンク/スウェル)
@@ -500,11 +520,12 @@
     var scale = (timeScale === undefined || timeScale === null) ? 1 : timeScale;
     var dtSim = Math.max(0, dtReal) * scale;
     if (dtSim === 0) return this.getState();
-    var rhoAbs = Math.abs(this._reactivityBreakdown().totalPcm);
+    var rhoPcm = this._reactivityBreakdown().totalPcm;
+    var rhoAbs = Math.abs(rhoPcm);
     var maxDt;
     if (rhoAbs > 250 || this.scramActive) maxDt = 0.02;
-    else if (this.n < 0.02 && !this.scramActive && rhoAbs < 600) maxDt = 5.0; // 停止後の緩慢な Xe/Pm 過程
-    else if (this.n < 0.02) maxDt = 0.5;
+    else if (this.n < 0.02 && !this.scramActive && rhoAbs < 600 && rhoPcm <= 20) maxDt = 5.0; // 停止後の緩慢な Xe/Pm 過程
+    else if (this.n < 0.02 && rhoPcm <= 20) maxDt = 0.5;
     else maxDt = 0.1;
     var steps = Math.ceil(dtSim / maxDt);
     if (steps > 2000000) steps = 2000000;
@@ -528,7 +549,7 @@
       recircPumpSpeed: this.pumpSpeed, recircPumpCmd: this.pumpCmd, pumpTripped: this.pumpTripped,
       flowFrac: this.flowFrac, coreFlowKgS: ct.W,
       voidFrac: this.voidFrac, voidTarget: ct.alpha,
-      fuelTempC: this.fuelTempC, coolantTempC: sat.tsatC, inletTempC: sat.tsatC - ct.dhSub / 5.3,
+      fuelTempC: this.fuelTempC, coolantTempC: this.coolantTempC, inletTempC: Math.min(this.coolantTempC, sat.tsatC - ct.dhSub / 5.3),
       exitQuality: ct.xExit, steamGenKgS: ct.steamKgS,
       pressureMPa: this.pressureMPa, drumPressureMPa: this.pressureMPa,
       pressureSetMPa: this.pressureSetMPa, tsatC: sat.tsatC,

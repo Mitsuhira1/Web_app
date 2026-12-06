@@ -26,7 +26,8 @@
       ],
       ics: [
         { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Power', out: '1000 MWe', stJa: '100%', stEn: '100%' },
-        { id: 'low_power_test', tag: 'IC-02', ja: '低出力・Xe蓄積', en: 'Low Power / Xe', out: '62 MWe', stJa: '6.3%', stEn: '6.3%' }
+        { id: 'low_power_test', tag: 'IC-02', ja: '低出力・Xe蓄積', en: 'Low Power / Xe', out: '62 MWe', stJa: '6.3%', stEn: '6.3%' },
+        { id: 'cold_shutdown', tag: 'IC-03', ja: '冷態停止 (起動前)', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c', 'b', 'e'],
       features: { diagram: true, trouble: true, multi: true }
@@ -45,7 +46,7 @@
       ics: [
         { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Power', out: '1150 MWe', stJa: '100%', stEn: '100%' },
         { id: 'hot_zero_power', tag: 'IC-02', ja: '高温零出力', en: 'Hot Zero Power', out: '0 MWe', stJa: '臨界', stEn: 'CRIT' },
-        { id: 'cold_shutdown', tag: 'IC-03', ja: '低温停止', en: 'Cold Shutdown', out: '0 MWe', stJa: '停止', stEn: 'STOP' }
+        { id: 'cold_shutdown', tag: 'IC-03', ja: '低温停止 (起動前)', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
       features: { diagram: true, trouble: false, multi: false }
@@ -64,7 +65,8 @@
       ics: [
         { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Power', out: '1098 MWe', stJa: '100%', stEn: '100%' },
         { id: 'low_power', tag: 'IC-02', ja: '低出力 (25%)', en: 'Low Power 25%', out: '275 MWe', stJa: '25%', stEn: '25%' },
-        { id: 'hot_zero', tag: 'IC-03', ja: '高温ゼロ出力', en: 'Hot Zero Power', out: '0 MWe', stJa: '臨界', stEn: 'CRIT' }
+        { id: 'hot_zero', tag: 'IC-03', ja: '高温ゼロ出力', en: 'Hot Zero Power', out: '0 MWe', stJa: '臨界', stEn: 'CRIT' },
+        { id: 'cold_shutdown', tag: 'IC-04', ja: '冷態停止 (起動前)', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
       features: { diagram: true, trouble: false, multi: false }

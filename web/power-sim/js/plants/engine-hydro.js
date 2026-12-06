@@ -172,6 +172,7 @@
     var stRated = this._hydraulics(1.0, P.grossHeadRatedM);
     var pRatedCalc = this._genPowerMW(stRated);
     if (pRatedCalc > 1) this.hydroCal = P.ratedGrossMW / pRatedCalc;
+    if (ic.mode === 'standby') this.speedRpm = 0;
     // 部分負荷発電 IC では目標出力に釣り合う初期ガイドベーン開度を二分探索で求める
     if (ic.mode === 'generate' && ic.loadFrac > 0 && ic.loadFrac < 0.99) {
       var lo = 0.05, hi = 1.0, Hg0 = this._grossHead(), targetMW = P.ratedGrossMW * ic.loadFrac;

@@ -104,8 +104,28 @@
       powerFrac: 0.0625, rodInsertion: 0.30, pumpsRunning: 8,
       iodine: 0.95, xenon: 0.55, promethium: 1.0, samarium: 1.0,
       saturationFactor: 1.6, turbineValve: 0.09, gridDemandMW: 200
+    },
+    cold_shutdown: {
+      id: 'cold_shutdown', name: '冷態停止 (完全停止)', difficulty: 2,
+      powerFrac: 1e-6, rodInsertion: 1.0, pumpsRunning: 0,
+      iodine: 0.0, xenon: 0.0, promethium: 0.0, samarium: 0.6,
+      saturationFactor: 1.0, turbineValve: 0.0, gridDemandMW: 0,
+      cold: true
     }
   };
+
+  function rbmkSatTempC(pMPa) {
+    // 飽和水温度の簡易IF97補間 (0.101MPa=99.6℃〜7.0MPa=285.8℃)
+    var pts = [[0.05,81.3],[0.1013,99.6],[0.25,127.4],[0.5,151.8],[1.0,179.9],[2.0,212.4],[3.5,242.6],[5.0,263.9],[7.0,285.8],[9.5,307.3]];
+    var p = clamp(pMPa, pts[0][0], pts[pts.length - 1][0]);
+    for (var i = 0; i < pts.length - 1; i++) {
+      if (p <= pts[i + 1][0]) {
+        var f = (Math.log(p) - Math.log(pts[i][0])) / (Math.log(pts[i + 1][0]) - Math.log(pts[i][0]));
+        return pts[i][1] + f * (pts[i + 1][1] - pts[i][1]);
+      }
+    }
+    return pts[pts.length - 1][1];
+  }
 
   // ---------------------------------------------------------------- シミュレータ本体
   function Simulator(def, ic) {
@@ -113,7 +133,7 @@
     this.ic = ic;
     this.t = 0; // シミュレーション内経過時間 [s]
 
-    var n0 = ic.powerFrac;
+    var n0 = ic.powerFrac, isCold = !!ic.cold;
     this.n = n0; // 中性子出力 (定格比)
     this.C = BETA_GROUPS.map(function (g) {
       return g.beta / (def.generationTime * g.lambda) * n0; // 平衡先行核濃度 (相対)
@@ -130,19 +150,19 @@
 
     this.pumpsCommanded = ic.pumpsRunning;
     this.pumpSpeedFrac = ic.pumpsRunning / def.pumpsRatedRunning; // 流量比 (定格流量=1)
-    this.flowFrac = this.pumpSpeedFrac;
+    this.flowFrac = Math.max(this.pumpSpeedFrac, 0.02);
 
     // 熱水力の初期値を平衡に置く (起動直後に無意味な過渡を起こさないため)
-    this.drumPressureMPa = def.drumPressureRatedMPa * (0.80 + 0.20 * n0);
-    this.pressureSetMPa = this.drumPressureMPa;
-    this.voidFrac = this._voidTarget();
-    this.coolantTempC = this._coolantTarget();
+    this.drumPressureMPa = isCold ? 0.101 : def.drumPressureRatedMPa * (0.80 + 0.20 * n0);
+    this.pressureSetMPa = isCold ? def.drumPressureRatedMPa : this.drumPressureMPa;
+    this.voidFrac = isCold ? 0 : this._voidTarget();
+    this.coolantTempC = isCold ? 35 : this._coolantTarget();
     this.fuelTempC = this.coolantTempC + (def.fuelRatedC - def.coolantRatedC) * this.thermalFrac;
     this.drumLevel = 0;           // 真の水位偏差 [任意単位 -1..+1]
     this.swell = 0;               // シュリンク/スウェルによる見かけ水位
-    this.feedFlowFrac = n0; this.feedAuto = true; this.feedValve = 0.6;
-    this.turbineValve = ic.turbineValve; this.turbineTripped = false;
-    this.electricMW = def.ratedElectricMW * n0 * 0.98;
+    this.feedFlowFrac = isCold ? 0 : n0; this.feedAuto = true; this.feedValve = isCold ? 0 : 0.6;
+    this.turbineValve = ic.turbineValve; this.turbineTripped = isCold;
+    this.electricMW = isCold ? 0 : def.ratedElectricMW * n0 * 0.98;
     this.gridDemandMW = ic.gridDemandMW;
 
     this.alarms = []; this.events = [];
@@ -157,8 +177,9 @@
     this._recomputeFaults();
 
     // 初期状態で総反応度が 0 になるよう、未モデル化分 (燃焼度・濃縮度分布等) を相殺する
+    // 冷態停止では未臨界余裕 (-3200 pcm) を持たせ、棒引抜で臨界→定格 (棒60%) へ到達できるようにする
     this.reactivityOffsetPcm = 0;
-    this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm;
+    this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm - (isCold ? 3200 : 0);
   }
 
   Simulator.prototype._coolantTarget = function () {
@@ -166,6 +187,7 @@
   };
 
   Simulator.prototype._voidTarget = function () {
+    if (this.ic.cold && this.coolantTempC < rbmkSatTempC(this.drumPressureMPa) - 0.5) return 0;
     var flow = Math.max(this.flowFrac, 0.06);
     var ratio = Math.max(this.thermalFrac, 0.001) / flow;
     var a = 0.40 * Math.pow(ratio, 0.55) * this.ic.saturationFactor;
@@ -319,6 +341,12 @@
   Simulator.prototype.tripTurbine = function () {
     if (!this.turbineTripped) { this.turbineTripped = true; this._event('TURBINE_TRIP', 'タービントリップ'); }
   };
+  Simulator.prototype.resetTurbine = function () {
+    if (this.azActive) return false;
+    this.turbineTripped = false;
+    this._event('TG_RESET', 'TG復帰');
+    return true;
+  };
 
   Simulator.prototype._event = function (type, msg) {
     this.events.push({ t: this.t, type: type, msg: msg });
@@ -365,8 +393,9 @@
     // 反応度と炉動特性 (6群一点炉)
     var rb = this._reactivityBreakdown();
     var rho = rb.totalPcm * 1e-5; // Δk/k
+    var srcRbmk = this.ic.cold ? 2e-6 : 0; // 冷態停止からの起動用中性子源
     if (!this.exploded) {
-      var dn = ((rho - d.beta) / d.generationTime) * this.n;
+      var dn = ((rho - d.beta) / d.generationTime) * this.n + srcRbmk;
       for (var i = 0; i < 6; i++) dn += BETA_GROUPS[i].lambda * this.C[i];
       this.n += dn * dt;
       for (var j = 0; j < 6; j++) {
@@ -384,6 +413,8 @@
     this.thermalFrac += (thermalTarget - this.thermalFrac) * (1 - Math.exp(-dt / 5));
 
     // 熱水力
+    var tSatDrum = rbmkSatTempC(this.drumPressureMPa);
+    var subcooledCold = !!this.ic.cold && (this.coolantTempC < tSatDrum - 0.5);
     var voidTau = 3.0;
     var prevVoid = this.voidFrac;
     this.voidFrac += (this._voidTarget() - this.voidFrac) * (1 - Math.exp(-dt / voidTau));
@@ -391,13 +422,23 @@
 
     var fuelTarget = this.coolantTempC + (d.fuelRatedC - d.coolantRatedC) * this.thermalFrac;
     this.fuelTempC += (fuelTarget - this.fuelTempC) * (1 - Math.exp(-dt / 6));
-    this.coolantTempC += (this._coolantTarget() - this.coolantTempC) * (1 - Math.exp(-dt / 20));
+    if (subcooledCold) {
+      // 冷態サブクール域: 沸騰開始までは保有水を顕熱昇温する (熱容量 ≈ 900 MJ/K)
+      this.coolantTempC = Math.min(tSatDrum, this.coolantTempC + (this.thermalFrac * d.ratedThermalMW / 900) * dt);
+    } else if (this.ic.cold && this.drumPressureMPa < 6.0) {
+      // 昇圧過程: 冷却材温度は飽和温度に沿って上昇する
+      var cTarget = Math.min(tSatDrum, this._coolantTarget());
+      this.coolantTempC += (cTarget - this.coolantTempC) * (1 - Math.exp(-dt / 20));
+    } else {
+      this.coolantTempC += (this._coolantTarget() - this.coolantTempC) * (1 - Math.exp(-dt / 20));
+    }
 
     // 気水分離器: 圧力 (蒸気発生 - 蒸気消費) と水位 (給水 - 蒸気)
-    var steamGen = this.thermalFrac; // 定格比
+    var steamGen = subcooledCold ? 0 : this.thermalFrac; // 定格比
     var tvEff = (this.faultState.turbineValveStuck != null) ? this.faultState.turbineValveStuck : this.turbineValve;
     this.turbineValveEff = tvEff;
-    var steamUse = this.turbineTripped ? 0.02 : tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.3);
+    var steamUse = this.turbineTripped ? (this.ic.cold && this.drumPressureMPa < 0.5 ? 0 : 0.02)
+      : tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.3);
     var bypass = clamp((this.drumPressureMPa - this.pressureSetMPa) * 0.8, 0, 0.6)
       + (this.turbineTripped && this.drumPressureMPa > d.drumPressureRatedMPa * 1.02 ? 0.35 : 0); // 圧力調整用バイパス/ダンプ
     var relief = this.drumPressureMPa > 7.6 ? (this.drumPressureMPa - 7.6) * 1.5 : 0;

@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" class="sim-root">
 <head>
 <meta charset="utf-8">
 <title>汽力 3号機 — ドラム型ボイラー</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
+<link rel="stylesheet" href="../css/simshell.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;border-radius:0}
-html,body{width:1280px;height:800px;overflow:hidden;background:#565b60;font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;line-height:1.15;color:#14161a;font-variant-numeric:tabular-nums}
+body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;line-height:1.15;color:#14161a;font-variant-numeric:tabular-nums}
+#board{width:1280px;height:800px;overflow:hidden;background:#565b60}
 button{font-family:inherit;line-height:1.15;font-variant-numeric:tabular-nums;cursor:pointer}
 button:disabled{cursor:default;opacity:.42;filter:grayscale(.7)}
 button.na,button.na:disabled{cursor:not-allowed;opacity:.38;filter:grayscale(.85);background:#7e8388;color:#383c40;border-color:#4c5055;box-shadow:none}
@@ -29,7 +31,7 @@ button.na,button.na:disabled{cursor:not-allowed;opacity:.38;filter:grayscale(.85
 .tab.on{background:#a9adb0;box-shadow:inset 0 3px 0 #2e3236}
 #tabnote{margin-left:auto;font-size:10px;color:#2c2f33;padding-bottom:5px}
 /* ===== layout ===== */
-#main{display:grid;grid-template-columns:396px 452px 396px;gap:6px;padding:5px 8px;height:724px}
+#main{display:grid;grid-template-columns:1.02fr 1.18fr 1.02fr;gap:6px;padding:5px 8px;height:724px}
 .col{display:flex;flex-direction:column;gap:5px;min-height:0}
 .panel{background:#6d7278;border:1px solid #3c4045;padding:4px 6px}
 .ptitle{display:flex;align-items:center;gap:6px;margin-bottom:4px}
@@ -92,7 +94,7 @@ html[lang=en] .dlab{font-size:10px}
 .brn .bf{height:4px;background:#4c5157;margin-top:2px;position:relative}
 .brn .bf i{position:absolute;left:0;top:0;bottom:0;background:#2e3236}
 /* ===== chart ===== */
-#chart{width:436px;height:148px;background:#e8e2cc;border:1px solid #55524a;display:block}
+#chart{width:100%;height:148px;background:#e8e2cc;border:1px solid #55524a;display:block}
 .leg{display:flex;gap:14px;font-size:10px;font-weight:700;color:#23262a;margin-top:3px}
 .leg i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:4px}
 /* ===== ops ===== */
@@ -141,7 +143,53 @@ html[lang=en] .dlab{font-size:10px}
 .kpi .k .kv{line-height:1;font-size:12px}
 </style>
 </head>
-<body>
+<body class="sim-page">
+<header id="simbar">
+  <div class="sb-left">
+    <button id="menuBtn" title="メニュー">◀ メニュー</button>
+    <span class="sb-badge">THR-01</span>
+    <span class="sb-unit">汽力 3号機</span>
+  </div>
+  <div class="sb-center">
+    <span class="sb-lab">模擬速度</span>
+    <div class="sb-rates">
+      <button class="rtbtn" data-t="0">停止</button>
+      <button class="rtbtn" data-t="1">×1</button>
+      <button class="rtbtn sel" data-t="5">×5</button>
+      <button class="rtbtn" data-t="20">×20</button>
+    </div>
+  </div>
+  <div class="sb-right">
+    <span class="setwrap"><button id="setBtn">⚙ 設定</button>
+      <span class="setpop" id="setPop" hidden>
+        <span class="setrow"><span class="setlab">プラント</span>
+          <span class="setbtns">
+            <button class="setopt" data-href="../rbmk.html">RBMK</button>
+            <button class="setopt" data-href="../pwr/">PWR</button>
+            <button class="setopt" data-href="../bwr/">BWR</button>
+            <button class="setopt on" data-href="../steam/">汽力</button>
+            <button class="setopt" data-href="../gtcc/">GTCC</button>
+            <button class="setopt" data-href="../hydro/">水力</button>
+          </span>
+        </span>
+        <span class="setrow"><span class="setlab">初期条件</span>
+          <span class="setbtns">
+            <button class="setopt icopt on" data-ic="rated">IC-1 定格</button>
+            <button class="setopt icopt" data-ic="load80">IC-2 80%負荷</button>
+            <button class="setopt icopt" data-ic="cold">IC-3 冷態停止</button>
+          </span>
+        </span>
+        <span class="setrow"><span class="setlab">表示言語</span>
+          <span class="setbtns">
+            <button class="langbtn" data-lang="ja">日本語</button>
+            <button class="langbtn" data-lang="en">English</button>
+          </span>
+        </span>
+      </span>
+    </span>
+  </div>
+</header>
+<main id="simStage"><div id="board">
 <div id="hdr">
   <div class="unit">汽力 3号機</div>
   <div class="sub">ドラム型ボイラー<br>600 MW</div>
@@ -154,34 +202,6 @@ html[lang=en] .dlab{font-size:10px}
   <span class="hlab">熱効率</span><div class="hwin"><span id="hEff">39.3</span><small>%</small></div>
   <span class="hlab">送電指令</span><div class="hwin cream" style="color:#e8e6da"><span id="hCmd">600</span><small>MW</small></div>
   <span class="hlab">時刻</span><div id="clock">00:00:00</div>
-  <button class="icbtn" id="menuBtn">メニュー</button>
-  <span class="setwrap"><button class="icbtn" id="setBtn">⚙ 設定</button>
-    <span class="setpop" id="setPop" hidden>
-      <span class="setrow"><span class="setlab">プラント</span>
-        <span class="setbtns">
-          <button class="setopt" data-href="../rbmk.html">RBMK</button>
-          <button class="setopt" data-href="../pwr/">PWR</button>
-          <button class="setopt" data-href="../bwr/">BWR</button>
-          <button class="setopt on" data-href="../steam/">汽力</button>
-          <button class="setopt" data-href="../gtcc/">GTCC</button>
-          <button class="setopt" data-href="../hydro/">水力</button>
-        </span>
-      </span>
-      <span class="setrow"><span class="setlab">初期条件</span>
-        <span class="setbtns">
-          <button class="setopt icopt on" data-ic="rated">IC-1 定格</button>
-          <button class="setopt icopt" data-ic="load80">IC-2 80%負荷</button>
-          <button class="setopt icopt" data-ic="cold">IC-3 冷態停止</button>
-        </span>
-      </span>
-      <span class="setrow"><span class="setlab">表示言語</span>
-        <span class="setbtns">
-          <button class="langbtn" data-lang="ja">日本語</button>
-          <button class="langbtn" data-lang="en">English</button>
-        </span>
-      </span>
-    </span>
-  </span>
 </div>
 <div id="tabs">
   <button class="tab on" id="tabMain">主盤面</button>
@@ -262,9 +282,8 @@ html[lang=en] .dlab{font-size:10px}
         <div class="row"><span class="lb2">変化率</span><button class="btn rbtn na" data-r="3" disabled>3</button><button class="btn rbtn na" data-r="5" disabled>5</button><button class="btn rbtn na" data-r="10" disabled>10</button><span class="lb2" style="width:auto">MW/min</span></div>
       </div>
     </div>
-    <div class="panel">
+    <div class="panel" style="flex:1;display:flex;flex-direction:column;justify-content:center">
       <div class="ops">
-        <div class="row"><span class="lb2">倍率</span><button class="btn rtbtn" data-t="0">停止</button><button class="btn rtbtn" data-t="1">×1</button><button class="btn rtbtn sel" data-t="5">×5</button><button class="btn rtbtn" data-t="20">×20</button></div>
         <div class="row"><button class="btn" id="tripbtn">MFT ／ タービントリップ</button><button class="btn" id="bReset" disabled>復帰</button></div>
         <div class="row"><button class="btn" id="bAck">警報 確認</button><button class="btn" id="bBuzz">ブザー止</button><button class="btn" id="bLamp">ランプ試験</button></div>
       </div>
@@ -336,6 +355,7 @@ html[lang=en] .dlab{font-size:10px}
  </svg>
  </div>
 </div>
+</div></main>
 <script src="../js/plants/engine-steam.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -603,7 +623,7 @@ requestAnimationFrame(loop);
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
 const I18N={
-"メニュー":"MENU","⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","初期条件":"INIT COND","表示言語":"LANGUAGE",
+"メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","初期条件":"INIT COND","表示言語":"LANGUAGE",
 "汽力":"STEAM","水力":"HYDRO",
 "汽力 3号機 — ドラム型ボイラー":"STEAM UNIT 3 — DRUM BOILER","汽力 3号機":"STEAM UNIT 3","ドラム型ボイラー":"DRUM BOILER",
 "IC-1 定格":"IC-1 RATED","IC-2 80%":"IC-2 80%","IC-2 80%負荷":"IC-2 80% LOAD","IC-3 停止":"IC-3 STOP","IC-3 冷態停止":"IC-3 COLD STOP","IC-2 停止":"IC-2 SHUTDOWN",
@@ -704,10 +724,10 @@ new MutationObserver(ms=>{
 var NS="http://www.w3.org/2000/svg";
 var SEL=".hwin,.dwin,.kpi .kv,.dval";
 var SVG_ID_ONLY=false;
-/* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 2.5 */
-function hs(yc){return "1.05,"+yc+" 2.35,"+(yc-1.25)+" 7.65,"+(yc-1.25)+" 8.95,"+yc+" 7.65,"+(yc+1.25)+" 2.35,"+(yc+1.25);}
-function vs(xc,y1,y2){return xc+","+y1+" "+(xc+1.25)+","+(y1+1.3)+" "+(xc+1.25)+","+(y2-1.3)+" "+xc+","+y2+" "+(xc-1.25)+","+(y2-1.3)+" "+(xc-1.25)+","+(y1+1.3);}
-var SEGP={A:hs(1.25),G:hs(9),D:hs(16.75),F:vs(1.25,3.0,7.45),B:vs(8.75,3.0,7.45),E:vs(1.25,10.55,15.0),C:vs(8.75,10.55,15.0)};
+/* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 1.9, full-height vertical bars */
+function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+yc+" 7.7,"+(yc+0.95)+" 2.3,"+(yc+0.95);}
+function vs(xc,y1,y2){return xc+","+y1+" "+(xc+0.95)+","+(y1+0.95)+" "+(xc+0.95)+","+(y2-0.95)+" "+xc+","+y2+" "+(xc-0.95)+","+(y2-0.95)+" "+(xc-0.95)+","+(y1+0.95);}
+var SEGP={A:hs(0.95),G:hs(9),D:hs(17.05),F:vs(0.95,1.45,8.55),B:vs(9.05,1.45,8.55),E:vs(0.95,9.45,16.55),C:vs(9.05,9.45,16.55)};
 var DIGM={"0":"ABCDEF","1":"BC","2":"ABGED","3":"ABGCD","4":"FGBC","5":"AFGCD","6":"AFGEDC","7":"ABC","8":"ABCDEFG","9":"ABCDFG"};
 var ADV={d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
 var GHOST="0.09";
@@ -720,12 +740,12 @@ function ensureDefs(){
   function pol(id,pts){var p=document.createElementNS(NS,"polygon");p.setAttribute("id",id);p.setAttribute("points",pts);defs.appendChild(p);}
   function cir(id,cx,cy,r){var c=document.createElementNS(NS,"circle");c.setAttribute("id",id);c.setAttribute("cx",cx);c.setAttribute("cy",cy);c.setAttribute("r",r);defs.appendChild(c);}
   for(var k in SEGP) pol("seg7"+k,SEGP[k]);
-  pol("seg7P","5,5.1 6.25,6.4 6.25,11.6 5,12.9 3.75,11.6 3.75,6.4");
-  cir("seg7dot",1.75,16.2,1.6);
-  cir("seg7cdot",1.75,14.6,1.45);
-  pol("seg7ct","2.55,15.4 3.35,15.9 1.75,18.0 0.95,17.4");
-  cir("seg7c1",1.75,6.1,1.5);
-  cir("seg7c2",1.75,11.9,1.5);
+  pol("seg7P","5,5.0 5.95,5.95 5.95,12.05 5,13.0 4.05,12.05 4.05,5.95");
+  cir("seg7dot",1.75,16.4,1.35);
+  cir("seg7cdot",1.75,14.8,1.25);
+  pol("seg7ct","2.45,15.5 3.15,16.0 1.75,18.0 1.05,17.4");
+  cir("seg7c1",1.75,6.0,1.25);
+  cir("seg7c2",1.75,12.0,1.25);
   s.appendChild(defs);
   var sc=document.createElementNS(NS,"text"); sc.setAttribute("id","seg7scratch"); sc.setAttribute("x","0"); sc.setAttribute("y","-50");
   s.appendChild(sc);
@@ -989,5 +1009,6 @@ setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
 
+<script src="../js/viewport.js"></script>
 </body>
 </html>

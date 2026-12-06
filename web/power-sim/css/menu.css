@@ -69,7 +69,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font
 .kpi-v .num{font-size:17px;color:var(--dig-fg);min-width:54px;text-align:right;display:inline-flex;justify-content:flex-end}
 .kpi-v .u{font-size:11px;color:#9eb398;width:30px;text-align:left;font-weight:700;flex:none}
 
-.sch-wrap{background:#2b3137;border:2px solid #1e2226;height:292px;padding:8px 14px;display:flex;flex-direction:column;flex:none}
+.sch-wrap{background:#2b3137;border:2px solid #1e2226;height:clamp(270px,36vh,410px);padding:8px 14px;display:flex;flex-direction:column;flex:none}
 .sch-cap{display:flex;align-items:center;justify-content:space-between;color:#c8d0ca;font-size:11px;font-weight:700;margin-bottom:4px}
 .sch-box{flex:1;min-height:0}
 .sch-svg{width:100%;height:100%;display:block}
@@ -157,3 +157,35 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font
   .sch-wrap{height:225px}
   .station{gap:8px;padding:9px 12px}
 }
+
+/* ---------- 立体感（ベベル・凹み計器枠）& 押下中ハイライト (:active) ---------- */
+#hdr{background:linear-gradient(180deg,#3d4349 0%,#2b3035 100%);box-shadow:0 2px 8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.15)}
+.side,.station,.mp-wrap{background:linear-gradient(180deg,#eaede8 0%,#dce0da 100%);box-shadow:0 4px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.78),inset 0 -1px 0 rgba(0,0,0,.12)}
+.side-hd{background:linear-gradient(180deg,#4a5158 0%,#363c42 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 3px rgba(0,0,0,.3)}
+.dpanel,.kpi,.mp-card,.mp-bar{background:linear-gradient(180deg,#f2f4ef 0%,#e3e7e1 100%);box-shadow:0 2px 4px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.85)}
+.tagplate{background:linear-gradient(180deg,#e9c23f 0%,#cf9e19 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 2px rgba(0,0,0,.32)}
+.kpi-v{box-shadow:inset 0 2px 6px rgba(0,0,0,.85),inset 0 0 0 1px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.7)}
+.kpi-v svg{filter:drop-shadow(0 0 2px rgba(180,235,145,.32))}
+.sch-wrap{background:linear-gradient(180deg,#252b30 0%,#1d2226 100%);box-shadow:inset 0 3px 10px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.65)}
+.item{background:linear-gradient(180deg,#f3f5f0 0%,#e2e6e0 100%);box-shadow:0 2px 0 #8a908a,0 2px 4px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.85);transition:transform .04s ease,filter .08s ease,background .05s ease}
+.item:active{background:linear-gradient(180deg,#d89a1c 0%,#f0c146 100%) !important;border-color:#6b4906 !important;color:#161309 !important;transform:translateY(1.5px);box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
+.item.sel{background:linear-gradient(180deg,#fffef9 0%,#f2f0e4 100%);box-shadow:inset 4px 0 0 #d9a91f,inset 0 1px 2px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.18)}
+.it-led,.go-led,.radio-dot{box-shadow:inset 0 1px 2px rgba(255,255,255,.45),inset 0 -1px 2px rgba(0,0,0,.45)}
+.slamp{background:linear-gradient(180deg,#d8ddd6 0%,#c4c9c3 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 2px rgba(0,0,0,.16)}
+.slamp.on{background:linear-gradient(180deg,#3b8252 0%,#265937 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 6px rgba(59,130,82,.35)}
+.htab,.hbtn,.btn,.btn-dg{background-image:linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,0) 50%,rgba(0,0,0,.12) 100%);box-shadow:0 2px 0 rgba(24,28,32,.65),0 2px 4px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .04s ease,filter .08s ease,background .05s ease}
+.btn-go{background:linear-gradient(180deg,#388753 0%,#246038 100%);box-shadow:0 3px 0 #14361f,0 4px 8px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.32);transition:transform .04s ease,filter .08s ease,background .05s ease}
+.btn-go:hover{filter:brightness(1.08)}
+.btn.on,.htab.on,.hbtn.on{box-shadow:inset 0 2px 4px rgba(0,0,0,.32),0 1px 0 rgba(255,255,255,.55)}
+.ictbl tr.ic-row:active td{background:#e6b235 !important;color:#161309 !important}
+
+/* メニュー内すべてのボタン：押している間はアンバー点灯＋沈み込み */
+button:active:not(:disabled){
+  background:linear-gradient(180deg,#cf9114 0%,#f0be3e 100%) !important;
+  color:#161309 !important;
+  border-color:#6b4906 !important;
+  filter:none !important;
+  transform:translateY(1.5px) !important;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 0 8px rgba(240,190,62,.5) !important;
+}
+

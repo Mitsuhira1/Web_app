@@ -24,6 +24,7 @@ web/power-sim/
     font.css              盤面フォント Power Panel Maru v1 の @font-face（全プラント共通）
     menu.css              トップメニュー画面のスタイル
     base.css              共通スタイル
+    simshell.css          全プラント共通シェル帯(#simbar)・立体ベベル陰影・押下中(:active)ハイライト
     skin-c.css            スキンC（操作盤風）の変数・固有ルール
     skin-b.css            スキンB（原作ベース）の変数・固有ルール
     skin-e.css            スキンE（近代DCS風）の変数・固有ルール
@@ -35,17 +36,18 @@ web/power-sim/
   js/
     firebase-config.js    Firebase Web 設定（このファイルだけ差し替えればプロジェクト変更可）
     seg.js                7セグメント表示レンダラ（SVG セグメント描画方式。DSEG フォント方式は廃止済み）
+    viewport.js           ビューポート自動フィット（1280〜1600px 可変幅＋均一拡大縮小で余白最小化）
     menu.js               トップメニュー制御（6プラント起動・条件引き継ぎ・日英切替・公開ルーム一覧）
-    engine.js             RBMK 本格エンジン（core/engine.js と同一セマンティクス。故障注入API含む）
+    engine.js             RBMK 本格エンジン（core/engine.js と同一セマンティクス。完全冷態停止 IC・故障注入API含む）
     app.js                画面制御（プラント切替・スキン切替・系統図タブ・倍率・初期条件・警報）
     i18n.js               表示言語切替（日本語／English、設定は localStorage の pps-lang）
     trouble.js            トラブル対応システム本体（core/trouble.js と同一）
     trouble-ui.js         トラブルタブの UI
     multiplayer.js        マルチプレイ基盤（ホスト権威型。設計は docs/DESIGN-multiplayer.md）
-    plants/               他プラント 5 種の本格エンジン（core/ 版と同一）
+    plants/               他プラント 5 種の本格エンジン（core/ 版と同一。全種で完全冷態停止からの立ち上げに対応）
       engine-pwr.js / engine-bwr.js / engine-steam.js / engine-gtcc.js / engine-hydro.js
   pwr/ bwr/ steam/ gtcc/ hydro/
-    index.html            各プラントの C 盤面＋系統図タブ（各本格エンジン結線済み・日英切替・初期条件切替・メニュー復帰）
+    index.html            各プラントの C 盤面＋系統図タブ（各本格エンジン結線済み・盤外 #simbar・日英切替・初期条件切替・メニュー復帰）
     REFERENCES.md         各プラント盤面の参考資料メモ
   docs/
     DESIGN-multiplayer.md マルチプレイ設計書
@@ -62,19 +64,20 @@ web/power-sim/
 
 ## 収録している機能
 
-- 6 プラント切替（設定から RBMK / PWR / BWR / 汽力 / GTCC / 水力。言語設定 `pps-lang` を維持して遷移）
+- 6 プラント切替（メニュー画面および盤外シェル帯の設定から RBMK / PWR / BWR / 汽力 / GTCC / 水力。言語設定 `pps-lang` を維持して遷移）
 - 盤面スキンの設定切替（RBMK のみ: C 操作盤風／B 原作ベース／E 近代DCS風。他 5 プラントは C 盤面＋系統図タブ）
 - 系統図タブ（全プラント・全スキン共通。値はライブ更新、RBMK は機器クリックでフェースプレート操作）
 - 表示言語の日本語／English 切替（設定から。localStorage `pps-lang` で全プラント共通保存）
-- 初期条件切替（各プラントの本格エンジンが持つ全 IC に対応）
-- 時間倍率（停止／×1／×5／×20）
+- 初期条件切替（全 6 プラントで完全冷態停止／待機からの立ち上げ起動を含む全 IC に対応）
+- 盤外シミュレータ帯 `#simbar`（メニュー復帰・模擬速度 `停止／×1／×5／×20`・設定・マルチプレイを物理操作盤から分離）
+- ビューポート自動フィット（`viewport.js` により大画面でも余白を最小化）＋ 立体ベベル陰影・押下中(`:active`)発光フィードバック
 - トラブル対応・マルチプレイ（RBMK 盤面）
 
 ## 未完の区切り（正直な現状）
 
-- **7セグメント表示**: SVG セグメント描画方式へ差し替え済み（2026-12-05）。小数点は独立セルの丸ドット、消灯セグメントは薄いゴーストで描画する。`js/seg.js`＋`css/seg.css` が正本。
+- **7セグメント表示**: SVG セグメント描画方式へ差し替え・縦棒比率を最適化済み（2026-12-06）。小数点は独立セルの丸ドット、消灯セグメントは薄いゴーストで描画する。`js/seg.js`＋`css/seg.css` が正本。
 - **盤面フォント**: `Power Panel Maru v1`（SIL OFL 1.1）を自己ホストで全 6 プラントへ適用済み（2026-12-05）。
-- **他プラント 5 種の盤面結線**: `pwr/`・`bwr/`・`steam/`・`gtcc/`・`hydro/` を `web/power-sim/` 配下へ取り込み、各本格エンジン（`js/plants/engine-*.js`）へ結線済み（2026-12-05）。エンジン未対応の操作はグレーアウト、未モデル計器は消灯表示（`---`）で残している。
+- **他プラント 5 種の盤面結線＆完全冷態起動**: `pwr/`・`bwr/`・`steam/`・`gtcc/`・`hydro/` を `web/power-sim/` 配下へ取り込み、全 6 エンジンで完全冷態停止／待機から定格出力までの立ち上げ動作を検証済み（2026-12-06）。エンジン未対応の操作はグレーアウト、未モデル計器は消灯表示（`---`）で残している。
 - **Firebase 接続設定**: 専用プロジェクト（`elecsim-921c5`）へ切り替え・`publicRooms` 分離・厳格 CSP・`database-rules.json` 作成済み（2026-12-05）。GitHub Pages 公開後の実接続確認と、RBMK 燃料温度基準（920℃／612℃）統一が残件。
 - **統合版の補助画面**（B の REACTOR、C/E の記録・警報）は定常時に表示が疎い（単体版からの既知事項）。
 
