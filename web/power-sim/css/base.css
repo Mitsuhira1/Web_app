@@ -196,16 +196,6 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 
 /* ボタンなど押す物の文字は、ドラッグで選べないようにする(ユーザーの指示) */
 button,[role="button"],[role="tab"],.tile,.stat,.htab,.hbtn,.dgEq{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-/* 決まった文字の表示窓(押せない)。文字は変えず、点く・消えるで状態を示す(主蒸気弁 開/閉、遮断器 投入/開放、燃料交換機の中身、運転の状態) */
-.indp{display:inline-flex;gap:3px;align-items:center}
-.ind{--lens:#a2a39b;--lit:#fbf5de;position:relative;isolation:isolate;box-sizing:border-box;display:inline-block;width:46px;height:20px;line-height:18px;padding:0;text-align:center;
-  color:#2b2d2b;font-size:10.5px;letter-spacing:0;white-space:nowrap;overflow:hidden;cursor:default;user-select:none;
-  background:#0c0d0c;border:1px solid #000;box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14)}
-.ind::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
-.ind[data-lens="rd"]{--lit:#ff8a70}.ind[data-lens="gn"]{--lit:#9be37d}.ind[data-lens="am"]{--lit:#ffbb55}.ind[data-lens="wh"]{--lit:#fbf5de}
-.ind.on{color:#111312}
-.ind.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 88%,#5a4a30) 100%)}
 .kv .indp .ind{width:64px}
 .kvg .indp .ind{width:50px}
-html[lang="en"] .ind{font-size:9px}
 #modeVal.indp .ind{width:74px;height:24px;line-height:22px}

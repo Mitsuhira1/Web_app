@@ -1,0 +1,12 @@
+/* 盤の表示窓(全号機共通)。文字は変えず、点く・消える・点滅で状態を示す(2026-12-06 ユーザーの指示「表示の文字は絶対変えない」) */
+.indp{display:inline-flex;gap:3px;align-items:center}
+.ind{--lens:#a2a39b;--lit:#fbf5de;position:relative;isolation:isolate;box-sizing:border-box;display:inline-block;width:46px;height:20px;line-height:18px;padding:0;text-align:center;
+  color:#2b2d2b;font-size:10.5px;letter-spacing:0;white-space:nowrap;overflow:hidden;cursor:default;user-select:none;
+  background:#0c0d0c;border:1px solid #000;box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14)}
+.ind::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+.ind[data-lens="rd"]{--lit:#ff8a70}.ind[data-lens="gn"]{--lit:#9be37d}.ind[data-lens="am"]{--lit:#ffbb55}.ind[data-lens="wh"]{--lit:#fbf5de}
+.ind.on{color:#111312}
+.ind.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 88%,#5a4a30) 100%)}
+html[lang="en"] .ind{font-size:9px}
+.ind.on.blink::before{animation:indBlink 1s steps(1) infinite}
+@keyframes indBlink{50%{background:var(--lens)}}

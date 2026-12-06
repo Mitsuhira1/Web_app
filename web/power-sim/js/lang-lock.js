@@ -19,10 +19,16 @@
     el.parentNode.insertBefore(c, el.nextSibling);
     var w = c.offsetWidth; c.remove(); return w;
   }
+  function srcOf(n) {
+    if (_orig.has(n)) return _orig.get(n);
+    var v = n.nodeValue, core = v.trim();
+    if (LANG === 'en' && core && typeof I18N_REV !== 'undefined' && I18N_REV[core]) return v.replace(core, I18N_REV[core]);
+    return v;
+  }
   function lock(el) {
     done.add(el);
     if (!el.parentNode || (el.closest && el.closest('[data-nolang]'))) return;
-    var src = texts(el).map(function (n) { return _orig.has(n) ? _orig.get(n) : n.nodeValue; });
+    var src = texts(el).map(srcOf);
     if (!src.some(function (t) { return /\S/.test(t); })) return;
     var cs = getComputedStyle(el), w = Math.max(widthIn(el, src, 'ja'), widthIn(el, src, 'en'));
     // 測った幅は枠・余白込み。content-box の時は、最小の幅から枠・余白を引く

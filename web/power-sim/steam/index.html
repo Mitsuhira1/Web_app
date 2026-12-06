@@ -17,8 +17,8 @@
 body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;line-height:1.15;color:#14161a;font-variant-numeric:tabular-nums}
 #board{width:1280px;height:800px;overflow:hidden;background:#565b60}
 button{font-family:inherit;line-height:1.15;font-variant-numeric:tabular-nums;cursor:pointer}
-button:disabled{cursor:default;opacity:.42;filter:grayscale(.7)}
-button.na,button.na:disabled{cursor:not-allowed;opacity:.38;filter:grayscale(.85);background:#7e8388;color:#383c40;border-color:#4c5055;box-shadow:none}
+button:disabled{cursor:default}
+button.na,button.na:disabled{cursor:default}
 /* ===== header ===== */
 #hdr{height:44px;background:#6d7278;border-bottom:2px solid #3c4045;display:flex;align-items:center;gap:8px;padding:0 10px}
 #hdr .unit{background:#2e3236;color:#e8e6da;font-weight:700;font-size:16px;letter-spacing:2px;padding:4px 12px;border:1px solid #191c1f;white-space:nowrap}
@@ -37,7 +37,7 @@ button.na,button.na:disabled{cursor:not-allowed;opacity:.38;filter:grayscale(.85
 .tab.on{background:#a9adb0;box-shadow:inset 0 3px 0 #2e3236}
 #tabnote{margin-left:auto;font-size:10px;color:#2c2f33;padding-bottom:5px}
 /* ===== layout ===== */
-#main{display:grid;grid-template-columns:1.02fr 1.18fr 1.02fr;gap:6px;padding:5px 8px;height:724px}
+#main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.18fr) minmax(0,1.02fr);gap:6px;padding:5px 8px;height:724px}
 .col{display:flex;flex-direction:column;gap:5px;min-height:0}
 .panel{background:#6d7278;border:1px solid #3c4045;padding:4px 6px}
 .ptitle{display:flex;align-items:center;gap:6px;margin-bottom:4px}
@@ -49,7 +49,6 @@ button.na,button.na:disabled{cursor:not-allowed;opacity:.38;filter:grayscale(.85
 .alm.warn{background:#d8b93a;color:#191c1f}
 .alm.trip{background:#b3231b;color:#fff}
 .alm.blink{outline:2px solid #fff;outline-offset:-2px}
-.alm.na{opacity:.42;background:#787c76;color:#4a4d48;border-style:dashed}
 /* ===== settings / language ===== */
 .setwrap{position:relative}
 .setpop{position:absolute;right:0;top:calc(100% + 6px);z-index:60;background:#565b5f;border:1px solid #33373b;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:7px}
@@ -59,18 +58,16 @@ button.na,button.na:disabled{cursor:not-allowed;opacity:.38;filter:grayscale(.85
 .setbtns{display:flex;gap:4px;flex-wrap:nowrap}
 .setopt,.langbtn{font-family:inherit;font-size:11.5px;font-weight:700;padding:5px 10px;background:#6d7276;color:#d8d5c8;border:1px solid #43484c;cursor:pointer;white-space:nowrap}
 .setopt.on,.langbtn.on{background:#e7e1cb;color:#26241c}
-html[lang=en] #hdr{gap:5px;padding:0 8px}
+html[lang] #hdr{gap:5px;padding:0 8px}
 html[lang=en] #hdr .unit{font-size:14.5px;padding:4px 9px;letter-spacing:1px}
 html[lang=en] #hdr .sub{font-size:10px;letter-spacing:0.5px}
-html[lang=en] .icbtn{font-size:10.5px;padding:4px 6px}
 html[lang=en] .hlab{font-size:9.5px}
-html[lang=en] .hwin{min-width:68px;padding:3px 6px}
-html[lang=en] .setlab{min-width:74px}
-html[lang=en] .strip{grid-template-columns:46px 102px 1fr 92px}
+html[lang] .hwin{min-width:68px;padding:3px 6px}
+html[lang] .setlab{min-width:74px}
+html[lang] .strip{grid-template-columns:46px 102px 1fr 92px}
 html[lang=en] .strip .lb{font-size:10.5px}
 html[lang=en] .alm{font-size:9.5px;padding:4px 2px;line-height:1.1}
 html[lang=en] .stw{font-size:9px;padding:3px 1px;line-height:1.05;display:flex;align-items:center;justify-content:center}
-html[lang=en] .btn{font-size:10px;white-space:nowrap}
 html[lang=en] .ops .lb2{font-size:10px;white-space:nowrap}
 html[lang=en] .dlab{font-size:10px}
 /* ===== strip indicators ===== */
@@ -85,12 +82,6 @@ html[lang=en] .dlab{font-size:10px}
 .dwin{background:#101214;color:#b7e39a;font-size:15px;font-weight:700;text-align:right;padding:2px 5px;border:1px solid #26292c;white-space:nowrap}
 .dwin small{font-size:9px;color:#8b9a7d;font-weight:400}
 .dwin.cream{color:#e8e6da}
-.strip.na{opacity:.52}
-.strip.na .tg{background:#9b9468;color:#3d3a2c;border-color:#686349}
-.strip.na .gauge{background:#bdbab0}
-.strip.na .gauge .rz,.strip.na .gauge .rzl,.strip.na .gauge .ptr{display:none}
-.strip.na .gauge .sc{background:rgba(189,186,176,.85);color:#5d5b54}
-.strip.na .dwin,.strip.na .dwin small{color:#5e645b}
 /* ===== burners ===== */
 #burners{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
 .brn{background:#7a8087;border:1px solid #4c5157;padding:2px 4px;text-align:center}
@@ -117,23 +108,20 @@ html[lang=en] .dlab{font-size:10px}
 .stwin{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
 .stw{min-width:0;background:#8f948c;color:#3a3d38;font-size:10.5px;font-weight:700;text-align:center;padding:4px 1px;border:1px solid #4a4e4a}
 .stw.on{background:#e8e2cc;color:#14161a;box-shadow:inset 0 0 0 2px #57604f}
-.stw.na{opacity:.42;background:#787c76;color:#4a4d48;border-style:dashed}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .kpi .k{background:#454a4f;border:1px solid #2c2f33;padding:3px 6px}
 .kpi .k .kl{font-size:10px;color:#b9bcb4;font-weight:700;margin-bottom:2px}
 .kpi .k .kv{font-size:15px;color:#e8e6da;font-weight:700;text-align:right}
 .kpi .k .kv small{font-size:9px;color:#9aa48e}
-.kpi .k.na{opacity:.52}
-.kpi .k.na .kv,.kpi .k.na .kv small{color:#777c75}
 /* ==== 単位欄分離（数値欄と単位欄を分け、単位幅による桁ずれを解消） ==== */
 .hwin{display:flex;align-items:baseline;justify-content:flex-end}
 .hwin small{flex:none;text-align:left;width:24px;margin-left:3px}
 .dwin{display:flex;align-items:baseline;justify-content:flex-end}
 .dwin small{flex:none;text-align:left;width:21px;margin-left:2px}
+.dwin.opw{flex:none;width:84px;font-size:13px;padding:1px 4px}
 .kpi .k .kv{display:flex;align-items:baseline;justify-content:flex-end}
 .kpi .k .kv small{flex:none;text-align:left;width:38px}
 #tripbtn{background:#7d1f19;color:#f3d9d5;border:2px solid #3d0f0c;font-size:13px;letter-spacing:2px;padding:3px 2px}
-#tripbtn:disabled{background:#5a4a47;color:#cfc4c0;opacity:.7;filter:none}
 /* ===== diagram ===== */
 #diag{display:none;height:724px;padding:8px}
 #diagbox{background:#22262b;border:1px solid #3c4045;height:708px;position:relative}
@@ -218,7 +206,7 @@ html[lang=en] .dlab{font-size:10px}
   <!-- ===== left ===== -->
   <div class="col">
     <div class="panel">
-      <div class="ptitle"><span class="nm">警報</span><span class="tagplate">12-01</span><span class="val" id="almCnt">0 件</span></div>
+      <div class="ptitle"><span class="nm">警報</span><span class="tagplate">12-01</span></div>
       <div id="alarms"></div>
     </div>
     <div class="panel" style="flex:1">
@@ -229,7 +217,7 @@ html[lang=en] .dlab{font-size:10px}
   <!-- ===== center ===== -->
   <div class="col">
     <div class="panel">
-      <div class="ptitle"><span class="nm">バーナ</span><span class="tagplate">31-01</span><span class="val" id="brnVal">20 / 20 点火</span></div>
+      <div class="ptitle"><span class="nm">バーナ</span><span class="tagplate">31-01</span></div>
       <div id="burners"></div>
     </div>
     <div class="panel">
@@ -254,38 +242,38 @@ html[lang=en] .dlab{font-size:10px}
   <!-- ===== right ===== -->
   <div class="col">
     <div class="panel">
-      <div class="ptitle"><span class="nm">起動</span><span class="tagplate">01-01</span><span class="val" id="phVal">負荷運転</span></div>
+      <div class="ptitle"><span class="nm">起動</span><span class="tagplate">01-01</span></div>
       <div class="stwin" id="phases"></div>
       <div class="ops" style="margin-top:5px">
         <div class="row"><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn na" id="bBypass" disabled>主蒸気バイパス 開</button></div>
       </div>
     </div>
     <div class="panel">
-      <div class="ptitle"><span class="nm">燃焼</span><span class="tagplate">32-01</span><span class="val" id="combVal">AUTO</span></div>
+      <div class="ptitle"><span class="nm">燃焼</span><span class="tagplate">32-01</span></div>
       <div class="ops">
         <div class="row"><span class="lb2">押込送風機</span><button class="btn" id="bFdfA">FDF-A 起動</button><button class="btn na" id="bFdfB" disabled>FDF-B 起動</button></div>
         <div class="row"><span class="lb2">誘引通風機</span><button class="btn na" id="bIdfA" disabled>IDF-A 起動</button><button class="btn na" id="bIdfB" disabled>IDF-B 起動</button></div>
         <div class="row"><span class="lb2">燃料</span><button class="btn" id="bFuelM">－</button><button class="btn wide" id="bFuelA">ボイラマスタ AUTO</button><button class="btn" id="bFuelP">＋</button></div>
         <div class="row"><span class="lb2">空気</span><button class="btn na" id="bAirM" disabled>－</button><button class="btn wide na" id="bAirA" disabled>空気 AUTO</button><button class="btn na" id="bAirP" disabled>＋</button></div>
-        <div class="row"><span class="lb2">O2トリム</span><button class="btn na" id="bO2A" disabled>AUTO</button><button class="btn na" id="bO2M" disabled>MAN</button><span class="lb2" style="width:auto" id="o2Val">3.5 %</span></div>
+        <div class="row"><span class="lb2">O2トリム</span><button class="btn na" id="bO2A" disabled>AUTO</button><button class="btn na" id="bO2M" disabled>MAN</button><span class="dwin num opw" id="o2Val">3.5<small>%</small></span></div>
       </div>
     </div>
     <div class="panel">
-      <div class="ptitle"><span class="nm">給水</span><span class="tagplate">35-01</span><span class="val" id="fwVal">3要素 AUTO</span></div>
+      <div class="ptitle"><span class="nm">給水</span><span class="tagplate">35-01</span></div>
       <div class="ops">
         <div class="row"><span class="lb2">給水ポンプ</span><button class="btn na" id="bBfpA" disabled>BFP-A 起動</button><button class="btn na" id="bBfpB" disabled>BFP-B 起動</button></div>
         <div class="row"><span class="lb2">給水制御</span><button class="btn" id="bFw3">3要素</button><button class="btn" id="bFw1">1要素</button><button class="btn" id="bFwM">手動</button></div>
-        <div class="row"><span class="lb2">給水調節弁</span><button class="btn" id="bFvM">－</button><button class="btn" id="bFvP">＋</button><span class="lb2" style="width:auto" id="fvVal">69 %</span></div>
+        <div class="row"><span class="lb2">給水調節弁</span><button class="btn" id="bFvM">－</button><button class="btn" id="bFvP">＋</button><span class="dwin num opw" id="fvVal">69<small>%</small></span></div>
         <div class="row"><span class="lb2">給水加熱器</span><button class="btn na" id="bHpH" disabled>高圧 入</button><button class="btn na" id="bLpH" disabled>低圧 入</button></div>
       </div>
     </div>
     <div class="panel">
-      <div class="ptitle"><span class="nm">タービン</span><span class="tagplate">41-01</span><span class="val" id="tbVal">3000 rpm</span></div>
+      <div class="ptitle"><span class="nm">タービン</span><span class="tagplate">41-01</span><span class="dwin num opw" id="tbVal" style="margin-left:auto">3,000<small>rpm</small></span></div>
       <div class="ops">
         <div class="row"><button class="btn na" id="bMsv" disabled>主蒸気止め弁 開</button><button class="btn" id="bRoll">タービン 起動</button><button class="btn na" id="bSoak" disabled>暖機 解除</button></div>
-        <div class="row"><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 600→450</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
-        <div class="row"><span class="lb2">負荷設定</span><button class="btn" id="bLdM">－</button><button class="btn" id="bLdP">＋</button><span class="lb2" style="width:auto" id="ldVal">600 MW</span></div>
-        <div class="row"><span class="lb2">変化率</span><button class="btn rbtn na" data-r="3" disabled>3</button><button class="btn rbtn na" data-r="5" disabled>5</button><button class="btn rbtn na" data-r="10" disabled>10</button><span class="lb2" style="width:auto">MW/min</span></div>
+        <div class="row"><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
+        <div class="row"><span class="lb2">負荷設定</span><button class="btn" id="bLdM">－</button><button class="btn" id="bLdP">＋</button><span class="dwin num opw" id="ldVal">600<small>MW</small></span></div>
+        <div class="row"><span class="lb2">変化率</span><button class="btn rbtn na" data-r="3" disabled>3</button><button class="btn rbtn na" data-r="5" disabled>5</button><button class="btn rbtn na" data-r="10" disabled>10</button><span class="lb2" style="width:44px;flex:none">MW/min</span></div>
       </div>
     </div>
     <div class="panel" style="flex:1;display:flex;flex-direction:column;justify-content:center">
@@ -370,6 +358,7 @@ const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function fmt(v,d){if(!Number.isFinite(v))return '---';if(Math.abs(v)<0.5*Math.pow(10,-d))v=0;return v.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function setText(el,val){if(!el||el._raw===val)return;el._raw=val;el.textContent=val;}
+function setHtml(el,val){if(!el||el._rawH===val)return;el._rawH=val;el.innerHTML=val;}
 const ENGINE=window.PowerPlantSimSteam;
 let sim,st,currentIcId='rated',timeScale=5,histAcc=0,mftLatched=false,seenEventsLen=0,lampTestUntil=0;
 let buzzerSilenced=false,isDiag=false,recData=null,readyForUrl=false;
@@ -496,11 +485,9 @@ function render(){
  const lit=(st.burning&&st.fuelFlowKgS>0.5)?Math.min(st.millsRunning,5)*4:0;
  const millLoadPct=lit>0?clamp(st.fuelFlowKgS/Math.max(st.millsRunning*16,1)*100,0,100):0;
  for(let i=0;i<20;i++){const b=$('br'+i);b.classList.toggle('on',i<lit);b.querySelector('i').style.width=(i<lit?millLoadPct:0)+'%';}
- setText($('brnVal'),lit+' / 20 点火');
  /* phases */
  const phase=derivePhase();
  PH.forEach(p=>{if(p[2])return;$('ph-'+p[0]).classList.toggle('on',phase===p[0]||(p[0]==='IGN'&&st.burning&&phase==='WARM'));});
- setText($('phVal'),(PH.find(p=>p[0]===phase)||[])[1]||'');
  /* alarms */
  const testing=performance.now()<lampTestUntil;
  let n=0;const nowIds=new Set();
@@ -516,18 +503,15 @@ function render(){
  prevAlarmIds=nowIds;
  $('bBuzz').classList.toggle('sel',buzzerSilenced);
  $('bBuzz').setAttribute('aria-pressed',buzzerSilenced?'true':'false');
- setText($('almCnt'),n+' 件');
  /* kpi */
  setText($('kEff'),fmt(effPct,1));
  setText($('kFuel'),fmt(fuelTph,0));
  setText($('kRamp'),fmt(st.allowableLoadRateMWmin,1));
- setText($('o2Val'),fmt(st.excessO2Pct,1)+' %');
- setText($('fvVal'),fmt((st.feedValve!==undefined?st.feedValve:sim.feedValve)*100,0)+' %');
- setText($('ldVal'),fmt(cmdMW,0)+' MW');
- setText($('tbVal'),fmt(st.speedRpm,0)+' rpm');
- setText($('fwVal'),st.feedAuto?(st.feedMode==='3element'?'3要素 AUTO':'1要素 AUTO'):'手動');
+ setHtml($('o2Val'),fmt(st.excessO2Pct,1)+'<small>%</small>');
+ setHtml($('fvVal'),fmt((st.feedValve!==undefined?st.feedValve:sim.feedValve)*100,0)+'<small>%</small>');
+ setHtml($('ldVal'),fmt(cmdMW,0)+'<small>MW</small>');
+ setHtml($('tbVal'),fmt(st.speedRpm,0)+'<small>rpm</small>');
  const isGovAuto=st.govAuto!==undefined?st.govAuto:sim.govAuto;
- setText($('combVal'),isGovAuto?'AUTO':'MAN');
  /* buttons state */
  const dis=(id,v)=>{$(id).disabled=v;};
  dis('bPurge',!(st.fanRunning&&!st.purging&&!st.purgeDone&&!st.burning));
@@ -549,7 +533,6 @@ function render(){
  $('bSync').classList.toggle('on',st.synchronized);
  dis('bLdM',!st.synchronized);dis('bLdP',!st.synchronized);dis('bCmd',!st.synchronized);
  $('bGovA').classList.toggle('sel',isGovAuto);
- setText($('bCmd'),'指令 '+Math.round(cmdMW)+'→'+nextCmdTarget(cmdMW));
  $('tripbtn').disabled=!st.burning&&!st.synchronized;
  $('bReset').disabled=!st.turbineTripped;
  drawChart();
@@ -671,7 +654,7 @@ requestAnimationFrame(loop);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={
+const I18N={"データ":"DATA","指令 切替":"CMD STEP",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","初期条件":"INIT COND","表示言語":"LANGUAGE",
 "汽力":"STEAM","水力":"HYDRO",
 "4号機 汽力火力 600MW":"UNIT 4 STEAM 600MW","4号機 汽力火力":"UNIT 4 STEAM","汽力 4号機":"STEAM UNIT 4","ドラム型ボイラー":"DRUM BOILER",
@@ -795,7 +778,7 @@ function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+y
 function vs(xc,y1,y2){return xc+","+y1+" "+(xc+0.95)+","+(y1+0.95)+" "+(xc+0.95)+","+(y2-0.95)+" "+xc+","+y2+" "+(xc-0.95)+","+(y2-0.95)+" "+(xc-0.95)+","+(y1+0.95);}
 var SEGP={A:hs(0.95),G:hs(9),D:hs(17.05),F:vs(0.95,1.45,8.55),B:vs(9.05,1.45,8.55),E:vs(0.95,9.45,16.55),C:vs(9.05,9.45,16.55)};
 var DIGM={"0":"ABCDEF","1":"BC","2":"ABGED","3":"ABGCD","4":"FGBC","5":"AFGCD","6":"AFGEDC","7":"ABC","8":"ABCDEFG","9":"ABCDFG"};
-var ADV={d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
+var ADV={ghost:11.4,d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
 var GHOST="0.09";
 function ensureDefs(){
   if(document.getElementById("seg7defs"))return;
@@ -837,6 +820,7 @@ function digitGroup(ch,fill){
 function cellGroup(cell,fill){
   var g=document.createElementNS(NS,"g");
   if(cell.k==="d") return digitGroup(cell.v,fill);
+  if(cell.k==="ghost") return digitGroup("",fill);   /* 使っていない桁: 全部消えたセグメント */
   if(cell.k==="minus"){ g.appendChild(use("seg7G",fill,false)); 
     var letters="ABCDEF"; for(var i=0;i<6;i++) g.appendChild(use("seg7"+letters[i],fill,true));
     return g; }
@@ -858,7 +842,10 @@ function tokenize(str){
     else if(c==="."){ if((i>0&&isD(str[i-1]))||(i+1<n&&isD(str[i+1]))){cells.push({k:"dot",v:"."});i++;} else {pt(c);i++;} }
     else if(c===","){ if(i>0&&isD(str[i-1])&&i+1<n&&isD(str[i+1])){cells.push({k:"comma",v:","});i++;} else {pt(c);i++;} }
     else if(c===":"){ if(i>0&&isD(str[i-1])&&i+1<n&&isD(str[i+1])){cells.push({k:"colon",v:":"});i++;} else {pt(c);i++;} }
-    else if(c==="-"||c==="\u2212"||c==="\u2013"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"minus",v:"-"});i++;} else {pt(c);i++;} }
+    else if(c==="-"||c==="\u2212"||c==="\u2013"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"minus",v:"-"});i++;}
+      /* 「---」(値なし): 実物の 7 セグと同じく、真ん中の横棒だけが点いた桁で出す(文字にしない。幅も数字の時と同じ) */
+      else if(c==="-"&&((i+1<n&&str[i+1]==="-")||(i>0&&str[i-1]==="-"))){cells.push({k:"minus",v:"-",dash:true});i++;}
+      else {pt(c);i++;} }
     else if(c==="+"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"plus",v:"+"});i++;} else {pt(c);i++;} }
     else if(c==="\u00B1"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"pm",v:"\u00B1"});i++;} else {pt(c);i++;} }
     else if(c===" "||c==="\u00A0"){cells.push({k:"space",v:" "});i++;}
@@ -904,6 +891,8 @@ function runsOf(str){
   for(var j=0;j<runs.length;j++){
     var r=runs[j]; if(!r.seg)continue;
     var hasDigit=r.cells.some(function(c){return c.k==="d";});
+    var allDash=r.cells.length>1&&r.cells.every(function(c){return c.dash;});
+    if(allDash){ r.convert=true; r.v=r.cells.map(function(c){return c.v;}).join(""); continue; }
     var convert=hasDigit;
     if(convert){
       /* minus in the middle of a run (e.g. 81-11 tag / range) -> identifier, keep text */
@@ -921,8 +910,28 @@ function runsOf(str){
 }
 function runWidth(cells){ var w=0; for(var i=0;i<cells.length;i++)w+=ADV[cells[i].k]||5.6; return w; }
 /* build an inline SVG element (HTML context) for one converted run */
-function buildInlineSVG(cells){
-  var total=runWidth(cells);
+/* 実物の 7 セグと同じく、表示の桁数(幅)は決めておく: 値の桁が増えても減っても幅を変えない(まわりの物が動かないように)。
+ * 決め方: その表示に data-cells(数字の桁の数)があればそれ。無ければ、最初の値の桁 + 1(少なくとも 4 桁)。
+ * それより長い値が来た時だけ広げ、二度と狭めない。使わない左の桁は、消えたセグメント(薄い 8)で埋める。時刻(:)は元から決まった形なので埋めない。
+ * (2026-12-06 ユーザーの指示「桁が変わって動くわけ無い。絶対動かすな」) */
+var capOf=new WeakMap();
+function padCells(cells,host,idx){
+  if(!host||cells.some(function(c){return c.k==="colon";}))return {cells:cells,extra:0};
+  var rec=capOf.get(host); if(!rec){rec={};capOf.set(host,rec);}
+  var w=runWidth(cells), cap=rec[idx];
+  if(cap==null){
+    var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;
+    var want=+(host.getAttribute&&host.getAttribute("data-cells"))||Math.max(4,nd+1);
+    cap=w+Math.max(0,want-nd)*ADV.d;
+  }
+  if(w>cap)cap=w;
+  rec[idx]=cap;
+  var out=cells.slice(), left=cap-w, lead=[];
+  while(left>=ADV.d-1e-6){lead.push({k:"ghost",v:""});left-=ADV.d;}
+  return {cells:lead.concat(out),extra:left};
+}
+function buildInlineSVG(cells,extra){
+  var total=runWidth(cells)+(extra||0);
   var vbW=total+1.9, vbH=18.8;
   var svg=document.createElementNS(NS,"svg");
   svg.setAttribute("class","seg7");
@@ -932,7 +941,7 @@ function buildInlineSVG(cells){
   svg.style.height="1.03em";
   var g=document.createElementNS(NS,"g");
   g.setAttribute("transform","skewX(-4)");
-  var x=0;
+  var x=extra||0;
   cells.forEach(function(c){
     if(c.k!=="space"){
       var cg=cellGroup(c,"currentColor");
@@ -950,6 +959,7 @@ function convertTextNode(node){
   var runs=runsOf(str);
   if(!runs.some(function(r){return r.seg&&r.convert;}))return;
   var frag=document.createDocumentFragment();
+  var host=node.parentElement&&node.parentElement.closest(SEL), ri=0;
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
     if(r.seg&&r.convert){
@@ -958,7 +968,8 @@ function convertTextNode(node){
       sr.setAttribute("data-nolang","");
       sr.textContent=r.v;
       frag.appendChild(sr);
-      frag.appendChild(buildInlineSVG(r.cells));
+      var pc=padCells(r.cells,host,ri++);
+      frag.appendChild(buildInlineSVG(pc.cells,pc.extra));
     }
     else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));

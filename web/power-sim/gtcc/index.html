@@ -11,6 +11,7 @@
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../css/font.css">
 <link rel="stylesheet" href="../css/simshell.css">
+<link rel="stylesheet" href="../css/ind.css">
 <link rel="stylesheet" href="../css/manual.css">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
@@ -37,14 +38,12 @@
     font-family:Consolas,monospace;font-variant-numeric:tabular-nums;box-shadow:inset 0 2px 5px rgba(0,0,0,.85);
     padding:3px 9px;font-size:15px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
   .win small{font-size:10px;color:#7d7663}
-  .win.na{color:#5e665c;opacity:.55}
   .win.na small{color:#5e665c}
   #topbar{height:42px;display:flex;align-items:center;gap:8px;padding:5px 10px}
   #clockBox{margin-left:auto;display:flex;align-items:center;gap:8px}
   #wTotal,#wDemand{width:92px}
   #wAmb{width:68px}
   #wClock{width:92px;justify-content:center}
-  #wSeq{width:112px;justify-content:center}
   #wEff{width:80px}
   /* タブ帯 */
   #tabbar{height:34px;display:flex;align-items:center;gap:6px;padding:4px 8px}
@@ -58,20 +57,20 @@
   .setlab{font-size:11.5px;font-weight:700;color:#e8e6da;white-space:nowrap;min-width:60px}
   .langbtn,.setbtn{font-family:inherit;font-size:12px;font-weight:700;padding:5px 10px;background:#6d7276;color:#d8d5c8;border:1px solid #43484c;cursor:pointer;white-space:nowrap}
   .langbtn.on,.setbtn.on{background:#e7e1cb;color:#26241c}
-  html[lang=en] .setlab{min-width:74px}
-  html[lang=en] #topbar{gap:6px}
+  html[lang] .setlab{min-width:74px}
+  html[lang] #topbar{gap:6px}
   html[lang=en] #topbar .tag{padding:2px 5px;font-size:10px}
-  html[lang=en] #clockBox{gap:6px}
-  html[lang=en] .strip .slab{width:96px;font-size:10.5px}
+  html[lang] #clockBox{gap:6px}
+  html[lang] .strip .slab{width:96px}
+  html[lang=en] .strip .slab{font-size:10.5px}
   html[lang=en] .atile{font-size:10px}
   html[lang=en] .brow .tag{font-size:9.5px;padding:2px 4px}
-  html[lang=en] .brow .pbtn{font-size:10.5px}
   html[lang=en] .perm{font-size:9.5px;gap:3px;padding:3px 4px}
   html[lang=en] .dlab{font-size:10.5px}
   html[lang=en] .dtag{font-size:9.5px}
   .tabbtn.sel{background:#ddd5ba;color:#26241c;border-color:#8f8871}
   /* メインレイアウト */
-  #mainView{flex:1;display:grid;grid-template-columns:1.05fr 1.20fr 1.00fr;gap:6px;min-height:0}
+  #mainView{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.20fr) minmax(0,1fr);gap:6px;min-height:0}
   #diagView{flex:1;display:none;min-height:0}
   .col{display:flex;flex-direction:column;gap:6px;min-height:0}
   /* 丸計器 */
@@ -97,32 +96,29 @@
   #permRow{display:flex;gap:5px;margin-top:5px}
   .perm{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;background:#5b6065;border:1px solid #43484c;border-radius:2px;
     font-size:11px;font-weight:700;color:#d8d4c2;padding:4px 2px;white-space:nowrap}
-  .perm.na{opacity:.4}
   /* 押ボタン */
   .pbtn{font-family:inherit;border-radius:2px;border:1px solid #2c2f31;cursor:pointer;font-weight:700;color:#f0ede2;
     box-shadow:0 2px 0 #26282a,inset 0 1px 0 rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;gap:6px;
     transition:filter .15s,opacity .2s;white-space:nowrap;font-size:12.5px;padding:5px 4px;background:#4a4e52}
   .pbtn:active:not(:disabled){transform:translateY(1.5px);box-shadow:0 .5px 0 #26282a,inset 0 1px 0 rgba(255,255,255,.2)}
-  .pbtn:disabled{opacity:.55;filter:grayscale(.65);cursor:not-allowed}
+  .pbtn:disabled{cursor:default}
   .pbtn.green{background:linear-gradient(180deg,#35824c,#276239)}
   .pbtn.red{background:linear-gradient(180deg,#c0402a,#9c2b16)}
   .pbtn.black{background:linear-gradient(180deg,#3c4044,#2a2d30)}
   .pbtn.cream{background:linear-gradient(180deg,#e3dcc2,#cfc7a8);color:#26241c}
   .pbtn.sel{outline:2px solid #e7e1cb;outline-offset:-2px;filter:brightness(1.18)}
-  .pbtn.unimpl,.pbtn.unimpl:disabled{background:#4b4e51;color:#9ea29e;border-color:#3a3d40;opacity:.42;filter:none;cursor:not-allowed;box-shadow:none}
+  .pbtn.unimpl,.pbtn.unimpl:disabled{cursor:default}
   .brow{display:flex;align-items:center;gap:5px;padding:2px 0;border-bottom:1px solid rgba(0,0,0,.16)}
   .brow:last-child{border-bottom:none}
   .brow .tag{width:86px;text-align:center;flex:none}
   .brow .pbtn{flex:1;padding:4px 3px;font-size:12px}
   .brow .win{width:104px;flex:none;text-align:right;font-size:13.5px;padding:2px 7px}
-  .tag.na{opacity:.45}
   /* 警報窓 */
   #annunSect{height:164px;display:flex;flex-direction:column}
   #annunGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex:1}
   .atile{background:#7c7f76;border:1px solid #4c4f47;border-radius:2px;display:flex;align-items:center;justify-content:center;
     text-align:center;font-size:12px;font-weight:700;color:#3a3d35;line-height:1.3;padding:2px;
     box-shadow:inset 0 1px 3px rgba(0,0,0,.3);transition:background .2s,color .2s}
-  .atile.na{opacity:.4;color:#4a4d45}
   .atile.on-amber{background:#e8a91c;color:#241a02;box-shadow:inset 0 0 0 2px rgba(120,70,0,.35),0 0 9px rgba(232,169,28,.5)}
   .atile.on-red{background:#c93312;color:#fff2e8;box-shadow:inset 0 0 0 2px rgba(90,10,0,.4),0 0 9px rgba(201,51,18,.55)}
   .atile.blink{animation:blink .55s steps(2,start) infinite}
@@ -141,14 +137,14 @@
   .strip .scl{position:absolute;bottom:1px;font-size:9.5px;color:#6d6752;font-family:Consolas,monospace}
   .strip .win{width:92px;flex:none;text-align:right;font-size:14.5px;padding:3px 7px}
   .strip .win small{font-size:9.5px}
-  .strip.na .stag,.strip.na .slab,.strip.na .track{opacity:.42}
-  .strip.na .ptr{display:none}
   /* 記録計 */
   #recSect{height:172px;display:flex;flex-direction:column}
   #recCase{flex:1;background:#3a3e42;border:1px solid #232629;border-radius:2px;padding:6px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
   #recCanvas{display:block;width:100%;height:100%;background:#f0ead2}
   .penchip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#26241c;background:#ddd5ba;border:1px solid #8f8871;padding:2px 6px;border-radius:1px}
   .penchip i{width:12px;height:4px;display:inline-block}
+  .penchip{white-space:nowrap}
+  html[lang=en] .penchip{font-size:9.5px;padding:2px 4px}
   /* トリップ箱 */
   #tripBox{background:linear-gradient(180deg,#7a7f84,#6b7075);border:2px solid #3f4449;border-radius:3px;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 5px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;gap:14px;padding:5px 7px}
@@ -156,7 +152,7 @@
     background:radial-gradient(circle at 36% 28%,#f0765c,#c93312 55%,#7d1503);color:#fff;font-weight:800;
     box-shadow:0 5px 0 #4d0d02,0 7px 10px rgba(0,0,0,.55),inset 0 3px 5px rgba(255,255,255,.4);cursor:pointer;font-family:inherit;font-size:12px}
   #tripBtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #4d0d02}
-  #tripBtn:disabled{filter:grayscale(.6) brightness(.6);cursor:not-allowed}
+  #tripBtn:disabled{cursor:default}
   /* 系統図 */
   #diagWrap{flex:1;background:#22252a;border:1px solid #101211;border-radius:2px;box-shadow:inset 0 2px 8px rgba(0,0,0,.8);padding:6px}
   #diagSvg{display:block;width:100%;height:100%}
@@ -165,7 +161,6 @@
   .dtag{font-family:Consolas,monospace;font-size:12px;fill:#cfd3d6;font-weight:700}
   .dlab{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:12.5px;fill:#e8e6da;font-weight:700}
   .dval{font-family:Consolas,monospace;font-size:13px;fill:#9fe08a;font-weight:700}
-  .dval.na{fill:#6a7268;opacity:.55}
   .dpipe{stroke:#7e858d;stroke-width:3;fill:none}
   .dsteam{stroke:#b9bec4;stroke-width:3.4;fill:none}
   .dflow{stroke-dasharray:9 7;animation:dash 1s linear infinite}
@@ -243,7 +238,6 @@
     <button class="tabbtn sel" id="tabMain">主盤面</button>
     <button class="tabbtn" id="tabDiag">系統図</button>
     <span style="margin-left:auto;display:flex;gap:6px;align-items:center">
-      <span class="tag">状態</span><span class="win num" id="wSeq" style="font-size:13px">並列・負荷</span>
       <span class="tag">効率</span><span class="win num" id="wEff" style="font-size:13px">--- <small>%</small></span>
     </span>
   </div>
@@ -256,26 +250,15 @@
         <div class="secthead"><span class="tag">GT計器</span><span class="tag y">61-01</span></div>
         <div id="gaugeRow">
           <div class="gunit">
-            <svg width="104" height="96" viewBox="0 0 104 96"><g id="gSpeedTicks"></g>
-              <circle cx="52" cy="52" r="47" fill="#e9e4d0" stroke="#3a3d35" stroke-width="2"/>
-              <path id="spdArc" fill="none" stroke="#9c2b1a" stroke-width="5"/>
-              <g id="gSpeedTicksIn"></g><line id="nSpeed" x1="52" y1="52" x2="52" y2="14" stroke="#1d1f20" stroke-width="3"/>
-              <circle cx="52" cy="52" r="5" fill="#2c2f31"/></svg>
+            <svg id="gaSpeed" width="96" height="96"></svg>
             <span class="tag">回転数</span><span class="win num gwin" id="wSpeed">0 <small>rpm</small></span>
           </div>
           <div class="gunit">
-            <svg width="104" height="96" viewBox="0 0 104 96">
-              <circle cx="52" cy="52" r="47" fill="#e9e4d0" stroke="#3a3d35" stroke-width="2"/>
-              <g id="gGtTicksIn"></g><line id="nGt" x1="52" y1="52" x2="52" y2="14" stroke="#1d1f20" stroke-width="3"/>
-              <circle cx="52" cy="52" r="5" fill="#2c2f31"/></svg>
+            <svg id="gaGt" width="96" height="96"></svg>
             <span class="tag">GT出力</span><span class="win num gwin" id="wGtMw">0 <small>MW</small></span>
           </div>
           <div class="gunit">
-            <svg width="104" height="96" viewBox="0 0 104 96">
-              <circle cx="52" cy="52" r="47" fill="#e9e4d0" stroke="#3a3d35" stroke-width="2"/>
-              <path id="egtArc" fill="none" stroke="#9c2b1a" stroke-width="5"/>
-              <g id="gEgtTicksIn"></g><line id="nEgt" x1="52" y1="52" x2="52" y2="14" stroke="#1d1f20" stroke-width="3"/>
-              <circle cx="52" cy="52" r="5" fill="#2c2f31"/></svg>
+            <svg id="gaEgt" width="96" height="96"></svg>
             <span class="tag">排ガス温度</span><span class="win num gwin" id="wEgt">15 <small>℃</small></span>
           </div>
         </div>
@@ -376,19 +359,18 @@
     <!-- 右列 -->
     <div class="col">
       <div class="sect">
-        <div class="secthead"><span class="tag">GT操作</span><span class="tag y">63-01</span>
-          <span class="tag dark" style="margin-left:auto" id="gtModeTag">AUTO</span></div>
+        <div class="secthead"><span class="tag">GT操作</span><span class="tag y">63-01</span></div>
         <div class="brow"><span class="tag">GT</span>
           <button class="pbtn green" id="btnStart"><span class="lamp" id="lampStart"></span>起動</button>
           <button class="pbtn red" id="btnStop">停止</button></div>
         <div class="brow"><span class="tag">負荷設定</span>
-          <button class="pbtn black" id="btnLoadDn">− 10</button>
+          <button class="pbtn black" id="btnLoadDn">−</button>
           <span class="win num" id="wLoadSet">840 <small>MW</small></span>
-          <button class="pbtn black" id="btnLoadUp">＋ 10</button></div>
+          <button class="pbtn black" id="btnLoadUp">＋</button></div>
         <div class="brow"><span class="tag">負荷制御</span>
           <button class="pbtn cream sel" id="btnModeAuto">AUTO</button>
           <button class="pbtn black" id="btnModeMan">MAN</button>
-          <span class="win num" id="wGtLoad">0 <small>MW</small></span></div>
+          <span class="win num" id="wFuelCmd">0.0 <small>kg/s</small></span></div>
         <div class="brow"><span class="tag">指令変更</span>
           <button class="pbtn black" id="btnDem420" data-dem="420">420 MW</button>
           <button class="pbtn black" id="btnDem588" data-dem="588">588 MW</button>
@@ -396,8 +378,7 @@
       </div>
 
       <div class="sect">
-        <div class="secthead"><span class="tag">HRSG操作</span><span class="tag y">63-02</span>
-          <span class="tag dark na" style="margin-left:auto" id="fwModeTag">---</span></div>
+        <div class="secthead"><span class="tag">HRSG操作</span><span class="tag y">63-02</span></div>
         <div class="brow"><span class="tag">給水制御</span>
           <button class="pbtn cream unimpl" id="btnFwAuto" disabled>AUTO</button>
           <button class="pbtn black unimpl" id="btnFwMan" disabled>MAN</button>
@@ -421,7 +402,7 @@
         <div class="brow"><span class="tag">遮断器</span>
           <button class="pbtn green" id="btnBrkClose"><span class="lamp" id="lampBrk"></span>入</button>
           <button class="pbtn red unimpl" id="btnBrkOpen" disabled>切</button>
-          <span class="win num" id="wBrk">切</span></div>
+          <span class="indp brkInd"><span class="ind" data-lens="rd" id="brkOnInd">入</span><span class="ind" data-lens="gn" id="brkOffInd">切</span></span></div>
         <div class="brow"><span class="tag">真空エゼクタ</span>
           <button class="pbtn green unimpl" id="btnVacIn" disabled><span class="lamp" id="lampVac"></span>IN</button>
           <button class="pbtn red unimpl" id="btnVacOut" disabled>OUT</button>
@@ -547,6 +528,7 @@
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-gtcc.js"></script>
+<script src="../js/dial.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -580,24 +562,10 @@ STRIPS.forEach(s=>{
 });
 
 /* ---------- 丸計器の目盛 ---------- */
-function gaugeTicks(gid,max,step){
-  const g=$(gid);if(!g)return;let h="";
-  for(let v=0;v<=max;v+=step){const a=(-210+(v/max)*240)*Math.PI/180;
-    const x1=52+Math.sin(a)*40,y1=52-Math.cos(a)*40,x2=52+Math.sin(a)*45,y2=52-Math.cos(a)*45;
-    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3a3d35" stroke-width="1.6"/>`;}
-  g.innerHTML=h;
-}
-function gaugeArc(id,from,to,max){
-  const a1=(-210+(from/max)*240)*Math.PI/180,a2=(-210+(to/max)*240)*Math.PI/180;
-  const r=44,x1=52+Math.sin(a1)*r,y1=52-Math.cos(a1)*r,x2=52+Math.sin(a2)*r,y2=52-Math.cos(a2)*r;
-  const e=$(id);if(e)e.setAttribute("d",`M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`);
-}
-gaugeTicks("gSpeedTicksIn",3600,600);
-gaugeTicks("gGtTicksIn",600,100);
-gaugeTicks("gEgtTicksIn",900,100);
-gaugeArc("spdArc",3300,3600,3600);
-gaugeArc("egtArc",780,900,900);
-function needle(el,v,max){const a=-210+clamp(v,0,max)/max*240;el.setAttribute("transform",`rotate(${a} 52 52)`);}
+/* 丸い計器(共通の js/dial.js: 実物の盤の計器と同じ細かさで描く) */
+PPDial.fill("gaSpeed",{max:3600,major:600,minor:6,div:100,red:[[3300,3600]],unit:"rpm"});
+PPDial.fill("gaGt",{max:600,major:100,minor:5,div:100,unit:"MW"});
+PPDial.fill("gaEgt",{max:900,major:100,minor:5,div:100,red:[[780,900]],unit:"℃"});
 
 /* ---------- エンジン状態管理 ---------- */
 let sim=null,currentIc="rated",rate=5,acked=true,buzzerSilenced=false,isDiag=false,recData=null,readyForUrl=false,autoStartPending=false,feedAcc=0,lampTestUntil=0;
@@ -635,9 +603,9 @@ const SEQ_NAME={stopped:"停止",purge:"パージ",crank:"パージ完了",accel
 function render(){
   if(!sim)return;
   const st=sim.getState();
-  needle($("nSpeed"),st.speedRpm,3600);
-  needle($("nGt"),st.gtPowerMW,600);
-  needle($("nEgt"),st.exhaustTempC,900);
+  PPDial.set("gaSpeed",st.speedRpm);
+  PPDial.set("gaGt",st.gtPowerMW);
+  PPDial.set("gaEgt",st.exhaustTempC);
   setWin($("wSpeed"),`${Math.round(st.speedRpm)} <small>rpm</small>`);
   setWin($("wGtMw"),`${Math.round(st.gtPowerMW)} <small>MW</small>`);
   setWin($("wEgt"),`${Math.round(st.exhaustTempC)} <small>℃</small>`);
@@ -645,30 +613,21 @@ function render(){
   setWin($("wDemand"),`${Math.round(st.loadDemandMW)} <small>MW</small>`);
   setWin($("wAmb"),`${Math.round(st.ambTempC)} <small>℃</small>`);
   setWin($("wClock"),fmtT(st.t));
-  setWin($("wSeq"),SEQ_NAME[st.seq]||st.seq);
   const effEl=$("wEff");
   if(st.ccEta>0.001){effEl.classList.remove("na");setWin(effEl,`${(st.ccEta*100).toFixed(1)} <small>%</small>`);}
   else{effEl.classList.add("na");setWin(effEl,`--- <small>%</small>`);}
   setWin($("wInlet"),`${st.ambTempC.toFixed(1)} <small>℃</small>`);
-  setWin($("wGtLoad"),`${Math.round(st.gtPowerMW)} <small>MW</small>`);
   setWin($("wStMw"),`${Math.round(st.stPowerMW)} <small>MW</small>`);
-  setWin($("wBrk"),st.synchronized?"入":"切");
+  $("brkOnInd").classList.toggle("on",!!st.synchronized);
+  $("brkOffInd").classList.toggle("on",!st.synchronized);
   setWin($("wCond"),`${st.condPressureKPa.toFixed(1)} <small>kPa</small>`);
 
   /* 負荷制御モード (AUTO: 出力指令 MW / MAN: 燃料手動 kg/s) */
   const isAuto=!!sim.govAuto;
   $("btnModeAuto").classList.toggle("sel",isAuto);
   $("btnModeMan").classList.toggle("sel",!isAuto);
-  setTxt($("gtModeTag"),isAuto?"AUTO":"MAN");
-  if(isAuto){
-    setTxt($("btnLoadDn"),"− 10");
-    setTxt($("btnLoadUp"),"＋ 10");
-    setWin($("wLoadSet"),`${Math.round(st.loadDemandMW)} <small>MW</small>`);
-  }else{
-    setTxt($("btnLoadDn"),"− 1");
-    setTxt($("btnLoadUp"),"＋ 1");
-    setWin($("wLoadSet"),`${sim.fuelCmdKgS.toFixed(1)} <small>kg/s</small>`);
-  }
+  setWin($("wLoadSet"),`${Math.round(st.loadDemandMW)} <small>MW</small>`);
+  setWin($("wFuelCmd"),`${sim.fuelCmdKgS.toFixed(1)} <small>kg/s</small>`);
   document.querySelectorAll("[data-dem]").forEach(b=>b.classList.toggle("sel",Math.abs(st.loadDemandMW-+b.dataset.dem)<1));
   document.querySelectorAll("[data-amb]").forEach(b=>b.classList.toggle("sel",Math.round(st.ambTempC)===+b.dataset.amb));
 
@@ -893,7 +852,7 @@ setInterval(()=>{
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={
+const I18N={"データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格":"RATED","70%負荷":"70% LOAD","50%負荷":"50% LOAD","冷態停止":"COLD STOP",
 "5号機 GTCC M701JAC":"UNIT 5 GTCC M701JAC","5号機 GTCC-1":"UNIT 5 GTCC-1","GTCC No.1軸 — M701JAC":"GTCC UNIT 1 — M701JAC",
@@ -1013,7 +972,7 @@ function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+y
 function vs(xc,y1,y2){return xc+","+y1+" "+(xc+0.95)+","+(y1+0.95)+" "+(xc+0.95)+","+(y2-0.95)+" "+xc+","+y2+" "+(xc-0.95)+","+(y2-0.95)+" "+(xc-0.95)+","+(y1+0.95);}
 var SEGP={A:hs(0.95),G:hs(9),D:hs(17.05),F:vs(0.95,1.45,8.55),B:vs(9.05,1.45,8.55),E:vs(0.95,9.45,16.55),C:vs(9.05,9.45,16.55)};
 var DIGM={"0":"ABCDEF","1":"BC","2":"ABGED","3":"ABGCD","4":"FGBC","5":"AFGCD","6":"AFGEDC","7":"ABC","8":"ABCDEFG","9":"ABCDFG"};
-var ADV={d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
+var ADV={ghost:11.4,d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
 var GHOST="0.09";
 function ensureDefs(){
   if(document.getElementById("seg7defs"))return;
@@ -1055,6 +1014,7 @@ function digitGroup(ch,fill){
 function cellGroup(cell,fill){
   var g=document.createElementNS(NS,"g");
   if(cell.k==="d") return digitGroup(cell.v,fill);
+  if(cell.k==="ghost") return digitGroup("",fill);   /* 使っていない桁: 全部消えたセグメント */
   if(cell.k==="minus"){ g.appendChild(use("seg7G",fill,false)); 
     var letters="ABCDEF"; for(var i=0;i<6;i++) g.appendChild(use("seg7"+letters[i],fill,true));
     return g; }
@@ -1076,7 +1036,10 @@ function tokenize(str){
     else if(c==="."){ if((i>0&&isD(str[i-1]))||(i+1<n&&isD(str[i+1]))){cells.push({k:"dot",v:"."});i++;} else {pt(c);i++;} }
     else if(c===","){ if(i>0&&isD(str[i-1])&&i+1<n&&isD(str[i+1])){cells.push({k:"comma",v:","});i++;} else {pt(c);i++;} }
     else if(c===":"){ if(i>0&&isD(str[i-1])&&i+1<n&&isD(str[i+1])){cells.push({k:"colon",v:":"});i++;} else {pt(c);i++;} }
-    else if(c==="-"||c==="\u2212"||c==="\u2013"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"minus",v:"-"});i++;} else {pt(c);i++;} }
+    else if(c==="-"||c==="\u2212"||c==="\u2013"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"minus",v:"-"});i++;}
+      /* 「---」(値なし): 実物の 7 セグと同じく、真ん中の横棒だけが点いた桁で出す(文字にしない。幅も数字の時と同じ) */
+      else if(c==="-"&&((i+1<n&&str[i+1]==="-")||(i>0&&str[i-1]==="-"))){cells.push({k:"minus",v:"-",dash:true});i++;}
+      else {pt(c);i++;} }
     else if(c==="+"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"plus",v:"+"});i++;} else {pt(c);i++;} }
     else if(c==="\u00B1"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"pm",v:"\u00B1"});i++;} else {pt(c);i++;} }
     else if(c===" "||c==="\u00A0"){cells.push({k:"space",v:" "});i++;}
@@ -1122,6 +1085,8 @@ function runsOf(str){
   for(var j=0;j<runs.length;j++){
     var r=runs[j]; if(!r.seg)continue;
     var hasDigit=r.cells.some(function(c){return c.k==="d";});
+    var allDash=r.cells.length>1&&r.cells.every(function(c){return c.dash;});
+    if(allDash){ r.convert=true; r.v=r.cells.map(function(c){return c.v;}).join(""); continue; }
     var convert=hasDigit;
     if(convert){
       /* minus in the middle of a run (e.g. 81-11 tag / range) -> identifier, keep text */
@@ -1139,8 +1104,28 @@ function runsOf(str){
 }
 function runWidth(cells){ var w=0; for(var i=0;i<cells.length;i++)w+=ADV[cells[i].k]||5.6; return w; }
 /* build an inline SVG element (HTML context) for one converted run */
-function buildInlineSVG(cells){
-  var total=runWidth(cells);
+/* 実物の 7 セグと同じく、表示の桁数(幅)は決めておく: 値の桁が増えても減っても幅を変えない(まわりの物が動かないように)。
+ * 決め方: その表示に data-cells(数字の桁の数)があればそれ。無ければ、最初の値の桁 + 1(少なくとも 4 桁)。
+ * それより長い値が来た時だけ広げ、二度と狭めない。使わない左の桁は、消えたセグメント(薄い 8)で埋める。時刻(:)は元から決まった形なので埋めない。
+ * (2026-12-06 ユーザーの指示「桁が変わって動くわけ無い。絶対動かすな」) */
+var capOf=new WeakMap();
+function padCells(cells,host,idx){
+  if(!host||cells.some(function(c){return c.k==="colon";}))return {cells:cells,extra:0};
+  var rec=capOf.get(host); if(!rec){rec={};capOf.set(host,rec);}
+  var w=runWidth(cells), cap=rec[idx];
+  if(cap==null){
+    var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;
+    var want=+(host.getAttribute&&host.getAttribute("data-cells"))||Math.max(4,nd+1);
+    cap=w+Math.max(0,want-nd)*ADV.d;
+  }
+  if(w>cap)cap=w;
+  rec[idx]=cap;
+  var out=cells.slice(), left=cap-w, lead=[];
+  while(left>=ADV.d-1e-6){lead.push({k:"ghost",v:""});left-=ADV.d;}
+  return {cells:lead.concat(out),extra:left};
+}
+function buildInlineSVG(cells,extra){
+  var total=runWidth(cells)+(extra||0);
   var vbW=total+1.9, vbH=18.8;
   var svg=document.createElementNS(NS,"svg");
   svg.setAttribute("class","seg7");
@@ -1150,7 +1135,7 @@ function buildInlineSVG(cells){
   svg.style.height="1.03em";
   var g=document.createElementNS(NS,"g");
   g.setAttribute("transform","skewX(-4)");
-  var x=0;
+  var x=extra||0;
   cells.forEach(function(c){
     if(c.k!=="space"){
       var cg=cellGroup(c,"currentColor");
@@ -1168,6 +1153,7 @@ function convertTextNode(node){
   var runs=runsOf(str);
   if(!runs.some(function(r){return r.seg&&r.convert;}))return;
   var frag=document.createDocumentFragment();
+  var host=node.parentElement&&node.parentElement.closest(SEL), ri=0;
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
     if(r.seg&&r.convert){
@@ -1176,7 +1162,8 @@ function convertTextNode(node){
       sr.setAttribute("data-nolang","");
       sr.textContent=r.v;
       frag.appendChild(sr);
-      frag.appendChild(buildInlineSVG(r.cells));
+      var pc=padCells(r.cells,host,ri++);
+      frag.appendChild(buildInlineSVG(pc.cells,pc.extra));
     }
     else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));

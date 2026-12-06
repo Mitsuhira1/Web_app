@@ -1,0 +1,84 @@
+/* 盤に埋め込む丸い指示計(全号機共通)。RBMK のセルシン計(js/app.js の dialSVG)と同じ作り:
+ * 角形のケース・四隅のねじ・金属の縁・縁の影・細かい目盛り・単位と精度の等級・先の細い針とおもり・軸の頭・0 点合わせのねじ・ガラスの映り込み。
+ * 影や光は色の濃淡(グラデーション)だけで描く(CSS の filter は使わない。Edge で固まった件: CLAUDE.md)。
+ *
+ * PPDial.fill(svg, o): 置いてある <svg> の中身を計器にする。o = {
+ *   min:0, max, major(数字を打つ間隔), minor(数字の間の刻みの数。5 か 10), red:[[from,to],...](赤帯。値で),
+ *   unit:"MPa"(文字板に印刷する単位), div:1(数字を割る数。例: 1000 なら「×1000 rpm」と印刷), digits:0(数字の小数の桁) }
+ * PPDial.set(svg, v): 針を値 v に回す(範囲の外は端で止まる。実物の止めピンと同じ)。
+ * 2026-12-06 ユーザーの指示「アナログメータが安っぽい。ディテールこだわって」 */
+(function(){
+"use strict";
+var seq=0, A0=-120, SPAN=240, C=50, R=36.5;
+function pt(ang,r){var a=(ang-90)*Math.PI/180;return [C+Math.cos(a)*r,C+Math.sin(a)*r]}
+function f(v){return Math.round(v*100)/100}
+function body(o){
+  var k="pd"+(++seq), min=o.min||0, max=o.max, span=max-min, major=o.major, minor=o.minor||5;
+  var nMaj=Math.round(span/major), N=nMaj*minor, ang=function(v){return A0+SPAN*(v-min)/span};
+  var ticks="", nums="", bands="";
+  (o.red||[]).forEach(function(z){
+    var a=Math.max(min,z[0]), b=Math.min(max,z[1]); if(b<=a)return;
+    var r=R-2.2, p1=pt(ang(a),r), p2=pt(ang(b),r), large=(ang(b)-ang(a))>180?1:0;
+    bands+='<path d="M'+f(p1[0])+' '+f(p1[1])+' A'+r+' '+r+' 0 '+large+' 1 '+f(p2[0])+' '+f(p2[1])+'" fill="none" stroke="#c4321f" stroke-width="3.6"/>';
+  });
+  for(var t=0;t<=N;t++){
+    var v=min+span*t/N, a=ang(v), mj=t%minor===0, md=!mj&&minor%2===0&&t%(minor/2)===0;
+    var p1=pt(a,R), p2=pt(a,R-(mj?6.2:(md?4.4:2.6)));
+    ticks+='<line x1="'+f(p1[0])+'" y1="'+f(p1[1])+'" x2="'+f(p2[0])+'" y2="'+f(p2[1])+'" stroke="#141414" stroke-width="'+(mj?1.15:(md?.8:.45))+'"/>';
+    if(mj){
+      var s=(v/(o.div||1)).toFixed(o.digits||0), fs=s.length<=2?8.2:(s.length===3?7:6), q=pt(a,R-11.8);
+      nums+='<text x="'+f(q[0])+'" y="'+f(q[1]+fs*.36)+'" font-size="'+fs+'" font-weight="600" text-anchor="middle" fill="#141414" font-family="DIN Alternate,Arial Narrow,Arial,sans-serif">'+s+'</text>';
+    }
+  }
+  var e1=pt(A0,R), e2=pt(A0+SPAN,R);
+  var arc='<path d="M'+f(e1[0])+' '+f(e1[1])+' A'+R+' '+R+' 0 1 1 '+f(e2[0])+' '+f(e2[1])+'" fill="none" stroke="#141414" stroke-width=".5"/>';
+  function screw(x,y,rot){return '<g transform="translate('+x+' '+y+') rotate('+rot+')"><circle r="2.6" fill="url(#'+k+'s)" stroke="#0c0d0c" stroke-width=".35"/><rect x="-2" y="-.32" width="4" height=".64" fill="#1b1c1a"/></g>'}
+  var unit=(o.div&&o.div!==1?"×"+o.div+" ":"")+(o.unit||"");
+  return '<defs>'
+    +'<linearGradient id="'+k+'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c3a"/><stop offset="1" stop-color="#1c1d1c"/></linearGradient>'
+    +'<linearGradient id="'+k+'r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dad5"/><stop offset=".45" stop-color="#8d8f8a"/><stop offset=".55" stop-color="#6c6e6a"/><stop offset="1" stop-color="#2e302e"/></linearGradient>'
+    +'<radialGradient id="'+k+'f" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#f4f1e4"/><stop offset=".8" stop-color="#e9e5d4"/><stop offset="1" stop-color="#d6d1bd"/></radialGradient>'
+    +'<radialGradient id="'+k+'d" cx=".5" cy=".62" r=".56"><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>'
+    +'<radialGradient id="'+k+'h" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9a9c98"/><stop offset=".5" stop-color="#2c2d2c"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient>'
+    +'<radialGradient id="'+k+'s" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9cac5"/><stop offset=".6" stop-color="#6f716c"/><stop offset="1" stop-color="#3a3b39"/></radialGradient>'
+    +'<linearGradient id="'+k+'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".42" stop-color="#fff" stop-opacity=".05"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+    +'</defs>'
+    +'<rect x="1.5" y="1.5" width="97" height="97" rx="3" fill="url(#'+k+'c)" stroke="#0a0b0a" stroke-width="1"/>'
+    +'<rect x="2.4" y="2.4" width="95.2" height="95.2" rx="2.4" fill="none" stroke="#5a5c59" stroke-width=".5"/>'
+    +screw(8,8,35)+screw(92,8,-20)+screw(8,92,70)+screw(92,92,10)
+    +'<circle cx="50" cy="50" r="45.2" fill="url(#'+k+'r)"/>'
+    +'<circle cx="50" cy="50" r="42.2" fill="#121312"/>'
+    +'<circle cx="50" cy="50" r="41.4" fill="url(#'+k+'f)"/>'
+    +bands+arc+ticks+nums
+    +'<text x="50" y="66" font-size="5.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif" letter-spacing=".3">'+unit+'</text>'
+    +'<text x="38" y="80.5" font-size="4.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif">1.5</text>'
+    +'<circle cx="38" cy="79.1" r="2.9" fill="none" stroke="#2a2a28" stroke-width=".35"/>'
+    +'<text x="62" y="81" font-size="5.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif">⊥</text>'
+    +'<circle cx="50" cy="50" r="41.4" fill="url(#'+k+'d)"/>'
+    +'<g class="ppd-ndl" transform="rotate('+A0+' 50 50)">'
+    +'<path d="M49.35 58.5 L49.55 50 L49.82 15.2 L50 14.2 L50.18 15.2 L50.45 50 L50.65 58.5 Z" fill="#111"/>'
+    +'<rect x="48.1" y="57.2" width="3.8" height="6.6" rx=".9" fill="#151515"/>'
+    +'</g>'
+    +'<circle cx="50" cy="50" r="3.6" fill="url(#'+k+'h)" stroke="#000" stroke-width=".3"/>'
+    +'<circle cx="49.2" cy="49.1" r=".9" fill="#d8d9d4" fill-opacity=".55"/>'
+    +'<circle cx="50" cy="88.6" r="2" fill="url(#'+k+'s)" stroke="#0c0d0c" stroke-width=".3"/><rect x="48.6" y="88.35" width="2.8" height=".5" fill="#1b1c1a" transform="rotate(25 50 88.6)"/>'
+    +'<path d="M14 44 A36 36 0 0 1 44 14 L47 22 A28 28 0 0 0 22 47 Z" fill="url(#'+k+'g)"/>'
+    +'<circle cx="50" cy="50" r="41.4" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".6"/>';
+}
+function fill(svg,o){
+  if(typeof svg==="string")svg=document.getElementById(svg);
+  if(!svg)return null;
+  svg.setAttribute("viewBox","0 0 100 100");
+  svg.innerHTML=body(o);
+  svg._ppd={min:o.min||0,max:o.max,last:null,ndl:svg.querySelector(".ppd-ndl")};
+  return svg;
+}
+function set(svg,v){
+  if(typeof svg==="string")svg=document.getElementById(svg);
+  var d=svg&&svg._ppd; if(!d)return;
+  var fr=(v-d.min)/(d.max-d.min); fr=isFinite(fr)?Math.max(0,Math.min(1,fr)):0;
+  var a=Math.round((A0+SPAN*fr)*10)/10;
+  if(a!==d.last){d.last=a;d.ndl.setAttribute("transform","rotate("+a+" 50 50)");}
+}
+window.PPDial={fill:fill,set:set};
+})();

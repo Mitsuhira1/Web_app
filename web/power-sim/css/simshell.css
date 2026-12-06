@@ -424,6 +424,8 @@ body.sim-page {
   border: 1px solid #22262a !important;
   cursor: pointer;
   white-space: nowrap;
+  box-sizing: border-box;
+  min-width: 46px;   /* 「データ」「DATA」で大きさを変えない */
 }
 .rec-data-pop {
   position: fixed;

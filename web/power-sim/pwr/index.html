@@ -11,6 +11,7 @@
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../css/font.css">
 <link rel="stylesheet" href="../css/simshell.css">
+<link rel="stylesheet" href="../css/ind.css">
 <link rel="stylesheet" href="../css/manual.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;border-radius:0}
@@ -26,10 +27,8 @@ body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meir
 .hwin{background:#101214;color:#dfe8d8;padding:3px 10px;font-size:16px;min-width:86px;text-align:right;white-space:nowrap}
 .hwin small{font-size:10px;color:#9aa48f;margin-left:3px}
 .hlab{font-size:10px;color:#e8e6da;white-space:nowrap}
-#stateLamp{margin-left:auto;display:flex;align-items:center;gap:6px;background:#2f3235;color:#e8e6da;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap}
-.dot{width:11px;height:11px;background:#7fae6d;display:inline-block;flex:none}
-.dot.red{background:#d42a1e}
-.dot.yel{background:#e0a81c}
+#stateLamp{margin-left:auto}
+#stateLamp .ind{width:72px;height:24px;line-height:22px;font-weight:700}
 /* ===== tab bar ===== */
 #tabs{height:32px;background:#565b5f;display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:2px solid #33373a}
 .tabbtn{background:#3c4043;color:#cfd2cd;font-size:13px;font-weight:700;padding:5px 22px;border:1px solid #22252a;cursor:pointer}
@@ -40,16 +39,16 @@ body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meir
 .setpop[hidden]{display:none}
 .setrow{display:flex;align-items:center;gap:4px}
 .setlab{font-size:11.5px;font-weight:700;color:#e8e6da;white-space:nowrap;min-width:56px}
-html[lang=en] .setlab{min-width:86px}
+html[lang] .setlab{min-width:86px}
 .langbtn,.setopt{font-family:inherit;font-size:12px;font-weight:700;padding:5px 10px;background:#6d7276;color:#d8d5c8;border:1px solid #43484c;cursor:pointer;white-space:nowrap}
 .langbtn.on,.setopt.on{background:#e7e1cb;color:#26241c}
-html[lang=en] .strip{grid-template-columns:34px 94px 1fr 86px}
+html[lang] .strip{grid-template-columns:34px 94px 1fr 86px}
 html[lang=en] .strip .lb{font-size:10px}
 html[lang=en] .atile{font-size:10px}
 .tstat{color:#e8e6da;font-size:12px}
 /* ===== panels ===== */
 #mainTab{padding:6px;height:724px}
-#cols{display:grid;grid-template-columns:1.02fr 1.24fr 1.00fr;gap:6px;height:620px}
+#cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:620px}
 #desk{display:flex;gap:6px;height:80px;margin-top:6px}
 body.dim .panel{background:#7d8386}
 #diaTab{display:none;height:724px;padding:6px}
@@ -58,7 +57,7 @@ body.dim .panel{background:#7d8386}
 .phead .t{font-size:12px;font-weight:700;color:#e8e6da;background:#3c4043;padding:2px 8px}
 .phead .tagno{margin-left:auto}
 button{font-family:inherit;cursor:pointer;border:1px solid #26282c;background:#83898d;color:#14161a;font-size:11px;font-weight:700;padding:2px 4px;line-height:1.22}
-button:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.3)}
+button:disabled{cursor:default}
 button.on{background:#d8d2bd}
 button.grn{background:#4d7a48;color:#eef2e6}
 button.drk{background:#5a3f3c;color:#e8ddd8}
@@ -68,9 +67,6 @@ button.wide{width:100%}
 .dwin{background:#101214;color:#dfe8d8;text-align:right;padding:1px 6px;font-size:14px}
 .dwin small{font-size:9px;color:#9aa48f;margin-left:2px}
 .dwin.offval{color:#596058;justify-content:center}
-.lbl.offval{color:#b0b4ae;opacity:.55}
-.dialbox.offgauge .dial{opacity:.48;filter:saturate(.2)}
-.dialbox.offgauge .lbl{opacity:.55}
 .row{display:flex;align-items:center;gap:4px}
 .lbl{font-size:11px;color:#e8e6da;font-weight:700;white-space:nowrap}
 /* core map */
@@ -104,13 +100,12 @@ button.wide{width:100%}
 .opgrid{display:grid;gap:3px}
 .oprow{display:grid;grid-template-columns:64px 14px 1fr 1fr;gap:3px;align-items:center;margin-bottom:2px}
 .oprow .nm{font-size:11px;font-weight:700;color:#f0eee2;white-space:nowrap}
-html[lang=en] .oprow{grid-template-columns:92px 12px 1fr 1fr}
+html[lang] .oprow{grid-template-columns:92px 12px 1fr 1fr}
 html[lang=en] .oprow .nm{font-size:10px}
 canvas#rec{width:100%;height:140px;background:#ddd6bd;display:block;border:1px solid #3a3a30}
 /* trip box */
 #tripBox{background:#7a6a35;border:2px solid #33373a;padding:6px;text-align:center}
 #tripBtn{background:#a31f14;color:#fff;font-size:16px;font-weight:700;width:100%;padding:8px 0;letter-spacing:2px}
-#tripBtn:disabled{opacity:.4}
 /* diagram */
 #diaWrap{background:#22262a;border:1.5px solid #101214;height:100%;padding:4px}
 svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,monospace}
@@ -177,7 +172,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  <span class="hlab">熱出力</span><div class="hwin num"><span id="hMWt">3,411</span><small>MWt</small></div>
  <span class="hlab">指令</span><div class="hwin num"><span id="hCmd">1,150</span><small>MWe</small></div>
  <span class="hlab">時刻</span><div class="hwin num" id="hClock">00:00:00</div>
- <div id="stateLamp"><span class="dot" id="stateDot"></span><span id="stateTxt">定格運転</span></div>
+ <div id="stateLamp" class="indp"><span class="ind" data-lens="wh" data-mode="cold">低温停止</span><span class="ind" data-lens="wh" data-mode="hot">高温零出力</span><span class="ind" data-lens="gn" data-mode="power">出力運転</span><span class="ind" data-lens="rd" id="indDamage">炉心損傷</span></div>
 </div>
 <div id="tabs">
  <button class="tabbtn on" id="tabMainBtn">主盤面</button>
@@ -202,7 +197,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
    <div class="phead"><span class="t">棒位置 セルシン</span><span class="tagno">34-11</span></div>
    <div class="dialbox" style="background:none;border:none;padding:0"><div class="dials">
     <div class="dialbox"><svg class="dial" id="dialD" viewBox="0 0 100 100"></svg><div class="lbl">制御群 D</div><div><span class="dialtag">34-61</span></div></div>
-    <div class="dialbox offgauge"><svg class="dial" id="dialS" viewBox="0 0 100 100"></svg><div class="lbl">停止群</div><div><span class="dialtag">34-63</span></div></div>
+    <div class="dialbox"><svg class="dial" id="dialS" viewBox="0 0 100 100"></svg><div class="lbl">停止群</div><div><span class="dialtag">34-63</span></div></div>
     <div class="dialbox"><svg class="dial" id="dialP" viewBox="0 0 100 100"></svg><div class="lbl">一次圧力 MPa</div><div><span class="dialtag">34-65</span></div></div>
    </div></div>
   </div>
@@ -245,8 +240,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
    <div id="rcpOps"></div>
   </div>
   <div class="panel opsec">
-   <div class="phead"><span class="t">制御棒</span><span class="tagno">34-01</span>
-    <span style="margin-left:auto" class="lbl" id="rodModeLab">手動</span></div>
+   <div class="phead"><span class="t">制御棒</span><span class="tagno">34-01</span></div>
    <div class="row" style="margin-bottom:3px">
     <button id="rodAuto" style="flex:1" disabled>自動</button>
     <button id="rodMan" class="on" style="flex:1">手動</button>
@@ -278,7 +272,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水</span><span class="tagno">37-01</span>
-    <span style="margin-left:auto" class="lbl" id="fwModeLab">自動</span></div>
+    <span style="margin-left:auto" class="lbl">流量指令</span><span class="dwin num" id="wFw">100<small>%</small></span></div>
    <div id="fwOps"></div>
    <div class="row" style="margin-top:3px">
     <button id="fwAuto" class="on" style="flex:1">給水弁 自動</button>
@@ -309,9 +303,9 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 </div>
 <div id="desk">
  <div id="tripBox" style="flex:1.02;min-width:0">
-  <div class="row" style="justify-content:space-between"><span class="lbl" style="color:#fff">原子炉トリップ</span><span class="tagno">A3-1</span><span class="lbl" style="color:#fff" id="covLab">カバー閉</span></div>
+  <div class="row" style="justify-content:space-between"><span class="lbl" style="color:#fff">原子炉トリップ</span><span class="tagno">A3-1</span></div>
   <div class="row" style="margin-top:4px">
-   <button id="covBtn" style="flex:1">カバー開</button>
+   <button id="covBtn" style="flex:1">カバー</button>
    <button id="tripBtn" style="flex:2" disabled>トリップ</button>
    <button id="tripReset" style="flex:1" disabled>復帰</button>
   </div>
@@ -434,6 +428,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-pwr.js"></script>
+<script src="../js/dial.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -507,25 +502,11 @@ const stripBox=$("strips"),stripEls=STRIPS.map(s=>{
  stripBox.appendChild(row);return{cfg:s,ptr:row.querySelector(".ptr"),win:row.querySelector(".dwin")};});
 
 /* ---------- dials ---------- */
-function makeDial(id,max,redFracs,fmtFn,off){
- const svg=$(id);let g="";
- g+=`<circle cx="50" cy="50" r="46" fill="${off?"#9ea096":"#ddd6bd"}" stroke="#333" stroke-width="2"/>`;
- redFracs.forEach(z=>{const a1=(-120+240*z[0])*Math.PI/180,a2=(-120+240*z[1])*Math.PI/180;
-  g+=`<path d="M ${50+40*Math.sin(a1)} ${50-40*Math.cos(a1)} A 40 40 0 0 1 ${50+40*Math.sin(a2)} ${50-40*Math.cos(a2)}" stroke="#c22e1f" stroke-width="5" fill="none"/>`;});
- for(let i=0;i<=10;i++){const a=(-120+240*i/10)*Math.PI/180;const v=max*i/10;
-  g+=`<line x1="${50+36*Math.sin(a)}" y1="${50-36*Math.cos(a)}" x2="${50+42*Math.sin(a)}" y2="${50-42*Math.cos(a)}" stroke="${off?"#555":"#222"}" stroke-width="1.5"/>`;
-  g+=`<text x="${50+27*Math.sin(a)}" y="${50-27*Math.cos(a)+3}" font-size="8" text-anchor="middle" fill="${off?"#555":"#222"}">${fmtFn(v)}</text>`;}
- if(off){
-  g+=`<text x="50" y="54" font-size="13" font-weight="bold" text-anchor="middle" fill="#4a4d48">---</text>`;
- }else{
-  g+=`<line class="ndl" x1="50" y1="56" x2="50" y2="16" stroke="#14161a" stroke-width="2.5"/><circle cx="50" cy="50" r="4" fill="#14161a"/>`;
- }
- svg.innerHTML=g;return svg.querySelector(".ndl");
-}
-const ndlD=makeDial("dialD",228,[],v=>Math.round(v),false);
-makeDial("dialS",228,[],v=>Math.round(v),true);
-const ndlP=makeDial("dialP",20,[[16.9/20,1]],v=>Math.round(v),false);
-function setDial(ndl,v,max){ndl.setAttribute("transform",`rotate(${-120+240*clamp(v/max,0,1)} 50 50)`);}
+/* 丸い計器(共通の js/dial.js: 実物の盤の計器と同じ細かさで描く) */
+PPDial.fill("dialD",{max:240,major:40,minor:4,unit:"step"});
+PPDial.fill("dialS",{max:240,major:40,minor:4,unit:"step"});
+PPDial.fill("dialP",{max:20,major:2,minor:4,red:[[16.9,20]],unit:"MPa"});
+
 
 /* ---------- ops rows ---------- */
 function opRow2(parent,nm,lampId,onId,offId,disabled){
@@ -588,7 +569,7 @@ bindToggle("tgOn",()=>sim.resetTurbine());
 bindToggle("tgOff",()=>sim.tripTurbine());
 bindToggle("govPlus",()=>{const v=sim.getState().turbineValve;sim.setTurbineValve(Math.round(clamp(v+0.05,0,1)*100)/100);});
 bindToggle("govMinus",()=>{const v=sim.getState().turbineValve;sim.setTurbineValve(Math.round(clamp(v-0.05,0,1)*100)/100);});
-bindToggle("covBtn",()=>{coverOpen=!coverOpen;setText($("covBtn"),coverOpen?"カバー閉":"カバー開");setText($("covLab"),coverOpen?"カバー開":"カバー閉");});
+bindToggle("covBtn",()=>{coverOpen=!coverOpen;tog($("covBtn"),coverOpen);});
 bindToggle("tripBtn",()=>sim.az5());
 bindToggle("tripReset",()=>{sim.resetAZ();acked=true;buzzerSilenced=true;});
 bindToggle("almAck",()=>{acked=true;buzzerSilenced=true;});
@@ -636,8 +617,7 @@ function resetSim(icId){
  rcpOn=[0,1,2,3].map(i=>i<st.pumpsRunning);
  feedAuto=true;
  coverOpen=false;
- setText($("covBtn"),"カバー開");
- setText($("covLab"),"カバー閉");
+ tog($("covBtn"),false);
  acked=true;buzzerSilenced=false;prevAlarmSig="";testUntil=0;
  powHist=[{t:st.t,n:st.powerFrac}];lastPowT=st.t;
  hist=[{t:st.t,p:st.thermalFrac*100,pr:st.primaryPressureMPa}];lastHist=st.t;
@@ -716,7 +696,7 @@ function render(st){
  setText($("wB"),fmt(st.boronPpm));
  setHtml($("wSteps"),fmt(steps)+"<small>step</small>");
  setHtml($("wGov"),govPct+"<small>%</small>");
- setText($("fwModeLab"),feedAuto?"自動":("手動 "+Math.round(st.feedFlowFrac*100)+" %"));
+ setHtml($("wFw"),Math.round(st.feedFlowFrac*100)+"<small>%</small>");
 
  /* alarms & state lamp */
  const testOn=performance.now()<testUntil;
@@ -742,18 +722,10 @@ function render(st){
  });
  tog($("buzOff"),buzzerSilenced);
  $("buzOff").setAttribute("aria-pressed",buzzerSilenced?"true":"false");
- const dot=$("stateDot"),stEl=$("stateTxt");
- if(st.damaged){dot.className="dot red";setText(stEl,"炉心損傷");}
- else if(st.scramActive){dot.className="dot red";setText(stEl,"原子炉トリップ");}
- else if(st.turbineTripped){dot.className="dot red";setText(stEl,"タービントリップ");}
- else if((anyY||anyR)&&!acked){dot.className="dot yel";setText(stEl,"警報発生");}
- else{
-  dot.className="dot";
-  if(st.icId==="cold_shutdown"&&st.thermalFrac<0.01)setText(stEl,"低温停止");
-  else if(st.thermalFrac<0.01)setText(stEl,"高温零出力");
-  else if(st.thermalFrac>0.95)setText(stEl,"定格運転");
-  else setText(stEl,"運転中");
- }
+ /* 運転の状態: 決まった文字の窓が点く(文字は変えない。トリップ・警報は警報の窓に出る) */
+ const mode=(st.icId==="cold_shutdown"&&st.thermalFrac<0.01)?"cold":((st.scramActive||st.thermalFrac<0.01)?"hot":"power");
+ document.querySelectorAll("#stateLamp [data-mode]").forEach(m=>m.classList.toggle("on",m.dataset.mode===mode));
+ $("indDamage").classList.toggle("on",!!st.damaged);
 
  /* strips */
  stripEls.forEach(o=>{
@@ -762,8 +734,9 @@ function render(st){
   o.ptr.style.left=`calc(${f*100}% - 1px)`;
   setHtml(o.win,fmt(v,o.cfg[4]<=20?2:0)+`<small>${o.cfg[2]}</small>`);
  });
- setDial(ndlD,steps,228);
- setDial(ndlP,st.primaryPressureMPa,20);
+ PPDial.set("dialD",steps);
+ PPDial.set("dialS",st.scramActive?0:228);
+ PPDial.set("dialP",st.primaryPressureMPa);
 
  /* core tiles */
  tiles.forEach(t=>{
@@ -777,7 +750,7 @@ function render(st){
  for(let i=0;i<4;i++)$("rcpLamp"+i).className="lamp "+(rcpOn[i]?"g":"");
  $("htrLamp").className="lamp "+(st.pressurizerHeaterFrac>0.01?"w":"");
  $("sprLamp").className="lamp "+(st.pressurizerSprayFrac>0.01?"w":"");
- $("tgLamp").className="lamp "+(st.turbineTripped?"r":((st.turbineValve>0.01||st.electricMW>1)?"g":""));
+ $("tgLamp").className="lamp "+(!st.turbineTripped&&(st.turbineValve>0.01||st.electricMW>1)?"g":"");
  tog($("cvBor"),st.boronMode==="borate");
  tog($("cvDil"),st.boronMode==="dilute");
  tog($("cvOff"),st.boronMode==="none");
@@ -856,13 +829,13 @@ requestAnimationFrame(frame);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={
+const I18N={"データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INITIAL COND","IC-01 定格":"IC-01 RATED","IC-02 高温零出力":"IC-02 HZP","IC-03 低温停止":"IC-03 COLD SD",
 "2号機 PWR 4ループ":"UNIT 2 PWR 4-LOOP","2号機 PWR-4":"UNIT 2 PWR-4","PWR-4 主盤面":"PWR-4 MAIN PANEL","加圧水型 4ループ":"PWR 4-LOOP",
 "電気出力":"ELEC OUTPUT","熱出力":"THERMAL OUTPUT","指令":"DEMAND","時刻":"TIME",
 "定格運転":"RATED POWER","運転中":"RUNNING","運転":"RUNNING","警報発生":"ALARM ACTIVE",
-"炉心損傷":"CORE DAMAGE","タービントリップ":"TURBINE TRIP","高温零出力":"HOT ZERO PWR","低温停止":"COLD SHUTDOWN",
+"炉心損傷":"CORE DMG","タービントリップ":"TURBINE TRIP","高温零出力":"HOT ZERO","低温停止":"COLD SD",
 "主盤面":"MAIN PANEL","系統図":"SYSTEM DIAGRAM",
 "警報":"ALARMS","一次圧力 高":"RCS PRESS HI","一次圧力 低":"RCS PRESS LO","加圧器水位 高":"PZR LEVEL HI","加圧器水位 低":"PZR LEVEL LO",
 "SG水位 低":"SG LEVEL LO","SG水位 低低":"SG LEVEL LO-LO","SG圧力 高":"SG PRESS HI","一次流量 低":"RCS FLOW LO","Tavg 高":"TAVG HI",
@@ -873,7 +846,7 @@ const I18N={
 "炉心図":"CORE MAP","出力 %":"OUTPUT %","周期 T s":"PERIOD T s","ホウ素 ppm":"BORON ppm","ホウ素":"BORON",
 "棒位置 セルシン":"ROD POSITION SELSYN","制御群 D":"CONTROL GROUP D","停止群":"SHUTDOWN GROUP","一次圧力 MPa":"RCS PRESS MPa",
 "格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h",
-"カバー開":"COVER OPEN","カバー閉":"COVER CLOSED","トリップ":"TRIP","復帰":"RESET",
+"カバー":"COVER","出力運転":"POWER OP","流量指令":"FLOW DEM","トリップ":"TRIP","復帰":"RESET",
 "安全系":"SAFETY SYSTEMS","余熱除去":"RHR","安全注入":"SI","CVスプレイ":"CV SPRAY",
 "操作キー":"CONTROL KEYS","倍率":"RATE","ブザー止":"BUZZER STOP","盤照明 切替":"PANEL LIGHT",
 "一次冷却材ポンプ":"REACTOR COOLANT PUMPS","制御棒":"CONTROL RODS","自動":"AUTO","手動":"MANUAL","全群":"ALL GROUPS","D群":"GROUP D",
@@ -986,7 +959,7 @@ function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+y
 function vs(xc,y1,y2){return xc+","+y1+" "+(xc+0.95)+","+(y1+0.95)+" "+(xc+0.95)+","+(y2-0.95)+" "+xc+","+y2+" "+(xc-0.95)+","+(y2-0.95)+" "+(xc-0.95)+","+(y1+0.95);}
 var SEGP={A:hs(0.95),G:hs(9),D:hs(17.05),F:vs(0.95,1.45,8.55),B:vs(9.05,1.45,8.55),E:vs(0.95,9.45,16.55),C:vs(9.05,9.45,16.55)};
 var DIGM={"0":"ABCDEF","1":"BC","2":"ABGED","3":"ABGCD","4":"FGBC","5":"AFGCD","6":"AFGEDC","7":"ABC","8":"ABCDEFG","9":"ABCDFG"};
-var ADV={d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
+var ADV={ghost:11.4,d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
 var GHOST="0.09";
 function ensureDefs(){
   if(document.getElementById("seg7defs"))return;
@@ -1028,6 +1001,7 @@ function digitGroup(ch,fill){
 function cellGroup(cell,fill){
   var g=document.createElementNS(NS,"g");
   if(cell.k==="d") return digitGroup(cell.v,fill);
+  if(cell.k==="ghost") return digitGroup("",fill);   /* 使っていない桁: 全部消えたセグメント */
   if(cell.k==="minus"){ g.appendChild(use("seg7G",fill,false)); 
     var letters="ABCDEF"; for(var i=0;i<6;i++) g.appendChild(use("seg7"+letters[i],fill,true));
     return g; }
@@ -1049,7 +1023,10 @@ function tokenize(str){
     else if(c==="."){ if((i>0&&isD(str[i-1]))||(i+1<n&&isD(str[i+1]))){cells.push({k:"dot",v:"."});i++;} else {pt(c);i++;} }
     else if(c===","){ if(i>0&&isD(str[i-1])&&i+1<n&&isD(str[i+1])){cells.push({k:"comma",v:","});i++;} else {pt(c);i++;} }
     else if(c===":"){ if(i>0&&isD(str[i-1])&&i+1<n&&isD(str[i+1])){cells.push({k:"colon",v:":"});i++;} else {pt(c);i++;} }
-    else if(c==="-"||c==="\u2212"||c==="\u2013"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"minus",v:"-"});i++;} else {pt(c);i++;} }
+    else if(c==="-"||c==="\u2212"||c==="\u2013"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"minus",v:"-"});i++;}
+      /* 「---」(値なし): 実物の 7 セグと同じく、真ん中の横棒だけが点いた桁で出す(文字にしない。幅も数字の時と同じ) */
+      else if(c==="-"&&((i+1<n&&str[i+1]==="-")||(i>0&&str[i-1]==="-"))){cells.push({k:"minus",v:"-",dash:true});i++;}
+      else {pt(c);i++;} }
     else if(c==="+"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"plus",v:"+"});i++;} else {pt(c);i++;} }
     else if(c==="\u00B1"){ if(i+1<n&&isD(str[i+1])){cells.push({k:"pm",v:"\u00B1"});i++;} else {pt(c);i++;} }
     else if(c===" "||c==="\u00A0"){cells.push({k:"space",v:" "});i++;}
@@ -1095,6 +1072,8 @@ function runsOf(str){
   for(var j=0;j<runs.length;j++){
     var r=runs[j]; if(!r.seg)continue;
     var hasDigit=r.cells.some(function(c){return c.k==="d";});
+    var allDash=r.cells.length>1&&r.cells.every(function(c){return c.dash;});
+    if(allDash){ r.convert=true; r.v=r.cells.map(function(c){return c.v;}).join(""); continue; }
     var convert=hasDigit;
     if(convert){
       /* minus in the middle of a run (e.g. 81-11 tag / range) -> identifier, keep text */
@@ -1112,8 +1091,28 @@ function runsOf(str){
 }
 function runWidth(cells){ var w=0; for(var i=0;i<cells.length;i++)w+=ADV[cells[i].k]||5.6; return w; }
 /* build an inline SVG element (HTML context) for one converted run */
-function buildInlineSVG(cells){
-  var total=runWidth(cells);
+/* 実物の 7 セグと同じく、表示の桁数(幅)は決めておく: 値の桁が増えても減っても幅を変えない(まわりの物が動かないように)。
+ * 決め方: その表示に data-cells(数字の桁の数)があればそれ。無ければ、最初の値の桁 + 1(少なくとも 4 桁)。
+ * それより長い値が来た時だけ広げ、二度と狭めない。使わない左の桁は、消えたセグメント(薄い 8)で埋める。時刻(:)は元から決まった形なので埋めない。
+ * (2026-12-06 ユーザーの指示「桁が変わって動くわけ無い。絶対動かすな」) */
+var capOf=new WeakMap();
+function padCells(cells,host,idx){
+  if(!host||cells.some(function(c){return c.k==="colon";}))return {cells:cells,extra:0};
+  var rec=capOf.get(host); if(!rec){rec={};capOf.set(host,rec);}
+  var w=runWidth(cells), cap=rec[idx];
+  if(cap==null){
+    var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;
+    var want=+(host.getAttribute&&host.getAttribute("data-cells"))||Math.max(4,nd+1);
+    cap=w+Math.max(0,want-nd)*ADV.d;
+  }
+  if(w>cap)cap=w;
+  rec[idx]=cap;
+  var out=cells.slice(), left=cap-w, lead=[];
+  while(left>=ADV.d-1e-6){lead.push({k:"ghost",v:""});left-=ADV.d;}
+  return {cells:lead.concat(out),extra:left};
+}
+function buildInlineSVG(cells,extra){
+  var total=runWidth(cells)+(extra||0);
   var vbW=total+1.9, vbH=18.8;
   var svg=document.createElementNS(NS,"svg");
   svg.setAttribute("class","seg7");
@@ -1123,7 +1122,7 @@ function buildInlineSVG(cells){
   svg.style.height="1.03em";
   var g=document.createElementNS(NS,"g");
   g.setAttribute("transform","skewX(-4)");
-  var x=0;
+  var x=extra||0;
   cells.forEach(function(c){
     if(c.k!=="space"){
       var cg=cellGroup(c,"currentColor");
@@ -1141,6 +1140,7 @@ function convertTextNode(node){
   var runs=runsOf(str);
   if(!runs.some(function(r){return r.seg&&r.convert;}))return;
   var frag=document.createDocumentFragment();
+  var host=node.parentElement&&node.parentElement.closest(SEL), ri=0;
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
     if(r.seg&&r.convert){
@@ -1149,7 +1149,8 @@ function convertTextNode(node){
       sr.setAttribute("data-nolang","");
       sr.textContent=r.v;
       frag.appendChild(sr);
-      frag.appendChild(buildInlineSVG(r.cells));
+      var pc=padCells(r.cells,host,ri++);
+      frag.appendChild(buildInlineSVG(pc.cells,pc.extra));
     }
     else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));
