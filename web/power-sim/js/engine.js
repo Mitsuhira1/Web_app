@@ -176,6 +176,25 @@
     this.faultState = null;
     this._recomputeFaults();
 
+    // 発電所の残りの系統 (js/rbmk-bop.js) から入る値。無い時は従来どおりに動く既定値。
+    this.ext = {
+      feedCap: 1,          // 給水ポンプ・脱気器から見た給水能力 (0..1)
+      feedValveMax: 1,     // 給水弁の上限 (起動弁使用時は小さい)
+      feedOneElement: false, // 分離器水位の 1 要素制御 (蒸気流量の先行信号なし)
+      levelSet: 0,         // 分離器水位の設定 [任意単位]
+      eccsFrac: 0,         // ECCS 注水量 (定格給水比)
+      burnupPcm: 0,        // 燃焼度による反応度 (起動時を 0 とする)
+      fuelTempAdd: 0,      // 出力分布の偏りによる燃料温度の上乗せ [℃, 定格時]
+      sdcFrac: 0,          // 停止時冷却の除熱 (定格熱出力比)
+      drainFrac: 0,        // 炉ドレン (定格給水比)
+      dumpAvail: true,     // 主蒸気ダンプ (復水器へ) が使えるか
+      dumpManual: null,    // 手動時のダンプ開度 (null = 自動)
+      genOnline: null,     // 発電機の遮断器 (null = 従来どおり常に並列)
+      turbineValveMax: 1,  // タービン弁の上限 (起動弁使用時は小さい)
+      elecEff: 1,          // 復水器真空などによる効率
+      autoScram: true      // 保護系の自動 AZ
+    };
+
     // 初期状態で総反応度が 0 になるよう、未モデル化分 (燃焼度・濃縮度分布等) を相殺する
     // 冷態停止では未臨界余裕 (-3200 pcm) を持たせ、棒引抜で臨界→定格 (棒60%) へ到達できるようにする
     this.reactivityOffsetPcm = 0;
@@ -193,6 +212,7 @@
     var a = 0.40 * Math.pow(ratio, 0.55) * this.ic.saturationFactor;
     // 圧力が高いほど蒸気は圧縮される
     a *= clamp(this.def.drumPressureRatedMPa / Math.max(this.drumPressureMPa || this.def.drumPressureRatedMPa, 1), 0.7, 1.4);
+    if (this.ext && this.ext.eccsFrac > 0) a *= clamp(1 - this.ext.eccsFrac * 2.5, 0.2, 1);
     return clamp(a, 0, 0.92);
   };
 
@@ -205,9 +225,10 @@
     var cool = d.coolantTempCoeffPcmPerK * (this.coolantTempC - d.coolantRatedC);
     var xe = d.xenonWorthPcm * this.xenon;
     var sm = d.samariumWorthPcm * this.samarium;
-    var total = rod + tip + voidR + fuel + cool + xe + sm + this.reactivityOffsetPcm;
+    var burn = (this.ext && this.ext.burnupPcm) || 0;
+    var total = rod + tip + voidR + fuel + cool + xe + sm + burn + this.reactivityOffsetPcm;
     return { rodPcm: rod, graphiteTipPcm: tip, voidPcm: voidR, fuelTempPcm: fuel,
-             coolantTempPcm: cool, xenonPcm: xe, samariumPcm: sm,
+             coolantTempPcm: cool, xenonPcm: xe, samariumPcm: sm, burnupPcm: burn,
              offsetPcm: this.reactivityOffsetPcm, totalPcm: total };
   };
 
@@ -420,7 +441,8 @@
     this.voidFrac += (this._voidTarget() - this.voidFrac) * (1 - Math.exp(-dt / voidTau));
     this.swell = clamp((this.voidFrac - prevVoid) * 8, -0.4, 0.4) * 0.7 + this.swell * 0.3;
 
-    var fuelTarget = this.coolantTempC + (d.fuelRatedC - d.coolantRatedC) * this.thermalFrac;
+    var ext = this.ext;
+    var fuelTarget = this.coolantTempC + (d.fuelRatedC - d.coolantRatedC + ext.fuelTempAdd) * this.thermalFrac;
     this.fuelTempC += (fuelTarget - this.fuelTempC) * (1 - Math.exp(-dt / 6));
     if (subcooledCold) {
       // 冷態サブクール域: 沸騰開始までは保有水を顕熱昇温する (熱容量 ≈ 900 MJ/K)
@@ -432,34 +454,44 @@
     } else {
       this.coolantTempC += (this._coolantTarget() - this.coolantTempC) * (1 - Math.exp(-dt / 20));
     }
+    if (ext.eccsFrac > 0) this.coolantTempC -= ext.eccsFrac * (this.coolantTempC - 30) * 0.08 * dt;
+    if (ext.sdcFrac > 0 && subcooledCold) this.coolantTempC = Math.max(30, this.coolantTempC - ext.sdcFrac * d.ratedThermalMW / 900 * dt);
 
     // 気水分離器: 圧力 (蒸気発生 - 蒸気消費) と水位 (給水 - 蒸気)
     var steamGen = subcooledCold ? 0 : this.thermalFrac; // 定格比
     var tvEff = (this.faultState.turbineValveStuck != null) ? this.faultState.turbineValveStuck : this.turbineValve;
+    tvEff = Math.min(tvEff, ext.turbineValveMax);
     this.turbineValveEff = tvEff;
     var steamUse = this.turbineTripped ? (this.ic.cold && this.drumPressureMPa < 0.5 ? 0 : 0.02)
-      : tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.3);
-    var bypass = clamp((this.drumPressureMPa - this.pressureSetMPa) * 0.8, 0, 0.6)
+      : tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.3) * (ext.genOnline === false ? 0.08 : 1);
+    var bypass = ext.dumpManual != null ? ext.dumpManual * 0.6
+      : clamp((this.drumPressureMPa - this.pressureSetMPa) * 0.8, 0, 0.6)
       + (this.turbineTripped && this.drumPressureMPa > d.drumPressureRatedMPa * 1.02 ? 0.35 : 0); // 圧力調整用バイパス/ダンプ
+    if (!ext.dumpAvail) bypass = 0;
+    this.dumpFrac = bypass;
+    if (ext.sdcFrac > 0 && !subcooledCold) steamUse += ext.sdcFrac;
     var relief = this.drumPressureMPa > 7.6 ? (this.drumPressureMPa - 7.6) * 1.5 : 0;
+    this.reliefFrac = relief;
+    this.steamUseFrac = steamUse;
     this.drumPressureMPa += (steamGen - steamUse - bypass - relief - this.faultState.steamLeakFrac) * dt * 0.012;
     this.drumPressureMPa = clamp(this.drumPressureMPa, 0.1, 9.5);
 
     if (this.feedAuto) {
       // 給水自動: 蒸気量フィードフォワード + 水位トリム (水位は指示値で動く)
-      var levelErr = 0 - this._indicated('level', this.drumLevel + this.swell);
-      var ff = steamGen / (1.25 * clamp(this.drumPressureMPa / 5, 0.3, 1.2));
-      this.feedValve = clamp(ff + levelErr * 0.8, 0, 1);
+      var levelErr = ext.levelSet - this._indicated('level', this.drumLevel + this.swell);
+      var ff = ext.feedOneElement ? 0 : steamGen / (1.25 * clamp(this.drumPressureMPa / 5, 0.3, 1.2));
+      this.feedValve = clamp(ff + levelErr * (ext.feedOneElement ? 1.6 : 0.8), 0, 1);
     }
+    this.feedValve = Math.min(this.feedValve, ext.feedValveMax);
     if (this.faultState.feedValveStuck != null) this.feedValve = this.faultState.feedValveStuck;
-    this.feedFlowFrac = this.feedValve * 1.25 * clamp(this.drumPressureMPa / 5, 0.3, 1.2) * this.faultState.feedCapacity;
-    this.drumLevel += (this.feedFlowFrac - steamGen) * dt * 0.01;
+    this.feedFlowFrac = this.feedValve * 1.25 * clamp(this.drumPressureMPa / 5, 0.3, 1.2) * this.faultState.feedCapacity * ext.feedCap;
+    this.drumLevel += (this.feedFlowFrac + ext.eccsFrac - ext.drainFrac - steamGen) * dt * 0.01;
     this.drumLevel -= this.faultState.coolantLeakRate * dt;
     this.drumLevel = clamp(this.drumLevel, -1.2, 1.2);
 
     // タービン/発電機
-    var elecTarget = this.turbineTripped ? 0
-      : d.ratedElectricMW * this.thermalFrac * tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.15);
+    var elecTarget = (this.turbineTripped || ext.genOnline === false) ? 0
+      : d.ratedElectricMW * (ext.genOnline === null ? this.thermalFrac : 1) * tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.15) * ext.elecEff;
     elecTarget = clamp(elecTarget, 0, d.ratedElectricMW * 1.1);
     this.electricMW += (elecTarget - this.electricMW) * (1 - Math.exp(-dt / 4));
 
@@ -483,7 +515,7 @@
     this._alarm('LEVEL_LOW', this.drumLevel + this.swell < -0.55, '気水分離器水位低 (見かけ)');
     this._alarm('FLOW_LOW', this.flowFrac < 0.45 && this.thermalFrac > 0.25, '再循環流量低');
     this._alarm('XE_HIGH', this.xenon > 1.6, 'キセノン蓄積高');
-    if (!this.azActive && (this.drumPressureMPa > 7.9 || this.n > 1.25 || this.fuelTempC > 1150)) {
+    if (ext.autoScram && !this.azActive && (this.drumPressureMPa > 7.9 || this.n > 1.25 || this.fuelTempC > 1150)) {
       this._event('AUTO_AZ', '保護系による自動AZ (スクラム)');
       this.az5();
     }
@@ -543,6 +575,24 @@
     };
   };
 
+  // 状態の保存と読込 (保存・読込の画面用)。def と ic は id で持つ。
+  Simulator.prototype.serialize = function () {
+    var o = {};
+    for (var k in this) {
+      if (!Object.prototype.hasOwnProperty.call(this, k) || k === 'def' || k === 'ic') continue;
+      o[k] = this[k];
+    }
+    return JSON.parse(JSON.stringify({ plant: this.def.id, ic: this.ic.id, s: o }));
+  };
+  function restoreSimulator(saved) {
+    var sim = createSimulator(saved.plant, saved.ic);
+    var s = saved.s || {};
+    for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k)) sim[k] = s[k];
+    var base = createSimulator(saved.plant, saved.ic).ext;
+    sim.ext = Object.assign(base, s.ext || {});
+    return sim;
+  }
+
   function createSimulator(plantId, icId) {
     var def = PLANT_DEFINITIONS[plantId || 'rbmk1000'];
     if (!def) throw new Error('unknown plant: ' + plantId);
@@ -551,7 +601,7 @@
     return new Simulator(def, ic);
   }
 
-  var api = { createSimulator: createSimulator, PLANT_DEFINITIONS: PLANT_DEFINITIONS,
+  var api = { createSimulator: createSimulator, restoreSimulator: restoreSimulator, rbmkSatTempC: rbmkSatTempC, PLANT_DEFINITIONS: PLANT_DEFINITIONS,
               INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator,
               rodWorthFrac: rodWorthFrac, graphiteTipFrac: graphiteTipFrac, BETA_TOTAL: BETA_TOTAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

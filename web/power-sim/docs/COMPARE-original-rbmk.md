@@ -1,5 +1,7 @@
 # 1号機 RBMK と元のシミュレータの比べ合わせ(2026-12-06)
 
+> **2026-12-06 追記**: ここで「足りない」とした機能は全部入れた(`js/rbmk-bop.js`・`js/rbmk-ui.js`。画面は 炉心・燃料 / 給水・復水 / タービン・復水器 / 記録・保守 のタブ)。B 盤面(原作風)はユーザーの指示で消した。数値はゲーム用の簡略値。
+
 ## 比べた相手
 - SimGenics の rxmodel。製品名は『Chernobyl: The Legacy Continues』(1998、Gatekeeper Technology Group / Silsoft、Windows 3.1/95)。
   - `js/engine.js` の先頭にも「この作品の系統の考え方を参考にした」と書いてある。B 盤面の「原作」もこれ。

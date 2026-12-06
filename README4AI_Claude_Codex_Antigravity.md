@@ -55,6 +55,17 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-06 / Claude / 発電所シミュレータの1号機 RBMK に、元のシミュレータに比べて足りなかった機能を全部足した
+- ユーザーの指示「全部足して」。見本(`docs/mockups/power-sim-rbmk/`)の配置で本物の画面にした。タブは 主盤面 / 炉心・燃料 / 給水・復水 / タービン・復水器 / 系統図 / 記録・保守(前の「補助」)。
+- 新しい `js/rbmk-bop.js`: 炉と分離器以外の系統(燃料の燃焼と運転中の交換・主循環ポンプの弁・給水と復水の流れ・脱気器・分離器水位の 1/3 要素と起動弁/主弁・ECCS の本当の注入・停止時冷却・炉ドレン・復水器の真空・主蒸気ダンプ・タービンの起動の手順・同期検定器と遮断器・HEPA・故障と修理・収支)。`engine.js` には `sim.ext` を通して効く所と `serialize()`/`restoreSimulator()` を足した。
+- 新しい `js/rbmk-ui.js`: 増やした画面の表示(`data-v`・`data-l`・`data-o`・`data-m`・`data-dis` を付けた部品に値を入れる)、燃料の格子(押す・測定子を運ぶでチャンネルを選ぶ)、記録計の値を選ぶ所、同期検定器、現場報告。
+- `js/app.js`: 毎回 `bop.step` → `sim.step`。制御棒の「自動」は `bop.rodAuto`(出力設定へ。反応度を見て引き抜く速さを抑える)。保存・読込(5 枠の localStorage `pps-rbmk-save-N` とファイル)。設定に「燃料の減り」「故障」。前の `ecc-toggle`・`scram-toggle` は消した(ECCS は主盤面の ECCS 盤、自動 SCRAM は炉心・燃料タブ)。
+- メニュー(`js/menu.js`)の起動設定に「立場」(運転員/当直長/技師長/所長 → `?role=`)。最初のお金と故障の起きやすさが変わる。マルチプレイ(`js/multiplayer.js`)は新しい操作の権限(原子炉/タービン)と操作の名前を足し、スナップショットに `bop` を入れた。英語(`js/i18n.js`)・マニュアル(`js/manuals.js`・`docs/MANUAL.md`)も直した。
+- 確かめたこと: `node tools/test_bop_rated.js`(定格と低出力で 1 時間安定)・`test_bop_coldstart.js`(冷態からボタンだけで定格まで。トリップなし)・`test_bop_ops.js`(修理・燃料交換・保存と読込)。手元の Chromium で全タブを開いてエラーなし、英語表示、ゲストの表示(スナップショットから)。Edge・スマホ・本当のマルチプレイは未確認(`docs/CHECKLIST_PENDING.md` に足した)。公開はしていない。
+
+### 2026-12-06 / Claude / 発電所シミュレータの1号機 RBMK から盤面スタイル B(原作風)も削除
+- ユーザーの指示。盤面は C 操作盤だけになり、メニューと設定のスタイルの選び方も消した。触ったファイル: `rbmk.html`・`js/app.js`・`js/menu.js`・`js/i18n.js`・`js/manuals.js`・`css/base.css`・`css/simshell.css`・`css/skin-b.css`(削除)・`README.md`。
+
 ### 2026-12-06 / Claude / 発電所シミュレータの1号機 RBMK を元のシミュレータ(SimGenics rxmodel)と比べた
 - 足りない機能の一覧を `web/power-sim/docs/COMPARE-original-rbmk.md` に書いた(ECCS が画面だけ・燃料交換・復水器・タービン起動・発電機の並列・保存/読込など)。コードは変えていない。
 - 資料: 移植版 github.com/gdzx/chernobyl-simulator の説明書と画面の部品。simgenics.com はこの作業場所から開けなかった。

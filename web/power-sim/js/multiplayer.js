@@ -55,7 +55,10 @@ var SLOT_COLORS = ["#d94f3d", "#3d7bd9", "#3fae5a", "#e0a51e", "#8b5fd6", "#d96b
 function actRoles(act) {
   if (!act) return ["chief"];
   if (act.indexOf("rod-") === 0) return ["chief", "reactor"];
-  if (act === "az5" || act === "az-reset" || act === "ecc-toggle" || act === "scram-toggle") return ["chief", "reactor"];
+  if (act === "az5" || act === "az-reset") return ["chief", "reactor"];
+  // 発電所の残りの系統 (rbmk-bop.js)
+  if (/^(eccs-|pset-|tcorr-|ascram-|rzm-|sdc-|drain-|mcp-)/.test(act)) return ["chief", "reactor"];
+  if (/^(fw-|cp-|cw-|mu-|hw-|da-|lvl|fv-|lube-|hyd-|tdrain-|gland-|tgear-|hold-|rate-|sc-|tvsel-|tpset-|brk-|vp-|vb-|dump|pol-)/.test(act)) return ["chief", "turbine"];
   if (act.indexOf("feed-") === 0) return ["chief", "turbine"];
   if (act === "tg-trip" || act === "tg-reset" || act === "msiv-open" || act === "msiv-close" ||
       act === "tv-plus" || act === "tv-minus" || act.indexOf("demand-") === 0) return ["chief", "turbine"];
@@ -79,14 +82,26 @@ var ACT_LABEL = {
   "tg-trip": "TG 停止", "tg-reset": "TG 復帰",
   "msiv-open": "主蒸気弁 開", "msiv-close": "主蒸気弁 閉",
   "tv-plus": "タービン弁 開", "tv-minus": "タービン弁 閉",
-  "ecc-toggle": "ECCS 切替", "scram-toggle": "自動スクラム 切替",
   "ack": "警報 全確認", "ack-all": "警報 全確認", "buzzer": "ブザー止 切替", "alm-test": "警報試験"
 };
+// 発電所の残りの系統の操作名 (例: fw-start-2 → 給水ポンプ 2 起動)
+var BOP_NAME = { mcp: "主循環ポンプ", fw: "給水ポンプ", cp: "復水ポンプ", cw: "循環水ポンプ", mu: "補給ポンプ", sdc: "停止時冷却", eccs: "ECCS" };
+var BOP_VERB = { start: "起動", stop: "停止", open: "開", close: "閉", "in": "入口弁", out: "出口弁" };
+function bopLabel(a) {
+  var m = /^(mcp|fw|cp|cw|mu|sdc|eccs)-(?:(in|out)-)?(start|stop|open|close)-(\w)$/.exec(a);
+  if (m) return BOP_NAME[m[1]] + " " + m[4] + (m[2] ? " " + BOP_VERB[m[2]] : "") + " " + BOP_VERB[m[3]];
+  if (/^fix-/.test(a)) return "修理 依頼";
+  if (/^repair-/.test(a)) return "修理・交換";
+  if (/^rzm-/.test(a)) return "燃料交換機";
+  if (/^brk-close/.test(a)) return "遮断器 投入";
+  if (/^brk-open/.test(a)) return "遮断器 開放";
+  return "";
+}
 function describeCmd(cmd) {
   if (!cmd) return "";
   if (cmd.kind === "act") {
     if (cmd.act && cmd.act.indexOf("demand-") === 0) return "送電指令 " + cmd.act.split("-")[1] + " MWe";
-    return ACT_LABEL[cmd.act] || ("操作 " + cmd.act);
+    return ACT_LABEL[cmd.act] || bopLabel(cmd.act) || ("操作 " + cmd.act);
   }
   if (cmd.kind === "pump") return "MCP-" + (cmd.idx + 1) + (cmd.on ? " 起動" : " 停止");
   if (cmd.kind === "scale") return "倍率 ×" + cmd.value;

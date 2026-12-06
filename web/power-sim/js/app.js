@@ -19,14 +19,24 @@ try{
 }catch(e){}
 try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c';
-var view=params.view||'main'; if(['main','diagram','aux'].indexOf(view)<0)view='main';
+var VIEWS=['main','fuel','feed','turb','diagram','aux'];
+var view=params.view||'main'; if(VIEWS.indexOf(view)<0)view='main';
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'rated';
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1])}
 function icDemand(id){return id==='cold_shutdown'?0:(id==='rated'?750:200)}
 var sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);
 var timeScale=(params.scale!==undefined&&!isNaN(parseFloat(params.scale)))?parseFloat(params.scale):5;
 var pumps=icPumps(currentIc);
-var rodAuto=false, rodGroup='ALL', msivOpen=true, savedValve=1.0, eccIn=true, scramEn=true;
+var rodAuto=false, rodGroup='ALL', msivOpen=true, savedValve=1.0;
+// 発電所の残りの系統 (rbmk-bop.js)。立場はメニューから ?role= で来る
+var ROLE_IDS=['op','shift','chief','manager'];
+var role=ROLE_IDS.indexOf(params.role)>=0?params.role:'op';
+var fuelOn=true, malfOn=true;
+try{fuelOn=localStorage.getItem('pps-rbmk-fuel')!=='off';malfOn=localStorage.getItem('pps-rbmk-malf')!=='off'}catch(e){}
+var bop=null, guestBs=null, flashMsg='', flashUntil=0;
+function newBop(){bop=RbmkBOP.create(sim,currentIc,{role:role,malfunctions:malfOn});bop.fuelFreeze=!fuelOn;if(window.RbmkUI)RbmkUI.reset()}
+function curBs(){return mpGuest?guestBs:(bop?bop.getState():null)}
+function flash(m){flashMsg=m;flashUntil=performance.now()+4000}
 var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='';
 var hist=[]; // {t,power,press,xe}
 var demandMW=icDemand(currentIc);
@@ -42,7 +52,7 @@ function syncUrlState(){
   }
 }
 function syncPumps(){var n=pumps.reduce(function(a,b){return a+b},0);sim.setPumpsRunning(n);return n}
-syncPumps(); sim.setGridDemandMW(demandMW);
+syncPumps(); sim.setGridDemandMW(demandMW); newBop();
 
 // ---------- static construction ----------
 // C alarm tiles
@@ -69,7 +79,7 @@ $('#pumpsC').innerHTML=[0,1,2,3,4,5,6,7].map(pumpRowC).join('');
 // reactivity lists
 var RGDEF=[['ROD-501','rodPcm'],['XE-402','xenonPcm'],['QI-404','voidPcm'],['TI-301','fuelTempPcm'],['AZ5-TIP','graphiteTipPcm']];
 function rgHTML(){return RGDEF.map(function(r){return '<div class="kv"><span class="lab num">'+r[0]+'</span><span class="dig" data-rg="'+r[1]+'">0</span></div>'}).join('')}
-$('#rgListC').innerHTML=rgHTML();
+var rgl=$('#rgListC'); if(rgl)rgl.innerHTML=rgHTML();
 
 // ---------- bindings ----------
 function periodEst(){if(hist.length<3)return '∞';var a=hist[Math.max(0,hist.length-8)],b=hist[hist.length-1];var dt=b.t-a.t;if(dt<=0||a.power<=0.001)return '∞';var r=(b.power-a.power)/dt/a.power;if(Math.abs(r)<0.0004)return '∞';var T=1/r;return sgn(T)+' s'}
@@ -96,6 +106,7 @@ function alarmsNow(s){
   if(s.damaged)a.push({id:'CORE_DAMAGE',pri:'P1',tag:'CORE',value:'',state:'ACT'});
   if(pumps.reduce(function(x,y){return x+y},0)<6)a.push({id:'PUMP_LOW',pri:'P2',tag:'MCP-101',value:String(pumps.reduce(function(x,y){return x+y},0))+' RUN',state:'ACT'});
   if(s.voidFrac>0.55)a.push({id:'VOID_HIGH',pri:'P2',tag:'QI-404',value:fmt(s.voidFrac*100)+' %',state:'ACT'});
+  var bs=curBs(); if(bs)RbmkBOP.alarmsOf(bs).forEach(function(x){a.push({id:x.id,pri:'P2',tag:x.tag,value:x.value,state:'ACT'})});
   return a;
 }
 
@@ -130,6 +141,7 @@ function drawTrend(cv,series){
 var lastCoreDraw=0;
 function render(){
   var s=sim.getState();
+  var bs=curBs(); if(window.RbmkUI&&bs)RbmkUI.render(s,bs,view,pumps);
   Object.keys(BINDS).forEach(function(k){var val=BINDS[k](s);$$('[data-bind="'+k+'"]').forEach(function(el){setTxt(el,val)})});
   $$('[data-rg]').forEach(function(el){setTxt(el,sgn(s.reactivity[el.dataset.rg]))});
   // strips C
@@ -157,7 +169,7 @@ function render(){
       : almHTML;
     if(tb._h!==nextH){tb._h=nextH;tb.innerHTML=nextH}
   });
-  var ast=$('#almStripTxt'); var astH=als.length?als.map(function(a){return '<span class="a1">'+(a.tag||a.id)+'</span>'}).join('　'):'NO ALARM'; if(ast._h!==astH){ast._h=astH;ast.innerHTML=astH}
+  var ast=$('#almStripTxt'); var astH=performance.now()<flashUntil?'<span class="a1">'+flashMsg.replace(/[<>&]/g,'')+'</span>':als.length?als.map(function(a){return '<span class="a1">'+(a.tag||a.id)+'</span>'}).join('　'):'NO ALARM'; if(ast._h!==astH){ast._h=astH;ast.innerHTML=astH}
   setTxt($('#modeVal'),s.damaged?'CORE DAMAGE':(s.azActive?'AZ-5 ACT':(s.icId==='cold_shutdown'&&s.thermalFrac<0.01&&s.drumPressureMPa<0.5?'COLD SD':(s.turbineTripped?'STARTUP':'POWER OP'))));
   // button states
   $$('.azResetBtn').forEach(function(b){b.disabled=!(s.azActive&&s.powerFrac<0.02&&!s.damaged)});
@@ -168,13 +180,20 @@ function render(){
   updateFP(s);
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c')drawTrend($('#trendC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'}]);
-  if(view==='aux'&&style==='c')drawTrend($('#trendAuxC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'},{get:function(p){return p.xe},max:2.2,color:'#4a7d3a'}]);
+  if(view==='aux'&&style==='c')drawTrend($('#trendAuxC'),RbmkUI.trendSeries());
   var now=performance.now(); if(now-lastCoreDraw>600){lastCoreDraw=now;var c1=$('#coreMapC');if(c1&&view==='main'&&style==='c')drawCore(c1,s)}
 }
 
 // ---------- actions ----------
 function doAct(act,el){
   var s=sim.getState();
+  if(bop&&!mpGuest){
+    if(act==='tg-reset'){var why=bop.tgResetBlock();if(why){flash(why);render();return}}
+    var r=bop.act(act);
+    if(r!==false){if(typeof r==='string')flash(r);if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'act',act:act});render();return}
+    if(act==='tv-plus'||act==='tv-minus')bop.tb.auto=false;
+    if(act.indexOf('demand-')===0)bop.rx.pset=+act.split('-')[1]/10;
+  }
   switch(act){
     case 'rod-out': sim.commandRods(s.rodInsertion-0.05); rodAuto=false; break;
     case 'rod-in': sim.commandRods(s.rodInsertion+0.05); rodAuto=false; break;
@@ -202,8 +221,6 @@ function doAct(act,el){
     case 'ack-all': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
     case 'alm-test': break;
     case 'buzzer': buzzerOff=!buzzerOff; break;
-    case 'ecc-toggle': eccIn=!eccIn; el.textContent=eccIn?'IN':'OUT'; break;
-    case 'scram-toggle': scramEn=!scramEn; el.textContent=scramEn?'EN':'DIS'; break;
   }
   var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
   $$('.rodAutoBtn').forEach(function(b){b.textContent=rodAuto?'AUTO':'AUTO: OFF'; b.classList.toggle('on',rodAuto)});
@@ -223,7 +240,7 @@ document.addEventListener('click',function(e){
   var vb=t.closest('#tabs [data-view]'); if(vb){setView(vb.dataset.view);return}
   var sc=t.closest('[data-scale]'); if(sc){timeScale=parseFloat(sc.dataset.scale);$$('[data-scale]').forEach(function(b){b.classList.toggle('sel',b===sc)});syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'scale',value:timeScale});return}
   var eq=t.closest('[data-eq]'); if(eq){openFP(eq.dataset.eq,eq.dataset.eqLabel||'',eq);return}
-  var ic=t.closest('[data-ic]'); if(ic){currentIc=ic.dataset.ic;sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);hist=[];almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
+  var ic=t.closest('[data-ic]'); if(ic){currentIc=ic.dataset.ic;sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);newBop();hist=[];almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
 });
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});
 $('#gearBtn').addEventListener('click',function(){$('#settings').classList.add('act')});
@@ -239,9 +256,9 @@ var FPDEF={
   drum:{t:'DS-1〜4 共通値',rows:function(s){return [['PIC-201',BINDS.press(s)+' MPa'],['LIC',BINDS.levelMM(s)+' mm'],['蒸気流量',BINDS.steamKgs(s)+' kg/s']]},acts:[['tv-plus','TV ＋'],['tv-minus','TV －']]},
   tg:{t:'TG-1 TURBINE',rows:function(s){return [['VALVE',BINDS.tvPct(s)+' %'],['SPEED',s.turbineTripped?'0 rpm':'3,000 rpm'],['GEN',BINDS.elecMW(s)+' MWe']]},acts:[['tv-plus','VALVE ＋'],['tv-minus','VALVE －'],['tg-trip','TRIP'],['tg-reset','RESET']]},
   gen:{t:'GEN-1',rows:function(s){return [['JI-501',BINDS.elecMW(s)+' MWe'],['DEMAND',BINDS.demand(s)+' MWe']]},acts:[['demand-500','500'],['demand-750','750'],['demand-1000','1000']]},
-  cond:{t:'CND-1 CONDENSER',rows:function(){return [['PI-701','5.0 kPa'],['TEMP','32 °C']]},acts:[]},
+  cond:{t:'CND-1 CONDENSER',rows:function(){var b=curBs();return [['55-02 真空',b?fmt(b.cond.vac)+' kPa':'—'],['42-02 水位',b?sgn(b.hw.level)+' mm':'—']]},acts:[['vp-start','真空ポンプ 起動'],['vp-stop','停止']]},
   feed:{t:'FWP FEEDWATER',rows:function(s){return [['FI-210',BINDS.feedKgs(s)+' kg/s'],['MV',BINDS.feedPct(s)+' %'],['MODE',sim.feedAuto?'AUT':'MAN']]},acts:[['feed-auto','AUT'],['feed-man','MAN'],['feed-minus','－'],['feed-plus','＋']]},
-  eccs:{t:'ECCS-601',rows:function(){return [['STATE',eccIn?'IN':'OUT'],['ACCUM','READY']]},acts:[['ecc-toggle','IN / OUT']]}
+  eccs:{t:'ECCS-601',rows:function(){var b=curBs();return [['注入',b?fmt(b.eccs.flow*5800)+' t/h':'—'],['注入弁',b?fmt(b.eccs.vPos*100)+' %':'—']]},acts:[['eccs-v-auto','自動'],['eccs-v-open','開'],['eccs-v-close','閉']]}
 };
 var activeFP=null, fpReturnEl=null;
 function updateFP(s){
@@ -307,18 +324,19 @@ document.addEventListener('keydown',function(ev){
 });
 
 // ---------- view / style ----------
-var STYLEMETA={c:{title:'БЩУ-4\u00A0 RBMK-1000',sub:'11-01',main:'主盤面',diagram:'系統図',aux:'記録・警報'}};
+var STYLEMETA={c:{title:'БЩУ-4\u00A0 RBMK-1000',sub:'11-01',main:'主盤面',diagram:'系統図',aux:'記録・保守'}};
+function viewId(v){return v==='main'?('main-'+style):(v==='aux'?'aux-'+style:'view-'+v)}
 function applyView(){
   if(view!=='diagram')closeFP(false);
   $$('.view').forEach(function(v){v.classList.remove('act')});
-  var id=view==='main'?('main-'+style):(view==='diagram'?'view-diagram':'aux-'+style);
+  var id=viewId(view);
   var el=document.getElementById(id); if(el)el.classList.add('act');
   var tabBtns=$$('#tabs [data-view]');
   tabBtns.forEach(function(b){b.classList.toggle('sel',b.dataset.view===view)});
   if(window.PPSShell&&window.PPSShell.syncTabs){
     window.PPSShell.syncTabs(tabBtns.map(function(b){
       var v=b.dataset.view;
-      var pid=v==='main'?('main-'+style):(v==='diagram'?'view-diagram':'aux-'+style);
+      var pid=viewId(v);
       return {btn:b,active:v===view,panelId:pid};
     }));
   }
@@ -335,19 +353,70 @@ function setStyle(s2){
 setStyle(style); setView(view);
 $$('[data-scale]').forEach(function(b){b.classList.toggle('sel',parseFloat(b.dataset.scale)===timeScale)});
 
+// ---------- 保存・読込 (5 枠 + ファイル) / 燃料の減り・故障の設定 ----------
+var SAVE_KEY='pps-rbmk-save-';
+function saveData(){return {v:1,plant:'rbmk',savedAt:Date.now(),sim:sim.serialize(),bop:bop.serialize(),app:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,msivOpen:msivOpen,savedValve:savedValve,demandMW:demandMW,currentIc:currentIc}}}
+function loadData(d){
+  if(!d||d.plant!=='rbmk'||!d.sim||!d.bop)throw new Error('bad');
+  sim=PowerPlantSim.restoreSimulator(d.sim); bop=RbmkBOP.restore(sim,d.bop); role=bop.role; fuelOn=!bop.fuelFreeze; malfOn=bop.malfunctions!==false;
+  var a=d.app||{}; pumps=(a.pumps||icPumps('rated')).slice(); rodAuto=!!a.rodAuto; rodGroup=a.rodGroup||'ALL'; msivOpen=a.msivOpen!==false; savedValve=a.savedValve||1; demandMW=a.demandMW||0; currentIc=a.currentIc||'rated';
+  hist=[];almLog=[];acked={};buzzerOff=false;mpAckedBy={};if(window.RbmkUI)RbmkUI.reset();
+  mpSyncToggleLabels();syncSettingBtns();syncUrlState();render();
+}
+function slotRead(i){try{return JSON.parse(localStorage.getItem(SAVE_KEY+i)||'null')}catch(e){return null}}
+function two(n){return String(n).padStart(2,'0')}
+function renderSaves(){
+  var h='';
+  for(var i=1;i<=5;i++){
+    var d=slotRead(i),dt=d?new Date(d.savedAt):null;
+    h+='<tr><td class="num">'+i+'</td><td>'+(d?'<span class="num">'+two(dt.getMonth()+1)+'/'+two(dt.getDate())+' '+two(dt.getHours())+':'+two(dt.getMinutes())+'</span>':'<span style="opacity:.5">空き</span>')+'</td><td class="num">'+(d?BINDS.time({t:d.sim.t||0}):'')+'</td><td class="num">'+(d?fmt(d.sim.electricMW||0)+' MWe':'')+'</td>'
+      +'<td><button data-slot-save="'+i+'">保存</button> <button data-slot-load="'+i+'"'+(d?'':' disabled')+'>読込</button> <button data-slot-del="'+i+'"'+(d?'':' disabled')+'>消す</button></td></tr>';
+  }
+  $('#saveBody').innerHTML=h;
+}
+function openSave(){if(mpGuest){flash('ゲストは保存・読込できない');return}renderSaves();$('#saveModal').classList.add('act');$('#saveClose').focus()}
+function closeSave(){$('#saveModal').classList.remove('act')}
+$('#saveBtn').addEventListener('click',openSave);
+$('#saveClose').addEventListener('click',closeSave);
+$('#saveModal').addEventListener('click',function(e){
+  var t=e.target;
+  if(t===$('#saveModal')){closeSave();return}
+  var b=t.closest('[data-slot-save]');if(b){try{localStorage.setItem(SAVE_KEY+b.dataset.slotSave,JSON.stringify(saveData()))}catch(err){flash('保存できなかった')}renderSaves();return}
+  b=t.closest('[data-slot-load]');if(b){try{loadData(slotRead(b.dataset.slotLoad));closeSave()}catch(err){flash('読み込めなかった')}return}
+  b=t.closest('[data-slot-del]');if(b){try{localStorage.removeItem(SAVE_KEY+b.dataset.slotDel)}catch(err){}renderSaves();return}
+});
+$('#saveExport').addEventListener('click',function(){
+  var blob=new Blob([JSON.stringify(saveData())],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rbmk-'+BINDS.time(sim.getState()).replace(/:/g,'')+'.json';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);document.body.removeChild(a)},500);
+});
+$('#saveImport').addEventListener('click',function(){$('#saveFile').click()});
+$('#saveFile').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  var rd=new FileReader();rd.onload=function(){try{loadData(JSON.parse(rd.result));closeSave()}catch(err){flash('読み込めなかった')}e.target.value=''};rd.readAsText(f);
+});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&$('#saveModal').classList.contains('act'))closeSave()});
+function syncSettingBtns(){
+  $$('[data-fuel]').forEach(function(b){b.classList.toggle('on',(b.dataset.fuel==='on')===fuelOn)});
+  $$('[data-malf]').forEach(function(b){b.classList.toggle('on',(b.dataset.malf==='on')===malfOn)});
+}
+$$('[data-fuel]').forEach(function(b){b.addEventListener('click',function(){fuelOn=b.dataset.fuel==='on';if(bop)bop.fuelFreeze=!fuelOn;try{localStorage.setItem('pps-rbmk-fuel',fuelOn?'on':'off')}catch(e){}syncSettingBtns()})});
+$$('[data-malf]').forEach(function(b){b.addEventListener('click',function(){malfOn=b.dataset.malf==='on';if(bop)bop.malfunctions=malfOn;try{localStorage.setItem('pps-rbmk-malf',malfOn?'on':'off')}catch(e){}syncSettingBtns()})});
+syncSettingBtns();
+
 // ---------- main loop ----------
-if(params.simsec){var remain=+params.simsec;while(remain>0){var chunk=Math.min(remain,5);sim.step(chunk/timeScale,timeScale);var st0=sim.getState();hist.push({t:st0.t,power:st0.powerFrac,press:st0.drumPressureMPa,xe:st0.xenon});remain-=chunk}}
+if(params.simsec){var remain=+params.simsec;while(remain>0){var chunk=Math.min(remain,5);bop.step(chunk,pumps);if(rodAuto)bop.rodAuto(chunk);sim.step(chunk/Math.max(timeScale,1),Math.max(timeScale,1));var st0=sim.getState();hist.push(RbmkUI.histPoint(st0,bop.getState()));remain-=chunk}}
 if(params.pump){params.pump.split(',').forEach(function(p){var kv=p.split(':');pumps[+kv[0]]=+kv[1]});syncPumps()}
 if(params.rod){sim.commandRods(parseFloat(params.rod));sim.step(2,timeScale)}
 var lastTs=performance.now(),histAcc=0;
 function loop(ts){
   var dt=Math.min(0.12,(ts-lastTs)/1000); lastTs=ts;
   if(timeScale>0){
+    if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);if(rodAuto)bop.rodAuto(dt*timeScale)}
     sim.step(dt,timeScale);
     if(window.TroubleUI)TroubleUI._tick(sim,dt*timeScale);
-    if(rodAuto&&!sim.azActive){var s=sim.getState();var target=demandMW/1000;var err=s.powerFrac-target;sim.commandRods(clamp(s.rodInsertion+err*0.10*dt*timeScale,-0,1))}
     histAcc+=dt*timeScale;
-    if(histAcc>2){histAcc=0;var st=sim.getState();hist.push({t:st.t,power:st.powerFrac,press:st.drumPressureMPa,xe:st.xenon});if(hist.length>600)hist.shift()}
+    if(histAcc>2){histAcc=0;var st=sim.getState();hist.push(RbmkUI.histPoint(st,curBs()));if(hist.length>600)hist.shift()}
   }
   render();
   requestAnimationFrame(loop);
@@ -359,7 +428,6 @@ requestAnimationFrame(loop);
 var mpAckedBy={}, mpGuest=false, mpFakeSim=null;
 function mpSyncToggleLabels(){
   var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
-  var sb2=$('#scramBtnB'); if(sb2)sb2.textContent=scramEn?'EN':'DIS';
   var cv=$('#azCoverBtn'); if(cv)cv.textContent=coverOpen?'カバー 閉':'カバー 開';
   $$('.feedAutoBtn').forEach(function(b){b.classList.toggle('on',sim.feedAuto)}); $$('.feedManBtn').forEach(function(b){b.classList.toggle('on',!sim.feedAuto)});
   $$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});
@@ -377,14 +445,14 @@ function mpFake(){
   return mpFakeSim;
 }
 window.PPSHooks={
-  getSnapshot:function(){return {state:sim.getState(),ui:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,msivOpen:msivOpen,eccIn:eccIn,scramEn:scramEn,coverOpen:coverOpen,demandMW:demandMW,timeScale:timeScale,feedAuto:!!sim.feedAuto,feedValve:sim.feedValve,azActive:!!sim.azActive,turbineTripped:!!sim.turbineTripped},events:(sim.events||[]).slice(-12),almLog:almLog.slice(-14),acked:Object.assign({},acked),ackedBy:JSON.parse(JSON.stringify(mpAckedBy))}},
+  getSnapshot:function(){return {state:sim.getState(),ui:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,msivOpen:msivOpen,coverOpen:coverOpen,demandMW:demandMW,timeScale:timeScale,feedAuto:!!sim.feedAuto,feedValve:sim.feedValve,azActive:!!sim.azActive,turbineTripped:!!sim.turbineTripped},bop:bop?bop.getState():null,events:(sim.events||[]).slice(-12),almLog:almLog.slice(-14),acked:Object.assign({},acked),ackedBy:JSON.parse(JSON.stringify(mpAckedBy))}},
   applySnapshot:function(snap){
     if(!snap||!snap.state)return;
     var ui=snap.ui||{};
-    pumps=(ui.pumps||pumps).slice(); rodAuto=!!ui.rodAuto; rodGroup=ui.rodGroup||'ALL'; msivOpen=ui.msivOpen!==false; eccIn=ui.eccIn!==false; scramEn=ui.scramEn!==false; coverOpen=!!ui.coverOpen;
+    pumps=(ui.pumps||pumps).slice(); rodAuto=!!ui.rodAuto; rodGroup=ui.rodGroup||'ALL'; msivOpen=ui.msivOpen!==false; coverOpen=!!ui.coverOpen;
     demandMW=ui.demandMW||750; if(typeof ui.timeScale==='number')timeScale=ui.timeScale;
     almLog=(snap.almLog||[]).slice(); acked=Object.assign({},snap.acked||{}); mpAckedBy=JSON.parse(JSON.stringify(snap.ackedBy||{}));
-    if(mpGuest){var f=mpFake(); f._state=snap.state; f.events=(snap.events||[]).slice(); f.feedAuto=!!ui.feedAuto; f.feedValve=(typeof ui.feedValve==='number')?ui.feedValve:1; f.azActive=!!ui.azActive; f.turbineTripped=!!ui.turbineTripped;}
+    if(mpGuest){guestBs=snap.bop||null;var f=mpFake(); f._state=snap.state; f.events=(snap.events||[]).slice(); f.feedAuto=!!ui.feedAuto; f.feedValve=(typeof ui.feedValve==='number')?ui.feedValve:1; f.azActive=!!ui.azActive; f.turbineTripped=!!ui.turbineTripped;}
     mpSyncToggleLabels(); render();
   },
   execCommand:function(cmd,meta){
@@ -396,7 +464,7 @@ window.PPSHooks={
         else{doAct(cmd.act,document.createElement('button'));desc='act';}
       }else if(cmd.kind==='pump'){pumps[cmd.idx]=cmd.on?1:0;syncPumps();desc='pump';}
       else if(cmd.kind==='scale'){timeScale=cmd.value;desc='scale';}
-      else if(cmd.kind==='ic'){sim=PowerPlantSim.createSimulator('rbmk1000',cmd.ic);pumps=icPumps(cmd.ic);demandMW=icDemand(cmd.ic);syncPumps();sim.setGridDemandMW(demandMW);hist=[];almLog=[];acked={};mpAckedBy={};desc='ic';}
+      else if(cmd.kind==='ic'){currentIc=cmd.ic;sim=PowerPlantSim.createSimulator('rbmk1000',cmd.ic);pumps=icPumps(cmd.ic);demandMW=icDemand(cmd.ic);syncPumps();sim.setGridDemandMW(demandMW);newBop();hist=[];almLog=[];acked={};mpAckedBy={};desc='ic';}
       else if(cmd.kind==='slider'){sim.commandRods(1-(+cmd.value)/100);rodAuto=false;desc='slider';}
       else if(cmd.kind==='ack'){acked[cmd.id]=1;mpAckedBy[cmd.id]={name:name,t:sim.getState().t};desc='ack';}
       else if(cmd.kind==='ackall'){alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});desc='ackall';}
@@ -410,7 +478,7 @@ window.PPSHooks={
   setGuestMode:function(on){
     mpGuest=!!on;
     if(on){sim=mpFake();}
-    else{sim=PowerPlantSim.createSimulator('rbmk1000','rated');pumps=[1,1,1,1,1,1,0,0];syncPumps();sim.setGridDemandMW(demandMW);hist=[];almLog=[];acked={};mpAckedBy={};render();}
+    else{currentIc='rated';sim=PowerPlantSim.createSimulator('rbmk1000','rated');pumps=[1,1,1,1,1,1,0,0];syncPumps();sim.setGridDemandMW(demandMW);newBop();guestBs=null;hist=[];almLog=[];acked={};mpAckedBy={};render();}
   },
   isGuest:function(){return mpGuest}
 };

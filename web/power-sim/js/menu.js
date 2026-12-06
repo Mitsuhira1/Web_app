@@ -164,6 +164,7 @@
       cfgDiff: '難易度', diff1: 'Lv.1 小', diff2: 'Lv.2 中', diff3: 'Lv.3 大',
       trbScenNote: '※ 訓練シナリオ: 10分後に主循環ポンプ1台トリップ / 25分後にポンプ性能劣化',
       
+      cfgRole: '立場', roleOp: '運転員', roleShift: '当直長', roleChief: '技師長', roleManager: '所長',
       cfgScale: '初期倍率', scStop: '停止',
       btnGo: 'この条件で運転開始', btnDia: '系統図から開始',
       mpTitle: 'マルチプレイロビー', mpTarget: '対象号機',
@@ -202,6 +203,7 @@
       cfgDiff: 'LEVEL', diff1: 'Lv.1 LOW', diff2: 'Lv.2 MID', diff3: 'Lv.3 HIGH',
       trbScenNote: 'Scenario: +10 min MCP Trip / +25 min MCP Degradation',
       
+      cfgRole: 'ROLE', roleOp: 'OPERATOR', roleShift: 'SHIFT SUPV', roleChief: 'CHIEF ENGR', roleManager: 'MANAGER',
       cfgScale: 'INIT RATE', scStop: 'PAUSE',
       btnGo: 'START SIMULATION', btnDia: 'OPEN DIAGRAM',
       mpTitle: 'MULTIPLAYER LOBBY', mpTarget: 'TARGET UNIT',
@@ -385,6 +387,7 @@
     rbmkSkin: initRbmkSkin,
     rbmkTrouble: initRbmkTrouble,
     rbmkTroubleDiff: initRbmkTroubleDiff,
+    rbmkRole: (savedSess && ['op', 'shift', 'chief', 'manager'].indexOf(savedSess.rbmkRole) >= 0) ? savedSess.rbmkRole : 'op',
     scale: initScale,
     mpErrKey: null,
     mpErrRaw: '',
@@ -398,7 +401,8 @@
         plantIc: state.plantIc,
         rbmkSkin: state.rbmkSkin,
         rbmkTrouble: state.rbmkTrouble,
-        rbmkTroubleDiff: state.rbmkTroubleDiff
+        rbmkTroubleDiff: state.rbmkTroubleDiff,
+        rbmkRole: state.rbmkRole
       }));
     } catch (e) {}
   }
@@ -438,6 +442,7 @@
     qs.set('scale', String(state.scale));
     if (startInDiagram) qs.set('view', 'diagram');
     if (p.id === 'rbmk' && state.mode === 'multi') qs.set('mp', '1');
+    if (p.id === 'rbmk' && state.rbmkRole !== 'op') qs.set('role', state.rbmkRole);
     if (trb !== 'off') {
       qs.set('trouble', trb);
       if (trb === 'random') qs.set('tdiff', String(state.rbmkTroubleDiff));
@@ -593,6 +598,14 @@
                 '</div></div>'
               : (trb === 'scenario' ? '<div class="cfg-note">' + esc(t.trbScenNote) + '</div>' : '')) +
             (p.features.multi ? '' : '<div class="cfg-note">' + esc(t.mpRbmOnly) + '</div>') +
+            (p.id === 'rbmk'
+              ? '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgRole) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgRole) + '">' +
+                  [['op', t.roleOp], ['shift', t.roleShift], ['chief', t.roleChief], ['manager', t.roleManager]].map(function (r) {
+                    var on = state.rbmkRole === r[0];
+                    return '<button type="button" class="btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-rrole="' + r[0] + '" data-fkey="rrole:' + r[0] + '">' + esc(r[1]) + '</button>';
+                  }).join('') +
+                '</div></div>'
+              : '') +
             '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgScale) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgScale) + '">' +
               [0, 1, 5, 20].map(function (sc) {
                 var on = state.scale === sc;
@@ -652,6 +665,13 @@
         }
       });
     });
+    st.querySelectorAll('[data-rrole]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.rbmkRole = b.dataset.rrole;
+        persistMenuSession();
+        render('rrole:' + state.rbmkRole);
+      });
+    });
     st.querySelectorAll('[data-scale]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.scale = +b.dataset.scale;
@@ -668,6 +688,7 @@
         state.rbmkSkin = 'c';
         state.rbmkTrouble = 'off';
         state.rbmkTroubleDiff = 2;
+        state.rbmkRole = 'op';
       }
       persistMenuSession();
       render('resetCfg');

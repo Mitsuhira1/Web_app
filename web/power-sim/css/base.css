@@ -130,3 +130,49 @@ button.dgEq:hover{border-color:var(--dg-line)}
 /* プラント選択（設定）: 3 列 × 2 段 */
 #settings .plantRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #settings .plantRow button.on{background:#e7e1cb;color:#26241c;border-color:#26241c}
+/* ===== 1号機 RBMK: 炉心・燃料 / 給水・復水 / タービン・復水器 / 記録・保守 ===== */
+.vgrid{display:grid;gap:8px;height:100%}
+.vgrid .col{display:flex;flex-direction:column;gap:8px;min-height:0}
+.g3a{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr) minmax(0,1.15fr)}
+.g3b{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)}
+.g3c{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}
+.g3d{grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1fr)}
+.w110{min-width:110px}.w150{min-width:150px}
+.leg{font-size:10px;display:inline-flex;align-items:center;gap:3px;font-weight:400}
+.leg i{display:inline-block;width:10px;height:10px;border:1px solid var(--line)}
+.fuelwrap{display:flex;gap:8px;align-items:flex-start}
+#fuelCore{flex:1;min-width:0;height:auto;aspect-ratio:1/1;background:#585d55;cursor:crosshair;touch-action:none}
+.caskcol{width:88px;display:flex;flex-direction:column;gap:8px}
+.cask{background:var(--panel2);border:1px solid var(--line);padding:8px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cask.spent{background:#8f8a7a}
+.probe{width:34px;height:34px;border-radius:50% !important;background:#d9c24a;border:2px solid #4c4636;cursor:grab;touch-action:none}
+.lamps{display:flex;gap:12px;font-size:11px}
+.lamps span{display:inline-flex;align-items:center;gap:4px}
+.brow.b2,.brow.b3,.brow.b4{gap:3px}
+.brow.b2 button,.brow.b3 button,.brow.b4 button{flex:none;min-width:48px}
+.vrow{display:grid;grid-template-columns:52px 128px 80px 80px 1fr;gap:4px;align-items:center;font-size:11px;margin:3px 0}
+.vrow.fw{grid-template-columns:52px 82px 82px 128px 1fr}
+.vrow.mc{grid-template-columns:40px 92px 92px 1fr}
+.vrow.sdc{grid-template-columns:52px 1fr 80px 80px}
+.vrow.h{font-size:10px;opacity:.8;margin-bottom:0}
+.vrow>span{display:flex;gap:3px;align-items:center}
+.vrow button{flex:1;padding:1px 0;font-size:11px}
+.vrow .pn{font-weight:700}
+.prow .pn.mw{width:70px}.prow .pn.mw2{width:78px}
+.prow .dig{min-width:96px}
+.syncwrap{width:150px}
+.syncwrap svg{width:150px;height:150px;display:block}
+.tpick{display:grid;grid-template-columns:repeat(4,1fr);gap:3px 8px;font-size:11px;margin-bottom:6px}
+.tpick label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.tpick i{display:inline-block;width:12px;height:4px}
+.replist{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.replist button{padding:5px 4px}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:30}
+.modal.act{display:flex}
+.modal .box{background:var(--panel2);border:2px solid var(--line);padding:12px;width:640px;color:var(--ink)}
+.modal table.alm td{padding:4px 6px}
+.eccrow{display:flex;align-items:center;gap:4px;font-size:11px;margin:2px 0}
+.eccrow .pn{width:64px;font-weight:700}
+.eccrow button{flex:1;padding:1px 0;font-size:11px}
+.eccrow .dig{min-width:96px}
+#app{position:relative}

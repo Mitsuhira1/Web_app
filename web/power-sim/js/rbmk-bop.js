@@ -1,0 +1,722 @@
+/*
+ * power-sim / 1号機 RBMK-1000 の「発電所の残りの系統」(BOP: balance of plant)
+ * 燃料(燃焼・運転中の交換)・主循環ポンプの弁・給水と復水・復水器・主蒸気ダンプ・
+ * タービンと発電機・ECCS・停止時冷却・炉ドレン・HEPA・故障と修理・収支 を計算する。
+ * 炉と分離器は engine.js が計算し、ここは sim.ext を通して影響を与える。
+ * 純 JavaScript・依存なし。ブラウザ (window.RbmkBOP) と Node (module.exports) の両対応。
+ * 元の作品(SimGenics rxmodel)の考え方を参考にしたオリジナル実装。数値はゲーム用の簡略値。
+ */
+(function (global) {
+  'use strict';
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function relax(v, target, dt, tau) { return v + (target - v) * (1 - Math.exp(-dt / tau)); }
+
+  var F = 5800;            // 定格の蒸気量・給水量 [t/h]
+  var GRID_N = 20;         // 炉心の格子 (1 マス = 燃料チャンネル数本の群)
+  var B_LIMIT = 22;        // 燃焼度の上限 [MWd/kg]
+  var BURN_PER_HOUR = 0.1; // 定格出力で 1 時間に増える平均燃焼度 [MWd/kg] (ゲーム用に速い)
+  var PRICE = { sale: 10, fuel: 800, storage: 300, self: 150, contractor: 1200, regen: 120, water: 0.02 }; // 千₽
+  var ROLES = {
+    op:      { budget: 50000, faultsPerHour: 0 },
+    shift:   { budget: 40000, faultsPerHour: 0.5 },
+    chief:   { budget: 30000, faultsPerHour: 1 },
+    manager: { budget: 20000, faultsPerHour: 2 }
+  };
+  var HOLDS = [750, 1500, 2250, 3000];
+  var RATES = [0, 100, 300, 600]; // 回転数を上げる速さ [rpm/分]
+
+  // 修理の一覧に出す設備 (ポンプ類は現場報告だけ)
+  var EQUIP = {
+    disk: '復水器 破裂板', vp: '空気抽出器', sdc1: '停止時冷却 熱交換器 1', sdc2: '停止時冷却 熱交換器 2',
+    hepa: 'HEPA フィルタ', tube: '復水器 細管', eccsd: 'ECCS ディーゼル', chan: '燃料チャンネル 破損', gen: '発電機'
+  };
+  var REPAIR_LIST = ['disk', 'vp', 'sdc1', 'sdc2', 'hepa', 'tube', 'eccsd', 'chan', 'gen'];
+
+  function eqName(id) {
+    if (EQUIP[id]) return EQUIP[id];
+    var m = /^(mcp|fw|cp|cw|mu)(\d)$/.exec(id);
+    if (!m) return id;
+    return ({ mcp: 'P-', fw: 'ПЭН-', cp: 'КЭН-', cw: '循環水 ', mu: '補給 ' })[m[1]] + m[2];
+  }
+
+  // 決まった並びの疑似乱数 (炉心の最初の燃焼度に使う。毎回同じ炉心になる)
+  function hashRnd(i) { var x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+
+  function makeCore() {
+    var cells = [], R = GRID_N / 2;
+    for (var y = 0; y < GRID_N; y++) for (var x = 0; x < GRID_N; x++) {
+      var dx = x + 0.5 - R, dy = y + 0.5 - R, r = Math.sqrt(dx * dx + dy * dy);
+      if (r > R) continue;
+      var rod = (x % 4 === 1 && y % 4 === 1) || (x % 4 === 3 && y % 4 === 3);
+      if (rod) continue;
+      var w = 0.55 + 0.45 * Math.cos(Math.PI / 2 * (r / R) * 0.95); // 出力の平たん化をした RBMK の半径方向の形
+      cells.push({ x: x, y: y, w: w, b: Math.round((2 + hashRnd(x * 31 + y * 7) * 19) * 10) / 10 });
+    }
+    return cells;
+  }
+  function kOf(b) { return b < 0 ? 0.7 : 1.3 - 0.03 * b; } // 空のチャンネルは b=-1
+
+  function BOP(sim, icId, opts) {
+    opts = opts || {};
+    this.sim = sim;
+    var cold = icId === 'cold_shutdown', low = icId === 'low_power_test';
+    this.role = ROLES[opts.role] ? opts.role : 'op';
+    this.malfunctions = opts.malfunctions !== false;
+    this.fuelFreeze = false;
+    var mcpOn = cold ? [0, 0, 0, 0, 0, 0, 0, 0] : (low ? [1, 1, 1, 1, 1, 1, 1, 1] : [1, 1, 1, 1, 1, 1, 0, 0]);
+    this.mcp = mcpOn.map(function (on) { return { inl: true, out: !!on, outClosedRun: 0, prev: !!on }; });
+    var nFw = cold ? 0 : (low ? 1 : 3);
+    this.fw = [0, 1, 2, 3, 4].map(function (i) { return { run: i < nFw, inl: true, out: i < nFw, outClosedRun: 0 }; });
+    var nCp = cold ? 0 : (low ? 1 : 2);
+    this.cp = [0, 1, 2].map(function (i) { return { run: i < nCp }; });
+    this.cw = [0, 1].map(function (i) { return { run: cold ? false : (low ? i < 1 : true) }; });
+    this.mu = [{ run: false }, { run: false }];
+    this.cst = [0.72, 0.66];
+    this.hw = { level: 0, auto: true, valve: 0.35 };
+    this.pol = [{ use: true, cap: 0.8, regen: 0 }, { use: false, cap: 1, regen: 0 }];
+    this.conductivity = 0.12;
+    this.da = { level: 2.1, press: cold ? 0.10 : 0.69, lvAuto: true, lvValve: cold ? 0 : 0.48, stAuto: true, stValve: cold ? 0 : 0.52 };
+    this.lvl = { oneElem: !!cold, main: !cold, set: 0 };
+    this.eccs = { p: [{ run: false }, { run: false }], d: { run: false, rpm: 0, set: 1500 }, vMode: 'auto', vPos: 0, shock: 0, flow: 0 };
+    this.sdc = [{ run: false, inl: false, out: false }, { run: false, inl: false, out: false }];
+    this.drain = { mode: 'auto', pos: 0 };
+    this.rx = { pset: cold ? 0 : Math.round(sim.n * 1000) / 10, tcorr: !cold, ascram: true };
+    var p0 = sim.drumPressureMPa;
+    this.tb = {
+      lube: !cold, hyd: !cold, drainOpen: !!cold, gland: !cold, tgear: false,
+      rpm: cold ? 0 : 3000, rpmRef: cold ? 0 : 3000, hold: 3000, rate: 2, auto: false, main: !cold,
+      pset: cold ? 7.0 : Math.round(p0 * 20) / 20, brk: !cold, phase: 0, vib: 1.6, dexp: 0.6, bearingT: cold ? 30 : 68,
+      metalT: cold ? 40 : 280, turned: cold ? 0 : 999, bowed: 0
+    };
+    this.cond = { vac: cold ? 0 : 96, vp: !cold, vbOpen: !!cold };
+    this.dump = { auto: true, set: Math.round((sim.pressureSetMPa + 0.2) * 20) / 20, man: 0 };
+    this.gridHz = 50;
+    this.hepa = { open: !cold, dp: 0.8, rad: 0.3 };
+    this.cells = makeCore();
+    var sw = 0; this.cells.forEach(function (c) { sw += c.w; });
+    this.sumW = sw;
+    this.wk0 = this._wk();
+    this.rzm = { st: 'idle', t: 0, ch: -1, hold: '' };
+    this.newStock = 24; this.spent = 318; this.refuelToday = 0;
+    this.money = { bal: ROLES[this.role].budget, sales: 0, fuel: 0, storage: 0, repair: 0, regen: 0, water: 0 };
+    this.broken = {};
+    this.reports = [];
+    this.repSeq = 0;
+    this.peaking = this._peak();
+    this.peak0 = this.peaking;
+    this.tSinceFault = 0;
+    this.msgs = [];
+    this.t = 0;
+    this._apply();
+  }
+
+  BOP.prototype._event = function (msg) {
+    if (this.sim && this.sim._event) this.sim._event('BOP', msg);
+    this.msgs.push({ t: this.sim ? this.sim.t : 0, msg: msg });
+    if (this.msgs.length > 40) this.msgs.shift();
+  };
+
+  BOP.prototype._peak = function () {
+    var sum = 0, cnt = 0, pk = 0;
+    this.cells.forEach(function (c) { sum += c.b < 0 ? 0 : c.w * kOf(c.b); cnt++; });
+    this.cells.forEach(function (c) { if (c.b >= 0) pk = Math.max(pk, c.w * kOf(c.b) / (sum / cnt)); });
+    return pk;
+  };
+  BOP.prototype._wk = function () {
+    var s = 0, self = this;
+    this.cells.forEach(function (c) { s += c.w * kOf(c.b); });
+    return s / self.sumW;
+  };
+
+  // ---- 故障 ----
+  BOP.prototype.breakEq = function (id, what) {
+    if (this.broken[id]) return;
+    this.broken[id] = true;
+    var m = /^(mcp|fw|cp|cw|mu)(\d)$/.exec(id);
+    if (m) {
+      var i = +m[2] - 1;
+      if (m[1] === 'fw') this.fw[i].run = false;
+      if (m[1] === 'cp') this.cp[i].run = false;
+      if (m[1] === 'cw') this.cw[i].run = false;
+      if (m[1] === 'mu') this.mu[i].run = false;
+      if (m[1] === 'mcp') this._mcpTrip = (this._mcpTrip || []).concat([i]);
+    }
+    if (id === 'vp') this.cond.vp = false;
+    if (id === 'sdc1') this.sdc[0].run = false;
+    if (id === 'sdc2') this.sdc[1].run = false;
+    if (id === 'eccsd') this.eccs.d.run = false;
+    if (id === 'hepa') this.hepa.dp = Math.max(this.hepa.dp, 2.6);
+    if (id === 'chan' && this.sim.injectFault) this.sim.injectFault({ type: 'leak.steam', value: 0.04, id: 'BOP-CHAN' });
+    this.reports.unshift({ id: ++this.repSeq, t: this.sim.t, eq: id, what: what || '故障', st: 'new', left: 0, by: '' });
+    if (this.reports.length > 12) this.reports.pop();
+    this._event(eqName(id) + ' ' + (what || '故障'));
+  };
+  BOP.prototype._fixDone = function (r) {
+    var id = r.eq;
+    if (r.by === 'self' && Math.random() < 0.25) {
+      r.st = 'new'; r.what = '直らなかった';
+      this._event(eqName(id) + ' 直らなかった');
+      return;
+    }
+    r.st = 'done';
+    delete this.broken[id];
+    if (id === 'hepa') this.hepa.dp = 0.4;
+    if (id === 'chan' && this.sim.clearFault) this.sim.clearFault('BOP-CHAN');
+    if (id === 'disk') this.cond.vac = 0;
+    this._event(eqName(id) + ' 修理 完了');
+  };
+  BOP.prototype._randomFault = function (dt) {
+    var rate = ROLES[this.role].faultsPerHour;
+    if (!this.malfunctions || rate <= 0) return;
+    if (Math.random() > rate * dt / 3600) return;
+    var c = [], self = this;
+    this.fw.forEach(function (f, i) { if (f.run) c.push(['fw' + (i + 1), '軸受 過熱']); });
+    this.cp.forEach(function (f, i) { if (f.run) c.push(['cp' + (i + 1), '軸受 過熱']); });
+    this.cw.forEach(function (f, i) { if (f.run) c.push(['cw' + (i + 1), 'モーター 故障']); });
+    (this._pumps || []).forEach(function (on, i) { if (on) c.push(['mcp' + (i + 1), '軸封 漏れ']); });
+    if (this.cond.vp) c.push(['vp', '故障']);
+    c.push(['tube', '漏れ'], ['sdc1', '漏れ'], ['sdc2', '漏れ'], ['hepa', '目詰まり']);
+    if (!this.eccs.d.run) c.push(['eccsd', '起動 不能']);
+    c = c.filter(function (x) { return !self.broken[x[0]]; });
+    if (!c.length) return;
+    var pick = c[Math.floor(Math.random() * c.length)];
+    this.breakEq(pick[0], pick[1]);
+  };
+
+  // ---- 1 回分 (dt: 模擬の秒) ----
+  BOP.prototype.step = function (dt, pumps) {
+    if (!(dt > 0)) return;
+    this._pumps = pumps;
+    var n = Math.ceil(dt / 0.5);
+    for (var i = 0; i < n; i++) this._sub(dt / n, pumps);
+    this._apply();
+  };
+
+  BOP.prototype._sub = function (dt, pumps) {
+    var sim = this.sim, self = this;
+    this.t += dt;
+    var p = sim.drumPressureMPa, nP = sim.n, ev = function (m) { self._event(m); };
+
+    // -- 主循環ポンプの弁
+    var eff = 0;
+    this._mcpTrip = [];
+    for (var i = 0; i < 8; i++) {
+      var m = this.mcp[i], run = !!pumps[i];
+      if (run && !m.prev && m.out) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 起動 失敗 (出口弁 開)'); }
+      if (run && this.broken['mcp' + (i + 1)]) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 故障中'); }
+      if (run && !m.inl) this.breakEq('mcp' + (i + 1), 'キャビテーション');
+      if (run && !m.out) { m.outClosedRun += dt; if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)'); }
+      else m.outClosedRun = 0;
+      m.prev = run;
+      if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) eff++;
+    }
+    this._mcpTrip.forEach(function (k) { pumps[k] = 0; self.mcp[k].prev = false; });
+    this.mcpEff = eff;
+    sim.setPumpsRunning(eff);
+
+    // -- 復水器・タービンへ行った蒸気 (定格比)
+    var turbSteam = sim.steamUseFrac || 0, dumpS = sim.dumpFrac || 0;
+    var daHeat = this.da.stValve * (p > 0.5 ? 0.05 : 0) * F * Math.min(1, turbSteam * 4); // タービンの抽気
+    var toCond = Math.max(0, turbSteam + dumpS - daHeat / F);
+
+    // -- 復水貯蔵タンク・補給
+    var muFlow = 0;
+    this.mu.forEach(function (u) { if (u.run) muFlow += 120; });
+    this.money.water += muFlow * dt / 3600 * PRICE.water;
+    this.money.bal -= muFlow * dt / 3600 * PRICE.water;
+
+    // -- ホットウェル
+    var cpN = 0; this.cp.forEach(function (c) { if (c.run) cpN++; });
+    var cpCap = cpN * 3000;
+    var fwFlow = sim.feedFlowFrac * F;
+    if (this.da.lvAuto) this.da.lvValve = clamp(fwFlow / 6000 + (2.1 - this.da.level) * 0.6, 0, 1);
+    var cpFlow = Math.min(cpCap, this.da.lvValve * 6000);
+    if (this.hw.auto) this.hw.valve = clamp((cpFlow - toCond * F) / 600 + (0 - this.hw.level) * 0.01, 0, 1);
+    var cstTot = this.cst[0] + this.cst[1];
+    var mkFlow = cstTot > 0.02 ? this.hw.valve * 600 : 0;
+    var rejFlow = this.hw.auto ? clamp(this.hw.level * 4, 0, 800) : 0; // 水位が高い時はタンクへ戻す
+    this.hw.level += (toCond * F + mkFlow - rejFlow - cpFlow) / 0.2 * dt / 3600;
+    this.hw.level = clamp(this.hw.level, -400, 400);
+    if (this.hw.level < -300 && cpN > 0) { this.cp.forEach(function (c) { c.run = false; }); ev('復水ポンプ トリップ (ホットウェル 水位 低)'); }
+    this.cpFlow = cpFlow; this.mkFlow = mkFlow;
+
+    // -- 復水浄化
+    var inUse = null;
+    this.pol.forEach(function (q) {
+      if (q.regen > 0) { q.regen -= dt; if (q.regen <= 0) { q.regen = 0; q.cap = 1; ev('脱塩器 再生 完了'); } }
+    });
+    this.pol.forEach(function (q) { if (q.use && q.regen <= 0 && q.cap > 0) inUse = q; });
+    if (inUse) inUse.cap = Math.max(0, inUse.cap - cpFlow / (F * 30) * dt / 3600);
+    var condTarget = (inUse ? 0.1 : 1.8) + (this.broken.tube ? 1.2 : 0);
+    this.conductivity = relax(this.conductivity, condTarget, dt, 900);
+
+    // -- 脱気器
+    if (this.da.stAuto) this.da.stValve = clamp(this.da.stValve + (0.69 - this.da.press) * 0.02 * dt, 0, 1);
+    var pTarget = Math.max(0.1, Math.min(this.da.stValve * p * 0.2, p));
+    this.da.press = relax(this.da.press, pTarget, dt, 60);
+    this.da.level += (cpFlow + daHeat - fwFlow) / 110 * dt / 3600;
+    if (this.da.level > 3.2) this.da.level = 3.2;
+    this.da.level = Math.max(0, this.da.level);
+
+    // -- 給水ポンプ
+    var fwEff = 0;
+    for (var j = 0; j < 5; j++) {
+      var f = this.fw[j], id = 'fw' + (j + 1);
+      if (f.run && !f.inl) this.breakEq(id, 'キャビテーション');
+      if (f.run && !f.out) { f.outClosedRun += dt; if (f.outClosedRun > 90) this.breakEq(id, '過熱 (出口弁 閉)'); }
+      else f.outClosedRun = 0;
+      if (f.run && f.inl && f.out && !this.broken[id]) fwEff++;
+    }
+    if (this.da.level < 0.5 && this.fw.some(function (x) { return x.run; })) {
+      this.fw.forEach(function (x) { x.run = false; }); ev('給水ポンプ トリップ (脱気器 水位 低)');
+    }
+    if (this.da.press < 0.2 && sim.feedFlowFrac > 0.3 && this.fw.some(function (x) { return x.run; })) {
+      this.fw.forEach(function (x) { x.run = false; }); ev('給水ポンプ トリップ (脱気器 圧力 低)');
+    }
+    this.fwEff = fwEff;
+    this.feedCap = clamp(fwEff * 0.42 / 1.25, 0, 1) * (this.da.level > 0.3 ? 1 : 0);
+
+    // -- ECCS
+    var e = this.eccs, eflow = 0;
+    e.p.forEach(function (q, k) { if (q.run) eflow += 0.06; });
+    if (e.d.run) { e.d.rpm = relax(e.d.rpm, e.d.set, dt, 5); eflow += 0.05 * e.d.rpm / 1500; }
+    else e.d.rpm = relax(e.d.rpm, 0, dt, 8);
+    var lvlInd = sim.drumLevel + sim.swell;
+    if (e.vMode === 'auto') {
+      var want = (lvlInd < -0.55 || (sim.azActive && lvlInd < -0.3)) ? 1 : (lvlInd > 0 ? 0 : (e.vPos > 0 ? 1 : 0));
+      e.vPos = clamp(e.vPos + (want ? 0.1 : -0.1) * dt, 0, 1);
+    } else e.vPos = clamp(e.vPos + (e.vMode === 'open' ? 0.1 : -0.1) * dt, 0, 1);
+    var cstOk = (this.cst[0] + this.cst[1]) > 0.02;
+    e.flow = cstOk ? eflow * e.vPos : 0;
+    if (e.flow > 0.02 && sim.coolantTempC > 150) {
+      e.shock += e.flow * (sim.coolantTempC - 100) / 150 * dt / 40;
+      if (e.shock > 1) { e.shock = 0; this.breakEq('chan', '熱衝撃'); }
+    } else e.shock = Math.max(0, e.shock - dt / 3600);
+
+    // CST の出入り
+    var draw = (mkFlow + e.flow * F) * dt / 3600 / 5000; // タンク 1 基 5000 t
+    var fill = (muFlow + rejFlow) * dt / 3600 / 5000;
+    var hi = this.cst[0] >= this.cst[1] ? 0 : 1;
+    this.cst[hi] = Math.max(0, this.cst[hi] - draw);
+    this.cst[this.cst[0] <= this.cst[1] ? 0 : 1] = Math.min(1, this.cst[this.cst[0] <= this.cst[1] ? 0 : 1] + fill);
+
+    // -- 停止時冷却
+    var sdcFrac = 0;
+    this.sdcFlow = [0, 0];
+    for (var k = 0; k < 2; k++) {
+      var q = this.sdc[k];
+      if (q.run && q.inl && q.out && !this.broken['sdc' + (k + 1)] && p < 2.0) { sdcFrac += 0.006; this.sdcFlow[k] = 450; }
+    }
+    this.sdcFrac = sdcFrac;
+
+    // -- 炉ドレン
+    var d = this.drain;
+    if (d.mode === 'auto') d.pos = clamp(d.pos + (lvlInd > 0.5 ? 0.1 : (lvlInd < 0.2 ? -0.1 : 0)) * dt, 0, 1);
+    else d.pos = clamp(d.pos + (d.mode === 'open' ? 0.1 : -0.1) * dt, 0, 1);
+
+    // -- 燃料
+    var wk = 0, sumWK = 0, cnt = 0, peak = 0;
+    this.cells.forEach(function (c) { var kk = c.b < 0 ? 0 : kOf(c.b); sumWK += c.w * kk; cnt++; });
+    var meanWK = sumWK / cnt;
+    this.cells.forEach(function (c) {
+      var rel = c.b < 0 ? 0 : c.w * kOf(c.b) / meanWK;
+      c.rel = rel;
+      if (rel > peak) peak = rel;
+      if (!self.fuelFreeze && c.b >= 0) c.b += BURN_PER_HOUR * Math.max(0, sim.thermalFrac) * rel * dt / 3600;
+    });
+    this.peaking = peak;
+    this.burnPcm = 10000 * (this._wk() - this.wk0);
+    var over = 0; this.cells.forEach(function (c) { if (c.b > B_LIMIT) over++; });
+    this.overLimit = over;
+    if (over > 0 && !this.broken.chan && Math.random() < over * 0.2 * dt / 3600) this.breakEq('chan', '燃焼度 上限 超え');
+
+    // 燃料交換機
+    var z = this.rzm;
+    if (z.t > 0) {
+      z.t -= dt;
+      if (z.t <= 0) {
+        z.t = 0;
+        var cell = this.cells[z.ch];
+        if (z.st === 'connecting') { z.st = 'connected'; ev('燃料交換機 接続 ' + this.chName(z.ch)); }
+        else if (z.st === 'extracting') {
+          cell.b = -1; this.spent++; this.money.storage += PRICE.storage; this.money.bal -= PRICE.storage;
+          z.st = 'connected'; z.hold = ''; ev('燃料 抜取 ' + this.chName(z.ch));
+        } else if (z.st === 'loading') {
+          if (this.newStock > 0) this.newStock--; else { this.money.fuel += PRICE.fuel; this.money.bal -= PRICE.fuel; }
+          cell.b = 0; this.refuelToday++; z.st = 'connected'; z.hold = ''; ev('燃料 装荷 ' + this.chName(z.ch));
+        } else if (z.st === 'detaching') { z.st = 'idle'; z.ch = -1; }
+      }
+    }
+
+    // -- タービン
+    var tb = this.tb, tripped = sim.turbineTripped;
+    if (tripped && tb.brk) { tb.brk = false; ev('発電機 遮断器 開放 (タービン トリップ)'); }
+    if (!tripped && !tb.hyd) { sim.tripTurbine(); ev('タービン トリップ (制御油 圧力 低)'); tripped = true; }
+    if (!tripped && !tb.lube && tb.rpm > 50) { sim.tripTurbine(); ev('タービン トリップ (潤滑油 圧力 低)'); tripped = true; }
+    var tvMax = tb.main ? 1 : 0.12;
+    this.gridHz = 50 + 0.015 * Math.sin(sim.t / 37) + 0.008 * Math.sin(sim.t / 11);
+    if (tb.brk) {
+      tb.rpm = 60 * this.gridHz;
+      tb.rpmRef = tb.rpm;
+      if (tb.auto) sim.setTurbineValve(clamp(sim.turbineValve + clamp((p - tb.pset) * 0.03, -0.01, 0.01) * dt, 0, 1));
+    } else {
+      if (!tripped && tb.auto) {
+        var target = Math.min(tb.hold, 3000);
+        var rate = RATES[tb.rate] / 60;
+        if (tb.rpmRef < target) tb.rpmRef = Math.min(target, tb.rpmRef + rate * dt);
+        else if (tb.rpmRef > target) tb.rpmRef = Math.max(target, tb.rpmRef - rate * dt);
+        var ref = tb.rpmRef + (tb.rpmRef >= 2990 ? 1.2 : 0);
+        var need = 0.06 * Math.pow(ref / 3000, 2) * (7 / Math.max(p, 0.5)) + 0.0004 * (ref - tb.rpm);
+        sim.setTurbineValve(clamp(need, 0, 1));
+      }
+      var tv = tripped ? 0 : Math.min(sim.turbineValve, tvMax);
+      var torque = tv * Math.min(p / 7, 1.2);
+      var rpmEq = 3000 * Math.sqrt(Math.max(0, torque / 0.06));
+      if (tripped || rpmEq < tb.rpm) tb.rpm = relax(tb.rpm, rpmEq, dt, tripped ? 400 : 60);
+      else tb.rpm = relax(tb.rpm, rpmEq, dt, 40);
+      if (tb.tgear && tb.rpm < 4) tb.rpm = 4;
+      if (tb.tgear && tb.rpm > 60) { tb.tgear = false; ev('ターニング 自動 切'); }
+      if (!tripped && tb.rpm > 3300) { sim.tripTurbine(); ev('タービン トリップ (過速度)'); }
+    }
+    if (tb.rpm < 30 && tb.tgear) tb.turned += dt;
+    if (tb.rpm < 1 && !tb.tgear) tb.turned = Math.max(0, tb.turned - dt * 0.2);
+    if (tb.rpm > 50 && tb.rpm < 400 && tb.turned < 300 && tb.bowed === 0 && !tb.brk) { tb.bowed = 4; ev('タービン 振動 大 (ターニング 不足)'); }
+    tb.bowed = Math.max(0, tb.bowed - dt / 150);
+    if (tb.rpm > 400) tb.turned = 999;
+    var steaming = tb.rpm > 100 || tb.brk;
+    tb.metalT = relax(tb.metalT, steaming ? 285 : 40, dt, steaming ? 1800 : 20000);
+    var water = (!tb.drainOpen && tb.rpm > 50 && tb.rpm < 1500 && tb.metalT < 150) ? 2.5 : 0;
+    var crit = (!tb.brk && tb.rpm > 1700 && tb.rpm < 1900) ? 2.5 : 0;
+    var stress = (!tb.brk && tb.auto && tb.rate === 3 && tb.metalT < 200 && tb.rpm > 100 && tb.rpm < 2990) ? 1.5 : 0;
+    var vibT = (tb.rpm > 5 ? 0.8 + 0.8 * tb.rpm / 3000 : 0) + tb.bowed + water + crit + stress + (this.broken.gen ? 1.5 : 0);
+    tb.vib = relax(tb.vib, vibT, dt, 8);
+    var dexpT = (steaming ? (285 - tb.metalT) / 80 : 0) + (sim.electricMW > 0 ? 0.3 : 0);
+    tb.dexp = relax(tb.dexp, dexpT, dt, 300);
+    tb.bearingT = relax(tb.bearingT, (tb.lube ? 40 + 28 * tb.rpm / 3000 : 40 + 120 * tb.rpm / 3000), dt, 120);
+    if (!sim.turbineTripped && tb.vib > 7.1) { sim.tripTurbine(); ev('タービン トリップ (振動 大)'); }
+    if (!sim.turbineTripped && Math.abs(tb.dexp) > 3) { sim.tripTurbine(); ev('タービン トリップ (伸び差 大)'); }
+    if (!sim.turbineTripped && tb.bearingT > 110) { sim.tripTurbine(); ev('タービン トリップ (軸受 温度 高)'); }
+    var fGen = tb.rpm / 60;
+    tb.phase = ((tb.phase + 360 * (fGen - this.gridHz) * dt) % 360 + 540) % 360 - 180;
+    if (tb.brk) tb.phase = 0;
+
+    // -- 復水器
+    var cwN = 0; this.cw.forEach(function (c, k) { if (c.run && !self.broken['cw' + (k + 1)]) cwN++; });
+    var cd = this.cond;
+    var vacMax = (cd.vp && !this.broken.vp && !this.broken.disk && !cd.vbOpen) ? (tb.gland ? 97 : 60) : 0;
+    vacMax -= toCond * (cwN >= 2 ? 3 : (cwN === 1 ? 18 : 120));
+    vacMax = Math.max(vacMax, 0);
+    var tauV = cd.vbOpen ? 15 : (vacMax > cd.vac ? 150 : (cwN === 0 && toCond > 0.05 ? 30 : 300));
+    cd.vac = relax(cd.vac, vacMax, dt, tauV);
+    if (cwN === 0 && toCond > 0.05 && cd.vac < 1 && !this.broken.disk) this.breakEq('disk', '破裂 (復水器 圧力 高)');
+    if (!sim.turbineTripped && tb.rpm > 500 && cd.vac < 60) { sim.tripTurbine(); ev('タービン トリップ (復水器 真空 低)'); }
+    this.cwN = cwN;
+    this.dumpAvail = cd.vac > 55 && cwN > 0 && !this.broken.disk;
+
+    // -- HEPA・放射線
+    var h = this.hepa;
+    if (h.open) h.dp += (0.01 + 0.02 * nP) * dt / 3600;
+    if (h.dp > 2.5 && !this.broken.hepa) this.breakEq('hepa', '目詰まり');
+    var radT = 0.2 + (this.broken.chan ? 25 : 0) * (h.open && h.dp < 2.5 ? 0.1 : 1) + (!h.open && nP > 0.05 ? 4 : 0) + (h.dp > 2.5 ? 3 : 0);
+    h.rad = relax(h.rad, radT, dt, 60);
+
+    // -- 修理
+    this.reports.forEach(function (r) {
+      if (r.st === 'fixing') { r.left -= dt; if (r.left <= 0) self._fixDone(r); }
+    });
+
+    // -- 収支 (売電)
+    var sale = Math.max(0, sim.electricMW) * dt / 3600 * PRICE.sale;
+    this.money.sales += sale; this.money.bal += sale;
+
+    this._randomFault(dt);
+    this._apply();
+  };
+
+  // sim.ext に今の値を入れる
+  BOP.prototype._apply = function () {
+    var x = this.sim.ext; if (!x) return;
+    var tb = this.tb;
+    x.feedCap = this.feedCap != null ? this.feedCap : 1;
+    x.feedValveMax = this.lvl.main ? 1 : 0.3;
+    x.feedOneElement = this.lvl.oneElem;
+    x.levelSet = this.lvl.set / 100;
+    x.eccsFrac = this.eccs.flow || 0;
+    x.burnupPcm = this.burnPcm || 0;
+    x.fuelTempAdd = Math.max(0, (this.peaking || 1) - (this.peak0 || 1) - 0.1) * 400;
+    x.sdcFrac = this.sdcFrac || 0;
+    x.drainFrac = this.drain.pos * 0.08;
+    x.dumpAvail = this.dumpAvail != null ? this.dumpAvail : true;
+    x.dumpManual = this.dump.auto ? null : this.dump.man;
+    x.genOnline = tb.brk;
+    x.turbineValveMax = tb.main ? 1 : 0.12;
+    x.elecEff = clamp((this.cond.vac - 55) / 40, 0, 1) * (tb.drainOpen && tb.brk ? 0.97 : 1);
+    x.autoScram = this.rx.ascram;
+    if (this.dump.auto) this.sim.pressureSetMPa = this.dump.set;
+  };
+
+  BOP.prototype.chName = function (i) {
+    var c = this.cells[i]; if (!c) return '--';
+    return (c.y + 10) + '-' + (c.x + 30);
+  };
+  BOP.prototype.cellAt = function (x, y) {
+    for (var i = 0; i < this.cells.length; i++) if (this.cells[i].x === x && this.cells[i].y === y) return i;
+    return -1;
+  };
+
+  // 制御棒の自動 (出力設定へ)。急な出力上昇を防ぐため、反応度を見て引抜の速さを抑える
+  BOP.prototype.rodAuto = function (dt) {
+    var sim = this.sim;
+    if (sim.azActive) return;
+    var target = Math.max(this.rx.pset / 100, 0.001);
+    var pv = this.rx.tcorr && sim.thermalFrac > 0.02 ? sim.thermalFrac : sim.n;
+    var ratio = Math.max(pv, 1e-9) / target;
+    var rhoDes = clamp(-120 * Math.log(ratio), -300, 60); // 出力が設定より低い時は最大 +60 pcm
+    var rho = sim._reactivityBreakdown().totalPcm;
+    var v = clamp((rho - rhoDes) * 0.00004, -0.004, 0.004); // 正なら挿入
+    sim.commandRods(clamp(sim.rodX + v * dt, 0, 1));
+  };
+
+  // タービンを復帰してよいか ('' なら可)
+  BOP.prototype.tgResetBlock = function () {
+    if (!this.tb.lube) return '潤滑油が止まっている';
+    if (!this.tb.hyd) return '制御油が止まっている';
+    return '';
+  };
+
+  // ---- 操作 (data-act の名前)。使った時は true、断った時は理由の文字列、知らない名前は false
+  BOP.prototype.act = function (a) {
+    var m, sim = this.sim, tb = this.tb, self = this;
+    function num(k) { return +m[k]; }
+    if ((m = /^mcp-(in|out)-(open|close)-(\d)$/.exec(a))) { this.mcp[num(3) - 1][m[1] === 'in' ? 'inl' : 'out'] = m[2] === 'open'; return true; }
+    if ((m = /^fw-(in|out)-(open|close)-(\d)$/.exec(a))) { this.fw[num(3) - 1][m[1] === 'in' ? 'inl' : 'out'] = m[2] === 'open'; return true; }
+    if ((m = /^fw-(start|stop)-(\d)$/.exec(a))) {
+      var f = this.fw[num(2) - 1], fid = 'fw' + m[2];
+      if (m[1] === 'stop') { f.run = false; return true; }
+      if (this.broken[fid]) return 'ПЭН-' + m[2] + ' は故障中';
+      if (!f.inl) return '入口弁が閉まっている';
+      if (f.out) { this._event('ПЭН-' + m[2] + ' 起動 失敗 (出口弁 開)'); return '出口弁を閉めてから起動する'; }
+      f.run = true; return true;
+    }
+    if ((m = /^(cp|cw|mu)-(start|stop)-(\d)$/.exec(a))) {
+      var arr = this[m[1]], q = arr[num(3) - 1];
+      if (m[2] === 'start' && this.broken[m[1] + m[3]]) return eqName(m[1] + m[3]) + ' は故障中';
+      if (m[2] === 'start' && m[1] === 'cp' && this.hw.level < -250) return 'ホットウェルの水位が低い';
+      q.run = m[2] === 'start'; return true;
+    }
+    switch (a) {
+      case 'hw-auto': this.hw.auto = true; return true;
+      case 'hw-man': this.hw.auto = false; return true;
+      case 'hw-plus': this.hw.auto = false; this.hw.valve = clamp(this.hw.valve + 0.05, 0, 1); return true;
+      case 'hw-minus': this.hw.auto = false; this.hw.valve = clamp(this.hw.valve - 0.05, 0, 1); return true;
+      case 'da-lv-auto': this.da.lvAuto = true; return true;
+      case 'da-lv-man': this.da.lvAuto = false; return true;
+      case 'da-lv-plus': this.da.lvAuto = false; this.da.lvValve = clamp(this.da.lvValve + 0.05, 0, 1); return true;
+      case 'da-lv-minus': this.da.lvAuto = false; this.da.lvValve = clamp(this.da.lvValve - 0.05, 0, 1); return true;
+      case 'da-st-auto': this.da.stAuto = true; return true;
+      case 'da-st-man': this.da.stAuto = false; return true;
+      case 'da-st-plus': this.da.stAuto = false; this.da.stValve = clamp(this.da.stValve + 0.05, 0, 1); return true;
+      case 'da-st-minus': this.da.stAuto = false; this.da.stValve = clamp(this.da.stValve - 0.05, 0, 1); return true;
+      case 'lvl-1e': this.lvl.oneElem = true; return true;
+      case 'lvl-3e': this.lvl.oneElem = false; return true;
+      case 'fv-startup': this.lvl.main = false; return true;
+      case 'fv-main': this.lvl.main = true; return true;
+      case 'lvlset-plus': this.lvl.set = clamp(this.lvl.set + 10, -100, 100); return true;
+      case 'lvlset-minus': this.lvl.set = clamp(this.lvl.set - 10, -100, 100); return true;
+      case 'eccs-v-auto': this.eccs.vMode = 'auto'; return true;
+      case 'eccs-v-open': this.eccs.vMode = 'open'; return true;
+      case 'eccs-v-close': this.eccs.vMode = 'close'; return true;
+      case 'eccs-start-d':
+        if (this.broken.eccsd) { this._event('ECCS ディーゼル 起動 失敗'); return 'ECCS ディーゼルは故障中'; }
+        this.eccs.d.run = true; return true;
+      case 'eccs-stop-d': this.eccs.d.run = false; return true;
+      case 'drain-auto': this.drain.mode = 'auto'; return true;
+      case 'drain-open': this.drain.mode = 'open'; return true;
+      case 'drain-close': this.drain.mode = 'close'; return true;
+      case 'pset-plus': this.rx.pset = clamp(this.rx.pset + 1, 0, 105); return true;
+      case 'pset-minus': this.rx.pset = clamp(this.rx.pset - 1, 0, 105); return true;
+      case 'tcorr-on': this.rx.tcorr = true; return true;
+      case 'tcorr-off': this.rx.tcorr = false; return true;
+      case 'tcorr-toggle': this.rx.tcorr = !this.rx.tcorr; return true;
+      case 'ascram-on': this.rx.ascram = true; return true;
+      case 'ascram-off': this.rx.ascram = false; return true;
+      case 'lube-start': tb.lube = true; return true;
+      case 'lube-stop': if (tb.rpm > 50) return '回っている間は止められない'; tb.lube = false; return true;
+      case 'hyd-start': tb.hyd = true; return true;
+      case 'hyd-stop': tb.hyd = false; return true;
+      case 'tdrain-open': tb.drainOpen = true; return true;
+      case 'tdrain-close': tb.drainOpen = false; return true;
+      case 'gland-start': tb.gland = true; return true;
+      case 'gland-stop': tb.gland = false; return true;
+      case 'tgear-on': if (tb.rpm > 30) return '回転数が高い'; if (!tb.lube) return '潤滑油が止まっている'; tb.tgear = true; return true;
+      case 'tgear-off': tb.tgear = false; return true;
+      case 'rate-1': case 'rate-2': case 'rate-3': tb.rate = +a.slice(5); return true;
+      case 'sc-auto': tb.auto = true; tb.rpmRef = tb.rpm; return true;
+      case 'sc-man': tb.auto = false; return true;
+      case 'tvsel-startup': tb.main = false; return true;
+      case 'tvsel-main': tb.main = true; return true;
+      case 'tpset-plus': tb.pset = Math.round((tb.pset + 0.05) * 100) / 100; return true;
+      case 'tpset-minus': tb.pset = Math.round((tb.pset - 0.05) * 100) / 100; return true;
+      case 'brk-close':
+        if (tb.brk) return true;
+        if (sim.turbineTripped) return 'タービンが止まっている';
+        if (this.broken.gen) return '発電機は故障中';
+        if (tb.rpm < 2700) return '回転数が低い';
+        var slip = tb.rpm / 60 - this.gridHz;
+        if (Math.abs(slip) > 0.15 || Math.abs(tb.phase) > 25) {
+          tb.vib += 5; this.breakEq('gen', '非同期 投入'); sim.tripTurbine(); return true;
+        }
+        tb.brk = true; this._event('発電機 遮断器 投入'); return true;
+      case 'brk-open':
+        if (!tb.brk) return true;
+        tb.brk = false; tb.rpm = 3000 + sim.electricMW / 1000 * 150; tb.rpmRef = 3000; tb.hold = 3000;
+        this._event('発電機 遮断器 開放'); return true;
+      case 'vp-start': if (this.broken.vp) return '空気抽出器は故障中'; this.cond.vp = true; return true;
+      case 'vp-stop': this.cond.vp = false; return true;
+      case 'vb-open': this.cond.vbOpen = true; return true;
+      case 'vb-close': this.cond.vbOpen = false; return true;
+      case 'dump-auto': this.dump.auto = true; return true;
+      case 'dump-man': this.dump.auto = false; this.dump.man = clamp(this.sim.dumpFrac / 0.6 || 0, 0, 1); return true;
+      case 'dumpset-plus': this.dump.set = Math.round((this.dump.set + 0.05) * 100) / 100; return true;
+      case 'dumpset-minus': this.dump.set = Math.round((this.dump.set - 0.05) * 100) / 100; return true;
+      case 'dump-plus': this.dump.auto = false; this.dump.man = clamp(this.dump.man + 0.05, 0, 1); return true;
+      case 'dump-minus': this.dump.auto = false; this.dump.man = clamp(this.dump.man - 0.05, 0, 1); return true;
+      case 'hepa-open': this.hepa.open = true; return true;
+      case 'hepa-close': this.hepa.open = false; return true;
+      case 'rzm-extract':
+        if (this.rzm.st !== 'connected') return '接続していない';
+        if (this.cells[this.rzm.ch].b < 0) return 'このチャンネルは空';
+        this.rzm.st = 'extracting'; this.rzm.t = 45; this.rzm.hold = 'spent'; return true;
+      case 'rzm-load':
+        if (this.rzm.st !== 'connected') return '接続していない';
+        if (this.cells[this.rzm.ch].b >= 0) return '先に抜き取る';
+        this.rzm.st = 'loading'; this.rzm.t = 45; this.rzm.hold = 'new'; return true;
+      case 'rzm-detach':
+        if (this.rzm.st !== 'connected') return '作業中';
+        this.rzm.st = 'detaching'; this.rzm.t = 20; return true;
+    }
+    if ((m = /^hold-(\d+)$/.exec(a)) && HOLDS.indexOf(+m[1]) >= 0) { tb.hold = +m[1]; return true; }
+    if ((m = /^eccs-(start|stop)-(\d)$/.exec(a))) { this.eccs.p[num(2) - 1].run = m[1] === 'start'; return true; }
+    if ((m = /^sdc-(start|stop)-(\d)$/.exec(a))) {
+      if (m[1] === 'start' && this.broken['sdc' + m[2]]) return '熱交換器 ' + m[2] + ' は故障中';
+      this.sdc[num(2) - 1].run = m[1] === 'start'; return true;
+    }
+    if ((m = /^sdc-(in|out)-(open|close)-(\d)$/.exec(a))) { this.sdc[num(3) - 1][m[1] === 'in' ? 'inl' : 'out'] = m[2] === 'open'; return true; }
+    if ((m = /^pol-(use|regen)-([AB])$/.exec(a))) {
+      var k = m[2] === 'A' ? 0 : 1, o = 1 - k;
+      if (m[1] === 'use') { if (this.pol[k].regen > 0) return '再生中'; this.pol[k].use = true; this.pol[o].use = false; return true; }
+      if (this.pol[k].regen > 0) return true;
+      this.pol[k].regen = 1800; this.pol[k].use = false;
+      this.money.regen += PRICE.regen; this.money.bal -= PRICE.regen; return true;
+    }
+    if ((m = /^rzm-connect-(\d+)$/.exec(a))) {
+      var ch = num(1);
+      if (!this.cells[ch]) return false;
+      if (this.rzm.st !== 'idle') return '燃料交換機は使用中';
+      this.rzm.st = 'connecting'; this.rzm.t = 20; this.rzm.ch = ch; return true;
+    }
+    if ((m = /^repair-([a-z0-9]+)$/.exec(a)) && EQUIP[m[1]]) {
+      // 修理・交換の一覧から: 故障中なら業者に頼む。HEPA は故障していなくても交換できる
+      var eq = m[1], rep = null;
+      this.reports.forEach(function (x) { if (x.eq === eq && x.st === 'new' && !rep) rep = x; });
+      if (this.reports.some(function (x) { return x.eq === eq && x.st === 'fixing'; })) return '修理中';
+      if (!rep) {
+        if (!this.broken[eq] && eq !== 'hepa') return '故障していない';
+        rep = { id: ++this.repSeq, t: sim.t, eq: eq, what: '交換', st: 'new', left: 0, by: '' };
+        this.reports.unshift(rep); if (this.reports.length > 12) this.reports.pop();
+      }
+      return this.act('fix-con-' + rep.id);
+    }
+    if ((m = /^fix-(self|con)-(\d+)$/.exec(a))) {
+      var r = null; this.reports.forEach(function (x) { if (x.id === num(2)) r = x; });
+      if (!r || r.st !== 'new') return true;
+      if (r.eq === 'chan' && (sim.n > 0.02 || sim.drumPressureMPa > 1.0)) return '原子炉を止めて圧力を下げてから';
+      r.st = 'fixing'; r.by = m[1]; r.left = m[1] === 'self' ? 2400 : 900;
+      var cost = m[1] === 'self' ? PRICE.self : PRICE.contractor;
+      this.money.repair += cost; this.money.bal -= cost;
+      this._event(eqName(r.eq) + (m[1] === 'self' ? ' 自分で修理 開始' : ' 業者に依頼'));
+      return true;
+    }
+    return false;
+  };
+
+  // ---- 画面用の値 (マルチプレイのゲストにもこれを送る)
+  BOP.prototype.getState = function () {
+    var self = this, sim = this.sim;
+    var bsum = 0, cnt = 0, margin = 0;
+    var cells = this.cells.map(function (c) {
+      if (c.b >= 0) { bsum += c.b; cnt++; margin += clamp(1 - c.b / B_LIMIT, 0, 1); }
+      return Math.round(c.b * 10) / 10;
+    });
+    return {
+      role: this.role, fuelFreeze: this.fuelFreeze,
+      mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out }; }), mcpEff: this.mcpEff,
+      fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out }; }), fwEff: this.fwEff || 0,
+      cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), mu: this.mu.map(function (c) { return c.run; }),
+      cst: this.cst.slice(), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve },
+      cpFlow: this.cpFlow || 0, mkFlow: this.mkFlow || 0,
+      pol: this.pol.map(function (q) { return { use: q.use, cap: q.cap, regen: q.regen }; }), conductivity: this.conductivity,
+      da: Object.assign({}, this.da), lvl: Object.assign({}, this.lvl),
+      eccs: { p: this.eccs.p.map(function (q) { return q.run; }), d: Object.assign({}, this.eccs.d), vMode: this.eccs.vMode, vPos: this.eccs.vPos, flow: this.eccs.flow },
+      sdc: this.sdc.map(function (q) { return Object.assign({}, q); }), sdcFlow: (this.sdcFlow || [0, 0]).slice(),
+      drain: Object.assign({}, this.drain), rx: Object.assign({}, this.rx),
+      tb: Object.assign({}, this.tb), cond: Object.assign({}, this.cond), cwN: this.cwN || 0, dumpAvail: this.dumpAvail !== false,
+      dump: Object.assign({}, this.dump), dumpFrac: sim.dumpFrac || 0, gridHz: this.gridHz,
+      hepa: Object.assign({}, this.hepa),
+      cells: cells, xy: this.cells.map(function (c) { return c.y * GRID_N + c.x; }),
+      peak0: this.peak0 || 1, avgBurn: cnt ? bsum / cnt : 0, margin: cnt ? margin / this.cells.length : 0, peaking: this.peaking || 1, overLimit: this.overLimit || 0,
+      rel: this.cells.map(function (c) { return Math.round((c.rel || 0) * 100) / 100; }),
+      rzm: Object.assign({}, this.rzm), newStock: this.newStock, spent: this.spent, refuelToday: this.refuelToday,
+      money: Object.assign({}, this.money), broken: Object.assign({}, this.broken),
+      reports: this.reports.map(function (r) { return Object.assign({ name: eqName(r.eq) }, r); }),
+      burnPcm: this.burnPcm || 0
+    };
+  };
+
+  BOP.prototype.serialize = function () {
+    var o = {};
+    for (var k in this) {
+      if (!Object.prototype.hasOwnProperty.call(this, k) || k === 'sim' || k === '_pumps') continue;
+      o[k] = this[k];
+    }
+    return JSON.parse(JSON.stringify(o));
+  };
+  function restore(sim, saved) {
+    var b = new BOP(sim, 'rated', { role: saved.role });
+    for (var k in saved) if (Object.prototype.hasOwnProperty.call(saved, k)) b[k] = saved[k];
+    b.sim = sim;
+    b._apply();
+    return b;
+  }
+
+  // 異常 (警報の帯・記録・警報の画面用)
+  function alarmsOf(st) {
+    var a = [];
+    function add(id, tag, value) { a.push({ id: id, tag: tag, value: value || '' }); }
+    if (st.hw.level < -200) add('HW_LO', '42-02', 'ホットウェル 水位 低');
+    if (st.hw.level > 200) add('HW_HI', '42-02', 'ホットウェル 水位 高');
+    if (st.da.level < 1.0) add('DA_LO', '44-02', '脱気器 水位 低');
+    if (st.cst[0] + st.cst[1] < 0.4) add('CST_LO', '41-01', '復水貯蔵タンク 低');
+    if (st.cond.vac < 70 && st.tb.rpm > 500) add('VAC_LO', '55-02', '真空 低');
+    if (st.tb.vib > 5) add('TB_VIB', '52-22', '振動 大');
+    if (Math.abs(st.tb.dexp) > 2.2) add('TB_DEXP', '52-23', '伸び差 大');
+    if (st.tb.bearingT > 90) add('TB_BRG', '52-24', '軸受 温度 高');
+    if (st.conductivity > 1.0) add('COND_HI', '43-01', '導電率 高');
+    if (st.hepa.dp > 2.0) add('HEPA_DP', '62-02', 'HEPA 差圧 高');
+    if (st.hepa.rad > 2.0) add('RAD_HI', '62-03', '放射線 高');
+    if (st.eccs.flow > 0.005) add('ECCS_INJ', '61-01', 'ECCS 注入');
+    if (st.peaking > st.peak0 + 0.1) add('FUEL_PEAK', '13-24', '出力分布 偏り');
+    if (st.overLimit > 0) add('BURN_LIM', '13-01', '燃焼度 上限');
+    Object.keys(st.broken).forEach(function (id) { add('EQ_' + id, eqName(id), '故障'); });
+    return a;
+  }
+
+  var api = {
+    create: function (sim, icId, opts) { return new BOP(sim, icId, opts); },
+    restore: restore, alarmsOf: alarmsOf, eqName: eqName,
+    GRID_N: GRID_N, B_LIMIT: B_LIMIT, HOLDS: HOLDS, REPAIR_LIST: REPAIR_LIST, EQUIP: EQUIP, ROLES: ROLES, PRICE: PRICE, F: F
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.RbmkBOP = api;
+})(typeof window !== 'undefined' ? window : globalThis);

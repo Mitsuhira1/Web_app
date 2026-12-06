@@ -27,7 +27,7 @@
           ['気水分離器圧力 / 温度', '7.00 MPa / 約 286 ℃'],
           ['主循環ポンプ（MCP）', '8台（定格6台運転・2台待機）'],
           ['制御棒総数 / ORM下限', '211本 / 運転反応度余裕 15本以上'],
-          ['対応機能', '系統図・トラブル対応・マルチプレイ']
+          ['対応機能', '系統図・トラブル対応・マルチプレイ・燃料と補機・保存']
         ],
         ics: [
           ['IC-01', '定格運転中', '3,200 MWt / 1,000 MWe・MCP 6台運転・定常状態'],
@@ -40,15 +40,23 @@
           ['給水 (自動/手動・＋/－)', '通常は「自動」で気水分離器水位（LIC）を 0 mm 付近に維持します。'],
           ['タービン発電機 (TG 停止/復帰・主蒸気弁 開/閉・弁 ＋/－・負荷設定)', '蒸気圧力 7.0 MPa 前後を見ながらタービン弁と負荷設定（500/750/1000 MWe）を調整します。'],
           ['系統図タブ (設備詳細パネル)', 'DS-1〜4（共通値）・R-401・MCP-1〜8・TG-1・GEN-1・FWP-1・ECCS-601 をクリックして個別確認・操作できます。'],
+          ['主循環ポンプ 弁 (給水・復水タブ)', 'ポンプは出口弁を閉めてから起動し、回り始めたら出口弁を開けます。出口弁を開けたまま起動すると止まり、閉めたまま回し続けると壊れます。入口弁を閉めて回すとすぐ壊れます。給水ポンプも同じです。'],
+          ['給水・復水 (給水・復水タブ)', '復水貯蔵タンク → ホットウェル → 復水ポンプ → 脱気器 → 給水ポンプ → 気水分離器の順に水が流れます。分離器の水位は 1 要素（水位だけ）か 3 要素（水位＋蒸気・給水流量）で調整し、低い出力では起動弁、出力を上げたら主弁を使います。'],
+          ['炉心・燃料 (炉心・燃料タブ)', '燃料は運転中に減ります（燃焼度）。格子のチャンネルを押すか測定子を運んで選び、燃料交換機で「接続 → 抜取 → 装荷 → 離脱」と交換します。燃焼度の高い燃料を替えると反応度が戻ります。出力設定・熱出力補正・自動 SCRAM・停止時冷却・炉ドレンもここです。'],
+          ['タービン・復水器 (タービン・復水器タブ)', '潤滑油・制御油・ドレン・グランド蒸気・ターニング・循環水・真空ポンプで準備し、昇速制御で止める所（750/1500/2250/3000 rpm）と上げる速さを選んで回します。同期検定器の針が真上付近の時に遮断器を投入します。復水器の真空と主蒸気ダンプもここです。'],
+          ['ECCS (主盤面)', '電動ポンプ 2 台とディーゼルで水を分離器に入れます。注入弁は自動にしておくと水位が大きく下がった時に開きます。熱い炉に入れると燃料チャンネルが壊れることがあります。'],
+          ['記録・保守 (記録・保守タブ)', '記録計の値を選べます。現場報告の故障は「自分で直す」（安いが時間がかかり、失敗もある）か「業者に頼む」（高いが速い）で直します。収支・HEPA フィルタもここです。'],
+          ['保存・読込 (上の帯)', '5 つの枠とファイルに運転の状態を保存・読込できます。'],
           ['AZ-5 (カバー開 → AZ-5 → 復帰)', '緊急停止（全制御棒急速挿入）。誤操作防止のためカバーを開けてから押します。']
         ],
         startup: [
-          '初期条件で「IC-03 冷態停止」を選択し、模擬速度を ×5 または ×20 にします。',
-          '主循環ポンプ MCP-1〜4 を 2〜4 台起動し、炉心循環流量を確保します（給水は「自動」のまま確認）。',
-          '制御棒を「手動」にして「引抜」を少しずつ操作し、周期 T を監視しながら臨界・出力上昇へ導きます（周期が短くなりすぎたら「保持」または「挿入」）。',
-          '熱出力を 5〜15% 程度に保って冷却材を昇温し、気水分離器圧力が 6.5〜7.0 MPa に達するまで加圧します。必要に応じて MCP を 6 台まで増台します。',
-          '主蒸気弁が「開」であることを確認し、タービン発電機の「TG 復帰」を押して蒸気通気・発電を開始します。',
-          '制御棒引抜とタービン弁・負荷設定（500→750→1000 MWe）を段階的に上げ、圧力 7.0 MPa・水位 0 mm 付近・ORM 15本以上を保って定格へ到達します。'
+          '初期条件で「IC-03 冷態停止」を選び、模擬速度を ×20 にします。冷態ではほとんどの機器が止まっています。',
+          '給水・復水タブ: 復水ポンプ 1 台を起動。給水ポンプ 1 台を（出口弁が閉のまま）起動し、出口弁を開けます。',
+          '主循環ポンプを左右のループから 1 台ずつ起動し、それぞれ出口弁を開けます（主盤面で起動 → 給水・復水タブで出口弁 開）。',
+          'タービン・復水器タブ: 循環水ポンプ 1 台・潤滑油・制御油・ドレン 開・ターニング 入・グランド蒸気・真空破壊弁 閉・真空ポンプ を入れ、真空を作ります。',
+          '炉心・燃料タブで出力設定を 5% 前後にし、主盤面の制御棒を「自動」にして臨界にします。その後 10〜12% で冷却材を温め、分離器圧力を 6.5〜7.0 MPa まで上げます（1〜2 時間）。',
+          '「TG 復帰」→ 昇速制御を「自動」・止める所 3000・上げる速さ 中にして回します。ターニングを 5 分以上回していないと軸が曲がって振動します。3000 rpm 付近で同期検定器の針が真上に来たら遮断器を「投入」します。',
+          'タービンの弁を主弁に、分離器の水位制御を主弁・3 要素にし、ドレンを閉めます。給水ポンプ・復水ポンプ・循環水ポンプ・主循環ポンプを足しながら、出力設定を 10% ずつ上げて定格へ持っていきます。'
         ],
         protections: [
           ['ORM 低（警報）', 'ORM < 15本', '反応度余裕不足。直ちに出力低下または制御棒挿入で余裕を確保'],
@@ -57,7 +65,11 @@
           ['気水分離器圧力高（警報 / 自動AZ）', '> 7.5 MPa / > 7.9 MPa', '逃し弁作動後に自動AZ-5'],
           ['気水分離器水位低（警報）', '見かけ水位 < -550 mm', '給水流量と蒸気流量のバランスを確認'],
           ['再循環流量低（警報）', '流量 < 45%（熱出力 > 25%時）', 'MCP の運転台数を確保'],
-          ['キセノン蓄積高（警報）', 'Xe > 1.6', '急激な制御棒引抜は出力暴走の危険']
+          ['キセノン蓄積高（警報）', 'Xe > 1.6', '急激な制御棒引抜は出力暴走の危険'],
+          ['タービン トリップ', '振動 > 7.1 mm/s・伸び差 > 3 mm・軸受 > 110 ℃・真空 < 60 kPa（500 rpm 以上）・3300 rpm 超・潤滑油/制御油 停止', 'タービンと発電機が止まる。原因を直してから「TG 復帰」'],
+          ['給水ポンプ トリップ', '脱気器 水位 < 0.5 m または 圧力 < 0.2 MPa', '脱気器の水位調整弁・加熱蒸気を確認'],
+          ['復水ポンプ トリップ', 'ホットウェル 水位 < -300 mm', '補給弁・復水貯蔵タンクを確認'],
+          ['復水器 破裂板', '循環水なしで蒸気を復水器に送る', '真空が無くなる。修理するまで主蒸気ダンプも使えない']
         ],
         emergency: [
           '出力急上昇・圧力異常・燃料温度上昇時は「カバー 開」→「AZ-5」で緊急停止します。',
@@ -67,7 +79,8 @@
         tips: [
           'RBMK はボイド増加で反応度が上がるため、低出力・高 Xe 状態から急激に流量を落とす／出力を上げると正のフィードバックで急暴走します。',
           'ORM が 15 本を下回る状態での AZ-5 は先端効果による一時的な正反応度スパイクを生じます。常に ORM 15 本以上を意識してください。',
-          'トップメニューの「起動設定」でトラブル発生モード（ランダム／シナリオ）と難易度を選んでから起動すると、運転中に前兆付き故障が発生する訓練が可能です（盤面内にトラブル表示は出ません）。'
+          'トップメニューの「起動設定」でトラブル発生モード（ランダム／シナリオ）と難易度を選んでから起動すると、運転中に前兆付き故障が発生する訓練が可能です（盤面内にトラブル表示は出ません）。',
+          '「起動設定」の立場（運転員 / 当直長 / 技師長 / 所長）で、最初のお金と機器の故障の起きやすさが変わります。運転員は機器が壊れません。設定（歯車）で燃料の減りと故障を止めることもできます。'
         ]
       },
       en: {
@@ -77,7 +90,7 @@
           ['Drum Separator Press / Temp', '7.00 MPa / ~286 °C'],
           ['Main Circ Pumps (MCP)', '8 pumps (6 running, 2 standby at rated)'],
           ['Control Rods / Min ORM', '211 rods / ORM ≥ 15 equivalent rods'],
-          ['Features', 'Panel styles C/B/E, System Diagram, Trouble Drills, Multiplayer']
+          ['Features', 'System Diagram, Trouble Drills, Multiplayer, Fuel / BOP / Save']
         ],
         ics: [
           ['IC-01', 'Rated Power', '3,200 MWt / 1,000 MWe, 6 MCPs running, steady state'],
@@ -90,15 +103,23 @@
           ['Feedwater (AUTO/MAN, +/-)', 'Keep in AUTO to hold drum separator water level near 0 mm.'],
           ['Turbine Generator (TG STOP/RESET, MSV, VLV +/-, LOAD)', 'Coordinate turbine valve and dispatch setpoint (500/750/1000 MWe) at ~7.0 MPa.'],
           ['System Diagram Faceplates', 'Click DS-1..4 (shared values), R-401, MCP-1..8, TG-1, GEN-1, FWP-1, ECCS-601 for live telemetry and controls.'],
+          ['MCP Valves (FEED / CONDENSATE tab)', 'Start a pump with its outlet valve closed, then open the outlet. Starting with the outlet open trips it; running against a closed outlet breaks it; running with the inlet closed breaks it at once. Feed pumps work the same way.'],
+          ['Feed / Condensate (FEED / CONDENSATE tab)', 'Water flows: condensate storage → hotwell → condensate pumps → deaerator → feed pumps → separators. Separator level runs in 1-element (level only) or 3-element (level + steam/feed flow); use the startup valve at low power and the main valve above it.'],
+          ['Core / Fuel (CORE / FUEL tab)', 'Fuel burns while running. Pick a channel on the grid (click it or drag the probe) and use the refueling machine: CONNECT → EXTRACT → LOAD FUEL → DETACH. Power setpoint, thermal correction, auto scram, shutdown cooling and reactor drain are here too.'],
+          ['Turbine / Condenser (TURBINE / CONDENSER tab)', 'Prepare lube oil, control oil, drains, gland steam, turning gear, circulating water and the vacuum pump. Pick the hold speed (750/1500/2250/3000 rpm) and ramp rate, then close the breaker when the synchroscope needle is near the top. Condenser vacuum and steam dump are here too.'],
+          ['ECCS (main panel)', 'Two motor pumps and a diesel inject water into the separators. In AUTO the injection valve opens on very low level. Cold water into a hot core can break a fuel channel.'],
+          ['Records / Maintenance (RECORDS / MAINT tab)', 'Choose the recorder pens. Fix field reports yourself (cheap, slow, can fail) or hire a contractor (costly, fast). Budget and HEPA filter are here too.'],
+          ['Save / Load (top bar)', 'Save and load the plant state in 5 slots or to a file.'],
           ['AZ-5 (COVER OPEN → AZ-5 → RESET)', 'Emergency scram inserting all control rods. Open safety cover first.']
         ],
         startup: [
-          'Select IC-03 Cold Shutdown and set SIM RATE to ×5 or ×20.',
-          'Start 2–4 MCPs (e.g. MCP-1..4) and verify feedwater is in AUTO.',
-          'Set Control Rods to MANUAL and withdraw gradually to reach criticality while watching Period T.',
-          'Hold 5–15% thermal power to warm coolant and pressurize separators to 6.5–7.0 MPa; bring MCPs up to 6 units.',
-          'Confirm MSIV is OPEN and click TG RESET to roll and load the turbine.',
-          'Raise rod withdrawal and load demand (500 → 750 → 1000 MWe) stepwise while keeping 7.0 MPa, 0 mm level, and ORM ≥ 15.'
+          'Select IC-03 Cold Shutdown and set SIM RATE to ×20. Almost all equipment is stopped.',
+          'FEED / CONDENSATE tab: start one condensate pump. Start one feed pump (outlet closed), then open its outlet.',
+          'Start one main circulation pump on each loop and open each outlet valve (start on the main panel, open the outlet on the FEED / CONDENSATE tab).',
+          'TURBINE / CONDENSER tab: start one circulating water pump, lube oil, control oil, open drains, turning gear ON, gland steam, close the vacuum breaker, start the vacuum pump.',
+          'CORE / FUEL tab: set power to about 5%, put the rods in AUTO on the main panel and reach criticality. Then hold 10–12% to heat up and raise separator pressure to 6.5–7.0 MPa (1–2 h).',
+          'TG RESET → speed control AUTO, hold 3000, ramp MED. Without 5 min of turning gear the rotor bows and vibrates. Near 3000 rpm, close the breaker when the synchroscope needle is near the top.',
+          'Switch the turbine to the main valve and separator level control to main valve / 3-element, close the drains. Add feed, condensate, circulating water and main circulation pumps while raising power 10% at a time to rated.'
         ],
         protections: [
           ['ORM LOW (Alarm)', 'ORM < 15 rods', 'Insufficient reactivity margin; insert rods / reduce power'],
@@ -107,7 +128,11 @@
           ['PRESS HI (Alarm / Auto AZ)', '> 7.5 MPa / > 7.9 MPa', 'Auto AZ-5 after pressure relief'],
           ['LEVEL LO (Alarm)', 'Indicated < -550 mm', 'Check feedwater vs steam flow balance'],
           ['FLOW LO (Alarm)', '< 45% (at > 25% power)', 'Ensure sufficient MCPs running'],
-          ['XE BUILDUP (Alarm)', 'Xe > 1.6', 'Avoid abrupt rod withdrawal']
+          ['XE BUILDUP (Alarm)', 'Xe > 1.6', 'Avoid abrupt rod withdrawal'],
+          ['Turbine Trip', 'Vibration > 7.1 mm/s, diff. expansion > 3 mm, bearing > 110 °C, vacuum < 60 kPa (above 500 rpm), > 3300 rpm, lube/control oil off', 'Turbine and generator stop. Fix the cause, then TG RESET'],
+          ['Feed Pump Trip', 'Deaerator level < 0.5 m or pressure < 0.2 MPa', 'Check deaerator level valve and heating steam'],
+          ['Condensate Pump Trip', 'Hotwell level < -300 mm', 'Check makeup valve and condensate storage'],
+          ['Condenser Rupture Disk', 'Steam to condenser with no circulating water', 'Vacuum is lost; steam dump unavailable until repaired']
         ],
         emergency: [
           'On rapid excursion or overpressure, click COVER OPEN → AZ-5 immediately.',
@@ -117,7 +142,8 @@
         tips: [
           'Because void reactivity is positive, dropping flow or pulling rods aggressively at low power / high Xe can trigger a runaway excursion.',
           'Keep ORM ≥ 15 rods at all times to avoid a positive scram spike.',
-          'Select Trouble mode (RANDOM / SCENARIO) and difficulty in the Menu Launch Settings before starting to practice precursor faults (no trouble UI appears on the control panel).'
+          'Select Trouble mode (RANDOM / SCENARIO) and difficulty in the Menu Launch Settings before starting to practice precursor faults (no trouble UI appears on the control panel).',
+          'ROLE in the Launch Settings (Operator / Shift Supv / Chief Engr / Manager) sets the starting budget and how often equipment fails. Operators get no equipment failures. Fuel burnup and failures can also be turned off in Settings (gear).'
         ]
       }
     },
