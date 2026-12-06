@@ -70,15 +70,30 @@ function fill(svg,o){
   if(!svg)return null;
   svg.setAttribute("viewBox","0 0 100 100");
   svg.innerHTML=body(o);
-  svg._ppd={min:o.min||0,max:o.max,last:null,ndl:svg.querySelector(".ppd-ndl")};
+  svg._ppd={min:o.min||0,max:o.max,last:null,cur:null,target:A0,ndl:svg.querySelector(".ppd-ndl")};
   return svg;
+}
+/* 針は値へ一気に飛ばず、実物の可動部と同じく少し遅れてなめらかに追う(時定数 0.35 秒の一次遅れ) */
+var live=[], raf=0, lastT=0, TAU=0.35;
+function tick(t){
+  var dt=lastT?Math.min(0.1,(t-lastT)/1000):0.016; lastT=t; var k=1-Math.exp(-dt/TAU), busy=false;
+  live.forEach(function(d){
+    if(d.cur==null)d.cur=d.target;
+    var diff=d.target-d.cur;
+    if(Math.abs(diff)<0.05)d.cur=d.target; else {d.cur+=diff*k; busy=true;}
+    var a=Math.round(d.cur*10)/10;
+    if(a!==d.last){d.last=a;d.ndl.setAttribute("transform","rotate("+a+" 50 50)");}
+  });
+  raf=busy?requestAnimationFrame(tick):0; if(!busy)lastT=0;
 }
 function set(svg,v){
   if(typeof svg==="string")svg=document.getElementById(svg);
   var d=svg&&svg._ppd; if(!d)return;
   var fr=(v-d.min)/(d.max-d.min); fr=isFinite(fr)?Math.max(0,Math.min(1,fr)):0;
-  var a=Math.round((A0+SPAN*fr)*10)/10;
-  if(a!==d.last){d.last=a;d.ndl.setAttribute("transform","rotate("+a+" 50 50)");}
+  d.target=A0+SPAN*fr;
+  if(live.indexOf(d)<0)live.push(d);
+  if(document.hidden){d.cur=d.target;}   // 見えない間は追いかけない(戻った時に正しい所にある)
+  if(!raf)raf=requestAnimationFrame(tick);
 }
 window.PPDial={fill:fill,set:set};
 })();

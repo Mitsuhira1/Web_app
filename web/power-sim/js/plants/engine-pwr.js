@@ -411,6 +411,7 @@
     var dump = this.sgPressureMPa > this.sgSetMPa * 1.03
       ? Math.min((this.sgPressureMPa - this.sgSetMPa * 1.03) * 1500, 0.60 * d.mdotSteamRatedKgS) : 0;
     var mdotSteam = mdotTurbine + dump; // SGから出る全蒸気 (収支はこちら)
+    this.dumpFrac = dump / d.mdotSteamRatedKgS;
     var mdotFeed;
     if (this.feedAuto) {
       var lvlErr = (d.sgInventoryRatedKg - this.sgMassKg) / d.sgInventoryRatedKg;
@@ -496,7 +497,7 @@
       sgPressureMPa: this.sgPressureMPa, sgTempC: saturationTempC(this.sgPressureMPa),
       sgLevelFrac: this.sgMassKg / d.sgInventoryRatedKg,
       steamFlowFrac: this.steamFlowFrac, feedFlowFrac: this.feedFlowFrac, feedAuto: this.feedAuto,
-      turbineValve: this.turbineValve, turbineTripped: this.turbineTripped,
+      turbineValve: this.turbineValve, turbineTripped: this.turbineTripped, steamDumpFrac: this.dumpFrac || 0,
       boronPpm: this.boronPpm, boronMode: this.boronMode,
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,
       decayHeatFrac: heatFrac - 0.93 * this.n, maxPowerFrac: this.maxPowerFrac,

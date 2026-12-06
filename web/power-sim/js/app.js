@@ -195,32 +195,34 @@ function drawTrend(cv,series){
 var lastCoreDraw=0;
 // ---------- 主盤面の照光押ボタンと状態の窓 ----------
 // 押した時ではなく、シミュレータの状態から毎回決める(起動を押しても、実際に回るまで「運転」は点かない)。
-// 状態の窓は実物のランプと同じ: 文字(「運転」)もレンズの色も変えない。点灯=運転 / ゆっくり点滅=始動中(フリッカ) / 消灯=停止。
+// 状態の窓は実物のランプと同じ: 文字(「運転」)もレンズの色も変えない。点灯=運転 / ゆっくり点滅=遷移中(回り上がり・惰性で回り下がり) / 消灯=停止。
 // 故障した機器は止まっているので消灯。故障は警報(設備の故障)で知らせる(2026-12-06 ユーザーの指示「物理的にあり得ない挙動はすべてダメ」)
 function setStat(el,st){
   if(st==='fault')st='stop';
   if(!el||el._st===st)return; el._st=st; el.dataset.state=st;
-  el.classList.toggle('on',st!=='stop'); el.classList.toggle('blink',st==='start');
+  el.classList.toggle('on',st!=='stop'); el.classList.toggle('blink',st==='start'||st==='stopping');
 }
 function setNogo(el,d){if(el&&el.classList.contains('nogo')!==d){el.classList.toggle('nogo',d);el.setAttribute('aria-disabled',d?'true':'false')}}
 function setLit(el,on){if(el&&el.classList.contains('on')!==on)el.classList.toggle('on',on)}
 function panelLamps(s,bs,als){
   var mc=document.getElementById('main-c'); if(!mc||view!=='main')return;
-  var br=(bs&&bs.broken)||{};
+  var br=(bs&&bs.broken)||{}, sp=(bs&&bs.spd)||{};
+  // 回転(rbmk-bop.js の _spin)が定格の 95% に届くまでは始動中、止めてから 5% を切るまでは停止中(惰性で回っている)
+  function tr(id,run){var v=sp[id];if(v==null)return run?'run':'stop';return run?(v<0.95?'start':'run'):(v>0.05?'stopping':'stop')}
   for(var i=0;i<8;i++){
-    var m=bs&&bs.mcp?bs.mcp[i]:null, run=m&&m.run!=null?!!m.run:!!pumps[i], st;
-    if(br['mcp'+(i+1)])st='fault'; else if(!run)st='stop'; else st=(m&&!m.out)?'start':'run';   // 出口弁を開ける前は始動中
+    var m=bs&&bs.mcp?bs.mcp[i]:null, run=m&&m.run!=null?!!m.run:!!pumps[i], st=tr('mcp'+(i+1),run);
+    if(st==='run'&&m&&!m.out)st='start';   // 出口弁を開ける前は始動中
     setStat(mc.querySelector('[data-st="mcp'+i+'"]'),st);
     setLit(mc.querySelector('[data-pump="'+i+'"][data-pumact="on"]'),st==='run'||st==='start');
-    setLit(mc.querySelector('[data-pump="'+i+'"][data-pumact="off"]'),st==='stop'||st==='fault');
+    setLit(mc.querySelector('[data-pump="'+i+'"][data-pumact="off"]'),st==='stop'||st==='stopping');
   }
   var e=bs&&bs.eccs;
   if(e){
-    var d=e.d||{}, sts=[e.p[0]?'run':'stop',e.p[1]?'run':'stop',br.eccsd?'fault':(d.run?(d.rpm<0.95*(d.set||1500)?'start':'run'):'stop')];
+    var d=e.d||{}, ds=d.set||1500, sts=[tr('eccsP1',e.p[0]),tr('eccsP2',e.p[1]),d.run?(d.rpm<0.95*ds?'start':'run'):(d.rpm>0.05*ds?'stopping':'stop')];
     ['1','2','d'].forEach(function(k,j){
       setStat(mc.querySelector('[data-st="'+['eccsP1','eccsP2','eccsD'][j]+'"]'),sts[j]);
       setLit(mc.querySelector('[data-act="eccs-start-'+k+'"]'),sts[j]==='run'||sts[j]==='start');
-      setLit(mc.querySelector('[data-act="eccs-stop-'+k+'"]'),sts[j]==='stop'||sts[j]==='fault');
+      setLit(mc.querySelector('[data-act="eccs-stop-'+k+'"]'),sts[j]==='stop'||sts[j]==='stopping');
     });
   }
   setLit(mc.querySelector('[data-act="tg-trip"]'),!!s.turbineTripped);

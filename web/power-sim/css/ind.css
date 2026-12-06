@@ -10,3 +10,7 @@
 html[lang="en"] .ind{font-size:9px}
 .ind.on.blink::before{animation:indBlink 1s steps(1) infinite}
 @keyframes indBlink{50%{background:var(--lens)}}
+/* 運転のランプ(.lamp)の点滅: 遷移中(回り上がり・惰性で回り下がり・弁が動いている途中など)。色は変えず、点く/消えるをくり返す。
+   消えた時の色は各ページの .lamp の --lamp-off */
+.lamp.blink{animation:lampBlink 1s steps(1) infinite}
+@keyframes lampBlink{50%{background:var(--lamp-off,#3a3d40);box-shadow:var(--lamp-off-shadow,none)}}

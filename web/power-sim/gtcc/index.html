@@ -92,6 +92,8 @@
     text-align:center;font-size:12px;font-weight:700;color:#3a3d35;line-height:1.25;padding:2px;
     box-shadow:inset 0 1px 3px rgba(0,0,0,.3);transition:background .2s,color .2s}
   .stile.on{background:#e7e1cb;color:#26241c;box-shadow:inset 0 0 0 2px rgba(90,80,40,.3),0 0 8px rgba(231,225,203,.45)}
+  .stile.on.blink{animation:sqBlink 1s steps(1) infinite}
+  @keyframes sqBlink{50%{background:#7c7f76;color:#3a3d35;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}}
   .stile.on-red{background:#c93312;color:#fff2e8;box-shadow:inset 0 0 0 2px rgba(90,10,0,.4),0 0 9px rgba(201,51,18,.55)}
   #permRow{display:flex;gap:5px;margin-top:5px}
   .perm{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;background:#5b6065;border:1px solid #43484c;border-radius:2px;
@@ -641,13 +643,16 @@ function render(){
   L("lampEgtLim",st.titLimitActive||st.exhaustLimitActive,"a");
   L("lampStart",canStart);
   L("pmVac",st.condPressureKPa<=12);
+  /* 動かせない機器も、ランプは実際の状態を出す(潤滑油 P-A 運転・P-B 予備、燃料ガス・HRSG・潤滑油圧はそろっている、燃料ガス弁は燃料が流れている間 開、エゼクタは入) */
+  L("pmOil",true); L("pmFuel",true); L("pmHrsg",true); L("lampOilA",true); L("lampVac",true);
+  L("lampFuel",st.fuelFlowKgS>0.01);
 
   /* シーケンスタイル */
-  const sq=(id,on,red)=>{const e=$(id);if(e)e.className="stile"+(on?(red?" on-red":" on"):"");};
+  const sq=(id,on,red,blink)=>{const e=$(id);if(e)e.className="stile"+(on?(red?" on-red":" on"+(blink?" blink":"")):"");};   /* 途中の段階は点滅 */
   sq("sqReady",!!sim.fanRunning&&!st.gtTripped);
-  sq("sqPurge",st.seq==="purge"||st.seq==="crank");
+  sq("sqPurge",st.seq==="purge"||st.seq==="crank",false,true);
   sq("sqFire",st.ignited);
-  sq("sqAccel",st.seq==="accel");
+  sq("sqAccel",st.seq==="accel",false,true);
   sq("sqFsnl",st.seq==="fsnl"||st.seq==="loaded");
   sq("sqSync",st.synchronized);
   sq("sqLoad",st.seq==="loaded");

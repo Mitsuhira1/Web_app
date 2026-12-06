@@ -51,6 +51,7 @@
   .pbtn.cream{background:linear-gradient(180deg,#e3dcc2,#cfc7a8);color:#26241c}
   .pbtn.sel{outline:2px solid #e8e5d5;outline-offset:-3px}
   .lamp{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3c3f42;border:1px solid rgba(0,0,0,.5);flex:none}
+  .lamp{--lamp-off:#3c3f42}
   .lamp.on{background:#69c24a;box-shadow:0 0 5px #69c24a}
   .lamp.white{background:#e8e6da;box-shadow:0 0 5px #e8e6da}
   .lamp.amber{background:#e8a71c;box-shadow:0 0 6px #e8a71c}
@@ -521,6 +522,7 @@ let isDiag = false;
 let recData = null;
 let readyForUrl = false;
 let lampTest = 0;
+let rcStarting = false, rcWasOn = false;   /* 再循環ポンプ: 起動を押してから指令の回転に届くまで(点滅) */
 let prevAlarmKey = "";
 let savedRecircCmd = 1.0;
 let manualFeedValve = 1.0;
@@ -763,11 +765,16 @@ function refresh() {
   $("buzzerBtn").setAttribute("aria-pressed", buzzerSilenced ? "true" : "false");
 
   /* recirculation (synchronized 2-loop lumped model in engine) */
-  const rcRunning = !st.pumpTripped && st.recircPumpSpeed > 0.01;
   const rcStopped = st.pumpTripped || st.recircPumpCmd < 0.01;
+  /* 運転のランプ: 点灯=運転 / 点滅=回り上がり・惰性で回り下がりの途中 / 消灯=停止 */
+  if (!rcStopped && !rcWasOn) rcStarting = true;
+  if (rcStopped || st.recircPumpSpeed >= 0.95 * st.recircPumpCmd) rcStarting = false;
+  rcWasOn = !rcStopped;
+  const rcBlink = rcStopped ? st.recircPumpSpeed > 0.01 : rcStarting;
+  const rcRunning = !rcStopped || st.recircPumpSpeed > 0.01;
   const rcSpdHtml = fmt(st.recircPumpSpeed * 100, 0) + " <small>%</small>";
   for (let i = 0; i < 2; i++) {
-    setLamp("rcLamp" + i, rcRunning);
+    setLamp("rcLamp" + i, rcRunning, rcBlink ? "on blink" : "on");
     setHTML("rcSpd" + i, rcSpdHtml);
     $("rcStart" + i).disabled = !rcStopped;
     $("rcStop" + i).disabled = rcStopped;

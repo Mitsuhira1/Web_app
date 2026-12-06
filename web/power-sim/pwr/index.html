@@ -63,7 +63,7 @@ button.grn{background:#4d7a48;color:#eef2e6}
 button.drk{background:#5a3f3c;color:#e8ddd8}
 button.wide{width:100%}
 .lamp{display:inline-block;width:9px;height:9px;background:#3a3d40;border:1px solid #222;margin-right:3px;vertical-align:-1px}
-.lamp.g{background:#69a84f}.lamp.r{background:#e02818}.lamp.w{background:#e8e6da}.lamp.y{background:#e8b81c}
+.lamp{--lamp-off:#3a3d40}.lamp.g{background:#69a84f}.lamp.r{background:#e02818}.lamp.w{background:#e8e6da}.lamp.y{background:#e8b81c}
 .dwin{background:#101214;color:#dfe8d8;text-align:right;padding:1px 6px;font-size:14px}
 .dwin small{font-size:9px;color:#9aa48f;margin-left:2px}
 .dwin.offval{color:#596058;justify-content:center}
@@ -283,7 +283,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span>
-    <span style="margin-left:auto" class="lbl num offval" id="wRpm">--- rpm</span></div>
+    <span style="margin-left:auto" class="lbl num" id="wRpm" data-cells="4">0 rpm</span></div>
    <div class="oprow"><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
     <button id="tgOn" class="grn" disabled>起動</button><button id="tgOff">停止</button></div>
    <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span>
@@ -429,6 +429,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-pwr.js"></script>
 <script src="../js/dial.js"></script>
+<script src="../js/spin.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -444,7 +445,7 @@ const STEAM_RATED_TPH=DEF.mdotSteamRatedKgS*3.6;
 let currentIc="rated";
 let sim=PWR.createSimulator(currentIc);
 let timeScale=5;
-let rcpOn=[true,true,true,true];
+let rcpOn=[true,true,true,true], rcpLit=[true,true,true,true];
 let feedAuto=true;
 let coverOpen=false;
 let acked=true;
@@ -747,7 +748,13 @@ function render(st){
  });
 
  /* lamps & buttons */
- for(let i=0;i<4;i++)$("rcpLamp"+i).className="lamp "+(rcpOn[i]?"g":"");
+ /* 運転のランプ: 点灯=運転 / 点滅=回り上がり・惰性で回り下がりの途中(js/spin.js。RCP は engine-pwr.js の流量の遅れ 4 / 8 秒と同じ) / 消灯=停止 */
+ for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i],st.t,4,8);rcpLit[i]=L.lit;$("rcpLamp"+i).className="lamp"+(L.lit?" g":"")+(L.blink?" blink":"");}
+ /* 動かせない機器も、ランプは実際の状態を出す(充填ポンプ・抽出弁は常に運転・開。主蒸気弁は開。遮断器はタービンが回っている間 入。蒸気ダンプは開いている間) */
+ $("chgLamp").className="lamp g"; $("ltdLamp").className="lamp w"; $("msvLamp").className="lamp w";
+ $("cbLamp").className="lamp "+(!st.turbineTripped?"g":"");
+ $("bpvLamp").className="lamp "+((st.steamDumpFrac||0)>0.002?"w":"");
+ setHtml($("wRpm"),Math.round(1800*PPSpin.v("tg",!st.turbineTripped,st.t,120,600))+" rpm");   /* トリップ後は惰性で回り下がる */
  $("htrLamp").className="lamp "+(st.pressurizerHeaterFrac>0.01?"w":"");
  $("sprLamp").className="lamp "+(st.pressurizerSprayFrac>0.01?"w":"");
  $("tgLamp").className="lamp "+(!st.turbineTripped&&(st.turbineValve>0.01||st.electricMW>1)?"g":"");
@@ -791,7 +798,7 @@ function render(st){
   sgLvlEls[i].setAttribute("height",sgH.toFixed(1));
   sgLvlEls[i].setAttribute("y",(360-sgH).toFixed(1));
   setText(sgValEls[i],Math.round(sgPct)+" %");
-  rcpEls[i].setAttribute("fill",rcpOn[i]?"#69a84f":"#33373b");
+  rcpEls[i].setAttribute("fill",rcpLit[i]?"#69a84f":"#33373b");
  }
  $("pipeHot").classList.toggle("flow",st.flowFrac>0.05);
  $("pipeCold").classList.toggle("flow",st.flowFrac>0.05);

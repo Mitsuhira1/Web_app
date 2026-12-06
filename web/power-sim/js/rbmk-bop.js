@@ -191,7 +191,30 @@
     this._pumps = pumps;
     var n = Math.ceil(dt / 0.5);
     for (var i = 0; i < n; i++) this._sub(dt / n, pumps);
+    this._spin(dt);
     this._apply();
+  };
+
+  // ---- 回る機器の回転(表示用): 起動を押してから定格まで回り上がる・止めてから惰性で回り下がる。
+  // 盤のランプは、この途中(遷移中)だけ点滅する(2026-12-06 ユーザーの指示「起動中も停止中も点滅。遷移中は点滅」)。
+  // 時定数 [回り上がり, 回り下がり](秒)。主循環ポンプはフライホイール付きなので、engine.js の流量の遅れ(5 / 9 秒)と同じ
+  BOP.prototype._spin = function (dt) {
+    var sp = this.spd || (this.spd = {}), tb = this.tb, cd = this.cond, e = this.eccs;
+    function go(id, on, up, down) {
+      var t = on ? 1 : 0;
+      if (sp[id] == null) { sp[id] = t; return; }
+      sp[id] = relax(sp[id], t, dt, t > sp[id] ? up : down);
+      if (Math.abs(sp[id] - t) < 0.002) sp[id] = t;
+    }
+    this.mcp.forEach(function (m, i) { go('mcp' + (i + 1), !!m.prev, 5, 9); });
+    this.fw.forEach(function (f, i) { go('fw' + (i + 1), f.run, 4, 8); });
+    this.cp.forEach(function (c, i) { go('cp' + (i + 1), c.run, 3, 6); });
+    this.cw.forEach(function (c, i) { go('cw' + (i + 1), c.run, 6, 12); });
+    this.mu.forEach(function (c, i) { go('mu' + (i + 1), c.run, 2, 4); });
+    this.sdc.forEach(function (c, i) { go('sdc' + (i + 1), c.run, 3, 6); });
+    e.p.forEach(function (q, i) { go('eccsP' + (i + 1), q.run, 2, 5); });
+    go('vp', cd.vp, 2, 4);
+    go('lube', tb.lube, 1.5, 3); go('hyd', tb.hyd, 1.5, 3); go('gland', tb.gland, 5, 8); go('tgear', tb.tgear, 2, 2);
   };
 
   BOP.prototype._sub = function (dt, pumps) {
@@ -671,7 +694,7 @@
       rzm: Object.assign({}, this.rzm), newStock: this.newStock, spent: this.spent, refuelToday: this.refuelToday,
       money: Object.assign({}, this.money), broken: Object.assign({}, this.broken),
       reports: this.reports.map(function (r) { return Object.assign({ name: eqName(r.eq) }, r); }),
-      burnPcm: this.burnPcm || 0
+      burnPcm: this.burnPcm || 0, spd: Object.assign({}, this.spd || {})
     };
   };
 

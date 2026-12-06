@@ -592,6 +592,7 @@ function draw(s){
     $("umg-"+i).classList.toggle("on", ni>0 && s.mode==="generate");
     $("ump-"+i).classList.toggle("on", ni>0 && s.mode==="pump");
     $("ums-"+i).classList.toggle("on", s.mode==="standby");
+    $("ums-"+i).classList.toggle("blink", s.mode==="standby" && s.speedRpm > PLANT.ratedSpeedRpm*0.05);   /* 惰性で回り下がる途中は点滅 */
     $("umi-"+i).classList.toggle("on", !!s.isolated && ni>0);
     setHTML($("un-"+i), `${ni}<small>台</small>`);
 

@@ -103,6 +103,11 @@ html[lang=en] .dlab{font-size:10px}
 .btn.stop.on{background:#6e6e6e;color:#e8e6da;box-shadow:inset 0 0 0 2px #3c4045}
 .btn.sel{background:#e8e2cc;box-shadow:inset 0 0 0 2px #3c4045}
 .btn.wide{flex:1.6}
+/* 遷移中(回り上がり・惰性で回り下がり・パージ・昇速の途中)は点滅。色は変えず、点く/消えるをくり返す */
+.btn.on.blink{animation:opBlink 1s steps(1) infinite}
+@keyframes opBlink{50%{background:#9aa0a4;color:#14161a;box-shadow:none}}
+.stw.on.blink{animation:phBlink 1s steps(1) infinite}
+@keyframes phBlink{50%{background:#8f948c;color:#3a3d38;box-shadow:none}}
 .lamp{display:inline-block;width:10px;height:10px;background:#3c4045;border:1px solid #22252a;vertical-align:middle;margin-right:3px}
 .lamp.g{background:#57a047}.lamp.w{background:#e8e6da}.lamp.r{background:#d42a20;box-shadow:0 0 7px #d42a20}.lamp.y{background:#d8b93a}
 .stwin{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
@@ -353,6 +358,7 @@ html[lang=en] .dlab{font-size:10px}
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-steam.js"></script>
+<script src="../js/spin.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -487,7 +493,7 @@ function render(){
  for(let i=0;i<20;i++){const b=$('br'+i);b.classList.toggle('on',i<lit);b.querySelector('i').style.width=(i<lit?millLoadPct:0)+'%';}
  /* phases */
  const phase=derivePhase();
- PH.forEach(p=>{if(p[2])return;$('ph-'+p[0]).classList.toggle('on',phase===p[0]||(p[0]==='IGN'&&st.burning&&phase==='WARM'));});
+ PH.forEach(p=>{if(p[2])return;const e=$('ph-'+p[0]),on=phase===p[0]||(p[0]==='IGN'&&st.burning&&phase==='WARM');e.classList.toggle('on',on);e.classList.toggle('blink',on&&(p[0]==='PURGE'||p[0]==='WARM'||p[0]==='ROLL'));});   /* 途中の段階(パージ・昇温昇圧・昇速)は点滅 */
  /* alarms */
  const testing=performance.now()<lampTestUntil;
  let n=0;const nowIds=new Set();
@@ -515,9 +521,9 @@ function render(){
  /* buttons state */
  const dis=(id,v)=>{$(id).disabled=v;};
  dis('bPurge',!(st.fanRunning&&!st.purging&&!st.purgeDone&&!st.burning));
- $('bPurge').classList.toggle('on',!!st.purging);
+ $('bPurge').classList.toggle('on',!!st.purging);$('bPurge').classList.toggle('blink',!!st.purging);
  dis('bIgn',!(st.purgeDone&&!st.burning&&st.drumPressureMPa<=1.0));
- $('bFdfA').classList.toggle('on',st.fanRunning);
+ const fan=PPSpin.lamp('fdf',st.fanRunning,st.t,8,25);$('bFdfA').classList.toggle('on',fan.lit);$('bFdfA').classList.toggle('blink',fan.blink);
  $('bFuelA').classList.toggle('sel',isGovAuto);
  const fuelManOk=st.burning&&(!isGovAuto||!st.synchronized);
  dis('bFuelM',!fuelManOk);dis('bFuelP',!fuelManOk);
@@ -527,7 +533,7 @@ function render(){
  dis('bFvM',st.feedAuto);dis('bFvP',st.feedAuto);
  const canRoll=!st.synchronized&&(!st.rolling||st.turbineTripped)&&st.mainSteamTempC>=420&&st.drumPressureMPa>=8.0&&st.condPressureKPa<=12;
  dis('bRoll',!canRoll);
- $('bRoll').classList.toggle('on',!!st.rolling&&!st.turbineTripped&&!st.synchronized);
+ const rolling=!!st.rolling&&!st.turbineTripped&&!st.synchronized;$('bRoll').classList.toggle('on',rolling);$('bRoll').classList.toggle('blink',rolling);
  const canSync=!st.synchronized&&!st.turbineTripped&&st.speedRpm>=2970&&st.speedRpm<=3030;
  dis('bSync',!canSync);
  $('bSync').classList.toggle('on',st.synchronized);

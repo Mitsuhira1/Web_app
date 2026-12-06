@@ -50,7 +50,7 @@ button.sel{background:#3f4a3a;color:#eef2e4}
 .tile.act.unack{animation:blk 1s steps(2) infinite}
 @keyframes blk{50%{background:#7e1d14}}
 /* lamp */
-.lamp{display:inline-block;width:10px;height:10px;border:1px solid var(--line);background:#5a5e58;vertical-align:middle}
+.lamp{--lamp-off:#5a5e58;display:inline-block;width:10px;height:10px;border:1px solid var(--line);background:#5a5e58;vertical-align:middle}   /* 点滅(遷移中)は css/ind.css */
 .lamp.gn{background:#5f7d4a}
 .lamp.rd{background:#c22e20;box-shadow:0 0 6px #c22e20}
 .lamp.wh{background:#e8e8e0}
