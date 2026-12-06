@@ -30,7 +30,7 @@ function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+y
 function vs(xc,y1,y2){return xc+","+y1+" "+(xc+0.95)+","+(y1+0.95)+" "+(xc+0.95)+","+(y2-0.95)+" "+xc+","+y2+" "+(xc-0.95)+","+(y2-0.95)+" "+(xc-0.95)+","+(y1+0.95);}
 var SEGP={A:hs(0.95),G:hs(9),D:hs(17.05),F:vs(0.95,1.45,8.55),B:vs(9.05,1.45,8.55),E:vs(0.95,9.45,16.55),C:vs(9.05,9.45,16.55)};
 var DIGM={"0":"ABCDEF","1":"BC","2":"ABGED","3":"ABGCD","4":"FGBC","5":"AFGCD","6":"AFGEDC","7":"ABC","8":"ABCDEFG","9":"ABCDFG"};
-var ADV={d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
+var ADV={ghost:11.4,d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
 var GHOST="0.09";
 function ensureDefs(){
   if(document.getElementById("seg7defs"))return;
@@ -72,6 +72,7 @@ function digitGroup(ch,fill){
 function cellGroup(cell,fill){
   var g=document.createElementNS(NS,"g");
   if(cell.k==="d") return digitGroup(cell.v,fill);
+  if(cell.k==="ghost") return digitGroup("",fill);   /* 使っていない桁: 全部消えたセグメント */
   if(cell.k==="minus"){ g.appendChild(use("seg7G",fill,false)); 
     var letters="ABCDEF"; for(var i=0;i<6;i++) g.appendChild(use("seg7"+letters[i],fill,true));
     return g; }
@@ -156,8 +157,28 @@ function runsOf(str){
 }
 function runWidth(cells){ var w=0; for(var i=0;i<cells.length;i++)w+=ADV[cells[i].k]||5.6; return w; }
 /* build an inline SVG element (HTML context) for one converted run */
-function buildInlineSVG(cells){
-  var total=runWidth(cells);
+/* 実物の 7 セグと同じく、表示の桁数(幅)は決めておく: 値の桁が増えても減っても幅を変えない(まわりの物が動かないように)。
+ * 決め方: その表示に data-cells(数字の桁の数)があればそれ。無ければ、最初の値の桁 + 1(少なくとも 4 桁)。
+ * それより長い値が来た時だけ広げ、二度と狭めない。使わない左の桁は、消えたセグメント(薄い 8)で埋める。時刻(:)は元から決まった形なので埋めない。
+ * (2026-12-06 ユーザーの指示「桁が変わって動くわけ無い。絶対動かすな」) */
+var capOf=new WeakMap();
+function padCells(cells,host,idx){
+  if(!host||cells.some(function(c){return c.k==="colon";}))return {cells:cells,extra:0};
+  var rec=capOf.get(host); if(!rec){rec={};capOf.set(host,rec);}
+  var w=runWidth(cells), cap=rec[idx];
+  if(cap==null){
+    var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;
+    var dc=host.closest&&host.closest("[data-cells]"), want=+(dc&&dc.getAttribute("data-cells"))||Math.max(4,nd+1);
+    cap=w+Math.max(0,want-nd)*ADV.d;
+  }
+  if(w>cap)cap=w;
+  rec[idx]=cap;
+  var out=cells.slice(), left=cap-w, lead=[];
+  while(left>=ADV.d-1e-6){lead.push({k:"ghost",v:""});left-=ADV.d;}
+  return {cells:lead.concat(out),extra:left};
+}
+function buildInlineSVG(cells,extra){
+  var total=runWidth(cells)+(extra||0);
   var vbW=total+1.9, vbH=18.8;
   var svg=document.createElementNS(NS,"svg");
   svg.setAttribute("class","seg7");
@@ -167,7 +188,7 @@ function buildInlineSVG(cells){
   svg.style.height="1.03em";
   var g=document.createElementNS(NS,"g");
   g.setAttribute("transform","skewX(-4)");
-  var x=0;
+  var x=extra||0;
   cells.forEach(function(c){
     if(c.k!=="space"){
       var cg=cellGroup(c,"currentColor");
@@ -185,6 +206,7 @@ function convertTextNode(node){
   var runs=runsOf(str);
   if(!runs.some(function(r){return r.seg&&r.convert;}))return;
   var frag=document.createDocumentFragment();
+  var host=node.parentElement, ri=0;   /* 値を書き換える要素ごとに桁数を覚える */
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
     if(r.seg&&r.convert){
@@ -193,7 +215,8 @@ function convertTextNode(node){
       sr.setAttribute("data-nolang","");
       sr.textContent=r.v;
       frag.appendChild(sr);
-      frag.appendChild(buildInlineSVG(r.cells));
+      var pc=padCells(r.cells,host,ri++);
+      frag.appendChild(buildInlineSVG(pc.cells,pc.extra));
     }
     else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));

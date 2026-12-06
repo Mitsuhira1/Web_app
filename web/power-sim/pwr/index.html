@@ -318,7 +318,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  </div>
  <div class="panel" style="flex:1.24;min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px">
    <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn" disabled>起動</button><button id="rhrOff" disabled>停止</button></div>
    <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn" disabled>起動</button><button id="siOff" disabled>停止</button></div>
    <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn" disabled>起動</button><button id="cvsOff" disabled>停止</button></div>
@@ -1303,5 +1303,6 @@ scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
+<script src="../js/lang-lock.js"></script>
 </body>
 </html>

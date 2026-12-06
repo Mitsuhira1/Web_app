@@ -625,7 +625,7 @@ function buildUI() {
         '<div class="mp-row"><button class="grow" id="mpPubRefresh">更新</button></div></div>' +
     '</div>' +
     '<div class="mp-err" id="mpEntryErr"></div>' +
-    '<div class="mp-row"><button class="grow" id="mpEntryClose">一人で運転する（閉じる）</button></div>' +
+    '<div class="mp-row"><span class="grow"></span><button id="mpEntryClose" style="min-width:120px">閉じる</button></div>' +
   '</div></div>' +
   /* lobby */
   '<div class="mp-ov" id="mpLobby"><div class="mp-box">' +
@@ -640,7 +640,7 @@ function buildUI() {
   /* ended */
   '<div class="mp-ov" id="mpEnded"><div class="mp-box" style="width:520px">' +
     '<h2>セッション終了 <span class="tagplate">MP-09</span></h2><p id="mpEndedMsg" style="font-size:13px;line-height:1.7"></p>' +
-    '<div class="mp-row"><button class="primary grow" id="mpEndedClose">閉じる（一人運転に戻る）</button></div>' +
+    '<div class="mp-row"><span class="grow"></span><button id="mpEndedClose" style="min-width:120px">閉じる</button></div>' +
   '</div></div>' +
   /* banner */
   '<div id="mpBanner">ホスト切断 — 再接続待ち</div>' +
@@ -1064,6 +1064,19 @@ function housekeeping() {
 function bindUI() {
   try { $("#mpName").value = localStorage.getItem("pps-mp-name") || ""; } catch (e) {}
   $("#mpEntryClose").addEventListener("click", function () { $("#mpEntry").classList.remove("act"); });
+  // 窓の外(暗くした所)を押しても閉じる。部屋の中(ロビー)は、出る・解散のボタンで抜けるので閉じない
+  ["#mpEntry", "#mpEnded"].forEach(function (id) {
+    var ov = $(id), downOn = false; if (!ov) return;
+    ov.addEventListener("pointerdown", function (e) { downOn = e.target === ov; });
+    ov.addEventListener("click", function (e) { if (downOn && e.target === ov) ov.classList.remove("act"); downOn = false; });
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") ["#mpEntry", "#mpEnded"].forEach(function (id) { var ov = $(id); if (ov) ov.classList.remove("act"); }); });
+  // 引き出し(接続中の窓)も、外を押すと閉じる。その押した操作は盤に伝えない
+  (function () { var swallow = false;
+    document.addEventListener("pointerdown", function (e) { swallow = false; var d = $("#mpDrawer"); if (!d || !d.classList.contains("act")) return;
+      if (d.contains(e.target) || (e.target.closest && e.target.closest("#mpBtn"))) return; d.classList.remove("act"); swallow = true; e.preventDefault(); e.stopPropagation(); }, true);
+    document.addEventListener("click", function (e) { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  })();
   $("#mpCreate").addEventListener("click", doCreate);
   $("#mpJoin").addEventListener("click", function () { doJoin($("#mpCode").value); });
   $("#mpPubRefresh").addEventListener("click", async function () {

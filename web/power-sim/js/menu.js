@@ -22,7 +22,7 @@
       metrics: [
         { kJa: '熱出力', kEn: 'THERMAL', v: '3200', u: 'MWt', uEn: 'MWt' },
         { kJa: '蒸気圧力', kEn: 'PRESS', v: '7.00', u: 'MPa', uEn: 'MPa' },
-        { kJa: '主循環', kEn: 'MCP', v: '6/8', u: '台', uEn: 'RUN' },
+        { kJa: '主循環ポンプ 運転', kEn: 'MCP RUNNING', v: '6', u: '台', uEn: '' },
         { kJa: '炉心冷却', kEn: 'COOLANT', v: '270', u: '℃', uEn: '℃' }
       ],
       ics: [
@@ -602,7 +602,6 @@
           '</div>' +
           '<div class="launch-bar">' +
             '<button type="button" class="btn-go" id="btnLaunchMain" data-fkey="launchMain"><span class="go-led"></span>' + esc(t.btnGo) + '</button>' +
-            '<button type="button" class="btn-dg" id="btnLaunchDia" data-fkey="launchDia">' + esc(t.btnDia) + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -672,7 +671,7 @@
       if (reader) reader.scrollTop = 0;
     });
     $('#btnLaunchMain').addEventListener('click', function () { location.href = buildLaunchURL(false); });
-    $('#btnLaunchDia').addEventListener('click', function () { location.href = buildLaunchURL(true); });
+    // 「系統図から開始」は置かない(系統図は運転画面のタブで開ける。2026-12-06 ユーザーの指示: いらないボタンは置かない)
 
     var modeStr = state.mode === 'multi' ? t.modeMulti : t.modeSolo;
     var icLabel = en ? ic.en : ic.ja;

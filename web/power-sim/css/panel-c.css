@@ -29,7 +29,7 @@
   --key:#fff8e2;
   position:relative;isolation:isolate;box-sizing:border-box;
   display:inline-flex;align-items:center;justify-content:center;flex:none;
-  height:24px;min-width:38px;padding:0 8px 1px;
+  height:24px;min-width:34px;padding:0 6px 1px;
   color:#111312;font-size:11px;line-height:13px;letter-spacing:.02em;white-space:nowrap;
   background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%);
   border:1px solid #000;border-radius:2px;
@@ -63,9 +63,8 @@
 #main-c button:active:not(:disabled)::before,#main-c button.is-pressed::before{   /* .is-pressed は見本(tools/font/specimen.html)用 */
   transform:translateY(1px);filter:brightness(.88)
 }
-/* 押せない時: キャップはそのまま(点灯も見える)。文字だけ薄く */
+/* 効かない時(.nogo): 見た目は変えない(実物のボタンは薄くならない)。押せば沈むが何も起きない */
 #main-c button:disabled{opacity:1;cursor:default}
-#main-c button:disabled:not(.on){color:rgba(17,19,18,.42)}
 
 /* AZ-5 の箱(警報の下): 大きいボタン */
 #main-c #azBtnC,#main-c #azCoverBtn,#main-c #azResetBtnC{height:34px}
@@ -80,10 +79,10 @@
 #main-c .brow{gap:6px}
 #main-c .prow,#main-c .eccrow{gap:6px}
 #main-c .pttl button{margin-left:5px}
-#main-c .prow button,#main-c .eccrow button{padding-left:7px;padding-right:7px}
+#main-c .prow button,#main-c .eccrow button{padding-left:5px;padding-right:5px}
 #main-c .eccrow .dig{margin-left:auto}
 
-/* ---------- 状態の窓(押せない): 運転 / 始動中 / 停止 / 故障 を文字でも出す ----------
+/* ---------- 状態の窓(押せない): 文字は「運転」に決めてあり、点灯=運転・ゆっくり点滅=始動中・消灯=停止 ----------
  * ボタンと見分けるため、出っ張りも黒い枠の台も無い、盤に埋め込んだ乳白の窓(警報窓と同じ作り)。高さはボタンと同じ 24px */
 #main-c .stat{
   --lens:#a2a39b;--lit:#fbf5de;
@@ -95,10 +94,8 @@
 }
 #main-c .stat::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
 #main-c .stat[data-lens="am"]{--lit:#ffbb55}
-#main-c .stat[data-lens="ye"]{--lit:#ffe766}   /* 故障 */
 #main-c .stat:not(.on){color:#2b2d2b}
 #main-c .stat.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
-html[lang="en"] #main-c .stat{width:54px;font-size:9.5px;letter-spacing:0}
 /* 始動中: ゆっくり点滅(文字でも「始動中」と出るので、動きを減らす設定では点けたまま) */
 #main-c .stat.on.blink::before{animation:statBlink 1.6s steps(1,end) infinite}
 @keyframes statBlink{0%{background:var(--lit)}62%{background:var(--lens)}}
@@ -127,11 +124,8 @@ html[lang="en"] #main-c .tile{font-size:10.5px;letter-spacing:0}
 /* 英語では語が長いので、行に収まるよう文字を少し小さく・詰める(盤の大きさは変えない) */
 #main-c .mp,#main-c .tagplate{white-space:nowrap}
 html[lang="en"] #main-c .mp{font-size:11.5px;letter-spacing:0;padding:0 5px}
-html[lang="en"] #main-c .brow button,html[lang="en"] #main-c .pttl button,html[lang="en"] #main-c .prow button,html[lang="en"] #main-c .eccrow button{font-size:10px;letter-spacing:0;padding-left:4px;padding-right:4px;min-width:26px}
-html[lang="en"] #main-c .brow,html[lang="en"] #main-c .prow,html[lang="en"] #main-c .eccrow{gap:3px}
 html[lang="en"] #main-c .pttl{gap:6px}
 html[lang="en"] #main-c .brow .tagplate{padding:0 4px}
-html[lang="en"] #main-c .pttl button{margin-left:1px}
 html[lang="en"] #main-c .brow .lab,html[lang="en"] #main-c .pttl .lab{font-size:10px}
 
 /* スマホ(縦に並べた表示): 画面が狭いので、警報窓は幅に合わせて 6 等分、ボタンは少し詰める。それでも収まらない所だけ折り返す */
@@ -146,6 +140,12 @@ body.sim-mobile #main-c .brow,body.sim-mobile #main-c .pttl{flex-wrap:wrap;row-g
 body.sim-mobile #main-c button[data-act^="pset-"]{width:28px !important}
 body.sim-mobile #main-c .brow .lab{font-size:10.5px;letter-spacing:0}
 /* 英語の大文字は日本語より字の中心が上にあるので、下の余白を無くして真ん中にそろえる(画素で測って ±0.5px 以内) */
-html[lang="en"] #main-c button{padding-bottom:0}
 /* 出力設定の行(－ ＋ と熱出力補正の 入 切)は 1 字のボタンなので幅を詰めて行に収める */
 #main-c button[data-act^="pset-"],#main-c button[data-act^="tcorr-"]{min-width:30px}
+
+/* ECCS: 名前・状態(注入弁は自動)・起動(開)・停止(閉)・値 の列を、どの行も同じ所・同じ幅にそろえる(日本語・英語とも) */
+#main-c .eccrow{display:grid;grid-template-columns:64px 52px 52px 52px 1fr;gap:6px;margin:4px 0}
+#main-c .eccrow .stat,#main-c .eccrow button,html[lang="en"] #main-c .eccrow .stat,html[lang="en"] #main-c .eccrow button{width:52px;min-width:0;padding-left:0;padding-right:0}
+#main-c .eccrow .dig{justify-self:end;width:96px;box-sizing:border-box;margin-left:0}
+/* 状態の窓: 文字は「運転」のまま。日本語・英語で幅を変えない */
+html[lang="en"] #main-c .stat{font-size:10px}

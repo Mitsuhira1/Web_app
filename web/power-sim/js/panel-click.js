@@ -33,7 +33,7 @@
   }
   function target(e) {
     var b = e.target && e.target.closest ? e.target.closest('button') : null;
-    return b && main.contains(b) && !b.disabled ? b : null;
+    return b && main.contains(b) && !b.disabled ? b : null;   // 効かない(.nogo)ボタンも、押せば沈む
   }
   load();   // 音の準備は先に済ませる(鳴らすのは押した時だけ。止まっている AudioContext は押した時に動かす)
   main.addEventListener('pointerdown', function (e) {

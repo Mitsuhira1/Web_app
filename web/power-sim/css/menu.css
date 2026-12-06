@@ -316,3 +316,12 @@ select:focus-visible{
 
 /* ボタンなど押す物の文字は、ドラッグで選べないようにする(ユーザーの指示) */
 button,[role="button"],[role="tab"],.tile,.stat,.htab,.hbtn,.dgEq{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 日本語・英語でボタンの大きさを変えない(2026-12-06 ユーザーの指示)。どちらの言葉でも収まる幅に決めておく */
+.htab,.btn-man,.btn-rst,.btn,.man-launch{box-sizing:border-box}
+.htab{min-width:150px}
+.btn-man{min-width:110px}
+.btn-rst{min-width:112px}
+.btn[data-fkey^="trouble:"],.btn[data-fkey^="tdiff:"]{min-width:84px}
+.btn[data-fkey^="mode:"]{min-width:106px}
+.man-launch{min-width:162px}
+@media (max-width:720px){.htab{min-width:0}}

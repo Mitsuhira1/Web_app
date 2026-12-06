@@ -120,7 +120,7 @@ function viewMap(s,bs){
   V.selBurn=ok?(b<0?'—':fmt(b,1)):'—'; V.selLeft=ok?(b<0?'—':fmt(clamp(1-b/B.B_LIMIT,0,1)*100)):'—';
   V.selPow=ok?fmt(rel*s.thermalMW/1661,2):'—'; V.selTemp=ok?fmt(s.coolantTempC+14*rel*s.thermalFrac):'—'; V.selFlow=ok?fmt(s.flowFrac*28*(b<0?0:1),1):'—';
   var z=bs.rzm;
-  V.rzmCh=z.ch>=0?chName(bs,z.ch):'--'; V.rzmHold=z.hold==='spent'?'使用済み':(z.hold==='new'?'新燃料':'空');
+  V.rzmCh=z.ch>=0?chName(bs,z.ch):'--'; O.rzmSpent=z.hold==='spent';O.rzmNew=z.hold==='new';O.rzmEmpty=z.hold!=='spent'&&z.hold!=='new';
   L.rzmIdle=z.st==='idle'?'gn':''; L.rzmConn=z.st==='connected'||z.st==='connecting'||z.st==='detaching'?(z.st==='connected'?'gn':'wh'):'';
   L.rzmExt=z.st==='extracting'?'wh':''; L.rzmLoad=z.st==='loading'?'wh':'';
   D.rzmConnect=!ok||z.st!=='idle'; D.rzmExtract=z.st!=='connected'||bs.cells[z.ch]<0; D.rzmLoad=z.st!=='connected'||bs.cells[z.ch]>=0; D.rzmDetach=z.st!=='connected';
@@ -161,7 +161,7 @@ function viewMap(s,bs){
   [750,1500,2250,3000].forEach(function(h){O['hold'+h]=tb.hold===h});[1,2,3].forEach(function(r){O['rate'+r]=tb.rate===r});
   O.scAuto=tb.auto;O.scMan=!tb.auto;O.tvStartup=!tb.main;O.tvMain=tb.main;V.tpset=fmt(tb.pset,2);
   V.genHz=fmt(tb.rpm/60,2);V.gridHz=fmt(bs.gridHz,2);V.genKv=fmt(20*Math.min(tb.rpm/3000,1.05),1);
-  L.brk=tb.brk?'gn':'';O.brkOn=tb.brk;O.brkOff=!tb.brk;V.brkTxt=tb.brk?'投入':'開放';
+  L.brk=tb.brk?'gn':'';O.brkOn=tb.brk;O.brkOff=!tb.brk;
   V.vac=fmt(cd.vac);M.vac=cd.vac;
   bs.cw.forEach(function(r,k){L['cw'+(k+1)]=bs.broken['cw'+(k+1)]?'rd':(r?'gn':'');V['cw'+(k+1)+'f']=fmt(r?40:0)});
   L.vp=bs.broken.vp?'rd':(cd.vp?'gn':'');L.vb=cd.vbOpen?'wh':'';O.vbO=cd.vbOpen;O.vbC=!cd.vbOpen;
@@ -182,7 +182,7 @@ function paint(s,bs){
   $$('[data-l]').forEach(function(el){var c='lamp '+(vm.L[el.dataset.l]||'');if(el.className!==c)el.className=c});
   $$('[data-o]').forEach(function(el){var on=!!vm.O[el.dataset.o];if(el.classList.contains('on')!==on)el.classList.toggle('on',on)});
   $$('[data-m]').forEach(function(el){var v=vm.M[el.dataset.m];if(v!=null){var l=clamp(v,0,100).toFixed(1)+'%';if(el.style.left!==l)el.style.left=l}});
-  $$('[data-dis]').forEach(function(el){var d=!!vm.D[el.dataset.dis];if(el.disabled!==d)el.disabled=d});
+  $$('[data-dis]').forEach(function(el){var d=!!vm.D[el.dataset.dis];if(el.classList.contains('nogo')!==d){el.classList.toggle('nogo',d);el.setAttribute('aria-disabled',d?'true':'false')}});   // 効かない時も見た目は変えない
   var cb=$('#rzmConnect'); if(cb){var a='rzm-connect-'+Math.max(sel,0);if(cb.dataset.act!==a)cb.dataset.act=a}
   var nd=$('#syncNeedle'); if(nd){var ph=bs.tb.brk?0:bs.tb.phase;nd.setAttribute('transform','rotate('+ph.toFixed(1)+' 50 50)')}
   // 現場報告: 行は報告の一覧(表示)。「自分で直す」「業者に頼む」は表の上にいつもある 2 つのボタンで、選んだ行(選んでいなければ一番新しい未対応の報告)に効く。
@@ -198,7 +198,7 @@ function paint(s,bs){
     [['#repSelf','fix-self-'],['#repCon','fix-con-']].forEach(function(x){
       var b=$(x[0]); if(!b)return;
       var a=x[1]+(tgt?tgt.id:0); if(b.dataset.act!==a)b.dataset.act=a;
-      if(b.disabled!==!tgt)b.disabled=!tgt;
+      if(b.classList.contains('nogo')!==!tgt){b.classList.toggle('nogo',!tgt);b.setAttribute('aria-disabled',!tgt?'true':'false')}
     });
   }
 }

@@ -112,7 +112,7 @@ new MutationObserver(ms=>{
     }
   }
 }).observe(document.body,{subtree:true,childList:true,characterData:true});
-Object.assign(I18N,{"音":"SOUND","小":"LOW","大":"HIGH"});
+Object.assign(I18N,{"全棒":"ALL","A群":"GR A","B群":"GR B","手動":"MAN","負荷設定":"LOAD SET","弁 －":"TV −","弁 ＋":"TV ＋","熱出力補正":"TH CORR","CPS冷却水":"CPS COOLANT","タービン弁":"TURB VALVE","運転":"RUN","冷態停止":"COLD SD","高温待機":"HOT STBY","出力運転":"POWER OP","燃焼計算":"BURNUP CALC","故障模擬":"MALFUNCTIONS","IC-03 冷態停止":"IC-03 COLD SD","音":"SOUND","小":"LOW","大":"HIGH"});
 (function(){
   document.querySelectorAll(".langbtn").forEach(b=>b.addEventListener("click",()=>applyLang(b.dataset.lang)));
   applyLang(LANG);

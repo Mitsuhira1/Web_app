@@ -102,7 +102,7 @@ button.dgEq:hover{border-color:var(--dg-line)}
 /* 系統図の値の窓: 右下にいつも出しておく(開け閉めしない・ボタンを置かない)。押した設備の名札が光る */
 #fpPanel{position:absolute;right:10px;bottom:10px;width:252px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);z-index:5}
 #fpPanel .kv{min-height:20px}
-#fpPanel .dig:empty{visibility:hidden}
+#fpPanel .dig{width:128px;box-sizing:border-box}
 button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 #fpPanel .fh{background:var(--tag);color:#fff;font-weight:700;font-size:12px;padding:3px 8px;display:flex;justify-content:space-between}
 #fpPanel .fb{padding:7px 8px}
@@ -113,6 +113,7 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 #settings h2{font-size:14px;margin-bottom:12px}
 #settings .styRow{display:flex;gap:6px;margin:6px 0 16px}
 #settings .styRow button{flex:1;padding:9px 4px;font-size:12px;font-weight:700;white-space:nowrap}
+#settings .icRow{flex-direction:column}
 #settings .secT{font-size:12px;font-weight:700;margin:14px 0 6px}
 #settings .langbtn.on{background:#e7e1cb;color:#26241c;border-color:#26241c}
 #almStrip{flex:none;height:26px;background:var(--hd);color:var(--hd-fg);display:flex;align-items:center;gap:14px;padding:0 10px;font-size:11px;overflow:hidden;white-space:nowrap}
@@ -127,11 +128,13 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 #hdr .hval.sm{min-width:86px}
 #almStrip .num{display:inline-flex;align-items:center;justify-content:flex-end;min-width:68px}
 /* 名前と数字の欄を表のようにそろえる(数字の枠はどの段も同じ幅) */
-.kvg{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:3px 8px;align-items:center;margin:2px 0}
-.kvg.c3{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:3px 6px}
-.kvg .lab{white-space:nowrap}
+.kvg{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:5px 8px;align-items:center;margin:2px 0}
+/* 名前の列の幅は決めておく(日本語・英語で数字の枠の大きさが変わらないように) */
+.kvg.skala{grid-template-columns:82px minmax(0,1fr) 84px minmax(0,1fr)}
+.kvg.turb{grid-template-columns:84px minmax(0,1fr) 60px minmax(0,1fr)}
+.kvg .lab{white-space:nowrap;overflow:hidden}
 .kvg .dig{width:100%;box-sizing:border-box}
-.kvg .brkc{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.kvg .indp{justify-self:start}
 #cTurbKv .lab{font-size:11px}
 #cTurbKv .dig{font-size:13px;padding:1px 5px}
 .tagrow .tg{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Yu Gothic",sans-serif}
@@ -193,3 +196,16 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 
 /* ボタンなど押す物の文字は、ドラッグで選べないようにする(ユーザーの指示) */
 button,[role="button"],[role="tab"],.tile,.stat,.htab,.hbtn,.dgEq{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 決まった文字の表示窓(押せない)。文字は変えず、点く・消えるで状態を示す(主蒸気弁 開/閉、遮断器 投入/開放、燃料交換機の中身、運転の状態) */
+.indp{display:inline-flex;gap:3px;align-items:center}
+.ind{--lens:#a2a39b;--lit:#fbf5de;position:relative;isolation:isolate;box-sizing:border-box;display:inline-block;width:46px;height:20px;line-height:18px;padding:0;text-align:center;
+  color:#2b2d2b;font-size:10.5px;letter-spacing:0;white-space:nowrap;overflow:hidden;cursor:default;user-select:none;
+  background:#0c0d0c;border:1px solid #000;box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14)}
+.ind::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+.ind[data-lens="rd"]{--lit:#ff8a70}.ind[data-lens="gn"]{--lit:#9be37d}.ind[data-lens="am"]{--lit:#ffbb55}.ind[data-lens="wh"]{--lit:#fbf5de}
+.ind.on{color:#111312}
+.ind.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 88%,#5a4a30) 100%)}
+.kv .indp .ind{width:64px}
+.kvg .indp .ind{width:50px}
+html[lang="en"] .ind{font-size:9px}
+#modeVal.indp .ind{width:74px;height:24px;line-height:22px}

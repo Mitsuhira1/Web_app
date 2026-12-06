@@ -67,13 +67,67 @@ $('#stripsC').innerHTML=STRIPS.map(function(st,i){
   if(st[0]==='25-02'){rz='<div class="rz lft" style="left:0;width:34%"></div>'}
   return '<div class="strip"><span class="nm">'+st[0]+' '+st[1]+'</span><div class="bar">'+rz+'<div class="mk" id="stripMk'+i+'"></div></div><span class="dig val" id="stripVal'+i+'">0</span></div>'}).join('');
 // selsyn dials
+// 制御棒の位置の指示計(セルシン): 盤に埋め込んだ角形の計器。0〜7(×100 cm)を 240° に。
+// 実物に合わせて細かく描く: 四隅のねじ・金属の縁・縁の影・0.1/0.5/1 の目盛り・単位と精度の等級・先の細い針とおもり・軸の頭・ガラスの映り込み・0 点合わせのねじ。
+// 影や光は色の濃淡(グラデーション)だけで描く(CSS の filter は使わない。Edge で固まった件: CLAUDE.md)
 function dialSVG(id,label,tag){
-  var ticks=''; for(var a=0;a<=7;a++){var ang=-120+a*(240/7);var rad=(ang-90)*Math.PI/180;var x1=50+Math.cos(rad)*34,y1=50+Math.sin(rad)*34,x2=50+Math.cos(rad)*40,y2=50+Math.sin(rad)*40;
-    ticks+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#222" stroke-width="1.5"/><text x="'+(50+Math.cos(rad)*27)+'" y="'+(54+Math.sin(rad)*27)+'" font-size="9" text-anchor="middle" fill="#222">'+a+'</text>'}
-  return '<div class="sy"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#e8e6da" stroke="#333" stroke-width="2"/>'+ticks+'<line id="'+id+'" x1="50" y1="50" x2="50" y2="18" stroke="#141414" stroke-width="2.5"/><circle cx="50" cy="50" r="4" fill="#141414"/></svg><div class="lab">'+label+'</div><div><span class="tagplate" style="background:var(--tag);padding:0 6px;font-size:10px;font-weight:700">'+tag+'</span></div></div>'}
+  var k=id, A0=-120, SPAN=240, C=50, R=36.5;
+  function pt(ang,r){var a=(ang-90)*Math.PI/180;return [C+Math.cos(a)*r,C+Math.sin(a)*r]}
+  function f(v){return Math.round(v*100)/100}
+  var ticks='', nums='';
+  for(var t=0;t<=70;t++){
+    var ang=A0+SPAN*t/70, major=t%10===0, mid=!major&&t%5===0;
+    var p1=pt(ang,R), p2=pt(ang,R-(major?6.2:(mid?4.4:2.6)));
+    ticks+='<line x1="'+f(p1[0])+'" y1="'+f(p1[1])+'" x2="'+f(p2[0])+'" y2="'+f(p2[1])+'" stroke="#141414" stroke-width="'+(major?1.15:(mid?.8:.45))+'" stroke-linecap="butt"/>';
+    if(major){var q=pt(ang,R-11.6);nums+='<text x="'+f(q[0])+'" y="'+f(q[1]+2.9)+'" font-size="8.2" font-weight="600" text-anchor="middle" fill="#141414" font-family="DIN Alternate,Arial Narrow,Arial,sans-serif">'+(t/10)+'</text>'}
+  }
+  // 目盛りの弧(内側の細い線)
+  var a1=pt(A0,R),a2=pt(A0+SPAN,R);
+  var arc='<path d="M'+f(a1[0])+' '+f(a1[1])+' A'+R+' '+R+' 0 1 1 '+f(a2[0])+' '+f(a2[1])+'" fill="none" stroke="#141414" stroke-width=".5"/>';
+  function screw(x,y,rot){return '<g transform="translate('+x+' '+y+') rotate('+rot+')"><circle r="2.6" fill="url(#dScr'+k+')" stroke="#0c0d0c" stroke-width=".35"/><rect x="-2" y="-.32" width="4" height=".64" fill="#1b1c1a"/></g>'}
+  return '<div class="sy"><svg viewBox="0 0 100 100" role="img" aria-label="'+label+'">'
+    +'<defs>'
+    +'<linearGradient id="dCase'+k+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c3a"/><stop offset="1" stop-color="#1c1d1c"/></linearGradient>'
+    +'<linearGradient id="dRim'+k+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dad5"/><stop offset=".45" stop-color="#8d8f8a"/><stop offset=".55" stop-color="#6c6e6a"/><stop offset="1" stop-color="#2e302e"/></linearGradient>'
+    +'<radialGradient id="dFace'+k+'" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#f4f1e4"/><stop offset=".8" stop-color="#e9e5d4"/><stop offset="1" stop-color="#d6d1bd"/></radialGradient>'
+    +'<radialGradient id="dShade'+k+'" cx=".5" cy=".62" r=".56"><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>'
+    +'<radialGradient id="dHub'+k+'" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9a9c98"/><stop offset=".5" stop-color="#2c2d2c"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient>'
+    +'<radialGradient id="dScr'+k+'" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9cac5"/><stop offset=".6" stop-color="#6f716c"/><stop offset="1" stop-color="#3a3b39"/></radialGradient>'
+    +'<linearGradient id="dGlass'+k+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".42" stop-color="#fff" stop-opacity=".05"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+    +'</defs>'
+    // 角形のケースと、四隅の取付ねじ
+    +'<rect x="1.5" y="1.5" width="97" height="97" rx="3" fill="url(#dCase'+k+')" stroke="#0a0b0a" stroke-width="1"/>'
+    +'<rect x="2.4" y="2.4" width="95.2" height="95.2" rx="2.4" fill="none" stroke="#5a5c59" stroke-width=".5"/>'
+    +screw(8,8,35)+screw(92,8,-20)+screw(8,92,70)+screw(92,92,10)
+    // 金属の縁(面取り)と文字板
+    +'<circle cx="50" cy="50" r="45.2" fill="url(#dRim'+k+')"/>'
+    +'<circle cx="50" cy="50" r="42.2" fill="#121312"/>'
+    +'<circle cx="50" cy="50" r="41.4" fill="url(#dFace'+k+')"/>'
+    +arc+ticks+nums
+    // 文字板の印刷: 単位、精度の等級(1.5)、取り付けの向きの印(⊥)
+    +'<text x="50" y="66" font-size="5.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif" letter-spacing=".3">×100 cm</text>'
+    +'<text x="38" y="80.5" font-size="4.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif">1.5</text>'
+    +'<circle cx="38" cy="79.1" r="2.9" fill="none" stroke="#2a2a28" stroke-width=".35"/>'
+    +'<text x="62" y="81" font-size="5.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif">⊥</text>'
+    // 縁が文字板に落とす影
+    +'<circle cx="50" cy="50" r="41.4" fill="url(#dShade'+k+')"/>'
+    // 針(先の細い黒い針と、反対側のおもり)。回すのはこの g
+    +'<g id="'+id+'" transform="rotate(-120 50 50)">'
+    +'<path d="M49.35 58.5 L49.55 50 L49.82 15.2 L50 14.2 L50.18 15.2 L50.45 50 L50.65 58.5 Z" fill="#111" />'
+    +'<rect x="48.1" y="57.2" width="3.8" height="6.6" rx=".9" fill="#151515"/>'
+    +'</g>'
+    // 軸の頭
+    +'<circle cx="50" cy="50" r="3.6" fill="url(#dHub'+k+')" stroke="#000" stroke-width=".3"/>'
+    +'<circle cx="49.2" cy="49.1" r=".9" fill="#d8d9d4" fill-opacity=".55"/>'
+    // 0 点合わせのねじ(縁の下側)
+    +'<circle cx="50" cy="93.7" r="1.55" fill="url(#dScr'+k+')" stroke="#0c0d0c" stroke-width=".3"/><rect x="48.9" y="93.47" width="2.2" height=".46" fill="#1b1c1a" transform="rotate(25 50 93.7)"/>'
+    // ガラスの映り込み(左上)
+    +'<path d="M14 44 A36 36 0 0 1 44 14 L47 22 A28 28 0 0 0 22 47 Z" fill="url(#dGlass'+k+')"/>'
+    +'<circle cx="50" cy="50" r="41.4" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".6"/>'
+    +'</svg><div class="lab">'+label+'</div><div><span class="tagplate" style="background:var(--tag);padding:0 6px;font-size:10px;font-weight:700">'+tag+'</span></div></div>'}
 $('#selsynC').innerHTML=dialSVG('syNeedleA','A群','34-61')+dialSVG('syNeedleB','B群','34-63')+dialSVG('syNeedleAll','全棒 平均','34-65');
 // pumps rows
-function pumpRowC(i){return '<div class="prow"><span class="pn">P-'+(i+1)+'</span><span class="stat" data-st="mcp'+i+'" data-lens="am" data-nolang>停止</span><button data-pump="'+i+'" data-pumact="on" data-lens="gn">起動</button><button data-pump="'+i+'" data-pumact="off" data-lens="rd">停止</button></div>'}
+function pumpRowC(i){return '<div class="prow"><span class="pn">P-'+(i+1)+'</span><span class="stat" data-st="mcp'+i+'" data-lens="am">運転</span><button data-pump="'+i+'" data-pumact="on" data-lens="gn">起動</button><button data-pump="'+i+'" data-pumact="off" data-lens="rd">停止</button></div>'}
 $('#pumpsC').innerHTML=[0,1,2,3,4,5,6,7].map(pumpRowC).join('');
 // E tag list
 // reactivity lists
@@ -141,13 +195,14 @@ function drawTrend(cv,series){
 var lastCoreDraw=0;
 // ---------- 主盤面の照光押ボタンと状態の窓 ----------
 // 押した時ではなく、シミュレータの状態から毎回決める(起動を押しても、実際に回るまで「運転」は点かない)。
-var ST_TXT={ja:{run:'運転',start:'始動中',stop:'停止',fault:'故障'},en:{run:'RUNNING',start:'STARTING',stop:'STOPPED',fault:'FAULT'}};
+// 状態の窓は実物のランプと同じ: 文字(「運転」)もレンズの色も変えない。点灯=運転 / ゆっくり点滅=始動中(フリッカ) / 消灯=停止。
+// 故障した機器は止まっているので消灯。故障は警報(設備の故障)で知らせる(2026-12-06 ユーザーの指示「物理的にあり得ない挙動はすべてダメ」)
 function setStat(el,st){
-  if(!el)return; var lang=document.documentElement.lang==='en'?'en':'ja', key=st+lang;
-  if(el._st===key)return; el._st=key; el.textContent=ST_TXT[lang][st]; el.dataset.state=st;
-  el.dataset.lens=st==='fault'?'ye':'am';
+  if(st==='fault')st='stop';
+  if(!el||el._st===st)return; el._st=st; el.dataset.state=st;
   el.classList.toggle('on',st!=='stop'); el.classList.toggle('blink',st==='start');
 }
+function setNogo(el,d){if(el&&el.classList.contains('nogo')!==d){el.classList.toggle('nogo',d);el.setAttribute('aria-disabled',d?'true':'false')}}
 function setLit(el,on){if(el&&el.classList.contains('on')!==on)el.classList.toggle('on',on)}
 function panelLamps(s,bs,als){
   var mc=document.getElementById('main-c'); if(!mc||view!=='main')return;
@@ -169,6 +224,7 @@ function panelLamps(s,bs,als){
     });
   }
   setLit(mc.querySelector('[data-act="tg-trip"]'),!!s.turbineTripped);
+  setLit(mc.querySelector('[data-ind="msivO"]'),msivOpen); setLit(mc.querySelector('[data-ind="msivC"]'),!msivOpen);
   setLit(mc.querySelector('[data-act="msiv-open"]'),msivOpen); setLit(mc.querySelector('[data-act="msiv-close"]'),!msivOpen);
   setLit(document.getElementById('azBtnC'),!!s.azActive);
   setLit(document.getElementById('azCoverBtn'),coverOpen);
@@ -192,12 +248,14 @@ function render(){
     var added=false;
     als.forEach(function(a){if(lastAlmIds.indexOf(a.id)<0&&a.id){added=true;almLog.push({t:s.t,id:a.id,tag:a.tag||a.id});if(almLog.length>14)almLog.shift()}});
     if(added)buzzerOff=false;
+    // 消えた警報は「確認済み」を外す(また出た時は、新しい警報として点滅し、鳴る)
+    lastAlmIds.split(',').forEach(function(id){if(id&&!als.some(function(a){return a.id===id})){delete acked[id];delete mpAckedBy[id]}});
     lastAlmIds=ids;
   }
   $$('.tile').forEach(function(t){var on=als.some(function(a){return a.id===t.dataset.tile});t.className='tile'+(on?' act':'')+(on&&!acked[t.dataset.tile]?' unack':'')});
   $$('[data-act="buzzer"]').forEach(function(b){b.classList.toggle('on',buzzerOff);b.setAttribute('aria-pressed',buzzerOff?'true':'false')});
   panelLamps(s,bs,als);
-  if(window.RbmkSound)RbmkSound.update(s,bs,{view:view,buzzer:!buzzerOff,unack:als.filter(function(a){return !acked[a.id]}).length,msiv:msivOpen,fire:!!(bs&&bs.broken&&bs.broken.fire)});
+  if(window.RbmkSound)RbmkSound.update(s,bs,{view:view,buzzer:!buzzerOff,unack:als.filter(function(a){return !acked[a.id]}).length,unackIds:als.filter(function(a){return !acked[a.id]}).map(function(a){return a.id}),msiv:msivOpen,fire:!!(bs&&bs.broken&&bs.broken.fire)});
   var almHTML=als.length?als.map(function(a){return '<tr class="'+(acked[a.id]?'':'unack')+'"><td class="num">'+BINDS.time(s)+'</td><td>'+a.pri+'</td><td class="num">'+(a.tag||a.id)+'</td><td class="num">'+(a.value||'')+'</td><td>'+a.state+'</td><td>'+(acked[a.id]?'ACK':'UNACK')+'</td><td><button data-ackone="'+a.id+'">ACK</button></td></tr>'}).join(''):'<tr><td colspan="7">―</td></tr>';
   $$('.almBody').forEach(function(tb){
     var nextH=view==='aux'&&document.body.dataset.style==='c'
@@ -206,12 +264,14 @@ function render(){
     if(tb._h!==nextH){tb._h=nextH;tb.innerHTML=nextH}
   });
   var ast=$('#almStripTxt'); var astH=performance.now()<flashUntil?'<span class="a1">'+flashMsg.replace(/[<>&]/g,'')+'</span>':als.length?als.map(function(a){return '<span class="a1">'+(a.tag||a.id)+'</span>'}).join('　'):'NO ALARM'; if(ast._h!==astH){ast._h=astH;ast.innerHTML=astH}
-  setTxt($('#modeVal'),s.damaged?'CORE DAMAGE':(s.azActive?'AZ-5 ACT':(s.icId==='cold_shutdown'&&s.thermalFrac<0.01&&s.drumPressureMPa<0.5?'COLD SD':(s.turbineTripped?'STARTUP':'POWER OP'))));
+  // 運転の状態: 文字を変えず、決まった窓のどれかを点ける(AZ-5・炉心損傷は警報窓に出る)
+  var mode=(s.icId==='cold_shutdown'&&s.thermalFrac<0.01&&s.drumPressureMPa<0.5)?'cold':((s.turbineTripped||s.azActive||s.damaged)?'startup':'power');
+  $$('#modeVal [data-mode]').forEach(function(m){setLit(m,m.dataset.mode===mode)});
   // button states
-  $$('.azResetBtn').forEach(function(b){b.disabled=!(s.azActive&&s.powerFrac<0.02&&!s.damaged)});
-  var azr=$('#azResetBtnC'); if(azr)azr.disabled=!(s.azActive&&s.powerFrac<0.02&&!s.damaged);
-  $$('.azBtnB,.azBtnE,#azBtnC').forEach(function(b){b.disabled=s.azActive||s.damaged});
-  $$('.tgResetBtn,#tgResetBtn').forEach(function(b){b.disabled=!s.turbineTripped});
+  // 押しても効かない時(インターロック): 見た目は変えない(実物のボタンは薄くならない)。押せば沈んで音もするが、何も起きない
+  $$('.azResetBtn,#azResetBtnC').forEach(function(b){setNogo(b,!(s.azActive&&s.powerFrac<0.02&&!s.damaged))});
+  $$('.azBtnB,.azBtnE,#azBtnC').forEach(function(b){setNogo(b,s.azActive||s.damaged)});
+  $$('.tgResetBtn,#tgResetBtn').forEach(function(b){setNogo(b,!s.turbineTripped)});
   // D01: 開いている設備詳細の値欄だけを同一フレームの現在値で更新（ボタン再生成・フォーカス喪失なし）
   updateFP(s);
   // trends (only visible canvases cheap)
@@ -258,7 +318,7 @@ function doAct(act,el){
     case 'alm-test': if(window.RbmkSound)RbmkSound.test(); break;
     case 'buzzer': buzzerOff=!buzzerOff; break;
   }
-  var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
+
   $$('.rodAutoBtn').forEach(function(b){b.textContent=rodAuto?'AUTO':'AUTO: OFF'; b.classList.toggle('on',rodAuto)});
   $$('.feedAutoBtn').forEach(function(b){b.classList.toggle('on',sim.feedAuto)}); $$('.feedManBtn').forEach(function(b){b.classList.toggle('on',!sim.feedAuto)});
   $$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});
@@ -271,7 +331,7 @@ function doAct(act,el){
 document.addEventListener('click',function(e){
   var t=e.target;
   var pb=t.closest('[data-pump]'); if(pb){var i=+pb.dataset.pump;pumps[i]=pb.dataset.pumact==='on'?1:0;syncPumps();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'pump',idx:i,on:pumps[i]===1});render();return}
-  var ab=t.closest('[data-act]'); if(ab&&!ab.disabled){doAct(ab.dataset.act,ab);return}
+  var ab=t.closest('[data-act]'); if(ab&&!ab.disabled){if(!ab.classList.contains('nogo'))doAct(ab.dataset.act,ab);return}
   var ao=t.closest('[data-ackone]'); if(ao){acked[ao.dataset.ackone]=1;if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ack',id:ao.dataset.ackone});render();return}
   var vb=t.closest('#tabs [data-view]'); if(vb){setView(vb.dataset.view);return}
   var sc=t.closest('[data-scale]'); if(sc){timeScale=parseFloat(sc.dataset.scale);$$('[data-scale]').forEach(function(b){b.classList.toggle('sel',b===sc)});syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'scale',value:timeScale});return}
@@ -279,9 +339,15 @@ document.addEventListener('click',function(e){
   var ic=t.closest('[data-ic]'); if(ic){currentIc=ic.dataset.ic;sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);newBop();hist=[];almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
 });
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});
-$('#gearBtn').addEventListener('click',function(){$('#settings').classList.add('act')});
+$('#gearBtn').addEventListener('click',function(){$('#settings').classList.toggle('act')});
 $('#setClose').addEventListener('click',function(){$('#settings').classList.remove('act');$('#gearBtn').focus()});
-$('#setGoDiagram').addEventListener('click',function(){$('#settings').classList.remove('act');setView('diagram')});
+// 設定の外を押すと閉じる。その押した操作は盤に伝えない(閉じるつもりで押した所の操作が動かないように)
+(function(){var swallow=false;
+  document.addEventListener('pointerdown',function(e){swallow=false;var st=$('#settings');if(!st||!st.classList.contains('act'))return;
+    if(st.contains(e.target)||e.target.closest('#gearBtn'))return;st.classList.remove('act');swallow=true;e.preventDefault();e.stopPropagation()},true);
+  document.addEventListener('click',function(e){if(swallow){swallow=false;e.preventDefault();e.stopPropagation()}},true);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#settings').classList.contains('act')){$('#settings').classList.remove('act');$('#gearBtn').focus()}});
+})();
 /* プラント選択 (B01: 現在の模擬速度・停止状態を維持したまま別プラントへ移動) */
 document.querySelectorAll('[data-plant]').forEach(function(b){b.addEventListener('click',function(){var p=b.getAttribute('data-plant');if(p!=='rbmk')location.href=(window.PPSShell?window.PPSShell.plantHref(p+'/',timeScale):(p+'/'));})});
 
@@ -309,8 +375,11 @@ function updateFP(s){
   var rows=activeFP.def.rows(s);
   for(var i=0;i<FP_ROWS;i++){
     var k=$('#fpKey'+i),v=$('#fpVal'+i);
+    var r=rows[i]?String(rows[i][1]):'',sp=r.lastIndexOf(' '),u=$('#fpUnit'+i),d=$('#fpDig'+i);
     if(k)setTxt(k,rows[i]?rows[i][0]:'');
-    if(v)setTxt(v,rows[i]?rows[i][1]:'');
+    if(v)setTxt(v,sp>0?r.slice(0,sp):r);
+    if(u)setTxt(u,sp>0?r.slice(sp+1):'');
+    if(d)d.style.visibility=rows[i]?'':'hidden';
   }
 }
 function selectFP(eq,eqLabel,el){
@@ -408,8 +477,7 @@ if(params.simsec){var remain=+params.simsec;while(remain>0){var chunk=Math.min(r
 if(params.pump){params.pump.split(',').forEach(function(p){var kv=p.split(':');pumps[+kv[0]]=+kv[1]});syncPumps()}
 if(params.rod){sim.commandRods(parseFloat(params.rod));sim.step(2,timeScale)}
 var lastTs=performance.now(),histAcc=0;
-function loop(ts){
-  var dt=Math.min(0.12,(ts-lastTs)/1000); lastTs=ts;
+function advance(dt){
   if(timeScale>0){
     if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);if(rodAuto)bop.rodAuto(dt*timeScale)}
     sim.step(dt,timeScale);
@@ -417,9 +485,21 @@ function loop(ts){
     histAcc+=dt*timeScale;
     if(histAcc>2){histAcc=0;var st=sim.getState();hist.push(RbmkUI.histPoint(st,curBs()));if(hist.length>600)hist.shift()}
   }
+}
+function loop(ts){
+  var now=performance.now(),dt=Math.min(0.12,(now-lastTs)/1000); lastTs=now;
+  advance(dt);
   render();
   requestAnimationFrame(loop);
 }
+// ほかのタブ・アプリを見ている間は画面の描き直しが止まるので、時計で模擬を進め続ける(警報の音なども鳴り続ける)。
+// 裏では時計が 1 秒(長く裏にあると 1 分)ごとにしか来ないことがあるので、間の時間を 0.12 秒ずつに分けて進める
+setInterval(function(){
+  if(!document.hidden)return;
+  var now=performance.now(),left=Math.min(70,(now-lastTs)/1000); lastTs=now;
+  while(left>1e-6){var d=Math.min(0.12,left);advance(d);left-=d}
+  render();
+},250);
 render();
 selectFP('core','',$('#view-diagram [data-eq="core"]'));   // 系統図の値の窓は、最初は炉心を出しておく
 requestAnimationFrame(loop);
@@ -427,7 +507,7 @@ requestAnimationFrame(loop);
 // ---------- multiplayer hooks (PPSHooks) ----------
 var mpAckedBy={}, mpGuest=false, mpFakeSim=null;
 function mpSyncToggleLabels(){
-  var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
+
   $$('.feedAutoBtn').forEach(function(b){b.classList.toggle('on',sim.feedAuto)}); $$('.feedManBtn').forEach(function(b){b.classList.toggle('on',!sim.feedAuto)});
   $$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});
   var ra=$('#rodAutoBtnC'),rm=$('#rodManBtnC'); if(ra){ra.classList.toggle('on',rodAuto);rm.classList.toggle('on',!rodAuto)}

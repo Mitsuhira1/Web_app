@@ -1,6 +1,7 @@
 /* 1号機 RBMK の音。
  * 音の出どころは CREDITS.md とメニューの「ライセンス」(どれも切り出し・雑音除去・音量調整をした物)。
- * - ボタンを押した音、遮断器、ポンプの起動・停止、制御棒が動いている間、弁が開く、安全弁、警報、注意の音、背景の音。
+ * - ボタンを押した音、遮断器、ポンプの起動・停止、制御棒が動いている間、弁が開く、安全弁、注意の音、背景の音。
+ * - 警報は項目ごとに決まった音(ALM)。確認していない警報の数だけ重なって鳴る。
  * - 状態は app.js の render() から毎回 update() に渡す。押した時ではなく、状態が変わった時に鳴らす(起動を押しても、回り出すまでは鳴らない)。
  * - ?sndlog=1 の時は、鳴らした物を window.__sndLog に残す(音付きの動画を作る時に、同じ時刻に音を重ねるため)。
  */
@@ -18,44 +19,58 @@
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-      ctx = new AC(); master = ctx.createGain(); master.gain.value = LEVELS[level]; master.connect(ctx.destination);
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = LEVELS[level];
+      // 警報がいくつも重なった時に音が割れないよう、全体の大きさを抑える物を通す
+      var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.25;
+      master.connect(comp); comp.connect(ctx.destination);
     }
-    if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(function () {});
+    if (ctx.state === 'suspended') ctx.resume().catch(function () {});
     return ctx;
   }
   // 音はブラウザの決まりで、最初に押すか鍵を打つまで出せない。その時に用意する
-  ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, audio, true); });
-  document.addEventListener('visibilitychange', function () { if (!ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume(); });
+  // 押しボタンの音は最初に読んでおく(押した時に読みに行くと、最初の 1 回が遅れるため)
+  function unlock() { if (audio()) SWB.forEach(function (n) { buf(file(n, 1)); buf(file(n + '_up', 1)); }); }
+  ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
+  // ほかのタブ・ほかのアプリを見ている間も鳴らし続ける(止めない)。止められていたら戻った時に鳴らし直す
+  document.addEventListener('visibilitychange', function () { if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {}); });
 
+  var SWB = ['switch_01', 'switch_02', 'switch_06', 'switch_07'];
   function file(name, kind) { return BASE + name + (kind ? '.wav' : '.mp3'); }
   function buf(url) {
     if (!cache[url]) cache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then(function (a) { return new Promise(function (ok, ng) { ctx.decodeAudioData(a, ok, ng); }); });
+      .then(function (a) { return new Promise(function (ok, ng) { ctx.decodeAudioData(a, ok, ng); }); })
+      .then(function (b) { decoded[url] = b; return b; });
     return cache[url];
   }
   var ready = function () { return ctx && ctx.state === 'running' && LEVELS[level] > 0; };
+  var decoded = {};   // 読み終えた音(すぐ鳴らせる)
+  function now0(name, gain, wav, rate) {   // 読み終えていれば、待たずにその場で鳴らす
+    var b = decoded[file(name, wav)]; if (!b || !ready()) return false;
+    log({ ev: 'one', name: name, g: gain, r: rate || 1 });
+    var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = gain; if (rate) src.playbackRate.value = rate;
+    src.connect(g); g.connect(master); src.start(0); return true;
+  }
   var perfAt = function (tc) { return performance.now() + (tc - ctx.currentTime) * 1000; };
 
   // 一回だけ鳴らす
-  function one(name, gain, wav) {
+  function one(name, gain, wav, rate) {
     if (!ready()) return;
-    log({ ev: 'one', name: name, g: gain });
+    log({ ev: 'one', name: name, g: gain, r: rate || 1 });
     buf(file(name, wav)).then(function (b) {
-      var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = gain;
+      var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = gain; if (rate) src.playbackRate.value = rate;
       src.connect(g); g.connect(master); src.start();
     }).catch(function () {});
   }
   var lastPick = {};
   function pick(key, list) { var i; do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === lastPick[key]); lastPick[key] = i; return list[i]; }
-  var SW = ['switch_01', 'switch_02', 'switch_06', 'switch_07'];
   var BRK = ['breaker_01', 'breaker_02', 'breaker_03', 'breaker_04', 'breaker_13', 'breaker_14', 'breaker_15'];
   var FLOW = ['valve_flow_01', 'valve_flow_02'];
   var BEEP = ['warning_beep_01', 'warning_beep_02', 'warning_beep_03'];
-  var FIRE = ['firealarm_01', 'firealarm_02', 'firealarm_03', 'firealarm_04', 'firealarm_05', 'firealarm_06', 'firealarm_07'];
 
   // 回し続ける音(背景・警報)。大きさは少しずつ変える
   var loops = {};
-  function loop(name, gain) {
+  function loop(name, gain, o) {
+    o = o || {}; var snd = o.file || name, tau = o.tau || 0.4;
     var L = loops[name];
     if (!ctx || ctx.state !== 'running') return;
     gain = Math.round(gain * 100) / 100;
@@ -63,21 +78,21 @@
       if (gain <= 0) return;
       L = loops[name] = { g: ctx.createGain(), want: gain, src: null };
       L.g.gain.value = 0; L.g.connect(master);
-      log({ ev: 'loop', name: name, g: gain });
-      buf(file(name, 1)).then(function (b) {
+      log({ ev: 'loop', name: name, file: snd, r: o.rate || 1, tau: tau, g: gain });
+      buf(file(snd, 1)).then(function (b) {
         if (loops[name] !== L) return;
-        L.src = ctx.createBufferSource(); L.src.buffer = b; L.src.loop = true; L.src.connect(L.g);
-        L.src.start(); L.g.gain.setTargetAtTime(L.want, ctx.currentTime, 0.4);
+        L.src = ctx.createBufferSource(); L.src.buffer = b; L.src.loop = true; if (o.rate) L.src.playbackRate.value = o.rate; L.src.connect(L.g);
+        L.src.start(); L.g.gain.setTargetAtTime(L.want, ctx.currentTime, tau);
         log({ ev: 'loopon', name: name, g: L.want });
       }).catch(function () {});
       return;
     }
     if (Math.abs(gain - L.want) < 0.015) return;
-    L.want = gain; log({ ev: 'loop', name: name, g: gain });
-    L.g.gain.cancelScheduledValues(ctx.currentTime); L.g.gain.setTargetAtTime(gain, ctx.currentTime, 0.4);
+    L.want = gain; log({ ev: 'loop', name: name, g: gain, tau: tau });
+    L.g.gain.cancelScheduledValues(ctx.currentTime); L.g.gain.setTargetAtTime(gain, ctx.currentTime, tau);
     if (gain <= 0) {
       delete loops[name];
-      var s = L.src; setTimeout(function () { try { if (s) s.stop(); } catch (e) {} L.g.disconnect(); }, 2500);
+      var s = L.src; setTimeout(function () { try { if (s) s.stop(); } catch (e) {} L.g.disconnect(); }, Math.max(2500, tau * 6000));
     }
   }
 
@@ -108,7 +123,32 @@
   }
 
   // ---- 状態から鳴らす ----
-  var prev = null, lastT = 0, rodStill = 0, bellNext = 0, quietUntil = 0;
+  var prev = null, lastT = 0, rodStill = 0, quietUntil = 0, almNext = {};
+  // 警報の項目ごとの音。loop: 鳴り続ける音 / every: その秒ごとに鳴らす。r: 高さ(同じ音を使う項目は高さを変えて聞き分けられるように)
+  var ALM = {
+    AZ5: { s: 'npp_alarm_01', loop: 1, g: 0.3 },          // 緊急停止
+    CORE_DAMAGE: { s: 'npp_alarm_02', loop: 1, g: 0.3 },  // 炉心損傷
+    PRESS_HIGH: { s: 'npp_alarm_03', loop: 1, g: 0.28 },  // 気水分離器 圧力高
+    ORM_LOW: { s: 'npp_alarm_04', loop: 1, g: 0.28 },     // 運転反応度余裕 低
+    POWER_HIGH: { s: 'pp_alarm_01', loop: 1, g: 0.2 },    // 出力高
+    FUEL_TEMP_HIGH: { s: 'pp_alarm_02', loop: 1, g: 0.2 },// 燃料温度高
+    RAD_HI: { s: 'pp_alarm_03', loop: 1, g: 0.2 },        // 放射線高
+    LEVEL_LOW: { s: 'firealarm_01', every: 3.12, g: 0.3 },
+    FLOW_LOW: { s: 'firealarm_02', every: 3.12, g: 0.3 },
+    VOID_HIGH: { s: 'firealarm_03', every: 3.12, g: 0.3 },
+    TG_TRIP: { s: 'firealarm_04', every: 3.12, g: 0.3 },
+    PUMP_LOW: { s: 'firealarm_05', every: 3.12, g: 0.3 },
+    ECCS_INJ: { s: 'firealarm_06', every: 3.12, g: 0.3 },
+    VAC_LO: { s: 'firealarm_07', every: 3.12, g: 0.3 },
+    XE_HIGH: { s: 'warning_beep_01', every: 4, g: 0.3 },
+    HW_LO: { s: 'warning_beep_02', every: 4, g: 0.3 }, HW_HI: { s: 'warning_beep_02', every: 4, g: 0.3, r: 1.19 },
+    DA_LO: { s: 'warning_beep_03', every: 4, g: 0.3 }, CST_LO: { s: 'warning_beep_03', every: 4, g: 0.3, r: 1.19 },
+    COND_HI: { s: 'warning_beep_01', every: 5, g: 0.3, r: 0.84 }, HEPA_DP: { s: 'warning_beep_01', every: 5, g: 0.3, r: 1.19 },
+    FUEL_PEAK: { s: 'warning_beep_02', every: 6, g: 0.3, r: 0.84 }, BURN_LIM: { s: 'warning_beep_03', every: 6, g: 0.3, r: 0.84 },
+    TB_VIB: { s: 'bell_01', every: 6, g: 0.3 }, TB_DEXP: { s: 'bell_01', every: 6, g: 0.3, r: 0.89 }, TB_BRG: { s: 'bell_01', every: 6, g: 0.3, r: 1.12 }
+  };
+  var ALM_EQ = { s: 'bell_01', every: 8, g: 0.28, r: 0.79 };      // 設備の故障
+  var ALM_OTHER = { s: 'warning_beep_03', every: 6, g: 0.28, r: 0.71 };
   function runList(bs) {
     var o = {};
     if (!bs) return o;
@@ -122,8 +162,9 @@
   function update(s, bs, info) {
     var now = performance.now(), dt = lastT ? Math.min(0.5, (now - lastT) / 1000) : 0; lastT = now;
     var cur = { brk: !!(bs && bs.tb && bs.tb.brk), run: runList(bs), ins: s.rodInsertion, eccsV: bs && bs.eccs ? bs.eccs.vPos || 0 : 0,
-      dump: bs ? bs.dumpFrac || 0 : 0, msiv: !!info.msiv, p: s.drumPressureMPa, sv: prev ? prev.sv : s.drumPressureMPa > 8.3 };
-    if (!ctx || ctx.state !== 'running' || !prev || info.reset) { prev = cur; return; }   // 最初と、初期条件を読み直した時は鳴らさない
+      dump: bs ? bs.dumpFrac || 0 : 0, msiv: !!info.msiv, p: s.drumPressureMPa, sv: prev ? prev.sv : s.drumPressureMPa > 8.3, simT: s.t };
+    // 最初と、初期条件を読み直した・保存から読んだ時(模擬の時刻が戻った時)は、変わった物の音を鳴らさない
+    if (!ctx || ctx.state !== 'running' || !prev || info.reset || s.t < prev.simT - 1e-6) { prev = cur; return; }   // 最初と、初期条件を読み直した時は鳴らさない
     var quiet = now < quietUntil;
     // 遮断器(発電機)
     if (cur.brk !== prev.brk) one(pick('brk', BRK), 0.9);
@@ -135,8 +176,10 @@
       if (cur.run[k]) started++; else stopped++;
     });
     if (!quiet && (started || stopped)) {
-      one(pick('brk', BRK), 0.7);
-      if (started) one('fan_start', 0.45); else one('fan_stop', 0.4);
+      one(pick('brk', BRK), 0.6);
+      // 回り始め・止まる音は、回っている間の音(下の背景のポンプの音)と同じくらいの大きさに。
+      // 回っている間の音は、この音が消えていくのに合わせてゆっくり上がる・下がる(間が急に小さくならないように)
+      if (started) one('fan_start', 0.2); else one('fan_stop', 0.16);
       quietUntil = now + 300;
     }
     if (dsl) one('machine_start', 0.45);
@@ -147,19 +190,25 @@
     // 制御棒: 動いている間(1 秒に 0.1% より速く動いている時)
     var rate = dt > 0 ? Math.abs(cur.ins - prev.ins) / dt : 0;
     if (rate > 0.001) { rodStill = 0; driveStart(); } else if (drv && (rodStill += dt) > 0.3) driveStop();
-    // 警報: AZ-5・炉心損傷は重い警報を回す。ほかは確認するまでベルを 6 秒ごとに。どれも「確認」「ブザー止」で止まる
-    var heavy = info.buzzer && s.azActive, broken = info.buzzer && s.damaged;
-    loop('npp_alarm_01', heavy && !broken ? 0.45 : 0);
-    loop('pp_alarm_01', broken ? 0.4 : 0);
-    if (info.buzzer && info.unack > 0 && !heavy && !broken) { if (bellNext && now >= bellNext) { one('bell_01', 0.45); bellNext = now + 6000; } } else bellNext = 0;
-    // 警報窓が新しく点いた時(確認していない窓が増えた時)は、火災報知器のピピピを 1 回
-    cur.unack = info.unack;
-    if (info.unack > (prev.unack || 0) && !heavy && !broken) { one(pick('fire', FIRE), 0.45); bellNext = now + 3500; }
+    // 警報: 出ている警報の項目ごとに、決まった音を鳴らし続ける(確認するか「ブザー止」まで)。
+    // 項目ごとに音が違うので、たくさん出ればその数だけ重なってうるさくなる。出ていない警報の音は鳴らさない
+    var want = {};
+    if (info.buzzer) (info.unackIds || []).forEach(function (id) { want[id] = ALM[id] || (id.indexOf('EQ_') === 0 ? ALM_EQ : ALM_OTHER); });
+    Object.keys(want).forEach(function (id) {
+      var a = want[id];
+      if (a.loop) loop('alm:' + id, a.g, { file: a.s, rate: a.r, tau: 0.03 });
+      else if (!almNext[id] || now >= almNext[id]) { one(a.s, a.g, false, a.r); almNext[id] = now + a.every * 1000 / (a.r || 1); }
+    });
+    Object.keys(loops).forEach(function (k) { if (k.indexOf('alm:') === 0 && !want[k.slice(4)]) loop(k, 0, { tau: 0.03 }); });
+    Object.keys(almNext).forEach(function (id) { if (!want[id]) delete almNext[id]; });
     // 背景の音: 主循環ポンプの数・タービンの回転数・発電の量・開いている画面で大きさを変える
     var nM = 0; for (var i = 0; i < 8; i++) if (cur.run['mcp' + i]) nM++;
     var rpm = bs && bs.tb ? bs.tb.rpm || 0 : 0, mw = s.electricMW || 0;
     loop('machine_room_loop', 0.1);
-    loop('fan_high_loop', 0.22 * nM / 8);
+    // ポンプの回っている音: 台数が増えると大きくなる(別々の音を重ねた時と同じく、台数の平方根で)。起動・停止に合わせ 1.5 秒かけて変わる
+    var nO = 0; Object.keys(cur.run).forEach(function (k) { if (k !== 'dsl' && !/^mcp/.test(k) && cur.run[k]) nO++; });
+    loop('fan_high_loop', 0.12 * Math.sqrt(nM), { tau: 1.5 });
+    loop('fan_low_loop', Math.min(0.3, 0.08 * Math.sqrt(nO)), { tau: 1.5 });
     loop('generator_loop', 0.2 * Math.min(1, rpm / 3000));
     loop('transformer_loop', cur.brk ? 0.08 + 0.1 * Math.min(1, mw / 1000) : 0);
     loop('water_room_loop', info.view === 'feed' ? 0.16 : 0);
@@ -174,11 +223,34 @@
   }
   log({ ev: 'vol', g: LEVELS[level] });
 
-  // ボタンを押した音(押せるボタンだけ。押せない時は鳴らない)
-  document.addEventListener('click', function (e) {
+  // ボタンの音: 押した瞬間(指・マウスが下りた時)にカチッ、離した時に軽いカチッ(押した音より小さく・少し高く。
+  // 二度押したように聞こえないよう、離す音は押す音の 0.07 秒より後にする)。押せないボタンと、メニューに戻るボタンは鳴らさない
+  var held = null;
+  function press(e) {
+    if (e.type === 'pointerdown' && e.button !== 0) return;
     var b = e.target.closest && e.target.closest('button');
-    if (b && !b.disabled) one(pick('sw', SW), 0.8, true);   // 押しボタンは押した瞬間に鳴るよう、頭を詰めた WAV
-  }, true);
+    if (!b || b.disabled || b.id === 'menuBtn') return;
+    unlock();
+    var n = pick('sw', SWB);
+    if (!now0(n, 0.8, true)) one(n, 0.8, true);   // 頭を詰めた WAV。読み終えていればその場で鳴る
+    held = { n: n, at: ctx ? ctx.currentTime : 0, key: e.type === 'keydown' ? e.key : null };
+  }
+  function release(e) {
+    if (!held) return;
+    if (e.type === 'keyup' && e.key !== held.key) return;
+    var h = held; held = null;
+    var url = file(h.n + '_up', 1), b = decoded[url];
+    if (!b || !ready()) return;
+    var t = Math.max(ctx.currentTime, h.at + 0.07);
+    log({ ev: 'one', name: h.n + '_up', g: 0.3, r: 1.1, at: perfAt(t) });
+    var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.playbackRate.value = 1.1; g.gain.value = 0.3;
+    src.connect(g); g.connect(master); src.start(t);
+  }
+  document.addEventListener('pointerdown', press, true);
+  document.addEventListener('pointerup', release, true);
+  document.addEventListener('pointercancel', release, true);
+  document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) press(e); }, true);
+  document.addEventListener('keyup', release, true);
 
   window.RbmkSound = {
     update: update,
