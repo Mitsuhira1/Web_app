@@ -641,3 +641,10 @@ body.sim-page.sim-mobile #simStage button {
   min-height: 30px;
 }
 
+
+/* ボタンなど押す物の文字は、ドラッグで選べないようにする(ユーザーの指示) */
+button,[role="button"],[role="tab"],.tile,.stat,.htab,.hbtn,.dgEq{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* 盤の大きさを合わせるまでは見せない(最初の一瞬だけ小さく出るのを防ぐ)。動かない時も 1.5 秒で必ず見せる */
+html:not(.vp-ready) #simStage > #app,html:not(.vp-ready) #simStage > #panel,html:not(.vp-ready) #simStage > #board{visibility:hidden;animation:vpShow 0s 1.5s forwards}
+@keyframes vpShow{to{visibility:visible}}

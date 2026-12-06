@@ -105,6 +105,7 @@
       board.style.transform = '';
       document.documentElement.style.setProperty('--board-scale', '1');
       document.documentElement.style.setProperty('--board-w', window.innerWidth + 'px');
+      document.documentElement.classList.add('vp-ready');
       return;
     }
 
@@ -121,6 +122,7 @@
     board.style.transform = 'scale(' + scale.toFixed(5) + ')';
     document.documentElement.style.setProperty('--board-scale', String(scale));
     document.documentElement.style.setProperty('--board-w', targetW + 'px');
+    document.documentElement.classList.add('vp-ready');
   }
 
   /* ---------- B03: #simbar 模擬速度ボタングループの ARIA 同期 ---------- */
@@ -382,6 +384,8 @@
     }
   }
 
+  // 盤の大きさは、盤がもうある時はすぐ合わせる(読み込みが全部終わるのを待つと、最初の一瞬だけ盤が小さく出る)
+  if (document.getElementById('simStage')) fit();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {

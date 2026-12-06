@@ -126,7 +126,12 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 #hdr .hval{min-width:90px;min-height:24px;line-height:1.25;display:inline-flex;align-items:center;justify-content:flex-end}
 #hdr .hval.sm{min-width:86px}
 #almStrip .num{display:inline-flex;align-items:center;justify-content:flex-end;min-width:68px}
-#cTurbKv{gap:4px}
+/* 名前と数字の欄を表のようにそろえる(数字の枠はどの段も同じ幅) */
+.kvg{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:3px 8px;align-items:center;margin:2px 0}
+.kvg.c3{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:3px 6px}
+.kvg .lab{white-space:nowrap}
+.kvg .dig{width:100%;box-sizing:border-box}
+.kvg .brkc{display:flex;align-items:center;gap:4px;white-space:nowrap}
 #cTurbKv .lab{font-size:11px}
 #cTurbKv .dig{font-size:13px;padding:1px 5px}
 .tagrow .tg{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Yu Gothic",sans-serif}
@@ -185,3 +190,6 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 .eccrow button{flex:1;padding:1px 0;font-size:11px}
 .eccrow .dig{min-width:96px}
 #app{position:relative}
+
+/* ボタンなど押す物の文字は、ドラッグで選べないようにする(ユーザーの指示) */
+button,[role="button"],[role="tab"],.tile,.stat,.htab,.hbtn,.dgEq{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

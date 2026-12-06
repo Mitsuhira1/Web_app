@@ -36,7 +36,7 @@ try{fuelOn=localStorage.getItem('pps-rbmk-fuel')!=='off';malfOn=localStorage.get
 var bop=null, guestBs=null, flashMsg='', flashUntil=0;
 function newBop(){bop=RbmkBOP.create(sim,currentIc,{role:role,malfunctions:malfOn});bop.fuelFreeze=!fuelOn;if(window.RbmkUI)RbmkUI.reset()}
 function curBs(){return mpGuest?guestBs:(bop?bop.getState():null)}
-function flash(m){flashMsg=m;flashUntil=performance.now()+4000}
+function flash(m){flashMsg=m;flashUntil=performance.now()+4000;if(window.RbmkSound)RbmkSound.caution()}
 var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='';
 var hist=[]; // {t,power,press,xe}
 var demandMW=icDemand(currentIc);
@@ -197,6 +197,7 @@ function render(){
   $$('.tile').forEach(function(t){var on=als.some(function(a){return a.id===t.dataset.tile});t.className='tile'+(on?' act':'')+(on&&!acked[t.dataset.tile]?' unack':'')});
   $$('[data-act="buzzer"]').forEach(function(b){b.classList.toggle('on',buzzerOff);b.setAttribute('aria-pressed',buzzerOff?'true':'false')});
   panelLamps(s,bs,als);
+  if(window.RbmkSound)RbmkSound.update(s,bs,{view:view,buzzer:!buzzerOff,unack:als.filter(function(a){return !acked[a.id]}).length,msiv:msivOpen,fire:!!(bs&&bs.broken&&bs.broken.fire)});
   var almHTML=als.length?als.map(function(a){return '<tr class="'+(acked[a.id]?'':'unack')+'"><td class="num">'+BINDS.time(s)+'</td><td>'+a.pri+'</td><td class="num">'+(a.tag||a.id)+'</td><td class="num">'+(a.value||'')+'</td><td>'+a.state+'</td><td>'+(acked[a.id]?'ACK':'UNACK')+'</td><td><button data-ackone="'+a.id+'">ACK</button></td></tr>'}).join(''):'<tr><td colspan="7">―</td></tr>';
   $$('.almBody').forEach(function(tb){
     var nextH=view==='aux'&&document.body.dataset.style==='c'
@@ -254,7 +255,7 @@ function doAct(act,el){
     case 'demand-500': case 'demand-750': case 'demand-1000': demandMW=+act.split('-')[1]; sim.setGridDemandMW(demandMW); break;
     case 'ack': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
     case 'ack-all': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
-    case 'alm-test': break;
+    case 'alm-test': if(window.RbmkSound)RbmkSound.test(); break;
     case 'buzzer': buzzerOff=!buzzerOff; break;
   }
   var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
@@ -395,8 +396,10 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&$('#saveM
 function syncSettingBtns(){
   $$('[data-fuel]').forEach(function(b){b.classList.toggle('on',(b.dataset.fuel==='on')===fuelOn)});
   $$('[data-malf]').forEach(function(b){b.classList.toggle('on',(b.dataset.malf==='on')===malfOn)});
+  $$('[data-snd]').forEach(function(b){b.classList.toggle('on',!!window.RbmkSound&&+b.dataset.snd===RbmkSound.level())});
 }
 $$('[data-fuel]').forEach(function(b){b.addEventListener('click',function(){fuelOn=b.dataset.fuel==='on';if(bop)bop.fuelFreeze=!fuelOn;try{localStorage.setItem('pps-rbmk-fuel',fuelOn?'on':'off')}catch(e){}syncSettingBtns()})});
+$$('[data-snd]').forEach(function(b){b.addEventListener('click',function(){if(window.RbmkSound)RbmkSound.setLevel(+b.dataset.snd);syncSettingBtns()})});
 $$('[data-malf]').forEach(function(b){b.addEventListener('click',function(){malfOn=b.dataset.malf==='on';if(bop)bop.malfunctions=malfOn;try{localStorage.setItem('pps-rbmk-malf',malfOn?'on':'off')}catch(e){}syncSettingBtns()})});
 syncSettingBtns();
 

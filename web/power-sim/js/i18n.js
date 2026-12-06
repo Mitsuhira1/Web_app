@@ -112,6 +112,7 @@ new MutationObserver(ms=>{
     }
   }
 }).observe(document.body,{subtree:true,childList:true,characterData:true});
+Object.assign(I18N,{"音":"SOUND","小":"LOW","大":"HIGH"});
 (function(){
   document.querySelectorAll(".langbtn").forEach(b=>b.addEventListener("click",()=>applyLang(b.dataset.lang)));
   applyLang(LANG);
