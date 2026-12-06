@@ -9,7 +9,6 @@
 <link rel="stylesheet" href="css/font.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/skin-c.css">
-<link rel="stylesheet" href="css/skin-b.css">
 <link rel="stylesheet" href="css/seg.css">
 <link rel="stylesheet" href="css/simshell.css">
 <link rel="stylesheet" href="css/manual.css">
@@ -122,90 +121,6 @@
       </div>
     </div></section>
 
-    <!-- ================= MAIN B ================= -->
-    <section class="view" id="main-b"><div class="grid">
-      <div class="col">
-        <div class="win" style="flex:1"><div class="wt"><span>OVERVIEW SCHEMATIC</span><span>□</span></div><div class="wb">
-          <svg viewBox="0 0 210 300" style="width:100%;height:300px;background:#060606">
-            <g stroke="#8b978a" fill="none" stroke-width="1.5">
-              <rect x="18" y="18" width="58" height="20"/><rect x="128" y="18" width="58" height="20"/>
-              <path d="M47 38 V120 M157 38 V120 M47 120 H157 M102 120 V168"/>
-              <rect x="66" y="168" width="72" height="72"/>
-              <path d="M102 240 V282 M30 282 H180"/>
-            </g>
-            <g fill="#c8cfc0" font-size="9" font-family="monospace">
-              <text x="26" y="12">DRUM A</text><text x="136" y="12">DRUM B</text>
-              <text x="84" y="262">CORE</text><text x="150" y="140">TG</text>
-            </g>
-            <circle cx="186" cy="128" r="10" stroke="#8b978a" fill="none"/>
-          </svg>
-          <div class="kv"><span class="lab">DRUM PRESS kPa</span><span class="dig" data-bind="pressKpa">6,990</span></div>
-          <div class="kv"><span class="lab">DRUM LEVEL cm</span><span class="dig" data-bind="levelCm">+1.2</span></div>
-        </div></div>
-        <div class="win" style="flex:none"><div class="wt"><span>STEAM DRUM FLOWS</span><span>□</span></div><div class="wb">
-          <div class="kv"><span class="lab">STEAM kg/s</span><span class="dig" data-bind="steamKgs">892</span></div>
-          <div class="kv"><span class="lab">FEED kg/s</span><span class="dig" data-bind="feedKgs">892</span></div>
-          <div class="kv"><span class="lab">CIRC FLOW %</span><span class="dig" data-bind="flowPct">100</span></div>
-        </div></div>
-      </div>
-      <div class="col">
-        <div class="win" style="flex:none"><div class="wt"><span>MAIN CONSOLE — UNIT 4</span><span>□</span></div><div class="wb">
-          <div style="display:flex;gap:8px">
-            <div style="flex:none;text-align:center">
-              <canvas id="coreMapB" width="196" height="196" style="width:196px;height:196px;background:#aeb6a4;display:block"></canvas>
-              <div class="lab" style="margin-top:3px">ABSORBER ROD CONTROL</div>
-            </div>
-            <div style="flex:1">
-              <div class="kv"><span class="lab">NEUTRON FLUX %FP</span><span class="dig big" data-bind="powerPct">75.0</span></div>
-              <div class="kv"><span class="lab">THERMAL POWER MWt</span><span class="dig big" data-bind="powerMWt">2,400</span></div>
-              <div class="kv"><span class="lab">REACTIVITY pcm</span><span class="dig big" data-bind="rhoTotal">0</span></div>
-              <div class="brow" style="margin-top:5px"><button data-act="rod-auto" class="rodAutoBtn">AUTO: OFF</button><button data-act="az5" class="azBtnB" style="background:#a0271c;color:#fff;font-weight:700">AZ-5</button></div>
-              <div class="kv" style="margin-top:5px"><span class="lab">ROD POS %</span><span class="dig"><span data-bind="rodPct">60.0</span></span></div>
-              <div class="brow"><button data-act="rod-out">PULL</button><button data-act="rod-hold">HOLD</button><button data-act="rod-in">INSERT</button></div>
-              <div class="kv"><span class="lab">ORM RODS</span><span class="dig" data-bind="orm">38</span></div>
-              <div class="kv"><span class="lab">GRP A POS %</span><span class="dig" data-bind="rodPct">60.0</span></div>
-              <div class="kv"><span class="lab">GRP B POS %</span><span class="dig" data-bind="rodPct">60.0</span></div>
-              <div class="kv"><span class="lab">CPS RODS</span><span class="dig">211</span></div>
-            </div>
-          </div>
-        </div></div>
-        <div style="display:flex;gap:8px;flex:1;min-height:0">
-          <div class="win" style="flex:1"><div class="wt"><span>LOOP 1 — RECIRCULATION PUMPS</span><span>□</span></div><div class="wb" id="pumpsB1"></div></div>
-          <div class="win" style="flex:1"><div class="wt"><span>LOOP 2 — RECIRCULATION PUMPS</span><span>□</span></div><div class="wb" id="pumpsB2"></div></div>
-          <div class="win" style="flex:1"><div class="wt"><span>FEEDWATER PUMPS</span><span>□</span></div><div class="wb">
-            <div class="kv"><span class="lab">FEED kg/s</span><span class="dig" data-bind="feedKgs">892</span></div>
-            <div class="kv"><span class="lab">CTRL VALVE %</span><span class="dig" data-bind="feedPct">78</span></div>
-            <div class="brow"><button data-act="feed-auto" class="feedAutoBtn on">AUTO</button><button data-act="feed-man" class="feedManBtn">MAN</button></div>
-            <div class="brow" style="margin-top:4px"><button data-act="feed-minus">－</button><button data-act="feed-plus">＋</button></div>
-            <div class="kv" style="margin-top:4px"><span class="lab">ECC</span><button data-act="ecc-toggle" id="eccBtnB">IN</button></div>
-            <div class="kv"><span class="lab">AUTO SCRAM</span><button data-act="scram-toggle" id="scramBtnB">EN</button></div>
-          </div></div>
-        </div>
-      </div>
-      <div class="col">
-        <div class="win" style="flex:none"><div class="wt"><span>TURBINE CONTROL</span><span>□</span></div><div class="wb">
-          <div class="kv"><span class="lab">GOV VALVE %</span><span class="dig" data-bind="tvPct">100</span></div>
-          <div class="kv"><span class="lab">GEN MW</span><span class="dig" data-bind="elecMW">751</span></div>
-          <div class="kv"><span class="lab">FREQ Hz</span><span class="dig">50.00</span></div>
-          <div class="kv"><span class="lab">SPEED rpm</span><span class="dig">3,000</span></div>
-          <div class="kv"><span class="lab">STEAM kg/s</span><span class="dig" data-bind="steamKgs">892</span></div>
-          <div class="brow" style="margin-top:4px"><button data-act="tv-minus">VALVE －</button><button data-act="tv-plus">VALVE ＋</button></div>
-          <div class="brow" style="margin-top:4px"><button data-act="tg-trip">TRIP</button><button data-act="tg-reset" class="tgResetBtn">RESET</button><button data-act="msiv-close">MSIV CLOSE</button><button data-act="msiv-open">MSIV OPEN</button></div>
-        </div></div>
-        <div class="win" style="flex:none"><div class="wt"><span>ELECTRICAL</span><span>□</span></div><div class="wb">
-          <div class="kv"><span class="lab">GEN kV</span><span class="dig">15.75</span></div>
-          <div class="kv"><span class="lab">GRID</span><span class="dig">SYNC</span></div>
-          <div class="kv"><span class="lab">DEMAND MWe</span><span class="dig" data-bind="demand">750</span></div>
-          <div class="brow"><button data-act="demand-500">500</button><button data-act="demand-750" class="demBtn on">750</button><button data-act="demand-1000">1000</button></div>
-        </div></div>
-        <div class="win" style="flex:1"><div class="wt"><span>ALARMS</span><span>□</span></div><div class="wb">
-          <div class="tiles" id="tilesB" style="grid-template-columns:repeat(3,1fr)"></div>
-          <div class="kv" style="margin-top:6px"><span class="lab num" data-bind="time">00:00:00</span><span class="lab" id="almSummaryB">NO ALARMS</span></div>
-          <div class="brow" style="margin-top:4px"><button data-act="ack">ACK</button><button data-act="az-reset" class="azResetBtn" disabled>RETURN</button></div>
-        </div></div>
-      </div>
-    </div></section>
-
     <!-- ================= DIAGRAM ================= -->
     <section class="view" id="view-diagram"><div id="dgWrap">
       <svg id="dgSvg" viewBox="0 0 1248 690" preserveAspectRatio="none">
@@ -286,33 +201,6 @@
       </div>
     </div></section>
 
-    <section class="view" id="aux-b"><div style="display:flex;gap:8px;height:100%">
-      <div class="win" style="flex:1.3"><div class="wt"><span>REACTOR — SKALA</span><span>□</span></div><div class="wb">
-        <div class="kv"><span class="lab">NEUTRON FLUX %FP</span><span class="dig big" data-bind="powerPct">75.0</span></div>
-        <div class="kv"><span class="lab">PERIOD sec</span><span class="dig big" data-bind="period">∞</span></div>
-        <div class="kv"><span class="lab">FUEL TEMP °C</span><span class="dig" data-bind="fuelT">612</span></div>
-        <div class="kv"><span class="lab">CORE INLET °C</span><span class="dig">270</span></div>
-        <div class="kv"><span class="lab">CORE OUTLET °C</span><span class="dig" data-bind="coolOut">284</span></div>
-        <div class="kv"><span class="lab">XENON-135 %</span><span class="dig" data-bind="xePct">84</span></div>
-        <div class="kv"><span class="lab">IODINE-135 %</span><span class="dig" data-bind="iodinePct">95</span></div>
-        <div class="kv"><span class="lab">VOID %</span><span class="dig" data-bind="voidPct">31</span></div>
-        <div class="kv"><span class="lab">ORM RODS</span><span class="dig" data-bind="orm">38</span></div>
-        <div class="kv"><span class="lab">AUTO RODS</span><span class="dig">12</span></div>
-        <div class="kv"><span class="lab">MANUAL RODS</span><span class="dig">115</span></div>
-        <div class="kv"><span class="lab">EMERG RODS</span><span class="dig">24</span></div>
-        <div class="kv"><span class="lab">LOCAL EMERG</span><span class="dig">24</span></div>
-        <div class="kv"><span class="lab">SHORTENED</span><span class="dig">24</span></div>
-        <div class="kv"><span class="lab">TOTAL CPS</span><span class="dig">211</span></div>
-      </div></div>
-      <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-height:0">
-        <div class="win"><div class="wt"><span>REACTIVITY — pcm</span><span>□</span></div><div class="wb"><div id="rgListB"></div>
-          <div class="kv" style="border-top:1px solid var(--line)"><span class="lab" style="font-weight:700">TOTAL</span><span class="dig" data-bind="rhoTotal">0</span></div></div></div>
-        <div class="win" style="flex:1"><div class="wt"><span>EVENT LOG</span><span>□</span></div><div class="wb">
-          <div id="eventLogB" class="num" style="font-size:11px;line-height:1.7;background:#060606;color:#cfd8c2;padding:6px;height:calc(100% - 6px);overflow:hidden"></div>
-        </div></div>
-      </div>
-    </div></section>
-
     <!-- ================= SETTINGS ================= -->
     <div id="settings">
       <h2>設定 <button id="setClose" style="float:right;padding:0 10px">×</button></h2>
@@ -320,10 +208,6 @@
       <div class="styRow plantRow">
         <button data-plant="rbmk" class="on">RBMK</button><button data-plant="pwr">PWR</button><button data-plant="bwr">BWR</button>
         <button data-plant="steam">汽力</button><button data-plant="gtcc">GTCC</button><button data-plant="hydro">水力</button>
-      </div>
-      <div class="secT">盤面スタイル</div>
-      <div class="styRow">
-        <button data-style-btn="c">C 操作盤</button><button data-style-btn="b">B 原作</button>
       </div>
       <div class="secT">表示言語</div>
       <div class="styRow">

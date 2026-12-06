@@ -30,7 +30,7 @@
         { id: 'low_power_test', tag: 'IC-02', ja: '低出力・Xe蓄積', en: 'Low Power / Xe', out: '62 MWe', stJa: '6.3%', stEn: '6.3%' },
         { id: 'cold_shutdown', tag: 'IC-03', ja: '冷態停止 (起動前)', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
-      skins: ['c', 'b'],
+      skins: ['c'],
       features: { diagram: true, trouble: true, multi: true }
     },
     {
@@ -163,7 +163,7 @@
       cfgTrouble: 'トラブル', trbOff: 'なし', trbRand: 'ランダム', trbScen: 'シナリオ',
       cfgDiff: '難易度', diff1: 'Lv.1 小', diff2: 'Lv.2 中', diff3: 'Lv.3 大',
       trbScenNote: '※ 訓練シナリオ: 10分後に主循環ポンプ1台トリップ / 25分後にポンプ性能劣化',
-      cfgSkin: '盤面スタイル', skinC: 'C 操作盤', skinB: 'B 原作',
+      
       cfgScale: '初期倍率', scStop: '停止',
       btnGo: 'この条件で運転開始', btnDia: '系統図から開始',
       mpTitle: 'マルチプレイロビー', mpTarget: '対象号機',
@@ -201,7 +201,7 @@
       cfgTrouble: 'TROUBLE', trbOff: 'OFF', trbRand: 'RANDOM', trbScen: 'SCENARIO',
       cfgDiff: 'LEVEL', diff1: 'Lv.1 LOW', diff2: 'Lv.2 MID', diff3: 'Lv.3 HIGH',
       trbScenNote: 'Scenario: +10 min MCP Trip / +25 min MCP Degradation',
-      cfgSkin: 'PANEL STYLE', skinC: 'C PANEL', skinB: 'B ORIG',
+      
       cfgScale: 'INIT RATE', scStop: 'PAUSE',
       btnGo: 'START SIMULATION', btnDia: 'OPEN DIAGRAM',
       mpTitle: 'MULTIPLAYER LOBBY', mpTarget: 'TARGET UNIT',
@@ -359,8 +359,6 @@
     if (l0 === 'en' || l0 === 'ja') initLang = l0;
     var p0 = localStorage.getItem('pps-last-plant');
     if (p0 && PLANTS.some(function (x) { return x.id === p0; })) initPlant = p0;
-    var s0 = localStorage.getItem('pps-unified-style');
-    if (s0 && s0.length === 1 && 'cb'.indexOf(s0) >= 0) initSkin = s0;
     savedSess = JSON.parse(sessionStorage.getItem(SESS_KEY) || 'null');
   } catch (e) {}
 
@@ -372,7 +370,7 @@
 
   var initPlantIc = (savedSess && savedSess.plantIc && typeof savedSess.plantIc === 'object') ? Object.assign({}, savedSess.plantIc) : {};
   var initScale = (savedSess && [0, 1, 5, 20].indexOf(Number(savedSess.scale)) >= 0) ? Number(savedSess.scale) : 5;
-  var initRbmkSkin = (savedSess && typeof savedSess.rbmkSkin === 'string' && savedSess.rbmkSkin.length === 1 && 'cb'.indexOf(savedSess.rbmkSkin) >= 0) ? savedSess.rbmkSkin : initSkin;
+  var initRbmkSkin = 'c';
   var initRbmkTrouble = (savedSess && ['off', 'random', 'scenario'].indexOf(savedSess.rbmkTrouble) >= 0) ? savedSess.rbmkTrouble : 'off';
   var initRbmkTroubleDiff = (savedSess && [1, 2, 3].indexOf(Number(savedSess.rbmkTroubleDiff)) >= 0) ? Number(savedSess.rbmkTroubleDiff) : 2;
 
@@ -438,7 +436,6 @@
     var qs = new URLSearchParams();
     qs.set('ic', ic.id);
     qs.set('scale', String(state.scale));
-    if (p.id === 'rbmk') qs.set('style', state.rbmkSkin);
     if (startInDiagram) qs.set('view', 'diagram');
     if (p.id === 'rbmk' && state.mode === 'multi') qs.set('mp', '1');
     if (trb !== 'off') {
@@ -525,7 +522,7 @@
     var p = getPlant();
     // A09: 切替先の号機に保存済みの有効な IC を復元（未設定なら IC-01 = 0）
     state.icIdx = validIcIdx(id, state.plantIc[id]);
-    // A15: state.rbmkSkin は上書きしない（PWR等を挟んでも RBMK の B を保持）
+    // A15: state.rbmkSkin は上書きしない
     if (!p.features.multi) state.mode = 'solo';
     try { localStorage.setItem('pps-last-plant', p.id); } catch (e) {}
     persistMenuSession();
@@ -596,10 +593,6 @@
                 '</div></div>'
               : (trb === 'scenario' ? '<div class="cfg-note">' + esc(t.trbScenNote) + '</div>' : '')) +
             (p.features.multi ? '' : '<div class="cfg-note">' + esc(t.mpRbmOnly) + '</div>') +
-            '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgSkin) + '</span><div class="cfg-g">' +
-              '<button type="button" class="btn' + (skin === 'c' ? ' on' : '') + '" data-skin="c" data-fkey="skin:c" aria-pressed="' + (skin === 'c' ? 'true' : 'false') + '">' + esc(t.skinC) + '</button>' +
-              '<button type="button" class="btn' + (skin === 'b' ? ' on' : '') + '" data-skin="b" data-fkey="skin:b" aria-pressed="' + (skin === 'b' ? 'true' : 'false') + '"' + (p.skins.indexOf('b') >= 0 ? '' : ' disabled') + '>' + esc(t.skinB) + '</button>' +
-            '</div></div>' +
             '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgScale) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgScale) + '">' +
               [0, 1, 5, 20].map(function (sc) {
                 var on = state.scale === sc;
@@ -659,18 +652,6 @@
         }
       });
     });
-    st.querySelectorAll('[data-skin]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        if (!b.disabled) {
-          if (state.plantId === 'rbmk') {
-            state.rbmkSkin = b.dataset.skin;
-            try { localStorage.setItem('pps-unified-style', state.rbmkSkin); } catch (e) {}
-            persistMenuSession();
-          }
-          render('skin:' + b.dataset.skin);
-        }
-      });
-    });
     st.querySelectorAll('[data-scale]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.scale = +b.dataset.scale;
@@ -687,7 +668,6 @@
         state.rbmkSkin = 'c';
         state.rbmkTrouble = 'off';
         state.rbmkTroubleDiff = 2;
-        try { localStorage.setItem('pps-unified-style', 'c'); } catch (e) {}
       }
       persistMenuSession();
       render('resetCfg');
@@ -707,7 +687,7 @@
     var trbStr = trb === 'random'
       ? (' / ' + t.cfgTrouble + ': ' + t.trbRand + ' ' + t['diff' + state.rbmkTroubleDiff])
       : (trb === 'scenario' ? (' / ' + t.cfgTrouble + ': ' + t.trbScen) : '');
-    $('#footText').textContent = p.tag + ' ' + pTitle(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + trbStr + ' / ' + skin.toUpperCase() + ' / ' + (state.scale === 0 ? t.scStop : '×' + state.scale);
+    $('#footText').textContent = p.tag + ' ' + pTitle(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + trbStr + ' / ' + (state.scale === 0 ? t.scStop : '×' + state.scale);
   }
 
   function selectManualPlant(id, focusKey) {

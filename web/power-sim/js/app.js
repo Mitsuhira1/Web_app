@@ -18,9 +18,7 @@ try{
   h.split('&').forEach(function(p){var kv=p.split('=');if(kv[0])params[kv[0]]=kv[1]});
 }catch(e){}
 try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
-var style='c'; try{style=localStorage.getItem('pps-unified-style')||'c'}catch(e){}
-if('cb'.indexOf(style)<0||style.length!==1)style='c';
-if(params.style&&'cb'.indexOf(params.style)>=0)style=params.style;
+var style='c';
 var view=params.view||'main'; if(['main','diagram','aux'].indexOf(view)<0)view='main';
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'rated';
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1])}
@@ -50,7 +48,7 @@ syncPumps(); sim.setGridDemandMW(demandMW);
 // C alarm tiles
 var TILEDEF=[['ORM_LOW','ORM 低'],['POWER_HIGH','出力 高'],['PRESS_HIGH','圧力 高'],['LEVEL_LOW','水位 低低'],['FLOW_LOW','流量 低'],['FUEL_TEMP_HIGH','温度 高'],['XE_HIGH','Xe 蓄積'],['AZ5','AZ-5 作動'],['TG_TRIP','TG 停止'],['PUMP_LOW','ポンプ 停止'],['CORE_DAMAGE','炉心 損傷'],['VOID_HIGH','ボイド 高']];
 function tileHTML(){return TILEDEF.map(function(d){return '<div class="tile" data-tile="'+d[0]+'">'+d[1]+'</div>'}).join('')}
-$('#tilesC').innerHTML=tileHTML(); $('#tilesB').innerHTML=tileHTML();
+$('#tilesC').innerHTML=tileHTML();
 // C strips
 var STRIPS=[['21-03','熱出力',0,3200,function(s){return s.thermalMW},'MWt',2640],['21-05','電気出力',0,1200,function(s){return s.electricMW},'MWe',1000],['23-11','分離器圧力',0,10,function(s){return s.drumPressureMPa},'MPa',7.6],['23-14','分離器水位',-150,150,function(s){return s.drumLevelIndicated*100},'mm',120],['25-02','循環流量',0,130,function(s){return s.flowFrac*100},'%',null],['27-08','燃料温度',0,1400,function(s){return s.fuelTempC},'℃',1150]];
 $('#stripsC').innerHTML=STRIPS.map(function(st,i){
@@ -67,14 +65,11 @@ $('#selsynC').innerHTML=dialSVG('syNeedleA','A群','34-61')+dialSVG('syNeedleB',
 // pumps rows
 function pumpRowC(i){return '<div class="prow"><span class="pn">P-'+(i+1)+'</span><span class="lamp" data-lamp="'+i+'"></span><button data-pump="'+i+'" data-pumact="on">起動</button><button data-pump="'+i+'" data-pumact="off">停止</button></div>'}
 $('#pumpsC').innerHTML=[0,1,2,3,4,5,6,7].map(pumpRowC).join('');
-function pumpRowB(i,loop){return '<div style="margin-bottom:3px"><div class="kv"><span class="lab">MCP-'+(i+1)+' LOOP '+loop+'</span><span class="lamp" data-lamp="'+i+'"></span></div><div class="kv"><span class="lab">FLOW %</span><span class="dig" data-pumpflow="'+i+'">14</span></div><div class="brow"><button data-pump="'+i+'" data-pumact="on">START</button><button data-pump="'+i+'" data-pumact="off">STOP</button><button data-pump="'+i+'" data-pumact="on">DISCH</button><button data-pump="'+i+'" data-pumact="off">SUCT</button></div></div>'}
-$('#pumpsB1').innerHTML=[0,1,2,3].map(function(i){return pumpRowB(i,1)}).join('');
-$('#pumpsB2').innerHTML=[4,5,6,7].map(function(i){return pumpRowB(i,2)}).join('');
 // E tag list
 // reactivity lists
 var RGDEF=[['ROD-501','rodPcm'],['XE-402','xenonPcm'],['QI-404','voidPcm'],['TI-301','fuelTempPcm'],['AZ5-TIP','graphiteTipPcm']];
 function rgHTML(){return RGDEF.map(function(r){return '<div class="kv"><span class="lab num">'+r[0]+'</span><span class="dig" data-rg="'+r[1]+'">0</span></div>'}).join('')}
-$('#rgListC').innerHTML=rgHTML(); $('#rgListB').innerHTML=rgHTML();
+$('#rgListC').innerHTML=rgHTML();
 
 // ---------- bindings ----------
 function periodEst(){if(hist.length<3)return '∞';var a=hist[Math.max(0,hist.length-8)],b=hist[hist.length-1];var dt=b.t-a.t;if(dt<=0||a.power<=0.001)return '∞';var r=(b.power-a.power)/dt/a.power;if(Math.abs(r)<0.0004)return '∞';var T=1/r;return sgn(T)+' s'}
@@ -122,8 +117,7 @@ function drawCore(cv,s){
 function drawTrend(cv,series){
   var ctx=cv.getContext('2d');var W=cv.clientWidth*2,H=cv.clientHeight*2;if(cv.width!==W&&W>0){cv.width=W;cv.height=H}
   ctx.clearRect(0,0,W,H);ctx.lineWidth=2;
-  var dark=document.body.dataset.style==='b';
-  ctx.strokeStyle=dark?'#3a4438':'#c6c2ae';ctx.lineWidth=1;
+  ctx.strokeStyle='#c6c2ae';ctx.lineWidth=1;
   for(var i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke()}
   if(hist.length<2)return;
   var t1=hist[hist.length-1].t,t0=t1-Math.max(60,(t1-hist[0].t));
@@ -143,7 +137,6 @@ function render(){
   // E tags
   // lamps & pump buttons
   $$('[data-lamp]').forEach(function(el){var on=pumps[+el.dataset.lamp];el.className='lamp '+(on?'gn':'')});
-  $$('[data-pumpflow]').forEach(function(el){setTxt(el,pumps[+el.dataset.pumpflow]?fmt(s.flowFrac*16.7):'0')});
   // selsyn needles: rod insertion 0..1 -> cm 0..700 -> angle -120..120
   var ang=-120+s.rodInsertion*240;
   ['syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){var n=document.getElementById(id);if(n)n.setAttribute('transform','rotate('+ang+' 50 50)')});
@@ -164,8 +157,6 @@ function render(){
       : almHTML;
     if(tb._h!==nextH){tb._h=nextH;tb.innerHTML=nextH}
   });
-  var ev=$('#eventLogB'); if(ev){var evH=sim.events.slice(-9).map(function(e){return BINDS.time({t:e.t})+'  '+e.type}).join('<br>')||'―';if(ev._h!==evH){ev._h=evH;ev.innerHTML=evH}}
-  var sb=$('#almSummaryB'); if(sb)setTxt(sb,als.length?als.map(function(a){return a.id}).join(' / '):'NO ALARMS');
   var ast=$('#almStripTxt'); var astH=als.length?als.map(function(a){return '<span class="a1">'+(a.tag||a.id)+'</span>'}).join('　'):'NO ALARM'; if(ast._h!==astH){ast._h=astH;ast.innerHTML=astH}
   setTxt($('#modeVal'),s.damaged?'CORE DAMAGE':(s.azActive?'AZ-5 ACT':(s.icId==='cold_shutdown'&&s.thermalFrac<0.01&&s.drumPressureMPa<0.5?'COLD SD':(s.turbineTripped?'STARTUP':'POWER OP'))));
   // button states
@@ -178,7 +169,7 @@ function render(){
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c')drawTrend($('#trendC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'}]);
   if(view==='aux'&&style==='c')drawTrend($('#trendAuxC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'},{get:function(p){return p.xe},max:2.2,color:'#4a7d3a'}]);
-  var now=performance.now(); if(now-lastCoreDraw>600){lastCoreDraw=now;var c1=$('#coreMapC');if(c1&&view==='main'&&style==='c')drawCore(c1,s);var c2=$('#coreMapB');if(c2&&view==='main'&&style==='b')drawCore(c2,s)}
+  var now=performance.now(); if(now-lastCoreDraw>600){lastCoreDraw=now;var c1=$('#coreMapC');if(c1&&view==='main'&&style==='c')drawCore(c1,s)}
 }
 
 // ---------- actions ----------
@@ -215,7 +206,7 @@ function doAct(act,el){
     case 'scram-toggle': scramEn=!scramEn; el.textContent=scramEn?'EN':'DIS'; break;
   }
   var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
-  $$('.rodAutoBtn').forEach(function(b){b.textContent=rodAuto?(b.closest('#main-b')?'AUTO: ON':'AUTO'):'AUTO: OFF'; b.classList.toggle('on',rodAuto)});
+  $$('.rodAutoBtn').forEach(function(b){b.textContent=rodAuto?'AUTO':'AUTO: OFF'; b.classList.toggle('on',rodAuto)});
   $$('.feedAutoBtn').forEach(function(b){b.classList.toggle('on',sim.feedAuto)}); $$('.feedManBtn').forEach(function(b){b.classList.toggle('on',!sim.feedAuto)});
   $$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});
   var ra=$('#rodAutoBtnC'),rm=$('#rodManBtnC'); if(ra){ra.classList.toggle('on',rodAuto);rm.classList.toggle('on',!rodAuto)}
@@ -232,7 +223,6 @@ document.addEventListener('click',function(e){
   var vb=t.closest('#tabs [data-view]'); if(vb){setView(vb.dataset.view);return}
   var sc=t.closest('[data-scale]'); if(sc){timeScale=parseFloat(sc.dataset.scale);$$('[data-scale]').forEach(function(b){b.classList.toggle('sel',b===sc)});syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'scale',value:timeScale});return}
   var eq=t.closest('[data-eq]'); if(eq){openFP(eq.dataset.eq,eq.dataset.eqLabel||'',eq);return}
-  var sb2=t.closest('[data-style-btn]'); if(sb2){setStyle(sb2.dataset.styleBtn);return}
   var ic=t.closest('[data-ic]'); if(ic){currentIc=ic.dataset.ic;sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);hist=[];almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
 });
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});
@@ -317,8 +307,7 @@ document.addEventListener('keydown',function(ev){
 });
 
 // ---------- view / style ----------
-var STYLEMETA={c:{title:'БЩУ-4\u00A0 RBMK-1000',sub:'11-01',main:'主盤面',diagram:'系統図',aux:'記録・警報'},
-  b:{title:'RBMK-1000\u00A0 UNIT 4',sub:'SIM',main:'OVERVIEW',diagram:'SCHEMATIC',aux:'REACTOR'}};
+var STYLEMETA={c:{title:'БЩУ-4\u00A0 RBMK-1000',sub:'11-01',main:'主盤面',diagram:'系統図',aux:'記録・警報'}};
 function applyView(){
   if(view!=='diagram')closeFP(false);
   $$('.view').forEach(function(v){v.classList.remove('act')});
@@ -339,10 +328,8 @@ function applyView(){
 function setView(v){view=v;applyView()}
 function setStyle(s2){
   style=s2; document.body.dataset.style=s2;
-  try{localStorage.setItem('pps-unified-style',s2)}catch(e){}
   var m=STYLEMETA[s2]; $('#hdrTitle').innerHTML=m.title; $('#hdrSub').textContent=m.sub;
   $('#tabMain').textContent=m.main; $('#tabDiagram').textContent=m.diagram; $('#tabAux').textContent=m.aux;
-  $$('[data-style-btn]').forEach(function(b){b.classList.toggle('sel',b.dataset.styleBtn===s2)});
   applyView();
 }
 setStyle(style); setView(view);
@@ -372,7 +359,6 @@ requestAnimationFrame(loop);
 var mpAckedBy={}, mpGuest=false, mpFakeSim=null;
 function mpSyncToggleLabels(){
   var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
-  var eb=$('#eccBtnB'); if(eb)eb.textContent=eccIn?'IN':'OUT';
   var sb2=$('#scramBtnB'); if(sb2)sb2.textContent=scramEn?'EN':'DIS';
   var cv=$('#azCoverBtn'); if(cv)cv.textContent=coverOpen?'カバー 閉':'カバー 開';
   $$('.feedAutoBtn').forEach(function(b){b.classList.toggle('on',sim.feedAuto)}); $$('.feedManBtn').forEach(function(b){b.classList.toggle('on',!sim.feedAuto)});
