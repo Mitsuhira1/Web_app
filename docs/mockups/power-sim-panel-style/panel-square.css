@@ -1,14 +1,20 @@
-/* 運転盤 × 四角い押ボタン: 並べ方(大きさはほぼ今のまま) */
-#main-c .pbw .np{padding:0 4px}
-#main-c .pbw{gap:1px}
-#main-c .pbw .kf{height:21px;box-sizing:border-box;padding:2px}
-#main-c .pbw .lp{width:8px;height:8px;margin:0}
-#main-c #azBtnC .kf,#main-c #azCoverBtn .kf,#main-c #azResetBtnC .kf{height:32px}
-#main-c .brow,#main-c .pttl{align-items:flex-end !important}
-#main-c .prow .pbw .np,#main-c .eccrow .pbw .np{padding:0 2px}
-#main-c #azBtnC{--key:#ea2a20}
+/* 運転盤 × 四角い照光式押しボタン: 大きさと並び方。
+ * ボタンと状態の窓は全部同じ高さ(24px)。行は中央でそろえる。間は広めにあける。 */
+#main-c .pbw .kf{height:24px}
+#main-c .pbw .np{padding:0 5px}
+#main-c .prow .pbw .np,#main-c .eccrow .pbw .np{padding:0 4px}
+#main-c .brow,#main-c .pttl,#main-c .prow,#main-c .eccrow{align-items:center !important}
+#main-c .brow{gap:6px !important}
+#main-c .pttl .pbw{margin-left:5px}
+#main-c .prow{gap:6px}
+#main-c .eccrow{gap:6px}
+/* AZ-5(警報の下): 大きめ */
+#main-c .azbox .brow{justify-content:center;gap:12px !important}
+#main-c #azBtnC{--key:#ff4a3a}
+#main-c #azBtnC .kf,#main-c #azCoverBtn .kf,#main-c #azResetBtnC .kf{height:34px}
 #main-c #azBtnC .np{font-size:15px}
-/* 表示(状態の窓)は盤に埋め込む: 出っ張りも枠の台も無く、内側に影 */
-#main-c .stat{background:#0d0e0d !important;border:1px solid #000 !important;border-radius:0 !important;
-  box-shadow:inset 0 2px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.16) !important}
-#main-c .stat::before{inset:2px !important;border-radius:0 !important;box-shadow:inset 0 1px 4px rgba(0,0,0,.55) !important}
+/* 表示(状態の窓)は押せない: 枠の台も出っ張りも無く、盤に埋め込んだ乳白の窓(警報窓と同じ作り) */
+#main-c .stat{height:24px;box-sizing:border-box;line-height:22px;padding:0 !important;background:#0c0d0c !important;border:1px solid #000 !important;border-radius:0 !important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14) !important}
+#main-c .stat::before{inset:1px !important;border-radius:0 !important;background:#a2a39b;box-shadow:inset 0 0 6px rgba(0,0,0,.3) !important}
+#main-c .stat:not(.on){color:#2b2d2b !important}

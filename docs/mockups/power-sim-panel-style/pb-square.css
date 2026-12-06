@@ -1,22 +1,22 @@
-/* 四角い押しボタン(照光式押しボタンの形): 黒い枠(.kf)に、色の付いた四角いキャップ(.np)。字はキャップに彫ってある(黒い字)。
- * キャップの色: 白(ふつう)・赤(停止・AZ-5)・橙(カバー)・黄(確認)・緑(起動・運転開始)・青(予備)。
- * キャップは光らない(動いている/選んでいるかは、上の表示ランプで見る: lamp.css)。
+/* 四角い照光式押しボタン: 黒い枠(.kf)に、色の付いた四角いキャップ(.np)。字はキャップに書いてある(黒い字)。
+ * キャップの色: 白(ふつう)・赤(停止・AZ-5)・橙(カバー)・黄(確認)・緑(起動・運転開始)。
+ * 消えている時はくすんだ色。動いている/選んでいる時(.on)はキャップが中から光る。
  * 枠は盤から少し出っ張っていて下に影が落ちる。押すとキャップが沈んで少し暗くなる。 */
-.pbw{--key:#f3f2ec;
-  display:inline-flex !important;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;
+.pbw{--key:#fff8e2;
+  display:inline-flex !important;align-items:stretch;justify-content:center;
   background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;
   height:auto !important;filter:none !important;transform:none !important}
 .pbw::before,.pbw::after{display:none !important}
-.pbw .kf{align-self:stretch;display:flex;padding:3px;background:linear-gradient(180deg,#2a2b29,#0b0c0b);border:1px solid #000;border-radius:2px;
-  box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.12)}
-.pbw .np{flex:1;display:flex;align-items:center;justify-content:center;padding:0 6px;border-radius:1px;
-  background:radial-gradient(120% 140% at 50% 45%,color-mix(in srgb,var(--key) 80%,#fff) 0%,var(--key) 55%,color-mix(in srgb,var(--key) 78%,#000) 100%);
-  color:#111 !important;white-space:nowrap;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 0 0 0 2px rgba(0,0,0,.18),inset 0 -2px 3px rgba(0,0,0,.18)}
-.pbw:active:not(:disabled) .np,.pbw.is-pressed .np{filter:brightness(.85);transform:translateY(1px);box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
-.pbw:disabled .np{color:rgba(17,17,17,.4) !important;filter:saturate(.4) brightness(.8)}
-.pbw[data-lens="gn"]{--key:#34c43c}
-.pbw[data-lens="rd"]{--key:#ea2a20}
-.pbw[data-lens="ye"]{--key:#f2d31c}
-.pbw[data-lens="am"]{--key:#f38b1b}
-.pbw[data-lens="bl"]{--key:#3d80d2}
+.pbw .kf{flex:1;display:flex;padding:3px;box-sizing:border-box;background:linear-gradient(180deg,#2a2b29,#0b0c0b);border:1px solid #000;border-radius:2px;
+  box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12)}
+.pbw .np{flex:1;display:flex;align-items:center;justify-content:center;padding:0 6px;border-radius:1px;color:#111 !important;white-space:nowrap;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)}
+.pbw.on .np{background:radial-gradient(120% 150% at 50% 45%,color-mix(in srgb,var(--key) 35%,#fff) 0%,var(--key) 60%,color-mix(in srgb,var(--key) 82%,#000) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)}
+.pbw:active:not(:disabled) .np,.pbw.is-pressed .np{filter:brightness(.88);transform:translateY(1px)}
+.pbw:disabled .np{color:rgba(17,17,17,.4) !important}
+.pbw[data-lens="gn"]{--key:#4fe055}
+.pbw[data-lens="rd"]{--key:#ff4a3a}
+.pbw[data-lens="ye"]{--key:#ffe02a}
+.pbw[data-lens="am"]{--key:#ff9a2a}

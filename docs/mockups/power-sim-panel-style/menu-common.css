@@ -15,5 +15,3 @@
   background:radial-gradient(circle at 40% 35%,#8a8c80 0 12%,#4d5048 50%,#25271f 100%) !important;box-shadow:0 0 0 1.5px #0d0e0d,0 0 0 2.5px #8b8d85,inset 0 0 2px rgba(0,0,0,.6) !important}
 .item.sel .it-led,.ictbl .ic-radio:checked{background:radial-gradient(circle at 45% 40%,#fff 0 18%,#a9ff95 50%,#4f9a45 100%) !important;
   box-shadow:0 0 0 1.5px #0d0e0d,0 0 0 2.5px #8b8d85,0 0 6px 2px #5cff4a !important}
-/* メニューの選ぶボタンの表示ランプは緑(号機の札・初期条件のランプと同じ) */
-.pbw.htab,.pbw.hbtn,.pbw.btn{--lpOff:#2f4a30;--lpOn:#a9ff95;--lpGlow:#5cff4a}

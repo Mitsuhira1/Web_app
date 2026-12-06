@@ -1,15 +1,18 @@
-/* メニュー × 四角い押ボタン: 並べ方(大きさは今のまま。伸ばさない) */
+/* メニュー × 四角い照光式押しボタン: 大きさと並び方(伸ばさない。行ごとに高さをそろえる)。選んでいる物はボタンが光る */
 .htab,.hbtn,.btn,.btn-man,.btn-rst,.btn-go,.btn-dg{flex:none !important}
-.htab .kf,.hbtn .kf{height:28px;box-sizing:border-box}
-#hdr .pbw .lp{width:8px;height:8px}
-.btn .kf{height:30px;box-sizing:border-box}.btn{min-width:64px}
-.cfg-r{align-items:flex-end}.cfg-k{padding-bottom:7px}.cfg-list{gap:4px}
-.btn-rst .kf{height:26px;box-sizing:border-box}
-.btn-man{--key:#f2d31c}.btn-man .kf{height:32px;box-sizing:border-box}
-.cfg-g{gap:7px}
-.launch-bar{display:flex !important;justify-content:flex-end;gap:12px}
-.btn-go .kf,.btn-dg .kf{height:54px;box-sizing:border-box}
-.btn-go{--key:#34c43c;min-width:230px}
+#hdr .pbw .kf{height:30px}
+.htabs,.hlang{gap:6px;align-items:center}
+.btn .kf{height:30px}
+.btn{min-width:68px}
+.cfg-list{gap:9px}
+.cfg-r{align-items:center}
+.cfg-g{gap:8px;align-items:center}
+.btn-rst .kf{height:24px}
+.btn-man{--key:#ffe02a}
+.btn-man .kf{height:30px}
+.launch-bar{display:flex !important;justify-content:flex-end;gap:12px;align-items:center}
+.btn-go .kf,.btn-dg .kf{height:52px}
+.btn-go{--key:#4fe055;min-width:230px}
 .btn-go .np{font-size:15.5px;letter-spacing:.06em}
 .btn-dg{min-width:150px}
 .btn-go .go-led{display:none}
