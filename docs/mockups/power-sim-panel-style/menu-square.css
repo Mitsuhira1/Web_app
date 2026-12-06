@@ -5,11 +5,11 @@
 .btn .kf{height:30px;box-sizing:border-box}.btn{min-width:64px}
 .cfg-r{align-items:flex-end}.cfg-k{padding-bottom:7px}.cfg-list{gap:4px}
 .btn-rst .kf{height:26px;box-sizing:border-box}
-.btn-man{--key:#f0dc84;--side:#857a45}.btn-man .kf{height:32px;box-sizing:border-box}
+.btn-man{--key:#f2d31c}.btn-man .kf{height:32px;box-sizing:border-box}
 .cfg-g{gap:7px}
 .launch-bar{display:flex !important;justify-content:flex-end;gap:12px}
 .btn-go .kf,.btn-dg .kf{height:54px;box-sizing:border-box}
-.btn-go{--key:#3f9a55;--side:#163f22;min-width:230px}
-.btn-go .np{color:#f3fbef !important;font-size:15.5px;letter-spacing:.06em}
+.btn-go{--key:#34c43c;min-width:230px}
+.btn-go .np{font-size:15.5px;letter-spacing:.06em}
 .btn-dg{min-width:150px}
 .btn-go .go-led{display:none}

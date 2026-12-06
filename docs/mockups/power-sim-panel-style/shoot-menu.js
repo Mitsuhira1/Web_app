@@ -1,10 +1,10 @@
-// メニュー画面の見本(丸い押ボタン・四角い押ボタン)を、本物の index.html に当てて撮る。
+// メニュー画面の見本(四角い押しボタン + 上の表示ランプ)を、本物の index.html に当てて撮る。
 //   (web/ で) python3 -m http.server 8411  を動かしてから  node docs/mockups/power-sim-panel-style/shoot-menu.js
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const D = __dirname;
 const rd = f => fs.readFileSync(path.join(D, f), 'utf8');
-const PROPS = { now: [], round: ['menu-common.css', 'pb-round.css', 'lamp.css', 'menu-round.css'], square: ['menu-common.css', 'pb-square.css', 'lamp.css', 'menu-square.css'] };
+const PROPS = { now: [], square: ['menu-common.css', 'pb-square.css', 'lamp.css', 'menu-square.css'] };
 (async () => {
   const b = await chromium.launch();
   for (const [id, files] of Object.entries(PROPS)) {

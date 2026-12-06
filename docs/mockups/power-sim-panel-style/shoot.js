@@ -1,4 +1,4 @@
-// 主盤面の見た目の案(丸い押ボタン・四角い押ボタン)を、本物の rbmk.html に当てて撮る。
+// 主盤面の見た目の案(四角い押しボタン + 上の表示ランプ)を、本物の rbmk.html に当てて撮る。
 //   (web/ で) python3 -m http.server 8411  を動かしてから  node docs/mockups/power-sim-panel-style/shoot.js
 // 状態: P-1 故障・P-6 停止(警報は確認済み)・P-7 始動中・ディーゼル始動中・TG 停止と AZ-5(確認前)
 const { chromium } = require('playwright');
@@ -7,7 +7,7 @@ const D = __dirname;
 const css = f => fs.readFileSync(path.join(D, f), 'utf8');
 // 上に表示ランプを付けるボタン(状態のある物)
 const LAMPSEL = '[data-pumact],[data-act^="eccs-start"],[data-act^="eccs-stop"],[data-act="tg-trip"],[data-act^="msiv"],#azBtnC,#azCoverBtn,[data-act="ack"],[data-act="buzzer"],#rodAutoBtnC,#rodManBtnC,#feedAutoBtnC,#feedManBtnC,.demBtn,.grpBtn,[data-act^="eccs-v"],[data-act="tcorr-toggle"]';
-const PROPS = { now: [], round: ['common.css', 'pb-round.css', 'lamp.css', 'panel-round.css'], square: ['common.css', 'pb-square.css', 'lamp.css', 'panel-square.css'] };
+const PROPS = { now: [], square: ['common.css', 'pb-square.css', 'lamp.css', 'panel-square.css'] };
 (async () => {
   const b = await chromium.launch();
   for (const [id, files] of Object.entries(PROPS)) {
