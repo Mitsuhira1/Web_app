@@ -1,0 +1,17 @@
+/* メニュー × 四角い押ボタン: 並べ方(大きさは今のまま。伸ばさない) */
+.htab,.hbtn,.btn,.btn-man,.btn-rst,.btn-go,.btn-dg{flex:none !important}
+.htab,.hbtn{height:36px}
+.btn{height:32px;min-width:64px}
+.btn-rst{height:26px}
+.btn-man{--key:#f0dc84;--side:#857a45;height:32px}
+.cfg-g{gap:7px}
+.launch-bar{display:flex !important;justify-content:flex-end;gap:12px}
+.btn-go,.btn-dg{height:54px}
+.btn-go{--key:#3f9a55;--side:#163f22;min-width:230px}
+.btn-go .np{color:#f3fbef !important;font-size:15.5px;letter-spacing:.06em}
+.btn-dg{min-width:150px}
+.btn-go .go-led{display:none}
+/* 号機の札・初期条件の行: 左に小さな四角い押ボタン */
+.it-led,.ictbl .ic-radio{appearance:none;width:16px !important;height:16px !important;margin:0 3px 0 1px;flex:none;border:1px solid #000 !important;border-radius:2px !important;
+  background:linear-gradient(180deg,#fff,#ecebe3 45%,#d0cfc7) !important;box-shadow:0 2px 0 #7d7f78,0 3px 2px rgba(0,0,0,.5) !important;transform:translateY(-1px)}
+.item.sel .it-led,.ictbl .ic-radio:checked{background:radial-gradient(circle,#fff 0 15%,#9bf28a 60%,#5aa64d) !important;box-shadow:0 2px 0 #3e6b36,0 0 6px #9bf28a !important}

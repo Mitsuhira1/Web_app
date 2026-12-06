@@ -1,0 +1,21 @@
+/* 運転盤 × 丸い押ボタン: 並べ方 */
+#main-c .brow,#main-c .pttl{align-items:flex-end !important}
+#main-c .brow{gap:9px}
+#main-c .pbw{--d:20px}
+#main-c .pbw .np{font-size:10px;line-height:11px}
+/* 機器ごとの組(名札 → 状態の窓 → ボタン 2 つ) */
+#main-c #pumpsC{grid-template-columns:repeat(8,1fr);gap:4px}
+#main-c .prow,#main-c .eccrow{display:inline-grid !important;grid-template-columns:1fr 1fr;gap:3px 0;margin:0;justify-items:center;align-items:end}
+#main-c .prow .pn,#main-c .eccrow .pn{grid-column:1/-1;justify-self:stretch;width:auto !important;text-align:center;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;
+  border-radius:2px;font-size:10.5px !important;line-height:14px;padding:0 2px}
+#main-c .prow .stat,#main-c .eccrow .stat{grid-column:1/-1;justify-self:stretch;width:auto !important}
+#main-c .prow .pbw .np,#main-c .eccrow .pbw .np{padding:0 2px;font-size:9.5px}
+#main-c .prow .pbw{--d:19px}
+#main-c .eccrow{width:86px;vertical-align:top;margin:0 5px 0 0}
+#main-c .eccrow .dig{grid-column:1/-1;justify-self:stretch;min-width:0 !important;margin:0 !important}
+#main-c .eccrow:last-child{grid-template-columns:1fr 1fr 1fr;width:104px;margin-right:0}
+/* AZ-5: 大きな赤いきのこ形。名札は黄色 */
+#main-c #azBtnC{--d:38px;--cap:#c4231a;--side:#4f0c06}
+#main-c #azBtnC .np{background:linear-gradient(180deg,#f6d84f,#d9b52a);font-size:12px;line-height:13px;padding:0 10px}
+#main-c #azCoverBtn,#main-c #azResetBtnC{--d:24px}
+#main-c .azbox .brow{gap:22px;align-items:flex-end !important}

@@ -1,11 +1,11 @@
-// 主盤面の見た目の案(A・B・C)を、本物の rbmk.html に当てて撮る。
+// 主盤面の見た目の案(丸い押ボタン・四角い押ボタン)を、本物の rbmk.html に当てて撮る。
 //   (web/ で) python3 -m http.server 8411  を動かしてから  node docs/mockups/power-sim-panel-style/shoot.js
 // 状態: P-1 故障・P-6 停止(警報は確認済み)・P-7 始動中・ディーゼル始動中・TG 停止と AZ-5(確認前)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const D = __dirname;
 const css = f => fs.readFileSync(path.join(D, f), 'utf8');
-const PROPS = { now: [], a: ['common.css', 'a.css'], b: ['common.css', 'a.css', 'b.css'], c: ['common.css', 'c.css'] };
+const PROPS = { now: [], round: ['common.css', 'pb-round.css', 'panel-round.css'], square: ['common.css', 'pb-square.css', 'panel-square.css'] };
 (async () => {
   const b = await chromium.launch();
   for (const [id, files] of Object.entries(PROPS)) {
@@ -25,7 +25,7 @@ const PROPS = { now: [], a: ['common.css', 'a.css'], b: ['common.css', 'a.css', 
     await p.click('[data-scale="0"]');           // 止めて撮る
     await p.waitForTimeout(200);
     for (const f of files) await p.addStyleTag({ content: css(f) });
-    if (id === 'b') await p.evaluate(fs.readFileSync(path.join(D, 'b.js'), 'utf8'));
+    if (id !== 'now') await p.evaluate("window.__PBSEL='#main-c button';" + fs.readFileSync(path.join(D, 'pb.js'), 'utf8'));
     // 警報窓の文字を 2 行に(「出力 高」→「出力」「高」)
     if (id !== 'now') await p.evaluate(() => document.querySelectorAll('#main-c .tile').forEach(t => { t.textContent = t.textContent.replace(' ', '\n'); }));
     await p.evaluate(() => document.body.classList.add('mock-shot'));

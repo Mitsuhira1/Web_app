@@ -1,0 +1,23 @@
+/* メニュー × 丸い押ボタン: 並べ方 */
+#hdr .pbw .np{font-size:10.5px}
+#hdr .pbw{--d:20px}
+.htabs{gap:10px}.hlang{gap:10px}
+.cfg-list{gap:3px}
+.cfg-g{gap:12px;flex:none}
+.cfg-r{align-items:flex-end}
+.cfg-k{padding-bottom:6px}
+.pbw .np{font-size:11px;line-height:13px}
+.btn-man{--cap:#d8b11a;--side:#5a4706}
+.btn-rst{--d:18px}
+.btn-rst .np{font-size:10px}
+.launch-bar{display:flex !important;justify-content:flex-end;gap:30px;align-items:flex-end;padding:4px 12px 2px 0}
+.btn-go,.btn-dg{--d:36px}
+.btn-go .np,.btn-dg .np{font-size:13px;line-height:16px;padding:1px 8px}
+.btn-go{--cap:#24843a;--side:#0d3a17}
+.btn-go .go-led{display:none}
+/* 号機の札・初期条件の行も押せる物 → 左に丸い押ボタン(選んでいると光る) */
+.it-led,.ictbl .ic-radio{appearance:none;position:relative;width:18px !important;height:18px !important;border:0 !important;border-radius:50% !important;margin:0 3px 0 1px;flex:none;
+  background:linear-gradient(150deg,#fbfbf7 0%,#b9bbb5 35%,#6e706b 70%,#2d2e2b 100%) !important;box-shadow:0 0 0 1px #121311,0 2px 3px rgba(0,0,0,.5) !important}
+.it-led::after,.ictbl .ic-radio::after{content:"";position:absolute;left:15%;right:15%;top:11%;bottom:19%;border-radius:50%;
+  background:radial-gradient(circle at 38% 30%,#77786f 0 14%,#2b2c2a 52%,#121311 100%);box-shadow:0 2px 0 #0b0c0b}
+.item.sel .it-led::after,.ictbl .ic-radio:checked::after{background:radial-gradient(circle at 42% 36%,#fff 0 16%,#c8ffb6 50%,#5f9f55 100%);box-shadow:0 2px 0 #0b0c0b,0 0 5px 1px #7dff6a}

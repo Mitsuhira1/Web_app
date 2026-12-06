@@ -1,10 +1,10 @@
-// メニュー画面の見本(A・B・C)を、本物の index.html に当てて撮る。
+// メニュー画面の見本(丸い押ボタン・四角い押ボタン)を、本物の index.html に当てて撮る。
 //   (web/ で) python3 -m http.server 8411  を動かしてから  node docs/mockups/power-sim-panel-style/shoot-menu.js
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const D = __dirname;
 const rd = f => fs.readFileSync(path.join(D, f), 'utf8');
-const PROPS = { now: [], a: ['menu-common.css', 'menu-a.css'], b: ['menu-common.css', 'menu-a.css', 'menu-b.css'], c: ['menu-common.css', 'menu-c.css'] };
+const PROPS = { now: [], round: ['menu-common.css', 'pb-round.css', 'menu-round.css'], square: ['menu-common.css', 'pb-square.css', 'menu-square.css'] };
 (async () => {
   const b = await chromium.launch();
   for (const [id, files] of Object.entries(PROPS)) {
@@ -13,7 +13,7 @@ const PROPS = { now: [], a: ['menu-common.css', 'menu-a.css'], b: ['menu-common.
     await p.goto('http://localhost:8411/power-sim/index.html', { waitUntil: 'networkidle' });
     await p.waitForTimeout(600);
     for (const f of files) await p.addStyleTag({ content: rd(f) });
-    if (id === 'b') await p.evaluate(rd('menu-b.js'));
+    if (id !== 'now') await p.evaluate("window.__PBSEL='.htab,.hbtn,.btn,.btn-man,.btn-rst,.btn-go,.btn-dg';" + rd('pb.js'));
     await p.evaluate(() => document.body.classList.add('mock-shot'));
     await p.mouse.move(5, 795);
     await p.waitForTimeout(300);
