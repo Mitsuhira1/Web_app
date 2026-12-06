@@ -14,6 +14,7 @@ var B=window.RbmkBOP||{GRID_N:20,B_LIMIT:22,REPAIR_LIST:[],EQUIP:{},F:5800};
 var N=B.GRID_N, F=B.F;
 
 var sel=-1;          // 選んだ燃料チャンネル(cells の番号)
+var selRep=null;     // 現場報告で選んだ行(報告の id)。選んでいない時は、まだ手を付けていない一番新しい報告が相手
 var onAct=null;
 var prevN=null, nRate=0, curPumps=null;
 
@@ -24,6 +25,10 @@ function build(){
     return '<div class="vrow fw"><span class="pn">ПЭН-'+i+'</span><span>'+vbtn('fw-in-open-'+i,'fw'+i+'inO','開')+vbtn('fw-in-close-'+i,'fw'+i+'inC','閉')+'</span><span>'+vbtn('fw-out-open-'+i,'fw'+i+'outO','開')+vbtn('fw-out-close-'+i,'fw'+i+'outC','閉')+'</span><span><i class="lamp" data-l="fw'+i+'"></i><button data-act="fw-start-'+i+'">起動</button><button data-act="fw-stop-'+i+'">停止</button></span><span class="dig"><span data-v="fw'+i+'f">0</span> <span class="unit">t/h</span></span></div>'}).join('');
   var mc=$('#mcpRows'); if(mc)mc.innerHTML=[1,2,3,4,5,6,7,8].map(function(i){
     return '<div class="vrow mc"><span class="pn">P-'+i+'</span><span>'+vbtn('mcp-in-open-'+i,'mcp'+i+'inO','開')+vbtn('mcp-in-close-'+i,'mcp'+i+'inC','閉')+'</span><span>'+vbtn('mcp-out-open-'+i,'mcp'+i+'outO','開')+vbtn('mcp-out-close-'+i,'mcp'+i+'outC','閉')+'</span><span class="dig"><span data-v="mcp'+i+'f">0</span> <span class="unit">m³/h</span></span></div>'}).join('');
+  var rbd=$('#repBody'); if(rbd)rbd.addEventListener('click',function(ev){
+    var tr=ev.target.closest&&ev.target.closest('tr[data-rep]'); if(!tr)return;
+    selRep=+tr.dataset.rep; rbd._h=null; if(lastS&&lastBs)paint(lastS,lastBs);
+  });
   var rl=$('#repList'); if(rl)rl.innerHTML=B.REPAIR_LIST.map(function(id){return '<button data-act="repair-'+id+'" data-dis="rep_'+id+'">'+B.EQUIP[id]+'</button>'}).join('');
   var tp=$('#trendPick'); if(tp)tp.innerHTML=TRENDS.map(function(t){return '<label><input type="checkbox" data-trend="'+t.k+'"'+(trendOn[t.k]?' checked':'')+'><i style="background:'+t.color+'"></i>'+t.label+'</label>'}).join('');
   var sv=$('#syncSvg'); if(sv){
@@ -180,13 +185,21 @@ function paint(s,bs){
   $$('[data-dis]').forEach(function(el){var d=!!vm.D[el.dataset.dis];if(el.disabled!==d)el.disabled=d});
   var cb=$('#rzmConnect'); if(cb){var a='rzm-connect-'+Math.max(sel,0);if(cb.dataset.act!==a)cb.dataset.act=a}
   var nd=$('#syncNeedle'); if(nd){var ph=bs.tb.brk?0:bs.tb.phase;nd.setAttribute('transform','rotate('+ph.toFixed(1)+' 50 50)')}
-  // 現場報告
+  // 現場報告: 行は報告の一覧(表示)。「自分で直す」「業者に頼む」は表の上にいつもある 2 つのボタンで、選んだ行(選んでいなければ一番新しい未対応の報告)に効く。
+  // 押すとボタンが出てくる・消えることはない(2026-12-06 ユーザーの指示)。相手が無い時は押せない
   var rb=$('#repBody'); if(rb){
+    var tgt=null;
+    bs.reports.forEach(function(r){if(r.st==='new'&&r.id===selRep)tgt=r});
+    if(!tgt)bs.reports.forEach(function(r){if(r.st==='new'&&!tgt)tgt=r});
     var h=bs.reports.length?bs.reports.map(function(r){
-      var st=r.st==='new'?r.what:(r.st==='fixing'?'修理中':'直した');
-      var last=r.st==='new'?'<button data-act="fix-self-'+r.id+'">自分で直す</button> <button data-act="fix-con-'+r.id+'">業者に頼む</button>':(r.st==='fixing'?'<span class="num">'+tm(r.left)+'</span>':'');
-      return '<tr'+(r.st==='new'?' class="unack"':'')+'><td class="num">'+tm(r.t)+'</td><td>'+r.name+'</td><td>'+st+'</td><td>'+last+'</td></tr>'}).join(''):'<tr><td colspan="4">―</td></tr>';
+      var st=r.st==='new'?r.what:(r.st==='fixing'?'<span>修理中</span> <span class="num">'+tm(r.left)+'</span>':'直した');
+      return '<tr data-rep="'+r.id+'" class="'+(r.st==='new'?'unack':'')+(tgt&&r===tgt?' sel':'')+'"><td class="num">'+tm(r.t)+'</td><td>'+r.name+'</td><td>'+st+'</td></tr>'}).join(''):'<tr><td colspan="3">―</td></tr>';
     if(rb._h!==h){rb._h=h;rb.innerHTML=h}
+    [['#repSelf','fix-self-'],['#repCon','fix-con-']].forEach(function(x){
+      var b=$(x[0]); if(!b)return;
+      var a=x[1]+(tgt?tgt.id:0); if(b.dataset.act!==a)b.dataset.act=a;
+      if(b.disabled!==!tgt)b.disabled=!tgt;
+    });
   }
 }
 function render(s,bs,view,pumps){

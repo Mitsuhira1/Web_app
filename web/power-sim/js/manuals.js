@@ -39,13 +39,13 @@
           ['制御棒 (自動/手動・全棒/A群/B群・引抜/挿入/保持)', '「手動」で引抜/挿入して出力・周期を調整。「自動」にすると現在の設定出力付近を維持します。'],
           ['給水 (自動/手動・＋/－)', '通常は「自動」で気水分離器水位（LIC）を 0 mm 付近に維持します。'],
           ['タービン発電機 (TG 停止/復帰・主蒸気弁 開/閉・弁 ＋/－・負荷設定)', '蒸気圧力 7.0 MPa 前後を見ながらタービン弁と負荷設定（500/750/1000 MWe）を調整します。'],
-          ['系統図タブ (設備詳細パネル)', 'DS-1〜4（共通値）・R-401・MCP-1〜8・TG-1・GEN-1・FWP-1・ECCS-601 をクリックして個別確認・操作できます。'],
+          ['系統図タブ (設備の値の窓)', 'DS-1〜4（共通値）・R-401・MCP-1〜8・TG-1・GEN-1・FWP-1・ECCS-601 の名札を押すと、右下の窓にその設備の値が出ます。操作は主盤面などのタブで行います。'],
           ['主循環ポンプ 弁 (給水・復水タブ)', 'ポンプは出口弁を閉めてから起動し、回り始めたら出口弁を開けます。出口弁を開けたまま起動すると止まり、閉めたまま回し続けると壊れます。入口弁を閉めて回すとすぐ壊れます。給水ポンプも同じです。'],
           ['給水・復水 (給水・復水タブ)', '復水貯蔵タンク → ホットウェル → 復水ポンプ → 脱気器 → 給水ポンプ → 気水分離器の順に水が流れます。分離器の水位は 1 要素（水位だけ）か 3 要素（水位＋蒸気・給水流量）で調整し、低い出力では起動弁、出力を上げたら主弁を使います。'],
           ['炉心・燃料 (炉心・燃料タブ)', '燃料は運転中に減ります（燃焼度）。格子のチャンネルを押すか測定子を運んで選び、燃料交換機で「接続 → 抜取 → 装荷 → 離脱」と交換します。燃焼度の高い燃料を替えると反応度が戻ります。出力設定・熱出力補正・自動 SCRAM・停止時冷却・炉ドレンもここです。'],
           ['タービン・復水器 (タービン・復水器タブ)', '潤滑油・制御油・ドレン・グランド蒸気・ターニング・循環水・真空ポンプで準備し、昇速制御で止める所（750/1500/2250/3000 rpm）と上げる速さを選んで回します。同期検定器の針が真上付近の時に遮断器を投入します。復水器の真空と主蒸気ダンプもここです。'],
           ['ECCS (主盤面)', '電動ポンプ 2 台とディーゼルで水を分離器に入れます。注入弁は自動にしておくと水位が大きく下がった時に開きます。熱い炉に入れると燃料チャンネルが壊れることがあります。'],
-          ['記録・保守 (記録・保守タブ)', '記録計の値を選べます。現場報告の故障は「自分で直す」（安いが時間がかかり、失敗もある）か「業者に頼む」（高いが速い）で直します。収支・HEPA フィルタもここです。'],
+          ['記録・保守 (記録・保守タブ)', '記録計の値を選べます。現場報告の故障は、報告の行を押して選び（選ばなければ一番新しい報告）、表の上の「自分で直す」（安いが時間がかかり、失敗もある）か「業者に頼む」（高いが速い）で直します。収支・HEPA フィルタもここです。'],
           ['保存・読込 (上の帯)', '5 つの枠とファイルに運転の状態を保存・読込できます。'],
           ['AZ-5 (カバー開 → AZ-5 → 復帰)', '緊急停止（全制御棒急速挿入）。誤操作防止のためカバーを開けてから押します。']
         ],
@@ -102,7 +102,7 @@
           ['Control Rods (AUTO/MAN, ALL/A/B, WITHDRAW/INSERT/HOLD)', 'Use MAN to withdraw/insert rods while monitoring reactor period T.'],
           ['Feedwater (AUTO/MAN, +/-)', 'Keep in AUTO to hold drum separator water level near 0 mm.'],
           ['Turbine Generator (TG STOP/RESET, MSV, VLV +/-, LOAD)', 'Coordinate turbine valve and dispatch setpoint (500/750/1000 MWe) at ~7.0 MPa.'],
-          ['System Diagram Faceplates', 'Click DS-1..4 (shared values), R-401, MCP-1..8, TG-1, GEN-1, FWP-1, ECCS-601 for live telemetry and controls.'],
+          ['System Diagram Readout', 'Click DS-1..4 (shared values), R-401, MCP-1..8, TG-1, GEN-1, FWP-1, ECCS-601 to show its live values in the window at the lower right. Operate from the Main Panel and other tabs.'],
           ['MCP Valves (FEED / CONDENSATE tab)', 'Start a pump with its outlet valve closed, then open the outlet. Starting with the outlet open trips it; running against a closed outlet breaks it; running with the inlet closed breaks it at once. Feed pumps work the same way.'],
           ['Feed / Condensate (FEED / CONDENSATE tab)', 'Water flows: condensate storage → hotwell → condensate pumps → deaerator → feed pumps → separators. Separator level runs in 1-element (level only) or 3-element (level + steam/feed flow); use the startup valve at low power and the main valve above it.'],
           ['Core / Fuel (CORE / FUEL tab)', 'Fuel burns while running. Pick a channel on the grid (click it or drag the probe) and use the refueling machine: CONNECT → EXTRACT → LOAD FUEL → DETACH. Power setpoint, thermal correction, auto scram, shutdown cooling and reactor drain are here too.'],
@@ -143,7 +143,7 @@
           'Because void reactivity is positive, dropping flow or pulling rods aggressively at low power / high Xe can trigger a runaway excursion.',
           'Keep ORM ≥ 15 rods at all times to avoid a positive scram spike.',
           'Select Trouble mode (RANDOM / SCENARIO) and difficulty in the Menu Launch Settings before starting to practice precursor faults (no trouble UI appears on the control panel).',
-          'Equipment occasionally fails during operation and the field reports it (about once per 2 hours of sim time). Choose FIX MYSELF or HIRE CONTRACTOR on the RECORDS / MAINT screen. Fuel burnup and failures can be turned off in Settings (gear).'
+          'Equipment occasionally fails during operation and the field reports it (about once per 2 hours of sim time). On the RECORDS / MAINT screen, click a report row (or leave it to take the newest) and press FIX MYSELF or HIRE CONTRACTOR above the table. Fuel burnup and failures can be turned off in Settings (gear).'
         ]
       }
     },

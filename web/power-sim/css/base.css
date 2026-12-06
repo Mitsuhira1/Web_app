@@ -99,8 +99,11 @@ table.alm tr.unack td{background:#e5b7b0}
 button.dgEq{cursor:pointer}
 button.dgEq:hover{border-color:var(--dg-line)}
 .dgVal{position:absolute;transform:translate(-50%,0);background:var(--dg-chip);color:var(--dg-line);border:1px solid var(--dg-line);font-size:11px;padding:0 5px;white-space:nowrap}
-#fpPanel{position:absolute;top:10px;right:10px;width:252px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);display:none;z-index:5}
-#fpPanel.act{display:block}
+/* 系統図の値の窓: 右下にいつも出しておく(開け閉めしない・ボタンを置かない)。押した設備の名札が光る */
+#fpPanel{position:absolute;right:10px;bottom:10px;width:252px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);z-index:5}
+#fpPanel .kv{min-height:20px}
+#fpPanel .dig:empty{visibility:hidden}
+button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 #fpPanel .fh{background:var(--tag);color:#fff;font-weight:700;font-size:12px;padding:3px 8px;display:flex;justify-content:space-between}
 #fpPanel .fb{padding:7px 8px}
 #fpPanel .brow{margin-top:5px}
@@ -166,6 +169,12 @@ button.dgEq:hover{border-color:var(--dg-line)}
 .tpick label{display:flex;align-items:center;gap:4px;cursor:pointer}
 .tpick i{display:inline-block;width:12px;height:4px}
 .replist{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+/* 現場報告: 表の高さを決めておき(多い時は中だけ送る)、下の「修理・交換」のボタンが動かないようにする。行を押すと選べる */
+.repwrap{height:184px;overflow-y:auto}
+#repBody tr[data-rep]{cursor:pointer}
+#repBody tr.sel td{box-shadow:inset 0 2px 0 #14161a,inset 0 -2px 0 #14161a}
+#repBody tr.sel td:first-child{box-shadow:inset 2px 2px 0 #14161a,inset 0 -2px 0 #14161a}
+#repBody tr.sel td:last-child{box-shadow:inset -2px 2px 0 #14161a,inset 0 -2px 0 #14161a}
 .replist button{padding:5px 4px}
 .modal{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:30}
 .modal.act{display:flex}

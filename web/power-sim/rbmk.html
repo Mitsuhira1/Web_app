@@ -382,7 +382,7 @@
       <span class="dgVal num" style="left:13.6%;top:72%">FI-210 <span data-bind="feedKgs">892</span> kg/s</span>
       <button class="dgEq" style="left:7.2%;top:21%" data-eq="eccs">ECCS-601</button>
       <span class="dgVal num" style="left:10%;top:90%">ORM <span data-bind="orm">19.4</span></span>
-      <div id="fpPanel" role="dialog" aria-modal="true" aria-labelledby="fpTitle" tabindex="-1"><div class="fh"><span id="fpTitle">FP</span><button id="fpClose" aria-label="設備詳細を閉じる" style="padding:0 8px">×</button></div><div class="fb" id="fpBody"></div></div>
+      <div id="fpPanel" role="region" aria-labelledby="fpTitle"><div class="fh"><span id="fpTitle"></span></div><div class="fb" id="fpBody"><div class="kv"><span class="lab" id="fpKey0"></span><span class="dig" id="fpVal0"></span></div><div class="kv"><span class="lab" id="fpKey1"></span><span class="dig" id="fpVal1"></span></div><div class="kv"><span class="lab" id="fpKey2"></span><span class="dig" id="fpVal2"></span></div><div class="kv"><span class="lab" id="fpKey3"></span><span class="dig" id="fpVal3"></span></div></div></div>
     </div></section>
 
     <!-- ================= 記録・保守 ================= -->
@@ -396,8 +396,8 @@
       </div>
       <div class="col">
         <div class="panel" style="flex:1;min-height:0;overflow:hidden">
-          <div class="pttl">現場報告 <span class="tagplate">61-01</span></div>
-          <table class="alm"><thead><tr><th>時刻</th><th>機器</th><th>状態</th><th></th></tr></thead><tbody id="repBody"></tbody></table>
+          <div class="pttl">現場報告 <span class="tagplate">61-01</span><button id="repSelf" style="margin-left:auto" data-act="fix-self-0" disabled>自分で直す</button><button id="repCon" data-act="fix-con-0" disabled>業者に頼む</button></div>
+          <div class="repwrap"><table class="alm"><thead><tr><th>時刻</th><th>機器</th><th>状態</th></tr></thead><tbody id="repBody"></tbody></table></div>
           <div class="pttl" style="margin-top:12px">修理・交換 <span class="tagplate">61-11</span></div>
           <div class="replist" id="repList"></div>
         </div>
