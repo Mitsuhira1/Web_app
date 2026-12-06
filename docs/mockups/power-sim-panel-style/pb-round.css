@@ -1,7 +1,7 @@
 /* 丸い押ボタン(写真の方式): 上に白い名札、下に金属の輪に入った丸いボタン。
  * ボタンは盤から出っ張っている(輪の影・ボタンの側面の厚みが見える)。押すと沈む。
- * 照光式: 動いている/選んでいる時はボタンが中から光る。 */
-.pbw{--cap:#2b2c2a;--side:#0b0c0b;--capLit:#c8ffb6;--glow:#7dff6a;--d:22px;
+ * ボタンは光らない(動いている/選んでいるかは、上の表示ランプで見る: lamp.css)。 */
+.pbw{--cap:#2b2c2a;--side:#0b0c0b;--d:22px;
   display:inline-flex !important;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;
   background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;
   width:auto !important;min-width:0 !important;height:auto !important;filter:none !important;transform:none !important}
@@ -16,12 +16,10 @@
 .pbw .pb::after{content:"";position:absolute;left:15%;right:15%;top:11%;bottom:19%;border-radius:50%;
   background:radial-gradient(circle at 38% 30%,color-mix(in srgb,var(--cap) 45%,#fff) 0 14%,var(--cap) 52%,color-mix(in srgb,var(--cap) 65%,#000) 100%);
   box-shadow:0 2px 0 var(--side),0 3px 2px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.35)}
-.pbw.on .pb::after{background:radial-gradient(circle at 42% 36%,#fff 0 16%,var(--capLit) 50%,color-mix(in srgb,var(--capLit) 70%,var(--side)) 100%);
-  box-shadow:0 2px 0 var(--side),0 0 6px 1px var(--glow),inset 0 1px 1px rgba(255,255,255,.6)}
 .pbw:active:not(:disabled) .pb::after,.pbw.is-pressed .pb::after{top:16%;bottom:14%;box-shadow:0 0 0 var(--side),0 1px 1px rgba(0,0,0,.5)}
 .pbw:disabled .np{color:rgba(17,17,17,.4) !important}
 .pbw:disabled .pb{opacity:.55}
-.pbw[data-lens="gn"]{--cap:#24843a;--side:#0d3a17;--capLit:#b7ff9f;--glow:#6aff5a}
-.pbw[data-lens="rd"]{--cap:#c0291c;--side:#4f0c06;--capLit:#ffb3a3;--glow:#ff5a3c}
-.pbw[data-lens="ye"]{--cap:#d8b11a;--side:#5a4706;--capLit:#fff2a0;--glow:#ffe34a}
-.pbw[data-lens="am"]{--cap:#d2761c;--side:#5a2c05;--capLit:#ffd08a;--glow:#ffa53a}
+.pbw[data-lens="gn"]{--cap:#24843a;--side:#0d3a17}
+.pbw[data-lens="rd"]{--cap:#c0291c;--side:#4f0c06}
+.pbw[data-lens="ye"]{--cap:#d8b11a;--side:#5a4706}
+.pbw[data-lens="am"]{--cap:#d2761c;--side:#5a2c05}

@@ -5,7 +5,9 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const D = __dirname;
 const css = f => fs.readFileSync(path.join(D, f), 'utf8');
-const PROPS = { now: [], round: ['common.css', 'pb-round.css', 'panel-round.css'], square: ['common.css', 'pb-square.css', 'panel-square.css'] };
+// 上に表示ランプを付けるボタン(状態のある物)
+const LAMPSEL = '[data-pumact],[data-act^="eccs-start"],[data-act^="eccs-stop"],[data-act="tg-trip"],[data-act^="msiv"],#azBtnC,#azCoverBtn,[data-act="ack"],[data-act="buzzer"],#rodAutoBtnC,#rodManBtnC,#feedAutoBtnC,#feedManBtnC,.demBtn,.grpBtn,[data-act^="eccs-v"],[data-act="tcorr-toggle"]';
+const PROPS = { now: [], round: ['common.css', 'pb-round.css', 'lamp.css', 'panel-round.css'], square: ['common.css', 'pb-square.css', 'lamp.css', 'panel-square.css'] };
 (async () => {
   const b = await chromium.launch();
   for (const [id, files] of Object.entries(PROPS)) {
@@ -25,7 +27,7 @@ const PROPS = { now: [], round: ['common.css', 'pb-round.css', 'panel-round.css'
     await p.click('[data-scale="0"]');           // 止めて撮る
     await p.waitForTimeout(200);
     for (const f of files) await p.addStyleTag({ content: css(f) });
-    if (id !== 'now') await p.evaluate("window.__PBSEL='#main-c button';" + fs.readFileSync(path.join(D, 'pb.js'), 'utf8'));
+    if (id !== 'now') await p.evaluate(`window.__PBSEL='#main-c button';window.__LAMPSEL=${JSON.stringify(LAMPSEL)};window.__PBMODE='${id}';` + fs.readFileSync(path.join(D, 'pb.js'), 'utf8') + fs.readFileSync(path.join(D, 'layout.js'), 'utf8'));
     // 警報窓の文字を 2 行に(「出力 高」→「出力」「高」)
     if (id !== 'now') await p.evaluate(() => document.querySelectorAll('#main-c .tile').forEach(t => { t.textContent = t.textContent.replace(' ', '\n'); }));
     await p.evaluate(() => document.body.classList.add('mock-shot'));

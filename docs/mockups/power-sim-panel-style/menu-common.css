@@ -8,6 +8,11 @@
 .mf{border-radius:0 !important;border:1px solid #121311 !important;width:17px;height:16px;padding:0 !important;display:inline-flex;align-items:center;justify-content:center;
   background:#a9aba3 !important;color:#55574f !important;box-shadow:inset 0 0 3px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.7)}
 .mf.on{background:radial-gradient(circle at 50% 45%,#c3f7b3 40%,#66d06f 100%) !important;color:#0f1a10 !important}
-.it-led{border:2px solid #121311 !important;width:12px !important;height:12px !important;background:#7c7e78 !important;box-shadow:inset 0 0 2px rgba(0,0,0,.5) !important}
-.item.sel .it-led{background:radial-gradient(circle,#d6ffc8 30%,#58d468 100%) !important}
 .mock-shot *{transition:none !important}
+/* 号機の札・初期条件の行: 左の丸は表示ランプ(選んでいると点く)。札・行そのものを押して選ぶ */
+.it-led,.ictbl .ic-radio{appearance:none;width:11px !important;height:11px !important;border:0 !important;border-radius:50% !important;margin:0 4px 0 2px;flex:none;
+  background:radial-gradient(circle at 40% 35%,#8a8c80 0 12%,#4d5048 50%,#25271f 100%) !important;box-shadow:0 0 0 1.5px #0d0e0d,0 0 0 2.5px #8b8d85,inset 0 0 2px rgba(0,0,0,.6) !important}
+.item.sel .it-led,.ictbl .ic-radio:checked{background:radial-gradient(circle at 45% 40%,#fff 0 18%,#a9ff95 50%,#4f9a45 100%) !important;
+  box-shadow:0 0 0 1.5px #0d0e0d,0 0 0 2.5px #8b8d85,0 0 6px 2px #5cff4a !important}
+/* メニューの選ぶボタンの表示ランプは緑(号機の札・初期条件のランプと同じ) */
+.pbw.htab,.pbw.hbtn,.pbw.btn{--lpOff:#2f4a30;--lpOn:#a9ff95;--lpGlow:#5cff4a}

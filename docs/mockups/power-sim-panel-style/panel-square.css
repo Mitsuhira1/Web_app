@@ -1,9 +1,13 @@
 /* 運転盤 × 四角い押ボタン: 並べ方(大きさはほぼ今のまま) */
 #main-c .pbw .np{padding:0 4px}
+#main-c .pbw{gap:1px}
+#main-c .pbw .kf{height:21px;box-sizing:border-box;padding:2px 2px 4px}
+#main-c .pbw .lp{width:8px;height:8px;margin:0}
+#main-c #azBtnC .kf,#main-c #azCoverBtn .kf,#main-c #azResetBtnC .kf{height:32px}
+#main-c .brow,#main-c .pttl{align-items:flex-end !important}
 #main-c .prow .pbw .np,#main-c .eccrow .pbw .np{padding:0 2px}
-#main-c #azBtnC{--key:#e9372a;--side:#6a120b;--lit:#ff6b55}
+#main-c #azBtnC{--key:#e9372a;--side:#6a120b}
 #main-c #azBtnC .np{color:#fff !important;font-size:15px}
-#main-c #azBtnC.on .np{color:#2a0400 !important;text-shadow:none}
 /* 表示(状態の窓)は盤に埋め込む: 出っ張りも枠の台も無く、内側に影 */
 #main-c .stat{background:#0d0e0d !important;border:1px solid #000 !important;border-radius:0 !important;
   box-shadow:inset 0 2px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.16) !important}
