@@ -78,6 +78,8 @@ export const OLDMAID_SPEC = {
           myHand: me >= 0 && me < st.n ? st.hands[me].map(cardObj) : [],
           outOrder: st.outOrder,
           loser: st.loser,
+          // 終局後は、負けた人の残りの札を全員に見せる(見返しで、最後に引いた人と負けた人が違う時も残り札が分かるように)
+          loserHand: st.reason && st.loser >= 0 ? st.hands[st.loser].map(cardObj) : null,
           lastDraw: st.lastDraw,
           allowShuffle,
           // ジジ抜きの抜け札は終局後のみ公開

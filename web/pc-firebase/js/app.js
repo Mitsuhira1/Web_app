@@ -402,6 +402,7 @@ async function resume(s) {
   S.setup = { id: s.id, online: false }; pcfg = Object.assign(cfg(s.id), s.cfg || {});
   online = false; token++; passWait = false; sel = null; prevView = null; view = null; drawnView = null; resultShown = -1; mode = s.mode || 'cpu';
   passResume = mode === 'pass';
+  try { const sv = JSON.parse(localStorage.getItem('asobi-sel') || 'null'); selRestore = sv && sv.id === s.id ? sv : null; } catch (e) { selRestore = null; }
   h = await callW('restoreMatch', s.rec);
   if (h < 0) return toast({ w: 'お知らせ', t: '続きを読み込めませんでした' });
   const v0 = JSON.parse(await call('viewJson', h, 0));
@@ -426,7 +427,7 @@ async function enterPlay(resumed = false) {
 function leavePlay() {
   // やめる時の残り時間を、続きの記録に入れておく(QA TIME-01)
   try { const c = clockSave(); if (c) { store.fresh(); const l = store.get('saved', []), e = l.find((x) => x.id === cur.id); if (e && e.moves === c.moves) { e.clock = c; store.set('saved', l); } } sessionStorage.removeItem('asobi-clock'); } catch (e) {}
-  sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
+  sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; passAhead = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
 const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
   return `<button type="button" class="chatpop-back" data-chatclose aria-label="チャットを閉じる"></button>
@@ -545,8 +546,9 @@ async function refresh() {
     lastRecord = record;
   }
   let passNext = -1;
+  passAhead = false;
   // 秘密(手札・秘密の数・船の位置など)があるゲームは、前の人の手の動きを前の人の目で見せ終えてから交代の画面で覆い、その後で次の人の盤を作る(QA 2026-12-04: 交代の前に次の人の手札が見えていた・バトルシップの着弾が見えなかった)
-  if (mode === 'pass' && view.human && view.toMove >= 0 && (view.toMove !== mySeat || passResume) && PASS_GATE.has(cur.id)) passNext = view.toMove;
+  if (mode === 'pass' && view.human && view.toMove >= 0 && (view.toMove !== mySeat || passResume) && PASS_GATE.has(cur.id)) { passNext = view.toMove; passAhead = true; }
   else if (mode === 'pass' && view.human && view.toMove >= 0 && view.toMove !== mySeat) {
     const nextSeat = view.toMove;
     const nextView = JSON.parse(await call('viewJson', h, nextSeat));
@@ -706,6 +708,8 @@ function pickOverlap(t, e) {
 let passWait = false;
 // 続きから・読み込み直しの時は、だれの番でも、まず交代の幕を出す(QA PASS-01: 1 人目に戻す幕が読み込み直しで消え、受け取る前に手札が見えた)
 let passResume = false;
+// この盤を描いた後に交代の幕が出る(盤の側で、受け取る前に出す窓を待たせるのに使う。QA MJ-01 再発: 描いた後に passWait が立つので、先に出た「試合結果へ」が効かなかった)
+let passAhead = false;
 async function humanMove(m) {
   if (passWait) return;
   if (cut._soft) { const f = cut._soft; cut._soft = null; f(); }
@@ -756,6 +760,8 @@ function statusText() {
   if (b?.kind === 'battleship' && b.phase === 'place') return '';
   if (online && view.toMove >= 0 && isSeatAutoCpu(view.toMove)) return isMySeatAutoCpu() && view.toMove === view.mine ? 'CPUが操作中…（解除ボタンで戻れます）' : 'CPUが操作中…';
   if (online && view.remote) return `${view.seats[view.toMove].name} の番です`;
+  // スピード: 自分は出せず相手だけが出せる間は、台札を替えられない理由を出す(QA PC-SPD-02: 状態の欄が空のままだった)
+  if (b?.kind === 'speed' && b.me >= 0 && view.legal && !view.legal.length) return '出せる札がありません。相手が出せる間は、台札を替えられません';
   if (!view.human) return busy && !(b && b.kind === 'hitblow' && b.setting) ? `${seatName(view.toMove)} が考えています` : '';
   if (!b) return '';
   const extraStatus = window.TWELVE_STATUS?.(b);
@@ -769,6 +775,8 @@ function statusText() {
     case 'ludo': return b.die ? `${b.die}が出ました。動かす駒を選んでください` : 'サイコロを振ってください';
     case 'shogi': return b.check ? '王手です' : turnText();
     case 'chess': return b.check ? 'チェックされています' : turnText();
+    // スパイダーで山札も動かせる札も無い時(QA PC-SPI-03。カットインを切っていても分かるように)
+    case 'solitaire': return b.variant === 'spider' && view.legal && ![...view.legal].some((m) => Math.floor(m / 1000000) === b.me && m % 1000000 !== 1) ? '動かせる札がありません' : turnText();
     default: return turnText();
   }
 }
@@ -832,6 +840,8 @@ function api() {
       wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html;
       // 表になった札(.flipin)は、裏から表へ本当にめくる(前は表の札を裏返しのまま回していたので、字・マークが左右反対に見えた)
       wrap.querySelectorAll('.pc.flipin').forEach((e) => { e.classList.remove('flipin'); if (!S.set.reduce) flipCard(e, 420 * SPEED(), 'pc'); });
+      // キーボード・パッドで盤の部品を選んでいたら、描き直した盤でも同じ部品に枠を戻す(QA B2-KEY-01)
+      if (window.PADACT && window.PADACT.refocus) setTimeout(() => window.PADACT.refocus(), 0);
       wrap.onclick = (e) => { if (busy || cutOn() || dragJust || (online && isMySeatAutoCpu())) return; const t = e.target.closest('[data-sq],[data-roll],[data-spin],[data-off],[data-tok],[data-i],[data-col],[data-hand],[data-m],[data-z],[data-k],[data-e],[data-p],[data-pt],[data-d],[data-c],[data-a],[data-s],[data-t],[data-tgt],[data-card],[data-src],[data-dest],[data-draw],[data-lm],[data-guess],[data-bet],[data-pass],[data-pit],[data-die],[data-cat],[data-seat],[data-bscell],[data-bsship],[data-bkpiece],[data-qdhit],[data-qpawn],[data-ldface]') || e.target; onTap(pickOverlap(t, e).dataset || {}, pickOverlap(t, e)); };
     },
     acts: (list) => {
@@ -861,7 +871,7 @@ function api() {
       if (tok !== token || S.screen !== 'play') return;
       const cur0 = $('#sheetwrap');
       // 交代の幕の前後(次の人に渡す間)も待つ。受け取った人がその窓のボタンで進められるように(QA PC-ROUND-02・MJ-01)
-      if (S.modal || passWait || passGateOn() || (cur0 && !cur0.dataset.board)) return setTimeout(() => show(html, init), 150);
+      if (S.modal || passWait || passAhead || passGateOn() || (cur0 && !cur0.dataset.board)) return setTimeout(() => show(html, init), 150);
       openSheet(html); const w = $('#sheetwrap'); if (w) w.dataset.board = '1'; if (init) init($('#sheet'));
     }; return show; })(), closeSheet,
     get sel() { return sel; }, set sel(v) { sel = v; },
@@ -872,6 +882,9 @@ function api() {
   };
 }
 let sideCustom = false, lastPlayed = -1, drawnView = null, animUntil = 0, pendSnd = null, landMs = 0, boardKey = null, dealPending = 0;
+// 確定前の選び(ドローポーカーの替える札・ジンラミーの捨てる札・ソリティアの選んだ札)は、続きから・読み込み直しでも残す(QA B2-DRAFT-01)
+const DRAFT_SEL = new Set(['poker', 'ginrummy', 'solitaire']);
+let selRestore = null;
 function drawPlay(force) {
   if (S.screen !== 'play' || !view) return;
   if (!$('#boardwrap')) render();
@@ -905,11 +918,13 @@ function drawPlay(force) {
   drawnView = view;
   $('#acts').innerHTML = ''; $('#strip').innerHTML = '';
   landMs = 0; boardKey = null; sideCustom = false; { const n = $('#sidenote'); if (n) { n.classList.remove('custom'); n.onclick = null; } }
+  if (selRestore && typeof lastRecord === 'string' && lastRecord) { if (selRestore.r === lastRecord && selRestore.seat === mySeat && view.human && sel == null) sel = selRestore.sel; selRestore = null; }
   if (b) {
     const r = window.RENDER[b.kind] || (b.kind === 'cards' ? window.RENDER.cards : null);
     if (r) r(b, api());
     else $('#boardwrap').innerHTML = '<div class="empty">この盤はまだ描けません</div>';
   }
+  if (!online && cur && DRAFT_SEL.has(cur.id) && typeof lastRecord === 'string' && lastRecord) { try { localStorage.setItem('asobi-sel', JSON.stringify({ id: cur.id, r: lastRecord, seat: mySeat, sel: sel ?? null })); } catch (e) {} }
   if (pendSnd != null) { const m = pendSnd; pendSnd = null; if (landMs >= 0) { if (landMs > 0) transientAudio.later(() => playMoveSound(m), landMs * SPEED()); else playMoveSound(m); } }
   if (dealPending) { dealPending = 0; dealIntro(); }
   // 自分の手の動き(ルーレット・コマの移動など)が終わる前に「○○ が考えています」に変えない(人生すごろくで結果が先に見えた 2026-12-03)
@@ -1229,7 +1244,8 @@ function startClock(my) {
       const lose = pcfg.tout === 'lose' && view.seats.length === 2;
       toast({ w: 'お知らせ', t: lose ? '時間切れです' : '時間切れなので、かわりに一手進めます' });
       await call('timeoutPlay', h, lose);
-      if (my === token) refresh();
+      // 選びかけの駒・札は、時間切れの手で無効になる(QA B2-CHK-01: 別の駒が動いても前の選択枠が残った)
+      if (my === token) { sel = null; refresh(); }
     }
   }, 100);
 }
@@ -1302,7 +1318,7 @@ function showResult() {
   const key = `${online ? 'o' : 'l'}${h}:${view.moves}:${o.winner}`; // 対局ごとに 1 回だけ(次の対局が始まった後に、前の勝利を出し直さない)
   if (resultShown !== key) {
     resultShown = key;
-    { const rp = $('#result'); if (rp) rp.classList.remove('review'); }
+    { const rp = $('#result'); if (rp) rp.classList.remove('review'); reviewKey = null; }
     // 勝ち負けの音は、カットインが実際に出た時に鳴らす(ルーレットの回転など、盤の動きが終わるのを待ってから出るため)。カットインを出さない設定の時はすぐ鳴らす
     const endSound = () => sfx.play(pass ? (o.winner < 0 ? 'DRAW' : 'WIN') : win ? 'WIN' : o.winner < 0 && !solo ? 'DRAW' : 'LOSE');
     if (!S.set.cutin || S.set.reduce) endSound();
@@ -1352,7 +1368,7 @@ function showResult() {
   // 脱落するゲーム(ライアーズダイス・コヨーテ)は、残りの数ではなく「脱落」だけを出す(数字だけでは何か分からない 2026-12-02 レビュー)
   const outRd = view.board && Array.isArray(view.board.outRound) ? view.board.outRound : null;
   // 大富豪は合計点を「点」付きで出す(前は順位だけで、誰が何点か分からなかった 2026-12-02 レビュー)
-  const scText = (i) => outRd ? (outRd[i] ? '脱落' : '') : cur.id === 'daifugo' ? `${view.scores[i]}点` : cur.id === 'quoridor' ? (view.scores[i] >= 99 ? '到達不能' : view.scores[i] === 0 ? 'ゴール' : `あと${view.scores[i]}手`) : cur.id === 'incangold' && view.board && view.board.useArtifacts ? `${view.scores[i]}（遺物${artCnt(i)}枚）` : view.scores[i];
+  const scText = (i) => outRd ? (outRd[i] ? '脱落' : '') : cur.id === 'daifugo' ? `${view.scores[i]}点` : cur.id === 'quoridor' ? (view.scores[i] >= 99 ? '到達不能' : view.scores[i] === 0 ? 'ゴール' : `あと${view.scores[i]}手`) : cur.id === 'incangold' && view.board && view.board.useArtifacts ? `${view.scores[i]}（遺物${artCnt(i)}枚）` : cur.id === 'sevens' && view.board && view.board.tbl ? (view.board.tbl.out && view.board.tbl.out[i] ? `パス${(view.board.tbl.max || 3) + 1}回で失格` : `残り${view.scores[i]}枚`) /* QA PC-SEV-01: 失格の理由が結果に残らなかった */ : cur.id === 'speed' ? `残り${-view.scores[i]}枚` /* スピードの点は「残りの札の枚数のマイナス」(QA PC-SPD-01) */ : view.scores[i];
   // 碁: 数字だけだと取った石の数なのに点に見えた(勝った白が 0、負けた黒が 1 QA5)。地・アゲハマ・コミの内訳を出す
   const goSc = (() => {
     const g = view.board; if (cur.id !== 'go' || !g || !Array.isArray(g.captures)) return null;
@@ -1400,6 +1416,7 @@ function showResult() {
   }
   // 結果の欄は、最後の手の動き → 勝ち負けのカットイン → 結果の欄 の順に出す(2026-12-04 QA: カットインの途中で欄が重なっていた・速い設定では間が空いていた)
   if (resultGate && resultGate.key === key) { if (resultGate.done) p.hidden = false; else if (!resultGate.ticking) revealResult(key); }
+  if (reviewKey && reviewKey === key) p.classList.add('review');
 }
 let resultGate = null;
 function revealResult(key) {
@@ -1414,7 +1431,9 @@ function revealResult(key) {
   tick();
 }
 // 終わった後に盤を見返す(結果の欄を隠し、「結果に戻る」だけ出す)
-function resultReview(on) { const p = $('#result'); if (p) p.classList.toggle('review', on); const b = on ? $('#result [data-rback]') : $('#result [data-review]'); if (b) b.focus(); }
+// 見返しの間に描き直しても(テーマを変えた時など)、見返しのままにする(QA B2-REVIEW-THEME)
+let reviewKey = null;
+function resultReview(on) { reviewKey = on ? resultShown : null; const p = $('#result'); if (p) p.classList.toggle('review', on); const b = on ? $('#result [data-rback]') : $('#result [data-review]'); if (b) b.focus(); }
 
 // 盤の上の出来事(カットイン)
 function detectEvents(a, b) {
@@ -1710,7 +1729,7 @@ function records() {
     return `<tr data-record-game="${g.id}"><th scope="row"><div class="record-game"><span class="record-art" aria-hidden="true">${artOf(g.id)}</span><span>${esc(g.name)}${solo[0]?`<small>ひとりで ${solo[0]}回</small>`:''}</span></div></th>${count?`<td class="num">${vs[0]}</td><td class="num">${vs[1]}</td><td class="num">${vs[2]}</td><td class="num">${total?Math.round(vs[0]/total*100)+'%':'—'}</td>`:'<td colspan="4" class="unplayed-label">未プレイ</td>'}</tr>`;
   }).join('');
   const done=games.filter(played),fresh=games.filter(row=>!played(row));
-  return `<div class="screen">${rail('records')}<div class="main"><h2 class="pagehead">成績</h2><div class="panel tablescroll record-list"><table class="rec"><thead><tr><th>ゲーム</th><th>勝ち</th><th>負け</th><th>引き分け</th><th>勝率</th></tr></thead>${done.length?`<tbody>${rows(done)}</tbody>`:''}${fresh.length?`<tbody class="unplayed-games"><tr class="record-group"><th colspan="5" scope="colgroup">未プレイ (${fresh.length})</th></tr>${rows(fresh)}</tbody>`:''}</table></div></div></div>`;
+  return `<div class="screen">${rail('records')}<div class="main"><h2 class="pagehead">成績</h2><p class="rec-note">手番ごとに交代して遊んだ対局は数えません。</p><div class="panel tablescroll record-list"><table class="rec"><thead><tr><th>ゲーム</th><th>勝ち</th><th>負け</th><th>引き分け</th><th>勝率</th></tr></thead>${done.length?`<tbody>${rows(done)}</tbody>`:''}${fresh.length?`<tbody class="unplayed-games"><tr class="record-group"><th colspan="5" scope="colgroup">未プレイ (${fresh.length})</th></tr>${rows(fresh)}</tbody>`:''}</table></div></div></div>`;
 }
 
 // ---------------------------------------------------------------- 設定
@@ -1774,7 +1793,7 @@ function openPlaySettings() {
   openSheet(`<div id="playsettings"><div class="mhd"><h3>設定</h3><button class="btn" data-playsettingsclose aria-label="設定を閉じる">閉じる</button></div><div class="setwrap"><div class="setcats">${SCAT.map(([k,n])=>`<button data-scat="${k}" ${S.scat===k?'aria-current="true"':''}>${n}</button>`).join('')}</div><div class="panel setpanel">${playSettingsPanel()}</div></div></div>`);
   $('#sheet').classList.add('play-settings-dialog');
   $('#sheet').setAttribute('aria-label','設定');
-  setTimeout(() => { const c = $('[data-playsettingsclose]'); if (c && !c.closest('.mbox').contains(document.activeElement)) c.focus({ preventScroll: true }); }, 0);
+  setTimeout(() => { const c = $('[data-playsettingsclose]'); if (c && !S.modal && !c.closest('.mbox').contains(document.activeElement)) c.focus({ preventScroll: true }); }, 0);
 }
 function settings() {
   return `<div class="screen">${rail('settings')}<div class="main"><div class="pagehead2"><button class="btn" data-go="menu" aria-label="戻る">${ic('back')}</button><h2 class="pagehead">設定</h2></div><div class="setwrap">
@@ -1871,6 +1890,8 @@ function render() {
   const screens = { first, menu, setup, play, settings, records, room, slideSetup:slideGame.setupHtml, slidePlay:slideGame.playHtml, bunyoSetup:bunyoGame.setupHtml, bunyoPlay:bunyoGame.playHtml, pakurisSetup:pakurisGame.setupHtml, pakurisPlay:pakurisGame.playHtml, mineSetup:minesGame.setupHtml, minePlay:minesGame.playHtml, wolfSetup:wolfGame.setupHtml, wolfPlay:wolfGame.playHtml, poetSetup:poetCards.setupHtml, munageSetup:munageGame.setupHtml, extraPlay:boardMatch.playHtml };
   if (S.screen === 'setup' && !gInfo(S.setup.id)) S.screen = 'menu';
   const fa = document.activeElement, fKey = fa && fa !== document.body && app.contains(fa) ? Object.entries(fa.dataset).slice(0, 2).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}="${CSS.escape(v)}"]`).join('') : '';
+  // 上に重ねた窓(アイコン選びなど)の中を押した時は、描き直した後もその窓の中を選ぶ(QA PC-KEY-12 再発: 後ろの設定の同じボタンへ移った)
+  const faTop = fa && fa.closest && fa.closest('.modal:not(#sheetwrap)') ? 1 : 0;
   const oldMain = $('.main'), keepTop = oldMain && lastScreen === S.screen ? oldMain.scrollTop : null;
   const oldBody = $('.setupbody'), keepBody = oldBody && lastScreen === S.screen ? oldBody.scrollTop : null;
   // 出ているカットインは、描き直しで消さない(クリックで飛ばされないように)
@@ -1890,7 +1911,7 @@ function render() {
   else if (fKey && lastScreenFocus === S.screen) { const f = $(fKey); if (f) f.focus({ preventScroll: true }); }
   lastScreenFocus = S.screen;
   if (keepPlaySettings) {
-    const ps = keepPlaySettings.scroll; openPlaySettings();
+    const ps = keepPlaySettings.scroll, ok0 = sheetOpenerKey; openPlaySettings(); if (!sheetOpener && ok0) sheetOpenerKey = ok0;
     // スイッチなどを押した後も、押した所を選んだままにする(QA PC-KEY-13: 次の Space で設定が閉じた)
     const sp = $('#playsettings .setpanel'); if (sp && ps) sp.scrollTop = ps;
     if (fKey) { const f = $('#playsettings ' + fKey); if (f) f.focus({ preventScroll: true }); }
@@ -1902,6 +1923,7 @@ function render() {
   if (S.modal === 'rules') { app.insertAdjacentHTML('beforeend', rulesModal()); fillRules(); }
   if (S.modal === 'list') { app.insertAdjacentHTML('beforeend', listModal()); fillList(); }
   if (S.modal === 'padcfg') { app.insertAdjacentHTML('beforeend', PADCFG.modalHtml()); PADCFG.paintPad(); }
+  if (faTop && fKey && S.modal) { const top = app.querySelector(':scope > .modal:last-of-type'), f = top && top.querySelector(fKey); if (f) f.focus({ preventScroll: true }); }
   // 窓を開いた時だけ、ふわっと出す(中身の描き直しでは出し直さない)
   if (S.modal && S.modal !== lastModal) { const m = app.querySelector(':scope > .modal:last-of-type'); if (m) m.classList.add('pop'); }
   // ルールを閉じたら、開いた「ルール」ボタンを選んだ状態に戻す(QA PC-RULE-02: 次の Enter で対局の設定へ進んだ)
@@ -1925,10 +1947,10 @@ function askQuitApp() {
   if ($('#qaYes')) return; // もう出ている
   setTimeout(focusPrimary, 0); openSheet('<h2>アプリを終了しますか</h2><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn danger" id="qaYes">終了する</button></div>'); $('#qaYes').onclick = () => { closeSheet(); if (window.__TAURI__) window.__TAURI__.core.invoke('quit_app').catch(() => window.close()); else { window.close(); setTimeout(() => toast({ w: 'お知らせ', t: '閉じられませんでした。ウィンドウの × で閉じてください' }), 300); } };
 }
-let sheetOpener = null, sheetReturn = null;
+let sheetOpener = null, sheetReturn = null, sheetOpenerKey = '';
 function openSheet(html) {
   const prev = $('#sheetwrap'); if (prev) prev.remove();
-  else { const a = document.activeElement; sheetOpener = a && a !== document.body && !a.closest('.modal') ? a : null; }
+  else { const a = document.activeElement; sheetOpener = a && a !== document.body && !a.closest('.modal') ? a : null; sheetOpenerKey = sheetOpener ? Object.entries(sheetOpener.dataset).slice(0, 2).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}="${CSS.escape(v)}"]`).join('') : ''; }
   app.insertAdjacentHTML('beforeend', `<div class="modal pop" id="sheetwrap"><button class="mback" data-sheetback aria-label="閉じる"></button><div class="mbox sheet" id="sheet" role="dialog">${html}</div></div>`);
   syncAppHistory();
 }
@@ -1940,7 +1962,10 @@ function closeSheet() {
   // 対局の設定の中から開いた確認は、閉じたら設定に戻る(QA PC-DATA-01: キャンセルで設定まで閉じて時計が動き出した)
   if (s && back) { back(); return; }
   // 閉じたら、開いたボタン(歯車など)へ戻す。前はページ本体に落ちていた
-  const o = sheetOpener; sheetOpener = null;
+  // 設定を変えて画面を描き直した時は、開いたボタンが作り直されているので、同じ印のボタンへ戻す(QA B2-FOCUS-GEAR)
+  let o = sheetOpener; sheetOpener = null;
+  if ((!o || !o.isConnected) && sheetOpenerKey) o = $(sheetOpenerKey);
+  sheetOpenerKey = '';
   if (s && o && o.isConnected && (!document.activeElement || document.activeElement === document.body)) o.focus({ preventScroll: true });
 }
 // 確認のシートで最初に選ばれているボタン。取り消せない側(赤い .danger: 終了する・解散する など)には当てず、キャンセル・戻るの方にする
@@ -2183,7 +2208,7 @@ function askQuit() {
     $('#qtHandoff').onclick = async () => { closeSheet(); quitSound(); await handoffHostAndLeave(); token++; busy = false; cpuTurnKey = ''; stopClock(); stopConcurrent(); h = -1; view = null; go('menu'); };
     return;
   }
-  openSheet(`<h2>${isSpec ? '観戦を終了しますか' : '対局を終了しますか'}</h2><p>${!online ? '途中の対局は「続きから」で再開できます。' : view && view.outcome || isSpec ? '部屋に戻ります(部屋からは抜けません)。' : isHostRoom() ? '対局を終えて、全員で部屋に戻ります。' : '降参して、部屋に戻ります(部屋からは抜けません)。'}</p><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn gold" id="qtYes">${isSpec ? '部屋に戻る' : '終了する'}</button></div>`);
+  openSheet(`<h2>${isSpec ? '観戦を終了しますか' : '対局を終了しますか'}</h2><p>${!online ? (view && view.moves > 0 && !view.outcome ? '途中の対局は「続きから」で再開できます。' : '') /* 0 手なら途中の記録は残らない(QA B2-QUIT-00) */ : view && view.outcome || isSpec ? '部屋に戻ります(部屋からは抜けません)。' : isHostRoom() ? '対局を終えて、全員で部屋に戻ります。' : '降参して、部屋に戻ります(部屋からは抜けません)。'}</p><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn gold" id="qtYes">${isSpec ? '部屋に戻る' : '終了する'}</button></div>`);
   $('#qtYes').onclick = () => { closeSheet(); if (!isSpec) quitSound(); go(online ? 'room' : 'menu'); };
 }
 // ソリティアは同時に進めるので「降参」が使えない。代わりに「この配札をやめる」手(seat*1000000+1)を指す(盤の下の「やめる」ボタンの代わり)
@@ -2376,6 +2401,8 @@ function goBack() {
   if (S.screen==='pakurisPlay') return fallingMatch.exit('pakuris');
   if (['slideSetup','bunyoSetup','pakurisSetup','mineSetup','poetSetup','munageSetup','wolfSetup'].includes(S.screen)) return go(roomActive()?'room':'menu');
   if (S.screen === 'play') {
+    // 終わった後に盤を見返している時は、結果の欄へ戻る(QA B2-REVIEW-ESC: Esc・ブラウザの戻るでメニューへ飛んだ)
+    if (view && view.outcome && $('#result.review')) return resultReview(false);
     if (online && view && view.mine < 0) return go('room');
     // 対局中は、まだ何も操作していない時も確かめてから終わる(途中から再開した対局も同じ)。終わった後(結果が出ている)はそのまま戻る
     if (online || (view && !view.outcome)) return askQuit();
@@ -2428,6 +2455,8 @@ window.addEventListener('mouseup', (e) => { if (e.button === 3) { e.preventDefau
 // 矢印キーで、押せる所を移る(Enter で押す)
 function navMove(key) {
   const scope = [...document.querySelectorAll('.modal')].pop() || app; // いちばん上の窓の中だけ(QA PC-KEY-12)
+  // 対局中は、盤のマス・線・札にも枠を移す(ゲームパッドの選択枠と同じ候補。Enter で押す。QA B2-KEY-01: ドット＆ボックス・ヘックスなどがキーボードだけでは打てなかった)
+  if (scope === app && S.screen === 'play' && window.PADACT && $('#boardwrap')) return window.PADACT.commonAction({ ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[key]);
   const all = [...scope.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([type=hidden])')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 2 && r.height > 2 && !x.closest('[hidden],[inert],.is-hidden') && !x.matches('.mback,.cutin,.switch[aria-hidden]'); });
   if (!all.length) return;
   let curEl = document.activeElement;

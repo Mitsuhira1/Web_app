@@ -127,7 +127,8 @@
     const can = new Set(); moves.forEach(([, cs]) => { if ([...picked].every((p) => cs.includes(p))) cs.forEach((c) => can.add(c)); });
     const nf = fresh(A, 'df', field.map((c) => c.id));
     const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], note: t.place[s.seat] >= 0 ? `${t.place[s.seat] + 1}位` : t.passed[s.seat] ? 'パス' : '', dim: t.place[s.seat] >= 0 })).join('');
-    const tags = (t.rev ? '<span class="tag2 red">革命中</span>' : '') + (t.lock ? '<span class="tag2">しばり</span>' : '');
+    // 11バックの間も、強さが逆になっていることを出す(QA PC-DF-02)。革命と重なると元の強さに戻る
+    const tags = (t.rev ? '<span class="tag2 red">革命中</span>' : '') + (t.jback ? '<span class="tag2 red">11バック</span>' : '') + (t.lock ? '<span class="tag2">しばり</span>' : '');
     const center = `<div class="pile2">${field.length ? field.map((c) => pc(c.id, nf.includes(c.id) ? 'new' : '')).join('') : '<span class="none">場は空です</span>'}</div><div class="pinfo">${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? (gotNow.length ? `${esc(A.name(gotNow[0][0]))} から ${esc(gotNow.map((e) => cn(e[2])).join('・'))} をもらいました${human ? '。渡す札を選んでください' : ''}` : '札を交換します') : ''} ${tags}</div><div class="tround">${roundNo}回戦</div>`;
     const handHtml = handRow(hand, hand.map((c) => pc(c.id, `${picked.has(c.id) ? 'on' : ''} ${human && !can.has(c.id) ? 'no' : ''} ${human && can.has(c.id) ? 'tap' : ''}`, `data-card="${c.id}"`)).join(''));
     // 自分の札の前(卓の下の真ん中)にも、ほかの人と同じ名札と残りの枚数
@@ -169,7 +170,9 @@
     const hand = b.zones[4].cards, playable = new Set(hand.filter((c) => c.m != null).map((c) => c.id));
     const onTable = []; b.zones.slice(0, 4).forEach((z) => z.cards.forEach((c) => { if (!c.empty) onTable.push(c.id); }));
     const nf = fresh(A, 'sv', onTable);
-    const grid = b.zones.slice(0, 4).map((z, s) => z.cards.map((c, k) => { const id = s * 13 + k; return c.empty ? `<span class="pc slot ${playable.has(id) && human ? 'can' : ''}" ${playable.has(id) && human ? `data-card="${id}"` : ''}><i class="ix">${RK(id)}<br>${SU[s]}</i></span>` : pc(id, nf.includes(id) ? 'new' : ''); }).join('')).join('');
+    // A は 2 のとなりにつながるので、列の左はしに置く(A 2 3 … K。QA PC-SEV-02: 右はしの K の隣に出ていた)
+    const aFirst = (row) => { row.unshift(row.pop()); return row; };
+    const grid = b.zones.slice(0, 4).map((z, s) => aFirst(z.cards.map((c, k) => { const id = s * 13 + k; return c.empty ? `<span class="pc slot ${playable.has(id) && human ? 'can' : ''}" ${playable.has(id) && human ? `data-card="${id}"` : ''}><i class="ix">${RK(id)}<br>${SU[s]}</i></span>` : pc(id, nf.includes(id) ? 'new' : ''); })).join('')).join('');
     const seats = seatsOf(A, total, me, true).map((s) => seatHtml(A, s, { count: t.n[s.seat], note: t.place[s.seat] >= 0 ? `${t.place[s.seat] + 1}位` : t.out[s.seat] ? '失格' : `パス ${t.pass[s.seat]}/${t.max}`, dim: t.place[s.seat] >= 0 || t.out[s.seat] })).join('');
     const handHtml = handRow(hand, hand.map((c) => pc(c.id, `${human && c.m == null ? 'no' : ''} ${human && c.m != null ? 'tap' : ''}`, c.m != null ? `data-card="${c.id}"` : '')).join(''));
     A.board(wrap('rect sev', seats + `<div class="sgrid7">${grid}</div>`, handHtml), (d) => { if (d.card != null && human && playable.has(+d.card)) A.play(+d.card); });
@@ -190,7 +193,13 @@
     const up = z.cards.map((c, i) => (c.back ? -1 : i)).filter((i) => i >= 0);
     const nf = fresh(A, 'mm', up);
     const moves = A.view.moves, fresh1 = memSt.moves !== moves;
-    if (fresh1) {
+    if (fresh1 && memSt.moves === -1 && moves > 0) {
+      // 続きから・読み込み直しで最初に描く時: この手番の1枚目は表のまま残し(QA B2-MEM-01: 空欄になった)、
+      // 前の外れの2枚はもう見せ終えたものとして裏に戻す(QA B2-MEM-02: 表のまま押せなかった)
+      memSt.moves = moves;
+      memSt.pend = t && t.open1 >= 0 ? t.open1 : -1;
+      if (up.some((i) => z.cards[i].hi)) memSt.missDone = moves;
+    } else if (fresh1) {
       memSt.moves = moves;
       const hi = up.filter((i) => z.cards[i].hi);
       const newNoHi = nf.filter((i) => !z.cards[i].hi);
@@ -300,7 +309,8 @@
     const drew = pn && pn.length === t.n.length ? t.n.map((v, i) => [i, v - pn[i]]).filter(([i, d]) => i !== me && d > 0) : [];
     const drawnMine = pn && t.n[me] > pn[me] && nfH.length && nfH.length <= 8;
     const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], note: t.decl === s.seat ? 'Oh, No!' : s.seat === next ? 'NEXT' : '', noteCls: t.decl === s.seat ? 'ohno' : 'next' })).join('');
-    const drawnOnly = human && t.pass && hand.some((c) => c.hi);
+    // 引いた札が出せる時だけ案内する(QA PC-OH-02: 引いた札も出せずパスしかない時にも「引いた札だけ出せます」と出た)
+    const drawnOnly = human && t.pass && hand.some((c) => c.hi && ok(c));
     const col = OCC[t.color] || '#888';
     const center = `<div class="unoc">
       <button class="ustock ${t.draw && human ? 'can' : ''}" data-draw="1" ${t.draw && human ? '' : 'disabled'} aria-label="山札から引く"><span class="pc svgc s3">${ohCard('back')}</span><span class="pc svgc s2">${ohCard('back')}</span><span class="pc svgc">${ohCard('back')}</span><small class="ulabel">山札${t.draw && human ? `<br>${t.pending > 0 ? `クリックして${t.pending}枚引く` : 'クリックして引く'}` : ''}</small></button>
@@ -417,6 +427,11 @@
     // 選んだ手札と合う場札(同じ月)。山から引いた札が 2 枚と合う時は、取る札を選ぶ
     const tgt = new Map();
     if (human && t.phase === 0 && sel >= 0) for (const m of movesOf(hand[sel])) { const f = (m - t.mPlay) % 64 - 1; if (f >= 0) tgt.set(f, m); }
+    // 同じ月の場札が 3 枚ある時は、出すと 3 枚とも取る(手の番号は「場に出す」と同じなので、場札から見分ける)
+    if (human && t.phase === 0 && sel >= 0 && !tgt.size && hand[sel].id != null) {
+      const same = field.filter((c) => c.id >> 2 === hand[sel].id >> 2), ms = movesOf(hand[sel]);
+      if (same.length === 3 && ms.length === 1) same.forEach((c) => tgt.set(c.id, ms[0]));
+    }
     if (human && t.phase === 1) for (const m of A.view.legal) { const f = m - t.mTake - 1; if (f >= 0) tgt.set(f, m); }
     const caps = (p, cls) => { const g = [[], [], [], []]; t.cap[p].forEach((c) => g[kindOf(c)].push(c)); return `<div class="hcap ${cls}">${['光', 'タネ', '短冊', 'カス'].map((n, k) => `<div class="hgrp"><small>${n} ${g[k].length}</small><div>${g[k].map((c) => `<span class="pc svgc hana mini">${window.HANA(c)}</span>`).join('')}</div></div>`).join('')}</div>`; };
     const nfF = fresh(A, 'hf', field.map((c) => c.id)), nfC = fresh(A, 'hc' + me, t.cap[me]), nfO = fresh(A, 'ho', t.cap[opp]);
@@ -529,6 +544,8 @@
   let prevBj = null; const bjCleared = {};
   function bj(b, A) {
     const t0 = b.tbl, me = A.mySeat, human = A.view.human, total = t0.chips.length;
+    // 続きから・読み込み直しで最初に描いた時に、もう精算の済んだ回が残っていたら、勝ち負けを出し直さずに引き上げた卓から始める(QA B2-BJ-01)
+    if (t0.delta && (!prevBj || prevBj.h !== A.handle)) bjCleared[A.handle + ':' + t0.round] = true;
     // 引き上げた後は、札のない卓で賭ける
     const t = t0.delta && bjCleared[A.handle + ':' + t0.round] ? Object.assign({}, t0, { delta: null, dealer: [], dealerTotal: -1, hands: t0.hands.map(() => []) }) : t0;
     if (t !== t0) prevBj = { h: A.handle, r: t.round };

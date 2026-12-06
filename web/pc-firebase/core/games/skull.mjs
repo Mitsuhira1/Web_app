@@ -465,8 +465,8 @@ export const SKULL_SPEC = {
 
           if (card === SKULL_CARD_FLOWER) {
             const newCount = s.revealedCount + 1;
-            // チャレンジ達成！
-            if (newCount >= s.currentBid) {
+            // チャレンジ達成！(自分の場は全部めくってから。QA B2-SKULL-OWN: 1枚宣言で上の花だけめくって、下の自分のドクロを残したまま成功した)
+            if (newCount >= s.currentBid && revealedCounts[ch] >= s.stacks[ch].length) {
               const points = s.points.slice();
               points[ch]++;
               const lastRound = {

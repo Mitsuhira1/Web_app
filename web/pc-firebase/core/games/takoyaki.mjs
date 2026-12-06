@@ -178,8 +178,14 @@ export const TAKOYAKI_SPEC = {
             drawn = discard.pop();
           } else {
             if (stock.length === 0 && discard.length > 1) {
+              // 捨て札(一番上の 1 枚を残す)をよく切って山札にする(QA PC-TAKO-02: 切らずに逆の順で引いていた)。
+              // play には乱数が来ないので、札の並びから決まる乱数で切る(通信対戦でも全員同じ並びになる)
               const top = discard.pop();
-              while (discard.length > 0) stock.push(discard.pop());
+              let h = 2166136261 ^ s.roundNo;
+              for (const c of discard) h = Math.imul(h ^ (c + 1), 16777619);
+              const rnd = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+              stock.push(...shuffle(discard, rnd));
+              discard.length = 0;
               discard.push(top);
             }
             if (stock.length === 0) {

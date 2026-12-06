@@ -293,7 +293,7 @@
     });
     watchSolitaire();
     // 山札も動かせる札も無くなったら、そのことを知らせる(QA PC-SPI-03: 「あなたの番です」のままで、詰んだのか分からなかった)
-    if (A.view.human && !A.view.outcome && ![...legal].some((m) => Math.floor(m / SEAT) === seat)) {
+    if (A.view.human && !A.view.outcome && ![...legal].some((m) => Math.floor(m / SEAT) === seat && m % SEAT !== 1)) {
       const key = A.handle + ':' + A.view.moves;
       if (spiStuck !== key) { spiStuck = key; A.cut({ text: '動かせる札がありません', sub: '右の「降参」で終わりにできます', tone: 'dark', ms: 2200, afterAnim: true }); }
     }
@@ -520,7 +520,7 @@
       { label: '打牌', move: discard, enabled: myTurn && discard >= 0 && legal.has(discard) },
     ].filter((x, i, l) => x.enabled || i === l.length - 1));
     // 手番ごとに交代で次の人に渡す時は、受け取ってから結果の窓を出す(QA MJ-01: 先に出た「試合結果へ」は押しても進まず、受け取った後にもう一度押す必要があった)
-    const handing = (typeof passWait !== 'undefined' && passWait) || (typeof passGateOn === 'function' && passGateOn());
+    const handing = (typeof passWait !== 'undefined' && passWait) || (typeof passAhead !== 'undefined' && passAhead) || (typeof passGateOn === 'function' && passGateOn());
     if (b.phase === 2 && b.result && A.view.human && !A.sheetOpen() && !handing && legal.has(NEXT)) {
       const r = b.result;
       A.sheet(`<h2>${E(r.label)}</h2><div class="mjres">${[0, 1, 2, 3].map((p) => `<div class="${r.winners.includes(p) ? 'win' : ''}">${E(A.name(p))}<span class="num">${r.deltas[p] > 0 ? '+' : ''}${r.deltas[p]} → ${b.points[p].toLocaleString()}</span></div>`).join('')}

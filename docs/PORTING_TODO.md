@@ -6,6 +6,12 @@
 
 ---
 
+## 2026-12-06 ほかの AI の試験「あそび箱59」第二弾(Claude、pc-firebase。規則は不変)
+- **`web/pc-firebase/core/asobi-pc-core.mjs` を直接直した(Kotlin から作り直すと消える所)**: 大富豪の見え方の JSON に `"jback"`(11 バック中か)、神経衰弱の JSON に `"open1"`(めくった 1 枚目)。**この 2 つは Kotlin の元(JSON を作る所)が見つからず、JS だけ**。12 ボンバーの札の名前(`'12ボンバー ' + 3〜2`)は `core/src/jsMain/kotlin/CardViews.kt` にも入れた。Oh, No! の文は `Catalog.kt` にも入れた。
+- 見え方を増やした(結果は同じ): `core/games/blokus.mjs`(`lastAction.skipped`)、`core/games/oldmaid.mjs`(`loserHand`)、`core/games/goita.mjs`(`dealNotes`。配り直し・五しの点の理由)。
+- **勝敗の判定を直した(規則の通りに)**: `core/games/skull.mjs`(自分の山を全部めくるまで成功にしない)、`core/games/takoyaki.mjs`(捨て札を山に戻す時に混ぜる。乱数は対局の種から決まる)。ほかの版で同じゲームを入れる時はこれに合わせる。
+- 画面: キーボードの矢印で盤の部品に枠(`app.js` の `navMove` → `gamepad.js` の `PADACT`)、再開の保存(`asobi-sel`・`asobi-ldie`・`asobi-bsdraft`(席ごと)・`asobi-bslog`)、時間切れの後に選択を捨てる、クアルト標準盤の勝ち駒、花札の 3 枚取り、チャイニーズの連続ジャンプの道筋、ルールの文(`rules-steps.js`)。
+
 ## 2026-12-05 ほかの AI の試験「あそび箱59」80 件(Claude、pc-firebase。規則は不変)
 - **CPU(規則ではない)**: 五目ならべ上級は自分の五を最優先、コネクトフォー上級は勝ち手→相手の即勝ちを許さない手。`Gomoku.kt`・`ConnectFour.kt` は直した。Kotlin から作る版(Android・exe)は作り直しが要る。**`web/pc-firebase/core/asobi-pc-core.mjs` は直接直してあるので、Kotlin から作り直す時に上書きされても同じになる**(ほかの直接の直し=大富豪の `dfEx` は今まで通り要注意)。
 - 結果の文だけ変えた(勝ち方は同じ): `core/games/rummikub.mjs`(同点は先の席と書く)、`core/games/war.mjs`(山が尽きた戦数)。

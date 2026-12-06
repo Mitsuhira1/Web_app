@@ -171,7 +171,7 @@ function renderCoyote(b, A) {
   html += seatHtml(b.me, mob ? 280 : 450, mob ? 700 : 431, mob ? 100 : 106, false);
   if (b.me < 0) html += at(mob ? 280 : 450, mob ? 560 : 348, note('観戦中(全員のカードは見えません)'));
   const lr = b.lastRound;
-  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo && !A.reduce) {
+  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
     const cards = lr.cards.map((c, i) => c ? `<div class="cy-rev-cell">${cyCard(c, 54, i === lr.loser ? 'loser' : '')}<span>${esc(A.name(i))}</span></div>` : '').join('');
     const calc = [];
     if (lr.mysteryCard) calc.push(`「?」で ${esc(lr.mysteryCard.short)} を追加`);
@@ -181,7 +181,7 @@ function renderCoyote(b, A) {
     html += `<div class="cy-reveal"><div class="cy-rev-cards">${cards}</div>` +
       `<div class="cy-rev-calc">${calc.join(' → ')} = <b>${lr.finalTotal}</b></div>` +
       `<div class="cy-rev-result">宣言 ${lr.bid} は${lr.over ? 'オーバー' : '以内'}。<b>${esc(A.name(lr.loser))}</b> の負け${lr.eliminated ? '(脱落)' : ''}</div></div>`;
-    A.anim(1750);
+    A.anim(1750); nineStillReveal(A);
     A.sfx('CARD_FLIP', 60);
     if (lr.reshuffled) A.sfx('SHUFFLE', 500);
   }
@@ -191,7 +191,8 @@ function renderCoyote(b, A) {
   const setBid = (v) => { A.sel = { kind: 'coyote', moves: A.view.moves, bid: clamp(v, b.minBid, b.maxBid) }; A.redraw(); };
   A.acts([
     { label: '−', cls: 'step', fn: () => setBid(bid - 1), enabled: A.canPlay && bid > b.minBid },
-    { label: `${bid} と宣言`, move: bid, cls: 'gold', enabled: A.legal.has(bid) },
+    // 上限(160)まで宣言された後は、上限を超える数を出さない(QA B2-COYOTE-161)
+    { label: b.minBid > b.maxBid ? '宣言' : `${bid} と宣言`, move: bid, cls: 'gold', enabled: b.minBid <= b.maxBid && A.legal.has(bid) },
     { label: '＋', cls: 'step', fn: () => setBid(bid + 1), enabled: A.canPlay && bid < b.maxBid },
     { label: 'コヨーテ!', move: 0, cls: 'danger', enabled: !!(b.canCoyote && A.legal.has(0)) },
   ]);
@@ -232,7 +233,7 @@ function cyLegacyRender(b, A) {
   if (b.me < 0) html += at(cx, mob ? 520 : 356, note('観戦中(全員のカードは見えません)'));
   // 直前のラウンドの公開演出
   const lr = b.lastRound;
-  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo && !A.reduce) {
+  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
     const cards = lr.cards.map((c, i) => c ? `<div class="cy-rev-cell">${cyCard(c, mob ? 46 : 54, i === lr.loser ? 'loser' : '')}<span>${esc(A.name(i))}</span></div>` : '').join('');
     const calc = [];
     if (lr.mysteryCard) calc.push(`「?」で ${esc(lr.mysteryCard.short)} を追加`);
@@ -242,7 +243,7 @@ function cyLegacyRender(b, A) {
     html += `<div class="cy-reveal"><div class="cy-rev-cards">${cards}</div>` +
       `<div class="cy-rev-calc">${calc.join(' → ')} = <b>${lr.finalTotal}</b></div>` +
       `<div class="cy-rev-result">宣言 ${lr.bid} は${lr.over ? 'オーバー' : '以内'}。<b>${esc(A.name(lr.loser))}</b> の負け${lr.eliminated ? '(脱落)' : ''}</div></div>`;
-    A.anim(1750);
+    A.anim(1750); nineStillReveal(A);
     A.sfx('CARD_FLIP', 60);
     if (lr.reshuffled) A.sfx('SHUFFLE', 500);
   }
@@ -253,7 +254,8 @@ function cyLegacyRender(b, A) {
   const setBid = (v) => { A.sel = { kind: 'coyote', moves: A.view.moves, bid: clamp(v, b.minBid, b.maxBid) }; A.redraw(); };
   A.acts([
     { label: '−', cls: 'step', fn: () => setBid(bid - 1), enabled: A.canPlay && bid > b.minBid },
-    { label: `${bid} と宣言`, move: bid, cls: 'gold', enabled: A.legal.has(bid) },
+    // 上限(160)まで宣言された後は、上限を超える数を出さない(QA B2-COYOTE-161)
+    { label: b.minBid > b.maxBid ? '宣言' : `${bid} と宣言`, move: bid, cls: 'gold', enabled: b.minBid <= b.maxBid && A.legal.has(bid) },
     { label: '＋', cls: 'step', fn: () => setBid(bid + 1), enabled: A.canPlay && bid < b.maxBid },
     { label: 'コヨーテ!', move: 0, cls: 'danger', enabled: !!(b.canCoyote && A.legal.has(0)) },
   ]);
@@ -296,7 +298,7 @@ function renderSkull(b, A) {
   A.round(`ラウンド ${b.roundNo}`);
   let side = `<div class="kv"><span>場の札</span><b class="num">${b.totalPlaced} 枚</b></div>`;
   if (b.currentBid > 0) side += `<div class="kv"><span>宣言</span><b class="num">${b.currentBid} 枚</b></div>`;
-  if (b.phase === 'reveal' || b.phase === 'discard_own') side += `<div class="kv"><span>めくった数</span><b class="num">${b.revealedCount} 枚</b></div>`;
+  if (b.phase === 'reveal' || b.phase === 'discard_own') side += `<div class="kv"><span>めくった数</span><b class="num">${b.revealedSeq ? b.revealedSeq.length : b.revealedCount} 枚</b></div>`;
   side += `<div class="kv"><span>目標</span><b class="num">${b.targetPoints} 点</b></div>`;
   A.side(side);
   const slots = {
@@ -357,14 +359,14 @@ function renderSkull(b, A) {
   }
   if (b.mustRevealOwn && b.phase === 'reveal' && A.view.toMove === b.me) html += at(450, 268, note('まず自分の山からめくります'));
   const lr = b.lastRound;
-  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo && !A.reduce) {
+  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
     const seq = (lr.revealedSeq || []).map((r) => sk2Card(r.card, 42)).join('');
     const lost = lr.lostCard == null ? '' : `、${esc(A.name(lr.challenger))} は${lr.lostCard === 1 ? 'ドクロ' : '花'}を1枚失いました${lr.eliminated ? '(脱落)' : ''}`;
     html += `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
       `<div class="cy-rev-result">${lr.success
         ? `<b>${esc(A.name(lr.challenger))}</b> チャレンジ成功! +1点`
         : `<b>${esc(A.name(lr.skullOwner))}</b> のドクロ! 宣言 ${lr.bid} 枚は失敗${lost}`}</div></div>`;
-    A.anim(1750);
+    A.anim(1750); nineStillReveal(A);
     A.sfx(lr.success ? 'TAKE' : 'CARD_FLIP', 60);
   }
   stage(A, b, html, tapMove(A));
@@ -395,7 +397,7 @@ function skMobileRender(b, A) {
   A.round(`ラウンド ${b.roundNo}`);
   let side = `<div class="kv"><span>場の札</span><b class="num">${b.totalPlaced} 枚</b></div>`;
   if (b.currentBid > 0) side += `<div class="kv"><span>宣言</span><b class="num">${b.currentBid} 枚</b></div>`;
-  if (b.phase === 'reveal' || b.phase === 'discard_own') side += `<div class="kv"><span>めくった数</span><b class="num">${b.revealedCount} 枚</b></div>`;
+  if (b.phase === 'reveal' || b.phase === 'discard_own') side += `<div class="kv"><span>めくった数</span><b class="num">${b.revealedSeq ? b.revealedSeq.length : b.revealedCount} 枚</b></div>`;
   side += `<div class="kv"><span>目標</span><b class="num">${b.targetPoints} 点</b></div>`;
   A.side(side);
   const slots = {
@@ -458,14 +460,14 @@ function skMobileRender(b, A) {
   }
   if (b.mustRevealOwn && b.phase === 'reveal' && A.view.toMove === b.me) html += at(280, plateY + 14, note('まず自分の山からめくります'));
   const lr = b.lastRound;
-  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo && !A.reduce) {
+  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
     const seq = (lr.revealedSeq || []).map((r) => sk2Card(r.card, 42)).join('');
     const lost = lr.lostCard == null ? '' : `、${esc(A.name(lr.challenger))} は${lr.lostCard === 1 ? 'ドクロ' : '花'}を1枚失いました${lr.eliminated ? '(脱落)' : ''}`;
     html += `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
       `<div class="cy-rev-result">${lr.success
         ? `<b>${esc(A.name(lr.challenger))}</b> チャレンジ成功! +1点`
         : `<b>${esc(A.name(lr.skullOwner))}</b> のドクロ! 宣言 ${lr.bid} 枚は失敗${lost}`}</div></div>`;
-    A.anim(1750);
+    A.anim(1750); nineStillReveal(A);
     A.sfx(lr.success ? 'TAKE' : 'CARD_FLIP', 60);
   }
   stage(A, b, html, tapMove(A));
@@ -552,14 +554,14 @@ function skLegacyRender(b, A) {
   if (b.mustRevealOwn && b.phase === 'reveal' && A.view.toMove === b.me) html += at(cx, myY - (mob ? 92 : 96), note('まず自分の山からめくります'));
   // 直前ラウンドの結果演出
   const lr = b.lastRound;
-  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo && !A.reduce) {
+  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
     const seq = (lr.revealedSeq || []).map((r) => skCard(r.card, mob ? 36 : 42)).join('');
     const lost = lr.lostCard == null ? '' : `、${esc(A.name(lr.challenger))} は${lr.lostCard === 1 ? 'ドクロ' : '花'}を1枚失いました${lr.eliminated ? '(脱落)' : ''}`;
     html += `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
       `<div class="cy-rev-result">${lr.success
         ? `<b>${esc(A.name(lr.challenger))}</b> チャレンジ成功! +1点`
         : `<b>${esc(A.name(lr.skullOwner))}</b> のドクロ! 宣言 ${lr.bid} 枚は失敗${lost}`}</div></div>`;
-    A.anim(1750);
+    A.anim(1750); nineStillReveal(A);
     A.sfx(lr.success ? 'TAKE' : 'CARD_FLIP', 60);
   }
   stage(A, b, html, tapMove(A));
@@ -642,7 +644,7 @@ function renderLiarsdice(b, A) {
   A.side(`<div class="ld3-side"><div class="kv"><span>場のダイス</span><b class="num">${b.totalDice} 個</b></div><div class="kv"><span>1 の目</span><b>${b.wildOnes ? 'ワイルド' : '通常'}</b></div>${hist && !mob ? `<h4>このラウンドの宣言</h4><div class="hist">${hist}</div>` : ''}</div>`);
   // 直前のラウンドの公開(ダウト/ジャストの直後だけ、約 4 秒)
   const lr = b.lastRound;
-  const revealing = !!(lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo && !A.reduce);
+  const revealing = !!(lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo);
   const opps = [];
   for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
   // 相手の席(上に横一列。スマホで 4 人以上は 2 段)
@@ -809,12 +811,12 @@ const IG_SPIDER = (() => {
   return `<g stroke="#221612" stroke-width="5.5" fill="none" stroke-linecap="round">${legs}</g><ellipse cx="0" cy="-6" rx="15.5" ry="18" fill="#2a1c16"/><path d="M 0 -20 L 5 -6 L 0 2 L -5 -6 Z" fill="#c8352a"/><circle cx="0" cy="13" r="9" fill="#20140f"/><circle cx="-3.4" cy="11" r="1.9" fill="#ff5347"/><circle cx="3.4" cy="11" r="1.9" fill="#ff5347"/>`;
 })();
 const igTileBase = (fill) => `<rect x="-55" y="-51" width="106" height="106" rx="15" fill="#20261f"/><rect x="-53" y="-53" width="106" height="106" rx="15" fill="${fill}" stroke="#333a31" stroke-width="2.5"/><rect x="-46" y="-46" width="92" height="92" rx="11" fill="none" stroke="#e8e2cc" stroke-width="1.4" opacity=".16"/><ellipse cx="-30" cy="-34" rx="17" ry="8" fill="#4d7c43" opacity=".4"/><ellipse cx="36" cy="38" rx="13" ry="6" fill="#3c6334" opacity=".35"/>`;
-function igTileSvg(c, x, y, rot, s, isNew) {
+function igTileSvg(c, x, y, rot, s, isNew, taken) {
   let inner = '';
   if (c.kind === 'gem') inner = `${igTileBase('url(#igStone)')}${igGemStone(-16, -18, 15, 1)}${igGemStone(13, -24, 12, 2)}${igGemStone(2, -4, 11, 3)}<text x="0" y="42" text-anchor="middle" font-size="34" font-weight="800" fill="#ffedb5" stroke="rgba(50,32,4,.5)" stroke-width="1.2">${c.value}</text>`;
   else if (c.kind === 'artifact') inner = `${igTileBase('url(#igStone)')}<g transform="translate(0 2)">${IG_IDOL}</g>`;
   else { const h = HAZARDS[c.hazard]; inner = `${igTileBase('url(#igHaz)')}${c.hazard === 'spider' ? IG_SPIDER : `<g transform="translate(-33 -34) scale(.66)">${h ? h.icon : ''}</g>`}`; }
-  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(2)})"><g${isNew ? ' class="ig-new"' : ''}>${inner}</g></g>`;
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(2)})"><g${isNew ? ' class="ig-new"' : ''}${taken ? ' opacity=".35"' : ''}>${inner}</g></g>`;
 }
 const IG_PATH_D = 'M' + IG_PATH_PTS.pts.filter((p, i) => i % 3 === 0 && IG_PATH_PTS.cum[i] <= IG_PATH_PTS.total * .94).map((p) => `${p[0].toFixed(0)} ${p[1].toFixed(0)}`).join(' L ');
 const IG_SPECKLES = [.3, .45, .6, .75].map((f) => { const p = igPathAt(f); return `<ellipse cx="${(p.x + 6).toFixed(0)}" cy="${(p.y + 10).toFixed(0)}" rx="19" ry="12" fill="#83887a" transform="rotate(${p.ang.toFixed(0)} ${(p.x + 6).toFixed(0)} ${(p.y + 10).toFixed(0)})"/>`; }).join('');
@@ -843,10 +845,13 @@ function renderIncangold(b, A) {
   const stepF = n > 1 ? Math.min(.135, .72 / (n - 1)) : 0;
   const fOf = (i) => .2 + i * stepF;
   let tiles = '';
+  // 1 人で帰った人が持ち帰った遺物は薄くする(QA B2-INCA-ART)。持ち帰りはその時に道にあった遺物を全部取るので、前から順に数える
+  let artTaken = Math.max(0, b.pathCards.filter((c) => c.kind === 'artifact').length - (b.pathArtifactsCount || 0));
   b.pathCards.forEach((c, i) => {
     const p = igPathAt(fOf(i));
     const rot = Math.max(-10, Math.min(10, p.ang * .18)) + (i % 2 ? 1.6 : -1.6);
-    tiles += igTileSvg(c, p.x, p.y, rot, tScale, i === n - 1 && !!newTile && !A.reduce);
+    const taken = c.kind === 'artifact' && artTaken > 0 && artTaken-- > 0;
+    tiles += igTileSvg(c, p.x, p.y, rot, tScale, i === n - 1 && !!newTile && !A.reduce, taken);
   });
   let nextTile = '';
   if (!b.done) {
@@ -929,10 +934,12 @@ function igMobileRender(b, A) {
   const stepF = n > 1 ? Math.min(.105, .66 / (n - 1)) : 0;
   const fOf = (i) => .14 + i * stepF;
   let tiles = '';
+  let artTaken = Math.max(0, b.pathCards.filter((c) => c.kind === 'artifact').length - (b.pathArtifactsCount || 0));
   b.pathCards.forEach((c, i) => {
     const p = igSplineAt(IG_MOB_PATH, fOf(i));
     const rot = Math.max(-10, Math.min(10, p.ang * .18)) + (i % 2 ? 1.6 : -1.6);
-    tiles += igTileSvg(c, p.x, p.y, rot, tScale, i === n - 1 && !!newTile && !A.reduce);
+    const taken = c.kind === 'artifact' && artTaken > 0 && artTaken-- > 0;
+    tiles += igTileSvg(c, p.x, p.y, rot, tScale, i === n - 1 && !!newTile && !A.reduce, taken);
   });
   let nextTile = '';
   if (!b.done) {
@@ -995,9 +1002,12 @@ function igLegacyRender(b, A) {
   const [campX, campY] = mob ? [462, 800] : [78, 442];
   // 道のタイル
   const newTile = ninePrev && ninePrev.handle === A.handle && ninePrev.pathLen != null && b.pathCards.length > ninePrev.pathLen;
+  // 1 人で帰った人が持ち帰った遺物は、道に残っている遺物と見分けがつくように薄くする(QA B2-INCA-ART)。持ち帰りは、その時に道にあった遺物を全部取るので、前から順に数える
+  let artTaken = Math.max(0, b.pathCards.filter((c) => c.kind === 'artifact').length - (b.pathArtifactsCount || 0));
   b.pathCards.forEach((c, i) => {
     const [x, y] = pathPos(i);
-    html += at(x, y, igTile(c, tileSize, i === b.pathCards.length - 1 && newTile && !A.reduce ? 'ig-new' : '', 'ig-tile-' + i));
+    const taken = c.kind === 'artifact' && artTaken > 0 && artTaken-- > 0;
+    html += at(x, y, igTile(c, tileSize, `${i === b.pathCards.length - 1 && newTile && !A.reduce ? 'ig-new' : ''}${taken ? ' ig-taken' : ''}`, 'ig-tile-' + i));
   });
   // 次のタイル(裏向き)と山札
   if (!b.done && b.pathCards.length) {
@@ -1120,14 +1130,18 @@ function renderTake6(b, A) {
   }
   if (b.phase === 'rowPick' && A.view.toMove === b.me) html += at(450, 24, `<div class="board-label">どの列も置けません。引き取る列を選んでください</div>`);
   const lr = b.lastReveal;
-  const lrKey = lr ? `${lr.roundNo}-${lr.turnNo}` : '';
-  if (lr && lr.placements && ninePrev && ninePrev.handle === A.handle && ninePrev.lrKey !== undefined && ninePrev.lrKey !== lrKey && !A.reduce) {
-    const cards = lr.cards.slice().sort((a, z) => a.card - z.card).map(({ seat, card }) => {
+  // 列を選んで引き取った時も、その失点を同じ公開の絵で出す(QA B2-NIM-LOSS: 1 と 100 の公開だけで、列選びの牛 2 頭が出なかった)
+  const rpN = lr && lr.placements ? lr.placements.filter((p) => p.rowPick).length : 0;
+  const lrBase = lr ? `${lr.roundNo}-${lr.turnNo}` : '', lrKey = lr ? `${lrBase}-${rpN}` : '';
+  if (lr && lr.placements && ninePrev && ninePrev.handle === A.handle && ninePrev.lrKey !== undefined && ninePrev.lrKey !== lrKey) {
+    const onlyPick = rpN > 0 && String(ninePrev.lrKey).startsWith(lrBase + '-');
+    const shown = onlyPick ? lr.placements.filter((p) => p.rowPick).slice(-1).map((p) => ({ seat: p.seat, card: p.card })) : lr.cards.slice().sort((a, z) => a.card - z.card);
+    const cards = shown.map(({ seat, card }) => {
       const pl = lr.placements.find((p) => p.seat === seat);
       return `<div class="t6-rev-cell">${t62card(card, 50)}<span>${esc(A.name(seat))}</span><em>${pl && pl.tookBulls ? `+${pl.tookBulls} 失点` : ''}</em></div>`;
     }).join('');
     html += `<div class="cy-reveal t6-reveal"><div class="cy-rev-cards">${cards}</div></div>`;
-    A.anim(1500);
+    A.anim(1500); nineStillReveal(A);
     A.sfx('CARD', 60);
   }
   stage(A, b, html, tapMove(A));
@@ -1425,7 +1439,8 @@ function renderBlokus(b, A) {
     const grid = `<div class="bk-slots" style="width:${gridW}px;height:${gridH}px;grid-template-columns:repeat(${G.cols},${G.slotW}px);grid-auto-rows:${G.slotH}px;gap:${G.gap}px">${slots}${over}</div>`;
     html += `<div class="bk-col" style="left:${G.colX}px;top:${G.colY}px">${head}${grid}</div>`;
   }
-  if (b.lastAction && b.lastAction.type === 'pass') html += at(G.bcx, G.bcy + G.frame / 2 - 34, `<span class="bk-note">${esc(A.name(b.lastAction.seat))} は置ける場所がなくパス</span>`);
+  if (b.lastAction && b.lastAction.skipped && b.lastAction.skipped.length && !b.finished) html += at(G.bcx, G.bcy + G.frame / 2 - 34, `<span class="bk-note">${esc(b.lastAction.skipped.map((c) => BK_NAMES[c]).join('・'))} は置ける場所がなくパス</span>`);
+  else if (b.lastAction && b.lastAction.type === 'pass') html += at(G.bcx, G.bcy + G.frame / 2 - 34, `<span class="bk-note">${esc(A.name(b.lastAction.seat))} は置ける場所がなくパス</span>`);
   if (!NC) setTimeout(() => { if (document.querySelector('.nine-scene[data-game="blokus"]')) drawPlay(true); }, 350);
   nineSizeOverride = { w: G.W, h: G.H };
   stage(A, b, html, (d) => {
@@ -2131,11 +2146,22 @@ function bsPlayShotFx(la, geo, ships, key) {
 let bsDrag = null;
 // ---- 配置は 2 人同時: 各自が手元で 5 隻を並べ(下書き)、「OK」で決める。決めた艦は、自分の番が来た時に 1 隻ずつ送る。
 // 規則の手の順番(1 番の人の 5 隻 → 2 番の人の 5 隻)は変えないので、ほかの版・通信の仕組みはそのまま。両者の OK がそろうと攻撃が始まる。
+// 「アニメーションの省略」の時も、判定の結果(めくった札・合計・ダイスの数)は止めた絵で出し、少し後に消す(QA B2-LIAR-SHOW: 結果が見えずに次へ進んだ)
+function nineStillReveal(A) {
+  if (!A.reduce) return;
+  const mv = A.view.moves, hd = A.handle;
+  setTimeout(() => { if (A.view && A.view.moves === mv && A.handle === hd && document.querySelector('#boardwrap .cy-reveal')) A.redraw(); }, 1800);
+}
 let bsDraft = null, bsSendKey = '', bsRot = null;
 function bsDraftFor(A, b) {
   // 通信の参加者は、相手の手が届くたびに handle が作り直されるので、対局ごとに変わる token を使う
   const key = token + ':' + b.me;
-  if (!bsDraft || bsDraft.key !== key) bsDraft = { key, ships: [null, null, null, null, null], ok: false };
+  if (!bsDraft || bsDraft.key !== key) {
+    bsDraft = { key, ships: [null, null, null, null, null], ok: false };
+    // 続きから・読み込み直しでも、OK を押す前に並べた艦を残す(QA B2-BS-01: 後手が置いた艦が消えた)
+    // 席ごとに分けて残す(読み込み直した直後は、もう一方の席の盤が先に描かれるため)
+    try { const sv = JSON.parse(localStorage.getItem('asobi-bsdraft') || 'null'); const mine = sv && sv.by && sv.by[b.me]; if (sv && !A.isOnline && sv.r === lastRecord && Array.isArray(mine)) bsDraft.ships = mine.slice(0, 5); } catch (e) {}
+  }
   b.myShips.forEach((sh, i) => { if (sh.placed && sh.cells) { const g = bsShipGeom(sh.cells); bsDraft.ships[i] = { dir: g.horiz ? 0 : 1, cell: g.y0 * 10 + g.x0 }; } });
   if (b.myShips.every((sh) => sh.placed)) bsDraft.ok = true;
   return bsDraft;
@@ -2283,11 +2309,16 @@ function renderBattleship(b, A) {
   const la = b.lastAction;
   const shotKey = la && la.type === 'shot' ? `${la.seat}:${la.cell}:${b.phase}` : '';
   const fresh = !!shotKey && ninePrev && ninePrev.handle === A.handle && ninePrev.bsKey !== shotKey;
-  if (bsLog.handle !== A.handle) bsLog = { handle: A.handle, list: [] };
+  if (bsLog.handle !== A.handle) {
+    bsLog = { handle: A.handle, list: [] };
+    // 続きから・読み込み直しでも、最近の砲撃を残す(QA B2-BS-02: 1 件に減った)。記録ごとに覚えておく
+    try { const sv = JSON.parse(localStorage.getItem('asobi-bslog') || 'null'); if (sv && !A.isOnline && sv.r === lastRecord && Array.isArray(sv.list)) bsLog.list = sv.list.slice(0, 5); } catch (e) {}
+  }
   if (shotKey && (!bsLog.list.length || bsLog.list[0].key !== shotKey)) {
     bsLog.list.unshift({ key: shotKey, seat: la.seat, cell: la.cell, hit: la.hit, sunk: la.sunk, ship: la.shipIdx });
     bsLog.list.length = Math.min(bsLog.list.length, 5);
   }
+  try { if (!A.isOnline && typeof lastRecord === 'string' && bsLog.list.length) localStorage.setItem('asobi-bslog', JSON.stringify({ r: lastRecord, list: bsLog.list })); } catch (e) {}
   if (fresh) {
     if (la.sunk) { A.sfx('TAKE', 120, { volume: .9 }); A.sfx('TAKE', 380, { volume: .7, rate: .8 }); }
     else if (la.hit) A.sfx('TAKE', 120, { volume: .8 });
@@ -2310,6 +2341,12 @@ function renderBattleship(b, A) {
   if (b.phase === 'place' && myCtl) {
     // ===== 配置(2 人同時。手元で並べて OK) =====
     const draft = bsDraftFor(A, b), adj = b.noAdjacent || 'off';
+    try {
+      if (!A.isOnline && typeof lastRecord === 'string') {
+        const sv = JSON.parse(localStorage.getItem('asobi-bsdraft') || 'null'), by = sv && sv.r === lastRecord && sv.by ? sv.by : {};
+        by[b.me] = draft.ships; localStorage.setItem('asobi-bsdraft', JSON.stringify({ r: lastRecord, by }));
+      }
+    } catch (e) {}
     const fixed = (i) => !!b.myShips[i].placed;   // もう送った艦は動かせない
     const unplaced = [0, 1, 2, 3, 4].filter((i) => !draft.ships[i]);
     let sel = A.sel && A.sel.kind === 'battleship' && A.sel.ship != null ? A.sel : null;   // 配置中は相手の手(CPU の配置)が進んでも選んだ艦を残す

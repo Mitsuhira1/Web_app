@@ -85,8 +85,10 @@ boards.butanoshippo = (b,A) => {
       `<div style="transform:rotate(${a*180/Math.PI+90}deg)">${face}</div>`);
   });
   const dy=handPlay?-43:0;
-  html+=at(450,247+dy,b.pileTop?card(b.pileTop,82,'','pig-pile'):slot(82));
-  html+=at(450,329+dy,lab('場札 '+b.pileCount+'枚'))+at(450,handPlay?410:493,note('残り '+b.ringRemain+'枚'));
+  // 引き取りになった時は、引き取りを起こした札を場の所に表のまま残す(QA PC-PIG-02: 場が空になり、どの札で引き取ったか見えなかった)
+  const took=!b.pileTop&&b.lastAction&&b.lastAction.type==='take'&&b.lastAction.card?b.lastAction:null;
+  html+=at(450,247+dy,b.pileTop?card(b.pileTop,82,'','pig-pile'):took?`<div class="pig-took">${card(took.card,82,'','pig-pile')}</div>`:slot(82));
+  html+=at(450,329+dy,lab(took?`${esc(A.name(took.seat))} が ${took.took}枚 引き取り`:'場札 '+b.pileCount+'枚'))+at(450,handPlay?410:493,note('残り '+b.ringRemain+'枚'));
   if(handPlay){
     const width=handWidth(62,b.myHand.length,3);
     html+=at(450,482,row(b.myHand.map((c,i)=>move(A,100+i,card(c,width,'','pig-hand-'+i),c.t+'を出す')),3));
@@ -96,8 +98,10 @@ boards.butanoshippo = (b,A) => {
 
 boards.oldmaid = (b,A) => {
   if (b.target < 0) {
-    const remaining=b.myHand.length?b.myHand:[b.removedCard].filter(Boolean);
-    return table(at(450,250,groupCards(remaining,104)),'rect');
+    // 終わった後は、負けた人に残った札を出す(QA PC-OLD-01: 自分が先に上がると空、ジジ抜きでは抜いた札だけが出ていた)。ジジ抜きは抜いた札も横に出す
+    const remaining=b.loserHand&&b.loserHand.length?b.loserHand:b.myHand.length?b.myHand:[b.removedCard].filter(Boolean);
+    const side=b.removedCard&&remaining[0]!==b.removedCard?at(760,250,card(b.removedCard,74))+at(760,318,lab('抜いた札')):'';
+    return table(at(450,250,groupCards(remaining,104))+side,'rect');
   }
   const cards=b.handCounts[b.target];
   const spread=Math.min(9,92/Math.max(1,cards-1));
@@ -200,6 +204,8 @@ boards.vulture = (b,A) => {
   }
   html+=seatAt(A,297,287,ownSeat(b))+at(297,348,b.myPick?bid(b.myPick):slot(48));
   const round='第'+b.roundNo+'戦'+(b.carryPot.length?'　持ち越し '+b.carryPot.join('・'):'');
+  // 持ち越しがある時は、取り合う合計と、どちらの数が取るかを出す(QA PC-VULT-01: +1 と持ち越し -4 が別々で、合計 -3 を小さい数が取ると分からなかった)
+  if(b.carryPot.length){ const tot=b.currentTarget+b.carryPot.reduce((a,v)=>a+v,0); html=html.replace(lab('得点札'),lab(tot===0?'合計 0':`合計 ${tot>0?'+':''}${tot}・${tot<0?'いちばん小さい数':'いちばん大きい数'}が取る`)); }
   html+=at(450,87,lab(round))+at(450,490,row(b.myHand.map(n=>move(A,n,bid(n),n+'を出す')),5));
   return table(html,'handtable');
 };
@@ -217,6 +223,8 @@ boards.goita = (b,A) => {
     html+=at(x,y+14,`<div class="goita-grid" style="transform:translateY(calc(50% - 40px))">${pairs.join('')}</div>`);
   }
   if(b.activeAttack>=0) html+=at(450,241,`<span class="attack-name">攻め <strong>${b.activeAttackName}</strong></span>`);
+  // 配った時の「し」の特別処理(配り直し・6枚以上の加点)は、だれもまだ出していない間、真ん中に理由を出す(QA PC-GOITA-01: 0 手で 50 点から始まった理由が出なかった)
+  else if(b.dealNotes&&b.dealNotes.length&&b.played.every(p=>!p.length)) html+=at(450,241,lab(b.dealNotes.map(n=>n.bonus?`${esc(A.name(n.seat))} の「し」${n.shi}枚で ${['先手組','後手組'][n.seat%2]} +${n.bonus}点`:`${esc(A.name(n.seat))} の「し」${n.shi}枚で配り直し`).join('／')));
   if(b.me>=0) html+=at(450,489,`<div class="wood-rack">${row(b.myHand.map(p=>move(A,p,piece(p,b,63),b.pieceNames[p]+(b.phase==='hide'?'を伏せる':'を出す'))),12)}</div>`);
   // ラウンドの結果: 押すまで次のラウンドを始めない(QA 2026-12-04: 内訳を見る前に次へ進んでいた)
   const lr=b.lastRoundResult;
@@ -354,7 +362,7 @@ boards.quarto = (b,A) =>{
       <path d="${qPath(qCircle(P,x,0,z,R+.035))}" fill="#c39060" opacity=".55"/>
       <path d="${qPath(rim)}" fill="url(#q3-wall)"/>
       <path d="${qPath(floor)}" fill="#946640" clip-path="url(#q3c-${i})"/>
-      <path d="${qPath(rim)}" fill="none" stroke="#3e2414" stroke-opacity=".55" stroke-width="1"/></g>`;
+      <path d="${qPath(rim)}" fill="none" stroke="#3e2414" stroke-opacity=".55" stroke-width="1"/>${b.winLine?.includes(i)?`<path class="q-win" d="${qPath(qCircle(P,x,0,z,R+.09))}" fill="none" stroke="#ffd34d" stroke-width="4"/>`:''}</g>`;
   });
   const items=[];
   b.board.forEach((p,i)=>{if(p>=0)items.push({p,i});});
@@ -529,7 +537,7 @@ function seatDetail(b,i) {
 
 function status(b) {
   switch (b.kind) {
-    case 'takoyaki': return b.phase==='bomb'?'裏に戻す札を選んでください':b.phase==='place'?'札を置く場所を選んでください':'札を引いてください';
+    case 'takoyaki': return b.phase==='bomb'?'裏に戻す札を選んでください':b.phase==='place'?(typeof view!=='undefined'&&view&&view.legal&&[...view.legal].every((m)=>m===20)?'置ける場所がありません':'札を置く場所を選んでください'):'札を引いてください'; // 置けない時は「置く場所を選んで」と出さない(QA PC-TAKO-01)
     case 'oldmaid': return '相手の裏向きの札を1枚選んでください';
     case 'hearts': return b.phase==='pass'?'渡す札を3枚選んでください':'出す札を選んでください';
     case 'ginrummy': return b.phase==='draw'?'札を引いてください':'捨てる札を選んでください';
@@ -582,7 +590,9 @@ function animateFrom(node,from,A,flip=false) {
   A.anim(380);
 }
 function animateMove(wrap,b,A,last) {
-  if (!last || last.handle!==A.handle || last.moves+1!==A.view.moves || A.reduce) return;
+  if (!last || last.handle!==A.handle || last.moves+1!==A.view.moves) return;
+  // 「アニメーションの省略」でも、ハゲタカの全員の出した札は止めた絵で見せる(QA PC-VULT-02)
+  if (A.reduce) { if (b.kind==='vulture' && (b.roundNo!==last.board.roundNo || A.view.outcome)) flashVulture(wrap,b,A); return; }
   const old=last.board, m=A.lastMove, actor=old.turn;
   const boardBox=wrap.getBoundingClientRect();
   const point=(x,y)=>({left:boardBox.left+boardBox.width*x,top:boardBox.top+boardBox.height*y,width:0,height:0});
@@ -698,8 +708,8 @@ function flashVulture(wrap,b,A) {
     const [x,y]=pos[(seat-ownSeat(b)+b.n)%b.n];
     scene.insertAdjacentHTML('beforeend',at(x,y,`<div class="bid-reveal ${b.lastRound.winner===seat?'won':''}">${bid(n)}</div>`));
     const el=scene.lastElementChild.firstElementChild;
-    el.animate([{transform:'rotateY(85deg)'},{transform:'none'}],{duration:260*A.speed});
-    removeAfter(el,A,680);
+    if(!A.reduce) el.animate([{transform:'rotateY(85deg)'},{transform:'none'}],{duration:260*A.speed});
+    removeAfter(el,A,A.reduce?1200:680);
   });
 }
 function removeAfter(el,A,wait) {

@@ -670,3 +670,6 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .twelve-scene .goita-play.hid small,.goires-pc.hid small{color:#7a6a8a}
 .twelve-scene .wood-rack{min-width:calc(8 * 63px + 7 * 12px + 44px);box-sizing:border-box;display:flex;justify-content:center}
 .twelve-scene .goita-grid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 6px;justify-content:center}
+html.reduce .cy-reveal{animation:none!important;opacity:1}
+.pig-took{opacity:.75}
+.ig-taken{opacity:.35}

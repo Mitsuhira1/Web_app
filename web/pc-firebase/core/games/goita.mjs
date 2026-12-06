@@ -65,6 +65,8 @@ export const GOITA_SPEC = {
 
     function dealRound(deck, roundNo, teamScores, dealer) {
       let hands = dealHands(deck);
+      // 配った時の「し」の特別処理(配り直し・6枚以上の加点)の記録。画面で理由を出すため(QA PC-GOITA-01)
+      const dealNotes = [];
       if (fiveShi) {
         const deckSeed = deck.reduce((seed, piece) => Math.imul(seed ^ piece, 16777619), 2166136261);
         for (let retry = 1; retry <= 10; retry++) {
@@ -77,14 +79,16 @@ export const GOITA_SPEC = {
             const bonus = maxShi === 8 ? 100 : 50;
             teamScores = teamScores.slice();
             teamScores[team] += bonus;
+            dealNotes.push({ seat: p, shi: maxShi, bonus });
             if (teamScores[team] >= target) {
               return {
-                roundNo, hands, played: [[], [], [], []], teamScores,
+                roundNo, hands, played: [[], [], [], []], teamScores, dealNotes,
                 turn: -1, phase: 'attack', activeAttack: -1, attacker: -1, passCount: 0,
                 winner: team, reason: `チーム${team === 0 ? 'A(1・3番)' : 'B(2・4番)'}が「し」${maxShi}枚(${bonus}点)で${teamScores[team]}点到達！`,
               };
             }
           }
+          else dealNotes.push({ seat: shiCounts.findIndex((c) => c >= 5), shi: maxShi, bonus: 0 });
           // 同じシードの対局で再現できるように配り直す。最後は「し」を均等に配る。
           const seed = deckSeed + Math.imul(retry, 0x9e3779b9);
           hands = dealHands(retry === 10 ? makeGoitaDeck() : seededDeck(seed));
@@ -95,6 +99,7 @@ export const GOITA_SPEC = {
         hands,
         played: [[], [], [], []], // { piece, hidden }
         teamScores,
+        dealNotes,
         turn: dealer,
         // 'hide': 親(または全員パスで番が戻った人)が 1 枚伏せる → 'attack': 表で攻める → 'block': 次の人が受けるかパス
         // (2026-12-05 ルールどおりに: 前は伏せた 1 枚がそのまま攻め駒になり、表で見えて、その駒で受けさせていた)
@@ -136,6 +141,7 @@ export const GOITA_SPEC = {
         // 伏せた駒が自分の物の時は、自分にだけ見えている印を付けるために役割を送る(hide/attack/block)
         playedRoles: st.played.map((pl) => pl.map((x) => x.role || 'attack')),
         lastRoundResult: st.lastRoundResult,
+        dealNotes: st.dealNotes || [],
         pieceNames: NAMES,
         piecePts: PTS,
       }));

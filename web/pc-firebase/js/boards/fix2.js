@@ -190,7 +190,9 @@
     const flip = A.mySeat === 1;
     const D = (i) => { const r = Math.floor(i / 8), c = i % 8; return flip ? [7 - r, 7 - c] : [r, c]; };
     const C = (i) => { const [r, c] = D(i); return [2 + c * 10 + 5, 2 + r * 10 + 5]; };
-    const prefix = A.sel || null, paths = A.view.human ? b.paths : [];
+    const paths = A.view.human ? b.paths : [];
+    // 選んだ道が今の合法手に無い(相手の手・時間切れの手の後)なら、選択を捨てる
+    const prefix = Array.isArray(A.sel) && paths.some((p) => A.sel.every((v, j) => p[j] === v)) ? A.sel : null;
     const cand = prefix ? paths.map((p, k) => [p, k]).filter(([p]) => prefix.every((v, j) => p[j] === v)) : [];
     const next = new Set(cand.filter(([p]) => p.length > prefix.length).map(([p]) => p[prefix.length]));
     const starts = new Set(paths.map((p) => p[0]));
@@ -336,7 +338,33 @@
       if (sel != null && legal.includes(sel * 128 + i)) { A.sel = null; return A.play(sel * 128 + i); }
       A.sel = movable.has(i) && sel !== i ? i : null; A.redraw();
     });
-    if (d.moves.length) { const [f, t] = d.moves[0], dist = Math.hypot(P(f)[0] - P(t)[0], P(f)[1] - P(t)[1]), ms = Math.min(700, 260 + dist * 14) * A.speed; animSlide(q(`[data-pc="${t}"]`), [P(f), P(t)], ms, dist > 6 ? .25 : .08); A.land(ms / A.speed - 10); A.anim(ms / A.speed + 50); }
+    if (d.moves.length) {
+      const [f, t] = d.moves[0], path = ccJumpPath(b, f, t), pts = path.map(P);
+      let dist = 0; for (let k = 1; k < pts.length; k++) dist += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+      const ms = Math.min(700 + 260 * (pts.length - 2), 260 + dist * 14) * A.speed;
+      animSlide(q(`[data-pc="${t}"]`), pts, ms, dist > 6 ? .25 : .08); A.land(ms / A.speed - 10); A.anim(ms / A.speed + 50);
+    }
+  }
+  // 連続ジャンプの道筋(記録には始めと終わりしか無いので、跳べる穴をたどって探す。折れる跳び方も、その通りに動かす)
+  function ccJumpPath(b, f, t) {
+    const at = new Map(b.pts.map(([qq, r], i) => [qq + ',' + r, i]));
+    const occ = (i) => i !== t && i !== f && b.board[i];
+    const [fq, fr] = b.pts[f], [tq, tr2] = b.pts[t];
+    const near = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+    if (near.some(([a, c]) => fq + a === tq && fr + c === tr2)) return [f, t];
+    const back = new Map([[f, -1]]), queue = [f];
+    while (queue.length) {
+      const i = queue.shift(); if (i === t) break;
+      const [qq, r] = b.pts[i];
+      for (const [a, c] of near) {
+        const mid = at.get((qq + a) + ',' + (r + c)), land = at.get((qq + 2 * a) + ',' + (r + 2 * c));
+        if (mid == null || land == null || !occ(mid) || occ(land) || back.has(land)) continue;
+        back.set(land, i); queue.push(land);
+      }
+    }
+    if (!back.has(t)) return [f, t];
+    const path = []; for (let i = t; i !== -1; i = back.get(i)) path.unshift(i);
+    return path;
   }
 
   // ---------------------------------------------------------------- サイコロ(SVG。振ると「ふるふる」)
@@ -479,6 +507,12 @@
     // 次の人の番になっても、直前に出た目をそのまま(濃い色で)出しておく。まだ誰も振っていない時だけ薄い 5
     const ld = prev.ludoDie && prev.ludoDie.h === A.handle ? prev.ludoDie : { h: A.handle, v: 0 };
     if (b.die > 0) ld.v = b.die;
+    // 続きから・読み込み直しでも、直前に出た目を出す(QA B2-LUDO-01: 薄い 5 に戻った)。目は盤の記録に残らないので、記録ごとに覚えておく
+    const rec = typeof lastRecord === 'string' && !A.isOnline ? lastRecord : '';
+    try {
+      if (rec && ld.v > 0) localStorage.setItem('asobi-ldie', JSON.stringify({ r: rec, v: ld.v }));
+      else if (rec && !ld.v) { const sv = JSON.parse(localStorage.getItem('asobi-ldie') || 'null'); if (sv && sv.r === rec) ld.v = sv.v; }
+    } catch (e) {}
     prev.ludoDie = ld;
     const die = `<g data-roll="1" class="${canRoll ? 'bgroll' : ''}"><rect x="${cm - 15}" y="${cm - 15}" width="30" height="30" rx="7" fill="rgba(255,253,247,.85)"/>${dieSvg(cm, cm, 20, b.die || ld.v, { cls: 'ldie' })}</g>`;
     A.board(s + pcs + die + '</svg>', (e) => { if (e.roll != null && canRoll) return A.play(0); if (e.t != null && legal.has(+e.t)) A.play(+e.t); });

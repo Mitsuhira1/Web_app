@@ -65,6 +65,8 @@
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') return true;
     const r = el.getBoundingClientRect();
+    // SVG の線(ドット＆ボックスの横線・縦線)は幅か高さが 0 なので、どちらかに大きさがあれば押せる物とする
+    if (el instanceof SVGElement) return r.width <= 1 && r.height <= 1;
     return r.width <= 1 || r.height <= 1;
   };
 
@@ -109,8 +111,21 @@
     if (!keepRef) curFocus = null;
   }
 
+  // 盤の部品に枠がある時は、その部品の目印(data-i="5" など)を覚えておき、盤を描き直した後も同じ部品に枠を戻す
+  let focusKey = '';
+  const boardKeyOf = (el) => {
+    if (!el || !el.closest || !el.closest('#boardwrap') || !el.attributes) return '';
+    for (const a of el.attributes) if (a.name.startsWith('data-') && INTERACT_SEL.includes(`#boardwrap [${a.name}]`)) return `#boardwrap [${a.name}="${CSS.escape(a.value)}"]`;
+    return '';
+  };
+  function refocus() {
+    if (!focusKey || !document.body.classList.contains('gpnav') || (curFocus && curFocus.isConnected)) return;
+    const el = document.querySelector(focusKey);
+    if (el && isActionable(el)) setFocus(el);
+  }
   function setFocus(el) {
     if (!el || !el.isConnected) return;
+    focusKey = boardKeyOf(el);
     document.querySelectorAll('.gp-focus').forEach((e) => {
       if (e !== el) e.classList.remove('gp-focus');
     });
@@ -118,6 +133,12 @@
     curFocus = el;
     el.classList.add('gp-focus');
     try { el.focus({ preventScroll: true }); } catch (e) {}
+    // 盤の SVG の当たり判定(rect・g など)はそのままではフォーカスできない。Tab の順には入れずに(tabindex=-1)フォーカスだけ移す
+    // (前は枠だけ盤に移り、フォーカスは前のボタンに残ったので、Enter でそのボタンを押していた)
+    if (document.activeElement !== el && el.closest && el.closest('#boardwrap')) {
+      try { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } catch (e) {}
+      if (document.activeElement !== el && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    }
     try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
     if (el.dataset && el.dataset.tile && S.screen === 'menu' && S.sel !== el.dataset.tile) {
       S.sel = el.dataset.tile;
@@ -129,6 +150,7 @@
   }
 
   function ensureFocus() {
+    if (curFocus && !curFocus.isConnected) refocus();
     if (curFocus && curFocus.isConnected && getScope().contains(curFocus) && isActionable(curFocus)) {
       if (!curFocus.classList.contains('gp-focus')) { curFocus.classList.add('gp-focus'); document.body.classList.add('gpnav'); }
       return curFocus;
@@ -481,7 +503,7 @@
     }
   }
 
-  window.PADACT = { commonAction, gameAction };
+  window.PADACT = { commonAction, gameAction, refocus };
 
   function dispatchButton(btn) {
     const cfgGame = currentCfgGame();

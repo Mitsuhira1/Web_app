@@ -320,6 +320,10 @@ export const BLOKUS_SPEC = {
 
         const draft = { board, remaining, placedCount };
         const { currentColor, finished } = advance(draft, color);
+        // 置ける場所がなく飛ばした色(画面で知らせる)
+        const skipped = [];
+        if (!finished) for (let c = (color + 1) % colorCount; c !== currentColor; c = (c + 1) % colorCount) skipped.push(c);
+        if (skipped.length) lastAction = { ...lastAction, skipped };
         return attachView({
           ...s,
           board,

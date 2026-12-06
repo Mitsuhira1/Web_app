@@ -172,7 +172,7 @@ fun cardsView(st: Any?, rules: Any?, me: Int, legal: IntArray, human: Boolean): 
                 m in Daifugo.GIVE1 until Daifugo.SEVEN -> "${cn2(m - Daifugo.GIVE1)}を渡す"
                 m in Daifugo.SEVEN until Daifugo.TEN -> "7渡し ${cn2(m - Daifugo.SEVEN)}"
                 m in Daifugo.TEN until Daifugo.BOMB -> "10捨て ${cn2(m - Daifugo.TEN)}"
-                else -> "12ボンバー ${m - Daifugo.BOMB}"
+                else -> "12ボンバー ${listOf("3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A", "2")[m - Daifugo.BOMB]}"
             }, m))
             return cardsJson("${st.round + 1}回戦", zones, btn, (0 until st.players).map { CScore(cn(it, me, st.players), "${st.hands[it].countOneBits()}枚・${st.points[it]}点", st.turn == it) })
         }

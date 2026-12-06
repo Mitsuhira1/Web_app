@@ -186,13 +186,14 @@
       const last = yLastCell === `${k}-${cat}` ? ' ylast' : '';
       if (v >= 0) return `<td class="ys${last}" ${at}><span class="ycell-in">${v}</span></td>`;
       const isTurnHuman = k === turn && !over && rolled && A.view.seats[k] && A.view.seats[k].human;
-      if (!shaking && ((k === me && canCat(cat)) || isTurnHuman)) return `<td class="yp" ${at}><span class="ycell-in">${ysc(b.dice, cat)}</span></td>`;
+      // 押して書き込めるのは自分の列の欄だけ(QA B2-YACHT-CELL: 同じ行の相手の記入済みの欄を押しても、自分の点が書き込まれた)
+      if (!shaking && ((k === me && canCat(cat)) || isTurnHuman)) return `<td class="yp" ${at}${k === me && canCat(cat) ? ` data-cat="${cat}"` : ''}><span class="ycell-in">${ysc(b.dice, cat)}</span></td>`;
       return `<td ${at}><span class="ycell-in"></span></td>`;
     };
     const rows = YN.map((nm, cat) => {
       // 出目と候補の点が見えるまでは、欄を押せない(QA 2026-12-04: 回っている間に押して 0 点で確定できた)
       const can = canCat(cat) && !shaking;
-      const row = `<tr class="yrow${can ? ' can' : ''}"${can ? ` data-cat="${cat}"` : ''}><th>${can ? `<button type="button" class="ycat" data-cat="${cat}" aria-label="${nm}に書き込む">${nm}</button>` : nm}</th>${Array.from({ length: b.players }, (_, k) => cell(k, cat)).join('')}</tr>`;
+      const row = `<tr class="yrow${can ? ' can' : ''}"><th${can ? ` data-cat="${cat}"` : ''}>${can ? `<button type="button" class="ycat" data-cat="${cat}" aria-label="${nm}に書き込む">${nm}</button>` : nm}</th>${Array.from({ length: b.players }, (_, k) => cell(k, cat)).join('')}</tr>`;
       if (cat !== 5) return row;
       const bonusRow = `<tr class="bonus"><th>小計 / ボーナス</th>${Array.from({ length: b.players }, (_, k) => {
         const t = b.sheets[k].slice(0, 6).reduce((a, c) => a + Math.max(c, 0), 0);
@@ -223,7 +224,7 @@
       </div></div>
       <div class="ysheet"><table><thead><tr><th>役</th>${head}</tr></thead><tbody>${rows}<tr class="total"><th>合計</th>${Array.from({ length: b.players }, (_, k) => `<td class="ys">${tot(k)}</td>`).join('')}</tr></tbody></table></div></div>`, (d) => {
       if (d.roll != null) { if (canRoll) { yRolling = true; const rb = document.querySelector('.yroll'); if (rb) rb.disabled = true; prev.yaSent = rolled ? mask : 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, mask); A.play(rollMove); } return; }
-      if (d.die != null && mine && rolled) { yKeep = mask ^ (1 << +d.die); try { if (rec && !A.isOnline) localStorage.setItem('asobi-ykeep', JSON.stringify({ r: rec, k: yKeep })); } catch (e) {} if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
+      if (d.die != null && mine && rolled && b.rollsLeft > 0) { yKeep = mask ^ (1 << +d.die); try { if (rec && !A.isOnline) localStorage.setItem('asobi-ykeep', JSON.stringify({ r: rec, k: yKeep })); } catch (e) {} if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
       if (d.cat != null && mine && rolled && legal.has(100 + +d.cat) && performance.now() >= yRollUntil && !yRolling) { yKeep = 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, 0); A.play(100 + +d.cat); }
     });
     if (rolledNow) {

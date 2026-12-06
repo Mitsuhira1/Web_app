@@ -206,6 +206,8 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 
 /* 設定・部屋・成績 */
 .pagehead{font-size:22px;font-weight:900;margin:0 0 16px}
+.rec-note{margin:-8px 0 12px;font-size:13px;color:var(--sub,#8A7D66)}
+#sheet p:empty{display:none}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
 .field{display:flex;gap:8px;flex:1;max-width:260px}
 .field input,.codebox input{flex:1;min-width:0;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
@@ -1126,7 +1128,7 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .ysheet td .ycell-in{display:inline-flex;align-items:center;justify-content:center;min-width:4.2cqh;padding:.15cqh .65cqh;border-radius:.8cqh;border:2px solid transparent}
 .ysheet td.ylast .ycell-in{border-color:var(--mark)}
 .ysheet td.yp{color:rgba(178,106,0,.78);font-weight:500}
-.ysheet tr.yrow.can{background:rgba(255,198,92,.22);cursor:pointer}
+.ysheet tr.yrow.can{background:rgba(255,198,92,.22)}.ysheet tr.yrow.can [data-cat]{cursor:pointer}
 .ysheet tr.yrow.can:hover{background:rgba(255,198,92,.38)}
 .ysheet tr.yrow.can:hover td.yp{color:#2B2118;font-weight:800}
 .ysheet tr.bonus th,.ysheet tr.bonus td{background:rgba(0,0,0,.07);font-size:clamp(10.5px,1.75cqh,14px);font-weight:700;color:rgba(43,33,24,.75);border-bottom:1px solid rgba(43,33,24,.12)}
@@ -2968,6 +2970,9 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
    選択中タイルの枠(.tile[aria-pressed])は、いま枠が当たっているタイル以外では出さない。
    (サイドバーへ移ってもタイルの枠が残り、枠が2つ見える不具合の修正) */
 body.gpnav .tile[aria-pressed="true"]:not(:focus-visible):not(.gp-focus) { outline: none; }
+/* 盤の SVG の当たり判定(マス・線・穴)に枠が来た時は、その形をなぞって光らせる(SVG の部品には outline が描かれないため) */
+#boardwrap svg .gp-focus { outline: none !important; box-shadow: none !important; stroke: #FFC65C !important; stroke-width: 3.5px !important; vector-effect: non-scaling-stroke; fill: rgba(255, 198, 92, .3) !important; opacity: 1 !important; }
+#boardwrap svg g.gp-focus > * { stroke: #FFC65C; }
 
 /* ---- チャット通知の強調表示 (#21) ---- */
 .toast.chat-toast {
