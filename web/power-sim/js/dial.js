@@ -6,6 +6,7 @@
  *   min:0, max, major(数字を打つ間隔), minor(数字の間の刻みの数。5 か 10), red:[[from,to],...](赤帯。値で),
  *   unit:"MPa"(文字板に印刷する単位), div:1(数字を割る数。例: 1000 なら「×1000 rpm」と印刷), digits:0(数字の小数の桁) }
  * PPDial.set(svg, v): 針を値 v に回す(範囲の外は端で止まる。実物の止めピンと同じ)。
+ * PPDial.syncFill(svg, needleId): 同期検定器(1 周の目盛り。針の g の id を needleId にする)。
  * 2026-12-06 ユーザーの指示「アナログメータが安っぽい。ディテールこだわって」 */
 (function(){
 "use strict";
@@ -34,15 +35,7 @@ function body(o){
   var arc='<path d="M'+f(e1[0])+' '+f(e1[1])+' A'+R+' '+R+' 0 1 1 '+f(e2[0])+' '+f(e2[1])+'" fill="none" stroke="#141414" stroke-width=".5"/>';
   function screw(x,y,rot){return '<g transform="translate('+x+' '+y+') rotate('+rot+')"><circle r="2.6" fill="url(#'+k+'s)" stroke="#0c0d0c" stroke-width=".35"/><rect x="-2" y="-.32" width="4" height=".64" fill="#1b1c1a"/></g>'}
   var unit=(o.div&&o.div!==1?"×"+o.div+" ":"")+(o.unit||"");
-  return '<defs>'
-    +'<linearGradient id="'+k+'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c3a"/><stop offset="1" stop-color="#1c1d1c"/></linearGradient>'
-    +'<linearGradient id="'+k+'r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dad5"/><stop offset=".45" stop-color="#8d8f8a"/><stop offset=".55" stop-color="#6c6e6a"/><stop offset="1" stop-color="#2e302e"/></linearGradient>'
-    +'<radialGradient id="'+k+'f" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#f4f1e4"/><stop offset=".8" stop-color="#e9e5d4"/><stop offset="1" stop-color="#d6d1bd"/></radialGradient>'
-    +'<radialGradient id="'+k+'d" cx=".5" cy=".62" r=".56"><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>'
-    +'<radialGradient id="'+k+'h" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9a9c98"/><stop offset=".5" stop-color="#2c2d2c"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient>'
-    +'<radialGradient id="'+k+'s" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9cac5"/><stop offset=".6" stop-color="#6f716c"/><stop offset="1" stop-color="#3a3b39"/></radialGradient>'
-    +'<linearGradient id="'+k+'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".42" stop-color="#fff" stop-opacity=".05"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-    +'</defs>'
+  return defs(k)
     +'<rect x="1.5" y="1.5" width="97" height="97" rx="3" fill="url(#'+k+'c)" stroke="#0a0b0a" stroke-width="1"/>'
     +'<rect x="2.4" y="2.4" width="95.2" height="95.2" rx="2.4" fill="none" stroke="#5a5c59" stroke-width=".5"/>'
     +screw(8,8,35)+screw(92,8,-20)+screw(8,92,70)+screw(92,92,10)
@@ -59,7 +52,51 @@ function body(o){
     +'<path d="M49.35 58.5 L49.55 50 L49.82 15.2 L50 14.2 L50.18 15.2 L50.45 50 L50.65 58.5 Z" fill="#111"/>'
     +'<rect x="48.1" y="57.2" width="3.8" height="6.6" rx=".9" fill="#151515"/>'
     +'</g>'
-    +'<circle cx="50" cy="50" r="3.6" fill="url(#'+k+'h)" stroke="#000" stroke-width=".3"/>'
+    +top(k);
+}
+/* 同期検定器(1号機のタービン・復水器のタブ)。同じケース・縁・文字板・ガラスで、目盛りは 1 周(30° ごとに太い目盛り、上が同期)。
+ * 針は 1 周回り続けるので、遅れて追う動きは付けない(位相をそのまま出す)。needleId の g を rotate(位相 50 50) で回す */
+function syncBody(needleId){
+  var k="pd"+(++seq), R0=36.5, ticks="";
+  for(var a=0;a<360;a+=6){
+    var mj=a%30===0, p1=pt(a,R0), p2=pt(a,R0-(mj?6.2:2.6));
+    ticks+='<line x1="'+f(p1[0])+'" y1="'+f(p1[1])+'" x2="'+f(p2[0])+'" y2="'+f(p2[1])+'" stroke="#141414" stroke-width="'+(a===0?2:(mj?1.15:.45))+'"/>';
+  }
+  var z1=pt(-10,R0), z2=pt(10,R0);
+  var zone='<path d="M50 50 L'+f(z1[0])+' '+f(z1[1])+' A'+R0+' '+R0+' 0 0 1 '+f(z2[0])+' '+f(z2[1])+' Z" fill="#5f9a4c" fill-opacity=".45"/>';
+  function screw(x,y,rot){return '<g transform="translate('+x+' '+y+') rotate('+rot+')"><circle r="2.6" fill="url(#'+k+'s)" stroke="#0c0d0c" stroke-width=".35"/><rect x="-2" y="-.32" width="4" height=".64" fill="#1b1c1a"/></g>'}
+  return defs(k)
+    +'<rect x="1.5" y="1.5" width="97" height="97" rx="3" fill="url(#'+k+'c)" stroke="#0a0b0a" stroke-width="1"/>'
+    +'<rect x="2.4" y="2.4" width="95.2" height="95.2" rx="2.4" fill="none" stroke="#5a5c59" stroke-width=".5"/>'
+    +screw(8,8,35)+screw(92,8,-20)+screw(8,92,70)+screw(92,92,10)
+    +'<circle cx="50" cy="50" r="45.2" fill="url(#'+k+'r)"/>'
+    +'<circle cx="50" cy="50" r="42.2" fill="#121312"/>'
+    +'<circle cx="50" cy="50" r="41.4" fill="url(#'+k+'f)"/>'
+    +zone+'<circle cx="50" cy="50" r="'+R0+'" fill="none" stroke="#141414" stroke-width=".5"/>'+ticks
+    +'<text x="31" y="53" font-size="6.4" text-anchor="middle" fill="#2a2a28">遅</text>'
+    +'<text x="69" y="53" font-size="6.4" text-anchor="middle" fill="#2a2a28">速</text>'
+    +'<path d="M27 59 A24 24 0 0 0 35 66" fill="none" stroke="#2a2a28" stroke-width=".6"/><path d="M27 59 l.2 2.6 l1.8 -1.4 Z" fill="#2a2a28"/>'
+    +'<path d="M73 59 A24 24 0 0 1 65 66" fill="none" stroke="#2a2a28" stroke-width=".6"/><path d="M73 59 l-.2 2.6 l-1.8 -1.4 Z" fill="#2a2a28"/>'
+    +'<circle cx="50" cy="50" r="41.4" fill="url(#'+k+'d)"/>'
+    +'<g id="'+needleId+'" transform="rotate(0 50 50)">'
+    +'<path d="M49.3 62 L49.55 50 L49.82 15.2 L50 14.2 L50.18 15.2 L50.45 50 L50.7 62 Z" fill="#111"/>'
+    +'</g>'
+    +top(k);
+}
+function defs(k){
+  return '<defs>'
+    +'<linearGradient id="'+k+'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c3a"/><stop offset="1" stop-color="#1c1d1c"/></linearGradient>'
+    +'<linearGradient id="'+k+'r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dad5"/><stop offset=".45" stop-color="#8d8f8a"/><stop offset=".55" stop-color="#6c6e6a"/><stop offset="1" stop-color="#2e302e"/></linearGradient>'
+    +'<radialGradient id="'+k+'f" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#f4f1e4"/><stop offset=".8" stop-color="#e9e5d4"/><stop offset="1" stop-color="#d6d1bd"/></radialGradient>'
+    +'<radialGradient id="'+k+'d" cx=".5" cy=".62" r=".56"><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>'
+    +'<radialGradient id="'+k+'h" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9a9c98"/><stop offset=".5" stop-color="#2c2d2c"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient>'
+    +'<radialGradient id="'+k+'s" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9cac5"/><stop offset=".6" stop-color="#6f716c"/><stop offset="1" stop-color="#3a3b39"/></radialGradient>'
+    +'<linearGradient id="'+k+'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".42" stop-color="#fff" stop-opacity=".05"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+    +'</defs>';
+}
+/* 軸の頭・0 点合わせのねじ・ガラスの映り込み(針の上に重なる物) */
+function top(k){
+  return '<circle cx="50" cy="50" r="3.6" fill="url(#'+k+'h)" stroke="#000" stroke-width=".3"/>'
     +'<circle cx="49.2" cy="49.1" r=".9" fill="#d8d9d4" fill-opacity=".55"/>'
     +'<circle cx="50" cy="88.6" r="2" fill="url(#'+k+'s)" stroke="#0c0d0c" stroke-width=".3"/><rect x="48.6" y="88.35" width="2.8" height=".5" fill="#1b1c1a" transform="rotate(25 50 88.6)"/>'
     +'<path d="M14 44 A36 36 0 0 1 44 14 L47 22 A28 28 0 0 0 22 47 Z" fill="url(#'+k+'g)"/>'
@@ -95,5 +132,12 @@ function set(svg,v){
   if(document.hidden){d.cur=d.target;}   // 見えない間は追いかけない(戻った時に正しい所にある)
   if(!raf)raf=requestAnimationFrame(tick);
 }
-window.PPDial={fill:fill,set:set};
+function syncFill(svg,needleId){
+  if(typeof svg==="string")svg=document.getElementById(svg);
+  if(!svg)return null;
+  svg.setAttribute("viewBox","0 0 100 100");
+  svg.innerHTML=syncBody(needleId);
+  return svg;
+}
+window.PPDial={fill:fill,set:set,syncFill:syncFill};
 })();

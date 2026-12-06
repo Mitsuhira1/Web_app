@@ -171,8 +171,9 @@
 .win,#diaClock,.dlab{font-family:Consolas,"Courier New",monospace}
 
 </style>
+<link rel="stylesheet" href="../css/panel-std.css">
 </head>
-<body class="sim-page">
+<body class="sim-page ppstd">
 <header id="simbar">
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
@@ -230,10 +231,10 @@
   </div>
 
   <!-- 主操作盤 -->
-  <div id="viewMain">
+  <div id="viewMain" class="pps-scope">
     <div class="col">
       <div class="sect" style="height:308px">
-        <div class="secthead"><span class="tag">61-01</span><span class="tag y">池・水路</span></div>
+        <div class="secthead"><span class="tag">池・水路</span><span class="tag y">61-01</span></div>
         <div id="stripsLeft"></div>
       </div>
       <div class="sect" style="height:178px">
@@ -289,7 +290,7 @@
   </div>
 
   <!-- 下部デスク -->
-  <div id="desk">
+  <div id="desk" class="pps-scope">
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">指令</span><span class="tag y">01-21</span></div>
       <div class="drow"><button id="demDn">指令 －50</button><button id="demUp">指令 ＋50</button></div>
@@ -601,6 +602,11 @@ function draw(s){
     $("ustop-"+i).disabled = s.mode==="standby" || (!s.isolated && ni===0);
     $("ugdn-"+i).disabled  = s.mode==="standby" || s.isolated || ni===0;
     $("ugup-"+i).disabled  = s.mode==="standby" || s.isolated || ni===0;
+    /* 押しボタンの光: 発電・揚水の起動は、その運転をしている間。停止は止まっている間。入口弁は水車が回っている間 開(1号機の主操作盤と同じ) */
+    $("ugen-"+i).classList.toggle("on", ni>0 && s.mode==="generate");
+    $("upump-"+i).classList.toggle("on", ni>0 && s.mode==="pump");
+    $("ustop-"+i).classList.toggle("on", !(ni>0 && activeMode));
+    $("uvalve-"+i).classList.toggle("on", ni>0 && activeMode);
     const ua=$("uauto-"+i);
     ua.disabled = s.isolated;
     ua.className = sim.govAuto ? "on" : "";
@@ -849,7 +855,7 @@ requestAnimationFrame(loop);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"データ":"DATA",
+const I18N={"運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","初期化":"INIT","6号機 揚水式水力 1932MW":"UNIT 6 PUMPED HYDRO","6号機 揚水式":"UNIT 6 HYDRO","PS-01 揚水式":"PS-01 PUMPED STORAGE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INIT COND","定格発電":"RATED GEN","50%発電":"50% GEN","定格揚水":"RATED PUMP","待機":"STBY",
 "揚水式":"PUMPED STORAGE","立軸フランシス形ポンプ水車 ×6":"FRANCIS P-T ×6",
@@ -864,7 +870,7 @@ const I18N={"データ":"DATA",
 "記録計":"RECORDER","― 出力 MW":"― OUTPUT MW","― 鉄管圧 MPa":"― PENSTK MPa",
 "ランナ損傷":"RUNNER DAMAGE","負荷配分":"LOAD SHARING","斜線帯 290–420 MW":"ROUGH ZONE 290–420 MW","指令差":"DEMAND DEV","運転台数":"UNITS",
 "発電 起動":"GEN START","揚水 起動":"PUMP START","停止":"STOP","手動":"MANUAL","自動":"AUTO",
-"給気 切":"AIR ADM OFF","入口弁 開":"INLET VLV OPEN",
+"給気 切":"AIR ADM OFF","入口弁 開":"INLET OPEN",
 "孤立":"ISOL",
 "指令 －50":"CMD -50","指令 ＋50":"CMD +50","発電":"GEN","揚水":"PUMP","台":"","再並列":"RESYNC","負荷遮断":"LOAD REJ",
 "GV速度":"GV RATE","調速機":"GOVERNOR","遅 8%/s":"SLOW 8%/s","標 16%/s":"STD 16%/s","速 28%/s":"FAST 28%/s",
@@ -1321,6 +1327,7 @@ scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
+<script src="../js/panel-std.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

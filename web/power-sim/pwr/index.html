@@ -100,6 +100,7 @@ button.wide{width:100%}
 .opgrid{display:grid;gap:3px}
 .oprow{display:grid;grid-template-columns:64px 14px 1fr 1fr;gap:3px;align-items:center;margin-bottom:2px}
 .oprow .nm{font-size:11px;font-weight:700;color:#f0eee2;white-space:nowrap}
+.oppair{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 html[lang] .oprow{grid-template-columns:92px 12px 1fr 1fr}
 html[lang=en] .oprow .nm{font-size:10px}
 canvas#rec{width:100%;height:140px;background:#ddd6bd;display:block;border:1px solid #3a3a30}
@@ -122,8 +123,9 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 .num{font-family:Consolas,"Courier New",monospace}
 svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospace}
 </style>
+<link rel="stylesheet" href="../css/panel-std.css">
 </head>
-<body class="sim-page">
+<body class="sim-page ppstd">
 <header id="simbar">
  <div class="sb-left">
   <button id="menuBtn" title="メニュー">◀ メニュー</button>
@@ -180,7 +182,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  <span class="sp"></span>
  <span class="tstat num" id="tabStat">RCS 15.51 MPa&nbsp;&nbsp;Tavg 304.5 ℃</span>
 </div>
-<div id="mainTab"><div id="cols">
+<div id="mainTab" class="pps-scope"><div id="cols">
  <!-- LEFT -->
  <div>
   <div class="panel" style="margin-bottom:6px">
@@ -284,20 +286,24 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span>
     <span style="margin-left:auto" class="lbl num" id="wRpm" data-cells="4">0 rpm</span></div>
+   <div class="oppair">
    <div class="oprow"><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
     <button id="tgOn" class="grn" disabled>起動</button><button id="tgOff">停止</button></div>
    <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span>
     <button id="cbOn" class="grn" disabled>入</button><button id="cbOff" disabled>切</button></div>
+   </div>
    <div class="row" style="margin-bottom:3px">
     <span class="lbl" style="width:52px">ガバナ弁</span>
     <button id="govMinus" style="flex:1">−</button>
     <div class="dwin num" style="flex:1" id="wGov">100<small>%</small></div>
     <button id="govPlus" style="flex:1">＋</button>
    </div>
+   <div class="oppair">
    <div class="oprow"><span class="nm">主蒸気弁</span><span class="lamp" id="msvLamp"></span>
     <button id="msvOpen" disabled>開</button><button id="msvClose" class="drk" disabled>閉</button></div>
    <div class="oprow"><span class="nm">バイパス弁</span><span class="lamp" id="bpvLamp"></span>
     <button id="bpvOpen" disabled>開</button><button id="bpvClose" class="drk" disabled>閉</button></div>
+   </div>
   </div>
  </div>
 </div>
@@ -312,7 +318,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  </div>
  <div class="panel" style="flex:1.24;min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 12px">
    <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn" disabled>起動</button><button id="rhrOff" disabled>停止</button></div>
    <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn" disabled>起動</button><button id="siOff" disabled>停止</button></div>
    <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn" disabled>起動</button><button id="cvsOff" disabled>停止</button></div>
@@ -749,7 +755,7 @@ function render(st){
 
  /* lamps & buttons */
  /* 運転のランプ: 点灯=運転 / 点滅=回り上がり・惰性で回り下がりの途中(js/spin.js。RCP は engine-pwr.js の流量の遅れ 4 / 8 秒と同じ) / 消灯=停止 */
- for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i],st.t,4,8);rcpLit[i]=L.lit;$("rcpLamp"+i).className="lamp"+(L.lit?" g":"")+(L.blink?" blink":"");}
+ for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i],st.t,4,8);rcpLit[i]=L.lit;$("rcpLamp"+i).className="lamp"+(L.lit?" g":"")+(L.blink?" blink":"")+(L.blink&&!rcpOn[i]?" dn":"");}
  /* 動かせない機器も、ランプは実際の状態を出す(充填ポンプ・抽出弁は常に運転・開。主蒸気弁は開。遮断器はタービンが回っている間 入。蒸気ダンプは開いている間) */
  $("chgLamp").className="lamp g"; $("ltdLamp").className="lamp w"; $("msvLamp").className="lamp w";
  $("cbLamp").className="lamp "+(!st.turbineTripped?"g":"");
@@ -841,7 +847,7 @@ const I18N={"データ":"DATA",
 "初期条件":"INITIAL COND","IC-01 定格":"IC-01 RATED","IC-02 高温零出力":"IC-02 HZP","IC-03 低温停止":"IC-03 COLD SD",
 "2号機 PWR 4ループ":"UNIT 2 PWR 4-LOOP","2号機 PWR-4":"UNIT 2 PWR-4","PWR-4 主操作盤":"PWR-4 MAIN CONTROL","加圧水型 4ループ":"PWR 4-LOOP",
 "電気出力":"ELEC OUTPUT","熱出力":"THERMAL OUTPUT","指令":"DEMAND","時刻":"TIME",
-"定格運転":"RATED POWER","運転中":"RUNNING","運転":"RUNNING","警報発生":"ALARM ACTIVE",
+"定格運転":"RATED POWER","運転中":"RUNNING","運転":"RUN","警報発生":"ALARM ACTIVE",
 "炉心損傷":"CORE DMG","タービントリップ":"TURBINE TRIP","高温零出力":"HOT ZERO","低温停止":"COLD SD",
 "主操作盤":"MAIN CONTROL","系統図":"SYSTEM DIAGRAM",
 "警報":"ALARMS","一次圧力 高":"RCS PRESS HI","一次圧力 低":"RCS PRESS LO","加圧器水位 高":"PZR LEVEL HI","加圧器水位 低":"PZR LEVEL LO",
@@ -1311,6 +1317,7 @@ scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
+<script src="../js/panel-std.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

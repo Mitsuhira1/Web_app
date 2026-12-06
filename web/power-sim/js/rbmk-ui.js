@@ -31,10 +31,9 @@ function build(){
   });
   var rl=$('#repList'); if(rl)rl.innerHTML=B.REPAIR_LIST.map(function(id){return '<button data-act="repair-'+id+'" data-dis="rep_'+id+'">'+B.EQUIP[id]+'</button>'}).join('');
   var tp=$('#trendPick'); if(tp)tp.innerHTML=TRENDS.map(function(t){return '<label><input type="checkbox" data-trend="'+t.k+'"'+(trendOn[t.k]?' checked':'')+'><i style="background:'+t.color+'"></i>'+t.label+'</label>'}).join('');
-  var sv=$('#syncSvg'); if(sv){
-    var ticks='';for(var a=0;a<360;a+=30){var r=(a-90)*Math.PI/180;ticks+='<line x1="'+(50+Math.cos(r)*38)+'" y1="'+(50+Math.sin(r)*38)+'" x2="'+(50+Math.cos(r)*44)+'" y2="'+(50+Math.sin(r)*44)+'" stroke="#222" stroke-width="'+(a===0?3:1.2)+'"/>'}
-    sv.innerHTML='<circle cx="50" cy="50" r="46" fill="#e8e6da" stroke="#333" stroke-width="2"/><path d="M50 50 L42 8 A42 42 0 0 1 58 8 Z" fill="#9fc08a" opacity=".6"/>'+ticks+'<text x="22" y="56" font-size="8" fill="#222">遅</text><text x="70" y="56" font-size="8" fill="#222">速</text><line id="syncNeedle" x1="50" y1="50" x2="50" y2="12" stroke="#141414" stroke-width="3"/><circle cx="50" cy="50" r="4" fill="#141414"/>';
-  }
+  // 同期検定器: 丸い計器は js/dial.js(PPDial)だけで描く
+  if($('#syncSvg'))PPDial.syncFill('syncSvg','syncNeedle');
+
   // 燃料の格子: クリック・測定子のドラッグでチャンネルを選ぶ
   var cv=$('#fuelCore');
   function pick(cx,cy){

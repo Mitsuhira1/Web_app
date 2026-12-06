@@ -157,8 +157,9 @@
   .secthead .hwin2 small{width:12px}
   #stateInd .ind{width:70px;height:24px;line-height:22px;font-weight:700}
 </style>
+<link rel="stylesheet" href="../css/panel-std.css">
 </head>
-<body class="sim-page">
+<body class="sim-page ppstd">
 <header id="simbar">
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
@@ -226,7 +227,7 @@
   </div>
 
   <!-- main view -->
-  <div id="mainView">
+  <div id="mainView" class="pps-scope">
     <div class="col" style="flex:1.02;min-width:0">
       <div class="sect" id="coreSect">
         <div class="secthead"><span class="tag">炉心図</span><span class="tag y">61-11</span>
@@ -323,7 +324,7 @@
   </div>
 
   <!-- desk row -->
-  <div id="deskRow" style="display:flex;gap:6px">
+  <div id="deskRow" class="pps-scope" style="display:flex;gap:6px">
     <div class="sect" style="flex:1.25">
       <div class="secthead"><span class="tag">タービン</span><span class="tag y">68-01</span></div>
       <div id="tgRows"></div>
@@ -774,7 +775,7 @@ function refresh() {
   const rcRunning = !rcStopped || st.recircPumpSpeed > 0.01;
   const rcSpdHtml = fmt(st.recircPumpSpeed * 100, 0) + " <small>%</small>";
   for (let i = 0; i < 2; i++) {
-    setLamp("rcLamp" + i, rcRunning, rcBlink ? "on blink" : "on");
+    setLamp("rcLamp" + i, rcRunning, rcBlink ? (rcStopped ? "on blink dn" : "on blink") : "on");
     setHTML("rcSpd" + i, rcSpdHtml);
     $("rcStart" + i).disabled = !rcStopped;
     $("rcStop" + i).disabled = rcStopped;
@@ -801,6 +802,17 @@ function refresh() {
 
   /* turbine / pressure setpoint / load demand */
   setLamp("tgLamp", !st.turbineTripped);
+  /* 動かせない機器も、ランプは実際の状態を出す(遮断器はタービンが回っている間 入。MSIV は開。BPV は蒸気を逃がしている間 開。
+     給水ポンプは給水が流れている間 運転。CRD ポンプは A が常時運転・B は予備) */
+  setLamp("brLamp", !st.turbineTripped);
+  setLamp("msivLamp", true);
+  setLamp("bpvLamp", st.bypassKgS > 1);
+  for (let i = 0; i < 3; i++) {
+    setLamp("fwLamp" + i, st.feedFlowKgS > 1);
+    $("fwShare" + i).classList.toggle("off", !(st.feedFlowKgS > 1));   // 3 台で等分して送っている
+    setHTML("fwShare" + i, (st.feedFlowKgS > 1 ? fmt(st.feedFlowKgS * 3.6 / 3) : "---") + " <small>t/h</small>");
+  }
+  setLamp("crdLamp0", true); setLamp("crdLamp1", false);
   $("tgStart").disabled = !(st.turbineTripped && !st.scramActive);
   $("tgStop").disabled = st.turbineTripped;
   $("pressUpBtn").disabled = st.pressureSetMPa >= 7.60 - 1e-6;
@@ -1018,7 +1030,7 @@ requestAnimationFrame(loop);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"データ":"DATA",
+const I18N={"運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格運転中":"RATED","低出力 (25%)":"LOW PWR 25%","高温ゼロ出力":"HOT ZERO","冷態停止 (完全停止)":"COLD SHUTDOWN","冷態停止":"COLD SHUTDOWN",
 "3号機 BWR-5/6":"UNIT 3 BWR-5/6","3号機 BWR-5":"UNIT 3 BWR-5","BWR-5 制御盤":"BWR-5 CONTROL PANEL",
@@ -1479,6 +1491,7 @@ scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
+<script src="../js/panel-std.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

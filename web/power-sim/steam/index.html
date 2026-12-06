@@ -141,8 +141,9 @@ html[lang=en] .dlab{font-size:10px}
 .dval{font-family:Consolas,"Courier New",monospace;font-size:10.5px}
 .kpi .k .kv{line-height:1;font-size:12px}
 </style>
+<link rel="stylesheet" href="../css/panel-std.css">
 </head>
-<body class="sim-page">
+<body class="sim-page ppstd">
 <header id="simbar">
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
@@ -207,7 +208,7 @@ html[lang=en] .dlab{font-size:10px}
   <button class="tab" id="tabDiag">系統図</button>
   <span id="tabnote">LIC-101 / FIC-102 / PIC-103</span>
 </div>
-<div id="main">
+<div id="main" class="pps-scope">
   <!-- ===== left ===== -->
   <div class="col">
     <div class="panel">
@@ -522,8 +523,14 @@ function render(){
  const dis=(id,v)=>{$(id).disabled=v;};
  dis('bPurge',!(st.fanRunning&&!st.purging&&!st.purgeDone&&!st.burning));
  $('bPurge').classList.toggle('on',!!st.purging);$('bPurge').classList.toggle('blink',!!st.purging);
- dis('bIgn',!(st.purgeDone&&!st.burning&&st.drumPressureMPa<=1.0));
+ dis('bIgn',!(st.purgeDone&&!st.burning&&st.drumPressureMPa<=1.0));$('bIgn').classList.toggle('on',!!st.burning);   /* 燃えている間 点灯 */
  const fan=PPSpin.lamp('fdf',st.fanRunning,st.t,8,25);$('bFdfA').classList.toggle('on',fan.lit);$('bFdfA').classList.toggle('blink',fan.blink);
+ /* 動かせない機器も、実際の状態で光らせる(誘引通風機は押込送風機と組で回る。給水ポンプは A が給水を送っている間 運転、B は予備) */
+ $('bIdfA').classList.toggle('on',fan.lit);$('bIdfA').classList.toggle('blink',fan.blink);
+ $('bBfpA').classList.toggle('on',st.feedFlowKgS>1);
+ /* 主蒸気止め弁はタービンが回っている間 開(トリップで閉)。給水加熱器は並列中(抽気がある間)入 */
+ $('bMsv').classList.toggle('on',!st.turbineTripped&&st.speedRpm>1);
+ $('bHpH').classList.toggle('on',st.synchronized&&!st.turbineTripped);$('bLpH').classList.toggle('on',st.synchronized&&!st.turbineTripped);
  $('bFuelA').classList.toggle('sel',isGovAuto);
  const fuelManOk=st.burning&&(!isGovAuto||!st.synchronized);
  dis('bFuelM',!fuelManOk);dis('bFuelP',!fuelManOk);
@@ -533,7 +540,7 @@ function render(){
  dis('bFvM',st.feedAuto);dis('bFvP',st.feedAuto);
  const canRoll=!st.synchronized&&(!st.rolling||st.turbineTripped)&&st.mainSteamTempC>=420&&st.drumPressureMPa>=8.0&&st.condPressureKPa<=12;
  dis('bRoll',!canRoll);
- const rolling=!!st.rolling&&!st.turbineTripped&&!st.synchronized;$('bRoll').classList.toggle('on',rolling);$('bRoll').classList.toggle('blink',rolling);
+ /* タービン 起動は、タービンが回っている間に光る(昇速の途中は点滅) */const rolling=!!st.rolling&&!st.turbineTripped&&!st.synchronized;$('bRoll').classList.toggle('on',!st.turbineTripped&&(rolling||st.synchronized||st.speedRpm>1));$('bRoll').classList.toggle('blink',rolling);
  const canSync=!st.synchronized&&!st.turbineTripped&&st.speedRpm>=2970&&st.speedRpm<=3030;
  dis('bSync',!canSync);
  $('bSync').classList.toggle('on',st.synchronized);
@@ -660,7 +667,7 @@ requestAnimationFrame(loop);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"データ":"DATA","指令 切替":"CMD STEP",
+const I18N={"運転":"RUN","データ":"DATA","指令 切替":"CMD STEP",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","初期条件":"INIT COND","表示言語":"LANGUAGE",
 "汽力":"STEAM","水力":"HYDRO",
 "4号機 汽力火力 600MW":"UNIT 4 STEAM 600MW","4号機 汽力火力":"UNIT 4 STEAM","汽力 4号機":"STEAM UNIT 4","ドラム型ボイラー":"DRUM BOILER",
@@ -1129,6 +1136,7 @@ scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
+<script src="../js/panel-std.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

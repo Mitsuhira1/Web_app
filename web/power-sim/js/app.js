@@ -68,64 +68,11 @@ $('#stripsC').innerHTML=STRIPS.map(function(st,i){
   return '<div class="strip"><span class="nm">'+st[0]+' '+st[1]+'</span><div class="bar">'+rz+'<div class="mk" id="stripMk'+i+'"></div></div><span class="dig val" id="stripVal'+i+'">0</span></div>'}).join('');
 // selsyn dials
 // 制御棒の位置の指示計(セルシン): 盤に埋め込んだ角形の計器。0〜7(×100 cm)を 240° に。
-// 実物に合わせて細かく描く: 四隅のねじ・金属の縁・縁の影・0.1/0.5/1 の目盛り・単位と精度の等級・先の細い針とおもり・軸の頭・ガラスの映り込み・0 点合わせのねじ。
-// 影や光は色の濃淡(グラデーション)だけで描く(CSS の filter は使わない。Edge で固まった件: CLAUDE.md)
+// 丸い計器は全号機で js/dial.js(PPDial)だけで描く(2026-12-06 ユーザーの指示。ケース・ねじ・縁・目盛り・針・ガラスの細かさは dial.js)
 function dialSVG(id,label,tag){
-  var k=id, A0=-120, SPAN=240, C=50, R=36.5;
-  function pt(ang,r){var a=(ang-90)*Math.PI/180;return [C+Math.cos(a)*r,C+Math.sin(a)*r]}
-  function f(v){return Math.round(v*100)/100}
-  var ticks='', nums='';
-  for(var t=0;t<=70;t++){
-    var ang=A0+SPAN*t/70, major=t%10===0, mid=!major&&t%5===0;
-    var p1=pt(ang,R), p2=pt(ang,R-(major?6.2:(mid?4.4:2.6)));
-    ticks+='<line x1="'+f(p1[0])+'" y1="'+f(p1[1])+'" x2="'+f(p2[0])+'" y2="'+f(p2[1])+'" stroke="#141414" stroke-width="'+(major?1.15:(mid?.8:.45))+'" stroke-linecap="butt"/>';
-    if(major){var q=pt(ang,R-11.6);nums+='<text x="'+f(q[0])+'" y="'+f(q[1]+2.9)+'" font-size="8.2" font-weight="600" text-anchor="middle" fill="#141414" font-family="DIN Alternate,Arial Narrow,Arial,sans-serif">'+(t/10)+'</text>'}
-  }
-  // 目盛りの弧(内側の細い線)
-  var a1=pt(A0,R),a2=pt(A0+SPAN,R);
-  var arc='<path d="M'+f(a1[0])+' '+f(a1[1])+' A'+R+' '+R+' 0 1 1 '+f(a2[0])+' '+f(a2[1])+'" fill="none" stroke="#141414" stroke-width=".5"/>';
-  function screw(x,y,rot){return '<g transform="translate('+x+' '+y+') rotate('+rot+')"><circle r="2.6" fill="url(#dScr'+k+')" stroke="#0c0d0c" stroke-width=".35"/><rect x="-2" y="-.32" width="4" height=".64" fill="#1b1c1a"/></g>'}
-  return '<div class="sy"><svg viewBox="0 0 100 100" role="img" aria-label="'+label+'">'
-    +'<defs>'
-    +'<linearGradient id="dCase'+k+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c3a"/><stop offset="1" stop-color="#1c1d1c"/></linearGradient>'
-    +'<linearGradient id="dRim'+k+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dad5"/><stop offset=".45" stop-color="#8d8f8a"/><stop offset=".55" stop-color="#6c6e6a"/><stop offset="1" stop-color="#2e302e"/></linearGradient>'
-    +'<radialGradient id="dFace'+k+'" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#f4f1e4"/><stop offset=".8" stop-color="#e9e5d4"/><stop offset="1" stop-color="#d6d1bd"/></radialGradient>'
-    +'<radialGradient id="dShade'+k+'" cx=".5" cy=".62" r=".56"><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>'
-    +'<radialGradient id="dHub'+k+'" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9a9c98"/><stop offset=".5" stop-color="#2c2d2c"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient>'
-    +'<radialGradient id="dScr'+k+'" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9cac5"/><stop offset=".6" stop-color="#6f716c"/><stop offset="1" stop-color="#3a3b39"/></radialGradient>'
-    +'<linearGradient id="dGlass'+k+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".42" stop-color="#fff" stop-opacity=".05"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-    +'</defs>'
-    // 角形のケースと、四隅の取付ねじ
-    +'<rect x="1.5" y="1.5" width="97" height="97" rx="3" fill="url(#dCase'+k+')" stroke="#0a0b0a" stroke-width="1"/>'
-    +'<rect x="2.4" y="2.4" width="95.2" height="95.2" rx="2.4" fill="none" stroke="#5a5c59" stroke-width=".5"/>'
-    +screw(8,8,35)+screw(92,8,-20)+screw(8,92,70)+screw(92,92,10)
-    // 金属の縁(面取り)と文字板
-    +'<circle cx="50" cy="50" r="45.2" fill="url(#dRim'+k+')"/>'
-    +'<circle cx="50" cy="50" r="42.2" fill="#121312"/>'
-    +'<circle cx="50" cy="50" r="41.4" fill="url(#dFace'+k+')"/>'
-    +arc+ticks+nums
-    // 文字板の印刷: 単位、精度の等級(1.5)、取り付けの向きの印(⊥)
-    +'<text x="50" y="66" font-size="5.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif" letter-spacing=".3">×100 cm</text>'
-    +'<text x="38" y="80.5" font-size="4.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif">1.5</text>'
-    +'<circle cx="38" cy="79.1" r="2.9" fill="none" stroke="#2a2a28" stroke-width=".35"/>'
-    +'<text x="62" y="81" font-size="5.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif">⊥</text>'
-    // 縁が文字板に落とす影
-    +'<circle cx="50" cy="50" r="41.4" fill="url(#dShade'+k+')"/>'
-    // 針(先の細い黒い針と、反対側のおもり)。回すのはこの g
-    +'<g id="'+id+'" transform="rotate(-120 50 50)">'
-    +'<path d="M49.35 58.5 L49.55 50 L49.82 15.2 L50 14.2 L50.18 15.2 L50.45 50 L50.65 58.5 Z" fill="#111" />'
-    +'<rect x="48.1" y="57.2" width="3.8" height="6.6" rx=".9" fill="#151515"/>'
-    +'</g>'
-    // 軸の頭
-    +'<circle cx="50" cy="50" r="3.6" fill="url(#dHub'+k+')" stroke="#000" stroke-width=".3"/>'
-    +'<circle cx="49.2" cy="49.1" r=".9" fill="#d8d9d4" fill-opacity=".55"/>'
-    // 0 点合わせのねじ(縁の下側)
-    +'<circle cx="50" cy="93.7" r="1.55" fill="url(#dScr'+k+')" stroke="#0c0d0c" stroke-width=".3"/><rect x="48.9" y="93.47" width="2.2" height=".46" fill="#1b1c1a" transform="rotate(25 50 93.7)"/>'
-    // ガラスの映り込み(左上)
-    +'<path d="M14 44 A36 36 0 0 1 44 14 L47 22 A28 28 0 0 0 22 47 Z" fill="url(#dGlass'+k+')"/>'
-    +'<circle cx="50" cy="50" r="41.4" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".6"/>'
-    +'</svg><div class="lab">'+label+'</div><div><span class="tagplate" style="background:var(--tag);padding:0 6px;font-size:10px;font-weight:700">'+tag+'</span></div></div>'}
+  return '<div class="sy"><svg id="'+id+'" role="img" aria-label="'+label+'"></svg><div class="lab">'+label+'</div><div><span class="tagplate" style="background:var(--tag);padding:0 6px;font-size:10px;font-weight:700">'+tag+'</span></div></div>'}
 $('#selsynC').innerHTML=dialSVG('syNeedleA','A群','34-61')+dialSVG('syNeedleB','B群','34-63')+dialSVG('syNeedleAll','全棒 平均','34-65');
+['syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){PPDial.fill(id,{max:7,major:1,minor:10,unit:'×100 cm'})});
 // pumps rows
 function pumpRowC(i){return '<div class="prow"><span class="pn">P-'+(i+1)+'</span><span class="stat" data-st="mcp'+i+'" data-lens="am">運転</span><button data-pump="'+i+'" data-pumact="on" data-lens="gn">起動</button><button data-pump="'+i+'" data-pumact="off" data-lens="rd">停止</button></div>'}
 $('#pumpsC').innerHTML=[0,1,2,3,4,5,6,7].map(pumpRowC).join('');
@@ -241,9 +188,8 @@ function render(){
   STRIPS.forEach(function(st,i){var v=st[4](s);var mk=$('#stripMk'+i),val=$('#stripVal'+i);if(mk)mk.style.left=(clamp((v-st[2])/(st[3]-st[2]),0,1)*100)+'%';if(val){var sv=(st[0]==='23-14')?sgn(v):fmt(v,st[0]==='23-11'?2:0);var h=sv+' <span class="unit">'+st[5]+'</span>';if(val._h!==h){val._h=h;val.innerHTML=h}}});
   // E tags
   // lamps & pump buttons
-  // selsyn needles: rod insertion 0..1 -> cm 0..700 -> angle -120..120
-  var ang=-120+s.rodInsertion*240;
-  ['syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){var n=document.getElementById(id);if(n)n.setAttribute('transform','rotate('+ang+' 50 50)')});
+  // セルシン: 挿入 0..1 → 0..7(×100 cm)
+  ['syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){PPDial.set(id,s.rodInsertion*7)});
   // alarms (A05: buzzerOff は音声消音のみで、未確認タイル .unack の点滅表示は維持する)
   var als=alarmsNow(s);var ids=als.map(function(a){return a.id}).join(',');
   if(ids!==lastAlmIds){

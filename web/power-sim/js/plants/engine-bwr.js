@@ -441,6 +441,7 @@
       relief = clamp((this.pressureMPa - d.reliefStartMPa) / (d.reliefFullMPa - d.reliefStartMPa), 0, 1) * 0.9 * steamRated;
     }
     this.steamFlowKgS = steamTurb + bypass + relief;
+    this.bypassKgS = bypass;   // 盤の BPV のランプ用(開いている間 開)
 
     // 圧力: 蒸気収支 x 潜熱 / 圧力キャパシタンス
     // C_P = M_liq * cp_f * dTsat/dP + 蒸気在庫項。dTsat/dP は飽和線から数値微分する。
@@ -557,7 +558,7 @@
       waterLevelTrueM: this.levelTrueM, drumLevelTrue: this.levelTrueM,
       inventoryKg: this.inventoryKg,
       feedFlowKgS: this.feedFlowKgS, feedFlowFrac: this.feedFlowKgS / this._steamRatedKgS(sat),
-      steamFlowKgS: this.steamFlowKgS,
+      steamFlowKgS: this.steamFlowKgS, bypassKgS: this.bypassKgS || 0,
       turbineValve: this.turbineValve, turbineAuto: this.turbineAuto, turbineTripped: this.turbineTripped,
       feedAuto: this.feedAuto,
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,

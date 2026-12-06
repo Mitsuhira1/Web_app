@@ -1,0 +1,171 @@
+/* 2〜6号機の主操作盤を、1号機の主操作盤(css/panel-c.css)と同じ仕様にする(2026-12-06 ユーザーの指示
+ * 「他の号機のボタン、メータも変えて」「今後追加する場合も同様(ボタン、文字、メータ全て)」)。
+ * 盤の範囲: 各号機のページで class="pps-scope" を付けた所(body.ppstd の時だけ)。
+ *   :is(.pps-scope,#pps-id) の #pps-id は、どこにも無い id。各号機の id 付きの指定(#tripBtn など)に負けないよう、強さを id と同じにするため
+ * - ボタン = 角形の照光押しボタン(黒い枠に色のキャップ。字は黒、銘板フォント)。
+ *   キャップの色(data-lens): 白(ふつう)・緑 gn(起動)・赤 rd(停止・トリップ)・橙 am(カバー)・黄 ye(確認)。js/panel-std.js が字から決める。
+ *   .on / .sel(状態から毎回決める)と、ボタンの中のランプが点いている時に、キャップが中から光る(ボタンの中のランプは見せない)。
+ *   押している間はキャップが 1px 沈む。マウスを乗せても明るくならない。効かない時も薄くならない。
+ * - 見出し = 白い樹脂の銘板、タグ番号 = 黄色の札。
+ * - 状態の窓(.stat): 文字は「運転」に決めてあり、点灯=運転・ゆっくり点滅=回り上がり/惰性で回り下がり・消灯=停止。
+ * - 横長の指示計: 1号機と同じ(クリーム色の板・赤い帯・黒い針)。 */
+
+/* ---------- 文字: 銘板・設備名・ボタンは銘板フォント ---------- */
+body.ppstd :is(.pps-scope,#pps-id) :is(button,.stat,.mp-std){
+  font-family:"Power Panel Meiban","Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
+  font-weight:400;font-synthesis:none
+}
+
+/* ---------- 角形の照光押しボタン(panel-c.css と同じ) ---------- */
+body.ppstd :is(.pps-scope,#pps-id) button{
+  --key:#fff8e2;
+  position:relative;isolation:isolate;box-sizing:border-box;
+  display:inline-flex;align-items:center;justify-content:center;gap:0;
+  height:24px;min-width:34px;padding:0 6px 1px !important;margin:0;
+  color:#111312 !important;font-size:11px !important;line-height:13px;letter-spacing:.02em;white-space:nowrap;text-shadow:none;
+  background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%) !important;
+  border:1px solid #000 !important;border-radius:2px !important;outline-offset:2px;
+  box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important;
+  filter:none !important;transform:none !important;transition:none !important;animation:none !important;
+  opacity:1 !important;cursor:pointer
+}
+body.ppstd :is(.pps-scope,#pps-id) button{
+  --cap-off:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));
+  --cap-on:radial-gradient(120% 150% at 50% 45%,color-mix(in srgb,var(--key) 35%,#fff) 0%,var(--key) 60%,color-mix(in srgb,var(--key) 82%,#000) 100%)}
+body.ppstd :is(.pps-scope,#pps-id) button::before{
+  content:"";position:absolute;inset:3px;z-index:-1;border-radius:1px;
+  background:var(--cap-off);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)
+}
+body.ppstd :is(.pps-scope,#pps-id) button::after{content:none !important}
+body.ppstd :is(.pps-scope,#pps-id) button[data-lens="gn"]{--key:#4fe055}
+body.ppstd :is(.pps-scope,#pps-id) button[data-lens="rd"]{--key:#ff4a3a}
+body.ppstd :is(.pps-scope,#pps-id) button[data-lens="am"]{--key:#ff9a2a}
+body.ppstd :is(.pps-scope,#pps-id) button[data-lens="ye"]{--key:#ffe02a}
+/* 点灯: 状態(.on / .sel)と、ボタンの中のランプが点いている時 */
+body.ppstd :is(.pps-scope,#pps-id) :is(button.on,button.sel,button:has(.lamp:is(.on,.g,.grn,.w,.white,.wht,.r,.red,.a,.y,.yel)))::before{
+  background:var(--cap-on);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)
+}
+/* 遷移中(回り上がり・惰性で回り下がり・パージ中など)は、光っているキャップがゆっくり点滅(「運転」の窓と同じ間隔) */
+body.ppstd :is(.pps-scope,#pps-id) button.on.blink::before{animation:capBlink 1.6s steps(1,end) infinite}
+@keyframes capBlink{0%{background:var(--cap-on)}62%{background:var(--cap-off)}}
+body.ppstd :is(.pps-scope,#pps-id) button .lamp{display:none !important}
+body.ppstd :is(.pps-scope,#pps-id) button:hover{filter:none !important}
+body.ppstd :is(.pps-scope,#pps-id) button:active,body.ppstd :is(.pps-scope,#pps-id) button.is-pressed{
+  box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 2px rgba(0,0,0,.55) !important;padding-top:2px !important
+}
+body.ppstd :is(.pps-scope,#pps-id) button:active::before,body.ppstd :is(.pps-scope,#pps-id) button.is-pressed::before{transform:translateY(1px);filter:brightness(.88)}
+body.ppstd :is(.pps-scope,#pps-id) button:disabled{opacity:1 !important;cursor:default}
+body.ppstd :is(.pps-scope,#pps-id) button small{font-size:9px;color:inherit}
+
+/* ---------- 状態の窓(押せない。panel-c.css の .stat と同じ) ---------- */
+body.ppstd .stat{
+  --lens:#a2a39b;--lit:#fbf5de;
+  position:relative;isolation:isolate;box-sizing:border-box;
+  display:inline-block;flex:none;width:44px;height:24px;line-height:22px;padding:0;text-align:center;
+  color:#111312;font-size:10.5px;letter-spacing:.02em;white-space:nowrap;cursor:default;user-select:none;
+  background:#0c0d0c;border:1px solid #000;border-radius:0;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14)
+}
+body.ppstd .stat::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+body.ppstd .stat[data-lens="am"]{--lit:#ffbb55}
+body.ppstd .stat:not(.on){color:#2b2d2b}
+body.ppstd .stat.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
+body.ppstd .stat.on.blink::before{animation:statBlink 1.6s steps(1,end) infinite}
+@keyframes statBlink{0%{background:var(--lit)}62%{background:var(--lens)}}
+html[lang="en"] body.ppstd .stat{font-size:10px}
+/* 状態をボタンの光で出すので、行の横の小さいランプ(弁・遮断器など)は見せない */
+body.ppstd .lamp.vh{display:none !important}
+
+/* ---------- 銘板(見出し)とタグ番号の札 ---------- */
+body.ppstd .mp-std{display:inline-block;background:#e9e8e0 !important;color:#121412 !important;border:1px solid #2c2e2b !important;border-radius:2px;
+  padding:0 7px !important;font-size:12.5px !important;line-height:17px;letter-spacing:.04em;white-space:nowrap;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25) !important}
+html[lang="en"] body.ppstd .mp-std{font-size:11.5px !important;letter-spacing:0;padding:0 5px !important}
+body.ppstd .tp-std{background:#d9a91f !important;color:#141614 !important;padding:0 7px !important;font-size:11px !important;font-weight:700;line-height:17px;border:0 !important;
+  font-family:"Power Panel Meiban","Power Panel Maru",sans-serif}
+
+/* ---------- 「名前・ランプ・ボタン 2 つ」の行(js/panel-std.js が .pps-row を付ける) ----------
+ * ボタンは引き伸ばさない(1号機と同じ大きさ 44px)。名前は左、ボタンは右にそろえる。回る機器は「運転」の窓をボタンの左に置く */
+body.ppstd .pps-flat{display:flex !important;align-items:center;gap:4px !important;grid-template-columns:none !important}
+body.ppstd .pps-flat>:first-child{flex:1 1 auto;min-width:0;overflow:hidden}
+body.ppstd .pps-row>.lamp{display:none !important}
+body.ppstd :is(.pps-flat,.pps-box)>button{flex:none !important;width:44px;min-width:0 !important;padding-left:0 !important;padding-right:0 !important}
+body.ppstd .pps-box{display:flex !important;gap:4px !important;justify-content:flex-start}
+body.ppstd .pps-row>.stat{margin-right:2px}
+
+/* ---------- 横長の指示計(1号機の主操作盤と同じ: クリーム色の板 13px・上限の帯は赤・下限の帯は赤の斜線・黒い針 3px×19px・目盛りの数字は無し) ---------- */
+body.ppstd :is(.scale,.track,.strip .gauge){height:13px !important;background:#e8e6da !important;border:1px solid #2b2d2b !important;border-radius:0 !important;box-shadow:none !important;overflow:visible}
+body.ppstd :is(.scale,.track,.strip .gauge) :is(.rz,.rzone,.redz,.rzl){top:0 !important;bottom:0 !important;height:auto !important;background:#b03024 !important;opacity:1 !important;border:0 !important}
+body.ppstd :is(.scale,.track,.strip .gauge) .pps-lo{background:repeating-linear-gradient(90deg,#b03024 0 3px,transparent 3px,transparent 6px) !important;border-right:2px solid #b03024 !important;opacity:.85 !important}
+body.ppstd :is(.scale,.track,.strip .gauge) :is(.ptr,.needle){top:-4px !important;bottom:auto !important;width:3px !important;height:19px !important;margin-left:-1.5px;background:#141614 !important;border:0 !important;border-radius:0 !important;box-shadow:none !important}
+body.ppstd :is(.scale,.track,.strip .gauge) :is(.ptr,.needle)::before,body.ppstd :is(.scale,.track,.strip .gauge) :is(.ptr,.needle)::after{content:none !important}
+body.ppstd :is(.scale,.track,.strip .gauge) :is(.tk,.sc,.scl,.tick,.tkl,.tv,.rlim,.redline){display:none !important}
+
+/* ---------- 2号機 PWR ---------- */
+body.ppstd :is(#mainTab,#pps-id) .phead .t{background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;padding:0 7px;font-size:12.5px;font-weight:400;line-height:17px;letter-spacing:.04em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
+html[lang="en"] body.ppstd :is(#mainTab,#pps-id) .phead .t{font-size:11.5px;letter-spacing:0;padding:0 5px}
+body.ppstd :is(#mainTab,#pps-id) :is(.phead .t,.oprow .nm,.lbl,.strip .lb,.strip .tg,.tagno,.dialtag){font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-synthesis:none}
+body.ppstd :is(#mainTab,#pps-id) .tagno,body.ppstd :is(#mainTab,#pps-id) .dialtag{background:#d9a91f;color:#141614;letter-spacing:.03em}
+body.ppstd :is(#mainTab,#pps-id) .scwrap{padding:6px 8px}
+body.ppstd :is(#mainTab,#pps-id) #tripBtn{height:32px;font-size:15px !important;letter-spacing:.12em}
+/* 押しボタンは引き伸ばさない(1号機と同じ。字に合った大きさで左から並べる) */
+body.ppstd :is(.pps-scope,#pps-id) button[style*="flex"]{flex:0 0 auto !important;min-width:44px}
+body.ppstd :is(#mainTab,#pps-id) .row{gap:4px}
+body.ppstd :is(#mainTab,#pps-id) #tripBtn{width:132px !important}
+body.ppstd :is(#mainTab,#pps-id) :is(#wGov,#wSteps){flex:0 0 100px !important}
+/* 選んでいる印の外枠は使わない(光り方で示す)。キーボードで選んだ時の枠だけ出す */
+body.ppstd :is(.pps-scope,#pps-id) button{outline:none}
+body.ppstd :is(.pps-scope,#pps-id) button:focus-visible{outline:2px solid #ffd54a;outline-offset:2px}
+
+/* ---------- 3号機 BWR ---------- */
+body.ppstd :is(#mainView,#deskRow,#pps-id) :is(.btnrow,.grow) button{flex:0 0 auto !important;min-width:44px}
+body.ppstd :is(#mainView,#deskRow,#pps-id) .secthead>.tag:first-child{background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;padding:0 7px;font-size:12.5px;font-weight:400;line-height:17px;letter-spacing:.04em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
+body.ppstd :is(#mainView,#deskRow,#pps-id) .tag.y{background:#d9a91f;color:#141614}
+body.ppstd :is(#mainView,#deskRow,#pps-id) :is(.tag,.slab){font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-synthesis:none}
+/* 「運転」の窓の無い行(弁・遮断器)は、窓の分だけ右から始めてボタンの位置を上の行とそろえる */
+body.ppstd .pps-nest:not(.pps-pump)>.pps-box{margin-left:48px}
+
+/* ---------- 4号機 汽力 ---------- */
+body.ppstd :is(#main,#pps-id) .row>button{flex:0 0 auto !important;min-width:44px}
+body.ppstd :is(#main,#pps-id) .ptitle .nm{background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;padding:0 7px;font-size:12.5px;font-weight:400;line-height:17px;letter-spacing:.04em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
+html[lang="en"] body.ppstd :is(#main,#pps-id) .ptitle .nm{font-size:11.5px;letter-spacing:0;padding:0 5px}
+body.ppstd :is(#main,#pps-id) :is(.tagplate,.tagplate.g){background:#d9a91f;color:#141614;border-color:#7a5f10}
+body.ppstd :is(#main,#pps-id) :is(.ptitle .nm,.tagplate,.lb2,.strip .lb,.strip .tg){font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-synthesis:none}
+
+/* ---------- 5号機 GTCC(BWR と同じ作りの所は BWR の指定と同じ) ---------- */
+body.ppstd :is(#mainView,#pps-id) .brow button{flex:0 0 auto !important;min-width:44px}
+body.ppstd :is(#mainView,#pps-id) .secthead>.tag:first-child{background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;padding:0 7px;font-size:12.5px;font-weight:400;line-height:17px;letter-spacing:.04em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
+html[lang="en"] body.ppstd :is(#mainView,#pps-id) .secthead>.tag:first-child{font-size:11.5px;letter-spacing:0;padding:0 5px}
+body.ppstd :is(#mainView,#pps-id) .tag.y{background:#d9a91f;color:#141614;border-color:#7a5f10}
+/* 条件・制限のランプ付きの札(.perm)は、1号機と同じ決まった文字の窓にする(点灯=成立。中の小さいランプは見せない) */
+body.ppstd .pps-scope .perm{--lit:#fbf5de;position:relative;isolation:isolate;color:#2b2d2b !important;background:#0c0d0c !important;border:1px solid #000 !important;border-radius:0 !important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14) !important;opacity:1 !important;filter:none !important;
+  font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400}
+body.ppstd .pps-scope .perm::before{content:"";position:absolute;inset:1px;z-index:-1;background:#a2a39b;box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+body.ppstd .pps-scope .perm:has(>.lamp:is(.on,.g,.w,.white,.a,.y)){color:#111312 !important}
+body.ppstd .pps-scope .perm:has(>.lamp:is(.on,.g,.w,.white,.a,.y))::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
+body.ppstd .pps-scope .perm:has(>.lamp.a)::before{--lit:#ffbb55}
+body.ppstd .pps-scope .perm:has(>.lamp:is(.r,.red,.trip)){color:#111312 !important}
+body.ppstd .pps-scope .perm:has(>.lamp:is(.r,.red,.trip))::before{background:radial-gradient(140% 170% at 50% 48%,#ff7a66 58%,#c8402e 100%)}
+body.ppstd .pps-scope .perm>.lamp{display:none !important}
+body.ppstd :is(#mainView,#pps-id) #tripBox>div{flex:none !important}
+body.ppstd :is(#mainView,#pps-id) #tripBox>div>button{width:88px}
+body.ppstd :is(.pps-scope,#pps-id) #tripBtn{height:32px;min-width:64px;font-size:14px !important;letter-spacing:.12em}
+
+/* ---------- 6号機 揚水 ---------- */
+/* 揚水の .zone は「ラフ運転の領域」(赤い帯とは別の意味)なので、元の斜線のまま */
+body.ppstd :is(#viewMain,#pps-id) :is(.ubtns,.ubtns2)>button{justify-self:center;width:84px;padding-left:0 !important;padding-right:0 !important}
+body.ppstd :is(#desk,#pps-id) .drow>button{flex:0 0 auto !important;min-width:44px}
+body.ppstd :is(#viewMain,#desk,#pps-id) .secthead>.tag:first-child{background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;padding:0 7px;font-size:12.5px;font-weight:400;line-height:17px;letter-spacing:.04em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
+html[lang="en"] body.ppstd :is(#viewMain,#desk,#pps-id) .secthead>.tag:first-child{font-size:11.5px;letter-spacing:0;padding:0 5px}
+body.ppstd :is(#viewMain,#desk,#pps-id) .tag.y{background:#d9a91f;color:#141614;border-color:#7a5f10}
+body.ppstd :is(#viewMain,#desk,#pps-id) :is(.tag,.slab){font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-synthesis:none}
+/* 記録計の「データ」ボタン(js/viewport.js が作る): 日英で大きさを変えない */
+body.ppstd :is(.pps-scope,#pps-id) .rec-data-btn{width:50px;min-width:0 !important;margin-left:6px}
