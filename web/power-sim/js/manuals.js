@@ -80,7 +80,7 @@
           'RBMK はボイド増加で反応度が上がるため、低出力・高 Xe 状態から急激に流量を落とす／出力を上げると正のフィードバックで急暴走します。',
           'ORM が 15 本を下回る状態での AZ-5 は先端効果による一時的な正反応度スパイクを生じます。常に ORM 15 本以上を意識してください。',
           'トップメニューの「起動設定」でトラブル発生モード（ランダム／シナリオ）と難易度を選んでから起動すると、運転中に前兆付き故障が発生する訓練が可能です（盤面内にトラブル表示は出ません）。',
-          '設定（歯車）で燃料の減りを止めることもできます。'
+          '運転中、ときどき機器が壊れ、現場から報告が来ます（模擬時間で 2 時間に 1 回ほど）。記録・保守の画面で「自分で直す」か「業者に頼む」を選びます。設定（歯車）で燃料の減りと機器の故障を止めることもできます。'
         ]
       },
       en: {
@@ -143,7 +143,7 @@
           'Because void reactivity is positive, dropping flow or pulling rods aggressively at low power / high Xe can trigger a runaway excursion.',
           'Keep ORM ≥ 15 rods at all times to avoid a positive scram spike.',
           'Select Trouble mode (RANDOM / SCENARIO) and difficulty in the Menu Launch Settings before starting to practice precursor faults (no trouble UI appears on the control panel).',
-          'Fuel burnup can also be frozen in Settings (gear).'
+          'Equipment occasionally fails during operation and the field reports it (about once per 2 hours of sim time). Choose FIX MYSELF or HIRE CONTRACTOR on the RECORDS / MAINT screen. Fuel burnup and failures can be turned off in Settings (gear).'
         ]
       }
     },

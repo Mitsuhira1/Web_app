@@ -1,7 +1,7 @@
 // 冷態停止から、盤のボタン(data-act の名前)だけで定格近くまで上げられるかを見る
 const E=require('../js/engine.js'),B=require('../js/rbmk-bop.js');
 const sim=E.createSimulator('rbmk1000','cold_shutdown');
-const bop=B.create(sim,'cold_shutdown',{role:'op'});
+const bop=B.create(sim,'cold_shutdown',{role:'op',malfunctions:false});
 const pumps=[0,0,0,0,0,0,0,0];
 let t=0,rodAuto=false;
 function act(a){const r=bop.act(a);if(r!==true)console.log('  ! '+a+' -> '+r);}
