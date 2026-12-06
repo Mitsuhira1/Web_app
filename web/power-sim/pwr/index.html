@@ -175,7 +175,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  <div id="stateLamp" class="indp"><span class="ind" data-lens="wh" data-mode="cold">低温停止</span><span class="ind" data-lens="wh" data-mode="hot">高温零出力</span><span class="ind" data-lens="gn" data-mode="power">出力運転</span><span class="ind" data-lens="rd" id="indDamage">炉心損傷</span></div>
 </div>
 <div id="tabs">
- <button class="tabbtn on" id="tabMainBtn">主盤面</button>
+ <button class="tabbtn on" id="tabMainBtn">主操作盤</button>
  <button class="tabbtn" id="tabDiaBtn">系統図</button>
  <span class="sp"></span>
  <span class="tstat num" id="tabStat">RCS 15.51 MPa&nbsp;&nbsp;Tavg 304.5 ℃</span>
@@ -839,11 +839,11 @@ requestAnimationFrame(frame);
 const I18N={"データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INITIAL COND","IC-01 定格":"IC-01 RATED","IC-02 高温零出力":"IC-02 HZP","IC-03 低温停止":"IC-03 COLD SD",
-"2号機 PWR 4ループ":"UNIT 2 PWR 4-LOOP","2号機 PWR-4":"UNIT 2 PWR-4","PWR-4 主盤面":"PWR-4 MAIN PANEL","加圧水型 4ループ":"PWR 4-LOOP",
+"2号機 PWR 4ループ":"UNIT 2 PWR 4-LOOP","2号機 PWR-4":"UNIT 2 PWR-4","PWR-4 主操作盤":"PWR-4 MAIN CONTROL","加圧水型 4ループ":"PWR 4-LOOP",
 "電気出力":"ELEC OUTPUT","熱出力":"THERMAL OUTPUT","指令":"DEMAND","時刻":"TIME",
 "定格運転":"RATED POWER","運転中":"RUNNING","運転":"RUNNING","警報発生":"ALARM ACTIVE",
 "炉心損傷":"CORE DMG","タービントリップ":"TURBINE TRIP","高温零出力":"HOT ZERO","低温停止":"COLD SD",
-"主盤面":"MAIN PANEL","系統図":"SYSTEM DIAGRAM",
+"主操作盤":"MAIN CONTROL","系統図":"SYSTEM DIAGRAM",
 "警報":"ALARMS","一次圧力 高":"RCS PRESS HI","一次圧力 低":"RCS PRESS LO","加圧器水位 高":"PZR LEVEL HI","加圧器水位 低":"PZR LEVEL LO",
 "SG水位 低":"SG LEVEL LO","SG水位 低低":"SG LEVEL LO-LO","SG圧力 高":"SG PRESS HI","一次流量 低":"RCS FLOW LO","Tavg 高":"TAVG HI",
 "出力 高":"POWER HI","燃料温度 高":"FUEL TEMP HI","Xe 蓄積":"XE BUILDUP","TGトリップ":"TG TRIP",

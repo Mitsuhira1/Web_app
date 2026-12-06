@@ -1,31 +1,32 @@
-/* 1号機 RBMK の主盤面(#main-c)を、実物の工業用制御盤に寄せる。
+/* 1号機 RBMK の盤(主操作盤 #main-c と、ほかのタブ: 炉心・燃料 / 給水・復水 / タービン・復水器 / 記録・保守)を、実物の工業用制御盤に寄せる。
+ * どのタブのボタンも主操作盤と同じ仕様(2026-12-06 ユーザーの指示「主操作盤以外のボタンは失格。主操作盤で指定した仕様に変えること」)。
  * - 銘板・短い設備名・照光ボタンの文字は自作の銘板フォント「Power Panel Meiban」(fonts/OFL-PowerPanelMeiban.txt)。
  *   本文・7 セグの数値(.dig/.num/.unit)には使わない。
  * - 押せる物(ボタン)と押せない表示(状態の窓・警報窓・7 セグ)が一目で分かるようにする:
  *   ボタン = 出っ張った黒い枠に色のキャップ(照光式押しボタン)。表示 = 盤に埋め込んだ窓(出っ張りも枠の台も無い)。
  * - AZ-5 の箱は警報の下(真ん中の列)に置く。右の列の部品に間をあけるため。盤全体の大きさは変えない。 */
 
-#main-c .mp,#main-c .tagplate,#main-c .pn,#main-c .lab,#main-c button,#main-c .tile,#main-c .stat,#main-c .azttl{
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .mp,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tagplate,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pn,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .lab,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .azttl{
   font-family:"Power Panel Meiban","Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
   font-weight:400;font-synthesis:none
 }
-#main-c .pttl{font-weight:400}
-#main-c .pn{font-weight:400;font-size:11.5px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pttl{font-weight:400}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pn{font-weight:400;font-size:11.5px}
 
 /* 銘板(見出し): 白い樹脂の板に黒い彫り文字 */
-#main-c .mp{display:inline-block;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .mp{display:inline-block;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;
   padding:0 7px;font-size:12.5px;line-height:17px;letter-spacing:.04em;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
-#main-c .tagplate{font-weight:400;letter-spacing:.03em}
-#main-c .azttl{font-weight:400;letter-spacing:.06em}
-#main-c .tile{font-weight:400}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tagplate{font-weight:400;letter-spacing:.03em}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .azttl{font-weight:400;letter-spacing:.06em}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile{font-weight:400}
 
 /* ---------- 角形の照光押しボタン ----------
  * 黒い枠(ベゼル)は盤から少し出っ張っていて下に影が落ちる。中に色の付いた四角いキャップ(::before)。字はキャップに書いてある(黒い字)。
  * キャップの色(--key): 白(ふつう)・緑 gn(起動)・赤 rd(停止・AZ-5)・橙 am(カバー)・黄 ye(確認)。
  * 消えている時はくすんだ色、.on(動いている/選んでいる。状態から毎回決める)の時は中から光る。
  * 高さはどのボタンも 24px(AZ-5 の箱は 34px)。押している間はキャップが 1px 沈んで少し暗くなる。 */
-#main-c button{
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button{
   --key:#fff8e2;
   position:relative;isolation:isolate;box-sizing:border-box;
   display:inline-flex;align-items:center;justify-content:center;flex:none;
@@ -37,54 +38,54 @@
   filter:none !important;transform:none !important;transition:none !important;
   opacity:1
 }
-#main-c button::before{
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button::before{
   content:"";position:absolute;inset:3px;z-index:-1;border-radius:1px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)
 }
-#main-c button[data-lens="gn"]{--key:#4fe055}
-#main-c button[data-lens="rd"]{--key:#ff4a3a}
-#main-c button[data-lens="am"]{--key:#ff9a2a}
-#main-c button[data-lens="ye"]{--key:#ffe02a}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button[data-lens="gn"]{--key:#4fe055}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button[data-lens="rd"]{--key:#ff4a3a}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button[data-lens="am"]{--key:#ff9a2a}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button[data-lens="ye"]{--key:#ffe02a}
 /* 点灯: キャップが中から光る */
-#main-c button.on::before{
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button.on::before{
   background:radial-gradient(120% 150% at 50% 45%,color-mix(in srgb,var(--key) 35%,#fff) 0%,var(--key) 60%,color-mix(in srgb,var(--key) 82%,#000) 100%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)
 }
 /* 盤の共通の飾り(simshell.css の立体キーキャップ・押下中のアンバー点灯・ホバーの明るさ)を、この盤では使わない */
-#main-c button:hover:not(:disabled){filter:none !important}
-#main-c button.on:not(:disabled),#main-c button.sel:not(:disabled){box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important}
-#main-c button:active:not(:disabled),#main-c button.is-pressed{
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button:hover:not(:disabled){filter:none !important}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button.on:not(:disabled),:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button.sel:not(:disabled){box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button:active:not(:disabled),:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button.is-pressed{
   background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%) !important;
   color:#111312 !important;border-color:#000 !important;filter:none !important;transform:none !important;
   box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 2px rgba(0,0,0,.55) !important;
   padding-top:2px !important   /* 文字が 1px 沈む */
 }
-#main-c button:active:not(:disabled)::before,#main-c button.is-pressed::before{   /* .is-pressed は見本(tools/font/specimen.html)用 */
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button:active:not(:disabled)::before,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button.is-pressed::before{   /* .is-pressed は見本(tools/font/specimen.html)用 */
   transform:translateY(1px);filter:brightness(.88)
 }
 /* 効かない時(.nogo): 見た目は変えない(実物のボタンは薄くならない)。押せば沈むが何も起きない */
-#main-c button:disabled{opacity:1;cursor:default}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button:disabled{opacity:1;cursor:default}
 
 /* AZ-5 の箱(警報の下): 大きいボタン */
-#main-c #azBtnC,#main-c #azCoverBtn,#main-c #azResetBtnC{height:34px}
-#main-c #azBtnC{width:120px;font-size:15px;letter-spacing:.08em}
-#main-c #azCoverBtn,#main-c #azResetBtnC{width:78px}
-#main-c .azbox{flex:none}
-#main-c .azbox .brow{justify-content:center;align-items:center;gap:12px !important}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) #azBtnC,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) #azCoverBtn,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) #azResetBtnC{height:34px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) #azBtnC{width:120px;font-size:15px;letter-spacing:.08em}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) #azCoverBtn,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) #azResetBtnC{width:78px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .azbox{flex:none}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .azbox .brow{justify-content:center;align-items:center;gap:12px !important}
 
 /* ---------- 並び方: 部品は伸ばさず、決まった大きさで間をあけて並べる。行の中は中央でそろえる ---------- */
-#main-c .brow,#main-c .pttl,#main-c .prow,#main-c .eccrow{align-items:center}
-#main-c .brow,#main-c .prow,#main-c .eccrow{justify-content:flex-start}
-#main-c .brow{gap:6px}
-#main-c .prow,#main-c .eccrow{gap:6px}
-#main-c .pttl button{margin-left:5px}
-#main-c .prow button,#main-c .eccrow button{padding-left:5px;padding-right:5px}
-#main-c .eccrow .dig{margin-left:auto}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pttl,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .prow,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow{align-items:center}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .prow,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow{justify-content:flex-start}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow{gap:6px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .prow,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow{gap:6px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pttl button{margin-left:5px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .prow button,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow button{padding-left:5px;padding-right:5px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow .dig{margin-left:auto}
 
 /* ---------- 状態の窓(押せない): 文字は「運転」に決めてあり、点灯=運転・ゆっくり点滅=始動中・消灯=停止 ----------
  * ボタンと見分けるため、出っ張りも黒い枠の台も無い、盤に埋め込んだ乳白の窓(警報窓と同じ作り)。高さはボタンと同じ 24px */
-#main-c .stat{
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat{
   --lens:#a2a39b;--lit:#fbf5de;
   position:relative;isolation:isolate;box-sizing:border-box;
   display:inline-block;flex:none;width:44px;height:24px;line-height:22px;padding:0;text-align:center;
@@ -92,60 +93,86 @@
   background:#0c0d0c;border:1px solid #000;border-radius:0;
   box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14)
 }
-#main-c .stat::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
-#main-c .stat[data-lens="am"]{--lit:#ffbb55}
-#main-c .stat:not(.on){color:#2b2d2b}
-#main-c .stat.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat[data-lens="am"]{--lit:#ffbb55}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat:not(.on){color:#2b2d2b}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
 /* 始動中: ゆっくり点滅(文字でも「始動中」と出るので、動きを減らす設定では点けたまま) */
-#main-c .stat.on.blink::before{animation:statBlink 1.6s steps(1,end) infinite}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat.on.blink::before{animation:statBlink 1.6s steps(1,end) infinite}
 @keyframes statBlink{0%{background:var(--lit)}62%{background:var(--lens)}}
-@media (prefers-reduced-motion:reduce){#main-c .stat.on.blink::before{animation:none}}
+@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat.on.blink::before{animation:none}}
 
 /* ---------- 警報窓(アナンシエータ) ----------
  * 盤に埋め込んだ四角い乳白の板を、黒い細い桟で区切って 6 列 × 2 段に並べる(1 枚 約 3:2。盤の幅いっぱいに伸ばさない)。押せない。
  * 消えている時: 灰色の板に彫った黒い字。出た時: 中から光る。重い警報(AZ-5 作動・炉心損傷・出力高)は赤、ほかは橙。
  * 確認するまでは速く点滅、確認したら点きっぱなし。字は空白で 2 行に分ける(「出力 高」→「出力」「高」。英語も同じ) */
-#main-c #tilesC{display:grid;grid-template-columns:repeat(6,66px);grid-auto-rows:44px;gap:2px;width:max-content;margin:2px auto 0;
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) #tilesC{display:grid;grid-template-columns:repeat(6,66px);grid-auto-rows:44px;gap:2px;width:max-content;margin:2px auto 0;
   background:#0c0d0c;padding:3px;border:1px solid #000;border-radius:1px;box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.12)}
-#main-c .tile{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px;
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px;
   word-spacing:100px;line-height:15px;font-size:11.5px;letter-spacing:.03em;
   background:#a2a39b;color:#2b2d2b;border:0;border-radius:0;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 9px rgba(0,0,0,.32);text-shadow:0 1px 0 rgba(255,255,255,.32)}
-#main-c .tile.act{background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%);color:#111;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,55,0,.30)}
-#main-c .tile.act[data-tile="AZ5"],#main-c .tile.act[data-tile="CORE_DAMAGE"],#main-c .tile.act[data-tile="POWER_HIGH"]{
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile.act{background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%);color:#111;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,55,0,.30)}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile.act[data-tile="AZ5"],:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile.act[data-tile="CORE_DAMAGE"],:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile.act[data-tile="POWER_HIGH"]{
   background:radial-gradient(130% 170% at 50% 45%,#ff9580 55%,#ec5c45 100%)}
-#main-c .tile.act.unack{animation:annFlash .6s steps(1,end) infinite}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile.act.unack{animation:annFlash .6s steps(1,end) infinite}
 @keyframes annFlash{50%{background:#a2a39b;color:#2b2d2b}}
-@media (prefers-reduced-motion:reduce){#main-c .tile.act.unack{animation:annFlash 1.6s steps(1,end) infinite}}
-html[lang="en"] #main-c .tile{font-size:10.5px;letter-spacing:0}
+@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile.act.unack{animation:annFlash 1.6s steps(1,end) infinite}}
+html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile{font-size:10.5px;letter-spacing:0}
 
 /* キーボードの選択枠は simshell.css の黄色い枠をそのまま使う(ベゼルの外に出る) */
 
 /* 英語では語が長いので、行に収まるよう文字を少し小さく・詰める(盤の大きさは変えない) */
-#main-c .mp,#main-c .tagplate{white-space:nowrap}
-html[lang="en"] #main-c .mp{font-size:11.5px;letter-spacing:0;padding:0 5px}
-html[lang="en"] #main-c .pttl{gap:6px}
-html[lang="en"] #main-c .brow .tagplate{padding:0 4px}
-html[lang="en"] #main-c .brow .lab,html[lang="en"] #main-c .pttl .lab{font-size:10px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .mp,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tagplate{white-space:nowrap}
+html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .mp{font-size:11.5px;letter-spacing:0;padding:0 5px}
+html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pttl{gap:6px}
+html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow .tagplate{padding:0 4px}
+html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow .lab,html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pttl .lab{font-size:10px}
 
 /* スマホ(縦に並べた表示): 画面が狭いので、警報窓は幅に合わせて 6 等分、ボタンは少し詰める。それでも収まらない所だけ折り返す */
-body.sim-mobile #main-c #tilesC{grid-template-columns:repeat(6,minmax(0,1fr));width:auto;margin:2px 0 0}
-body.sim-mobile #main-c .tile{font-size:10.5px;letter-spacing:0}
-body.sim-mobile #main-c button{padding-left:4px;padding-right:4px;min-width:26px}
-body.sim-mobile #main-c .brow,body.sim-mobile #main-c .prow,body.sim-mobile #main-c .eccrow{gap:3px}
-body.sim-mobile #main-c .pttl{gap:6px}
-body.sim-mobile #main-c .pttl button{margin-left:1px}
-body.sim-mobile #main-c .brow .tagplate{padding:0 4px}
-body.sim-mobile #main-c .brow,body.sim-mobile #main-c .pttl{flex-wrap:wrap;row-gap:6px}
-body.sim-mobile #main-c button[data-act^="pset-"]{width:28px !important}
-body.sim-mobile #main-c .brow .lab{font-size:10.5px;letter-spacing:0}
+body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) #tilesC{grid-template-columns:repeat(6,minmax(0,1fr));width:auto;margin:2px 0 0}
+body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .tile{font-size:10.5px;letter-spacing:0}
+body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button{padding-left:4px;padding-right:4px;min-width:26px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow,body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .prow,body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow{gap:3px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pttl{gap:6px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pttl button{margin-left:1px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow .tagplate{padding:0 4px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow,body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pttl{flex-wrap:wrap;row-gap:6px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button[data-act^="pset-"]{width:28px !important}
+body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow .lab{font-size:10.5px;letter-spacing:0}
 /* 英語の大文字は日本語より字の中心が上にあるので、下の余白を無くして真ん中にそろえる(画素で測って ±0.5px 以内) */
 /* 出力設定の行(－ ＋ と熱出力補正の 入 切)は 1 字のボタンなので幅を詰めて行に収める */
-#main-c button[data-act^="pset-"],#main-c button[data-act^="tcorr-"]{min-width:30px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button[data-act^="pset-"],:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button[data-act^="tcorr-"]{min-width:30px}
 
 /* ECCS: 名前・状態(注入弁は自動)・起動(開)・停止(閉)・値 の列を、どの行も同じ所・同じ幅にそろえる(日本語・英語とも) */
-#main-c .eccrow{display:grid;grid-template-columns:64px 52px 52px 52px 1fr;gap:6px;margin:4px 0}
-#main-c .eccrow .stat,#main-c .eccrow button,html[lang="en"] #main-c .eccrow .stat,html[lang="en"] #main-c .eccrow button{width:52px;min-width:0;padding-left:0;padding-right:0}
-#main-c .eccrow .dig{justify-self:end;width:96px;box-sizing:border-box;margin-left:0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow{display:grid;grid-template-columns:64px 52px 52px 52px 1fr;gap:6px;margin:4px 0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow .stat,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow button,html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow .stat,html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow button{width:52px;min-width:0;padding-left:0;padding-right:0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .eccrow .dig{justify-self:end;width:96px;box-sizing:border-box;margin-left:0}
 /* 状態の窓: 文字は「運転」のまま。日本語・英語で幅を変えない */
-html[lang="en"] #main-c .stat{font-size:10px}
+html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat{font-size:10px}
+
+/* ---------- ほかのタブの並び(主操作盤と同じボタン・窓の大きさのまま、重ならず・詰まらずに並べる) ----------
+ * 弁の 開・閉 は 2 つで 1 組(間 4px)、組と組の間は 6px。ポンプは「運転」の窓・起動・停止 */
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .vrow{gap:6px;margin:4px 0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .vrow>span{gap:4px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .vrow.fw{grid-template-columns:44px 72px 72px 128px 1fr}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .vrow.mc{grid-template-columns:40px 72px 72px 1fr}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .vrow.sdc{grid-template-columns:48px 128px 72px 72px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .vrow .dig{justify-self:end}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .vrow.h{margin:2px 0 0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .prow{margin:4px 0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .kv{margin:3px 0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .lamps{gap:4px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow.b2,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow.b3,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow.b4{gap:4px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow.b2 button,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow.b3 button,:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .brow.b4 button{min-width:40px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .replist{gap:6px}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .replist button{padding:0 6px 1px}
+/* 開・閉・起動・停止・入・切 などの 1 つの操作のボタンと「運転」の窓は、どの行も同じ幅(44px。日本語・英語とも。英語は OPEN / SHUT / START / STOP) */
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) :is(.vrow,.prow) :is(button,.stat){width:44px;min-width:0;padding-left:0;padding-right:0}
+:is(#view-fuel,#view-feed,#view-turb,#aux-c) .lamps .stat{width:64px}
+/* 列の幅: ボタンの多い列を広く(タブ全体の大きさは変えない) */
+#view-fuel .g3a{grid-template-columns:minmax(0,1.6fr) minmax(0,.95fr) minmax(0,1.3fr)}
+#view-feed .g3b{grid-template-columns:minmax(0,1fr) minmax(0,1.47fr) minmax(0,1fr)}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .vrow.fw{grid-template-columns:44px 92px 92px 140px 1fr}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .vrow.mc{grid-template-columns:40px 92px 92px 1fr}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .vrow.sdc{grid-template-columns:48px 140px 92px 92px}

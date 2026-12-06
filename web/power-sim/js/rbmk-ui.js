@@ -22,7 +22,7 @@ var prevN=null, nRate=0, curPumps=null;
 function vbtn(act,o,txt){return '<button data-act="'+act+'" data-o="'+o+'">'+txt+'</button>'}
 function build(){
   var fw=$('#fwRows'); if(fw)fw.innerHTML=[1,2,3,4,5].map(function(i){
-    return '<div class="vrow fw"><span class="pn">ПЭН-'+i+'</span><span>'+vbtn('fw-in-open-'+i,'fw'+i+'inO','開')+vbtn('fw-in-close-'+i,'fw'+i+'inC','閉')+'</span><span>'+vbtn('fw-out-open-'+i,'fw'+i+'outO','開')+vbtn('fw-out-close-'+i,'fw'+i+'outC','閉')+'</span><span><i class="lamp" data-l="fw'+i+'"></i><button data-act="fw-start-'+i+'">起動</button><button data-act="fw-stop-'+i+'">停止</button></span><span class="dig"><span data-v="fw'+i+'f">0</span> <span class="unit">t/h</span></span></div>'}).join('');
+    return '<div class="vrow fw"><span class="pn">ПЭН-'+i+'</span><span>'+vbtn('fw-in-open-'+i,'fw'+i+'inO','開')+vbtn('fw-in-close-'+i,'fw'+i+'inC','閉')+'</span><span>'+vbtn('fw-out-open-'+i,'fw'+i+'outO','開')+vbtn('fw-out-close-'+i,'fw'+i+'outC','閉')+'</span><span><span class="stat" data-s="fw'+i+'" data-lens="am">運転</span><button data-act="fw-start-'+i+'" data-lens="gn" data-sl="fw'+i+':on">起動</button><button data-act="fw-stop-'+i+'" data-lens="rd" data-sl="fw'+i+':off">停止</button></span><span class="dig"><span data-v="fw'+i+'f">0</span> <span class="unit">t/h</span></span></div>'}).join('');
   var mc=$('#mcpRows'); if(mc)mc.innerHTML=[1,2,3,4,5,6,7,8].map(function(i){
     return '<div class="vrow mc"><span class="pn">P-'+i+'</span><span>'+vbtn('mcp-in-open-'+i,'mcp'+i+'inO','開')+vbtn('mcp-in-close-'+i,'mcp'+i+'inC','閉')+'</span><span>'+vbtn('mcp-out-open-'+i,'mcp'+i+'outO','開')+vbtn('mcp-out-close-'+i,'mcp'+i+'outC','閉')+'</span><span class="dig"><span data-v="mcp'+i+'f">0</span> <span class="unit">m³/h</span></span></div>'}).join('');
   var rbd=$('#repBody'); if(rbd)rbd.addEventListener('click',function(ev){
@@ -110,11 +110,12 @@ function chName(bs,i){if(i<0||bs.xy[i]==null)return '--';var xy=bs.xy[i];return 
 // ---- 1 回分の値 ----
 var lastS=null,lastBs=null;
 function viewMap(s,bs){
-  var V={},L={},O={},M={},D={};
+  var V={},L={},O={},M={},D={},S={};
   var tb=bs.tb,cd=bs.cond,e=bs.eccs,m=bs.money,sp=bs.spd||{};
   // 運転のランプ: 色は機器ごとに決まった 1 色(変えない)。点灯=運転 / 点滅=回り上がり・惰性で回り下がりの途中 / 消灯=停止。
   // 故障した機器は止まるので、惰性で止まった後は消える(故障は警報で知らせる)
-  function rl(id,on){var v=sp[id],tr=v!=null&&(on?v<0.95:v>0.05);return on||tr?'gn'+(tr?' blink':''):''}
+  // S: 回る機器の状態('run' 運転 / 'start' 回り上がり / 'stopping' 惰性で回り下がり / 'stop' 停止)。「運転」の窓と、起動・停止のボタンの光り方に使う(主操作盤と同じ)
+  function rl(id,on){var v=sp[id],tr=v!=null&&(on?v<0.95:v>0.05);S[id]=on?(tr?'start':'run'):(tr?'stopping':'stop');return on||tr?'gn'+(tr?' blink':''):''}
   function spd(id,on){var v=sp[id];return v==null?(on?1:0):v}
   // 燃料
   V.newStock=fmt(bs.newStock);V.spent=fmt(bs.spent);V.avgBurn=fmt(bs.avgBurn,1);V.margin=fmt(bs.margin*100);
@@ -177,14 +178,20 @@ function viewMap(s,bs){
   V.hepaDp=fmt(bs.hepa.dp,2);M.hepaDp=bs.hepa.dp/2.5*100;V.hepaRad=fmt(bs.hepa.rad,1);M.hepaRad=bs.hepa.rad/4*100;O.hepaO=bs.hepa.open;O.hepaC=!bs.hepa.open;
   var fixing={};bs.reports.forEach(function(r){if(r.st==='fixing')fixing[r.eq]=1});
   B.REPAIR_LIST.forEach(function(id){D['rep_'+id]=!!fixing[id]||!(bs.broken[id]||id==='hepa')});
-  return {V:V,L:L,O:O,M:M,D:D};
+  return {V:V,L:L,O:O,M:M,D:D,S:S};
 }
 function tm(t){t=Math.max(0,Math.floor(t));return String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t/60)%60).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 function paint(s,bs){
   if(!s||!bs)return;
   var vm=viewMap(s,bs);
   $$('[data-v]').forEach(function(el){var v=vm.V[el.dataset.v];if(v!=null)setTxt(el,v)});
-  $$('[data-l]').forEach(function(el){var c='lamp '+(vm.L[el.dataset.l]||'');if(el.className!==c)el.className=c});
+  $$('.lamp[data-l]').forEach(function(el){var c='lamp '+(vm.L[el.dataset.l]||'');if(el.className!==c)el.className=c});
+  // 状態の窓(押せない。文字は変えない): 点灯=運転 / ゆっくり点滅=遷移中 / 消灯=停止
+  function lit(el,on,bl){if(el.classList.contains('on')!==on)el.classList.toggle('on',on);if(el.classList.contains('blink')!==bl)el.classList.toggle('blink',bl)}
+  $$('.stat[data-l]').forEach(function(el){var v=vm.L[el.dataset.l]||'';lit(el,!!v,v.indexOf('blink')>=0)});
+  $$('.stat[data-s]').forEach(function(el){var v=vm.S[el.dataset.s]||'stop';lit(el,v!=='stop',v==='start'||v==='stopping')});
+  // 起動・停止のボタン: 起動は運転中(回り上がりを含む)、停止は止まっている間(惰性で回り下がりを含む)に光る
+  $$('[data-sl]').forEach(function(el){var q=el.dataset.sl.split(':'),v=vm.S[q[0]]||'stop',on=q[1]==='on'?(v==='run'||v==='start'):(v==='stop'||v==='stopping');if(el.classList.contains('on')!==on)el.classList.toggle('on',on)});
   $$('[data-o]').forEach(function(el){var on=!!vm.O[el.dataset.o];if(el.classList.contains('on')!==on)el.classList.toggle('on',on)});
   $$('[data-m]').forEach(function(el){var v=vm.M[el.dataset.m];if(v!=null){var l=clamp(v,0,100).toFixed(1)+'%';if(el.style.left!==l)el.style.left=l}});
   $$('[data-dis]').forEach(function(el){var d=!!vm.D[el.dataset.dis];if(el.classList.contains('nogo')!==d){el.classList.toggle('nogo',d);el.setAttribute('aria-disabled',d?'true':'false')}});   // 効かない時も見た目は変えない

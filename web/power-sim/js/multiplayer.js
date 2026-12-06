@@ -929,7 +929,7 @@ function sendChat(text, stamp) {
 /* ---------- カーソル共有 ---------- */
 var cursorEls = {}, cursorSend = { last: 0, sig: "", pending: null };
 function clearCursorEls() { Object.keys(cursorEls).forEach(function (k) { cursorEls[k].el.remove(); }); cursorEls = {}; }
-var VIEW_LABEL = { main: "主盤面", diagram: "系統図", aux: "補助" };
+var VIEW_LABEL = { main: "主操作盤", diagram: "系統図", aux: "補助" };
 function cursorLoop() {
   var layer = $("#mpCursors"), app = $("#app");
   if (layer && app && MP.active) {

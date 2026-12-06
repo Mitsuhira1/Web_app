@@ -1,6 +1,6 @@
 # 銘板フォント Power Panel Meiban(パワーパネル銘板)
 
-1号機 RBMK の主盤面の銘板・短い設備名・照光押ボタンの文字だけに使う、自作の細い丸ゴシック。
+1号機 RBMK の主操作盤の銘板・短い設備名・照光押ボタンの文字だけに使う、自作の細い丸ゴシック。
 本文や 7 セグの数値には使わない(`css/panel-c.css`)。
 
 - Web 用: `../../fonts/PowerPanelMeiban-Regular-v1.woff2`(`css/font.css` で読む)
@@ -12,7 +12,7 @@
 | `src/PowerPanelMeiban-Regular.ufoz` | 編集できる原本(UFO を zip にしたもの。FontForge・Glyphs・fontTools でそのまま開ける) |
 | `src/PowerPanelMeiban-Regular.otf` | OTF(CFF) |
 | `src/chars.txt` | フォントに入れた文字(1115 字: 発電所シミュレータの画面で使う全部の文字・ひらがな/カタカナ全部・ASCII) |
-| `src/panel-chars.md` | 主盤面で実際に使う文字の洗い出し(漢字・カナ・英数・記号) |
+| `src/panel-chars.md` | 主操作盤で実際に使う文字の洗い出し(漢字・カナ・英数・記号) |
 | `build_meiban.py` | 作る道具(下の「作り方」) |
 | `preview.py` | 字を並べた拡大見本(下書きを薄い赤で下に敷ける) |
 | `zoom_crossings.py` | 漢字の交差部・線端を 1 em = 3000px で切り出した拡大見本 |
@@ -76,4 +76,4 @@ python3 preview.py src/PowerPanelMeiban-Regular.otf "動力制御盤中継端子
 | `glyphs-large.png` | 見本の字を 1 字ずつ 200px で |
 | `zoom-crossings.png` | 漢字の交差部・線端を 1 em = 3000px で切り出したもの(薄い赤は下書き) |
 | `buttons-12px.png`・`buttons-15px.png` | 照光押ボタンの消灯・点灯・押している間と、状態の窓(3 倍で撮影) |
-| `main-panel.png`・`main-panel-states.png` | 主盤面(定格)と、故障・始動中・運転・停止が出ている所 |
+| `main-panel.png`・`main-panel-states.png` | 主操作盤(定格)と、故障・始動中・運転・停止が出ている所 |

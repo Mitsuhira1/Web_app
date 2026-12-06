@@ -223,7 +223,7 @@ select:focus-visible{
 .mp-codelbl{font-size:11.5px;font-weight:700;color:var(--muted)}
 .it-mpnote{font-size:9.5px;font-weight:700;color:var(--muted);margin-left:4px;white-space:nowrap}
 
-/* ---------- 押せる物 = 角形の照光押しボタン、押せない表示 = 窓・ランプ(主盤面 panel-c.css と同じ考え) ----------
+/* ---------- 押せる物 = 角形の照光押しボタン、押せない表示 = 窓・ランプ(主操作盤 panel-c.css と同じ考え) ----------
  * ボタン: 盤から少し出っ張った黒い枠に、色の付いた四角いキャップ(::before)。字はキャップに書いてある(黒い字)。
  *   キャップの色(--key): 白(ふつう)・緑(運転開始・マニュアルの「この号機を起動」)・黄(運転マニュアル)。消えている時はくすんだ色、選んでいる時(.on)は中から光る。
  *   押している間はキャップが 1px 沈んで少し暗くなる(上のアンバー点灯は使わない)。ボタンは伸ばさず、行ごとに高さをそろえる。
@@ -238,7 +238,7 @@ select:focus-visible{
   border:1px solid #000 !important;border-radius:2px;
   box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important;
   filter:none !important;transform:none !important;transition:none !important}
-/* ボタンの字は主盤面と同じ銘板フォント(細い丸ゴシック・1 太さだけ。太字を作らせない) */
+/* ボタンの字は主操作盤と同じ銘板フォント(細い丸ゴシック・1 太さだけ。太字を作らせない) */
 .htab,.hbtn,.btn,.btn-man,.btn-rst,.btn-go,.btn-dg,.man-launch{
   font-family:"Power Panel Meiban","Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif !important;
   font-weight:400 !important;font-synthesis:none;letter-spacing:.04em}
