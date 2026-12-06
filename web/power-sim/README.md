@@ -20,6 +20,9 @@
 web/power-sim/
   index.html              トップメニュー画面（教官卓型: 全6機選択・系統プレビュー・初期条件・起動設定・号機別運転マニュアル・マルチプレイロビー）
   rbmk.html               1号機 RBMK-1000 盤面（C/B スキン切替・系統図・トラブル・マルチプレイ・メニュー復帰）
+  icon.svg                アプリアイコン正本 SVG（くすんだ緑グレー×黄色トレフォイル・シンプル構成、ファビコン用）
+  icon-192.png / icon-512.png  ホーム画面・PWA 用 PNG アイコン（192×192 / 512×512）
+  manifest.json           Web アプリマニフェスト（ホーム画面追加・スタンドアロン表示用）
   css/
     font.css              盤面フォント Power Panel Maru v1 の @font-face（全プラント共通）
     menu.css              トップメニュー画面のスタイル

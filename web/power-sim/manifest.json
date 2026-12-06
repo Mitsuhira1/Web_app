@@ -1,0 +1,30 @@
+{
+  "name": "発電所運転シミュレータ",
+  "short_name": "発電所シミュ",
+  "description": "原子力・火力・揚水式水力の全6機を操作できる発電所運転シミュレータ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1e22",
+  "theme_color": "#313d36",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

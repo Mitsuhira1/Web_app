@@ -55,6 +55,11 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-06 / Antigravity / 発電所シミュレータ(`web/power-sim/`)アプリアイコン(くすんだ緑グレー×黄色・シンプル版)＆PWAマニフェスト追加
+- **アイコン作成**: 小サイズ視認性を優先して枠線・ボルト等の細部を排し、くすんだ緑寄りグレー(`#45554a`→`#313d36`)背景に大きめの黄色トレフォイル(`#efc12b`)のみを配したシンプルな [icon.svg](web/power-sim/icon.svg) を作成。あわせてホーム画面・PWA 用フルブリード PNG([icon-192.png](web/power-sim/icon-192.png) / [icon-512.png](web/power-sim/icon-512.png))と [manifest.json](web/power-sim/manifest.json)(`theme_color: #313d36`)を追加(すべて1ファイル1ドット規則準拠)。
+- **全7ページ結線**: `index.html`・`rbmk.html`・`{pwr,bwr,steam,gtcc,hydro}/index.html` の仮 `data:,` favicon を実アイコン(`icon.svg`・`icon-192.png`・`apple-touch-icon`・`manifest.json`・`theme-color`)へ差し替え、`web/power-sim/README.md` へ追記。
+- **検証**: JSON/SVG/PNG サイズ検証・1ファイル1ドット規則・全7ページでアイコンおよびマニフェストの HTTP 200 取得＆CSP/コンソールエラー 0 を確認、16px〜380px および iOS/Android マスクのプレビューを目視確認。
+
 ### 2026-12-06 / Claude / 発電所シミュレータ(`web/power-sim/`)の1号機 RBMK から E DCS 画面を削除
 - ユーザーの指示で、盤面スタイル E(近代DCS風)を消した。残るのは C 操作盤と B 原作の 2 つ。
 - 触ったファイル: `rbmk.html`(`#main-e`・`#aux-e`・E ボタン・skin-e.css の読み込み)・`js/app.js`(E 専用の部品・トレンド・スライダー・STYLEMETA.e)・`js/menu.js`(E ボタン・文言)・`js/multiplayer.js`(`#rodSliderE` の操作)・`css/base.css`・`css/skin-b.css`・`css/skin-e.css`(削除)・`README.md`・`docs/DESIGN-multiplayer.md`。
