@@ -1,0 +1,692 @@
+/* =====================================================================
+ * power-sim メニュー画面（案 C: 訓練センター教官卓）
+ * - 6 プラント選択・初期条件(IC)・盤面スタイル・初期倍率・系統図直行
+ * - 表示言語(pps-lang)・直前選択プラント(pps-last-plant)共有
+ * - マルチプレイロビータブ（Firebase publicRooms ライブ取得 / ローカル対応）
+ * ===================================================================== */
+(function () {
+  'use strict';
+
+  var FB_CDN = 'https://www.gstatic.com/firebasejs/11.0.1';
+  var PUB_ROOT = 'powersim/publicRooms';
+  var ROOM_TTL_MS = 3 * 60 * 60 * 1000;
+  var DIR_KEY = 'pps-mp-dir-v1';
+
+  var PLANTS = [
+    {
+      id: 'rbmk', url: 'rbmk.html', tag: 'NUC-01', cat: 'nuc',
+      nameJa: 'RBMK-1000', nameEn: 'RBMK-1000',
+      subJa: '黒鉛減速沸騰軽水圧力管型', subEn: 'Graphite-Moderated Channel BWR',
+      ratedNum: '1000', ratedUnit: 'MWe',
+      metrics: [
+        { kJa: '熱出力', kEn: 'THERMAL', v: '3200', u: 'MWt', uEn: 'MWt' },
+        { kJa: '蒸気圧力', kEn: 'PRESS', v: '7.00', u: 'MPa', uEn: 'MPa' },
+        { kJa: '主循環', kEn: 'MCP', v: '6/8', u: '台', uEn: 'RUN' },
+        { kJa: '炉心冷却', kEn: 'COOLANT', v: '270', u: '℃', uEn: '℃' }
+      ],
+      ics: [
+        { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Power', out: '1000 MWe', stJa: '100%', stEn: '100%' },
+        { id: 'low_power_test', tag: 'IC-02', ja: '低出力・Xe蓄積', en: 'Low Power / Xe', out: '62 MWe', stJa: '6.3%', stEn: '6.3%' }
+      ],
+      skins: ['c', 'b', 'e'],
+      features: { diagram: true, trouble: true, multi: true }
+    },
+    {
+      id: 'pwr', url: 'pwr/', tag: 'NUC-02', cat: 'nuc',
+      nameJa: 'PWR 4ループ', nameEn: 'PWR 4-Loop',
+      subJa: '加圧水型原子炉 1150MWe級', subEn: 'Pressurized Water Reactor 1150MWe',
+      ratedNum: '1150', ratedUnit: 'MWe',
+      metrics: [
+        { kJa: '熱出力', kEn: 'THERMAL', v: '3411', u: 'MWt', uEn: 'MWt' },
+        { kJa: '1次圧力', kEn: 'RCS PRESS', v: '15.51', u: 'MPa', uEn: 'MPa' },
+        { kJa: 'SG圧力', kEn: 'SG PRESS', v: '6.89', u: 'MPa', uEn: 'MPa' },
+        { kJa: 'ホウ素', kEn: 'BORON', v: '1000', u: 'ppm', uEn: 'ppm' }
+      ],
+      ics: [
+        { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Power', out: '1150 MWe', stJa: '100%', stEn: '100%' },
+        { id: 'hot_zero_power', tag: 'IC-02', ja: '高温零出力', en: 'Hot Zero Power', out: '0 MWe', stJa: '臨界', stEn: 'CRIT' },
+        { id: 'cold_shutdown', tag: 'IC-03', ja: '低温停止', en: 'Cold Shutdown', out: '0 MWe', stJa: '停止', stEn: 'STOP' }
+      ],
+      skins: ['c'],
+      features: { diagram: true, trouble: false, multi: false }
+    },
+    {
+      id: 'bwr', url: 'bwr/', tag: 'NUC-03', cat: 'nuc',
+      nameJa: 'BWR-5/6', nameEn: 'BWR-5/6',
+      subJa: '沸騰水型原子炉 1100MWe級', subEn: 'Boiling Water Reactor 1100MWe',
+      ratedNum: '1098', ratedUnit: 'MWe',
+      metrics: [
+        { kJa: '熱出力', kEn: 'THERMAL', v: '3293', u: 'MWt', uEn: 'MWt' },
+        { kJa: '原子炉圧', kEn: 'RPV PRESS', v: '7.07', u: 'MPa', uEn: 'MPa' },
+        { kJa: '炉心流量', kEn: 'CORE FLOW', v: '13417', u: 'kg/s', uEn: 'kg/s' },
+        { kJa: 'ボイド率', kEn: 'VOID', v: '37.0', u: '%', uEn: '%' }
+      ],
+      ics: [
+        { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Power', out: '1098 MWe', stJa: '100%', stEn: '100%' },
+        { id: 'low_power', tag: 'IC-02', ja: '低出力 (25%)', en: 'Low Power 25%', out: '275 MWe', stJa: '25%', stEn: '25%' },
+        { id: 'hot_zero', tag: 'IC-03', ja: '高温ゼロ出力', en: 'Hot Zero Power', out: '0 MWe', stJa: '臨界', stEn: 'CRIT' }
+      ],
+      skins: ['c'],
+      features: { diagram: true, trouble: false, multi: false }
+    },
+    {
+      id: 'steam', url: 'steam/', tag: 'THM-01', cat: 'thm',
+      nameJa: '汽力火力 600MW', nameEn: 'Steam Thermal 600MW',
+      subJa: 'ドラム型ボイラ＋再熱蒸気タービン', subEn: 'Drum Boiler & Reheat Steam Turbine',
+      ratedNum: '600', ratedUnit: 'MW',
+      metrics: [
+        { kJa: '主蒸気圧', kEn: 'MS PRESS', v: '17.2', u: 'MPa', uEn: 'MPa' },
+        { kJa: '主蒸気温', kEn: 'MS TEMP', v: '538', u: '℃', uEn: '℃' },
+        { kJa: '再熱温度', kEn: 'RH TEMP', v: '538', u: '℃', uEn: '℃' },
+        { kJa: 'ボイラ効率', kEn: 'BOILER EFF', v: '90.5', u: '%', uEn: '%' }
+      ],
+      ics: [
+        { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Load', out: '600 MW', stJa: '100%', stEn: '100%' },
+        { id: 'load80', tag: 'IC-02', ja: '80%負荷運転中', en: '80% Load', out: '480 MW', stJa: '80%', stEn: '80%' },
+        { id: 'cold', tag: 'IC-03', ja: '冷態停止', en: 'Cold Standby', out: '0 MW', stJa: '停止', stEn: 'STOP' }
+      ],
+      skins: ['c'],
+      features: { diagram: true, trouble: false, multi: false }
+    },
+    {
+      id: 'gtcc', url: 'gtcc/', tag: 'THM-02', cat: 'thm',
+      nameJa: 'GTCC M701JAC', nameEn: 'GTCC M701JAC',
+      subJa: '1×1 三圧再熱コンバインドサイクル', subEn: '1x1 Triple-Pressure Reheat CC',
+      ratedNum: '840', ratedUnit: 'MW',
+      metrics: [
+        { kJa: '総合効率', kEn: 'CC EFF', v: '64.0', u: '%', uEn: '%' },
+        { kJa: 'TIT', kEn: 'TIT', v: '1650', u: '℃', uEn: '℃' },
+        { kJa: '圧力比', kEn: 'PR', v: '25.0', u: '', uEn: '' },
+        { kJa: 'HP蒸気', kEn: 'HP STEAM', v: '16.1', u: 'MPa', uEn: 'MPa' }
+      ],
+      ics: [
+        { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Load', out: '840 MW', stJa: '100%', stEn: '100%' },
+        { id: 'load70', tag: 'IC-02', ja: '70%負荷運転中', en: '70% Load', out: '588 MW', stJa: '70%', stEn: '70%' },
+        { id: 'load50', tag: 'IC-03', ja: '50%負荷運転中', en: '50% Load', out: '420 MW', stJa: '50%', stEn: '50%' },
+        { id: 'cold', tag: 'IC-04', ja: '停止中 (起動前)', en: 'Stopped', out: '0 MW', stJa: '停止', stEn: 'STOP' }
+      ],
+      skins: ['c'],
+      features: { diagram: true, trouble: false, multi: false }
+    },
+    {
+      id: 'hydro', url: 'hydro/', tag: 'HYD-01', cat: 'hyd',
+      nameJa: '揚水式水力 1932MW', nameEn: 'Pumped Hydro 1932MW',
+      subJa: 'フランシス形ポンプ水車 6台 (奥多々良木級)', subEn: '6-Unit Francis Pump-Turbine',
+      ratedNum: '1932', ratedUnit: 'MW',
+      metrics: [
+        { kJa: '総落差', kEn: 'GROSS HEAD', v: '387.5', u: 'm', uEn: 'm' },
+        { kJa: '定格流量', kEn: 'RATED FLOW', v: '594', u: 'm³/s', uEn: 'm³/s' },
+        { kJa: '回転数', kEn: 'SPEED', v: '360', u: 'rpm', uEn: 'rpm' },
+        { kJa: '鉄管長', kEn: 'PENSTOCK', v: '650', u: 'm', uEn: 'm' }
+      ],
+      ics: [
+        { id: 'rated', tag: 'IC-01', ja: '定格発電中', en: 'Rated Gen', out: '1932 MW', stJa: '発電', stEn: 'GEN' },
+        { id: 'load50', tag: 'IC-02', ja: '50%発電中', en: '50% Gen', out: '966 MW', stJa: '発電', stEn: 'GEN' },
+        { id: 'pumping', tag: 'IC-03', ja: '定格揚水中', en: 'Rated Pump', out: '-1850 MW', stJa: '揚水', stEn: 'PUMP' },
+        { id: 'standby', tag: 'IC-04', ja: '待機 (両池中位)', en: 'Standby', out: '0 MW', stJa: '待機', stEn: 'STBY' }
+      ],
+      skins: ['c'],
+      features: { diagram: true, trouble: false, multi: false }
+    }
+  ];
+
+  var TXT = {
+    ja: {
+      title: '発電所運転シミュレータ 教官卓',
+      tabPlants: '号機選択・起動',
+      tabMp: 'マルチプレイロビー',
+      fleet: '設備一覧',
+      units: '6 号機',
+      catNuc: '原子力発電 (3)',
+      catThm: '火力発電 (2)',
+      catHyd: '水力・揚水発電 (1)',
+      mfDia: '系', mfTrb: '故', mfMp: '通',
+      lampDia: '系統図', lampTrb: 'トラブル対応', lampMp: 'マルチプレイ',
+      ratedOut: '定格電気出力',
+      schCap: '系統構成（単線概略）',
+      icTitle: '初期条件選択',
+      thNo: '番号', thCond: '運転状態', thCat: '区分', thOut: '初期出力',
+      cfgTitle: '起動設定',
+      cfgMode: '運転モード', modeSolo: '単独運転', modeMulti: 'マルチプレイ',
+      cfgSkin: '盤面スタイル', skinC: 'C 操作盤', skinB: 'B 原作', skinE: 'E DCS',
+      cfgScale: '初期倍率', scStop: '停止',
+      btnGo: 'この条件で運転開始', btnDia: '系統図から開始',
+      mpTitle: 'マルチプレイロビー', mpTarget: '対象号機',
+      mpName: '名前', mpNamePh: 'プレイヤー名', mpTrans: '接続',
+      mpTransFb: 'Firebase', mpTransLoc: 'ローカル（同一ブラウザ）',
+      mpCreateT: '部屋を作る', mpPubChk: '公開ルームにする', mpCreateBtn: '部屋を作って起動',
+      mpJoinT: 'コードで参加', mpJoinBtn: '参加して起動',
+      mpPubT: '公開ルーム一覧', mpRefresh: '更新',
+      mpPubInit: '「更新」で公開中の部屋を取得します。',
+      mpPubLoading: '取得中…', mpPubNone: '公開ルームはありません。',
+      mpCodeErr: '4桁の数字を入力してください。',
+      mpLobby: 'ロビー', mpPlaying: '運転中', mpPlayers: '人'
+    },
+    en: {
+      title: 'POWER PLANT SIMULATOR — INSTRUCTOR STATION',
+      tabPlants: 'PLANT SELECT',
+      tabMp: 'MULTIPLAYER LOBBY',
+      fleet: 'PLANT FLEET',
+      units: '6 UNITS',
+      catNuc: 'NUCLEAR (3)',
+      catThm: 'THERMAL (2)',
+      catHyd: 'HYDRO / PUMPED (1)',
+      mfDia: 'D', mfTrb: 'T', mfMp: 'M',
+      lampDia: 'DIAGRAM', lampTrb: 'TROUBLE', lampMp: 'MULTIPLAYER',
+      ratedOut: 'RATED ELECTRIC OUTPUT',
+      schCap: 'SYSTEM SCHEMATIC (SINGLE-LINE)',
+      icTitle: 'INITIAL CONDITION',
+      thNo: 'NO.', thCond: 'CONDITION', thCat: 'MODE', thOut: 'INIT OUTPUT',
+      cfgTitle: 'LAUNCH SETTINGS',
+      cfgMode: 'OP MODE', modeSolo: 'SOLO', modeMulti: 'MULTIPLAYER',
+      cfgSkin: 'PANEL STYLE', skinC: 'C PANEL', skinB: 'B ORIG', skinE: 'E DCS',
+      cfgScale: 'INIT RATE', scStop: 'PAUSE',
+      btnGo: 'START SIMULATION', btnDia: 'OPEN DIAGRAM',
+      mpTitle: 'MULTIPLAYER LOBBY', mpTarget: 'TARGET UNIT',
+      mpName: 'NAME', mpNamePh: 'Player name', mpTrans: 'LINK',
+      mpTransFb: 'Firebase', mpTransLoc: 'Local (Same Browser)',
+      mpCreateT: 'CREATE ROOM', mpPubChk: 'Public Room', mpCreateBtn: 'CREATE & LAUNCH',
+      mpJoinT: 'JOIN BY CODE', mpJoinBtn: 'JOIN & LAUNCH',
+      mpPubT: 'PUBLIC ROOMS', mpRefresh: 'REFRESH',
+      mpPubInit: 'Click REFRESH to list active public rooms.',
+      mpPubLoading: 'Loading...', mpPubNone: 'No public rooms found.',
+      mpCodeErr: 'Enter a 4-digit room code.',
+      mpLobby: 'LOBBY', mpPlaying: 'PLAYING', mpPlayers: 'P'
+    }
+  };
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function safeName(s, fb) {
+    var v = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12);
+    return v || (fb || 'プレイヤー');
+  }
+
+  function schematicSVG(id, lang) {
+    var en = lang === 'en';
+    var head = '<svg viewBox="0 0 520 190" class="sch-svg" aria-hidden="true">';
+    var tail = '</svg>';
+    if (id === 'rbmk') {
+      return head +
+        '<rect x="26" y="42" width="94" height="106" class="sc-box"/>' +
+        '<line x1="46" y1="42" x2="46" y2="148" class="sc-thin"/>' +
+        '<line x1="66" y1="42" x2="66" y2="148" class="sc-thin"/>' +
+        '<line x1="86" y1="42" x2="86" y2="148" class="sc-thin"/>' +
+        '<line x1="104" y1="42" x2="104" y2="148" class="sc-thin"/>' +
+        '<line x1="73" y1="16" x2="73" y2="70" class="sc-hi" stroke-width="3"/>' +
+        '<text x="73" y="168" class="sc-lbl-lg">' + (en ? 'REACTOR CORE 11-01' : '原子炉炉心 11-01') + '</text>' +
+        '<path d="M120 62 H164" class="sc-pipe"/>' +
+        '<rect x="164" y="34" width="84" height="48" rx="20" class="sc-box"/>' +
+        '<line x1="168" y1="60" x2="244" y2="60" class="sc-water"/>' +
+        '<text x="206" y="24" class="sc-lbl-lg">' + (en ? 'SEPARATOR 7.0MPa' : '気水分離器 7.0MPa') + '</text>' +
+        '<path d="M206 82 V146 H120" class="sc-pipe"/>' +
+        '<circle cx="164" cy="146" r="16" class="sc-pump"/><text x="164" y="151" class="sc-s-lg">MCP</text>' +
+        '<path d="M248 52 H316" class="sc-steam"/>' +
+        '<polygon points="316,30 398,18 398,86 316,74" class="sc-box"/><text x="357" y="57" class="sc-s-lg">TG-1/2</text>' +
+        '<line x1="398" y1="52" x2="430" y2="52" class="sc-pipe"/>' +
+        '<circle cx="458" cy="52" r="26" class="sc-gen"/><text x="458" y="59" class="sc-g-lg">G</text>' +
+        '<path d="M357 82 V128" class="sc-water"/>' +
+        '<rect x="318" y="128" width="78" height="34" class="sc-box"/><text x="357" y="149" class="sc-s-lg">' + (en ? 'COND' : '復水器') + '</text>' +
+        '<path d="M318 146 H244 V82" class="sc-water"/>' +
+        '<circle cx="276" cy="146" r="12" class="sc-pump"/><text x="276" y="150" class="sc-s">FW</text>' +
+        tail;
+    }
+    if (id === 'pwr') {
+      return head +
+        '<rect x="28" y="38" width="74" height="106" rx="28" class="sc-box"/>' +
+        '<line x1="65" y1="14" x2="65" y2="68" class="sc-hi" stroke-width="3"/>' +
+        '<text x="65" y="166" class="sc-lbl-lg">' + (en ? 'RPV' : '原子炉容器') + '</text>' +
+        '<path d="M102 62 H194 V120 H102" class="sc-pipe"/>' +
+        '<rect x="130" y="18" width="30" height="38" rx="10" class="sc-box"/>' +
+        '<line x1="145" y1="56" x2="145" y2="62" class="sc-pipe"/>' +
+        '<text x="145" y="13" class="sc-lbl-lg">' + (en ? 'PZR 15.5MPa' : '加圧器 15.5MPa') + '</text>' +
+        '<circle cx="148" cy="120" r="15" class="sc-pump"/><text x="148" y="125" class="sc-s-lg">RCP</text>' +
+        '<rect x="194" y="32" width="58" height="112" rx="16" class="sc-box"/>' +
+        '<path d="M210 124 V60 C210 46 236 46 236 60 V124" class="sc-thin"/>' +
+        '<text x="223" y="166" class="sc-lbl-lg">' + (en ? 'SG 6.9MPa' : '蒸気発生器 6.9MPa') + '</text>' +
+        '<path d="M252 48 H320" class="sc-steam"/>' +
+        '<polygon points="320,28 400,16 400,82 320,70" class="sc-box"/><text x="360" y="54" class="sc-s-lg">' + (en ? 'TURBINE' : 'タービン') + '</text>' +
+        '<line x1="400" y1="48" x2="432" y2="48" class="sc-pipe"/>' +
+        '<circle cx="460" cy="48" r="26" class="sc-gen"/><text x="460" y="55" class="sc-g-lg">G</text>' +
+        '<path d="M360 78 V128" class="sc-water"/>' +
+        '<rect x="320" y="128" width="80" height="32" class="sc-box"/><text x="360" y="148" class="sc-s-lg">' + (en ? 'COND' : '復水器') + '</text>' +
+        '<path d="M320 144 H252" class="sc-water"/>' +
+        tail;
+    }
+    if (id === 'bwr') {
+      return head +
+        '<rect x="46" y="24" width="90" height="126" rx="30" class="sc-box"/>' +
+        '<line x1="52" y1="76" x2="130" y2="76" class="sc-water"/>' +
+        '<line x1="91" y1="108" x2="91" y2="164" class="sc-hi" stroke-width="3"/>' +
+        '<path d="M136 96 H174 V134 H136" class="sc-pipe"/>' +
+        '<circle cx="174" cy="115" r="15" class="sc-pump"/><text x="174" y="120" class="sc-s-lg">PLR</text>' +
+        '<text x="91" y="180" class="sc-lbl-lg">RPV 7.07MPa</text>' +
+        '<path d="M136 48 H304" class="sc-steam"/>' +
+        '<polygon points="304,28 394,16 394,82 304,70" class="sc-box"/><text x="349" y="54" class="sc-s-lg">' + (en ? 'TURBINE' : 'タービン') + '</text>' +
+        '<line x1="394" y1="48" x2="430" y2="48" class="sc-pipe"/>' +
+        '<circle cx="458" cy="48" r="26" class="sc-gen"/><text x="458" y="55" class="sc-g-lg">G</text>' +
+        '<path d="M349 78 V128" class="sc-water"/>' +
+        '<rect x="310" y="128" width="80" height="32" class="sc-box"/><text x="350" y="148" class="sc-s-lg">' + (en ? 'COND' : '復水器') + '</text>' +
+        '<path d="M310 144 H228 V84 H136" class="sc-water"/>' +
+        '<circle cx="268" cy="144" r="13" class="sc-pump"/><text x="268" y="148" class="sc-s">FW</text>' +
+        tail;
+    }
+    if (id === 'steam') {
+      return head +
+        '<rect x="26" y="24" width="116" height="126" class="sc-box"/>' +
+        '<rect x="42" y="34" width="84" height="22" rx="10" class="sc-box"/>' +
+        '<text x="84" y="49" class="sc-s">DRUM 18.6MPa</text>' +
+        '<path d="M40 84 H128 M40 100 H128 M40 116 H128" class="sc-thin"/>' +
+        '<text x="84" y="168" class="sc-lbl-lg">' + (en ? 'BOILER 538℃/538℃' : 'ボイラ 538℃/538℃') + '</text>' +
+        '<path d="M142 46 H204" class="sc-steam"/>' +
+        '<polygon points="204,30 264,22 264,70 204,62" class="sc-box"/><text x="234" y="50" class="sc-s-lg">HP</text>' +
+        '<path d="M264 46 H300" class="sc-steam"/>' +
+        '<polygon points="300,24 390,14 390,82 300,72" class="sc-box"/><text x="345" y="52" class="sc-s-lg">IP / LP</text>' +
+        '<line x1="390" y1="48" x2="430" y2="48" class="sc-pipe"/>' +
+        '<circle cx="458" cy="48" r="26" class="sc-gen"/><text x="458" y="55" class="sc-g-lg">G</text>' +
+        '<path d="M345 78 V128" class="sc-water"/>' +
+        '<rect x="306" y="128" width="80" height="32" class="sc-box"/><text x="346" y="148" class="sc-s-lg">' + (en ? 'COND' : '復水器') + '</text>' +
+        '<path d="M306 144 H142" class="sc-water"/>' +
+        '<circle cx="222" cy="144" r="14" class="sc-pump"/><text x="222" y="148" class="sc-s">BFP</text>' +
+        tail;
+    }
+    if (id === 'gtcc') {
+      return head +
+        '<polygon points="22,36 92,48 92,78 22,90" class="sc-box"/><text x="56" y="68" class="sc-s-lg">' + (en ? 'COMP' : '圧縮機') + '</text>' +
+        '<rect x="92" y="42" width="46" height="42" class="sc-box"/><text x="115" y="68" class="sc-s-lg">' + (en ? 'COMB' : '燃焼') + '</text>' +
+        '<polygon points="138,48 208,32 208,94 138,78" class="sc-box"/><text x="174" y="68" class="sc-s-lg">GT</text>' +
+        '<path d="M208 63 H252" class="sc-hi" stroke-width="3"/>' +
+        '<rect x="252" y="26" width="78" height="118" class="sc-box"/>' +
+        '<path d="M266 52 H316 M266 80 H316 M266 108 H316" class="sc-thin"/>' +
+        '<text x="291" y="164" class="sc-lbl-lg">' + (en ? '3-PRESS HRSG' : '三圧再熱 HRSG') + '</text>' +
+        '<path d="M330 48 H366" class="sc-steam"/>' +
+        '<polygon points="366,30 422,20 422,78 366,68" class="sc-box"/><text x="394" y="54" class="sc-s-lg">ST</text>' +
+        '<line x1="422" y1="48" x2="444" y2="48" class="sc-pipe"/>' +
+        '<circle cx="470" cy="48" r="24" class="sc-gen"/><text x="470" y="55" class="sc-g-lg">G</text>' +
+        '<path d="M394 74 V134 H330" class="sc-water"/>' +
+        '<text x="115" y="128" class="sc-lbl-lg">' + (en ? 'TIT 1650℃ / PR 25 / EFF 64.0%' : 'TIT 1650℃ / PR 25 / 効率 64.0%') + '</text>' +
+        tail;
+    }
+    return head +
+      '<path d="M20 26 H134 V72 H20 Z" class="sc-box"/>' +
+      '<path d="M24 42 H130" class="sc-water"/>' +
+      '<text x="77" y="60" class="sc-s-lg">' + (en ? 'UPPER RES' : '上部調整池') + '</text>' +
+      '<path d="M134 60 L268 128" class="sc-water" stroke-width="6"/>' +
+      '<text x="136" y="138" class="sc-lbl-lg">' + (en ? 'HEAD 387.5 m' : '総落差 387.5 m') + '</text>' +
+      '<text x="136" y="156" class="sc-lbl-lg">' + (en ? 'PENSTOCK 650 m x3' : '水圧鉄管 650 m × 3条') + '</text>' +
+      '<circle cx="292" cy="132" r="28" class="sc-box"/><text x="292" y="137" class="sc-s-lg">' + (en ? 'P-T' : '水車') + '</text>' +
+      '<line x1="292" y1="104" x2="292" y2="74" class="sc-pipe"/>' +
+      '<circle cx="292" cy="48" r="24" class="sc-gen"/><text x="292" y="55" class="sc-g-lg">G/M</text>' +
+      '<path d="M320 132 H382" class="sc-water" stroke-width="5"/>' +
+      '<path d="M382 106 H496 V158 H382 Z" class="sc-box"/>' +
+      '<path d="M386 124 H492" class="sc-water"/>' +
+      '<text x="439" y="146" class="sc-s-lg">' + (en ? 'LOWER RES' : '下部調整池') + '</text>' +
+      tail;
+  }
+
+  /* ---------- state ---------- */
+  var initLang = 'ja', initPlant = 'rbmk', initSkin = 'c';
+  try {
+    var l0 = localStorage.getItem('pps-lang');
+    if (l0 === 'en' || l0 === 'ja') initLang = l0;
+    var p0 = localStorage.getItem('pps-last-plant');
+    if (p0 && PLANTS.some(function (x) { return x.id === p0; })) initPlant = p0;
+    var s0 = localStorage.getItem('pps-unified-style');
+    if (s0 && 'cbe'.indexOf(s0) >= 0) initSkin = s0;
+  } catch (e) {}
+
+  var state = {
+    tab: 'plants',
+    lang: initLang,
+    plantId: initPlant,
+    icIdx: 0,
+    mode: 'solo',
+    skin: initPlant === 'rbmk' ? initSkin : 'c',
+    scale: 5
+  };
+
+  function T() { return TXT[state.lang] || TXT.ja; }
+  function getPlant() {
+    for (var i = 0; i < PLANTS.length; i++) if (PLANTS[i].id === state.plantId) return PLANTS[i];
+    return PLANTS[0];
+  }
+  function pName(p) { return state.lang === 'en' ? p.nameEn : p.nameJa; }
+  function pSub(p) { return state.lang === 'en' ? p.subEn : p.subJa; }
+
+  function buildLaunchURL(startInDiagram) {
+    var p = getPlant();
+    var ic = p.ics[state.icIdx] || p.ics[0];
+    var qs = new URLSearchParams();
+    qs.set('ic', ic.id);
+    qs.set('scale', String(state.scale));
+    if (p.id === 'rbmk') qs.set('style', state.skin);
+    if (startInDiagram) qs.set('view', 'diagram');
+    if (p.id === 'rbmk' && state.mode === 'multi') qs.set('mp', '1');
+    try { localStorage.setItem('pps-last-plant', p.id); } catch (e) {}
+    return p.url + '?' + qs.toString();
+  }
+
+  function renderHeader() {
+    var t = T();
+    document.documentElement.lang = state.lang;
+    document.title = t.title;
+    $('#hdrTitle').textContent = t.title;
+    $('#tabPlants').textContent = t.tabPlants;
+    $('#tabMp').textContent = t.tabMp;
+    $('#tabPlants').classList.toggle('on', state.tab === 'plants');
+    $('#tabMp').classList.toggle('on', state.tab === 'mp');
+    $('#langJa').classList.toggle('on', state.lang === 'ja');
+    $('#langEn').classList.toggle('on', state.lang === 'en');
+    $('#viewPlants').classList.toggle('act', state.tab === 'plants');
+    $('#viewMp').classList.toggle('act', state.tab === 'mp');
+  }
+
+  function renderSidebar() {
+    var t = T();
+    $('#sideTitle').textContent = t.fleet;
+    $('#sideCount').textContent = t.units;
+    var groups = [
+      { k: 'nuc', label: t.catNuc },
+      { k: 'thm', label: t.catThm },
+      { k: 'hyd', label: t.catHyd }
+    ];
+    var html = '';
+    groups.forEach(function (g) {
+      html += '<div class="cat-hd"><span>' + esc(g.label) + '</span></div>';
+      PLANTS.filter(function (p) { return p.cat === g.k; }).forEach(function (p) {
+        var sel = p.id === state.plantId ? ' sel' : '';
+        html += '<div class="item' + sel + '" data-id="' + p.id + '" role="button" tabindex="0">' +
+          '<div class="it-top"><span class="it-led"></span><span class="tagplate">' + esc(p.tag) + '</span>' +
+          '<span class="it-name">' + esc(pName(p)) + '</span>' +
+          '<span class="it-mw"><b>' + esc(p.ratedNum) + '</b><i>' + esc(p.ratedUnit) + '</i></span></div>' +
+          '<div class="it-bot"><span class="it-sub">' + esc(pSub(p)) + '</span>' +
+          '<span class="mini-f">' +
+            '<span class="mf' + (p.features.diagram ? ' on' : '') + '">' + esc(t.mfDia) + '</span>' +
+            '<span class="mf' + (p.features.trouble ? ' on' : '') + '">' + esc(t.mfTrb) + '</span>' +
+            '<span class="mf' + (p.features.multi ? ' on' : '') + '">' + esc(t.mfMp) + '</span>' +
+          '</span></div></div>';
+      });
+    });
+    var list = $('#sideList');
+    list.innerHTML = html;
+    list.querySelectorAll('.item').forEach(function (el) {
+      el.addEventListener('click', function () { selectPlant(el.dataset.id); });
+      el.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectPlant(el.dataset.id); }
+      });
+    });
+  }
+
+  function selectPlant(id) {
+    state.plantId = id;
+    state.icIdx = 0;
+    var p = getPlant();
+    if (p.skins.indexOf(state.skin) < 0) state.skin = 'c';
+    if (!p.features.multi) state.mode = 'solo';
+    try { localStorage.setItem('pps-last-plant', p.id); } catch (e) {}
+    render();
+  }
+
+  function renderStation() {
+    var t = T();
+    var p = getPlant();
+    var ic = p.ics[state.icIdx] || p.ics[0];
+    var en = state.lang === 'en';
+    var st = $('#station');
+    st.innerHTML =
+      '<div class="st-top">' +
+        '<span class="tagplate st-tag">' + esc(p.tag) + '</span>' +
+        '<div><div class="st-title">' + esc(pName(p)) + '</div><div class="st-sub">' + esc(pSub(p)) + '</div></div>' +
+        '<div class="st-lamps">' +
+          '<span class="slamp' + (p.features.diagram ? ' on' : '') + '">' + esc(t.lampDia) + '</span>' +
+          '<span class="slamp' + (p.features.trouble ? ' on' : '') + '">' + esc(t.lampTrb) + '</span>' +
+          '<span class="slamp' + (p.features.multi ? ' on' : '') + '">' + esc(t.lampMp) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="kpi-bar">' +
+        '<div class="kpi"><div class="kpi-k">' + esc(t.ratedOut) + '</div><div class="kpi-v"><span class="dig">' + esc(p.ratedNum) + '</span><span class="u">' + esc(p.ratedUnit) + '</span></div></div>' +
+        p.metrics.map(function (m) {
+          return '<div class="kpi"><div class="kpi-k">' + esc(en ? m.kEn : m.kJa) + '</div><div class="kpi-v"><span class="num">' + esc(m.v) + '</span><span class="u">' + esc(en ? m.uEn : m.u) + '</span></div></div>';
+        }).join('') +
+      '</div>' +
+      '<div class="sch-wrap">' +
+        '<div class="sch-cap"><span>' + esc(t.schCap) + '</span><span>' + esc(p.tag + ' / ' + p.nameEn) + '</span></div>' +
+        '<div class="sch-box">' + schematicSVG(p.id, state.lang) + '</div>' +
+      '</div>' +
+      '<div class="deck">' +
+        '<div class="dpanel">' +
+          '<div class="dttl">' + esc(t.icTitle) + ' <span class="tagplate">IC</span></div>' +
+          '<table class="ictbl"><thead><tr><th>' + esc(t.thNo) + '</th><th>' + esc(t.thCond) + '</th><th>' + esc(t.thCat) + '</th><th class="r">' + esc(t.thOut) + '</th></tr></thead><tbody>' +
+            p.ics.map(function (item, idx) {
+              return '<tr class="ic-row' + (idx === state.icIdx ? ' on' : '') + '" data-ic="' + idx + '">' +
+                '<td><span class="radio-dot"></span>' + esc(item.tag) + '</td>' +
+                '<td>' + esc(en ? item.en : item.ja) + '</td>' +
+                '<td>' + esc(en ? item.stEn : item.stJa) + '</td>' +
+                '<td class="r">' + esc(item.out) + '</td></tr>';
+            }).join('') +
+          '</tbody></table>' +
+        '</div>' +
+        '<div class="dpanel">' +
+          '<div class="dttl">' + esc(t.cfgTitle) + '</div>' +
+          '<div class="cfg-list">' +
+            '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgMode) + '</span><div class="cfg-g">' +
+              '<button class="btn' + (state.mode === 'solo' ? ' on' : '') + '" data-mode="solo">' + esc(t.modeSolo) + '</button>' +
+              '<button class="btn' + (state.mode === 'multi' ? ' on' : '') + '" data-mode="multi"' + (p.features.multi ? '' : ' disabled') + '>' + esc(t.modeMulti) + '</button>' +
+            '</div></div>' +
+            '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgSkin) + '</span><div class="cfg-g">' +
+              '<button class="btn' + (state.skin === 'c' ? ' on' : '') + '" data-skin="c">' + esc(t.skinC) + '</button>' +
+              '<button class="btn' + (state.skin === 'b' ? ' on' : '') + '" data-skin="b"' + (p.skins.indexOf('b') >= 0 ? '' : ' disabled') + '>' + esc(t.skinB) + '</button>' +
+              '<button class="btn' + (state.skin === 'e' ? ' on' : '') + '" data-skin="e"' + (p.skins.indexOf('e') >= 0 ? '' : ' disabled') + '>' + esc(t.skinE) + '</button>' +
+            '</div></div>' +
+            '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgScale) + '</span><div class="cfg-g">' +
+              [0, 1, 5, 20].map(function (sc) {
+                return '<button class="btn' + (state.scale === sc ? ' on' : '') + '" data-scale="' + sc + '">' + esc(sc === 0 ? t.scStop : '×' + sc) + '</button>';
+              }).join('') +
+            '</div></div>' +
+          '</div>' +
+          '<div class="launch-bar">' +
+            '<button class="btn-go" id="btnLaunchMain"><span class="go-led"></span>' + esc(t.btnGo) + '</button>' +
+            '<button class="btn-dg" id="btnLaunchDia">' + esc(t.btnDia) + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    st.querySelectorAll('[data-ic]').forEach(function (r) {
+      r.addEventListener('click', function () { state.icIdx = +r.dataset.ic; render(); });
+    });
+    st.querySelectorAll('[data-mode]').forEach(function (b) {
+      b.addEventListener('click', function () { if (!b.disabled) { state.mode = b.dataset.mode; render(); } });
+    });
+    st.querySelectorAll('[data-skin]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!b.disabled) {
+          state.skin = b.dataset.skin;
+          try { localStorage.setItem('pps-unified-style', state.skin); } catch (e) {}
+          render();
+        }
+      });
+    });
+    st.querySelectorAll('[data-scale]').forEach(function (b) {
+      b.addEventListener('click', function () { state.scale = +b.dataset.scale; render(); });
+    });
+    $('#btnLaunchMain').addEventListener('click', function () { location.href = buildLaunchURL(false); });
+    $('#btnLaunchDia').addEventListener('click', function () { location.href = buildLaunchURL(true); });
+
+    var modeStr = state.mode === 'multi' ? t.modeMulti : t.modeSolo;
+    var icLabel = en ? ic.en : ic.ja;
+    $('#footText').textContent = p.tag + ' ' + pName(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + ' / ' + state.skin.toUpperCase() + ' / ' + (state.scale === 0 ? t.scStop : '×' + state.scale);
+  }
+
+  /* ---------- Multiplayer Lobby Tab ---------- */
+  var fbSdk = null;
+  async function loadFb() {
+    if (fbSdk) return fbSdk;
+    var cfg = (typeof window !== 'undefined' && window.PPS_FIREBASE_CONFIG) || {};
+    var mods = await Promise.all([
+      import(FB_CDN + '/firebase-app.js'),
+      import(FB_CDN + '/firebase-auth.js'),
+      import(FB_CDN + '/firebase-database.js')
+    ]);
+    var appMod = mods[0], authMod = mods[1], dbMod = mods[2];
+    var app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg);
+    var auth;
+    try {
+      auth = authMod.initializeAuth(app, { persistence: [authMod.indexedDBLocalPersistence, authMod.browserLocalPersistence, authMod.inMemoryPersistence] });
+    } catch (e) { auth = authMod.getAuth(app); }
+    if (!auth.currentUser) {
+      try { await authMod.signInAnonymously(auth); }
+      catch (e) {
+        if (e && e.code === 'auth/unauthorized-domain') throw e;
+        await authMod.setPersistence(auth, authMod.inMemoryPersistence);
+        await authMod.signInAnonymously(auth);
+      }
+    }
+    fbSdk = { db: dbMod.getDatabase(app), m: dbMod };
+    return fbSdk;
+  }
+
+  function renderMpTexts() {
+    var t = T();
+    $('#mpTitle').textContent = t.mpTitle;
+    $('#mpTargetLbl').textContent = t.mpTarget;
+    $('#mpNameLbl').textContent = t.mpName;
+    $('#mpNameIn').placeholder = t.mpNamePh;
+    $('#mpTransLbl').textContent = t.mpTrans;
+    $('#mpOptFb').textContent = t.mpTransFb;
+    $('#mpOptLoc').textContent = t.mpTransLoc;
+    $('#mpCreateT').textContent = t.mpCreateT;
+    $('#mpPubChkLbl').textContent = t.mpPubChk;
+    $('#mpCreateGo').textContent = t.mpCreateBtn;
+    $('#mpJoinT').textContent = t.mpJoinT;
+    $('#mpJoinGo').textContent = t.mpJoinBtn;
+    $('#mpPubT').textContent = t.mpPubT;
+    $('#mpPubRefresh').textContent = t.mpRefresh;
+  }
+
+  function saveMpName() {
+    var nm = safeName($('#mpNameIn').value, 'プレイヤー');
+    try { localStorage.setItem('pps-mp-name', nm); } catch (e) {}
+    return nm;
+  }
+
+  function launchMp(action, code) {
+    saveMpName();
+    var trans = $('#mpTransSel').value === 'local' ? 'local' : 'firebase';
+    var qs = new URLSearchParams();
+    qs.set('mp', action);
+    qs.set('trans', trans);
+    qs.set('auto', '1');
+    if (action === 'create' && $('#mpPubChk').checked) qs.set('pub', '1');
+    if (action === 'join' && code) qs.set('code', code);
+    try { localStorage.setItem('pps-last-plant', 'rbmk'); } catch (e) {}
+    location.href = 'rbmk.html?' + qs.toString();
+  }
+
+  async function refreshPublicRooms() {
+    var t = T();
+    var box = $('#mpPubList');
+    $('#mpErr').textContent = '';
+    box.innerHTML = '<div class="mp-empty">' + esc(t.mpPubLoading) + '</div>';
+    var trans = $('#mpTransSel').value;
+    try {
+      var rooms = [], now = Date.now();
+      if (trans === 'local') {
+        var d = {};
+        try { d = JSON.parse(localStorage.getItem(DIR_KEY) || '{}'); } catch (e) {}
+        Object.keys(d).forEach(function (k) {
+          var e = d[k];
+          if (e && e.isPublic && now - (e.updatedAt || 0) < 8000) {
+            rooms.push({ code: k, hostName: safeName(e.hostName, 'ホスト'), count: e.count || 1, phase: e.phase || 'lobby' });
+          }
+        });
+      } else {
+        var sdk = await loadFb();
+        var snap = await sdk.m.get(sdk.m.ref(sdk.db, PUB_ROOT));
+        if (snap.exists()) {
+          var all = snap.val() || {};
+          Object.keys(all).forEach(function (k) {
+            var r = all[k];
+            if (!r || !/^\d{4}$/.test(k)) return;
+            if (r.createdAt && now - r.createdAt >= ROOM_TTL_MS) return;
+            var cnt = Math.max(1, Math.min(6, Math.floor(Number(r.count) || 1)));
+            rooms.push({ code: k, hostName: safeName(r.hostName, 'ホスト'), count: cnt, phase: r.phase === 'playing' ? 'playing' : 'lobby' });
+          });
+        }
+      }
+      rooms.sort(function (a, b) { return a.code < b.code ? -1 : 1; });
+      if (!rooms.length) {
+        box.innerHTML = '<div class="mp-empty">' + esc(t.mpPubNone) + '</div>';
+        return;
+      }
+      box.innerHTML = '';
+      rooms.forEach(function (r) {
+        var div = document.createElement('div');
+        div.className = 'mp-pubitem';
+        div.innerHTML = '<span><span class="tagplate">' + esc(r.code) + '</span> ' + esc(r.hostName) + '</span>' +
+          '<span>' + esc(String(r.count) + t.mpPlayers + ' / ' + (r.phase === 'playing' ? t.mpPlaying : t.mpLobby)) + '</span>';
+        div.addEventListener('click', function () { launchMp('join', r.code); });
+        box.appendChild(div);
+      });
+    } catch (e) {
+      box.innerHTML = '<div class="mp-empty">' + esc((e && e.message) || String(e)) + '</div>';
+    }
+  }
+
+  function render() {
+    renderHeader();
+    renderSidebar();
+    renderStation();
+    renderMpTexts();
+    if (window.PPSeg && window.PPSeg.apply) window.PPSeg.apply();
+  }
+
+  function init() {
+    var fbId = (window.PPS_FIREBASE_CONFIG && window.PPS_FIREBASE_CONFIG.projectId) || '-';
+    $('#footFb').textContent = 'FIREBASE: ' + fbId;
+    try { $('#mpNameIn').value = localStorage.getItem('pps-mp-name') || ''; } catch (e) {}
+
+    $('#tabPlants').addEventListener('click', function () { state.tab = 'plants'; render(); });
+    $('#tabMp').addEventListener('click', function () { state.tab = 'mp'; render(); });
+    $('#langJa').addEventListener('click', function () {
+      state.lang = 'ja';
+      try { localStorage.setItem('pps-lang', 'ja'); } catch (e) {}
+      render();
+    });
+    $('#langEn').addEventListener('click', function () {
+      state.lang = 'en';
+      try { localStorage.setItem('pps-lang', 'en'); } catch (e) {}
+      render();
+    });
+
+    $('#mpCreateGo').addEventListener('click', function () { launchMp('create', ''); });
+    $('#mpJoinGo').addEventListener('click', function () {
+      var c = ($('#mpCodeIn').value || '').trim();
+      if (!/^\d{4}$/.test(c)) { $('#mpErr').textContent = T().mpCodeErr; return; }
+      $('#mpErr').textContent = '';
+      launchMp('join', c);
+    });
+    $('#mpCodeIn').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('#mpJoinGo').click(); });
+    $('#mpPubRefresh').addEventListener('click', refreshPublicRooms);
+
+    document.addEventListener('keydown', function (ev) {
+      if (state.tab !== 'plants') return;
+      if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        var idx = PLANTS.findIndex(function (p) { return p.id === state.plantId; });
+        var next = (idx + (ev.key === 'ArrowDown' ? 1 : -1) + PLANTS.length) % PLANTS.length;
+        selectPlant(PLANTS[next].id);
+      }
+    });
+
+    $('#mpPubList').innerHTML = '<div class="mp-empty">' + esc(T().mpPubInit) + '</div>';
+    render();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

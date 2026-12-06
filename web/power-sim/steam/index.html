@@ -154,11 +154,12 @@ html[lang=en] .dlab{font-size:10px}
   <span class="hlab">熱効率</span><div class="hwin"><span id="hEff">39.3</span><small>%</small></div>
   <span class="hlab">送電指令</span><div class="hwin cream" style="color:#e8e6da"><span id="hCmd">600</span><small>MW</small></div>
   <span class="hlab">時刻</span><div id="clock">00:00:00</div>
+  <button class="icbtn" id="menuBtn">メニュー</button>
   <span class="setwrap"><button class="icbtn" id="setBtn">⚙ 設定</button>
     <span class="setpop" id="setPop" hidden>
       <span class="setrow"><span class="setlab">プラント</span>
         <span class="setbtns">
-          <button class="setopt" data-href="../">RBMK</button>
+          <button class="setopt" data-href="../rbmk.html">RBMK</button>
           <button class="setopt" data-href="../pwr/">PWR</button>
           <button class="setopt" data-href="../bwr/">BWR</button>
           <button class="setopt on" data-href="../steam/">汽力</button>
@@ -571,7 +572,17 @@ on('bAck',()=>{unacked.clear();render();});
 on('bBuzz',()=>{unacked.clear();render();});
 on('bLamp',()=>{lampTestUntil=performance.now()+900;render();setTimeout(()=>render(),920);});
 /* ---------- init & loop ---------- */
-initSim('rated');
+try{localStorage.setItem('pps-last-plant','steam');}catch(e){}
+if($('menuBtn'))$('menuBtn').addEventListener('click',()=>{location.href='../';});
+const _qs=new URLSearchParams(location.search);
+const _ic=_qs.get('ic');
+const _sc=_qs.get('scale');
+if(_sc!==null&&!isNaN(Number(_sc))){
+ timeScale=Number(_sc);
+ document.querySelectorAll('.rtbtn').forEach(x=>x.classList.toggle('sel',Number(x.dataset.t)===timeScale));
+}
+initSim((_ic&&ENGINE.INITIAL_CONDITIONS&&ENGINE.INITIAL_CONDITIONS[_ic])?_ic:'rated');
+if(_qs.get('view')==='diagram')$('tabDiag').click();
 let last=performance.now();
 function loop(now){
  const rdt=Math.min((now-last)/1000,0.1);last=now;
@@ -592,7 +603,7 @@ requestAnimationFrame(loop);
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
 const I18N={
-"⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","初期条件":"INIT COND","表示言語":"LANGUAGE",
+"メニュー":"MENU","⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","初期条件":"INIT COND","表示言語":"LANGUAGE",
 "汽力":"STEAM","水力":"HYDRO",
 "汽力 3号機 — ドラム型ボイラー":"STEAM UNIT 3 — DRUM BOILER","汽力 3号機":"STEAM UNIT 3","ドラム型ボイラー":"DRUM BOILER",
 "IC-1 定格":"IC-1 RATED","IC-2 80%":"IC-2 80%","IC-2 80%負荷":"IC-2 80% LOAD","IC-3 停止":"IC-3 STOP","IC-3 冷態停止":"IC-3 COLD STOP","IC-2 停止":"IC-2 SHUTDOWN",

@@ -18,9 +18,11 @@
 
 ```
 web/power-sim/
-  index.html              RBMK-1000 盤面（C/B/E スキン切替・系統図・トラブル・マルチプレイ）。設定から他プラントへ切替可能
+  index.html              トップメニュー画面（教官卓型: 6プラント選択・系統プレビュー・初期条件・起動設定・マルチプレイロビー）
+  rbmk.html               RBMK-1000 盤面（C/B/E スキン切替・系統図・トラブル・マルチプレイ・メニュー復帰）
   css/
     font.css              盤面フォント Power Panel Maru v1 の @font-face（全プラント共通）
+    menu.css              トップメニュー画面のスタイル
     base.css              共通スタイル
     skin-c.css            スキンC（操作盤風）の変数・固有ルール
     skin-b.css            スキンB（原作ベース）の変数・固有ルール
@@ -33,6 +35,7 @@ web/power-sim/
   js/
     firebase-config.js    Firebase Web 設定（このファイルだけ差し替えればプロジェクト変更可）
     seg.js                7セグメント表示レンダラ（SVG セグメント描画方式。DSEG フォント方式は廃止済み）
+    menu.js               トップメニュー制御（6プラント起動・条件引き継ぎ・日英切替・公開ルーム一覧）
     engine.js             RBMK 本格エンジン（core/engine.js と同一セマンティクス。故障注入API含む）
     app.js                画面制御（プラント切替・スキン切替・系統図タブ・倍率・初期条件・警報）
     i18n.js               表示言語切替（日本語／English、設定は localStorage の pps-lang）
@@ -42,7 +45,7 @@ web/power-sim/
     plants/               他プラント 5 種の本格エンジン（core/ 版と同一）
       engine-pwr.js / engine-bwr.js / engine-steam.js / engine-gtcc.js / engine-hydro.js
   pwr/ bwr/ steam/ gtcc/ hydro/
-    index.html            各プラントの C 盤面＋系統図タブ（各本格エンジン結線済み・日英切替・初期条件切替・プラント切替）
+    index.html            各プラントの C 盤面＋系統図タブ（各本格エンジン結線済み・日英切替・初期条件切替・メニュー復帰）
     REFERENCES.md         各プラント盤面の参考資料メモ
   docs/
     DESIGN-multiplayer.md マルチプレイ設計書

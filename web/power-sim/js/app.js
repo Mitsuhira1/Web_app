@@ -8,17 +8,25 @@ function fmt(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits
 function sgn(n){return (n>0?'+':'')+fmt(Math.round(n))}
 
 // ---------- state ----------
-var params={}; try{var h=location.hash.slice(1);h.split('&').forEach(function(p){var kv=p.split('=');if(kv[0])params[kv[0]]=kv[1]})}catch(e){}
+var params={};
+try{
+  var qs=new URLSearchParams(location.search);
+  qs.forEach(function(v,k){params[k]=v});
+  var h=location.hash.slice(1);
+  h.split('&').forEach(function(p){var kv=p.split('=');if(kv[0])params[kv[0]]=kv[1]});
+}catch(e){}
+try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c'; try{style=localStorage.getItem('pps-unified-style')||'c'}catch(e){}
 if(params.style&&'cbe'.indexOf(params.style)>=0)style=params.style;
 var view=params.view||'main'; if(['main','diagram','aux','trouble'].indexOf(view)<0)view='main';
-var sim=PowerPlantSim.createSimulator('rbmk1000','rated');
-var timeScale=params.scale?parseFloat(params.scale):5;
-var pumps=[1,1,1,1,1,1,0,0];
+var initIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'rated';
+var sim=PowerPlantSim.createSimulator('rbmk1000',initIc);
+var timeScale=(params.scale!==undefined&&!isNaN(parseFloat(params.scale)))?parseFloat(params.scale):5;
+var pumps=initIc==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1];
 var rodAuto=false, rodGroup='ALL', msivOpen=true, savedValve=1.0, eccIn=true, scramEn=true;
 var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='';
 var hist=[]; // {t,power,press,xe}
-var demandMW=750;
+var demandMW=initIc==='rated'?750:200;
 
 function syncPumps(){var n=pumps.reduce(function(a,b){return a+b},0);sim.setPumpsRunning(n);return n}
 syncPumps(); sim.setGridDemandMW(demandMW);
@@ -208,6 +216,7 @@ document.addEventListener('click',function(e){
   var sb2=t.closest('[data-style-btn]'); if(sb2){setStyle(sb2.dataset.styleBtn);return}
   var ic=t.closest('[data-ic]'); if(ic){sim=PowerPlantSim.createSimulator('rbmk1000',ic.dataset.ic);pumps=ic.dataset.ic==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1];syncPumps();sim.setGridDemandMW(demandMW);hist=[];almLog=[];acked={};mpAckedBy={};if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:ic.dataset.ic});render();return}
 });
+var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});
 $('#gearBtn').addEventListener('click',function(){$('#settings').classList.add('act')});
 $('#setClose').addEventListener('click',function(){$('#settings').classList.remove('act')});
 $('#setGoDiagram').addEventListener('click',function(){$('#settings').classList.remove('act');setView('diagram')});

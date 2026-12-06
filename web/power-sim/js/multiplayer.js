@@ -1109,6 +1109,27 @@ function init() {
     else if (h && cmd.kind === "act" && (cmd.act === "ack" || cmd.act === "ack-all")) h.noteAckAll(MP.name);
     var d = describeCmd(cmd); if (d) oplog(MP.name, d);
   };
+  try {
+    var qs = new URLSearchParams(location.search);
+    var mp = qs.get("mp");
+    if (mp) {
+      var trans = qs.get("trans");
+      if (trans === "firebase" || trans === "local") $("#mpTrans").value = trans;
+      if (qs.get("pub") === "1") $("#mpPublic").checked = true;
+      var codeQ = (qs.get("code") || "").trim();
+      if (/^\d{4}$/.test(codeQ)) $("#mpCode").value = codeQ;
+      $("#mpEntry").classList.add("act");
+      if (qs.get("auto") === "1") {
+        if (mp === "create") setTimeout(doCreate, 60);
+        else if (mp === "join" && /^\d{4}$/.test(codeQ)) setTimeout(function () { doJoin(codeQ); }, 60);
+        try {
+          qs.delete("auto");
+          var nextQ = qs.toString();
+          history.replaceState(null, "", location.pathname + (nextQ ? "?" + nextQ : "") + location.hash);
+        } catch (eR) {}
+      }
+    }
+  } catch (e) {}
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
 else init();

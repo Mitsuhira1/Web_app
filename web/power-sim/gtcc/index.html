@@ -199,10 +199,11 @@
       <span class="tag">状態</span><span class="win num" id="wSeq" style="font-size:13px">並列・負荷</span>
       <span class="tag">効率</span><span class="win num" id="wEff" style="font-size:13px">--- <small>%</small></span>
     </span>
+    <button class="tabbtn" id="menuBtn">メニュー</button>
     <span class="setwrap"><button class="tabbtn" id="setBtn">⚙ 設定</button>
       <span class="setpop" id="setPop" hidden>
         <span class="setrow"><span class="setlab">プラント</span>
-          <button class="setbtn plantbtn" data-href="../">RBMK</button>
+          <button class="setbtn plantbtn" data-href="../rbmk.html">RBMK</button>
           <button class="setbtn plantbtn" data-href="../pwr/">PWR</button>
           <button class="setbtn plantbtn" data-href="../bwr/">BWR</button>
           <button class="setbtn plantbtn" data-href="../steam/">汽力</button>
@@ -802,7 +803,17 @@ on("tabDiag",()=>{$("mainView").style.display="none";$("diagView").style.display
   $("tabDiag").classList.add("sel");$("tabMain").classList.remove("sel");});
 
 /* ---------- 初期化とループ ---------- */
-initSim("rated");
+try{localStorage.setItem("pps-last-plant","gtcc");}catch(e){}
+if($("menuBtn"))$("menuBtn").addEventListener("click",()=>{location.href="../";});
+const _qs=new URLSearchParams(location.search);
+const _ic=_qs.get("ic");
+const _sc=_qs.get("scale");
+if(_sc!==null&&!isNaN(Number(_sc))){
+  rate=Number(_sc);
+  document.querySelectorAll("[data-rate]").forEach(x=>x.classList.toggle("sel",Number(x.dataset.rate)===rate));
+}
+initSim((_ic&&ENG.INITIAL_CONDITIONS&&ENG.INITIAL_CONDITIONS[_ic])?_ic:"rated");
+if(_qs.get("view")==="diagram")$("tabDiag").click();
 let last=performance.now();
 setInterval(()=>{
   const now=performance.now();let dtR=Math.min(0.25,(now-last)/1000);last=now;
@@ -824,7 +835,7 @@ setInterval(()=>{
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
 const I18N={
-"⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
+"メニュー":"MENU","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格":"RATED","70%負荷":"70% LOAD","50%負荷":"50% LOAD","冷態停止":"COLD STOP",
 "GTCC No.1軸 — M701JAC":"GTCC UNIT 1 — M701JAC",
 "M701JAC型":"M701JAC","M501JAC型":"M501JAC","1軸 1-on-1":"SINGLE SHAFT 1-on-1","三重圧 再熱":"TRIPLE PRESS / REHEAT",

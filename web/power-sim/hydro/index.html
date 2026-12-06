@@ -179,10 +179,11 @@
     <div class="win cream num" id="wClock">00:00:00</div>
     <button class="tabbtn on" id="tabMain">主盤面</button>
     <button class="tabbtn" id="tabDia">系統図</button>
+    <button class="tabbtn" id="menuBtn">メニュー</button>
     <span class="setwrap"><button class="tabbtn" id="setBtn">⚙ 設定</button>
       <span class="setpop" id="setPop" hidden>
         <span class="setrow"><span class="setlab">プラント</span>
-          <button class="setbtn" data-plant="../">RBMK</button>
+          <button class="setbtn" data-plant="../rbmk.html">RBMK</button>
           <button class="setbtn" data-plant="../pwr/">PWR</button>
           <button class="setbtn" data-plant="../bwr/">BWR</button>
           <button class="setbtn" data-plant="../steam/">汽力</button>
@@ -731,6 +732,17 @@ document.querySelectorAll("[data-ic]").forEach(b=>b.onclick=()=>{
 });
 $("tabMain").onclick=()=>{$("viewMain").style.display="grid";$("viewDiagram").style.display="none";$("tabMain").classList.add("on");$("tabDia").classList.remove("on");};
 $("tabDia").onclick=()=>{$("viewMain").style.display="none";$("viewDiagram").style.display="block";$("tabDia").classList.add("on");$("tabMain").classList.remove("on");};
+try{localStorage.setItem("pps-last-plant","hydro");}catch(e){}
+if($("menuBtn"))$("menuBtn").onclick=()=>{location.href="../";};
+const _qs=new URLSearchParams(location.search);
+const _ic=_qs.get("ic");
+if(_ic&&INITIAL_CONDITIONS&&INITIAL_CONDITIONS[_ic])initSim(_ic);
+const _sc=_qs.get("scale");
+if(_sc!==null&&!isNaN(Number(_sc))){
+  ui.speed=Number(_sc);
+  document.querySelectorAll("[data-spd]").forEach(x=>x.classList.toggle("on",Number(x.dataset.spd)===ui.speed));
+}
+if(_qs.get("view")==="diagram")$("tabDia").onclick();
 
 /* テスト・検証用に現在シミュレータへの参照を公開 */
 window.__HYDRO_UI__ = { get sim(){ return sim; }, get state(){ return lastState; }, initSim };
@@ -770,7 +782,7 @@ requestAnimationFrame(loop);
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
 const I18N={
-"⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
+"メニュー":"MENU","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INIT COND","定格発電":"RATED GEN","50%発電":"50% GEN","定格揚水":"RATED PUMP","待機":"STANDBY",
 "揚水式":"PUMPED STORAGE","立軸フランシス形ポンプ水車 ×6":"FRANCIS P-T ×6",
 "合計出力":"TOTAL OUTPUT","指令":"DEMAND","有効落差":"EFF HEAD","貯蔵":"STORAGE",

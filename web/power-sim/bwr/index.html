@@ -167,6 +167,7 @@
       <span class="tag">時刻</span>
       <div class="win num" id="simClock">00:00:00</div>
       <div class="win num" id="stateWin" style="min-width:104px;text-align:center">定格運転</div>
+      <button class="tabbtn" id="menuBtn" style="padding:6px 12px">メニュー</button>
       <span class="setwrap"><button class="tabbtn" id="setBtn" style="padding:6px 12px">⚙ 設定</button>
         <span class="setpop" id="setPop" hidden>
           <span class="setrow"><span class="setlab">プラント</span>
@@ -944,7 +945,9 @@ $("lampTestBtn").onclick = () => { lampTest = 12; refresh(); };
 document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.onclick = () => { rate = +b.dataset.rate; refresh(); });
 
 /* plant & initial condition settings */
-const PLANT_URLS = { rbmk: "../", pwr: "../pwr/", bwr: "../bwr/", steam: "../steam/", gtcc: "../gtcc/", hydro: "../hydro/" };
+const PLANT_URLS = { rbmk: "../rbmk.html", pwr: "../pwr/", bwr: "../bwr/", steam: "../steam/", gtcc: "../gtcc/", hydro: "../hydro/" };
+try { localStorage.setItem("pps-last-plant", "bwr"); } catch (e) {}
+if ($("menuBtn")) $("menuBtn").addEventListener("click", () => { location.href = "../"; });
 document.querySelectorAll("#plantBtns [data-plant]").forEach(b => {
   b.addEventListener("click", () => {
     const p = b.dataset.plant;
@@ -968,10 +971,14 @@ function showTab(diag) {
 }
 $("tabMain").onclick = () => showTab(false);
 $("tabDiag").onclick = () => showTab(true);
-if (location.hash === "#diagram") showTab(true);
 
 /* ---------- main loop ---------- */
-initSim("rated");
+const _qs = new URLSearchParams(location.search);
+const _ic = _qs.get("ic");
+const _sc = _qs.get("scale");
+if (_sc !== null && !isNaN(Number(_sc))) rate = Number(_sc);
+initSim((_ic && BWR.INITIAL_CONDITIONS && BWR.INITIAL_CONDITIONS[_ic]) ? _ic : "rated");
+if (location.hash === "#diagram" || _qs.get("view") === "diagram") showTab(true);
 let last = performance.now(), uiCnt = 0;
 function loop(now) {
   const real = Math.min(0.25, (now - last) / 1000); last = now;
@@ -988,7 +995,7 @@ requestAnimationFrame(loop);
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
 const I18N={
-"⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
+"メニュー":"MENU","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格運転中":"RATED","低出力 (25%)":"LOW PWR 25%","高温ゼロ出力":"HOT ZERO",
 "BWR-5 制御盤":"BWR-5 CONTROL PANEL",
 "主盤面":"MAIN PANEL","系統図":"SYSTEM DIAGRAM","指令":"DEMAND","時刻":"TIME",

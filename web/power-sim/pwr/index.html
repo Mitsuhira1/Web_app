@@ -135,6 +135,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  <button class="tabbtn" id="tabDiaBtn">系統図</button>
  <span class="sp"></span>
  <span class="tstat num" id="tabStat">RCS 15.51 MPa&nbsp;&nbsp;Tavg 304.5 ℃</span>
+ <button class="tabbtn" id="menuBtn" style="padding:5px 12px">メニュー</button>
  <span class="setwrap"><button class="tabbtn" id="setBtn" style="padding:5px 12px">⚙ 設定</button>
   <span class="setpop" id="setPop" hidden>
    <span class="setrow"><span class="setlab">プラント</span>
@@ -580,7 +581,7 @@ function switchTab(main){
 /* ---------- settings: plant switch & initial conditions ---------- */
 document.querySelectorAll(".plantbtn").forEach(b=>b.addEventListener("click",()=>{
  const p=b.dataset.plant;
- if(p&&p!=="pwr")location.href=(p==="rbmk"?"../":"../"+p+"/");
+ if(p&&p!=="pwr")location.href=(p==="rbmk"?"../rbmk.html":"../"+p+"/");
 }));
 function resetSim(icId){
  currentIc=icId;
@@ -771,13 +772,23 @@ function render(st){
  $("pipeChg").classList.toggle("flow",st.boronMode!=="none");
 }
 
-resetSim("rated");
+try{localStorage.setItem("pps-last-plant","pwr");}catch(e){}
+if($("menuBtn"))$("menuBtn").addEventListener("click",()=>{location.href="../";});
+const _qs=new URLSearchParams(location.search);
+const _ic=_qs.get("ic");
+const _sc=_qs.get("scale");
+if(_sc!==null&&!isNaN(Number(_sc))){
+ timeScale=Number(_sc);
+ document.querySelectorAll(".rateBtn").forEach(b=>tog(b,Number(b.dataset.r)===timeScale));
+}
+resetSim((_ic&&PWR.INITIAL_CONDITIONS&&PWR.INITIAL_CONDITIONS[_ic])?_ic:"rated");
+if(_qs.get("view")==="diagram")switchTab(false);
 requestAnimationFrame(frame);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
 const I18N={
-"⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
+"メニュー":"MENU","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INITIAL COND","IC-01 定格":"IC-01 RATED","IC-02 高温零出力":"IC-02 HZP","IC-03 低温停止":"IC-03 COLD SD",
 "PWR-4 主盤面":"PWR-4 MAIN PANEL","加圧水型 4ループ":"PWR 4-LOOP",
 "電気出力":"ELEC OUTPUT","熱出力":"THERMAL OUTPUT","指令":"DEMAND","時刻":"TIME",

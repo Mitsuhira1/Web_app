@@ -55,6 +55,13 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-05 / Antigravity / 発電所シミュレータ(`web/power-sim/`)にトップメニュー画面(案 C: 教官卓型)と全 6 プラント復帰導線を本実装
+- ユーザーの承認を得た案 C(訓練センター教官卓・明灰計器盤)でトップメニュー画面を本実装(`web/power-sim/index.html`・`css/menu.css`・`js/menu.js`)。厳格 CSP(`'unsafe-inline'`/`'unsafe-eval'` なし)・`Power Panel Maru v1`・実描画 7 セグメント SVG・日英切替(`pps-lang`)・直前プラント記憶(`pps-last-plant`)・マルチプレイロビータブ(`powersim/publicRooms` ライブ取得 / ローカル対応)を実装。
+- 従来の RBMK 盤面を `web/power-sim/rbmk.html` へ分離し、全 6 プラント(`rbmk.html`・`{pwr,bwr,steam,gtcc,hydro}/index.html`)のヘッダに `メニュー` (`MENU`) ボタンを追加。設定内の RBMK 遷移先を `../rbmk.html` に更新。
+- URL クエリ(`?ic=...&scale=...&style=...&view=diagram&mp=...`)による起動条件引き継ぎを `js/app.js`・`js/multiplayer.js`・他 5 プラント HTML に結線。
+- `web/power-sim/README.md` のファイル構成を更新。
+- 検証: 全 JS 構文検査・単一ドットファイル名検証、Playwright + Chrome でメニュー画面(全 6 プラント・日英・マルチロビー)＋全 6 プラントへの条件付き起動＆メニュー復帰往復＋マルチプレイ自動部屋作成でエラー 0 件・CSP 違反 0 件・HTTP 4xx/5xx 0 件、全スクリーンショットを目視確認。
+
 ### 2026-12-05 / Antigravity / 発電所シミュレータ(`web/power-sim/`)の配置・Power Panel Maru 適用・他プラント 5 種の本格エンジン結線＋エンジン不具合修正・マルチプレイセキュリティ強化
 - 引き継ぎ ZIP (`power-sim/`) を GitHub Pages 公開ディレクトリに合わせて `web/power-sim/` へ配置。
 - `Power Panel Maru v1` (`fonts/PowerPanelMaru-{Regular,Bold}-v1.woff2`・`OFL-PowerPanelMaru.txt`・`css/font.css`) を自己ホストで組み込み、RBMK および他 5 プラントへ適用(7 セグメント SVG レンダラは無変更で維持)。
