@@ -26,13 +26,15 @@ const PROPS = { now: [], a: ['common.css', 'a.css'], b: ['common.css', 'a.css', 
     await p.waitForTimeout(200);
     for (const f of files) await p.addStyleTag({ content: css(f) });
     if (id === 'b') await p.evaluate(fs.readFileSync(path.join(D, 'b.js'), 'utf8'));
+    // 警報窓の文字を 2 行に(「出力 高」→「出力」「高」)
+    if (id !== 'now') await p.evaluate(() => document.querySelectorAll('#main-c .tile').forEach(t => { t.textContent = t.textContent.replace(' ', '\n'); }));
     await p.evaluate(() => document.body.classList.add('mock-shot'));
     await p.waitForTimeout(300);
     await p.screenshot({ path: path.join(D, id + '-full.png') });
-    const al = await p.$('#tilesC').then(e => e.boundingBox());
+    const al = await p.$('#tilesC').then(e => e.evaluateHandle(t => t.closest('.panel'))).then(e => e.asElement().boundingBox());
     const pc = await p.$('#pumpsC').then(e => e.boundingBox());
     // 拡大: 警報窓と右の列(ポンプ〜ECCS)
-    await p.screenshot({ path: path.join(D, id + '-zoom.png'), clip: { x: al.x - 12, y: al.y - 36, width: pc.x + pc.width - al.x + 26, height: 760 - al.y + 36 } });
+    await p.screenshot({ path: path.join(D, id + '-zoom.png'), clip: { x: al.x - 4, y: al.y - 4, width: pc.x + pc.width - al.x + 18, height: 760 - al.y + 4 } });
     if (errs.length) console.log(id, errs);
     await p.close();
   }

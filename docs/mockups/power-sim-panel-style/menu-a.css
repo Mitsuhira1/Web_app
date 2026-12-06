@@ -1,0 +1,48 @@
+/* 案 A(メニュー): 押せる物は全部「白い取付板の上に字、下に丸いキャップ」の押ボタン。選んでいる物はキャップが光る。
+ * 号機の札・初期条件の行も押せるので、左に丸いキャップを付ける(選んでいると光る)。 */
+.htab,.hbtn,.btn,.btn-man,.btn-rst,.btn-go,.btn-dg{
+  --cap:#2a2b29;--capLit:#9df08a;
+  position:relative;display:inline-flex !important;flex-direction:column;align-items:center;justify-content:flex-start;
+  flex:none !important;height:38px;min-width:48px;box-sizing:border-box;padding:2px 7px 0 !important;
+  background:linear-gradient(180deg,#f1f0e9 0%,#d9d8cf 100%) !important;border:1px solid #6b6d68 !important;border-radius:2px !important;
+  color:#151715 !important;font-size:11px !important;line-height:12px !important;letter-spacing:0 !important;font-weight:700;
+  box-shadow:0 1px 0 rgba(0,0,0,.35) !important;transform:none !important;filter:none !important}
+.htab::after,.hbtn::after,.btn::after,.btn-man::after,.btn-rst::after,.btn-go::after,.btn-dg::after{
+  content:"";position:absolute;left:50%;bottom:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;
+  background:radial-gradient(circle at 40% 32%,color-mix(in srgb,var(--cap) 55%,#fff) 0 18%,var(--cap) 55%,color-mix(in srgb,var(--cap) 70%,#000) 100%);
+  box-shadow:0 0 0 2px #121311,0 0 0 3px #77796f,0 1px 2px 3px rgba(0,0,0,.22)}
+.htab.on::after,.hbtn.on::after,.btn.on::after{
+  background:radial-gradient(circle at 45% 40%,#fff 0 12%,var(--capLit) 45%,color-mix(in srgb,var(--capLit) 80%,#000) 100%)}
+.btn:disabled{opacity:1 !important;color:rgba(21,23,21,.38) !important}
+.btn:disabled::after{opacity:.45}
+/* 押している間: 板はそのまま、キャップが 1px 沈む(今のアンバー点灯は使わない) */
+button.htab:active,button.hbtn:active,button.btn:active,button.btn-man:active,button.btn-rst:active,button.btn-go:active,button.btn-dg:active{
+  background:linear-gradient(180deg,#f1f0e9 0%,#d9d8cf 100%) !important;color:#151715 !important;border-color:#6b6d68 !important;box-shadow:0 1px 0 rgba(0,0,0,.35) !important;transform:none !important}
+button:active::after{transform:translateY(1px)}
+/* 見出しの段(暗い所)にも同じ板 */
+#hdr{gap:8px}
+.htabs{gap:6px}
+.hlang{gap:6px}
+.htab,.hbtn{height:40px;padding-top:4px !important}
+/* 起動設定: 字は上なので行を少し高く。ボタンは伸ばさない */
+.cfg-list{gap:7px}
+.cfg-g{gap:6px}
+.btn{min-width:56px}
+.btn-man{--cap:#c9a414;--capLit:#ffe766}
+.btn-rst{height:33px;min-width:0;font-size:10px !important;line-height:11px !important;padding-top:1px !important}
+.btn-rst::after{width:11px;height:11px;margin-left:-5.5px;bottom:3px}
+.dttl{align-items:center}
+/* 運転開始: 大きな緑のキャップ。系統図から開始: 黒いキャップ */
+.launch-bar{display:flex !important;justify-content:flex-end;gap:12px;align-items:flex-end}
+.btn-go,.btn-dg{height:64px;min-width:150px;padding-top:5px !important;font-size:13.5px !important;line-height:15px !important;letter-spacing:.04em !important}
+.btn-go{--cap:#2f8a3e;border-color:#3d4a3e !important}
+.btn-go::after,.btn-dg::after{width:30px;height:30px;margin-left:-15px;bottom:7px}
+.btn-dg{min-width:120px}
+.btn-go .go-led{display:none}
+/* 号機の札・初期条件: 左に丸いキャップ */
+.it-led{border-radius:50% !important;border:0 !important;width:14px !important;height:14px !important;margin:0 2px;
+  background:radial-gradient(circle at 40% 32%,#7a7b77 0 18%,#2a2b29 55%,#141513 100%) !important;box-shadow:0 0 0 2px #121311,0 0 0 3px #77796f !important}
+.item.sel .it-led{background:radial-gradient(circle at 45% 40%,#fff 0 12%,#9df08a 45%,#5ea85a 100%) !important}
+.ictbl .ic-radio{appearance:none;width:14px;height:14px;border-radius:50%;margin:0 4px 0 2px;
+  background:radial-gradient(circle at 40% 32%,#7a7b77 0 18%,#2a2b29 55%,#141513 100%);box-shadow:0 0 0 2px #121311,0 0 0 3px #77796f}
+.ictbl .ic-radio:checked{background:radial-gradient(circle at 45% 40%,#fff 0 12%,#9df08a 45%,#5ea85a 100%)}

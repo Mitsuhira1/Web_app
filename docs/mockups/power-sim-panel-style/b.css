@@ -1,19 +1,21 @@
 /* 案 B: 原発の中央制御盤ふう。a.css(丸い押ボタン)の上に重ねて使う。
- * 機器の起動・停止 = ピストル形の操作スイッチ(ひねる。手を離すと戻る。動いている時は「起動」側に少し傾いたまま)。
+ * 機器の起動・停止 = ピストル形の操作スイッチ(ひねる。手を離すと戻る。動いている時は「起動」側に傾いたまま)。
  * 選ぶ物(自動/手動・群・負荷・補正・注入弁) = 選択スイッチ(つまみの向きで今の選択が分かる)。
  * 1 回だけの操作(引抜・挿入・確認など) = 丸い押ボタン。
- * 表示 = 四角い窓。→ ひねる物・押す物・見る物が形で 3 つに分かれる。 */
+ * どれも白い取付板の上に字、下に操作する物。表示 = 四角い窓。 */
 #main-c .mock-hide{display:none !important}
-#main-c .rsw{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:1;height:21px;box-sizing:border-box;
-  background:linear-gradient(180deg,#eeede6 0%,#d9d8cf 100%);border:1px solid #5e605b;border-radius:2px;padding:0 4px;
-  font-family:"Power Panel Meiban";font-size:10.5px;line-height:1;color:#7b7d77;box-shadow:0 1px 0 rgba(0,0,0,.35);white-space:nowrap}
-#main-c .rsw .sl{font-style:normal}
+#main-c .rsw{display:inline-flex;flex-direction:column;align-items:center;flex:none !important;height:35px;box-sizing:border-box;padding:2px 4px 0;
+  background:linear-gradient(180deg,#ecebe4 0%,#d8d7ce 100%);border:1px solid #6b6d68;border-radius:2px;box-shadow:0 1px 0 rgba(0,0,0,.35);
+  font-family:"Power Panel Meiban";font-size:10px;line-height:11px;color:#8a8c86;white-space:nowrap}
+#main-c .rsw .rl{display:flex;gap:5px;justify-content:space-between;width:100%}
+#main-c .rsw .rl .sl{font-style:normal}
 #main-c .rsw .sl.sel{color:#111}
-#main-c .rsw .knob{position:relative;flex:none;width:15px;height:15px;margin:0 3px;border-radius:50%;
-  background:radial-gradient(circle at 40% 35%,#6a6c67,#1a1b19 70%);box-shadow:0 0 0 1px #000,0 0 0 2px #8a8c86,0 1px 2px 2px rgba(0,0,0,.35)}
-/* つまみの柄(ピストル形は太く長い、選択スイッチは細い) */
-#main-c .rsw .grip{position:absolute;left:50%;top:50%;width:7px;height:22px;margin:-14px 0 0 -3.5px;border-radius:4px 4px 2px 2px;
-  background:linear-gradient(90deg,#45473f,#101110 55%,#2e2f2b);box-shadow:1px 1px 2px rgba(0,0,0,.65);transform-origin:50% 64%}
+#main-c .rsw .knob{position:relative;flex:none;width:14px;height:14px;margin-top:5px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#6a6c67,#1a1b19 70%);box-shadow:0 0 0 1px #000,0 0 0 2px #8a8c86,0 1px 2px 2px rgba(0,0,0,.3)}
+/* つまみの柄(ピストル形は太い、選択スイッチは細い) */
+#main-c .rsw .grip{position:absolute;left:50%;top:50%;width:6px;height:19px;margin:-12px 0 0 -3px;border-radius:4px 4px 2px 2px;
+  background:linear-gradient(90deg,#45473f,#101110 55%,#2e2f2b);box-shadow:1px 1px 2px rgba(0,0,0,.65);transform-origin:50% 62%}
 #main-c .rsw .grip::after{content:"";position:absolute;left:2.5px;top:2px;width:2px;height:7px;border-radius:1px;background:#f1efe4}
-#main-c .rsw.sel3 .grip,#main-c .rsw.sel2 .grip{width:5px;height:19px;margin:-12px 0 0 -2.5px}
+#main-c .rsw.sel3 .grip,#main-c .rsw.sel2 .grip{width:5px;height:16px;margin:-10px 0 0 -2.5px}
 #main-c .rsw.sel3 .grip::after,#main-c .rsw.sel2 .grip::after{left:1.5px}
+#main-c .prow .rsw,#main-c .eccrow .rsw{grid-column:1/-1;padding:2px 2px 0;font-size:9.5px}

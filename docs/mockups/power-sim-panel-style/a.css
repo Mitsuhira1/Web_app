@@ -1,34 +1,55 @@
-/* 案 A: 丸い押ボタン + 白い銘板(写真の方式)。
- * ボタン = 白い銘板の板に、黒い縁の丸いキャップ。押せる物は全部「丸」。
- * 表示(状態の窓・警報窓・7 セグ) = 四角い窓。光る四角は表示。
+/* 案 A: 丸い押ボタン(写真の方式)。
+ * ボタン = 白い取付板の上に説明の字、その下に黒い縁の丸いキャップ。押せる物は全部この形。
+ * 表示(状態の窓・警報窓・7 セグ) = 四角い窓。
  * キャップは色付き(起動 緑・停止 赤・確認 黄・ほかは黒)。選んでいる/動いている時はキャップが光る。 */
 #main-c button{
-  background:linear-gradient(180deg,#eeede6 0%,#d9d8cf 100%) !important;
-  border:1px solid #5e605b !important;border-radius:2px;color:#151715 !important;
+  --cap:#2a2b29;--capLit:#fff3cf;
+  display:inline-flex !important;flex-direction:column;align-items:center;justify-content:flex-start;
+  min-width:30px;height:35px;box-sizing:border-box;
+  padding:2px 4px 0 !important;
+  background:linear-gradient(180deg,#ecebe4 0%,#d8d7ce 100%) !important;
+  border:1px solid #6b6d68 !important;border-radius:2px;color:#151715 !important;
+  font-size:10px !important;line-height:11px !important;letter-spacing:0 !important;
   box-shadow:0 1px 0 rgba(0,0,0,.35) !important;
-  padding-left:18px !important;padding-right:3px !important;text-align:left;
 }
-#main-c button:active:not(:disabled),#main-c button.is-pressed{background:linear-gradient(180deg,#eeede6 0%,#d9d8cf 100%) !important}
+#main-c button:active:not(:disabled),#main-c button.is-pressed{
+  padding:2px 4px 0 !important;background:linear-gradient(180deg,#ecebe4 0%,#d8d7ce 100%) !important}
 /* 丸いキャップ: 黒い縁(カラー)の中に、少し盛り上がった色付きのキャップ */
 #main-c button::before{
-  inset:auto !important;left:4px !important;top:50% !important;width:10px;height:10px;margin-top:-5px;border-radius:50% !important;
-  --cap:#2a2b29;--capLit:#fff3cf;
+  inset:auto !important;left:50% !important;bottom:4px !important;width:14px;height:14px;margin-left:-7px;border-radius:50% !important;
   background:radial-gradient(circle at 40% 32%,color-mix(in srgb,var(--cap) 55%,#fff) 0 18%,var(--cap) 55%,color-mix(in srgb,var(--cap) 70%,#000) 100%) !important;
-  box-shadow:0 0 0 2px #121311,0 0 0 3px #6f716b,0 1px 2px 3px rgba(0,0,0,.25) !important
+  box-shadow:0 0 0 2px #121311,0 0 0 3px #77796f,0 1px 2px 3px rgba(0,0,0,.22) !important
 }
-#main-c button[data-lens="gn"]::before{--cap:#2f8a3e;--capLit:#9df08a}
-#main-c button[data-lens="rd"]::before{--cap:#b8261b;--capLit:#ff8a72}
-#main-c button[data-lens="ye"]::before{--cap:#c9a414;--capLit:#ffe766}
-#main-c button[data-lens="am"]::before{--cap:#c8701a;--capLit:#ffbb55}
+#main-c button[data-lens="gn"]{--cap:#2f8a3e;--capLit:#9df08a}
+#main-c button[data-lens="rd"]{--cap:#b8261b;--capLit:#ff8a72}
+#main-c button[data-lens="ye"]{--cap:#c9a414;--capLit:#ffe766}
+#main-c button[data-lens="am"]{--cap:#c8701a;--capLit:#ffbb55}
 #main-c button.on::before{
   background:radial-gradient(circle at 45% 40%,#fff 0 12%,var(--capLit) 45%,color-mix(in srgb,var(--capLit) 80%,#000) 100%) !important}
-#main-c button:active:not(:disabled)::before,#main-c button.is-pressed::before{transform:translateY(1px);box-shadow:0 0 0 2px #121311,0 0 0 3px #6f716b !important}
+#main-c button:active:not(:disabled)::before,#main-c button.is-pressed::before{transform:translateY(1px);box-shadow:0 0 0 2px #121311,0 0 0 3px #77796f !important}
 #main-c button:disabled{color:rgba(21,23,21,.4) !important}
-#main-c button:disabled::before{opacity:.55}
-/* AZ-5: 大きなきのこ形の非常ボタン(黄色い座の上に赤) */
-#main-c #azBtnC{padding-left:58px !important;font-size:17px !important;background:linear-gradient(180deg,#f1d24a,#d9b52a) !important;border-color:#5c4a0a !important}
-#main-c #azBtnC::before{left:14px !important;width:30px;height:30px;margin-top:-15px;--cap:#c0261a}
+#main-c button:disabled::before{opacity:.5}
+/* AZ-5: 黄色い取付板に、大きなきのこ形の赤い非常ボタン */
+#main-c #azBtnC{--cap:#c0261a;height:54px;width:92px !important;font-size:13px !important;line-height:14px !important;
+  background:linear-gradient(180deg,#f1d24a,#d9b52a) !important;border-color:#5c4a0a !important}
+#main-c #azBtnC::before{width:28px;height:28px;margin-left:-14px;bottom:6px !important}
+#main-c #azCoverBtn,#main-c #azResetBtnC{height:54px;width:64px !important}
+#main-c #azCoverBtn::before,#main-c #azResetBtnC::before{width:20px;height:20px;margin-left:-10px;bottom:9px !important}
+/* ボタンの並ぶ行は下にそろえる */
+#main-c .brow{align-items:flex-end !important}
+#main-c .pttl{align-items:flex-end}
 /* 表示: 四角い窓は盤に埋め込む(影は内側だけ) */
 #main-c .stat{border-radius:0 !important;background:#0d0e0d !important;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.12) !important}
 #main-c .stat::before{border-radius:0 !important;inset:2px !important}
 #main-c .lamp{border-radius:50%;border:2px solid #121311}
+
+/* ---- 機器ごとの組: 名札・状態の窓・ボタンを縦に。横に並べる ---- */
+#main-c #pumpsC{grid-template-columns:repeat(8,1fr);gap:4px}
+#main-c .prow,#main-c .eccrow{display:inline-grid !important;grid-template-columns:1fr 1fr;gap:3px 2px;margin:0;justify-items:stretch;align-items:end}
+#main-c .prow .pn,#main-c .eccrow .pn{grid-column:1/-1;width:auto !important;text-align:center;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;
+  border-radius:2px;font-size:10.5px !important;line-height:14px;padding:0 2px}
+#main-c .prow .stat,#main-c .eccrow .stat{grid-column:1/-1;width:auto !important}
+#main-c .prow button,#main-c .eccrow button{min-width:0 !important;width:auto;padding:2px 1px 0 !important;font-size:9.5px !important}
+#main-c .eccrow{width:86px;vertical-align:top;margin:0 5px 0 0}
+#main-c .eccrow .dig{grid-column:1/-1;min-width:0 !important;margin:0 !important}
+#main-c .eccrow:last-child{grid-template-columns:1fr 1fr 1fr;width:104px;margin-right:0}

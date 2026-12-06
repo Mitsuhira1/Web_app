@@ -12,7 +12,7 @@
     s.className = 'rsw ' + (kind === 'pistol' ? 'pistol' : 'sel' + n);
     var knob = '<b class="knob"><b class="grip" style="transform:rotate(' + ang + 'deg)"></b></b>';
     var lab = function (i) { return '<i class="sl' + (i === sel ? ' sel' : '') + '">' + labels[i] + '</i>'; };
-    s.innerHTML = n === 2 ? lab(0) + knob + lab(1) : knob + labels.map(function (l, i) { return lab(i); }).join(' ');
+    s.innerHTML = '<span class="rl">' + labels.map(function (l, i) { return lab(i); }).join('') + '</span>' + knob;   // 位置の字は上、つまみは下
     btns[0].parentNode.insertBefore(s, btns[0]);
     btns.forEach(function (b) { b.classList.add('mock-hide'); });
   }
@@ -36,7 +36,7 @@
   if (tc) {
     var s = document.createElement('span'); s.className = 'rsw sel2'; s.style.flex = 'none';
     var lit = on(tc);
-    s.innerHTML = '<i class="sl' + (lit ? '' : ' sel') + '">切</i><b class="knob"><b class="grip" style="transform:rotate(' + (lit ? 40 : -40) + 'deg)"></b></b><i class="sl' + (lit ? ' sel' : '') + '">入</i>';
+    s.innerHTML = '<span class="rl"><i class="sl' + (lit ? '' : ' sel') + '">切</i><i class="sl' + (lit ? ' sel' : '') + '">入</i></span><b class="knob"><b class="grip" style="transform:rotate(' + (lit ? 40 : -40) + 'deg)"></b></b>';
     tc.parentNode.insertBefore(s, tc); tc.classList.add('mock-hide');
   }
 })();

@@ -15,3 +15,17 @@
 @keyframes annFlash{50%{background:#a2a39b;color:#2b2d2b}}
 /* 撮る時は点滅を「点いている側」で止める */
 .mock-shot #main-c .tile,.mock-shot #main-c .stat::before{animation:none !important}
+
+/* ---- 横に伸ばさない(実物は決まった大きさの部品を間をあけて並べる) ---- */
+/* 警報窓: 1 枚 約 3:2、6 列 × 2 段。文字は 2 行(盤の幅いっぱいに伸ばさない) */
+#main-c #tilesC{display:grid;grid-template-columns:repeat(6,66px);grid-auto-rows:44px;width:max-content;margin:2px auto 0}
+#main-c .tile{display:flex;align-items:center;justify-content:center;padding:0 2px;white-space:pre-line;line-height:15px;font-size:11.5px;letter-spacing:.03em}
+/* ボタン・スイッチ: 中身に合った大きさ。行の左から間をあけて並べる */
+#main-c .brow,#main-c .prow,#main-c .eccrow{justify-content:flex-start}
+#main-c .brow button,#main-c .prow button,#main-c .eccrow button,#main-c .pttl button{flex:none !important;min-width:38px}
+#main-c .prow{gap:5px}
+#main-c .eccrow{gap:6px}
+#main-c .eccrow .dig{margin-left:auto}
+#main-c .azbox .brow{justify-content:center;gap:10px}
+#main-c #azBtnC{flex:none !important;width:120px}
+#main-c #azCoverBtn,#main-c #azResetBtnC{flex:none !important;width:78px}
