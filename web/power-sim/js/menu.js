@@ -174,7 +174,9 @@
       mpPubInit: '「更新」で公開中の部屋を取得します。',
       mpPubLoading: '取得中…', mpPubNone: '公開ルームはありません。',
       mpCodeErr: '4桁の数字を入力してください。',
-      mpLobby: 'ロビー', mpPlaying: '運転中', mpPlayers: '人'
+      mpLobby: 'ロビー', mpPlaying: '運転中', mpPlayers: '人',
+      tabLic: 'ライセンス', licSnd: '音', licFont: 'フォント', licUse: '使う所', licTitle: '題名', licBy: '作者', licLic: '使用条件',
+      licNote: '音は、切り出し・雑音の除去・音量の調整をして使っています。'
     },
     en: {
       title: 'POWER PLANT SIMULATOR — INSTRUCTOR STATION',
@@ -211,7 +213,9 @@
       mpPubInit: 'Click REFRESH to list active public rooms.',
       mpPubLoading: 'Loading...', mpPubNone: 'No public rooms found.',
       mpCodeErr: 'Enter a 4-digit room code.',
-      mpLobby: 'LOBBY', mpPlaying: 'PLAYING', mpPlayers: 'P'
+      mpLobby: 'LOBBY', mpPlaying: 'PLAYING', mpPlayers: 'P',
+      tabLic: 'LICENSES', licSnd: 'SOUNDS', licFont: 'FONTS', licUse: 'USED FOR', licTitle: 'TITLE', licBy: 'AUTHOR', licLic: 'LICENSE',
+      licNote: 'All sounds have been trimmed, noise-reduced and level-adjusted.'
     }
   };
 
@@ -452,12 +456,15 @@
     $('#tabPlants').textContent = t.tabPlants;
     $('#tabManual').textContent = t.tabManual;
     $('#tabMp').textContent = t.tabMp;
+    $('#tabLic').textContent = t.tabLic;
     $('#tabPlants').classList.toggle('on', state.tab === 'plants');
     $('#tabManual').classList.toggle('on', state.tab === 'manual');
     $('#tabMp').classList.toggle('on', state.tab === 'mp');
+    $('#tabLic').classList.toggle('on', state.tab === 'lic');
     $('#tabPlants').setAttribute('aria-selected', state.tab === 'plants' ? 'true' : 'false');
     $('#tabManual').setAttribute('aria-selected', state.tab === 'manual' ? 'true' : 'false');
     $('#tabMp').setAttribute('aria-selected', state.tab === 'mp' ? 'true' : 'false');
+    $('#tabLic').setAttribute('aria-selected', state.tab === 'lic' ? 'true' : 'false');
     $('#langJa').classList.toggle('on', state.lang === 'ja');
     $('#langEn').classList.toggle('on', state.lang === 'en');
     $('#langJa').setAttribute('aria-pressed', state.lang === 'ja' ? 'true' : 'false');
@@ -465,6 +472,7 @@
     $('#viewPlants').classList.toggle('act', state.tab === 'plants');
     $('#viewManual').classList.toggle('act', state.tab === 'manual');
     $('#viewMp').classList.toggle('act', state.tab === 'mp');
+    $('#viewLic').classList.toggle('act', state.tab === 'lic');
   }
 
   function renderSidebar() {
@@ -878,6 +886,54 @@
     }
   }
 
+  // 音とフォントの出どころ・使用条件(ライセンス)
+  var LIC = {
+    cc0: ['CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
+    by: ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+    spl: ['Sampling+ 1.0', 'https://creativecommons.org/licenses/sampling+/1.0/']
+  };
+  var LIC_SOUNDS = [
+    // [使う所(日), 使う所(英), 題名, 作者, 条件, 元のページ]
+    ['押しボタン', 'Push buttons', 'Mechanical switch (latch) 03', 'xkeril', 'cc0', 'https://freesound.org/people/xkeril/sounds/815491/'],
+    ['遮断器', 'Circuit breakers', 'Circuit Breaker handling noise mechanical rattle.wav', 'clgood', 'cc0', 'https://freesound.org/people/clgood/sounds/454590/'],
+    ['制御棒・電動の弁が動いている間', 'Control rods / motor valves moving', 'Motors_Linear_Actuator_Table_Lifter', 'SoundsofTheMachine', 'cc0', 'https://freesound.org/people/SoundsofTheMachine/sounds/754342/'],
+    ['弁が開いて流れる・ポンプの起動・機械室', 'Valve flow, pump start, machine room', 'mechanical_room_startup', 'reg7783', 'cc0', 'https://freesound.org/people/reg7783/sounds/725190/'],
+    ['安全弁が吹く', 'Safety valve lifting', 'steam_safety_valve.wav', 'Engineer_815', 'cc0', 'https://freesound.org/people/Engineer_815/sounds/493558/'],
+    ['ポンプ・ファン', 'Pumps and fans', 'Cooling tower fan .mp3', 'FreqMan', 'by', 'https://freesound.org/people/FreqMan/sounds/19852/'],
+    ['重い警報', 'Major alarms', 'Alarm signal- Nuclear power plant', 'Fredrik Johansson (Sounds of Changes)', 'by', 'https://www.soundsofchanges.eu/sound/alarm-signal-nuclear-power-plant/'],
+    ['重い警報', 'Major alarms', 'Power Plant alarm.WAV', 'Rfriend', 'spl', 'https://freesound.org/people/Rfriend/sounds/26962/'],
+    ['警報(火災)', 'Alarms (fire)', 'FireAlarm.wav', 'Engineer_815', 'cc0', 'https://freesound.org/people/Engineer_815/sounds/516057/'],
+    ['警報', 'Alarms', 'Bell, Factory, Break.wav', 'dnewtonjr', 'cc0', 'https://freesound.org/people/dnewtonjr/sounds/189782/'],
+    ['警報', 'Alarms', 'Alarm Clock.aif', 'jackstrebor', 'spl', 'https://freesound.org/people/jackstrebor/sounds/34853/'],
+    ['注意の音', 'Caution beeps', 'Warning Beep', 'Qvantor', 'cc0', 'https://freesound.org/people/Qvantor/sounds/882941/'],
+    ['背景の音(変圧器)', 'Background (transformer)', 'Combined heat and power plant (6): transformer', 'Museum of Municipal Engineering (Sounds of Changes)', 'by', 'https://www.soundsofchanges.eu/sound/combined-heat-and-power-plant-6-transformer/'],
+    ['背景の音(給水・浄化)', 'Background (water treatment)', 'Treatment and cleaning water system- Nuclear power plant', 'Fredrik Johansson (Sounds of Changes)', 'by', 'https://www.soundsofchanges.eu/sound/treatment-and-cleaning-water-system-nuclear-power-plant/'],
+    ['背景の音(発電機)', 'Background (generator)', 'Electricity_generator_loop.wav', 'beerbelly38', 'by', 'https://freesound.org/people/beerbelly38/sounds/162146/'],
+    ['背景の音(機械)', 'Background (machinery)', 'Industrial Machine Cycle.wav', 'iccleste', 'cc0', 'https://freesound.org/people/iccleste/sounds/260815/']
+  ];
+  var LIC_FONTS = [
+    ['Power Panel Maru', 'Noto Sans CJK JP', '© 2014–2021 Adobe', 'fonts/OFL-PowerPanelMaru.txt'],
+    ['Power Panel Meiban', 'Noto Sans JP', '© 2014–2021 Adobe', 'fonts/OFL-PowerPanelMeiban.txt']
+  ];
+  function renderLicense() {
+    var t = T(), ja = state.lang === 'ja';
+    var a = function (href, text) { return '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(text) + '</a>'; };
+    var h = '<h2 class="lic-h">' + esc(t.licSnd) + '</h2>' +
+      '<table class="lic-t"><thead><tr><th>' + esc(t.licUse) + '</th><th>' + esc(t.licTitle) + '</th><th>' + esc(t.licBy) + '</th><th>' + esc(t.licLic) + '</th></tr></thead><tbody>' +
+      LIC_SOUNDS.map(function (r) {
+        var l = LIC[r[4]];
+        return '<tr><td data-k="' + esc(t.licUse) + '">' + esc(ja ? r[0] : r[1]) + '</td><td data-k="' + esc(t.licTitle) + '">' + a(r[5], r[2]) +
+          '</td><td data-k="' + esc(t.licBy) + '">' + esc(r[3]) + '</td><td data-k="' + esc(t.licLic) + '">' + a(l[1], l[0]) + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="lic-note">' + esc(t.licNote) + '</p>' +
+      '<h2 class="lic-h">' + esc(t.licFont) + '</h2>' +
+      '<table class="lic-t"><tbody>' + LIC_FONTS.map(function (f) {
+        return '<tr><td>' + esc(f[0]) + '</td><td>' + esc((ja ? f[1] + ' を元に作成' : 'Derived from ' + f[1])) + '</td><td>' + esc(f[2]) + '</td><td>' + a(f[3], 'SIL OFL 1.1') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    var body = $('#licBody');
+    if (body.innerHTML !== h) body.innerHTML = h;
+  }
+
   function render(explicitFocusKey) {
     // A03: 再描画前に現在フォーカス中のキーを記録し、描画後に復元する
     var prevKey = explicitFocusKey;
@@ -889,6 +945,7 @@
     renderStation();
     renderManualView();
     renderMpTexts();
+    renderLicense();
     if (window.PPSeg && window.PPSeg.apply) window.PPSeg.apply();
     if (prevKey) {
       var target = document.querySelector('[data-fkey="' + prevKey + '"]');
@@ -910,6 +967,7 @@
       if (reader) reader.scrollTop = 0;
     });
     $('#tabMp').addEventListener('click', function () { state.tab = 'mp'; render(); });
+    $('#tabLic').addEventListener('click', function () { state.tab = 'lic'; render(); });
     $('#langJa').addEventListener('click', function () {
       state.lang = 'ja';
       try { localStorage.setItem('pps-lang', 'ja'); } catch (e) {}

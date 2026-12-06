@@ -24,6 +24,7 @@
       <button class="htab on" id="tabPlants" role="tab" aria-selected="true" aria-controls="viewPlants">号機選択・起動</button>
       <button class="htab" id="tabManual" role="tab" aria-selected="false" aria-controls="viewManual">運転マニュアル</button>
       <button class="htab" id="tabMp" role="tab" aria-selected="false" aria-controls="viewMp">マルチプレイロビー</button>
+      <button class="htab" id="tabLic" role="tab" aria-selected="false" aria-controls="viewLic">ライセンス</button>
     </nav>
     <div class="sp"></div>
     <div class="hlang">
@@ -46,6 +47,10 @@
       <div class="side-list" id="manList"></div>
     </aside>
     <section class="man-reader" id="manReader" tabindex="0"></section>
+  </section>
+
+  <section class="mview" id="viewLic" role="tabpanel" aria-labelledby="tabLic">
+    <section class="man-reader lic" id="licBody" tabindex="0"></section>
   </section>
 
   <section class="mview" id="viewMp" role="tabpanel" aria-labelledby="tabMp">
