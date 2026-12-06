@@ -152,7 +152,7 @@
       catHyd: '水力・揚水発電',
       mfDia: '系', mfTrb: '故', mfMp: '通',
       lampDia: '系統図', lampTrb: 'トラブル対応', lampMp: 'マルチプレイ対応', lampMpOff: 'マルチ: 非対応 (1号機RBMKのみ)',
-      mpRbmOnly: '※ マルチプレイは 1号機 RBMK-1000 のみ対応（この号機は非対応）',
+      mpRbmOnly: '※ マルチプレイ・トラブル発生は 1号機 RBMK-1000 のみ対応（この号機は非対応）',
       cardMpNa: '単独のみ',
       ratedOut: '定格電気出力',
       schCap: '系統構成（単線概略）',
@@ -160,6 +160,9 @@
       thNo: '番号', thCond: '運転状態', thCat: '区分', thOut: '初期出力',
       cfgTitle: '起動設定', btnResetCfg: '既定に戻す',
       cfgMode: '運転モード', modeSolo: '単独運転', modeMulti: 'マルチプレイ', modeMultiNa: 'マルチ (非対応)',
+      cfgTrouble: 'トラブル', trbOff: 'なし', trbRand: 'ランダム', trbScen: 'シナリオ',
+      cfgDiff: '難易度', diff1: 'Lv.1 小', diff2: 'Lv.2 中', diff3: 'Lv.3 大',
+      trbScenNote: '※ 訓練シナリオ: 10分後に主循環ポンプ1台トリップ / 25分後にポンプ性能劣化',
       cfgSkin: '盤面スタイル', skinC: 'C 操作盤', skinB: 'B 原作', skinE: 'E DCS',
       cfgScale: '初期倍率', scStop: '停止',
       btnGo: 'この条件で運転開始', btnDia: '系統図から開始',
@@ -187,7 +190,7 @@
       catHyd: 'HYDRO / PUMPED',
       mfDia: 'D', mfTrb: 'T', mfMp: 'M',
       lampDia: 'DIAGRAM', lampTrb: 'TROUBLE', lampMp: 'MULTIPLAYER OK', lampMpOff: 'MULTI: N/A (UNIT 1 RBMK ONLY)',
-      mpRbmOnly: 'Multiplayer is supported on Unit 1 RBMK-1000 only (not supported on this unit).',
+      mpRbmOnly: 'Multiplayer and Trouble mode are supported on Unit 1 RBMK-1000 only (not supported on this unit).',
       cardMpNa: 'SOLO ONLY',
       ratedOut: 'RATED ELECTRIC OUTPUT',
       schCap: 'SYSTEM SCHEMATIC (SINGLE-LINE)',
@@ -195,6 +198,9 @@
       thNo: 'NO.', thCond: 'CONDITION', thCat: 'MODE', thOut: 'INIT OUTPUT',
       cfgTitle: 'LAUNCH SETTINGS', btnResetCfg: 'RESET DEFAULTS',
       cfgMode: 'OP MODE', modeSolo: 'SOLO', modeMulti: 'MULTIPLAYER', modeMultiNa: 'MULTI (N/A)',
+      cfgTrouble: 'TROUBLE', trbOff: 'OFF', trbRand: 'RANDOM', trbScen: 'SCENARIO',
+      cfgDiff: 'LEVEL', diff1: 'Lv.1 LOW', diff2: 'Lv.2 MID', diff3: 'Lv.3 HIGH',
+      trbScenNote: 'Scenario: +10 min MCP Trip / +25 min MCP Degradation',
       cfgSkin: 'PANEL STYLE', skinC: 'C PANEL', skinB: 'B ORIG', skinE: 'E DCS',
       cfgScale: 'INIT RATE', scStop: 'PAUSE',
       btnGo: 'START SIMULATION', btnDia: 'OPEN DIAGRAM',
@@ -367,6 +373,8 @@
   var initPlantIc = (savedSess && savedSess.plantIc && typeof savedSess.plantIc === 'object') ? Object.assign({}, savedSess.plantIc) : {};
   var initScale = (savedSess && [0, 1, 5, 20].indexOf(Number(savedSess.scale)) >= 0) ? Number(savedSess.scale) : 5;
   var initRbmkSkin = (savedSess && typeof savedSess.rbmkSkin === 'string' && 'cbe'.indexOf(savedSess.rbmkSkin) >= 0) ? savedSess.rbmkSkin : initSkin;
+  var initRbmkTrouble = (savedSess && ['off', 'random', 'scenario'].indexOf(savedSess.rbmkTrouble) >= 0) ? savedSess.rbmkTrouble : 'off';
+  var initRbmkTroubleDiff = (savedSess && [1, 2, 3].indexOf(Number(savedSess.rbmkTroubleDiff)) >= 0) ? Number(savedSess.rbmkTroubleDiff) : 2;
 
   var state = {
     tab: 'plants',
@@ -377,6 +385,8 @@
     icIdx: validIcIdx(initPlant, initPlantIc[initPlant]),
     mode: 'solo',
     rbmkSkin: initRbmkSkin,
+    rbmkTrouble: initRbmkTrouble,
+    rbmkTroubleDiff: initRbmkTroubleDiff,
     scale: initScale,
     mpErrKey: null,
     mpErrRaw: '',
@@ -388,7 +398,9 @@
       sessionStorage.setItem(SESS_KEY, JSON.stringify({
         scale: state.scale,
         plantIc: state.plantIc,
-        rbmkSkin: state.rbmkSkin
+        rbmkSkin: state.rbmkSkin,
+        rbmkTrouble: state.rbmkTrouble,
+        rbmkTroubleDiff: state.rbmkTroubleDiff
       }));
     } catch (e) {}
   }
@@ -400,6 +412,9 @@
   }
   function effectiveSkin(p) {
     return (p && p.id === 'rbmk') ? state.rbmkSkin : 'c';
+  }
+  function effectiveTrouble(p) {
+    return (p && p.features && p.features.trouble) ? state.rbmkTrouble : 'off';
   }
   function pName(p) { return state.lang === 'en' ? p.nameEn : p.nameJa; }
   function pTitle(p) {
@@ -419,12 +434,17 @@
   function buildLaunchURL(startInDiagram) {
     var p = getPlant();
     var ic = p.ics[state.icIdx] || p.ics[0];
+    var trb = effectiveTrouble(p);
     var qs = new URLSearchParams();
     qs.set('ic', ic.id);
     qs.set('scale', String(state.scale));
     if (p.id === 'rbmk') qs.set('style', state.rbmkSkin);
     if (startInDiagram) qs.set('view', 'diagram');
     if (p.id === 'rbmk' && state.mode === 'multi') qs.set('mp', '1');
+    if (trb !== 'off') {
+      qs.set('trouble', trb);
+      if (trb === 'random') qs.set('tdiff', String(state.rbmkTroubleDiff));
+    }
     try { localStorage.setItem('pps-last-plant', p.id); } catch (e) {}
     persistMenuSession();
     return p.url + '?' + qs.toString();
@@ -518,6 +538,7 @@
     var ic = p.ics[state.icIdx] || p.ics[0];
     var en = state.lang === 'en';
     var skin = effectiveSkin(p);
+    var trb = effectiveTrouble(p);
     var st = $('#station');
     st.innerHTML =
       '<div class="st-top">' +
@@ -561,6 +582,19 @@
               '<button type="button" class="btn' + (state.mode === 'solo' ? ' on' : '') + '" data-mode="solo" data-fkey="mode:solo" aria-pressed="' + (state.mode === 'solo' ? 'true' : 'false') + '">' + esc(t.modeSolo) + '</button>' +
               '<button type="button" class="btn' + (state.mode === 'multi' ? ' on' : '') + '" data-mode="multi" data-fkey="mode:multi" aria-pressed="' + (state.mode === 'multi' ? 'true' : 'false') + '"' + (p.features.multi ? '' : ' disabled') + '>' + esc(p.features.multi ? t.modeMulti : t.modeMultiNa) + '</button>' +
             '</div></div>' +
+            '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgTrouble) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgTrouble) + '">' +
+              '<button type="button" class="btn' + (trb === 'off' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'off' ? 'true' : 'false') + '" data-trouble="off" data-fkey="trouble:off">' + esc(t.trbOff) + '</button>' +
+              '<button type="button" class="btn' + (trb === 'random' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'random' ? 'true' : 'false') + '" data-trouble="random" data-fkey="trouble:random"' + (p.features.trouble ? '' : ' disabled') + '>' + esc(t.trbRand) + '</button>' +
+              '<button type="button" class="btn' + (trb === 'scenario' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'scenario' ? 'true' : 'false') + '" data-trouble="scenario" data-fkey="trouble:scenario"' + (p.features.trouble ? '' : ' disabled') + '>' + esc(t.trbScen) + '</button>' +
+            '</div></div>' +
+            (trb === 'random'
+              ? '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgDiff) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgDiff) + '">' +
+                  [1, 2, 3].map(function (lv) {
+                    var on = state.rbmkTroubleDiff === lv;
+                    return '<button type="button" class="btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-tdiff="' + lv + '" data-fkey="tdiff:' + lv + '">' + esc(t['diff' + lv]) + '</button>';
+                  }).join('') +
+                '</div></div>'
+              : (trb === 'scenario' ? '<div class="cfg-note">' + esc(t.trbScenNote) + '</div>' : '')) +
             (p.features.multi ? '' : '<div class="cfg-note">' + esc(t.mpRbmOnly) + '</div>') +
             '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgSkin) + '</span><div class="cfg-g">' +
               '<button type="button" class="btn' + (skin === 'c' ? ' on' : '') + '" data-skin="c" data-fkey="skin:c" aria-pressed="' + (skin === 'c' ? 'true' : 'false') + '">' + esc(t.skinC) + '</button>' +
@@ -606,6 +640,26 @@
         }
       });
     });
+    st.querySelectorAll('[data-trouble]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!b.disabled) {
+          if (p.features.trouble) {
+            state.rbmkTrouble = b.dataset.trouble;
+            persistMenuSession();
+          }
+          render('trouble:' + b.dataset.trouble);
+        }
+      });
+    });
+    st.querySelectorAll('[data-tdiff]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!b.disabled) {
+          state.rbmkTroubleDiff = +b.dataset.tdiff;
+          persistMenuSession();
+          render('tdiff:' + state.rbmkTroubleDiff);
+        }
+      });
+    });
     st.querySelectorAll('[data-skin]').forEach(function (b) {
       b.addEventListener('click', function () {
         if (!b.disabled) {
@@ -632,6 +686,8 @@
       state.mode = 'solo';
       if (state.plantId === 'rbmk') {
         state.rbmkSkin = 'c';
+        state.rbmkTrouble = 'off';
+        state.rbmkTroubleDiff = 2;
         try { localStorage.setItem('pps-unified-style', 'c'); } catch (e) {}
       }
       persistMenuSession();
@@ -649,7 +705,10 @@
 
     var modeStr = state.mode === 'multi' ? t.modeMulti : t.modeSolo;
     var icLabel = en ? ic.en : ic.ja;
-    $('#footText').textContent = p.tag + ' ' + pTitle(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + ' / ' + skin.toUpperCase() + ' / ' + (state.scale === 0 ? t.scStop : '×' + state.scale);
+    var trbStr = trb === 'random'
+      ? (' / ' + t.cfgTrouble + ': ' + t.trbRand + ' ' + t['diff' + state.rbmkTroubleDiff])
+      : (trb === 'scenario' ? (' / ' + t.cfgTrouble + ': ' + t.trbScen) : '');
+    $('#footText').textContent = p.tag + ' ' + pTitle(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + trbStr + ' / ' + skin.toUpperCase() + ' / ' + (state.scale === 0 ? t.scStop : '×' + state.scale);
   }
 
   function selectManualPlant(id, focusKey) {

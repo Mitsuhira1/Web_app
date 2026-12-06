@@ -55,6 +55,16 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-06 / Antigravity / 発電所シミュレータ(`web/power-sim/`)トラブル設定の初期モード選択専用化＆盤面ガタつきバグ修正
+- **トラブル設定の盤面排除・初期モード選択専用化**:
+  - `rbmk.html`・`js/app.js`・`js/trouble-ui.js`: RBMK 盤面から `#tabTrouble`(`トラブル` タブ)と `#view-trouble`(トラブル注入・ログ・評価画面)を完全削除し、`trouble-ui.js` を盤面内 UI ゼロの URL パラメータ(`?trouble=random|scenario&tdiff=1..3`)起動専用ドライバへ刷新。
+  - `js/menu.js`・`css/menu.css`: 初期メニューの `起動設定` へ `トラブル`(`なし` / `ランダム` / `シナリオ`)と `ランダム` 選択時の `難易度`(`Lv.1 小` / `Lv.2 中` / `Lv.3 大`)を追加(非 RBMK 号機では無効化、`既定に戻す`・`sessionStorage` 連動)。あわせて `.btn:hover` が `.btn.on` の濃緑背景を上書きしていた詳細度バグも修正。
+  - `js/manuals.js`・`docs/MANUAL.md`・`web/power-sim/README.md`: トラブル訓練の案内を初期モード選択経由へ更新。
+- **盤面全体のガタガタ揺れ(レイアウト振動)バグ修正**:
+  - **原因**: `js/seg.js` および 2〜6 号機 HTML 内のインライン 7 セグレンダラが `MutationObserver` 通知を `requestAnimationFrame` で次フレームへ遅延させていたため、数値更新のたびに「1 フレームだけ生テキスト描画(縦横サイズ大) → 次フレームで SVG 7 セグ描画(縦横サイズ小)」が 20〜30Hz で往復し、RBMK B 盤面(最大 9px・70 要素)や汽力(最大 7.4px・24 要素)・BWR(19 要素)等で盤面全体が振動していた。さらに `align-items: baseline` と `border-box` 未考慮の `min-height` により `∞`／`---` と 7 セグ SVG 間で高さ差が発生していた。
+  - **対策**: `js/seg.js` と全 5 号機(`{pwr,bwr,steam,gtcc,hydro}/index.html`)の `MutationObserver` を同一フレーム描画前のマイクロタスク同期変換(`onMut`・変更対象ノード限定＋`obs.takeRecords()`)へ変更し、`css/seg.css`・`css/base.css`・`css/simshell.css` で `.seg7` 中央揃え・デジタル表示窓の `align-items: center`＋`min-height: calc(1.35em + 6px)`・時計窓固定幅・BWR `.cw` の `flex: 1 1 0; min-width: 0` を統一。
+- **検証**: 全 16 JS＋全 7 HTML 構文検査・1ファイル1ドット規則・トラブルシナリオ Node スモークテスト PASS。Playwright + Chrome で全 6 号機(RBMK C/B/E＋系統図＋2〜6 号機、1440×900 および 390×844 の計 20 ケース×50 フレーム連続計測)すべて **移動要素 0 件(0.00px)** を確認。メニュー起動→RBMK トラブル自動適用＆盤面内トラブル文言ゼロ確認、既存 QA-5 29/29 PASS、マニュアル 11/11 PASS(エラー 0)、スクリーンショット目視確認済み。
+
 ### 2026-12-06 / Antigravity / 発電所シミュレータ(`web/power-sim/`)号機別運転マニュアル作成＆全6機(1号機〜6号機)採番統一
 - **全6機・1〜6号機採番統一**:
   - メニュー(`index.html`・`js/menu.js`・`css/menu.css`): 設備一覧バッジを `6 号機` → 配列長連動の `全6機`(`6 UNITS`)へ変更し、区分件数も動的算出へ統一。全6機へ連番 `unitNo: 1..6`(`1号機 RBMK-1000` / `2号機 PWR 4ループ` / `3号機 BWR-5/6` / `4号機 汽力火力 600MW` / `5号機 GTCC M701JAC` / `6号機 揚水式水力 1932MW`)を割り振り、サイドバー・中央ヘッダ・フッター・ロビー対象表記を統一。

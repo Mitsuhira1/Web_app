@@ -1250,21 +1250,51 @@ function convertSVG(el){
   el.classList.add("seg7src");
   svgRecs.set(el,{str:str,layer:layer});
 }
+var busy=false;
+function convertOne(el){
+  if(el.namespaceURI===NS&&el.tagName==="text") convertSVG(el);
+  else if(el instanceof HTMLElement) convertHTML(el);
+}
 function scan(){
-  ensureDefs();
-  var els=document.querySelectorAll(SEL);
-  for(var i=0;i<els.length;i++){
-    var el=els[i];
-    if(el.namespaceURI===NS&&el.tagName==="text") convertSVG(el);
-    else if(el instanceof HTMLElement) convertHTML(el);
-  }
+  if(busy)return; busy=true;
+  try{
+    ensureDefs();
+    var els=document.querySelectorAll(SEL);
+    for(var i=0;i<els.length;i++) convertOne(els[i]);
+    if(obs) obs.takeRecords();
+  }finally{ busy=false; }
 }
-var scheduled=false;
-function schedule(){
-  if(scheduled)return; scheduled=true;
-  requestAnimationFrame(function(){ scheduled=false; scan(); });
+function onMut(records){
+  if(busy)return; busy=true;
+  try{
+    ensureDefs();
+    var targets=new Set();
+    for(var i=0;i<records.length;i++){
+      var rec=records[i], t=rec.target;
+      var el=t&&t.nodeType===1?t:(t?t.parentElement:null);
+      if(el){
+        if(el.matches&&el.matches(SEL)) targets.add(el);
+        else if(el.closest){ var anc=el.closest(SEL); if(anc) targets.add(anc); }
+      }
+      if(rec.addedNodes&&rec.addedNodes.length){
+        for(var j=0;j<rec.addedNodes.length;j++){
+          var nd=rec.addedNodes[j];
+          if(nd.nodeType===1){
+            if(nd.matches&&nd.matches(SEL)) targets.add(nd);
+            if(nd.querySelectorAll){
+              var sub=nd.querySelectorAll(SEL);
+              for(var k=0;k<sub.length;k++) targets.add(sub[k]);
+            }
+          }
+        }
+      }
+    }
+    targets.forEach(convertOne);
+    obs.takeRecords();
+  }finally{ busy=false; }
 }
-new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true});
+var obs=new MutationObserver(onMut);
+obs.observe(document.body,{subtree:true,childList:true,characterData:true});
 scan();
 setTimeout(scan,600); setTimeout(scan,1800);
 })();

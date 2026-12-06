@@ -67,7 +67,7 @@
         tips: [
           'RBMK はボイド増加で反応度が上がるため、低出力・高 Xe 状態から急激に流量を落とす／出力を上げると正のフィードバックで急暴走します。',
           'ORM が 15 本を下回る状態での AZ-5 は先端効果による一時的な正反応度スパイクを生じます。常に ORM 15 本以上を意識してください。',
-          '「トラブル」タブでは前兆付き故障シナリオの訓練と答え合わせ評価が可能です。'
+          'トップメニューの「起動設定」でトラブル発生モード（ランダム／シナリオ）と難易度を選んでから起動すると、運転中に前兆付き故障が発生する訓練が可能です（盤面内にトラブル表示は出ません）。'
         ]
       },
       en: {
@@ -117,7 +117,7 @@
         tips: [
           'Because void reactivity is positive, dropping flow or pulling rods aggressively at low power / high Xe can trigger a runaway excursion.',
           'Keep ORM ≥ 15 rods at all times to avoid a positive scram spike.',
-          'Use the TROUBLE tab for fault scenarios with early precursors and debrief scoring.'
+          'Select Trouble mode (RANDOM / SCENARIO) and difficulty in the Menu Launch Settings before starting to practice precursor faults (no trouble UI appears on the control panel).'
         ]
       }
     },

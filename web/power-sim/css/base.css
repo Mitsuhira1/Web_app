@@ -119,11 +119,15 @@ button.dgEq:hover{border-color:var(--dg-line)}
 #almStrip{flex:none;height:26px;background:var(--hd);color:var(--hd-fg);display:flex;align-items:center;gap:14px;padding:0 10px;font-size:11px;overflow:hidden;white-space:nowrap}
 #almStrip .a1{color:#ff9a8a;font-weight:700}
 /* ==== 単位欄分離（数値欄と単位欄を分け、単位幅による桁ずれを解消） ==== */
-.dig{display:inline-flex;align-items:baseline;justify-content:flex-end}
+.dig{display:inline-flex;align-items:center;justify-content:flex-end;line-height:1.25;min-height:calc(1.35em + 4px)}
 .dig .unit{flex:none;width:30px;text-align:left;margin-left:2px}
 .strip .val{width:98px}
 .strip .val .unit{width:26px}
 .dig{font-size:14px}
+#hdr .hval{min-width:90px;min-height:24px;line-height:1.25;display:inline-flex;align-items:center;justify-content:flex-end}
+#hdr .hval.sm{min-width:86px}
+#almStrip .num{display:inline-flex;align-items:center;justify-content:flex-end;min-width:68px}
+#main-b .kv .dig,#main-e .kv .dig{min-width:84px}
 #cTurbKv{gap:4px}
 #cTurbKv .lab{font-size:11px}
 #cTurbKv .dig{font-size:13px;padding:1px 5px}

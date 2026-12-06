@@ -266,6 +266,29 @@ body.sim-page {
   filter: drop-shadow(0 0 2px rgba(190, 240, 155, 0.28));
 }
 
+/* 7セグ数値更新時の盤面ガタつき防止（ベースライン差・桁幅変動による縦横ズレを抑止） */
+.sim-page .seg7 {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+}
+.sim-page #panel .win,
+.sim-page #board .dwin,
+.sim-page #board .hwin,
+.sim-page #board #clock,
+.sim-page #board .kpi .k .kv {
+  align-items: center !important;
+  line-height: 1.25 !important;
+  min-height: calc(1.35em + 6px);
+}
+.sim-page .cw { flex: 1 1 0; min-width: 0; }
+.sim-page .cw .win { min-width: 0; }
+.sim-page #hClock { min-width: 98px; }
+.sim-page #simClock { min-width: 94px; }
+.sim-page #demandWin { min-width: 90px; }
+.sim-page #wClock { min-width: 90px; }
+.sim-page #clock { min-width: 86px; display: inline-flex; justify-content: flex-end; }
+
 /* ストリップ指示計・記録計・系統図の凹枠ベゼル */
 .sim-page .scale,
 .sim-page .track,

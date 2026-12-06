@@ -20,7 +20,7 @@ try{
 try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c'; try{style=localStorage.getItem('pps-unified-style')||'c'}catch(e){}
 if(params.style&&'cbe'.indexOf(params.style)>=0)style=params.style;
-var view=params.view||'main'; if(['main','diagram','aux','trouble'].indexOf(view)<0)view='main';
+var view=params.view||'main'; if(['main','diagram','aux'].indexOf(view)<0)view='main';
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'rated';
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1])}
 function icDemand(id){return id==='cold_shutdown'?0:(id==='rated'?750:200)}
@@ -330,14 +330,14 @@ var STYLEMETA={c:{title:'БЩУ-4\u00A0 RBMK-1000',sub:'11-01',main:'主盤面',
 function applyView(){
   if(view!=='diagram')closeFP(false);
   $$('.view').forEach(function(v){v.classList.remove('act')});
-  var id=view==='main'?('main-'+style):(view==='diagram'?'view-diagram':(view==='trouble'?'view-trouble':'aux-'+style));
+  var id=view==='main'?('main-'+style):(view==='diagram'?'view-diagram':'aux-'+style);
   var el=document.getElementById(id); if(el)el.classList.add('act');
   var tabBtns=$$('#tabs [data-view]');
   tabBtns.forEach(function(b){b.classList.toggle('sel',b.dataset.view===view)});
   if(window.PPSShell&&window.PPSShell.syncTabs){
     window.PPSShell.syncTabs(tabBtns.map(function(b){
       var v=b.dataset.view;
-      var pid=v==='main'?('main-'+style):(v==='diagram'?'view-diagram':(v==='trouble'?'view-trouble':'aux-'+style));
+      var pid=v==='main'?('main-'+style):(v==='diagram'?'view-diagram':'aux-'+style);
       return {btn:b,active:v===view,panelId:pid};
     }));
   }

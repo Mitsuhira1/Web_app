@@ -46,7 +46,6 @@
     <button data-view="main" class="sel" id="tabMain">主盤面</button>
     <button data-view="diagram" id="tabDiagram">系統図</button>
     <button data-view="aux" id="tabAux">補助</button>
-    <button data-view="trouble" id="tabTrouble">トラブル</button>
     <div class="sp"></div>
   </div>
   <div id="views">
@@ -373,40 +372,6 @@
           <div style="height:calc(100% - 24px)"><canvas class="trend" id="trendAuxE"></canvas></div></div>
         <div class="panel" style="flex:none"><div class="pttl">RG-410 <span style="margin-left:auto" class="lab">pcm</span></div><div id="rgListE2"></div>
           <div class="kv" style="border-top:1px solid var(--line)"><span class="lab" style="font-weight:700">SUM</span><span class="dig" data-bind="rhoTotal">0</span></div></div>
-      </div>
-    </div></section>
-
-    <section class="view" id="view-trouble"><div style="display:flex;gap:8px;height:100%">
-      <div class="panel" style="flex:1.2;display:flex;flex-direction:column;min-height:0">
-        <div class="pttl">トラブル注入 <span class="tagplate">INSTRUCTOR</span><span style="margin-left:auto" class="lab">教官 / 練習用 — 主盤面には表示されません</span></div>
-        <div style="padding:6px;display:flex;flex-direction:column;gap:8px;overflow:auto">
-          <div>
-            <div class="lab" style="font-weight:700;margin-bottom:4px">発生モード</div>
-            <div class="brow" id="trModeRow">
-              <button data-tmode="off" class="sel">オフ</button><button data-tmode="manual">手動のみ</button><button data-tmode="random">ランダム</button><button data-tmode="scenario">シナリオ</button>
-              <span class="lab" style="margin-left:8px">難易度</span>
-              <button data-tdiff="1">1</button><button data-tdiff="2" class="sel">2</button><button data-tdiff="3">3</button>
-            </div>
-            <div class="brow" style="margin-top:4px">
-              <button id="trScenarioBtn">シナリオ例をセット (10分後 M1 / 25分後 S2)</button>
-              <button id="trClearAll">全トラブル解除</button>
-              <label class="lab" style="margin-left:8px"><input type="checkbox" id="trImmediate"> 前兆なしで即時注入</label>
-            </div>
-          </div>
-          <div>
-            <div class="lab" style="font-weight:700;margin-bottom:4px">手動注入</div>
-            <div id="trInjectList" style="display:flex;flex-direction:column;gap:4px"></div>
-          </div>
-          <div>
-            <div class="lab" style="font-weight:700;margin-bottom:4px">有効中のトラブル</div>
-            <div id="trActiveList" style="font-size:12px;line-height:1.8">なし</div>
-            <div class="kv" style="margin-top:4px"><span class="lab">ポンプ振動 (補助チャンネル)</span><span class="dig" id="trVib">2.0</span><span class="unit">mm/s</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0">
-        <div class="pttl">対応ログ / 評価 <span class="tagplate">LOG</span><span style="margin-left:auto"></span><button id="trDebriefBtn">評価を表示 (答え合わせ)</button></div>
-        <div id="trLog" style="flex:1;overflow:auto;font-size:11.5px;line-height:1.7;padding:6px;white-space:pre-wrap"></div>
       </div>
     </div></section>
 

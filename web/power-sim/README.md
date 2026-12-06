@@ -44,7 +44,7 @@ web/power-sim/
     app.js                画面制御（プラント切替・スキン切替・系統図タブ・倍率・初期条件・警報）
     i18n.js               表示言語切替（日本語／English、設定は localStorage の pps-lang）
     trouble.js            トラブル対応システム本体（core/trouble.js と同一）
-    trouble-ui.js         トラブルタブの UI
+    trouble-ui.js         トラブル起動ドライバ（メニュー起動設定からの URL パラメータ専用・盤面内 UI なし）
     multiplayer.js        マルチプレイ基盤（ホスト権威型。設計は docs/DESIGN-multiplayer.md）
     plants/               他プラント 5 種の本格エンジン（core/ 版と同一。全種で完全冷態停止からの立ち上げに対応）
       engine-pwr.js / engine-bwr.js / engine-steam.js / engine-gtcc.js / engine-hydro.js
@@ -75,7 +75,7 @@ web/power-sim/
 - 初期条件切替（全 6 プラントで完全冷態停止／待機からの立ち上げ起動を含む全 IC に対応）
 - 盤外シミュレータ帯 `#simbar`（メニュー復帰・号機表示・模擬速度 `停止／×1／×5／×20`・マニュアル・設定・マルチプレイを物理操作盤から分離）
 - ビューポート自動フィット（`viewport.js` により大画面でも余白を最小化）＋ 立体ベベル陰影・押下中(`:active`)発光フィードバック
-- トラブル対応・マルチプレイ（1号機 RBMK 盤面）
+- トラブル発生モード（初期の起動設定で「なし／ランダム＋難易度／シナリオ」を選択。盤面内にはトラブル表示を置かない）・マルチプレイ（1号機 RBMK）
 
 ## 未完の区切り（正直な現状）
 
