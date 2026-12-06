@@ -55,6 +55,10 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-06 / Claude / 発電所シミュレータの1号機 RBMK を元のシミュレータ(SimGenics rxmodel)と比べた
+- 足りない機能の一覧を `web/power-sim/docs/COMPARE-original-rbmk.md` に書いた(ECCS が画面だけ・燃料交換・復水器・タービン起動・発電機の並列・保存/読込など)。コードは変えていない。
+- 資料: 移植版 github.com/gdzx/chernobyl-simulator の説明書と画面の部品。simgenics.com はこの作業場所から開けなかった。
+
 ### 2026-12-06 / Claude / 発電所シミュレータ(`web/power-sim/`)の1号機 RBMK から E DCS 画面を削除
 - ユーザーの指示で、盤面スタイル E(近代DCS風)を消した。残るのは C 操作盤と B 原作の 2 つ。
 - 触ったファイル: `rbmk.html`(`#main-e`・`#aux-e`・E ボタン・skin-e.css の読み込み)・`js/app.js`(E 専用の部品・トレンド・スライダー・STYLEMETA.e)・`js/menu.js`(E ボタン・文言)・`js/multiplayer.js`(`#rodSliderE` の操作)・`css/base.css`・`css/skin-b.css`・`css/skin-e.css`(削除)・`README.md`・`docs/DESIGN-multiplayer.md`。
