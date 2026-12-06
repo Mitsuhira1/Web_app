@@ -28,7 +28,7 @@ var sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);
 var timeScale=(params.scale!==undefined&&!isNaN(parseFloat(params.scale)))?parseFloat(params.scale):5;
 var pumps=icPumps(currentIc);
 var rodAuto=false, rodGroup='ALL', msivOpen=true, savedValve=1.0;
-// 発電所の残りの系統 (rbmk-bop.js)。立場はメニューから ?role= で来る
+// 発電所の残りの系統 (rbmk-bop.js)。立場(?role=)はメニューから選ばなくなった(2026-12-06 ユーザーの指示。いつも運転員)。古い URL のために受け付けだけ残す
 var ROLE_IDS=['op','shift','chief','manager'];
 var role=ROLE_IDS.indexOf(params.role)>=0?params.role:'op';
 var fuelOn=true, malfOn=true;
@@ -243,7 +243,7 @@ function doAct(act,el){
     case 'feed-plus': if(!sim.feedAuto)sim.feedValve=clamp(sim.feedValve+0.05,0,1); break;
     case 'feed-minus': if(!sim.feedAuto)sim.feedValve=clamp(sim.feedValve-0.05,0,1); break;
     case 'az5': if(coverOpen||style!=='c'||true){sim.az5()} break;
-    case 'az-cover': coverOpen=!coverOpen; el.textContent=coverOpen?'カバー 閉':'カバー 開'; break;
+    case 'az-cover': coverOpen=!coverOpen; break;   // 字は「カバー」のまま。開いている間はボタンが光る(panelLamps)
     case 'az-reset': sim.resetAZ(); break;
     case 'tg-trip': sim.tripTurbine(); break;
     case 'tg-reset': if(sim.resetTurbine)sim.resetTurbine(); else {sim.turbineTripped=false; sim._event&&sim._event('TG_RESET','TG復帰');} break;
@@ -463,7 +463,6 @@ requestAnimationFrame(loop);
 var mpAckedBy={}, mpGuest=false, mpFakeSim=null;
 function mpSyncToggleLabels(){
   var mv=$('#msivVal'); if(mv)mv.textContent=msivOpen?'開':'閉';
-  var cv=$('#azCoverBtn'); if(cv)cv.textContent=coverOpen?'カバー 閉':'カバー 開';
   $$('.feedAutoBtn').forEach(function(b){b.classList.toggle('on',sim.feedAuto)}); $$('.feedManBtn').forEach(function(b){b.classList.toggle('on',!sim.feedAuto)});
   $$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});
   var ra=$('#rodAutoBtnC'),rm=$('#rodManBtnC'); if(ra){ra.classList.toggle('on',rodAuto);rm.classList.toggle('on',!rodAuto)}

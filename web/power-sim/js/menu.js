@@ -1,6 +1,6 @@
 /* =====================================================================
  * power-sim メニュー画面（案 C: 訓練センター教官卓）
- * - 6 プラント選択・初期条件(IC)・盤面スタイル・初期倍率・系統図直行
+ * - 6 プラント選択・初期条件(IC)・盤面スタイル・系統図直行(模擬の速さはいつも ×5 で始め、盤面の速さボタンで変える)
  * - 表示言語(pps-lang)・直前選択プラント(pps-last-plant)共有
  * - マルチプレイロビータブ（Firebase publicRooms ライブ取得 / ローカル対応）
  * ===================================================================== */
@@ -159,13 +159,11 @@
       icTitle: '初期条件選択',
       thNo: '番号', thCond: '運転状態', thCat: '区分', thOut: '初期出力',
       cfgTitle: '起動設定', btnResetCfg: '既定に戻す',
-      cfgMode: '運転モード', modeSolo: '単独運転', modeMulti: 'マルチプレイ', modeMultiNa: 'マルチ (非対応)',
+      cfgMode: '運転モード', modeSolo: '単独運転', modeMulti: 'マルチプレイ',
       cfgTrouble: 'トラブル', trbOff: 'なし', trbRand: 'ランダム', trbScen: 'シナリオ',
       cfgDiff: '難易度', diff1: 'Lv.1 小', diff2: 'Lv.2 中', diff3: 'Lv.3 大',
       trbScenNote: '※ 訓練シナリオ: 10分後に主循環ポンプ1台トリップ / 25分後にポンプ性能劣化',
       
-      cfgRole: '立場', roleOp: '運転員', roleShift: '当直長', roleChief: '技師長', roleManager: '所長',
-      cfgScale: '初期倍率', scStop: '停止',
       btnGo: 'この条件で運転開始', btnDia: '系統図から開始',
       mpTitle: 'マルチプレイロビー', mpTarget: '対象号機',
       mpName: '名前', mpNamePh: 'プレイヤー名', mpTrans: '接続',
@@ -198,13 +196,11 @@
       icTitle: 'INITIAL CONDITION',
       thNo: 'NO.', thCond: 'CONDITION', thCat: 'MODE', thOut: 'INIT OUTPUT',
       cfgTitle: 'LAUNCH SETTINGS', btnResetCfg: 'RESET DEFAULTS',
-      cfgMode: 'OP MODE', modeSolo: 'SOLO', modeMulti: 'MULTIPLAYER', modeMultiNa: 'MULTI (N/A)',
+      cfgMode: 'OP MODE', modeSolo: 'SOLO', modeMulti: 'MULTIPLAYER',
       cfgTrouble: 'TROUBLE', trbOff: 'OFF', trbRand: 'RANDOM', trbScen: 'SCENARIO',
       cfgDiff: 'LEVEL', diff1: 'Lv.1 LOW', diff2: 'Lv.2 MID', diff3: 'Lv.3 HIGH',
       trbScenNote: 'Scenario: +10 min MCP Trip / +25 min MCP Degradation',
       
-      cfgRole: 'ROLE', roleOp: 'OPERATOR', roleShift: 'SHIFT SUPV', roleChief: 'CHIEF ENGR', roleManager: 'MANAGER',
-      cfgScale: 'INIT RATE', scStop: 'PAUSE',
       btnGo: 'START SIMULATION', btnDia: 'OPEN DIAGRAM',
       mpTitle: 'MULTIPLAYER LOBBY', mpTarget: 'TARGET UNIT',
       mpName: 'NAME', mpNamePh: 'Player name', mpTrans: 'LINK',
@@ -371,7 +367,8 @@
   }
 
   var initPlantIc = (savedSess && savedSess.plantIc && typeof savedSess.plantIc === 'object') ? Object.assign({}, savedSess.plantIc) : {};
-  var initScale = (savedSess && [0, 1, 5, 20].indexOf(Number(savedSess.scale)) >= 0) ? Number(savedSess.scale) : 5;
+  var MAX_ICS = PLANTS.reduce(function (m, p) { return Math.max(m, p.ics.length); }, 0);
+  var LAUNCH_SCALE = 5;   // 起動時の模擬の速さ(メニューでは選ばない。盤面の速さボタンで変える)
   var initRbmkSkin = 'c';
   var initRbmkTrouble = (savedSess && ['off', 'random', 'scenario'].indexOf(savedSess.rbmkTrouble) >= 0) ? savedSess.rbmkTrouble : 'off';
   var initRbmkTroubleDiff = (savedSess && [1, 2, 3].indexOf(Number(savedSess.rbmkTroubleDiff)) >= 0) ? Number(savedSess.rbmkTroubleDiff) : 2;
@@ -387,8 +384,6 @@
     rbmkSkin: initRbmkSkin,
     rbmkTrouble: initRbmkTrouble,
     rbmkTroubleDiff: initRbmkTroubleDiff,
-    rbmkRole: (savedSess && ['op', 'shift', 'chief', 'manager'].indexOf(savedSess.rbmkRole) >= 0) ? savedSess.rbmkRole : 'op',
-    scale: initScale,
     mpErrKey: null,
     mpErrRaw: '',
     mpPubKey: 'mpPubInit'
@@ -397,12 +392,10 @@
   function persistMenuSession() {
     try {
       sessionStorage.setItem(SESS_KEY, JSON.stringify({
-        scale: state.scale,
         plantIc: state.plantIc,
         rbmkSkin: state.rbmkSkin,
         rbmkTrouble: state.rbmkTrouble,
-        rbmkTroubleDiff: state.rbmkTroubleDiff,
-        rbmkRole: state.rbmkRole
+        rbmkTroubleDiff: state.rbmkTroubleDiff
       }));
     } catch (e) {}
   }
@@ -439,10 +432,9 @@
     var trb = effectiveTrouble(p);
     var qs = new URLSearchParams();
     qs.set('ic', ic.id);
-    qs.set('scale', String(state.scale));
+    qs.set('scale', String(LAUNCH_SCALE));
     if (startInDiagram) qs.set('view', 'diagram');
     if (p.id === 'rbmk' && state.mode === 'multi') qs.set('mp', '1');
-    if (p.id === 'rbmk' && state.rbmkRole !== 'op') qs.set('role', state.rbmkRole);
     if (trb !== 'off') {
       qs.set('trouble', trb);
       if (trb === 'random') qs.set('tdiff', String(state.rbmkTroubleDiff));
@@ -575,6 +567,8 @@
                 '<td>' + esc(en ? item.stEn : item.stJa) + '</td>' +
                 '<td class="r">' + esc(item.out) + '</td></tr>';
             }).join('') +
+            // 号機によって初期条件の数が違う(3 か 4)。行が増えたり消えたりしないよう、空いた行を足していつも同じ行数にする
+            new Array(Math.max(0, MAX_ICS - p.ics.length) + 1).join('<tr class="ic-row ic-empty" aria-hidden="true"><td>&nbsp;</td><td></td><td></td><td></td></tr>') +
           '</tbody></table>' +
         '</div>' +
         '<div class="dpanel">' +
@@ -582,36 +576,21 @@
           '<div class="cfg-list">' +
             '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgMode) + '</span><div class="cfg-g">' +
               '<button type="button" class="btn' + (state.mode === 'solo' ? ' on' : '') + '" data-mode="solo" data-fkey="mode:solo" aria-pressed="' + (state.mode === 'solo' ? 'true' : 'false') + '">' + esc(t.modeSolo) + '</button>' +
-              '<button type="button" class="btn' + (state.mode === 'multi' ? ' on' : '') + '" data-mode="multi" data-fkey="mode:multi" aria-pressed="' + (state.mode === 'multi' ? 'true' : 'false') + '"' + (p.features.multi ? '' : ' disabled') + '>' + esc(p.features.multi ? t.modeMulti : t.modeMultiNa) + '</button>' +
+              '<button type="button" class="btn' + (state.mode === 'multi' ? ' on' : '') + '" data-mode="multi" data-fkey="mode:multi" aria-pressed="' + (state.mode === 'multi' ? 'true' : 'false') + '"' + (p.features.multi ? '' : ' disabled') + '>' + esc(t.modeMulti) + '</button>' +
             '</div></div>' +
             '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgTrouble) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgTrouble) + '">' +
               '<button type="button" class="btn' + (trb === 'off' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'off' ? 'true' : 'false') + '" data-trouble="off" data-fkey="trouble:off">' + esc(t.trbOff) + '</button>' +
               '<button type="button" class="btn' + (trb === 'random' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'random' ? 'true' : 'false') + '" data-trouble="random" data-fkey="trouble:random"' + (p.features.trouble ? '' : ' disabled') + '>' + esc(t.trbRand) + '</button>' +
               '<button type="button" class="btn' + (trb === 'scenario' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'scenario' ? 'true' : 'false') + '" data-trouble="scenario" data-fkey="trouble:scenario"' + (p.features.trouble ? '' : ' disabled') + '>' + esc(t.trbScen) + '</button>' +
             '</div></div>' +
-            (trb === 'random'
-              ? '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgDiff) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgDiff) + '">' +
-                  [1, 2, 3].map(function (lv) {
-                    var on = state.rbmkTroubleDiff === lv;
-                    return '<button type="button" class="btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-tdiff="' + lv + '" data-fkey="tdiff:' + lv + '">' + esc(t['diff' + lv]) + '</button>';
-                  }).join('') +
-                '</div></div>'
-              : (trb === 'scenario' ? '<div class="cfg-note">' + esc(t.trbScenNote) + '</div>' : '')) +
-            (p.features.multi ? '' : '<div class="cfg-note">' + esc(t.mpRbmOnly) + '</div>') +
-            (p.id === 'rbmk'
-              ? '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgRole) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgRole) + '">' +
-                  [['op', t.roleOp], ['shift', t.roleShift], ['chief', t.roleChief], ['manager', t.roleManager]].map(function (r) {
-                    var on = state.rbmkRole === r[0];
-                    return '<button type="button" class="btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-rrole="' + r[0] + '" data-fkey="rrole:' + r[0] + '">' + esc(r[1]) + '</button>';
-                  }).join('') +
-                '</div></div>'
-              : '') +
-            '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgScale) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgScale) + '">' +
-              [0, 1, 5, 20].map(function (sc) {
-                var on = state.scale === sc;
-                return '<button type="button" class="btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-scale="' + sc + '" data-fkey="scale:' + sc + '">' + esc(sc === 0 ? t.scStop : '×' + sc) + '</button>';
+            // 押しても行やボタンが増えたり消えたりしない(実物の盤と同じ)。使えない時は消灯・押せないにする。
+            '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgDiff) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgDiff) + '">' +
+              [1, 2, 3].map(function (lv) {
+                var on = trb === 'random' && state.rbmkTroubleDiff === lv;
+                return '<button type="button" class="btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-tdiff="' + lv + '" data-fkey="tdiff:' + lv + '"' + (trb === 'random' ? '' : ' disabled') + '>' + esc(t['diff' + lv]) + '</button>';
               }).join('') +
             '</div></div>' +
+            '<div class="cfg-note">' + esc(!p.features.multi ? t.mpRbmOnly : (trb === 'scenario' ? t.trbScenNote : '')) + '</div>' +
           '</div>' +
           '<div class="launch-bar">' +
             '<button type="button" class="btn-go" id="btnLaunchMain" data-fkey="launchMain"><span class="go-led"></span>' + esc(t.btnGo) + '</button>' +
@@ -665,30 +644,14 @@
         }
       });
     });
-    st.querySelectorAll('[data-rrole]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.rbmkRole = b.dataset.rrole;
-        persistMenuSession();
-        render('rrole:' + state.rbmkRole);
-      });
-    });
-    st.querySelectorAll('[data-scale]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.scale = +b.dataset.scale;
-        persistMenuSession();
-        render('scale:' + state.scale);
-      });
-    });
     $('#btnResetCfg').addEventListener('click', function () {
       state.icIdx = 0;
       state.plantIc[state.plantId] = 0;
-      state.scale = 5;
       state.mode = 'solo';
       if (state.plantId === 'rbmk') {
         state.rbmkSkin = 'c';
         state.rbmkTrouble = 'off';
         state.rbmkTroubleDiff = 2;
-        state.rbmkRole = 'op';
       }
       persistMenuSession();
       render('resetCfg');
@@ -708,7 +671,7 @@
     var trbStr = trb === 'random'
       ? (' / ' + t.cfgTrouble + ': ' + t.trbRand + ' ' + t['diff' + state.rbmkTroubleDiff])
       : (trb === 'scenario' ? (' / ' + t.cfgTrouble + ': ' + t.trbScen) : '');
-    $('#footText').textContent = p.tag + ' ' + pTitle(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + trbStr + ' / ' + (state.scale === 0 ? t.scStop : '×' + state.scale);
+    $('#footText').textContent = p.tag + ' ' + pTitle(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + trbStr;
   }
 
   function selectManualPlant(id, focusKey) {

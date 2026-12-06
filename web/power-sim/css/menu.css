@@ -225,11 +225,15 @@ select:focus-visible{
   --key:#fff8e2;
   position:relative;isolation:isolate;box-sizing:border-box;flex:none;
   display:inline-flex;align-items:center;justify-content:center;
-  height:30px;padding:1px 10px 0;color:#111312 !important;white-space:nowrap;
+  height:30px;padding:0 10px 1px;color:#111312 !important;white-space:nowrap;
   background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%) !important;
   border:1px solid #000 !important;border-radius:2px;
   box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important;
   filter:none !important;transform:none !important;transition:none !important}
+/* ボタンの字は主盤面と同じ銘板フォント(細い丸ゴシック・1 太さだけ。太字を作らせない) */
+.htab,.hbtn,.btn,.btn-man,.btn-rst,.btn-go,.btn-dg,.man-launch{
+  font-family:"Power Panel Meiban","Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif !important;
+  font-weight:400 !important;font-synthesis:none;letter-spacing:.04em}
 .htab::before,.hbtn::before,.btn::before,.btn-man::before,.btn-rst::before,.btn-go::before,.btn-dg::before,.man-launch::before{
   content:"";position:absolute;inset:3px;z-index:-1;border-radius:1px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));
@@ -250,14 +254,14 @@ select:focus-visible{
 .cfg-list{gap:9px}
 .cfg-r{align-items:center}
 .cfg-g{gap:8px;align-items:center;flex:none}
-.btn-rst{height:24px;padding:1px 8px 0}
+.btn-rst{height:24px;padding:0 8px 1px}
 .btn-man{--key:#ffe02a}
 .launch-bar{display:flex;justify-content:flex-end;gap:12px;align-items:center}
 .btn-go,.btn-dg{height:52px;gap:0}
 .btn-go{--key:#4fe055;min-width:230px;font-size:15.5px;letter-spacing:.06em}
 .btn-dg{min-width:150px}
 .btn-go .go-led{display:none}
-.man-launch{--key:#4fe055;height:34px;padding:1px 14px 0}
+.man-launch{--key:#4fe055;height:34px;padding:0 14px 2px}
 /* 表示: 対応の有無 = ランプ + 字 */
 .slamp,.slamp.on{display:inline-flex;align-items:center;gap:5px;border:0;background:none !important;box-shadow:none !important;padding:0 4px;color:#7a7f79}
 .slamp::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;
@@ -271,6 +275,8 @@ select:focus-visible{
 /* 表示: 選んでいる号機・初期条件のランプ */
 .it-led,.ictbl .ic-radio{appearance:none;width:11px;height:11px;border:0;border-radius:50%;margin:0 4px 0 2px;flex:none;
   background:radial-gradient(circle at 40% 35%,#8a8c80 0 12%,#4d5048 50%,#25271f 100%);box-shadow:0 0 0 1.5px #0d0e0d,0 0 0 2.5px #8b8d85,inset 0 0 2px rgba(0,0,0,.6)}
+.ictbl tr.ic-empty{cursor:default}
+.ictbl tr.ic-empty:hover,.ictbl tr.ic-empty:active td{background:none !important}
 .item.sel .it-led,.man-item.sel .it-led,.ictbl .ic-radio:checked{background:radial-gradient(circle at 45% 40%,#fff 0 18%,#a9ff95 50%,#4f9a45 100%);
   border-color:transparent;box-shadow:0 0 0 1.5px #0d0e0d,0 0 0 2.5px #8b8d85,0 0 6px 2px #5cff4a}
 
@@ -279,7 +285,7 @@ select:focus-visible{
   #hdr{height:auto;flex-wrap:wrap;padding:7px 10px;gap:6px}
   .ttl{font-size:13.5px;white-space:normal}
   .htabs{margin-left:0;width:100%;order:3;flex-wrap:wrap}
-  .htab{flex:1 1 auto;padding:1px 6px 0;font-size:11.5px}
+  .htab{flex:1 1 auto;padding:0 6px 2px;font-size:11.5px}
   .sp{display:none}
   .hlang{margin-left:auto}
   .st-top{flex-wrap:wrap;gap:8px}

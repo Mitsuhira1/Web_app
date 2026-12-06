@@ -573,6 +573,7 @@ var CSS = [
   ".mp-slot .av{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;color:#fff;font-weight:700;border:2px solid #14161a;margin-right:6px;vertical-align:middle}",
   ".mp-slot .nm{font-weight:700;font-size:13px}",
   ".mp-slot .rl{font-size:11px;margin-top:4px}",
+  ".mp-slot .rl-k{font-weight:700;color:#2c2e2c}",
   ".mp-slot select{margin-top:4px;padding:3px 4px;font-size:12px}",
   ".mp-badge{background:#14161a;color:#e8c33a;font-size:10px;font-weight:700;padding:0 5px;margin-left:5px}",
   ".mp-off{color:#ffb3a0;font-size:11px;font-weight:700}",
@@ -861,7 +862,7 @@ function renderLobby() {
       '<span class="nm">' + esc(p.name || "") + "</span>" +
       (p.uid === MP.hostUid ? '<span class="mp-badge">HOST</span>' : "") +
       (p.offline ? ' <span class="mp-off">切断中</span>' : "") +
-      '<div class="rl">' + (p.uid === MP.uid
+      '<div class="rl"><span class="rl-k">ロール</span> ' + (p.uid === MP.uid
         ? '<select data-role-sel>' + Object.keys(ROLES).map(function (r) { return '<option value="' + r + '"' + (p.role === r ? " selected" : "") + ">" + ROLES[r].name + "</option>"; }).join("") + "</select>"
         : esc((ROLES[p.role] || ROLES.observer).name)) + "</div></div>";
   }

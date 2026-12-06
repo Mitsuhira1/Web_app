@@ -29,7 +29,7 @@
   --key:#fff8e2;
   position:relative;isolation:isolate;box-sizing:border-box;
   display:inline-flex;align-items:center;justify-content:center;flex:none;
-  height:24px;min-width:38px;padding:1px 8px 0;
+  height:24px;min-width:38px;padding:0 8px 1px;
   color:#111312;font-size:11px;line-height:13px;letter-spacing:.02em;white-space:nowrap;
   background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%);
   border:1px solid #000;border-radius:2px;
@@ -145,3 +145,7 @@ body.sim-mobile #main-c .brow .tagplate{padding:0 4px}
 body.sim-mobile #main-c .brow,body.sim-mobile #main-c .pttl{flex-wrap:wrap;row-gap:6px}
 body.sim-mobile #main-c button[data-act^="pset-"]{width:28px !important}
 body.sim-mobile #main-c .brow .lab{font-size:10.5px;letter-spacing:0}
+/* 英語の大文字は日本語より字の中心が上にあるので、下の余白を無くして真ん中にそろえる(画素で測って ±0.5px 以内) */
+html[lang="en"] #main-c button{padding-bottom:0}
+/* 出力設定の行(－ ＋ と熱出力補正の 入 切)は 1 字のボタンなので幅を詰めて行に収める */
+#main-c button[data-act^="pset-"],#main-c button[data-act^="tcorr-"]{min-width:30px}
