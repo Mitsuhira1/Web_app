@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PWR-4 主盤面</title>
+<title>2号機 PWR 4ループ</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
 <link rel="stylesheet" href="../css/simshell.css">
+<link rel="stylesheet" href="../css/manual.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;border-radius:0}
 #board{width:1280px;height:800px;overflow:hidden;background:#4c5154}
@@ -128,7 +129,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  <div class="sb-left">
   <button id="menuBtn" title="メニュー">◀ メニュー</button>
   <span class="sb-badge">NUC-02</span>
-  <span class="sb-unit">PWR-4</span>
+  <span class="sb-unit">2号機 PWR-4</span>
  </div>
  <div class="sb-center">
   <span class="sb-lab">模擬速度</span>
@@ -426,6 +427,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 </svg>
 </div></div>
 </div></main>
+<script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-pwr.js"></script>
 <script>
@@ -853,7 +855,7 @@ requestAnimationFrame(frame);
 const I18N={
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INITIAL COND","IC-01 定格":"IC-01 RATED","IC-02 高温零出力":"IC-02 HZP","IC-03 低温停止":"IC-03 COLD SD",
-"PWR-4 主盤面":"PWR-4 MAIN PANEL","加圧水型 4ループ":"PWR 4-LOOP",
+"2号機 PWR 4ループ":"UNIT 2 PWR 4-LOOP","2号機 PWR-4":"UNIT 2 PWR-4","PWR-4 主盤面":"PWR-4 MAIN PANEL","加圧水型 4ループ":"PWR 4-LOOP",
 "電気出力":"ELEC OUTPUT","熱出力":"THERMAL OUTPUT","指令":"DEMAND","時刻":"TIME",
 "定格運転":"RATED POWER","運転中":"RUNNING","運転":"RUNNING","警報発生":"ALARM ACTIVE",
 "炉心損傷":"CORE DAMAGE","タービントリップ":"TURBINE TRIP","高温零出力":"HOT ZERO PWR","低温停止":"COLD SHUTDOWN",

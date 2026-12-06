@@ -51,6 +51,43 @@
     updateMobBtn();
   }
 
+  function detectPlantId() {
+    var p = (location.pathname || '').toLowerCase();
+    if (p.indexOf('/pwr/') >= 0) return 'pwr';
+    if (p.indexOf('/bwr/') >= 0) return 'bwr';
+    if (p.indexOf('/steam/') >= 0) return 'steam';
+    if (p.indexOf('/gtcc/') >= 0) return 'gtcc';
+    if (p.indexOf('/hydro/') >= 0) return 'hydro';
+    return 'rbmk';
+  }
+
+  function updateManualBtn() {
+    var btn = document.getElementById('manualBtn');
+    if (!btn) return;
+    var en = isEn();
+    btn.textContent = en ? 'MANUAL' : 'マニュアル';
+    btn.title = en ? 'Operations Manual' : '運転マニュアル';
+    btn.setAttribute('aria-label', en ? 'Open operations manual' : '運転マニュアルを開く');
+  }
+
+  function ensureManualBtn() {
+    if (!window.PPSManuals || typeof window.PPSManuals.openModal !== 'function') return;
+    var right = document.querySelector('#simbar .sb-right');
+    if (!right || document.getElementById('manualBtn')) return;
+    var btn = document.createElement('button');
+    btn.id = 'manualBtn';
+    btn.type = 'button';
+    btn.setAttribute('data-nolang', '');
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.addEventListener('click', function () {
+      window.PPSManuals.openModal(detectPlantId(), btn);
+    });
+    var anchor = right.querySelector('.setwrap, #gearBtn, #setBtn');
+    if (anchor) right.insertBefore(btn, anchor);
+    else right.appendChild(btn);
+    updateManualBtn();
+  }
+
   function fit() {
     var stage = document.getElementById('simStage');
     if (!stage) return;
@@ -320,6 +357,7 @@
 
   function init() {
     ensureMobBtn();
+    ensureManualBtn();
     fit();
     syncRates();
     wireSettingsA11y();
@@ -330,6 +368,7 @@
     }
     new MutationObserver(function () {
       updateMobBtn();
+      updateManualBtn();
       for (var i = 0; i < recUpdaters.length; i++) recUpdaters[i](true);
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 

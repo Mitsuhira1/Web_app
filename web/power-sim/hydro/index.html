@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>揚水発電所 — 水力・揚水</title>
+<title>6号機 揚水式水力 1932MW</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
 <link rel="stylesheet" href="../css/simshell.css">
+<link rel="stylesheet" href="../css/manual.css">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;
@@ -173,7 +174,7 @@
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
     <span class="sb-badge">HYD-01</span>
-    <span class="sb-unit">PS-01 揚水式</span>
+    <span class="sb-unit">6号機 揚水式</span>
   </div>
   <div class="sb-center">
     <span class="sb-lab">模擬速度</span>
@@ -310,6 +311,7 @@
 </div>
 </main>
 
+<script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-hydro.js"></script>
 <script>
@@ -856,7 +858,7 @@ requestAnimationFrame(loop);
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
 const I18N={
-"メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","初期化":"INIT","PS-01 揚水式":"PS-01 PUMPED STORAGE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
+"メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","初期化":"INIT","6号機 揚水式水力 1932MW":"UNIT 6 PUMPED HYDRO","6号機 揚水式":"UNIT 6 HYDRO","PS-01 揚水式":"PS-01 PUMPED STORAGE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INIT COND","定格発電":"RATED GEN","50%発電":"50% GEN","定格揚水":"RATED PUMP","待機":"STANDBY",
 "揚水式":"PUMPED STORAGE","立軸フランシス形ポンプ水車 ×6":"FRANCIS P-T ×6",
 "合計出力":"TOTAL OUTPUT","指令":"DEMAND","有効落差":"EFF HEAD","貯蔵":"STORAGE",

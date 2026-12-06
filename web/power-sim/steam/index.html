@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>汽力 3号機 — ドラム型ボイラー</title>
+<title>4号機 汽力火力 600MW</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
 <link rel="stylesheet" href="../css/simshell.css">
+<link rel="stylesheet" href="../css/manual.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;border-radius:0}
 body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;line-height:1.15;color:#14161a;font-variant-numeric:tabular-nums}
@@ -149,7 +150,7 @@ html[lang=en] .dlab{font-size:10px}
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
     <span class="sb-badge">THM-01</span>
-    <span class="sb-unit">汽力 3号機</span>
+    <span class="sb-unit">4号機 汽力火力</span>
   </div>
   <div class="sb-center">
     <span class="sb-lab">模擬速度</span>
@@ -192,7 +193,7 @@ html[lang=en] .dlab{font-size:10px}
 </header>
 <main id="simStage"><div id="board">
 <div id="hdr">
-  <div class="unit">汽力 3号機</div>
+  <div class="unit">汽力 4号機</div>
   <div class="sub">ドラム型ボイラー<br>600 MW</div>
   <span class="tagplate">61-01</span>
   <button class="icbtn on" id="icRated" data-ic="rated">IC-1 定格</button>
@@ -351,12 +352,13 @@ html[lang=en] .dlab{font-size:10px}
   <text class="dlab" x="330" y="408">燃料</text><text class="dval" id="dFuel" x="430" y="408"></text>
   <path class="ln flow" style="stroke:#8fb8a8" d="M300,452 L560,452"/>
   <text class="dlab" x="330" y="440">空気 FDF</text><text class="dval" id="dAir" x="430" y="440"></text>
-  <text class="dlab" x="60" y="620">系統図 — 汽力 3号機</text>
+  <text class="dlab" x="60" y="620">系統図 — 汽力 4号機</text>
   <text class="dtag" x="60" y="640">61-11 / LIC-101 / FIC-102 / PIC-103 / TIC-104</text>
  </svg>
  </div>
 </div>
 </div></main>
+<script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-steam.js"></script>
 <script>
@@ -622,8 +624,8 @@ if(window.PPSShell){
  recData=window.PPSShell.attachRecData({
   canvasId:'chart',
   headerEl:$('chart').previousElementSibling,
-  titleJa:'汽力 3号機 記録計 履歴データ',
-  titleEn:'STEAM UNIT 3 RECORDER HISTORY',
+  titleJa:'汽力 4号機 記録計 履歴データ',
+  titleEn:'STEAM UNIT 4 RECORDER HISTORY',
   cols:[
    {labelJa:'ドラム水位 指示',labelEn:'DRUM LVL IND',unit:'mm'},
    {labelJa:'ドラム水位 保有',labelEn:'DRUM LVL ACT',unit:'mm'},
@@ -668,10 +670,10 @@ requestAnimationFrame(loop);
 const I18N={
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","初期条件":"INIT COND","表示言語":"LANGUAGE",
 "汽力":"STEAM","水力":"HYDRO",
-"汽力 3号機 — ドラム型ボイラー":"STEAM UNIT 3 — DRUM BOILER","汽力 3号機":"STEAM UNIT 3","ドラム型ボイラー":"DRUM BOILER",
+"4号機 汽力火力 600MW":"UNIT 4 STEAM 600MW","4号機 汽力火力":"UNIT 4 STEAM","汽力 4号機":"STEAM UNIT 4","ドラム型ボイラー":"DRUM BOILER",
 "IC-1 定格":"IC-1 RATED","IC-2 80%":"IC-2 80%","IC-2 80%負荷":"IC-2 80% LOAD","IC-3 停止":"IC-3 STOP","IC-3 冷態停止":"IC-3 COLD STOP","IC-2 停止":"IC-2 SHUTDOWN",
 "電気出力":"ELEC OUTPUT","熱効率":"THERMAL EFF","送電指令":"DISPATCH","時刻":"TIME",
-"主盤面":"MAIN PANEL","系統図":"SYSTEM DIAGRAM","系統図 — 汽力 3号機":"SYSTEM DIAGRAM — STEAM UNIT 3",
+"主盤面":"MAIN PANEL","系統図":"SYSTEM DIAGRAM","系統図 — 汽力 4号機":"SYSTEM DIAGRAM — STEAM UNIT 4",
 "警報":"ALARMS","水位 高高":"LEVEL HI-HI","水位 低低":"LEVEL LO-LO","ドラム圧 高":"DRUM PRESS HI","主蒸気温度 高":"MAIN STM TEMP HI",
 "再熱温度 高":"REHEAT TEMP HI","炉内圧 高":"FURNACE PRESS HI","火炎 消失":"FLAME FAILURE","給水流量 低":"FEED FLOW LO",
 "過熱器管温 高":"SH TUBE TEMP HI","タービン振動 高":"TB VIBRATION HI","復水器真空 低":"COND VACUUM LO","排ガスO2 高":"FLUE GAS O2 HI",

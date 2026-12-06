@@ -14,6 +14,7 @@
 
   var PLANTS = [
     {
+      unitNo: 1,
       id: 'rbmk', url: 'rbmk.html', tag: 'NUC-01', cat: 'nuc',
       nameJa: 'RBMK-1000', nameEn: 'RBMK-1000',
       subJa: '黒鉛減速沸騰軽水圧力管型', subEn: 'Graphite-Moderated Channel BWR',
@@ -33,6 +34,7 @@
       features: { diagram: true, trouble: true, multi: true }
     },
     {
+      unitNo: 2,
       id: 'pwr', url: 'pwr/', tag: 'NUC-02', cat: 'nuc',
       nameJa: 'PWR 4ループ', nameEn: 'PWR 4-Loop',
       subJa: '加圧水型原子炉 1150MWe級', subEn: 'Pressurized Water Reactor 1150MWe',
@@ -52,6 +54,7 @@
       features: { diagram: true, trouble: false, multi: false }
     },
     {
+      unitNo: 3,
       id: 'bwr', url: 'bwr/', tag: 'NUC-03', cat: 'nuc',
       nameJa: 'BWR-5/6', nameEn: 'BWR-5/6',
       subJa: '沸騰水型原子炉 1100MWe級', subEn: 'Boiling Water Reactor 1100MWe',
@@ -72,6 +75,7 @@
       features: { diagram: true, trouble: false, multi: false }
     },
     {
+      unitNo: 4,
       id: 'steam', url: 'steam/', tag: 'THM-01', cat: 'thm',
       nameJa: '汽力火力 600MW', nameEn: 'Steam Thermal 600MW',
       subJa: 'ドラム型ボイラ＋再熱蒸気タービン', subEn: 'Drum Boiler & Reheat Steam Turbine',
@@ -91,6 +95,7 @@
       features: { diagram: true, trouble: false, multi: false }
     },
     {
+      unitNo: 5,
       id: 'gtcc', url: 'gtcc/', tag: 'THM-02', cat: 'thm',
       nameJa: 'GTCC M701JAC', nameEn: 'GTCC M701JAC',
       subJa: '1×1 三圧再熱コンバインドサイクル', subEn: '1x1 Triple-Pressure Reheat CC',
@@ -111,6 +116,7 @@
       features: { diagram: true, trouble: false, multi: false }
     },
     {
+      unitNo: 6,
       id: 'hydro', url: 'hydro/', tag: 'HYD-01', cat: 'hyd',
       nameJa: '揚水式水力 1932MW', nameEn: 'Pumped Hydro 1932MW',
       subJa: 'フランシス形ポンプ水車 6台 (奥多々良木級)', subEn: '6-Unit Francis Pump-Turbine',
@@ -136,15 +142,17 @@
     ja: {
       title: '発電所運転シミュレータ 教官卓',
       tabPlants: '号機選択・起動',
+      tabManual: '運転マニュアル',
       tabMp: 'マルチプレイロビー',
       fleet: '設備一覧',
-      units: '6 号機',
-      catNuc: '原子力発電 (3)',
-      catThm: '火力発電 (2)',
-      catHyd: '水力・揚水発電 (1)',
+      manSide: '号機別マニュアル',
+      btnManual: '運転マニュアル',
+      catNuc: '原子力発電',
+      catThm: '火力発電',
+      catHyd: '水力・揚水発電',
       mfDia: '系', mfTrb: '故', mfMp: '通',
-      lampDia: '系統図', lampTrb: 'トラブル対応', lampMp: 'マルチプレイ対応', lampMpOff: 'マルチ: 非対応 (RBMKのみ)',
-      mpRbmOnly: '※ マルチプレイは RBMK-1000 のみ対応（この号機は非対応）',
+      lampDia: '系統図', lampTrb: 'トラブル対応', lampMp: 'マルチプレイ対応', lampMpOff: 'マルチ: 非対応 (1号機RBMKのみ)',
+      mpRbmOnly: '※ マルチプレイは 1号機 RBMK-1000 のみ対応（この号機は非対応）',
       cardMpNa: '単独のみ',
       ratedOut: '定格電気出力',
       schCap: '系統構成（単線概略）',
@@ -169,15 +177,17 @@
     en: {
       title: 'POWER PLANT SIMULATOR — INSTRUCTOR STATION',
       tabPlants: 'PLANT SELECT',
+      tabManual: 'MANUALS',
       tabMp: 'MULTIPLAYER LOBBY',
       fleet: 'PLANT FLEET',
-      units: '6 UNITS',
-      catNuc: 'NUCLEAR (3)',
-      catThm: 'THERMAL (2)',
-      catHyd: 'HYDRO / PUMPED (1)',
+      manSide: 'UNIT MANUALS',
+      btnManual: 'MANUAL',
+      catNuc: 'NUCLEAR',
+      catThm: 'THERMAL',
+      catHyd: 'HYDRO / PUMPED',
       mfDia: 'D', mfTrb: 'T', mfMp: 'M',
-      lampDia: 'DIAGRAM', lampTrb: 'TROUBLE', lampMp: 'MULTIPLAYER OK', lampMpOff: 'MULTI: N/A (RBMK ONLY)',
-      mpRbmOnly: 'Multiplayer is supported on RBMK-1000 only (not supported on this unit).',
+      lampDia: 'DIAGRAM', lampTrb: 'TROUBLE', lampMp: 'MULTIPLAYER OK', lampMpOff: 'MULTI: N/A (UNIT 1 RBMK ONLY)',
+      mpRbmOnly: 'Multiplayer is supported on Unit 1 RBMK-1000 only (not supported on this unit).',
       cardMpNa: 'SOLO ONLY',
       ratedOut: 'RATED ELECTRIC OUTPUT',
       schCap: 'SYSTEM SCHEMATIC (SINGLE-LINE)',
@@ -362,6 +372,7 @@
     tab: 'plants',
     lang: initLang,
     plantId: initPlant,
+    manualPlantId: initPlant,
     plantIc: initPlantIc,
     icIdx: validIcIdx(initPlant, initPlantIc[initPlant]),
     mode: 'solo',
@@ -391,6 +402,18 @@
     return (p && p.id === 'rbmk') ? state.rbmkSkin : 'c';
   }
   function pName(p) { return state.lang === 'en' ? p.nameEn : p.nameJa; }
+  function pTitle(p) {
+    return state.lang === 'en'
+      ? ('Unit ' + p.unitNo + ' ' + p.nameEn)
+      : (p.unitNo + '号機 ' + p.nameJa);
+  }
+  function totalFleetLabel() {
+    return state.lang === 'en' ? (PLANTS.length + ' UNITS') : ('全' + PLANTS.length + '機');
+  }
+  function catLabel(catKey, baseLabel) {
+    var cnt = PLANTS.filter(function (p) { return p.cat === catKey; }).length;
+    return baseLabel + ' (' + cnt + ')';
+  }
   function pSub(p) { return state.lang === 'en' ? p.subEn : p.subJa; }
 
   function buildLaunchURL(startInDiagram) {
@@ -413,27 +436,31 @@
     document.title = t.title;
     $('#hdrTitle').textContent = t.title;
     $('#tabPlants').textContent = t.tabPlants;
+    $('#tabManual').textContent = t.tabManual;
     $('#tabMp').textContent = t.tabMp;
     $('#tabPlants').classList.toggle('on', state.tab === 'plants');
+    $('#tabManual').classList.toggle('on', state.tab === 'manual');
     $('#tabMp').classList.toggle('on', state.tab === 'mp');
     $('#tabPlants').setAttribute('aria-selected', state.tab === 'plants' ? 'true' : 'false');
+    $('#tabManual').setAttribute('aria-selected', state.tab === 'manual' ? 'true' : 'false');
     $('#tabMp').setAttribute('aria-selected', state.tab === 'mp' ? 'true' : 'false');
     $('#langJa').classList.toggle('on', state.lang === 'ja');
     $('#langEn').classList.toggle('on', state.lang === 'en');
     $('#langJa').setAttribute('aria-pressed', state.lang === 'ja' ? 'true' : 'false');
     $('#langEn').setAttribute('aria-pressed', state.lang === 'en' ? 'true' : 'false');
     $('#viewPlants').classList.toggle('act', state.tab === 'plants');
+    $('#viewManual').classList.toggle('act', state.tab === 'manual');
     $('#viewMp').classList.toggle('act', state.tab === 'mp');
   }
 
   function renderSidebar() {
     var t = T();
     $('#sideTitle').textContent = t.fleet;
-    $('#sideCount').textContent = t.units;
+    $('#sideCount').textContent = totalFleetLabel();
     var groups = [
-      { k: 'nuc', label: t.catNuc },
-      { k: 'thm', label: t.catThm },
-      { k: 'hyd', label: t.catHyd }
+      { k: 'nuc', label: catLabel('nuc', t.catNuc) },
+      { k: 'thm', label: catLabel('thm', t.catThm) },
+      { k: 'hyd', label: catLabel('hyd', t.catHyd) }
     ];
     var html = '';
     groups.forEach(function (g) {
@@ -443,7 +470,7 @@
         var sel = isSel ? ' sel' : '';
         html += '<div class="item' + sel + '" data-id="' + p.id + '" data-fkey="plant:' + p.id + '" role="button" tabindex="0" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
           '<div class="it-top"><span class="it-led"></span><span class="tagplate">' + esc(p.tag) + '</span>' +
-          '<span class="it-name">' + esc(pName(p)) + '</span>' +
+          '<span class="it-name">' + esc(pTitle(p)) + '</span>' +
           '<span class="it-mw"><b>' + esc(p.ratedNum) + '</b><i>' + esc(p.ratedUnit) + '</i></span></div>' +
           '<div class="it-bot"><span class="it-sub">' + esc(pSub(p)) + '</span>' +
           '<span class="mini-f">' +
@@ -495,11 +522,12 @@
     st.innerHTML =
       '<div class="st-top">' +
         '<span class="tagplate st-tag">' + esc(p.tag) + '</span>' +
-        '<div><div class="st-title">' + esc(pName(p)) + '</div><div class="st-sub">' + esc(pSub(p)) + '</div></div>' +
+        '<div><div class="st-title">' + esc(pTitle(p)) + '</div><div class="st-sub">' + esc(pSub(p)) + '</div></div>' +
         '<div class="st-lamps">' +
           '<span class="slamp' + (p.features.diagram ? ' on' : '') + '">' + esc(t.lampDia) + '</span>' +
           '<span class="slamp' + (p.features.trouble ? ' on' : '') + '">' + esc(t.lampTrb) + '</span>' +
           '<span class="slamp' + (p.features.multi ? ' on' : '') + '">' + esc(p.features.multi ? t.lampMp : t.lampMpOff) + '</span>' +
+          '<button type="button" class="btn-man" id="btnOpenManual" data-fkey="openManual">' + esc(t.btnManual) + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="kpi-bar">' +
@@ -509,7 +537,7 @@
         }).join('') +
       '</div>' +
       '<div class="sch-wrap">' +
-        '<div class="sch-cap"><span>' + esc(t.schCap) + '</span><span>' + esc(p.tag + ' / ' + p.nameEn) + '</span></div>' +
+        '<div class="sch-cap"><span>' + esc(t.schCap) + '</span><span>' + esc(p.tag + ' / ' + pTitle(p)) + '</span></div>' +
         '<div class="sch-box">' + schematicSVG(p.id, state.lang) + '</div>' +
       '</div>' +
       '<div class="deck">' +
@@ -609,12 +637,74 @@
       persistMenuSession();
       render('resetCfg');
     });
+    $('#btnOpenManual').addEventListener('click', function () {
+      state.manualPlantId = state.plantId;
+      state.tab = 'manual';
+      render('man:' + state.manualPlantId);
+      var reader = $('#manReader');
+      if (reader) reader.scrollTop = 0;
+    });
     $('#btnLaunchMain').addEventListener('click', function () { location.href = buildLaunchURL(false); });
     $('#btnLaunchDia').addEventListener('click', function () { location.href = buildLaunchURL(true); });
 
     var modeStr = state.mode === 'multi' ? t.modeMulti : t.modeSolo;
     var icLabel = en ? ic.en : ic.ja;
-    $('#footText').textContent = p.tag + ' ' + pName(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + ' / ' + skin.toUpperCase() + ' / ' + (state.scale === 0 ? t.scStop : '×' + state.scale);
+    $('#footText').textContent = p.tag + ' ' + pTitle(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + ' / ' + skin.toUpperCase() + ' / ' + (state.scale === 0 ? t.scStop : '×' + state.scale);
+  }
+
+  function selectManualPlant(id, focusKey) {
+    state.manualPlantId = id;
+    render(focusKey || ('man:' + id));
+    var reader = $('#manReader');
+    if (reader) reader.scrollTop = 0;
+  }
+
+  function renderManualView() {
+    var t = T();
+    var list = $('#manList');
+    var reader = $('#manReader');
+    if (!list || !reader) return;
+    $('#manSideTitle').textContent = t.manSide;
+    $('#manCount').textContent = totalFleetLabel();
+
+    var groups = [
+      { k: 'nuc', label: catLabel('nuc', t.catNuc) },
+      { k: 'thm', label: catLabel('thm', t.catThm) },
+      { k: 'hyd', label: catLabel('hyd', t.catHyd) }
+    ];
+    var html = '';
+    groups.forEach(function (g) {
+      html += '<div class="cat-hd"><span>' + esc(g.label) + '</span></div>';
+      PLANTS.filter(function (p) { return p.cat === g.k; }).forEach(function (p) {
+        var isSel = p.id === state.manualPlantId;
+        html += '<div class="man-item' + (isSel ? ' sel' : '') + '" data-mid="' + p.id + '" data-fkey="man:' + p.id + '" role="button" tabindex="0" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
+          '<div class="it-top"><span class="it-led"></span><span class="tagplate">' + esc(p.tag) + '</span>' +
+          '<span class="it-name">' + esc(pTitle(p)) + '</span></div>' +
+          '<div class="it-bot"><span class="it-sub">' + esc(pSub(p)) + '</span></div></div>';
+      });
+    });
+    list.innerHTML = html;
+    list.querySelectorAll('.man-item').forEach(function (el) {
+      el.addEventListener('click', function () { selectManualPlant(el.dataset.mid, 'man:' + el.dataset.mid); });
+      el.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectManualPlant(el.dataset.mid, 'man:' + el.dataset.mid); }
+      });
+    });
+
+    if (window.PPSManuals && window.PPSManuals.renderUnitHTML) {
+      reader.innerHTML = window.PPSManuals.renderUnitHTML(state.manualPlantId, state.lang, { showLaunch: true });
+      var launchBtn = reader.querySelector('[data-man-launch]');
+      if (launchBtn) {
+        launchBtn.addEventListener('click', function () {
+          var targetId = launchBtn.getAttribute('data-man-launch');
+          state.plantId = targetId;
+          var p = getPlant();
+          state.icIdx = validIcIdx(targetId, state.plantIc[targetId]);
+          if (!p.features.multi) state.mode = 'solo';
+          location.href = buildLaunchURL(false);
+        });
+      }
+    }
   }
 
   /* ---------- Multiplayer Lobby Tab ---------- */
@@ -664,6 +754,8 @@
     var t = T();
     $('#mpTitle').textContent = t.mpTitle;
     $('#mpTargetLbl').textContent = t.mpTarget;
+    var tn = $('#mpTargetName');
+    if (tn) tn.textContent = pTitle(PLANTS[0]);
     $('#mpNameLbl').textContent = t.mpName;
     $('#mpNameIn').placeholder = t.mpNamePh;
     $('#mpTransLbl').textContent = t.mpTrans;
@@ -773,6 +865,7 @@
     renderHeader();
     renderSidebar();
     renderStation();
+    renderManualView();
     renderMpTexts();
     if (window.PPSeg && window.PPSeg.apply) window.PPSeg.apply();
     if (prevKey) {
@@ -787,6 +880,13 @@
     try { $('#mpNameIn').value = localStorage.getItem('pps-mp-name') || ''; } catch (e) {}
 
     $('#tabPlants').addEventListener('click', function () { state.tab = 'plants'; render(); });
+    $('#tabManual').addEventListener('click', function () {
+      if (state.tab !== 'manual') state.manualPlantId = state.plantId;
+      state.tab = 'manual';
+      render();
+      var reader = $('#manReader');
+      if (reader) reader.scrollTop = 0;
+    });
     $('#tabMp').addEventListener('click', function () { state.tab = 'mp'; render(); });
     $('#langJa').addEventListener('click', function () {
       state.lang = 'ja';
@@ -824,6 +924,16 @@
         var next = (idx + (ev.key === 'ArrowDown' ? 1 : -1) + PLANTS.length) % PLANTS.length;
         var nextId = PLANTS[next].id;
         selectPlant(nextId, 'plant:' + nextId);
+      }
+    });
+    $('#manList').addEventListener('keydown', function (ev) {
+      if (state.tab !== 'manual') return;
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        var idx = PLANTS.findIndex(function (p) { return p.id === state.manualPlantId; });
+        var next = (idx + (ev.key === 'ArrowDown' ? 1 : -1) + PLANTS.length) % PLANTS.length;
+        var nextId = PLANTS[next].id;
+        selectManualPlant(nextId, 'man:' + nextId);
       }
     });
 

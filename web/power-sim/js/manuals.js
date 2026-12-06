@@ -1,0 +1,946 @@
+/* =====================================================================
+ * power-sim 号機別 運転マニュアルデータ＆ビューア (manuals.js)
+ * - 全6機（1号機 RBMK-1000 〜 6号機 揚水式水力 1932MW）を配列 LIST で管理。
+ * - 将来 7号機・8号機を追加する場合は LIST 末尾に 1 エントリ追加するだけで、
+ *   メニューの「運転マニュアル」タブと全プラント #simbar モーダルへ自動反映される。
+ * - 表示言語 (ja / en) に即時追従、Escape閉鎖・Tabトラップ・フォーカス復帰に対応。
+ * ===================================================================== */
+(function () {
+  'use strict';
+
+  var LIST = [
+    {
+      unitNo: 1,
+      id: 'rbmk',
+      code: 'NUC-01',
+      url: 'rbmk.html',
+      catJa: '原子力発電',
+      catEn: 'NUCLEAR',
+      shortJa: 'RBMK-1000',
+      shortEn: 'RBMK-1000',
+      subJa: '黒鉛減速沸騰軽水圧力管型 1000MWe',
+      subEn: 'Graphite-Moderated Channel BWR (1000 MWe)',
+      ja: {
+        overview: '黒鉛を減速材、軽水を冷却材とする圧力管型沸騰水炉です。ボイド（蒸気泡）増加で反応度が上がる「正のボイド係数」、制御棒先端の黒鉛ディスプレーサによる「正のスクラム効果」、低出力時の Xe-135 蓄積、運転反応度余裕（ORM）15本基準など、RBMK 特有の動特性を模擬しています。',
+        specs: [
+          ['定格熱出力 / 電気出力', '3,200 MWt / 1,000 MWe'],
+          ['気水分離器圧力 / 温度', '7.00 MPa / 約 286 ℃'],
+          ['主循環ポンプ（MCP）', '8台（定格6台運転・2台待機）'],
+          ['制御棒総数 / ORM下限', '211本 / 運転反応度余裕 15本以上'],
+          ['対応機能', '盤面スタイル C/B/E・系統図・トラブル対応・マルチプレイ']
+        ],
+        ics: [
+          ['IC-01', '定格運転中', '3,200 MWt / 1,000 MWe・MCP 6台運転・定常状態'],
+          ['IC-02', '低出力・Xe蓄積', '約 200 MWt / 62 MWe・キセノン蓄積大・ORM低下状態（1986年試験開始相当）'],
+          ['IC-03', '冷態停止 (起動前)', '0 MWt / 0 MWe・35 ℃ / 0.101 MPa・全制御棒挿入・MCP全停止・TGトリップ']
+        ],
+        controls: [
+          ['主循環ポンプ (MCP-1〜8)', '各台の起動/停止で炉心冷却流量を調整。定格は6台運転、低出力〜昇温時は2〜4台から段階起動します。'],
+          ['制御棒 (自動/手動・全棒/A群/B群・引抜/挿入/保持)', '「手動」で引抜/挿入して出力・周期を調整。「自動」にすると現在の設定出力付近を維持します。'],
+          ['給水 (自動/手動・＋/－)', '通常は「自動」で気水分離器水位（LIC）を 0 mm 付近に維持します。'],
+          ['タービン発電機 (TG 停止/復帰・主蒸気弁 開/閉・弁 ＋/－・負荷設定)', '蒸気圧力 7.0 MPa 前後を見ながらタービン弁と負荷設定（500/750/1000 MWe）を調整します。'],
+          ['系統図タブ (設備詳細パネル)', 'DS-1〜4（共通値）・R-401・MCP-1〜8・TG-1・GEN-1・FWP-1・ECCS-601 をクリックして個別確認・操作できます。'],
+          ['AZ-5 (カバー開 → AZ-5 → 復帰)', '緊急停止（全制御棒急速挿入）。誤操作防止のためカバーを開けてから押します。']
+        ],
+        startup: [
+          '初期条件で「IC-03 冷態停止」を選択し、模擬速度を ×5 または ×20 にします。',
+          '主循環ポンプ MCP-1〜4 を 2〜4 台起動し、炉心循環流量を確保します（給水は「自動」のまま確認）。',
+          '制御棒を「手動」にして「引抜」を少しずつ操作し、周期 T を監視しながら臨界・出力上昇へ導きます（周期が短くなりすぎたら「保持」または「挿入」）。',
+          '熱出力を 5〜15% 程度に保って冷却材を昇温し、気水分離器圧力が 6.5〜7.0 MPa に達するまで加圧します。必要に応じて MCP を 6 台まで増台します。',
+          '主蒸気弁が「開」であることを確認し、タービン発電機の「TG 復帰」を押して蒸気通気・発電を開始します。',
+          '制御棒引抜とタービン弁・負荷設定（500→750→1000 MWe）を段階的に上げ、圧力 7.0 MPa・水位 0 mm 付近・ORM 15本以上を保って定格へ到達します。'
+        ],
+        protections: [
+          ['ORM 低（警報）', 'ORM < 15本', '反応度余裕不足。直ちに出力低下または制御棒挿入で余裕を確保'],
+          ['原子炉出力高（警報 / 自動AZ）', '> 110% / > 125%', '自動AZ-5 が作動し全制御棒挿入'],
+          ['燃料温度高（警報 / 自動AZ / 損傷）', '> 1,050 ℃ / > 1,150 ℃ / > 1,200 ℃', '1,200 ℃超または熱出力 260%超で炉心損傷'],
+          ['気水分離器圧力高（警報 / 自動AZ）', '> 7.5 MPa / > 7.9 MPa', '逃し弁作動後に自動AZ-5'],
+          ['気水分離器水位低（警報）', '見かけ水位 < -550 mm', '給水流量と蒸気流量のバランスを確認'],
+          ['再循環流量低（警報）', '流量 < 45%（熱出力 > 25%時）', 'MCP の運転台数を確保'],
+          ['キセノン蓄積高（警報）', 'Xe > 1.6', '急激な制御棒引抜は出力暴走の危険']
+        ],
+        emergency: [
+          '出力急上昇・圧力異常・燃料温度上昇時は「カバー 開」→「AZ-5」で緊急停止します。',
+          '「ブザー止」は警報音のみを停止します（未確認警報の点滅は残ります）。状態を確認したら「確認」で点滅を止めます。',
+          'AZ-5 後の「復帰」は、出力・圧力・燃料温度が安全域まで低下してから有効になります。復帰後は給水・MCP を確認してから再起動します。'
+        ],
+        tips: [
+          'RBMK はボイド増加で反応度が上がるため、低出力・高 Xe 状態から急激に流量を落とす／出力を上げると正のフィードバックで急暴走します。',
+          'ORM が 15 本を下回る状態での AZ-5 は先端効果による一時的な正反応度スパイクを生じます。常に ORM 15 本以上を意識してください。',
+          '「トラブル」タブでは前兆付き故障シナリオの訓練と答え合わせ評価が可能です。'
+        ]
+      },
+      en: {
+        overview: 'Graphite-moderated, boiling-light-water pressure-tube reactor (1000 MWe). Models signature RBMK physics including positive void coefficient, graphite-tip positive scram effect, Xe-135 poisoning at low power, and the 15-rod Operational Reactivity Margin (ORM) limit.',
+        specs: [
+          ['Rated Thermal / Electric', '3,200 MWt / 1,000 MWe'],
+          ['Drum Separator Press / Temp', '7.00 MPa / ~286 °C'],
+          ['Main Circ Pumps (MCP)', '8 pumps (6 running, 2 standby at rated)'],
+          ['Control Rods / Min ORM', '211 rods / ORM ≥ 15 equivalent rods'],
+          ['Features', 'Panel styles C/B/E, System Diagram, Trouble Drills, Multiplayer']
+        ],
+        ics: [
+          ['IC-01', 'Rated Power', '3,200 MWt / 1,000 MWe, 6 MCPs running, steady state'],
+          ['IC-02', 'Low Power / Xe', '~200 MWt / 62 MWe, high Xe buildup, reduced ORM (1986 test start)'],
+          ['IC-03', 'Cold Shutdown', '0 MWt / 0 MWe, 35 °C / 0.101 MPa, all rods in, MCPs off, TG tripped']
+        ],
+        controls: [
+          ['Main Circ Pumps (MCP-1..8)', 'Start/stop individual pumps. Rated uses 6 pumps; start 2–4 pumps during cold heat-up.'],
+          ['Control Rods (AUTO/MAN, ALL/A/B, WITHDRAW/INSERT/HOLD)', 'Use MAN to withdraw/insert rods while monitoring reactor period T.'],
+          ['Feedwater (AUTO/MAN, +/-)', 'Keep in AUTO to hold drum separator water level near 0 mm.'],
+          ['Turbine Generator (TG STOP/RESET, MSV, VLV +/-, LOAD)', 'Coordinate turbine valve and dispatch setpoint (500/750/1000 MWe) at ~7.0 MPa.'],
+          ['System Diagram Faceplates', 'Click DS-1..4 (shared values), R-401, MCP-1..8, TG-1, GEN-1, FWP-1, ECCS-601 for live telemetry and controls.'],
+          ['AZ-5 (COVER OPEN → AZ-5 → RESET)', 'Emergency scram inserting all control rods. Open safety cover first.']
+        ],
+        startup: [
+          'Select IC-03 Cold Shutdown and set SIM RATE to ×5 or ×20.',
+          'Start 2–4 MCPs (e.g. MCP-1..4) and verify feedwater is in AUTO.',
+          'Set Control Rods to MANUAL and withdraw gradually to reach criticality while watching Period T.',
+          'Hold 5–15% thermal power to warm coolant and pressurize separators to 6.5–7.0 MPa; bring MCPs up to 6 units.',
+          'Confirm MSIV is OPEN and click TG RESET to roll and load the turbine.',
+          'Raise rod withdrawal and load demand (500 → 750 → 1000 MWe) stepwise while keeping 7.0 MPa, 0 mm level, and ORM ≥ 15.'
+        ],
+        protections: [
+          ['ORM LOW (Alarm)', 'ORM < 15 rods', 'Insufficient reactivity margin; insert rods / reduce power'],
+          ['POWER HI (Alarm / Auto AZ)', '> 110% / > 125%', 'Auto AZ-5 inserts all rods'],
+          ['FUEL TEMP HI (Alarm / Auto AZ / Damage)', '> 1,050 °C / > 1,150 °C / > 1,200 °C', 'Core damage above 1,200 °C or 260% thermal power'],
+          ['PRESS HI (Alarm / Auto AZ)', '> 7.5 MPa / > 7.9 MPa', 'Auto AZ-5 after pressure relief'],
+          ['LEVEL LO (Alarm)', 'Indicated < -550 mm', 'Check feedwater vs steam flow balance'],
+          ['FLOW LO (Alarm)', '< 45% (at > 25% power)', 'Ensure sufficient MCPs running'],
+          ['XE BUILDUP (Alarm)', 'Xe > 1.6', 'Avoid abrupt rod withdrawal']
+        ],
+        emergency: [
+          'On rapid excursion or overpressure, click COVER OPEN → AZ-5 immediately.',
+          'BUZZER STOP only silences sound (unacknowledged alarms stay blinking); click ACK to acknowledge.',
+          'AZ RESET unlocks once power, pressure, and fuel temperature drop into the safe zone.'
+        ],
+        tips: [
+          'Because void reactivity is positive, dropping flow or pulling rods aggressively at low power / high Xe can trigger a runaway excursion.',
+          'Keep ORM ≥ 15 rods at all times to avoid a positive scram spike.',
+          'Use the TROUBLE tab for fault scenarios with early precursors and debrief scoring.'
+        ]
+      }
+    },
+    {
+      unitNo: 2,
+      id: 'pwr',
+      code: 'NUC-02',
+      url: 'pwr/',
+      catJa: '原子力発電',
+      catEn: 'NUCLEAR',
+      shortJa: 'PWR 4ループ',
+      shortEn: 'PWR 4-Loop',
+      subJa: '加圧水型原子炉 1150MWe級',
+      subEn: 'Pressurized Water Reactor (1150 MWe)',
+      ja: {
+        overview: '一次冷却材を約 15.51 MPa の高圧で非沸騰状態に保ち、4基の蒸気発生器（SG）を介して二次側で蒸気を発生させる加圧水型原子炉です。負の減速材温度係数による自己安定性と、ホウ酸濃度（CVCS）＋制御棒（228 step）を組み合わせた反応度制御が特徴です。',
+        specs: [
+          ['定格熱出力 / 電気出力', '3,411 MWt / 1,150 MWe'],
+          ['一次系圧力 / 平均温度 Tavg', '15.51 MPa / 約 304.5 ℃'],
+          ['二次系 SG 圧力 / 蒸気流量', '6.89 MPa / 約 6,812 t/h'],
+          ['一次冷却材ポンプ（RCP）', '4台（4ループ）'],
+          ['制御棒 / 初期ホウ素濃度', '0〜228 step / 定格約 1,000 ppm']
+        ],
+        ics: [
+          ['IC-01 定格', '定格運転中', '3,411 MWt / 1,150 MWe・一次圧 15.51 MPa・RCP 4台運転'],
+          ['IC-02 高温零出力', '臨界待機状態', '0 MWe・高温加圧状態（約 291 ℃ / 15.51 MPa）・制御棒引抜で出力上昇可'],
+          ['IC-03 低温停止', '冷態起動前', '0 MWe・約 60 ℃ / 2.5 MPa・未臨界・RCP 停止・TG トリップ']
+        ],
+        controls: [
+          ['一次冷却材ポンプ (RCP-1〜4 起動/停止)', '一次系の循環流量を制御。起動前に 4 台起動して除熱を確保します。'],
+          ['制御棒 (引抜/挿入・長押し連続移動)', '短押しで 1 step ずつ、長押しで連続移動します。出力と周期 T を調整します。'],
+          ['化学体積制御 CVCS (濃縮 / 希釈 / 停止)', '「希釈」でホウ素濃度を下げ正反応度を投入（起動・Xe補償）、「濃縮」でホウ素濃度を上げ反応度を下げます。'],
+          ['給水 (給水弁 自動 / 手動・＋/－)', '通常は「給水弁 自動」で SG 水位（100%）を維持します。'],
+          ['タービン発電機 (TG-1 起動/停止・ガバナ弁 ＋/－)', 'SG 昇圧後に TG-1 を起動し、ガバナ弁開度（0〜100%）で発電機負荷を調整します。'],
+          ['原子炉トリップ (カバー開 → トリップ → 復帰)', '緊急停止と安全域回復後のトリップ復帰を行います。（灰色の安全系・補助弁ボタンは表示専用です）']
+        ],
+        startup: [
+          '初期条件で「IC-03 低温停止」を選び、模擬速度を ×5 または ×20 にします。',
+          'RCP-1〜4 をすべて「起動」して一次系循環流量 100% を確立します。',
+          'CVCS の「希釈」または制御棒「引抜」（長押し可）で臨界点へ近づけ、出力 2〜10% で一次系をゆっくり昇温します（温度上昇に連動して一次圧力は 2.5 MPa → 15.51 MPa へ自動昇圧されます）。',
+          'ホウ素希釈を止めたいときは CVCS「停止」を押します。Tavg が 290 ℃付近に達し SG 圧力が立ち上がったら、TG-1「起動」を押します。',
+          '制御棒引抜とガバナ弁「＋」を交互に段階上昇させ、Tavg 304 ℃前後・一次圧 15.5 MPa・SG 水位 100% を保ちながら定格出力へ到達します。'
+        ],
+        protections: [
+          ['一次圧力高（警報 / 自動トリップ）', '> 16.2 MPa / > 16.9 MPa', '16.9 MPa 超で自動原子炉トリップ'],
+          ['一次圧力低（警報）', '< 14.8 MPa（高温域）', '低温停止・昇温初期（Tavg ≤ 270 ℃）は自動バイパス'],
+          ['SG 圧力高（警報 / 自動トリップ）', '> 7.6 MPa / > 8.3 MPa', '8.3 MPa 超で自動原子炉トリップ'],
+          ['SG 水位低（警報 / 危険）', '< 75% / < 50%', '給水自動の確認、手動時は「＋」で補給'],
+          ['出力高（警報 / 自動トリップ）', '> 110% / > 118%', '118% 超で自動原子炉トリップ'],
+          ['燃料温度高（警報 / 損傷）', '> 1,100 ℃ / > 1,600 ℃', '1,600 ℃超で炉心損傷'],
+          ['タービントリップ連動', '出力 > 10% で TG トリップ', '自動的に原子炉トリップが作動']
+        ],
+        emergency: [
+          '緊急時は下部「カバー開」→「トリップ」で全制御棒を挿入します。',
+          '「ブザー止」は消音のみ、「確認」で警報点滅および「警報発生」表示を解除します。',
+          '「復帰」ボタンは 一次圧 < 16.9 MPa・出力 < 118%・SG 圧力 < 8.3 MPa の条件が揃うと押せるようになります。'
+        ],
+        tips: [
+          'PWR は負の減速材温度係数を持つため、ガバナ弁を開けて二次側の熱消費を増やすと Tavg が下がり、自然に原子炉出力も追従します。',
+          '長時間の出力変更では CVCS の「希釈 / 濃縮」でホウ素濃度を調整し、制御棒を極端に引き抜きすぎない位置に保つのが実機流です。'
+        ]
+      },
+      en: {
+        overview: '4-loop Pressurized Water Reactor keeping primary coolant subcooled at ~15.51 MPa while generating steam in 4 Steam Generators (SGs). Features strong negative moderator temperature feedback and dual reactivity control via CVCS boron concentration and 228-step control rods.',
+        specs: [
+          ['Rated Thermal / Electric', '3,411 MWt / 1,150 MWe'],
+          ['Primary Press / Tavg', '15.51 MPa / ~304.5 °C'],
+          ['SG Press / Steam Flow', '6.89 MPa / ~6,812 t/h'],
+          ['Reactor Coolant Pumps (RCP)', '4 pumps (4 loops)'],
+          ['Control Rods / Rated Boron', '0–228 steps / ~1,000 ppm']
+        ],
+        ics: [
+          ['IC-01 RATED', 'Rated Power', '3,411 MWt / 1,150 MWe, 15.51 MPa, 4 RCPs running'],
+          ['IC-02 HZP', 'Hot Zero Power', '0 MWe, hot pressurized (~291 °C / 15.51 MPa), ready to pull rods'],
+          ['IC-03 COLD SD', 'Cold Shutdown', '0 MWe, ~60 °C / 2.5 MPa, subcritical, RCPs stopped, TG tripped']
+        ],
+        controls: [
+          ['RCP-1..4 (START / STOP)', 'Primary loop circulation. Start all 4 pumps before heating up.'],
+          ['Control Rods (WITHDRAW / INSERT)', 'Click for 1-step jog, hold for continuous rod motion.'],
+          ['CVCS (BORATION / DILUTION / STOP)', 'DILUTION lowers boron (adds positive reactivity); BORATION increases boron.'],
+          ['Feedwater (FEED VLV AUTO / MANUAL, +/-)', 'Keep AUTO to hold SG level at 100%.'],
+          ['Turbine Generator (TG-1 START/STOP, GOV VLV +/-)', 'Reset TG-1 once SG pressure builds, then raise GOV VLV to load generator.'],
+          ['Reactor Trip (COVER OPEN → TRIP → RESET)', 'Emergency scram and reset. (Grayed safety/aux buttons are display-only.)']
+        ],
+        startup: [
+          'Select IC-03 COLD SD and set SIM RATE to ×5 or ×20.',
+          'START all 4 RCPs (RCP-1..4) for 100% RCS flow.',
+          'Use CVCS DILUTION and/or WITHDRAW rods to reach criticality and warm up at 2–10% power (primary pressure tracks P-T schedule from 2.5 to 15.51 MPa).',
+          'Set CVCS to STOP once target boron is reached. Near Tavg 290 °C with SG pressure established, click TG-1 START.',
+          'Raise rods and GOV VLV stepwise toward rated power while maintaining ~304 °C Tavg, 15.5 MPa RCS, and 100% SG level.'
+        ],
+        protections: [
+          ['RCS PRESS HI (Alarm / Auto Trip)', '> 16.2 MPa / > 16.9 MPa', 'Auto reactor trip above 16.9 MPa'],
+          ['RCS PRESS LO (Alarm)', '< 14.8 MPa (at hot temp)', 'Bypassed during cold heat-up (Tavg ≤ 270 °C)'],
+          ['SG PRESS HI (Alarm / Auto Trip)', '> 7.6 MPa / > 8.3 MPa', 'Auto reactor trip above 8.3 MPa'],
+          ['SG LEVEL LO (Alarm / Crit)', '< 75% / < 50%', 'Verify feedwater AUTO or increase manual feed'],
+          ['POWER HI (Alarm / Auto Trip)', '> 110% / > 118%', 'Auto reactor trip above 118%'],
+          ['FUEL TEMP HI (Alarm / Damage)', '> 1,100 °C / > 1,600 °C', 'Core damage above 1,600 °C'],
+          ['Turbine Trip Interlock', 'TG trip at > 10% power', 'Triggers automatic reactor trip']
+        ],
+        emergency: [
+          'Click COVER OPEN → TRIP to scram the reactor.',
+          'BUZZER STOP silences sound only; ACK clears alarm blink and ALARM ACTIVE lamp.',
+          'RESET activates once RCS < 16.9 MPa, power < 118%, and SG press < 8.3 MPa.'
+        ],
+        tips: [
+          'Thanks to negative moderator temperature feedback, opening GOV VLV cools Tavg slightly and naturally draws reactor power up.',
+          'Use CVCS boron adjustment for slow reactivity trimming while keeping control rods near their normal operating band.'
+        ]
+      }
+    },
+    {
+      unitNo: 3,
+      id: 'bwr',
+      code: 'NUC-03',
+      url: 'bwr/',
+      catJa: '原子力発電',
+      catEn: 'NUCLEAR',
+      shortJa: 'BWR-5/6',
+      shortEn: 'BWR-5/6',
+      subJa: '沸騰水型原子炉 1100MWe級',
+      subEn: 'Boiling Water Reactor (1100 MWe)',
+      ja: {
+        overview: '原子炉圧力容器内で直接沸騰させた蒸気をタービンへ送る沸騰水型原子炉です。負のボイド係数により、再循環ポンプ（RCP-A/B）の速度を上げるだけでボイドが掃き出され出力が上昇する「流量による出力制御」が最大の特徴です。',
+        specs: [
+          ['定格熱出力 / 電気出力', '3,293 MWt / 1,098 MWe'],
+          ['原子炉圧力 / 冷却材温度', '7.07 MPa / 約 287 ℃'],
+          ['炉心流量 / 定格ボイド率', '13,417 kg/s / 約 36.9 %'],
+          ['制御棒ノッチ', '0〜48 ノッチ（全棒平均セルシン表示）'],
+          ['再循環ポンプ（RCP）', '2系統（速度指令 0〜115%）']
+        ],
+        ics: [
+          ['IC-01 定格運転中', '100% 定格', '3,293 MWt / 1,098 MWe・圧力 7.07 MPa・炉心流量 100%'],
+          ['IC-02 低出力 (25%)', '25% 運転', '約 275 MWe・流量制御や出力上昇練習に最適'],
+          ['IC-03 高温ゼロ出力', '臨界待機', '0 MWe・高温加圧済み・制御棒引抜で出力上昇'],
+          ['IC-04 冷態停止 (起動前)', '完全冷態停止', '0 MWe・35 ℃ / 0.101 MPa・全棒挿入・RCP 停止・TG トリップ']
+        ],
+        controls: [
+          ['再循環 (RCP-A/B 起動/停止・速度 ＋/－)', '炉心流量を変えるとボイド率が変化し、制御棒を動かさずに迅速に出力調整できます（上限 115%）。'],
+          ['制御棒 (引抜 / 挿入 / 保持)', '1回クリックで 5% 刻みの目標指令。「保持」で現在位置に停止します。'],
+          ['給水 (自動 / 手動・＋/－)', '通常は「自動」で原子炉水位を 0 mm 付近に維持します。'],
+          ['タービン (TG-1 起動/停止・圧力設定 ＋/－・負荷 ＋/－)', '圧力設定（5.50〜7.60 MPa）と負荷指令を調整します。圧力設定を下げると一時的に蒸気流量が増えます。'],
+          ['スクラム (カバー開 → スクラム → リセット)', '緊急停止と安全域回復後のスクラムリセットを行います。（灰色の非常系・FCV等は表示専用です）']
+        ],
+        startup: [
+          '初期条件で「IC-04 冷態停止」を選び、模擬速度を ×5 または ×20 にします。',
+          '再循環の「RCP-A」または「RCP-B」の「起動」を押し、炉心循環流量を確保します（冷態時は 45% 付近から始動）。',
+          '制御棒「引抜」を数回押して臨界・出力上昇（APRM 5〜15%）へ導き、冷却材を昇温・沸騰加圧させます。',
+          '原子炉圧力が 6.5〜7.0 MPa に達したら、下部タービン枠の「TG-1 起動」を押してタービンへ通気します。',
+          '制御棒のさらなる引抜と再循環ポンプ速度「＋」（45% → 100%）を組み合わせ、圧力 7.07 MPa・水位 0 mm 付近を保ちながら定格 1,098 MWe へ到達します。'
+        ],
+        protections: [
+          ['APRM 高（警報 / 自動スクラム）', '> 110% / > 118%', '118% 超で自動スクラム'],
+          ['圧力 高 / 高高（警報 / 自動スクラム）', '> 7.50 MPa / > 7.85 MPa', '7.85 MPa 超で自動スクラム（逃し弁はそれより先に開作動）'],
+          ['水位 低 / 高（警報）', '< -800 mm / > +800 mm', '見かけ水位（ボイド膨脹込み）を監視'],
+          ['流量 低（警報）', '炉心流量 < 45%（熱出力 > 25%時）', 'RCP の速度・運転を確認'],
+          ['周期 短（警報）', '0 < T < 60 s（APRM > 1%）', '制御棒「保持」または「挿入」で抑制'],
+          ['Xe 蓄積（注意）', 'Xe > 1.6', '出力低下後の再上昇時に反応度不足へ注意']
+        ],
+        emergency: [
+          '異常時は右下の「カバー 開」→「スクラム」で全制御棒を急速挿入します。',
+          '「ブザー止」は消音のみ。警報タイルの確認済み（減光）切替は「確認」を押します。',
+          'スクラム後の「リセット」は APRM < 20% かつ 原子炉圧力 ≤ 7.85 MPa で有効になります。'
+        ],
+        tips: [
+          'BWR は負のボイド係数が強いため、再循環ポンプ速度「＋/－」だけで 50〜100% 帯の負荷追従を滑らかに行えます。',
+          '圧力設定を急激に下げるとボイドが増えて出力が下がり、見かけ水位が膨脹（スウェル）します。設定変更は 0.05 MPa ずつ丁寧に行うのがコツです。'
+        ]
+      },
+      en: {
+        overview: 'Direct-cycle Boiling Water Reactor (1098 MWe) sending vessel steam directly to the turbine. Strong negative void feedback enables fast power maneuvering simply by varying Recirculation Pump (RCP) speed without moving control rods.',
+        specs: [
+          ['Rated Thermal / Electric', '3,293 MWt / 1,098 MWe'],
+          ['Reactor Press / Coolant Temp', '7.07 MPa / ~287 °C'],
+          ['Core Flow / Rated Void', '13,417 kg/s / ~36.9 %'],
+          ['Control Rod Notches', '0–48 notches (All-Rods average selsyn)'],
+          ['Recirculation Pumps (RCP)', '2 loops (0–115% speed command)']
+        ],
+        ics: [
+          ['IC-01 RATED', '100% Rated', '3,293 MWt / 1,098 MWe, 7.07 MPa, 100% core flow'],
+          ['IC-02 LOW PWR 25%', '25% Power', '~275 MWe, ideal for flow-control & power-rise practice'],
+          ['IC-03 HOT ZERO', 'Hot Zero Power', '0 MWe, hot & pressurized, ready for rod withdrawal'],
+          ['IC-04 COLD SHUTDOWN', 'Cold Shutdown', '0 MWe, 35 °C / 0.101 MPa, all rods in, RCPs off, TG tripped']
+        ],
+        controls: [
+          ['Recirculation (RCP START/STOP, +/-)', 'Changing core flow sweeps voids and rapidly adjusts reactor power (up to 115%).'],
+          ['Control Rods (WITHDRAW / INSERT / HOLD)', 'Moves target by 5% per click; HOLD stops at current position.'],
+          ['Feedwater (AUTO / MANUAL, +/-)', 'Keep AUTO to hold indicated reactor water level near 0 mm.'],
+          ['Turbine (TG-1 START/STOP, PRESS SETPOINT, LOAD)', 'Adjust pressure setpoint (5.50–7.60 MPa) and grid demand.'],
+          ['SCRAM (COVER OPEN → SCRAM → RESET)', 'Emergency scram and reset. (Grayed ECCS/FCV buttons are display-only.)']
+        ],
+        startup: [
+          'Select IC-04 COLD SHUTDOWN and set SIM RATE to ×5 or ×20.',
+          'START RCP-A or RCP-B to establish core recirculation flow (~45% cold start speed).',
+          'WITHDRAW control rods stepwise to reach criticality and heat up at 5–15% APRM.',
+          'Once reactor pressure reaches 6.5–7.0 MPa, click TG-1 START to admit steam.',
+          'Combine rod withdrawal and RCP speed + (45% → 100%) to reach 1,098 MWe while holding 7.07 MPa and ~0 mm level.'
+        ],
+        protections: [
+          ['APRM HI (Alarm / Auto SCRAM)', '> 110% / > 118%', 'Auto SCRAM above 118%'],
+          ['PRESS HI / HI-HI (Alarm / Auto SCRAM)', '> 7.50 MPa / > 7.85 MPa', 'Auto SCRAM above 7.85 MPa (SRVs open earlier)'],
+          ['LEVEL LO / HI (Alarm)', '< -800 mm / > +800 mm', 'Monitors swell-affected indicated water level'],
+          ['FLOW LO (Alarm)', '< 45% (at > 25% thermal)', 'Check RCP running state & speed'],
+          ['PERIOD SHORT (Alarm)', '0 < T < 60 s (APRM > 1%)', 'HOLD or INSERT control rods'],
+          ['XE BUILDUP', 'Xe > 1.6', 'Watch reactivity margin after power reductions']
+        ],
+        emergency: [
+          'Click COVER OPEN → SCRAM for rapid full rod insertion.',
+          'BUZZER STOP silences sound only; ACK acknowledges and dims active tiles.',
+          'RESET unlocks when APRM < 20% and reactor pressure ≤ 7.85 MPa.'
+        ],
+        tips: [
+          'Use RCP speed +/- for smooth load changes across 50–100% power without touching control rods.',
+          'Adjust pressure setpoint gradually (0.05 MPa steps) to avoid large void/level swell transients.'
+        ]
+      }
+    },
+    {
+      unitNo: 4,
+      id: 'steam',
+      code: 'THM-01',
+      url: 'steam/',
+      catJa: '火力発電',
+      catEn: 'THERMAL',
+      shortJa: '汽力火力 600MW',
+      shortEn: 'Steam Thermal 600MW',
+      subJa: 'ドラム型ボイラ＋再熱蒸気タービン',
+      subEn: 'Drum Boiler & Reheat Steam Turbine (600 MW)',
+      ja: {
+        overview: '微粉炭焚き自然循環ドラム型ボイラと再熱蒸気タービン（600 MW）で構成された火力発電所です。蒸気発生時の気泡体積変化によって見かけのドラム水位が一時的に逆方向へ動く「膨脹・収縮（シュリンク＆スウェル）」や、3要素給水制御、パージ→点火→昇温昇圧→タービン起動→並列の本格起動シーケンスを模擬しています。',
+        specs: [
+          ['定格電気出力 / 熱効率', '600 MW / 約 39.3 %'],
+          ['ドラム圧力 / 主蒸気圧力', '約 18.6 MPa / 17.2 MPa'],
+          ['主蒸気温度 / 再熱蒸気温度', '538 ℃ / 538 ℃'],
+          ['バーナ / ミル構成', '20基（A〜E ミル × 4本）'],
+          ['定格回転数', '3,000 rpm（50Hz 同期機）']
+        ],
+        ics: [
+          ['IC-1 定格', '定格運転中', '600 MW・20/20 点火・並列負荷運転中'],
+          ['IC-2 80%負荷', '部分負荷運転', '480 MW・負荷追従・水位挙動の確認に最適'],
+          ['IC-3 冷態停止', '冷態起動前', '0 MW・送風機停止・未パージ・完全停止状態']
+        ],
+        controls: [
+          ['起動シーケンス (パージ開始 → 点火)', '押込送風機（FDF-A）起動後にパージを完了させ、低圧状態（ドラム圧 ≤ 1.0 MPa）で点火します。'],
+          ['燃焼 (FDF-A 起動・ボイラマスタ AUTO・燃料 ＋/－)', '点火後〜並列前または手動時は燃料「＋/－」で昇温昇圧を制御。並列後は「ボイラマスタ AUTO」で指令に自動追従します。'],
+          ['給水 (3要素 / 1要素 / 手動・給水調節弁 ＋/－)', '通常は「3要素」自動制御で蒸気流量と水位を同時補償します（1要素との挙動比較も可能）。'],
+          ['タービン (タービン起動 → 並列・負荷設定 ＋/－・指令切替・ガバナ AUTO)', '主蒸気温度 ≥ 420 ℃・ドラム圧 ≥ 8.0 MPa・復水器真空 ≤ 12 kPa で「タービン起動」可能。2,970〜3,030 rpm で「並列」します。'],
+          ['MFT ／ タービントリップ・復帰', '主燃料遮断（Master Fuel Trip）およびトリップ復帰。']
+        ],
+        startup: [
+          '初期条件で「IC-3 冷態停止」を選び、模擬速度を ×5 または ×20 にします。',
+          '燃焼枠の「FDF-A 起動」を押して押込送風機を起動します。',
+          '起動枠の「パージ 開始」を押し、炉内パージが完了するまで待ちます（「点火」ボタンが有効になります）。',
+          '「点火」を押してバーナを着火し、燃料「＋」を数回押して昇温昇圧を進めます（給水は「3要素」自動のまま確認）。',
+          '主蒸気温度 ≥ 420 ℃・ドラム圧 ≥ 8.0 MPa・復水器真空 ≤ 12 kPa に達すると「タービン 起動」が有効になるので押して昇速します。',
+          '回転数が 2,970〜3,030 rpm に達したら「並列」を押し、「ボイラマスタ AUTO」＆「ガバナ AUTO」で負荷設定を 600 MW まで上げて定格へ到達します。'
+        ],
+        protections: [
+          ['ドラム水位 高高 / 低低（警報 / 自動MFT）', '±200 mm（警報）/ ±280 mm（MFT）', '+300 mm 超で給水トリップも作動'],
+          ['ドラム圧力 高（警報 / 自動MFT）', '> 19.6 MPa / > 20.6 MPa', '20.6 MPa 超でボイラートリップ（MFT）'],
+          ['主蒸気温度 高 / 再熱温度 高（警報）', '> 552 ℃', '燃料流量を絞って過熱を防止'],
+          ['過熱器管壁温 高（警報）', '> 600 ℃', '昇温初期の急激な燃料投入に注意'],
+          ['復水器真空 低（警報）', '> 12 kPa abs', 'タービン起動条件を満たさなくなります'],
+          ['排ガス O2 高（警報）', '> 6.0 %（燃焼中）', '燃焼空気比の過剰を示します']
+        ],
+        emergency: [
+          '異常時は右下の「MFT ／ タービントリップ」で即座に燃料遮断・タービン停止を行います。',
+          '「ブザー止」は消音のみ、「警報 確認」で点滅表示を解除します。',
+          'MFT 後の再起動は「復帰」を押した後、安全のため「パージ 開始」→「点火」から手順を踏みます。'
+        ],
+        tips: [
+          '記録計の赤線（指示水位）と青線（保有水位）の差に注目すると、負荷急変時の「膨脹・収縮」現象を視覚的に観察できます。',
+          '「3要素」給水制御は蒸気流量を先行反映するため、「1要素」より大幅にドラム水位の揺れを抑えられます。'
+        ]
+      },
+      en: {
+        overview: '600 MW drum-type coal-fired thermal unit with reheat steam turbine. Models realistic drum shrink/swell (indicated vs true inventory water level), 3-element vs 1-element feedwater control, and full purge → ignite → warm-up → roll → synchronize startup.',
+        specs: [
+          ['Rated Output / Gross Eff', '600 MW / ~39.3 %'],
+          ['Drum Press / Main Steam Press', '~18.6 MPa / 17.2 MPa'],
+          ['Main Steam / Reheat Temp', '538 °C / 538 °C'],
+          ['Burners / Mills', '20 burners (Mills A–E × 4)'],
+          ['Rated Speed', '3,000 rpm (50 Hz synchronous)']
+        ],
+        ics: [
+          ['IC-1 RATED', 'Rated Load', '600 MW, 20/20 burners lit, synchronized on load'],
+          ['IC-2 80% LOAD', 'Partial Load', '480 MW, great for load ramp & drum level tests'],
+          ['IC-3 COLD STOP', 'Cold Standby', '0 MW, fans off, unpurged, cold shutdown']
+        ],
+        controls: [
+          ['Startup (PURGE START → IGNITION)', 'Start FDF-A fan, complete furnace purge, then ignite at drum press ≤ 1.0 MPa.'],
+          ['Combustion (FDF-A START, BOILER MASTER AUTO, FUEL +/-)', 'Adjust fuel manually during warm-up; engage AUTO on load for demand tracking.'],
+          ['Feedwater (3-ELEMENT / 1-ELEMENT / MANUAL, VLV +/-)', 'Use 3-ELEMENT AUTO to compensate for steam-flow swell/shrink.'],
+          ['Turbine (TB START → SYNCHRONIZE, LOAD SETPOINT, GOV AUTO)', 'TB START unlocks at MS ≥ 420 °C, drum ≥ 8.0 MPa, cond ≤ 12 kPa; SYNC at 2,970–3,030 rpm.'],
+          ['MFT / TURBINE TRIP & RESET', 'Master Fuel Trip and post-trip reset.']
+        ],
+        startup: [
+          'Select IC-3 COLD STOP and set SIM RATE to ×5 or ×20.',
+          'Click FDF-A START to run the forced draft fan.',
+          'Click PURGE START and wait until furnace purge completes (IGNITION unlocks).',
+          'Click IGNITION, then raise FUEL + gradually to warm and pressurize the boiler (keep 3-ELEMENT feedwater AUTO).',
+          'When MS temp ≥ 420 °C, drum press ≥ 8.0 MPa, and condenser ≤ 12 kPa, click TB START to roll up.',
+          'Between 2,970 and 3,030 rpm click SYNCHRONIZE, then enable BOILER MASTER AUTO & GOV AUTO and raise load toward 600 MW.'
+        ],
+        protections: [
+          ['DRUM LEVEL HI-HI / LO-LO (Alarm / MFT)', '±200 mm (Alarm) / ±280 mm (MFT)', 'Feed trip also actuates above +300 mm'],
+          ['DRUM PRESS HI (Alarm / MFT)', '> 19.6 MPa / > 20.6 MPa', 'Auto boiler MFT above 20.6 MPa'],
+          ['MAIN / REHEAT TEMP HI (Alarm)', '> 552 °C', 'Trim fuel to prevent overheating'],
+          ['SH TUBE TEMP HI (Alarm)', '> 600 °C', 'Avoid excessive firing during warm-up'],
+          ['COND VACUUM LO (Alarm)', '> 12 kPa abs', 'Blocks turbine roll permissive'],
+          ['FLUE GAS O2 HI (Alarm)', '> 6.0 % (firing)', 'Indicates excess combustion air']
+        ],
+        emergency: [
+          'Click MFT / TURBINE TRIP to immediately cut fuel and trip the turbine.',
+          'BUZZER STOP silences sound only; ALARM ACK clears blinking tiles.',
+          'After MFT, click RESET then repeat PURGE START → IGNITION.'
+        ],
+        tips: [
+          'Watch the red (indicated) vs blue (true) traces on the recorder to observe drum shrink & swell during load ramps.',
+          'Compare 3-ELEMENT vs 1-ELEMENT feedwater control during a 600→450 MW step to see the stabilizing benefit.'
+        ]
+      }
+    },
+    {
+      unitNo: 5,
+      id: 'gtcc',
+      code: 'THM-02',
+      url: 'gtcc/',
+      catJa: '火力発電',
+      catEn: 'THERMAL',
+      shortJa: 'GTCC M701JAC',
+      shortEn: 'GTCC M701JAC',
+      subJa: '1軸 1-on-1 三重圧再熱コンバインドサイクル 840MW',
+      subEn: 'Single-Shaft 1-on-1 Triple-Pressure Reheat CC (840 MW)',
+      ja: {
+        overview: '最新鋭 J クラスガスタービン（M701JAC 級）の高温排ガスを三重圧再熱排熱回収ボイラ（HRSG）へ導き、蒸気タービン（ST）と同一軸で発電する高効率コンバインドサイクル発電所（総合効率約 64%）です。外気温（5〜35 ℃）による吸気密度・最大出力の変化や、パージ→点火→昇速→定格回転→並列→ST立上がりの一連のシーケンスを模擬します。',
+        specs: [
+          ['定格合計出力 / 総合効率', '840 MW（GT＋ST）/ 約 64.0 %'],
+          ['タービン入口温度（TIT）', '1,650 ℃ 級'],
+          ['圧縮機圧力比 / 定格回転数', '25.0 / 3,000 rpm'],
+          ['HRSG HP蒸気条件', '約 16.1 MPa / 600 ℃'],
+          ['吸気温設定レンジ', '5 ℃ / 15 ℃（ISO標準）/ 25 ℃ / 35 ℃']
+        ],
+        ics: [
+          ['IC-01 定格', '100% 負荷運転中', '840 MW・GT＋ST 並列運転中・気温 15 ℃'],
+          ['IC-02 70%負荷', '部分負荷運転', '588 MW・高効率部分負荷運転'],
+          ['IC-03 50%負荷', '低負荷運転', '420 MW・負荷上昇試験に好適'],
+          ['IC-04 冷態停止', '停止中 (起動前)', '0 MW・0 rpm・パージ前から起動可能']
+        ],
+        controls: [
+          ['GT操作 (起動 / 停止・負荷設定 ±10 MW / 手動 ±1 kg/s・AUTO/MAN・指令変更)', '停止状態から「起動」を押すと送風・パージ→自動点火→昇速→定格回転（3,000 rpm FSNL）まで進行します。'],
+          ['ST・発電機 (遮断器 入・ST ロール / 停止)', '定格回転（FSNL・99〜101% 速度帯）に達すると「遮断器 入」が有効になり系統並列できます。ST は HRSG 蒸気発生に伴い自動で立上がります。'],
+          ['吸気・気温設定 (5 / 15 / 25 / 35 ℃)', '外気温を変更すると空気密度変化により GT 最大出力・排ガス温度・効率がリアルタイムに変化します。'],
+          ['GTトリップ (丸型赤 TRIP ボタン・復帰)', '緊急燃料遮断と停止後の復帰。'],
+          ['盤操作 (記録計 送り・盤照明 切替)', '「記録計 送り」は古い履歴30点を送ってチャートを進めます。（灰色の潤滑油・HRSG弁等は表示専用です）']
+        ],
+        startup: [
+          '初期条件で「冷態停止」を選び、模擬速度を ×5 または ×20 にします。',
+          'GT操作の「起動」を押します（パージ → 12〜35% 速度帯で自動点火 → 昇速が自動進行します）。',
+          '回転数が 3,000 rpm に達し、起動シーケンスの「定格回転（FSNL）」が点灯するまで待ちます。',
+          'ST・発電機枠の「遮断器 入」を押して系統並列します。',
+          '指令変更ボタン（420 / 588 / 840 MW）または負荷設定「＋10」で目標出力へ上げます。GT 排ガス温度の上昇に追従して HRSG から蒸気が発生し、ST 出力が自動的に加算されて定格 840 MW に到達します。'
+        ],
+        protections: [
+          ['排ガス温度 高 / 高高（警報 / 温度制限）', '> 780 ℃ / 制限作動', '高温時は燃料上限が自動制限されます'],
+          ['TIT 高（警報 / 温度制限）', '上限 -5 ℃ 到達（燃焼中）', 'タービン翼保護のため温度制限が作動'],
+          ['過速度（警報 / 自動 GT トリップ）', '> 110% (3,300 rpm) / > 112%', '112% 超で自動 GT トリップ'],
+          ['復水器真空 低（警報）', '> 12 kPa abs', 'ST 出力・効率低下の要因'],
+          ['GT / ST トリップ', '手動または保護作動', 'GT トリップ時は遮断器開放・減速停止']
+        ],
+        emergency: [
+          '異常時は右下の丸型赤「TRIP」ボタンで GT を緊急停止します。',
+          '「ブザー止」は消音のみ、「確認」で警報タイルの点滅を解除します。',
+          'GT トリップ後は「復帰」を押してから「起動」で再パージ・再起動できます。ST のみ停止した場合は負荷運転中に「ST ロール」で復帰できます。'
+        ],
+        tips: [
+          '夏場（35 ℃）は吸気密度低下により最大出力が落ち、冬場（5 ℃）は出力が増加するガスタービン特有の気温依存性を「気温設定」ボタンで体験できます。',
+          '並列直後は GT のみが先に出力を担い、HRSG が温まるにつれて数分遅れて ST 出力が立ち上がる「コンバインドの応答差」が記録計の 3 本線ではっきり見えます。'
+        ]
+      },
+      en: {
+        overview: 'High-efficiency (~64%) single-shaft 1-on-1 Gas Turbine Combined Cycle (M701JAC class, 840 MW) coupling a J-class GT, triple-pressure reheat HRSG, and Steam Turbine (ST). Models ambient-temperature output sensitivity (5–35 °C) and full purge → fire → accel → FSNL → sync → ST ramp dynamics.',
+        specs: [
+          ['Rated Total Output / CC Eff', '840 MW (GT + ST) / ~64.0 %'],
+          ['Turbine Inlet Temp (TIT)', '1,650 °C class'],
+          ['Compressor PR / Rated Speed', '25.0 / 3,000 rpm'],
+          ['HRSG HP Steam', '~16.1 MPa / 600 °C'],
+          ['Ambient Temp Presets', '5 °C / 15 °C (ISO) / 25 °C / 35 °C']
+        ],
+        ics: [
+          ['RATED', '100% Load', '840 MW, GT + ST synchronized on load, 15 °C ambient'],
+          ['70% LOAD', 'Part Load', '588 MW, high-efficiency part-load state'],
+          ['50% LOAD', 'Low Load', '420 MW, good for loading tests'],
+          ['COLD STOP', 'Stopped', '0 MW, 0 rpm, ready for full startup sequence']
+        ],
+        controls: [
+          ['GT Control (START / STOP, LOAD +/-10 MW or MAN +/-1 kg/s, AUTO/MAN, DEMAND SET)', 'Pressing START runs fan, purge, auto-ignition, and acceleration to 3,000 rpm (FSNL).'],
+          ['ST / Generator (BREAKER ON, ST ROLL / STOP)', 'BREAKER ON unlocks at FSNL (99–101% speed). ST ramps automatically as HRSG steam builds.'],
+          ['Ambient Set (5 / 15 / 25 / 35 °C)', 'Observe real-time air density impact on GT capacity, EGT, and efficiency.'],
+          ['GT Trip (Red round TRIP button / RESET)', 'Emergency fuel cutoff and reset.'],
+          ['Panel (CHART FEED / PANEL LIGHT)', 'CHART FEED shifts the oldest 30 trend points forward. (Grayed lube/HRSG buttons are display-only.)']
+        ],
+        startup: [
+          'Select COLD STOP and set SIM RATE to ×5 or ×20.',
+          'Click GT START (purge → auto-ignition at 12–35% speed → acceleration runs automatically).',
+          'Wait until speed reaches 3,000 rpm and the FSNL sequence tile lights up.',
+          'Click BREAKER ON in the ST / GENERATOR section to synchronize.',
+          'Choose a demand preset (420 / 588 / 840 MW) or click +10; ST power rises automatically behind GT exhaust heating toward 840 MW.'
+        ],
+        protections: [
+          ['EGT HI / HI-HI (Alarm / Temp Limit)', '> 780 °C / Limit active', 'Fuel ceiling automatically limits exhaust temperature'],
+          ['TIT HI (Alarm / Temp Limit)', 'Within 5 °C of limit (fired)', 'Automatic firing temperature limiter'],
+          ['OVERSPEED (Alarm / Auto GT Trip)', '> 110% (3,300 rpm) / > 112%', 'Auto GT trip above 112% speed'],
+          ['COND VACUUM LO (Alarm)', '> 12 kPa abs', 'Degrades ST output and efficiency'],
+          ['GT / ST TRIP', 'Manual or protective', 'GT trip opens breaker and coasts down']
+        ],
+        emergency: [
+          'Press the round red TRIP button to cut GT fuel immediately.',
+          'BUZZER STOP silences sound only; ACK clears blinking alarm tiles.',
+          'After GT trip, click RESET then START to re-purge and restart. If only ST tripped, click ST ROLL while GT is loaded.'
+        ],
+        tips: [
+          'Toggle AMBIENT SET between 5 °C and 35 °C to observe classic gas-turbine hot-day derating.',
+          'Watch the 3-pen recorder during startup to see GT respond fast while ST lags behind HRSG thermal inertia.'
+        ]
+      }
+    },
+    {
+      unitNo: 6,
+      id: 'hydro',
+      code: 'HYD-01',
+      url: 'hydro/',
+      catJa: '水力・揚水発電',
+      catEn: 'HYDRO / PUMPED',
+      shortJa: '揚水式水力 1932MW',
+      shortEn: 'Pumped Hydro 1932MW',
+      subJa: '立軸フランシス形ポンプ水車 6台（奥多々良木級）',
+      subEn: '6-Unit Vertical Francis Pump-Turbine (1932 MW)',
+      ja: {
+        overview: '上池と下池の落差（約 387.5 m）を利用し、6台の可逆ポンプ水車（3条×2台）で発電（最大 +1,932 MW）と揚水（約 -1,850 MW）を切り替えられる大容量揚水発電所です。ガイドベーン（GV）急閉鎖による水撃圧力上昇（ウォーターハンマー）、負荷遮断時の過速度上昇、部分負荷のラフ運転領域（脈動・振動）とキャビテーションを模擬しています。',
+        specs: [
+          ['定格発電出力 / 揚水入力', '+1,932 MW / 約 -1,850 MW'],
+          ['総落差 / 定格全流量', '約 387.5 m / 594 m³/s'],
+          ['ポンプ水車構成 / 定格回転数', '6台（No.1-2 / 3-4 / 5-6 の3系統）/ 360 rpm'],
+          ['水圧鉄管長 / 圧力波往復時間', '650 m / Tr 約 1.1〜1.3 秒'],
+          ['ラフ運転領域（脈動帯）', '1系統あたり約 290〜420 MW（斜線帯）']
+        ],
+        ics: [
+          ['IC-01 定格発電', '6台 定格発電中', '+1,932 MW・上池 75%・AFC 自動追従中'],
+          ['IC-02 50%発電', '部分負荷発電', '+966 MW・ラフ領域回避や台数制御の練習に最適'],
+          ['IC-03 定格揚水', '6台 揚水運転中', '約 -1,850 MW・下池から上池へ汲み上げ中'],
+          ['IC-04 待機', '両池中位・停止', '0 MW・0 rpm・発電または揚水へ即起動可能']
+        ],
+        controls: [
+          ['各系統ポンプ水車 (No.1-2 / 3-4 / 5-6: 発電起動 / 揚水起動 / 停止 / 自動・手動 / GV ±5)', '各系統2台単位で発電・揚水・停止を切替。手動時は GV 開度を ±5% ずつ調整します。'],
+          ['負荷配分 (運転台数 ＋/－)', '並列中の合計運転台数（1〜6台）を調整。部分負荷時は台数を減らすことでラフ領域（斜線帯）を避け高効率運転ができます。'],
+          ['下部デスク 指令 (指令 ±50 / AFC 入・切 / 再並列 / 負荷遮断)', 'AFC 入で出力指令に自動追従。「負荷遮断」で緊急遮断試験、「再並列」で同期回転帯（360 rpm ±2%）復帰後に再並列します。'],
+          ['GV速度 (遅 8%/s / 標 16%/s / 速 28%/s)', 'ガイドベーン閉鎖速度を設定。速いほど過速度を抑えられますが水撃圧（鉄管圧）が急上昇します。'],
+          ['記録計 (トレンド消去・初期状態)', '「トレンド消去」で記録計履歴をクリア、「初期状態」で現在の模擬速度を保ったまま初期条件へ戻します。']
+        ],
+        startup: [
+          '初期条件で「待機」を選び、模擬速度を ×1 または ×5 にします（応答が非常に速いため ×1〜×5 が扱いやすいです）。',
+          '発電する場合：No.1-2〜5-6 の「発電 起動」を押します（初回起動時は 50% 負荷指令へ自動設定されます）。',
+          '「AFC 入」を確認し、「指令 ＋50」または「運転台数 ＋」で目標出力（最大 1,932 MW）へ調整します。各系統バーが斜線帯（ラフ領域）に留まらないよう運転台数を最適化します。',
+          '揚水する場合：「揚水 起動」を押すと下池から上池への汲み上げ運転（負出力 MW・負流量）に切り替わります（上池水位 97% 未満を維持してください）。'
+        ],
+        protections: [
+          ['鉄管圧 高（警報）', '水撃サージ > 0.35 × 総落差', 'GV 閉鎖速度が速すぎると急上昇（赤帯 5.0 MPa 以上に注意）'],
+          ['過速度（赤警報）', '> 403.2 rpm（定格の 112%）', '負荷遮断時に発生。GV 閉鎖で回転低下を待つ'],
+          ['ラフ領域（警報）', '発電中・脈動指標 ≥ 50%', '1台あたり中負荷域。運転台数を絞ると高効率帯へ移せる'],
+          ['キャビ指標（警報）', 'キャビテーション余裕 < 1.0', '過大な流量・低落差域で発生'],
+          ['上池 低水位 / 高水位（警報）', '貯水率 < 3% / > 97%', '空転域（発電不可）や越流域（揚水停止）を警告']
+        ],
+        emergency: [
+          '系統事故模擬・緊急時は「負荷遮断」を押します（GV 閉鎖速度に応じて水撃圧と過速度ピークが変化します）。',
+          '「ブザー止」は消音のみ、「確認」で警報点滅を解除します。',
+          '負荷遮断・孤立後は回転数が 360 rpm ±2%（約 353〜367 rpm）の同期帯へ収束すると「再並列」ボタンが緑色になり再投入できます。'
+        ],
+        tips: [
+          'GV 速度を「遅 8%/s」「標 16%/s」「速 28%/s」に変えて「負荷遮断」を比べると、水撃圧（鉄管圧ピーク）と過速度のトレードオフが記録計にくっきり現れます。',
+          '50% 発電時は 6 台のまま運転すると斜線帯（ラフ領域）に入りやすいですが、運転台数を 3〜4 台に絞ると効率が上がり脈動も消えます。'
+        ]
+      },
+      en: {
+        overview: '1,932 MW pumped-storage hydro plant (Okutataragi class) with 6 reversible Francis pump-turbines (3 twin-unit trains) operating across ~387.5 m head. Models water-hammer penstock pressure surges on rapid guide-vane closure, load-rejection overspeed, rough-zone pulsation, and cavitation margin.',
+        specs: [
+          ['Rated Gen / Pump Power', '+1,932 MW / ~-1,850 MW'],
+          ['Gross Head / Rated Flow', '~387.5 m / 594 m³/s'],
+          ['Units / Rated Speed', '6 units (No.1-2 / 3-4 / 5-6) / 360 rpm'],
+          ['Penstock Length / Wave 2L/a', '650 m / ~1.1–1.3 s'],
+          ['Rough Zone (Hatched)', '~290–420 MW per twin train']
+        ],
+        ics: [
+          ['RATED GEN', '6 Units Generating', '+1,932 MW, upper reservoir 75%, AFC ON'],
+          ['50% GEN', 'Part-Load Gen', '+966 MW, ideal for rough-zone avoidance & unit count tuning'],
+          ['RATED PUMP', '6 Units Pumping', '~-1,850 MW, pumping lower → upper reservoir'],
+          ['STANDBY', 'Standby (Mid-Level)', '0 MW, 0 rpm, ready for fast gen or pump start']
+        ],
+        controls: [
+          ['Unit Trains (No.1-2 / 3-4 / 5-6: GEN START / PUMP START / STOP / AUTO-MAN / GV ±5)', 'Start generation or pumping per twin train; adjust guide vanes ±5% in MANUAL.'],
+          ['Load Sharing (UNITS +/-)', 'Adjust online unit count (1–6) to keep active units out of the hatched rough zone.'],
+          ['Dispatch Desk (CMD ±50 / AFC ON-OFF / RESYNC / LOAD REJ)', 'AFC tracks power demand; LOAD REJ triggers load rejection; RESYNC closes breaker inside 360 rpm ±2%.'],
+          ['GV Rate (SLOW 8%/s / STD 16%/s / FAST 28%/s)', 'Faster closure curbs overspeed but produces a higher water-hammer penstock pressure peak.'],
+          ['Recorder (CLEAR TREND / INITIAL STATE)', 'CLEAR TREND empties recorder history; INITIAL STATE resets IC while keeping current SIM RATE.']
+        ],
+        startup: [
+          'Select STANDBY and set SIM RATE to ×1 or ×5 (hydro responds very quickly).',
+          'To generate: click GEN START on unit trains (initial demand auto-sets to 50% if zero).',
+          'Ensure AFC ON, adjust CMD +50 and UNITS +/- up to 1,932 MW while keeping bars clear of the hatched rough zone.',
+          'To pump: click PUMP START to reverse flow from lower to upper reservoir (keep upper storage < 97%).'
+        ],
+        protections: [
+          ['PENSTOCK PRESS HI (Alarm)', 'Water-hammer surge > 0.35 × gross head', 'Watch red zone ≥ 5.0 MPa during fast GV closure'],
+          ['OVERSPEED (Red Alarm)', '> 403.2 rpm (112% rated)', 'Occurs on load rejection; wait for GV closure to slow shaft'],
+          ['ROUGH ZONE (Alarm)', 'Pulsation index ≥ 50% (gen)', 'Reduce online unit count to shift load into best-efficiency zone'],
+          ['CAVITATION (Alarm)', 'Cavitation margin < 1.0', 'Occurs at high flow / low head'],
+          ['UPR RES LVL LO / HI (Alarm)', '< 3% / > 97% storage', 'Prevents dry-out on gen or overflow on pump']
+        ],
+        emergency: [
+          'Click LOAD REJ to simulate sudden grid disconnection and watch surge vs overspeed response.',
+          'BUZZER STOP silences sound only; ACK clears blinking alarm tiles.',
+          'Once speed settles within 360 rpm ±2% (~353–367 rpm), RESYNC turns green to resynchronize.'
+        ],
+        tips: [
+          'Compare LOAD REJ at SLOW 8%/s vs FAST 28%/s on the recorder to see the classic water-hammer vs overspeed trade-off.',
+          'At 50% plant load, reducing online units from 6 to 3–4 lifts efficiency and eliminates rough-zone vibration.'
+        ]
+      }
+    }
+  ];
+
+  var COMMON = {
+    ja: {
+      title: '全号機 共通操作（上部シミュレータ帯・キーボード）',
+      items: [
+        ['模擬速度（停止 / ×1 / ×5 / ×20）', '盤外上部のバーで進行速度を切替できます。プラント切替・水力「初期状態」でも選択中の速度が引き継がれます。'],
+        ['主盤面 / 系統図タブ', 'タブ切替や初期条件変更は URL に同期され、再読込しても状態を保ちます。'],
+        ['記録計「データ」ボタン', '2〜6号機の記録計ヘッダにある「データ」から数値履歴テーブルを閲覧できます（Escape で閉鎖）。'],
+        ['ブザー止 / 確認', '「ブザー止」は消音のみ（未確認点滅を維持）、「確認」で警報の点滅を止めます。'],
+        ['スマホ・狭幅表示', '画面幅 860px 以下では縦積み拡大モードになり、右上の「全体盤面 / 拡大表示」で 1 タップ切替できます。']
+      ]
+    },
+    en: {
+      title: 'Common Simulator Controls (Top Bar & Keyboard)',
+      items: [
+        ['SIM RATE (PAUSE / ×1 / ×5 / ×20)', 'Controlled from the out-of-panel top bar; preserved across plant switches and Hydro reset.'],
+        ['MAIN PANEL / DIAGRAM Tabs', 'Active tab, IC, and rate sync to the URL so reloading keeps your current view.'],
+        ['Recorder DATA Button', 'Units 2–6 provide a DATA popover table next to the recorder header (press Escape to close).'],
+        ['BUZZER STOP vs ACK', 'BUZZER STOP silences audio only (blinking remains); ACK acknowledges and stops blinking.'],
+        ['Mobile / Narrow View', 'Below 860 px width, panels stack at readable size with a 1-tap FULL BOARD / FOCUS VIEW toggle.']
+      ]
+    }
+  };
+
+  var UI = {
+    ja: {
+      manualTitle: '運転マニュアル',
+      fleetBadge: function () { return '全' + LIST.length + '機'; },
+      unitPrefix: function (n) { return n + '号機'; },
+      secOverview: '1. 概要・定格仕様',
+      secIcs: '2. 初期条件（IC）一覧',
+      secControls: '3. 主要操作パネルの見方',
+      secStartup: '4. 冷態停止／待機からの立ち上げ手順',
+      secProt: '5. 警報・自動トリップ設定値',
+      secEmerg: '6. 緊急時対応・復帰手順',
+      secTips: '7. 運転のポイント・コツ',
+      thItem: '項目', thSpec: '仕様', thIc: 'IC', thCond: '運転状態', thDetail: '内容',
+      thCtrl: '操作項目', thDesc: '役割・操作方法',
+      thAlarm: '警報 / 保護', thThresh: '作動基準', thAction: '挙動・対処',
+      btnLaunch: 'この号機を起動',
+      btnClose: 'マニュアルを閉じる',
+      modalHint: '号機切替（全' + LIST.length + '機）'
+    },
+    en: {
+      manualTitle: 'OPERATIONS MANUAL',
+      fleetBadge: function () { return LIST.length + ' UNITS'; },
+      unitPrefix: function (n) { return 'Unit ' + n; },
+      secOverview: '1. Overview & Rated Specs',
+      secIcs: '2. Initial Conditions (IC)',
+      secControls: '3. Main Panel Controls',
+      secStartup: '4. Cold-Start / Startup Procedure',
+      secProt: '5. Alarms & Automatic Trip Setpoints',
+      secEmerg: '6. Emergency Response & Reset',
+      secTips: '7. Operating Tips',
+      thItem: 'Parameter', thSpec: 'Specification', thIc: 'IC', thCond: 'State', thDetail: 'Description',
+      thCtrl: 'Control', thDesc: 'Function & Usage',
+      thAlarm: 'Alarm / Protection', thThresh: 'Threshold', thAction: 'Action / Response',
+      btnLaunch: 'LAUNCH THIS UNIT',
+      btnClose: 'Close manual',
+      modalHint: 'Select Unit (' + LIST.length + ' Units)'
+    }
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function curLang(lang) {
+    if (lang === 'en' || lang === 'ja') return lang;
+    return (document.documentElement.lang || '').toLowerCase() === 'en' ? 'en' : 'ja';
+  }
+
+  function findUnit(id) {
+    for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i];
+    return LIST[0];
+  }
+
+  function unitLabel(u, lang) {
+    var l = curLang(lang);
+    return l === 'en' ? ('Unit ' + u.unitNo + ' ' + u.shortEn) : (u.unitNo + '号機 ' + u.shortJa);
+  }
+
+  function totalLabel(lang) {
+    var l = curLang(lang);
+    return l === 'en' ? (LIST.length + ' UNITS') : ('全' + LIST.length + '機');
+  }
+
+  function renderUnitHTML(plantId, lang, opts) {
+    opts = opts || {};
+    var l = curLang(lang);
+    var t = UI[l];
+    var u = findUnit(plantId);
+    var d = u[l];
+    var c = COMMON[l];
+    var title = unitLabel(u, l);
+    var sub = l === 'en' ? u.subEn : u.subJa;
+    var cat = l === 'en' ? u.catEn : u.catJa;
+
+    var launchBtn = opts.showLaunch
+      ? '<button type="button" class="man-launch" data-man-launch="' + esc(u.id) + '">' + esc(t.btnLaunch) + '</button>'
+      : '';
+
+    return '' +
+      '<article class="man-doc" data-unit="' + esc(u.id) + '">' +
+        '<header class="man-head">' +
+          '<div class="man-head-l">' +
+            '<div class="man-badges">' +
+              '<span class="man-unitno">' + esc(t.unitPrefix(u.unitNo)) + '</span>' +
+              '<span class="man-code">' + esc(u.code) + '</span>' +
+              '<span class="man-cat">' + esc(cat) + '</span>' +
+            '</div>' +
+            '<h2 class="man-title">' + esc(title) + '</h2>' +
+            '<p class="man-sub">' + esc(sub) + '</p>' +
+          '</div>' +
+          launchBtn +
+        '</header>' +
+
+        '<section class="man-sec">' +
+          '<h3>' + esc(t.secOverview) + '</h3>' +
+          '<p class="man-lead">' + esc(d.overview) + '</p>' +
+          '<table class="man-tbl"><thead><tr><th>' + esc(t.thItem) + '</th><th>' + esc(t.thSpec) + '</th></tr></thead><tbody>' +
+            d.specs.map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') +
+          '</tbody></table>' +
+        '</section>' +
+
+        '<section class="man-sec">' +
+          '<h3>' + esc(t.secIcs) + '</h3>' +
+          '<table class="man-tbl"><thead><tr><th>' + esc(t.thIc) + '</th><th>' + esc(t.thCond) + '</th><th>' + esc(t.thDetail) + '</th></tr></thead><tbody>' +
+            d.ics.map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') +
+          '</tbody></table>' +
+        '</section>' +
+
+        '<section class="man-sec">' +
+          '<h3>' + esc(t.secControls) + '</h3>' +
+          '<table class="man-tbl"><thead><tr><th>' + esc(t.thCtrl) + '</th><th>' + esc(t.thDesc) + '</th></tr></thead><tbody>' +
+            d.controls.map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') +
+          '</tbody></table>' +
+        '</section>' +
+
+        '<section class="man-sec">' +
+          '<h3>' + esc(t.secStartup) + '</h3>' +
+          '<ol class="man-steps">' +
+            d.startup.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
+          '</ol>' +
+        '</section>' +
+
+        '<section class="man-sec">' +
+          '<h3>' + esc(t.secProt) + '</h3>' +
+          '<table class="man-tbl"><thead><tr><th>' + esc(t.thAlarm) + '</th><th>' + esc(t.thThresh) + '</th><th>' + esc(t.thAction) + '</th></tr></thead><tbody>' +
+            d.protections.map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + '</td><td class="man-mono">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') +
+          '</tbody></table>' +
+        '</section>' +
+
+        '<section class="man-sec">' +
+          '<h3>' + esc(t.secEmerg) + '</h3>' +
+          '<ul class="man-list">' +
+            d.emergency.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
+          '</ul>' +
+        '</section>' +
+
+        '<section class="man-sec">' +
+          '<h3>' + esc(t.secTips) + '</h3>' +
+          '<ul class="man-list man-tips">' +
+            d.tips.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
+          '</ul>' +
+        '</section>' +
+
+        '<section class="man-sec man-common">' +
+          '<h3>' + esc(c.title) + '</h3>' +
+          '<table class="man-tbl"><tbody>' +
+            c.items.map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') +
+          '</tbody></table>' +
+        '</section>' +
+      '</article>';
+  }
+
+  /* ---------- プラント画面用モーダルビューア ---------- */
+  var modalEl = null;
+  var modalUnitId = 'rbmk';
+  var modalReturnFocus = null;
+
+  function ensureModal() {
+    if (modalEl) return modalEl;
+    modalEl = document.createElement('div');
+    modalEl.id = 'manModal';
+    modalEl.className = 'man-overlay';
+    modalEl.setAttribute('data-nolang', '');
+    modalEl.hidden = true;
+    modalEl.innerHTML =
+      '<div class="man-dialog" role="dialog" aria-modal="true" aria-labelledby="manDialogTitle" tabindex="-1">' +
+        '<div class="man-dlg-bar">' +
+          '<span class="man-dlg-ttl" id="manDialogTitle"></span>' +
+          '<span class="man-dlg-cnt" id="manDialogCnt"></span>' +
+          '<button type="button" class="man-dlg-close" id="manDialogClose">×</button>' +
+        '</div>' +
+        '<nav class="man-dlg-tabs" id="manDialogTabs" role="tablist"></nav>' +
+        '<div class="man-dlg-body" id="manDialogBody" tabindex="0"></div>' +
+      '</div>';
+    document.body.appendChild(modalEl);
+
+    modalEl.addEventListener('click', function (ev) {
+      if (ev.target === modalEl) closeModal(true);
+    });
+    modalEl.querySelector('#manDialogClose').addEventListener('click', function () {
+      closeModal(true);
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (!modalEl || modalEl.hidden) return;
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeModal(true);
+        return;
+      }
+      if (ev.key === 'Tab') {
+        var dlg = modalEl.querySelector('.man-dialog');
+        var f = dlg.querySelectorAll('button:not(:disabled),[tabindex]:not([tabindex="-1"])');
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (ev.shiftKey) {
+          if (document.activeElement === first || !dlg.contains(document.activeElement)) { ev.preventDefault(); last.focus(); }
+        } else {
+          if (document.activeElement === last || !dlg.contains(document.activeElement)) { ev.preventDefault(); first.focus(); }
+        }
+      }
+    });
+    new MutationObserver(function () {
+      if (modalEl && !modalEl.hidden) renderModal();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    return modalEl;
+  }
+
+  function renderModal() {
+    if (!modalEl) return;
+    var l = curLang();
+    var t = UI[l];
+    var ttl = modalEl.querySelector('#manDialogTitle');
+    var cnt = modalEl.querySelector('#manDialogCnt');
+    var closeBtn = modalEl.querySelector('#manDialogClose');
+    var tabs = modalEl.querySelector('#manDialogTabs');
+    var body = modalEl.querySelector('#manDialogBody');
+
+    ttl.textContent = t.manualTitle;
+    cnt.textContent = totalLabel(l);
+    closeBtn.setAttribute('aria-label', t.btnClose);
+    tabs.setAttribute('aria-label', t.modalHint);
+
+    tabs.innerHTML = LIST.map(function (u) {
+      var on = u.id === modalUnitId;
+      return '<button type="button" class="man-tab' + (on ? ' on' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-man-unit="' + esc(u.id) + '">' + esc(unitLabel(u, l)) + '</button>';
+    }).join('');
+    tabs.querySelectorAll('[data-man-unit]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        modalUnitId = b.dataset.manUnit;
+        renderModal();
+        body.scrollTop = 0;
+        var activeTab = tabs.querySelector('[data-man-unit="' + modalUnitId + '"]');
+        if (activeTab) activeTab.focus();
+      });
+    });
+    body.innerHTML = renderUnitHTML(modalUnitId, l, { showLaunch: false });
+  }
+
+  function openModal(plantId, triggerEl) {
+    ensureModal();
+    modalUnitId = findUnit(plantId).id;
+    modalReturnFocus = triggerEl || document.activeElement;
+    renderModal();
+    modalEl.hidden = false;
+    var body = modalEl.querySelector('#manDialogBody');
+    if (body) body.scrollTop = 0;
+    var closeBtn = modalEl.querySelector('#manDialogClose');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeModal(restoreFocus) {
+    if (!modalEl || modalEl.hidden) return;
+    modalEl.hidden = true;
+    if (restoreFocus && modalReturnFocus && typeof modalReturnFocus.focus === 'function') {
+      modalReturnFocus.focus();
+    }
+    modalReturnFocus = null;
+  }
+
+  window.PPSManuals = {
+    LIST: LIST,
+    findUnit: findUnit,
+    unitLabel: unitLabel,
+    totalLabel: totalLabel,
+    renderUnitHTML: renderUnitHTML,
+    openModal: openModal,
+    closeModal: closeModal
+  };
+})();

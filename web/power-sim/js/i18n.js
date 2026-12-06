@@ -1,6 +1,6 @@
 /* ===== 表示言語切替 (日本語 / English) ===== */
 const I18N={
-"メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","マルチ":"MULTI","⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO","設定":"SETTINGS","表示言語":"LANGUAGE",
+"メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","マルチ":"MULTI","⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO","設定":"SETTINGS","表示言語":"LANGUAGE","1号機 RBMK-1000":"UNIT 1 RBMK-1000",
 "盤面スタイル":"PANEL STYLE","C 操作盤":"C PANEL","B 原作":"B ORIGINAL","初期条件":"INITIAL CONDITION",
 "IC-01 定格":"IC-01 RATED","IC-02 低出力":"IC-02 LOW POWER","IC-03 冷態停止":"IC-03 COLD STOP","系統図":"SYSTEM DIAGRAM","系統図タブを開く":"OPEN DIAGRAM TAB",
 "主盤面":"MAIN PANEL","記録・警報":"TREND / ALARMS","トラブル":"TROUBLE",

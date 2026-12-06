@@ -1,0 +1,294 @@
+/* =====================================================================
+ * power-sim 運転マニュアル共通スタイル (manual.css)
+ * - メニューの「運転マニュアル」タブと全プラント #simbar モーダルで共用。
+ * - マニュアル本文内はテキスト選択可 (user-select: text)。
+ * ===================================================================== */
+
+.man-doc {
+  color: #16191c;
+  font-family: "Power Panel Maru", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  line-height: 1.6;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.man-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px solid #3c4247;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.man-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.man-unitno {
+  display: inline-block;
+  background: #2f6842;
+  color: #f2faf0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border: 1px solid #193d25;
+  letter-spacing: 0.04em;
+}
+.man-code {
+  display: inline-block;
+  background: linear-gradient(180deg, #e9c23f 0%, #cf9e19 100%);
+  color: #141614;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border: 1px solid #523e08;
+  letter-spacing: 0.04em;
+}
+.man-cat {
+  display: inline-block;
+  background: #3f454b;
+  color: #eef0eb;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border: 1px solid #202428;
+}
+.man-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #14171a;
+  letter-spacing: 0.03em;
+  margin: 0;
+}
+.man-sub {
+  font-size: 12px;
+  color: #464c52;
+  margin: 2px 0 0;
+  font-weight: 700;
+}
+.man-launch {
+  background: linear-gradient(180deg, #388753 0%, #246038 100%);
+  color: #f2fbf0;
+  border: 2px solid #184226;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #14361f, inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.man-launch:hover {
+  filter: brightness(1.08);
+}
+
+.man-sec {
+  margin-bottom: 16px;
+  background: #f3f5f1;
+  border: 1px solid #a2a8a1;
+  padding: 10px 13px;
+}
+.man-sec h3 {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1d2226;
+  border-left: 4px solid #2f6842;
+  padding-left: 8px;
+  margin: 0 0 8px;
+  letter-spacing: 0.03em;
+}
+.man-lead {
+  font-size: 13px;
+  margin: 0 0 10px;
+  color: #20252a;
+}
+
+.man-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  background: #fff;
+}
+.man-tbl th {
+  background: #3f454b;
+  color: #eef0eb;
+  text-align: left;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  border: 1px solid #2c3136;
+  white-space: nowrap;
+}
+.man-tbl td {
+  padding: 6px 8px;
+  border: 1px solid #c5cbc4;
+  vertical-align: top;
+}
+.man-tbl tr:nth-child(even) td {
+  background: #f7f9f6;
+}
+.man-k {
+  font-weight: 700;
+  color: #1b2226;
+  width: 28%;
+  min-width: 130px;
+}
+.man-mono {
+  font-family: Consolas, "Courier New", monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.man-steps {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 13px;
+}
+.man-steps li {
+  margin-bottom: 6px;
+  padding-left: 2px;
+}
+.man-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.man-list li {
+  margin-bottom: 5px;
+}
+.man-common {
+  background: #e8ece6;
+  border-color: #8c938c;
+}
+
+/* ---------- プラント画面オーバーレイモーダル ---------- */
+.man-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(12, 15, 18, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.man-overlay[hidden] {
+  display: none !important;
+}
+.man-dialog {
+  width: min(980px, 100%);
+  height: min(88vh, 840px);
+  background: #dce0da;
+  border: 2px solid #2b3036;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: "Power Panel Maru", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+}
+.man-dlg-bar {
+  flex: none;
+  background: linear-gradient(180deg, #3c4248 0%, #272c31 100%);
+  color: #eef0eb;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 2px solid #16191c;
+}
+.man-dlg-ttl {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.man-dlg-cnt {
+  display: inline-block;
+  background: linear-gradient(180deg, #e9c23f 0%, #cf9e19 100%);
+  color: #141614;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border: 1px solid #4a3706;
+}
+.man-dlg-close {
+  margin-left: auto;
+  background: #4e555c;
+  color: #eef0eb;
+  border: 1px solid #1d2125;
+  padding: 2px 10px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.man-dlg-close:hover {
+  background: #616972;
+}
+.man-dlg-tabs {
+  flex: none;
+  background: #33383e;
+  padding: 6px 10px;
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #1b1f23;
+}
+.man-tab {
+  background: #4a5057;
+  color: #e4e8e3;
+  border: 1px solid #22262a;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.man-tab:hover {
+  background: #5a616a;
+}
+.man-tab.on {
+  background: linear-gradient(180deg, #f3eed8 0%, #dfd7b6 100%);
+  color: #181712;
+  border-color: #8c7b40;
+}
+.man-dlg-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px;
+  background: #e6e9e4;
+}
+
+.man-dialog button:focus-visible,
+.man-dlg-body:focus-visible {
+  outline: 2px solid #f0be3e !important;
+  outline-offset: 1px !important;
+}
+
+@media (max-width: 720px) {
+  .man-overlay {
+    padding: 6px;
+  }
+  .man-dialog {
+    height: 94vh;
+  }
+  .man-dlg-body {
+    padding: 10px;
+  }
+  .man-tbl {
+    display: block;
+    overflow-x: auto;
+  }
+  .man-k {
+    min-width: 105px;
+  }
+  .man-title {
+    font-size: 17px;
+  }
+}

@@ -124,6 +124,11 @@ body.sim-page {
   background: linear-gradient(180deg, #b87822 0%, #8a5410 100%);
   color: #fff3cf;
 }
+#simbar #manualBtn {
+  background: linear-gradient(180deg, #5c533c 0%, #403a29 100%);
+  color: #f6ecd0;
+  border-color: #1f1b11;
+}
 
 /* #simbar 内の設定ポップアップ（スケール外で常に鮮明・クリッピングなし） */
 #simbar .setwrap {
@@ -504,10 +509,12 @@ body.sim-page {
   }
   #simbar .sb-left {
     order: 1;
+    flex-wrap: wrap;
   }
   #simbar .sb-right {
     order: 2;
     margin-left: auto;
+    flex-wrap: wrap;
   }
   #simbar .sb-center {
     order: 3;

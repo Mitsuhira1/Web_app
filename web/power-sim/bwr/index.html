@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BWR-5 制御盤</title>
+<title>3号機 BWR-5/6</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/font.css">
 <link rel="stylesheet" href="../css/simshell.css">
+<link rel="stylesheet" href="../css/manual.css">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:#26282a;
@@ -156,7 +157,7 @@
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
     <span class="sb-badge">NUC-03</span>
-    <span class="sb-unit">BWR-5</span>
+    <span class="sb-unit">3号機 BWR-5</span>
   </div>
   <div class="sb-center">
     <span class="sb-lab">模擬速度</span>
@@ -469,6 +470,7 @@
 </div>
 </main>
 
+<script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-bwr.js"></script>
 <script>
@@ -1055,7 +1057,7 @@ requestAnimationFrame(loop);
 const I18N={
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格運転中":"RATED","低出力 (25%)":"LOW PWR 25%","高温ゼロ出力":"HOT ZERO","冷態停止 (完全停止)":"COLD SHUTDOWN","冷態停止":"COLD SHUTDOWN",
-"BWR-5 制御盤":"BWR-5 CONTROL PANEL",
+"3号機 BWR-5/6":"UNIT 3 BWR-5/6","3号機 BWR-5":"UNIT 3 BWR-5","BWR-5 制御盤":"BWR-5 CONTROL PANEL",
 "主盤面":"MAIN PANEL","系統図":"SYSTEM DIAGRAM","指令":"DEMAND","時刻":"TIME",
 "運転中":"RUNNING","定格運転":"RATED POWER","待機中":"STANDBY","スクラム":"SCRAM","炉心損傷":"CORE DAMAGE",
 "炉心図":"CORE MAP","熱出力":"THERMAL OUTPUT","電気出力":"ELEC OUTPUT","APRM出力":"APRM OUTPUT","周期 T":"PERIOD T","ボイド":"VOID",

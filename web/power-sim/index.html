@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/font.css">
 <link rel="stylesheet" href="css/seg.css">
 <link rel="stylesheet" href="css/menu.css">
+<link rel="stylesheet" href="css/manual.css">
 </head>
 <body>
 <div id="app">
@@ -17,6 +18,7 @@
     <span class="tagplate">IST-01</span>
     <nav class="htabs" role="tablist" aria-label="メニュー切替">
       <button class="htab on" id="tabPlants" role="tab" aria-selected="true" aria-controls="viewPlants">号機選択・起動</button>
+      <button class="htab" id="tabManual" role="tab" aria-selected="false" aria-controls="viewManual">運転マニュアル</button>
       <button class="htab" id="tabMp" role="tab" aria-selected="false" aria-controls="viewMp">マルチプレイロビー</button>
     </nav>
     <div class="sp"></div>
@@ -28,11 +30,19 @@
 
   <main class="mview act" id="viewPlants" role="tabpanel" aria-labelledby="tabPlants">
     <aside class="side">
-      <div class="side-hd"><span id="sideTitle">設備一覧</span><span class="tagplate" id="sideCount">6 号機</span></div>
+      <div class="side-hd"><span id="sideTitle">設備一覧</span><span class="tagplate" id="sideCount">全6機</span></div>
       <div class="side-list" id="sideList"></div>
     </aside>
     <section class="station" id="station"></section>
   </main>
+
+  <section class="mview" id="viewManual" role="tabpanel" aria-labelledby="tabManual">
+    <aside class="side">
+      <div class="side-hd"><span id="manSideTitle">号機別マニュアル</span><span class="tagplate" id="manCount">全6機</span></div>
+      <div class="side-list" id="manList"></div>
+    </aside>
+    <section class="man-reader" id="manReader" tabindex="0"></section>
+  </section>
 
   <section class="mview" id="viewMp" role="tabpanel" aria-labelledby="tabMp">
     <div class="mp-wrap">
@@ -42,7 +52,7 @@
         <div class="mp-unit">
           <span id="mpTargetLbl">対象号機</span>
           <span class="tagplate">NUC-01</span>
-          <span>RBMK-1000</span>
+          <span id="mpTargetName">1号機 RBMK-1000</span>
         </div>
       </div>
       <div class="mp-bar">
@@ -85,6 +95,7 @@
 
 <script src="js/firebase-config.js"></script>
 <script src="js/seg.js"></script>
+<script src="js/manuals.js"></script>
 <script src="js/menu.js"></script>
 </body>
 </html>
