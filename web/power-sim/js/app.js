@@ -277,21 +277,11 @@ function doAct(act,el){
   if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'act',act:act});
   render();
 }
-// AZ-5 のカバー: coverOpen が変わった時に開く・閉じる動き(開く 0.7 秒・閉じる 0.5 秒)と音。読み込み・マルチの同期の最初は動かさずにその形にする
-function azCoverShow(){
-  var g=document.getElementById('azGuard'),c=document.getElementById('azCover'); if(!g||!c)return;
-  if(g._st===coverOpen)return;
-  var first=g._st==null; g._st=coverOpen;
-  g.classList.remove('opening','closing');
-  if(first||document.hidden){g.classList.toggle('open',coverOpen);return}
-  g.classList.remove('open'); void c.offsetWidth; g.classList.add(coverOpen?'opening':'closing');
-  if(window.RbmkSound&&RbmkSound.cover)RbmkSound.cover(coverOpen);
-  var st=coverOpen;
-  c.addEventListener('animationend',function f(){c.removeEventListener('animationend',f);if(g._st!==st)return;g.classList.remove('opening','closing');g.classList.toggle('open',st)});
-}
-// 動いている途中のカバーは押せない(手で持ち上げている途中と同じ)。キーボードでも開け閉めできる
-document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('#azCover');if(!c)return;var g=document.getElementById('azGuard');if(g&&(g.classList.contains('opening')||g.classList.contains('closing'))){e.stopImmediatePropagation();e.preventDefault()}},true);
-document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&!e.repeat&&e.target.id==='azCover'){e.preventDefault();e.target.click()}});
+// AZ-5 のカバー(js/azcover.js): coverOpen が変わった時に開く・閉じる動きと音。押すと az-cover(マルチでも同じ操作として届く)
+var azCover=null;
+function azCoverShow(){var g=document.getElementById('azGuard');if(!g)return;if(!azCover)azCover=PPCover(g);azCover.set(coverOpen)}
+// 動いている途中のカバーは押せない(手で持ち上げている途中と同じ)
+document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('#azCover');if(c&&azCover&&azCover.busy()){e.stopImmediatePropagation();e.preventDefault()}},true);
 document.addEventListener('click',function(e){
   var t=e.target;
   var pb=t.closest('[data-pump]'); if(pb){var i=+pb.dataset.pump;pumps[i]=pb.dataset.pumact==='on'?1:0;syncPumps();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'pump',idx:i,on:pumps[i]===1});render();return}

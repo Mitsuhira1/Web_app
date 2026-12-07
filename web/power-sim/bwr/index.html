@@ -122,13 +122,11 @@
   .eqrow .grow{flex:1;display:flex;gap:5px}
   .eqrow .grow .pbtn{flex:1}
   /* scram box */
-  #scramBox{position:relative;border:2px solid #3a3c3e;background:#8a8d8f;padding:6px;text-align:center;overflow:hidden}
-  #scramCover{position:absolute;inset:0;background:linear-gradient(180deg,#b08d2a,#96771c);z-index:3;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .35s ease}
-  #scramCover.open{transform:translateY(-88%)}
-  #scramCover .big{font-size:19px;font-weight:900;color:#3a2c02;letter-spacing:.08em}
-  #scramCover .sm{font-size:9px;font-weight:700;color:#4a3a06;letter-spacing:.14em}
-  #scramBtn{width:100%;padding:11px 4px;font-size:15px}
+  #scramBox{position:relative;border:2px solid #3a3c3e;background:#8a8d8f;padding:17px 0 5px;display:flex;justify-content:center}
+  #scramBtn{padding:0 4px;font-size:15px}
+  #scramResetRow{justify-content:flex-end}
+  /* 非常系の 4 つの起動ボタンは同じ幅(字に合わせると幅がばらばらに見える。2026-12-07 ユーザーの指摘) */
+  body.ppstd :is(#rcicBtn,#hpcsBtn,#lpcsBtn,#slcBtn){width:82px !important}
   /* diagram */
   #diagView{flex:1;display:none;min-height:0}
   #diagView .sect{flex:1;display:flex;flex-direction:column}
@@ -160,6 +158,7 @@
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
+<link rel="stylesheet" href="../css/azcover.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -370,11 +369,9 @@
         </div>
         <div style="width:172px;flex:none;display:flex;flex-direction:column;gap:5px">
           <div id="scramBox">
-            <div id="scramCover"><div class="big">スクラム</div><div class="sm">SCRAM</div></div>
-            <button class="pbtn red" id="scramBtn">スクラム</button>
+            <div class="azguard" id="scramGuard"><div class="azwell"><button class="pbtn red" id="scramBtn">スクラム</button></div><div class="azcover" id="scramCover" role="button" tabindex="0" aria-label="スクラム カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
           </div>
-          <div class="btnrow">
-            <button class="pbtn cream" id="coverBtn" style="flex:1"><span class="lamp" id="coverLamp"></span>カバー</button>
+          <div class="btnrow" id="scramResetRow">
             <button class="pbtn cream" id="scramResetBtn" disabled style="flex:1"><span class="lamp" id="resetLamp"></span>リセット</button>
           </div>
         </div>
@@ -480,6 +477,7 @@
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
+<script src="../js/azcover.js"></script>
 <script src="../js/plants/engine-bwr.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
@@ -688,7 +686,6 @@ function initSim(icId) {
   lampTest = 0;
   prevAlarmKey = "";
   coverOpen = false;
-  $("scramCover").classList.remove("open");
   savedRecircCmd = st.recircPumpCmd > 0.05 ? st.recircPumpCmd : (currentIc === "cold_shutdown" ? 0.45 : 1.0);
   manualFeedValve = clamp(st.feedFlowFrac / 1.06, 0, 1);
   recordHist(st);
@@ -826,7 +823,7 @@ function refresh() {
 
   /* scram & rate */
   $("scramBtn").disabled = !coverOpen || st.scramActive;
-  setLamp("coverLamp", coverOpen, "white");
+  scramCover.set(coverOpen);
   const canReset = st.scramActive && st.powerFrac < 0.20 && st.pressureMPa <= 7.85;
   $("scramResetBtn").disabled = !canReset;
   setLamp("resetLamp", canReset, "white");
@@ -940,11 +937,7 @@ $("loadDnBtn").onclick = () => {
   refresh();
 };
 
-$("coverBtn").onclick = () => {
-  coverOpen = !coverOpen;
-  $("scramCover").classList.toggle("open", coverOpen);
-  refresh();
-};
+const scramCover = PPCover($("scramGuard"), () => { coverOpen = !coverOpen; refresh(); });
 $("scramBtn").onclick = () => { sim.scram(); ack = false; buzzerSilenced = false; refresh(); };
 $("scramResetBtn").onclick = () => {
   const st = sim.getState();

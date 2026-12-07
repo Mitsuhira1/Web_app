@@ -105,8 +105,10 @@ html[lang] .oprow{grid-template-columns:92px 12px 1fr 1fr}
 html[lang=en] .oprow .nm{font-size:10px}
 canvas#rec{width:100%;height:140px;background:#ddd6bd;display:block;border:1px solid #3a3a30}
 /* trip box */
-#tripBox{background:#7a6a35;border:2px solid #33373a;padding:6px;text-align:center}
-#tripBtn{background:#a31f14;color:#fff;font-size:16px;font-weight:700;width:100%;padding:8px 0;letter-spacing:2px}
+#tripBox{background:#7a6a35;border:2px solid #33373a;padding:0 12px 3px;display:flex;align-items:flex-end;gap:18px}
+#tripBox .cvttl{align-self:center;display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-right:auto}
+#tripBox #tripReset{align-self:center}
+#tripBtn{background:#a31f14;color:#fff;font-size:16px;font-weight:700;padding:0;letter-spacing:2px}
 /* diagram */
 #diaWrap{background:#22262a;border:1.5px solid #101214;height:100%;padding:4px}
 svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,monospace}
@@ -126,6 +128,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
+<link rel="stylesheet" href="../css/azcover.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -311,12 +314,9 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 </div>
 <div id="desk">
  <div id="tripBox" style="flex:1.02;min-width:0">
-  <div class="row" style="justify-content:space-between"><span class="lbl" style="color:#fff">原子炉トリップ</span><span class="tagno">A3-1</span></div>
-  <div class="row" style="margin-top:4px">
-   <button id="covBtn" style="flex:1">カバー</button>
-   <button id="tripBtn" style="flex:2" disabled>トリップ</button>
-   <button id="tripReset" style="flex:1" disabled>復帰</button>
-  </div>
+  <div class="cvttl"><span class="lbl" style="color:#fff">原子炉トリップ</span><span class="tagno">A3-1</span></div>
+  <div class="azguard" id="tripGuard"><div class="azwell"><button id="tripBtn" disabled>トリップ</button></div><div class="azcover" id="tripCover" role="button" tabindex="0" aria-label="トリップ カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
+  <button id="tripReset" disabled>復帰</button>
  </div>
  <div class="panel" style="flex:1.24;min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
@@ -436,6 +436,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
+<script src="../js/azcover.js"></script>
 <script src="../js/plants/engine-pwr.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
@@ -580,7 +581,7 @@ bindToggle("tgOn",()=>sim.resetTurbine());
 bindToggle("tgOff",()=>sim.tripTurbine());
 bindToggle("govPlus",()=>{const v=sim.getState().turbineValve;sim.setTurbineValve(Math.round(clamp(v+0.05,0,1)*100)/100);});
 bindToggle("govMinus",()=>{const v=sim.getState().turbineValve;sim.setTurbineValve(Math.round(clamp(v-0.05,0,1)*100)/100);});
-bindToggle("covBtn",()=>{coverOpen=!coverOpen;tog($("covBtn"),coverOpen);});
+const tripCover=PPCover($("tripGuard"),()=>{coverOpen=!coverOpen;render(sim.getState());});
 bindToggle("tripBtn",()=>sim.az5());
 bindToggle("tripReset",()=>{sim.resetAZ();acked=true;buzzerSilenced=true;});
 bindToggle("almAck",()=>{acked=true;buzzerSilenced=true;});
@@ -628,7 +629,6 @@ function resetSim(icId){
  rcpOn=[0,1,2,3].map(i=>i<st.pumpsRunning);
  feedAuto=true;
  coverOpen=false;
- tog($("covBtn"),false);
  acked=true;buzzerSilenced=false;prevAlarmSig="";testUntil=0;
  powHist=[{t:st.t,n:st.powerFrac}];lastPowT=st.t;
  hist=[{t:st.t,p:st.thermalFrac*100,pr:st.primaryPressureMPa}];lastHist=st.t;
@@ -779,7 +779,7 @@ function render(st){
  $("tgOn").disabled=!(st.turbineTripped&&!st.scramActive);
  $("tgOff").disabled=st.turbineTripped;
  $("govPlus").disabled=$("govMinus").disabled=st.turbineTripped;
- $("tripBtn").disabled=!coverOpen||st.scramActive;
+ $("tripBtn").disabled=!coverOpen||st.scramActive; tripCover.set(coverOpen);
  $("tripReset").disabled=!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3);
 
  /* recorder */

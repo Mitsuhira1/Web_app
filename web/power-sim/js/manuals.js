@@ -187,7 +187,7 @@
           ['化学体積制御 CVCS (濃縮 / 希釈 / 停止)', '「希釈」でホウ素濃度を下げ正反応度を投入（起動・Xe補償）、「濃縮」でホウ素濃度を上げ反応度を下げます。'],
           ['給水 (給水弁 自動 / 手動・＋/－)', '通常は「給水弁 自動」で SG 水位（100%）を維持します。'],
           ['タービン発電機 (TG-1 起動/停止・ガバナ弁 ＋/－)', 'SG 昇圧後に TG-1 を起動し、ガバナ弁開度（0〜100%）で発電機負荷を調整します。'],
-          ['原子炉トリップ (カバー開 → トリップ → 復帰)', '緊急停止と安全域回復後のトリップ復帰を行います。（灰色の安全系・補助弁ボタンは表示専用です）']
+          ['原子炉トリップ (カバー開 → トリップ → 復帰)', '緊急停止と安全域回復後のトリップ復帰を行います。トリップのボタンには赤い透明なカバーがかぶさっていて、カバーを押して開けた時だけ押せます。（灰色の安全系・補助弁ボタンは表示専用です）']
         ],
         startup: [
           '初期条件で「IC-03 低温停止」を選び、模擬速度を ×5 または ×20 にします。',
@@ -206,7 +206,7 @@
           ['タービントリップ連動', '出力 > 10% で TG トリップ', '自動的に原子炉トリップが作動']
         ],
         emergency: [
-          '緊急時は下部「カバー開」→「トリップ」で全制御棒を挿入します。',
+          '緊急時は左下の赤いカバーを押して開け →「トリップ」で全制御棒を挿入します。',
           '「ブザー止」は消音のみ、「確認」で警報点滅および「警報発生」表示を解除します。',
           '「復帰」ボタンは 一次圧 < 16.9 MPa・出力 < 118%・SG 圧力 < 8.3 MPa の条件が揃うと押せるようになります。'
         ],
@@ -235,7 +235,7 @@
           ['CVCS (BORATION / DILUTION / STOP)', 'DILUTION lowers boron (adds positive reactivity); BORATION increases boron.'],
           ['Feedwater (FEED VLV AUTO / MANUAL, +/-)', 'Keep AUTO to hold SG level at 100%.'],
           ['Turbine Generator (TG-1 START/STOP, GOV VLV +/-)', 'Reset TG-1 once SG pressure builds, then raise GOV VLV to load generator.'],
-          ['Reactor Trip (COVER OPEN → TRIP → RESET)', 'Emergency scram and reset. (Grayed safety/aux buttons are display-only.)']
+          ['Reactor Trip (COVER OPEN → TRIP → RESET)', 'Emergency scram and reset. The TRIP button sits under a red cover: click the cover to open it first. (Grayed safety/aux buttons are display-only.)']
         ],
         startup: [
           'Select IC-03 COLD SD and set SIM RATE to ×5 or ×20.',
@@ -254,7 +254,7 @@
           ['Turbine Trip Interlock', 'TG trip at > 10% power', 'Triggers automatic reactor trip']
         ],
         emergency: [
-          'Click COVER OPEN → TRIP to scram the reactor.',
+          'Click the red cover (bottom left) to open it → TRIP to scram the reactor.',
           'BUZZER STOP silences sound only; ACK clears alarm blink and ALARM ACTIVE lamp.',
           'RESET activates once RCS < 16.9 MPa, power < 118%, and SG press < 8.3 MPa.'
         ],
@@ -296,7 +296,7 @@
           ['制御棒 (引抜 / 挿入 / 保持)', '1回クリックで 5% 刻みの目標指令。「保持」で現在位置に停止します。'],
           ['給水 (自動 / 手動・＋/－)', '通常は「自動」で原子炉水位を 0 mm 付近に維持します。'],
           ['タービン (TG-1 起動/停止・圧力設定 ＋/－・負荷 ＋/－)', '圧力設定（5.50〜7.60 MPa）と負荷指令を調整します。圧力設定を下げると一時的に蒸気流量が増えます。'],
-          ['スクラム (カバー開 → スクラム → リセット)', '緊急停止と安全域回復後のスクラムリセットを行います。（灰色の非常系・FCV等は表示専用です）']
+          ['スクラム (カバー開 → スクラム → リセット)', '緊急停止と安全域回復後のスクラムリセットを行います。スクラムのボタンには赤い透明なカバーがかぶさっていて、カバーを押して開けた時だけ押せます。（灰色の非常系・FCV等は表示専用です）']
         ],
         startup: [
           '初期条件で「IC-04 冷態停止」を選び、模擬速度を ×5 または ×20 にします。',
@@ -314,7 +314,7 @@
           ['Xe 蓄積（注意）', 'Xe > 1.6', '出力低下後の再上昇時に反応度不足へ注意']
         ],
         emergency: [
-          '異常時は右下の「カバー 開」→「スクラム」で全制御棒を急速挿入します。',
+          '異常時は右下の赤いカバーを押して開け →「スクラム」で全制御棒を急速挿入します。',
           '「ブザー止」は消音のみ。警報タイルの確認済み（減光）切替は「確認」を押します。',
           'スクラム後の「リセット」は APRM < 20% かつ 原子炉圧力 ≤ 7.85 MPa で有効になります。'
         ],
@@ -343,7 +343,7 @@
           ['Control Rods (WITHDRAW / INSERT / HOLD)', 'Moves target by 5% per click; HOLD stops at current position.'],
           ['Feedwater (AUTO / MANUAL, +/-)', 'Keep AUTO to hold indicated reactor water level near 0 mm.'],
           ['Turbine (TG-1 START/STOP, PRESS SETPOINT, LOAD)', 'Adjust pressure setpoint (5.50–7.60 MPa) and grid demand.'],
-          ['SCRAM (COVER OPEN → SCRAM → RESET)', 'Emergency scram and reset. (Grayed ECCS/FCV buttons are display-only.)']
+          ['SCRAM (COVER OPEN → SCRAM → RESET)', 'Emergency scram and reset. The SCRAM button sits under a red cover: click the cover to open it first. (Grayed ECCS/FCV buttons are display-only.)']
         ],
         startup: [
           'Select IC-04 COLD SHUTDOWN and set SIM RATE to ×5 or ×20.',
@@ -361,7 +361,7 @@
           ['XE BUILDUP', 'Xe > 1.6', 'Watch reactivity margin after power reductions']
         ],
         emergency: [
-          'Click COVER OPEN → SCRAM for rapid full rod insertion.',
+          'Click the red cover (bottom right) to open it → SCRAM for rapid full rod insertion.',
           'BUZZER STOP silences sound only; ACK acknowledges and dims active tiles.',
           'RESET unlocks when APRM < 20% and reactor pressure ≤ 7.85 MPa.'
         ],
