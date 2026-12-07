@@ -261,6 +261,8 @@
     go('lube', tb.lube, 1.5, 3); go('hyd', tb.hyd, 1.5, 3); go('gland', tb.gland, 5, 8); go('tgear', tb.tgear, 2, 2);
   };
 
+  function loopQ(n) { return n > 0 ? n / Math.sqrt(1 / 2.56 + 0.0677 * n * n) : 0; }   // ループの流量(定格の 1 台分が単位)
+
   /* 汽水分離器 4 基を別々に計算する(2026-12-07 ユーザーの指示「細かい計算」)。
    * RBMK は炉心を左右の半分に分け、左 = ループ 1(P-1〜4・DS-1/DS-2)、右 = ループ 2(P-5〜8・DS-3/DS-4)。
    * 平均の水位・圧力は engine.js のまとめた値のまま。ここではそこからの「ずれ」だけを出す(平均は必ず 0)。
@@ -324,7 +326,14 @@
     this._mcpTrip.forEach(function (k) { pumps[k] = 0; self.mcp[k].prev = false; });
     this.mcpEff = eff;
     sim.setPumpsRunning(eff);
-    this._drums(dt, loopEff);
+    // ループごとの流量の分け方: 並べたポンプの特性(揚程 = H0(1-(q/1.6)^2))と、ループの配管・チャンネルの抵抗(流量の 2 乗)の釣り合い。
+    // 定格(1 ループ 3 台)で 1 台 = 1。台数が多いループほど 1 台あたりは減る(2 台 0.82・4 台 1.10 倍のループ流量)。
+    this.loopFlow = [loopQ(loopEff[0]), loopQ(loopEff[1])];
+    // 全体の流量(engine.js へ): 定格(6 台)までは、この 2 ループの流量の和。定格より多い台数では、1 台分ずつ今までどおり台数に寄せる
+    // (初期条件の低出力試験は 8 台・流量 133% で釣り合わせてあり、ここを和(110%)にすると、ボイドが増えて出力が暴走した)
+    var E = this.loopFlow[0] + this.loopFlow[1];
+    if (sim.setPumpFlowEquiv) sim.setPumpFlowEquiv(eff <= 6 ? E : E + (eff - E) * Math.min(1, eff - 6));
+    this._drums(dt, this.loopFlow);
 
     // -- 復水器・タービンへ行った蒸気 (定格比)
     var turbSteam = sim.steamUseFrac || 0, dumpS = sim.dumpFrac || 0;
@@ -795,6 +804,7 @@
       money: Object.assign({}, this.money), broken: Object.assign({}, this.broken),
       reports: this.reports.map(function (r) { return Object.assign({ name: eqName(r.eq) }, r); }),
       burnPcm: this.burnPcm || 0, spd: Object.assign({}, this.spd || {}),
+      loopFlow: (this.loopFlow || [0, 0]).slice(),   // ループごとの流量(定格の 1 台分が単位)
       // 分離器 4 基の、平均からのずれ(水位 [水位の単位]・圧力 [MPa])と、ループごとの発熱の割合(_drums)
       drums: this.dr ? { lv: this.dr.lv.slice(), dp: this.dr.dp.slice(), q: this.dr.q.slice(), loop: this.dr.loop.slice() } : { lv: [0, 0, 0, 0], dp: [0, 0, 0, 0], q: [0.5, 0.5], loop: [0, 0] }
     };

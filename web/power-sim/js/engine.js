@@ -248,6 +248,8 @@
     // 弁の開度で流れが絞られたポンプは 1 台に満たない分として数える(rbmk-bop.js の弁の動き)。台数の表示・記録は丸めて出す
     this.pumpsCommanded = clamp(count, 0, this.def.pumpsTotal);
   };
+  // 主循環の流量を「定格の 1 台分」を単位にした数で与える(台数と流量が比例しない分。null で台数のまま)
+  Simulator.prototype.setPumpFlowEquiv = function (v) { this.pumpFlowEquiv = v == null ? null : clamp(v, 0, this.def.pumpsTotal * 1.5); };
   Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); };
   Simulator.prototype.setGridDemandMW = function (mw) { this.gridDemandMW = Math.max(0, mw); };
   Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
@@ -406,7 +408,9 @@
     this.rodXeff = clamp(this.rodXeff, 0, 1);
 
     // ポンプ: 指令台数へ向けて回転数が一次遅れで変化 (停止時はコーストダウン)
-    var pumpTarget = Math.max(0, this.pumpsCommanded - this.faultState.pumpsTripped) / d.pumpsRatedRunning;
+    // 流量で数えた台数(rbmk-bop.js がポンプの特性と配管の抵抗から出す。無ければ台数のまま)
+    var pumpBase = this.pumpFlowEquiv != null ? this.pumpFlowEquiv : this.pumpsCommanded;
+    var pumpTarget = Math.max(0, pumpBase - this.faultState.pumpsTripped) / d.pumpsRatedRunning;
     pumpTarget *= (1 - this.faultState.pumpDegradation);
     var tauPump = pumpTarget < this.pumpSpeedFrac ? 9 : 5; // 停止側はフライホイールによるコーストダウン
     this.pumpSpeedFrac += (pumpTarget - this.pumpSpeedFrac) * (1 - Math.exp(-dt / tauPump));

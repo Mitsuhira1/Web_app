@@ -244,8 +244,12 @@
     function cvv(id, pos) { var c = bs.cvMove; return { pos: pos, go: c && c.id === id ? (c.dir > 0 ? (pos < 1 ? 1 : null) : (pos > 0 ? 0 : null)) : null }; }
     // 主循環
     var eff = Math.max(bs.mcpEff || 0, 1e-3), l1 = 0, l2 = 0, pumps = ui.pumps || [];
+    // 1 台の流量 = 全体の流量 × そのループの割合(ポンプの特性で決まる: rbmk-bop.js の loopFlow)÷ ループの台数
+    var LF = bs.loopFlow || [1, 1], lfT = Math.max(LF[0] + LF[1], 1e-3), le = [0, 0];
+    bs.mcp.forEach(function (q, k) { if (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) le[k >> 2] += vf(q); });
+    function pumpQ(k, v) { var L = k >> 2; return le[L] > 0 ? s.flowFrac * 48000 * (LF[L] / lfT) * v / le[L] : 0; }
     bs.mcp.forEach(function (q, k) {
-      var f = (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) ? s.flowFrac * 48000 * vf(q) / eff : 0, sh = fl(f, 0.006, "mf" + k);
+      var f = (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) ? pumpQ(k, vf(q)) : 0, sh = fl(f, 0.006, "mf" + k);
       if (k < 4) l1 += sh; else l2 += sh;
       D["mf" + k] = f0(cl(sh, 0, 9999)); Mm["mf" + k] = sh / 10000; V["sv" + k] = mv(q, "in"); V["dv" + k] = mv(q, "out"); S["mcp" + k] = lamp("mcp" + (k + 1), q.run);
     });
