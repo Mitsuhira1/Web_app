@@ -129,6 +129,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
+<link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/azcover.css">
 </head>
 <body class="sim-page ppstd">
@@ -235,11 +236,14 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
    <div class="phead"><span class="t">指示</span><span class="tagno">21-01</span></div>
    <div id="strips"></div>
   </div>
-  <div class="panel">
-   <div class="phead" id="recHead"><span class="t">記録計</span><span class="tagno">42-11</span>
-    <span style="margin-left:auto;font-size:10px;color:#c22e1f">■ 熱出力</span>
-    <span style="font-size:10px;color:#2456a8">■ 一次圧力</span></div>
-   <canvas id="rec" width="440" height="124"></canvas>
+  <!-- 記録計と調節計(実物の盤と同じく、縦の盤面に並べる。js/mastation.js) -->
+  <div style="display:flex;gap:6px;align-items:stretch">
+  <div class="panel" style="flex:1;min-width:0;display:flex;flex-direction:column">
+   <div class="phead" id="recHead"><span class="t">記録計</span><span class="tagno">42-11</span></div>
+   <canvas id="rec" width="440" height="124" style="flex:1 1 0;min-height:0"></canvas>
+   <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 熱出力</span><span style="color:#2456a8">■ 一次圧力</span></div>
+  </div>
+  <div class="panel ma-bank"><div class="ma" data-ma="fw"></div><div class="ma" data-ma="gov"></div></div>
   </div>
  </div>
  <!-- RIGHT : OPS -->
@@ -281,14 +285,8 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水</span><span class="tagno">37-01</span>
-    <span style="margin-left:auto" class="lbl">流量指令</span><span class="dwin num" id="wFw">100<small>%</small></span></div>
+</div>
    <div id="fwOps"></div>
-   <div class="row" style="margin-top:3px">
-    <button id="fwAuto" class="on" style="flex:1">給水弁 自動</button>
-    <button id="fwMan" style="flex:1">手動</button>
-    <button id="fwMinus" style="flex:.5" disabled>−</button>
-    <button id="fwPlus" style="flex:.5" disabled>＋</button>
-   </div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span>
@@ -298,12 +296,6 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
     <button id="tgOn" class="grn" disabled>起動</button><button id="tgOff">停止</button></div>
    <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span>
     <button id="cbOn" class="grn" disabled>入</button><button id="cbOff" disabled>切</button></div>
-   </div>
-   <div class="row" style="margin-bottom:3px">
-    <span class="lbl" style="width:52px">ガバナ弁</span>
-    <button id="govMinus" style="flex:1">−</button>
-    <div class="dwin num" style="flex:1" id="wGov">100<small>%</small></div>
-    <button id="govPlus" style="flex:1">＋</button>
    </div>
    <div class="oppair">
    <div class="oprow"><span class="nm">主蒸気弁</span><span class="lamp" id="msvLamp"></span>
@@ -445,6 +437,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <script src="../js/plants/engine-pwr.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
+<script src="../js/mastation.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/sound.js"></script>
@@ -583,14 +576,15 @@ for(let i=0;i<4;i++){
 bindToggle("cvBor",()=>sim.setBoronMode("borate",10));
 bindToggle("cvDil",()=>sim.setBoronMode("dilute",10));
 bindToggle("cvOff",()=>sim.setBoronMode("none"));
-bindToggle("fwAuto",()=>{feedAuto=true;sim.setFeedAuto(true);});
-bindToggle("fwMan",()=>{feedAuto=false;sim.setFeedAuto(false);});
-bindToggle("fwMinus",()=>{const st=sim.getState();if(!st.feedAuto)sim.setFeedFlow(Math.round(clamp(st.feedFlowFrac-0.05,0,1.3)*100)/100);});
-bindToggle("fwPlus",()=>{const st=sim.getState();if(!st.feedAuto)sim.setFeedFlow(Math.round(clamp(st.feedFlowFrac+0.05,0,1.3)*100)/100);});
+/* 給水弁・ガバナ弁の調節計(js/mastation.js)。給水弁の開度は給水流量の 1.3 倍で全開(定格で約 77%) */
+PPSMA.sim(()=>sim);
+PPSMA.add({id:"fw",name:"給水弁",tag:"FCV-37",grp:"T",auto:true,stroke:15,ramp:40,
+ get:s=>s.feedFlowFrac/1.3,set:(s,v)=>s.setFeedFlow(v*1.3),isAuto:s=>s.feedAuto,setAuto:(s,on)=>{feedAuto=on;s.setFeedAuto(on);}});
+PPSMA.add({id:"gov",name:"ガバナ弁",tag:"TCV-51",grp:"T",stroke:8,ramp:50,
+ tripClose:0.5,
+ get:s=>s.turbineValve,set:(s,v)=>s.setTurbineValve(v),blocked:s=>s.turbineTripped});
 bindToggle("tgOn",()=>sim.resetTurbine());
 bindToggle("tgOff",()=>sim.tripTurbine());
-bindToggle("govPlus",()=>{const v=sim.getState().turbineValve;sim.setTurbineValve(Math.round(clamp(v+0.05,0,1)*100)/100);});
-bindToggle("govMinus",()=>{const v=sim.getState().turbineValve;sim.setTurbineValve(Math.round(clamp(v-0.05,0,1)*100)/100);});
 const tripCover=PPCover($("tripGuard"),()=>{coverOpen=!coverOpen;render(sim.getState());});
 bindToggle("tripBtn",()=>sim.az5());
 bindToggle("tripReset",()=>{sim.resetAZ();acked=true;buzzerSilenced=true;});
@@ -652,6 +646,9 @@ document.querySelectorAll(".icbtn").forEach(b=>b.addEventListener("click",()=>re
 
 /* ---------- recorder ---------- */
 const rec=$("rec"),rx=rec.getContext("2d");
+// 記録計の幅は調節計と並べた残り。描く点の数を見た目の幅にそろえる(横に伸び縮みさせない)
+function fitRec(){const w=Math.round(rec.clientWidth),h=Math.round(rec.clientHeight);if(w>100&&rec.width!==w)rec.width=w;if(h>40&&rec.height!==h)rec.height=h;}
+addEventListener("load",fitRec);addEventListener("resize",fitRec);
 function drawRec(){
  const W=rec.width,H=rec.height;
  rx.fillStyle="#ddd6bd";rx.fillRect(0,0,W,H);
@@ -696,7 +693,6 @@ function frame(now){
 
 function render(st){
  const steps=Math.round((1-st.rodInsertion)*228);
- const govPct=Math.round(st.turbineValve*100);
  const steamTph=st.steamFlowFrac*STEAM_RATED_TPH;
  const feedTph=st.feedFlowFrac*STEAM_RATED_TPH;
  const pzrPct=st.pressurizerLevelFrac*100;
@@ -716,8 +712,6 @@ function render(st){
  setText($("wXe"),st.xenon.toFixed(2));
  setText($("wB"),fmt(st.boronPpm));
  setHtml($("wSteps"),fmt(steps)+"<small>step</small>");
- setHtml($("wGov"),govPct+"<small>%</small>");
- setHtml($("wFw"),Math.round(st.feedFlowFrac*100)+"<small>%</small>");
 
  /* alarms & state lamp */
  const testOn=performance.now()<testUntil;
@@ -782,13 +776,9 @@ function render(st){
  tog($("cvDil"),st.boronMode==="dilute");
  tog($("cvOff"),st.boronMode==="none");
  feedAuto=st.feedAuto!==undefined?st.feedAuto:feedAuto;
- tog($("fwAuto"),feedAuto);
- tog($("fwMan"),!feedAuto);
- $("fwMinus").disabled=$("fwPlus").disabled=feedAuto;
  $("rodOut").disabled=$("rodIn").disabled=st.scramActive;
  $("tgOn").disabled=!(st.turbineTripped&&!st.scramActive);
  $("tgOff").disabled=st.turbineTripped;
- $("govPlus").disabled=$("govMinus").disabled=st.turbineTripped;
  $("tripBtn").disabled=!coverOpen||st.scramActive; tripCover.set(coverOpen);
  $("tripReset").disabled=!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3);
 
@@ -880,7 +870,7 @@ const I18N={"マルチ":"MULTI","データ":"DATA",
 "引抜":"OUT","挿入":"IN","化学体積制御 CVCS":"CVCS","濃縮":"BORATION","希釈":"DILUTION","停止":"STOP",
 "充填ポンプ":"CHARGING PUMP","抽出弁":"LETDOWN VLV","起動":"START","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF",
 "加圧器":"PRESSURIZER","ヒータ":"HEATER","スプレイ弁":"SPRAY VLV","スプレイ":"SPRAY","給水":"FEEDWATER","給水弁 自動":"FW AUTO",
-"タービン発電機":"TURBINE GENERATOR","遮断器":"BREAKER","ガバナ弁":"GOV VLV","主蒸気弁":"MAIN STEAM VLV","バイパス弁":"BYPASS VLV",
+"タービン発電機":"TURBINE GENERATOR","遮断器":"BREAKER","ガバナ弁":"GOV VLV","給水弁":"FW VLV","主蒸気弁":"MAIN STEAM VLV","バイパス弁":"BYPASS VLV",
 "原子炉 RV-1":"REACTOR RV-1","加圧器 PZR-1":"PRESSURIZER PZR-1","制御棒駆動装置 CRDM":"CRDM","ホウ酸タンク":"BORIC ACID TANK",
 "体積制御タンク":"VOL CTRL TANK","充填ポンプ CHP-1":"CHARGING PUMP CHP-1","余熱除去クーラ":"RHR COOLER",
 "安全注入ポンプ SIP-1":"SI PUMP SIP-1","蓄圧タンク ACC-1/2":"ACCUMULATOR ACC-1/2","燃料取替用水タンク":"RWST",

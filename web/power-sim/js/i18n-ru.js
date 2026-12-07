@@ -24,7 +24,7 @@
     "INITIAL CONDITION": "НАЧ. СОСТОЯНИЕ", "INITIAL COND": "НАЧ. СОСТ.", "INIT COND": "НАЧ. СОСТ.", "INITIAL STATE": "НАЧ. СОСТ.",
     "SIM RATE": "СКОРОСТЬ", "SIM SPEED": "СКОРОСТЬ", "LANGUAGE": "ЯЗЫК", "MENU": "МЕНЮ", "MANUAL": "РУЧН.",
     "CIRC WATER": "ЦИРК. ВОДА", "CIRC FLOW": "РАСХОД КМПЦ", "FEED PUMPS": "ПЭН", "FEED PUMP": "ПЭН", "CONDENSATE PUMPS": "КОНД. НАСОСЫ", "CONDENSATE PUMP": "КОНД. НАСОС",
-    "FEED REG V": "РПК", "FEED CTRL VLV": "РПК", "FEED CONTROL": "РЕГ. ПИТАНИЯ", "FEED CTRL": "РЕГ. ПИТ.", "FEED VALVE": "ПИТ. КЛАПАН", "FEED VLV": "ПИТ. КЛАП.",
+    "FEED REG V": "РПК", "FEED CTRL VLV": "РПК", "FEED CONTROL": "РЕГ. ПИТАНИЯ", "FEED CTRL": "РЕГ. ПИТ.", "FEED VALVE": "ПИТ. КЛАПАН", "FEED VLV": "ПИТ. КЛАП.", "FW VLV": "РПК", "GOV VLV": "РК ТУРБ.",
     "TURBINE TRIP": "ОТКЛ. ТУРБИНЫ", "TG TRIP": "ОТКЛ. ТГ", "TG STOP": "ОТКЛ. ТГ", "TG RESET": "ВЗВОД ТГ", "GT TRIP": "ОТКЛ. ГТ",
     "AZ RESET": "СБРОС АЗ", "AZ-5 ACTUATE": "АЗ-5 СРАБ.", "AZ-5 PROTECTION": "ЗАЩИТА АЗ-5", "AUTO SCRAM": "АВТ. АЗ",
     "SHUTDOWN COOLING": "РАСХОЛАЖИВАНИЕ", "WON'T": "НЕ", "IN MACHINE": "В РЗМ",

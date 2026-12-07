@@ -124,6 +124,8 @@
   function groupOf(el) {
     if (el.hasAttribute("data-ic") || isRateBtn(el)) return "C";
     if (el.id && C.ids[el.id]) return C.ids[el.id];
+    var gEl = el.closest("[data-mp-grp]"), g = gEl && gEl.getAttribute("data-mp-grp");   // 調節計など、見出しの下に無い物は印で決める
+    if (g && /^[RTAXC]$/.test(g)) return g;
     var h = headOf(el);
     if (C.A.test(h)) return "A";
     if (C.R.test(h)) return "R";
