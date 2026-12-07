@@ -123,9 +123,9 @@
     return clamp(x / denom, 0, 0.98);
   }
 
-  // ================================================================ プラント定義 (BWR-5/6, 1100MWe級)
+  // ================================================================ プラント定義 (BWR-5, 1100MWe級)
   var PLANT = {
-    id: 'bwr1100', name: 'BWR-5/6 (1100MWe級)',
+    id: 'bwr1100', name: 'BWR-5 (1100MWe級)',
     ratedThermalMW: 3293, ratedElectricMW: 1098,
     beta: BETA_TOTAL, generationTime: 0.000045, // 中性子世代時間 Λ [s] (軽水炉の代表値 4〜5e-5)
     ratedPressureMPa: 7.07,

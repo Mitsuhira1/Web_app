@@ -169,3 +169,36 @@ body.ppstd :is(#viewMain,#desk,#pps-id) .tag.y{background:#d9a91f;color:#141614;
 body.ppstd :is(#viewMain,#desk,#pps-id) :is(.tag,.slab){font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-synthesis:none}
 /* 記録計の「データ」ボタン(js/viewport.js が作る): 日英で大きさを変えない */
 body.ppstd :is(.pps-scope,#pps-id) .rec-data-btn{width:50px;min-width:0 !important;margin-left:6px}
+
+/* ---------- 警報窓(アナンシエータ)・状態の表示窓: 1号機と同じ(2026-12-07 ユーザーの指示「警告灯とかも、他の号機を RBMK1000 に合わせて」) ----------
+ * 1号機の #tilesC と同じ: 黒い桟で区切った乳白の板(各号機は字が長いので 4 列 × 3 段・1 枚 92×38)。消えている時は灰色の板に彫った字、出た時は中から光る。
+ * 重い警報(トリップ・スクラムなど、各号機が赤にしている物)は赤、ほかは橙。確認するまでは速く点滅。字は空白で 2 行に分ける。
+ * 各号機の作り(PWR・汽力 #alarms、BWR・GTCC #annunGrid、水力 #almGrid)と点け方(class)はそのまま。見た目だけをここで合わせる。 */
+body.ppstd :is(#alarms,#annunGrid,#almGrid){display:grid !important;grid-template-columns:repeat(4,minmax(0,92px)) !important;grid-auto-rows:38px !important;gap:2px !important;
+  justify-content:center;align-content:start;flex:none !important;width:max-content;max-width:100%;margin:2px auto 0;box-sizing:border-box;
+  background:#0c0d0c;padding:3px;border:1px solid #000;border-radius:1px;box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.12)}
+body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.atile,.alm){display:flex !important;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;
+  height:auto !important;min-width:0;padding:0 2px !important;margin:0 !important;overflow:hidden;white-space:normal !important;
+  word-spacing:100px;line-height:14px !important;font-size:11.5px !important;font-weight:400 !important;letter-spacing:.03em !important;
+  background:#a2a39b !important;color:#2b2d2b !important;border:0 !important;border-radius:0 !important;outline:0 !important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 9px rgba(0,0,0,.32) !important;text-shadow:0 1px 0 rgba(255,255,255,.32);
+  font-family:var(--plate-font,inherit);animation:none}
+html[lang="en"] body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.atile,.alm){word-spacing:normal;font-size:10px !important;line-height:12px !important;letter-spacing:0 !important}
+/* 出た(橙) */
+body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.y,.caution,.warn,.on-amber,.act){background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%) !important;color:#111 !important;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,55,0,.30) !important}
+/* 出た(赤: 重い警報) */
+body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.r,.trip,.on-red){background:radial-gradient(130% 170% at 50% 45%,#ff9580 55%,#ec5c45 100%) !important;color:#111 !important;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,25,0,.30) !important}
+/* 確認するまで速く点滅(消えた時は灰色の板) */
+body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.y,.caution,.warn,.on-amber,.act,.r,.trip,.on-red).blink{animation:ppsAnn .6s steps(1,end) infinite !important}
+@keyframes ppsAnn{50%{background:#a2a39b;color:#2b2d2b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 9px rgba(0,0,0,.32)}}
+@media (prefers-reduced-motion:reduce){body.ppstd :is(#alarms,#annunGrid,#almGrid)>.blink{animation-duration:1.6s !important}}
+
+/* 状態の表示窓(GTCC の起動シーケンス .stile、汽力の起動の段階 .stw): 1号機の「運転」の窓と同じ。黒い縁の中の乳白の板が、点く・消える・点滅 */
+body.ppstd :is(.stile,.stw){--lens:#a2a39b;--lit:#fbf5de;position:relative;isolation:isolate;box-sizing:border-box;
+  background:#0c0d0c !important;border:1px solid #000 !important;border-radius:0 !important;color:#2b2d2b !important;font-weight:400 !important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14) !important;text-shadow:0 1px 0 rgba(255,255,255,.3);animation:none !important}
+body.ppstd :is(.stile,.stw)::before{content:"";position:absolute;inset:2px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+body.ppstd :is(.stile,.stw).on-red{--lit:#ff8a70}
+body.ppstd :is(.stile,.stw):is(.on,.on-red){color:#111312 !important;text-shadow:none}
+body.ppstd :is(.stile,.stw):is(.on,.on-red)::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
+body.ppstd :is(.stile,.stw):is(.on,.on-red).blink::before{animation:statBlink 1.6s steps(1,end) infinite}

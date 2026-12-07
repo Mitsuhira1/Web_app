@@ -107,7 +107,7 @@
 
   // ---------------------------------------------------------- プラント定義
   var DEF = {
-    id: 'pwr4loop', name: 'PWR (4ループ, 1000MWe級)',
+    id: 'pwr4loop', name: 'PWR 412型 (4ループ, 1150MWe級)',
     ratedThermalMW: 3411, ratedElectricMW: 1150, // Westinghouse型4ループ代表値 (SPEC §3)
     etaRated: 1150 / 3411,
     beta: BETA_TOTAL, generationTime: LAMBDA_PROMPT,

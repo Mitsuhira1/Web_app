@@ -36,7 +36,7 @@
     {
       unitNo: 2,
       id: 'pwr', url: 'pwr/', tag: 'NUC-02', cat: 'nuc',
-      nameJa: 'PWR 4ループ', nameEn: 'PWR 4-Loop',
+      nameJa: 'PWR 412型', nameEn: 'PWR Model 412',
       subJa: '加圧水型原子炉 1150MWe級', subEn: 'Pressurized Water Reactor 1150MWe',
       ratedNum: '1150', ratedUnit: 'MWe',
       metrics: [
@@ -56,7 +56,7 @@
     {
       unitNo: 3,
       id: 'bwr', url: 'bwr/', tag: 'NUC-03', cat: 'nuc',
-      nameJa: 'BWR-5/6', nameEn: 'BWR-5/6',
+      nameJa: 'BWR-5', nameEn: 'BWR-5',
       subJa: '沸騰水型原子炉 1100MWe級', subEn: 'Boiling Water Reactor 1100MWe',
       ratedNum: '1098', ratedUnit: 'MWe',
       metrics: [
@@ -77,8 +77,8 @@
     {
       unitNo: 4,
       id: 'steam', url: 'steam/', tag: 'THM-01', cat: 'thm',
-      nameJa: '汽力火力 600MW', nameEn: 'Steam Thermal 600MW',
-      subJa: 'ドラム型ボイラ＋再熱蒸気タービン', subEn: 'Drum Boiler & Reheat Steam Turbine',
+      nameJa: 'N600-16.7/538/538', nameEn: 'N600-16.7/538/538',
+      subJa: '汽力 600MW ドラム型ボイラ＋再熱', subEn: 'Steam 600MW Drum Boiler & Reheat',
       ratedNum: '600', ratedUnit: 'MW',
       metrics: [
         { kJa: '主蒸気圧', kEn: 'MS PRESS', v: '17.2', u: 'MPa', uEn: 'MPa' },
@@ -118,8 +118,8 @@
     {
       unitNo: 6,
       id: 'hydro', url: 'hydro/', tag: 'HYD-01', cat: 'hyd',
-      nameJa: '揚水式水力 1932MW', nameEn: 'Pumped Hydro 1932MW',
-      subJa: 'フランシス形ポンプ水車 6台 (奥多々良木級)', subEn: '6-Unit Francis Pump-Turbine',
+      nameJa: '奥多々良木型 1932MW', nameEn: 'Okutataragi Type 1932MW',
+      subJa: '揚水式 フランシス形ポンプ水車 6台', subEn: 'Pumped Storage 6-Unit Francis P-T',
       ratedNum: '1932', ratedUnit: 'MW',
       metrics: [
         { kJa: '総落差', kEn: 'GROSS HEAD', v: '387.5', u: 'm', uEn: 'm' },

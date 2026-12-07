@@ -154,8 +154,8 @@
       url: 'pwr/',
       catJa: '原子力発電',
       catEn: 'NUCLEAR',
-      shortJa: 'PWR 4ループ',
-      shortEn: 'PWR 4-Loop',
+      shortJa: 'PWR 412型',
+      shortEn: 'PWR Model 412',
       subJa: '加圧水型原子炉 1150MWe級',
       subEn: 'Pressurized Water Reactor (1150 MWe)',
       ja: {
@@ -262,8 +262,8 @@
       url: 'bwr/',
       catJa: '原子力発電',
       catEn: 'NUCLEAR',
-      shortJa: 'BWR-5/6',
-      shortEn: 'BWR-5/6',
+      shortJa: 'BWR-5',
+      shortEn: 'BWR-5',
       subJa: '沸騰水型原子炉 1100MWe級',
       subEn: 'Boiling Water Reactor (1100 MWe)',
       ja: {
@@ -368,8 +368,8 @@
       url: 'steam/',
       catJa: '火力発電',
       catEn: 'THERMAL',
-      shortJa: '汽力火力 600MW',
-      shortEn: 'Steam Thermal 600MW',
+      shortJa: 'N600-16.7/538/538',
+      shortEn: 'N600-16.7/538/538',
       subJa: 'ドラム型ボイラ＋再熱蒸気タービン',
       subEn: 'Drum Boiler & Reheat Steam Turbine (600 MW)',
       ja: {
@@ -578,8 +578,8 @@
       url: 'hydro/',
       catJa: '水力・揚水発電',
       catEn: 'HYDRO / PUMPED',
-      shortJa: '揚水式水力 1932MW',
-      shortEn: 'Pumped Hydro 1932MW',
+      shortJa: '奥多々良木型 1932MW',
+      shortEn: 'Okutataragi Type 1932MW',
       subJa: '立軸フランシス形ポンプ水車 6台（奥多々良木級）',
       subEn: '6-Unit Vertical Francis Pump-Turbine (1932 MW)',
       ja: {

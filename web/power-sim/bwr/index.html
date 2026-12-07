@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3号機 BWR-5/6</title>
+<title>3号機 BWR-5</title>
 <meta name="theme-color" content="#313d36">
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -59,8 +59,8 @@
   .btnrow{display:flex;gap:6px}
   .btnrow .pbtn{flex:1}
   /* topbar */
-  #topbar{display:flex;align-items:center;gap:8px;padding:6px 10px}
-  .tabbtn{font-family:inherit;font-size:13.5px;font-weight:700;padding:6px 22px;cursor:pointer;
+  #topbar{display:flex;align-items:center;gap:6px;padding:6px 10px}
+  .tabbtn{font-family:inherit;font-size:13.5px;font-weight:700;padding:6px 12px;cursor:pointer;
     border:1px solid #2c2f31;border-radius:2px;color:#26241c;background:linear-gradient(180deg,#b9b4a0,#a09a83)}
   .tabbtn.sel{background:linear-gradient(180deg,#e9e4cd,#d8d2b4);outline:2px solid #26282a;outline-offset:-4px}
   /* main layout */
@@ -214,11 +214,11 @@
     <span class="tag dark" style="font-size:13px;padding:4px 10px">БЩУ-BWR</span>
     <span class="tag" style="font-size:12px;padding:4px 9px">BWR-5</span>
     <span class="tag y">61-01</span><span class="tag">61-02</span><span class="tag g">61-03</span>
-    <div style="display:flex;gap:6px;margin-left:14px">
+    <div style="display:flex;gap:6px;margin-left:8px">
       <button class="tabbtn sel" id="tabMain">主操作盤</button>
       <button class="tabbtn" id="tabDiag">系統図</button>
     </div>
-    <div style="margin-left:auto;display:flex;align-items:center;gap:7px">
+    <div style="margin-left:auto;display:flex;align-items:center;gap:5px">
       <span class="tag">指令</span>
       <div class="win cream num" id="demandWin">1,098 <small>MWe</small></div>
       <span class="tag">時刻</span>
@@ -479,6 +479,7 @@
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-bwr.js"></script>
+<script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script>
 "use strict";
@@ -579,7 +580,7 @@ function eqRow(tag, lampId, startId, stopId, startLab, stopLab, extra, startDis,
 }
 $("recircRows").innerHTML = [0, 1].map(i => `
   ${eqRow("RCP-" + (i ? "B" : "A"), "rcLamp" + i, "rcStart" + i, "rcStop" + i, "起動", "停止",
-    `<div class="win num" id="rcSpd${i}">100 <small>%</small></div>
+    `<div class="win num" id="rcSpd${i}" style="width:auto;flex:1 1 0;min-width:0">100 <small>%</small></div>
      <button class="pbtn" id="rcSpdDn${i}" style="width:34px;flex:none">－</button>
      <button class="pbtn" id="rcSpdUp${i}" style="width:34px;flex:none">＋</button>`)}
   <div class="eqrow"><span class="tag etag">FCV-${i ? "B" : "A"}</span><span style="font-size:11px;font-weight:700;width:66px;white-space:nowrap">流量制御弁</span>
@@ -1034,7 +1035,7 @@ requestAnimationFrame(loop);
 const I18N={"運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格運転中":"RATED","低出力 (25%)":"LOW PWR 25%","高温ゼロ出力":"HOT ZERO","冷態停止 (完全停止)":"COLD SHUTDOWN","冷態停止":"COLD SHUTDOWN",
-"3号機 BWR-5/6":"UNIT 3 BWR-5/6","3号機 BWR-5":"UNIT 3 BWR-5","BWR-5 制御盤":"BWR-5 CONTROL PANEL",
+"3号機 BWR-5":"UNIT 3 BWR-5","BWR-5 制御盤":"BWR-5 CONTROL PANEL",
 "主操作盤":"MAIN CONTROL","系統図":"SYSTEM DIAGRAM","指令":"DEMAND","時刻":"TIME",
 "運転中":"RUNNING","定格運転":"RATED POWER","待機中":"STANDBY","スクラム":"SCRAM","炉心損傷":"CORE DAMAGE",
 "炉心図":"CORE MAP","熱出力":"THERMAL OUTPUT","電気出力":"ELEC OUTPUT","APRM出力":"APRM OUTPUT","周期 T":"PERIOD T","ボイド":"VOID",

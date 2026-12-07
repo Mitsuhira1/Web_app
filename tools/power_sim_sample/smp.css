@@ -194,7 +194,7 @@ body.convB #pvMimic .vt.is-c .lc,body.convB #pvMimic .vt.is-m .lc{fill:#ff5236}
 .w7-doc [class*="badge"],.w7-doc [class*="chip"],.w7-doc [class*="pill"]{border:1px solid #b9c4cf !important;padding:0 6px}
 
 /* 案 1 の b: 警報窓 / c: 赤・緑の丸いランプ・横長の指示計 */
-#view-pipe .pv-ann{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#view-pipe .pv-ann{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#0c0d0c;padding:3px;border:1px solid #000;border-radius:1px;box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.12)}
 #view-pipe .pv-ann .tile{height:38px;font-size:11px;line-height:13px}
 #view-pipe.vb .pv-dl svg{width:104px;height:104px}#view-pipe.vb .pv-dl .dig{width:108px}
 #pvMimic .pv-lp{position:absolute;display:flex;gap:4px}

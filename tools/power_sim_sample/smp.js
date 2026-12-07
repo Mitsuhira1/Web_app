@@ -217,18 +217,31 @@ function paint(id){
 window.SMP_trip=function(n){TRIP[n]=!TRIP[n]};var TRIP={};
 function fmt(v){return Math.round(v).toLocaleString("en-US")}
 function setv(k,s){$$('[data-pv="'+k+'"]').forEach(function(e){if(e.textContent!==s)e.textContent=s})}
+/* 揺らぎ(js/fluct.js と同じ考え): ポンプ・ドラムごとに別の揺れ。模擬時間で進む */
+var NZ={}, lastT=null, QF={};
+function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function nz(k,sd,tau,dt){var x=NZ[k]||0;if(dt>0){var a=Math.exp(-dt/tau);x=x*a+Math.sqrt(1-a*a)*gauss()}NZ[k]=x;return x*sd}
 function upd(){
   var sn=window.PPSHooks&&PPSHooks.getSnapshot(); if(!sn)return; var s=sn.state, pumps=sn.ui.pumps||[];
+  var dt=lastT==null?0:Math.max(0,Math.min(60,s.t-lastT)); lastT=s.t;
   var fr=s.flowFrac||0, run=pumps.filter(Boolean).length||6;
   var each=fr*37500/run, loopQ=[0,0];
   for(var n=1;n<=8;n++){
     var on=n!==4&&n!==8&&!TRIP[n];            // 見本: 各ループ 3 台運転・1 台予備(実機と同じ)
-    var q=on?each*(1+((n*37)%7-3)*.004):0; loopQ[n<=4?0:1]+=q;
-    setv("q"+n,fmt(q)); var st=$('[data-pvs="m'+n+'"]'); if(st)st.classList.toggle("on",on); var pg=$('.pmp[data-pn="'+n+'"]'); if(pg)pg.classList.toggle("run",on);
-    var sm=$('[data-pvm="q'+n+'"]'); if(sm)sm.style.left=Math.min(100,q/8000*100).toFixed(1)+"%";
+    // ポンプの流量: 止めると惰性で下がり(τ 8 秒)、起こすと数秒で上がる(τ 3 秒)。乱流の揺らぎ 0.5 %
+    var tg=on?each*(1+((n*37)%7-3)*.004):0, q0=QF[n]==null?tg:QF[n], tau=tg<q0?8:3;
+    var q=QF[n]=tg+(q0-tg)*Math.exp(-dt/tau); var qm=Math.max(0,q*(1+nz("q"+n,.005,1,dt)+nz("Q"+n,.003,15,dt)));
+    loopQ[n<=4?0:1]+=qm;
+    setv("q"+n,fmt(qm)); var st=$('[data-pvs="m'+n+'"]'); if(st)st.classList.toggle("on",on); var pg=$('.pmp[data-pn="'+n+'"]'); if(pg)pg.classList.toggle("run",on);
+    var sm=$('[data-pvm="q'+n+'"]'); if(sm)sm.style.left=Math.min(100,qm/8000*100).toFixed(1)+"%";
   }
-  var steam=(s.thermalMW||0)/3200*5800, feed=steam*(s.feedFlowFrac!=null?1:1);
-  for(var d=1;d<=4;d++){setv("p"+d,(s.drumPressureMPa||0).toFixed(2));setv("l"+d,String(Math.round((s.drumLevelIndicated||0)*1000+(d-2.5)*6)));setv("f"+d,fmt(feed/4*(1+(d-2.5)*.006)));var fm=$('[data-pvm="f'+d+'"]');if(fm)fm.style.left=Math.min(100,feed/4*(1+(d-2.5)*.006)/8000*100).toFixed(1)+"%"}
+  var steam=(s.thermalMW||0)/3200*5800, feed=steam;
+  for(var d=1;d<=4;d++){
+    var fd=feed/4*(1+(d-2.5)*.006)*(1+nz("f"+d,.006,1,dt)+nz("F"+d,.004,10,dt));
+    setv("p"+d,((s.drumPressureMPa||0)+nz("p"+d,.003,1.5,dt)).toFixed(2));
+    setv("l"+d,String(Math.round((s.drumLevelIndicated||0)*100+(d-2.5)*6+nz("l"+d,4,1,dt)+nz("L"+d,5,8,dt))));
+    setv("f"+d,fmt(fd));var fm=$('[data-pvm="f'+d+'"]');if(fm)fm.style.left=Math.min(100,fd/8000*100).toFixed(1)+"%";
+  }
   setv("nmw",fmt(s.thermalMW||0));
   setv("dl",fmt(loopQ[0]));setv("dr",fmt(loopQ[1]));setv("df",fmt(feed));setv("ds",fmt(steam));
   PPDial.set("pvD_dl",loopQ[0]);PPDial.set("pvD_dr",loopQ[1]);PPDial.set("pvD_df",feed);PPDial.set("pvD_ds",steam);

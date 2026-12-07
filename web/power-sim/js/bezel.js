@@ -10,7 +10,7 @@ function one(w){
   if(!w.classList.contains("bz"))w.classList.add("bz");
   var u=w.querySelector(":scope>small,:scope>.unit"), r=3;
   // 単位の字の大きさ・ずれは窓の変数(--bz-uf / --bz-ux)で付ける(値が変わるたびに単位の要素が作り直される窓があるため)
-  w.classList.remove("bz-fit"); ["--bz-ux","--bz-dx","--bz-dy"].forEach(function(k){w.style.setProperty(k,"0px")});   // 外してから測る
+  w.classList.remove("bz-fit"); ["--bz-ux","--bz-dx","--bz-dy"].forEach(function(k){w.style.setProperty(k,"0px")}); w.style.removeProperty("--bz-s");   // 外してから測る
   var q=w.getBoundingClientRect(), k=w.offsetWidth?q.width/w.offsetWidth:1;   // 画面の拡大・縮小(viewport.js)を戻して CSS の px にする
   var px=function(v){return Math.round(v/k*2)/2};
   if(u){ // 右の面 = 単位の左 1px から窓の右端まで(単位はこの面に印刷する。値が「---」の時も同じ幅で、動かない)
@@ -20,6 +20,13 @@ function one(w){
   var sl=1e9, sr=-1e9, st=1e9, sb=-1e9;
   w.querySelectorAll("svg.seg7").forEach(function(s){var b=s.getBoundingClientRect();if(b.width){sl=Math.min(sl,b.left);sr=Math.max(sr,b.right);st=Math.min(st,b.top);sb=Math.max(sb,b.bottom)}});
   if(sr>-1e9){
+    // 窓が狭くて(盤の横幅が狭い画面など)数字が左右 3.5px ずつあけて入らない時は、数字をさらに小さくする(0.6 倍まで)
+    var room=(q.right-q.left)/k-r-3-2*G, wd=(sr-sl)/k;
+    if(wd>room&&wd>0){
+      w.style.setProperty("--bz-s",Math.max(.6,Math.floor(.85*room/wd*100)/100));
+      sl=1e9;st=1e9;sb=-1e9;   // 測り直す
+      w.querySelectorAll("svg.seg7").forEach(function(s){var b=s.getBoundingClientRect();if(b.width){sl=Math.min(sl,b.left);st=Math.min(st,b.top);sb=Math.max(sb,b.bottom)}});
+    }
     // ガラス(枠の内側)の右の縁に近すぎる時: 左があいていれば数字を左へずらし(見た目だけ)、足りない分は右の面を細くする
     var need=G-((q.right-q.width*0)-r*k-sr)/k;
     if(need>0){

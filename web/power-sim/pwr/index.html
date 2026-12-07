@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2号機 PWR 4ループ</title>
+<title>2号機 PWR 412型</title>
 <meta name="theme-color" content="#313d36">
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -131,7 +131,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  <div class="sb-left">
   <button id="menuBtn" title="メニュー">◀ メニュー</button>
   <span class="sb-badge">NUC-02</span>
-  <span class="sb-unit">2号機 PWR-4</span>
+  <span class="sb-unit">2号機 PWR 412型</span>
  </div>
  <div class="sb-center">
   <span class="sb-lab">模擬速度</span>
@@ -169,7 +169,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <main id="simStage"><div id="board">
 <div id="hdr">
  <div class="plate">PWR-4</div>
- <div class="plate light">加圧水型 4ループ</div>
+ <div class="plate light">412型 4ループ</div>
  <span class="tagno">11-01</span><span class="tagno" style="background:#8b957f">11-02</span>
  <span class="hlab">電気出力</span><div class="hwin num"><span id="hMWe">1,150</span><small>MWe</small></div>
  <span class="hlab">熱出力</span><div class="hwin num"><span id="hMWt">3,411</span><small>MWt</small></div>
@@ -319,7 +319,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  </div>
  <div class="panel" style="flex:1.24;min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 12px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
    <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn" disabled>起動</button><button id="rhrOff" disabled>停止</button></div>
    <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn" disabled>起動</button><button id="siOff" disabled>停止</button></div>
    <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn" disabled>起動</button><button id="cvsOff" disabled>停止</button></div>
@@ -435,6 +435,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-pwr.js"></script>
+<script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/spin.js"></script>
 <script>
@@ -846,7 +847,7 @@ requestAnimationFrame(frame);
 const I18N={"データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INITIAL COND","IC-01 定格":"IC-01 RATED","IC-02 高温零出力":"IC-02 HZP","IC-03 低温停止":"IC-03 COLD SD",
-"2号機 PWR 4ループ":"UNIT 2 PWR 4-LOOP","2号機 PWR-4":"UNIT 2 PWR-4","PWR-4 主操作盤":"PWR-4 MAIN CONTROL","加圧水型 4ループ":"PWR 4-LOOP",
+"2号機 PWR 412型":"UNIT 2 PWR MODEL 412","2号機 PWR-4":"UNIT 2 PWR-4","412型 4ループ":"412 4-LOOP","PWR-4 主操作盤":"PWR-4 MAIN CONTROL","加圧水型 4ループ":"PWR 4-LOOP",
 "電気出力":"ELEC OUTPUT","熱出力":"THERMAL OUTPUT","指令":"DEMAND","時刻":"TIME",
 "定格運転":"RATED POWER","運転中":"RUNNING","運転":"RUN","警報発生":"ALARM ACTIVE",
 "炉心損傷":"CORE DMG","タービントリップ":"TURBINE TRIP","高温零出力":"HOT ZERO","低温停止":"COLD SD",

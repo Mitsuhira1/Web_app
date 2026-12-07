@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>6号機 揚水式水力 1932MW</title>
+<title>6号機 奥多々良木型 1932MW</title>
 <meta name="theme-color" content="#313d36">
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -34,9 +34,10 @@
   .tag.dark{background:#33373b;color:#cfd3d6;border-color:#191b1d}
   .secthead{display:flex;align-items:center;gap:7px;margin-bottom:5px}
   .secthead .sp{margin-left:auto}
-  .unit .secthead .ind{width:36px}
+  .unit .secthead{gap:4px}
+  .unit .secthead .ind{width:32px}
   html[lang=en] .tag.pen{font-size:9px;padding:2px 4px}
-  .unit .secthead .unum{width:40px;padding:1px 3px;font-size:13px}
+  .unit .secthead .unum{width:40px;flex:none;padding:1px 3px;font-size:13px}
   .unit .secthead .unum small{width:12px}
   .win{background:#20241f;border:1px solid #101211;border-radius:2px;color:#9fe08a;
     font-family:Consolas,monospace;font-variant-numeric:tabular-nums;box-shadow:inset 0 2px 5px rgba(0,0,0,.85);
@@ -179,7 +180,7 @@
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
     <span class="sb-badge">HYD-01</span>
-    <span class="sb-unit">6号機 揚水式</span>
+    <span class="sb-unit">6号機 奥多々良木型</span>
   </div>
   <div class="sb-center">
     <span class="sb-lab">模擬速度</span>
@@ -318,6 +319,7 @@
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-hydro.js"></script>
+<script src="../js/fluct.js"></script>
 <script>
 "use strict";
 const { createHydroSimulator, PLANT, INITIAL_CONDITIONS, helpers } = window.PowerPlantSimHydro;
@@ -857,7 +859,7 @@ requestAnimationFrame(loop);
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
 const I18N={"運転":"RUN","データ":"DATA",
-"メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","初期化":"INIT","6号機 揚水式水力 1932MW":"UNIT 6 PUMPED HYDRO","6号機 揚水式":"UNIT 6 HYDRO","PS-01 揚水式":"PS-01 PUMPED STORAGE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
+"メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","初期化":"INIT","6号機 奥多々良木型 1932MW":"UNIT 6 OKUTATARAGI TYPE 1932MW","6号機 奥多々良木型":"UNIT 6 OKUTATARAGI TYPE","PS-01 揚水式":"PS-01 PUMPED STORAGE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INIT COND","定格発電":"RATED GEN","50%発電":"50% GEN","定格揚水":"RATED PUMP","待機":"STBY",
 "揚水式":"PUMPED STORAGE","立軸フランシス形ポンプ水車 ×6":"FRANCIS P-T ×6",
 "合計出力":"TOTAL OUTPUT","指令":"DEMAND","有効落差":"EFF HEAD","貯蔵":"STORAGE",
