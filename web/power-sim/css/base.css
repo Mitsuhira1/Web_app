@@ -130,7 +130,8 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 /* 名前と数字の欄を表のようにそろえる(数字の枠はどの段も同じ幅) */
 .kvg{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:5px 8px;align-items:center;margin:2px 0}
 /* 名前の列の幅は決めておく(日本語・英語で数字の枠の大きさが変わらないように) */
-.kvg.skala{grid-template-columns:82px minmax(0,1fr) 84px minmax(0,1fr)}
+.kvg.skala{grid-template-columns:74px minmax(0,1fr) 72px minmax(0,1fr)}
+.kvg.skala .dig{padding-right:5px}   /* 6 桁の反応度が枠(css/bezel.css)にかからないように */
 .kvg.turb{grid-template-columns:84px minmax(0,1fr) 60px minmax(0,1fr)}
 .kvg .lab{white-space:nowrap;overflow:hidden}
 .kvg .dig{width:100%;box-sizing:border-box}

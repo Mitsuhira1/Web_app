@@ -1,0 +1,22 @@
+/* 7 セグの表示窓のベゼル(全号機共通。2026-12-07 ユーザーが案 1 を採用:「鋼板を曲げた枠・つや消しの濃い灰・四隅をねじで留める」)。
+ * - 枠は窓の箱の中に描く(盤の部品の大きさ・並びは変えない)。厚さ 左 3px・上下 2.5px、外に 1px の黒い縁。
+ * - 枠を数字にかぶせない(ユーザーの指示「枠と数字がかぶっているので気をつけて」): どの窓も、数字(消えている桁の 8 も)と窓の縁の間を
+ *   枠の内側から 1px 以上あける。足りない窓は窓の幅・桁数の方を直す(試験: 数字の箱と枠の内側が重ならないこと)。
+ * - 単位はガラスの外: 枠の右の面に白で印刷する。右の面の幅は js/bezel.js が数字の右端から測って --bz-r に入れる。
+ * - 影は box-shadow と色の濃淡だけ(CSS の filter は使わない。Edge で固まった件: CLAUDE.md)。 */
+.sim-page .bz{position:relative;isolation:isolate}
+.sim-page .bz::after,.sim-page .bz::before{content:"";position:absolute;inset:0;pointer-events:none;box-sizing:border-box}
+/* 枠: 鋼板(つや消しの濃い灰)。外に黒い縁、内側はガラスへ落ちる影 */
+.sim-page .bz::after{z-index:1;
+  border:2.5px solid #3e413d;border-width:2.5px var(--bz-r,3px) 2.5px 3px;border-radius:1px;
+  box-shadow:0 0 0 1px #060706,inset 0 0 0 1px #000,inset 0 2px 3px rgba(0,0,0,.9),0 1px 0 1px rgba(255,255,255,.08);
+  background:linear-gradient(170deg,rgba(255,255,255,.05),rgba(255,255,255,0) 40%)}
+/* 四隅のねじ */
+.sim-page .bz::before{z-index:2;
+  background:radial-gradient(circle at 1.5px 1.5px,#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px),
+  radial-gradient(circle at calc(100% - 1.5px) 1.5px,#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px),
+  radial-gradient(circle at 1.5px calc(100% - 1.5px),#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px),
+  radial-gradient(circle at calc(100% - 1.5px) calc(100% - 1.5px),#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px)}
+/* 単位: 枠の右の面に白で印刷(ガラスの外) */
+.sim-page .bz>:is(small,.unit){position:relative;left:var(--bz-ux,0px);z-index:3;color:#e6e4d8 !important;opacity:1 !important;text-shadow:none}
+.sim-page .bz.bz-fit>:is(small,.unit){font-size:var(--bz-uf) !important}

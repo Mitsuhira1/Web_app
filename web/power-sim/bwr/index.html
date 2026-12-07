@@ -158,6 +158,7 @@
   #stateInd .ind{width:70px;height:24px;line-height:22px;font-weight:700}
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
+<link rel="stylesheet" href="../css/bezel.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -236,7 +237,7 @@
           <div id="coreMap"></div>
         </div>
         <div style="display:flex;gap:6px;margin-top:5px">
-          <div class="cw"><span class="tag g">APRM</span><div class="win num" id="wAprm">100.0 <small>%</small></div></div>
+          <div class="cw"><span class="tag g">APRM</span><div class="win num" id="wAprm" data-cells="4">100.0 <small>%</small></div></div>
           <div class="cw"><span class="tag g">周期 T</span><div class="win num" id="wPer">∞ <small>s</small></div></div>
           <div class="cw"><span class="tag g">ボイド</span><div class="win num" id="wVoid">36.9 <small>%</small></div></div>
         </div>
@@ -1492,6 +1493,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
 <script src="../js/panel-std.js"></script>
+<script src="../js/bezel.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

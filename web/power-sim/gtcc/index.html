@@ -43,6 +43,7 @@
   #clockBox{margin-left:auto;display:flex;align-items:center;gap:8px}
   #wTotal,#wDemand{width:92px}
   #wAmb{width:68px}
+  #wAmb small{width:16px}   /* 「℃」だけ。数字(3 桁)が枠にかからない幅を残す */
   #wClock{width:92px;justify-content:center}
   #wEff{width:80px}
   /* タブ帯 */
@@ -179,6 +180,7 @@
 .dval{font-family:Consolas,"Courier New",monospace}
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
+<link rel="stylesheet" href="../css/bezel.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -232,7 +234,7 @@
     <div id="clockBox">
       <span class="tag">合計出力</span><span class="win num" id="wTotal">0 <small>MW</small></span>
       <span class="tag">指令</span><span class="win num" id="wDemand">840 <small>MW</small></span>
-      <span class="tag">気温</span><span class="win num" id="wAmb">15 <small>℃</small></span>
+      <span class="tag">気温</span><span class="win num" id="wAmb" data-cells="3">15 <small>℃</small></span>
       <span class="tag">模擬時刻</span><span class="win num" id="wClock">00:00:00</span>
     </div>
   </div>
@@ -241,7 +243,7 @@
     <button class="tabbtn sel" id="tabMain">主操作盤</button>
     <button class="tabbtn" id="tabDiag">系統図</button>
     <span style="margin-left:auto;display:flex;gap:6px;align-items:center">
-      <span class="tag">効率</span><span class="win num" id="wEff" style="font-size:13px">--- <small>%</small></span>
+      <span class="tag">効率</span><span class="win num" id="wEff" data-cells="3" style="font-size:13px">--- <small>%</small></span>
     </span>
   </div>
 
@@ -1328,6 +1330,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
 <script src="../js/panel-std.js"></script>
+<script src="../js/bezel.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

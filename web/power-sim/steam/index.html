@@ -124,8 +124,9 @@ html[lang=en] .dlab{font-size:10px}
 .dwin{display:flex;align-items:baseline;justify-content:flex-end}
 .dwin small{flex:none;text-align:left;width:21px;margin-left:2px}
 .dwin.opw{flex:none;width:84px;font-size:13px;padding:1px 4px}
+.dwin.opw small{margin-left:3px}   /* 数字と枠(js/bezel.js の単位の面)の間をあける */
 .kpi .k .kv{display:flex;align-items:baseline;justify-content:flex-end}
-.kpi .k .kv small{flex:none;text-align:left;width:38px}
+.kpi .k .kv small{flex:none;text-align:left;width:38px;margin-left:3px}
 #tripbtn{background:#7d1f19;color:#f3d9d5;border:2px solid #3d0f0c;font-size:13px;letter-spacing:2px;padding:3px 2px}
 /* ===== diagram ===== */
 #diag{display:none;height:724px;padding:8px}
@@ -142,6 +143,7 @@ html[lang=en] .dlab{font-size:10px}
 .kpi .k .kv{line-height:1;font-size:12px}
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
+<link rel="stylesheet" href="../css/bezel.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -1137,6 +1139,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
 <script src="../js/panel-std.js"></script>
+<script src="../js/bezel.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

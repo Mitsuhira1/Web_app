@@ -59,7 +59,7 @@
   html[lang] #topbar{gap:3.5px}
   html[lang] #topbar .win{font-size:14px;padding:2px 6px}
   html[lang] #wTot{width:98px}
-  html[lang] #wDem{width:88px}
+  html[lang] #wDem{width:90px}
   html[lang] #wHead{width:84px}
   html[lang] #wStore{width:92px}
   html[lang] #wClock{width:88px}
@@ -172,6 +172,7 @@
 
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
+<link rel="stylesheet" href="../css/bezel.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -223,7 +224,7 @@
     <span class="tag">立軸フランシス形ポンプ水車 ×6</span>
     <span class="tag">合計出力</span><div class="win num" id="wTot">0<small> MW</small></div>
     <span class="tag">指令</span><div class="win cream num" id="wDem">1,932<small> MW</small></div>
-    <span class="tag">有効落差</span><div class="win num" id="wHead">0.0<small> m</small></div>
+    <span class="tag">有効落差</span><div class="win num" id="wHead" data-cells="4">0.0<small> m</small></div>
     <span class="tag">貯蔵</span><div class="win num" id="wStore">0.00<small> Mm³</small></div>
     <div class="win cream num" id="wClock">00:00:00</div>
     <button class="tabbtn on" id="tabMain">主操作盤</button>
@@ -265,7 +266,7 @@
           <div class="lfu">
             <span class="tag">運転台数</span>
             <button id="unitDn">－</button>
-            <div class="win cream num" id="wUnits">6<small> /6</small></div>
+            <div class="win cream num" id="wUnits" data-cells="2">6<small> /6</small></div>
             <button id="unitUp">＋</button>
           </div>
           <div class="lfd">
@@ -1328,6 +1329,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 })();
 </script>
 <script src="../js/panel-std.js"></script>
+<script src="../js/bezel.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>
