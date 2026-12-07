@@ -1,0 +1,163 @@
+/* 見本(サンプル)専用。本番には入れない */
+
+#simbar .sb-right{margin-left:auto}
+/* ---------- 配管操作のタブ ---------- */
+#view-pipe.act{display:flex;flex-direction:column;gap:6px}
+#view-pipe .pv-top{display:flex;align-items:center;gap:6px;height:30px;flex:none}
+#view-pipe .pv-pages{display:flex;gap:6px}
+#view-pipe .pv-pages button{width:118px}
+#view-pipe .pv-pages button.sel::before{background:radial-gradient(120% 150% at 50% 45%,#fff 0%,#fff8e2 60%,#d8d1bb 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)}
+#view-pipe .pv-leg{margin-left:auto;display:flex;gap:12px;font-size:11px;color:#101314;align-items:center}
+#view-pipe .pv-leg span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#view-pipe .pv-leg i{display:inline-block;width:22px;height:6px;border:1px solid #141614;border-radius:1px}
+#view-pipe .pv-body{display:flex;gap:8px;min-height:0;flex:1}
+#pvMimic{position:relative;flex:none;outline:2px solid #2a2d2b;box-shadow:0 0 0 3px #4a4f50,inset 0 0 0 1px rgba(255,255,255,.1)}
+#pvMimic>svg{display:block}
+#pvMimic .vt{cursor:pointer}
+#pvMimic .vt:active .vt-cap{transform:translateY(1px)}
+/* 弁の四角の灯(見本 A: 開=赤・閉=緑。盤のほかの所と同じ決まり) */
+#pvMimic .vt .lo{fill:#4a2520}
+#pvMimic .vt .lc{fill:#1f3d27}
+#pvMimic .vt.is-o .lo,#pvMimic .vt.is-m .lo{fill:#ff5236}
+#pvMimic .vt.is-c .lc,#pvMimic .vt.is-m .lc{fill:#54ec72}
+#pvMimic .vt.go-o .lo{animation:vbO 1.2s steps(1,end) infinite}
+#pvMimic .vt.go-c .lc{animation:vbC 1.2s steps(1,end) infinite}
+@keyframes vbO{0%{fill:#ff5236}50%{fill:#4a2520}}
+@keyframes vbC{0%{fill:#54ec72}50%{fill:#1f3d27}}
+body.convB #pvMimic .vt .lo{fill:#1f3d27} body.convB #pvMimic .vt .lc{fill:#4a2520}
+body.convB #pvMimic .vt.is-o .lo,body.convB #pvMimic .vt.is-m .lo{fill:#54ec72}
+body.convB #pvMimic .vt.is-c .lc,body.convB #pvMimic .vt.is-m .lc{fill:#ff5236}
+#pvMimic .pv-tag{position:absolute;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:9.5px;line-height:11px;padding:0 3px;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:1px;white-space:nowrap;letter-spacing:.03em;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+#pvMimic .pv-tag.eq{font-size:11px;line-height:14px;padding:0 5px}
+#pvMimic .pv-d{position:absolute;font-size:12px;width:auto !important}
+#pvMimic .pv-d .unit{width:22px;font-size:9px}
+#view-pipe #pvMimic .pv-st{position:absolute;width:34px;height:17px;line-height:15px;font-size:9.5px}
+#view-pipe .pv-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+#view-pipe .pv-side .panel{flex:none}
+#view-pipe .pv-dials{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+#view-pipe .pv-dl{display:flex;flex-direction:column;align-items:center;gap:3px}
+#view-pipe .pv-dl svg{width:118px;height:118px;display:block}
+#view-pipe .pv-dl .dig{width:118px}
+#view-pipe .pv-cv{display:flex;align-items:center;gap:6px;margin:4px 0}
+#view-pipe .pv-cv .pn{width:46px;font-size:11.5px}
+#view-pipe .pv-cv .dig{min-width:0}
+#view-pipe .pv-cv button{width:40px}
+
+/* ---------- AZ-5 のカバー ---------- */
+#main-c .azbox.az2{display:flex;align-items:flex-end;justify-content:center;gap:22px;height:73px;padding:2px 10px 3px}
+#main-c .az2 .aztitle{align-self:center;display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;margin-right:auto;font-family:"Power Panel Meiban",sans-serif;color:#7e1d14}
+#main-c .az2 .az-a{font-size:18px;letter-spacing:.08em}
+#main-c .az2 .az-b{font-size:10.5px;letter-spacing:.06em}
+#main-c .az2 #azResetBtnC{align-self:center;margin-left:auto}
+.azguard{position:relative;margin-bottom:0;width:146px;height:46px;perspective:900px;perspective-origin:50% 60%}
+.azguard .azwell{position:absolute;inset:0;border-radius:3px;background:linear-gradient(180deg,#1a1b1a,#3a3c39);box-shadow:inset 0 2px 4px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.azguard .azwell::before{content:"";position:absolute;inset:3px;border:1px solid #565853;border-radius:2px;pointer-events:none}
+#main-c .azguard #azBtnC{width:118px;height:34px}
+.azcover{position:absolute;left:0;top:0;width:146px;height:46px;transform-origin:50% 0;transform-style:preserve-3d;transform:rotateX(0deg);transition:transform .38s cubic-bezier(.35,.0,.25,1);cursor:pointer;z-index:2}
+.azguard.open .azcover{transform:rotateX(100deg)}
+.azcover>div{position:absolute;box-sizing:border-box}
+.azcover .azc-face{inset:0;transform:translateZ(6px);border-radius:3px;border:1px solid rgba(70,8,4,.9);
+  background:linear-gradient(160deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.06) 32%,rgba(255,255,255,0) 40%,rgba(255,255,255,.1) 85%),rgba(196,34,22,.5);
+  box-shadow:inset 0 0 0 2px rgba(255,140,120,.28),inset 0 -6px 10px rgba(90,0,0,.25)}
+.azcover .azc-tab{position:absolute;left:50%;bottom:-7px;width:34px;height:8px;margin-left:-17px;border-radius:0 0 4px 4px;background:linear-gradient(180deg,rgba(170,24,14,.85),rgba(120,12,6,.9));border:1px solid rgba(70,8,4,.9);border-top:none}
+.azcover .azc-top{left:0;top:0;width:146px;height:6px;transform-origin:0 0;transform:rotateX(-90deg) translateY(-6px);background:linear-gradient(0deg,rgba(150,20,12,.75),rgba(200,60,40,.6))}
+.azcover .azc-l,.azcover .azc-r{top:0;width:6px;height:46px;transform-origin:0 0;background:linear-gradient(90deg,rgba(120,14,8,.8),rgba(180,40,26,.6))}
+.azcover .azc-l{left:0;transform:rotateY(-90deg) translateX(-6px)}
+.azcover .azc-r{left:146px;transform:rotateY(-90deg) translateX(-6px)}
+.azcover .azc-in{inset:0;transform:translateZ(5.5px) rotateY(180deg);border-radius:3px;background:linear-gradient(0deg,rgba(120,10,6,.55),rgba(170,30,20,.45));backface-visibility:hidden}
+/* ちょうつがい: 盤に留めた板と、1 本の軸(節の継ぎ目つき) */
+.azhinge{position:absolute;left:10px;right:10px;top:-6px;height:7px;z-index:3;pointer-events:none;border-radius:3px;
+  background:linear-gradient(180deg,#eceee8 0,#b9bbb4 30%,#7c7e77 65%,#3f413c 100%);box-shadow:0 1px 1px rgba(0,0,0,.65);display:flex;justify-content:space-evenly}
+.azhinge i{width:1px;height:7px;background:rgba(0,0,0,.55)}
+.azhinge::before,.azhinge::after{content:"";position:absolute;top:-4px;width:16px;height:5px;background:linear-gradient(180deg,#9a9c95,#5d5f58);border:1px solid #2a2b28;border-bottom:none}
+.azhinge::before{left:14px}.azhinge::after{right:14px}
+
+/* ---------- Windows 7 風のウィンドウ ---------- */
+#w7host{position:absolute;inset:0;pointer-events:none;z-index:400}
+.w7{position:absolute;pointer-events:auto;display:flex;border-radius:7px 7px 4px 4px;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 10px 28px rgba(0,0,0,.5);font-family:"Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif}
+.w7-hid{display:none}
+.w7-maxd{left:0 !important;top:0 !important;width:100% !important;height:100% !important;border-radius:0}
+.w7-frame{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 7px 7px;border-radius:inherit;border:1px solid rgba(255,255,255,.6);
+  background:linear-gradient(115deg,rgba(255,255,255,0) 0 22%,rgba(255,255,255,.22) 22% 25%,rgba(255,255,255,0) 25% 55%,rgba(255,255,255,.16) 55% 57.5%,rgba(255,255,255,0) 57.5%),
+             linear-gradient(180deg,#c6daf0 0,#a8c4e2 28px,#9ab6d6 60%,#a9c2de 100%)}
+.w7:not(.w7-act) .w7-frame{background:linear-gradient(115deg,rgba(255,255,255,0) 0 22%,rgba(255,255,255,.2) 22% 25%,rgba(255,255,255,0) 25%),linear-gradient(180deg,#dfe8f2,#cfdbe8)}
+.w7-tb{height:30px;flex:none;display:flex;align-items:center;gap:6px;cursor:default;user-select:none;padding-left:1px}
+.w7-ic{display:inline-flex;width:16px;height:16px}
+.w7-tt{font-size:12.5px;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 9px #fff,0 0 5px #fff,0 0 2px #fff}
+.w7:not(.w7-act) .w7-tt{color:#555}
+.w7-cap{margin-left:auto;align-self:flex-start;display:flex;margin-top:-1px;margin-right:-1px;flex:none}
+.w7-cap b{position:relative;display:block;height:19px;width:27px;border:1px solid rgba(30,40,55,.75);border-top:none;border-left-width:0;cursor:default;
+  background:linear-gradient(180deg,#e7eef8 0,#ccdcee 45%,#b2c8e2 50%,#c8daee 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
+.w7-cap b:first-child{border-left-width:1px;border-bottom-left-radius:5px}
+.w7-cap .w7-cls{width:46px;border-bottom-right-radius:5px;background:linear-gradient(180deg,#ebab9a 0,#d77b63 45%,#c64a2d 50%,#d4704f 100%)}
+.w7-cap b:hover{background:linear-gradient(180deg,#eaf6fd 0,#c7e6fa 45%,#8ccbf1 50%,#b7e0f8 100%)}
+.w7-cap .w7-cls:hover{background:linear-gradient(180deg,#f8b6a3 0,#ee8466 45%,#e0471f 50%,#f2774d 100%)}
+.w7:not(.w7-act) .w7-cap b{background:linear-gradient(180deg,#eef2f7,#d9e2ec)}
+.w7-cap b i{position:absolute;left:50%;top:50%}
+.w7-min i{width:10px;height:3px;margin:3px 0 0 -5px;background:#fff;box-shadow:0 0 0 1px #2d3a4c}
+.w7-max i{width:10px;height:8px;margin:-5px 0 0 -5px;border:1px solid #fff;border-top-width:2.5px;box-shadow:0 0 0 1px #2d3a4c,inset 0 0 0 1px #2d3a4c}
+.w7-cls i{width:13px;height:11px;margin:-6px 0 0 -6.5px}
+.w7-cls i::before,.w7-cls i::after{content:"";position:absolute;left:5px;top:-1px;width:3px;height:13px;background:#fff;box-shadow:0 0 0 1px #5a1a0c;transform:rotate(45deg)}
+.w7-cls i::after{transform:rotate(-45deg)}
+.w7-client{flex:1;min-height:0;display:flex;flex-direction:column;background:#f0f0f0;border:1px solid #6f8299;font-size:12px;color:#000;overflow:hidden}
+.w7-rs{position:absolute;z-index:2}
+.w7-n{top:-3px;left:10px;right:10px;height:7px;cursor:ns-resize}.w7-s{bottom:-3px;left:10px;right:10px;height:7px;cursor:ns-resize}
+.w7-e{right:-3px;top:10px;bottom:10px;width:7px;cursor:ew-resize}.w7-w{left:-3px;top:10px;bottom:10px;width:7px;cursor:ew-resize}
+.w7-ne{right:-3px;top:-3px;width:12px;height:12px;cursor:nesw-resize}.w7-sw{left:-3px;bottom:-3px;width:12px;height:12px;cursor:nesw-resize}
+.w7-nw{left:-3px;top:-3px;width:12px;height:12px;cursor:nwse-resize}.w7-se{right:-3px;bottom:-3px;width:12px;height:12px;cursor:nwse-resize}
+.w7-maxd .w7-rs{display:none}
+.w7-pad{flex:1;overflow:auto;background:#fff;padding:10px 12px}
+.w7-pad fieldset{border:1px solid #d5dfe5;border-radius:3px;margin:0 0 9px;padding:4px 10px 7px}
+.w7-pad legend{padding:0 4px;color:#1e395b}
+.w7row{display:flex;align-items:center;gap:12px;min-height:27px}
+.w7l{width:92px;flex:none}
+.w7r,.w7c{display:inline-flex;align-items:center;gap:5px;cursor:default}
+.w7r input,.w7c input{position:absolute;opacity:0;pointer-events:none}
+.w7r i{width:13px;height:13px;border-radius:50%;border:1px solid #8e8f8f;background:radial-gradient(circle at 40% 35%,#fff,#e6e6e6);position:relative}
+.w7r input:checked+i::after{content:"";position:absolute;inset:2.5px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#9fd7f5,#2b74b5 70%,#1e4e86)}
+.w7c i{width:13px;height:13px;border:1px solid #8e8f8f;background:linear-gradient(135deg,#dcdcdc,#fff);position:relative}
+.w7c input:checked+i::after{content:"";position:absolute;left:3.5px;top:0;width:4px;height:8px;border:solid #3b4f7f;border-width:0 2px 2px 0;transform:rotate(40deg)}
+.w7sel{position:relative;display:inline-block}
+.w7sel select{appearance:none;-webkit-appearance:none;font:inherit;font-size:12px;height:23px;padding:0 26px 0 6px;min-width:170px;border:1px solid #707070;border-radius:3px;
+  background:linear-gradient(180deg,#f2f2f2 0,#ebebeb 50%,#dddddd 50%,#cfcfcf 100%);color:#000}
+.w7sel::after{content:"";position:absolute;right:8px;top:9px;border:4px solid transparent;border-top:5px solid #000;pointer-events:none}
+.w7b{white-space:nowrap;font:inherit;font-size:12px;height:23px;min-width:75px;padding:0 12px;border:1px solid #707070;border-radius:3px;color:#000;
+  background:linear-gradient(180deg,#f2f2f2 0,#ebebeb 50%,#dddddd 50%,#cfcfcf 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.w7b:hover{border-color:#3c7fb1;background:linear-gradient(180deg,#eaf6fd 0,#d9f0fc 50%,#bee6fd 50%,#a7d9f5 100%)}
+.w7trk{position:relative;display:inline-block;width:200px;height:26px}
+.w7trk-l{position:absolute;left:0;right:0;top:9px;height:4px;border:1px solid #b0b0b0;background:#e7eaea;border-radius:1px}
+.w7trk-t{position:absolute;top:2px;width:11px;height:18px;margin-left:-5.5px;border:1px solid #707070;border-radius:2px 2px 6px 6px/2px 2px 6px 6px;background:linear-gradient(90deg,#f6f6f6,#d8d8d8)}
+.w7trk-k u{position:absolute;top:22px;width:1px;height:4px;background:#888}
+.w7-foot{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:9px 11px;border-top:1px solid #dfdfdf;background:#f0f0f0}
+.w7-tool{flex:none;display:flex;gap:2px;padding:3px 4px;background:linear-gradient(180deg,#fbfcfd,#e6edf5);border-bottom:1px solid #c5d2e0}
+.w7-tool span{padding:2px 7px}
+.w7-split{flex:1;min-height:0;display:flex}
+.w7-nav{width:168px;flex:none;background:#fff;border-right:1px solid #d6e5f5;padding:6px 4px;overflow:auto}
+.w7-tree b{display:block;font-weight:400;padding:2px 4px}
+.w7-tree i{display:block;font-style:normal;padding:2px 4px 2px 22px;border:1px solid transparent;border-radius:2px}
+.w7-tree i.sel{background:linear-gradient(180deg,#dcebfc,#c1dbfc);border-color:#7da2ce}
+.w7-doc{flex:1;min-width:0;overflow:auto;background:#fff;padding:12px 16px;font-size:12.5px;line-height:1.6}
+.w7-doc table{border-collapse:collapse;margin:6px 0 10px}
+.w7-doc td,.w7-doc th{border:1px solid #cfd6de;padding:2px 6px;text-align:left;vertical-align:top}
+.w7-doc h2,.w7-doc h3,.w7-doc h4{color:#1e395b;font-weight:400;margin:10px 0 4px}
+/* 最小化したウィンドウ: タブの列の右の空き場所に並ぶ */
+#w7Tasks{display:flex;gap:4px;align-items:center;padding:0 2px 3px}
+#tabs #w7Tasks .w7-task{display:inline-flex;align-items:center;gap:6px;height:26px;max-width:240px;padding:0 12px 0 8px;font-family:"Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif;font-size:12px;font-weight:400;color:#fff;
+  border:1px solid rgba(0,0,0,.7);border-radius:3px;text-shadow:0 0 4px rgba(0,0,0,.6);
+  background:linear-gradient(180deg,rgba(255,255,255,.38) 0,rgba(255,255,255,.12) 48%,rgba(0,0,0,.08) 50%,rgba(255,255,255,.1) 100%),#41607f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+#tabs #w7Tasks .w7-task span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 弁の見本カード(?legend) */
+#lgCard{position:fixed;inset:0;z-index:9999;background:#3c4043;display:flex;align-items:flex-start;justify-content:flex-start;padding:16px}
+#lgCard #pvMimic.lg{outline:none;box-shadow:none;background:#54585b;padding:10px 14px;display:flex;flex-direction:column;gap:6px;font-family:"Noto Sans CJK JP",sans-serif;color:#eee}
+#lgCard .lg-row{display:flex;align-items:center;gap:14px}
+#lgCard .lg-h{width:250px;font-size:14px;line-height:1.4}
+#lgCard .lg-c{display:flex;flex-direction:column;align-items:center;gap:4px;width:200px;white-space:nowrap;font-size:12.5px;text-align:center}
+#lgCard .lg-c svg{display:block}
+#lgCard .lg-row.convB .vt .lo{fill:#1f3d27}#lgCard .lg-row.convB .vt .lc{fill:#4a2520}
+#lgCard .lg-row.convB .vt.is-o .lo,#lgCard .lg-row.convB .vt.is-m .lo{fill:#54ec72}
+#lgCard .lg-row.convB .vt.is-c .lc,#lgCard .lg-row.convB .vt.is-m .lc{fill:#ff5236}
+#lgCard .lg-row.convB .vt.go-o .lo{animation:vbOB 1.2s steps(1,end) infinite}
+@keyframes vbOB{0%{fill:#54ec72}50%{fill:#1f3d27}}
+
+#fakeCur{position:fixed;left:0;top:0;z-index:100000;pointer-events:none;transform:translate(-50px,-50px)}
