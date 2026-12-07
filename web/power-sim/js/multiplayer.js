@@ -90,6 +90,8 @@ var BOP_VERB = { start: "起動", stop: "停止", open: "開", close: "閉", "in
 function bopLabel(a) {
   var m = /^(mcp|fw|cp|cw|mu|sdc|eccs)-(?:(in|out)-)?(start|stop|open|close)-(\w)$/.exec(a);
   if (m) return BOP_NAME[m[1]] + " " + m[4] + (m[2] ? " " + BOP_VERB[m[2]] : "") + " " + BOP_VERB[m[3]];
+  if (/^cv-stop$/.test(a)) return "調節弁 止める";
+  if (/^cv-/.test(a)) return "調節弁 操作";
   if (/^fix-/.test(a)) return "修理 依頼";
   if (/^repair-/.test(a)) return "修理・交換";
   if (/^rzm-/.test(a)) return "燃料交換機";

@@ -185,6 +185,50 @@
     this.breakEq(pick[0], pick[1]);
   };
 
+  // ---- 電動の仕切弁(主循環ポンプ・給水ポンプ・停止時冷却の入口弁・出口弁)。2026-12-07 ユーザーの指示「弁は押すと動く(物理的にあり得ない動きはダメ)」。
+  // 開閉は一瞬ではなく、決まった時間(全開 ⇔ 全閉)をかけて動く。q.inP / q.outP = 開度(0〜1)、q.inT / q.outT = 行き先(動いていない時は null)。
+  // q.inl / q.out(今までの真偽値)は「全閉でない」(開度 2% より上)の意味で残す(インターロック・故障の判定に使う)。
+  // 流れる量は開度で決まる(仕切弁は少し開くと大きく流れる: VF)。
+  var STROKE = { mcp: 40, fw: 25, sdc: 20, pol: 20, vb: 10 };   // 全開 ⇔ 全閉 の秒(模擬の時間)
+  function VF(pos) { pos = clamp(pos, 0, 1); return 1 - Math.pow(1 - pos, 3); }
+  function vInit(q) { if (q.inP == null) { q.inP = q.inl ? 1 : 0; q.outP = q.out ? 1 : 0; q.inT = null; q.outT = null; } }
+  BOP.prototype._valves = function (dt) {
+    var self = this;
+    ['mcp', 'fw', 'sdc'].forEach(function (g) {
+      self[g].forEach(function (q) {
+        vInit(q);
+        [['inP', 'inT', 'inl'], ['outP', 'outT', 'out']].forEach(function (k) {
+          if (q[k[1]] != null) {
+            var d = dt / STROKE[g], to = q[k[1]];
+            if (Math.abs(to - q[k[0]]) <= d) { q[k[0]] = to; q[k[1]] = null; } else q[k[0]] += (to > q[k[0]] ? d : -d);
+          }
+          q[k[2]] = q[k[0]] > 0.02;
+        });
+      });
+    });
+    // 脱塩器の入口弁(使う方が開き、もう片方が閉じる)・真空破壊弁も決まった時間をかけて動く
+    var dp = dt / STROKE.pol;
+    this.pol.forEach(function (q) { if (q.vP == null) q.vP = q.use ? 1 : 0; var to = q.use ? 1 : 0; q.vP = Math.abs(to - q.vP) <= dp ? to : q.vP + (to > q.vP ? dp : -dp); });
+    var cd = this.cond, db = dt / STROKE.vb;
+    if (cd.vbP == null) cd.vbP = cd.vbOpen ? 1 : 0;
+    var tb2 = cd.vbOpen ? 1 : 0; cd.vbP = Math.abs(tb2 - cd.vbP) <= db ? tb2 : cd.vbP + (tb2 > cd.vbP ? db : -db);
+    // 調節弁: 「開」「閉」を押している間だけ動く(全開 ⇔ 全閉 30 秒)
+    var c = this.cvMove;
+    if (c) {
+      var dv = c.dir * dt / 30, sim = this.sim;
+      if (c.id === 'fv') sim.feedValve = clamp(sim.feedValve + dv, 0, 1);
+      else if (c.id === 'hw') this.hw.valve = clamp(this.hw.valve + dv, 0, 1);
+      else if (c.id === 'dalv') this.da.lvValve = clamp(this.da.lvValve + dv, 0, 1);
+      else if (c.id === 'dast') this.da.stValve = clamp(this.da.stValve + dv, 0, 1);
+      else if (c.id === 'dump') this.dump.man = clamp(this.dump.man + dv, 0, 1);
+    }
+  };
+  function moveValve(q, side, open) {
+    vInit(q);
+    var P = side === 'in' ? 'inP' : 'outP', T = side === 'in' ? 'inT' : 'outT', to = open ? 1 : 0;
+    q[T] = q[P] === to ? null : to;
+  }
+
   // ---- 1 回分 (dt: 模擬の秒) ----
   BOP.prototype.step = function (dt, pumps) {
     if (!(dt > 0)) return;
@@ -221,6 +265,7 @@
     var sim = this.sim, self = this;
     this.t += dt;
     var p = sim.drumPressureMPa, nP = sim.n, ev = function (m) { self._event(m); };
+    this._valves(dt);
 
     // -- 主循環ポンプの弁
     var eff = 0;
@@ -230,10 +275,10 @@
       if (run && !m.prev && m.out) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 起動 失敗 (出口弁 開)'); }
       if (run && this.broken['mcp' + (i + 1)]) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 故障中'); }
       if (run && !m.inl) this.breakEq('mcp' + (i + 1), 'キャビテーション');
-      if (run && !m.out) { m.outClosedRun += dt; if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)'); }
+      if (run && VF(m.outP) < 0.1) { m.outClosedRun += dt; if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)'); }
       else m.outClosedRun = 0;
       m.prev = run;
-      if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) eff++;
+      if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) eff += VF(m.inP) * VF(m.outP);
     }
     this._mcpTrip.forEach(function (k) { pumps[k] = 0; self.mcp[k].prev = false; });
     this.mcpEff = eff;
@@ -266,13 +311,14 @@
     this.cpFlow = cpFlow; this.mkFlow = mkFlow;
 
     // -- 復水浄化
-    var inUse = null;
+    var polEff = 0;
     this.pol.forEach(function (q) {
       if (q.regen > 0) { q.regen -= dt; if (q.regen <= 0) { q.regen = 0; q.cap = 1; ev('脱塩器 再生 完了'); } }
     });
-    this.pol.forEach(function (q) { if (q.use && q.regen <= 0 && q.cap > 0) inUse = q; });
-    if (inUse) inUse.cap = Math.max(0, inUse.cap - cpFlow / (F * 30) * dt / 3600);
-    var condTarget = (inUse ? 0.1 : 1.8) + (this.broken.tube ? 1.2 : 0);
+    // 入口弁が開いている脱塩器に水が流れる(切り替えの途中は両方に分かれる)
+    this.pol.forEach(function (q) { var f = VF(q.vP == null ? (q.use ? 1 : 0) : q.vP); if (q.regen <= 0 && q.cap > 0 && f > 0) { polEff += f; q.cap = Math.max(0, q.cap - f * cpFlow / (F * 30) * dt / 3600); } });
+    polEff = Math.min(1, polEff);
+    var condTarget = 1.8 - 1.7 * polEff + (this.broken.tube ? 1.2 : 0);
     this.conductivity = relax(this.conductivity, condTarget, dt, 900);
 
     // -- 脱気器
@@ -288,9 +334,9 @@
     for (var j = 0; j < 5; j++) {
       var f = this.fw[j], id = 'fw' + (j + 1);
       if (f.run && !f.inl) this.breakEq(id, 'キャビテーション');
-      if (f.run && !f.out) { f.outClosedRun += dt; if (f.outClosedRun > 90) this.breakEq(id, '過熱 (出口弁 閉)'); }
+      if (f.run && VF(f.outP) < 0.1) { f.outClosedRun += dt; if (f.outClosedRun > 90) this.breakEq(id, '過熱 (出口弁 閉)'); }
       else f.outClosedRun = 0;
-      if (f.run && f.inl && f.out && !this.broken[id]) fwEff++;
+      if (f.run && f.inl && f.out && !this.broken[id]) fwEff += VF(f.inP) * VF(f.outP);
     }
     if (this.da.level < 0.5 && this.fw.some(function (x) { return x.run; })) {
       this.fw.forEach(function (x) { x.run = false; }); ev('給水ポンプ トリップ (脱気器 水位 低)');
@@ -330,7 +376,7 @@
     this.sdcFlow = [0, 0];
     for (var k = 0; k < 2; k++) {
       var q = this.sdc[k];
-      if (q.run && q.inl && q.out && !this.broken['sdc' + (k + 1)] && p < 2.0) { sdcFrac += 0.006; this.sdcFlow[k] = 450; }
+      if (q.run && q.inl && q.out && !this.broken['sdc' + (k + 1)] && p < 2.0) { var sv = VF(q.inP) * VF(q.outP); sdcFrac += 0.006 * sv; this.sdcFlow[k] = 450 * sv; }
     }
     this.sdcFrac = sdcFrac;
 
@@ -428,10 +474,11 @@
     // -- 復水器
     var cwN = 0; this.cw.forEach(function (c, k) { if (c.run && !self.broken['cw' + (k + 1)]) cwN++; });
     var cd = this.cond;
-    var vacMax = (cd.vp && !this.broken.vp && !this.broken.disk && !cd.vbOpen) ? (tb.gland ? 97 : 60) : 0;
+    var vbLeak = VF(cd.vbP == null ? (cd.vbOpen ? 1 : 0) : cd.vbP); // 真空破壊弁の開き具合で空気が入る
+    var vacMax = (cd.vp && !this.broken.vp && !this.broken.disk) ? (tb.gland ? 97 : 60) * (1 - vbLeak) : 0;
     vacMax -= toCond * (cwN >= 2 ? 3 : (cwN === 1 ? 18 : 120));
     vacMax = Math.max(vacMax, 0);
-    var tauV = cd.vbOpen ? 15 : (vacMax > cd.vac ? 150 : (cwN === 0 && toCond > 0.05 ? 30 : 300));
+    var tauV = vbLeak > 0.02 ? 15 + 45 * (1 - vbLeak) : (vacMax > cd.vac ? 150 : (cwN === 0 && toCond > 0.05 ? 30 : 300));
     cd.vac = relax(cd.vac, vacMax, dt, tauV);
     if (cwN === 0 && toCond > 0.05 && cd.vac < 1 && !this.broken.disk) this.breakEq('disk', '破裂 (復水器 圧力 高)');
     if (!sim.turbineTripped && tb.rpm > 500 && cd.vac < 60) { sim.tripTurbine(); ev('タービン トリップ (復水器 真空 低)'); }
@@ -513,8 +560,17 @@
   BOP.prototype.act = function (a) {
     var m, sim = this.sim, tb = this.tb, self = this;
     function num(k) { return +m[k]; }
-    if ((m = /^mcp-(in|out)-(open|close)-(\d)$/.exec(a))) { this.mcp[num(3) - 1][m[1] === 'in' ? 'inl' : 'out'] = m[2] === 'open'; return true; }
-    if ((m = /^fw-(in|out)-(open|close)-(\d)$/.exec(a))) { this.fw[num(3) - 1][m[1] === 'in' ? 'inl' : 'out'] = m[2] === 'open'; return true; }
+    if ((m = /^mcp-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.mcp[num(3) - 1], m[1], m[2] === 'open'); return true; }
+    if ((m = /^fw-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.fw[num(3) - 1], m[1], m[2] === 'open'); return true; }
+    // 調節弁を押している間だけ動かす: cv-<弁>-open / cv-<弁>-close(押した時)、cv-stop(離した時)。押すと自動制御は手動に替わる
+    if ((m = /^cv-(fv|hw|dalv|dast|dump)-(open|close)$/.exec(a))) {
+      var cid = m[1];
+      if (cid === 'fv') sim.setFeedAuto(false); else if (cid === 'hw') this.hw.auto = false;
+      else if (cid === 'dalv') this.da.lvAuto = false; else if (cid === 'dast') this.da.stAuto = false;
+      else if (cid === 'dump' && this.dump.auto) { this.dump.auto = false; this.dump.man = clamp(sim.dumpFrac / 0.6 || 0, 0, 1); }
+      this.cvMove = { id: cid, dir: m[2] === 'open' ? 1 : -1 }; return true;
+    }
+    if (a === 'cv-stop') { this.cvMove = null; return true; }
     if ((m = /^fw-(start|stop)-(\d)$/.exec(a))) {
       var f = this.fw[num(2) - 1], fid = 'fw' + m[2];
       if (m[1] === 'stop') { f.run = false; return true; }
@@ -626,7 +682,7 @@
       if (m[1] === 'start' && this.broken['sdc' + m[2]]) return '熱交換器 ' + m[2] + ' は故障中';
       this.sdc[num(2) - 1].run = m[1] === 'start'; return true;
     }
-    if ((m = /^sdc-(in|out)-(open|close)-(\d)$/.exec(a))) { this.sdc[num(3) - 1][m[1] === 'in' ? 'inl' : 'out'] = m[2] === 'open'; return true; }
+    if ((m = /^sdc-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.sdc[num(3) - 1], m[1], m[2] === 'open'); return true; }
     if ((m = /^pol-(use|regen)-([AB])$/.exec(a))) {
       var k = m[2] === 'A' ? 0 : 1, o = 1 - k;
       if (m[1] === 'use') { if (this.pol[k].regen > 0) return '再生中'; this.pol[k].use = true; this.pol[o].use = false; return true; }
@@ -669,18 +725,20 @@
   BOP.prototype.getState = function () {
     var self = this, sim = this.sim;
     var bsum = 0, cnt = 0, margin = 0;
+    ['mcp', 'fw', 'sdc'].forEach(function (g) { self[g].forEach(vInit); });
     var cells = this.cells.map(function (c) {
       if (c.b >= 0) { bsum += c.b; cnt++; margin += clamp(1 - c.b / B_LIMIT, 0, 1); }
       return Math.round(c.b * 10) / 10;
     });
     return {
       role: this.role, fuelFreeze: this.fuelFreeze,
-      mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out, run: m.prev }; }), mcpEff: this.mcpEff,   // run: 前の 1 歩で実際に回っていたか(表示用)
-      fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out }; }), fwEff: this.fwEff || 0,
+      mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out, run: m.prev, inP: m.inP, outP: m.outP, inT: m.inT, outT: m.outT }; }), mcpEff: this.mcpEff,   // run: 前の 1 歩で実際に回っていたか(表示用)
+      fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out, inP: f.inP, outP: f.outP, inT: f.inT, outT: f.outT }; }), fwEff: this.fwEff || 0,
+      cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null,
       cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), mu: this.mu.map(function (c) { return c.run; }),
       cst: this.cst.slice(), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve },
       cpFlow: this.cpFlow || 0, mkFlow: this.mkFlow || 0,
-      pol: this.pol.map(function (q) { return { use: q.use, cap: q.cap, regen: q.regen }; }), conductivity: this.conductivity,
+      pol: this.pol.map(function (q) { return { use: q.use, cap: q.cap, regen: q.regen, vP: q.vP == null ? (q.use ? 1 : 0) : q.vP }; }), conductivity: this.conductivity,
       da: Object.assign({}, this.da), lvl: Object.assign({}, this.lvl),
       eccs: { p: this.eccs.p.map(function (q) { return q.run; }), d: Object.assign({}, this.eccs.d), vMode: this.eccs.vMode, vPos: this.eccs.vPos, flow: this.eccs.flow },
       sdc: this.sdc.map(function (q) { return Object.assign({}, q); }), sdcFlow: (this.sdcFlow || [0, 0]).slice(),
@@ -738,7 +796,7 @@
 
   var api = {
     create: function (sim, icId, opts) { return new BOP(sim, icId, opts); },
-    restore: restore, alarmsOf: alarmsOf, eqName: eqName,
+    restore: restore, alarmsOf: alarmsOf, eqName: eqName, VF: VF, STROKE: STROKE,
     GRID_N: GRID_N, B_LIMIT: B_LIMIT, HOLDS: HOLDS, REPAIR_LIST: REPAIR_LIST, EQUIP: EQUIP, ROLES: ROLES, PRICE: PRICE, F: F
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

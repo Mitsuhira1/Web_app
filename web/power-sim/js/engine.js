@@ -245,7 +245,8 @@
   };
   Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta); };
   Simulator.prototype.setPumpsRunning = function (count) {
-    this.pumpsCommanded = clamp(Math.round(count), 0, this.def.pumpsTotal);
+    // 弁の開度で流れが絞られたポンプは 1 台に満たない分として数える(rbmk-bop.js の弁の動き)。台数の表示・記録は丸めて出す
+    this.pumpsCommanded = clamp(count, 0, this.def.pumpsTotal);
   };
   Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); };
   Simulator.prototype.setGridDemandMW = function (mw) { this.gridDemandMW = Math.max(0, mw); };
@@ -558,7 +559,7 @@
       gridDemandMW: this.gridDemandMW,
       reactivity: rb, ormRods: this.orm(),
       rodInsertion: this.rodX, rodInsertionEff: this.rodXeff, azActive: this.azActive,
-      pumpsRunning: this.pumpsCommanded, flowFrac: this._indicated('flow', this.flowFrac),
+      pumpsRunning: Math.round(this.pumpsCommanded), flowFrac: this._indicated('flow', this.flowFrac),
       voidFrac: this.voidFrac, fuelTempC: this._indicated('fuelTemp', this.fuelTempC), coolantTempC: this._indicated('coolantTemp', this.coolantTempC),
       drumPressureMPa: this._indicated('pressure', this.drumPressureMPa),
       drumLevelIndicated: this._indicated('level', trueLevel), drumLevelTrue: this.drumLevel,

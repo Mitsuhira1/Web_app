@@ -41,3 +41,26 @@
 .mm .mm-sm .sc small{position:absolute;left:0;right:0;top:0;text-align:center;font-size:8px;line-height:10px}
 /* 1号機の系統図(js/rbmk-sysdiag.js): 盤の大きさに合わせて縮め、まん中に置く */
 #view-diagram #sdWrap{position:relative;width:100%;height:100%;overflow:hidden}
+/* 1号機の配管操作のタブ(js/rbmk-pipe.js) */
+#view-pipe.act{display:flex;flex-direction:column;gap:6px}
+#view-pipe .pp-top{display:flex;align-items:center;gap:6px;height:30px;flex:none}
+#view-pipe .pp-pages{display:flex;gap:6px}
+#view-pipe .pp-pages button{min-width:118px;padding:0 10px}
+#view-pipe .pp-leg{margin-left:auto;display:flex;gap:12px;font-size:11px;color:#101314;align-items:center}
+#view-pipe .pp-leg span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#view-pipe .pp-leg i{display:inline-block;width:22px;height:6px;border:1px solid #141614;border-radius:1px}
+#view-pipe .pp-body{display:flex;gap:8px;min-height:0;flex:1}
+#view-pipe .pp-mwrap{position:relative;flex:none;overflow:hidden}
+#view-pipe .pp-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+#view-pipe .pp-side .panel{flex:none}
+#view-pipe .pp-dials{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+#view-pipe .pp-dl{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+#view-pipe .pp-dl .lab{white-space:nowrap}
+#view-pipe .pp-dl svg{width:112px;height:112px;display:block}
+#view-pipe .pp-dl .dig{width:118px;box-sizing:border-box}
+#view-pipe .pp-cv{margin:5px 0 8px}
+#view-pipe .pp-cv .r1,#view-pipe .pp-cv .r2{display:flex;align-items:center;gap:6px}
+#view-pipe .pp-cv .r2{margin-top:4px;padding-left:12px}
+#view-pipe .pp-cv .pn{flex:1;min-width:0;font-size:11.5px;white-space:nowrap}
+#view-pipe .pp-cv button{width:52px}
+#view-pipe .pp-cv .dig{width:76px;box-sizing:border-box}

@@ -169,6 +169,9 @@
   function f0(v) { return String(Math.round(v)); }
   function fd(v, d) { return (Math.abs(v) < Math.pow(10, -d) / 2 ? 0 : v).toFixed(d); }
   function cl(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  // 電動の弁: 開度と、動いている間の行き先(rbmk-bop.js)
+  function vv(q, side) { var P = q[side + "P"], T = q[side + "T"]; if (P == null) P = (side === "in" ? q.inl : q.out) ? 1 : 0; return { pos: P, go: T == null ? null : T }; }
+  function vf(q) { var V = window.RbmkBOP && RbmkBOP.VF || function (p) { return p; }; return V(vv(q, "in").pos) * V(vv(q, "out").pos); }
   function update(s, bs, ui) {
     if (!M || !s || !bs) return;
     N.step(s.t || 0);
@@ -181,11 +184,11 @@
       D["pi" + k] = fd(Math.max(0, s.drumPressureMPa + n("pi" + k, 0.004, 3)), 2);
     }
     // 主循環ポンプ
-    var eff = Math.max(bs.mcpEff || 0, 1), l1 = 0, l2 = 0, pumps = ui.pumps || [];
+    var eff = Math.max(bs.mcpEff || 0, 1e-3), l1 = 0, l2 = 0, pumps = ui.pumps || [];
     bs.mcp.forEach(function (q, k) {
-      var on = !!pumps[k], f = (on && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) ? s.flowFrac * 48000 / eff : 0;
+      var on = !!pumps[k], f = (on && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) ? s.flowFrac * 48000 * vf(q) / eff : 0;
       var shown = fl(f, 0.006, "mf" + k); if (k < 4) l1 += shown; else l2 += shown;
-      D["mf" + k] = f0(cl(shown, 0, 9999)); V["sv" + k] = q.inl; V["dv" + k] = q.out; S["mcp" + k] = lamp("mcp" + (k + 1), q.run);
+      D["mf" + k] = f0(cl(shown, 0, 9999)); V["sv" + k] = vv(q, "in"); V["dv" + k] = vv(q, "out"); S["mcp" + k] = lamp("mcp" + (k + 1), q.run);
     });
     D.l1 = f0(l1); D.l2 = f0(l2); Mm.l1 = l1 / 40000; Mm.l2 = l2 / 40000; D.rgk = f0(l1 + l2);
     // 炉心
@@ -201,14 +204,15 @@
     // 復水・脱気器・給水
     bs.cp.forEach(function (r, k) { S["cp" + k] = lamp("cp" + (k + 1), r); });
     D.cpf = f0(cl(fl(bs.cpFlow || 0, 0.008, "cpf"), 0, 9999));
-    bs.pol.forEach(function (q, k) { V["pol" + k] = !!q.use; });
+    bs.pol.forEach(function (q, k) { V["pol" + k] = { pos: q.vP, go: q.vP !== (q.use ? 1 : 0) ? (q.use ? 1 : 0) : null }; });
     D.cond = fd(cl(bs.conductivity + n("cnd", 0.004, 8), 0, 9.99), 2);
     V.dalv = { pos: bs.da.lvValve }; V.dast = { pos: bs.da.stValve };
     D.dal = fd(cl(bs.da.level + n("dal", 0.01, 4), 0, 9.99), 2); D.dap = fd(cl(bs.da.press + n("dap", 0.003, 3), 0, 9.99), 2);
-    var fwRun = bs.fw.filter(function (f) { return f.run && f.inl && f.out; }).length, ft = s.feedFlowFrac * F, fsum = 0;
+    var fwRun = 0, ft = s.feedFlowFrac * F, fsum = 0;
+    bs.fw.forEach(function (f) { if (f.run && f.inl && f.out) fwRun += vf(f); });
     bs.fw.forEach(function (f, k) {
-      var v = f.run && f.inl && f.out ? ft / Math.max(fwRun, 1) : 0, sh = fl(v, 0.008, "fw" + k); fsum += sh;
-      D["ff" + k] = f0(cl(sh, 0, 9999)); V["fi" + k] = f.inl; V["fo" + k] = f.out; S["fw" + k] = lamp("fw" + (k + 1), f.run);
+      var v = f.run && f.inl && f.out && fwRun > 0 ? ft * vf(f) / fwRun : 0, sh = fl(v, 0.008, "fw" + k); fsum += sh;
+      D["ff" + k] = f0(cl(sh, 0, 9999)); V["fi" + k] = vv(f, "in"); V["fo" + k] = vv(f, "out"); S["fw" + k] = lamp("fw" + (k + 1), f.run);
     });
     D.fwt = f0(cl(fsum, 0, 9999)); V.frv = { pos: ui.feedValve == null ? 0 : ui.feedValve }; D.frvp = f0(cl((ui.feedValve || 0) * 100, 0, 100));
     // ECCS・停止時冷却
@@ -216,7 +220,7 @@
     e.p.forEach(function (r, k) { S["ep" + k] = lamp("eccsP" + (k + 1), r); });
     var dset = e.d.set || 1500, dtr = e.d.run ? e.d.rpm < 0.95 * dset : e.d.rpm > 0.05 * dset;
     S.dg = { on: !!e.d.run, blink: dtr }; D.dg = f0(cl(e.d.rpm, 0, 9999)); V.einj = { pos: e.vPos }; D.ef = f0(cl(fl(e.flow * F, 0.01, "ef"), 0, 9999));
-    bs.sdc.forEach(function (q, k) { V["si" + k] = q.inl; V["so" + k] = q.out; S["sdc" + k] = lamp("sdc" + (k + 1), q.run); D["sf" + k] = f0(cl(fl(bs.sdcFlow[k] || 0, 0.01, "sf" + k), 0, 9999)); });
+    bs.sdc.forEach(function (q, k) { V["si" + k] = vv(q, "in"); V["so" + k] = vv(q, "out"); S["sdc" + k] = lamp("sdc" + (k + 1), q.run); D["sf" + k] = f0(cl(fl(bs.sdcFlow[k] || 0, 0.01, "sf" + k), 0, 9999)); });
     // 復水貯蔵・補給
     D.cstA = f0(cl(bs.cst[0] * 100, 0, 100)); D.cstB = f0(cl(bs.cst[1] * 100, 0, 100));
     bs.mu.forEach(function (r, k) { S["mu" + k] = lamp("mu" + (k + 1), r); });

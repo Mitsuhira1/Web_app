@@ -19,7 +19,7 @@ try{
 }catch(e){}
 try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c';
-var VIEWS=['main','fuel','feed','turb','diagram','aux'];
+var VIEWS=['main','fuel','feed','turb','diagram','pipe','aux'];
 var view=params.view||'main'; if(VIEWS.indexOf(view)<0)view='main';
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'rated';
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1])}
@@ -222,6 +222,7 @@ function render(){
   $$('.tgResetBtn,#tgResetBtn').forEach(function(b){setNogo(b,!s.turbineTripped)});
   // 系統図(js/rbmk-sysdiag.js)は開いている時だけ値を入れる
   if(view==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivOpen,feedValve:sim.feedValve});
+  if(view==='pipe'&&window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c')drawTrend($('#trendC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'}]);
   if(view==='aux'&&style==='c')drawTrend($('#trendAuxC'),RbmkUI.trendSeries());
@@ -285,6 +286,24 @@ document.addEventListener('click',function(e){
   var sc=t.closest('[data-scale]'); if(sc){timeScale=parseFloat(sc.dataset.scale);$$('[data-scale]').forEach(function(b){b.classList.toggle('sel',b===sc)});syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'scale',value:timeScale});return}
   var ic=t.closest('[data-ic]'); if(ic){currentIc=ic.dataset.ic;sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);newBop();hist=[];almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
 });
+// 調節弁の「＋」「－」(「開」「閉」)は、押している間だけ弁が動く(全開 ⇔ 全閉 30 秒・rbmk-bop.js)。
+// 2026-12-07 ユーザーの指示「調節弁は押している間だけ動く」。押した時に cv-<弁>-open/close、離した時に cv-stop を送る(マルチでも同じ操作として届く)
+var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','hw-plus':'cv-hw-open','hw-minus':'cv-hw-close','da-lv-plus':'cv-dalv-open','da-lv-minus':'cv-dalv-close',
+  'da-st-plus':'cv-dast-open','da-st-minus':'cv-dast-close','dump-plus':'cv-dump-open','dump-minus':'cv-dump-close'};
+(function(){var held=null;
+  function holdAct(b){return b.dataset.hold||CV_HOLD[b.dataset.act]||null}
+  function release(){if(!held)return;held=null;doAct('cv-stop')}
+  document.addEventListener('pointerdown',function(e){if(e.button!==0)return;var b=e.target.closest('[data-hold],[data-act]');if(!b||b.disabled||b.classList.contains('nogo'))return;
+    var a=holdAct(b);if(!a)return;release();held=b;doAct(a);
+    try{b.setPointerCapture(e.pointerId)}catch(x){}},true);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){document.addEventListener(t,release,true)});
+  document.addEventListener('keydown',function(e){if(e.repeat||(e.key!=='Enter'&&e.key!==' '))return;var b=e.target.closest&&e.target.closest('[data-hold],[data-act]');if(!b||!holdAct(b)||b.disabled||b.classList.contains('nogo'))return;release();held=b;doAct(holdAct(b));e.preventDefault()},true);
+  document.addEventListener('keyup',function(e){if(e.key==='Enter'||e.key===' ')release()},true);
+  addEventListener('blur',release); document.addEventListener('visibilitychange',function(){if(document.hidden)release()});
+  // 押し続ける操作なので、クリック(離した時)では何もしない
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-hold],[data-act]');if(b&&holdAct(b)){e.stopPropagation();e.preventDefault()}},true);
+})();
+window.RbmkAct=function(a){doAct(a)};
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});
 $('#gearBtn').addEventListener('click',function(){$('#settings').classList.toggle('act')});
 $('#setClose').addEventListener('click',function(){$('#settings').classList.remove('act');$('#gearBtn').focus()});

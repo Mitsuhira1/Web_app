@@ -10,7 +10,7 @@ function clamp(v,a,b){return v<a?a:(v>b?b:v)}
 function fmt(n,d){var f=Math.pow(10,d||0);var v=Math.round(Number(n)*f)/f;if(v===0)v=0;return v.toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
 function sgn(n,d){var f=Math.pow(10,d||0);var r=Math.round(Number(n)*f)/f;if(r===0)return fmt(0,d);return (r>0?'+':'-')+fmt(Math.abs(r),d)}
 function setTxt(el,v){if(el._b!==v){el._b=v;el.textContent=v}}
-var B=window.RbmkBOP||{GRID_N:20,B_LIMIT:22,REPAIR_LIST:[],EQUIP:{},F:5800};
+var B=window.RbmkBOP||{GRID_N:20,B_LIMIT:22,REPAIR_LIST:[],EQUIP:{},F:5800,VF:function(p){return p}};
 var N=B.GRID_N, F=B.F;
 
 var sel=-1;          // 選んだ燃料チャンネル(cells の番号)
@@ -115,6 +115,9 @@ function viewMap(s,bs){
   // 故障した機器は止まるので、惰性で止まった後は消える(故障は警報で知らせる)
   // S: 回る機器の状態('run' 運転 / 'start' 回り上がり / 'stopping' 惰性で回り下がり / 'stop' 停止)。「運転」の窓と、起動・停止のボタンの光り方に使う(主操作盤と同じ)
   function rl(id,on){var v=sp[id],tr=v!=null&&(on?v<0.95:v>0.05);S[id]=on?(tr?'start':'run'):(tr?'stopping':'stop');return on||tr?'gn'+(tr?' blink':''):''}
+  // 弁の「開」「閉」の灯: 全開=開だけ、全閉=閉だけ、途中(動いている間・止まっている間)=両方点く(弁は一瞬では動かない。rbmk-bop.js)
+  function vo(id,q){var a=q.inP==null?(q.inl?1:0):q.inP,b=q.outP==null?(q.out?1:0):q.outP;O[id+'inO']=a>0.02;O[id+'inC']=a<0.98;O[id+'outO']=b>0.02;O[id+'outC']=b<0.98}
+  function vf(q){return B.VF(q.inP==null?(q.inl?1:0):q.inP)*B.VF(q.outP==null?(q.out?1:0):q.outP)}
   function spd(id,on){var v=sp[id];return v==null?(on?1:0):v}
   // 燃料
   V.newStock=fmt(bs.newStock);V.spent=fmt(bs.spent);V.avgBurn=fmt(bs.avgBurn,1);V.margin=fmt(bs.margin*100);
@@ -131,7 +134,7 @@ function viewMap(s,bs){
   // 出力調整・停止時冷却・ドレン
   V.pset=fmt(bs.rx.pset,1); O.tcorrOn=bs.rx.tcorr;V.tcorrTxt=bs.rx.tcorr?'入':'切'; O.tcorrOff=!bs.rx.tcorr; O.ascramOn=bs.rx.ascram; O.ascramOff=!bs.rx.ascram;
   V.flux=fmt(s.powerFrac*100,1); V.logn=sgn(Math.log10(Math.max(s.powerFrac,1e-9)),2); V.nrate=sgn(nRate,2);
-  [0,1].forEach(function(k){var q=bs.sdc[k],n=k+1;L['sdc'+n]=rl('sdc'+n,q.run);O['sdc'+n+'inO']=q.inl;O['sdc'+n+'inC']=!q.inl;O['sdc'+n+'outO']=q.out;O['sdc'+n+'outC']=!q.out;V['sdc'+n+'f']=fmt(bs.sdcFlow[k])});
+  [0,1].forEach(function(k){var q=bs.sdc[k],n=k+1;L['sdc'+n]=rl('sdc'+n,q.run);vo('sdc'+n,q);V['sdc'+n+'f']=fmt(bs.sdcFlow[k])});
   V.coolT=fmt(s.coolantTempC); V.fuelMax=fmt(s.fuelTempC);
   O.drainAuto=bs.drain.mode==='auto';O.drainOpen=bs.drain.mode==='open';O.drainClose=bs.drain.mode==='close';V.drainPos=fmt(bs.drain.pos*100);
   // ECCS
@@ -146,16 +149,17 @@ function viewMap(s,bs){
   var cpN=0;bs.cp.forEach(function(r,k){if(r)cpN++;L['cp'+(k+1)]=rl('cp'+(k+1),r)});V.cpN=String(cpN);V.cpFlow=fmt(bs.cpFlow);
   ['A','B'].forEach(function(n,k){var q=bs.pol[k];L['pol'+n]=q.regen>0?'gn blink':(q.use?'gn':'');O['pol'+n+'use']=q.use;O['pol'+n+'regen']=q.regen>0;V['pol'+n+'cap']=fmt(q.cap*100)});
   V.cond=fmt(bs.conductivity,2);
+  V.fvPos=fmt((s.feedValve||0)*100);O.fvAuto=!!s.feedAuto;O.fvMan=!s.feedAuto;   // 給水調節弁(配管操作のタブ)
   V.daLevel=fmt(bs.da.level,2);M.daLevel=bs.da.level/3.2*100;V.daPress=fmt(bs.da.press,2);M.daPress=bs.da.press*100;
   O.daLvAuto=bs.da.lvAuto;O.daLvMan=!bs.da.lvAuto;V.daLv=fmt(bs.da.lvValve*100);O.daStAuto=bs.da.stAuto;O.daStMan=!bs.da.stAuto;V.daSt=fmt(bs.da.stValve*100);
-  var fwRun=0;bs.fw.forEach(function(f){if(f.run&&f.inl&&f.out)fwRun++});
+  var fwRun=0;bs.fw.forEach(function(f){if(f.run&&f.inl&&f.out)fwRun+=vf(f)});
   V.fwN=String(bs.fw.filter(function(f){return f.run}).length);
-  bs.fw.forEach(function(f,k){var n=k+1;O['fw'+n+'inO']=f.inl;O['fw'+n+'inC']=!f.inl;O['fw'+n+'outO']=f.out;O['fw'+n+'outC']=!f.out;
-    L['fw'+n]=rl('fw'+n,f.run);V['fw'+n+'f']=fmt(f.run&&f.inl&&f.out?s.feedFlowFrac*F/Math.max(fwRun,1):0)});
+  bs.fw.forEach(function(f,k){var n=k+1;vo('fw'+n,f);
+    L['fw'+n]=rl('fw'+n,f.run);V['fw'+n+'f']=fmt(f.run&&f.inl&&f.out&&fwRun>0?s.feedFlowFrac*F*vf(f)/fwRun:0)});
   O.lvl1e=bs.lvl.oneElem;O.lvl3e=!bs.lvl.oneElem;O.fvStartup=!bs.lvl.main;O.fvMain=bs.lvl.main;V.lvlSet=sgn(bs.lvl.set);V.feedTh=fmt(s.feedFlowFrac*F);
-  var eff=Math.max(bs.mcpEff||0,1),l1=0,l2=0;
-  bs.mcp.forEach(function(q,k){var n=k+1,on=curPumps?!!curPumps[k]:true;O['mcp'+n+'inO']=q.inl;O['mcp'+n+'inC']=!q.inl;O['mcp'+n+'outO']=q.out;O['mcp'+n+'outC']=!q.out;
-    var fl=(on&&q.inl&&q.out&&!bs.broken['mcp'+n])?s.flowFrac*48000/eff:0;V['mcp'+n+'f']=fmt(fl);if(k<4)l1+=fl;else l2+=fl});
+  var eff=Math.max(bs.mcpEff||0,1e-3),l1=0,l2=0;
+  bs.mcp.forEach(function(q,k){var n=k+1,on=curPumps?!!curPumps[k]:true;vo('mcp'+n,q);
+    var fl=(on&&q.inl&&q.out&&!bs.broken['mcp'+n])?s.flowFrac*48000*vf(q)/eff:0;V['mcp'+n+'f']=fmt(fl);if(k<4)l1+=fl;else l2+=fl});
   V.loop1=fmt(l1);V.loop2=fmt(l2);
   // タービン
   L.lube=rl('lube',tb.lube);L.hyd=rl('hyd',tb.hyd);L.tdrain=tb.drainOpen?'wh':'';L.gland=rl('gland',tb.gland);L.tgear=rl('tgear',tb.tgear);
@@ -169,7 +173,7 @@ function viewMap(s,bs){
   L.brk=tb.brk?'gn':'';O.brkOn=tb.brk;O.brkOff=!tb.brk;
   V.vac=fmt(cd.vac);M.vac=cd.vac;
   bs.cw.forEach(function(r,k){L['cw'+(k+1)]=rl('cw'+(k+1),r);V['cw'+(k+1)+'f']=fmt(40*spd('cw'+(k+1),r))});
-  L.vp=rl('vp',cd.vp);L.vb=cd.vbOpen?'wh':'';O.vbO=cd.vbOpen;O.vbC=!cd.vbOpen;
+  L.vp=rl('vp',cd.vp);L.vb=cd.vbOpen?'wh':'';var vbP=cd.vbP==null?(cd.vbOpen?1:0):cd.vbP;O.vbO=vbP>0.02;O.vbC=vbP<0.98;
   O.dumpAuto=bs.dump.auto;O.dumpMan=!bs.dump.auto;V.dumpSet=fmt(bs.dump.set,2);
   V.dumpPos=fmt(bs.dump.auto?bs.dumpFrac/0.6*100:bs.dump.man*100);V.dumpFlow=fmt(bs.dumpFrac*F);M.dumpFlow=bs.dumpFrac/0.6*100;
   // 収支・HEPA

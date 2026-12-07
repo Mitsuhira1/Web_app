@@ -76,7 +76,8 @@
       L.over += '<path d="' + p + '" fill="' + c + '"/>';
     };
     // 名札・7 セグの窓・横長の指示計・運転のランプ(盤の上に置く HTML)
-    m.tag = function (t, x, y, cls) { ov.push('<span class="mm-tag ' + (cls || "") + '" style="left:' + x + "px;top:" + y + 'px">' + esc(t) + "</span>"); };
+    // cls に "ra" を入れると x が名札の右の端になる(英語で長くなっても右へはみ出さない)
+    m.tag = function (t, x, y, cls) { ov.push('<span class="mm-tag ' + (cls || "") + '" style="left:' + x + "px;top:" + y + 'px' + (/\bra\b/.test(cls || "") ? ";transform:translateX(-100%)" : "") + '">' + esc(t) + "</span>"); };
     m.note = function (t, x, y) { ov.push('<span class="mm-note" style="left:' + x + "px;top:" + y + 'px">' + esc(t) + "</span>"); };
     // 7 セグの窓。cells = 数字の桁の数(窓の幅を変えない)、dec = 小数の桁。値に「,」は使わない(桁の数が変わらないように)
     m.dig = function (key, unit, x, y, w, cells, dec) {

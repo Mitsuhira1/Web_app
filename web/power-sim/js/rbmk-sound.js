@@ -256,6 +256,14 @@
     update: update,
     caution: function () { one(pick('beep', BEEP), 0.5); },          // 押した操作ができない時
     test: function () { one('alarm_clock_loop', 0.4, true); },              // 警報の試験
+    // 配管操作の盤の弁の四角を押した時の「ピッ」(盤の電子音。音の大きさの設定に従う)
+    beep: function () {
+      var c = audio(); if (!c) return;
+      var o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+      o.type = 'square'; o.frequency.value = 2350;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + 0.004); g.gain.setValueAtTime(0.07, t + 0.07); g.gain.linearRampToValueAtTime(0, t + 0.08);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.09);
+    },
     level: function () { return level; }, setLevel: setLevel
   };
 })();
