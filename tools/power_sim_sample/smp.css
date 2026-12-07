@@ -11,23 +11,23 @@
 #view-pipe .pv-leg span{display:flex;align-items:center;gap:5px;white-space:nowrap}
 #view-pipe .pv-leg i{display:inline-block;width:22px;height:6px;border:1px solid #141614;border-radius:1px}
 #view-pipe .pv-body{display:flex;gap:8px;min-height:0;flex:1}
-#pvMimic{position:relative;flex:none;outline:2px solid #2a2d2b;box-shadow:0 0 0 3px #4a4f50,inset 0 0 0 1px rgba(255,255,255,.1)}
+#pvMimic{position:relative;flex:none;outline:1px solid #2a2d2b}
 #pvMimic>svg{display:block}
 #pvMimic .vt{cursor:pointer}
 #pvMimic .vt:active .vt-cap{transform:translateY(1px)}
 /* 弁の四角の灯(見本 A: 開=赤・閉=緑。盤のほかの所と同じ決まり) */
-#pvMimic .vt .lo{fill:#4a2520}
-#pvMimic .vt .lc{fill:#1f3d27}
+#pvMimic .vt .lo{fill:#5b3632}
+#pvMimic .vt .lc{fill:#33493a}
 #pvMimic .vt.is-o .lo,#pvMimic .vt.is-m .lo{fill:#ff5236}
 #pvMimic .vt.is-c .lc,#pvMimic .vt.is-m .lc{fill:#54ec72}
 #pvMimic .vt.go-o .lo{animation:vbO 1.2s steps(1,end) infinite}
 #pvMimic .vt.go-c .lc{animation:vbC 1.2s steps(1,end) infinite}
-@keyframes vbO{0%{fill:#ff5236}50%{fill:#4a2520}}
-@keyframes vbC{0%{fill:#54ec72}50%{fill:#1f3d27}}
-body.convB #pvMimic .vt .lo{fill:#1f3d27} body.convB #pvMimic .vt .lc{fill:#4a2520}
+@keyframes vbO{0%{fill:#ff5236}50%{fill:#5b3632}}
+@keyframes vbC{0%{fill:#54ec72}50%{fill:#33493a}}
+body.convB #pvMimic .vt .lo{fill:#33493a} body.convB #pvMimic .vt .lc{fill:#5b3632}
 body.convB #pvMimic .vt.is-o .lo,body.convB #pvMimic .vt.is-m .lo{fill:#54ec72}
 body.convB #pvMimic .vt.is-c .lc,body.convB #pvMimic .vt.is-m .lc{fill:#ff5236}
-#pvMimic .pv-tag{position:absolute;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:9.5px;line-height:11px;padding:0 3px;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:1px;white-space:nowrap;letter-spacing:.03em;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+#pvMimic .pv-tag{position:absolute;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:9.5px;line-height:11px;padding:0 3px;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:1px;white-space:nowrap;letter-spacing:.03em;}
 #pvMimic .pv-tag.eq{font-size:11px;line-height:14px;padding:0 5px}
 #pvMimic .pv-d{position:absolute;font-size:12px;width:auto !important}
 #pvMimic .pv-d .unit{width:22px;font-size:9px}
@@ -59,7 +59,7 @@ body.convB #pvMimic .vt.is-c .lc,body.convB #pvMimic .vt.is-m .lc{fill:#ff5236}
 .azcover .azc-face{inset:0;transform:translateZ(6px);border-radius:3px;border:1px solid rgba(70,8,4,.9);
   background:linear-gradient(160deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.06) 32%,rgba(255,255,255,0) 40%,rgba(255,255,255,.1) 85%),rgba(196,34,22,.5);
   box-shadow:inset 0 0 0 2px rgba(255,140,120,.28),inset 0 -6px 10px rgba(90,0,0,.25)}
-.azcover .azc-tab{position:absolute;left:50%;bottom:-7px;width:34px;height:8px;margin-left:-17px;border-radius:0 0 4px 4px;background:linear-gradient(180deg,rgba(170,24,14,.85),rgba(120,12,6,.9));border:1px solid rgba(70,8,4,.9);border-top:none}
+.azcover .azc-tab{position:absolute;left:50%;bottom:-2px;width:34px;height:5px;margin-left:-17px;border-radius:0 0 4px 4px;background:linear-gradient(180deg,rgba(170,24,14,.85),rgba(120,12,6,.9));border:1px solid rgba(70,8,4,.9);border-top:none}
 .azcover .azc-top{left:0;top:0;width:146px;height:6px;transform-origin:0 0;transform:rotateX(-90deg) translateY(-6px);background:linear-gradient(0deg,rgba(150,20,12,.75),rgba(200,60,40,.6))}
 .azcover .azc-l,.azcover .azc-r{top:0;width:6px;height:46px;transform-origin:0 0;background:linear-gradient(90deg,rgba(120,14,8,.8),rgba(180,40,26,.6))}
 .azcover .azc-l{left:0;transform:rotateY(-90deg) translateX(-6px)}
@@ -154,10 +154,41 @@ body.convB #pvMimic .vt.is-c .lc,body.convB #pvMimic .vt.is-m .lc{fill:#ff5236}
 #lgCard .lg-h{width:250px;font-size:14px;line-height:1.4}
 #lgCard .lg-c{display:flex;flex-direction:column;align-items:center;gap:4px;width:200px;white-space:nowrap;font-size:12.5px;text-align:center}
 #lgCard .lg-c svg{display:block}
-#lgCard .lg-row.convB .vt .lo{fill:#1f3d27}#lgCard .lg-row.convB .vt .lc{fill:#4a2520}
+#lgCard .lg-row.convB .vt .lo{fill:#33493a}#lgCard .lg-row.convB .vt .lc{fill:#5b3632}
 #lgCard .lg-row.convB .vt.is-o .lo,#lgCard .lg-row.convB .vt.is-m .lo{fill:#54ec72}
 #lgCard .lg-row.convB .vt.is-c .lc,#lgCard .lg-row.convB .vt.is-m .lc{fill:#ff5236}
 #lgCard .lg-row.convB .vt.go-o .lo{animation:vbOB 1.2s steps(1,end) infinite}
-@keyframes vbOB{0%{fill:#54ec72}50%{fill:#1f3d27}}
+@keyframes vbOB{0%{fill:#54ec72}50%{fill:#33493a}}
 
 #fakeCur{position:fixed;left:0;top:0;z-index:100000;pointer-events:none;transform:translate(-50px,-50px)}
+
+/* 配管の盤の案 3(タッチ操作の画面): 弁は消えている三角を地の色、名札は字だけ、値は画面の字 */
+#view-pipe.m3 #pvMimic{outline:6px solid #2a2d2f}
+.m3 #pvMimic .vt .lo,.m3 #pvMimic .vt .lc{fill:#0c1722}
+.m3 #pvMimic .vt.is-o .lo,.m3 #pvMimic .vt.is-m .lo{fill:#ff5236}
+.m3 #pvMimic .vt.is-c .lc,.m3 #pvMimic .vt.is-m .lc{fill:#3fe06a}
+@keyframes vbO3{0%{fill:#ff5236}50%{fill:#0c1722}}@keyframes vbC3{0%{fill:#3fe06a}50%{fill:#0c1722}}
+.m3 #pvMimic .vt.go-o .lo{animation:vbO3 1.2s steps(1,end) infinite}.m3 #pvMimic .vt.go-c .lc{animation:vbC3 1.2s steps(1,end) infinite}
+.m3 #pvMimic .pmp circle{fill:#1d6b38}.m3 #pvMimic .pmp.run circle{fill:#c8382a}
+.m3 #pvMimic .pmp path{fill:#e8eef3}
+.m3 #pvMimic .pv-tag{background:none;border:none;color:#c9d4de;font-family:"Noto Sans CJK JP",sans-serif;padding:0}
+.m3 #pvMimic .pv-t{position:absolute;font-family:"Noto Sans Mono","DejaVu Sans Mono",monospace;font-size:12px;line-height:16px;padding:0 4px;color:#7fe3ff;background:#05090d;border:1px solid #4a5a68;white-space:nowrap}
+.m3 #pvMimic .pv-t small{color:#9fb0c0;font-size:10px}
+/* AZ-5 のカバー: 開く=持ち上げて回り、止めに当たって少し戻る / 閉じる=倒れて当たり、少し跳ねる */
+.azcover{transition:none !important}
+.azguard.open .azcover{transform:rotateX(100deg)}
+.azguard.opening .azcover{animation:azOpen .7s forwards}
+.azguard.closing .azcover{animation:azClose .5s forwards}
+@keyframes azOpen{0%{transform:rotateX(0);animation-timing-function:ease-out}12%{transform:rotateX(7deg);animation-timing-function:ease-in-out}72%{transform:rotateX(100deg);animation-timing-function:ease-out}84%{transform:rotateX(93deg);animation-timing-function:ease-in}100%{transform:rotateX(100deg)}}
+@keyframes azClose{0%{transform:rotateX(100deg);animation-timing-function:ease-in}74%{transform:rotateX(0);animation-timing-function:ease-out}86%{transform:rotateX(6deg);animation-timing-function:ease-in}100%{transform:rotateX(0)}}
+/* ウィンドウ: 前にある時も後ろにある時も同じ見た目(設定のウィンドウにそろえる) */
+.w7:not(.w7-act) .w7-frame{background:linear-gradient(115deg,rgba(255,255,255,0) 0 22%,rgba(255,255,255,.22) 22% 25%,rgba(255,255,255,0) 25% 55%,rgba(255,255,255,.16) 55% 57.5%,rgba(255,255,255,0) 57.5%),linear-gradient(180deg,#c6daf0 0,#a8c4e2 28px,#9ab6d6 60%,#a9c2de 100%)}
+.w7:not(.w7-act) .w7-tt{color:#111}
+.w7:not(.w7-act) .w7-cap b{background:linear-gradient(180deg,#e7eef8 0,#ccdcee 45%,#b2c8e2 50%,#c8daee 100%)}
+.w7:not(.w7-act) .w7-cap .w7-cls{background:linear-gradient(180deg,#ebab9a 0,#d77b63 45%,#c64a2d 50%,#d4704f 100%)}
+/* マニュアルの中身も設定と同じ作り(白い地・枠で囲んだ欄・ふつうの字) */
+.w7-doc *{background:transparent !important;box-shadow:none !important;color:#000 !important;border-color:#d5dfe5 !important;text-shadow:none !important}
+.w7-doc section,.w7-doc .card,.w7-doc [class*="sec"]{border:1px solid #d5dfe5 !important;border-radius:3px;padding:6px 10px;margin:0 0 9px}
+.w7-doc h1,.w7-doc h2,.w7-doc h3,.w7-doc h4{color:#1e395b !important;font-weight:400 !important;border:none !important;padding-left:0 !important}
+.w7-doc th{font-weight:400 !important;background:#f0f0f0 !important}
+.w7-doc [class*="badge"],.w7-doc [class*="chip"],.w7-doc [class*="pill"]{border:1px solid #b9c4cf !important;padding:0 6px}

@@ -26,17 +26,18 @@ fetch("css/panel-c.css").then(function(r){return r.text()}).then(function(t){
  * 1) 配管操作のタブ
  * ===================================================================== */
 var W=980,H=620;
-var C={steam:"#b8402e",mix:"#cf7d27",cool:"#2f7a47",feed:"#86ad35",eccs:"#2b7c96"};
+/* 盤の案: ?m=1 従来型の盤(鋼板にテープの配管・埋め込みランプ) / ?m=2 タイル式(モザイク盤) / ?m=3 タッチ操作の画面 */
+var MS=+((location.search.match(/[?&]m=(\d)/)||[])[1]||1);
+var BG={1:"#b9c1b6",2:"url(#mos2)",3:"#0c1722"}[MS], INK=MS===3?"#a9b7c4":"#1b1e1b";
+var C=MS===3?{steam:"#e0503c",mix:"#e59a3a",cool:"#3fa864",feed:"#b9d04a",eccs:"#3aa0d0"}:{steam:"#c0392b",mix:"#d6801f",cool:"#2c7a45",feed:"#7f9f1f",eccs:"#2672a0"};
 var svg="", gaps="", over="", tiles="", ov=[];
 function P(pts){return "M"+pts.map(function(p){return p[0]+" "+p[1]}).join(" L")}
 var SEG=[];window.SMP_SEG=SEG;
 function pipe(pts,c,w,top){w=w||7;var d=P(pts);for(var q=1;q<pts.length;q++)SEG.push([pts[q-1][0],pts[q-1][1],pts[q][0],pts[q][1],w]);
-  var s='<path d="'+d+'" stroke="#141614" stroke-width="'+(w+2.4)+'" fill="none" stroke-linejoin="round"/>'
-   +'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linejoin="round"/>'
-   +'<path d="'+d+'" stroke="#fff" stroke-opacity=".22" stroke-width="'+(w*.28)+'" fill="none" stroke-linejoin="round" transform="translate(-.6 -.9)"/>';
+  var s='<path d="'+d+'" stroke="'+c+'" stroke-width="'+(MS===3?Math.max(3,w*.6):w)+'" fill="none" stroke-linejoin="miter"/>';
   if(top)over+=s; else svg+=s;}
 /* 配管が交わる所: 下の配管に切れ目(上を通る配管の両側に盤の地を見せる) */
-function hop(x,y,dir,w){w=w||7;var g=w+8; gaps+=dir==="v"?'<rect x="'+(x-g/2)+'" y="'+(y-w/2-2)+'" width="'+g+'" height="'+(w+4)+'" fill="url(#mos)"/>':'<rect x="'+(x-w/2-2)+'" y="'+(y-g/2)+'" width="'+(w+4)+'" height="'+g+'" fill="url(#mos)"/>'}
+function hop(x,y,dir,w){w=w||7;var g=w+8; gaps+=dir==="v"?'<rect x="'+(x-g/2)+'" y="'+(y-w/2-2)+'" width="'+g+'" height="'+(w+4)+'" fill="'+BG+'"/>':'<rect x="'+(x-w/2-2)+'" y="'+(y-g/2)+'" width="'+(w+4)+'" height="'+g+'" fill="'+BG+'"/>'}
 /* 弁の四角(タップで開閉)。dir = 配管の向き h/v。配管に沿った 2 つの三角 = 開(赤)、横切る 2 つ = 閉(緑) */
 var VALVES={};
 function valve(id,x,y,dir,st,ctl){
@@ -47,35 +48,33 @@ function valve(id,x,y,dir,st,ctl){
   var along=dir==="h"?[L,R]:[T,B], across=dir==="h"?[T,B]:[L,R];
   var act="";
   if(ctl){ // 調節弁: 配管と直角に駆動部(軸と傘)
-    act=dir==="h"?'<path d="M0 -12 V-19" stroke="#111" stroke-width="1.6"/><path d="M-8 -19 A8 6 0 0 1 8 -19 Z" fill="#2a2c2a" stroke="#111" stroke-width="1"/>'
-                 :'<path d="M-12 0 H-19" stroke="#111" stroke-width="1.6"/><path d="M-19 -8 A6 8 0 0 0 -19 8 Z" fill="#2a2c2a" stroke="#111" stroke-width="1"/>';
+    act=dir==="h"?'<path d="M0 -12 V-19" stroke="'+INK+'" stroke-width="1.6"/><path d="M-8 -19 A8 6 0 0 1 8 -19 Z" fill="none" stroke="'+INK+'" stroke-width="1.4"/>'
+                 :'<path d="M-12 0 H-19" stroke="'+INK+'" stroke-width="1.6"/><path d="M-19 -8 A6 8 0 0 0 -19 8 Z" fill="none" stroke="'+INK+'" stroke-width="1.4"/>';
   }
   tiles+='<g class="vt" data-v="'+id+'" transform="translate('+x+' '+y+')">'+act
-    +'<rect x="-'+(r+1.5)+'" y="-'+(r+1.5)+'" width="'+(2*r+3)+'" height="'+(2*r+3)+'" rx="1.5" fill="#0c0d0c"/>'
-    +'<g class="vt-cap"><rect x="-'+r+'" y="-'+r+'" width="'+(2*r)+'" height="'+(2*r)+'" rx="1" fill="url(#bez)"/>'
-    +'<rect x="-'+i+'" y="-'+i+'" width="'+(2*i)+'" height="'+(2*i)+'" fill="#080808"/>'
+    +(MS===3?'<rect x="-'+r+'" y="-'+r+'" width="'+(2*r)+'" height="'+(2*r)+'" fill="'+BG+'" stroke="'+INK+'" stroke-width="1"/>'
+           :'<rect x="-'+r+'" y="-'+r+'" width="'+(2*r)+'" height="'+(2*r)+'" fill="#151715"/>')   // 盤に埋め込んだランプ(枠は盤と同じ面)
+    +'<g class="vt-cap">'
     +along.map(function(a){return tri(a,"lo")}).join("")+across.map(function(a){return tri(a,"lc")}).join("")
-    +'<path d="M-'+i+' -'+i+' L'+i+' '+i+' M'+i+' -'+i+' L-'+i+' '+i+'" stroke="#080808" stroke-width="1.3"/>'
-    +'<rect x="-'+i+'" y="-'+i+'" width="'+(2*i)+'" height="'+(2*i)+'" fill="url(#gls)"/></g></g>';
+    +'<path d="M-'+i+' -'+i+' L'+i+' '+i+' M'+i+' -'+i+' L-'+i+' '+i+'" stroke="'+(MS===3?BG:"#151715")+'" stroke-width="1.6"/></g></g>';
 }
 function check(x,y,dir){ // 逆止弁(操作できない。記号だけ)
-  var t=dir==="v"?'<path d="M-6 -5 L6 -5 L0 5 Z M-6 6 H6" fill="#151515" stroke="#151515" stroke-width="1.4"/>':'<path d="M-5 -6 L-5 6 L5 0 Z M6 -6 V6" fill="#151515" stroke="#151515" stroke-width="1.4"/>';
-  over+='<g transform="translate('+x+' '+y+')"><rect x="-8" y="-8" width="16" height="16" fill="url(#mos)"/>'+t+'</g>';
+  var t=dir==="v"?'<path d="M-6 -5 L6 -5 L0 5 Z M-6 6 H6" fill="'+INK+'" stroke="'+INK+'" stroke-width="1.4"/>':'<path d="M-5 -6 L-5 6 L5 0 Z M6 -6 V6" fill="'+INK+'" stroke="'+INK+'" stroke-width="1.4"/>';
+  over+='<g transform="translate('+x+' '+y+')"><rect x="-8" y="-8" width="16" height="16" fill="'+BG+'"/>'+t+'</g>';
 }
-function pump(x,y){
-  over+='<g transform="translate('+x+' '+y+')"><circle r="17.5" fill="#121312"/><circle r="16" fill="url(#pmp)"/><circle r="12.4" fill="none" stroke="#1b1c1b" stroke-width=".8"/>'
-   +'<path d="M-9 -6 L9 -6 L0 10 Z" fill="#161716"/></g>';
+function pump(x,y,n){
+  over+='<g class="pmp" data-pn="'+n+'" transform="translate('+x+' '+y+')"><circle r="16" fill="'+BG+'" stroke="'+INK+'" stroke-width="2"/>'
+   +'<path d="M-9 -6 L9 -6 L0 10 Z" fill="'+INK+'"/></g>';
 }
 function drum(x,y,w,h){
-  over+='<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(h/2)+'" fill="#111"/>'
-   +'<rect x="'+(x+1.5)+'" y="'+(y+1.5)+'" width="'+(w-3)+'" height="'+(h-3)+'" rx="'+(h/2-1.5)+'" fill="url(#drm)"/></g>';
+  over+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(h/2)+'" fill="'+BG+'" stroke="'+INK+'" stroke-width="2"/>';
 }
 function tag(t,x,y,cls){ov.push('<span class="pv-tag '+(cls||"")+'" style="left:'+x+'px;top:'+y+'px">'+t+'</span>')}
-function dig(key,unit,x,y,w,cells){ov.push('<span class="dig pv-d" '+(cells?'data-cells="'+cells+'" ':'')+'style="left:'+x+'px;top:'+y+'px;width:'+w+'px"><span data-pv="'+key+'">0</span> <span class="unit">'+unit+'</span></span>')}
-function stat(key,x,y){ov.push('<span class="stat pv-st" data-lens="am" data-pvs="'+key+'" style="left:'+x+'px;top:'+y+'px">運転</span>')}
+function dig(key,unit,x,y,w,cells){if(MS===3){ov.push('<span class="pv-t" style="left:'+x+'px;top:'+y+'px"><span data-pv="'+key+'">0</span> <small>'+unit+'</small></span>');return}ov.push('<span class="dig pv-d" '+(cells?'data-cells="'+cells+'" ':'')+'style="left:'+x+'px;top:'+y+'px;width:'+w+'px"><span data-pv="'+key+'">0</span> <span class="unit">'+unit+'</span></span>')}
+function stat(key,x,y){if(MS===3)return;ov.push('<span class="stat pv-st" data-lens="am" data-pvs="'+key+'" style="left:'+x+'px;top:'+y+'px">運転</span>')}
 function arrow(x,y,dir,c){ // 他の系統へ(配管の端)
   var p=dir==="l"?"M"+x+" "+y+" l9 -7 v14 Z":"M"+x+" "+y+" l-9 -7 v14 Z";
-  over+='<path d="'+p+'" fill="'+c+'" stroke="#141614" stroke-width="1.2"/>';
+  over+='<path d="'+p+'" fill="'+c+'"/>';
 }
 
 /* ---- 主循環系(左右のループは対称) ---- */
@@ -116,7 +115,7 @@ LOOP.forEach(function(L,k){
     var n=k*4+j+1;
     pipe([[x,YSUC],[x,YPH]],C.cool,7);
     valve("SV-"+n,x,YSV,"v",(n===4||n===8)?"o":"o");
-    pump(x,YP);
+    pump(x,YP,n);
     check(x,YCK,"v");
     valve("DV-"+n,x,YDV,"v",(n===4||n===8)?"c":"o");
     var PW=80, sd=L.side, lx=sd>0?x+21:x-21-48, wx=sd>0?x+10:x-10-PW;
@@ -126,7 +125,7 @@ LOOP.forEach(function(L,k){
   // 分配母管(RGK ×22)へ
   var r0=L.rgk[0], r1=L.rgk[1];
   [r0+60,r1-60].forEach(function(x){pipe([[x,YPH],[x,YRGK]],C.cool,6);check(x,YPH+15,"v")});
-  over+='<g><rect x="'+r0+'" y="'+YRGK+'" width="'+(r1-r0)+'" height="22" rx="3" fill="#111"/><rect x="'+(r0+1.5)+'" y="'+(YRGK+1.5)+'" width="'+(r1-r0-3)+'" height="19" rx="2" fill="url(#drm)"/></g>';
+  over+='<rect x="'+r0+'" y="'+YRGK+'" width="'+(r1-r0)+'" height="22" fill="'+BG+'" stroke="'+INK+'" stroke-width="2"/>';
   tag("RGK ×22",(r0+r1)/2-30,YRGK+3,"eq");
   // 分配母管 → 炉心の下(下部水連絡管)
   var xm=k?r0+40:r1-40, xc=k?566:394;
@@ -137,27 +136,28 @@ LOOP.forEach(function(L,k){
 });
 // 炉心(黒鉛の積み上げとチャンネル)
 (function(){
-  var x0=394,x1=566,y0=YC0,y1=YC1; var g='<g><rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="2" fill="#111"/><rect x="'+(x0+2)+'" y="'+(y0+2)+'" width="'+(x1-x0-4)+'" height="'+(y1-y0-4)+'" fill="url(#gra)"/>';
-  for(var x=x0+12;x<x1-6;x+=9.4)g+='<line x1="'+x+'" y1="'+(y0+6)+'" x2="'+x+'" y2="'+(y1-6)+'" stroke="#1d1f1d" stroke-width="2.2"/><line x1="'+x+'" y1="'+(y0+6)+'" x2="'+x+'" y2="'+(y1-6)+'" stroke="#6a6d68" stroke-width=".6" transform="translate(-.6 0)"/>';
+  var x0=394,x1=566,y0=YC0,y1=YC1; var g='<g><rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" fill="'+BG+'" stroke="'+INK+'" stroke-width="2"/>';
+  for(var x=x0+12;x<x1-6;x+=9.4)g+='<line x1="'+x+'" y1="'+(y0+6)+'" x2="'+x+'" y2="'+(y1-6)+'" stroke="'+INK+'" stroke-width=".8" stroke-opacity=".55"/>';
   over+=g+'</g>';
   tag("R-401",(x0+x1)/2-21,y0+10,"eq");
   dig("nmw","MWt",(x0+x1)/2-46,y0+34,92,5);
 })();
 
 function buildPipe(){
-  var v=$("#view-pipe"); if(!v)return;
+  var v=$("#view-pipe"); if(!v)return; v.classList.add("m"+MS);
   v.innerHTML='<div class="pv-top"><div class="pv-pages">'
     +['主循環','主蒸気・タービン','復水・給水','非常用炉心冷却','停止時冷却・浄化'].map(function(t,i){return '<button class="'+(i?"":"sel")+'">'+t+'</button>'}).join("")
     +'</div><div class="pv-leg">'+[["steam","蒸気"],["mix","気水混合"],["cool","冷却材"],["feed","給水"],["eccs","ECCS"]].map(function(a){return '<span><i style="background:'+C[a[0]]+'"></i>'+a[1]+'</span>'}).join("")+'</div></div>'
     +'<div class="pv-body"><div id="pvMimic" style="width:'+W+'px;height:'+H+'px">'
     +'<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs>'
+    +'<pattern id="mos2" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#c9cbc1"/><path d="M0 11.6 H12 M11.6 0 V12" stroke="#8f9289" stroke-width=".8"/></pattern>'
     +'<pattern id="mos" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#6b706a"/><rect x=".5" y=".5" width="11" height="11" fill="#70756e"/><path d="M0 11.5 H12 M11.5 0 V12" stroke="#5d625c" stroke-width="1"/><path d="M.5 .5 H11 M.5 .5 V11" stroke="#7a7f78" stroke-width=".6"/></pattern>'
     +'<linearGradient id="bez" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3d3b"/><stop offset="1" stop-color="#1a1b1a"/></linearGradient>'
     +'<linearGradient id="gls" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity=".04"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>'
     +'<radialGradient id="pmp" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d9dbd5"/><stop offset=".55" stop-color="#9a9d96"/><stop offset="1" stop-color="#5b5e58"/></radialGradient>'
     +'<linearGradient id="drm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ccc4"/><stop offset=".35" stop-color="#e3e5de"/><stop offset=".6" stop-color="#a7aaa2"/><stop offset="1" stop-color="#6c6f68"/></linearGradient>'
     +'<linearGradient id="gra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4d49"/><stop offset="1" stop-color="#363936"/></linearGradient>'
-    +'</defs><rect width="'+W+'" height="'+H+'" fill="url(#mos)"/>'+svg+gaps+over+tiles+'</svg>'
+    +'</defs><rect width="'+W+'" height="'+H+'" fill="'+BG+'"/>'+(MS===1?[245,490,735].map(function(x){return '<path d="M'+x+' 0 V'+H+'" stroke="#8d958a" stroke-width="1"/>'}).join(""):"")+svg+gaps+over+tiles+'</svg>'
     +ov.join("")+'</div>'
     +'<div class="pv-side">'
     +'<div class="panel"><div class="pttl"><span class="mp">流量</span> <span class="tagplate">31-21</span></div><div class="pv-dials">'
@@ -204,7 +204,7 @@ function upd(){
   for(var n=1;n<=8;n++){
     var on=n!==4&&n!==8;            // 見本: 各ループ 3 台運転・1 台予備(実機と同じ)
     var q=on?each*(1+((n*37)%7-3)*.004):0; loopQ[n<=4?0:1]+=q;
-    setv("q"+n,fmt(q)); var st=$('[data-pvs="m'+n+'"]'); if(st)st.classList.toggle("on",on);
+    setv("q"+n,fmt(q)); var st=$('[data-pvs="m'+n+'"]'); if(st)st.classList.toggle("on",on); var pg=$('.pmp[data-pn="'+n+'"]'); if(pg)pg.classList.toggle("run",on);
   }
   var steam=(s.thermalMW||0)/3200*5800, feed=steam*(s.feedFlowFrac!=null?1:1);
   for(var d=1;d<=4;d++){setv("p"+d,(s.drumPressureMPa||0).toFixed(2));setv("l"+d,String(Math.round((s.drumLevelIndicated||0)*1000+(d-2.5)*6)));setv("f"+d,fmt(feed/4*(1+(d-2.5)*.006)))}
@@ -218,7 +218,10 @@ function upd(){
  * ===================================================================== */
 function az(){
   var cov=$("#azCover"), g=$("#azGuard"); if(!cov)return;
-  cov.addEventListener("click",function(e){e.stopPropagation();g.classList.toggle("open");
+  cov.addEventListener("click",function(e){e.stopPropagation();
+    if(g.classList.contains("opening")||g.classList.contains("closing"))return;
+    var was=g.classList.contains("open"); g.classList.remove("open"); g.classList.add(was?"closing":"opening");
+    cov.addEventListener("animationend",function f(){cov.removeEventListener("animationend",f);g.classList.remove("opening","closing");if(!was)g.classList.add("open")});
     var c=ac();if(c){var o=c.createOscillator(),gg=c.createGain();o.type="triangle";o.frequency.value=180;gg.gain.setValueAtTime(.2,c.currentTime);gg.gain.exponentialRampToValueAtTime(.001,c.currentTime+.09);o.connect(gg);gg.connect(c.destination);o.start();o.stop(c.currentTime+.1)}});
   // カバーが閉じている間は AZ-5 を押せない(実物と同じ。カバーの上から押しても届かない)
   document.addEventListener("click",function(e){if(e.target.closest("#azBtnC")&&!g.classList.contains("open")){e.stopImmediatePropagation();e.preventDefault()}},true);
@@ -317,11 +320,11 @@ function legend(){
     var tri=function(a,c){return '<path class="'+c+'" d="M'+a[0][0]+' '+a[0][1]+' L'+a[1][0]+' '+a[1][1]+' L0 0 Z"/>'};
     var al=dir==="h"?[L,Rr]:[T,B],ac=dir==="h"?[T,B]:[L,Rr];
     var pipeD=dir==="h"?"M-34 0 H34":"M0 -34 V34";
-    return '<svg width="120" height="120" viewBox="-37 -37 74 74"><rect x="-37" y="-37" width="74" height="74" fill="url(#mos)"/>'
-      +'<path d="'+pipeD+'" stroke="#141614" stroke-width="9.4" fill="none"/><path d="'+pipeD+'" stroke="#2f7a47" stroke-width="7" fill="none"/>'
-      +'<g class="vt '+cls+'"><rect x="-12.5" y="-12.5" width="25" height="25" rx="1.5" fill="#0c0d0c"/><rect x="-11" y="-11" width="22" height="22" rx="1" fill="url(#bez)"/><rect x="-8.6" y="-8.6" width="17.2" height="17.2" fill="#080808"/>'
+    return '<svg width="120" height="120" viewBox="-37 -37 74 74"><rect x="-37" y="-37" width="74" height="74" fill="#b9c1b6"/>'
+      +'<path d="'+pipeD+'" stroke="#2c7a45" stroke-width="7" fill="none"/>'
+      +'<g class="vt '+cls+'"><rect x="-11" y="-11" width="22" height="22" fill="#151715"/>'
       +al.map(function(a){return tri(a,"lo")}).join("")+ac.map(function(a){return tri(a,"lc")}).join("")
-      +'<path d="M-8.6 -8.6 L8.6 8.6 M8.6 -8.6 L-8.6 8.6" stroke="#080808" stroke-width="1.3"/><rect x="-8.6" y="-8.6" width="17.2" height="17.2" fill="url(#gls)"/></g></svg>'};
+      +'<path d="M-8.6 -8.6 L8.6 8.6 M8.6 -8.6 L-8.6 8.6" stroke="#151715" stroke-width="1.6"/></g></svg>'};
   var st=[["is-o","全開"],["is-c","全閉"],["go-o","開いている途中(行き先が点滅)"],["is-m","途中で止まっている"]];
   var row=function(conv,name){return '<div class="lg-row '+conv+'"><div class="lg-h">'+name+'</div>'+st.map(function(a){return '<div class="lg-c">'+cell(a[0],"h")+'<span>'+a[1]+'</span></div>'}).join("")+'</div>'};
   var d=document.createElement("div");d.id="lgCard";
