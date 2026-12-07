@@ -125,5 +125,41 @@ const says = (ev) => ev.filter(e => e.type === 'say').length;
   });
   ok(r.run.status === 'success', 'GTCC 偏差の警報で負荷を 820 MW に下げると成功 (' + why(r.run) + ', 警報 t=' + tSpread + ')');
 }
+// ---- 難易度(js/difficulty.js の 1〜4): 訓練のランダム故障の選び方と、審査の厳しさ
+{
+  const RANDOM = { 1: { everySec: [900, 1800], sev: [1, 1], sensor: false, pairChance: 0 }, 2: { everySec: [600, 1200], sev: [1, 2], sensor: false, pairChance: 0 },
+    3: { everySec: [300, 900], sev: [2, 3], sensor: true, pairChance: 0.3 }, 4: { everySec: [300, 600], sev: [3, 3], sensor: true, pairChance: 1 } };
+  const def = load('common.training-random.json'), pool = def.random.pool;
+  for (const plant of ['pwr', 'gtcc']) for (const lv of [1, 2, 3, 4]) {
+    const seen = []; let first = [];
+    for (let seed = 1; seed <= 120; seed++) {
+      const run = SC.create(def, { plant, sim: { faultTypes: () => [] }, seed, diff: lv, diffRandom: RANDOM[lv] });
+      const sw = run.def.random.stableWhen; run.eval = (c) => c === sw; run.def.limits = [];
+      run.ad = { signals: () => ({}), demand() {}, setFault() {}, caps: [] };
+      const picks = []; run._do = (a) => picks.push(pool.find(p => JSON.stringify(p.do) === JSON.stringify(a)));
+      run.tick(1); first.push(run._nextRandom); run.t = run._nextRandom; run.tick(0.01);
+      seen.push(picks);
+    }
+    const flat = seen.flat(), R = RANDOM[lv];
+    ok(seen.every(x => x.length >= 1) && first.every(t => t >= R.everySec[0] && t <= R.everySec[1] + 1), '難易度 ' + lv + ' ' + plant + ': 間隔 ' + R.everySec.join('〜') + ' 秒で故障が入る');
+    if (!R.sensor) ok(flat.every(p => p.do[0].fault.type !== 'sensor'), '難易度 ' + lv + ' ' + plant + ': 計器の故障は出ない');
+    else ok(flat.some(p => p.do[0].fault.type === 'sensor'), '難易度 ' + lv + ' ' + plant + ': 計器の故障も出る');
+    if (lv <= 2) ok(flat.every(p => p.sev >= R.sev[0] && p.sev <= R.sev[1]) && seen.every(x => x.length === 1), '難易度 ' + lv + ' ' + plant + ': 重さ ' + R.sev.join('〜') + ' の物が 1 つずつ');
+    if (lv === 4) ok(seen.every(x => x.length === 2 && x[0] !== x[1]), '難易度 4 ' + plant + ': いつも 2 つ同時(別の物)');
+    if (lv === 3) { const n = seen.filter(x => x.length === 2).length; ok(n > 15 && n < 60, '難易度 3 ' + plant + ': 重なるのは 3 割ほど (' + n + '/120)'); }
+  }
+  // 審査: 限界までの余裕が 1 割小さくなる。何もしない運転員は、ふつうより早く失敗し、定格で何も起きていない時は限界を越えない
+  const r0 = runPlant('pwr', 'pwr.boron-dilution.json');
+  const def2 = load('pwr.boron-dilution.json'), sim2 = PWR.createSimulator('rated');
+  const run2 = SC.create(def2, { plant: 'pwr', sim: sim2, strict: 0.1 });
+  for (let t = 0; t < def2.maxSimSec && run2.status === 'running'; t++) { sim2.step(1, 1); run2.tick(1); }
+  ok(run2.tightenedCount > 0 && run2.status === 'fail' && run2.t < r0.run.t, '審査: 希釈を放置すると、ふつう (t=' + Math.round(r0.run.t) + ') より早く失敗 (' + why(run2) + ', 縮めた限界 ' + run2.tightenedCount + ')');
+  const def3 = load('common.training-random.json'); def3.random.everySec = [99999, 99999];
+  for (const plant of ['pwr', 'bwr', 'steam', 'gtcc']) {
+    const sim3 = MK[plant](), run3 = SC.create(def3, { plant, sim: sim3, strict: 0.1 });
+    for (let t = 0; t < 600 && run3.status === 'running'; t++) { sim3.step(1, 1); run3.tick(1); }
+    ok(run3.status === 'running' && !Object.values(run3.limitOn).some(Boolean), '審査 ' + plant + ': 故障の無い定格運転では限界を越えない');
+  }
+}
 console.log(bad ? bad + ' 件 NG' : 'すべて ok');
 process.exit(bad ? 1 : 0);

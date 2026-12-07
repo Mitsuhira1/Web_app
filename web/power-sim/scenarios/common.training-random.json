@@ -56,6 +56,7 @@
     },
     "pool": [
       {
+        "sev": 2,
         "weight": 3,
         "plants": [
           "rbmk"
@@ -72,6 +73,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 3,
         "plants": [
           "rbmk"
@@ -95,6 +97,7 @@
         ]
       },
       {
+        "sev": 1,
         "weight": 2,
         "plants": [
           "rbmk"
@@ -109,6 +112,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 2,
         "plants": [
           "rbmk"
@@ -125,6 +129,7 @@
         ]
       },
       {
+        "sev": 3,
         "weight": 1,
         "plants": [
           "rbmk"
@@ -149,6 +154,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 3,
         "plants": [
           "pwr"
@@ -165,6 +171,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 2,
         "plants": [
           "pwr"
@@ -181,6 +188,7 @@
         ]
       },
       {
+        "sev": 1,
         "weight": 2,
         "plants": [
           "pwr"
@@ -194,6 +202,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 2,
         "plants": [
           "pwr"
@@ -208,6 +217,7 @@
         ]
       },
       {
+        "sev": 3,
         "weight": 1,
         "plants": [
           "pwr"
@@ -225,6 +235,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 3,
         "plants": [
           "bwr"
@@ -241,6 +252,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 2,
         "plants": [
           "bwr"
@@ -257,6 +269,7 @@
         ]
       },
       {
+        "sev": 1,
         "weight": 2,
         "plants": [
           "bwr"
@@ -270,6 +283,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 2,
         "plants": [
           "bwr"
@@ -286,6 +300,7 @@
         ]
       },
       {
+        "sev": 3,
         "weight": 1,
         "plants": [
           "bwr"
@@ -302,6 +317,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 3,
         "plants": [
           "steam"
@@ -318,6 +334,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 2,
         "plants": [
           "steam"
@@ -334,6 +351,7 @@
         ]
       },
       {
+        "sev": 3,
         "weight": 2,
         "plants": [
           "steam"
@@ -350,6 +368,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 1,
         "plants": [
           "steam"
@@ -373,6 +392,7 @@
         ]
       },
       {
+        "sev": 1,
         "weight": 2,
         "plants": [
           "steam"
@@ -386,6 +406,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 3,
         "plants": [
           "gtcc"
@@ -402,6 +423,7 @@
         ]
       },
       {
+        "sev": 1,
         "weight": 2,
         "plants": [
           "gtcc"
@@ -418,6 +440,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 2,
         "plants": [
           "gtcc"
@@ -431,6 +454,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 2,
         "plants": [
           "hydro"
@@ -447,6 +471,7 @@
         ]
       },
       {
+        "sev": 1,
         "weight": 2,
         "plants": [
           "hydro"
@@ -460,6 +485,7 @@
         ]
       },
       {
+        "sev": 2,
         "weight": 1,
         "plants": [
           "hydro"

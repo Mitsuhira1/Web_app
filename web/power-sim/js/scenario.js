@@ -182,6 +182,11 @@
     this.sim = opts.sim; this.extra = opts.extra || function () { return {}; };
     this.onEvent = opts.onEvent || function () {};
     this.rnd = mulberry32(opts.seed != null ? opts.seed : (this.def.seed || 1));
+    // 難易度(js/difficulty.js の 1〜4)。無い時(node の試験など)は、シナリオに書いたとおりに動く
+    var DF = global.PPSDiff;
+    this.diff = opts.diff != null ? opts.diff : (DF ? DF.level : 0);
+    this.diffRandom = opts.diffRandom || (DF && DF.RANDOM ? DF.RANDOM[this.diff] : null);
+    this.strict = opts.strict != null ? opts.strict : (this.diff === 4 ? 0.1 : 0);
     this.t = 0; this.status = 'running'; this.result = null;
     this.marks = {}; this.faults = {}; this.actions = []; this.log = [];
     this.timers = new Map(); this.hist = {}; this.sig = {};
@@ -308,6 +313,7 @@
     // 炉の周期(出力が e 倍になる秒)は、どの炉でも出力の変化から出す
     var pr = this._rate('core.power', 20), p = this._val('core.power');
     this.sig['core.periodS'] = p > 1e-6 && Math.abs(pr) > 1e-7 ? p / pr : Infinity;
+    if (this.strict && !this._tightened) this._tighten();
     // 段(timeline)
     (d.timeline || []).forEach(function (e, i) {
       var key = e.id || ('#' + i);
@@ -343,21 +349,65 @@
     return { status: this.status, t: this.t, result: this.result, objectives: Object.assign({}, this.objDone), limits: Object.assign({}, this.limitOn), faults: Object.assign({}, this.faults), signals: this.sig };
   };
 
+  /* 審査(難易度 4): 物理の限界(limits)までの余裕を、始めた時の値から測って strict の割合だけ小さくする。
+   * 限界の値そのものを「1 割」動かすと、温度・圧力のように 0 から遠い値では定格のままでも越えてしまうため、余裕の方を縮める。
+   * 不等号の条件だけ(==・!= は物の有る無しなので変えない)。始めた時にもう越えている物は変えない。 */
+  Run.prototype._tighten = function () {
+    this._tightened = true;
+    var self = this, k = this.strict, n = 0;
+    (this.def.limits || []).forEach(function (L) {
+      walk(L.when, function (c) {
+        if (!/^[<>]=?$/.test(c.op || '>') || typeof c.value !== 'number') return;
+        var x0 = c.sig ? self._val(c.sig) : c.rate ? 0 : c.dev ? 0 : NaN;
+        if (c.dev) x0 = Math.abs(self._val(c.dev[0]) - self._val(c.dev[1]));
+        if (!isFinite(x0)) return;
+        var big = (c.op || '>').charAt(0) === '>', m = big ? c.value - x0 : x0 - c.value;
+        if (!(m > 0)) return;
+        c.value = big ? c.value - k * m : c.value + k * m; n++;
+      });
+    });
+    this.tightenedCount = n;
+  };
+
   /* ================================================================ 訓練モード(ランダム故障)
    * def.random = { everySec:[最短,最長], pool:[{ weight, plants:[…], do:[…] }], stableWhen: 条件 }(plants が無い物は全号機)
-   * 安定している時だけ、決まった間隔のどこかで pool から 1 つ選んで入れる(乱数は seed で再現できる)。 */
+   * 安定している時だけ、決まった間隔のどこかで pool から 1 つ選んで入れる(乱数は seed で再現できる)。
+   * 難易度がある時は、間隔は難易度の everySec、選ぶ物は pool の sev(重さ 1 小・2 中・3 大。無ければ 2)が難易度の範囲の物。
+   * 計器の故障(fault.type が sensor)は、難易度が sensor:false なら選ばない。範囲の物が無い号機は、一番近い重さの物から選ぶ。
+   * pairChance の割合で、もう 1 つ別の物を同時に入れる(複合故障)。 */
+  function sevOf(p) { return p.sev || 2; }
+  function isSensor(p) { return (p.do || []).some(function (a) { return a.fault && a.fault.type === 'sensor'; }); }
+  function pickW(pool, rnd) {
+    var tot = pool.reduce(function (s, p) { return s + (p.weight || 1); }, 0), x = rnd() * tot;
+    for (var i = 0; i < pool.length; i++) { x -= (pool[i].weight || 1); if (x <= 0) return pool[i]; }
+    return pool[pool.length - 1];
+  }
+  function diffPool(pool, D) {
+    if (!D) return pool;
+    var ok = D.sensor ? pool : pool.filter(function (p) { return !isSensor(p); });
+    if (!ok.length) ok = pool;
+    var dist = function (p) { var v = sevOf(p); return v < D.sev[0] ? D.sev[0] - v : v > D.sev[1] ? v - D.sev[1] : 0; };
+    var best = Math.min.apply(null, ok.map(dist));
+    return ok.filter(function (p) { return dist(p) === best; });
+  }
   var baseTick = Run.prototype.tick;
   Run.prototype.tick = function (dt) {
     var st = baseTick.call(this, dt), R = this.def.random;
     if (st !== 'running' || !R || !R.pool || !R.pool.length) return st;
-    var plant = this.plant, pool = R.pool.filter(function (p) { return !p.plants || p.plants.indexOf(plant) >= 0; });
+    var plant = this.plant, D = this.diffRandom, all = R.pool.filter(function (p) { return !p.plants || p.plants.indexOf(plant) >= 0; });
+    var pool = diffPool(all, D);
     if (!pool.length) return st;
-    if (this._nextRandom == null) this._nextRandom = this.t + R.everySec[0] + this.rnd() * (R.everySec[1] - R.everySec[0]);
+    var ev = D ? D.everySec : R.everySec;
+    if (this._nextRandom == null) this._nextRandom = this.t + ev[0] + this.rnd() * (ev[1] - ev[0]);
     if (this.t >= this._nextRandom && this.eval(R.stableWhen, 0)) {
-      var tot = pool.reduce(function (s, p) { return s + (p.weight || 1); }, 0), x = this.rnd() * tot, pick = pool[0];
-      for (var i = 0; i < pool.length; i++) { x -= (pool[i].weight || 1); if (x <= 0) { pick = pool[i]; break; } }
+      var pick = pickW(pool, this.rnd);
       this._do(pick.do);
-      this._nextRandom = this.t + R.everySec[0] + this.rnd() * (R.everySec[1] - R.everySec[0]);
+      if (D && D.pairChance && this.rnd() < D.pairChance) {
+        // 2 つ目は同じ重さの別の物。無い号機は、1 段軽い物まで広げる
+        var rest = diffPool(all, { sev: [D.sev[0] - 1, D.sev[1]], sensor: D.sensor }).filter(function (p) { return p !== pick; });
+        if (rest.length) this._do(pickW(rest, this.rnd).do);
+      }
+      this._nextRandom = this.t + ev[0] + this.rnd() * (ev[1] - ev[0]);
     }
     return this.status;
   };

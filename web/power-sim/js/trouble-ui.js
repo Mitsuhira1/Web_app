@@ -21,7 +21,7 @@ var params=readParams();
 var rawMode=(params.trouble||'off').toLowerCase();
 var initMode=(rawMode==='random'||rawMode==='scenario')?rawMode:'off';
 var rawDiff=parseInt(params.tdiff,10);
-var initDiff=(rawDiff===1||rawDiff===2||rawDiff===3)?rawDiff:2;
+var initDiff=(rawDiff>=1&&rawDiff<=4)?rawDiff:(window.PPSDiff?PPSDiff.level:2); // 1〜4(js/difficulty.js)
 var rawSeed=parseInt(params.tseed,10);
 var initSeed=isFinite(rawSeed)?rawSeed:((Date.now()&0xfffffff)||20251205);
 
@@ -41,6 +41,8 @@ function ensureMgr(sim){
       seed:initSeed
     });
     curSim=sim;
+    // 設定のウィンドウで難易度を変えたら、次の故障から従う
+    if(window.PPSDiff)PPSDiff.onChange(function(lv){if(mgr)mgr.difficulty=lv;});
     if(initMode==='scenario')setupScenario(mgr,sim);
     return;
   }

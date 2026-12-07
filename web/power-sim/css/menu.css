@@ -326,7 +326,10 @@ button,[role="button"],[role="tab"],.tile,.stat,.htab,.hbtn,.dgEq{-webkit-user-s
 .htab{min-width:150px}
 .btn-man{min-width:110px}
 .btn-rst{min-width:112px}
-.btn[data-fkey^="trouble:"],.btn[data-fkey^="tdiff:"]{min-width:84px}
+.btn[data-fkey^="trouble:"]{min-width:84px}
+/* 難易度の 4 つは日英で同じ幅(言語を変えてもボタンが動かない) */
+.btn[data-fkey^="diff:"]{width:64px;min-width:0;padding-left:0;padding-right:0;font-size:11px}
+.cfg-g:has(> [data-fkey^="diff:"]){gap:4px}
 .btn[data-fkey^="mode:"]{min-width:106px}
 .man-launch{min-width:162px}
 @media (max-width:720px){.htab{min-width:0}}

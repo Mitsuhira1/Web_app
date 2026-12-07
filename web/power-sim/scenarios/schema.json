@@ -43,7 +43,7 @@
       "properties": { "everySec": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
         "stableWhen": { "$ref": "#/$defs/cond" },
         "pool": { "type": "array", "items": { "type": "object", "required": ["do"],
-          "properties": { "weight": { "type": "number" }, "plants": { "type": "array" }, "do": { "type": "array", "items": { "$ref": "#/$defs/action" } } } } } } }
+          "properties": { "weight": { "type": "number" }, "sev": { "enum": [1, 2, 3], "description": "故障の重さ 1 小・2 中・3 大(難易度で選ぶ。js/difficulty.js)。無ければ 2" }, "plants": { "type": "array" }, "do": { "type": "array", "items": { "$ref": "#/$defs/action" } } } } } } }
   },
   "$defs": {
     "text": { "type": "object", "required": ["ja"], "properties": { "ja": { "type": "string" }, "en": { "type": "string" }, "ru": { "type": "string" } } },

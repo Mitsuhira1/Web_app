@@ -172,7 +172,8 @@
     opts = opts || {};
     this.sim = sim;
     this.mode = opts.mode || 'off';               // 'off' | 'scenario' | 'random' | 'manual'
-    this.difficulty = opts.difficulty || 2;        // 1..3
+    this.difficulty = opts.difficulty || 2;        // 1..4(js/difficulty.js の 見習い/運転員/当直長/審査)
+    this.maxActive = 1;                            // 同時に起きていてよい故障の数(当直長は時々 2、審査はいつも 2)
     this.rng = mulberry32(opts.seed != null ? opts.seed : 12345);
     this.instances = [];                           // 全履歴 (active含む)
     this.log = [];                                 // {t, kind, msg}
@@ -205,16 +206,19 @@
     if (mode === 'random') this._planRandom(this.sim.getState().t);
   };
   TroubleManager.prototype._planRandom = function (now) {
-    var base = this.difficulty === 1 ? 1200 : (this.difficulty === 2 ? 800 : 550);
+    var d = this.difficulty, base = [1350, 900, 600, 450][d - 1] || 900;
     this.nextRandomAt = now + base * (0.7 + this.rng() * 0.6);
+    this.maxActive = d >= 4 ? 2 : (d === 3 && this.rng() < 0.3 ? 2 : 1);
   };
   TroubleManager.prototype._randomTroubleId = function () {
     var pool = [];
     TROUBLES.forEach(function (t) {
       var w = 0;
-      if (t.level === 'small') w = this.difficulty === 1 ? 10 : 6;
-      else if (t.level === 'medium') w = this.difficulty === 1 ? 0 : (this.difficulty === 2 ? 4 : 5);
-      else w = this.difficulty === 3 ? 1.5 : 0;
+      // 見習い: 小さい物だけ。運転員: 小〜中。この 2 つは計器の故障(S1 ドリフト)を出さない。当直長: 中〜大と計器。審査: 大が中心
+      var d = this.difficulty, sensor = t.faults.some(function (f) { return f.type === 'sensor'; }) && t.level === 'small';
+      if (t.level === 'small') w = d === 1 ? (sensor ? 0 : 10) : d === 2 ? (sensor ? 0 : 6) : d === 3 ? 2 : (sensor ? 1 : 0);
+      else if (t.level === 'medium') w = d === 1 ? 0 : d === 2 ? 4 : d === 3 ? 5 : 3;
+      else w = d === 3 ? 1.5 : d >= 4 ? 4 : 0;
       for (var i = 0; i < w * 2; i++) pool.push(t.id);
     }, this);
     return pool[Math.floor(this.rng() * pool.length)];
@@ -286,7 +290,7 @@
     inst.status = 'cleared';
     inst.tCleared = this.sim.getState().t;
     this._log('CLEAR', inst.def.name + ' を解除' + (reason ? ' (' + reason + ')' : ''));
-    this.cooldownUntil = inst.tCleared + (this.difficulty === 1 ? 900 : (this.difficulty === 2 ? 600 : 300));
+    this.cooldownUntil = inst.tCleared + ([900, 600, 300, 180][this.difficulty - 1] || 600);
   };
   TroubleManager.prototype.clearAll = function () {
     var self = this;
@@ -336,10 +340,17 @@
     }
     // ランダム (運用制約つき)
     if (this.mode === 'random' && s.t >= this.nextRandomAt) {
-      var anyActive = this.instances.some(function (i) { return i.status === 'active'; });
-      if (!anyActive && s.t >= this.cooldownUntil && this._isStable(s)) {
-        this.injectNow(this._randomTroubleId());
-        this._planRandom(s.t);
+      var nActive = this.instances.filter(function (i) { return i.status === 'active'; }).length;
+      // 1 つ目は安定している時だけ。重ねる 2 つ目(当直長・審査)は、1 つ目の対応中に入る
+      var go = nActive === 0 ? (s.t >= this.cooldownUntil && this._isStable(s)) : (nActive < this.maxActive && !s.damaged);
+      if (go) {
+        var busy = {}; this.instances.forEach(function (i) { if (i.status === 'active') busy[i.id] = 1; });
+        var id = this._randomTroubleId(), n = 0;
+        while (busy[id] && n++ < 20) id = this._randomTroubleId();
+        if (!busy[id]) { this.injectNow(id); nActive++; }
+        // 重ねる時は、1 つ目の 30〜180 秒後に 2 つ目(複合故障)。そろったら次の間隔を決め直す
+        if (nActive < this.maxActive) this.nextRandomAt = s.t + 30 + this.rng() * 150;
+        else this._planRandom(s.t);
       } else {
         this.nextRandomAt = s.t + 60; // 安定するまで見送る
       }
