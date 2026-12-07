@@ -4,7 +4,8 @@
  *   (丸い計器・横長の指示計・7 セグはみな同じ値を読むので、そろって動く。針の動きは needle.js・dial.js の慣性で自然になる)。
  * - 揺らぎ = 速い成分(乱流など。τ 1〜4 秒)+ ゆっくりした成分(τ 10〜30 秒)。どちらも オルンシュタイン=ウーレンベック過程
  *   (前の値に引きずられながら少しずつ変わる。白い雑音のようにチラチラしない)。模擬時間で進む: 一時停止中は止まり、×20 では 20 倍の速さ。
- * - 大きさ(1σ)は実機の計器で見える程度: 流量 0.3〜0.8 %、圧力 0.005〜0.01 MPa、水位 数 mm、温度 0.1〜1 ℃、出力 0.2〜0.3 %。
+ * - 大きさ(1σ)は実機の計器で見える程度: 流量 0.3〜0.8 %、圧力 0.005〜0.01 MPa、水位 約 3 mm(定格出力で。1 分の振れ幅 10〜15 mm)、温度 0.1〜1 ℃、出力 0.2〜0.3 %。
+ *   水位は発信器(差圧計)のダンピングで速い揺れがならされるので、速い成分を小さく・ゆっくりにしている(2026-12-07「水位の揺らぎが大きいように見える」→ 1σ 8 mm から 3 mm に)。
  *   相対(r: 値に比例。止まっている物は揺れない)か絶対(a)。水位は沸騰していない時は小さく(act の値で 0.2〜1 倍)。
  * - 指令・弁の開度・制御棒の位置など、計器ではない値には足さない。読み込みは各エンジンの直後(createSimulator などを包む)。 */
 (function(){
@@ -12,20 +13,20 @@
 // [値の名前(同じ揺らぎを足す物は | で並べる), r/a, 速い σ, 速い τ, ゆっくり σ, ゆっくり τ, (a の時)沸騰・運転の度合いの値の名前]
 var SPEC={
   rbmk:[["powerFrac|thermalFrac|thermalMW","r",.003,.4,.003,20],["electricMW","r",.0015,1,.002,15],["flowFrac","r",.004,.6,.003,12],
-        ["feedFlowFrac","r",.006,.8,.004,10],["drumPressureMPa","a",.004,1.5,.008,20],["drumLevelIndicated","a",.04,1,.06,8,"powerFrac"],
+        ["feedFlowFrac","r",.006,.8,.004,10],["drumPressureMPa","a",.004,1.5,.008,20],["drumLevelIndicated","a",.015,1.5,.025,10,"powerFrac"],
         ["coolantTempC","a",.12,3,.2,25],["fuelTempC","a",.8,4,1.5,25]],
   bop:[["cpFlow","r",.006,.8,.004,12],["mkFlow","r",.01,.8,.006,12],["da.level","a",.004,1.2,.006,15],["da.press","a",.002,1.5,.003,20],
        ["hw.level","a",.004,1,.006,15],["cond.vac","a",.03,2,.05,25],["tb.rpm","a",.25,1,.4,20],["tb.vib","r",.04,.8,.05,15],
        ["tb.bearingT","a",.1,4,.2,30],["gridHz","a",.003,2,.008,30]],
   pwr:[["powerFrac|thermalFrac|thermalMW","r",.003,.4,.003,20],["electricMW","r",.0015,1,.002,15],["flowFrac","r",.004,.6,.003,12],
        ["primaryPressureMPa|drumPressureMPa","a",.006,1.5,.01,20],["pressurizerLevelFrac","a",.002,1.5,.003,15],
-       ["sgPressureMPa","a",.005,1.5,.008,20],["sgLevelFrac","a",.006,1,.008,8,"powerFrac"],["steamFlowFrac","r",.004,.6,.003,12],
+       ["sgPressureMPa","a",.005,1.5,.008,20],["sgLevelFrac","a",.002,1.5,.003,10,"powerFrac"],["steamFlowFrac","r",.004,.6,.003,12],
        ["feedFlowFrac","r",.006,.8,.004,10],["tHotC","a",.15,3,.2,25],["tColdC","a",.1,3,.15,25],["tAvgC|coolantTempC","a",.08,3,.15,25],["fuelTempC","a",.8,4,1.5,25]],
   bwr:[["powerFrac|thermalFrac|thermalMW","r",.004,.4,.003,20],["electricMW","r",.0015,1,.002,15],["flowFrac|coreFlowKgS","r",.005,.6,.003,12],
-       ["pressureMPa|drumPressureMPa","a",.005,1.5,.01,20],["waterLevelM|drumLevelIndicated","a",.006,1,.008,8,"powerFrac"],
+       ["pressureMPa|drumPressureMPa","a",.005,1.5,.01,20],["waterLevelM|drumLevelIndicated","a",.0015,1.5,.0025,10,"powerFrac"],
        ["feedFlowKgS|feedFlowFrac","r",.006,.8,.004,10],["steamFlowKgS","r",.004,.6,.003,12],["coolantTempC","a",.1,3,.15,25],["fuelTempC","a",.8,4,1.5,25]],
   steam:[["fuelFlowKgS","r",.01,1,.008,15],["airFlowKgS","r",.008,.8,.005,15],["excessO2Pct","a",.05,2,.08,20],["flueTempC","a",.5,4,.8,25],
-         ["drumPressureMPa","a",.008,1.5,.012,20],["drumLevelIndicatedMm","a",4,1,6,8,"evaporationKgS"],["mainSteamPressureMPa","a",.008,1.5,.012,20],
+         ["drumPressureMPa","a",.008,1.5,.012,20],["drumLevelIndicatedMm","a",1.5,1.5,2.5,10,"evaporationKgS"],["mainSteamPressureMPa","a",.008,1.5,.012,20],
          ["mainSteamTempC","a",.6,4,1,25],["reheatSteamTempC","a",.6,4,1,25],["steamFlowKgS","r",.004,.6,.003,12],["feedFlowKgS","r",.006,.8,.004,10],
          ["grossMW|netMW","r",.0015,1,.002,15],["speedRpm","a",.25,1,.4,20],["condPressureKPa","a",.015,2,.025,25]],
   gtcc:[["speedRpm","a",.25,1,.4,20],["airFlowKgS","r",.004,.6,.003,15],["fuelFlowKgS","r",.005,.8,.004,15],["compressorExitKPa","a",2,1,3,20],

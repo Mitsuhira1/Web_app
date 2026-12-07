@@ -239,7 +239,7 @@ function upd(){
   for(var d=1;d<=4;d++){
     var fd=feed/4*(1+(d-2.5)*.006)*(1+nz("f"+d,.006,1,dt)+nz("F"+d,.004,10,dt));
     setv("p"+d,((s.drumPressureMPa||0)+nz("p"+d,.003,1.5,dt)).toFixed(2));
-    setv("l"+d,String(Math.round((s.drumLevelIndicated||0)*100+(d-2.5)*6+nz("l"+d,4,1,dt)+nz("L"+d,5,8,dt))));
+    setv("l"+d,String(Math.round((s.drumLevelIndicated||0)*100+(d-2.5)*6+nz("l"+d,1.5,1.5,dt)+nz("L"+d,2.5,10,dt))));
     setv("f"+d,fmt(fd));var fm=$('[data-pvm="f'+d+'"]');if(fm)fm.style.left=Math.min(100,fd/8000*100).toFixed(1)+"%";
   }
   setv("nmw",fmt(s.thermalMW||0));
