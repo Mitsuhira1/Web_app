@@ -3,6 +3,10 @@
 **最初に [`START_HERE.md`](START_HERE.md) を読む**(読むファイルを絞るため)。`README4AI_Claude_Codex_Antigravity.md` は START_HERE.md に書いた範囲(1〜4 章と、5 章の新しい数件)だけを読み、作業したら 5 章の先頭に記録を足す。
 通信部分(Firebase Realtime Database)は、触る時だけ [`docs/FIREBASE_NET_MANUAL_FOR_AI.md`](docs/FIREBASE_NET_MANUAL_FOR_AI.md) の関係する節を読む。
 
+## ユーザーへの返事(何度も言われている。必ず守る)
+- **返事は必ず日本語**。英語で書かない。
+- **画像・動画は、日本語の説明と一緒に出す**(作業用のフォルダの `.preview/` に写して SendUserFile で送り、その説明を日本語で添える。説明だけ・画像だけにしない)。
+
 ## 全ゲーム共通の画面部品(ユーザーの指示)
 - 対局画面の次の 3 つは**すべてのゲームで共通**。ゲームごとに作り直したり、独自の物に置き換えたりしない(新しいゲームも同じ):
   1. **左上の戻るボタン**(と、その横のゲーム名・CPU の強さ・ラウンドの札)… `js/app.js` の `playHeader`
