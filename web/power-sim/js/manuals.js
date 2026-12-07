@@ -679,7 +679,7 @@
     ja: {
       title: '全号機 共通操作（上部シミュレータ帯・キーボード）',
       items: [
-        ['模擬速度（停止 / ×1 / ×5 / ×20）', '盤外上部のバーで進行速度を切替できます。プラント切替・水力「初期状態」でも選択中の速度が引き継がれます。'],
+        ['模擬速度（停止 / ×1 / ×5 / ×20）', '上の帯の「設定」で開くウィンドウで進行速度を切替できます。プラント切替・水力「初期状態」でも選択中の速度が引き継がれます。'],
         ['主操作盤 / 系統図タブ', 'タブ切替や初期条件変更は URL に同期され、再読込しても状態を保ちます。'],
         ['記録計「データ」ボタン', '2〜6号機の記録計ヘッダにある「データ」から数値履歴テーブルを閲覧できます（Escape で閉鎖）。'],
         ['ブザー止 / 確認', '「ブザー止」は消音のみ（未確認点滅を維持）、「確認」で警報の点滅を止めます。'],
@@ -689,7 +689,7 @@
     en: {
       title: 'Common Simulator Controls (Top Bar & Keyboard)',
       items: [
-        ['SIM RATE (PAUSE / ×1 / ×5 / ×20)', 'Controlled from the out-of-panel top bar; preserved across plant switches and Hydro reset.'],
+        ['SIM RATE (PAUSE / ×1 / ×5 / ×20)', 'Set in the Settings window (top bar); preserved across plant switches and Hydro reset.'],
         ['MAIN CONTROL / DIAGRAM Tabs', 'Active tab, IC, and rate sync to the URL so reloading keeps your current view.'],
         ['Recorder DATA Button', 'Units 2–6 provide a DATA popover table next to the recorder header (press Escape to close).'],
         ['BUZZER STOP vs ACK', 'BUZZER STOP silences audio only (blinking remains); ACK acknowledges and stops blinking.'],
