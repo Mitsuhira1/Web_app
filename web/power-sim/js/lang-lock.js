@@ -63,19 +63,45 @@
     if (cs.position === 'absolute' || cs.position === 'fixed') return;   // 置き場所が決まっている物は、まわりを押さない
     if (/pre-wrap|normal/.test(cs.whiteSpace) && el.getClientRects().length > 1) return;   // 折り返している文
     // 札・見出しはロシア語も測る(ボタンと違い、広げても行がはみ出さない時だけ。下の親の幅の確かめ)
-    var w = Math.max(widthIn(el, src, 'ja'), widthIn(el, src, 'en'), ru !== en ? widthIn(el, src, 'ru') : 0);
+    var wje = Math.max(widthIn(el, src, 'ja'), widthIn(el, src, 'en')), w = Math.max(wje, ru !== en ? widthIn(el, src, 'ru') : 0);
     var cur = el.getBoundingClientRect().width / (el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1);
     var par = el.parentElement, pw = par ? par.clientWidth : 0;
     if (pw && w > pw + 0.5) return;                          // 親より広くなる(はみ出す)物は触らない
     if (par && /grid/.test(getComputedStyle(par).display)) return;   // 格子のます(警報の窓など)は、ますの大きさで決まる
     if (w < el.offsetWidth - 0.5) return;                    // どの言葉の字より箱が広い(大きさが決まっている箱)
     if (cs.display === 'block' && cur > w + 0.5) return;     // 親の幅いっぱいの行は、もう動かない
-    if (cs.boxSizing !== 'border-box') w -= (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
-    w = Math.max(w, parseFloat(cs.minWidth) || 0);
-    if (!(w > 0)) return;
+    var pad = cs.boxSizing !== 'border-box' ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0) : 0;
+    var mw = parseFloat(cs.minWidth) || 0;
+    // 幅の候補: 日英露の広い方 → 日英の広い方。行がはみ出したら次の候補に下げる(下の check)
+    var cands = [w, wje].map(function (x) { return Math.ceil(Math.max(x - pad, mw)); }).filter(function (x, i, a) { return x > 0 && a.indexOf(x) === i; });
+    if (!cands.length) return;
+    el.__ll = { c: cands, i: 0, disp: el.style.display, min: el.style.minWidth };
     if (cs.display === 'inline') el.style.display = 'inline-block';
-    el.style.minWidth = Math.ceil(w) + 'px';
+    el.style.minWidth = cands[0] + 'px';
+    locked.push(el);
   }
+  // 幅を決めた札で、親(とその親)の行がはみ出したら、候補を 1 つ下げる。候補が無くなったら元に戻す。
+  // 盤の幅は画面の縦横比で変わる(1280〜1600)ので、画面の大きさが変わった時も確かめる
+  var locked = [];
+  function spills(el) {
+    for (var x = el.parentElement, k = 0; x && k < 3; x = x.parentElement, k++) if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') return true;
+    return false;
+  }
+  function check() {
+    locked = locked.filter(function (el) { return el.isConnected && el.__ll; });
+    for (var pass = 0; pass < 3; pass++) {
+      var changed = false;
+      locked.forEach(function (el) {
+        var L = el.__ll; if (!L || !spills(el)) return;
+        L.i++; changed = true;
+        if (L.i < L.c.length) el.style.minWidth = L.c[L.i] + 'px';
+        else { el.style.minWidth = L.min; el.style.display = L.disp; el.__ll = null; }
+      });
+      if (!changed) break;
+    }
+  }
+  var rt = 0;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(check, 400); });
   var ROOT = '#simStage';
   function scan() {
     document.querySelectorAll(SEL).forEach(function (el) { if (!done.has(el) && el.getClientRects().length) lock(el); });
@@ -91,6 +117,7 @@
       if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !el.getClientRects().length) return;
       lockText(el);
     });
+    check();
   }
   var t = 0;
   function soon(ms) { if (!t) t = setTimeout(function () { t = 0; scan(); }, ms); }   // 盤は毎回書き換わるので、待ち続けにならないよう間引くだけにする

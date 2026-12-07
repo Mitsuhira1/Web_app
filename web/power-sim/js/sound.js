@@ -130,7 +130,8 @@
 
   /* ---------- ディーゼル発電機: 起動(回り上がり)→ 運転(繰り返し)→ 停止(回り下がり)。JeffWojo の録音から切り出した ---------- */
   var dg = null;
-  function dgSet(on, gain) {
+  // running=true: もう回っている(読み込み・初期条件・音が後から使えるようになった時)。起動の音を飛ばし、運転の音を 0.5 秒で出す
+  function dgSet(on, gain, running) {
     gain = gain || 0.42;
     if (!ready()) { if (!on) dg = null; return; }
     if (on && !dg) {
@@ -138,9 +139,11 @@
       Promise.all([buf(file('dg_start')), buf(file('dg_loop', 1))]).then(function (b) {
         if (dg !== tk) return;
         var t0 = ctx.currentTime + 0.02, g = ctx.createGain(); g.gain.value = gain; g.connect(master);
-        var s1 = ctx.createBufferSource(); s1.buffer = b[0]; s1.connect(g); s1.start(t0);
+        var s1 = ctx.createBufferSource(); s1.buffer = b[0]; s1.connect(g);
+        if (!running) s1.start(t0);
         // 起動の終わり 0.6 秒は薄くしてあるので、運転の音をそこから重ねる
-        var lg = ctx.createGain(), tl = t0 + b[0].duration - 0.6; lg.gain.setValueAtTime(0, tl); lg.gain.linearRampToValueAtTime(1, tl + 0.6); lg.connect(g);
+        var lg = ctx.createGain(), tl = running ? t0 : t0 + b[0].duration - 0.6, tf = running ? 0.5 : 0.6;
+        lg.gain.setValueAtTime(0, tl); lg.gain.linearRampToValueAtTime(1, tl + tf); lg.connect(g);
         var s2 = ctx.createBufferSource(); s2.buffer = b[1]; s2.loop = true; s2.connect(lg); s2.start(tl);
         Object.assign(tk, { g: g, s1: s1, s2: s2 });
         log({ ev: 'dg', on: true });
@@ -151,7 +154,8 @@
   function dgOff(tk) {
     var t = ctx.currentTime + 0.02;
     tk.g.gain.setValueAtTime(tk.g.gain.value, t); tk.g.gain.linearRampToValueAtTime(0, t + 0.5);
-    try { tk.s1.stop(t + 0.55); tk.s2.stop(t + 0.55); } catch (e) {}
+    try { tk.s1.stop(t + 0.55); } catch (e) {}
+    try { tk.s2.stop(t + 0.55); } catch (e) {}
     buf(file('dg_stop')).then(function (b) { play(b, 0.42, 1, t); }).catch(function () {});
     log({ ev: 'dg', on: false });
   }
@@ -273,7 +277,8 @@
     var cur = { brk: !!(bs && bs.tb && bs.tb.brk), run: runList(bs), ins: s.rodInsertion, eccsV: bs && bs.eccs ? bs.eccs.vPos || 0 : 0,
       dump: bs ? bs.dumpFrac || 0 : 0, msiv: !!info.msiv, p: s.drumPressureMPa, sv: prev ? prev.sv : s.drumPressureMPa > 8.3, simT: s.t };
     // 最初と、初期条件を読み直した・保存から読んだ時(模擬の時刻が戻った時)は、変わった物の音を鳴らさない
-    if (!ctx || ctx.state !== 'running' || !prev || info.reset || s.t < prev.simT - 1e-6) { prev = cur; if (dg && !cur.run.dsl) dgSet(false); return; }
+    // DG は回っている間ずっと鳴らす(2026-12-07 ユーザーの指示)。変わり目を聞き逃しても、ここで状態に合わせる
+    if (!ctx || ctx.state !== 'running' || !prev || info.reset || s.t < prev.simT - 1e-6) { prev = cur; if (dg && !cur.run.dsl) dgSet(false); else if (!dg && cur.run.dsl) dgSet(true, 0, true); return; }
     if (cur.brk !== prev.brk) one(pick('brk', BRK), 0.9);
     var started = 0, stopped = 0;
     Object.keys(cur.run).forEach(function (k) {
@@ -282,6 +287,8 @@
     });
     pumpSounds(started, stopped);
     if (cur.run.dsl !== prev.run.dsl) { one(pick('brk', BRK), 0.6); dgSet(cur.run.dsl); }
+    else if (cur.run.dsl && !dg) dgSet(true, 0, true);
+    else if (!cur.run.dsl && dg) dgSet(false);
     if ((cur.eccsV > 0.02 && prev.eccsV <= 0.02) || (cur.dump > 0.05 && prev.dump <= 0.05) || (cur.msiv && !prev.msiv)) one(pick('flow', FLOW), 0.5);
     if (!cur.sv && cur.p > 8.3) { cur.sv = true; one('safety_valve_01', 0.7); } else if (cur.sv && cur.p < 8.0) cur.sv = false;
     rods(cur.ins, dt, prev.ins);
