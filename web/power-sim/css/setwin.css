@@ -106,3 +106,25 @@ html.pps-setwin #simbar .sb-center{display:none !important}
 .w7 .mw-doc .man-mono{white-space:normal;font-weight:400}
 .w7 .mw-doc .man-head{border-bottom:1px solid #d6e5f5}
 .mw-detail .w7-nav{width:196px}
+/* 訓練シナリオ (js/scenwin.js) */
+.scw-pad{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.scw-brief{margin:0;color:#222;line-height:1.45}
+.scw-st{color:#1e395b}
+.scw-obj{margin:0;padding:0 0 0 2px;list-style:none}
+.scw-obj li{padding-left:18px;position:relative;line-height:1.4}
+.scw-obj li::before{content:"";position:absolute;left:2px;top:3px;width:10px;height:10px;border:1px solid #707070;background:#fff}
+.scw-obj li.done::after{content:"";position:absolute;left:5px;top:3px;width:4px;height:7px;border:solid #2f7d32;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.scw-comms{flex:1;min-height:60px;overflow:auto;border:1px solid #c9d3dc;background:#fbfcfd;padding:3px 5px;font-size:12px;line-height:1.45}
+.scw-c b{color:#1e395b;margin-right:4px}
+.scw-c.rb{color:#555}
+.scw-ct{color:#888;margin-right:6px;font-variant-numeric:tabular-nums}
+.scw-res{font-size:15px;font-weight:bold;color:#1e395b}
+.scw-res.scw-fail{color:#b3261e}.scw-res.scw-success{color:#2f7d32}
+.scw-why,.scw-resp,.scw-deb{margin:0;line-height:1.45}
+.scw-tl{border-collapse:collapse;width:100%;font-size:12px}
+.scw-tl td{border-top:1px solid #e3e8ee;padding:2px 6px;vertical-align:top}
+.scw-tl td:first-child{white-space:nowrap;color:#666;font-variant-numeric:tabular-nums;width:1%}
+.scw-tl td:nth-child(2){white-space:nowrap;width:1%;color:#1e395b}
+.scw-tl tr.k-flt td{background:#fff4e5}.scw-tl tr.k-lim td{background:#fde8e6}.scw-tl tr.k-obj td{background:#eaf5ea}
+.scw-tl tr.k-act td:nth-child(3){font-family:Consolas,monospace;font-size:11px}
+.scw-miss{margin:4px 0;font-family:Consolas,monospace}

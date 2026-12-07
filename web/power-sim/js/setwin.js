@@ -136,7 +136,8 @@
     "プラント": { g: "plant", ja: "号機", en: "Unit", sel: true, go: ["開く", "Open"] },
     "初期条件": { g: "plant", ja: "初期条件", en: "Initial cond.", sel: true, go: ["この条件で始める", "Start with this"] }
   };
-  var GROUP = [["sim", "模擬", "Simulation"], ["lang", "言語", "Language"], ["snd", "音", "Sound"], ["plant", "号機・初期条件", "Unit / initial conditions"], ["etc", "その他", "Other"]];
+  var GROUP = [["sim", "模擬", "Simulation"], ["train", "訓練", "Training"], ["lang", "言語", "Language"], ["snd", "音", "Sound"], ["plant", "号機・初期条件", "Unit / initial conditions"], ["etc", "その他", "Other"]];
+  var EXT = [];   // ほかの部品が足す行(js/scenwin.js の訓練シナリオなど)。fn(T) が { g: 置き場, el: 行 } を返す
   function jaName(el) {
     // 言葉の置き換え(i18n)の前の日本語を使う。英語表示中は I18N_REV で戻す
     var t = txt(el);
@@ -214,6 +215,7 @@
       }
       groups[k.g].appendChild(row);
     });
+    EXT.forEach(function (fn) { try { var r = fn(T); if (r && r.el) { groups[r.g] ? groups[r.g].appendChild(r.el) : groups.etc.appendChild(r.el); if (r.sync) syncers.push(r.sync); } } catch (e) {} });
     GROUP.forEach(function (g) { if (groups[g[0]].children.length > 1) pad.appendChild(groups[g[0]]); });
     var foot = document.createElement("div"); foot.className = "w7-foot";
     var cl = document.createElement("button"); cl.type = "button"; cl.className = "w7b"; cl.textContent = T("閉じる", "Close");
@@ -267,5 +269,6 @@
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  window.PPSWin = { open: Win, openSettings: openSettings, icons: { set: IC_SET, man: IC_MAN }, click: mouseClick, list: function () { return wins; } };
+  window.PPSWin = { open: Win, openSettings: openSettings, icons: { set: IC_SET, man: IC_MAN }, click: mouseClick, list: function () { return wins; },
+    addSettingsRow: function (fn) { EXT.push(fn); if (setW) fill(setW); }, refreshSettings: function () { if (setW) fill(setW); } };
 })();

@@ -382,10 +382,13 @@
       this.pumpSpeed += (this.pumpCmd - this.pumpSpeed) * (1 - Math.exp(-dt / 6));
     }
     // 故障: 再循環ポンプ (2 ループ) の停止・劣化。止まったループのポンプは同じ時定数でコーストダウンする
-    var nRT = Math.min(this._fcount('recirc.trip') + this._fcount('pump.trip'), 2);
-    var loopTarget = (2 - nRT) / 2 * (1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2);
-    if (this.loopK == null) this.loopK = 1;
-    this.loopK += (loopTarget - this.loopK) * (1 - Math.exp(-dt / (loopTarget < this.loopK ? 15 : 6)));
+    if (!this.loopF) { this.loopF = [1, 1]; this.loopTrip = [false, false]; }
+    var degr = 1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2;
+    for (var lp = 0; lp < 2; lp++) {
+      var lt = this.loopTrip[lp] ? 0 : degr;
+      this.loopF[lp] += (lt - this.loopF[lp]) * (1 - Math.exp(-dt / (lt < this.loopF[lp] ? 15 : 6)));
+    }
+    this.loopK = (this.loopF[0] + this.loopF[1]) / 2;
     // 故障: 給水加熱器の喪失。value = 給水温度の低下 [K]。加熱器の熱容量で数分かけて下がる
     var fhl = this._fsum('feed.heaterLoss');
     var ftTarget = d.feedTempC - fhl;
@@ -599,7 +602,9 @@
       rodInsertion: this.rodX, rodTarget: this.rodTarget,
       scramActive: this.scramActive, azActive: this.scramActive,
       recircPumpSpeed: this.pumpSpeed, recircPumpCmd: this.pumpCmd, pumpTripped: this.pumpTripped,
-      recircLoopsRunning: 2 - Math.min(this._fcount('recirc.trip') + this._fcount('pump.trip'), 2),
+      recircLoopsRunning: this.loopTrip ? (this.loopTrip[0] ? 0 : 1) + (this.loopTrip[1] ? 0 : 1) : 2,
+      recircLoopTripped: this.loopTrip ? this.loopTrip.slice() : [false, false],
+      recircLoopSpeed: this.loopF ? [this.pumpSpeed * this.loopF[0], this.pumpSpeed * this.loopF[1]] : [this.pumpSpeed, this.pumpSpeed],
       feedTempC: this._feedTemp(), msivOpenFrac: this.msivOpen == null ? 1 : this.msivOpen,
       msivLinesOpen: 4 - Math.min(Math.round(this._fsum('msiv.spuriousClose')), 4),
       flowFrac: this.flowFrac, coreFlowKgS: ct.W,
@@ -632,6 +637,16 @@
       'valve.turbineStuck': function () { return this.turbineValve; },
       'valve.feedStuck': function () { return this.feedValve; }
     },
+    onInject: function (e) { // 再循環ポンプ (A/B) の遮断器が開く。target は 'A'/'B' (無ければ動いている方)
+      if (e.type !== 'recirc.trip' && e.type !== 'pump.trip') return;
+      if (!this.loopF) { this.loopF = [1, 1]; this.loopTrip = [false, false]; }
+      var k = e.target === 'A' || e.target === 0 || e.value === 1 ? 0 : (e.target === 'B' || e.target === 1 || e.value === 2 ? 1 : -1);
+      if (k < 0 || this.loopTrip[k]) k = !this.loopTrip[0] ? 0 : (!this.loopTrip[1] ? 1 : -1);
+      if (k < 0) return;
+      this.loopTrip[k] = true; e._idx = k;
+      this._event('RECIRC_TRIP', '再循環ポンプ ' + 'AB'[k] + ' トリップ');
+    },
+    onClear: function (e) { if (e._idx != null && this.loopTrip) this.loopTrip[e._idx] = false; },
     types: ['sensor', 'pump.trip', 'pump.degrade', 'recirc.trip', 'feed.heaterLoss', 'msiv.spuriousClose',
       'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity']
   });

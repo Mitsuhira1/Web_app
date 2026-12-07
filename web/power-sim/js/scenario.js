@@ -214,7 +214,7 @@
     if (this.status !== 'running') return;
     this.actions.push({ t: this.t, kind: kind });
     var rb = (this.def.readback || []).filter(function (r) { return kind.indexOf(r.on) === 0; })[0];
-    if (rb) this._emit({ type: 'say', role: rb.role || 'RO', text: rb.text, readback: true });
+    if (rb) this._emit({ type: 'say', role: rb.role || 'RO', text: rb.text, voice: rb.voice || null, readback: true });
   };
 
   Run.prototype._val = function (name) { var v = this.sig[name]; return v === undefined ? NaN : num(v); };
@@ -266,7 +266,7 @@
         if (a.demand.rampMWmin && isFinite(cur)) self.demandRamp = { from: cur, to: a.demand.mw, rate: a.demand.rampMWmin / 60, t0: self.t };
         else ad.demand(sim, a.demand.mw);
       }
-      if (a.say) self._emit({ type: 'say', role: a.say.role || 'SS', text: a.say.text, expect: a.say.expect || null });
+      if (a.say) self._emit({ type: 'say', role: a.say.role || 'SS', text: a.say.text, voice: a.say.voice || null, expect: a.say.expect || null });
       if (a.annunciate) self._emit({ type: 'annunciate', id: a.annunciate, on: a.on !== false });
       if (a.mark) { self.marks[a.mark] = self.t; self._emit({ type: 'phase', id: a.mark }); }
       if (a.end) self._end(a.end, a.reason || null);
@@ -315,7 +315,7 @@
         self.limitOn[L.id] = true;
         self._emit({ type: 'limit', id: L.id, severity: L.severity || 'fail', text: L.text });
         if (L.alarm) self._emit({ type: 'annunciate', id: L.alarm, on: true });
-        if (L.say) self._emit({ type: 'say', role: L.say.role || 'RO', text: L.say.text });
+        if (L.say) self._emit({ type: 'say', role: L.say.role || 'RO', text: L.say.text, voice: L.say.voice || null });
         if ((L.severity || 'fail') === 'fail') self._end('fail', { limit: L.id, text: L.text });
       } else if (!on && self.limitOn[L.id] && (L.severity || 'fail') !== 'fail') self.limitOn[L.id] = false;
     });
@@ -323,7 +323,7 @@
     // 目標(必要な物が全部そろえば成功)
     var objs = d.objectives || [], need = 0, done = 0;
     objs.forEach(function (o) {
-      if (!self.objDone[o.id] && self.eval(o.when, dt)) { self.objDone[o.id] = self.t; self._emit({ type: 'objective', id: o.id, text: o.text }); if (o.say) self._emit({ type: 'say', role: o.say.role || 'SS', text: o.say.text }); }
+      if (!self.objDone[o.id] && self.eval(o.when, dt)) { self.objDone[o.id] = self.t; self._emit({ type: 'objective', id: o.id, text: o.text }); if (o.say) self._emit({ type: 'say', role: o.say.role || 'SS', text: o.say.text, voice: o.say.voice || null }); }
       if (o.required !== false) { need++; if (self.objDone[o.id] != null) done++; }
     });
     if (need && done === need && !(d.end && d.end.manual)) this._end('success', null);

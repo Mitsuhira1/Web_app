@@ -284,10 +284,11 @@
     if (!this.turbineTripped) { this.turbineTripped = true; this._event('TURBINE_TRIP', '原子炉トリップに伴うタービントリップ'); }
   };
   Simulator.prototype.resetAZ = function () { this.scramActive = false; this.scramLatched = false; this.rodTarget = this.rodX; this._event('SCRAM_RESET', 'スクラム リセット'); };
-  Simulator.prototype.setPumpsRunning = function (count) { this.pumpsCommanded = clamp(Math.round(count), 0, 4); };
-  Simulator.prototype._rcpRunning = function () { // 故障で止まった RCP を除いた運転台数
-    return clamp(this.pumpsCommanded - this._fcount('rcp.trip') - this._fcount('pump.trip', 'rcp'), 0, 4);
+  Simulator.prototype.setPumpsRunning = function (count) { // 故障で止まった RCP は、故障が直るまで起動できない
+    this.pumpsCommanded = clamp(Math.round(count), 0, 4 - this._rcpTripCount());
   };
+  Simulator.prototype._rcpTripCount = function () { var n = 0; if (this.rcpTrip) for (var i = 0; i < 4; i++) if (this.rcpTrip[i]) n++; return n; };
+  Simulator.prototype._rcpRunning = function () { return clamp(this.pumpsCommanded, 0, 4); };
   Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); };
   Simulator.prototype.tripTurbine = function () {
     if (!this.turbineTripped) {
@@ -521,7 +522,7 @@
       electricMW: this.electricMW, gridDemandMW: this.gridDemandMW,
       reactivity: rb,
       rodInsertion: this.rodX, azActive: this.scramActive, scramActive: this.scramActive,
-      pumpsRunning: this._rcpRunning(), pumpsCommanded: this.pumpsCommanded, flowFrac: this.flowFrac, afwOn: !!this.afwOn,
+      pumpsRunning: this._rcpRunning(), pumpsCommanded: this.pumpsCommanded, rcpTripped: (this.rcpTrip || [false, false, false, false]).slice(), flowFrac: this.flowFrac, afwOn: !!this.afwOn,
       fuelTempC: this.fuelTempC, coolantTempC: this.tAvgC, tAvgC: this.tAvgC, tHotC: tHot, tColdC: tCold,
       primaryPressureMPa: this.primaryPressureMPa, drumPressureMPa: this.primaryPressureMPa,
       pressurizerLevelFrac: this.pressurizerLevelFrac, pressurizerHeaterFrac: this.pzrHeaterFrac, pressurizerSprayFrac: this.pzrSprayFrac,
@@ -552,6 +553,18 @@
       'valve.turbineStuck': function () { return this.turbineValve; },
       'valve.feedStuck': function () { return this.feedFlowFrac; }
     },
+    onInject: function (e) { // RCP の遮断器が開く: その台が止まり (運転台数が 1 減る)、故障が直るまで起動できない
+      var isRcp = e.type === 'rcp.trip' || (e.type === 'pump.trip' && (e.target == null || e.target === 'rcp'));
+      if (!isRcp) return;
+      if (!this.rcpTrip) this.rcpTrip = [false, false, false, false];
+      var k = (+e.value >= 1 && +e.value <= 4) ? +e.value - 1 : (+e.target >= 1 && +e.target <= 4 ? +e.target - 1 : -1);
+      if (k < 0 || this.rcpTrip[k]) { k = -1; for (var i = 3; i >= 0; i--) if (!this.rcpTrip[i]) { k = i; break; } }
+      if (k < 0) return;
+      this.rcpTrip[k] = true; e._idx = k;
+      this.pumpsCommanded = Math.max(0, this.pumpsCommanded - 1);
+      this._event('RCP_TRIP', 'RCP-' + (k + 1) + ' トリップ');
+    },
+    onClear: function (e) { if (e._idx != null && this.rcpTrip) this.rcpTrip[e._idx] = false; },
     types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity']
   });
 

@@ -442,6 +442,8 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <script src="../js/azcover.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/engine-pwr.js"></script>
+<script src="../js/scenario.js"></script>
+<script src="../js/scenwin.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/spin.js"></script>
@@ -475,7 +477,7 @@ let lastPowT=-9;
 let hist=[];
 let lastHist=-9;
 
-function syncPumps(){sim.setPumpsRunning(rcpOn.filter(Boolean).length);}
+function syncPumps(){const tr=sim.getState().rcpTripped||[];sim.setPumpsRunning(rcpOn.filter((on,i)=>on&&!tr[i]).length);} /* 故障でトリップした RCP は数えない */
 
 /* ---------- build core map ---------- */
 const cm=$("coreMap"),tiles=[];
@@ -763,7 +765,7 @@ function render(st){
 
  /* lamps & buttons */
  /* 運転のランプ: 点灯=運転 / 点滅=回り上がり・惰性で回り下がりの途中(js/spin.js。RCP は engine-pwr.js の流量の遅れ 4 / 8 秒と同じ) / 消灯=停止 */
- for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i],st.t,4,8);rcpLit[i]=L.lit;$("rcpLamp"+i).className="lamp"+(L.lit?" g":"")+(L.blink?" blink":"")+(L.blink&&!rcpOn[i]?" dn":"");}
+ for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i]&&!(st.rcpTripped&&st.rcpTripped[i]),st.t,4,8);rcpLit[i]=L.lit;$("rcpLamp"+i).className="lamp"+(L.lit?" g":"")+(L.blink?" blink":"")+(L.blink&&!rcpOn[i]?" dn":"");}
  /* 動かせない機器も、ランプは実際の状態を出す(充填ポンプ・抽出弁は常に運転・開。主蒸気弁は開。遮断器はタービンが回っている間 入。蒸気ダンプは開いている間) */
  $("chgLamp").className="lamp g"; $("ltdLamp").className="lamp w"; $("msvLamp").className="lamp w";
  $("cbLamp").className="lamp "+(!st.turbineTripped?"g":"");

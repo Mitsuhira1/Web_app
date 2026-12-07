@@ -367,6 +367,8 @@ html[lang=en] .dlab{font-size:10px}
 <script src="../js/manwin.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/engine-steam.js"></script>
+<script src="../js/scenario.js"></script>
+<script src="../js/scenwin.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/spin.js"></script>
 <script>
@@ -534,9 +536,13 @@ function render(){
  $('bPurge').classList.toggle('on',!!st.purging);$('bPurge').classList.toggle('blink',!!st.purging);
  dis('bIgn',!(st.purgeDone&&!st.burning&&st.drumPressureMPa<=1.0));$('bIgn').classList.toggle('on',!!st.burning);   /* 燃えている間 点灯 */
  const fan=PPSpin.lamp('fdf',st.fanRunning,st.t,8,25);$('bFdfA').classList.toggle('on',fan.lit);$('bFdfA').classList.toggle('blink',fan.blink);
+ /* B 系: 2 台で回し、故障で止まった台は惰性で止まる(engine の fansRunning・feedPumpsRunning・電動給水ポンプ) */
+ const fanB=PPSpin.lamp('fdfB',st.fanRunning&&st.fansRunning>=2,st.t,8,25);
+ ['bFdfB','bIdfB'].forEach(id=>{$(id).classList.toggle('on',fanB.lit);$(id).classList.toggle('blink',fanB.blink);});
  /* 動かせない機器も、実際の状態で光らせる(誘引通風機は押込送風機と組で回る。給水ポンプは A が給水を送っている間 運転、B は予備) */
  $('bIdfA').classList.toggle('on',fan.lit);$('bIdfA').classList.toggle('blink',fan.blink);
- $('bBfpA').classList.toggle('on',st.feedFlowKgS>1);
+ $('bBfpA').classList.toggle('on',st.feedFlowKgS>1&&st.feedPumpsRunning>=1);
+ $('bBfpB').classList.toggle('on',st.feedFlowKgS>1&&st.feedPumpsRunning>=2); /* 故障で 1 台止まると B が消える */
  /* 主蒸気止め弁はタービンが回っている間 開(トリップで閉)。給水加熱器は並列中(抽気がある間)入 */
  $('bMsv').classList.toggle('on',!st.turbineTripped&&st.speedRpm>1);
  $('bHpH').classList.toggle('on',st.synchronized&&!st.turbineTripped);$('bLpH').classList.toggle('on',st.synchronized&&!st.turbineTripped);
@@ -574,8 +580,8 @@ function render(){
  setText($('dFuel'),fmt(fuelTph,0)+' t/h');
  setText($('dAir'),fmt(st.airFlowKgS,0)+' kg/s / O2 '+fmt(st.excessO2Pct,1)+' %');
  const bfpOn=st.feedFlowKgS>1;
- $('eqBfpA').style.fill=bfpOn?'#4a5a48':'#31363c';
- $('eqBfpB').style.fill=bfpOn?'#4a5a48':'#31363c';
+ $('eqBfpA').style.fill=bfpOn&&st.feedPumpsRunning>=1?'#4a5a48':'#31363c';
+ $('eqBfpB').style.fill=bfpOn&&st.feedPumpsRunning>=2?'#4a5a48':'#31363c';
  $('eqCep').style.fill=(st.steamFlowKgS>1||st.synchronized)?'#4a5a48':'#31363c';
  const db=$('dBurn');if(!db.dataset.done){db.dataset.done=1;db.innerHTML=Array.from({length:12},(_,i)=>`<circle cx="${592+(i%4)*52}" cy="${440+Math.floor(i/4)*16}" r="5" fill="#3c4045" id="db${i}"/>`).join('');}
  for(let i=0;i<12;i++)$('db'+i).setAttribute('fill',i<Math.round(lit/20*12)?'#e08a1e':'#3c4045');

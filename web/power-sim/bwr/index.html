@@ -483,6 +483,8 @@
 <script src="../js/azcover.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/engine-bwr.js"></script>
+<script src="../js/scenario.js"></script>
+<script src="../js/scenwin.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script>
@@ -780,8 +782,13 @@ function refresh() {
   const rcRunning = !rcStopped || st.recircPumpSpeed > 0.01;
   const rcSpdHtml = fmt(st.recircPumpSpeed * 100, 0) + " <small>%</small>";
   for (let i = 0; i < 2; i++) {
+    /* 故障でトリップしたループは、そのポンプだけ惰性で回り下がる(点滅)→ 消灯 */
+    const lt = st.recircLoopTripped && st.recircLoopTripped[i], ls = st.recircLoopSpeed ? st.recircLoopSpeed[i] : st.recircPumpSpeed;
+    if (lt) { setLamp("rcLamp" + i, ls > 0.01, "on blink dn"); setHTML("rcSpd" + i, fmt(ls * 100, 0) + " <small>%</small>"); }
+    else {
     setLamp("rcLamp" + i, rcRunning, rcBlink ? (rcStopped ? "on blink dn" : "on blink") : "on");
     setHTML("rcSpd" + i, rcSpdHtml);
+    }
     $("rcStart" + i).disabled = !rcStopped;
     $("rcStop" + i).disabled = rcStopped;
     $("rcSpdUp" + i).disabled = st.pumpTripped || st.recircPumpCmd >= 1.15 - 1e-6;

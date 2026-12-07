@@ -516,8 +516,8 @@
     }
   ],
   "debrief": {
-    "ja": "入った故障と時刻、最初に気づいた操作までの時間を、教官用の記録(fault の出来事)と照らして振り返る。",
-    "en": "Compare injected faults with your first response.",
-    "ru": "Сравнить отказы с первыми действиями."
+    "ja": "故障ごとに、どの計器の食い違いで気づけたか、最初の対処までにかかった時間を確かめる。",
+    "en": "For each fault, check which instrument disagreement revealed it and how long the first response took.",
+    "ru": "Для каждого отказа проверить, по какому расхождению приборов его можно было обнаружить, и время до первого действия."
   }
 }
