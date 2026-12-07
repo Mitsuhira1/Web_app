@@ -475,9 +475,9 @@
             "say": {
               "role": "RO",
               "text": {
-                "ja": "3 号機 トリップ。",
-                "en": "Unit 3 tripped.",
-                "ru": "Отключился агрегат 3."
+                "ja": "発電機 1 台 トリップ。",
+                "en": "One generating unit tripped.",
+                "ru": "Отключился гидроагрегат."
               }
             }
           }

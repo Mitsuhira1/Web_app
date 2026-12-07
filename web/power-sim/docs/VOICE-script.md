@@ -31,11 +31,11 @@
 | ro-606217ec | RO | タービン負荷 下げ、了解。 |  |
 | ro-6824c5a9 | RO | ホウ酸 注入、了解。 |  |
 | ro-88891e43 | RO | 出力 102%。平均温度 上昇中。 |  |
+| ro-88a233a2 | RO | 発電機 1 台 トリップ。 |  |
 | ro-8b190057 | RO | 加圧器逃がし弁 開。指令は閉です。 |  |
 | ro-970e4148 | RO | 主循環ポンプ 1 台トリップ。 |  |
 | ro-a07095ed | RO | 電動給水ポンプ 自動起動。 |  |
 | ro-a54b03ec | RO | 制御棒 挿入、了解。 |  |
-| ro-a71d8eca | RO | 3 号機 トリップ。 |  |
 | ro-a8f6ec69 | RO | 制御棒 操作、了解。 |  |
 | ro-ab98aa67 | RO | 再循環流量 調整、了解。 |  |
 | ro-ae096e5c | RO | 主給水ポンプ B トリップ。給水流量 低下。 |  |
@@ -64,11 +64,11 @@
 | ro-606217ec | RO | Reducing turbine load. |  |
 | ro-6824c5a9 | RO | Borating, understood. |  |
 | ro-88891e43 | RO | Power 102 percent. Average temperature rising. |  |
+| ro-88a233a2 | RO | One generating unit tripped. |  |
 | ro-8b190057 | RO | PORV open. Commanded closed. |  |
 | ro-970e4148 | RO | One main circulation pump tripped. |  |
 | ro-a07095ed | RO | Motor-driven feed pump auto-started. |  |
 | ro-a54b03ec | RO | Rods in, understood. |  |
-| ro-a71d8eca | RO | Unit 3 tripped. |  |
 | ro-a8f6ec69 | RO | Moving rods. |  |
 | ro-ab98aa67 | RO | Adjusting recirculation flow. |  |
 | ro-ae096e5c | RO | Main feed pump B tripped. Feed flow decreasing. |  |
@@ -97,11 +97,11 @@
 | ro-606217ec | RO | Снижаю нагрузку турбины. |  |
 | ro-6824c5a9 | RO | Борирование, понял. |  |
 | ro-88891e43 | RO | Мощность 102 процента. Средняя температура растёт. |  |
+| ro-88a233a2 | RO | Отключился гидроагрегат. |  |
 | ro-8b190057 | RO | ИПУ КД открыт. Команда — закрыть. |  |
 | ro-970e4148 | RO | Отключился ГЦН. |  |
 | ro-a07095ed | RO | Резервный ПЭН включился автоматически. |  |
 | ro-a54b03ec | RO | Стержни вниз, понял. |  |
-| ro-a71d8eca | RO | Отключился агрегат 3. |  |
 | ro-a8f6ec69 | RO | Перемещаю стержни. |  |
 | ro-ab98aa67 | RO | Регулирую расход рециркуляции. |  |
 | ro-ae096e5c | RO | Отключился ТПН Б. Расход питательной воды снижается. |  |
