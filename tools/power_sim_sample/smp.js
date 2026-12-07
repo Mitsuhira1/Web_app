@@ -25,19 +25,29 @@ fetch("css/panel-c.css").then(function(r){return r.text()}).then(function(t){
 /* =====================================================================
  * 1) 配管操作のタブ
  * ===================================================================== */
-var W=980,H=620;
+var W=980,H=630;
 /* 盤の案: ?m=1 従来型の盤(鋼板にテープの配管・埋め込みランプ) / ?m=2 タイル式(モザイク盤) / ?m=3 タッチ操作の画面 */
 var MS=+((location.search.match(/[?&]m=(\d)/)||[])[1]||1);
-var BG={1:"#b9c1b6",2:"url(#mos2)",3:"#0c1722"}[MS], INK=MS===3?"#a9b7c4":"#1b1e1b";
+var V=(location.search.match(/[?&]v=([abc])/)||[])[1]||"a";   // 案 1 の 3 つの形(a: 灰緑・7 セグ / b: 線に縁・警報窓 / c: アイボリー・横長の指示計・赤緑のランプ)
+var BG={1:(V==="c"?"#d3d0c1":"#b9c1b6"),2:"url(#mos2)",3:"#0c1722"}[MS], INK=MS===3?"#a9b7c4":"#1b1e1b", SEAM=V==="c"?"#a9a698":"#8d958a";
+var EDGE=MS===1&&V==="b";
 var C=MS===3?{steam:"#e0503c",mix:"#e59a3a",cool:"#3fa864",feed:"#b9d04a",eccs:"#3aa0d0"}:{steam:"#c0392b",mix:"#d6801f",cool:"#2c7a45",feed:"#7f9f1f",eccs:"#2672a0"};
 var svg="", gaps="", over="", tiles="", ov=[];
 function P(pts){return "M"+pts.map(function(p){return p[0]+" "+p[1]}).join(" L")}
 var SEG=[];window.SMP_SEG=SEG;
-function pipe(pts,c,w,top){w=w||7;var d=P(pts);for(var q=1;q<pts.length;q++)SEG.push([pts[q-1][0],pts[q-1][1],pts[q][0],pts[q][1],w]);
-  var s='<path d="'+d+'" stroke="'+c+'" stroke-width="'+(MS===3?Math.max(3,w*.6):w)+'" fill="none" stroke-linejoin="miter"/>';
+var ARW=[];window.SMP_ARW=ARW;
+function pipe(pts,c,w,top,arr){w=w||7;var d=P(pts);for(var q=1;q<pts.length;q++)SEG.push([pts[q-1][0],pts[q-1][1],pts[q][0],pts[q][1],w,SEG.length]);
+  var s=(EDGE?'<path d="'+d+'" stroke="#1b1e1b" stroke-width="'+(w+2)+'" fill="none" stroke-linejoin="miter"/>':'')
+   +'<path d="'+d+'" stroke="'+c+'" stroke-width="'+(MS===3?Math.max(3,w*.6):w)+'" fill="none" stroke-linejoin="miter"/>';
+  // 流れの向き(盤に印刷した矢印)。arr = [[区間, 位置 0〜1], ...]
+  if(MS===1)(arr||[]).forEach(function(a){var p0=pts[a[0]],p1=pts[a[0]+1],L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),ux=(p1[0]-p0[0])/L,uy=(p1[1]-p0[1])/L;
+    var mx=p0[0]+(p1[0]-p0[0])*a[1], my=p0[1]+(p1[1]-p0[1])*a[1], hw=w/2+3.2;
+    var pt=function(f,g){return (mx+ux*f-uy*g).toFixed(1)+" "+(my+uy*f+ux*g).toFixed(1)};
+    s+='<path d="M'+pt(5.5,0)+" L"+pt(-4.5,hw)+" L"+pt(-4.5,-hw)+' Z" fill="#1b1e1b"/>';
+    ARW.push({x:mx,y:my,r:Math.max(hw,5.5)});});
   if(top)over+=s; else svg+=s;}
 /* 配管が交わる所: 下の配管に切れ目(上を通る配管の両側に盤の地を見せる) */
-function hop(x,y,dir,w){w=w||7;var g=w+8; gaps+=dir==="v"?'<rect x="'+(x-g/2)+'" y="'+(y-w/2-2)+'" width="'+g+'" height="'+(w+4)+'" fill="'+BG+'"/>':'<rect x="'+(x-w/2-2)+'" y="'+(y-g/2)+'" width="'+(w+4)+'" height="'+g+'" fill="'+BG+'"/>'}
+function hop(x,y,dir,w){w=w||7;if(EDGE)w+=2;var g=w+8; gaps+=dir==="v"?'<rect x="'+(x-g/2)+'" y="'+(y-w/2-2)+'" width="'+g+'" height="'+(w+4)+'" fill="'+BG+'"/>':'<rect x="'+(x-w/2-2)+'" y="'+(y-g/2)+'" width="'+(w+4)+'" height="'+g+'" fill="'+BG+'"/>'}
 /* 弁の四角(タップで開閉)。dir = 配管の向き h/v。配管に沿った 2 つの三角 = 開(赤)、横切る 2 つ = 閉(緑) */
 var VALVES={};
 function valve(id,x,y,dir,st,ctl){
@@ -53,7 +63,7 @@ function valve(id,x,y,dir,st,ctl){
   }
   tiles+='<g class="vt" data-v="'+id+'" transform="translate('+x+' '+y+')">'+act
     +(MS===3?'<rect x="-'+r+'" y="-'+r+'" width="'+(2*r)+'" height="'+(2*r)+'" fill="'+BG+'" stroke="'+INK+'" stroke-width="1"/>'
-           :'<rect x="-'+r+'" y="-'+r+'" width="'+(2*r)+'" height="'+(2*r)+'" fill="#151715"/>')   // 盤に埋め込んだランプ(枠は盤と同じ面)
+           :'<rect x="-'+(r+1.5)+'" y="-'+(r+1.5)+'" width="'+(2*r+3)+'" height="'+(2*r+3)+'" fill="#4a4e49"/><rect x="-'+r+'" y="-'+r+'" width="'+(2*r)+'" height="'+(2*r)+'" fill="#151715"/>')   // 盤に埋め込んだランプ(枠は盤と同じ面)
     +'<g class="vt-cap">'
     +along.map(function(a){return tri(a,"lo")}).join("")+across.map(function(a){return tri(a,"lc")}).join("")
     +'<path d="M-'+i+' -'+i+' L'+i+' '+i+' M'+i+' -'+i+' L-'+i+' '+i+'" stroke="'+(MS===3?BG:"#151715")+'" stroke-width="1.6"/></g></g>';
@@ -70,8 +80,8 @@ function drum(x,y,w,h){
   over+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(h/2)+'" fill="'+BG+'" stroke="'+INK+'" stroke-width="2"/>';
 }
 function tag(t,x,y,cls){ov.push('<span class="pv-tag '+(cls||"")+'" style="left:'+x+'px;top:'+y+'px">'+t+'</span>')}
-function dig(key,unit,x,y,w,cells){if(MS===3){ov.push('<span class="pv-t" style="left:'+x+'px;top:'+y+'px"><span data-pv="'+key+'">0</span> <small>'+unit+'</small></span>');return}ov.push('<span class="dig pv-d" '+(cells?'data-cells="'+cells+'" ':'')+'style="left:'+x+'px;top:'+y+'px;width:'+w+'px"><span data-pv="'+key+'">0</span> <span class="unit">'+unit+'</span></span>')}
-function stat(key,x,y){if(MS===3)return;ov.push('<span class="stat pv-st" data-lens="am" data-pvs="'+key+'" style="left:'+x+'px;top:'+y+'px">運転</span>')}
+function dig(key,unit,x,y,w,cells,ana){if(V==="c"&&ana){ov.push('<span class="strip pv-sm" style="left:'+x+'px;top:'+y+'px"><span class="bar"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i><span class="rz" style="left:87.5%;right:0"></span><span class="mk" data-pvm="'+key+'" style="left:0%"></span></span><span class="sc"><b>0</b><b>8</b><small>×10³ '+unit+'</small></span></span>');return}if(MS===3){ov.push('<span class="pv-t" style="left:'+x+'px;top:'+y+'px"><span data-pv="'+key+'">0</span> <small>'+unit+'</small></span>');return}ov.push('<span class="dig pv-d" '+(cells?'data-cells="'+cells+'" ':'')+'style="left:'+x+'px;top:'+y+'px;width:'+w+'px"><span data-pv="'+key+'">0</span> <span class="unit">'+unit+'</span></span>')}
+function stat(key,x,y){if(MS===3)return;if(V==="c"){ov.push('<span class="pv-lp" data-pvs="'+key+'" style="left:'+x+'px;top:'+(y+1)+'px"><i class="r"></i><i class="g"></i></span>');return}ov.push('<span class="stat pv-st" data-lens="am" data-pvs="'+key+'" style="left:'+x+'px;top:'+y+'px">運転</span>')}
 function arrow(x,y,dir,c){ // 他の系統へ(配管の端)
   var p=dir==="l"?"M"+x+" "+y+" l9 -7 v14 Z":"M"+x+" "+y+" l-9 -7 v14 Z";
   over+='<path d="'+p+'" fill="'+c+'"/>';
@@ -83,29 +93,29 @@ var DR=[{x:46,n:1},{x:250,n:2},{x:584,n:3},{x:788,n:4}], DW=146, DY=86, DH=32;
 var LOOP=[{s:30,e:420,pumps:[85,185,285,385],byp:42,core:484,rgk:[90,380],side:1},{s:560,e:950,pumps:[595,695,795,895],byp:938,core:496,rgk:[600,890],side:-1}];
 var YSH=22, YFH=164, YSW=222, YSUC=270, YSV=298, YP=344, YCK=384, YDV=414, YPH=476, YRGK=508, YC0=528, YC1=610;
 // 主蒸気の母管 → 主蒸気・タービン系へ
-pipe([[DR[0].x+DW/2,YSH],[968,YSH]],C.steam,8); arrow(976,YSH,"r",C.steam);
+pipe([[DR[0].x+DW/2,YSH],[968,YSH]],C.steam,8,false,[[0,.5]]); arrow(976,YSH,"r",C.steam);
 // 給水の母管 ← 復水・給水系から
-pipe([[8,YFH],[DR[3].x+XF,YFH]],C.feed,6,true); arrow(4,YFH,"l",C.feed); tag("給水から",6,YFH+8); tag("タービンへ",912,YSH+8);
+pipe([[8,YFH],[DR[3].x+XF,YFH]],C.feed,6,true,[[0,(220-8)/(DR[3].x+XF-8)],[0,(520-8)/(DR[3].x+XF-8)]]); arrow(4,YFH,"l",C.feed); tag("給水から",6,YFH+8); tag("タービンへ",912,YSH+8);
 DR.forEach(function(d,i){
   var cx=d.x+DW/2;
   pipe([[cx,DY],[cx,YSH]],C.steam,7);                         // 蒸気の出口
   pipe([[d.x+XF,YFH],[d.x+XF,DY+DH]],C.feed,5,true);           // 給水(給水調節弁)
   valve("RPK-"+d.n,d.x+XF,YFH-26,"v",.62,true);
-  pipe([[d.x+XD1,DY+DH],[d.x+XD1,YSUC]],C.cool,6);             // 降水管(各 12 本を 2 本で)
-  pipe([[d.x+XD2,DY+DH],[d.x+XD2,YSUC]],C.cool,6);
+  pipe([[d.x+XD1,DY+DH],[d.x+XD1,YSUC]],C.cool,6,false,[[0,.8]]);             // 降水管(各 12 本を 2 本で)
+  pipe([[d.x+XD2,DY+DH],[d.x+XD2,YSUC]],C.cool,6,false,[[0,.92]]);
   if(d.x+XD2<DR[3].x+XF){hop(d.x+XD1,YFH,"h",6);hop(d.x+XD2,YFH,"h",6)}
   // 気水混合(炉心から上がってくる管)の入口(分離器の端の下)
-  pipe([[d.x+XM,YSW],[d.x+XM,DY+DH]],C.mix,6,true); hop(d.x+XM,YFH,"v",6);
+  pipe([[d.x+XM,YSW],[d.x+XM,DY+DH]],C.mix,6,true,[[0,.21]]); hop(d.x+XM,YFH,"v",6);
   drum(d.x,DY,DW,DH);
   tag("DS-"+d.n,d.x+DW/2-19,DY+8,"eq");
   tag("PI-20"+d.n,d.x+1,36); dig("p"+d.n,"MPa",d.x+0,50,64,3);
   tag("LI-20"+d.n,cx+8,36); dig("l"+d.n,"mm",cx+7,50,64,4);
-  tag("FI-31"+d.n,d.x+51,YFH+8); dig("f"+d.n,"t/h",d.x+50,YFH+22,74,5);
+  tag("FI-31"+d.n,d.x+51,YFH+8); dig("f"+d.n,"t/h",d.x+50,YFH+22,74,5,1);
 });
 LOOP.forEach(function(L,k){
   // 気水混合: 炉心の上 → 左右のドラムの下
   var d1=DR[k*2], d2=DR[k*2+1], x1=d1.x+XM, x2=d2.x+XM;
-  pipe([[L.core,YC0],[L.core,YSW],[k?x2:x1,YSW]],C.mix,6,true);
+  pipe([[L.core,YC0],[L.core,YSW],[k?x2:x1,YSW]],C.mix,6,true,[[0,k?.62:.5],[1,k?(540-L.core)/(x2-L.core):(L.core-440)/(L.core-x1)]]);
   [d1,d2].forEach(function(d){var a=Math.min(L.core,k?x2:x1),b=Math.max(L.core,k?x2:x1);[XD1,XD2].forEach(function(o){if(d.x+o>a&&d.x+o<b)hop(d.x+o,YSW,"h",6)})});
   pipe([[L.s,YSUC],[L.e,YSUC]],C.cool,9);                     // 吸込み母管
   pipe([[L.s,YPH],[L.e,YPH]],C.cool,9);                       // 吐出し母管
@@ -120,7 +130,7 @@ LOOP.forEach(function(L,k){
     valve("DV-"+n,x,YDV,"v",(n===4||n===8)?"c":"o");
     var PW=80, sd=L.side, lx=sd>0?x+21:x-21-48, wx=sd>0?x+10:x-10-PW;
     tag("MCP-"+n,lx,YP-21,"eq"); stat("m"+n,sd>0?x+21:x-55,YP-3);
-    tag("FI-1"+(n<10?"0":"")+n,sd>0?wx+1:wx+PW-41,YDV+14); dig("q"+n,"t/h",wx,YDV+29,72,5);
+    tag("FI-1"+(n<10?"0":"")+n,sd>0?wx+1:wx+PW-41,YDV+14); dig("q"+n,"t/h",wx,YDV+29,72,5,1);
   });
   // 分配母管(RGK ×22)へ
   var r0=L.rgk[0], r1=L.rgk[1];
@@ -129,7 +139,7 @@ LOOP.forEach(function(L,k){
   tag("RGK ×22",(r0+r1)/2-30,YRGK+3,"eq");
   // 分配母管 → 炉心の下(下部水連絡管)
   var xm=k?r0+40:r1-40, xc=k?566:394;
-  pipe([[xm,YRGK+22],[xm,YC1-14],[xc,YC1-14]],C.cool,6);
+  pipe([[xm,YRGK+22],[xm,YC1-14],[xc,YC1-14]],C.cool,6,false,[[0,.5]]);
   // ECCS(急速注入)→ 分配母管
   if(k===0){pipe([[8,YRGK+11],[r0,YRGK+11]],C.eccs,5);arrow(4,YRGK+11,"l",C.eccs);tag("ECCS から",6,YRGK+26);valve("ECCS-1",30,YRGK+11,"h","c");check(56,YRGK+11,"h")}
   else{pipe([[r1,YRGK+11],[972,YRGK+11]],C.eccs,5);arrow(976,YRGK+11,"r",C.eccs);tag("ECCS から",918,YRGK+26);valve("ECCS-2",950,YRGK+11,"h","c");check(924,YRGK+11,"h")}
@@ -144,10 +154,10 @@ LOOP.forEach(function(L,k){
 })();
 
 function buildPipe(){
-  var v=$("#view-pipe"); if(!v)return; v.classList.add("m"+MS);
+  var v=$("#view-pipe"); if(!v)return; v.classList.add("m"+MS,"v"+V);
   v.innerHTML='<div class="pv-top"><div class="pv-pages">'
     +['主循環','主蒸気・タービン','復水・給水','非常用炉心冷却','停止時冷却・浄化'].map(function(t,i){return '<button class="'+(i?"":"sel")+'">'+t+'</button>'}).join("")
-    +'</div><div class="pv-leg">'+[["steam","蒸気"],["mix","気水混合"],["cool","冷却材"],["feed","給水"],["eccs","ECCS"]].map(function(a){return '<span><i style="background:'+C[a[0]]+'"></i>'+a[1]+'</span>'}).join("")+'</div></div>'
+    +'</div><div class="pv-leg">'+[["steam","蒸気"],["mix","気水混合"],["cool","冷却材"],["feed","給水"],["eccs","ECCS"]].map(function(a){return '<span><i style="background:'+C[a[0]]+'"></i>'+a[1]+'</span>'}).join("")+(V==="c"?'<span><i class="lp" style="background:#ff5236"></i>運転</span><span><i class="lp" style="background:#54ec72"></i>停止</span>':"")+'</div></div>'
     +'<div class="pv-body"><div id="pvMimic" style="width:'+W+'px;height:'+H+'px">'
     +'<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs>'
     +'<pattern id="mos2" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#c9cbc1"/><path d="M0 11.6 H12 M11.6 0 V12" stroke="#8f9289" stroke-width=".8"/></pattern>'
@@ -157,9 +167,12 @@ function buildPipe(){
     +'<radialGradient id="pmp" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d9dbd5"/><stop offset=".55" stop-color="#9a9d96"/><stop offset="1" stop-color="#5b5e58"/></radialGradient>'
     +'<linearGradient id="drm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ccc4"/><stop offset=".35" stop-color="#e3e5de"/><stop offset=".6" stop-color="#a7aaa2"/><stop offset="1" stop-color="#6c6f68"/></linearGradient>'
     +'<linearGradient id="gra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4d49"/><stop offset="1" stop-color="#363936"/></linearGradient>'
-    +'</defs><rect width="'+W+'" height="'+H+'" fill="'+BG+'"/>'+(MS===1?[245,490,735].map(function(x){return '<path d="M'+x+' 0 V'+H+'" stroke="#8d958a" stroke-width="1"/>'}).join(""):"")+svg+gaps+over+tiles+'</svg>'
+    +'</defs><rect width="'+W+'" height="'+H+'" fill="'+BG+'"/>'+(MS===1?[245,490,735].map(function(x){return '<path d="M'+x+' 0 V'+H+'" stroke="'+SEAM+'" stroke-width="1"/>'}).join("")
+      +[0,245,490,735,980].map(function(x){return [x-7,x+7].filter(function(q){return q>0&&q<W}).map(function(q){return [7,H-7].map(function(y){return '<g transform="translate('+q+' '+y+')"><circle r="2.6" fill="'+SEAM+'"/><path d="M-1.8 0 H1.8" stroke="#5d625a" stroke-width=".8" transform="rotate('+((q*7+y)%180)+')"/></g>'}).join("")}).join("")}).join(""):"")+svg+gaps+over+tiles+'</svg>'
     +ov.join("")+'</div>'
     +'<div class="pv-side">'
+    +(MS===1&&V==="b"?'<div class="panel"><div class="pttl"><span class="mp">警報</span> <span class="tagplate">31-11</span></div><div class="pv-ann">'
+      +["MCP<br>流量低","MCP<br>トリップ","分離器<br>水位低","分離器<br>水位高","分離器<br>圧力高","給水<br>流量低"].map(function(t,i){return '<div class="tile" data-tile="PV'+i+'">'+t+'</div>'}).join("")+'</div></div>':"")
     +'<div class="panel"><div class="pttl"><span class="mp">流量</span> <span class="tagplate">31-21</span></div><div class="pv-dials">'
     +[["dl","主循環 左","t/h"],["dr","主循環 右","t/h"],["df","給水","t/h"],["ds","蒸気","t/h"]].map(function(a){return '<div class="pv-dl"><span class="lab">'+a[1]+'</span><svg id="pvD_'+a[0]+'"></svg><span class="dig" data-cells="6"><span data-pv="'+a[0]+'">0</span> <span class="unit">'+a[2]+'</span></span></div>'}).join("")
     +'</div></div>'
@@ -195,6 +208,7 @@ function paint(id){
   if(lastCls[id]!==cls){g.setAttribute("class","vt "+cls);lastCls[id]=cls}
   if(V.ctl){var e=$('[data-pv="rpk'+id.slice(4)+'"]');if(e){var s=String(Math.round(V.pos*100));if(e.textContent!==s)e.textContent=s}}
 }
+window.SMP_trip=function(n){TRIP[n]=!TRIP[n]};var TRIP={};
 function fmt(v){return Math.round(v).toLocaleString("en-US")}
 function setv(k,s){$$('[data-pv="'+k+'"]').forEach(function(e){if(e.textContent!==s)e.textContent=s})}
 function upd(){
@@ -202,12 +216,13 @@ function upd(){
   var fr=s.flowFrac||0, run=pumps.filter(Boolean).length||6;
   var each=fr*37500/run, loopQ=[0,0];
   for(var n=1;n<=8;n++){
-    var on=n!==4&&n!==8;            // 見本: 各ループ 3 台運転・1 台予備(実機と同じ)
+    var on=n!==4&&n!==8&&!TRIP[n];            // 見本: 各ループ 3 台運転・1 台予備(実機と同じ)
     var q=on?each*(1+((n*37)%7-3)*.004):0; loopQ[n<=4?0:1]+=q;
     setv("q"+n,fmt(q)); var st=$('[data-pvs="m'+n+'"]'); if(st)st.classList.toggle("on",on); var pg=$('.pmp[data-pn="'+n+'"]'); if(pg)pg.classList.toggle("run",on);
+    var sm=$('[data-pvm="q'+n+'"]'); if(sm)sm.style.left=Math.min(100,q/8000*100).toFixed(1)+"%";
   }
   var steam=(s.thermalMW||0)/3200*5800, feed=steam*(s.feedFlowFrac!=null?1:1);
-  for(var d=1;d<=4;d++){setv("p"+d,(s.drumPressureMPa||0).toFixed(2));setv("l"+d,String(Math.round((s.drumLevelIndicated||0)*1000+(d-2.5)*6)));setv("f"+d,fmt(feed/4*(1+(d-2.5)*.006)))}
+  for(var d=1;d<=4;d++){setv("p"+d,(s.drumPressureMPa||0).toFixed(2));setv("l"+d,String(Math.round((s.drumLevelIndicated||0)*1000+(d-2.5)*6)));setv("f"+d,fmt(feed/4*(1+(d-2.5)*.006)));var fm=$('[data-pvm="f'+d+'"]');if(fm)fm.style.left=Math.min(100,feed/4*(1+(d-2.5)*.006)/8000*100).toFixed(1)+"%"}
   setv("nmw",fmt(s.thermalMW||0));
   setv("dl",fmt(loopQ[0]));setv("dr",fmt(loopQ[1]));setv("df",fmt(feed));setv("ds",fmt(steam));
   PPDial.set("pvD_dl",loopQ[0]);PPDial.set("pvD_dr",loopQ[1]);PPDial.set("pvD_df",feed);PPDial.set("pvD_ds",steam);

@@ -1,0 +1,57 @@
+/* 横長の指示計の針の動き(全号機共通)。2026-12-07 ユーザーの指示「急に動いた時、オーバーシュートして振れる感じも物理的に自然に再現して」
+ * 実物の可動コイル形の計器と同じ 2 次の系: 針(慣性)・ばね(戻す力)・制動(空気・渦電流)。
+ *   x'' = ωn²(行き先 − x) − 2ζωn x'   ωn = 6 rad/s、ζ = 0.55(急に変わると 1 割ほど行き過ぎ、1.5 秒ほどで落ち着く)
+ * 目盛りの両端には止めピンがあり、当たると少し跳ね返る(端を越えては動かない)。
+ * 各号機のコードは今までどおり針の style.left を書くだけ。ここでその値を「行き先」として受け取り、
+ * 表示は CSS の translate で行き先からずらす(left・transform は各号機の物なので触らない)。
+ * 丸い計器の針は js/dial.js(同じ式)。 */
+(function(){
+"use strict";
+var SEL=".strip .mk,.bandbar .mk,.ptr,.needle";
+var WN=6.0, ZETA=0.55, REST=0.3;
+var live=[], raf=0, lastT=0;
+function pctOf(s){var m=/(-?[\d.]+)%/.exec(s||"");return m?parseFloat(m[1]):null}
+function read(el){
+  var st=el._pn, p=pctOf(el.style.left); if(p==null)return;
+  if(st.t===p)return;
+  st.t=p;
+  if(st.x==null||document.hidden){st.x=p;st.v=0;show(el);return}
+  if(live.indexOf(el)<0)live.push(el);
+  if(!raf)raf=requestAnimationFrame(tick);
+}
+function show(el){
+  var st=el._pn, w=el.parentElement?el.parentElement.clientWidth:0;
+  var off=Math.round((st.x-st.t)/100*w*10)/10, s=off?off+"px 0":"";
+  if(el.style.translate!==s)el.style.translate=s;
+}
+function tick(t){
+  var dt=lastT?Math.min(0.05,(t-lastT)/1000):0.016; lastT=t;
+  var n=Math.max(1,Math.ceil(dt/0.004)), h=dt/n;
+  live=live.filter(function(el){
+    var st=el._pn; if(!el.isConnected)return false;
+    for(var i=0;i<n;i++){
+      st.v+=(WN*WN*(st.t-st.x)-2*ZETA*WN*st.v)*h; st.x+=st.v*h;
+      if(st.x<0){st.x=0;st.v=-st.v*REST} else if(st.x>100){st.x=100;st.v=-st.v*REST}   // 止めピン
+    }
+    var done=Math.abs(st.t-st.x)<0.02&&Math.abs(st.v)<0.05;
+    if(done){st.x=st.t;st.v=0}
+    show(el); return !done;
+  });
+  raf=live.length?requestAnimationFrame(tick):0; if(!raf)lastT=0;
+}
+var mo=new MutationObserver(function(list){list.forEach(function(m){if(m.target._pn)read(m.target)})});
+function scan(){
+  document.querySelectorAll(SEL).forEach(function(el){
+    if(el._pn)return; el._pn={x:null,v:0,t:null};
+    el.style.transition="none";   // 各号機の「left を 0.15 秒で直線に動かす」は使わない(この式で動かす)
+    mo.observe(el,{attributes:true,attributeFilter:["style"]}); read(el);
+  });
+}
+function start(){
+  scan(); var q=0;
+  new MutationObserver(function(){if(!q)q=setTimeout(function(){q=0;scan()},120)}).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener("visibilitychange",function(){if(document.hidden)return;live.forEach(function(el){var s=el._pn;s.x=s.t;s.v=0;show(el)});live=[]});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+window.PPNeedle={scan:scan,WN:WN,ZETA:ZETA};
+})();

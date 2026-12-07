@@ -107,29 +107,37 @@ function fill(svg,o){
   if(!svg)return null;
   svg.setAttribute("viewBox","0 0 100 100");
   svg.innerHTML=body(o);
-  svg._ppd={min:o.min||0,max:o.max,last:null,cur:null,target:A0,ndl:svg.querySelector(".ppd-ndl")};
+  svg._ppd={min:o.min||0,max:o.max,last:null,cur:null,vel:0,target:A0,ndl:svg.querySelector(".ppd-ndl")};
   return svg;
 }
-/* 針は値へ一気に飛ばず、実物の可動部と同じく少し遅れてなめらかに追う(時定数 0.35 秒の一次遅れ) */
-var live=[], raf=0, lastT=0, TAU=0.35;
+/* 針の動き: 実物の可動コイル形の計器と同じ 2 次の系(針の慣性・ばね・制動)。急に値が変わると 1 割ほど行き過ぎて振れ、1.5 秒ほどで落ち着く。
+ *   a'' = ωn²(行き先 − a) − 2ζωn a'   ωn = 6 rad/s、ζ = 0.55(横長の指示計の js/needle.js と同じ)
+ * 目盛りの両端に止めピン(当たると少し跳ね返る)。2026-12-07 ユーザーの指示「オーバーシュートして振れる感じも物理的に自然に」 */
+var live=[], raf=0, lastT=0, WN=6.0, ZETA=0.55, REST=0.3;
 function tick(t){
-  var dt=lastT?Math.min(0.1,(t-lastT)/1000):0.016; lastT=t; var k=1-Math.exp(-dt/TAU), busy=false;
-  live.forEach(function(d){
-    if(d.cur==null)d.cur=d.target;
-    var diff=d.target-d.cur;
-    if(Math.abs(diff)<0.05)d.cur=d.target; else {d.cur+=diff*k; busy=true;}
+  var dt=lastT?Math.min(0.05,(t-lastT)/1000):0.016; lastT=t; var n=Math.max(1,Math.ceil(dt/0.004)), h=dt/n;
+  live=live.filter(function(d){
+    if(d.cur==null){d.cur=d.target;d.vel=0}
+    for(var i=0;i<n;i++){
+      d.vel+=(WN*WN*(d.target-d.cur)-2*ZETA*WN*d.vel)*h; d.cur+=d.vel*h;
+      if(d.cur<A0){d.cur=A0;d.vel=-d.vel*REST} else if(d.cur>A0+SPAN){d.cur=A0+SPAN;d.vel=-d.vel*REST}   // 止めピン
+    }
+    var done=Math.abs(d.target-d.cur)<0.05&&Math.abs(d.vel)<0.2;
+    if(done){d.cur=d.target;d.vel=0}
     var a=Math.round(d.cur*10)/10;
     if(a!==d.last){d.last=a;d.ndl.setAttribute("transform","rotate("+a+" 50 50)");}
+    return !done;
   });
-  raf=busy?requestAnimationFrame(tick):0; if(!busy)lastT=0;
+  raf=live.length?requestAnimationFrame(tick):0; if(!raf)lastT=0;
 }
 function set(svg,v){
   if(typeof svg==="string")svg=document.getElementById(svg);
   var d=svg&&svg._ppd; if(!d)return;
   var fr=(v-d.min)/(d.max-d.min); fr=isFinite(fr)?Math.max(0,Math.min(1,fr)):0;
-  d.target=A0+SPAN*fr;
+  var tg=A0+SPAN*fr; if(tg===d.target&&d.cur!=null)return;
+  d.target=tg;
+  if(d.cur==null||document.hidden){d.cur=tg;d.vel=0;d.last=Math.round(tg*10)/10;d.ndl.setAttribute("transform","rotate("+d.last+" 50 50)");return}   // 最初と、見えない間は追いかけない
   if(live.indexOf(d)<0)live.push(d);
-  if(document.hidden){d.cur=d.target;}   // 見えない間は追いかけない(戻った時に正しい所にある)
   if(!raf)raf=requestAnimationFrame(tick);
 }
 function syncFill(svg,needleId){

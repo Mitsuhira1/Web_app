@@ -192,3 +192,22 @@ body.convB #pvMimic .vt.is-c .lc,body.convB #pvMimic .vt.is-m .lc{fill:#ff5236}
 .w7-doc h1,.w7-doc h2,.w7-doc h3,.w7-doc h4{color:#1e395b !important;font-weight:400 !important;border:none !important;padding-left:0 !important}
 .w7-doc th{font-weight:400 !important;background:#f0f0f0 !important}
 .w7-doc [class*="badge"],.w7-doc [class*="chip"],.w7-doc [class*="pill"]{border:1px solid #b9c4cf !important;padding:0 6px}
+
+/* 案 1 の b: 警報窓 / c: 赤・緑の丸いランプ・横長の指示計 */
+#view-pipe .pv-ann{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#view-pipe .pv-ann .tile{height:38px;font-size:11px;line-height:13px}
+#view-pipe.vb .pv-dl svg{width:104px;height:104px}#view-pipe.vb .pv-dl .dig{width:108px}
+#pvMimic .pv-lp{position:absolute;display:flex;gap:4px}
+#pvMimic .pv-lp i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
+#pvMimic .pv-lp .r{background:#5b3632}#pvMimic .pv-lp .g{background:#33493a}
+#pvMimic .pv-lp.on .r{background:#ff5236}#pvMimic .pv-lp:not(.on) .g{background:#54ec72}
+#pvMimic .pv-sm{position:absolute;display:block;width:76px;height:22px}
+#pvMimic .pv-sm .bar{position:absolute;left:0;top:0;width:76px;height:11px;background:#f1ecd9;border:1px solid #1b1e1b}
+#pvMimic .pv-sm .bar i{position:absolute;top:0;width:1px;height:4px;background:#1b1e1b}
+#pvMimic .pv-sm .rz{position:absolute;top:0;bottom:0;background:#b03024}
+#pvMimic .pv-sm .mk{position:absolute;top:-2px;width:2px;height:13px;margin-left:-1px;background:#141614}
+#pvMimic .pv-sm .sc{position:absolute;left:0;top:12px;width:76px;height:10px;font:8px/10px Arial,sans-serif;color:#1b1e1b}
+#pvMimic .pv-sm .sc b{position:absolute;font-weight:400;transform:translateX(-50%)}
+#pvMimic .pv-sm .sc b:nth-child(1){left:2px}#pvMimic .pv-sm .sc b:nth-child(2){left:74px}
+#pvMimic .pv-sm .sc small{position:absolute;left:0;right:0;top:0;text-align:center;font-size:8px;line-height:10px}
+#view-pipe .pv-leg i.lp{width:10px;height:10px;border-radius:50%}
