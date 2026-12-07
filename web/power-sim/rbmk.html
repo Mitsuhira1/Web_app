@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/manual.css">
 <link rel="stylesheet" href="css/bezel.css">
 <link rel="stylesheet" href="css/setwin.css">
+<link rel="stylesheet" href="css/mimic.css">
 </head>
 <body data-style="c" class="sim-page">
 <header id="simbar">
@@ -323,68 +324,7 @@
     </div></section>
 
     <!-- ================= DIAGRAM ================= -->
-    <section class="view" id="view-diagram"><div id="dgWrap">
-      <svg id="dgSvg" viewBox="0 0 1248 690" preserveAspectRatio="none">
-        <g stroke="var(--dg-line)" fill="none" stroke-width="2" opacity="0.92">
-          <path d="M225 52 H1005 M1005 52 V170"/>
-          <path d="M300 108 V300 M520 108 V300 M730 108 V300 M950 108 V300"/>
-          <path d="M180 300 H1068 M180 348 H1068"/>
-          <path d="M240 300 V348 M350 300 V348 M460 300 V348 M570 300 V348 M690 300 V348 M800 300 V348 M910 300 V348 M1020 300 V348"/>
-          <path d="M520 108 V140 M730 108 V140 M520 140 H730 M600 140 V380 M650 140 V380"/>
-          <path d="M480 348 V560 H600 V530 M768 348 V560 H648 V530"/>
-          <path d="M90 140 V348 M90 348 H180"/>
-          <path d="M1060 200 H1090 M1005 230 V420"/>
-          <path d="M960 460 V500 H200 M170 430 V89 M170 89 H225"/>
-          
-        </g>
-        <g fill="none" stroke="var(--dg-line)" stroke-width="2">
-          <rect x="225" y="70" width="150" height="38"/><rect x="445" y="70" width="150" height="38"/>
-          <rect x="655" y="70" width="150" height="38"/><rect x="875" y="70" width="150" height="38"/>
-          <rect x="524" y="380" width="200" height="150"/>
-          <rect x="950" y="170" width="110" height="60"/><rect x="1090" y="170" width="110" height="60"/>
-          <rect x="945" y="420" width="120" height="40"/>
-          <rect x="140" y="430" width="60" height="34"/>
-          <circle cx="90" cy="112" r="16"/><circle cx="90" cy="82" r="16"/>
-        </g>
-        <g fill="var(--dg-bg)" stroke="var(--dg-line)" stroke-width="2">
-          <circle cx="240" cy="324" r="17"/><circle cx="350" cy="324" r="17"/><circle cx="460" cy="324" r="17"/><circle cx="570" cy="324" r="17"/>
-          <circle cx="690" cy="324" r="17"/><circle cx="800" cy="324" r="17"/><circle cx="910" cy="324" r="17"/><circle cx="1020" cy="324" r="17"/>
-        </g>
-        <g fill="var(--dg-line)">
-          <path d="M240 314 L250 334 L230 334 Z"/><path d="M350 314 L360 334 L340 334 Z"/><path d="M460 314 L470 334 L450 334 Z"/><path d="M570 314 L580 334 L560 334 Z"/>
-          <path d="M690 314 L700 334 L680 334 Z"/><path d="M800 314 L810 334 L790 334 Z"/><path d="M910 314 L920 334 L900 334 Z"/><path d="M1020 314 L1030 334 L1010 334 Z"/>
-        </g>
-      </svg>
-      <button class="dgEq" style="left:24%;top:13%" data-eq="drum" data-eq-label="DS-1">DS-1</button>
-      <button class="dgEq" style="left:41.7%;top:13%" data-eq="drum" data-eq-label="DS-2">DS-2</button>
-      <button class="dgEq" style="left:58.5%;top:13%" data-eq="drum" data-eq-label="DS-3">DS-3</button>
-      <button class="dgEq" style="left:76%;top:13%" data-eq="drum" data-eq-label="DS-4">DS-4</button>
-      <span class="dgVal num" style="left:50%;top:4.5%">PIC-201 <span data-bind="press">7.00</span> MPa</span>
-      <span class="dgVal num" style="left:41.7%;top:33%">LIC-201 <span data-bind="levelMM">0</span> mm</span>
-      <span class="dgVal num" style="left:58.5%;top:33%">LIC-202 <span data-bind="levelMM">0</span> mm</span>
-      <button class="dgEq" style="left:50%;top:66%" data-eq="core">R-401 CORE</button>
-      <span class="dgVal num" style="left:50%;top:57.5%">NI-401 <span data-bind="powerMWt">3,200</span> MWt</span>
-      <span class="dgVal num" style="left:50%;top:79%">TI-401 <span data-bind="fuelT">920</span> °C</span>
-      <button class="dgEq" style="left:19.2%;top:53%" data-eq="pump0">MCP-1</button>
-      <button class="dgEq" style="left:28%;top:53%" data-eq="pump1">MCP-2</button>
-      <button class="dgEq" style="left:36.9%;top:53%" data-eq="pump2">MCP-3</button>
-      <button class="dgEq" style="left:45.7%;top:53%" data-eq="pump3">MCP-4</button>
-      <button class="dgEq" style="left:55.3%;top:53%" data-eq="pump4">MCP-5</button>
-      <button class="dgEq" style="left:64.1%;top:53%" data-eq="pump5">MCP-6</button>
-      <button class="dgEq" style="left:72.9%;top:53%" data-eq="pump6">MCP-7</button>
-      <button class="dgEq" style="left:81.7%;top:53%" data-eq="pump7">MCP-8</button>
-      <span class="dgVal num" style="left:23.5%;top:38.5%">FI-101 <span data-bind="flowPct">100</span> %</span>
-      <span class="dgVal num" style="left:69.5%;top:38.5%">FI-102 <span data-bind="flowPct">100</span> %</span>
-      <button class="dgEq" style="left:80.5%;top:29%" data-eq="tg">TG-1</button>
-      <button class="dgEq" style="left:91.7%;top:29%" data-eq="gen">GEN-1</button>
-      <span class="dgVal num" style="left:88%;top:36%">JI-501 <span data-bind="elecMW">1,000</span> MWe</span>
-      <button class="dgEq" style="left:80.5%;top:64%" data-eq="cond">CND-1</button>
-      <button class="dgEq" style="left:13.6%;top:65%" data-eq="feed">FWP-1</button>
-      <span class="dgVal num" style="left:13.6%;top:72%">FI-210 <span data-bind="feedKgs">892</span> kg/s</span>
-      <button class="dgEq" style="left:7.2%;top:21%" data-eq="eccs">ECCS-601</button>
-      <span class="dgVal num" style="left:10%;top:90%">ORM <span data-bind="orm">19.4</span></span>
-      <div id="fpPanel" role="region" aria-labelledby="fpTitle"><div class="fh"><span id="fpTitle"></span></div><div class="fb" id="fpBody"><div class="kv"><span class="lab" id="fpKey0"></span><span class="dig" id="fpDig0"><span id="fpVal0"></span><span class="unit" id="fpUnit0"></span></span></div><div class="kv"><span class="lab" id="fpKey1"></span><span class="dig" id="fpDig1"><span id="fpVal1"></span><span class="unit" id="fpUnit1"></span></span></div><div class="kv"><span class="lab" id="fpKey2"></span><span class="dig" id="fpDig2"><span id="fpVal2"></span><span class="unit" id="fpUnit2"></span></span></div><div class="kv"><span class="lab" id="fpKey3"></span><span class="dig" id="fpDig3"><span id="fpVal3"></span><span class="unit" id="fpUnit3"></span></span></div></div></div>
-    </div></section>
+    <section class="view" id="view-diagram"></section>
 
     <!-- ================= 記録・保守 ================= -->
     <section class="view" id="aux-c"><div class="vgrid g3d">
@@ -470,6 +410,8 @@
 <script src="js/rbmk-sound.js"></script>
 <script src="js/app.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/mimic.js"></script>
+<script src="js/rbmk-sysdiag.js"></script>
 <script src="js/trouble.js"></script>
 <script src="js/trouble-ui.js"></script>
 <script src="js/multiplayer.js"></script>

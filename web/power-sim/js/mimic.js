@@ -1,0 +1,138 @@
+/* 配管の盤(ミミック)を描く部品(案C。2026-12-07 ユーザーが採用)。1号機の系統図・配管操作のタブで使う。
+ * 見本(tools/power_sim_sample/smp.js)の描き方を本番用にまとめた物:
+ * - アイボリーの盤に、媒体ごとの色の配管(蒸気=赤・気水混合=橙・冷却材=緑・給水=黄緑・復水=青・冷却水=青緑・ECCS=水色)。
+ * - 配管の端は square(L 字の角・T 字の継ぎ目に段や欠けを出さない)。交わる所は下の配管を切らず、上を通る配管の両側に細い縁。
+ * - 流れの向きは盤に印刷した黒い三角。弁は盤に埋め込んだ四角いランプ(配管に沿った 2 つの三角が開=赤、横切る 2 つが閉=緑。
+ *   動いている間は行き先の色が点滅、途中で止まっていると両方点く)。ポンプは丸い記号と赤(運転)・緑(停止)の 2 つの丸いランプ。
+ * - 値は 7 セグの窓(.dig。bezel.js の枠)と横長の指示計(.strip .mk。needle.js の慣性)。
+ * 使い方: var m = PPMimic(W, H); m.pipe(...); ...; el.innerHTML = m.html(); m.bind(el); m.set({d:{}, m:{}, s:{}, v:{}}) */
+(function () {
+  "use strict";
+  var C = { steam: "#c0392b", mix: "#d6801f", cool: "#2c7a45", feed: "#7f9f1f", cond: "#2f5f9e", cw: "#2a8a86", eccs: "#2672a0", oil: "#7a5a2a" };
+  var BG = "#d3d0c1", INK = "#1b1e1b", SEAM = "#a9a698";
+  function P(pts) { return "M" + pts.map(function (p) { return p[0] + " " + p[1]; }).join(" L"); }
+  function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+  function Mimic(W, H, opt) {
+    opt = opt || {};
+    var L = { base: "", over: "", gaps: "", arrows: "", tiles: "", top: "" }, ov = [], seams = opt.seams || [];
+    var VAL = {};
+    var m = { W: W, H: H, C: C, BG: BG, INK: INK, seg: [], arw: [], valves: VAL };
+    // 配管。arr = [[区間の番号, 位置 0〜1], ...] に流れの向きの三角
+    m.pipe = function (pts, c, w, top, arr) {
+      w = w || 6; var d = P(pts);
+      for (var q = 1; q < pts.length; q++) m.seg.push([pts[q - 1][0], pts[q - 1][1], pts[q][0], pts[q][1], w]);
+      var s = '<path d="' + d + '" stroke="' + c + '" stroke-width="' + w + '" fill="none" stroke-linejoin="miter" stroke-linecap="square"/>';
+      (arr || []).forEach(function (a) {
+        var p0 = pts[a[0]], p1 = pts[a[0] + 1], Ln = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), ux = (p1[0] - p0[0]) / Ln, uy = (p1[1] - p0[1]) / Ln;
+        var mx = p0[0] + (p1[0] - p0[0]) * a[1], my = p0[1] + (p1[1] - p0[1]) * a[1], hw = w / 2 + 3;
+        var pt = function (f, g) { return (mx + ux * f - uy * g).toFixed(1) + " " + (my + uy * f + ux * g).toFixed(1); };
+        L.arrows += '<path d="M' + pt(5, 0) + " L" + pt(-4, hw) + " L" + pt(-4, -hw) + ' Z" fill="' + INK + '"/>';
+        m.arw.push({ x: mx, y: my, r: Math.max(hw, 5) });
+      });
+      if (top) L.over += s; else L.base += s;
+    };
+    // 配管が交わる所(つながっていない)。dir = 上を通る配管の向き
+    m.hop = function (x, y, dir, w) {
+      w = w || 6; var h = w / 2 + 0.5, l = w / 2 + 2.5;
+      L.gaps += dir === "h" ? '<path d="M' + (x - l) + " " + (y - h) + " H" + (x + l) + " M" + (x - l) + " " + (y + h) + " H" + (x + l) + '" stroke="' + INK + '" stroke-width="1"/>'
+        : '<path d="M' + (x - h) + " " + (y - l) + " V" + (y + l) + " M" + (x + h) + " " + (y - l) + " V" + (y + l) + '" stroke="' + INK + '" stroke-width="1"/>';
+    };
+    // 弁の四角。dir = 配管の向き h/v。ctl = 調節弁(駆動部の傘)。r = 大きさの半分
+    m.valve = function (id, x, y, dir, ctl, r) {
+      r = r || 9; var i = r * 0.78;
+      VAL[id] = { id: id, x: x, y: y, ctl: !!ctl };
+      var T = [[-i, -i], [i, -i]], R = [[i, -i], [i, i]], B = [[i, i], [-i, i]], Lf = [[-i, i], [-i, -i]];
+      var tri = function (a, cls) { return '<path class="' + cls + '" d="M' + a[0][0].toFixed(1) + " " + a[0][1].toFixed(1) + " L" + a[1][0].toFixed(1) + " " + a[1][1].toFixed(1) + ' L0 0 Z"/>'; };
+      var along = dir === "h" ? [Lf, R] : [T, B], across = dir === "h" ? [T, B] : [Lf, R];
+      var act = "";
+      if (ctl) act = dir === "h" ? '<path d="M0 -' + (r + 1) + " V-" + (r + 7) + '" stroke="' + INK + '" stroke-width="1.4"/><path d="M-7 -' + (r + 7) + " A7 5 0 0 1 7 -" + (r + 7) + ' Z" fill="none" stroke="' + INK + '" stroke-width="1.3"/>'
+        : '<path d="M-' + (r + 1) + " 0 H-" + (r + 7) + '" stroke="' + INK + '" stroke-width="1.4"/><path d="M-' + (r + 7) + " -7 A5 7 0 0 0 -" + (r + 7) + ' 7 Z" fill="none" stroke="' + INK + '" stroke-width="1.3"/>';
+      L.tiles += '<g class="vt is-c" data-vt="' + id + '" transform="translate(' + x + " " + y + ')">' + act
+        + '<rect x="-' + (r + 1.5) + '" y="-' + (r + 1.5) + '" width="' + (2 * r + 3) + '" height="' + (2 * r + 3) + '" fill="#4a4e49"/><rect x="-' + r + '" y="-' + r + '" width="' + (2 * r) + '" height="' + (2 * r) + '" fill="#151715"/>'
+        + '<g class="vt-cap">' + along.map(function (a) { return tri(a, "lo"); }).join("") + across.map(function (a) { return tri(a, "lc"); }).join("")
+        + '<path d="M-' + i.toFixed(1) + " -" + i.toFixed(1) + " L" + i.toFixed(1) + " " + i.toFixed(1) + " M" + i.toFixed(1) + " -" + i.toFixed(1) + " L-" + i.toFixed(1) + " " + i.toFixed(1) + '" stroke="#151715" stroke-width="1.4"/></g></g>';
+    };
+    // 逆止弁(記号だけ)
+    m.check = function (x, y, dir) {
+      var t = dir === "v" ? '<path d="M-5 -4 L5 -4 L0 4 Z M-5 5 H5" fill="' + INK + '" stroke="' + INK + '" stroke-width="1.3"/>'
+        : dir === "l" ? '<path d="M4 -5 L4 5 L-4 0 Z M-5 -5 V5" fill="' + INK + '" stroke="' + INK + '" stroke-width="1.3"/>'
+        : dir === "u" ? '<path d="M-5 4 L5 4 L0 -4 Z M-5 -5 H5" fill="' + INK + '" stroke="' + INK + '" stroke-width="1.3"/>'
+        : '<path d="M-4 -5 L-4 5 L4 0 Z M5 -5 V5" fill="' + INK + '" stroke="' + INK + '" stroke-width="1.3"/>';
+      L.over += '<g transform="translate(' + x + " " + y + ')"><rect x="-7" y="-7" width="14" height="14" fill="' + BG + '"/>' + t + "</g>";
+    };
+    // ポンプ(丸と三角。dir = 吐出しの向き d/u/l/r)
+    m.pump = function (x, y, r, dir) {
+      r = r || 12; var a = r * 0.55, b = r * 0.6;
+      var tri = { d: [[-a, -b * 0.6], [a, -b * 0.6], [0, b]], u: [[-a, b * 0.6], [a, b * 0.6], [0, -b]], r: [[-b * 0.6, -a], [-b * 0.6, a], [b, 0]], l: [[b * 0.6, -a], [b * 0.6, a], [-b, 0]] }[dir || "d"];
+      L.over += '<g transform="translate(' + x + " " + y + ')"><circle r="' + r + '" fill="' + BG + '" stroke="' + INK + '" stroke-width="2"/><path d="M' + tri.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" L") + ' Z" fill="' + INK + '"/></g>';
+    };
+    m.drum = function (x, y, w, h) { L.over += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + h / 2 + '" fill="' + BG + '" stroke="' + INK + '" stroke-width="2"/>'; };
+    m.box = function (x, y, w, h, fill, sw) { L.over += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (fill || BG) + '" stroke="' + INK + '" stroke-width="' + (sw || 2) + '"/>'; };
+    m.raw = function (s, top) { if (top) L.top += s; else L.over += s; };
+    // 他の系統へ(配管の端の三角)
+    m.arrow = function (x, y, dir, c) {
+      var p = { l: "M" + x + " " + y + " l8 -6 v12 Z", r: "M" + x + " " + y + " l-8 -6 v12 Z", u: "M" + x + " " + y + " l-6 8 h12 Z", d: "M" + x + " " + y + " l-6 -8 h12 Z" }[dir];
+      L.over += '<path d="' + p + '" fill="' + c + '"/>';
+    };
+    // 名札・7 セグの窓・横長の指示計・運転のランプ(盤の上に置く HTML)
+    m.tag = function (t, x, y, cls) { ov.push('<span class="mm-tag ' + (cls || "") + '" style="left:' + x + "px;top:" + y + 'px">' + esc(t) + "</span>"); };
+    m.note = function (t, x, y) { ov.push('<span class="mm-note" style="left:' + x + "px;top:" + y + 'px">' + esc(t) + "</span>"); };
+    // 7 セグの窓。cells = 数字の桁の数(窓の幅を変えない)、dec = 小数の桁。値に「,」は使わない(桁の数が変わらないように)
+    m.dig = function (key, unit, x, y, w, cells, dec) {
+      ov.push('<span class="dig mm-d" data-nolang data-cells="' + (cells || 4) + '" style="left:' + x + "px;top:" + y + "px;width:" + w + 'px"><span data-mm="' + key + '">' + (0).toFixed(dec || 0) + "</span>" + (unit ? ' <span class="unit">' + esc(unit) + "</span>" : "") + "</span>");
+    };
+    // 横長の指示計: lo〜hi の目盛り。red = 赤い帯の始まり(0〜1)
+    m.strip = function (key, x, y, w, lo, hi, unit, red) {
+      w = w || 62;
+      ov.push('<span class="strip mm-sm" style="left:' + x + "px;top:" + y + "px;width:" + w + 'px"><span class="bar"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i>'
+        + (red != null ? '<span class="rz" style="left:' + (red * 100) + '%;right:0"></span>' : "") + '<span class="mk" data-mmm="' + key + '" style="left:0%"></span></span>'
+        + '<span class="sc"><b>' + esc(lo) + "</b><b>" + esc(hi) + "</b><small>" + esc(unit || "") + "</small></span></span>");
+    };
+    m.lamp = function (key, x, y) { ov.push('<span class="mm-lp" data-mms="' + key + '" style="left:' + x + "px;top:" + y + 'px"><i class="r"></i><i class="g"></i></span>'); };
+    m.html = function () {
+      var sv = seams.map(function (x) { return '<path d="M' + x + " 0 V" + H + '" stroke="' + SEAM + '" stroke-width="1"/>'; }).join("");
+      var screws = [0].concat(seams, [W]).map(function (x) {
+        return [x - 7, x + 7].filter(function (q) { return q > 0 && q < W; }).map(function (q) {
+          return [7, H - 7].map(function (y) { return '<g transform="translate(' + q + " " + y + ')"><circle r="2.4" fill="' + SEAM + '"/><path d="M-1.7 0 H1.7" stroke="#5d625a" stroke-width=".8" transform="rotate(' + ((q * 7 + y) % 180) + ')"/></g>'; }).join("");
+        }).join("");
+      }).join("");
+      return '<svg class="mm-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><rect width="' + W + '" height="' + H + '" fill="' + BG + '"/>' + sv + screws
+        + L.base + L.over + L.gaps + L.arrows + L.tiles + L.top + "</svg>" + ov.join("");
+    };
+    // 動く物をつかむ
+    var E = null;
+    m.bind = function (root) {
+      E = { d: {}, m: {}, s: {}, v: {} };
+      [].forEach.call(root.querySelectorAll("[data-mm]"), function (e) { (E.d[e.dataset.mm] = E.d[e.dataset.mm] || []).push(e); });
+      [].forEach.call(root.querySelectorAll("[data-mmm]"), function (e) { (E.m[e.dataset.mmm] = E.m[e.dataset.mmm] || []).push(e); });
+      [].forEach.call(root.querySelectorAll("[data-mms]"), function (e) { (E.s[e.dataset.mms] = E.s[e.dataset.mms] || []).push(e); });
+      [].forEach.call(root.querySelectorAll("[data-vt]"), function (e) { (E.v[e.dataset.vt] = E.v[e.dataset.vt] || []).push(e); });
+    };
+    // 値を入れる: d = 7 セグの文字、m = 指示計(0〜1)、s = 運転(true/false か {on, blink})、v = 弁({pos:0〜1, go:null/0/1} か true/false)
+    m.set = function (o) {
+      if (!E) return;
+      Object.keys(o.d || {}).forEach(function (k) { (E.d[k] || []).forEach(function (e) { var t = String(o.d[k]); if (e.textContent !== t) e.textContent = t; }); });
+      Object.keys(o.m || {}).forEach(function (k) { (E.m[k] || []).forEach(function (e) { var l = (Math.max(0, Math.min(1, o.m[k])) * 100).toFixed(1) + "%"; if (e.style.left !== l) e.style.left = l; }); });
+      Object.keys(o.s || {}).forEach(function (k) {
+        (E.s[k] || []).forEach(function (e) { var v = o.s[k], on = v && typeof v === "object" ? !!v.on : !!v, bl = !!(v && typeof v === "object" && v.blink); if (e.classList.contains("on") !== on) e.classList.toggle("on", on); if (e.classList.contains("blink") !== bl) e.classList.toggle("blink", bl); });
+      });
+      Object.keys(o.v || {}).forEach(function (k) {
+        var v = o.v[k]; if (typeof v !== "object") v = { pos: v ? 1 : 0 };
+        var cls = v.go != null ? (v.go ? "go-o" : "go-c") : (v.pos > 0.98 ? "is-o" : (v.pos < 0.02 ? "is-c" : "is-m"));
+        (E.v[k] || []).forEach(function (e) { var c = "vt " + cls; if (e.getAttribute("class") !== c) e.setAttribute("class", c); });
+      });
+    };
+    return m;
+  }
+  // 計器ごとの揺らぎ(同じ量を測る別々の計器は、少しずつ違う値を出す。js/fluct.js と同じ考え。模擬時間で進む)
+  function Noise() {
+    var X = {}, t0 = null, dt = 0;
+    function gauss() { var u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+    return {
+      step: function (t) { dt = t0 == null || t < t0 || t - t0 > 600 ? 0 : t - t0; t0 = t; },
+      n: function (k, sd, tau) { var x = X[k] || 0; if (dt > 0) { var a = Math.exp(-dt / tau); x = x * a + Math.sqrt(1 - a * a) * gauss(); } X[k] = x; return x * sd; }
+    };
+  }
+  window.PPMimic = Mimic; window.PPMimic.C = C; window.PPMimic.Noise = Noise;
+})();

@@ -220,8 +220,8 @@ function render(){
   $$('.azResetBtn,#azResetBtnC').forEach(function(b){setNogo(b,!(s.azActive&&s.powerFrac<0.02&&!s.damaged))});
   $$('.azBtnB,.azBtnE,#azBtnC').forEach(function(b){setNogo(b,s.azActive||s.damaged)});
   $$('.tgResetBtn,#tgResetBtn').forEach(function(b){setNogo(b,!s.turbineTripped)});
-  // D01: 開いている設備詳細の値欄だけを同一フレームの現在値で更新（ボタン再生成・フォーカス喪失なし）
-  updateFP(s);
+  // 系統図(js/rbmk-sysdiag.js)は開いている時だけ値を入れる
+  if(view==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivOpen,feedValve:sim.feedValve});
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c')drawTrend($('#trendC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'}]);
   if(view==='aux'&&style==='c')drawTrend($('#trendAuxC'),RbmkUI.trendSeries());
@@ -283,7 +283,6 @@ document.addEventListener('click',function(e){
   var ao=t.closest('[data-ackone]'); if(ao){acked[ao.dataset.ackone]=1;if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ack',id:ao.dataset.ackone});render();return}
   var vb=t.closest('#tabs [data-view]'); if(vb){setView(vb.dataset.view);return}
   var sc=t.closest('[data-scale]'); if(sc){timeScale=parseFloat(sc.dataset.scale);$$('[data-scale]').forEach(function(b){b.classList.toggle('sel',b===sc)});syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'scale',value:timeScale});return}
-  var eq=t.closest('[data-eq]'); if(eq){selectFP(eq.dataset.eq,eq.dataset.eqLabel||'',eq);return}
   var ic=t.closest('[data-ic]'); if(ic){currentIc=ic.dataset.ic;sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);newBop();hist=[];almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
 });
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});
@@ -298,45 +297,6 @@ $('#setClose').addEventListener('click',function(){$('#settings').classList.remo
 })();
 /* プラント選択 (B01: 現在の模擬速度・停止状態を維持したまま別プラントへ移動) */
 document.querySelectorAll('[data-plant]').forEach(function(b){b.addEventListener('click',function(){var p=b.getAttribute('data-plant');if(p!=='rbmk')location.href=(window.PPSShell?window.PPSShell.plantHref(p+'/',timeScale):(p+'/'));})});
-
-// ---------- faceplate (diagram: D01 ライブ更新 / C01 キーボード操作 / C02 DS共通明示 / C03 蒸気流量) ----------
-var FPDEF={
-  core:{t:'R-401 CORE',rows:function(s){return [['NI-401',BINDS.powerMWt(s)+' MWt'],['ORM',BINDS.orm(s)+' 本'],['TI-401',BINDS.fuelT(s)+' °C'],['RHO',BINDS.rhoTotal(s)+' pcm']]}},
-  drum:{t:'DS-1〜4 共通値',rows:function(s){return [['PIC-201',BINDS.press(s)+' MPa'],['LIC',BINDS.levelMM(s)+' mm'],['蒸気流量',BINDS.steamKgs(s)+' kg/s']]}},
-  tg:{t:'TG-1 TURBINE',rows:function(s){return [['VALVE',BINDS.tvPct(s)+' %'],['SPEED',s.turbineTripped?'0 rpm':'3,000 rpm'],['GEN',BINDS.elecMW(s)+' MWe']]}},
-  gen:{t:'GEN-1',rows:function(s){return [['JI-501',BINDS.elecMW(s)+' MWe'],['DEMAND',BINDS.demand(s)+' MWe']]}},
-  cond:{t:'CND-1 CONDENSER',rows:function(){var b=curBs();return [['55-02 真空',b?fmt(b.cond.vac)+' kPa':'—'],['42-02 水位',b?sgn(b.hw.level)+' mm':'—']]}},
-  feed:{t:'FWP FEEDWATER',rows:function(s){return [['FI-210',BINDS.feedKgs(s)+' kg/s'],['MV',BINDS.feedPct(s)+' %'],['MODE',sim.feedAuto?'AUT':'MAN']]}},
-  eccs:{t:'ECCS-601',rows:function(){var b=curBs();return [['注入',b?fmt(b.eccs.flow*5800)+' t/h':'—'],['注入弁',b?fmt(b.eccs.vPos*100)+' %':'—']]}}
-};
-// 系統図の設備の値は、右下のいつも同じ所にある窓(#fpPanel)に出す。窓は開いたり閉じたりせず、ボタンも置かない
-// (押すとボタンが出てくる・名前が変わるのは実物の盤に無いので。操作は主操作盤などのタブで行う。2026-12-06 ユーザーの指示)。
-// 設備の名札を押すと、その設備の値に替わる(どれを出しているかは名札が光る)。行の数は 4 にそろえ、窓の大きさを変えない。
-var FP_ROWS=4;
-var activeFP=null;
-function fpDef(eq){
-  if(eq.indexOf('pump')===0){var i=+eq.slice(4);return {t:'MCP-'+(i+1),rows:function(s){return [['STATE',pumps[i]?'RUN':'STOP'],['FLOW',pumps[i]?fmt(s.flowFrac*16.7)+' %':'0 %'],['LOOP',i<4?'1':'2']]}}}
-  return FPDEF[eq]||null;
-}
-function updateFP(s){
-  if(!activeFP)return;
-  var rows=activeFP.def.rows(s);
-  for(var i=0;i<FP_ROWS;i++){
-    var k=$('#fpKey'+i),v=$('#fpVal'+i);
-    var r=rows[i]?String(rows[i][1]):'',sp=r.lastIndexOf(' '),u=$('#fpUnit'+i),d=$('#fpDig'+i);
-    if(k)setTxt(k,rows[i]?rows[i][0]:'');
-    if(v)setTxt(v,sp>0?r.slice(0,sp):r);
-    if(u)setTxt(u,sp>0?r.slice(sp+1):'');
-    if(d)d.style.visibility=rows[i]?'':'hidden';
-  }
-}
-function selectFP(eq,eqLabel,el){
-  var def=fpDef(eq); if(!def)return;
-  activeFP={eq:eq,def:def};
-  $('#fpTitle').textContent=(eq==='drum'&&eqLabel)?(eqLabel+'（DS-1〜4 共通値）'):def.t;
-  $$('#view-diagram .dgEq').forEach(function(b){b.classList.toggle('sel',b===el)});
-  updateFP(sim.getState());
-}
 
 // ---------- view / style ----------
 var STYLEMETA={c:{title:'БЩУ-4\u00A0 RBMK-1000',sub:'11-01',main:'主操作盤',diagram:'系統図',aux:'記録・保守'}};
@@ -449,7 +409,6 @@ setInterval(function(){
   render();
 },250);
 render();
-selectFP('core','',$('#view-diagram [data-eq="core"]'));   // 系統図の値の窓は、最初は炉心を出しておく
 requestAnimationFrame(loop);
 
 // ---------- multiplayer hooks (PPSHooks) ----------

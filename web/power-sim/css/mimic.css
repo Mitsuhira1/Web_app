@@ -1,0 +1,43 @@
+/* 配管の盤(ミミック・案C)。js/mimic.js と組。1号機の系統図・配管操作のタブで使う */
+.mm{position:absolute;left:0;top:0;transform-origin:0 0;outline:1px solid #2a2d2b}
+.mm>svg{display:block}
+/* 弁の四角(盤に埋め込んだランプ。開=配管に沿った 2 つの三角が赤、閉=横切る 2 つが緑、途中=両方、動いている間は行き先の色が点滅) */
+.mm .vt .lo{fill:#5b3632}
+.mm .vt .lc{fill:#33493a}
+.mm .vt.is-o .lo,.mm .vt.is-m .lo{fill:#ff5236}
+.mm .vt.is-c .lc,.mm .vt.is-m .lc{fill:#54ec72}
+.mm .vt.go-o .lo{animation:mmVbO 1.2s steps(1,end) infinite}
+.mm .vt.go-c .lc{animation:mmVbC 1.2s steps(1,end) infinite}
+@keyframes mmVbO{0%{fill:#ff5236}50%{fill:#5b3632}}
+@keyframes mmVbC{0%{fill:#54ec72}50%{fill:#33493a}}
+.mm.op .vt{cursor:pointer}
+.mm.op .vt:active .vt-cap{transform:translateY(1px)}
+/* 名札(銘板)・注記 */
+.mm .mm-tag{position:absolute;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:9.5px;line-height:11px;padding:0 3px;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:1px;white-space:nowrap;letter-spacing:.03em}
+.mm .mm-tag.eq{font-size:11px;line-height:14px;padding:0 5px}
+.mm .mm-tag.sec{font-size:11px;line-height:14px;padding:0 6px;background:#1b1e1b;color:#e9e8e0;border-color:#1b1e1b}
+.mm .mm-note{position:absolute;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:9px;line-height:11px;color:#1b1e1b;white-space:nowrap}
+/* 7 セグの窓 */
+.mm .mm-d{position:absolute;font-size:12px;height:22px;min-height:0;padding:1px 6px;box-sizing:border-box;margin:0}
+.mm .mm-d .unit{width:auto;min-width:0;font-size:9px;margin-left:3px}
+/* 運転のランプ(赤=運転、緑=停止。回り上がり・惰性で回り下がる間は行き先の色が点滅) */
+.mm .mm-lp{position:absolute;display:flex;gap:3px}
+.mm .mm-lp i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
+.mm .mm-lp .r{background:#5b3632}.mm .mm-lp .g{background:#33493a}
+.mm .mm-lp.on .r{background:#ff5236}.mm .mm-lp:not(.on) .g{background:#54ec72}
+.mm .mm-lp.blink.on .r{animation:mmLpR 1.2s steps(1,end) infinite}
+.mm .mm-lp.blink:not(.on) .g{animation:mmLpG 1.2s steps(1,end) infinite}
+@keyframes mmLpR{0%{background:#ff5236}50%{background:#5b3632}}
+@keyframes mmLpG{0%{background:#54ec72}50%{background:#33493a}}
+/* 横長の指示計(針は js/needle.js が慣性で動かす) */
+.mm .mm-sm{position:absolute;display:block;height:22px;margin:0;gap:0}
+.mm .mm-sm .bar{position:absolute;left:0;top:0;right:0;width:auto;height:11px;flex:none;background:#f1ecd9;border:1px solid #1b1e1b;box-sizing:border-box}
+.mm .mm-sm .bar i{position:absolute;top:0;width:1px;height:4px;background:#1b1e1b}
+.mm .mm-sm .rz{position:absolute;top:0;bottom:0;background:#b03024}
+.mm .mm-sm .mk{position:absolute;top:-2px;width:2px;height:13px;margin-left:-1px;background:#141614}
+.mm .mm-sm .sc{position:absolute;left:0;right:0;top:12px;height:10px;font:8px/10px Arial,sans-serif;color:#1b1e1b}
+.mm .mm-sm .sc b{position:absolute;font-weight:400;top:0}
+.mm .mm-sm .sc b:nth-child(1){left:0}.mm .mm-sm .sc b:nth-child(2){right:0}
+.mm .mm-sm .sc small{position:absolute;left:0;right:0;top:0;text-align:center;font-size:8px;line-height:10px}
+/* 1号機の系統図(js/rbmk-sysdiag.js): 盤の大きさに合わせて縮め、まん中に置く */
+#view-diagram #sdWrap{position:relative;width:100%;height:100%;overflow:hidden}
