@@ -483,6 +483,8 @@
 <script src="../js/azcover.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/engine-bwr.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/mp-plant.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/sound.js"></script>
@@ -1049,7 +1051,7 @@ requestAnimationFrame(loop);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"運転":"RUN","データ":"DATA",
+const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格運転中":"RATED","低出力 (25%)":"LOW PWR 25%","高温ゼロ出力":"HOT ZERO","冷態停止 (完全停止)":"COLD SHUTDOWN","冷態停止":"COLD SHUTDOWN",
 "3号機 BWR-5":"UNIT 3 BWR-5","BWR-5 制御盤":"BWR-5 CONTROL PANEL",
@@ -1516,6 +1518,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
+<script src="../js/multiplayer.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

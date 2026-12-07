@@ -51,7 +51,7 @@
         { id: 'cold_shutdown', tag: 'IC-03', ja: '低温停止 (起動前)', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: false, multi: false }
+      features: { diagram: true, trouble: false, multi: true }
     },
     {
       unitNo: 3,
@@ -72,7 +72,7 @@
         { id: 'cold_shutdown', tag: 'IC-04', ja: '冷態停止 (起動前)', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: false, multi: false }
+      features: { diagram: true, trouble: false, multi: true }
     },
     {
       unitNo: 4,
@@ -92,7 +92,7 @@
         { id: 'cold', tag: 'IC-03', ja: '冷態停止', en: 'Cold Standby', out: '0 MW', stJa: '停止', stEn: 'STOP' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: false, multi: false }
+      features: { diagram: true, trouble: false, multi: true }
     },
     {
       unitNo: 5,
@@ -113,7 +113,7 @@
         { id: 'cold', tag: 'IC-04', ja: '停止中 (起動前)', en: 'Stopped', out: '0 MW', stJa: '停止', stEn: 'STOP' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: false, multi: false }
+      features: { diagram: true, trouble: false, multi: true }
     },
     {
       unitNo: 6,
@@ -134,7 +134,7 @@
         { id: 'standby', tag: 'IC-04', ja: '待機 (両池中位)', en: 'Standby', out: '0 MW', stJa: '待機', stEn: 'STBY' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: false, multi: false }
+      features: { diagram: true, trouble: false, multi: true }
     }
   ];
 
@@ -441,7 +441,7 @@
     qs.set('ic', ic.id);
     qs.set('scale', String(LAUNCH_SCALE));
     if (startInDiagram) qs.set('view', 'diagram');
-    if (p.id === 'rbmk' && state.mode === 'multi') qs.set('mp', '1');
+    if (state.mode === 'multi') qs.set('mp', '1');
     if (trb !== 'off') {
       qs.set('trouble', trb);
       if (trb === 'random') qs.set('tdiff', String(state.rbmkTroubleDiff));
@@ -830,8 +830,10 @@
     qs.set('auto', '1');
     if (action === 'create' && $('#mpPubChk').checked) qs.set('pub', '1');
     if (action === 'join' && code) qs.set('code', code);
-    try { localStorage.setItem('pps-last-plant', 'rbmk'); } catch (e) {}
-    location.href = 'rbmk.html?' + qs.toString();
+    // 選んでいる号機の画面で開く(参加した部屋が別の号機なら、その号機の画面へ移る: js/multiplayer.js)
+    var p = getPlant(), pid = p && p.id ? p.id : 'rbmk';
+    try { localStorage.setItem('pps-last-plant', pid); } catch (e) {}
+    location.href = (pid === 'rbmk' ? 'rbmk.html' : pid + '/') + '?' + qs.toString();
   }
 
   async function refreshPublicRooms() {

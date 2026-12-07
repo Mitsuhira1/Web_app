@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var PH = {
-    "PRESS SET": "Р ЗАД.", "VALVE POS": "ПОЛ. КЛ.", "RAMP RATE": "ТЕМП", "COOLANT TEMP": "Т ВОДЫ", "FUEL MAX": "ТВЭЛ МАКС", "SHUT": "ЗАКР", "TH CORR": "КОРР. Т", "MOTOR P-1": "ЭПН-1", "MOTOR P-2": "ЭПН-2", "INJ VALVE": "ВПРЫСК", "TURNING GEAR": "ВПУ", "CONTROL OIL": "МАСЛО РЕГ.", "AIR ADM": "ВОЗДУХ", "BREAKER": "ВЫКЛЮЧ.", "DISPATCH": "ДИСП.", "AIR EJECTOR": "ЭЖЕКТОР", "DEMAND SET": "ЗАДАНИЕ",
+    "MULTI": "СЕТЬ", "PRESS SET": "Р ЗАД.", "VALVE POS": "ПОЛ. КЛ.", "RAMP RATE": "ТЕМП", "COOLANT TEMP": "Т ВОДЫ", "FUEL MAX": "ТВЭЛ МАКС", "SHUT": "ЗАКР", "TH CORR": "КОРР. Т", "MOTOR P-1": "ЭПН-1", "MOTOR P-2": "ЭПН-2", "INJ VALVE": "ВПРЫСК", "TURNING GEAR": "ВПУ", "CONTROL OIL": "МАСЛО РЕГ.", "AIR ADM": "ВОЗДУХ", "BREAKER": "ВЫКЛЮЧ.", "DISPATCH": "ДИСП.", "AIR EJECTOR": "ЭЖЕКТОР", "DEMAND SET": "ЗАДАНИЕ",
     "UPR RES": "ВБ", "LWR RES": "НБ", "UPPER RES": "ВБ", "LOWER RES": "НБ", "UPPER RESERVOIR": "ВЕРХН. БАССЕЙН", "LOWER RESERVOIR": "НИЖН. БАССЕЙН",
     "PUMP STOP": "НАСОС СТОП", "PUMP START": "НАСОС ПУСК", "PUMP INHIBITED": "НАСОС ЗАПРЕТ",
     "ISOL": "ОТКЛ", "PUMP": "НАС.", "STBY": "РЕЗ.", "NEW FUEL": "СВЕЖ. ТВС", "LOAD FUEL": "ЗАГР. ТВС", "DECAY HEAT": "ОСТ. ТЕПЛО", "DRIVE TEMP": "Т ПРИВОДА",

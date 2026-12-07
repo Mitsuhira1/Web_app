@@ -325,6 +325,8 @@
 <script src="../js/manwin.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/engine-hydro.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/mp-plant.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/sound.js"></script>
@@ -867,7 +869,7 @@ requestAnimationFrame(loop);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"運転":"RUN","データ":"DATA",
+const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","初期化":"INIT","6号機 奥多々良木型 1932MW":"UNIT 6 OKUTATARAGI TYPE 1932MW","6号機 奥多々良木型":"UNIT 6 OKUTATARAGI TYPE","PS-01 揚水式":"PS-01 PUMPED STORAGE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INIT COND","定格発電":"RATED GEN","50%発電":"50% GEN","定格揚水":"RATED PUMP","待機":"STBY",
 "揚水式":"PUMPED STORAGE","立軸フランシス形ポンプ水車 ×6":"FRANCIS P-T ×6",
@@ -1345,6 +1347,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
+<script src="../js/multiplayer.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

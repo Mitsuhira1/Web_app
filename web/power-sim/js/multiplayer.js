@@ -101,6 +101,8 @@ function bopLabel(a) {
 }
 function describeCmd(cmd) {
   if (!cmd) return "";
+  var ph = window.PPSHooks && window.PPSHooks.control ? window.PPSHooks : null;
+  if (ph && (cmd.kind === "ev" || cmd.kind === "ic")) return ph.describe(cmd);
   if (cmd.kind === "act") {
     if (cmd.act && cmd.act.indexOf("demand-") === 0) return "送電指令 " + cmd.act.split("-")[1] + " MWe";
     return ACT_LABEL[cmd.act] || bopLabel(cmd.act) || ("操作 " + cmd.act);
@@ -534,10 +536,25 @@ var MP = {
   myView: "main", started: false
 };
 function hooks() { return window.PPSHooks || null; }
+// 2〜6号機(js/mp-plant.js)は盤のボタンをそのまま送る。1号機(app.js)は data-act などの決まった操作を送る
+function plantHooks() { var h = hooks(); return h && h.control ? h : null; }
+var MP_ROOT = (function () { var c = document.currentScript && document.currentScript.src; return c ? c.replace(/js\/multiplayer\.js.*$/, "") : ""; })();   // power-sim/ の URL
+function myPlant() { var h = hooks(); return (h && h.plant) || "rbmk"; }
+var PLANT_NAME = { rbmk: "1号機 RBMK-1000", pwr: "2号機 PWR 412型", bwr: "3号機 BWR-5", steam: "4号機 汽力", gtcc: "5号機 GTCC", hydro: "6号機 揚水" };
+function roleName(r, short) {
+  var h = hooks(), n = h && h.roleName ? h.roleName(r, short) : null;
+  if (n) return n;
+  var R = ROLES[r] || ROLES.observer; return short ? R.short : R.name;
+}
+function rolesOf(cmd) {
+  var ph = plantHooks();
+  if (ph && (cmd.kind === "ev" || cmd.kind === "ic")) return ph.rolesFor(cmd);
+  return cmd.kind === "act" ? actRoles(cmd.act) : kindRoles(cmd.kind);
+}
 function myPlayer() { return MP.players[MP.uid] || null; }
 function myColor() { var p = myPlayer(); return safeColor(p && p.color, SLOT_COLORS[0]); }
 function canIDo(cmd) {
-  var roles = cmd.kind === "act" ? actRoles(cmd.act) : kindRoles(cmd.kind);
+  var roles = rolesOf(cmd);
   if (roles.indexOf(MP.role) >= 0) return true;
   if (MP.isHost && (cmd.kind === "scale" || cmd.kind === "ic")) return true; // ホストの技術的権限
   return false;
@@ -661,10 +678,14 @@ function buildUI() {
     '<div class="mp-row"><button class="grow" id="mpLeave">部屋を出る</button><button class="grow" id="mpDissolve">部屋を解散する</button></div>' +
   '</div>';
   document.body.appendChild(root);
-  var app = $("#app");
+  var app = boardEl();
   if (app) { if (getComputedStyle(app).position === "static") app.style.position = "relative"; var cl = document.createElement("div"); cl.id = "mpCursors"; app.appendChild(cl); }
-  // header button
-  var gear = $("#gearBtn");
+  // 初期条件の選び方は号機ごと(2〜6号機は画面の初期条件のボタンから)
+  var ph = hooks();
+  if (ph && ph.icList) { var icl = ph.icList(); if (icl.length) $("#mpIc").innerHTML = icl.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + "</option>"; }).join(""); }
+  var info = $("#mpEntryInfo"); if (info) info.textContent = PLANT_NAME[myPlant()] || "";
+  // header button(1号機は歯車の左、2〜6号機は「設定」の左)
+  var gear = $("#gearBtn") || ($("#setBtn") && ($("#setBtn").closest(".setwrap") || $("#setBtn")));
   if (gear && gear.parentNode) {
     var b = document.createElement("button"); b.id = "mpBtn"; b.textContent = "マルチ"; b.title = "マルチプレイ";
     gear.parentNode.insertBefore(b, gear);
@@ -679,6 +700,7 @@ function buildUI() {
 }
 
 /* ---------- セッション制御 ---------- */
+function boardEl() { return $("#simStage > #app, #simStage > #panel, #simStage > #board") || $("#app"); }
 function setErr(id, msg) { var e = $(id); if (e) e.textContent = msg || ""; }
 function makeTransport(kind) { return kind === "local" ? LocalTransport() : FirebaseTransport(); }
 function slotOf(uid) { var ps = Object.values(MP.players).sort(function (a, b) { return (a.slot || 0) - (b.slot || 0); }); for (var i = 0; i < ps.length; i++) if (ps[i].uid === uid) return ps[i].slot; return 0; }
@@ -741,11 +763,12 @@ async function doCreate() {
     MP.transport = makeTransport($("#mpTrans").value);
     MP.uid = await MP.transport.connect();
     MP.isHost = true; MP.role = "chief"; MP.hostUid = MP.uid;
+    try { var icNow = plantHooks() && plantHooks().getSnapshot().state.icId; if (icNow) MP.ic = icNow; } catch (eI) {}
     var me = { uid: MP.uid, name: MP.name, slot: 0, role: "chief", color: SLOT_COLORS[0], joinedAt: Date.now() };
     MP.players = {}; MP.players[MP.uid] = me;
     MP.code = await MP.transport.createRoom({
       isPublic: !!$("#mpPublic").checked,
-      state: { phase: "lobby", ic: "rated", hostOffline: false },
+      state: { phase: "lobby", ic: MP.ic, hostOffline: false, plant: myPlant() },
       players: MP.players
     });
     await enterRoomCommon();
@@ -758,6 +781,15 @@ async function doJoin(codeIn) {
     try { localStorage.setItem("pps-mp-name", MP.name); } catch (e) {}
     if (!MP.transport) { MP.transport = makeTransport($("#mpTrans").value); MP.uid = await MP.transport.connect(); }
     var room = await MP.transport.joinRoom(codeIn);
+    var rp = (room.state && room.state.plant) || "rbmk";
+    if (rp !== myPlant() && PLANT_NAME[rp] && MP_ROOT) {
+      // 部屋の号機の画面へ移って、同じ部屋に入り直す
+      var q = new URLSearchParams({ mp: "join", trans: MP.transport.kind === "local" ? "local" : "firebase", code: String(codeIn).trim(), auto: "1" });
+      setErr("#mpEntryErr", "この部屋は " + PLANT_NAME[rp] + " の部屋です。その号機の画面へ移ります…");
+      location.href = MP_ROOT + (rp === "rbmk" ? "rbmk.html" : rp + "/") + "?" + q.toString();
+      return;
+    }
+    if (rp !== myPlant()) throw new Error("この部屋は " + (PLANT_NAME[rp] || rp) + " の部屋です。メニューで " + (PLANT_NAME[rp] || rp) + " を選んでから参加してください");
     MP.code = String(codeIn).trim(); MP.isHost = false; MP.hostUid = room.hostUid || null;
     var players = room.players || {};
     if (players[MP.uid]) { /* 再入室 */ }
@@ -810,7 +842,7 @@ function receiveSnap(snap) {
 function onGuestAction(cmd) {
   if (MP.phase !== "playing" || !cmd || !cmd.uid || !SAFE_UID_RE.test(String(cmd.uid))) return;
   var sender = MP.players[cmd.uid]; if (!sender || sender.role === "observer") return;
-  var roles = cmd.kind === "act" ? actRoles(cmd.act) : kindRoles(cmd.kind);
+  var roles = rolesOf(cmd);
   if (roles.indexOf(sender.role || "observer") < 0) return; // 権限外は黙って破棄（UI側でもグレーアウト済み）
   var h = hooks(); if (!h) return;
   var sname = safeName(sender.name, "ゲスト");
@@ -865,8 +897,8 @@ function renderLobby() {
       (p.uid === MP.hostUid ? '<span class="mp-badge">HOST</span>' : "") +
       (p.offline ? ' <span class="mp-off">切断中</span>' : "") +
       '<div class="rl"><span class="rl-k">ロール</span> ' + (p.uid === MP.uid
-        ? '<select data-role-sel>' + Object.keys(ROLES).map(function (r) { return '<option value="' + r + '"' + (p.role === r ? " selected" : "") + ">" + ROLES[r].name + "</option>"; }).join("") + "</select>"
-        : esc((ROLES[p.role] || ROLES.observer).name)) + "</div></div>";
+        ? '<select data-role-sel>' + Object.keys(ROLES).map(function (r) { return '<option value="' + r + '"' + (p.role === r ? " selected" : "") + ">" + esc(roleName(r)) + "</option>"; }).join("") + "</select>"
+        : esc(roleName(p.role))) + "</div></div>";
   }
   slots.innerHTML = html;
   var sel = slots.querySelector("[data-role-sel]");
@@ -889,10 +921,10 @@ function renderMembers() {
   var ps = Object.values(MP.players).sort(function (a, b) { return (a.slot || 0) - (b.slot || 0); });
   el.innerHTML = ps.map(function (p) {
     return '<div><span style="display:inline-block;width:9px;height:9px;background:' + esc(safeColor(p.color, "#888888")) + ';margin-right:5px"></span>' +
-      esc(p.name || "") + " ― " + esc((ROLES[p.role] || ROLES.observer).name) + (p.offline ? ' <span class="mp-off">切断中</span>' : "") + "</div>";
+      esc(p.name || "") + " ― " + esc(roleName(p.role)) + (p.offline ? ' <span class="mp-off">切断中</span>' : "") + "</div>";
   }).join("") || "―";
   var ci = $("#mpConnInfo");
-  if (ci && MP.active) ci.innerHTML = "ルーム <b>" + esc(MP.code || "") + "</b> / " + (MP.transport ? MP.transport.kind : "") + " / あなた: " + esc(MP.name) + "（" + esc((ROLES[MP.role] || {}).name || "") + "）" + (MP.isHost ? " / ホスト" : "");
+  if (ci && MP.active) ci.innerHTML = "ルーム <b>" + esc(MP.code || "") + "</b> / " + (MP.transport ? MP.transport.kind : "") + " / あなた: " + esc(MP.name) + "（" + esc(roleName(MP.role)) + "）" + (MP.isHost ? " / ホスト" : "");
   var db = $("#mpDissolve"); if (db) db.disabled = !MP.isHost;
 }
 function renderOplog(v) {
@@ -933,7 +965,7 @@ var cursorEls = {}, cursorSend = { last: 0, sig: "", pending: null };
 function clearCursorEls() { Object.keys(cursorEls).forEach(function (k) { cursorEls[k].el.remove(); }); cursorEls = {}; }
 var VIEW_LABEL = { main: "主操作盤", diagram: "系統図", aux: "補助" };
 function cursorLoop() {
-  var layer = $("#mpCursors"), app = $("#app");
+  var layer = $("#mpCursors"), app = boardEl();
   if (layer && app && MP.active) {
     var aw = app.clientWidth || 1280, ah = app.clientHeight || 800;
     var seen = {};
@@ -966,7 +998,7 @@ function cursorLoop() {
   requestAnimationFrame(cursorLoop);
 }
 function setupCursorSend() {
-  var app = $("#app"); if (!app) return;
+  var app = boardEl(); if (!app) return;
   app.addEventListener("pointermove", function (e) {
     if (!MP.active || MP.phase !== "playing") return;
     var rect = app.getBoundingClientRect(); if (!rect.width) return;
@@ -989,6 +1021,8 @@ function setupCursorSend() {
   document.addEventListener("click", function (e) {
     var vb = e.target.closest && e.target.closest("#tabs [data-view]");
     if (vb) MP.myView = vb.dataset.view;
+    else if (e.target.closest && e.target.closest("[id^=tabMain]")) MP.myView = "main";
+    else if (e.target.closest && e.target.closest("[id^=tabDia]")) MP.myView = "diagram";
   });
 }
 
@@ -997,6 +1031,7 @@ function lockEl(el, allowed) { if (el) el.classList.toggle("mp-lock", !allowed);
 function clearLocks() { $$(".mp-lock").forEach(function (el) { el.classList.remove("mp-lock"); }); }
 function applyRoleLocks() {
   if (!MP.active || MP.phase !== "playing") return;
+  if (plantHooks()) return;   // 2〜6号機は薄くしない(押すと「権限外」の帯を出し、何も起こさない)
   $$("[data-act]").forEach(function (el) { lockEl(el, canIDo({ kind: "act", act: el.dataset.act })); });
   $$("[data-pump]").forEach(function (el) { lockEl(el, canIDo({ kind: "pump" })); });
   $$("[data-ackone]").forEach(function (el) { lockEl(el, canIDo({ kind: "ack" })); });
@@ -1011,10 +1046,41 @@ function applyRoleLocks() {
 }
 function denyNote() {
   var b = $("#mpBanner"); if (!b) return;
-  b.textContent = "その操作は " + (ROLES[MP.role] || {}).name + " の権限外です";
+  b.textContent = "その操作は " + roleName(MP.role) + " の権限外です";
   b.classList.add("act"); setTimeout(function () { if (!MP.hostOfflineShow) b.classList.remove("act"); }, 1400);
 }
+/* 2〜6号機: 盤のボタンの押す・離す・クリックをホストへ送る。ホストは自分の操作の記録と、役割の確かめだけ */
+function setupPlantIntercept(ph) {
+  var down = null;
+  var MAP = { pointerdown: "pd", pointerup: "pu", pointercancel: "pc", pointerleave: "pl", click: "click" };
+  function on(type, e) {
+    if (!MP.active || MP.phase !== "playing" || !MP.transport) return;
+    if (type === "pointerleave") { if (!down || e.target !== down) return; }
+    else if ((type === "pointerdown" || type === "pointerup") && e.button > 0) return;   // 右・中のボタンは送らない
+    var el = type === "pointerleave" ? down : ph.control(e.target);
+    if (!el) return;
+    if (MP.isHost) {
+      if (!e.isTrusted) return;   // ゲストの操作をホストの画面で起こした物など
+      var cmdH = ph.cmdFor(el, "click", 1);
+      if (!cmdH) return;
+      if (!canIDo(cmdH)) { e.preventDefault(); e.stopPropagation(); if (type === "click") denyNote(); return; }
+      if (type === "click") { oplog(MP.name, describeCmd(cmdH)); if (ph.noteAckEl) ph.noteAckEl(el, MP.name); }
+      return;
+    }
+    e.stopPropagation();
+    if (type === "click") e.preventDefault();
+    var cmd = ph.cmdFor(el, MAP[type], e.detail);
+    if (!cmd) return;
+    if (type === "pointerdown") down = el;
+    if (type === "pointerup" || type === "pointercancel" || type === "pointerleave") down = null;
+    if (!canIDo(cmd)) { if (type === "click") denyNote(); return; }
+    cmd.uid = MP.uid; MP.transport.pushAction(cmd);
+  }
+  Object.keys(MAP).forEach(function (type) { document.addEventListener(type, function (e) { on(type, e); }, true); });
+}
 function setupIntercept() {
+  var ph = plantHooks();
+  if (ph) { setupPlantIntercept(ph); return; }
   document.addEventListener("click", function (e) {
     if (!MP.active || MP.isHost || MP.phase !== "playing") return;
     if (e.target.closest && e.target.closest("#mpRoot")) return;

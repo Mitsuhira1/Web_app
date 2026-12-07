@@ -313,12 +313,14 @@
       list.forEach(function (d, i) { var o = document.createElement("option"); o.value = i; o.textContent = L(d.title); s.appendChild(o); });
       s.disabled = !list.length; go.disabled = !list.length || !!cur.run;
     });
+    function mpGuest() { return !!(window.PPSHooks && PPSHooks.isGuest && PPSHooks.isGuest()); }   // マルチプレイのゲストは、ホストが始めた訓練を見る
     go.addEventListener("click", function () {
+      if (mpGuest()) return;
       var d = LIST && LIST[+s.value]; if (!d) return;
       if (window.PPSWin && PPSWin.list) PPSWin.list().forEach(function (w) { if (w.el.querySelector(".w7-pad fieldset")) w.close(); });   // 設定のウィンドウは閉じて盤を見せる
       start(d);
     });
-    return { g: "train", el: row, sync: function () { go.disabled = !LIST || !LIST.length || !!cur.run; } };
+    return { g: "train", el: row, sync: function () { go.disabled = !LIST || !LIST.length || !!cur.run || mpGuest(); } };
   }
   function init() {
     wrapAll();

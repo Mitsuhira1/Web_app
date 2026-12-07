@@ -442,6 +442,8 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <script src="../js/azcover.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/engine-pwr.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/mp-plant.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/sound.js"></script>
@@ -853,7 +855,7 @@ requestAnimationFrame(frame);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"データ":"DATA",
+const I18N={"マルチ":"MULTI","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INITIAL COND","IC-01 定格":"IC-01 RATED","IC-02 高温零出力":"IC-02 HZP","IC-03 低温停止":"IC-03 COLD SD",
 "2号機 PWR 412型":"UNIT 2 PWR MODEL 412","2号機 PWR-4":"UNIT 2 PWR-4","412型 4ループ":"412 4-LOOP","PWR-4 主操作盤":"PWR-4 MAIN CONTROL","加圧水型 4ループ":"PWR 4-LOOP",
@@ -1334,6 +1336,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
+<script src="../js/multiplayer.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>
