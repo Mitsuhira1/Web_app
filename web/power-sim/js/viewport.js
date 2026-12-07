@@ -64,8 +64,8 @@
   function updateManualBtn() {
     var btn = document.getElementById('manualBtn');
     if (!btn) return;
-    var en = isEn();
-    btn.textContent = en ? 'MANUAL' : 'マニュアル';
+    var en = isEn(), ru = document.documentElement.getAttribute('data-plang') === 'ru';
+    btn.textContent = ru ? 'СПРАВКА' : (en ? 'MANUAL' : 'マニュアル');
     btn.title = en ? 'Operations Manual' : '運転マニュアル';
     btn.setAttribute('aria-label', en ? 'Open operations manual' : '運転マニュアルを開く');
   }
@@ -309,7 +309,7 @@
       lastDrawMs = now;
       var en = isEn();
       var title = en ? (cfg.titleEn || 'RECORDER HISTORY') : (cfg.titleJa || '記録計 履歴データ');
-      btn.textContent = en ? 'DATA' : 'データ';
+      btn.textContent = document.documentElement.getAttribute('data-plang') === 'ru' ? 'ТАБЛ.' : (en ? 'DATA' : 'データ');
       ttlEl.textContent = title;
       closeBtn.setAttribute('aria-label', en ? 'Close recorder data' : '記録計データを閉じる');
       cv.setAttribute('aria-label', title);
@@ -372,7 +372,7 @@
       updateMobBtn();
       updateManualBtn();
       for (var i = 0; i < recUpdaters.length; i++) recUpdaters[i](true);
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-plang'] });
 
     window.addEventListener('resize', fit);
     if (typeof ResizeObserver !== 'undefined') {

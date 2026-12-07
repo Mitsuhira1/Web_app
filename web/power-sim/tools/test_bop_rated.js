@@ -3,7 +3,7 @@ const E=require('../js/engine.js'),B=require('../js/rbmk-bop.js');
 for(const ic of ['rated','low_power_test']){
   const sim=E.createSimulator('rbmk1000',ic);
   const bop=B.create(sim,ic,{role:'op',malfunctions:false});
-  const pumps=ic==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1];
+  const pumps=ic==='rated'?[1,1,1,0,1,1,1,0]:[1,1,1,1,1,1,1,1];
   for(let t=0;t<3600;t++){
     bop.step(1,pumps); sim.step(1,1);
     if(t%600===0||t===3599){const s=sim.getState(),b=bop.getState();

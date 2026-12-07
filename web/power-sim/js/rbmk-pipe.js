@@ -250,7 +250,8 @@
       D["mf" + k] = f0(cl(sh, 0, 9999)); Mm["mf" + k] = sh / 10000; V["sv" + k] = mv(q, "in"); V["dv" + k] = mv(q, "out"); S["mcp" + k] = lamp("mcp" + (k + 1), q.run);
     });
     dialVal.l1 = l1; dialVal.l2 = l2;
-    for (var k = 0; k < 4; k++) { D["li" + k] = f0(cl(s.drumLevelIndicated * 100 + n("li" + k, 2, 4), -999, 999)); D["pi" + k] = fd(Math.max(0, s.drumPressureMPa + n("pi" + k, 0.004, 3)), 2); }
+    var dr = bs.drums || { lv: [0, 0, 0, 0], dp: [0, 0, 0, 0] };   // 4 基を別々に計算した、平均からのずれ(rbmk-bop.js の _drums)
+    for (var k = 0; k < 4; k++) { D["li" + k] = f0(cl((s.drumLevelIndicated + dr.lv[k]) * 100 + n("li" + k, 2, 4), -999, 999)); D["pi" + k] = fd(Math.max(0, s.drumPressureMPa + dr.dp[k] + n("pi" + k, 0.004, 3)), 2); }
     D.mwt = f0(cl(s.thermalMW, 0, 9999));
     var e = bs.eccs, eg = e.vMode === "open" ? (e.vPos < 1 ? 1 : null) : e.vMode === "close" ? (e.vPos > 0 ? 0 : null) : null;
     V.einj = { pos: e.vPos, go: eg };

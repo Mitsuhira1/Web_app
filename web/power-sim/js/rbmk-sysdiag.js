@@ -178,10 +178,11 @@
     var n = N.n, D = {}, Mm = {}, S = {}, V = {}, sp = bs.spd || {};
     function lamp(id, on) { var v = sp[id], tr = v != null && (on ? v < 0.95 : v > 0.05); return { on: !!on, blink: tr }; }
     function fl(v, rel, key) { return v > 0.5 ? Math.max(0, v * (1 + n(key, rel, 1.5))) : 0; }
-    // 分離器
+    // 分離器(4 基を別々に計算した、平均からのずれ: rbmk-bop.js の _drums)
+    var dr = bs.drums || { lv: [0, 0, 0, 0], dp: [0, 0, 0, 0] };
     for (var k = 0; k < 4; k++) {
-      D["li" + k] = f0(cl(s.drumLevelIndicated * 100 + n("li" + k, 2, 4), -999, 999));
-      D["pi" + k] = fd(Math.max(0, s.drumPressureMPa + n("pi" + k, 0.004, 3)), 2);
+      D["li" + k] = f0(cl((s.drumLevelIndicated + dr.lv[k]) * 100 + n("li" + k, 2, 4), -999, 999));
+      D["pi" + k] = fd(Math.max(0, s.drumPressureMPa + dr.dp[k] + n("pi" + k, 0.004, 3)), 2);
     }
     // 主循環ポンプ
     var eff = Math.max(bs.mcpEff || 0, 1e-3), l1 = 0, l2 = 0, pumps = ui.pumps || [];

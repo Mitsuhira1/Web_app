@@ -1,5 +1,6 @@
 /* 日本語と英語でボタンの大きさを変えない(ユーザーの指示 2026-12-06)。
  * ボタンが初めて見えた時に、日本語の文字と英語の文字の両方で幅を測り、広い方を最小の幅にする。
+ * ロシア語(2026-12-07〜)は測りに入れない(入れると日本語・英語のボタンが広がり、盤の行がはみ出す)。ロシア語は短い言い方(js/i18n-ru.js)でこの幅に収める。
  * 言葉の置き換え(各ページの _render / _orig / LANG。js/i18n.js と各発電所のページの中の同じ仕組み)を使って、
  * 同じ所に見えない写しを置いて測る(本物の文字は触らない)。メニュー(menu.js)は別の作りなので対象外。
  */
@@ -22,7 +23,11 @@
   function srcOf(n) {
     if (_orig.has(n)) return _orig.get(n);
     var v = n.nodeValue, core = v.trim();
-    if (LANG === 'en' && core && typeof I18N_REV !== 'undefined' && I18N_REV[core]) return v.replace(core, I18N_REV[core]);
+    if ((LANG === 'en' || LANG === 'ru') && core && typeof I18N_REV !== 'undefined') {
+      var e = (LANG === 'ru' && window.PPS_RU_REV && PPS_RU_REV[core]) || core;   // ロシア語の字は英語の字に戻してから
+      if (I18N_REV[e]) return v.replace(core, I18N_REV[e]);
+      if (e !== core) return v.replace(core, e);
+    }
     return v;
   }
   function lock(el) {

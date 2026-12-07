@@ -1,7 +1,7 @@
 // 修理・燃料交換・保存と読込を、盤のボタンの名前(act)で確かめる
 const E = require('../js/engine.js'), B = require('../js/rbmk-bop.js');
 let sim = E.createSimulator('rbmk1000', 'rated');
-const pumps = [1, 1, 1, 1, 1, 1, 0, 0];
+const pumps = [1, 1, 1, 0, 1, 1, 1, 0];   // 各ループ 3 台運転・1 台予備
 let bop = B.create(sim, 'rated', { role: 'chief' });
 function run(sec) { for (let i = 0; i < sec; i++) { bop.step(1, pumps); sim.step(1, 1); } }
 function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else console.log('ok', m); }

@@ -65,7 +65,7 @@
     this.role = ROLES[opts.role] ? opts.role : 'op';
     this.malfunctions = opts.malfunctions !== false;
     this.fuelFreeze = false;
-    var mcpOn = cold ? [0, 0, 0, 0, 0, 0, 0, 0] : (low ? [1, 1, 1, 1, 1, 1, 1, 1] : [1, 1, 1, 1, 1, 1, 0, 0]);
+    var mcpOn = cold ? [0, 0, 0, 0, 0, 0, 0, 0] : (low ? [1, 1, 1, 1, 1, 1, 1, 1] : [1, 1, 1, 0, 1, 1, 1, 0]);
     this.mcp = mcpOn.map(function (on) { return { inl: true, out: !!on, outClosedRun: 0, prev: !!on }; });
     var nFw = cold ? 0 : (low ? 1 : 3);
     this.fw = [0, 1, 2, 3, 4].map(function (i) { return { run: i < nFw, inl: true, out: i < nFw, outClosedRun: 0 }; });
@@ -261,6 +261,47 @@
     go('lube', tb.lube, 1.5, 3); go('hyd', tb.hyd, 1.5, 3); go('gland', tb.gland, 5, 8); go('tgear', tb.tgear, 2, 2);
   };
 
+  /* 汽水分離器 4 基を別々に計算する(2026-12-07 ユーザーの指示「細かい計算」)。
+   * RBMK は炉心を左右の半分に分け、左 = ループ 1(P-1〜4・DS-1/DS-2)、右 = ループ 2(P-5〜8・DS-3/DS-4)。
+   * 平均の水位・圧力は engine.js のまとめた値のまま。ここではそこからの「ずれ」だけを出す(平均は必ず 0)。
+   * - 水位: ① ループのポンプ流量が急に変わると、上昇管から戻る量(慣性 8 秒)と降水管で吸う量が食い違い、そのループの分離器の水位が動く。
+   *         ② 熱に対して流量が少ないループは上昇管・分離器の蒸気が多く、水位が見かけ上高い(スウェル)。
+   *         ③ 同じループの 2 基は太い連絡管で、左右のループどうしは細い連絡管でならされる(時定数 15 秒・120 秒)。
+   * - 圧力: 各分離器から蒸気ヘッダまでの配管の圧力損失は蒸気量の 2 乗。発熱の多い半分(燃料の配置で決まる)の分離器ほど少し高い。 */
+  BOP.prototype._drums = function (dt, le) {
+    var sim = this.sim, D = this.dr;
+    if (!D) D = this.dr = { g: [le[0], le[1]], inv: [0, 0, 0, 0], lv: [0, 0, 0, 0], dp: [0, 0, 0, 0], sw: [0, 0], q: [0.5, 0.5], loop: [le[0], le[1]] };
+    var h = [0, 0];
+    this.cells.forEach(function (c) { h[c.x < GRID_N / 2 ? 0 : 1] += Math.max(0, c.rel || 0); });
+    var q0 = h[0] + h[1] > 0 ? h[0] / (h[0] + h[1]) : 0.5, q = [q0, 1 - q0];
+    var th = clamp(sim.thermalFrac || 0, 0, 1.3), tot = le[0] + le[1], k, L;
+    // ① 流量の食い違い(戻る量 − 吸う量)。ループどうしの差だけが分離器ごとのずれになる
+    var m = [0, 0];
+    for (L = 0; L < 2; L++) { D.g[L] = relax(D.g[L], le[L], dt, 8); m[L] = D.g[L] - le[L]; }
+    var mm = (m[0] + m[1]) / 2;
+    for (k = 0; k < 4; k++) D.inv[k] += (m[k >> 1] - mm) * 0.1 * dt;
+    // ③ 連絡管でならす
+    for (L = 0; L < 2; L++) {
+      var a = 2 * L, pm = (D.inv[a] + D.inv[a + 1]) / 2;
+      D.inv[a] = pm + (D.inv[a] - pm) * Math.exp(-dt / 15); D.inv[a + 1] = pm + (D.inv[a + 1] - pm) * Math.exp(-dt / 15);
+    }
+    var all = (D.inv[0] + D.inv[1] + D.inv[2] + D.inv[3]) / 4, lm = [(D.inv[0] + D.inv[1]) / 2, (D.inv[2] + D.inv[3]) / 2];
+    for (k = 0; k < 4; k++) { var dl = lm[k >> 1] - all; D.inv[k] -= dl * (1 - Math.exp(-dt / 120)); D.inv[k] -= all; }
+    // ② スウェル: 流量あたりの発熱(ボイド)の差
+    var v = [0, 0];
+    for (L = 0; L < 2; L++) v[L] = tot > 0.05 ? th * (2 * q[L]) / Math.max(0.15, 2 * le[L] / tot) : th * 2 * q[L];
+    var vm = (v[0] + v[1]) / 2;
+    for (L = 0; L < 2; L++) D.sw[L] = relax(D.sw[L], clamp(0.5 * (v[L] - vm), -0.35, 0.35), dt, 20);
+    // 合わせて、平均を 0 にする
+    var s4 = 0;
+    for (k = 0; k < 4; k++) { D.lv[k] = clamp(D.inv[k] + D.sw[k >> 1], -0.6, 0.6); s4 += D.lv[k]; }
+    for (k = 0; k < 4; k++) D.lv[k] -= s4 / 4;
+    // 圧力: 蒸気量の 2 乗の圧力損失(定格で 0.05 MPa)のうち、平均からの差
+    var r2 = [Math.pow(2 * q[0] * th, 2), Math.pow(2 * q[1] * th, 2)], r2m = (r2[0] + r2[1]) / 2;
+    for (k = 0; k < 4; k++) D.dp[k] = 0.05 * (r2[k >> 1] - r2m);
+    D.q = q; D.loop = [le[0], le[1]];
+  };
+
   BOP.prototype._sub = function (dt, pumps) {
     var sim = this.sim, self = this;
     this.t += dt;
@@ -268,7 +309,7 @@
     this._valves(dt);
 
     // -- 主循環ポンプの弁
-    var eff = 0;
+    var eff = 0, loopEff = [0, 0];
     this._mcpTrip = [];
     for (var i = 0; i < 8; i++) {
       var m = this.mcp[i], run = !!pumps[i];
@@ -278,11 +319,12 @@
       if (run && VF(m.outP) < 0.1) { m.outClosedRun += dt; if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)'); }
       else m.outClosedRun = 0;
       m.prev = run;
-      if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) eff += VF(m.inP) * VF(m.outP);
+      if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) { var e1 = VF(m.inP) * VF(m.outP); eff += e1; loopEff[i >> 2] += e1; }
     }
     this._mcpTrip.forEach(function (k) { pumps[k] = 0; self.mcp[k].prev = false; });
     this.mcpEff = eff;
     sim.setPumpsRunning(eff);
+    this._drums(dt, loopEff);
 
     // -- 復水器・タービンへ行った蒸気 (定格比)
     var turbSteam = sim.steamUseFrac || 0, dumpS = sim.dumpFrac || 0;
@@ -752,7 +794,9 @@
       rzm: Object.assign({}, this.rzm), newStock: this.newStock, spent: this.spent, refuelToday: this.refuelToday,
       money: Object.assign({}, this.money), broken: Object.assign({}, this.broken),
       reports: this.reports.map(function (r) { return Object.assign({ name: eqName(r.eq) }, r); }),
-      burnPcm: this.burnPcm || 0, spd: Object.assign({}, this.spd || {})
+      burnPcm: this.burnPcm || 0, spd: Object.assign({}, this.spd || {}),
+      // 分離器 4 基の、平均からのずれ(水位 [水位の単位]・圧力 [MPa])と、ループごとの発熱の割合(_drums)
+      drums: this.dr ? { lv: this.dr.lv.slice(), dp: this.dr.dp.slice(), q: this.dr.q.slice(), loop: this.dr.loop.slice() } : { lv: [0, 0, 0, 0], dp: [0, 0, 0, 0], q: [0.5, 0.5], loop: [0, 0] }
     };
   };
 

@@ -8,6 +8,8 @@
   var $$ = function (q, r) { return [].slice.call((r || document).querySelectorAll(q)); };
   var en = function () { return (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0; };
   var T = function (ja, e) { return en() ? e : ja; };
+  // ロシア語(操作盤の表記だけロシア語。マニュアルの本文は英語のまま)の時は、メニューの名前だけロシア語
+  var kname = function (k) { return document.documentElement.getAttribute("data-plang") === "ru" ? KINDS[k].ru : KINDS[k][en() ? "en" : "ja"]; };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function board() { return $("#simStage > #app, #simStage > #panel, #simStage > #board") || $("#app,#panel,#board"); }
   function scale() { var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }
@@ -19,14 +21,14 @@
   function unitData(id) { var u = M().findUnit(id); return { u: u, d: u[en() ? "en" : "ja"] }; }
 
   var KINDS = {
-    detail: { ja: "詳細説明", en: "Full Manual", w: 820, h: 560, x: 90, y: 46 },
-    quick: { ja: "クイックスタート", en: "Quick Start", w: 520, h: 440, x: 260, y: 90 },
-    emerg: { ja: "緊急マニュアル", en: "Emergency Manual", w: 540, h: 460, x: 420, y: 70 }
+    detail: { ja: "詳細説明", en: "Full Manual", ru: "Полное руководство", w: 820, h: 560, x: 90, y: 46 },
+    quick: { ja: "クイックスタート", en: "Quick Start", ru: "Быстрый старт", w: 520, h: 440, x: 260, y: 90 },
+    emerg: { ja: "緊急マニュアル", en: "Emergency Manual", ru: "Аварийная инструкция", w: 540, h: 460, x: 420, y: 70 }
   };
   var open = {};   // 種類 → ウィンドウ
   var detailUnit = null;
 
-  function title(k) { return T("運転マニュアル — ", "Manual — ") + KINDS[k][en() ? "en" : "ja"]; }
+  function title(k) { return (document.documentElement.getAttribute("data-plang") === "ru" ? "Справка — " : T("運転マニュアル — ", "Manual — ")) + kname(k); }
 
   /* ---------- 中身 ---------- */
   function bodyDetail(me) {
@@ -95,7 +97,7 @@
     var k = scale(), rb = btn.getBoundingClientRect(), bb = B.getBoundingClientRect();
     menu = document.createElement("div"); menu.className = "w7menu"; menu.setAttribute("role", "menu"); menu.setAttribute("data-nolang", "");
     menu.innerHTML = Object.keys(KINDS).map(function (kk) {
-      return '<button type="button" role="menuitem" data-mw-open="' + kk + '"><span class="w7-ic">' + PPSWin.icons.man + "</span>" + esc(KINDS[kk][en() ? "en" : "ja"]) + "</button>";
+      return '<button type="button" role="menuitem" data-mw-open="' + kk + '"><span class="w7-ic">' + PPSWin.icons.man + "</span>" + esc(kname(kk)) + "</button>";
     }).join("");
     if (getComputedStyle(B).position === "static") B.style.position = "relative";
     B.appendChild(menu);
@@ -130,7 +132,7 @@
     new MutationObserver(function () {
       closeMenu();
       Object.keys(open).forEach(function (k) { var me = open[k]; if (!me || !me.el.isConnected) return; me.setTitle(title(k)); BODY[k](me); });
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-plang"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   window.PPSManWin = { open: openKind, menu: function () { var b = $("#manualBtn"); if (b) showMenu(b); } };

@@ -22,7 +22,7 @@ var style='c';
 var VIEWS=['main','fuel','feed','turb','diagram','pipe','aux'];
 var view=params.view||'main'; if(VIEWS.indexOf(view)<0)view='main';
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'rated';
-function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,1,1,1,0,0]:[1,1,1,1,1,1,1,1])}
+function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,0,1,1,1,0]:[1,1,1,1,1,1,1,1])}
 function icDemand(id){return id==='cold_shutdown'?0:(id==='rated'?750:200)}
 var sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);
 var timeScale=(params.scale!==undefined&&!isNaN(parseFloat(params.scale)))?parseFloat(params.scale):5;
@@ -488,7 +488,7 @@ window.PPSHooks={
   setGuestMode:function(on){
     mpGuest=!!on;
     if(on){sim=mpFake();}
-    else{currentIc='rated';sim=PowerPlantSim.createSimulator('rbmk1000','rated');pumps=[1,1,1,1,1,1,0,0];syncPumps();sim.setGridDemandMW(demandMW);newBop();guestBs=null;hist=[];almLog=[];acked={};mpAckedBy={};render();}
+    else{currentIc='rated';sim=PowerPlantSim.createSimulator('rbmk1000','rated');pumps=[1,1,1,0,1,1,1,0];syncPumps();sim.setGridDemandMW(demandMW);newBop();guestBs=null;hist=[];almLog=[];acked={};mpAckedBy={};render();}
   },
   isGuest:function(){return mpGuest}
 };

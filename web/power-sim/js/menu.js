@@ -358,7 +358,7 @@
   var savedSess = null;
   try {
     var l0 = localStorage.getItem('pps-lang');
-    if (l0 === 'en' || l0 === 'ja') initLang = l0;
+    if (l0 === 'en' || l0 === 'ja') initLang = l0; else if (l0 === 'ru') initLang = 'en';   // メニューは日英だけ(ロシア語は操作盤の表記)
     var p0 = localStorage.getItem('pps-last-plant');
     if (p0 && PLANTS.some(function (x) { return x.id === p0; })) initPlant = p0;
     savedSess = JSON.parse(sessionStorage.getItem(SESS_KEY) || 'null');

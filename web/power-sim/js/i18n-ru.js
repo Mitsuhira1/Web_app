@@ -1,0 +1,141 @@
+/* 操作盤の表記のロシア語(2026-12-07 ユーザーの指示「言語は日英露」)。各ページの言葉の置き換え(_render)が、
+ * 英語の字をロシア語に置き換える。キーはすべて英語。
+ *   1) PH: 決まった言い回し(長い方から先に置き換える。ソ連の盤の呼び名: ГЦН・САОР・СУЗ・БЩУ など)
+ *   2) W : 単語(残った英語の単語を 1 つずつ)。記号・番号(LIC-101 など)・単位はそのまま
+ * 表に無い単語しか無い字は英語のまま。ボタンの大きさは日本語・英語で決まる(js/lang-lock.js)ので、ソ連の盤のように略して短くする。 */
+(function () {
+  "use strict";
+  var PH = {
+    "PRESS SET": "Р ЗАД.", "VALVE POS": "ПОЛ. КЛ.", "RAMP RATE": "ТЕМП", "COOLANT TEMP": "Т ВОДЫ", "FUEL MAX": "ТВЭЛ МАКС", "SHUT": "ЗАКР", "TH CORR": "КОРР. Т", "MOTOR P-1": "ЭПН-1", "MOTOR P-2": "ЭПН-2", "INJ VALVE": "ВПРЫСК", "TURNING GEAR": "ВПУ", "CONTROL OIL": "МАСЛО РЕГ.", "AIR ADM": "ВОЗДУХ", "BREAKER": "ВЫКЛЮЧ.", "DISPATCH": "ДИСП.", "AIR EJECTOR": "ЭЖЕКТОР", "DEMAND SET": "ЗАДАНИЕ",
+    "UPR RES": "ВБ", "LWR RES": "НБ", "UPPER RES": "ВБ", "LOWER RES": "НБ", "UPPER RESERVOIR": "ВЕРХН. БАССЕЙН", "LOWER RESERVOIR": "НИЖН. БАССЕЙН",
+    "PUMP STOP": "НАСОС СТОП", "PUMP START": "НАСОС ПУСК", "PUMP INHIBITED": "НАСОС ЗАПРЕТ",
+    "ISOL": "ОТКЛ", "PUMP": "НАС.", "STBY": "РЕЗ.", "NEW FUEL": "СВЕЖ. ТВС", "LOAD FUEL": "ЗАГР. ТВС", "DECAY HEAT": "ОСТ. ТЕПЛО", "DRIVE TEMP": "Т ПРИВОДА",
+    "REACTIVITY": "РЕАКТИВН.", "ROD POSITION": "ПОЛОЖ. РО", "ROD POSITION (SELSYN)": "ПОЛОЖ. РО (СЕЛЬСИН)", "CPS COOLANT": "ВОДА СУЗ", "REGEN": "РЕГЕН",
+    "SPEED CONTROL": "РЕГ. ОБОР.", "HIRE CONTRACTOR": "ПОДРЯДЧИК", "DETACH": "ОТЦЕП", "CRD HYDRAULICS": "ГИДРОПРИВОД", "POWER OP": "НА МОЩН.",
+    "AVAIL OUTPUT": "ДОСТ. МОЩН.", "LOAD SETPOINT": "ЗАДАН. НАГР.", "AMBIENT SET": "Т НАР. ЗАД.", "AMBIENT TEMP": "Т НАРУЖН.",
+    "LUBE OIL": "МАСЛО СМ.", "LUBE OIL P-A": "МН-А", "LUBE OIL P-B": "МН-Б", "LUBE OIL PRESS": "Р МАСЛА", "LUBE OIL PRESS LO": "Р МАСЛА НИЗК.",
+    "FUEL GAS": "ТОПЛ. ГАЗ", "FUEL GAS VLV": "ГАЗ. КЛАПАН", "FUEL GAS PRESS": "Р ГАЗА", "FUEL GAS PRESS LO": "Р ГАЗА НИЗК.",
+    "MAIN CIRC PUMP": "ГЦН", "MAIN CIRCULATION PUMP": "ГЦН", "MAIN CIRCULATION": "ГЛ. ЦИРКУЛЯЦИЯ", "FORCED CIRCULATION": "ПРИНУД. ЦИРКУЛЯЦИЯ",
+    "MAIN CONTROL": "ГЛ. ПУЛЬТ", "MAIN PANEL": "ГЛ. ПУЛЬТ", 
+    "CONTROL RODS": "СТЕРЖНИ СУЗ", "CONTROL ROD": "СТЕРЖЕНЬ СУЗ", "CORE DMG": "ПОВР. АЗ",
+    "COLD SHUTDOWN": "ХОЛОДН. ОСТАНОВ", "COLD SD": "ХОЛ. ОСТАНОВ", "COLD STOP": "ХОЛ. ОСТАНОВ", "HOT STBY": "ГОР. РЕЗЕРВ", "HOT STANDBY": "ГОР. РЕЗЕРВ",
+    "HOT ZERO": "МКУ", "AT RATED POWER": "НОМИН. МОЩНОСТЬ",
+    "BUZZER STOP": "СНЯТЬ ЗВУК", "LAMP TEST": "ПРОВ. ЛАМП", 
+    "INITIAL CONDITION": "НАЧ. СОСТОЯНИЕ", "INITIAL COND": "НАЧ. СОСТ.", "INIT COND": "НАЧ. СОСТ.", "INITIAL STATE": "НАЧ. СОСТ.",
+    "SIM RATE": "СКОРОСТЬ", "SIM SPEED": "СКОРОСТЬ", "LANGUAGE": "ЯЗЫК", "MENU": "МЕНЮ", "MANUAL": "РУЧН.",
+    "CIRC WATER": "ЦИРК. ВОДА", "CIRC FLOW": "РАСХОД КМПЦ", "FEED PUMPS": "ПЭН", "FEED PUMP": "ПЭН", "CONDENSATE PUMPS": "КОНД. НАСОСЫ", "CONDENSATE PUMP": "КОНД. НАСОС",
+    "FEED REG V": "РПК", "FEED CTRL VLV": "РПК", "FEED CONTROL": "РЕГ. ПИТАНИЯ", "FEED CTRL": "РЕГ. ПИТ.", "FEED VALVE": "ПИТ. КЛАПАН", "FEED VLV": "ПИТ. КЛАП.",
+    "TURBINE TRIP": "ОТКЛ. ТУРБИНЫ", "TG TRIP": "ОТКЛ. ТГ", "TG STOP": "ОТКЛ. ТГ", "TG RESET": "ВЗВОД ТГ", "GT TRIP": "ОТКЛ. ГТ",
+    "AZ RESET": "СБРОС АЗ", "AZ-5 ACTUATE": "АЗ-5 СРАБ.", "AZ-5 PROTECTION": "ЗАЩИТА АЗ-5", "AUTO SCRAM": "АВТ. АЗ",
+    "SHUTDOWN COOLING": "РАСХОЛАЖИВАНИЕ", "WON'T": "НЕ", "IN MACHINE": "В РЗМ",
+    "VACUUM BREAKER": "СРЫВ ВАКУУМА", "HOT LEG": "ГОР. НИТКА", "COLD LEG": "ХОЛ. НИТКА", "EMERGENCY SYSTEMS": "АВАРИЙН. СИСТЕМЫ",
+    "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
+    "RUN": "РАБ.", "START": "ПУСК", "STOP": "СТОП", "OPEN": "ОТКР", "CLOSE": "ЗАКР", "AUTO": "АВТ", "MAN": "РУЧ", "ON": "ВКЛ", "OFF": "ОТКЛ", "RESET": "СБРОС",
+    "STANDBY": "РЕЗЕРВ", "HI-HI": "ВВ", "LO-LO": "НН", "THERMAL PWR": "ТЕПЛ. МОЩН.", "LOW PWR": "НИЗК. МОЩН.", "1-ELEMENT": "1-ИМП.", "3-ELEMENT": "3-ИМП.", "1-ELEM": "1-ИМП.", "3-ELEM": "3-ИМП.", "STEAM-WATER": "ПАРОВОД.", "LOAD SET": "ЗАДАН. НАГР.",
+    "ACK": "КВИТ", "ALARM ACK": "КВИТ", "AIR ADM ALL OFF": "ВОЗД. ВСЕ ОТКЛ", "AIR AUTO": "ВОЗД. АВТ", "ALL GROUPS": "ВСЕ", "ALL RODS": "ВСЕ", "BORATION": "БОРИР.", "DILUTION": "РАЗБАВ.",
+    "CHART FEED": "ПРОТЯЖКА", "CLEAR TREND": "СБР. ТРЕНД", "CLOSED": "ЗАКР.", "OPENED": "ОТКР.", "CMD": "ЗАД", "CMD STEP": "ЗАД. ШАГ",
+    "CONDENSATE / FEED": "КОНД. / ПИТ.", "FEED / CONDENSATE": "ПИТАНИЕ / КОНД.", "TURBINE / CONDENSER": "ТУРБИНА / КОНД.", "CORE / FUEL": "АЗ / ТВС", "RECORDS / MAINT": "ЖУРНАЛ / ТО",
+    "PIPING": "ТРУБЫ", "SAVE / LOAD": "СОХР./ЗАГР.", "CONNECT": "СТЫК.", "EXTRACT": "ИЗВЛ.", "DIAGRAM": "СХЕМА", "SYSTEM DIAGRAM": "СХЕМА",
+    "FAST": "БЫСТ", "SLOW": "МЕДЛ", "MED": "СРЕД", "STD": "СТД", "FEED VLV AUTO": "РПК АВТ", "FIX MYSELF": "СВОИМИ", "FLOW CTRL AUTO": "РЕГ. РАСХ. АВТ",
+    "GROUP A": "ГР. A", "GROUP B": "ГР. B", "GROUP C": "ГР. C", "GROUP D": "ГР. D", "HP IN": "ЦВД", "LP IN": "ЦНД", "RATED": "НОМ.", "IGNITION": "ЗАЖИГ.",
+    "LOAD REJ": "СБР. НАГР", "OUT": "ВЫХ", "PURGE START": "ПРОДУВКА", "RESYNC": "СИНХР.", "ROLL": "РАЗГОН", "STM BYPASS OPEN": "БРУ ОТКР", "TEST": "ТЕСТ",
+    "WARMING OFF": "ПРОГР. ОТКЛ", "SETTINGS": "НАСТР.",
+    "TURBINE GENERATOR": "ТУРБОГЕНЕРАТОР", "POWER SET": "N ЗАД.", "CORE DAMAGE": "ПОВР. АЗ",
+    "LOAD SET": "НАГР.", "FEED FLOW": "РАСХОД ПВ", "STEAM FLOW": "РАСХОД ПАРА", "RECORDER": "ЗАПИСЬ", "GT OUTPUT": "МОЩН. ГТ", "ST OUTPUT": "МОЩН. ПТ", "OUTPUT": "МОЩН.", "FROM FEED": "ОТ ПВ", "CONDENSATE STORAGE": "ЗАПАС КОНДЕНСАТА", "LEVEL VALVE": "КЛАПАН УР.", "SDC HX": "ТО РАСХОЛ.", "UNITS RUNNING": "В РАБОТЕ", "REACTOR COOLANT PUMPS": "ГЦН", "SHUTDOWN GROUP": "ГР. ОСТАНОВА", "PANEL LIGHT": "ОСВЕЩЕНИЕ", "FUEL TEMP HI": "Т ТОПЛ. ВЫС.", "LETDOWN VLV": "КЛ. ПРОДУВКИ", "COLD SD": "ХОЛ. ОСТ."
+  };
+  // 1 語だけの札にだけ使う短い言い方(長い言い回しの中では使わない)
+  var EX = { "FEED": "ПИТ.", "DEMAND": "НАГР." };
+  var W = {
+    ABS: "АБС", ACC: "ГЕ", ACCEL: "РАЗГОН", ACCUMULATOR: "ГИДРОЕМКОСТЬ", ACID: "КИСЛОТА", ACT: "ФАКТ", ACTIVE: "АКТИВ.", ACTUATE: "СРАБОТКА", ACTUATED: "СРАБОТАЛА",
+    ADM: "ПОДАЧА", AIR: "ВОЗДУХ", AIRFLOW: "РАСХОД ВОЗД.", ALARM: "СИГНАЛ", ALARMS: "СИГНАЛЫ", ALL: "ВСЕ", ALM: "СИГН.", AMBIENT: "НАРУЖН.", AND: "И", APPARENT: "КАЖУЩ.",
+    ASSY: "ТВС", AT: "НА", AUTO: "АВТ", AUX: "ВСПОМ.", AVAIL: "ДОСТУПН.", AVG: "СРЕДН.", BALANCE: "БАЛАНС", BEARING: "ПОДШИПНИК", BEFORE: "ДО", BEYOND: "СВЫШЕ",
+    BOILER: "КОТЕЛ", BORATION: "БОРИРОВАНИЕ", BORIC: "БОРНАЯ", BORON: "БОР", BREACH: "РАЗРЫВ", BREAKER: "ВЫКЛЮЧАТЕЛЬ", BRG: "ПОДШ.", BRKR: "ВЫКЛ.", BUDGET: "БЮДЖЕТ",
+    BUILDUP: "НАКОПЛ.", BURNERS: "ГОРЕЛКИ", BURNUP: "ВЫГОРАНИЕ", BUSY: "ЗАНЯТО", BUZZER: "ЗВУК", BY: "ОТ", BYPASS: "БАЙПАС", CALC: "РАСЧЕТ", CANNOT: "НЕЛЬЗЯ", CANS: "КАМЕР",
+    CASING: "КОРПУС", CAVITATION: "КАВИТАЦИЯ", CHANNEL: "КАНАЛ", CHANNELS: "КАНАЛЫ", CHARGING: "ПОДПИТ.", CHART: "ДИАГРАММА", CHECK: "ОБР.", CIRC: "ЦИРК.", CIRCULATION: "ЦИРКУЛЯЦИЯ",
+    CLEAR: "СБРОС", CLOGGED: "ЗАСОРЕН", CLOSE: "ЗАКР", CLOSED: "ЗАКРЫТ", CMD: "ЗАД", COLD: "ХОЛ.", COMB: "ГОРЕН.", COMBUSTION: "ГОРЕНИЕ", COMBUSTOR: "КАМЕРА СГОР.",
+    COMPRESSOR: "КОМПРЕССОР", COND: "КОНД.", CONDENSATE: "КОНДЕНСАТ", CONDENSER: "КОНДЕНСАТОР", CONDITION: "СОСТОЯНИЕ", CONDUCTIVITY: "ЭЛЕКТРОПРОВ.", CONNECT: "СТЫКОВКА",
+    CONNECTED: "СТЫКОВАНО", CONTAINMENT: "ГЕРМООБЪЕМ", CONTRACTOR: "ПОДРЯДЧИК", CONTROL: "УПРАВЛ.", COOL: "ОХЛАЖД.", COOLANT: "ТЕПЛОНОСИТЕЛЬ", COOLER: "ОХЛАДИТЕЛЬ",
+    COOLING: "ОХЛАЖДЕНИЕ", CORE: "АЗ", CORR: "КОРР.", COVER: "КРЫШКА", CTRL: "РЕГ.", DAMAGE: "ПОВРЕЖД.", DATA: "ДАННЫЕ", DEAERATOR: "ДЕАЭРАТОР", DECAY: "ОСТАТ.",
+    DELETE: "УДАЛИТЬ", DEM: "ЗАДАН.", DEMAND: "ЗАДАНИЕ", DEPRESSURIZE: "СБРОС ДАВЛ.", DETACH: "РАССТЫКОВКА", DETAIL: "ПОДРОБНО", DEV: "ОТКЛ.", DIESEL: "ДИЗЕЛЬ", DIFF: "ОТН.",
+    DILUTION: "РАЗБАВЛЕНИЕ", DISABLED: "ОТКЛЮЧЕНО", DISCH: "НАПОРН.", DISK: "ДИСК", DISPATCH: "ДИСПЕТЧЕР", DMG: "ПОВР.", DONE: "ГОТОВО", DOWN: "ВНИЗ", DRAIN: "ДРЕНАЖ",
+    DRAINS: "ДРЕНАЖИ", DRIVE: "ПРИВОД", DRUM: "БАРАБАН", DRYER: "ОСУШИТЕЛЬ", DUMP: "БРУ-К", EFF: "ПОЛЕЗН.", EFFECTIVE: "ЭФФЕКТ.", EFFICIENCY: "КПД", EJECTOR: "ЭЖЕКТОР",
+    ELEC: "ЭЛ.", ELEM: "ИМП.", ELEMENT: "ИМПУЛЬС", EMERGENCY: "АВАРИЙН.", EMPTY: "ПУСТО", ENABLED: "ВКЛЮЧЕНО", EQUIPMENT: "ОБОРУДОВАНИЕ", EXCEEDED: "ПРЕВЫШЕН",
+    EXCURSION: "РАЗГОН", EXHAUST: "ВЫХЛОП", EXP: "РАСШ.", EXPANSION: "РАСШИРЕНИЕ", EXPLOSION: "ВЗРЫВ", EXPORT: "ЭКСПОРТ", EXTRACT: "ИЗВЛЕЧЬ", FAILED: "ОТКАЗ",
+    FAILURE: "ОТКАЗ", FAN: "ВЕНТИЛЯТОР", FAST: "БЫСТРО", FEED: "ПИТАНИЕ", FEEDWATER: "ПИТ. ВОДА", FIELD: "МЕСТН.", FILE: "ФАЙЛ", FILTER: "ФИЛЬТР", FIRST: "СНАЧАЛА",
+    FIX: "РЕМОНТ", FIXED: "ИСПРАВЛЕН", FLAME: "ФАКЕЛ", FLOW: "РАСХОД", FLUE: "ДЫМОВ.", FLUX: "ПОТОК", FORCED: "ПРИНУД.", FRACTION: "ДОЛЯ", FREE: "СВОБОДНО", FREEZE: "СТОП-КАДР",
+    FREQUENCY: "ЧАСТОТА", FROM: "ОТ", FUEL: "ТОПЛИВО", FULL: "ПОЛН.", FURNACE: "ТОПКА", GAS: "ГАЗ", GEAR: "ВАЛОПОВОРОТ", GEN: "ГЕН.", GENERATOR: "ГЕНЕРАТОР", GLAND: "УПЛОТН.",
+    GOV: "РЕГ.", GOVERNOR: "РЕГУЛЯТОР", GR: "ГР.", GRID: "СЕТЬ", GROUP: "ГРУППА", GROUPS: "ГРУППЫ", GUESTS: "ГОСТИ", HEAD: "НАПОР", HEADER: "КОЛЛЕКТОР", HEADERS: "КОЛЛЕКТОРЫ",
+    HEAT: "ТЕПЛО", HEATER: "ПОДОГРЕВ.", HEATERS: "ПОДОГРЕВ.", HEATING: "ГРЕЮЩ.", HH: "ВВ", HI: "ВЫС.", HIGH: "ВЫСОК.", HIRE: "ВЫЗВАТЬ", HISTORY: "ИСТОРИЯ", HOLD: "СТОП",
+    HOT: "ГОР.", HOTWELL: "КОНДЕНСАТОСБ.", HYDRAULICS: "ГИДРАВЛИКА", HYDRO: "ГЭС", IDLE: "ХОЛ. ХОД", IGNITION: "ЗАЖИГАНИЕ", IMPORT: "ИМПОРТ", IN: "ВХОД", IND: "ПОКАЗ.",
+    INDICATION: "ИНДИКАЦИЯ", INHIBITED: "ЗАПРЕТ", INIT: "НАЧ.", INITIAL: "НАЧ.", INJ: "ВПРЫСК", INJECTING: "ВПРЫСК", INJECTION: "ВПРЫСК", INLET: "ВХОД", INSERT: "ВВОД",
+    INSERTION: "ВВОД", INSTRUMENTS: "ПРИБОРЫ", INTAKE: "ВОДОЗАБОР", IS: "", ISOL: "ОТСЕЧКА", KEYS: "КЛЮЧИ", LAMP: "ЛАМПА", LANGUAGE: "ЯЗЫК", LEAK: "ТЕЧЬ", LEFT: "ОСТАЛОСЬ",
+    LEG: "НИТКА", LETDOWN: "ПРОДУВКА", LEVEL: "УРОВЕНЬ", LIGHT: "СВЕТ", LIMIT: "ПРЕДЕЛ", LIT: "ГОРИТ", LO: "НИЗ.", LOAD: "НАГРУЗКА", LOADED: "ЗАГРУЖЕНО", LOADING: "ЗАГРУЗКА",
+    LOG: "ЖУРНАЛ", LOOP: "ПЕТЛЯ", LOW: "НИЗК.", LOWER: "НИЖН.", LUBE: "СМАЗКА", LVL: "УР.", LWR: "НИЖН.", MACHINE: "МАШИНА", MAIN: "ГЛ.", MAINT: "ОБСЛУЖ.", MAKEUP: "ПОДПИТКА",
+    MALFUNCTIONS: "ОТКАЗЫ", MAN: "РУЧ", MANUAL: "РУЧН.", MAP: "КАРТОГРАММА", MARGIN: "ЗАПАС", MASTER: "ГЛАВН.", MAX: "МАКС.", MED: "СРЕДН.", MENU: "МЕНЮ", METAL: "МЕТАЛЛ",
+    MIN: "МИН.", MODE: "РЕЖИМ", MODEL: "МОДЕЛЬ", MONITOR: "КОНТРОЛЬ", MOTOR: "ДВИГАТЕЛЬ", MULTI: "СЕТЬ", MYSELF: "СВОИМИ", NEUTRON: "НЕЙТРОН.", NEW: "НОВЫЙ", NO: "НЕТ",
+    NOT: "НЕ", NOTCH: "ПОЗИЦИЯ", OFF: "ОТКЛ", OFFLINE: "ОТКЛЮЧЕН", OIL: "МАСЛО", ON: "ВКЛ", OP: "РАБОТА", OPEN: "ОТКР", OPENED: "ОТКРЫТ", OPERATIONAL: "ОПЕРАТИВН.", OR: "ИЛИ",
+    OUT: "ВЫХОД", OUTFALL: "СБРОС", OUTLET: "ВЫХОД", OUTPUT: "МОЩНОСТЬ", OVERALL: "ОБЩ.", OVERSPEED: "РАЗГОН", PANEL: "ПУЛЬТ", PEAKING: "ПИКОВ.", PENSTK: "ВОДОВОД",
+    PENSTOCK: "ВОДОВОД", PERFORMANCE: "ПОКАЗАТЕЛИ", PERIOD: "ПЕРИОД", PIPE: "ТРУБОПРОВОД", PIPING: "ТРУБОПРОВОДЫ", PLANNED: "ПЛАН", PLANT: "БЛОК", POLISHER: "ФИЛЬТР БОУ",
+    POLISHERS: "ФИЛЬТРЫ БОУ", POLISHING: "ОЧИСТКА", POS: "ПОЛОЖ.", POSITION: "ПОЛОЖЕНИЕ", POWER: "МОЩНОСТЬ", POWERHOUSE: "ЗДАНИЕ ГЭС", PRESS: "ДАВЛ.", PRESSURIZER: "КД",
+    PROBE: "ЗОНД", PROTECTION: "ЗАЩИТА", PULSATION: "ПУЛЬСАЦИЯ", PUMP: "НАСОС", PUMPED: "ГАЭС", PUMPS: "НАСОСЫ", PURGE: "ПРОДУВКА", RAD: "РАДИАЦ.", RADIATION: "РАДИАЦИЯ",
+    RAMP: "НАБОР", RANGE: "ДИАПАЗОН", RATE: "СКОРОСТЬ", RATED: "НОМИНАЛ", REACHED: "ДОСТИГНУТ", REACT: "РЕАКТ.", REACTIVITY: "РЕАКТИВНОСТЬ", REACTOR: "РЕАКТОР", READY: "ГОТОВ",
+    RECIRC: "РЕЦИРК.", RECIRCULATION: "РЕЦИРКУЛЯЦИЯ", RECORDER: "САМОПИСЕЦ", RECORDS: "ЗАПИСИ", REFUELED: "ПЕРЕГРУЖЕН", REFUELING: "ПЕРЕГРУЗКА", REG: "РЕГ.", REGEN: "РЕГЕНЕР.",
+    REGENERATING: "РЕГЕНЕРАЦИЯ", REGION: "ОБЛАСТЬ", REGULATION: "РЕГУЛИРОВАНИЕ", REHEAT: "ПРОМПЕРЕГРЕВ", REHEATER: "ПРОМПЕРЕГРЕВ.", REJ: "СБРОС", REPAIR: "РЕМОНТ",
+    REPAIRING: "В РЕМОНТЕ", REPAIRS: "РЕМОНТЫ", REPLACE: "ЗАМЕНА", REPORTS: "ДОКЛАДЫ", RES: "ВОДОХР.", RESERVOIR: "ВОДОХРАНИЛИЩЕ", RESET: "СБРОС", RESYNC: "СИНХРОН.",
+    ROD: "СТЕРЖЕНЬ", RODS: "СТЕРЖНИ", ROLE: "РОЛЬ", ROLL: "ВРАЩЕНИЕ", ROTATING: "ВРАЩАЕТСЯ", ROUGH: "ГРУБО", RUN: "РАБ.", RUNNER: "РАБ. КОЛЕСО", RUNNING: "В РАБОТЕ",
+    RUPTURE: "РАЗРЫВ", SAFETY: "БЕЗОПАСН.", SALES: "ПРОДАЖА", SAVE: "СОХРАНИТЬ", SAVED: "СОХРАНЕНО", SCRAM: "АЗ", SEAL: "УПЛОТН.", SELSYN: "СЕЛЬСИН", SEP: "БС",
+    SEPARATOR: "БАРАБАН-СЕПАРАТОР", SEPARATORS: "БС", SEQ: "ПОСЛЕД.", SEQUENCE: "ПОСЛЕДОВАТ.", SET: "ЗАДАН.", SETPOINT: "УСТАВКА", SETTINGS: "НАСТРОЙКИ", SHAFT: "ВАЛ",
+    SHARED: "ОБЩ.", SHARING: "ОБЩИЙ", SHOCK: "УДАР", SHORT: "КОРОТКИЙ", SHUT: "ЗАКРЫТ", SHUTDOWN: "ОСТАНОВ", SIM: "МОДЕЛЬ", SINGLE: "ОДИН", SLOW: "МЕДЛЕННО", SOUND: "ЗВУК",
+    SPEED: "ОБОРОТЫ", SPENT: "ОТРАБ.", SPRAY: "ВПРЫСК", STACK: "ТРУБА", STAGE: "СТУПЕНЬ", STANDBY: "РЕЗЕРВ", START: "ПУСК", STARTED: "ПУЩЕН", STARTING: "ПУСК",
+    STARTUP: "ПУСК", STATE: "СОСТОЯНИЕ", STATUS: "СОСТОЯНИЕ", STBY: "РЕЗЕРВ", STD: "СТД", STEAM: "ПАР", STEP: "ШАГ", STG: "СТ.", STM: "ПАР", STOP: "СТОП", STOPPED: "ОСТАНОВЛЕН",
+    STOPPING: "ОСТАНОВ", STOR: "ЗАПАС", STORAGE: "ЗАПАС", STRESS: "НАПРЯЖ.", SUCTION: "ВСАС.", SUPERHEATER: "ПАРОПЕРЕГРЕВ.", SUPPLY: "ИСТОЧНИК", SURGE: "ПОМПАЖ", SYNC: "СИНХР.",
+    SYNCHRONIZE: "СИНХРОНИЗ.", SYNCHROSCOPE: "СИНХРОНОСКОП", SYSTEM: "СИСТЕМА", SYSTEMS: "СИСТЕМЫ", TAB: "ВКЛАДКА", TAG: "БИРКА", TAILRACE: "НИЖН. БЬЕФ", TANK: "БАК",
+    TARGET: "ЦЕЛЬ", TEMP: "ТЕМП.", TEST: "ПРОВЕРКА", TH: "ТЕПЛ.", THE: "", THERMAL: "ТЕПЛ.", TIME: "ВРЕМЯ", TO: "К", TOO: "СЛИШКОМ", TOTAL: "ВСЕГО", TREND: "ТРЕНД", TRIM: "ПОДСТРОЙКА",
+    TRIP: "ОТКЛ.", TRIPLE: "ТРОЙН.", TRIPPED: "ОТКЛЮЧЕН", TROUBLE: "НЕИСПРАВН.", TUBE: "ТРУБКА", TUBES: "ТРУБКИ", TURB: "ТУРБ.", TURBINE: "ТУРБИНА", TURNING: "ВАЛОПОВОРОТ",
+    TYPE: "ТИП", UNIT: "БЛОК", UNITS: "БЛОКИ", UP: "ВВЕРХ", UPPER: "ВЕРХН.", UPR: "ВЕРХН.", USE: "РАБОТА", VAC: "ВАКУУМ", VACUUM: "ВАКУУМ", VALVE: "КЛАПАН", VALVES: "КЛАПАНЫ",
+    VAR: "КОЛЕБ.", VENT: "ВОЗДУШНИК", VIBRATION: "ВИБРАЦИЯ", VLV: "КЛАП.", VOID: "ПАРОСОД.", VOL: "ОБЪЕМ", VOLTAGE: "НАПРЯЖЕНИЕ", WARMING: "ПРОГРЕВ", WATER: "ВОДА",
+    WATERWALL: "ЭКРАНЫ", WATERWAY: "ВОДОВОД", WHILE: "ПОКА", WHOLE: "ВЕСЬ", WITHDRAW: "ИЗВЛЕЧЬ", WITHDRAWN: "ИЗВЛЕЧЕН", XENON: "КСЕНОН", ZERO: "НОЛЬ", ZONE: "ЗОНА", DAM: "ПЛОТИНА", ECONOMIZER: "ЭКОНОМАЙЗЕР", IDX: "ИНД.",
+    HP: "ЦВД", IP: "ЦСД", LP: "ЦНД", ID: "ДС", FD: "ДВ", CV: "РК", DS: "БС", CPS: "СУЗ", MCP: "ГЦН", ECCS: "САОР", TG: "ТГ", GT: "ГТ", SG: "ПГ", RCP: "ГЦН", TB: "ТУРБ.",
+    ORM: "ОЗР", MSIV: "БЗОК", MSV: "СК", DG: "ДГ", RGK: "РГК", JP: "СН", XE: "XE"
+  };
+  var KEYS = Object.keys(PH).sort(function (a, b) { return b.length - a.length; });
+  var cache = Object.create(null);
+  function wordRu(w) {
+    var up = w.toUpperCase(), r = W[up];
+    if (r == null) return null;
+    if (w === up) return r;
+    return r.charAt(0) + r.slice(1).toLowerCase();   // 小文字まじりの英語(説明の文)は、頭だけ大文字に
+  }
+  function tr(t) {
+    if (t in cache) return cache[t];
+    var s = String(t), hit = false, up = s.toUpperCase();
+    if (EX[up] != null && s === up) { cache[t] = EX[up]; return EX[up]; }
+    if (PH[up] != null && s === up) { cache[t] = PH[up]; return PH[up]; }
+    // 言い回し(単語の境目でだけ)
+    KEYS.forEach(function (k) {
+      if (k.length < 4 && k.indexOf(" ") < 0) return;   // 短い 1 語は単語の表で
+      var re = new RegExp("(^|[^A-Za-z])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-z])", "g");
+      if (re.test(s)) { hit = true; s = s.replace(re, function (m, p) { return p + PH[k]; }); }
+    });
+    // ソ連の盤の呼び名がある番号: 主循環ポンプ MCP-1 → ГЦН-1、汽水分離器 DS-1 → БС-1(барабан-сепаратор)
+    s = s.replace(/\bMCP-(\d)/g, function (m0, d) { hit = true; return "ГЦН-" + d; }).replace(/\bDS-(\d)/g, function (m0, d) { hit = true; return "БС-" + d; });
+    // 単語(記号のついた番号 LIC-101・FWP-A などは英字のまま)
+    s = s.replace(/[A-Za-z][A-Za-z']*/g, function (w, i, all) {
+      var prev = all.charAt(i - 1), next = all.charAt(i + w.length);
+      if (prev === "-" || next === "-" && /[A-Z0-9]/.test(all.charAt(i + w.length + 1))) return w;   // 番号の一部
+      if (/[a-z]/.test(w) && (prev === "/" || /\d\s?$/.test(all.slice(0, i)))) return w;   // 単位(MW/min・30 s など)
+      var r = wordRu(w); if (r == null) return w;
+      hit = true; return r;
+    });
+    s = s.replace(/\s{2,}/g, " ").trim();
+    var out = hit ? s : null;
+    cache[t] = out; return out;
+  }
+  window.PPS_RU = { _tr: tr };
+  window.PPS_ru = function (t) { return t == null ? null : tr(t); };
+  // ロシア語 → 英語(js/lang-lock.js がボタンの幅を日本語・英語で測るため)。置き換えた時に覚える
+  var rev = Object.create(null);
+  window.PPS_RU_REV = new Proxy(rev, { get: function (o, k) { return o[k]; } });
+  var tr0 = tr;
+  tr = function (t) { var r = tr0(t); if (r != null) rev[r] = t; return r; };
+})();

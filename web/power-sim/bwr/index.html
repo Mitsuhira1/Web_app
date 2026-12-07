@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" sizes="192x192" href="../icon-192.png">
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../css/font.css">
+<script src="../js/i18n-ru.js"></script>
 <link rel="stylesheet" href="../css/simshell.css">
 <link rel="stylesheet" href="../css/ind.css">
 <link rel="stylesheet" href="../css/manual.css">
@@ -201,6 +202,7 @@
           <span class="setgrp">
             <button class="langbtn" data-lang="ja">日本語</button>
             <button class="langbtn" data-lang="en">English</button>
+            <button class="langbtn" data-lang="ru">Русский</button>
           </span>
         </span>
       </span>
@@ -1060,7 +1062,7 @@ function _norm(s){return s.replace(/\s+/g," ").trim();}
 function _render(orig){
   const core=_norm(orig); if(!core) return orig;
   let rep=null;
-  if(LANG==="en"){ rep=I18N[core]; if(rep==null){ for(const [re,tpl] of I18N_RE){ if(re.test(core)){ rep=core.replace(re,tpl); break; } } } }
+  if(LANG==="en"||LANG==="ru"){ rep=I18N[core]; let tp=false; if(rep==null){ for(const [re,tpl] of I18N_RE){ if(re.test(core)){ rep=core.replace(re,LANG==="ru"?(PPS_ru(tpl)||tpl):tpl); tp=true; break; } } } if(LANG==="ru"&&!tp){ const r=PPS_ru(rep!=null?rep:core); if(r!=null) rep=r; } }
   else if(I18N_BIDIR){ rep=I18N_REV[core]; }
   if(rep==null||rep===core) return orig;
   const m=orig.match(/^(\s*)[\s\S]*?(\s*)$/); return (m?m[1]:"")+rep+(m?m[2]:"");
@@ -1099,20 +1101,23 @@ function _walk(root){
 const _titleOrig=document.title;
 function applyLang(l){
   LANG=l; try{ localStorage.setItem("pps-lang",l); }catch(e){}
-  document.documentElement.lang=(l==="en"?"en":"ja");
+  document.documentElement.lang=(l==="ja"?"ja":"en"); document.documentElement.setAttribute("data-plang",l);   /* ロシア語は英語の字を置き換える(js/i18n-ru.js)。字の長さ・作りは英語と同じに扱う */
   document.title=_render(_titleOrig);
   _walk(document.body);
   document.querySelectorAll(".langbtn").forEach(b=>b.classList.toggle("on",b.dataset.lang===l));
 }
+/* 置き換えない字: プログラム(script・style)と data-nolang の中(後から読み込まれる script の中身を書き換えると動かなくなる) */
+function _skip(n){ const p=n.parentElement; return !p||p.tagName==="SCRIPT"||p.tagName==="STYLE"||!!(p.closest&&p.closest("[data-nolang]")); }
 new MutationObserver(ms=>{
   for(const m of ms){
     if(m.type==="characterData"){
       const n=m.target;
+      if(_skip(n)) continue;
       if(_self.get(n)===n.nodeValue){ _self.delete(n); continue; }
       _orig.set(n,n.nodeValue); _trNode(n);
     }else if(m.type==="childList"){
       m.addedNodes.forEach(n=>{
-        if(n.nodeType===3){ _orig.set(n,n.nodeValue); _trNode(n); }
+        if(n.nodeType===3){ if(_skip(n)) return; _orig.set(n,n.nodeValue); _trNode(n); }
         else if(n.nodeType===1) _walk(n);
       });
     }
