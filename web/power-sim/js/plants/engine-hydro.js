@@ -293,7 +293,10 @@
     if (ratePerS) this.gvRatePerS = clamp(ratePerS, 0.02, 20);
     this.govAuto = false;
   };
-  HydroSim.prototype.setUnitsOnline = function (n) { this.unitsOnline = clamp(Math.round(n), 1, PLANT.units); };
+  HydroSim.prototype.setUnitsOnline = function (n) { // 故障で止まった台は数に入れられない
+    var avail = PLANT.units - (this._fcount ? this._fcount('unit.trip') : 0);
+    this.unitsOnline = clamp(Math.round(n), Math.min(1, Math.max(avail, 0)), Math.max(avail, 0));
+  };
   HydroSim.prototype.setGovernorAuto = function (on) { this.govAuto = !!on; };
   // 負荷遮断: 電気的負荷が消え、ガイドベーンが closureTimeS で閉じる。圧力上昇と回転数上昇が連成する。
   HydroSim.prototype.commandLoadRejection = function (closureTimeS) {
@@ -344,6 +347,7 @@
     var gvPrev = this.gv;
     var dgvMax = this.gvRatePerS * dt;
     this.gv += clamp(this.gvTarget - this.gv, -dgvMax, dgvMax);
+    var gvS = this._fv('gv.stuck'); if (gvS != null) this.gv = gvS; // 故障: ガイドベーンの固着
     // 通常運転中の速い閉鎖でも水撃は発生する: 閉鎖速度から等価閉鎖時間を見積もり、
     // 有意な流量変化があればサージを開始する (負荷遮断イベント以外)
     if (this.gvTarget >= this.gv - 1e-9) this._surgeArmed = true; // 閉鎖中でなければ再アーム
@@ -483,6 +487,26 @@
       alarms: this.alarms.slice(), events: this.events.slice(-50)
     };
   };
+
+  var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
+  PPSF.install(HydroSim.prototype, {
+    channels: { power: ['grossMW', 'netMW'], speed: ['speedRpm'], head: ['netHeadM'], upperLevel: ['upperLevelFrac'],
+      flow: ['flowM3s'], guideVane: ['guideVane'] },
+    capture: { 'gv.stuck': function () { return this.gv; } },
+    onInject: function (e) {
+      if (e.type !== 'unit.trip') return;
+      // 1 台の遮断器が開き、その台のガイドベーンが 6 秒で閉じる。同じ水圧管のもう 1 台との分だけ水撃が出る
+      var P = PLANT, before = this.unitsOnline;
+      this._event('UNIT_TRIP', '発電電動機 ' + (e.target || '') + ' 号 トリップ');
+      if (before <= 1) { this.commandTrip(); this.unitsOnline = 0; return; }
+      if (this.mode === 'generate' && Math.abs(this.flowM3s) > 1) {
+        this._startSurge(6);
+        this.surgeAmpM *= Math.min(1 / (P.units / P.penstockCount), 1); this.surgePeakM = this.surgeAmpM;
+      }
+      this.unitsOnline = before - 1;
+    },
+    types: ['sensor', 'unit.trip', 'gv.stuck']
+  });
 
   function createHydroSimulator(icId) {
     var ic = INITIAL_CONDITIONS[icId || 'rated'];

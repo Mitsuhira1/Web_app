@@ -302,6 +302,7 @@
     if (frac !== undefined) this.cwFlowFrac = clamp(frac, 0, 1.2);
     if (tempC !== undefined) this.cwTempC = clamp(tempC, 0, 40);
   };
+  SteamSim.prototype._millsEff = function () { return Math.max(this.millsRunning - this._fcount('mill.trip'), 0); };
   SteamSim.prototype.setMillsRunning = function (n) { this.millsRunning = clamp(Math.round(n), 0, 6); this.millsManual = true; };
   SteamSim.prototype.tripTurbine = function () {
     if (!this.turbineTripped) { this.turbineTripped = true; this.synchronized = false; this.rolling = false; this._event('TURBINE_TRIP', 'タービントリップ'); }
@@ -365,15 +366,24 @@
       if (reqMills > this.millsRunning) this.millsRunning = reqMills;
     }
     // ミル台数が燃料上限を決める (1台あたり定格燃料の約25%)
-    var fuelMax = this.millsRunning * 16;
+    // 故障: ミルの停止 (止まったミルは数に入らない。予備のミルは運転員が起動する)
+    var millsEff = this._millsEff();
+    var fuelMax = millsEff * 16;
+    if (this.burning && millsEff < 1) { this.mft(); this._event('BOILER_TRIP', '全ミル停止 (燃料喪失) により MFT'); }
     var fuelTarget = this.burning ? Math.min(this.fuelCmdKgS, fuelMax) : 0;
+    // 燃焼制御のクロスリミット: 燃料は今の空気量で燃やせる分まで (送風機の故障の時に燃料過多にしない)
+    if (this.burning && this._fcount('fan.trip') > 0) fuelTarget = Math.min(fuelTarget, this.airFlowKgS / (9.6 * 1.05));
     this.fuelFlowKgS += (fuelTarget - this.fuelFlowKgS) * (1 - Math.exp(-dt / 20)); // ミル応答の遅れ
     var stoichAir = 9.6; // 石炭1kgあたり理論空気量 [kg/kg] (代表的瀝青炭の元素組成から)
     var lambdaTarget = 1.20 + 0.25 * Math.max(0, 0.4 - this.fuelFlowKgS / 61); // 低負荷で過剰空気率は上がる
     var airTarget = this.fanRunning ? Math.max(this.fuelFlowKgS * stoichAir * lambdaTarget, this.purging ? 260 : (this.burning ? 120 : 0)) : 0;
+    // 故障: 押込送風機 (2 台、1 台で定格空気量の約 60%) の停止
+    var nFan = Math.min(this._fcount('fan.trip'), 2);
+    if (nFan > 0) airTarget = Math.min(airTarget, (2 - nFan) * 0.6 * 61 * stoichAir * 1.2);
+    if (nFan >= 2 && this.burning) { this.mft(); this._event('BOILER_TRIP', '送風機全停止により MFT'); }
     this.airFlowKgS += (airTarget - this.airFlowKgS) * (1 - Math.exp(-dt / 8));
     var lambda = this.fuelFlowKgS > 0.5 ? this.airFlowKgS / (this.fuelFlowKgS * stoichAir) : 2.0;
-    this.excessO2Pct += ((lambda - 1) / lambda * 21 * 0.92 - this.excessO2Pct) * (1 - Math.exp(-dt / 15));
+    this.excessO2Pct += (Math.max((lambda - 1) / lambda * 21 * 0.92, 0) - this.excessO2Pct) * (1 - Math.exp(-dt / 15));
     // パージ判定: 空気量が定格の25%以上で継続したら完了 (実時間は加速して判定)
     if (this.purging) {
       if (this.airFlowKgS > 200) this.purgeTimer += dt;
@@ -386,7 +396,9 @@
     var unburned = this.fuelFlowKgS > 1 ? clamp(0.012 + 0.05 * Math.pow(Math.max(0, 1.05 - lambda), 2) + 0.004 * Math.max(0, 5 - this.millsRunning) * 0, 0.008, 0.06) : 0;
     var boilerEff = clamp(1 - flueLoss - unburned - 0.006, 0.80, 0.93);
     this.boilerEff = boilerEff;
-    var heatInputMW = this.fuelFlowKgS * P.fuelLHV_MJkg; // MW (MJ/kg × kg/s)
+    // 燃える量は空気で制限される (空気不足では燃え残りが出る)
+    var fuelBurnKgS = Math.min(this.fuelFlowKgS, this.airFlowKgS / stoichAir);
+    var heatInputMW = fuelBurnKgS * P.fuelLHV_MJkg; // MW (MJ/kg × kg/s)
     var heatToSteamMW = heatInputMW * boilerEff;
 
     // ===== 蒸発部 (水壁) の熱吸収と蒸気発生 =====
@@ -400,6 +412,19 @@
 
     // ===== タービン蒸気消費 (ガバナ弁: 圧力×開度×流量特性) =====
     var loadFracNow = this.steamFlowKgS / P.mainSteamFlowRatedKgS;
+    // ランバック: 補機 (給水ポンプ・送風機・ミル) が止まった時、ユニットの負荷指令を残った補機で出せる所まで自動で下げる (50%/分)
+    // (故障 runback.fail ではこれが働かず、運転員が手で下げる)
+    var nFanRB = Math.min(this._fcount('fan.trip'), 2), nBfpRB = this._fcount('pump.trip', 'feed'), nMillRB = this._fcount('mill.trip');
+    if ((nFanRB + nBfpRB + nMillRB) > 0 && this.govAuto && this.synchronized && !this._fhas('runback.fail')) {
+      var capMW = P.ratedGrossMW;
+      if (nFanRB) capMW = Math.min(capMW, (2 - nFanRB) * 0.55 * P.ratedGrossMW);
+      if (nBfpRB) capMW = Math.min(capMW, (Math.max(2 - nBfpRB, 0) * 330 + 160) / P.mainSteamFlowRatedKgS * 0.9 * P.ratedGrossMW);
+      if (nMillRB) capMW = Math.min(capMW, this._millsEff() * 16 / 61 * 0.9 * P.ratedGrossMW);
+      if (this.loadDemandMW > capMW + 0.5) {
+        if (!this.runbackActive) { this.runbackActive = true; this._event('RUNBACK', 'ランバック: 負荷指令を ' + capMW.toFixed(0) + ' MW へ'); }
+        this.loadDemandMW = Math.max(capMW, this.loadDemandMW - P.ratedGrossMW * 0.5 / 60 * dt);
+      } else this.runbackActive = false;
+    } else this.runbackActive = false;
     if (this.govAuto && this.synchronized && this.burning) {
       // 協調制御 (ボイラーフォロー側): 燃料指令 = 負荷FF + ドラム圧力トリムで圧力を保持する
       this.fuelCmdKgS = clamp(61 * (this.loadDemandMW / P.ratedGrossMW) + (P.drumPressureRatedMPa - pDrum) * 10.0, 0, 75);
@@ -412,6 +437,7 @@
     } else if (this.govManual && this.govValveCmd !== undefined) {
       this.govValve += clamp(this.govValveCmd - this.govValve, -dt / 30, dt / 30);
     }
+    var tvS = this._fv('valve.turbineStuck'); if (tvS != null) this.govValve = tvS;
     if (this.turbineTripped) this.govValve = Math.max(0, this.govValve - dt / 2);
     var valveFlowKgS = 0;
     if ((this.synchronized || this.rolling) && !this.turbineTripped) {
@@ -470,7 +496,8 @@
     var startupDrainKgS = (!this.synchronized && this.feedAuto && this.levelIndicatedMm > 30)
       ? clamp((this.levelIndicatedMm - 30) * 4.5, 0, 500) : 0;
     var blowKgS = 0.005 * evapKgS + startupDrainKgS; // 連続ブロー 約0.5% + 起動水位逃し
-    var dMw = this.feedFlowKgS - evapKgS - blowKgS;
+    var leakKgS = this._fsum('leak.tube'); // 故障: 水壁管の漏れ (炉内へ吹き出す)
+    var dMw = this.feedFlowKgS - evapKgS - blowKgS - leakKgS;
     // フラッシュは液相を減らし気相を増やす内部相変化として両収支に入れる:
     dMw -= flashKgS;
     this.steamMassDrumKg += flashKgS * dt;
@@ -491,7 +518,7 @@
 
     // ===== 給水制御 (3要素: 水位 + 蒸気流量FF + 給水流量カスケード / 1要素: 水位のみ) =====
     if (this.feedAuto) {
-      var lvl = this.levelIndicatedMm;
+      var lvl = this._fInd('level', this.levelIndicatedMm); // 給水制御は水位計の指示で動く
       var trim = clamp(-lvl * 0.0006, -0.15, 0.15);
       if (this.feedMode === '3element') {
         var ff = steamOutKgS / P.mainSteamFlowRatedKgS;
@@ -505,11 +532,22 @@
     // 給水ポンプ保護: 水位異常高で給水を遮断 (ドラム満水防止のインターロック)
     if (this.levelIndicatedMm > 300) this.feedTripped = true;
     if (this.feedTripped && this.levelIndicatedMm < 50) this.feedTripped = false;
+    var fvS = this._fv('valve.feedStuck'); if (fvS != null) this.feedValve = fvS;
     if (this.feedTripped) this.feedValve = 0;
     var feedPumpHead = 23.5; // 給水ポンプ吐出圧 [MPa] (ドラム圧+節炭器等の損失を上回る)
     // 弁流量は差圧の平方根で変わる: 定格差圧 (23.5-18.6=4.9 MPa) を 1.0 とする
     var feedCapKgS = this.feedValve * 770 * clamp(Math.sqrt(Math.max(feedPumpHead - pDrum, 0) / 4.9), 0, 1.4);
-    this.feedFlowKgS += (clamp(feedCapKgS, 0, 640) - this.feedFlowKgS) * (1 - Math.exp(-dt / 3));
+    // 故障: 給水ポンプ (2 台×約 62%) の停止・劣化・能力低下
+    var nBfpTrip = this._fcount('pump.trip', 'feed');
+    var bfpCap = Math.max(2 - nBfpTrip, 0) * 330 * (1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2);
+    // 予備の電動給水ポンプ (約 30%): タービン駆動の給水ポンプが止まると 5 秒で自動起動する (起動失敗の故障もある)
+    if (nBfpTrip > 0 && !this.mdbfpRunning && !this._fhas('pump.failStart')) {
+      this.mdbfpTimer = (this.mdbfpTimer || 0) + dt;
+      if (this.mdbfpTimer >= 5) { this.mdbfpRunning = true; this._event('MDBFP_START', '電動給水ポンプ 自動起動'); }
+    }
+    if (this.mdbfpRunning) bfpCap += 160;
+    var fCapS = this._fv('feed.capacity'); if (fCapS != null) bfpCap = Math.min(bfpCap, fCapS * 640);
+    this.feedFlowKgS += (clamp(Math.min(feedCapKgS, bfpCap), 0, 640) - this.feedFlowKgS) * (1 - Math.exp(-dt / 3));
 
     // ===== 過熱器・再熱器 (金属熱容量つき熱交換, UAモデル) =====
     // ガス→金属→蒸気の直列伝熱。金属温度は両側の熱流の差で動き、定常では自動的に釣り合う。
@@ -600,6 +638,7 @@
     this._alarm('MAIN_TEMP_LOW', this.synchronized && this.mainSteamTempC < 500, '主蒸気温度低');
     this._alarm('COND_VAC_LOW', this.condPressureKPa > 12, '復水器真空低');
     this._alarm('O2_HIGH', this.burning && this.excessO2Pct > 6, '排ガスO2高');
+    this._alarm('O2_LOW', this.burning && this.excessO2Pct < 2, '排ガスO2低');
     if (this.levelIndicatedMm < -280 || this.levelIndicatedMm > 280) {
       if (this.burning) { this.mft(); this._event('BOILER_TRIP', 'ドラム水位異常によりボイラートリップ (MFT)'); }
     }
@@ -628,7 +667,9 @@
       fuelFlowKgS: this.fuelFlowKgS, fuelCmdKgS: this.fuelCmdKgS, airFlowKgS: this.airFlowKgS,
       excessO2Pct: this.excessO2Pct, flueTempC: this.flueTempC,
       boilerEff: this.boilerEff || P.boilerEffRated, heatInputMW: heatInput,
-      millsRunning: this.millsRunning, burning: this.burning,
+      millsRunning: this._millsEff(), millsCommanded: this.millsRunning, burning: this.burning,
+      fansRunning: this.fanRunning ? 2 - Math.min(this._fcount('fan.trip'), 2) : 0,
+      runbackActive: !!this.runbackActive, feedPumpsRunning: Math.max(2 - this._fcount('pump.trip', 'feed'), 0), mdbfpRunning: !!this.mdbfpRunning,
       drumPressureMPa: this.drumPressureMPa, drumTsatC: tsatC(Math.max(this.drumPressureMPa, 0.02)),
       drumLevelIndicatedMm: this.levelIndicatedMm || 0, drumLevelTrueMm: this.levelTrueMm || 0,
       bubbleVolumeM3: this.bubbleVolumeM3, waterMassKg: this.waterMassKg,
@@ -653,6 +694,24 @@
       alarms: this.alarms.slice(), events: this.events.slice(-50)
     };
   };
+
+  var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
+  PPSF.install(SteamSim.prototype, {
+    channels: { pressure: ['drumPressureMPa', 'mainSteamPressureMPa'], level: ['drumLevelIndicatedMm'],
+      steamTemp: ['mainSteamTempC'], reheatTemp: ['reheatSteamTempC'], feedFlow: ['feedFlowKgS'],
+      steamFlow: ['steamFlowKgS'], power: ['grossMW', 'netMW'], o2: ['excessO2Pct'], condVac: ['condPressureKPa'] },
+    capture: {
+      'valve.turbineStuck': function () { return this.govValve; },
+      'valve.feedStuck': function () { return this.feedValve; }
+    },
+    onInject: function (e) { // ミルが止まった瞬間、そのミルの分の石炭が途切れる
+      if (e.type === 'mill.trip' && this.burning && this.millsRunning > 0) {
+        var before = Math.max(this.millsRunning - (this._fcount('mill.trip') - 1), 1);
+        this.fuelFlowKgS *= Math.max(before - 1, 0) / before;
+      }
+    },
+    types: ['sensor', 'runback.fail', 'pump.trip', 'pump.failStart', 'pump.degrade', 'mill.trip', 'fan.trip', 'leak.tube', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity']
+  });
 
   function createSteamSimulator(icId) {
     var ic = INITIAL_CONDITIONS[icId || 'rated'];

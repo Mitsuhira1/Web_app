@@ -224,6 +224,9 @@
     this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm - (isCold ? 2500 : 0);
   }
 
+  Simulator.prototype._feedTemp = function () { // 給水温度 (給水加熱器の喪失で下がる。既定は定格値)
+    return this.feedTempNowC != null ? this.feedTempNowC : this.def.feedTempC;
+  };
   Simulator.prototype._satAt = function (p) {
     if (Math.abs(p - this._satCacheP) > 0.01 || !this._satCache) { this._satCache = saturation(p); this._satCacheP = p; }
     return this._satCache;
@@ -232,7 +235,7 @@
   // 炉心入口サブクール・エンタルピ [kJ/kg]: 給水 (低温) と飽和再循環水の混合から決まる
   Simulator.prototype._inletSubcool = function (sat, feedKgS, coreKgS) {
     // 給水温度での圧縮液エンタルピ (定格216℃→928 kJ/kg。低圧・冷態起動時は飽和液以下に制限して負のサブクールを防ぐ)
-    var hFeed = Math.min(4.18 * this.def.feedTempC + 25, Math.max(150, sat.hf - 150));
+    var hFeed = Math.min(4.18 * this._feedTemp() + 25, Math.max(150, sat.hf - 150));
     var frac = clamp(feedKgS / Math.max(coreKgS, 1), 0, 0.6);
     return { dhSub: frac * (sat.hf - hFeed), hFeed: hFeed };
   };
@@ -240,7 +243,8 @@
   // 流量つり合い: ポンプ揚程 (回転数^2) + 自然循環揚程 (出力に比例する浮力) vs 系統抵抗 (流量^2)
   Simulator.prototype._flowTarget = function () {
     var buoy = 0.09 * clamp(this.thermalFrac, 0, 1.3);
-    var pump = 0.91 * this.pumpSpeed * this.pumpSpeed;
+    var sp = this.pumpSpeed * (this.loopK == null ? 1 : this.loopK); // 1 ループ停止で揚程は約 1/4 (速度×1/2 相当)
+    var pump = 0.91 * sp * sp;
     return clamp(Math.sqrt(Math.max(pump + buoy, 0.0004)), 0.02, 1.25);
   };
 
@@ -295,7 +299,10 @@
 
   // ---- 操作API (RBMK版と同系) ----
   Simulator.prototype.commandRods = function (target) {
-    if (this.scramActive) return;
+    if (this.scramActive) { // スクラム中は通常の棒操作は効かない。スクラム失敗の時だけ手動で入れられる
+      if (this._fhas && this._fhas('rod.scramFail') && target > this.rodX) this.insertRodsAlternate(Math.max(this.altRodTarget || 0, target));
+      return;
+    }
     this.rodTarget = clamp(target, 0, 1);
   };
   Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta); };
@@ -304,8 +311,12 @@
     this.scramActive = true; this.scramLatched = true;
   };
   Simulator.prototype.az5 = Simulator.prototype.scram; // RBMK版との互換名
+  Simulator.prototype.insertRodsAlternate = function (target) { // スクラム失敗時の手動挿入 (棒を 1 本ずつ通常駆動で入れる)
+    this.altRodTarget = clamp(target == null ? 1 : target, 0, 1);
+    this._event('ALT_ROD', '制御棒 手動挿入 (代替)');
+  };
   Simulator.prototype.resetScram = function () {
-    this.scramActive = false; this.scramLatched = false; this.rodTarget = this.rodX;
+    this.scramActive = false; this.scramLatched = false; this.rodTarget = this.rodX; this.altRodTarget = null;
     this._event('SCRAM_RESET', 'スクラム リセット');
   };
   Simulator.prototype.resetAZ = Simulator.prototype.resetScram;
@@ -350,6 +361,17 @@
     // 制御棒: スクラムは scramSeconds で全挿入、通常は水圧駆動の速度制限
     var speed = this.scramActive ? (1 / d.scramSeconds) : d.rodRatePerS;
     var goal = this.scramActive ? 1 : this.rodTarget;
+    // 故障: スクラム失敗 (ATWS)。value = 入らない棒の割合。スクラム時の位置から残りの (1-value) だけ入る
+    var sf = null;
+    if (this.scramActive) {
+      if (this._scramX0 == null) this._scramX0 = this.rodX;
+      sf = this._fv('rod.scramFail');
+      if (sf != null) goal = Math.max(this.rodX, this._scramX0 + (1 - clamp(sf, 0, 1)) * (1 - this._scramX0));
+    } else this._scramX0 = null;
+    // 入らなかった棒は、手動の代替挿入で通常の駆動速度で入れられる
+    if (this.scramActive && sf != null && this.altRodTarget != null && this.rodX >= goal - 1e-6 && this.altRodTarget > goal) {
+      goal = this.altRodTarget; speed = d.rodRatePerS;
+    }
     var dx = clamp(goal - this.rodX, -speed * dt, speed * dt);
     this.rodX = clamp(this.rodX + dx, 0, 1);
 
@@ -359,6 +381,22 @@
     } else {
       this.pumpSpeed += (this.pumpCmd - this.pumpSpeed) * (1 - Math.exp(-dt / 6));
     }
+    // 故障: 再循環ポンプ (2 ループ) の停止・劣化。止まったループのポンプは同じ時定数でコーストダウンする
+    var nRT = Math.min(this._fcount('recirc.trip') + this._fcount('pump.trip'), 2);
+    var loopTarget = (2 - nRT) / 2 * (1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2);
+    if (this.loopK == null) this.loopK = 1;
+    this.loopK += (loopTarget - this.loopK) * (1 - Math.exp(-dt / (loopTarget < this.loopK ? 15 : 6)));
+    // 故障: 給水加熱器の喪失。value = 給水温度の低下 [K]。加熱器の熱容量で数分かけて下がる
+    var fhl = this._fsum('feed.heaterLoss');
+    var ftTarget = d.feedTempC - fhl;
+    if (this.feedTempNowC == null) this.feedTempNowC = d.feedTempC;
+    this.feedTempNowC += (ftTarget - this.feedTempNowC) * (1 - Math.exp(-dt / 90));
+    // 故障: 弁の固着
+    var tvS = this._fv('valve.turbineStuck'); if (tvS != null) { this.turbineValve = tvS; }
+    // 故障: 主蒸気隔離弁 (4 系列) の誤閉。value の系列数が約 4 秒で閉じる
+    var msivN = Math.min(this._fsum('msiv.spuriousClose'), 4);
+    if (this.msivOpen == null) this.msivOpen = 1;
+    this.msivOpen = clamp(this.msivOpen + clamp((1 - msivN / 4) - this.msivOpen, -dt / 4, dt / 4), 0, 1);
     // 流量: 揚程つり合いの目標へ流体慣性 (tau 1.2s) で追随
     this.flowFrac += (this._flowTarget() - this.flowFrac) * (1 - Math.exp(-dt / 1.2));
     this.flowFrac = clamp(this.flowFrac, 0.02, 1.3);
@@ -432,10 +470,14 @@
       var perr = this.pressureMPa - this.pressureSetMPa;
       this.turbValveInt = clamp(this.turbValveInt + perr * dt * 0.02, -0.4, 0.4);
       this.turbineValve = clamp(this.thermalFrac + perr * 1.6 + this.turbValveInt, 0, 1);
+      if (tvS != null) this.turbineValve = tvS;
     }
-    var steamTurb = this.turbineTripped ? 0 : this.turbineValve * steamRated * clamp(this.pressureMPa / d.ratedPressureMPa, 0, 1.25);
-    var bypass = clamp((this.pressureMPa - this.pressureSetMPa) * 2.2, 0, 1) * d.bypassFracMax * steamRated
-               + (this.turbineTripped && this.pressureMPa > this.pressureSetMPa ? 0.18 * steamRated : 0);
+    var msivOpen = this.msivOpen == null ? 1 : this.msivOpen;
+    var msivK = Math.min(msivOpen * 1.25, 1); // 隔離弁の下流 (タービン・バイパス) へ流せる量。1 系列あたり定格の 1.25 倍まで流せる。逃し安全弁は上流
+    var steamTurb = this.turbineTripped ? 0 : Math.min(this.turbineValve, msivK) * steamRated * clamp(this.pressureMPa / d.ratedPressureMPa, 0, 1.25);
+    var bypass = Math.min(clamp((this.pressureMPa - this.pressureSetMPa) * 2.2, 0, 1) * d.bypassFracMax * steamRated
+               + (this.turbineTripped && this.pressureMPa > this.pressureSetMPa ? 0.18 * steamRated : 0),
+               Math.max(msivK - Math.min(this.turbineValve, msivK), 0) * steamRated * 1.25);
     var relief = 0;
     if (this.pressureMPa > d.reliefStartMPa) {
       relief = clamp((this.pressureMPa - d.reliefStartMPa) / (d.reliefFullMPa - d.reliefStartMPa), 0, 1) * 0.9 * steamRated;
@@ -454,8 +496,9 @@
 
     // 給水 (自動: 蒸気量フィードフォワード + 水位 PI、手動: 弁開度)
     var levelInd = this._levelIndicated();
+    var levelCtl = this._fInd('level', levelInd); // 給水制御は水位計の指示で動く
     if (this.feedAuto) {
-      var lerr = 0 - levelInd;
+      var lerr = 0 - levelCtl;
       this.feedInt = clamp(this.feedInt + lerr * dt * 0.01, -0.3, 0.3);
       // 冷態停止で水位が低く見えるのはボイド0のため (定格ボイド基準)。蒸気発生0かつ真水位>=0では過剰注水しない
       if (this.ic.cold && steamGen < 1 && this.steamFlowKgS < 1 && this.levelTrueM >= -0.05) {
@@ -465,7 +508,9 @@
         this.feedValve = clamp((steamGen / (steamRated * 1.06)) + lerr * 0.55 + this.feedInt, 0, 1);
       }
     }
-    this.feedFlowKgS = this.feedValve * steamRated * 1.06;
+    var fvS = this._fv('valve.feedStuck'); if (fvS != null) this.feedValve = fvS;
+    var fCapB = this._fv('feed.capacity');
+    this.feedFlowKgS = Math.min(this.feedValve, fCapB != null ? fCapB : 1) * steamRated * 1.06;
 
     // 水位・在庫 (質量収支)
     var dMdt = this.feedFlowKgS - this.steamFlowKgS;
@@ -506,10 +551,16 @@
       this._event('AUTO_SCRAM', '保護系による自動スクラム');
       this.scram();
     }
+    this._alarm('FEED_TEMP_LOW', this._feedTemp() < d.feedTempC - 15 && this.thermalFrac > 0.2, '給水温度低');
+    this._alarm('MSIV_CLOSED', msivOpen < 0.99, '主蒸気隔離弁 閉');
+    if (!this.scramActive && msivN >= 3 && msivOpen < 1 - 0.1 * 3 / 4 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
+      this._event('AUTO_SCRAM', '主蒸気隔離弁閉による自動スクラム');
+      this.scram();
+    }
   };
 
   Simulator.prototype._steamRatedKgS = function (sat) {
-    var hFeed = Math.min(4.18 * this.def.feedTempC + 25, Math.max(150, sat.hf - 150));
+    var hFeed = Math.min(4.18 * this._feedTemp() + 25, Math.max(150, sat.hf - 150));
     return this.def.ratedThermalMW * 1000 / Math.max(sat.hg - hFeed, 500);
   };
   Simulator.prototype._levelIndicated = function () {
@@ -548,6 +599,9 @@
       rodInsertion: this.rodX, rodTarget: this.rodTarget,
       scramActive: this.scramActive, azActive: this.scramActive,
       recircPumpSpeed: this.pumpSpeed, recircPumpCmd: this.pumpCmd, pumpTripped: this.pumpTripped,
+      recircLoopsRunning: 2 - Math.min(this._fcount('recirc.trip') + this._fcount('pump.trip'), 2),
+      feedTempC: this._feedTemp(), msivOpenFrac: this.msivOpen == null ? 1 : this.msivOpen,
+      msivLinesOpen: 4 - Math.min(Math.round(this._fsum('msiv.spuriousClose')), 4),
       flowFrac: this.flowFrac, coreFlowKgS: ct.W,
       voidFrac: this.voidFrac, voidTarget: ct.alpha,
       fuelTempC: this.fuelTempC, coolantTempC: this.coolantTempC, inletTempC: Math.min(this.coolantTempC, sat.tsatC - ct.dhSub / 5.3),
@@ -568,6 +622,19 @@
       damaged: this.damaged, exploded: false
     };
   };
+
+  var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
+  PPSF.install(Simulator.prototype, {
+    channels: { pressure: ['pressureMPa', 'drumPressureMPa'], level: ['waterLevelM', 'drumLevelIndicated'],
+      power: ['powerFrac'], flow: ['flowFrac'], fuelTemp: ['fuelTempC'], coolantTemp: ['coolantTempC'],
+      feedFlow: ['feedFlowKgS'], steamFlow: ['steamFlowKgS'] },
+    capture: {
+      'valve.turbineStuck': function () { return this.turbineValve; },
+      'valve.feedStuck': function () { return this.feedValve; }
+    },
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'recirc.trip', 'feed.heaterLoss', 'msiv.spuriousClose',
+      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity']
+  });
 
   function createBWRSimulator(icId, opts) {
     var ic = INITIAL_CONDITIONS[icId || 'rated'];

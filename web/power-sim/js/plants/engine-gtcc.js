@@ -531,9 +531,12 @@
     this.massEnergyResidualMW = this.hrsg ? this.hrsg.residualMW : 0;
   }
   // 吸気条件と IGV から決まる空気質量流量 (定格体積流量×密度比×IGV特性)
+  GTCCSim.prototype._pIn = function () { // 圧縮機入口の圧力 = 大気圧 - 吸気フィルタの差圧 (故障 inlet.clog の value [kPa])
+    return this.ambPressureKPa - (this._fsum ? clamp(this._fsum('inlet.clog'), 0, 10) : 0);
+  };
   GTCCSim.prototype._airFlowTarget = function (loadFracHint) {
     var d = DEF;
-    var rho = moistAirDensityKgM3(this.ambTempC, this.ambPressureKPa, this.ambRH);
+    var rho = moistAirDensityKgM3(this.ambTempC, this._pIn(), this.ambRH); // 吸気フィルタの差圧を引いた圧縮機入口の圧力
     var rhoISO = moistAirDensityKgM3(15, 101.325, 0.60);
     var igv = this.igvFrac;
     // 定格回転では体積流量は IGV 開度で決まり、質量流量は密度に比例する
@@ -542,7 +545,7 @@
   GTCCSim.prototype._pressureRatioNow = function () {
     var d = DEF;
     // 圧縮機マップの簡略: 定格回転で圧力比は補正流量の 1.5 乗に概ね比例する
-    var rho = moistAirDensityKgM3(this.ambTempC, this.ambPressureKPa, this.ambRH);
+    var rho = moistAirDensityKgM3(this.ambTempC, this._pIn(), this.ambRH); // 吸気フィルタの差圧を引いた圧縮機入口の圧力
     var rhoISO = moistAirDensityKgM3(15, 101.325, 0.60);
     var volFrac = (0.35 + 0.65 * this.igvFrac) * this.speedFrac;
     var pr = 1 + (d.pressureRatioRated - 1) * Math.pow(clamp(volFrac, 0, 1.1), 1.5) * clamp(this.speedFrac * this.speedFrac, 0, 1);
@@ -636,6 +639,7 @@
   };
   GTCCSim.prototype.tripST = function () { if (!this.stTripped) { this.stTripped = true; this._event('ST_TRIP', '蒸気タービントリップ'); } };
   GTCCSim.prototype.resetST = function () {
+    if (this._fhas && this._fhas('st.trip')) return false;
     if (!this.stTripped) return false;
     this.stTripped = false;
     this._event('ST_RESET', '蒸気タービントリップ リセット');
@@ -713,6 +717,8 @@
       var lf = clamp(this.loadDemandMW / d.ccRatedMW, 0, 1.05);
       this.igvFrac += (clamp(0.55 + 0.45 * Math.max(lf, 0.3), 0.55, 1) - this.igvFrac) * (1 - Math.exp(-h / 8));
     }
+    // 故障: IGV の固着 (その開度のまま)
+    var igvS = this._fv('igv.stuck'); if (igvS != null) this.igvFrac = igvS;
     var airTarget = 0;
     if (this.seq === 'purge' || this.seq === 'crank' || this.seq === 'accel' || this.seq === 'fsnl' || this.seq === 'loaded') {
       airTarget = this._airFlowTarget() * clamp(this.speedFrac / Math.max(this.speedFrac, 1), 0, 1);
@@ -743,19 +749,22 @@
     // TIT/排ガス制限: サイクルを仮計算し、上限超過なら燃料を比例で絞る
     var pr = this._pressureRatioNow();
     var fuelTrial = this.fuelFlowKgS + clamp(this.fuelCmdKgS - this.fuelFlowKgS, -h / 1.5, h / 1.5);
-    var trial = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this.ambPressureKPa, airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: Math.max(fuelTrial, 0), pressureRatio: pr });
+    var trial = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this._pIn(), airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: Math.max(fuelTrial, 0), pressureRatio: pr });
     this.titLimitActive = false; this.exhaustLimitActive = false;
-    if (this.ignited && trial.titC > d.titLimitC && fuelTrial > 0.1) {
+    // 温度制御は排気温度の熱電対の指示で動く (TIT は排気温度と圧力比からの計算値)。熱電対が低く読むと燃やしすぎる
+    var exhErr = this._fInd('exhaustTemp', trial.exhaustTempC) - trial.exhaustTempC;
+    var titMeas = trial.titC + 1.6 * exhErr;
+    if (this.ignited && titMeas > d.titLimitC && fuelTrial > 0.1) {
       // TIT を上限に保つ燃料へ補正 (燃焼器収支は燃料に単調)
-      var fLim = fuelForTIT(Math.max(this.airFlowKgS, 0.001), trial.T2K, d.titLimitC + 273.15);
+      var fLim = fuelForTIT(Math.max(this.airFlowKgS, 0.001), trial.T2K, d.titLimitC - 1.6 * exhErr + 273.15);
       fuelTrial = Math.min(fuelTrial, fLim);
       this.titLimitActive = true;
     }
-    if (this.ignited && trial.exhaustTempC > d.exhaustTempLimitC && fuelTrial > 0.1) {
+    if (this.ignited && trial.exhaustTempC + exhErr > d.exhaustTempLimitC && fuelTrial > 0.1) {
       fuelTrial *= 0.98; this.exhaustLimitActive = true;
     }
     this.fuelFlowKgS = Math.max(fuelTrial, 0);
-    this.cycle = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this.ambPressureKPa, airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: this.fuelFlowKgS, pressureRatio: pr });
+    this.cycle = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this._pIn(), airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: this.fuelFlowKgS, pressureRatio: pr });
     if (!this.synchronized) { /* 未並列時は発電しない (軸動力は昇速に回る) */ }
     // ===== 排ガス温度の遅れ (ダクト金属) と HRSG =====
     this.exhaustTempStateC += (this.cycle.exhaustTempC - this.exhaustTempStateC) * (1 - Math.exp(-h / d.tauExhaustMetal));
@@ -774,6 +783,8 @@
     this.ipFlow += (hrTarget.ipFlow - this.ipFlow) * (1 - Math.exp(-h / d.tauHRSG_IP));
     this.lpFlow += (hrTarget.lpFlow - this.lpFlow) * (1 - Math.exp(-h / d.tauHRSG_LP));
     // ST 出力: 遅れた流量でタービン計算をやり直す (流量だけ差し替えた近似計算)
+    if (this._fhas('st.trip') && !this.stTripped) this.tripST(); // 故障: 蒸気タービンのトリップ (故障中は戻せない)
+    if (this._fhas('gt.trip') && !this.gtTripped) this.tripGT();
     var stTarget = 0;
     if (!this.stTripped && (this.hpFlow + this.ipFlow + this.lpFlow) > 0.5) {
       // 遅れた実流量と目標流量の比で ST 目標出力を補正する (段落計算自体は hrTarget の解を使う)
@@ -796,6 +807,8 @@
     this._alarm('EXH_HIGH', this.cycle.exhaustTempC > 780, '排ガス温度高');
     this._alarm('COND_VAC_LOW', this.condPressureKPa > 12, '復水器真空低');
     this._alarm('OVERSPEED', this.speedFrac > 1.1, '過速度');
+    this._alarm('INLET_DP_HIGH', this._pIn() < this.ambPressureKPa - 1.5, '吸気フィルタ差圧高');
+    if (this.cycle.titC > d.titLimitC + 15 && this.ignited) this.hotSectionOverTempS = (this.hotSectionOverTempS || 0) + h; // 高温部の過熱 (振り返り用)
     if (this.speedFrac > 1.12 && !this.gtTripped) this.tripGT();
   };
 
@@ -844,9 +857,19 @@
       condPressureKPa: this.condPressureKPa,
       massEnergyResidualMW: this.massEnergyResidualMW,
       gtTripped: this.gtTripped, stTripped: this.stTripped,
+      inletDpKPa: this.ambPressureKPa - this._pIn(), hotSectionOverTempS: this.hotSectionOverTempS || 0,
       alarms: this.alarms.slice(), events: this.events.slice(-50)
     };
   };
+
+  var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
+  PPSF.install(GTCCSim.prototype, {
+    channels: { power: ['grossMW', 'netMW', 'electricMW'], exhaustTemp: ['exhaustTempC'], tit: ['titC'],
+      speed: ['speedRpm'], condVac: ['condPressureKPa'], hpPressure: ['hpSteamPressureMPa'], fuelFlow: ['fuelFlowKgS'],
+      airFlow: ['airFlowKgS'] },
+    capture: { 'igv.stuck': function () { return this.igvFrac; } },
+    types: ['sensor', 'st.trip', 'gt.trip', 'igv.stuck', 'inlet.clog']
+  });
 
   function createSimulator(icId) {
     var ic = INITIAL_CONDITIONS[icId || 'rated'];

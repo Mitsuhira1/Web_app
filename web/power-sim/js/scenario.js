@@ -74,51 +74,76 @@
       clear: function (sim, id) { sim.clearFault(id); },
       demand: function (sim, mw) { sim.setGridDemandMW(mw); }
     },
-    // 2〜6 号機: 故障を入れる仕組みがまだ無い(DESIGN-scenarios.md P0-2 で足す)。信号と需要だけつなぐ
-    pwr: { caps: ['demand'], signals: function (sim) {
-      var s = sim.getState(), o = {};
-      o['core.power'] = s.powerFrac; o['core.thermalMW'] = s.thermalMW; o['core.scram'] = !!(s.scramActive || s.azActive); o['core.damaged'] = !!(s.damaged || s.exploded);
-      o['core.boronPpm'] = s.boronPpm; o['core.xenon'] = s.xenon; o['core.fuelTempC'] = s.fuelTempC;
-      o['rcs.pressureMPa'] = s.primaryPressureMPa; o['rcs.tavgC'] = s.tAvgC; o['rcs.thotC'] = s.tHotC; o['rcs.tcoldC'] = s.tColdC; o['rcs.flowFrac'] = s.flowFrac;
-      o['prz.levelPct'] = s.pressurizerLevelFrac * 100; o['sg.levelPct'] = s.sgLevelFrac * 100; o['sg.pressureMPa'] = s.sgPressureMPa;
+    // 2〜6 号機: 故障は js/plants/faults.js の共通の仕組み(engine.js と同じ API)。主の名前は本当の値、ind.* は盤の指示
+    pwr: gen({ demand: function (sim, mw) { sim.setGridDemandMW(mw); } }, function (s, T, o) {
+      o['core.power'] = T('powerFrac'); o['ind.core.power'] = s.powerFrac; o['core.thermalMW'] = s.thermalMW;
+      o['core.scram'] = !!(s.scramActive || s.azActive); o['core.damaged'] = !!(s.damaged || s.exploded);
+      o['core.boronPpm'] = T('boronPpm'); o['ind.core.boronPpm'] = s.boronPpm; o['core.xenon'] = s.xenon; o['core.fuelTempC'] = T('fuelTempC');
+      o['rcs.pressureMPa'] = T('primaryPressureMPa'); o['ind.rcs.pressureMPa'] = s.primaryPressureMPa;
+      o['rcs.tavgC'] = T('tAvgC'); o['ind.rcs.tavgC'] = s.tAvgC; o['rcs.thotC'] = s.tHotC; o['rcs.tcoldC'] = s.tColdC;
+      o['rcs.flowFrac'] = T('flowFrac'); o['rcs.pumpsRunning'] = s.pumpsRunning; o['pumps.running'] = s.pumpsRunning;
+      o['prz.levelPct'] = T('pressurizerLevelFrac') * 100; o['ind.prz.levelPct'] = s.pressurizerLevelFrac * 100;
+      o['sg.levelPct'] = T('sgLevelFrac') * 100; o['ind.sg.levelPct'] = s.sgLevelFrac * 100;
+      o['sg.pressureMPa'] = T('sgPressureMPa'); o['feed.flowFrac'] = s.feedFlowFrac; o['feed.afw'] = !!s.afwOn;
       o['gen.mw'] = s.electricMW; o['grid.demandMW'] = s.gridDemandMW; o['turb.tripped'] = !!s.turbineTripped;
-      alarmsOf(s, o); rawOf(s, o); return o;
-    }, demand: function (sim, mw) { sim.setGridDemandMW(mw); } },
-    bwr: { caps: ['demand'], signals: function (sim) {
-      var s = sim.getState(), o = {};
-      o['core.power'] = s.powerFrac; o['core.thermalMW'] = s.thermalMW; o['core.scram'] = !!s.scramActive; o['core.damaged'] = !!(s.damaged || s.exploded);
-      o['core.xenon'] = s.xenon; o['core.voidFrac'] = s.voidFrac; o['core.fuelTempC'] = s.fuelTempC;
-      o['rcs.pressureMPa'] = s.pressureMPa; o['rcs.flowFrac'] = s.flowFrac; o['rpv.levelM'] = s.waterLevelTrueM; o['ind.rpv.levelM'] = s.waterLevelM;
-      o['feed.tempC'] = s.inletTempC; o['gen.mw'] = s.electricMW; o['grid.demandMW'] = s.gridDemandMW; o['turb.tripped'] = !!s.turbineTripped;
-      alarmsOf(s, o); rawOf(s, o); return o;
-    }, demand: function (sim, mw) { sim.setGridDemandMW(mw); } },
-    steam: { caps: ['demand', 'env:seawaterC'], signals: function (sim) {
-      var s = sim.getState(), o = {};
-      o['boiler.drumLevelMm'] = s.drumLevelTrueMm; o['ind.boiler.drumLevelMm'] = s.drumLevelIndicatedMm; o['boiler.drumPressMPa'] = s.drumPressureMPa;
-      o['boiler.o2Pct'] = s.excessO2Pct; o['boiler.millsRunning'] = s.millsRunning; o['boiler.flueTempC'] = s.flueTempC;
-      o['steam.mainTempC'] = s.mainSteamTempC; o['steam.reheatTempC'] = s.reheatSteamTempC; o['turb.rpm'] = s.speedRpm;
-      o['turb.hpMetalC'] = s.hpMetalTempC; o['turb.lifeUsed'] = s.lifeConsumption; o['cond.pressKPa'] = s.condPressureKPa; o['cw.tempC'] = s.cwTempC;
-      o['gen.mw'] = s.grossMW; o['gen.netMW'] = s.netMW; o['grid.demandMW'] = s.loadDemandMW; o['turb.tripped'] = !!s.turbineTripped;
-      alarmsOf(s, o); rawOf(s, o); return o;
-    }, demand: function (sim, mw) { sim.setLoadDemandMW(mw); }, env: { seawaterC: function (sim, v) { sim.setCoolingWater(sim.getState().cwFlowFrac != null ? sim.getState().cwFlowFrac : 1, v); } } },
-    gtcc: { caps: ['demand', 'env:ambientC', 'env:seawaterC'], signals: function (sim) {
-      var s = sim.getState(), o = {};
-      o['gt.titC'] = s.titC; o['gt.exhaustC'] = s.exhaustTempC; o['gt.igvFrac'] = s.igvFrac; o['gt.pressureRatio'] = s.pressureRatio; o['gt.mw'] = s.gtPowerMW;
-      o['gt.tripped'] = !!s.gtTripped; o['st.mw'] = s.stPowerMW; o['st.tripped'] = !!s.stTripped; o['hrsg.hpPressMPa'] = s.hpSteamPressureMPa;
-      o['cond.pressKPa'] = s.condPressureKPa; o['env.ambientC'] = s.ambTempC; o['turb.rpm'] = s.speedRpm;
-      o['gen.mw'] = s.grossMW; o['gen.netMW'] = s.netMW; o['grid.demandMW'] = s.loadDemandMW;
-      alarmsOf(s, o); rawOf(s, o); return o;
-    }, demand: function (sim, mw) { sim.setLoadDemandMW(mw); },
-      env: { ambientC: function (sim, v) { var s = sim.getState(); sim.setAmbient(v, s.ambPressureKPa, s.ambRH); },
-             seawaterC: function (sim, v) { sim.setCoolingWater(1, v); } } },
-    hydro: { caps: ['demand'], signals: function (sim) {
-      var s = sim.getState(), o = {};
-      o['hyd.upperLevelPct'] = s.upperLevelFrac * 100; o['hyd.lowerLevelPct'] = s.lowerLevelFrac * 100; o['hyd.netHeadM'] = s.netHeadM;
-      o['hyd.surgeHeadM'] = s.surgeHeadM; o['hyd.surgePeakM'] = s.surgePeakM; o['hyd.guideVane'] = s.guideVane; o['hyd.unitsOnline'] = s.unitsOnline;
-      o['hyd.cavitationMargin'] = s.cavitationMargin; o['turb.rpm'] = s.speedRpm; o['gen.mw'] = s.netMW; o['hyd.mode'] = s.mode;
-      alarmsOf(s, o); rawOf(s, o); return o;
-    }, demand: function (sim, mw) { sim.setPowerDemandMW(mw); } }
+    }),
+    bwr: gen({ demand: function (sim, mw) { sim.setGridDemandMW(mw); } }, function (s, T, o) {
+      o['core.power'] = T('powerFrac'); o['ind.core.power'] = s.powerFrac; o['core.thermalMW'] = s.thermalMW;
+      o['core.scram'] = !!s.scramActive; o['core.damaged'] = !!(s.damaged || s.exploded); o['core.rodInsertion'] = s.rodInsertion;
+      o['core.xenon'] = s.xenon; o['core.voidFrac'] = s.voidFrac; o['core.fuelTempC'] = T('fuelTempC');
+      o['rcs.pressureMPa'] = T('pressureMPa'); o['ind.rcs.pressureMPa'] = s.pressureMPa; o['rcs.flowFrac'] = T('flowFrac');
+      o['recirc.loopsRunning'] = s.recircLoopsRunning; o['recirc.speed'] = s.recircPumpSpeed;
+      o['rpv.levelM'] = s.waterLevelTrueM; o['rpv.levelIndTrueM'] = T('waterLevelM'); o['ind.rpv.levelM'] = s.waterLevelM;
+      o['feed.tempC'] = s.feedTempC; o['feed.flowKgS'] = T('feedFlowKgS'); o['steam.flowKgS'] = T('steamFlowKgS'); o['msiv.openFrac'] = s.msivOpenFrac;
+      o['gen.mw'] = s.electricMW; o['grid.demandMW'] = s.gridDemandMW; o['turb.tripped'] = !!s.turbineTripped;
+    }),
+    steam: gen({ demand: function (sim, mw) { sim.setLoadDemandMW(mw); },
+                 env: { seawaterC: function (sim, v) { var s = sim.getState(); sim.setCoolingWater(s.cwFlowFrac != null ? s.cwFlowFrac : 1, v); } } }, function (s, T, o) {
+      o['boiler.drumLevelMm'] = T('drumLevelIndicatedMm'); o['ind.boiler.drumLevelMm'] = s.drumLevelIndicatedMm; o['boiler.drumLevelTrueMm'] = s.drumLevelTrueMm;
+      o['boiler.drumPressMPa'] = T('drumPressureMPa'); o['ind.boiler.drumPressMPa'] = s.drumPressureMPa;
+      o['boiler.o2Pct'] = T('excessO2Pct'); o['boiler.millsRunning'] = s.millsRunning; o['boiler.fansRunning'] = s.fansRunning; o['boiler.flueTempC'] = s.flueTempC;
+      o['boiler.burning'] = !!s.burning; o['boiler.runback'] = !!s.runbackActive;
+      o['feed.flowKgS'] = T('feedFlowKgS'); o['steam.flowKgS'] = T('steamFlowKgS'); o['feed.pumpsRunning'] = s.feedPumpsRunning; o['feed.mdbfp'] = !!s.mdbfpRunning;
+      o['steam.mainTempC'] = T('mainSteamTempC'); o['ind.steam.mainTempC'] = s.mainSteamTempC; o['steam.reheatTempC'] = T('reheatSteamTempC'); o['turb.rpm'] = s.speedRpm;
+      o['turb.hpMetalC'] = s.hpMetalTempC; o['turb.lifeUsed'] = s.lifeConsumption; o['cond.pressKPa'] = T('condPressureKPa'); o['cw.tempC'] = s.cwTempC;
+      o['gen.mw'] = T('grossMW'); o['gen.netMW'] = T('netMW'); o['grid.demandMW'] = s.loadDemandMW; o['turb.tripped'] = !!s.turbineTripped;
+    }),
+    gtcc: gen({ demand: function (sim, mw) { sim.setLoadDemandMW(mw); },
+                env: { ambientC: function (sim, v) { var s = sim.getState(); sim.setAmbient(v, s.ambPressureKPa, s.ambRH); },
+                       seawaterC: function (sim, v) { sim.setCoolingWater(1, v); } } }, function (s, T, o) {
+      o['gt.titC'] = T('titC'); o['ind.gt.titC'] = s.titC; o['gt.exhaustC'] = T('exhaustTempC'); o['ind.gt.exhaustC'] = s.exhaustTempC;
+      o['gt.igvFrac'] = s.igvFrac; o['gt.pressureRatio'] = s.pressureRatio; o['gt.mw'] = s.gtPowerMW; o['gt.inletDpKPa'] = s.inletDpKPa;
+      o['gt.tripped'] = !!s.gtTripped; o['gt.hotOverTempS'] = s.hotSectionOverTempS; o['st.mw'] = s.stPowerMW; o['st.tripped'] = !!s.stTripped;
+      o['hrsg.hpPressMPa'] = T('hpSteamPressureMPa'); o['cond.pressKPa'] = T('condPressureKPa'); o['env.ambientC'] = s.ambTempC; o['turb.rpm'] = T('speedRpm');
+      o['gen.mw'] = T('grossMW'); o['gen.netMW'] = T('netMW'); o['grid.demandMW'] = s.loadDemandMW;
+    }),
+    hydro: gen({ demand: function (sim, mw) { sim.setPowerDemandMW(mw); } }, function (s, T, o) {
+      o['hyd.upperLevelPct'] = T('upperLevelFrac') * 100; o['ind.hyd.upperLevelPct'] = s.upperLevelFrac * 100; o['hyd.lowerLevelPct'] = s.lowerLevelFrac * 100;
+      o['hyd.netHeadM'] = T('netHeadM'); o['hyd.surgeHeadM'] = s.surgeHeadM; o['hyd.surgePeakM'] = s.surgePeakM; o['hyd.guideVane'] = T('guideVane');
+      o['hyd.unitsOnline'] = s.unitsOnline; o['hyd.cavitationMargin'] = s.cavitation ? s.cavitation.margin : NaN;
+      o['turb.rpm'] = T('speedRpm'); o['ind.turb.rpm'] = s.speedRpm; o['gen.mw'] = T('netMW'); o['hyd.mode'] = s.mode;
+    })
   };
+  // 2〜6 号機のつなぎを作る(故障の種類は号機の faultTypes() から、信号は fill で埋める)
+  function gen(base, fill) {
+    var ad = {
+      caps: function (sim) {
+        var c = ['demand'].concat(Object.keys(base.env || {}).map(function (k) { return 'env:' + k; }));
+        if (sim && sim.faultTypes) c = c.concat(sim.faultTypes().map(function (t) { return 'fault:' + t; }));
+        return c;
+      },
+      signals: function (sim) {
+        var s = sim.getState(), tv = s.trueValues || {}, o = {};
+        var T = function (k) { return num(tv[k] != null ? tv[k] : s[k]); };
+        fill(s, T, o); alarmsOf(s, o); rawOf(s, o); return o;
+      },
+      inject: function (sim, spec) { return sim.injectFault(spec); },
+      setFault: function (sim, id, v) { sim.setFaultValue(id, v); },
+      clear: function (sim, id) { sim.clearFault(id); }
+    };
+    Object.keys(base).forEach(function (k) { ad[k] = base[k]; });
+    return ad;
+  }
 
   /* ================================================================ 条件の式(JSON)
    * { all:[…] } { any:[…] } { not:c }
@@ -165,7 +190,7 @@
     if (miss.length) { this.status = 'unsupported'; this.result = { result: 'unsupported', missing: miss }; }
   }
   Run.prototype.missing = function () {
-    var caps = this.ad.caps, self = this;
+    var caps = typeof this.ad.caps === 'function' ? this.ad.caps(this.sim) : this.ad.caps, self = this;
     var need = (this.def.requires || []).filter(function (r) { return r.indexOf('fault:') === 0 || r === 'demand' || r.indexOf('env:') === 0; });
     // timeline の中で使う故障・環境も自動で数える
     (this.def.timeline || []).forEach(function (e) { (e.do || []).forEach(function (a) {

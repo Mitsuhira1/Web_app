@@ -285,6 +285,9 @@
   };
   Simulator.prototype.resetAZ = function () { this.scramActive = false; this.scramLatched = false; this.rodTarget = this.rodX; this._event('SCRAM_RESET', 'スクラム リセット'); };
   Simulator.prototype.setPumpsRunning = function (count) { this.pumpsCommanded = clamp(Math.round(count), 0, 4); };
+  Simulator.prototype._rcpRunning = function () { // 故障で止まった RCP を除いた運転台数
+    return clamp(this.pumpsCommanded - this._fcount('rcp.trip') - this._fcount('pump.trip', 'rcp'), 0, 4);
+  };
   Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); };
   Simulator.prototype.tripTurbine = function () {
     if (!this.turbineTripped) {
@@ -323,8 +326,12 @@
     var speed = this.scramActive ? (1 / d.scramSeconds) : d.rodSpeedPerSec;
     var goal = this.scramActive ? 1 : this.rodTarget;
     this.rodX = clamp(this.rodX + clamp(goal - this.rodX, -speed * h, speed * h), 0, 1);
-    // ポンプ流量 (一次遅れ, 停止側コーストダウンを長く)
-    var pumpTarget = this.pumpsCommanded / 4;
+    // 故障: 弁の固着 (指令は効かず、その開度のまま)
+    var tvStuck = this._fv('valve.turbineStuck');
+    if (tvStuck != null && !this.turbineTripped) this.turbineValve = tvStuck;
+    // ポンプ流量 (一次遅れ, 停止側コーストダウンを長く)。故障で止まった RCP は指令に関係なく止まる
+    this.pumpsRunningEff = this._rcpRunning();
+    var pumpTarget = Math.max(this.pumpsRunningEff - this._fsumT('pump.degrade', null) - this._fsumT('pump.degrade', 'rcp'), 0) / 4;
     var tauPump = pumpTarget < this.flowFrac ? 8 : 4;
     this.flowFrac += (pumpTarget - this.flowFrac) * (1 - Math.exp(-h / tauPump));
     this.flowFrac = Math.max(this.flowFrac, 0.03); // 自然循環残留
@@ -337,6 +344,9 @@
       var w2 = (this.boronRatePpmPerMin / 60) / Math.max(4000 - this.boronPpm, 1);
       this.boronPpm += w2 * (4000 - this.boronPpm) * h;
     }
+    // 故障: 意図しない希釈 (補給水の弁の漏れ等)。value = 1000ppm の時の希釈の速さ [ppm/min]。濃度に比例して効く
+    var bDil = this._fsum('boron.dilution');
+    if (bDil > 0) this.boronPpm -= bDil / 60 / 1000 * this.boronPpm * h;
     this.boronPpm = clamp(this.boronPpm, 0, 4000);
     // 炉動特性 (陰的積分)
     var rb = this._reactivityBreakdown();
@@ -390,8 +400,9 @@
     var netSurgeM3 = surgeM3 - cvcsLetdownM3;
     var vSteam = d.pressurizerVolumeM3 * (1 - this.pressurizerLevelFrac);
     var pSet = this.primaryPressureSetMPa;
-    this.pzrHeaterFrac = clamp((pSet - this.primaryPressureMPa) * 2.0, 0, 1);
-    this.pzrSprayFrac = clamp((this.primaryPressureMPa - (pSet + 0.07)) * 3.0, 0, 1);
+    var pCtl = this._fInd('pressure', this.primaryPressureMPa); // 圧力制御は制御用の圧力計の指示で動く
+    this.pzrHeaterFrac = clamp((pSet - pCtl) * 2.0, 0, 1);
+    this.pzrSprayFrac = clamp((pCtl - (pSet + 0.07)) * 3.0, 0, 1);
     var hfgPzr = Math.max(hgSatKJkg(saturationTempC(this.primaryPressureMPa)) - hfSatKJkg(saturationTempC(this.primaryPressureMPa)), 800);
     // ヒータ (最大1.8MW) による蒸発で生じる蒸気体積 [m3]: mdot=Q/hfg, 蒸気密度は約65kg/m3 (15.5MPa飽和)
     var evapM3 = (this.pzrHeaterFrac * 1800 / hfgPzr) / 65 * h;
@@ -414,9 +425,18 @@
     this.dumpFrac = dump / d.mdotSteamRatedKgS;
     var mdotFeed;
     if (this.feedAuto) {
-      var lvlErr = (d.sgInventoryRatedKg - this.sgMassKg) / d.sgInventoryRatedKg;
+      var lvlErr = 1 - this._fInd('sgLevel', this.sgMassKg / d.sgInventoryRatedKg); // 給水制御は SG 水位計の指示で動く
       mdotFeed = clamp(mdotSteam + lvlErr * 0.25 * d.mdotSteamRatedKgS, 0, 1.3 * d.mdotSteamRatedKgS);
     } else mdotFeed = this.feedFlowFrac * d.mdotSteamRatedKgS;
+    // 故障: 給水弁の固着 (流量比で固定)・主給水ポンプ停止 (2台×55%)・能力低下
+    var fvStuck = this._fv('valve.feedStuck');
+    if (fvStuck != null) mdotFeed = fvStuck * d.mdotSteamRatedKgS;
+    var mfwCap = Math.max(2 - this._fcount('pump.trip', 'feed'), 0) * 0.55 * d.mdotSteamRatedKgS;
+    var fCap = this._fv('feed.capacity');
+    if (fCap != null) mfwCap = Math.min(mfwCap, fCap * 1.1 * d.mdotSteamRatedKgS);
+    mdotFeed = Math.min(mdotFeed, mfwCap);
+    // 補助給水 (SG 水位異常低で自動起動。定格蒸気量の約 6%)
+    if (this.afwOn) mdotFeed += 0.06 * d.mdotSteamRatedKgS;
     this.sgMassKg += (mdotFeed - mdotSteam) * h;
     this.sgMassKg = clamp(this.sgMassKg, 0.3 * d.sgInventoryRatedKg, 1.5 * d.sgInventoryRatedKg);
     // 圧力変化: (入熱 - 蒸気が持ち出す正味エンタルピー) / (二次側 dU/dP)
@@ -450,6 +470,17 @@
     if (!this.scramActive && (this.primaryPressureMPa > 16.9 || this.n > 1.18 || this.sgPressureMPa > 8.3)) {
       this._event('AUTO_SCRAM', '保護系による自動スクラム');
       this.az5();
+    }
+    // 一次冷却材流量低 (P-8 以上は 1 ループ、P-7 以上は 2 ループの流量低でトリップ)
+    this._alarm('RCS_FLOW_LOW', this.flowFrac < 0.90 && this.n > 0.10, '一次冷却材流量低');
+    if (!this.scramActive && ((this.flowFrac < 0.90 && this.n > 0.48) || (this.flowFrac < 0.65 && this.n > 0.10))) {
+      this._event('AUTO_SCRAM', '一次冷却材流量低による自動スクラム');
+      this.az5();
+    }
+    // SG 水位異常低: 自動スクラムと補助給水の起動
+    if (this.sgMassKg < 0.62 * d.sgInventoryRatedKg && this.ic.id !== 'cold_shutdown') {
+      if (!this.scramActive) { this._event('AUTO_SCRAM', 'SG 水位異常低による自動スクラム'); this.az5(); }
+      if (!this.afwOn) { this.afwOn = true; this._event('AFW_START', '補助給水ポンプ 自動起動'); }
     }
     if (this.fuelTempC > 1600) this.damaged = true;
     this._prevTAvg = this.tAvgC;
@@ -490,7 +521,7 @@
       electricMW: this.electricMW, gridDemandMW: this.gridDemandMW,
       reactivity: rb,
       rodInsertion: this.rodX, azActive: this.scramActive, scramActive: this.scramActive,
-      pumpsRunning: this.pumpsCommanded, flowFrac: this.flowFrac,
+      pumpsRunning: this._rcpRunning(), pumpsCommanded: this.pumpsCommanded, flowFrac: this.flowFrac, afwOn: !!this.afwOn,
       fuelTempC: this.fuelTempC, coolantTempC: this.tAvgC, tAvgC: this.tAvgC, tHotC: tHot, tColdC: tCold,
       primaryPressureMPa: this.primaryPressureMPa, drumPressureMPa: this.primaryPressureMPa,
       pressurizerLevelFrac: this.pressurizerLevelFrac, pressurizerHeaterFrac: this.pzrHeaterFrac, pressurizerSprayFrac: this.pzrSprayFrac,
@@ -512,6 +543,18 @@
     return new Simulator(ic);
   }
   // RBMK版と同名の入口も用意する (第1引数に 'pwr' 等が来ても受け付ける)
+  var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
+  PPSF.install(Simulator.prototype, {
+    channels: { pressure: ['primaryPressureMPa', 'drumPressureMPa'], pzrLevel: ['pressurizerLevelFrac'],
+      sgLevel: ['sgLevelFrac'], sgPressure: ['sgPressureMPa'], power: ['powerFrac'], flow: ['flowFrac'],
+      coolantTemp: ['tAvgC', 'coolantTempC'], fuelTemp: ['fuelTempC'], boron: ['boronPpm'] },
+    capture: {
+      'valve.turbineStuck': function () { return this.turbineValve; },
+      'valve.feedStuck': function () { return this.feedFlowFrac; }
+    },
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity']
+  });
+
   function createPWRSimulator(a, b) {
     if (typeof a === 'string' && INITIAL_CONDITIONS[a]) return createSimulator(a);
     if (typeof b === 'string' && INITIAL_CONDITIONS[b]) return createSimulator(b);
