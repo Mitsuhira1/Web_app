@@ -1,0 +1,46 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "pwr.mfw-pump-trip",
+  "status": "ready",
+  "plants": ["pwr"],
+  "category": "transient",
+  "priority": "P1",
+  "difficulty": 3,
+  "title": { "ja": "主給水ポンプ 1 台トリップ", "en": "One main feed pump trip", "ru": "Отключение одного ТПН" },
+  "brief": {
+    "ja": "定格運転中。主給水ポンプ 2 台のうち 1 台が止まる。残りの 1 台で送れる量まで出力を下げ、蒸気発生器の水位を守る。",
+    "en": "Rated operation. One of the two main feed pumps trips. Reduce power to what one pump can feed and protect steam generator level.",
+    "ru": "Номинальная мощность. Отключается один из двух ТПН. Снизьте мощность до производительности одного насоса и сохраните уровень в ПГ."
+  },
+  "requires": ["fault:pump.trip", "signal:sg.levelPct", "signal:core.power"],
+  "initial": { "ic": "rated" },
+  "maxSimSec": 1800,
+  "timeline": [
+    { "id": "trip", "at": 30, "do": [
+      { "fault": { "type": "pump.trip", "target": "feed" }, "as": "fwp" }, { "mark": "tripped" },
+      { "say": { "role": "RO", "text": { "ja": "主給水ポンプ B トリップ。給水流量 低下。", "en": "Main feed pump B tripped. Feed flow decreasing.", "ru": "Отключился ТПН Б. Расход питательной воды снижается." } } }
+    ] },
+    { "id": "report-level", "when": { "all": [ { "mark": "tripped" }, { "sig": "sg.levelPct", "op": "<", "value": 40, "for": 3 } ] }, "do": [
+      { "say": { "role": "RO", "text": { "ja": "SG 水位 低下中。", "en": "SG level decreasing.", "ru": "Уровень в ПГ снижается." } } }
+    ] }
+  ],
+  "limits": [
+    { "id": "scram", "severity": "fail", "when": { "sig": "core.scram", "op": "==", "value": 1 },
+      "text": { "ja": "原子炉スクラム", "en": "Reactor scram", "ru": "Срабатывание АЗ" } }
+  ],
+  "objectives": [
+    { "id": "stable", "when": { "all": [ { "mark": "tripped" }, { "since": "tripped", "op": ">", "value": 300 },
+                                         { "rate": "sg.levelPct", "op": ">", "value": -0.01, "window": 60 },
+                                         { "sig": "sg.levelPct", "op": ">", "value": 30, "for": 120 } ] },
+      "text": { "ja": "スクラムせずに SG 水位を保って 5 分", "en": "SG level held for 5 min without scram", "ru": "Уровень в ПГ удержан 5 мин без АЗ" },
+      "say": { "role": "SS", "text": { "ja": "了解。給水と出力の釣り合いを確認。", "en": "Understood. Feed and power balanced.", "ru": "Принято. Питание и мощность сбалансированы." } } }
+  ],
+  "readback": [
+    { "on": "call:setTurbineValve", "role": "RO", "text": { "ja": "タービン負荷 下げ、了解。", "en": "Reducing turbine load.", "ru": "Снижаю нагрузку турбины." } }
+  ],
+  "debrief": {
+    "ja": "給水が減ると SG の水が減り続け、水位異常低で原子炉が止まる。タービン負荷と制御棒で出力を 1 台分まで下げると止めずに済む。",
+    "en": "With less feed the SG inventory falls until the low-low level trip. Reduce turbine load and insert rods to match one pump.",
+    "ru": "При уменьшении питания уровень в ПГ падает до аварийной уставки. Снизьте нагрузку турбины и введите стержни под один насос."
+  }
+}

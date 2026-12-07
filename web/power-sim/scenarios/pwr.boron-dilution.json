@@ -1,0 +1,50 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "pwr.boron-dilution",
+  "status": "ready",
+  "plants": ["pwr"],
+  "category": "transient",
+  "priority": "P1",
+  "difficulty": 2,
+  "title": { "ja": "意図しないホウ素希釈", "en": "Inadvertent boron dilution", "ru": "Непреднамеренное разбавление бора" },
+  "brief": {
+    "ja": "定格運転中。補給水の制御が故障し、一次冷却材のホウ素がゆっくり薄まっていく。原因を見つけて希釈を止め、出力を定格に戻す。",
+    "en": "Rated operation. A make-up control fault slowly dilutes the reactor coolant boron. Find it, stop the dilution and bring power back to rated.",
+    "ru": "Номинальная мощность. Неисправность подпитки медленно разбавляет бор в теплоносителе. Найдите причину, прекратите разбавление и верните мощность к номиналу."
+  },
+  "requires": ["fault:boron.dilution", "signal:core.power", "signal:core.boronPpm"],
+  "initial": { "ic": "rated" },
+  "maxSimSec": 2400,
+  "timeline": [
+    { "id": "dilute", "at": 60, "do": [ { "fault": { "type": "boron.dilution", "value": 4 }, "as": "dil" }, { "mark": "dil" } ] },
+    { "id": "report-power", "when": { "all": [ { "mark": "dil" }, { "sig": "core.power", "op": ">", "value": 1.02, "for": 5 } ] }, "do": [
+      { "say": { "role": "RO", "text": { "ja": "出力 102%。平均温度 上昇中。", "en": "Power 102 percent. Average temperature rising.", "ru": "Мощность 102 процента. Средняя температура растёт." } } }
+    ] },
+    { "id": "isolate", "when": { "all": [ { "mark": "dil" }, { "any": [ { "action": "call:setBoronMode:none" }, { "action": "call:setBoronMode:borate" } ] } ] }, "do": [
+      { "clear": "dil" }, { "mark": "isolated" }
+    ] }
+  ],
+  "limits": [
+    { "id": "overpower", "severity": "fail", "when": { "sig": "core.power", "op": ">", "value": 1.09, "for": 10 },
+      "text": { "ja": "出力 109% を 10 秒超えた", "en": "Power above 109% for 10 s", "ru": "Мощность выше 109% в течение 10 с" } },
+    { "id": "scram", "severity": "fail", "when": { "sig": "core.scram", "op": "==", "value": 1 },
+      "text": { "ja": "原子炉スクラム", "en": "Reactor scram", "ru": "Срабатывание АЗ" } }
+  ],
+  "objectives": [
+    { "id": "isolated", "when": { "mark": "isolated" },
+      "text": { "ja": "希釈を止めた", "en": "Dilution stopped", "ru": "Разбавление прекращено" } },
+    { "id": "stable", "when": { "all": [ { "mark": "isolated" }, { "since": "isolated", "op": ">", "value": 120 },
+                                         { "sig": "core.power", "op": "<=", "value": 1.01, "for": 120 } ] },
+      "text": { "ja": "出力 101% 以下で 2 分安定", "en": "Stable at or below 101% for 2 min", "ru": "Стабильно не выше 101% 2 мин" },
+      "say": { "role": "SS", "text": { "ja": "了解。出力安定を確認。", "en": "Understood. Power stable.", "ru": "Принято. Мощность стабильна." } } }
+  ],
+  "readback": [
+    { "on": "call:setBoronMode:none", "role": "RO", "text": { "ja": "補給 停止、了解。", "en": "Make-up stop, understood.", "ru": "Подпитка остановлена, понял." } },
+    { "on": "call:setBoronMode:borate", "role": "RO", "text": { "ja": "ホウ酸 注入、了解。", "en": "Borating, understood.", "ru": "Борирование, понял." } }
+  ],
+  "debrief": {
+    "ja": "ホウ素が薄まると正の反応度が入り、出力と平均温度がゆっくり上がる。制御棒は動いていないのに出力が上がる時は希釈を疑い、補給を止めるかホウ酸を入れる。",
+    "en": "Dilution adds positive reactivity, so power and average temperature creep up. When power rises with the rods still, suspect dilution: stop make-up or borate.",
+    "ru": "Разбавление вносит положительную реактивность: мощность и средняя температура медленно растут. Если мощность растёт без движения стержней — подозревайте разбавление."
+  }
+}

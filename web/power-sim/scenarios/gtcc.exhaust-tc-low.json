@@ -1,0 +1,48 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "gtcc.exhaust-tc-low",
+  "status": "ready",
+  "plants": ["gtcc"],
+  "category": "instrument",
+  "priority": "P1",
+  "difficulty": 4,
+  "title": { "ja": "排気温度計の低め指示", "en": "Exhaust thermocouple reading low", "ru": "Заниженные показания термопары выхлопа" },
+  "brief": {
+    "ja": "高負荷で温度制御中。排気温度の熱電対が少しずつ低く読むようになり、温度制御が燃料を入れすぎる。計器の食い違いに気付き、燃焼器の温度を上限以下に戻す。",
+    "en": "High load on temperature control. An exhaust thermocouple slowly reads low, so the controller over-fires. Notice the disagreement and bring firing temperature back under the limit.",
+    "ru": "Высокая нагрузка на регуляторе температуры. Термопара выхлопа начинает занижать, регулятор перегревает камеру сгорания. Заметьте расхождение и снизьте температуру."
+  },
+  "requires": ["fault:sensor", "signal:gt.titC", "signal:gt.hotOverTempS"],
+  "initial": { "ic": "rated" },
+  "maxSimSec": 2400,
+  "timeline": [
+    { "id": "load", "at": 0, "do": [ { "demand": { "mw": 900 } } ] },
+    { "id": "tc", "at": 300, "do": [
+      { "fault": { "type": "sensor", "channel": "exhaustTemp", "mode": "bias", "value": 0 }, "rampTo": -25, "rampSec": 300, "as": "tc" }, { "mark": "drift" }
+    ] },
+    { "id": "spread", "when": { "all": [ { "mark": "drift" }, { "dev": ["gt.exhaustC", "ind.gt.exhaustC"], "op": ">", "value": 10, "for": 5 } ] }, "do": [
+      { "annunciate": "EXH_TC_SPREAD" },
+      { "say": { "role": "RO", "text": { "ja": "排気温度 偏差 大。", "en": "Exhaust temperature spread high.", "ru": "Большой разброс температуры выхлопа." } } }
+    ] }
+  ],
+  "limits": [
+    { "id": "hot-section", "severity": "fail", "when": { "sig": "gt.hotOverTempS", "op": ">", "value": 600 },
+      "text": { "ja": "燃焼器・タービン入口の過温度が合計 10 分を超えた", "en": "Hot-section over-temperature exceeded 10 min in total", "ru": "Суммарный перегрев горячей части более 10 мин" } },
+    { "id": "gt-trip", "severity": "fail", "when": { "sig": "gt.tripped", "op": "==", "value": 1 },
+      "text": { "ja": "GT トリップ", "en": "GT trip", "ru": "Отключение ГТ" } }
+  ],
+  "objectives": [
+    { "id": "cool", "when": { "all": [ { "mark": "drift" }, { "since": "drift", "op": ">", "value": 300 },
+                                       { "sig": "gt.titC", "op": "<=", "value": 1655, "for": 300 } ] },
+      "text": { "ja": "本当の TIT を上限以下で 5 分", "en": "True TIT under the limit for 5 min", "ru": "Истинная температура ниже предела 5 мин" },
+      "say": { "role": "SS", "text": { "ja": "了解。熱電対は点検に回す。", "en": "Understood. Thermocouple goes for inspection.", "ru": "Принято. Термопару — на проверку." } } }
+  ],
+  "readback": [
+    { "on": "call:setLoadDemandMW", "role": "RO", "text": { "ja": "負荷 下げ、了解。", "en": "Reducing load.", "ru": "Снижаю нагрузку." } }
+  ],
+  "debrief": {
+    "ja": "温度制御は排気温度の指示で燃料を決めるので、熱電対が低く読むと本当の温度は上限を超える。指示どうしの食い違いや、同じ条件なのに出力が上がることが手掛かり。",
+    "en": "Temperature control fires to the exhaust reading, so a low-reading thermocouple pushes the true temperature over the limit. Clues: readings disagree, and output rises at unchanged conditions.",
+    "ru": "Регулятор работает по показанию термопары, и при занижении истинная температура превышает предел. Признаки: расхождение показаний и рост мощности."
+  }
+}

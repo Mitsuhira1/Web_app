@@ -1,6 +1,11 @@
 {
  "files": [
   "common.training-random.json",
+  "pwr.boron-dilution.json",
+  "pwr.mfw-pump-trip.json",
+  "bwr.feed-heater-loss.json",
+  "steam.bfp-trip-runback-fail.json",
+  "gtcc.exhaust-tc-low.json",
   "pwr.porv-stuck-open.json",
   "rbmk.mcp-trip.json"
  ]

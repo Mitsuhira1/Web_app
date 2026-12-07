@@ -868,6 +868,10 @@
       speed: ['speedRpm'], condVac: ['condPressureKPa'], hpPressure: ['hpSteamPressureMPa'], fuelFlow: ['fuelFlowKgS'],
       airFlow: ['airFlowKgS'] },
     capture: { 'igv.stuck': function () { return this.igvFrac; } },
+    post: function (st) { // 盤の TIT は排気温度と圧力比からの計算値なので、排気温度計の誤差がそのまま乗る
+      var e = st.trueValues.exhaustTempC != null ? st.exhaustTempC - st.trueValues.exhaustTempC : 0;
+      if (e) { if (st.trueValues.titC == null) st.trueValues.titC = st.titC; st.titC += 1.6 * e; }
+    },
     types: ['sensor', 'st.trip', 'gt.trip', 'igv.stuck', 'inlet.clog']
   });
 

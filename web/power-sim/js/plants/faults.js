@@ -136,6 +136,7 @@
         }
       }
       st.trueValues = tv; st.instruments = inst; st.faults = this.getFaults();
+      if (opt.post) opt.post.call(this, st);   // 号機ごとの計算値 (計器から計算して出す表示) のやり直し
       return st;
     };
   }

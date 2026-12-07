@@ -140,12 +140,15 @@
     else if (ev.type === "end") setTimeout(function () { openDebrief(); }, 0);
   }
   var audio = null;
+  // 声: sound/voice/index.json にある物だけ鳴らす(無い言葉・無い文は字幕だけ)。台本は tools/export_voice_script.js
+  var VOICES = null;
+  fetch(ROOT + "sound/voice/index.json").then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { VOICES = j || {}; }).catch(function () { VOICES = {}; });
   function speak(ev) {
-    if (!ev.voice && !(ev.text && ev.text.voice)) return;
-    var id = ev.voice || ev.text.voice;
+    var id = ev.voice, lg = lang(), files = VOICES && VOICES[lg];
+    if (!id || !files || !files[id]) return;
     try {
       if (audio) audio.pause();
-      audio = new Audio(ROOT + "sound/voice/" + lang() + "/" + id + ".mp3");
+      audio = new Audio(ROOT + "sound/voice/" + lg + "/" + files[id]);
       audio.play().catch(function () {});
     } catch (e) {}
   }

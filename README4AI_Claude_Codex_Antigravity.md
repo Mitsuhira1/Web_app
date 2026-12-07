@@ -55,6 +55,15 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-07 / Claude / 発電所シミュレータ: 2〜6号機の故障・シナリオの画面・P1 シナリオ 5 本・声のつなぎ
+- ユーザーの指示: シナリオの設計の続き(P0-2・P0-3・P1)。「声は google AI studio で作る。それ以外を進めて。」
+- 故障の仕組み `web/power-sim/js/plants/faults.js`(1号機と同じ `injectFault`/`setFaultValue`/`clearFault`。計器故障は指示値と真値を分け、保護は真値・制御は指示値で動く)。各エンジンに号機ごとの故障を足した(PWR: RCP・給水ポンプ・希釈・弁固着 / BWR: 再循環ループ・給水加熱・MSIV 誤閉・スクラム失敗 / 汽力: ミル・送風機・給水ポンプ(予備の電動ポンプ自動起動)・ランバック・チューブリーク / GTCC: 吸気詰まり・IGV 固着・ST トリップ・排気温度計の誤差が TIT の計算値に乗る / 揚水: 1 台トリップの水撃・GV 固着)。
+- 現実に合わせて変わった所: PWR は出力運転中に RCP を止めると流量低スクラム(本物と同じ)。汽力の FDF-B/IDF-B・BFP-B のランプが台数に従う。予備の電動給水ポンプは盤に出していない(残り)。
+- 画面 `js/scenwin.js`: 設定 → 訓練 → シナリオを選んで始める。進み(目標・通話の記録)と振り返り(故障・報告・操作・限界の時刻順、最初の操作までの時間)の窓。2〜6号機の操作は関数の呼び出しを `call:<関数>:<値>` で記録。
+- シナリオ(`scenarios/index.json` に載せる): `pwr.boron-dilution`・`pwr.mfw-pump-trip`・`bwr.feed-heater-loss`・`steam.bfp-trip-runback-fail`・`gtcc.exhaust-tc-low`。どれも放置すると物理の限界で失敗、正しい操作で成功することを `tools/test_scenario.js` で確かめた。
+- 声: ファイル名は文から自動(`PPSScenario.voiceId`)。`node web/power-sim/tools/export_voice_script.js` が台本 `docs/VOICE-script.md` と `sound/voice/index.json`(置いた声の一覧)を作る。一覧にある声だけ鳴らす。同じ復唱は 20 秒繰り返さない。
+- 試験: test_scenario・test_faults・test_bop_rated・test_bop_ops すべて ok。4 号機のページでシナリオが始まることをブラウザで確かめた。
+
 ### 2026-12-07 / Claude / 発電所シミュレータ: 全 6 号機のシナリオの設計と、共通の進め方(土台 P0-1)
 - ユーザーの指示: 全機共通 5・号機ごと 46 のシナリオ(故障・事故・起動・系統)の設計とコード。「まずは実装優先度の整理と、共通のシナリオデータ構造(JSON 等)の設計から」。
 - 設計書 `web/power-sim/docs/DESIGN-scenarios.md`: 今ある物と足りない物の表、優先度(P0 土台 7 つ・P1 今の物理でできる・P2 新しい式・P3 複合)、共通の信号の名前、JSON の形、物理の限界(時間切れを物理で決める)、声の報告・復唱、足す故障の種類、発電機・系統と所内電源の計算の案。

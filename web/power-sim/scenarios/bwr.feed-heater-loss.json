@@ -1,0 +1,48 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "bwr.feed-heater-loss",
+  "status": "ready",
+  "plants": ["bwr"],
+  "category": "transient",
+  "priority": "P1",
+  "difficulty": 2,
+  "title": { "ja": "給水加熱器の喪失", "en": "Loss of feedwater heating", "ru": "Потеря подогрева питательной воды" },
+  "brief": {
+    "ja": "定格運転中。給水加熱器が外れて冷たい給水が炉に入る。炉心入口の水が冷えると出力が上がる。再循環流量や制御棒で出力を定格以下に保つ。",
+    "en": "Rated operation. Feedwater heaters drop out and colder feed enters the vessel, raising power. Hold power at or below rated with recirculation flow or rods.",
+    "ru": "Номинальная мощность. Отключаются подогреватели, в реактор идёт холодная вода, мощность растёт. Удерживайте мощность не выше номинала."
+  },
+  "requires": ["fault:feed.heaterLoss", "signal:feed.tempC", "signal:core.power"],
+  "initial": { "ic": "rated" },
+  "maxSimSec": 1800,
+  "timeline": [
+    { "id": "loss", "at": 30, "do": [ { "fault": { "type": "feed.heaterLoss", "value": 35 }, "as": "fh" }, { "mark": "lost" } ] },
+    { "id": "report-temp", "when": { "all": [ { "mark": "lost" }, { "sig": "feed.tempC", "op": "<", "value": 205, "for": 3 } ] }, "do": [
+      { "say": { "role": "RO", "text": { "ja": "給水温度 低下中。", "en": "Feedwater temperature decreasing.", "ru": "Температура питательной воды снижается." } } }
+    ] },
+    { "id": "report-power", "when": { "all": [ { "mark": "lost" }, { "sig": "core.power", "op": ">", "value": 1.03, "for": 3 } ] }, "do": [
+      { "say": { "role": "RO", "text": { "ja": "出力 103%。", "en": "Power 103 percent.", "ru": "Мощность 103 процента." } } }
+    ] }
+  ],
+  "limits": [
+    { "id": "overpower", "severity": "fail", "when": { "sig": "core.power", "op": ">", "value": 1.12, "for": 10 },
+      "text": { "ja": "出力 112% を 10 秒超えた", "en": "Power above 112% for 10 s", "ru": "Мощность выше 112% в течение 10 с" } },
+    { "id": "scram", "severity": "fail", "when": { "sig": "core.scram", "op": "==", "value": 1 },
+      "text": { "ja": "原子炉スクラム", "en": "Reactor scram", "ru": "Срабатывание АЗ" } }
+  ],
+  "objectives": [
+    { "id": "stable", "when": { "all": [ { "mark": "lost" }, { "since": "lost", "op": ">", "value": 300 },
+                                         { "sig": "core.power", "op": "<=", "value": 1.01, "for": 120 } ] },
+      "text": { "ja": "出力 101% 以下で 2 分安定", "en": "Stable at or below 101% for 2 min", "ru": "Стабильно не выше 101% 2 мин" },
+      "say": { "role": "SS", "text": { "ja": "了解。出力安定を確認。", "en": "Understood. Power stable.", "ru": "Принято. Мощность стабильна." } } }
+  ],
+  "readback": [
+    { "on": "call:setRecircSpeed", "role": "RO", "text": { "ja": "再循環流量 調整、了解。", "en": "Adjusting recirculation flow.", "ru": "Регулирую расход рециркуляции." } },
+    { "on": "call:moveRods", "role": "RO", "text": { "ja": "制御棒 操作、了解。", "en": "Moving rods.", "ru": "Перемещаю стержни." } }
+  ],
+  "debrief": {
+    "ja": "冷たい給水は炉心入口のサブクールを増やし、ボイドが減って出力が上がる(BWR のボイド係数は負)。再循環流量を下げてボイドを戻すのが早い。",
+    "en": "Colder feed increases inlet subcooling, voids collapse and power rises (negative void coefficient). Lowering recirculation flow restores voids quickly.",
+    "ru": "Холодная вода увеличивает недогрев на входе, пар уменьшается и мощность растёт. Быстрее всего снизить расход рециркуляции."
+  }
+}

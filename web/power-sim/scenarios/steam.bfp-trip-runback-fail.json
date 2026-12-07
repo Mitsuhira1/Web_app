@@ -1,0 +1,49 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "steam.bfp-trip-runback-fail",
+  "status": "ready",
+  "plants": ["steam"],
+  "category": "transient",
+  "priority": "P1",
+  "difficulty": 4,
+  "title": { "ja": "給水ポンプトリップ(ランバック不動作)", "en": "Feed pump trip with runback failure", "ru": "Отключение ПЭН без разгрузки" },
+  "brief": {
+    "ja": "定格 600 MW。タービン駆動の給水ポンプ 1 台が止まる。予備の電動ポンプが起動するが、自動の負荷降下(ランバック)が働かない。手で負荷を下げ、ドラム水位を守る。",
+    "en": "Rated 600 MW. One turbine-driven feed pump trips. The motor-driven standby starts, but the automatic runback does not. Reduce load by hand and protect drum level.",
+    "ru": "Номинал 600 МВт. Отключается турбопитательный насос, резервный ПЭН запускается, но автоматическая разгрузка не срабатывает. Снизьте нагрузку вручную."
+  },
+  "requires": ["fault:pump.trip", "fault:runback.fail", "signal:boiler.drumLevelMm", "signal:boiler.burning"],
+  "initial": { "ic": "rated" },
+  "maxSimSec": 1800,
+  "timeline": [
+    { "id": "trip", "at": 30, "do": [
+      { "fault": { "type": "runback.fail" }, "as": "rb" },
+      { "fault": { "type": "pump.trip", "target": "feed" }, "as": "bfp" }, { "mark": "tripped" },
+      { "say": { "role": "RO", "text": { "ja": "給水ポンプ A トリップ。", "en": "Feed pump A tripped.", "ru": "Отключился ПЭН А." } } }
+    ] },
+    { "id": "report-mdbfp", "when": { "all": [ { "mark": "tripped" }, { "sig": "feed.mdbfp", "op": "==", "value": 1 } ] }, "do": [
+      { "say": { "role": "RO", "text": { "ja": "電動給水ポンプ 自動起動。", "en": "Motor-driven feed pump auto-started.", "ru": "Резервный ПЭН включился автоматически." } } }
+    ] },
+    { "id": "report-level", "when": { "all": [ { "mark": "tripped" }, { "sig": "boiler.drumLevelMm", "op": "<", "value": -100, "for": 2 } ] }, "do": [
+      { "say": { "role": "RO", "text": { "ja": "ドラム水位 低下中。", "en": "Drum level decreasing.", "ru": "Уровень в барабане снижается." } } }
+    ] }
+  ],
+  "limits": [
+    { "id": "mft", "severity": "fail", "when": { "sig": "boiler.burning", "op": "==", "value": 0 },
+      "text": { "ja": "ボイラ消火(MFT)", "en": "Boiler trip (MFT)", "ru": "Останов котла (MFT)" } }
+  ],
+  "objectives": [
+    { "id": "stable", "when": { "all": [ { "mark": "tripped" }, { "since": "tripped", "op": ">", "value": 300 },
+                                         { "sig": "boiler.drumLevelMm", "op": ">", "value": -150, "for": 120 } ] },
+      "text": { "ja": "燃焼を続け、ドラム水位を保って 5 分", "en": "Kept firing with drum level held for 5 min", "ru": "Котёл в работе, уровень удержан 5 мин" },
+      "say": { "role": "SS", "text": { "ja": "了解。給水の釣り合いを確認。", "en": "Understood. Feed balance confirmed.", "ru": "Принято. Баланс питания восстановлен." } } }
+  ],
+  "readback": [
+    { "on": "call:setLoadDemandMW", "role": "RO", "text": { "ja": "負荷 下げ、了解。", "en": "Reducing load.", "ru": "Снижаю нагрузку." } }
+  ],
+  "debrief": {
+    "ja": "予備ポンプだけでは定格の給水は送れない。ランバックが働かない時は、運転員がすぐ負荷を下げないとドラム水位が下がって MFT になる。",
+    "en": "The standby pump alone cannot supply rated feed. Without runback the operator must cut load at once, or drum level falls to MFT.",
+    "ru": "Резервного насоса недостаточно для номинала. Без автоматической разгрузки оператор должен сразу снизить нагрузку."
+  }
+}

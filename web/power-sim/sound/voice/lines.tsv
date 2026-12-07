@@ -1,0 +1,85 @@
+lang	file	role	text	scenarios
+ja	ro-06c7bdfc	RO	出力 上昇中、104% を超えました。	rbmk.mcp-trip
+ja	ro-3973eab3	RO	予備ポンプ 起動、了解。	rbmk.mcp-trip
+ja	ro-43c68c8f	RO	排気温度 偏差 大。	gtcc.exhaust-tc-low
+ja	ro-4bfdb7a3	RO	負荷 下げ、了解。	gtcc.exhaust-tc-low steam.bfp-trip-runback-fail
+ja	ro-4f04d022	RO	ドラム水位 低下中。	steam.bfp-trip-runback-fail
+ja	ro-5b1fc60a	RO	主循環ポンプ 1 台トリップ。循環流量 低下中。	rbmk.mcp-trip
+ja	ro-606217ec	RO	タービン負荷 下げ、了解。	pwr.mfw-pump-trip
+ja	ro-6824c5a9	RO	ホウ酸 注入、了解。	pwr.boron-dilution
+ja	ro-88891e43	RO	出力 102%。平均温度 上昇中。	pwr.boron-dilution
+ja	ro-8b190057	RO	加圧器逃がし弁 開。指令は閉です。	pwr.porv-stuck-open
+ja	ro-970e4148	RO	主循環ポンプ 1 台トリップ。	common.training-random
+ja	ro-a07095ed	RO	電動給水ポンプ 自動起動。	steam.bfp-trip-runback-fail
+ja	ro-a54b03ec	RO	制御棒 挿入、了解。	rbmk.mcp-trip
+ja	ro-a71d8eca	RO	3 号機 トリップ。	common.training-random
+ja	ro-a8f6ec69	RO	制御棒 操作、了解。	bwr.feed-heater-loss
+ja	ro-ab98aa67	RO	再循環流量 調整、了解。	bwr.feed-heater-loss
+ja	ro-ae096e5c	RO	主給水ポンプ B トリップ。給水流量 低下。	pwr.mfw-pump-trip
+ja	ro-af879418	RO	AZ-5 作動。全制御棒 挿入。	rbmk.mcp-trip
+ja	ro-b503bff9	RO	補給 停止、了解。	pwr.boron-dilution
+ja	ro-b827c314	RO	給水温度 低下中。	bwr.feed-heater-loss
+ja	ro-f4d67ffd	RO	給水ポンプ A トリップ。	steam.bfp-trip-runback-fail
+ja	ro-f6b85683	RO	出力 103%。	bwr.feed-heater-loss
+ja	ro-f972e482	RO	ミル 1 台トリップ。	common.training-random
+ja	ro-fdb4400a	RO	SG 水位 低下中。	pwr.mfw-pump-trip
+ja	ss-33635904	SS	了解。熱電対は点検に回す。	gtcc.exhaust-tc-low
+ja	ss-38b6fbce	SS	了解。給水の釣り合いを確認。	steam.bfp-trip-runback-fail
+ja	ss-73c552ff	SS	了解。出力安定を確認。	bwr.feed-heater-loss pwr.boron-dilution rbmk.mcp-trip
+ja	ss-c4b8de47	SS	了解。給水と出力の釣り合いを確認。	pwr.mfw-pump-trip
+en	ro-06c7bdfc	RO	Power rising, above 104 percent.	rbmk.mcp-trip
+en	ro-3973eab3	RO	Starting standby pump.	rbmk.mcp-trip
+en	ro-43c68c8f	RO	Exhaust temperature spread high.	gtcc.exhaust-tc-low
+en	ro-4bfdb7a3	RO	Reducing load.	gtcc.exhaust-tc-low steam.bfp-trip-runback-fail
+en	ro-4f04d022	RO	Drum level decreasing.	steam.bfp-trip-runback-fail
+en	ro-5b1fc60a	RO	One main circulation pump tripped. Loop flow decreasing.	rbmk.mcp-trip
+en	ro-606217ec	RO	Reducing turbine load.	pwr.mfw-pump-trip
+en	ro-6824c5a9	RO	Borating, understood.	pwr.boron-dilution
+en	ro-88891e43	RO	Power 102 percent. Average temperature rising.	pwr.boron-dilution
+en	ro-8b190057	RO	PORV open. Commanded closed.	pwr.porv-stuck-open
+en	ro-970e4148	RO	One main circulation pump tripped.	common.training-random
+en	ro-a07095ed	RO	Motor-driven feed pump auto-started.	steam.bfp-trip-runback-fail
+en	ro-a54b03ec	RO	Rods in, understood.	rbmk.mcp-trip
+en	ro-a71d8eca	RO	Unit 3 tripped.	common.training-random
+en	ro-a8f6ec69	RO	Moving rods.	bwr.feed-heater-loss
+en	ro-ab98aa67	RO	Adjusting recirculation flow.	bwr.feed-heater-loss
+en	ro-ae096e5c	RO	Main feed pump B tripped. Feed flow decreasing.	pwr.mfw-pump-trip
+en	ro-af879418	RO	AZ-5 actuated. All rods inserting.	rbmk.mcp-trip
+en	ro-b503bff9	RO	Make-up stop, understood.	pwr.boron-dilution
+en	ro-b827c314	RO	Feedwater temperature decreasing.	bwr.feed-heater-loss
+en	ro-f4d67ffd	RO	Feed pump A tripped.	steam.bfp-trip-runback-fail
+en	ro-f6b85683	RO	Power 103 percent.	bwr.feed-heater-loss
+en	ro-f972e482	RO	One coal mill tripped.	common.training-random
+en	ro-fdb4400a	RO	SG level decreasing.	pwr.mfw-pump-trip
+en	ss-33635904	SS	Understood. Thermocouple goes for inspection.	gtcc.exhaust-tc-low
+en	ss-38b6fbce	SS	Understood. Feed balance confirmed.	steam.bfp-trip-runback-fail
+en	ss-73c552ff	SS	Understood. Power stable.	bwr.feed-heater-loss pwr.boron-dilution rbmk.mcp-trip
+en	ss-c4b8de47	SS	Understood. Feed and power balanced.	pwr.mfw-pump-trip
+ru	ro-06c7bdfc	RO	Мощность растёт, выше 104 процентов.	rbmk.mcp-trip
+ru	ro-3973eab3	RO	Пуск резервного ГЦН.	rbmk.mcp-trip
+ru	ro-43c68c8f	RO	Большой разброс температуры выхлопа.	gtcc.exhaust-tc-low
+ru	ro-4bfdb7a3	RO	Снижаю нагрузку.	gtcc.exhaust-tc-low steam.bfp-trip-runback-fail
+ru	ro-4f04d022	RO	Уровень в барабане снижается.	steam.bfp-trip-runback-fail
+ru	ro-5b1fc60a	RO	Отключился ГЦН. Расход КМПЦ снижается.	rbmk.mcp-trip
+ru	ro-606217ec	RO	Снижаю нагрузку турбины.	pwr.mfw-pump-trip
+ru	ro-6824c5a9	RO	Борирование, понял.	pwr.boron-dilution
+ru	ro-88891e43	RO	Мощность 102 процента. Средняя температура растёт.	pwr.boron-dilution
+ru	ro-8b190057	RO	ИПУ КД открыт. Команда — закрыть.	pwr.porv-stuck-open
+ru	ro-970e4148	RO	Отключился ГЦН.	common.training-random
+ru	ro-a07095ed	RO	Резервный ПЭН включился автоматически.	steam.bfp-trip-runback-fail
+ru	ro-a54b03ec	RO	Стержни вниз, понял.	rbmk.mcp-trip
+ru	ro-a71d8eca	RO	Отключился агрегат 3.	common.training-random
+ru	ro-a8f6ec69	RO	Перемещаю стержни.	bwr.feed-heater-loss
+ru	ro-ab98aa67	RO	Регулирую расход рециркуляции.	bwr.feed-heater-loss
+ru	ro-ae096e5c	RO	Отключился ТПН Б. Расход питательной воды снижается.	pwr.mfw-pump-trip
+ru	ro-af879418	RO	АЗ-5. Все стержни вниз.	rbmk.mcp-trip
+ru	ro-b503bff9	RO	Подпитка остановлена, понял.	pwr.boron-dilution
+ru	ro-b827c314	RO	Температура питательной воды снижается.	bwr.feed-heater-loss
+ru	ro-f4d67ffd	RO	Отключился ПЭН А.	steam.bfp-trip-runback-fail
+ru	ro-f6b85683	RO	Мощность 103 процента.	bwr.feed-heater-loss
+ru	ro-f972e482	RO	Отключилась мельница.	common.training-random
+ru	ro-fdb4400a	RO	Уровень в ПГ снижается.	pwr.mfw-pump-trip
+ru	ss-33635904	SS	Принято. Термопару — на проверку.	gtcc.exhaust-tc-low
+ru	ss-38b6fbce	SS	Принято. Баланс питания восстановлен.	steam.bfp-trip-runback-fail
+ru	ss-73c552ff	SS	Принято. Мощность стабильна.	bwr.feed-heater-loss pwr.boron-dilution rbmk.mcp-trip
+ru	ss-c4b8de47	SS	Принято. Питание и мощность сбалансированы.	pwr.mfw-pump-trip

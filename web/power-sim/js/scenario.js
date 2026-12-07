@@ -18,6 +18,14 @@
   var SCHEMA = 'pps-scenario/1';
   function num(v) { return typeof v === 'number' && isFinite(v) ? v : (v === true ? 1 : (v === false ? 0 : NaN)); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  // 声のファイルの名前。voice を書かなければ、役と日本語の文から決める(同じ文はどのシナリオでも同じファイル)
+  function voiceId(say) {
+    if (!say) return null;
+    if (say.voice) return say.voice;
+    var t = (say.text && (say.text.ja || say.text.en)) || '', h = 0x811c9dc5;
+    for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return (say.role || 'RO').toLowerCase() + '-' + ('0000000' + h.toString(16)).slice(-8);
+  }
   function mulberry32(seed) {
     var a = seed >>> 0;
     return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -214,7 +222,8 @@
     if (this.status !== 'running') return;
     this.actions.push({ t: this.t, kind: kind });
     var rb = (this.def.readback || []).filter(function (r) { return kind.indexOf(r.on) === 0; })[0];
-    if (rb) this._emit({ type: 'say', role: rb.role || 'RO', text: rb.text, voice: rb.voice || null, readback: true });
+    // 同じ復唱は続けて言わない(ボタンを何度か押して少しずつ動かす操作のため)
+    if (rb) { var lr = (this._rbT || (this._rbT = {})); if (lr[rb.on] == null || this.t - lr[rb.on] >= (rb.quietSec || 20)) { lr[rb.on] = this.t; this._emit({ type: 'say', role: rb.role || 'RO', text: rb.text, voice: voiceId({ role: rb.role || 'RO', text: rb.text, voice: rb.voice }), readback: true }); } }
   };
 
   Run.prototype._val = function (name) { var v = this.sig[name]; return v === undefined ? NaN : num(v); };
@@ -266,7 +275,7 @@
         if (a.demand.rampMWmin && isFinite(cur)) self.demandRamp = { from: cur, to: a.demand.mw, rate: a.demand.rampMWmin / 60, t0: self.t };
         else ad.demand(sim, a.demand.mw);
       }
-      if (a.say) self._emit({ type: 'say', role: a.say.role || 'SS', text: a.say.text, voice: a.say.voice || null, expect: a.say.expect || null });
+      if (a.say) self._emit({ type: 'say', role: a.say.role || 'SS', text: a.say.text, voice: voiceId({ role: a.say.role || 'SS', text: a.say.text, voice: a.say.voice }), expect: a.say.expect || null });
       if (a.annunciate) self._emit({ type: 'annunciate', id: a.annunciate, on: a.on !== false });
       if (a.mark) { self.marks[a.mark] = self.t; self._emit({ type: 'phase', id: a.mark }); }
       if (a.end) self._end(a.end, a.reason || null);
@@ -315,7 +324,7 @@
         self.limitOn[L.id] = true;
         self._emit({ type: 'limit', id: L.id, severity: L.severity || 'fail', text: L.text });
         if (L.alarm) self._emit({ type: 'annunciate', id: L.alarm, on: true });
-        if (L.say) self._emit({ type: 'say', role: L.say.role || 'RO', text: L.say.text, voice: L.say.voice || null });
+        if (L.say) self._emit({ type: 'say', role: L.say.role || 'RO', text: L.say.text, voice: voiceId({ role: L.say.role || 'RO', text: L.say.text, voice: L.say.voice }) });
         if ((L.severity || 'fail') === 'fail') self._end('fail', { limit: L.id, text: L.text });
       } else if (!on && self.limitOn[L.id] && (L.severity || 'fail') !== 'fail') self.limitOn[L.id] = false;
     });
@@ -323,7 +332,7 @@
     // 目標(必要な物が全部そろえば成功)
     var objs = d.objectives || [], need = 0, done = 0;
     objs.forEach(function (o) {
-      if (!self.objDone[o.id] && self.eval(o.when, dt)) { self.objDone[o.id] = self.t; self._emit({ type: 'objective', id: o.id, text: o.text }); if (o.say) self._emit({ type: 'say', role: o.say.role || 'SS', text: o.say.text, voice: o.say.voice || null }); }
+      if (!self.objDone[o.id] && self.eval(o.when, dt)) { self.objDone[o.id] = self.t; self._emit({ type: 'objective', id: o.id, text: o.text }); if (o.say) self._emit({ type: 'say', role: o.say.role || 'SS', text: o.say.text, voice: voiceId({ role: o.say.role || 'SS', text: o.say.text, voice: o.say.voice }) }); }
       if (o.required !== false) { need++; if (self.objDone[o.id] != null) done++; }
     });
     if (need && done === need && !(d.end && d.end.manual)) this._end('success', null);
@@ -353,7 +362,7 @@
     return this.status;
   };
 
-  var api = { SCHEMA: SCHEMA, ADAPTERS: ADAPTERS, create: function (def, opts) { return new Run(def, opts || {}); } };
+  var api = { SCHEMA: SCHEMA, ADAPTERS: ADAPTERS, voiceId: voiceId, create: function (def, opts) { return new Run(def, opts || {}); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.PPSScenario = api;
 })(typeof window !== 'undefined' ? window : globalThis);
