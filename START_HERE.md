@@ -50,6 +50,7 @@
 | 絵(アイコン・スタンプ・駒・札) | `js/art.js`(メニューのアイコンは画像 `assets/game-icons/`。絵を変えたら `node tools/build_game_icons.cjs`)。フェルトの地模様・マンカラの木枠は画像 `assets/tex/`(`node tools/build_textures.cjs`)、麻雀の牌は `assets/mj/`(`node tools/build_mahjong_tiles.cjs`) |
 | 効果音 / BGM / ゲームパッド | `js/sfx.js` / `js/bgm.js` / `js/gamepad.js` |
 | オフラインの保存(ファイルを足した時) | `sw.js` の `FILES` とキャッシュ名 |
+| 新しい画面・見た目を作る時の考え方(参考) | `docs/UI_DESIGN_GUIDE_frontend-design.md`(リポジトリの決まりが優先) |
 
 **ゲームと、描き方のファイル**
 | ファイル(`js/`) | ゲーム |
