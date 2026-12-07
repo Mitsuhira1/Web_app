@@ -55,6 +55,19 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-07 / Antigravity / 発電所シミュレータ(`web/power-sim/`)全6号機・完全図解PDF運転技術規程(旧ソ連アーカイブ様式・各12頁)作成＆アプリ内結線
+- **採用様式（案2・旧ソ連アーカイブ様式）による全6号機 PDF 規程整備**: ユーザーの採用指示を受け、1号機 RBMK-1000 を含む全6号機について、クリーム紙(`#f4efe2`)＋二重図面枠＋明朝/セリフ体＋朱色アクセント(`#9b221a`)＋承認欄/赤スタンプ＋実画面2倍解像度のセピア調アーカイブ盤面・系統図(引出線ピン配置)＋独自ベクター断面図/P&ID＋各号機実エンジン(`engine-*.js`)で直接数値計算した過渡応答/特性波形グラフを備えた各12頁・計72頁の完全版 PDF を作成し、`web/power-sim/docs/` へ保存(すべて1ファイル1ドット規則準拠):
+  - `docs/manual-rbmk.pdf` (`ТР-РБМК-1000-01`・2,468.9 KB)
+  - `docs/manual-pwr.pdf` (`TR-NUC02-PWR`・2,179.5 KB)
+  - `docs/manual-bwr.pdf` (`TR-NUC03-BWR`・2,050.7 KB)
+  - `docs/manual-steam.pdf` (`TR-THM01-STM`・2,046.1 KB)
+  - `docs/manual-gtcc.pdf` (`TR-THM02-GTCC`・1,986.6 KB)
+  - `docs/manual-hydro.pdf` (`TR-HYD01-PSH`・2,128.1 KB)
+- **アプリ内マニュアル＆ドキュメント結線**:
+  - `js/manuals.js`・`css/manual.css`: `BASE_PREFIX` によるルート／サブディレクトリ(`{pwr,bwr,steam,gtcc,hydro}/`)両対応の相対パス解決と、`LIST` 全6号機への `pdf` 定義、日英対応のアーカイブ調 `PDF 運転技術規程 PDF（全12頁・図解版）` リンクボタン(`.man-pdf`・`target="_blank" rel="noopener"`・モーダル Tab フォーカストラップ対応)を追加。
+  - `docs/MANUAL.md`・`web/power-sim/README.md`: 全6号機 PDF へのリンク表・ディレクトリ構成・説明を追記。
+- **検証**: 全 JS 構文検査・1ファイル1ドット規則・全6 PDF の `%PDF-` ヘッダおよび厳密 12 頁検証(72/72 頁オーバーフロー 0・目視確認済み)。Playwright でメニュー「運転マニュアル」タブ(日英切替・390×844 モバイル横はみ出し 0px)および全6プラント `#simbar` モーダルから全6 PDF への HTTP 200 取得・キーボード Tab フォーカス・Escape 閉鎖・コンソール/CSP エラー 0 を確認し、画面スクリーンショットを目視確認。
+
 ### 2026-12-07 / Claude / 発電所シミュレータ: 7 セグの表示窓に鋼板のベゼル(案 1)
 - ユーザーが案 1(鋼板を曲げた枠・つや消しの濃い灰・四隅のねじ)を採用。「枠と数字がかぶっているので気をつけて」。
 - 共通の `css/bezel.css` と `js/bezel.js` を全号機(rbmk.html と 2〜6号機)で読み込む。対象は `.win/.dwin/.hwin/.dig/#hdr .hval/#clock/.kpi .k .kv`(`bezel.js` が `.bz` を付ける)。
