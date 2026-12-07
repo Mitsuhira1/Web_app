@@ -60,6 +60,12 @@ web/power-sim/
     REFERENCES.md         各プラント盤面の参考資料メモ
   docs/
     MANUAL.md             全6機（1号機〜6号機）号機別運転マニュアル（Markdown リファレンス版）
+    manual-rbmk.pdf       1号機 RBMK-1000 運転技術規程 PDF（全12頁・図解/実波形/アーカイブ規程様式）
+    manual-pwr.pdf        2号機 PWR 4ループ 運転技術規程 PDF（全12頁・断面図/P&ID/実波形付）
+    manual-bwr.pdf        3号機 BWR-5/6 運転技術規程 PDF（全12頁・断面図/P&ID/実波形付）
+    manual-steam.pdf      4号機 汽力火力 600MW 運転技術規程 PDF（全12頁・断面図/P&ID/実波形付）
+    manual-gtcc.pdf       5号機 GTCC M701JAC 運転技術規程 PDF（全12頁・断面図/P&ID/実波形付）
+    manual-hydro.pdf      6号機 揚水式水力 1932MW 運転技術規程 PDF（全12頁・断面図/P&ID/実波形付）
     DESIGN-multiplayer.md マルチプレイ設計書
     DESIGN-trouble.md     トラブル対応システム設計書
   database-rules.json     Firebase Realtime Database 本番用セキュリティルール
@@ -75,7 +81,7 @@ web/power-sim/
 ## 収録している機能
 
 - 全6機（1号機 RBMK-1000 / 2号機 PWR 4ループ / 3号機 BWR-5/6 / 4号機 汽力火力 600MW / 5号機 GTCC M701JAC / 6号機 揚水式水力 1932MW）の切替・起動（言語設定 `pps-lang`・模擬速度を維持して遷移）
-- 号機別運転マニュアル（メニューの「運転マニュアル」タブ、全号機 `#simbar` の「マニュアル」ボタン、および `docs/MANUAL.md`。日英対応・7号機以降の追加を想定した配列構成）
+- 号機別運転マニュアル（メニューの「運転マニュアル」タブ、全号機 `#simbar` の「マニュアル」ボタン、各号機 12 頁完全図解 PDF `docs/manual-*.pdf`、および `docs/MANUAL.md`。日英対応・7号機以降の追加を想定した配列構成）
 - 系統図タブ（全プラント共通。値はライブ更新、RBMK は機器クリックでフェースプレート操作）
 - 表示言語の日本語／English 切替（設定から。localStorage `pps-lang` で全プラント共通保存）
 - 初期条件切替（全 6 プラントで完全冷態停止／待機からの立ち上げ起動を含む全 IC に対応）

@@ -8,12 +8,18 @@
 (function () {
   'use strict';
 
+  var BASE_PREFIX = (function () {
+    var s = document.currentScript ? (document.currentScript.getAttribute('src') || '') : '';
+    return s.indexOf('../') === 0 ? '../' : '';
+  })();
+
   var LIST = [
     {
       unitNo: 1,
       id: 'rbmk',
       code: 'NUC-01',
       url: 'rbmk.html',
+      pdf: 'docs/manual-rbmk.pdf',
       catJa: '原子力発電',
       catEn: 'NUCLEAR',
       shortJa: 'RBMK-1000',
@@ -64,7 +70,7 @@
           ['原子炉出力高（警報 / 自動AZ）', '> 110% / > 125%', '自動AZ-5 が作動し全制御棒挿入'],
           ['燃料温度高（警報 / 自動AZ / 損傷）', '> 1,050 ℃ / > 1,150 ℃ / > 1,200 ℃', '1,200 ℃超または熱出力 260%超で炉心損傷'],
           ['気水分離器圧力高（警報 / 自動AZ）', '> 7.5 MPa / > 7.9 MPa', '逃し弁作動後に自動AZ-5'],
-          ['気水分離器水位低（警報）', '見かけ水位 < -550 mm', '給水流量と蒸気流量のバランスを確認'],
+          ['気水分離器水位低（警報）', '見かけ水位 < -55 mm (-5.5 cm)', '給水流量と蒸気流量のバランスを確認'],
           ['再循環流量低（警報）', '流量 < 45%（熱出力 > 25%時）', 'MCP の運転台数を確保'],
           ['キセノン蓄積高（警報）', 'Xe > 1.6', '急激な制御棒引抜は出力暴走の危険'],
           ['タービン トリップ', '振動 > 7.1 mm/s・伸び差 > 3 mm・軸受 > 110 ℃・真空 < 60 kPa（500 rpm 以上）・3300 rpm 超・潤滑油/制御油 停止', 'タービンと発電機が止まる。原因を直してから「TG 復帰」'],
@@ -128,7 +134,7 @@
           ['POWER HI (Alarm / Auto AZ)', '> 110% / > 125%', 'Auto AZ-5 inserts all rods'],
           ['FUEL TEMP HI (Alarm / Auto AZ / Damage)', '> 1,050 °C / > 1,150 °C / > 1,200 °C', 'Core damage above 1,200 °C or 260% thermal power'],
           ['PRESS HI (Alarm / Auto AZ)', '> 7.5 MPa / > 7.9 MPa', 'Auto AZ-5 after pressure relief'],
-          ['LEVEL LO (Alarm)', 'Indicated < -550 mm', 'Check feedwater vs steam flow balance'],
+          ['LEVEL LO (Alarm)', 'Indicated < -55 mm (-5.5 cm)', 'Check feedwater vs steam flow balance'],
           ['FLOW LO (Alarm)', '< 45% (at > 25% power)', 'Ensure sufficient MCPs running'],
           ['XE BUILDUP (Alarm)', 'Xe > 1.6', 'Avoid abrupt rod withdrawal'],
           ['Turbine Trip', 'Vibration > 7.1 mm/s, diff. expansion > 3 mm, bearing > 110 °C, vacuum < 60 kPa (above 500 rpm), > 3300 rpm, lube/control oil off', 'Turbine and generator stop. Fix the cause, then TG RESET'],
@@ -154,6 +160,7 @@
       id: 'pwr',
       code: 'NUC-02',
       url: 'pwr/',
+      pdf: 'docs/manual-pwr.pdf',
       catJa: '原子力発電',
       catEn: 'NUCLEAR',
       shortJa: 'PWR 412型',
@@ -262,6 +269,7 @@
       id: 'bwr',
       code: 'NUC-03',
       url: 'bwr/',
+      pdf: 'docs/manual-bwr.pdf',
       catJa: '原子力発電',
       catEn: 'NUCLEAR',
       shortJa: 'BWR-5',
@@ -368,6 +376,7 @@
       id: 'steam',
       code: 'THM-01',
       url: 'steam/',
+      pdf: 'docs/manual-steam.pdf',
       catJa: '火力発電',
       catEn: 'THERMAL',
       shortJa: 'N600-16.7/538/538',
@@ -474,6 +483,7 @@
       id: 'gtcc',
       code: 'THM-02',
       url: 'gtcc/',
+      pdf: 'docs/manual-gtcc.pdf',
       catJa: '火力発電',
       catEn: 'THERMAL',
       shortJa: 'GTCC M701JAC',
@@ -578,6 +588,7 @@
       id: 'hydro',
       code: 'HYD-01',
       url: 'hydro/',
+      pdf: 'docs/manual-hydro.pdf',
       catJa: '水力・揚水発電',
       catEn: 'HYDRO / PUMPED',
       shortJa: '奥多々良木型 1932MW',
@@ -715,6 +726,8 @@
       thItem: '項目', thSpec: '仕様', thIc: 'IC', thCond: '運転状態', thDetail: '内容',
       thCtrl: '操作項目', thDesc: '役割・操作方法',
       thAlarm: '警報 / 保護', thThresh: '作動基準', thAction: '挙動・対処',
+      btnPdf: '運転技術規程 PDF（全12頁・図解版）',
+      pdfTitle: '図版・断面図・実波形入りの完全版 PDF（全12頁）を新しいタブで開く',
       btnLaunch: 'この号機を起動',
       btnClose: 'マニュアルを閉じる',
       modalHint: '号機切替（全' + LIST.length + '機）'
@@ -733,6 +746,8 @@
       thItem: 'Parameter', thSpec: 'Specification', thIc: 'IC', thCond: 'State', thDetail: 'Description',
       thCtrl: 'Control', thDesc: 'Function & Usage',
       thAlarm: 'Alarm / Protection', thThresh: 'Threshold', thAction: 'Action / Response',
+      btnPdf: 'FULL PDF MANUAL (12p Illustrated)',
+      pdfTitle: 'Open full 12-page illustrated PDF technical regulation in a new tab',
       btnLaunch: 'LAUNCH THIS UNIT',
       btnClose: 'Close manual',
       modalHint: 'Select Unit (' + LIST.length + ' Units)'
@@ -776,8 +791,14 @@
     var sub = l === 'en' ? u.subEn : u.subJa;
     var cat = l === 'en' ? u.catEn : u.catJa;
 
+    var pdfBtn = u.pdf
+      ? '<a class="man-pdf" href="' + esc(BASE_PREFIX + u.pdf) + '" target="_blank" rel="noopener" title="' + esc(t.pdfTitle) + '">' + esc(t.btnPdf) + '</a>'
+      : '';
     var launchBtn = opts.showLaunch
       ? '<button type="button" class="man-launch" data-man-launch="' + esc(u.id) + '">' + esc(t.btnLaunch) + '</button>'
+      : '';
+    var actions = (pdfBtn || launchBtn)
+      ? '<div class="man-actions">' + pdfBtn + launchBtn + '</div>'
       : '';
 
     return '' +
@@ -792,7 +813,7 @@
             '<h2 class="man-title">' + esc(title) + '</h2>' +
             '<p class="man-sub">' + esc(sub) + '</p>' +
           '</div>' +
-          launchBtn +
+          actions +
         '</header>' +
 
         '<section class="man-sec">' +
@@ -894,7 +915,7 @@
       }
       if (ev.key === 'Tab') {
         var dlg = modalEl.querySelector('.man-dialog');
-        var f = dlg.querySelectorAll('button:not(:disabled),[tabindex]:not([tabindex="-1"])');
+        var f = dlg.querySelectorAll('a[href],button:not(:disabled),[tabindex]:not([tabindex="-1"])');
         if (!f.length) return;
         var first = f[0], last = f[f.length - 1];
         if (ev.shiftKey) {
