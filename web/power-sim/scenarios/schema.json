@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pps-scenario/1",
+  "title": "発電所シミュレータのシナリオ(全 6 号機共通)。進め方は js/scenario.js、設計は docs/DESIGN-scenarios.md",
+  "type": "object",
+  "required": ["schema", "id", "plants", "title", "initial"],
+  "properties": {
+    "schema": { "const": "pps-scenario/1" },
+    "id": { "type": "string", "pattern": "^(common|rbmk|pwr|bwr|steam|gtcc|hydro)\\.[a-z0-9-]+$" },
+    "status": { "enum": ["ready", "ready-rbmk", "draft", "planned"], "description": "planned = 必要な物理・故障がまだ無い(requires で分かる)" },
+    "plants": { "type": "array", "items": { "enum": ["rbmk", "pwr", "bwr", "steam", "gtcc", "hydro"] }, "minItems": 1 },
+    "category": { "enum": ["training", "startup", "load", "transient", "accident", "grid", "surveillance", "environment", "disaster"] },
+    "priority": { "enum": ["P1", "P2", "P3"] },
+    "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "title": { "$ref": "#/$defs/text" },
+    "brief": { "$ref": "#/$defs/text" },
+    "debrief": { "$ref": "#/$defs/text" },
+    "requires": { "type": "array", "items": { "type": "string", "pattern": "^(fault:|signal:|env:|demand$|model:)" } },
+    "initial": {
+      "type": "object", "required": ["ic"],
+      "properties": {
+        "ic": { "type": "string", "description": "各エンジンの INITIAL_CONDITIONS の名前" },
+        "env": { "type": "object", "additionalProperties": { "type": "number" } },
+        "overrides": { "type": "object", "description": "初期条件からの差(例: 燃焼度・キセノン・ポンプの台数)" }
+      }
+    },
+    "seed": { "type": "integer" },
+    "maxSimSec": { "type": "number", "description": "これを過ぎたら timeout(失敗ではない)。時間切れを失敗にしたい時は物理の限界(limits)で書く" },
+    "end": { "type": "object", "properties": { "manual": { "type": "boolean" } } },
+    "timeline": { "type": "array", "items": { "$ref": "#/$defs/step" } },
+    "limits": { "type": "array", "items": {
+      "type": "object", "required": ["id", "when", "text"],
+      "properties": { "id": { "type": "string" }, "severity": { "enum": ["fail", "warn"] }, "when": { "$ref": "#/$defs/cond" },
+        "text": { "$ref": "#/$defs/text" }, "alarm": { "type": "string" }, "say": { "$ref": "#/$defs/say" } } } },
+    "objectives": { "type": "array", "items": {
+      "type": "object", "required": ["id", "when"],
+      "properties": { "id": { "type": "string" }, "required": { "type": "boolean" }, "when": { "$ref": "#/$defs/cond" },
+        "text": { "$ref": "#/$defs/text" }, "say": { "$ref": "#/$defs/say" } } } },
+    "readback": { "type": "array", "items": {
+      "type": "object", "required": ["on", "text"],
+      "properties": { "on": { "type": "string", "description": "運転員の操作の名前(前方一致) 例 act:rod-in / pump:on" }, "role": { "$ref": "#/$defs/role" }, "text": { "$ref": "#/$defs/text" } } } },
+    "random": { "type": "object", "required": ["everySec", "pool"],
+      "properties": { "everySec": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "stableWhen": { "$ref": "#/$defs/cond" },
+        "pool": { "type": "array", "items": { "type": "object", "required": ["do"],
+          "properties": { "weight": { "type": "number" }, "plants": { "type": "array" }, "do": { "type": "array", "items": { "$ref": "#/$defs/action" } } } } } } }
+  },
+  "$defs": {
+    "text": { "type": "object", "required": ["ja"], "properties": { "ja": { "type": "string" }, "en": { "type": "string" }, "ru": { "type": "string" } } },
+    "role": { "enum": ["SS", "RO", "TO", "EO", "FIELD", "DISPATCH"], "description": "SS 当直長 / RO 原子炉・ボイラ / TO タービン / EO 電気 / FIELD 現場 / DISPATCH 給電指令" },
+    "say": { "type": "object", "required": ["text"], "properties": { "role": { "$ref": "#/$defs/role" }, "text": { "$ref": "#/$defs/text" },
+      "expect": { "type": "object", "description": "報告への応答を待つ(例 { action:'act:ack', within:30 })" } } },
+    "step": { "type": "object", "required": ["do"],
+      "properties": { "id": { "type": "string" }, "at": { "type": "number" }, "when": { "$ref": "#/$defs/cond" },
+        "once": { "type": "boolean" }, "repeat": { "type": "number" }, "do": { "type": "array", "items": { "$ref": "#/$defs/action" } } } },
+    "action": { "type": "object",
+      "properties": {
+        "fault": { "type": "object", "required": ["type"], "description": "故障(エンジンの injectFault へ)。pick で候補から乱数で選ぶ" },
+        "as": { "type": "string" }, "rampTo": { "type": "number" }, "rampSec": { "type": "number" }, "hidden": { "type": "boolean" },
+        "clear": { "type": "string" },
+        "env": { "type": "object", "additionalProperties": { "type": "number" }, "description": "seawaterC / ambientC / gridKV / gridHz など" },
+        "demand": { "type": "object", "required": ["mw"], "properties": { "mw": { "type": "number" }, "rampMWmin": { "type": "number" } } },
+        "say": { "$ref": "#/$defs/say" },
+        "annunciate": { "type": "string" }, "on": { "type": "boolean" },
+        "mark": { "type": "string" },
+        "end": { "enum": ["success", "fail"] }, "reason": { "$ref": "#/$defs/text" }
+      } },
+    "cond": { "type": "object", "description": "all/any/not, sig+op+value(+for), rate, dev, t, since, mark, action",
+      "properties": {
+        "all": { "type": "array", "items": { "$ref": "#/$defs/cond" } }, "any": { "type": "array", "items": { "$ref": "#/$defs/cond" } }, "not": { "$ref": "#/$defs/cond" },
+        "sig": { "type": "string" }, "rate": { "type": "string" }, "dev": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 },
+        "op": { "enum": ["<", "<=", ">", ">=", "==", "!="] }, "value": {}, "for": { "type": "number" }, "window": { "type": "number" },
+        "t": { "enum": ["<", "<=", ">", ">="] }, "since": { "type": "string" }, "mark": { "type": "string" },
+        "action": { "type": "string" }, "within": { "type": "number" }, "count": { "type": "integer" } } }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "pwr.porv-stuck-open",
+  "status": "planned",
+  "plants": ["pwr"],
+  "category": "accident",
+  "priority": "P2",
+  "difficulty": 5,
+  "title": { "ja": "加圧器逃がし弁の開固着(TMI 型の小破断 LOCA)", "en": "PORV stuck open (TMI-type small break LOCA)", "ru": "Заклинивание ИПУ КД в открытом положении" },
+  "brief": { "ja": "加圧器の水位は上がっているのに、炉心の水は減っている。水位計の罠を見抜き、元弁を閉めて ECCS を止めずに立て直す。", "en": "Pressurizer level rises while the core is losing water. Close the block valve and keep ECCS running.", "ru": "Уровень в КД растёт, а теплоноситель теряется." },
+  "requires": ["fault:valve.porvStuck", "signal:rcs.subcoolK", "signal:rv.levelPct", "signal:prz.levelPct", "signal:prt.pressMPa"],
+  "initial": { "ic": "rated" },
+  "maxSimSec": 7200,
+  "timeline": [
+    { "id": "fw-loss", "at": 20, "do": [ { "fault": { "type": "feed.capacity", "value": 0 } }, { "mark": "lofw" } ] },
+    { "id": "porv", "when": { "sig": "rcs.pressureMPa", "op": ">", "value": 15.9 }, "do": [
+      { "fault": { "type": "valve.porvStuck", "value": 1 }, "as": "porv" },
+      { "say": { "role": "RO", "text": { "ja": "加圧器逃がし弁 開。指令は閉です。", "en": "PORV open. Commanded closed.", "ru": "ИПУ КД открыт. Команда — закрыть." } } }
+    ] }
+  ],
+  "limits": [
+    { "id": "core-uncovery", "severity": "fail", "when": { "sig": "rv.levelPct", "op": "<", "value": 40, "for": 30 },
+      "text": { "ja": "炉心が露出した(燃料被覆管の温度が上がる)", "en": "Core uncovered", "ru": "Оголение активной зоны" } },
+    { "id": "saturation", "severity": "warn", "alarm": "SUBCOOL_LO", "when": { "sig": "rcs.subcoolK", "op": "<", "value": 5 },
+      "text": { "ja": "サブクール度 5 K 未満(1 次系が沸騰に近い)", "en": "Subcooling below 5 K", "ru": "Недогрев ниже 5 K" } }
+  ],
+  "objectives": [
+    { "id": "block", "when": { "action": "act:porv-block-close" }, "text": { "ja": "元弁を閉めた", "en": "Block valve closed", "ru": "Отсечной клапан закрыт" } },
+    { "id": "recover", "when": { "all": [ { "sig": "rcs.subcoolK", "op": ">", "value": 20, "for": 600 }, { "sig": "rv.levelPct", "op": ">", "value": 90 } ] },
+      "text": { "ja": "サブクール度 20 K 以上・原子炉容器 満水で 10 分", "en": "Subcooling over 20 K and vessel full for 10 min", "ru": "Недогрев более 20 K 10 мин" } }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "common.training-random",
+  "status": "ready-rbmk",
+  "plants": ["rbmk", "pwr", "bwr", "steam", "gtcc", "hydro"],
+  "category": "training",
+  "priority": "P1",
+  "difficulty": 3,
+  "title": { "ja": "異常時対応訓練(ランダム故障)", "en": "Abnormal operation drill (random faults)", "ru": "Тренировка: случайные отказы" },
+  "brief": { "ja": "定格運転を続けながら、一定の間隔で起きる計器異常・弁の固着・ポンプの不調を、多重化された計器の食い違いから見抜いて対処する。故障の中身は終わるまで盤に出ない。", "en": "Keep rated operation while faults appear at intervals; find them from disagreement between redundant instruments.", "ru": "Поддерживать номинальный режим и находить отказы по расхождению каналов." },
+  "initial": { "ic": "rated" },
+  "maxSimSec": 7200,
+  "end": { "manual": true },
+  "random": {
+    "everySec": [300, 900],
+    "stableWhen": { "all": [ { "sig": "core.scram", "op": "!=", "value": 1 }, { "sig": "core.damaged", "op": "!=", "value": 1 } ] },
+    "pool": [
+      { "weight": 3, "plants": ["rbmk"], "do": [ { "fault": { "type": "sensor", "channel": "pressure", "mode": "drift", "value": 0.0006 } } ] },
+      { "weight": 3, "plants": ["rbmk"], "do": [ { "fault": { "type": "sensor", "pick": { "key": "channel", "from": ["level", "flow", "power"] }, "mode": "bias", "value": 0.08 } } ] },
+      { "weight": 2, "plants": ["rbmk"], "do": [ { "fault": { "type": "valve.feedStuck", "value": 0.62 } } ] },
+      { "weight": 2, "plants": ["rbmk"], "do": [ { "fault": { "type": "pump.degrade", "value": 0.02 }, "rampTo": 0.22, "rampSec": 600 } ] },
+      { "weight": 1, "plants": ["rbmk"], "do": [ { "fault": { "type": "pump.trip", "value": 1 } }, { "say": { "role": "RO", "text": { "ja": "主循環ポンプ 1 台トリップ。", "en": "One main circulation pump tripped.", "ru": "Отключился ГЦН." } } } ] }
+    ]
+  },
+  "limits": [
+    { "id": "unneeded-scram", "severity": "warn", "when": { "sig": "core.scram", "op": "==", "value": 1 },
+      "text": { "ja": "スクラム(必要だったかは振り返りで確かめる)", "en": "Scram (review whether it was needed)", "ru": "АЗ (проверить необходимость при разборе)" } },
+    { "id": "damage", "severity": "fail", "when": { "sig": "core.damaged", "op": "==", "value": 1 }, "text": { "ja": "炉心損傷", "en": "Core damage", "ru": "Повреждение активной зоны" } }
+  ],
+  "debrief": { "ja": "入った故障と時刻、最初に気づいた操作までの時間を、教官用の記録(fault の出来事)と照らして振り返る。", "en": "Compare injected faults with your first response.", "ru": "Сравнить отказы с первыми действиями." }
+}

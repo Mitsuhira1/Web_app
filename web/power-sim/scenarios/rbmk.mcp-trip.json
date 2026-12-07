@@ -1,0 +1,53 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "rbmk.mcp-trip",
+  "status": "ready",
+  "plants": ["rbmk"],
+  "category": "transient",
+  "priority": "P1",
+  "difficulty": 2,
+  "title": { "ja": "主循環ポンプ 1 台トリップ(正のボイド係数)", "en": "One MCP trip (positive void coefficient)", "ru": "Отключение одного ГЦН (положительный паровой коэффициент)" },
+  "brief": {
+    "ja": "定格運転中。運転中の主循環ポンプが 1 台止まると、流量が減ってボイドが増え、RBMK では出力が上がる。予備ポンプを起動するか、流量に見合う出力まで下げる。",
+    "en": "Rated operation. Losing one running MCP lowers flow and raises void; in an RBMK that adds reactivity. Start a standby pump or reduce power to match the flow.",
+    "ru": "Работа на номинальной мощности. Отключение ГЦН снижает расход и увеличивает паросодержание; мощность РБМК растёт."
+  },
+  "requires": ["fault:pump.trip", "signal:core.power", "signal:rcs.flowFrac"],
+  "initial": { "ic": "rated" },
+  "maxSimSec": 1800,
+  "timeline": [
+    { "id": "trip", "at": 30, "do": [
+      { "fault": { "type": "pump.trip", "value": 1 }, "as": "mcp" },
+      { "mark": "tripped" },
+      { "annunciate": "FLOW_LOW" },
+      { "say": { "role": "RO", "text": { "ja": "主循環ポンプ 1 台トリップ。循環流量 低下中。", "en": "One main circulation pump tripped. Loop flow decreasing.", "ru": "Отключился ГЦН. Расход КМПЦ снижается." } } }
+    ] },
+    { "id": "report-power", "when": { "all": [ { "mark": "tripped" }, { "sig": "core.power", "op": ">", "value": 1.04, "for": 3 } ] }, "do": [
+      { "say": { "role": "RO", "text": { "ja": "出力 上昇中、104% を超えました。", "en": "Power rising, above 104 percent.", "ru": "Мощность растёт, выше 104 процентов." } } }
+    ] }
+  ],
+  "limits": [
+    { "id": "overpower", "severity": "fail", "alarm": "POWER_HIGH",
+      "when": { "sig": "core.power", "op": ">", "value": 1.10, "for": 10 },
+      "text": { "ja": "出力 110% を 10 秒超えた(燃料の熱的制限を超える)", "en": "Power above 110% for 10 s (fuel thermal limit exceeded)", "ru": "Мощность выше 110% в течение 10 с" } },
+    { "id": "short-period", "severity": "fail",
+      "when": { "all": [ { "sig": "core.periodS", "op": ">", "value": 0 }, { "sig": "core.periodS", "op": "<", "value": 20 } ] },
+      "text": { "ja": "炉周期 20 秒未満(出力が急に上がっている)", "en": "Reactor period under 20 s", "ru": "Период реактора менее 20 с" } },
+    { "id": "damage", "severity": "fail", "when": { "sig": "core.damaged", "op": "==", "value": 1 },
+      "text": { "ja": "炉心損傷", "en": "Core damage", "ru": "Повреждение активной зоны" } }
+  ],
+  "objectives": [
+    { "id": "stable", "required": true,
+      "when": { "all": [ { "mark": "tripped" }, { "since": "tripped", "op": ">", "value": 120 },
+                         { "sig": "core.power", "op": "<=", "value": 1.02, "for": 120 },
+                         { "sig": "core.scram", "op": "==", "value": 0 } ] },
+      "text": { "ja": "スクラムせずに出力 102% 以下で 2 分安定", "en": "Stable at or below 102% for 2 min without scram", "ru": "Стабильно не выше 102% 2 мин без АЗ" },
+      "say": { "role": "SS", "text": { "ja": "了解。出力安定を確認。", "en": "Understood. Power stable.", "ru": "Принято. Мощность стабильна." } } }
+  ],
+  "readback": [
+    { "on": "act:rod-in", "role": "RO", "text": { "ja": "制御棒 挿入、了解。", "en": "Rods in, understood.", "ru": "Стержни вниз, понял." } },
+    { "on": "act:az5", "role": "RO", "text": { "ja": "AZ-5 作動。全制御棒 挿入。", "en": "AZ-5 actuated. All rods inserting.", "ru": "АЗ-5. Все стержни вниз." } },
+    { "on": "pump:on", "role": "RO", "text": { "ja": "予備ポンプ 起動、了解。", "en": "Starting standby pump.", "ru": "Пуск резервного ГЦН." } }
+  ],
+  "debrief": { "ja": "RBMK はボイド係数が正のため、流量が減ると出力が上がる。予備ポンプを起動するか、棒を入れて出力を下げるのが正しい対処。", "en": "With a positive void coefficient, lower flow raises power. Start the standby pump or insert rods.", "ru": "При положительном паровом коэффициенте снижение расхода повышает мощность." }
+}
