@@ -1,0 +1,35 @@
+/* 1号機 AZ-5 のカバー(2026-12-07 ユーザーの指示「もはやボタンでカバーじゃない」「開く時もアニメーション」)。
+ * 赤い透明なカバーが AZ-5 のボタンの上にかぶさり、上のちょうつがいで持ち上がる。閉じている間は AZ-5 に指が届かない。
+ * 開く=持ち上げて回り、止めに当たって少し戻る / 閉じる=倒れて当たり、少し跳ねる。開け閉めは app.js の az-cover(マルチでも同じ)。
+ * 注意(CLAUDE.md の Edge の不具合): ここは HTML の要素なので CSS の影を使ってよいが、svg の中には入れないこと */
+#main-c .azbox.az2{display:flex;align-items:flex-end;justify-content:center;gap:22px;height:73px;padding:2px 10px 3px}
+#main-c .az2 .aztitle{align-self:center;display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;margin-right:auto;font-family:"Power Panel Meiban",sans-serif;color:#7e1d14}
+#main-c .az2 .az-a{font-size:18px;letter-spacing:.08em}
+#main-c .az2 .az-b{font-size:10.5px;letter-spacing:.06em}
+#main-c .az2 #azResetBtnC{align-self:center;margin-left:auto}
+.azguard{position:relative;margin-bottom:0;width:146px;height:46px;perspective:900px;perspective-origin:50% 60%}
+.azguard .azwell{position:absolute;inset:0;border-radius:3px;background:linear-gradient(180deg,#1a1b1a,#3a3c39);box-shadow:inset 0 2px 4px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.azguard .azwell::before{content:"";position:absolute;inset:3px;border:1px solid #565853;border-radius:2px;pointer-events:none}
+#main-c .azguard #azBtnC{width:118px;height:34px}
+.azcover{position:absolute;left:0;top:0;width:146px;height:46px;transform-origin:50% 0;transform-style:preserve-3d;transform:rotateX(0deg);cursor:pointer;z-index:2}
+.azguard.open .azcover{transform:rotateX(100deg)}
+.azcover>div{position:absolute;box-sizing:border-box}
+.azcover .azc-face{inset:0;transform:translateZ(6px);border-radius:3px;border:1px solid rgba(70,8,4,.9);
+  background:linear-gradient(160deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.06) 32%,rgba(255,255,255,0) 40%,rgba(255,255,255,.1) 85%),rgba(196,34,22,.5);
+  box-shadow:inset 0 0 0 2px rgba(255,140,120,.28),inset 0 -6px 10px rgba(90,0,0,.25)}
+.azcover .azc-tab{position:absolute;left:50%;bottom:-2px;width:34px;height:5px;margin-left:-17px;border-radius:0 0 4px 4px;background:linear-gradient(180deg,rgba(170,24,14,.85),rgba(120,12,6,.9));border:1px solid rgba(70,8,4,.9);border-top:none}
+.azcover .azc-top{left:0;top:0;width:146px;height:6px;transform-origin:0 0;transform:rotateX(-90deg) translateY(-6px);background:linear-gradient(0deg,rgba(150,20,12,.75),rgba(200,60,40,.6))}
+.azcover .azc-l,.azcover .azc-r{top:0;width:6px;height:46px;transform-origin:0 0;background:linear-gradient(90deg,rgba(120,14,8,.8),rgba(180,40,26,.6))}
+.azcover .azc-l{left:0;transform:rotateY(-90deg) translateX(-6px)}
+.azcover .azc-r{left:146px;transform:rotateY(-90deg) translateX(-6px)}
+.azcover .azc-in{inset:0;transform:translateZ(5.5px) rotateY(180deg);border-radius:3px;background:linear-gradient(0deg,rgba(120,10,6,.55),rgba(170,30,20,.45));backface-visibility:hidden}
+/* ちょうつがい: 盤に留めた板と、1 本の軸(節の継ぎ目つき) */
+.azhinge{position:absolute;left:10px;right:10px;top:-6px;height:7px;z-index:3;pointer-events:none;border-radius:3px;
+  background:linear-gradient(180deg,#eceee8 0,#b9bbb4 30%,#7c7e77 65%,#3f413c 100%);box-shadow:0 1px 1px rgba(0,0,0,.65);display:flex;justify-content:space-evenly}
+.azhinge i{width:1px;height:7px;background:rgba(0,0,0,.55)}
+.azhinge::before,.azhinge::after{content:"";position:absolute;top:-4px;width:16px;height:5px;background:linear-gradient(180deg,#9a9c95,#5d5f58);border:1px solid #2a2b28;border-bottom:none}
+.azhinge::before{left:14px}.azhinge::after{right:14px}
+.azguard.opening .azcover{animation:azOpen .7s forwards}
+.azguard.closing .azcover{animation:azClose .5s forwards}
+@keyframes azOpen{0%{transform:rotateX(0);animation-timing-function:ease-out}12%{transform:rotateX(7deg);animation-timing-function:ease-in-out}72%{transform:rotateX(100deg);animation-timing-function:ease-out}84%{transform:rotateX(93deg);animation-timing-function:ease-in}100%{transform:rotateX(100deg)}}
+@keyframes azClose{0%{transform:rotateX(100deg);animation-timing-function:ease-in}74%{transform:rotateX(0);animation-timing-function:ease-out}86%{transform:rotateX(6deg);animation-timing-function:ease-in}100%{transform:rotateX(0)}}

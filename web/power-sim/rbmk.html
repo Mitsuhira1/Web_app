@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/bezel.css">
 <link rel="stylesheet" href="css/setwin.css">
 <link rel="stylesheet" href="css/mimic.css">
+<link rel="stylesheet" href="css/azcover.css">
 </head>
 <body data-style="c" class="sim-page">
 <header id="simbar">
@@ -84,13 +85,14 @@
             <button data-act="ack" data-lens="ye">確認</button><button data-act="alm-test">試験</button><button data-act="buzzer">ブザー止</button></div>
           <div class="tiles" id="tilesC"></div>
         </div>
-        <div class="azbox">
-          <div class="azttl">AZ-5　АВАРИЙНАЯ ЗАЩИТА</div>
-          <div class="brow" style="display:flex;margin-top:4px">
-            <button id="azBtnC" data-act="az5" data-lens="rd">AZ-5</button>
-            <button data-act="az-cover" id="azCoverBtn" data-lens="am">カバー</button>
-            <button data-act="az-reset" id="azResetBtnC" class="nogo" aria-disabled="true">復帰</button>
+        <div class="azbox az2">
+          <div class="aztitle" data-nolang><span class="az-a">AZ-5</span><span class="az-b">АВАРИЙНАЯ ЗАЩИТА</span></div>
+          <div class="azguard" id="azGuard">
+            <div class="azwell"><button id="azBtnC" data-act="az5" data-lens="rd">AZ-5</button></div>
+            <div class="azcover" id="azCover" data-act="az-cover" role="button" tabindex="0" aria-label="AZ-5 カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div>
+            <div class="azhinge"><i></i><i></i><i></i></div>
           </div>
+          <button data-act="az-reset" id="azResetBtnC" class="nogo" aria-disabled="true">復帰</button>
         </div>
         <div class="panel" style="flex:none">
           <div class="pttl"><span class="mp">指示</span> <span class="tagplate">21-01</span></div>

@@ -252,6 +252,15 @@
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) press(e); }, true);
   document.addEventListener('keyup', release, true);
 
+  // AZ-5 のカバーの音: 開く=持ち上げてヒンジが止まる「カタッ」、閉じる=倒れて当たる「パタン」(プラスチックの板)
+  function cover(open) {
+    unlock(); if (!ready()) return;
+    var t = ctx.currentTime + (open ? 0.48 : 0.36), len = 0.06, n = Math.floor(ctx.sampleRate * len), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);
+    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = b; f.type = 'bandpass'; f.frequency.value = open ? 2400 : 1300; f.Q.value = 1.4; g.gain.value = open ? 0.35 : 0.55;
+    s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
   window.RbmkSound = {
     update: update,
     caution: function () { one(pick('beep', BEEP), 0.5); },          // 押した操作ができない時
@@ -264,6 +273,7 @@
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + 0.004); g.gain.setValueAtTime(0.07, t + 0.07); g.gain.linearRampToValueAtTime(0, t + 0.08);
       o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.09);
     },
+    cover: cover,
     level: function () { return level; }, setLevel: setLevel
   };
 })();

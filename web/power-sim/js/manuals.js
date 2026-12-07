@@ -54,7 +54,7 @@
           ['ECCS (主操作盤)', '電動ポンプ 2 台とディーゼルで水を分離器に入れます。注入弁は自動にしておくと水位が大きく下がった時に開きます。熱い炉に入れると燃料チャンネルが壊れることがあります。'],
           ['記録・保守 (記録・保守タブ)', '記録計の値を選べます。現場報告の故障は、報告の行を押して選び（選ばなければ一番新しい報告）、表の上の「自分で直す」（安いが時間がかかり、失敗もある）か「業者に頼む」（高いが速い）で直します。収支・HEPA フィルタもここです。'],
           ['保存・読込 (上の帯)', '5 つの枠とファイルに運転の状態を保存・読込できます。'],
-          ['AZ-5 (カバー開 → AZ-5 → 復帰)', '緊急停止（全制御棒急速挿入）。誤操作防止のためカバーを開けてから押します。']
+          ['AZ-5 (カバー開 → AZ-5 → 復帰)', '緊急停止（全制御棒急速挿入）。誤操作防止のため、AZ-5 のボタンには赤い透明なカバーがかぶさっています。カバーを押すと持ち上がって開き、その後で AZ-5 を押せます(閉じている間は押せません)。開いたカバーをもう一度押すと閉じます。']
         ],
         startup: [
           '初期条件で「IC-03 冷態停止」を選び、模擬速度を ×20 にします。冷態ではほとんどの機器が止まっています。',
@@ -79,7 +79,7 @@
           ['復水器 破裂板', '循環水なしで蒸気を復水器に送る', '真空が無くなる。修理するまで主蒸気ダンプも使えない']
         ],
         emergency: [
-          '出力急上昇・圧力異常・燃料温度上昇時は「カバー 開」→「AZ-5」で緊急停止します。',
+          '出力急上昇・圧力異常・燃料温度上昇時は、赤いカバーを押して開け →「AZ-5」で緊急停止します。',
           '「ブザー止」は警報音のみを停止します（未確認警報の点滅は残ります）。状態を確認したら「確認」で点滅を止めます。',
           'AZ-5 後の「復帰」は、出力・圧力・燃料温度が安全域まで低下してから有効になります。復帰後は給水・MCP を確認してから再起動します。'
         ],
@@ -118,7 +118,7 @@
           ['ECCS (main panel)', 'Two motor pumps and a diesel inject water into the separators. In AUTO the injection valve opens on very low level. Cold water into a hot core can break a fuel channel.'],
           ['Records / Maintenance (RECORDS / MAINT tab)', 'Choose the recorder pens. Fix field reports yourself (cheap, slow, can fail) or hire a contractor (costly, fast). Budget and HEPA filter are here too.'],
           ['Save / Load (top bar)', 'Save and load the plant state in 5 slots or to a file.'],
-          ['AZ-5 (COVER OPEN → AZ-5 → RESET)', 'Emergency scram inserting all control rods. Open safety cover first.']
+          ['AZ-5 (COVER OPEN → AZ-5 → RESET)', 'Emergency scram inserting all control rods. A red transparent cover sits over the button: click the cover to lift it open, then press AZ-5 (it cannot be pressed while closed). Click the open cover again to close it.']
         ],
         startup: [
           'Select IC-03 Cold Shutdown and set SIM RATE to ×20. Almost all equipment is stopped.',
@@ -143,7 +143,7 @@
           ['Condenser Rupture Disk', 'Steam to condenser with no circulating water', 'Vacuum is lost; steam dump unavailable until repaired']
         ],
         emergency: [
-          'On rapid excursion or overpressure, click COVER OPEN → AZ-5 immediately.',
+          'On rapid excursion or overpressure, click the red cover to open it → AZ-5 immediately.',
           'BUZZER STOP only silences sound (unacknowledged alarms stay blinking); click ACK to acknowledge.',
           'AZ RESET unlocks once power, pressure, and fuel temperature drop into the safe zone.'
         ],
