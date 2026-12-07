@@ -6,6 +6,8 @@
   "use strict";
   window.PPCover = function (guard, onClick) {
     var c = guard.querySelector(".azcover"), st = null;
+    // 皿の形にする部品(下の壁・縁)が無いページでも足す
+    ["azc-bot", "azc-rim"].forEach(function (k) { if (!c.querySelector("." + k)) { var d = document.createElement("div"); d.className = k; c.appendChild(d); } });
     function busy() { return guard.classList.contains("opening") || guard.classList.contains("closing"); }
     if (onClick) c.addEventListener("click", function () { if (!busy()) onClick(); });
     c.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); c.click(); } });
