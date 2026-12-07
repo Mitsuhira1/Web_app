@@ -20,3 +20,7 @@
 /* 単位: 枠の右の面に白で印刷(ガラスの外) */
 .sim-page .bz>:is(small,.unit){position:relative;left:var(--bz-ux,0px);z-index:3;color:#e6e4d8 !important;opacity:1 !important;text-shadow:none}
 .sim-page .bz.bz-fit>:is(small,.unit){font-size:var(--bz-uf) !important}
+/* 数字の大きさと位置(見た目だけ。窓の大きさ・並びは変えない)。2026-12-07 ユーザーの指示「全ての7セグの表示が見切れている」:
+ * 前は数字がガラスの上下に 1.5px ほどしかあかず、上の影に食われて切れて見えた → 数字の絵を 0.85 倍にして(右端を基準)、
+ * js/bezel.js がガラスの右の縁から 3.5px あけ(--bz-dx)、上下をまん中にする(--bz-dy)。 */
+.sim-page .bz svg.seg7{scale:.85;transform-origin:100% 50%;translate:var(--bz-dx,0px) var(--bz-dy,0px)}

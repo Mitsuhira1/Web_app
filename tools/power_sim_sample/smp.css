@@ -29,7 +29,7 @@ body.convB #pvMimic .vt.is-o .lo,body.convB #pvMimic .vt.is-m .lo{fill:#54ec72}
 body.convB #pvMimic .vt.is-c .lc,body.convB #pvMimic .vt.is-m .lc{fill:#ff5236}
 #pvMimic .pv-tag{position:absolute;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:9.5px;line-height:11px;padding:0 3px;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:1px;white-space:nowrap;letter-spacing:.03em;}
 #pvMimic .pv-tag.eq{font-size:11px;line-height:14px;padding:0 5px}
-#pvMimic .pv-d{position:absolute;font-size:12px;width:auto !important}
+#pvMimic .pv-d{position:absolute;font-size:12px;width:auto !important;min-height:22px}
 #pvMimic .pv-d .unit{width:22px;font-size:9px}
 #view-pipe #pvMimic .pv-st{position:absolute;width:34px;height:17px;line-height:15px;font-size:9.5px}
 #view-pipe .pv-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}

@@ -32,22 +32,28 @@ var V=(location.search.match(/[?&]v=([abc])/)||[])[1]||"a";   // 案 1 の 3 つ
 var BG={1:(V==="c"?"#d3d0c1":"#b9c1b6"),2:"url(#mos2)",3:"#0c1722"}[MS], INK=MS===3?"#a9b7c4":"#1b1e1b", SEAM=V==="c"?"#a9a698":"#8d958a";
 var EDGE=MS===1&&V==="b";
 var C=MS===3?{steam:"#e0503c",mix:"#e59a3a",cool:"#3fa864",feed:"#b9d04a",eccs:"#3aa0d0"}:{steam:"#c0392b",mix:"#d6801f",cool:"#2c7a45",feed:"#7f9f1f",eccs:"#2672a0"};
-var svg="", gaps="", over="", tiles="", ov=[];
+var svg="", svgE="", gaps="", over="", overE="", arrows="", tiles="", ov=[];
 function P(pts){return "M"+pts.map(function(p){return p[0]+" "+p[1]}).join(" L")}
 var SEG=[];window.SMP_SEG=SEG;
 var ARW=[];window.SMP_ARW=ARW;
 function pipe(pts,c,w,top,arr){w=w||7;var d=P(pts);for(var q=1;q<pts.length;q++)SEG.push([pts[q-1][0],pts[q-1][1],pts[q][0],pts[q][1],w,SEG.length]);
-  var s=(EDGE?'<path d="'+d+'" stroke="#1b1e1b" stroke-width="'+(w+2)+'" fill="none" stroke-linejoin="miter"/>':'')
-   +'<path d="'+d+'" stroke="'+c+'" stroke-width="'+(MS===3?Math.max(3,w*.6):w)+'" fill="none" stroke-linejoin="miter"/>';
+  // 縁(案 b)と中身は別の層に描く: 先に全部の縁、その上に全部の中身 → 継ぎ目(T・L 字)で縁が配管を横切らない。
+  // 端は square(線の幅の半分だけ延ばす)→ L 字の角・T 字の継ぎ目に段や欠けが出ない
+  var e=EDGE?'<path d="'+d+'" stroke="#1b1e1b" stroke-width="'+(w+2)+'" fill="none" stroke-linejoin="miter" stroke-linecap="square"/>':'';
+  var s='<path d="'+d+'" stroke="'+c+'" stroke-width="'+(MS===3?Math.max(3,w*.6):w)+'" fill="none" stroke-linejoin="miter" stroke-linecap="square"/>';
   // 流れの向き(盤に印刷した矢印)。arr = [[区間, 位置 0〜1], ...]
   if(MS===1)(arr||[]).forEach(function(a){var p0=pts[a[0]],p1=pts[a[0]+1],L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),ux=(p1[0]-p0[0])/L,uy=(p1[1]-p0[1])/L;
     var mx=p0[0]+(p1[0]-p0[0])*a[1], my=p0[1]+(p1[1]-p0[1])*a[1], hw=w/2+3.2;
     var pt=function(f,g){return (mx+ux*f-uy*g).toFixed(1)+" "+(my+uy*f+ux*g).toFixed(1)};
-    s+='<path d="M'+pt(5.5,0)+" L"+pt(-4.5,hw)+" L"+pt(-4.5,-hw)+' Z" fill="#1b1e1b"/>';
+    arrows+='<path d="M'+pt(5.5,0)+" L"+pt(-4.5,hw)+" L"+pt(-4.5,-hw)+' Z" fill="#1b1e1b"/>';
     ARW.push({x:mx,y:my,r:Math.max(hw,5.5)});});
-  if(top)over+=s; else svg+=s;}
-/* 配管が交わる所: 下の配管に切れ目(上を通る配管の両側に盤の地を見せる) */
-function hop(x,y,dir,w){w=w||7;if(EDGE)w+=2;var g=w+8; gaps+=dir==="v"?'<rect x="'+(x-g/2)+'" y="'+(y-w/2-2)+'" width="'+g+'" height="'+(w+4)+'" fill="'+BG+'"/>':'<rect x="'+(x-w/2-2)+'" y="'+(y-g/2)+'" width="'+(w+4)+'" height="'+g+'" fill="'+BG+'"/>'}
+  if(top){over+=s;overE+=e} else {svg+=s;svgE+=e}}
+/* 配管が交わる所(つながっていない): 下の配管は切らずに通し、上を通る配管の両側に細い縁を引く(上を越えているように見せる)。
+   dir = 上を通る配管の向き。
+   2026-12-07 ユーザーの指示「配管の継ぎ目が途切れていたり輪郭が切れていたりする」: 前は下の配管に切れ目を入れていた */
+function hop(x,y,dir,w){w=w||7;if(MS!==1)return;var h=w/2+.5, L=w/2+2.5;
+  gaps+=dir==="h"?'<path d="M'+(x-L)+' '+(y-h)+' H'+(x+L)+' M'+(x-L)+' '+(y+h)+' H'+(x+L)+'" stroke="#1b1e1b" stroke-width="1"/>'
+                 :'<path d="M'+(x-h)+' '+(y-L)+' V'+(y+L)+' M'+(x+h)+' '+(y-L)+' V'+(y+L)+'" stroke="#1b1e1b" stroke-width="1"/>'}
 /* 弁の四角(タップで開閉)。dir = 配管の向き h/v。配管に沿った 2 つの三角 = 開(赤)、横切る 2 つ = 閉(緑) */
 var VALVES={};
 function valve(id,x,y,dir,st,ctl){
@@ -105,7 +111,7 @@ DR.forEach(function(d,i){
   pipe([[d.x+XD2,DY+DH],[d.x+XD2,YSUC]],C.cool,6,false,[[0,.92]]);
   if(d.x+XD2<DR[3].x+XF){hop(d.x+XD1,YFH,"h",6);hop(d.x+XD2,YFH,"h",6)}
   // 気水混合(炉心から上がってくる管)の入口(分離器の端の下)
-  pipe([[d.x+XM,YSW],[d.x+XM,DY+DH]],C.mix,6,true,[[0,.21]]); hop(d.x+XM,YFH,"v",6);
+  pipe([[d.x+XM,YSW],[d.x+XM,DY+DH]],C.mix,6,true,[[0,.21]]); if(d.x+XM<DR[3].x+XF)hop(d.x+XM,YFH,"v",6);
   drum(d.x,DY,DW,DH);
   tag("DS-"+d.n,d.x+DW/2-19,DY+8,"eq");
   tag("PI-20"+d.n,d.x+1,36); dig("p"+d.n,"MPa",d.x+0,50,64,3);
@@ -168,7 +174,7 @@ function buildPipe(){
     +'<linearGradient id="drm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ccc4"/><stop offset=".35" stop-color="#e3e5de"/><stop offset=".6" stop-color="#a7aaa2"/><stop offset="1" stop-color="#6c6f68"/></linearGradient>'
     +'<linearGradient id="gra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4d49"/><stop offset="1" stop-color="#363936"/></linearGradient>'
     +'</defs><rect width="'+W+'" height="'+H+'" fill="'+BG+'"/>'+(MS===1?[245,490,735].map(function(x){return '<path d="M'+x+' 0 V'+H+'" stroke="'+SEAM+'" stroke-width="1"/>'}).join("")
-      +[0,245,490,735,980].map(function(x){return [x-7,x+7].filter(function(q){return q>0&&q<W}).map(function(q){return [7,H-7].map(function(y){return '<g transform="translate('+q+' '+y+')"><circle r="2.6" fill="'+SEAM+'"/><path d="M-1.8 0 H1.8" stroke="#5d625a" stroke-width=".8" transform="rotate('+((q*7+y)%180)+')"/></g>'}).join("")}).join("")}).join(""):"")+svg+gaps+over+tiles+'</svg>'
+      +[0,245,490,735,980].map(function(x){return [x-7,x+7].filter(function(q){return q>0&&q<W}).map(function(q){return [7,H-7].map(function(y){return '<g transform="translate('+q+' '+y+')"><circle r="2.6" fill="'+SEAM+'"/><path d="M-1.8 0 H1.8" stroke="#5d625a" stroke-width=".8" transform="rotate('+((q*7+y)%180)+')"/></g>'}).join("")}).join("")}).join(""):"")+svgE+svg+overE+over+gaps+arrows+tiles+'</svg>'
     +ov.join("")+'</div>'
     +'<div class="pv-side">'
     +(MS===1&&V==="b"?'<div class="panel"><div class="pttl"><span class="mp">警報</span> <span class="tagplate">31-11</span></div><div class="pv-ann">'
