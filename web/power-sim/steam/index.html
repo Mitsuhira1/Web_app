@@ -158,8 +158,8 @@ html[lang=en] .dlab{font-size:10px}
     <span class="sb-lab">模擬速度</span>
     <div class="sb-rates">
       <button class="rtbtn" data-t="0">停止</button>
-      <button class="rtbtn" data-t="1">×1</button>
-      <button class="rtbtn sel" data-t="5">×5</button>
+      <button class="rtbtn sel" data-t="1">×1</button>
+      <button class="rtbtn" data-t="5">×5</button>
       <button class="rtbtn" data-t="20">×20</button>
     </div>
   </div>
@@ -369,6 +369,7 @@ html[lang=en] .dlab{font-size:10px}
 <script src="../js/plants/engine-steam.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
+<script src="../js/sound.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/spin.js"></script>
 <script>
@@ -378,7 +379,7 @@ function fmt(v,d){if(!Number.isFinite(v))return '---';if(Math.abs(v)<0.5*Math.po
 function setText(el,val){if(!el||el._raw===val)return;el._raw=val;el.textContent=val;}
 function setHtml(el,val){if(!el||el._rawH===val)return;el._rawH=val;el.innerHTML=val;}
 const ENGINE=window.PowerPlantSimSteam;
-let sim,st,currentIcId='rated',timeScale=5,histAcc=0,mftLatched=false,seenEventsLen=0,lampTestUntil=0;
+let sim,st,currentIcId='cold',timeScale=1,histAcc=0,mftLatched=false,seenEventsLen=0,lampTestUntil=0;
 let buzzerSilenced=false,isDiag=false,recData=null,readyForUrl=false;
 const hist=[],recLog=[];
 const unacked=new Set();
@@ -658,7 +659,7 @@ if(_sc!==null&&!isNaN(Number(_sc))){
  timeScale=Number(_sc);
  document.querySelectorAll('.rtbtn').forEach(x=>x.classList.toggle('sel',Number(x.dataset.t)===timeScale));
 }
-initSim((_ic&&ENGINE.INITIAL_CONDITIONS&&ENGINE.INITIAL_CONDITIONS[_ic])?_ic:'rated');
+initSim((_ic&&ENGINE.INITIAL_CONDITIONS&&ENGINE.INITIAL_CONDITIONS[_ic])?_ic:'cold');
 switchTab(_qs.get('view')==='diagram',false);
 readyForUrl=true;
 let last=performance.now();

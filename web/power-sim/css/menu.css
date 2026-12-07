@@ -39,6 +39,8 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font
 .lic-t td{padding:5px 8px;border:1px solid var(--line);background:var(--panel2);vertical-align:top;overflow-wrap:anywhere}
 .lic-t a{color:#1d4f7a}
 .lic-note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.lic-p{font-size:12.5px;margin:0 0 8px;line-height:1.6}
+.lic-t td:first-child{white-space:nowrap;width:8em;font-weight:700}
 .side{background:var(--panel);border:2px solid var(--line2);display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .side-hd{background:#3f454b;color:#eef0eb;padding:7px 10px;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:8px;flex:none}
 .side-list{flex:1;padding:8px;display:flex;flex-direction:column;gap:8px;overflow:auto}
@@ -104,7 +106,10 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font
 .dpanel{background:var(--panel2);border:1px solid var(--line);padding:9px 11px;display:flex;flex-direction:column;min-height:0}
 .dttl{font-size:12px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:7px;display:flex;align-items:center;gap:6px;flex:none}
 
-.ictbl{width:100%;border-collapse:collapse;font-size:12px}
+.ictbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+/* 列の幅は決めておく(選んだ行の字が太くなっても、列の幅・表が動かないように。2026-12-07「初期条件を変えると微動する」) */
+.ictbl th:nth-child(1){width:17%}.ictbl th:nth-child(2){width:39%}.ictbl th:nth-child(3){width:24%}.ictbl th:nth-child(4){width:20%}
+.ictbl td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ictbl th{text-align:left;font-size:10.5px;color:var(--muted);border-bottom:1px solid var(--line);padding:3px 6px}
 .ictbl td{padding:7px 6px;border-bottom:1px solid #d4d8d2;font-variant-numeric:tabular-nums}
 .ictbl tr.ic-row{cursor:pointer}

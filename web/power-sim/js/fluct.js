@@ -41,8 +41,10 @@ function ou(x,s,tau,dt){var a=Math.exp(-dt/tau);return x*a+s*Math.sqrt(1-a*a)*ga
 function getP(o,p){p=p.split(".");for(var i=0;i<p.length;i++){if(o==null)return undefined;o=o[p[i]]}return o}
 // 入れ子の値を書く時は、途中の物を写してから書く(計算の中の物を書き換えない)
 function setP(o,p,v){p=p.split(".");for(var i=0;i<p.length-1;i++){var c=o[p[i]];if(!c||typeof c!=="object")return;o[p[i]]=Array.isArray(c)?c.slice():Object.assign({},c);o=o[p[i]]}o[p[p.length-1]]=v}
-// 速い成分も 1 秒より速くは変えない(7 セグの下の桁がチラチラしすぎないように。実機の 7 セグも 1 秒に数回しか書き換わらない)
-SPEC=Object.keys(SPEC).reduce(function(o,k){o[k]=SPEC[k].map(function(d){d=d.slice();d[3]=Math.max(1,d[3]);return d});return o},{});
+// 2026-12-07 ユーザーの指示「7 セグや水位計の揺らぎが激しすぎる。5 秒とかもっと長いスパンでちょっとだけ変えて」:
+// 速い成分も 5 秒より速くは変えず(τ ≥ 5 秒)、大きさは 0.35 倍。ゆっくりした成分は τ ≥ 30 秒・0.5 倍。水位はさらに半分
+SPEC=Object.keys(SPEC).reduce(function(o,k){o[k]=SPEC[k].map(function(d){d=d.slice();var lv=/[Ll]evel/.test(d[0])?0.5:1;
+  d[2]*=0.35*lv;d[3]=Math.max(5,d[3]*2);d[4]*=0.5*lv;d[5]=Math.max(30,d[5]);return d});return o},{});
 function Fl(spec){this.spec=spec;this.x=spec.map(function(){return [0,0]});this.t=null}
 Fl.prototype.apply=function(s){
   if(!s||typeof s!=="object"||typeof s.t!=="number")return s;

@@ -195,8 +195,8 @@
     <span class="sb-lab">模擬速度</span>
     <div class="sb-rates">
       <button data-rate="0">停止</button>
-      <button data-rate="1">×1</button>
-      <button class="sel" data-rate="5">×5</button>
+      <button class="sel" data-rate="1">×1</button>
+      <button data-rate="5">×5</button>
       <button data-rate="20">×20</button>
     </div>
   </div>
@@ -541,6 +541,7 @@
 <script src="../js/plants/engine-gtcc.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
+<script src="../js/sound.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script>
@@ -582,7 +583,7 @@ PPDial.fill("gaGt",{max:600,major:100,minor:5,div:100,unit:"MW"});
 PPDial.fill("gaEgt",{max:900,major:100,minor:5,div:100,red:[[780,900]],unit:"℃"});
 
 /* ---------- エンジン状態管理 ---------- */
-let sim=null,currentIc="rated",rate=5,acked=true,buzzerSilenced=false,isDiag=false,recData=null,readyForUrl=false,autoStartPending=false,feedAcc=0,lampTestUntil=0;
+let sim=null,currentIc="cold",rate=1,acked=true,buzzerSilenced=false,isDiag=false,recData=null,readyForUrl=false,autoStartPending=false,feedAcc=0,lampTestUntil=0;
 let prevAlarms=new Set();
 const hist={t:[],gt:[],st:[],tot:[]};
 
@@ -850,7 +851,7 @@ if(_sc!==null&&!isNaN(Number(_sc))){
   rate=Number(_sc);
   document.querySelectorAll("[data-rate]").forEach(x=>x.classList.toggle("sel",Number(x.dataset.rate)===rate));
 }
-initSim((_ic&&ENG.INITIAL_CONDITIONS&&ENG.INITIAL_CONDITIONS[_ic])?_ic:"rated");
+initSim((_ic&&ENG.INITIAL_CONDITIONS&&ENG.INITIAL_CONDITIONS[_ic])?_ic:"cold");
 switchTab(_qs.get("view")==="diagram",false);
 readyForUrl=true;
 let last=performance.now();

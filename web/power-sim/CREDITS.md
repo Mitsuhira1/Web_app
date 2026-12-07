@@ -1,7 +1,7 @@
 # クレジット / Credits
 
-発電所運転シミュレータで使っている音とフォントの出どころ。メニューの「ライセンス」にも同じ内容を出している(`js/menu.js` の `LIC_SOUNDS`・`LIC_FONTS`)。
-Sources of the sounds and fonts used in the Power Plant Simulator. The same list is shown under LICENSES in the menu.
+発電所運転シミュレータで使っている音とフォントの出どころの記録(作る人向け)。メニューの「ライセンス」には、作者と使用条件だけの一般的なクレジットを出している(`js/menu.js` の `LIC_SOUNDS`。2026-12-07 ユーザーの指示)。
+Record of the sources of the sounds and fonts (for maintainers). The menu's LICENSES tab shows a general credit (authors and licenses).
 
 ## 音 / Sounds
 
@@ -26,6 +26,7 @@ All sounds have been trimmed, noise-reduced and level-adjusted.
 | 背景の音(給水・浄化) / Background (water treatment) | "Treatment and cleaning water system- Nuclear power plant" by Fredrik Johansson, Sounds of Changes — https://www.soundsofchanges.eu/sound/treatment-and-cleaning-water-system-nuclear-power-plant/ — CC BY 4.0 |
 | 背景の音(発電機) / Background (generator) | "Electricity_generator_loop.wav" by beerbelly38 — https://freesound.org/people/beerbelly38/sounds/162146/ — CC BY 4.0 |
 | 背景の音(機械) / Background (machinery) | "Industrial Machine Cycle.wav" by iccleste — https://freesound.org/people/iccleste/sounds/260815/ — CC0 1.0 |
+| ディーゼル発電機 / Diesel generator | "Generator StartUp, Run, Shutdown.wav" by JeffWojo — https://freesound.org/people/JeffWojo/sounds/169940/ — CC0 1.0 |
 
 使用条件 / Licenses:
 - CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/

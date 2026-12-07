@@ -327,6 +327,7 @@
 <script src="../js/plants/engine-hydro.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
+<script src="../js/sound.js"></script>
 <script src="../js/fluct.js"></script>
 <script>
 "use strict";
@@ -517,7 +518,7 @@ function initSim(icId){
   syncUrl();
   if(recData) recData.update(true);
 }
-initSim("rated");
+initSim("standby");   // 既定は止まっている状態(2026-12-07)
 
 /* ---------- 警報マッピング（エンジン alarms + roughZoneIndex） ---------- */
 function almStates(s){

@@ -15,6 +15,7 @@
   var AC = null;
   function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return AC; }
   function mouseClick() {
+    if (window.PPSSound) return;   // 全号機の音(js/sound.js)が、押した所に合わせてクリック音を鳴らす
     var c = ac(); if (!c) return;
     if (c.state === "suspended") c.resume();
     [0, 0.055].forEach(function (t0, i) {

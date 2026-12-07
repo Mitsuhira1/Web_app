@@ -172,8 +172,8 @@
     <span class="sb-lab">模擬速度</span>
     <div class="sb-rates" id="rateGrid">
       <button data-rate="0">停止</button>
-      <button data-rate="1">×1</button>
-      <button class="sel" data-rate="5">×5</button>
+      <button class="sel" data-rate="1">×1</button>
+      <button data-rate="5">×5</button>
       <button data-rate="20">×20</button>
     </div>
   </div>
@@ -485,6 +485,7 @@
 <script src="../js/plants/engine-bwr.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
+<script src="../js/sound.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script>
@@ -523,7 +524,7 @@ function fmtClock(sec) {
 /* ---------- UI & simulator state ---------- */
 let sim = null;
 let currentIc = "rated";
-let rate = 5;
+let rate = 1;
 let coverOpen = false;
 let ack = false;
 let buzzerSilenced = false;
@@ -901,8 +902,18 @@ for (let i = 0; i < 2; i++) {
     refresh();
   };
 }
-$("rodOutBtn").onclick = () => { sim.moveRods(-0.05); refresh(); };
-$("rodInBtn").onclick = () => { sim.moveRods(0.05); refresh(); };
+// 制御棒: 1 回押すと 1 段(5%)、押し続けると離すまで続けて動く(2026-12-07 ユーザーの指示。2号機と同じ)
+[["rodOutBtn", -1], ["rodInBtn", 1]].forEach(([id, dir]) => {
+  const b = $(id); let t = null, run = false, skip = false;
+  const stop = () => { clearTimeout(t); t = null; if (run) { run = false; skip = true; sim.commandRods(sim.getState().rodInsertion); refresh(); } };
+  b.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || b.disabled) return; skip = false;
+    try { b.setPointerCapture(e.pointerId); } catch (x) {}
+    clearTimeout(t); t = setTimeout(() => { t = null; run = true; sim.commandRods(dir < 0 ? 0 : 1); refresh(); }, 240);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener("click", () => { if (skip) { skip = false; return; } sim.moveRods(0.05 * dir); refresh(); });
+});
 $("rodHoldBtn").onclick = () => { sim.commandRods(sim.getState().rodInsertion); refresh(); };
 
 $("feedAutoBtn").onclick = () => { sim.setFeedAuto(true); refresh(); };
@@ -1020,7 +1031,7 @@ const _qs = new URLSearchParams(location.search);
 const _ic = _qs.get("ic");
 const _sc = _qs.get("scale");
 if (_sc !== null && !isNaN(Number(_sc))) rate = Number(_sc);
-initSim((_ic && BWR.INITIAL_CONDITIONS && BWR.INITIAL_CONDITIONS[_ic]) ? _ic : "rated");
+initSim((_ic && BWR.INITIAL_CONDITIONS && BWR.INITIAL_CONDITIONS[_ic]) ? _ic : "cold_shutdown");
 showTab(location.hash === "#diagram" || _qs.get("view") === "diagram", false);
 readyForUrl = true;
 let last = performance.now(), uiCnt = 0;

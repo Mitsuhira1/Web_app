@@ -21,11 +21,11 @@ try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c';
 var VIEWS=['main','fuel','feed','turb','diagram','pipe','aux'];
 var view=params.view||'main'; if(VIEWS.indexOf(view)<0)view='main';
-var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'rated';
+var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'cold_shutdown';   // 既定は止まっている状態(2026-12-07)
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,0,1,1,1,0]:[1,1,1,1,1,1,1,1])}
 function icDemand(id){return id==='cold_shutdown'?0:(id==='rated'?750:200)}
 var sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);
-var timeScale=(params.scale!==undefined&&!isNaN(parseFloat(params.scale)))?parseFloat(params.scale):5;
+var timeScale=(params.scale!==undefined&&!isNaN(parseFloat(params.scale)))?parseFloat(params.scale):1;
 var pumps=icPumps(currentIc);
 var rodAuto=false, rodGroup='ALL', msivOpen=true, savedValve=1.0;
 // 発電所の残りの系統 (rbmk-bop.js)。立場(?role=)はメニューから選ばなくなった(2026-12-06 ユーザーの指示。いつも運転員)。古い URL のために受け付けだけ残す
@@ -243,6 +243,8 @@ function doAct(act,el){
     case 'rod-out': sim.commandRods(s.rodInsertion-0.05); rodAuto=false; break;
     case 'rod-in': sim.commandRods(s.rodInsertion+0.05); rodAuto=false; break;
     case 'rod-hold': sim.commandRods(s.rodInsertion); rodAuto=false; break;
+    case 'rod-run-out': sim.commandRods(0); rodAuto=false; break;   // 押し続けている間(離すと rod-hold)
+    case 'rod-run-in': sim.commandRods(1); rodAuto=false; break;
     case 'rod-auto': rodAuto=!rodAuto; break;
     case 'rod-man': rodAuto=false; break;
     case 'rod-grp-all': rodGroup='ALL'; break;
@@ -307,6 +309,16 @@ var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','hw-plus':'cv-h
   addEventListener('blur',release); document.addEventListener('visibilitychange',function(){if(document.hidden)release()});
   // 押し続ける操作なので、クリック(離した時)では何もしない
   document.addEventListener('click',function(e){var b=e.target.closest('[data-hold],[data-act]');if(b&&holdAct(b)){e.stopPropagation();e.preventDefault()}},true);
+})();
+// 制御棒の「引抜」「挿入」: 1 回押すと 5%、押し続けると離すまで続けて動く(2026-12-07 ユーザーの指示)
+(function(){var t=null,run=false,skip=false,SEL='[data-act="rod-in"],[data-act="rod-out"]';
+  function stop(){clearTimeout(t);t=null;if(run){run=false;skip=true;doAct('rod-hold')}}
+  document.addEventListener('pointerdown',function(e){if(e.button!==0)return;var b=e.target.closest(SEL);if(!b||b.disabled)return;skip=false;clearTimeout(t);
+    try{b.setPointerCapture(e.pointerId)}catch(x){}
+    var a=b.dataset.act;t=setTimeout(function(){t=null;run=true;doAct(a==='rod-in'?'rod-run-in':'rod-run-out')},240)},true);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){document.addEventListener(ev,stop,true)});
+  addEventListener('blur',stop);
+  document.addEventListener('click',function(e){if(skip&&e.target.closest(SEL)){skip=false;e.stopPropagation();e.preventDefault()}},true);
 })();
 window.RbmkAct=function(a){doAct(a)};
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});

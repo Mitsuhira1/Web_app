@@ -142,8 +142,8 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
   <span class="sb-lab">模擬速度</span>
   <div class="sb-rates">
    <button class="rateBtn" data-r="0">停止</button>
-   <button class="rateBtn" data-r="1">×1</button>
-   <button class="rateBtn on" data-r="5">×5</button>
+   <button class="rateBtn on" data-r="1">×1</button>
+   <button class="rateBtn" data-r="5">×5</button>
    <button class="rateBtn" data-r="20">×20</button>
   </div>
  </div>
@@ -444,6 +444,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
 <script src="../js/plants/engine-pwr.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
+<script src="../js/sound.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/spin.js"></script>
@@ -461,7 +462,7 @@ const DEF=PWR.PLANT_DEFINITION;
 const STEAM_RATED_TPH=DEF.mdotSteamRatedKgS*3.6;
 let currentIc="rated";
 let sim=PWR.createSimulator(currentIc);
-let timeScale=5;
+let timeScale=1;
 let rcpOn=[true,true,true,true], rcpLit=[true,true,true,true];
 let feedAuto=true;
 let coverOpen=false;
@@ -845,7 +846,7 @@ if(_sc!==null&&!isNaN(Number(_sc))){
  timeScale=Number(_sc);
  document.querySelectorAll(".rateBtn").forEach(b=>tog(b,Number(b.dataset.r)===timeScale));
 }
-resetSim((_ic&&PWR.INITIAL_CONDITIONS&&PWR.INITIAL_CONDITIONS[_ic])?_ic:"rated");
+resetSim((_ic&&PWR.INITIAL_CONDITIONS&&PWR.INITIAL_CONDITIONS[_ic])?_ic:"cold_shutdown");
 switchTab(_qs.get("view")!=="diagram",false);
 readyForUrl=true;
 requestAnimationFrame(frame);
