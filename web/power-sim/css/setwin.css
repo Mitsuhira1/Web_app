@@ -81,3 +81,28 @@ html.pps-setwin #simbar .sb-center{display:none !important}
 #w7Tasks{flex:0 1 auto;min-width:0;overflow:hidden}
 #w7Tasks .w7-task{flex:0 1 auto;min-width:56px}
 #w7Tasks:empty{display:none}
+/* マニュアルのウィンドウ(js/manwin.js)。設定のウィンドウと同じ見た目の白い紙。透けない */
+.w7 .w7-doc.mw-doc{position:relative;font-family:"Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif}
+.w7 .mw-doc .man-doc{font-family:inherit}
+.w7 .mw-doc .man-sec{background:#fff;border:none;border-top:1px solid #d6e5f5;padding:8px 0 4px;margin:0}
+.w7 .mw-doc .man-sec h3,.w7 .mw-doc h3{font-size:13.5px;font-weight:400;color:#1e395b;border:none;padding:0;margin:8px 0 5px}
+.w7 .mw-doc .mw-h{font-size:16px;font-weight:400;color:#1e395b;margin:0 0 6px}
+.w7 .mw-doc .man-steps,.w7 .mw-doc .man-list{margin:0 0 8px;padding-left:22px}
+.w7 .mw-doc .man-steps li,.w7 .mw-doc .man-list li{margin:2px 0}
+.w7 .mw-doc .mw-more{color:#444;border-top:1px solid #d6e5f5;padding-top:6px;margin-top:10px}
+.w7 .mw-emerg h3{color:#9b1a10}
+.w7-tree .mw-unit{cursor:default;padding:3px 4px;border:1px solid transparent;border-radius:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w7-tree .mw-unit.open{color:#1e395b}
+.w7-tree i{cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 「マニュアル」を押した時のメニュー(Windows 7 のメニュー) */
+.w7menu{position:absolute;z-index:460;display:flex;flex-direction:column;min-width:180px;padding:2px;background:#f0f0f0;border:1px solid #979797;box-shadow:2px 2px 3px rgba(0,0,0,.35);
+  font-family:"Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif;background-image:linear-gradient(90deg,transparent 28px,#e2e3e3 28px,#e2e3e3 29px,#fff 29px,#fff 30px,transparent 30px)}
+.w7menu button{display:flex;align-items:center;gap:12px;height:24px;padding:0 20px 0 5px;font:inherit;font-size:12px;color:#000;background:none;border:1px solid transparent;border-radius:3px;text-align:left;cursor:default;white-space:nowrap}
+.w7menu button:hover,.w7menu button:focus{outline:none;border-color:#aecff7;background:linear-gradient(180deg,#f2f7fe,#dbe8fb)}
+.w7 .mw-doc .man-tbl{table-layout:auto;font-size:12px}
+.w7 .mw-doc .man-tbl th{background:linear-gradient(180deg,#fff,#f1f2f4);color:#1e395b;border:1px solid #d5d5d5;font-weight:400;white-space:normal}
+.w7 .mw-doc .man-tbl td{border-color:#d5d5d5;padding:4px 7px;overflow-wrap:anywhere}
+.w7 .mw-doc .man-k{min-width:0;width:30%}
+.w7 .mw-doc .man-mono{white-space:normal;font-weight:400}
+.w7 .mw-doc .man-head{border-bottom:1px solid #d6e5f5}
+.mw-detail .w7-nav{width:196px}
