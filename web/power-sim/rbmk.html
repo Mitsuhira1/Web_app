@@ -120,14 +120,14 @@
             <button data-act="feed-auto" id="feedAutoBtnC" class="on">自動</button><button data-act="feed-man" id="feedManBtnC">手動</button>
             <button data-act="feed-minus">－</button><button data-act="feed-plus">＋</button>
           </div>
-          <div class="brow" style="display:flex;gap:4px;margin-top:4px;align-items:center"><span class="lab">出力設定 <span class="tagplate">33-01</span></span><button data-act="pset-minus" style="flex:none;width:30px">－</button><span class="dig" style="min-width:78px"><span data-v="pset">0</span> <span class="unit">%</span></span><button data-act="pset-plus" style="flex:none;width:30px">＋</button><span class="lab" style="margin-left:4px">熱出力補正</span><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></div>
+          <div class="brow" style="display:flex;gap:4px;margin-top:4px;align-items:center"><span class="lab">出力設定 <span class="tagplate">33-01</span></span><button data-act="pset-minus" style="flex:none;width:30px">－</button><span class="dig" style="min-width:70px"><span data-v="pset">0</span> <span class="unit">%</span></span><button data-act="pset-plus" style="flex:none;width:30px">＋</button><span class="lab">熱出力補正</span><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></div>
         </div>
         <div class="panel" style="flex:none">
           <div class="pttl" style="gap:4px"><span class="mp">タービン発電機</span> <span class="tagplate">51-01</span><span style="margin-left:auto" class="lab">負荷設定</span>
             <button data-act="demand-500" class="demBtn">500</button><button data-act="demand-750" class="demBtn on">750</button><button data-act="demand-1000" class="demBtn">1000</button><span class="unit">MWe</span></div>
           <div class="brow" style="display:flex;gap:4px">
             <button data-act="tg-trip" data-lens="rd">TG 停止</button><button data-act="tg-reset" id="tgResetBtn">TG 復帰</button>
-            <button data-act="msiv-close">主蒸気弁 閉</button><button data-act="msiv-open">主蒸気弁 開</button>
+            <span class="lab" style="align-self:center;margin-left:2px">主蒸気弁</span><button data-act="msiv-close">閉</button><button data-act="msiv-open">開</button>
             <button data-act="tv-minus">弁 －</button><button data-act="tv-plus">弁 ＋</button>
           </div>
           <div class="kvg turb" id="cTurbKv" style="margin-top:4px"><span class="lab">タービン弁</span><span class="dig"><span data-bind="tvPct">100</span> <span class="unit">%</span></span><span class="lab">送電指令</span><span class="dig"><span data-bind="demand">750</span> <span class="unit">MWe</span></span><span class="lab">回転数</span><span class="dig"><span data-v="rpm">0</span> <span class="unit">rpm</span></span><span class="lab">真空</span><span class="dig"><span data-v="vac">0</span> <span class="unit">kPa</span></span><span class="lab">主蒸気弁</span><span class="indp"><span class="ind" data-lens="rd" data-ind="msivO">開</span><span class="ind" data-lens="gn" data-ind="msivC">閉</span></span><span class="lab">遮断器</span><span class="indp"><span class="ind" data-lens="rd" data-o="brkOn">投入</span><span class="ind" data-lens="gn" data-o="brkOff">開放</span></span></div>

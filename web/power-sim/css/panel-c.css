@@ -143,8 +143,9 @@ body.sim-mobile :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) 
 :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-act^="pset-"],:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-act^="tcorr-"]{min-width:30px}
 
 /* ECCS: 名前・状態(注入弁は自動)・起動(開)・停止(閉)・値 の列を、どの行も同じ所・同じ幅にそろえる(日本語・英語とも) */
-:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{display:grid;grid-template-columns:64px 52px 52px 52px 1fr;gap:6px;margin:4px 0}
-:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow .stat,:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow button,html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow .stat,html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow button{width:52px;min-width:0;padding-left:0;padding-right:0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{display:grid;grid-template-columns:64px 52px 44px 44px 1fr;gap:6px;margin:4px 0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow .stat,:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow button{width:52px;min-width:0;padding-left:0;padding-right:0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow button{width:44px}   /* 押ボタンは全号機 44px の段にそろえる(2026-12-07) */
 :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow .dig{justify-self:end;width:96px;box-sizing:border-box;margin-left:0}
 /* 状態の窓: 文字は「運転」のまま。日本語・英語で幅を変えない */
 html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .stat{font-size:10px}

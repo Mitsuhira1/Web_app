@@ -38,7 +38,7 @@
     "PIPING": "ТРУБЫ", "SAVE / LOAD": "СОХР./ЗАГР.", "CONNECT": "СТЫК.", "EXTRACT": "ИЗВЛ.", "DIAGRAM": "СХЕМА", "SYSTEM DIAGRAM": "СХЕМА",
     "FAST": "БЫСТ", "SLOW": "МЕДЛ", "MED": "СРЕД", "STD": "СТД", "FEED VLV AUTO": "РПК АВТ", "FIX MYSELF": "СВОИМИ", "FLOW CTRL AUTO": "РЕГ. РАСХ. АВТ",
     "GROUP A": "ГР. A", "GROUP B": "ГР. B", "GROUP C": "ГР. C", "GROUP D": "ГР. D", "HP IN": "ЦВД", "LP IN": "ЦНД", "RATED": "НОМ.", "IGNITION": "ЗАЖИГ.",
-    "LOAD REJ": "СБР. НАГР", "OUT": "ВЫХ", "PURGE START": "ПРОДУВКА", "RESYNC": "СИНХР.", "ROLL": "РАЗГОН", "STM BYPASS OPEN": "БРУ ОТКР", "TEST": "ТЕСТ",
+    "LOAD REJ": "СБР. НАГР", "OUT": "ВЫХ", "IN": "ВВОД", "TURB GEN": "ТУРБОГЕНЕРАТОР", "GR D": "ГР. D", "GR A": "ГР. A", "GR B": "ГР. B", "FW AUTO": "РПК АВТ", "PURGE START": "ПРОДУВКА", "RESYNC": "СИНХР.", "ROLL": "РАЗГОН", "STM BYPASS OPEN": "БРУ ОТКР", "TEST": "ТЕСТ",
     "WARMING OFF": "ПРОГР. ОТКЛ", "SETTINGS": "НАСТР.",
     "TURBINE GENERATOR": "ТУРБОГЕНЕРАТОР", "POWER SET": "N ЗАД.", "CORE DAMAGE": "ПОВР. АЗ",
     "LOAD SET": "НАГР.", "FEED FLOW": "РАСХОД ПВ", "STEAM FLOW": "РАСХОД ПАРА", "RECORDER": "ЗАПИСЬ", "GT OUTPUT": "МОЩН. ГТ", "ST OUTPUT": "МОЩН. ПТ", "OUTPUT": "МОЩН.", "FROM FEED": "ОТ ПВ", "CONDENSATE STORAGE": "ЗАПАС КОНДЕНСАТА", "LEVEL VALVE": "КЛАПАН УР.", "SDC HX": "ТО РАСХОЛ.", "UNITS RUNNING": "В РАБОТЕ", "REACTOR COOLANT PUMPS": "ГЦН", "SHUTDOWN GROUP": "ГР. ОСТАНОВА", "PANEL LIGHT": "ОСВЕЩЕНИЕ", "FUEL TEMP HI": "Т ТОПЛ. ВЫС.", "LETDOWN VLV": "КЛ. ПРОДУВКИ", "COLD SD": "ХОЛ. ОСТ."

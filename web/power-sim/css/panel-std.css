@@ -160,7 +160,7 @@ body.ppstd :is(.pps-scope,#pps-id) #tripBtn{height:32px;min-width:64px;font-size
 
 /* ---------- 6号機 揚水 ---------- */
 /* 揚水の .zone は「ラフ運転の領域」(赤い帯とは別の意味)なので、元の斜線のまま */
-body.ppstd :is(#viewMain,#pps-id) :is(.ubtns,.ubtns2)>button{justify-self:center;width:84px;padding-left:0 !important;padding-right:0 !important}
+body.ppstd :is(#viewMain,#pps-id) :is(.ubtns,.ubtns2)>button{justify-self:center;width:88px;padding-left:0 !important;padding-right:0 !important}
 body.ppstd :is(#desk,#pps-id) .drow>button{flex:0 0 auto !important;min-width:44px}
 body.ppstd :is(#viewMain,#desk,#pps-id) .secthead>.tag:first-child{background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;padding:0 7px;font-size:12.5px;font-weight:400;line-height:17px;letter-spacing:.04em;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}

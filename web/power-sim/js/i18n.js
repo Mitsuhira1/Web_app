@@ -115,6 +115,8 @@ new MutationObserver(ms=>{
     }
   }
 }).observe(document.body,{subtree:true,childList:true,characterData:true});
+/* 盤のボタンは幅を 44px の段にそろえるので、英語は短く(2026-12-07) */
+Object.assign(I18N,{"引抜":"OUT","挿入":"IN","タービン発電機":"TURB GEN"}); Object.assign(I18N_REV,{"OUT":"引抜","IN":"挿入","TURB GEN":"タービン発電機"});
 Object.assign(I18N,{"全棒":"ALL","A群":"GR A","B群":"GR B","手動":"MAN","負荷設定":"LOAD SET","弁 －":"TV −","弁 ＋":"TV ＋","熱出力補正":"TH CORR","CPS冷却水":"CPS COOLANT","タービン弁":"TURB VALVE","運転":"RUN","冷態停止":"COLD SD","高温待機":"HOT STBY","出力運転":"POWER OP","燃焼計算":"BURNUP CALC","故障模擬":"MALFUNCTIONS","IC-03 冷態停止":"IC-03 COLD SD","音":"SOUND","小":"LOW","大":"HIGH","熱出力":"THERMAL PWR","21-03 熱出力":"21-03 THERMAL PWR","23-11 分離器圧力":"23-11 SEP PRESS","23-14 分離器水位":"23-14 SEP LEVEL","分離器圧力":"SEP PRESS","分離器水位":"SEP LEVEL"});
 (function(){
   document.querySelectorAll(".langbtn").forEach(b=>b.addEventListener("click",()=>applyLang(b.dataset.lang)));

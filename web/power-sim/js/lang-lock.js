@@ -43,10 +43,45 @@
     var src = texts(el).map(srcOf);
     if (!src.some(function (t) { return /\S/.test(t); })) return;
     var cs = getComputedStyle(el), w = Math.max(widthIn(el, src, 'ja'), widthIn(el, src, 'en'));
+    if (stepBtn(el, cs, w)) return;
     // 測った幅は枠・余白込み。content-box の時は、最小の幅から枠・余白を引く
     if (cs.boxSizing !== 'border-box') w -= (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
     w = Math.max(w, parseFloat(cs.minWidth) || 0);
     if (w > 0) el.style.minWidth = Math.ceil(w) + 'px';
+  }
+  // 盤の押ボタンの幅をそろえる(2026-12-07 ユーザーの指示「すべてのボタンは例外なく、可能な限りそろえること」)。
+  // 幅は 44・88・132・176px の段だけにし、日本語・英語の字が入る一番狭い段にする。行がはみ出す時だけ、元の幅(字に合わせた最小の幅)に戻す(check)。
+  // 画面の切り替え・記録計のデータ・初期条件・緊急停止の大きいボタン、格子のます(並びで幅が決まる)は対象外
+  var STEPS = [44, 88, 132, 176], PAD = 4;
+  var NOSTEP = '.tabbtn,.tab,[role="tab"],.rec-data-btn,.icbtn,.langbtn,.setbtn,#azBtnC,#tripBtn,#scramBtn,[data-ui]';   // ボタン自身
+  var NOSTEP_IN = '.azwell,#simbar,.w7,#w7host,[role="tablist"],[data-ui]';                                                // 入れ物
+  function stepBtn(el, cs, full) {
+    var board = document.querySelector('#simStage > #app, #simStage > #panel, #simStage > #board');
+    if (!board || !board.contains(el) || el.matches(NOSTEP) || el.closest(NOSTEP_IN) || document.body.classList.contains('sim-mobile')) return false;
+    if (el.offsetHeight > 28 || cs.position === 'absolute') return false;
+    var par = el.parentElement; if (par && /grid/.test(getComputedStyle(par).display)) return false;
+    // 左右の余白は 4px にそろえる(余白の違いで START などが 1 段広くならないように)
+    full = full - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) + 2 * PAD;
+    var t = 0; for (var i = 0; i < STEPS.length; i++) if (STEPS[i] >= full - 0.5) { t = STEPS[i]; break; }
+    if (!t) return false;
+    el.__lb = { w: el.style.width, min: el.style.minWidth, max: el.style.maxWidth, flex: el.style.flex, box: el.style.boxSizing, full: full, base: baseOf(el), t: t };
+    apply(el, t);
+    lockedBtn.push(el);
+    return true;
+  }
+  function apply(el, t) {
+    [['box-sizing', 'border-box'], ['width', t + 'px'], ['min-width', t + 'px'], ['max-width', t + 'px'], ['flex', 'none'], ['padding-left', PAD + 'px'], ['padding-right', PAD + 'px']].forEach(function (kv) { el.style.setProperty(kv[0], kv[1], 'important'); });
+  }
+  function anc(el, lv) { var x = el.parentElement; while (x && lv-- > 0) x = x.parentElement; return x; }
+  var lockedBtn = [];
+  function unstep(el) {
+    var L = el.__lb; el.__lb = null;
+    if (window.__lldbg) { var o = []; for (var x = el.parentElement, k = 0; x && k < 3; x = x.parentElement, k++) o.push((x.id || x.className) + ':' + over(x) + '>' + L.base[k]); console.log('unstep', el.textContent, o.join(' ')); }
+    ['box-sizing', 'width', 'min-width', 'max-width', 'flex', 'padding-left', 'padding-right'].forEach(function (k) { el.style.removeProperty(k); });
+    el.style.width = L.w; el.style.maxWidth = L.max; el.style.flex = L.flex; el.style.boxSizing = L.box;
+    var cs = getComputedStyle(el), w = L.full;
+    if (cs.boxSizing !== 'border-box') w -= (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+    el.style.minWidth = Math.ceil(Math.max(w, parseFloat(cs.minWidth) || 0)) + 'px';
   }
   // 盤の上の、文字だけの要素(札・見出し・単位など)
   var SKIP = 'button,[role="tab"],svg,script,style,option,select,textarea,input,.w7,#w7host,[data-nolang]';
@@ -75,30 +110,54 @@
     // 幅の候補: 日英露の広い方 → 日英の広い方。行がはみ出したら次の候補に下げる(下の check)
     var cands = [w, wje].map(function (x) { return Math.ceil(Math.max(x - pad, mw)); }).filter(function (x, i, a) { return x > 0 && a.indexOf(x) === i; });
     if (!cands.length) return;
-    el.__ll = { c: cands, i: 0, disp: el.style.display, min: el.style.minWidth };
-    if (cs.display === 'inline') el.style.display = 'inline-block';
+    el.__ll = { c: cands, i: 0, disp: el.style.display, min: el.style.minWidth, base: baseOf(el) };
+    if (cs.display === 'inline') { el.style.display = 'inline-block'; el.__ll.disp0 = true; }
     el.style.minWidth = cands[0] + 'px';
     locked.push(el);
   }
   // 幅を決めた札で、親(とその親)の行がはみ出したら、候補を 1 つ下げる。候補が無くなったら元に戻す。
   // 盤の幅は画面の縦横比で変わる(1280〜1600)ので、画面の大きさが変わった時も確かめる
   var locked = [];
-  function spills(el) {
-    for (var x = el.parentElement, k = 0; x && k < 3; x = x.parentElement, k++) if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') return true;
+  // はみ出しの量は、幅を決める前の量(base)と比べる(もとから少しはみ出している親で、関係の無い物まで戻さないため)
+  function over(x) { return Math.max(0, x.scrollWidth - x.clientWidth); }
+  function baseOf(el) { var b = []; for (var x = el.parentElement, k = 0; x && k < 3; x = x.parentElement, k++) b.push(over(x)); return b; }
+  // lv を渡すと、その段の親だけを見る(近い親から順に確かめ、はみ出させた行のボタンだけを戻すため)
+  function spills(el, base, lv) {
+    for (var x = el.parentElement, k = 0; x && k < 3; x = x.parentElement, k++) {
+      if (lv != null && k !== lv) continue;
+      if (over(x) > ((base && base[k]) || 0) + 1 && getComputedStyle(x).display !== 'inline') return true;
+    }
     return false;
   }
   function check() {
-    locked = locked.filter(function (el) { return el.isConnected && el.__ll; });
-    for (var pass = 0; pass < 3; pass++) {
-      var changed = false;
-      locked.forEach(function (el) {
-        var L = el.__ll; if (!L || !spills(el)) return;
-        L.i++; changed = true;
-        if (L.i < L.c.length) el.style.minWidth = L.c[L.i] + 'px';
-        else { el.style.minWidth = L.min; el.style.display = L.disp; el.__ll = null; }
+    lockedBtn = lockedBtn.filter(function (el) { return el.isConnected && el.__lb; });
+    [0, 1, 2].forEach(function (lv) {
+      lockedBtn.forEach(function (el) {
+        var L = el.__lb; if (!L || !spills(el, L.base, lv)) return;
+        var x = anc(el, lv), o1 = x ? over(x) : 0;
+        unstep(el);
+        // 遠い親のはみ出しは、戻して減った時だけ戻したままにする(別の物のはみ出しで、関係の無いボタンまで戻さない)
+        if (lv > 0 && x && over(x) >= o1) { el.__lb = L; L.min0 = el.style.minWidth; el.style.minWidth = L.min; apply(el, L.t); }
       });
-      if (!changed) break;
+    });
+    locked = locked.filter(function (el) { return el.isConnected && el.__ll; });
+    function setI(el, L, i) {
+      L.i = i;
+      if (i < L.c.length) { el.style.minWidth = L.c[i] + 'px'; if (L.disp0) el.style.display = 'inline-block'; }
+      else { el.style.minWidth = L.min; el.style.display = L.disp; }
     }
+    // 近い親から順に。遠い親のはみ出しは、下げて減った時だけ下げたままにする(ボタンと同じ)
+    [0, 1, 2].forEach(function (lv) {
+      locked.forEach(function (el) {
+        var L = el.__ll;
+        while (L && L.i < L.c.length && spills(el, L.base, lv)) {
+          var x = anc(el, lv), o1 = x ? over(x) : 0, was = L.i;
+          setI(el, L, L.i + 1);
+          if (lv > 0 && x && over(x) >= o1) { setI(el, L, was); break; }
+        }
+      });
+    });
+    locked = locked.filter(function (el) { return el.__ll && el.__ll.i < el.__ll.c.length; });
   }
   var rt = 0;
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(check, 400); });
