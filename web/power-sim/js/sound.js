@@ -238,7 +238,19 @@
   // 2〜6号機の警報窓: 赤(トリップ・スクラムなど)は重い警報、黄は火災報知の音を窓ごとに変えて鳴らす
   var ALM_RED = ['npp_alarm_01', 'npp_alarm_02', 'npp_alarm_03', 'npp_alarm_04'], ALM_YEL = ['firealarm_01', 'firealarm_02', 'firealarm_03', 'firealarm_04', 'firealarm_05', 'firealarm_06', 'firealarm_07'];
   var almNext = {};
+  // 重い警報(npp_alarm_*。リングハルス原発の録音を切った物)は、同時に 1 つだけ鳴らす。
+  // メルトダウンでは AZ-5・炉心損傷・圧力高などが一度に出て、同じサイレンがずれて重なり二重に聞こえた(2026-12-07 ユーザーの指摘)
+  var SIREN = /^npp_alarm/, SIREN_PRI = ['CORE_DAMAGE', 'AZ5', 'PRESS_HIGH', 'ORM_LOW'];
+  function oneSiren(want) {
+    var ids = Object.keys(want).filter(function (id) { return SIREN.test(want[id].s); });
+    if (ids.length < 2) return;
+    // 今鳴っている物を続ける(鳴り直さない)。無ければ重い順、同じなら名前順
+    var keep = ids.filter(function (id) { return loops['alm:' + id]; })[0] ||
+      SIREN_PRI.filter(function (id) { return ids.indexOf(id) >= 0; })[0] || ids.sort()[0];
+    ids.forEach(function (id) { if (id !== keep) delete want[id]; });
+  }
   function alarms(want) {
+    oneSiren(want);
     var now = performance.now();
     Object.keys(want).forEach(function (id) {
       var a = want[id];
