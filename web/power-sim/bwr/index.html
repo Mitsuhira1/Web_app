@@ -159,6 +159,7 @@
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
+<link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/azcover.css">
 </head>
 <body class="sim-page ppstd">
@@ -275,7 +276,11 @@
       </div>
       <div class="sect" id="stripSect" style="flex:1">
         <div class="secthead"><span class="tag">指示</span><span class="tag y">64-01</span></div>
-        <div id="stripRows"></div>
+        <!-- 横長の指示計の右に給水弁の調節計(js/mastation.js。実物の盤と同じく指示計と並べる) -->
+        <div style="display:flex;gap:8px;align-items:flex-start">
+          <div id="stripRows" style="flex:1;min-width:0"></div>
+          <div class="ma" data-ma="fw"></div>
+        </div>
       </div>
       <div class="sect" id="recSect">
         <div class="secthead"><span class="tag">記録計</span><span class="tag y">65-11</span>
@@ -316,12 +321,6 @@
         <div class="secthead"><span class="tag">給水</span><span class="tag y">67-01</span>
           <span class="tag" style="margin-left:auto">給水流量</span><div class="win num hwin2" id="wFeed">100 <small>%</small></div></div>
         <div id="feedRows"></div>
-        <div class="btnrow" style="margin-top:5px">
-          <button class="pbtn cream" id="feedAutoBtn"><span class="lamp" id="feedAutoLamp"></span>自動</button>
-          <button class="pbtn cream" id="feedManBtn"><span class="lamp" id="feedManLamp"></span>手動</button>
-          <button class="pbtn" id="feedUpBtn">＋</button>
-          <button class="pbtn" id="feedDnBtn">－</button>
-        </div>
       </div>
     </div>
   </div>
@@ -486,6 +485,7 @@
 <script src="../js/plants/engine-bwr.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
+<script src="../js/mastation.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/sound.js"></script>
@@ -730,8 +730,8 @@ function refresh() {
 
   setHTML("wFlow", fmt(st.flowFrac * 100, 0) + " <small>%</small>");
   setHTML("wRodPos", fmt(wAvg * 100, 0) + " <small>%</small>");
-  if (st.feedAuto) manualFeedValve = clamp(st.feedFlowFrac / 1.06, 0, 1);
-  setHTML("wFeed", fmt(st.feedAuto ? st.feedFlowFrac * 100 : manualFeedValve * 100, 0) + " <small>%</small>");
+  manualFeedValve = clamp(st.feedFlowFrac / 1.06, 0, 1);
+  setHTML("wFeed", fmt(st.feedFlowFrac * 100, 0) + " <small>%</small>");
   setHTML("wPressSet", fmt(st.pressureSetMPa, 2) + " <small>MPa</small>");
 
   $("srvOpenInd").classList.toggle("on", srvOpen);
@@ -808,13 +808,6 @@ function refresh() {
   setLamp("rodOutLamp", rodMovingOut, "white");
   setLamp("rodInLamp", rodMovingIn, "white");
 
-  /* feedwater */
-  setLamp("feedAutoLamp", st.feedAuto, "white");
-  setLamp("feedManLamp", !st.feedAuto, "white");
-  $("feedAutoBtn").classList.toggle("sel", st.feedAuto);
-  $("feedManBtn").classList.toggle("sel", !st.feedAuto);
-  $("feedUpBtn").disabled = st.feedAuto || manualFeedValve >= 0.999;
-  $("feedDnBtn").disabled = st.feedAuto || manualFeedValve <= 0.001;
 
   /* turbine / pressure setpoint / load demand */
   setLamp("tgLamp", !st.turbineTripped);
@@ -919,25 +912,10 @@ for (let i = 0; i < 2; i++) {
 });
 $("rodHoldBtn").onclick = () => { sim.commandRods(sim.getState().rodInsertion); refresh(); };
 
-$("feedAutoBtn").onclick = () => { sim.setFeedAuto(true); refresh(); };
-$("feedManBtn").onclick = () => {
-  const st = sim.getState();
-  manualFeedValve = clamp(st.feedFlowFrac / 1.06, 0, 1);
-  sim.setFeedAuto(false);
-  refresh();
-};
-$("feedUpBtn").onclick = () => {
-  if (sim.getState().feedAuto) return;
-  manualFeedValve = clamp(Math.round((manualFeedValve + 0.05) * 100) / 100, 0, 1);
-  sim.setFeedValve(manualFeedValve);
-  refresh();
-};
-$("feedDnBtn").onclick = () => {
-  if (sim.getState().feedAuto) return;
-  manualFeedValve = clamp(Math.round((manualFeedValve - 0.05) * 100) / 100, 0, 1);
-  sim.setFeedValve(manualFeedValve);
-  refresh();
-};
+/* 給水弁の調節計(js/mastation.js)。開度は給水流量の 1.06 倍で全開 */
+PPSMA.sim(() => sim);
+PPSMA.add({ id: "fw", name: "給水弁", tag: "FCV-101", grp: "T", auto: true, stroke: 15, ramp: 40,
+  get: s => s.feedValve, set: (s, v) => s.setFeedValve(v), isAuto: s => s.feedAuto, setAuto: (s, on) => { s.setFeedAuto(on); refresh(); } });
 
 $("tgStart").onclick = () => { sim.resetTurbine(); refresh(); };
 $("tgStop").onclick = () => { sim.tripTurbine(); refresh(); };
@@ -1065,7 +1043,7 @@ const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA",
 "流量 低":"FLOW LO","APRM 高":"APRM HI","周期 短":"PERIOD SHORT","DW圧力 高":"DW PRESS HI","S/P温度 高":"S/P TEMP HI","CRD圧 低":"CRD PRESS LO",
 "確認":"ACK","ブザー止":"BUZZER STOP","試験":"TEST","指示":"INDICATION","記録計":"RECORDER",
 "原子炉圧力":"REACTOR PRESS","原子炉水位":"REACTOR LEVEL","炉心流量":"CORE FLOW","給水流量":"FEED FLOW","冷却材温度":"COOLANT TEMP",
-"再循環":"RECIRCULATION","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","自動":"AUTO","手動":"MANUAL",
+"再循環":"RECIRCULATION","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
 "制御棒":"CONTROL RODS","全棒":"ALL RODS","保持":"HOLD","引抜":"WITHDRAW","挿入":"INSERT",
 "起動":"START","停止":"STOP","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF","全開":"FULL OPEN","全閉":"SHUT",
 "給水":"FEEDWATER","タービン":"TURBINE","遮断器":"BRKR","圧力設定":"PRESS SET","圧力":"PRESS","負荷":"LOAD",
