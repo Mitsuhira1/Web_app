@@ -259,6 +259,7 @@ function render(){
   $$('.tgResetBtn,#tgResetBtn').forEach(function(b){setNogo(b,!s.turbineTripped)});
   // 系統図(js/rbmk-sysdiag.js)は開いている時だけ値を入れる
   if(view==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivOpen,feedValve:sim.feedValve});
+  if(view==='turb'&&window.RbmkTurbMimic)RbmkTurbMimic.update(s);
   if(view==='pipe'&&window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c')drawTrend($('#trendC'),[{get:function(p){return p.power*100},lo:0,hi:120,unit:'%',color:'#a0271c'},{get:function(p){return p.press},lo:0,hi:8,unit:'MPa',color:'#27407e'}]);
