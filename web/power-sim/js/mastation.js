@@ -13,7 +13,9 @@
  *     get:function(s){…0〜1}, set:function(s,v){…}, isAuto:function(s){…}, setAuto:function(s,on){…}, blocked:function(s){…},
  *     tripClose:0.5(トリップで全閉する秒), grp:"T"(マルチプレイで操作できる役割),
  *     stroke は数か関数(s→秒)、demand(s→0〜1)は自動の時に黒い三角で出す制御の出力(無ければ開度) });
- * このファイルは号機の計算(engine)の後、js/scenwin.js の前に読む(弁を動かす呼び出しを「運転員の操作」に数えないため)。 */
+ * このファイルは号機の計算(engine)の後、js/scenwin.js の前に読む(弁を動かす呼び出しを「運転員の操作」に数えないため)。
+ * 1号機(js/app.js)は acts:{a,m,c,o} に操作の名前(data-act)を書く。ボタンにその data-act を付けるだけで、押した時の処理・
+ *   長押し(CV_HOLD)・マルチプレイ・訓練の記録は 1号機の仕組みのまま。弁を動かすのも 1号機の計算(rbmk-bop.js など)。 */
 (function () {
   "use strict";
   var DEFS = {}, getSim = function () { return null; }, hold = {}, wrapped = [];
@@ -31,6 +33,7 @@
   /* ---------- 弁の動き(号機の step の前に、前の step の時間ぶん動かす) ---------- */
   function move(s, dt) {
     Object.keys(DEFS).forEach(function (id) {
+      if (DEFS[id].acts) return;                         // 1号機: 弁は号機のページの操作(data-act)で動く
       var d = DEFS[id], m = st(s, d), pos = clamp(d.get(s), 0, 1);
       var auto = d.auto && d.isAuto(s), blk = d.blocked && d.blocked(s);
       if (blk && d.tripClose && pos > 0) {               // トリップ: 弁は油圧が抜けて速く全閉する(復帰しても閉のまま。運転員が開けていく)
@@ -89,13 +92,18 @@
     el.insertAdjacentHTML("beforeend", meterSvg());
     function row(keys) {
       var r = document.createElement("div"); r.className = "ma-row";
-      keys.forEach(function (k) { var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-ma-k", k[0]); b.textContent = k[1]; r.appendChild(b); });
+      keys.forEach(function (k) {
+        var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-ma-k", k[0]); b.textContent = k[1];
+        if (d.acts && d.acts[k[0]]) b.setAttribute("data-act", d.acts[k[0]]);
+        r.appendChild(b);
+      });
       el.appendChild(r); return r;
     }
     if (d.auto) row([["a", "自動"], ["m", "手動"]]);
     row([["c", "閉"], ["o", "開"]]);
     d.el = el; d.needle = el.querySelector(".ma-n"); d.cmdEl = el.querySelector(".ma-cmd");
     d.nx = null; d.nv = 0;
+    if (d.acts) return;                                  // 1号機: 押した時の処理・長押し・マルチプレイは号機のページ(js/app.js)の data-act のまま
     // 押す: 自動・手動は押した時、閉・開は押している間
     el.addEventListener("pointerdown", function (e) {
       var b = e.target.closest && e.target.closest("[data-ma-k]"); if (!b) return;
@@ -122,8 +130,9 @@
     Object.keys(DEFS).forEach(function (id) {
       var d = DEFS[id]; if (!d.el || !d.el.isConnected) return;
       if (!s) return;
-      var pos = clamp(d.get(s), 0, 1) * 100, m = st(s, d), auto = d.auto && d.isAuto(s);
-      var cmd = (auto || (d.blocked && d.blocked(s)) ? (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) : m.cmd) * 100;
+      var pos = clamp(d.get(s), 0, 1) * 100, auto = !!(d.auto && d.isAuto(s)), cmd;
+      if (d.acts) cmd = (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) * 100;
+      else cmd = (auto || (d.blocked && d.blocked(s)) ? (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) : st(s, d).cmd) * 100;
       // 針: 慣性のある 2 次の系
       if (d.nx == null || document.hidden) { d.nx = pos; d.nv = 0; }
       else {

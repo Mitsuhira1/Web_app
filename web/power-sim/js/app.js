@@ -232,6 +232,10 @@ function render(){
 // ---------- actions ----------
 function doAct(act,el){
   var s=sim.getState();
+  // タービン弁: 「開」「閉」を押している間だけ動く(全開 ⇔ 全閉 30 秒。advance で動かす)。押すと昇速・圧力の自動制御は手動に替わる
+  var mtv=/^cv-tv-(open|close)$/.exec(act);
+  if(mtv){if(!mpGuest){tvHold=mtv[1]==='open'?1:-1;if(bop)bop.tb.auto=false;if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'act',act:act})}render();return}
+  if(act==='cv-stop')tvHold=0;
   if(bop&&!mpGuest){
     if(act==='tg-reset'){var why=bop.tgResetBlock();if(why){flash(why);render();return}}
     var r=bop.act(act);
@@ -295,7 +299,7 @@ document.addEventListener('click',function(e){
 });
 // 調節弁の「＋」「－」(「開」「閉」)は、押している間だけ弁が動く(全開 ⇔ 全閉 30 秒・rbmk-bop.js)。
 // 2026-12-07 ユーザーの指示「調節弁は押している間だけ動く」。押した時に cv-<弁>-open/close、離した時に cv-stop を送る(マルチでも同じ操作として届く)
-var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','hw-plus':'cv-hw-open','hw-minus':'cv-hw-close','da-lv-plus':'cv-dalv-open','da-lv-minus':'cv-dalv-close',
+var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','tv-plus':'cv-tv-open','tv-minus':'cv-tv-close','hw-plus':'cv-hw-open','hw-minus':'cv-hw-close','da-lv-plus':'cv-dalv-open','da-lv-minus':'cv-dalv-close',
   'da-st-plus':'cv-dast-open','da-st-minus':'cv-dast-close','dump-plus':'cv-dump-open','dump-minus':'cv-dump-close'};
 (function(){var held=null;
   function holdAct(b){return b.dataset.hold||CV_HOLD[b.dataset.act]||null}
@@ -321,6 +325,15 @@ var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','hw-plus':'cv-h
   document.addEventListener('click',function(e){if(skip&&e.target.closest(SEL)){skip=false;e.stopPropagation();e.preventDefault()}},true);
 })();
 window.RbmkAct=function(a){doAct(a)};
+// 主操作盤の調節計(js/mastation.js): 給水調節弁・タービン弁。ボタンは今の data-act(長押しは CV_HOLD)をそのまま使う
+if(window.PPSMA){
+  PPSMA.sim(function(){return mpGuest?mpFake():sim});
+  PPSMA.add({id:'fw',name:'給水調節弁',tag:'РПК-1',auto:true,acts:{a:'feed-auto',m:'feed-man',c:'feed-minus',o:'feed-plus'},
+    get:function(x){return x.feedValve},isAuto:function(x){return !!x.feedAuto}});
+  PPSMA.add({id:'tv',name:'タービン弁',tag:'РК ТГ-1',auto:true,acts:{a:'sc-auto',m:'sc-man',c:'tv-minus',o:'tv-plus'},
+    get:function(x){return x.getState().turbineValve},
+    isAuto:function(){var t=mpGuest?(guestBs&&guestBs.tb):(bop&&bop.tb);return !!(t&&t.auto)}});
+}
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});
 $('#gearBtn').addEventListener('click',function(){$('#settings').classList.toggle('act')});
 $('#setClose').addEventListener('click',function(){$('#settings').classList.remove('act');$('#gearBtn').focus()});
@@ -420,8 +433,10 @@ syncSettingBtns();
 if(params.simsec){var remain=+params.simsec;while(remain>0){var chunk=Math.min(remain,5);bop.step(chunk,pumps);if(rodAuto)bop.rodAuto(chunk);sim.step(chunk/Math.max(timeScale,1),Math.max(timeScale,1));var st0=sim.getState();hist.push(RbmkUI.histPoint(st0,bop.getState()));remain-=chunk}}
 if(params.pump){params.pump.split(',').forEach(function(p){var kv=p.split(':');pumps[+kv[0]]=+kv[1]});syncPumps()}
 if(params.rod){sim.commandRods(parseFloat(params.rod));sim.step(2,timeScale)}
-var lastTs=performance.now(),histAcc=0;
+var lastTs=performance.now(),histAcc=0,tvHold=0;
 function advance(dt){
+  if(tvHold&&timeScale>0&&!mpGuest){var dv=tvHold*dt*timeScale/30;   // タービン弁を押している間(主蒸気弁が閉まっている間は、開ける時の開度を動かす)
+    if(msivOpen)sim.setTurbineValve(clamp(sim.turbineValve+dv,0,1)); else savedValve=clamp(savedValve+dv,0,1)}
   if(timeScale>0){
     if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);if(rodAuto)bop.rodAuto(dt*timeScale)}
     sim.step(dt,timeScale);
