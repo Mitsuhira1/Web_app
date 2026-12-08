@@ -211,6 +211,7 @@
     this.rodX = ic.rodInsertion; this.rodTarget = ic.rodInsertion;
     this.rodSel = 0; this.rodGrp = [ic.rodInsertion, ic.rodInsertion];   // 制御棒の群(rodGrpMove)
     this.scramActive = false; this.scramLatched = false;
+    this.rpsHalf = [false, false];   // 手動スクラムの A 系・B 系(原子炉保護系の 2 つのトリップ系)
 
     this.pumpSpeed = ic.recircSpeed; this.pumpCmd = ic.recircSpeed; this.pumpTripped = false;
     this.flowFrac = this._flowTarget();
@@ -335,11 +336,23 @@
     this.scramActive = true; this.scramLatched = true;
   };
   Simulator.prototype.az5 = Simulator.prototype.scram; // RBMK版との互換名
+  // 手動スクラムの押ボタン A 系・B 系(実機の BWR の原子炉保護系は 2 つのトリップ系。片方だけでは片系トリップで棒は入らず、両方そろうとスクラム)
+  Simulator.prototype.manualScram = function (ch) {
+    if (!this.rpsHalf) this.rpsHalf = [false, false];
+    var i = (ch === 'B' || ch === 1) ? 1 : 0;
+    if (!this.rpsHalf[i]) { this.rpsHalf[i] = true; this._event('RPS_HALF', '手動スクラム ' + (i ? 'B' : 'A') + ' 系: 片系トリップ'); }
+    if (this.rpsHalf[0] && this.rpsHalf[1]) this.scram();
+  };
   Simulator.prototype.insertRodsAlternate = function (target) { // スクラム失敗時の手動挿入 (棒を 1 本ずつ通常駆動で入れる)
     this.altRodTarget = clamp(target == null ? 1 : target, 0, 1);
     this._event('ALT_ROD', '制御棒 手動挿入 (代替)');
   };
   Simulator.prototype.resetScram = function () {
+    if (!this.scramActive) {   // スクラムしていない時は、片系トリップだけを戻す
+      if (this.rpsHalf && (this.rpsHalf[0] || this.rpsHalf[1])) { this.rpsHalf = [false, false]; this._event('RPS_RESET', '片系トリップ リセット'); }
+      return;
+    }
+    this.rpsHalf = [false, false];
     this.scramActive = false; this.scramLatched = false; this.rodTarget = this.rodX; this.altRodTarget = null;
     this._event('SCRAM_RESET', 'スクラム リセット');
   };
@@ -653,6 +666,7 @@
       gridDemandMW: this.gridDemandMW,
       reactivity: rb,
       rodInsertion: this.rodX, rodTarget: this.rodTarget,
+      rpsHalfA: !!(this.rpsHalf && this.rpsHalf[0]), rpsHalfB: !!(this.rpsHalf && this.rpsHalf[1]),
       rodGroupA: this.rodGrp ? this.rodGrp[0] : this.rodX, rodGroupB: this.rodGrp ? this.rodGrp[1] : this.rodX, rodSel: this.rodSel || 0,
       scramActive: this.scramActive, azActive: this.scramActive,
       recircPumpSpeed: this.pumpSpeed, recircPumpCmd: this.pumpCmd, pumpTripped: this.pumpTripped,

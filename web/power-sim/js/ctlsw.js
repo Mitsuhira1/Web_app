@@ -1,6 +1,6 @@
 /* 盤の操作部品(案B。2026-12-08 ユーザーが採用「産業用の盤のボタンって横長いのあまりない」)。全号機で使う。
  * - PPCtl.sel(btns, opt)    回す切替スイッチ(棒形のつまみ)。位置を 1 つ選ぶ物(止める所・速さ・起動弁/主弁・棒群・負荷設定など)。
- * - PPCtl.mush(btn, opt)    キノコ形の非常停止(覆い付き)。TG 停止・トリップ・スクラム・MFT。
+ * - PPCtl.guard(btn, opt)   透明のカバー付きの角形押ボタン。TG 停止・MFT・GT トリップ(原子炉の停止は各号機の赤いカバー js/azcover.js)。
  * - PPCtl.pistol(off, on)   遮断器の制御開閉器(ピストル形のつまみ。左=開放・右=投入、手を放すとまん中に戻る。上に緑・赤のランプ)。
  * どれも各号機の今のボタンを隠して、そのボタンを押す(click)ことで動かす。号機の処理・ランプの点け方は変えない。
  * つまみの位置は、隠したボタンの点灯(.on/.sel)に合わせる。プラントが自動で切り替える物(自動/手動など)はつまみにしない(つまみは自分では回らないので)。
@@ -113,36 +113,29 @@
     return host;
   }
 
-  // ---------- キノコ形の非常停止 ----------
-  function mush(b, opt) {
+  // ---------- 透明のカバー付きの角形押ボタン(TG 停止・MFT・GT トリップ。2026-12-08 ユーザーが案A に決めた) ----------
+  // 上の銘板に名前、赤い角形の押ボタン(40×40)に透明な跳ね上げカバー。カバーを押すと上のちょうつがいで開き(js/azcover.js の動き)、
+  // 開いている間だけボタンに指が届く。もう一度カバーを押すと閉じる。押すとボタンの面だけが沈む(土台・枠は動かない)
+  function guard(b, opt) {
     if (!b) return null; opt = opt || {};
-    var host = el("button", "pps-mush" + (opt.cls ? " " + opt.cls : "")); host.type = "button";
-    var id = "mk" + (uid++);
-    // 実物の非常停止(キノコ形の押ボタン): 黄色の銘板(字は下の帯に刻む)・黒い樹脂の保護リング・赤いキノコ頭(縁の面取り・頭の丸み)。押すと頭だけが沈む(土台は動かない)
-    host.innerHTML = '<svg viewBox="-29 -29 58 58" width="58" height="58" aria-hidden="true"><defs>'
-      + '<linearGradient id="' + id + 'p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecc935"/><stop offset="1" stop-color="#c9a312"/></linearGradient>'
-      + '<radialGradient id="' + id + 'c" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#4a4c49"/><stop offset=".7" stop-color="#1d1e1c"/><stop offset="1" stop-color="#080908"/></radialGradient>'
-      + '<linearGradient id="' + id + 'e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>'
-      + '<radialGradient id="' + id + 'r" cx="48%" cy="40%" r="62%"><stop offset="0" class="m0"/><stop offset=".6" class="m1"/><stop offset="1" class="m2"/></radialGradient>'
-      + '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient>'
-      + '<filter id="' + id + 'f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3"/></filter></defs>'
-      + '<rect x="-28.5" y="-28.5" width="57" height="57" rx="2.5" fill="url(#' + id + 'p)" stroke="#3b3412"/>'
-      + '<path d="M-27.5 -27.6 H27.5" stroke="#fff6c4" stroke-opacity=".6" stroke-width=".8"/>'
-      + '<circle cy="-4" r="20.5" fill="url(#' + id + 'c)" stroke="#000" stroke-width=".6"/>'
-      + '<circle cy="-4" r="20" fill="none" stroke="url(#' + id + 'e)" stroke-width=".9"/>'
-      + '<circle cy="-4" r="17.2" fill="#050505"/>'
-      + '<g class="dome"><ellipse class="msh" cx=".6" cy="-1.6" rx="16.2" ry="15.8" fill="#000" opacity=".75" filter="url(#' + id + 'f)"/>'
-      + '<circle cy="-4" r="16.2" fill="url(#' + id + 'r)" stroke="#2a0503" stroke-width=".5"/>'
-      + '<circle cy="-4" r="14.6" fill="none" stroke="#3d0603" stroke-opacity=".38" stroke-width="2.6"/>'
-      + '<circle cy="-4" r="15.7" fill="none" stroke="url(#' + id + 'e)" stroke-width=".9"/>'
-      + '<circle cy="-4" r="12.9" fill="url(#' + id + 't)" stroke="#000" stroke-opacity=".22" stroke-width=".5"/>'
-      + '<circle cy="-4" r="12.4" fill="none" stroke="url(#' + id + 'e)" stroke-width=".5" opacity=".6"/></g>'
-      + '<rect x="-25" y="17.3" width="50" height="9.6" rx="1" fill="#000" opacity=".07"/></svg>';
-    host.appendChild(el("span", "ml", opt.label || src(b)));
-    host.addEventListener("click", function () { b.click(); });
-    pressFx(host, "dn");
+    var host = el("div", "pps-guard" + (opt.cls ? " " + opt.cls : ""));
+    if (opt.npl !== false) host.appendChild(el("span", "pps-npl", opt.label || src(b)));   // 欄の高さが足りない所(火力の MFT)は銘板を付けず、名前を面に書く
+    var g = el("div", "azguard clear"); host.appendChild(g);
+    var well = el("div", "azwell"); g.appendChild(well);
+    var pb = el("button", "pps-hit gb"); pb.type = "button"; pb.appendChild(el("span", "", opt.face || "停止")); well.appendChild(pb);
+    var cv = el("div", "azcover"); cv.setAttribute("role", "button"); cv.tabIndex = 0; cv.setAttribute("aria-label", "カバー");
+    cv.innerHTML = '<div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div>';
+    g.appendChild(cv);
+    var hg = el("div", "azhinge"); hg.innerHTML = "<i></i><i></i>"; g.appendChild(hg);
+    var open = false, ctl = null;
+    function show() { g.classList.toggle("is-open", open); if (ctl) ctl.set(open); else g.classList.toggle("open", open); }
+    if (window.PPCover) ctl = PPCover(g, function () { open = !open; show(); });
+    else cv.addEventListener("click", function () { open = !open; show(); });
+    show();
+    pb.addEventListener("click", function () { if (open) b.click(); });
+    pressFx(pb, "dn");
     b.parentNode.insertBefore(host, b); hide(b);
-    var sync = function () { host.classList.toggle("on", lit(b)); };
+    var sync = function () { pb.classList.toggle("on", lit(b)); };
     sync(); watch([b], sync);
     return host;
   }
@@ -218,5 +211,5 @@
     return host;
   }
 
-  window.PPCtl = { sel: sel, mush: mush, pistol: pistol, src: src };
+  window.PPCtl = { sel: sel, guard: guard, pistol: pistol, src: src };
 })();

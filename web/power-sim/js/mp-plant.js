@@ -35,7 +35,7 @@
       vars: ["rate", "coverOpen", "ack", "buzzerSilenced", "rcStarting", "rcWasOn", "savedRecircCmd", "manualFeedValve"],
       local: ["lampTestBtn"],
       R: /再循環|制御棒|非常系/, T: /給水|タービン/, A: /警報/,
-      ids: { scramBtn: "X", scramCover: "X", scramResetBtn: "R" },
+      ids: { scramBtnA: "X", scramBtnB: "X", scramCover: "X", scramResetBtn: "R" },
       roles: { reactor: ["原子炉操作員", "原子炉"], turbine: ["タービン操作員", "タービン"] } },
     steam: { ns: "PowerPlantSimSteam", ic: "currentIcId", init: "initSim",
       vars: ["timeScale", "mftLatched", "buzzerSilenced",

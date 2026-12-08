@@ -125,7 +125,9 @@
   .eqrow .grow .pbtn{flex:1}
   /* scram box */
   #scramBox{position:relative;border:2px solid #3a3c3e;background:#8a8d8f;padding:17px 0 5px;display:flex;justify-content:center}
-  #scramBtn{padding:0 4px;font-size:15px}
+  /* 手動スクラムは A 系・B 系の 2 つ(両方押すとスクラム)。押した系は光る */
+  body.ppstd #scramGuard .azwell>button.half{width:58px !important;height:34px !important;padding:0 2px !important;font-size:12px !important;line-height:14px !important;white-space:normal !important}
+  #scramGuard .azwell{gap:6px}
   #scramResetRow{justify-content:flex-end}
   /* 非常系の 4 つの起動ボタンは同じ幅(字に合わせると幅がばらばらに見える。2026-12-07 ユーザーの指摘) */
   body.ppstd :is(#rcicBtn,#hpcsBtn,#lpcsBtn,#slcBtn){width:82px !important}
@@ -392,7 +394,7 @@
         </div>
         <div style="width:172px;flex:none;display:flex;flex-direction:column;gap:5px">
           <div id="scramBox">
-            <div class="azguard" id="scramGuard"><div class="azwell"><button class="pbtn red" id="scramBtn">スクラム</button></div><div class="azcover" id="scramCover" role="button" tabindex="0" aria-label="スクラム カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
+            <div class="azguard" id="scramGuard"><div class="azwell"><button class="pbtn red half" id="scramBtnA">スクラム<br>A</button><button class="pbtn red half" id="scramBtnB">スクラム<br>B</button></div><div class="azcover" id="scramCover" role="button" tabindex="0" aria-label="スクラム カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
           </div>
           <div class="btnrow" id="scramResetRow">
             <button class="pbtn cream" id="scramResetBtn" disabled><span class="lamp" id="resetLamp"></span>復帰</button>
@@ -856,9 +858,9 @@ function refresh() {
   $("brIn").disabled = st.breakerClosed || st.turbineTripped || !st.tgRoll || Math.abs(st.tgSpeedFrac - 1) > 0.005;
 
   /* scram & rate */
-  $("scramBtn").disabled = !coverOpen || st.scramActive;
+  ["A", "B"].forEach(c => { const b = $("scramBtn" + c); b.disabled = !coverOpen || st.scramActive; b.classList.toggle("on", !!st["rpsHalf" + c] || st.scramActive); });
   scramCover.set(coverOpen);
-  const canReset = st.scramActive && st.powerFrac < 0.20 && st.pressureMPa <= 7.85;
+  const canReset = (st.scramActive && st.powerFrac < 0.20 && st.pressureMPa <= 7.85) || (!st.scramActive && (st.rpsHalfA || st.rpsHalfB));
   $("scramResetBtn").disabled = !canReset;
   setLamp("resetLamp", canReset, "white");
   document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.classList.toggle("sel", +b.dataset.rate === rate));
@@ -956,9 +958,10 @@ PPSMA.add({ id: "load", kind: "sp", name: "負荷設定", tag: "68-12", grp: "T"
   up: s => s.setGridDemandMW(Math.min(1100, Math.round(s.getState().gridDemandMW) + 25)), after: () => refresh() });
 
 const scramCover = PPCover($("scramGuard"), () => { coverOpen = !coverOpen; refresh(); });
-$("scramBtn").onclick = () => { sim.scram(); ack = false; buzzerSilenced = false; refresh(); };
+["A", "B"].forEach(c => { $("scramBtn" + c).onclick = () => { const was = sim.getState().scramActive; sim.manualScram(c); if (!was && sim.getState().scramActive) { ack = false; buzzerSilenced = false; } refresh(); }; });
 $("scramResetBtn").onclick = () => {
   const st = sim.getState();
+  if (!st.scramActive && (st.rpsHalfA || st.rpsHalfB)) { sim.resetScram(); refresh(); return; }   // 片系トリップだけを戻す
   if (st.scramActive && st.powerFrac < 0.20 && st.pressureMPa <= 7.85) {
     sim.resetScram();
     ack = true;

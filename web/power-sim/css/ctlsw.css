@@ -3,8 +3,8 @@
  * 調節計(.ma)のキー・画面の切り替え・記録計のデータ・AZ-5 の箱は対象外。 */
 :root{--sq:40px}
 /* ---------- 正方形の押ボタン ---------- */
-:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button:not(.ma button,.pps-hit,.pps-mush,#azBtnC,#azCoverBtn,#azResetBtnC,[data-ui],.nosq,#repList button,[data-act^="fix-"],[data-pp]),
-body.ppstd :is(.pps-scope,#pps-id) button:not(.ma button,.pps-hit,.pps-mush,.azwell button,.rec-data-btn,.icbtn,.tabbtn,.tab,[role="tab"],[data-ui],.nosq){
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button:not(.ma button,.pps-hit,#azBtnC,#azCoverBtn,#azResetBtnC,[data-ui],.nosq,#repList button,[data-act^="fix-"],[data-pp]),
+body.ppstd :is(.pps-scope,#pps-id) button:not(.ma button,.pps-hit,.azwell button,.rec-data-btn,.icbtn,.tabbtn,.tab,[role="tab"],[data-ui],.nosq){
   --sqbtn:1;
   width:var(--sq) !important;min-width:var(--sq) !important;max-width:var(--sq) !important;height:var(--sq) !important;
   flex:none !important;padding:0 5px !important;box-sizing:border-box !important;
@@ -19,7 +19,7 @@ button[data-kw]{word-break:keep-all !important}
 .pps-hit:is(#_,*):is(#_,*){position:absolute !important;display:block !important;margin:0 !important;padding:0 !important;border:0 !important;border-radius:0 !important;
   background:none !important;box-shadow:none !important;min-width:0 !important;max-width:none !important;height:auto;width:auto;color:inherit !important;cursor:pointer;
   font:inherit;line-height:inherit !important;-webkit-tap-highlight-color:transparent}
-.pps-hit:is(#_,*):is(#_,*)::before,.pps-hit:is(#_,*):is(#_,*)::after,.pps-mush:is(#_,*):is(#_,*)::before,.pps-mush:is(#_,*):is(#_,*)::after{display:none !important;content:none !important}
+.pps-hit:is(#_,*):is(#_,*)::before,.pps-hit:is(#_,*):is(#_,*)::after,.pps-guard button:is(#_,*):is(#_,*)::before,.pps-guard button:is(#_,*):is(#_,*)::after{display:none !important;content:none !important}
 .pps-hit:is(#_,*):is(#_,*):active{padding:0 !important}
 /* ---------- 回す切替スイッチ ---------- */
 .pps-sel{position:relative;display:inline-block;flex:none;width:92px;height:64px;box-sizing:border-box;vertical-align:middle;
@@ -33,21 +33,40 @@ button[data-kw]{word-break:keep-all !important}
 .pps-sel .kl{left:calc(50% - 22px)}.pps-sel .kr{left:50%}
 .pps-sel .kl,.pps-sel .kr{touch-action:none;cursor:grab}
 .pps-sel .sk-h{transform-box:view-box;transform-origin:0 0;transition:transform .14s cubic-bezier(.3,.7,.4,1)}   /* つまみは 1 コマで飛ばずに回る */
-/* ---------- キノコ形の非常停止 ---------- */
-button.pps-mush:is(#_,*):is(#_,*){position:relative !important;display:inline-block !important;flex:none !important;width:58px !important;min-width:58px !important;max-width:58px !important;height:58px !important;
-  margin:0;padding:0 !important;border:0 !important;border-radius:2px !important;background:none !important;box-shadow:0 1px 3px rgba(0,0,0,.5) !important;cursor:pointer;vertical-align:middle}
-.pps-mush svg{display:block}
-.pps-mush .m0{stop-color:#d8392a}.pps-mush .m1{stop-color:#b91f14}.pps-mush .m2{stop-color:#7c0f08}
-.pps-mush.on .m0{stop-color:#ff7a5e}.pps-mush.on .m1{stop-color:#f0301c}.pps-mush.on .m2{stop-color:#a8190b}
-.pps-mush .dome{transform-box:view-box;transform-origin:0 -4px;transition:transform .05s}
-.pps-mush .msh{transition:opacity .05s}
-.pps-mush.dn .dome{transform:translate(0,.4px) scale(.92)}   /* 頭だけが保護リングの中へ沈む */
-.pps-mush.dn .msh{opacity:.35}
-/* 名前は銘板の下の帯に刻む(黒い字) */
-.pps-mush .ml{position:absolute;left:3px;top:46px;width:52px;height:10px;display:flex;align-items:center;justify-content:center;text-align:center;
-  font:8.5px/10px "Power Panel Meiban","Power Panel Maru",sans-serif;color:#17150b;white-space:nowrap;letter-spacing:.02em;pointer-events:none}
-/* 押しても土台(銘板)は動かない・暗くならない(盤のボタンの「押すと沈む」は頭だけ) */
-.sim-page #simStage button.pps-mush:is(#_,*):active,.sim-page #simStage button.pps-hit:is(#_,*):active{transform:none !important;filter:none !important}
+/* ---------- 透明のカバー付きの角形押ボタン(TG 停止・MFT・GT トリップ。js/ctlsw.js の guard。開け閉めの動きは css/azcover.css) ---------- */
+.pps-guard{display:inline-flex;flex-direction:column;align-items:center;gap:11px;flex:none;vertical-align:middle}
+.pps-guard .pps-npl{min-width:48px}
+.azguard.clear{--azw:48px;--azh:48px;--azd:5px;width:48px !important;height:48px !important;perspective:300px;perspective-origin:50% 0}   /* 開いたカバーはほぼ真横から見え、上の銘板にかぶらない */
+/* 開くと真上(90°)まで立つ。盤の正面から見ると縁だけが見え、上の銘板・欄の縁にかぶらない */
+.azguard.clear.open .azcover{transform:rotateX(90deg)}
+.azguard.clear.opening .azcover{animation:azOpenC .6s forwards}
+.azguard.clear.closing .azcover{animation:azCloseC .45s forwards}
+@keyframes azOpenC{0%{transform:rotateX(0);animation-timing-function:ease-out}12%{transform:rotateX(7deg);animation-timing-function:ease-in-out}72%{transform:rotateX(90deg);animation-timing-function:ease-out}84%{transform:rotateX(84deg);animation-timing-function:ease-in}100%{transform:rotateX(90deg)}}
+@keyframes azCloseC{0%{transform:rotateX(90deg);animation-timing-function:ease-in}74%{transform:rotateX(0);animation-timing-function:ease-out}86%{transform:rotateX(6deg);animation-timing-function:ease-in}100%{transform:rotateX(0)}}
+.azguard.clear .azwell{border-radius:2px;background:#111210;box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.18)}
+.azguard.clear .azwell::before{inset:2px;border-color:#3c3d3a}
+/* カバーは色の無い透明な樹脂(赤い AZ-5・トリップ・スクラムのカバーと分ける) */
+.azguard.clear .azc-face{border-radius:3px;border:1px solid rgba(200,214,216,.6);
+  background:linear-gradient(150deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.07) 34%,rgba(255,255,255,0) 45%,rgba(255,255,255,.12) 92%),rgba(190,205,210,.07);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -4px 6px rgba(0,0,0,.12)}
+.azguard.clear .azc-tab{width:14px;height:4px;margin-left:-7px;bottom:-2px;background:linear-gradient(180deg,#e04434,#9c1a10);border:1px solid #5a0f0a;border-top:none}
+.azguard.clear .azc-top,.azguard.clear .azc-bot{background:linear-gradient(0deg,rgba(225,235,238,.32),rgba(170,185,190,.42));border-left:1px solid rgba(200,214,216,.4);border-right:1px solid rgba(200,214,216,.4)}
+.azguard.clear .azc-l,.azguard.clear .azc-r{background:linear-gradient(90deg,rgba(150,165,170,.42),rgba(225,235,238,.3));border-top:1px solid rgba(200,214,216,.4);border-bottom:1px solid rgba(200,214,216,.4)}
+.azguard.clear .azc-rim{border:1.5px solid rgba(190,205,210,.55);border-radius:3px}
+.azguard.clear .azc-in{border-radius:3px;background:rgba(200,215,220,.10);box-shadow:inset 0 0 4px 1px rgba(0,0,0,.25)}
+.azguard.clear .azhinge{left:5px;right:5px;top:-4px;height:4px;border-radius:2px}
+.azguard.clear .azhinge i{height:4px}
+.azguard.clear .azhinge::before,.azguard.clear .azhinge::after{display:none}
+/* 中の押ボタン: 黒い枠(動かない)と赤い面(押すと面だけ沈む)。止まっている時(.on)は面が光る */
+button.pps-hit.gb:is(#_,*):is(#_,*){position:relative;display:block;flex:none;width:40px !important;height:40px !important;min-width:0 !important;margin:0;padding:3px !important;box-sizing:border-box;
+  border:1px solid #000 !important;border-radius:0 !important;background:linear-gradient(180deg,#2b2c2a,#111210) !important;box-shadow:none !important;cursor:pointer;z-index:1}
+button.pps-hit.gb>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border:1px solid #2a0604;
+  background:linear-gradient(180deg,#7d1b14,#5a0f0a);color:rgba(240,210,200,.9);font:10px/11px "Power Panel Meiban","Power Panel Maru",sans-serif;text-align:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 3px rgba(0,0,0,.3);transition:transform .05s;pointer-events:none}
+button.pps-hit.gb.on>span{background:radial-gradient(ellipse at 50% 45%,#ff8a70,#e2321f 60%,#a8190b);color:#fff;box-shadow:inset 0 0 6px rgba(255,220,200,.5),0 0 6px rgba(255,80,50,.35)}
+button.pps-hit.gb.dn>span{transform:scale(.95);box-shadow:inset 0 2px 4px rgba(0,0,0,.55)}
+/* 押しても土台(枠)は動かない・暗くならない(盤のボタンの「押すと沈む」は面だけ) */
+.sim-page #simStage button.pps-hit:is(#_,*):active{transform:none !important;filter:none !important}
 /* ---------- 遮断器の制御開閉器(ピストル形) ---------- */
 .pps-pistol{position:relative;display:inline-block;flex:none;width:100px;height:60px;box-sizing:border-box;vertical-align:middle;
   background:linear-gradient(180deg,#e3e0d4,#cfccbf);border:1px solid #2c2e2b;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5);
@@ -89,7 +108,7 @@ button.pps-mush:is(#_,*):is(#_,*){position:relative !important;display:inline-bl
 .pps-cells:is(#_,*):is(#_,*):has(.pps-am)>*{--br:3;grid-template-rows:15px 12px auto !important}
 .pps-cells:is(#_,*):is(#_,*)>*>:first-child:not(.pps-sel){grid-row:1;grid-column:1/-1;justify-self:stretch;width:auto !important}
 .pps-cells:is(#_,*):is(#_,*)>*>.pps-am{grid-row:2;grid-column:1/-1}
-.pps-cells:is(#_,*):is(#_,*)>*>:is(button,.ind,.pps-box,.grow,.brow,.pps-sel,.pps-pistol,.pps-mush){grid-row:var(--br)}
+.pps-cells:is(#_,*):is(#_,*)>*>:is(button,.ind,.pps-box,.grow,.brow,.pps-sel,.pps-pistol,.pps-guard){grid-row:var(--br)}
 .pps-cells:is(#_,*):is(#_,*)>*>:is(.pps-box,.grow,.brow){grid-column:1/-1;margin:0 !important;gap:4px !important;display:flex !important;justify-content:flex-start !important;flex-wrap:nowrap !important}
 .pps-cells:is(#_,*):is(#_,*)>*>.lamp{display:none !important}
 .pps-cells:is(#_,*):is(#_,*)>.b3{grid-template-columns:40px 40px 40px !important}   /* 押ボタン 3 つの区画 */

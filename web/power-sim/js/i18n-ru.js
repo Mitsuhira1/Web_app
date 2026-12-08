@@ -22,7 +22,7 @@
     "HOT ZERO": "МКУ", "AT RATED POWER": "НОМИН. МОЩНОСТЬ",
     "BUZZER STOP": "СНЯТЬ ЗВУК", "LAMP TEST": "ТЕСТ ЛАМП", "DRUM LVL IND mm": "УР. БАР. ПОК. mm", "DRUM LVL ACT mm": "УР. БАР. ФАКТ mm", "DRUM PRESS MPa×10": "Р БАР. MPa×10", "RE-SYNC": "ВКЛ. СЕТЬ", "AIR ADM OFF": "ВОЗД. ОТКЛ", "CLEAR": "СТЕР.", "LIGHT": "ЗАЖ.", "BPV OPEN": "БРУ ОТКР", "WARM OFF": "ПРОГР ОТКЛ", "SYNC": "ВКЛ. СЕТЬ", "TB START": "ТУРБ ПУСК", 
     "INITIAL CONDITION": "НАЧ. СОСТОЯНИЕ", "INITIAL COND": "НАЧ. СОСТ.", "INIT COND": "НАЧ. СОСТ.", "INITIAL STATE": "НАЧ. СОСТ.",
-    "SIM RATE": "СКОРОСТЬ", "SIM SPEED": "СКОРОСТЬ", "LANGUAGE": "ЯЗЫК", "MENU": "МЕНЮ", "MANUAL": "РУЧН.",
+    "SIM RATE": "СКОРОСТЬ", "SIM SPEED": "СКОРОСТЬ", "LANGUAGE": "ЯЗЫК", "MENU": "МЕНЮ", "MANUAL": "РУЧН.", "MANUAL TRIP": "РУЧН. ОТКЛ.",
     "CIRC WATER": "ЦИРК. ВОДА", "CIRC FLOW": "РАСХОД КМПЦ", "FEED PUMPS": "ПЭН", "FEED PUMP": "ПЭН", "CONDENSATE PUMPS": "КОНД. НАСОСЫ", "CONDENSATE PUMP": "КОНД. НАСОС",
     "FEED REG V": "РПК", "FEED CTRL VLV": "РПК", "FEED CONTROL": "РЕГ. ПИТАНИЯ", "FEED CTRL": "РЕГ. ПИТ.", "FEED VALVE": "ПИТ. КЛАПАН", "FEED VLV": "ПИТ. КЛАП.", "FW VLV": "РПК", "GOV VLV": "РК ТУРБ.", "GUIDE VANE": "НАПР. АППАРАТ",
     "TURBINE TRIP": "ОТКЛ. ТУРБИНЫ", "TG TRIP": "ОТКЛ. ТГ", "TG STOP": "ОТКЛ. ТГ", "TG RESET": "ТГ СБР.", "GT TRIP": "ОТКЛ. ГТ",
