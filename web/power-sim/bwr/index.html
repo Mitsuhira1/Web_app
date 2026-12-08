@@ -172,6 +172,7 @@
   body.ppstd .eqrow.pps-nest:not(.pps-pump)>.pps-box{margin-left:51px}
   /* タービン発電機の回転数の窓は押ボタンの下 */
   #tgRows:is(#_,*):is(#_,*)>.eqrow:has(#tgRpm){grid-template-columns:max-content !important}
+  #tgRows:is(#_,*):is(#_,*)>.eqrow:has(#bpvWin){column-gap:8px !important}   /* BPV の開度の窓の左端を、上の遮断器の左端とそろえる */
   #tgRows:is(#_,*):is(#_,*)>.eqrow>#tgRpm{grid-row:calc(var(--br) + 1);grid-column:1/-1;width:auto !important;min-width:0 !important}
   .secthead .hwin2 small{width:12px}
   #stateInd .ind{width:70px;height:24px;line-height:22px;font-weight:700}
