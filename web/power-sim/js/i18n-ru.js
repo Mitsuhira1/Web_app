@@ -44,7 +44,7 @@
     "LOAD SET": "НАГР.", "FEED FLOW": "РАСХОД ПВ", "STEAM FLOW": "РАСХОД ПАРА", "RECORDER": "ЗАПИСЬ", "GT OUTPUT": "МОЩН. ГТ", "ST OUTPUT": "МОЩН. ПТ", "OUTPUT": "МОЩН.", "FROM FEED": "ОТ ПВ", "CONDENSATE STORAGE": "ЗАПАС КОНДЕНСАТА", "LEVEL VALVE": "КЛАПАН УР.", "SDC HX": "ТО РАСХОЛ.", "UNITS RUNNING": "В РАБОТЕ", "REACTOR COOLANT PUMPS": "ГЦН", "SHUTDOWN GROUP": "ГР. ОСТАНОВА", "PANEL LIGHT": "СВЕТ ЩИТА", "FUEL TEMP HI": "Т ТОПЛ. ВЫС.", "LETDOWN VLV": "КЛ. ПРОДУВКИ", "COLD SD": "ХОЛ. ОСТ."
   };
   // 1 語だけの札にだけ使う短い言い方(長い言い回しの中では使わない)
-  var EX = { "FEED": "ПИТ.", "DEMAND": "НАГР." };
+  var EX = { "FEED": "ПИТ.", "DEMAND": "НАГР.", "RODS": "СТ." };   // RODS だけの字 = ORM の単位(本)。ソ連の盤の略「ст.」(стержней)
   var W = {
     ABS: "АБС", ACC: "ГЕ", ACCEL: "РАЗГ.", ACCUMULATOR: "ГИДРОЕМКОСТЬ", ACID: "КИСЛОТА", ACT: "ФАКТ", ACTIVE: "АКТИВ.", ACTUATE: "СРАБОТКА", ACTUATED: "СРАБОТАЛА",
     ADM: "ПОДАЧА", AIR: "ВОЗДУХ", AIRFLOW: "РАСХОД ВОЗД.", ALARM: "СИГНАЛ", ALARMS: "СИГНАЛЫ", ALL: "ВСЕ", ALM: "СИГН.", AMBIENT: "НАРУЖН.", AND: "И", APPARENT: "КАЖУЩ.",

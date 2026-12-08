@@ -1,0 +1,10 @@
+/* 計器の番号の黄色い札の大きさ(全号機共通。2026-12-08 ユーザーの「お勧めで」): 2 段にそろえる。
+ *   見出しの札(欄の見出しの横の番号): 高さ 17px・字 11px
+ *   計器の下の札(丸い計器の下・指示計の名前の横の番号): 高さ 11px・字 9px
+ * 色・字体は号機ごとのまま(大きさだけ)。新しい札も .tagplate/.tagno/.secthead>.tag.y(見出し)か .dialtag/.tno(計器の下)にする。 */
+.sim-page :is(.tagplate,.tagno,.secthead>.tag.y):not(.dialtag){display:inline-flex !important;align-items:center;justify-content:center;height:17px !important;min-height:0 !important;box-sizing:border-box !important;padding-top:0 !important;padding-bottom:0 !important;font-size:11px !important;line-height:1 !important;vertical-align:middle;flex:none}
+.sim-page :is(.dialtag,.tno){display:inline-flex !important;align-items:center;justify-content:center;height:11px !important;min-height:0 !important;box-sizing:border-box !important;padding:0 3px !important;font-size:9px !important;line-height:1 !important;vertical-align:middle;flex:none}
+/* 丸い計器(js/dial.js の PPDial)は全号機 117px(1号機の大きさ。2026-12-08)。欄が狭い時だけ欄の幅まで縮む。 */
+.sim-page svg:has(.ppd-ndl){width:100% !important;max-width:117px !important;height:auto !important;aspect-ratio:1;display:block;margin-left:auto;margin-right:auto}
+/* 計器の下の札だけが入った行は、札の高さ+上下 3px(字の行の高さで札のまわりが空かないように) */
+.sim-page div:has(>.dialtag:only-child){line-height:0 !important;padding:3px 0 !important;margin:0 !important}
