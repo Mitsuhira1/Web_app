@@ -1,0 +1,150 @@
+/* 盤の操作部品(案B。2026-12-08 ユーザーが採用「産業用の盤のボタンって横長いのあまりない」)。全号機で使う。
+ * - PPCtl.sel(btns, opt)    回す切替スイッチ(棒形のつまみ)。位置を 1 つ選ぶ物(止める所・速さ・起動弁/主弁・棒群・負荷設定など)。
+ * - PPCtl.mush(btn, opt)    キノコ形の非常停止(覆い付き)。TG 停止・トリップ・スクラム・MFT。
+ * - PPCtl.pistol(off, on)   遮断器の制御開閉器(ピストル形のつまみ。左=開放・右=投入、手を放すとまん中に戻る。上に緑・赤のランプ)。
+ * どれも各号機の今のボタンを隠して、そのボタンを押す(click)ことで動かす。号機の処理・ランプの点け方は変えない。
+ * つまみの位置は、隠したボタンの点灯(.on/.sel)に合わせる。プラントが自動で切り替える物(自動/手動など)はつまみにしない(つまみは自分では回らないので)。
+ * 文字は日本語の元の字で作り、置き換え(i18n.js の MutationObserver)に任せる。 */
+(function () {
+  "use strict";
+  var SVGNS = "http://www.w3.org/2000/svg", uid = 0;
+  // ボタンの日本語の元の字
+  function src(b) {
+    var out = "", w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) {
+      var n = w.currentNode, v = n.nodeValue;
+      try { if (typeof _orig !== "undefined" && _orig.has(n)) v = _orig.get(n); else if (typeof LANG !== "undefined" && LANG !== "ja" && typeof I18N_REV !== "undefined") { var c = v.trim(), e = (window.PPS_RU_REV && PPS_RU_REV[c]) || c; if (I18N_REV[e]) v = I18N_REV[e]; } } catch (er) {}
+      out += v;
+    }
+    return out.replace(/\s+/g, " ").trim();
+  }
+  // 字を、ある言葉で出した時の形(i18n.js の _render を、その言葉にして呼ぶ)
+  function render(t, l) {
+    if (typeof _render !== "function" || typeof LANG === "undefined") return t;
+    var k = LANG; try { LANG = l; return _render(t); } catch (e) { return t; } finally { LANG = k; }
+  }
+  function lit(b) { return b.classList.contains("on") || b.classList.contains("sel"); }
+  function hide(b) { b.hidden = true; b.setAttribute("data-ctl-hidden", ""); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function watch(btns, fn) { var mo = new MutationObserver(fn); btns.forEach(function (b) { mo.observe(b, { attributes: true, attributeFilter: ["class"] }); }); }
+  // 押した時の沈み(音は sound.js が盤のボタンとして鳴らす)
+  function pressFx(host, cls) { host.addEventListener("pointerdown", function () { host.classList.add(cls); }); ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { host.addEventListener(ev, function () { host.classList.remove(cls); }); }); }
+
+  // ---------- 回す切替スイッチ ----------
+  function sel(btns, opt) {
+    opt = opt || {}; btns = btns.filter(Boolean); if (btns.length < 2) return null;
+    var n = btns.length, span = opt.span || (n === 2 ? 90 : n === 3 ? 110 : n === 4 ? 150 : 180);
+    var ang = function (i) { return -span / 2 + span * i / (n - 1); };
+    var labels = opt.labels || btns.map(src);
+    var host = el("div", "pps-sel n" + n + (opt.cls ? " " + opt.cls : ""));
+    if (opt.w) host.style.width = opt.w + "px";
+    var id = "sk" + (uid++);
+    var svg = '<svg class="sk" viewBox="-20 -20 40 40" width="36" height="36" aria-hidden="true"><defs>'
+      + '<radialGradient id="' + id + 'b" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#55584f"/><stop offset="1" stop-color="#111210"/></radialGradient>'
+      + '<linearGradient id="' + id + 'h" x1="0" x2="1"><stop offset="0" stop-color="#17181a"/><stop offset=".45" stop-color="#52554f"/><stop offset="1" stop-color="#121311"/></linearGradient></defs>'
+      + '<circle r="14" fill="url(#' + id + 'b)" stroke="#000" stroke-width=".8"/>'
+      + '<g class="sk-h"><rect x="-4.6" y="-17.5" width="9.2" height="35" rx="3" fill="url(#' + id + 'h)" stroke="#000" stroke-width=".8"/><path d="M0 -15.5 V-6" stroke="#f2f0e6" stroke-width="1.9"/></g>'
+      + labels.map(function (t, i) { var a = (ang(i) - 90) * Math.PI / 180; return '<path d="M' + (17.5 * Math.cos(a)).toFixed(2) + " " + (17.5 * Math.sin(a)).toFixed(2) + " L" + (20 * Math.cos(a)).toFixed(2) + " " + (20 * Math.sin(a)).toFixed(2) + '" stroke="#111" stroke-width="1.5"/>'; }).join("")
+      + "</svg>";
+    host.innerHTML = svg;
+    var knob = host.querySelector(".sk-h");
+    // 位置の名前(押すとそこへ回す)。名前の箱の縁が目盛の輪の外に来るように置く(字の幅は言葉で変わるので、見えた時・字が変わった時に置き直す)
+    var hits = labels.map(function (t, i) {
+      var hb = el("button", "pps-hit pl"); hb.type = "button";
+      hb.appendChild(el("span", "", t));
+      hb.addEventListener("click", function () { go(i); });
+      host.appendChild(hb); return hb;
+    });
+    var CY = 42, RING = 24;
+    function layout() {
+      if (!host.offsetWidth) return;
+      hits.forEach(function (hb, i) {
+        var w = hb.offsetWidth, h = hb.offsetHeight, a = ang(i) * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
+        var d = RING + Math.abs(ux) * w / 2 + Math.abs(uy) * h / 2;
+        hb.style.left = "calc(50% + " + (ux * d).toFixed(1) + "px)"; hb.style.top = (CY + uy * d).toFixed(1) + "px";
+      });
+    }
+    // 盤の幅は日英露の一番広い名前で決める(言葉を変えても欄の中が動かないように)
+    function fixWidth() {
+      if (!host.offsetWidth) return;
+      var probe = el("span", "pps-probe"); host.appendChild(probe);
+      var need = 0;
+      labels.forEach(function (t, i) {
+        var a = ang(i) * Math.PI / 180, ux = Math.abs(Math.sin(a)), uy = Math.abs(Math.cos(a));
+        ["ja", "en", "ru"].forEach(function (l) {
+          probe.textContent = render(t, l);
+          var w = probe.offsetWidth + 2, h = probe.offsetHeight + 4, d = RING + ux * w / 2 + uy * h / 2;
+          need = Math.max(need, ux * d + w / 2);
+        });
+      });
+      probe.remove();
+      var W = Math.max(opt.w || 0, Math.ceil(2 * need + 8), 64, host.__w || 0);   // 字の形(読み込んだ字体)が後から変わっても、狭くはしない
+      if (W !== host.__w) { host.__w = W; host.style.width = W + "px"; }
+    }
+    function relayout() { fixWidth(); layout(); }
+    if (window.ResizeObserver) new ResizeObserver(relayout).observe(host);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+    new MutationObserver(function () { layout(); }).observe(host, { subtree: true, characterData: true, childList: true });
+    // つまみ: 左半分を押すと左へ 1 段、右半分で右へ 1 段
+    var kl = el("button", "pps-hit kl"), kr = el("button", "pps-hit kr"); kl.type = kr.type = "button";
+    kl.addEventListener("click", function () { go(Math.max(0, pos - 1)); });
+    kr.addEventListener("click", function () { go(Math.min(n - 1, pos + 1)); });
+    host.appendChild(kl); host.appendChild(kr);
+    var pos = -1;
+    function show(i) { if (i === pos || i < 0) return; pos = i; knob.setAttribute("transform", "rotate(" + ang(i) + ")"); }
+    function sync() { for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
+    function go(i) { if (i === pos) return; show(i); btns[i].click(); }
+    btns[0].parentNode.insertBefore(host, btns[0]);
+    btns.forEach(hide);
+    sync(); watch(btns, sync); relayout();
+    return host;
+  }
+
+  // ---------- キノコ形の非常停止 ----------
+  function mush(b, opt) {
+    if (!b) return null; opt = opt || {};
+    var host = el("button", "pps-mush" + (opt.cls ? " " + opt.cls : "")); host.type = "button";
+    var id = "mk" + (uid++);
+    host.innerHTML = '<svg viewBox="-29 -29 58 58" width="58" height="58" aria-hidden="true"><defs>'
+      + '<radialGradient id="' + id + 'r" cx="38%" cy="32%" r="72%"><stop offset="0" class="m0"/><stop offset=".55" class="m1"/><stop offset="1" class="m2"/></radialGradient>'
+      + '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient></defs>'
+      + '<rect x="-28.5" y="-28.5" width="57" height="57" rx="2" fill="#e2c21c" stroke="#2c2e2b"/>'
+      + '<circle r="22" fill="#151614"/><g class="dome"><circle r="18.5" fill="url(#' + id + 'r)" stroke="#3a0905"/></g>'
+      + '<rect x="-25.5" y="-25.5" width="51" height="51" rx="6" fill="url(#' + id + 'g)" stroke="#9aa3a6" stroke-width="1.1"/></svg>';
+    host.appendChild(el("span", "ml", opt.label || src(b)));
+    host.addEventListener("click", function () { b.click(); });
+    pressFx(host, "dn");
+    b.parentNode.insertBefore(host, b); hide(b);
+    var sync = function () { host.classList.toggle("on", lit(b)); };
+    sync(); watch([b], sync);
+    return host;
+  }
+
+  // ---------- 遮断器の制御開閉器(ピストル形・ばねで戻る) ----------
+  function pistol(off, on, opt) {
+    if (!off || !on) return null; opt = opt || {};
+    var host = el("div", "pps-pistol" + (opt.cls ? " " + opt.cls : ""));
+    var id = "pg" + (uid++);
+    host.innerHTML = '<i class="lp g"></i><i class="lp r"></i>'
+      + '<svg class="pk" viewBox="-20 -24 40 40" width="40" height="40" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="#1a1b19"/><stop offset=".5" stop-color="#565950"/><stop offset="1" stop-color="#141513"/></linearGradient></defs>'
+      + '<path d="M-17 4 L-12 1.5 M17 4 L12 1.5 M0 -21 V-16.5" stroke="#111" stroke-width="1.5"/>'
+      + '<circle r="11" fill="#151614" stroke="#000"/>'
+      + '<g class="pk-h"><path d="M-5.5 9 L-3.8 -18 Q0 -22.5 3.8 -18 L5.5 9 Q0 12.5 -5.5 9 Z" fill="url(#' + id + ')" stroke="#000" stroke-width=".9"/><path d="M0 -16.5 V-6" stroke="#f2f0e6" stroke-width="1.8"/></g></svg>';
+    host.appendChild(el("span", "pt l", opt.offLabel || src(off)));
+    host.appendChild(el("span", "pt r", opt.onLabel || src(on)));
+    var hl = el("button", "pps-hit kl"), hr = el("button", "pps-hit kr"); hl.type = hr.type = "button";
+    host.appendChild(hl); host.appendChild(hr);
+    var h = host.querySelector(".pk-h"), tm = 0;
+    function turn(a, b) { h.setAttribute("transform", "rotate(" + a + ")"); clearTimeout(tm); tm = setTimeout(function () { h.removeAttribute("transform"); }, 320); b.click(); }
+    hl.addEventListener("click", function () { turn(-45, off); });
+    hr.addEventListener("click", function () { turn(45, on); });
+    off.parentNode.insertBefore(host, off); hide(off); hide(on);
+    var isOn = opt.isOn || function () { return lit(on); };
+    var sync = function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); };
+    sync(); watch([off, on], sync);
+    if (opt.poll) setInterval(sync, 500);
+    return host;
+  }
+
+  window.PPCtl = { sel: sel, mush: mush, pistol: pistol, src: src };
+})();

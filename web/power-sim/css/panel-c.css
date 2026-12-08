@@ -250,3 +250,28 @@ html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) 
 #view-turb .tbox{flex:1 1 auto;min-height:0;border:1px solid #4a4c46;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
 #view-turb .col:last-child>.panel:last-child>.pbody{justify-content:flex-start !important}
 #view-turb .strip .nm{width:132px;flex:none}
+
+/* ---------- 案B(正方形の押ボタン・切替スイッチ・キノコ形。css/ctlsw.css)の並び。2026-12-08 ---------- */
+/* 主循環ポンプ: 4 台 × 2 段。1 台は [名前 運転] / [起動 停止] */
+#main-c #pumpsC{grid-template-columns:repeat(4,1fr);gap:3px 6px}
+#main-c #pumpsC .prow{display:grid;grid-template-columns:40px 40px;gap:2px 4px;margin:0;justify-content:center;align-items:center}
+#main-c #pumpsC .prow .pn{justify-self:start;width:auto;min-width:0}
+#main-c #pumpsC .prow .stat{width:40px !important}
+/* 制御棒: [制御 | 熱出力補正] / [駆動 | 棒群] の 2 段 */
+#main-c .tz{grid-template-columns:auto auto auto 1fr;column-gap:8px;row-gap:3px}
+/* タービン発電機: 負荷設定の切替スイッチ・TG 停止(キノコ形)・TG 復帰を 1 段に */
+#main-c .tgrow{display:flex;align-items:center;gap:6px;margin:2px 0 0}
+#main-c .tgrow .brow{display:flex;align-items:center;gap:6px;margin:0}
+#main-c .tgrow .tgb{margin-left:auto;gap:10px}
+/* ECCS: 3 台を横に。1 台は [名前 運転] / [起動 停止] / [流量](名前と運転の窓を 1 段にして、列の高さに収める) */
+#main-c .ecc3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#main-c .ecc3 .eccrow{grid-template-columns:1fr 40px 40px;gap:2px 4px;margin:0;align-items:center}
+#main-c .ecc3 .eccrow .pn{grid-column:1/3;white-space:nowrap;min-width:0}
+#main-c .ecc3 .eccrow .stat{grid-column:3;width:40px !important}
+#main-c .ecc3 .eccrow button:nth-of-type(1){grid-column:2}
+#main-c .ecc3 .eccrow .dig{grid-column:1/4;justify-self:stretch;width:auto}
+/* 給水・復水: 分離器 水位制御の 2 つの切替スイッチを 1 段に */
+#view-feed .lvsel{display:flex;align-items:center;gap:8px;margin:4px 0}
+#view-feed .lvsel .brow{display:flex;margin:0}
+#view-feed .lvsel .lab+.brow{margin-right:auto}
+#view-feed .lvsel .brow:last-child{margin-right:0}

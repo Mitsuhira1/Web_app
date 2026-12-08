@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/bezel.css">
 <link rel="stylesheet" href="css/setwin.css">
 <link rel="stylesheet" href="css/mimic.css">
+<link rel="stylesheet" href="css/ctlsw.css">
 <link rel="stylesheet" href="css/azcover.css">
 <link rel="stylesheet" href="css/mastation.css">
 </head>
@@ -118,24 +119,22 @@
           <!-- 2026-12-08 ユーザーの指示「熱出力補正が横に飛び出してる・下は空いている」: 名前 | ボタン の格子にして、ボタンの左の端をそろえる(タービンの昇速制御と同じ形) -->
           <div class="tz">
             <span class="lab">制御</span><span class="brow"><button data-act="rod-auto" id="rodAutoBtnC">自動</button><button data-act="rod-man" id="rodManBtnC" class="on">手動</button></span>
+            <span class="lab">熱出力補正</span><span class="brow"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span>
             <span class="lab">駆動</span><span class="brow"><button data-act="rod-out">引抜</button><button data-act="rod-in">挿入</button><button data-act="rod-hold">保持</button></span>
             <span class="lab">棒群</span><span class="brow"><button data-act="rod-grp-all" class="grpBtn on">全棒</button><button data-act="rod-grp-a" class="grpBtn">A群</button><button data-act="rod-grp-b" class="grpBtn">B群</button></span>
-            <span class="lab">熱出力補正</span><span class="brow"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span>
           </div>
         </div>
         <div class="panel" style="flex:none">
-          <div class="pttl" style="gap:4px"><span class="mp">タービン発電機</span> <span class="tagplate">51-01</span><span style="margin-left:auto" class="lab">負荷設定</span>
-            <button data-act="demand-500" class="demBtn">500</button><button data-act="demand-750" class="demBtn on">750</button><button data-act="demand-1000" class="demBtn">1000</button><span class="unit">MWe</span></div>
-          <div class="brow" style="display:flex;gap:4px">
-            <button data-act="tg-trip" data-lens="rd">TG 停止</button><button data-act="tg-reset" id="tgResetBtn">TG 復帰</button>
-          </div>
+          <div class="pttl" style="gap:4px"><span class="mp">タービン発電機</span> <span class="tagplate">51-01</span></div>
+          <div class="tgrow"><span class="lab">負荷設定</span><span class="brow"><button data-act="demand-500" class="demBtn">500</button><button data-act="demand-750" class="demBtn on">750</button><button data-act="demand-1000" class="demBtn">1000</button><span class="unit">MWe</span></span>
+            <span class="brow tgb"><button data-act="tg-trip" data-lens="rd">TG 停止</button><button data-act="tg-reset" id="tgResetBtn">TG 復帰</button></span></div>
           <div class="kvg turb" id="cTurbKv" style="margin-top:4px"><span class="lab">タービン弁</span><span class="dig"><span data-bind="tvPct">100</span> <span class="unit">%</span></span><span class="lab">送電指令</span><span class="dig"><span data-bind="demand">750</span> <span class="unit">MWe</span></span><span class="lab">回転数</span><span class="dig"><span data-v="rpm">0</span> <span class="unit">rpm</span></span><span class="lab">真空</span><span class="dig"><span data-v="vac">0</span> <span class="unit">kPa</span></span><span class="lab">主蒸気弁</span><span class="indp"><span class="ind" data-lens="rd" data-ind="msivO">開</span><span class="ind" data-lens="gn" data-ind="msivC">閉</span></span><span class="lab">遮断器</span><span class="indp"><span class="ind" data-lens="rd" data-o="brkOn">投入</span><span class="ind" data-lens="gn" data-o="brkOff">開放</span></span></div>
         </div>
         <div class="panel" style="flex:1">
           <div class="pttl"><span class="mp">ECCS</span> <span class="tagplate">61-01</span><span style="margin-left:auto" class="lab">注入</span><span class="dig" style="min-width:96px"><span data-v="eccsFlow">0</span> <span class="unit">t/h</span></span></div>
-          <div class="eccrow"><span class="pn">電動 P-1</span><span class="stat" data-st="eccsP1" data-lens="am">運転</span><button data-act="eccs-start-1" data-lens="gn">起動</button><button data-act="eccs-stop-1" data-lens="rd">停止</button><span class="dig"><span data-v="eccsP1f">0</span> <span class="unit">t/h</span></span></div>
+          <div class="ecc3"><div class="eccrow"><span class="pn">電動 P-1</span><span class="stat" data-st="eccsP1" data-lens="am">運転</span><button data-act="eccs-start-1" data-lens="gn">起動</button><button data-act="eccs-stop-1" data-lens="rd">停止</button><span class="dig"><span data-v="eccsP1f">0</span> <span class="unit">t/h</span></span></div>
           <div class="eccrow"><span class="pn">電動 P-2</span><span class="stat" data-st="eccsP2" data-lens="am">運転</span><button data-act="eccs-start-2" data-lens="gn">起動</button><button data-act="eccs-stop-2" data-lens="rd">停止</button><span class="dig"><span data-v="eccsP2f">0</span> <span class="unit">t/h</span></span></div>
-          <div class="eccrow"><span class="pn">ディーゼル</span><span class="stat" data-st="eccsD" data-lens="am">運転</span><button data-act="eccs-start-d" data-lens="gn">起動</button><button data-act="eccs-stop-d" data-lens="rd">停止</button><span class="dig"><span data-v="eccsDrpm">0</span> <span class="unit">rpm</span></span></div>
+          <div class="eccrow"><span class="pn">ディーゼル</span><span class="stat" data-st="eccsD" data-lens="am">運転</span><button data-act="eccs-start-d" data-lens="gn">起動</button><button data-act="eccs-stop-d" data-lens="rd">停止</button><span class="dig"><span data-v="eccsDrpm">0</span> <span class="unit">rpm</span></span></div></div>
           <div class="eccrow"><span class="pn" style="grid-column:1/4;white-space:nowrap">注入弁 開度</span><span class="dig" style="grid-column:5"><span data-v="eccsV">0</span> <span class="unit">%</span></span></div>
         </div>
       </div>
@@ -273,8 +272,8 @@
         </div>
         <div class="panel">
           <div class="pttl"><span class="mp">分離器 水位制御</span> <span class="tagplate">35-01</span></div>
-          <div class="kv"><span class="lab">制御</span><span class="brow b2"><button data-act="lvl-1e" data-o="lvl1e">1 要素</button><button data-act="lvl-3e" data-o="lvl3e">3 要素</button></span></div>
-          <div class="kv"><span class="lab">弁</span><span class="brow b2"><button data-act="fv-startup" data-o="fvStartup">起動弁</button><button data-act="fv-main" data-o="fvMain">主弁</button></span></div>
+          <div class="lvsel"><span class="lab">制御</span><span class="brow b2"><button data-act="lvl-1e" data-o="lvl1e">1 要素</button><button data-act="lvl-3e" data-o="lvl3e">3 要素</button></span>
+            <span class="lab">弁</span><span class="brow b2"><button data-act="fv-startup" data-o="fvStartup">起動弁</button><button data-act="fv-main" data-o="fvMain">主弁</button></span></div>
           <div class="kv"><span class="lab">分離器水位</span><span class="dig"><span data-bind="levelMM">0</span> <span class="unit">mm</span></span></div>
           <div class="kv"><span class="lab">水位設定</span><span class="dig"><span data-v="lvlSet">0</span> <span class="unit">mm</span></span></div>
           <div class="kv"><span class="lab">給水調節弁 開度</span><span class="dig"><span data-v="fvPos">0</span> <span class="unit">%</span></span></div>
@@ -463,6 +462,8 @@
 <script src="js/mimic.js"></script>
 <script src="js/rbmk-sysdiag.js"></script>
 <script src="js/rbmk-turbmimic.js"></script>
+<script src="js/ctlsw.js"></script>
+<script src="js/ctl-plants.js"></script>
 <script src="js/rbmk-pipe.js"></script>
 <script src="js/trouble.js"></script>
 <script src="js/trouble-ui.js"></script>

@@ -39,6 +39,8 @@
   }
   function lock(el) {
     done.add(el);
+    // 正方形の押ボタン(css/ctlsw.css。大きさが決まっていて字は折り返す)と、切替スイッチ・キノコ形・ピストル形の中は測らない
+    if ((el.closest && el.closest('.pps-sel,.pps-pistol,.pps-mush')) || getComputedStyle(el).getPropertyValue('--sqbtn').trim() === '1') return;
     if (!el.parentNode || (el.closest && el.closest('[data-nolang]'))) return;
     var src = texts(el).map(srcOf);
     if (!src.some(function (t) { return /\S/.test(t); })) return;

@@ -1,0 +1,54 @@
+/* 盤の操作部品(案B。js/ctlsw.js と組。全号機)。2026-12-08 ユーザーが採用「産業用の盤のボタンって横長いのあまりない」。
+ * 押ボタンは正方形(40×40、表示面に 2 行まで)。位置を選ぶ物は回す切替スイッチ、非常停止はキノコ形、遮断器はピストル形の開閉器。
+ * 調節計(.ma)のキー・画面の切り替え・記録計のデータ・AZ-5 の箱は対象外。 */
+:root{--sq:40px}
+/* ---------- 正方形の押ボタン ---------- */
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) button:not(.ma button,.pps-hit,.pps-mush,#azBtnC,#azCoverBtn,#azResetBtnC,[data-ui],.nosq,#repList button,[data-act^="fix-"],[data-pp]),
+body.ppstd :is(.pps-scope,#pps-id) button:not(.ma button,.pps-hit,.pps-mush,.rec-data-btn,.icbtn,.tabbtn,.tab,[role="tab"],[data-ui],.nosq){
+  --sqbtn:1;
+  width:var(--sq) !important;min-width:var(--sq) !important;max-width:var(--sq) !important;height:var(--sq) !important;
+  flex:none !important;padding:0 2px !important;box-sizing:border-box !important;
+  white-space:normal !important;line-height:12px !important;text-align:center;overflow-wrap:normal;word-break:normal;overflow:hidden
+}
+/* ---------- 隠した元のボタン ---------- */
+[data-ctl-hidden]{display:none !important}
+/* ---------- 部品の中の押す所(盤の押ボタンの見た目を消す) ---------- */
+.pps-hit:is(#_,*):is(#_,*){position:absolute !important;display:block !important;margin:0 !important;padding:0 !important;border:0 !important;border-radius:0 !important;
+  background:none !important;box-shadow:none !important;min-width:0 !important;max-width:none !important;height:auto;width:auto;color:inherit !important;cursor:pointer;
+  font:inherit;line-height:inherit !important;-webkit-tap-highlight-color:transparent}
+.pps-hit:is(#_,*):is(#_,*)::before,.pps-hit:is(#_,*):is(#_,*)::after,.pps-mush:is(#_,*):is(#_,*)::before,.pps-mush:is(#_,*):is(#_,*)::after{display:none !important;content:none !important}
+.pps-hit:is(#_,*):is(#_,*):active{padding:0 !important}
+/* ---------- 回す切替スイッチ ---------- */
+.pps-sel{position:relative;display:inline-block;flex:none;width:92px;height:64px;box-sizing:border-box;vertical-align:middle;
+  background:linear-gradient(180deg,#e3e0d4,#cfccbf);border:1px solid #2c2e2b;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5);
+  font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;color:#121412}
+.pps-sel .pps-probe{position:absolute;left:0;top:0;visibility:hidden;font-size:10px;line-height:11px;white-space:nowrap;letter-spacing:0}
+.pps-sel .sk{position:absolute;left:50%;top:42px;margin:-18px 0 0 -18px;display:block;pointer-events:none}
+.pps-sel .pl:is(#_,*):is(#_,*){transform:translate(-50%,-50%) !important;font-size:10px !important;line-height:11px !important;white-space:nowrap;padding:2px 1px !important;z-index:2;letter-spacing:0}
+.pps-sel .pl span{pointer-events:none}
+.pps-sel .kl:is(#_,*):is(#_,*),.pps-sel .kr:is(#_,*):is(#_,*){top:20px;height:38px;width:22px;z-index:1}
+.pps-sel .kl{left:calc(50% - 22px)}.pps-sel .kr{left:50%}
+/* ---------- キノコ形の非常停止 ---------- */
+button.pps-mush:is(#_,*):is(#_,*){position:relative !important;display:inline-block !important;flex:none !important;width:58px !important;min-width:58px !important;max-width:58px !important;height:58px !important;
+  margin:0;padding:0 !important;border:0 !important;border-radius:2px !important;background:none !important;box-shadow:0 1px 3px rgba(0,0,0,.5) !important;cursor:pointer;vertical-align:middle}
+.pps-mush svg{display:block}
+.pps-mush .m0{stop-color:#ff8a78}.pps-mush .m1{stop-color:#cc2717}.pps-mush .m2{stop-color:#721008}
+.pps-mush.on .m0{stop-color:#ffe0d8}.pps-mush.on .m1{stop-color:#ff3b22}.pps-mush.on .m2{stop-color:#a51a0c}
+.pps-mush .dome{transform-box:fill-box;transform-origin:center}
+.pps-mush.dn .dome{transform:scale(.92)}
+.pps-mush .ml{position:absolute;left:12px;top:12px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;text-align:center;
+  font:10px/11px "Power Panel Meiban","Power Panel Maru",sans-serif;color:#fff;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none}
+.pps-mush.dn .ml{transform:scale(.92)}
+/* ---------- 遮断器の制御開閉器(ピストル形) ---------- */
+.pps-pistol{position:relative;display:inline-block;flex:none;width:100px;height:60px;box-sizing:border-box;vertical-align:middle;
+  background:linear-gradient(180deg,#e3e0d4,#cfccbf);border:1px solid #2c2e2b;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5);
+  font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;color:#121412}
+.pps-pistol .lp{position:absolute;top:6px;width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 1.5px #111,inset 0 -2px 3px rgba(0,0,0,.35)}
+.pps-pistol .lp.g{left:12px;background:#22342a}.pps-pistol .lp.r{right:12px;background:#4a201b}
+.pps-pistol.open .lp.g{background:radial-gradient(circle at 40% 35%,#d8ffd8,#36c844 70%)}
+.pps-pistol.closed .lp.r{background:radial-gradient(circle at 40% 35%,#ffd2c8,#e8341e 70%)}
+.pps-pistol .pt{position:absolute;top:24px;width:38px;text-align:center;font-size:10px;line-height:11px;white-space:nowrap;pointer-events:none}
+.pps-pistol .pt.l{left:0}.pps-pistol .pt.r{right:0}
+.pps-pistol .pk{position:absolute;left:50%;top:22px;margin-left:-20px;display:block;pointer-events:none}
+.pps-pistol .kl:is(#_,*):is(#_,*),.pps-pistol .kr:is(#_,*):is(#_,*){top:0;height:58px;width:49px}
+.pps-pistol .kl{left:0}.pps-pistol .kr{right:0}

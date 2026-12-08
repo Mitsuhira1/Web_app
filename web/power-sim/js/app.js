@@ -209,7 +209,7 @@ function panelLamps(s,bs,als){
       setLit(mc.querySelector('[data-act="eccs-stop-'+k+'"]'),sts[j]==='stop'||sts[j]==='stopping');
     });
   }
-  setLit(mc.querySelector('[data-act="tg-trip"]'),!!s.turbineTripped);
+  $$('[data-act="tg-trip"]').forEach(function(b){setLit(b,!!s.turbineTripped)});   // タービン・復水器のタブのキノコ形も
   setLit(mc.querySelector('[data-ind="msivO"]'),msivOpen); setLit(mc.querySelector('[data-ind="msivC"]'),!msivOpen);
   setLit(mc.querySelector('[data-act="msiv-open"]'),msivOpen); setLit(mc.querySelector('[data-act="msiv-close"]'),!msivOpen);
   setLit(document.getElementById('azBtnC'),!!s.azActive);
