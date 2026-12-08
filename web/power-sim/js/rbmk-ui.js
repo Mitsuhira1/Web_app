@@ -66,7 +66,7 @@ var trendOn={power:true,press:true,level:true};
 try{var tj=JSON.parse(localStorage.getItem('pps-rbmk-trend')||'null');if(tj&&typeof tj==='object')trendOn=tj}catch(e){}
 function histPoint(s,bs){
   return {t:s.t,power:s.powerFrac,press:s.drumPressureMPa,xe:s.xenon,level:s.drumLevelIndicated,feed:s.feedFlowFrac,
-    rpm:bs?bs.tb.rpm:0,vac:bs?bs.cond.vac:0,da:bs?bs.da.level:0};
+    rpm:bs?bs.tb.rpm:0,vac:bs?bs.cond.vac:0,da:bs?bs.da.level:0,hw:bs?bs.hw.level:0};
 }
 function trendSeries(){return TRENDS.filter(function(t){return trendOn[t.k]})}
 

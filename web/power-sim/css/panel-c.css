@@ -222,3 +222,10 @@ html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) 
 #view-turb .tz>.brow>button{flex:none;width:44px;min-width:0;padding-left:0;padding-right:0}
 #view-turb .tz>.brow>button.w88{width:88px}
 #view-turb .tz>.brow:has(.w88){gap:12px}   /* 88 の 2 つで、44 の 4 つ(と間)と同じ幅にする */
+
+/* 給水・復水タブの記録計(案B。2026-12-08) */
+#view-feed .tleg{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:2px 0 6px}
+#view-feed .tleg .lab{display:inline-flex;align-items:center;gap:5px}
+#view-feed .tleg i{display:inline-block;width:18px;height:3px}
+#view-feed .tbox{flex:1 1 auto;min-height:0;border:1px solid #4a4c46;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+#view-feed .col:last-child>.panel>.pbody{justify-content:flex-start !important}

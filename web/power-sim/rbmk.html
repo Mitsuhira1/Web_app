@@ -231,7 +231,8 @@
     <!-- ================= 給水・復水 ================= -->
     <section class="view" id="view-feed"><div class="vgrid g3b">
       <!-- 2026-12-08 ユーザーの指示「配管操作で操作できる部分は不要」: 弁(補給弁・脱塩器の切替・脱気器の 2 弁・給水ポンプの入口/出口弁・
-           水位設定・給水調節弁・主循環ポンプの弁)は配管操作のタブだけで動かす。ここはポンプ・制御の切替と計器 -->
+           水位設定・給水調節弁・主循環ポンプの弁)は配管操作のタブだけで動かす。ここはポンプ・制御の切替と計器。
+           「スカスカ」の案B(ユーザーが選んだ): 欄を 2 列に詰め、右の列に記録計(水位 3 つと給水流量。js/app.js の drawTrend) -->
       <div class="col">
         <div class="panel">
           <div class="pttl"><span class="mp">復水貯蔵タンク</span> <span class="tagplate">41-01</span></div>
@@ -241,18 +242,16 @@
           <div class="prow"><span class="pn mw2">補給 2</span><span class="stat" data-s="mu2" data-lens="am">運転</span><button data-act="mu-start-2" data-lens="gn" data-sl="mu2:on">起動</button><button data-act="mu-stop-2" data-lens="rd" data-sl="mu2:off">停止</button><span class="dig" style="visibility:hidden">0 <span class="unit">t/h</span></span></div>
         </div>
         <div class="panel">
+          <div class="pttl"><span class="mp">ホットウェル</span> <span class="tagplate">42-01</span></div>
+          <div class="strip"><span class="nm"><span class="tno">42-02</span>水位</span><div class="bar"><div class="rz lft" style="left:0;width:25%"></div><div class="rz" style="left:75%;right:0"></div><div class="mk" data-m="hwLevel"></div></div><span class="dig val"><span data-v="hwLevel">0</span> <span class="unit">mm</span></span></div>
+          <div class="kv"><span class="lab">補給弁 開度</span><span class="dig"><span data-v="hwValve">0</span> <span class="unit">%</span></span></div>
+        </div>
+        <div class="panel">
           <div class="pttl"><span class="mp">復水ポンプ</span> <span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span class="num" data-v="cpN">0</span> 台 運転</span></div>
           <div class="prow"><span class="pn mw2">КЭН-1</span><span class="stat" data-s="cp1" data-lens="am">運転</span><button data-act="cp-start-1" data-lens="gn" data-sl="cp1:on">起動</button><button data-act="cp-stop-1" data-lens="rd" data-sl="cp1:off">停止</button><span class="dig" style="visibility:hidden">0 <span class="unit">t/h</span></span></div>
           <div class="prow"><span class="pn mw2">КЭН-2</span><span class="stat" data-s="cp2" data-lens="am">運転</span><button data-act="cp-start-2" data-lens="gn" data-sl="cp2:on">起動</button><button data-act="cp-stop-2" data-lens="rd" data-sl="cp2:off">停止</button><span class="dig" style="visibility:hidden">0 <span class="unit">t/h</span></span></div>
           <div class="prow"><span class="pn mw2">КЭН-3</span><span class="stat" data-s="cp3" data-lens="am">運転</span><button data-act="cp-start-3" data-lens="gn" data-sl="cp3:on">起動</button><button data-act="cp-stop-3" data-lens="rd" data-sl="cp3:off">停止</button><span class="dig" style="visibility:hidden">0 <span class="unit">t/h</span></span></div>
           <div class="kv"><span class="lab">復水流量</span><span class="dig"><span data-v="cpFlow">0</span> <span class="unit">t/h</span></span></div>
-        </div>
-      </div>
-      <div class="col">
-        <div class="panel">
-          <div class="pttl"><span class="mp">ホットウェル</span> <span class="tagplate">42-01</span></div>
-          <div class="strip"><span class="nm"><span class="tno">42-02</span>水位</span><div class="bar"><div class="rz lft" style="left:0;width:25%"></div><div class="rz" style="left:75%;right:0"></div><div class="mk" data-m="hwLevel"></div></div><span class="dig val"><span data-v="hwLevel">0</span> <span class="unit">mm</span></span></div>
-          <div class="kv"><span class="lab">補給弁 開度</span><span class="dig"><span data-v="hwValve">0</span> <span class="unit">%</span></span></div>
         </div>
         <div class="panel">
           <div class="pttl"><span class="mp">復水浄化</span> <span class="tagplate">43-01</span></div>
@@ -260,6 +259,8 @@
           <div class="prow"><span class="pn mw2">脱塩器 B</span><span class="ind" data-lens="rd" data-o="polBuse">使用</span><button data-act="pol-regen-B" data-o="polBregen">再生</button><span class="dig"><span data-v="polBcap">0</span> <span class="unit">%</span></span></div>
           <div class="kv"><span class="lab">導電率</span><span class="dig"><span data-v="cond">0</span> <span class="unit">µS/cm</span></span></div>
         </div>
+      </div>
+      <div class="col">
         <div class="panel">
           <div class="pttl"><span class="mp">脱気器</span> <span class="tagplate">44-01</span></div>
           <div class="strip"><span class="nm"><span class="tno">44-02</span>水位</span><div class="bar"><div class="rz lft" style="left:0;width:15.6%"></div><div class="rz" style="left:91%;right:0"></div><div class="mk" data-m="daLevel"></div></div><span class="dig val"><span data-v="daLevel">0</span> <span class="unit">m</span></span></div>
@@ -267,8 +268,6 @@
           <div class="kv"><span class="lab">水位調整弁 開度</span><span class="dig"><span data-v="daLv">0</span> <span class="unit">%</span></span></div>
           <div class="kv"><span class="lab">加熱蒸気弁 開度</span><span class="dig"><span data-v="daSt">0</span> <span class="unit">%</span></span></div>
         </div>
-      </div>
-      <div class="col">
         <div class="panel">
           <div class="pttl"><span class="mp">給水ポンプ</span> <span class="tagplate">45-01</span><span style="margin-left:auto" class="lab"><span class="num" data-v="fwN">0</span> 台 運転</span></div>
           <div id="fwRows"></div>
@@ -281,6 +280,13 @@
           <div class="kv"><span class="lab">水位設定</span><span class="dig"><span data-v="lvlSet">0</span> <span class="unit">mm</span></span></div>
           <div class="kv"><span class="lab">給水調節弁 開度</span><span class="dig"><span data-v="fvPos">0</span> <span class="unit">%</span></span></div>
           <div class="kv"><span class="lab">給水</span><span class="dig"><span data-v="feedTh">0</span> <span class="unit">t/h</span></span></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel">
+          <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">46-11</span></div>
+          <div class="tleg"><span class="lab"><i style="background:#b8321f"></i>分離器水位</span><span class="lab"><i style="background:#27407e"></i>脱気器 水位</span><span class="lab"><i style="background:#3a7d3a"></i>ホットウェル 水位</span><span class="lab"><i style="background:#8a5a14"></i>給水流量</span></div>
+          <div class="tbox"><canvas class="trend" id="trendFeedC"></canvas></div>
         </div>
       </div>
     </div></section>
