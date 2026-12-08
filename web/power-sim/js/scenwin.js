@@ -136,7 +136,7 @@
 
   /* ---------- 出来事 ---------- */
   function onEvent(ev) {
-    if (ev.type === "say") { cur.comms.push({ t: ev.t, role: ev.role, text: L(ev.text), readback: ev.readback }); speak(ev); paintComms(); }
+    if (ev.type === "say") { cur.comms.push({ t: ev.t, role: ev.role, text: L(ev.text) }); speak(ev); paintComms(); }
     else if (ev.type === "end") setTimeout(function () { openDebrief(); }, 0);
   }
   var audio = null;
@@ -189,7 +189,7 @@
     if (!progW) return;
     var box = $(".scw-comms", progW.client); if (!box) return;
     box.innerHTML = cur.comms.slice(-30).map(function (c) {
-      return '<div class="scw-c' + (c.readback ? " rb" : "") + '"><span class="scw-ct">' + mmss(c.t) + '</span><b>' + esc(c.role) + "</b> " + esc(c.text) + "</div>";
+      return '<div class="scw-c"><span class="scw-ct">' + mmss(c.t) + '</span><b>' + esc(c.role) + "</b> " + esc(c.text) + "</div>";
     }).join("");
     box.scrollTop = box.scrollHeight;
   }
@@ -267,7 +267,7 @@
     var rows = [];
     run.log.forEach(function (e) {
       if (e.type === "fault") rows.push({ t: e.t, k: "flt", s: T3("故障", "Fault", "Отказ"), x: faultText(e.spec) });
-      else if (e.type === "say") rows.push({ t: e.t, k: e.readback ? "rb" : "say", s: e.role, x: L(e.text) });
+      else if (e.type === "say") rows.push({ t: e.t, k: "say", s: e.role, x: L(e.text) });
       else if (e.type === "objective") rows.push({ t: e.t, k: "obj", s: T3("目標", "Goal", "Цель"), x: L(e.text) });
       else if (e.type === "limit") rows.push({ t: e.t, k: e.severity === "fail" ? "lim" : "warn", s: e.severity === "fail" ? T3("限界", "Limit", "Предел") : T3("注意", "Note", "Внимание"), x: L(e.text) });
     });

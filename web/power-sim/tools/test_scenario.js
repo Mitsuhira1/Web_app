@@ -17,6 +17,16 @@ function runRbmk(def, op, opts = {}) {
   return { run, ev, sim };
 }
 
+// 0) 声は計器・トラブルの読み上げだけ(2026-12-08 ユーザーの指示「了解〇〇しますとかは要らない」)
+{
+  const dir = path.join(__dirname, '../scenarios'), bad = [];
+  fs.readdirSync(dir).filter(f => /\.json$/.test(f) && f !== 'schema.json' && f !== 'index.json').forEach(f => {
+    const txt = fs.readFileSync(path.join(dir, f), 'utf8');
+    if (/"readback"|"role": *"SS"|了解/.test(txt)) bad.push(f);
+    (JSON.parse(txt).objectives || []).forEach(o => { if (o.say) bad.push(f + ' ' + o.id); });
+  });
+  ok(!bad.length, 'シナリオの声に了解・復唱・当直長が無い ' + bad.join(' '));
+}
 // 1) 何もしない運転員: ポンプが止まると正のボイド係数で出力が上がり、物理の限界で失敗
 {
   const { run, ev } = runRbmk(load('rbmk.mcp-trip.json'), null);
@@ -33,7 +43,12 @@ function runRbmk(def, op, opts = {}) {
     }
   });
   ok(run.status === 'success', '棒を入れて出力を抑えると成功 (' + run.status + ' t=' + Math.round(run.t) + ')');
-  ok(ev.some(e => e.type === 'say' && e.readback), '操作の復唱が出る');
+  ok(ev.filter(e => e.type === 'say').every(e => e.role === 'RO' && !/了解/.test(e.text.ja)), '声は運転員の読み上げだけ(操作への返事・了解は無い)');
+}
+// 2b) AZ-5 を押すと、押した事への返事でなく炉の状態(全制御棒 挿入中)を読み上げる
+{
+  const { ev } = runRbmk(load('rbmk.mcp-trip.json'), (t, sim, run) => { if (t === 40) { sim.az5(); run.action('act:az5'); } }, { sec: 60 });
+  ok(ev.filter(e => e.type === 'say' && /AZ-5/.test(e.text.ja)).length === 1, 'AZ-5 の作動を 1 回読み上げる');
 }
 // 3) 必要な物が無い号機では始めない(足りない物を返す)
 {
@@ -77,6 +92,7 @@ const says = (ev) => ev.filter(e => e.type === 'say').length;
 {
   let r = runPlant('pwr', 'pwr.boron-dilution.json');
   ok(r.run.status === 'fail', 'PWR 希釈を放置すると失敗 (' + why(r.run) + ')');
+  ok(r.ev.some(e => e.type === 'say' && /102%/.test(e.text.ja)), 'PWR 希釈: 出力の読み上げが出る');
   let x0 = null;
   r = runPlant('pwr', 'pwr.boron-dilution.json', (t, sim, run, call) => {
     const st = sim.getState();
@@ -84,7 +100,6 @@ const says = (ev) => ev.filter(e => e.type === 'say').length;
     if (x0 != null && t % 10 === 0 && st.powerFrac > 1.0) call('moveRods', 0.003);
   });
   ok(r.run.status === 'success', 'PWR 希釈: 補給を止め棒を少し入れると成功 (' + why(r.run) + ')');
-  ok(r.ev.some(e => e.readback), 'PWR 希釈: 復唱が出る');
 }
 // PWR 主給水ポンプ停止
 {
@@ -105,7 +120,7 @@ const says = (ev) => ev.filter(e => e.type === 'say').length;
     if (t > 50 && t % 10 === 0 && st.powerFrac > 1.0) call('setRecircSpeed', st.recircPumpCmd - 0.03);
   });
   ok(r.run.status === 'success', 'BWR 給水加熱喪失: 再循環流量を下げると成功 (' + why(r.run) + ')');
-  ok(r.ev.filter(e => e.readback).length < r.run.actions.length, 'BWR: 続けた操作の復唱はまとめる (' + r.ev.filter(e => e.readback).length + ' 回 / 操作 ' + r.run.actions.length + ')');
+  ok(r.ev.filter(e => e.type === 'say').length <= 2, 'BWR: 操作しても声は増えない (' + r.ev.filter(e => e.type === 'say').length + ' 回 / 操作 ' + r.run.actions.length + ')');
 }
 // 汽力 給水ポンプ停止(ランバック不動作)
 {

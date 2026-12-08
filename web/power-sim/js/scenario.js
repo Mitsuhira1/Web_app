@@ -11,7 +11,7 @@
  *   var run = PPSScenario.create(def, { plant: 'rbmk', sim: sim, extra: function () { return { bs: bop.getState() }; },
  *                                       onEvent: function (ev) { ... } });
  *   毎フレーム sim.step の後に run.tick(dtSim)。運転員の操作は run.action('act:rod-in') など。
- *   出てくる出来事(onEvent): say(中央制御室の報告・復唱) / annunciate(警報窓) / fault / phase / objective / limit / end
+ *   出てくる出来事(onEvent): say(運転員の計器・トラブルの読み上げ) / annunciate(警報窓) / fault / phase / objective / limit / end
  */
 (function (global) {
   'use strict';
@@ -226,9 +226,6 @@
   Run.prototype.action = function (kind) {   // 運転員の操作(PPSOpLog の kind/act を 'act:rod-in' 'pump:on:3' の形で)
     if (this.status !== 'running') return;
     this.actions.push({ t: this.t, kind: kind });
-    var rb = (this.def.readback || []).filter(function (r) { return kind.indexOf(r.on) === 0; })[0];
-    // 同じ復唱は続けて言わない(ボタンを何度か押して少しずつ動かす操作のため)
-    if (rb) { var lr = (this._rbT || (this._rbT = {})); if (lr[rb.on] == null || this.t - lr[rb.on] >= (rb.quietSec || 20)) { lr[rb.on] = this.t; this._emit({ type: 'say', role: rb.role || 'RO', text: rb.text, voice: voiceId({ role: rb.role || 'RO', text: rb.text, voice: rb.voice }), readback: true }); } }
   };
 
   Run.prototype._val = function (name) { var v = this.sig[name]; return v === undefined ? NaN : num(v); };
@@ -280,7 +277,7 @@
         if (a.demand.rampMWmin && isFinite(cur)) self.demandRamp = { from: cur, to: a.demand.mw, rate: a.demand.rampMWmin / 60, t0: self.t };
         else ad.demand(sim, a.demand.mw);
       }
-      if (a.say) self._emit({ type: 'say', role: a.say.role || 'SS', text: a.say.text, voice: voiceId({ role: a.say.role || 'SS', text: a.say.text, voice: a.say.voice }), expect: a.say.expect || null });
+      if (a.say) self._emit({ type: 'say', role: a.say.role || 'RO', text: a.say.text, voice: voiceId({ role: a.say.role || 'RO', text: a.say.text, voice: a.say.voice }), expect: a.say.expect || null });
       if (a.annunciate) self._emit({ type: 'annunciate', id: a.annunciate, on: a.on !== false });
       if (a.mark) { self.marks[a.mark] = self.t; self._emit({ type: 'phase', id: a.mark }); }
       if (a.end) self._end(a.end, a.reason || null);
@@ -338,7 +335,7 @@
     // 目標(必要な物が全部そろえば成功)
     var objs = d.objectives || [], need = 0, done = 0;
     objs.forEach(function (o) {
-      if (!self.objDone[o.id] && self.eval(o.when, dt)) { self.objDone[o.id] = self.t; self._emit({ type: 'objective', id: o.id, text: o.text }); if (o.say) self._emit({ type: 'say', role: o.say.role || 'SS', text: o.say.text, voice: voiceId({ role: o.say.role || 'SS', text: o.say.text, voice: o.say.voice }) }); }
+      if (!self.objDone[o.id] && self.eval(o.when, dt)) { self.objDone[o.id] = self.t; self._emit({ type: 'objective', id: o.id, text: o.text }); }
       if (o.required !== false) { need++; if (self.objDone[o.id] != null) done++; }
     });
     if (need && done === need && !(d.end && d.end.manual)) this._end('success', null);

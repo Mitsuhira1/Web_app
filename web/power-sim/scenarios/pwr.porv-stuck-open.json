@@ -12,10 +12,23 @@
   "initial": { "ic": "rated" },
   "maxSimSec": 7200,
   "timeline": [
-    { "id": "fw-loss", "at": 20, "do": [ { "fault": { "type": "feed.capacity", "value": 0 } }, { "mark": "lofw" } ] },
+    { "id": "fw-loss", "at": 20, "do": [ { "fault": { "type": "feed.capacity", "value": 0 } }, { "mark": "lofw" },
+      {"say": {"role": "RO", "text": {"ja": "主給水 喪失。SG 給水流量 ゼロ。", "en": "Loss of main feedwater. SG feed flow zero.", "ru": "Потеря основной питательной воды. Расход в ПГ — ноль."}}} ] },
     { "id": "porv", "when": { "sig": "rcs.pressureMPa", "op": ">", "value": 15.9 }, "do": [
-      { "fault": { "type": "valve.porvStuck", "value": 1 }, "as": "porv" },
+      { "fault": { "type": "valve.porvStuck", "value": 1 }, "as": "porv" }, { "mark": "porv" },
       { "say": { "role": "RO", "text": { "ja": "加圧器逃がし弁 開。指令は閉です。", "en": "PORV open. Commanded closed.", "ru": "ИПУ КД открыт. Команда — закрыть." } } }
+    ] },
+    { "id": "report-trip", "when": { "all": [ { "mark": "lofw" }, { "sig": "core.scram", "op": "==", "value": 1 } ] }, "do": [
+      {"say": {"role": "RO", "text": {"ja": "原子炉 トリップ。", "en": "Reactor trip.", "ru": "Срабатывание АЗ."}}}
+    ] },
+    { "id": "report-afw", "when": { "all": [ { "mark": "lofw" }, { "sig": "feed.afw", "op": "==", "value": 1 } ] }, "do": [
+      {"say": {"role": "RO", "text": {"ja": "補助給水 自動起動。", "en": "Auxiliary feedwater auto-started.", "ru": "Аварийная питательная вода включилась автоматически."}}}
+    ] },
+    { "id": "report-press", "when": { "all": [ { "mark": "porv" }, { "sig": "rcs.pressureMPa", "op": "<", "value": 13, "for": 3 } ] }, "do": [
+      {"say": {"role": "RO", "text": {"ja": "1 次系圧力 13 MPa。低下中。", "en": "RCS pressure 13 MPa, decreasing.", "ru": "Давление первого контура 13 МПа, снижается."}}}
+    ] },
+    { "id": "report-subcool", "when": { "all": [ { "mark": "porv" }, { "sig": "rcs.subcoolK", "op": "<", "value": 10, "for": 3 } ] }, "do": [
+      {"say": {"role": "RO", "text": {"ja": "サブクール度 10 K。低下中。", "en": "Subcooling 10 K, decreasing.", "ru": "Недогрев 10 K, снижается."}}}
     ] }
   ],
   "limits": [

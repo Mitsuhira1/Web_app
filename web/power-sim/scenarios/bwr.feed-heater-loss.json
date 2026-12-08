@@ -33,12 +33,7 @@
   "objectives": [
     { "id": "stable", "when": { "all": [ { "mark": "lost" }, { "since": "lost", "op": ">", "value": 300 },
                                          { "sig": "core.power", "op": "<=", "value": 1.01, "for": 120 } ] },
-      "text": { "ja": "出力 101% 以下で 2 分安定", "en": "Stable at or below 101% for 2 min", "ru": "Стабильно не выше 101% 2 мин" },
-      "say": { "role": "SS", "text": { "ja": "了解。出力安定を確認。", "en": "Understood. Power stable.", "ru": "Принято. Мощность стабильна." } } }
-  ],
-  "readback": [
-    { "on": "call:setRecircSpeed", "role": "RO", "text": { "ja": "再循環流量 調整、了解。", "en": "Adjusting recirculation flow.", "ru": "Регулирую расход рециркуляции." } },
-    { "on": "call:moveRods", "role": "RO", "text": { "ja": "制御棒 操作、了解。", "en": "Moving rods.", "ru": "Перемещаю стержни." } }
+      "text": { "ja": "出力 101% 以下で 2 分安定", "en": "Stable at or below 101% for 2 min", "ru": "Стабильно не выше 101% 2 мин" } }
   ],
   "debrief": {
     "ja": "冷たい給水は炉心入口のサブクールを増やし、ボイドが減って出力が上がる(BWR のボイド係数は負)。再循環流量を下げてボイドを戻すのが早い。",

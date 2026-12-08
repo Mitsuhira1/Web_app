@@ -35,12 +35,7 @@
       "text": { "ja": "希釈を止めた", "en": "Dilution stopped", "ru": "Разбавление прекращено" } },
     { "id": "stable", "when": { "all": [ { "mark": "isolated" }, { "since": "isolated", "op": ">", "value": 120 },
                                          { "sig": "core.power", "op": "<=", "value": 1.01, "for": 120 } ] },
-      "text": { "ja": "出力 101% 以下で 2 分安定", "en": "Stable at or below 101% for 2 min", "ru": "Стабильно не выше 101% 2 мин" },
-      "say": { "role": "SS", "text": { "ja": "了解。出力安定を確認。", "en": "Understood. Power stable.", "ru": "Принято. Мощность стабильна." } } }
-  ],
-  "readback": [
-    { "on": "call:setBoronMode:none", "role": "RO", "text": { "ja": "補給 停止、了解。", "en": "Make-up stop, understood.", "ru": "Подпитка остановлена, понял." } },
-    { "on": "call:setBoronMode:borate", "role": "RO", "text": { "ja": "ホウ酸 注入、了解。", "en": "Borating, understood.", "ru": "Борирование, понял." } }
+      "text": { "ja": "出力 101% 以下で 2 分安定", "en": "Stable at or below 101% for 2 min", "ru": "Стабильно не выше 101% 2 мин" } }
   ],
   "debrief": {
     "ja": "ホウ素が薄まると正の反応度が入り、出力と平均温度がゆっくり上がる。制御棒は動いていないのに出力が上がる時は希釈を疑い、補給を止めるかホウ酸を入れる。",

@@ -34,11 +34,7 @@
   "objectives": [
     { "id": "cool", "when": { "all": [ { "mark": "drift" }, { "since": "drift", "op": ">", "value": 300 },
                                        { "sig": "gt.titC", "op": "<=", "value": 1655, "for": 300 } ] },
-      "text": { "ja": "本当の TIT を上限以下で 5 分", "en": "True TIT under the limit for 5 min", "ru": "Истинная температура ниже предела 5 мин" },
-      "say": { "role": "SS", "text": { "ja": "了解。熱電対は点検に回す。", "en": "Understood. Thermocouple goes for inspection.", "ru": "Принято. Термопару — на проверку." } } }
-  ],
-  "readback": [
-    { "on": "call:setLoadDemandMW", "role": "RO", "text": { "ja": "負荷 下げ、了解。", "en": "Reducing load.", "ru": "Снижаю нагрузку." } }
+      "text": { "ja": "本当の TIT を上限以下で 5 分", "en": "True TIT under the limit for 5 min", "ru": "Истинная температура ниже предела 5 мин" } }
   ],
   "debrief": {
     "ja": "温度制御は排気温度の指示で燃料を決めるので、熱電対が低く読むと本当の温度は上限を超える。指示どうしの食い違いや、同じ条件なのに出力が上がることが手掛かり。",

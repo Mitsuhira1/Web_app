@@ -116,7 +116,6 @@ html.pps-setwin #simbar .sb-center{display:none !important}
 .scw-obj li.done::after{content:"";position:absolute;left:5px;top:3px;width:4px;height:7px;border:solid #2f7d32;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .scw-comms{flex:1;min-height:60px;overflow:auto;border:1px solid #c9d3dc;background:#fbfcfd;padding:3px 5px;font-size:12px;line-height:1.45}
 .scw-c b{color:#1e395b;margin-right:4px}
-.scw-c.rb{color:#555}
 .scw-ct{color:#888;margin-right:6px;font-variant-numeric:tabular-nums}
 .scw-res{font-size:15px;font-weight:bold;color:#1e395b}
 .scw-res.scw-fail{color:#b3261e}.scw-res.scw-success{color:#2f7d32}

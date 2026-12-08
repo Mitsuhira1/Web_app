@@ -35,11 +35,7 @@
   "objectives": [
     { "id": "stable", "when": { "all": [ { "mark": "tripped" }, { "since": "tripped", "op": ">", "value": 300 },
                                          { "sig": "boiler.drumLevelMm", "op": ">", "value": -150, "for": 120 } ] },
-      "text": { "ja": "燃焼を続け、ドラム水位を保って 5 分", "en": "Kept firing with drum level held for 5 min", "ru": "Котёл в работе, уровень удержан 5 мин" },
-      "say": { "role": "SS", "text": { "ja": "了解。給水の釣り合いを確認。", "en": "Understood. Feed balance confirmed.", "ru": "Принято. Баланс питания восстановлен." } } }
-  ],
-  "readback": [
-    { "on": "call:setLoadDemandMW", "role": "RO", "text": { "ja": "負荷 下げ、了解。", "en": "Reducing load.", "ru": "Снижаю нагрузку." } }
+      "text": { "ja": "燃焼を続け、ドラム水位を保って 5 分", "en": "Kept firing with drum level held for 5 min", "ru": "Котёл в работе, уровень удержан 5 мин" } }
   ],
   "debrief": {
     "ja": "予備ポンプだけでは定格の給水は送れない。ランバックが働かない時は、運転員がすぐ負荷を下げないとドラム水位が下がって MFT になる。",

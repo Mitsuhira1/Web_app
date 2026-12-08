@@ -35,10 +35,7 @@
     "objectives": { "type": "array", "items": {
       "type": "object", "required": ["id", "when"],
       "properties": { "id": { "type": "string" }, "required": { "type": "boolean" }, "when": { "$ref": "#/$defs/cond" },
-        "text": { "$ref": "#/$defs/text" }, "say": { "$ref": "#/$defs/say" } } } },
-    "readback": { "type": "array", "items": {
-      "type": "object", "required": ["on", "text"],
-      "properties": { "on": { "type": "string", "description": "運転員の操作の名前(前方一致) 例 act:rod-in / pump:on" }, "role": { "$ref": "#/$defs/role" }, "text": { "$ref": "#/$defs/text" } } } },
+        "text": { "$ref": "#/$defs/text" } } } },
     "random": { "type": "object", "required": ["everySec", "pool"],
       "properties": { "everySec": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
         "stableWhen": { "$ref": "#/$defs/cond" },
@@ -47,7 +44,7 @@
   },
   "$defs": {
     "text": { "type": "object", "required": ["ja"], "properties": { "ja": { "type": "string" }, "en": { "type": "string" }, "ru": { "type": "string" } } },
-    "role": { "enum": ["SS", "RO", "TO", "EO", "FIELD", "DISPATCH"], "description": "SS 当直長 / RO 原子炉・ボイラ / TO タービン / EO 電気 / FIELD 現場 / DISPATCH 給電指令" },
+    "role": { "enum": ["RO"], "description": "RO 運転員。声は計器・トラブルの読み上げだけ(了解・復唱・当直長の確認は入れない。2026-12-08 ユーザーの指示)" },
     "say": { "type": "object", "required": ["text"], "properties": { "role": { "$ref": "#/$defs/role" }, "text": { "$ref": "#/$defs/text" },
       "expect": { "type": "object", "description": "報告への応答を待つ(例 { action:'act:ack', within:30 })" } } },
     "step": { "type": "object", "required": ["do"],

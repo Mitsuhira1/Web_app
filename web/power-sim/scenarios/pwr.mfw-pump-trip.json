@@ -32,11 +32,7 @@
     { "id": "stable", "when": { "all": [ { "mark": "tripped" }, { "since": "tripped", "op": ">", "value": 300 },
                                          { "rate": "sg.levelPct", "op": ">", "value": -0.01, "window": 60 },
                                          { "sig": "sg.levelPct", "op": ">", "value": 30, "for": 120 } ] },
-      "text": { "ja": "スクラムせずに SG 水位を保って 5 分", "en": "SG level held for 5 min without scram", "ru": "Уровень в ПГ удержан 5 мин без АЗ" },
-      "say": { "role": "SS", "text": { "ja": "了解。給水と出力の釣り合いを確認。", "en": "Understood. Feed and power balanced.", "ru": "Принято. Питание и мощность сбалансированы." } } }
-  ],
-  "readback": [
-    { "on": "call:setTurbineValve", "role": "RO", "text": { "ja": "タービン負荷 下げ、了解。", "en": "Reducing turbine load.", "ru": "Снижаю нагрузку турбины." } }
+      "text": { "ja": "スクラムせずに SG 水位を保って 5 分", "en": "SG level held for 5 min without scram", "ru": "Уровень в ПГ удержан 5 мин без АЗ" } }
   ],
   "debrief": {
     "ja": "給水が減ると SG の水が減り続け、水位異常低で原子炉が止まる。タービン負荷と制御棒で出力を 1 台分まで下げると止めずに済む。",

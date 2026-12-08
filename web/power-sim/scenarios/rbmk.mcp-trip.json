@@ -24,6 +24,9 @@
     ] },
     { "id": "report-power", "when": { "all": [ { "mark": "tripped" }, { "sig": "core.power", "op": ">", "value": 1.04, "for": 3 } ] }, "do": [
       { "say": { "role": "RO", "text": { "ja": "出力 上昇中、104% を超えました。", "en": "Power rising, above 104 percent.", "ru": "Мощность растёт, выше 104 процентов." } } }
+    ] },
+    { "id": "report-az5", "when": { "sig": "core.scram", "op": "==", "value": 1 }, "do": [
+      {"say": {"role": "RO", "text": {"ja": "AZ-5 作動。全制御棒 挿入中。", "en": "AZ-5 actuated. All rods inserting.", "ru": "Сработала АЗ-5. Все стержни вводятся."}}}
     ] }
   ],
   "limits": [
@@ -41,13 +44,7 @@
       "when": { "all": [ { "mark": "tripped" }, { "since": "tripped", "op": ">", "value": 120 },
                          { "sig": "core.power", "op": "<=", "value": 1.02, "for": 120 },
                          { "sig": "core.scram", "op": "==", "value": 0 } ] },
-      "text": { "ja": "スクラムせずに出力 102% 以下で 2 分安定", "en": "Stable at or below 102% for 2 min without scram", "ru": "Стабильно не выше 102% 2 мин без АЗ" },
-      "say": { "role": "SS", "text": { "ja": "了解。出力安定を確認。", "en": "Understood. Power stable.", "ru": "Принято. Мощность стабильна." } } }
-  ],
-  "readback": [
-    { "on": "act:rod-in", "role": "RO", "text": { "ja": "制御棒 挿入、了解。", "en": "Rods in, understood.", "ru": "Стержни вниз, понял." } },
-    { "on": "act:az5", "role": "RO", "text": { "ja": "AZ-5 作動。全制御棒 挿入。", "en": "AZ-5 actuated. All rods inserting.", "ru": "АЗ-5. Все стержни вниз." } },
-    { "on": "pump:on", "role": "RO", "text": { "ja": "予備ポンプ 起動、了解。", "en": "Starting standby pump.", "ru": "Пуск резервного ГЦН." } }
+      "text": { "ja": "スクラムせずに出力 102% 以下で 2 分安定", "en": "Stable at or below 102% for 2 min without scram", "ru": "Стабильно не выше 102% 2 мин без АЗ" } }
   ],
   "debrief": { "ja": "RBMK はボイド係数が正のため、流量が減ると出力が上がる。予備ポンプを起動するか、棒を入れて出力を下げるのが正しい対処。", "en": "With a positive void coefficient, lower flow raises power. Start the standby pump or insert rods.", "ru": "При положительном паровом коэффициенте снижение расхода повышает мощность." }
 }
