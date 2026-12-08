@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var PH = {
-    "MULTI": "СЕТЬ", "PRESS SET": "Р ЗАД.", "VALVE POS": "ПОЛ. КЛ.", "RAMP RATE": "ТЕМП", "COOLANT TEMP": "Т ВОДЫ", "FUEL MAX": "ТВЭЛ МАКС", "SHUT": "ЗАКР", "TH CORR": "КОРР. Т", "MOTOR P-1": "ЭПН-1", "MOTOR P-2": "ЭПН-2", "INJ VALVE": "ВПРЫСК", "TURNING GEAR": "ВПУ", "CONTROL OIL": "МАСЛО РЕГ.", "AIR ADM": "ВОЗДУХ", "BREAKER": "ВЫКЛЮЧ.", "DISPATCH": "ДИСП.", "AIR EJECTOR": "ЭЖЕКТОР", "DEMAND SET": "ЗАДАНИЕ",
+    "MULTI": "СЕТЬ", "PRESS SET": "Р ЗАД.", "LOWER": "НИЖЕ", "RAISE": "ВЫШЕ", "LEVEL SET": "УР. ЗАД.", "DUMP P SET": "Р ЗАД. БРУ", "VALVE POS": "ПОЛ. КЛ.", "RAMP RATE": "ТЕМП", "COOLANT TEMP": "Т ВОДЫ", "FUEL MAX": "ТВЭЛ МАКС", "SHUT": "ЗАКР", "TH CORR": "КОРР. Т", "MOTOR P-1": "ЭПН-1", "MOTOR P-2": "ЭПН-2", "INJ VALVE": "ВПРЫСК", "TURNING GEAR": "ВПУ", "CONTROL OIL": "МАСЛО РЕГ.", "AIR ADM": "ВОЗДУХ", "BREAKER": "ВЫКЛЮЧ.", "DISPATCH": "ДИСП.", "AIR EJECTOR": "ЭЖЕКТОР", "DEMAND SET": "ЗАДАНИЕ",
     "UPR RES": "ВБ", "LWR RES": "НБ", "UPPER RES": "ВБ", "LOWER RES": "НБ", "UPPER RESERVOIR": "ВЕРХН. БАССЕЙН", "LOWER RESERVOIR": "НИЖН. БАССЕЙН",
     "PUMP STOP": "НАСОС СТОП", "PUMP START": "НАСОС ПУСК", "PUMP INHIBITED": "НАСОС ЗАПРЕТ",
     "ISOL": "ОТКЛ", "PUMP": "НАС.", "STBY": "РЕЗ.", "NEW FUEL": "СВЕЖ. ТВС", "LOAD FUEL": "ЗАГР. ТВС", "DECAY HEAT": "ОСТ. ТЕПЛО", "DRIVE TEMP": "Т ПРИВОДА",
@@ -32,7 +32,7 @@
     "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
     "RUN": "РАБ.", "START": "ПУСК", "STOP": "СТОП", "OPEN": "ОТКР", "CLOSE": "ЗАКР", "AUTO": "АВТ", "MAN": "РУЧ", "ON": "ВКЛ", "OFF": "ОТКЛ", "RESET": "СБРОС",
     "STANDBY": "РЕЗЕРВ", "HI-HI": "ВВ", "LO-LO": "НН", "THERMAL PWR": "ТЕПЛ. МОЩН.", "LOW PWR": "НИЗК. МОЩН.", "1-ELEMENT": "1-ИМП.", "3-ELEMENT": "3-ИМП.", "1-ELEM": "1-ИМП.", "3-ELEM": "3-ИМП.", "STEAM-WATER": "ПАРОВОД.", "LOAD SET": "ЗАДАН. НАГР.",
-    "ACK": "КВИТ", "ALARM ACK": "КВИТ", "AIR ADM ALL OFF": "ВОЗД. ВСЕ ОТКЛ", "AIR AUTO": "ВОЗД. АВТ", "ALL GROUPS": "ВСЕ", "ALL RODS": "ВСЕ", "BORATION": "БОРИР.", "DILUTION": "РАЗБАВ.",
+    "ACK": "КВИТ", "ALARM ACK": "КВИТ", "AIR ALL OFF": "ВОЗД. ВСЕ", "AIR AUTO": "ВОЗД. АВТ", "ALL GROUPS": "ВСЕ", "ALL RODS": "ВСЕ", "BORATION": "БОРИР.", "DILUTION": "РАЗБАВ.",
     "CHART FEED": "ПРОТЯЖКА", "CLEAR TREND": "СБР. ТРЕНД", "CLOSED": "ЗАКР.", "OPENED": "ОТКР.", "CMD": "ЗАД", "CMD STEP": "ЗАД. ШАГ",
     "CONDENSATE / FEED": "КОНД. / ПИТ.", "FEED / CONDENSATE": "ПИТАНИЕ / КОНД.", "TURBINE / CONDENSER": "ТУРБИНА / КОНД.", "CORE / FUEL": "АЗ / ТВС", "RECORDS / MAINT": "ЖУРНАЛ / ТО",
     "PIPING": "ТРУБЫ", "SAVE / LOAD": "СОХР./ЗАГР.", "CONNECT": "СТЫК.", "EXTRACT": "ИЗВЛ.", "DIAGRAM": "СХЕМА", "SYSTEM DIAGRAM": "СХЕМА",

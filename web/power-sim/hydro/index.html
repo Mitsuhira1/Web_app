@@ -259,29 +259,28 @@
         <div class="secthead"><span class="tag">警報</span><span class="tag y">12-01</span></div>
         <div id="almGrid"></div>
       </div>
-      <div class="sect" style="height:238px">
+      <div class="sect" style="height:238px;display:flex;flex-direction:column">
         <div class="secthead"><span class="tag">指示</span><span class="tag y">21-01</span></div>
         <!-- 指示計の右にガイドベーンの調節計(js/mastation.js)。GV は 3 系列まとめて 1 つの計算なので 1 台 -->
-        <div style="display:flex;gap:8px;align-items:flex-start">
+        <div style="display:flex;gap:8px;align-items:stretch;flex:1;min-height:0">
           <div id="stripsMid" style="flex:1;min-width:0"></div>
           <div class="ma" data-ma="gv"></div>
         </div>
       </div>
-      <div class="sect" style="flex:1">
+      <div class="sect" style="flex:1;display:flex;flex-direction:column">
         <div class="secthead"><span class="tag">負荷配分</span><span class="tag y">22-01</span>
           <span class="sp"></span><span class="tag">斜線帯 290–420 MW</span></div>
-        <div id="loadRows"></div>
-        <div class="lfoot">
-          <div class="lfu">
-            <span class="tag">運転台数</span>
-            <button id="unitDn">－</button>
-            <div class="win cream num" id="wUnits" data-cells="2">6<small> /6</small></div>
-            <button id="unitUp">＋</button>
+        <div style="display:flex;gap:8px;align-items:stretch;flex:1;min-height:0">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between">
+            <div id="loadRows"></div>
+            <div class="lfoot">
+              <div class="lfd">
+                <span class="tag">指令差</span>
+                <div class="win num" id="wDiff" data-cells="6">0<small> MW</small></div>
+              </div>
+            </div>
           </div>
-          <div class="lfd">
-            <span class="tag">指令差</span>
-            <div class="win num" id="wDiff" data-cells="6">0<small> MW</small></div>
-          </div>
+          <div class="ma-bank"><div class="ma" data-ma="dem"></div><div class="ma" data-ma="units"></div></div>
         </div>
       </div>
     </div>
@@ -300,10 +299,9 @@
   </div>
 
   <!-- 下部デスク -->
-  <div id="desk" class="pps-scope">
+  <div id="desk" class="pps-scope" data-btnstep="88">
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">指令</span><span class="tag y">01-21</span></div>
-      <div class="drow"><button id="demDn">指令 －50</button><button id="demUp">指令 ＋50</button></div>
       <div class="drow"><button id="afcBtn">AFC</button><button id="resyncBtn"><span class="lamp" id="resyncLamp"></span>再並列</button><button id="rejBtn" class="redb">負荷遮断</button></div>
     </div>
     <div class="sect dgroup">
@@ -452,6 +450,15 @@ PPSMA.add({id:"gv",name:"ガイドベーン",tag:"GV",grp:"R",auto:true,ramp:20,
   get:s=>s.gv,set:(s,v)=>s.setGuideVane(v,ui.gvRatePct/100),demand:s=>s.gvTarget,
   isAuto:s=>s.govAuto,setAuto:(s,on)=>s.setGovernorAuto(on),
   blocked:s=>s.mode==="standby"||!!s.isolated||s.unitsOnline<=0});
+/* 設定器(前の 指令 －50/＋50 と 運転台数 －/＋)。赤い針 = 今の値、黒い三角 = 設定値。刻みは前と同じ */
+PPSMA.add({id:"dem",kind:"sp",name:"出力指令",tag:"01-21",grp:"R",lo:0,hi:2000,labels:[0,1000,2000],unit:"MW",dec:0,cells:4,
+  sp:s=>s.powerDemandMW,pv:s=>Math.max(0,signedPowerMW(s.getState())),blocked:s=>!!s.getState().isolated,
+  dn:s=>s.setPowerDemandMW(clamp(s.powerDemandMW-50,0,Math.round(PLANT.ratedGrossMW*1.02))),
+  up:s=>s.setPowerDemandMW(clamp(s.powerDemandMW+50,0,Math.round(PLANT.ratedGrossMW*1.02)))});
+PPSMA.add({id:"units",kind:"sp",name:"運転台数",tag:"22-02",grp:"R",lo:0,hi:6,labels:[0,3,6],unit:"台",dec:0,cells:1,
+  sp:s=>s.getState().unitsOnline,pv:s=>s.getState().unitsOnline,
+  dn:s=>{const n=s.getState().unitsOnline;if(n>1)s.setUnitsOnline(n-1);},
+  up:s=>{const n=s.getState().unitsOnline;if(n<PLANT.units)s.setUnitsOnline(n+1);}});
 
 /* ---------- 系統図 ---------- */
 function buildDiagram(){
@@ -584,9 +591,6 @@ function draw(s){
   }else{
     setHTML(diffEl, `---<small> MW</small>`);
   }
-  setHTML($("wUnits"), `${s.unitsOnline}<small> /${PLANT.units}</small>`);
-  $("unitDn").disabled = s.unitsOnline <= 1;
-  $("unitUp").disabled = s.unitsOnline >= PLANT.units;
 
   // 左ストリップ（池・水路）
   setStrip("up",    0,  28, upM,               `${fmt(upM,1)}<small> m</small>`);
@@ -637,8 +641,6 @@ function draw(s){
   }
 
   // 下部デスク状態
-  $("demDn").disabled = s.isolated;
-  $("demUp").disabled = s.isolated;
   const afc=$("afcBtn");
   afc.disabled = s.isolated;
   afc.className = sim.govAuto ? "on" : "";
@@ -745,10 +747,6 @@ for(let i=0;i<3;i++){
   };
 }
 
-$("unitDn").onclick=()=>{ const s=sim.getState(); if(s.unitsOnline>1) sim.setUnitsOnline(s.unitsOnline-1); };
-$("unitUp").onclick=()=>{ const s=sim.getState(); if(s.unitsOnline<PLANT.units) sim.setUnitsOnline(s.unitsOnline+1); };
-$("demDn").onclick=()=>{ const s=sim.getState(); if(s.isolated) return; sim.setPowerDemandMW(clamp(sim.powerDemandMW - 50, 0, Math.round(PLANT.ratedGrossMW*1.02))); };
-$("demUp").onclick=()=>{ const s=sim.getState(); if(s.isolated) return; sim.setPowerDemandMW(clamp(sim.powerDemandMW + 50, 0, Math.round(PLANT.ratedGrossMW*1.02))); };
 $("afcBtn").onclick=()=>{ const s=sim.getState(); if(s.isolated) return; sim.setGovernorAuto(!sim.govAuto); };
 $("resyncBtn").onclick=()=>{ sim.commandResync(); };
 $("rejBtn").onclick=()=>{
@@ -867,7 +865,7 @@ requestAnimationFrame(loop);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA",
+const I18N={"マルチ":"MULTI","出力指令":"MW DEMAND","下げ":"LOWER","上げ":"RAISE","運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","初期化":"INIT","6号機 奥多々良木型 1932MW":"UNIT 6 OKUTATARAGI TYPE 1932MW","6号機 奥多々良木型":"UNIT 6 OKUTATARAGI TYPE","PS-01 揚水式":"PS-01 PUMPED STORAGE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INIT COND","定格発電":"RATED GEN","50%発電":"50% GEN","定格揚水":"RATED PUMP","待機":"STBY",
 "揚水式":"PUMPED STORAGE","立軸フランシス形ポンプ水車 ×6":"FRANCIS P-T ×6",
@@ -886,7 +884,7 @@ const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA",
 "孤立":"ISOL",
 "指令 －50":"CMD -50","指令 ＋50":"CMD +50","発電":"GEN","揚水":"PUMP","台":"","再並列":"RESYNC","負荷遮断":"LOAD REJ",
 "GV速度":"GV RATE","調速機":"GOVERNOR","遅 8%/s":"SLOW 8%/s","標 16%/s":"STD 16%/s","速 28%/s":"FAST 28%/s",
-"給気 全台 切":"AIR ADM ALL OFF","盤照明 切替":"PANEL LIGHT",
+"給気 全台 切":"AIR ALL OFF","盤照明 切替":"PANEL LIGHT",
 "警報操作":"ALARM CONTROL","確認":"ACK","試験":"TEST","ブザー止":"BUZZER STOP","リセット":"RESET",
 "倍率":"RATE","記録計 送り":"CHART FEED","トレンド消去":"CLEAR TREND","初期状態":"INITIAL STATE",
 "上池 81-11":"UPPER RESERVOIR 81-11","上部ダム":"UPPER DAM","サージタンク 81-21":"SURGE TANK 81-21",

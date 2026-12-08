@@ -97,6 +97,9 @@ html[lang=en] .dlab{font-size:10px}
 .leg i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:4px}
 /* ===== ops ===== */
 .ops{display:grid;gap:3px}
+/* 右の列: 欄を下まで均等に広げ、行の間をそろえて空ける(2026-12-08 ユーザーの指示「一番下が空きが大きい」) */
+.col[data-btnstep]>.panel{flex:1 1 auto;display:flex;flex-direction:column}
+.col[data-btnstep]>.panel>.ops{flex:1;align-content:space-evenly}
 .ops .row{display:flex;gap:4px;align-items:center}
 .ops .lb2{font-size:11px;font-weight:700;width:86px;color:#1d2023}
 .btn{flex:1;background:#9aa0a4;border:1px solid #3c4045;color:#14161a;font-size:11px;font-weight:700;padding:4px 2px;letter-spacing:0}
@@ -128,7 +131,7 @@ html[lang=en] .dlab{font-size:10px}
 .dwin.opw small{margin-left:3px}   /* 数字と枠(js/bezel.js の単位の面)の間をあける */
 .kpi .k .kv{display:flex;align-items:baseline;justify-content:flex-end}
 .kpi .k .kv small{flex:none;text-align:left;width:38px;margin-left:3px}
-#tripbtn{background:#7d1f19;color:#f3d9d5;border:2px solid #3d0f0c;font-size:13px;letter-spacing:2px;padding:3px 2px}
+#tripbtn{background:#7d1f19;color:#f3d9d5;border:2px solid #3d0f0c;font-size:11px;letter-spacing:1px;padding:3px 2px}
 /* ===== diagram ===== */
 #diag{display:none;height:724px;padding:8px}
 #diagbox{background:#22262b;border:1px solid #3c4045;height:708px;position:relative}
@@ -221,11 +224,11 @@ html[lang=en] .dlab{font-size:10px}
       <div class="ptitle"><span class="nm">警報</span><span class="tagplate">12-01</span></div>
       <div id="alarms"></div>
     </div>
-    <div class="panel" style="flex:1">
+    <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0">
       <div class="ptitle"><span class="nm">指示</span><span class="tagplate">21-01</span></div>
       <div id="strips"></div>
-      <!-- 指示計の下に調節計(js/mastation.js) -->
-      <div class="ma-bank" style="margin-top:8px"><div class="ma" data-ma="fw"></div></div>
+      <!-- 指示計の下に調節計・設定器の列(js/mastation.js)。欄の下まで伸ばす(2026-12-08 ユーザーの指示「給水調節弁の右下の空きが大きい」) -->
+      <div class="ma-bank" style="margin-top:8px;flex:1;min-height:0;justify-content:space-evenly"><div class="ma" data-ma="fw"></div><div class="ma" data-ma="bm"></div><div class="ma" data-ma="load"></div></div>
     </div>
   </div>
   <!-- ===== center ===== -->
@@ -254,12 +257,12 @@ html[lang=en] .dlab{font-size:10px}
     </div>
   </div>
   <!-- ===== right ===== -->
-  <div class="col">
+  <div class="col" data-btnstep="88">
     <div class="panel">
       <div class="ptitle"><span class="nm">起動</span><span class="tagplate">01-01</span></div>
       <div class="stwin" id="phases"></div>
       <div class="ops" style="margin-top:5px">
-        <div class="row"><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn na" id="bBypass" disabled>主蒸気バイパス 開</button></div>
+        <div class="row"><span class="lb2"></span><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn na" id="bBypass" disabled>バイパス 開</button></div>
       </div>
     </div>
     <div class="panel">
@@ -267,8 +270,6 @@ html[lang=en] .dlab{font-size:10px}
       <div class="ops">
         <div class="row"><span class="lb2">押込送風機</span><button class="btn" id="bFdfA">FDF-A 起動</button><button class="btn na" id="bFdfB" disabled>FDF-B 起動</button></div>
         <div class="row"><span class="lb2">誘引通風機</span><button class="btn na" id="bIdfA" disabled>IDF-A 起動</button><button class="btn na" id="bIdfB" disabled>IDF-B 起動</button></div>
-        <div class="row"><span class="lb2">燃料</span><button class="btn" id="bFuelM">－</button><button class="btn wide" id="bFuelA">ボイラマスタ AUTO</button><button class="btn" id="bFuelP">＋</button></div>
-        <div class="row"><span class="lb2">空気</span><button class="btn na" id="bAirM" disabled>－</button><button class="btn wide na" id="bAirA" disabled>空気 AUTO</button><button class="btn na" id="bAirP" disabled>＋</button></div>
         <div class="row"><span class="lb2">O2トリム</span><button class="btn na" id="bO2A" disabled>AUTO</button><button class="btn na" id="bO2M" disabled>MAN</button><span class="dwin num opw" id="o2Val">3.5<small>%</small></span></div>
       </div>
     </div>
@@ -283,16 +284,15 @@ html[lang=en] .dlab{font-size:10px}
     <div class="panel">
       <div class="ptitle"><span class="nm">タービン</span><span class="tagplate">41-01</span><span class="dwin num opw" id="tbVal" style="margin-left:auto">3,000<small>rpm</small></span></div>
       <div class="ops">
-        <div class="row"><button class="btn na" id="bMsv" disabled>主蒸気止め弁 開</button><button class="btn" id="bRoll">タービン 起動</button><button class="btn na" id="bSoak" disabled>暖機 解除</button></div>
-        <div class="row"><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
-        <div class="row"><span class="lb2">負荷設定</span><button class="btn" id="bLdM">－</button><button class="btn" id="bLdP">＋</button><span class="dwin num opw" id="ldVal">600<small>MW</small></span></div>
-        <div class="row"><span class="lb2">変化率</span><button class="btn rbtn na" data-r="3" disabled>3</button><button class="btn rbtn na" data-r="5" disabled>5</button><button class="btn rbtn na" data-r="10" disabled>10</button><span class="lb2" style="width:44px;flex:none">MW/min</span></div>
+        <div class="row"><span class="lb2"></span><button class="btn na" id="bMsv" disabled>主止め弁 開</button><button class="btn" id="bRoll">タービン 起動</button><button class="btn na" id="bSoak" disabled>暖機 解除</button></div>
+        <div class="row"><span class="lb2"></span><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
+        <div class="row"><span class="lb2">変化率<br>MW/min</span><button class="btn rbtn na" data-r="3" disabled>3</button><button class="btn rbtn na" data-r="5" disabled>5</button><button class="btn rbtn na" data-r="10" disabled>10</button></div>
       </div>
     </div>
-    <div class="panel" style="flex:1;display:flex;flex-direction:column;justify-content:center">
+    <div class="panel">
       <div class="ops">
-        <div class="row"><button class="btn" id="tripbtn">MFT ／ タービントリップ</button><button class="btn" id="bReset" disabled>復帰</button></div>
-        <div class="row"><button class="btn" id="bAck">警報 確認</button><button class="btn" id="bBuzz">ブザー止</button><button class="btn" id="bLamp">ランプ試験</button></div>
+        <div class="row"><span class="lb2"></span><button class="btn" id="tripbtn">MFT トリップ</button><button class="btn" id="bReset" disabled>復帰</button></div>
+        <div class="row"><span class="lb2"></span><button class="btn" id="bAck">警報 確認</button><button class="btn" id="bBuzz">ブザー止</button><button class="btn" id="bLamp">ランプ試験</button></div>
       </div>
     </div>
   </div>
@@ -533,7 +533,6 @@ function render(){
  setText($('kFuel'),fmt(fuelTph,0));
  setText($('kRamp'),fmt(st.allowableLoadRateMWmin,1));
  setHtml($('o2Val'),fmt(st.excessO2Pct,1)+'<small>%</small>');
- setHtml($('ldVal'),fmt(cmdMW,0)+'<small>MW</small>');
  setHtml($('tbVal'),fmt(st.speedRpm,0)+'<small>rpm</small>');
  const isGovAuto=st.govAuto!==undefined?st.govAuto:sim.govAuto;
  /* buttons state */
@@ -552,10 +551,7 @@ function render(){
  /* 主蒸気止め弁はタービンが回っている間 開(トリップで閉)。給水加熱器は並列中(抽気がある間)入 */
  $('bMsv').classList.toggle('on',!st.turbineTripped&&st.speedRpm>1);
  $('bHpH').classList.toggle('on',st.synchronized&&!st.turbineTripped);$('bLpH').classList.toggle('on',st.synchronized&&!st.turbineTripped);
- $('bFuelA').classList.toggle('sel',isGovAuto);
- const fuelManOk=st.burning&&(!isGovAuto||!st.synchronized);
- dis('bFuelM',!fuelManOk);dis('bFuelP',!fuelManOk);
- $('bFw3').classList.toggle('sel',st.feedAuto&&st.feedMode==='3element');
+  $('bFw3').classList.toggle('sel',st.feedAuto&&st.feedMode==='3element');
  $('bFw1').classList.toggle('sel',st.feedAuto&&st.feedMode==='1element');
  const canRoll=!st.synchronized&&(!st.rolling||st.turbineTripped)&&st.mainSteamTempC>=420&&st.drumPressureMPa>=8.0&&st.condPressureKPa<=12;
  dis('bRoll',!canRoll);
@@ -563,7 +559,7 @@ function render(){
  const canSync=!st.synchronized&&!st.turbineTripped&&st.speedRpm>=2970&&st.speedRpm<=3030;
  dis('bSync',!canSync);
  $('bSync').classList.toggle('on',st.synchronized);
- dis('bLdM',!st.synchronized);dis('bLdP',!st.synchronized);dis('bCmd',!st.synchronized);
+ dis('bCmd',!st.synchronized);
  $('bGovA').classList.toggle('sel',isGovAuto);
  $('tripbtn').disabled=!st.burning&&!st.synchronized;
  $('bReset').disabled=!st.turbineTripped;
@@ -618,21 +614,24 @@ on('tabDiag',()=>switchTab(true));
 on('bPurge',()=>{sim.commandPurge();st=sim.getState();render();});
 on('bIgn',()=>{sim.commandIgnite();st=sim.getState();render();});
 on('bFdfA',()=>{if(st.fanRunning)sim.stopFan();else sim.startFan();st=sim.getState();render();});
-on('bFuelA',()=>{sim.setGovernorAuto(!st.govAuto);st=sim.getState();render();});
-on('bFuelM',()=>{sim.setFuelFlow((st.fuelCmdKgS!==undefined?st.fuelCmdKgS:sim.fuelCmdKgS)-3);st=sim.getState();render();});
-on('bFuelP',()=>{sim.setFuelFlow((st.fuelCmdKgS!==undefined?st.fuelCmdKgS:sim.fuelCmdKgS)+3);st=sim.getState();render();});
 on('bFw3',()=>{sim.setFeedMode('3element');sim.setFeedAuto(true);st=sim.getState();render();});
 on('bFw1',()=>{sim.setFeedMode('1element');sim.setFeedAuto(true);st=sim.getState();render();});
 /* 給水調節弁の調節計(js/mastation.js)。自動は 3要素/1要素 のどちらか今の方で。給水ポンプのトリップ中は号機の計算が弁を閉じる */
-PPSMA.sim(()=>sim);
+PPSMA.sim(()=>sim); PPSMA.opt({dig:"dwin num"});
+/* ボイラマスタ(燃料の指令。前の 燃料 －/＋ と ボイラマスタ AUTO)。自動 = ガバナ AUTO と同じ(負荷指令と主蒸気圧力から燃料を決める)。
+ * 針 = ボイラマスタの出力(燃料の指令)。消火中は動かせない */
+PPSMA.add({id:"bm",name:"ボイラマスタ",tag:"PIC-103",grp:"T",auto:true,stroke:2,ramp:40,
+ get:s=>s.fuelCmdKgS/75,set:(s,v)=>s.setFuelFlow(v*75),isAuto:s=>!!s.govAuto,setAuto:(s,on)=>{s.setGovernorAuto(on);st=s.getState();render();},blocked:s=>!s.burning});
+/* 負荷設定(前の －/＋)。赤い針 = 発電機出力、黒い三角 = 負荷指令。並列中だけ */
+PPSMA.add({id:"load",kind:"sp",name:"負荷設定",tag:"41-02",grp:"T",lo:0,hi:700,labels:[0,350,700],unit:"MW",dec:0,cells:3,
+ sp:s=>s.loadDemandMW,pv:s=>s.getState().grossMW,blocked:s=>!s.getState().synchronized,
+ dn:s=>s.setLoadDemandMW(s.loadDemandMW-25),up:s=>s.setLoadDemandMW(s.loadDemandMW+25),after:s=>{st=s.getState();render();}});
 PPSMA.add({id:"fw",name:"給水調節弁",tag:"LCV-101",grp:"T",auto:true,stroke:15,ramp:40,
  get:s=>s.feedValve,set:(s,v)=>s.setFeedValve(v),isAuto:s=>s.feedAuto,setAuto:(s,on)=>{s.setFeedAuto(on);st=s.getState();render();},blocked:s=>!!s.feedTripped});
 on('bRoll',()=>{sim.commandRollTurbine();st=sim.getState();render();});
 on('bSync',()=>{sim.commandSynchronize();st=sim.getState();render();});
 on('bCmd',()=>{sim.setLoadDemandMW(nextCmdTarget(st.loadDemandMW!==undefined?st.loadDemandMW:sim.loadDemandMW));st=sim.getState();render();});
 on('bGovA',()=>{sim.setGovernorAuto(!st.govAuto);st=sim.getState();render();});
-on('bLdM',()=>{sim.setLoadDemandMW((st.loadDemandMW!==undefined?st.loadDemandMW:sim.loadDemandMW)-25);st=sim.getState();render();});
-on('bLdP',()=>{sim.setLoadDemandMW((st.loadDemandMW!==undefined?st.loadDemandMW:sim.loadDemandMW)+25);st=sim.getState();render();});
 document.querySelectorAll('.rtbtn').forEach(b=>b.addEventListener('click',()=>{timeScale=+b.dataset.t;document.querySelectorAll('.rtbtn').forEach(x=>x.classList.toggle('sel',x===b));syncUrl();}));
 on('tripbtn',()=>{sim.mft();st=sim.getState();render();});
 on('bReset',()=>{sim.resetMFT();st=sim.getState();render();});
@@ -687,7 +686,7 @@ requestAnimationFrame(loop);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA","指令 切替":"CMD STEP",
+const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWER","上げ":"RAISE","運転":"RUN","データ":"DATA","指令 切替":"CMD STEP",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","プラント":"PLANT","初期条件":"INIT COND","表示言語":"LANGUAGE",
 "汽力":"STEAM","水力":"HYDRO",
 "4号機 N600-16.7/538/538":"UNIT 4 N600-16.7/538/538","4号機 汽力火力":"UNIT 4 STEAM","汽力 4号機":"STEAM UNIT 4","ドラム型ボイラー":"DRUM BOILER",
@@ -706,15 +705,15 @@ const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA","指令 切替
 "負荷変化率 実効":"EFFECTIVE RAMP","タービン熱応力":"TB THERMAL STRESS",
 "起動":"STARTUP","起動可":"READY TO START","起動中":"STARTING","負荷運転":"ON LOAD","並列可":"READY TO SYNC","並列":"SYNCHRONIZE",
 "暖機":"WARMING","暖機 解除":"WARMING OFF","昇温昇圧":"HEAT-UP/PRESS","パージ":"PURGE","パージ 開始":"PURGE START",
-"主蒸気止め弁 開":"MSV OPEN","主蒸気バイパス 開":"STM BYPASS OPEN","停止":"STOP","復帰":"RESET",
+"主止め弁 開":"MSV OPEN","バイパス 開":"BYPASS OPEN","停止":"STOP","復帰":"RESET",
 "燃焼":"COMBUSTION","押込送風機":"FD FAN","誘引通風機":"ID FAN","燃料":"FUEL","空気":"AIR",
 "ボイラマスタ AUTO":"BOILER MASTER AUTO","空気 AUTO":"AIR AUTO","O2トリム":"O2 TRIM",
 "BFP-A 起動":"BFP-A START","BFP-B 起動":"BFP-B START","FDF-A 起動":"FDF-A START","FDF-B 起動":"FDF-B START","IDF-A 起動":"IDF-A START","IDF-B 起動":"IDF-B START",
 "給水":"FEEDWATER","給水ポンプ":"FEED PUMPS","給水制御":"FEED CONTROL","3要素":"3-ELEMENT","1要素":"1-ELEMENT","手動":"MAN","自動":"AUTO","開":"OPEN","閉":"CLOSE",
 "3要素 AUTO":"3-ELEMENT AUTO","1要素 AUTO":"1-ELEMENT AUTO","給水調節弁":"FEED CTRL VLV","給水加熱器":"FEED HEATERS",
 "高圧 入":"HP IN","高圧 切":"HP OUT","低圧 入":"LP IN","低圧 切":"LP OUT","高圧":"HP","低圧":"LP",
-"タービン":"TURBINE","タービン 起動":"TB START","負荷設定":"LOAD SETPOINT","変化率":"RAMP RATE","ガバナ AUTO":"GOVERNOR AUTO",
-"倍率":"RATE","MFT ／ タービントリップ":"MFT / TURBINE TRIP","警報 確認":"ALARM ACK","ブザー止":"BUZZER STOP","ランプ試験":"LAMP TEST",
+"タービン":"TURBINE","タービン 起動":"TB START","負荷設定":"LOAD SET","変化率":"RAMP","ガバナ AUTO":"GOV AUTO",
+"倍率":"RATE","MFT トリップ":"MFT TRIP","警報 確認":"ALARM ACK","ブザー止":"BUZZER STOP","ランプ試験":"LAMP TEST",
 "脱気器 DA-1":"DEAERATOR DA-1","給水ポンプ BFP":"FEED PUMP BFP","節炭器":"ECONOMIZER","蒸気ドラム":"STEAM DRUM",
 "火炉・水壁":"FURNACE / WATERWALL","過熱器 SH":"SUPERHEATER SH","再熱器 RH":"REHEATER RH","高圧タービン":"HP TURBINE",
 "中低圧タービン":"IP/LP TURBINE","発電機 G":"GEN G","低温再熱":"COLD REHEAT","空気 FDF":"AIR FDF","復水器":"CONDENSER","低圧加熱器":"LP HEATER","加熱器":"HEATER"};

@@ -62,7 +62,9 @@
     var par = el.parentElement; if (par && /grid/.test(getComputedStyle(par).display)) return false;
     // 左右の余白は 4px にそろえる(余白の違いで START などが 1 段広くならないように)
     full = full - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) + 2 * PAD;
-    var t = 0; for (var i = 0; i < STEPS.length; i++) if (STEPS[i] >= full - 0.5) { t = STEPS[i]; break; }
+    // 入れ物に data-btnstep="88" があれば、その段より狭くしない(同じ欄のボタンをすべて同じ幅にそろえる。2026-12-08 ユーザーの指示「ボタンのサイズが全然揃ってない」)
+    var bs = el.closest('[data-btnstep]'), mn = bs ? (+bs.getAttribute('data-btnstep') || 0) : 0;
+    var t = 0; for (var i = 0; i < STEPS.length; i++) if (STEPS[i] >= full - 0.5 && STEPS[i] >= mn) { t = STEPS[i]; break; }
     if (!t) return false;
     el.__lb = { w: el.style.width, min: el.style.minWidth, max: el.style.maxWidth, flex: el.style.flex, box: el.style.boxSizing, full: full, base: baseOf(el), t: t };
     apply(el, t);

@@ -183,6 +183,7 @@
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
+<link rel="stylesheet" href="../css/mastation.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -366,23 +367,17 @@
 
     <!-- 右列 -->
     <div class="col">
-      <div class="sect">
+      <div class="sect" style="flex:1 1 auto;display:flex;flex-direction:column;min-height:0">
         <div class="secthead"><span class="tag">GT操作</span><span class="tag y">63-01</span></div>
         <div class="brow"><span class="tag">GT</span>
           <button class="pbtn green" id="btnStart"><span class="lamp" id="lampStart"></span>起動</button>
           <button class="pbtn red" id="btnStop">停止</button></div>
-        <div class="brow"><span class="tag">負荷設定</span>
-          <button class="pbtn black" id="btnLoadDn">−</button>
-          <span class="win num" id="wLoadSet">840 <small>MW</small></span>
-          <button class="pbtn black" id="btnLoadUp">＋</button></div>
-        <div class="brow"><span class="tag">負荷制御</span>
-          <button class="pbtn cream sel" id="btnModeAuto">AUTO</button>
-          <button class="pbtn black" id="btnModeMan">MAN</button>
-          <span class="win num" id="wFuelCmd">0.0 <small>kg/s</small></span></div>
         <div class="brow"><span class="tag">指令変更</span>
           <button class="pbtn black" id="btnDem420" data-dem="420">420 MW</button>
           <button class="pbtn black" id="btnDem588" data-dem="588">588 MW</button>
           <button class="pbtn black sel" id="btnDem840" data-dem="840">840 MW</button></div>
+        <!-- 燃料の調節計(自動 = 負荷制御 AUTO)と負荷設定の設定器(js/mastation.js) -->
+        <div class="ma-bank" style="margin-top:6px;justify-content:space-evenly;flex:1 1 auto;min-height:0"><div class="ma" data-ma="fuel"></div><div class="ma" data-ma="load"></div></div>
       </div>
 
       <div class="sect">
@@ -391,9 +386,7 @@
           <button class="pbtn cream unimpl" id="btnFwAuto" disabled>AUTO</button>
           <button class="pbtn black unimpl" id="btnFwMan" disabled>MAN</button>
           <span class="win num na" id="wFw">--- <small>%</small></span></div>
-        <div class="brow"><span class="tag">給水弁</span>
-          <button class="pbtn black unimpl" id="btnFwDn" disabled>−</button>
-          <button class="pbtn black unimpl" id="btnFwUp" disabled>＋</button>
+        <div class="brow"><span class="tag">HP水位</span>
           <span class="win num na" id="wLvl">--- <small>mm</small></span></div>
         <div class="brow"><span class="tag">蒸気バイパス弁</span>
           <button class="pbtn green unimpl" id="btnBypOpen" disabled><span class="lamp" id="lampByp"></span>開</button>
@@ -542,6 +535,7 @@
 <script src="../js/plants/engine-gtcc.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
+<script src="../js/mastation.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/sound.js"></script>
@@ -642,10 +636,6 @@ function render(){
 
   /* 負荷制御モード (AUTO: 出力指令 MW / MAN: 燃料手動 kg/s) */
   const isAuto=!!sim.govAuto;
-  $("btnModeAuto").classList.toggle("sel",isAuto);
-  $("btnModeMan").classList.toggle("sel",!isAuto);
-  setWin($("wLoadSet"),`${Math.round(st.loadDemandMW)} <small>MW</small>`);
-  setWin($("wFuelCmd"),`${sim.fuelCmdKgS.toFixed(1)} <small>kg/s</small>`);
   document.querySelectorAll("[data-dem]").forEach(b=>b.classList.toggle("sel",Math.abs(st.loadDemandMW-+b.dataset.dem)<1));
   document.querySelectorAll("[data-amb]").forEach(b=>b.classList.toggle("sel",Math.round(st.ambTempC)===+b.dataset.amb));
 
@@ -715,8 +705,6 @@ function render(){
   const dis=(id,v)=>{$(id).disabled=v;};
   dis("btnStart",!canStart);
   dis("btnStop",st.seq==="stopped"||st.seq==="tripped");
-  dis("btnLoadUp",st.seq!=="loaded");
-  dis("btnLoadDn",st.seq!=="loaded");
   dis("btnStRoll",!(st.stTripped&&(st.seq==="loaded"||st.seq==="fsnl")));
   dis("btnStStop",!stActive);
   dis("btnBrkClose",!(st.seq==="fsnl"&&!st.synchronized&&st.speedFrac>=0.99&&st.speedFrac<=1.01));
@@ -774,18 +762,15 @@ on("btnStart",()=>{
 on("btnStop",()=>{autoStartPending=false;sim.shutdown();render();});
 on("tripBtn",()=>{autoStartPending=false;sim.tripGT();acked=false;buzzerSilenced=false;render();});
 on("btnReset",()=>{sim.resetGT();acked=true;buzzerSilenced=true;render();});
-on("btnLoadUp",()=>{
-  if(sim.govAuto)sim.setLoadDemandMW(sim.getState().loadDemandMW+10);
-  else sim.setFuelFlow(sim.fuelCmdKgS+1);
-  render();
-});
-on("btnLoadDn",()=>{
-  if(sim.govAuto)sim.setLoadDemandMW(sim.getState().loadDemandMW-10);
-  else sim.setFuelFlow(sim.fuelCmdKgS-1);
-  render();
-});
-on("btnModeAuto",()=>{sim.setGovernorAuto(true);render();});
-on("btnModeMan",()=>{sim.setGovernorAuto(false);render();});
+/* 燃料の調節計: 自動 = 負荷制御 AUTO(負荷設定に合わせて燃料を決める)、手動 = 運転員が燃料を増減(0〜60 kg/s)。負荷運転中だけ
+ * 負荷設定の設定器: 赤い針 = 合計出力、黒い三角 = 負荷設定。刻みは前の －/＋ と同じ 10 MW。押すと負荷制御は AUTO になる */
+PPSMA.sim(()=>sim);
+PPSMA.add({id:"fuel",name:"燃料調節弁",tag:"FCV-61",grp:"R",auto:true,stroke:30,ramp:40,
+  get:s=>s.fuelCmdKgS/60,set:(s,v)=>s.setFuelFlow(v*60),isAuto:s=>!!s.govAuto,setAuto:(s,on)=>{s.setGovernorAuto(on);render();},
+  blocked:s=>s.getState().seq!=="loaded"});
+PPSMA.add({id:"load",kind:"sp",name:"負荷設定",tag:"63-11",grp:"R",lo:0,hi:900,labels:[0,450,900],unit:"MW",dec:0,cells:3,
+  sp:s=>s.getState().loadDemandMW,pv:s=>s.getState().grossMW,blocked:s=>s.getState().seq!=="loaded",
+  dn:s=>s.setLoadDemandMW(s.getState().loadDemandMW-10),up:s=>s.setLoadDemandMW(s.getState().loadDemandMW+10),after:()=>render()});
 document.querySelectorAll("[data-dem]").forEach(b=>b.addEventListener("click",()=>{
   sim.setLoadDemandMW(+b.dataset.dem);render();
 }));
@@ -877,7 +862,7 @@ setInterval(()=>{
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA",
+const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手動":"MAN","HP水位":"HP LEVEL","下げ":"LOWER","上げ":"RAISE","運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格":"RATED","70%負荷":"70% LOAD","50%負荷":"50% LOAD","冷態停止":"COLD STOP",
 "5号機 GTCC M701JAC":"UNIT 5 GTCC M701JAC","5号機 M701JAC":"UNIT 5 M701JAC","5号機 GTCC-1":"UNIT 5 GTCC-1","GTCC No.1軸 — M701JAC":"GTCC UNIT 1 — M701JAC",
@@ -895,7 +880,7 @@ const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA",
 "復水器真空 低":"COND VACUUM LO","潤滑油圧 低":"LUBE OIL PRESS LO","燃料ガス圧 低":"FUEL GAS PRESS LO","ST トリップ":"ST TRIP",
 "確認":"ACK","試験":"TEST","指示":"INDICATION","ST出力":"ST OUTPUT","合計":"TOTAL",
 "HP蒸気圧力":"HP STEAM PRESS","HPドラム水位":"HP DRUM LEVEL","主蒸気温度":"MAIN STM TEMP","復水器圧力":"COND PRESS",
-"記録計":"RECORDER","GT操作":"GT CONTROL","起動":"START","停止":"STOP","負荷設定":"LOAD SETPOINT","負荷制御":"LOAD CTRL","指令変更":"DEMAND SET",
+"記録計":"RECORDER","GT操作":"GT CONTROL","起動":"START","停止":"STOP","負荷設定":"LOAD SET","負荷制御":"LOAD CTRL","指令変更":"DEMAND SET",
 "HRSG操作":"HRSG CONTROL","給水制御":"FEED CTRL","給水弁":"FEED VLV","蒸気バイパス弁":"BYPASS VLV",
 "ST・発電機":"ST / GENERATOR","ロール":"ROLL","遮断器":"BREAKER","真空エゼクタ":"AIR EJECTOR",
 "復帰":"RESET","ブザー止":"BUZZER STOP","倍率":"RATE","盤":"PANEL","記録計 送り":"CHART FEED","盤照明 切替":"PANEL LIGHT",

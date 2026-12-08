@@ -103,11 +103,11 @@
   html[lang=en] .strip .slab{font-size:10.5px}
   html[lang=en] .atile{font-size:10px}
   /* strips */
-  .strip{display:flex;align-items:center;gap:7px;padding:2.5px 0;border-bottom:1px solid rgba(0,0,0,.18)}
+  .strip{display:flex;align-items:center;gap:7px;padding:1px 0;border-bottom:1px solid rgba(0,0,0,.18)}
   .strip:last-child{border-bottom:none}
   .strip .stag{width:50px;flex:none;text-align:center}
   .strip .slab{width:70px;flex:none;font-size:12px;font-weight:700;color:#26282a;white-space:nowrap}
-  .strip .track{flex:1;height:23px;background:#e9e4d0;border:1px solid #8f8871;position:relative;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
+  .strip .track{flex:1;height:21px;background:#e9e4d0;border:1px solid #8f8871;position:relative;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
   .strip .ptr{position:absolute;top:-2px;height:18px;width:3px;background:#1d1f20;box-shadow:0 0 0 1px rgba(255,255,255,.5);transition:left .15s linear}
   .strip .ptr::before{content:"";position:absolute;top:-5px;left:-3.5px;border:5px solid transparent;border-top:6px solid #1d1f20}
   .strip .rzone{position:absolute;top:0;height:6px;background:#9c2b1a;opacity:.85}
@@ -274,7 +274,7 @@
           </span></div>
         <div id="annunGrid"></div>
       </div>
-      <div class="sect" id="stripSect" style="flex:1">
+      <div class="sect" id="stripSect" style="flex:none">
         <div class="secthead"><span class="tag">指示</span><span class="tag y">64-01</span></div>
         <!-- 横長の指示計の右に給水弁の調節計(js/mastation.js。実物の盤と同じく指示計と並べる) -->
         <div style="display:flex;gap:8px;align-items:flex-start">
@@ -282,13 +282,13 @@
           <div class="ma" data-ma="fw"></div>
         </div>
       </div>
-      <div class="sect" id="recSect">
+      <div class="sect" id="recSect" style="flex:1;display:flex;flex-direction:column;min-height:0">
         <div class="secthead"><span class="tag">記録計</span><span class="tag y">65-11</span>
           <span style="margin-left:auto;display:flex;gap:10px;font-size:11px;font-weight:700">
             <span><i style="display:inline-block;width:14px;height:3px;background:#c22e14;vertical-align:middle;margin-right:4px"></i>APRM</span>
             <span><i style="display:inline-block;width:14px;height:3px;background:#274b8f;vertical-align:middle;margin-right:4px"></i>圧力</span>
           </span></div>
-        <canvas id="recChart" width="452" height="62" style="width:100%;height:62px;background:#e9e4d0;border:1px solid #8f8871"></canvas>
+        <canvas id="recChart" width="452" height="62" style="width:100%;flex:1 1 0;min-height:40px;background:#e9e4d0;border:1px solid #8f8871"></canvas>
       </div>
     </div>
 
@@ -296,10 +296,15 @@
       <div class="sect" id="recircSect">
         <div class="secthead"><span class="tag">再循環</span><span class="tag y">66-01</span>
           <span class="tag" style="margin-left:auto">炉心流量</span><div class="win num hwin2" id="wFlow">100 <small>%</small></div></div>
+        <div style="display:flex;gap:6px;align-items:stretch">
+          <div style="flex:1;min-width:0">
         <div id="recircRows"></div>
         <div class="btnrow" style="margin-top:5px">
           <button class="pbtn cream unavail" id="flowAutoBtn" disabled><span class="lamp" id="flowAutoLamp"></span>流量制御 自動</button>
           <button class="pbtn cream sel" id="flowManBtn"><span class="lamp white" id="flowManLamp"></span>手動</button>
+        </div>
+          </div>
+          <div class="ma" data-ma="rcp"></div>
         </div>
       </div>
       <div class="sect" id="rodSect">
@@ -327,32 +332,29 @@
 
   <!-- desk row -->
   <div id="deskRow" class="pps-scope" style="display:flex;gap:6px">
-    <div class="sect" style="flex:1.25">
+    <div class="sect" style="flex:1.25;display:flex;flex-direction:column">
       <div class="secthead"><span class="tag">タービン</span><span class="tag y">68-01</span></div>
-      <div id="tgRows"></div>
-      <div class="btnrow" style="margin-top:5px">
-        <span class="tag" style="align-self:center">圧力設定</span>
-        <button class="pbtn" id="pressDnBtn" style="flex:none;width:52px">－</button>
-        <div class="win num" id="wPressSet" style="flex:1">7.07 <small>MPa</small></div>
-        <button class="pbtn" id="pressUpBtn" style="flex:none;width:52px">＋</button>
-        <span class="tag" style="align-self:center">負荷</span>
-        <button class="pbtn" id="loadDnBtn" style="flex:none;width:52px">－</button>
-        <button class="pbtn" id="loadUpBtn" style="flex:none;width:52px">＋</button>
+      <div style="display:flex;gap:8px;align-items:stretch;flex:1;min-height:0">
+        <div id="tgRows" style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between"></div>
+        <div class="ma-bank"><div class="ma" data-ma="pset"></div><div class="ma" data-ma="load"></div></div>
       </div>
     </div>
-    <div class="sect" style="flex:0.95;min-width:0">
+    <div class="sect" style="flex:0.95;min-width:0;display:flex;flex-direction:column">
       <div class="secthead"><span class="tag">格納容器</span><span class="tag y">69-01</span></div>
+      <!-- 3 段を欄の高さいっぱいに均等に並べる(2026-12-08 ユーザーの指示「格納容器の下部が空きが大きい」) -->
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:space-evenly">
       <div style="display:flex;gap:6px">
         <div class="cw"><span class="tag g">DW圧力</span><div class="win num off" id="wDwP">--- <small>kPa</small></div></div>
         <div class="cw"><span class="tag g">DW温度</span><div class="win num off" id="wDwT">--- <small>℃</small></div></div>
       </div>
-      <div style="display:flex;gap:6px;margin-top:5px">
+      <div style="display:flex;gap:6px">
         <div class="cw"><span class="tag g">S/P水温</span><div class="win num off" id="wSpT">--- <small>℃</small></div></div>
         <div class="cw"><span class="tag g">S/P水位</span><div class="win num off" id="wSpL">--- <small>m</small></div></div>
       </div>
-      <div style="display:flex;gap:6px;margin-top:5px">
+      <div style="display:flex;gap:6px">
         <div class="cw"><span class="tag g">SRV</span><span class="indp"><span class="ind" data-lens="rd" id="srvOpenInd">開</span><span class="ind" data-lens="gn" id="srvShutInd">全閉</span></span></div>
         <div class="cw"><span class="tag g">MSIV</span><div class="win num off" id="wMsiv" style="text-align:center">---</div></div>
+      </div>
       </div>
     </div>
     <div class="sect" style="flex:1">
@@ -591,8 +593,7 @@ function eqRow(tag, lampId, startId, stopId, startLab, stopLab, extra, startDis,
 $("recircRows").innerHTML = [0, 1].map(i => `
   ${eqRow("RCP-" + (i ? "B" : "A"), "rcLamp" + i, "rcStart" + i, "rcStop" + i, "起動", "停止",
     `<div class="win num" id="rcSpd${i}" style="width:auto;flex:1 1 0;min-width:0">100 <small>%</small></div>
-     <button class="pbtn" id="rcSpdDn${i}" style="width:34px;flex:none">－</button>
-     <button class="pbtn" id="rcSpdUp${i}" style="width:34px;flex:none">＋</button>`)}
+`)}
   <div class="eqrow"><span class="tag etag">FCV-${i ? "B" : "A"}</span><span style="font-size:11px;font-weight:700;width:66px;white-space:nowrap">流量制御弁</span>
     <div class="win num off" id="rcFcv${i}" style="width:74px">--- <small>%</small></div>
     <span class="grow"><button class="pbtn unavail" id="rcFcvDn${i}" disabled>閉</button><button class="pbtn unavail" id="rcFcvUp${i}" disabled>開</button></span>
@@ -644,7 +645,14 @@ function recordHist(st) {
     if (hist.length > 220) hist.shift();
   }
 }
+function fitRec() {
+  const cv = $("recChart"); if (!cv.clientWidth || !cv.clientHeight) return;
+  const h = Math.max(40, Math.round(cv.width * cv.clientHeight / cv.clientWidth));
+  if (cv.height !== h) cv.height = h;
+}
+addEventListener("resize", () => { fitRec(); drawRec(); });
 function drawRec() {
+  fitRec();
   const cv = $("recChart"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
   ctx.fillStyle = "#e9e4d0"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "rgba(120,110,80,.35)"; ctx.lineWidth = 1;
@@ -732,7 +740,6 @@ function refresh() {
   setHTML("wRodPos", fmt(wAvg * 100, 0) + " <small>%</small>");
   manualFeedValve = clamp(st.feedFlowFrac / 1.06, 0, 1);
   setHTML("wFeed", fmt(st.feedFlowFrac * 100, 0) + " <small>%</small>");
-  setHTML("wPressSet", fmt(st.pressureSetMPa, 2) + " <small>MPa</small>");
 
   $("srvOpenInd").classList.toggle("on", srvOpen);
   $("srvShutInd").classList.toggle("on", !srvOpen);
@@ -795,8 +802,6 @@ function refresh() {
     }
     $("rcStart" + i).disabled = !rcStopped;
     $("rcStop" + i).disabled = rcStopped;
-    $("rcSpdUp" + i).disabled = st.pumpTripped || st.recircPumpCmd >= 1.15 - 1e-6;
-    $("rcSpdDn" + i).disabled = st.pumpTripped || st.recircPumpCmd <= 0.001;
   }
 
   /* control rods */
@@ -824,10 +829,6 @@ function refresh() {
   setLamp("crdLamp0", true); setLamp("crdLamp1", false);
   $("tgStart").disabled = !(st.turbineTripped && !st.scramActive);
   $("tgStop").disabled = st.turbineTripped;
-  $("pressUpBtn").disabled = st.pressureSetMPa >= 7.60 - 1e-6;
-  $("pressDnBtn").disabled = st.pressureSetMPa <= 5.50 + 1e-6;
-  $("loadUpBtn").disabled = st.gridDemandMW >= 1100;
-  $("loadDnBtn").disabled = st.gridDemandMW <= 0;
 
   /* scram & rate */
   $("scramBtn").disabled = !coverOpen || st.scramActive;
@@ -887,16 +888,6 @@ for (let i = 0; i < 2; i++) {
     sim.tripRecircPumps();
     refresh();
   };
-  $("rcSpdUp" + i).onclick = () => {
-    const st = sim.getState();
-    sim.setRecircSpeed(Math.round((st.recircPumpCmd + 0.05) * 100) / 100);
-    refresh();
-  };
-  $("rcSpdDn" + i).onclick = () => {
-    const st = sim.getState();
-    sim.setRecircSpeed(Math.round((st.recircPumpCmd - 0.05) * 100) / 100);
-    refresh();
-  };
 }
 // 制御棒: 1 回押すと 1 段(5%)、押し続けると離すまで続けて動く(2026-12-07 ユーザーの指示。2号機と同じ)
 [["rodOutBtn", -1], ["rodInBtn", 1]].forEach(([id, dir]) => {
@@ -919,26 +910,19 @@ PPSMA.add({ id: "fw", name: "給水弁", tag: "FCV-101", grp: "T", auto: true, s
 
 $("tgStart").onclick = () => { sim.resetTurbine(); refresh(); };
 $("tgStop").onclick = () => { sim.tripTurbine(); refresh(); };
-$("pressUpBtn").onclick = () => {
-  const st = sim.getState();
-  sim.setPressureSetpoint(Math.round((st.pressureSetMPa + 0.05) * 100) / 100);
-  refresh();
-};
-$("pressDnBtn").onclick = () => {
-  const st = sim.getState();
-  sim.setPressureSetpoint(Math.round((st.pressureSetMPa - 0.05) * 100) / 100);
-  refresh();
-};
-$("loadUpBtn").onclick = () => {
-  const st = sim.getState();
-  sim.setGridDemandMW(Math.min(1100, Math.round(st.gridDemandMW) + 25));
-  refresh();
-};
-$("loadDnBtn").onclick = () => {
-  const st = sim.getState();
-  sim.setGridDemandMW(Math.max(0, Math.round(st.gridDemandMW) - 25));
-  refresh();
-};
+/* 設定器(js/mastation.js。前の －/＋。2026-12-08 ユーザーの指示で調節計と同じ形に)。赤い針 = 今の値、黒い三角 = 設定値。刻みは前の －/＋ と同じ */
+PPSMA.add({ id: "rcp", kind: "sp", name: "再循環速度", tag: "66-11", grp: "R", lo: 0, hi: 120, labels: [0, 60, 120], unit: "%", dec: 0, cells: 3,
+  sp: s => s.getState().recircPumpCmd * 100, pv: s => s.getState().recircPumpSpeed * 100, blocked: s => !!s.getState().pumpTripped,
+  dn: s => s.setRecircSpeed(Math.max(0, Math.round((s.getState().recircPumpCmd - 0.05) * 100) / 100)),
+  up: s => s.setRecircSpeed(Math.min(1.15, Math.round((s.getState().recircPumpCmd + 0.05) * 100) / 100)), after: () => refresh() });
+PPSMA.add({ id: "pset", kind: "sp", name: "圧力設定", tag: "68-11", grp: "T", lo: 5, hi: 8, labels: [5, 6.5, 8], unit: "MPa", dec: 2, cells: 3,
+  sp: s => s.getState().pressureSetMPa, pv: s => s.getState().pressureMPa,
+  dn: s => s.setPressureSetpoint(Math.max(5.5, Math.round((s.getState().pressureSetMPa - 0.05) * 100) / 100)),
+  up: s => s.setPressureSetpoint(Math.min(7.6, Math.round((s.getState().pressureSetMPa + 0.05) * 100) / 100)), after: () => refresh() });
+PPSMA.add({ id: "load", kind: "sp", name: "負荷設定", tag: "68-12", grp: "T", lo: 0, hi: 1200, labels: [0, 600, 1200], unit: "MW", dec: 0, cells: 4,
+  sp: s => s.getState().gridDemandMW, pv: s => s.getState().electricMW,
+  dn: s => s.setGridDemandMW(Math.max(0, Math.round(s.getState().gridDemandMW) - 25)),
+  up: s => s.setGridDemandMW(Math.min(1100, Math.round(s.getState().gridDemandMW) + 25)), after: () => refresh() });
 
 const scramCover = PPCover($("scramGuard"), () => { coverOpen = !coverOpen; refresh(); });
 $("scramBtn").onclick = () => { sim.scram(); ack = false; buzzerSilenced = false; refresh(); };
@@ -1043,7 +1027,7 @@ const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA",
 "流量 低":"FLOW LO","APRM 高":"APRM HI","周期 短":"PERIOD SHORT","DW圧力 高":"DW PRESS HI","S/P温度 高":"S/P TEMP HI","CRD圧 低":"CRD PRESS LO",
 "確認":"ACK","ブザー止":"BUZZER STOP","試験":"TEST","指示":"INDICATION","記録計":"RECORDER",
 "原子炉圧力":"REACTOR PRESS","原子炉水位":"REACTOR LEVEL","炉心流量":"CORE FLOW","給水流量":"FEED FLOW","冷却材温度":"COOLANT TEMP",
-"再循環":"RECIRCULATION","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
+"再循環":"RECIRCULATION","再循環速度":"RCP SPEED","負荷設定":"LOAD SET","下げ":"LOWER","上げ":"RAISE","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
 "制御棒":"CONTROL RODS","全棒":"ALL RODS","保持":"HOLD","引抜":"WITHDRAW","挿入":"INSERT",
 "起動":"START","停止":"STOP","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF","全開":"FULL OPEN","全閉":"SHUT",
 "給水":"FEEDWATER","タービン":"TURBINE","遮断器":"BRKR","圧力設定":"PRESS SET","圧力":"PRESS","負荷":"LOAD",

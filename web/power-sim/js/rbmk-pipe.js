@@ -21,7 +21,8 @@
     "給水調節弁": "FEED REG V", "加熱蒸気弁": "HEATING STM V", "ループ 1": "LOOP 1", "ループ 2": "LOOP 2", "給水": "FEED", "蒸気": "STEAM",
     "主蒸気": "MAIN STEAM", "ダンプ": "DUMP", "真空": "VACUUM", "循環水": "CIRC WATER", "脱気器 水位": "DA LEVEL", "補給": "MAKEUP",
     "ECCS 注入": "ECCS INJ", "停止時冷却 1": "SDC 1", "停止時冷却 2": "SDC 2", "ECCS 注入弁": "ECCS INJ V", "気水混合": "STEAM-WATER", "冷却材": "COOLANT",
-    "復水": "CONDENSATE", "運転": "RUN", "停止": "STOP", "回転数": "SPEED"
+    "復水": "CONDENSATE", "運転": "RUN", "停止": "STOP", "回転数": "SPEED",
+    "ダンプ圧力設定": "DUMP P SET", "下げ": "LOWER", "上げ": "RAISE"
   };
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
@@ -145,11 +146,11 @@
     { id: "mcc", name: "主循環", build: pMcc, plate: "31-21",
       dials: [["l1", "ループ 1", { max: 40000, major: 10000, minor: 5, div: 1000, unit: "m³/h" }, "m³/h", 5], ["l2", "ループ 2", { max: 40000, major: 10000, minor: 5, div: 1000, unit: "m³/h" }, "m³/h", 5],
         ["fwt", "給水", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4], ["stm", "蒸気", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4]],
-      cv: ["fv"] },
+      cv: ["fv", "lvlset"] },   // 調節弁と、その弁を動かす設定器(分離器の水位設定)
     { id: "steam", name: "主蒸気・タービン", build: pSteam, plate: "51-21",
       dials: [["tf", "主蒸気", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4], ["dumpf", "ダンプ", { max: 4000, major: 1000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
         ["vac", "真空", { max: 100, major: 20, minor: 4, unit: "kPa" }, "kPa", 3, 1], ["cwt", "循環水", { max: 100000, major: 20000, minor: 4, div: 1000, unit: "m³/h" }, "m³/h", 5]],
-      cv: ["dump"] },
+      cv: ["dumpset", "dump"] },
     { id: "feed", name: "復水・給水", build: pFeed, plate: "41-21",
       dials: [["cpf", "復水流量", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4], ["fwt", "給水流量", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
         ["dal", "脱気器 水位", { max: 3.5, major: 0.5, minor: 5, unit: "m", digits: 1 }, "m", 3, 2], ["muf", "補給", { max: 800, major: 200, minor: 4, unit: "t/h" }, "t/h", 3]],
@@ -172,8 +173,9 @@
   function cvBank(list) {
     var ma = list.filter(function (k) { return k !== "eccs" || !window.PPSMA; });
     var rest = list.filter(function (k) { return ma.indexOf(k) < 0; });
-    return (ma.length && window.PPSMA ? '<div class="ma-bank" style="flex-wrap:wrap;margin-top:6px">' + ma.map(cvRow).join("") + "</div>" : ma.map(cvRow).join("")) + rest.map(cvRow).join("");
+    return (ma.length && window.PPSMA ? '<div class="ma-bank" style="flex:1 1 auto;min-height:0;justify-content:space-evenly;margin-top:6px">' + ma.map(cvRow).join("") + "</div>" : ma.map(cvRow).join("")) + rest.map(cvRow).join("");
   }
+  function hasMa(list) { return !!window.PPSMA && list.some(function (k) { return k !== "eccs"; }); }
   function cvRow(k) {
     if (k === "eccs") return '<div class="pp-cv"><div class="r1"><span class="pn">ECCS 注入弁</span><button data-act="eccs-v-auto" data-o="eccsVauto">自動</button></div>'
       + '<div class="r2"><button data-act="eccs-v-close" data-o="eccsVclose">閉</button><span class="dig" data-cells="3"><span data-v="eccsV">0</span> <span class="unit">%</span></span><button data-act="eccs-v-open" data-o="eccsVopen">開</button></div></div>';
@@ -206,7 +208,7 @@
       + P.dials.map(function (d) { var id = "ppD" + (++seq); ids.push([id, d[2]]); d.dom = id;
         return '<div class="pp-dl"><span class="lab">' + esc(d[1]) + '</span><svg id="' + id + '"></svg><span class="dig" data-nolang data-cells="' + d[4] + '"><span data-ppv="' + d[0] + '">' + (0).toFixed(d[5] || 0) + '</span> <span class="unit">' + esc(d[3]) + "</span></span></div>"; }).join("")
       + "</div></div>"
-      + '<div class="panel"><div class="pttl"><span class="mp">調節弁</span> <span class="tagplate">' + P.plate.replace(/1$/, "5") + "</span></div>" + cvBank(P.cv) + "</div>";
+      + '<div class="panel"' + (hasMa(P.cv) ? ' style="flex:1 1 auto;display:flex;flex-direction:column;min-height:0"' : "") + '><div class="pttl"><span class="mp">調節弁</span> <span class="tagplate">' + P.plate.replace(/1$/, "5") + "</span></div>" + cvBank(P.cv) + "</div>";
     ids.forEach(function (a) { PPDial.fill(a[0], a[1]); });
     if (window.PPSMA) PPSMA.scan(side);
     fit();

@@ -327,7 +327,7 @@ var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','tv-plus':'cv-t
 window.RbmkAct=function(a){doAct(a)};
 // 主操作盤の調節計(js/mastation.js): 給水調節弁・タービン弁。ボタンは今の data-act(長押しは CV_HOLD)をそのまま使う
 if(window.PPSMA){
-  PPSMA.sim(function(){return mpGuest?mpFake():sim});
+  PPSMA.sim(function(){return mpGuest?mpFake():sim}); PPSMA.opt({dig:'dig'});
   PPSMA.add({id:'fw',name:'給水調節弁',tag:'РПК-1',auto:true,acts:{a:'feed-auto',m:'feed-man',c:'feed-minus',o:'feed-plus'},
     get:function(x){return x.feedValve},isAuto:function(x){return !!x.feedAuto}});
   PPSMA.add({id:'tv',name:'タービン弁',tag:'РК ТГ-1',auto:true,acts:{a:'sc-auto',m:'sc-man',c:'tv-minus',o:'tv-plus'},
@@ -343,6 +343,17 @@ if(window.PPSMA){
   // ダンプ弁: 赤い針 = 実際の開度(ダンプ流量から)、黒い三角 = 手動の時の指令
   cvDef('dump','ダンプ弁','БРУ-К','dump-auto','dump-man','dump-minus','dump-plus',function(b){return (mpGuest?b.dumpFrac:sim.dumpFrac||0)/0.6},function(b){return b.dump.auto},
     function(b){return b.dump.auto?(mpGuest?b.dumpFrac:sim.dumpFrac||0)/0.6:b.dump.man});
+  // 設定器(前の －/＋。2026-12-08 ユーザーの指示で調節計と同じ形に): 赤い針 = 今の値、黒い三角 = 設定値。下げ・上げ は前の －/＋ の data-act のまま
+  var S=function(){var x=mpGuest?mpFake():sim;return x&&x.getState?x.getState():x};
+  var spDef=function(o){var g=o.sp;o.kind='sp';o.sp=function(){var b=B();return b?g(b):0};PPSMA.add(o)};
+  spDef({id:'pset',name:'出力設定',tag:'33-01',lo:0,hi:120,labels:[0,60,120],unit:'%',dec:1,cells:4,acts:{dn:'pset-minus',up:'pset-plus'},
+    sp:function(b){return b.rx.pset},pv:function(){var s=S();return s?s.powerFrac*100:NaN}});
+  spDef({id:'lvlset',name:'水位設定',tag:'35-01',lo:-200,hi:200,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'lvlset-minus',up:'lvlset-plus'},
+    sp:function(b){return b.lvl.set},pv:function(){var s=S();return s?s.drumLevelIndicated*100:NaN}});
+  spDef({id:'tpset',name:'圧力設定',tag:'53-01',lo:6,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'tpset-minus',up:'tpset-plus'},
+    sp:function(b){return b.tb.pset},pv:function(){var s=S();return s?s.drumPressureMPa:NaN}});
+  spDef({id:'dumpset',name:'ダンプ圧力設定',tag:'БРУ-К',lo:6,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'dumpset-minus',up:'dumpset-plus'},
+    sp:function(b){return b.dump.set},pv:function(){var s=S();return s?s.drumPressureMPa:NaN}});
 }
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});
 $('#gearBtn').addEventListener('click',function(){$('#settings').classList.toggle('act')});

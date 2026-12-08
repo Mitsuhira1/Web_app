@@ -105,7 +105,7 @@
             <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span style="color:#a0271c">■</span> 熱出力　<span style="color:#27407e">■</span> 圧力</span></div>
             <div style="flex:1;min-height:0"><canvas class="trend" id="trendC"></canvas></div>
           </div>
-          <div class="ma-bank"><div class="ma" data-ma="fw"></div><div class="ma" data-ma="tv"></div></div>
+          <div class="ma-bank"><div class="ma" data-ma="pset"></div><div class="ma" data-ma="tv"></div></div>
         </div>
       </div>
       <div class="col">
@@ -122,7 +122,7 @@
           <div class="brow" style="display:flex;gap:4px;margin-top:4px">
             <button data-act="rod-grp-all" class="grpBtn on">全棒</button><button data-act="rod-grp-a" class="grpBtn">A群</button><button data-act="rod-grp-b" class="grpBtn">B群</button>
           </div>
-          <div class="brow" style="display:flex;gap:4px;margin-top:4px;align-items:center"><span class="lab">出力設定 <span class="tagplate">33-01</span></span><button data-act="pset-minus" style="flex:none;width:30px">－</button><span class="dig" style="min-width:70px"><span data-v="pset">0</span> <span class="unit">%</span></span><button data-act="pset-plus" style="flex:none;width:30px">＋</button><span class="lab">熱出力補正</span><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></div>
+          <div class="brow" style="display:flex;gap:4px;margin-top:4px;align-items:center"><span class="lab">熱出力補正</span><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></div>
         </div>
         <div class="panel" style="flex:none">
           <div class="pttl" style="gap:4px"><span class="mp">タービン発電機</span> <span class="tagplate">51-01</span><span style="margin-left:auto" class="lab">負荷設定</span>
@@ -186,12 +186,16 @@
       <div class="col">
         <div class="panel" style="flex:none">
           <div class="pttl"><span class="mp">出力調整</span> <span class="tagplate">33-01</span></div>
-          <div class="kv"><span class="lab">出力設定</span><button data-act="pset-minus">－</button><span class="dig w110"><span data-v="pset">75.0</span> <span class="unit">%</span></span><button data-act="pset-plus">＋</button></div>
+          <div style="display:flex;gap:8px;align-items:stretch">
+            <div style="flex:1;min-width:0">
           <div class="kv"><span class="lab">熱出力補正</span><span class="brow b2"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span></div>
           <div class="kv"><span class="lab">自動 SCRAM</span><span class="brow b2"><button data-act="ascram-on" data-o="ascramOn">入</button><button data-act="ascram-off" data-o="ascramOff">切</button></span></div>
           <div class="kv"><span class="lab">中性子束</span><span class="dig w110"><span data-v="flux">0</span> <span class="unit">%</span></span></div>
           <div class="kv"><span class="lab">LOG N</span><span class="dig w110"><span data-v="logn">0</span></span></div>
           <div class="kv"><span class="lab">中性子の増え方</span><span class="dig w110"><span data-v="nrate">0</span> <span class="unit">%/s</span></span></div>
+            </div>
+            <div class="ma" data-ma="pset"></div>
+          </div>
         </div>
         <div class="panel" style="flex:none">
           <div class="pttl"><span class="mp">停止時冷却</span> <span class="tagplate">36-01</span></div>
@@ -244,14 +248,20 @@
           <div class="strip"><span class="nm">44-03 圧力</span><div class="bar"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" data-m="daPress"></div></div><span class="dig val"><span data-v="daPress">0</span> <span class="unit">MPa</span></span></div>
           <div class="ma-bank" style="margin-top:6px"><div class="ma" data-ma="dalv"></div><div class="ma" data-ma="dast"></div></div>
         </div>
-        <div class="panel" style="flex:1">
+        <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0">
           <div class="pttl"><span class="mp">給水ポンプ</span> <span class="tagplate">45-01</span><span style="margin-left:auto" class="lab"><span class="num" data-v="fwN">0</span> 台 運転</span></div>
           <div class="vrow fw h"><span></span><span>入口弁</span><span>出口弁</span><span>ポンプ</span><span>流量</span></div>
           <div id="fwRows"></div>
           <div class="pttl" style="margin-top:10px"><span class="mp">分離器 水位制御</span> <span class="tagplate">35-01</span></div>
-          <div class="kv"><span class="lab">制御</span><span class="brow b2"><button data-act="lvl-1e" data-o="lvl1e">1 要素</button><button data-act="lvl-3e" data-o="lvl3e">3 要素</button></span><span class="lab">弁</span><span class="brow b2"><button data-act="fv-startup" data-o="fvStartup">起動弁</button><button data-act="fv-main" data-o="fvMain">主弁</button></span></div>
-          <div class="kv"><span class="lab">水位設定</span><button data-act="lvlset-minus">－</button><span class="dig w110"><span data-v="lvlSet">0</span> <span class="unit">mm</span></span><button data-act="lvlset-plus">＋</button><span class="lab">給水</span><span class="dig w110"><span data-v="feedTh">0</span> <span class="unit">t/h</span></span></div>
-          <div class="kv"><span class="lab">分離器水位</span><span class="dig w110"><span data-bind="levelMM">0</span> <span class="unit">mm</span></span><span class="lab">給水弁</span><span class="dig w110"><span data-bind="feedPct">0</span> <span class="unit">%</span></span></div>
+          <div style="display:flex;gap:10px;align-items:stretch;flex:1;min-height:0;margin-top:4px">
+            <div style="flex:1;min-width:0">
+              <div class="kv"><span class="lab">制御</span><span class="brow b2"><button data-act="lvl-1e" data-o="lvl1e">1 要素</button><button data-act="lvl-3e" data-o="lvl3e">3 要素</button></span></div>
+              <div class="kv"><span class="lab">弁</span><span class="brow b2"><button data-act="fv-startup" data-o="fvStartup">起動弁</button><button data-act="fv-main" data-o="fvMain">主弁</button></span></div>
+              <div class="kv"><span class="lab">分離器水位</span><span class="dig w110"><span data-bind="levelMM">0</span> <span class="unit">mm</span></span></div>
+              <div class="kv"><span class="lab">給水</span><span class="dig w110"><span data-v="feedTh">0</span> <span class="unit">t/h</span></span></div>
+            </div>
+            <div class="ma-bank"><div class="ma" data-ma="lvlset"></div><div class="ma" data-ma="fw"></div></div>
+          </div>
         </div>
       </div>
       <div class="col">
@@ -287,13 +297,14 @@
         <div class="panel" style="flex:none">
           <div class="pttl"><span class="mp">昇速制御</span> <span class="tagplate">53-01</span></div>
           <div class="kv"><span class="lab">回転数</span><span class="dig big w150"><span data-v="rpm">0</span> <span class="unit">rpm</span></span><span class="lab">目標</span><span class="dig w110"><span data-v="rpmRef">0</span> <span class="unit">rpm</span></span></div>
-          <div class="kv"><span class="lab">止める所</span><span class="brow b4"><button data-act="hold-750" data-o="hold750">750</button><button data-act="hold-1500" data-o="hold1500">1500</button><button data-act="hold-2250" data-o="hold2250">2250</button><button data-act="hold-3000" data-o="hold3000">3000</button></span></div>
-          <div class="kv"><span class="lab">上げる速さ</span><span class="brow b3"><button data-act="rate-1" data-o="rate1">遅</button><button data-act="rate-2" data-o="rate2">中</button><button data-act="rate-3" data-o="rate3">速</button></span></div>
-          <div class="kv"><span class="lab">弁</span><span class="brow b2"><button data-act="tvsel-startup" data-o="tvStartup">起動弁</button><button data-act="tvsel-main" data-o="tvMain">主弁</button></span></div>
-          <div class="kv"><span class="lab">圧力設定</span><button data-act="tpset-minus">－</button><span class="dig w110"><span data-v="tpset">0</span> <span class="unit">MPa</span></span><button data-act="tpset-plus">＋</button><span class="lab">弁開度</span><span class="dig w110"><span data-bind="tvPct">0</span> <span class="unit">%</span></span></div>
-          <div style="display:flex;gap:8px;align-items:flex-start;margin-top:4px">
-            <div class="brow" style="flex:1"><button data-act="tg-trip" data-lens="rd">TG 停止</button><button data-act="tg-reset" class="tgResetBtn">TG 復帰</button></div>
-            <div class="ma" data-ma="tv"></div>
+          <div style="display:flex;gap:8px;align-items:stretch;margin-top:4px">
+            <div style="flex:1;min-width:0">
+            <div class="kv"><span class="lab">止める所</span><span class="brow b4"><button data-act="hold-750" data-o="hold750">750</button><button data-act="hold-1500" data-o="hold1500">1500</button><button data-act="hold-2250" data-o="hold2250">2250</button><button data-act="hold-3000" data-o="hold3000">3000</button></span></div>
+            <div class="kv"><span class="lab">上げる速さ</span><span class="brow b3"><button data-act="rate-1" data-o="rate1">遅</button><button data-act="rate-2" data-o="rate2">中</button><button data-act="rate-3" data-o="rate3">速</button></span></div>
+            <div class="kv"><span class="lab">弁</span><span class="brow b2"><button data-act="tvsel-startup" data-o="tvStartup">起動弁</button><button data-act="tvsel-main" data-o="tvMain">主弁</button></span></div>
+              <div class="brow" style="margin-top:6px"><button data-act="tg-trip" data-lens="rd">TG 停止</button><button data-act="tg-reset" class="tgResetBtn">TG 復帰</button></div>
+            </div>
+            <div class="ma-bank"><div class="ma" data-ma="tpset"></div><div class="ma" data-ma="tv"></div></div>
           </div>
         </div>
         <div class="panel" style="flex:1">
@@ -319,11 +330,10 @@
           <div class="prow"><span class="pn mw2">真空ポンプ</span><span class="stat" data-s="vp" data-lens="am">運転</span><button data-act="vp-start" data-lens="gn" data-sl="vp:on">起動</button><button data-act="vp-stop" data-lens="rd" data-sl="vp:off">停止</button><span class="dig" style="visibility:hidden">0 <span class="unit">MPa</span></span></div>
           <div class="prow"><span class="pn mw2">真空破壊弁</span><button data-act="vb-open" data-o="vbO">開</button><button data-act="vb-close" data-o="vbC">閉</button><span class="dig" style="visibility:hidden">0 <span class="unit">MPa</span></span></div>
         </div>
-        <div class="panel" style="flex:1">
+        <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0">
           <div class="pttl"><span class="mp">主蒸気ダンプ</span> <span class="tagplate">БРУ-К</span></div>
-          <div class="kv"><span class="lab">圧力設定</span><button data-act="dumpset-minus">－</button><span class="dig w110"><span data-v="dumpSet">0</span> <span class="unit">MPa</span></span><button data-act="dumpset-plus">＋</button></div>
-          <div class="ma-bank" style="margin-top:6px"><div class="ma" data-ma="dump"></div></div>
           <div class="strip" style="margin-top:6px"><span class="nm">55-12 ダンプ流量</span><div class="bar"><div class="mk" data-m="dumpFlow"></div></div><span class="dig val"><span data-v="dumpFlow">0</span> <span class="unit">t/h</span></span></div>
+          <div class="ma-bank" style="margin-top:6px"><div class="ma" data-ma="dumpset"></div><div class="ma" data-ma="dump"></div></div>
         </div>
       </div>
     </div></section>

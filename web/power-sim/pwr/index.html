@@ -577,7 +577,7 @@ bindToggle("cvBor",()=>sim.setBoronMode("borate",10));
 bindToggle("cvDil",()=>sim.setBoronMode("dilute",10));
 bindToggle("cvOff",()=>sim.setBoronMode("none"));
 /* 給水弁・ガバナ弁の調節計(js/mastation.js)。給水弁の開度は給水流量の 1.3 倍で全開(定格で約 77%) */
-PPSMA.sim(()=>sim);
+PPSMA.sim(()=>sim); PPSMA.opt({dig:"dwin num"});
 PPSMA.add({id:"fw",name:"給水弁",tag:"FCV-37",grp:"T",auto:true,stroke:15,ramp:40,
  get:s=>s.feedFlowFrac/1.3,set:(s,v)=>s.setFeedFlow(v*1.3),isAuto:s=>s.feedAuto,setAuto:(s,on)=>{feedAuto=on;s.setFeedAuto(on);}});
 PPSMA.add({id:"gov",name:"ガバナ弁",tag:"TCV-51",grp:"T",stroke:8,ramp:50,
