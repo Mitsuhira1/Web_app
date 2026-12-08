@@ -158,7 +158,8 @@
   /* 案B(正方形の押ボタン)の並び。2026-12-08 */
   .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#annunGrid{flex:1;min-width:0}
   .almkeys{display:flex;flex-direction:column;gap:4px}
-  #recircRows.pps-cells:is(#_,*):is(#_,*){display:grid !important;grid-template-columns:repeat(3,max-content);grid-template-rows:auto auto;grid-auto-flow:column;justify-content:space-between;align-content:start}
+  .flowrow{margin-top:3px;align-items:center;gap:4px !important}
+  #recircRows .eqrow{padding:1px 0}
   #feedRows{justify-content:space-around}
   body.ppstd #tgRows.pps-cells{column-gap:6px !important}
   #crdRows{margin-left:auto;flex:none}
@@ -169,6 +170,9 @@
   #coreSect .cw>.win{width:72px}
   .eqrow>.win{margin-left:auto}
   body.ppstd .eqrow.pps-nest:not(.pps-pump)>.pps-box{margin-left:51px}
+  body.ppstd #recircRows .eqrow:not(.pps-row)>.grow{flex:none;display:flex;gap:4px;margin-left:51px}
+  body.ppstd #recircRows .eqrow:not(.pps-row)>.grow>button{flex:none !important;width:44px;min-width:0 !important;padding-left:0 !important;padding-right:0 !important}   /* 運転の窓(44)+右の 2+行の間 5: ポンプの行とボタンの列をそろえる */
+  #recircRows .eqrow>.win{width:72px}   /* 再循環の行は右に調節計があるので窓を少し細く(はみ出さない) */
   .secthead .hwin2 small{width:12px}
   #stateInd .ind{width:70px;height:24px;line-height:22px;font-weight:700}
 </style>
@@ -313,8 +317,8 @@
           <span class="tag" style="margin-left:auto">炉心流量</span><div class="win num hwin2" id="wFlow">100 <small>%</small></div></div>
         <div style="display:flex;gap:6px;align-items:stretch">
           <div style="flex:1;min-width:0">
-        <div id="recircRows" class="pps-cells winb"></div>
-        <div class="btnrow flowrow" id="flowRow">
+        <div id="recircRows"></div>
+        <div class="btnrow flowrow">
           <span class="tag etag">流量制御</span>
           <button class="pbtn cream unavail" id="flowAutoBtn" disabled><span class="lamp" id="flowAutoLamp"></span>自動</button>
           <button class="pbtn cream sel" id="flowManBtn"><span class="lamp white" id="flowManLamp"></span>手動</button>
@@ -604,14 +608,13 @@ function eqRow(tag, lampId, startId, stopId, startLab, stopLab, extra, startDis,
     <span class="grow"><button class="pbtn green${sCls}" id="${startId}"${sAttr}>${startLab}</button>
     <button class="pbtn red${pCls}" id="${stopId}"${pAttr}>${stopLab}</button></span>${extra || ""}</div>`;
 }
-/* 再循環: 区画を 3 列に(RCP-A・RCP-B / 流量弁 A・B / 流量制御)。名前は押ボタンの上の銘板(2026-12-08 ユーザーの指示「ボタンの横に説明があるのは不自然」) */
-$("recircRows").innerHTML = [0, 1].map(i =>
-  eqRow("RCP-" + (i ? "B" : "A"), "rcLamp" + i, "rcStart" + i, "rcStop" + i, "起動", "停止",
-    `<div class="win num" id="rcSpd${i}" data-cells="3">100 <small>%</small></div>`)).join("") +
-  [0, 1].map(i => `<div class="eqrow"><span class="tag etag">流量弁 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span>
+$("recircRows").innerHTML = [0, 1].map(i => `
+  ${eqRow("RCP-" + (i ? "B" : "A"), "rcLamp" + i, "rcStart" + i, "rcStop" + i, "起動", "停止",
+    `<div class="win num" id="rcSpd${i}" data-cells="3">100 <small>%</small></div>
+`)}
+  <div class="eqrow"><span class="tag etag">流量弁 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span>
     <span class="grow"><button class="pbtn unavail" id="rcFcvDn${i}" disabled>閉</button><button class="pbtn unavail" id="rcFcvUp${i}" disabled>開</button></span>
-    <div class="win num off" id="rcFcv${i}" data-cells="3">--- <small>%</small></div></div>`).join("");
-$("recircRows").appendChild($("flowRow"));
+    <div class="win num off" id="rcFcv${i}" data-cells="3">--- <small>%</small></div></div>`).join("");   /* 流量制御弁の行は RCP の行と同じ形(ボタン・窓の列をそろえる。2026-12-08 ユーザーの指示「ボタン被ってる」) */
 $("crdRows").innerHTML = [0, 1].map(i =>
   eqRow("CRD-" + (i ? "B" : "A"), "crdLamp" + i, "crdStart" + i, "crdStop" + i, "起動", "停止", "", true, true)).join("");
 $("feedRows").innerHTML = [0, 1, 2].map(i =>
@@ -622,7 +625,6 @@ $("tgRows").innerHTML =
   eqRow("遮断器", "brLamp", "brIn", "brOut", "入", "切", "", true, true) +
   eqRow("MSIV", "msivLamp", "msivOpen", "msivClose", "開", "閉", "", true, true) +
   eqRow("BPV", "bpvLamp", "bpvOpenBtn", "bpvCloseBtn", "開", "閉", `<div class="win num off" id="bpvWin" data-cells="3">--- <small>%</small></div>`, true, true);
-$("tgStart").closest(".eqrow").dataset.noam = "";   // タービン発電機は電動機でない(電流計なし)
 
 /* ---------- core map ---------- */
 (function () {
@@ -1496,7 +1498,6 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
-<script src="../js/pump-am.js"></script>
 <script src="../js/multiplayer.js"></script>
 <script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>

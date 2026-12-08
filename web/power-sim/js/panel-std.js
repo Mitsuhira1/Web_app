@@ -52,10 +52,7 @@ function pairs(root){
     if(lp._ppp)return; var b0=lp.parentElement, b1=b0.nextElementSibling;
     if(!b1||b1.tagName!=="BUTTON"||b1.querySelector(".lamp")||!/停止$|^閉$|^切$|^OUT$/.test(jaOf(b1)))return;   // 相手が止める側のボタンの時だけ
     lp._ppp=1;
-    // 回る機器は、見えない運転の窓を置く(js/pump-am.js がそれを見て電流計を動かす)
-    var st=null; if(/起動$|^START$/i.test(jaOf(b0))){st=document.createElement("span");st.className="stat";st.dataset.lens="am";st.textContent="運転";b0.before(st)}
     function sync(){var c=lp.className, lit=LIT.test(c), dn=/(^|\s)dn(\s|$)/.test(c), on=lit&&!dn;
-      if(st){var bl0=/(^|\s)blink(\s|$)/.test(c);if(st.classList.contains("on")!==lit)st.classList.toggle("on",lit);if(st.classList.contains("blink")!==bl0)st.classList.toggle("blink",bl0)}
       if(b0.classList.contains("on")!==on)b0.classList.toggle("on",on);
       if(b1.classList.contains("on")===on)b1.classList.toggle("on",!on);
       // 「運転」の窓が無いので、遷移中は光っている方のボタンが点滅(回り上がり=起動、惰性で回り下がり=停止)

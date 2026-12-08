@@ -262,7 +262,7 @@ html[lang=en] .dlab{font-size:10px}
   <!-- ===== right ===== -->
   <div class="col" data-btnstep="88">
     <div class="panel">
-      <div class="ptitle"><span class="nm">起動操作</span><span class="tagplate">01-01</span></div>
+      <div class="ptitle"><span class="nm">起動</span><span class="tagplate">01-01</span></div>
       <div class="stwin" id="phases"></div>
       <div class="ops" style="margin-top:5px">
         <div class="row"><span class="lb2"></span><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn na" id="bBypass" disabled>BPV 開</button></div>
@@ -271,22 +271,24 @@ html[lang=en] .dlab{font-size:10px}
     <div class="panel">
       <div class="ptitle"><span class="nm">燃焼</span><span class="tagplate">32-01</span></div>
       <div class="ops">
-        <div class="pps-cells c4"><div class="row"><span class="lb2">FDF-A</span><span class="stat" id="sFdfA">運転</span><button class="btn" id="bFdfA">起動</button><button class="btn" id="bFdfAx">停止</button></div><div class="row"><span class="lb2">FDF-B</span><span class="stat" id="sFdfB">運転</span><button class="btn na" id="bFdfB" disabled>起動</button><button class="btn na" id="bFdfBx" disabled>停止</button></div><div class="row"><span class="lb2">IDF-A</span><span class="stat" id="sIdfA">運転</span><button class="btn na" id="bIdfA" disabled>起動</button><button class="btn na" id="bIdfAx" disabled>停止</button></div><div class="row"><span class="lb2">IDF-B</span><span class="stat" id="sIdfB">運転</span><button class="btn na" id="bIdfB" disabled>起動</button><button class="btn na" id="bIdfBx" disabled>停止</button></div></div>
-        <div class="pps-cells"><div class="row"><span class="lb2">O2トリム</span><button class="btn na" id="bO2A" disabled>AUTO</button><button class="btn na" id="bO2M" disabled>MAN</button><span class="dwin num opw" id="o2Val">3.5<small>%</small></span></div></div>
+        <div class="row"><span class="lb2">押込送風機</span><button class="btn" id="bFdfA">FDF-A 起動</button><button class="btn na" id="bFdfB" disabled>FDF-B 起動</button></div>
+        <div class="row"><span class="lb2">誘引通風機</span><button class="btn na" id="bIdfA" disabled>IDF-A 起動</button><button class="btn na" id="bIdfB" disabled>IDF-B 起動</button></div>
+        <div class="row"><span class="lb2">O2トリム</span><button class="btn na" id="bO2A" disabled>AUTO</button><button class="btn na" id="bO2M" disabled>MAN</button><span class="dwin num opw" id="o2Val">3.5<small>%</small></span></div>
       </div>
     </div>
     <div class="panel">
       <div class="ptitle"><span class="nm">給水</span><span class="tagplate">35-01</span></div>
       <div class="ops">
-        <div class="pps-cells"><div class="row"><span class="lb2">BFP-A</span><span class="stat" id="sBfpA">運転</span><button class="btn na" id="bBfpA" disabled>起動</button><button class="btn na" id="bBfpAx" disabled>停止</button></div><div class="row"><span class="lb2">BFP-B</span><span class="stat" id="sBfpB">運転</span><button class="btn na" id="bBfpB" disabled>起動</button><button class="btn na" id="bBfpBx" disabled>停止</button></div><div class="row"><span class="lb2">給水制御</span><button class="btn" id="bFw3">3要素</button><button class="btn" id="bFw1">1要素</button></div></div>
-        <div class="pps-cells"><div class="row"><span class="lb2">高圧給水加熱器</span><button class="btn na" id="bHpH" disabled>入</button><button class="btn na" id="bHpHx" disabled>切</button></div><div class="row"><span class="lb2">低圧給水加熱器</span><button class="btn na" id="bLpH" disabled>入</button><button class="btn na" id="bLpHx" disabled>切</button></div></div>
+        <div class="row"><span class="lb2">給水ポンプ</span><button class="btn na" id="bBfpA" disabled>BFP-A 起動</button><button class="btn na" id="bBfpB" disabled>BFP-B 起動</button></div>
+        <div class="row"><span class="lb2">給水制御</span><button class="btn" id="bFw3">3要素</button><button class="btn" id="bFw1">1要素</button></div>
+        <div class="row"><span class="lb2">給水加熱器</span><button class="btn na" id="bHpH" disabled>高圧 入</button><button class="btn na" id="bLpH" disabled>低圧 入</button></div>
       </div>
     </div>
     <div class="panel">
       <div class="ptitle"><span class="nm">タービン</span><span class="tagplate">41-01</span><span class="dwin num opw" id="tbVal" style="margin-left:auto">3,000<small>rpm</small></span></div>
       <div class="ops">
         <div class="row"><span class="lb2"></span><button class="btn na" id="bMsv" disabled>MSV 開</button><button class="btn" id="bRoll">TB 起動</button><button class="btn na" id="bSoak" disabled>暖機 解除</button><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
-        <div class="pps-cells"><div class="row b3"><span class="lb2">変化率 MW/min</span><button class="btn rbtn na" data-r="3" disabled>3</button><button class="btn rbtn na" data-r="5" disabled>5</button><button class="btn rbtn na" data-r="10" disabled>10</button></div></div>
+        <div class="row"><span class="lb2">変化率<br>MW/min</span><button class="btn rbtn na" data-r="3" disabled>3</button><button class="btn rbtn na" data-r="5" disabled>5</button><button class="btn rbtn na" data-r="10" disabled>10</button></div>
       </div>
     </div>
     <div class="panel">
@@ -539,19 +541,17 @@ function render(){
  dis('bPurge',!(st.fanRunning&&!st.purging&&!st.purgeDone&&!st.burning));
  $('bPurge').classList.toggle('on',!!st.purging);$('bPurge').classList.toggle('blink',!!st.purging);
  dis('bIgn',!(st.purgeDone&&!st.burning&&st.drumPressureMPa<=1.0));$('bIgn').classList.toggle('on',!!st.burning);   /* 燃えている間 点灯 */
- /* 回る機器: 起動は運転中、停止は止まっている間に光る。遷移中の点滅と電流計は見えない運転の窓(.stat)から js/pump-am.js が写す */
- const mach=(k,run,up,dn)=>{const l=PPSpin.lamp(k,run,st.t,up,dn),S=$('s'+k),a=$('b'+k),b=$('b'+k+'x');
-   S.classList.toggle('on',l.lit);S.classList.toggle('blink',l.blink);a.classList.toggle('on',!!run);b.classList.toggle('on',!run);};
- mach('FdfA',st.fanRunning,8,25);
+ const fan=PPSpin.lamp('fdf',st.fanRunning,st.t,8,25);$('bFdfA').classList.toggle('on',fan.lit);$('bFdfA').classList.toggle('blink',fan.blink);
  /* B 系: 2 台で回し、故障で止まった台は惰性で止まる(engine の fansRunning・feedPumpsRunning・電動給水ポンプ) */
- mach('FdfB',st.fanRunning&&st.fansRunning>=2,8,25);mach('IdfB',st.fanRunning&&st.fansRunning>=2,8,25);
+ const fanB=PPSpin.lamp('fdfB',st.fanRunning&&st.fansRunning>=2,st.t,8,25);
+ ['bFdfB','bIdfB'].forEach(id=>{$(id).classList.toggle('on',fanB.lit);$(id).classList.toggle('blink',fanB.blink);});
  /* 動かせない機器も、実際の状態で光らせる(誘引通風機は押込送風機と組で回る。給水ポンプは A が給水を送っている間 運転、B は予備) */
- mach('IdfA',st.fanRunning,8,25);
- mach('BfpA',st.feedFlowKgS>1&&st.feedPumpsRunning>=1,6,20);
- mach('BfpB',st.feedFlowKgS>1&&st.feedPumpsRunning>=2,6,20); /* 故障で 1 台止まると B が止まる */
+ $('bIdfA').classList.toggle('on',fan.lit);$('bIdfA').classList.toggle('blink',fan.blink);
+ $('bBfpA').classList.toggle('on',st.feedFlowKgS>1&&st.feedPumpsRunning>=1);
+ $('bBfpB').classList.toggle('on',st.feedFlowKgS>1&&st.feedPumpsRunning>=2); /* 故障で 1 台止まると B が消える */
  /* 主蒸気止め弁はタービンが回っている間 開(トリップで閉)。給水加熱器は並列中(抽気がある間)入 */
  $('bMsv').classList.toggle('on',!st.turbineTripped&&st.speedRpm>1);
- {const h=st.synchronized&&!st.turbineTripped;$('bHpH').classList.toggle('on',h);$('bLpH').classList.toggle('on',h);$('bHpHx').classList.toggle('on',!h);$('bLpHx').classList.toggle('on',!h);}
+ $('bHpH').classList.toggle('on',st.synchronized&&!st.turbineTripped);$('bLpH').classList.toggle('on',st.synchronized&&!st.turbineTripped);
   $('bFw3').classList.toggle('sel',st.feedAuto&&st.feedMode==='3element');
  $('bFw1').classList.toggle('sel',st.feedAuto&&st.feedMode==='1element');
  const canRoll=!st.synchronized&&(!st.rolling||st.turbineTripped)&&st.mainSteamTempC>=420&&st.drumPressureMPa>=8.0&&st.condPressureKPa<=12;
@@ -615,8 +615,7 @@ on('tabMain',()=>switchTab(false));
 on('tabDiag',()=>switchTab(true));
 on('bPurge',()=>{sim.commandPurge();st=sim.getState();render();});
 on('bIgn',()=>{sim.commandIgnite();st=sim.getState();render();});
-on('bFdfA',()=>{if(!st.fanRunning)sim.startFan();st=sim.getState();render();});
-on('bFdfAx',()=>{if(st.fanRunning)sim.stopFan();st=sim.getState();render();});
+on('bFdfA',()=>{if(st.fanRunning)sim.stopFan();else sim.startFan();st=sim.getState();render();});
 on('bFw3',()=>{sim.setFeedMode('3element');sim.setFeedAuto(true);st=sim.getState();render();});
 on('bFw1',()=>{sim.setFeedMode('1element');sim.setFeedAuto(true);st=sim.getState();render();});
 /* 給水調節弁の調節計(js/mastation.js)。自動は 3要素/1要素 のどちらか今の方で。給水ポンプのトリップ中は号機の計算が弁を閉じる */
@@ -706,14 +705,14 @@ const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWE
 "ドラム上下温度差":"DRUM ΔT U/L","内外温度差":"ΔT IN/OUT",
 "評価":"PERFORMANCE","主蒸気温度逸脱":"STM TEMP DEV","ドラム水位逸脱":"DRUM LVL DEV","燃料流量":"FUEL FLOW",
 "負荷変化率 実効":"EFFECTIVE RAMP","タービン熱応力":"TB THERMAL STRESS",
-"起動":"START","起動操作":"STARTUP","起動可":"READY TO START","起動中":"STARTING","負荷運転":"ON LOAD","並列可":"READY TO SYNC","並列":"SYNC",
+"起動":"STARTUP","起動可":"READY TO START","起動中":"STARTING","負荷運転":"ON LOAD","並列可":"READY TO SYNC","並列":"SYNC",
 "暖機":"WARMING","暖機 解除":"WARM OFF","昇温昇圧":"HEAT-UP/PRESS","パージ":"PURGE","パージ 開始":"PURGE START",
 "主止め弁 開":"MSV OPEN","MSV 開":"MSV OPEN","バイパス 開":"BYPASS OPEN","BPV 開":"BPV OPEN","停止":"STOP","復帰":"RESET",
 "燃焼":"COMBUSTION","押込送風機":"FD FAN","誘引通風機":"ID FAN","燃料":"FUEL","空気":"AIR",
 "ボイラマスタ AUTO":"BOILER MASTER AUTO","空気 AUTO":"AIR AUTO","O2トリム":"O2 TRIM",
 "BFP-A 起動":"BFP-A START","BFP-B 起動":"BFP-B START","FDF-A 起動":"FDF-A START","FDF-B 起動":"FDF-B START","IDF-A 起動":"IDF-A START","IDF-B 起動":"IDF-B START",
 "給水":"FEEDWATER","給水ポンプ":"FEED PUMPS","給水制御":"FEED CONTROL","3要素":"3-ELEM","1要素":"1-ELEM","手動":"MAN","自動":"AUTO","開":"OPEN","閉":"CLOSE",
-"3要素 AUTO":"3-ELEMENT AUTO","1要素 AUTO":"1-ELEMENT AUTO","給水調節弁":"FEED CTRL VLV","給水加熱器":"FEED HEATERS","高圧給水加熱器":"HP HEATERS","低圧給水加熱器":"LP HEATERS","変化率 MW/min":"RAMP MW/min",
+"3要素 AUTO":"3-ELEMENT AUTO","1要素 AUTO":"1-ELEMENT AUTO","給水調節弁":"FEED CTRL VLV","給水加熱器":"FEED HEATERS",
 "高圧 入":"HP IN","高圧 切":"HP OUT","低圧 入":"LP IN","低圧 切":"LP OUT","高圧":"HP","低圧":"LP",
 "タービン":"TURBINE","タービン 起動":"TB START","TB 起動":"TB START","負荷設定":"LOAD SET","変化率":"RAMP","ガバナ AUTO":"GOV AUTO",
 "倍率":"RATE","MFT トリップ":"MFT TRIP","警報 確認":"ALARM ACK","ブザー止":"MUTE","ランプ試験":"LAMP TEST","ランプ 試験":"LAMP TEST",
@@ -1164,7 +1163,6 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
-<script src="../js/pump-am.js"></script>
 <script src="../js/multiplayer.js"></script>
 <script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
