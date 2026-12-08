@@ -126,18 +126,55 @@ function drawCore(cv,s){
   }
   ctx.strokeStyle='rgba(20,20,20,.5)';ctx.strokeRect(cx-R,cy-R,0,0);
 }
+/* 記録計(全タブ)。2026-12-08 ユーザーの指示「記録計は具体的な値が読めないと意味がない」で、目盛の数字と時間の目盛を付けた。
+ * 実物の多ペン記録計にならう: 記録紙は 10 目(太い線は 50%)、左の端にペンごとの目盛(ペンの色で 0・25・50・75・100% の所の値、上に単位)、
+ * 紙は一定の速さで送る(右の端が今。20 分ぶん。時間の目盛は 1 分おき、5 分おきに数字)。右の端の三角がペンの今の位置。
+ * series: {get(p)→値, lo, hi(目盛の範囲), unit, color, dec(目盛の数字の小数の桁)}。古い書き方 {max} は lo=0, hi=max。 */
+var TREND_SPAN=1200;
+function trendLabel(v,dec){var a=Math.abs(v),t=a>=1000?Math.round(a).toLocaleString('en-US'):a.toFixed(dec||0);return (v<0?'−':'')+t}
 function drawTrend(cv,series){
-  var ctx=cv.getContext('2d');var W=cv.clientWidth*2,H=cv.clientHeight*2;if((cv.width!==W||cv.height!==H)&&W>0){cv.width=W;cv.height=H}
-  ctx.clearRect(0,0,W,H);ctx.lineWidth=2;
-  ctx.strokeStyle='#c6c2ae';ctx.lineWidth=1;
-  for(var i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke()}
-  if(hist.length<2)return;
-  var t1=hist[hist.length-1].t,t0=t1-Math.max(60,(t1-hist[0].t));
-  series.forEach(function(se){
-    ctx.strokeStyle=se.color;ctx.lineWidth=2.4;ctx.beginPath();
-    hist.forEach(function(p,idx){var x=(p.t-t0)/(t1-t0||1)*W;var y=H-(clamp(se.get(p)/se.max,0,1))*(H-16)-4;if(idx===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+  var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  ctx.clearRect(0,0,W,H);
+  var FONT="'Power Panel Meiban','Power Panel Maru',sans-serif", fs=10*k;
+  ctx.font=fs+'px '+FONT;
+  var S=series.map(function(se){var lo=se.lo!=null?se.lo:0,hi=se.hi!=null?se.hi:se.max;return {se:se,lo:lo,hi:hi,dec:se.dec||0}});
+  var five=H/k>=150, fr=five?[0,.25,.5,.75,1]:[0,.5,1];
+  S.forEach(function(q){var w=ctx.measureText(q.se.unit||'').width;fr.forEach(function(f){w=Math.max(w,ctx.measureText(trendLabel(q.lo+(q.hi-q.lo)*f,q.dec)).width)});q.w=w+6*k});
+  var top=14*k,bot=15*k,x0=4*k,x1=W-9*k;S.forEach(function(q){x0+=q.w});
+  var y0=top,y1=H-bot;
+  // 記録紙
+  ctx.fillStyle='#f1ecd9';ctx.fillRect(x0,y0,x1-x0,y1-y0);
+  for(var i=0;i<=10;i++){var y=Math.round(y1-(y1-y0)*i/10)+.5;ctx.strokeStyle=i%5===0?'#a8997a':'#d3c8aa';ctx.lineWidth=i%5===0?1.6*k/2:k/2;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke()}
+  var lang=document.documentElement.getAttribute('data-plang')||'ja',MIN=lang==='ja'?'分':lang==='ru'?'мин':'min';
+  ctx.textBaseline='alphabetic';ctx.textAlign='center';ctx.fillStyle='#2a2b27';
+  for(var m=0;m<=TREND_SPAN/60;m++){var x=Math.round(x1-(x1-x0)*m*60/TREND_SPAN)+.5,maj=m%5===0;
+    ctx.strokeStyle=maj?'#a8997a':'#dcd2b6';ctx.lineWidth=maj?1.6*k/2:k/2;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();
+    if(maj)ctx.fillText(m===0?'0':'−'+m,x,H-4*k)}
+  ctx.textAlign='left';ctx.fillText(MIN,4*k,H-4*k);
+  ctx.strokeStyle='#5d574a';ctx.lineWidth=k;ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+  // ペンごとの目盛(左の端)
+  var xs=4*k;
+  S.forEach(function(q){
+    var xr=xs+q.w-3*k;ctx.fillStyle=q.se.color;ctx.textAlign='right';
+    ctx.font='bold '+fs+'px '+FONT;ctx.fillText(q.se.unit||'',xr,top-4*k);
+    ctx.font=fs+'px '+FONT;
+    fr.forEach(function(f){var y=y1-(y1-y0)*f;ctx.textBaseline=f===1?'top':f===0?'alphabetic':'middle';ctx.fillText(trendLabel(q.lo+(q.hi-q.lo)*f,q.dec),xr,f===1?y+1*k:f===0?y-1*k:y)});
+    ctx.textBaseline='alphabetic';
+    ctx.fillRect(xs,top-2*k,q.w-4*k,1.4*k);
+    xs+=q.w;
+  });
+  if(hist.length<1)return;
+  var t1=hist[hist.length-1].t,t0=t1-TREND_SPAN;
+  ctx.save();ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
+  S.forEach(function(q){
+    ctx.strokeStyle=q.se.color;ctx.lineWidth=1.3*k;ctx.lineJoin='round';ctx.beginPath();var on=false;
+    hist.forEach(function(p){if(p.t<t0)return;var x=x1-(t1-p.t)/TREND_SPAN*(x1-x0),y=y1-clamp((q.se.get(p)-q.lo)/(q.hi-q.lo),-0.02,1.02)*(y1-y0);if(!on){ctx.moveTo(x,y);on=true}else ctx.lineTo(x,y)});
     ctx.stroke();
   });
+  ctx.restore();
+  // ペンの今の位置(右の端の三角)
+  S.forEach(function(q){var y=y1-clamp((q.se.get(hist[hist.length-1])-q.lo)/(q.hi-q.lo),0,1)*(y1-y0);ctx.fillStyle=q.se.color;ctx.beginPath();ctx.moveTo(x1+.5*k,y);ctx.lineTo(x1+7*k,y-4*k);ctx.lineTo(x1+7*k,y+4*k);ctx.closePath();ctx.fill()});
 }
 var lastCoreDraw=0;
 // ---------- 主操作盤の照光押ボタンと状態の窓 ----------
@@ -224,11 +261,13 @@ function render(){
   if(view==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivOpen,feedValve:sim.feedValve});
   if(view==='pipe'&&window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
   // trends (only visible canvases cheap)
-  if(view==='main'&&style==='c')drawTrend($('#trendC'),[{get:function(p){return p.power},max:1.3,color:'#a0271c'},{get:function(p){return p.press},max:10,color:'#27407e'}]);
+  if(view==='main'&&style==='c')drawTrend($('#trendC'),[{get:function(p){return p.power*100},lo:0,hi:120,unit:'%',color:'#a0271c'},{get:function(p){return p.press},lo:0,hi:8,unit:'MPa',color:'#27407e'}]);
   if(view==='aux'&&style==='c')drawTrend($('#trendAuxC'),RbmkUI.trendSeries());
   // 給水・復水タブの記録計: 分離器水位(−1.5〜+1.5 m)・脱気器 水位(0〜3.2 m)・ホットウェル 水位(−400〜+400 mm)・給水流量(0〜130 %)
-  if(view==='feed'&&style==='c')drawTrend($('#trendFeedC'),[{get:function(p){return (p.level||0)+1.5},max:3,color:'#b8321f'},{get:function(p){return p.da||0},max:3.2,color:'#27407e'},
-    {get:function(p){return (p.hw||0)+400},max:800,color:'#3a7d3a'},{get:function(p){return p.feed||0},max:1.3,color:'#8a5a14'}]);
+  if(view==='feed'&&style==='c')drawTrend($('#trendFeedC'),[{get:function(p){return (p.level||0)*100},lo:-150,hi:150,unit:'mm',color:'#b8321f'},{get:function(p){return p.da||0},lo:0,hi:3.2,dec:1,unit:'m',color:'#27407e'},
+    {get:function(p){return p.hw||0},lo:-400,hi:400,unit:'mm',color:'#3a7d3a'},{get:function(p){return (p.feed||0)*100},lo:0,hi:120,unit:'%',color:'#8a5a14'}]);
+  if(view==='turb'&&style==='c')drawTrend($('#trendTurbC'),[{get:function(p){return p.rpm||0},lo:0,hi:4000,unit:'rpm',color:'#b8321f'},{get:function(p){return p.vac||0},lo:0,hi:100,unit:'kPa',color:'#27407e'},
+    {get:function(p){return p.vib||0},lo:0,hi:10,dec:1,unit:'mm/s',color:'#3a7d3a'},{get:function(p){return p.mw||0},lo:0,hi:1200,unit:'MW',color:'#8a5a14'}]);
   var now=performance.now(); if(now-lastCoreDraw>600){lastCoreDraw=now;var c1=$('#coreMapC');if(c1&&view==='main'&&style==='c')drawCore(c1,s)}
 }
 

@@ -31,6 +31,8 @@ function build(){
   var tp=$('#trendPick'); if(tp)tp.innerHTML=TRENDS.map(function(t){return '<label><input type="checkbox" data-trend="'+t.k+'"'+(trendOn[t.k]?' checked':'')+'><i style="background:'+t.color+'"></i>'+t.label+'</label>'}).join('');
   // 同期検定器: 丸い計器は js/dial.js(PPDial)だけで描く
   if($('#syncSvg'))PPDial.syncFill('syncSvg','syncNeedle');
+  // 発電機の丸い計器(2026-12-08 案C)
+  if($('#dGenHz')){PPDial.fill('dGenHz',{min:46,max:54,major:2,minor:4,unit:'Hz',digits:0});PPDial.fill('dGenKv',{min:0,max:25,major:5,minor:5,unit:'kV'});PPDial.fill('dGenMW',{min:0,max:1200,major:300,minor:5,unit:'MW'});}
 
   // 燃料の格子: クリック・測定子のドラッグでチャンネルを選ぶ
   var cv=$('#fuelCore');
@@ -53,20 +55,20 @@ function build(){
 
 // ---- 記録計で選べる値 ----
 var TRENDS=[
-  {k:'power',label:'熱出力',color:'#a0271c',get:function(p){return p.power},max:1.3},
-  {k:'press',label:'分離器圧力',color:'#27407e',get:function(p){return p.press},max:10},
-  {k:'level',label:'分離器水位',color:'#4a7d3a',get:function(p){return (p.level||0)+1.5},max:3},
-  {k:'xe',label:'Xe-135',color:'#7a4a8c',get:function(p){return p.xe},max:2.2},
-  {k:'rpm',label:'回転数',color:'#8a6a3a',get:function(p){return p.rpm||0},max:3300},
-  {k:'vac',label:'復水器 真空',color:'#3a7a7a',get:function(p){return p.vac||0},max:100},
-  {k:'da',label:'脱気器 水位',color:'#555',get:function(p){return p.da||0},max:3.2},
-  {k:'feed',label:'給水流量',color:'#9a7a20',get:function(p){return p.feed||0},max:1.3}
+  {k:'power',label:'熱出力',color:'#a0271c',get:function(p){return p.power*100},lo:0,hi:120,unit:'%'},
+  {k:'press',label:'分離器圧力',color:'#27407e',get:function(p){return p.press},lo:0,hi:8,unit:'MPa'},
+  {k:'level',label:'分離器水位',color:'#4a7d3a',get:function(p){return (p.level||0)*100},lo:-150,hi:150,unit:'mm'},
+  {k:'xe',label:'Xe-135',color:'#7a4a8c',get:function(p){return p.xe},lo:0,hi:2,dec:1,unit:'p.u.'},
+  {k:'rpm',label:'回転数',color:'#8a6a3a',get:function(p){return p.rpm||0},lo:0,hi:3600,unit:'rpm'},
+  {k:'vac',label:'復水器 真空',color:'#3a7a7a',get:function(p){return p.vac||0},lo:0,hi:100,unit:'kPa'},
+  {k:'da',label:'脱気器 水位',color:'#555',get:function(p){return p.da||0},lo:0,hi:3.2,dec:1,unit:'m'},
+  {k:'feed',label:'給水流量',color:'#9a7a20',get:function(p){return (p.feed||0)*100},lo:0,hi:120,unit:'%'}
 ];
 var trendOn={power:true,press:true,level:true};
 try{var tj=JSON.parse(localStorage.getItem('pps-rbmk-trend')||'null');if(tj&&typeof tj==='object')trendOn=tj}catch(e){}
 function histPoint(s,bs){
   return {t:s.t,power:s.powerFrac,press:s.drumPressureMPa,xe:s.xenon,level:s.drumLevelIndicated,feed:s.feedFlowFrac,
-    rpm:bs?bs.tb.rpm:0,vac:bs?bs.cond.vac:0,da:bs?bs.da.level:0,hw:bs?bs.hw.level:0};
+    rpm:bs?bs.tb.rpm:0,vac:bs?bs.cond.vac:0,da:bs?bs.da.level:0,hw:bs?bs.hw.level:0,vib:bs?bs.tb.vib:0,mw:s.electricMW||0};
 }
 function trendSeries(){return TRENDS.filter(function(t){return trendOn[t.k]})}
 
@@ -168,6 +170,7 @@ function viewMap(s,bs){
   [750,1500,2250,3000].forEach(function(h){O['hold'+h]=tb.hold===h});[1,2,3].forEach(function(r){O['rate'+r]=tb.rate===r});
   O.scAuto=tb.auto;O.scMan=!tb.auto;O.tvStartup=!tb.main;O.tvMain=tb.main;V.tpset=fmt(tb.pset,2);
   V.genHz=fmt(tb.rpm/60,2);V.gridHz=fmt(bs.gridHz,2);V.genKv=fmt(20*Math.min(tb.rpm/3000,1.05),1);
+  if($('#dGenHz')){PPDial.set('dGenHz',tb.rpm/60);PPDial.set('dGenKv',20*Math.min(tb.rpm/3000,1.05));PPDial.set('dGenMW',s.electricMW||0);}
   L.brk=tb.brk?'gn':'';O.brkOn=tb.brk;O.brkOff=!tb.brk;
   V.vac=fmt(cd.vac);M.vac=cd.vac;
   bs.cw.forEach(function(r,k){L['cw'+(k+1)]=rl('cw'+(k+1),r);V['cw'+(k+1)+'f']=fmt(40*spd('cw'+(k+1),r))});
