@@ -71,8 +71,9 @@
     .forEach(function (a) { if (a) wrap(a.Simulator && a.Simulator.prototype || a.SteamSim && a.SteamSim.prototype || a.GTCCSim && a.GTCCSim.prototype || a.HydroSim && a.HydroSim.prototype); });
 
   /* ---------- 見た目 ---------- */
-  var MW = 88, MH0 = 66;
-  function geo(h) { return { h: h, y0: 12, y1: h - 12 }; }
+  var MW = 88, MH0 = 66, UID = 0;
+  // 目盛の範囲(y0 = 100、y1 = 0)。上下の帯に「開」「閉」・単位・精度の印を書く
+  function geo(h) { return { h: h, y0: 18, y1: h - 18 }; }
   function Yg(g, v) { return g.y1 - (g.y1 - g.y0) * v / 100; }   // v: 目盛の 0〜100
   function frac(d, v) { return d.kind === "sp" ? (v - d.lo) / (d.hi - d.lo) * 100 : v; }
   function lbl(d, n) {
@@ -80,29 +81,84 @@
     var a = Math.abs(n), t = a >= 1000 ? a.toLocaleString("en-US") : String(a);
     return (n < 0 ? "−" : n > 0 && d.sgn ? "+" : "") + t;
   }
+  function decs(n) { var m = String(n).split(".")[1]; return m ? m.length : 0; }
+  /* 縦形の計器(エッジワイズ形)。2026-12-08 ユーザーの指示「調節弁のメータをもっとディテールを深く作り込んで」で作り直した。
+   *   鋼の枠(上が明るい・四隅のねじ)/ 黒い奥まり / 円筒の目盛板(左右の端が暗い)/ 目盛(主・中・小の 3 段。間が詰まる時は小を 5 おき)/
+   *   視差をなくす鏡の帯 / 赤い指針(とがった先・影・根元の金具)/ 設定指針(溝を動く黒い三角)/ ガラス(斜めの映り込み)/ 精度の階級「1.5」
+   *   影・映り込みはグラデーションだけで描く(CSS・SVG の filter は使わない。CLAUDE.md の Edge の記録) */
   function meterSvg(d, h) {
-    var g = geo(h), t = "", sp = d.kind === "sp";
-    for (var i = 0; i <= 20; i++) {
-      var y = Yg(g, i * 5), big = i % 10 === 0, mid = i % 2 === 0;
-      t += '<line x1="' + (big ? 33 : mid ? 36 : 38) + '" y1="' + y + '" x2="43" y2="' + y + '" stroke="#1b1b18" stroke-width="' + (big ? 1.1 : 0.6) + '"/>';
-    }
-    t += '<line x1="43" y1="' + Yg(g, 0) + '" x2="43" y2="' + Yg(g, 100) + '" stroke="#1b1b18" stroke-width=".6"/>';
-    var labs = sp ? (d.labels || [d.lo, (d.lo + d.hi) / 2, d.hi]) : [0, 50, 100];
-    labs.forEach(function (n) {
-      var s = lbl(d, n), fs = s.length > 4 ? 5.2 : 6.4;
-      t += '<text x="31" y="' + (Yg(g, frac(d, n)) + 2.3) + '" font-size="' + fs + '" text-anchor="end" fill="#1b1b18">' + s + '</text>';
+    var g = geo(h), t = "", sp = d.kind === "sp", u = "ma" + (++UID), span = g.y1 - g.y0;
+    var X0 = 6.5, XW = MW - 13, PX = 11, PW = MW - 22, TB = 44;            // 枠 / 目盛板 / 目盛の基線
+    // 枠・奥まり・目盛板
+    t += '<defs>' +
+      '<linearGradient id="' + u + 'f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#72756e"/><stop offset=".08" stop-color="#4c4f49"/><stop offset=".92" stop-color="#30322e"/><stop offset="1" stop-color="#1d1e1b"/></linearGradient>' +
+      '<linearGradient id="' + u + 'p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9c7b8"/><stop offset=".18" stop-color="#ebe9df"/><stop offset=".5" stop-color="#f5f4ec"/><stop offset=".82" stop-color="#e8e6da"/><stop offset="1" stop-color="#c3c1b2"/></linearGradient>' +
+      '<linearGradient id="' + u + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="' + u + 'm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a9b0b3"/><stop offset=".4" stop-color="#eef2f3"/><stop offset=".65" stop-color="#d4dadc"/><stop offset="1" stop-color="#a2a9ac"/></linearGradient>' +
+      '<linearGradient id="' + u + 'n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a45"/><stop offset=".5" stop-color="#d81e12"/><stop offset="1" stop-color="#8e0f08"/></linearGradient>' +
+      '<linearGradient id="' + u + 'i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5c58"/><stop offset=".45" stop-color="#1c1d1b"/><stop offset="1" stop-color="#050505"/></linearGradient>' +
+      '<linearGradient id="' + u + 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".28" stop-color="#fff" stop-opacity=".06"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '</defs>';
+    t += '<rect x="' + X0 + '" y=".5" width="' + XW + '" height="' + (h - 1) + '" rx="2.2" fill="url(#' + u + 'f)" stroke="#0a0b0a"/>' +
+      '<rect x="' + (X0 + .8) + '" y="1.2" width="' + (XW - 1.6) + '" height=".7" fill="#9a9d96" opacity=".55"/>' +
+      '<rect x="' + (PX - 1.5) + '" y="3.5" width="' + (PW + 3) + '" height="' + (h - 7) + '" rx="1" fill="#0c0d0c"/>' +
+      '<rect x="' + PX + '" y="5" width="' + PW + '" height="' + (h - 10) + '" fill="url(#' + u + 'p)"/>';
+    // 四隅のねじ(十字でなくすりわり)
+    [[X0 + 2.6, 2.6], [X0 + XW - 2.6, 2.6], [X0 + 2.6, h - 2.6], [X0 + XW - 2.6, h - 2.6]].forEach(function (c, k) {
+      t += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="1.45" fill="#8b8e86" stroke="#1a1b19" stroke-width=".4"/>' +
+        '<line x1="' + (c[0] - 1) + '" y1="' + (c[1] + (k % 2 ? .5 : -.5)) + '" x2="' + (c[0] + 1) + '" y2="' + (c[1] + (k % 2 ? -.5 : .5)) + '" stroke="#2a2b28" stroke-width=".45"/>';
     });
-    if (!sp) {
-      t += '<text x="' + (MW / 2) + '" y="9" font-size="6.4" text-anchor="middle" fill="#1b1b18" style="font-family:' + MB + '">開</text>' +
-        '<text x="' + (MW / 2) + '" y="' + (h - 3.6) + '" font-size="6.4" text-anchor="middle" fill="#1b1b18" style="font-family:' + MB + '">閉</text>';
+    // 鏡の帯(指針の影が映る所。目盛の右)
+    t += '<rect x="' + (TB + 3) + '" y="' + (g.y0 - 2) + '" width="5" height="' + (span + 4) + '" fill="url(#' + u + 'm)" stroke="#8a9093" stroke-width=".3" opacity=".85"/>';
+    // 目盛: 主 = 名前の数字の所、中 = 10 おき、小 = 2 おき(詰まる時は 5 おき)
+    var minor = span / 50 >= 2.1 ? 2 : span / 20 >= 2.6 ? 5 : 10, labs = sp ? (d.labels || [d.lo, (d.lo + d.hi) / 2, d.hi]) : [0, 50, 100];
+    var maj = labs.map(function (n) { return Math.round(frac(d, n) * 10) / 10; });
+    for (var v = 0; v <= 100; v += minor) {
+      var y = Yg(g, v).toFixed(2), isMaj = maj.indexOf(v) >= 0, isMid = v % 10 === 0, isHalf = v % 5 === 0;
+      var x1 = isMaj ? TB - 11 : isMid ? TB - 7.5 : isHalf && minor === 2 ? TB - 5.5 : TB - 3.8;
+      t += '<line x1="' + x1 + '" y1="' + y + '" x2="' + TB + '" y2="' + y + '" stroke="#171714" stroke-width="' + (isMaj ? 1.15 : isMid ? .75 : .45) + '"/>';
     }
-    var unit = sp ? (d.unit || "") : "%";
-    return '<svg class="ma-m" width="' + MW + '" height="' + h + '" viewBox="0 0 ' + MW + ' ' + h + '">' +
-      '<rect x="10.5" y=".5" width="' + (MW - 21) + '" height="' + (h - 1) + '" rx="1.5" fill="#121311" stroke="#4b4e48"/>' +
-      '<rect x="13" y="3" width="' + (MW - 26) + '" height="' + (h - 6) + '" fill="#efeee6"/>' + t +
-      '<text x="' + (MW - 17) + '" y="' + (h - 3.6) + '" font-size="5.4" text-anchor="end" fill="#555">' + unit + '</text>' +
-      '<path class="ma-cmd" d="M' + (MW - 15) + ',0 l-5.5,-3.3 v6.6 z" fill="#111"/>' +
-      '<rect class="ma-n" x="32" y="-0.9" width="' + (MW - 56) + '" height="1.8" fill="#d22"' + (sp && !d.pv ? ' display="none"' : '') + '/></svg>';
+    t += '<line x1="' + TB + '" y1="' + (g.y0 - .4) + '" x2="' + TB + '" y2="' + (g.y1 + .4) + '" stroke="#171714" stroke-width=".7"/>';
+    // 数字: 名前の数字。高さに余裕があれば 1/4・3/4 も小さく(きりのよい数の時だけ)
+    var nums = labs.map(function (n) { return [n, 1]; });
+    if (span >= 120) {
+      var dd = Math.max.apply(null, labs.map(decs));
+      [0.25, 0.75].forEach(function (k) {
+        var n = sp ? d.lo + (d.hi - d.lo) * k : k * 100; n = Math.round(n * 1e6) / 1e6;
+        if (decs(n) <= dd) nums.push([n, 0]);
+      });
+    }
+    nums.forEach(function (a) {
+      var s = lbl(d, a[0]), fs = (s.length > 4 ? 5.2 : 6.4) * (a[1] ? 1 : .82);
+      t += '<text x="' + (TB - 12.5) + '" y="' + (Yg(g, frac(d, a[0])) + fs * .36).toFixed(2) + '" font-size="' + fs + '" text-anchor="end" fill="#171714"' + (a[1] ? '' : ' opacity=".85"') + '>' + s + '</text>';
+    });
+    // 上下の帯: 開・閉(弁)、単位、精度の階級
+    if (!sp) {
+      t += '<text x="' + TB + '" y="13" font-size="6.2" text-anchor="middle" fill="#171714" style="font-family:' + MB + '">開</text>' +
+        '<text x="' + TB + '" y="' + (h - 8) + '" font-size="6.2" text-anchor="middle" fill="#171714" style="font-family:' + MB + '">閉</text>';
+    }
+    t += '<text x="' + (PX + PW - 2.5) + '" y="' + (h - 6.8) + '" font-size="5.4" text-anchor="end" fill="#4a4a44">' + (sp ? (d.unit || "") : "%") + '</text>' +
+      '<g transform="translate(' + (PX + 3.2) + ' ' + (h - 9.2) + ')"><circle r="2.6" fill="none" stroke="#5a5a52" stroke-width=".35"/><text y="1.2" font-size="3.4" text-anchor="middle" fill="#5a5a52">1.5</text></g>';
+    // 設定指針の溝
+    var SX = PX + PW - 6.5;
+    t += '<rect x="' + (SX - .2) + '" y="' + (g.y0 - 4) + '" width="4.4" height="' + (span + 8) + '" rx="2" fill="#2a2a26"/>' +
+      '<rect x="' + (SX + .6) + '" y="' + (g.y0 - 3.2) + '" width="2.8" height="' + (span + 6.4) + '" rx="1.4" fill="#141412"/>';
+    // 目盛板の上の端の陰(枠の奥にあるように)
+    t += '<rect x="' + PX + '" y="5" width="' + PW + '" height="5" fill="url(#' + u + 's)"/>';
+    // 設定指針(黒い三角。溝を上下に動く)
+    t += '<g class="ma-cmd"><path d="M' + (SX - 4.2) + ',0 L' + (SX + 4) + ',-4.2 L' + (SX + 4) + ',4.2 Z" fill="url(#' + u + 'i)" stroke="#000" stroke-width=".35"/>' +
+      '<path d="M' + (SX - 3) + ',-.25 L' + (SX + 3.3) + ',-3.4" stroke="#9a9c96" stroke-width=".4" opacity=".8"/></g>';
+    // 指針(先がとがった赤い板。右の根元から出る。影は鏡と目盛板に落ちる)
+    var NX = TB + .6, NE = SX - 6.5;
+    t += '<g class="ma-n"' + (sp && !d.pv ? ' display="none"' : '') + '>' +
+      '<path d="M' + (NX + 1.4) + ',1.4 L' + (NX + 6.4) + ',-.4 L' + (NE + 1.4) + ',-.4 L' + (NE + 1.4) + ',3.2 L' + (NX + 6.4) + ',3.2 Z" fill="#000" opacity=".22"/>' +
+      '<path d="M' + NX + ',0 L' + (NX + 5) + ',-1.7 L' + NE + ',-1.7 L' + NE + ',1.7 L' + (NX + 5) + ',1.7 Z" fill="url(#' + u + 'n)" stroke="#6e0a05" stroke-width=".3"/>' +
+      '<path d="M' + (NX + 1.6) + ',-.55 L' + (NX + 5.2) + ',-1.2 L' + (NE - .5) + ',-1.2" fill="none" stroke="#ffb3a6" stroke-width=".35" opacity=".8"/>' +
+      '<rect x="' + (NE - .5) + '" y="-2.6" width="2.8" height="5.2" rx=".6" fill="#3a3b37" stroke="#111" stroke-width=".3"/></g>';
+    // ガラス(斜めの映り込みと、上の縁の光)
+    t += '<rect x="' + PX + '" y="5" width="' + PW + '" height="' + (h - 10) + '" fill="url(#' + u + 'g)"/>' +
+      '<rect x="' + PX + '" y="5" width="' + PW + '" height=".6" fill="#fff" opacity=".35"/>';
+    return '<svg class="ma-m" width="' + MW + '" height="' + h + '" viewBox="0 0 ' + MW + ' ' + h + '">' + t + '</svg>';
   }
   function fmtv(d, v) {
     var dec = d.kind === "sp" ? (d.dec || 0) : 0, a = Math.abs(v), t = a.toFixed(dec);
