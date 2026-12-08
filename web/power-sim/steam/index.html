@@ -146,6 +146,7 @@ html[lang=en] .dlab{font-size:10px}
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
+<link rel="stylesheet" href="../css/mastation.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -223,6 +224,8 @@ html[lang=en] .dlab{font-size:10px}
     <div class="panel" style="flex:1">
       <div class="ptitle"><span class="nm">指示</span><span class="tagplate">21-01</span></div>
       <div id="strips"></div>
+      <!-- 指示計の下に調節計(js/mastation.js) -->
+      <div class="ma-bank" style="margin-top:8px"><div class="ma" data-ma="fw"></div></div>
     </div>
   </div>
   <!-- ===== center ===== -->
@@ -273,8 +276,7 @@ html[lang=en] .dlab{font-size:10px}
       <div class="ptitle"><span class="nm">給水</span><span class="tagplate">35-01</span></div>
       <div class="ops">
         <div class="row"><span class="lb2">給水ポンプ</span><button class="btn na" id="bBfpA" disabled>BFP-A 起動</button><button class="btn na" id="bBfpB" disabled>BFP-B 起動</button></div>
-        <div class="row"><span class="lb2">給水制御</span><button class="btn" id="bFw3">3要素</button><button class="btn" id="bFw1">1要素</button><button class="btn" id="bFwM">手動</button></div>
-        <div class="row"><span class="lb2">給水調節弁</span><button class="btn" id="bFvM">－</button><button class="btn" id="bFvP">＋</button><span class="dwin num opw" id="fvVal">69<small>%</small></span></div>
+        <div class="row"><span class="lb2">給水制御</span><button class="btn" id="bFw3">3要素</button><button class="btn" id="bFw1">1要素</button></div>
         <div class="row"><span class="lb2">給水加熱器</span><button class="btn na" id="bHpH" disabled>高圧 入</button><button class="btn na" id="bLpH" disabled>低圧 入</button></div>
       </div>
     </div>
@@ -370,6 +372,7 @@ html[lang=en] .dlab{font-size:10px}
 <script src="../js/plants/engine-steam.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
+<script src="../js/mastation.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/sound.js"></script>
@@ -530,7 +533,6 @@ function render(){
  setText($('kFuel'),fmt(fuelTph,0));
  setText($('kRamp'),fmt(st.allowableLoadRateMWmin,1));
  setHtml($('o2Val'),fmt(st.excessO2Pct,1)+'<small>%</small>');
- setHtml($('fvVal'),fmt((st.feedValve!==undefined?st.feedValve:sim.feedValve)*100,0)+'<small>%</small>');
  setHtml($('ldVal'),fmt(cmdMW,0)+'<small>MW</small>');
  setHtml($('tbVal'),fmt(st.speedRpm,0)+'<small>rpm</small>');
  const isGovAuto=st.govAuto!==undefined?st.govAuto:sim.govAuto;
@@ -555,8 +557,6 @@ function render(){
  dis('bFuelM',!fuelManOk);dis('bFuelP',!fuelManOk);
  $('bFw3').classList.toggle('sel',st.feedAuto&&st.feedMode==='3element');
  $('bFw1').classList.toggle('sel',st.feedAuto&&st.feedMode==='1element');
- $('bFwM').classList.toggle('sel',!st.feedAuto);
- dis('bFvM',st.feedAuto);dis('bFvP',st.feedAuto);
  const canRoll=!st.synchronized&&(!st.rolling||st.turbineTripped)&&st.mainSteamTempC>=420&&st.drumPressureMPa>=8.0&&st.condPressureKPa<=12;
  dis('bRoll',!canRoll);
  /* タービン 起動は、タービンが回っている間に光る(昇速の途中は点滅) */const rolling=!!st.rolling&&!st.turbineTripped&&!st.synchronized;$('bRoll').classList.toggle('on',!st.turbineTripped&&(rolling||st.synchronized||st.speedRpm>1));$('bRoll').classList.toggle('blink',rolling);
@@ -623,9 +623,10 @@ on('bFuelM',()=>{sim.setFuelFlow((st.fuelCmdKgS!==undefined?st.fuelCmdKgS:sim.fu
 on('bFuelP',()=>{sim.setFuelFlow((st.fuelCmdKgS!==undefined?st.fuelCmdKgS:sim.fuelCmdKgS)+3);st=sim.getState();render();});
 on('bFw3',()=>{sim.setFeedMode('3element');sim.setFeedAuto(true);st=sim.getState();render();});
 on('bFw1',()=>{sim.setFeedMode('1element');sim.setFeedAuto(true);st=sim.getState();render();});
-on('bFwM',()=>{sim.setFeedAuto(false);st=sim.getState();render();});
-on('bFvM',()=>{sim.setFeedValve((st.feedValve!==undefined?st.feedValve:sim.feedValve)-0.03);st=sim.getState();render();});
-on('bFvP',()=>{sim.setFeedValve((st.feedValve!==undefined?st.feedValve:sim.feedValve)+0.03);st=sim.getState();render();});
+/* 給水調節弁の調節計(js/mastation.js)。自動は 3要素/1要素 のどちらか今の方で。給水ポンプのトリップ中は号機の計算が弁を閉じる */
+PPSMA.sim(()=>sim);
+PPSMA.add({id:"fw",name:"給水調節弁",tag:"LCV-101",grp:"T",auto:true,stroke:15,ramp:40,
+ get:s=>s.feedValve,set:(s,v)=>s.setFeedValve(v),isAuto:s=>s.feedAuto,setAuto:(s,on)=>{s.setFeedAuto(on);st=s.getState();render();},blocked:s=>!!s.feedTripped});
 on('bRoll',()=>{sim.commandRollTurbine();st=sim.getState();render();});
 on('bSync',()=>{sim.commandSynchronize();st=sim.getState();render();});
 on('bCmd',()=>{sim.setLoadDemandMW(nextCmdTarget(st.loadDemandMW!==undefined?st.loadDemandMW:sim.loadDemandMW));st=sim.getState();render();});
@@ -709,7 +710,7 @@ const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA","指令 切替
 "燃焼":"COMBUSTION","押込送風機":"FD FAN","誘引通風機":"ID FAN","燃料":"FUEL","空気":"AIR",
 "ボイラマスタ AUTO":"BOILER MASTER AUTO","空気 AUTO":"AIR AUTO","O2トリム":"O2 TRIM",
 "BFP-A 起動":"BFP-A START","BFP-B 起動":"BFP-B START","FDF-A 起動":"FDF-A START","FDF-B 起動":"FDF-B START","IDF-A 起動":"IDF-A START","IDF-B 起動":"IDF-B START",
-"給水":"FEEDWATER","給水ポンプ":"FEED PUMPS","給水制御":"FEED CONTROL","3要素":"3-ELEMENT","1要素":"1-ELEMENT","手動":"MANUAL",
+"給水":"FEEDWATER","給水ポンプ":"FEED PUMPS","給水制御":"FEED CONTROL","3要素":"3-ELEMENT","1要素":"1-ELEMENT","手動":"MAN","自動":"AUTO","開":"OPEN","閉":"CLOSE",
 "3要素 AUTO":"3-ELEMENT AUTO","1要素 AUTO":"1-ELEMENT AUTO","給水調節弁":"FEED CTRL VLV","給水加熱器":"FEED HEATERS",
 "高圧 入":"HP IN","高圧 切":"HP OUT","低圧 入":"LP IN","低圧 切":"LP OUT","高圧":"HP","低圧":"LP",
 "タービン":"TURBINE","タービン 起動":"TB START","負荷設定":"LOAD SETPOINT","変化率":"RAMP RATE","ガバナ AUTO":"GOVERNOR AUTO",
