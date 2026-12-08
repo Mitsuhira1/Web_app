@@ -134,10 +134,55 @@
     host.appendChild(el("span", "pt r", opt.onLabel || src(on)));
     var hl = el("button", "pps-hit kl"), hr = el("button", "pps-hit kr"); hl.type = hr.type = "button";
     host.appendChild(hl); host.appendChild(hr);
-    var h = host.querySelector(".pk-h"), tm = 0;
-    function turn(a, b) { h.setAttribute("transform", "rotate(" + a + ")"); clearTimeout(tm); tm = setTimeout(function () { h.removeAttribute("transform"); }, 320); b.click(); }
-    hl.addEventListener("click", function () { turn(-45, off); });
-    hr.addEventListener("click", function () { turn(45, on); });
+    // つまみの動き(2026-12-08 ユーザー「クリックでもドラッグでも反応するように。アニメーションも」): 押すと押した側へ回り(約 0.12 秒)、端で接点が入り、
+    // 押している間は端に留まり、手を放すとばねで中へ戻る(少し行き過ぎて止まる)。
+    // ドラッグ中は指に付いて回り、端まで回した時に接点が入る。角度は requestAnimationFrame で動かす(CSS の transition は使わない)
+    var h = host.querySelector(".pk-h"), MAX = 45, ang = 0, vel = 0, goal = 0, raf = 0, last = 0, hold = false, fired = 0, drag = null, relT = 0;
+    function draw() { h.setAttribute("transform", "rotate(" + ang.toFixed(2) + ")"); }
+    function step(t) {
+      var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+      if (!hold && !drag && relT && t >= relT) { goal = 0; relT = 0; }
+      if (drag) { ang = goal; vel = 0; }
+      else if (goal) { var df = goal - ang, mv = Math.max(Math.abs(df) * dt * 25, 300 * dt); ang = Math.abs(df) <= mv ? goal : ang + (df > 0 ? mv : -mv); vel = 0; }   // 手で回す: 約 0.12 秒で端へ、端で止まる
+      else { var k = 520, c = 26; vel += (-k * ang - c * vel) * dt; ang += vel * dt; if (Math.abs(ang) < 0.15 && Math.abs(vel) < 2) { ang = 0; vel = 0; } }   // ばねで戻る(少し行き過ぎる)
+      if (Math.abs(ang) >= MAX - 0.5 && !fired) { fired = ang < 0 ? -1 : 1; (fired < 0 ? off : on).click(); sync(); }   // 端まで回ると接点が入る
+      if (!goal && !drag && Math.abs(ang) < MAX * 0.4) fired = 0;
+      draw();
+      if (ang || vel || goal || drag || relT) raf = requestAnimationFrame(step); else { raf = 0; last = 0; }
+    }
+    function run() { if (!raf) { last = 0; raf = requestAnimationFrame(step); } }
+    host.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      try { host.setPointerCapture(e.pointerId); } catch (er) {}
+      var r = host.getBoundingClientRect(), z = r.width / host.offsetWidth || 1;   // 盤の拡大・縮小
+      var off0 = (e.clientX - (r.left + r.width / 2)) / z;
+      // つまみ(まん中)をつかんだ時は回さずに待つ(ドラッグで回す)。左右を押した時は、その側へすぐ回す
+      host.__d = { x: e.clientX, id: e.pointerId, z: z, s: Math.abs(off0) < 13 ? 0 : off0 < 0 ? -1 : 1, moved: false };
+      hold = true; relT = 0; vel = 0; drag = null;
+      if (host.__d.s) { goal = host.__d.s * MAX; run(); }
+    });
+    host.addEventListener("pointermove", function (e) {
+      var d = host.__d; if (!d || e.pointerId !== d.id) return;
+      var dx = (e.clientX - d.x) / d.z;
+      if (!d.moved) { if (Math.abs(dx) < 3) return; d.moved = true; d.a0 = ang - dx * 1.8; }
+      drag = d; goal = Math.max(-MAX, Math.min(MAX, d.a0 + dx * 1.8));   // 指に付いて回る(25px で端)
+      run();
+    });
+    function release(e) {
+      var d = host.__d; if (!d || (e && e.pointerId !== d.id)) return;
+      host.__d = null; drag = null; hold = false;
+      // 押しただけ(ドラッグしない)の時は、端まで回ってから戻す。ドラッグの時はすぐ戻す
+      if (!d.moved && d.s) { goal = d.s * MAX; relT = performance.now() + (Math.abs(ang) >= MAX - 0.5 ? 90 : 200); }
+      else goal = 0;
+      run();
+    }
+    host.addEventListener("pointerup", release);
+    host.addEventListener("pointercancel", release);
+    host.addEventListener("lostpointercapture", release);
+    // キーボード(Enter・Space)で押した時
+    function key(s) { return function (e) { if (e.detail) return; hold = false; relT = performance.now() + 260; goal = s * MAX; run(); }; }
+    hl.addEventListener("click", key(-1)); hr.addEventListener("click", key(1));
     off.parentNode.insertBefore(host, off); hide(off); hide(on);
     var isOn = opt.isOn || function () { return lit(on); };
     var sync = function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); };

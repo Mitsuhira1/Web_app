@@ -55,6 +55,7 @@ button.pps-mush:is(#_,*):is(#_,*){position:relative !important;display:inline-bl
 .pps-pistol .pk{position:absolute;left:50%;top:22px;margin-left:-20px;display:block;pointer-events:none}
 .pps-pistol .kl:is(#_,*):is(#_,*),.pps-pistol .kr:is(#_,*):is(#_,*){top:0;height:58px;width:49px}
 .pps-pistol .kl{left:0}.pps-pistol .kr{right:0}
+.pps-pistol{touch-action:none;user-select:none;-webkit-user-select:none}   /* 指でドラッグして回す */
 /* ---------- 銘板・電動機の電流計(全号機。2026-12-08 ユーザーが B案に決めた。js/pump-am.js と組) ----------
  * 「運転」の窓はやめ、押ボタンが光って状態を示す(運転中=起動・停止中=停止が光る、遷移中は点滅)。
  * 機器の名前は押ボタンの横でなく上に、押ボタンの組と同じ幅の銘板(白地に黒字)で付ける(ユーザーの指示「ボタンの横に説明があるのは不自然」)。

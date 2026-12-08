@@ -437,7 +437,7 @@
           <span class="win num" id="wCond">4.9 <small>kPa</small></span></div>
         <div class="brow"><span class="tag">遮断器</span>
           <button class="pbtn green" id="btnBrkClose"><span class="lamp" id="lampBrk"></span>入</button>
-          <button class="pbtn red unimpl" id="btnBrkOpen" disabled>切</button>
+          <button class="pbtn red" id="btnBrkOpen">切</button>
           <span class="indp brkInd"><span class="ind sq" data-lens="rd" id="brkOnInd">入</span><span class="ind sq" data-lens="gn" id="brkOffInd">切</span></span></div>
         </div>
       </div>
@@ -738,6 +738,7 @@ function render(){
   dis("btnStop",st.seq==="stopped"||st.seq==="tripped");
   dis("btnStRoll",!(st.stTripped&&(st.seq==="loaded"||st.seq==="fsnl")));
   dis("btnStStop",!stActive);
+  dis("btnBrkOpen",!st.synchronized);
   dis("btnBrkClose",!(st.seq==="fsnl"&&!st.synchronized&&st.speedFrac>=0.99&&st.speedFrac<=1.01));
   dis("tripBtn",st.gtTripped||st.seq==="stopped");
   $("tripBtn").classList.toggle("on",!!st.gtTripped);   // 案B のキノコ形の非常停止: トリップの間は光る
@@ -812,6 +813,7 @@ document.querySelectorAll("[data-amb]").forEach(b=>b.addEventListener("click",()
 on("btnStRoll",()=>{sim.resetST();render();});
 on("btnStStop",()=>{sim.tripST();render();});
 on("btnBrkClose",()=>{sim.commandSynchronize();render();});
+on("btnBrkOpen",()=>{sim.openBreaker();render();});
 on("btnAlmAck",()=>{acked=true;buzzerSilenced=true;render();});
 on("btnBuzzer",()=>{buzzerSilenced=true;render();});
 on("btnAlmTest",()=>{lampTestUntil=performance.now()+900;render();setTimeout(()=>render(),920);});

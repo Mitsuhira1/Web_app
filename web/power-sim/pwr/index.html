@@ -301,7 +301,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
    <div class="oprow" data-noam><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
     <button id="tgOn" class="grn" disabled>起動</button><button id="tgOff">停止</button></div>
    <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span>
-    <button id="cbOn" class="grn" disabled>入</button><button id="cbOff" disabled>切</button></div>
+    <button id="cbOn" class="grn" disabled>入</button><button id="cbOff">切</button></div>
    <div class="oprow"><span class="nm">主蒸気弁</span><span class="lamp" id="msvLamp"></span>
     <button id="msvOpen" disabled>開</button><button id="msvClose" class="drk" disabled>閉</button></div>
    <div class="oprow"><span class="nm">バイパス弁</span><span class="lamp" id="bpvLamp"></span>
@@ -582,6 +582,8 @@ PPSMA.add({id:"gov",name:"ガバナ弁",tag:"TCV-51",grp:"T",stroke:8,ramp:50,
  get:s=>s.turbineValve,set:(s,v)=>s.setTurbineValve(v),blocked:s=>s.turbineTripped});
 bindToggle("tgOn",()=>sim.resetTurbine());
 bindToggle("tgOff",()=>sim.tripTurbine());
+/* 発電機の遮断器を開く(ピストル形の開閉器の左): 負荷を持ったまま開くと発電機の保護でタービンが止まる。入れるのはタービン起動の自動同期で行う */
+bindToggle("cbOff",()=>sim.tripTurbine());
 const tripCover=PPCover($("tripGuard"),()=>{coverOpen=!coverOpen;render(sim.getState());});
 bindToggle("tripBtn",()=>sim.az5());
 bindToggle("tripReset",()=>{sim.resetAZ();acked=true;buzzerSilenced=true;});
@@ -776,6 +778,7 @@ function render(st){
  $("rodOut").disabled=$("rodIn").disabled=st.scramActive;
  $("tgOn").disabled=!(st.turbineTripped&&!st.scramActive);
  $("tgOff").disabled=st.turbineTripped;
+ $("cbOff").disabled=st.turbineTripped;
  $("tripBtn").disabled=!coverOpen||st.scramActive; tripCover.set(coverOpen);
  $("tripReset").disabled=!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3);
 

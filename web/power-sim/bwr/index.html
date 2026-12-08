@@ -620,7 +620,7 @@ $("feedRows").innerHTML = [0, 1, 2].map(i =>
     `<div class="win num off" id="fwShare${i}" data-cells="5">--- <small>t/h</small></div>`, true, true)).join("");
 $("tgRows").innerHTML =
   eqRow("TG-1", "tgLamp", "tgStart", "tgStop", "起動", "停止", "", false, false) +
-  eqRow("遮断器", "brLamp", "brIn", "brOut", "入", "切", "", true, true) +
+  eqRow("遮断器", "brLamp", "brIn", "brOut", "入", "切", "", true, false) +
   eqRow("MSIV", "msivLamp", "msivOpen", "msivClose", "開", "閉", "", true, true) +
   eqRow("BPV", "bpvLamp", "bpvOpenBtn", "bpvCloseBtn", "開", "閉", `<div class="win num off" id="bpvWin" data-cells="3">--- <small>%</small></div>`, true, true);
 $("tgStart").closest(".eqrow").dataset.noam = "";   // タービン発電機は電動機でない(電流計なし)
@@ -845,6 +845,7 @@ function refresh() {
   setLamp("crdLamp0", true); setLamp("crdLamp1", false);
   $("tgStart").disabled = !(st.turbineTripped && !st.scramActive);
   $("tgStop").disabled = st.turbineTripped;
+  $("brOut").disabled = st.turbineTripped;
 
   /* scram & rate */
   $("scramBtn").disabled = !coverOpen || st.scramActive;
@@ -926,6 +927,8 @@ PPSMA.add({ id: "fw", name: "給水弁", tag: "FCV-101", grp: "T", auto: true, s
 
 $("tgStart").onclick = () => { sim.resetTurbine(); refresh(); };
 $("tgStop").onclick = () => { sim.tripTurbine(); refresh(); };
+/* 発電機の遮断器を開く(ピストル形の開閉器の左): 負荷を持ったまま開くと発電機の保護でタービンが止まる。入れるのはタービン起動の自動同期で行う */
+$("brOut").onclick = () => { if (!$("brOut").disabled) { sim.tripTurbine(); refresh(); } };
 /* 設定器(js/mastation.js。前の －/＋。2026-12-08 ユーザーの指示で調節計と同じ形に)。赤い針 = 今の値、黒い三角 = 設定値。刻みは前の －/＋ と同じ */
 PPSMA.add({ id: "rcp", kind: "sp", name: "再循環速度", tag: "66-11", grp: "R", lo: 0, hi: 120, labels: [0, 60, 120], unit: "%", dec: 0, cells: 3,
   sp: s => s.getState().recircPumpCmd * 100, pv: s => s.getState().recircPumpSpeed * 100, blocked: s => !!s.getState().pumpTripped,

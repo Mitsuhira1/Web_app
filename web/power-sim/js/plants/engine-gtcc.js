@@ -627,6 +627,16 @@
     this._event('SYNC', '発電機並列');
     return true;
   };
+  // 発電機の遮断器を開く(解列)。負荷を持ったまま開くと負荷遮断: GT は無負荷定格回転 (FSNL) の燃料へ戻し、
+  // 同じ軸の ST は蒸気を止める (ST トリップ。蒸気はバイパスへ)。もう一度並列するには FSNL で遮断器を入れる
+  GTCCSim.prototype.openBreaker = function () {
+    if (!this.synchronized) return false;
+    this.synchronized = false; this.shuttingDown = false;
+    if (this.seq === 'loaded') { this.seq = 'fsnl'; this.fuelCmdKgS = 4.2; }
+    this._event('BRK_OPEN', '発電機解列 (遮断器 開)');
+    this.tripST();
+    return true;
+  };
   GTCCSim.prototype.tripGT = function () {
     if (!this.gtTripped) { this.gtTripped = true; this.ignited = false; this.synchronized = false; this.purging = false; this.shuttingDown = false; this.seq = 'tripped'; this.fuelCmdKgS = 0; this._event('GT_TRIP', 'ガスタービントリップ: 燃料遮断'); }
   };
