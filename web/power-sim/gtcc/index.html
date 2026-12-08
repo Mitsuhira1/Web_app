@@ -719,6 +719,7 @@ function render(){
   dis("btnStStop",!stActive);
   dis("btnBrkClose",!(st.seq==="fsnl"&&!st.synchronized&&st.speedFrac>=0.99&&st.speedFrac<=1.01));
   dis("tripBtn",st.gtTripped||st.seq==="stopped");
+  $("tripBtn").classList.toggle("on",!!st.gtTripped);   // 案B のキノコ形の非常停止: トリップの間は光る
   dis("btnReset",!st.gtTripped);
 
   /* 系統図の値 */
@@ -893,7 +894,7 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "記録計":"RECORDER","GT操作":"GT CONTROL","起動":"START","停止":"STOP","負荷設定":"LOAD SET","負荷制御":"LOAD CTRL","指令変更":"DEMAND SET",
 "HRSG操作":"HRSG CONTROL","給水制御":"FEED CTRL","給水弁":"FEED VLV","蒸気バイパス弁":"BYPASS VLV",
 "ST・発電機":"ST / GENERATOR","ロール":"ROLL","遮断器":"BREAKER","真空エゼクタ":"AIR EJECTOR",
-"復帰":"RESET","ブザー止":"BUZZER STOP","倍率":"RATE","盤":"PANEL","記録計 送り":"CHART FEED","盤照明 切替":"PANEL LIGHT",
+"復帰":"RESET","ブザー止":"MUTE","倍率":"RATE","盤":"PANEL","記録計 送り":"CHART FEED","盤照明 切替":"PANEL LIGHT",
 "ターニング":"TURNING","停止操作中":"STOPPING","並列・負荷":"SYNC / LOAD",
 "A 運転":"A RUNNING","B 運転":"B RUNNING","A/B 運転":"A/B RUNNING","入":"ON","切":"OFF",
 "圧縮機":"COMPRESSOR","燃焼器":"COMBUSTOR","発電機":"GENERATOR","復水器":"CONDENSER","吸気フィルタ":"INLET FILTER",

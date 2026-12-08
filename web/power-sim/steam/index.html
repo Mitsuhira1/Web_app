@@ -563,6 +563,7 @@ function render(){
  dis('bCmd',!st.synchronized);
  $('bGovA').classList.toggle('sel',isGovAuto);
  $('tripbtn').disabled=!st.burning&&!st.synchronized;
+ $('tripbtn').classList.toggle('on',mftLatched);   // 案B のキノコ形の非常停止: MFT が掛かっている間は光る
  $('bReset').disabled=!st.turbineTripped;
  drawChart();
  /* diagram */

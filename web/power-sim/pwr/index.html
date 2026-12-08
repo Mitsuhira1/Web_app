@@ -102,7 +102,7 @@ button.wide{width:100%}
 .rodrow{gap:4px}
 .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#alarms{flex:1;min-width:0}
 .almkeys{display:flex;flex-direction:column;gap:6px}
-.tgcells{justify-content:space-between}
+body.ppstd .pps-cells.tgcells{justify-content:space-between;flex-wrap:nowrap;column-gap:4px !important}
 .safe3{display:grid;grid-template-columns:repeat(3,max-content);justify-content:space-between;gap:0 10px}
 .safe3 .oprow{grid-template-columns:auto 40px 40px 40px;gap:4px;margin:0}
 html[lang] .safe3 .oprow{grid-template-columns:auto 40px 40px 40px}
@@ -867,7 +867,7 @@ const I18N={"マルチ":"MULTI","データ":"DATA",
 "格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h",
 "カバー":"COVER","出力運転":"POWER OP","流量指令":"FLOW DEM","トリップ":"TRIP","復帰":"RESET",
 "安全系":"SAFETY SYSTEMS","余熱除去":"RHR","安全注入":"SI","CVスプレイ":"CV SPRAY",
-"操作キー":"CONTROL KEYS","倍率":"RATE","ブザー止":"BUZZER STOP","盤照明 切替":"PANEL LIGHT",
+"操作キー":"CONTROL KEYS","倍率":"RATE","ブザー止":"MUTE","盤照明 切替":"PANEL LIGHT",
 "一次冷却材ポンプ":"REACTOR COOLANT PUMPS","制御棒":"CONTROL RODS","自動":"AUTO","手動":"MAN","全群":"ALL","D群":"GR D",
 "引抜":"OUT","挿入":"IN","化学体積制御 CVCS":"CVCS","濃縮":"BORATION","希釈":"DILUTION","停止":"STOP",
 "充填ポンプ":"CHARGING PUMP","抽出弁":"LETDOWN VLV","起動":"START","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF",
