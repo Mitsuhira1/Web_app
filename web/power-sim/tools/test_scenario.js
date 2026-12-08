@@ -176,5 +176,16 @@ const says = (ev) => ev.filter(e => e.type === 'say').length;
     ok(run3.status === 'running' && !Object.values(run3.limitOn).some(Boolean), '審査 ' + plant + ': 故障の無い定格運転では限界を越えない');
   }
 }
+{ // BWR: 定格で制御棒を引くと、APRM 高の引抜阻止(108%)で止まり、スクラム(118%)しない。挿入はできる。手動スクラムは A・B の両方で
+  const s = MK.bwr(); s.step(5, 1);
+  for (let k = 0; k < 10; k++) { s.moveRods(-1 / 48); s.step(3, 1); }
+  let mx = 0; for (let i = 0; i < 300; i++) { s.step(1, 1); mx = Math.max(mx, s.getState().powerFrac); }
+  ok(!s.getState().scramActive && mx < 1.18, 'BWR 定格で 10 ノッチ引いてもスクラムしない(最大 ' + mx.toFixed(3) + ')');
+  ok((s.events || []).some(e => /引抜阻止/.test(e.msg)), 'BWR 引抜阻止の警報が出る');
+  const x0 = s.getState().rodInsertion; s.moveRods(1 / 48); s.step(10, 1);
+  ok(s.getState().rodInsertion > x0, 'BWR 引抜阻止の間も挿入はできる');
+  s.manualScram('A'); s.step(1, 1); ok(!s.getState().scramActive && s.getState().rpsHalfA, 'BWR 手動スクラム A だけでは片系トリップ');
+  s.manualScram('B'); s.step(1, 1); ok(s.getState().scramActive, 'BWR 手動スクラム A・B の両方でスクラム');
+}
 console.log(bad ? bad + ' 件 NG' : 'すべて ok');
 process.exit(bad ? 1 : 0);

@@ -162,6 +162,7 @@
     fuelTempRiseRatedK: 620,                     // 定格時の燃料平均温度 - 飽和温度
     fuelTauS: 4.5,                               // 燃料ペレット熱時定数 (熱拡散からの代表値)
     fluxRated: 3.0e13,                           // 定格平均熱中性子束 [n/cm2/s] (BWR代表値)
+    rodBlockFrac: 1.08,                          // 制御棒引抜阻止 (APRM 高) の値 [定格比]。スクラム (1.18) より下
     rodRatePerS: 0.005,                          // 通常駆動 (水圧CRD) の速度制限 [割合/s]
     scramSeconds: 3.8,                           // スクラム全挿入所要 [s] (90%挿入 約3.5s の技術仕様に対応)
     recircLoops: 2,
@@ -325,6 +326,7 @@
       if (this._fhas && this._fhas('rod.scramFail') && target > this.rodX) this.insertRodsAlternate(Math.max(this.altRodTarget || 0, target));
       return;
     }
+    if (this.rodBlock && target < this.rodX) target = Math.max(target, this.rodX);   // 引抜阻止の間は引けない(挿入はできる)
     this.rodTarget = clamp(target, 0, 1);
   };
   Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta / (this.rodSel ? 2 : 1)); };   // 選んだ群が delta だけ動く
@@ -430,6 +432,9 @@
     if (this.scramActive && sf != null && this.altRodTarget != null && this.rodX >= goal - 1e-6 && this.altRodTarget > goal) {
       goal = this.altRodTarget; speed = d.rodRatePerS;
     }
+    // 制御棒引抜阻止(APRM 高。実機の BWR の保護: 中性子束が阻止の値を越えると、引抜の向きの駆動を止める。挿入とスクラムは止めない)
+    this.rodBlock = !this.scramActive && !this.disableFeedback && this.n > d.rodBlockFrac;
+    if (this.rodBlock && goal < this.rodX) { goal = this.rodX; this.rodTarget = this.rodX; }
     var dx = clamp(goal - this.rodX, -speed * dt, speed * dt);
     this.rodX = rodGrpMove(this, dx, one);
 
@@ -611,6 +616,7 @@
 
     // アラーム / 保護
     this._alarm('POWER_HIGH', this.n > 1.10, '原子炉出力高 (>110%)');
+    this._alarm('ROD_BLOCK', !!this.rodBlock, '制御棒引抜阻止 (APRM 高)');
     this._alarm('PRESS_HIGH', this.pressureMPa > 7.50, '原子炉圧力高');
     this._alarm('LEVEL_LOW', levelInd < -0.8, '原子炉水位低 (見かけ)');
     this._alarm('LEVEL_HIGH', levelInd > 0.8, '原子炉水位高 (見かけ)');
@@ -666,7 +672,7 @@
       gridDemandMW: this.gridDemandMW,
       reactivity: rb,
       rodInsertion: this.rodX, rodTarget: this.rodTarget,
-      rpsHalfA: !!(this.rpsHalf && this.rpsHalf[0]), rpsHalfB: !!(this.rpsHalf && this.rpsHalf[1]),
+      rodBlock: !!this.rodBlock, rpsHalfA: !!(this.rpsHalf && this.rpsHalf[0]), rpsHalfB: !!(this.rpsHalf && this.rpsHalf[1]),
       rodGroupA: this.rodGrp ? this.rodGrp[0] : this.rodX, rodGroupB: this.rodGrp ? this.rodGrp[1] : this.rodX, rodSel: this.rodSel || 0,
       scramActive: this.scramActive, azActive: this.scramActive,
       recircPumpSpeed: this.pumpSpeed, recircPumpCmd: this.pumpCmd, pumpTripped: this.pumpTripped,

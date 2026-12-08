@@ -782,7 +782,7 @@ function refresh() {
     lvlLoLo: false,
     lvlHi: hasAlarm(st, "LEVEL_HIGH"),
     flowLo: hasAlarm(st, "FLOW_LOW"),
-    aprmHi: hasAlarm(st, "POWER_HIGH"),
+    aprmHi: hasAlarm(st, "POWER_HIGH") || hasAlarm(st, "ROD_BLOCK"),   // APRM 高(制御棒引抜阻止 108%・出力高 110%)
     perShort: isFinite(per) && per > 0 && per < 60 && st.powerFrac > 0.01,
     dwHi: false,
     spHi: false,
