@@ -8,7 +8,7 @@
   var PH = {
     "MULTI": "СЕТЬ", "REACTOR LEVEL": "УР. РЕАКТ.", "REACTOR PRESS": "Р РЕАКТ.", "PRESS SET": "Р ЗАД.", "LOWER": "НИЖЕ", "RAISE": "ВЫШЕ", "LEVEL SET": "УР. ЗАД.", "DUMP P SET": "Р ЗАД. БРУ", "VALVE POS": "ПОЛ. КЛ.", "RAMP RATE": "ТЕМП", "COOLANT TEMP": "Т ВОДЫ", "FUEL MAX": "ТВЭЛ МАКС", "SHUT": "ЗАКР", "TH CORR": "КОРР. Т", "DRIVE": "ПРИВОД", "GROUP": "ГРУППА", "HP": "ЦВД", "LP1": "ЦНД-1", "LP2": "ЦНД-2", "LP3": "ЦНД-3", "LP4": "ЦНД-4", "MOISTURE SEP REHEATER": "СПП", "MAIN STEAM": "ОСТРЫЙ ПАР", "IV":"ЗАСЛ. ЦНД","TO COND PUMPS":"К КОНД. НАСОСАМ","MUTE":"ЗВУК ОТКЛ","LINK":"СТЫК","PULL":"ИЗВЛ","TG RESET":"ТГ СБР.","GEN OUTPUT": "МОЩН. ГЕН.", "MOTOR P-1": "ЭПН-1", "MOTOR P-2": "ЭПН-2", "INJ VALVE": "ВПРЫСК", "TURNING GEAR": "ВПУ", "CONTROL OIL": "МАСЛО РЕГ.", "AIR ADM": "ВОЗДУХ", "BREAKER": "ВЫКЛЮЧ.", "DISPATCH": "ДИСП.", "AIR EJECTOR": "ЭЖЕКТОР", "DEMAND SET": "ЗАДАНИЕ",
     "UPR RES": "ВБ", "LWR RES": "НБ", "UPPER RES": "ВБ", "LOWER RES": "НБ", "UPPER RESERVOIR": "ВЕРХН. БАССЕЙН", "LOWER RESERVOIR": "НИЖН. БАССЕЙН",
-    "PUMP STOP": "НАСОС СТОП", "PUMP START": "НАСОС ПУСК", "PUMP INHIBITED": "НАСОС ЗАПРЕТ",
+    "PUMP STOP": "НАСОС СТОП", "PUMP START": "ПУСК НАС.", "PUMP INHIBITED": "НАСОС ЗАПРЕТ",
     "ISOL": "ОТКЛ", "PUMP": "НАС.", "STBY": "РЕЗ.", "NEW FUEL": "СВЕЖ. ТВС", "LOAD FUEL": "ЗАГР. ТВС", "DECAY HEAT": "ОСТ. ТЕПЛО", "DRIVE TEMP": "Т ПРИВОДА",
     "REACTIVITY": "РЕАКТИВН.", "ROD POSITION": "ПОЛОЖ. РО", "ROD POSITION (SELSYN)": "ПОЛОЖ. РО (СЕЛЬСИН)", "CPS COOLANT": "ВОДА СУЗ", "REGEN": "РЕГЕН",
     "SPEED CONTROL": "РЕГ. ОБОР.", "HIRE CONTRACTOR": "ПОДРЯДЧИК", "DETACH": "ОТЦЕП", "CRD HYDRAULICS": "ГИДРОПРИВОД", "POWER OP": "НА МОЩН.",
@@ -20,7 +20,7 @@
     "CONTROL RODS": "СТЕРЖНИ СУЗ", "CONTROL ROD": "СТЕРЖЕНЬ СУЗ", "CORE DMG": "ПОВР. АЗ",
     "COLD SHUTDOWN": "ХОЛОДН. ОСТАНОВ", "COLD SD": "ХОЛ. ОСТАНОВ", "COLD STOP": "ХОЛ. ОСТАНОВ", "HOT STBY": "ГОР. РЕЗЕРВ", "HOT STANDBY": "ГОР. РЕЗЕРВ",
     "HOT ZERO": "МКУ", "AT RATED POWER": "НОМИН. МОЩНОСТЬ",
-    "BUZZER STOP": "СНЯТЬ ЗВУК", "LAMP TEST": "ПРОВ. ЛАМП", 
+    "BUZZER STOP": "СНЯТЬ ЗВУК", "LAMP TEST": "ТЕСТ ЛАМП", "RE-SYNC": "ВКЛ. СЕТЬ", "AIR ADM OFF": "ВОЗД. ОТКЛ", "CLEAR": "СТЕР.", "LIGHT": "ЗАЖ.", "BPV OPEN": "БРУ ОТКР", "WARM OFF": "ПРОГР ОТКЛ", "SYNC": "ВКЛ. СЕТЬ", "TB START": "ТУРБ ПУСК", 
     "INITIAL CONDITION": "НАЧ. СОСТОЯНИЕ", "INITIAL COND": "НАЧ. СОСТ.", "INIT COND": "НАЧ. СОСТ.", "INITIAL STATE": "НАЧ. СОСТ.",
     "SIM RATE": "СКОРОСТЬ", "SIM SPEED": "СКОРОСТЬ", "LANGUAGE": "ЯЗЫК", "MENU": "МЕНЮ", "MANUAL": "РУЧН.",
     "CIRC WATER": "ЦИРК. ВОДА", "CIRC FLOW": "РАСХОД КМПЦ", "FEED PUMPS": "ПЭН", "FEED PUMP": "ПЭН", "CONDENSATE PUMPS": "КОНД. НАСОСЫ", "CONDENSATE PUMP": "КОНД. НАСОС",
@@ -30,18 +30,18 @@
     "SHUTDOWN COOLING": "РАСХОЛАЖИВАНИЕ", "WON'T": "НЕ", "IN MACHINE": "В РЗМ",
     "VACUUM BREAKER": "СРЫВ ВАКУУМА", "HOT LEG": "ГОР. НИТКА", "COLD LEG": "ХОЛ. НИТКА", "EMERGENCY SYSTEMS": "АВАРИЙН. СИСТЕМЫ",
     "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
-    "RUN": "РАБ.", "START": "ПУСК", "STOP": "СТОП", "OPEN": "ОТКР", "CLOSE": "ЗАКР", "AUTO": "АВТ", "MAN": "РУЧ", "ON": "ВКЛ", "OFF": "ОТКЛ", "RESET": "СБРОС",
+    "RUN": "РАБ.", "START": "ПУСК", "STOP": "СТОП", "OPEN": "ОТКР", "CLOSE": "ЗАКР", "AUTO": "АВТ", "MAN": "РУЧ", "ON": "ВКЛ", "OFF": "ОТКЛ", "RESET": "СБР.", "ALL": "ВСЕ",
     "STANDBY": "РЕЗЕРВ", "HI-HI": "ВВ", "LO-LO": "НН", "THERMAL PWR": "ТЕПЛ. МОЩН.", "LOW PWR": "НИЗК. МОЩН.", "1-ELEMENT": "1-ИМП.", "3-ELEMENT": "3-ИМП.", "1-ELEM": "1-ИМП.", "3-ELEM": "3-ИМП.", "STEAM-WATER": "ПАРОВОД.", "LOAD SET": "ЗАДАН. НАГР.",
     "ACK": "КВИТ", "ALARM ACK": "КВИТ", "AIR ALL OFF": "ВОЗД. ВСЕ", "AIR AUTO": "ВОЗД. АВТ", "ALL GROUPS": "ВСЕ", "ALL RODS": "ВСЕ", "BORATION": "БОРИР.", "DILUTION": "РАЗБАВ.",
     "CHART FEED": "ПРОТЯЖКА", "CLEAR TREND": "СБР. ТРЕНД", "CLOSED": "ЗАКР.", "OPENED": "ОТКР.", "CMD": "ЗАД", "CMD STEP": "ЗАД. ШАГ",
     "CONDENSATE / FEED": "КОНД. / ПИТ.", "FEED / CONDENSATE": "ПИТАНИЕ / КОНД.", "TURBINE / CONDENSER": "ТУРБИНА / КОНД.", "CORE / FUEL": "АЗ / ТВС", "RECORDS / MAINT": "ЖУРНАЛ / ТО",
     "PIPING": "ТРУБЫ", "SAVE / LOAD": "СОХР./ЗАГР.", "CONNECT": "СТЫК.", "EXTRACT": "ИЗВЛ.", "DIAGRAM": "СХЕМА", "SYSTEM DIAGRAM": "СХЕМА",
-    "FAST": "БЫСТ", "SLOW": "МЕДЛ", "MED": "СРЕД", "STD": "СТД", "FEED VLV AUTO": "РПК АВТ", "FIX MYSELF": "СВОИМИ", "FLOW CTRL AUTO": "РЕГ. РАСХ. АВТ",
+    "FAST": "БЫСТ", "SLOW": "МЕДЛ", "MED": "СРЕД", "STD": "СТД", "FEED VLV AUTO": "РПК АВТ", "FIX MYSELF": "СВОИМИ", "FLOW CTRL AUTO": "РЕГ. РАСХ. АВТ", "FLOW CTRL": "РЕГ. РАСХ.",
     "GROUP A": "ГР. A", "GROUP B": "ГР. B", "GROUP C": "ГР. C", "GROUP D": "ГР. D", "HP IN": "ЦВД", "LP IN": "ЦНД", "RATED": "НОМ.", "IGNITION": "ЗАЖИГ.",
-    "LOAD REJ": "СБР. НАГР", "OUT": "ВЫХ", "IN": "ВВОД", "TURB GEN": "ТУРБОГЕНЕРАТОР", "GR D": "ГР. D", "GR A": "ГР. A", "GR B": "ГР. B", "FW AUTO": "РПК АВТ", "PURGE START": "ПРОДУВКА", "RESYNC": "СИНХР.", "ROLL": "РАЗГОН", "STM BYPASS OPEN": "БРУ ОТКР", "TEST": "ТЕСТ",
+    "LOAD REJ": "СБР. НАГР", "OUT": "ВЫХ", "IN": "ВВОД", "TURB GEN": "ТУРБОГЕНЕРАТОР", "GR D": "ГР. D", "GR A": "ГР. A", "GR B": "ГР. B", "FW AUTO": "РПК АВТ", "PURGE START": "ПУСК ПРОД.", "RESYNC": "СИНХР.", "ROLL": "РАЗГОН", "STM BYPASS OPEN": "БРУ ОТКР", "TEST": "ТЕСТ",
     "WARMING OFF": "ПРОГР. ОТКЛ", "SETTINGS": "НАСТР.",
     "TURBINE GENERATOR": "ТУРБОГЕНЕРАТОР", "POWER SET": "N ЗАД.", "CORE DAMAGE": "ПОВР. АЗ",
-    "LOAD SET": "НАГР.", "FEED FLOW": "РАСХОД ПВ", "STEAM FLOW": "РАСХОД ПАРА", "RECORDER": "ЗАПИСЬ", "GT OUTPUT": "МОЩН. ГТ", "ST OUTPUT": "МОЩН. ПТ", "OUTPUT": "МОЩН.", "FROM FEED": "ОТ ПВ", "CONDENSATE STORAGE": "ЗАПАС КОНДЕНСАТА", "LEVEL VALVE": "КЛАПАН УР.", "SDC HX": "ТО РАСХОЛ.", "UNITS RUNNING": "В РАБОТЕ", "REACTOR COOLANT PUMPS": "ГЦН", "SHUTDOWN GROUP": "ГР. ОСТАНОВА", "PANEL LIGHT": "ОСВЕЩЕНИЕ", "FUEL TEMP HI": "Т ТОПЛ. ВЫС.", "LETDOWN VLV": "КЛ. ПРОДУВКИ", "COLD SD": "ХОЛ. ОСТ."
+    "LOAD SET": "НАГР.", "FEED FLOW": "РАСХОД ПВ", "STEAM FLOW": "РАСХОД ПАРА", "RECORDER": "ЗАПИСЬ", "GT OUTPUT": "МОЩН. ГТ", "ST OUTPUT": "МОЩН. ПТ", "OUTPUT": "МОЩН.", "FROM FEED": "ОТ ПВ", "CONDENSATE STORAGE": "ЗАПАС КОНДЕНСАТА", "LEVEL VALVE": "КЛАПАН УР.", "SDC HX": "ТО РАСХОЛ.", "UNITS RUNNING": "В РАБОТЕ", "REACTOR COOLANT PUMPS": "ГЦН", "SHUTDOWN GROUP": "ГР. ОСТАНОВА", "PANEL LIGHT": "СВЕТ ЩИТА", "FUEL TEMP HI": "Т ТОПЛ. ВЫС.", "LETDOWN VLV": "КЛ. ПРОДУВКИ", "COLD SD": "ХОЛ. ОСТ."
   };
   // 1 語だけの札にだけ使う短い言い方(長い言い回しの中では使わない)
   var EX = { "FEED": "ПИТ.", "DEMAND": "НАГР." };

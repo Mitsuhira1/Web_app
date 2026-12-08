@@ -123,6 +123,15 @@
   /* 警報窓 */
   #annunSect{height:164px;display:flex;flex-direction:column}
   #annunGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex:1}
+  /* 案B(正方形の押ボタン)の並び。2026-12-08 */
+  .almwrap{display:flex;align-items:flex-start;gap:8px;flex-direction:row-reverse}.almwrap>#annunGrid{flex:1;min-width:0}
+  .almkeys{display:flex;flex-direction:column;gap:6px}
+  .gtops{display:flex;align-items:flex-start;gap:8px;padding:4px 0 0;flex:1 1 auto;min-height:0}
+  .secthead>.win{width:104px;flex:none;text-align:right;font-size:13.5px;padding:2px 7px}
+  .gtops .cl{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+  .gtops .cl>.tag{width:auto !important;min-width:0 !important;max-width:none;padding:0 8px}
+  .gtops .cb{display:flex;gap:4px;align-items:center}
+  #tripBox .tsp{flex:1}
   .atile{background:#7c7f76;border:1px solid #4c4f47;border-radius:2px;display:flex;align-items:center;justify-content:center;
     text-align:center;font-size:12px;font-weight:700;color:#3a3d35;line-height:1.3;padding:2px;
     box-shadow:inset 0 1px 3px rgba(0,0,0,.3);transition:background .2s,color .2s}
@@ -184,6 +193,7 @@
 .dval{font-family:Consolas,"Courier New",monospace}
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
+<link rel="stylesheet" href="../css/ctlsw.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
@@ -331,11 +341,10 @@
     <!-- 中央列 -->
     <div class="col">
       <div class="sect" id="annunSect">
-        <div class="secthead"><span class="tag">警報</span><span class="tag y">62-01</span>
-          <span style="margin-left:auto;display:flex;gap:5px">
-            <button class="pbtn cream" id="btnAlmAck" style="padding:3px 12px;font-size:11.5px">確認</button>
-            <button class="pbtn black" id="btnAlmTest" style="padding:3px 12px;font-size:11.5px">試験</button>
-          </span></div>
+        <div class="secthead"><span class="tag">警報</span><span class="tag y">62-01</span></div>
+        <div class="almwrap"><div class="almkeys">
+            <button class="pbtn cream" id="btnAlmAck">確認</button>
+            <button class="pbtn black" id="btnAlmTest">試験</button></div>
         <div id="annunGrid">
           <div class="atile" id="alEgtHi">排ガス温度 高</div>
           <div class="atile" id="alEgtHihi">排ガス温度 高高</div>
@@ -349,7 +358,7 @@
           <div class="atile na" id="alOilLo">潤滑油圧 低</div>
           <div class="atile na" id="alFuelLo">燃料ガス圧 低</div>
           <div class="atile" id="alStTrip">ST トリップ</div>
-        </div>
+        </div></div>
       </div>
 
       <div class="sect" id="stripSect">
@@ -375,22 +384,22 @@
         <div class="brow"><span class="tag">GT</span>
           <button class="pbtn green" id="btnStart"><span class="lamp" id="lampStart"></span>起動</button>
           <button class="pbtn red" id="btnStop">停止</button></div>
-        <div class="brow"><span class="tag">指令変更</span>
+        <!-- 指令変更の切替スイッチと、燃料の調節計(自動 = 負荷制御 AUTO)・負荷設定の設定器(js/mastation.js) -->
+        <div class="gtops">
+          <div class="cl"><span class="tag">指令変更</span><div class="cb">
           <button class="pbtn black" id="btnDem420" data-dem="420">420 MW</button>
           <button class="pbtn black" id="btnDem588" data-dem="588">588 MW</button>
-          <button class="pbtn black sel" id="btnDem840" data-dem="840">840 MW</button></div>
-        <!-- 燃料の調節計(自動 = 負荷制御 AUTO)と負荷設定の設定器(js/mastation.js) -->
-        <div class="ma-bank" style="margin-top:6px;justify-content:space-evenly;flex:1 1 auto;min-height:0"><div class="ma" data-ma="fuel"></div><div class="ma" data-ma="load"></div></div>
+          <button class="pbtn black sel" id="btnDem840" data-dem="840">840 MW</button></div></div>
+        <div class="ma-bank" style="justify-content:space-evenly;flex:1 1 auto;min-height:0"><div class="ma" data-ma="fuel"></div><div class="ma" data-ma="load"></div></div></div>
       </div>
 
       <div class="sect">
-        <div class="secthead"><span class="tag">HRSG操作</span><span class="tag y">63-02</span></div>
+        <div class="secthead"><span class="tag">HRSG操作</span><span class="tag y">63-02</span>
+          <span class="tag" style="margin-left:auto">HP水位</span><span class="win num na" id="wLvl">--- <small>mm</small></span></div>
         <div class="brow"><span class="tag">給水制御</span>
           <button class="pbtn cream unimpl" id="btnFwAuto" disabled>AUTO</button>
           <button class="pbtn black unimpl" id="btnFwMan" disabled>MAN</button>
           <span class="win num na" id="wFw">--- <small>%</small></span></div>
-        <div class="brow"><span class="tag">HP水位</span>
-          <span class="win num na" id="wLvl">--- <small>mm</small></span></div>
         <div class="brow"><span class="tag">蒸気バイパス弁</span>
           <button class="pbtn green unimpl" id="btnBypOpen" disabled><span class="lamp" id="lampByp"></span>開</button>
           <button class="pbtn red unimpl" id="btnBypClose" disabled>閉</button>
@@ -418,14 +427,12 @@
           <span class="perm" style="margin-left:auto;flex:none;padding:3px 9px"><span class="lamp" id="lampTrip"></span>TRIP</span></div>
         <div id="tripBox">
           <button id="tripBtn">TRIP</button>
-          <div style="display:flex;flex-direction:column;gap:6px;flex:1">
-            <button class="pbtn cream" id="btnReset" disabled>復帰</button>
-            <button class="pbtn black" id="btnBuzzer">ブザー止</button>
-          </div>
-        </div>
-        <div class="brow" style="margin-top:8px"><span class="tag">盤</span>
+          <button class="pbtn cream" id="btnReset" disabled>復帰</button>
+          <button class="pbtn black" id="btnBuzzer">ブザー止</button>
+          <span class="tsp"></span>
           <button class="pbtn black" id="btnRec">記録計 送り</button>
-          <button class="pbtn black" id="btnLight">盤照明 切替</button></div>
+          <button class="pbtn black" id="btnLight">盤照明 切替</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1337,6 +1344,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
 <script src="../js/multiplayer.js"></script>
+<script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

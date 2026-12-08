@@ -149,6 +149,7 @@ html[lang=en] .dlab{font-size:10px}
 .kpi .k .kv{line-height:1;font-size:12px}
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
+<link rel="stylesheet" href="../css/ctlsw.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
@@ -264,7 +265,7 @@ html[lang=en] .dlab{font-size:10px}
       <div class="ptitle"><span class="nm">起動</span><span class="tagplate">01-01</span></div>
       <div class="stwin" id="phases"></div>
       <div class="ops" style="margin-top:5px">
-        <div class="row"><span class="lb2"></span><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn na" id="bBypass" disabled>バイパス 開</button></div>
+        <div class="row"><span class="lb2"></span><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn na" id="bBypass" disabled>BPV 開</button></div>
       </div>
     </div>
     <div class="panel">
@@ -286,15 +287,13 @@ html[lang=en] .dlab{font-size:10px}
     <div class="panel">
       <div class="ptitle"><span class="nm">タービン</span><span class="tagplate">41-01</span><span class="dwin num opw" id="tbVal" style="margin-left:auto">3,000<small>rpm</small></span></div>
       <div class="ops">
-        <div class="row"><span class="lb2"></span><button class="btn na" id="bMsv" disabled>主止め弁 開</button><button class="btn" id="bRoll">タービン 起動</button><button class="btn na" id="bSoak" disabled>暖機 解除</button></div>
-        <div class="row"><span class="lb2"></span><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
+        <div class="row"><span class="lb2"></span><button class="btn na" id="bMsv" disabled>MSV 開</button><button class="btn" id="bRoll">TB 起動</button><button class="btn na" id="bSoak" disabled>暖機 解除</button><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
         <div class="row"><span class="lb2">変化率<br>MW/min</span><button class="btn rbtn na" data-r="3" disabled>3</button><button class="btn rbtn na" data-r="5" disabled>5</button><button class="btn rbtn na" data-r="10" disabled>10</button></div>
       </div>
     </div>
     <div class="panel">
       <div class="ops">
-        <div class="row"><span class="lb2"></span><button class="btn" id="tripbtn">MFT トリップ</button><button class="btn" id="bReset" disabled>復帰</button></div>
-        <div class="row"><span class="lb2"></span><button class="btn" id="bAck">警報 確認</button><button class="btn" id="bBuzz">ブザー止</button><button class="btn" id="bLamp">ランプ試験</button></div>
+        <div class="row"><span class="lb2"></span><button class="btn" id="tripbtn">MFT トリップ</button><button class="btn" id="bReset" disabled>復帰</button><button class="btn" id="bAck">警報 確認</button><button class="btn" id="bBuzz">ブザー止</button><button class="btn" id="bLamp">ランプ 試験</button></div>
       </div>
     </div>
   </div>
@@ -700,22 +699,22 @@ const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWE
 "過熱器管温 高":"SH TUBE TEMP HI","タービン振動 高":"TB VIBRATION HI","復水器真空 低":"COND VACUUM LO","排ガスO2 高":"FLUE GAS O2 HI",
 "指示":"INDICATION","ドラム圧力":"DRUM PRESS","ドラム水位":"DRUM LEVEL","主蒸気圧力":"MAIN STM PRESS","主蒸気温度":"MAIN STM TEMP",
 "再熱蒸気温度":"REHEAT STM TEMP","蒸気流量":"STEAM FLOW","給水流量":"FEED FLOW","排ガス O2":"FLUE GAS O2",
-"バーナ":"BURNERS","点火":"IGNITION","記録計":"RECORDER","ドラム水位 指示 mm":"DRUM LVL IND mm","ドラム水位 保有 mm":"DRUM LVL ACT mm","ドラム圧力 MPa×10":"DRUM PRESS MPa×10",
+"バーナ":"BURNERS","点火":"LIGHT","記録計":"RECORDER","ドラム水位 指示 mm":"DRUM LVL IND mm","ドラム水位 保有 mm":"DRUM LVL ACT mm","ドラム圧力 MPa×10":"DRUM PRESS MPa×10",
 "金属温度":"METAL TEMP","過熱器管壁温":"SH TUBE TEMP","再熱器管壁温":"RH TUBE TEMP","第1段金属温":"1ST STAGE METAL",
 "ドラム上下温度差":"DRUM ΔT U/L","内外温度差":"ΔT IN/OUT",
 "評価":"PERFORMANCE","主蒸気温度逸脱":"STM TEMP DEV","ドラム水位逸脱":"DRUM LVL DEV","燃料流量":"FUEL FLOW",
 "負荷変化率 実効":"EFFECTIVE RAMP","タービン熱応力":"TB THERMAL STRESS",
-"起動":"STARTUP","起動可":"READY TO START","起動中":"STARTING","負荷運転":"ON LOAD","並列可":"READY TO SYNC","並列":"SYNCHRONIZE",
-"暖機":"WARMING","暖機 解除":"WARMING OFF","昇温昇圧":"HEAT-UP/PRESS","パージ":"PURGE","パージ 開始":"PURGE START",
-"主止め弁 開":"MSV OPEN","バイパス 開":"BYPASS OPEN","停止":"STOP","復帰":"RESET",
+"起動":"STARTUP","起動可":"READY TO START","起動中":"STARTING","負荷運転":"ON LOAD","並列可":"READY TO SYNC","並列":"SYNC",
+"暖機":"WARMING","暖機 解除":"WARM OFF","昇温昇圧":"HEAT-UP/PRESS","パージ":"PURGE","パージ 開始":"PURGE START",
+"主止め弁 開":"MSV OPEN","MSV 開":"MSV OPEN","バイパス 開":"BYPASS OPEN","BPV 開":"BPV OPEN","停止":"STOP","復帰":"RESET",
 "燃焼":"COMBUSTION","押込送風機":"FD FAN","誘引通風機":"ID FAN","燃料":"FUEL","空気":"AIR",
 "ボイラマスタ AUTO":"BOILER MASTER AUTO","空気 AUTO":"AIR AUTO","O2トリム":"O2 TRIM",
 "BFP-A 起動":"BFP-A START","BFP-B 起動":"BFP-B START","FDF-A 起動":"FDF-A START","FDF-B 起動":"FDF-B START","IDF-A 起動":"IDF-A START","IDF-B 起動":"IDF-B START",
-"給水":"FEEDWATER","給水ポンプ":"FEED PUMPS","給水制御":"FEED CONTROL","3要素":"3-ELEMENT","1要素":"1-ELEMENT","手動":"MAN","自動":"AUTO","開":"OPEN","閉":"CLOSE",
+"給水":"FEEDWATER","給水ポンプ":"FEED PUMPS","給水制御":"FEED CONTROL","3要素":"3-ELEM","1要素":"1-ELEM","手動":"MAN","自動":"AUTO","開":"OPEN","閉":"CLOSE",
 "3要素 AUTO":"3-ELEMENT AUTO","1要素 AUTO":"1-ELEMENT AUTO","給水調節弁":"FEED CTRL VLV","給水加熱器":"FEED HEATERS",
 "高圧 入":"HP IN","高圧 切":"HP OUT","低圧 入":"LP IN","低圧 切":"LP OUT","高圧":"HP","低圧":"LP",
-"タービン":"TURBINE","タービン 起動":"TB START","負荷設定":"LOAD SET","変化率":"RAMP","ガバナ AUTO":"GOV AUTO",
-"倍率":"RATE","MFT トリップ":"MFT TRIP","警報 確認":"ALARM ACK","ブザー止":"BUZZER STOP","ランプ試験":"LAMP TEST",
+"タービン":"TURBINE","タービン 起動":"TB START","TB 起動":"TB START","負荷設定":"LOAD SET","変化率":"RAMP","ガバナ AUTO":"GOV AUTO",
+"倍率":"RATE","MFT トリップ":"MFT TRIP","警報 確認":"ALARM ACK","ブザー止":"MUTE","ランプ試験":"LAMP TEST","ランプ 試験":"LAMP TEST",
 "脱気器 DA-1":"DEAERATOR DA-1","給水ポンプ BFP":"FEED PUMP BFP","節炭器":"ECONOMIZER","蒸気ドラム":"STEAM DRUM",
 "火炉・水壁":"FURNACE / WATERWALL","過熱器 SH":"SUPERHEATER SH","再熱器 RH":"REHEATER RH","高圧タービン":"HP TURBINE",
 "中低圧タービン":"IP/LP TURBINE","発電機 G":"GEN G","低温再熱":"COLD REHEAT","空気 FDF":"AIR FDF","復水器":"CONDENSER","低圧加熱器":"LP HEATER","加熱器":"HEATER"};
@@ -1164,6 +1163,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
 <script src="../js/multiplayer.js"></script>
+<script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

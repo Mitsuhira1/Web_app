@@ -10,7 +10,7 @@
 (function(){
 "use strict";
 var ROOT=".pps-scope";   // 各号機のページで盤の所に付ける
-function ja(t){t=(t||"").replace(/\s+/g," ").trim();try{if(typeof I18N_REV!=="undefined"&&I18N_REV[t])return I18N_REV[t]}catch(e){}return t}
+function ja(t){t=(t||"").replace(/\s+/g," ").trim();try{if(window.PPS_RU_REV&&PPS_RU_REV[t])t=PPS_RU_REV[t];if(typeof I18N_REV!=="undefined"&&I18N_REV[t])return I18N_REV[t]}catch(e){}return t}   // ロシア語の時は英語を経て日本語に
 function lensOf(t){
   if(/カバー|COVER/i.test(t))return "am";
   if(/確認$|ACK$/i.test(t))return "ye";
@@ -18,6 +18,10 @@ function lensOf(t){
   if(/起動$|^START(UP)?$/i.test(t))return "gn";
   return "";
 }
+// ボタンの元の日本語の字(置き換える前の字が i18n.js の _orig に残っていればそれを使う。ロシア語の訳は英語より重なりが多いので)
+function jaOf(b){var o="",w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),any=false;
+  while(w.nextNode()){var n=w.currentNode;try{if(typeof _orig!=="undefined"&&_orig.has(n)){o+=_orig.get(n);any=true;continue}}catch(e){}o+=n.nodeValue}
+  return any?o.replace(/\s+/g," ").trim():ja(b.textContent)}
 var LIT=/(^|\s)(on|g|grn|green|r|red|w|wh|wht|white|y|yel|a|am|amb)(\s|$)/;
 function rows(root){
   root.querySelectorAll(".lamp[id]").forEach(function(lp){
@@ -28,7 +32,7 @@ function rows(root){
     else bs=[].filter.call(row.children,isB);
     if(bs.length!==2||(box===row&&lp.nextElementSibling!==bs[0]))return;
     lp._pps=1; row.classList.add("pps-row",box===row?"pps-flat":"pps-nest"); if(box!==row)box.classList.add("pps-box");
-    var pump=/起動$|^START(UP)?$/i.test(ja(bs[0].textContent)), st=null;
+    var pump=/起動$|^START(UP)?$/i.test(jaOf(bs[0])), st=null;
     if(pump){st=document.createElement("span");st.className="stat";st.dataset.lens="am";st.textContent="運転";lp.after(st);row.classList.add("pps-pump");}
     function sync(){
       var c=lp.className, lit=LIT.test(c), bl=/(^|\s)blink(\s|$)/.test(c), dn=/(^|\s)dn(\s|$)/.test(c);
@@ -46,7 +50,7 @@ function rows(root){
 function pairs(root){
   root.querySelectorAll("button>.lamp[id]").forEach(function(lp){
     if(lp._ppp)return; var b0=lp.parentElement, b1=b0.nextElementSibling;
-    if(!b1||b1.tagName!=="BUTTON"||b1.querySelector(".lamp")||!/停止$|^閉$|^切$|^OUT$/.test(ja(b1.textContent)))return;   // 相手が止める側のボタンの時だけ
+    if(!b1||b1.tagName!=="BUTTON"||b1.querySelector(".lamp")||!/停止$|^閉$|^切$|^OUT$/.test(jaOf(b1)))return;   // 相手が止める側のボタンの時だけ
     lp._ppp=1;
     function sync(){var c=lp.className, lit=LIT.test(c), dn=/(^|\s)dn(\s|$)/.test(c), on=lit&&!dn;
       if(b0.classList.contains("on")!==on)b0.classList.toggle("on",on);
@@ -59,7 +63,7 @@ function pairs(root){
   });
 }
 function lens(root){
-  root.querySelectorAll("button:not([data-lens])").forEach(function(b){var l=lensOf(ja(b.textContent));b.dataset.lens=l||"wh"});
+  root.querySelectorAll("button:not([data-lens])").forEach(function(b){var l=lensOf(jaOf(b));b.dataset.lens=l||"wh"});
 }
 function lows(root){ // 下限側の帯(目盛りの最小から始まる帯)は 1号機と同じ斜線にする
   root.querySelectorAll(".rz,.rzone,.redz,.rzl").forEach(function(z){

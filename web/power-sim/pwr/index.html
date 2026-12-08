@@ -98,6 +98,14 @@ button.wide{width:100%}
 .dialtag{display:inline-block;background:#e8c832;color:#222;font-size:10px;font-weight:700;padding:1px 6px;margin-top:2px}
 /* ops */
 .opsec{margin-bottom:3px}
+/* 案B(正方形の押ボタン)の並び。2026-12-08 */
+.rodrow{gap:4px}
+.almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#alarms{flex:1;min-width:0}
+.almkeys{display:flex;flex-direction:column;gap:6px}
+.tgcells{justify-content:space-between}
+.safe3{display:grid;grid-template-columns:repeat(3,max-content);justify-content:space-between;gap:0 10px}
+.safe3 .oprow{grid-template-columns:auto 40px 40px 40px;gap:4px;margin:0}
+html[lang] .safe3 .oprow{grid-template-columns:auto 40px 40px 40px}
 .opgrid{display:grid;gap:3px}
 .oprow{display:grid;grid-template-columns:64px 14px 1fr 1fr;gap:3px;align-items:center;margin-bottom:2px}
 .oprow .nm{font-size:11px;font-weight:700;color:#f0eee2;white-space:nowrap}
@@ -127,6 +135,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospace}
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
+<link rel="stylesheet" href="../css/ctlsw.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
@@ -226,10 +235,8 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  <!-- CENTER -->
  <div>
   <div class="panel" style="margin-bottom:6px">
-   <div class="phead"><span class="t">警報</span><span class="tagno">12-01</span>
-    <span style="margin-left:auto"></span>
-    <button id="almAck">確認</button><button id="almTest">試験</button></div>
-   <div id="alarms"></div>
+   <div class="phead"><span class="t">警報</span><span class="tagno">12-01</span></div>
+   <div class="almwrap"><div id="alarms"></div><div class="almkeys"><button id="almAck">確認</button><button id="almTest">試験</button></div></div>
   </div>
   <div class="panel" style="margin-bottom:6px">
    <div class="phead"><span class="t">指示</span><span class="tagno">21-01</span></div>
@@ -253,34 +260,32 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">制御棒</span><span class="tagno">34-01</span></div>
-   <div class="row" style="margin-bottom:3px">
-    <button id="rodAuto" style="flex:1" disabled>自動</button>
-    <button id="rodMan" class="on" style="flex:1">手動</button>
-    <button id="rodGrpD" style="flex:1" disabled>D群</button>
-    <button id="rodGrpAll" style="flex:1" disabled>全群</button>
-   </div>
-   <div class="row">
-    <button id="rodOut" style="flex:1">引抜</button>
-    <button id="rodIn" style="flex:1">挿入</button>
+   <div class="row rodrow">
+    <button id="rodAuto" disabled>自動</button>
+    <button id="rodMan" class="on">手動</button>
+    <button id="rodGrpD" disabled>D群</button>
+    <button id="rodGrpAll" disabled>全群</button>
+    <button id="rodOut">引抜</button>
+    <button id="rodIn">挿入</button>
     <div class="dwin num" style="flex:1" id="wSteps">103<small>step</small></div>
    </div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">化学体積制御 CVCS</span><span class="tagno">35-01</span></div>
-   <div class="row" style="margin-bottom:3px">
-    <button id="cvBor" style="flex:1">濃縮</button>
-    <button id="cvDil" style="flex:1">希釈</button>
-    <button id="cvOff" class="on" style="flex:1">停止</button>
-   </div>
-   <div class="oprow"><span class="nm">充填ポンプ</span><span class="lamp" id="chgLamp"></span>
+   <div class="pps-cells">
+    <div class="row"><button id="cvBor">濃縮</button><button id="cvDil">希釈</button><button id="cvOff" class="on">停止</button></div>
+   <div class="oprow w3"><span class="nm">充填ポンプ</span><span class="lamp" id="chgLamp"></span>
     <button id="chgOn" class="grn" disabled>起動</button><button id="chgOff" disabled>停止</button></div>
    <div class="oprow"><span class="nm">抽出弁</span><span class="lamp" id="ltdLamp"></span>
     <button id="ltdOpen" disabled>開</button><button id="ltdClose" class="drk" disabled>閉</button></div>
-   <div class="phead" style="margin-top:5px"><span class="t">加圧器</span><span class="tagno">36-01</span></div>
+   </div>
+   <div class="phead" style="margin-top:4px"><span class="t">加圧器</span><span class="tagno">36-01</span></div>
+   <div class="pps-cells">
    <div class="oprow"><span class="nm">ヒータ</span><span class="lamp" id="htrLamp"></span>
     <button id="htrOn" class="grn" disabled>入</button><button id="htrOff" disabled>切</button></div>
    <div class="oprow"><span class="nm">スプレイ弁</span><span class="lamp" id="sprLamp"></span>
     <button id="sprOpen" disabled>開</button><button id="sprClose" class="drk" disabled>閉</button></div>
+   </div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水</span><span class="tagno">37-01</span>
@@ -290,13 +295,11 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span>
     <span style="margin-left:auto" class="lbl num" id="wRpm" data-cells="4">0 rpm</span></div>
-   <div class="oppair">
+   <div class="pps-cells tgcells">
    <div class="oprow"><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
     <button id="tgOn" class="grn" disabled>起動</button><button id="tgOff">停止</button></div>
    <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span>
     <button id="cbOn" class="grn" disabled>入</button><button id="cbOff" disabled>切</button></div>
-   </div>
-   <div class="oppair">
    <div class="oprow"><span class="nm">主蒸気弁</span><span class="lamp" id="msvLamp"></span>
     <button id="msvOpen" disabled>開</button><button id="msvClose" class="drk" disabled>閉</button></div>
    <div class="oprow"><span class="nm">バイパス弁</span><span class="lamp" id="bpvLamp"></span>
@@ -311,19 +314,19 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
   <div class="azguard" id="tripGuard"><div class="azwell"><button id="tripBtn" disabled>トリップ</button></div><div class="azcover" id="tripCover" role="button" tabindex="0" aria-label="トリップ カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
   <button id="tripReset" disabled>復帰</button>
  </div>
- <div class="panel" style="flex:1.24;min-width:0">
+ <div class="panel" style="flex:1.8;min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
-   <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn" disabled>起動</button><button id="rhrOff" disabled>停止</button></div>
-   <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn" disabled>起動</button><button id="siOff" disabled>停止</button></div>
-   <div class="oprow" style="grid-template-columns:64px 12px 1fr 1fr"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn" disabled>起動</button><button id="cvsOff" disabled>停止</button></div>
+  <div class="safe3">
+   <div class="oprow"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn" disabled>起動</button><button id="rhrOff" disabled>停止</button></div>
+   <div class="oprow"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn" disabled>起動</button><button id="siOff" disabled>停止</button></div>
+   <div class="oprow"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn" disabled>起動</button><button id="cvsOff" disabled>停止</button></div>
   </div>
  </div>
- <div class="panel" style="flex:1.00;min-width:0">
+ <div class="panel" style="flex:none">
   <div class="phead"><span class="t">操作キー</span><span class="tagno">01-11</span></div>
   <div class="row">
-   <button id="buzOff" style="flex:1">ブザー止</button>
-   <button id="lampBtn" style="flex:1">盤照明 切替</button>
+   <button id="buzOff">ブザー止</button>
+   <button id="lampBtn">盤照明 切替</button>
   </div>
  </div>
 </div>
@@ -528,9 +531,9 @@ function opRow2(parent,nm,lampId,onId,offId,disabled){
  const dis=disabled?" disabled":"";
  c.innerHTML=`<span style="font-size:10px;font-weight:700;color:#f0eee2;white-space:nowrap">${nm}</span><span class="lamp" id="${lampId}"></span><button id="${onId}" class="grn"${dis}>起動</button><button id="${offId}"${dis}>停止</button>`;
  parent.appendChild(c);}
-$("rcpOps").style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:3px";
+$("rcpOps").className="pps-cells c4";
 for(let i=0;i<4;i++)opRow2($("rcpOps"),"RCP-"+(i+1),"rcpLamp"+i,"rcpOn"+i,"rcpOff"+i,false);
-$("fwOps").style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:3px";
+$("fwOps").className="pps-cells c4";
 [["MFP-A",0],["MFP-B",1],["AFW-A",2],["AFW-B",3]].forEach(a=>opRow2($("fwOps"),a[0],"fwLamp"+a[1],"fwOn"+a[1],"fwOff"+a[1],true));
 
 /* ---------- diagram SG / RCP ---------- */
@@ -1327,6 +1330,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
 <script src="../js/multiplayer.js"></script>
+<script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

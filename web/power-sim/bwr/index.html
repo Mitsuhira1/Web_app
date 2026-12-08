@@ -154,21 +154,29 @@
 .eqrow .win{width:90px}
   .secthead .hwin2{width:62px;padding:1px 5px;font-size:13px}
   /* 制御棒のボタンは 6 つとも同じ大きさ(88px の段。2026-12-08 ユーザーの指示「制御棒系のボタンの大きさも全て揃えて」) */
-  #rodSect .btnrow{justify-content:flex-start !important}
-  #rodSect .btnrow>button{flex:none !important;width:88px;min-width:88px !important;max-width:88px}
+  #rodSect .btnrow{justify-content:flex-start !important;align-items:center;gap:4px;margin-bottom:4px !important}
+  /* 案B(正方形の押ボタン)の並び。2026-12-08 */
+  .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#annunGrid{flex:1;min-width:0}
+  .almkeys{display:flex;flex-direction:column;gap:4px}
+  .flowrow{margin-top:3px;align-items:center;gap:4px !important}
+  #recircRows .eqrow{padding:1px 0}
+  #feedRows{justify-content:space-around}
+  #crdRows{margin-left:auto;flex:none}
+  body.ppstd .pps-cells>.eqrow{padding:0;border-bottom:0}
   /* 名札+窓(.cw): 窓は欄ごとに決まった幅で右に寄せ、名札が残りを埋める(窓の左右の端が上下でそろう。2026-12-08 ユーザーの指示「7 セグの位置は揃えて」) */
   .cw>.tag:first-child{flex:1 1 0;min-width:0 !important;overflow:hidden;text-overflow:clip}
   .cw>.win{flex:none !important;width:104px;box-sizing:border-box}
   #coreSect .cw>.win{width:72px}
   .eqrow>.win{margin-left:auto}
-  body.ppstd .eqrow.pps-nest:not(.pps-pump)>.pps-box{margin-left:51px}
-  body.ppstd #recircRows .eqrow:not(.pps-row)>.grow{flex:none;display:flex;gap:4px;margin-left:51px}
+  body.ppstd .eqrow.pps-nest:not(.pps-pump)>.pps-box{margin-left:45px}
+  body.ppstd #recircRows .eqrow:not(.pps-row)>.grow{flex:none;display:flex;gap:4px;margin-left:45px}
   body.ppstd #recircRows .eqrow:not(.pps-row)>.grow>button{flex:none !important;width:44px;min-width:0 !important;padding-left:0 !important;padding-right:0 !important}   /* 運転の窓(44)+右の 2+行の間 5: ポンプの行とボタンの列をそろえる */
   #recircRows .eqrow>.win{width:72px}   /* 再循環の行は右に調節計があるので窓を少し細く(はみ出さない) */
   .secthead .hwin2 small{width:12px}
   #stateInd .ind{width:70px;height:24px;line-height:22px;font-weight:700}
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
+<link rel="stylesheet" href="../css/ctlsw.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
@@ -265,26 +273,24 @@
           <div class="gauge"><svg id="gA"></svg><div><span class="tag gtag">62-13</span></div><div style="font-size:11px;font-weight:700;margin-top:2px">A群</div></div>
           <div class="gauge"><svg id="gB"></svg><div><span class="tag gtag">62-15</span></div><div style="font-size:11px;font-weight:700;margin-top:2px">B群</div></div>
         </div>
-        <div style="display:flex;gap:6px;margin-top:6px">
+        <div style="display:flex;gap:6px;margin-top:2px">
           <div class="cw"><span class="tag g">駆動水圧</span><div class="win num off" id="wCrdP">--- <small>MPa</small></div></div>
           <div class="cw"><span class="tag g">蓄圧器</span><div class="win num off" id="wAccP">--- <small>MPa</small></div></div>
         </div>
-        <div style="display:flex;gap:6px;margin-top:5px">
+        <div style="display:flex;gap:6px;margin-top:3px">
           <div class="cw"><span class="tag g">SDV 水位</span><div class="win num off" id="wSdv">--- <small>%</small></div></div>
           <div class="cw"><span class="tag g">Xe-135</span><div class="win num" id="wXe">1.00</div></div>
         </div>
       </div>
     </div>
 
-    <div class="col" style="flex:1.28;min-width:0">
+    <div class="col" style="flex:1.16;min-width:0">
       <div class="sect" id="annunSect">
-        <div class="secthead"><span class="tag">警報</span><span class="tag y">63-01</span>
-          <span style="margin-left:auto;display:flex;gap:6px">
-            <button class="pbtn" id="ackBtn" style="padding:4px 12px;font-size:11.5px">確認</button>
-            <button class="pbtn" id="buzzerBtn" style="padding:4px 12px;font-size:11.5px">ブザー止</button>
-            <button class="pbtn" id="lampTestBtn" style="padding:4px 12px;font-size:11.5px">試験</button>
-          </span></div>
-        <div id="annunGrid"></div>
+        <div class="secthead"><span class="tag">警報</span><span class="tag y">63-01</span></div>
+        <div class="almwrap"><div id="annunGrid"></div><div class="almkeys">
+            <button class="pbtn" id="ackBtn">確認</button>
+            <button class="pbtn" id="buzzerBtn">ブザー止</button>
+            <button class="pbtn" id="lampTestBtn">試験</button></div></div>
       </div>
       <div class="sect" id="stripSect" style="flex:none">
         <div class="secthead"><span class="tag">指示</span><span class="tag y">64-01</span></div>
@@ -304,15 +310,16 @@
       </div>
     </div>
 
-    <div class="col" style="flex:1.02;min-width:0">
+    <div class="col" style="flex:1.14;min-width:0">
       <div class="sect" id="recircSect">
         <div class="secthead"><span class="tag">再循環</span><span class="tag y">66-01</span>
           <span class="tag" style="margin-left:auto">炉心流量</span><div class="win num hwin2" id="wFlow">100 <small>%</small></div></div>
         <div style="display:flex;gap:6px;align-items:stretch">
           <div style="flex:1;min-width:0">
         <div id="recircRows"></div>
-        <div class="btnrow" style="margin-top:5px">
-          <button class="pbtn cream unavail" id="flowAutoBtn" disabled><span class="lamp" id="flowAutoLamp"></span>流量制御 自動</button>
+        <div class="btnrow flowrow">
+          <span class="tag etag">流量制御</span>
+          <button class="pbtn cream unavail" id="flowAutoBtn" disabled><span class="lamp" id="flowAutoLamp"></span>自動</button>
           <button class="pbtn cream sel" id="flowManBtn"><span class="lamp white" id="flowManLamp"></span>手動</button>
         </div>
           </div>
@@ -327,17 +334,15 @@
           <button class="pbtn cream unavail" data-grp="1" disabled>A群</button>
           <button class="pbtn cream unavail" data-grp="2" disabled>B群</button>
           <button class="pbtn cream" id="rodHoldBtn">保持</button>
-        </div>
-        <div class="btnrow">
           <button class="pbtn" id="rodOutBtn"><span class="lamp" id="rodOutLamp"></span>引抜</button>
           <button class="pbtn" id="rodInBtn"><span class="lamp" id="rodInLamp"></span>挿入</button>
+          <div id="crdRows" class="pps-cells"></div>
         </div>
-        <div id="crdRows" style="margin-top:4px"></div>
       </div>
       <div class="sect" id="feedSect" style="flex:1">
         <div class="secthead"><span class="tag">給水</span><span class="tag y">67-01</span>
           <span class="tag" style="margin-left:auto">給水流量</span><div class="win num hwin2" id="wFeed">100 <small>%</small></div></div>
-        <div id="feedRows"></div>
+        <div id="feedRows" class="pps-cells winb"></div>
       </div>
     </div>
   </div>
@@ -347,7 +352,7 @@
     <div class="sect" style="flex:1.25;display:flex;flex-direction:column">
       <div class="secthead"><span class="tag">タービン</span><span class="tag y">68-01</span></div>
       <div style="display:flex;gap:8px;align-items:stretch;flex:1;min-height:0">
-        <div id="tgRows" style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between"></div>
+        <div id="tgRows" class="pps-cells" style="flex:1;min-width:0;align-content:space-evenly"></div>
         <div class="ma-bank"><div class="ma" data-ma="pset"></div><div class="ma" data-ma="load"></div></div>
       </div>
     </div>
@@ -374,12 +379,12 @@
       <div style="display:flex;gap:6px">
         <div style="flex:1.1;display:flex;flex-direction:column;gap:5px;justify-content:center">
           <div class="btnrow">
-            <button class="pbtn green unavail" id="rcicBtn" disabled><span class="lamp" id="rcicLamp"></span>RCIC 起動</button>
-            <button class="pbtn green unavail" id="hpcsBtn" disabled><span class="lamp" id="hpcsLamp"></span>HPCS 起動</button>
+            <button class="pbtn green unavail" id="rcicBtn" disabled><span class="lamp" id="rcicLamp"></span>RCIC<br>起動</button>
+            <button class="pbtn green unavail" id="hpcsBtn" disabled><span class="lamp" id="hpcsLamp"></span>HPCS<br>起動</button>
           </div>
           <div class="btnrow">
-            <button class="pbtn green unavail" id="lpcsBtn" disabled><span class="lamp" id="lpcsLamp"></span>LPCS 起動</button>
-            <button class="pbtn green unavail" id="slcBtn" disabled><span class="lamp" id="slcLamp"></span>SLC 起動</button>
+            <button class="pbtn green unavail" id="lpcsBtn" disabled><span class="lamp" id="lpcsLamp"></span>LPCS<br>起動</button>
+            <button class="pbtn green unavail" id="slcBtn" disabled><span class="lamp" id="slcLamp"></span>SLC<br>起動</button>
           </div>
         </div>
         <div style="width:172px;flex:none;display:flex;flex-direction:column;gap:5px">
@@ -387,7 +392,7 @@
             <div class="azguard" id="scramGuard"><div class="azwell"><button class="pbtn red" id="scramBtn">スクラム</button></div><div class="azcover" id="scramCover" role="button" tabindex="0" aria-label="スクラム カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
           </div>
           <div class="btnrow" id="scramResetRow">
-            <button class="pbtn cream" id="scramResetBtn" disabled style="flex:1"><span class="lamp" id="resetLamp"></span>リセット</button>
+            <button class="pbtn cream" id="scramResetBtn" disabled><span class="lamp" id="resetLamp"></span>復帰</button>
           </div>
         </div>
       </div>
@@ -1032,20 +1037,20 @@ const I18N={"流量弁 A":"FCV-A","流量弁 B":"FCV-B","マルチ":"MULTI","運
 "主操作盤":"MAIN CONTROL","系統図":"SYSTEM DIAGRAM","指令":"DEMAND","時刻":"TIME",
 "運転中":"RUNNING","定格運転":"RATED POWER","待機中":"STANDBY","スクラム":"SCRAM","炉心損傷":"CORE DAMAGE",
 "炉心図":"CORE MAP","熱出力":"THERMAL OUTPUT","電気出力":"ELEC OUTPUT","APRM出力":"APRM OUTPUT","周期 T":"PERIOD T","ボイド":"VOID",
-"棒位置":"ROD POSITION","ノッチ":"NOTCH","全棒平均":"ALL RODS AVG","A群":"GROUP A","B群":"GROUP B",
+"棒位置":"ROD POSITION","ノッチ":"NOTCH","全棒平均":"ALL RODS AVG","A群":"GR A","B群":"GR B",
 "CRD 水圧系":"CRD HYDRAULICS","駆動水圧":"DRIVE PRESS","蓄圧器":"ACCUMULATOR","SDV 水位":"SDV LEVEL",
 "警報":"ALARMS","圧力 高":"PRESS HI","圧力 高高":"PRESS HI-HI","水位 低":"LEVEL LO","水位 低低":"LEVEL LO-LO","水位 高":"LEVEL HI",
 "流量 低":"FLOW LO","APRM 高":"APRM HI","周期 短":"PERIOD SHORT","DW圧力 高":"DW PRESS HI","S/P温度 高":"S/P TEMP HI","CRD圧 低":"CRD PRESS LO",
-"確認":"ACK","ブザー止":"BUZZER STOP","試験":"TEST","指示":"INDICATION","記録計":"RECORDER",
+"確認":"ACK","ブザー止":"MUTE","試験":"TEST","指示":"INDICATION","記録計":"RECORDER",
 "原子炉圧力":"REACTOR PRESS","原子炉水位":"REACTOR LEVEL","炉心流量":"CORE FLOW","給水流量":"FEED FLOW","冷却材温度":"COOLANT TEMP",
-"再循環":"RECIRCULATION","再循環速度":"RCP SPEED","負荷設定":"LOAD SET","下げ":"LOWER","上げ":"RAISE","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
-"制御棒":"CONTROL RODS","全棒":"ALL RODS","保持":"HOLD","引抜":"WITHDRAW","挿入":"INSERT",
+"再循環":"RECIRCULATION","再循環速度":"RCP SPEED","負荷設定":"LOAD SET","下げ":"LOWER","上げ":"RAISE","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","流量制御":"FLOW CTRL","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
+"制御棒":"CONTROL RODS","全棒":"ALL","保持":"HOLD","引抜":"OUT","挿入":"IN",
 "起動":"START","停止":"STOP","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF","全開":"FULL OPEN","全閉":"SHUT",
 "給水":"FEEDWATER","タービン":"TURBINE","遮断器":"BRKR","圧力設定":"PRESS SET","圧力":"PRESS","負荷":"LOAD",
 "格納容器":"CONTAINMENT","DW圧力":"DW PRESS","DW温度":"DW TEMP","S/P水温":"S/P TEMP","S/P水位":"S/P LEVEL",
 "非常系":"EMERGENCY SYSTEMS","RCIC 起動":"RCIC START","HPCS 起動":"HPCS START","LPCS 起動":"LPCS START","SLC 起動":"SLC START",
 "倍率":"RATE","倍率 停止":"RATE STOP","TG 運転":"TG RUNNING","TG 解列":"TG OFFLINE","TG 停止":"TG STOPPED",
-"カバー":"COVER","冷態停止":"COLD SD","高温待機":"HOT STBY","出力運転":"POWER OP","熱出力":"THERMAL","炉心流量":"CORE FLOW","給水流量":"FEED FLOW","全閉":"SHUT","リセット":"RESET"};
+"カバー":"COVER","冷態停止":"COLD SD","高温待機":"HOT STBY","出力運転":"POWER OP","熱出力":"THERMAL","炉心流量":"CORE FLOW","給水流量":"FEED FLOW","全閉":"SHUT","リセット":"RESET","復帰":"RESET"};
 const I18N_RE=[[/^熱出力 ([\d.,]+) %$/,"THERMAL OUTPUT $1 %"],[/^定格 ([\d.,]+) %$/,"RATED $1 %"],
 [/^炉心流量 ([\d.,]+) %$/,"CORE FLOW $1 %"],[/^引抜 ([\d.,]+) %$/,"WITHDRAWN $1 %"],
 [/^自動 ([\d.,]+) %$/,"AUTO $1 %"],[/^手動 ([\d.,]+) %$/,"MANUAL $1 %"],[/^倍率 ×(\d+)$/,"RATE ×$1"]];
@@ -1493,6 +1498,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
 <script src="../js/multiplayer.js"></script>
+<script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>
