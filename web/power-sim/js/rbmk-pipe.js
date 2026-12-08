@@ -215,7 +215,10 @@
   function fit() {
     if (!view || !view.classList.contains("act")) return;
     var body = view.querySelector(".pp-body"), bw = body.clientWidth, bh = body.clientHeight; if (!bw || !bh) return;
-    var k = Math.min(bh / H, (bw - 8 - 300) / W);
+    // 横の欄の幅: 調節計(96px)が 3 台以上ある頁は、1 列に並ぶだけ取る(2 段にすると下にはみ出す)
+    var nMa = window.PPSMA ? PAGES[page].cv.filter(function (c) { return c !== "eccs"; }).length : 0;
+    var sideW = nMa >= 3 ? nMa * 102 + 14 : 300;
+    var k = Math.min(bh / H, (bw - 8 - sideW) / W);
     wrap.style.width = (W * k).toFixed(1) + "px"; wrap.style.height = (H * k).toFixed(1) + "px";
     inner.style.transform = "scale(" + k.toFixed(4) + ")";
   }
