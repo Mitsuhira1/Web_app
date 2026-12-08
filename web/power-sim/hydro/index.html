@@ -176,6 +176,7 @@
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
+<link rel="stylesheet" href="../css/mastation.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -260,7 +261,11 @@
       </div>
       <div class="sect" style="height:238px">
         <div class="secthead"><span class="tag">指示</span><span class="tag y">21-01</span></div>
-        <div id="stripsMid"></div>
+        <!-- 指示計の右にガイドベーンの調節計(js/mastation.js)。GV は 3 系列まとめて 1 つの計算なので 1 台 -->
+        <div style="display:flex;gap:8px;align-items:flex-start">
+          <div id="stripsMid" style="flex:1;min-width:0"></div>
+          <div class="ma" data-ma="gv"></div>
+        </div>
       </div>
       <div class="sect" style="flex:1">
         <div class="secthead"><span class="tag">負荷配分</span><span class="tag y">22-01</span>
@@ -328,6 +333,7 @@
 <script src="../js/plants/engine-hydro.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
+<script src="../js/mastation.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/sound.js"></script>
@@ -429,15 +435,23 @@ $("unitCol").innerHTML = [0,1,2].map(i=>`
       <button id="ugen-${i}" class="grn">発電 起動</button>
       <button id="upump-${i}">揚水 起動</button>
       <button id="ustop-${i}" class="redb">停止</button>
-      <button id="uauto-${i}">自動</button>
     </div>
     <div class="ubtns2">
-      <button id="ugdn-${i}">GV －5</button>
-      <button id="ugup-${i}">GV ＋5</button>
       <button id="uair-${i}" disabled>給気 切</button>
       <button id="uvalve-${i}" disabled>入口弁 開</button>
     </div>
   </div>`).join("");
+
+/* ---------- ガイドベーンの調節計(js/mastation.js) ----------
+ * 自動 = ガバナ自動(出力指令に合わせて調速機が GV を動かす)、手動 = 運転員が GV を開閉。
+ * 黒い三角 = 調速機の出力(GV の目標)、赤い針 = GV の実開度。GV は「GV速度」で選んだ速さ(サーボの速さ)で動く。
+ * 待機中・孤立(負荷遮断の後の速度ガバナ)・運転台数 0 の時は、運転員は動かせない。 */
+PPSMA.sim(()=>sim);
+PPSMA.add({id:"gv",name:"ガイドベーン",tag:"GV",grp:"R",auto:true,ramp:20,
+  stroke:s=>1/Math.max(s.gvRatePerS,1e-3),
+  get:s=>s.gv,set:(s,v)=>s.setGuideVane(v,ui.gvRatePct/100),demand:s=>s.gvTarget,
+  isAuto:s=>s.govAuto,setAuto:(s,on)=>s.setGovernorAuto(on),
+  blocked:s=>s.mode==="standby"||!!s.isolated||s.unitsOnline<=0});
 
 /* ---------- 系統図 ---------- */
 function buildDiagram(){
@@ -615,16 +629,11 @@ function draw(s){
     $("ugen-"+i).disabled  = s.isolated || (s.mode==="generate" && ni===2);
     $("upump-"+i).disabled = s.isolated || (s.mode==="pump" && ni===2);
     $("ustop-"+i).disabled = s.mode==="standby" || (!s.isolated && ni===0);
-    $("ugdn-"+i).disabled  = s.mode==="standby" || s.isolated || ni===0;
-    $("ugup-"+i).disabled  = s.mode==="standby" || s.isolated || ni===0;
     /* 押しボタンの光: 発電・揚水の起動は、その運転をしている間。停止は止まっている間。入口弁は水車が回っている間 開(1号機の主操作盤と同じ) */
     $("ugen-"+i).classList.toggle("on", ni>0 && s.mode==="generate");
     $("upump-"+i).classList.toggle("on", ni>0 && s.mode==="pump");
     $("ustop-"+i).classList.toggle("on", !(ni>0 && activeMode));
     $("uvalve-"+i).classList.toggle("on", ni>0 && activeMode);
-    const ua=$("uauto-"+i);
-    ua.disabled = s.isolated;
-    ua.className = sim.govAuto ? "on" : "";
   }
 
   // 下部デスク状態
@@ -733,18 +742,6 @@ for(let i=0;i<3;i++){
     const s=sim.getState(); if(s.mode==="standby") return;
     if(s.isolated || i===0){ sim.setMode("standby"); }
     else { sim.setUnitsOnline(i*2); }
-  };
-  $("uauto-"+i).onclick=()=>{
-    const s=sim.getState(); if(s.isolated) return;
-    sim.setGovernorAuto(!sim.govAuto);
-  };
-  $("ugdn-"+i).onclick=()=>{
-    const s=sim.getState(); if(s.mode==="standby"||s.isolated) return;
-    sim.setGuideVane(clamp(s.guideVaneTarget - 0.05, 0, 1), ui.gvRatePct/100);
-  };
-  $("ugup-"+i).onclick=()=>{
-    const s=sim.getState(); if(s.mode==="standby"||s.isolated) return;
-    sim.setGuideVane(clamp(s.guideVaneTarget + 0.05, 0, 1), ui.gvRatePct/100);
   };
 }
 
@@ -884,7 +881,7 @@ const I18N={"マルチ":"MULTI","運転":"RUN","データ":"DATA",
 "指示":"INDICATION","全流量":"TOTAL FLOW","回転速度":"SPEED","周波数":"FREQUENCY","総合効率":"OVERALL EFF","軸受温度 最大":"BRG TEMP MAX",
 "記録計":"RECORDER","― 出力 MW":"― OUTPUT MW","― 鉄管圧 MPa":"― PENSTK MPa",
 "ランナ損傷":"RUNNER DAMAGE","負荷配分":"LOAD SHARING","斜線帯 290–420 MW":"ROUGH ZONE 290–420 MW","指令差":"DEMAND DEV","運転台数":"UNITS",
-"発電 起動":"GEN START","揚水 起動":"PUMP START","停止":"STOP","手動":"MANUAL","自動":"AUTO",
+"発電 起動":"GEN START","揚水 起動":"PUMP START","停止":"STOP","手動":"MAN","自動":"AUTO","開":"OPEN","閉":"CLOSE","ガイドベーン":"GUIDE VANE",
 "給気 切":"AIR ADM OFF","入口弁 開":"INLET OPEN",
 "孤立":"ISOL",
 "指令 －50":"CMD -50","指令 ＋50":"CMD +50","発電":"GEN","揚水":"PUMP","台":"","再並列":"RESYNC","負荷遮断":"LOAD REJ",

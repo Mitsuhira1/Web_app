@@ -11,7 +11,8 @@
  *   PPSMA.sim(function(){ return sim; });
  *   PPSMA.add({ id:"fw", name:"給水弁", tag:"FCV-37", auto:true, stroke:15, ramp:40,
  *     get:function(s){…0〜1}, set:function(s,v){…}, isAuto:function(s){…}, setAuto:function(s,on){…}, blocked:function(s){…},
- *     tripClose:0.5(トリップで全閉する秒), grp:"T"(マルチプレイで操作できる役割) });
+ *     tripClose:0.5(トリップで全閉する秒), grp:"T"(マルチプレイで操作できる役割),
+ *     stroke は数か関数(s→秒)、demand(s→0〜1)は自動の時に黒い三角で出す制御の出力(無ければ開度) });
  * このファイルは号機の計算(engine)の後、js/scenwin.js の前に読む(弁を動かす呼び出しを「運転員の操作」に数えないため)。 */
 (function () {
   "use strict";
@@ -20,6 +21,7 @@
   var MB = "'Power Panel Meiban','Power Panel Maru',sans-serif";
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function strokeOf(d, s) { var v = typeof d.stroke === "function" ? d.stroke(s) : d.stroke; return v > 0 ? v : 15; }
   function st(s, d) {
     var m = s.__ma || (s.__ma = {});
     if (!m[d.id]) { var p = clamp(d.get(s), 0, 1); m[d.id] = { cmd: p }; }
@@ -37,7 +39,8 @@
       if (auto || blk) { m.cmd = pos; return; }          // 自動・トリップ中: 指令は開度を追う
       var dir = hold[id] || 0;
       if (dir) m.cmd = clamp(m.cmd + dir * dt / d.ramp, 0, 1);
-      var np = pos + clamp(m.cmd - pos, -dt / d.stroke, dt / d.stroke);
+      var sk = strokeOf(d, s);
+      var np = pos + clamp(m.cmd - pos, -dt / sk, dt / sk);
       if (np !== pos) d.set(s, np);
     });
   }
@@ -97,6 +100,7 @@
     el.addEventListener("pointerdown", function (e) {
       var b = e.target.closest && e.target.closest("[data-ma-k]"); if (!b) return;
       var k = b.getAttribute("data-ma-k"), s = getSim(); if (!s) return;
+      if ((k === "a" || k === "m") && d.blocked && d.blocked(s)) return;   // トリップ・待機中は切り替えられない
       if (k === "a" && d.auto) { d.setAuto(s, true); log(d, "auto"); }
       else if (k === "m" && d.auto) { st(s, d).cmd = clamp(d.get(s), 0, 1); d.setAuto(s, false); log(d, "man"); }
       else if (k === "o" || k === "c") {
@@ -119,7 +123,7 @@
       var d = DEFS[id]; if (!d.el || !d.el.isConnected) return;
       if (!s) return;
       var pos = clamp(d.get(s), 0, 1) * 100, m = st(s, d), auto = d.auto && d.isAuto(s);
-      var cmd = (auto || (d.blocked && d.blocked(s)) ? pos / 100 : m.cmd) * 100;
+      var cmd = (auto || (d.blocked && d.blocked(s)) ? (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) : m.cmd) * 100;
       // 針: 慣性のある 2 次の系
       if (d.nx == null || document.hidden) { d.nx = pos; d.nv = 0; }
       else {
@@ -144,7 +148,7 @@
   window.PPSMA = {
     sim: function (f) { getSim = f; },
     add: function (d) {
-      d.stroke = d.stroke || 15; d.ramp = d.ramp || 50; DEFS[d.id] = d;
+      d.ramp = d.ramp || 50; DEFS[d.id] = d;
       var go = function () {
         var el = document.querySelector('[data-ma="' + d.id + '"]'); if (el) build(el, d);
         if (!raf) raf = requestAnimationFrame(frame);
