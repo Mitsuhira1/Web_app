@@ -124,7 +124,7 @@
   .brow .tag{width:86px;text-align:center;flex:none}
   .brow>.tag:first-child{width:104px;min-width:104px !important;max-width:104px;white-space:normal !important;line-height:1.1}   /* 行の名札は全部同じ幅(言葉の長さでボタンの列がずれないように。2026-12-08 ユーザーの指示「ズレてる」) */
   .brow .pbtn{flex:1;padding:4px 3px;font-size:12px}
-  .brow .brkInd{margin-left:auto;width:104px;flex:none;display:flex;gap:3px}.brow .brkInd .ind{flex:1;width:auto;min-width:0}
+  .brow .brkInd{margin-left:auto;flex:none;display:flex;gap:4px}.brow .brkInd .ind{flex:none}
   .col>.sect#inSect{flex:1;display:flex;flex-direction:column}.col>.sect#inSect>.brow{flex:1 1 0}   /* 吸気・燃料・潤滑油: 欄を下まで、行を同じ高さで(ユーザーの指示「空き」) */
   .brow .win{width:104px;flex:none;text-align:right;font-size:13.5px;padding:2px 7px;margin-left:auto}   /* 窓は行の右端にそろえる(2026-12-08 ユーザーの指示「7 セグの位置は揃えて」) */
   /* 警報窓 */
@@ -421,7 +421,7 @@
         <div class="brow"><span class="tag">遮断器</span>
           <button class="pbtn green" id="btnBrkClose"><span class="lamp" id="lampBrk"></span>入</button>
           <button class="pbtn red unimpl" id="btnBrkOpen" disabled>切</button>
-          <span class="indp brkInd"><span class="ind" data-lens="rd" id="brkOnInd">入</span><span class="ind" data-lens="gn" id="brkOffInd">切</span></span></div>
+          <span class="indp brkInd"><span class="ind sq" data-lens="rd" id="brkOnInd">入</span><span class="ind sq" data-lens="gn" id="brkOffInd">切</span></span></div>
         <div class="brow"><span class="tag">真空エゼクタ</span>
           <button class="pbtn green unimpl" id="btnVacIn" disabled><span class="lamp" id="lampVac"></span>IN</button>
           <button class="pbtn red unimpl" id="btnVacOut" disabled>OUT</button>

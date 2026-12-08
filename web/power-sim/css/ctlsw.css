@@ -78,3 +78,13 @@ body.ppstd .pps-cells.winb>.pps-row:has(>.win){grid-template-columns:40px 40px !
 body.ppstd .pps-cells.winb>.pps-row>.win{grid-row:3;grid-column:1/-1;width:auto !important}
 body.ppstd .pps-cells>.pps-row:has(.pps-pistol){grid-template-columns:100px !important;grid-template-rows:24px 60px}
 body.ppstd .pps-cells>.pps-row>.pps-box:has(.pps-pistol){grid-column:1}
+/* ---------- 回る機器の「運転」の灯も押ボタンと同じ 40×40 の角形(横長の窓はやめた。2026-12-08 ユーザーの指示。全号機) ---------- */
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat:is(#_,*):is(#_,*),body.ppstd .stat:is(#_,*):is(#_,*){
+  width:40px !important;min-width:40px !important;max-width:40px !important;height:40px !important;flex:none !important;box-sizing:border-box !important;
+  padding:0 2px !important;margin:0 !important;font-size:9px !important;line-height:38px !important;white-space:nowrap !important;text-align:center;vertical-align:middle}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .stat:is(#_,*):is(#_,*)::before,body.ppstd .stat:is(#_,*):is(#_,*)::before{inset:2px !important}
+body.ppstd .pps-cells>.pps-row:has(>.stat){grid-template-rows:40px 40px !important}
+/* 名札が 40px より長い回る機器の区画(3号機の FWP-A・CRD-A など)は、名札の列を名札の幅に広げて「運転」の灯にもぐらせない。ボタンは灯の下の右端にそろえる(2026-12-08) */
+body.ppstd .pps-cells>.pps-row.pps-pump:not(.w3){grid-template-columns:minmax(40px,max-content) 40px !important}
+body.ppstd .pps-cells>.pps-row.pps-pump:not(.w3)>:is(.pps-box,button:first-of-type){justify-self:end}
+body.ppstd .pps-cells>.pps-row.pps-pump>.tag:first-child{padding-left:4px !important;padding-right:4px !important}
