@@ -55,6 +55,13 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-08 / Claude / 発電所シミュレータ 1号機 RBMK-1000: 物理起動 第2段階(3 レンジ核計装・多チャンネル検出器・計数統計・引抜阻止) ※ブランチ `antigravity/rbmk-physical-startup-stage1-20261208`・Pages 未反映
+- 詳しくは `docs/RBMK_PHYSICAL_STARTUP_HANDOFF_20261208.md` の 4.1・7 章。共通の部品は `js/nuke-inst.js` の `nis*`(どの号機でも使える形)。
+- 新しいタブ「核計装」(起動 SR-A/B・中間 IR-A/B・出力 PR-A/B/C、各チャンネルの 故障/偏差/超過 の灯、計数時間 1/10/100 s の切替スイッチ、引抜阻止の条件の灯、記録計)。主操作盤 34-01 の駆動の右に「引抜 阻止」の灯、警報窓に 6 枚(6×3)。
+- 引抜阻止の間も**ボタンは薄くしない**(CLAUDE.md の決まり。押しても棒が出ないだけ)。挿入・保持はいつでも効く。
+- 11-05 の計数率・中性子束・LOG FLUX は核計装の値。周期・SUR・倍加時間は第1段階の安定周期のまま。
+- 故障: `injectFault({type:'nis', channel:'PR-B', mode:'fail_low'|'fail_high'|'stuck'|'gain', value})`。故障 S5・訓練のランダム故障にも入れた。
+
 ### 2026-12-08 / Claude / 発電所シミュレータ 1号機 RBMK-1000: 物理起動 第1段階のブランチに公開ブランチを取り込んだ ※ブランチ `antigravity/rbmk-physical-startup-stage1-20261208`・Pages 未反映
 - ユーザーが承認した案どおりに衝突を解いた。詳しくは `docs/RBMK_PHYSICAL_STARTUP_HANDOFF_20261208.md` の 0.1。
 - 制御棒は第1段階の 3 群(C/A/B)・3 段速度を残し、公開ブランチの 2 群用 `rodGrpMove`・`rodSel` は外した(`selectRodGroup` の名前は残した)。選んだ群だけ動く・切り替えで止まる・動いている間だけ「引抜」「挿入」が光る、は守る(`engine.js` の `setRodGroup` が `holdRods`、`getState().rodTarget`)。

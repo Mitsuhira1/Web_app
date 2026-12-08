@@ -61,6 +61,17 @@
       unnecessaryTripIfAz: true,
       debrief: 'タービン弁のスティックでした。圧力を棒で保持して継続するか、タービンを止めて切り離すのが対処です。'
     },
+    {
+      id: 'S5', name: '出力レンジ検出器の感度低下', level: 'small', plants: ['rbmk1000'],
+      summary: '核計装の出力レンジ 3 チャンネルのうち 1 本 (PR-B) の感度が下がる。プラント自体は正常。',
+      precursor: null,
+      faults: [{ type: 'nis', channel: 'PR-B', mode: 'gain', value: 0.8 }],
+      escalation: null,
+      detection: '核計装の偏差大の警報。PR-B だけが低く、PR-A・PR-C・中間レンジ・熱出力は合っている。中性子束の指示は残り 2 本の中央値で続く。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 300 && !s.azActive; },
+      unnecessaryTripIfAz: true,
+      debrief: '出力レンジの検出器 1 本の感度低下でした。残りのチャンネルと熱出力で正しいと確かめ、出力はそのまま続けるのが正解です。'
+    },
     // ---------- 中トラブル ----------
     {
       id: 'M1', name: '主循環ポンプ1台トリップ', level: 'medium', plants: ['rbmk1000'],
@@ -275,10 +286,10 @@
         if (!spec.rampSec) { self.sim.setFaultValue(existing.faultId, target); existing.cur = target; existing.ramp = null; }
         return;
       }
-      var startVal = (spec.rampSec && target != null && spec.type !== 'sensor') ? 0 : target;
+      var startVal = (spec.rampSec && target != null && spec.type !== 'sensor' && spec.type !== 'nis') ? 0 : target;   // 計器(感度・ずれ)は 0 から始めない
       var faultId = self.sim.injectFault({ type: spec.type, value: startVal, channel: spec.channel, mode: spec.mode });
       var entry = { faultId: faultId, spec: spec, cur: startVal, ramp: null };
-      if (spec.rampSec && target != null && spec.type !== 'sensor')
+      if (spec.rampSec && target != null && spec.type !== 'sensor' && spec.type !== 'nis')
         entry.ramp = { from: 0, to: target, rampSec: spec.rampSec, elapsed: 0 };
       inst.applied.push(entry);
     });

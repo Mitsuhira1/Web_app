@@ -42,6 +42,8 @@
   var ROD_GROUPS = ['C', 'A', 'B'];
   var ROD_WEIGHTS = { C: 0.20, A: 0.40, B: 0.40 };
   var ROD_STROKE_CM = 700;
+  var ROD_BLOCK_ORM_MIN = 15;      // ORM がこれより少ないと引抜阻止 [等価本数]
+  var ROD_BLOCK_FLOW_MIN = 0.30;   // 主循環流量がこれより少ないと引抜阻止 (定格比。ポンプ 2 台分に満たない)
   var ROD_SPEEDS = {
     slow: { rate: 1 / 480, step: 0.0025 }, // 遅: 約 1.5 cm/s, 1 ステップ 1.75 cm (中心群で約 9 pcm)
     med:  { rate: 1 / 120, step: 0.012 },  // 中: 約 5.8 cm/s (従来同等), 1 ステップ 8.4 cm
@@ -185,6 +187,9 @@
 
     this.alarms = []; this.events = [];
     this.damaged = false; this.exploded = false;
+    // 核計装(起動・中間・出力の 3 レンジ、7 チャンネル。js/nuke-inst.js)と引抜阻止(第2段階)
+    this.nis = NukeInst && NukeInst.nisCreate ? NukeInst.nisCreate(n0, 20261208) : null;
+    this.rodBlock = false; this.rodBlockWhy = [];
     this.maxPowerFrac = n0;
 
     // 故障注入 (トラブル対応システム, core/DESIGN-trouble.md §1。コア版 engine.js と同一セマンティクス)
@@ -314,11 +319,17 @@
     var grp = group || 'ALL';
     if (grp === 'ALL') {
       ROD_GROUPS.forEach(function (k) { this.rodTargets[k] = t; }, this);
-      this.rodTarget = t;
     } else if (ROD_WEIGHTS[grp]) {
       this.rodTargets[grp] = t;
-      this.rodTarget = ROD_WEIGHTS.C * this.rodTargets.C + ROD_WEIGHTS.A * this.rodTargets.A + ROD_WEIGHTS.B * this.rodTargets.B;
     }
+    this._applyRodBlock();
+  };
+  // 引抜阻止の間は、棒の目標を今の位置より引抜側へ置かない(挿入・保持はいつでもできる)
+  Simulator.prototype._applyRodBlock = function () {
+    if (this.rodBlock && !this.azActive) {
+      ROD_GROUPS.forEach(function (k) { if (this.rodTargets[k] < this.rodGroups[k]) this.rodTargets[k] = this.rodGroups[k]; }, this);
+    }
+    this.rodTarget = ROD_WEIGHTS.C * this.rodTargets.C + ROD_WEIGHTS.A * this.rodTargets.A + ROD_WEIGHTS.B * this.rodTargets.B;
   };
   Simulator.prototype.moveRods = function (delta, group) {
     if (this.azActive) return;
@@ -328,7 +339,7 @@
     } else if (ROD_WEIGHTS[grp]) {
       this.rodTargets[grp] = clamp(this.rodTargets[grp] + delta, 0, 1);
     }
-    this.rodTarget = ROD_WEIGHTS.C * this.rodTargets.C + ROD_WEIGHTS.A * this.rodTargets.A + ROD_WEIGHTS.B * this.rodTargets.B;
+    this._applyRodBlock();
   };
   // 現在選択中の棒群・速度で 1 ステップ引抜 (dir=-1) または挿入 (dir=+1)
   Simulator.prototype.stepRods = function (dir, group, speed) {
@@ -342,7 +353,7 @@
       var base = ((step < 0 && tgt < cur) || (step > 0 && tgt > cur)) ? tgt : cur;
       this.rodTargets[k] = clamp(base + step, 0, 1);
     }, this);
-    this.rodTarget = ROD_WEIGHTS.C * this.rodTargets.C + ROD_WEIGHTS.A * this.rodTargets.A + ROD_WEIGHTS.B * this.rodTargets.B;
+    this._applyRodBlock();
   };
   Simulator.prototype.holdRods = function () {
     ROD_GROUPS.forEach(function (k) { this.rodTargets[k] = this.rodGroups[k]; }, this);
@@ -353,6 +364,8 @@
     var g = i === 1 ? 'A' : i === 2 ? 'B' : i === 3 ? 'C' : (typeof i === 'string' ? i : 'ALL');
     this.setRodGroup(g);
   };
+  // 起動レンジの計数時間 [s](1 / 10 / 100)
+  Simulator.prototype.setCountTime = function (sec) { if (this.nis && NukeInst) NukeInst.nisSetCountTime(this.nis, sec); };
   Simulator.prototype.setPumpsRunning = function (count) {
     // 弁の開度で流れが絞られたポンプは 1 台に満たない分として数える(rbmk-bop.js の弁の動き)。台数の表示・記録は丸めて出す
     this.pumpsCommanded = clamp(count, 0, this.def.pumpsTotal);
@@ -422,6 +435,7 @@
     }
     this._recomputeFaults();
     if (spec.type === 'power.loss') this.tripTurbine();
+    if (spec.type === 'nis' && this.nis && NukeInst) NukeInst.nisFault(this.nis, spec.channel, spec.mode || 'fail_low', spec.value);
     this._event('FAULT_INJECT', '故障注入: ' + spec.type + ' (' + id + ')');
     return id;
   };
@@ -430,6 +444,7 @@
       if (this.faultList[i].id === id) {
         this.faultList[i].value = value;
         var e = this.faultList[i];
+        if (e.type === 'nis' && this.nis && NukeInst && e.mode === 'gain') NukeInst.nisFault(this.nis, e.channel, 'gain', value);
         if (e.type === 'sensor' && this.sensorState[e.channel]) {
           var s = this.sensorState[e.channel];
           if (s.mode === 'drift') s.rate = value; else if (s.mode === 'bias') s.offset = value; else if (s.mode === 'noise') s.noiseAmp = value;
@@ -445,6 +460,7 @@
     this.faultList = this.faultList.filter(function (e) { if (e.id === id) { removed = e; return false; } return true; });
     if (removed) {
       if (removed.type === 'sensor') delete this.sensorState[removed.channel];
+      if (removed.type === 'nis' && this.nis && NukeInst) NukeInst.nisFault(this.nis, removed.channel, 'ok');
       this._recomputeFaults();
       this._event('FAULT_CLEAR', '故障解除: ' + removed.type + ' (' + id + ')');
     }
@@ -639,8 +655,28 @@
     this._alarm('FUEL_TEMP_HIGH', this.fuelTempC > 1050, '燃料温度高');
     this._alarm('PRESS_HIGH', this.drumPressureMPa > 7.5, '気水分離器圧力高');
     this._alarm('LEVEL_LOW', this.drumLevel + this.swell < -0.55, '気水分離器水位低 (見かけ)');
-    this._alarm('FLOW_LOW', this.flowFrac < 0.45 && this.thermalFrac > 0.25, '再循環流量低');
+    var flowInd = this._indicated('flow', this.flowFrac);
+    this._alarm('FLOW_LOW', (this.flowFrac < 0.45 && this.thermalFrac > 0.25) || flowInd < ROD_BLOCK_FLOW_MIN, '再循環流量低');
     this._alarm('XE_HIGH', this.xenon > 1.6, 'キセノン蓄積高');
+    // 核計装と引抜阻止(周期短・起動率高・中性子束高・検出器異常・ORM 不足・主循環流量不足)
+    if (this.nis && NukeInst) {
+      NukeInst.nisStep(this.nis, this.n, dt);
+      var nr = NukeInst.nisRead(this.nis);
+      var il = NukeInst.nisInterlocks(nr, { ormRods: this.orm(), ormMin: ROD_BLOCK_ORM_MIN, flowFrac: flowInd, flowMin: ROD_BLOCK_FLOW_MIN });
+      this._alarm('SUR_HIGH', il.alarms.SUR_HIGH, '起動率高 (起動レンジ)');
+      this._alarm('PERIOD_SHORT', il.alarms.PERIOD_SHORT, '周期短 (中間レンジ)');
+      this._alarm('FLUX_HIGH', il.alarms.FLUX_HIGH, '中性子束高');
+      this._alarm('DET_FAIL', il.alarms.DET_FAIL, '核計装 検出器故障');
+      this._alarm('DET_DEV', il.alarms.DET_DEV, '核計装 チャンネル偏差大');
+      var wasBlock = this.rodBlock;
+      this.rodBlock = il.block && !this.azActive; this.rodBlockWhy = il.why;
+      this._alarm('ROD_BLOCK', this.rodBlock, '制御棒引抜阻止: ' + il.why.join(' '));
+      if (this.rodBlock) {
+        // 引いている途中なら、その場で止める
+        ROD_GROUPS.forEach(function (k) { if (this.rodTargets[k] < this.rodGroups[k]) this.rodTargets[k] = this.rodGroups[k]; }, this);
+        if (!wasBlock) this._event('ROD_BLOCK', '制御棒引抜阻止 (' + il.why.join(' ') + ')');
+      }
+    }
     if (ext.autoScram && !this.azActive && (this.drumPressureMPa > 7.9 || this.n > 1.25 || this.fuelTempC > 1150)) {
       this._event('AUTO_AZ', '保護系による自動AZ (スクラム)');
       this.az5();
@@ -683,6 +719,14 @@
       ? ni.computeMetrics(pInd, rb.totalPcm, { betaGroups: BETA_GROUPS, generationTime: this.def.generationTime })
       : { cps: clamp(Math.max(pInd, 1e-9) * 1e8, 0, 999999), fluxPct: Math.max(pInd, 1e-9) * 100, logFlux: Math.log10(Math.max(pInd, 1e-9)), logMeterPct: 0, omega: 0, periodS: Infinity, doublingTimeS: Infinity, surDpm: 0 };
     var rg = this.rodGroups || { C: this.rodX, A: this.rodX, B: this.rodX };
+    var nis = (this.nis && ni && ni.nisRead) ? ni.nisRead(this.nis) : null;
+    if (nis) {
+      // 盤の計数率・中性子束・LOG FLUX は検出器(健全なチャンネルの中央値)から。周期・SUR・倍加時間は反応度からの安定周期(第1段階のまま)
+      nuclear.cps = nis.cps; nuclear.cpsOvr = nis.cpsOvr;
+      nuclear.fluxPct = nis.fluxN * 100; nuclear.logFlux = nis.logFlux;
+      nuclear.logMeterPct = clamp((nis.logFlux - ni.LOG_MIN) / (ni.LOG_MAX - ni.LOG_MIN) * 100, 0, 100);
+      nuclear.nis = nis;
+    }
     return {
       t: this.t, plantId: this.def.id, icId: this.ic.id,
       powerFrac: pInd, thermalMW: this.thermalFrac * this.def.ratedThermalMW,
@@ -695,6 +739,7 @@
       rodGroup: this.rodGroup || 'ALL',
       rodSpeed: this.rodSpeed || 'med',
       rodTarget: this.rodTarget,
+      rodBlock: !!this.rodBlock, rodBlockWhy: (this.rodBlockWhy || []).slice(),
       rodWorth: this.rodWorthInfo(),
       azActive: this.azActive,
       pumpsRunning: Math.round(this.pumpsCommanded), flowFrac: this._indicated('flow', this.flowFrac),
@@ -734,6 +779,7 @@
     if (!sim.rodTargets) sim.rodTargets = { C: sim.rodTarget, A: sim.rodTarget, B: sim.rodTarget };
     if (!sim.rodGroup) sim.rodGroup = 'ALL';
     if (!sim.rodSpeed || !ROD_SPEEDS[sim.rodSpeed]) sim.rodSpeed = 'med';
+    if (!s.nis && NukeInst && NukeInst.nisCreate) sim.nis = NukeInst.nisCreate(sim.n, 20261208);   // 第2段階より前の保存
     return sim;
   }
 

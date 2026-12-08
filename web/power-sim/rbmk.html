@@ -56,7 +56,7 @@
   </div>
   <div id="tabs">
     <button data-view="main" class="sel" id="tabMain">主操作盤</button>
-    <button data-view="fuel" id="tabFuel">炉心・燃料</button><button data-view="feed" id="tabFeed">給水・復水</button><button data-view="turb" id="tabTurb">タービン・復水器</button>
+    <button data-view="nis" id="tabNis">核計装</button><button data-view="fuel" id="tabFuel">炉心・燃料</button><button data-view="feed" id="tabFeed">給水・復水</button><button data-view="turb" id="tabTurb">タービン・復水器</button>
     <button data-view="diagram" id="tabDiagram">系統図</button>
     <button data-view="pipe" id="tabPipe">配管操作</button>
     <button data-view="aux" id="tabAux">記録・保守</button>
@@ -133,6 +133,7 @@
             <div><span class="lab">制御</span><span class="brow"><button data-act="rod-auto" id="rodAutoBtnC">自動</button><button data-act="rod-man" id="rodManBtnC" class="on">手動</button></span></div>
             <div><span class="lab">熱出力補正</span><span class="brow"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span></div>
             <div><span class="lab">駆動</span><span class="brow"><button data-act="rod-out">引抜</button><button data-act="rod-in">挿入</button><button data-act="rod-hold">保持</button></span></div>
+            <div class="rbk"><i></i><span class="ind sq" data-lens="am" data-o="rodBlk">引抜 阻止</span></div>
             <div><span class="lab">駆動速度</span><span class="brow"><button data-act="rod-spd-slow" class="spdBtn">遅</button><button data-act="rod-spd-med" class="spdBtn on">中</button><button data-act="rod-spd-fast" class="spdBtn">速</button></span></div>
             <div><span class="lab">棒群</span><span class="brow"><button data-act="rod-grp-all" class="grpBtn on">全棒</button><button data-act="rod-grp-c" class="grpBtn">中心</button><button data-act="rod-grp-a" class="grpBtn">A群</button><button data-act="rod-grp-b" class="grpBtn">B群</button></span></div>
           </div>
@@ -409,6 +410,68 @@
       </div>
     </div></section>
     <script src="js/panel-body.js"></script>
+
+    <!-- ================= 核計装(2026-12-08 第2段階)=================
+         起動レンジ(SR)・中間レンジ(IR)・出力レンジ(PR)の各チャンネル、計数時間の切替、引抜阻止の条件。説明はマニュアル(js/manuals.js) -->
+    <section class="view" id="view-nis"><div class="vgrid g3n">
+      <div class="col">
+        <div class="panel">
+          <div class="pttl"><span class="mp">起動レンジ</span> <span class="tagplate">11-21</span></div>
+          <div class="nz">
+            <div class="ngrp"><div class="strip"><span class="nm"><span class="tno">11-22</span>SR-A</span><div class="bar"><div class="mk" data-m="nisSRA"></div></div><span class="dig val"><span data-v="nisSRA">0.0</span> <span class="unit" data-nolang>cps</span></span></div><div class="nsc"><span>1</span><span>10</span><span>10²</span><span>10³</span><span>10⁴</span><span>10⁵</span></div></div>
+            <div class="ngrp"><div class="strip"><span class="nm"><span class="tno">11-23</span>SR-B</span><div class="bar"><div class="mk" data-m="nisSRB"></div></div><span class="dig val"><span data-v="nisSRB">0.0</span> <span class="unit" data-nolang>cps</span></span></div><div class="nsc"><span>1</span><span>10</span><span>10²</span><span>10³</span><span>10⁴</span><span>10⁵</span></div></div>
+            <div class="fz">
+              <span class="lab">SR-A 起動率</span><span class="dig"><span data-v="nisSRAsur">0.00</span> <span class="unit" data-nolang>dpm</span></span>
+              <span class="lab">SR-B 起動率</span><span class="dig"><span data-v="nisSRBsur">0.00</span> <span class="unit" data-nolang>dpm</span></span>
+            </div>
+            <div class="pps-cells nlc"><div><span class="lab">SR-A</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisSRAf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisSRAd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisSRAo">超過</span></span></div><div><span class="lab">SR-B</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisSRBf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisSRBd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisSRBo">超過</span></span></div></div>
+            <div class="pps-cells fzc"><div><span class="lab">計数時間</span><span class="brow b3"><button data-act="ctime-1" data-o="ct1">1 s</button><button data-act="ctime-10" data-o="ct10">10 s</button><button data-act="ctime-100" data-o="ct100">100 s</button></span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel">
+          <div class="pttl"><span class="mp">中間レンジ</span> <span class="tagplate">11-31</span></div>
+          <div class="nz">
+            <div class="ngrp"><div class="strip"><span class="nm"><span class="tno">11-32</span>IR-A</span><div class="bar"><div class="mk" data-m="nisIRA"></div></div><span class="dig val"><span data-v="nisIRA">-9.00</span> <span class="unit" data-nolang>dec</span></span></div><div class="nsc"><span>10⁻⁸</span><span>10⁻⁶</span><span>10⁻⁴</span><span>10⁻²</span><span>1</span></div></div>
+            <div class="ngrp"><div class="strip"><span class="nm"><span class="tno">11-33</span>IR-B</span><div class="bar"><div class="mk" data-m="nisIRB"></div></div><span class="dig val"><span data-v="nisIRB">-9.00</span> <span class="unit" data-nolang>dec</span></span></div><div class="nsc"><span>10⁻⁸</span><span>10⁻⁶</span><span>10⁻⁴</span><span>10⁻²</span><span>1</span></div></div>
+            <div class="fz">
+              <span class="lab">IR-A 周期</span><span class="dig"><span data-v="nisIRAper">----</span> <span class="unit" data-nolang>s</span></span>
+              <span class="lab">IR-B 周期</span><span class="dig"><span data-v="nisIRBper">----</span> <span class="unit" data-nolang>s</span></span>
+            </div>
+            <div class="pps-cells nlc"><div><span class="lab">IR-A</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisIRAf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisIRAd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisIRAo">超過</span></span></div><div><span class="lab">IR-B</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisIRBf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisIRBd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisIRBo">超過</span></span></div></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="pttl"><span class="mp">出力レンジ</span> <span class="tagplate">11-41</span></div>
+          <div class="nz">
+            <div class="strip"><span class="nm"><span class="tno">11-42</span>PR-A</span><div class="bar"><div class="rz" style="left:84%;right:0"></div><div class="mk" data-m="nisPRA"></div></div><span class="dig val"><span data-v="nisPRA">0.0</span> <span class="unit" data-nolang>%</span></span></div>
+            <div class="strip"><span class="nm"><span class="tno">11-43</span>PR-B</span><div class="bar"><div class="rz" style="left:84%;right:0"></div><div class="mk" data-m="nisPRB"></div></div><span class="dig val"><span data-v="nisPRB">0.0</span> <span class="unit" data-nolang>%</span></span></div>
+            <div class="ngrp"><div class="strip"><span class="nm"><span class="tno">11-44</span>PR-C</span><div class="bar"><div class="rz" style="left:84%;right:0"></div><div class="mk" data-m="nisPRC"></div></div><span class="dig val"><span data-v="nisPRC">0.0</span> <span class="unit" data-nolang>%</span></span></div><div class="nsc"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span><span>125</span></div></div>
+            <div class="pps-cells nlc"><div><span class="lab">PR-A</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisPRAf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisPRAd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisPRAo">超過</span></span></div><div><span class="lab">PR-B</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisPRBf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisPRBd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisPRBo">超過</span></span></div><div><span class="lab">PR-C</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisPRCf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisPRCd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisPRCo">超過</span></span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel">
+          <div class="pttl"><span class="mp">引抜阻止</span> <span class="tagplate">11-51</span></div>
+          <div class="nz">
+            <div class="pps-cells nlc"><div><span class="lab">核計装</span><span class="grow"><span class="ind sq" data-lens="am" data-o="ilPer">周期 短</span><span class="ind sq" data-lens="am" data-o="ilSur">起動率 高</span><span class="ind sq" data-lens="am" data-o="ilFlux">中性子束 高</span><span class="ind sq" data-lens="am" data-o="ilDet">検出器 異常</span></span></div><div><span class="lab">プラント</span><span class="grow"><span class="ind sq" data-lens="am" data-o="ilOrm">ORM 不足</span><span class="ind sq" data-lens="am" data-o="ilFlow">流量 不足</span></span></div></div>
+            <div class="pps-cells nlc"><div class="rbk"><i></i><span class="ind sq" data-lens="am" data-o="rodBlk">引抜 阻止</span></div><div><span class="lab">使用レンジ</span><span class="grow"><span class="ind sq" data-lens="wh" data-o="useSR" data-en="SR" data-ru="SR">起動</span><span class="ind sq" data-lens="wh" data-o="useIR" data-en="IR" data-ru="IR">中間</span><span class="ind sq" data-lens="wh" data-o="usePR" data-en="PR" data-ru="PR">出力</span></span></div></div>
+            <div class="fz">
+              <span class="lab">ORM</span><span class="dig"><span data-v="nisOrm">0.0</span> <span class="unit">本</span></span>
+              <span class="lab">主循環流量</span><span class="dig"><span data-v="nisFlow">0</span> <span class="unit" data-nolang>%</span></span>
+              <span class="lab">中性子束</span><span class="dig"><span data-v="nisFluxPct">0.0000</span> <span class="unit" data-nolang>%</span></span>
+            </div>
+          </div>
+        </div>
+        <div class="panel nrec">
+          <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">11-61</span></div>
+          <div class="tleg"><span class="lab"><i style="background:#b8321f"></i><span data-en="INTERMEDIATE" data-ru="ПРОМ.">中間レンジ</span></span><span class="lab"><i style="background:#27407e"></i><span data-en="SOURCE" data-ru="ПУСК.">起動レンジ</span></span><span class="lab"><i style="background:#3a7d3a"></i><span data-en="POWER" data-ru="ЭНЕРГ.">出力レンジ</span></span></div>
+          <div class="tbox"><canvas class="trend" id="trendNisC"></canvas></div>
+        </div>
+      </div>
+    </div></section>
 
     <!-- ================= DIAGRAM ================= -->
     <section class="view" id="view-diagram"></section>

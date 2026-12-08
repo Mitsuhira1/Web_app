@@ -112,6 +112,30 @@
         ]
       },
       {
+        "sev": 1,
+        "weight": 2,
+        "plants": [
+          "rbmk"
+        ],
+        "do": [
+          {
+            "fault": {
+              "type": "nis",
+              "pick": {
+                "key": "channel",
+                "from": [
+                  "PR-A",
+                  "PR-B",
+                  "PR-C"
+                ]
+              },
+              "mode": "gain",
+              "value": 0.8
+            }
+          }
+        ]
+      },
+      {
         "sev": 2,
         "weight": 2,
         "plants": [

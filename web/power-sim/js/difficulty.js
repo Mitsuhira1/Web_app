@@ -88,7 +88,7 @@
     });
   }
   // 点滅は盤のふつうの点滅と同じ形(消えた窓の色との行き来)で、速さだけ変える: 最初の窓は未確認の間 0.3 秒(ふつうは 0.6 秒)、確認の後は 1.6 秒
-  var STD = "body.ppstd :is(#alarms,#annunGrid,#almGrid)>", RB = ":is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .tile";
+  var STD = "body.ppstd :is(#alarms,#annunGrid,#almGrid)>", RB = ":is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile";
   var CSS = STD + "[data-fo=u][data-fo][data-fo]{animation:ppsAnn .3s steps(1,end) infinite !important}" +
     STD + "[data-fo=a][data-fo][data-fo]{animation:ppsAnn 1.6s steps(1,end) infinite !important}" +
     RB + "[data-fo=u][data-fo][data-fo]{animation:annFlash .3s steps(1,end) infinite !important}" +

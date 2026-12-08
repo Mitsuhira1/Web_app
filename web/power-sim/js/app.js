@@ -19,7 +19,7 @@ try{
 }catch(e){}
 try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c';
-var VIEWS=['main','fuel','feed','turb','diagram','pipe','aux'];
+var VIEWS=['main','nis','fuel','feed','turb','diagram','pipe','aux'];
 var view=params.view||'main'; if(VIEWS.indexOf(view)<0)view='main';
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'cold_shutdown';   // 既定は止まっている状態(2026-12-07)
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,0,1,1,1,0]:[1,1,1,1,1,1,1,1])}
@@ -78,7 +78,7 @@ newBop(); seedHist();
 
 // ---------- static construction ----------
 // C alarm tiles
-var TILEDEF=[['ORM_LOW','ORM 低'],['POWER_HIGH','出力 高'],['PRESS_HIGH','圧力 高'],['LEVEL_LOW','水位 低低'],['FLOW_LOW','流量 低'],['FUEL_TEMP_HIGH','温度 高'],['XE_HIGH','Xe 蓄積'],['AZ5','AZ-5 作動'],['TG_TRIP','TG 停止'],['PUMP_LOW','ポンプ 停止'],['CORE_DAMAGE','炉心 損傷'],['VOID_HIGH','ボイド 高']];
+var TILEDEF=[['ORM_LOW','ORM 低'],['POWER_HIGH','出力 高'],['PRESS_HIGH','圧力 高'],['LEVEL_LOW','水位 低低'],['FLOW_LOW','流量 低'],['FUEL_TEMP_HIGH','温度 高'],['XE_HIGH','Xe 蓄積'],['AZ5','AZ-5 作動'],['TG_TRIP','TG 停止'],['PUMP_LOW','ポンプ 停止'],['CORE_DAMAGE','炉心 損傷'],['VOID_HIGH','ボイド 高'],['PERIOD_SHORT','周期 短'],['SUR_HIGH','起動率 高'],['FLUX_HIGH','中性子束 高'],['DET_FAIL','検出器 故障'],['DET_DEV','検出器 偏差'],['ROD_BLOCK','引抜 阻止']];
 function tileHTML(){return TILEDEF.map(function(d){return '<div class="tile" data-tile="'+d[0]+'">'+d[1]+'</div>'}).join('')}
 $('#tilesC').innerHTML=tileHTML();
 // C strips
@@ -324,6 +324,9 @@ function render(){
     {get:function(p){return p.hw||0},lo:-400,hi:400,unit:'mm',color:'#3a7d3a'},{get:function(p){return (p.feed||0)*100},lo:0,hi:120,unit:'%',color:'#8a5a14'}]);
   if(view==='turb'&&style==='c')drawTrend($('#trendTurbC'),[{get:function(p){return p.rpm||0},lo:0,hi:4000,unit:'rpm',color:'#b8321f'},{get:function(p){return p.vac||0},lo:0,hi:100,unit:'kPa',color:'#27407e'},
     {get:function(p){return p.vib||0},lo:0,hi:10,dec:1,unit:'mm/s',color:'#3a7d3a'},{get:function(p){return p.mw||0},lo:0,hi:1200,unit:'MW',color:'#8a5a14'}]);
+  // 核計装タブの記録計: 中間レンジ LOG N(10⁻⁸〜1 → −8〜0 dec)・起動レンジ 計数率(1〜10⁵ cps → 0〜5 dec)・出力レンジ(0〜125 %)
+  if(view==='nis'&&style==='c')drawTrend($('#trendNisC'),[{get:function(p){return p.nisIr==null?-8:p.nisIr},lo:-8,hi:0,unit:'dec',color:'#b8321f'},{get:function(p){return p.nisSr==null?0:p.nisSr},lo:0,hi:5,unit:'log cps',color:'#27407e'},
+    {get:function(p){return p.nisPr||0},lo:0,hi:120,unit:'%',color:'#3a7d3a'}]);
   var now=performance.now(); if(now-lastCoreDraw>600){lastCoreDraw=now;var c1=$('#coreMapC');if(c1&&view==='main'&&style==='c')drawCore(c1,s)}
 }
 
@@ -364,6 +367,7 @@ function doAct(act,el){
     case 'rod-spd-slow': rodSpeed='slow'; if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed); break;
     case 'rod-spd-med': rodSpeed='med'; if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed); break;
     case 'rod-spd-fast': rodSpeed='fast'; if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed); break;
+    case 'ctime-1': case 'ctime-10': case 'ctime-100': if(sim.setCountTime)sim.setCountTime(+act.split('-')[1]); break;   // 起動レンジの計数時間(核計装タブ)
     case 'feed-auto': sim.setFeedAuto(true); break;
     case 'feed-man': sim.setFeedAuto(false); break;
     case 'feed-plus': if(!sim.feedAuto)sim.feedValve=clamp(sim.feedValve+0.05,0,1); break;

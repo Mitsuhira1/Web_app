@@ -373,7 +373,7 @@
    * 計器の故障(fault.type が sensor)は、難易度が sensor:false なら選ばない。範囲の物が無い号機は、一番近い重さの物から選ぶ。
    * pairChance の割合で、もう 1 つ別の物を同時に入れる(複合故障)。 */
   function sevOf(p) { return p.sev || 2; }
-  function isSensor(p) { return (p.do || []).some(function (a) { return a.fault && a.fault.type === 'sensor'; }); }
+  function isSensor(p) { return (p.do || []).some(function (a) { return a.fault && (a.fault.type === 'sensor' || a.fault.type === 'nis'); }); }   // 核計装の検出器(nis)も計器の故障
   function pickW(pool, rnd) {
     var tot = pool.reduce(function (s, p) { return s + (p.weight || 1); }, 0), x = rnd() * tot;
     for (var i = 0; i < pool.length; i++) { x -= (pool[i].weight || 1); if (x <= 0) return pool[i]; }

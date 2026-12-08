@@ -75,6 +75,7 @@ function histPoint(s,bs){
     logFlux:nuc.logFlux!=null?nuc.logFlux:Math.log10(Math.max(s.powerFrac||1e-9,1e-9)),
     period:nuc.periodS!=null?nuc.periodS:Infinity,
     rodCm:(s.rodInsertion||0)*700,
+    nisIr:nuc.nis?Math.log10(Math.max(nuc.nis.ranges.IR.n,1e-12)):null,nisSr:nuc.nis?Math.log10(Math.max(nuc.nis.ranges.SR.cps||0,1)):null,nisPr:nuc.nis?nuc.nis.ranges.PR.n*100:null,
     rpm:bs?bs.tb.rpm:0,vac:bs?bs.cond.vac:0,da:bs?bs.da.level:0,hw:bs?bs.hw.level:0,vib:bs?bs.tb.vib:0,mw:s.electricMW||0};
 }
 function trendSeries(){return TRENDS.filter(function(t){return trendOn[t.k]})}
@@ -144,6 +145,23 @@ function viewMap(s,bs){
   V.flux=(ni&&nuc)?ni.fmtFluxPct(nuc.fluxPct):fmt(s.powerFrac*100,1);
   V.logn=(ni&&nuc)?ni.fmtLogFlux(nuc.logFlux):sgn(Math.log10(Math.max(s.powerFrac,1e-9)),2);
   V.nrate=sgn(nRate,2);
+  // 核計装タブ(起動・中間・出力レンジの各チャンネル、計数時間、引抜阻止の条件)
+  var nis=nuc&&nuc.nis;
+  if(ni&&nis){
+    nis.channels.forEach(function(c){var k='nis'+c.id.replace('-','');
+      O[k+'f']=c.fail; O[k+'d']=c.dev; O[k+'o']=c.ovr||!!c.cpsOvr;
+      if(c.range==='SR'){var cps=c.cps||0;V[k]=ni.fmtCps(cps);M[k]=Math.log10(Math.max(cps,1))/5*100;V[k+'sur']=ni.fmtSur(c.surDpm)}
+      else if(c.range==='IR'){var lg=Math.log10(Math.max(c.n,1e-12));V[k]=ni.fmtLogDec(lg);M[k]=(lg+8)/8*100;V[k+'per']=ni.fmtPeriod(c.periodS==null?Infinity:c.periodS)}   // 通信で Infinity は null になる
+      else{V[k]=fmt(Math.min(c.n*100,999.9),1);M[k]=c.n*100/125*100}
+    });
+    [1,10,100].forEach(function(t){O['ct'+t]=nis.countTime===t});
+    O.useSR=nis.ranges.SR.inUse; O.useIR=nis.ranges.IR.inUse; O.usePR=nis.ranges.PR.inUse;
+    var why=s.rodBlockWhy||[];
+    O.ilPer=why.indexOf('PERIOD_SHORT')>=0; O.ilSur=why.indexOf('SUR_HIGH')>=0; O.ilFlux=why.indexOf('FLUX_HIGH')>=0;
+    O.ilDet=why.indexOf('DET_FAIL')>=0||why.indexOf('DET_DEV')>=0; O.ilOrm=why.indexOf('ORM_LOW')>=0; O.ilFlow=why.indexOf('FLOW_LOW')>=0;
+    V.nisOrm=(s.ormRods||0).toFixed(1); V.nisFlow=fmt((s.flowFrac||0)*100); V.nisFluxPct=ni.fmtFluxPct(nuc.fluxPct);
+  }
+  O.rodBlk=!!s.rodBlock;
   [0,1].forEach(function(k){var q=bs.sdc[k],n=k+1;L['sdc'+n]=rl('sdc'+n,q.run);vo('sdc'+n,q);V['sdc'+n+'f']=fmt(bs.sdcFlow[k])});
   V.coolT=fmt(s.coolantTempC); V.fuelMax=fmt(s.fuelTempC);
   O.drainAuto=bs.drain.mode==='auto';O.drainOpen=bs.drain.mode==='open';O.drainClose=bs.drain.mode==='close';V.drainPos=fmt(bs.drain.pos*100);

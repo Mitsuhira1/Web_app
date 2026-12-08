@@ -98,5 +98,25 @@ function run(sim, sec, each) { var st; for (var t = 1; t <= sec; t++) { if (each
   check('揚水 ガイドベーン固着: 出力指令に応じない', st.grossMW > 1800);
 })();
 
+// ---- 1号機 RBMK 核計装(起動・中間・出力レンジ、7 チャンネル)の故障: injectFault({ type: 'nis', channel, mode, value })
+(function () {
+  var E = require(path.join(__dirname, '../js/engine.js'));
+  var s = E.createSimulator('rbmk1000', 'rated'), st = s.step(10, 1);
+  check('RBMK 核計装: 故障なしの定格で警報・引抜阻止なし', !st.rodBlock && !st.alarms.some(function (a) { return /^DET/.test(a.id); }));
+  var id = s.injectFault({ type: 'nis', channel: 'PR-A', mode: 'fail_high' }); st = s.step(5, 1);
+  check('RBMK PR-A 上限に張り付く: 検出器故障の警報、残り 2 本で中性子束は定格のまま', st.alarms.some(function (a) { return a.id === 'DET_FAIL'; }) && Math.abs(st.nuclear.fluxPct - 100) < 1.5 && !st.rodBlock, st.nuclear.fluxPct.toFixed(1) + ' %');
+  s.clearFault(id); st = s.step(5, 1);
+  check('RBMK 故障を解くと警報が消える', !st.alarms.some(function (a) { return /^DET/.test(a.id); }) && s.getFaults().length === 0);
+  s = E.createSimulator('rbmk1000', 'rated'); id = s.injectFault({ type: 'nis', channel: 'PR-C', mode: 'gain', value: 1.0 }); s.setFaultValue(id, 1.4); st = s.step(5, 1);
+  check('RBMK PR-C の感度を進行させる (setFaultValue): 偏差大', st.alarms.some(function (a) { return a.id === 'DET_DEV'; }));
+  s = E.createSimulator('rbmk1000', 'cold_shutdown'); st = s.step(5, 1);
+  check('RBMK 冷態停止 (ポンプ停止): 主循環流量不足で引抜阻止', st.rodBlock && st.rodBlockWhy.indexOf('FLOW_LOW') >= 0);
+  s = E.createSimulator('rbmk1000', 'low_power_test'); st = s.step(5, 1);
+  check('RBMK ORM 15 本未満: 引抜阻止 (挿入はできる)', st.rodBlock && st.rodBlockWhy.indexOf('ORM_LOW') >= 0, 'ORM ' + st.ormRods.toFixed(1));
+  var x0 = st.rodInsertion; s.commandRods(0); st = s.step(10, 1);
+  var x1 = st.rodInsertion; s.commandRods(1); st = s.step(10, 1);
+  check('RBMK ORM 不足の間: 引抜は効かず、挿入は効く', Math.abs(x1 - x0) < 1e-6 && st.rodInsertion > x1 + 0.05);
+})();
+
 console.log(fails ? ('NG ' + fails + ' 件') : 'すべて ok');
 process.exit(fails ? 1 : 0);

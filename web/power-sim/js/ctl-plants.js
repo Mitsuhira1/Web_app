@@ -16,7 +16,8 @@
         [A("tvsel-startup"), A("tvsel-main")],
         [A("lvl-1e"), A("lvl-3e")],
         [A("fv-startup"), A("fv-main")],
-        [A("drain-close"), A("drain-auto"), A("drain-open")]],
+        [A("drain-close"), A("drain-auto"), A("drain-open")],
+        [A("ctime-1"), A("ctime-10"), A("ctime-100")]],
       guard: [A("tg-trip")],
       pistol: [[A("brk-open"), A("brk-close")]]
     },
