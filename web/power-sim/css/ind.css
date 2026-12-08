@@ -14,3 +14,8 @@ html[lang="en"] .ind{font-size:9px}
    消えた時の色は各ページの .lamp の --lamp-off */
 .lamp.blink{animation:lampBlink 1s steps(1) infinite}
 @keyframes lampBlink{50%{background:var(--lamp-off,#3a3d40);box-shadow:var(--lamp-off-shadow,none)}}
+
+/* 角形の表示灯(押ボタンと同じ 40×40。横長の窓はやめた。2026-12-08 ユーザーの指示)。名前は空白の所でだけ折り返す */
+.indp .ind.sq{width:40px !important;height:40px !important;line-height:11px !important;font-size:9px !important;font-weight:400 !important;padding:0 4px !important;
+  white-space:normal !important;word-break:keep-all;overflow-wrap:normal;display:inline-flex !important;align-items:center;justify-content:center;text-align:center;vertical-align:middle}
+.indp .ind.sq::before{inset:2px}

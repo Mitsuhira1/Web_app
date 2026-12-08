@@ -147,6 +147,7 @@
   button.grn{background:#476b52;color:#eef2e6;border-color:#2e4636}
   button.redb{background:#9c2b1a;color:#f6e8e2;border-color:#5f1608}
   button:disabled{cursor:default}
+  .umode{display:flex;gap:6px;margin-top:6px}   /* 運転モードの灯は押ボタンと同じ 40×40 の角形で、押ボタンの上の段に(横長の窓はやめた。2026-12-08 ユーザーの指示) */
   .ubtns{display:flex;gap:6px;margin-top:6px;align-items:center}.ubtns>.sp{flex:1}   /* 案B: 正方形の押ボタンを 1 段に(2026-12-08) */
   .ubtns2{display:grid;grid-template-columns:repeat(4,minmax(0,88px));justify-content:space-between;gap:5px;margin-top:5px}
   /* 下部デスク */
@@ -425,10 +426,11 @@ $("almGrid").innerHTML = ALMS.map(([k,lab,used])=>`<div class="alm${used?"":" na
 $("unitCol").innerHTML = [0,1,2].map(i=>`
   <div class="sect unit">
     <div class="secthead"><span class="tag">${SERIES_LABELS[i]} ポンプ水車</span><span class="tag y">31-0${i+1}</span>
-      <span class="sp"></span><span class="indp"><span class="ind" data-lens="gn" id="umg-${i}">発電</span><span class="ind" data-lens="wh" id="ump-${i}">揚水</span><span class="ind" data-lens="wh" id="ums-${i}">待機</span><span class="ind" data-lens="am" id="umi-${i}">孤立</span></span><span class="win num unum" id="un-${i}">0<small>台</small></span></div>
+      <span class="sp"></span><span class="win num unum" id="un-${i}">0<small>台</small></span></div>
     <div class="urow"><div class="win num" id="up-${i}">0<small> MW</small></div>
       <div class="win num" id="ug-${i}">GV 0<small> %</small></div>
       <div class="win num" id="uq-${i}">0<small> m³/s</small></div></div>
+    <div class="indp umode"><span class="ind sq" data-lens="gn" id="umg-${i}">発電</span><span class="ind sq" data-lens="wh" id="ump-${i}">揚水</span><span class="ind sq" data-lens="wh" id="ums-${i}">待機</span><span class="ind sq" data-lens="am" id="umi-${i}">孤立</span></div>
     <div class="ubtns">
       <button id="ugen-${i}" class="grn">発電 起動</button>
       <button id="upump-${i}">揚水 起動</button>

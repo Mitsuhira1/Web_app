@@ -98,6 +98,13 @@
   @keyframes sqBlink{50%{background:#7c7f76;color:#3a3d35;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}}
   .stile.on-red{background:#c93312;color:#fff2e8;box-shadow:inset 0 0 0 2px rgba(90,10,0,.4),0 0 9px rgba(201,51,18,.55)}
   #permRow{display:flex;gap:5px;margin-top:5px}
+  /* 起動シーケンス・条件の灯は押ボタンと同じ 40×40 の角形(横長の窓はやめた。2026-12-08 ユーザーの指示)。名前は空白の所でだけ折り返す */
+  #seqGrid:is(#_,*){display:grid;grid-template-columns:repeat(5,40px);gap:5px 6px;flex:none}
+  #permRow:is(#_,*){display:grid;grid-template-columns:repeat(5,40px);gap:6px;margin-top:6px}
+  body.ppstd :is(#seqGrid>.stile,#permRow>.perm,.perm.sq):is(#_,*){width:40px !important;height:40px !important;flex:none !important;padding:0 4px !important;box-sizing:border-box !important;
+    font-size:9px !important;line-height:11px !important;font-weight:400 !important;white-space:normal !important;word-break:keep-all;overflow-wrap:normal;
+    display:flex !important;align-items:center;justify-content:center;text-align:center;gap:0 !important}
+  body.ppstd :is(#seqGrid>.stile,#permRow>.perm,.perm.sq)::before{inset:2px !important}
   .perm{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;background:#5b6065;border:1px solid #43484c;border-radius:2px;
     font-size:11px;font-weight:700;color:#d8d4c2;padding:0 2px;white-space:nowrap;height:21px;box-sizing:border-box}  /* 高さは日英で同じ */
   /* 押ボタン */
@@ -290,21 +297,21 @@
         <div class="secthead"><span class="tag">起動シーケンス</span><span class="tag y">61-02</span>
           <span class="tag dark" style="margin-left:auto">SEQ</span></div>
         <div id="seqGrid">
-          <div class="stile" id="sqReady">準備完了</div>
+          <div class="stile" id="sqReady">準備 完了</div>
           <div class="stile" id="sqPurge">パージ</div>
           <div class="stile" id="sqFire">点火</div>
           <div class="stile" id="sqAccel">昇速</div>
-          <div class="stile" id="sqFsnl">定格回転</div>
+          <div class="stile" id="sqFsnl">定格 回転</div>
           <div class="stile" id="sqSync">並列</div>
-          <div class="stile" id="sqLoad">負荷上昇</div>
-          <div class="stile" id="sqStRoll">STロール</div>
-          <div class="stile" id="sqTrip">GTトリップ</div>
+          <div class="stile" id="sqLoad">負荷 上昇</div>
+          <div class="stile" id="sqStRoll">ST ロール</div>
+          <div class="stile" id="sqTrip">GT TRIP</div>
         </div>
         <div id="permRow">
-          <div class="perm na"><span class="lamp" id="pmOil"></span>潤滑油圧</div>
-          <div class="perm na"><span class="lamp" id="pmFuel"></span>燃料ガス圧</div>
-          <div class="perm na"><span class="lamp" id="pmHrsg"></span>HRSG準備</div>
-          <div class="perm"><span class="lamp" id="pmVac"></span>復水器真空</div>
+          <div class="perm na"><span class="lamp" id="pmOil"></span>潤滑 油圧</div>
+          <div class="perm na"><span class="lamp" id="pmFuel"></span>燃料 ガス圧</div>
+          <div class="perm na"><span class="lamp" id="pmHrsg"></span>HRSG 準備</div>
+          <div class="perm"><span class="lamp" id="pmVac"></span>復水器 真空</div>
         </div>
       </div>
 
@@ -331,9 +338,8 @@
           <button class="pbtn green unimpl" id="btnOilBStart" disabled><span class="lamp" id="lampOilB"></span>起動</button>
           <button class="pbtn red unimpl" id="btnOilBStop" disabled>停止</button>
           <span class="win num na" id="wOilSt">--- <small></small></span></div>
-        <div class="brow"><span class="tag">温度制限</span>
-          <span class="perm" style="flex:none;padding:4px 10px"><span class="lamp" id="lampEgtLim"></span>制限作動</span></div>
         <div class="brow"><span class="tag">可能出力</span>
+          <span class="perm sq"><span class="lamp" id="lampEgtLim"></span>温度 制限</span>
           <span class="win num na" id="wAvail">--- <small>MW</small></span></div>
       </div>
     </div>
@@ -424,9 +430,10 @@
 
       <div class="sect" style="flex:1;display:flex;flex-direction:column">
         <div class="secthead"><span class="tag">GTトリップ</span><span class="tag y">63-04</span>
-          <span class="perm" style="margin-left:auto;flex:none;padding:3px 9px"><span class="lamp" id="lampTrip"></span>TRIP</span></div>
+</div>
         <div id="tripBox">
           <button id="tripBtn">TRIP</button>
+          <span class="perm sq"><span class="lamp" id="lampTrip"></span>TRIP</span>
           <button class="pbtn cream" id="btnReset" disabled>復帰</button>
           <button class="pbtn black" id="btnBuzzer">ブザー止</button>
           <span class="tsp"></span>
@@ -881,7 +888,7 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "合計出力":"TOTAL OUTPUT","指令":"DEMAND","気温":"AMBIENT TEMP","模擬時刻":"SIM TIME",
 "主操作盤":"MAIN CONTROL","系統図":"SYSTEM DIAGRAM","状態":"STATUS","効率":"EFFICIENCY",
 "GT計器":"GT INSTRUMENTS","回転数":"SPEED","GT出力":"GT OUTPUT","排ガス温度":"EXHAUST TEMP",
-"起動シーケンス":"STARTUP SEQUENCE","準備完了":"READY","パージ":"PURGE","パージ完了":"PURGE DONE","点火":"IGNITION","昇速":"ACCEL","定格回転":"FSNL",
+"起動シーケンス":"STARTUP SEQUENCE","準備完了":"READY","パージ":"PURGE","パージ完了":"PURGE DONE","点火":"FIRE","準備 完了":"READY","定格 回転":"FSNL","負荷 上昇":"LOAD UP","ST ロール":"ST ROLL","潤滑 油圧":"OIL PRESS","燃料 ガス圧":"GAS PRESS","HRSG 準備":"HRSG READY","復水器 真空":"COND VAC","温度 制限":"EGT LIMIT","昇速":"ACCEL","定格回転":"FSNL",
 "並列":"SYNC","負荷上昇":"LOADING","STロール":"ST ROLL","GTトリップ":"GT TRIP",
 "吸気・燃料・潤滑油":"INLET / FUEL / LUBE OIL","気温設定":"AMBIENT SET","吸気冷却":"INLET COOL",
 "燃料ガス弁":"FUEL GAS VLV","燃料ガス圧":"FUEL GAS PRESS","潤滑油 P-A":"LUBE OIL P-A","潤滑油 P-B":"LUBE OIL P-B",

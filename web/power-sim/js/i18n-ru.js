@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var PH = {
-    "MULTI": "СЕТЬ", "HEAT UP": "НАГР.", "RUN UP": "РАЗГ.", "SOAK": "ПРОГ.", "SYNC OK": "СИНХ.", "ON LOAD": "ПОД НАГР.", "REACTOR LEVEL": "УР. РЕАКТ.", "REACTOR PRESS": "Р РЕАКТ.", "PRESS SET": "Р ЗАД.", "LOWER": "НИЖЕ", "RAISE": "ВЫШЕ", "LEVEL SET": "УР. ЗАД.", "DUMP P SET": "Р ЗАД. БРУ", "VALVE POS": "ПОЛ. КЛ.", "RAMP RATE": "ТЕМП", "COOLANT TEMP": "Т ВОДЫ", "FUEL MAX": "ТВЭЛ МАКС", "SHUT": "ЗАКР", "TH CORR": "КОРР. Т", "DRIVE": "ПРИВОД", "GROUP": "ГРУППА", "HP": "ЦВД", "LP1": "ЦНД-1", "LP2": "ЦНД-2", "LP3": "ЦНД-3", "LP4": "ЦНД-4", "MOISTURE SEP REHEATER": "СПП", "MAIN STEAM": "ОСТРЫЙ ПАР", "IV":"ЗАСЛ. ЦНД","TO COND PUMPS":"К КОНД. НАСОСАМ","MUTE":"ЗВУК ОТКЛ","LINK":"СТЫК","PULL":"ИЗВЛ","TG RESET":"ТГ СБР.","GEN OUTPUT": "МОЩН. ГЕН.", "MOTOR P-1": "ЭПН-1", "MOTOR P-2": "ЭПН-2", "INJ VALVE": "ВПРЫСК", "TURNING GEAR": "ВПУ", "CONTROL OIL": "МАСЛО РЕГ.", "AIR ADM": "ВОЗДУХ", "BREAKER": "ВЫКЛЮЧ.", "DISPATCH": "ДИСП.", "AIR EJECTOR": "ЭЖЕКТОР", "DEMAND SET": "ЗАДАНИЕ",
+    "MULTI": "СЕТЬ", "FIRE": "ЗАЖ.", "LOAD UP": "НАГР.", "COND VAC": "ВАК. КОНД.", "EGT LIMIT": "ОГР. Т", "OIL PRESS": "Р МАСЛА", "GAS PRESS": "Р ГАЗА", "PWR OP": "РАБ.", "HEAT UP": "НАГР.", "RUN UP": "РАЗГ.", "SOAK": "ПРОГ.", "SYNC OK": "СИНХ.", "ON LOAD": "ПОД НАГР.", "REACTOR LEVEL": "УР. РЕАКТ.", "REACTOR PRESS": "Р РЕАКТ.", "PRESS SET": "Р ЗАД.", "LOWER": "НИЖЕ", "RAISE": "ВЫШЕ", "LEVEL SET": "УР. ЗАД.", "DUMP P SET": "Р ЗАД. БРУ", "VALVE POS": "ПОЛ. КЛ.", "RAMP RATE": "ТЕМП", "COOLANT TEMP": "Т ВОДЫ", "FUEL MAX": "ТВЭЛ МАКС", "SHUT": "ЗАКР", "TH CORR": "КОРР. Т", "DRIVE": "ПРИВОД", "GROUP": "ГРУППА", "HP": "ЦВД", "LP1": "ЦНД-1", "LP2": "ЦНД-2", "LP3": "ЦНД-3", "LP4": "ЦНД-4", "MOISTURE SEP REHEATER": "СПП", "MAIN STEAM": "ОСТРЫЙ ПАР", "IV":"ЗАСЛ. ЦНД","TO COND PUMPS":"К КОНД. НАСОСАМ","MUTE":"ЗВУК ОТКЛ","LINK":"СТЫК","PULL":"ИЗВЛ","TG RESET":"ТГ СБР.","GEN OUTPUT": "МОЩН. ГЕН.", "MOTOR P-1": "ЭПН-1", "MOTOR P-2": "ЭПН-2", "INJ VALVE": "ВПРЫСК", "TURNING GEAR": "ВПУ", "CONTROL OIL": "МАСЛО РЕГ.", "AIR ADM": "ВОЗДУХ", "BREAKER": "ВЫКЛЮЧ.", "DISPATCH": "ДИСП.", "AIR EJECTOR": "ЭЖЕКТОР", "DEMAND SET": "ЗАДАНИЕ",
     "UPR RES": "ВБ", "LWR RES": "НБ", "UPPER RES": "ВБ", "LOWER RES": "НБ", "UPPER RESERVOIR": "ВЕРХН. БАССЕЙН", "LOWER RESERVOIR": "НИЖН. БАССЕЙН",
     "PUMP STOP": "НАСОС СТОП", "PUMP START": "ПУСК НАС.", "PUMP INHIBITED": "НАСОС ЗАПРЕТ",
     "ISOL": "ОТКЛ", "PUMP": "НАС.", "STBY": "РЕЗ.", "NEW FUEL": "СВЕЖ. ТВС", "LOAD FUEL": "ЗАГР. ТВС", "DECAY HEAT": "ОСТ. ТЕПЛО", "DRIVE TEMP": "Т ПРИВОДА",
@@ -18,7 +18,7 @@
     "MAIN CIRC PUMP": "ГЦН", "MAIN CIRCULATION PUMP": "ГЦН", "MAIN CIRCULATION": "ГЛ. ЦИРКУЛЯЦИЯ", "FORCED CIRCULATION": "ПРИНУД. ЦИРКУЛЯЦИЯ",
     "MAIN CONTROL": "ГЛ. ПУЛЬТ", "MAIN PANEL": "ГЛ. ПУЛЬТ", 
     "CONTROL RODS": "СТЕРЖНИ СУЗ", "CONTROL ROD": "СТЕРЖЕНЬ СУЗ", "CORE DMG": "ПОВР. АЗ",
-    "COLD SHUTDOWN": "ХОЛОДН. ОСТАНОВ", "COLD SD": "ХОЛ. ОСТАНОВ", "COLD STOP": "ХОЛ. ОСТАНОВ", "HOT STBY": "ГОР. РЕЗЕРВ", "HOT STANDBY": "ГОР. РЕЗЕРВ",
+    "COLD SHUTDOWN": "ХОЛОДН. ОСТАНОВ", "COLD SD": "ХОЛ. ОСТАНОВ", "COLD STOP": "ХОЛ. ОСТАНОВ", "HOT STBY": "ГОР. РЕЗ.", "HOT STANDBY": "ГОР. РЕЗЕРВ",
     "HOT ZERO": "МКУ", "AT RATED POWER": "НОМИН. МОЩНОСТЬ",
     "BUZZER STOP": "СНЯТЬ ЗВУК", "LAMP TEST": "ТЕСТ ЛАМП", "DRUM LVL IND mm": "УР. БАР. ПОК. mm", "DRUM LVL ACT mm": "УР. БАР. ФАКТ mm", "DRUM PRESS MPa×10": "Р БАР. MPa×10", "RE-SYNC": "ВКЛ. СЕТЬ", "AIR ADM OFF": "ВОЗД. ОТКЛ", "CLEAR": "СТЕР.", "LIGHT": "ЗАЖ.", "BPV OPEN": "БРУ ОТКР", "WARM OFF": "ПРОГР ОТКЛ", "SYNC": "ВКЛ. СЕТЬ", "TB START": "ТУРБ ПУСК", 
     "INITIAL CONDITION": "НАЧ. СОСТОЯНИЕ", "INITIAL COND": "НАЧ. СОСТ.", "INIT COND": "НАЧ. СОСТ.", "INITIAL STATE": "НАЧ. СОСТ.",
@@ -46,7 +46,7 @@
   // 1 語だけの札にだけ使う短い言い方(長い言い回しの中では使わない)
   var EX = { "FEED": "ПИТ.", "DEMAND": "НАГР." };
   var W = {
-    ABS: "АБС", ACC: "ГЕ", ACCEL: "РАЗГОН", ACCUMULATOR: "ГИДРОЕМКОСТЬ", ACID: "КИСЛОТА", ACT: "ФАКТ", ACTIVE: "АКТИВ.", ACTUATE: "СРАБОТКА", ACTUATED: "СРАБОТАЛА",
+    ABS: "АБС", ACC: "ГЕ", ACCEL: "РАЗГ.", ACCUMULATOR: "ГИДРОЕМКОСТЬ", ACID: "КИСЛОТА", ACT: "ФАКТ", ACTIVE: "АКТИВ.", ACTUATE: "СРАБОТКА", ACTUATED: "СРАБОТАЛА",
     ADM: "ПОДАЧА", AIR: "ВОЗДУХ", AIRFLOW: "РАСХОД ВОЗД.", ALARM: "СИГНАЛ", ALARMS: "СИГНАЛЫ", ALL: "ВСЕ", ALM: "СИГН.", AMBIENT: "НАРУЖН.", AND: "И", APPARENT: "КАЖУЩ.",
     ASSY: "ТВС", AT: "НА", AUTO: "АВТ", AUX: "ВСПОМ.", AVAIL: "ДОСТУПН.", AVG: "СРЕДН.", BALANCE: "БАЛАНС", BEARING: "ПОДШИПНИК", BEFORE: "ДО", BEYOND: "СВЫШЕ",
     BOILER: "КОТЕЛ", BORATION: "БОРИРОВАНИЕ", BORIC: "БОРНАЯ", BORON: "БОР", BREACH: "РАЗРЫВ", BREAKER: "ВЫКЛЮЧАТЕЛЬ", BRG: "ПОДШ.", BRKR: "ВЫКЛ.", BUDGET: "БЮДЖЕТ",
