@@ -16,7 +16,7 @@
     "LUBE OIL": "МАСЛО СМ.", "LUBE OIL P-A": "МН-А", "LUBE OIL P-B": "МН-Б", "LUBE OIL PRESS": "Р МАСЛА", "LUBE OIL PRESS LO": "Р МАСЛА НИЗК.",
     "FUEL GAS": "ТОПЛ. ГАЗ", "FUEL GAS VLV": "ГАЗ. КЛАПАН", "FUEL GAS PRESS": "Р ГАЗА", "FUEL GAS PRESS LO": "Р ГАЗА НИЗК.",
     "MAIN CIRC PUMP": "ГЦН", "MAIN CIRCULATION PUMP": "ГЦН", "MAIN CIRCULATION": "ГЛ. ЦИРКУЛЯЦИЯ", "FORCED CIRCULATION": "ПРИНУД. ЦИРКУЛЯЦИЯ",
-    "MAIN CONTROL": "ГЛ. ПУЛЬТ", "MAIN PANEL": "ГЛ. ПУЛЬТ", 
+    "HP LEVEL": "УР. ЦВД", "MAIN CONTROL": "ГЛ. ПУЛЬТ", "MAIN PANEL": "ГЛ. ПУЛЬТ", 
     "CONTROL RODS": "СТЕРЖНИ СУЗ", "CONTROL ROD": "СТЕРЖЕНЬ СУЗ", "CORE DMG": "ПОВР. АЗ",
     "COLD SHUTDOWN": "ХОЛОДН. ОСТАНОВ", "COLD SD": "ХОЛ. ОСТАНОВ", "COLD STOP": "ХОЛ. ОСТАНОВ", "HOT STBY": "ГОР. РЕЗ.", "HOT STANDBY": "ГОР. РЕЗЕРВ",
     "HOT ZERO": "МКУ", "AT RATED POWER": "НОМИН. МОЩНОСТЬ",
