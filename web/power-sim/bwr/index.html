@@ -334,8 +334,8 @@
           <span class="tag" style="margin-left:auto">引抜</span><div class="win num hwin2" id="wRodPos">45 <small>%</small></div></div>
         <div class="btnrow" style="margin-bottom:6px">
           <button class="pbtn cream sel" data-grp="0">全棒</button>
-          <button class="pbtn cream unavail" data-grp="1" disabled>A群</button>
-          <button class="pbtn cream unavail" data-grp="2" disabled>B群</button>
+          <button class="pbtn cream" data-grp="1">A群</button>
+          <button class="pbtn cream" data-grp="2">B群</button>
           <button class="pbtn cream" id="rodHoldBtn">保持</button>
           <button class="pbtn" id="rodOutBtn"><span class="lamp" id="rodOutLamp"></span>引抜</button>
           <button class="pbtn" id="rodInBtn"><span class="lamp" id="rodInLamp"></span>挿入</button>
@@ -864,7 +864,8 @@ function refresh() {
   document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.classList.toggle("sel", +b.dataset.rate === rate));
 
   /* selsyn & core map & recorder */
-  ["gAll", "gA", "gB"].forEach(id => PPDial.set(id, wAvg * 48));
+  PPDial.set("gAll", wAvg * 48); PPDial.set("gA", (1 - (st.rodGroupA ?? st.rodInsertion)) * 48); PPDial.set("gB", (1 - (st.rodGroupB ?? st.rodInsertion)) * 48);
+  document.querySelectorAll("[data-grp]").forEach(b => b.classList.toggle("sel", +b.dataset.grp === (st.rodSel || 0)));
   coreTiles.forEach(tl => {
     const r = +tl.dataset.r, heat = Math.max(0, 1 - (r * r) / 60) * Math.min(1.2, st.powerFrac);
     const g = Math.round(196 - heat * 60), rr = Math.round(196 + heat * 52), bb = Math.round(160 - heat * 105);
@@ -927,6 +928,8 @@ for (let i = 0; i < 2; i++) {
   b.addEventListener("click", () => { if (skip) { skip = false; return; } sim.moveRods(0.05 * dir); refresh(); });
 });
 $("rodHoldBtn").onclick = () => { sim.commandRods(sim.getState().rodInsertion); refresh(); };
+// 制御棒の群の切替スイッチ(全棒・A群・B群)。選んだ群だけが動く(2026-12-08)
+document.querySelectorAll("[data-grp]").forEach(b => b.addEventListener("click", () => { sim.selectRodGroup(+b.dataset.grp); refresh(); }));
 
 /* 給水弁の調節計(js/mastation.js)。開度は給水流量の 1.06 倍で全開 */
 PPSMA.sim(() => sim);

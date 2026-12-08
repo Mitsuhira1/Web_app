@@ -87,11 +87,24 @@
     new MutationObserver(function () { layout(); }).observe(host, { subtree: true, characterData: true, childList: true });
     // つまみ: 左半分を押すと左へ 1 段、右半分で右へ 1 段
     var kl = el("button", "pps-hit kl"), kr = el("button", "pps-hit kr"); kl.type = kr.type = "button";
-    kl.addEventListener("click", function () { go(Math.max(0, pos - 1)); });
-    kr.addEventListener("click", function () { go(Math.min(n - 1, pos + 1)); });
+    kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } go(Math.max(0, pos - 1)); });
+    kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } go(Math.min(n - 1, pos + 1)); });
+    // つまみをつかんで左右にドラッグしても回る(1 段 = 約 16px。2026-12-08)
+    var drag = null;
+    [kl, kr].forEach(function (k) {
+      k.addEventListener("pointerdown", function (e) { if (e.button !== 0) return; drag = { x: e.clientX, p0: pos, moved: false }; try { k.setPointerCapture(e.pointerId); } catch (x) {} });
+      k.addEventListener("pointermove", function (e) {
+        if (!drag) return;
+        var dx = e.clientX - drag.x; if (!drag.moved && Math.abs(dx) < 6) return;
+        drag.moved = true;
+        var i = Math.max(0, Math.min(n - 1, drag.p0 + Math.round(dx / 16)));
+        if (i !== pos) go(i);
+      });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { k.addEventListener(ev, function () { if (drag && drag.moved) k.__skip = true; drag = null; }); });
+    });
     host.appendChild(kl); host.appendChild(kr);
     var pos = -1;
-    function show(i) { if (i === pos || i < 0) return; pos = i; knob.setAttribute("transform", "rotate(" + ang(i) + ")"); }
+    function show(i) { if (i === pos || i < 0) return; pos = i; knob.setAttribute("transform", "rotate(" + ang(i) + ")"); knob.style.transform = "rotate(" + ang(i) + "deg)"; }   // 回る動きは CSS(.sk-h の transition)
     function sync() { for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
     function go(i) { if (i === pos || btns[i].disabled) return; show(i); btns[i].click(); }   // 使えない位置(鎖錠)へは回らない
     btns[0].parentNode.insertBefore(host, btns[0]);
@@ -105,12 +118,26 @@
     if (!b) return null; opt = opt || {};
     var host = el("button", "pps-mush" + (opt.cls ? " " + opt.cls : "")); host.type = "button";
     var id = "mk" + (uid++);
+    // 実物の非常停止(キノコ形の押ボタン): 黄色の銘板(字は下の帯に刻む)・黒い樹脂の保護リング・赤いキノコ頭(縁の面取り・頭の丸み)。押すと頭だけが沈む(土台は動かない)
     host.innerHTML = '<svg viewBox="-29 -29 58 58" width="58" height="58" aria-hidden="true"><defs>'
-      + '<radialGradient id="' + id + 'r" cx="38%" cy="32%" r="72%"><stop offset="0" class="m0"/><stop offset=".55" class="m1"/><stop offset="1" class="m2"/></radialGradient>'
-      + '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient></defs>'
-      + '<rect x="-28.5" y="-28.5" width="57" height="57" rx="2" fill="#e2c21c" stroke="#2c2e2b"/>'
-      + '<circle r="22" fill="#151614"/><g class="dome"><circle r="18.5" fill="url(#' + id + 'r)" stroke="#3a0905"/></g>'
-      + '<rect x="-25.5" y="-25.5" width="51" height="51" rx="6" fill="url(#' + id + 'g)" stroke="#9aa3a6" stroke-width="1.1"/></svg>';
+      + '<linearGradient id="' + id + 'p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecc935"/><stop offset="1" stop-color="#c9a312"/></linearGradient>'
+      + '<radialGradient id="' + id + 'c" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#4a4c49"/><stop offset=".7" stop-color="#1d1e1c"/><stop offset="1" stop-color="#080908"/></radialGradient>'
+      + '<linearGradient id="' + id + 'e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>'
+      + '<radialGradient id="' + id + 'r" cx="48%" cy="40%" r="62%"><stop offset="0" class="m0"/><stop offset=".6" class="m1"/><stop offset="1" class="m2"/></radialGradient>'
+      + '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient>'
+      + '<filter id="' + id + 'f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3"/></filter></defs>'
+      + '<rect x="-28.5" y="-28.5" width="57" height="57" rx="2.5" fill="url(#' + id + 'p)" stroke="#3b3412"/>'
+      + '<path d="M-27.5 -27.6 H27.5" stroke="#fff6c4" stroke-opacity=".6" stroke-width=".8"/>'
+      + '<circle cy="-4" r="20.5" fill="url(#' + id + 'c)" stroke="#000" stroke-width=".6"/>'
+      + '<circle cy="-4" r="20" fill="none" stroke="url(#' + id + 'e)" stroke-width=".9"/>'
+      + '<circle cy="-4" r="17.2" fill="#050505"/>'
+      + '<g class="dome"><ellipse class="msh" cx=".6" cy="-1.6" rx="16.2" ry="15.8" fill="#000" opacity=".75" filter="url(#' + id + 'f)"/>'
+      + '<circle cy="-4" r="16.2" fill="url(#' + id + 'r)" stroke="#2a0503" stroke-width=".5"/>'
+      + '<circle cy="-4" r="14.6" fill="none" stroke="#3d0603" stroke-opacity=".38" stroke-width="2.6"/>'
+      + '<circle cy="-4" r="15.7" fill="none" stroke="url(#' + id + 'e)" stroke-width=".9"/>'
+      + '<circle cy="-4" r="12.9" fill="url(#' + id + 't)" stroke="#000" stroke-opacity=".22" stroke-width=".5"/>'
+      + '<circle cy="-4" r="12.4" fill="none" stroke="url(#' + id + 'e)" stroke-width=".5" opacity=".6"/></g>'
+      + '<rect x="-25" y="17.3" width="50" height="9.6" rx="1" fill="#000" opacity=".07"/></svg>';
     host.appendChild(el("span", "ml", opt.label || src(b)));
     host.addEventListener("click", function () { b.click(); });
     pressFx(host, "dn");

@@ -219,7 +219,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
    <div class="phead"><span class="t">棒位置 セルシン</span><span class="tagno">34-11</span></div>
    <div class="dialbox" style="background:none;border:none;padding:0"><div class="dials">
     <div class="dialbox"><svg class="dial" id="dialD" viewBox="0 0 100 100"></svg><div class="lbl">制御群 D</div><div><span class="dialtag">34-61</span></div></div>
-    <div class="dialbox"><svg class="dial" id="dialS" viewBox="0 0 100 100"></svg><div class="lbl">停止群</div><div><span class="dialtag">34-63</span></div></div>
+    <div class="dialbox"><svg class="dial" id="dialS" viewBox="0 0 100 100"></svg><div class="lbl">停止群 S</div><div><span class="dialtag">34-63</span></div></div>
     <div class="dialbox"><svg class="dial" id="dialP" viewBox="0 0 100 100"></svg><div class="lbl">一次圧力 MPa</div><div><span class="dialtag">34-65</span></div></div>
    </div></div>
   </div>
@@ -266,8 +266,8 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
    <div class="row rodrow">
     <button id="rodAuto" disabled>自動</button>
     <button id="rodMan" class="on">手動</button>
-    <button id="rodGrpD" disabled>D群</button>
-    <button id="rodGrpAll" disabled>全群</button>
+    <button id="rodGrpS">S群</button>
+    <button id="rodGrpD" class="on">D群</button>
     <button id="rodOut">引抜</button>
     <button id="rodIn">挿入</button>
     <div class="dwin num" style="flex:1" id="wSteps">103<small>step</small></div>
@@ -562,7 +562,7 @@ for(let i=0;i<4;i++){
   clearTimeout(holdTimer);
   if(!down)return;
   down=false;
-  if(holding){holding=false;sim.commandRods(sim.getState().rodInsertion);}
+  if(holding){holding=false;sim.stopRods();}
   else if(!cancelled&&!b.disabled){sim.moveRods(dir/228);}
   render(sim.getState());
  };
@@ -571,6 +571,8 @@ for(let i=0;i<4;i++){
  b.addEventListener("pointerleave",()=>{if(holding)release(true);else{clearTimeout(holdTimer);down=false;}});
  b.addEventListener("click",e=>{if(e.detail===0&&!b.disabled){sim.moveRods(dir/228);render(sim.getState());}});
 });
+bindToggle("rodGrpS",()=>sim.selectRodGroup("S"));
+bindToggle("rodGrpD",()=>sim.selectRodGroup("D"));
 bindToggle("cvBor",()=>sim.setBoronMode("borate",10));
 bindToggle("cvDil",()=>sim.setBoronMode("dilute",10));
 bindToggle("cvOff",()=>sim.setBoronMode("none"));
@@ -751,7 +753,7 @@ function render(st){
   setHtml(o.win,fmt(v,o.cfg[4]<=20?2:0)+`<small>${o.cfg[2]}</small>`);
  });
  PPDial.set("dialD",steps);
- PPDial.set("dialS",st.scramActive?0:228);
+ PPDial.set("dialS",Math.round((1-(st.shutdownBankInsertion||0))*228));
  PPDial.set("dialP",st.primaryPressureMPa);
 
  /* core tiles */
@@ -779,6 +781,10 @@ function render(st){
  tog($("cvOff"),st.boronMode==="none");
  feedAuto=st.feedAuto!==undefined?st.feedAuto:feedAuto;
  $("rodOut").disabled=$("rodIn").disabled=st.scramActive;
+ tog($("rodGrpS"),st.rodSel==="S");tog($("rodGrpD"),st.rodSel!=="S");
+ // 「引抜」「挿入」は、その向きに棒(制御群 D・停止群)が動いている間だけ光る(全号機同じ。2026-12-08)
+ {const mv=(x,t)=>st.scramActive||t==null?0:(t<x-1e-4?-1:t>x+1e-4?1:0);const a=mv(st.rodInsertion,st.rodTarget),c=mv(st.shutdownBankInsertion||0,st.shutdownBankTarget);
+  tog($("rodOut"),a<0||c<0);tog($("rodIn"),a>0||c>0);}
  $("tgOn").disabled=!((st.turbineTripped||!(st.tgRoll||st.breakerClosed))&&!st.scramActive);
  $("tgOff").disabled=st.turbineTripped;
  $("cbOff").disabled=!st.breakerClosed;
@@ -865,7 +871,7 @@ const I18N={"マルチ":"MULTI","データ":"DATA",
 "確認":"ACK","試験":"TEST","指示":"INDICATION","記録計":"RECORDER","■ 熱出力":"■ THERMAL PWR","■ 一次圧力":"■ RCS PRESS",
 "一次圧力":"RCS PRESS","加圧器水位":"PZR LEVEL","一次平均温度":"TAVG","高温側温度":"HOT LEG TEMP","一次流量":"RCS FLOW","SG圧力":"SG PRESS","SG水位":"SG LEVEL",
 "炉心図":"CORE MAP","出力 %":"OUTPUT %","周期 T s":"PERIOD T s","ホウ素 ppm":"BORON ppm","ホウ素":"BORON",
-"棒位置 セルシン":"ROD POSITION SELSYN","制御群 D":"CONTROL GROUP D","停止群":"SHUTDOWN GROUP","一次圧力 MPa":"RCS PRESS MPa",
+"棒位置 セルシン":"ROD POSITION SELSYN","制御群 D":"CONTROL GROUP D","停止群":"SHUTDOWN GROUP","停止群 S":"SHUTDOWN GR S","S群":"GR S","一次圧力 MPa":"RCS PRESS MPa",
 "格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h",
 "カバー":"COVER","出力運転":"POWER OP","流量指令":"FLOW DEM","トリップ":"TRIP","復帰":"RESET",
 "安全系":"SAFETY SYSTEMS","余熱除去":"RHR","安全注入":"SI","CVスプレイ":"CV SPRAY",

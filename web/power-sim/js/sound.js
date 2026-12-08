@@ -117,13 +117,14 @@
   function driveEnd(tk) {
     if (tk.ended) return; tk.ended = true;
     var t = ctx.currentTime + 0.01;
-    // 動いている音は 0.06 秒で消し、同時に止まる所(ガチャッ)を鳴らす
-    tk.g.gain.setValueAtTime(tk.g.gain.value, t); tk.g.gain.linearRampToValueAtTime(0, t + 0.06);
-    try { tk.s1.stop(t + 0.07); } catch (e) {}
-    try { tk.s2.stop(t + 0.07); } catch (e) {}
-    var g2 = ctx.createGain(); g2.gain.value = 0.32; g2.connect(master);
-    var s3 = ctx.createBufferSource(); s3.buffer = tk.b[2]; s3.connect(g2); s3.start(t);
-    log({ ev: 'drvend', name: tk.name, at: perfAt(t) });
+    // 回り始めの途中で止まった時(1 回押し・1 ステップ): まだ速く回っていないので、止まる音は小さく・低く・短く。動いている音もすぐ切らずに少し残す(2026-12-08 ユーザー「単押しの音が不自然」)
+    var p = Math.max(0, Math.min(1, (t - tk.t0) / tk.b[0].duration)), fade = 0.06 + 0.22 * (1 - p);
+    tk.g.gain.setValueAtTime(tk.g.gain.value, t); tk.g.gain.linearRampToValueAtTime(0, t + fade);
+    try { tk.s1.stop(t + fade + 0.01); } catch (e) {}
+    try { tk.s2.stop(t + fade + 0.01); } catch (e) {}
+    var g2 = ctx.createGain(), gv = 0.32 * (0.3 + 0.7 * p); g2.gain.value = gv; g2.connect(master);
+    var s3 = ctx.createBufferSource(); s3.buffer = tk.b[2]; s3.playbackRate.value = 0.82 + 0.18 * p; s3.connect(g2); s3.start(t);
+    log({ ev: 'drvend', name: tk.name, at: perfAt(t), p: Math.round(p * 100) / 100, g: Math.round(gv * 100) / 100 });
     s3.onended = function () { g2.disconnect(); tk.g.disconnect(); };
     if (drv === tk) drv = null;
   }

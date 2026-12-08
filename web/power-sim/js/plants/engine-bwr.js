@@ -48,6 +48,23 @@
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+  // 制御棒の群(2026-12-08): A群・B群の位置を別々に持ち、炉に効く位置 rodX は 2 群の平均。選んだ群(rodSel 0=全棒・1=A群・2=B群)だけが動く。
+  // 群 1 つだけの時は、その群が通常の速さで動く(平均は半分の速さ)。故障などで rodX が直接変わった時は、2 群を同じだけずらす。
+  function rodGrpMove(sim, dx, one) {
+    var g = sim.rodGrp;
+    if (!g || g.length !== 2) g = sim.rodGrp = [sim.rodX, sim.rodX];
+    var s = sim.rodX - (g[0] + g[1]) / 2;
+    if (Math.abs(s) > 1e-9) {
+      g[0] = clamp(g[0] + s, 0, 1); g[1] = clamp(g[1] + s, 0, 1);
+      if (Math.abs((g[0] + g[1]) / 2 - sim.rodX) > 1e-6) g[0] = g[1] = sim.rodX;
+    }
+    if (one >= 0) {
+      var ng = clamp(g[one] + 2 * dx, 0, 1);
+      if (dx !== 0 && (ng <= 0 || ng >= 1)) { g[one] = ng; sim.rodTarget = (g[0] + g[1]) / 2; }   // 選んだ群が端に着いたら止める
+      else g[one] = ng;
+    } else { g[0] = clamp(g[0] + dx, 0, 1); g[1] = clamp(g[1] + dx, 0, 1); }
+    return (g[0] + g[1]) / 2;
+  }
   function rodWorthFrac(x) { var s = smoothstep(x); return s * s; } // S字価値曲線 (RBMK版と同型)
 
   // ================================================================ 水・蒸気物性
@@ -192,6 +209,7 @@
     this.promethium = ic.promethium; this.samarium = ic.samarium;
 
     this.rodX = ic.rodInsertion; this.rodTarget = ic.rodInsertion;
+    this.rodSel = 0; this.rodGrp = [ic.rodInsertion, ic.rodInsertion];   // 制御棒の群(rodGrpMove)
     this.scramActive = false; this.scramLatched = false;
 
     this.pumpSpeed = ic.recircSpeed; this.pumpCmd = ic.recircSpeed; this.pumpTripped = false;
@@ -308,7 +326,10 @@
     }
     this.rodTarget = clamp(target, 0, 1);
   };
-  Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta); };
+  Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta / (this.rodSel ? 2 : 1)); };   // 選んだ群が delta だけ動く
+  Simulator.prototype.selectRodGroup = function (i) {   // 制御棒の群の切替スイッチ(0=全棒・1=A群・2=B群)。切り替えると動いている棒は止まる
+    this.rodSel = (i === 1 || i === 2) ? i : 0; this.rodTarget = this.rodX;
+  };
   Simulator.prototype.scram = function () {
     if (!this.scramActive) this._event('SCRAM', 'スクラム: 全制御棒を水圧駆動で挿入');
     this.scramActive = true; this.scramLatched = true;
@@ -382,7 +403,8 @@
     var sat = this._satAt(this.pressureMPa);
 
     // 制御棒: スクラムは scramSeconds で全挿入、通常は水圧駆動の速度制限
-    var speed = this.scramActive ? (1 / d.scramSeconds) : d.rodRatePerS;
+    var one = (!this.scramActive && this.rodSel) ? this.rodSel - 1 : -1;
+    var speed = this.scramActive ? (1 / d.scramSeconds) : d.rodRatePerS * (one >= 0 ? 0.5 : 1);   // 群 1 つだけの時、平均は半分の速さ
     var goal = this.scramActive ? 1 : this.rodTarget;
     // 故障: スクラム失敗 (ATWS)。value = 入らない棒の割合。スクラム時の位置から残りの (1-value) だけ入る
     var sf = null;
@@ -396,7 +418,7 @@
       goal = this.altRodTarget; speed = d.rodRatePerS;
     }
     var dx = clamp(goal - this.rodX, -speed * dt, speed * dt);
-    this.rodX = clamp(this.rodX + dx, 0, 1);
+    this.rodX = rodGrpMove(this, dx, one);
 
     // 再循環ポンプ: 起動/速度変更は一次遅れ (tau 6s)、トリップ時はコーストダウン (tau 15s)
     if (this.pumpTripped) {
@@ -631,6 +653,7 @@
       gridDemandMW: this.gridDemandMW,
       reactivity: rb,
       rodInsertion: this.rodX, rodTarget: this.rodTarget,
+      rodGroupA: this.rodGrp ? this.rodGrp[0] : this.rodX, rodGroupB: this.rodGrp ? this.rodGrp[1] : this.rodX, rodSel: this.rodSel || 0,
       scramActive: this.scramActive, azActive: this.scramActive,
       recircPumpSpeed: this.pumpSpeed, recircPumpCmd: this.pumpCmd, pumpTripped: this.pumpTripped,
       recircLoopsRunning: this.loopTrip ? (this.loopTrip[0] ? 0 : 1) + (this.loopTrip[1] ? 0 : 1) : 2,

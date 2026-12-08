@@ -226,7 +226,10 @@ function render(){
   // E tags
   // lamps & pump buttons
   // セルシン: 挿入 0..1 → 0..7(×100 cm)
-  ['syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){PPDial.set(id,s.rodInsertion*7)});
+  // 制御棒の「引抜」「挿入」は、その向きに棒が動いている間だけ光る(全号機同じ。2026-12-08)
+  (function(){var tg=s.rodTarget,mo=!s.azActive&&tg!=null&&tg<s.rodInsertion-1e-4,mi=!s.azActive&&tg!=null&&tg>s.rodInsertion+1e-4;
+    $$('[data-act="rod-out"]').forEach(function(b){b.classList.toggle('on',mo)});$$('[data-act="rod-in"]').forEach(function(b){b.classList.toggle('on',mi)});})();
+  PPDial.set('syNeedleA',(s.rodGroupA!=null?s.rodGroupA:s.rodInsertion)*7);PPDial.set('syNeedleB',(s.rodGroupB!=null?s.rodGroupB:s.rodInsertion)*7);PPDial.set('syNeedleAll',s.rodInsertion*7);
   // alarms (A05: buzzerOff は音声消音のみで、未確認タイル .unack の点滅表示は維持する)
   var als=alarmsNow(s);var ids=als.map(function(a){return a.id}).join(',');
   if(ids!==lastAlmIds){
@@ -294,9 +297,9 @@ function doAct(act,el){
     case 'rod-run-in': sim.commandRods(1); rodAuto=false; break;
     case 'rod-auto': rodAuto=!rodAuto; break;
     case 'rod-man': rodAuto=false; break;
-    case 'rod-grp-all': rodGroup='ALL'; break;
-    case 'rod-grp-a': rodGroup='A'; break;
-    case 'rod-grp-b': rodGroup='B'; break;
+    case 'rod-grp-all': rodGroup='ALL'; sim.selectRodGroup&&sim.selectRodGroup(0); break;   // 選んだ群だけが動く(2026-12-08)
+    case 'rod-grp-a': rodGroup='A'; sim.selectRodGroup&&sim.selectRodGroup(1); break;
+    case 'rod-grp-b': rodGroup='B'; sim.selectRodGroup&&sim.selectRodGroup(2); break;
     case 'feed-auto': sim.setFeedAuto(true); break;
     case 'feed-man': sim.setFeedAuto(false); break;
     case 'feed-plus': if(!sim.feedAuto)sim.feedValve=clamp(sim.feedValve+0.05,0,1); break;
@@ -322,6 +325,7 @@ function doAct(act,el){
   $$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});
   var ra=$('#rodAutoBtnC'),rm=$('#rodManBtnC'); if(ra){ra.classList.toggle('on',rodAuto);rm.classList.toggle('on',!rodAuto)}
   var fa=$('#feedAutoBtnC'),fm=$('#feedManBtnC'); if(fa){fa.classList.toggle('on',sim.feedAuto);fm.classList.toggle('on',!sim.feedAuto)}
+  (function(){var rs=sim.getState?sim.getState().rodSel:null;if(rs!=null)rodGroup=rs===1?'A':rs===2?'B':'ALL';})();   // 群は計算の側(sim.rodSel)が持つ
   $$('.grpBtn').forEach(function(b){b.classList.toggle('on',(rodGroup==='ALL'&&b.dataset.act==='rod-grp-all')||(rodGroup==='A'&&b.dataset.act==='rod-grp-a')||(rodGroup==='B'&&b.dataset.act==='rod-grp-b'))});
   if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'act',act:act});
   render();
@@ -534,6 +538,7 @@ function mpSyncToggleLabels(){
   $$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});
   var ra=$('#rodAutoBtnC'),rm=$('#rodManBtnC'); if(ra){ra.classList.toggle('on',rodAuto);rm.classList.toggle('on',!rodAuto)}
   var fa=$('#feedAutoBtnC'),fm=$('#feedManBtnC'); if(fa){fa.classList.toggle('on',sim.feedAuto);fm.classList.toggle('on',!sim.feedAuto)}
+  (function(){var rs=sim.getState?sim.getState().rodSel:null;if(rs!=null)rodGroup=rs===1?'A':rs===2?'B':'ALL';})();   // 群は計算の側(sim.rodSel)が持つ
   $$('.grpBtn').forEach(function(b){b.classList.toggle('on',(rodGroup==='ALL'&&b.dataset.act==='rod-grp-all')||(rodGroup==='A'&&b.dataset.act==='rod-grp-a')||(rodGroup==='B'&&b.dataset.act==='rod-grp-b'))});
   $$('[data-scale]').forEach(function(b){b.classList.toggle('sel',parseFloat(b.dataset.scale)===timeScale)});
 }

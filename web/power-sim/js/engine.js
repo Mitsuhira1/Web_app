@@ -33,6 +33,23 @@
   function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
 
   // 制御棒のホウ素価値曲線: 挿入初期は軸方向フラックス分布のため微分価値が小さい
+  // 制御棒の群(2026-12-08): A群・B群の位置を別々に持ち、炉に効く位置 rodX は 2 群の平均。選んだ群(rodSel 0=全棒・1=A群・2=B群)だけが動く。
+  // 群 1 つだけの時は、その群が通常の速さで動く(平均は半分の速さ)。故障などで rodX が直接変わった時は、2 群を同じだけずらす。
+  function rodGrpMove(sim, dx, one) {
+    var g = sim.rodGrp;
+    if (!g || g.length !== 2) g = sim.rodGrp = [sim.rodX, sim.rodX];
+    var s = sim.rodX - (g[0] + g[1]) / 2;
+    if (Math.abs(s) > 1e-9) {
+      g[0] = clamp(g[0] + s, 0, 1); g[1] = clamp(g[1] + s, 0, 1);
+      if (Math.abs((g[0] + g[1]) / 2 - sim.rodX) > 1e-6) g[0] = g[1] = sim.rodX;
+    }
+    if (one >= 0) {
+      var ng = clamp(g[one] + 2 * dx, 0, 1);
+      if (dx !== 0 && (ng <= 0 || ng >= 1)) { g[one] = ng; sim.rodTarget = (g[0] + g[1]) / 2; }   // 選んだ群が端に着いたら止める
+      else g[one] = ng;
+    } else { g[0] = clamp(g[0] + dx, 0, 1); g[1] = clamp(g[1] + dx, 0, 1); }
+    return (g[0] + g[1]) / 2;
+  }
   function rodWorthFrac(x) { var s = smoothstep(x); return s * s; }
 
   // 黒鉛先端 (グラファイト・ディスプレーサ) の反応度寄与の形:
@@ -146,6 +163,7 @@
     this.rodX = ic.rodInsertion;      // 制御棒の物理位置 0=全引抜, 1=全挿入
     this.rodXeff = ic.rodInsertion;   // ホウ素の有効位置 (遅れあり)
     this.rodTarget = ic.rodInsertion;
+    this.rodSel = 0; this.rodGrp = [ic.rodInsertion, ic.rodInsertion];   // 制御棒の群(rodGrpMove)
     this.azActive = false; this.scramLatched = false;
 
     this.pumpsCommanded = ic.pumpsRunning;
@@ -243,7 +261,10 @@
     if (this.azActive) return;
     this.rodTarget = clamp(target, 0, 1);
   };
-  Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta); };
+  Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta / (this.rodSel ? 2 : 1)); };   // 選んだ群が delta だけ動く
+  Simulator.prototype.selectRodGroup = function (i) {   // 制御棒の群の切替スイッチ(0=全棒・1=A群・2=B群)。切り替えると動いている棒は止まる
+    this.rodSel = (i === 1 || i === 2) ? i : 0; this.rodTarget = this.rodX;
+  };
   Simulator.prototype.setPumpsRunning = function (count) {
     // 弁の開度で流れが絞られたポンプは 1 台に満たない分として数える(rbmk-bop.js の弁の動き)。台数の表示・記録は丸めて出す
     this.pumpsCommanded = clamp(count, 0, this.def.pumpsTotal);
@@ -397,10 +418,11 @@
     }
 
     // 制御棒の移動 (AZ時は全挿入へ azInsertionSeconds で、手動時は遅い)
-    var speed = this.azActive ? (1 / d.azInsertionSeconds) : (1 / 120); // 割合/秒
+    var one = (!this.azActive && this.rodSel) ? this.rodSel - 1 : -1;
+    var speed = this.azActive ? (1 / d.azInsertionSeconds) : (one >= 0 ? 0.5 : 1) / 120; // 割合/秒(群 1 つだけの時、平均は半分の速さ)
     var goal = this.azActive ? 1 : (this.faultState.rodDriveFailure ? this.rodX : this.rodTarget);
     var dx = clamp(goal - this.rodX, -speed * dt, speed * dt);
-    this.rodX = clamp(this.rodX + dx, 0, 1);
+    this.rodX = rodGrpMove(this, dx, one);
     if (this.faultState.rodStuckMaxInsertion != null)
       this.rodX = Math.min(this.rodX, this.faultState.rodStuckMaxInsertion);
     // ホウ素の有効位置は遅れて追随する
@@ -563,6 +585,8 @@
       gridDemandMW: this.gridDemandMW,
       reactivity: rb, ormRods: this.orm(),
       rodInsertion: this.rodX, rodInsertionEff: this.rodXeff, azActive: this.azActive,
+      rodTarget: this.rodTarget,
+      rodGroupA: this.rodGrp ? this.rodGrp[0] : this.rodX, rodGroupB: this.rodGrp ? this.rodGrp[1] : this.rodX, rodSel: this.rodSel || 0,
       pumpsRunning: Math.round(this.pumpsCommanded), flowFrac: this._indicated('flow', this.flowFrac),
       voidFrac: this.voidFrac, fuelTempC: this._indicated('fuelTemp', this.fuelTempC), coolantTempC: this._indicated('coolantTemp', this.coolantTempC),
       drumPressureMPa: this._indicated('pressure', this.drumPressureMPa),

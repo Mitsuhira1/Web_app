@@ -21,7 +21,7 @@
     },
     // 2号機 PWR: 原子炉トリップは覆いの箱(azcover)のまま
     pwr: {
-      sel: [["#rodGrpD", "#rodGrpAll"], ["#cvBor", "#cvOff", "#cvDil"]],
+      sel: [["#rodGrpS", "#rodGrpD"], ["#cvBor", "#cvOff", "#cvDil"]],
       pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampOn("#cbLamp"); } }]]
     },
     // 3号機 BWR: スクラムは覆いの箱のまま
