@@ -115,14 +115,13 @@
         </div>
         <div class="panel" style="flex:none">
           <div class="pttl"><span class="mp">制御棒</span> <span class="tagplate">34-01</span><span style="margin-left:auto" class="lab">挿入 <span class="num" data-bind="rodPct">60</span> %</span></div>
-          <div class="brow" style="display:flex;gap:4px">
-            <button data-act="rod-auto" id="rodAutoBtnC">自動</button><button data-act="rod-man" id="rodManBtnC" class="on">手動</button>
-            <button data-act="rod-out">引抜</button><button data-act="rod-in">挿入</button><button data-act="rod-hold">保持</button>
+          <!-- 2026-12-08 ユーザーの指示「熱出力補正が横に飛び出してる・下は空いている」: 名前 | ボタン の格子にして、ボタンの左の端をそろえる(タービンの昇速制御と同じ形) -->
+          <div class="tz">
+            <span class="lab">制御</span><span class="brow"><button data-act="rod-auto" id="rodAutoBtnC">自動</button><button data-act="rod-man" id="rodManBtnC" class="on">手動</button></span>
+            <span class="lab">駆動</span><span class="brow"><button data-act="rod-out">引抜</button><button data-act="rod-in">挿入</button><button data-act="rod-hold">保持</button></span>
+            <span class="lab">棒群</span><span class="brow"><button data-act="rod-grp-all" class="grpBtn on">全棒</button><button data-act="rod-grp-a" class="grpBtn">A群</button><button data-act="rod-grp-b" class="grpBtn">B群</button></span>
+            <span class="lab">熱出力補正</span><span class="brow"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span>
           </div>
-          <div class="brow" style="display:flex;gap:4px;margin-top:4px">
-            <button data-act="rod-grp-all" class="grpBtn on">全棒</button><button data-act="rod-grp-a" class="grpBtn">A群</button><button data-act="rod-grp-b" class="grpBtn">B群</button>
-          </div>
-          <div class="brow" style="display:flex;gap:4px;margin-top:4px;align-items:center"><span class="lab">熱出力補正</span><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></div>
         </div>
         <div class="panel" style="flex:none">
           <div class="pttl" style="gap:4px"><span class="mp">タービン発電機</span> <span class="tagplate">51-01</span><span style="margin-left:auto" class="lab">負荷設定</span>
