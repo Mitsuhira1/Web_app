@@ -49,26 +49,14 @@ html[lang=en] .atile{font-size:10px}
 .tstat{color:#e8e6da;font-size:12px}
 /* ===== panels ===== */
 #mainTab{padding:6px;height:724px}
-#cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:620px}
-#desk{display:flex;gap:6px;height:80px;margin-top:6px}
-/* 運転の灯を角形にして右の列が足りなくなったので(2026-12-08)、右の列を盤の下まで伸ばす。下の机はトリップと安全系だけにし、操作キーは警報(ブザー止)とトリップの欄(盤照明)へ */
-#mainTab{position:relative}
-#cols:is(#_,*){height:706px;grid-template-rows:617px 83px}
-#cols>div:nth-of-type(1),#cols>div:nth-of-type(2){grid-row:1}
-#cols>div:nth-of-type(3){grid-column:3;grid-row:1/3;min-height:0}
-#desk:is(#_,*){position:absolute;left:6px;bottom:6px;margin:0;height:83px;width:calc((100% - 24px) * 2.26 / 3.26 + 6px)}
-body.ppstd .safe3:is(#_,*){display:grid !important;grid-template-columns:repeat(3,max-content) !important;justify-content:space-around;gap:0 10px !important}
-body.ppstd .safe3 .oprow:is(#_,*):is(#_,*){display:grid !important;grid-template-columns:40px 40px 40px !important;grid-template-rows:14px 40px;gap:1px 4px !important}
-body.ppstd .safe3 .oprow>.nm:is(#_,*){grid-column:1/-1;grid-row:1;justify-self:start;line-height:14px}
-#desk .phead:is(#_,*){margin-bottom:0}
-body.ppstd .safe3 .oprow>.lamp{display:none !important}
-body.ppstd .safe3 .oprow>:not(.nm){grid-row:2}
+#cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:614px}
+#desk{display:flex;gap:6px;height:86px;margin-top:6px}
 .almkeys:is(#_,*){display:grid;grid-template-columns:40px 40px;gap:6px 4px}
 .almwrap:is(#_,*){gap:4px}
 body.dim .panel{background:#7d8386}
 #diaTab{display:none;height:724px;padding:6px}
 .panel{background:#686d70;border:1.5px solid #33373a;padding:5px;position:relative}
-.phead{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.phead{display:flex;align-items:center;gap:6px;margin-bottom:3px}
 .phead .t{font-size:12px;font-weight:700;color:#e8e6da;background:#3c4043;padding:2px 8px}
 .phead .tagno{margin-left:auto}
 button{font-family:inherit;cursor:pointer;border:1px solid #26282c;background:#83898d;color:#14161a;font-size:11px;font-weight:700;padding:2px 4px;line-height:1.22}
@@ -116,7 +104,7 @@ button.wide{width:100%}
 .rodrow{gap:4px}
 .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#alarms{flex:1;min-width:0}
 .almkeys{display:flex;flex-direction:column;gap:6px}
-body.ppstd .pps-cells.tgcells{justify-content:space-between;flex-wrap:nowrap;column-gap:4px !important}
+body.ppstd .pps-cells:is(#_,*):is(#_,*).tgcells{justify-content:space-between;flex-wrap:nowrap !important;column-gap:4px !important}
 .safe3{display:grid;grid-template-columns:repeat(3,max-content);justify-content:space-between;gap:0 10px}
 .safe3 .oprow{grid-template-columns:auto 40px 40px 40px;gap:4px;margin:0}
 html[lang] .safe3 .oprow{grid-template-columns:auto 40px 40px 40px}
@@ -310,7 +298,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span>
     <span style="margin-left:auto" class="lbl num" id="wRpm" data-cells="4">0 rpm</span></div>
    <div class="pps-cells tgcells">
-   <div class="oprow"><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
+   <div class="oprow" data-noam><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
     <button id="tgOn" class="grn" disabled>起動</button><button id="tgOff">停止</button></div>
    <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span>
     <button id="cbOn" class="grn" disabled>入</button><button id="cbOff" disabled>切</button></div>
@@ -330,7 +318,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  </div>
  <div class="panel" style="flex:1.8;min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
-  <div class="safe3">
+  <div class="safe3 pps-cells amr">
    <div class="oprow"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn" disabled>起動</button><button id="rhrOff" disabled>停止</button></div>
    <div class="oprow"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn" disabled>起動</button><button id="siOff" disabled>停止</button></div>
    <div class="oprow"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn" disabled>起動</button><button id="cvsOff" disabled>停止</button></div>
@@ -1336,6 +1324,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
+<script src="../js/pump-am.js"></script>
 <script src="../js/multiplayer.js"></script>
 <script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
