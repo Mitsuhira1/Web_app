@@ -79,7 +79,7 @@
   .tabbtn:active{transform:translateY(1px)}
   /* メイン */
   #viewMain{height:600px;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px}
-  #viewDiagram{height:600px;display:none}
+  #viewDiagram{flex:1;min-height:0;display:none}
   .col{display:flex;flex-direction:column;gap:6px;min-height:0}
   /* ストリップ指示計 */
   .strip{display:flex;align-items:center;gap:6px;padding:2px 0}
@@ -157,9 +157,8 @@
   .drow button{flex:1}
   .drow .win{flex:1}
   /* 系統図 */
-  #diaSect{height:600px;padding:8px 10px}
-  #diaSvg{width:100%;height:556px;display:block}
-  .dlab{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}
+  #viewDiagram{flex:1;min-height:0;display:none}
+  #diaWrap{width:100%;height:100%;box-shadow:none !important}
   /* ==== 単位欄分離（数値欄と単位欄を分け、単位幅による桁ずれを解消） ==== */
   .win{display:flex;align-items:baseline;justify-content:flex-end}
   .win small{flex:none;text-align:left;margin-left:3px;width:30px}
@@ -171,7 +170,7 @@
   .urow .win small{width:29px}
 /* ==== 7セグメント表示 (DSEG7 Classic, SIL OFL 1.1, subset: 0-9 . - : space) ==== */
 
-.win,#diaClock,.dlab{font-family:Consolas,"Courier New",monospace}
+.win{font-family:Consolas,"Courier New",monospace}
 
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
@@ -179,6 +178,7 @@
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
+<link rel="stylesheet" href="../css/mimic.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -291,14 +291,7 @@
   </div>
 
   <!-- 系統図 -->
-  <div id="viewDiagram">
-    <div class="sect" id="diaSect">
-      <div class="secthead"><span class="tag">系統図</span><span class="tag y">81-01</span>
-        <span class="tag">上池 — 水圧鉄管 — 発電所 — 下池</span>
-        <span class="sp"></span><span class="tag dark dlab" id="diaClock">00:00:00</span></div>
-      <svg id="diaSvg" viewBox="0 0 1232 556"></svg>
-    </div>
-  </div>
+  <div id="viewDiagram"><div id="diaWrap"></div></div>
 
   <!-- 下部デスク -->
   <div id="desk" class="pps-scope" data-btnstep="88">
@@ -461,51 +454,7 @@ PPSMA.add({id:"units",kind:"sp",name:"運転台数",tag:"22-02",grp:"R",lo:0,hi:
   dn:s=>{const n=s.getState().unitsOnline;if(n>1)s.setUnitsOnline(n-1);},
   up:s=>{const n=s.getState().unitsOnline;if(n<PLANT.units)s.setUnitsOnline(n+1);}});
 
-/* ---------- 系統図 ---------- */
-function buildDiagram(){
-  const g=$("diaSvg"); const NS="http://www.w3.org/2000/svg";
-  const el=(tag,attrs,txt)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;g.appendChild(e);return e;};
-  const line=(x1,y1,x2,y2,w,col,dash)=>el("line",{x1,y1,x2,y2,stroke:col||"#9aa0a3","stroke-width":w||3,"stroke-dasharray":dash||"none"});
-  const rect=(x,y,w,h,fill,stroke,extra)=>{const a=Object.assign({x,y,width:w,height:h,fill,stroke:stroke||"#43484c","stroke-width":1.5},extra||{});return el("rect",a);};
-  const txt=(x,y,s,size,fill,anchor,extra)=>{const a=Object.assign({x,y,"font-size":size||12,fill:fill||"#e7e1cb","text-anchor":anchor||"start",class:"dlab"},extra||{});const t=el("text",a);t.textContent=s;return t;};
-  // 上池
-  rect(60,30,430,170,"#565b5f"); const uw=rect(66,120,418,74,"#3d5a78"); uw.id="diaUpWater";
-  txt(70,24,"上池  81-11","12.5"); txt(70,58,"水位","12","#cfd3d6"); const du=txt(118,58,"","15","#fff"); du.id="diaUpEL";
-  const dst=txt(70,86,"","12.5","#fff"); dst.id="diaStore";
-  txt(70,222,"上部ダム","11","#cfd3d6");
-  // 下池
-  rect(60,392,430,140,"#565b5f"); const lw=rect(66,452,418,74,"#3d5a78"); lw.id="diaLowWater";
-  txt(70,386,"下池  81-12","12.5"); const dl=txt(118,424,"","15","#fff"); dl.id="diaLowEL"; txt(70,424,"水位","12","#cfd3d6");
-  txt(70,548,"下部ダム","11","#cfd3d6");
-  // サージタンク（本エンジンにはサージタンクなし：消灯・非装備表示）
-  rect(600,66,34,150,"#565b5f","#43484c",{"opacity":"0.42","stroke-dasharray":"4 3"});
-  txt(578,56,"サージタンク 81-21","11","#cfd3d6","start",{"opacity":"0.45"});
-  // 水圧鉄管
-  line(490,150,880,330,13,"#7d8387"); line(490,150,880,330,2,"#3c4043");
-  const fl=line(490,150,880,330,5,"#8fb6d9","10 14"); fl.id="diaFlow";
-  txt(695,184,"水圧鉄管 81-22","11.5");
-  const dp=txt(695,208,"","13","#fff"); dp.id="diaPress";
-  const dh=txt(695,232,"","13","#fff"); dh.id="diaHead";
-  // 発電所・号機（3系統 × 2台 = 6台）
-  rect(880,268,300,190,"#565b5f"); txt(890,258,"発電所 81-31","12.5");
-  for(let i=0;i<3;i++){
-    const cx=950+i*84, cy=352;
-    const c=el("circle",{cx,cy,r:30,fill:"#64696e",stroke:"#33373b","stroke-width":2}); c.id="diaUnit"+i;
-    txt(cx,cy+5,SERIES_LABELS[i],"11","#fff","middle");
-    const dv=txt(cx,cy+60,"","11.5","#fff","middle"); dv.id="diaUnitV"+i;
-    const dg2=txt(cx,cy+76,"","11","#cfd3d6","middle"); dg2.id="diaUnitG"+i;
-    const lamp=el("circle",{cx,cy:cy-42,r:6,fill:"#33373b",stroke:"#191b1d"}); lamp.id="diaLamp"+i;
-  }
-  // 放水路
-  line(880,392,490,462,11,"#7d8387"); line(880,392,490,462,2,"#3c4043");
-  const fl2=line(880,392,490,462,5,"#8fb6d9","10 14"); fl2.id="diaFlow2";
-  txt(600,452,"放水路 81-32","11.5");
-  // 送電
-  line(1030,268,1030,120,3,"#c9c2a4"); line(960,120,1100,120,3,"#c9c2a4"); line(990,120,930,60,3,"#c9c2a4"); line(1070,120,1130,60,3,"#c9c2a4");
-  txt(1110,112,"送電 81-41","11.5");
-  const dg=txt(1110,140,"","13","#fff"); dg.id="diaGen";
-}
-buildDiagram();
+/* ---------- 系統図 (js/hydro-sysdiag.js) ---------- */
 
 /* ---------- エンジン状態 ---------- */
 let currentIcId="rated";
@@ -666,29 +615,8 @@ function draw(s){
   $("buzBtn").classList.toggle("on", ui.buzzerSilenced);
   $("buzBtn").setAttribute("aria-pressed", ui.buzzerSilenced ? "true" : "false");
 
-  // 系統図
-  const upH = 74 * clamp(s.upperLevelFrac, 0, 1);
-  const uw = $("diaUpWater"); uw.setAttribute("y", 194 - upH); uw.setAttribute("height", upH);
-  const lh = 74 * clamp(s.lowerLevelFrac, 0, 1);
-  const lw = $("diaLowWater"); lw.setAttribute("y", 526 - lh); lw.setAttribute("height", lh);
-  setText($("diaUpEL"), fmt(upM,1)+" m");
-  setText($("diaLowEL"), fmt(lowM,1)+" m");
-  setText($("diaStore"), "貯蔵 "+fmt(store,2)+" Mm³");
-  setText($("diaPress"), "鉄管圧 "+fmt(press,2)+" MPa");
-  setText($("diaHead"), "有効落差 "+fmt(s.netHeadM,1)+" m");
-  setText($("diaGen"), fmt(Math.round(pTot))+" MW");
-  $("diaFlow").style.strokeDashoffset = ui.flowPhase;
-  $("diaFlow2").style.strokeDashoffset = ui.flowPhase;
-  for(let i=0;i<3;i++){
-    const ni = clamp(s.unitsOnline - i*2, 0, 2);
-    const share = (activeMode && ni>0 && s.unitsOnline>0) ? (ni / s.unitsOnline) : 0;
-    const Pi = pTot * share;
-    const gvi = (activeMode && ni>0) ? (s.guideVane * 100) : 0;
-    setText($("diaUnitV"+i), fmt(Math.round(Pi))+" MW");
-    setText($("diaUnitG"+i), "GV "+fmt(gvi,0)+"%");
-    const col = (s.isolated && ni>0) ? "#f5b52c" : (!activeMode || ni===0) ? "#33373b" : (s.mode==="generate" ? "#69c24a" : "#e9e4d0");
-    $("diaLamp"+i).setAttribute("fill", col);
-  }
+  // 系統図 (js/hydro-sysdiag.js)
+  if(ui.isDiag && window.HydroSysDiag) window.HydroSysDiag.update(s, { plant: PLANT, press: press, demand: dem });
 
   // 記録計（出力: -2200..+2200 MW, 鉄管圧: 0..8 MPa）
   const cv=$("rec"), ctx=cv.getContext("2d");
@@ -785,7 +713,8 @@ document.querySelectorAll("[data-ic]").forEach(b=>b.onclick=()=>{
 function switchTab(diag, updateUrl){
   ui.isDiag = !!diag;
   $("viewMain").style.display = diag ? "none" : "grid";
-  $("viewDiagram").style.display = diag ? "block" : "none";
+  $("desk").style.display = diag ? "none" : "flex";
+  $("viewDiagram").style.display = diag ? "flex" : "none";
   $("tabMain").classList.toggle("on", !diag);
   $("tabDia").classList.toggle("on", diag);
   if(window.PPSShell){
@@ -793,6 +722,11 @@ function switchTab(diag, updateUrl){
       { btn: $("tabMain"), active: !diag, panelId: "viewMain" },
       { btn: $("tabDia"), active: diag, panelId: "viewDiagram" }
     ]);
+  }
+  if(diag && window.HydroSysDiag && lastState){
+    window.HydroSysDiag.fit();
+    window.HydroSysDiag.update(lastState, { plant: PLANT, press: penstockMPa(lastState), demand: sim.powerDemandMW });
+    setTimeout(()=>{ if(window.PPBezel) window.PPBezel.run(); }, 80);
   }
   if(updateUrl !== false) syncUrl();
 }
@@ -980,6 +914,9 @@ new MutationObserver(ms=>{
   applyLang(LANG);
 })();
 </script>
+<script src="../js/mimic.js"></script>
+<script src="../js/hydro-sysdiag.js"></script>
+<script>if(ui.isDiag&&window.HydroSysDiag&&lastState){window.HydroSysDiag.fit();window.HydroSysDiag.update(lastState,{plant:PLANT,press:penstockMPa(lastState),demand:sim.powerDemandMW});}</script>
 <style>
 .seg7{flex:none}
 .seg7src{opacity:0!important}
@@ -989,7 +926,7 @@ new MutationObserver(ms=>{
 (function(){
 "use strict";
 var NS="http://www.w3.org/2000/svg";
-var SEL=".win,#diaClock,.dlab";
+var SEL=".win,.dig";
 var SVG_ID_ONLY=true;
 /* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 1.9, full-height vertical bars */
 function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+yc+" 7.7,"+(yc+0.95)+" 2.3,"+(yc+0.95);}
@@ -1139,7 +1076,7 @@ function padCells(cells,host,idx){
   var w=runWidth(cells), cap=rec[idx];
   if(cap==null){
     var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;
-    var want=+(host.getAttribute&&host.getAttribute("data-cells"))||Math.max(4,nd+1);
+    var dc=host.closest&&host.closest("[data-cells]"), want=+(dc&&dc.getAttribute("data-cells"))||Math.max(4,nd+1);
     cap=w+Math.max(0,want-nd)*ADV.d;
   }
   if(w>cap)cap=w;

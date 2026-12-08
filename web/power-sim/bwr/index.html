@@ -131,14 +131,7 @@
   body.ppstd :is(#rcicBtn,#hpcsBtn,#lpcsBtn,#slcBtn){width:82px !important}
   /* diagram */
   #diagView{flex:1;display:none;min-height:0}
-  #diagView .sect{flex:1;display:flex;flex-direction:column}
-  #diagSvg{flex:1;width:100%}
-  .flow{stroke-dasharray:7 6;animation:flowmove linear infinite}
-  @keyframes flowmove{to{stroke-dashoffset:-52}}
-  .dval{font-family:Consolas,monospace;font-size:12.5px;fill:#d8e6c8}
-  .dval.off{fill:#8e948c;opacity:.65}
-  .dtag{font-family:Consolas,monospace;font-size:11px;fill:#c9c4ae;letter-spacing:.04em}
-  .dbox{fill:#17181a;stroke:#3a3d40}
+  #diagWrap{flex:1;width:100%;height:100%;box-shadow:none !important}
   /* ==== 単位欄分離（数値欄と単位欄を分け、単位幅による桁ずれを解消） ==== */
   .win{display:flex;align-items:baseline;justify-content:flex-end}
   .win small{flex:none;text-align:left;margin-left:3px;width:30px}
@@ -151,7 +144,6 @@
 /* ==== 7セグメント表示 (DSEG7 Classic, SIL OFL 1.1, subset: 0-9 . - : space) ==== */
 
 .num{font-family:Consolas,"Courier New",monospace}
-.dval{font-family:Consolas,"Courier New",monospace}
 .eqrow .win{width:90px}
   .secthead .hwin2{width:62px;padding:1px 5px;font-size:13px}
   /* 制御棒のボタンは 6 つとも同じ大きさ(88px の段。2026-12-08 ユーザーの指示「制御棒系のボタンの大きさも全て揃えて」) */
@@ -182,6 +174,7 @@
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/azcover.css">
+<link rel="stylesheet" href="../css/mimic.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -401,97 +394,7 @@
   </div>
 
   <!-- diagram view -->
-  <div id="diagView">
-    <div class="sect">
-      <div class="secthead"><span class="tag">系統図</span><span class="tag y">61-21</span></div>
-      <svg id="diagSvg" viewBox="0 0 1240 648" preserveAspectRatio="xMidYMid meet">
-        <!-- containment -->
-        <path d="M70 610 L70 150 Q70 55 200 45 L560 45 Q690 55 690 150 L690 610 Z" fill="none" stroke="#a9a694" stroke-width="2.5" stroke-dasharray="10 5"/>
-        <text class="dtag" x="86" y="72">DW 69-01</text>
-        <!-- suppression pool -->
-        <rect x="92" y="478" width="576" height="112" fill="#46545c" stroke="#8b9683" stroke-width="1.5"/>
-        <text class="dtag" x="104" y="462">S/P 69-21</text>
-        <text class="dval off" id="dvSpT" x="336" y="560">---</text>
-        <text class="dval off" id="dvDwP" x="336" y="580">---</text>
-        <!-- vent pipes -->
-        <path d="M250 300 L250 520 M510 300 L510 520" stroke="#8b9683" stroke-width="7" fill="none" opacity=".55"/>
-        <text class="dtag" x="222" y="286">VENT</text>
-        <!-- RPV -->
-        <path d="M300 128 Q300 84 380 84 Q460 84 460 128 L460 470 Q460 522 380 522 Q300 522 300 470 Z" fill="#5d6063" stroke="#d5d1bd" stroke-width="2"/>
-        <text class="dtag" x="366" y="76">RPV</text>
-        <!-- dryer / separators -->
-        <rect x="318" y="112" width="124" height="16" fill="#7a7e80" stroke="#c9c4ae"/>
-        <text class="dtag" x="350" y="104">DRYER</text>
-        <path d="M318 168 l16 -22 l16 22 l16 -22 l16 22 l16 -22 l16 22 l16 -22 l12 22" fill="none" stroke="#c9c4ae" stroke-width="2"/>
-        <text class="dtag" x="452" y="160">SEP</text>
-        <!-- core -->
-        <rect id="dCore" x="322" y="318" width="116" height="118" fill="#8a7a4a" stroke="#c9c4ae" stroke-width="1.5"/>
-        <g stroke="#5c563e" stroke-width="1">
-          <path d="M351 318 L351 436 M380 318 L380 436 M409 318 L409 436 M322 347 L438 347 M322 376 L438 376 M322 405 L438 405"/>
-        </g>
-        <text class="dtag" x="468" y="452">CORE 61-11</text>
-        <!-- downcomer / jet pumps -->
-        <rect x="306" y="200" width="12" height="230" fill="#6d7276"/>
-        <rect x="442" y="200" width="12" height="230" fill="#6d7276"/>
-        <path d="M318 470 l10 -26 l10 26 Z M422 470 l10 -26 l10 26 Z" fill="#9aa38f"/>
-        <text class="dtag" x="238" y="452">JP</text>
-        <!-- control blades from below -->
-        <g stroke="#d5d1bd" stroke-width="3"><path id="dBlades" d="M340 522 L340 448 M380 522 L380 448 M420 522 L420 448"/></g>
-        <text class="dtag" x="330" y="540">CRD 62-01</text>
-        <!-- recirc loop A -->
-        <path id="fRecircA" class="flow" d="M330 505 L170 505 L170 330 L300 330" fill="none" stroke="#7d8b96" stroke-width="5"/>
-        <circle id="dPumpA" cx="170" cy="505" r="21" fill="#4c4f51" stroke="#c9c4ae" stroke-width="2"/>
-        <path d="M161 496 L182 505 L161 514 Z" fill="#c9c4ae"/>
-        <text class="dtag" x="128" y="542">RCP-A 66-11</text>
-        <!-- recirc loop B -->
-        <path id="fRecircB" class="flow" d="M430 505 L590 505 L590 330 L460 330" fill="none" stroke="#7d8b96" stroke-width="5"/>
-        <circle id="dPumpB" cx="590" cy="505" r="21" fill="#4c4f51" stroke="#c9c4ae" stroke-width="2"/>
-        <path d="M581 496 L602 505 L581 514 Z" fill="#c9c4ae"/>
-        <text class="dtag" x="548" y="542">RCP-B 66-21</text>
-        <!-- main steam -->
-        <path id="fSteam" class="flow" d="M380 84 L380 34 L742 34" fill="none" stroke="#9aa38f" stroke-width="6"/>
-        <g transform="translate(742 34)"><path d="M-13 -11 L13 11 M13 -11 L-13 11" stroke="#c9c4ae" stroke-width="2.5"/><rect x="-16" y="-14" width="32" height="28" fill="none" stroke="#c9c4ae"/></g>
-        <text class="dtag" x="706" y="66">MSIV 68-31</text>
-        <path d="M758 34 L838 34" stroke="#9aa38f" stroke-width="6"/>
-        <!-- SRV branch to pool -->
-        <path id="fSrv" d="M640 34 L640 478" fill="none" stroke="#7d8b96" stroke-width="3.5" stroke-dasharray="4 5"/>
-        <text class="dtag" x="648" y="240">SRV 68-41</text>
-        <!-- turbine / generator -->
-        <path d="M838 8 L946 22 L946 48 L838 60 Z" fill="#5d6063" stroke="#c9c4ae" stroke-width="2"/>
-        <text class="dtag" x="872" y="40">TG 68-01</text>
-        <rect x="962" y="10" width="86" height="50" fill="#5d6063" stroke="#c9c4ae" stroke-width="2"/>
-        <text class="dtag" x="990" y="42">G</text>
-        <path d="M996 60 L996 120" stroke="#9aa38f" stroke-width="5"/>
-        <text class="dtag" x="1010" y="98">GRID</text>
-        <!-- condenser -->
-        <path d="M892 60 L892 210" stroke="#7d8b96" stroke-width="5"/>
-        <rect x="838" y="210" width="110" height="58" fill="#5d6063" stroke="#c9c4ae" stroke-width="2"/>
-        <text class="dtag" x="856" y="244">CND 68-51</text>
-        <!-- condensate / feedwater -->
-        <path id="fFeed" class="flow" d="M893 268 L893 420 L560 420 L560 190 L460 190" fill="none" stroke="#7d8b96" stroke-width="5"/>
-        <circle id="dFwp" cx="893" cy="356" r="20" fill="#4c4f51" stroke="#c9c4ae" stroke-width="2"/>
-        <path d="M884 347 L905 356 L884 365 Z" fill="#c9c4ae"/>
-        <text class="dtag" x="842" y="394">FWP 67-01</text>
-        <text class="dtag" x="566" y="182">FW</text>
-        <!-- CRD hydraulic unit -->
-        <rect x="286" y="586" width="188" height="44" fill="#5d6063" stroke="#c9c4ae" stroke-width="1.5"/>
-        <circle cx="322" cy="608" r="13" fill="#7a7e80" stroke="#c9c4ae"/>
-        <circle cx="356" cy="608" r="13" fill="#7a7e80" stroke="#c9c4ae"/>
-        <text class="dtag" x="382" y="604">HCU 62-21</text>
-        <text class="dval off" id="dvCrdP" x="382" y="624">---</text>
-        <path d="M380 586 L380 540" stroke="#8b9683" stroke-width="3"/>
-        <!-- value boxes -->
-        <g><rect class="dbox" x="486" y="96" width="150" height="52"/><text class="dtag" x="496" y="114">NI-401</text><text class="dval" id="dvPower" x="496" y="136">3,293 MWt</text></g>
-        <g><rect class="dbox" x="486" y="156" width="150" height="52"/><text class="dtag" x="496" y="174">PI-201</text><text class="dval" id="dvPress" x="496" y="196">7.07 MPa</text></g>
-        <g><rect class="dbox" x="120" y="180" width="150" height="52"/><text class="dtag" x="130" y="198">FI-301</text><text class="dval" id="dvFlow" x="130" y="220">100.0 %</text></g>
-        <g><rect class="dbox" x="120" y="240" width="150" height="52"/><text class="dtag" x="130" y="258">QI-402</text><text class="dval" id="dvVoid" x="130" y="280">36.9 %</text></g>
-        <g><rect class="dbox" x="486" y="252" width="150" height="52"/><text class="dtag" x="496" y="270">LI-210</text><text class="dval" id="dvLevel" x="496" y="292">0 mm</text></g>
-        <g><rect class="dbox" x="1058" y="86" width="160" height="52"/><text class="dtag" x="1068" y="104">EI-601</text><text class="dval" id="dvMwe" x="1068" y="126">1,098 MWe</text></g>
-        <g><rect class="dbox" x="1058" y="300" width="160" height="52"/><text class="dtag" x="1068" y="318">FI-210</text><text class="dval" id="dvFeed" x="1068" y="340">6,430 t/h</text></g>
-        <g><rect class="dbox" x="1058" y="420" width="160" height="52"/><text class="dtag" x="1068" y="438">TI-701</text><text class="dval" id="dvSteam" x="1068" y="460">287 ℃</text></g>
-      </svg>
-    </div>
-  </div>
+  <div id="diagView"><div id="diagWrap"></div></div>
 </div>
 </main>
 
@@ -870,36 +773,8 @@ function refresh() {
   });
   drawRec();
 
-  /* diagram */
-  setText("dvPower", fmt(st.thermalMW) + " MWt");
-  setText("dvPress", fmt(st.pressureMPa, 2) + " MPa");
-  setText("dvFlow", fmt(st.flowFrac * 100, 1) + " %");
-  setText("dvVoid", fmt(st.voidFrac * 100, 1) + " %");
-  setText("dvLevel", (levelMm > 0 ? "+" : "") + fmt(levelMm, 0) + " mm");
-  setText("dvMwe", fmt(st.electricMW) + " MWe");
-  setText("dvFeed", fmt(st.feedFlowKgS * 3.6) + " t/h");
-  setText("dvSteam", fmt(st.coolantTempC, 0) + " ℃");
-
-  $("dPumpA").style.fill = rcRunning ? "#5c6b4e" : "#4c4f51";
-  $("dPumpB").style.fill = rcRunning ? "#5c6b4e" : "#4c4f51";
-  $("dFwp").style.fill = st.feedFlowKgS > 10 ? "#5c6b4e" : "#4c4f51";
-  $("dCore").style.fill = st.scramActive ? "#6d6f68" : (st.powerFrac > 0.9 ? "#a3803c" : "#8a7a4a");
-  $("dBlades").style.transform = `translateY(${-st.rodInsertion * 34}px)`;
-
-  const fd = Math.max(0.35, 2.4 - st.flowFrac * 1.8);
-  $("fRecircA").style.animationDuration = fd + "s";
-  $("fRecircB").style.animationDuration = fd + "s";
-  $("fRecircA").style.animationPlayState = st.flowFrac > 0.02 ? "running" : "paused";
-  $("fRecircB").style.animationPlayState = st.flowFrac > 0.02 ? "running" : "paused";
-
-  const steamNorm = st.steamFlowKgS / 1786;
-  $("fSteam").style.animationDuration = Math.max(0.35, 2.4 - steamNorm * 1.6) + "s";
-  $("fSteam").style.animationPlayState = st.steamFlowKgS > 10 ? "running" : "paused";
-
-  $("fFeed").style.animationDuration = Math.max(0.35, 2.4 - st.feedFlowFrac * 1.6) + "s";
-  $("fFeed").style.animationPlayState = st.feedFlowKgS > 10 ? "running" : "paused";
-
-  $("fSrv").style.stroke = srvOpen ? "#c22e14" : "#7d8b96";
+  /* diagram (js/bwr-sysdiag.js) */
+  if (isDiag && window.BwrSysDiag) window.BwrSysDiag.update(st, { reliefStartMPa: PLANT.reliefStartMPa });
 }
 
 /* ---------- events (wired strictly to engine-bwr.js public methods) ---------- */
@@ -998,6 +873,11 @@ function showTab(diag, updateUrl) {
       { btn: $("tabMain"), active: !diag, panelId: "mainView" },
       { btn: $("tabDiag"), active: diag, panelId: "diagView" }
     ]);
+  }
+  if (diag && window.BwrSysDiag && sim) {
+    window.BwrSysDiag.fit();
+    window.BwrSysDiag.update(sim.getState(), { reliefStartMPa: PLANT.reliefStartMPa });
+    setTimeout(() => { if (window.PPBezel) window.PPBezel.run(); }, 80);
   }
   if (updateUrl !== false) syncUrl();
 }
@@ -1143,6 +1023,9 @@ new MutationObserver(ms=>{
   applyLang(LANG);
 })();
 </script>
+<script src="../js/mimic.js"></script>
+<script src="../js/bwr-sysdiag.js"></script>
+<script>if(isDiag&&window.BwrSysDiag&&sim){window.BwrSysDiag.fit();window.BwrSysDiag.update(sim.getState(),{reliefStartMPa:PLANT.reliefStartMPa});}</script>
 <style>
 .seg7{flex:none}
 .seg7src{opacity:0!important}
@@ -1152,7 +1035,7 @@ new MutationObserver(ms=>{
 (function(){
 "use strict";
 var NS="http://www.w3.org/2000/svg";
-var SEL=".num,.dval";
+var SEL=".num,.dig,.dval";
 var SVG_ID_ONLY=false;
 /* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 1.9, full-height vertical bars */
 function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+yc+" 7.7,"+(yc+0.95)+" 2.3,"+(yc+0.95);}
@@ -1302,7 +1185,7 @@ function padCells(cells,host,idx){
   var w=runWidth(cells), cap=rec[idx];
   if(cap==null){
     var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;
-    var want=+(host.getAttribute&&host.getAttribute("data-cells"))||Math.max(4,nd+1);
+    var dc=host.closest&&host.closest("[data-cells]"), want=+(dc&&dc.getAttribute("data-cells"))||Math.max(4,nd+1);
     cap=w+Math.max(0,want-nd)*ADV.d;
   }
   if(w>cap)cap=w;
