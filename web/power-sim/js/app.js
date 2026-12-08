@@ -65,7 +65,7 @@ $('#stripsC').innerHTML=STRIPS.map(function(st,i){
   var rz=''; if(st[6]!=null){var p=(st[6]-st[2])/(st[3]-st[2])*100;rz='<div class="rz" style="left:'+p+'%;right:0"></div>'}
   if(st[0]==='23-14'){rz='<div class="rz lft" style="left:0;width:10%"></div><div class="rz" style="left:90%;right:0"></div>'}
   if(st[0]==='25-02'){rz='<div class="rz lft" style="left:0;width:34%"></div>'}
-  return '<div class="strip"><span class="nm">'+st[0]+' '+st[1]+'</span><div class="bar">'+rz+'<div class="mk" id="stripMk'+i+'"></div></div><span class="dig val" id="stripVal'+i+'">0</span></div>'}).join('');
+  return '<div class="strip"><span class="nm"><span class="tno">'+st[0]+'</span>'+st[1]+'</span><div class="bar">'+rz+'<div class="mk" id="stripMk'+i+'"></div></div><span class="dig val" id="stripVal'+i+'">0</span></div>'}).join('');
 // selsyn dials
 // 制御棒の位置の指示計(セルシン): 盤に埋め込んだ角形の計器。0〜7(×100 cm)を 240° に。
 // 丸い計器は全号機で js/dial.js(PPDial)だけで描く(2026-12-06 ユーザーの指示。ケース・ねじ・縁・目盛り・針・ガラスの細かさは dial.js)

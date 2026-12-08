@@ -21,10 +21,8 @@ var prevN=null, nRate=0, curPumps=null;
 // ---- 作るだけの部品 ----
 function vbtn(act,o,txt){return '<button data-act="'+act+'" data-o="'+o+'">'+txt+'</button>'}
 function build(){
-  var fw=$('#fwRows'); if(fw)fw.innerHTML=[1,2,3,4,5].map(function(i){
-    return '<div class="vrow fw"><span class="pn">ПЭН-'+i+'</span><span>'+vbtn('fw-in-open-'+i,'fw'+i+'inO','開')+vbtn('fw-in-close-'+i,'fw'+i+'inC','閉')+'</span><span>'+vbtn('fw-out-open-'+i,'fw'+i+'outO','開')+vbtn('fw-out-close-'+i,'fw'+i+'outC','閉')+'</span><span><span class="stat" data-s="fw'+i+'" data-lens="am">運転</span><button data-act="fw-start-'+i+'" data-lens="gn" data-sl="fw'+i+':on">起動</button><button data-act="fw-stop-'+i+'" data-lens="rd" data-sl="fw'+i+':off">停止</button></span><span class="dig"><span data-v="fw'+i+'f">0</span> <span class="unit">t/h</span></span></div>'}).join('');
-  var mc=$('#mcpRows'); if(mc)mc.innerHTML=[1,2,3,4,5,6,7,8].map(function(i){
-    return '<div class="vrow mc"><span class="pn">P-'+i+'</span><span>'+vbtn('mcp-in-open-'+i,'mcp'+i+'inO','開')+vbtn('mcp-in-close-'+i,'mcp'+i+'inC','閉')+'</span><span>'+vbtn('mcp-out-open-'+i,'mcp'+i+'outO','開')+vbtn('mcp-out-close-'+i,'mcp'+i+'outC','閉')+'</span><span class="dig"><span data-v="mcp'+i+'f">0</span> <span class="unit">m³/h</span></span></div>'}).join('');
+  var fw=$('#fwRows'); if(fw)fw.outerHTML=[1,2,3,4,5].map(function(i){
+    return '<div class="prow"><span class="pn mw2">ПЭН-'+i+'</span><span class="stat" data-s="fw'+i+'" data-lens="am">運転</span><button data-act="fw-start-'+i+'" data-lens="gn" data-sl="fw'+i+':on">起動</button><button data-act="fw-stop-'+i+'" data-lens="rd" data-sl="fw'+i+':off">停止</button><span class="dig"><span data-v="fw'+i+'f">0</span> <span class="unit">t/h</span></span></div>'}).join('');
   var rbd=$('#repBody'); if(rbd)rbd.addEventListener('click',function(ev){
     var tr=ev.target.closest&&ev.target.closest('tr[data-rep]'); if(!tr)return;
     selRep=+tr.dataset.rep; rbd._h=null; if(lastS&&lastBs)paint(lastS,lastBs);

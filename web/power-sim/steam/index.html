@@ -100,6 +100,8 @@ html[lang=en] .dlab{font-size:10px}
 /* 右の列: 欄を下まで均等に広げ、行の間をそろえて空ける(2026-12-08 ユーザーの指示「一番下が空きが大きい」) */
 .col[data-btnstep]>.panel{flex:1 1 auto;display:flex;flex-direction:column}
 .col[data-btnstep]>.panel>.ops{flex:1;align-content:space-evenly}
+/* 右の列の行の名札は全部同じ幅(言葉の長さでボタンの列がずれないように。長い名札は 2 行に。2026-12-08 ユーザーの指示「ズレてる」) */
+.col[data-btnstep] .ops .lb2{width:100px;min-width:100px !important;max-width:100px;flex:none;white-space:normal !important;line-height:1.15}
 .ops .row{display:flex;gap:4px;align-items:center}
 .ops .lb2{font-size:11px;font-weight:700;width:86px;color:#1d2023}
 .btn{flex:1;background:#9aa0a4;border:1px solid #3c4045;color:#14161a;font-size:11px;font-weight:700;padding:4px 2px;letter-spacing:0}

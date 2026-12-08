@@ -178,7 +178,27 @@
       if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !el.getClientRects().length) return;
       lockText(el);
     });
+    eqLabels();
     check();
+  }
+  // 行の頭の名札は、同じ欄の中で同じ幅にそろえる(名札の字の長さでボタン・窓の列がずれないように。2026-12-08 ユーザーの指示「ズレてる」)
+  var ROWLAB = '.brow>.tag:first-child,.row>.lb2:first-child,.prow>.pn:first-child,.btnrow>.tag:first-child';
+  function eqLabels() {
+    var root = document.querySelector(ROOT) || document.body, groups = new Map();
+    root.querySelectorAll(ROWLAB).forEach(function (l) {
+      if (!l.getClientRects().length || l.closest('.ma')) return;
+      var p = l.closest('.sect,.panel,.pnl') || l.parentElement.parentElement;
+      if (!groups.has(p)) groups.set(p, []); groups.get(p).push(l);
+    });
+    groups.forEach(function (ls) {
+      if (ls.length < 2) return;
+      ls.forEach(function (l) { if (l.__eq0 == null) l.__eq0 = l.style.minWidth; l.style.minWidth = l.__eq0; });
+      var m = 0; ls.forEach(function (l) { m = Math.max(m, l.offsetWidth); });
+      ls.forEach(function (l) {
+        var cs = getComputedStyle(l), pad = cs.boxSizing !== 'border-box' ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0) : 0;
+        l.style.minWidth = (m - pad) + 'px'; l.style.flexShrink = '0';
+      });
+    });
   }
   var t = 0;
   function soon(ms) { if (!t) t = setTimeout(function () { t = 0; scan(); }, ms); }   // 盤は毎回書き換わるので、待ち続けにならないよう間引くだけにする

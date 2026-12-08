@@ -128,7 +128,7 @@
   .lfoot .lfu button{padding:3px 9px;font-size:11.5px;line-height:1.1}
   .lfoot .lfu .win{width:62px;height:22px;font-size:13.5px;padding:1px 6px;align-items:center}
   .lfoot .lfd{margin-left:auto;display:flex;align-items:center;gap:6px}
-  .lfoot .lfd .win{width:104px;height:22px;font-size:14px;padding:1px 6px;align-items:center}
+  .lfoot .lfd .win{width:98px;height:22px;font-size:13.5px;padding:1px 6px;align-items:center}
   /* 号機 */
   .unit{flex:1;display:flex;flex-direction:column}
   .urow{display:flex;gap:5px;align-items:center;padding:2px 0}
@@ -276,7 +276,7 @@
             <div class="lfoot">
               <div class="lfd">
                 <span class="tag">指令差</span>
-                <div class="win num" id="wDiff" data-cells="6">0<small> MW</small></div>
+                <div class="win num" id="wDiff" data-cells="5">0<small> MW</small></div>
               </div>
             </div>
           </div>
@@ -371,7 +371,7 @@ const LOAD_MAX_MW=720;
 function loadRowHTML(i){
   return `<div class="lrow"><div class="ltag"><span class="tag">${SERIES_LABELS[i]}</span></div>
     <div class="lbar"><div class="rough" style="left:${290/LOAD_MAX_MW*100}%;width:${130/LOAD_MAX_MW*100}%"></div><div class="fill" id="lf-${i}"></div></div>
-    <div class="lval"><div class="win num" id="lv-${i}">0<small> MW</small></div></div></div>`;
+    <div class="lval"><div class="win num" id="lv-${i}" data-cells="5">0<small> MW</small></div></div></div>`;
 }
 
 /* ---------- 単位換算ヘルパ（エンジン状態のみ使用） ---------- */

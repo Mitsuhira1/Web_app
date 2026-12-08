@@ -213,12 +213,11 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
   </div>
   <div class="panel">
    <div class="phead"><span class="t">格納容器</span><span class="tagno">61-01</span></div>
+   <!-- 5 つの窓を同じ 3 列の格子に(上下の窓の端をそろえる。2026-12-08 ユーザーの指示「7 セグの位置は揃えて」) -->
    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
     <div><div class="lbl">圧力 kPa</div><div class="dwin num offval" id="wCvp">---</div></div>
     <div><div class="lbl">温度 ℃</div><div class="dwin num offval" id="wCvt">---</div></div>
     <div><div class="lbl">スプレイ</div><div class="dwin num offval" id="wCvs">---</div></div>
-   </div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px">
     <div><div class="lbl">余熱除去出口 ℃</div><div class="dwin num offval" id="wRhr">---</div></div>
     <div><div class="lbl">安全注入 t/h</div><div class="dwin num offval" id="wSi">---</div></div>
    </div>
