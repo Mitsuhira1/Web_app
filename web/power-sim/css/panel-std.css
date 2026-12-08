@@ -169,6 +169,9 @@ body.ppstd :is(#viewMain,#desk,#pps-id) .tag.y{background:#d9a91f;color:#141614;
 body.ppstd :is(#viewMain,#desk,#pps-id) :is(.tag,.slab){font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-synthesis:none}
 /* 記録計の「データ」ボタン(js/viewport.js が作る): 日英で大きさを変えない */
 body.ppstd :is(.pps-scope,#pps-id) .rec-data-btn{width:50px;min-width:0 !important;margin-left:6px}
+body.ppstd :is(.pps-scope,#pps-id) .rec-data-btn{flex:none}   /* 欄が狭くても縮めない(縮むと「データ」の字が切れた。2026-12-08) */
+body.ppstd :is(.pps-scope,#pps-id) .secthead:has(>.rec-data-btn){column-gap:4px}
+body.ppstd :is(.pps-scope,#pps-id) .secthead>.rec-data-btn{margin-left:2px}
 
 /* ---------- 警報窓(アナンシエータ)・状態の表示窓: 1号機と同じ(2026-12-07 ユーザーの指示「警告灯とかも、他の号機を RBMK1000 に合わせて」) ----------
  * 1号機の #tilesC と同じ: 黒い桟で区切った乳白の板(各号機は字が長いので 4 列 × 3 段・1 枚 92×38)。消えている時は灰色の板に彫った字、出た時は中から光る。

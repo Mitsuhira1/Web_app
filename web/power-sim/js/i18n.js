@@ -65,7 +65,9 @@ function _render(orig){
 }
 function _trNode(n){
   if(!_orig.has(n)) _orig.set(n,n.nodeValue);
-  const out=_render(_orig.get(n));
+  /* 同じ日本語でも欄が狭い所だけ短い言葉にしたい時は、親に data-en="…"(露は data-ru="…"、無ければ data-en を訳す)を付ける */
+  const p=n.parentElement, ov=p&&p.dataset&&p.dataset.en;
+  const out=(ov&&(LANG==="en"||LANG==="ru")&&_norm(_orig.get(n)))?(LANG==="ru"?(p.dataset.ru||PPS_ru(ov)||ov):ov):_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
 function _trAttrs(el){

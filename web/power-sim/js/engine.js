@@ -300,8 +300,10 @@
   };
 
   // ---- 操作API ----
-  Simulator.prototype.setRodGroup = function (grp) {
-    if (grp === 'ALL' || ROD_WEIGHTS[grp]) this.rodGroup = grp;
+  Simulator.prototype.setRodGroup = function (grp) {   // 選んだ群だけが動く。切り替えると動いている棒は止まる(2026-12-08 ユーザーの指示)
+    if (!(grp === 'ALL' || ROD_WEIGHTS[grp])) return;
+    if (grp !== this.rodGroup && !this.azActive) this.holdRods();
+    this.rodGroup = grp;
   };
   Simulator.prototype.setRodSpeed = function (spd) {
     if (ROD_SPEEDS[spd]) this.rodSpeed = spd;
@@ -345,6 +347,11 @@
   Simulator.prototype.holdRods = function () {
     ROD_GROUPS.forEach(function (k) { this.rodTargets[k] = this.rodGroups[k]; }, this);
     this.rodTarget = this.rodX;
+  };
+  // 群の切替スイッチ(公開ブランチの名前を残す。0=全棒・1=A群・2=B群、'C'/'A'/'B'/'ALL' も可)。切り替えると動いている棒は止まる
+  Simulator.prototype.selectRodGroup = function (i) {
+    var g = i === 1 ? 'A' : i === 2 ? 'B' : i === 3 ? 'C' : (typeof i === 'string' ? i : 'ALL');
+    this.setRodGroup(g);
   };
   Simulator.prototype.setPumpsRunning = function (count) {
     // 弁の開度で流れが絞られたポンプは 1 台に満たない分として数える(rbmk-bop.js の弁の動き)。台数の表示・記録は丸めて出す
@@ -687,6 +694,7 @@
       rodGroups: { C: rg.C, A: rg.A, B: rg.B },
       rodGroup: this.rodGroup || 'ALL',
       rodSpeed: this.rodSpeed || 'med',
+      rodTarget: this.rodTarget,
       rodWorth: this.rodWorthInfo(),
       azActive: this.azActive,
       pumpsRunning: Math.round(this.pumpsCommanded), flowFrac: this._indicated('flow', this.flowFrac),

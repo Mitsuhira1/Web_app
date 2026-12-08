@@ -125,7 +125,9 @@
   .eqrow .grow .pbtn{flex:1}
   /* scram box */
   #scramBox{position:relative;border:2px solid #3a3c3e;background:#8a8d8f;padding:17px 0 5px;display:flex;justify-content:center}
-  #scramBtn{padding:0 4px;font-size:15px}
+  /* 手動スクラムは A 系・B 系の 2 つ(両方押すとスクラム)。押した系は光る */
+  body.ppstd #scramGuard .azwell>button.half{width:58px !important;height:34px !important;padding:0 2px !important;font-size:12px !important;line-height:14px !important;white-space:normal !important}
+  #scramGuard .azwell{gap:6px}
   #scramResetRow{justify-content:flex-end}
   /* 非常系の 4 つの起動ボタンは同じ幅(字に合わせると幅がばらばらに見える。2026-12-07 ユーザーの指摘) */
   body.ppstd :is(#rcicBtn,#hpcsBtn,#lpcsBtn,#slcBtn){width:82px !important}
@@ -164,6 +166,7 @@
   body.ppstd .eqrow.pps-nest:not(.pps-pump)>.pps-box{margin-left:51px}
   /* タービン発電機の回転数の窓は押ボタンの下 */
   #tgRows:is(#_,*):is(#_,*)>.eqrow:has(#tgRpm){grid-template-columns:max-content !important}
+  #tgRows:is(#_,*):is(#_,*)>.eqrow:has(#bpvWin){column-gap:8px !important}   /* BPV の開度の窓の左端を、上の遮断器の左端とそろえる */
   #tgRows:is(#_,*):is(#_,*)>.eqrow>#tgRpm{grid-row:calc(var(--br) + 1);grid-column:1/-1;width:auto !important;min-width:0 !important}
   .secthead .hwin2 small{width:12px}
   #stateInd .ind{width:70px;height:24px;line-height:22px;font-weight:700}
@@ -171,6 +174,7 @@
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/ctlsw.css">
 <link rel="stylesheet" href="../css/bezel.css">
+<link rel="stylesheet" href="../css/sizes.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/azcover.css">
@@ -263,9 +267,9 @@
         <div class="secthead"><span class="tag">棒位置</span><span class="tag">ノッチ</span><span class="tag y">0–48</span>
           <span class="tag" id="crdTag" style="margin-left:auto">CRD 水圧系</span></div>
         <div class="gauges">
-          <div class="gauge"><svg id="gAll"></svg><div><span class="tag gtag">62-11</span></div><div style="font-size:11px;font-weight:700;margin-top:0">全棒平均</div></div>
-          <div class="gauge"><svg id="gA"></svg><div><span class="tag gtag">62-13</span></div><div style="font-size:11px;font-weight:700;margin-top:0">A群</div></div>
-          <div class="gauge"><svg id="gB"></svg><div><span class="tag gtag">62-15</span></div><div style="font-size:11px;font-weight:700;margin-top:0">B群</div></div>
+          <div class="gauge"><svg id="gAll"></svg><div><span class="tag y gtag dialtag">62-11</span></div><div style="font-size:11px;font-weight:700;margin-top:0">全棒平均</div></div>
+          <div class="gauge"><svg id="gA"></svg><div><span class="tag y gtag dialtag">62-13</span></div><div style="font-size:11px;font-weight:700;margin-top:0">A群</div></div>
+          <div class="gauge"><svg id="gB"></svg><div><span class="tag y gtag dialtag">62-15</span></div><div style="font-size:11px;font-weight:700;margin-top:0">B群</div></div>
         </div>
         <div style="display:flex;gap:6px;margin-top:0">
           <div class="cw"><span class="tag g">駆動水圧</span><div class="win num off" id="wCrdP">--- <small>MPa</small></div></div>
@@ -325,8 +329,8 @@
           <span class="tag" style="margin-left:auto">引抜</span><div class="win num hwin2" id="wRodPos">45 <small>%</small></div></div>
         <div class="btnrow" style="margin-bottom:6px">
           <button class="pbtn cream sel" data-grp="0">全棒</button>
-          <button class="pbtn cream unavail" data-grp="1" disabled>A群</button>
-          <button class="pbtn cream unavail" data-grp="2" disabled>B群</button>
+          <button class="pbtn cream" data-grp="1">A群</button>
+          <button class="pbtn cream" data-grp="2">B群</button>
           <button class="pbtn cream" id="rodHoldBtn">保持</button>
           <button class="pbtn" id="rodOutBtn"><span class="lamp" id="rodOutLamp"></span>引抜</button>
           <button class="pbtn" id="rodInBtn"><span class="lamp" id="rodInLamp"></span>挿入</button>
@@ -383,7 +387,7 @@
         </div>
         <div style="width:172px;flex:none;display:flex;flex-direction:column;gap:5px">
           <div id="scramBox">
-            <div class="azguard" id="scramGuard"><div class="azwell"><button class="pbtn red" id="scramBtn">スクラム</button></div><div class="azcover" id="scramCover" role="button" tabindex="0" aria-label="スクラム カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
+            <div class="azguard" id="scramGuard"><div class="azwell"><button class="pbtn red half" id="scramBtnA">スクラム<br>A</button><button class="pbtn red half" id="scramBtnB">スクラム<br>B</button></div><div class="azcover" id="scramCover" role="button" tabindex="0" aria-label="スクラム カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
           </div>
           <div class="btnrow" id="scramResetRow">
             <button class="pbtn cream" id="scramResetBtn" disabled><span class="lamp" id="resetLamp"></span>復帰</button>
@@ -681,7 +685,7 @@ function refresh() {
     lvlLoLo: false,
     lvlHi: hasAlarm(st, "LEVEL_HIGH"),
     flowLo: hasAlarm(st, "FLOW_LOW"),
-    aprmHi: hasAlarm(st, "POWER_HIGH"),
+    aprmHi: hasAlarm(st, "POWER_HIGH") || hasAlarm(st, "ROD_BLOCK"),   // APRM 高(制御棒引抜阻止 108%・出力高 110%)
     perShort: isFinite(per) && per > 0 && per < 60 && st.powerFrac > 0.01,
     dwHi: false,
     spHi: false,
@@ -757,15 +761,16 @@ function refresh() {
   $("brIn").disabled = st.breakerClosed || st.turbineTripped || !st.tgRoll || Math.abs(st.tgSpeedFrac - 1) > 0.005;
 
   /* scram & rate */
-  $("scramBtn").disabled = !coverOpen || st.scramActive;
+  ["A", "B"].forEach(c => { const b = $("scramBtn" + c); b.disabled = !coverOpen || st.scramActive; b.classList.toggle("on", !!st["rpsHalf" + c] || st.scramActive); });
   scramCover.set(coverOpen);
-  const canReset = st.scramActive && st.powerFrac < 0.20 && st.pressureMPa <= 7.85;
+  const canReset = (st.scramActive && st.powerFrac < 0.20 && st.pressureMPa <= 7.85) || (!st.scramActive && (st.rpsHalfA || st.rpsHalfB));
   $("scramResetBtn").disabled = !canReset;
   setLamp("resetLamp", canReset, "white");
   document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.classList.toggle("sel", +b.dataset.rate === rate));
 
   /* selsyn & core map & recorder */
-  ["gAll", "gA", "gB"].forEach(id => PPDial.set(id, wAvg * 48));
+  PPDial.set("gAll", wAvg * 48); PPDial.set("gA", (1 - (st.rodGroupA ?? st.rodInsertion)) * 48); PPDial.set("gB", (1 - (st.rodGroupB ?? st.rodInsertion)) * 48);
+  document.querySelectorAll("[data-grp]").forEach(b => b.classList.toggle("sel", +b.dataset.grp === (st.rodSel || 0)));
   coreTiles.forEach(tl => {
     const r = +tl.dataset.r, heat = Math.max(0, 1 - (r * r) / 60) * Math.min(1.2, st.powerFrac);
     const g = Math.round(196 - heat * 60), rr = Math.round(196 + heat * 52), bb = Math.round(160 - heat * 105);
@@ -787,7 +792,7 @@ for (let i = 0; i < 2; i++) {
     refresh();
   };
 }
-// 制御棒: 1 回押すと 1 段(5%)、押し続けると離すまで続けて動く(2026-12-07 ユーザーの指示。2号機と同じ)
+// 制御棒: 1 回押すと 1 ノッチ(48 ノッチの 1 つ = 約 2%。2026-12-08 ユーザーの指示。前は 5% で定格からはすぐスクラムした)、押し続けると離すまで続けて動く
 [["rodOutBtn", -1], ["rodInBtn", 1]].forEach(([id, dir]) => {
   const b = $(id); let t = null, run = false, skip = false;
   const stop = () => { clearTimeout(t); t = null; if (run) { run = false; skip = true; sim.commandRods(sim.getState().rodInsertion); refresh(); } };
@@ -797,9 +802,11 @@ for (let i = 0; i < 2; i++) {
     clearTimeout(t); t = setTimeout(() => { t = null; run = true; sim.commandRods(dir < 0 ? 0 : 1); refresh(); }, 240);
   });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, stop));
-  b.addEventListener("click", () => { if (skip) { skip = false; return; } sim.moveRods(0.05 * dir); refresh(); });
+  b.addEventListener("click", () => { if (skip) { skip = false; return; } sim.moveRods(dir / 48); refresh(); });
 });
 $("rodHoldBtn").onclick = () => { sim.commandRods(sim.getState().rodInsertion); refresh(); };
+// 制御棒の群の切替スイッチ(全棒・A群・B群)。選んだ群だけが動く(2026-12-08)
+document.querySelectorAll("[data-grp]").forEach(b => b.addEventListener("click", () => { sim.selectRodGroup(+b.dataset.grp); refresh(); }));
 
 /* 給水弁の調節計(js/mastation.js)。開度は給水流量の 1.06 倍で全開 */
 PPSMA.sim(() => sim);
@@ -826,9 +833,10 @@ PPSMA.add({ id: "load", kind: "sp", name: "負荷設定", tag: "68-12", grp: "T"
   up: s => s.setGridDemandMW(Math.min(1100, Math.round(s.getState().gridDemandMW) + 25)), after: () => refresh() });
 
 const scramCover = PPCover($("scramGuard"), () => { coverOpen = !coverOpen; refresh(); });
-$("scramBtn").onclick = () => { sim.scram(); ack = false; buzzerSilenced = false; refresh(); };
+["A", "B"].forEach(c => { $("scramBtn" + c).onclick = () => { const was = sim.getState().scramActive; sim.manualScram(c); if (!was && sim.getState().scramActive) { ack = false; buzzerSilenced = false; } refresh(); }; });
 $("scramResetBtn").onclick = () => {
   const st = sim.getState();
+  if (!st.scramActive && (st.rpsHalfA || st.rpsHalfB)) { sim.resetScram(); refresh(); return; }   // 片系トリップだけを戻す
   if (st.scramActive && st.powerFrac < 0.20 && st.pressureMPa <= 7.85) {
     sim.resetScram();
     ack = true;

@@ -98,7 +98,7 @@ if(mtp){
 // 制御棒の位置の指示計(セルシン): 盤に埋め込んだ角形の計器。0〜7(×100 cm)を 240° に。中心・A群・B群・全棒の 4 連。
 // 丸い計器は全号機で js/dial.js(PPDial)だけで描く(2026-12-06 ユーザーの指示。ケース・ねじ・縁・目盛り・針・ガラスの細かさは dial.js)
 function dialSVG(id,label,tag){
-  return '<div class="sy"><svg id="'+id+'" role="img" aria-label="'+label+'"></svg><div class="lab">'+label+'</div><div><span class="tagplate" style="background:var(--tag);padding:0 6px;font-size:10px;font-weight:700">'+tag+'</span></div></div>'}
+  return '<div class="sy"><svg id="'+id+'" role="img" aria-label="'+label+'"></svg><div class="lab">'+label+'</div><div><span class="tagplate dialtag" style="background:var(--tag);font-weight:700">'+tag+'</span></div></div>'}
 $('#selsynC').innerHTML=dialSVG('syNeedleC','中心','34-60')+dialSVG('syNeedleA','A群','34-61')+dialSVG('syNeedleB','B群','34-63')+dialSVG('syNeedleAll','全棒','34-65');
 ['syNeedleC','syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){PPDial.fill(id,{max:7,major:1,minor:10,unit:'×100 cm'})});
 // pumps rows
@@ -276,6 +276,9 @@ function render(){
   STRIPS.forEach(function(st,i){var v=st[4](s);var mk=$('#stripMk'+i),val=$('#stripVal'+i);if(mk)mk.style.left=(clamp((v-st[2])/(st[3]-st[2]),0,1)*100)+'%';if(val){var sv=(st[0]==='23-14')?sgn(v):fmt(v,st[0]==='23-11'?2:0);var h=sv+' <span class="unit">'+st[5]+'</span>';if(val._h!==h){val._h=h;val.innerHTML=h}}});
   // E tags
   // lamps & pump buttons
+  // 制御棒の「引抜」「挿入」は、その向きに棒が動いている間だけ光る(全号機同じ。2026-12-08)
+  (function(){var tg=s.rodTarget,mo=!s.azActive&&tg!=null&&tg<s.rodInsertion-1e-4,mi=!s.azActive&&tg!=null&&tg>s.rodInsertion+1e-4;
+    $$('[data-act="rod-out"]').forEach(function(b){b.classList.toggle('on',mo)});$$('[data-act="rod-in"]').forEach(function(b){b.classList.toggle('on',mi)});})();
   // セルシン: 挿入 0..1 → 0..7(×100 cm)。中心・A群・B群・全棒それぞれ実位置を表示
   var rg=s.rodGroups||{C:s.rodInsertion,A:s.rodInsertion,B:s.rodInsertion};
   PPDial.set('syNeedleC',rg.C*7); PPDial.set('syNeedleA',rg.A*7); PPDial.set('syNeedleB',rg.B*7); PPDial.set('syNeedleAll',s.rodInsertion*7);

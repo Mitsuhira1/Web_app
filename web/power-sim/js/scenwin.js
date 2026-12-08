@@ -231,8 +231,8 @@
   }
   // 運転員の操作の名前(振り返り用)。'call:<関数>:<値>' と 1号機の 'act:'・'pump:'
   var ACT = {
-    setPumpsRunning: ["ポンプ運転台数", "Pumps running", "Насосов в работе"], commandRods: ["制御棒 位置指令", "Rod position demand", "Задание положения стержней"],
-    moveRods: ["制御棒 移動", "Rod move", "Перемещение стержней"], az5: ["スクラム", "Scram", "АЗ"], scram: ["スクラム", "Scram", "АЗ"],
+    setPumpsRunning: ["ポンプ運転台数", "Pumps running", "Насосов в работе"], selectRodGroup: ["制御棒 群の切替", "Rod group select", "Выбор группы стержней"], stopRods: ["制御棒 停止", "Rods stop", "Стоп стержней"], commandRods: ["制御棒 位置指令", "Rod position demand", "Задание положения стержней"],
+    moveRods: ["制御棒 移動", "Rod move", "Перемещение стержней"], az5: ["スクラム", "Scram", "АЗ"], scram: ["スクラム", "Scram", "АЗ"], manualScram: ["手動スクラム(片系)", "Manual scram (one channel)", "Ручная АЗ (один канал)"],
     insertRodsAlternate: ["制御棒 手動挿入", "Manual rod insertion", "Ручной ввод стержней"], resetScram: ["スクラム リセット", "Scram reset", "Сброс АЗ"],
     setTurbineValve: ["タービン弁", "Turbine valve", "Клапан турбины"], tripTurbine: ["タービントリップ", "Turbine trip", "Отключение турбины"],
     resetTurbine: ["タービン リセット・昇速", "Turbine reset / roll", "Сброс и разворот турбины"], closeBreaker: ["遮断器 入 (並列)", "Breaker close (sync)", "Включение выключателя"],

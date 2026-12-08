@@ -125,6 +125,7 @@
     xenonWorthPcm: -2600, samariumWorthPcm: -650,
     scramSeconds: 2.5,               // 制御棒落下挿入 (重力落下, ガイド管到達まで約2〜3秒)
     rodSpeedPerSec: 1 / 240,         // 手動駆動 (約 72 step/min 相当を全行程換算)
+    shutdownBankWorthPcm: 3000,      // 停止群 (シャットダウンバンク) の全価値。運転中は全引抜、停止時・トリップで全挿入 (2026-12-08)
     pumpsTotal: 4,
     // 熱容量・伝達 (SPEC §4 で形状/物性からの算定根拠を示す)
     fuelHeatCapMJperK: 50,           // UO2 約103t × cp≈330J/kgK + 被覆・構造の寄与
@@ -203,6 +204,8 @@
     this.promethium = n0 > 0.01 ? 1.0 : 0.0; this.samarium = n0 > 0.01 ? 1.0 : 0.0;
     if (ic.id === 'cold_shutdown') { this.samarium = 1.0; }
     this.rodX = ic.rodInsertion; this.rodTarget = ic.rodInsertion;
+    // 停止群: 低温停止では全挿入、ほかの初期条件では全引抜。群の切替スイッチ(rodSel)で選んだ群だけを動かす
+    this.sbX = ic.id === 'cold_shutdown' ? 1 : 0; this.sbTarget = this.sbX; this.sbX0 = this.sbX; this.rodSel = 'D';
     this.scramActive = false; this.scramLatched = false;
     this.boronPpm = ic.boronPpm; this.boronMode = 'none'; this.boronRatePpmPerMin = 10;
     this.externalPcm = 0; this.feedbackEnabled = true;
@@ -248,7 +251,8 @@
 
   Simulator.prototype._reactivityBreakdown = function () {
     var d = this.def;
-    var rod = -d.rodWorthTotalPcm * (rodWorthFrac(this.rodX) - rodWorthFrac(this.ic.rodInsertion));
+    var rod = -d.rodWorthTotalPcm * (rodWorthFrac(this.rodX) - rodWorthFrac(this.ic.rodInsertion))
+      - d.shutdownBankWorthPcm * (rodWorthFrac(this.sbX || 0) - rodWorthFrac(this.sbX0 || 0));
     // 注: 棒価値は IC 位置を基準とした「変化分」で表し、絶対分はオフセットに含める
     var fuel = this.feedbackEnabled ? d.fuelTempCoeffPcmPerK * (this.fuelTempC - d.fuelRatedC * Math.max(this.ic.powerFrac, 0) - (this.ic.id === 'rated' ? 0 : 0)) : 0;
     // 燃料温度項は「定格平衡からの偏差」で評価するため下で再計算する (rated基準)
@@ -278,15 +282,18 @@
   };
 
   // ---- 操作API (RBMK版と同名を基本とする) ----
-  Simulator.prototype.commandRods = function (target) { if (!this.scramActive) this.rodTarget = clamp(target, 0, 1); };
-  Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta); };
+  // 棒の操作は、群の切替スイッチで選んだ群(D=制御群 D・S=停止群)に効く
+  Simulator.prototype.commandRods = function (target) { if (this.scramActive) return; if (this.rodSel === 'S') this.sbTarget = clamp(target, 0, 1); else this.rodTarget = clamp(target, 0, 1); };
+  Simulator.prototype.moveRods = function (delta) { this.commandRods((this.rodSel === 'S' ? this.sbTarget : this.rodTarget) + delta); };
+  Simulator.prototype.stopRods = function () { this.rodTarget = this.rodX; this.sbTarget = this.sbX; };
+  Simulator.prototype.selectRodGroup = function (g) { this.rodSel = g === 'S' ? 'S' : 'D'; this.stopRods(); };   // 切り替えると動いている棒は止まる
   Simulator.prototype.az5 = function () { // PWRではスクラム (制御棒重力落下)
     if (!this.scramActive) this._event('SCRAM', 'スクラム: 全制御棒落下挿入');
     this.scramActive = true; this.scramLatched = true;
     // 原子炉トリップ→タービントリップのインターロック (実機PWRの標準連動)
     if (!this.turbineTripped) { this.turbineTripped = true; this._event('TURBINE_TRIP', '原子炉トリップに伴うタービントリップ'); }
   };
-  Simulator.prototype.resetAZ = function () { this.scramActive = false; this.scramLatched = false; this.rodTarget = this.rodX; this._event('SCRAM_RESET', 'スクラム リセット'); };
+  Simulator.prototype.resetAZ = function () { this.scramActive = false; this.scramLatched = false; this.rodTarget = this.rodX; this.sbTarget = this.sbX; this._event('SCRAM_RESET', 'スクラム リセット'); };
   Simulator.prototype.setPumpsRunning = function (count) { // 故障で止まった RCP は、故障が直るまで起動できない
     this.pumpsCommanded = clamp(Math.round(count), 0, 4 - this._rcpTripCount());
   };
@@ -351,6 +358,8 @@
     var speed = this.scramActive ? (1 / d.scramSeconds) : d.rodSpeedPerSec;
     var goal = this.scramActive ? 1 : this.rodTarget;
     this.rodX = clamp(this.rodX + clamp(goal - this.rodX, -speed * h, speed * h), 0, 1);
+    var sg = this.scramActive ? 1 : this.sbTarget;   // 停止群もトリップで落ちる
+    this.sbX = clamp(this.sbX + clamp(sg - this.sbX, -speed * h, speed * h), 0, 1);
     // 故障: 弁の固着 (指令は効かず、その開度のまま)
     var tvStuck = this._fv('valve.turbineStuck');
     if (tvStuck != null && !this.turbineTripped) this.turbineValve = tvStuck;
@@ -553,7 +562,7 @@
       powerFrac: this.n, thermalFrac: heatFrac, thermalMW: heatFrac * d.ratedThermalMW,
       electricMW: this.electricMW, gridDemandMW: this.gridDemandMW,
       reactivity: rb,
-      rodInsertion: this.rodX, azActive: this.scramActive, scramActive: this.scramActive,
+      rodInsertion: this.rodX, rodTarget: this.rodTarget, shutdownBankInsertion: this.sbX, shutdownBankTarget: this.sbTarget, rodSel: this.rodSel || 'D', azActive: this.scramActive, scramActive: this.scramActive,
       pumpsRunning: this._rcpRunning(), pumpsCommanded: this.pumpsCommanded, rcpTripped: (this.rcpTrip || [false, false, false, false]).slice(), flowFrac: this.flowFrac, afwOn: !!this.afwOn,
       fuelTempC: this.fuelTempC, coolantTempC: this.tAvgC, tAvgC: this.tAvgC, tHotC: tHot, tColdC: tCold,
       primaryPressureMPa: this.primaryPressureMPa, drumPressureMPa: this.primaryPressureMPa,

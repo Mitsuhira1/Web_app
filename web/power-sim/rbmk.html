@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/panel-c.css">
 <link rel="stylesheet" href="css/manual.css">
 <link rel="stylesheet" href="css/bezel.css">
+<link rel="stylesheet" href="css/sizes.css">
 <link rel="stylesheet" href="css/setwin.css">
 <link rel="stylesheet" href="css/mimic.css">
 <link rel="stylesheet" href="css/ctlsw.css">
@@ -95,7 +96,7 @@
           </div>
           <div class="nuc-sep"></div>
           <div class="kvg nucg">
-            <span class="lab">制御棒</span><span class="dig" data-cells="5"><span data-rg="rodPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
+            <span class="lab" data-en="RODS" data-ru="СТЕРЖНИ">制御棒</span><span class="dig" data-cells="5"><span data-rg="rodPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
             <span class="lab">Xe</span><span class="dig" data-cells="5"><span data-rg="xenonPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
             <span class="lab">ボイド</span><span class="dig" data-cells="5"><span data-rg="voidPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
             <span class="lab">燃料温度</span><span class="dig" data-cells="5"><span data-rg="fuelTempPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
@@ -161,9 +162,10 @@
         </div>
         <div class="panel" style="flex:none">
           <div class="pttl" style="gap:4px"><span class="mp">タービン発電機</span> <span class="tagplate">51-01</span></div>
-          <div class="tgrow"><div class="pps-cells"><div><span class="lab">負荷設定</span><span class="brow"><button data-act="demand-500" class="demBtn">500</button><button data-act="demand-750" class="demBtn on">750</button><button data-act="demand-1000" class="demBtn">1000</button></span></div></div>
+          <div class="tgrow"><div class="pps-cells"><div><span class="lab">負荷設定</span><span class="brow"><button data-act="demand-500" class="demBtn">500</button><button data-act="demand-750" class="demBtn on">750</button><button data-act="demand-1000" class="demBtn">1000</button></span></div><div><span class="lab">主蒸気弁</span><span class="ind sq" data-lens="rd" data-ind="msivO">開</span><span class="ind sq" data-lens="gn" data-ind="msivC">閉</span></div><div><span class="lab">遮断器</span><span class="ind sq" data-lens="rd" data-o="brkOn">投入</span><span class="ind sq" data-lens="gn" data-o="brkOff">開放</span></div></div>
+            <!-- 主蒸気弁・遮断器の灯は、負荷設定と TG 停止の間の空き(1280×800 で ECCS が欄に入るように。2026-12-08 第1段階の取り込み) -->
             <span class="brow tgb"><button data-act="tg-trip" data-lens="rd">TG 停止</button><button data-act="tg-reset" id="tgResetBtn">TG 復帰</button></span></div>
-          <div class="kvg turb" id="cTurbKv" style="margin-top:4px"><span class="lab">タービン弁</span><span class="dig"><span data-bind="tvPct">100</span> <span class="unit">%</span></span><span class="lab">送電指令</span><span class="dig"><span data-bind="demand">750</span> <span class="unit">MWe</span></span><span class="lab">回転数</span><span class="dig"><span data-v="rpm">0</span> <span class="unit">rpm</span></span><span class="lab">真空</span><span class="dig"><span data-v="vac">0</span> <span class="unit">kPa</span></span><span class="lab">主蒸気弁</span><span class="indp"><span class="ind sq" data-lens="rd" data-ind="msivO">開</span><span class="ind sq" data-lens="gn" data-ind="msivC">閉</span></span><span class="lab">遮断器</span><span class="indp"><span class="ind sq" data-lens="rd" data-o="brkOn">投入</span><span class="ind sq" data-lens="gn" data-o="brkOff">開放</span></span></div>
+          <div class="kvg turb" id="cTurbKv" style="margin-top:4px"><span class="lab">タービン弁</span><span class="dig"><span data-bind="tvPct">100</span> <span class="unit">%</span></span><span class="lab">送電指令</span><span class="dig"><span data-bind="demand">750</span> <span class="unit">MWe</span></span><span class="lab">回転数</span><span class="dig"><span data-v="rpm">0</span> <span class="unit">rpm</span></span><span class="lab">真空</span><span class="dig"><span data-v="vac">0</span> <span class="unit">kPa</span></span></div>
         </div>
         <div class="panel" style="flex:1">
           <div class="pttl"><span class="mp">ECCS</span> <span class="tagplate">61-01</span><span style="margin-left:auto" class="lab">注入弁</span><span class="dig"><span data-v="eccsV">0</span> <span class="unit">%</span></span><span class="lab">注入</span><span class="dig" style="min-width:84px"><span data-v="eccsFlow">0</span> <span class="unit">t/h</span></span></div>
@@ -415,10 +417,11 @@
     <!-- ================= 記録・保守 ================= -->
     <section class="view" id="aux-c"><div class="vgrid g3d">
       <div class="col">
-        <div class="panel" style="flex:1;min-height:0">
+        <div class="panel" style="flex:1;min-height:0;display:flex;flex-direction:column">
           <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">42-11</span></div>
           <div class="tpick" id="trendPick"></div>
-          <div style="height:calc(100% - 78px)"><canvas class="trend" id="trendAuxC"></canvas></div>
+          <!-- 選べる線が増えて英露で選択の欄が 3 行になっても、記録紙が欄からはみ出さないよう、残りの高さに合わせる(2026-12-08) -->
+          <div style="flex:1;min-height:0"><canvas class="trend" id="trendAuxC"></canvas></div>
         </div>
       </div>
       <div class="col">

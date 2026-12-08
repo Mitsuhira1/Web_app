@@ -40,7 +40,7 @@
   function lock(el) {
     done.add(el);
     // 正方形の押ボタン(css/ctlsw.css。大きさが決まっていて字は折り返す)と、切替スイッチ・キノコ形・ピストル形の中は測らない
-    if ((el.closest && el.closest('.pps-sel,.pps-pistol,.pps-mush')) || getComputedStyle(el).getPropertyValue('--sqbtn').trim() === '1') return;
+    if ((el.closest && el.closest('.pps-sel,.pps-pistol,.pps-guard')) || getComputedStyle(el).getPropertyValue('--sqbtn').trim() === '1') return;
     if (!el.parentNode || (el.closest && el.closest('[data-nolang]'))) return;
     var src = texts(el).map(srcOf);
     if (!src.some(function (t) { return /\S/.test(t); })) return;
@@ -55,7 +55,7 @@
   // 幅は 44・88・132・176px の段だけにし、日本語・英語の字が入る一番狭い段にする。行がはみ出す時だけ、元の幅(字に合わせた最小の幅)に戻す(check)。
   // 画面の切り替え・記録計のデータ・初期条件・緊急停止の大きいボタン、格子のます(並びで幅が決まる)は対象外
   var STEPS = [44, 88, 132, 176], PAD = 4;
-  var NOSTEP = '.tabbtn,.tab,[role="tab"],.rec-data-btn,.icbtn,.langbtn,.setbtn,#azBtnC,#tripBtn,#scramBtn,[data-ui]';   // ボタン自身
+  var NOSTEP = '.tabbtn,.tab,[role="tab"],.rec-data-btn,.icbtn,.langbtn,.setbtn,#azBtnC,#tripBtn,#scramBtnA,#scramBtnB,[data-ui]';   // ボタン自身
   var NOSTEP_IN = '.azwell,#simbar,.w7,#w7host,[role="tablist"],[data-ui]';                                                // 入れ物
   function stepBtn(el, cs, full) {
     var board = document.querySelector('#simStage > #app, #simStage > #panel, #simStage > #board');

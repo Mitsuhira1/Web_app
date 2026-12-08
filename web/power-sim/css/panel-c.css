@@ -312,13 +312,9 @@ html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) 
 #main-c .mtpick i{display:inline-block;width:8px;height:3px;flex:none}
 /* 主蒸気弁・遮断器の灯を 40×40 の角形にした分(2026-12-08)、欄の上下の余白を詰めて盤の大きさを変えずに収める */
 #main-c .panel:is(#_,*){padding-top:3px;padding-bottom:3px}
-#main-c .kvg.turb:is(#_,*){row-gap:2px;margin-top:2px !important}
-#main-c .kvg.turb .dig{height:20px;font-size:12.5px;padding:1px 4px}
-html[lang="en"] #main-c .kvg.nucg .lab,html[lang="en"] #main-c .kvg.rodworth .lab{font-size:9px;letter-spacing:0}
-html[lang="en"] #main-c .mtpick,html[data-plang="ru"] #main-c .mtpick{font-size:8.8px;gap:2px 5px}
-html[data-plang="ru"] #main-c #stripsC .strip .nm{width:128px;font-size:9.2px;letter-spacing:0}
-html[data-plang="ru"] #main-c .kvg.nucg .lab,html[data-plang="ru"] #main-c .kvg.rodworth .lab{font-size:9px;letter-spacing:0}
+#main-c .kvg.turb:is(#_,*){row-gap:2px;margin-top:2px !important}   /* 7 セグの窓を 24px にした分(2026-12-08)、行の間を詰めて ECCS が欄に入るように */
 
 /* 燃料交換機の「機内」の灯も 40×40 の角形(2026-12-08)。上のボタンと同じ列に並べる */
 #view-fuel .f4>.indp{display:contents}
 #view-fuel .f4>.indp>.ind{justify-self:start}
+#view-fuel .f4>.stat:is(#_,*):is(#_,*):is(#_,*){display:flex;align-items:center;justify-content:center;white-space:normal !important;line-height:11px !important;text-align:center}   /* 燃料交換機の状態の灯: 下の押ボタンと同じく、空白の所で 2 行に折り返す(英露で字が切れていた。2026-12-08) */
