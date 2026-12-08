@@ -55,6 +55,23 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-08 / Antigravity / 発電所シミュレータ 1号機 RBMK-1000: 物理起動 第1段階(中性子計 11-05・6群 inhour 安定周期・3段速度/中心群/微分棒価値) ※別ブランチ保存・Pages未反映
+- ユーザーの引き継ぎ指示「RBMK-1000『中性子計を見ながらの物理起動』」の**第1段階**を実装(第1段階完了時点で報告・指示待ち。第2・第3段階は未着手)。
+- **保存先**: ユーザー指示「ページには反映せずに引継ぎの成果物をまとめたファイルをコミット・プッシュ」により、Pages 対象外のブランチ `antigravity/rbmk-physical-startup-stage1-20261208`(基点 `3f810b1`)へコミット・プッシュ。`ccr-efc07031-6exjqs`/`main` には未反映(GitHub Pages 未更新)。引継ぎ資料は `docs/RBMK_PHYSICAL_STARTUP_HANDOFF_20261208.md`(変更一覧・API・受け入れ結果・第2/第3段階の設計方針・取り込み手順)。
+- 共通核計装コア新設 `web/power-sim/js/nuke-inst.js`(`PPNukeInst` / Node・ブラウザ両対応、他号機へ展開可能):
+  - 6群遅発中性子定数と現在反応度 $\rho$ から inhour 式 $\rho = \omega\Lambda + \sum \frac{\omega\beta_i}{\omega+\lambda_i}$ の主根 $\omega_0$ を解く `solveInhour()` と、起動チャンネル計数率(cps)・中性子束(%)・対数出力(LOG FLUX, `-7..+1 dec`)・安定周期 $T$(s)・倍加時間 $T_2$(s)・起動率 SUR(dpm)を一括算出する `computeMetrics()`、固定幅7セグ向けフォーマッタ(`fmtCps`/`fmtFluxPct`/`fmtLogFlux`/`fmtPeriod`/`fmtSur`/`fmtPcm`/`fmtWorth`)を実装。冷態停止初期(`powerFrac=1e-6`, `-3200 pcm`)でも有限値(`100 cps`, `T=-81.2 s`, `T2=-56.3 s`, `SUR=-0.32 dpm`)を返す。
+- 物理エンジン `web/power-sim/js/engine.js`:
+  - 制御棒を 3 群(`C`: 20% 起動用中心群 / `A`: 40% / `B`: 40%)の独立位置で管理し、3段駆動速度 `ROD_SPEEDS` (`slow`/`med`/`fast`)、`setRodGroup()`/`setRodSpeed()`/`stepRods()`/`holdRods()`、棒価値曲線+黒鉛先端曲線から現在位置の微分価値(pcm/cm)と次ステップの予測 $\Delta\rho$(pcm)を算出する `rodWorthInfo()` を追加。`getState()` に `nuclear`/`rodGroups`/`rodGroup`/`rodSpeed`/`rodWorth` を出力(旧セーブデータとも後方互換)。
+- 主操作盤・UI・記録計(`rbmk.html`, `css/panel-c.css`, `js/app.js`, `js/rbmk-ui.js`, `js/ctl-plants.js`, `js/seg.js`, `js/needle.js`, `js/i18n.js`, `js/i18n-ru.js`, `js/manuals.js`):
+  - 主操作盤左列の制御棒操作(34-01)の隣に**中性子計(11-05)**を新設(`LOG FLUX` 対数アナログ帯計器 `-7..+1`＋赤リミット帯＋デジタル値、計数率・中性子束・周期 T・起動率 SUR・反応度・倍加時間、反応度内訳 6 項目＝制御棒/Xe/ボイド/燃料温度/冷却材温度/黒鉛先端)。旧履歴差分 `periodEst()` は削除し、炉心図下段の周期表示を中性子計へ統合。
+  - 制御棒(34-01)に `駆動速度`(遅/中/速)と `棒群`(全棒/中心/A群/B群)の 2 連切替スイッチ、および `微分価値`(pcm/cm)・`予測 Δρ`(pcm)表示を追加。棒位置セルシンを 4 連(`中心 34-60`/`A群 34-61`/`B群 34-63`/`全棒 34-65`)化。
+  - 記録計(42-11・主操作盤および記録・保守タブ)に `LOG FLUX`・`周期`・`棒位置` チャンネルを追加(冷態停止時は起動 3 ペン既定、定格時は熱出力/圧力既定、`drawTrend` で臨界通過時の非有限値 `∞` を綺麗に線切り)。`seg.js` で `"----"` を 7 セグ横棒描画、`needle.js` に `.logstrip .mk` を追加。操作説明は `manuals.js`(日英)に追記。
+- 受け入れ確認結果:
+  - 項目1(手動のみで冷態停止→中性子束 4% 到達、オーバーシュート 5% 未満): 到達 `t=795 s`、最大 `4.804%`(定常 `3.928%`、最終反応度 `-6.2 pcm`、警報 0)で合格。
+  - 項目3(出力 `1e-6` 表示): `cps=100`, `flux=0.0001%`, `LOG FLUX=-6.00`, `T=-81.2 s`, `T2=-56.3 s`, `SUR=-0.32 dpm`, `rho=-3200 pcm` で有効値を確認(`∞` にならない)。微分価値・予測 $\Delta\rho$ 全 12 組合せの実測誤差 `0.00〜0.39 pcm`。
+  - 項目6(回帰確認): `tools/test_scenario.js`・`test_faults.js`・`test_bop_rated.js`・`test_bop_ops.js`・`test_bop_coldstart.js` 全 5 本 PASS、2〜6号機(PWR/BWR/汽力/GTCC/水力)エラー 0・はみ出し 0。
+  - 項目7(1280×800 全 7 タブ＋定格＋日英露＋1280×1024/1920×1080 目視確認): コンソールエラー 0、はみ出し 0、桁跳ね 0(ZERO JITTER)、UI 見切れ 0(全枚目視済み)。
+
 ### 2026-12-08 / Antigravity / 発電所シミュレータ: 2〜6号機の系統図を 1号機 RBMK-1000 のミミック盤スタイルに統一
 - ユーザーの指示「他の5号機の系統図、RBMK1000のスタイルに合わせて。公開前にできたものの画像を見せて」(本物の配管ではなくコントロールルームの表示盤・ミミック盤のスタイル)および追加指摘(BWR の `JP` 表記・形状、線の被り・はみ出し・詰まり、6号機ランナ形状、5号機 HRSG 内部表現、4・5号機の煙突まわりの制御盤記号化・計装/ダンパ充実)。
 - 共通部品の拡張(1号機と後方互換): `js/mimic.js` に産業用配管色(`hot`/`boron`/`reheat`/`fuel`/`air`/`flue`/`water`)、`tag`/`note` の中央揃え(`ca`)、`strip` の低側赤帯(`redLo`)、単色パイロットランプ(`pilot`)、可逆流路の方向表示灯(`dirLamp`)、主変圧器記号(`xfmr`)、単色制御盤用の煙突図記号(`stack`: 外筒・開放頂部フランジ・破線内筒・基準底線・煙道フランジ記号・大気放出矢印。装飾イラスト不使用)、および `bind`/`set` の `p` 項目を追加。また `top=true` 配管を専用レイヤ `L.overPipe` に分離し `L.base → L.overPipe → L.gaps → L.over(機器枠)` 順で描くよう改善して、配管端の `linecap="square"` が復水器・貯水池・熱交換器の黒枠に食い込む被りを全号機で解消。`css/mimic.css` で 2〜6号機の既存 `.strip`/`.unit` 定義と衝突しないよう `.mm` 内を独立スタイル化(`.mm-wrap`/`.mm-pt`/`.dl` も追加)。

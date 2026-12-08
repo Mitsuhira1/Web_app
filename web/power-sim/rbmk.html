@@ -67,18 +67,47 @@
       <div class="col">
         <div class="panel" style="flex:none">
           <div class="pttl"><span class="mp">炉心図</span> <span class="tagplate">11-01</span><span style="margin-left:auto" class="lab">定格 <span class="num" data-bind="powerPct">75.0</span> %</span></div>
-          <canvas id="coreMapC" width="316" height="252" style="width:100%;height:252px;display:block;background:#585d55"></canvas>
-          <div style="display:flex;gap:6px;margin-top:5px">
+          <canvas id="coreMapC" width="316" height="128" style="width:100%;height:128px;display:block;background:#585d55"></canvas>
+          <div style="display:flex;gap:6px;margin-top:4px">
             <span class="lab" style="align-self:center">ORM</span><span class="dig" style="flex:1;min-width:0"><span data-bind="orm">38.0</span> <span class="unit">本</span></span>
             <span class="lab" style="align-self:center">Xe-135</span><span class="dig" style="flex:1;min-width:0" data-bind="xe">0.84</span>
-            <span class="lab" style="align-self:center">周期 T</span><span class="dig" style="flex:1;min-width:0" data-bind="period">∞ s</span>
+            <span class="lab" style="align-self:center">棒位置</span><span class="dig" style="flex:1;min-width:0"><span data-bind="rodCm">420</span> <span class="unit">cm</span></span>
           </div>
         </div>
-        <div class="panel" style="flex:1">
+        <!-- 中性子計ブロック(11-05): 制御棒操作(中央列)の隣に配置 -->
+        <div class="panel nuc-panel" id="nucPanelC" style="flex:none">
+          <div class="pttl"><span class="mp">中性子計</span> <span class="tagplate">11-05</span></div>
+          <div class="logstrip">
+            <span class="lab" data-nolang>LOG FLUX</span>
+            <div class="logbar-wrap">
+              <div class="bar"><div class="rz" style="left:87.5%;right:0"></div><div class="mk" id="logFluxMk"></div></div>
+              <div class="logsc" data-nolang><span>-7</span><span>-6</span><span>-5</span><span>-4</span><span>-3</span><span>-2</span><span>-1</span><span>0</span><span>+1</span></div>
+            </div>
+            <span class="dig val" data-cells="4"><span data-bind="logFlux">-6.00</span> <span class="unit" data-nolang>dec</span></span>
+          </div>
+          <div class="kvg nucg">
+            <span class="lab">計数率</span><span class="dig" data-cells="6"><span data-bind="nucCps">100</span> <span class="unit" data-nolang>cps</span></span>
+            <span class="lab">中性子束</span><span class="dig" data-cells="5"><span data-bind="nucFlux">0.0001</span> <span class="unit" data-nolang>%</span></span>
+            <span class="lab">周期 T</span><span class="dig" data-cells="5"><span data-bind="period">-81.2</span> <span class="unit" data-nolang>s</span></span>
+            <span class="lab">起動率 SUR</span><span class="dig" data-cells="4"><span data-bind="nucSur">-0.32</span> <span class="unit" data-nolang>dpm</span></span>
+            <span class="lab">反応度</span><span class="dig" data-cells="5"><span data-bind="rhoTotal">-3200</span> <span class="unit" data-nolang>pcm</span></span>
+            <span class="lab">倍加時間</span><span class="dig" data-cells="5"><span data-bind="nucT2">-56.3</span> <span class="unit" data-nolang>s</span></span>
+          </div>
+          <div class="nuc-sep"></div>
+          <div class="kvg nucg">
+            <span class="lab">制御棒</span><span class="dig" data-cells="5"><span data-rg="rodPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
+            <span class="lab">Xe</span><span class="dig" data-cells="5"><span data-rg="xenonPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
+            <span class="lab">ボイド</span><span class="dig" data-cells="5"><span data-rg="voidPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
+            <span class="lab">燃料温度</span><span class="dig" data-cells="5"><span data-rg="fuelTempPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
+            <span class="lab">冷却材温度</span><span class="dig" data-cells="5"><span data-rg="coolantTempPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
+            <span class="lab">黒鉛先端</span><span class="dig" data-cells="5"><span data-rg="graphiteTipPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
+          </div>
+        </div>
+        <div class="panel" style="flex:1;min-height:0">
           <div class="pttl"><span class="mp">棒位置 セルシン</span></div>
-          <div class="selsyn" id="selsynC"></div>
-          <div class="pttl" style="margin-top:8px"><span class="mp">SKALA</span> <span class="tagplate">SKALA</span></div>
-          <div class="kvg skala"><span class="lab">反応度</span><span class="dig" data-cells="6"><span data-bind="rhoTotal">0</span> <span class="unit">pcm</span></span><span class="lab">I-135</span><span class="dig"><span data-bind="iodine">0.95</span> <span class="unit"></span></span><span class="lab">棒位置</span><span class="dig"><span data-bind="rodCm">420</span> <span class="unit">cm</span></span><span class="lab">崩壊熱</span><span class="dig"><span data-bind="decayPct">7.0</span> <span class="unit">%</span></span><span class="lab">燃焼度</span><span class="dig"><span data-v="avgBurn">0</span> <span class="unit">MWd/kg</span></span><span class="lab">駆動温度</span><span class="dig">68 <span class="unit">℃</span></span><span class="lab">LOG N</span><span class="dig" data-cells="5"><span data-v="logn">0</span> <span class="unit"></span></span><span class="lab">CPS冷却水</span><span class="dig">42 <span class="unit">℃</span></span></div>
+          <div class="selsyn sy4" id="selsynC"></div>
+          <div class="pttl" style="margin-top:4px"><span class="mp">SKALA</span> <span class="tagplate">SKALA</span></div>
+          <div class="kvg skala"><span class="lab">I-135</span><span class="dig"><span data-bind="iodine">0.95</span> <span class="unit"></span></span><span class="lab">崩壊熱</span><span class="dig"><span data-bind="decayPct">7.0</span> <span class="unit">%</span></span><span class="lab">燃焼度</span><span class="dig"><span data-v="avgBurn">0</span> <span class="unit">MWd/kg</span></span><span class="lab">駆動温度</span><span class="dig">68 <span class="unit">℃</span></span><span class="lab">CPS冷却水</span><span class="dig">42 <span class="unit">℃</span></span><span class="lab" data-nolang>LOG N</span><span class="dig" data-cells="4"><span data-v="logn">-6.00</span> <span class="unit"></span></span></div>
         </div>
       </div>
       <div class="col">
@@ -96,14 +125,26 @@
           </div>
           <button data-act="az-reset" id="azResetBtnC" class="nogo" aria-disabled="true">復帰</button>
         </div>
+        <!-- 制御棒操作(34-01): 左列の中性子計(11-05)と横並び配置。3段速度・中心群・微分棒価値・予測Δρ -->
         <div class="panel" style="flex:none">
-          <div class="pttl"><span class="mp">指示</span> <span class="tagplate">21-01</span></div>
-          <div id="stripsC"></div>
+          <div class="pttl"><span class="mp">制御棒</span> <span class="tagplate">34-01</span><span style="margin-left:auto" class="lab">挿入 <span class="num" data-bind="rodPct">60</span> %</span></div>
+          <div class="pps-cells rodcells">
+            <div><span class="lab">制御</span><span class="brow"><button data-act="rod-auto" id="rodAutoBtnC">自動</button><button data-act="rod-man" id="rodManBtnC" class="on">手動</button></span></div>
+            <div><span class="lab">熱出力補正</span><span class="brow"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span></div>
+            <div><span class="lab">駆動</span><span class="brow"><button data-act="rod-out">引抜</button><button data-act="rod-in">挿入</button><button data-act="rod-hold">保持</button></span></div>
+            <div><span class="lab">駆動速度</span><span class="brow"><button data-act="rod-spd-slow" class="spdBtn">遅</button><button data-act="rod-spd-med" class="spdBtn on">中</button><button data-act="rod-spd-fast" class="spdBtn">速</button></span></div>
+            <div><span class="lab">棒群</span><span class="brow"><button data-act="rod-grp-all" class="grpBtn on">全棒</button><button data-act="rod-grp-c" class="grpBtn">中心</button><button data-act="rod-grp-a" class="grpBtn">A群</button><button data-act="rod-grp-b" class="grpBtn">B群</button></span></div>
+          </div>
+          <div class="kvg rodworth">
+            <span class="lab">微分価値</span><span class="dig" data-cells="4"><span data-bind="diffWorth">+0.00</span> <span class="unit" data-nolang>pcm/cm</span></span>
+            <span class="lab">予測 Δρ</span><span class="dig" data-cells="5"><span data-bind="predRho">0</span> <span class="unit" data-nolang>pcm</span></span>
+          </div>
         </div>
         <!-- 記録計の右に調節計(js/mastation.js。押した時の処理は js/app.js の data-act のまま) -->
         <div class="panel" style="flex:1;min-height:0;display:flex;gap:6px">
           <div style="flex:1;min-width:0;display:flex;flex-direction:column">
-            <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span style="color:#a0271c">■</span> 熱出力　<span style="color:#27407e">■</span> 圧力</span></div>
+            <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">42-11</span></div>
+            <div class="mtpick" id="mainTrendPick"></div>
             <div style="flex:1;min-height:0"><canvas class="trend" id="trendC"></canvas></div>
           </div>
           <div class="ma-bank"><div class="ma" data-ma="pset"></div><div class="ma" data-ma="tv"></div></div>
@@ -115,14 +156,8 @@
           <div class="pumpgrid pps-cells c4" id="pumpsC"></div>
         </div>
         <div class="panel" style="flex:none">
-          <div class="pttl"><span class="mp">制御棒</span> <span class="tagplate">34-01</span><span style="margin-left:auto" class="lab">挿入 <span class="num" data-bind="rodPct">60</span> %</span></div>
-          <!-- 2026-12-08 ユーザーの指示「熱出力補正が横に飛び出してる・下は空いている」: 名前 | ボタン の格子にして、ボタンの左の端をそろえる(タービンの昇速制御と同じ形) -->
-          <div class="pps-cells rodcells">
-            <div><span class="lab">制御</span><span class="brow"><button data-act="rod-auto" id="rodAutoBtnC">自動</button><button data-act="rod-man" id="rodManBtnC" class="on">手動</button></span></div>
-            <div><span class="lab">熱出力補正</span><span class="brow"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span></div>
-            <div><span class="lab">駆動</span><span class="brow"><button data-act="rod-out">引抜</button><button data-act="rod-in">挿入</button><button data-act="rod-hold">保持</button></span></div>
-            <div><span class="lab">棒群</span><span class="brow"><button data-act="rod-grp-all" class="grpBtn on">全棒</button><button data-act="rod-grp-a" class="grpBtn">A群</button><button data-act="rod-grp-b" class="grpBtn">B群</button></span></div>
-          </div>
+          <div class="pttl"><span class="mp">指示</span> <span class="tagplate">21-01</span></div>
+          <div id="stripsC"></div>
         </div>
         <div class="panel" style="flex:none">
           <div class="pttl" style="gap:4px"><span class="mp">タービン発電機</span> <span class="tagplate">51-01</span></div>
@@ -455,6 +490,7 @@
 <script src="js/difficulty.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/seg.js"></script>
+<script src="js/nuke-inst.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/scenario.js"></script>
 <script src="js/scenwin.js"></script>

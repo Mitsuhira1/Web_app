@@ -257,24 +257,67 @@ html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) 
 
 /* ---------- 案B(正方形の押ボタン・切替スイッチ・キノコ形。css/ctlsw.css)の並び。2026-12-08 ---------- */
 /* 機器の区画(css/ctlsw.css の .pps-cells。銘板・電流計・押ボタン・数字の窓。2026-12-08 B案) */
-#main-c #pumpsC{gap:4px 6px !important;justify-content:space-between}
-#main-c .tgrow{display:flex;align-items:flex-end;gap:6px;margin:2px 0 0}
+#main-c #pumpsC{gap:3px 6px !important;justify-content:space-between}
+#main-c .tgrow{display:flex;align-items:flex-end;gap:6px;margin:1px 0 0}
 #main-c .tgrow .tgb{display:flex;align-items:center;margin-left:auto;gap:10px}
 #main-c .ecc3{justify-content:space-between}
 :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pps-cells{margin:3px 0}
 :is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pps-cells .dig{box-sizing:border-box}
 #view-fuel .fz>.pps-cells{grid-column:1/-1}
-/* 制御棒: [制御][熱出力補正] / [駆動] の左に、棒群の切替スイッチを 2 段の高さで */
-#main-c .pps-cells.rodcells:is(#_,*):is(#_,*){display:grid !important;grid-template-columns:repeat(2,max-content) 1fr;grid-template-rows:auto auto;column-gap:8px !important;align-items:start}
-#main-c .rodcells>:nth-child(3){grid-column:1/3}
-#main-c .rodcells>:nth-child(4){grid-column:3;grid-row:1/3;justify-self:end;align-self:center}
-/* 主操作盤の右の列は高さが足りないので、区画の上下の余白をなくし、欄の間を 6px に */
+/* 主操作盤 3 列の配分(中性子計 11-05 を左列・制御棒 34-01 を中央列に横並び配置し、右列に 指示 21-01) */
+#main-c .grid{grid-template-columns:minmax(362px,1.07fr) minmax(486px,1.43fr) minmax(404px,1.19fr);gap:7px}
+#main-c .grid>.col{gap:6px !important}
+#main-c .grid>.col:last-child{row-gap:4px !important;gap:4px !important}
+#main-c .grid>.col .pttl{margin-bottom:2px !important}
 #main-c .pps-cells{margin:0 !important}
-#main-c .grid>.col:last-child{row-gap:5px !important;gap:5px !important}
-#main-c .grid>.col:last-child .pttl{margin-bottom:3px !important}
+/* 制御棒(34-01・中央列): 左 2 列に [制御][熱出力補正]/[駆動]、右 2 列に [駆動速度][棒群] の切替スイッチを 2 段高さで並べる */
+#main-c .pps-cells.rodcells:is(#_,*):is(#_,*){display:grid !important;grid-template-columns:max-content max-content 1fr max-content;grid-template-rows:auto auto;column-gap:8px !important;row-gap:3px !important;align-items:start}
+#main-c .rodcells>:nth-child(3){grid-column:1/3}
+#main-c .rodcells>:nth-child(4){grid-column:3;grid-row:1/3;justify-self:center;align-self:center}
+#main-c .rodcells>:nth-child(5){grid-column:4;grid-row:1/3;justify-self:end;align-self:center}
+#main-c .kvg.rodworth{grid-template-columns:64px minmax(0,1fr) 58px minmax(0,1fr);gap:4px 8px;margin:4px 0 0;padding-top:4px;border-top:1px solid var(--inset)}
+#main-c .kvg.rodworth .dig{height:22px;font-size:13px;padding:1px 6px}
+#main-c .kvg.rodworth .dig .unit{width:auto;min-width:30px;padding-left:3px;font-size:9.5px}
+/* 中性子計ブロック(11-05・左列) */
+#main-c .nuc-panel .logstrip{display:flex;align-items:center;gap:6px;margin:1px 0 4px}
+#main-c .nuc-panel .logstrip>.lab{width:58px;flex:none;font-size:10.5px;white-space:nowrap}
+#main-c .nuc-panel .logbar-wrap{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#main-c .nuc-panel .logbar-wrap .bar{height:12px;background:repeating-linear-gradient(90deg,rgba(20,22,20,.28) 0 1px,transparent 1px 12.5%) #e8e6da;border:1px solid var(--line);position:relative}
+#main-c .nuc-panel .logbar-wrap .rz{position:absolute;top:0;bottom:0;background:#b03024}
+#main-c .nuc-panel .logbar-wrap .mk{position:absolute;top:-3px;width:3px;height:18px;background:#141614;left:0}
+#main-c .nuc-panel .logsc{display:flex;justify-content:space-between;font-size:8px;line-height:10px;color:#1b1e1b;padding:0;font-family:monospace}
+#main-c .nuc-panel .logstrip .dig.val{width:92px;flex:none;box-sizing:border-box}
+#main-c .kvg.nucg{grid-template-columns:64px minmax(0,1fr) 66px minmax(0,1fr);gap:3px 6px;margin:0}
+#main-c .kvg.nucg .lab{font-size:10px;line-height:12px}
+#main-c .kvg.nucg .dig{height:20px;font-size:12.5px;padding:1px 4px}
+#main-c .kvg.nucg .dig .unit{width:28px;font-size:9px}
+#main-c .nuc-sep{height:1px;background:var(--inset);margin:4px 0}
+/* セルシン 4 連(中心・A群・B群・全棒) */
+#main-c .selsyn.sy4{gap:3px}
+#main-c .selsyn.sy4 .sy svg{max-width:74px;margin:0 auto;display:block}
+#main-c .selsyn.sy4 .sy .lab{font-size:9.5px;line-height:11px;margin-top:1px}
+#main-c .selsyn.sy4 .sy .tagplate{font-size:8.5px !important;padding:0 4px !important}
+#main-c .kvg.skala{grid-template-columns:62px minmax(0,1fr) 68px minmax(0,1fr);gap:3px 6px;margin:1px 0 0}
+#main-c .kvg.skala .dig{height:20px;font-size:12.5px;padding:1px 4px}
+#main-c .kvg.skala .lab{font-size:10px}
+/* 右列の指示(21-01): 6 本をコンパクトに収め、下の ECCS ボタンまで 1280×800 で切れないようにする */
+#main-c #stripsC .strip{margin:1px 0;gap:5px}
+#main-c #stripsC .strip .nm{width:116px;font-size:10.5px;white-space:nowrap}
+#main-c #stripsC .strip .val{width:92px;height:19px;font-size:12.5px;padding:1px 4px}
+#main-c #stripsC .strip .val .unit{font-size:9px}
+/* 主操作盤の記録計チャンネル切替(42-11) */
+#main-c .mtpick{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;margin:0 0 3px;font-size:9.5px;line-height:12px}
+#main-c .mtpick label{display:inline-flex;align-items:center;gap:2px;cursor:pointer;white-space:nowrap;user-select:none}
+#main-c .mtpick input{margin:0;width:11px;height:11px;accent-color:#2c302b}
+#main-c .mtpick i{display:inline-block;width:8px;height:3px;flex:none}
 /* 主蒸気弁・遮断器の灯を 40×40 の角形にした分(2026-12-08)、欄の上下の余白を詰めて盤の大きさを変えずに収める */
-#main-c .panel:is(#_,*){padding-top:4px;padding-bottom:4px}
-#main-c .kvg.turb:is(#_,*){row-gap:4px}
+#main-c .panel:is(#_,*){padding-top:3px;padding-bottom:3px}
+#main-c .kvg.turb:is(#_,*){row-gap:2px;margin-top:2px !important}
+#main-c .kvg.turb .dig{height:20px;font-size:12.5px;padding:1px 4px}
+html[lang="en"] #main-c .kvg.nucg .lab,html[lang="en"] #main-c .kvg.rodworth .lab{font-size:9px;letter-spacing:0}
+html[lang="en"] #main-c .mtpick,html[data-plang="ru"] #main-c .mtpick{font-size:8.8px;gap:2px 5px}
+html[data-plang="ru"] #main-c #stripsC .strip .nm{width:128px;font-size:9.2px;letter-spacing:0}
+html[data-plang="ru"] #main-c .kvg.nucg .lab,html[data-plang="ru"] #main-c .kvg.rodworth .lab{font-size:9px;letter-spacing:0}
 
 /* 燃料交換機の「機内」の灯も 40×40 の角形(2026-12-08)。上のボタンと同じ列に並べる */
 #view-fuel .f4>.indp{display:contents}

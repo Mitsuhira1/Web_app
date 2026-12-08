@@ -7,7 +7,7 @@
  * 丸い計器の針は js/dial.js(同じ式)。 */
 (function(){
 "use strict";
-var SEL=".strip .mk,.bandbar .mk,.ptr,.needle";
+var SEL=".strip .mk,.logstrip .mk,.bandbar .mk,.ptr,.needle";
 var WN=6.0, ZETA=0.55, REST=0.3;
 var live=[], raf=0, lastT=0;
 function pctOf(s){var m=/(-?[\d.]+)%/.exec(s||"");return m?parseFloat(m[1]):null}

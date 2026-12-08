@@ -8,7 +8,8 @@
   var A = function (a) { return '[data-act="' + a + '"]'; };
   var CFG = {
     rbmk: {
-      sel: [[A("rod-grp-all"), A("rod-grp-a"), A("rod-grp-b")],
+      sel: [{ b: [A("rod-grp-all"), A("rod-grp-c"), A("rod-grp-a"), A("rod-grp-b")], span: 150 },
+        [A("rod-spd-slow"), A("rod-spd-med"), A("rod-spd-fast")],
         [A("demand-500"), A("demand-750"), A("demand-1000")],
         [A("hold-750"), A("hold-1500"), A("hold-2250"), A("hold-3000")],
         [A("rate-1"), A("rate-2"), A("rate-3")],

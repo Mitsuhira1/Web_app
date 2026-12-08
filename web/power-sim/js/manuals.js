@@ -42,7 +42,8 @@
         ],
         controls: [
           ['主循環ポンプ (MCP-1〜8)', '各台の起動/停止で炉心冷却流量を調整。定格は6台運転、低出力〜昇温時は2〜4台から段階起動します。'],
-          ['制御棒 (自動/手動・全棒/A群/B群・引抜/挿入/保持)', '「手動」で引抜/挿入して出力・周期を調整。「自動」にすると現在の設定出力付近を維持します。'],
+          ['中性子計 (11-05・主操作盤)', 'LOG FLUX（対数アナログ指示計 -7〜+1 dec およびデジタル値）、起動チャンネル計数率（cps）、中性子束（%）、6群遅発中性子 inhour 式による安定周期 T（s）・倍加時間（s）・起動率 SUR（dpm）、総反応度と内訳（制御棒・Xe・ボイド・燃料温度・冷却材温度・黒鉛先端）を同一画面で監視できます。冷態停止（出力 1e-6）から臨界・4% 到達まで途切れなく指示されます。記録計（42-11）でも LOG FLUX・周期・棒位置を選んで傾向を追えます。'],
+          ['制御棒 (34-01: 自動/手動・駆動速度 遅/中/速・棒群 全棒/中心/A群/B群・引抜/挿入/保持)', '「手動」で棒群と駆動速度を選び、現在位置の微分価値（pcm/cm）と次の 1 操作の予測反応度変化（予測 Δρ）を確認しながら慎重に引抜・挿入します。臨界近接〜4% までは「中心」群＋「遅」速度で周期 T と起動率 SUR を見ながら操作し、棒位置セルシン 4 連（中心・A群・B群・全棒）で各群の位置を確認します。'],
           ['給水 (自動/手動・＋/－)', '通常は「自動」で気水分離器水位（LIC）を 0 mm 付近に維持します。'],
           ['タービン発電機 (TG 停止/復帰・主蒸気弁 開/閉・弁 ＋/－・負荷設定)', '蒸気圧力 7.0 MPa 前後を見ながらタービン弁と負荷設定（500/750/1000 MWe）を調整します。'],
           ['系統図タブ', '発電所全体の配管の盤です。弁(四角いランプ: 赤=開・緑=閉・両方=途中・点滅=動いている)・ポンプ(赤=運転・緑=停止・点滅=回り上がり/惰性)・各系統の流量・水位・圧力を、計器ごとに見られます。同じ量を測る計器(4 つの分離器など)は少しずつ違う値を出します。弁の操作は配管操作タブ・主操作盤などで行います。'],
@@ -57,11 +58,11 @@
           ['AZ-5 (カバー開 → AZ-5 → 復帰)', '緊急停止（全制御棒急速挿入）。誤操作防止のため、AZ-5 のボタンには赤い透明なカバーがかぶさっています。カバーを押すと持ち上がって開き、その後で AZ-5 を押せます(閉じている間は押せません)。開いたカバーをもう一度押すと閉じます。']
         ],
         startup: [
-          '初期条件で「IC-03 冷態停止」を選び、模擬速度を ×20 にします。冷態ではほとんどの機器が止まっています。',
+          '初期条件で「IC-03 冷態停止」を選びます。冷態ではほとんどの機器が止まっています（模擬速度は補機起動中は ×20、臨界近接時は ×1〜×5 を推奨）。',
           '給水・復水タブ: 復水ポンプ 1 台を起動。給水ポンプ 1 台を（出口弁が閉のまま）起動し、出口弁を開けます。',
           '主循環ポンプを左右のループから 1 台ずつ起動し、それぞれ出口弁を開けます（主操作盤で起動 → 給水・復水タブで出口弁 開）。',
           'タービン・復水器タブ: 循環水ポンプ 1 台・潤滑油・制御油・ドレン 開・ターニング 入・グランド蒸気・真空破壊弁 閉・真空ポンプ を入れ、真空を作ります。',
-          '炉心・燃料タブで出力設定を 5% 前後にし、主操作盤の制御棒を「自動」にして臨界にします。その後 10〜12% で冷却材を温め、分離器圧力を 6.5〜7.0 MPa まで上げます（1〜2 時間）。',
+          '主操作盤の中性子計（11-05）と記録計（LOG FLUX・周期・棒位置）を見ながら、制御棒「手動」で臨界へ近づけます。未臨界域では全棒で反応度 -500 pcm 付近まで引き抜き、その後は棒群「中心」・駆動速度「遅」に切り替えて予測 Δρ を確認しながら少しずつ引き抜き、周期 T を +40〜+80 秒程度に保って中性子束 4% 付近まで上昇させます。3% を超えたら少しずつ挿入して反応度を 0 pcm 付近に落ち着かせ、その後 10〜12% で冷却材を温めて分離器圧力を 6.5〜7.0 MPa まで上げます（1〜2 時間）。',
           '「TG 復帰」→ 昇速制御を「自動」・止める所 3000・上げる速さ 中にして回します。ターニングを 5 分以上回していないと軸が曲がって振動します。3000 rpm 付近で同期検定器の針が真上に来たら遮断器を「投入」します。',
           'タービンの弁を主弁に、分離器の水位制御を主弁・3 要素にし、ドレンを閉めます。給水ポンプ・復水ポンプ・循環水ポンプ・主循環ポンプを足しながら、出力設定を 10% ずつ上げて定格へ持っていきます。'
         ],
@@ -106,7 +107,8 @@
         ],
         controls: [
           ['Main Circ Pumps (MCP-1..8)', 'Start/stop individual pumps. Rated uses 6 pumps; start 2–4 pumps during cold heat-up.'],
-          ['Control Rods (AUTO/MAN, ALL/A/B, WITHDRAW/INSERT/HOLD)', 'Use MAN to withdraw/insert rods while monitoring reactor period T.'],
+          ['Neutron Monitor (11-05, Main Panel)', 'Displays LOG FLUX (analog strip -7..+1 dec + digital), startup count rate (cps), neutron flux (%), 6-group inhour stable period T (s), doubling time (s), startup rate SUR (dpm), and total reactivity with breakdown (control rods, Xe, void, fuel temp, coolant temp, graphite tip). Active from cold shutdown (1e-6) through rated power. Recorder 42-11 also supports LOG FLUX, PERIOD, and ROD POS pens.'],
+          ['Control Rods (34-01: AUTO/MAN, ROD SPD SLOW/MED/FAST, GROUP ALL/CTR/GR A/GR B, OUT/IN/HOLD)', 'Use MAN with bank and speed selection while checking differential rod worth (pcm/cm) and predicted Δρ for the next step. Use CTR bank + SLOW speed near criticality and monitor the 4 selsyn dials (CTR, GR A, GR B, ALL).'],
           ['Feedwater (AUTO/MAN, +/-)', 'Keep in AUTO to hold drum separator water level near 0 mm.'],
           ['Turbine Generator (TG STOP/RESET, MSV, VLV +/-, LOAD)', 'Coordinate turbine valve and dispatch setpoint (500/750/1000 MWe) at ~7.0 MPa.'],
           ['System Diagram', 'A mimic of the whole plant piping. Valves (square lamps: red = open, green = closed, both = midway, blinking = moving), pumps (red = running, green = stopped, blinking = speeding up / coasting) and the flow, level and pressure of each system, instrument by instrument. Instruments measuring the same quantity (the four separators etc.) read slightly differently. Operate valves from the Piping, Main Panel and other tabs.'],
@@ -121,11 +123,11 @@
           ['AZ-5 (COVER OPEN → AZ-5 → RESET)', 'Emergency scram inserting all control rods. A red transparent cover sits over the button: click the cover to lift it open, then press AZ-5 (it cannot be pressed while closed). Click the open cover again to close it.']
         ],
         startup: [
-          'Select IC-03 Cold Shutdown and set SIM RATE to ×20. Almost all equipment is stopped.',
+          'Select IC-03 Cold Shutdown (use ×20 for auxiliary lineup, then ×1–×5 when approaching criticality).',
           'FEED / CONDENSATE tab: start one condensate pump. Start one feed pump (outlet closed), then open its outlet.',
           'Start one main circulation pump on each loop and open each outlet valve (start on the main panel, open the outlet on the FEED / CONDENSATE tab).',
           'TURBINE / CONDENSER tab: start one circulating water pump, lube oil, control oil, open drains, turning gear ON, gland steam, close the vacuum breaker, start the vacuum pump.',
-          'CORE / FUEL tab: set power to about 5%, put the rods in AUTO on the main panel and reach criticality. Then hold 10–12% to heat up and raise separator pressure to 6.5–7.0 MPa (1–2 h).',
+          'Monitoring NEUTRON MON (11-05) and RECORDER (LOG FLUX / PERIOD / ROD POS), withdraw ALL rods in MAN to roughly -500 pcm, then switch to CTR bank + SLOW speed. Watch PRED Δρ, keep period T around +40 to +80 s up to 4% flux, and begin inserting gently above 3% to level off near 0 pcm without overshoot. Then hold 10–12% to heat up and raise separator pressure to 6.5–7.0 MPa (1–2 h).',
           'TG RESET → speed control AUTO, hold 3000, ramp MED. Without 5 min of turning gear the rotor bows and vibrates. Near 3000 rpm, close the breaker when the synchroscope needle is near the top.',
           'Switch the turbine to the main valve and separator level control to main valve / 3-element, close the drains. Add feed, condensate, circulating water and main circulation pumps while raising power 10% at a time to rated.'
         ],

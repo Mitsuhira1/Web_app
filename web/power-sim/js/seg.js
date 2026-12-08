@@ -207,7 +207,7 @@ function buildInlineSVG(cells,extra){
 }
 function convertTextNode(node){
   var str=node.nodeValue;
-  if(!str||!/\d/.test(str))return;
+  if(!str||(!/\d/.test(str)&&!/--/.test(str)))return;
   var runs=runsOf(str);
   if(!runs.some(function(r){return r.seg&&r.convert;}))return;
   var frag=document.createDocumentFragment();

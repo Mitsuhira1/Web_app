@@ -58,6 +58,9 @@ var TRENDS=[
   {k:'power',label:'熱出力',color:'#a0271c',get:function(p){return p.power*100},lo:0,hi:120,unit:'%'},
   {k:'press',label:'分離器圧力',color:'#27407e',get:function(p){return p.press},lo:0,hi:8,unit:'MPa'},
   {k:'level',label:'分離器水位',color:'#4a7d3a',get:function(p){return (p.level||0)*100},lo:-150,hi:150,unit:'mm'},
+  {k:'logFlux',label:'LOG FLUX',color:'#1e6b52',get:function(p){return p.logFlux!=null?p.logFlux:Math.log10(Math.max(p.power||1e-9,1e-9))},lo:-7,hi:1,dec:0,unit:'dec'},
+  {k:'period',label:'周期 T',color:'#b85d19',get:function(p){return (p.period!=null&&isFinite(p.period)&&Math.abs(p.period)<=250)?p.period:NaN},lo:-200,hi:200,dec:0,unit:'s'},
+  {k:'rodPos',label:'棒位置',color:'#5b4b8a',get:function(p){return p.rodCm!=null?p.rodCm:0},lo:0,hi:700,dec:0,unit:'cm'},
   {k:'xe',label:'Xe-135',color:'#7a4a8c',get:function(p){return p.xe},lo:0,hi:2,dec:1,unit:'p.u.'},
   {k:'rpm',label:'回転数',color:'#8a6a3a',get:function(p){return p.rpm||0},lo:0,hi:3600,unit:'rpm'},
   {k:'vac',label:'復水器 真空',color:'#3a7a7a',get:function(p){return p.vac||0},lo:0,hi:100,unit:'kPa'},
@@ -67,7 +70,11 @@ var TRENDS=[
 var trendOn={power:true,press:true,level:true};
 try{var tj=JSON.parse(localStorage.getItem('pps-rbmk-trend')||'null');if(tj&&typeof tj==='object')trendOn=tj}catch(e){}
 function histPoint(s,bs){
+  var nuc=s.nuclear||{};
   return {t:s.t,power:s.powerFrac,press:s.drumPressureMPa,xe:s.xenon,level:s.drumLevelIndicated,feed:s.feedFlowFrac,
+    logFlux:nuc.logFlux!=null?nuc.logFlux:Math.log10(Math.max(s.powerFrac||1e-9,1e-9)),
+    period:nuc.periodS!=null?nuc.periodS:Infinity,
+    rodCm:(s.rodInsertion||0)*700,
     rpm:bs?bs.tb.rpm:0,vac:bs?bs.cond.vac:0,da:bs?bs.da.level:0,hw:bs?bs.hw.level:0,vib:bs?bs.tb.vib:0,mw:s.electricMW||0};
 }
 function trendSeries(){return TRENDS.filter(function(t){return trendOn[t.k]})}
@@ -133,7 +140,10 @@ function viewMap(s,bs){
   D.rzmConnect=!ok||z.st!=='idle'; D.rzmExtract=z.st!=='connected'||bs.cells[z.ch]<0; D.rzmLoad=z.st!=='connected'||bs.cells[z.ch]>=0; D.rzmDetach=z.st!=='connected';
   // 出力調整・停止時冷却・ドレン
   V.pset=fmt(bs.rx.pset,1); O.tcorrOn=bs.rx.tcorr;V.tcorrTxt=bs.rx.tcorr?'入':'切'; O.tcorrOff=!bs.rx.tcorr; O.ascramOn=bs.rx.ascram; O.ascramOff=!bs.rx.ascram;
-  V.flux=fmt(s.powerFrac*100,1); V.logn=sgn(Math.log10(Math.max(s.powerFrac,1e-9)),2); V.nrate=sgn(nRate,2);
+  var ni=window.PPNukeInst, nuc=s.nuclear;
+  V.flux=(ni&&nuc)?ni.fmtFluxPct(nuc.fluxPct):fmt(s.powerFrac*100,1);
+  V.logn=(ni&&nuc)?ni.fmtLogFlux(nuc.logFlux):sgn(Math.log10(Math.max(s.powerFrac,1e-9)),2);
+  V.nrate=sgn(nRate,2);
   [0,1].forEach(function(k){var q=bs.sdc[k],n=k+1;L['sdc'+n]=rl('sdc'+n,q.run);vo('sdc'+n,q);V['sdc'+n+'f']=fmt(bs.sdcFlow[k])});
   V.coolT=fmt(s.coolantTempC); V.fuelMax=fmt(s.fuelTempC);
   O.drainAuto=bs.drain.mode==='auto';O.drainOpen=bs.drain.mode==='open';O.drainClose=bs.drain.mode==='close';V.drainPos=fmt(bs.drain.pos*100);

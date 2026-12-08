@@ -35,6 +35,19 @@
   // 制御棒のホウ素価値曲線: 挿入初期は軸方向フラックス分布のため微分価値が小さい
   function rodWorthFrac(x) { var s = smoothstep(x); return s * s; }
 
+  var NukeInst = global.PPNukeInst || (typeof require === 'function' ? (function () { try { return require('./nuke-inst.js'); } catch (e) { return null; } })() : null);
+
+  // 制御棒群の反応度重み(C=中心起動群 20%, A群 40%, B群 40%)と 3 段引抜速度(遅/中/速)
+  // med の速度 1/120 は従来実装と同一で、既存の全試験・自動制御との互換を保つ。
+  var ROD_GROUPS = ['C', 'A', 'B'];
+  var ROD_WEIGHTS = { C: 0.20, A: 0.40, B: 0.40 };
+  var ROD_STROKE_CM = 700;
+  var ROD_SPEEDS = {
+    slow: { rate: 1 / 480, step: 0.0025 }, // 遅: 約 1.5 cm/s, 1 ステップ 1.75 cm (中心群で約 9 pcm)
+    med:  { rate: 1 / 120, step: 0.012 },  // 中: 約 5.8 cm/s (従来同等), 1 ステップ 8.4 cm
+    fast: { rate: 1 / 45,  step: 0.040 }   // 速: 約 15.6 cm/s, 1 ステップ 28 cm
+  };
+
   // 黒鉛先端 (グラファイト・ディスプレーサ) の反応度寄与の形:
   // 引抜き位置から挿入し始めると、まず水柱が黒鉛に置き換わり正の寄与が増え、
   // さらに挿入すると黒鉛が炉心下部を抜けて寄与は消える。
@@ -143,9 +156,14 @@
     this.iodine = ic.iodine; this.xenon = ic.xenon;
     this.promethium = ic.promethium; this.samarium = ic.samarium;
 
-    this.rodX = ic.rodInsertion;      // 制御棒の物理位置 0=全引抜, 1=全挿入
-    this.rodXeff = ic.rodInsertion;   // ホウ素の有効位置 (遅れあり)
+    this.rodX = ic.rodInsertion;      // 制御棒の加重平均物理位置 0=全引抜, 1=全挿入
+    this.rodXeff = ic.rodInsertion;   // ホウ素の加重平均有効位置 (遅れあり)
     this.rodTarget = ic.rodInsertion;
+    this.rodGroups = { C: ic.rodInsertion, A: ic.rodInsertion, B: ic.rodInsertion };
+    this.rodGroupsEff = { C: ic.rodInsertion, A: ic.rodInsertion, B: ic.rodInsertion };
+    this.rodTargets = { C: ic.rodInsertion, A: ic.rodInsertion, B: ic.rodInsertion };
+    this.rodGroup = 'ALL';            // 選択中の棒群: 'ALL' | 'C'(中心) | 'A' | 'B'
+    this.rodSpeed = 'med';            // 引抜速度: 'slow' | 'med' | 'fast'
     this.azActive = false; this.scramLatched = false;
 
     this.pumpsCommanded = ic.pumpsRunning;
@@ -216,10 +234,20 @@
     return clamp(a, 0, 0.92);
   };
 
+  Simulator.prototype._rodNetPcm = function (x) {
+    var d = this.def;
+    return -d.rodWorthPcm * rodWorthFrac(x) + d.graphiteTipPcm * graphiteTipFrac(x);
+  };
+
   Simulator.prototype._reactivityBreakdown = function () {
     var d = this.def;
-    var rod = -d.rodWorthPcm * rodWorthFrac(this.rodXeff);
-    var tip = d.graphiteTipPcm * graphiteTipFrac(this.rodX);
+    var g = this.rodGroups, ge = this.rodGroupsEff;
+    var rod = g && ge
+      ? -d.rodWorthPcm * (ROD_WEIGHTS.C * rodWorthFrac(ge.C) + ROD_WEIGHTS.A * rodWorthFrac(ge.A) + ROD_WEIGHTS.B * rodWorthFrac(ge.B))
+      : -d.rodWorthPcm * rodWorthFrac(this.rodXeff);
+    var tip = g
+      ? d.graphiteTipPcm * (ROD_WEIGHTS.C * graphiteTipFrac(g.C) + ROD_WEIGHTS.A * graphiteTipFrac(g.A) + ROD_WEIGHTS.B * graphiteTipFrac(g.B))
+      : d.graphiteTipPcm * graphiteTipFrac(this.rodX);
     var voidR = d.voidCoeffPcm * (this.voidFrac - 0.40);
     var fuel = d.fuelTempCoeffPcmPerK * (this.fuelTempC - d.fuelRatedC);
     var cool = d.coolantTempCoeffPcmPerK * (this.coolantTempC - d.coolantRatedC);
@@ -235,15 +263,89 @@
   // ORM: 運転反応度余裕 — 挿入されている制御棒の等価本数
   Simulator.prototype.orm = function () {
     // 等価棒本数: 挿入割合 (S字曲線) × 換算スケール。定格 (挿入0.60) で約19本、低出力IC (0.30) で約6.5本。
-    return smoothstep(this.rodXeff) * this.def.ormScaleRods;
+    var ge = this.rodGroupsEff;
+    var eff = ge ? (ROD_WEIGHTS.C * smoothstep(ge.C) + ROD_WEIGHTS.A * smoothstep(ge.A) + ROD_WEIGHTS.B * smoothstep(ge.B)) : smoothstep(this.rodXeff);
+    return eff * this.def.ormScaleRods;
+  };
+
+  // 現在選択中の棒群・速度に対する微分棒価値 [pcm/cm] と次の 1 ステップ操作での予測反応度変化 [pcm]
+  // 既存の棒価値曲線 (rodWorthFrac + graphiteTipFrac) を直接評価して算出する。
+  Simulator.prototype.rodWorthInfo = function (group, speed) {
+    var grp = (group && (group === 'ALL' || ROD_WEIGHTS[group])) ? group : (this.rodGroup || 'ALL');
+    var spd = (speed && ROD_SPEEDS[speed]) ? speed : (this.rodSpeed || 'med');
+    var step = ROD_SPEEDS[spd].step;
+    var keys = grp === 'ALL' ? ROD_GROUPS : [grp];
+    var eps = 1e-4;
+    var dPcmPerCm = 0, predOut = 0, predIn = 0, posSum = 0, wSum = 0;
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], w = ROD_WEIGHTS[k], x = this.rodGroups ? this.rodGroups[k] : this.rodX;
+      var xLo = Math.max(0, x - eps), xHi = Math.min(1, x + eps);
+      var span = Math.max(xHi - xLo, 1e-6);
+      // 引抜方向 (-x) 1 cm あたりの反応度変化 [pcm/cm]
+      dPcmPerCm += w * (this._rodNetPcm(xLo) - this._rodNetPcm(xHi)) / (span * ROD_STROKE_CM);
+      predOut += w * (this._rodNetPcm(clamp(x - step, 0, 1)) - this._rodNetPcm(x));
+      predIn += w * (this._rodNetPcm(clamp(x + step, 0, 1)) - this._rodNetPcm(x));
+      posSum += w * x; wSum += w;
+    }
+    return {
+      group: grp,
+      speed: spd,
+      groupPosFrac: wSum > 0 ? posSum / wSum : this.rodX,
+      groupPosCm: (wSum > 0 ? posSum / wSum : this.rodX) * ROD_STROKE_CM,
+      stepCm: step * ROD_STROKE_CM,
+      diffWorthPcmPerCm: dPcmPerCm,
+      predWithdrawPcm: predOut,
+      predInsertPcm: predIn
+    };
   };
 
   // ---- 操作API ----
-  Simulator.prototype.commandRods = function (target) { // 0..1 へ手動速度で移動
-    if (this.azActive) return;
-    this.rodTarget = clamp(target, 0, 1);
+  Simulator.prototype.setRodGroup = function (grp) {
+    if (grp === 'ALL' || ROD_WEIGHTS[grp]) this.rodGroup = grp;
   };
-  Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta); };
+  Simulator.prototype.setRodSpeed = function (spd) {
+    if (ROD_SPEEDS[spd]) this.rodSpeed = spd;
+  };
+  Simulator.prototype.commandRods = function (target, group) { // 0..1 へ移動(group 省略時は全棒で従来互換)
+    if (this.azActive) return;
+    var t = clamp(target, 0, 1);
+    var grp = group || 'ALL';
+    if (grp === 'ALL') {
+      ROD_GROUPS.forEach(function (k) { this.rodTargets[k] = t; }, this);
+      this.rodTarget = t;
+    } else if (ROD_WEIGHTS[grp]) {
+      this.rodTargets[grp] = t;
+      this.rodTarget = ROD_WEIGHTS.C * this.rodTargets.C + ROD_WEIGHTS.A * this.rodTargets.A + ROD_WEIGHTS.B * this.rodTargets.B;
+    }
+  };
+  Simulator.prototype.moveRods = function (delta, group) {
+    if (this.azActive) return;
+    var grp = group || 'ALL';
+    if (grp === 'ALL') {
+      ROD_GROUPS.forEach(function (k) { this.rodTargets[k] = clamp(this.rodTargets[k] + delta, 0, 1); }, this);
+    } else if (ROD_WEIGHTS[grp]) {
+      this.rodTargets[grp] = clamp(this.rodTargets[grp] + delta, 0, 1);
+    }
+    this.rodTarget = ROD_WEIGHTS.C * this.rodTargets.C + ROD_WEIGHTS.A * this.rodTargets.A + ROD_WEIGHTS.B * this.rodTargets.B;
+  };
+  // 現在選択中の棒群・速度で 1 ステップ引抜 (dir=-1) または挿入 (dir=+1)
+  Simulator.prototype.stepRods = function (dir, group, speed) {
+    if (this.azActive) return;
+    var grp = group || this.rodGroup || 'ALL';
+    var spd = (speed && ROD_SPEEDS[speed]) ? speed : (this.rodSpeed || 'med');
+    var step = ROD_SPEEDS[spd].step * (dir < 0 ? -1 : 1);
+    var keys = grp === 'ALL' ? ROD_GROUPS : (ROD_WEIGHTS[grp] ? [grp] : ROD_GROUPS);
+    keys.forEach(function (k) {
+      var cur = this.rodGroups[k], tgt = this.rodTargets[k];
+      var base = ((step < 0 && tgt < cur) || (step > 0 && tgt > cur)) ? tgt : cur;
+      this.rodTargets[k] = clamp(base + step, 0, 1);
+    }, this);
+    this.rodTarget = ROD_WEIGHTS.C * this.rodTargets.C + ROD_WEIGHTS.A * this.rodTargets.A + ROD_WEIGHTS.B * this.rodTargets.B;
+  };
+  Simulator.prototype.holdRods = function () {
+    ROD_GROUPS.forEach(function (k) { this.rodTargets[k] = this.rodGroups[k]; }, this);
+    this.rodTarget = this.rodX;
+  };
   Simulator.prototype.setPumpsRunning = function (count) {
     // 弁の開度で流れが絞られたポンプは 1 台に満たない分として数える(rbmk-bop.js の弁の動き)。台数の表示・記録は丸めて出す
     this.pumpsCommanded = clamp(count, 0, this.def.pumpsTotal);
@@ -359,7 +461,8 @@
     this.azActive = true; this.scramLatched = true;
   };
   Simulator.prototype.resetAZ = function () {
-    this.azActive = false; this.scramLatched = false; this.rodTarget = this.rodX;
+    this.azActive = false; this.scramLatched = false;
+    this.holdRods();
     this._event('AZ_RESET', 'AZ リセット');
   };
   Simulator.prototype.tripTurbine = function () {
@@ -396,16 +499,27 @@
       if (ss.mode === 'drift') ss.offset += ss.rate * dt;
     }
 
-    // 制御棒の移動 (AZ時は全挿入へ azInsertionSeconds で、手動時は遅い)
-    var speed = this.azActive ? (1 / d.azInsertionSeconds) : (1 / 120); // 割合/秒
-    var goal = this.azActive ? 1 : (this.faultState.rodDriveFailure ? this.rodX : this.rodTarget);
-    var dx = clamp(goal - this.rodX, -speed * dt, speed * dt);
-    this.rodX = clamp(this.rodX + dx, 0, 1);
-    if (this.faultState.rodStuckMaxInsertion != null)
-      this.rodX = Math.min(this.rodX, this.faultState.rodStuckMaxInsertion);
-    // ホウ素の有効位置は遅れて追随する
-    this.rodXeff += (this.rodX - this.rodXeff) * (1 - Math.exp(-dt / d.boronLagTau));
-    this.rodXeff = clamp(this.rodXeff, 0, 1);
+    // 制御棒の移動 (AZ時は全挿入へ azInsertionSeconds で、手動時は 3 段速度 slow/med/fast で群ごとに移動)
+    var spDef = ROD_SPEEDS[this.rodSpeed] || ROD_SPEEDS.med;
+    var speed = this.azActive ? (1 / d.azInsertionSeconds) : spDef.rate; // 割合/秒
+    var lagAlpha = 1 - Math.exp(-dt / d.boronLagTau);
+    var rxSum = 0, rxeSum = 0, rtSum = 0;
+    for (var ri = 0; ri < ROD_GROUPS.length; ri++) {
+      var rk = ROD_GROUPS[ri], rw = ROD_WEIGHTS[rk];
+      var cur = this.rodGroups[rk];
+      var goal = this.azActive ? 1 : (this.faultState.rodDriveFailure ? cur : this.rodTargets[rk]);
+      var dx = clamp(goal - cur, -speed * dt, speed * dt);
+      var nxt = clamp(cur + dx, 0, 1);
+      if (this.faultState.rodStuckMaxInsertion != null)
+        nxt = Math.min(nxt, this.faultState.rodStuckMaxInsertion);
+      this.rodGroups[rk] = nxt;
+      // ホウ素の有効位置は遅れて追随する
+      this.rodGroupsEff[rk] = clamp(this.rodGroupsEff[rk] + (nxt - this.rodGroupsEff[rk]) * lagAlpha, 0, 1);
+      rxSum += rw * nxt; rxeSum += rw * this.rodGroupsEff[rk]; rtSum += rw * this.rodTargets[rk];
+    }
+    this.rodX = clamp(rxSum, 0, 1);
+    this.rodXeff = clamp(rxeSum, 0, 1);
+    this.rodTarget = clamp(rtSum, 0, 1);
 
     // ポンプ: 指令台数へ向けて回転数が一次遅れで変化 (停止時はコーストダウン)
     // 流量で数えた台数(rbmk-bop.js がポンプの特性と配管の抵抗から出す。無ければ台数のまま)
@@ -551,18 +665,30 @@
   Simulator.prototype.getState = function () {
     var rb = this._reactivityBreakdown();
     var trueLevel = this.drumLevel + this.swell;
+    var pInd = this._indicated('power', this.n);
     var instruments = {};
     ['pressure', 'level', 'flow', 'power', 'fuelTemp', 'coolantTemp'].forEach(function (ch) {
       var s = this.sensorState[ch];
       instruments[ch] = s ? s.mode : 'ok';
     }, this);
+    var ni = NukeInst || global.PPNukeInst;
+    var nuclear = ni
+      ? ni.computeMetrics(pInd, rb.totalPcm, { betaGroups: BETA_GROUPS, generationTime: this.def.generationTime })
+      : { cps: clamp(Math.max(pInd, 1e-9) * 1e8, 0, 999999), fluxPct: Math.max(pInd, 1e-9) * 100, logFlux: Math.log10(Math.max(pInd, 1e-9)), logMeterPct: 0, omega: 0, periodS: Infinity, doublingTimeS: Infinity, surDpm: 0 };
+    var rg = this.rodGroups || { C: this.rodX, A: this.rodX, B: this.rodX };
     return {
       t: this.t, plantId: this.def.id, icId: this.ic.id,
-      powerFrac: this._indicated('power', this.n), thermalMW: this.thermalFrac * this.def.ratedThermalMW,
+      powerFrac: pInd, thermalMW: this.thermalFrac * this.def.ratedThermalMW,
       thermalFrac: this.thermalFrac, electricMW: this.electricMW,
       gridDemandMW: this.gridDemandMW,
       reactivity: rb, ormRods: this.orm(),
-      rodInsertion: this.rodX, rodInsertionEff: this.rodXeff, azActive: this.azActive,
+      nuclear: nuclear,
+      rodInsertion: this.rodX, rodInsertionEff: this.rodXeff,
+      rodGroups: { C: rg.C, A: rg.A, B: rg.B },
+      rodGroup: this.rodGroup || 'ALL',
+      rodSpeed: this.rodSpeed || 'med',
+      rodWorth: this.rodWorthInfo(),
+      azActive: this.azActive,
       pumpsRunning: Math.round(this.pumpsCommanded), flowFrac: this._indicated('flow', this.flowFrac),
       voidFrac: this.voidFrac, fuelTempC: this._indicated('fuelTemp', this.fuelTempC), coolantTempC: this._indicated('coolantTemp', this.coolantTempC),
       drumPressureMPa: this._indicated('pressure', this.drumPressureMPa),
@@ -595,6 +721,11 @@
     for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k)) sim[k] = s[k];
     var base = createSimulator(saved.plant, saved.ic).ext;
     sim.ext = Object.assign(base, s.ext || {});
+    if (!sim.rodGroups) sim.rodGroups = { C: sim.rodX, A: sim.rodX, B: sim.rodX };
+    if (!sim.rodGroupsEff) sim.rodGroupsEff = { C: sim.rodXeff, A: sim.rodXeff, B: sim.rodXeff };
+    if (!sim.rodTargets) sim.rodTargets = { C: sim.rodTarget, A: sim.rodTarget, B: sim.rodTarget };
+    if (!sim.rodGroup) sim.rodGroup = 'ALL';
+    if (!sim.rodSpeed || !ROD_SPEEDS[sim.rodSpeed]) sim.rodSpeed = 'med';
     return sim;
   }
 
@@ -608,7 +739,9 @@
 
   var api = { createSimulator: createSimulator, restoreSimulator: restoreSimulator, rbmkSatTempC: rbmkSatTempC, PLANT_DEFINITIONS: PLANT_DEFINITIONS,
               INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator,
-              rodWorthFrac: rodWorthFrac, graphiteTipFrac: graphiteTipFrac, BETA_TOTAL: BETA_TOTAL };
+              rodWorthFrac: rodWorthFrac, graphiteTipFrac: graphiteTipFrac,
+              BETA_GROUPS: BETA_GROUPS, BETA_TOTAL: BETA_TOTAL,
+              ROD_SPEEDS: ROD_SPEEDS, ROD_WEIGHTS: ROD_WEIGHTS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.PowerPlantSim = api;
 })(typeof window !== 'undefined' ? window : globalThis);
