@@ -447,6 +447,11 @@
       if (!self.fuelFreeze && c.b >= 0) c.b += BURN_PER_HOUR * Math.max(0, sim.thermalFrac) * rel * dt / 3600;
     });
     this.peaking = peak;
+    // 象限(I 右上・II 左上・III 左下・IV 右下)ごとの燃焼度による出力の比 → 局所中性子束(engine の _localShape)
+    var qs = [0, 0, 0, 0], qc = [0, 0, 0, 0], RR = GRID_N / 2;
+    this.cells.forEach(function (c) { var k = c.y < RR ? (c.x >= RR ? 0 : 1) : (c.x < RR ? 2 : 3); qs[k] += c.rel; qc[k]++; });
+    var qa = qs.map(function (v, k) { return qc[k] ? v / qc[k] : 1; }), qm = (qa[0] + qa[1] + qa[2] + qa[3]) / 4;
+    this.quadRel = qa.map(function (v) { return qm > 0 ? v / qm : 1; });
     this.burnPcm = 10000 * (this._wk() - this.wk0);
     var over = 0; this.cells.forEach(function (c) { if (c.b > B_LIMIT) over++; });
     this.overLimit = over;
@@ -566,6 +571,7 @@
     x.levelSet = this.lvl.set / 100;
     x.eccsFrac = this.eccs.flow || 0;
     x.burnupPcm = this.burnPcm || 0;
+    x.quadRel = this.quadRel || [1, 1, 1, 1];
     x.fuelTempAdd = Math.max(0, (this.peaking || 1) - (this.peak0 || 1) - 0.1) * 400;
     x.sdcFrac = this.sdcFrac || 0;
     x.drainFrac = this.drain.pos * 0.08;

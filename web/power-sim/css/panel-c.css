@@ -6,27 +6,27 @@
  *   ボタン = 出っ張った黒い枠に色のキャップ(照光式押しボタン)。表示 = 盤に埋め込んだ窓(出っ張りも枠の台も無い)。
  * - AZ-5 の箱は警報の下(真ん中の列)に置く。右の列の部品に間をあけるため。盤全体の大きさは変えない。 */
 
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .mp,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tagplate,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .pn,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .lab,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .stat,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .azttl{
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .mp,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tagplate,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pn,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .lab,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .azttl{
   font-family:"Power Panel Meiban","Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
   font-weight:400;font-synthesis:none
 }
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl{font-weight:400}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .pn{font-weight:400;font-size:11.5px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl{font-weight:400}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pn{font-weight:400;font-size:11.5px}
 
 /* 銘板(見出し): 白い樹脂の板に黒い彫り文字 */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .mp{display:inline-block;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .mp{display:inline-block;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;
   padding:0 7px;font-size:12.5px;line-height:17px;letter-spacing:.04em;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tagplate{font-weight:400;letter-spacing:.03em}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .azttl{font-weight:400;letter-spacing:.06em}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{font-weight:400}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tagplate{font-weight:400;letter-spacing:.03em}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .azttl{font-weight:400;letter-spacing:.06em}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{font-weight:400}
 
 /* ---------- 角形の照光押しボタン ----------
  * 黒い枠(ベゼル)は盤から少し出っ張っていて下に影が落ちる。中に色の付いた四角いキャップ(::before)。字はキャップに書いてある(黒い字)。
  * キャップの色(--key): 白(ふつう)・緑 gn(起動)・赤 rd(停止・AZ-5)・橙 am(カバー)・黄 ye(確認)。
  * 消えている時はくすんだ色、.on(動いている/選んでいる。状態から毎回決める)の時は中から光る。
  * 高さはどのボタンも 24px(AZ-5 の箱は 34px)。押している間はキャップが 1px 沈んで少し暗くなる。 */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button{
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button{
   --key:#fff8e2;
   position:relative;isolation:isolate;box-sizing:border-box;
   display:inline-flex;align-items:center;justify-content:center;flex:none;
@@ -38,58 +38,58 @@
   filter:none !important;transform:none !important;transition:none !important;
   opacity:1
 }
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button::before{
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button::before{
   content:"";position:absolute;inset:3px;z-index:-1;border-radius:1px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)
 }
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="gn"]{--key:#4fe055}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="rd"]{--key:#ff4a3a}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="am"]{--key:#ff9a2a}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="ye"]{--key:#ffe02a}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="gn"]{--key:#4fe055}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="rd"]{--key:#ff4a3a}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="am"]{--key:#ff9a2a}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="ye"]{--key:#ffe02a}
 /* 点灯: キャップが中から光る */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button.on::before{
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on::before{
   background:radial-gradient(120% 150% at 50% 45%,color-mix(in srgb,var(--key) 35%,#fff) 0%,var(--key) 60%,color-mix(in srgb,var(--key) 82%,#000) 100%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)
 }
 /* 遷移中(回り上がり・惰性で回り下がり)は光っている方の押ボタンがゆっくり点滅(js/pump-am.js。「運転」の窓はやめた 2026-12-08) */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:capBlinkC 1.6s steps(1,end) infinite}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:capBlinkC 1.6s steps(1,end) infinite}
 @keyframes capBlinkC{62%{background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)}}
-@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:none}}
+@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:none}}
 /* 盤の共通の飾り(simshell.css の立体キーキャップ・押下中のアンバー点灯・ホバーの明るさ)を、この盤では使わない */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button:hover:not(:disabled){filter:none !important}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button.on:not(:disabled),:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button.sel:not(:disabled){box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button:active:not(:disabled),:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button.is-pressed{
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button:hover:not(:disabled){filter:none !important}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on:not(:disabled),:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.sel:not(:disabled){box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button:active:not(:disabled),:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.is-pressed{
   background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%) !important;
   color:#111312 !important;border-color:#000 !important;filter:none !important;transform:none !important;
   box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 2px rgba(0,0,0,.55) !important;
   padding-top:2px !important   /* 文字が 1px 沈む */
 }
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button:active:not(:disabled)::before,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button.is-pressed::before{   /* .is-pressed は見本(tools/font/specimen.html)用 */
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button:active:not(:disabled)::before,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.is-pressed::before{   /* .is-pressed は見本(tools/font/specimen.html)用 */
   transform:translateY(1px);filter:brightness(.88)
 }
 /* 効かない時(.nogo): 見た目は変えない(実物のボタンは薄くならない)。押せば沈むが何も起きない */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button:disabled{opacity:1;cursor:default}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button:disabled{opacity:1;cursor:default}
 
 /* AZ-5 の箱(警報の下): 大きいボタン */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) #azBtnC,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) #azCoverBtn,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) #azResetBtnC{height:34px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) #azBtnC{width:120px;font-size:15px;letter-spacing:.08em}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) #azCoverBtn,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) #azResetBtnC{width:78px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .azbox{flex:none}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .azbox .brow{justify-content:center;align-items:center;gap:12px !important}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) #azBtnC,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) #azCoverBtn,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) #azResetBtnC{height:34px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) #azBtnC{width:120px;font-size:15px;letter-spacing:.08em}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) #azCoverBtn,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) #azResetBtnC{width:78px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .azbox{flex:none}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .azbox .brow{justify-content:center;align-items:center;gap:12px !important}
 
 /* ---------- 並び方: 部品は伸ばさず、決まった大きさで間をあけて並べる。行の中は中央でそろえる ---------- */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .prow,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{align-items:center}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .prow,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{justify-content:flex-start}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow{gap:6px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .prow,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{gap:6px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl button{margin-left:5px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .prow button,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow button{padding-left:5px;padding-right:5px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow .dig{margin-left:auto}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .prow,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{align-items:center}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .prow,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{justify-content:flex-start}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow{gap:6px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .prow,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{gap:6px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl button{margin-left:5px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .prow button,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow button{padding-left:5px;padding-right:5px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow .dig{margin-left:auto}
 
 /* ---------- 状態の窓(押せない): 文字は「運転」に決めてあり、点灯=運転・ゆっくり点滅=始動中・消灯=停止 ----------
  * ボタンと見分けるため、出っ張りも黒い枠の台も無い、盤に埋め込んだ乳白の窓(警報窓と同じ作り)。高さはボタンと同じ 24px */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .stat{
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat{
   --lens:#a2a39b;--lit:#fbf5de;
   position:relative;isolation:isolate;box-sizing:border-box;
   display:inline-block;flex:none;width:44px;height:24px;line-height:22px;padding:0;text-align:center;
@@ -97,88 +97,88 @@
   background:#0c0d0c;border:1px solid #000;border-radius:0;
   box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14)
 }
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .stat::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .stat[data-lens="am"]{--lit:#ffbb55}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .stat:not(.on){color:#2b2d2b}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat[data-lens="am"]{--lit:#ffbb55}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat:not(.on){color:#2b2d2b}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
 /* 始動中: ゆっくり点滅(文字でも「始動中」と出るので、動きを減らす設定では点けたまま) */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on.blink::before{animation:statBlink 1.6s steps(1,end) infinite}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on.blink::before{animation:statBlink 1.6s steps(1,end) infinite}
 @keyframes statBlink{0%{background:var(--lit)}62%{background:var(--lens)}}
-@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on.blink::before{animation:none}}
+@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on.blink::before{animation:none}}
 
 /* ---------- 警報窓(アナンシエータ) ----------
  * 盤に埋め込んだ四角い乳白の板を、黒い細い桟で区切って 6 列 × 2 段に並べる(1 枚 約 3:2。盤の幅いっぱいに伸ばさない)。押せない。
  * 消えている時: 灰色の板に彫った黒い字。出た時: 中から光る。重い警報(AZ-5 作動・炉心損傷・出力高)は赤、ほかは橙。
  * 確認するまでは速く点滅、確認したら点きっぱなし。字は空白で 2 行に分ける(「出力 高」→「出力」「高」。英語も同じ) */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) #tilesC{display:grid;grid-template-columns:repeat(6,66px);grid-auto-rows:44px;gap:2px;width:max-content;margin:2px auto 0;
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) #tilesC{display:grid;grid-template-columns:repeat(6,66px);grid-auto-rows:44px;gap:2px;width:max-content;margin:2px auto 0;
   background:#0c0d0c;padding:3px;border:1px solid #000;border-radius:1px;box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.12)}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px;
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px;
   word-spacing:100px;line-height:15px;font-size:11.5px;letter-spacing:.03em;
   background:#a2a39b;color:#2b2d2b;border:0;border-radius:0;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 9px rgba(0,0,0,.32);text-shadow:0 1px 0 rgba(255,255,255,.32)}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act{background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%);color:#111;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,55,0,.30)}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="AZ5"],:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="CORE_DAMAGE"],:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="POWER_HIGH"]{
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act{background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%);color:#111;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,55,0,.30)}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="AZ5"],:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="CORE_DAMAGE"],:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="POWER_HIGH"]{
   background:radial-gradient(130% 170% at 50% 45%,#ff9580 55%,#ec5c45 100%)}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act.unack{animation:annFlash .6s steps(1,end) infinite}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act.unack{animation:annFlash .6s steps(1,end) infinite}
 @keyframes annFlash{50%{background:#a2a39b;color:#2b2d2b}}
-@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act.unack{animation:annFlash 1.6s steps(1,end) infinite}}
-html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{font-size:10.5px;letter-spacing:0}
+@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act.unack{animation:annFlash 1.6s steps(1,end) infinite}}
+html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{font-size:10.5px;letter-spacing:0}
 
 /* キーボードの選択枠は simshell.css の黄色い枠をそのまま使う(ベゼルの外に出る) */
 
 /* 英語では語が長いので、行に収まるよう文字を少し小さく・詰める(盤の大きさは変えない) */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .mp,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tagplate{white-space:nowrap}
-html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .mp{font-size:11.5px;letter-spacing:0}
-html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow .lab,html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl .lab{font-size:10px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .mp,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tagplate{white-space:nowrap}
+html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .mp{font-size:11.5px;letter-spacing:0}
+html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow .lab,html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl .lab{font-size:10px}
 
 /* スマホ(縦に並べた表示): 画面が狭いので、警報窓は幅に合わせて 6 等分、ボタンは少し詰める。それでも収まらない所だけ折り返す */
-body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) #tilesC{grid-template-columns:repeat(6,minmax(0,1fr));width:auto;margin:2px 0 0}
-body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{font-size:10.5px;letter-spacing:0}
-body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button{padding-left:4px;padding-right:4px;min-width:26px}
-body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow,body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .prow,body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{gap:3px}
-body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl{gap:6px}
-body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl button{margin-left:1px}
-body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow .tagplate{padding:0 4px}
-body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow,body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl{flex-wrap:wrap;row-gap:6px}
-body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-act^="pset-"]{width:28px !important}
-body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow .lab{font-size:10.5px;letter-spacing:0}
+body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) #tilesC{grid-template-columns:repeat(6,minmax(0,1fr));width:auto;margin:2px 0 0}
+body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{font-size:10.5px;letter-spacing:0}
+body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button{padding-left:4px;padding-right:4px;min-width:26px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow,body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .prow,body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{gap:3px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl{gap:6px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl button{margin-left:1px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow .tagplate{padding:0 4px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow,body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl{flex-wrap:wrap;row-gap:6px}
+body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-act^="pset-"]{width:28px !important}
+body.sim-mobile :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow .lab{font-size:10.5px;letter-spacing:0}
 /* 英語の大文字は日本語より字の中心が上にあるので、下の余白を無くして真ん中にそろえる(画素で測って ±0.5px 以内) */
 /* 出力設定の行(－ ＋ と熱出力補正の 入 切)は 1 字のボタンなので幅を詰めて行に収める */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-act^="pset-"],:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-act^="tcorr-"]{min-width:30px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-act^="pset-"],:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-act^="tcorr-"]{min-width:30px}
 
 /* ECCS: 名前・状態(注入弁は自動)・起動(開)・停止(閉)・値 の列を、どの行も同じ所・同じ幅にそろえる(日本語・英語とも) */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{display:grid;grid-template-columns:64px 44px 44px 44px 1fr;gap:6px;margin:4px 0}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow .stat,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow button{width:44px;min-width:0;padding-left:0;padding-right:0}   /* 運転の窓も押ボタンと同じ 44px(下の注入弁の「自動」と幅をそろえる。2026-12-08 ユーザーの指示) */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow button{width:44px}   /* 押ボタンは全号機 44px の段にそろえる(2026-12-07) */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow .dig{justify-self:end;width:96px;box-sizing:border-box;margin-left:0}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow{display:grid;grid-template-columns:64px 44px 44px 44px 1fr;gap:6px;margin:4px 0}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow .stat,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow button{width:44px;min-width:0;padding-left:0;padding-right:0}   /* 運転の窓も押ボタンと同じ 44px(下の注入弁の「自動」と幅をそろえる。2026-12-08 ユーザーの指示) */
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow button{width:44px}   /* 押ボタンは全号機 44px の段にそろえる(2026-12-07) */
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .eccrow .dig{justify-self:end;width:96px;box-sizing:border-box;margin-left:0}
 /* 状態の窓: 文字は「運転」のまま。日本語・英語で幅を変えない */
-html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .stat{font-size:10px}
+html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat{font-size:10px}
 
 /* ---------- ほかのタブの並び(主操作盤と同じボタン・窓の大きさのまま、重ならず・詰まらずに並べる) ----------
  * 弁の 開・閉 は 2 つで 1 組(間 4px)、組と組の間は 6px。ポンプは「運転」の窓・起動・停止 */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow{gap:6px;margin:4px 0}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow>span{gap:4px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.fw{grid-template-columns:44px 72px 72px 128px 1fr}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.mc{grid-template-columns:40px 72px 72px 1fr}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.sdc{grid-template-columns:48px 128px 72px 72px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow .dig{justify-self:end}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.h{margin:2px 0 0}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .prow{margin:4px 0}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .kv{margin:3px 0}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .lamps{gap:4px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b2,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b3,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b4{gap:4px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b2 button,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b3 button,:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b4 button{min-width:40px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .replist{gap:6px}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .replist button{padding:0 6px 1px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow{gap:6px;margin:4px 0}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow>span{gap:4px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.fw{grid-template-columns:44px 72px 72px 128px 1fr}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.mc{grid-template-columns:40px 72px 72px 1fr}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.sdc{grid-template-columns:48px 128px 72px 72px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow .dig{justify-self:end}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.h{margin:2px 0 0}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .prow{margin:4px 0}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .kv{margin:3px 0}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .lamps{gap:4px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b2,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b3,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b4{gap:4px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b2 button,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b3 button,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow.b4 button{min-width:40px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .replist{gap:6px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .replist button{padding:0 6px 1px}
 /* 開・閉・起動・停止・入・切 などの 1 つの操作のボタンと「運転」の窓は、どの行も同じ幅(44px。日本語・英語とも。英語は OPEN / SHUT / START / STOP) */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) :is(.vrow,.prow) :is(button,.stat){width:44px;min-width:0;padding-left:0;padding-right:0}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) :is(.vrow,.prow) :is(button,.stat){width:44px;min-width:0;padding-left:0;padding-right:0}
 :is(#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) .lamps .stat{width:64px}
 /* 列の幅: ボタンの多い列を広く(タブ全体の大きさは変えない) */
 #view-fuel .g3a{grid-template-columns:minmax(0,1.6fr) minmax(0,.95fr) minmax(0,1.3fr)}
 #view-feed .g3b{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}   /* 2026-12-08 弁を配管操作へ移したので 3 列を同じ幅に */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.fw{grid-template-columns:44px 92px 92px 140px 1fr}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.mc{grid-template-columns:40px 92px 92px 1fr}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.sdc{grid-template-columns:48px 140px 92px 92px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.fw{grid-template-columns:44px 92px 92px 140px 1fr}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.mc{grid-template-columns:40px 92px 92px 1fr}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .vrow.sdc{grid-template-columns:48px 140px 92px 92px}
 
 /* ===== 炉心・燃料タブ(2026-12-08 ユーザーの指示「空きが大きい・ボタンと 7 セグがズレてる・単位なしの 7 セグも数字の位置をそろえる・13-24 が文字・読みにくい」) =====
  * 欄は列の下まで伸ばし、中は 2 列の格子(名前 | 140px の窓・ボタン)。行の間は均等。窓はどれも同じ幅・同じ単位の幅(単位の無い窓は空の .unit) */
@@ -206,7 +206,7 @@ html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pip
 #view-fuel .cask{flex:1;flex-direction:row;justify-content:center;align-items:center;gap:10px;padding:6px}
 #view-fuel .cask .dig{width:96px;box-sizing:border-box}
 /* 指示計の番号(NN-NN)は小さな札(全タブ) */
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pipe,#aux-c) .strip .tno{display:inline-block;background:var(--tag);color:#141614;border:1px solid #352d14;font-size:10px;line-height:13px;padding:0 3px;margin-right:5px;letter-spacing:0;vertical-align:1px}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .strip .tno{display:inline-block;background:var(--tag);color:#141614;border:1px solid #352d14;font-size:10px;line-height:13px;padding:0 3px;margin-right:5px;letter-spacing:0;vertical-align:1px}
 /* 給水・復水タブ・タービン・復水器タブも同じ考え方(2026-12-08): 欄を列の下まで伸ばし、中の行を均等に空ける。名前の字を大きく濃く */
 :is(#view-feed,#view-turb) .col>.panel{flex:1 1 auto !important;display:flex;flex-direction:column;min-height:0}
 :is(#view-feed,#view-turb) .col>.panel>.pbody{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly;min-height:0}
@@ -261,8 +261,8 @@ html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pip
 #main-c .tgrow{display:flex;align-items:flex-end;gap:6px;margin:1px 0 0}
 #main-c .tgrow .tgb{display:flex;align-items:center;margin-left:auto;gap:10px}
 #main-c .ecc3{justify-content:space-between}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#aux-c) .pps-cells{margin:3px 0}
-:is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#aux-c) .pps-cells .dig{box-sizing:border-box}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#aux-c) .pps-cells{margin:3px 0}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#aux-c) .pps-cells .dig{box-sizing:border-box}
 #view-fuel .fz>.pps-cells{grid-column:1/-1}
 /* 主操作盤 3 列の配分(中性子計 11-05 を左列・制御棒 34-01 を中央列に横並び配置し、右列に 指示 21-01) */
 #main-c .grid{grid-template-columns:minmax(362px,1.07fr) minmax(486px,1.43fr) minmax(404px,1.19fr);gap:7px}
@@ -324,28 +324,41 @@ html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pip
 
 /* ===== 核計装タブ(2026-12-08 第2段階): 起動・中間・出力レンジの指示計(名前|棒|7 セグ)、目盛、チャンネルの灯(銘板+角形の灯)、引抜阻止の条件 =====
  * 欄は列の下まで伸ばし、中の行を均等に空ける(炉心・燃料タブと同じ考え方)。7 セグの窓はどの行も 140px で右の端をそろえる */
-#view-nis .g3n{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.9fr)}
-#view-nis .col>.panel{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
-#view-nis .nz{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px;min-height:0}
+:is(#view-nis,#view-lfd) .g3n{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.9fr)}
+:is(#view-nis,#view-lfd) .col>.panel{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+:is(#view-nis,#view-lfd) .nz{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px;min-height:0}
 #view-nis .lab,#view-nis .strip .nm{font-size:13px;color:#141614}
 #view-nis .strip{margin:0;gap:8px}
 #view-nis .strip .nm{width:96px;flex:none}
-#view-nis .dig{width:140px;min-width:140px;flex:none;box-sizing:border-box}
-#view-nis .dig .unit{width:44px}
+:is(#view-nis,#view-lfd) .dig{width:140px;min-width:140px;flex:none;box-sizing:border-box}
+:is(#view-nis,#view-lfd) .dig .unit{width:44px}
 #view-nis .nsc{display:flex;justify-content:space-between;margin:-2px 148px 0 104px;font:10px/12px "SF Mono",Consolas,Menlo,monospace;color:#141614}
 #view-nis .nsc>span{width:0;display:flex;justify-content:center;white-space:nowrap}
-#view-nis .fz{display:grid;grid-template-columns:minmax(0,1fr) 140px;column-gap:10px;row-gap:6px;align-items:center}
-#view-nis .pps-cells{justify-content:flex-start}
-#view-nis .ngrp{display:flex;flex-direction:column;gap:6px}
+:is(#view-nis,#view-lfd) .fz{display:grid;grid-template-columns:minmax(0,1fr) 140px;column-gap:10px;row-gap:6px;align-items:center}
+:is(#view-nis,#view-lfd) .pps-cells{justify-content:flex-start}
+:is(#view-nis,#view-lfd) .ngrp{display:flex;flex-direction:column;gap:6px}
 #view-nis .col>.panel.nrec{flex:1.3 1 0}
-#view-nis .tleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 6px}
-#view-nis .tleg .lab{display:inline-flex;align-items:center;gap:5px}
-#view-nis .tleg i{display:inline-block;width:18px;height:3px}
-#view-nis .tbox{flex:1 1 auto;min-height:0;border:1px solid #4a4c46;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
-#view-nis .tbox canvas{display:block;width:100%;height:100%}
+:is(#view-nis,#view-lfd) .tleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 6px}
+:is(#view-nis,#view-lfd) .tleg .lab{display:inline-flex;align-items:center;gap:5px}
+:is(#view-nis,#view-lfd) .tleg i{display:inline-block;width:18px;height:3px}
+:is(#view-nis,#view-lfd) .tbox{flex:1 1 auto;min-height:0;border:1px solid #4a4c46;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+:is(#view-nis,#view-lfd) .tbox canvas{display:block;width:100%;height:100%}
 /* 核計装の灯は字が長い(中性子束 高・PERIOD SHORT など)ので、左右の余白を 1px にして灯のレンズ(36px)いっぱいに使う。言語で変えない */
-#view-nis .pps-cells .ind.sq:is(#_,*){padding:0 1px !important}
+:is(#view-nis,#view-lfd) .pps-cells .ind.sq:is(#_,*){padding:0 1px !important}
 /* 物理起動(第3段階): 3 列目は 引抜阻止(中身の高さ)・1/M の図・記録計 */
 #view-nis .col:last-child>.panel:first-child{flex:none}
 #view-nis .col>.panel.ninv{flex:1 1 0}
 #view-nis .col>.panel.nrec{flex:1.15 1 0}
+
+/* 局所出力タブ(第3段階の 3): 左 = 8 領域の図と窓(上部・下部 × 象限 I〜IV)、右 = 局所自動制御・記録計 */
+#view-lfd .g2l{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+#view-lfd .lfmap .tbox{flex:1 1 auto;margin-bottom:10px}
+#view-lfd .lfrow{display:flex;justify-content:space-around;gap:10px}
+#view-lfd .lfb{display:flex;flex-direction:column;gap:6px}
+#view-lfd .lfh{align-self:center}
+#view-lfd .lfq{display:grid;grid-template-columns:max-content 108px max-content 108px;gap:6px 6px;align-items:center}
+#view-lfd .lfq .dig{width:108px;min-width:108px}
+#view-lfd .lfq .dig .unit{width:26px}
+#view-lfd .col>.panel.nrec{flex:1 1 0}
+#view-lfd .col:last-child>.panel:first-child{flex:none}
+#view-lfd .lab{font-size:13px;color:#141614}

@@ -19,7 +19,7 @@ try{
 }catch(e){}
 try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c';
-var VIEWS=['main','nis','fuel','feed','turb','diagram','pipe','aux'];
+var VIEWS=['main','nis','lfd','fuel','feed','turb','diagram','pipe','aux'];
 var view=params.view||'main'; if(VIEWS.indexOf(view)<0)view='main';
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'cold_shutdown';   // 既定は止まっている状態(2026-12-07)
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,0,1,1,1,0]:[1,1,1,1,1,1,1,1])}
@@ -195,6 +195,21 @@ function drawInvM(cv,su){
   ctx.fillStyle='#6b6b18';pts.forEach(function(p){ctx.beginPath();ctx.arc(xs(p.xCm),ys(Math.min(p.invM,1.2)),3,0,Math.PI*2);ctx.fill()});
   ctx.restore();
 }
+/* 局所出力の図(12-01): 左 = 上部、右 = 下部。円を 4 象限(I 右上・II 左上・III 左下・IV 右下)に分け、炉の平均を 100 として色を塗る
+ * (低い = 青、平均 = 紙の色、高い = 赤)。検出器に信号が無い時は塗らない */
+function drawLfMap(cv,lf){
+  if(!cv)return;var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  ctx.setTransform(k,0,0,k,0,0);var w=W/k,h=H/k;ctx.clearRect(0,0,w,h);ctx.fillStyle='#f3efdf';ctx.fillRect(0,0,w,h);
+  var r=Math.min(w/4.6,h/2.5),cy=h/2+4,cx=[w/4,3*w/4],lg=document.documentElement.getAttribute('data-plang')||'ja',tit=lg==='en'?['UPPER','LOWER']:lg==='ru'?['ВЕРХ','НИЗ']:['上部','下部'];
+  ctx.font='12px "Power Panel Meiban",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  var col=function(v){if(v==null)return '#d9d3bd';var d=Math.max(-1,Math.min(1,(v-100)/20));return d>=0?'rgb('+Math.round(243-d*60)+','+Math.round(239-d*150)+','+Math.round(223-d*170)+')':'rgb('+Math.round(243+d*170)+','+Math.round(239+d*110)+','+Math.round(223+d*40)+')'};
+  var ang=[[-Math.PI/2,0],[Math.PI,1.5*Math.PI],[Math.PI/2,Math.PI],[0,Math.PI/2]],lab=['I','II','III','IV'];
+  for(var L=0;L<2;L++){
+    for(var q=0;q<4;q++){ctx.beginPath();ctx.moveTo(cx[L],cy);ctx.arc(cx[L],cy,r,ang[q][0],ang[q][1]);ctx.closePath();ctx.fillStyle=col(lf&&lf.ok?lf.rel[L*4+q]:null);ctx.fill();ctx.strokeStyle='#4a4c46';ctx.lineWidth=1;ctx.stroke();
+      var a=(ang[q][0]+ang[q][1])/2;ctx.fillStyle='#141614';ctx.fillText(lab[q],cx[L]+Math.cos(a)*r*.55,cy+Math.sin(a)*r*.55)}
+    ctx.fillText(tit[L],cx[L],cy-r-10)}
+}
 var TREND_SPAN=1200;
 function trendLabel(v,dec){var a=Math.abs(v),t=a>=1000?Math.round(a).toLocaleString('en-US'):a.toFixed(dec||0);return (v<0?'−':'')+t}
 function drawTrend(cv,series){
@@ -355,6 +370,8 @@ function render(){
   if(view==='nis'&&style==='c')drawTrend($('#trendNisC'),[{get:function(p){return p.nisIr==null?-8:p.nisIr},lo:-8,hi:0,unit:'dec',color:'#b8321f'},{get:function(p){return p.nisSr==null?0:p.nisSr},lo:0,hi:5,unit:'log cps',color:'#27407e'},
     {get:function(p){return p.nisPr||0},lo:0,hi:120,unit:'%',color:'#3a7d3a'}]);
   if(view==='nis'&&style==='c')drawInvM($('#invMC'),s.startup);
+  if(view==='lfd'&&style==='c'){drawTrend($('#trendLfdC'),[{get:function(p){return p.lfRad==null?0:p.lfRad},lo:0,hi:20,unit:'%',color:'#b8321f'},{get:function(p){return p.lfAo==null?0:p.lfAo},lo:-50,hi:50,unit:'%',color:'#27407e'},
+    {get:function(p){return p.lfMax||0},lo:0,hi:125,unit:'%',color:'#3a7d3a'}]);drawLfMap($('#lfMapC'),s.local)}
   var now=performance.now(); if(now-lastCoreDraw>600){lastCoreDraw=now;var c1=$('#coreMapC');if(c1&&view==='main'&&style==='c')drawCore(c1,s)}
 }
 
@@ -395,6 +412,8 @@ function doAct(act,el){
     case 'rod-spd-slow': rodSpeed='slow'; if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed); break;
     case 'rod-spd-med': rodSpeed='med'; if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed); break;
     case 'rod-spd-fast': rodSpeed='fast'; if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed); break;
+    case 'lar-on': if(sim.setLar)sim.setLar(true); break;   // 局所自動制御(局所出力タブ 12-11)
+    case 'lar-off': if(sim.setLar)sim.setLar(false); break;
     case 'su-on': if(sim.setStartupMode)sim.setStartupMode(true); break;   // 物理起動(核計装タブ 11-71)
     case 'su-off': if(sim.setStartupMode)sim.setStartupMode(false); break;
     case 'su-ref': if(sim.startupRef)sim.startupRef(); break;

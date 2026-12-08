@@ -194,6 +194,7 @@
     this.maxPowerFrac = n0;
     // 物理起動(第3段階): 臨界予測棒位置 ECP・1/M・保持点。冷態停止から始める時は入
     this.su = newStartup(isCold, n0);
+    this.lfd = newLocal();
 
     // 故障注入 (トラブル対応システム, core/DESIGN-trouble.md §1。コア版 engine.js と同一セマンティクス)
     this.faultList = [];
@@ -234,10 +235,54 @@
         this.n = nEq; this.thermalFrac = nEq; this.decayHeatFrac = 0.07 * nEq; this.maxPowerFrac = nEq;
         this.C = BETA_GROUPS.map(function (g) { return g.beta / (def.generationTime * g.lambda) * nEq; });
         if (NukeInst && NukeInst.nisCreate) this.nis = NukeInst.nisCreate(nEq, 20261208);
-        this.su = newStartup(true, nEq);
+        this.su = newStartup(true, nEq); this.lfd = newLocal();
       }
     }
   }
+
+  // ---- 局所中性子束(第3段階の 3): 4 象限(I〜IV)× 上下 2 層 = 8 領域 ----
+  // 炉の中の検出器(ロジウムの自己出力形。応答の遅れ 60 s)が読む。領域の形 = 径方向(燃焼度・A/B 群の位置の差・局所棒)× 軸方向(棒は上から入る・ボイド)。
+  // A 群は象限 I・III、B 群は II・IV に多いとする。局所自動制御(ЛАР)は中性子束 10% 以上で 4 象限の局所棒を動かして径方向の偏りを打ち消す
+  // (局所棒の和は 0 にして、炉全体の反応度は変えない。全体は自動制御棒の役目)。
+  var LF_TAU = 60, LF_LAR_MIN = 0.10, LF_LAR_GAIN = 1 / 90, LF_TRIM_MAX = 0.15, LF_HIGH = 1.12, LF_SIG_MIN = 0.005;
+  var LF_GROUP = ['A', 'B', 'A', 'B'];
+  function newLocal() { return { ind: null, trim: [0, 0, 0, 0], lar: false, act: false, lim: false }; }
+  Simulator.prototype._localShape = function () {
+    var q = (this.ext && this.ext.quadRel) || [1, 1, 1, 1], g = this.rodGroupsEff || this.rodGroups || { A: this.rodX, B: this.rodX };
+    var lf = this.lfd, xm = (g.A + g.B) / 2, rad = [], m = 0, i;
+    for (i = 0; i < 4; i++) { rad[i] = q[i] * Math.exp(-0.8 * (g[LF_GROUP[i]] - xm)) * (1 + lf.trim[i]); m += rad[i] / 4; }
+    var ao = clamp(-0.05 - 0.5 * (this.rodX - 0.6) + 0.3 * ((this.voidFrac || 0) - 0.4), -0.6, 0.6), out = [];
+    for (i = 0; i < 4; i++) out[i] = rad[i] / m * (1 + ao);
+    for (i = 0; i < 4; i++) out[4 + i] = rad[i] / m * (1 - ao);
+    return out;
+  };
+  Simulator.prototype._localStep = function (dt) {
+    var lf = this.lfd || (this.lfd = newLocal()), sh = this._localShape(), n = Math.max(this.n, 0), i;
+    if (!lf.ind) lf.ind = sh.map(function (v) { return v * n; });
+    var a = 1 - Math.exp(-dt / LF_TAU);
+    for (i = 0; i < 8; i++) lf.ind[i] += (sh[i] * n - lf.ind[i]) * a;
+    var flux = this._fluxInd != null ? this._fluxInd : n;
+    lf.act = lf.lar && flux >= LF_LAR_MIN && !this.azActive;
+    if (lf.act) {
+      var qv = [], mean = 0;
+      for (i = 0; i < 4; i++) { qv[i] = lf.ind[i] + lf.ind[4 + i]; mean += qv[i] / 4; }
+      for (i = 0; i < 4; i++) lf.trim[i] -= (qv[i] / mean - 1) * LF_LAR_GAIN * dt;
+      var tm = (lf.trim[0] + lf.trim[1] + lf.trim[2] + lf.trim[3]) / 4;
+      for (i = 0; i < 4; i++) lf.trim[i] = clamp(lf.trim[i] - tm, -LF_TRIM_MAX, LF_TRIM_MAX);
+    }
+    lf.lim = lf.trim.some(function (t) { return Math.abs(t) >= LF_TRIM_MAX - 1e-3; });
+    this._alarm('LOCAL_HIGH', Math.max.apply(null, lf.ind) > LF_HIGH, '局所出力高');
+  };
+  Simulator.prototype.setLar = function (on) { if (!this.lfd) this.lfd = newLocal(); this.lfd.lar = !!on; this._event('LAR', on ? '局所自動 入' : '局所自動 切'); };
+  Simulator.prototype._localState = function () {
+    var lf = this.lfd; if (!lf || !lf.ind) return null;
+    var ind = lf.ind, mean = ind.reduce(function (s, v) { return s + v; }, 0) / 8, ok = mean >= LF_SIG_MIN;
+    var up = ind[0] + ind[1] + ind[2] + ind[3], lo = ind[4] + ind[5] + ind[6] + ind[7], rd = 0;
+    for (var i = 0; i < 4; i++) rd = Math.max(rd, Math.abs((ind[i] + ind[4 + i]) / (2 * mean) - 1));
+    return { ok: ok, pct: ind.map(function (v) { return v * 100; }), rel: ind.map(function (v) { return ok ? v / mean * 100 : null; }),
+             radDev: ok ? rd * 100 : null, ao: ok ? (up - lo) / (up + lo) * 100 : null, maxPct: Math.max.apply(null, ind) * 100,
+             lar: lf.lar, act: lf.act, lim: lf.lim, trim: lf.trim.map(function (t) { return t * 100; }) };
+  };
 
   function newStartup(on, n) {
     return { on: !!on, c0: null, ref: null, points: [], pred: null, crit: false, critT: 0, critX: null, dev: false,
@@ -769,6 +814,7 @@
       }
       this._alarm('ECP_DEV', !!(su && su.on && su.dev), '臨界予測棒位置からのずれ大');
       this._fluxInd = nr.fluxN;
+      this._localStep(dt);
       var wasBlock = this.rodBlock;
       this.rodBlock = il.block && !this.azActive; this.rodBlockWhy = il.why;
       this._alarm('ROD_BLOCK', this.rodBlock, '制御棒引抜阻止: ' + il.why.join(' '));
@@ -841,7 +887,7 @@
       rodSpeed: this.rodSpeed || 'med',
       rodTarget: this.rodTarget,
       rodBlock: !!this.rodBlock, rodBlockWhy: (this.rodBlockWhy || []).slice(),
-      startup: this._startupState(),
+      startup: this._startupState(), local: this._localState(),
       rodWorth: this.rodWorthInfo(),
       azActive: this.azActive,
       pumpsRunning: Math.round(this.pumpsCommanded), flowFrac: this._indicated('flow', this.flowFrac),
@@ -882,7 +928,8 @@
     if (!sim.rodGroup) sim.rodGroup = 'ALL';
     if (!sim.rodSpeed || !ROD_SPEEDS[sim.rodSpeed]) sim.rodSpeed = 'med';
     if (!s.nis && NukeInst && NukeInst.nisCreate) sim.nis = NukeInst.nisCreate(sim.n, 20261208);   // 第2段階より前の保存
-    if (!s.su) sim.su = newStartup(false, sim.n);   // 第3段階より前の保存
+    if (!s.su) sim.su = newStartup(false, sim.n);
+    if (!s.lfd) sim.lfd = newLocal();   // 第3段階より前の保存
     return sim;
   }
 

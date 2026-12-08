@@ -109,6 +109,10 @@
     // 物理起動・1/M(第3段階)。ECP は略号のまま
     "PHYS STARTUP": "ФИЗ. ПУСК", "REF": "БАЗА", "MONITOR": "КОНТРОЛЬ", "HOLD PT": "ПАУЗА", "ECP DEV": "ОТКЛ. ECP",
     "AUTO PERMIT": "АР РАЗР.", "ECP REF": "ECP БАЗА", "ECP NOW": "ECP ТЕКУЩ.", "1/M PREDICTED CRIT": "1/M ПРОГНОЗ КРИТ.", "HOLD STABLE": "ВЫДЕРЖ. СТАБ.",
+    // 局所出力(ЛАР = локальный автоматический регулятор)
+    "LOCAL FLUX": "ЛОК. ПОТОК", "LOCAL NEUTRON FLUX": "ЛОКАЛЬНЫЙ ПОТОК", "LOCAL AUTO CONTROL": "ЛАР", "LOCAL AUTO": "ЛАР", "ACTIVE": "РАБОТА", "LIMIT": "ПРЕДЕЛ",
+    "LOCAL HIGH": "ЛОК. ВЫС.", "RADIAL TILT": "РАДИАЛ. ПЕРЕКОС", "AXIAL OFFSET": "АКС. ОФСЕТ", "LOCAL MAX": "ЛОК. МАКС.", "LOCAL ROD I": "ЛАР I", "LOCAL ROD II": "ЛАР II",
+    "LOCAL ROD III": "ЛАР III", "LOCAL ROD IV": "ЛАР IV", "UPPER": "ВЕРХ", "LOWER": "НИЗ", "LOCAL_HIGH": "ЛОК_ВЫС",
     "ECP_DEV": "ECP_ОТКЛ"
   });
   var KEYS = Object.keys(PH).sort(function (a, b) { return b.length - a.length; });

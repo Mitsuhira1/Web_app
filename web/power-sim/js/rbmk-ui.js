@@ -75,6 +75,7 @@ function histPoint(s,bs){
     logFlux:nuc.logFlux!=null?nuc.logFlux:Math.log10(Math.max(s.powerFrac||1e-9,1e-9)),
     period:nuc.periodS!=null?nuc.periodS:Infinity,
     rodCm:(s.rodInsertion||0)*700,
+    lfRad:s.local&&s.local.ok?s.local.radDev:null,lfAo:s.local&&s.local.ok?s.local.ao:null,lfMax:s.local?s.local.maxPct:null,
     nisIr:nuc.nis?Math.log10(Math.max(nuc.nis.ranges.IR.n,1e-12)):null,nisSr:nuc.nis?Math.log10(Math.max(nuc.nis.ranges.SR.cps||0,1)):null,nisPr:nuc.nis?nuc.nis.ranges.PR.n*100:null,
     rpm:bs?bs.tb.rpm:0,vac:bs?bs.cond.vac:0,da:bs?bs.da.level:0,hw:bs?bs.hw.level:0,vib:bs?bs.tb.vib:0,mw:s.electricMW||0};
 }
@@ -172,6 +173,14 @@ function viewMap(s,bs){
     V.suHoldT=su.hold&&su.hold.active?fmt(Math.min(su.hold.stableT,su.hold.need),0):'--';
   }
   O.ilHold=(s.rodBlockWhy||[]).indexOf('HOLD')>=0;
+  // 局所出力タブ(12-01・12-11): 検出器に信号が無い低い出力では窓は「---」
+  var lf=s.local;
+  if(lf){
+    O.larOn=lf.lar;O.larOff=!lf.lar;O.larAct=lf.act;O.larLim=lf.lim;O.lfHigh=(s.alarms||[]).some(function(a){return a.id==='LOCAL_HIGH'});
+    for(var li=0;li<8;li++)V['lf'+li]=lf.ok?fmt(lf.rel[li],1):'---.-';
+    V.lfRad=lf.ok?fmt(lf.radDev,1):'--.-';V.lfAo=lf.ok?fmt(lf.ao,1):'--.-';V.lfMax=fmt(lf.maxPct,1);
+    for(li=0;li<4;li++)V['lfT'+li]=fmt(lf.trim[li],1);
+  }
   [0,1].forEach(function(k){var q=bs.sdc[k],n=k+1;L['sdc'+n]=rl('sdc'+n,q.run);vo('sdc'+n,q);V['sdc'+n+'f']=fmt(bs.sdcFlow[k])});
   V.coolT=fmt(s.coolantTempC); V.fuelMax=fmt(s.fuelTempC);
   O.drainAuto=bs.drain.mode==='auto';O.drainOpen=bs.drain.mode==='open';O.drainClose=bs.drain.mode==='close';V.drainPos=fmt(bs.drain.pos*100);

@@ -210,5 +210,26 @@ function ok(c, m) { console.log((c ? 'ok ' : 'NG ') + m); if (!c) bad++; }
   ok(r.autoPermit() && !r.getState().startup.on, '定格では自動を入れられる・物理起動は切');
 }
 
+// ---- 局所中性子束(8 領域)と局所自動制御 ----
+{
+  const r = E.createSimulator('rbmk1000', 'rated');
+  for (let i = 0; i < 120; i++) r.step(1, 1);
+  let L = r.getState().local;
+  ok(L && L.ok && L.rel.length === 8 && L.ao < 0, '定格で 8 領域の指示があり、棒が上から入っているので下部が高い(軸方向 ' + L.ao.toFixed(1) + '%)');
+  r.rodTargets.A = 0.57; r.rodTargets.B = 0.63;           // A 群を引き B 群を入れる(全体はほぼ同じ)
+  r.step(1, 1); const lag0 = r.getState().local.radDev;
+  for (let i = 0; i < 299; i++) r.step(1, 1);
+  L = r.getState().local;
+  ok(lag0 < 0.5 && L.radDev > 2, '検出器は遅れて読む(1 秒後 ' + lag0.toFixed(2) + '%・5 分後 ' + L.radDev.toFixed(2) + '%)。A 群の象限 I・III が高い: ' + L.rel.slice(0, 4).map(v => v.toFixed(1)).join(' '));
+  r.setLar(true);
+  for (let i = 0; i < 600; i++) r.step(1, 1);
+  const L2 = r.getState().local;
+  ok(L2.act && L2.radDev < 0.5 && L2.trim[0] < 0 && L2.trim[1] > 0, '局所自動制御が偏りを打ち消す(10 分後 ' + L2.radDev.toFixed(2) + '%、局所棒 ' + L2.trim.map(v => v.toFixed(1)).join(' ') + '%)');
+  const c = E.createSimulator('rbmk1000', 'cold_shutdown'); c.setLar(true);
+  for (let i = 0; i < 60; i++) c.step(1, 1);
+  const Lc = c.getState().local;
+  ok(!Lc.act && !Lc.ok && Lc.trim.every(v => v === 0), '冷態(中性子束 10% 未満)では局所自動は働かず、検出器に信号が無い');
+}
+
 console.log(bad ? bad + ' 件 NG' : 'すべて ok');
 process.exit(bad ? 1 : 0);
