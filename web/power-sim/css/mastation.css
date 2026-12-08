@@ -9,7 +9,7 @@
 .ma-mw{position:relative;width:88px;flex:1 1 66px;min-height:66px}
 .ma-m{display:block;position:absolute;left:0;top:0}
 .ma-row{display:flex;width:88px;flex:none}
-.ma-row button{width:44px !important;min-width:0 !important;flex:none !important;margin:0 !important}
+.ma-row:is(#_,*):is(#_,*) button{width:44px !important;min-width:0 !important;flex:none !important;margin:0 !important;font-size:9px !important}   /* 字は表面の内側に(英露の CLOSE・LOWER が見切れた。2026-12-08) */
 /* 数字の窓(設定器の設定値・手動だけの弁の開度)。7 セグと枠は号機の仕組み(seg・js/bezel.js)のまま */
 .ma .ma-dig{width:84px !important;min-width:0 !important;max-width:84px !important;height:22px !important;min-height:0 !important;box-sizing:border-box !important;
   margin:0 2px !important;padding:0 4px 0 2px !important;display:flex !important;align-items:center;justify-content:flex-end;flex:none !important;font-size:14px !important;line-height:1 !important}

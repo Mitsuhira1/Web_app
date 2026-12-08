@@ -7,8 +7,9 @@
 body.ppstd :is(.pps-scope,#pps-id) button:not(.ma button,.pps-hit,.pps-mush,.azwell button,.rec-data-btn,.icbtn,.tabbtn,.tab,[role="tab"],[data-ui],.nosq){
   --sqbtn:1;
   width:var(--sq) !important;min-width:var(--sq) !important;max-width:var(--sq) !important;height:var(--sq) !important;
-  flex:none !important;padding:0 2px !important;box-sizing:border-box !important;
-  white-space:normal !important;line-height:12px !important;text-align:center;overflow-wrap:normal;word-break:normal;overflow:hidden
+  flex:none !important;padding:0 5px !important;box-sizing:border-box !important;
+  white-space:normal !important;line-height:11px !important;text-align:center;overflow-wrap:normal;word-break:normal;overflow:hidden;
+  font-size:9px !important   /* 表面(縁から 3px 内側)から字が出ない大きさ。3 文字のカタカナ・START が入る(2026-12-08 ユーザー「ボタンから文字が出て見切れてる」) */
 }
 /* ---------- 隠した元のボタン ---------- */
 [data-ctl-hidden]{display:none !important}
