@@ -170,6 +170,9 @@
   #coreSect .cw>.win{width:72px}
   .eqrow>.win{margin-left:auto}
   body.ppstd .eqrow.pps-nest:not(.pps-pump)>.pps-box{margin-left:51px}
+  /* タービン発電機の回転数の窓は押ボタンの下 */
+  #tgRows:is(#_,*):is(#_,*)>.eqrow:has(#tgRpm){grid-template-columns:max-content !important}
+  #tgRows:is(#_,*):is(#_,*)>.eqrow>#tgRpm{grid-row:calc(var(--br) + 1);grid-column:1/-1;width:auto !important;min-width:0 !important}
   .secthead .hwin2 small{width:12px}
   #stateInd .ind{width:70px;height:24px;line-height:22px;font-weight:700}
 </style>
@@ -619,8 +622,8 @@ $("feedRows").innerHTML = [0, 1, 2].map(i =>
   eqRow("FWP-" + ("ABC"[i]), "fwLamp" + i, "fwStart" + i, "fwStop" + i, "起動", "停止",
     `<div class="win num off" id="fwShare${i}" data-cells="5">--- <small>t/h</small></div>`, true, true)).join("");
 $("tgRows").innerHTML =
-  eqRow("TG-1", "tgLamp", "tgStart", "tgStop", "起動", "停止", "", false, false) +
-  eqRow("遮断器", "brLamp", "brIn", "brOut", "入", "切", "", true, false) +
+  eqRow("TG-1", "tgLamp", "tgStart", "tgStop", "起動", "停止", `<div class="win num" id="tgRpm" data-cells="4">1500 <small>rpm</small></div>`, false, false) +   /* 回転数の窓は押ボタンの下(右に置くと遮断器と 1 行に並ばない) */
+  eqRow("遮断器", "brLamp", "brIn", "brOut", "入", "切", "", false, false) +
   eqRow("MSIV", "msivLamp", "msivOpen", "msivClose", "開", "閉", "", true, true) +
   eqRow("BPV", "bpvLamp", "bpvOpenBtn", "bpvCloseBtn", "開", "閉", `<div class="win num off" id="bpvWin" data-cells="3">--- <small>%</small></div>`, true, true);
 $("tgStart").closest(".eqrow").dataset.noam = "";   // タービン発電機は電動機でない(電流計なし)
@@ -831,10 +834,12 @@ function refresh() {
 
 
   /* turbine / pressure setpoint / load demand */
-  setLamp("tgLamp", !st.turbineTripped);
+  {const run = !st.turbineTripped && st.tgRoll, sp = st.tgSpeedFrac || 0;   /* 運転 = 点灯、昇速中 = 起動が点滅、惰性で回り下がる途中 = 停止が点滅 */
+   setLamp("tgLamp", run || sp > 0.002, run ? (sp < 0.995 ? "on blink" : "on") : "on blink dn");
+   setHTML("tgRpm", Math.round(1500 * sp) + " <small>rpm</small>");}
   /* 動かせない機器も、ランプは実際の状態を出す(遮断器はタービンが回っている間 入。MSIV は開。BPV は蒸気を逃がしている間 開。
      給水ポンプは給水が流れている間 運転。CRD ポンプは A が常時運転・B は予備) */
-  setLamp("brLamp", !st.turbineTripped);
+  setLamp("brLamp", !!st.breakerClosed);
   setLamp("msivLamp", true);
   setLamp("bpvLamp", st.bypassKgS > 1);
   for (let i = 0; i < 3; i++) {
@@ -843,9 +848,10 @@ function refresh() {
     setHTML("fwShare" + i, (st.feedFlowKgS > 1 ? fmt(st.feedFlowKgS * 3.6 / 3) : "---") + " <small>t/h</small>");
   }
   setLamp("crdLamp0", true); setLamp("crdLamp1", false);
-  $("tgStart").disabled = !(st.turbineTripped && !st.scramActive);
+  $("tgStart").disabled = !((st.turbineTripped || !(st.tgRoll || st.breakerClosed)) && !st.scramActive);
   $("tgStop").disabled = st.turbineTripped;
-  $("brOut").disabled = st.turbineTripped;
+  $("brOut").disabled = !st.breakerClosed;
+  $("brIn").disabled = st.breakerClosed || st.turbineTripped || !st.tgRoll || Math.abs(st.tgSpeedFrac - 1) > 0.005;
 
   /* scram & rate */
   $("scramBtn").disabled = !coverOpen || st.scramActive;
@@ -927,8 +933,9 @@ PPSMA.add({ id: "fw", name: "給水弁", tag: "FCV-101", grp: "T", auto: true, s
 
 $("tgStart").onclick = () => { sim.resetTurbine(); refresh(); };
 $("tgStop").onclick = () => { sim.tripTurbine(); refresh(); };
-/* 発電機の遮断器を開く(ピストル形の開閉器の左): 負荷を持ったまま開くと発電機の保護でタービンが止まる。入れるのはタービン起動の自動同期で行う */
-$("brOut").onclick = () => { if (!$("brOut").disabled) { sim.tripTurbine(); refresh(); } };
+/* 発電機の遮断器(ピストル形の開閉器)。入 = 並列(TG 起動で定格回転まで上がってから)。切 = 解列(負荷を持ったまま開くと発電機の保護でタービンが止まる) */
+$("brIn").onclick = () => { if (!$("brIn").disabled) { sim.closeBreaker(); refresh(); } };
+$("brOut").onclick = () => { if (!$("brOut").disabled) { sim.openBreaker(); refresh(); } };
 /* 設定器(js/mastation.js。前の －/＋。2026-12-08 ユーザーの指示で調節計と同じ形に)。赤い針 = 今の値、黒い三角 = 設定値。刻みは前の －/＋ と同じ */
 PPSMA.add({ id: "rcp", kind: "sp", name: "再循環速度", tag: "66-11", grp: "R", lo: 0, hi: 120, labels: [0, 60, 120], unit: "%", dec: 0, cells: 3,
   sp: s => s.getState().recircPumpCmd * 100, pv: s => s.getState().recircPumpSpeed * 100, blocked: s => !!s.getState().pumpTripped,

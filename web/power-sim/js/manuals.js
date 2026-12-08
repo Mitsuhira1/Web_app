@@ -186,14 +186,14 @@
           ['制御棒 (引抜/挿入・長押し連続移動)', '短押しで 1 step ずつ、長押しで連続移動します。出力と周期 T を調整します。'],
           ['化学体積制御 CVCS (濃縮 / 希釈 / 停止)', '「希釈」でホウ素濃度を下げ正反応度を投入（起動・Xe補償）、「濃縮」でホウ素濃度を上げ反応度を下げます。'],
           ['給水 (給水弁 自動 / 手動・＋/－)', '通常は「給水弁 自動」で SG 水位（100%）を維持します。'],
-          ['タービン発電機 (TG-1 起動/停止・ガバナ弁 ＋/－)', 'SG 昇圧後に TG-1 を起動し、ガバナ弁開度（0〜100%）で発電機負荷を調整します。'],
+          ['タービン発電機 (TG-1 起動/停止・遮断器・ガバナ弁)', 'SG 昇圧後に TG-1「起動」でタービンを定格 1,800 rpm まで昇速します（約 3 分）。定格回転に達したら遮断器の開閉器を右（入）へ回して並列し、ガバナ弁開度（0〜100%）で負荷を取ります。負荷を持ったまま遮断器を左（切）へ回すと、発電機の保護でタービンがトリップします。'],
           ['原子炉トリップ (カバー開 → トリップ → 復帰)', '緊急停止と安全域回復後のトリップ復帰を行います。トリップのボタンには赤い透明なカバーがかぶさっていて、カバーを押して開けた時だけ押せます。（灰色の安全系・補助弁ボタンは表示専用です）']
         ],
         startup: [
           '初期条件で「IC-03 低温停止」を選び、模擬速度を ×5 または ×20 にします。',
           'RCP-1〜4 をすべて「起動」して一次系循環流量 100% を確立します。',
           'CVCS の「希釈」または制御棒「引抜」（長押し可）で臨界点へ近づけ、出力 2〜10% で一次系をゆっくり昇温します（温度上昇に連動して一次圧力は 2.5 MPa → 15.51 MPa へ自動昇圧されます）。',
-          'ホウ素希釈を止めたいときは CVCS「停止」を押します。Tavg が 290 ℃付近に達し SG 圧力が立ち上がったら、TG-1「起動」を押します。',
+          'ホウ素希釈を止めたいときは CVCS「停止」を押します。Tavg が 290 ℃付近に達し SG 圧力が立ち上がったら、TG-1「起動」を押して昇速し、回転数が 1,800 rpm になったら遮断器を「入」へ回して並列、ガバナ弁を開けて負荷を取ります。',
           '制御棒引抜とガバナ弁「＋」を交互に段階上昇させ、Tavg 304 ℃前後・一次圧 15.5 MPa・SG 水位 100% を保ちながら定格出力へ到達します。'
         ],
         protections: [
@@ -234,14 +234,14 @@
           ['Control Rods (WITHDRAW / INSERT)', 'Click for 1-step jog, hold for continuous rod motion.'],
           ['CVCS (BORATION / DILUTION / STOP)', 'DILUTION lowers boron (adds positive reactivity); BORATION increases boron.'],
           ['Feedwater (FEED VLV AUTO / MANUAL, +/-)', 'Keep AUTO to hold SG level at 100%.'],
-          ['Turbine Generator (TG-1 START/STOP, GOV VLV +/-)', 'Reset TG-1 once SG pressure builds, then raise GOV VLV to load generator.'],
+          ['Turbine Generator (TG-1 START/STOP, BREAKER, GOV VLV)', 'Once SG pressure builds, TG-1 START rolls the turbine up to 1,800 rpm (about 3 min). At rated speed turn the breaker switch right (CLOSE) to synchronize, then open GOV VLV to take load. Opening the breaker (left) while loaded trips the turbine by generator protection.'],
           ['Reactor Trip (COVER OPEN → TRIP → RESET)', 'Emergency scram and reset. The TRIP button sits under a red cover: click the cover to open it first. (Grayed safety/aux buttons are display-only.)']
         ],
         startup: [
           'Select IC-03 COLD SD and set SIM RATE to ×5 or ×20.',
           'START all 4 RCPs (RCP-1..4) for 100% RCS flow.',
           'Use CVCS DILUTION and/or WITHDRAW rods to reach criticality and warm up at 2–10% power (primary pressure tracks P-T schedule from 2.5 to 15.51 MPa).',
-          'Set CVCS to STOP once target boron is reached. Near Tavg 290 °C with SG pressure established, click TG-1 START.',
+          'Set CVCS to STOP once target boron is reached. Near Tavg 290 °C with SG pressure established, click TG-1 START; at 1,800 rpm turn the breaker switch to CLOSE and open GOV VLV to take load.',
           'Raise rods and GOV VLV stepwise toward rated power while maintaining ~304 °C Tavg, 15.5 MPa RCS, and 100% SG level.'
         ],
         protections: [
@@ -295,14 +295,14 @@
           ['再循環 (RCP-A/B 起動/停止・速度 ＋/－)', '炉心流量を変えるとボイド率が変化し、制御棒を動かさずに迅速に出力調整できます（上限 115%）。'],
           ['制御棒 (引抜 / 挿入 / 保持)', '1回クリックで 5% 刻みの目標指令。「保持」で現在位置に停止します。'],
           ['給水 (自動 / 手動・＋/－)', '通常は「自動」で原子炉水位を 0 mm 付近に維持します。'],
-          ['タービン (TG-1 起動/停止・圧力設定 ＋/－・負荷 ＋/－)', '圧力設定（5.50〜7.60 MPa）と負荷指令を調整します。圧力設定を下げると一時的に蒸気流量が増えます。'],
+          ['タービン (TG-1 起動/停止・遮断器・圧力設定・負荷設定)', 'TG-1「起動」でタービンを定格 1,500 rpm まで昇速し（約 3 分。その間の蒸気はバイパスへ）、定格回転で遮断器の開閉器を右（入）へ回して並列します。並列すると圧力制御がバイパスの蒸気をタービンへ移します。圧力設定（5.50〜7.60 MPa）と負荷指令を調整します。圧力設定を下げると一時的に蒸気流量が増えます。負荷を持ったまま遮断器を左（切）へ回すと、発電機の保護でタービンがトリップします。'],
           ['スクラム (カバー開 → スクラム → リセット)', '緊急停止と安全域回復後のスクラムリセットを行います。スクラムのボタンには赤い透明なカバーがかぶさっていて、カバーを押して開けた時だけ押せます。（灰色の非常系・FCV等は表示専用です）']
         ],
         startup: [
           '初期条件で「IC-04 冷態停止」を選び、模擬速度を ×5 または ×20 にします。',
           '再循環の「RCP-A」または「RCP-B」の「起動」を押し、炉心循環流量を確保します（冷態時は 45% 付近から始動）。',
           '制御棒「引抜」を数回押して臨界・出力上昇（APRM 5〜15%）へ導き、冷却材を昇温・沸騰加圧させます。',
-          '原子炉圧力が 6.5〜7.0 MPa に達したら、下部タービン枠の「TG-1 起動」を押してタービンへ通気します。',
+          '原子炉圧力が 6.5〜7.0 MPa に達したら、下部タービン枠の「TG-1 起動」を押してタービンを昇速し、1,500 rpm になったら遮断器を「入」へ回して並列します。',
           '制御棒のさらなる引抜と再循環ポンプ速度「＋」（45% → 100%）を組み合わせ、圧力 7.07 MPa・水位 0 mm 付近を保ちながら定格 1,098 MWe へ到達します。'
         ],
         protections: [
@@ -342,14 +342,14 @@
           ['Recirculation (RCP START/STOP, +/-)', 'Changing core flow sweeps voids and rapidly adjusts reactor power (up to 115%).'],
           ['Control Rods (WITHDRAW / INSERT / HOLD)', 'Moves target by 5% per click; HOLD stops at current position.'],
           ['Feedwater (AUTO / MANUAL, +/-)', 'Keep AUTO to hold indicated reactor water level near 0 mm.'],
-          ['Turbine (TG-1 START/STOP, PRESS SETPOINT, LOAD)', 'Adjust pressure setpoint (5.50–7.60 MPa) and grid demand.'],
+          ['Turbine (TG-1 START/STOP, BREAKER, PRESS SETPOINT, LOAD)', 'TG-1 START rolls the turbine up to 1,500 rpm (about 3 min; steam goes to the bypass meanwhile). At rated speed turn the breaker switch right (CLOSE) to synchronize; pressure control then moves the bypass steam to the turbine. Adjust pressure setpoint (5.50–7.60 MPa) and grid demand. Opening the breaker while loaded trips the turbine.'],
           ['SCRAM (COVER OPEN → SCRAM → RESET)', 'Emergency scram and reset. The SCRAM button sits under a red cover: click the cover to open it first. (Grayed ECCS/FCV buttons are display-only.)']
         ],
         startup: [
           'Select IC-04 COLD SHUTDOWN and set SIM RATE to ×5 or ×20.',
           'START RCP-A or RCP-B to establish core recirculation flow (~45% cold start speed).',
           'WITHDRAW control rods stepwise to reach criticality and heat up at 5–15% APRM.',
-          'Once reactor pressure reaches 6.5–7.0 MPa, click TG-1 START to admit steam.',
+          'Once reactor pressure reaches 6.5–7.0 MPa, click TG-1 START to roll the turbine; at 1,500 rpm turn the breaker switch to CLOSE to synchronize.',
           'Combine rod withdrawal and RCP speed + (45% → 100%) to reach 1,098 MWe while holding 7.07 MPa and ~0 mm level.'
         ],
         protections: [

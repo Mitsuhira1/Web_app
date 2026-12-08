@@ -235,6 +235,8 @@
     moveRods: ["制御棒 移動", "Rod move", "Перемещение стержней"], az5: ["スクラム", "Scram", "АЗ"], scram: ["スクラム", "Scram", "АЗ"],
     insertRodsAlternate: ["制御棒 手動挿入", "Manual rod insertion", "Ручной ввод стержней"], resetScram: ["スクラム リセット", "Scram reset", "Сброс АЗ"],
     setTurbineValve: ["タービン弁", "Turbine valve", "Клапан турбины"], tripTurbine: ["タービントリップ", "Turbine trip", "Отключение турбины"],
+    resetTurbine: ["タービン リセット・昇速", "Turbine reset / roll", "Сброс и разворот турбины"], closeBreaker: ["遮断器 入 (並列)", "Breaker close (sync)", "Включение выключателя"],
+    openBreaker: ["遮断器 切 (解列)", "Breaker open", "Отключение выключателя"], commandSynchronize: ["遮断器 入 (並列)", "Breaker close (sync)", "Включение выключателя"],
     setGridDemandMW: ["出力指令 MW", "Load demand MW", "Задание нагрузки МВт"], setLoadDemandMW: ["出力指令 MW", "Load demand MW", "Задание нагрузки МВт"],
     setPowerDemandMW: ["出力指令 MW", "Load demand MW", "Задание нагрузки МВт"], setLoadFrac: ["出力指令", "Load demand", "Задание нагрузки"],
     setFeedAuto: ["給水 自動", "Feed auto", "Питание авт."], setFeedValve: ["給水弁", "Feed valve", "Питательный клапан"], setFeedFlow: ["給水流量", "Feed flow", "Расход питания"],

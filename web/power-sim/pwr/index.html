@@ -301,7 +301,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
    <div class="oprow" data-noam><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
     <button id="tgOn" class="grn" disabled>起動</button><button id="tgOff">停止</button></div>
    <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span>
-    <button id="cbOn" class="grn" disabled>入</button><button id="cbOff">切</button></div>
+    <button id="cbOn" class="grn">入</button><button id="cbOff">切</button></div>
    <div class="oprow"><span class="nm">主蒸気弁</span><span class="lamp" id="msvLamp"></span>
     <button id="msvOpen" disabled>開</button><button id="msvClose" class="drk" disabled>閉</button></div>
    <div class="oprow"><span class="nm">バイパス弁</span><span class="lamp" id="bpvLamp"></span>
@@ -579,11 +579,12 @@ PPSMA.add({id:"fw",name:"給水弁",tag:"FCV-37",grp:"T",auto:true,stroke:15,ram
  get:s=>s.feedFlowFrac/1.3,set:(s,v)=>s.setFeedFlow(v*1.3),isAuto:s=>s.feedAuto,setAuto:(s,on)=>{feedAuto=on;s.setFeedAuto(on);}});
 PPSMA.add({id:"gov",name:"ガバナ弁",tag:"TCV-51",grp:"T",stroke:8,ramp:50,
  tripClose:0.5,
- get:s=>s.turbineValve,set:(s,v)=>s.setTurbineValve(v),blocked:s=>s.turbineTripped});
+ get:s=>s.turbineValve,set:(s,v)=>s.setTurbineValve(v),blocked:s=>s.turbineTripped||!s.breakerClosed});
 bindToggle("tgOn",()=>sim.resetTurbine());
 bindToggle("tgOff",()=>sim.tripTurbine());
-/* 発電機の遮断器を開く(ピストル形の開閉器の左): 負荷を持ったまま開くと発電機の保護でタービンが止まる。入れるのはタービン起動の自動同期で行う */
-bindToggle("cbOff",()=>sim.tripTurbine());
+/* 発電機の遮断器(ピストル形の開閉器)。入 = 並列(TG 起動で定格回転まで上がってから)。切 = 解列(負荷を持ったまま開くと発電機の保護でタービンが止まる) */
+bindToggle("cbOn",()=>sim.closeBreaker());
+bindToggle("cbOff",()=>sim.openBreaker());
 const tripCover=PPCover($("tripGuard"),()=>{coverOpen=!coverOpen;render(sim.getState());});
 bindToggle("tripBtn",()=>sim.az5());
 bindToggle("tripReset",()=>{sim.resetAZ();acked=true;buzzerSilenced=true;});
@@ -765,20 +766,22 @@ function render(st){
  for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i]&&!(st.rcpTripped&&st.rcpTripped[i]),st.t,4,8);rcpLit[i]=L.lit;$("rcpLamp"+i).className="lamp"+(L.lit?" g":"")+(L.blink?" blink":"")+(L.blink&&!rcpOn[i]?" dn":"");}
  /* 動かせない機器も、ランプは実際の状態を出す(充填ポンプ・抽出弁は常に運転・開。主蒸気弁は開。遮断器はタービンが回っている間 入。蒸気ダンプは開いている間) */
  $("chgLamp").className="lamp g"; $("ltdLamp").className="lamp w"; $("msvLamp").className="lamp w";
- $("cbLamp").className="lamp "+(!st.turbineTripped?"g":"");
+ $("cbLamp").className="lamp "+(st.breakerClosed?"g":"");
  $("bpvLamp").className="lamp "+((st.steamDumpFrac||0)>0.002?"w":"");
- setHtml($("wRpm"),Math.round(1800*PPSpin.v("tg",!st.turbineTripped,st.t,120,600))+" rpm");   /* トリップ後は惰性で回り下がる */
+ setHtml($("wRpm"),Math.round(1800*(st.tgSpeedFrac||0))+" rpm");   /* 昇速・惰性で回り下がる途中も実際の回転数 */
  $("htrLamp").className="lamp "+(st.pressurizerHeaterFrac>0.01?"w":"");
  $("sprLamp").className="lamp "+(st.pressurizerSprayFrac>0.01?"w":"");
- $("tgLamp").className="lamp "+(!st.turbineTripped&&(st.turbineValve>0.01||st.electricMW>1)?"g":"");
+ {const run=!st.turbineTripped&&st.tgRoll, sp=st.tgSpeedFrac||0;   /* 運転 = 点灯、昇速中 = 起動が点滅、惰性で回り下がる途中 = 停止が点滅 */
+  $("tgLamp").className="lamp"+(run?" g"+(sp<0.995?" blink":""):sp>0.002?" g blink dn":"");}
  tog($("cvBor"),st.boronMode==="borate");
  tog($("cvDil"),st.boronMode==="dilute");
  tog($("cvOff"),st.boronMode==="none");
  feedAuto=st.feedAuto!==undefined?st.feedAuto:feedAuto;
  $("rodOut").disabled=$("rodIn").disabled=st.scramActive;
- $("tgOn").disabled=!(st.turbineTripped&&!st.scramActive);
+ $("tgOn").disabled=!((st.turbineTripped||!(st.tgRoll||st.breakerClosed))&&!st.scramActive);
  $("tgOff").disabled=st.turbineTripped;
- $("cbOff").disabled=st.turbineTripped;
+ $("cbOff").disabled=!st.breakerClosed;
+ $("cbOn").disabled=st.breakerClosed||st.turbineTripped||!st.tgRoll||Math.abs(st.tgSpeedFrac-1)>0.005;
  $("tripBtn").disabled=!coverOpen||st.scramActive; tripCover.set(coverOpen);
  $("tripReset").disabled=!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3);
 

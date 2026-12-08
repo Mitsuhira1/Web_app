@@ -226,6 +226,9 @@
     this.sgMassKg = d.sgInventoryRatedKg;
     this.steamFlowFrac = heatFrac; this.feedFlowFrac = heatFrac; this.feedAuto = true;
     this.turbineValve = ic.turbineValve; this.turbineTripped = false;
+    // タービン発電機: 回転数 (定格比) と発電機の遮断器。負荷運転の初期条件は並列中、それ以外はターニング (止まっている)
+    var tgRun = ic.turbineValve > 0;
+    this.breakerClosed = tgRun; this.tgSpeedFrac = tgRun ? 1 : 0; this.tgRoll = tgRun;
     this.electricMW = d.ratedElectricMW * heatFrac * (ic.turbineValve > 0 ? 1 : 0);
     this.gridDemandMW = ic.gridDemandMW;
     this.alarms = []; this.events = []; this.damaged = false;
@@ -291,6 +294,8 @@
   Simulator.prototype._rcpRunning = function () { return clamp(this.pumpsCommanded, 0, 4); };
   Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); };
   Simulator.prototype.tripTurbine = function () {
+    this.tgRoll = false;
+    if (this.breakerClosed) { this.breakerClosed = false; this._event('BRK_OPEN', '発電機遮断器 開 (タービントリップ)'); }
     if (!this.turbineTripped) {
       this.turbineTripped = true; this._event('TURBINE_TRIP', 'タービントリップ');
       // 実機PWRでは定格の約10%超でのタービントリップは原子炉トリップを伴う
@@ -299,9 +304,28 @@
   };
   Simulator.prototype.resetTurbine = function () {
     if (this.scramActive) { this._event('IL_FAIL', 'タービン復帰不可: 原子炉トリップ中'); return false; }
-    if (!this.turbineTripped) return false;
-    this.turbineTripped = false;
-    this._event('TURBINE_RESET', 'タービントリップ リセット');
+    if (!this.turbineTripped && (this.tgRoll || this.breakerClosed)) return false;
+    // リセットすると速度制御で定格回転まで昇速する (遮断器は開いたまま。並列は closeBreaker)。負荷の基準は 0 から
+    this.turbineTripped = false; this.tgRoll = true; this.turbineValve = 0;
+    this._event('TURBINE_RESET', 'タービン リセット・昇速');
+    return true;
+  };
+  // 発電機の遮断器を入れる (並列)。定格回転 (±0.5%) に達していないと入らない。並列した後、運転員がガバナ弁を開けて負荷を取る
+  Simulator.prototype.closeBreaker = function () {
+    if (this.breakerClosed) return false;
+    if (this.turbineTripped || !this.tgRoll) { this._event('IL_FAIL', '並列不可: タービンが回っていない'); return false; }
+    if (Math.abs(this.tgSpeedFrac - 1) > 0.005) { this._event('IL_FAIL', '並列不可: 回転数が定格に達していない'); return false; }
+    this.breakerClosed = true;
+    this._event('SYNC', '発電機並列');
+    return true;
+  };
+  // 発電機の遮断器を開く (解列)。負荷を持ったまま (定格の 5% 超) 開くと負荷遮断で、発電機の保護がタービンをトリップする。
+  // 負荷を下げてから開けば、タービンは速度制御で定格回転のまま回り続ける
+  Simulator.prototype.openBreaker = function () {
+    if (!this.breakerClosed) return false;
+    var mw = this.electricMW;
+    this.breakerClosed = false; this._event('BRK_OPEN', '発電機解列 (遮断器 開)');
+    if (mw > 0.05 * this.def.ratedElectricMW) this.tripTurbine();
     return true;
   };
   Simulator.prototype.setGridDemandMW = function (mw) { this.gridDemandMW = Math.max(0, mw); };
@@ -417,8 +441,16 @@
     this.primaryPressureMPa = clamp(this.primaryPressureMPa, 0.1, 19.0);
     this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + netSurgeM3 / d.pressurizerVolumeM3, 0.05, 0.95);
     // ---- SG二次側: 質量・エネルギー収支
+    // タービンの回転数: 並列中は系統に合わせて定格。解列中は速度制御で昇速 (約 3 分で定格。蒸気圧が定格の 40% 未満では昇速できない)。
+    // トリップ・止めた後は惰性で回り下がる (定格から約 17 分)
+    var pRatio = this.sgPressureMPa / d.sgPressureRatedMPa, rollAvail = clamp((pRatio - 0.4) / 0.3, 0, 1);
+    if (this.breakerClosed) this.tgSpeedFrac = 1;
+    else if (!this.turbineTripped && this.tgRoll && rollAvail > 0) this.tgSpeedFrac = Math.min(1, this.tgSpeedFrac + rollAvail * h / 180);
+    else this.tgSpeedFrac = Math.max(0, this.tgSpeedFrac - h * (0.0004 + 0.0016 * this.tgSpeedFrac));
     var mdotTurbine = this.turbineTripped ? 0.002 * d.mdotSteamRatedKgS
-      : this.turbineValve * d.mdotSteamRatedKgS * clamp(this.sgPressureMPa / d.sgPressureRatedMPa, 0, 1.25);
+      : this.breakerClosed ? this.turbineValve * d.mdotSteamRatedKgS * clamp(pRatio, 0, 1.25)
+      : this.tgRoll ? ((this.tgSpeedFrac < 0.999 ? 0.02 : 0) + 0.03 * this.tgSpeedFrac) * d.mdotSteamRatedKgS * clamp(pRatio, 0, 1.25) * (rollAvail > 0 ? 1 : 0)   // 無負荷で回す蒸気
+      : 0;
     // 蒸気ダンプ: 運転圧力 (IC依存) の+3%で開, 容量は定格蒸気量の60% (タービンを通らない)
     var dump = this.sgPressureMPa > this.sgSetMPa * 1.03
       ? Math.min((this.sgPressureMPa - this.sgSetMPa * 1.03) * 1500, 0.60 * d.mdotSteamRatedKgS) : 0;
@@ -448,7 +480,7 @@
     this.steamFlowFrac = mdotTurbine / d.mdotSteamRatedKgS; // タービンへ行く蒸気 (表示・発電用)
     this.feedFlowFrac = mdotFeed / d.mdotSteamRatedKgS;
     // タービン: 電気出力 = タービン蒸気流量比 × 定格 × 部分負荷効率補正 (定格で補正=1, 低負荷で最大-10%)
-    var elecTarget = this.turbineTripped ? 0 : d.ratedElectricMW * clamp(this.steamFlowFrac, 0, 1.1) * (0.90 + 0.10 * clamp(this.steamFlowFrac, 0, 1));
+    var elecTarget = this.turbineTripped || !this.breakerClosed ? 0 : d.ratedElectricMW * clamp(this.steamFlowFrac, 0, 1.1) * (0.90 + 0.10 * clamp(this.steamFlowFrac, 0, 1));
     elecTarget = clamp(elecTarget, 0, d.ratedElectricMW * 1.1);
     this.electricMW += (elecTarget - this.electricMW) * (1 - Math.exp(-h / 3));
     // ---- I/Xe (正規化, 定格平衡=1)
@@ -529,7 +561,7 @@
       sgPressureMPa: this.sgPressureMPa, sgTempC: saturationTempC(this.sgPressureMPa),
       sgLevelFrac: this.sgMassKg / d.sgInventoryRatedKg,
       steamFlowFrac: this.steamFlowFrac, feedFlowFrac: this.feedFlowFrac, feedAuto: this.feedAuto,
-      turbineValve: this.turbineValve, turbineTripped: this.turbineTripped, steamDumpFrac: this.dumpFrac || 0,
+      turbineValve: this.turbineValve, turbineTripped: this.turbineTripped, breakerClosed: this.breakerClosed, tgSpeedFrac: this.tgSpeedFrac, tgRoll: this.tgRoll, steamDumpFrac: this.dumpFrac || 0,
       boronPpm: this.boronPpm, boronMode: this.boronMode,
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,
       decayHeatFrac: heatFrac - 0.93 * this.n, maxPowerFrac: this.maxPowerFrac,
