@@ -141,17 +141,12 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 .kpi .k .kv small{flex:none;text-align:left;width:38px;margin-left:3px}
 #tripbtn{background:#7d1f19;color:#f3d9d5;border:2px solid #3d0f0c;font-size:11px;letter-spacing:1px;padding:3px 2px}
 /* ===== diagram ===== */
-#diag{display:none;height:724px;padding:8px}
-#diagbox{background:#22262b;border:1px solid #3c4045;height:708px;position:relative}
-#diagbox svg{width:100%;height:100%}
-.dval{font-size:12px;font-weight:700;fill:#d9e6c8;font-variant-numeric:tabular-nums}
-.dlab{font-size:11px;font-weight:700;fill:#c9cdd2}
-.dtag{font-size:9px;fill:#8f979e}
+#diag{display:none;height:724px;padding:6px}
+#diagbox{background:#3f4448;border:0;height:712px;position:relative;box-shadow:none !important}
 /* ==== 7セグメント表示 (DSEG7 Classic, SIL OFL 1.1, subset: 0-9 . - : space) ==== */
 
 .hwin,.dwin,.kpi .kv{font-family:Consolas,"Courier New",monospace}
 .hwin small,.dwin small,.kpi .kv small{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
-.dval{font-family:Consolas,"Courier New",monospace;font-size:10.5px}
 .kpi .k .kv{line-height:1;font-size:12px}
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
@@ -161,6 +156,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <link rel="stylesheet" href="../css/sizes.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
+<link rel="stylesheet" href="../css/mimic.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -304,71 +300,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
     </div>
   </div>
 </div>
-<div id="diag">
- <div id="diagbox">
- <svg viewBox="0 0 1244 676" preserveAspectRatio="none">
-  <defs><marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#9fb2a8"/></marker></defs>
-  <style>.ln{stroke:#9fb2a8;stroke-width:2.5;fill:none;marker-end:url(#ar)}.lnw{stroke:#7d94b8}.lns{stroke:#b8a888}.eq{fill:#31363c;stroke:#c9cdd2;stroke-width:1.5}.flow{stroke-dasharray:10 8;animation:fl 1.2s linear infinite}@keyframes fl{to{stroke-dashoffset:-18}}</style>
-  <!-- feedwater train -->
-  <rect class="eq" x="60" y="70" width="170" height="44"/><text class="dlab" x="78" y="90">脱気器 DA-1</text><text class="dtag" x="78" y="106">35-11</text>
-  <text class="dval" id="dFwT" x="222" y="97" text-anchor="end"></text>
-  <path class="ln lnw flow" d="M145,114 L145,196"/>
-  <circle class="eq" id="eqBfpA" cx="105" cy="225" r="24"/><circle class="eq" id="eqBfpB" cx="185" cy="225" r="24"/>
-  <text class="dlab" x="105" y="229" text-anchor="middle">A</text><text class="dlab" x="185" y="229" text-anchor="middle">B</text>
-  <text class="dlab" x="145" y="268" text-anchor="middle">給水ポンプ BFP</text>
-  <path class="ln lnw flow" d="M229,225 L292,225"/>
-  <rect class="eq" x="292" y="185" width="54" height="80"/><text class="dlab" x="319" y="215" text-anchor="middle">高圧</text><text class="dlab" x="319" y="231" text-anchor="middle">加熱器</text><text class="dtag" x="319" y="247" text-anchor="middle">35-21</text>
-  <path class="ln lnw flow" d="M346,225 L420,225"/>
-  <rect class="eq" x="420" y="185" width="72" height="80"/><text class="dlab" x="456" y="215" text-anchor="middle">節炭器</text><text class="dtag" x="456" y="231" text-anchor="middle">21-31</text>
-  <text class="dval" id="dFwF" x="383" y="205" text-anchor="middle"></text>
-  <path class="ln lnw flow" d="M492,225 L560,225 L560,118"/>
-  <!-- drum -->
-  <rect class="eq" x="560" y="86" width="220" height="46" rx="20"/><text class="dlab" x="580" y="106">蒸気ドラム</text><text class="dtag" x="580" y="122">21-01</text>
-  <text class="dval" id="dDrum" x="700" y="106" text-anchor="middle"></text>
-  <text class="dval" id="dLvl" x="700" y="124" text-anchor="middle"></text>
-  <!-- furnace -->
-  <rect class="eq" x="560" y="300" width="200" height="180"/><text class="dlab" x="580" y="324">火炉・水壁</text><text class="dtag" x="580" y="340">21-11</text>
-  <text class="dval" id="dFurn" x="670" y="400" text-anchor="middle"></text>
-  <g id="dBurn"></g>
-  <path class="ln lnw flow" d="M585,132 L585,300"/>
-  <path class="ln lnw flow" d="M755,300 L755,132"/>
-  <rect class="eq" x="600" y="238" width="140" height="34"/><text class="dlab" x="670" y="259" text-anchor="middle">過熱器 SH</text>
-  <!-- main steam -->
-  <path class="ln lns flow" d="M780,100 L905,100"/>
-  <text class="dval" id="dMs" x="843" y="86" text-anchor="middle"></text>
-  <rect class="eq" x="905" y="70" width="110" height="60"/><text class="dlab" x="960" y="96" text-anchor="middle">高圧タービン</text><text class="dtag" x="960" y="112" text-anchor="middle">41-11</text>
-  <path class="ln lns flow" d="M960,130 L960,205 L755,205 L755,286 L740,286"/>
-  <text class="dlab" x="875" y="196" text-anchor="middle">低温再熱</text>
-  <rect class="eq" x="600" y="205" width="140" height="30" style="display:none"/>
-  <path class="ln lns flow" d="M670,300 L670,272"/>
-  <rect class="eq" x="600" y="272" width="140" height="28"/><text class="dlab" x="670" y="290" text-anchor="middle">再熱器 RH</text>
-  <path class="ln lns flow" d="M740,286 L880,286 L880,330"/>
-  <text class="dval" id="dRh" x="812" y="276" text-anchor="middle"></text>
-  <rect class="eq" x="880" y="330" width="150" height="64"/><text class="dlab" x="955" y="356" text-anchor="middle">中低圧タービン</text><text class="dtag" x="955" y="372" text-anchor="middle">41-12</text>
-  <text class="dval" id="dTb" x="1090" y="152" text-anchor="middle"></text>
-  <rect class="eq" x="1050" y="70" width="80" height="60"/><text class="dlab" x="1090" y="104" text-anchor="middle">発電機 G</text>
-  <path class="ln" d="M1015,100 L1050,100"/><path class="ln" d="M1030,362 L1050,362 L1050,130" style="display:none"/>
-  <path class="ln lns flow" d="M955,394 L955,470"/>
-  <!-- condenser train -->
-  <rect class="eq" x="860" y="470" width="190" height="52"/><text class="dlab" x="876" y="492">復水器</text><text class="dtag" x="876" y="508">43-01</text>
-  <text class="dval" id="dVac" x="1042" y="500" text-anchor="end"></text>
-  <path class="ln lnw flow" d="M860,496 L824,496"/>
-  <circle class="eq" id="eqCep" cx="800" cy="496" r="24"/><text class="dlab" x="800" y="500" text-anchor="middle">CEP</text>
-  <path class="ln lnw flow" d="M776,496 L550,496"/>
-  <rect class="eq" x="420" y="462" width="130" height="62"/><text class="dlab" x="485" y="488" text-anchor="middle">低圧加熱器</text><text class="dtag" x="485" y="504" text-anchor="middle">35-22</text>
-  <path class="ln lnw flow" d="M420,496 L240,496 L240,585 L80,585 L80,92 L60,92"/>
-  <text class="dval" id="dGen" x="1090" y="170" text-anchor="middle"></text>
-  <text class="dval" id="dEff" x="1090" y="192" text-anchor="middle"></text>
-  <!-- fuel / air -->
-  <path class="ln flow" style="stroke:#b87d7d" d="M300,420 L560,420"/>
-  <text class="dlab" x="330" y="408">燃料</text><text class="dval" id="dFuel" x="430" y="408"></text>
-  <path class="ln flow" style="stroke:#8fb8a8" d="M300,452 L560,452"/>
-  <text class="dlab" x="330" y="440">空気 FDF</text><text class="dval" id="dAir" x="430" y="440"></text>
-  <text class="dlab" x="60" y="620">系統図 — 汽力 4号機</text>
-  <text class="dtag" x="60" y="640">61-11 / LIC-101 / FIC-102 / PIC-103 / TIC-104</text>
- </svg>
- </div>
-</div>
+<div id="diag"><div id="diagbox"></div></div>
 </div></main>
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
@@ -574,27 +506,8 @@ function render(){
  $('tripbtn').classList.toggle('on',mftLatched);   // 案B のキノコ形の非常停止: MFT が掛かっている間は光る
  $('bReset').disabled=!st.turbineTripped;
  drawChart();
- /* diagram */
- setText($('dFwT'),fmt(st.deaeratorTempC,0)+' ℃');
- setText($('dFwF'),fmt(feedTph,0)+' t/h');
- setText($('dDrum'),fmt(st.drumPressureMPa,2)+' MPa');
- const lvlR=Math.abs(st.drumLevelIndicatedMm)<0.5?0:st.drumLevelIndicatedMm;
- setText($('dLvl'),(lvlR>0?'+':'')+fmt(lvlR,0)+' mm');
- setText($('dFurn'),st.burning?fmt(fuelTph,0)+' t/h':'');
- setText($('dMs'),fmt(st.mainSteamPressureMPa,1)+' MPa / '+fmt(st.mainSteamTempC,0)+' ℃');
- setText($('dRh'),fmt(st.reheatSteamTempC,0)+' ℃');
- setText($('dTb'),fmt(st.speedRpm,0)+' rpm');
- setText($('dVac'),fmt(st.condPressureKPa,1)+' kPa abs');
- setText($('dGen'),fmt(st.grossMW,0)+' MWe');
- setText($('dEff'),'η '+fmt(effPct,1)+' %');
- setText($('dFuel'),fmt(fuelTph,0)+' t/h');
- setText($('dAir'),fmt(st.airFlowKgS,0)+' kg/s / O2 '+fmt(st.excessO2Pct,1)+' %');
- const bfpOn=st.feedFlowKgS>1;
- $('eqBfpA').style.fill=bfpOn&&st.feedPumpsRunning>=1?'#4a5a48':'#31363c';
- $('eqBfpB').style.fill=bfpOn&&st.feedPumpsRunning>=2?'#4a5a48':'#31363c';
- $('eqCep').style.fill=(st.steamFlowKgS>1||st.synchronized)?'#4a5a48':'#31363c';
- const db=$('dBurn');if(!db.dataset.done){db.dataset.done=1;db.innerHTML=Array.from({length:12},(_,i)=>`<circle cx="${592+(i%4)*52}" cy="${440+Math.floor(i/4)*16}" r="5" fill="#3c4045" id="db${i}"/>`).join('');}
- for(let i=0;i<12;i++)$('db'+i).setAttribute('fill',i<Math.round(lit/20*12)?'#e08a1e':'#3c4045');
+ /* diagram (js/steam-sysdiag.js) */
+ if(isDiag&&window.SteamSysDiag)window.SteamSysDiag.update(st);
 }
 /* ---------- controls ---------- */
 function on(id,fn){$(id).addEventListener('click',fn);}
@@ -617,6 +530,7 @@ function switchTab(diag,updateUrl){
    {btn:$('tabDiag'),active:diag,panelId:'diag'}
   ]);
  }
+ if(diag&&window.SteamSysDiag){window.SteamSysDiag.fit();window.SteamSysDiag.update(st);setTimeout(()=>{if(window.PPBezel)window.PPBezel.run();},80);}
  if(updateUrl!==false)syncUrl();
 }
 on('tabMain',()=>switchTab(false));
@@ -808,6 +722,9 @@ new MutationObserver(ms=>{
   applyLang(LANG);
 })();
 </script>
+<script src="../js/mimic.js"></script>
+<script src="../js/steam-sysdiag.js"></script>
+<script>if(isDiag&&window.SteamSysDiag&&st){window.SteamSysDiag.fit();window.SteamSysDiag.update(st);}</script>
 <style>
 .seg7{flex:none}
 .seg7src{opacity:0!important}
@@ -817,7 +734,7 @@ new MutationObserver(ms=>{
 (function(){
 "use strict";
 var NS="http://www.w3.org/2000/svg";
-var SEL=".hwin,.dwin,.kpi .kv,.dval";
+var SEL=".hwin,.dwin,.kpi .kv,.dig,.dval";
 var SVG_ID_ONLY=false;
 /* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 1.9, full-height vertical bars */
 function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+yc+" 7.7,"+(yc+0.95)+" 2.3,"+(yc+0.95);}
@@ -967,7 +884,7 @@ function padCells(cells,host,idx){
   var w=runWidth(cells), cap=rec[idx];
   if(cap==null){
     var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;
-    var want=+(host.getAttribute&&host.getAttribute("data-cells"))||Math.max(4,nd+1);
+    var dc=host.closest&&host.closest("[data-cells]"), want=+(dc&&dc.getAttribute("data-cells"))||Math.max(4,nd+1);
     cap=w+Math.max(0,want-nd)*ADV.d;
   }
   if(w>cap)cap=w;

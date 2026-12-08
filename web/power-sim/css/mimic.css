@@ -17,9 +17,9 @@
 .mm .mm-tag.eq{font-size:11px;line-height:14px;padding:0 5px}
 .mm .mm-tag.sec{font-size:11px;line-height:14px;padding:0 6px;background:#1b1e1b;color:#e9e8e0;border-color:#1b1e1b}
 .mm .mm-note{position:absolute;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:9px;line-height:11px;color:#1b1e1b;white-space:nowrap}
-/* 7 セグの窓 */
-.mm .mm-d{position:absolute;font-size:12px;height:22px;min-height:0;padding:1px 6px;box-sizing:border-box;margin:0}
-.mm .mm-d .unit{width:auto;min-width:0;font-size:9px;margin-left:3px}
+/* 7 セグの窓(2〜6号機でも base.css なしで 1号機と同じ見た目にする) */
+.mm .mm-d{position:absolute;display:inline-flex;align-items:center;justify-content:flex-end;background:#0b0e0b;color:#dce8c8;font-family:"SF Mono","Consolas","Menlo",monospace;font-variant-numeric:tabular-nums;font-size:12px;line-height:1.25;height:22px;min-height:0;padding:1px 6px;box-sizing:border-box;margin:0;white-space:nowrap;text-align:right}
+.mm .mm-d .unit{display:inline;flex:none;width:auto;min-width:0;text-align:left;font-size:9px;margin-left:3px}
 /* 運転のランプ(赤=運転、緑=停止。回り上がり・惰性で回り下がる間は行き先の色が点滅) */
 .mm .mm-lp{position:absolute;display:flex;gap:3px}
 .mm .mm-lp i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
@@ -29,8 +29,18 @@
 .mm .mm-lp.blink:not(.on) .g{animation:mmLpG 1.2s steps(1,end) infinite}
 @keyframes mmLpR{0%{background:#ff5236}50%{background:#5b3632}}
 @keyframes mmLpG{0%{background:#54ec72}50%{background:#33493a}}
-/* 横長の指示計(針は js/needle.js が慣性で動かす) */
-.mm .mm-sm{position:absolute;display:block;height:22px;margin:0;gap:0}
+/* 単色パイロットランプ(火炎・着火・ヒータ・クラッチ等。固定色で点灯/消灯のみ) */
+.mm .mm-pt{position:absolute;display:block}
+.mm .mm-pt i{display:block;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
+.mm .mm-pt.pt-a i{background:#5c4b2b}.mm .mm-pt.pt-a.on i{background:#ffaa26}
+.mm .mm-pt.pt-r i{background:#5b3632}.mm .mm-pt.pt-r.on i{background:#ff5236}
+.mm .mm-pt.pt-g i{background:#33493a}.mm .mm-pt.pt-g.on i{background:#54ec72}
+/* 流れ方向表示灯(可逆流路: 発電/揚水) */
+.mm .dl.dl-a .dl-ar{fill:#5c4b2b}.mm .dl.dl-a.on .dl-ar{fill:#ffaa26}
+.mm .dl.dl-r .dl-ar{fill:#5b3632}.mm .dl.dl-r.on .dl-ar{fill:#ff5236}
+.mm .dl.dl-b .dl-ar{fill:#2e485a}.mm .dl.dl-b.on .dl-ar{fill:#4fc3ff}
+/* 横長の指示計(針は js/needle.js が慣性で動かす。2〜6号機の .strip 定義に負けないようリセット) */
+.mm .strip.mm-sm{position:absolute;display:block !important;grid-template-columns:none !important;background:none !important;border:0 !important;padding:0 !important;height:22px;margin:0 !important;gap:0 !important}
 .mm .mm-sm .bar{position:absolute;left:0;top:0;right:0;width:auto;height:11px;flex:none;background:#f1ecd9;border:1px solid #1b1e1b;box-sizing:border-box}
 .mm .mm-sm .bar i{position:absolute;top:0;width:1px;height:4px;background:#1b1e1b}
 .mm .mm-sm .rz{position:absolute;top:0;bottom:0;background:#b03024}
@@ -39,8 +49,8 @@
 .mm .mm-sm .sc b{position:absolute;font-weight:400;top:0}
 .mm .mm-sm .sc b:nth-child(1){left:0}.mm .mm-sm .sc b:nth-child(2){right:0}
 .mm .mm-sm .sc small{position:absolute;left:0;right:0;top:0;text-align:center;font-size:8px;line-height:10px}
-/* 1号機の系統図(js/rbmk-sysdiag.js): 盤の大きさに合わせて縮め、まん中に置く */
-#view-diagram #sdWrap{position:relative;width:100%;height:100%;overflow:hidden}
+/* 全号機の系統図: 盤の大きさに合わせて縮め、まん中に置く */
+#view-diagram #sdWrap,.mm-wrap{position:relative;width:100%;height:100%;overflow:hidden;background:#3f4448}
 /* 1号機の配管操作のタブ(js/rbmk-pipe.js) */
 #view-pipe.act{display:flex;flex-direction:column;gap:6px}
 #view-pipe .pp-top{display:flex;align-items:center;gap:6px;height:30px;flex:none}

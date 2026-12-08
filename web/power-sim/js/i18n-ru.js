@@ -41,7 +41,8 @@
     "LOAD REJ": "СБР. НАГР", "OUT": "ВЫХ", "IN": "ВВОД", "TURB GEN": "ТУРБОГЕНЕРАТОР", "GR D": "ГР. D", "GR A": "ГР. A", "GR B": "ГР. B", "FW AUTO": "РПК АВТ", "PURGE START": "ПУСК ПРОД.", "RESYNC": "СИНХР.", "ROLL": "РАЗГ.", "STM BYPASS OPEN": "БРУ ОТКР", "TEST": "ТЕСТ",
     "WARMING OFF": "ПРОГР. ОТКЛ", "SETTINGS": "НАСТР.",
     "TURBINE GENERATOR": "ТУРБОГЕНЕРАТОР", "POWER SET": "N ЗАД.", "CORE DAMAGE": "ПОВР. АЗ",
-    "LOAD SET": "НАГР.", "FEED FLOW": "РАСХОД ПВ", "STEAM FLOW": "РАСХОД ПАРА", "RECORDER": "ЗАПИСЬ", "GT OUTPUT": "МОЩН. ГТ", "ST OUTPUT": "МОЩН. ПТ", "OUTPUT": "МОЩН.", "FROM FEED": "ОТ ПВ", "CONDENSATE STORAGE": "ЗАПАС КОНДЕНСАТА", "LEVEL VALVE": "КЛАПАН УР.", "SDC HX": "ТО РАСХОЛ.", "UNITS RUNNING": "В РАБОТЕ", "REACTOR COOLANT PUMPS": "ГЦН", "SHUTDOWN GROUP": "ГР. ОСТАНОВА", "PANEL LIGHT": "СВЕТ ЩИТА", "FUEL TEMP HI": "Т ТОПЛ. ВЫС.", "LETDOWN VLV": "КЛ. ПРОДУВКИ", "COLD SD": "ХОЛ. ОСТ."
+    "LOAD SET": "НАГР.", "FEED FLOW": "РАСХОД ПВ", "STEAM FLOW": "РАСХОД ПАРА", "RECORDER": "ЗАПИСЬ", "GT OUTPUT": "МОЩН. ГТ", "ST OUTPUT": "МОЩН. ПТ", "OUTPUT": "МОЩН.", "FROM FEED": "ОТ ПВ", "CONDENSATE STORAGE": "ЗАПАС КОНДЕНСАТА", "LEVEL VALVE": "КЛАПАН УР.", "SDC HX": "ТО РАСХОЛ.", "UNITS RUNNING": "В РАБОТЕ", "REACTOR COOLANT PUMPS": "ГЦН", "SHUTDOWN GROUP": "ГР. ОСТАНОВА", "PANEL LIGHT": "СВЕТ ЩИТА", "FUEL TEMP HI": "Т ТОПЛ. ВЫС.", "LETDOWN VLV": "КЛ. ПРОДУВКИ", "COLD SD": "ХОЛ. ОСТ.",
+    "PRIMARY COOLANT": "1-Й КОНТУР", "EXTRACTION": "ОТБОР", "DRYWELL DW": "ГЕРМОЗОНА DW", "SUPPRESSION POOL": "БАРБОТЕР", "VOID FRAC": "ПАРОСОД.", "APRM PWR": "МОЩН. АЗ", "GROSS MW": "БРУТТО MW", "NET MW": "НЕТТО MW", "PRESS RATIO": "СТЕП. СЖАТ.", "SHUTOFF V": "ОТСЕЧ. КЛ.", "IGNITED": "ФАКЕЛ", "RECOVERED": "УТИЛИЗ.", "HRSG TRIPLE-PRESSURE": "КОТЕЛ-УТИЛИЗАТОР КУ", "UPPER / LOWER RESERVOIRS": "ВЕРХН. / НИЖН. БАССЕЙНЫ", "GEN-MOTORS / 500kV BUS": "ГЕН.-ДВИГ. / ШИНА 500кВ", "500kV BUS": "ШИНА 500кВ", "INTAKE GATE": "ЗАТВОР ВБ", "TAILRACE GATE": "ЗАТВОР НБ", "GROSS HEAD": "СТАТ. НАПОР", "HEAD LOSS": "ПОТЕРИ НАП.", "SURGE HEAD": "ГИДРОУДАР", "MAIN XFMR": "ГЛ. ТРАНСФ.", "MILLS": "МЕЛЬН.", "DRAFT": "ТЯГА", "LP HTR": "ПНД", "HP HTR": "ПВД", "SAT TEMP": "Т НАС.", "CW TEMP": "Т ЦИРК.", "COLD RH": "ХОЛ. П/П", "CAV MARGIN": "ЗАП. КАВ.", "LOWER DAM": "НИЖН. ПЛОТИНА", "UPPER DAM": "ВЕРХН. ПЛОТИНА", "15-STG": "15 СТ.", "4-STG": "4 СТ.", "JET PUMPS": "СТРУЙН. НАСОСЫ", "OIL COOLER": "МАСЛООХЛ.", "OUTLET DMP": "ВЫХ. ШИБЕР", "DAMPER": "ШИБЕР", "ATM": "АТМ."
   };
   // 1 語だけの札にだけ使う短い言い方(長い言い回しの中では使わない)
   var EX = { "FEED": "ПИТ.", "DEMAND": "НАГР.", "RODS": "СТ." };   // RODS だけの字 = ORM の単位(本)。ソ連の盤の略「ст.」(стержней)
@@ -117,8 +118,8 @@
       var re = new RegExp("(^|[^A-Za-z])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-z])", "g");
       if (re.test(s)) { hit = true; s = s.replace(re, function (m, p) { return p + PH[k]; }); }
     });
-    // ソ連の盤の呼び名がある番号: 主循環ポンプ MCP-1 → ГЦН-1、汽水分離器 DS-1 → БС-1(барабан-сепаратор)
-    s = s.replace(/\bMCP-(\d)/g, function (m0, d) { hit = true; return "ГЦН-" + d; }).replace(/\bDS-(\d)/g, function (m0, d) { hit = true; return "БС-" + d; });
+    // ソ連の盤の呼び名がある番号: 主循環ポンプ MCP-1 → ГЦН-1、汽水分離器 DS-1 → БС-1(барабан-сепаратор)、No.1-2 → №1-2
+    s = s.replace(/\bMCP-(\d)/g, function (m0, d) { hit = true; return "ГЦН-" + d; }).replace(/\bDS-(\d)/g, function (m0, d) { hit = true; return "БС-" + d; }).replace(/\bNo\.(\d)/g, function (m0, d) { hit = true; return "№" + d; });
     // 単語(記号のついた番号 LIC-101・FWP-A などは英字のまま)
     s = s.replace(/[A-Za-z][A-Za-z']*/g, function (w, i, all) {
       var prev = all.charAt(i - 1), next = all.charAt(i + w.length);

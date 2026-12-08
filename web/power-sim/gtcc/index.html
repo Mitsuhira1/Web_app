@@ -177,18 +177,7 @@
   #tripBtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #4d0d02}
   #tripBtn:disabled{cursor:default}
   /* 系統図 */
-  #diagWrap{flex:1;background:#22252a;border:1px solid #101211;border-radius:2px;box-shadow:inset 0 2px 8px rgba(0,0,0,.8);padding:6px}
-  #diagSvg{display:block;width:100%;height:100%}
-  .dbox{fill:#2e3238;stroke:#9aa0a6;stroke-width:1.4}
-  .dbox2{fill:#383d44;stroke:#9aa0a6;stroke-width:1.2}
-  .dtag{font-family:Consolas,monospace;font-size:12px;fill:#cfd3d6;font-weight:700}
-  .dlab{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:12.5px;fill:#e8e6da;font-weight:700}
-  .dval{font-family:Consolas,monospace;font-size:13px;fill:#9fe08a;font-weight:700}
-  .dpipe{stroke:#7e858d;stroke-width:3;fill:none}
-  .dsteam{stroke:#b9bec4;stroke-width:3.4;fill:none}
-  .dflow{stroke-dasharray:9 7;animation:dash 1s linear infinite}
-  @keyframes dash{to{stroke-dashoffset:-16}}
-  .dhot{stroke:#a89a7c}
+  #diagWrap{flex:1;width:100%;height:100%;background:#3f4448;border:0;border-radius:0;box-shadow:none !important;padding:0}
   /* ==== 単位欄分離（数値欄と単位欄を分け、単位幅による桁ずれを解消） ==== */
   .win{display:flex;align-items:baseline;justify-content:flex-end}
   .win small{flex:none;text-align:left;margin-left:3px;width:30px}
@@ -205,7 +194,6 @@
 /* ==== 7セグメント表示 (DSEG7 Classic, SIL OFL 1.1, subset: 0-9 . - : space) ==== */
 
 .win{font-family:Consolas,"Courier New",monospace}
-.dval{font-family:Consolas,"Courier New",monospace}
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/ctlsw.css">
@@ -214,6 +202,7 @@
 <link rel="stylesheet" href="../css/sizes.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
+<link rel="stylesheet" href="../css/mimic.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -461,102 +450,7 @@
   </div>
 
   <!-- 系統図 -->
-  <div id="diagView">
-    <div class="sect" style="flex:1;display:flex;flex-direction:column">
-      <div class="secthead"><span class="tag">系統図</span><span class="tag y">64-01</span>
-        <span class="tag dark" style="margin-left:auto">GTCC-1</span></div>
-      <div id="diagWrap">
-      <svg id="diagSvg" viewBox="0 0 1240 556" preserveAspectRatio="xMidYMid meet">
-        <!-- 吸気 -->
-        <rect class="dbox" x="20" y="120" width="86" height="64"/>
-        <text class="dlab" x="63" y="148" text-anchor="middle">吸気フィルタ</text>
-        <text class="dtag" x="63" y="168" text-anchor="middle">AF-101</text>
-        <text class="dval" id="dInlet" x="63" y="204" text-anchor="middle">15.0 ℃</text>
-        <!-- 圧縮機 -->
-        <path class="dbox" d="M126 108 L196 124 L196 180 L126 196 Z"/>
-        <text class="dlab" x="161" y="148" text-anchor="middle">圧縮機</text>
-        <text class="dtag" x="161" y="168" text-anchor="middle">C-101 15段</text>
-        <text class="dval" id="dComp" x="161" y="216" text-anchor="middle">0.10 MPa</text>
-        <!-- 燃焼器 -->
-        <rect class="dbox" x="216" y="116" width="86" height="72"/>
-        <text class="dlab" x="259" y="148" text-anchor="middle">燃焼器</text>
-        <text class="dtag" x="259" y="168" text-anchor="middle">CC-101 22缶</text>
-        <text class="dval" id="dFire" x="259" y="208" text-anchor="middle">— ℃</text>
-        <!-- GT -->
-        <path class="dbox" d="M322 124 L392 108 L392 196 L322 180 Z"/>
-        <text class="dlab" x="357" y="148" text-anchor="middle">GT</text>
-        <text class="dtag" x="357" y="168" text-anchor="middle">GT-101 4段</text>
-        <text class="dval" id="dGt" x="366" y="216" text-anchor="start">0 MW</text>
-        <!-- 軸 -->
-        <line x1="392" y1="152" x2="470" y2="152" stroke="#9aa0a6" stroke-width="5"/>
-        <!-- 発電機 -->
-        <rect class="dbox" x="470" y="112" width="104" height="80"/>
-        <text class="dlab" x="522" y="148" text-anchor="middle">発電機</text>
-        <text class="dtag" x="522" y="168" text-anchor="middle">G-101</text>
-        <text class="dval" id="dGen" x="522" y="212" text-anchor="middle">0 MW</text>
-        <!-- SSS -->
-        <rect class="dbox2" x="586" y="132" width="52" height="40"/>
-        <text class="dtag" x="612" y="157" text-anchor="middle">SSS</text>
-        <line x1="574" y1="152" x2="586" y2="152" stroke="#9aa0a6" stroke-width="5"/>
-        <line x1="638" y1="152" x2="660" y2="152" stroke="#9aa0a6" stroke-width="5"/>
-        <!-- ST -->
-        <path class="dbox" d="M660 116 L742 104 L742 200 L660 188 Z"/>
-        <text class="dlab" x="701" y="148" text-anchor="middle">ST</text>
-        <text class="dtag" x="701" y="168" text-anchor="middle">ST-101</text>
-        <text class="dval" id="dSt" x="710" y="220" text-anchor="start">0 MW</text>
-        <!-- GT排気 -> HRSG -->
-        <path class="dpipe dhot" id="pExh" d="M357 196 L357 268 L806 268"/>
-        <text class="dval" id="dEgt" x="560" y="258" text-anchor="middle">15 ℃ / 0 kg/s</text>
-        <!-- HRSG -->
-        <rect class="dbox" x="806" y="196" width="240" height="150"/>
-        <text class="dlab" x="926" y="222" text-anchor="middle">HRSG</text>
-        <text class="dtag" x="926" y="242" text-anchor="middle">三重圧 再熱</text>
-        <circle class="dbox2" cx="862" cy="292" r="24"/>
-        <text class="dtag" x="862" y="297" text-anchor="middle">HP</text>
-        <circle class="dbox2" cx="926" cy="292" r="24"/>
-        <text class="dtag" x="926" y="297" text-anchor="middle">IP</text>
-        <circle class="dbox2" cx="990" cy="292" r="24"/>
-        <text class="dtag" x="990" y="297" text-anchor="middle">LP</text>
-        <text class="dval" id="dHp" x="926" y="336" text-anchor="middle">0.00 MPa / 0 kg/s</text>
-        <!-- 煙突 -->
-        <path class="dbox" d="M1062 150 L1090 150 L1084 268 L1068 268 Z"/>
-        <text class="dtag" x="1076" y="140" text-anchor="middle">煙突</text>
-        <path class="dpipe" d="M1046 240 L1068 240"/>
-        <!-- HP蒸気 HRSG -> ST -->
-        <path class="dsteam" id="pSteam" d="M806 216 L782 216 L782 96 L716 96 L716 104"/>
-        <text class="dval" id="dSteam" x="700" y="86" text-anchor="middle">600 ℃ / 16.10 MPa</text>
-        <!-- バイパス -->
-        <path class="dsteam" id="pByp" d="M782 216 L782 470 L880 470"/>
-        <text class="dtag" x="770" y="350" text-anchor="end">BP-201</text>
-        <text class="dval na" id="dByp" x="770" y="372" text-anchor="end">--- %</text>
-        <!-- ST排気 -> 復水器 -->
-        <path class="dpipe" id="pExhSt" d="M701 200 L701 430 L800 430"/>
-        <!-- 復水器 -->
-        <rect class="dbox" x="800" y="404" width="170" height="66"/>
-        <text class="dlab" x="885" y="432" text-anchor="middle">復水器</text>
-        <text class="dtag" x="885" y="452" text-anchor="middle">CD-101</text>
-        <text class="dval" id="dCond" x="885" y="492" text-anchor="middle">4.9 kPa</text>
-        <!-- 給水 -->
-        <circle class="dbox2" cx="742" cy="470" r="20"/>
-        <text class="dtag" x="742" y="475" text-anchor="middle">CP</text>
-        <circle class="dbox2" cx="660" cy="470" r="20"/>
-        <text class="dtag" x="660" y="475" text-anchor="middle">FWP</text>
-        <path class="dpipe" id="pFw" d="M800 470 L762 470 M640 470 L470 470 L470 320 L806 320"/>
-        <text class="dval na" id="dLvl" x="560" y="310" text-anchor="middle">LIC-201 --- mm</text>
-        <!-- 燃料ガス -->
-        <rect class="dbox2" x="216" y="30" width="120" height="40"/>
-        <text class="dlab" x="276" y="55" text-anchor="middle">燃料ガス</text>
-        <path class="dpipe" id="pFuel" d="M276 70 L276 116"/>
-        <text class="dval" id="dFuel" x="276" y="24" text-anchor="middle">0.0 kg/s</text>
-        <!-- 送電 -->
-        <line x1="522" y1="112" x2="522" y2="52" stroke="#9aa0a6" stroke-width="3"/>
-        <path class="dbox2" d="M500 52 L544 52 L522 22 Z"/>
-        <text class="dtag" x="560" y="48">送電系統</text>
-        <text class="dval" id="dGrid" x="560" y="70">0 MW</text>
-      </svg>
-      </div>
-    </div>
-  </div>
+  <div id="diagView"><div id="diagWrap"></div></div>
 </div>
 </main>
 <script src="../js/manuals.js"></script>
@@ -746,27 +640,8 @@ function render(){
   $("tripBtn").classList.toggle("on",!!st.gtTripped);   // 案B のキノコ形の非常停止: トリップの間は光る
   dis("btnReset",!st.gtTripped);
 
-  /* 系統図の値 */
-  setTxt($("dInlet"),`${st.ambTempC.toFixed(1)} ℃`);
-  setTxt($("dComp"),`${(st.compressorExitKPa/1000).toFixed(2)} MPa`);
-  setTxt($("dFire"),st.ignited?`${Math.round(st.titC)} ℃`:"— ℃");
-  setTxt($("dGt"),`${Math.round(st.gtPowerMW)} MW`);
-  setTxt($("dGen"),`${Math.round(st.grossMW)} MW`);
-  setTxt($("dSt"),`${Math.round(st.stPowerMW)} MW`);
-  setTxt($("dEgt"),`${Math.round(st.exhaustTempC)} ℃ / ${Math.round(st.exhaustFlowKgS)} kg/s`);
-  setTxt($("dHp"),`${st.hpSteamPressureMPa.toFixed(2)} MPa / ${Math.round(st.hpSteamFlowKgS)} kg/s`);
-  setTxt($("dSteam"),`${Math.round(st.hpSteamTempC)} ℃ / ${st.hpSteamPressureMPa.toFixed(2)} MPa`);
-  setTxt($("dCond"),`${st.condPressureKPa.toFixed(1)} kPa`);
-  setTxt($("dFuel"),`${st.fuelFlowKgS.toFixed(1)} kg/s`);
-  setTxt($("dGrid"),`${Math.round(st.netMW)} MW`);
-
-  const flow=(id,on)=>{const e=$(id);if(e)e.classList.toggle("dflow",!!on);};
-  flow("pExh",st.exhaustFlowKgS>10);
-  flow("pSteam",!st.stTripped&&st.hpSteamFlowKgS>1);
-  flow("pByp",false);
-  flow("pExhSt",st.stPowerMW>1);
-  flow("pFw",(st.hpSteamFlowKgS+st.ipSteamFlowKgS+st.lpSteamFlowKgS)>1);
-  flow("pFuel",st.fuelFlowKgS>0.1);
+  /* 系統図(js/gtcc-sysdiag.js) */
+  if(isDiag&&window.GtccSysDiag)window.GtccSysDiag.update(st);
 }
 
 /* ---------- 記録計 ---------- */
@@ -846,6 +721,7 @@ function switchTab(diag,updateUrl){
       {btn:$("tabDiag"),active:diag,panelId:"diagView"}
     ]);
   }
+  if(diag&&window.GtccSysDiag&&sim){window.GtccSysDiag.fit();window.GtccSysDiag.update(sim.getState());setTimeout(()=>{if(window.PPBezel)window.PPBezel.run();},80);}
   if(updateUrl!==false)syncUrl();
 }
 on("tabMain",()=>switchTab(false));
@@ -1005,6 +881,9 @@ new MutationObserver(ms=>{
   applyLang(LANG);
 })();
 </script>
+<script src="../js/mimic.js"></script>
+<script src="../js/gtcc-sysdiag.js"></script>
+<script>if(isDiag&&window.GtccSysDiag&&sim){window.GtccSysDiag.fit();window.GtccSysDiag.update(sim.getState());}</script>
 <style>
 .seg7{flex:none}
 .seg7src{opacity:0!important}
@@ -1014,7 +893,7 @@ new MutationObserver(ms=>{
 (function(){
 "use strict";
 var NS="http://www.w3.org/2000/svg";
-var SEL=".win,.dval";
+var SEL=".win,.dig,.dval";
 var SVG_ID_ONLY=false;
 /* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 1.9, full-height vertical bars */
 function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+yc+" 7.7,"+(yc+0.95)+" 2.3,"+(yc+0.95);}
@@ -1164,7 +1043,7 @@ function padCells(cells,host,idx){
   var w=runWidth(cells), cap=rec[idx];
   if(cap==null){
     var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;
-    var want=+(host.getAttribute&&host.getAttribute("data-cells"))||Math.max(4,nd+1);
+    var dc=host.closest&&host.closest("[data-cells]"), want=+(dc&&dc.getAttribute("data-cells"))||Math.max(4,nd+1);
     cap=w+Math.max(0,want-nd)*ADV.d;
   }
   if(w>cap)cap=w;
