@@ -215,3 +215,10 @@ html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) 
 :is(#view-feed,#view-turb) .dig:not(.big) .unit{width:36px}
 :is(#view-feed,#view-turb) :is(.kv,.prow)>.dig{margin-left:auto}
 :is(#view-feed,#view-turb) .prow>.ind{width:44px;min-width:0;padding-left:0;padding-right:0;flex:none;text-align:center}
+
+/* タービンタブ 昇速制御: 名前|ボタンの格子。ボタンは 44px(1 字・数字)と 88px(2 つで 44 の 4 つ分の幅)で左の端をそろえる(2026-12-08) */
+#view-turb .tz{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:6px;align-content:space-evenly;align-items:center}
+#view-turb .tz>.brow{display:flex;gap:4px;justify-content:flex-start;margin:0}
+#view-turb .tz>.brow>button{flex:none;width:44px;min-width:0;padding-left:0;padding-right:0}
+#view-turb .tz>.brow>button.w88{width:88px}
+#view-turb .tz>.brow:has(.w88){gap:12px}   /* 88 の 2 つで、44 の 4 つ(と間)と同じ幅にする */

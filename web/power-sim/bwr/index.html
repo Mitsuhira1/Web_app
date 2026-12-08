@@ -99,7 +99,7 @@
   .langbtn,.setbtn{font-family:inherit;font-size:12px;font-weight:700;padding:5px 10px;background:#6d7276;color:#d8d5c8;border:1px solid #43484c;cursor:pointer;white-space:nowrap}
   .langbtn.on,.setbtn.on{background:#e7e1cb;color:#26241c}
   html[lang] .setlab{min-width:74px}
-  html[lang] .strip .slab{width:88px}
+  html[lang] .strip .slab{width:96px;min-width:96px !important}   /* 日英露で同じ幅(棒の長さ・位置が言語で変わらない。2026-12-08) */
   html[lang=en] .strip .slab{font-size:10.5px}
   html[lang=en] .atile{font-size:10px}
   /* strips */
@@ -153,6 +153,9 @@
 .dval{font-family:Consolas,"Courier New",monospace}
 .eqrow .win{width:90px}
   .secthead .hwin2{width:62px;padding:1px 5px;font-size:13px}
+  /* 制御棒のボタンは 6 つとも同じ大きさ(88px の段。2026-12-08 ユーザーの指示「制御棒系のボタンの大きさも全て揃えて」) */
+  #rodSect .btnrow{justify-content:flex-start !important}
+  #rodSect .btnrow>button{flex:none !important;width:88px;min-width:88px !important;max-width:88px}
   /* 名札+窓(.cw): 窓は欄ごとに決まった幅で右に寄せ、名札が残りを埋める(窓の左右の端が上下でそろう。2026-12-08 ユーザーの指示「7 セグの位置は揃えて」) */
   .cw>.tag:first-child{flex:1 1 0;min-width:0 !important;overflow:hidden;text-overflow:clip}
   .cw>.win{flex:none !important;width:104px;box-sizing:border-box}
@@ -326,8 +329,8 @@
           <button class="pbtn cream" id="rodHoldBtn">保持</button>
         </div>
         <div class="btnrow">
-          <button class="pbtn" id="rodOutBtn" style="padding:4px 4px;font-size:13.5px"><span class="lamp" id="rodOutLamp"></span>引抜</button>
-          <button class="pbtn" id="rodInBtn" style="padding:4px 4px;font-size:13.5px"><span class="lamp" id="rodInLamp"></span>挿入</button>
+          <button class="pbtn" id="rodOutBtn"><span class="lamp" id="rodOutLamp"></span>引抜</button>
+          <button class="pbtn" id="rodInBtn"><span class="lamp" id="rodInLamp"></span>挿入</button>
         </div>
         <div id="crdRows" style="margin-top:4px"></div>
       </div>

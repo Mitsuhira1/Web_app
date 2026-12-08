@@ -308,12 +308,13 @@
         <div class="panel" style="flex:none">
           <div class="pttl"><span class="mp">昇速制御</span> <span class="tagplate">53-01</span></div>
           <div class="kv"><span class="lab">回転数</span><span class="dig big w150"><span data-v="rpm">0</span> <span class="unit">rpm</span></span><span class="lab">目標</span><span class="dig w110"><span data-v="rpmRef">0</span> <span class="unit">rpm</span></span></div>
-          <div style="display:flex;gap:8px;align-items:stretch;margin-top:4px">
-            <div style="flex:1;min-width:0">
-            <div class="kv"><span class="lab">止める所</span><span class="brow b4"><button data-act="hold-750" data-o="hold750">750</button><button data-act="hold-1500" data-o="hold1500">1500</button><button data-act="hold-2250" data-o="hold2250">2250</button><button data-act="hold-3000" data-o="hold3000">3000</button></span></div>
-            <div class="kv"><span class="lab">上げる速さ</span><span class="brow b3"><button data-act="rate-1" data-o="rate1">遅</button><button data-act="rate-2" data-o="rate2">中</button><button data-act="rate-3" data-o="rate3">速</button></span></div>
-            <div class="kv"><span class="lab">弁</span><span class="brow b2"><button data-act="tvsel-startup" data-o="tvStartup">起動弁</button><button data-act="tvsel-main" data-o="tvMain">主弁</button></span></div>
-              <div class="brow" style="margin-top:6px"><button data-act="tg-trip" data-lens="rd">TG 停止</button><button data-act="tg-reset" class="tgResetBtn">TG 復帰</button></div>
+          <!-- 名前|ボタンの 2 列の格子。ボタンはどの行も同じ所から並べる(2026-12-08 ユーザーの指示「もっと揃えて」) -->
+          <div style="display:flex;gap:8px;align-items:stretch;margin-top:4px;flex:1;min-height:0">
+            <div class="tz">
+              <span class="lab">止める所</span><span class="brow"><button data-act="hold-750" data-o="hold750">750</button><button data-act="hold-1500" data-o="hold1500">1500</button><button data-act="hold-2250" data-o="hold2250">2250</button><button data-act="hold-3000" data-o="hold3000">3000</button></span>
+              <span class="lab">上げる速さ</span><span class="brow"><button data-act="rate-1" data-o="rate1">遅</button><button data-act="rate-2" data-o="rate2">中</button><button data-act="rate-3" data-o="rate3">速</button></span>
+              <span class="lab">弁</span><span class="brow"><button data-act="tvsel-startup" data-o="tvStartup" class="w88">起動弁</button><button data-act="tvsel-main" data-o="tvMain" class="w88">主弁</button></span>
+              <span class="lab">タービン</span><span class="brow"><button data-act="tg-trip" data-lens="rd" class="w88">TG 停止</button><button data-act="tg-reset" class="tgResetBtn w88">TG 復帰</button></span>
             </div>
             <div class="ma-bank"><div class="ma" data-ma="tpset"></div><div class="ma" data-ma="tv"></div></div>
           </div>
