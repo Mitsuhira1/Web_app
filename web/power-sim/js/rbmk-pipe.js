@@ -168,9 +168,16 @@
     dump: ["ダンプ弁", "dump-auto", "dump-man", "dumpAuto", "dumpMan", "dump", "dumpPos"]
   };
   function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  // 調節計は横に並べる(ECCS 注入弁は開・閉で端まで動く弁なので、今までの行のまま)
+  function cvBank(list) {
+    var ma = list.filter(function (k) { return k !== "eccs" || !window.PPSMA; });
+    var rest = list.filter(function (k) { return ma.indexOf(k) < 0; });
+    return (ma.length && window.PPSMA ? '<div class="ma-bank" style="flex-wrap:wrap;margin-top:6px">' + ma.map(cvRow).join("") + "</div>" : ma.map(cvRow).join("")) + rest.map(cvRow).join("");
+  }
   function cvRow(k) {
     if (k === "eccs") return '<div class="pp-cv"><div class="r1"><span class="pn">ECCS 注入弁</span><button data-act="eccs-v-auto" data-o="eccsVauto">自動</button></div>'
       + '<div class="r2"><button data-act="eccs-v-close" data-o="eccsVclose">閉</button><span class="dig" data-cells="3"><span data-v="eccsV">0</span> <span class="unit">%</span></span><button data-act="eccs-v-open" data-o="eccsVopen">開</button></div></div>';
+    if (window.PPSMA) return '<div class="ma" data-ma="' + (k === "fv" ? "fw" : k) + '"></div>';   // 調節計(js/mastation.js。2026-12-08〜)
     var c = CV[k];
     return '<div class="pp-cv"><div class="r1"><span class="pn">' + esc(c[0]) + '</span><button data-act="' + c[1] + '" data-o="' + c[3] + '">自動</button><button data-act="' + c[2] + '" data-o="' + c[4] + '">手動</button></div>'
       + '<div class="r2"><button data-hold="cv-' + c[5] + '-close">閉</button><span class="dig" data-cells="3"><span data-v="' + c[6] + '">0</span> <span class="unit">%</span></span><button data-hold="cv-' + c[5] + '-open">開</button></div></div>';
@@ -199,8 +206,9 @@
       + P.dials.map(function (d) { var id = "ppD" + (++seq); ids.push([id, d[2]]); d.dom = id;
         return '<div class="pp-dl"><span class="lab">' + esc(d[1]) + '</span><svg id="' + id + '"></svg><span class="dig" data-nolang data-cells="' + d[4] + '"><span data-ppv="' + d[0] + '">' + (0).toFixed(d[5] || 0) + '</span> <span class="unit">' + esc(d[3]) + "</span></span></div>"; }).join("")
       + "</div></div>"
-      + '<div class="panel"><div class="pttl"><span class="mp">調節弁</span> <span class="tagplate">' + P.plate.replace(/1$/, "5") + "</span></div>" + P.cv.map(cvRow).join("") + "</div>";
+      + '<div class="panel"><div class="pttl"><span class="mp">調節弁</span> <span class="tagplate">' + P.plate.replace(/1$/, "5") + "</span></div>" + cvBank(P.cv) + "</div>";
     ids.forEach(function (a) { PPDial.fill(a[0], a[1]); });
+    if (window.PPSMA) PPSMA.scan(side);
     fit();
     if (last) update(last[0], last[1], last[2]);
   }

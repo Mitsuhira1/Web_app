@@ -333,6 +333,16 @@ if(window.PPSMA){
   PPSMA.add({id:'tv',name:'タービン弁',tag:'РК ТГ-1',auto:true,acts:{a:'sc-auto',m:'sc-man',c:'tv-minus',o:'tv-plus'},
     get:function(x){return x.getState().turbineValve},
     isAuto:function(){var t=mpGuest?(guestBs&&guestBs.tb):(bop&&bop.tb);return !!(t&&t.auto)}});
+  // 給水・復水タブ・タービン復水器タブ・配管操作タブの調節弁(rbmk-bop.js が動かす。押している間は cv-<弁>-open/close)
+  var B=function(){return mpGuest?guestBs:bop};
+  var cvDef=function(id,name,tag,a,m,c,o,get,auto,demand){PPSMA.add({id:id,name:name,tag:tag,auto:true,acts:{a:a,m:m,c:c,o:o},
+    get:function(){var b=B();return b?get(b):0},isAuto:function(){var b=B();return !!(b&&auto(b))},demand:demand&&function(){var b=B();return b?demand(b):0}})};
+  cvDef('hw','補給弁','42-05','hw-auto','hw-man','hw-minus','hw-plus',function(b){return b.hw.valve},function(b){return b.hw.auto});
+  cvDef('dalv','水位調整弁','44-05','da-lv-auto','da-lv-man','da-lv-minus','da-lv-plus',function(b){return b.da.lvValve},function(b){return b.da.lvAuto});
+  cvDef('dast','加熱蒸気弁','44-06','da-st-auto','da-st-man','da-st-minus','da-st-plus',function(b){return b.da.stValve},function(b){return b.da.stAuto});
+  // ダンプ弁: 赤い針 = 実際の開度(ダンプ流量から)、黒い三角 = 手動の時の指令
+  cvDef('dump','ダンプ弁','БРУ-К','dump-auto','dump-man','dump-minus','dump-plus',function(b){return (mpGuest?b.dumpFrac:sim.dumpFrac||0)/0.6},function(b){return b.dump.auto},
+    function(b){return b.dump.auto?(mpGuest?b.dumpFrac:sim.dumpFrac||0)/0.6:b.dump.man});
 }
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});
 $('#gearBtn').addEventListener('click',function(){$('#settings').classList.toggle('act')});

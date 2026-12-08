@@ -82,8 +82,9 @@
       '<rect class="ma-n" x="32" y="-0.9" width="' + (MW - 56) + '" height="1.8" fill="#d22"/></svg>';
   }
   function build(el, d) {
-    el.innerHTML = "";
-    if (!el.id) el.id = "ma-" + d.id;                    // マルチプレイ: ゲストの押す操作をこの名前でホストへ送る(js/mp-plant.js)
+    el.innerHTML = ""; el.setAttribute("data-ma-built", "1");
+    var inst = { el: el, nx: null, nv: 0 }; d.inst = d.inst || []; d.inst.push(inst);   // 同じ弁の調節計を何か所にも置ける(1号機の主操作盤とタブ)
+    if (!el.id) el.id = "ma-" + d.id + (d.inst.length > 1 ? "-" + d.inst.length : "");                    // マルチプレイ: ゲストの押す操作をこの名前でホストへ送る(js/mp-plant.js)
     if (d.grp) el.setAttribute("data-mp-grp", d.grp);    // 誰が操作できるか(R=1 人目 T=2 人目の操作員)
     var plate = document.createElement("div"); plate.className = "ma-tag";
     var nm = document.createElement("b"); nm.textContent = d.name; plate.appendChild(nm);
@@ -101,8 +102,8 @@
     }
     if (d.auto) row([["a", "自動"], ["m", "手動"]]);
     row([["c", "閉"], ["o", "開"]]);
-    d.el = el; d.needle = el.querySelector(".ma-n"); d.cmdEl = el.querySelector(".ma-cmd");
-    d.nx = null; d.nv = 0;
+    inst.needle = el.querySelector(".ma-n"); inst.cmdEl = el.querySelector(".ma-cmd");
+    inst.ba = el.querySelector('[data-ma-k="a"]'); inst.bm = el.querySelector('[data-ma-k="m"]');
     if (d.acts) return;                                  // 1号機: 押した時の処理・長押し・マルチプレイは号機のページ(js/app.js)の data-act のまま
     // 押す: 自動・手動は押した時、閉・開は押している間
     el.addEventListener("pointerdown", function (e) {
@@ -123,33 +124,40 @@
   // 訓練の記録(js/scenwin.js が PPSOpLog を受ける)
   function log(d, what) { try { if (window.PPSOpLog) window.PPSOpLog({ kind: "act", act: "mv-" + d.id + "-" + what }); } catch (e) {} }
 
+  function scan(root) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-ma]:not([data-ma-built])"), function (el) {
+      var d = DEFS[el.getAttribute("data-ma")]; if (d) build(el, d);
+    });
+    if (!raf && Object.keys(DEFS).length) raf = requestAnimationFrame(frame);
+  }
   var raf = 0, lastT = 0;
   function frame(t) {
     var dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016; lastT = t;
     var s = getSim();
     Object.keys(DEFS).forEach(function (id) {
-      var d = DEFS[id]; if (!d.el || !d.el.isConnected) return;
-      if (!s) return;
+      var d = DEFS[id]; if (!s || !d.inst) return;
+      var vis = d.inst.filter(function (q) { return q.el.isConnected; });
+      if (!vis.length) return;
       var pos = clamp(d.get(s), 0, 1) * 100, auto = !!(d.auto && d.isAuto(s)), cmd;
       if (d.acts) cmd = (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) * 100;
       else cmd = (auto || (d.blocked && d.blocked(s)) ? (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) : st(s, d).cmd) * 100;
-      // 針: 慣性のある 2 次の系
-      if (d.nx == null || document.hidden) { d.nx = pos; d.nv = 0; }
-      else {
-        var n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
-        for (var i = 0; i < n; i++) {
-          d.nv += (WN * WN * (pos - d.nx) - 2 * ZETA * WN * d.nv) * h; d.nx += d.nv * h;
-          if (d.nx < -1.5) { d.nx = -1.5; d.nv = -d.nv * 0.3; } else if (d.nx > 101.5) { d.nx = 101.5; d.nv = -d.nv * 0.3; }   // 止めピン
+      vis.forEach(function (q) {
+        // 見えていない所(ほかのタブ)の調節計は、針を今の値に置くだけ(見せた時に針が飛んでこない)
+        if (q.el.offsetParent === null || document.hidden) { q.nx = pos; q.nv = 0; }
+        else if (q.nx == null) { q.nx = pos; q.nv = 0; }
+        else {   // 針: 慣性のある 2 次の系
+          var n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
+          for (var i = 0; i < n; i++) {
+            q.nv += (WN * WN * (pos - q.nx) - 2 * ZETA * WN * q.nv) * h; q.nx += q.nv * h;
+            if (q.nx < -1.5) { q.nx = -1.5; q.nv = -q.nv * 0.3; } else if (q.nx > 101.5) { q.nx = 101.5; q.nv = -q.nv * 0.3; }   // 止めピン
+          }
         }
-      }
-      var ny = Y(d.nx).toFixed(2), cy = Y(cmd).toFixed(2);
-      if (d.needle.getAttribute("transform") !== "translate(0 " + ny + ")") d.needle.setAttribute("transform", "translate(0 " + ny + ")");
-      if (d.cmdEl.getAttribute("transform") !== "translate(0 " + cy + ")") d.cmdEl.setAttribute("transform", "translate(0 " + cy + ")");
-      if (d.auto) {
-        var ba = d.el.querySelector('[data-ma-k="a"]'), bm = d.el.querySelector('[data-ma-k="m"]');
-        if (ba.classList.contains("on") !== auto) ba.classList.toggle("on", auto);
-        if (bm.classList.contains("on") === auto) bm.classList.toggle("on", !auto);
-      }
+        var ny = Y(q.nx).toFixed(2), cy = Y(cmd).toFixed(2);
+        if (q.needle.getAttribute("transform") !== "translate(0 " + ny + ")") q.needle.setAttribute("transform", "translate(0 " + ny + ")");
+        if (q.cmdEl.getAttribute("transform") !== "translate(0 " + cy + ")") q.cmdEl.setAttribute("transform", "translate(0 " + cy + ")");
+        if (q.ba && q.ba.classList.contains("on") !== auto) q.ba.classList.toggle("on", auto);
+        if (q.bm && q.bm.classList.contains("on") === auto) q.bm.classList.toggle("on", !auto);
+      });
     });
     raf = requestAnimationFrame(frame);
   }
@@ -158,12 +166,11 @@
     sim: function (f) { getSim = f; },
     add: function (d) {
       d.ramp = d.ramp || 50; DEFS[d.id] = d;
-      var go = function () {
-        var el = document.querySelector('[data-ma="' + d.id + '"]'); if (el) build(el, d);
-        if (!raf) raf = requestAnimationFrame(frame);
-      };
+      var go = function () { scan(document); };
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
     },
+    // 後から作った所(1号機の配管操作のタブなど)にある <div class="ma" data-ma="…"> を組み立てる
+    scan: function (root) { scan(root || document); },
     cur: function () { return getSim(); },
     defs: DEFS,
     _move: move, _hold: hold
