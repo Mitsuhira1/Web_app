@@ -187,6 +187,12 @@
   .win small{flex:none;text-align:left;margin-left:3px;width:30px}
   .strip .win small{width:26px}
   .brow .win small{width:26px}
+  /* 区画(銘板・押ボタン・数字の窓)。名前は押ボタンの上(2026-12-08 ユーザーの指示「ボタンの横に説明があるのは不自然」) */
+  .pps-cells>.brow{border-bottom:0 !important}
+  .pps-cells>.brow>.win{width:88px !important}
+  .pps-cells{justify-content:space-between;margin:3px 0}
+  .pps-cells:is(#_,*):is(#_,*).incells{display:grid !important;grid-template-columns:repeat(2,max-content) !important;justify-content:space-between;align-content:space-evenly;align-items:end;row-gap:6px !important;flex:1 1 auto}
+  .col>.sect#inSect>.pps-cells>.brow{flex:none !important}
 /* ==== 7セグメント表示 (DSEG7 Classic, SIL OFL 1.1, subset: 0-9 . - : space) ==== */
 
 .win{font-family:Consolas,"Courier New",monospace}
@@ -310,6 +316,7 @@
 
       <div class="sect" id="inSect" style="flex:1;display:flex;flex-direction:column">
         <div class="secthead"><span class="tag">吸気・燃料・潤滑油</span><span class="tag y">61-03</span></div>
+        <div class="pps-cells incells">
         <div class="brow"><span class="tag">気温設定</span>
           <button class="pbtn black" data-amb="5">5 ℃</button>
           <button class="pbtn black sel" data-amb="15">15 ℃</button>
@@ -319,10 +326,6 @@
           <button class="pbtn green unimpl" id="btnCoolIn" disabled><span class="lamp" id="lampCool"></span>IN</button>
           <button class="pbtn black unimpl" id="btnCoolOut" disabled>OUT</button>
           <span class="win num" id="wInlet">15.0 <small>℃</small></span></div>
-        <div class="brow"><span class="tag">燃料ガス弁</span>
-          <button class="pbtn green unimpl" id="btnFuelOpen" disabled><span class="lamp" id="lampFuel"></span>開</button>
-          <button class="pbtn red unimpl" id="btnFuelClose" disabled>閉</button>
-          <span class="win num na" id="wFuelP">--- <small>MPa</small></span></div>
         <div class="brow"><span class="tag">潤滑油 P-A</span>
           <button class="pbtn green unimpl" id="btnOilAStart" disabled><span class="lamp" id="lampOilA"></span>起動</button>
           <button class="pbtn red unimpl" id="btnOilAStop" disabled>停止</button>
@@ -331,6 +334,11 @@
           <button class="pbtn green unimpl" id="btnOilBStart" disabled><span class="lamp" id="lampOilB"></span>起動</button>
           <button class="pbtn red unimpl" id="btnOilBStop" disabled>停止</button>
           <span class="win num na" id="wOilSt">--- <small></small></span></div>
+        <div class="brow"><span class="tag">燃料ガス弁</span>
+          <button class="pbtn green unimpl" id="btnFuelOpen" disabled><span class="lamp" id="lampFuel"></span>開</button>
+          <button class="pbtn red unimpl" id="btnFuelClose" disabled>閉</button>
+          <span class="win num na" id="wFuelP">--- <small>MPa</small></span></div>
+        </div>
         <div class="brow"><span class="tag">温度制限</span>
           <span class="perm" style="flex:none;padding:4px 10px"><span class="lamp" id="lampEgtLim"></span>制限作動</span></div>
         <div class="brow"><span class="tag">可能出力</span>
@@ -381,9 +389,9 @@
     <div class="col">
       <div class="sect" style="flex:1 1 auto;display:flex;flex-direction:column;min-height:0">
         <div class="secthead"><span class="tag">GT操作</span><span class="tag y">63-01</span></div>
-        <div class="brow"><span class="tag">GT</span>
+        <div class="pps-cells"><div class="brow" data-noam><span class="tag">GT</span>
           <button class="pbtn green" id="btnStart"><span class="lamp" id="lampStart"></span>起動</button>
-          <button class="pbtn red" id="btnStop">停止</button></div>
+          <button class="pbtn red" id="btnStop">停止</button></div></div>
         <!-- 指令変更の切替スイッチと、燃料の調節計(自動 = 負荷制御 AUTO)・負荷設定の設定器(js/mastation.js) -->
         <div class="gtops">
           <div class="cl"><span class="tag">指令変更</span><div class="cb">
@@ -396,6 +404,7 @@
       <div class="sect">
         <div class="secthead"><span class="tag">HRSG操作</span><span class="tag y">63-02</span>
           <span class="tag" style="margin-left:auto">HP水位</span><span class="win num na" id="wLvl">--- <small>mm</small></span></div>
+        <div class="pps-cells">
         <div class="brow"><span class="tag">給水制御</span>
           <button class="pbtn cream unimpl" id="btnFwAuto" disabled>AUTO</button>
           <button class="pbtn black unimpl" id="btnFwMan" disabled>MAN</button>
@@ -404,22 +413,25 @@
           <button class="pbtn green unimpl" id="btnBypOpen" disabled><span class="lamp" id="lampByp"></span>開</button>
           <button class="pbtn red unimpl" id="btnBypClose" disabled>閉</button>
           <span class="win num na" id="wByp">--- <small>%</small></span></div>
+        </div>
       </div>
 
       <div class="sect">
         <div class="secthead"><span class="tag">ST・発電機</span><span class="tag y">63-03</span></div>
-        <div class="brow"><span class="tag">ST</span>
+        <div class="pps-cells stcells">
+        <div class="brow" data-noam><span class="tag">ST</span>
           <button class="pbtn green" id="btnStRoll" disabled><span class="lamp" id="lampSt"></span>ロール</button>
           <button class="pbtn red" id="btnStStop">停止</button>
           <span class="win num" id="wStMw">0 <small>MW</small></span></div>
-        <div class="brow"><span class="tag">遮断器</span>
-          <button class="pbtn green" id="btnBrkClose"><span class="lamp" id="lampBrk"></span>入</button>
-          <button class="pbtn red unimpl" id="btnBrkOpen" disabled>切</button>
-          <span class="indp brkInd"><span class="ind" data-lens="rd" id="brkOnInd">入</span><span class="ind" data-lens="gn" id="brkOffInd">切</span></span></div>
         <div class="brow"><span class="tag">真空エゼクタ</span>
           <button class="pbtn green unimpl" id="btnVacIn" disabled><span class="lamp" id="lampVac"></span>IN</button>
           <button class="pbtn red unimpl" id="btnVacOut" disabled>OUT</button>
           <span class="win num" id="wCond">4.9 <small>kPa</small></span></div>
+        <div class="brow"><span class="tag">遮断器</span>
+          <button class="pbtn green" id="btnBrkClose"><span class="lamp" id="lampBrk"></span>入</button>
+          <button class="pbtn red unimpl" id="btnBrkOpen" disabled>切</button>
+          <span class="indp brkInd"><span class="ind" data-lens="rd" id="brkOnInd">入</span><span class="ind" data-lens="gn" id="brkOffInd">切</span></span></div>
+        </div>
       </div>
 
       <div class="sect" style="flex:1;display:flex;flex-direction:column">
@@ -1344,6 +1356,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
+<script src="../js/pump-am.js"></script>
 <script src="../js/multiplayer.js"></script>
 <script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>

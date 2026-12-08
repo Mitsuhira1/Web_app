@@ -21,8 +21,8 @@ var prevN=null, nRate=0, curPumps=null;
 // ---- 作るだけの部品 ----
 function vbtn(act,o,txt){return '<button data-act="'+act+'" data-o="'+o+'">'+txt+'</button>'}
 function build(){
-  var fw=$('#fwRows'); if(fw)fw.outerHTML=[1,2,3,4,5].map(function(i){
-    return '<div class="prow"><span class="pn mw2">ПЭН-'+i+'</span><span class="stat" data-s="fw'+i+'" data-lens="am">運転</span><button data-act="fw-start-'+i+'" data-lens="gn" data-sl="fw'+i+':on">起動</button><button data-act="fw-stop-'+i+'" data-lens="rd" data-sl="fw'+i+':off">停止</button><span class="dig"><span data-v="fw'+i+'f">0</span> <span class="unit">t/h</span></span></div>'}).join('');
+  var fw=$('#fwRows'); if(fw)fw.outerHTML='<div class="pps-cells winb" id="fwRows">'+[1,2,3,4,5].map(function(i){
+    return '<div class="prow"><span class="pn mw2">ПЭН-'+i+'</span><span class="stat" data-s="fw'+i+'" data-lens="am">運転</span><button data-act="fw-start-'+i+'" data-lens="gn" data-sl="fw'+i+':on">起動</button><button data-act="fw-stop-'+i+'" data-lens="rd" data-sl="fw'+i+':off">停止</button><span class="dig"><span data-v="fw'+i+'f">0</span> <span class="unit">t/h</span></span></div>'}).join('')+'</div>';
   var rbd=$('#repBody'); if(rbd)rbd.addEventListener('click',function(ev){
     var tr=ev.target.closest&&ev.target.closest('tr[data-rep]'); if(!tr)return;
     selRep=+tr.dataset.rep; rbd._h=null; if(lastS&&lastBs)paint(lastS,lastBs);

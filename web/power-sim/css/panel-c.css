@@ -52,6 +52,10 @@
   background:radial-gradient(120% 150% at 50% 45%,color-mix(in srgb,var(--key) 35%,#fff) 0%,var(--key) 60%,color-mix(in srgb,var(--key) 82%,#000) 100%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)
 }
+/* 遷移中(回り上がり・惰性で回り下がり)は光っている方の押ボタンがゆっくり点滅(js/pump-am.js。「運転」の窓はやめた 2026-12-08) */
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:capBlinkC 1.6s steps(1,end) infinite}
+@keyframes capBlinkC{62%{background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)}}
+@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:none}}
 /* 盤の共通の飾り(simshell.css の立体キーキャップ・押下中のアンバー点灯・ホバーの明るさ)を、この盤では使わない */
 :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) button:hover:not(:disabled){filter:none !important}
 :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) button.on:not(:disabled),:is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) button.sel:not(:disabled){box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important}
@@ -252,26 +256,19 @@ html[lang="en"] :is(#main-c,#view-fuel,#view-feed,#view-turb,#view-pipe,#aux-c) 
 #view-turb .strip .nm{width:132px;flex:none}
 
 /* ---------- 案B(正方形の押ボタン・切替スイッチ・キノコ形。css/ctlsw.css)の並び。2026-12-08 ---------- */
-/* 主循環ポンプ: 4 台 × 2 段。1 台は [名前 運転] / [起動 停止] */
-#main-c #pumpsC{grid-template-columns:repeat(4,1fr);gap:3px 6px}
-#main-c #pumpsC .prow{display:grid;grid-template-columns:40px 40px;gap:2px 4px;margin:0;justify-content:center;align-items:center}
-#main-c #pumpsC .prow .pn{justify-self:start;width:auto;min-width:0}
-#main-c #pumpsC .prow .stat{width:40px !important}
-/* 制御棒: [制御 | 熱出力補正] / [駆動 | 棒群] の 2 段 */
-#main-c .tz{grid-template-columns:auto auto auto 1fr;column-gap:8px;row-gap:3px}
-/* タービン発電機: 負荷設定の切替スイッチ・TG 停止(キノコ形)・TG 復帰を 1 段に */
-#main-c .tgrow{display:flex;align-items:center;gap:6px;margin:2px 0 0}
-#main-c .tgrow .brow{display:flex;align-items:center;gap:6px;margin:0}
-#main-c .tgrow .tgb{margin-left:auto;gap:10px}
-/* ECCS: 3 台を横に。1 台は [名前 運転] / [起動 停止] / [流量](名前と運転の窓を 1 段にして、列の高さに収める) */
-#main-c .ecc3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#main-c .ecc3 .eccrow{grid-template-columns:1fr 40px 40px;gap:2px 4px;margin:0;align-items:center}
-#main-c .ecc3 .eccrow .pn{grid-column:1/3;white-space:nowrap;min-width:0}
-#main-c .ecc3 .eccrow .stat{grid-column:3;width:40px !important}
-#main-c .ecc3 .eccrow button:nth-of-type(1){grid-column:2}
-#main-c .ecc3 .eccrow .dig{grid-column:1/4;justify-self:stretch;width:auto}
-/* 給水・復水: 分離器 水位制御の 2 つの切替スイッチを 1 段に */
-#view-feed .lvsel{display:flex;align-items:center;gap:8px;margin:4px 0}
-#view-feed .lvsel .brow{display:flex;margin:0}
-#view-feed .lvsel .lab+.brow{margin-right:auto}
-#view-feed .lvsel .brow:last-child{margin-right:0}
+/* 機器の区画(css/ctlsw.css の .pps-cells。銘板・電流計・押ボタン・数字の窓。2026-12-08 B案) */
+#main-c #pumpsC{gap:4px 6px !important;justify-content:space-between}
+#main-c .tgrow{display:flex;align-items:flex-end;gap:6px;margin:2px 0 0}
+#main-c .tgrow .tgb{display:flex;align-items:center;margin-left:auto;gap:10px}
+#main-c .ecc3{justify-content:space-between}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pps-cells{margin:3px 0}
+:is(#main-c,#view-fuel,#view-feed,#view-turb,#aux-c) .pps-cells .dig{box-sizing:border-box}
+#view-fuel .fz>.pps-cells{grid-column:1/-1}
+/* 制御棒: [制御][熱出力補正] / [駆動] の左に、棒群の切替スイッチを 2 段の高さで */
+#main-c .pps-cells.rodcells:is(#_,*):is(#_,*){display:grid !important;grid-template-columns:repeat(2,max-content) 1fr;grid-template-rows:auto auto;column-gap:8px !important;align-items:start}
+#main-c .rodcells>:nth-child(3){grid-column:1/3}
+#main-c .rodcells>:nth-child(4){grid-column:3;grid-row:1/3;justify-self:end;align-self:center}
+/* 主操作盤の右の列は高さが足りないので、区画の上下の余白をなくし、欄の間を 6px に */
+#main-c .pps-cells{margin:0 !important}
+#main-c .grid>.col:last-child{row-gap:5px !important;gap:5px !important}
+#main-c .grid>.col:last-child .pttl{margin-bottom:3px !important}

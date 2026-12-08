@@ -49,12 +49,12 @@ html[lang=en] .atile{font-size:10px}
 .tstat{color:#e8e6da;font-size:12px}
 /* ===== panels ===== */
 #mainTab{padding:6px;height:724px}
-#cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:620px}
-#desk{display:flex;gap:6px;height:80px;margin-top:6px}
+#cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:614px}
+#desk{display:flex;gap:6px;height:86px;margin-top:6px}
 body.dim .panel{background:#7d8386}
 #diaTab{display:none;height:724px;padding:6px}
 .panel{background:#686d70;border:1.5px solid #33373a;padding:5px;position:relative}
-.phead{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.phead{display:flex;align-items:center;gap:6px;margin-bottom:3px}
 .phead .t{font-size:12px;font-weight:700;color:#e8e6da;background:#3c4043;padding:2px 8px}
 .phead .tagno{margin-left:auto}
 button{font-family:inherit;cursor:pointer;border:1px solid #26282c;background:#83898d;color:#14161a;font-size:11px;font-weight:700;padding:2px 4px;line-height:1.22}
@@ -97,12 +97,12 @@ button.wide{width:100%}
 .dial{width:100px;height:100px;margin:0 auto;display:block}
 .dialtag{display:inline-block;background:#e8c832;color:#222;font-size:10px;font-weight:700;padding:1px 6px;margin-top:2px}
 /* ops */
-.opsec{margin-bottom:3px}
+.opsec{margin-bottom:2px}
 /* 案B(正方形の押ボタン)の並び。2026-12-08 */
 .rodrow{gap:4px}
 .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#alarms{flex:1;min-width:0}
 .almkeys{display:flex;flex-direction:column;gap:6px}
-body.ppstd .pps-cells.tgcells{justify-content:space-between;flex-wrap:nowrap;column-gap:4px !important}
+body.ppstd .pps-cells:is(#_,*):is(#_,*).tgcells{justify-content:space-between;flex-wrap:nowrap !important;column-gap:4px !important}
 .safe3{display:grid;grid-template-columns:repeat(3,max-content);justify-content:space-between;gap:0 10px}
 .safe3 .oprow{grid-template-columns:auto 40px 40px 40px;gap:4px;margin:0}
 html[lang] .safe3 .oprow{grid-template-columns:auto 40px 40px 40px}
@@ -296,7 +296,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span>
     <span style="margin-left:auto" class="lbl num" id="wRpm" data-cells="4">0 rpm</span></div>
    <div class="pps-cells tgcells">
-   <div class="oprow"><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
+   <div class="oprow" data-noam><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
     <button id="tgOn" class="grn" disabled>起動</button><button id="tgOff">停止</button></div>
    <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span>
     <button id="cbOn" class="grn" disabled>入</button><button id="cbOff" disabled>切</button></div>
@@ -316,7 +316,7 @@ svg text[id^="d"]{font-family:Consolas,"Courier New","Power Panel Maru",monospac
  </div>
  <div class="panel" style="flex:1.8;min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
-  <div class="safe3">
+  <div class="safe3 pps-cells amr">
    <div class="oprow"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn" disabled>起動</button><button id="rhrOff" disabled>停止</button></div>
    <div class="oprow"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn" disabled>起動</button><button id="siOff" disabled>停止</button></div>
    <div class="oprow"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn" disabled>起動</button><button id="cvsOff" disabled>停止</button></div>
@@ -1329,6 +1329,7 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
+<script src="../js/pump-am.js"></script>
 <script src="../js/multiplayer.js"></script>
 <script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
