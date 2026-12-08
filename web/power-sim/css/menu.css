@@ -8,8 +8,8 @@
   --f-sans:'Power Panel Maru','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:13px;user-select:none}
-#app{display:flex;flex-direction:column;height:100vh}
+html,body{height:100%;overflow:auto;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:13px;user-select:none}
+#app{display:flex;flex-direction:column;height:100vh;min-height:560px}   /* それより低い画面ではページごと縦に送れる */
 
 /* Header */
 #hdr{height:46px;flex:none;background:var(--hd);color:var(--hd-fg);border-bottom:2px solid #1e2226;display:flex;align-items:center;gap:10px;padding:0 14px}
@@ -85,7 +85,8 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font
 .kpi-v .num{font-size:17px;color:var(--dig-fg);min-width:54px;text-align:right;display:inline-flex;justify-content:flex-end}
 .kpi-v .u{font-size:11px;color:#9eb398;width:30px;text-align:left;font-weight:700;flex:none}
 
-.sch-wrap{background:#2b3137;border:2px solid #1e2226;height:clamp(270px,36vh,410px);padding:8px 14px;display:flex;flex-direction:column;flex:none}
+/* 画面の高さが低い時は系統図の方が縮む(下の「運転開始」が画面の外に出て押せなかった。2026-12-08 ノートPC で) */
+.sch-wrap{background:#2b3137;border:2px solid #1e2226;flex:0 1 clamp(270px,36vh,410px);min-height:110px;padding:8px 14px;display:flex;flex-direction:column}
 .sch-cap{display:flex;align-items:center;justify-content:space-between;color:#c8d0ca;font-size:11px;font-weight:700;margin-bottom:4px}
 .sch-box{flex:1;min-height:0}
 .sch-svg{width:100%;height:100%;display:block}
@@ -102,7 +103,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font
 .sc-s{fill:var(--sc-txt);font-size:9px;font-weight:700;text-anchor:middle}
 .sc-g-lg{fill:#fff;font-size:18px;font-weight:700;text-anchor:middle}
 
-.deck{flex:1;min-height:0;display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+.deck{flex:1 0 auto;display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
 .dpanel{background:var(--panel2);border:1px solid var(--line);padding:9px 11px;display:flex;flex-direction:column;min-height:0}
 .dttl{font-size:12px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:7px;display:flex;align-items:center;gap:6px;flex:none}
 
