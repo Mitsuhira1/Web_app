@@ -915,7 +915,7 @@ for (let i = 0; i < 2; i++) {
     refresh();
   };
 }
-// 制御棒: 1 回押すと 1 段(5%)、押し続けると離すまで続けて動く(2026-12-07 ユーザーの指示。2号機と同じ)
+// 制御棒: 1 回押すと 1 ノッチ(48 ノッチの 1 つ = 約 2%。2026-12-08 ユーザーの指示。前は 5% で定格からはすぐスクラムした)、押し続けると離すまで続けて動く
 [["rodOutBtn", -1], ["rodInBtn", 1]].forEach(([id, dir]) => {
   const b = $(id); let t = null, run = false, skip = false;
   const stop = () => { clearTimeout(t); t = null; if (run) { run = false; skip = true; sim.commandRods(sim.getState().rodInsertion); refresh(); } };
@@ -925,7 +925,7 @@ for (let i = 0; i < 2; i++) {
     clearTimeout(t); t = setTimeout(() => { t = null; run = true; sim.commandRods(dir < 0 ? 0 : 1); refresh(); }, 240);
   });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, stop));
-  b.addEventListener("click", () => { if (skip) { skip = false; return; } sim.moveRods(0.05 * dir); refresh(); });
+  b.addEventListener("click", () => { if (skip) { skip = false; return; } sim.moveRods(dir / 48); refresh(); });
 });
 $("rodHoldBtn").onclick = () => { sim.commandRods(sim.getState().rodInsertion); refresh(); };
 // 制御棒の群の切替スイッチ(全棒・A群・B群)。選んだ群だけが動く(2026-12-08)
