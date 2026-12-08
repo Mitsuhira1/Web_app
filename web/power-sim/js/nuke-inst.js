@@ -360,8 +360,61 @@
     return r === 0 ? '0.00' : (r > 0 ? '+' : '-') + Math.abs(r).toFixed(2);
   }
 
+  // ---- 第3段階: 物理起動(臨界予測棒位置 ECP・1/M・保持点)。どの号機でも使える形 ----
+  // 保持点: 中性子束(定格比)の各桁と 4%。上へ越えると引抜を止め、周期(率計)が 30 s 落ち着くまで保持を求める
+  var HOLD_LEVELS = [1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.04];
+  var HOLD_STABLE_S = 30;
+  var ECP_BAND_PCM = 500;          // 予測臨界のずれの許容(±500 pcm に当たる棒位置)
+  var AUTO_PERMIT_N = 0.04;        // 制御棒の自動は中性子束 4% から
+  // rhoAt(x): 全棒を同じ挿入 x(0=全引抜, 1=全挿入)にした時の総反応度 [pcm]。挿入側から引いていって target を越える位置
+  function ecpCross(rhoAt, target) {
+    var prev = 1, rp = rhoAt(1);
+    if (rp >= target) return 1;
+    for (var i = 1; i <= 400; i++) {
+      var x = 1 - i / 400, r = rhoAt(x);
+      if (r >= target) {
+        var lo = x, hi = prev;   // lo で越え、hi で越えていない
+        for (var k = 0; k < 30; k++) { var m = (lo + hi) / 2; if (rhoAt(m) >= target) lo = m; else hi = m; }
+        return lo;
+      }
+      prev = x; rp = r;
+    }
+    return null;   // 全部引いても臨界にならない
+  }
+  function ecpSolve(rhoAt) {
+    return { x: ecpCross(rhoAt, 0), xEarly: ecpCross(rhoAt, -ECP_BAND_PCM), xLate: ecpCross(rhoAt, ECP_BAND_PCM) };
+  }
+  // 1/M の外挿: 最後の 2 点(棒位置 x [任意の単位]、1/M)を結んで 1/M = 0 になる位置。引く向き(x が減る)で 0 に向かう時だけ
+  function invMFit(points) {
+    if (!points || points.length < 2) return null;
+    var b = points[points.length - 1], a = null;
+    for (var i = points.length - 2; i >= 0; i--) if (Math.abs(points[i].x - b.x) > 1e-9) { a = points[i]; break; }
+    if (!a) return null;
+    var slope = (b.invM - a.invM) / (b.x - a.x);
+    if (!(slope > 0) || !(b.invM > 0)) return null;
+    var xc = b.x - b.invM / slope;
+    return xc < b.x ? xc : null;
+  }
+  function holdCreate(n) {
+    var next = 0; while (next < HOLD_LEVELS.length && n >= HOLD_LEVELS[next]) next++;
+    return { next: next, active: false, level: null, stableT: 0, rRef: 0 };
+  }
+  // n = 中性子束の指示(定格比)、rate = 率計 [1/s]
+  function holdStep(h, n, rate, dt) {
+    while (h.next < HOLD_LEVELS.length && n >= HOLD_LEVELS[h.next]) { h.active = true; h.level = HOLD_LEVELS[h.next]; h.next++; h.stableT = 0; h.rRef = rate; }
+    while (h.next > 0 && n < HOLD_LEVELS[h.next - 1] * 0.5) h.next--;   // 下がったら、また越える時に止める
+    if (h.active) {
+      var tol = Math.max(0.1 * Math.abs(h.rRef), 0.0015);
+      if (Math.abs(rate - h.rRef) <= tol) h.stableT += dt; else { h.rRef = rate; h.stableT = 0; }
+      if (h.stableT >= HOLD_STABLE_S) h.active = false;
+    }
+    return h;
+  }
+
   var api = {
     NIS_RANGES: NIS_RANGES, NIS_USE: NIS_USE, NIS_CHANNELS: NIS_CHANNELS, NIS_COUNT_TIMES: NIS_COUNT_TIMES, NIS_LIMITS: NIS_LIMITS,
+    HOLD_LEVELS: HOLD_LEVELS, HOLD_STABLE_S: HOLD_STABLE_S, ECP_BAND_PCM: ECP_BAND_PCM, AUTO_PERMIT_N: AUTO_PERMIT_N,
+    ecpSolve: ecpSolve, ecpCross: ecpCross, invMFit: invMFit, holdCreate: holdCreate, holdStep: holdStep,
     nisCreate: nisCreate, nisStep: nisStep, nisRead: nisRead, nisFault: nisFault, nisSetCountTime: nisSetCountTime, nisInterlocks: nisInterlocks,
     fmtLogDec: fmtLogDec,
     DEFAULT_GROUPS: DEFAULT_GROUPS,

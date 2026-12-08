@@ -162,6 +162,16 @@ function viewMap(s,bs){
     V.nisOrm=(s.ormRods||0).toFixed(1); V.nisFlow=fmt((s.flowFrac||0)*100); V.nisFluxPct=ni.fmtFluxPct(nuc.fluxPct);
   }
   O.rodBlk=!!s.rodBlock;
+  // 物理起動(核計装タブ 11-71)
+  var su=s.startup;
+  if(su){
+    O.suOn=su.on;O.suOff=!su.on;O.suHold=!!(su.hold&&su.hold.active);O.suDev=!!su.dev;O.suAuto=!!su.autoOk;
+    var cmv=function(v){return v==null?'----':fmt(v,0)};
+    V.suEcpRef=cmv(su.ecpRefCm);V.suEcpNow=cmv(su.ecpNowCm);V.suPred=cmv(su.predCm);
+    V.suInvM=su.invM==null?'-.---':Math.min(su.invM,9.999).toFixed(3);
+    V.suHoldT=su.hold&&su.hold.active?fmt(Math.min(su.hold.stableT,su.hold.need),0):'--';
+  }
+  O.ilHold=(s.rodBlockWhy||[]).indexOf('HOLD')>=0;
   [0,1].forEach(function(k){var q=bs.sdc[k],n=k+1;L['sdc'+n]=rl('sdc'+n,q.run);vo('sdc'+n,q);V['sdc'+n+'f']=fmt(bs.sdcFlow[k])});
   V.coolT=fmt(s.coolantTempC); V.fuelMax=fmt(s.fuelTempC);
   O.drainAuto=bs.drain.mode==='auto';O.drainOpen=bs.drain.mode==='open';O.drainClose=bs.drain.mode==='close';V.drainPos=fmt(bs.drain.pos*100);

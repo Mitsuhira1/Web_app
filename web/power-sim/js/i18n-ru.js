@@ -105,7 +105,11 @@
     "ROD BLOCK": "ЗАПР. ИЗВЛ.", "COUNT TIME": "ВРЕМЯ СЧЁТА", "OVER": "ЗАШК.", "PERIOD SHORT": "ПЕР. МАЛ", "FLOW LOW": "РАСХ. НИЗК.", "SUR HIGH": "СКОР. ВЫС.",
     "FLUX HIGH": "ПОТОК ВЫС.", "DET FAULT": "ДЕТ. НЕИСП.", "DET FAIL": "ДЕТ. ОТКАЗ", "DET DEV": "ДЕТ. ОТКЛ.", "RANGE IN USE": "ДИАП. В РАБОТЕ",
     "MAIN CIRC FLOW": "РАСХОД КМПЦ", "SR-A SUR": "SR-A СК. ПУСКА", "SR-B SUR": "SR-B СК. ПУСКА",
-    "ROD_BLOCK": "ЗАПРЕТ_ИЗВЛ", "SUR_HIGH": "СК_ПУСКА_ВЫС", "PERIOD_SHORT": "ПЕРИОД_МАЛ", "FLUX_HIGH": "ПОТОК_ВЫС", "DET_FAIL": "ДЕТ_ОТКАЗ", "DET_DEV": "ДЕТ_ОТКЛ"
+    "ROD_BLOCK": "ЗАПРЕТ_ИЗВЛ", "SUR_HIGH": "СК_ПУСКА_ВЫС", "PERIOD_SHORT": "ПЕРИОД_МАЛ", "FLUX_HIGH": "ПОТОК_ВЫС", "DET_FAIL": "ДЕТ_ОТКАЗ", "DET_DEV": "ДЕТ_ОТКЛ",
+    // 物理起動・1/M(第3段階)。ECP は略号のまま
+    "PHYS STARTUP": "ФИЗ. ПУСК", "REF": "БАЗА", "MONITOR": "КОНТРОЛЬ", "HOLD PT": "ПАУЗА", "ECP DEV": "ОТКЛ. ECP",
+    "AUTO PERMIT": "АР РАЗР.", "ECP REF": "ECP БАЗА", "ECP NOW": "ECP ТЕКУЩ.", "1/M PREDICTED CRIT": "1/M ПРОГНОЗ КРИТ.", "HOLD STABLE": "ВЫДЕРЖ. СТАБ.",
+    "ECP_DEV": "ECP_ОТКЛ"
   });
   var KEYS = Object.keys(PH).sort(function (a, b) { return b.length - a.length; });
   var cache = Object.create(null);

@@ -17,8 +17,14 @@ act('fw-start-1'); act('fw-out-open-1');
 pumps[0]=1; run(2); act('mcp-out-open-1'); pumps[4]=1; run(2); act('mcp-out-open-5');
 act('lube-start'); act('hyd-start'); act('tdrain-open'); act('tgear-on'); act('gland-start'); act('vb-close'); act('vp-start');
 run(600,'補機 起動');
+// 4% までは手で引く(制御棒の自動は中性子束 4% から。2026-12-08 第3段階)。反応度計と中間レンジの周期を見て、保持点・引抜阻止の間は待つ
+for(let k=0;k<7200&&sim.getState().nuclear.fluxPct<4;k++){const s=sim.getState(),T=s.nuclear.nis.ranges.IR.periodS,rho=s.reactivity.totalPcm;
+  if(k%10===0&&!s.rodBlock){if(rho<-150)sim.stepRods(-1,'ALL','fast');else if(!(T>0)||T>120)sim.stepRods(-1,'C','slow');else if(T<50)sim.stepRods(1,'C','slow');}
+  run(1);}
+run(1,'4% 手動');
+if(!sim.autoPermit())console.log('  ! 4% でも自動を入れられない');
 rodAuto=true; bop.rx.pset=5; bop.rx.tcorr=false;
-run(1800,'臨界へ'); run(1800,'5%');
+run(1800,'5%');
 bop.rx.pset=12; run(3600,'12% 昇圧'); run(3600,'12% 昇圧2');
 sim.resetTurbine(); act('sc-auto'); act('hold-3000'); act('rate-2');
 run(300,'昇速'); run(600,'昇速2'); run(600,'昇速3');

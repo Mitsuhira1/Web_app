@@ -2,6 +2,7 @@
 // 使い方: node tools/test_rbmk_startup.js
 // 1) 冷態停止から、盤の計器(中性子束・反応度計)だけを見て手動で棒を引き、中性子束 4% に届く。行き過ぎは 5% 以下
 // 3) 出力 1e-6 でも周期・SUR・計数率が有限の値で出る
+// 4) 臨界予測棒位置(ECP)と 1/M(Xe でずれる・予測から外れると警報)/ 保持点・自動は 4% から
 // 2) わざと速く引くと、熱出力が上がる前に警報と引抜阻止 / 5) 検出器 1 チャンネルの故障で警報、残りで継続 / レンジの重なり・超過・計数の統計
 const E = require('../js/engine.js');
 let bad = 0;
@@ -149,6 +150,64 @@ function ok(c, m) { console.log((c ? 'ok ' : 'NG ') + m); if (!c) bad++; }
   ok(a1.rel > 0.15 && a100.rel < 0.06, '計数の統計: 計数時間 1 秒のばらつき ' + (a1.rel * 100).toFixed(1) + ' %(平均 ' + a1.m.toFixed(1) + ' cps)、100 秒 ' + (a100.rel * 100).toFixed(1) + ' %');
   const b1 = spread(1, 200);
   ok(JSON.stringify(a1.v) === JSON.stringify(b1.v), '乱数はシード付き(同じ操作なら同じばらつき)');
+}
+
+// ---- 4. 臨界予測棒位置(ECP)と 1/M: Xe があると ECP がずれ、1/M の外挿もそこを指す。予測から外れると ECP_DEV ----
+{
+  const CM = 700;
+  // 1/M で臨界に近づく(運転員の手順): 基準をとり、外挿した臨界位置までの残りの半分ずつ引き、落ち着いてから記録
+  function approach(sim, label) {
+    const st0 = sim.getState();
+    let prevPred = null, steps = 0;
+    for (let k = 0; k < 14; k++) {
+      const s = sim.getState().startup;
+      if (s.invM != null && s.invM < 0.12) break;
+      const x = sim.getState().rodInsertion * CM;
+      const dx = s.predCm == null ? 50 : Math.max(5, 0.5 * (x - s.predCm));
+      sim.commandRods((x - dx) / CM, 'ALL');
+      for (let w = 0; w < 900; w++) { sim.step(1, 1); const q = sim.getState(); if (!q.rodBlock && Math.abs(q.rodTarget - q.rodInsertion) < 1e-6 && w > 30) break; if (q.rodBlock && Math.abs(q.rodTarget - q.rodInsertion) > 1e-6) sim.holdRods(); }
+      for (let w = 0; w < 300; w++) sim.step(1, 1);   // 計数が落ち着くまで(計数時間 100 秒の 3 回)
+      if (!sim.startupRecord()) break;
+      steps++;
+    }
+    return { st: sim.getState().startup, steps };
+  }
+  function prep(xe) {
+    const sim = E.createSimulator('rbmk1000', 'cold_shutdown');
+    sim.xenon = xe; sim.setPumpsRunning(4); sim.setCountTime(100);
+    for (let i = 0; i < 400; i++) sim.step(1, 1);
+    return sim;
+  }
+  const a = prep(0); a.startupRef(); const ra = approach(a, 'Xe 0');
+  const b = prep(1.0); b.startupRef(); const rb = approach(b, 'Xe 1');
+  ok(rb.st.ecpRefCm < ra.st.ecpRefCm - 50, 'Xe があると ECP がずれる(Xe 0: ' + ra.st.ecpRefCm.toFixed(0) + ' cm、Xe 1.0: ' + rb.st.ecpRefCm.toFixed(0) + ' cm。挿入の長さ)');
+  ok(ra.st.predCm != null && Math.abs(ra.st.predCm - ra.st.ecpRefCm) < 25, '1/M の外挿が ECP を指す(Xe 0: 外挿 ' + (ra.st.predCm || 0).toFixed(0) + ' cm、ECP ' + ra.st.ecpRefCm.toFixed(0) + ' cm、1/M ' + (ra.st.invM || 0).toFixed(3) + '、' + ra.steps + ' 回記録)');
+  ok(rb.st.predCm != null && Math.abs(rb.st.predCm - rb.st.ecpRefCm) < 25, '1/M の外挿が ずれた ECP を指す(Xe 1.0: 外挿 ' + (rb.st.predCm || 0).toFixed(0) + ' cm、ECP ' + rb.st.ecpRefCm.toFixed(0) + ' cm、1/M ' + (rb.st.invM || 0).toFixed(3) + '、' + rb.steps + ' 回記録)');
+  ok(!ra.st.dev && !rb.st.dev && !a.getState().alarms.some(x => x.id === 'ECP_DEV'), '予測どおりなら ECP 偏差は出ない');
+  // 基準をとってから 6 時間止めたまま: Xe が減って(半減期 9.1 時間)臨界が早くなる → 1/M の外挿が帯の外 → ECP_DEV
+  const c = prep(1.0); c.startupRef(); const ref = c.getState().startup;
+  for (let i = 0; i < 6 * 360; i++) c.step(10, 1);
+  const rc = approach(c, 'Xe 減衰');
+  const al = c.getState().alarms.some(x => x.id === 'ECP_DEV');
+  ok(rc.st.dev && al && rc.st.predCm > ref.bandCm[0], '基準の後に Xe が減ると ECP 偏差(基準の ECP ' + ref.ecpRefCm.toFixed(0) + ' cm、帯 ' + ref.bandCm[0].toFixed(0) + '〜' + ref.bandCm[1].toFixed(0) + ' cm、1/M の外挿 ' + (rc.st.predCm || 0).toFixed(0) + ' cm、今の ECP ' + rc.st.ecpNowCm.toFixed(0) + ' cm、Xe ' + c.xenon.toFixed(2) + ')');
+}
+
+// ---- 保持点と自動の許可 ----
+{
+  const sim = E.createSimulator('rbmk1000', 'cold_shutdown'); sim.setPumpsRunning(4); for (let i = 0; i < 400; i++) sim.step(1, 1);
+  sim.commandRods(0.70, 'ALL');
+  let holdAt = null, holdLv = null, released = null;
+  for (let t = 0; t < 1500 && released == null; t++) {
+    sim.step(1, 1); const s = sim.getState();
+    if (holdAt == null && s.rodBlockWhy.indexOf('HOLD') >= 0) { holdAt = t; holdLv = s.startup.hold.level; }
+    if (holdAt != null && !s.startup.hold.active) released = t;
+    if (s.rodBlock) sim.holdRods();
+  }
+  ok(holdAt != null, '桁を越えると保持点で引抜阻止(' + (holdLv != null ? holdLv.toExponential(0) : '—') + ' で ' + holdAt + ' 秒)');
+  ok(released != null && released - holdAt >= 30, '周期が 30 秒落ち着くと保持が解ける(' + (released - holdAt) + ' 秒後)');
+  ok(!sim.autoPermit(), '中性子束 4% より下では制御棒の自動を入れられない');
+  const r = E.createSimulator('rbmk1000', 'rated'); r.step(5, 1);
+  ok(r.autoPermit() && !r.getState().startup.on, '定格では自動を入れられる・物理起動は切');
 }
 
 console.log(bad ? bad + ' 件 NG' : 'すべて ok');

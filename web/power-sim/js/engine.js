@@ -42,6 +42,7 @@
   var ROD_GROUPS = ['C', 'A', 'B'];
   var ROD_WEIGHTS = { C: 0.20, A: 0.40, B: 0.40 };
   var ROD_STROKE_CM = 700;
+  var COLD_SOURCE = 2e-6;   // 冷態停止からの起動用の中性子源 [定格比/s]
   var ROD_BLOCK_ORM_MIN = 15;      // ORM がこれより少ないと引抜阻止 [等価本数]
   var ROD_BLOCK_FLOW_MIN = 0.30;   // 主循環流量がこれより少ないと引抜阻止 (定格比。ポンプ 2 台分に満たない)
   var ROD_SPEEDS = {
@@ -191,6 +192,8 @@
     this.nis = NukeInst && NukeInst.nisCreate ? NukeInst.nisCreate(n0, 20261208) : null;
     this.rodBlock = false; this.rodBlockWhy = [];
     this.maxPowerFrac = n0;
+    // 物理起動(第3段階): 臨界予測棒位置 ECP・1/M・保持点。冷態停止から始める時は入
+    this.su = newStartup(isCold, n0);
 
     // 故障注入 (トラブル対応システム, core/DESIGN-trouble.md §1。コア版 engine.js と同一セマンティクス)
     this.faultList = [];
@@ -222,8 +225,97 @@
     // 冷態停止では未臨界余裕 (-3200 pcm) を持たせ、棒引抜で臨界→定格 (棒60%) へ到達できるようにする
     this.reactivityOffsetPcm = 0;
     this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm - (isCold ? 3200 : 0);
+    // 冷態停止は長く止まっている状態: 中性子は中性子源と未臨界の釣り合い n = S·Λ/(−ρ) に置く(先行核も釣り合い)。
+    // 2026-12-08 ユーザーが決めた(読み込み直後に出力が下がり続け、周期・起動率が負を示していたため)
+    if (isCold) {
+      var rho0 = this._reactivityBreakdown().totalPcm * 1e-5;
+      if (rho0 < 0) {
+        var nEq = Math.max(COLD_SOURCE * def.generationTime / -rho0, 1e-9);
+        this.n = nEq; this.thermalFrac = nEq; this.decayHeatFrac = 0.07 * nEq; this.maxPowerFrac = nEq;
+        this.C = BETA_GROUPS.map(function (g) { return g.beta / (def.generationTime * g.lambda) * nEq; });
+        if (NukeInst && NukeInst.nisCreate) this.nis = NukeInst.nisCreate(nEq, 20261208);
+        this.su = newStartup(true, nEq);
+      }
+    }
   }
 
+  function newStartup(on, n) {
+    return { on: !!on, c0: null, ref: null, points: [], pred: null, crit: false, critT: 0, critX: null, dev: false,
+             hold: NukeInst && NukeInst.holdCreate ? NukeInst.holdCreate(n) : null };
+  }
+  // 全棒を同じ挿入 x にした時の総反応度 [pcm](今の Xe・温度・ボイドなどのまま)
+  Simulator.prototype._rhoUniform = function (x) {
+    var rb = this._reactivityBreakdown();
+    return rb.totalPcm - rb.rodPcm - rb.graphiteTipPcm + this._rodNetPcm(x);
+  };
+  Simulator.prototype._rodsMoving = function () {
+    var self = this;
+    return ROD_GROUPS.some(function (k) { return Math.abs(self.rodTargets[k] - self.rodGroups[k]) > 1e-6; });
+  };
+  // 物理起動の入/切
+  Simulator.prototype.setStartupMode = function (on) {
+    if (!this.su) this.su = newStartup(false, this.n);
+    on = !!on; if (on === this.su.on) return;
+    var c = newStartup(on, this.nis && NukeInst ? NukeInst.nisRead(this.nis).nRef : this.n);
+    this.su = c;
+    this._event('STARTUP_MODE', '物理起動 ' + (on ? '入' : '切'));
+  };
+  // 1/M の基準: 今の起動レンジの計数率を C0 にし、その時の ECP(臨界予測棒位置)を控える
+  Simulator.prototype.startupRef = function () {
+    var su = this.su; if (!su || !su.on || !this.nis || !NukeInst) return false;
+    var nr = NukeInst.nisRead(this.nis), c0 = nr.ranges.SR.cps;
+    if (!(c0 > 0) || nr.ranges.SR.ovr || !nr.ranges.SR.nTrusted) return false;
+    var e = NukeInst.ecpSolve(this._rhoUniform.bind(this));
+    su.c0 = c0; su.ref = { x: e.x, xEarly: e.xEarly, xLate: e.xLate, t: this.t };
+    su.points = [{ x: this.rodX, cps: c0, invM: 1 }]; su.pred = null; su.crit = false; su.critT = 0; su.critX = null; su.dev = false;
+    this._event('STARTUP_REF', '1/M 基準 C0=' + c0.toFixed(1) + ' cps');
+    return true;
+  };
+  // 1/M の記録: 今の棒位置と計数率
+  Simulator.prototype.startupRecord = function () {
+    var su = this.su; if (!su || !su.on || !su.c0 || !this.nis || !NukeInst) return false;
+    var nr = NukeInst.nisRead(this.nis), c = nr.ranges.SR.cps;
+    if (!(c > 0) || nr.ranges.SR.ovr || !nr.ranges.SR.nTrusted) return false;
+    su.points.push({ x: this.rodX, cps: c, invM: su.c0 / c });
+    if (su.points.length > 40) su.points.shift();
+    su.pred = NukeInst.invMFit(su.points);
+    this._startupCheck(nr, 0);   // 記録した時に すぐ外挿を帯と比べる(次の刻みを待たない)
+    return true;
+  };
+  // 制御棒の自動を入れてよいか(中性子束の指示 4% から)
+  Simulator.prototype.autoPermit = function () {
+    return !NukeInst || !this.nis || (this._fluxInd != null ? this._fluxInd : this.n) >= NukeInst.AUTO_PERMIT_N;
+  };
+  // ECP からのずれ: 早すぎる臨界・帯を越えて引いても未臨界・1/M の外挿が帯の外
+  Simulator.prototype._startupCheck = function (nr, dt) {
+    var su = this.su;
+    if (!su.ref) { su.dev = false; return; }
+    var x = this.rodX, r = nr.ranges.IR.rate;
+    if (!su.crit) {
+      if (!this._rodsMoving() && r > 1 / 600) { su.critT += dt; if (su.critT >= 60) { su.crit = true; su.critX = x; } } else su.critT = 0;
+    }
+    var R = su.ref, eps = 1e-6;
+    var early = su.crit && R.xEarly != null && su.critX > R.xEarly + eps;
+    var late = !su.crit && R.xLate != null && x < R.xLate - eps;
+    var predBad = su.pred != null && ((R.xEarly != null && su.pred > R.xEarly + eps) || (R.xLate != null && su.pred < R.xLate - eps));
+    su.dev = early || late || predBad;
+  };
+
+  // 画面に出す物理起動の状態(棒位置は挿入 cm)
+  Simulator.prototype._startupState = function () {
+    var su = this.su; if (!su) return null;
+    var cm = function (x) { return x == null ? null : x * ROD_STROKE_CM; };
+    var ecp = NukeInst && NukeInst.ecpSolve ? NukeInst.ecpCross(this._rhoUniform.bind(this), 0) : null;
+    var live = null;
+    if (su.c0 && this.nis && NukeInst) { var r = NukeInst.nisRead(this.nis).ranges.SR; if (r.cps > 0 && !r.ovr) live = su.c0 / r.cps; }
+    var h = su.hold || {};
+    return { on: su.on, c0: su.c0, ecpRefCm: su.ref ? cm(su.ref.x) : null, ecpNowCm: cm(ecp),
+             bandCm: su.ref ? [cm(su.ref.xEarly), cm(su.ref.xLate)] : null,
+             points: su.points.map(function (p) { return { xCm: p.x * ROD_STROKE_CM, cps: p.cps, invM: p.invM }; }),
+             invM: live, rodCm: cm(this.rodX), predCm: cm(su.pred), crit: su.crit, critCm: cm(su.critX), dev: !!su.dev,
+             hold: { active: !!h.active, level: h.level, stableT: h.stableT || 0, need: NukeInst ? NukeInst.HOLD_STABLE_S : 30 },
+             autoOk: this.autoPermit() };
+  };
   Simulator.prototype._coolantTarget = function () {
     return 222 + 45 * this.thermalFrac - 18 * (this.flowFrac - 1) + 8 * this.voidFrac; // 定格で 270℃ になるよう校正
   };
@@ -556,7 +648,7 @@
     // 反応度と炉動特性 (6群一点炉)
     var rb = this._reactivityBreakdown();
     var rho = rb.totalPcm * 1e-5; // Δk/k
-    var srcRbmk = this.ic.cold ? 2e-6 : 0; // 冷態停止からの起動用中性子源
+    var srcRbmk = this.ic.cold ? COLD_SOURCE : 0; // 冷態停止からの起動用中性子源
     if (!this.exploded) {
       var dn = ((rho - d.beta) / d.generationTime) * this.n + srcRbmk;
       for (var i = 0; i < 6; i++) dn += BETA_GROUPS[i].lambda * this.C[i];
@@ -668,6 +760,15 @@
       this._alarm('FLUX_HIGH', il.alarms.FLUX_HIGH, '中性子束高');
       this._alarm('DET_FAIL', il.alarms.DET_FAIL, '核計装 検出器故障');
       this._alarm('DET_DEV', il.alarms.DET_DEV, '核計装 チャンネル偏差大');
+      // 物理起動: 保持点(各桁と 4%。周期が落ち着くまで引抜を止める)と ECP からのずれ
+      var su = this.su;
+      if (su && su.on && su.hold) {
+        NukeInst.holdStep(su.hold, nr.nRef, nr.ranges.IR.rate, dt);
+        if (su.hold.active) { il.block = true; il.why.push('HOLD'); }
+        this._startupCheck(nr, dt);
+      }
+      this._alarm('ECP_DEV', !!(su && su.on && su.dev), '臨界予測棒位置からのずれ大');
+      this._fluxInd = nr.fluxN;
       var wasBlock = this.rodBlock;
       this.rodBlock = il.block && !this.azActive; this.rodBlockWhy = il.why;
       this._alarm('ROD_BLOCK', this.rodBlock, '制御棒引抜阻止: ' + il.why.join(' '));
@@ -740,6 +841,7 @@
       rodSpeed: this.rodSpeed || 'med',
       rodTarget: this.rodTarget,
       rodBlock: !!this.rodBlock, rodBlockWhy: (this.rodBlockWhy || []).slice(),
+      startup: this._startupState(),
       rodWorth: this.rodWorthInfo(),
       azActive: this.azActive,
       pumpsRunning: Math.round(this.pumpsCommanded), flowFrac: this._indicated('flow', this.flowFrac),
@@ -780,6 +882,7 @@
     if (!sim.rodGroup) sim.rodGroup = 'ALL';
     if (!sim.rodSpeed || !ROD_SPEEDS[sim.rodSpeed]) sim.rodSpeed = 'med';
     if (!s.nis && NukeInst && NukeInst.nisCreate) sim.nis = NukeInst.nisCreate(sim.n, 20261208);   // 第2段階より前の保存
+    if (!s.su) sim.su = newStartup(false, sim.n);   // 第3段階より前の保存
     return sim;
   }
 

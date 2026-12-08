@@ -345,3 +345,7 @@ html[lang="en"] :is(#main-c,#view-fuel,#view-nis,#view-feed,#view-turb,#view-pip
 #view-nis .tbox canvas{display:block;width:100%;height:100%}
 /* 核計装の灯は字が長い(中性子束 高・PERIOD SHORT など)ので、左右の余白を 1px にして灯のレンズ(36px)いっぱいに使う。言語で変えない */
 #view-nis .pps-cells .ind.sq:is(#_,*){padding:0 1px !important}
+/* 物理起動(第3段階): 3 列目は 引抜阻止(中身の高さ)・1/M の図・記録計 */
+#view-nis .col:last-child>.panel:first-child{flex:none}
+#view-nis .col>.panel.ninv{flex:1 1 0}
+#view-nis .col>.panel.nrec{flex:1.15 1 0}

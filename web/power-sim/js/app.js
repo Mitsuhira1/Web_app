@@ -168,6 +168,33 @@ function drawCore(cv,s){
  * 実物の多ペン記録計にならう: 記録紙は 10 目(太い線は 50%)、左の端にペンごとの目盛(ペンの色で 0・25・50・75・100% の所の値、上に単位)、
  * 紙は一定の速さで送る(右の端が今。20 分ぶん。時間の目盛は 1 分おき、5 分おきに数字)。右の端の三角がペンの今の位置。
  * series: {get(p)→値, lo, hi(目盛の範囲), unit, color, dec(目盛の数字の小数の桁)}。古い書き方 {max} は lo=0, hi=max。 */
+/* 1/M の図(核計装タブ 11-72): 横 = 全棒の挿入 [cm](左が挿入側)、縦 = 1/M。点 = 記録、破線 = 最後の 2 点の外挿、
+ * 縦の線 = 基準の時の ECP(臨界予測棒位置)と ±500 pcm の帯、細い縦線 = 今の棒位置。紙と目盛は記録計と同じ作り */
+function drawInvM(cv,su){
+  if(!cv)return;var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  ctx.setTransform(k,0,0,k,0,0);var w=W/k,h=H/k;ctx.clearRect(0,0,w,h);
+  var L=34,R=14,T=8,B=18,pw=w-L-R,ph=h-T-B,X0=700,X1=300;
+  var xs=function(cm){return L+(X0-cm)/(X0-X1)*pw},ys=function(m){return T+(1-m/1.2)*ph};
+  ctx.fillStyle='#f3efdf';ctx.fillRect(L,T,pw,ph);
+  ctx.font='10px "SF Mono",Consolas,Menlo,monospace';ctx.textBaseline='middle';
+  for(var c=700;c>=300;c-=50){var x=xs(c);ctx.strokeStyle=c%100===0?'#b9b29a':'#dcd5bd';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();
+    if(c%100===0){ctx.fillStyle='#141614';ctx.textAlign='center';ctx.fillText(String(c),x,T+ph+10)}}
+  for(var m=0;m<=1.2001;m+=0.2){var y=ys(m);ctx.strokeStyle=Math.abs(m-1)<1e-6||m<1e-6?'#b9b29a':'#dcd5bd';ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();
+    ctx.fillStyle='#141614';ctx.textAlign='right';ctx.fillText(m.toFixed(1),L-4,y)}
+  ctx.textAlign='left';ctx.fillText('cm',3,T+ph+10);
+  ctx.strokeStyle='#4a4c46';ctx.strokeRect(L+.5,T+.5,pw-1,ph-1);
+  if(!su)return;
+  ctx.save();ctx.beginPath();ctx.rect(L,T,pw,ph);ctx.clip();
+  if(su.bandCm&&su.bandCm[0]!=null&&su.bandCm[1]!=null){ctx.fillStyle='rgba(39,64,126,.12)';var a=xs(su.bandCm[0]),b=xs(su.bandCm[1]);ctx.fillRect(Math.min(a,b),T,Math.abs(b-a),ph)}
+  if(su.ecpRefCm!=null){ctx.strokeStyle='#27407e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xs(su.ecpRefCm),T);ctx.lineTo(xs(su.ecpRefCm),T+ph);ctx.stroke()}
+  if(su.rodCm!=null){ctx.strokeStyle='#4a4c46';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xs(su.rodCm)+.5,T);ctx.lineTo(xs(su.rodCm)+.5,T+ph);ctx.stroke()}
+  var pts=su.points||[];
+  if(pts.length&&su.predCm!=null){var p=pts[pts.length-1];ctx.strokeStyle='#6b6b18';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(xs(p.xCm),ys(p.invM));ctx.lineTo(xs(su.predCm),ys(0));ctx.stroke();ctx.setLineDash([])}
+  if(pts.length>1){ctx.strokeStyle='#6b6b18';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(function(p,i){var x=xs(p.xCm),y=ys(Math.min(p.invM,1.2));i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()}
+  ctx.fillStyle='#6b6b18';pts.forEach(function(p){ctx.beginPath();ctx.arc(xs(p.xCm),ys(Math.min(p.invM,1.2)),3,0,Math.PI*2);ctx.fill()});
+  ctx.restore();
+}
 var TREND_SPAN=1200;
 function trendLabel(v,dec){var a=Math.abs(v),t=a>=1000?Math.round(a).toLocaleString('en-US'):a.toFixed(dec||0);return (v<0?'−':'')+t}
 function drawTrend(cv,series){
@@ -327,6 +354,7 @@ function render(){
   // 核計装タブの記録計: 中間レンジ LOG N(10⁻⁸〜1 → −8〜0 dec)・起動レンジ 計数率(1〜10⁵ cps → 0〜5 dec)・出力レンジ(0〜125 %)
   if(view==='nis'&&style==='c')drawTrend($('#trendNisC'),[{get:function(p){return p.nisIr==null?-8:p.nisIr},lo:-8,hi:0,unit:'dec',color:'#b8321f'},{get:function(p){return p.nisSr==null?0:p.nisSr},lo:0,hi:5,unit:'log cps',color:'#27407e'},
     {get:function(p){return p.nisPr||0},lo:0,hi:120,unit:'%',color:'#3a7d3a'}]);
+  if(view==='nis'&&style==='c')drawInvM($('#invMC'),s.startup);
   var now=performance.now(); if(now-lastCoreDraw>600){lastCoreDraw=now;var c1=$('#coreMapC');if(c1&&view==='main'&&style==='c')drawCore(c1,s)}
 }
 
@@ -358,7 +386,7 @@ function doAct(act,el){
     case 'rod-hold': if(sim.holdRods)sim.holdRods(); else sim.commandRods(s.rodInsertion); rodAuto=false; break;
     case 'rod-run-out': sim.commandRods(0,rodGroup); rodAuto=false; break;   // 押し続けている間(離すと rod-hold)
     case 'rod-run-in': sim.commandRods(1,rodGroup); rodAuto=false; break;
-    case 'rod-auto': rodAuto=!rodAuto; break;
+    case 'rod-auto': if(rodAuto||!sim.autoPermit||sim.autoPermit())rodAuto=!rodAuto; break;   // 自動は中性子束 4% から(第3段階。足りない時は押しても何も起きない)
     case 'rod-man': rodAuto=false; break;
     case 'rod-grp-all': rodGroup='ALL'; if(sim.setRodGroup)sim.setRodGroup(rodGroup); break;
     case 'rod-grp-c': rodGroup='C'; if(sim.setRodGroup)sim.setRodGroup(rodGroup); break;
@@ -367,6 +395,10 @@ function doAct(act,el){
     case 'rod-spd-slow': rodSpeed='slow'; if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed); break;
     case 'rod-spd-med': rodSpeed='med'; if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed); break;
     case 'rod-spd-fast': rodSpeed='fast'; if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed); break;
+    case 'su-on': if(sim.setStartupMode)sim.setStartupMode(true); break;   // 物理起動(核計装タブ 11-71)
+    case 'su-off': if(sim.setStartupMode)sim.setStartupMode(false); break;
+    case 'su-ref': if(sim.startupRef)sim.startupRef(); break;
+    case 'su-rec': if(sim.startupRecord)sim.startupRecord(); break;
     case 'ctime-1': case 'ctime-10': case 'ctime-100': if(sim.setCountTime)sim.setCountTime(+act.split('-')[1]); break;   // 起動レンジの計数時間(核計装タブ)
     case 'feed-auto': sim.setFeedAuto(true); break;
     case 'feed-man': sim.setFeedAuto(false); break;
