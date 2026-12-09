@@ -771,7 +771,7 @@ function onlineCount() {
   return Math.max(1, Math.min(6, Object.values(MP.players || {}).filter(function (p) { return p && !p.offline; }).length || 1));
 }
 async function enterRoomCommon() {
-  MP.active = true; MP.phase = "lobby"; MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = true; MP.lastPresenceHeal = 0; MP.snapTemplate = null;
+  MP.active = true; MP.phase = "lobby"; MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = true; MP.lastPresenceHeal = 0; MP.snapTemplate = null; noteDirty = false;
   var disconnectedOnce = false;
   $("#mpEntry").classList.remove("act");
   $("#mpBtn").classList.add("mp-on"); $("#mpBtn").textContent = "MP " + MP.code;
@@ -973,7 +973,7 @@ function exitToSolo() {
   var wasGuest = MP.active && !MP.isHost && MP.phase === "playing";
   if (MP.snapTimer) { clearInterval(MP.snapTimer); MP.snapTimer = null; }
   MP.active = false; MP.phase = "lobby"; MP.players = {}; MP.cursors = {}; MP.lastSnap = null;
-  MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false; MP.snapTemplate = null;
+  MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false; MP.snapTemplate = null; noteDirty = false;
   if (wasGuest) { var h = hooks(); if (h) h.setGuestMode(false); }
   ["#mpLobby", "#mpEntry", "#mpDrawer"].forEach(function (s) { var e = $(s); if (e) e.classList.remove("act"); });
   $("#mpBanner").classList.remove("act");
@@ -1064,9 +1064,20 @@ function renderChat(v) {
   }).join("") || '<div style="color:#8fa383">―</div>';
   el.scrollTop = el.scrollHeight;
 }
+var noteTimer = null, noteDirty = false, noteLast = null;
+function flushNote() {
+  if (noteTimer) { clearTimeout(noteTimer); noteTimer = null; }
+  if (!noteDirty) return;
+  noteDirty = false;
+  if (!MP.transport || MP.role === "observer") return;
+  var ta = $("#mpNote"); if (!ta) return;
+  MP.transport.setNote({ text: String(ta.value || "").slice(0, 2000), by: safeName(MP.name, "プレイヤー"), at: Date.now() });
+}
 function renderNote(v) {
   var ta = $("#mpNote"); if (!ta) return;
-  if (v && document.activeElement !== ta) ta.value = v.text || "";
+  if (v) noteLast = v;
+  // 自分の未送信の編集がある間は、届いたメモで欄を上書きしない(編集中の内容が消えるのを防ぐ)
+  if (v && document.activeElement !== ta && !noteDirty) ta.value = v.text || "";
   var meta = $("#mpNoteMeta");
   if (meta) meta.textContent = v && v.by ? "最終更新: " + v.by + " " + wallClock(v.at) : "";
 }
@@ -1299,11 +1310,17 @@ function bindUI() {
   $("#mpChatSend").addEventListener("click", function () { var v = $("#mpChatIn").value.trim(); if (v) { sendChat(v, false); $("#mpChatIn").value = ""; } });
   $("#mpChatIn").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#mpChatSend").click(); });
   $("#mpStamps").addEventListener("click", function (e) { var b = e.target.closest("[data-stamp]"); if (b) sendChat(b.dataset.stamp, true); });
-  var noteTimer = null;
   $("#mpNote").addEventListener("input", function () {
     if (MP.role === "observer" || !MP.transport) return;
+    noteDirty = true;
     clearTimeout(noteTimer);
-    noteTimer = setTimeout(function () { MP.transport.setNote({ text: String($("#mpNote").value || "").slice(0, 2000), by: safeName(MP.name, "プレイヤー"), at: Date.now() }); }, 900);
+    noteTimer = setTimeout(flushNote, 900);
+  });
+  $("#mpNote").addEventListener("blur", function () {
+    var wasDirty = noteDirty;
+    flushNote();
+    // 未送信の編集が無ければ、欄を最新の受信内容に合わせる(他者の更新を取り込む)
+    if (!wasDirty && noteLast) { var ta = $("#mpNote"); if (ta) ta.value = noteLast.text || ""; }
   });
   $("#mpDissolve").disabled = false;
 }
