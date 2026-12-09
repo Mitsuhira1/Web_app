@@ -477,14 +477,14 @@ function render(){
  setHtml($('tbVal'),fmt(st.speedRpm,0)+'<small>rpm</small>');
  const isGovAuto=st.govAuto!==undefined?st.govAuto:sim.govAuto;
  /* buttons state */
- const dis=(id,v)=>{$(id).disabled=v;};
+ const dis=(id,v)=>{$(id).classList.toggle('nogo',!!v);};   /* 押せないボタンは無効化せず nogo(押せばボタンの音+注意ビープ)。可否は計算側のガードが担保 */
  dis('bPurge',!(st.airPath&&!st.purging&&!st.purgeDone&&!st.burning));
  $('bPurge').classList.toggle('on',!!st.purging);$('bPurge').classList.toggle('blink',!!st.purging);
  dis('bIgn',!(st.purgeDone&&!st.burning&&st.drumPressureMPa<=1.0));$('bIgn').classList.toggle('on',!!st.burning);   /* 燃えている間 点灯 */
  /* 回る機器: 起動は運転中、停止は止まっている間に光る。遷移中の点滅と電流計は見えない運転の窓(.stat)から js/pump-am.js が写す */
  const mach=(k,run,up,dn,ctl)=>{const l=PPSpin.lamp(k,run,st.t,up,dn),S=$('s'+k),a=$('b'+k),b=$('b'+k+'x');
    S.classList.toggle('on',l.lit);S.classList.toggle('blink',l.blink);a.classList.toggle('on',!!run);b.classList.toggle('on',!run);
-   if(ctl){a.disabled=!!run;b.disabled=!run;}};   /* 操作できる機器は、使えない側のボタンをグレーアウトで残す */
+   if(ctl){a.classList.toggle('nogo',!!run);b.classList.toggle('nogo',!run);}   /* 押せない側は無効化せず nogo(押せばボタンの音+注意ビープ。2026-12-09 ユーザーの音の仕様) */};   /* 操作できる機器は、使えない側のボタンをグレーアウトで残す */
  /* 送風機・給水ポンプとも A/B 個別 (1台ずつ起動・停止) */
  const FF=st.fans||{fdfA:st.fanRunning,fdfB:st.fanRunning,idfA:st.fanRunning,idfB:st.fanRunning};
  mach('FdfA',FF.fdfA,8,25,true);mach('FdfB',FF.fdfB,8,25,true);
@@ -567,7 +567,7 @@ PPSMA.add({id:"fw",name:"給水調節弁",tag:"LCV-101",grp:"T",auto:true,stroke
  get:s=>s.feedValve,set:(s,v)=>s.setFeedValve(v),isAuto:s=>s.feedAuto,setAuto:(s,on)=>{s.setFeedAuto(on);st=s.getState();render();},blocked:s=>!!s.feedTripped});
 on('bRoll',()=>{sim.commandRollTurbine();st=sim.getState();render();});
 on('bSync',()=>{sim.commandSynchronize();st=sim.getState();render();});
-on('bCmd',()=>{sim.setLoadDemandMW(nextCmdTarget(st.loadDemandMW!==undefined?st.loadDemandMW:sim.loadDemandMW));st=sim.getState();render();});
+on('bCmd',()=>{if(!sim.getState().synchronized)return;sim.setLoadDemandMW(nextCmdTarget(st.loadDemandMW!==undefined?st.loadDemandMW:sim.loadDemandMW));st=sim.getState();render();});
 on('bGovA',()=>{sim.setGovernorAuto(!st.govAuto);st=sim.getState();render();});
 document.querySelectorAll('.rtbtn').forEach(b=>b.addEventListener('click',()=>{timeScale=+b.dataset.t;document.querySelectorAll('.rtbtn').forEach(x=>x.classList.toggle('sel',x===b));syncUrl();}));
 on('tripbtn',()=>{sim.mft();st=sim.getState();render();});

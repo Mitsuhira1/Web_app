@@ -228,6 +228,7 @@
     this.inventoryKg = d.vesselLiquidMassKg;
     this.inventory0Kg = this.inventoryKg;
     this.feedAuto = true; this.feedValve = isCold ? 0 : clamp(n0 / 1.15, 0.05, 1); this.feedInt = 0;
+    this.feedPumpOn = [!isCold, !isCold, !isCold];   // 給水ポンプ FWP-A/B/C の運転指令(台別。容量は運転台数で決まる)
     this.feedFlowKgS = isCold ? 0 : this._steamRatedKgS(this.sat) * n0;
     this.turbineAuto = true; this.turbineValve = isCold ? 0 : clamp(n0, 0.05, 1); this.turbValveInt = 0;
     this.turbineTripped = isCold;
@@ -375,6 +376,15 @@
     if (!this.pumpOn[i]) return false;
     this.pumpOn[i] = false;
     this._event('RECIRC_STOP', '再循環ポンプ ' + 'AB'[i] + ' 停止'); return true;
+  };
+  /* 給水ポンプは 3 台とも運転員が台別に起動/停止する(各 50% 相当。系統図の吸込・吐出弁と直列) */
+  Simulator.prototype.startFeedPump = function (i) {
+    if (!this.feedPumpOn || this.feedPumpOn[i]) return false;
+    this.feedPumpOn[i] = true; this._event('FWP_START', '給水ポンプ FWP-' + 'ABC'[i] + ' 起動'); return true;
+  };
+  Simulator.prototype.stopFeedPump = function (i) {
+    if (!this.feedPumpOn || !this.feedPumpOn[i]) return false;
+    this.feedPumpOn[i] = false; this._event('FWP_STOP', '給水ポンプ FWP-' + 'ABC'[i] + ' 停止'); return true;
   };
   Simulator.prototype.tripRecircPumps = function () { this.pumpTripped = true; this.pumpOn = [false, false]; this._event('RECIRC_TRIP', '再循環ポンプ トリップ (コーストダウン)'); };
   Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); this.turbineAuto = false; };
@@ -615,7 +625,7 @@
     var fvS = this._fv('valve.feedStuck'); if (fvS != null) this.feedValve = fvS;
     var fCapB = this._fv('feed.capacity');
     // 給水ポンプ 3 台 (各 50%) の吸込弁・吐出弁と、給水の A・B 系の出口弁 (電動)
-    var fwE = 0; for (var fp = 1; fp <= 3; fp++) fwE += this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);
+    var fwE = 0; for (var fp = 1; fp <= 3; fp++) fwE += (this.feedPumpOn && !this.feedPumpOn[fp - 1] ? 0 : 1) * this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);   // 停止中のポンプは弁が開いていても送らない
     var fwCapV = Math.min(1, 0.5 * fwE / 1.15) * (this.pvF('fwL1') + this.pvF('fwL2')) / 2;
     this.feedFlowKgS = Math.min(this.feedValve, fCapB != null ? fCapB : 1, fwCapV) * steamRated * 1.15 + (this.rcicKgS || 0);
 
@@ -731,7 +741,7 @@
       feedFlowKgS: this.feedFlowKgS, feedFlowFrac: this.feedFlowKgS / this._steamRatedKgS(sat),
       steamFlowKgS: this.steamFlowKgS, bypassKgS: this.bypassKgS || 0,
       turbineValve: this.turbineValve, turbineAuto: this.turbineAuto, turbineTripped: this.turbineTripped, breakerClosed: this.breakerClosed, tgSpeedFrac: this.tgSpeedFrac, tgRoll: this.tgRoll,
-      feedAuto: this.feedAuto,
+      feedAuto: this.feedAuto, feedPumpOn: this.feedPumpOn ? this.feedPumpOn.slice() : [true, true, true],
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,
       decayHeatFrac: this.decayHeatFrac, maxPowerFrac: this.maxPowerFrac,
       massResidualKgS: this.massResidualKgS, energyResidualFrac: this.energyResidualFrac,

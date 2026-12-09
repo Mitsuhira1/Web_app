@@ -529,7 +529,7 @@ $("crdRows").innerHTML = [0, 1].map(i =>
   eqRow("CRD-" + (i ? "B" : "A"), "crdLamp" + i, "crdStart" + i, "crdStop" + i, "起動", "停止", "", true, true)).join("");
 $("feedRows").innerHTML = [0, 1, 2].map(i =>
   eqRow("FWP-" + ("ABC"[i]), "fwLamp" + i, "fwStart" + i, "fwStop" + i, "起動", "停止",
-    `<div class="win num off" id="fwShare${i}" data-cells="5">--- <small>t/h</small></div>`, true, true)).join("");
+    `<div class="win num off" id="fwShare${i}" data-cells="5">--- <small>t/h</small></div>`, false, false)).join("");
 $("tgRows").innerHTML =
   eqRow("TG-1", "tgLamp", "tgStart", "tgStop", "起動", "停止", `<div class="win num" id="tgRpm" data-cells="4">1500 <small>rpm</small></div>`, false, false) +   /* 回転数の窓は押ボタンの下(右に置くと遮断器と 1 行に並ばない) */
   eqRow("遮断器", "brLamp", "brIn", "brOut", "入", "切", "", false, false) +
@@ -721,8 +721,8 @@ function refresh() {
     const moving = running ? (ls < st.recircPumpCmd - 0.02) : (ls > 0.01);
     setLamp("rcLamp" + i, running || ls > 0.01, moving ? (running ? "on blink" : "on blink dn") : "on");
     setHTML("rcSpd" + i, fmt(ls * 100, 0) + " <small>%</small>");
-    $("rcStart" + i).disabled = on;
-    $("rcStop" + i).disabled = !on;
+    $("rcStart" + i).classList.toggle("nogo", on);
+    $("rcStop" + i).classList.toggle("nogo", !on);
   }
 
   /* control rods */
@@ -744,11 +744,15 @@ function refresh() {
   setLamp("brLamp", !!st.breakerClosed);
   setLamp("rcicLamp", !!st.rcicRun, sim.pvGo && sim.pvGo("rcicSt") != null ? "on blink" : "on");
   setLamp("bpvLamp", st.bypassKgS > 1);
-  for (let i = 0; i < 3; i++) {
-    setLamp("fwLamp" + i, st.feedFlowKgS > 1);
-    $("fwShare" + i).classList.toggle("off", !(st.feedFlowKgS > 1));   // 3 台で等分して送っている
-    setHTML("fwShare" + i, (st.feedFlowKgS > 1 ? fmt(st.feedFlowKgS * 3.6 / 3) : "---") + " <small>t/h</small>");
-  }
+  { const fpOn = st.feedPumpOn || [true, true, true], nFp = fpOn.filter(Boolean).length;
+    for (let i = 0; i < 3; i++) {
+      setLamp("fwLamp" + i, fpOn[i]);
+      const sh = fpOn[i] && st.feedFlowKgS > 1 && nFp > 0;
+      $("fwShare" + i).classList.toggle("off", !sh);   // 運転中の台で等分して送っている
+      setHTML("fwShare" + i, (sh ? fmt(st.feedFlowKgS * 3.6 / nFp) : "---") + " <small>t/h</small>");
+      $("fwStart" + i).classList.toggle("nogo", fpOn[i]);   /* 押せない側は無効化せず nogo(押せばボタンの音+注意ビープ) */
+      $("fwStop" + i).classList.toggle("nogo", !fpOn[i]);
+    } }
   setLamp("crdLamp0", true); setLamp("crdLamp1", false);
   $("tgStart").disabled = !((st.turbineTripped || !(st.tgRoll || st.breakerClosed)) && !st.scramActive);
   $("tgStop").disabled = st.turbineTripped;
@@ -786,6 +790,10 @@ for (let i = 0; i < 2; i++) {
     sim.stopRecircPump(i);
     refresh();
   };
+}
+for (let i = 0; i < 3; i++) {
+  $("fwStart" + i).onclick = () => { sim.startFeedPump(i); refresh(); };
+  $("fwStop" + i).onclick = () => { sim.stopFeedPump(i); refresh(); };
 }
 // 制御棒: 1 回押すと 1 ノッチ(48 ノッチの 1 つ = 約 2%。2026-12-08 ユーザーの指示。前は 5% で定格からはすぐスクラムした)、押し続けると離すまで続けて動く
 [["rodOutBtn", -1], ["rodInBtn", 1]].forEach(([id, dir]) => {

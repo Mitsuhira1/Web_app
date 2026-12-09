@@ -13,9 +13,11 @@ var live=[], raf=0, lastT=0;
 function pctOf(s){var m=/(-?[\d.]+)%/.exec(s||"");return m?parseFloat(m[1]):null}
 function read(el){
   var st=el._pn, p=pctOf(el.style.left); if(p==null)return;
-  if(st.t===p)return;
+  var vis=el.getClientRects().length>0;   /* 系統図など隠れたタブの中では描画されない */
+  if(st.t===p){st.hid=!vis;return}
   st.t=p;
-  if(st.x==null||document.hidden){st.x=p;st.v=0;show(el);return}
+  if(st.x==null||document.hidden||!vis||st.hid){st.x=p;st.v=0;st.hid=!vis;show(el);return}   /* 見えていない間と、見えるようになって最初の変化は、追いかけず現在値に合わせる。開いた瞬間に初期位置から動かないように(2026-12-09 ユーザー指摘) */
+  st.hid=false;
   if(live.indexOf(el)<0)live.push(el);
   if(!raf)raf=requestAnimationFrame(tick);
 }

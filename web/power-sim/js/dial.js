@@ -134,9 +134,11 @@ function set(svg,v){
   if(typeof svg==="string")svg=document.getElementById(svg);
   var d=svg&&svg._ppd; if(!d)return;
   var fr=(v-d.min)/(d.max-d.min); fr=isFinite(fr)?Math.max(0,Math.min(1,fr)):0;
-  var tg=A0+SPAN*fr; if(tg===d.target&&d.cur!=null)return;
+  var tg=A0+SPAN*fr, vis=svg.getClientRects().length>0;
+  if(tg===d.target&&d.cur!=null){d.hid=!vis;return}
   d.target=tg;
-  if(d.cur==null||document.hidden){d.cur=tg;d.vel=0;d.last=Math.round(tg*10)/10;d.ndl.setAttribute("transform","rotate("+d.last+" 50 50)");return}   // 最初と、見えない間は追いかけない
+  if(d.cur==null||document.hidden||!vis||d.hid){d.cur=tg;d.vel=0;d.hid=!vis;   /* 見えていない間と、見えるようになって最初の変化は、追いかけず現在値に合わせる(系統図を開いた瞬間に初期位置から動かないように) */d.last=Math.round(tg*10)/10;d.ndl.setAttribute("transform","rotate("+d.last+" 50 50)");return}
+  d.hid=false;   // 最初と、見えない間は追いかけない
   if(live.indexOf(d)<0)live.push(d);
   if(!raf)raf=requestAnimationFrame(tick);
 }
