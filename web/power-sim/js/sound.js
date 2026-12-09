@@ -508,7 +508,10 @@
       var a = gprev.run[k], b = cur.run[k]; if (a === undefined || a === b) return;
       if (typeof b === 'number') { if (b > a) started++; else stopped++; } else if (b) started++; else stopped++;
     });
-    pumpSounds(started, stopped);
+    // 汽力のボイラ点火は専用の点火音を鳴らし、その tick で増えた started(ミル・バーナ)はポンプ始動音にしない
+    var ignited = PLANT === 'steam' && cur.burning && !gprev.burning;
+    if (ignited) one('boiler_ignite', 0.5);
+    if (!ignited) pumpSounds(started, stopped);
     if (cur.mdbfp && !gprev.mdbfp) one('machine_start', 0.4);
     if (cur.rod != null && gprev.rod != null) rods(cur.rod, dt, gprev.rod);
     // 新しく点滅した窓があれば、ブザーを止めていても鳴らし直す
@@ -529,7 +532,7 @@
     loop('generator_loop', 0.2 * rf);
     loop('transformer_loop', cur.brk ? 0.08 + 0.1 * Math.min(1, cur.mw / mwN) : 0);
     if (PLANT === 'gtcc') loop('fan_low_loop', 0.22 * rf, { rate: 0.6 + 0.8 * rf, tau: 1.0 });            // ガスタービンの吸気・圧縮機
-    if (PLANT === 'steam') loop('machine_cycle_loop', cur.burning ? 0.1 : 0);                            // ボイラの燃焼・微粉炭機
+    if (PLANT === 'steam') loop('boiler_burn', cur.burning ? 0.13 : 0, { tau: 1.5 });              // ボイラの燃焼音
     if (PLANT === 'hydro') loop('water_room_loop', 0.08 + 0.16 * Math.min(1, cur.mw / mwN));             // 水車・水路の水
     gprev = cur;
   }
