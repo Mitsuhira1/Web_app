@@ -7,7 +7,7 @@
  *   開度計: 赤い針 = 実際の弁の開度(弁の位置の発信器)、右の緑の指針 = 指令(調節計の出力)。目盛の上の端が「開」、下の端が「閉」。
  *   自動・手動: 照光押ボタン。選んでいる方が点く。
  *   閉・開: 手動の時、押している間だけ指令が動く(ランプ速度 ramp 秒で全域)。離すと止まる。自動の時に押すと手動に替わって動く(1号機と同じ)。
- *   下げ・上げ: 1 回押すと 1 目(号機の計算の刻み)だけ設定値が動く(前の −/＋ と同じ)。
+ *   下げ・上げ: 1 回押すと 1 目(号機の計算の刻み)だけ設定値が動く(前の −/＋ と同じ)。押し続けると 0.45 秒後から 0.1 秒ごとに続けて動く(離すと即止まる)。
  * 計器の縦の長さは、置いた所の高さに合わせて伸びる(並べた調節計の箱は同じ高さになる。2026-12-08 ユーザーの指示「下にスペースが空きすぎ」)。
  * 物理: 弁は動く速さの限り(stroke 秒で全開⇔全閉)で指令を追う。tripClose(秒)を付けた弁は、blocked(トリップ)の間その速さで全閉へ。弁が固着・トリップで閉じた時などは、号機の計算の方が勝つ
  *   (動かす値を step の前に入れ、号機の step が固着・トリップを後から当てる)。
@@ -258,7 +258,8 @@
     inst.ba = el.querySelector('[data-ma-k="a"]'); inst.bm = el.querySelector('[data-ma-k="m"]');
     drawMeter(inst, d, true);
     if (ro) ro.observe(mw);
-    if (d.acts) return;                                  // 1号機: 押した時の処理・長押し・マルチプレイは号機のページ(js/app.js)の data-act のまま
+    if (d.kind === "sp") installSpHold(el, d);           // 設定器の下げ・上げ: 長押しで連続(下の installSpHold)
+    if (d.acts) return;                                  // 1号機: 押した時の処理・マルチプレイは号機のページ(js/app.js)の data-act のまま(長押しの繰り返しだけここで足す)
     if (d.kind === "sp") {                               // 設定器: 1 回押すと 1 目
       el.addEventListener("click", function (e) {
         var b = e.target.closest && e.target.closest("[data-ma-k]"); if (!b) return;
@@ -289,6 +290,48 @@
   }
   // 訓練の記録(js/scenwin.js が PPSOpLog を受ける)
   function log(d, what) { try { if (window.PPSOpLog) window.PPSOpLog({ kind: "act", act: "mv-" + d.id + "-" + what }); } catch (e) {} }
+
+  /* 設定器の下げ・上げの長押し: 押した瞬間に 1 目、0.45 秒押し続けたら以後 0.1 秒ごとに 1 目ずつ続ける
+   * (キーボードのリピートと同じ初回ディレイ+一定レート)。離す・外れる・画面が隠れると即止まる。
+   * 1号機(acts)は元のボタン(data-act)をプログラムから押して号機の処理に任せ、2〜6号機は dn/up を直接呼ぶ。
+   * 離した時の本物の click では二重に動かさない(押し始めの 1 目で消費済みにする)。 */
+  function installSpHold(el, d) {
+    var timer = null, iv = null, curBtn = null, consumedAt = 0, inStep = false;
+    function stepBtn(b) {
+      var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up") return;
+      if (d.acts) { inStep = true; try { b.click(); } finally { inStep = false; } return; }
+      var s = getSim(); if (!s) return;
+      if (d.blocked && d.blocked(s)) return;
+      if (k === "dn") { d.dn(s); log(d, "dn"); } else { d.up(s); log(d, "up"); }
+      if (d.after) d.after(s);
+    }
+    function stop() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (iv) { clearInterval(iv); iv = null; }
+      curBtn = null;
+      var ca = consumedAt;   // 離した直後の click だけを止め、少し後の無関係な click は止めない
+      if (ca) setTimeout(function () { if (consumedAt === ca) consumedAt = 0; }, 120);
+    }
+    el.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      var b = e.target.closest && e.target.closest("[data-ma-k]"); if (!b || b.disabled) return;
+      var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up") return;
+      stop(); consumedAt = Date.now(); curBtn = b;
+      try { b.setPointerCapture(e.pointerId); } catch (x) {}
+      stepBtn(b);
+      timer = setTimeout(function () { timer = null; iv = setInterval(function () { if (curBtn) stepBtn(curBtn); }, 100); }, 450);
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { el.addEventListener(ev, stop, true); });
+    document.addEventListener("pointerup", stop);
+    window.addEventListener("blur", stop);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
+    el.addEventListener("click", function (e) {
+      if (inStep) return;   // 長押しの繰り返しで自分が出した click は通す(号機の処理が動く)
+      var b = e.target.closest && e.target.closest("[data-ma-k]"); if (!b) return;
+      var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up") return;
+      if (consumedAt && Date.now() - consumedAt < 600) { consumedAt = 0; e.stopPropagation(); e.preventDefault(); }
+    }, true);
+  }
 
   function scan(root) {
     Array.prototype.forEach.call(root.querySelectorAll("[data-ma]:not([data-ma-built])"), function (el) {
