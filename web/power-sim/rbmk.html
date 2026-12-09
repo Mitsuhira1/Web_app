@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css/font.css">
+<link rel="stylesheet" href="css/kaisho.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/ind.css">
 <link rel="stylesheet" href="css/skin-c.css">
@@ -538,11 +539,21 @@
         </div>
       </div>
       <div class="col">
-        <div class="panel" style="flex:1;min-height:0;overflow:hidden">
+        <div class="panel rep-panel" style="flex:1;min-height:0;overflow:hidden">
           <div class="pttl"><span class="mp">現場報告</span> <span class="tagplate">61-01</span><button id="repSelf" style="margin-left:auto" data-act="fix-self-0" class="nogo" aria-disabled="true">自分で直す</button><button id="repCon" data-act="fix-con-0" class="nogo" aria-disabled="true">業者に頼む</button></div>
-          <div class="repwrap"><table class="alm"><thead><tr><th>時刻</th><th>機器</th><th>状態</th></tr></thead><tbody id="repBody"></tbody></table></div>
-          <div class="pttl" style="margin-top:12px"><span class="mp">修理・交換</span> <span class="tagplate">61-11</span></div>
-          <div class="replist" id="repList"></div>
+          <div class="repbar"><span class="repbar-t">対象:</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span><span class="repbar-c">自力 150千₽/約40分(失敗有) ｜ 業者 1,200千₽/約15分</span></div>
+          <div class="logholder"><div class="logsheet">
+            <div class="loghead">
+              <div class="logtitle"><span>現場機器異常連絡票（運転日誌）</span><span class="logform">様式 保-61-01</span></div>
+              <div class="logmeta"><span>号機:<b>1号機 RBMK-1000</b></span><span>担当直:<b>第2直 保修班</b></span><span>件数:<b id="repCnt">0/12</b></span></div>
+            </div>
+            <div class="logth"><span class="c-no">No.</span><span class="c-tm">時刻</span><span class="c-eq">機器</span><span class="c-st">状態・故障内容</span><span class="c-se">検印</span></div>
+            <div class="logrows" id="repBody"></div>
+            <div class="logfoot"><span>※行未選択時は最新の未対応報告を対象とする（12件超過時は最古から削除）</span><span>記入：楷書</span></div>
+          </div></div>
+          <div class="pttl" style="margin-top:10px"><span class="mp">修理・交換</span> <span class="tagplate">61-11</span><span class="replegend"><i class="lg-n"></i>正常<i class="lg-f"></i>故障<i class="lg-r"></i>修理中</span></div>
+          <div class="repgrid" id="repList"></div>
+          <div class="repnote">※各機器の操作は業者手配（1,200千₽・約15分）。HEPAフィルタのみ正常時でも交換可。</div>
         </div>
       </div>
       <div class="col">
