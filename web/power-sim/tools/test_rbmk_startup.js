@@ -55,8 +55,8 @@ function ok(c, m) { console.log((c ? 'ok ' : 'NG ') + m); if (!c) bad++; }
   const sim = E.createSimulator('rbmk1000', 'cold_shutdown');
   sim.step(5, 1);
   const nu = sim.getState().nuclear;
-  const fin = ['cps', 'fluxPct', 'logFlux', 'periodS', 'doublingTimeS', 'surDpm'].every(k => Number.isFinite(nu[k]));
-  ok(fin, '冷態停止で周期・SUR・計数率が有限(cps=' + nu.cps + '、flux=' + nu.fluxPct + ' %、LOG=' + nu.logFlux + '、T=' + (nu.periodS && nu.periodS.toFixed(1)) + ' s、SUR=' + (nu.surDpm && nu.surDpm.toFixed(2)) + ' dpm)');
+  const fin = ['cps', 'fluxPct', 'logFlux', 'surDpm'].every(k => Number.isFinite(nu[k])) && Math.abs(nu.surDpm) < 0.05 && (!Number.isFinite(nu.periodS) || Math.abs(nu.periodS) > 1000);
+  ok(fin, '冷態停止(中性子源と釣り合い)で計数率は有限、周期計は ∞・SUR ≈ 0(cps=' + nu.cps + '、flux=' + nu.fluxPct + ' %、LOG=' + nu.logFlux + '、T=' + (nu.periodS && nu.periodS.toFixed(1)) + ' s、SUR=' + (nu.surDpm && nu.surDpm.toFixed(2)) + ' dpm)');
 }
 // ---- 2. わざと速く引くと、熱出力が上がる前に起動率高・周期短の警報と引抜阻止 ----
 {
@@ -216,6 +216,7 @@ function ok(c, m) { console.log((c ? 'ok ' : 'NG ') + m); if (!c) bad++; }
   for (let i = 0; i < 120; i++) r.step(1, 1);
   let L = r.getState().local;
   ok(L && L.ok && L.rel.length === 8 && L.ao < 0, '定格で 8 領域の指示があり、棒が上から入っているので下部が高い(軸方向 ' + L.ao.toFixed(1) + '%)');
+  r.setLar(false);                                         // 定格の初期状態は局所自動 入。偏りを見るため切る
   r.rodTargets.A = 0.57; r.rodTargets.B = 0.63;           // A 群を引き B 群を入れる(全体はほぼ同じ)
   r.step(1, 1); const lag0 = r.getState().local.radDev;
   for (let i = 0; i < 299; i++) r.step(1, 1);
@@ -229,6 +230,30 @@ function ok(c, m) { console.log((c ? 'ok ' : 'NG ') + m); if (!c) bad++; }
   for (let i = 0; i < 60; i++) c.step(1, 1);
   const Lc = c.getState().local;
   ok(!Lc.act && !Lc.ok && Lc.trim.every(v => v === 0), '冷態(中性子束 10% 未満)では局所自動は働かず、検出器に信号が無い');
+}
+
+// ---- 局所の Xe 振動 ----
+{
+  const q = E.createSimulator('rbmk1000', 'rated');
+  const L0 = (q.step(1, 1), q.getState().local);
+  for (let i = 0; i < 24 * 360; i++) q.step(10, 1);
+  const L1 = q.getState().local;
+  ok(Math.abs(L1.ao - L0.ao) < 0.5 && L1.radDev < 0.2, '定格でそのままなら領域の Xe は釣り合っていて形は変わらない(24 時間: 軸方向 ' + L0.ao.toFixed(1) + ' → ' + L1.ao.toFixed(1) + '%、径方向 ' + L1.radDev.toFixed(2) + '%)');
+  // 領域の Xe に偏りを入れる(炉全体の Xe は同じ)→ 形の振動を見る
+  const run = (lar, kick) => {
+    const s = E.createSimulator('rbmk1000', 'rated'); s.setLar(lar); s.step(1, 1);
+    const X = s.lfd.X; for (let i = 0; i < 8; i++) X[i] += kick[i];
+    const rad = [], ao = [];
+    for (let h = 0; h < 96; h++) { for (let k = 0; k < 360; k++) s.step(10, 1); const L = s.getState().local; rad.push(L.radDev); ao.push(L.ao); }
+    return { rad, ao, n: s.n };
+  };
+  const kr = [0.05, -0.05, 0.05, -0.05, 0.05, -0.05, 0.05, -0.05], ka = [0.05, 0.05, 0.05, 0.05, -0.05, -0.05, -0.05, -0.05];
+  const off = run(false, kr), on = run(true, kr), ax = run(true, ka);
+  const mx = (a, i, j) => Math.max(...a.slice(i, j)), w = (a, i, j) => Math.max(...a.slice(i, j)) - Math.min(...a.slice(i, j));
+  ok(mx(off.rad, 72, 96) > mx(off.rad, 0, 24), '局所自動 切: 径方向の Xe 振動が定格でゆっくり育つ(1 日目の最大 ' + mx(off.rad, 0, 24).toFixed(2) + '% → 4 日目 ' + mx(off.rad, 72, 96).toFixed(2) + '%)');
+  ok(mx(on.rad, 6, 96) < 0.2, '局所自動 入: 径方向の振動を抑える(7 時間目からの最大 ' + mx(on.rad, 6, 96).toFixed(2) + '%)');
+  const base = -5, hi = mx(ax.ao, 0, 48) - base, lo = base - Math.min(...ax.ao.slice(0, 48));
+  ok(hi > 1 && lo > 1 && w(ax.ao, 72, 96) < w(ax.ao, 0, 24) / 2, '軸方向の Xe 振動は上下に振れて減衰(1 日目の幅 ' + w(ax.ao, 0, 24).toFixed(1) + '% → 4 日目 ' + w(ax.ao, 72, 96).toFixed(1) + '%、全体の出力 ' + (ax.n * 100).toFixed(1) + '%)');
 }
 
 console.log(bad ? bad + ' 件 NG' : 'すべて ok');

@@ -180,6 +180,7 @@ function viewMap(s,bs){
     for(var li=0;li<8;li++)V['lf'+li]=lf.ok?fmt(lf.rel[li],1):'---.-';
     V.lfRad=lf.ok?fmt(lf.radDev,1):'--.-';V.lfAo=lf.ok?fmt(lf.ao,1):'--.-';V.lfMax=fmt(lf.maxPct,1);
     for(li=0;li<4;li++)V['lfT'+li]=fmt(lf.trim[li],1);
+    V.lfXeU=lf.xeU==null?'---':fmt(lf.xeU*100,0);V.lfXeL=lf.xeL==null?'---':fmt(lf.xeL*100,0);   // 定格の釣り合いの Xe = 100
   }
   [0,1].forEach(function(k){var q=bs.sdc[k],n=k+1;L['sdc'+n]=rl('sdc'+n,q.run);vo('sdc'+n,q);V['sdc'+n+'f']=fmt(bs.sdcFlow[k])});
   V.coolT=fmt(s.coolantTempC); V.fuelMax=fmt(s.fuelTempC);

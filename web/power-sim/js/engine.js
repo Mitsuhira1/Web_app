@@ -194,7 +194,7 @@
     this.maxPowerFrac = n0;
     // 物理起動(第3段階): 臨界予測棒位置 ECP・1/M・保持点。冷態停止から始める時は入
     this.su = newStartup(isCold, n0);
-    this.lfd = newLocal();
+    this.lfd = newLocal(this.n >= 0.1);   // 出力運転中は局所自動制御を入れておく(実機の運転どおり)
 
     // 故障注入 (トラブル対応システム, core/DESIGN-trouble.md §1。コア版 engine.js と同一セマンティクス)
     this.faultList = [];
@@ -235,7 +235,7 @@
         this.n = nEq; this.thermalFrac = nEq; this.decayHeatFrac = 0.07 * nEq; this.maxPowerFrac = nEq;
         this.C = BETA_GROUPS.map(function (g) { return g.beta / (def.generationTime * g.lambda) * nEq; });
         if (NukeInst && NukeInst.nisCreate) this.nis = NukeInst.nisCreate(nEq, 20261208);
-        this.su = newStartup(true, nEq); this.lfd = newLocal();
+        this.su = newStartup(true, nEq); this.lfd = newLocal(false);
       }
     }
   }
@@ -246,19 +246,47 @@
   // (局所棒の和は 0 にして、炉全体の反応度は変えない。全体は自動制御棒の役目)。
   var LF_TAU = 60, LF_LAR_MIN = 0.10, LF_LAR_GAIN = 1 / 90, LF_TRIM_MAX = 0.15, LF_HIGH = 1.12, LF_SIG_MIN = 0.005;
   var LF_GROUP = ['A', 'B', 'A', 'B'];
-  function newLocal() { return { ind: null, trim: [0, 0, 0, 0], lar: false, act: false, lim: false }; }
+  // 局所の Xe 振動: 領域ごとに I-135・Xe-135 を持ち(式は炉全体と同じ、中性子束は領域の値)、Xe の多い領域は中性子束が下がる。
+  // 強さは径方向 3.3・軸方向 2.5(2 領域の模型で決めた。定格では径方向は周期約 26 時間でゆっくり育ち、局所自動制御が抑える。軸方向は減衰。出力が低いほど安定)。
+  // 炉全体の Xe の反応度は今までどおり this.xenon(領域の差は形だけを変える)
+  var LF_KXR = 3.3, LF_KXA = 2.5;
+  function newLocal(lar) { return { ind: null, trim: [0, 0, 0, 0], lar: !!lar, act: false, lim: false, I: null, X: null }; }
+  function xeEq(f) { return (LAMBDA_XE + XE_BURN_FULL) * f / (LAMBDA_XE + XE_BURN_FULL * f); }
   Simulator.prototype._localShape = function () {
     var q = (this.ext && this.ext.quadRel) || [1, 1, 1, 1], g = this.rodGroupsEff || this.rodGroups || { A: this.rodX, B: this.rodX };
     var lf = this.lfd, xm = (g.A + g.B) / 2, rad = [], m = 0, i;
-    for (i = 0; i < 4; i++) { rad[i] = q[i] * Math.exp(-0.8 * (g[LF_GROUP[i]] - xm)) * (1 + lf.trim[i]); m += rad[i] / 4; }
+    // Xe の効き = 領域の Xe と「定格の形(軸方向 −5%・燃焼度の象限差)で釣り合った時の Xe」の差。形の式は定格の釣り合いの Xe 込みで合わせてあるので、
+    // 定格で釣り合っていれば形は変わらない。棒で形を変えた時は、Xe が実際に動くにつれて(数時間かけて)効いてくる
+    var X = lf.X, dq = [0, 0, 0, 0], dU = 0, dL = 0, n = Math.max(this.n, 0), e0 = xeEq(n);
+    if (X && e0 > 1e-6) {
+      var qm = (q[0] + q[1] + q[2] + q[3]) / 4, d = [], dm = 0, xs = this.xenon / e0, b = [];
+      for (i = 0; i < 8; i++) b[i] = q[i % 4] / qm * (i < 4 ? 0.95 : 1.05);
+      for (i = 0; i < 8; i++) { d[i] = X[i] - xs * xeEq(n * b[i]); dm += d[i] / 8; }
+      for (i = 0; i < 4; i++) { dq[i] = (d[i] + d[4 + i]) / 2 - dm; dU += d[i] / 4 - dm / 4; dL += d[4 + i] / 4 - dm / 4; }
+    }
+    for (i = 0; i < 4; i++) { rad[i] = q[i] * Math.exp(-0.8 * (g[LF_GROUP[i]] - xm)) * (1 + lf.trim[i]) * Math.exp(-LF_KXR * dq[i]); m += rad[i] / 4; }
     var ao = clamp(-0.05 - 0.5 * (this.rodX - 0.6) + 0.3 * ((this.voidFrac || 0) - 0.4), -0.6, 0.6), out = [];
-    for (i = 0; i < 4; i++) out[i] = rad[i] / m * (1 + ao);
-    for (i = 0; i < 4; i++) out[4 + i] = rad[i] / m * (1 - ao);
+    var up = (1 + ao) * Math.exp(-LF_KXA * dU), lo = (1 - ao) * Math.exp(-LF_KXA * dL), am = (up + lo) / 2;
+    for (i = 0; i < 4; i++) out[i] = rad[i] / m * up / am;
+    for (i = 0; i < 4; i++) out[4 + i] = rad[i] / m * lo / am;
     return out;
   };
   Simulator.prototype._localStep = function (dt) {
-    var lf = this.lfd || (this.lfd = newLocal()), sh = this._localShape(), n = Math.max(this.n, 0), i;
+    var lf = this.lfd || (this.lfd = newLocal()), n = Math.max(this.n, 0), i, self = this;
+    if (!lf.X) {   // 領域の I・Xe を今の炉全体の値と形から釣り合いで作る(新しい炉・古い保存)
+      var s0 = this._localShape(), e0 = xeEq(n);
+      lf.I = s0.map(function (v) { return self.iodine * v; });
+      lf.X = s0.map(function (v) { return e0 > 1e-9 ? self.xenon * xeEq(n * v) / e0 : self.xenon; });
+    }
+    var sh = this._localShape();
     if (!lf.ind) lf.ind = sh.map(function (v) { return v * n; });
+    for (i = 0; i < 8; i++) {
+      var f = n * sh[i];
+      lf.I[i] += LAMBDA_I * (f - lf.I[i]) * dt;
+      lf.X[i] += ((GAMMA_XE * (LAMBDA_XE + XE_BURN_FULL) / (GAMMA_I + GAMMA_XE)) * f + (GAMMA_I * (LAMBDA_XE + XE_BURN_FULL) / (GAMMA_I + GAMMA_XE)) * lf.I[i]
+                  - (LAMBDA_XE + XE_BURN_FULL * f) * lf.X[i]) * dt;
+      lf.X[i] = clamp(lf.X[i], 0, 20); lf.I[i] = clamp(lf.I[i], 0, 20);
+    }
     var a = 1 - Math.exp(-dt / LF_TAU);
     for (i = 0; i < 8; i++) lf.ind[i] += (sh[i] * n - lf.ind[i]) * a;
     var flux = this._fluxInd != null ? this._fluxInd : n;
@@ -281,6 +309,7 @@
     for (var i = 0; i < 4; i++) rd = Math.max(rd, Math.abs((ind[i] + ind[4 + i]) / (2 * mean) - 1));
     return { ok: ok, pct: ind.map(function (v) { return v * 100; }), rel: ind.map(function (v) { return ok ? v / mean * 100 : null; }),
              radDev: ok ? rd * 100 : null, ao: ok ? (up - lo) / (up + lo) * 100 : null, maxPct: Math.max.apply(null, ind) * 100,
+             xeU: lf.X ? (lf.X[0] + lf.X[1] + lf.X[2] + lf.X[3]) / 4 : null, xeL: lf.X ? (lf.X[4] + lf.X[5] + lf.X[6] + lf.X[7]) / 4 : null,
              lar: lf.lar, act: lf.act, lim: lf.lim, trim: lf.trim.map(function (t) { return t * 100; }) };
   };
 
@@ -868,7 +897,12 @@
     var rg = this.rodGroups || { C: this.rodX, A: this.rodX, B: this.rodX };
     var nis = (this.nis && ni && ni.nisRead) ? ni.nisRead(this.nis) : null;
     if (nis) {
-      // 盤の計数率・中性子束・LOG FLUX は検出器(健全なチャンネルの中央値)から。周期・SUR・倍加時間は反応度からの安定周期(第1段階のまま)
+      // 盤の計数率・中性子束・LOG FLUX・周期・SUR・倍加時間は検出器(健全なチャンネルの中央値)から。周期計は中性子束の増え方(d ln φ/dt)を測る物なので、
+      // 中性子源と釣り合った未臨界では ∞・0 dpm(反応度からの安定周期は nuclear.stable に残す)。使うのは中間レンジ(全域を見る)、信用できない時は起動・出力レンジ
+      nuclear.stable = { omega: nuclear.omega, periodS: nuclear.periodS, doublingTimeS: nuclear.doublingTimeS, surDpm: nuclear.surDpm };
+      var rr = nis.ranges, src = rr.IR.nTrusted ? rr.IR : (rr.SR.inUse && rr.SR.nTrusted ? rr.SR : rr.PR), rt = src.rate || 0;
+      nuclear.omega = rt; nuclear.surDpm = rt * 60 / Math.LN10;
+      nuclear.periodS = Math.abs(rt) < 1e-6 ? Infinity : 1 / rt; nuclear.doublingTimeS = Math.abs(rt) < 1e-6 ? Infinity : Math.LN2 / rt;
       nuclear.cps = nis.cps; nuclear.cpsOvr = nis.cpsOvr;
       nuclear.fluxPct = nis.fluxN * 100; nuclear.logFlux = nis.logFlux;
       nuclear.logMeterPct = clamp((nis.logFlux - ni.LOG_MIN) / (ni.LOG_MAX - ni.LOG_MIN) * 100, 0, 100);
