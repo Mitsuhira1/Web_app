@@ -275,8 +275,8 @@
     unlock();
     var b = e.target.closest && e.target.closest('button');
     if (b && b.id === 'menuBtn') return;
-    // インターロックで効かないボタン(nogo)は、押せた音ではなく「できない」音を押した瞬間に出す(音だけ鳴って何も起きない、に見えないように)
-    if (b && !b.disabled && b.classList.contains('nogo')) { if (ready()) one(pick('beep', BEEP), 0.5); return; }
+    // その時押せないボタン(nogo)は、クリック音ではなく、ボタンの音+注意ビープ(ピピピ)を押した瞬間に出す(2026-12-09 ユーザーの仕様指示)
+    if (b && !b.disabled && b.classList.contains('nogo')) { if (physical(b)) swPlay(pick('sw', SWB)); if (ready()) one(pick('beep', BEEP), 0.5); return; }
     if (physical(b)) {
       swPlay(pick('sw', SWB));
       return;
