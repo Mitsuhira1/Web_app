@@ -12,6 +12,8 @@
 @keyframes mmVbC{0%{fill:#54ec72}50%{fill:#33493a}}
 .mm.op .vt{cursor:pointer}
 .mm.op .vt:active .vt-cap{filter:brightness(.86)}
+/* 弁の四角にフォーカスの枠は出さない(ブラウザ既定の角丸の白い枠が操作した弁だけに付いて見えるため。開閉は三角の色で分かる) */
+.mm .vt:focus,.mm .vt:focus-visible{outline:none}
 /* 名札(銘板)・注記 */
 .mm .mm-tag{position:absolute;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:9.5px;line-height:11px;padding:0 3px;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:1px;white-space:nowrap;letter-spacing:.03em}
 .mm .mm-tag.eq{font-size:11px;line-height:14px;padding:0 5px}

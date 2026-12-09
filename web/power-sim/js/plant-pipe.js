@@ -1,7 +1,7 @@
 /* 2〜6号機の「系統盤」(系統図 + 配管操作)。1号機(rbmk.html・js/rbmk-pipe.js・app.js の系統盤)と同じ作り・同じ操作。2026-12-09 ユーザーの指示。
  * - 上のタブ「系統図」を「系統盤」と呼び、その中の上に固定の帯(全体監視 / 配管操作 / 区画)を置く。
  * - 初めは全体監視(今の系統図)。配管操作を押すと、一番上の区画が選ばれた状態で、その区画の配管の盤(js/mimic.js)と右の計器・調節計の欄を出す(2026-12-09 ユーザーの指示「最初から一番上を選択」)。
- *   区画は欄で切り替えられる。全体監視に戻ると区画の選択を消す。
+ *   区画は欄で切り替えられる。全体監視に戻っても区画の選択は消さない(最初から一番上が選ばれた状態を保つ)。
  * - 盤の弁の四角を押すと「ピッ」と鳴り、弁が決まった時間をかけて動く(js/plants/pipe-valves.js)。調節弁(傘付き)は右の調節計で動かす。
  * 号機ごとの中身は window.PPPipeDef(js/<号機>-pipe.js):
  *   { W, H, legend:[[色の名, "名前"]…], pages:[{ name, plate, grp, build(m), dials:[[key, 名前, 目盛, 単位, 桁, 小数]], ma:[調節計の id…] }],
@@ -21,12 +21,12 @@
   if (tbtn) tbtn.textContent = "系統盤";
   tab.classList.add("has-sysbar");
   var C = PPMimic.C, W = DEF.W || 940, H = DEF.H || 644;
-  var mode = "mon", sec = -1, M = null, seq = 0, N = PPMimic.Noise();
+  var mode = "mon", sec = 0, M = null, seq = 0, N = PPMimic.Noise();
 
   var bar = document.createElement("div");
   bar.id = "sysBar";
   bar.innerHTML = '<button data-sysmode="mon" class="sel" aria-pressed="true">全体監視</button><button data-sysmode="op" aria-pressed="false">配管操作</button>'
-    + '<label class="sysSecL"><span>区画</span><select id="sysSec" disabled><option value="-1">―</option>'
+    + '<label class="sysSecL"><span>区画</span><select id="sysSec" disabled>'
     + DEF.pages.map(function (P, i) { return '<option value="' + i + '">' + esc(P.name) + "</option>"; }).join("") + "</select></label>";
   var view = document.createElement("section");
   view.id = "view-pipe"; view.className = "pps-scope";
@@ -39,7 +39,7 @@
   function sync() {
     [].forEach.call(bar.querySelectorAll("[data-sysmode]"), function (b) { var on = b.dataset.sysmode === mode; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
     var s = $("sysSec"); s.disabled = mode !== "op"; s.value = String(sec);
-    var showPipe = sec >= 0;
+    var showPipe = mode === "op";
     view.classList.toggle("act", showPipe); dwrap.style.display = showPipe ? "none" : "";
     if (!showPipe && window.PwrSysDiag) try { window.PwrSysDiag.fit(); } catch (e) {}
     if (!showPipe) ["BwrSysDiag", "SteamSysDiag", "GtccSysDiag", "HydroSysDiag"].forEach(function (n) { if (window[n] && window[n].fit) try { window[n].fit(); } catch (e) {} });
@@ -48,7 +48,7 @@
   bar.addEventListener("click", function (e) {
     var b = e.target.closest("[data-sysmode]"); if (!b) return;
     if (b.dataset.sysmode === mode) return;          // 同じボタンの押し直しは表示を変えない
-    mode = b.dataset.sysmode; sec = (mode === "op") ? 0 : -1; if (sec >= 0) show(sec); sync();
+    mode = b.dataset.sysmode; if (mode === "op") show(sec); sync();   // 区画の選択は全体監視に戻っても消さない
   });
   $("sysSec").addEventListener("change", function (e) { if (mode !== "op") return; sec = +e.target.value; if (sec >= 0) show(sec); sync(); });
 

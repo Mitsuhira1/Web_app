@@ -22,10 +22,10 @@ var style='c';
 var VIEWS=['main','nis','lfd','fuel','feed','turb','diagram','pipe','sys','aux'];
 var view=params.view||'main'; if(VIEWS.indexOf(view)<0)view='main';
 /* 系統盤(1号機): 全体監視/配管操作 と 区画。配管操作に切り替えると一番上の区画を選んで詳細(view-pipe)を出す */
-var HAS_SYS=!!document.getElementById('tabSys'), sysMode='mon', sysSec=-1;
+var HAS_SYS=!!document.getElementById('tabSys'), sysMode='mon', sysSec=0;
 if(HAS_SYS&&(view==='diagram'||view==='pipe'))view='sys';
 if(!HAS_SYS&&view==='sys')view='diagram';
-function effView(){return view==='sys'?(sysSec>=0?'pipe':'diagram'):view}
+function effView(){return view==='sys'?(sysMode==='op'?'pipe':'diagram'):view}
 function syncSysBar(){
   var bar=document.getElementById('sysBar'); if(!bar)return;
   bar.hidden=view!=='sys';
@@ -34,7 +34,7 @@ function syncSysBar(){
 }
 function setSysMode(m){
   if(m===sysMode)return;            // 同じボタンの押し直しは表示を変えない
-  sysMode=m; sysSec=(m==='op')?0:-1; if(sysSec>=0&&window.RbmkPipe)RbmkPipe.show(sysSec); applyView();
+  sysMode=m; if(m==='op'&&window.RbmkPipe)RbmkPipe.show(sysSec); applyView();   // 区画の選択は全体監視に戻っても消さない(最初から一番上が選ばれた状態を保つ)
 }
 function setSysSec(i){
   if(sysMode!=='op')return;
@@ -566,7 +566,7 @@ document.querySelectorAll('[data-plant]').forEach(function(b){b.addEventListener
 
 // ---------- view / style ----------
 var STYLEMETA={c:{title:'БЩУ-4\u00A0 RBMK-1000',sub:'11-01',main:'主操作盤',diagram:'系統図',aux:'記録・保守'}};
-function viewId(v){if(v==='sys')return sysSec>=0?'view-pipe':'view-diagram';return v==='main'?('main-'+style):(v==='aux'?'aux-'+style:'view-'+v)}
+function viewId(v){if(v==='sys')return sysMode==='op'?'view-pipe':'view-diagram';return v==='main'?('main-'+style):(v==='aux'?'aux-'+style:'view-'+v)}
 function applyView(){
   $$('.view').forEach(function(v){v.classList.remove('act')});
   var id=viewId(view);
