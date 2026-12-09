@@ -32,7 +32,11 @@ button[data-kw]{word-break:keep-all !important}
 .pps-sel .kl:is(#_,*):is(#_,*),.pps-sel .kr:is(#_,*):is(#_,*){top:20px;height:38px;width:22px;z-index:1}
 .pps-sel .kl{left:calc(50% - 22px)}.pps-sel .kr{left:50%}
 .pps-sel .kl,.pps-sel .kr{touch-action:none;cursor:grab}
-.pps-sel .sk-h{transform-box:view-box;transform-origin:0 0;transition:transform .14s cubic-bezier(.3,.7,.4,1)}   /* つまみは 1 コマで飛ばずに回る */
+.pps-sel .sk-h{transform-box:view-box;transform-origin:0 0;transition:transform .12s cubic-bezier(.3,.85,.3,1)}   /* つまみは 1 コマで飛ばずに回る。堅い切替スイッチと同じく、行き過ぎ(オーバーシュート)や余韻の揺れは付けず、速く寄ってピタッと止まるイージング(減衰振動にはしない) */
+/* 押している間も、位置の名前は一切動かさない(汎用の押下ルールが transform を消して字がずれるのを防ぐ) */
+.pps-sel button.pl:is(#_,*):is(#_,*):active{transform:translate(-50%,-50%) !important}
+/* 選択中の字を囲む黄色い枠は出さない(汎用の :focus-visible のアンバー枠。選択位置はつまみの向きで分かる) */
+.pps-sel .pps-hit:is(#_,*):focus-visible{outline:none !important}
 /* ---------- 透明のカバー付きの角形押ボタン(TG 停止・MFT・GT トリップ。js/ctlsw.js の guard。開け閉めの動きは css/azcover.css) ---------- */
 .pps-guard{display:inline-flex;flex-direction:column;align-items:center;gap:11px;flex:none;vertical-align:middle}
 .pps-guard .pps-npl{min-width:48px}
@@ -78,7 +82,7 @@ button.pps-hit.gb2.dn>span{transform:scale(.95);box-shadow:inset 0 2px 4px rgba(
 /* riser: guard と同じ行の素の部品を受ける台。高さと上余白は ctlsw.js の riser() が guard に合わせて入れる */
 .pps-riser{display:inline-flex;align-items:flex-start;box-sizing:border-box;flex:none}
 /* 押しても土台(枠)は動かない・暗くならない(盤のボタンの「押すと沈む」は面だけ) */
-.sim-page #simStage button.pps-hit:is(#_,*):active{transform:none !important;filter:none !important}
+.sim-page #simStage button.pps-hit:not(.pl):is(#_,*):active{transform:none !important;filter:none !important}
 /* ---------- 遮断器の制御開閉器(ピストル形) ---------- */
 .pps-pistol{position:relative;display:inline-block;flex:none;width:100px;height:60px;box-sizing:border-box;vertical-align:middle;
   background:linear-gradient(180deg,#e3e0d4,#cfccbf);border:1px solid #2c2e2b;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5);
