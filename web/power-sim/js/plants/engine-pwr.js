@@ -220,6 +220,22 @@
     this.primaryPressureSetMPa = this.primaryPressureMPa; // 加圧器圧力制御の設定値 (cold_shutdown では 2.5 MPa 保持)
     this.pressurizerLevelFrac = 0.55; // 水位 (全容積比, 定格代表値)
     this.pzrHeaterFrac = 0; this.pzrSprayFrac = 0;
+    // 主操作盤の機器 (2026-12-09 監査: 表示だけだったボタンを実働化)
+    this.mfwCmd = [true, true];            // 主給水ポンプ MFP-A/B の運転員指令
+    this.afwCmd = [false, false];          // 補助給水 (電動) AFW-A/B の手動指令
+    this.afwLatch = [true, true];          // 自動起動ラッチ (手動停止した台は同じ自動要求では再起動しない)
+    this.chgPumpOn = true;                 // 充てんポンプ
+    this.ltdOpen = true;                   // 抽出 (レッドダウン) 弁
+    this.htrMan = -1;                      // 加圧器ヒータ手動: -1=自動, 0=切, 1=入
+    this.sprMan = -1;                      // 加圧器スプレイ手動: -1=自動, 0=閉, 1=開
+    this.rodAuto = false;                  // 制御棒自動 (系統要求に追従)
+    this.msvOpen = true;                   // 主蒸気弁 (主操作盤)
+    this.bpvMan = -1;                      // 蒸気ダンプ弁手動: -1=自動, 0..1=手動開度 (容量比)
+    this.siCmd = false; this.rhrCmd = false; this.cvsCmd = false;   // 安全系の手動起動指令
+    this.cvTempC = 35;                     // 格納容器温度 (簡易モデル)
+    this.cvPressureKPa = 101.3;            // 格納容器圧力 (温度比から)
+    this.siFlowTh = 0;                     // 安全注入流量 [t/h]
+    this.rhrOutletC = null;                // 余熱除去出口温度 (停止時は無効)
     // SG圧力初期値: 定格は定格値、高温零出力では二次側飽和温度がノーロードTavgと一致する圧力
     // (そうでないと零出力でもSGが一次系から大量の熱を奪い、見かけの正反応度になる)
     this.sgPressureMPa = ic.id === 'hot_zero_power' ? saturationPressureMPa(291.7 + 273.15)
@@ -285,7 +301,7 @@
 
   // ---- 操作API (RBMK版と同名を基本とする) ----
   // 棒の操作は、群の切替スイッチで選んだ群(D=制御群 D・S=停止群)に効く
-  Simulator.prototype.commandRods = function (target) { if (this.scramActive) return; if (this.rodSel === 'S') this.sbTarget = clamp(target, 0, 1); else this.rodTarget = clamp(target, 0, 1); };
+  Simulator.prototype.commandRods = function (target) { if (this.scramActive) return; if (this.rodAuto) { this.rodAuto = false; this._event('ROD_MAN', '制御棒 手動操作 (自動を解除)'); } if (this.rodSel === 'S') this.sbTarget = clamp(target, 0, 1); else this.rodTarget = clamp(target, 0, 1); };
   Simulator.prototype.moveRods = function (delta) { this.commandRods((this.rodSel === 'S' ? this.sbTarget : this.rodTarget) + delta); };
   Simulator.prototype.stopRods = function () { this.rodTarget = this.rodX; this.sbTarget = this.sbX; };
   Simulator.prototype.selectRodGroup = function (g) { this.rodSel = g === 'S' ? 'S' : 'D'; this.stopRods(); };   // 切り替えると動いている棒は止まる
@@ -340,6 +356,34 @@
   Simulator.prototype.setGridDemandMW = function (mw) { this.gridDemandMW = Math.max(0, mw); };
   Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
   Simulator.prototype.setFeedFlow = function (frac) { this.feedFlowFrac = clamp(frac, 0, 1.3); this.feedAuto = false; };
+  /* 主操作盤の機器操作 (2026-12-09 監査で表示だけだったボタンを実働化) */
+  Simulator.prototype.startMfw = function (i) { if (this.mfwCmd[i]) return false; this.mfwCmd[i] = true; this._event('MFW_START', '主給水ポンプ MFP-' + 'AB'[i] + ' 起動'); return true; };
+  Simulator.prototype.stopMfw = function (i) { if (!this.mfwCmd[i]) return false; this.mfwCmd[i] = false; this._event('MFW_STOP', '主給水ポンプ MFP-' + 'AB'[i] + ' 停止'); return true; };
+  Simulator.prototype.startAfw = function (i) { this.afwLatch[i] = true; if (this.afwCmd[i]) return false; this.afwCmd[i] = true; this._event('AFW_MAN_START', '補助給水ポンプ AFW-' + 'AB'[i] + ' 手動起動'); return true; };
+  Simulator.prototype.stopAfw = function (i) { this.afwLatch[i] = false; if (!this.afwCmd[i]) return false; this.afwCmd[i] = false; this._event('AFW_MAN_STOP', '補助給水ポンプ AFW-' + 'AB'[i] + ' 手動停止'); return true; };
+  Simulator.prototype.setChgPump = function (on) { on = !!on; if (this.chgPumpOn === on) return false; this.chgPumpOn = on; this._event(on ? 'CHG_ON' : 'CHG_OFF', '充てんポンプ ' + (on ? '起動' : '停止')); return true; };
+  Simulator.prototype.setLtdOpen = function (open) { open = !!open; if (this.ltdOpen === open) return false; this.ltdOpen = open; this._event(open ? 'LTD_OPEN' : 'LTD_CLOSE', '抽出弁 ' + (open ? '開' : '閉')); return true; };
+  Simulator.prototype.setHeaterMan = function (v) { this.htrMan = v; this._event('HTR_MAN', '加圧器ヒータ 手動 ' + (v < 0 ? '自動' : v ? '入' : '切')); return true; };
+  Simulator.prototype.setSprayMan = function (v) { this.sprMan = v; this._event('SPR_MAN', '加圧器スプレイ 手動 ' + (v < 0 ? '自動' : v ? '開' : '閉')); return true; };
+  Simulator.prototype.setRodAuto = function (on) { on = !!on; if (this.rodAuto === on) return false; this.rodAuto = on; this._event(on ? 'ROD_AUTO' : 'ROD_MAN', '制御棒 ' + (on ? '自動' : '手動')); return true; };
+  Simulator.prototype.setMsvOpen = function (open) { open = !!open; if (this.msvOpen === open) return false; this.msvOpen = open; this._event(open ? 'MSV_OPEN' : 'MSV_CLOSE', '主蒸気弁 ' + (open ? '開' : '閉')); return true; };
+  Simulator.prototype.setBpvMan = function (v) { this.bpvMan = v; this._event('BPV_MAN', '蒸気ダンプ弁 手動 ' + (v < 0 ? '自動' : Math.round(v * 100) + '%')); return true; };
+  Simulator.prototype.startSafety = function (sys) {
+    if (sys === 'si') { if (this.siCmd) return false; this.siCmd = true; this._event('SI_START', '安全注入ポンプ 手動起動'); return true; }
+    if (sys === 'rhr') {
+      if (this.rhrCmd) return false;
+      if (this.tAvgC > 200) { this._event('IL_FAIL', '余熱除去起動不可: 一次系温度高 (切替条件は 200℃ 以下)'); return false; }
+      this.rhrCmd = true; this._event('RHR_START', '余熱除去ポンプ 手動起動'); return true;
+    }
+    if (sys === 'cvs') { if (this.cvsCmd) return false; this.cvsCmd = true; this._event('CVS_START', '格納容器スプレイポンプ 手動起動'); return true; }
+    return false;
+  };
+  Simulator.prototype.stopSafety = function (sys) {
+    if (sys === 'si') { if (!this.siCmd) return false; this.siCmd = false; this._event('SI_STOP', '安全注入ポンプ 停止'); return true; }
+    if (sys === 'rhr') { if (!this.rhrCmd) return false; this.rhrCmd = false; this._event('RHR_STOP', '余熱除去ポンプ 停止'); return true; }
+    if (sys === 'cvs') { if (!this.cvsCmd) return false; this.cvsCmd = false; this._event('CVS_STOP', '格納容器スプレイポンプ 停止'); return true; }
+    return false;
+  };
   Simulator.prototype.setBoronMode = function (mode, ratePpmPerMin) { // 'none'|'dilute'|'borate'
     this.boronMode = mode; if (ratePpmPerMin) this.boronRatePpmPerMin = Math.abs(ratePpmPerMin);
   };
@@ -374,7 +418,7 @@
     this.flowFrac = Math.max(this.flowFrac, 0.03); // 自然循環残留
     // ホウ素: 質量収支 dC/dt = (W/M)(Cin - C)。希釈 Cin=0 / 濃縮 Cin=4000ppm。
     // 指定レートは「その濃度変化率を生む makeup 流量」に換算して解く (遅い応答)。
-    var cvF = this.pvF('chg') * this.pvF('ltd');   // 補給は充てん、抜き出しは抽出の配管を通る: どちらかを隔離すると濃度は変えられない
+    var cvF = this.pvF('chg') * this.pvF('ltd') * (this.chgPumpOn ? 1 : 0) * (this.ltdOpen ? 1 : 0);   // 補給は充てん、抜き出しは抽出の配管を通る: どちらかを隔離すると濃度は変えられない。主操作盤の充てんポンプ・抽出弁も直列に入る
     if (this.boronMode === 'dilute') {
       var wOverM = (this.boronRatePpmPerMin / 60) / Math.max(this.boronPpm, 1);
       this.boronPpm += wOverM * (0 - this.boronPpm) * h * cvF;
@@ -432,7 +476,7 @@
     var surgeM3 = d.rcsVolumeM3 * alphaEff * (this.tAvgC - tAvgPrev); // このステップの流入体積
     // 低温停止からの昇温時は CVCS 抽出系が熱膨張分を抜き出して加圧器水位をプログラム値 (55%) 付近に維持する
     var cvcsLetdownM3 = 0;
-    if (this.ic.id === 'cold_shutdown' && this.tAvgC > 70) {
+    if (this.ic.id === 'cold_shutdown' && this.tAvgC > 70 && this.ltdOpen) {
       cvcsLetdownM3 = (this.pressurizerLevelFrac - 0.55) * d.pressurizerVolumeM3 * (1 - Math.exp(-h / 45));
     }
     var netSurgeM3 = surgeM3 - cvcsLetdownM3;
@@ -441,6 +485,8 @@
     var pCtl = this._fInd('pressure', this.primaryPressureMPa); // 圧力制御は制御用の圧力計の指示で動く
     this.pzrHeaterFrac = clamp((pSet - pCtl) * 2.0, 0, 1);
     this.pzrSprayFrac = clamp((pCtl - (pSet + 0.07)) * 3.0, 0, 1);
+    if (this.htrMan >= 0) this.pzrHeaterFrac = this.htrMan;   // 主操作盤の手動指定が自動制御に優先する
+    if (this.sprMan >= 0) this.pzrSprayFrac = this.sprMan;
     var hfgPzr = Math.max(hgSatKJkg(saturationTempC(this.primaryPressureMPa)) - hfSatKJkg(saturationTempC(this.primaryPressureMPa)), 800);
     // ヒータ (最大1.8MW) による蒸発で生じる蒸気体積 [m3]: mdot=Q/hfg, 蒸気密度は約65kg/m3 (15.5MPa飽和)
     var evapM3 = (this.pzrHeaterFrac * 1800 / hfgPzr) / 65 * h;
@@ -460,7 +506,7 @@
     if (porvFlow > 0) this.primaryPressureMPa -= 0.06 * porvFlow * clamp(this.primaryPressureMPa / 15.5, 0, 1.2) * h;
     this.primaryPressureMPa = clamp(this.primaryPressureMPa, 0.1, 19.0);
     // 充てん・抽出の釣り合い (片方を隔離すると、加圧器の水位が少しずつ動く。どちらも全開なら水位制御で釣り合う)
-    var cvImb = (this.pvF('chg') - this.pvF('ltd')) * 3e-5 - porvFlow * 1.5e-4;
+    var cvImb = ((this.chgPumpOn ? this.pvF('chg') : 0) - (this.ltdOpen ? this.pvF('ltd') : 0)) * 3e-5 - porvFlow * 1.5e-4;
     this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + netSurgeM3 / d.pressurizerVolumeM3 + cvImb * h, 0.05, 0.95);
     // ---- SG二次側: 質量・エネルギー収支
     // タービンの回転数: 並列中は系統に合わせて定格。解列中は速度制御で昇速 (約 3 分で定格。蒸気圧が定格の 40% 未満では昇速できない)。
@@ -476,8 +522,9 @@
     // 蒸気ダンプ: 運転圧力 (IC依存) の+3%で開, 容量は定格蒸気量の60% (タービンを通らない)
     var dump = this.sgPressureMPa > this.sgSetMPa * 1.03
       ? Math.min((this.sgPressureMPa - this.sgSetMPa * 1.03) * 1500, 0.60 * d.mdotSteamRatedKgS) : 0;
+    if (this.bpvMan >= 0) dump = this.bpvMan * 0.60 * d.mdotSteamRatedKgS;   // 主操作盤の手動開度 (ダンプ容量比) が自動に優先する
     // 主蒸気隔離弁 (MSIV、SG ごとに 1 つ)。タービンと復水器ダンプは MSIV の下流、逃がし弁 (ARV) は上流
-    var msF = (this.pvF('msiv1') + this.pvF('msiv2') + this.pvF('msiv3') + this.pvF('msiv4')) / 4;
+    var msF = (this.pvF('msiv1') + this.pvF('msiv2') + this.pvF('msiv3') + this.pvF('msiv4')) / 4 * (this.msvOpen ? 1 : 0);   // 主操作盤の主蒸気弁も直列に入る
     mdotTurbine *= msF; dump *= msF;
     // 主蒸気逃がし弁 (ARV ×4。1 台の調節計でまとめて動かす。容量は 1 弁で定格蒸気量の 10%)。自動は 7.6 MPa から 0.3 MPa で全開
     if (this.arvAuto) this.arvPos = clamp((this.sgPressureMPa - 7.6) / 0.3, 0, 1);
@@ -494,7 +541,7 @@
     var fvStuck = this._fv('valve.feedStuck');
     if (fvStuck != null) mdotFeed = fvStuck * d.mdotSteamRatedKgS;
     // 主給水ポンプ 2 台 (各 55%)。吸込弁・吐出弁 (電動) の開き具合で流せる量が決まる。故障で止まるのは 2 号ポンプから
-    var nTrip = this._fcount('pump.trip', 'feed'), mfwCap = 0; this.mfwRun = [nTrip < 2, nTrip < 1];
+    var nTrip = this._fcount('pump.trip', 'feed'), mfwCap = 0; this.mfwRun = [this.mfwCmd[0] && nTrip < 2, this.mfwCmd[1] && nTrip < 1];
     for (var fk = 1; fk <= 2; fk++) if (this.mfwRun[fk - 1]) mfwCap += 0.55 * d.mdotSteamRatedKgS * this.pvF('fwpS' + fk) * this.pvF('fwpD' + fk);
     // 主給水隔離弁 (SG ごと)
     mfwCap *= (this.pvF('fiv1') + this.pvF('fiv2') + this.pvF('fiv3') + this.pvF('fiv4')) / 4;
@@ -503,8 +550,12 @@
     mdotFeed = Math.min(mdotFeed, mfwCap);
     // 補助給水 (SG 水位異常低で自動起動。定格蒸気量の約 6%)
     // 電動 2 台 (各 25%) とタービン動 1 台 (50%。蒸気入口弁が開いている間だけ回る)。SG ごとの出口弁 (電動) を通る
-    if (this.afwOn) {
-      var afwP = 0.25 + 0.25 + 0.5 * this.pvF('afwTs') * clamp(this.sgPressureMPa / 1.0, 0, 1);
+    // 電動 AFW は手動指令、または自動要求が立っていてラッチが残っている台が回る。タービン動は自動要求に連動
+    var afwElecRun = [!!(this.afwCmd[0] || (this.afwOn && this.afwLatch[0])), !!(this.afwCmd[1] || (this.afwOn && this.afwLatch[1]))];
+    this.afwElecRun = afwElecRun;
+    var afwP = (afwElecRun[0] ? 0.25 : 0) + (afwElecRun[1] ? 0.25 : 0)
+      + (this.afwOn ? 0.5 * this.pvF('afwTs') * clamp(this.sgPressureMPa / 1.0, 0, 1) : 0);
+    if (afwP > 0) {
       mdotFeed += 0.06 * d.mdotSteamRatedKgS * afwP * (this.pvF('afwD1') + this.pvF('afwD2') + this.pvF('afwD3') + this.pvF('afwD4')) / 4;
     }
     this.sgMassKg += (mdotFeed - mdotSteam) * h;
@@ -553,6 +604,25 @@
       if (!this.afwOn) { this.afwOn = true; this.valveCmd('afwTs', true); this._event('AFW_START', '補助給水ポンプ 自動起動'); }
     }
     if (this.fuelTempC > 1600) this.damaged = true;
+    // 制御棒自動: 系統要求に中性子出力が追従するよう棒目標を少しずつ調整する (デッドバンド付き)
+    if (this.rodAuto && !this.scramActive) {
+      var tgtFrac = clamp(this.gridDemandMW / d.ratedElectricMW, 0.02, 1.05);
+      var errF = tgtFrac - this.n;
+      if (Math.abs(errF) > 0.002) this.rodTarget = clamp(this.rodTarget - errF * 0.05 * h, 0, 1);
+    }
+    // 安全注入 (手動起動): 加圧器水位を押し上げ、ホウ素濃度を上げる
+    this.siFlowTh = this.siCmd ? 900 : 0;
+    if (this.siCmd) {
+      this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + 0.0015 * h, 0.05, 0.95);
+      this.boronPpm = Math.min(2600, this.boronPpm + 6 * h);
+    }
+    // 余熱除去 (手動起動): 一次系平均温度を 45℃ へ引き下げる
+    if (this.rhrCmd) this.tAvgC += (45 - this.tAvgC) * (1 - Math.exp(-h / 900));
+    this.rhrOutletC = this.rhrCmd ? this.tAvgC - 12 : null;
+    // 格納容器 (簡易モデル): 温度は発熱で上がり、スプレイで下がる。圧力は絶対温度の比から
+    var cvTarget = 30 + heatFrac * 12 - (this.cvsCmd ? 14 : 0);
+    this.cvTempC += (cvTarget - this.cvTempC) * (1 - Math.exp(-h / (this.cvsCmd ? 300 : 1800)));
+    this.cvPressureKPa = 101.3 * (this.cvTempC + 273.15) / 308.15;
     this._prevTAvg = this.tAvgC;
   };
 
@@ -600,6 +670,11 @@
       pv: JSON.parse(JSON.stringify(this.pv || {})), arvAuto: this.arvAuto, arvPos: this.arvPos, arvFlowFrac: this.arvFlowFrac || 0, porvFlow: this.porvFlow || 0, porvAutoOpen: !!this.porvAutoOpen, mfwRun: (this.mfwRun || [true, true]).slice(),
       steamFlowFrac: this.steamFlowFrac, feedFlowFrac: this.feedFlowFrac, feedAuto: this.feedAuto,
       turbineValve: this.turbineValve, turbineTripped: this.turbineTripped, breakerClosed: this.breakerClosed, tgSpeedFrac: this.tgSpeedFrac, tgRoll: this.tgRoll, steamDumpFrac: this.dumpFrac || 0,
+      mfwCmd: this.mfwCmd.slice(), afwCmd: this.afwCmd.slice(), afwElecRun: (this.afwElecRun || [false, false]).slice(),
+      chgPumpOn: this.chgPumpOn, ltdOpen: this.ltdOpen, htrMan: this.htrMan, sprMan: this.sprMan, rodAuto: this.rodAuto,
+      msvOpen: this.msvOpen, bpvMan: this.bpvMan,
+      siCmd: this.siCmd, rhrCmd: this.rhrCmd, cvsCmd: this.cvsCmd,
+      cvTempC: this.cvTempC, cvPressureKPa: this.cvPressureKPa, siFlowTh: this.siFlowTh, rhrOutletC: this.rhrOutletC,
       boronPpm: this.boronPpm, boronMode: this.boronMode,
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,
       decayHeatFrac: heatFrac - 0.93 * this.n, maxPowerFrac: this.maxPowerFrac,

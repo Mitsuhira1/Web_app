@@ -145,6 +145,10 @@
     this.ic = ic; this.def = P; this.t = 0;
     this.mode = ic.mode;                                   // 'generate' | 'pump' | 'standby'
     this.unitsOnline = P.units;
+    // 主操作盤の機器 (2026-12-09 監査: 表示だけだったボタンを実働化)。系統は 3 つ、各 2 台までの集約モデル
+    this.airOn = [true, true, true];        // 給気 (圧縮空気): 切ったまま運転を続けると約 2 分で調速機圧が落ち、その系統は停止
+    this.airTimer = [0, 0, 0];
+    this.valveMan = [null, null, null];     // 入口弁: null=自動 (台数に追随), true=手動 開, false=手動 閉
     this._pvInit(); // 配管操作の盤の弁 (入口弁・バイパス弁・吸出し管ゲート。js/plants/pipe-valves.js)
     this.upperVolumeM3 = P.usableVolumeM3 * ic.upperFrac;
     this.lowerVolumeM3 = P.usableVolumeM3 * (1 - ic.upperFrac) + (P.lowerTotalM3 - P.usableVolumeM3) * 0;
@@ -299,6 +303,21 @@
     this.gvTarget = clamp(gv, 0, 1);
     if (ratePerS) this.gvRatePerS = clamp(ratePerS, 0.02, 20);
     this.govAuto = false;
+  };
+  HydroSim.prototype._sysUnits = function (i) { return clamp(this.unitsOnline - i * 2, 0, 2); };
+  HydroSim.prototype.valveOpenAt = function (i) { return this.valveMan[i] != null ? this.valveMan[i] : this._sysUnits(i) > 0; };
+  HydroSim.prototype.setAir = function (i, on) { on = !!on; if (this.airOn[i] === on) return false; this.airOn[i] = on; this._event(on ? 'AIR_ON' : 'AIR_OFF', (i + 1) + ' 系統 給気 ' + (on ? '入' : '切')); return true; };
+  HydroSim.prototype.setAirAll = function (on) { var ch = false; for (var i = 0; i < 3; i++) ch = this.setAir(i, on) || ch; return ch; };
+  HydroSim.prototype.toggleValve = function (i) {
+    if (this.valveOpenAt(i)) {
+      this.valveMan[i] = false;
+      var ni = this._sysUnits(i);
+      if (ni > 0) { this.setUnitsOnline(this.unitsOnline - ni); this._event('VALVE_CLOSE', (i + 1) + ' 系統 入口弁 閉 (号機停止)'); }
+      else this._event('VALVE_CLOSE', (i + 1) + ' 系統 入口弁 閉');
+    } else {
+      this.valveMan[i] = true; this._event('VALVE_OPEN', (i + 1) + ' 系統 入口弁 開');
+    }
+    return this.valveOpenAt(i);
   };
   HydroSim.prototype.setUnitsOnline = function (n) { // 故障で止まった台は数に入れられない
     var avail = PLANT.units - (this._fcount ? this._fcount('unit.trip') : 0);
@@ -464,6 +483,17 @@
     var steps = Math.min(Math.ceil(dtSim / maxDt), 2000000);
     var h = dtSim / steps;
     for (var i = 0; i < steps; i++) this._substep(h);
+    // 給気 (圧縮空気) を切ったまま運転を続けると調速機の空気圧が保てず、約 2 分でその系統は停止する
+    for (var j = 0; j < 3; j++) {
+      if (!this.airOn[j] && this._sysUnits(j) > 0 && this.mode !== 'standby') {
+        this.airTimer[j] += dtSim;
+        if (this.airTimer[j] > 120) {
+          this.setUnitsOnline(this.unitsOnline - this._sysUnits(j));
+          this._event('AIR_TRIP', (j + 1) + ' 系統 給気なし運転の限界 (調速機圧低下) で停止');
+          this.airTimer[j] = 0;
+        }
+      } else this.airTimer[j] = 0;
+    }
     return this.getState();
   };
 
@@ -474,6 +504,7 @@
     return {
       t: this.t, plantId: P.id, icId: this.ic.id, mode: this.mode,
       unitsOnline: this.unitsOnline, guideVane: this.gv, guideVaneTarget: this.gvTarget,
+      airOn: this.airOn.slice(), valveOpen: [this.valveOpenAt(0), this.valveOpenAt(1), this.valveOpenAt(2)],
       flowM3s: this.flowM3s,
       grossHeadM: this.currentHead ? this.currentHead.gross : this._grossHead(),
       headLossM: this.currentHead ? this.currentHead.loss : 0,

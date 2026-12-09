@@ -262,7 +262,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
   <div class="panel opsec">
    <div class="phead"><span class="t">制御棒</span><span class="tagno">34-01</span></div>
    <div class="row rodrow">
-    <button id="rodAuto" disabled>自動</button>
+    <button id="rodAuto">自動</button>
     <button id="rodMan" class="on">手動</button>
     <button id="rodGrpS">S群</button>
     <button id="rodGrpD" class="on">D群</button>
@@ -276,16 +276,16 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
    <div class="pps-cells">
     <div class="row"><button id="cvBor">濃縮</button><button id="cvDil">希釈</button><button id="cvOff" class="on">停止</button></div>
    <div class="oprow w3"><span class="nm">充填ポンプ</span><span class="lamp" id="chgLamp"></span>
-    <button id="chgOn" class="grn" disabled>起動</button><button id="chgOff" disabled>停止</button></div>
+    <button id="chgOn" class="grn">起動</button><button id="chgOff">停止</button></div>
    <div class="oprow"><span class="nm">抽出弁</span><span class="lamp" id="ltdLamp"></span>
-    <button id="ltdOpen" disabled>開</button><button id="ltdClose" class="drk" disabled>閉</button></div>
+    <button id="ltdOpen">開</button><button id="ltdClose" class="drk">閉</button></div>
    </div>
    <div class="phead" style="margin-top:4px"><span class="t">加圧器</span><span class="tagno">36-01</span></div>
    <div class="pps-cells">
    <div class="oprow"><span class="nm">ヒータ</span><span class="lamp" id="htrLamp"></span>
-    <button id="htrOn" class="grn" disabled>入</button><button id="htrOff" disabled>切</button></div>
+    <button id="htrOn" class="grn">入</button><button id="htrOff">切</button></div>
    <div class="oprow"><span class="nm">スプレイ弁</span><span class="lamp" id="sprLamp"></span>
-    <button id="sprOpen" disabled>開</button><button id="sprClose" class="drk" disabled>閉</button></div>
+    <button id="sprOpen">開</button><button id="sprClose" class="drk">閉</button></div>
    </div>
   </div>
   <div class="panel opsec">
@@ -298,13 +298,13 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
     <span style="margin-left:auto" class="lbl num" id="wRpm" data-cells="4">0 rpm</span></div>
    <div class="pps-cells tgcells">
    <div class="oprow" data-noam><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span>
-    <button id="tgOn" class="grn" disabled>起動</button><button id="tgOff">停止</button></div>
+    <button id="tgOn" class="grn">起動</button><button id="tgOff">停止</button></div>
    <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span>
     <button id="cbOn" class="grn">入</button><button id="cbOff">切</button></div>
    <div class="oprow"><span class="nm">主蒸気弁</span><span class="lamp" id="msvLamp"></span>
-    <button id="msvOpen" disabled>開</button><button id="msvClose" class="drk" disabled>閉</button></div>
+    <button id="msvOpen">開</button><button id="msvClose" class="drk">閉</button></div>
    <div class="oprow"><span class="nm">バイパス弁</span><span class="lamp" id="bpvLamp"></span>
-    <button id="bpvOpen" disabled>開</button><button id="bpvClose" class="drk" disabled>閉</button></div>
+    <button id="bpvOpen">開</button><button id="bpvClose" class="drk">閉</button></div>
    </div>
   </div>
  </div>
@@ -313,14 +313,14 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
  <div id="tripBox" style="flex:1.02;min-width:0">
   <div class="cvttl"><span class="lbl" style="color:#fff">原子炉トリップ</span><span class="tagno">A3-1</span></div>
   <div class="azguard" id="tripGuard"><div class="azwell"><button id="tripBtn" disabled>トリップ</button></div><div class="azcover" id="tripCover" role="button" tabindex="0" aria-label="トリップ カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
-  <button id="tripReset" disabled>復帰</button>
+  <button id="tripReset">復帰</button>
  </div>
  <div class="panel" style="flex:1.8;min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
   <div class="safe3 pps-cells amr">
-   <div class="oprow"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn" disabled>起動</button><button id="rhrOff" disabled>停止</button></div>
-   <div class="oprow"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn" disabled>起動</button><button id="siOff" disabled>停止</button></div>
-   <div class="oprow"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn" disabled>起動</button><button id="cvsOff" disabled>停止</button></div>
+   <div class="oprow"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn">起動</button><button id="rhrOff">停止</button></div>
+   <div class="oprow"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn">起動</button><button id="siOff">停止</button></div>
+   <div class="oprow"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn">起動</button><button id="cvsOff">停止</button></div>
   </div>
  </div>
 </div>
@@ -433,13 +433,14 @@ function opRow2(parent,nm,lampId,onId,offId,disabled){
 $("rcpOps").className="pps-cells c4";
 for(let i=0;i<4;i++)opRow2($("rcpOps"),"RCP-"+(i+1),"rcpLamp"+i,"rcpOn"+i,"rcpOff"+i,false);
 $("fwOps").className="pps-cells c4";
-[["MFP-A",0],["MFP-B",1],["AFW-A",2],["AFW-B",3]].forEach(a=>opRow2($("fwOps"),a[0],"fwLamp"+a[1],"fwOn"+a[1],"fwOff"+a[1],true));
+[["MFP-A",0],["MFP-B",1],["AFW-A",2],["AFW-B",3]].forEach(a=>opRow2($("fwOps"),a[0],"fwLamp"+a[1],"fwOn"+a[1],"fwOff"+a[1],false));
 
 /* ---------- diagram (js/pwr-sysdiag.js) ---------- */
 
 /* ---------- helpers & bindings ---------- */
 function tog(btn,on){btn.classList.toggle("on",!!on);}
-function bindToggle(id,fn){$(id).addEventListener("click",()=>{if(!$(id).disabled){fn();render(sim.getState());}});}
+function nogo(el,v){el.classList.toggle("nogo",!!v);}   /* 押せない状態は disabled で殺さず nogo (ボタンの音+注意ビープ) */
+function bindToggle(id,fn){$(id).addEventListener("click",()=>{if(!$(id).disabled&&!$(id).classList.contains("nogo")){fn();render(sim.getState());}});}
 
 for(let i=0;i<4;i++){
  bindToggle("rcpOn"+i,()=>{rcpOn[i]=true;syncPumps();});
@@ -449,7 +450,7 @@ for(let i=0;i<4;i++){
  const b=$(id);
  let holdTimer=null,holding=false,down=false;
  b.addEventListener("pointerdown",()=>{
-  if(b.disabled)return;
+  if(b.classList.contains("nogo"))return;
   down=true;holding=false;
   clearTimeout(holdTimer);
   holdTimer=setTimeout(()=>{holding=true;sim.commandRods(dir<0?0:1);},240);
@@ -459,13 +460,13 @@ for(let i=0;i<4;i++){
   if(!down)return;
   down=false;
   if(holding){holding=false;sim.stopRods();}
-  else if(!cancelled&&!b.disabled){sim.moveRods(dir/228);}
+  else if(!cancelled&&!b.classList.contains("nogo")){sim.moveRods(dir/228);}
   render(sim.getState());
  };
  b.addEventListener("pointerup",()=>release(false));
  b.addEventListener("pointercancel",()=>release(true));
  b.addEventListener("pointerleave",()=>{if(holding)release(true);else{clearTimeout(holdTimer);down=false;}});
- b.addEventListener("click",e=>{if(e.detail===0&&!b.disabled){sim.moveRods(dir/228);render(sim.getState());}});
+ b.addEventListener("click",e=>{if(e.detail===0&&!b.classList.contains("nogo")){sim.moveRods(dir/228);render(sim.getState());}});
 });
 bindToggle("rodGrpS",()=>sim.selectRodGroup("S"));
 bindToggle("rodGrpD",()=>sim.selectRodGroup("D"));
@@ -485,6 +486,34 @@ bindToggle("tgOff",()=>sim.tripTurbine());
 bindToggle("cbOn",()=>sim.closeBreaker());
 bindToggle("cbOff",()=>sim.openBreaker());
 const tripCover=PPCover($("tripGuard"),()=>{coverOpen=!coverOpen;render(sim.getState());});
+/* 主操作盤の機器 (2026-12-09 監査で表示だけだったボタンを実働化) */
+for(let i=0;i<2;i++){
+ bindToggle("fwOn"+i,()=>sim.startMfw(i));
+ bindToggle("fwOff"+i,()=>sim.stopMfw(i));
+ bindToggle("fwOn"+(i+2),()=>sim.startAfw(i));
+ bindToggle("fwOff"+(i+2),()=>sim.stopAfw(i));
+}
+bindToggle("chgOn",()=>sim.setChgPump(true));
+bindToggle("chgOff",()=>sim.setChgPump(false));
+bindToggle("ltdOpen",()=>sim.setLtdOpen(true));
+bindToggle("ltdClose",()=>sim.setLtdOpen(false));
+/* ヒータ/スプレイ: 入・開をもう一度押すと自動へ戻る。切・閉も同じ */
+bindToggle("htrOn",()=>sim.setHeaterMan(sim.getState().htrMan===1?-1:1));
+bindToggle("htrOff",()=>sim.setHeaterMan(sim.getState().htrMan===0?-1:0));
+bindToggle("sprOpen",()=>sim.setSprayMan(sim.getState().sprMan===1?-1:1));
+bindToggle("sprClose",()=>sim.setSprayMan(sim.getState().sprMan===0?-1:0));
+bindToggle("rodAuto",()=>sim.setRodAuto(!sim.getState().rodAuto));
+bindToggle("msvOpen",()=>sim.setMsvOpen(true));
+bindToggle("msvClose",()=>sim.setMsvOpen(false));
+/* ダンプ弁: 開は 1/4 ずつ開ける (自動中は現在の自動開度から)。閉は 1/4 ずつ閉じ、0 でもう一度押すと自動へ戻る */
+bindToggle("bpvOpen",()=>{const s0=sim.getState();const cur=s0.bpvMan>=0?s0.bpvMan:Math.min(1,(s0.steamDumpFrac||0)/0.6);sim.setBpvMan(Math.min(1,Math.round((cur+0.25)*4)/4));});
+bindToggle("bpvClose",()=>{const s0=sim.getState();if(s0.bpvMan<0)return;const v=s0.bpvMan-0.25;sim.setBpvMan(v<=0.001?-1:Math.round(v*4)/4);});
+bindToggle("rhrOn",()=>sim.startSafety("rhr"));
+bindToggle("rhrOff",()=>sim.stopSafety("rhr"));
+bindToggle("siOn",()=>sim.startSafety("si"));
+bindToggle("siOff",()=>sim.stopSafety("si"));
+bindToggle("cvsOn",()=>sim.startSafety("cvs"));
+bindToggle("cvsOff",()=>sim.stopSafety("cvs"));
 bindToggle("tripBtn",()=>sim.az5());
 bindToggle("tripReset",()=>{sim.resetAZ();acked=true;buzzerSilenced=true;});
 bindToggle("almAck",()=>{acked=true;buzzerSilenced=true;});
@@ -664,30 +693,62 @@ function render(st){
  /* lamps & buttons */
  /* 運転のランプ: 点灯=運転 / 点滅=回り上がり・惰性で回り下がりの途中(js/spin.js。RCP は engine-pwr.js の流量の遅れ 4 / 8 秒と同じ) / 消灯=停止 */
  for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i]&&!(st.rcpTripped&&st.rcpTripped[i]),st.t,4,8);rcpLit[i]=L.lit;$("rcpLamp"+i).className="lamp"+(L.lit?" g":"")+(L.blink?" blink":"")+(L.blink&&!rcpOn[i]?" dn":"");}
- /* 動かせない機器も、ランプは実際の状態を出す(充填ポンプ・抽出弁は常に運転・開。主蒸気弁は開。遮断器はタービンが回っている間 入。蒸気ダンプは開いている間) */
- $("chgLamp").className="lamp g"; $("ltdLamp").className="lamp w"; $("msvLamp").className="lamp w";
+ /* 機器のランプは実際の状態を出す (充填ポンプ・抽出弁・主蒸気弁も主操作盤から操作できるようになった) */
+ $("chgLamp").className="lamp"+(st.chgPumpOn?" g":"");
+ $("ltdLamp").className="lamp"+(st.ltdOpen?" w":"");
+ $("msvLamp").className="lamp"+(st.msvOpen?" w":"");
  $("cbLamp").className="lamp "+(st.breakerClosed?"g":"");
  $("bpvLamp").className="lamp "+((st.steamDumpFrac||0)>0.002?"w":"");
  setHtml($("wRpm"),Math.round(1800*(st.tgSpeedFrac||0))+" rpm");   /* 昇速・惰性で回り下がる途中も実際の回転数 */
  $("htrLamp").className="lamp "+(st.pressurizerHeaterFrac>0.01?"w":"");
  $("sprLamp").className="lamp "+(st.pressurizerSprayFrac>0.01?"w":"");
+ /* 給水ポンプ・安全系のランプと、押せない側の nogo。MFP は指令かつ故障なし、AFW(電動) は手動指令または自動起動で点灯 */
+ for(let i=0;i<2;i++){
+  const mRun=!!(st.mfwRun&&st.mfwRun[i]), aRun=!!(st.afwElecRun&&st.afwElecRun[i]);
+  $("fwLamp"+i).className="lamp"+(mRun?" g":"");
+  $("fwLamp"+(i+2)).className="lamp"+(aRun?" g":"");
+  nogo($("fwOn"+i),mRun); nogo($("fwOff"+i),!mRun);
+  nogo($("fwOn"+(i+2)),aRun); nogo($("fwOff"+(i+2)),!aRun);
+ }
+ nogo($("chgOn"),!!st.chgPumpOn); nogo($("chgOff"),!st.chgPumpOn);
+ nogo($("ltdOpen"),!!st.ltdOpen); nogo($("ltdClose"),!st.ltdOpen);
+ nogo($("msvOpen"),!!st.msvOpen); nogo($("msvClose"),!st.msvOpen);
+ nogo($("rhrOn"),!!st.rhrCmd); nogo($("rhrOff"),!st.rhrCmd);
+ nogo($("siOn"),!!st.siCmd); nogo($("siOff"),!st.siCmd);
+ nogo($("cvsOn"),!!st.cvsCmd); nogo($("cvsOff"),!st.cvsCmd);
+ /* ヒータ/スプレイの手動ボタン: 押した側だけが点く。どちらも消えていれば自動 */
+ tog($("htrOn"),st.htrMan===1); tog($("htrOff"),st.htrMan===0);
+ tog($("sprOpen"),st.sprMan===1); tog($("sprClose"),st.sprMan===0);
+ tog($("rodAuto"),!!st.rodAuto);
+ /* 安全系のランプ */
+ $("rhrLamp").className="lamp"+(st.rhrCmd?" g":"");
+ $("siLamp").className="lamp"+(st.siCmd?" g":"");
+ $("cvsLamp").className="lamp"+(st.cvsCmd?" g":"");
+ /* 61-01 の窓: 格納容器の圧力・温度・スプレイは実値。余熱除去出口と安全注入は運転中だけ実値、停止時は --- */
+ setHtml($("wCvp"),Math.round(st.cvPressureKPa)+`<small>kPa</small>`); $("wCvp").classList.remove("offval");
+ setHtml($("wCvt"),Math.round(st.cvTempC)+`<small>℃</small>`); $("wCvt").classList.remove("offval");
+ setHtml($("wCvs"),st.cvsCmd?"運転":"停止"); $("wCvs").classList.toggle("offval",!st.cvsCmd);
+ if(st.rhrCmd&&st.rhrOutletC!=null){setHtml($("wRhr"),Math.round(st.rhrOutletC)+`<small>℃</small>`);$("wRhr").classList.remove("offval");}
+ else{setHtml($("wRhr"),"---");$("wRhr").classList.add("offval");}
+ if(st.siCmd){setHtml($("wSi"),Math.round(st.siFlowTh)+`<small>t/h</small>`);$("wSi").classList.remove("offval");}
+ else{setHtml($("wSi"),"---");$("wSi").classList.add("offval");}
  {const run=!st.turbineTripped&&st.tgRoll, sp=st.tgSpeedFrac||0;   /* 運転 = 点灯、昇速中 = 起動が点滅、惰性で回り下がる途中 = 停止が点滅 */
   $("tgLamp").className="lamp"+(run?" g"+(sp<0.995?" blink":""):sp>0.002?" g blink dn":"");}
  tog($("cvBor"),st.boronMode==="borate");
  tog($("cvDil"),st.boronMode==="dilute");
  tog($("cvOff"),st.boronMode==="none");
  feedAuto=st.feedAuto!==undefined?st.feedAuto:feedAuto;
- $("rodOut").disabled=$("rodIn").disabled=st.scramActive;
+ nogo($("rodOut"),st.scramActive); nogo($("rodIn"),st.scramActive);
  tog($("rodGrpS"),st.rodSel==="S");tog($("rodGrpD"),st.rodSel!=="S");
  // 「引抜」「挿入」は、その向きに棒(制御群 D・停止群)が動いている間だけ光る(全号機同じ。2026-12-08)
  {const mv=(x,t)=>st.scramActive||t==null?0:(t<x-1e-4?-1:t>x+1e-4?1:0);const a=mv(st.rodInsertion,st.rodTarget),c=mv(st.shutdownBankInsertion||0,st.shutdownBankTarget);
   tog($("rodOut"),a<0||c<0);tog($("rodIn"),a>0||c>0);}
- $("tgOn").disabled=!((st.turbineTripped||!(st.tgRoll||st.breakerClosed))&&!st.scramActive);
- $("tgOff").disabled=st.turbineTripped;
- $("cbOff").disabled=!st.breakerClosed;
- $("cbOn").disabled=st.breakerClosed||st.turbineTripped||!st.tgRoll||Math.abs(st.tgSpeedFrac-1)>0.005;
+ nogo($("tgOn"),!((st.turbineTripped||!(st.tgRoll||st.breakerClosed))&&!st.scramActive));
+ nogo($("tgOff"),st.turbineTripped);
+ nogo($("cbOff"),!st.breakerClosed);
+ nogo($("cbOn"),st.breakerClosed||st.turbineTripped||!st.tgRoll||Math.abs(st.tgSpeedFrac-1)>0.005);
  $("tripBtn").disabled=!coverOpen||st.scramActive; tripCover.set(coverOpen);
- $("tripReset").disabled=!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3);
+ nogo($("tripReset"),!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3));
 
  /* recorder */
  if(st.t-lastHist>=2||(hist.length<2&&st.t>0.2)){

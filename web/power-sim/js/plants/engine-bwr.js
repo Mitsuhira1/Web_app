@@ -229,6 +229,14 @@
     this.inventory0Kg = this.inventoryKg;
     this.feedAuto = true; this.feedValve = isCold ? 0 : clamp(n0 / 1.15, 0.05, 1); this.feedInt = 0;
     this.feedPumpOn = [!isCold, !isCold, !isCold];   // 給水ポンプ FWP-A/B/C の運転指令(台別。容量は運転台数で決まる)
+    // 主操作盤の機器 (2026-12-09 監査で表示だけだったボタンを実働化)
+    this.crdPumpOn = [true, false];        // CRD ポンプ: A 運転 / B 待機が通常。全停では通常の棒駆動が止まる (スクラムはアキュムレータの蓄圧で可能)
+    this.fcvPos = [1, 1];                  // 流量調節弁 FCV-A/B の開度 (0..1)。自動では速度指令へ追随する
+    this.flowAuto = true;                  // 流量制御 自動/手動
+    this.bpvMan = -1;                      // タービンバイパス弁: -1=自動 (圧力制御), 0..1=手動開度 (容量比)
+    this.hpcsOn = false; this.lpcsOn = false; this.slcOn = false;   // ECCS の手動起動
+    this.hpcsKgS = 0; this.lpcsKgS = 0; this.slcKgS = 0;
+    this.slcTank = 1; this.slcBoronFrac = 0; this.slcPcm = 0;       // SLC: タンク残量・ホウ素の蓄積と反応度
     this.feedFlowKgS = isCold ? 0 : this._steamRatedKgS(this.sat) * n0;
     this.turbineAuto = true; this.turbineValve = isCold ? 0 : clamp(n0, 0.05, 1); this.turbValveInt = 0;
     this.turbineTripped = isCold;
@@ -317,9 +325,10 @@
     var xe = d.xenonWorthPcm * this.xenon;
     var sm = d.samariumWorthPcm * this.samarium;
     if (this.disableFeedback) { xe = 0; sm = 0; }
-    var total = rod + voidR + fuel + xe + sm + this.reactivityOffsetPcm + this.testReactivityPcm;
+    var slc = this.slcPcm || 0;   // SLC のホウ素 (注入を止めても残る)
+    var total = rod + voidR + fuel + xe + sm + slc + this.reactivityOffsetPcm + this.testReactivityPcm;
     return { rodPcm: rod, voidPcm: voidR, fuelTempPcm: fuel, coolantTempPcm: 0,
-             xenonPcm: xe, samariumPcm: sm, offsetPcm: this.reactivityOffsetPcm,
+             xenonPcm: xe, samariumPcm: sm, slcPcm: slc, offsetPcm: this.reactivityOffsetPcm,
              testPcm: this.testReactivityPcm, totalPcm: total };
   };
 
@@ -385,6 +394,59 @@
   Simulator.prototype.stopFeedPump = function (i) {
     if (!this.feedPumpOn || !this.feedPumpOn[i]) return false;
     this.feedPumpOn[i] = false; this._event('FWP_STOP', '給水ポンプ FWP-' + 'ABC'[i] + ' 停止'); return true;
+  };
+  /* CRD ポンプ (制御棒駆動水圧系) A/B 台別。全停では駆動水圧がなく通常の棒駆動が止まる */
+  Simulator.prototype.startCrdPump = function (i) {
+    if (!this.crdPumpOn || this.crdPumpOn[i]) return false;
+    this.crdPumpOn[i] = true; this._event('CRD_START', 'CRD ポンプ ' + 'AB'[i] + ' 起動'); return true;
+  };
+  Simulator.prototype.stopCrdPump = function (i) {
+    if (!this.crdPumpOn || !this.crdPumpOn[i]) return false;
+    this.crdPumpOn[i] = false; this._event('CRD_STOP', 'CRD ポンプ ' + 'AB'[i] + ' 停止'); return true;
+  };
+  /* 流量調節弁 FCV: 開/閉を押すと手動になり、その弁だけ 10% ずつ動く。自動に戻すと速度指令へ追随する */
+  Simulator.prototype.fcvStep = function (i, dir) {
+    this.flowAuto = false;
+    var v = clamp(this.fcvPos[i] + (dir > 0 ? 0.1 : -0.1), 0, 1);
+    v = Math.round(v * 10) / 10;
+    if (v === this.fcvPos[i]) return false;
+    this.fcvPos[i] = v; this._event('FCV', '流量調節弁 FCV-' + 'AB'[i] + ' ' + Math.round(v * 100) + '% (手動)'); return true;
+  };
+  Simulator.prototype.setFlowAuto = function (on) {
+    on = !!on; if (this.flowAuto === on) return false;
+    this.flowAuto = on; this._event(on ? 'FLOW_AUTO' : 'FLOW_MAN', '流量制御 ' + (on ? '自動' : '手動')); return true;
+  };
+  /* タービンバイパス弁の手動: 容量の 25% 刻み。自動からの最初の「開」は今の開度から始め、手動 0 で「閉」を押すと自動へ戻る */
+  Simulator.prototype.bpvStep = function (dir) {
+    if (dir > 0) {
+      if (this.bpvMan < 0) this.bpvMan = clamp((this.bypassKgS || 0) / this._steamRatedKgS(this._satAt(this.pressureMPa)), 0, 1);
+      var up = clamp(Math.round(this.bpvMan / 0.25) * 0.25 + 0.25, 0, 1);
+      if (up === this.bpvMan) return false;
+      this.bpvMan = up;
+    } else {
+      if (this.bpvMan < 0) return false;
+      var dn = clamp(Math.round(this.bpvMan / 0.25) * 0.25 - 0.25, 0, 1);
+      if (dn <= 0) { this.bpvMan = -1; this._event('BPV', 'タービンバイパス弁 自動 (圧力制御)'); return true; }
+      this.bpvMan = dn;
+    }
+    this._event('BPV', 'タービンバイパス弁 手動 ' + Math.round(this.bpvMan * 100) + '%');
+    return true;
+  };
+  /* ECCS の手動起動 (押すたび起動/停止)。HPCS は高圧でも注水できる。LPCS はポンプは回るが揚程の限界で高圧では入らない。SLC はホウ酸注入 */
+  Simulator.prototype.toggleHpcs = function () {
+    this.hpcsOn = !this.hpcsOn;
+    this._event(this.hpcsOn ? 'HPCS_START' : 'HPCS_STOP', 'HPCS ' + (this.hpcsOn ? '起動 (手動)' : '停止'));
+    return this.hpcsOn;
+  };
+  Simulator.prototype.toggleLpcs = function () {
+    this.lpcsOn = !this.lpcsOn;
+    this._event(this.lpcsOn ? 'LPCS_START' : 'LPCS_STOP', 'LPCS ' + (this.lpcsOn ? '起動 (手動)' : '停止'));
+    return this.lpcsOn;
+  };
+  Simulator.prototype.toggleSlc = function () {
+    this.slcOn = !this.slcOn;
+    this._event(this.slcOn ? 'SLC_START' : 'SLC_STOP', 'SLC ' + (this.slcOn ? '起動 (ホウ酸注入)' : '停止'));
+    return this.slcOn;
   };
   Simulator.prototype.tripRecircPumps = function () { this.pumpTripped = true; this.pumpOn = [false, false]; this._event('RECIRC_TRIP', '再循環ポンプ トリップ (コーストダウン)'); };
   Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); this.turbineAuto = false; };
@@ -460,6 +522,8 @@
     // 制御棒引抜阻止(APRM 高。実機の BWR の保護: 中性子束が阻止の値を越えると、引抜の向きの駆動を止める。挿入とスクラムは止めない)
     this.rodBlock = !this.scramActive && !this.disableFeedback && this.n > d.rodBlockFrac;
     if (this.rodBlock && goal < this.rodX) { goal = this.rodX; this.rodTarget = this.rodX; }
+    // CRD ポンプ全停では駆動水圧がなく、通常の棒駆動は止まる (スクラム挿入はアキュムレータの蓄圧で行える)
+    if (!this.scramActive && this.crdPumpOn && !this.crdPumpOn[0] && !this.crdPumpOn[1]) { goal = this.rodX; this.rodTarget = this.rodX; }
     var dx = clamp(goal - this.rodX, -speed * dt, speed * dt);
     this.rodX = rodGrpMove(this, dx, one);
 
@@ -477,7 +541,11 @@
     // 再循環ループの吸込弁・吐出弁 (電動、全開 ⇔ 全閉 60 秒)。閉じるとそのループの流れが絞られる
     this.loopV = [this.pvF('rcS1') * this.pvF('rcD1'), this.pvF('rcS2') * this.pvF('rcD2')];
     this.loopK = (this.loopF[0] * this.loopV[0] + this.loopF[1] * this.loopV[1]) / 2;
-    this.spMean = (this.pumpSpd[0] * this.loopV[0] + this.pumpSpd[1] * this.loopV[1]) / 2;   // ループ別の実効回転 (弁開度込み) の平均
+    // 流量調節弁 FCV: 自動では速度指令へ追随 (tau 5s)、手動では盤の開度を保持する。開度はループの実効回転に直列に入る
+    if (this.fcvPos) for (var fv = 0; fv < 2; fv++) {
+      if (this.flowAuto) this.fcvPos[fv] += (clamp(this.pumpCmd, 0, 1) - this.fcvPos[fv]) * (1 - Math.exp(-dt / 5));
+    }
+    this.spMean = (this.pumpSpd[0] * this.loopV[0] * (this.fcvPos ? this.fcvPos[0] : 1) + this.pumpSpd[1] * this.loopV[1] * (this.fcvPos ? this.fcvPos[1] : 1)) / 2;   // ループ別の実効回転 (弁開度・FCV 込み) の平均
     // 故障: 給水加熱器の喪失。value = 給水温度の低下 [K]。加熱器の熱容量で数分かけて下がる
     var fhl = this._fsum('feed.heaterLoss');
     var ftTarget = d.feedTempC - fhl;
@@ -579,8 +647,9 @@
     var tvEff = this.turbineTripped ? 0 : this.breakerClosed ? this.turbineValve
       : this.tgRoll && rollAvail > 0 ? (this.tgSpeedFrac < 0.999 ? 0.02 : 0) + 0.03 * this.tgSpeedFrac : 0;
     var steamTurb = Math.min(tvEff, msivK) * steamRated * clamp(pRatio, 0, 1.25);
-    var bypass = Math.min(clamp((this.pressureMPa - this.pressureSetMPa) * 2.2, 0, 1) * d.bypassFracMax * steamRated
-               + (this.turbineTripped && this.pressureMPa > this.pressureSetMPa ? 0.18 * steamRated : 0),
+    var bypassAuto = clamp((this.pressureMPa - this.pressureSetMPa) * 2.2, 0, 1) * d.bypassFracMax * steamRated
+               + (this.turbineTripped && this.pressureMPa > this.pressureSetMPa ? 0.18 * steamRated : 0);
+    var bypass = Math.min(this.bpvMan != null && this.bpvMan >= 0 ? this.bpvMan * d.bypassFracMax * steamRated : bypassAuto,
                Math.max(msivK - Math.min(tvEff, msivK), 0) * steamRated * 1.25);
     var relief = 0;
     if (this.pressureMPa > d.reliefStartMPa) {
@@ -629,8 +698,23 @@
     var fwCapV = Math.min(1, 0.5 * fwE / 1.15) * (this.pvF('fwL1') + this.pvF('fwL2')) / 2;
     this.feedFlowKgS = Math.min(this.feedValve, fCapB != null ? fCapB : 1, fwCapV) * steamRated * 1.15 + (this.rcicKgS || 0);
 
+    // ECCS (手動起動分。水位 L1 では HPCS/LPCS が自動起動する。LPCS の注入は揚程の限界で圧力が高いと入らない)
+    if (!this.ic.cold && levelInd < -2.2) {
+      if (!this.hpcsOn) { this.hpcsOn = true; this._event('HPCS_START', 'HPCS 自動起動 (水位低 L1)'); }
+      if (!this.lpcsOn) { this.lpcsOn = true; this._event('LPCS_START', 'LPCS 自動起動 (水位低 L1)'); }
+    }
+    this.hpcsKgS = this.hpcsOn ? 315 : 0;
+    this.lpcsKgS = this.lpcsOn ? 900 * clamp((3.0 - this.pressureMPa) / 3.0, 0, 1) : 0;
+    // SLC: ホウ酸タンク (約 30 分で空) から注入。ホウ素の効きは約 25 分で最大に達し、止めても残る
+    this.slcKgS = (this.slcOn && this.slcTank > 0) ? 12 : 0;
+    if (this.slcKgS > 0) {
+      this.slcTank = Math.max(0, this.slcTank - dt / 1800);
+      this.slcBoronFrac = Math.min(1, this.slcBoronFrac + dt / 1500);
+      this.slcPcm = -3500 * this.slcBoronFrac;
+    }
+
     // 水位・在庫 (質量収支)
-    var dMdt = this.feedFlowKgS - this.steamFlowKgS;
+    var dMdt = this.feedFlowKgS - this.steamFlowKgS + this.hpcsKgS + this.lpcsKgS + this.slcKgS;
     this.massResidualKgS = dMdt - dMdt; // 収支式そのもので更新するため残差は定義上 0 (検証用に導出経路を残す)
     this.inventoryKg += dMdt * dt;
     this.levelTrueM = (this.inventoryKg - this.inventory0Kg) / (sat.rhoF * d.levelAreaM2);
@@ -673,6 +757,7 @@
       this.scram();
     }
     this._alarm('FEED_TEMP_LOW', this._feedTemp() < d.feedTempC - 15 && this.thermalFrac > 0.2, '給水温度低');
+    this._alarm('CRD_PRESS_LOW', !!(this.crdPumpOn && !this.crdPumpOn[0] && !this.crdPumpOn[1]), 'CRD 駆動水圧低 (ポンプ全停)');
     this._alarm('MSIV_CLOSED', msivOpen < 0.99, '主蒸気隔離弁 閉');
     if (!this.scramActive && (msivN >= 3 || (this.msivManShut || 0) >= 3) && msivOpen < 1 - 0.1 * 3 / 4 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
       this._event('AUTO_SCRAM', '主蒸気隔離弁閉による自動スクラム');
@@ -742,6 +827,10 @@
       steamFlowKgS: this.steamFlowKgS, bypassKgS: this.bypassKgS || 0,
       turbineValve: this.turbineValve, turbineAuto: this.turbineAuto, turbineTripped: this.turbineTripped, breakerClosed: this.breakerClosed, tgSpeedFrac: this.tgSpeedFrac, tgRoll: this.tgRoll,
       feedAuto: this.feedAuto, feedPumpOn: this.feedPumpOn ? this.feedPumpOn.slice() : [true, true, true],
+      crdPumpOn: this.crdPumpOn ? this.crdPumpOn.slice() : [true, false], fcvPos: this.fcvPos ? this.fcvPos.slice() : [1, 1], flowAuto: !!this.flowAuto,
+      bpvMan: this.bpvMan == null ? -1 : this.bpvMan, bypassFrac: (this.bypassKgS || 0) / this._steamRatedKgS(sat),
+      hpcsOn: !!this.hpcsOn, lpcsOn: !!this.lpcsOn, slcOn: !!this.slcOn,
+      hpcsKgS: this.hpcsKgS || 0, lpcsKgS: this.lpcsKgS || 0, slcKgS: this.slcKgS || 0, slcTank: this.slcTank == null ? 1 : this.slcTank,
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,
       decayHeatFrac: this.decayHeatFrac, maxPowerFrac: this.maxPowerFrac,
       massResidualKgS: this.massResidualKgS, energyResidualFrac: this.energyResidualFrac,
