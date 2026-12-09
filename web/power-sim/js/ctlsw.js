@@ -1,6 +1,7 @@
 /* 盤の操作部品(案B。2026-12-08 ユーザーが採用「産業用の盤のボタンって横長いのあまりない」)。全号機で使う。
  * - PPCtl.sel(btns, opt)    回す切替スイッチ(棒形のつまみ)。位置を 1 つ選ぶ物(止める所・速さ・起動弁/主弁・棒群・負荷設定など)。
  * - PPCtl.guard(btn, opt)   透明のカバー付きの角形押ボタン。TG 停止・MFT・GT トリップ(原子炉の停止は各号機の赤いカバー js/azcover.js)。
+ * - PPCtl.mate(btn, opt)    guard の相方(銘板+同じ土台・同じ大きさ、カバー無し)。TG 復帰など、guard と対で並ぶ押ボタン用。
  * - PPCtl.pistol(off, on)   遮断器の制御開閉器(ピストル形のつまみ。左=開放・右=投入、手を放すとまん中に戻る。上に緑・赤のランプ)。
  * どれも各号機の今のボタンを隠して、そのボタンを押す(click)ことで動かす。号機の処理・ランプの点け方は変えない。
  * つまみの位置は、隠したボタンの点灯(.on/.sel)に合わせる。プラントが自動で切り替える物(自動/手動など)はつまみにしない(つまみは自分では回らないので)。
@@ -144,6 +145,25 @@
     return host;
   }
 
+  // ---------- カバー付き押ボタンの相方(銘板+同じ土台・同じ大きさの押ボタン。カバーは無い。TG 復帰など) ----------
+  // guard と並べた時に、銘板の段と押ボタンの位置・大きさが guard と完全にそろうようにする
+  function mate(b, opt) {
+    if (!b) return null; opt = opt || {};
+    var host = el("div", "pps-guard pps-mate" + (opt.cls ? " " + opt.cls : ""));
+    if (opt.npl !== false) host.appendChild(el("span", "pps-npl", opt.label || src(b)));
+    var g = el("div", "azguard plain"); host.appendChild(g);
+    var well = el("div", "azwell"); g.appendChild(well);
+    var pb = el("button", "pps-hit gb2"); pb.type = "button"; pb.appendChild(el("span", "", opt.face || src(b)));
+    pb.setAttribute("aria-label", opt.label || src(b));
+    well.appendChild(pb);
+    pb.addEventListener("click", function () { b.click(); });
+    pressFx(pb, "dn");
+    b.parentNode.insertBefore(host, b); hide(b);
+    var sync = function () { pb.classList.toggle("on", lit(b)); pb.classList.toggle("nogo", b.classList.contains("nogo")); };
+    sync(); watch([b], sync);
+    return host;
+  }
+
   // ---------- 遮断器の制御開閉器(ピストル形・ばねで戻る) ----------
   function pistol(off, on, opt) {
     if (!off || !on) return null; opt = opt || {};
@@ -218,5 +238,5 @@
     return host;
   }
 
-  window.PPCtl = { sel: sel, guard: guard, pistol: pistol, src: src };
+  window.PPCtl = { sel: sel, guard: guard, mate: mate, pistol: pistol, src: src };
 })();

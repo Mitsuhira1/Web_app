@@ -271,7 +271,7 @@
     btn.setAttribute('data-nolang', '');
     btn.setAttribute('aria-controls', popId);
     btn.setAttribute('aria-expanded', 'false');
-    cfg.headerEl.appendChild(btn);
+    // 「データ」ボタンは盤面に出さない(2026-12-09 ユーザー指示で廃止)。ボタン自体は内部の表示更新のために生成だけする
 
     var pop = document.createElement('div');
     pop.id = popId;

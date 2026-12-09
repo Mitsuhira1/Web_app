@@ -1,5 +1,5 @@
 /* 号機ごとの、案B の操作部品の置き場所(js/ctlsw.js)。2026-12-08 ユーザーが採用。
- * sel = 回す切替スイッチ(位置の順に、隠す元のボタン。{b:[…], span:角度} の形で回す角度も決められる)、guard = 透明のカバー付きの角形押ボタン、pistol = 遮断器の開閉器 [開放, 投入]。
+ * sel = 回す切替スイッチ(位置の順に、隠す元のボタン。{b:[…], span:角度} の形で回す角度も決められる)、guard = 透明のカバー付きの角形押ボタン、mate = guard の相方(銘板+同じ土台、カバー無し)、pistol = 遮断器の開閉器 [開放, 投入]。
  * ここに書かないボタンは正方形の押ボタンのまま(css/ctlsw.css)。 */
 (function () {
   "use strict";
@@ -19,6 +19,7 @@
         [A("drain-close"), A("drain-auto"), A("drain-open")],
         [A("ctime-1"), A("ctime-10"), A("ctime-100")]],
       guard: [A("tg-trip")],
+      mate: [[A("tg-reset"), { face: "復帰" }]],
       pistol: [[A("brk-open"), A("brk-close")]]
     },
     // 2号機 PWR: 原子炉トリップは覆いの箱(azcover)のまま
@@ -52,6 +53,7 @@
     for (var i = 0; i < k; i++) PPCtl.sel(lists.map(function (l) { return l[i]; }), o);
   });
   (C.guard || []).forEach(function (s) { var o = {}; if (Array.isArray(s)) { o = s[1]; s = s[0]; } q(s).forEach(function (b) { PPCtl.guard(b, o); }); });
+  (C.mate || []).forEach(function (s) { var o = {}; if (Array.isArray(s)) { o = s[1]; s = s[0]; } q(s).forEach(function (b) { PPCtl.mate(b, o); }); });
   (C.pistol || []).forEach(function (g) {
     var a = q(g[0]), b = q(g[1]), o = g[2] || {};
     for (var i = 0; i < Math.min(a.length, b.length); i++) {

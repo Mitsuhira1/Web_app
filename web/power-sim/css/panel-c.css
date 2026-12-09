@@ -309,8 +309,8 @@ html:is([lang="en"],[lang="ru"]) :is(#main-c,#view-fuel,#view-nis,#view-lfd,#vie
 #tabs button[data-view]{width:138px;min-width:138px;max-width:138px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
 /* 右列の指示(21-01): 6 本をコンパクトに収め、下の ECCS ボタンまで 1280×800 で切れないようにする */
 #main-c #stripsC .strip{margin:1px 0;gap:5px}
-#main-c #stripsC .strip .nm{width:116px;font-size:10.5px;white-space:nowrap}
-#main-c #stripsC .strip .val{width:92px;height:19px;font-size:12.5px;padding:1px 4px}
+#main-c #stripsC .strip .nm{width:116px;flex:none;font-size:10.5px;white-space:nowrap}
+#main-c #stripsC .strip .val{width:92px;flex:none;height:19px;font-size:12.5px;padding:1px 4px}
 #main-c #stripsC .strip .val .unit{font-size:9px}
 /* 主操作盤の記録計チャンネル切替(42-11) */
 #main-c .mtpick{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;margin:0 0 3px;font-size:9.5px;line-height:12px}
