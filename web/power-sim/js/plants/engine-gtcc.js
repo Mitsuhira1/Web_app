@@ -519,6 +519,14 @@
     this.cwTempC = 20; this.cwFlowFrac = 1.0;
     this.condPressureKPa = d.condenserPressureRatedKPa;
     this.gtTripped = false; this.stTripped = false;
+    // 主操作盤の機器 (2026-12-09 監査: 未実装 (unimpl) だったボタンを全て実働化)
+    this.coolIn = false;               // 吸気冷却 (蒸発式): 入口温度が下がり出力が上がる
+    this.oilPumpOn = [true, false];    // 潤滑油ポンプ A/B: A 運転 / B 待機が通常。全停が続くと軸受保護でトリップ
+    this.oilLowTimer = 0;
+    this.fuelValveOpen = true;         // 燃料弁 (主操作盤)。閉じれば燃料遮断
+    this.fwAuto = true; this.fwValveFrac = L; this.hpLevelMm = 0;   // HRSG 給水制御と HP ドラム水位 (在庫の簡易モデル)
+    this.stBypFrac = 0;                // 蒸気バイパス弁開度 (ST 蒸気を復水器へ逃がす)
+    this.vacIn = true; this.condAirKPa = 0;   // 真空エゼクタ: 切ると空気漏入で真空が悪化
     this.alarms = []; this.events = [];
     this._pvInit(); // 配管操作の盤の電動弁 (js/plants/pipe-valves.js)
     if (ic.started) {
@@ -605,15 +613,31 @@
     if (frac !== undefined) this.cwFlowFrac = clamp(frac, 0, 1.2);
     if (tempC !== undefined) this.cwTempC = clamp(tempC, 0, 40);
   };
-  GTCCSim.prototype.startFan = function () { this.fanRunning = true; this._event('FAN', '補機起動: 吸気系ファン/スタータ準備'); return true; };
+  GTCCSim.prototype._tIn = function () {   // 吸気冷却が入ると入口温度が下がる (湿球温度差の約 45%)
+    return this.ambTempC - (this.coolIn ? clamp((this.ambTempC - 8) * 0.45, 0, 9) : 0);
+  };
+  GTCCSim.prototype.startFan = function () {
+    if (!this.oilPumpOn[0] && !this.oilPumpOn[1]) { this._event('IL_FAIL', '起動不可: 潤滑油ポンプ全停 (油圧なし)'); return false; }
+    this.fanRunning = true; this._event('FAN', '補機起動: 吸気系ファン/スタータ準備'); return true;
+  };
+  /* 主操作盤の機器操作 (2026-12-09 監査で未実装だったボタンを実働化) */
+  GTCCSim.prototype.setCoolIn = function (on) { on = !!on; if (this.coolIn === on) return false; this.coolIn = on; this._event(on ? 'COOL_IN' : 'COOL_OUT', '吸気冷却 ' + (on ? 'IN' : 'OUT')); return true; };
+  GTCCSim.prototype.startOilPump = function (i) { if (this.oilPumpOn[i]) return false; this.oilPumpOn[i] = true; this._event('OIL_PUMP', '潤滑油ポンプ ' + 'AB'[i] + ' 起動'); return true; };
+  GTCCSim.prototype.stopOilPump = function (i) { if (!this.oilPumpOn[i]) return false; this.oilPumpOn[i] = false; this._event('OIL_PUMP', '潤滑油ポンプ ' + 'AB'[i] + ' 停止'); return true; };
+  GTCCSim.prototype.setFuelValve = function (open) { open = !!open; if (this.fuelValveOpen === open) return false; this.fuelValveOpen = open; this._event(open ? 'FUEL_VLV_OPEN' : 'FUEL_VLV_CLOSE', '燃料弁 (主操作盤) ' + (open ? '開' : '閉')); return true; };
+  GTCCSim.prototype.setFwAuto = function (on) { on = !!on; if (this.fwAuto === on) return false; this.fwAuto = on; this._event(on ? 'FW_AUTO' : 'FW_MAN', 'HRSG給水制御 ' + (on ? 'AUTO' : 'MAN (弁開度保持)')); return true; };
+  GTCCSim.prototype.bypStep = function (dir) { var v = clamp(this.stBypFrac + 0.25 * (dir > 0 ? 1 : -1), 0, 1); if (v === this.stBypFrac) return false; this.stBypFrac = v; this._event('ST_BYPASS', '蒸気バイパス弁 ' + Math.round(v * 100) + '%'); return true; };
+  GTCCSim.prototype.setVacIn = function (on) { on = !!on; if (this.vacIn === on) return false; this.vacIn = on; this._event(on ? 'VAC_IN' : 'VAC_OUT', '真空エゼクタ ' + (on ? 'IN' : 'OUT')); return true; };
   GTCCSim.prototype.commandPurge = function () {
     if (this.seq !== 'stopped' && this.seq !== 'tripped' && this.seq !== 'crank') { this._event('IL_FAIL', 'パージ不可: 状態 ' + this.seq); return false; }
     if (!this.fanRunning) { this._event('IL_FAIL', 'パージ不可: スタータ/ファン未起動'); return false; }
+    if (!this.oilPumpOn[0] && !this.oilPumpOn[1]) { this._event('IL_FAIL', 'パージ不可: 潤滑油ポンプ全停 (油圧なし)'); return false; }
     this.seq = 'purge'; this.purging = true; this.purgeTimer = 0; this.purgeDone = false;
     this._event('PURGE', '炉内パージ開始 (クランク回転で吸気量を確保)');
     return true;
   };
   GTCCSim.prototype.commandIgnite = function () {
+    if (!this.fuelValveOpen) { this._event('IL_FAIL', '点火不可: 燃料弁 (主操作盤) 閉'); return false; }
     if (this.pvF('fgIso') < 0.95) { this._event('IL_FAIL', '点火不可: 燃料ガス元弁が全開でない'); return false; }
     if (!this.purgeDone) { this._event('IL_FAIL', '点火不可: パージ未完了'); return false; }
     if (this.speedFrac < 0.12 || this.speedFrac > 0.35) { this._event('IL_FAIL', '点火不可: 回転数 ' + (this.speedFrac * 100).toFixed(0) + '% が点火帯 (12〜35%) 外'); return false; }
@@ -766,10 +790,14 @@
     // 燃焼が保てない量 (1.2 kg/s) まで下がると失火 → 火炎検出でトリップ
     var fgCap = 40 * this.pvF('fgIso');
     fuelTrial = Math.min(fuelTrial, fgCap);
+    if (!this.fuelValveOpen) { // 主操作盤の燃料弁 閉: 燃料は流れない (点火中なら燃料遮断でトリップ)
+      if (this.ignited) this.tripGT();
+      fuelTrial = 0;
+    }
     if (this.ignited && (this.seq === 'accel' || this.seq === 'fsnl' || this.seq === 'loaded') && fgCap < 1.2) {
       this._event('FLAME_OUT', '燃料ガス圧力低: 失火 (火炎喪失)'); this.tripGT(); fuelTrial = 0;
     }
-    var trial = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this._pIn(), airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: Math.max(fuelTrial, 0), pressureRatio: pr });
+    var trial = solveGTCycle({ ambTempC: this._tIn(), ambPressureKPa: this._pIn(), airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: Math.max(fuelTrial, 0), pressureRatio: pr });
     this.titLimitActive = false; this.exhaustLimitActive = false;
     // 温度制御は排気温度の熱電対の指示で動く (TIT は排気温度と圧力比からの計算値)。熱電対が低く読むと燃やしすぎる
     var exhErr = this._fInd('exhaustTemp', trial.exhaustTempC) - trial.exhaustTempC;
@@ -784,7 +812,7 @@
       fuelTrial *= 0.98; this.exhaustLimitActive = true;
     }
     this.fuelFlowKgS = Math.max(fuelTrial, 0);
-    this.cycle = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this._pIn(), airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: this.fuelFlowKgS, pressureRatio: pr });
+    this.cycle = solveGTCycle({ ambTempC: this._tIn(), ambPressureKPa: this._pIn(), airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: this.fuelFlowKgS, pressureRatio: pr });
     if (!this.synchronized) { /* 未並列時は発電しない (軸動力は昇速に回る) */ }
     // ===== 排ガス温度の遅れ (ダクト金属) と HRSG =====
     this.exhaustTempStateC += (this.cycle.exhaustTempC - this.exhaustTempStateC) * (1 - Math.exp(-h / d.tauExhaustMetal));
@@ -800,6 +828,15 @@
     this.hrsg = hrTarget;
     // 蒸気流量は熱容量から算定した時定数で遅れる
     this.hpFlow += (hrTarget.hpFlow - this.hpFlow) * (1 - Math.exp(-h / d.tauHRSG_HP));
+    // HRSG HP ドラム水位 (在庫の簡易モデル: 給水弁開度と HP 蒸気流量の差で水位が動く)
+    var hpRatedKgS = 128; // HP 蒸気の定格流量 [kg/s]
+    if (this.fwAuto) {
+      var fwTgt = clamp(this.hpFlow / hpRatedKgS - this.hpLevelMm / 600, 0, 1.2);
+      this.fwValveFrac += (fwTgt - this.fwValveFrac) * (1 - Math.exp(-h / 10));
+    }
+    this.hpLevelMm = clamp(this.hpLevelMm + (this.fwValveFrac * 1.2 - this.hpFlow / hpRatedKgS) * 2.0 * h, -400, 400);
+    this._alarm('HRSG_LVL_HIGH', this.hpLevelMm > 250, 'HRSG HPドラム水位高');
+    this._alarm('HRSG_LVL_LOW', this.hpLevelMm < -250, 'HRSG HPドラム水位低');
     this.ipFlow += (hrTarget.ipFlow - this.ipFlow) * (1 - Math.exp(-h / d.tauHRSG_IP));
     this.lpFlow += (hrTarget.lpFlow - this.lpFlow) * (1 - Math.exp(-h / d.tauHRSG_LP));
     // ST 出力: 遅れた流量でタービン計算をやり直す (流量だけ差し替えた近似計算)
@@ -814,24 +851,34 @@
       var sAll = this.hpFlow * 1.0 + this.ipFlow * 0.55 + this.lpFlow * 0.25; // 段落の仕事の重み (概略)
       var sIn = this.hpFlow * 1.0 * this.pvF('hpSV') + this.ipFlow * 0.55 * this.pvF('ipSV') * this.pvF('hpSV') + this.lpFlow * 0.25 * this.pvF('lpSV');
       if (sAll > 0.01) stTarget *= clamp(sIn / sAll, 0, 1);
+      stTarget *= (1 - 0.6 * this.stBypFrac); // 蒸気バイパス弁: 開けた分は ST に入らず復水器へ逃がす
     }
     this.stPowerMW += (stTarget - this.stPowerMW) * (1 - Math.exp(-h / d.tauSteamChest));
     if (this.stTripped) this.stPowerMW += (0 - this.stPowerMW) * (1 - Math.exp(-h / 30));
     this.massEnergyResidualMW = hrTarget.residualMW;
     // ===== 復水器 (冷却水との熱収支, 汽力と同形式) =====
     // 冷却水熱容量率: 定格冷却水量 約6,250 kg/s × 4.186 kJ/kgK ≈ 26.2 MW/K (定格排熱 ~210MW で ΔTcw ≈ 8K, 復水圧 ~4.9kPa)
-    var exhaustSteamKgS = (this.hpFlow + this.ipFlow + this.lpFlow) * 0.55;
+    var exhaustSteamKgS = (this.hpFlow + this.ipFlow + this.lpFlow) * 0.55 + this.stBypFrac * this.hpFlow; // バイパス蒸気も復水器へ入る
     var cwEff = this.cwFlowFrac * (this.pvF('cwD1') + this.pvF('cwD2')) / 2; // 循環水ポンプ 2 台 (各 50%) の吐出弁
     this.cwEffFrac = cwEff;
     var cwCap = 26.2 * cwEff; // MW/K
     var cwOut = this.cwTempC + (exhaustSteamKgS * 2100 / 1000) / Math.max(cwCap, 0.5);
     var condSatC = cwOut + 4.5 / Math.max(cwEff, 0.15);
     var condTarget = saturationPressureMPa(condSatC + 273.15) * 1000;
-    this.condPressureKPa += (clamp(condTarget, 1.5, 60) - this.condPressureKPa) * (1 - Math.exp(-h / 60));
+    var airTgtKPa = this.vacIn ? 0 : 5; // 真空エゼクタ 切: 空気漏入で真空が悪化する
+    this.condAirKPa += (airTgtKPa - this.condAirKPa) * (1 - Math.exp(-h / 300));
+    this.condPressureKPa += (clamp(condTarget + this.condAirKPa, 1.5, 60) - this.condPressureKPa) * (1 - Math.exp(-h / 60));
+    // 潤滑油ポンプ全停: 回転中・点火中に油圧なしが 10 秒続けば軸受保護でトリップ
+    var oilNone = !this.oilPumpOn[0] && !this.oilPumpOn[1];
+    if (oilNone && (this.ignited || this.speedFrac > 0.2)) {
+      this.oilLowTimer += h;
+      if (this.oilLowTimer > 10 && !this.gtTripped) this.tripGT();
+    } else this.oilLowTimer = 0;
     // ===== アラーム =====
     this._alarm('TIT_HIGH', this.cycle.titC > d.titLimitC - 5 && this.ignited, 'タービン入口温度高 (制限動作中)');
     this._alarm('EXH_HIGH', this.cycle.exhaustTempC > 780, '排ガス温度高');
     this._alarm('COND_VAC_LOW', this.condPressureKPa > 12, '復水器真空低');
+    this._alarm('OIL_PRESS_LOW', oilNone && (this.ignited || this.speedFrac > 0.05), '潤滑油圧力低');
     this._alarm('OVERSPEED', this.speedFrac > 1.1, '過速度');
     this._alarm('INLET_DP_HIGH', this._pIn() < this.ambPressureKPa - 1.5, '吸気フィルタ差圧高');
     if (this.cycle.titC > d.titLimitC + 15 && this.ignited) this.hotSectionOverTempS = (this.hotSectionOverTempS || 0) + h; // 高温部の過熱 (振り返り用)
@@ -885,6 +932,10 @@
       pv: JSON.parse(JSON.stringify(this.pv || {})),
       massEnergyResidualMW: this.massEnergyResidualMW,
       gtTripped: this.gtTripped, stTripped: this.stTripped,
+      coolIn: this.coolIn, tInC: this._tIn(),
+      oilPumpOn: this.oilPumpOn.slice(), fuelValveOpen: this.fuelValveOpen,
+      fwAuto: this.fwAuto, fwValveFrac: this.fwValveFrac, hpLevelMm: this.hpLevelMm,
+      stBypFrac: this.stBypFrac, vacIn: this.vacIn,
       inletDpKPa: this.ambPressureKPa - this._pIn(), hotSectionOverTempS: this.hotSectionOverTempS || 0,
       alarms: this.alarms.slice(), events: this.events.slice(-50)
     };

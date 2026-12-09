@@ -318,8 +318,8 @@
         <div id="recircRows" class="pps-cells winb"></div>
         <div class="btnrow flowrow" id="flowRow">
           <span class="tag etag">流量制御</span>
-          <button class="pbtn cream unavail" id="flowAutoBtn" disabled><span class="lamp" id="flowAutoLamp"></span>自動</button>
-          <button class="pbtn cream sel" id="flowManBtn"><span class="lamp white" id="flowManLamp"></span>手動</button>
+          <button class="pbtn cream" id="flowAutoBtn"><span class="lamp" id="flowAutoLamp"></span>自動</button>
+          <button class="pbtn cream" id="flowManBtn"><span class="lamp white" id="flowManLamp"></span>手動</button>
         </div>
           </div>
           <div class="ma" data-ma="rcp"></div>
@@ -379,11 +379,11 @@
         <div style="flex:1.1;display:flex;flex-direction:column;gap:5px;justify-content:center">
           <div class="btnrow">
             <button class="pbtn green" id="rcicBtn"><span class="lamp" id="rcicLamp"></span>RCIC<br>起動</button>
-            <button class="pbtn green unavail" id="hpcsBtn" disabled><span class="lamp" id="hpcsLamp"></span>HPCS<br>起動</button>
+            <button class="pbtn green" id="hpcsBtn"><span class="lamp" id="hpcsLamp"></span>HPCS<br>起動</button>
           </div>
           <div class="btnrow">
-            <button class="pbtn green unavail" id="lpcsBtn" disabled><span class="lamp" id="lpcsLamp"></span>LPCS<br>起動</button>
-            <button class="pbtn green unavail" id="slcBtn" disabled><span class="lamp" id="slcLamp"></span>SLC<br>起動</button>
+            <button class="pbtn green" id="lpcsBtn"><span class="lamp" id="lpcsLamp"></span>LPCS<br>起動</button>
+            <button class="pbtn green" id="slcBtn"><span class="lamp" id="slcLamp"></span>SLC<br>起動</button>
           </div>
         </div>
         <div style="width:172px;flex:none;display:flex;flex-direction:column;gap:5px">
@@ -391,7 +391,7 @@
             <div class="azguard" id="scramGuard"><div class="azwell"><button class="pbtn red half" id="scramBtnA">スクラム<br>A</button><button class="pbtn red half" id="scramBtnB">スクラム<br>B</button></div><div class="azcover" id="scramCover" role="button" tabindex="0" aria-label="スクラム カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
           </div>
           <div class="btnrow" id="scramResetRow">
-            <button class="pbtn cream" id="scramResetBtn" disabled><span class="lamp" id="resetLamp"></span>復帰</button>
+            <button class="pbtn cream" id="scramResetBtn"><span class="lamp" id="resetLamp"></span>復帰</button>
           </div>
         </div>
       </div>
@@ -484,7 +484,7 @@ const ANN = [
   ["perShort",  "周期 短",   "c", true],
   ["dwHi",      "DW圧力 高", "t", false],
   ["spHi",      "S/P温度 高","c", false],
-  ["crdLo",     "CRD圧 低",  "c", false],
+  ["crdLo",     "CRD圧 低",  "c", true],
   ["scramA",    "スクラム",  "t", true]
 ];
 $("annunGrid").innerHTML = ANN.map(([k, label, , avail]) =>
@@ -522,18 +522,18 @@ $("recircRows").innerHTML = [0, 1].map(i =>
   eqRow("RCP-" + (i ? "B" : "A"), "rcLamp" + i, "rcStart" + i, "rcStop" + i, "起動", "停止",
     `<div class="win num" id="rcSpd${i}" data-cells="3">100 <small>%</small></div>`)).join("") +
   [0, 1].map(i => `<div class="eqrow"><span class="tag etag">流量弁 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span>
-    <span class="grow"><button class="pbtn unavail" id="rcFcvDn${i}" disabled>閉</button><button class="pbtn unavail" id="rcFcvUp${i}" disabled>開</button></span>
-    <div class="win num off" id="rcFcv${i}" data-cells="3">--- <small>%</small></div></div>`).join("");
+    <span class="grow"><button class="pbtn" id="rcFcvDn${i}">閉</button><button class="pbtn" id="rcFcvUp${i}">開</button></span>
+    <div class="win num" id="rcFcv${i}" data-cells="3">--- <small>%</small></div></div>`).join("");
 $("recircRows").appendChild($("flowRow"));
 $("crdRows").innerHTML = [0, 1].map(i =>
-  eqRow("CRD-" + (i ? "B" : "A"), "crdLamp" + i, "crdStart" + i, "crdStop" + i, "起動", "停止", "", true, true)).join("");
+  eqRow("CRD-" + (i ? "B" : "A"), "crdLamp" + i, "crdStart" + i, "crdStop" + i, "起動", "停止", "", false, false)).join("");
 $("feedRows").innerHTML = [0, 1, 2].map(i =>
   eqRow("FWP-" + ("ABC"[i]), "fwLamp" + i, "fwStart" + i, "fwStop" + i, "起動", "停止",
     `<div class="win num off" id="fwShare${i}" data-cells="5">--- <small>t/h</small></div>`, false, false)).join("");
 $("tgRows").innerHTML =
   eqRow("TG-1", "tgLamp", "tgStart", "tgStop", "起動", "停止", `<div class="win num" id="tgRpm" data-cells="4">1500 <small>rpm</small></div>`, false, false) +   /* 回転数の窓は押ボタンの下(右に置くと遮断器と 1 行に並ばない) */
   eqRow("遮断器", "brLamp", "brIn", "brOut", "入", "切", "", false, false) +
-  eqRow("BPV", "bpvLamp", "bpvOpenBtn", "bpvCloseBtn", "開", "閉", `<div class="win num off" id="bpvWin" data-cells="3">--- <small>%</small></div>`, true, true);
+  eqRow("BPV", "bpvLamp", "bpvOpenBtn", "bpvCloseBtn", "開", "閉", `<div class="win num" id="bpvWin" data-cells="3">--- <small>%</small></div>`, false, false);
 $("tgStart").closest(".eqrow").dataset.noam = "";   // タービン発電機は電動機でない(電流計なし)
 
 /* ---------- core map ---------- */
@@ -690,7 +690,7 @@ function refresh() {
     perShort: isFinite(per) && per > 0 && per < 60 && st.powerFrac > 0.01,
     dwHi: false,
     spHi: false,
-    crdLo: false,
+    crdLo: hasAlarm(st, "CRD_PRESS_LOW"),
     scramA: st.scramActive
   };
   const activeKey = ANN.filter(([k, , , av]) => av && annNow[k]).map(([k]) => k).join(",");
@@ -725,12 +725,24 @@ function refresh() {
     $("rcStop" + i).classList.toggle("nogo", !on);
   }
 
+  /* 流量調節弁 FCV の開度窓と、流量制御 自動/手動の表示 */
+  for (let i = 0; i < 2; i++) {
+    const pos = st.fcvPos ? st.fcvPos[i] : 1;
+    setHTML("rcFcv" + i, fmt(pos * 100, 0) + " <small>%</small>");
+    $("rcFcvUp" + i).classList.toggle("nogo", !st.flowAuto && pos >= 0.999);
+    $("rcFcvDn" + i).classList.toggle("nogo", !st.flowAuto && pos <= 0.001);
+  }
+  setLamp("flowAutoLamp", !!st.flowAuto, "white");
+  setLamp("flowManLamp", !st.flowAuto, "white");
+  $("flowAutoBtn").classList.toggle("on", !!st.flowAuto);
+  $("flowManBtn").classList.toggle("on", !st.flowAuto);
+
   /* control rods */
   const rodMovingOut = !st.scramActive && st.rodTarget < st.rodInsertion - 1e-4;
   const rodMovingIn = !st.scramActive && st.rodTarget > st.rodInsertion + 1e-4;
-  $("rodOutBtn").disabled = st.scramActive || st.rodTarget <= 0.001;
-  $("rodInBtn").disabled = st.scramActive || st.rodTarget >= 0.999;
-  $("rodHoldBtn").disabled = st.scramActive;
+  $("rodOutBtn").classList.toggle("nogo", st.scramActive || st.rodTarget <= 0.001);
+  $("rodInBtn").classList.toggle("nogo", st.scramActive || st.rodTarget >= 0.999);
+  $("rodHoldBtn").classList.toggle("nogo", st.scramActive);
   setLamp("rodOutLamp", rodMovingOut, "white");
   setLamp("rodInLamp", rodMovingIn, "white");
 
@@ -740,10 +752,17 @@ function refresh() {
    setLamp("tgLamp", run || sp > 0.002, run ? (sp < 0.995 ? "on blink" : "on") : "on blink dn");
    setHTML("tgRpm", Math.round(1500 * sp) + " <small>rpm</small>");}
   /* 動かせない機器も、ランプは実際の状態を出す(遮断器はタービンが回っている間 入。MSIV は開。BPV は蒸気を逃がしている間 開。
-     給水ポンプは給水が流れている間 運転。CRD ポンプは A が常時運転・B は予備) */
+     給水ポンプは給水が流れている間 運転) */
   setLamp("brLamp", !!st.breakerClosed);
   setLamp("rcicLamp", !!st.rcicRun, sim.pvGo && sim.pvGo("rcicSt") != null ? "on blink" : "on");
   setLamp("bpvLamp", st.bypassKgS > 1);
+  setHTML("bpvWin", fmt((st.bypassFrac || 0) * 100, 0) + " <small>%</small>");
+  $("bpvOpenBtn").classList.toggle("nogo", st.bpvMan >= 0.999);
+  $("bpvCloseBtn").classList.toggle("nogo", st.bpvMan < 0);
+  setLamp("hpcsLamp", !!st.hpcsOn); setLamp("lpcsLamp", !!st.lpcsOn); setLamp("slcLamp", !!st.slcOn);
+  $("hpcsBtn").classList.toggle("on", !!st.hpcsOn);
+  $("lpcsBtn").classList.toggle("on", !!st.lpcsOn);
+  $("slcBtn").classList.toggle("on", !!st.slcOn);
   { const fpOn = st.feedPumpOn || [true, true, true], nFp = fpOn.filter(Boolean).length;
     for (let i = 0; i < 3; i++) {
       setLamp("fwLamp" + i, fpOn[i]);
@@ -753,17 +772,22 @@ function refresh() {
       $("fwStart" + i).classList.toggle("nogo", fpOn[i]);   /* 押せない側は無効化せず nogo(押せばボタンの音+注意ビープ) */
       $("fwStop" + i).classList.toggle("nogo", !fpOn[i]);
     } }
-  setLamp("crdLamp0", true); setLamp("crdLamp1", false);
-  $("tgStart").disabled = !((st.turbineTripped || !(st.tgRoll || st.breakerClosed)) && !st.scramActive);
-  $("tgStop").disabled = st.turbineTripped;
-  $("brOut").disabled = !st.breakerClosed;
-  $("brIn").disabled = st.breakerClosed || st.turbineTripped || !st.tgRoll || Math.abs(st.tgSpeedFrac - 1) > 0.005;
+  for (let i = 0; i < 2; i++) {
+    const con = st.crdPumpOn ? !!st.crdPumpOn[i] : i === 0;
+    setLamp("crdLamp" + i, con);
+    $("crdStart" + i).classList.toggle("nogo", con);
+    $("crdStop" + i).classList.toggle("nogo", !con);
+  }
+  $("tgStart").classList.toggle("nogo", !((st.turbineTripped || !(st.tgRoll || st.breakerClosed)) && !st.scramActive));
+  $("tgStop").classList.toggle("nogo", st.turbineTripped);
+  $("brOut").classList.toggle("nogo", !st.breakerClosed);
+  $("brIn").classList.toggle("nogo", st.breakerClosed || st.turbineTripped || !st.tgRoll || Math.abs(st.tgSpeedFrac - 1) > 0.005);
 
   /* scram & rate */
   ["A", "B"].forEach(c => { const b = $("scramBtn" + c); b.disabled = !coverOpen || st.scramActive; b.classList.toggle("on", !!st["rpsHalf" + c] || st.scramActive); });
   scramCover.set(coverOpen);
   const canReset = (st.scramActive && st.powerFrac < 0.20 && st.pressureMPa <= 7.85) || (!st.scramActive && (st.rpsHalfA || st.rpsHalfB));
-  $("scramResetBtn").disabled = !canReset;
+  $("scramResetBtn").classList.toggle("nogo", !canReset);
   setLamp("resetLamp", canReset, "white");
   document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.classList.toggle("sel", +b.dataset.rate === rate));
 
@@ -795,19 +819,33 @@ for (let i = 0; i < 3; i++) {
   $("fwStart" + i).onclick = () => { sim.startFeedPump(i); refresh(); };
   $("fwStop" + i).onclick = () => { sim.stopFeedPump(i); refresh(); };
 }
+/* CRD ポンプ・流量調節弁・流量制御・バイパス弁・ECCS (2026-12-09 監査で表示だけだったボタンを実働化) */
+for (let i = 0; i < 2; i++) {
+  $("crdStart" + i).onclick = () => { sim.startCrdPump(i); refresh(); };
+  $("crdStop" + i).onclick = () => { sim.stopCrdPump(i); refresh(); };
+  $("rcFcvUp" + i).onclick = () => { sim.fcvStep(i, 1); refresh(); };
+  $("rcFcvDn" + i).onclick = () => { sim.fcvStep(i, -1); refresh(); };
+}
+$("flowAutoBtn").onclick = () => { sim.setFlowAuto(true); refresh(); };
+$("flowManBtn").onclick = () => { sim.setFlowAuto(false); refresh(); };
+$("bpvOpenBtn").onclick = () => { sim.bpvStep(1); refresh(); };
+$("bpvCloseBtn").onclick = () => { sim.bpvStep(-1); refresh(); };
+$("hpcsBtn").onclick = () => { sim.toggleHpcs(); refresh(); };
+$("lpcsBtn").onclick = () => { sim.toggleLpcs(); refresh(); };
+$("slcBtn").onclick = () => { sim.toggleSlc(); refresh(); };
 // 制御棒: 1 回押すと 1 ノッチ(48 ノッチの 1 つ = 約 2%。2026-12-08 ユーザーの指示。前は 5% で定格からはすぐスクラムした)、押し続けると離すまで続けて動く
 [["rodOutBtn", -1], ["rodInBtn", 1]].forEach(([id, dir]) => {
   const b = $(id); let t = null, run = false, skip = false;
   const stop = () => { clearTimeout(t); t = null; if (run) { run = false; skip = true; sim.commandRods(sim.getState().rodInsertion); refresh(); } };
   b.addEventListener("pointerdown", e => {
-    if (e.button !== 0 || b.disabled) return; skip = false;
+    if (e.button !== 0 || b.classList.contains("nogo")) return; skip = false;
     try { b.setPointerCapture(e.pointerId); } catch (x) {}
     clearTimeout(t); t = setTimeout(() => { t = null; run = true; sim.commandRods(dir < 0 ? 0 : 1); refresh(); }, 240);
   });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, stop));
-  b.addEventListener("click", () => { if (skip) { skip = false; return; } sim.moveRods(dir / 48); refresh(); });
+  b.addEventListener("click", () => { if (b.classList.contains("nogo")) return; if (skip) { skip = false; return; } sim.moveRods(dir / 48); refresh(); });
 });
-$("rodHoldBtn").onclick = () => { sim.commandRods(sim.getState().rodInsertion); refresh(); };
+$("rodHoldBtn").onclick = () => { if ($("rodHoldBtn").classList.contains("nogo")) return; sim.commandRods(sim.getState().rodInsertion); refresh(); };
 // 制御棒の群の切替スイッチ(全棒・A群・B群)。選んだ群だけが動く(2026-12-08)
 document.querySelectorAll("[data-grp]").forEach(b => b.addEventListener("click", () => { sim.selectRodGroup(+b.dataset.grp); refresh(); }));
 
@@ -816,11 +854,11 @@ PPSMA.sim(() => sim);
 PPSMA.add({ id: "fw", name: "給水弁", tag: "FCV-101", grp: "T", auto: true, stroke: 15, ramp: 40,
   get: s => s.feedValve, set: (s, v) => s.setFeedValve(v), isAuto: s => s.feedAuto, setAuto: (s, on) => { s.setFeedAuto(on); refresh(); } });
 
-$("tgStart").onclick = () => { sim.resetTurbine(); refresh(); };
-$("tgStop").onclick = () => { sim.tripTurbine(); refresh(); };
+$("tgStart").onclick = () => { if ($("tgStart").classList.contains("nogo")) return; sim.resetTurbine(); refresh(); };
+$("tgStop").onclick = () => { if ($("tgStop").classList.contains("nogo")) return; sim.tripTurbine(); refresh(); };
 /* 発電機の遮断器(ピストル形の開閉器)。入 = 並列(TG 起動で定格回転まで上がってから)。切 = 解列(負荷を持ったまま開くと発電機の保護でタービンが止まる) */
-$("brIn").onclick = () => { if (!$("brIn").disabled) { sim.closeBreaker(); refresh(); } };
-$("brOut").onclick = () => { if (!$("brOut").disabled) { sim.openBreaker(); refresh(); } };
+$("brIn").onclick = () => { if (!$("brIn").classList.contains("nogo")) { sim.closeBreaker(); refresh(); } };
+$("brOut").onclick = () => { if (!$("brOut").classList.contains("nogo")) { sim.openBreaker(); refresh(); } };
 /* 設定器(js/mastation.js。前の －/＋。2026-12-08 ユーザーの指示で調節計と同じ形に)。赤い針 = 今の値、黒い三角 = 設定値。刻みは前の －/＋ と同じ */
 PPSMA.add({ id: "rcp", kind: "sp", name: "再循環速度", tag: "66-11", grp: "R", lo: 0, hi: 120, labels: [0, 60, 120], unit: "%", dec: 0, cells: 3,
   sp: s => s.getState().recircPumpCmd * 100, pv: s => s.getState().recircPumpSpeed * 100, blocked: s => { const p = s.getState().recircPumpOn; return p ? !(p[0] || p[1]) : !!s.getState().pumpTripped; },
@@ -838,6 +876,7 @@ PPSMA.add({ id: "load", kind: "sp", name: "負荷設定", tag: "68-12", grp: "T"
 const scramCover = PPCover($("scramGuard"), () => { coverOpen = !coverOpen; refresh(); });
 ["A", "B"].forEach(c => { $("scramBtn" + c).onclick = () => { const was = sim.getState().scramActive; sim.manualScram(c); if (!was && sim.getState().scramActive) { ack = false; buzzerSilenced = false; } refresh(); }; });
 $("scramResetBtn").onclick = () => {
+  if ($("scramResetBtn").classList.contains("nogo")) return;
   const st = sim.getState();
   if (!st.scramActive && (st.rpsHalfA || st.rpsHalfB)) { sim.resetScram(); refresh(); return; }   // 片系トリップだけを戻す
   if (st.scramActive && st.powerFrac < 0.20 && st.pressureMPa <= 7.85) {

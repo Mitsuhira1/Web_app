@@ -323,20 +323,20 @@
           <button class="pbtn black" data-amb="25">25 ℃</button>
           <button class="pbtn black" data-amb="35">35 ℃</button></div>
         <div class="brow"><span class="tag">吸気冷却</span>
-          <button class="pbtn green unimpl" id="btnCoolIn" disabled><span class="lamp" id="lampCool"></span>IN</button>
-          <button class="pbtn black unimpl" id="btnCoolOut" disabled>OUT</button>
+          <button class="pbtn green" id="btnCoolIn"><span class="lamp" id="lampCool"></span>IN</button>
+          <button class="pbtn black" id="btnCoolOut">OUT</button>
           <span class="win num" id="wInlet">15.0 <small>℃</small></span></div>
         <div class="brow"><span class="tag">潤滑油 P-A</span>
-          <button class="pbtn green unimpl" id="btnOilAStart" disabled><span class="lamp" id="lampOilA"></span>起動</button>
-          <button class="pbtn red unimpl" id="btnOilAStop" disabled>停止</button>
+          <button class="pbtn green" id="btnOilAStart"><span class="lamp" id="lampOilA"></span>起動</button>
+          <button class="pbtn red" id="btnOilAStop">停止</button>
           <span class="win num na" id="wOilP">--- <small>MPa</small></span></div>
         <div class="brow"><span class="tag">潤滑油 P-B</span>
-          <button class="pbtn green unimpl" id="btnOilBStart" disabled><span class="lamp" id="lampOilB"></span>起動</button>
-          <button class="pbtn red unimpl" id="btnOilBStop" disabled>停止</button>
+          <button class="pbtn green" id="btnOilBStart"><span class="lamp" id="lampOilB"></span>起動</button>
+          <button class="pbtn red" id="btnOilBStop">停止</button>
           <span class="win num na" id="wOilSt">--- <small></small></span></div>
         <div class="brow"><span class="tag">燃料ガス弁</span>
-          <button class="pbtn green unimpl" id="btnFuelOpen" disabled><span class="lamp" id="lampFuel"></span>開</button>
-          <button class="pbtn red unimpl" id="btnFuelClose" disabled>閉</button>
+          <button class="pbtn green" id="btnFuelOpen"><span class="lamp" id="lampFuel"></span>開</button>
+          <button class="pbtn red" id="btnFuelClose">閉</button>
           <span class="win num na" id="wFuelP">--- <small>MPa</small></span></div>
         <div class="brow"><span class="tag">可能出力</span>
           <span class="perm sq"><span class="lamp" id="lampEgtLim"></span>温度 制限</span>
@@ -402,16 +402,16 @@
 
       <div class="sect">
         <div class="secthead"><span class="tag">HRSG操作</span><span class="tag y">63-02</span>
-          <span class="tag" style="margin-left:auto">HP水位</span><span class="win num na" id="wLvl">--- <small>mm</small></span></div>
+          <span class="tag" style="margin-left:auto">HP水位</span><span class="win num" id="wLvl">--- <small>mm</small></span></div>
         <div class="pps-cells">
         <div class="brow"><span class="tag">給水制御</span>
-          <button class="pbtn cream unimpl" id="btnFwAuto" disabled>AUTO</button>
-          <button class="pbtn black unimpl" id="btnFwMan" disabled>MAN</button>
-          <span class="win num na" id="wFw">--- <small>%</small></span></div>
+          <button class="pbtn cream" id="btnFwAuto">AUTO</button>
+          <button class="pbtn black" id="btnFwMan">MAN</button>
+          <span class="win num" id="wFw">--- <small>%</small></span></div>
         <div class="brow"><span class="tag">蒸気バイパス弁</span>
-          <button class="pbtn green unimpl" id="btnBypOpen" disabled><span class="lamp" id="lampByp"></span>開</button>
-          <button class="pbtn red unimpl" id="btnBypClose" disabled>閉</button>
-          <span class="win num na" id="wByp">--- <small>%</small></span></div>
+          <button class="pbtn green" id="btnBypOpen"><span class="lamp" id="lampByp"></span>開</button>
+          <button class="pbtn red" id="btnBypClose">閉</button>
+          <span class="win num" id="wByp">--- <small>%</small></span></div>
         </div>
       </div>
 
@@ -419,12 +419,12 @@
         <div class="secthead"><span class="tag">ST・発電機</span><span class="tag y">63-03</span></div>
         <div class="pps-cells stcells">
         <div class="brow" data-noam><span class="tag">ST</span>
-          <button class="pbtn green" id="btnStRoll" disabled><span class="lamp" id="lampSt"></span>ロール</button>
+          <button class="pbtn green" id="btnStRoll"><span class="lamp" id="lampSt"></span>ロール</button>
           <button class="pbtn red" id="btnStStop">停止</button>
           <span class="win num" id="wStMw">0 <small>MW</small></span></div>
         <div class="brow"><span class="tag">真空エゼクタ</span>
-          <button class="pbtn green unimpl" id="btnVacIn" disabled><span class="lamp" id="lampVac"></span>IN</button>
-          <button class="pbtn red unimpl" id="btnVacOut" disabled>OUT</button>
+          <button class="pbtn green" id="btnVacIn"><span class="lamp" id="lampVac"></span>IN</button>
+          <button class="pbtn red" id="btnVacOut">OUT</button>
           <span class="win num" id="wCond">4.9 <small>kPa</small></span></div>
         <div class="brow"><span class="tag">遮断器</span>
           <button class="pbtn green" id="btnBrkClose"><span class="lamp" id="lampBrk"></span>入</button>
@@ -439,7 +439,7 @@
         <div id="tripBox">
           <button id="tripBtn">TRIP</button>
           <span class="perm sq"><span class="lamp" id="lampTrip"></span>TRIP</span>
-          <button class="pbtn cream" id="btnReset" disabled>復帰</button>
+          <button class="pbtn cream" id="btnReset">復帰</button>
           <button class="pbtn black" id="btnBuzzer">ブザー止</button>
           <span class="tsp"></span>
           <button class="pbtn black" id="btnRec">記録計 送り</button>
@@ -561,6 +561,9 @@ function render(){
   $("brkOnInd").classList.toggle("on",!!st.synchronized);
   $("brkOffInd").classList.toggle("on",!st.synchronized);
   setWin($("wCond"),`${st.condPressureKPa.toFixed(1)} <small>kPa</small>`);
+  setWin($("wLvl"),`${Math.round(st.hpLevelMm)} <small>mm</small>`);
+  setWin($("wFw"),`${Math.round(st.fwValveFrac*100)} <small>%</small>`);
+  setWin($("wByp"),`${Math.round(st.stBypFrac*100)} <small>%</small>`);
 
   /* 負荷制御モード (AUTO: 出力指令 MW / MAN: 燃料手動 kg/s) */
   const isAuto=!!sim.govAuto;
@@ -581,9 +584,10 @@ function render(){
   const gtTrans=gtRun?(st.seq==="purge"||st.seq==="crank"||st.seq==="accel"):(gtSd||st.speedRpm>30);
   { const e=$("lampStart"); if(e) e.className="lamp"+(gtRun||gtTrans?" g":"")+(gtTrans?" blink":"")+(gtTrans&&!gtRun?" dn":""); }
   L("pmVac",st.condPressureKPa<=12);
-  /* 動かせない機器も、ランプは実際の状態を出す(潤滑油 P-A 運転・P-B 予備、燃料ガス・HRSG・潤滑油圧はそろっている、燃料ガス弁は燃料が流れている間 開、エゼクタは入) */
-  L("pmOil",true); L("pmFuel",true); L("pmHrsg",true); L("lampOilA",true); L("lampVac",true);
-  L("lampFuel",st.fuelFlowKgS>0.01);
+  /* 補機のランプは実際の状態を出す (潤滑油ポンプ A/B・燃料弁・吸気冷却・真空エゼクタ・バイパス弁) */
+  L("pmOil",st.oilPumpOn[0]||st.oilPumpOn[1]); L("pmFuel",st.fuelValveOpen); L("pmHrsg",true);
+  L("lampOilA",st.oilPumpOn[0]); L("lampOilB",st.oilPumpOn[1]); L("lampVac",st.vacIn); L("lampCool",st.coolIn);
+  L("lampFuel",st.fuelValveOpen); L("lampByp",st.stBypFrac>0);
 
   /* シーケンスタイル */
   const sq=(id,on,red,blink)=>{const e=$(id);if(e)e.className="stile"+(on?(red?" on-red":" on"+(blink?" blink":"")):"");};   /* 途中の段階は点滅 */
@@ -629,8 +633,8 @@ function render(){
   $("btnBuzzer").classList.toggle("sel",buzzerSilenced);
   $("btnBuzzer").setAttribute("aria-pressed",buzzerSilenced?"true":"false");
 
-  /* ボタンの有効/無効 (未実装 .unimpl は常に disabled) */
-  const dis=(id,v)=>{$(id).disabled=v;};
+  /* ボタンの有効/無効 (押せないボタンは nogo で音を返す) */
+  const dis=(id,v)=>{$(id).classList.toggle("nogo",!!v);};   /* 押せないボタンは無効化せず nogo (音の仕様) */
   dis("btnStart",!canStart);
   dis("btnStop",st.seq==="stopped"||st.seq==="tripped");
   dis("btnStRoll",!(st.stTripped&&(st.seq==="loaded"||st.seq==="fsnl")));
@@ -640,6 +644,14 @@ function render(){
   dis("tripBtn",st.gtTripped||st.seq==="stopped");
   $("tripBtn").classList.toggle("on",!!st.gtTripped);   // 案B のキノコ形の非常停止: トリップの間は光る
   dis("btnReset",!st.gtTripped);
+  /* 補機ボタン: 選択中は on、操作できない側は nogo */
+  $("btnCoolIn").classList.toggle("on",st.coolIn); $("btnCoolOut").classList.toggle("on",!st.coolIn);
+  $("btnOilAStart").classList.toggle("nogo",st.oilPumpOn[0]); $("btnOilAStop").classList.toggle("nogo",!st.oilPumpOn[0]);
+  $("btnOilBStart").classList.toggle("nogo",st.oilPumpOn[1]); $("btnOilBStop").classList.toggle("nogo",!st.oilPumpOn[1]);
+  $("btnFuelOpen").classList.toggle("nogo",st.fuelValveOpen); $("btnFuelClose").classList.toggle("nogo",!st.fuelValveOpen);
+  $("btnFwAuto").classList.toggle("on",st.fwAuto); $("btnFwMan").classList.toggle("on",!st.fwAuto);
+  $("btnBypOpen").classList.toggle("nogo",st.stBypFrac>=1); $("btnBypClose").classList.toggle("nogo",st.stBypFrac<=0);
+  $("btnVacIn").classList.toggle("nogo",st.vacIn); $("btnVacOut").classList.toggle("nogo",!st.vacIn);
 
   /* 系統図(js/gtcc-sysdiag.js) */
   if(isDiag&&window.GtccSysDiag)window.GtccSysDiag.update(st);
@@ -670,9 +682,9 @@ on("btnStart",()=>{
   }
   render();
 });
-on("btnStop",()=>{autoStartPending=false;sim.shutdown();render();});
-on("tripBtn",()=>{autoStartPending=false;sim.tripGT();acked=false;buzzerSilenced=false;render();});
-on("btnReset",()=>{sim.resetGT();acked=true;buzzerSilenced=true;render();});
+on("btnStop",()=>{if($("btnStop").classList.contains("nogo"))return;autoStartPending=false;sim.shutdown();render();});
+on("tripBtn",()=>{if($("tripBtn").classList.contains("nogo"))return;autoStartPending=false;sim.tripGT();acked=false;buzzerSilenced=false;render();});
+on("btnReset",()=>{if($("btnReset").classList.contains("nogo"))return;sim.resetGT();acked=true;buzzerSilenced=true;render();});
 /* 燃料の調節計: 自動 = 負荷制御 AUTO(負荷設定に合わせて燃料を決める)、手動 = 運転員が燃料を増減(0〜60 kg/s)。負荷運転中だけ
  * 負荷設定の設定器: 赤い針 = 合計出力、黒い三角 = 負荷設定。刻みは前の －/＋ と同じ 10 MW。押すと負荷制御は AUTO になる */
 PPSMA.sim(()=>sim);
@@ -688,10 +700,25 @@ document.querySelectorAll("[data-dem]").forEach(b=>b.addEventListener("click",()
 document.querySelectorAll("[data-amb]").forEach(b=>b.addEventListener("click",()=>{
   sim.setAmbient(+b.dataset.amb,101.325,0.60);render();
 }));
-on("btnStRoll",()=>{sim.resetST();render();});
-on("btnStStop",()=>{sim.tripST();render();});
-on("btnBrkClose",()=>{sim.commandSynchronize();render();});
-on("btnBrkOpen",()=>{sim.openBreaker();render();});
+on("btnStRoll",()=>{if($("btnStRoll").classList.contains("nogo"))return;sim.resetST();render();});
+on("btnStStop",()=>{if($("btnStStop").classList.contains("nogo"))return;sim.tripST();render();});
+on("btnBrkClose",()=>{if($("btnBrkClose").classList.contains("nogo"))return;sim.commandSynchronize();render();});
+on("btnBrkOpen",()=>{if($("btnBrkOpen").classList.contains("nogo"))return;sim.openBreaker();render();});
+/* 補機ボタン (2026-12-09 監査で未実装だったものを実働化) */
+on("btnCoolIn",()=>{sim.setCoolIn(true);render();});
+on("btnCoolOut",()=>{sim.setCoolIn(false);render();});
+on("btnOilAStart",()=>{if($("btnOilAStart").classList.contains("nogo"))return;sim.startOilPump(0);render();});
+on("btnOilAStop",()=>{if($("btnOilAStop").classList.contains("nogo"))return;sim.stopOilPump(0);render();});
+on("btnOilBStart",()=>{if($("btnOilBStart").classList.contains("nogo"))return;sim.startOilPump(1);render();});
+on("btnOilBStop",()=>{if($("btnOilBStop").classList.contains("nogo"))return;sim.stopOilPump(1);render();});
+on("btnFuelOpen",()=>{if($("btnFuelOpen").classList.contains("nogo"))return;sim.setFuelValve(true);render();});
+on("btnFuelClose",()=>{if($("btnFuelClose").classList.contains("nogo"))return;sim.setFuelValve(false);render();});
+on("btnFwAuto",()=>{sim.setFwAuto(true);render();});
+on("btnFwMan",()=>{sim.setFwAuto(false);render();});
+on("btnBypOpen",()=>{if($("btnBypOpen").classList.contains("nogo"))return;sim.bypStep(1);render();});
+on("btnBypClose",()=>{if($("btnBypClose").classList.contains("nogo"))return;sim.bypStep(-1);render();});
+on("btnVacIn",()=>{if($("btnVacIn").classList.contains("nogo"))return;sim.setVacIn(true);render();});
+on("btnVacOut",()=>{if($("btnVacOut").classList.contains("nogo"))return;sim.setVacIn(false);render();});
 on("btnAlmAck",()=>{acked=true;buzzerSilenced=true;render();});
 on("btnBuzzer",()=>{buzzerSilenced=true;render();});
 on("btnAlmTest",()=>{lampTestUntil=performance.now()+900;render();setTimeout(()=>render(),920);});

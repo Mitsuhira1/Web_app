@@ -269,33 +269,33 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
       <div class="ptitle"><span class="nm">起動操作</span><span class="tagplate">01-01</span></div>
       <div class="stwin" id="phases"></div>
       <div class="ops" style="margin-top:5px">
-        <div class="row stwops"><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn na" id="bBypass" disabled>BPV 開</button></div>
+        <div class="row stwops"><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn" id="bBypass">BPV 開</button></div>
       </div>
     </div>
     <div class="panel">
       <div class="ptitle"><span class="nm">燃焼</span><span class="tagplate">32-01</span></div>
       <div class="ops">
         <div class="pps-cells c4"><div class="row"><span class="lb2">FDF-A</span><span class="stat" id="sFdfA">運転</span><button class="btn" id="bFdfA">起動</button><button class="btn" id="bFdfAx">停止</button></div><div class="row"><span class="lb2">FDF-B</span><span class="stat" id="sFdfB">運転</span><button class="btn" id="bFdfB">起動</button><button class="btn" id="bFdfBx">停止</button></div><div class="row"><span class="lb2">IDF-A</span><span class="stat" id="sIdfA">運転</span><button class="btn" id="bIdfA">起動</button><button class="btn" id="bIdfAx">停止</button></div><div class="row"><span class="lb2">IDF-B</span><span class="stat" id="sIdfB">運転</span><button class="btn" id="bIdfB">起動</button><button class="btn" id="bIdfBx">停止</button></div></div>
-        <div class="pps-cells"><div class="row"><span class="lb2">O2トリム</span><button class="btn na" id="bO2A" disabled>AUTO</button><button class="btn na" id="bO2M" disabled>MAN</button><span class="dwin num opw" id="o2Val">3.5<small>%</small></span></div></div>
+        <div class="pps-cells"><div class="row"><span class="lb2">O2トリム</span><button class="btn" id="bO2A">AUTO</button><button class="btn" id="bO2M">MAN</button><span class="dwin num opw" id="o2Val">3.5<small>%</small></span></div></div>
       </div>
     </div>
     <div class="panel">
       <div class="ptitle"><span class="nm">給水</span><span class="tagplate">35-01</span></div>
       <div class="ops">
         <div class="pps-cells"><div class="row"><span class="lb2">BFP-A</span><span class="stat" id="sBfpA">運転</span><button class="btn" id="bBfpA">起動</button><button class="btn" id="bBfpAx">停止</button></div><div class="row"><span class="lb2">BFP-B</span><span class="stat" id="sBfpB">運転</span><button class="btn" id="bBfpB">起動</button><button class="btn" id="bBfpBx">停止</button></div><div class="row"><span class="lb2">給水制御</span><button class="btn" id="bFw3">3要素</button><button class="btn" id="bFw1">1要素</button></div></div>
-        <div class="pps-cells"><div class="row"><span class="lb2">高圧給水加熱器</span><button class="btn na" id="bHpH" disabled>入</button><button class="btn na" id="bHpHx" disabled>切</button></div><div class="row"><span class="lb2">低圧給水加熱器</span><button class="btn na" id="bLpH" disabled>入</button><button class="btn na" id="bLpHx" disabled>切</button></div></div>
+        <div class="pps-cells"><div class="row"><span class="lb2">高圧給水加熱器</span><button class="btn" id="bHpH">入</button><button class="btn" id="bHpHx">切</button></div><div class="row"><span class="lb2">低圧給水加熱器</span><button class="btn" id="bLpH">入</button><button class="btn" id="bLpHx">切</button></div></div>
       </div>
     </div>
     <div class="panel">
       <div class="ptitle"><span class="nm">タービン</span><span class="tagplate">41-01</span><span class="dwin num opw" id="tbVal" style="margin-left:auto">3,000<small>rpm</small></span></div>
       <div class="ops">
-        <div class="row"><span class="lb2"></span><button class="btn na" id="bMsv" disabled>MSV 開</button><button class="btn" id="bRoll">TB 起動</button><button class="btn na" id="bSoak" disabled>暖機 解除</button><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
-        <div class="pps-cells"><div class="row b3"><span class="lb2">変化率 MW/min</span><button class="btn rbtn na" data-r="3" disabled>3</button><button class="btn rbtn na" data-r="5" disabled>5</button><button class="btn rbtn na" data-r="10" disabled>10</button></div></div>
+        <div class="row"><span class="lb2"></span><button class="btn" id="bMsv">MSV 開</button><button class="btn" id="bRoll">TB 起動</button><button class="btn" id="bSoak">暖機 解除</button><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
+        <div class="pps-cells"><div class="row b3"><span class="lb2">変化率 MW/min</span><button class="btn rbtn" data-r="3">3</button><button class="btn rbtn" data-r="5">5</button><button class="btn rbtn" data-r="10">10</button></div></div>
       </div>
     </div>
     <div class="panel">
       <div class="ops">
-        <div class="row"><span class="lb2"></span><button class="btn" id="tripbtn">MFT トリップ</button><button class="btn" id="bReset" disabled>復帰</button><button class="btn" id="bAck">警報 確認</button><button class="btn" id="bBuzz">ブザー止</button><button class="btn" id="bLamp">ランプ 試験</button></div>
+        <div class="row"><span class="lb2"></span><button class="btn" id="tripbtn">MFT トリップ</button><button class="btn" id="bReset">復帰</button><button class="btn" id="bAck">警報 確認</button><button class="btn" id="bBuzz">ブザー止</button><button class="btn" id="bLamp">ランプ 試験</button></div>
       </div>
     </div>
   </div>
@@ -359,7 +359,7 @@ buildStrips($('strips'),stripsDef);buildStrips($('strips2'),strips2Def);
 function updStrips(defs){defs.forEach(d=>{if(d.na)return;const v=d.get();setText($('v-'+d.id),fmt(v,d.dec));const g=$('g-'+d.id);g.querySelector('.ptr').style.left=(clamp((v-d.min)/(d.max-d.min),0,1)*100)+'%';});}
 /* ---------- burners / phases / alarms DOM ---------- */
 $('burners').innerHTML=Array.from({length:20},(_,i)=>`<div class="brn" id="br${i}"><div class="bl"></div><div class="bt">${'ABCDE'[Math.floor(i/4)]}-${i%4+1}</div><div class="bf"><i></i></div></div>`).join('');
-const PH=[['STOP','停止'],['PURGE','パージ'],['IGN','点火'],['WARM','昇温 昇圧'],['READY','起動可'],['ROLL','起動中'],['SOAK','暖機',true],['SYNC','並列可'],['LOAD','負荷 運転']];
+const PH=[['STOP','停止'],['PURGE','パージ'],['IGN','点火'],['WARM','昇温 昇圧'],['READY','起動可'],['ROLL','起動中'],['SOAK','暖機'],['SYNC','並列可'],['LOAD','負荷 運転']];
 $('phases').innerHTML=PH.map(p=>`<div class="stw${p[2]?' na':''}" id="ph-${p[0]}">${p[1]}</div>`).join('');
 function hasAlarm(id){return st.alarms.some(a=>a.id===id);}
 const ALM=[
@@ -414,6 +414,7 @@ function checkEngineEvents(){
 function derivePhase(){
  if(st.synchronized)return 'LOAD';
  if(sim.rolling&&!st.turbineTripped){
+  if(st.soakActive)return 'SOAK';
   return (st.speedRpm>=2970&&st.speedRpm<=3030)?'SYNC':'ROLL';
  }
  if(st.burning){
@@ -492,8 +493,16 @@ function render(){
  mach('BfpA',st.bfpRun?!!st.bfpRun[0]:true,6,20,true);
  mach('BfpB',st.bfpRun?!!st.bfpRun[1]:true,6,20,true); /* 給水ポンプも A/B 個別に起動・停止 (故障で止まるのは B から) */
  /* 主蒸気止め弁はタービンが回っている間 開(トリップで閉)。給水加熱器は並列中(抽気がある間)入 */
- $('bMsv').classList.toggle('on',!st.turbineTripped&&st.speedRpm>1);
- {const h=st.synchronized&&!st.turbineTripped;$('bHpH').classList.toggle('on',h);$('bLpH').classList.toggle('on',h);$('bHpHx').classList.toggle('on',!h);$('bLpHx').classList.toggle('on',!h);}
+ $('bMsv').classList.toggle('on',!!st.msvOpen);
+ $('bHpH').classList.toggle('on',!!st.hpHeaterOn);$('bHpHx').classList.toggle('on',!st.hpHeaterOn);
+ $('bLpH').classList.toggle('on',!!st.lpHeaterOn);$('bLpHx').classList.toggle('on',!st.lpHeaterOn);
+ /* 加熱器は入っている側の「入」・切れている側の「切」が押せない側になる (機器ボタンの作法どおり nogo) */
+ $('bHpH').classList.toggle('nogo',!!st.hpHeaterOn);$('bHpHx').classList.toggle('nogo',!st.hpHeaterOn);
+ $('bLpH').classList.toggle('nogo',!!st.lpHeaterOn);$('bLpHx').classList.toggle('nogo',!st.lpHeaterOn);
+ $('bO2A').classList.toggle('sel',!!st.o2Auto);$('bO2M').classList.toggle('sel',!st.o2Auto);
+ $('bBypass').classList.toggle('on',st.bpvMan>=0);
+ dis('bSoak',!st.soakActive);$('bSoak').classList.toggle('on',!!st.soakActive);
+ document.querySelectorAll('.rbtn').forEach(b=>b.classList.toggle('sel',+b.dataset.r===st.rampRateMWmin));
   $('bFw3').classList.toggle('sel',st.feedAuto&&st.feedMode==='3element');
  $('bFw1').classList.toggle('sel',st.feedAuto&&st.feedMode==='1element');
  const canRoll=!st.synchronized&&(!st.rolling||st.turbineTripped)&&st.mainSteamTempC>=420&&st.drumPressureMPa>=8.0&&st.condPressureKPa<=12;
@@ -504,9 +513,9 @@ function render(){
  $('bSync').classList.toggle('on',st.synchronized);
  dis('bCmd',!st.synchronized);
  $('bGovA').classList.toggle('sel',isGovAuto);
- $('tripbtn').disabled=!st.burning&&!st.synchronized;
+ dis('tripbtn',!st.burning&&!st.synchronized);
  $('tripbtn').classList.toggle('on',mftLatched);   // 案B のキノコ形の非常停止: MFT が掛かっている間は光る
- $('bReset').disabled=!st.turbineTripped;
+ dis('bReset',!st.turbineTripped);
  drawChart();
  /* diagram (js/steam-sysdiag.js) */
  if(isDiag&&window.SteamSysDiag)window.SteamSysDiag.update(st);
@@ -569,9 +578,19 @@ on('bRoll',()=>{sim.commandRollTurbine();st=sim.getState();render();});
 on('bSync',()=>{sim.commandSynchronize();st=sim.getState();render();});
 on('bCmd',()=>{if(!sim.getState().synchronized)return;sim.setLoadDemandMW(nextCmdTarget(st.loadDemandMW!==undefined?st.loadDemandMW:sim.loadDemandMW));st=sim.getState();render();});
 on('bGovA',()=>{sim.setGovernorAuto(!st.govAuto);st=sim.getState();render();});
+on('bBypass',()=>{sim.toggleBpv();st=sim.getState();render();});
+on('bO2A',()=>{sim.setO2Auto(true);st=sim.getState();render();});
+on('bO2M',()=>{sim.setO2Auto(false);st=sim.getState();render();});
+on('bHpH',()=>{if($('bHpH').classList.contains('nogo'))return;sim.setHpHeater(true);st=sim.getState();render();});
+on('bHpHx',()=>{if($('bHpHx').classList.contains('nogo'))return;sim.setHpHeater(false);st=sim.getState();render();});
+on('bLpH',()=>{if($('bLpH').classList.contains('nogo'))return;sim.setLpHeater(true);st=sim.getState();render();});
+on('bLpHx',()=>{if($('bLpHx').classList.contains('nogo'))return;sim.setLpHeater(false);st=sim.getState();render();});
+on('bMsv',()=>{sim.toggleMsv();st=sim.getState();render();});
+on('bSoak',()=>{if($('bSoak').classList.contains('nogo'))return;sim.releaseSoak();st=sim.getState();render();});
+document.querySelectorAll('.rbtn').forEach(b=>b.addEventListener('click',()=>{sim.setRampRate(+b.dataset.r);st=sim.getState();render();}));
 document.querySelectorAll('.rtbtn').forEach(b=>b.addEventListener('click',()=>{timeScale=+b.dataset.t;document.querySelectorAll('.rtbtn').forEach(x=>x.classList.toggle('sel',x===b));syncUrl();}));
-on('tripbtn',()=>{sim.mft();st=sim.getState();render();});
-on('bReset',()=>{sim.resetMFT();st=sim.getState();render();});
+on('tripbtn',()=>{if($('tripbtn').classList.contains('nogo'))return;sim.mft();st=sim.getState();render();});
+on('bReset',()=>{if($('bReset').classList.contains('nogo'))return;sim.resetMFT();st=sim.getState();render();});
 on('bAck',()=>{unacked.clear();buzzerSilenced=true;render();});
 on('bBuzz',()=>{buzzerSilenced=true;render();});
 on('bLamp',()=>{lampTestUntil=performance.now()+900;render();setTimeout(()=>render(),920);});

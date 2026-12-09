@@ -106,6 +106,7 @@
   .alm.r{background:#c22e14;color:#fff;box-shadow:0 0 9px rgba(194,46,20,.8)}
   .alm.r.blink{animation:blk .55s steps(2) infinite}
   .alm.y.blink{animation:blkY .55s steps(2) infinite}
+  .alm.lat{opacity:.5}   /* 警報ラッチ: 要因が消えても復帰するまで薄く残る */
   @keyframes blk{50%{background:#7d1503}}
   @keyframes blkY{50%{background:#8f6810}}
   html:is([lang="en"],[lang="ru"]) .alm{font-size:9.8px;letter-spacing:.01em}
@@ -303,11 +304,11 @@
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">GV速度</span><span class="tag y">01-07</span><span class="tag">調速機</span></div>
       <div class="drow"><button data-rate="8.333" class="on">遅 8%/s</button><button data-rate="16.667">標 16%/s</button><button data-rate="28">速 28%/s</button>
-      <button id="airAll" disabled>給気 全台 切</button><button id="lampBtn">盤照明 切替</button></div>
+      <button id="airAll">給気 全台 切</button><button id="lampBtn">盤照明 切替</button></div>
     </div>
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">警報操作</span><span class="tag y">01-11</span></div>
-      <div class="drow"><button id="ackBtn">確認</button><button id="almTest">試験</button><button id="buzBtn">ブザー止</button><button id="almReset" disabled>復帰</button></div>
+      <div class="drow"><button id="ackBtn">確認</button><button id="almTest">試験</button><button id="buzBtn">ブザー止</button><button id="almReset">復帰</button></div>
     </div>
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">記録計</span><span class="tag y">01-31</span><span class="tag">初期化</span></div>
@@ -430,8 +431,8 @@ $("unitCol").innerHTML = [0,1,2].map(i=>`
     <div class="ubtns">
       <button id="ugen-${i}" class="grn">発電 起動</button>
       <button id="upump-${i}">揚水 起動</button>
-      <button id="uair-${i}" disabled>給気 切</button>
-      <button id="uvalve-${i}" disabled>入口弁 開</button>
+      <button id="uair-${i}">給気 切</button>
+      <button id="uvalve-${i}">入口弁 開</button>
       <span class="sp"></span>
       <button id="ustop-${i}" class="redb">停止</button>
     </div>
@@ -465,7 +466,7 @@ let sim=null;
 let lastState=null;
 let recData=null;
 let readyForUrl=false;
-let ui={ speed:1, gvRatePct:8.333, almAck:true, buzzerSilenced:false, isDiag:false, almTestT:0, hist:[], recLog:[], histT:0, prevAlarms:"", flowPhase:0 };
+let ui={ speed:1, gvRatePct:8.333, almAck:true, almLatched:{}, buzzerSilenced:false, isDiag:false, almTestT:0, hist:[], recLog:[], histT:0, prevAlarms:"", flowPhase:0 };
 
 function syncUrl(){
   if(!readyForUrl||!window.PPSShell) return;
@@ -482,6 +483,7 @@ function initSim(icId){
   sim = createHydroSimulator(currentIcId);
   lastState = sim.step(0.001, 1);
   ui.almAck = true;
+  ui.almLatched = {};
   ui.buzzerSilenced = false;
   ui.almTestT = 0;
   ui.histT = 0;
@@ -583,26 +585,31 @@ function draw(s){
     $("umi-"+i).classList.toggle("on", !!s.isolated && ni>0);
     setHTML($("un-"+i), `${ni}<small>台</small>`);
 
-    $("ugen-"+i).disabled  = s.isolated || (s.mode==="generate" && ni===2);
-    $("upump-"+i).disabled = s.isolated || (s.mode==="pump" && ni===2);
-    $("ustop-"+i).disabled = s.mode==="standby" || (!s.isolated && !(ni>0 && s.unitsOnline===i*2+ni));
+    $("ugen-"+i).classList.toggle("nogo", s.isolated || !s.airOn[i] || !s.valveOpen[i] || (s.mode==="generate" && ni===2));
+    $("upump-"+i).classList.toggle("nogo", s.isolated || !s.airOn[i] || !s.valveOpen[i] || (s.mode==="pump" && ni===2));
+    $("ustop-"+i).classList.toggle("nogo", s.mode==="standby" || (!s.isolated && !(ni>0 && s.unitsOnline===i*2+ni)));
     /* 押しボタンの光: 発電・揚水の起動は、その運転をしている間。停止は止まっている間。入口弁は水車が回っている間 開(1号機の主操作盤と同じ) */
     $("ugen-"+i).classList.toggle("on", ni>0 && s.mode==="generate");
     $("upump-"+i).classList.toggle("on", ni>0 && s.mode==="pump");
     $("ustop-"+i).classList.toggle("on", !(ni>0 && activeMode));
-    $("uvalve-"+i).classList.toggle("on", ni>0 && activeMode);
+    $("uvalve-"+i).classList.toggle("on", !!s.valveOpen[i]);
+    $("uvalve-"+i).textContent = s.valveOpen[i] ? "入口弁 閉" : "入口弁 開";
+    $("uair-"+i).classList.toggle("on", !!s.airOn[i]);
+    $("uair-"+i).textContent = s.airOn[i] ? "給気 切" : "給気 入";
   }
 
   // 下部デスク状態
   const afc=$("afcBtn");
-  afc.disabled = s.isolated;
-  afc.className = sim.govAuto ? "on" : "";
+  afc.classList.toggle("on", !!sim.govAuto);
+  afc.classList.toggle("nogo", !!s.isolated);
+  $("airAll").classList.toggle("on", !!(s.airOn[0] && s.airOn[1] && s.airOn[2]));
+  $("airAll").textContent = (s.airOn[0] || s.airOn[1] || s.airOn[2]) ? "給気 全台 切" : "給気 全台 入";
   const rsb=$("resyncBtn");
   const canResync = s.isolated || !s.synchronized;
   const inSyncBand = Math.abs(s.speedRpm - PLANT.ratedSpeedRpm) <= PLANT.ratedSpeedRpm * 0.02;
-  rsb.disabled = !canResync;
+  rsb.classList.toggle("nogo", !canResync);
   $("resyncLamp").className = "lamp" + ((canResync && inSyncBand) ? " grn" : "");
-  $("rejBtn").disabled = s.isolated || s.mode==="standby";
+  $("rejBtn").classList.toggle("nogo", s.isolated || s.mode==="standby");
 
   // 警報
   const st = almStates(s);
@@ -611,10 +618,13 @@ function draw(s){
     const e = $("alm-"+k);
     if(!used){ e.className="alm na"; continue; }
     const v = ui.almTestT>0 ? "y" : st[k];
+    if(v) ui.almLatched[k] = v;
+    const lat = (!v && ui.almLatched[k]) ? " " + ui.almLatched[k] + " lat" : "";
     const unackBlk = (ui.almTestT===0 && !ui.almAck) ? " blink" : "";
-    e.className = "alm" + (v==="y" ? " y" + unackBlk : v==="r" ? " r" + unackBlk : "");
+    e.className = "alm" + (v==="y" ? " y" + unackBlk : v==="r" ? " r" + unackBlk : lat);
     if(v) cnt++;
   }
+  $("almReset").classList.toggle("nogo", Object.keys(ui.almLatched).length===0);
   $("buzBtn").classList.toggle("on", ui.buzzerSilenced);
   $("buzBtn").setAttribute("aria-pressed", ui.buzzerSilenced ? "true" : "false");
 
@@ -654,6 +664,8 @@ function draw(s){
 for(let i=0;i<3;i++){
   $("ugen-"+i).onclick=()=>{
     const s=sim.getState(); if(s.isolated) return;
+    if(s.airOn && !s.airOn[i]) return;        /* 給気がなければ起動できない */
+    if(s.valveOpen && !s.valveOpen[i]) return; /* 入口弁が閉じていれば起動できない */
     /* 起動は1台ずつ (実機どおり)。押すたびに、その系統の台数が1台増える */
     const ni=clamp(s.unitsOnline-i*2,0,2);
     if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, Math.max(s.unitsOnline, i*2)+1));
@@ -664,6 +676,8 @@ for(let i=0;i<3;i++){
   };
   $("upump-"+i).onclick=()=>{
     const s=sim.getState(); if(s.isolated) return;
+    if(s.airOn && !s.airOn[i]) return;
+    if(s.valveOpen && !s.valveOpen[i]) return;
     /* 起動は1台ずつ (実機どおり)。押すたびに、その系統の台数が1台増える */
     const ni=clamp(s.unitsOnline-i*2,0,2);
     if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, Math.max(s.unitsOnline, i*2)+1));
@@ -680,10 +694,15 @@ for(let i=0;i<3;i++){
     if(s.unitsOnline<=1){ sim.setMode("standby"); }
     else { sim.setUnitsOnline(s.unitsOnline-1); }
   };
+  $("uair-"+i).onclick=()=>{
+    const s=sim.getState();
+    sim.setAir(i, !(s.airOn && s.airOn[i]));
+  };
+  $("uvalve-"+i).onclick=()=>{ sim.toggleValve(i); };
 }
 
 $("afcBtn").onclick=()=>{ const s=sim.getState(); if(s.isolated) return; sim.setGovernorAuto(!sim.govAuto); };
-$("resyncBtn").onclick=()=>{ sim.commandResync(); };
+$("resyncBtn").onclick=()=>{ if($("resyncBtn").classList.contains("nogo")) return; sim.commandResync(); };
 $("rejBtn").onclick=()=>{
   const s=sim.getState(); if(s.isolated||s.mode==="standby") return;
   if(Math.abs(ui.gvRatePct - 16.667) < 0.2){ sim.commandTrip(); }
@@ -691,6 +710,14 @@ $("rejBtn").onclick=()=>{
 };
 $("lampBtn").onclick=()=>{$("panel").classList.toggle("dim");};
 $("ackBtn").onclick=()=>{ui.almAck=true; ui.buzzerSilenced=true;};
+$("airAll").onclick=()=>{
+  const s=sim.getState();
+  sim.setAirAll(!(s.airOn[0] || s.airOn[1] || s.airOn[2]));   /* どこか入っていれば全台 切、全部切れていれば全台 入 */
+};
+$("almReset").onclick=()=>{
+  if(Object.keys(ui.almLatched).length===0) return;   /* 保持中の警報がなければ押せない (nogo) */
+  ui.almLatched={}; ui.almAck=true;
+};
 $("almTest").onclick=()=>{ui.almTestT=3;};
 $("buzBtn").onclick=()=>{ui.buzzerSilenced=true;};
 $("recBtn").onclick=()=>{ui.hist=[]; ui.recLog=[]; if(recData) recData.update(true);};
