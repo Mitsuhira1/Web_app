@@ -43,11 +43,31 @@
   document.addEventListener('visibilitychange', function () { if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {}); });
 
   function file(name, kind) { return BASE + name + (kind ? '.wav' : '.mp3'); }
+  var failInfo = {};   // url -> { count, until }
+  var MAX_RETRIES = 6;
   function buf(url) {
-    if (!cache[url]) cache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    if (decoded[url]) return Promise.resolve(decoded[url]);
+    if (cache[url]) return cache[url];
+    var fi = failInfo[url];
+    var now = performance.now();
+    if (fi && (fi.count >= MAX_RETRIES || now < fi.until)) {
+      return Promise.reject(new Error('backoff'));
+    }
+    var p = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(function (a) { return new Promise(function (ok, ng) { ctx.decodeAudioData(a, ok, ng); }); })
-      .then(function (b) { decoded[url] = b; return b; });
-    return cache[url];
+      .then(function (b) {
+        decoded[url] = b;
+        delete failInfo[url];
+        return b;
+      }, function (err) {
+        if (cache[url] === p) delete cache[url];
+        var prevF = failInfo[url] || { count: 0, until: 0 };
+        var cnt = prevF.count + 1;
+        failInfo[url] = { count: cnt, until: performance.now() + Math.min(8000, 500 * Math.pow(2, cnt - 1)) };
+        throw err;
+      });
+    cache[url] = p;
+    return p;
   }
   var ready = function () { return ctx && ctx.state === 'running' && LEVELS[level] > 0; };
   var perfAt = function (tc) { return performance.now() + (tc - ctx.currentTime) * 1000; };
@@ -55,13 +75,25 @@
     var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = gain; if (rate) src.playbackRate.value = rate;
     src.connect(g); g.connect(master); src.start(at || 0); return { src: src, g: g };
   }
-  // 一回だけ鳴らす(読み終えていればその場で、まだなら読み終えてから)
-  function one(name, gain, wav, rate) {
-    if (!ready()) return;
-    log({ ev: 'one', name: name, g: gain, r: rate || 1 });
-    var b = decoded[file(name, wav)];
-    if (b) { play(b, gain, rate); return; }
-    buf(file(name, wav)).then(function (b) { play(b, gain, rate); }).catch(function () {});
+  // 一回だけ鳴らす(読み終えていればその場で、まだなら読み終えてから)。guard() が false を返したら遅延再生しない
+  function one(name, gain, wav, rate, guard, onPlay) {
+    if (!ready()) return null;
+    var url = file(name, wav);
+    var b = decoded[url];
+    if (b) {
+      log({ ev: 'one', name: name, g: gain, r: rate || 1 });
+      var h = play(b, gain, rate);
+      if (onPlay) onPlay(h);
+      return h;
+    }
+    buf(url).then(function (b2) {
+      if (!ready()) return;
+      if (guard && !guard()) return;
+      log({ ev: 'one', name: name, g: gain, r: rate || 1 });
+      var h2 = play(b2, gain, rate);
+      if (onPlay) onPlay(h2);
+    }).catch(function () {});
+    return null;
   }
   var lastPick = {};
   function pick(key, list) { var i; do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === lastPick[key]); lastPick[key] = i; return list[i]; }
@@ -78,45 +110,84 @@
     gain = Math.round(gain * 100) / 100;
     if (!L) {
       if (gain <= 0) return;
-      L = loops[name] = { g: ctx.createGain(), want: gain, src: null };
+      L = loops[name] = { g: ctx.createGain(), want: gain, rate: o.rate || 1, src: null, stopped: false };
       L.g.gain.value = 0; L.g.connect(master);
-      log({ ev: 'loop', name: name, file: snd, r: o.rate || 1, tau: tau, g: gain });
+      log({ ev: 'loop', name: name, file: snd, r: L.rate, tau: tau, g: gain });
       buf(file(snd, 1)).then(function (b) {
-        if (loops[name] !== L) return;
-        L.src = ctx.createBufferSource(); L.src.buffer = b; L.src.loop = true; if (o.rate) L.src.playbackRate.value = o.rate; L.src.connect(L.g);
+        if (loops[name] !== L || L.stopped) return;
+        L.src = ctx.createBufferSource(); L.src.buffer = b; L.src.loop = true;
+        if (L.rate) L.src.playbackRate.value = L.rate;
+        L.src.connect(L.g);
         L.src.start(); L.g.gain.setTargetAtTime(L.want, ctx.currentTime, tau);
-      }).catch(function () {});
+      }).catch(function () { if (loops[name] === L) { delete loops[name]; try { L.g.disconnect(); } catch (e) {} } });
       return;
     }
-    if (o.rate && L.src) L.src.playbackRate.setTargetAtTime(o.rate, ctx.currentTime, 0.5);
+    if (o.rate) {
+      L.rate = o.rate;
+      if (L.src) L.src.playbackRate.setTargetAtTime(o.rate, ctx.currentTime, 0.5);
+    }
+    // A-05: ゼロ要求は差分しきい値より先に処理し、読込待ちも確実に止める
+    if (gain <= 0) {
+      L.stopped = true;
+      L.want = 0;
+      delete loops[name];
+      log({ ev: 'loop', name: name, g: 0, tau: tau });
+      L.g.gain.cancelScheduledValues(ctx.currentTime);
+      L.g.gain.setTargetAtTime(0, ctx.currentTime, tau);
+      var s = L.src;
+      setTimeout(function () { try { if (s) s.stop(); } catch (e) {} try { L.g.disconnect(); } catch (e) {} }, Math.max(2500, tau * 6000));
+      return;
+    }
     if (Math.abs(gain - L.want) < 0.015) return;
     L.want = gain; log({ ev: 'loop', name: name, g: gain, tau: tau });
     L.g.gain.cancelScheduledValues(ctx.currentTime); L.g.gain.setTargetAtTime(gain, ctx.currentTime, tau);
-    if (gain <= 0) {
-      delete loops[name];
-      var s = L.src; setTimeout(function () { try { if (s) s.stop(); } catch (e) {} L.g.disconnect(); }, Math.max(2500, tau * 6000));
-    }
   }
 
   /* ---------- 制御棒の駆動: 始め →(動いている間、伸ばす分を繰り返す)→ 止まる音。止まったらすぐ止まる音にする ---------- */
-  var drv = null, drvNo = 0;
+  var drv = null, drvNo = 0, drvGen = 0;
   function driveStart() {
-    if (drv || !ready()) return;
-    var name = ['drive_01', 'drive_02'][drvNo++ % 2], tk = drv = { name: name, moving: true };
+    if ((drv && drv.moving) || !ready()) return;
+    // 前の駆動が読込待ちのまま止まっていた場合は破棄し、新しいイベントIDで開始する(A-06)
+    if (drv && !drv.moving) drv = null;
+    var gen = ++drvGen;
+    var name = ['drive_01', 'drive_02'][drvNo++ % 2], tk = drv = { gen: gen, name: name, moving: true, startedAt: performance.now(), stoppedAt: 0 };
     Promise.all(['start', 'loop', 'stop'].map(function (p) { return buf(file(name + '_' + p, 1)); })).then(function (b) {
-      if (drv !== tk) return;
+      if (tk.gen !== drvGen || !ready()) return;
+      if (!tk.moving) {
+        // 読込完了前に短押しが終了した場合: 始動音→短い停止音の順で鳴らし、停止が始動より先にならないようにする
+        var tShort = ctx.currentTime + 0.02;
+        var heldSec = Math.max(0.05, Math.min(b[0].duration, (tk.stoppedAt - tk.startedAt) / 1000));
+        var gS = ctx.createGain(); gS.gain.value = 0.32; gS.connect(master);
+        var sStart = ctx.createBufferSource(); sStart.buffer = b[0]; sStart.connect(gS); sStart.start(tShort);
+        var fade = 0.16;
+        gS.gain.setValueAtTime(0.32, tShort + heldSec);
+        gS.gain.linearRampToValueAtTime(0, tShort + heldSec + fade);
+        try { sStart.stop(tShort + heldSec + fade + 0.01); } catch (e) {}
+        var p = Math.max(0, Math.min(1, heldSec / Math.max(0.05, b[0].duration)));
+        var gStop = ctx.createGain(), gv = 0.32 * (0.3 + 0.7 * p); gStop.gain.value = gv; gStop.connect(master);
+        var sStop = ctx.createBufferSource(); sStop.buffer = b[2]; sStop.playbackRate.value = 0.82 + 0.18 * p; sStop.connect(gStop); sStop.start(tShort + heldSec);
+        log({ ev: 'drv', name: name, at: perfAt(tShort), g: 0.32 });
+        log({ ev: 'drvend', name: name, at: perfAt(tShort + heldSec), p: Math.round(p * 100) / 100, g: Math.round(gv * 100) / 100 });
+        sStop.onended = function () { try { gStop.disconnect(); gS.disconnect(); } catch (e) {} };
+        if (drv === tk) drv = null;
+        return;
+      }
       var t0 = ctx.currentTime + 0.02, g = ctx.createGain(); g.gain.value = 0.32; g.connect(master);
       var s1 = ctx.createBufferSource(); s1.buffer = b[0]; s1.connect(g); s1.start(t0);
       var s2 = ctx.createBufferSource(); s2.buffer = b[1]; s2.loop = true; s2.connect(g); s2.start(t0 + b[0].duration);
       Object.assign(tk, { g: g, s1: s1, s2: s2, t0: t0, b: b });
       log({ ev: 'drv', name: name, at: perfAt(t0), g: 0.32 });
-      if (!tk.moving) driveEnd(tk);
     }).catch(function () { if (drv === tk) drv = null; });
   }
-  function driveStop() { if (!drv) return; drv.moving = false; if (drv.g) driveEnd(drv); }
+  function driveStop() {
+    if (!drv || !drv.moving) return;
+    drv.moving = false;
+    drv.stoppedAt = performance.now();
+    if (drv.g) driveEnd(drv);
+  }
   function driveEnd(tk) {
     if (tk.ended) return; tk.ended = true;
-    var t = ctx.currentTime + 0.01;
+    var t = Math.max(ctx.currentTime + 0.01, tk.t0 + 0.02);
     // 回り始めの途中で止まった時(1 回押し・1 ステップ): まだ速く回っていないので、止まる音は小さく・低く・短く。動いている音もすぐ切らずに少し残す(2026-12-08 ユーザー「単押しの音が不自然」)
     var p = Math.max(0, Math.min(1, (t - tk.t0) / tk.b[0].duration)), fade = 0.06 + 0.22 * (1 - p);
     tk.g.gain.setValueAtTime(tk.g.gain.value, t); tk.g.gain.linearRampToValueAtTime(0, t + fade);
@@ -130,15 +201,16 @@
   }
 
   /* ---------- ディーゼル発電機: 起動(回り上がり)→ 運転(繰り返し)→ 停止(回り下がり)。JeffWojo の録音から切り出した ---------- */
-  var dg = null;
+  var dg = null, dgGen = 0;
   // running=true: もう回っている(読み込み・初期条件・音が後から使えるようになった時)。起動の音を飛ばし、運転の音を 0.5 秒で出す
   function dgSet(on, gain, running) {
     gain = gain || 0.42;
-    if (!ready()) { if (!on) dg = null; return; }
+    if (!ready()) { if (!on) { dgGen++; dg = null; } return; }
     if (on && !dg) {
-      var tk = dg = { on: true };
+      var gen = ++dgGen;
+      var tk = dg = { gen: gen, on: true };
       Promise.all([buf(file('dg_start')), buf(file('dg_loop', 1))]).then(function (b) {
-        if (dg !== tk) return;
+        if (dg !== tk || tk.gen !== dgGen || !tk.on || !ready()) return;
         var t0 = ctx.currentTime + 0.02, g = ctx.createGain(); g.gain.value = gain; g.connect(master);
         var s1 = ctx.createBufferSource(); s1.buffer = b[0]; s1.connect(g);
         if (!running) s1.start(t0);
@@ -148,16 +220,25 @@
         var s2 = ctx.createBufferSource(); s2.buffer = b[1]; s2.loop = true; s2.connect(lg); s2.start(tl);
         Object.assign(tk, { g: g, s1: s1, s2: s2 });
         log({ ev: 'dg', on: true });
-        if (!tk.on) dgOff(tk);
       }).catch(function () { if (dg === tk) dg = null; });
-    } else if (!on && dg) { dg.on = false; if (dg.g) dgOff(dg); dg = null; }
+    } else if (!on && dg) {
+      var curDg = dg;
+      curDg.on = false;
+      dg = null;
+      var stopGen = ++dgGen;
+      if (curDg.g) dgOff(curDg, stopGen);
+    }
   }
-  function dgOff(tk) {
+  function dgOff(tk, stopGen) {
     var t = ctx.currentTime + 0.02;
     tk.g.gain.setValueAtTime(tk.g.gain.value, t); tk.g.gain.linearRampToValueAtTime(0, t + 0.5);
     try { tk.s1.stop(t + 0.55); } catch (e) {}
     try { tk.s2.stop(t + 0.55); } catch (e) {}
-    buf(file('dg_stop')).then(function (b) { play(b, 0.42, 1, t); }).catch(function () {});
+    buf(file('dg_stop')).then(function (b) {
+      // A-06: 読込遅延中に再起動された場合、古い停止音を予約しない
+      if (stopGen !== dgGen || !ready()) return;
+      play(b, 0.42, 1, Math.max(t, ctx.currentTime));
+    }).catch(function () {});
     log({ ev: 'dg', on: false });
   }
 
@@ -239,27 +320,85 @@
   // 2〜6号機の警報窓: 赤(トリップ・スクラムなど)は重い警報、黄は火災報知の音を窓ごとに変えて鳴らす
   var ALM_RED = ['npp_alarm_01', 'npp_alarm_02', 'npp_alarm_03', 'npp_alarm_04'], ALM_YEL = ['firealarm_01', 'firealarm_02', 'firealarm_03', 'firealarm_04', 'firealarm_05', 'firealarm_06', 'firealarm_07'];
   var almNext = {};
+  var almActive = {};   // id -> [{ src, g }] 再生中の断続警報
+  var almGen = {};      // id -> 世代番号 (消音・解除で進め、読込待ちの遅延再生を阻止)
+  var lastWant = {};    // 直近の有効・未確認・未消音警報 (音量復帰時の再評価用 A-02)
+  function stopIntermittent(id) {
+    almGen[id] = (almGen[id] || 0) + 1;
+    var list = almActive[id];
+    if (list && list.length) {
+      var t = ctx ? ctx.currentTime : 0;
+      list.forEach(function (h) {
+        try {
+          if (h.g && h.g.gain && ctx) {
+            h.g.gain.cancelScheduledValues(t);
+            h.g.gain.setTargetAtTime(0, t, 0.015);
+          }
+          if (h.src) h.src.stop(t + 0.05);
+        } catch (e) {}
+      });
+    }
+    delete almActive[id];
+  }
   // 重い警報(npp_alarm_*。リングハルス原発の録音を切った物)は、同時に 1 つだけ鳴らす。
   // メルトダウンでは AZ-5・炉心損傷・圧力高などが一度に出て、同じサイレンがずれて重なり二重に聞こえた(2026-12-07 ユーザーの指摘)
   var SIREN = /^npp_alarm/, SIREN_PRI = ['CORE_DAMAGE', 'AZ5', 'PRESS_HIGH', 'ORM_LOW'];
   function oneSiren(want) {
     var ids = Object.keys(want).filter(function (id) { return SIREN.test(want[id].s); });
-    if (ids.length < 2) return;
-    // 今鳴っている物を続ける(鳴り直さない)。無ければ重い順、同じなら名前順
-    var keep = ids.filter(function (id) { return loops['alm:' + id]; })[0] ||
-      SIREN_PRI.filter(function (id) { return ids.indexOf(id) >= 0; })[0] || ids.sort()[0];
-    ids.forEach(function (id) { if (id !== keep) delete want[id]; });
+    if (ids.length >= 2) {
+      // 今鳴っている物を続ける(鳴り直さない)。無ければ重い順、同じなら名前順
+      var keep = ids.filter(function (id) { return loops['alm:' + id]; })[0] ||
+        SIREN_PRI.filter(function (id) { return ids.indexOf(id) >= 0; })[0] || ids.sort()[0];
+      ids.forEach(function (id) { if (id !== keep) delete want[id]; });
+    }
+    // R1-16: 同一音源ファイルへの同時重複予約を優先順で抑止する
+    var bySound = {};
+    Object.keys(want).sort().forEach(function (id) {
+      var a = want[id], key = a.s + '|' + (a.r || 1);
+      if (!bySound[key]) bySound[key] = [id];
+      else bySound[key].push(id);
+    });
+    Object.keys(bySound).forEach(function (key) {
+      var list = bySound[key];
+      if (list.length < 2) return;
+      var keep = list.filter(function (id) { return loops['alm:' + id] || almActive[id]; })[0] ||
+        list.slice().sort(function (a, b) { return (want[b].g || 0) - (want[a].g || 0) || (a < b ? -1 : 1); })[0];
+      list.forEach(function (id) { if (id !== keep) delete want[id]; });
+    });
   }
   function alarms(want) {
-    oneSiren(want);
+    var w = Object.assign({}, want || {});
+    oneSiren(w);
+    lastWant = w;
     var now = performance.now();
-    Object.keys(want).forEach(function (id) {
-      var a = want[id];
-      if (a.loop) loop('alm:' + id, a.g, { file: a.s, rate: a.r, tau: 0.03 });
-      else if (!almNext[id] || now >= almNext[id]) { one(a.s, a.g, false, a.r); almNext[id] = now + a.every * 1000 / (a.r || 1); }
+    // 消音・解除された警報は連続・断続ともに即停止し、取得待ちもキャンセル(R1-12/A-01)
+    Object.keys(loops).forEach(function (k) { if (k.indexOf('alm:') === 0 && !w[k.slice(4)]) loop(k, 0, { tau: 0.03 }); });
+    Object.keys(almActive).forEach(function (id) { if (!w[id]) stopIntermittent(id); });
+    Object.keys(almGen).forEach(function (id) { if (!w[id]) { almGen[id]++; delete almGen[id]; } });
+    Object.keys(almNext).forEach(function (id) { if (!w[id]) delete almNext[id]; });
+    if (!ready()) return;   // A-02: 音量切の間は almNext を進めない
+    Object.keys(w).forEach(function (id) {
+      var a = w[id];
+      if (a.loop) {
+        loop('alm:' + id, a.g, { file: a.s, rate: a.r, tau: 0.03 });
+      } else if (!almNext[id] || now >= almNext[id]) {
+        var gen = (almGen[id] = (almGen[id] || 0) + 1);
+        almNext[id] = now + a.every * 1000 / (a.r || 1);
+        one(a.s, a.g, false, a.r,
+          function () { return almGen[id] === gen && !!lastWant[id]; },
+          function (h) {
+            if (!h) return;
+            if (!almActive[id]) almActive[id] = [];
+            almActive[id].push(h);
+            h.src.onended = function () {
+              if (!almActive[id]) return;
+              almActive[id] = almActive[id].filter(function (x) { return x !== h; });
+              if (!almActive[id].length) delete almActive[id];
+            };
+          }
+        );
+      }
     });
-    Object.keys(loops).forEach(function (k) { if (k.indexOf('alm:') === 0 && !want[k.slice(4)]) loop(k, 0, { tau: 0.03 }); });
-    Object.keys(almNext).forEach(function (id) { if (!want[id]) delete almNext[id]; });
   }
 
   /* ---------- 1号機: 状態から鳴らす(app.js の render() から) ---------- */
@@ -397,19 +536,30 @@
   if (PLANT !== 'rbmk') {
     wrapStep(); setTimeout(wrapStep, 0);
     setInterval(genericTick, 100);
-    // ブザー止: 鳴っている警報の音を止める(新しい警報が出たらまた鳴る)。確認で点滅が止まれば音も止まる
+    // A-04: ブザー止は画面文言に依存せず固定ID(全号機共通)で判定し、押下直後に消音する
+    var BUZZER_IDS = { buzOff: 1, buzzerBtn: 1, bBuzz: 1, btnBuzzer: 1, buzBtn: 1 };
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('button'); if (!b) return;
       var t = (b.textContent || '').replace(/\s+/g, '');
-      if (/ブザー止|BUZZER|ЗВОНОК|СИРЕН|ЗУММЕР/i.test(t) || b.id === 'buzzerBtn' || b.id === 'btnBuzzer') silenced = true;
+      if (BUZZER_IDS[b.id] || b.getAttribute('data-action') === 'buzzer' ||
+          /ブザー止|BUZZER|MUTE|ЗВОНОК|СИРЕН|ЗУММЕР|БЕЗЗВУКА|ТИХО/i.test(t)) {
+        silenced = true;
+        alarms({});
+      }
     }, true);
   }
 
   /* ---------- 音量 ---------- */
   function setLevel(n) {
+    var prevLevel = level;
     level = n; try { localStorage.setItem('pps-snd', String(n)); localStorage.setItem('pps-rbmk-snd', String(n)); } catch (e) {}
     if (master) master.gain.setTargetAtTime(LEVELS[n], ctx.currentTime, 0.05);
     log({ ev: 'vol', g: LEVELS[n] });
+    // A-02: 音量「切」から復帰した時、未確認・未消音の有効な断続警報を即座に再評価する
+    if (LEVELS[prevLevel] === 0 && LEVELS[n] > 0) {
+      Object.keys(lastWant).forEach(function (id) { delete almNext[id]; });
+      if (Object.keys(lastWant).length) alarms(lastWant);
+    }
   }
   log({ ev: 'vol', g: LEVELS[level] });
   // 2〜6号機の設定のウィンドウに音量の行を足す(1号機は #settings の行がそのまま出る)
@@ -417,13 +567,13 @@
     if (!window.PPSWin || !PPSWin.addSettingsRow || document.querySelector('[data-snd]')) return;
     PPSWin.addSettingsRow(function (T) {
       var row = document.createElement('div'); row.className = 'w7row';
-      var lab = document.createElement('span'); lab.className = 'w7l'; lab.textContent = T('音量', 'Volume'); row.appendChild(lab);
-      var names = [['切', 'Off'], ['小', 'Low'], ['中', 'Mid'], ['大', 'High']], rs = [];
-      var grp = document.createElement('span'); grp.className = 'w7grp'; grp.setAttribute('role', 'radiogroup'); grp.setAttribute('aria-label', T('音量', 'Volume'));
+      var lab = document.createElement('span'); lab.className = 'w7l'; lab.textContent = T('音量', 'Volume', 'Громкость'); row.appendChild(lab);
+      var names = [['切', 'Off', 'Выкл'], ['小', 'Low', 'Тихо'], ['中', 'Mid', 'Средн.'], ['大', 'High', 'Громко']], rs = [];
+      var grp = document.createElement('span'); grp.className = 'w7grp'; grp.setAttribute('role', 'radiogroup'); grp.setAttribute('aria-label', T('音量', 'Volume', 'Громкость'));
       names.forEach(function (nm, i) {
         var l = document.createElement('label'); l.className = 'w7r';
-        var r = document.createElement('input'); r.type = 'radio'; r.name = 'ppsVol'; r.checked = i === level;
-        var ic = document.createElement('i'), t = document.createElement('span'); t.textContent = T(nm[0], nm[1]);
+        var r = document.createElement('input'); r.type = 'radio'; r.name = 'ppsVol'; r.checked = i === level; r.setAttribute('data-w7key', 'vol:' + i);
+        var ic = document.createElement('i'), t = document.createElement('span'); t.textContent = T(nm[0], nm[1], nm[2]);
         r.addEventListener('change', function () { if (r.checked) setLevel(i); });
         l.appendChild(r); l.appendChild(ic); l.appendChild(t); grp.appendChild(l); rs.push(r);
       });

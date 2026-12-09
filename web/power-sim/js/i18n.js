@@ -98,7 +98,7 @@ function _walk(root){
 const _titleOrig=document.title;
 function applyLang(l){
   LANG=l; try{ localStorage.setItem("pps-lang",l); }catch(e){}
-  document.documentElement.lang=(l==="ja"?"ja":"en"); document.documentElement.setAttribute("data-plang",l);   /* ロシア語は英語の字を置き換える(js/i18n-ru.js)。字の長さ・作りは英語と同じに扱う */
+  document.documentElement.lang=l; document.documentElement.setAttribute("data-plang",l);   /* 言語属性は実態に揃える(露語は lang="ru") */
   document.title=_render(_titleOrig);
   _walk(document.body);
   document.querySelectorAll(".langbtn").forEach(b=>b.classList.toggle("on",b.dataset.lang===l));

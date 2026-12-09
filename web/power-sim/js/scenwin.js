@@ -305,15 +305,22 @@
   /* ---------- 設定のウィンドウの「訓練」の欄 ---------- */
   function settingsRow(T) {
     var row = document.createElement("div"); row.className = "w7row";
-    var lab = document.createElement("span"); lab.className = "w7l"; lab.textContent = T("シナリオ", "Scenario"); row.appendChild(lab);
+    var labText = T("シナリオ", "Scenario", "Сценарий");
+    var sid = "w7sel-scen";
+    var lab = document.createElement("label"); lab.className = "w7l"; lab.setAttribute("for", sid); lab.textContent = labText; row.appendChild(lab);
     var wrap = document.createElement("span"); wrap.className = "w7sel";
-    var s = document.createElement("select"); wrap.appendChild(s); row.appendChild(wrap);
-    var go = document.createElement("button"); go.type = "button"; go.className = "w7b"; go.textContent = T("始める", "Start"); row.appendChild(go);
+    var s = document.createElement("select"); s.id = sid; s.setAttribute("aria-label", labText); s.setAttribute("data-w7key", "sel:scen");
+    wrap.appendChild(s); row.appendChild(wrap);
+    var go = document.createElement("button"); go.type = "button"; go.className = "w7b"; go.textContent = T("始める", "Start", "Начать"); go.setAttribute("data-w7key", "go:scen");
+    row.appendChild(go);
     s.disabled = true; go.disabled = true;
+    var syncTitle = function () { var op = s.options[s.selectedIndex]; s.title = op ? op.textContent : ""; };
+    s.addEventListener("change", syncTitle);
     loadList().then(function (list) {
       s.innerHTML = "";
       list.forEach(function (d, i) { var o = document.createElement("option"); o.value = i; o.textContent = L(d.title); s.appendChild(o); });
       s.disabled = !list.length; go.disabled = !list.length || !!cur.run;
+      syncTitle();
     });
     function mpGuest() { return !!(window.PPSHooks && PPSHooks.isGuest && PPSHooks.isGuest()); }   // マルチプレイのゲストは、ホストが始めた訓練を見る
     go.addEventListener("click", function () {
@@ -322,7 +329,7 @@
       if (window.PPSWin && PPSWin.list) PPSWin.list().forEach(function (w) { if (w.el.querySelector(".w7-pad fieldset")) w.close(); });   // 設定のウィンドウは閉じて盤を見せる
       start(d);
     });
-    return { g: "train", el: row, sync: function () { go.disabled = !LIST || !LIST.length || !!cur.run || mpGuest(); } };
+    return { g: "train", el: row, sync: function () { go.disabled = !LIST || !LIST.length || !!cur.run || mpGuest(); syncTitle(); } };
   }
   function init() {
     wrapAll();

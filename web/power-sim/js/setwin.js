@@ -8,8 +8,10 @@
   "use strict";
   var $ = function (q, r) { return (r || document).querySelector(q); };
   var $$ = function (q, r) { return [].slice.call((r || document).querySelectorAll(q)); };
-  var en = function () { return (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0; };
-  var T = function (ja, e) { return en() ? e : ja; };
+  var isJa = function () { return (document.documentElement.getAttribute("data-plang") || document.documentElement.lang || "ja").toLowerCase().indexOf("ja") === 0; };
+  var isRu = function () { return (document.documentElement.getAttribute("data-plang") || document.documentElement.lang || "").toLowerCase().indexOf("ru") === 0; };
+  var en = function () { return !isJa(); };
+  var T = function (ja, e, ru) { return isJa() ? ja : (isRu() && ru ? ru : e); };
 
   /* ---------- 音: ウィンドウの枠を押した時のマウスのクリック音(合成。2 回のカチッ) ---------- */
   var AC = null;
@@ -27,10 +29,35 @@
     });
   }
 
-  /* ---------- ウィンドウ ---------- */
-  var wins = [], zTop = 500, host = null, tasks = null;
+  /* ---------- ウィンドウ & 統一レイヤー管理 (前面・Esc・フォーカス) ---------- */
+  var wins = [], layers = [], zTop = 500, host = null, tasks = null;
   function board() { return $("#simStage > #app, #simStage > #panel, #simStage > #board") || $("#app,#panel,#board"); }
   function scale() { var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }
+  function focusables(root) {
+    return $$('button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', root)
+      .filter(function (el) { return !el.hidden && el.offsetParent !== null; });
+  }
+  function focusInside(el, prefer) {
+    var f = prefer || focusables(el)[0];
+    if (f && f.focus) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
+  }
+  function raiseLayer(layer) {
+    var idx = layers.indexOf(layer);
+    if (idx >= 0) layers.splice(idx, 1);
+    layers.push(layer);
+    if (layer.el) layer.el.style.zIndex = ++zTop;
+  }
+  function removeLayer(layer) {
+    var idx = layers.indexOf(layer);
+    if (idx >= 0) layers.splice(idx, 1);
+  }
+  function topVisibleLayer() {
+    for (var i = layers.length - 1; i >= 0; i--) {
+      var L = layers[i];
+      if (L && L.isOpen && L.isOpen()) return L;
+    }
+    return null;
+  }
   function ensureHost() {
     if (host && host.isConnected) return host;
     var b = board(); if (!b) return null;
@@ -45,14 +72,61 @@
     else b.appendChild(tasks);
     return host;
   }
-  function drag(mv) {
-    var up = function () { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+  function drag(mv, onend) {
+    var up = function () { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); if (onend) onend(); };
     window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
   }
-  function front(me) { me.el.style.zIndex = ++zTop; wins.forEach(function (x) { x.el.classList.toggle("w7-act", x === me); }); }
-  function toggleMax(me) { me.max = !me.max; me.el.classList.toggle("w7-maxd", me.max); }
-  function close(me) { me.el.remove(); if (me.tab) me.tab.remove(); wins = wins.filter(function (x) { return x !== me; }); if (me.onclose) me.onclose(); }
-  function restore(me) { if (!me.min) return; me.min = false; me.el.classList.remove("w7-hid"); if (me.tab) me.tab.remove(); me.tab = null; front(me); }
+  function clampWin(me) {
+    if (!me || !me.el || !me.el.isConnected || me.max || me.min) return;
+    var B = board(); if (!B) return;
+    var bw = B.offsetWidth, bh = B.offsetHeight;
+    if (!bw || !bh) return;
+    var w = me.el;
+    var curW = w.offsetWidth || parseFloat(w.style.width) || 320;
+    var curH = w.offsetHeight || parseFloat(w.style.height) || 220;
+    var W = Math.min(curW, Math.max(200, bw - 8));
+    var H = Math.min(curH, Math.max(140, bh - 8));
+    if (Math.abs(W - curW) > 1) w.style.width = W + "px";
+    if (Math.abs(H - curH) > 1) w.style.height = H + "px";
+    var ox = isFinite(parseFloat(w.style.left)) ? parseFloat(w.style.left) : w.offsetLeft;
+    var oy = isFinite(parseFloat(w.style.top)) ? parseFloat(w.style.top) : w.offsetTop;
+    // タイトル帯と右上の最小化/最大化/×ボタンが必ず盤の内側に収まるよう座標を補正する
+    var maxX = Math.max(0, bw - W);
+    var maxY = Math.max(0, bh - 34);
+    var nx = Math.max(0, Math.min(maxX, ox));
+    var ny = Math.max(0, Math.min(maxY, oy));
+    w.style.left = nx + "px";
+    w.style.top = ny + "px";
+  }
+  function front(me) {
+    raiseLayer(me._layer);
+    wins.forEach(function (x) { x.el.classList.toggle("w7-act", x === me); });
+  }
+  function toggleMax(me) {
+    me.max = !me.max;
+    me.el.classList.toggle("w7-maxd", me.max);
+    capTitles(me);
+    if (!me.max) clampWin(me);
+  }
+  function close(me) {
+    removeLayer(me._layer);
+    me.el.remove();
+    if (me.tab) me.tab.remove();
+    wins = wins.filter(function (x) { return x !== me; });
+    if (me.onclose) me.onclose();
+    else if (me.opener && me.opener.isConnected) { try { me.opener.focus(); } catch (e) {} }
+  }
+  function restore(me) {
+    if (!me.min) return;
+    me.min = false;
+    me.el.classList.remove("w7-hid");
+    if (me.tab) me.tab.remove();
+    me.tab = null;
+    front(me);
+    clampWin(me);
+    focusInside(me.el, focusables(me.client)[0] || $(".w7-cls", me.el));
+    if (me.onstate) me.onstate();
+  }
   function minimize(me) {
     if (me.min) return;
     me.min = true; me.el.classList.add("w7-hid");
@@ -60,50 +134,68 @@
     t.innerHTML = '<span class="w7-ic">' + me.icon + '</span><span class="w7-tn"></span>';
     $(".w7-tn", t).textContent = me.title;
     t.title = me.title;
+    t.setAttribute("aria-label", T("復元: ", "Restore: ", "Восстановить: ") + me.title);
     t.addEventListener("click", function () { mouseClick(); restore(me); });
     tasks.appendChild(t); me.tab = t;
+    t.focus();
+    if (me.onstate) me.onstate();
   }
   function Win(o) {
     if (!ensureHost()) return null;
-    var w = document.createElement("div"); w.className = "w7"; w.setAttribute("role", "dialog"); w.setAttribute("aria-label", o.title);
-    w.innerHTML = '<div class="w7-frame"><div class="w7-tb"><span class="w7-ic">' + o.icon + '</span><span class="w7-tt"></span>'
-      + '<span class="w7-cap"><b class="w7-min"><i></i></b><b class="w7-max"><i></i></b><b class="w7-cls"><i></i></b></span></div>'
+    var w = document.createElement("div"); w.className = "w7"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "false"); w.setAttribute("aria-label", o.title);
+    w.innerHTML = '<div class="w7-frame"><div class="w7-tb"><span class="w7-ic" aria-hidden="true">' + o.icon + '</span><span class="w7-tt"></span>'
+      + '<span class="w7-cap"><button type="button" class="w7-min"><i></i></button><button type="button" class="w7-max"><i></i></button><button type="button" class="w7-cls"><i></i></button></span></div>'
       + '<div class="w7-client"></div></div>'
       + ["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(function (d) { return '<div class="w7-rs w7-' + d + '" data-rs="' + d + '"></div>'; }).join("");
     $(".w7-tt", w).textContent = o.title;
     var B = board(), bw = B.offsetWidth, bh = B.offsetHeight;
-    var W = Math.min(o.w, bw - 20), H = Math.min(o.h, bh - 20);
-    var x = Math.max(0, Math.min(o.x, bw - W)), y = Math.max(0, Math.min(o.y, bh - H));
+    var W = Math.min(o.w, Math.max(200, bw - 20)), H = Math.min(o.h, Math.max(140, bh - 20));
+    var x = Math.max(0, Math.min(o.x, Math.max(0, bw - W))), y = Math.max(0, Math.min(o.y, Math.max(0, bh - H)));
     w.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + W + "px;height:" + H + "px";
     host.appendChild(w);
-    var me = { el: w, title: o.title, icon: o.icon, min: false, max: false, tab: null, client: $(".w7-client", w), onclose: o.onclose };
+    var me = { el: w, title: o.title, icon: o.icon, min: false, max: false, tab: null, client: $(".w7-client", w), onclose: o.onclose, onstate: o.onstate, opener: o.opener || null };
+    me._layer = { el: w, isOpen: function () { return me.el.isConnected && !me.min; }, close: function () { close(me); } };
     wins.push(me); front(me);
-    w.addEventListener("pointerdown", function (e) { front(me); if (e.target.closest(".w7-tb,.w7-rs,.w7-cap b")) mouseClick(); }, true);
-    // 動かす(タイトルの帯)。タイトルの帯が盤の外へ出ないようにする
+    w.addEventListener("pointerdown", function (e) { front(me); if (e.target.closest(".w7-tb,.w7-rs,.w7-cap button")) mouseClick(); }, true);
+    w.addEventListener("focusin", function () { front(me); });
+    // Tab / Shift+Tab はこのウィンドウ内で循環させ、背面の操作盤へ誤入力が漏れないようにする
+    w.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab" || me.min) return;
+      var list = focusables(w);
+      if (!list.length) return;
+      var first = list[0], last = list[list.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !w.contains(document.activeElement)) { e.preventDefault(); last.focus(); }
+      } else {
+        if (document.activeElement === last || !w.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      }
+    });
+    // 動かす(タイトルの帯)。タイトル帯と×ボタンが盤の外へ出ないようにする
     $(".w7-tb", w).addEventListener("pointerdown", function (e) {
       if (e.target.closest(".w7-cap") || me.max) return; e.preventDefault();
       var sx = e.clientX, sy = e.clientY, ox = w.offsetLeft, oy = w.offsetTop, k = scale(), bw2 = B.offsetWidth, bh2 = B.offsetHeight;
+      var maxX = Math.max(0, bw2 - w.offsetWidth), maxY = Math.max(0, bh2 - 34);
       drag(function (ev) {
         var nx = ox + (ev.clientX - sx) / k, ny = oy + (ev.clientY - sy) / k;
-        w.style.left = Math.max(80 - w.offsetWidth, Math.min(bw2 - 80, nx)) + "px";
-        w.style.top = Math.max(0, Math.min(bh2 - 30, ny)) + "px";
-      });
+        w.style.left = Math.max(0, Math.min(maxX, nx)) + "px";
+        w.style.top = Math.max(0, Math.min(maxY, ny)) + "px";
+      }, function () { clampWin(me); });
     });
     $(".w7-tb", w).addEventListener("dblclick", function (e) { if (!e.target.closest(".w7-cap")) toggleMax(me); });
     // 大きさを変える(縁・角)
     $$(".w7-rs", w).forEach(function (h) {
       h.addEventListener("pointerdown", function (e) {
         if (me.max) return; e.preventDefault();
-        var d = h.dataset.rs, sx = e.clientX, sy = e.clientY, k = scale();
+        var d = h.dataset.rs, sx = e.clientX, sy = e.clientY, k = scale(), bw2 = B.offsetWidth, bh2 = B.offsetHeight;
         var r = { x: w.offsetLeft, y: w.offsetTop, w: w.offsetWidth, h: w.offsetHeight }, MW = o.minW || 260, MH = o.minH || 160;
         drag(function (ev) {
           var dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k, X = r.x, Y = r.y, ww = r.w, hh = r.h;
-          if (d.indexOf("e") >= 0) ww = Math.max(MW, r.w + dx);
-          if (d.indexOf("s") >= 0) hh = Math.max(MH, r.h + dy);
-          if (d.indexOf("w") >= 0) { ww = Math.max(MW, r.w - dx); X = r.x + r.w - ww; }
+          if (d.indexOf("e") >= 0) ww = Math.max(MW, Math.min(bw2 - X, r.w + dx));
+          if (d.indexOf("s") >= 0) hh = Math.max(MH, Math.min(bh2 - Y, r.h + dy));
+          if (d.indexOf("w") >= 0) { ww = Math.max(MW, Math.min(r.x + r.w, r.w - dx)); X = r.x + r.w - ww; }
           if (d.indexOf("n") >= 0) { hh = Math.max(MH, r.h - dy); Y = Math.max(0, r.y + r.h - hh); hh = r.y + r.h - Y; }
           w.style.left = X + "px"; w.style.top = Y + "px"; w.style.width = ww + "px"; w.style.height = hh + "px";
-        });
+        }, function () { clampWin(me); });
       });
     });
     $(".w7-min", w).addEventListener("click", function () { minimize(me); });
@@ -111,14 +203,20 @@
     $(".w7-cls", w).addEventListener("click", function () { close(me); });
     me.setTitle = function (t) { me.title = t; $(".w7-tt", w).textContent = t; w.setAttribute("aria-label", t); if (me.tab) { $(".w7-tn", me.tab).textContent = t; me.tab.title = t; } };
     me.close = function () { close(me); };
-    me.show = function () { if (me.min) restore(me); front(me); };
+    me.show = function () { if (me.min) restore(me); else { front(me); clampWin(me); focusInside(me.el, focusables(me.client)[0] || $(".w7-cls", me.el)); } };
+    me.focus = function () { focusInside(me.el, focusables(me.client)[0] || $(".w7-cls", me.el)); };
+    me.clamp = function () { clampWin(me); };
     capTitles(me);
     return me;
   }
   function capTitles(me) {
-    $(".w7-min", me.el).title = T("最小化", "Minimize");
-    $(".w7-max", me.el).title = T("最大化", "Maximize");
-    $(".w7-cls", me.el).title = T("閉じる", "Close");
+    var bMin = $(".w7-min", me.el), bMax = $(".w7-max", me.el), bCls = $(".w7-cls", me.el);
+    var tMin = T("最小化", "Minimize", "Свернуть");
+    var tMax = me.max ? T("元に戻す", "Restore", "Восстановить") : T("最大化", "Maximize", "Развернуть");
+    var tCls = T("閉じる", "Close", "Закрыть");
+    bMin.title = tMin; bMin.setAttribute("aria-label", tMin);
+    bMax.title = tMax; bMax.setAttribute("aria-label", tMax);
+    bCls.title = tCls; bCls.setAttribute("aria-label", tCls);
   }
 
   var IC_SET = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 1.3l1.2.2.4 1.6 1.1.5 1.4-.9 1 .8.8 1-.9 1.4.5 1.1 1.6.4.2 1.2-.2 1.2-1.6.4-.5 1.1.9 1.4-.8 1-1 .8-1.4-.9-1.1.5-.4 1.6-1.2.2-1.2-.2-.4-1.6-1.1-.5-1.4.9-1-.8-.8-1 .9-1.4-.5-1.1-1.6-.4L1.3 8l.2-1.2 1.6-.4.5-1.1-.9-1.4.8-1 1-.8 1.4.9 1.1-.5.4-1.6z" fill="#8a96a6" stroke="#3d4654" stroke-width=".8"/><circle cx="8" cy="8" r="2.4" fill="#e9eef5" stroke="#3d4654"/></svg>';
@@ -129,18 +227,25 @@
   function txt(b) { return (b.textContent || "").replace(/\s+/g, " ").trim(); }
   // 元の行の名前(日本語)から、ウィンドウの中の置き場と名前を決める
   var KIND = {
-    "模擬速度": { g: "sim", ja: "模擬速度", en: "Sim speed" },
-    "燃焼計算": { g: "sim", ja: "燃焼計算", en: "Burnup" },
-    "故障模擬": { g: "sim", ja: "故障", en: "Failures" },
-    "表示言語": { g: "lang", ja: "操作盤の表記", en: "Panel labels", sel: true },
-    "音": { g: "snd", ja: "音量", en: "Volume" },
-    "プラント": { g: "plant", ja: "号機", en: "Unit", sel: true, go: ["開く", "Open"] },
-    "初期条件": { g: "plant", ja: "初期条件", en: "Initial cond.", sel: true, go: ["この条件で始める", "Start with this"] }
+    "模擬速度": { g: "sim", ja: "模擬速度", en: "Sim speed", ru: "Скорость" },
+    "燃焼計算": { g: "sim", ja: "燃焼計算", en: "Burnup", ru: "Выгорание" },
+    "故障模擬": { g: "sim", ja: "故障", en: "Failures", ru: "Неисправн." },
+    "表示言語": { g: "lang", ja: "操作盤の表記", en: "Panel labels", ru: "Язык панели", sel: true },
+    "音": { g: "snd", ja: "音量", en: "Volume", ru: "Громкость" },
+    "プラント": { g: "plant", ja: "号機", en: "Unit", ru: "Энергоблок", sel: true, go: ["開く", "Open", "Открыть"] },
+    "初期条件": { g: "plant", ja: "初期条件", en: "Initial cond.", ru: "Нач. режим", sel: true, go: ["この条件で始める", "Start with this", "Запустить"] }
   };
-  var GROUP = [["sim", "模擬", "Simulation"], ["train", "訓練", "Training"], ["lang", "言語", "Language"], ["snd", "音", "Sound"], ["plant", "号機・初期条件", "Unit / initial conditions"], ["etc", "その他", "Other"]];
+  var GROUP = [
+    ["sim", "模擬", "Simulation", "Моделирование"],
+    ["train", "訓練", "Training", "Тренировка"],
+    ["lang", "言語", "Language", "Язык"],
+    ["snd", "音", "Sound", "Звук"],
+    ["plant", "号機・初期条件", "Unit / initial conditions", "Блок / начальный режим"],
+    ["etc", "その他", "Other", "Прочее"]
+  ];
   var EXT = [];   // ほかの部品が足す行(js/scenwin.js の訓練シナリオなど)。fn(T) が { g: 置き場, el: 行 } を返す
   function jaName(el) {
-    // 言葉の置き換え(i18n)の前の日本語を使う。英語表示中は I18N_REV で戻す
+    // 言葉の置き換え(i18n)の前の日本語を使う。英語・露語表示中は I18N_REV で戻す
     var t = txt(el);
     try { var tn = el.firstChild; if (tn && tn.nodeType === 3 && typeof _orig !== "undefined" && _orig.has(tn)) return String(_orig.get(tn)).trim(); } catch (e) {}
     if (typeof I18N_REV !== "undefined" && I18N_REV[t]) return I18N_REV[t];
@@ -173,40 +278,52 @@
     steam: ["4号機 N600-16.7/538/538", "Unit 4 N600-16.7/538/538"], gtcc: ["5号機 M701JAC", "Unit 5 M701JAC"], hydro: ["6号機 奥多々良木型", "Unit 6 Okutataragi Type"] };
   function optName(b) { var m = /(rbmk|pwr|bwr|steam|gtcc|hydro)/.exec((b.dataset && (b.dataset.plant || b.dataset.href)) || ""), u = m && UNIT[m[1]]; return u ? T(u[0], u[1]) : txt(b); }
   var setW = null, rows = [], sync = null;
+  function syncSetBtnAria() {
+    var expanded = !!(setW && setW.el.isConnected && !setW.min);
+    $$("#gearBtn, #setBtn").forEach(function (b) {
+      b.setAttribute("aria-haspopup", "dialog");
+      b.setAttribute("aria-expanded", expanded ? "true" : "false");
+    });
+  }
   function settingsBody() {
     rows = collect();
     var pad = document.createElement("div"); pad.className = "w7-pad";
     var groups = {};
     GROUP.forEach(function (g) {
-      var fs = document.createElement("fieldset"); fs.innerHTML = "<legend></legend>"; fs.firstChild.textContent = T(g[1], g[2]);
+      var fs = document.createElement("fieldset"); fs.innerHTML = "<legend></legend>"; fs.firstChild.textContent = T(g[1], g[2], g[3]);
       groups[g[0]] = fs;
     });
     var syncers = [];
     rows.forEach(function (r, ri) {
       var k = KIND[r.key] || { g: "etc", ja: r.key, en: r.key };
       var row = document.createElement("div"); row.className = "w7row";
-      var lab = document.createElement("span"); lab.className = "w7l"; lab.textContent = T(k.ja, k.en); row.appendChild(lab);
+      var labelText = T(k.ja, k.en, k.ru);
       if (k.sel) {
+        var sid = "w7sel-" + ri;
+        var lab = document.createElement("label"); lab.className = "w7l"; lab.setAttribute("for", sid); lab.textContent = labelText; row.appendChild(lab);
         var wrap = document.createElement("span"); wrap.className = "w7sel";
-        var s = document.createElement("select");
+        var s = document.createElement("select"); s.id = sid; s.setAttribute("data-w7key", "sel:" + r.key); s.setAttribute("aria-label", labelText);
         r.btns.forEach(function (b, i) { var op = document.createElement("option"); op.value = i; op.textContent = optName(b); s.appendChild(op); });
+        var syncTitle = function () { var op = s.options[s.selectedIndex]; s.title = op ? op.textContent : ""; };
         wrap.appendChild(s); row.appendChild(wrap);
         if (k.go) {
-          var go = document.createElement("button"); go.type = "button"; go.className = "w7b"; go.textContent = T(k.go[0], k.go[1]);
+          var go = document.createElement("button"); go.type = "button"; go.className = "w7b"; go.textContent = T(k.go[0], k.go[1], k.go[2]);
+          go.setAttribute("data-w7key", "go:" + r.key);
           go.addEventListener("click", function () { var b = r.btns[+s.value]; if (b) b.click(); });
           row.appendChild(go);
           // 選んだだけでは変えない。今の物を選び直した時は、ボタンを押すまでそのまま
-          syncers.push(function () { if (document.activeElement === s) return; var i = r.btns.findIndex(isOn); if (i >= 0 && !s.dataset.touched) s.value = i; });
-          s.addEventListener("change", function () { s.dataset.touched = "1"; });
+          syncers.push(function () { if (document.activeElement === s) return; var i = r.btns.findIndex(isOn); if (i >= 0 && !s.dataset.touched) s.value = i; syncTitle(); });
+          s.addEventListener("change", function () { s.dataset.touched = "1"; syncTitle(); });
         } else {
-          s.addEventListener("change", function () { var b = r.btns[+s.value]; if (b) b.click(); });
-          syncers.push(function () { if (document.activeElement === s) return; var i = r.btns.findIndex(isOn); if (i >= 0) s.value = i; });
+          s.addEventListener("change", function () { syncTitle(); var b = r.btns[+s.value]; if (b) b.click(); });
+          syncers.push(function () { if (document.activeElement === s) return; var i = r.btns.findIndex(isOn); if (i >= 0) s.value = i; syncTitle(); });
         }
       } else {
-        var grp = document.createElement("span"); grp.className = "w7grp"; grp.setAttribute("role", "radiogroup"); grp.setAttribute("aria-label", T(k.ja, k.en));
-        r.btns.forEach(function (b) {
+        var lab2 = document.createElement("span"); lab2.className = "w7l"; lab2.textContent = labelText; row.appendChild(lab2);
+        var grp = document.createElement("span"); grp.className = "w7grp"; grp.setAttribute("role", "radiogroup"); grp.setAttribute("aria-label", labelText);
+        r.btns.forEach(function (b, bi) {
           var l = document.createElement("label"); l.className = "w7r";
-          var inp = document.createElement("input"); inp.type = "radio"; inp.name = "w7r" + ri;
+          var inp = document.createElement("input"); inp.type = "radio"; inp.name = "w7r" + ri; inp.setAttribute("data-w7key", "rad:" + r.key + ":" + bi);
           var i = document.createElement("i"), t = document.createElement("span"); t.textContent = txt(b);
           l.appendChild(inp); l.appendChild(i); l.appendChild(t); grp.appendChild(l);
           inp.addEventListener("change", function () { if (inp.checked && !isOn(b)) b.click(); setTimeout(syncAll, 30); });
@@ -219,7 +336,8 @@
     EXT.forEach(function (fn) { try { var r = fn(T); if (r && r.el) { groups[r.g] ? groups[r.g].appendChild(r.el) : groups.etc.appendChild(r.el); if (r.sync) syncers.push(r.sync); } } catch (e) {} });
     GROUP.forEach(function (g) { if (groups[g[0]].children.length > 1) pad.appendChild(groups[g[0]]); });
     var foot = document.createElement("div"); foot.className = "w7-foot";
-    var cl = document.createElement("button"); cl.type = "button"; cl.className = "w7b"; cl.textContent = T("閉じる", "Close");
+    var cl = document.createElement("button"); cl.type = "button"; cl.className = "w7b"; cl.textContent = T("閉じる", "Close", "Закрыть");
+    cl.setAttribute("data-w7key", "__close");
     cl.addEventListener("click", function () { if (setW) setW.close(); });
     foot.appendChild(cl);
     function syncAll() { syncers.forEach(function (f) { f(); }); }
@@ -227,26 +345,40 @@
     return [pad, foot];
   }
   function fill(me) {
+    var hadFocus = me.el.contains(document.activeElement);
+    var activeKey = hadFocus && document.activeElement ? document.activeElement.getAttribute("data-w7key") : null;
     me.client.innerHTML = "";
     settingsBody().forEach(function (n) { me.client.appendChild(n); });
+    if (hadFocus) {
+      var target = activeKey ? $('[data-w7key="' + activeKey.replace(/"/g, '\\"') + '"]', me.client) : null;
+      focusInside(me.el, target || focusables(me.client)[0]);
+    }
+    clampWin(me);
   }
   function openSettings(btn) {
-    if (setW && setW.el.isConnected) { setW.show(); return; }
+    if (setW && setW.el.isConnected) { setW.show(); syncSetBtnAria(); return; }
     var B = board(); if (!B) return;
     var bw = B.offsetWidth;
-    setW = Win({ title: T("設定", "Settings"), icon: IC_SET, x: bw - 500, y: 56, w: 480, h: 420, minW: 400, minH: 220, onclose: function () { setW = null; if (btn && btn.isConnected) btn.focus(); } });
+    setW = Win({
+      title: T("設定", "Settings", "Настройки"), icon: IC_SET, x: bw - 500, y: 56, w: 480, h: 420, minW: 360, minH: 220, opener: btn,
+      onstate: syncSetBtnAria,
+      onclose: function () { setW = null; syncSetBtnAria(); if (btn && btn.isConnected) btn.focus(); }
+    });
     if (!setW) return;
     fill(setW);
     // 高さを中身に合わせる(盤からはみ出さない範囲で)
     setW.el.style.height = "auto";
     var need = setW.el.offsetHeight + 2;
     setW.el.style.height = Math.min(B.offsetHeight - 70, Math.max(220, need)) + "px";
-    var f = $("input,select,button", setW.client); if (f) f.focus({ preventScroll: true });
+    clampWin(setW);
+    syncSetBtnAria();
+    var f = focusables(setW.client)[0]; if (f) f.focus({ preventScroll: true });
   }
 
   /* ---------- つなぐ ---------- */
   function start() {
     document.documentElement.classList.add("pps-setwin");
+    syncSetBtnAria();
     // 上の帯の「設定」: 元の引き出し(#settings)・ポップアップ(#setPop)の代わりにウィンドウを開く
     document.addEventListener("click", function (e) {
       var g = e.target.closest && e.target.closest("#gearBtn, #setBtn");
@@ -254,22 +386,44 @@
       e.stopImmediatePropagation(); e.preventDefault();
       openSettings(g);
     }, true);
+    // 統一 Escape ハンドラ(capture): 最前面の 1 窓だけ閉じ、背後へ伝播させない
     document.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape" || !setW || setW.min) return;
-      if (!setW.el.contains(document.activeElement)) return;
-      e.preventDefault(); setW.close();
-    });
+      if (e.key !== "Escape") return;
+      // 1. RBMK の保存・読込モーダルが最優先
+      var sm = $("#saveModal");
+      if (sm && sm.classList.contains("act")) return;   // app.js の専用モーダルハンドラに任せる
+      // 2. マニュアルのポップアップメニュー
+      var mm = $(".w7menu");
+      if (mm && mm.isConnected) return;   // manwin.js のメニューハンドラに任せる
+      // 3. 最前面のウィンドウまたは記録データ窓
+      var top = topVisibleLayer();
+      if (top) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        top.close();
+      }
+    }, true);
+    window.addEventListener("resize", function () { wins.forEach(clampWin); });
+    if (typeof ResizeObserver !== "undefined") {
+      var bd = board();
+      if (bd) new ResizeObserver(function () { wins.forEach(clampWin); }).observe(bd);
+    }
     // 元のボタンの状態(on/sel)が変わったら、ウィンドウの表示もそろえる
     var t = 0;
     new MutationObserver(function () { if (!sync || t) return; t = setTimeout(function () { t = 0; if (sync && setW) sync(); }, 50); })
       .observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class", "aria-pressed", "aria-checked", "disabled", "aria-disabled"] });
-    // 言語を変えたら、ウィンドウの文字を作り直す
+    // 言語を変えたら、ウィンドウの文字を作り直す(lang / data-plang の両方を監視)
     new MutationObserver(function () {
       wins.forEach(capTitles);
-      if (setW) { setW.setTitle(T("設定", "Settings")); fill(setW); }
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+      if (setW) { setW.setTitle(T("設定", "Settings", "Настройки")); fill(setW); }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-plang"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  window.PPSWin = { open: Win, openSettings: openSettings, icons: { set: IC_SET, man: IC_MAN }, click: mouseClick, list: function () { return wins; },
-    addSettingsRow: function (fn) { EXT.push(fn); if (setW) fill(setW); }, refreshSettings: function () { if (setW) fill(setW); } };
+  window.PPSWin = {
+    open: Win, openSettings: openSettings, icons: { set: IC_SET, man: IC_MAN }, click: mouseClick,
+    list: function () { return wins; },
+    raiseLayer: raiseLayer, removeLayer: removeLayer,
+    addSettingsRow: function (fn) { EXT.push(fn); if (setW) fill(setW); },
+    refreshSettings: function () { if (setW) fill(setW); }
+  };
 })();

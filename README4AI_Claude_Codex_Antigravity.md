@@ -55,6 +55,28 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-09 / Antigravity / 発電所シミュレータ PC版: 第一弾 検証報告の優先1・2不具合をまとめて修正
+- 添付 `発電所運転シミュレータ_第一弾_検証報告.md.txt` の優先 1・2 項目を修正(系統盤統合仕様・既存外観は維持、ファイル削除なし):
+  - **窓・フォーカス・Esc・画面外はみ出し** (`js/setwin.js`, `css/setwin.css`, `js/manwin.js`, `js/scenwin.js`, `js/viewport.js`, `js/app.js`, `js/i18n.js`, `js/manuals.js`, 2〜6号機 HTML, `css/panel-std.css`, `css/panel-c.css`, `css/ind.css`):
+    - `R1-06`: RBMK `#saveModal` に Tab/Shift+Tab 循環・背面入力遮断・Esc/×/読込閉鎖時の `#saveBtn` へのフォーカス復帰を追加。
+    - `U1-04`/`R1-14`: 設定窓の再構築前後でフォーカス対象(`data-w7key`)を復元、最小化復帰時の前面化+フォーカス、Tab 循環、`aria-expanded` 同期、露語時の `document.documentElement.lang = "ru"`(関連 CSS `html:is([lang="en"],[lang="ru"])` 追従)。
+    - `W-01`: `PPSWin` に前面レイヤー管理(`raiseLayer`/`removeLayer`)と単一 capture-phase Escape ハンドラを導入し、設定窓・マニュアル窓・記録データ窓のどれが開いていても最前面の 1 窓だけ閉じて起点へフォーカス復帰。
+    - `U1-09`: `.w7sel`/select を縮小可能にし全文 `title` と折返し対応を追加。日英露・全 6 機で開始ボタンが窓内・画面内に収まることを確認。
+    - `W-02`/`R1-15`: タイトル帯の最小化/最大化/閉じるを `<button>` + `aria-label` 化、ドラッグ・最大化解除・リサイズ(`861→860×620`)でタイトル帯と × が盤内に残るよう `clampWin()` を適用。マニュアル窓の起動時フォーカス・Esc 閉鎖・木構造キーボード操作を追加。
+  - **音声・警報状態管理** (`js/sound.js`):
+    - `R1-12`/`A-01`: 断続警報の再生中ハンドルと取得待ち世代 ID を管理し、消音・解除で即停止＋遅延取得の再生を阻止。
+    - `A-02`: 音量「切」の間は `almNext` を進めず、復帰時に未確認・未消音の有効な断続警報を即再評価。
+    - `A-03`: 取得失敗キャッシュを永続させず指数バックオフ付き再試行に変更。
+    - `A-04`: 2〜6号機のブザー止判定を固定 ID (`buzOff`/`buzzerBtn`/`bBuzz`/`btnBuzzer`/`buzBtn`) で統一。
+    - `A-05`/`A-06`/`R1-16`: ループの `gain <= 0` を差分しきい値より先に処理＋読込待ちへ最新 `rate` 反映、制御棒・DG 駆動に世代 ID を導入し始動→停止順を保証、同一音源の重複予約を抑止。
+  - **保存一覧・記録計・警報試験・微動・銘板・アクセシビリティ・目盛/指針** (`js/app.js`, `js/viewport.js`, `bwr/index.html`, `steam/index.html`, `hydro/index.html`, `js/mastation.js`, `js/ctlsw.js`, `js/rbmk-pipe.js`, `css/simshell.css`, `css/panel-c.css`, `css/panel-std.css`, `css/mimic.css`, `css/menu.css`, `gtcc/index.html`):
+    - `U1-05`: 保存一覧の参照先を `d.sim.s.t` / `d.sim.s.electricMW` に修正(0 と欠落を区別)。
+    - `R1-08`/`D-01`/`D-02`: RBMK の記録計(主盤 42-11・記録保守 42-11・タービン 55-21)に `データ` 表を追加。共通 `attachRecData` に「直近20件 / 全件」切替・件数表示・スクロール位置保持・ダイアログ名(`aria-labelledby`)・表の `tabindex="0"` を追加。汽力・揚水のグラフと表を同一配列(`recLog`)に統一。
+    - `R1-07`/`V-04`: RBMK「試験」で 12 窓全点灯＋固定帯 `LAMP TEST`(900ms 実経過・警報履歴を汚さない)、BWR ランプ試験をフレーム数から `performance.now()` 900ms 基準へ修正。
+    - `U1-07`/`U1-06`: 全ボタン・タブ・閉じるボタンの `:active` 沈み込み(`translateY`/`padding-top`)を削除し色・陰影のみで押下表示。RBMK 上段タブ幅を固定し日露切替の横ずれ 0.0px。
+    - `U1-02`/`U1-03`/`U1-01`/`U1-08`/`R1-21`/`V-02`/`V-03`: BWR `.cw` 名札幅と RBMK `rodworth`/`skala`/`#view-nis .dig` 単位列を修正、回転/ピストル開閉器・配管弁・調節計・設定選択欄に `aria-label`/`role="button"`/`tabindex="0"`/矢印キー移動を追加、調節計の補助数字目盛線追加と SVG 再生成時の指針即反映を実施。
+- 確認: 全 JS 構文チェック OK、既存 Node 試験 6 本(`test_bop_*`/`test_faults`/`test_rbmk_startup`/`test_scenario`)全 PASS、`sound.js` 単体試験 6 項目全 PASS、Playwright 実画面(1363×936・861→860×620・全 6 機・日英露)エラー 0＋スクショ目視確認済み。
+
 ### 2026-12-09 / Claude / 2〜6号機にも「系統盤」(全体監視/配管操作/区画)と、弁の物理を入れた ※未コミット
 - ユーザーの指示「実際の発電所の資料があれば参照したうえで、リアルに RBMK と同様の雰囲気(操作方法)で実装して」。
 - 共通: `js/plants/pipe-valves.js`(電動弁。動く時間・開度で流れ・インターロック `lock`・状態は `sim.pv`)、`js/plant-pipe.js`(系統図のタブを「系統盤」にし、区画を選ぶと配管の盤+右の計器)。号機ごとの盤は `js/{pwr,bwr,steam,gtcc,hydro}-pipe.js`(`window.PPPipeDef`)。

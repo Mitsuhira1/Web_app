@@ -23,7 +23,8 @@
     return v < lo ? lo : (v > hi ? hi : v);
   }
   function isEn() {
-    return (document.documentElement.lang || '').toLowerCase() === 'en';
+    var l = (document.documentElement.getAttribute('data-plang') || document.documentElement.lang || 'ja').toLowerCase();
+    return l.indexOf('ja') !== 0;
   }
 
   function updateMobBtn() {
@@ -148,6 +149,7 @@
 
   /* ---------- A11: 設定ポップアップ / ドロワーの Escape & aria-expanded ---------- */
   function wireSettingsA11y() {
+    if (document.documentElement.classList.contains('pps-setwin')) return;   // setwin.js が管理
     // 5プラント共通 (#setBtn + #setPop)
     var setBtn = document.getElementById('setBtn');
     var setPop = document.getElementById('setPop');
@@ -155,11 +157,13 @@
       setBtn.setAttribute('aria-controls', 'setPop');
       setBtn.setAttribute('aria-haspopup', 'true');
       var syncPop = function () {
+        if (document.documentElement.classList.contains('pps-setwin')) return;
         setBtn.setAttribute('aria-expanded', setPop.hidden ? 'false' : 'true');
       };
       syncPop();
       new MutationObserver(syncPop).observe(setPop, { attributes: true, attributeFilter: ['hidden'] });
       document.addEventListener('keydown', function (ev) {
+        if (document.documentElement.classList.contains('pps-setwin')) return;
         if (ev.key === 'Escape' && !setPop.hidden) {
           ev.preventDefault();
           setPop.hidden = true;
@@ -175,11 +179,13 @@
       gearBtn.setAttribute('aria-controls', 'settings');
       gearBtn.setAttribute('aria-haspopup', 'dialog');
       var syncDrawer = function () {
+        if (document.documentElement.classList.contains('pps-setwin')) return;
         gearBtn.setAttribute('aria-expanded', settings.classList.contains('act') ? 'true' : 'false');
       };
       syncDrawer();
       new MutationObserver(syncDrawer).observe(settings, { attributes: true, attributeFilter: ['class'] });
       document.addEventListener('keydown', function (ev) {
+        if (document.documentElement.classList.contains('pps-setwin')) return;
         if (ev.key === 'Escape' && settings.classList.contains('act')) {
           ev.preventDefault();
           settings.classList.remove('act');
@@ -201,6 +207,19 @@
       p.btn.setAttribute('role', 'tab');
       p.btn.setAttribute('aria-selected', p.active ? 'true' : 'false');
       if (p.panelId) p.btn.setAttribute('aria-controls', p.panelId);
+    }
+    if (parent && !parent._ppsTabKeys) {
+      parent._ppsTabKeys = true;
+      parent.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Home' && ev.key !== 'End') return;
+        var tabs = Array.prototype.slice.call(parent.querySelectorAll('[role="tab"]:not([disabled])')).filter(function (el) { return el.offsetParent !== null; });
+        var idx = tabs.indexOf(document.activeElement);
+        if (idx < 0 || !tabs.length) return;
+        ev.preventDefault();
+        var next = ev.key === 'Home' ? 0 : ev.key === 'End' ? tabs.length - 1 : (idx + (ev.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+        tabs[next].focus();
+        tabs[next].click();
+      });
     }
   }
 
@@ -236,12 +255,13 @@
   }
 
   function attachRecData(cfg) {
-    // cfg: { canvasId, headerEl, titleJa, titleEn, cols: [{labelJa, labelEn, unit}], getRows: () => [[tSec, v0, v1, ...], ...] }
+    // cfg: { canvasId, headerEl, titleJa, titleEn, titleRu, cols: [{labelJa, labelEn, unit}], getRows: () => [[tSec, v0, v1, ...], ...] }
     var cv = document.getElementById(cfg.canvasId);
     if (!cv || !cfg.headerEl) return { update: function () {} };
 
     var tblId = cfg.canvasId + 'DataTbl';
     var popId = cfg.canvasId + 'DataPop';
+    var ttlId = cfg.canvasId + 'DataTtl';
     cv.setAttribute('role', 'img');
     cv.setAttribute('aria-describedby', tblId);
 
@@ -258,11 +278,17 @@
     pop.className = 'rec-data-pop';
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-modal', 'false');
+    pop.setAttribute('aria-labelledby', ttlId);
     pop.setAttribute('data-nolang', '');
     pop.hidden = true;
     pop.innerHTML =
-      '<div class="rec-data-hd"><span class="rec-data-ttl"></span><button type="button" class="rec-data-close" aria-label="閉じる">×</button></div>' +
-      '<div class="rec-data-body"><table class="rec-data-tbl" id="' + tblId + '"><thead></thead><tbody></tbody></table></div>';
+      '<div class="rec-data-hd">' +
+        '<span class="rec-data-ttl" id="' + ttlId + '"></span>' +
+        '<span class="rec-data-meta" style="margin-left:auto;font-size:10px;opacity:.85"></span>' +
+        '<button type="button" class="rec-data-range" style="font-size:10px;padding:1px 6px;margin:0 4px;cursor:pointer"></button>' +
+        '<button type="button" class="rec-data-close" aria-label="閉じる">×</button>' +
+      '</div>' +
+      '<div class="rec-data-body" tabindex="0"><table class="rec-data-tbl" id="' + tblId + '"><thead></thead><tbody></tbody></table></div>';
     document.body.appendChild(pop);
 
     // 常時アクセシブルな最新値サマリ (sr-only, aria-live なし — 読み上げ連打防止)
@@ -272,31 +298,57 @@
     cv.parentNode.insertBefore(srSummary, cv.nextSibling);
 
     var closeBtn = pop.querySelector('.rec-data-close');
+    var rangeBtn = pop.querySelector('.rec-data-range');
+    var metaEl = pop.querySelector('.rec-data-meta');
     var ttlEl = pop.querySelector('.rec-data-ttl');
+    var bodyEl = pop.querySelector('.rec-data-body');
     var thead = pop.querySelector('thead');
     var tbody = pop.querySelector('tbody');
     var lastDrawMs = 0;
     var lastSig = '';
+    var showAll = false;
+
+    var recLayer = {
+      el: pop,
+      isOpen: function () { return !pop.hidden && pop.isConnected; },
+      close: function () { closePop(true); }
+    };
+
+    function raisePop() {
+      if (window.PPSWin && PPSWin.raiseLayer) PPSWin.raiseLayer(recLayer);
+    }
 
     function closePop(restoreFocus) {
       if (pop.hidden) return;
       pop.hidden = true;
       btn.setAttribute('aria-expanded', 'false');
+      if (window.PPSWin && PPSWin.removeLayer) PPSWin.removeLayer(recLayer);
       if (restoreFocus) btn.focus();
     }
+
+    pop.addEventListener('pointerdown', raisePop, true);
+    pop.addEventListener('focusin', raisePop);
+
+    rangeBtn.addEventListener('click', function () {
+      showAll = !showAll;
+      update(true);
+    });
 
     btn.addEventListener('click', function () {
       if (pop.hidden) {
         update(true);
         pop.hidden = false;
         btn.setAttribute('aria-expanded', 'true');
+        raisePop();
         closeBtn.focus();
       } else {
         closePop(true);
       }
     });
     closeBtn.addEventListener('click', function () { closePop(true); });
+    // PPSWin がある場合は統一 Escape ハンドラに任せる(前面優先)。無い場合のみ単独処理
     document.addEventListener('keydown', function (ev) {
+      if (window.PPSWin && PPSWin.raiseLayer) return;
       if (ev.key === 'Escape' && !pop.hidden) {
         ev.preventDefault();
         closePop(true);
@@ -308,48 +360,65 @@
       if (!force && now - lastDrawMs < 2000) return;
       lastDrawMs = now;
       var en = isEn();
-      var title = en ? (cfg.titleEn || 'RECORDER HISTORY') : (cfg.titleJa || '記録計 履歴データ');
-      btn.textContent = document.documentElement.getAttribute('data-plang') === 'ru' ? 'ТАБЛ.' : (en ? 'DATA' : 'データ');
+      var ru = (document.documentElement.getAttribute('data-plang') || document.documentElement.lang) === 'ru';
+      var title = ru ? (cfg.titleRu || cfg.titleEn || 'ИСТОРИЯ РЕГИСТРАТОРА') : (en ? (cfg.titleEn || 'RECORDER HISTORY') : (cfg.titleJa || '記録計 履歴データ'));
+      btn.textContent = ru ? 'ТАБЛ.' : (en ? 'DATA' : 'データ');
       ttlEl.textContent = title;
-      closeBtn.setAttribute('aria-label', en ? 'Close recorder data' : '記録計データを閉じる');
+      pop.setAttribute('aria-label', title);
+      closeBtn.setAttribute('aria-label', ru ? 'Закрыть' : (en ? 'Close recorder data' : '記録計データを閉じる'));
       cv.setAttribute('aria-label', title);
 
       var rows = cfg.getRows() || [];
-      var slice = rows.slice(-20).reverse();
-      var sig = (en ? 'E:' : 'J:') + slice.length + '|' + (slice[0] ? slice[0].join(',') : '');
+      var total = rows.length;
+      var slice = (showAll ? rows.slice() : rows.slice(-20)).reverse();
+      rangeBtn.textContent = showAll
+        ? (ru ? 'Посл. 20' : (en ? 'Latest 20' : '直近20件'))
+        : (ru ? 'Все (' + total + ')' : (en ? 'All (' + total + ')' : '全件 (' + total + ')'));
+      metaEl.textContent = showAll
+        ? (ru ? 'Все ' + total : (en ? 'All ' + total : '全' + total + '件'))
+        : (ru ? slice.length + ' / ' + total : (en ? 'Last ' + slice.length + ' / ' + total : '直近' + slice.length + ' / 全' + total + '件'));
+
+      var sig = (ru ? 'R:' : (en ? 'E:' : 'J:')) + (showAll ? 'A:' : 'S:') + total + '|' + (slice[0] ? slice[0].join(',') : '');
       if (!force && sig === lastSig) return;
+      // 過去範囲をスクロール閲覧中は自動更新で位置が飛ばないよう保持する
+      var prevScrollTop = bodyEl.scrollTop;
       lastSig = sig;
 
-      var thHtml = '<tr><th>' + (en ? 'TIME' : '時刻') + '</th>' +
-        cfg.cols.map(function (c) {
-          var lb = en ? c.labelEn : c.labelJa;
+      var cols = (typeof cfg.getCols === 'function' ? cfg.getCols() : cfg.cols) || [];
+      var thHtml = '<tr><th>' + (ru ? 'ВРЕМЯ' : (en ? 'TIME' : '時刻')) + '</th>' +
+        cols.map(function (c) {
+          var lb = ru ? (c.labelRu || c.labelEn || c.labelJa) : (en ? c.labelEn : c.labelJa);
           return '<th>' + lb + (c.unit ? ' (' + c.unit + ')' : '') + '</th>';
         }).join('') + '</tr>';
       thead.innerHTML = thHtml;
 
       if (!slice.length) {
-        var emptyTxt = en ? 'No records' : '記録なし';
-        tbody.innerHTML = '<tr><td colspan="' + (cfg.cols.length + 1) + '" class="rec-data-empty">' + emptyTxt + '</td></tr>';
+        var emptyTxt = ru ? 'Нет записей' : (en ? 'No records' : '記録なし');
+        tbody.innerHTML = '<tr><td colspan="' + (cols.length + 1) + '" class="rec-data-empty">' + emptyTxt + '</td></tr>';
         srSummary.textContent = title + ': ' + emptyTxt;
         return;
       }
 
       tbody.innerHTML = slice.map(function (r) {
-        var cells = '<td>' + fmtClock(r[0]) + '</td>';
-        for (var i = 0; i < cfg.cols.length; i++) {
+        var cells = '<td>' + (r[0] === null || r[0] === undefined ? '' : fmtClock(r[0])) + '</td>';
+        for (var i = 0; i < cols.length; i++) {
           var val = r[i + 1];
-          cells += '<td>' + (val === null || val === undefined ? '---' : val) + '</td>';
+          cells += '<td>' + (val === null || val === undefined || val === '' ? '' : val) + '</td>';
         }
         return '<tr>' + cells + '</tr>';
       }).join('');
+      if (prevScrollTop > 0) bodyEl.scrollTop = prevScrollTop;
 
       var latest = slice[0];
       var parts = [fmtClock(latest[0])];
-      for (var j = 0; j < cfg.cols.length; j++) {
-        var c = cfg.cols[j];
-        parts.push((en ? c.labelEn : c.labelJa) + ' ' + latest[j + 1] + (c.unit ? ' ' + c.unit : ''));
+      for (var j = 0; j < cols.length; j++) {
+        var c = cols[j];
+        var lv = latest[j + 1];
+        if (lv !== null && lv !== undefined && lv !== '') {
+          parts.push((en ? c.labelEn : c.labelJa) + ' ' + lv + (c.unit ? ' ' + c.unit : ''));
+        }
       }
-      srSummary.textContent = title + ' (' + slice.length + (en ? ' pts, latest: ' : '点・最新: ') + parts.join(', ') + ')';
+      srSummary.textContent = title + ' (' + total + (en ? ' pts, latest: ' : '点・最新: ') + parts.join(', ') + ')';
     }
 
     update(true);

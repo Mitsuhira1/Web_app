@@ -60,7 +60,8 @@ var bop=null, guestBs=null, flashMsg='', flashUntil=0;
 function newBop(){bop=RbmkBOP.create(sim,currentIc,{role:role,malfunctions:malfOn});bop.fuelFreeze=!fuelOn;if(window.RbmkUI)RbmkUI.reset()}
 function curBs(){return mpGuest?guestBs:(bop?bop.getState():null)}
 function flash(m){flashMsg=m;flashUntil=performance.now()+4000;if(window.RbmkSound)RbmkSound.caution()}
-var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='';
+var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='', almTestUntil=0;
+var recMainC=null, recAuxC=null, recTurbC=null;
 var hist=[]; // {t,power,press,xe,logFlux,period,rodCm,...}
 var demandMW=icDemand(currentIc);
 var MAIN_TRENDS=[
@@ -357,8 +358,10 @@ function render(){
     lastAlmIds.split(',').forEach(function(id){if(id&&!als.some(function(a){return a.id===id})){delete acked[id];delete mpAckedBy[id]}});
     lastAlmIds=ids;
   }
-  $$('.tile').forEach(function(t){var on=als.some(function(a){return a.id===t.dataset.tile});t.className='tile'+(on?' act':'')+(on&&!acked[t.dataset.tile]?' unack':'')});
+  var testOn=performance.now()<almTestUntil;
+  $$('.tile').forEach(function(t){var on=als.some(function(a){return a.id===t.dataset.tile});t.className='tile'+((on||testOn)?' act':'')+(on&&!testOn&&!acked[t.dataset.tile]?' unack':'')});
   $$('[data-act="buzzer"]').forEach(function(b){b.classList.toggle('on',buzzerOff);b.setAttribute('aria-pressed',buzzerOff?'true':'false')});
+  $$('[data-act="alm-test"]').forEach(function(b){b.classList.toggle('on',testOn);b.setAttribute('aria-pressed',testOn?'true':'false')});
   panelLamps(s,bs,als);
   if(window.RbmkSound)RbmkSound.update(s,bs,{view:view,buzzer:!buzzerOff,unack:als.filter(function(a){return !acked[a.id]}).length,unackIds:als.filter(function(a){return !acked[a.id]}).map(function(a){return a.id}),msiv:msivOpen,fire:!!(bs&&bs.broken&&bs.broken.fire)});
   var almHTML=als.length?als.map(function(a){return '<tr class="'+(acked[a.id]?'':'unack')+'"><td class="num">'+BINDS.time(s)+'</td><td>'+a.pri+'</td><td class="num">'+(a.tag||a.id)+'</td><td class="num">'+(a.value||'')+'</td><td>'+a.state+'</td><td>'+(acked[a.id]?'ACK':'UNACK')+'</td><td><button data-ackone="'+a.id+'">ACK</button></td></tr>'}).join(''):'<tr><td colspan="7">―</td></tr>';
@@ -368,7 +371,7 @@ function render(){
       : almHTML;
     if(tb._h!==nextH){tb._h=nextH;tb.innerHTML=nextH}
   });
-  var ast=$('#almStripTxt'); var astH=performance.now()<flashUntil?'<span class="a1">'+flashMsg.replace(/[<>&]/g,'')+'</span>':als.length?als.map(function(a){return '<span class="a1">'+(a.tag||a.id)+'</span>'}).join('　'):'NO ALARM'; if(ast._h!==astH){ast._h=astH;ast.innerHTML=astH}
+  var ast=$('#almStripTxt'); var astH=testOn?'<span class="a1">LAMP TEST</span>':performance.now()<flashUntil?'<span class="a1">'+flashMsg.replace(/[<>&]/g,'')+'</span>':als.length?als.map(function(a){return '<span class="a1">'+(a.tag||a.id)+'</span>'}).join('　'):'NO ALARM'; if(ast._h!==astH){ast._h=astH;ast.innerHTML=astH}
   // 運転の状態: 文字を変えず、決まった窓のどれかを点ける(AZ-5・炉心損傷は警報窓に出る)
   var mode=(s.icId==='cold_shutdown'&&s.thermalFrac<0.01&&s.drumPressureMPa<0.5)?'cold':((s.turbineTripped||s.azActive||s.damaged)?'startup':'power');
   $$('#modeVal [data-mode]').forEach(function(m){setLit(m,m.dataset.mode===mode)});
@@ -382,13 +385,13 @@ function render(){
   if(view==='turb'&&window.RbmkTurbMimic)RbmkTurbMimic.update(s);
   if(effView()==='pipe'&&window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
   // trends (only visible canvases cheap)
-  if(view==='main'&&style==='c')drawTrend($('#trendC'),mainTrendSeries());
-  if(view==='aux'&&style==='c')drawTrend($('#trendAuxC'),RbmkUI.trendSeries());
+  if(view==='main'&&style==='c'){drawTrend($('#trendC'),mainTrendSeries());if(recMainC)recMainC.update()}
+  if(view==='aux'&&style==='c'){drawTrend($('#trendAuxC'),RbmkUI.trendSeries());if(recAuxC)recAuxC.update()}
   // 給水・復水タブの記録計: 分離器水位(−1.5〜+1.5 m)・脱気器 水位(0〜3.2 m)・ホットウェル 水位(−400〜+400 mm)・給水流量(0〜130 %)
   if(view==='feed'&&style==='c')drawTrend($('#trendFeedC'),[{get:function(p){return (p.level||0)*100},lo:-150,hi:150,unit:'mm',color:'#b8321f'},{get:function(p){return p.da||0},lo:0,hi:3.2,dec:1,unit:'m',color:'#27407e'},
     {get:function(p){return p.hw||0},lo:-400,hi:400,unit:'mm',color:'#3a7d3a'},{get:function(p){return (p.feed||0)*100},lo:0,hi:120,unit:'%',color:'#8a5a14'}]);
-  if(view==='turb'&&style==='c')drawTrend($('#trendTurbC'),[{get:function(p){return p.rpm||0},lo:0,hi:4000,unit:'rpm',color:'#b8321f'},{get:function(p){return p.vac||0},lo:0,hi:100,unit:'kPa',color:'#27407e'},
-    {get:function(p){return p.vib||0},lo:0,hi:10,dec:1,unit:'mm/s',color:'#3a7d3a'},{get:function(p){return p.mw||0},lo:0,hi:1200,unit:'MW',color:'#8a5a14'}]);
+  if(view==='turb'&&style==='c'){drawTrend($('#trendTurbC'),[{get:function(p){return p.rpm||0},lo:0,hi:4000,unit:'rpm',color:'#b8321f'},{get:function(p){return p.vac||0},lo:0,hi:100,unit:'kPa',color:'#27407e'},
+    {get:function(p){return p.vib||0},lo:0,hi:10,dec:1,unit:'mm/s',color:'#3a7d3a'},{get:function(p){return p.mw||0},lo:0,hi:1200,unit:'MW',color:'#8a5a14'}]);if(recTurbC)recTurbC.update()}
   // 核計装タブの記録計: 中間レンジ LOG N(10⁻⁸〜1 → −8〜0 dec)・起動レンジ 計数率(1〜10⁵ cps → 0〜5 dec)・出力レンジ(0〜125 %)
   if(view==='nis'&&style==='c')drawTrend($('#trendNisC'),[{get:function(p){return p.nisIr==null?-8:p.nisIr},lo:-8,hi:0,unit:'dec',color:'#b8321f'},{get:function(p){return p.nisSr==null?0:p.nisSr},lo:0,hi:5,unit:'log cps',color:'#27407e'},
     {get:function(p){return p.nisPr||0},lo:0,hi:120,unit:'%',color:'#3a7d3a'}]);
@@ -458,7 +461,7 @@ function doAct(act,el){
     case 'demand-500': case 'demand-750': case 'demand-1000': demandMW=+act.split('-')[1]; sim.setGridDemandMW(demandMW); break;
     case 'ack': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
     case 'ack-all': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
-    case 'alm-test': if(window.RbmkSound)RbmkSound.test(); break;
+    case 'alm-test': almTestUntil=performance.now()+900; if(window.RbmkSound)RbmkSound.test(); break;
     case 'buzzer': buzzerOff=!buzzerOff; break;
   }
 
@@ -601,25 +604,51 @@ function loadData(d){
 }
 function slotRead(i){try{return JSON.parse(localStorage.getItem(SAVE_KEY+i)||'null')}catch(e){return null}}
 function two(n){return String(n).padStart(2,'0')}
+function saveSummary(d){
+  if(!d||!d.sim)return null;
+  var ss=(d.sim.s&&typeof d.sim.s==='object')?d.sim.s:d.sim;
+  var t=(typeof ss.t==='number'&&isFinite(ss.t))?ss.t:null;
+  var mw=(typeof ss.electricMW==='number'&&isFinite(ss.electricMW))?ss.electricMW:null;
+  return {t:t,mw:mw};
+}
 function renderSaves(){
   var h='';
   for(var i=1;i<=5;i++){
-    var d=slotRead(i),dt=d?new Date(d.savedAt):null;
-    h+='<tr><td class="num">'+i+'</td><td>'+(d?'<span class="num">'+two(dt.getMonth()+1)+'/'+two(dt.getDate())+' '+two(dt.getHours())+':'+two(dt.getMinutes())+'</span>':'<span style="opacity:.5">空き</span>')+'</td><td class="num">'+(d?BINDS.time({t:d.sim.t||0}):'')+'</td><td class="num">'+(d?fmt(d.sim.electricMW||0)+' MWe':'')+'</td>'
+    var d=slotRead(i),dt=d?new Date(d.savedAt):null,sm=saveSummary(d);
+    var tTxt=sm?(sm.t!==null?BINDS.time({t:sm.t}):'---'):'';
+    var mwTxt=sm?(sm.mw!==null?fmt(sm.mw)+' MWe':'---'):'';
+    h+='<tr><td class="num">'+i+'</td><td>'+(d?'<span class="num">'+two(dt.getMonth()+1)+'/'+two(dt.getDate())+' '+two(dt.getHours())+':'+two(dt.getMinutes())+'</span>':'<span style="opacity:.5">空き</span>')+'</td><td class="num">'+tTxt+'</td><td class="num">'+mwTxt+'</td>'
       +'<td><button data-slot-save="'+i+'">保存</button> <button data-slot-load="'+i+'"'+(d?'':' disabled')+'>読込</button> <button data-slot-del="'+i+'"'+(d?'':' disabled')+'>消す</button></td></tr>';
   }
   $('#saveBody').innerHTML=h;
 }
-function openSave(){if(mpGuest){flash('ゲストは保存・読込できない');return}renderSaves();$('#saveModal').classList.add('act');$('#saveClose').focus()}
-function closeSave(){$('#saveModal').classList.remove('act')}
+var saveOpener=null;
+function saveModalFocusables(){
+  return [].slice.call($('#saveModal').querySelectorAll('button:not([disabled]), [href], input:not([disabled]):not([hidden]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+    .filter(function(el){return !el.hidden&&el.offsetParent!==null});
+}
+function openSave(){
+  if(mpGuest){flash('ゲストは保存・読込できない');return}
+  saveOpener=document.activeElement||$('#saveBtn');
+  renderSaves();
+  $('#saveModal').classList.add('act');
+  $('#saveClose').focus();
+}
+function closeSave(){
+  if(!$('#saveModal').classList.contains('act'))return;
+  $('#saveModal').classList.remove('act');
+  var back=(saveOpener&&saveOpener.isConnected)?saveOpener:$('#saveBtn');
+  saveOpener=null;
+  if(back&&back.focus)back.focus();
+}
 $('#saveBtn').addEventListener('click',openSave);
 $('#saveClose').addEventListener('click',closeSave);
 $('#saveModal').addEventListener('click',function(e){
   var t=e.target;
   if(t===$('#saveModal')){closeSave();return}
-  var b=t.closest('[data-slot-save]');if(b){try{localStorage.setItem(SAVE_KEY+b.dataset.slotSave,JSON.stringify(saveData()))}catch(err){flash('保存できなかった')}renderSaves();return}
+  var b=t.closest('[data-slot-save]');if(b){try{localStorage.setItem(SAVE_KEY+b.dataset.slotSave,JSON.stringify(saveData()))}catch(err){flash('保存できなかった')}renderSaves();var nb=$('#saveModal [data-slot-save="'+b.dataset.slotSave+'"]');if(nb)nb.focus();return}
   b=t.closest('[data-slot-load]');if(b){try{loadData(slotRead(b.dataset.slotLoad));closeSave()}catch(err){flash('読み込めなかった')}return}
-  b=t.closest('[data-slot-del]');if(b){try{localStorage.removeItem(SAVE_KEY+b.dataset.slotDel)}catch(err){}renderSaves();return}
+  b=t.closest('[data-slot-del]');if(b){try{localStorage.removeItem(SAVE_KEY+b.dataset.slotDel)}catch(err){}renderSaves();var ns=$('#saveModal [data-slot-save="'+b.dataset.slotDel+'"]');if(ns)ns.focus();return}
 });
 $('#saveExport').addEventListener('click',function(){
   var blob=new Blob([JSON.stringify(saveData())],{type:'application/json'});
@@ -631,7 +660,24 @@ $('#saveFile').addEventListener('change',function(e){
   var f=e.target.files&&e.target.files[0];if(!f)return;
   var rd=new FileReader();rd.onload=function(){try{loadData(JSON.parse(rd.result));closeSave()}catch(err){flash('読み込めなかった')}e.target.value=''};rd.readAsText(f);
 });
-document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&$('#saveModal').classList.contains('act'))closeSave()});
+document.addEventListener('keydown',function(ev){
+  var m=$('#saveModal');
+  if(!m||!m.classList.contains('act'))return;
+  if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();closeSave();return}
+  if(ev.key==='Tab'){
+    var list=saveModalFocusables();
+    if(!list.length)return;
+    var first=list[0],last=list[list.length-1];
+    if(ev.shiftKey){
+      if(document.activeElement===first||!m.contains(document.activeElement)){ev.preventDefault();last.focus()}
+    }else{
+      if(document.activeElement===last||!m.contains(document.activeElement)){ev.preventDefault();first.focus()}
+    }
+    return;
+  }
+  // モーダル表示中は背景へのショートカットを通さない
+  if(!m.contains(ev.target)){ev.preventDefault();ev.stopImmediatePropagation()}
+},true);
 function syncSettingBtns(){
   $$('[data-fuel]').forEach(function(b){b.classList.toggle('on',(b.dataset.fuel==='on')===fuelOn)});
   $$('[data-malf]').forEach(function(b){b.classList.toggle('on',(b.dataset.malf==='on')===malfOn)});
@@ -641,6 +687,51 @@ $$('[data-fuel]').forEach(function(b){b.addEventListener('click',function(){fuel
 $$('[data-snd]').forEach(function(b){b.addEventListener('click',function(){if(window.RbmkSound)RbmkSound.setLevel(+b.dataset.snd);syncSettingBtns()})});
 $$('[data-malf]').forEach(function(b){b.addEventListener('click',function(){malfOn=b.dataset.malf==='on';if(bop)bop.malfunctions=malfOn;try{localStorage.setItem('pps-rbmk-malf',malfOn?'on':'off')}catch(e){}syncSettingBtns()})});
 syncSettingBtns();
+
+// R1-08: RBMK の記録計(主操作盤 42-11・記録保守 42-11・タービン 55-21)にも「データ」表を付ける
+if(window.PPSShell&&PPSShell.attachRecData){
+  var fmtRecVal=function(v,dec){if(v==null||!isFinite(v))return ''; return v.toFixed(dec!=null?dec:1);};
+  var trendHdr=function(id){var cv=$('#'+id);var p=cv&&cv.closest('.panel');return p?p.querySelector('.pttl'):null};
+  recMainC=PPSShell.attachRecData({
+    canvasId:'trendC', headerEl:trendHdr('trendC'),
+    titleJa:'1号機 RBMK 主操作盤 記録計 42-11', titleEn:'UNIT 1 RBMK MAIN RECORDER 42-11', titleRu:'БЛОК 1 РБМК РЕГИСТРАТОР 42-11',
+    getCols:function(){return mainTrendSeries().map(function(s){return {labelJa:s.label,labelEn:s.k.toUpperCase(),unit:s.unit||''}})},
+    getRows:function(){
+      var sers=mainTrendSeries();
+      return hist.map(function(p){
+        var r=[p.t];
+        sers.forEach(function(s){r.push(fmtRecVal(s.get(p),s.dec!=null?s.dec:1))});
+        return r;
+      });
+    }
+  });
+  recAuxC=PPSShell.attachRecData({
+    canvasId:'trendAuxC', headerEl:trendHdr('trendAuxC'),
+    titleJa:'1号機 RBMK 記録・保守 記録計 42-11', titleEn:'UNIT 1 RBMK AUX RECORDER 42-11', titleRu:'БЛОК 1 РБМК РЕГИСТРАТОР 42-11',
+    getCols:function(){var sers=(window.RbmkUI&&RbmkUI.trendSeries)?RbmkUI.trendSeries():[];return sers.map(function(s){return {labelJa:s.label||s.k||'',labelEn:(s.label||s.k||'').toUpperCase(),unit:s.unit||''}})},
+    getRows:function(){
+      var sers=(window.RbmkUI&&RbmkUI.trendSeries)?RbmkUI.trendSeries():[];
+      return hist.map(function(p){
+        var r=[p.t];
+        sers.forEach(function(s){r.push(fmtRecVal(s.get(p),s.dec!=null?s.dec:1))});
+        return r;
+      });
+    }
+  });
+  recTurbC=PPSShell.attachRecData({
+    canvasId:'trendTurbC', headerEl:trendHdr('trendTurbC'),
+    titleJa:'1号機 RBMK タービン・復水器 記録計 55-21', titleEn:'UNIT 1 RBMK TURBINE RECORDER 55-21', titleRu:'БЛОК 1 РБМК РЕГИСТРАТОР 55-21',
+    cols:[
+      {labelJa:'回転数',labelEn:'RPM',unit:'rpm'},
+      {labelJa:'復水器真空',labelEn:'VACUUM',unit:'kPa'},
+      {labelJa:'軸振動',labelEn:'VIB',unit:'mm/s'},
+      {labelJa:'電気出力',labelEn:'OUTPUT',unit:'MW'}
+    ],
+    getRows:function(){
+      return hist.map(function(p){return [p.t,fmtRecVal(p.rpm||0,0),fmtRecVal(p.vac||0,1),fmtRecVal(p.vib||0,1),fmtRecVal(p.mw||0,0)]});
+    }
+  });
+}
 
 // ---------- main loop ----------
 if(params.simsec){var remain=+params.simsec;while(remain>0){var chunk=Math.min(remain,5);bop.step(chunk,pumps);if(rodAuto)bop.rodAuto(chunk);sim.step(chunk/Math.max(timeScale,1),Math.max(timeScale,1));var st0=sim.getState();hist.push(RbmkUI.histPoint(st0,bop.getState()));remain-=chunk}}

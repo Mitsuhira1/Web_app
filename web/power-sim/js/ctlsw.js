@@ -86,7 +86,9 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
     new MutationObserver(function () { layout(); }).observe(host, { subtree: true, characterData: true, childList: true });
     // つまみ: 左半分を押すと左へ 1 段、右半分で右へ 1 段
+    var swTitle = opt.label || (btns[0] && btns[0].parentElement && btns[0].parentElement.previousElementSibling && btns[0].parentElement.previousElementSibling.textContent ? btns[0].parentElement.previousElementSibling.textContent.trim() : labels.join("/"));
     var kl = el("button", "pps-hit kl"), kr = el("button", "pps-hit kr"); kl.type = kr.type = "button";
+    kl.setAttribute("aria-label", swTitle + " ◀"); kr.setAttribute("aria-label", swTitle + " ▶");
     kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } go(Math.max(0, pos - 1)); });
     kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } go(Math.min(n - 1, pos + 1)); });
     // つまみをつかんで左右にドラッグしても回る(1 段 = 約 16px。2026-12-08)
@@ -122,7 +124,9 @@
     if (opt.npl !== false) host.appendChild(el("span", "pps-npl", opt.label || src(b)));   // 欄の高さが足りない所(火力の MFT)は銘板を付けず、名前を面に書く
     var g = el("div", "azguard clear"); host.appendChild(g);
     var well = el("div", "azwell"); g.appendChild(well);
-    var pb = el("button", "pps-hit gb"); pb.type = "button"; pb.appendChild(el("span", "", opt.face || "停止")); well.appendChild(pb);
+    var pb = el("button", "pps-hit gb"); pb.type = "button"; pb.appendChild(el("span", "", opt.face || "停止"));
+    pb.setAttribute("aria-label", (opt.label || src(b)) + " " + (opt.face || "停止"));
+    well.appendChild(pb);
     var cv = el("div", "azcover"); cv.setAttribute("role", "button"); cv.tabIndex = 0; cv.setAttribute("aria-label", "カバー");
     cv.innerHTML = '<div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div>';
     g.appendChild(cv);
@@ -150,9 +154,12 @@
       + '<path d="M-17 4 L-12 1.5 M17 4 L12 1.5 M0 -21 V-16.5" stroke="#111" stroke-width="1.5"/>'
       + '<circle r="11" fill="#151614" stroke="#000"/>'
       + '<g class="pk-h"><path d="M-5.5 9 L-3.8 -18 Q0 -22.5 3.8 -18 L5.5 9 Q0 12.5 -5.5 9 Z" fill="url(#' + id + ')" stroke="#000" stroke-width=".9"/><path d="M0 -16.5 V-6" stroke="#f2f0e6" stroke-width="1.8"/></g></svg>';
-    host.appendChild(el("span", "pt l", opt.offLabel || src(off)));
-    host.appendChild(el("span", "pt r", opt.onLabel || src(on)));
+    var offL = opt.offLabel || src(off), onL = opt.onLabel || src(on);
+    host.appendChild(el("span", "pt l", offL));
+    host.appendChild(el("span", "pt r", onL));
     var hl = el("button", "pps-hit kl"), hr = el("button", "pps-hit kr"); hl.type = hr.type = "button";
+    hl.setAttribute("aria-label", (opt.label ? opt.label + " " : "") + offL);
+    hr.setAttribute("aria-label", (opt.label ? opt.label + " " : "") + onL);
     host.appendChild(hl); host.appendChild(hr);
     // つまみの動き(2026-12-08 ユーザー「クリックでもドラッグでも反応するように。アニメーションも」): 押すと押した側へ回り(約 0.12 秒)、端で接点が入り、
     // 押している間は端に留まり、手を放すとばねで中へ戻る(少し行き過ぎて止まる)。

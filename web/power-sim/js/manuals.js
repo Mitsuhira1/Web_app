@@ -778,7 +778,8 @@
 
   function curLang(lang) {
     if (lang === 'en' || lang === 'ja') return lang;
-    return (document.documentElement.lang || '').toLowerCase() === 'en' ? 'en' : 'ja';
+    var dl = (document.documentElement.lang || '').toLowerCase();
+    return dl.indexOf('ja') === 0 ? 'ja' : 'en';
   }
 
   function findUnit(id) {

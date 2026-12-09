@@ -7,7 +7,7 @@
 .ind[data-lens="rd"]{--lit:#ff8a70}.ind[data-lens="gn"]{--lit:#9be37d}.ind[data-lens="am"]{--lit:#ffbb55}.ind[data-lens="wh"]{--lit:#fbf5de}
 .ind.on{color:#111312}
 .ind.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 88%,#5a4a30) 100%)}
-html[lang="en"] .ind{font-size:9px}
+html:is([lang="en"],[lang="ru"]) .ind{font-size:9px}
 .ind.on.blink::before{animation:indBlink 1s steps(1) infinite}
 @keyframes indBlink{50%{background:var(--lens)}}
 /* 運転のランプ(.lamp)の点滅: 遷移中(回り上がり・惰性で回り下がり・弁が動いている途中など)。色は変えず、点く/消えるをくり返す。

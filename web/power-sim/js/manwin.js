@@ -6,10 +6,10 @@
   "use strict";
   var $ = function (q, r) { return (r || document).querySelector(q); };
   var $$ = function (q, r) { return [].slice.call((r || document).querySelectorAll(q)); };
-  var en = function () { return (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0; };
+  var en = function () { return (document.documentElement.getAttribute("data-plang") || document.documentElement.lang || "ja").toLowerCase().indexOf("ja") !== 0; };
   var T = function (ja, e) { return en() ? e : ja; };
   // ロシア語(操作盤の表記だけロシア語。マニュアルの本文は英語のまま)の時は、メニューの名前だけロシア語
-  var kname = function (k) { return document.documentElement.getAttribute("data-plang") === "ru" ? KINDS[k].ru : KINDS[k][en() ? "en" : "ja"]; };
+  var kname = function (k) { return (document.documentElement.getAttribute("data-plang") || document.documentElement.lang) === "ru" ? KINDS[k].ru : KINDS[k][en() ? "en" : "ja"]; };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function board() { return $("#simStage > #app, #simStage > #panel, #simStage > #board") || $("#app,#panel,#board"); }
   function scale() { var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }
@@ -28,32 +28,34 @@
   var open = {};   // 種類 → ウィンドウ
   var detailUnit = null;
 
-  function title(k) { return (document.documentElement.getAttribute("data-plang") === "ru" ? "Справка — " : T("運転マニュアル — ", "Manual — ")) + kname(k); }
+  function title(k) { return ((document.documentElement.getAttribute("data-plang") || document.documentElement.lang) === "ru" ? "Справка — " : T("運転マニュアル — ", "Manual — ")) + kname(k); }
 
   /* ---------- 中身 ---------- */
   function bodyDetail(me) {
     var id = detailUnit || plantId(), c = me.client;
-    c.innerHTML = '<div class="w7-split"><div class="w7-nav"><div class="w7-tree"></div></div><div class="w7-doc mw-doc"></div></div>';
+    c.innerHTML = '<div class="w7-split"><div class="w7-nav"><div class="w7-tree"></div></div><div class="w7-doc mw-doc" tabindex="0"></div></div>';
     var tree = $(".w7-tree", c), doc = $(".w7-doc", c);
     doc.innerHTML = M().renderUnitHTML(id, en() ? "en" : "ja", { showLaunch: false });
     var secs = $$(".man-sec", doc);
     tree.innerHTML = M().LIST.map(function (u) {
       var on = u.id === id;
-      return '<b class="mw-unit' + (on ? " open" : "") + '" data-mw-unit="' + esc(u.id) + '">' + (on ? "▾ " : "▸ ") + esc(M().unitLabel(u, en() ? "en" : "ja")) + "</b>"
-        + (on ? secs.map(function (s, i) { var h = $("h3", s); return '<i data-mw-sec="' + i + '">' + esc(h ? h.textContent.replace(/^\d+\.\s*/, "") : "") + "</i>"; }).join("") : "");
+      return '<b class="mw-unit' + (on ? " open" : "") + '" role="button" tabindex="0" data-mw-unit="' + esc(u.id) + '">' + (on ? "▾ " : "▸ ") + esc(M().unitLabel(u, en() ? "en" : "ja")) + "</b>"
+        + (on ? secs.map(function (s, i) { var h = $("h3", s); return '<i role="button" tabindex="0" data-mw-sec="' + i + '">' + esc(h ? h.textContent.replace(/^\d+\.\s*/, "") : "") + "</i>"; }).join("") : "");
     }).join("");
-    tree.addEventListener("click", function (e) {
-      var u = e.target.closest("[data-mw-unit]"), s = e.target.closest("[data-mw-sec]");
-      if (u && u.dataset.mwUnit !== id) { detailUnit = u.dataset.mwUnit; bodyDetail(me); return; }
+    function activateTree(target) {
+      var u = target.closest("[data-mw-unit]"), s = target.closest("[data-mw-sec]");
+      if (u && u.dataset.mwUnit !== id) { detailUnit = u.dataset.mwUnit; bodyDetail(me); var nu = $('[data-mw-unit="' + detailUnit + '"]', me.client); if (nu) nu.focus(); return; }
       if (s) {
         $$("i.sel", tree).forEach(function (x) { x.classList.remove("sel"); }); s.classList.add("sel");
         var sec = secs[+s.dataset.mwSec]; if (sec) doc.scrollTop = sec.offsetTop - 8;
       }
-    });
+    }
+    tree.addEventListener("click", function (e) { activateTree(e.target); });
+    tree.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activateTree(e.target); } });
   }
   function bodyQuick(me) {
     var x = unitData(plantId()), u = x.u, d = x.d;
-    me.client.innerHTML = '<div class="w7-doc mw-doc"><div class="man-doc">'
+    me.client.innerHTML = '<div class="w7-doc mw-doc" tabindex="0"><div class="man-doc">'
       + '<h2 class="mw-h">' + esc(M().unitLabel(u, en() ? "en" : "ja")) + "</h2>"
       + '<p class="man-lead">' + esc(d.overview) + "</p>"
       + "<h3>" + T("主な操作", "Main Controls") + '</h3><table class="man-tbl"><tbody>'
@@ -66,7 +68,7 @@
   }
   function bodyEmerg(me) {
     var x = unitData(plantId()), u = x.u, d = x.d;
-    me.client.innerHTML = '<div class="w7-doc mw-doc mw-emerg"><div class="man-doc">'
+    me.client.innerHTML = '<div class="w7-doc mw-doc mw-emerg" tabindex="0"><div class="man-doc">'
       + '<h2 class="mw-h">' + esc(M().unitLabel(u, en() ? "en" : "ja")) + "</h2>"
       + "<h3>" + T("緊急時の操作", "Emergency Actions") + '</h3><ol class="man-steps">'
       + d.emergency.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>"
@@ -81,16 +83,27 @@
     var me = open[k];
     if (me && me.el.isConnected) { me.show(); return me; }
     var K = KINDS[k];
-    me = PPSWin.open({ title: title(k), icon: PPSWin.icons.man, x: K.x, y: K.y, w: K.w, h: K.h, minW: 360, minH: 220, onclose: function () { if (open[k] === me) delete open[k]; } });
+    var opener = $("#manualBtn");
+    me = PPSWin.open({
+      title: title(k), icon: PPSWin.icons.man, x: K.x, y: K.y, w: K.w, h: K.h, minW: 360, minH: 220, opener: opener,
+      onclose: function () {
+        if (open[k] === me) delete open[k];
+        if (opener && opener.isConnected) opener.focus();
+      }
+    });
     if (!me) return null;
     me.el.classList.add("mw-" + k);
     open[k] = me; BODY[k](me);
+    if (me.focus) me.focus();
     return me;
   }
 
   /* ---------- 「マニュアル」のメニュー ---------- */
   var menu = null;
-  function closeMenu() { if (menu) { menu.remove(); menu = null; } }
+  function closeMenu() {
+    if (menu) { menu.remove(); menu = null; }
+    var b = $("#manualBtn"); if (b) b.setAttribute("aria-expanded", "false");
+  }
   function showMenu(btn) {
     if (menu) { closeMenu(); return; }
     var B = board(); if (!B) return;
@@ -104,6 +117,8 @@
     var x = (rb.left - bb.left) / k, y = (rb.bottom - bb.top) / k + 2;
     menu.style.left = Math.max(2, Math.min(x, B.offsetWidth - menu.offsetWidth - 2)) + "px";
     menu.style.top = Math.max(0, y) + "px";
+    btn.setAttribute("aria-haspopup", "menu");
+    btn.setAttribute("aria-expanded", "true");
     menu.addEventListener("click", function (e) {
       var b = e.target.closest("[data-mw-open]"); if (!b) return;
       PPSWin.click(); closeMenu(); openKind(b.dataset.mwOpen);
@@ -113,6 +128,8 @@
 
   function start() {
     if (!window.PPSWin || !window.PPSManuals) return;
+    var mb = $("#manualBtn");
+    if (mb) { mb.setAttribute("aria-haspopup", "menu"); mb.setAttribute("aria-expanded", "false"); }
     document.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("#manualBtn");
       if (!b) return;
@@ -122,12 +139,12 @@
     document.addEventListener("pointerdown", function (e) { if (menu && !menu.contains(e.target) && !(e.target.closest && e.target.closest("#manualBtn"))) closeMenu(); }, true);
     document.addEventListener("keydown", function (e) {
       if (!menu) return;
-      if (e.key === "Escape") { e.preventDefault(); closeMenu(); var b = $("#manualBtn"); if (b) b.focus(); return; }
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(); var b = $("#manualBtn"); if (b) b.focus(); return; }
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         var it = $$("button", menu), i = it.indexOf(document.activeElement);
         e.preventDefault(); it[(i + (e.key === "ArrowDown" ? 1 : it.length - 1)) % it.length].focus();
       }
-    });
+    }, true);
     // 言語を変えたら、開いているマニュアルの文字を作り直す
     new MutationObserver(function () {
       closeMenu();

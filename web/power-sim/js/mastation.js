@@ -128,6 +128,12 @@
         if (decs(n) <= dd) nums.push([n, 0]);
       });
     }
+    // V-02: 補助数字(30・90 / 25・75 など)にも中目盛より少し長い対応線を引き、主目盛とは太さで区別する
+    nums.forEach(function (a) {
+      if (a[1]) return;
+      var yAux = Yg(g, frac(d, a[0])).toFixed(2);
+      t += '<line x1="' + (TB - 8.5) + '" y1="' + yAux + '" x2="' + TB + '" y2="' + yAux + '" stroke="#171714" stroke-width=".85"/>';
+    });
     nums.forEach(function (a) {
       var s = lbl(d, a[0]), fs = (s.length > 4 ? 5.2 : 6.4) * (a[1] ? 1 : .82);
       t += '<text x="' + (TB - 12.5) + '" y="' + (Yg(g, frac(d, a[0])) + fs * .36).toFixed(2) + '" font-size="' + fs + '" text-anchor="end" fill="#171714"' + (a[1] ? '' : ' opacity=".85"') + '>' + s + '</text>';
@@ -166,18 +172,31 @@
     if (+t === 0) return t;
     return (v < 0 ? "-" : d.sgn ? "+" : "") + t;
   }
+  function applyNeedle(q) {
+    if (!q.g) return;
+    if (q.needle && q.nx != null) {
+      var ny = Yg(q.g, q.nx).toFixed(2);
+      q.needle.setAttribute("transform", "translate(0 " + ny + ")");
+    }
+    if (q.cmdEl && q.lastCmd != null) {
+      var cy = Yg(q.g, q.lastCmd).toFixed(2);
+      q.cmdEl.setAttribute("transform", "translate(0 " + cy + ")");
+    }
+  }
   function drawMeter(q, d, force) {
     var h = Math.max(MH0, Math.round(q.mw.clientHeight || MH0));
     if (!force && q.g && q.g.h === h) return;
     q.g = geo(h); q.mw.innerHTML = meterSvg(d, h);
     q.needle = q.mw.querySelector(".ma-n"); q.cmdEl = q.mw.querySelector(".ma-cmd");
+    // V-03: SVG 再生成直後に直前の指針・設定マーカー位置を即反映する
+    applyNeedle(q);
   }
   var ro = window.ResizeObserver ? new ResizeObserver(function (es) {
     es.forEach(function (e) { var q = e.target.__maQ; if (q) drawMeter(q, q.d); });
   }) : null;
   function build(el, d) {
     el.innerHTML = ""; el.setAttribute("data-ma-built", "1");
-    var inst = { el: el, nx: null, nv: 0, d: d }; d.inst = d.inst || []; d.inst.push(inst);   // 同じ弁の調節計を何か所にも置ける(1号機の主操作盤とタブ)
+    var inst = { el: el, nx: null, nv: 0, lastCmd: null, d: d }; d.inst = d.inst || []; d.inst.push(inst);   // 同じ弁の調節計を何か所にも置ける(1号機の主操作盤とタブ)
     if (!el.id) el.id = "ma-" + d.id + (d.inst.length > 1 ? "-" + d.inst.length : "");                    // マルチプレイ: ゲストの押す操作をこの名前でホストへ送る(js/mp-plant.js)
     if (d.grp) el.setAttribute("data-mp-grp", d.grp);    // 誰が操作できるか(R=1 人目 T=2 人目の操作員)
     el.classList.toggle("ma-sp", d.kind === "sp");
@@ -190,6 +209,7 @@
       var r = document.createElement("div"); r.className = "ma-row";
       keys.forEach(function (k) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-ma-k", k[0]); b.textContent = k[1];
+        b.setAttribute("aria-label", (d.name || "") + (d.tag ? " " + d.tag : "") + " " + k[1]);
         if (d.acts && d.acts[k[0]]) b.setAttribute("data-act", d.acts[k[0]]);
         r.appendChild(b);
       });
@@ -276,6 +296,7 @@
             if (q.nx < -1.5) { q.nx = -1.5; q.nv = -q.nv * 0.3; } else if (q.nx > 101.5) { q.nx = 101.5; q.nv = -q.nv * 0.3; }   // 止めピン
           }
         }
+        q.lastCmd = cmd;
         var ny = Yg(q.g, q.nx).toFixed(2), cy = Yg(q.g, cmd).toFixed(2);
         if (q.needle.getAttribute("transform") !== "translate(0 " + ny + ")") q.needle.setAttribute("transform", "translate(0 " + ny + ")");
         if (q.cmdEl.getAttribute("transform") !== "translate(0 " + cy + ")") q.cmdEl.setAttribute("transform", "translate(0 " + cy + ")");

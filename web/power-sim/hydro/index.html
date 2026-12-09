@@ -37,7 +37,7 @@
   .secthead .sp{margin-left:auto}
   .unit .secthead{gap:4px}
   .unit .secthead .ind{width:32px}
-  html[lang=en] .tag.pen{font-size:9px}
+  html:is([lang="en"],[lang="ru"]) .tag.pen{font-size:9px}
   .unit .secthead .unum{width:40px;flex:none;padding:1px 3px;font-size:13px}
   .unit .secthead .unum small{width:12px}
   .win{background:#20241f;border:1px solid #101211;border-radius:2px;color:#9fe08a;
@@ -57,7 +57,7 @@
   #wHead{width:90px}
   #wStore{width:98px}
   #wClock{width:94px;margin-left:auto}
-  html[lang=en] #topbar .tag:not(.dark){font-size:9.5px!important}
+  html:is([lang="en"],[lang="ru"]) #topbar .tag:not(.dark){font-size:9.5px!important}
   html[lang] #topbar{gap:3.5px}
   html[lang] #topbar .win{font-size:14px;padding:2px 6px}
   html[lang] #wTot{width:98px}
@@ -76,7 +76,7 @@
   .setlab{font-size:11.5px;font-weight:700;color:#e8e6da;white-space:nowrap;min-width:64px}
   .setbtn,.langbtn{font-family:inherit;font-size:11.5px;font-weight:700;padding:5px 10px;background:#6d7276;color:#d8d5c8;border:1px solid #43484c;border-radius:2px;cursor:pointer;white-space:nowrap}
   .setbtn.on,.langbtn.on{background:#e7e1cb;color:#26241c;border-color:#8f8871}
-  .tabbtn:active{transform:translateY(1px)}
+  .tabbtn:active{transform:none;filter:brightness(.9)}
   /* メイン */
   #viewMain{height:600px;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px}
   #viewDiagram{flex:1;min-height:0;display:none}
@@ -86,7 +86,7 @@
   .strip .slab{width:86px;flex:none}
   .strip .slab .tag{width:100%;text-align:center;padding:2px 2px;font-size:10px}
   html[lang] .strip .slab{width:94px}
-  html[lang=en] .strip .slab .tag{font-size:8.8px}
+  html:is([lang="en"],[lang="ru"]) .strip .slab .tag{font-size:8.8px}
   .swrap{position:relative;flex:1;padding:11px 12px 0}
   .scale{position:relative;width:100%;height:16px;background:linear-gradient(180deg,#e9e4d0,#ddd5ba);
     border:1px solid #55503c;border-radius:1px;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
@@ -108,7 +108,7 @@
   .alm.y.blink{animation:blkY .55s steps(2) infinite}
   @keyframes blk{50%{background:#7d1503}}
   @keyframes blkY{50%{background:#8f6810}}
-  html[lang=en] .alm{font-size:9.8px;letter-spacing:.01em}
+  html:is([lang="en"],[lang="ru"]) .alm{font-size:9.8px;letter-spacing:.01em}
   /* 記録計 */
   #recWrap{background:#e9e4d0;border:1px solid #55503c;border-radius:1px;padding:3px;box-shadow:inset 0 1px 4px rgba(0,0,0,.3)}
   #rec{display:block;width:100%;height:128px}
@@ -142,7 +142,7 @@
   button{font-family:inherit;font-size:11.5px;font-weight:700;letter-spacing:.03em;padding:5px 4px;
     background:linear-gradient(180deg,#7a7f84,#6b7075);color:#14161a;border:1px solid #43484c;border-radius:2px;
     cursor:pointer;box-shadow:0 1px 1px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.2);white-space:nowrap}
-  button:active{transform:translateY(1px)}
+  button:active{transform:none;filter:brightness(.9)}
   button.on{background:#e7e1cb;color:#26241c;border-color:#8f8871;box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
   button.grn{background:#476b52;color:#eef2e6;border-color:#2e4636}
   button.redb{background:#9c2b1a;color:#f6e8e2;border-color:#5f1608}
@@ -631,18 +631,19 @@ function draw(s){
   // 0 MW 基準線
   ctx.strokeStyle="rgba(90,82,58,.5)";
   ctx.beginPath(); ctx.moveTo(0,Hh/2); ctx.lineTo(W,Hh/2); ctx.stroke();
-  const nH = ui.hist.length;
+  const nH = ui.recLog.length;
   if(nH>1){
+    const off = 150 - nH;
     ctx.strokeStyle="#9c2b1a"; ctx.lineWidth=1.6; ctx.beginPath();
-    ui.hist.forEach((h,j)=>{
-      const x=j/(Math.max(nH-1,1))*W;
-      const y=Hh-6-clamp((h[0]+2200)/4400,0,1)*(Hh-12);
+    ui.recLog.forEach((h,j)=>{
+      const x=(off+j)/149*W;
+      const y=Hh-6-clamp((h[1]+2200)/4400,0,1)*(Hh-12);
       j?ctx.lineTo(x,y):ctx.moveTo(x,y);
     }); ctx.stroke();
     ctx.strokeStyle="#274b8f"; ctx.lineWidth=1.6; ctx.beginPath();
-    ui.hist.forEach((h,j)=>{
-      const x=j/(Math.max(nH-1,1))*W;
-      const y=Hh-6-clamp(h[1]/8,0,1)*(Hh-12);
+    ui.recLog.forEach((h,j)=>{
+      const x=(off+j)/149*W;
+      const y=Hh-6-clamp(h[2]/8,0,1)*(Hh-12);
       j?ctx.lineTo(x,y):ctx.moveTo(x,y);
     }); ctx.stroke();
   }
@@ -885,7 +886,7 @@ function _walk(root){
 const _titleOrig=document.title;
 function applyLang(l){
   LANG=l; try{ localStorage.setItem("pps-lang",l); }catch(e){}
-  document.documentElement.lang=(l==="ja"?"ja":"en"); document.documentElement.setAttribute("data-plang",l);   /* ロシア語は英語の字を置き換える(js/i18n-ru.js)。字の長さ・作りは英語と同じに扱う */
+  document.documentElement.lang=l; document.documentElement.setAttribute("data-plang",l);   /* ロシア語は英語の字を置き換える(js/i18n-ru.js)。字の長さ・作りは英語と同じに扱う */
   document.title=_render(_titleOrig);
   _walk(document.body);
   document.querySelectorAll(".langbtn").forEach(b=>b.classList.toggle("on",b.dataset.lang===l));

@@ -44,7 +44,7 @@
   .pbtn{font-family:inherit;border-radius:2px;border:1px solid #2c2f31;cursor:pointer;font-weight:700;color:#f0ede2;
     background:linear-gradient(180deg,#3c4044,#2a2d30);box-shadow:0 1.5px 0 #26282a,inset 0 1px 0 rgba(255,255,255,.18);
     padding:5px 4px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
-  .pbtn:active:not(:disabled){transform:translateY(1.5px);box-shadow:0 .5px 0 #26282a,inset 0 1px 0 rgba(255,255,255,.2)}
+  .pbtn:active:not(:disabled){transform:none;filter:brightness(.88);box-shadow:inset 0 2px 4px rgba(0,0,0,.45)}
   .pbtn:disabled{opacity:.48;filter:grayscale(.75);cursor:not-allowed}
   .pbtn.unavail,.pbtn.unavail:disabled{opacity:.34;filter:grayscale(1);cursor:not-allowed;box-shadow:none}
   .pbtn.green{background:linear-gradient(180deg,#35824c,#276239)}
@@ -101,8 +101,8 @@
   .langbtn.on,.setbtn.on{background:#e7e1cb;color:#26241c}
   html[lang] .setlab{min-width:74px}
   html[lang] .strip .slab{width:96px;min-width:96px !important}   /* 日英露で同じ幅(棒の長さ・位置が言語で変わらない。2026-12-08) */
-  html[lang=en] .strip .slab{font-size:10.5px}
-  html[lang=en] .atile{font-size:10px}
+  html:is([lang="en"],[lang="ru"]) .strip .slab{font-size:10.5px}
+  html:is([lang="en"],[lang="ru"]) .atile{font-size:10px}
   /* strips */
   .strip{display:flex;align-items:center;gap:7px;padding:1px 0;border-bottom:1px solid rgba(0,0,0,.18)}
   .strip:last-child{border-bottom:none}
@@ -159,9 +159,11 @@
   #crdRows{margin-left:auto;flex:none}
   body.ppstd .pps-cells>.eqrow{padding:0;border-bottom:0}
   /* 名札+窓(.cw): 窓は欄ごとに決まった幅で右に寄せ、名札が残りを埋める(窓の左右の端が上下でそろう。2026-12-08 ユーザーの指示「7 セグの位置は揃えて」) */
-  .cw>.tag:first-child{flex:1 1 0;min-width:0 !important;overflow:hidden;text-overflow:clip}
-  .cw>.win{flex:none !important;width:104px;box-sizing:border-box}
-  #coreSect .cw>.win{width:72px}
+  .cw>.tag:first-child{flex:1 1 0;min-width:0 !important;padding:1px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html:is([lang="en"],[lang="ru"]) .cw>.tag:first-child{font-size:9px;letter-spacing:-0.02em}
+  .cw>.win{flex:none !important;width:96px;box-sizing:border-box}
+  #coreSect .cw{gap:3px}
+  #coreSect .cw>.win{width:64px}
   .eqrow>.win{margin-left:auto}
   body.ppstd .eqrow.pps-nest:not(.pps-pump)>.pps-box{margin-left:51px}
   /* タービン発電機の回転数の窓は押ボタンの下 */
@@ -461,7 +463,7 @@ let buzzerSilenced = false;
 let isDiag = false;
 let recData = null;
 let readyForUrl = false;
-let lampTest = 0;
+let lampTestUntil = 0;
 let rcStarting = false, rcWasOn = false;   /* 再循環ポンプ: 起動を押してから指令の回転に届くまで(点滅) */
 let prevAlarmKey = "";
 let savedRecircCmd = 1.0;
@@ -626,7 +628,7 @@ function initSim(icId) {
   lastRecT = -1;
   ack = false;
   buzzerSilenced = false;
-  lampTest = 0;
+  lampTestUntil = 0;
   prevAlarmKey = "";
   coverOpen = false;
   savedRecircCmd = st.recircPumpCmd > 0.05 ? st.recircPumpCmd : (currentIc === "cold_shutdown" ? 0.45 : 1.0);
@@ -700,10 +702,11 @@ function refresh() {
     }
   }
   prevAlarmKey = activeKey;
+  const lampTestOn = performance.now() < lampTestUntil;
   ANN.forEach(([k, , sev, avail]) => {
     const e = $("ann_" + k);
-    const on = (avail && annNow[k]) || lampTest > 0;   /* つながっていない窓も、ランプ試験では点く */
-    e.className = "atile" + (on ? (sev === "t" ? " trip" : " caution") : "") + ((on && !ack && lampTest === 0) ? " blink" : "");
+    const on = (avail && annNow[k]) || lampTestOn;   /* つながっていない窓も、ランプ試験では点く */
+    e.className = "atile" + (on ? (sev === "t" ? " trip" : " caution") : "") + ((on && !ack && !lampTestOn) ? " blink" : "");
   });
   $("buzzerBtn").classList.toggle("sel", buzzerSilenced);
   $("buzzerBtn").setAttribute("aria-pressed", buzzerSilenced ? "true" : "false");
@@ -845,7 +848,7 @@ $("scramResetBtn").onclick = () => {
 };
 $("ackBtn").onclick = () => { ack = true; buzzerSilenced = true; refresh(); };
 $("buzzerBtn").onclick = () => { buzzerSilenced = true; refresh(); };
-$("lampTestBtn").onclick = () => { lampTest = 12; refresh(); };
+$("lampTestBtn").onclick = () => { lampTestUntil = performance.now() + 900; refresh(); };
 document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.onclick = () => { rate = +b.dataset.rate; syncUrl(); refresh(); });
 
 /* plant & initial condition settings */
@@ -920,7 +923,6 @@ function loop(now) {
     const st = sim.step(real, rate);
     recordHist(st);
   }
-  if (lampTest > 0) lampTest--;
   if (++uiCnt % 2 === 0) refresh();
   requestAnimationFrame(loop);
 }
@@ -999,7 +1001,7 @@ function _walk(root){
 const _titleOrig=document.title;
 function applyLang(l){
   LANG=l; try{ localStorage.setItem("pps-lang",l); }catch(e){}
-  document.documentElement.lang=(l==="ja"?"ja":"en"); document.documentElement.setAttribute("data-plang",l);   /* ロシア語は英語の字を置き換える(js/i18n-ru.js)。字の長さ・作りは英語と同じに扱う */
+  document.documentElement.lang=l; document.documentElement.setAttribute("data-plang",l);   /* ロシア語は英語の字を置き換える(js/i18n-ru.js)。字の長さ・作りは英語と同じに扱う */
   document.title=_render(_titleOrig);
   _walk(document.body);
   document.querySelectorAll(".langbtn").forEach(b=>b.classList.toggle("on",b.dataset.lang===l));
