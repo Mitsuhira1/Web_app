@@ -94,7 +94,7 @@
   // 押した物から、送る相手のボタンを探す(各自の画面だけの物・盤の外の物は null)
   function control(t) {
     if (!t || !t.closest) return null;
-    if (t.closest("#mpRoot,.w7,#w7host,.setwin")) return null;
+    if (t.closest("#mpRoot,.w7,#w7host,.setwin,#sysBar")) return null;   // 系統盤の表示の切替は人ごと(送らない)
     var el = t.closest("button,[role=button]");
     if (!el) return null;
     if (el.hasAttribute("data-ic") && !el.closest("#mpRoot")) return el;
@@ -262,7 +262,12 @@
       return true;
     }
     if (cmd.kind !== "ev" || !EV[cmd.ev]) return false;
-    var el = resolve(cmd.path); if (!el) return false;
+    var el = resolve(cmd.path);
+    if (!el) {   // 系統盤の弁: ホストが別の区画を出していても動かす
+      var pvm = /^#pv-([A-Za-z]\w{0,30})$/.exec(String(cmd.path || ""));
+      if (pvm && cmd.ev === "click" && window.PPPipe && PPPipe.tap) { PPPipe.tap(pvm[1]); return true; }
+      return false;
+    }
     var opt = { bubbles: cmd.ev !== "pl", cancelable: true, composed: true, view: window, pointerId: 7, pointerType: "mouse", isPrimary: true, button: 0 };
     if (cmd.ev === "pd") { opt.buttons = 1; el.dispatchEvent(new PointerEvent("pointerdown", opt)); return false; }
     if (cmd.ev === "pu") { opt.buttons = 0; el.dispatchEvent(new PointerEvent("pointerup", opt)); return false; }

@@ -520,6 +520,7 @@
     this.condPressureKPa = d.condenserPressureRatedKPa;
     this.gtTripped = false; this.stTripped = false;
     this.alarms = []; this.events = [];
+    this._pvInit(); // 配管操作の盤の電動弁 (js/plants/pipe-valves.js)
     if (ic.started) {
       // 定常解へ初期化: 目標負荷に合う燃料を TIT/出力の反復で求める
       this._initLoaded(L);
@@ -613,6 +614,7 @@
     return true;
   };
   GTCCSim.prototype.commandIgnite = function () {
+    if (this.pvF('fgIso') < 0.95) { this._event('IL_FAIL', '点火不可: 燃料ガス元弁が全開でない'); return false; }
     if (!this.purgeDone) { this._event('IL_FAIL', '点火不可: パージ未完了'); return false; }
     if (this.speedFrac < 0.12 || this.speedFrac > 0.35) { this._event('IL_FAIL', '点火不可: 回転数 ' + (this.speedFrac * 100).toFixed(0) + '% が点火帯 (12〜35%) 外'); return false; }
     this.ignited = true; this.seq = 'accel'; this.gtTripped = false; this.shuttingDown = false;
@@ -673,6 +675,7 @@
   GTCCSim.prototype._substep = function (h) {
     var d = DEF;
     this.t += h;
+    this._pvStep(h);
     // ===== シーケンスと回転数 =====
     // 回転エネルギーの収支: d(KE)/dt = 加速に回る正味軸動力 (スタータ+GT軸出力-負荷)
     // KE = KE_rated * speedFrac^2。スタータは 60% 回転まで補助する (実機の起動装置)。
@@ -759,6 +762,13 @@
     // TIT/排ガス制限: サイクルを仮計算し、上限超過なら燃料を比例で絞る
     var pr = this._pressureRatioNow();
     var fuelTrial = this.fuelFlowKgS + clamp(this.fuelCmdKgS - this.fuelFlowKgS, -h / 1.5, h / 1.5);
+    // 燃料ガス元弁: 絞るとガスの供給圧が下がり、流せる燃料に上限がつく (定格 約 27 kg/s の 1.5 倍まで)。
+    // 燃焼が保てない量 (1.2 kg/s) まで下がると失火 → 火炎検出でトリップ
+    var fgCap = 40 * this.pvF('fgIso');
+    fuelTrial = Math.min(fuelTrial, fgCap);
+    if (this.ignited && (this.seq === 'accel' || this.seq === 'fsnl' || this.seq === 'loaded') && fgCap < 1.2) {
+      this._event('FLAME_OUT', '燃料ガス圧力低: 失火 (火炎喪失)'); this.tripGT(); fuelTrial = 0;
+    }
     var trial = solveGTCycle({ ambTempC: this.ambTempC, ambPressureKPa: this._pIn(), airFlowKgS: Math.max(this.airFlowKgS, 0.001), fuelFlowKgS: Math.max(fuelTrial, 0), pressureRatio: pr });
     this.titLimitActive = false; this.exhaustLimitActive = false;
     // 温度制御は排気温度の熱電対の指示で動く (TIT は排気温度と圧力比からの計算値)。熱電対が低く読むと燃やしすぎる
@@ -800,6 +810,10 @@
       // 遅れた実流量と目標流量の比で ST 目標出力を補正する (段落計算自体は hrTarget の解を使う)
       stTarget = hrTarget.stMW * clamp((this.hpFlow + this.ipFlow + this.lpFlow) / Math.max(hrTarget.hpFlow + hrTarget.ipFlow + hrTarget.lpFlow, 0.01), 0, 1.3);
       stTarget = Math.min(stTarget, hrTarget.stMW * 1.05 + 5);
+      // HRSG 出口の主蒸気止め弁 (高圧・中圧・低圧): 閉めた分の蒸気はバイパスで復水器へ逃がす (ST には入らない)
+      var sAll = this.hpFlow * 1.0 + this.ipFlow * 0.55 + this.lpFlow * 0.25; // 段落の仕事の重み (概略)
+      var sIn = this.hpFlow * 1.0 * this.pvF('hpSV') + this.ipFlow * 0.55 * this.pvF('ipSV') * this.pvF('hpSV') + this.lpFlow * 0.25 * this.pvF('lpSV');
+      if (sAll > 0.01) stTarget *= clamp(sIn / sAll, 0, 1);
     }
     this.stPowerMW += (stTarget - this.stPowerMW) * (1 - Math.exp(-h / d.tauSteamChest));
     if (this.stTripped) this.stPowerMW += (0 - this.stPowerMW) * (1 - Math.exp(-h / 30));
@@ -807,9 +821,11 @@
     // ===== 復水器 (冷却水との熱収支, 汽力と同形式) =====
     // 冷却水熱容量率: 定格冷却水量 約6,250 kg/s × 4.186 kJ/kgK ≈ 26.2 MW/K (定格排熱 ~210MW で ΔTcw ≈ 8K, 復水圧 ~4.9kPa)
     var exhaustSteamKgS = (this.hpFlow + this.ipFlow + this.lpFlow) * 0.55;
-    var cwCap = 26.2 * this.cwFlowFrac; // MW/K
+    var cwEff = this.cwFlowFrac * (this.pvF('cwD1') + this.pvF('cwD2')) / 2; // 循環水ポンプ 2 台 (各 50%) の吐出弁
+    this.cwEffFrac = cwEff;
+    var cwCap = 26.2 * cwEff; // MW/K
     var cwOut = this.cwTempC + (exhaustSteamKgS * 2100 / 1000) / Math.max(cwCap, 0.5);
-    var condSatC = cwOut + 4.5 / Math.max(this.cwFlowFrac, 0.15);
+    var condSatC = cwOut + 4.5 / Math.max(cwEff, 0.15);
     var condTarget = saturationPressureMPa(condSatC + 273.15) * 1000;
     this.condPressureKPa += (clamp(condTarget, 1.5, 60) - this.condPressureKPa) * (1 - Math.exp(-h / 60));
     // ===== アラーム =====
@@ -864,7 +880,9 @@
       stPowerMW: this.stPowerMW, grossMW: grossMW, auxMW: auxMW, netMW: netMW, electricMW: netMW,
       ccEta: fuelMW > 1 ? grossMW / fuelMW : 0, ccEtaNet: fuelMW > 1 ? netMW / fuelMW : 0,
       loadDemandMW: this.loadDemandMW,
-      condPressureKPa: this.condPressureKPa,
+      condPressureKPa: this.condPressureKPa, cwTempC: this.cwTempC, cwFlowFrac: this.cwFlowFrac,
+      cwEffFrac: this.cwEffFrac == null ? this.cwFlowFrac : this.cwEffFrac, fuelCapKgS: 40 * this.pvF('fgIso'),
+      pv: JSON.parse(JSON.stringify(this.pv || {})),
       massEnergyResidualMW: this.massEnergyResidualMW,
       gtTripped: this.gtTripped, stTripped: this.stTripped,
       inletDpKPa: this.ambPressureKPa - this._pIn(), hotSectionOverTempS: this.hotSectionOverTempS || 0,
@@ -872,6 +890,12 @@
     };
   };
 
+  // 配管操作の盤の電動弁 (M701JAC 1 軸型の CC にならう。燃料ガス元弁・HRSG 出口の主蒸気止め弁・循環水ポンプ吐出弁)
+  var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
+  PPV.install(GTCCSim.prototype, {
+    fgIso: { open: 20, close: 3 }, hpSV: { open: 60, close: 30 }, ipSV: { open: 60, close: 30 }, lpSV: { open: 45, close: 25 },
+    cwD1: { open: 40 }, cwD2: { open: 40 }
+  });
   var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
   PPSF.install(GTCCSim.prototype, {
     channels: { power: ['grossMW', 'netMW', 'electricMW'], exhaustTemp: ['exhaustTempC'], tit: ['titC'],

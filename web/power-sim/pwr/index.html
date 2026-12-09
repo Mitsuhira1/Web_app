@@ -250,7 +250,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
    <canvas id="rec" width="440" height="124" style="flex:1 1 0;min-height:0"></canvas>
    <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 熱出力</span><span style="color:#2456a8">■ 一次圧力</span></div>
   </div>
-  <div class="panel ma-bank"><div class="ma" data-ma="fw"></div><div class="ma" data-ma="gov"></div></div>
+  <div class="panel ma-bank"><div class="ma" data-ma="gov"></div></div>
   </div>
  </div>
  <!-- RIGHT : OPS -->
@@ -334,6 +334,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <script src="../js/difficulty.js"></script>
 <script src="../js/azcover.js"></script>
 <script src="../js/plants/faults.js"></script>
+<script src="../js/plants/pipe-valves.js"></script>
 <script src="../js/plants/engine-pwr.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
@@ -848,6 +849,8 @@ new MutationObserver(ms=>{
 </script>
 <script src="../js/mimic.js"></script>
 <script src="../js/pwr-sysdiag.js"></script>
+<script src="../js/pwr-pipe.js"></script>
+<script src="../js/plant-pipe.js"></script>
 <script>if(isDiagram&&window.PwrSysDiag&&sim){window.PwrSysDiag.fit();window.PwrSysDiag.update(sim.getState(),{steamRatedTph:STEAM_RATED_TPH,rcpOn:rcpOn});}</script>
 <style>
 .seg7{flex:none}

@@ -226,7 +226,7 @@
     this.levelTrueM = 0;
     this.inventoryKg = d.vesselLiquidMassKg;
     this.inventory0Kg = this.inventoryKg;
-    this.feedAuto = true; this.feedValve = isCold ? 0 : clamp(n0 / 1.06, 0.05, 1); this.feedInt = 0;
+    this.feedAuto = true; this.feedValve = isCold ? 0 : clamp(n0 / 1.15, 0.05, 1); this.feedInt = 0;
     this.feedFlowKgS = isCold ? 0 : this._steamRatedKgS(this.sat) * n0;
     this.turbineAuto = true; this.turbineValve = isCold ? 0 : clamp(n0, 0.05, 1); this.turbValveInt = 0;
     this.turbineTripped = isCold;
@@ -237,6 +237,7 @@
     this.gridDemandMW = isCold ? 0 : d.ratedElectricMW * n0;
     this.steamFlowKgS = this.feedFlowKgS;
     this.massResidualKgS = 0; this.energyResidualFrac = 0;
+    this._pvInit(); this.rcicRun = false;   // 配管操作の盤の弁 (pipe-valves.js) と RCIC
     this._satCacheP = NaN;
 
     this.alarms = []; this.events = [];
@@ -451,7 +452,10 @@
       var lt = this.loopTrip[lp] ? 0 : degr;
       this.loopF[lp] += (lt - this.loopF[lp]) * (1 - Math.exp(-dt / (lt < this.loopF[lp] ? 15 : 6)));
     }
-    this.loopK = (this.loopF[0] + this.loopF[1]) / 2;
+    this._pvStep(dt);
+    // 再循環ループの吸込弁・吐出弁 (電動、全開 ⇔ 全閉 60 秒)。閉じるとそのループの流れが絞られる
+    this.loopV = [this.pvF('rcS1') * this.pvF('rcD1'), this.pvF('rcS2') * this.pvF('rcD2')];
+    this.loopK = (this.loopF[0] * this.loopV[0] + this.loopF[1] * this.loopV[1]) / 2;
     // 故障: 給水加熱器の喪失。value = 給水温度の低下 [K]。加熱器の熱容量で数分かけて下がる
     var fhl = this._fsum('feed.heaterLoss');
     var ftTarget = d.feedTempC - fhl;
@@ -463,6 +467,10 @@
     var msivN = Math.min(this._fsum('msiv.spuriousClose'), 4);
     if (this.msivOpen == null) this.msivOpen = 1;
     this.msivOpen = clamp(this.msivOpen + clamp((1 - msivN / 4) - this.msivOpen, -dt / 4, dt / 4), 0, 1);
+    // 主蒸気隔離弁 (4 系列 × 内側・外側。手で閉めると約 4 秒で閉じる)。1 系列の流れ = 内側 × 外側
+    var msLine = 0, msShut = 0;
+    for (var ml = 1; ml <= 4; ml++) { var lpos = Math.min(this.pvPos('msivI' + ml), this.pvPos('msivO' + ml)); msLine += this.pvF('msivI' + ml) * this.pvF('msivO' + ml); if (lpos < 0.9) msShut++; }
+    this.msivManF = msLine / 4; this.msivManShut = msShut;
     // 流量: 揚程つり合いの目標へ流体慣性 (tau 1.2s) で追随
     this.flowFrac += (this._flowTarget() - this.flowFrac) * (1 - Math.exp(-dt / 1.2));
     this.flowFrac = clamp(this.flowFrac, 0.02, 1.3);
@@ -538,7 +546,7 @@
       this.turbineValve = clamp(this.thermalFrac + perr * 1.6 + this.turbValveInt, 0, 1);
       if (tvS != null) this.turbineValve = tvS;
     }
-    var msivOpen = this.msivOpen == null ? 1 : this.msivOpen;
+    var msivOpen = (this.msivOpen == null ? 1 : this.msivOpen) * (this.msivManF == null ? 1 : this.msivManF);
     var msivK = Math.min(msivOpen * 1.25, 1); // 隔離弁の下流 (タービン・バイパス) へ流せる量。1 系列あたり定格の 1.25 倍まで流せる。逃し安全弁は上流
     // タービンの回転数: 並列中は系統に合わせて定格。解列中は速度制御で昇速 (約 3 分で定格。圧力が定格の 40% 未満では昇速できない)。
     // トリップ・止めた後は惰性で回り下がる (定格から約 17 分)。解列中のタービンは無負荷で回す分の蒸気だけを通す (残りはバイパスへ)
@@ -556,7 +564,17 @@
     if (this.pressureMPa > d.reliefStartMPa) {
       relief = clamp((this.pressureMPa - d.reliefStartMPa) / (d.reliefFullMPa - d.reliefStartMPa), 0, 1) * 0.9 * steamRated;
     }
-    this.steamFlowKgS = steamTurb + bypass + relief;
+    // 逃し安全弁 (SRV) の手動の開 (逃し弁の働き。1 弁で定格蒸気量の約 6%)
+    var srvMan = 0; for (var sv = 1; sv <= 4; sv++) srvMan += this.pvPos('srv' + sv);
+    relief += srvMan * 0.06 * steamRated * clamp(pRatio, 0, 1.2);
+    this.srvManKgS = srvMan * 0.06 * steamRated * clamp(pRatio, 0, 1.2);
+    this.reliefKgS = relief;
+    // RCIC (原子炉隔離時冷却系): 蒸気入口弁を開けるとタービン動のポンプが回り、注入弁を通して約 2.5% を注水する。圧力 0.5 MPa 未満では回らない
+    var rcicOk = this.pressureMPa > 0.5 ? this.pvF('rcicSt') : 0;
+    this.rcicRun = rcicOk > 0.3;
+    this.rcicKgS = 0.025 * steamRated * rcicOk * this.pvF('rcicInj');
+    var rcicSteam = 0.004 * steamRated * rcicOk;
+    this.steamFlowKgS = steamTurb + bypass + relief + rcicSteam;
     this.bypassKgS = bypass;   // 盤の BPV のランプ用(開いている間 開)
 
     // 圧力: 蒸気収支 x 潜熱 / 圧力キャパシタンス
@@ -579,12 +597,15 @@
         this.feedValve = 0;
         this.feedInt = 0;
       } else {
-        this.feedValve = clamp((steamGen / (steamRated * 1.06)) + lerr * 0.55 + this.feedInt, 0, 1);
+        this.feedValve = clamp((steamGen / (steamRated * 1.15)) + lerr * 0.55 + this.feedInt, 0, 1);
       }
     }
     var fvS = this._fv('valve.feedStuck'); if (fvS != null) this.feedValve = fvS;
     var fCapB = this._fv('feed.capacity');
-    this.feedFlowKgS = Math.min(this.feedValve, fCapB != null ? fCapB : 1) * steamRated * 1.06;
+    // 給水ポンプ 3 台 (各 50%) の吸込弁・吐出弁と、給水の A・B 系の出口弁 (電動)
+    var fwE = 0; for (var fp = 1; fp <= 3; fp++) fwE += this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);
+    var fwCapV = Math.min(1, 0.5 * fwE / 1.15) * (this.pvF('fwL1') + this.pvF('fwL2')) / 2;
+    this.feedFlowKgS = Math.min(this.feedValve, fCapB != null ? fCapB : 1, fwCapV) * steamRated * 1.15 + (this.rcicKgS || 0);
 
     // 水位・在庫 (質量収支)
     var dMdt = this.feedFlowKgS - this.steamFlowKgS;
@@ -619,6 +640,9 @@
     this._alarm('ROD_BLOCK', !!this.rodBlock, '制御棒引抜阻止 (APRM 高)');
     this._alarm('PRESS_HIGH', this.pressureMPa > 7.50, '原子炉圧力高');
     this._alarm('LEVEL_LOW', levelInd < -0.8, '原子炉水位低 (見かけ)');
+    // 水位低 L3 で自動スクラム、L2 で RCIC が自動で起動する (BWR の原子炉保護系・ECCS の起動信号)
+    if (!this.scramActive && levelInd < -1.0 && !this.ic.cold) { this._event('AUTO_SCRAM', '原子炉水位低 (L3) による自動スクラム'); this.scram(); }
+    if (levelInd < -2.0 && !this.ic.cold && this.pvPos('rcicSt') < 0.5 && this.pvGo('rcicSt') == null) { this.valveCmd('rcicSt', true); this.valveCmd('rcicInj', true); this._event('RCIC_START', 'RCIC 自動起動 (水位低 L2)'); }
     this._alarm('LEVEL_HIGH', levelInd > 0.8, '原子炉水位高 (見かけ)');
     this._alarm('FLOW_LOW', this.flowFrac < 0.45 && this.thermalFrac > 0.25, '炉心流量低');
     this._alarm('XE_HIGH', this.xenon > 1.6, 'キセノン蓄積高');
@@ -628,7 +652,7 @@
     }
     this._alarm('FEED_TEMP_LOW', this._feedTemp() < d.feedTempC - 15 && this.thermalFrac > 0.2, '給水温度低');
     this._alarm('MSIV_CLOSED', msivOpen < 0.99, '主蒸気隔離弁 閉');
-    if (!this.scramActive && msivN >= 3 && msivOpen < 1 - 0.1 * 3 / 4 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
+    if (!this.scramActive && (msivN >= 3 || (this.msivManShut || 0) >= 3) && msivOpen < 1 - 0.1 * 3 / 4 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
       this._event('AUTO_SCRAM', '主蒸気隔離弁閉による自動スクラム');
       this.scram();
     }
@@ -679,6 +703,7 @@
       recircLoopsRunning: this.loopTrip ? (this.loopTrip[0] ? 0 : 1) + (this.loopTrip[1] ? 0 : 1) : 2,
       recircLoopTripped: this.loopTrip ? this.loopTrip.slice() : [false, false],
       recircLoopSpeed: this.loopF ? [this.pumpSpeed * this.loopF[0], this.pumpSpeed * this.loopF[1]] : [this.pumpSpeed, this.pumpSpeed],
+      pv: JSON.parse(JSON.stringify(this.pv || {})), rcicRun: !!this.rcicRun, rcicKgS: this.rcicKgS || 0, srvManKgS: this.srvManKgS || 0, reliefKgS: this.reliefKgS || 0, loopV: (this.loopV || [1, 1]).slice(),
       feedTempC: this._feedTemp(), msivOpenFrac: this.msivOpen == null ? 1 : this.msivOpen,
       msivLinesOpen: 4 - Math.min(Math.round(this._fsum('msiv.spuriousClose')), 4),
       flowFrac: this.flowFrac, coreFlowKgS: ct.W,
@@ -702,6 +727,17 @@
     };
   };
 
+  var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
+  // 配管操作の盤の弁 (GE BWR/5 にならう。US NRC GE BWR/4 Technology Manual 2.5 主蒸気・2.6 給水・2.4 再循環・2.7 RCIC)。秒は全開 ⇔ 全閉の時間
+  var PV = {};
+  [1, 2, 3, 4].forEach(function (k) { PV['msivI' + k] = { open: 30, close: 4 }; PV['msivO' + k] = { open: 30, close: 4 }; PV['srv' + k] = { open: 1, close: 1, def: 0 }; });
+  [1, 2, 3].forEach(function (k) { PV['fwpS' + k] = { open: 30, close: 30 }; PV['fwpD' + k] = { open: 20, close: 20 }; });
+  PV.fwL1 = { open: 30, close: 30 }; PV.fwL2 = { open: 30, close: 30 };
+  [1, 2].forEach(function (k) { PV['rcS' + k] = { open: 60, close: 60 }; PV['rcD' + k] = { open: 60, close: 60 }; });
+  PV.rcicSt = { open: 10, close: 10, def: 0 }; PV.rcicInj = { open: 15, close: 15, def: 0 };
+  PPV.install(Simulator.prototype, PV);
+  // RCIC 起動 (主操作盤の押ボタン): 蒸気入口弁と注入弁を開ける (実機の起動の順と同じ)
+  Simulator.prototype.rcicStart = function () { this.valveCmd('rcicSt', true); this.valveCmd('rcicInj', true); this._event('RCIC_START', 'RCIC 起動'); };
   var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
   PPSF.install(Simulator.prototype, {
     channels: { pressure: ['pressureMPa', 'drumPressureMPa'], level: ['waterLevelM', 'drumLevelIndicated'],

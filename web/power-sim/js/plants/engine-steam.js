@@ -240,6 +240,7 @@
     // --- 収支残差の監視 (テスト用に直近の残差を保持) ---
     this.massResidualKg = 0; this.energyResidualMW = 0;
     this.alarms = []; this.events = [];
+    this._pvInit();   // 配管操作の盤の弁 (pipe-valves.js)
     // 定格で釣り合うよう同定した係数 (IC非依存, SPEC の「同定不能係数」参照)
     this.turbineCal = 1.0;
     var pRated0 = this._turbinePowerMW(PLANT.mainSteamFlowRatedKgS, PLANT.mainSteamTempC, PLANT.reheatTempC);
@@ -354,6 +355,7 @@
   // ---- 1サブステップ ----
   SteamSim.prototype._substep = function (dt) {
     this.t += dt;
+    this._pvStep(dt);
     var P = PLANT;
     var pDrum = Math.max(this.drumPressureMPa, 0.02);
     var Tsat = tsatC(pDrum), hf = hfSat(pDrum), hg = hgSat(pDrum), hfg = Math.max(hg - hf, 50);
@@ -414,11 +416,13 @@
     var loadFracNow = this.steamFlowKgS / P.mainSteamFlowRatedKgS;
     // ランバック: 補機 (給水ポンプ・送風機・ミル) が止まった時、ユニットの負荷指令を残った補機で出せる所まで自動で下げる (50%/分)
     // (故障 runback.fail ではこれが働かず、運転員が手で下げる)
-    var nFanRB = Math.min(this._fcount('fan.trip'), 2), nBfpRB = this._fcount('pump.trip', 'feed'), nMillRB = this._fcount('mill.trip');
+    var nFanRB = Math.min(this._fcount('fan.trip'), 2), nMillRB = this._fcount('mill.trip');
+    // 給水ポンプで送れる量 (前の 1 歩。弁を閉めた・ポンプが止まった) が定格に足りない時もランバック
+    var bfpNow = this.bfpCapNow == null ? 1e9 : this.bfpCapNow, nBfpRB = bfpNow < P.mainSteamFlowRatedKgS * 1.02 ? 1 : 0;
     if ((nFanRB + nBfpRB + nMillRB) > 0 && this.govAuto && this.synchronized && !this._fhas('runback.fail')) {
       var capMW = P.ratedGrossMW;
       if (nFanRB) capMW = Math.min(capMW, (2 - nFanRB) * 0.55 * P.ratedGrossMW);
-      if (nBfpRB) capMW = Math.min(capMW, (Math.max(2 - nBfpRB, 0) * 330 + 160) / P.mainSteamFlowRatedKgS * 0.9 * P.ratedGrossMW);
+      if (nBfpRB) capMW = Math.min(capMW, (bfpNow + (this.mdbfpRunning ? 0 : 160)) / P.mainSteamFlowRatedKgS * 0.9 * P.ratedGrossMW);
       if (nMillRB) capMW = Math.min(capMW, this._millsEff() * 16 / 61 * 0.9 * P.ratedGrossMW);
       if (this.loadDemandMW > capMW + 0.5) {
         if (!this.runbackActive) { this.runbackActive = true; this._event('RUNBACK', 'ランバック: 負荷指令を ' + capMW.toFixed(0) + ' MW へ'); }
@@ -454,7 +458,14 @@
       var warmRamp = clamp((pDrum - 0.5) / 1.5, 0, 1);
       bypassKgS = Math.max(bypassKgS, clamp(evapKgS * 0.35 * warmRamp, 0, 55));
     }
-    var steamOutKgS = valveFlowKgS + bypassKgS;
+    // 主蒸気元弁 (ボイラ出口の 2 系列、電動)。タービンとバイパスはこの下流
+    var bsvF = (this.pvF('bsv1') + this.pvF('bsv2')) / 2;
+    valveFlowKgS *= bsvF; bypassKgS *= bsvF;
+    // ドラムの電磁逃がし弁 (ERV ×2。手で開ける、または 19.6 MPa で自動で開く。1 弁で定格蒸気量の約 6%)
+    var erv = 0; for (var ek = 1; ek <= 2; ek++) erv += Math.max(this.pvPos('erv' + ek), pDrum > 19.6 ? 1 : 0);
+    this.ervKgS = erv * 0.06 * P.mainSteamFlowRatedKgS * clamp(pDrum / P.drumPressureRatedMPa, 0, 1.2);
+    this.bypassNowKgS = bypassKgS;
+    var steamOutKgS = valveFlowKgS + bypassKgS + this.ervKgS;
     this.steamFlowKgS += (valveFlowKgS - this.steamFlowKgS) * (1 - Math.exp(-dt / 2));
 
     // ===== ドラム収支 (本モデルの核) =====
@@ -539,13 +550,18 @@
     var feedCapKgS = this.feedValve * 770 * clamp(Math.sqrt(Math.max(feedPumpHead - pDrum, 0) / 4.9), 0, 1.4);
     // 故障: 給水ポンプ (2 台×約 62%) の停止・劣化・能力低下
     var nBfpTrip = this._fcount('pump.trip', 'feed');
-    var bfpCap = Math.max(2 - nBfpTrip, 0) * 330 * (1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2);
+    // タービン駆動の給水ポンプ A・B と予備の電動 (C) の吸込弁・吐出弁 (電動)。故障で止まるのは B から
+    this.bfpRun = [nBfpTrip < 2, nBfpTrip < 1];
+    var bfpCap = ((this.bfpRun[0] ? this.pvF('bfpS1') * this.pvF('bfpD1') : 0) + (this.bfpRun[1] ? this.pvF('bfpS2') * this.pvF('bfpD2') : 0)) * 330 * (1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2);
     // 予備の電動給水ポンプ (約 30%): タービン駆動の給水ポンプが止まると 5 秒で自動起動する (起動失敗の故障もある)
-    if (nBfpTrip > 0 && !this.mdbfpRunning && !this._fhas('pump.failStart')) {
+    var tdCap = bfpCap;
+    if ((nBfpTrip > 0 || tdCap < 2 * 330 * 0.6) && !this.mdbfpRunning && !this._fhas('pump.failStart')) {
       this.mdbfpTimer = (this.mdbfpTimer || 0) + dt;
       if (this.mdbfpTimer >= 5) { this.mdbfpRunning = true; this._event('MDBFP_START', '電動給水ポンプ 自動起動'); }
     }
-    if (this.mdbfpRunning) bfpCap += 160;
+    if (this.mdbfpRunning) bfpCap += 160 * this.pvF('bfpS3') * this.pvF('bfpD3');
+    bfpCap *= this.pvF('fwStop');   // 給水元弁 (節炭器の入口)
+    this.bfpCapNow = bfpCap;
     var fCapS = this._fv('feed.capacity'); if (fCapS != null) bfpCap = Math.min(bfpCap, fCapS * 640);
     this.feedFlowKgS += (clamp(Math.min(feedCapKgS, bfpCap), 0, 640) - this.feedFlowKgS) * (1 - Math.exp(-dt / 3));
 
@@ -619,9 +635,11 @@
     // 排気蒸気の凝縮温度 = 冷却水出口温度 + 端温度差。圧力はその飽和圧。
     // 定格冷却水量 約20,000 kg/s × 4.186 kJ/kgK ≈ 83.7 MW/K (定格排熱 ~668MW で ΔTcw ≈ 8K)
     var exhaustKgS = this.steamFlowKgS * 0.60;
-    var cwHeatCap = 83.7 * this.cwFlowFrac; // MW/K
+    // 循環水ポンプ 2 台 (各 50%) の吐出弁
+    var cwEff = Math.max(this.cwFlowFrac * (this.pvF('cwD1') + this.pvF('cwD2')) / 2, 0.02); this.cwEffFrac = cwEff;
+    var cwHeatCap = 83.7 * cwEff; // MW/K
     var cwOutC = this.cwTempC + (exhaustKgS * 2100 / 1000) / Math.max(cwHeatCap, 1.0);
-    var condSatC = cwOutC + 4.5 / Math.max(this.cwFlowFrac, 0.15);
+    var condSatC = cwOutC + 4.5 / Math.max(cwEff, 0.15);
     var condTargetKPa = psatMPa(condSatC) * 1000;
     this.condPressureKPa += (clamp(condTargetKPa, 1.5, 60) - this.condPressureKPa) * (1 - Math.exp(-dt / 60));
 
@@ -685,6 +703,7 @@
       hpMetalTempC: this.hpMetalTempC, ipMetalTempC: this.ipMetalTempC,
       allowableLoadRateMWmin: this.allowableLoadRateMWmin || 9,
       lifeConsumption: this.lifeConsumption,
+      pv: JSON.parse(JSON.stringify(this.pv || {})), ervKgS: this.ervKgS || 0, bypassKgS: this.bypassNowKgS || 0, bfpRun: (this.bfpRun || [true, true]).slice(), cwEffFrac: this.cwEffFrac == null ? 1 : this.cwEffFrac,
       condPressureKPa: this.condPressureKPa, cwTempC: this.cwTempC, cwFlowFrac: this.cwFlowFrac,
       feedFlowKgS: this.feedFlowKgS, feedValve: this.feedValve, feedTempC: this.feedTempC, deaeratorTempC: this.deaeratorTempC,
       feedAuto: this.feedAuto, feedMode: this.feedMode, feedTripped: !!this.feedTripped,
@@ -695,6 +714,14 @@
     };
   };
 
+  var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
+  // 配管操作の盤の弁 (亜臨界ドラムボイラ・再熱タービン 600MW 級。火力原子力発電技術協会「火力発電所の運転」・
+  // US DOE/NETL Fossil plant reference にならう)。秒は全開 ⇔ 全閉の時間
+  PPV.install(SteamSim.prototype, {
+    bsv1: { open: 60, close: 60 }, bsv2: { open: 60, close: 60 }, erv1: { open: 2, close: 2, def: 0 }, erv2: { open: 2, close: 2, def: 0 },
+    bfpS1: { open: 30, close: 30 }, bfpS2: { open: 30, close: 30 }, bfpS3: { open: 30, close: 30 },
+    bfpD1: { open: 20, close: 20 }, bfpD2: { open: 20, close: 20 }, bfpD3: { open: 20, close: 20 }, fwStop: { open: 40, close: 40 },
+    cwD1: { open: 40, close: 40 }, cwD2: { open: 40, close: 40 } });
   var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
   PPSF.install(SteamSim.prototype, {
     channels: { pressure: ['drumPressureMPa', 'mainSteamPressureMPa'], level: ['drumLevelIndicatedMm'],

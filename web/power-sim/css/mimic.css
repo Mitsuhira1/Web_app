@@ -87,3 +87,12 @@
 #sysBar :focus-visible{outline:2px solid #ffd23a;outline-offset:1px}
 #views:has(#sysBar) #view-diagram{padding-top:44px}
 #views:has(#sysBar) #view-pipe .pp-pages{visibility:hidden}
+/* 2〜6号機の系統盤(js/plant-pipe.js)。帯は #diaTab の左上に固定。全体図は帯の分だけ下げる */
+.has-sysbar{position:relative}
+.has-sysbar>#sysBar{left:6px;top:6px}
+.has-sysbar>.pp-dwrap{margin-top:36px !important;height:calc(100% - 36px) !important;box-sizing:border-box}
+.has-sysbar>#view-pipe{position:absolute;inset:6px;display:none}
+.has-sysbar>#view-pipe.act{display:flex}
+.has-sysbar #view-pipe .pp-pages{visibility:hidden;width:470px}
+.has-sysbar #view-pipe .pp-dl .lab{font-size:12px}
+.has-sysbar #view-pipe .pp-dw{width:118px;box-sizing:border-box}

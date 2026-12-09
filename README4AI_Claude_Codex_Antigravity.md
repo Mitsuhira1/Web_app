@@ -55,6 +55,13 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-09 / Claude / 2〜6号機にも「系統盤」(全体監視/配管操作/区画)と、弁の物理を入れた ※未コミット
+- ユーザーの指示「実際の発電所の資料があれば参照したうえで、リアルに RBMK と同様の雰囲気(操作方法)で実装して」。
+- 共通: `js/plants/pipe-valves.js`(電動弁。動く時間・開度で流れ・インターロック `lock`・状態は `sim.pv`)、`js/plant-pipe.js`(系統図のタブを「系統盤」にし、区画を選ぶと配管の盤+右の計器)。号機ごとの盤は `js/{pwr,bwr,steam,gtcc,hydro}-pipe.js`(`window.PPPipeDef`)。
+- 号機の計算: engine-pwr(MSIV・FIV・AFW・PORV・ARV・CVCS)、engine-bwr(MSIV で 3 系統閉スクラム・SRV 手動・RCIC と L2 自動起動・L3 スクラム・給水の上限 1.15)、engine-steam(主蒸気元弁・ERV・BFP 弁・給水元弁・循環水弁、給水不足でランバック)、engine-gtcc(燃料ガス元弁で失火トリップ・点火のインターロック、HRSG 主蒸気止め弁、循環水弁)、engine-hydro(入口弁・バイパス弁・吸出し管ゲート。手順のインターロック)。
+- 主操作盤から、盤へ移した弁の調節計を外した(PWR・BWR・火力の給水調節弁は系統盤の給水の区画へ)。火力・揚水のページに `dial.js` を足した。
+- 出典は各号機の `REFERENCES.md` の終わりに足した。試験(test_faults・test_scenario・test_bop_*・test_rbmk_startup)はすべて ok。
+
 ### 2026-12-09 / Claude / 1号機 RBMK: 「系統図」「配管操作」のタブを「系統盤」1 つにまとめた
 - ユーザーの確定仕様による。上のタブを `data-view="sys"`(`#tabSys` 系統盤)1 つにした。その中の上に固定の帯 `#sysBar`(全体監視/配管操作のボタン、区画の `<select id="sysSec">`)を置いた。どの表示でも位置・大きさは変わらない。
 - 状態は `js/app.js` の `sysMode`('mon'/'op')と `sysSec`(−1=未選択、0〜3)。区画を選んだ時だけ `view-pipe` を出す(`RbmkPipe.show(i)`)。それ以外は `view-diagram`。全体監視に戻すと区画の選択を消す。同じボタンの押し直しでは表示を変えない。URL の `view=diagram`/`pipe` は `sys` に読み替える。smp.html は `#tabSys` が無いので今のまま。

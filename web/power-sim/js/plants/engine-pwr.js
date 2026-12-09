@@ -238,6 +238,8 @@
     this.maxPowerFrac = n0;
     this._prevTAvg = this.tAvgC;
     this.massEnergyResidual = 0; // 直近ステップの収支残差 (検証用に保持)
+    // 配管操作の盤の弁 (pipe-valves.js) と主蒸気逃がし弁 (ARV、調節計)
+    this._pvInit(); this.arvAuto = true; this.arvPos = 0; this.porvAutoOpen = false;
     // 初期状態で総反応度 = 0 となるよう未モデル化分 (燃焼度等) を相殺
     // ただし低温停止 (cold_shutdown) では未臨界余裕 (-5150 pcm) を持たせ、棒引抜+ホウ素希釈で臨界→定格到達できるようにする
     this.reactivityOffsetPcm = 0;
@@ -354,6 +356,7 @@
   Simulator.prototype._substep = function (h) {
     var d = this.def;
     this.t += h;
+    this._pvStep(h);
     // 制御棒移動
     var speed = this.scramActive ? (1 / d.scramSeconds) : d.rodSpeedPerSec;
     var goal = this.scramActive ? 1 : this.rodTarget;
@@ -371,12 +374,13 @@
     this.flowFrac = Math.max(this.flowFrac, 0.03); // 自然循環残留
     // ホウ素: 質量収支 dC/dt = (W/M)(Cin - C)。希釈 Cin=0 / 濃縮 Cin=4000ppm。
     // 指定レートは「その濃度変化率を生む makeup 流量」に換算して解く (遅い応答)。
+    var cvF = this.pvF('chg') * this.pvF('ltd');   // 補給は充てん、抜き出しは抽出の配管を通る: どちらかを隔離すると濃度は変えられない
     if (this.boronMode === 'dilute') {
       var wOverM = (this.boronRatePpmPerMin / 60) / Math.max(this.boronPpm, 1);
-      this.boronPpm += wOverM * (0 - this.boronPpm) * h;
+      this.boronPpm += wOverM * (0 - this.boronPpm) * h * cvF;
     } else if (this.boronMode === 'borate') {
       var w2 = (this.boronRatePpmPerMin / 60) / Math.max(4000 - this.boronPpm, 1);
-      this.boronPpm += w2 * (4000 - this.boronPpm) * h;
+      this.boronPpm += w2 * (4000 - this.boronPpm) * h * cvF;
     }
     // 故障: 意図しない希釈 (補給水の弁の漏れ等)。value = 1000ppm の時の希釈の速さ [ppm/min]。濃度に比例して効く
     var bDil = this._fsum('boron.dilution');
@@ -447,8 +451,17 @@
     // 圧力の緩和項: 安全弁/漏えい等の未モデル化分の弱い復帰 (定格近傍のみ, 係数はSPEC明記)
     var relaxRate = (this.ic.id === 'cold_shutdown' && this.tAvgC > 70) ? (1 - Math.exp(-h / 180)) : (1 - Math.exp(-h / 3600)) * 0.15;
     this.primaryPressureMPa += (pSet - this.primaryPressureMPa) * relaxRate * (this.scramActive ? 0 : 1);
+    // 加圧器逃がし弁 (PORV ×2): 16.1 MPa で自動で開き 15.9 MPa で閉じる。手で開けることもできる。元弁 (電動) を閉じると流れない。
+    // 1 弁 (元弁 全開) で約 0.06 MPa/s 下げる。流れ出た分 (逃がしタンクへ) だけ加圧器の水位も下がる
+    if (this.primaryPressureMPa > 16.1) this.porvAutoOpen = true; else if (this.primaryPressureMPa < 15.9) this.porvAutoOpen = false;
+    var porvFlow = 0;
+    for (var pk = 1; pk <= 2; pk++) porvFlow += Math.max(this.porvAutoOpen ? 1 : 0, this.pvPos('porv' + pk)) * this.pvF('porvB' + pk);
+    this.porvFlow = porvFlow;
+    if (porvFlow > 0) this.primaryPressureMPa -= 0.06 * porvFlow * clamp(this.primaryPressureMPa / 15.5, 0, 1.2) * h;
     this.primaryPressureMPa = clamp(this.primaryPressureMPa, 0.1, 19.0);
-    this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + netSurgeM3 / d.pressurizerVolumeM3, 0.05, 0.95);
+    // 充てん・抽出の釣り合い (片方を隔離すると、加圧器の水位が少しずつ動く。どちらも全開なら水位制御で釣り合う)
+    var cvImb = (this.pvF('chg') - this.pvF('ltd')) * 3e-5 - porvFlow * 1.5e-4;
+    this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + netSurgeM3 / d.pressurizerVolumeM3 + cvImb * h, 0.05, 0.95);
     // ---- SG二次側: 質量・エネルギー収支
     // タービンの回転数: 並列中は系統に合わせて定格。解列中は速度制御で昇速 (約 3 分で定格。蒸気圧が定格の 40% 未満では昇速できない)。
     // トリップ・止めた後は惰性で回り下がる (定格から約 17 分)
@@ -463,7 +476,14 @@
     // 蒸気ダンプ: 運転圧力 (IC依存) の+3%で開, 容量は定格蒸気量の60% (タービンを通らない)
     var dump = this.sgPressureMPa > this.sgSetMPa * 1.03
       ? Math.min((this.sgPressureMPa - this.sgSetMPa * 1.03) * 1500, 0.60 * d.mdotSteamRatedKgS) : 0;
-    var mdotSteam = mdotTurbine + dump; // SGから出る全蒸気 (収支はこちら)
+    // 主蒸気隔離弁 (MSIV、SG ごとに 1 つ)。タービンと復水器ダンプは MSIV の下流、逃がし弁 (ARV) は上流
+    var msF = (this.pvF('msiv1') + this.pvF('msiv2') + this.pvF('msiv3') + this.pvF('msiv4')) / 4;
+    mdotTurbine *= msF; dump *= msF;
+    // 主蒸気逃がし弁 (ARV ×4。1 台の調節計でまとめて動かす。容量は 1 弁で定格蒸気量の 10%)。自動は 7.6 MPa から 0.3 MPa で全開
+    if (this.arvAuto) this.arvPos = clamp((this.sgPressureMPa - 7.6) / 0.3, 0, 1);
+    var arv = this.arvPos * 0.40 * d.mdotSteamRatedKgS * clamp(this.sgPressureMPa / d.sgPressureRatedMPa, 0, 1.4);
+    this.arvFlowFrac = arv / d.mdotSteamRatedKgS;
+    var mdotSteam = mdotTurbine + dump + arv; // SGから出る全蒸気 (収支はこちら)
     this.dumpFrac = dump / d.mdotSteamRatedKgS;
     var mdotFeed;
     if (this.feedAuto) {
@@ -473,12 +493,20 @@
     // 故障: 給水弁の固着 (流量比で固定)・主給水ポンプ停止 (2台×55%)・能力低下
     var fvStuck = this._fv('valve.feedStuck');
     if (fvStuck != null) mdotFeed = fvStuck * d.mdotSteamRatedKgS;
-    var mfwCap = Math.max(2 - this._fcount('pump.trip', 'feed'), 0) * 0.55 * d.mdotSteamRatedKgS;
+    // 主給水ポンプ 2 台 (各 55%)。吸込弁・吐出弁 (電動) の開き具合で流せる量が決まる。故障で止まるのは 2 号ポンプから
+    var nTrip = this._fcount('pump.trip', 'feed'), mfwCap = 0; this.mfwRun = [nTrip < 2, nTrip < 1];
+    for (var fk = 1; fk <= 2; fk++) if (this.mfwRun[fk - 1]) mfwCap += 0.55 * d.mdotSteamRatedKgS * this.pvF('fwpS' + fk) * this.pvF('fwpD' + fk);
+    // 主給水隔離弁 (SG ごと)
+    mfwCap *= (this.pvF('fiv1') + this.pvF('fiv2') + this.pvF('fiv3') + this.pvF('fiv4')) / 4;
     var fCap = this._fv('feed.capacity');
     if (fCap != null) mfwCap = Math.min(mfwCap, fCap * 1.1 * d.mdotSteamRatedKgS);
     mdotFeed = Math.min(mdotFeed, mfwCap);
     // 補助給水 (SG 水位異常低で自動起動。定格蒸気量の約 6%)
-    if (this.afwOn) mdotFeed += 0.06 * d.mdotSteamRatedKgS;
+    // 電動 2 台 (各 25%) とタービン動 1 台 (50%。蒸気入口弁が開いている間だけ回る)。SG ごとの出口弁 (電動) を通る
+    if (this.afwOn) {
+      var afwP = 0.25 + 0.25 + 0.5 * this.pvF('afwTs') * clamp(this.sgPressureMPa / 1.0, 0, 1);
+      mdotFeed += 0.06 * d.mdotSteamRatedKgS * afwP * (this.pvF('afwD1') + this.pvF('afwD2') + this.pvF('afwD3') + this.pvF('afwD4')) / 4;
+    }
     this.sgMassKg += (mdotFeed - mdotSteam) * h;
     this.sgMassKg = clamp(this.sgMassKg, 0.3 * d.sgInventoryRatedKg, 1.5 * d.sgInventoryRatedKg);
     // 圧力変化: (入熱 - 蒸気が持ち出す正味エンタルピー) / (二次側 dU/dP)
@@ -522,7 +550,7 @@
     // SG 水位異常低: 自動スクラムと補助給水の起動
     if (this.sgMassKg < 0.62 * d.sgInventoryRatedKg && this.ic.id !== 'cold_shutdown') {
       if (!this.scramActive) { this._event('AUTO_SCRAM', 'SG 水位異常低による自動スクラム'); this.az5(); }
-      if (!this.afwOn) { this.afwOn = true; this._event('AFW_START', '補助給水ポンプ 自動起動'); }
+      if (!this.afwOn) { this.afwOn = true; this.valveCmd('afwTs', true); this._event('AFW_START', '補助給水ポンプ 自動起動'); }
     }
     if (this.fuelTempC > 1600) this.damaged = true;
     this._prevTAvg = this.tAvgC;
@@ -569,6 +597,7 @@
       pressurizerLevelFrac: this.pressurizerLevelFrac, pressurizerHeaterFrac: this.pzrHeaterFrac, pressurizerSprayFrac: this.pzrSprayFrac,
       sgPressureMPa: this.sgPressureMPa, sgTempC: saturationTempC(this.sgPressureMPa),
       sgLevelFrac: this.sgMassKg / d.sgInventoryRatedKg,
+      pv: JSON.parse(JSON.stringify(this.pv || {})), arvAuto: this.arvAuto, arvPos: this.arvPos, arvFlowFrac: this.arvFlowFrac || 0, porvFlow: this.porvFlow || 0, porvAutoOpen: !!this.porvAutoOpen, mfwRun: (this.mfwRun || [true, true]).slice(),
       steamFlowFrac: this.steamFlowFrac, feedFlowFrac: this.feedFlowFrac, feedAuto: this.feedAuto,
       turbineValve: this.turbineValve, turbineTripped: this.turbineTripped, breakerClosed: this.breakerClosed, tgSpeedFrac: this.tgSpeedFrac, tgRoll: this.tgRoll, steamDumpFrac: this.dumpFrac || 0,
       boronPpm: this.boronPpm, boronMode: this.boronMode,
@@ -585,6 +614,19 @@
     return new Simulator(ic);
   }
   // RBMK版と同名の入口も用意する (第1引数に 'pwr' 等が来ても受け付ける)
+  var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
+  // 配管操作の盤の弁 (Westinghouse 4 ループ型にならう。NRC Westinghouse Technology Manual 3.2・7.1・7.2・5.8)。秒は全開 ⇔ 全閉の時間
+  var V4 = function (o) { var r = {}; [1, 2, 3, 4].forEach(function (k) { Object.keys(o).forEach(function (n) { r[n + k] = o[n]; }); }); return r; };
+  var PV = Object.assign({},
+    V4({ msiv: { open: 40, close: 5 }, fiv: { open: 20, close: 8 }, afwD: { open: 15, close: 15 } }),
+    { fwpS1: { open: 30, close: 30 }, fwpS2: { open: 30, close: 30 }, fwpD1: { open: 20, close: 20 }, fwpD2: { open: 20, close: 20 },
+      afwTs: { open: 10, close: 10, def: 0 },
+      porvB1: { open: 10, close: 10 }, porvB2: { open: 10, close: 10 },
+      porv1: { open: 2, close: 2, def: 0 }, porv2: { open: 2, close: 2, def: 0 },
+      chg: { open: 10, close: 10 }, ltd: { open: 10, close: 10 } });
+  PPV.install(Simulator.prototype, PV);
+  Simulator.prototype.setArvAuto = function (on) { this.arvAuto = !!on; };
+  Simulator.prototype.setArv = function (v) { this.arvPos = clamp(v, 0, 1); };
   var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
   PPSF.install(Simulator.prototype, {
     channels: { pressure: ['primaryPressureMPa', 'drumPressureMPa'], pzrLevel: ['pressurizerLevelFrac'],

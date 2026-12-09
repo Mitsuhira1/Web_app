@@ -145,6 +145,7 @@
     this.ic = ic; this.def = P; this.t = 0;
     this.mode = ic.mode;                                   // 'generate' | 'pump' | 'standby'
     this.unitsOnline = P.units;
+    this._pvInit(); // 配管操作の盤の弁 (入口弁・バイパス弁・吸出し管ゲート。js/plants/pipe-valves.js)
     this.upperVolumeM3 = P.usableVolumeM3 * ic.upperFrac;
     this.lowerVolumeM3 = P.usableVolumeM3 * (1 - ic.upperFrac) + (P.lowerTotalM3 - P.usableVolumeM3) * 0;
     // 注: 水収支の検証のため「有効容量の枠内」で両池を管理し、合計を一定に保つ
@@ -207,6 +208,12 @@
     this.currentCavitation = cavitationMargin(Math.abs(this.flowM3s) / Math.max(this.unitsOnline, 1), Math.max(this.currentHead.net, 1), 1);
   }
 
+  // 水が通れる台数: 運転中の台数 × (入口弁と吸出し管ゲートが開いている台の割合)。弁は 1 台ずつ (6 台)
+  HydroSim.prototype._uOn = function () {
+    var P = PLANT, s = 0;
+    for (var k = 1; k <= P.units; k++) s += this.pvF('iv' + k) * this.pvF('dg' + k);
+    return this.unitsOnline * s / P.units;
+  };
   HydroSim.prototype._grossHead = function () {
     var P = PLANT;
     var upperLevel = this.upperVolumeM3 / P.upperAreaM2;   // 有効容量下端を 0 とする水位
@@ -222,7 +229,7 @@
   HydroSim.prototype._hydraulics = function (gv, Hgross) {
     var P = PLANT;
     var Ctotal = (P.qGenRatedTotalM3s / Math.sqrt(P.grossHeadRatedM - P.lossK * P.qGenRatedTotalM3s * P.qGenRatedTotalM3s));
-    var C = Ctotal * (this.unitsOnline / P.units) * Math.max(gv, 0);
+    var C = Ctotal * (this._uOn() / P.units) * Math.max(gv, 0);
     var Hg = Math.max(Hgross, 0);
     var q = C * Math.sqrt(Hg) / Math.sqrt(1 + C * C * P.lossK);
     var hLoss = P.lossK * q * q;
@@ -232,7 +239,7 @@
   HydroSim.prototype._genPowerMW = function (st) {
     var P = PLANT;
     if (st.q <= 0.01) return 0;
-    var qUnit = st.q / Math.max(this.unitsOnline, 1);
+    var qUnit = st.q / Math.max(this._uOn(), 0.05);
     var qBEP = P.qGenRatedTotalM3s / P.units;
     var eta = turbineEta(qUnit / qBEP, st.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm);
     return RHO * G * st.q * st.hNet * eta * P.etaGenerator * this.hydroCal / 1e6;
@@ -241,7 +248,7 @@
   // ガイドベーン開度で特性を絞る一次モデルとし、所要水頭で割って解く。
   HydroSim.prototype._pumpFlow = function (gv, Hgross) {
     var P = PLANT;
-    var qBEPtotal = P.qPumpRatedTotalM3s * (this.unitsOnline / P.units);
+    var qBEPtotal = P.qPumpRatedTotalM3s * (this._uOn() / P.units);
     // 定格揚水点 (Hgross=387.5, Q=485) を通るよう基準化した開度-流量関係 + 落差補正
     var q = gv * qBEPtotal * Math.sqrt((P.grossHeadRatedM + P.lossK * qBEPtotal * qBEPtotal) / Math.max(Hgross + P.lossK * qBEPtotal * qBEPtotal, 1));
     return clamp(q, 0, qBEPtotal * 1.15);
@@ -250,7 +257,7 @@
     var P = PLANT;
     if (qPump <= 0.01) return 0;
     var hTotal = Hgross + P.lossK * qPump * qPump;         // 揚程 = 総落差 + 損失
-    var qUnit = qPump / Math.max(this.unitsOnline, 1);
+    var qUnit = qPump / Math.max(this._uOn(), 0.05);
     var qBEP = P.qPumpRatedTotalM3s / P.units;
     var eta = pumpEta(qUnit / qBEP);
     return RHO * G * qPump * hTotal / eta / P.etaMotor / 1e6;
@@ -330,6 +337,7 @@
   // ---- 1サブステップ ----
   HydroSim.prototype._substep = function (dt) {
     this.t += dt;
+    this._pvStep(dt);
     var P = PLANT;
     var Hgross = this._grossHead();
 
@@ -483,11 +491,27 @@
       cavitation: this.currentCavitation || null,
       energyGenMWh: this.energyGenMWh, energyPumpMWh: this.energyPumpMWh,
       roundTripEfficiency: rtEff,
+      pv: JSON.parse(JSON.stringify(this.pv || {})), unitsWater: this._uOn(),
       waveSpeedMs: P.waveSpeedMs, waveRoundTripS: P.waveRoundTripS,
       alarms: this.alarms.slice(), events: this.events.slice(-50)
     };
   };
 
+  // 配管操作の盤の弁 (揚水発電所の 1 台ずつの主機入口弁(ロータリー弁)・その前後の圧力を釣り合わせるバイパス弁・吸出し管ゲート)。
+  // 入口弁は前後の圧力が釣り合ってから開く (バイパス弁を全開にしてから)。吸出し管ゲートは入口弁を閉めてからでないと閉まらない。
+  var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
+  var VSPEC = {};
+  for (var vk = 1; vk <= PLANT.units; vk++) (function (k) {
+    VSPEC['byp' + k] = { open: 20, close: 20, def: 0 };
+    VSPEC['iv' + k] = { open: 60, close: 45, lock: function (open) {
+      if (open && this.pvPos('byp' + k) < 0.99) return k + '号 入口弁: バイパス弁が全開でない (前後の圧力が釣り合っていない)';
+      if (open && this.pvPos('dg' + k) < 0.99) return k + '号 入口弁: 吸出し管ゲートが全開でない';
+      return null; } };
+    VSPEC['dg' + k] = { open: 120, close: 120, lock: function (open) {
+      if (!open && this.pvPos('iv' + k) > 0.01) return k + '号 吸出し管ゲート: 入口弁が全閉でない';
+      return null; } };
+  })(vk);
+  PPV.install(HydroSim.prototype, VSPEC);
   var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
   PPSF.install(HydroSim.prototype, {
     channels: { power: ['grossMW', 'netMW'], speed: ['speedRpm'], head: ['netHeadM'], upperLevel: ['upperLevelFrac'],

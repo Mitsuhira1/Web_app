@@ -235,7 +235,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
       <div class="ptitle"><span class="nm">指示</span><span class="tagplate">21-01</span></div>
       <div id="strips"></div>
       <!-- 指示計の下に調節計・設定器の列(js/mastation.js)。欄の下まで伸ばす(2026-12-08 ユーザーの指示「給水調節弁の右下の空きが大きい」) -->
-      <div class="ma-bank" style="margin-top:8px;flex:1;min-height:0;justify-content:space-evenly"><div class="ma" data-ma="fw"></div><div class="ma" data-ma="bm"></div><div class="ma" data-ma="load"></div></div>
+      <div class="ma-bank" style="margin-top:8px;flex:1;min-height:0;justify-content:space-evenly"><div class="ma" data-ma="bm"></div><div class="ma" data-ma="load"></div></div>
     </div>
   </div>
   <!-- ===== center ===== -->
@@ -308,6 +308,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <script src="../js/manwin.js"></script>
 <script src="../js/difficulty.js"></script>
 <script src="../js/plants/faults.js"></script>
+<script src="../js/plants/pipe-valves.js"></script>
 <script src="../js/plants/engine-steam.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
@@ -316,6 +317,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <script src="../js/scenwin.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/fluct.js"></script>
+<script src="../js/dial.js"></script>
 <script src="../js/spin.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -724,6 +726,8 @@ new MutationObserver(ms=>{
 </script>
 <script src="../js/mimic.js"></script>
 <script src="../js/steam-sysdiag.js"></script>
+<script src="../js/steam-pipe.js"></script>
+<script src="../js/plant-pipe.js"></script>
 <script>if(isDiag&&window.SteamSysDiag&&st){window.SteamSysDiag.fit();window.SteamSysDiag.update(st);}</script>
 <style>
 .seg7{flex:none}

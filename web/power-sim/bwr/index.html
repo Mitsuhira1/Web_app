@@ -295,7 +295,6 @@
         <!-- 横長の指示計の右に給水弁の調節計(js/mastation.js。実物の盤と同じく指示計と並べる) -->
         <div style="display:flex;gap:8px;align-items:flex-start">
           <div id="stripRows" style="flex:1;min-width:0"></div>
-          <div class="ma" data-ma="fw"></div>
         </div>
       </div>
       <div class="sect" id="recSect" style="flex:1;display:flex;flex-direction:column;min-height:0">
@@ -377,7 +376,7 @@
       <div style="display:flex;gap:6px">
         <div style="flex:1.1;display:flex;flex-direction:column;gap:5px;justify-content:center">
           <div class="btnrow">
-            <button class="pbtn green unavail" id="rcicBtn" disabled><span class="lamp" id="rcicLamp"></span>RCIC<br>起動</button>
+            <button class="pbtn green" id="rcicBtn"><span class="lamp" id="rcicLamp"></span>RCIC<br>起動</button>
             <button class="pbtn green unavail" id="hpcsBtn" disabled><span class="lamp" id="hpcsLamp"></span>HPCS<br>起動</button>
           </div>
           <div class="btnrow">
@@ -409,6 +408,7 @@
 <script src="../js/difficulty.js"></script>
 <script src="../js/azcover.js"></script>
 <script src="../js/plants/faults.js"></script>
+<script src="../js/plants/pipe-valves.js"></script>
 <script src="../js/plants/engine-bwr.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
@@ -531,7 +531,6 @@ $("feedRows").innerHTML = [0, 1, 2].map(i =>
 $("tgRows").innerHTML =
   eqRow("TG-1", "tgLamp", "tgStart", "tgStop", "起動", "停止", `<div class="win num" id="tgRpm" data-cells="4">1500 <small>rpm</small></div>`, false, false) +   /* 回転数の窓は押ボタンの下(右に置くと遮断器と 1 行に並ばない) */
   eqRow("遮断器", "brLamp", "brIn", "brOut", "入", "切", "", false, false) +
-  eqRow("MSIV", "msivLamp", "msivOpen", "msivClose", "開", "閉", "", true, true) +
   eqRow("BPV", "bpvLamp", "bpvOpenBtn", "bpvCloseBtn", "開", "閉", `<div class="win num off" id="bpvWin" data-cells="3">--- <small>%</small></div>`, true, true);
 $("tgStart").closest(".eqrow").dataset.noam = "";   // タービン発電機は電動機でない(電流計なし)
 
@@ -631,7 +630,7 @@ function initSim(icId) {
   prevAlarmKey = "";
   coverOpen = false;
   savedRecircCmd = st.recircPumpCmd > 0.05 ? st.recircPumpCmd : (currentIc === "cold_shutdown" ? 0.45 : 1.0);
-  manualFeedValve = clamp(st.feedFlowFrac / 1.06, 0, 1);
+  manualFeedValve = clamp(st.feedFlowFrac / 1.15, 0, 1);
   recordHist(st);
   document.querySelectorAll("#icBtns [data-ic]").forEach(b => b.classList.toggle("on", b.dataset.ic === currentIc));
   syncUrl();
@@ -664,7 +663,7 @@ function refresh() {
 
   setHTML("wFlow", fmt(st.flowFrac * 100, 0) + " <small>%</small>");
   setHTML("wRodPos", fmt(wAvg * 100, 0) + " <small>%</small>");
-  manualFeedValve = clamp(st.feedFlowFrac / 1.06, 0, 1);
+  manualFeedValve = clamp(st.feedFlowFrac / 1.15, 0, 1);
   setHTML("wFeed", fmt(st.feedFlowFrac * 100, 0) + " <small>%</small>");
 
   $("srvOpenInd").classList.toggle("on", srvOpen);
@@ -747,7 +746,7 @@ function refresh() {
   /* 動かせない機器も、ランプは実際の状態を出す(遮断器はタービンが回っている間 入。MSIV は開。BPV は蒸気を逃がしている間 開。
      給水ポンプは給水が流れている間 運転。CRD ポンプは A が常時運転・B は予備) */
   setLamp("brLamp", !!st.breakerClosed);
-  setLamp("msivLamp", true);
+  setLamp("rcicLamp", !!st.rcicRun, sim.pvGo && sim.pvGo("rcicSt") != null ? "on blink" : "on");
   setLamp("bpvLamp", st.bypassKgS > 1);
   for (let i = 0; i < 3; i++) {
     setLamp("fwLamp" + i, st.feedFlowKgS > 1);
@@ -808,7 +807,7 @@ $("rodHoldBtn").onclick = () => { sim.commandRods(sim.getState().rodInsertion); 
 // 制御棒の群の切替スイッチ(全棒・A群・B群)。選んだ群だけが動く(2026-12-08)
 document.querySelectorAll("[data-grp]").forEach(b => b.addEventListener("click", () => { sim.selectRodGroup(+b.dataset.grp); refresh(); }));
 
-/* 給水弁の調節計(js/mastation.js)。開度は給水流量の 1.06 倍で全開 */
+/* 給水弁の調節計(js/mastation.js)。開度は給水流量の 1.15 倍で全開 */
 PPSMA.sim(() => sim);
 PPSMA.add({ id: "fw", name: "給水弁", tag: "FCV-101", grp: "T", auto: true, stroke: 15, ramp: 40,
   get: s => s.feedValve, set: (s, v) => s.setFeedValve(v), isAuto: s => s.feedAuto, setAuto: (s, on) => { s.setFeedAuto(on); refresh(); } });
@@ -852,6 +851,7 @@ document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.onclick = () =
 /* plant & initial condition settings */
 const PLANT_URLS = { rbmk: "../rbmk.html", pwr: "../pwr/", bwr: "../bwr/", steam: "../steam/", gtcc: "../gtcc/", hydro: "../hydro/" };
 try { localStorage.setItem("pps-last-plant", "bwr"); } catch (e) {}
+$("rcicBtn").addEventListener("click", () => { sim.rcicStart(); refresh(); });   // RCIC 起動: 蒸気入口弁と注入弁を開ける(弁は系統盤の配管操作でも動かせる)
 if ($("menuBtn")) $("menuBtn").addEventListener("click", () => { location.href = "../"; });
 document.querySelectorAll("#plantBtns [data-plant]").forEach(b => {
   b.addEventListener("click", () => {
@@ -1033,6 +1033,8 @@ new MutationObserver(ms=>{
 </script>
 <script src="../js/mimic.js"></script>
 <script src="../js/bwr-sysdiag.js"></script>
+<script src="../js/bwr-pipe.js"></script>
+<script src="../js/plant-pipe.js"></script>
 <script>if(isDiag&&window.BwrSysDiag&&sim){window.BwrSysDiag.fit();window.BwrSysDiag.update(sim.getState(),{reliefStartMPa:PLANT.reliefStartMPa});}</script>
 <style>
 .seg7{flex:none}
