@@ -26,6 +26,7 @@ All sounds have been trimmed, noise-reduced and level-adjusted.
 | 背景の音(給水・浄化) / Background (water treatment) | "Treatment and cleaning water system- Nuclear power plant" by Fredrik Johansson, Sounds of Changes — https://www.soundsofchanges.eu/sound/treatment-and-cleaning-water-system-nuclear-power-plant/ — CC BY 4.0 |
 | 背景の音(発電機) / Background (generator) | "Electricity_generator_loop.wav" by beerbelly38 — https://freesound.org/people/beerbelly38/sounds/162146/ — CC BY 4.0 |
 | 背景の音(機械) / Background (machinery) | "Industrial Machine Cycle.wav" by iccleste — https://freesound.org/people/iccleste/sounds/260815/ — CC0 1.0 |
+| ボイラの点火・燃焼(汽力) / Boiler ignition and combustion (steam) | "20061105Furnace.wav" by daveincamas — https://freesound.org/people/daveincamas/sounds/25034/ — CC BY 4.0 |
 | ディーゼル発電機 / Diesel generator(元の WAV 48kHz から切り出し) | "Generator StartUp, Run, Shutdown.wav" by JeffWojo — https://freesound.org/people/JeffWojo/sounds/169940/ — CC0 1.0 |
 
 使用条件 / Licenses:

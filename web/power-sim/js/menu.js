@@ -893,7 +893,7 @@
   // 音ごとの出どころ(題名・元のページ)は CREDITS.md に残してある
   var LIC_SOUNDS = [
     ['CC0 1.0', 'xkeril, clgood, SoundsofTheMachine, reg7783, Engineer_815, dnewtonjr, Qvantor, iccleste, JeffWojo'],
-    ['CC BY 4.0', 'FreqMan, beerbelly38, Fredrik Johansson (Sounds of Changes), Museum of Municipal Engineering (Sounds of Changes)'],
+    ['CC BY 4.0', 'FreqMan, beerbelly38, Fredrik Johansson (Sounds of Changes), Museum of Municipal Engineering (Sounds of Changes), daveincamas'],
     ['Sampling+ 1.0', 'Rfriend, jackstrebor']
   ];
   function renderLicense() {
