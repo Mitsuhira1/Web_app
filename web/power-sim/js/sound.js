@@ -37,7 +37,7 @@
   }
   var SWB = ['switch_01', 'switch_02', 'switch_06', 'switch_07'];
   // 音はブラウザの決まりで、最初に押すか鍵を打つまで出せない。その時に用意する(押した時に読みに行くと最初の 1 回が遅れるので先に読む)
-  function unlock() { if (audio()) SWB.forEach(function (n) { buf(file(n, 1)); buf(file(n + '_up', 1)); }); }
+  function unlock() { if (audio()) { SWB.forEach(function (n) { buf(file(n, 1)); buf(file(n + '_up', 1)); }); if (PLANT === 'steam') { buf(file('boiler_ignite')); buf(file('boiler_burn', 1)); } } }
   ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
   // ほかのタブを見ている間も鳴らし続ける。止められていたら戻った時に鳴らし直す
   document.addEventListener('visibilitychange', function () { if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {}); });
