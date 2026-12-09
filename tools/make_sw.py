@@ -13,7 +13,7 @@ files = []
 for root, _, names in os.walk(WEB):
     for n in sorted(names):
         rel = os.path.relpath(os.path.join(root, n), WEB).replace(os.sep, "/")
-        if rel == "sw.js" or rel.startswith("next/") or os.path.splitext(n)[1] in SKIP_EXT:
+        if rel == "sw.js" or rel.startswith(("next/", "power-sim/", "spi-app/")) or os.path.splitext(n)[1] in SKIP_EXT:
             continue
         files.append(rel)
 files.sort()
@@ -66,6 +66,8 @@ const save = (req, res) => {{ if (res.ok) {{ const copy = res.clone(); caches.op
 self.addEventListener("fetch", (e) => {{
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  if (new URL(req.url).pathname.includes("/spi-app/")) return; // SPI試験対策は別アプリ
+  if (new URL(req.url).pathname.includes("/power-sim/")) return; // 発電所シミュレータも別アプリ(古い CSS・JS が新しいページと混ざらないように)
   if (req.mode === "navigate") {{
     e.respondWith(fetch(req, {{ cache: "no-cache" }}).then((res) => {{ if (!res.ok) throw new Error("bad"); return save(req, res); }})
       .catch(() => caches.match(req, {{ ignoreSearch: true }}).then((hit) => hit || caches.match("./index.html"))));

@@ -1,7 +1,7 @@
 // ネットが切れても遊べるように、ファイルを端末に保存する(tools/make_sw.py が作る。手で直さない)
 // ・ページ(index.html)は、ネットにつながる時はいつもネットから取る(新しい版がすぐ出る)
 // ・ほかのファイルは、この版で保存したものを先に使う(なければネットから取って保存する)
-const VERSION = "0dddd9c0a3a2";
+const VERSION = "ps20261209a";
 const CACHE = "asobi30-" + VERSION;
 const FIRST = [
   "./",
@@ -70,6 +70,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   if (new URL(req.url).pathname.includes("/spi-app/")) return; // SPI試験対策は別アプリ。あそび箱の保存・代替表示に巻き込まない
+  if (new URL(req.url).pathname.includes("/power-sim/")) return; // 発電所シミュレータも別アプリ。ここで先に保存した古い CSS・JS が新しいページと混ざらないように(2026-12-09)
   if (req.mode === "navigate") {
     e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => { if (!res.ok) throw new Error("bad"); return save(req, res); })
       .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match("./index.html"))));
