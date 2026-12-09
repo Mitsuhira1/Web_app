@@ -221,14 +221,14 @@ function viewMap(s,bs){
   if($('#dGenHz')){PPDial.set('dGenHz',tb.rpm/60);PPDial.set('dGenKv',20*Math.min(tb.rpm/3000,1.05));PPDial.set('dGenMW',s.electricMW||0);}
   L.brk=tb.brk?'gn':'';O.brkOn=tb.brk;O.brkOff=!tb.brk;
   V.vac=fmt(cd.vac);M.vac=cd.vac;
-  bs.cw.forEach(function(r,k){L['cw'+(k+1)]=rl('cw'+(k+1),r);V['cw'+(k+1)+'f']=fmt(40*spd('cw'+(k+1),r))});
+  (bs.cw||[]).forEach(function(r,k){L['cw'+(k+1)]=rl('cw'+(k+1),r);V['cw'+(k+1)+'f']=fmt(40*spd('cw'+(k+1),r))});
   L.vp=rl('vp',cd.vp);L.vb=cd.vbOpen?'wh':'';var vbP=cd.vbP==null?(cd.vbOpen?1:0):cd.vbP;O.vbO=vbP>0.02;O.vbC=vbP<0.98;
   O.dumpAuto=bs.dump.auto;O.dumpMan=!bs.dump.auto;V.dumpSet=fmt(bs.dump.set,2);
   V.dumpPos=fmt(bs.dump.auto?bs.dumpFrac/0.6*100:bs.dump.man*100);V.dumpFlow=fmt(bs.dumpFrac*F);M.dumpFlow=bs.dumpFrac/0.6*100;
   // 収支・HEPA
   V.mSales=sgn(m.sales);V.mFuel=sgn(-m.fuel);V.mStorage=sgn(-m.storage);V.mRepair=sgn(-m.repair);V.mRegen=sgn(-(m.regen+m.water));V.mBal=fmt(m.bal);
   V.hepaDp=fmt(bs.hepa.dp,2);M.hepaDp=bs.hepa.dp/2.5*100;V.hepaRad=fmt(bs.hepa.rad,1);M.hepaRad=bs.hepa.rad/4*100;O.hepaO=bs.hepa.open;O.hepaC=!bs.hepa.open;
-  var fixing={};bs.reports.forEach(function(r){if(r.st==='fixing')fixing[r.eq]=1});
+  var fixing={};(bs.reports||[]).forEach(function(r){if(r.st==='fixing')fixing[r.eq]=1});
   B.REPAIR_LIST.forEach(function(id){D['rep_'+id]=!!fixing[id]||!(bs.broken[id]||id==='hepa')});
   return {V:V,L:L,O:O,M:M,D:D,S:S};
 }

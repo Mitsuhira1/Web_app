@@ -551,13 +551,48 @@ function sanitizeForFirebase(v) {
   return out;
 }
 
+/* RTDB は空の配列・空のオブジェクト・null の項目を保存しないため、往復するとキーが消え、
+ * ゲスト側の描画が欠けた項目 (例: bop.reports) を読んで例外で止まる。受信時に雛形
+ * (自機の完全なスナップショット) で欠けた項目を補い、数値キーだけのオブジェクトに
+ * 化けた配列は配列へ戻す。 */
+function fillSnapFromTemplate(tpl, v) {
+  if (v === undefined || v === null) {
+    if (Array.isArray(tpl)) return tpl.length ? JSON.parse(JSON.stringify(tpl)) : [];
+    if (tpl && typeof tpl === "object") return JSON.parse(JSON.stringify(tpl));
+    return tpl;
+  }
+  if (Array.isArray(tpl)) {
+    var arr = null;
+    if (Array.isArray(v)) arr = v;
+    else if (v && typeof v === "object") {
+      var keys = Object.keys(v).filter(function (k) { return /^\d+$/.test(k); }).sort(function (a, b) { return Number(a) - Number(b); });
+      if (keys.length) arr = keys.map(function (k) { return v[k]; });
+    }
+    if (!arr) return JSON.parse(JSON.stringify(tpl));
+    if (!tpl.length) return arr;
+    var et = tpl[0];
+    if (et && typeof et === "object") {
+      return arr.map(function (item) { return (item && typeof item === "object" && !Array.isArray(item)) ? fillSnapFromTemplate(et, item) : item; });
+    }
+    return arr;
+  }
+  if (tpl && typeof tpl === "object") {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return JSON.parse(JSON.stringify(tpl));
+    var out = {}, seen = {};
+    Object.keys(v).forEach(function (k) { seen[k] = 1; out[k] = (k in tpl) ? fillSnapFromTemplate(tpl[k], v[k]) : v[k]; });
+    Object.keys(tpl).forEach(function (k) { if (!seen[k]) out[k] = JSON.parse(JSON.stringify(tpl[k])); });
+    return out;
+  }
+  return v;
+}
+
 /* =====================================================================
  * MP コア
  * ===================================================================== */
 var MP = {
   active: false, transport: null, isHost: false, code: null, uid: null,
   name: "", role: "observer", players: {}, phase: "lobby", ic: "rated", hostUid: null, hostOfflineFlag: false,
-  lastSnap: null, lastSeq: -1, seq: 0, epoch: 0, lastEpoch: 0, snapTimer: null, cursors: {},
+  lastSnap: null, lastSeq: -1, seq: 0, epoch: 0, lastEpoch: 0, snapTimer: null, cursors: {}, snapTemplate: null,
   snapErr: "", snapErrCount: 0, connected: false, lastPresenceHeal: 0,
   myView: "main", started: false
 };
@@ -736,7 +771,7 @@ function onlineCount() {
   return Math.max(1, Math.min(6, Object.values(MP.players || {}).filter(function (p) { return p && !p.offline; }).length || 1));
 }
 async function enterRoomCommon() {
-  MP.active = true; MP.phase = "lobby"; MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = true; MP.lastPresenceHeal = 0;
+  MP.active = true; MP.phase = "lobby"; MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = true; MP.lastPresenceHeal = 0; MP.snapTemplate = null;
   var disconnectedOnce = false;
   $("#mpEntry").classList.remove("act");
   $("#mpBtn").classList.add("mp-on"); $("#mpBtn").textContent = "MP " + MP.code;
@@ -864,6 +899,7 @@ function startSession() {
     MP.snapTimer = setInterval(publishSnap, SNAP_MS);
     oplog("システム", "運転開始（ホスト: " + MP.name + "）");
   } else {
+    try { MP.snapTemplate = h.getSnapshot(); } catch (eTpl) { MP.snapTemplate = null; }
     h.setGuestMode(true);
     // 途中参加時に既に届いている最新スナップショットを即反映
     if (MP.roomState && MP.roomState.snap) receiveSnap(MP.roomState.snap);
@@ -907,7 +943,20 @@ function receiveSnap(snap) {
   }
   if (snap.seq <= MP.lastSeq) return;
   MP.lastSeq = snap.seq; MP.lastSnap = snap;
-  var h = hooks(); if (h && MP.phase === "playing") { h.applySnapshot(snap); renderAckList(snap); }
+  var h = hooks();
+  if (h && MP.phase === "playing") {
+    if (MP.snapTemplate) { try { snap = fillSnapFromTemplate(MP.snapTemplate, snap); MP.lastSnap = snap; } catch (eFill) {} }
+    try {
+      h.applySnapshot(snap);
+      renderAckList(snap);
+      if (MP.snapErr) { MP.snapErr = ""; MP.snapErrCount = 0; renderMembers(); }
+    } catch (eApply) {
+      MP.snapErrCount++;
+      var msgA = (eApply && eApply.message) ? eApply.message : String(eApply || "applySnapshot failed");
+      if (MP.snapErrCount === 1 || MP.snapErrCount % 25 === 0) console.error("[MP] applySnapshot failed:", eApply);
+      if (MP.snapErr !== msgA) { MP.snapErr = msgA; renderMembers(); }
+    }
+  }
 }
 function onGuestAction(cmd) {
   if (MP.phase !== "playing" || !cmd || !cmd.uid || !SAFE_UID_RE.test(String(cmd.uid))) return;
@@ -924,7 +973,7 @@ function exitToSolo() {
   var wasGuest = MP.active && !MP.isHost && MP.phase === "playing";
   if (MP.snapTimer) { clearInterval(MP.snapTimer); MP.snapTimer = null; }
   MP.active = false; MP.phase = "lobby"; MP.players = {}; MP.cursors = {}; MP.lastSnap = null;
-  MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false;
+  MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false; MP.snapTemplate = null;
   if (wasGuest) { var h = hooks(); if (h) h.setGuestMode(false); }
   ["#mpLobby", "#mpEntry", "#mpDrawer"].forEach(function (s) { var e = $(s); if (e) e.classList.remove("act"); });
   $("#mpBanner").classList.remove("act");
