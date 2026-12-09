@@ -22,6 +22,18 @@
   ];
   var BETA_TOTAL = BETA_GROUPS.reduce(function (s, g) { return s + g.beta; }, 0); // ≈0.00645
 
+  // 崩壊熱: ANS-5.1 (U-235 熱中性子核分裂・長時間運転後の平衡) の崩壊熱曲線を、指数関数の和 (9 群) で表したもの。
+  // 各群は在庫量 D_i (定格比) を dD_i/dt = λ_i (a_i・n − D_i) で追い、崩壊熱は ΣD_i。
+  // 定常では Σa_i ≈ 0.0677 (停止直後の崩壊熱 ≈ 出力の 6.8%)。近似曲線は ANS-5.1 の代表値に対し
+  // 1 秒〜1e5 秒で ±1.3% 以内 (1e6 秒で +14% 程度まで広がる。訓練の時間範囲では十分)。
+  // 旧モデル (0.07・n への一次遅れ τ=900 秒) は停止後の形が実曲線と大きく違うため置き換えた (2026-12-09 物理改善 第1段)。
+  var DECAY_GROUPS = [
+    { a: 0.00523, lambda: 0.5 }, { a: 0.00713, lambda: 0.12 }, { a: 0.00834, lambda: 0.03 },
+    { a: 0.00864, lambda: 0.007 }, { a: 0.00812, lambda: 0.0016 }, { a: 0.00561, lambda: 0.00035 },
+    { a: 0.00683, lambda: 0.00007 }, { a: 0.00433, lambda: 0.000014 }, { a: 0.01351, lambda: 0.0000003 }
+  ];
+  var DECAY_TOTAL = DECAY_GROUPS.reduce(function (s, g) { return s + g.a; }, 0); // ≈0.0677
+
   var LN2 = Math.log(2);
   var LAMBDA_I = LN2 / (6.57 * 3600);   // ヨウ素135 半減期 6.57h
   var LAMBDA_XE = LN2 / (9.17 * 3600);  // キセノン135 半減期 9.17h
@@ -155,7 +167,8 @@
       return g.beta / (def.generationTime * g.lambda) * n0; // 平衡先行核濃度 (相対)
     });
     this.thermalFrac = n0;      // 熱出力 (定格比) — 燃料からの除熱の遅れを含む
-    this.decayHeatFrac = 0.07 * n0; // 崩壊熱 (定格比) 初期値
+    this.decayGroups = DECAY_GROUPS.map(function (g) { return g.a * n0; }); // 崩壊熱の群在庫 (IC の出力で平衡)
+    this.decayHeatFrac = DECAY_TOTAL * n0; // 崩壊熱 (定格比) 初期値
     this.iodine = ic.iodine; this.xenon = ic.xenon;
     this.promethium = ic.promethium; this.samarium = ic.samarium;
 
@@ -232,7 +245,8 @@
       var rho0 = this._reactivityBreakdown().totalPcm * 1e-5;
       if (rho0 < 0) {
         var nEq = Math.max(COLD_SOURCE * def.generationTime / -rho0, 1e-9);
-        this.n = nEq; this.thermalFrac = nEq; this.decayHeatFrac = 0.07 * nEq; this.maxPowerFrac = nEq;
+        this.n = nEq; this.thermalFrac = nEq; this.maxPowerFrac = nEq;
+        this.decayGroups = DECAY_GROUPS.map(function (g) { return g.a * nEq; }); this.decayHeatFrac = DECAY_TOTAL * nEq;
         this.C = BETA_GROUPS.map(function (g) { return g.beta / (def.generationTime * g.lambda) * nEq; });
         if (NukeInst && NukeInst.nisCreate) this.nis = NukeInst.nisCreate(nEq, 20261208);
         this.su = newStartup(true, nEq); this.lfd = newLocal(false);
@@ -648,6 +662,9 @@
   Simulator.prototype.az5 = function () {
     if (!this.azActive) this._event('AZ5', 'AZ-5 手動操作: 全制御棒挿入を開始');
     this.azActive = true; this.scramLatched = true;
+    // 原子炉トリップ (AZ) にはタービントリップが連動する (止め弁閉 → BOP 側で発電機遮断器も開放)。
+    // 連動が無いと、停止した炉から分離器の保有蒸気だけで発電機が回り続ける非物理な状態になる (2026-12-09 物理改善 第1段)
+    this.tripTurbine();
   };
   Simulator.prototype.resetAZ = function () {
     this.azActive = false; this.scramLatched = false;
@@ -715,7 +732,9 @@
     var pumpBase = this.pumpFlowEquiv != null ? this.pumpFlowEquiv : this.pumpsCommanded;
     var pumpTarget = Math.max(0, pumpBase - this.faultState.pumpsTripped) / d.pumpsRatedRunning;
     pumpTarget *= (1 - this.faultState.pumpDegradation);
-    var tauPump = pumpTarget < this.pumpSpeedFrac ? 9 : 5; // 停止側はフライホイールによるコーストダウン
+    // 上昇側: 起動音のピッチ実測 (rbmk-bop.js の PITCH_RUNUP、約 4.3 秒で定格回転) にほぼ一致する時定数。
+    // 停止側: フライホイール付き主循環ポンプのコーストダウン (意図的に長い выбег)。
+    var tauPump = pumpTarget < this.pumpSpeedFrac ? 12 : 1.6;
     this.pumpSpeedFrac += (pumpTarget - this.pumpSpeedFrac) * (1 - Math.exp(-dt / tauPump));
     this.flowFrac = Math.max(this.pumpSpeedFrac, 0.02);
 
@@ -736,8 +755,15 @@
     }
     this.maxPowerFrac = Math.max(this.maxPowerFrac, this.n);
 
-    // 熱出力: 燃料→冷却材の伝熱遅れ + 崩壊熱
-    this.decayHeatFrac += (0.07 * this.n - this.decayHeatFrac) * (1 - Math.exp(-dt / 900));
+    // 熱出力: 燃料→冷却材の伝熱遅れ + 崩壊熱 (ANS-5.1 の群在庫モデル。上部の DECAY_GROUPS を参照)
+    if (!this.decayGroups) this.decayGroups = DECAY_GROUPS.map(function (g) { return g.a * this.n; }, this); // 旧セーブ互換
+    var dhSum = 0;
+    for (var dgi = 0; dgi < DECAY_GROUPS.length; dgi++) {
+      var dg = DECAY_GROUPS[dgi];
+      this.decayGroups[dgi] += dg.lambda * (dg.a * this.n - this.decayGroups[dgi]) * dt;
+      dhSum += this.decayGroups[dgi];
+    }
+    this.decayHeatFrac = dhSum;
     var thermalTarget = Math.max(this.n, this.decayHeatFrac);
     this.thermalFrac += (thermalTarget - this.thermalFrac) * (1 - Math.exp(-dt / 5));
 

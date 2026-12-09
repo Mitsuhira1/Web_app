@@ -268,10 +268,11 @@
     var eff = Math.max(bs.mcpEff || 0, 1e-3), l1 = 0, l2 = 0, pumps = ui.pumps || [];
     // 1 台の流量 = 全体の流量 × そのループの割合(ポンプの特性で決まる: rbmk-bop.js の loopFlow)÷ ループの台数
     var LF = bs.loopFlow || [1, 1], lfT = Math.max(LF[0] + LF[1], 1e-3), le = [0, 0];
-    bs.mcp.forEach(function (q, k) { if (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) le[k >> 2] += vf(q); });
+    function spw(k) { var v = (bs.spd || {})["mcp" + (k + 1)]; return v == null ? 1 : v; }   // 回転割合 (始動・停止の過渡では流量も回転に比例)
+    bs.mcp.forEach(function (q, k) { if (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) le[k >> 2] += vf(q) * spw(k); });
     function pumpQ(k, v) { var L = k >> 2; return le[L] > 0 ? s.flowFrac * 48000 * (LF[L] / lfT) * v / le[L] : 0; }
     bs.mcp.forEach(function (q, k) {
-      var f = (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) ? pumpQ(k, vf(q)) : 0, sh = fl(f, 0.006, "mf" + k);
+      var f = (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) ? pumpQ(k, vf(q) * spw(k)) : 0, sh = fl(f, 0.006, "mf" + k);
       if (k < 4) l1 += sh; else l2 += sh;
       D["mf" + k] = f0(cl(sh, 0, 9999)); Mm["mf" + k] = sh / 10000; V["sv" + k] = mv(q, "in"); V["dv" + k] = mv(q, "out"); S["mcp" + k] = lamp("mcp" + (k + 1), q.run);
     });
