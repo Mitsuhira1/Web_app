@@ -281,9 +281,10 @@
       swPlay(pick('sw', SWB));
       return;
     }
-    // 盤のボタンでない所: マウスならどこを押してもクリック音。指・ペン・鍵盤は、押せる物の時だけ
-    var ui = e.target.closest && e.target.closest('button,a,select,input,label,summary,[role="button"],[role="tab"],[role="option"],.w7-tb');
-    if (e.pointerType === 'mouse' || ui) mclick(false);
+    // 盤のボタンでない所: 押せる物(ボタン・リンク・入力・スイッチ類)を押した時だけクリック音。
+    // 表示灯・盤の地・無効(disabled)のボタンなど、押せない所は無音(2026-12-09 ユーザーの指摘「表示灯なら押せるのが問題」)
+    var ui = e.target.closest && e.target.closest('button,a,select,input,label,summary,[role="button"],[role="tab"],[role="option"],.w7-tb,.pps-sel,.pps-pistol,.pps-guard,.azcover');
+    if (ui && !(ui.tagName === 'BUTTON' && ui.disabled)) mclick(false);
   }
   // 音は押した時だけ(2026-12-09 ユーザーの指示「クリック音は押したときのみ。離したときは不要」)。離した時の音は一切出さない
   document.addEventListener('pointerdown', press, true);
