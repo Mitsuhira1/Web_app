@@ -26,10 +26,10 @@ button.na,button.na:disabled{cursor:default}
 #hdr .sub{color:#23262a;font-size:11px;font-weight:700;letter-spacing:1px;white-space:nowrap}
 .tagplate{background:#d8b93a;color:#191c1f;font-size:10px;font-weight:700;padding:2px 6px;border:1px solid #8a7414;letter-spacing:1px;white-space:nowrap}
 .tagplate.g{background:#7d8471;color:#10130e}
-.hwin{background:#0b0e0b;color:#dce8c8;font-size:15px;font-weight:700;padding:3px 8px;min-width:74px;text-align:right;border:1px solid #26292c}
+.hwin{background:#101214;color:#d9e6c8;font-size:15px;font-weight:700;padding:3px 8px;min-width:74px;text-align:right;border:1px solid #26292c}
 .hwin small{color:#9aa48e;font-size:9px;font-weight:400;margin-left:3px}
 .hlab{font-size:10px;color:#26292c;font-weight:700;white-space:nowrap}
-#clock{background:#0b0e0b;color:#dce8c8;font-size:16px;font-weight:700;padding:3px 10px;border:1px solid #26292c}
+#clock{background:#101214;color:#e8e6da;font-size:16px;font-weight:700;padding:3px 10px;border:1px solid #26292c}
 .icbtn{background:#8b9096;border:1px solid #3c4045;color:#14161a;font-size:11px;font-weight:700;padding:4px 8px;white-space:nowrap}
 .icbtn.on{background:#e8e2cc;box-shadow:inset 0 0 0 2px #3c4045}
 /* ===== tabs ===== */
@@ -79,9 +79,9 @@ html:is([lang="en"],[lang="ru"]) .dlab{font-size:10px}
 .gauge .rzl{position:absolute;top:0;bottom:0;left:0;background:#c0392b;opacity:.85}
 .gauge .ptr{position:absolute;top:-2px;bottom:-2px;width:3px;background:#101214}
 .gauge .sc{position:absolute;bottom:0;font-size:9.5px;font-weight:700;color:#33302a;line-height:1;background:rgba(232,226,204,.88);padding:0 1px}
-.dwin{background:#0b0e0b;color:#dce8c8;font-size:15px;font-weight:700;text-align:right;padding:2px 5px;border:1px solid #26292c;white-space:nowrap}
+.dwin{background:#101214;color:#b7e39a;font-size:15px;font-weight:700;text-align:right;padding:2px 5px;border:1px solid #26292c;white-space:nowrap}
 .dwin small{font-size:9px;color:#8b9a7d;font-weight:400}
-.dwin.cream{color:#dce8c8}
+.dwin.cream{color:#e8e6da}
 /* ===== burners ===== */
 #burners{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
 .brn{background:#7a8087;border:1px solid #4c5157;padding:2px 4px;text-align:center}
@@ -128,7 +128,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .kpi .k{background:#454a4f;border:1px solid #2c2f33;padding:3px 6px}
 .kpi .k .kl{font-size:10px;color:#b9bcb4;font-weight:700;margin-bottom:2px}
-.kpi .k .kv{font-size:15px;color:#dce8c8;background:#0b0e0b;padding:2px 5px;font-weight:700;text-align:right}
+.kpi .k .kv{font-size:15px;color:#e8e6da;font-weight:700;text-align:right}
 .kpi .k .kv small{font-size:9px;color:#9aa48e}
 /* ==== 単位欄分離（数値欄と単位欄を分け、単位幅による桁ずれを解消） ==== */
 .hwin{display:flex;align-items:baseline;justify-content:flex-end}
@@ -216,8 +216,8 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
   <span style="flex:1"></span>
   <span class="hlab">電気出力</span><div class="hwin"><span id="hMW">600</span><small>MW</small></div>
   <span class="hlab">熱効率</span><div class="hwin"><span id="hEff">39.3</span><small>%</small></div>
-  <span class="hlab">送電指令</span><div class="hwin cream" style="color:#dce8c8"><span id="hCmd">600</span><small>MW</small></div>
-  <span class="hlab">時刻</span><div id="clock" class="num">00:00:00</div>
+  <span class="hlab">送電指令</span><div class="hwin cream" style="color:#e8e6da"><span id="hCmd">600</span><small>MW</small></div>
+  <span class="hlab">時刻</span><div id="clock">00:00:00</div>
 </div>
 <div id="tabs">
   <button class="tab on" id="tabMain">主操作盤</button>
@@ -275,14 +275,14 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
     <div class="panel">
       <div class="ptitle"><span class="nm">燃焼</span><span class="tagplate">32-01</span></div>
       <div class="ops">
-        <div class="pps-cells c4"><div class="row"><span class="lb2">FDF-A</span><span class="stat" id="sFdfA">運転</span><button class="btn" id="bFdfA">起動</button><button class="btn" id="bFdfAx">停止</button></div><div class="row"><span class="lb2">FDF-B</span><span class="stat" id="sFdfB">運転</span><button class="btn na" id="bFdfB" disabled>起動</button><button class="btn na" id="bFdfBx" disabled>停止</button></div><div class="row"><span class="lb2">IDF-A</span><span class="stat" id="sIdfA">運転</span><button class="btn na" id="bIdfA" disabled>起動</button><button class="btn na" id="bIdfAx" disabled>停止</button></div><div class="row"><span class="lb2">IDF-B</span><span class="stat" id="sIdfB">運転</span><button class="btn na" id="bIdfB" disabled>起動</button><button class="btn na" id="bIdfBx" disabled>停止</button></div></div>
+        <div class="pps-cells c4"><div class="row"><span class="lb2">FDF-A</span><span class="stat" id="sFdfA">運転</span><button class="btn" id="bFdfA">起動</button><button class="btn" id="bFdfAx">停止</button></div><div class="row"><span class="lb2">FDF-B</span><span class="stat" id="sFdfB">運転</span><button class="btn" id="bFdfB">起動</button><button class="btn" id="bFdfBx">停止</button></div><div class="row"><span class="lb2">IDF-A</span><span class="stat" id="sIdfA">運転</span><button class="btn" id="bIdfA">起動</button><button class="btn" id="bIdfAx">停止</button></div><div class="row"><span class="lb2">IDF-B</span><span class="stat" id="sIdfB">運転</span><button class="btn" id="bIdfB">起動</button><button class="btn" id="bIdfBx">停止</button></div></div>
         <div class="pps-cells"><div class="row"><span class="lb2">O2トリム</span><button class="btn na" id="bO2A" disabled>AUTO</button><button class="btn na" id="bO2M" disabled>MAN</button><span class="dwin num opw" id="o2Val">3.5<small>%</small></span></div></div>
       </div>
     </div>
     <div class="panel">
       <div class="ptitle"><span class="nm">給水</span><span class="tagplate">35-01</span></div>
       <div class="ops">
-        <div class="pps-cells"><div class="row"><span class="lb2">BFP-A</span><span class="stat" id="sBfpA">運転</span><button class="btn na" id="bBfpA" disabled>起動</button><button class="btn na" id="bBfpAx" disabled>停止</button></div><div class="row"><span class="lb2">BFP-B</span><span class="stat" id="sBfpB">運転</span><button class="btn na" id="bBfpB" disabled>起動</button><button class="btn na" id="bBfpBx" disabled>停止</button></div><div class="row"><span class="lb2">給水制御</span><button class="btn" id="bFw3">3要素</button><button class="btn" id="bFw1">1要素</button></div></div>
+        <div class="pps-cells"><div class="row"><span class="lb2">BFP-A</span><span class="stat" id="sBfpA">運転</span><button class="btn" id="bBfpA">起動</button><button class="btn" id="bBfpAx">停止</button></div><div class="row"><span class="lb2">BFP-B</span><span class="stat" id="sBfpB">運転</span><button class="btn" id="bBfpB">起動</button><button class="btn" id="bBfpBx">停止</button></div><div class="row"><span class="lb2">給水制御</span><button class="btn" id="bFw3">3要素</button><button class="btn" id="bFw1">1要素</button></div></div>
         <div class="pps-cells"><div class="row"><span class="lb2">高圧給水加熱器</span><button class="btn na" id="bHpH" disabled>入</button><button class="btn na" id="bHpHx" disabled>切</button></div><div class="row"><span class="lb2">低圧給水加熱器</span><button class="btn na" id="bLpH" disabled>入</button><button class="btn na" id="bLpHx" disabled>切</button></div></div>
       </div>
     </div>
@@ -478,19 +478,19 @@ function render(){
  const isGovAuto=st.govAuto!==undefined?st.govAuto:sim.govAuto;
  /* buttons state */
  const dis=(id,v)=>{$(id).disabled=v;};
- dis('bPurge',!(st.fanRunning&&!st.purging&&!st.purgeDone&&!st.burning));
+ dis('bPurge',!(st.airPath&&!st.purging&&!st.purgeDone&&!st.burning));
  $('bPurge').classList.toggle('on',!!st.purging);$('bPurge').classList.toggle('blink',!!st.purging);
  dis('bIgn',!(st.purgeDone&&!st.burning&&st.drumPressureMPa<=1.0));$('bIgn').classList.toggle('on',!!st.burning);   /* 燃えている間 点灯 */
  /* 回る機器: 起動は運転中、停止は止まっている間に光る。遷移中の点滅と電流計は見えない運転の窓(.stat)から js/pump-am.js が写す */
- const mach=(k,run,up,dn)=>{const l=PPSpin.lamp(k,run,st.t,up,dn),S=$('s'+k),a=$('b'+k),b=$('b'+k+'x');
-   S.classList.toggle('on',l.lit);S.classList.toggle('blink',l.blink);a.classList.toggle('on',!!run);b.classList.toggle('on',!run);};
- mach('FdfA',st.fanRunning,8,25);
- /* B 系: 2 台で回し、故障で止まった台は惰性で止まる(engine の fansRunning・feedPumpsRunning・電動給水ポンプ) */
- mach('FdfB',st.fanRunning&&st.fansRunning>=2,8,25);mach('IdfB',st.fanRunning&&st.fansRunning>=2,8,25);
- /* 動かせない機器も、実際の状態で光らせる(誘引通風機は押込送風機と組で回る。給水ポンプは A が給水を送っている間 運転、B は予備) */
- mach('IdfA',st.fanRunning,8,25);
- mach('BfpA',st.feedFlowKgS>1&&st.feedPumpsRunning>=1,6,20);
- mach('BfpB',st.feedFlowKgS>1&&st.feedPumpsRunning>=2,6,20); /* 故障で 1 台止まると B が止まる */
+ const mach=(k,run,up,dn,ctl)=>{const l=PPSpin.lamp(k,run,st.t,up,dn),S=$('s'+k),a=$('b'+k),b=$('b'+k+'x');
+   S.classList.toggle('on',l.lit);S.classList.toggle('blink',l.blink);a.classList.toggle('on',!!run);b.classList.toggle('on',!run);
+   if(ctl){a.disabled=!!run;b.disabled=!run;}};   /* 操作できる機器は、使えない側のボタンをグレーアウトで残す */
+ /* 送風機・給水ポンプとも A/B 個別 (1台ずつ起動・停止) */
+ const FF=st.fans||{fdfA:st.fanRunning,fdfB:st.fanRunning,idfA:st.fanRunning,idfB:st.fanRunning};
+ mach('FdfA',FF.fdfA,8,25,true);mach('FdfB',FF.fdfB,8,25,true);
+ mach('IdfA',FF.idfA,8,25,true);mach('IdfB',FF.idfB,8,25,true);
+ mach('BfpA',st.bfpRun?!!st.bfpRun[0]:true,6,20,true);
+ mach('BfpB',st.bfpRun?!!st.bfpRun[1]:true,6,20,true); /* 給水ポンプも A/B 個別に起動・停止 (故障で止まるのは B から) */
  /* 主蒸気止め弁はタービンが回っている間 開(トリップで閉)。給水加熱器は並列中(抽気がある間)入 */
  $('bMsv').classList.toggle('on',!st.turbineTripped&&st.speedRpm>1);
  {const h=st.synchronized&&!st.turbineTripped;$('bHpH').classList.toggle('on',h);$('bLpH').classList.toggle('on',h);$('bHpHx').classList.toggle('on',!h);$('bLpHx').classList.toggle('on',!h);}
@@ -539,8 +539,18 @@ on('tabMain',()=>switchTab(false));
 on('tabDiag',()=>switchTab(true));
 on('bPurge',()=>{sim.commandPurge();st=sim.getState();render();});
 on('bIgn',()=>{sim.commandIgnite();st=sim.getState();render();});
-on('bFdfA',()=>{if(!st.fanRunning)sim.startFan();st=sim.getState();render();});
-on('bFdfAx',()=>{if(st.fanRunning)sim.stopFan();st=sim.getState();render();});
+on('bFdfA',()=>{sim.startFan('fdfA');st=sim.getState();render();});
+on('bFdfAx',()=>{sim.stopFan('fdfA');st=sim.getState();render();});
+on('bFdfB',()=>{sim.startFan('fdfB');st=sim.getState();render();});
+on('bFdfBx',()=>{sim.stopFan('fdfB');st=sim.getState();render();});
+on('bIdfA',()=>{sim.startFan('idfA');st=sim.getState();render();});
+on('bIdfAx',()=>{sim.stopFan('idfA');st=sim.getState();render();});
+on('bIdfB',()=>{sim.startFan('idfB');st=sim.getState();render();});
+on('bIdfBx',()=>{sim.stopFan('idfB');st=sim.getState();render();});
+on('bBfpA',()=>{sim.startBfp(0);st=sim.getState();render();});
+on('bBfpAx',()=>{sim.stopBfp(0);st=sim.getState();render();});
+on('bBfpB',()=>{sim.startBfp(1);st=sim.getState();render();});
+on('bBfpBx',()=>{sim.stopBfp(1);st=sim.getState();render();});
 on('bFw3',()=>{sim.setFeedMode('3element');sim.setFeedAuto(true);st=sim.getState();render();});
 on('bFw1',()=>{sim.setFeedMode('1element');sim.setFeedAuto(true);st=sim.getState();render();});
 /* 給水調節弁の調節計(js/mastation.js)。自動は 3要素/1要素 のどちらか今の方で。給水ポンプのトリップ中は号機の計算が弁を閉じる */
@@ -734,32 +744,11 @@ new MutationObserver(ms=>{
 .seg7src{opacity:0!important}
 </style>
 <script>
-/* =====================================================================
- * 7セグメント表示モジュール（SVG セグメント描画方式）
- *
- * 方式: フォント方式（旧 DSEG）は廃止。各数値を、六角形セグメントの
- * SVG ポリゴンで実描画する。単体見本（unified/index.html ほか9ファイル）
- * で検証済みのレンダラを、webapp のモジュール構成に合わせて移植したもの。
- *
- * 仕様（ユーザーの作り直し指示の要点）:
- *   - 小数点は独立セルの丸ドット（前の桁に付着させない）
- *   - コロンは独立セルの上下2ドット、カンマはドット＋尾
- *   - マイナスは中央セグメントのみ
- *   - 消灯セグメントは薄いゴースト（fill-opacity 0.09）で描く
- *   - 桁セルは固定幅で、値が変わっても桁位置は動かない
- *   - タグ等の識別子（PIC-201、AZ-5 等）は変換せずテキストのまま残す
- *
- * 動作: .num/.dig 要素を走査して数値ランを SVG に置換する。
- * 値の更新は MutationObserver で検出して再描画する（rAF スロットル）。
- * 系統図の SVG <text> はオーバーレイ層で描画し、元テキストは隠す
- * （.seg7src）。言語切替からは data-nolang で除外される。
- * window.PPSeg.apply() は互換用 API（全走査を実行する）。
- * ===================================================================== */
 /* ==== SEG7: true 7-segment rendering with SVG segment polygons (replaces font-based digits) ==== */
 (function(){
 "use strict";
 var NS="http://www.w3.org/2000/svg";
-var SEL=".hwin,.dwin,.kpi .kv,.dig,.dval,.num";
+var SEL=".hwin,.dwin,.kpi .kv,.dig,.dval";
 var SVG_ID_ONLY=false;
 /* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 1.9, full-height vertical bars */
 function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+yc+" 7.7,"+(yc+0.95)+" 2.3,"+(yc+0.95);}
@@ -943,11 +932,11 @@ function buildInlineSVG(cells,extra){
 }
 function convertTextNode(node){
   var str=node.nodeValue;
-  if(!str||(!/\d/.test(str)&&!/--/.test(str)))return;
+  if(!str||!/\d/.test(str))return;
   var runs=runsOf(str);
   if(!runs.some(function(r){return r.seg&&r.convert;}))return;
   var frag=document.createDocumentFragment();
-  var host=node.parentElement, ri=0;   /* 値を書き換える要素ごとに桁数を覚える */
+  var host=node.parentElement&&node.parentElement.closest(SEL), ri=0;
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
     if(r.seg&&r.convert){
@@ -1027,8 +1016,8 @@ function convertSVG(el){
   var startX=X-(anchor==="middle"?total/2:anchor==="end"?total:0);
   var layer=document.createElementNS(NS,"g");
   layer.setAttribute("class","seg7layer");
-  layer.setAttribute("data-nolang","");
   layer.setAttribute("aria-hidden","true");
+  layer.setAttribute("data-nolang","");
   layer.setAttribute("pointer-events","none");
   var cx=startX;
   items.forEach(function(it){
@@ -1109,9 +1098,7 @@ var obs=new MutationObserver(onMut);
 obs.observe(document.body,{subtree:true,childList:true,characterData:true});
 scan();
 setTimeout(scan,600); setTimeout(scan,1800);
-window.PPSeg={mode:"svg-segments",apply:function(root){scan();}};
 })();
-
 </script>
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>

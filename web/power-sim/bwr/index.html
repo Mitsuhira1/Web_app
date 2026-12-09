@@ -34,11 +34,11 @@
   .tag.g{background:#3f6247;color:#e6f0e2}
   .tag.dark{background:#26282a;color:#f0ede2}
   .tag.red{background:#7e2010;color:#ffe9e2}
-  .win{background:#0b0e0b;color:#dce8c8;border:1px solid #33363a;padding:2px 8px;
+  .win{background:#17181a;color:#d8e6c8;border:1px solid #33363a;padding:2px 8px;
     font-size:14px;text-align:right;box-shadow:inset 0 1px 4px rgba(0,0,0,.7);white-space:nowrap}
   .win.cream{background:#e9e4cd;color:#26241c;box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
   .win small{font-size:9.5px;margin-left:2px}
-  .win.off{color:#dce8c8;text-shadow:none}
+  .win.off{color:#5a6057;text-shadow:none}
   .win.off small{opacity:.5}
   /* buttons */
   .pbtn{font-family:inherit;border-radius:2px;border:1px solid #2c2f31;cursor:pointer;font-weight:700;color:#f0ede2;
@@ -711,25 +711,18 @@ function refresh() {
   $("buzzerBtn").classList.toggle("sel", buzzerSilenced);
   $("buzzerBtn").setAttribute("aria-pressed", buzzerSilenced ? "true" : "false");
 
-  /* recirculation (synchronized 2-loop lumped model in engine) */
-  const rcStopped = st.pumpTripped || st.recircPumpCmd < 0.01;
-  /* 運転のランプ: 点灯=運転 / 点滅=回り上がり・惰性で回り下がりの途中 / 消灯=停止 */
-  if (!rcStopped && !rcWasOn) rcStarting = true;
-  if (rcStopped || st.recircPumpSpeed >= 0.95 * st.recircPumpCmd) rcStarting = false;
-  rcWasOn = !rcStopped;
-  const rcBlink = rcStopped ? st.recircPumpSpeed > 0.01 : rcStarting;
-  const rcRunning = !rcStopped || st.recircPumpSpeed > 0.01;
-  const rcSpdHtml = fmt(st.recircPumpSpeed * 100, 0) + " <small>%</small>";
+  /* recirculation: A/B は個別のポンプ (速度指令は共通の主流量制御)
+     運転のランプ: 点灯=運転 / 点滅=回り上がり・惰性で回り下がりの途中 / 消灯=停止 */
   for (let i = 0; i < 2; i++) {
-    /* 故障でトリップしたループは、そのポンプだけ惰性で回り下がる(点滅)→ 消灯 */
-    const lt = st.recircLoopTripped && st.recircLoopTripped[i], ls = st.recircLoopSpeed ? st.recircLoopSpeed[i] : st.recircPumpSpeed;
-    if (lt) { setLamp("rcLamp" + i, ls > 0.01, "on blink dn"); setHTML("rcSpd" + i, fmt(ls * 100, 0) + " <small>%</small>"); }
-    else {
-    setLamp("rcLamp" + i, rcRunning, rcBlink ? (rcStopped ? "on blink dn" : "on blink") : "on");
-    setHTML("rcSpd" + i, rcSpdHtml);
-    }
-    $("rcStart" + i).disabled = !rcStopped;
-    $("rcStop" + i).disabled = rcStopped;
+    const on = st.recircPumpOn ? !!st.recircPumpOn[i] : !st.pumpTripped;
+    const lt = !!(st.recircLoopTripped && st.recircLoopTripped[i]);
+    const ls = st.recircLoopSpeed ? st.recircLoopSpeed[i] : st.recircPumpSpeed;
+    const running = on && !lt && !st.pumpTripped;
+    const moving = running ? (ls < st.recircPumpCmd - 0.02) : (ls > 0.01);
+    setLamp("rcLamp" + i, running || ls > 0.01, moving ? (running ? "on blink" : "on blink dn") : "on");
+    setHTML("rcSpd" + i, fmt(ls * 100, 0) + " <small>%</small>");
+    $("rcStart" + i).disabled = on;
+    $("rcStop" + i).disabled = !on;
   }
 
   /* control rods */
@@ -786,11 +779,11 @@ function refresh() {
 
 /* ---------- events (wired strictly to engine-bwr.js public methods) ---------- */
 for (let i = 0; i < 2; i++) {
-  $("rcStart" + i).onclick = () => { sim.setRecircSpeed(savedRecircCmd); refresh(); };
+  $("rcStart" + i).onclick = () => { const st = sim.getState(); if (st.recircPumpCmd < 0.05) sim.setRecircSpeed(savedRecircCmd); sim.startRecircPump(i); refresh(); };
   $("rcStop" + i).onclick = () => {
     const st = sim.getState();
-    savedRecircCmd = st.recircPumpCmd > 0.05 ? st.recircPumpCmd : 1.0;
-    sim.tripRecircPumps();
+    if (st.recircPumpCmd > 0.05) savedRecircCmd = st.recircPumpCmd;
+    sim.stopRecircPump(i);
     refresh();
   };
 }
@@ -822,7 +815,7 @@ $("brIn").onclick = () => { if (!$("brIn").disabled) { sim.closeBreaker(); refre
 $("brOut").onclick = () => { if (!$("brOut").disabled) { sim.openBreaker(); refresh(); } };
 /* 設定器(js/mastation.js。前の －/＋。2026-12-08 ユーザーの指示で調節計と同じ形に)。赤い針 = 今の値、黒い三角 = 設定値。刻みは前の －/＋ と同じ */
 PPSMA.add({ id: "rcp", kind: "sp", name: "再循環速度", tag: "66-11", grp: "R", lo: 0, hi: 120, labels: [0, 60, 120], unit: "%", dec: 0, cells: 3,
-  sp: s => s.getState().recircPumpCmd * 100, pv: s => s.getState().recircPumpSpeed * 100, blocked: s => !!s.getState().pumpTripped,
+  sp: s => s.getState().recircPumpCmd * 100, pv: s => s.getState().recircPumpSpeed * 100, blocked: s => { const p = s.getState().recircPumpOn; return p ? !(p[0] || p[1]) : !!s.getState().pumpTripped; },
   dn: s => s.setRecircSpeed(Math.max(0, Math.round((s.getState().recircPumpCmd - 0.05) * 100) / 100)),
   up: s => s.setRecircSpeed(Math.min(1.15, Math.round((s.getState().recircPumpCmd + 0.05) * 100) / 100)), after: () => refresh() });
 PPSMA.add({ id: "pset", kind: "sp", name: "圧力設定", tag: "68-11", grp: "T", lo: 5, hi: 8, labels: [5, 6.5, 8], unit: "MPa", dec: 2, cells: 3,
@@ -1043,27 +1036,6 @@ new MutationObserver(ms=>{
 .seg7src{opacity:0!important}
 </style>
 <script>
-/* =====================================================================
- * 7セグメント表示モジュール（SVG セグメント描画方式）
- *
- * 方式: フォント方式（旧 DSEG）は廃止。各数値を、六角形セグメントの
- * SVG ポリゴンで実描画する。単体見本（unified/index.html ほか9ファイル）
- * で検証済みのレンダラを、webapp のモジュール構成に合わせて移植したもの。
- *
- * 仕様（ユーザーの作り直し指示の要点）:
- *   - 小数点は独立セルの丸ドット（前の桁に付着させない）
- *   - コロンは独立セルの上下2ドット、カンマはドット＋尾
- *   - マイナスは中央セグメントのみ
- *   - 消灯セグメントは薄いゴースト（fill-opacity 0.09）で描く
- *   - 桁セルは固定幅で、値が変わっても桁位置は動かない
- *   - タグ等の識別子（PIC-201、AZ-5 等）は変換せずテキストのまま残す
- *
- * 動作: .num/.dig 要素を走査して数値ランを SVG に置換する。
- * 値の更新は MutationObserver で検出して再描画する（rAF スロットル）。
- * 系統図の SVG <text> はオーバーレイ層で描画し、元テキストは隠す
- * （.seg7src）。言語切替からは data-nolang で除外される。
- * window.PPSeg.apply() は互換用 API（全走査を実行する）。
- * ===================================================================== */
 /* ==== SEG7: true 7-segment rendering with SVG segment polygons (replaces font-based digits) ==== */
 (function(){
 "use strict";
@@ -1252,11 +1224,11 @@ function buildInlineSVG(cells,extra){
 }
 function convertTextNode(node){
   var str=node.nodeValue;
-  if(!str||(!/\d/.test(str)&&!/--/.test(str)))return;
+  if(!str||!/\d/.test(str))return;
   var runs=runsOf(str);
   if(!runs.some(function(r){return r.seg&&r.convert;}))return;
   var frag=document.createDocumentFragment();
-  var host=node.parentElement, ri=0;   /* 値を書き換える要素ごとに桁数を覚える */
+  var host=node.parentElement&&node.parentElement.closest(SEL), ri=0;
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
     if(r.seg&&r.convert){
@@ -1336,8 +1308,8 @@ function convertSVG(el){
   var startX=X-(anchor==="middle"?total/2:anchor==="end"?total:0);
   var layer=document.createElementNS(NS,"g");
   layer.setAttribute("class","seg7layer");
-  layer.setAttribute("data-nolang","");
   layer.setAttribute("aria-hidden","true");
+  layer.setAttribute("data-nolang","");
   layer.setAttribute("pointer-events","none");
   var cx=startX;
   items.forEach(function(it){
@@ -1418,9 +1390,7 @@ var obs=new MutationObserver(onMut);
 obs.observe(document.body,{subtree:true,childList:true,characterData:true});
 scan();
 setTimeout(scan,600); setTimeout(scan,1800);
-window.PPSeg={mode:"svg-segments",apply:function(root){scan();}};
 })();
-
 </script>
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>

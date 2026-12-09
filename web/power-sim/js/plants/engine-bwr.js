@@ -215,6 +215,7 @@
     this.rpsHalf = [false, false];   // 手動スクラムの A 系・B 系(原子炉保護系の 2 つのトリップ系)
 
     this.pumpSpeed = ic.recircSpeed; this.pumpCmd = ic.recircSpeed; this.pumpTripped = false;
+    this.pumpOn = [ic.recircSpeed > 0.01, ic.recircSpeed > 0.01]; this.pumpSpd = [ic.recircSpeed, ic.recircSpeed];   // 再循環ポンプは A/B 個別 (速度指令は共通)
     this.flowFrac = this._flowTarget();
     this.voidRated = this._voidTargetAt(1, 1, d.ratedPressureMPa); // 定格平衡ボイド (反応度の基準)
     this.coolantTempC = isCold ? 35 : this.sat.tsatC;
@@ -267,7 +268,7 @@
   // 流量つり合い: ポンプ揚程 (回転数^2) + 自然循環揚程 (出力に比例する浮力) vs 系統抵抗 (流量^2)
   Simulator.prototype._flowTarget = function () {
     var buoy = 0.09 * clamp(this.thermalFrac, 0, 1.3);
-    var sp = this.pumpSpeed * (this.loopK == null ? 1 : this.loopK); // 1 ループ停止で揚程は約 1/4 (速度×1/2 相当)
+    var sp = this.spMean != null ? this.spMean : this.pumpSpeed * (this.loopK == null ? 1 : this.loopK); // 1 ループ停止で揚程は約 1/4 (速度×1/2 相当)
     var pump = 0.91 * sp * sp;
     return clamp(Math.sqrt(Math.max(pump + buoy, 0.0004)), 0.02, 1.25);
   };
@@ -362,7 +363,20 @@
   Simulator.prototype.resetAZ = Simulator.prototype.resetScram;
   Simulator.prototype.setRecircSpeed = function (v) { this.pumpCmd = clamp(v, 0, 1.15); this.pumpTripped = false; };
   Simulator.prototype.setRecircFlowDemand = function (frac) { this.setRecircSpeed(clamp(frac, 0, 1.15)); };
-  Simulator.prototype.tripRecircPumps = function () { this.pumpTripped = true; this._event('RECIRC_TRIP', '再循環ポンプ トリップ (コーストダウン)'); };
+  Simulator.prototype.startRecircPump = function (i) { // A/B 個別の起動 (速度指令は共通の主流量制御)
+    if (!this.pumpOn) this.pumpOn = [false, false];
+    if (this.loopTrip && this.loopTrip[i]) { this._event('IL_FAIL', '再循環ポンプ ' + 'AB'[i] + ' 起動不可: 故障で停止中'); return false; }
+    if (this.pumpOn[i]) return false;
+    this.pumpOn[i] = true; this.pumpTripped = false;
+    this._event('RECIRC_START', '再循環ポンプ ' + 'AB'[i] + ' 起動'); return true;
+  };
+  Simulator.prototype.stopRecircPump = function (i) { // A/B 個別の停止 (コーストダウンする)
+    if (!this.pumpOn) this.pumpOn = [false, false];
+    if (!this.pumpOn[i]) return false;
+    this.pumpOn[i] = false;
+    this._event('RECIRC_STOP', '再循環ポンプ ' + 'AB'[i] + ' 停止'); return true;
+  };
+  Simulator.prototype.tripRecircPumps = function () { this.pumpTripped = true; this.pumpOn = [false, false]; this._event('RECIRC_TRIP', '再循環ポンプ トリップ (コーストダウン)'); };
   Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); this.turbineAuto = false; };
   Simulator.prototype.setTurbineAuto = function (on) { this.turbineAuto = !!on; };
   Simulator.prototype.setPressureSetpoint = function (mpa) { this.pressureSetMPa = clamp(mpa, 5.5, 7.6); };
@@ -439,23 +453,21 @@
     var dx = clamp(goal - this.rodX, -speed * dt, speed * dt);
     this.rodX = rodGrpMove(this, dx, one);
 
-    // 再循環ポンプ: 起動/速度変更は一次遅れ (tau 6s)、トリップ時はコーストダウン (tau 15s)
-    if (this.pumpTripped) {
-      this.pumpSpeed += (0 - this.pumpSpeed) * (1 - Math.exp(-dt / 15));
-    } else {
-      this.pumpSpeed += (this.pumpCmd - this.pumpSpeed) * (1 - Math.exp(-dt / 6));
-    }
-    // 故障: 再循環ポンプ (2 ループ) の停止・劣化。止まったループのポンプは同じ時定数でコーストダウンする
+    // 再循環ポンプ: A/B 個別の回転数。起動/速度変更は一次遅れ (tau 6s)、停止・トリップ時はコーストダウン (tau 15s)
+    if (!this.pumpSpd) { this.pumpSpd = [this.pumpSpeed, this.pumpSpeed]; this.pumpOn = [!this.pumpTripped, !this.pumpTripped]; }
     if (!this.loopF) { this.loopF = [1, 1]; this.loopTrip = [false, false]; }
-    var degr = 1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2;
+    var degr = 1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2;   // 故障: 劣化は両台に効く
     for (var lp = 0; lp < 2; lp++) {
-      var lt = this.loopTrip[lp] ? 0 : degr;
-      this.loopF[lp] += (lt - this.loopF[lp]) * (1 - Math.exp(-dt / (lt < this.loopF[lp] ? 15 : 6)));
+      var tgt = (this.pumpOn[lp] && !this.pumpTripped && !this.loopTrip[lp]) ? this.pumpCmd * degr : 0;
+      this.pumpSpd[lp] += (tgt - this.pumpSpd[lp]) * (1 - Math.exp(-dt / (tgt < this.pumpSpd[lp] ? 15 : 6)));
+      this.loopF[lp] = this.pumpCmd > 0.01 ? clamp(this.pumpSpd[lp] / this.pumpCmd, 0, 1.2) : (this.pumpSpd[lp] > 0.01 ? 1 : 0);
     }
+    this.pumpSpeed = (this.pumpSpd[0] + this.pumpSpd[1]) / 2;
     this._pvStep(dt);
     // 再循環ループの吸込弁・吐出弁 (電動、全開 ⇔ 全閉 60 秒)。閉じるとそのループの流れが絞られる
     this.loopV = [this.pvF('rcS1') * this.pvF('rcD1'), this.pvF('rcS2') * this.pvF('rcD2')];
     this.loopK = (this.loopF[0] * this.loopV[0] + this.loopF[1] * this.loopV[1]) / 2;
+    this.spMean = (this.pumpSpd[0] * this.loopV[0] + this.pumpSpd[1] * this.loopV[1]) / 2;   // ループ別の実効回転 (弁開度込み) の平均
     // 故障: 給水加熱器の喪失。value = 給水温度の低下 [K]。加熱器の熱容量で数分かけて下がる
     var fhl = this._fsum('feed.heaterLoss');
     var ftTarget = d.feedTempC - fhl;
@@ -700,9 +712,10 @@
       rodGroupA: this.rodGrp ? this.rodGrp[0] : this.rodX, rodGroupB: this.rodGrp ? this.rodGrp[1] : this.rodX, rodSel: this.rodSel || 0,
       scramActive: this.scramActive, azActive: this.scramActive,
       recircPumpSpeed: this.pumpSpeed, recircPumpCmd: this.pumpCmd, pumpTripped: this.pumpTripped,
-      recircLoopsRunning: this.loopTrip ? (this.loopTrip[0] ? 0 : 1) + (this.loopTrip[1] ? 0 : 1) : 2,
+      recircPumpOn: this.pumpOn ? this.pumpOn.slice() : [true, true],
+      recircLoopsRunning: ((this.pumpOn ? this.pumpOn[0] : true) && !(this.loopTrip && this.loopTrip[0]) && !this.pumpTripped ? 1 : 0) + ((this.pumpOn ? this.pumpOn[1] : true) && !(this.loopTrip && this.loopTrip[1]) && !this.pumpTripped ? 1 : 0),
       recircLoopTripped: this.loopTrip ? this.loopTrip.slice() : [false, false],
-      recircLoopSpeed: this.loopF ? [this.pumpSpeed * this.loopF[0], this.pumpSpeed * this.loopF[1]] : [this.pumpSpeed, this.pumpSpeed],
+      recircLoopSpeed: this.pumpSpd ? this.pumpSpd.slice() : [this.pumpSpeed, this.pumpSpeed],
       pv: JSON.parse(JSON.stringify(this.pv || {})), rcicRun: !!this.rcicRun, rcicKgS: this.rcicKgS || 0, srvManKgS: this.srvManKgS || 0, reliefKgS: this.reliefKgS || 0, loopV: (this.loopV || [1, 1]).slice(),
       feedTempC: this._feedTemp(), msivOpenFrac: this.msivOpen == null ? 1 : this.msivOpen,
       msivLinesOpen: 4 - Math.min(Math.round(this._fsum('msiv.spuriousClose')), 4),
