@@ -53,7 +53,7 @@
     var hits = labels.map(function (t, i) {
       var hb = el("button", "pps-hit pl"); hb.type = "button";
       hb.appendChild(el("span", "", t));
-      hb.addEventListener("click", function () { go(i); });
+      hb.addEventListener("click", function () { goNext(); });   // 名前を押しても、つまみを押しても、同じく次へ巡回する
       host.appendChild(hb); return hb;
     });
     var CY = 42, RING = 24;
@@ -86,30 +86,42 @@
     if (window.ResizeObserver) new ResizeObserver(relayout).observe(host);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
     new MutationObserver(function () { layout(); }).observe(host, { subtree: true, characterData: true, childList: true });
-    // つまみ: 左半分を押すと左へ 1 段、右半分で右へ 1 段
+    // つまみ: 押すと次の位置へ巡回する(端まで行ったら反対の端へ回る)。名前を押しても同じ
     var swTitle = opt.label || (btns[0] && btns[0].parentElement && btns[0].parentElement.previousElementSibling && btns[0].parentElement.previousElementSibling.textContent ? btns[0].parentElement.previousElementSibling.textContent.trim() : labels.join("/"));
     var kl = el("button", "pps-hit kl"), kr = el("button", "pps-hit kr"); kl.type = kr.type = "button";
-    kl.setAttribute("aria-label", swTitle + " ◀"); kr.setAttribute("aria-label", swTitle + " ▶");
-    kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } go(Math.max(0, pos - 1)); });
-    kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } go(Math.min(n - 1, pos + 1)); });
-    // つまみをつかんで左右にドラッグしても回る(1 段 = 約 16px。2026-12-08)
+    kl.setAttribute("aria-label", swTitle + " 次へ"); kr.setAttribute("aria-label", swTitle + " 次へ");
+    kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } goNext(); });
+    kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } goNext(); });
+    // つまみをつかんで左右にドラッグしても回る。指に付いて回り(1 目 = 約 10px、従来 16px より倍率を上げた)、
+    // 目盛の近くでは detent へ引き込まれ、離した所の一番近い位置にピタッと止まる(真ん中の位置で止めやすいように)
     var drag = null;
     [kl, kr].forEach(function (k) {
-      k.addEventListener("pointerdown", function (e) { if (e.button !== 0) return; drag = { x: e.clientX, p0: pos, moved: false }; try { k.setPointerCapture(e.pointerId); } catch (x) {} });
+      k.addEventListener("pointerdown", function (e) { if (e.button !== 0) return; drag = { x: e.clientX, p0: pos < 0 ? 0 : pos, moved: false, ni: pos < 0 ? 0 : pos }; try { k.setPointerCapture(e.pointerId); } catch (x) {} });
       k.addEventListener("pointermove", function (e) {
         if (!drag) return;
-        var dx = e.clientX - drag.x; if (!drag.moved && Math.abs(dx) < 6) return;
-        drag.moved = true;
-        var i = Math.max(0, Math.min(n - 1, drag.p0 + Math.round(dx / 16)));
-        if (i !== pos) go(i);
+        var dx = e.clientX - drag.x; if (!drag.moved && Math.abs(dx) < 4) return;
+        if (!drag.moved) { drag.moved = true; knob.style.transition = "none"; }
+        var stepA = span / (n - 1), gain = stepA / 10;
+        var a = Math.max(ang(0), Math.min(ang(n - 1), ang(drag.p0) + dx * gain));
+        var ni = Math.max(0, Math.min(n - 1, Math.round((a + span / 2) / stepA)));
+        drag.ni = ni;
+        var da = Math.abs(a - ang(ni)) <= stepA * 0.35 ? ang(ni) : a;   // detent への引き込み(目盛間隔の ±35%)
+        knob.setAttribute("transform", "rotate(" + da + ")");
+        knob.style.transform = "rotate(" + da + "deg)";
       });
-      ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { k.addEventListener(ev, function () { if (drag && drag.moved) k.__skip = true; drag = null; }); });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { k.addEventListener(ev, function () {
+        if (!drag) return;
+        var wasMoved = drag.moved, ni = drag.ni; drag = null;
+        knob.style.transition = "";
+        if (wasMoved) { k.__skip = true; if (ni !== pos) go(ni); else show(pos); }
+      }); });
     });
     host.appendChild(kl); host.appendChild(kr);
     var pos = -1;
     function show(i) { if (i === pos || i < 0) return; pos = i; knob.setAttribute("transform", "rotate(" + ang(i) + ")"); knob.style.transform = "rotate(" + ang(i) + "deg)"; }   // 回る動きは CSS(.sk-h の transition)
     function sync() { for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
     function go(i) { if (i === pos || btns[i].disabled) return; show(i); btns[i].click(); }   // 使えない位置(鎖錠)へは回らない
+    function goNext() { for (var s = 1; s < n; s++) { var i = (pos + s) % n; if (!btns[i].disabled) { go(i); return; } } }   // クリックは巡回(端から反対の端へ)。使えない位置は飛ばす
     btns[0].parentNode.insertBefore(host, btns[0]);
     btns.forEach(hide);
     sync(); watch(btns, sync); relayout();
