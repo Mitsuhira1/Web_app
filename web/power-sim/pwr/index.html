@@ -25,7 +25,7 @@ body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meir
 .plate{background:#2f3235;color:#e8e6da;font-weight:700;font-size:15px;padding:5px 12px;letter-spacing:1px;white-space:nowrap}
 .plate.light{background:#d8d2bd;color:#222;font-size:12px;padding:4px 8px}
 .tagno{background:#e8c832;color:#222;font-size:11px;font-weight:700;padding:3px 7px;white-space:nowrap}
-.hwin{background:#101214;color:#dfe8d8;padding:3px 10px;font-size:16px;min-width:86px;text-align:right;white-space:nowrap}
+.hwin{background:#0b0e0b;color:#dce8c8;padding:3px 10px;font-size:16px;min-width:86px;text-align:right;white-space:nowrap}
 .hwin small{font-size:10px;color:#9aa48f;margin-left:3px}
 .hlab{font-size:10px;color:#e8e6da;white-space:nowrap}
 #stateLamp{margin-left:auto}
@@ -67,9 +67,9 @@ button.drk{background:#5a3f3c;color:#e8ddd8}
 button.wide{width:100%}
 .lamp{display:inline-block;width:9px;height:9px;background:#3a3d40;border:1px solid #222;margin-right:3px;vertical-align:-1px}
 .lamp{--lamp-off:#3a3d40}.lamp.g{background:#69a84f}.lamp.r{background:#e02818}.lamp.w{background:#e8e6da}.lamp.y{background:#e8b81c}
-.dwin{background:#101214;color:#dfe8d8;text-align:right;padding:1px 6px;font-size:14px}
+.dwin{background:#0b0e0b;color:#dce8c8;text-align:right;padding:1px 6px;font-size:14px}
 .dwin small{font-size:9px;color:#9aa48f;margin-left:2px}
-.dwin.offval{color:#596058;justify-content:center}
+.dwin.offval{color:#dce8c8;justify-content:flex-end}
 .row{display:flex;align-items:center;gap:4px}
 .lbl{font-size:11px;line-height:12px;color:#e8e6da;font-weight:700;white-space:nowrap}   /* 行の高さを決める(字体で名札の高さが変わり、窓が 1px ずれるのを防ぐ) */
 /* core map */
@@ -857,6 +857,27 @@ new MutationObserver(ms=>{
 .seg7src{opacity:0!important}
 </style>
 <script>
+/* =====================================================================
+ * 7セグメント表示モジュール（SVG セグメント描画方式）
+ *
+ * 方式: フォント方式（旧 DSEG）は廃止。各数値を、六角形セグメントの
+ * SVG ポリゴンで実描画する。単体見本（unified/index.html ほか9ファイル）
+ * で検証済みのレンダラを、webapp のモジュール構成に合わせて移植したもの。
+ *
+ * 仕様（ユーザーの作り直し指示の要点）:
+ *   - 小数点は独立セルの丸ドット（前の桁に付着させない）
+ *   - コロンは独立セルの上下2ドット、カンマはドット＋尾
+ *   - マイナスは中央セグメントのみ
+ *   - 消灯セグメントは薄いゴースト（fill-opacity 0.09）で描く
+ *   - 桁セルは固定幅で、値が変わっても桁位置は動かない
+ *   - タグ等の識別子（PIC-201、AZ-5 等）は変換せずテキストのまま残す
+ *
+ * 動作: .num/.dig 要素を走査して数値ランを SVG に置換する。
+ * 値の更新は MutationObserver で検出して再描画する（rAF スロットル）。
+ * 系統図の SVG <text> はオーバーレイ層で描画し、元テキストは隠す
+ * （.seg7src）。言語切替からは data-nolang で除外される。
+ * window.PPSeg.apply() は互換用 API（全走査を実行する）。
+ * ===================================================================== */
 /* ==== SEG7: true 7-segment rendering with SVG segment polygons (replaces font-based digits) ==== */
 (function(){
 "use strict";
@@ -1045,11 +1066,11 @@ function buildInlineSVG(cells,extra){
 }
 function convertTextNode(node){
   var str=node.nodeValue;
-  if(!str||!/\d/.test(str))return;
+  if(!str||(!/\d/.test(str)&&!/--/.test(str)))return;
   var runs=runsOf(str);
   if(!runs.some(function(r){return r.seg&&r.convert;}))return;
   var frag=document.createDocumentFragment();
-  var host=node.parentElement&&node.parentElement.closest(SEL), ri=0;
+  var host=node.parentElement, ri=0;   /* 値を書き換える要素ごとに桁数を覚える */
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
     if(r.seg&&r.convert){
@@ -1129,8 +1150,8 @@ function convertSVG(el){
   var startX=X-(anchor==="middle"?total/2:anchor==="end"?total:0);
   var layer=document.createElementNS(NS,"g");
   layer.setAttribute("class","seg7layer");
-  layer.setAttribute("aria-hidden","true");
   layer.setAttribute("data-nolang","");
+  layer.setAttribute("aria-hidden","true");
   layer.setAttribute("pointer-events","none");
   var cx=startX;
   items.forEach(function(it){
@@ -1211,7 +1232,9 @@ var obs=new MutationObserver(onMut);
 obs.observe(document.body,{subtree:true,childList:true,characterData:true});
 scan();
 setTimeout(scan,600); setTimeout(scan,1800);
+window.PPSeg={mode:"svg-segments",apply:function(root){scan();}};
 })();
+
 </script>
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>
