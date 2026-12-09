@@ -92,28 +92,33 @@
     kl.setAttribute("aria-label", swTitle + " 次へ"); kr.setAttribute("aria-label", swTitle + " 次へ");
     kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } goNext(); });
     kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } goNext(); });
-    // つまみをつかんで左右にドラッグしても回る。指に付いて回り(1 目 = 約 10px、従来 16px より倍率を上げた)、
-    // 目盛の近くでは detent へ引き込まれ、離した所の一番近い位置にピタッと止まる(真ん中の位置で止めやすいように)
+    // つまみをつかんで左右にドラッグしても回る(1 目 = 44px)。実物の切替スイッチと同じく、ドラッグ中も
+    // つまみは目盛の位置にピタッと留まり続け、隣の目盛へ移るのは目盛間の 85% まで明確に引いた時だけ
+    // (戻る時も同じだけ引かないと戻らない)。離した時は、目に見えている目盛そのものに止まる。
+    // (旧方式は 1 目=10px・中点ちょうどで離した先が決まり、真ん中の位置では「離しても留まれる幅」が
+    //  実質 1px しかなく、真ん中で止めにくかった。倍率(44px)と移行しきい値(85%)は、真ん中の位置で
+    //  止めやすくするため、ユーザーが操作サンプルで確認して決定した値。2026-12-09)
     var drag = null;
     [kl, kr].forEach(function (k) {
-      k.addEventListener("pointerdown", function (e) { if (e.button !== 0) return; drag = { x: e.clientX, p0: pos < 0 ? 0 : pos, moved: false, ni: pos < 0 ? 0 : pos }; try { k.setPointerCapture(e.pointerId); } catch (x) {} });
+      k.addEventListener("pointerdown", function (e) { if (e.button !== 0) return; drag = { x: e.clientX, p0: pos < 0 ? 0 : pos, moved: false, shown: pos < 0 ? 0 : pos }; try { k.setPointerCapture(e.pointerId); } catch (x) {} });
       k.addEventListener("pointermove", function (e) {
         if (!drag) return;
-        var dx = e.clientX - drag.x; if (!drag.moved && Math.abs(dx) < 4) return;
-        if (!drag.moved) { drag.moved = true; knob.style.transition = "none"; }
-        var stepA = span / (n - 1), gain = stepA / 10;
+        var dx = e.clientX - drag.x;
+        if (!drag.moved && Math.abs(dx) < 3) return;   // 3px まではクリック(巡回)として扱う
+        drag.moved = true;
+        var stepA = span / (n - 1), gain = stepA / 44;
         var a = Math.max(ang(0), Math.min(ang(n - 1), ang(drag.p0) + dx * gain));
-        var ni = Math.max(0, Math.min(n - 1, Math.round((a + span / 2) / stepA)));
-        drag.ni = ni;
-        var da = Math.abs(a - ang(ni)) <= stepA * 0.35 ? ang(ni) : a;   // detent への引き込み(目盛間隔の ±35%)
+        var cand = Math.max(0, Math.min(n - 1, Math.round((a + span / 2) / stepA)));
+        if (cand > drag.shown && a > ang(drag.shown) + stepA * 0.85) drag.shown = cand;        // 目盛間の 85% を越えたら隣へ
+        else if (cand < drag.shown && a < ang(drag.shown) - stepA * 0.85) drag.shown = cand;   // 戻る時も同じだけ越えないと戻らない(境目で震えない)
+        var da = ang(drag.shown);   // ドラッグ中は常に目盛の角度そのものを出す(detent に吸着)
         knob.setAttribute("transform", "rotate(" + da + ")");
         knob.style.transform = "rotate(" + da + "deg)";
       });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { k.addEventListener(ev, function () {
         if (!drag) return;
-        var wasMoved = drag.moved, ni = drag.ni; drag = null;
-        knob.style.transition = "";
-        if (wasMoved) { k.__skip = true; if (ni !== pos) go(ni); else show(pos); }
+        var wasMoved = drag.moved, ni = drag.shown; drag = null;
+        if (wasMoved) { k.__skip = true; if (ni !== pos && !btns[ni].disabled) go(ni); else show(pos); }
       }); });
     });
     host.appendChild(kl); host.appendChild(kr);
