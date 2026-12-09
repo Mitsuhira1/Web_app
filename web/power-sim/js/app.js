@@ -371,7 +371,6 @@ function render(){
       : almHTML;
     if(tb._h!==nextH){tb._h=nextH;tb.innerHTML=nextH}
   });
-  var ast=$('#almStripTxt'); var astH=testOn?'<span class="a1">LAMP TEST</span>':performance.now()<flashUntil?'<span class="a1">'+flashMsg.replace(/[<>&]/g,'')+'</span>':als.length?als.map(function(a){return '<span class="a1">'+(a.tag||a.id)+'</span>'}).join('　'):'NO ALARM'; if(ast._h!==astH){ast._h=astH;ast.innerHTML=astH}
   // 運転の状態: 文字を変えず、決まった窓のどれかを点ける(AZ-5・炉心損傷は警報窓に出る)
   var mode=(s.icId==='cold_shutdown'&&s.thermalFrac<0.01&&s.drumPressureMPa<0.5)?'cold':((s.turbineTripped||s.azActive||s.damaged)?'startup':'power');
   $$('#modeVal [data-mode]').forEach(function(m){setLit(m,m.dataset.mode===mode)});
