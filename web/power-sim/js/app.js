@@ -116,8 +116,18 @@ $('#stripsC').innerHTML=STRIPS.map(function(st,i){
 function decorateBars(){document.querySelectorAll('.strip:not(.mm-sm) .bar,.logbar-wrap .bar').forEach(function(bar){if(bar.dataset.bd)return;bar.dataset.bd='1';
   bar.querySelectorAll('.rz').forEach(function(rz){if(rz.classList.contains('lft')){var w=parseFloat(rz.style.width);if(!isNaN(w))bar.style.setProperty('--ze1',w+'%')}else{var l=parseFloat(rz.style.left);if(!isNaN(l))bar.style.setProperty('--z2',l+'%')}});
   if(!bar.closest('.logbar-wrap')&&!bar.closest('#view-nis'))bar.insertAdjacentHTML('beforeend','<div class="bnums"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>');
+  fitPitch(bar);
+  var mk=bar.querySelector('.mk');
+  if(mk&&!mk.dataset.pv){mk.dataset.pv='1';var syncv=function(){var m=/(-?[\d.]+)%/.exec(mk.style.left||'');if(!m)return;var v=parseFloat(m[1]);var t=/(-?[\d.]+)px/.exec(mk.style.translate||'');if(t&&bar.clientWidth)v+=parseFloat(t[1])/bar.clientWidth*100;bar.style.setProperty('--v',Math.max(0,Math.min(100,v)).toFixed(2))};syncv();new MutationObserver(syncv).observe(mk,{attributes:true,attributeFilter:['style']})}
 })}
+// セグメントの幅を画面上で均等にする: 盤面全体が倍率スケールで縮小されるため、固定ピッチでは表示ピクセルが割り切れず幅がばらつく。実測スケールから「表示6px周期」になるCSSピッチを逆算して各バーへ設定する
+var _pitchScale=0;
+function fitPitch(bar){var ow=bar.offsetWidth;if(!ow)return;var w=bar.getBoundingClientRect().width;if(!w)return;var sc=w/ow;var p=6/(sc*(window.devicePixelRatio||1));bar.style.setProperty('--pitch',p.toFixed(3)+'px')}
+function refitPitches(){document.querySelectorAll('.strip:not(.mm-sm) .bar,.logbar-wrap .bar').forEach(fitPitch);var b=document.querySelector('#stripsC .bar');if(b&&b.offsetWidth)_pitchScale=b.getBoundingClientRect().width/b.offsetWidth}
 decorateBars(); document.addEventListener('DOMContentLoaded',decorateBars);
+window.addEventListener('resize',refitPitches);
+document.addEventListener('click',function(){setTimeout(refitPitches,60)},true);
+setInterval(function(){var b=document.querySelector('#stripsC .bar');if(!b||!b.offsetWidth)return;var sc=b.getBoundingClientRect().width/b.offsetWidth;if(Math.abs(sc-_pitchScale)>0.002)refitPitches()},1000);
 // 主操作盤 記録計チャンネル切替
 var mtp=$('#mainTrendPick');
 if(mtp){
