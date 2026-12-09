@@ -73,40 +73,10 @@ function lows(root){ // 下限側の帯(目盛りの最小から始まる帯)は
     if(z.classList.contains("rzl")||parseFloat(z.style.left)<=0.01&&z.style.left!=="")z.classList.add("pps-lo");
   });
 }
-/* 横長の指示計を 1号機と同じ LED バーグラフにする(css/panel-std.css と組):
- * 針の left(%) を --v へ写してセグメント点灯させ、制限域の位置から点灯グラデーション(域内は赤)を作る。
- * 目盛数字の無い帯には % 数字(0/25/50/75/100)を足す。セグメントのピッチは、盤面全体の表示スケールで
- * 割り切れず幅がばらつかないよう、実測スケールから「表示6px周期」になる値を逆算して設定する。 */
-function barGrad(bar){
-  var W=bar.clientWidth; if(!W)return;
-  var zs=[];
-  bar.querySelectorAll(".rz,.rzone,.redz,.rzl").forEach(function(z){var l=z.offsetLeft/W*100,w=z.offsetWidth/W*100;if(w>0.05)zs.push([l,Math.min(100,l+w)])});
-  zs.sort(function(a,b){return a[0]-b[0]});
-  var stops=[],cur=0;
-  function push(c,a,b){if(b>a+0.01)stops.push(c+" "+a.toFixed(2)+"% "+b.toFixed(2)+"%")}
-  zs.forEach(function(z){push("#e2c98d",cur,Math.min(z[0],100));push("#d84a3a",Math.max(cur,z[0]),z[1]);cur=Math.max(cur,z[1])});
-  push("#e2c98d",cur,100);
-  if(stops.length)bar.style.setProperty("--fillbg","linear-gradient(90deg,"+stops.join(",")+")");
-}
-function barFit(bar){var ow=bar.offsetWidth;if(!ow)return;var w=bar.getBoundingClientRect().width;if(!w)return;bar.style.setProperty("--pitch",(6/((w/ow)*(window.devicePixelRatio||1))).toFixed(3)+"px")}
-var BARQ=".scale,.track,.strip .gauge";
-function bars(){
-  document.querySelectorAll(BARQ).forEach(function(bar){
-    barGrad(bar); barFit(bar);
-    var ptr=bar.querySelector(".ptr,.needle");
-    if(ptr&&!ptr._ppsv){ptr._ppsv=1;var sync=function(){var m=/(-?[\d.]+)%/.exec(ptr.style.left||"");if(!m)return;var v=parseFloat(m[1]);var t=/(-?[\d.]+)px/.exec(ptr.style.translate||"");if(t&&bar.clientWidth)v+=parseFloat(t[1])/bar.clientWidth*100;bar.style.setProperty("--v",Math.max(0,Math.min(100,v)).toFixed(2))};sync();new MutationObserver(sync).observe(ptr,{attributes:true,attributeFilter:["style"]});}
-    if(!bar.querySelector(".scl,.sc,.pps-bnums")){var d=document.createElement("div");d.className="pps-bnums";d.innerHTML="<span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>";bar.appendChild(d)}
-  });
-  document.querySelectorAll(".lbar").forEach(barFit);
-}
 function run(){
   if(!document.body.classList.contains("ppstd"))return;
   document.querySelectorAll(ROOT).forEach(function(r){rows(r);pairs(r);lens(r);lows(r)});
-  bars();
 }
-window.addEventListener("resize",function(){document.querySelectorAll(BARQ+",.lbar").forEach(barFit)});
-var _bsc=0;
-setInterval(function(){var b=document.querySelector(BARQ);if(!b||!b.offsetWidth)return;var sc=b.getBoundingClientRect().width/b.offsetWidth;if(Math.abs(sc-_bsc)>0.002){_bsc=sc;document.querySelectorAll(BARQ+",.lbar").forEach(barFit)}},1000);
 function start(){
   run();
   var t=0; new MutationObserver(function(){if(!t)t=setTimeout(function(){t=0;run()},50)})
