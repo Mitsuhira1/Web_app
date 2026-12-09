@@ -66,7 +66,7 @@
     <section class="view" id="main-c" data-click-src=""><div class="grid">
       <div class="col">
         <div class="panel" style="flex:none">
-          <div class="pttl"><span class="mp">炉心図</span> <span class="tagplate">11-01</span><span style="margin-left:auto" class="lab">定格 <span class="num" data-bind="powerPct">75.0</span> %</span></div>
+          <div class="pttl"><span class="mp">炉心図</span> <span class="tagplate">11-01</span><span style="margin-left:auto" class="lab">定格</span><span class="dig" data-cells="4"><span data-bind="powerPct">75.0</span> <span class="unit">%</span></span></div>
           <canvas id="coreMapC" width="316" height="128" style="width:100%;height:128px;display:block;background:#585d55"></canvas>
           <div style="display:flex;gap:6px;margin-top:4px">
             <span class="lab" style="align-self:center">ORM</span><span class="dig" style="flex:1;min-width:0"><span data-bind="orm">38.0</span> <span class="unit">本</span></span>
@@ -127,7 +127,7 @@
         </div>
         <!-- 制御棒操作(34-01): 左列の中性子計(11-05)と横並び配置。3段速度・中心群・微分棒価値・予測Δρ -->
         <div class="panel" style="flex:none">
-          <div class="pttl"><span class="mp">制御棒</span> <span class="tagplate">34-01</span><span style="margin-left:auto" class="lab">挿入 <span class="num" data-bind="rodPct">60</span> %</span></div>
+          <div class="pttl"><span class="mp">制御棒</span> <span class="tagplate">34-01</span><span style="margin-left:auto" class="lab">挿入</span><span class="dig" data-cells="3"><span data-bind="rodPct">60</span> <span class="unit">%</span></span></div>
           <div class="pps-cells rodcells">
             <div><span class="lab">制御</span><span class="brow"><button data-act="rod-auto" id="rodAutoBtnC">自動</button><button data-act="rod-man" id="rodManBtnC" class="on">手動</button></span></div>
             <div><span class="lab">熱出力補正</span><span class="brow"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span></div>
