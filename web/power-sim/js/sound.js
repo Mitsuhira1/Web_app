@@ -462,6 +462,7 @@
 
   /* ---------- 2〜6号機: 計算の状態と盤を見て鳴らす ---------- */
   var gsim = null, gprev = null, gT = 0, silenced = false, blinkSeen = {};
+  var gPendStart = null, gPendStop = null;   // 数値キー(台数)で数えた最後の始動・停止の模擬時刻。.stat(運転の窓)の遅れた変化を同じ機器の二重数えにしないため
   function wrapStep() {
     var A = [window.PowerPlantSimPWR, window.PowerPlantSimBWR, window.PowerPlantSimSteam, window.PowerPlantSimGTCC, window.PowerPlantSimHydro];
     A.forEach(function (a) {
@@ -500,14 +501,23 @@
     var now = performance.now(), dt = gT ? Math.min(0.5, (now - gT) / 1000) : 0; gT = now;
     var cur;
     try { cur = genericState(); } catch (e) { return; }
-    if (!gprev || cur.t < gprev.t - 1e-6 || gprev.sim !== gsim) { cur.sim = gsim; gprev = cur; blinkSeen = {}; return; }   // 初期条件を読み直した時は鳴らさない
+    if (!gprev || cur.t < gprev.t - 1e-6 || gprev.sim !== gsim) { cur.sim = gsim; gprev = cur; blinkSeen = {}; gPendStart = gPendStop = null; return; }   // 初期条件を読み直した時は鳴らさない
     cur.sim = gsim;
     if (cur.brk !== gprev.brk) one(pick('brk', BRK), 0.9);
-    var started = 0, stopped = 0;
+    // 始動・停止は 2 つの見方で入る: 計算の台数(指令と同時に変わる)と、盤の運転の窓 .stat(回り上がり・回り下がりが済んでから変わる)。
+    // 同じ機器の始動が両方から来ると pumpSounds が 2 回鳴る(押した時と、実際に回り始めた時)ので、数えるのは台数の方を主とし、
+    // .stat の変化は「直近の台数の変化の知らせ(確認)」なら数えない。窓は回り上がりの時定数(最大 8 秒、95% まで約 24 秒)より長く取る。
+    // 停止側の窓は、ランプが指令と同時に点滅へ変わるので、順番のずれを吸う短さでよい。
+    var numStarted = 0, numStopped = 0, statStarted = 0, statStopped = 0;
     Object.keys(cur.run).forEach(function (k) {
       var a = gprev.run[k], b = cur.run[k]; if (a === undefined || a === b) return;
-      if (typeof b === 'number') { if (b > a) started++; else stopped++; } else if (b) started++; else stopped++;
+      if (typeof b === 'number') { if (b > a) numStarted++; else numStopped++; }
+      else if (b) statStarted++; else statStopped++;
     });
+    if (numStarted) gPendStart = cur.t;
+    if (numStopped) gPendStop = cur.t;
+    var started = numStarted + ((statStarted && (gPendStart === null || cur.t - gPendStart > 45)) ? statStarted : 0);
+    var stopped = numStopped + ((statStopped && (gPendStop === null || cur.t - gPendStop > 5)) ? statStopped : 0);
     // 汽力のボイラ点火は専用の点火音を鳴らし、その tick で増えた started(ミル・バーナ)はポンプ始動音にしない
     var ignited = PLANT === 'steam' && cur.burning && !gprev.burning;
     if (ignited) one('boiler_ignite', 0.5);
