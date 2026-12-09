@@ -87,7 +87,7 @@
     this.tb = {
       lube: !cold, hyd: !cold, drainOpen: !!cold, gland: !cold, tgear: false,
       rpm: cold ? 0 : 3000, rpmRef: cold ? 0 : 3000, hold: 3000, rate: 2, auto: false, main: !cold,
-      pset: cold ? 7.0 : Math.round(p0 * 20) / 20, brk: !cold, phase: 0, vib: 1.6, dexp: 0.6, bearingT: cold ? 30 : 68,
+      pset: cold ? 7.0 : Math.round(p0 * 20) / 20, pInt: 0, brk: !cold, phase: 0, vib: 1.6, dexp: 0.6, bearingT: cold ? 30 : 68,
       metalT: cold ? 40 : 280, turned: cold ? 0 : 999, bowed: 0
     };
     this.cond = { vac: cold ? 0 : 96, vp: !cold, vbOpen: !!cold };
@@ -239,26 +239,63 @@
     this._apply();
   };
 
-  // ---- 回る機器の回転(表示用): 起動を押してから定格まで回り上がる・止めてから惰性で回り下がる。
+  // 回る機器の回転割合 (0..1)。_spin が毎ステップ更新する。始動・停止の過渡では、その機器が出す
+  // 流量・能力も回転に比例して立ち上がる/下がる (指令した瞬間に全量出る/消えることはない)。
+  // 主循環ポンプの炉心流量だけは engine.js 側に同じ考えの遅れ (上昇はピッチ曲線相当、下降はフライホイール) が既にあるので、ここでは重ねない。
+  BOP.prototype._spdF = function (id, on) {
+    var v = this.spd && this.spd[id];
+    return v == null ? (on ? 1 : 0) : v;
+  };
+
+  // ---- 回る機器の回転: 起動を押してから定格まで回り上がる・止めてから惰性で回り下がる。
   // 盤のランプは、この途中(遷移中)だけ点滅する(2026-12-06 ユーザーの指示「起動中も停止中も点滅。遷移中は点滅」)。
-  // 時定数 [回り上がり, 回り下がり](秒)。主循環ポンプはフライホイール付きなので、engine.js の流量の遅れ(5 / 9 秒)と同じ
-  BOP.prototype._spin = function (dt) {
-    var sp = this.spd || (this.spd = {}), tb = this.tb, cd = this.cond, e = this.eccs;
-    function go(id, on, up, down) {
-      var t = on ? 1 : 0;
-      if (sp[id] == null) { sp[id] = t; return; }
-      sp[id] = relax(sp[id], t, dt, t > sp[id] ? up : down);
-      if (Math.abs(sp[id] - t) < 0.002) sp[id] = t;
+  // 立ち上がりの決め方は機器で使い分ける (下の PITCH_RUNUP と _spin のコメント参照)。
+  /* 起動音 fan_start.mp3 のピッチ実測 (2026-12-09、スペクトルの ridge 解析):
+   * 回転音の主成分は t≈1.0 秒で約 460 Hz に現れ、約 1030 Hz (t≈4.2 秒) まで上昇して落ち着く。
+   * 回転比 = ridge 周波数 / 1030 Hz として取り出したのが下の表 (0〜1 秒は ridge が背景の定常成分
+   * (約 355 Hz) に埋もれるため、静止 0 から線形でつないだ補間であり、実測ではない)。
+   * sound.js が fan_start を鳴らす機器 (mcp/fw/cp/cw/eccs) の立ち上がりはこの表に一致させる。
+   * 停止音 fan_stop.mp3 からはピッチの下降が測れなかった (主成分は約 355 Hz でほぼ一定) ため、
+   * コーストダウンは音には合わせず、機器の慣性に基づく時定数で置く (「音に合わせた」とは言わない)。 */
+  var PITCH_RUNUP = [[0, 0], [0.5, 0.22], [1.0, 0.45], [1.5, 0.47], [2.0, 0.60], [2.5, 0.69], [3.0, 0.78], [3.5, 0.89], [4.0, 0.96], [4.3, 1.0]];
+  function pitchSpd(t) {
+    if (t <= 0) return 0;
+    for (var i = 1; i < PITCH_RUNUP.length; i++) {
+      if (t <= PITCH_RUNUP[i][0]) {
+        var a = PITCH_RUNUP[i - 1], b = PITCH_RUNUP[i];
+        return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]);
+      }
     }
-    this.mcp.forEach(function (m, i) { go('mcp' + (i + 1), !!m.prev, 5, 9); });
-    this.fw.forEach(function (f, i) { go('fw' + (i + 1), f.run, 4, 8); });
-    this.cp.forEach(function (c, i) { go('cp' + (i + 1), c.run, 3, 6); });
-    this.cw.forEach(function (c, i) { go('cw' + (i + 1), c.run, 6, 12); });
-    this.mu.forEach(function (c, i) { go('mu' + (i + 1), c.run, 2, 4); });
-    this.sdc.forEach(function (c, i) { go('sdc' + (i + 1), c.run, 3, 6); });
-    e.p.forEach(function (q, i) { go('eccsP' + (i + 1), q.run, 2, 5); });
-    go('vp', cd.vp, 2, 4);
-    go('lube', tb.lube, 1.5, 3); go('hyd', tb.hyd, 1.5, 3); go('gland', tb.gland, 5, 8); go('tgear', tb.tgear, 2, 2);
+    return 1;
+  }
+  BOP.prototype._spin = function (dt) {
+    var sp = this.spd || (this.spd = {}), tm = this.spdT || (this.spdT = {}), tb = this.tb, cd = this.cond, e = this.eccs;
+    // snd=true: 起動音が鳴る機器。立ち上がりは上のピッチ曲線 (時刻は始動指令からの経過)。
+    // snd=false: 起動音が無い機器。立ち上がりは電動機+被駆動機の慣性による一次遅れ (up 秒)。
+    //   小型補機 (数十 kW 級) は 1〜3 秒で定格回転に達するのが実機のオーダー。
+    // down: コーストダウンの時定数 (全機器、慣性ベース)。MCP はフライホイール付きで意図的に長い。
+    function go(id, on, snd, up, down) {
+      if (sp[id] == null) { sp[id] = on ? 1 : 0; tm[id] = 99; return; }
+      if (on) {
+        tm[id] = (tm[id] == null ? 0 : tm[id]) + dt;
+        if (snd) { var tg = pitchSpd(tm[id]); if (tg > sp[id]) sp[id] = tg; }   // 惰性回転中の再始動では現在の回転を下回らない
+        else sp[id] = relax(sp[id], 1, dt, up);
+        if (sp[id] > 0.998) sp[id] = 1;
+      } else {
+        tm[id] = 0;
+        sp[id] = relax(sp[id], 0, dt, down);
+        if (sp[id] < 0.002) sp[id] = 0;
+      }
+    }
+    this.mcp.forEach(function (m, i) { go('mcp' + (i + 1), !!m.prev, true, 0, 12); });
+    this.fw.forEach(function (f, i) { go('fw' + (i + 1), f.run, true, 0, 6); });
+    this.cp.forEach(function (c, i) { go('cp' + (i + 1), c.run, true, 0, 3.5); });
+    this.cw.forEach(function (c, i) { go('cw' + (i + 1), c.run, true, 0, 8); });
+    this.mu.forEach(function (c, i) { go('mu' + (i + 1), c.run, false, 2, 3); });
+    this.sdc.forEach(function (c, i) { go('sdc' + (i + 1), c.run, false, 2.5, 4); });
+    e.p.forEach(function (q, i) { go('eccsP' + (i + 1), q.run, true, 0, 3.5); });
+    go('vp', cd.vp, false, 1.2, 2);
+    go('lube', tb.lube, false, 1.0, 1.5); go('hyd', tb.hyd, false, 1.0, 1.5); go('gland', tb.gland, false, 1.5, 3); go('tgear', tb.tgear, false, 1.2, 2);
   };
 
   function loopQ(n) { return n > 0 ? n / Math.sqrt(1 / 2.56 + 0.0677 * n * n) : 0; }   // ループの流量(定格の 1 台分が単位)
@@ -342,12 +379,12 @@
 
     // -- 復水貯蔵タンク・補給
     var muFlow = 0;
-    this.mu.forEach(function (u) { if (u.run) muFlow += 120; });
+    this.mu.forEach(function (u, k) { if (u.run) muFlow += 120 * self._spdF('mu' + (k + 1), true); });
     this.money.water += muFlow * dt / 3600 * PRICE.water;
     this.money.bal -= muFlow * dt / 3600 * PRICE.water;
 
     // -- ホットウェル
-    var cpN = 0; this.cp.forEach(function (c) { if (c.run) cpN++; });
+    var cpN = 0; this.cp.forEach(function (c, k) { if (c.run) cpN += self._spdF('cp' + (k + 1), true); });
     var cpCap = cpN * 3000;
     var fwFlow = sim.feedFlowFrac * F;
     if (this.da.lvAuto) this.da.lvValve = clamp(fwFlow / 6000 + (2.1 - this.da.level) * 0.6, 0, 1);
@@ -387,7 +424,7 @@
       if (f.run && !f.inl) this.breakEq(id, 'キャビテーション');
       if (f.run && VF(f.outP) < 0.1) { f.outClosedRun += dt; if (f.outClosedRun > 90) this.breakEq(id, '過熱 (出口弁 閉)'); }
       else f.outClosedRun = 0;
-      if (f.run && f.inl && f.out && !this.broken[id]) fwEff += VF(f.inP) * VF(f.outP);
+      if (f.run && f.inl && f.out && !this.broken[id]) fwEff += VF(f.inP) * VF(f.outP) * this._spdF(id, true);
     }
     if (this.da.level < 0.5 && this.fw.some(function (x) { return x.run; })) {
       this.fw.forEach(function (x) { x.run = false; }); ev('給水ポンプ トリップ (脱気器 水位 低)');
@@ -400,7 +437,7 @@
 
     // -- ECCS
     var e = this.eccs, eflow = 0;
-    e.p.forEach(function (q, k) { if (q.run) eflow += 0.06; });
+    e.p.forEach(function (q, k) { if (q.run) eflow += 0.06 * self._spdF('eccsP' + (k + 1), true); });
     if (e.d.run) { e.d.rpm = relax(e.d.rpm, e.d.set, dt, 5); eflow += 0.05 * e.d.rpm / 1500; }
     else e.d.rpm = relax(e.d.rpm, 0, dt, 8);
     var lvlInd = sim.drumLevel + sim.swell;
@@ -427,7 +464,7 @@
     this.sdcFlow = [0, 0];
     for (var k = 0; k < 2; k++) {
       var q = this.sdc[k];
-      if (q.run && q.inl && q.out && !this.broken['sdc' + (k + 1)] && p < 2.0) { var sv = VF(q.inP) * VF(q.outP); sdcFrac += 0.006 * sv; this.sdcFlow[k] = 450 * sv; }
+      if (q.run && q.inl && q.out && !this.broken['sdc' + (k + 1)] && p < 2.0) { var sv = VF(q.inP) * VF(q.outP) * this._spdF('sdc' + (k + 1), true); sdcFrac += 0.006 * sv; this.sdcFlow[k] = 450 * sv; }
     }
     this.sdcFrac = sdcFrac;
 
@@ -485,7 +522,19 @@
     if (tb.brk) {
       tb.rpm = 60 * this.gridHz;
       tb.rpmRef = tb.rpm;
-      if (tb.auto) sim.setTurbineValve(clamp(sim.turbineValve + clamp((p - tb.pset) * 0.03, -0.01, 0.01) * dt, 0, 1));
+      if (tb.auto) {
+        // 分離器圧力制御 (タービン弁): 蒸気発生量へのフィードフォワード + PI。
+        // 旧実装は積分のみ (弁開度を圧力偏差で積分) で、圧力側も積分応答のため位相が遅れ、
+        // 弁開度と電気出力が周期約 240 秒・±230 MWe でハンチングした (2026-12-09 実測)。PI+FF に置き換え。
+        // FF: 蒸気消費 tv・(p/P定格) が蒸気発生量 thermalFrac と釣り合う開度を先に置き、PI は残差だけを直す。
+        var gen = clamp(sim.thermalFrac, 0, 1.2);
+        var ff = gen * (sim.def.drumPressureRatedMPa / Math.max(p, 0.5));
+        var perr = p - tb.pset;
+        tb.pInt = clamp((tb.pInt || 0) + perr * dt, -10, 10); // 積分 [MPa·s]。寄与は最大でも開度 ±0.05
+        var tvc = clamp(ff + 0.35 * perr + 0.005 * tb.pInt, 0, 1);
+        var tdv = clamp(tvc - sim.turbineValve, -0.03 * dt, 0.03 * dt); // 弁の速度制限 3%/秒
+        sim.setTurbineValve(clamp(sim.turbineValve + tdv, 0, 1));
+      }
     } else {
       if (!tripped && tb.auto) {
         var target = Math.min(tb.hold, 3000);
@@ -528,11 +577,11 @@
     if (tb.brk) tb.phase = 0;
 
     // -- 復水器
-    var cwN = 0; this.cw.forEach(function (c, k) { if (c.run && !self.broken['cw' + (k + 1)]) cwN++; });
+    var cwN = 0, cwEff = 0; this.cw.forEach(function (c, k) { if (c.run && !self.broken['cw' + (k + 1)]) { cwN++; cwEff += self._spdF('cw' + (k + 1), true); } });
     var cd = this.cond;
     var vbLeak = VF(cd.vbP == null ? (cd.vbOpen ? 1 : 0) : cd.vbP); // 真空破壊弁の開き具合で空気が入る
     var vacMax = (cd.vp && !this.broken.vp && !this.broken.disk) ? (tb.gland ? 97 : 60) * (1 - vbLeak) : 0;
-    vacMax -= toCond * (cwN >= 2 ? 3 : (cwN === 1 ? 18 : 120));
+    vacMax -= toCond * (cwEff >= 1.8 ? 3 : (cwEff >= 0.5 ? 18 : 120));
     vacMax = Math.max(vacMax, 0);
     var tauV = vbLeak > 0.02 ? 15 + 45 * (1 - vbLeak) : (vacMax > cd.vac ? 150 : (cwN === 0 && toCond > 0.05 ? 30 : 300));
     cd.vac = relax(cd.vac, vacMax, dt, tauV);
@@ -689,7 +738,7 @@
       case 'tgear-on': if (tb.rpm > 30) return '回転数が高い'; if (!tb.lube) return '潤滑油が止まっている'; tb.tgear = true; return true;
       case 'tgear-off': tb.tgear = false; return true;
       case 'rate-1': case 'rate-2': case 'rate-3': tb.rate = +a.slice(5); return true;
-      case 'sc-auto': tb.auto = true; tb.rpmRef = tb.rpm; return true;
+      case 'sc-auto': tb.auto = true; tb.rpmRef = tb.rpm; tb.pInt = 0; return true;
       case 'sc-man': tb.auto = false; return true;
       case 'tvsel-startup': tb.main = false; return true;
       case 'tvsel-main': tb.main = true; return true;
@@ -779,6 +828,35 @@
   };
 
   // ---- 画面用の値 (マルチプレイのゲストにもこれを送る)
+  /* 電動機の電流計の指示 (盤の data-amv 用。目盛りの % で返す。2026-12-09 物理改善 第1段)。
+   * 実物の誘導電動機の始動特性に基づく: 始動電流は拘束電流 (定格の約 6 倍) から始まり、回転が上がるに
+   * つれて落ちる。すべり (1 − 回転割合) の 3 乗で落とす近似は、実測の電流―回転数曲線 (回転が定格に
+   * 近づくと急に落ちる) の形に合う。量程は定格電流が 65% (満量程 = 定格の約 1.54 倍) とし、始動初期は
+   * 止めピンに振り切れる。停止後は惰性回転に合わせ、回転割合に比例して下げる。
+   * 負荷率 lf: 主循環・給水ポンプは出口弁が閉じている間 (締切運転) は 0.5、開けば 1。その他は 1。 */
+  BOP.prototype._motorAm = function (id, on, lf) {
+    var s = this._spdF(id, on);
+    if (on) return Math.round(clamp(65 * lf * (1 + 5 * Math.pow(1 - s, 3)), 0, 100) * 10) / 10;
+    return Math.round(clamp(65 * lf * s, 0, 100) * 10) / 10;
+  };
+  BOP.prototype._amv = function () {
+    var self = this, A = {}, tb = this.tb, cd = this.cond, e = this.eccs;
+    function vOf(q) { return VF(q.outP == null ? (q.out ? 1 : 0) : q.outP); }
+    this.mcp.forEach(function (m, i) { A['mcp' + (i + 1)] = self._motorAm('mcp' + (i + 1), !!m.prev, 0.5 + 0.5 * vOf(m)); });
+    this.fw.forEach(function (f, i) { A['fw' + (i + 1)] = self._motorAm('fw' + (i + 1), !!f.run, 0.5 + 0.5 * vOf(f)); });
+    this.cp.forEach(function (c, i) { A['cp' + (i + 1)] = self._motorAm('cp' + (i + 1), !!c.run, 1); });
+    this.cw.forEach(function (c, i) { A['cw' + (i + 1)] = self._motorAm('cw' + (i + 1), !!c.run, 1); });
+    this.mu.forEach(function (c, i) { A['mu' + (i + 1)] = self._motorAm('mu' + (i + 1), !!c.run, 1); });
+    this.sdc.forEach(function (c, i) { A['sdc' + (i + 1)] = self._motorAm('sdc' + (i + 1), !!c.run, 1); });
+    e.p.forEach(function (q, i) { A['eccsP' + (i + 1)] = self._motorAm('eccsP' + (i + 1), !!q.run, 1); });
+    A.vp = this._motorAm('vp', !!cd.vp, 1);
+    A.lube = this._motorAm('lube', !!tb.lube, 1);
+    A.hyd = this._motorAm('hyd', !!tb.hyd, 1);
+    A.gland = this._motorAm('gland', !!tb.gland, 1);
+    A.tgear = this._motorAm('tgear', !!tb.tgear, 1);
+    return A;
+  };
+
   BOP.prototype.getState = function () {
     var self = this, sim = this.sim;
     var bsum = 0, cnt = 0, margin = 0;
@@ -809,7 +887,7 @@
       rzm: Object.assign({}, this.rzm), newStock: this.newStock, spent: this.spent, refuelToday: this.refuelToday,
       money: Object.assign({}, this.money), broken: Object.assign({}, this.broken),
       reports: this.reports.map(function (r) { return Object.assign({ name: eqName(r.eq) }, r); }),
-      burnPcm: this.burnPcm || 0, spd: Object.assign({}, this.spd || {}),
+      burnPcm: this.burnPcm || 0, spd: Object.assign({}, this.spd || {}), amv: this._amv(),
       loopFlow: (this.loopFlow || [0, 0]).slice(),   // ループごとの流量(定格の 1 台分が単位)
       // 分離器 4 基の、平均からのずれ(水位 [水位の単位]・圧力 [MPa])と、ループごとの発熱の割合(_drums)
       drums: this.dr ? { lv: this.dr.lv.slice(), dp: this.dr.dp.slice(), q: this.dr.q.slice(), loop: this.dr.loop.slice() } : { lv: [0, 0, 0, 0], dp: [0, 0, 0, 0], q: [0.5, 0.5], loop: [0, 0] }
