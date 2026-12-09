@@ -1,7 +1,7 @@
 /* 2〜6号機の「系統盤」(系統図 + 配管操作)。1号機(rbmk.html・js/rbmk-pipe.js・app.js の系統盤)と同じ作り・同じ操作。2026-12-09 ユーザーの指示。
  * - 上のタブ「系統図」を「系統盤」と呼び、その中の上に固定の帯(全体監視 / 配管操作 / 区画)を置く。
- * - 初めは全体監視(今の系統図)。配管操作を押しても全体図のまま、区画の欄が使えるようになるだけ。
- *   区画を選んだ時だけ、その区画の配管の盤(js/mimic.js)と右の計器・調節計の欄を出す。全体監視に戻ると区画の選択を消す。
+ * - 初めは全体監視(今の系統図)。配管操作を押すと、一番上の区画が選ばれた状態で、その区画の配管の盤(js/mimic.js)と右の計器・調節計の欄を出す(2026-12-09 ユーザーの指示「最初から一番上を選択」)。
+ *   区画は欄で切り替えられる。全体監視に戻ると区画の選択を消す。
  * - 盤の弁の四角を押すと「ピッ」と鳴り、弁が決まった時間をかけて動く(js/plants/pipe-valves.js)。調節弁(傘付き)は右の調節計で動かす。
  * 号機ごとの中身は window.PPPipeDef(js/<号機>-pipe.js):
  *   { W, H, legend:[[色の名, "名前"]…], pages:[{ name, plate, grp, build(m), dials:[[key, 名前, 目盛, 単位, 桁, 小数]], ma:[調節計の id…] }],
@@ -48,7 +48,7 @@
   bar.addEventListener("click", function (e) {
     var b = e.target.closest("[data-sysmode]"); if (!b) return;
     if (b.dataset.sysmode === mode) return;          // 同じボタンの押し直しは表示を変えない
-    mode = b.dataset.sysmode; sec = -1; sync();
+    mode = b.dataset.sysmode; sec = (mode === "op") ? 0 : -1; if (sec >= 0) show(sec); sync();
   });
   $("sysSec").addEventListener("change", function (e) { if (mode !== "op") return; sec = +e.target.value; if (sec >= 0) show(sec); sync(); });
 

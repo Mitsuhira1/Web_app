@@ -21,7 +21,7 @@ try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c';
 var VIEWS=['main','nis','lfd','fuel','feed','turb','diagram','pipe','sys','aux'];
 var view=params.view||'main'; if(VIEWS.indexOf(view)<0)view='main';
-/* 系統盤(1号機): 全体監視/配管操作 と 区画。区画を選んだ時だけ配管操作の詳細(view-pipe)を出す */
+/* 系統盤(1号機): 全体監視/配管操作 と 区画。配管操作に切り替えると一番上の区画を選んで詳細(view-pipe)を出す */
 var HAS_SYS=!!document.getElementById('tabSys'), sysMode='mon', sysSec=-1;
 if(HAS_SYS&&(view==='diagram'||view==='pipe'))view='sys';
 if(!HAS_SYS&&view==='sys')view='diagram';
@@ -34,7 +34,7 @@ function syncSysBar(){
 }
 function setSysMode(m){
   if(m===sysMode)return;            // 同じボタンの押し直しは表示を変えない
-  sysMode=m; sysSec=-1; applyView();
+  sysMode=m; sysSec=(m==='op')?0:-1; if(sysSec>=0&&window.RbmkPipe)RbmkPipe.show(sysSec); applyView();
 }
 function setSysSec(i){
   if(sysMode!=='op')return;
