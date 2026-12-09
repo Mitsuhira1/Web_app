@@ -3,8 +3,8 @@
  * 実物の縦形の調節計(縦長の計器)にならう。どれも同じ大きさの箱(幅 96px)で、上から 名札 / 縦形の計器 / 2 段のキー:
  *   弁(自動にできる物): 名札 / 開度計 / 自動・手動 / 閉・開
  *   弁(手動だけの物):   名札 / 開度計 / 開度の数字の窓 / 閉・開     … 自動の段の代わりに数字の窓(箱の大きさをそろえるため)
- *   設定器(kind:"sp"):   名札 / 計器(赤い針 = 今の値、黒い三角 = 設定値) / 設定値の数字の窓 / 下げ・上げ
- *   開度計: 赤い針 = 実際の弁の開度(弁の位置の発信器)、右の黒い三角 = 指令(調節計の出力)。目盛の上の端が「開」、下の端が「閉」。
+ *   設定器(kind:"sp"):   名札 / 計器(赤い針 = 今の値、緑の指針 = 設定値) / 設定値の数字の窓 / 下げ・上げ
+ *   開度計: 赤い針 = 実際の弁の開度(弁の位置の発信器)、右の緑の指針 = 指令(調節計の出力)。目盛の上の端が「開」、下の端が「閉」。
  *   自動・手動: 照光押ボタン。選んでいる方が点く。
  *   閉・開: 手動の時、押している間だけ指令が動く(ランプ速度 ramp 秒で全域)。離すと止まる。自動の時に押すと手動に替わって動く(1号機と同じ)。
  *   下げ・上げ: 1 回押すと 1 目(号機の計算の刻み)だけ設定値が動く(前の −/＋ と同じ)。
@@ -18,7 +18,7 @@
  *   PPSMA.add({ id:"fw", name:"給水弁", tag:"FCV-37", auto:true, stroke:15, ramp:40,
  *     get:function(s){…0〜1}, set:function(s,v){…}, isAuto:function(s){…}, setAuto:function(s,on){…}, blocked:function(s){…},
  *     tripClose:0.5(トリップで全閉する秒), grp:"T"(マルチプレイで操作できる役割),
- *     stroke は数か関数(s→秒)、demand(s→0〜1)は自動の時に黒い三角で出す制御の出力(無ければ開度) });
+ *     stroke は数か関数(s→秒)、demand(s→0〜1)は自動の時に緑の指針で出す制御の出力(無ければ開度) });
  *   設定器: PPSMA.add({ id:"pset", kind:"sp", name:"出力設定", tag:"33-01", lo:0, hi:120, labels:[0,60,120], unit:"%", dec:1, cells:4,
  *     sp:function(s){…設定値}, pv:function(s){…今の値(無ければ針なし)}, dn:function(s){…}, up:function(s){…} });
  * このファイルは号機の計算(engine)の後、js/scenwin.js の前に読む(弁を動かす呼び出しを「運転員の操作」に数えないため)。
@@ -84,8 +84,12 @@
   function decs(n) { var m = String(n).split(".")[1]; return m ? m.length : 0; }
   /* 縦形の計器(エッジワイズ形)。2026-12-08 ユーザーの指示「調節弁のメータをもっとディテールを深く作り込んで」で作り直した。
    *   鋼の枠(上が明るい・四隅のねじ)/ 黒い奥まり / 円筒の目盛板(左右の端が暗い)/ 目盛(主・中・小の 3 段。間が詰まる時は小を 5 おき)/
-   *   視差をなくす鏡の帯 / 赤い指針(とがった先・影・根元の金具)/ 設定指針(溝を動く黒い三角)/ ガラス(斜めの映り込み)/ 精度の階級「1.5」
-   *   影・映り込みはグラデーションだけで描く(CSS・SVG の filter は使わない。CLAUDE.md の Edge の記録) */
+   *   視差をなくす鏡の帯 / 赤い指針(ランス形)/ 設定指針(緑の対向指針)/ 2 本の溝とそれぞれの軸 / ガラス(斜めの映り込み)/ 精度の階級「1.5」
+   *   影・映り込みはグラデーションだけで描く(CSS・SVG の filter は使わない。CLAUDE.md の Edge の記録)
+   *   2026-12-09 実物調査(横河 Clearline / 東洋 DEf / Foxboro 43AP / 山武 KGPA ほか)とユーザーの指摘に基づき作り直し:
+   *   実物の指針は目盛板に密着して動くため、ずれ落ちる影は付けない。設定側は溝の中の三角ではなく目盛に対向する第 2 の指針で、
+   *   色も測定(赤)と区別する(山武式に緑)。溝と軸は測定・設定で別々に持ち、1 本の溝の上で重ならないようにする
+   *   (共用すると軸同士が重なって浮いて見えるため)。 */
   function meterSvg(d, h) {
     var g = geo(h), t = "", sp = d.kind === "sp", u = "ma" + (++UID), span = g.y1 - g.y0;
     var X0 = 6.5, XW = MW - 13, PX = 11, PW = MW - 22, TB = 44;            // 枠 / 目盛板 / 目盛の基線
@@ -94,22 +98,27 @@
       '<linearGradient id="' + u + 'f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#72756e"/><stop offset=".08" stop-color="#4c4f49"/><stop offset=".92" stop-color="#30322e"/><stop offset="1" stop-color="#1d1e1b"/></linearGradient>' +
       '<linearGradient id="' + u + 'p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9c7b8"/><stop offset=".18" stop-color="#ebe9df"/><stop offset=".5" stop-color="#f5f4ec"/><stop offset=".82" stop-color="#e8e6da"/><stop offset="1" stop-color="#c3c1b2"/></linearGradient>' +
       '<linearGradient id="' + u + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>' +
-      '<linearGradient id="' + u + 'm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a9b0b3"/><stop offset=".4" stop-color="#eef2f3"/><stop offset=".65" stop-color="#d4dadc"/><stop offset="1" stop-color="#a2a9ac"/></linearGradient>' +
+      '<linearGradient id="' + u + 'm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a7aeb1"/><stop offset=".4" stop-color="#dde3e5"/><stop offset=".65" stop-color="#bcc3c6"/><stop offset="1" stop-color="#9aa1a4"/></linearGradient>' +
       '<linearGradient id="' + u + 'n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a45"/><stop offset=".5" stop-color="#d81e12"/><stop offset="1" stop-color="#8e0f08"/></linearGradient>' +
-      '<linearGradient id="' + u + 'i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5c58"/><stop offset=".45" stop-color="#1c1d1b"/><stop offset="1" stop-color="#050505"/></linearGradient>' +
-      '<linearGradient id="' + u + 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".28" stop-color="#fff" stop-opacity=".06"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="' + u + 'e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fae62"/><stop offset=".5" stop-color="#1d7a3a"/><stop offset="1" stop-color="#0f5525"/></linearGradient>' +
+      '<linearGradient id="' + u + 'a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#555850"/><stop offset=".3" stop-color="#8b8e84"/><stop offset=".55" stop-color="#4a4c46"/><stop offset="1" stop-color="#23241f"/></linearGradient>' +
+      '<linearGradient id="' + u + 'c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2c5c3c"/><stop offset=".3" stop-color="#57a06c"/><stop offset=".55" stop-color="#1e5c33"/><stop offset="1" stop-color="#0d3520"/></linearGradient>' +
+      '<linearGradient id="' + u + 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".28" stop-color="#fff" stop-opacity=".06"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="' + u + 'v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".05"/></linearGradient>' +
       '</defs>';
     t += '<rect x="' + X0 + '" y=".5" width="' + XW + '" height="' + (h - 1) + '" rx="2.2" fill="url(#' + u + 'f)" stroke="#0a0b0a"/>' +
       '<rect x="' + (X0 + .8) + '" y="1.2" width="' + (XW - 1.6) + '" height=".7" fill="#9a9d96" opacity=".55"/>' +
       '<rect x="' + (PX - 1.5) + '" y="3.5" width="' + (PW + 3) + '" height="' + (h - 7) + '" rx="1" fill="#0c0d0c"/>' +
-      '<rect x="' + PX + '" y="5" width="' + PW + '" height="' + (h - 10) + '" fill="url(#' + u + 'p)"/>';
+      '<rect x="' + PX + '" y="5" width="' + PW + '" height="' + (h - 10) + '" fill="url(#' + u + 'p)"/>' +
+      '<rect x="' + PX + '" y="5" width="' + PW + '" height="' + (h - 10) + '" fill="url(#' + u + 'v)"/>';
     // 四隅のねじ(十字でなくすりわり)
     [[X0 + 2.6, 2.6], [X0 + XW - 2.6, 2.6], [X0 + 2.6, h - 2.6], [X0 + XW - 2.6, h - 2.6]].forEach(function (c, k) {
       t += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="1.45" fill="#8b8e86" stroke="#1a1b19" stroke-width=".4"/>' +
-        '<line x1="' + (c[0] - 1) + '" y1="' + (c[1] + (k % 2 ? .5 : -.5)) + '" x2="' + (c[0] + 1) + '" y2="' + (c[1] + (k % 2 ? -.5 : .5)) + '" stroke="#2a2b28" stroke-width=".45"/>';
+        '<line x1="' + (c[0] - 1) + '" y1="' + (c[1] + (k % 2 ? .5 : -.5)) + '" x2="' + (c[0] + 1) + '" y2="' + (c[1] + (k % 2 ? -.5 : .5)) + '" stroke="#2a2b28" stroke-width=".45"/>' +
+        '<circle cx="' + (c[0] - .45) + '" cy="' + (c[1] - .45) + '" r=".38" fill="#e8eae2" opacity=".65"/>';
     });
-    // 鏡の帯(指針の影が映る所。目盛の右)
-    t += '<rect x="' + (TB + 3) + '" y="' + (g.y0 - 2) + '" width="5" height="' + (span + 4) + '" fill="url(#' + u + 'm)" stroke="#8a9093" stroke-width=".3" opacity=".85"/>';
+    // 鏡の帯(指針の反射を重ねて読む所。目盛の右、指針先端の通り道の真下)
+    t += '<rect x="' + (TB + 2.4) + '" y="' + (g.y0 - 2) + '" width="3.2" height="' + (span + 4) + '" fill="url(#' + u + 'm)" stroke="#6f7477" stroke-width=".3"/>';
     // 目盛: 主 = 名前の数字の所、中 = 10 おき、小 = 2 おき(詰まる時は 5 おき)
     var minor = span / 50 >= 2.1 ? 2 : span / 20 >= 2.6 ? 5 : 10, labs = sp ? (d.labels || [d.lo, (d.lo + d.hi) / 2, d.hi]) : [0, 50, 100];
     var maj = labs.map(function (n) { return Math.round(frac(d, n) * 10) / 10; });
@@ -145,22 +154,43 @@
     }
     t += '<text x="' + (PX + PW - 2.5) + '" y="' + (h - 6.8) + '" font-size="5.4" text-anchor="end" fill="#4a4a44">' + (sp ? (d.unit || "") : "%") + '</text>' +
       '<g transform="translate(' + (PX + 3.2) + ' ' + (h - 9.2) + ')"><circle r="2.6" fill="none" stroke="#5a5a52" stroke-width=".35"/><text y="1.2" font-size="3.4" text-anchor="middle" fill="#5a5a52">1.5</text></g>';
-    // 設定指針の溝
-    var SX = PX + PW - 6.5;
-    t += '<rect x="' + (SX - .2) + '" y="' + (g.y0 - 4) + '" width="4.4" height="' + (span + 8) + '" rx="2" fill="#2a2a26"/>' +
-      '<rect x="' + (SX + .6) + '" y="' + (g.y0 - 3.2) + '" width="2.8" height="' + (span + 6.4) + '" rx="1.4" fill="#141412"/>';
+    // 溝は2本。左が設定(緑)の軸の溝、右が測定(赤)の軸の溝。1本を共用すると軸同士が重なって浮いて見えるため、必ず分ける。
+    // 測定の腕が長く、設定は短い従のマーカーになる並び(実物の調節計の通例。設定の腕が測定より長い実物は無い)
+    [[59.5], [69.0]].forEach(function (gx) {
+      t += '<rect x="' + gx[0] + '" y="' + (g.y0 - 4) + '" width="4.2" height="' + (span + 8) + '" rx="1" fill="#6a675c"/>' +
+        '<rect x="' + (gx[0] + .6) + '" y="' + (g.y0 - 3.4) + '" width="3" height="' + (span + 6.8) + '" rx=".6" fill="#2e2d28"/>' +
+        '<rect x="' + (gx[0] + 1.2) + '" y="' + (g.y0 - 3) + '" width="1.8" height="' + (span + 6) + '" fill="#141412"/>' +
+        '<rect x="' + (gx[0] + 1.2) + '" y="' + (g.y0 - 3) + '" width=".35" height="' + (span + 6) + '" fill="#8a887c" opacity=".5"/>' +
+        '<rect x="' + (gx[0] + 2.7) + '" y="' + (g.y0 - 3) + '" width=".35" height="' + (span + 6) + '" fill="#000" opacity=".4"/>' +
+        '<rect x="' + (gx[0] + 1.2) + '" y="' + (g.y0 - 3) + '" width="1.8" height="2.2" fill="#000" opacity=".22"/>' +
+        '<rect x="' + (gx[0] + 1.2) + '" y="' + (g.y1 + .8) + '" width="1.8" height="2.2" fill="#000" opacity=".22"/>';
+    });
     // 目盛板の上の端の陰(枠の奥にあるように)
     t += '<rect x="' + PX + '" y="5" width="' + PW + '" height="5" fill="url(#' + u + 's)"/>';
-    // 設定指針(黒い三角。溝を上下に動く)
-    t += '<g class="ma-cmd"><path d="M' + (SX - 4.2) + ',0 L' + (SX + 4) + ',-4.2 L' + (SX + 4) + ',4.2 Z" fill="url(#' + u + 'i)" stroke="#000" stroke-width=".35"/>' +
-      '<path d="M' + (SX - 3) + ',-.25 L' + (SX + 3.3) + ',-3.4" stroke="#9a9c96" stroke-width=".4" opacity=".8"/></g>';
-    // 指針(先がとがった赤い板。右の根元から出る。影は鏡と目盛板に落ちる)
-    var NX = TB + .6, NE = SX - 6.5;
+    // 設定指針(緑。先端は目盛の読み取り位置まで届く短い腕で、左の自分の溝の中の軸につながる)
+    t += '<g class="ma-cmd"><path d="M' + (TB + 1) + ',0 L61.6,-2.2 L61.6,2.2 Z" fill="url(#' + u + 'e)" stroke="#0d3d1c" stroke-width=".3"/>' +
+      '<path d="M' + (TB + 1.5) + ',.05 L61.6,2.2 L61.6,3 L' + (TB + 1.5) + ',.75 Z" fill="#0a3d1e" opacity=".85"/>' +
+      '<path d="M54,-1.1 L61.2,-2.05" stroke="#7ed492" stroke-width=".35" opacity=".8" fill="none"/>' +
+      '<rect x="60.5" y="-4.4" width="2.6" height="10" rx="1" fill="#000" opacity=".30"/>' +
+      '<rect x="60.3" y="-5" width="2.6" height="10" rx="1" fill="url(#' + u + 'c)" stroke="#0a2413" stroke-width=".3"/>' +
+      '<rect x="60.3" y="-5" width="2.6" height=".9" fill="#000" opacity=".25"/>' +
+      '<rect x="60.3" y="4.1" width="2.6" height=".9" fill="#000" opacity=".25"/>' +
+      '<rect x="61" y="-3.8" width=".5" height="7.6" fill="#cfe6d4" opacity=".5"/></g>';
+    // 指針(ランス形の赤い指針。先端が細く根元が太い。腕は設定の溝を横切って、右の自分の溝の中の軸につながる。目盛板に密着して動くので影は付けない)
+    var NX = TB + .6;
     t += '<g class="ma-n"' + (sp && !d.pv ? ' display="none"' : '') + '>' +
-      '<path d="M' + (NX + 1.4) + ',1.4 L' + (NX + 6.4) + ',-.4 L' + (NE + 1.4) + ',-.4 L' + (NE + 1.4) + ',3.2 L' + (NX + 6.4) + ',3.2 Z" fill="#000" opacity=".22"/>' +
-      '<path d="M' + NX + ',0 L' + (NX + 5) + ',-1.7 L' + NE + ',-1.7 L' + NE + ',1.7 L' + (NX + 5) + ',1.7 Z" fill="url(#' + u + 'n)" stroke="#6e0a05" stroke-width=".3"/>' +
-      '<path d="M' + (NX + 1.6) + ',-.55 L' + (NX + 5.2) + ',-1.2 L' + (NE - .5) + ',-1.2" fill="none" stroke="#ffb3a6" stroke-width=".35" opacity=".8"/>' +
-      '<rect x="' + (NE - .5) + '" y="-2.6" width="2.8" height="5.2" rx=".6" fill="#3a3b37" stroke="#111" stroke-width=".3"/></g>';
+      '<path d="M' + NX + ',0 Q' + (NX + 10) + ',-1.6 71.1,-2.5 L71.1,2.5 Q' + (NX + 10) + ',1.6 ' + NX + ',0 Z" fill="url(#' + u + 'n)" stroke="#6e0a05" stroke-width=".3"/>' +
+      '<path d="M' + (NX + 1) + ',.9 Q' + (NX + 9) + ',1.6 71.1,2.5 L71.1,3.3 Q' + (NX + 9) + ',2.3 ' + (NX + 1) + ',1.6 Z" fill="#7d0d06" opacity=".9"/>' +
+      '<path d="M' + (NX + 1.5) + ',-.7 Q' + (NX + 9) + ',-1.6 70.6,-2.4" stroke="#ffb3a6" stroke-width=".35" opacity=".75" fill="none"/>' +
+      '<rect x="' + (TB + 2.4) + '" y="-1.1" width="3.2" height="2.2" fill="#d81e12" opacity=".30"/>' +
+      '<rect x="70.1" y="-4.4" width="2.6" height="10" rx="1" fill="#000" opacity=".30"/>' +
+      '<rect x="69.9" y="-5" width="2.6" height="10" rx="1" fill="url(#' + u + 'a)" stroke="#101010" stroke-width=".3"/>' +
+      '<rect x="69.9" y="-5" width="2.6" height=".9" fill="#000" opacity=".25"/>' +
+      '<rect x="69.9" y="4.1" width="2.6" height=".9" fill="#000" opacity=".25"/>' +
+      '<rect x="70.6" y="-3.8" width=".5" height="7.6" fill="#d7d9cf" opacity=".55"/></g>';
+    // ゼロ調整ねじ(目盛板の下端中央。実物では前面から回せる位置にある)
+    t += '<circle cx="' + (PX + PW / 2) + '" cy="' + (h - 9.5) + '" r="1.5" fill="#b9b7aa" stroke="#6a6a60" stroke-width=".3"/>' +
+      '<line x1="' + (PX + PW / 2 - 1) + '" y1="' + (h - 9.9) + '" x2="' + (PX + PW / 2 + 1) + '" y2="' + (h - 9.1) + '" stroke="#55554c" stroke-width=".4"/>';
     // ガラス(斜めの映り込みと、上の縁の光)
     t += '<rect x="' + PX + '" y="5" width="' + PW + '" height="' + (h - 10) + '" fill="url(#' + u + 'g)"/>' +
       '<rect x="' + PX + '" y="5" width="' + PW + '" height=".6" fill="#fff" opacity=".35"/>';
@@ -178,8 +208,8 @@
       var ny = Yg(q.g, q.nx).toFixed(2);
       q.needle.setAttribute("transform", "translate(0 " + ny + ")");
     }
-    if (q.cmdEl && q.lastCmd != null) {
-      var cy = Yg(q.g, q.lastCmd).toFixed(2);
+    if (q.cmdEl && q.cx != null) {
+      var cy = Yg(q.g, q.cx).toFixed(2);
       q.cmdEl.setAttribute("transform", "translate(0 " + cy + ")");
     }
   }
@@ -196,7 +226,7 @@
   }) : null;
   function build(el, d) {
     el.innerHTML = ""; el.setAttribute("data-ma-built", "1");
-    var inst = { el: el, nx: null, nv: 0, lastCmd: null, d: d }; d.inst = d.inst || []; d.inst.push(inst);   // 同じ弁の調節計を何か所にも置ける(1号機の主操作盤とタブ)
+    var inst = { el: el, nx: null, nv: 0, cx: null, cv: 0, lastCmd: null, d: d }; d.inst = d.inst || []; d.inst.push(inst);   // 同じ弁の調節計を何か所にも置ける(1号機の主操作盤とタブ)
     if (!el.id) el.id = "ma-" + d.id + (d.inst.length > 1 ? "-" + d.inst.length : "");                    // マルチプレイ: ゲストの押す操作をこの名前でホストへ送る(js/mp-plant.js)
     if (d.grp) el.setAttribute("data-mp-grp", d.grp);    // 誰が操作できるか(R=1 人目 T=2 人目の操作員)
     el.classList.toggle("ma-sp", d.kind === "sp");
@@ -287,17 +317,21 @@
       vis.forEach(function (q) {
         if (!q.g || !q.needle) return;
         // 見えていない所(ほかのタブ)の調節計は、針を今の値に置くだけ(見せた時に針が飛んでこない)
-        if (q.el.offsetParent === null || document.hidden) { q.nx = pos; q.nv = 0; }
-        else if (q.nx == null) { q.nx = pos; q.nv = 0; }
-        else {   // 針: 慣性のある 2 次の系
+        if (q.el.offsetParent === null || document.hidden) { q.nx = pos; q.nv = 0; q.cx = cmd; q.cv = 0; }
+        else {
+          if (q.nx == null) { q.nx = pos; q.nv = 0; }
+          if (q.cx == null) { q.cx = cmd; q.cv = 0; }
+          // 針も設定指針も、慣性のある 2 次の系で目標を追う(行き過ぎて戻る実物の動き)
           var n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
           for (var i = 0; i < n; i++) {
             q.nv += (WN * WN * (pos - q.nx) - 2 * ZETA * WN * q.nv) * h; q.nx += q.nv * h;
             if (q.nx < -1.5) { q.nx = -1.5; q.nv = -q.nv * 0.3; } else if (q.nx > 101.5) { q.nx = 101.5; q.nv = -q.nv * 0.3; }   // 止めピン
+            q.cv += (WN * WN * (cmd - q.cx) - 2 * ZETA * WN * q.cv) * h; q.cx += q.cv * h;
+            if (q.cx < -1.5) { q.cx = -1.5; q.cv = -q.cv * 0.3; } else if (q.cx > 101.5) { q.cx = 101.5; q.cv = -q.cv * 0.3; }   // 止めピン
           }
         }
         q.lastCmd = cmd;
-        var ny = Yg(q.g, q.nx).toFixed(2), cy = Yg(q.g, cmd).toFixed(2);
+        var ny = Yg(q.g, q.nx).toFixed(2), cy = Yg(q.g, q.cx).toFixed(2);
         if (q.needle.getAttribute("transform") !== "translate(0 " + ny + ")") q.needle.setAttribute("transform", "translate(0 " + ny + ")");
         if (q.cmdEl.getAttribute("transform") !== "translate(0 " + cy + ")") q.cmdEl.setAttribute("transform", "translate(0 " + cy + ")");
         if (q.ba && q.ba.classList.contains("on") !== auto) q.ba.classList.toggle("on", auto);
