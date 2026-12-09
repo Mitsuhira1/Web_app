@@ -37,7 +37,7 @@ button.sel{background:#3f4a3a;color:#eef2e4}
 .unit{font-size:10px;opacity:.75}
 /* strip meter */
 .strip{display:flex;align-items:center;gap:6px;margin:3px 0}
-.strip .nm{width:118px;font-size:11px;white-space:nowrap;overflow:hidden}
+.strip .nm{width:118px;flex:none;font-size:11px;white-space:nowrap;overflow:hidden}
 .strip .bar{flex:1;height:13px;background:#e8e6da;border:1px solid var(--line);position:relative}
 .strip .rz{position:absolute;top:0;bottom:0;background:#b03024}
 .strip .rz.lft{border-right:2px solid #b03024;background:repeating-linear-gradient(90deg,#b03024 0 3px,transparent 3px,transparent 6px);opacity:.85}
@@ -121,7 +121,7 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 /* ==== 単位欄分離（数値欄と単位欄を分け、単位幅による桁ずれを解消） ==== */
 .dig{display:inline-flex;align-items:center;justify-content:flex-end;line-height:1.25;min-height:calc(1.35em + 4px)}
 .dig .unit{flex:none;width:30px;text-align:left;margin-left:2px}
-.strip .val{width:98px}
+.strip .val{width:98px;flex:none}
 .strip .val .unit{width:26px}
 .dig{font-size:14px}
 #hdr .hval{min-width:90px;min-height:24px;line-height:1.25;display:inline-flex;align-items:center;justify-content:flex-end}

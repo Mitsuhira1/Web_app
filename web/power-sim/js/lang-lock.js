@@ -88,7 +88,7 @@
     el.style.minWidth = Math.ceil(Math.max(w, parseFloat(cs.minWidth) || 0)) + 'px';
   }
   // 盤の上の、文字だけの要素(札・見出し・単位など)
-  var SKIP = 'button,[role="tab"],svg,script,style,option,select,textarea,input,.w7,#w7host,[data-nolang]';
+  var SKIP = 'button,[role="tab"],svg,script,style,option,select,textarea,input,.w7,#w7host,[data-nolang],.strip .nm,.strip .val';   // .strip の名前・数値欄は並びで幅が決まる(棒グラフの両端をそろえるため、言葉の幅で広げない)
   function lockText(el) {
     done.add(el);
     if (el.closest(SKIP)) return;
