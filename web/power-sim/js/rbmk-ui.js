@@ -245,7 +245,7 @@ function paint(s,bs){
   // 起動・停止のボタン: 起動は運転中(回り上がりを含む)、停止は止まっている間(惰性で回り下がりを含む)に光る
   $$('[data-sl]').forEach(function(el){var q=el.dataset.sl.split(':'),v=vm.S[q[0]]||'stop',on=q[1]==='on'?(v==='run'||v==='start'):(v==='stop'||v==='stopping');if(el.classList.contains('on')!==on)el.classList.toggle('on',on)});
   $$('[data-o]').forEach(function(el){var on=!!vm.O[el.dataset.o];if(el.classList.contains('on')!==on)el.classList.toggle('on',on)});
-  $$('[data-m]').forEach(function(el){var v=vm.M[el.dataset.m];if(v!=null){var l=clamp(v,0,100).toFixed(1)+'%';if(el.style.left!==l)el.style.left=l}});
+  $$('[data-m]').forEach(function(el){var v=vm.M[el.dataset.m];if(v!=null){var c=clamp(v,0,100);var l=c.toFixed(1)+'%';if(el.style.left!==l)el.style.left=l;if(el.parentNode)el.parentNode.style.setProperty('--v',c)}});
   $$('[data-dis]').forEach(function(el){var d=!!vm.D[el.dataset.dis];if(el.classList.contains('nogo')!==d){el.classList.toggle('nogo',d);el.setAttribute('aria-disabled',d?'true':'false')}});   // 効かない時も見た目は変えない
   var cb=$('#rzmConnect'); if(cb){var a='rzm-connect-'+Math.max(sel,0);if(cb.dataset.act!==a)cb.dataset.act=a}
   var nd=$('#syncNeedle'); if(nd){var ph=bs.tb.brk?0:bs.tb.phase;nd.setAttribute('transform','rotate('+ph.toFixed(1)+' 50 50)')}
