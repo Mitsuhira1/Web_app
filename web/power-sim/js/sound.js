@@ -253,7 +253,7 @@
     var bd = boardEl(); return !!(bd && bd.contains(b));
   }
   // 続けて押した時は、前の押した音を 0.015 秒で消してから鳴らす(重ねない)
-  var swLast = null, held = null;
+  var swLast = null;
   function swPlay(n) {
     var b = decoded[file(n, 1)]; if (!b || !ready()) { one(n, 0.8, true); return; }
     var t = ctx.currentTime;
@@ -261,7 +261,7 @@
     log({ ev: 'one', name: n, g: 0.8 });
     swLast = play(b, 0.8, 1, t);
   }
-  // マウスのクリック音(合成。押した時と離した時のカチッ)
+  // マウスのクリック音(合成。押した時のカチッだけ)
   function mclick(up) {
     if (!ready()) return;
     var c = ctx, n = Math.floor(c.sampleRate * 0.012), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
@@ -270,37 +270,24 @@
     s.buffer = b; f.type = 'bandpass'; f.frequency.value = up ? 3200 : 4200; f.Q.value = 0.9; g.gain.value = up ? 0.16 : 0.26;
     s.connect(f); f.connect(g); g.connect(master); s.start();
   }
-  var mouseDown = false;
   function press(e) {
     if (e.type === 'pointerdown' && e.button !== 0) return;
     unlock();
     var b = e.target.closest && e.target.closest('button');
     if (b && b.id === 'menuBtn') return;
+    // インターロックで効かないボタン(nogo)は、押せた音ではなく「できない」音を押した瞬間に出す(音だけ鳴って何も起きない、に見えないように)
+    if (b && !b.disabled && b.classList.contains('nogo')) { if (ready()) one(pick('beep', BEEP), 0.5); return; }
     if (physical(b)) {
-      var n = pick('sw', SWB); swPlay(n);
-      held = { n: n, at: ctx ? ctx.currentTime : 0, key: e.type === 'keydown' ? e.key : null };
+      swPlay(pick('sw', SWB));
       return;
     }
     // 盤のボタンでない所: マウスならどこを押してもクリック音。指・ペン・鍵盤は、押せる物の時だけ
     var ui = e.target.closest && e.target.closest('button,a,select,input,label,summary,[role="button"],[role="tab"],[role="option"],.w7-tb');
-    if (e.pointerType === 'mouse' || ui) { mclick(false); mouseDown = true; }
+    if (e.pointerType === 'mouse' || ui) mclick(false);
   }
-  function release(e) {
-    if (mouseDown && e.type !== 'keyup') { mouseDown = false; mclick(true); }
-    if (!held) return;
-    if (e.type === 'keyup' && e.key !== held.key) return;
-    var h = held; held = null;
-    var b = decoded[file(h.n + '_up', 1)];
-    if (!b || !ready()) return;
-    var t = Math.max(ctx.currentTime, h.at + 0.07);
-    log({ ev: 'one', name: h.n + '_up', g: 0.3, r: 1.1, at: perfAt(t) });
-    play(b, 0.3, 1.1, t);
-  }
+  // 音は押した時だけ(2026-12-09 ユーザーの指示「クリック音は押したときのみ。離したときは不要」)。離した時の音は一切出さない
   document.addEventListener('pointerdown', press, true);
-  document.addEventListener('pointerup', release, true);
-  document.addEventListener('pointercancel', release, true);
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) press(e); }, true);
-  document.addEventListener('keyup', release, true);
 
   /* ---------- 警報の音 ---------- */
   var ALM = {
@@ -616,7 +603,7 @@
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + 0.004); g.gain.setValueAtTime(0.07, t + 0.07); g.gain.linearRampToValueAtTime(0, t + 0.08);
       o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.09);
     },
-    click: function () { unlock(); mclick(false); setTimeout(function () { mclick(true); }, 70); },
+    click: function () { unlock(); mclick(false); },
     cover: cover, dg: dgSet,
     level: function () { return level; }, setLevel: setLevel, physical: physical
   };
