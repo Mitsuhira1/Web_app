@@ -74,3 +74,16 @@
 #view-pipe .pp-cv .pn{flex:1;min-width:0;font-size:11.5px;white-space:nowrap}
 #view-pipe .pp-cv button{width:52px}
 #view-pipe .pp-cv .dig{width:76px;box-sizing:border-box}
+/* 系統盤(1号機): 上の固定の帯。全体監視/配管操作/区画 は、どの表示でも同じ位置・大きさ(2026-12-09) */
+#sysBar{position:absolute;left:8px;top:8px;z-index:5;display:flex;align-items:center;gap:6px;height:30px}
+#sysBar[hidden]{display:none}
+.sim-page #simStage #sysBar button,#sysBar button,#sysBar select{height:26px;box-sizing:border-box;font-size:12px;border:1px solid #2c2e2b;border-radius:2px;
+  background:#9c9d96;color:#141614;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transform:none !important;filter:none !important;transition:none}
+#sysBar button{width:104px;padding:0 6px}
+.sim-page #simStage #sysBar button.sel,#sysBar button.sel{background:#e9e8e0;color:#121412;box-shadow:inset 0 0 0 2px #c9a227}
+#sysBar .sysSecL{display:flex;align-items:center;gap:5px;margin-left:10px;font-size:12px;color:#d8dad2}
+#sysBar select{width:180px;padding:0 4px}
+#sysBar select:disabled{background:#6e706a;color:#3c3e3a;border-color:#3c3e3a;opacity:1;cursor:default}
+#sysBar :focus-visible{outline:2px solid #ffd23a;outline-offset:1px}
+#views:has(#sysBar) #view-diagram{padding-top:44px}
+#views:has(#sysBar) #view-pipe .pp-pages{visibility:hidden}

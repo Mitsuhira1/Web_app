@@ -19,8 +19,31 @@ try{
 }catch(e){}
 try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c';
-var VIEWS=['main','nis','lfd','fuel','feed','turb','diagram','pipe','aux'];
+var VIEWS=['main','nis','lfd','fuel','feed','turb','diagram','pipe','sys','aux'];
 var view=params.view||'main'; if(VIEWS.indexOf(view)<0)view='main';
+/* 系統盤(1号機): 全体監視/配管操作 と 区画。区画を選んだ時だけ配管操作の詳細(view-pipe)を出す */
+var HAS_SYS=!!document.getElementById('tabSys'), sysMode='mon', sysSec=-1;
+if(HAS_SYS&&(view==='diagram'||view==='pipe'))view='sys';
+if(!HAS_SYS&&view==='sys')view='diagram';
+function effView(){return view==='sys'?(sysSec>=0?'pipe':'diagram'):view}
+function syncSysBar(){
+  var bar=document.getElementById('sysBar'); if(!bar)return;
+  bar.hidden=view!=='sys';
+  bar.querySelectorAll('[data-sysmode]').forEach(function(b){var on=b.dataset.sysmode===sysMode;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false')});
+  var sel=document.getElementById('sysSec'); sel.disabled=sysMode!=='op'; sel.value=String(sysSec);
+}
+function setSysMode(m){
+  if(m===sysMode)return;            // 同じボタンの押し直しは表示を変えない
+  sysMode=m; sysSec=-1; applyView();
+}
+function setSysSec(i){
+  if(sysMode!=='op')return;
+  sysSec=i; if(i>=0&&window.RbmkPipe)RbmkPipe.show(i); applyView();
+}
+(function(){var bar=document.getElementById('sysBar'); if(!bar)return;
+  bar.addEventListener('click',function(e){var b=e.target.closest('[data-sysmode]'); if(b)setSysMode(b.dataset.sysmode)});
+  document.getElementById('sysSec').addEventListener('change',function(e){setSysSec(+e.target.value)});
+})();
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'cold_shutdown';   // 既定は止まっている状態(2026-12-07)
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,0,1,1,1,0]:[1,1,1,1,1,1,1,1])}
 function icDemand(id){return id==='cold_shutdown'?0:(id==='rated'?750:200)}
@@ -355,9 +378,9 @@ function render(){
   $$('.azBtnB,.azBtnE,#azBtnC').forEach(function(b){setNogo(b,s.azActive||s.damaged)});
   $$('.tgResetBtn,#tgResetBtn').forEach(function(b){setNogo(b,!s.turbineTripped)});
   // 系統図(js/rbmk-sysdiag.js)は開いている時だけ値を入れる
-  if(view==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivOpen,feedValve:sim.feedValve});
+  if(effView()==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivOpen,feedValve:sim.feedValve});
   if(view==='turb'&&window.RbmkTurbMimic)RbmkTurbMimic.update(s);
-  if(view==='pipe'&&window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
+  if(effView()==='pipe'&&window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c')drawTrend($('#trendC'),mainTrendSeries());
   if(view==='aux'&&style==='c')drawTrend($('#trendAuxC'),RbmkUI.trendSeries());
@@ -535,7 +558,7 @@ document.querySelectorAll('[data-plant]').forEach(function(b){b.addEventListener
 
 // ---------- view / style ----------
 var STYLEMETA={c:{title:'БЩУ-4\u00A0 RBMK-1000',sub:'11-01',main:'主操作盤',diagram:'系統図',aux:'記録・保守'}};
-function viewId(v){return v==='main'?('main-'+style):(v==='aux'?'aux-'+style:'view-'+v)}
+function viewId(v){if(v==='sys')return sysSec>=0?'view-pipe':'view-diagram';return v==='main'?('main-'+style):(v==='aux'?'aux-'+style:'view-'+v)}
 function applyView(){
   $$('.view').forEach(function(v){v.classList.remove('act')});
   var id=viewId(view);
@@ -549,6 +572,7 @@ function applyView(){
       return {btn:b,active:v===view,panelId:pid};
     }));
   }
+  syncSysBar();
   syncUrlState();
   render();
 }
@@ -556,7 +580,7 @@ function setView(v){view=v;applyView()}
 function setStyle(s2){
   style=s2; document.body.dataset.style=s2;
   var m=STYLEMETA[s2]; $('#hdrTitle').innerHTML=m.title; $('#hdrSub').textContent=m.sub;
-  $('#tabMain').textContent=m.main; $('#tabDiagram').textContent=m.diagram; $('#tabAux').textContent=m.aux;
+  $('#tabMain').textContent=m.main; if($('#tabDiagram'))$('#tabDiagram').textContent=m.diagram; $('#tabAux').textContent=m.aux;
   applyView();
 }
 setStyle(style); setView(view); syncRodBtns();

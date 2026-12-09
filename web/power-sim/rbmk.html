@@ -57,8 +57,7 @@
   <div id="tabs">
     <button data-view="main" class="sel" id="tabMain">主操作盤</button>
     <button data-view="nis" id="tabNis">核計装</button><button data-view="lfd" id="tabLfd">局所出力</button><button data-view="fuel" id="tabFuel">炉心・燃料</button><button data-view="feed" id="tabFeed">給水・復水</button><button data-view="turb" id="tabTurb">タービン・復水器</button>
-    <button data-view="diagram" id="tabDiagram">系統図</button>
-    <button data-view="pipe" id="tabPipe">配管操作</button>
+    <button data-view="sys" id="tabSys">系統盤</button>
     <button data-view="aux" id="tabAux">記録・保守</button>
     <div class="sp"></div>
   </div>
@@ -526,6 +525,7 @@
     <!-- ================= DIAGRAM ================= -->
     <section class="view" id="view-diagram"></section>
     <section class="view" id="view-pipe"></section>
+    <div id="sysBar" hidden><button data-sysmode="mon" class="sel" aria-pressed="true">全体監視</button><button data-sysmode="op" aria-pressed="false">配管操作</button><label class="sysSecL"><span>区画</span><select id="sysSec" disabled><option value="-1">―</option><option value="0">主循環</option><option value="1">主蒸気・タービン</option><option value="2">復水・給水</option><option value="3">ECCS・停止時冷却</option></select></label></div>
 
     <!-- ================= 記録・保守 ================= -->
     <section class="view" id="aux-c"><div class="vgrid g3d">
