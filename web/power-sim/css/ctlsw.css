@@ -75,6 +75,8 @@ button.pps-hit.gb2>span{display:flex;align-items:center;justify-content:center;w
   background:linear-gradient(180deg,#efece0,#d8d4c4);color:#17181a;font:10px/11px "Power Panel Meiban","Power Panel Maru",sans-serif;text-align:center;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 3px rgba(0,0,0,.18);transition:transform .05s;pointer-events:none}
 button.pps-hit.gb2.dn>span{transform:scale(.95);box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
+/* riser: guard と同じ行の素の部品を受ける台。高さと上余白は ctlsw.js の riser() が guard に合わせて入れる */
+.pps-riser{display:inline-flex;align-items:flex-start;box-sizing:border-box;flex:none}
 /* 押しても土台(枠)は動かない・暗くならない(盤のボタンの「押すと沈む」は面だけ) */
 .sim-page #simStage button.pps-hit:is(#_,*):active{transform:none !important;filter:none !important}
 /* ---------- 遮断器の制御開閉器(ピストル形) ---------- */

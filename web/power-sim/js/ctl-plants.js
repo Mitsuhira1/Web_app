@@ -36,6 +36,7 @@
     gtcc: {
       sel: [['[data-amb="5"]', '[data-amb="15"]', '[data-amb="25"]', '[data-amb="35"]'], { b: ["#btnDem420", "#btnDem588", "#btnDem840"], span: 160 }],
       guard: [["#tripBtn", { label: "手動トリップ" }]],
+      riser: ["#tripBtn"],   // トリップ箱の他の部品(TRIPランプ・復帰・ブザー止・記録計送り・盤照明)を guard の押ボタンの高さにそろえる
       pistol: [["#btnBrkOpen", "#btnBrkClose", { isOn: function () { return lampOn("#lampBrk"); } }]]
     },
     hydro: { sel: [{ b: ['[data-rate="8.333"]', '[data-rate="16.667"]', '[data-rate="28"]'], span: 160 }] }
@@ -53,6 +54,7 @@
     for (var i = 0; i < k; i++) PPCtl.sel(lists.map(function (l) { return l[i]; }), o);
   });
   (C.guard || []).forEach(function (s) { var o = {}; if (Array.isArray(s)) { o = s[1]; s = s[0]; } q(s).forEach(function (b) { PPCtl.guard(b, o); }); });
+  (C.riser || []).forEach(function (s) { q(s).forEach(function (b) { var h = b.parentElement && b.parentElement.querySelector(":scope > .pps-guard"); if (h) PPCtl.riser(h); }); });
   (C.mate || []).forEach(function (s) { var o = {}; if (Array.isArray(s)) { o = s[1]; s = s[0]; } q(s).forEach(function (b) { PPCtl.mate(b, o); }); });
   (C.pistol || []).forEach(function (g) {
     var a = q(g[0]), b = q(g[1]), o = g[2] || {};

@@ -164,6 +164,23 @@
     return host;
   }
 
+  // ---------- guard と同じ行にある素の部品を、guard の押ボタンの高さにそろえる ----------
+  // 銘板付き guard が縦中央そろえの行に入ると、行の他の部品が銘板の分だけ浮いて押ボタンと段違いになる
+  // (GTCC の手動トリップ箱が該当)。他の部品を「guard と同じ高さ・上余白が押ボタンの位置」の受けに包み、上端を押ボタンに一致させる
+  function riser(host) {
+    if (!host || !host.parentElement) return;
+    var btn = host.querySelector("button.gb, button.gb2"); if (!btn) return;
+    var hr = host.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    if (!hr.height || !host.offsetHeight) return;
+    var z = host.offsetHeight / hr.height;                    // 盤の拡大・縮小を CSS px へ戻す
+    var H = host.offsetHeight, off = (br.top - hr.top) * z;
+    [].slice.call(host.parentElement.children).forEach(function (ch) {
+      if (ch === host || !ch.offsetHeight) return;             // 非表示の元ボタンや高さ0の間隔は包まない
+      var w = el("span", "pps-riser"); w.style.height = H + "px"; w.style.paddingTop = off.toFixed(1) + "px";
+      ch.parentNode.insertBefore(w, ch); w.appendChild(ch);
+    });
+  }
+
   // ---------- 遮断器の制御開閉器(ピストル形・ばねで戻る) ----------
   function pistol(off, on, opt) {
     if (!off || !on) return null; opt = opt || {};
@@ -238,5 +255,5 @@
     return host;
   }
 
-  window.PPCtl = { sel: sel, guard: guard, mate: mate, pistol: pistol, src: src };
+  window.PPCtl = { sel: sel, guard: guard, mate: mate, riser: riser, pistol: pistol, src: src };
 })();
