@@ -276,14 +276,15 @@
     V.fcv = { pos: st.burning ? cl((st.fuelCmdKgS || 0) / 75, 0, 1) : 0 };
     D.air = f0(cl(st.airFlowKgS || 0, 0, 999));
 
-    var fanA = window.PPSpin ? PPSpin.lamp("fdf", st.fanRunning, st.t, 8, 25) : { lit: !!st.fanRunning, blink: false };
-    var fanB = window.PPSpin ? PPSpin.lamp("fdfB", st.fanRunning && st.fansRunning >= 2, st.t, 8, 25) : { lit: !!(st.fanRunning && st.fansRunning >= 2), blink: false };
-    S.fdf0 = { on: !!st.fanRunning, blink: !!fanA.blink };
-    S.fdf1 = { on: !!(st.fanRunning && st.fansRunning >= 2), blink: !!fanB.blink };
-    S.idf0 = S.fdf0; S.idf1 = S.fdf1;
-    V.idfa = !!(st.fanRunning && (st.fansRunning || 0) >= 1);
-    V.idfb = !!(st.fanRunning && (st.fansRunning || 0) >= 2);
-    V.stkd = !!st.fanRunning || (st.airFlowKgS || 0) > 5;
+    var FF = st.fans || { fdfA: !!st.fanRunning, fdfB: !!(st.fanRunning && st.fansRunning >= 2), idfA: !!st.fanRunning, idfB: !!(st.fanRunning && st.fansRunning >= 2) };
+    var fanA = window.PPSpin ? PPSpin.lamp("fdf", FF.fdfA, st.t, 8, 25) : { lit: FF.fdfA, blink: false };
+    var fanB = window.PPSpin ? PPSpin.lamp("fdfB", FF.fdfB, st.t, 8, 25) : { lit: FF.fdfB, blink: false };
+    S.fdf0 = { on: FF.fdfA, blink: !!fanA.blink };
+    S.fdf1 = { on: FF.fdfB, blink: !!fanB.blink };
+    S.idf0 = { on: FF.idfA, blink: false }; S.idf1 = { on: FF.idfB, blink: false };
+    V.idfa = FF.idfA;
+    V.idfb = FF.idfB;
+    V.stkd = FF.fdfA || FF.fdfB || FF.idfA || FF.idfB || (st.airFlowKgS || 0) > 5;
 
     D.spr = f0(cl(st.sprayFlowKgS || 0, 0, 99));
     D.msP = fd(cl(st.mainSteamPressureMPa || 0, 0, 25), 2);

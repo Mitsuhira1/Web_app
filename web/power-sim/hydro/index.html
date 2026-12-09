@@ -35,16 +35,16 @@
   .tag.dark{background:#33373b;color:#cfd3d6;border-color:#191b1d}
   .secthead{display:flex;align-items:center;gap:7px;margin-bottom:5px}
   .secthead .sp{margin-left:auto}
-  .unitblk .secthead{gap:4px}
-  .unitblk .secthead .ind{width:32px}
+  .unit .secthead{gap:4px}
+  .unit .secthead .ind{width:32px}
   html:is([lang="en"],[lang="ru"]) .tag.pen{font-size:9px}
-  .unitblk .secthead .unum{width:40px;flex:none;padding:1px 3px;font-size:13px}
-  .unitblk .secthead .unum small{width:12px}
-  .win{background:#0b0e0b;border:1px solid #101211;border-radius:2px;color:#dce8c8;
+  .unit .secthead .unum{width:40px;flex:none;padding:1px 3px;font-size:13px}
+  .unit .secthead .unum small{width:12px}
+  .win{background:#20241f;border:1px solid #101211;border-radius:2px;color:#9fe08a;
     font-family:Consolas,monospace;font-variant-numeric:tabular-nums;box-shadow:inset 0 2px 5px rgba(0,0,0,.85);
     padding:2px 8px;font-size:15px;font-weight:700;letter-spacing:.04em;white-space:nowrap;text-align:right}
   .win.cream{background:#e7e1cb;color:#26241c;box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
-  .win.off{color:#dce8c8}
+  .win.off{color:#5e665c}
   .win small{font-size:9.5px;color:#8a8468;font-family:inherit}
   .win.cream small{color:#7d7663}
   .win.off small{color:#555b52}
@@ -130,7 +130,7 @@
   .lfoot .lfd{margin-left:auto;display:flex;align-items:center;gap:6px}
   .lfoot .lfd .win{width:98px;height:22px;font-size:13.5px;padding:1px 6px;align-items:center}
   /* 号機 */
-  .unitblk{flex:1;display:flex;flex-direction:column}
+  .unit{flex:1;display:flex;flex-direction:column}
   .urow{display:flex;gap:5px;align-items:center;padding:2px 0}
   .urow .win{flex:1;height:24px;font-size:13.5px;padding:2px 5px;align-items:center}
   .lamp{width:11px;height:11px;border-radius:50%;background:#33373b;border:1px solid #191b1d;flex:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
@@ -420,7 +420,7 @@ const ALMS=[
 $("almGrid").innerHTML = ALMS.map(([k,lab,used])=>`<div class="alm${used?"":" na"}" id="alm-${k}">${lab}</div>`).join("");
 
 $("unitCol").innerHTML = [0,1,2].map(i=>`
-  <div class="sect unitblk">
+  <div class="sect unit">
     <div class="secthead"><span class="tag">${SERIES_LABELS[i]} ポンプ水車</span><span class="tag y">31-0${i+1}</span>
       <span class="sp"></span><span class="win num unum" id="un-${i}">0<small>台</small></span></div>
     <div class="urow"><div class="win num" id="up-${i}">0<small> MW</small></div>
@@ -585,7 +585,7 @@ function draw(s){
 
     $("ugen-"+i).disabled  = s.isolated || (s.mode==="generate" && ni===2);
     $("upump-"+i).disabled = s.isolated || (s.mode==="pump" && ni===2);
-    $("ustop-"+i).disabled = s.mode==="standby" || (!s.isolated && ni===0);
+    $("ustop-"+i).disabled = s.mode==="standby" || (!s.isolated && !(ni>0 && s.unitsOnline===i*2+ni));
     /* 押しボタンの光: 発電・揚水の起動は、その運転をしている間。停止は止まっている間。入口弁は水車が回っている間 開(1号機の主操作盤と同じ) */
     $("ugen-"+i).classList.toggle("on", ni>0 && s.mode==="generate");
     $("upump-"+i).classList.toggle("on", ni>0 && s.mode==="pump");
@@ -654,29 +654,31 @@ function draw(s){
 for(let i=0;i<3;i++){
   $("ugen-"+i).onclick=()=>{
     const s=sim.getState(); if(s.isolated) return;
+    /* 起動は1台ずつ (実機どおり)。押すたびに、その系統の台数が1台増える */
+    const ni=clamp(s.unitsOnline-i*2,0,2);
+    if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, Math.max(s.unitsOnline, i*2)+1));
     if(s.mode!=="generate"){
-      if(s.unitsOnline < i*2+1) sim.setUnitsOnline(Math.min(PLANT.units, i*2+2));
       sim.setMode("generate");
       if(sim.powerDemandMW<=0) sim.setPowerDemandMW(Math.round(PLANT.ratedGrossMW*0.5/50)*50);
-    }else{
-      const ni=clamp(s.unitsOnline-i*2,0,2);
-      if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, i*2+2));
     }
   };
   $("upump-"+i).onclick=()=>{
     const s=sim.getState(); if(s.isolated) return;
+    /* 起動は1台ずつ (実機どおり)。押すたびに、その系統の台数が1台増える */
+    const ni=clamp(s.unitsOnline-i*2,0,2);
+    if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, Math.max(s.unitsOnline, i*2)+1));
     if(s.mode!=="pump"){
-      if(s.unitsOnline < i*2+1) sim.setUnitsOnline(Math.min(PLANT.units, i*2+2));
       sim.setMode("pump");
-    }else{
-      const ni=clamp(s.unitsOnline-i*2,0,2);
-      if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, i*2+2));
     }
   };
   $("ustop-"+i).onclick=()=>{
     const s=sim.getState(); if(s.mode==="standby") return;
-    if(s.isolated || i===0){ sim.setMode("standby"); }
-    else { sim.setUnitsOnline(i*2); }
+    if(s.isolated){ sim.setMode("standby"); return; }
+    /* 停止も1台ずつ。止められるのは、その時点で一番後ろ (最後に起動した側) の系統だけ。最後の1台を止めると全停止 (待機) */
+    const ni=clamp(s.unitsOnline-i*2,0,2);
+    if(ni<=0 || s.unitsOnline!==i*2+ni) return;
+    if(s.unitsOnline<=1){ sim.setMode("standby"); }
+    else { sim.setUnitsOnline(s.unitsOnline-1); }
   };
 }
 
@@ -928,27 +930,6 @@ new MutationObserver(ms=>{
 .seg7src{opacity:0!important}
 </style>
 <script>
-/* =====================================================================
- * 7セグメント表示モジュール（SVG セグメント描画方式）
- *
- * 方式: フォント方式（旧 DSEG）は廃止。各数値を、六角形セグメントの
- * SVG ポリゴンで実描画する。単体見本（unified/index.html ほか9ファイル）
- * で検証済みのレンダラを、webapp のモジュール構成に合わせて移植したもの。
- *
- * 仕様（ユーザーの作り直し指示の要点）:
- *   - 小数点は独立セルの丸ドット（前の桁に付着させない）
- *   - コロンは独立セルの上下2ドット、カンマはドット＋尾
- *   - マイナスは中央セグメントのみ
- *   - 消灯セグメントは薄いゴースト（fill-opacity 0.09）で描く
- *   - 桁セルは固定幅で、値が変わっても桁位置は動かない
- *   - タグ等の識別子（PIC-201、AZ-5 等）は変換せずテキストのまま残す
- *
- * 動作: .num/.dig 要素を走査して数値ランを SVG に置換する。
- * 値の更新は MutationObserver で検出して再描画する（rAF スロットル）。
- * 系統図の SVG <text> はオーバーレイ層で描画し、元テキストは隠す
- * （.seg7src）。言語切替からは data-nolang で除外される。
- * window.PPSeg.apply() は互換用 API（全走査を実行する）。
- * ===================================================================== */
 /* ==== SEG7: true 7-segment rendering with SVG segment polygons (replaces font-based digits) ==== */
 (function(){
 "use strict";
@@ -1137,11 +1118,11 @@ function buildInlineSVG(cells,extra){
 }
 function convertTextNode(node){
   var str=node.nodeValue;
-  if(!str||(!/\d/.test(str)&&!/--/.test(str)))return;
+  if(!str||!/\d/.test(str))return;
   var runs=runsOf(str);
   if(!runs.some(function(r){return r.seg&&r.convert;}))return;
   var frag=document.createDocumentFragment();
-  var host=node.parentElement, ri=0;   /* 値を書き換える要素ごとに桁数を覚える */
+  var host=node.parentElement&&node.parentElement.closest(SEL), ri=0;
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
     if(r.seg&&r.convert){
@@ -1221,8 +1202,8 @@ function convertSVG(el){
   var startX=X-(anchor==="middle"?total/2:anchor==="end"?total:0);
   var layer=document.createElementNS(NS,"g");
   layer.setAttribute("class","seg7layer");
-  layer.setAttribute("data-nolang","");
   layer.setAttribute("aria-hidden","true");
+  layer.setAttribute("data-nolang","");
   layer.setAttribute("pointer-events","none");
   var cx=startX;
   items.forEach(function(it){
@@ -1303,9 +1284,7 @@ var obs=new MutationObserver(onMut);
 obs.observe(document.body,{subtree:true,childList:true,characterData:true});
 scan();
 setTimeout(scan,600); setTimeout(scan,1800);
-window.PPSeg={mode:"svg-segments",apply:function(root){scan();}};
 })();
-
 </script>
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>

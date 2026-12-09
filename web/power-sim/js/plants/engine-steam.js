@@ -196,7 +196,11 @@
     this.fouling = 0;                         // 伝熱汚れ 0..1 (緩慢に進行, 同定不能係数を含む)
     this.millsRunning = L > 0 ? Math.max(2, Math.round(2 + 3 * L)) : 0; // ミル台数 (定格5台運転/6台)
     this.burning = L > 0;
-    this.purgeDone = L > 0; this.purgeTimer = 0; this.fanRunning = L > 0;
+    this.purgeDone = L > 0; this.purgeTimer = 0;
+    // 送風機は FDF・IDF とも A/B 個別の台数管理 (実機どおり1台ずつ起動・停止する)
+    this.fans = { fdfA: L > 0, fdfB: L > 0, idfA: L > 0, idfB: L > 0 };
+    this.fanRunning = L > 0;
+    this.bfpCmd = [L > 0, L > 0];   // 給水ポンプ (タービン駆動 A/B) の運転指令は1台ずつ。冷態停止時は両台停止で、予備の電動が自動起動して給水する
     // --- ドラム・蒸発部 (収支の状態変数) ---
     this.drumPressureMPa = PLANT.drumPressureRatedMPa * (L > 0 ? (0.55 + 0.45 * L) : 0.02);
     if (L > 0) this.drumPressureMPa = PLANT.drumPressureRatedMPa; // 定格/部分負荷とも滑圧でない定圧運転を既定とする
@@ -319,13 +323,53 @@
     return true;
   };
   // 起動シーケンス (インターロックは物理量で判定)
-  SteamSim.prototype.startFan = function () { this.fanRunning = true; this._event('FAN', '押込送風機 起動'); return true; };
-  SteamSim.prototype.stopFan = function () {
-    if (this.burning || this.purging) { this._event('IL_FAIL', '送風機停止不可: 燃焼・パージ中'); return false; }
-    this.fanRunning = false; this._event('FAN_STOP', '押込送風機 停止'); return true;
+  // 送風機の実効状態: 故障 fan.trip は FDF を B→A の順に落とす (盤の表示・空気量・台数はこの実効値でそろえる)
+  SteamSim.prototype._effFans = function () {
+    var f = this.fans || { fdfA: false, fdfB: false, idfA: false, idfB: false };
+    var e = { fdfA: !!f.fdfA, fdfB: !!f.fdfB, idfA: !!f.idfA, idfB: !!f.idfB };
+    var trip = Math.min(this._fcount('fan.trip'), (e.fdfA ? 1 : 0) + (e.fdfB ? 1 : 0));
+    if (trip >= 1) { if (e.fdfB) e.fdfB = false; else e.fdfA = false; }
+    if (trip >= 2) e.fdfA = false;
+    e.nFdf = (e.fdfA ? 1 : 0) + (e.fdfB ? 1 : 0);
+    e.nIdf = (e.idfA ? 1 : 0) + (e.idfB ? 1 : 0);
+    e.any = e.nFdf + e.nIdf > 0;
+    e.path = e.nFdf >= 1 && e.nIdf >= 1;   // 空気の通り道 (押込・誘引が各1台以上)
+    return e;
+  };
+  SteamSim.prototype._syncFan = function () { var e = this._effFans(); this.fanRunning = e.any; return e; };
+  SteamSim.prototype._fname = function (id) { return { fdfA: '押込送風機 FDF-A', fdfB: '押込送風機 FDF-B', idfA: '誘引通風機 IDF-A', idfB: '誘引通風機 IDF-B' }[id] || id; };
+  SteamSim.prototype.startFan = function (id) {
+    if (!this.fans) this.fans = { fdfA: false, fdfB: false, idfA: false, idfB: false };
+    if (!(id in this.fans)) id = 'fdfA';
+    if (this.fans[id]) return false;
+    // 押込送風機は誘引通風機が回っていないと起動できない (炉内を負圧に保つためのインターロック)
+    if (id.indexOf('fdf') === 0 && !this.fans.idfA && !this.fans.idfB) { this._event('IL_FAIL', '押込送風機起動不可: 誘引通風機停止'); return false; }
+    this.fans[id] = true; this._syncFan();
+    this._event('FAN', this._fname(id) + ' 起動'); return true;
+  };
+  SteamSim.prototype.stopFan = function (id) {
+    if (!this.fans) this.fans = { fdfA: false, fdfB: false, idfA: false, idfB: false };
+    if (!(id in this.fans)) id = 'fdfA';
+    if (!this.fans[id]) return false;
+    this.fans[id] = false;
+    var e = this._syncFan();
+    // パージ中に空気の通り道が切れたらパージは中断 (最初からやり直し)
+    if (this.purging && !e.path) { this.purging = false; this.purgeTimer = 0; this._event('PURGE_ABORT', 'パージ中断: 送風機停止'); }
+    this._event('FAN_STOP', this._fname(id) + ' 停止'); return true;
+  };
+  SteamSim.prototype.startBfp = function (i) { // 給水ポンプ (タービン駆動) は A/B 個別。駆動蒸気が要る
+    if (!this.bfpCmd) this.bfpCmd = [true, true];
+    if (this.bfpCmd[i]) return false;
+    if (this.drumPressureMPa < 1.0) { this._event('IL_FAIL', '給水ポンプ BFP-' + 'AB'[i] + ' 起動不可: 駆動蒸気なし (ドラム圧力 1.0MPa 未満)'); return false; }
+    this.bfpCmd[i] = true; this._event('BFP', '給水ポンプ BFP-' + 'AB'[i] + ' 起動'); return true;
+  };
+  SteamSim.prototype.stopBfp = function (i) {
+    if (!this.bfpCmd) this.bfpCmd = [true, true];
+    if (!this.bfpCmd[i]) return false;
+    this.bfpCmd[i] = false; this._event('BFP_STOP', '給水ポンプ BFP-' + 'AB'[i] + ' 停止'); return true;
   };
   SteamSim.prototype.commandPurge = function () {
-    if (!this.fanRunning) { this._event('IL_FAIL', 'パージ不可: 送風機停止'); return false; }
+    if (!this._effFans().path) { this._event('IL_FAIL', 'パージ不可: 送風機停止 (FDF・IDF 各1台以上が必要)'); return false; }
     this.purging = true; this.purgeTimer = 0; this._event('PURGE', '炉内パージ開始 (空気量30%以上で5分相当を加速判定)');
     return true;
   };
@@ -378,11 +422,12 @@
     this.fuelFlowKgS += (fuelTarget - this.fuelFlowKgS) * (1 - Math.exp(-dt / 20)); // ミル応答の遅れ
     var stoichAir = 9.6; // 石炭1kgあたり理論空気量 [kg/kg] (代表的瀝青炭の元素組成から)
     var lambdaTarget = 1.20 + 0.25 * Math.max(0, 0.4 - this.fuelFlowKgS / 61); // 低負荷で過剰空気率は上がる
-    var airTarget = this.fanRunning ? Math.max(this.fuelFlowKgS * stoichAir * lambdaTarget, this.purging ? 260 : (this.burning ? 120 : 0)) : 0;
-    // 故障: 押込送風機 (2 台、1 台で定格空気量の約 60%) の停止
-    var nFan = Math.min(this._fcount('fan.trip'), 2);
-    if (nFan > 0) airTarget = Math.min(airTarget, (2 - nFan) * 0.6 * 61 * stoichAir * 1.2);
-    if (nFan >= 2 && this.burning) { this.mft(); this._event('BOILER_TRIP', '送風機全停止により MFT'); }
+    var ef = this._syncFan();
+    var airDemand = Math.max(this.fuelFlowKgS * stoichAir * lambdaTarget, this.purging ? 260 : (this.burning ? 120 : 0));
+    // 送風機の容量: FDF・IDF とも 1 台で定格空気量の約 60%。実際に流せる量は両方のうち少ない側で決まる
+    var airCap = Math.min(0.6 * ef.nFdf, 0.6 * ef.nIdf, 1) * 61 * stoichAir * 1.2;
+    var airTarget = Math.min(airDemand, airCap);
+    if (this.burning && !ef.path) { this.mft(); this._event('BOILER_TRIP', '送風機全停止 (空気の通り道なし) により MFT'); }
     this.airFlowKgS += (airTarget - this.airFlowKgS) * (1 - Math.exp(-dt / 8));
     var lambda = this.fuelFlowKgS > 0.5 ? this.airFlowKgS / (this.fuelFlowKgS * stoichAir) : 2.0;
     this.excessO2Pct += (Math.max((lambda - 1) / lambda * 21 * 0.92, 0) - this.excessO2Pct) * (1 - Math.exp(-dt / 15));
@@ -416,7 +461,7 @@
     var loadFracNow = this.steamFlowKgS / P.mainSteamFlowRatedKgS;
     // ランバック: 補機 (給水ポンプ・送風機・ミル) が止まった時、ユニットの負荷指令を残った補機で出せる所まで自動で下げる (50%/分)
     // (故障 runback.fail ではこれが働かず、運転員が手で下げる)
-    var nFanRB = Math.min(this._fcount('fan.trip'), 2), nMillRB = this._fcount('mill.trip');
+    var nFanRB = 2 - Math.min(ef.nFdf, ef.nIdf), nMillRB = this._fcount('mill.trip');
     // 給水ポンプで送れる量 (前の 1 歩。弁を閉めた・ポンプが止まった) が定格に足りない時もランバック
     var bfpNow = this.bfpCapNow == null ? 1e9 : this.bfpCapNow, nBfpRB = bfpNow < P.mainSteamFlowRatedKgS * 1.02 ? 1 : 0;
     if ((nFanRB + nBfpRB + nMillRB) > 0 && this.govAuto && this.synchronized && !this._fhas('runback.fail')) {
@@ -550,8 +595,9 @@
     var feedCapKgS = this.feedValve * 770 * clamp(Math.sqrt(Math.max(feedPumpHead - pDrum, 0) / 4.9), 0, 1.4);
     // 故障: 給水ポンプ (2 台×約 62%) の停止・劣化・能力低下
     var nBfpTrip = this._fcount('pump.trip', 'feed');
+    var bfpCmd = this.bfpCmd || [true, true];
     // タービン駆動の給水ポンプ A・B と予備の電動 (C) の吸込弁・吐出弁 (電動)。故障で止まるのは B から
-    this.bfpRun = [nBfpTrip < 2, nBfpTrip < 1];
+    this.bfpRun = [!!bfpCmd[0] && nBfpTrip < 2, !!bfpCmd[1] && nBfpTrip < 1];
     var bfpCap = ((this.bfpRun[0] ? this.pvF('bfpS1') * this.pvF('bfpD1') : 0) + (this.bfpRun[1] ? this.pvF('bfpS2') * this.pvF('bfpD2') : 0)) * 330 * (1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2);
     // 予備の電動給水ポンプ (約 30%): タービン駆動の給水ポンプが止まると 5 秒で自動起動する (起動失敗の故障もある)
     var tdCap = bfpCap;
@@ -680,14 +726,15 @@
     var aux = gross * P.auxRateRated * (0.8 + 0.4 * (1 - gross / P.ratedGrossMW || 0));
     var net = Math.max(0, gross - aux);
     var heatInput = this.fuelFlowKgS * P.fuelLHV_MJkg;
+    var efS = this._effFans();
     return {
       t: this.t, plantId: P.id, icId: this.ic.id,
       fuelFlowKgS: this.fuelFlowKgS, fuelCmdKgS: this.fuelCmdKgS, airFlowKgS: this.airFlowKgS,
       excessO2Pct: this.excessO2Pct, flueTempC: this.flueTempC,
       boilerEff: this.boilerEff || P.boilerEffRated, heatInputMW: heatInput,
       millsRunning: this._millsEff(), millsCommanded: this.millsRunning, burning: this.burning,
-      fansRunning: this.fanRunning ? 2 - Math.min(this._fcount('fan.trip'), 2) : 0,
-      runbackActive: !!this.runbackActive, feedPumpsRunning: Math.max(2 - this._fcount('pump.trip', 'feed'), 0), mdbfpRunning: !!this.mdbfpRunning,
+      fansRunning: efS.nFdf + efS.nIdf, fans: { fdfA: efS.fdfA, fdfB: efS.fdfB, idfA: efS.idfA, idfB: efS.idfB }, airPath: efS.path,
+      runbackActive: !!this.runbackActive, feedPumpsRunning: this.bfpRun ? (this.bfpRun[0] ? 1 : 0) + (this.bfpRun[1] ? 1 : 0) : 2, mdbfpRunning: !!this.mdbfpRunning,
       drumPressureMPa: this.drumPressureMPa, drumTsatC: tsatC(Math.max(this.drumPressureMPa, 0.02)),
       drumLevelIndicatedMm: this.levelIndicatedMm || 0, drumLevelTrueMm: this.levelTrueMm || 0,
       bubbleVolumeM3: this.bubbleVolumeM3, waterMassKg: this.waterMassKg,
@@ -707,7 +754,7 @@
       condPressureKPa: this.condPressureKPa, cwTempC: this.cwTempC, cwFlowFrac: this.cwFlowFrac,
       feedFlowKgS: this.feedFlowKgS, feedValve: this.feedValve, feedTempC: this.feedTempC, deaeratorTempC: this.deaeratorTempC,
       feedAuto: this.feedAuto, feedMode: this.feedMode, feedTripped: !!this.feedTripped,
-      purgeDone: this.purgeDone, purging: !!this.purging, fanRunning: this.fanRunning,
+      purgeDone: this.purgeDone, purging: !!this.purging, fanRunning: efS.any,
       fouling: this.fouling,
       massResidualKg: this.massResidualKg, energyResidualMW: this.energyResidualMW,
       alarms: this.alarms.slice(), events: this.events.slice(-50)
