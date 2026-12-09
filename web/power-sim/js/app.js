@@ -112,6 +112,12 @@ $('#stripsC').innerHTML=STRIPS.map(function(st,i){
   if(st[0]==='23-14'){rz='<div class="rz lft" style="left:0;width:10%"></div><div class="rz" style="left:90%;right:0"></div>'}
   if(st[0]==='25-02'){rz='<div class="rz lft" style="left:0;width:34%"></div>'}
   return '<div class="strip"><span class="nm"><span class="tno">'+st[0]+'</span>'+st[1]+'</span><div class="bar">'+rz+'<div class="mk" id="stripMk'+i+'"></div></div><span class="dig val" id="stripVal'+i+'">0</span></div>'}).join('');
+// LEDバーグラフ(案A改)の窓の飾り付け: 制限域の位置を CSS 変数へ写し、目盛数字(0/25/50/75/100)を付ける。LOG FLUX と核計装タブは下に専用の目盛板があるため数字は付けない(対数軸に % 数字は合わない)
+function decorateBars(){document.querySelectorAll('.strip:not(.mm-sm) .bar,.logbar-wrap .bar').forEach(function(bar){if(bar.dataset.bd)return;bar.dataset.bd='1';
+  bar.querySelectorAll('.rz').forEach(function(rz){if(rz.classList.contains('lft')){var w=parseFloat(rz.style.width);if(!isNaN(w))bar.style.setProperty('--ze1',w+'%')}else{var l=parseFloat(rz.style.left);if(!isNaN(l))bar.style.setProperty('--z2',l+'%')}});
+  if(!bar.closest('.logbar-wrap')&&!bar.closest('#view-nis'))bar.insertAdjacentHTML('beforeend','<div class="bnums"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>');
+})}
+decorateBars(); document.addEventListener('DOMContentLoaded',decorateBars);
 // 主操作盤 記録計チャンネル切替
 var mtp=$('#mainTrendPick');
 if(mtp){
@@ -337,9 +343,9 @@ function render(){
   Object.keys(BINDS).forEach(function(k){var val=BINDS[k](s);$$('[data-bind="'+k+'"]').forEach(function(el){setTxt(el,val)})});
   $$('[data-rg]').forEach(function(el){setTxt(el,fmtPcmFixed(s.reactivity[el.dataset.rg]))});
   // LOG FLUX アナログ指示計の針
-  var lmk=$('#logFluxMk'); if(lmk){lmk.style.left=clamp(nucOf(s).logMeterPct,0,100).toFixed(2)+'%'}
+  var lmk=$('#logFluxMk'); if(lmk){var lp=clamp(nucOf(s).logMeterPct,0,100);lmk.style.left=lp.toFixed(2)+'%';if(lmk.parentNode)lmk.parentNode.style.setProperty('--v',lp)}
   // strips C
-  STRIPS.forEach(function(st,i){var v=st[4](s);var mk=$('#stripMk'+i),val=$('#stripVal'+i);if(mk)mk.style.left=(clamp((v-st[2])/(st[3]-st[2]),0,1)*100)+'%';if(val){var sv=(st[0]==='23-14')?sgn(v):fmt(v,st[0]==='23-11'?2:0);var h=sv+' <span class="unit">'+st[5]+'</span>';if(val._h!==h){val._h=h;val.innerHTML=h}}});
+  STRIPS.forEach(function(st,i){var v=st[4](s);var mk=$('#stripMk'+i),val=$('#stripVal'+i);if(mk){var pc=clamp((v-st[2])/(st[3]-st[2]),0,1)*100;mk.style.left=pc+'%';if(mk.parentNode)mk.parentNode.style.setProperty('--v',pc)}if(val){var sv=(st[0]==='23-14')?sgn(v):fmt(v,st[0]==='23-11'?2:0);var h=sv+' <span class="unit">'+st[5]+'</span>';if(val._h!==h){val._h=h;val.innerHTML=h}}});
   // E tags
   // lamps & pump buttons
   // 制御棒の「引抜」「挿入」は、その向きに棒が動いている間だけ光る(全号機同じ。2026-12-08)
