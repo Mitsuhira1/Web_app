@@ -55,6 +55,14 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-09 / Antigravity / 発電所シミュレータ: マルチプレイ Firebase 状態同期不具合を修正
+- 作業指示「power-sim マルチプレイの状態同期不具合の修正」に対応(`web/power-sim/js/multiplayer.js`):
+  1. **送信境界サニタイズ**: `sanitizeForFirebase()` を追加し、`FirebaseTransport.writeSnap` 直前で再帰走査して `Infinity` → `999999`、`-Infinity` → `-999999`、`NaN` → `0`、`undefined` 除外を実施(全号機共通で Firebase RTDB の非有限数拒否を防止。`fmtPeriod(999999)` は従来どおり `----` 表示)。
+  2. **失敗の可視化**: `publishSnap` で `writeSnap` の Promise 失敗を握りつぶさず `console.error("[MP] writeSnap failed:", err)` に出力し、`MP-03`(`#mpConnInfo`)に `同期エラー` を表示(復旧時に自動クリア)。
+  3. **再接続時 seq 対策**: スナップショットに `epoch` を付与し、ホスト開始・再接続時に新 `epoch` を発行して `seq` を 0 から再開。ゲスト `receiveSnap` は `ep > lastEpoch` で `lastSeq` をリセットして受理。途中参加時も `startSession` で既存の最新スナップショットを即適用。
+  4. **プレゼンス自己修復**: `onPlayers` で接続中(`MP.connected`)に自身の `offline` フラグが残っている場合、3 秒間隔で `offline: null` と `onDisconnect` を再設定。
+- 確認: `node --check` OK、実エンジン `rated`/`cold_shutdown` スナップショットで `badBefore=19/17 → badAfter=0`・`fmtPeriod='----'` 確認、Playwright 2 タブでローカル接続の同期・チャット・解散・エラー 0 を確認(Firebase 実機 2 ブラウザ試験は公開後に確認)。
+
 ### 2026-12-09 / Antigravity / 発電所シミュレータ PC版: 第一弾 検証報告の優先1・2不具合をまとめて修正
 - 添付 `発電所運転シミュレータ_第一弾_検証報告.md.txt` の優先 1・2 項目を修正(系統盤統合仕様・既存外観は維持、ファイル削除なし):
   - **窓・フォーカス・Esc・画面外はみ出し** (`js/setwin.js`, `css/setwin.css`, `js/manwin.js`, `js/scenwin.js`, `js/viewport.js`, `js/app.js`, `js/i18n.js`, `js/manuals.js`, 2〜6号機 HTML, `css/panel-std.css`, `css/panel-c.css`, `css/ind.css`):

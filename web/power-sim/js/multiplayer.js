@@ -251,7 +251,7 @@ function FirebaseTransport() {
     async setPlayer(obj) { await S.m.set(R("players/" + uid), obj); },
     async updatePlayer(partial) { await S.m.update(R("players/" + uid), partial); },
     async updateRoomState(partial) { await S.m.update(R("state"), partial); },
-    async writeSnap(snap) { await S.m.update(R("state"), { snap: snap, hostOffline: false }); },
+    async writeSnap(snap) { await S.m.update(R("state"), { snap: sanitizeForFirebase(snap), hostOffline: false }); },
     async pushAction(cmd) { var r = S.m.push(R("actions")); await S.m.set(r, cmd); },
     async pushChat(msg) { var r = S.m.push(R("chat")); await S.m.set(r, msg); },
     async pushOplog(entry) { var r = S.m.push(R("oplog")); await S.m.set(r, entry); },
@@ -526,13 +526,39 @@ function LocalTransport() {
   };
 }
 
+/* Firebase Realtime Database は Infinity / -Infinity / NaN / undefined を拒否するため送信境界で再帰サニタイズする。
+ * 周期・倍加時間など ∞ が意味を持つ値は大きな有限値 (±999999) に置換し、表示側で ∞ 相当として扱えるようにする。 */
+var FINITE_INF = 999999;
+function sanitizeForFirebase(v) {
+  if (typeof v === "number") {
+    if (isFinite(v)) return v;
+    if (v !== v) return 0; // NaN -> 0
+    return v > 0 ? FINITE_INF : -FINITE_INF;
+  }
+  if (v === null || typeof v !== "object") return v;
+  if (Array.isArray(v)) {
+    var arr = new Array(v.length);
+    for (var i = 0; i < v.length; i++) arr[i] = v[i] === undefined ? null : sanitizeForFirebase(v[i]);
+    return arr;
+  }
+  var out = {};
+  var keys = Object.keys(v);
+  for (var j = 0; j < keys.length; j++) {
+    var k = keys[j], val = v[k];
+    if (val === undefined || typeof val === "function") continue;
+    out[k] = sanitizeForFirebase(val);
+  }
+  return out;
+}
+
 /* =====================================================================
  * MP コア
  * ===================================================================== */
 var MP = {
   active: false, transport: null, isHost: false, code: null, uid: null,
   name: "", role: "observer", players: {}, phase: "lobby", ic: "rated", hostUid: null, hostOfflineFlag: false,
-  lastSnap: null, lastSeq: -1, seq: 0, snapTimer: null, cursors: {},
+  lastSnap: null, lastSeq: -1, seq: 0, epoch: 0, lastEpoch: 0, snapTimer: null, cursors: {},
+  snapErr: "", snapErrCount: 0, connected: false, lastPresenceHeal: 0,
   myView: "main", started: false
 };
 function hooks() { return window.PPSHooks || null; }
@@ -710,14 +736,23 @@ function onlineCount() {
   return Math.max(1, Math.min(6, Object.values(MP.players || {}).filter(function (p) { return p && !p.offline; }).length || 1));
 }
 async function enterRoomCommon() {
-  MP.active = true; MP.phase = "lobby"; MP.lastSeq = -1;
+  MP.active = true; MP.phase = "lobby"; MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = true; MP.lastPresenceHeal = 0;
   var disconnectedOnce = false;
   $("#mpEntry").classList.remove("act");
   $("#mpBtn").classList.add("mp-on"); $("#mpBtn").textContent = "MP " + MP.code;
   MP.transport.watch({
     onPlayers: function (v) {
       MP.players = v || {};
-      var me = MP.players[MP.uid]; if (me) MP.role = me.role || MP.role;
+      var me = MP.players[MP.uid];
+      if (me) {
+        MP.role = me.role || MP.role;
+        // 接続中なのに offline フラグが残っている場合は自己修復する
+        if (me.offline && MP.connected && MP.transport && Date.now() - MP.lastPresenceHeal > 3000) {
+          MP.lastPresenceHeal = Date.now();
+          MP.transport.registerDisconnect(MP.isHost);
+          MP.transport.updatePlayer({ offline: null, offlineAt: null }).catch(function () {});
+        }
+      }
       renderLobby(); renderMembers();
       if (MP.isHost && MP.transport && MP.transport.syncPublicRoom) {
         MP.transport.syncPublicRoom({ hostName: MP.name, count: onlineCount(), phase: MP.phase });
@@ -737,6 +772,7 @@ async function enterRoomCommon() {
     onNote: function (v) { renderNote(v); },
     onRoomGone: function () { if (MP.active && !MP.isHost) sessionEnded("ホストが部屋を解散しました。セッションを終了します。"); },
     onConnected: function (on) {
+      MP.connected = !!on;
       if (!on) { disconnectedOnce = true; return; }
       if (MP.active && MP.transport) {
         if (disconnectedOnce) {
@@ -744,6 +780,12 @@ async function enterRoomCommon() {
           MP.transport.registerDisconnect(MP.isHost);
           if (MP.isHost && MP.transport.restorePublicRoom) {
             MP.transport.restorePublicRoom({ hostName: MP.name, count: onlineCount(), phase: MP.phase });
+          }
+          // ホスト再接続時は新しい epoch を発行し、ゲスト側が seq 再開を受け入れられるようにする
+          if (MP.isHost && MP.phase === "playing") {
+            MP.epoch = Math.max(Date.now(), (MP.epoch || 0) + 1);
+            MP.seq = 0;
+            publishSnap();
           }
         }
         MP.transport.updatePlayer({ offline: null, offlineAt: null }).catch(function () {});
@@ -810,6 +852,9 @@ function startSession() {
   $("#mpDrawer").classList.add("act");
   var h = hooks(); if (!h) return;
   if (MP.isHost) {
+    MP.epoch = Math.max(Date.now(), (MP.epoch || 0) + 1);
+    MP.seq = 0;
+    MP.snapErr = ""; MP.snapErrCount = 0;
     try { if (h.getSnapshot().state.icId !== MP.ic) h.execCommand({ kind: "ic", ic: MP.ic }, { name: MP.name }); } catch (e) {}
     MP.transport.watchActions(onGuestAction);
     if (MP.transport && MP.transport.syncPublicRoom) {
@@ -820,6 +865,8 @@ function startSession() {
     oplog("システム", "運転開始（ホスト: " + MP.name + "）");
   } else {
     h.setGuestMode(true);
+    // 途中参加時に既に届いている最新スナップショットを即反映
+    if (MP.roomState && MP.roomState.snap) receiveSnap(MP.roomState.snap);
   }
   applyRoleLocks();
   renderMembers();
@@ -828,14 +875,37 @@ function publishSnap() {
   var h = hooks(); if (!h || !MP.transport) return;
   try {
     var snap = h.getSnapshot();
+    if (!MP.epoch) MP.epoch = Date.now();
+    snap.epoch = MP.epoch;
     snap.seq = ++MP.seq; snap.at = Date.now();
     MP.lastSnap = snap;
-    MP.transport.writeSnap(snap);
+    Promise.resolve(MP.transport.writeSnap(snap)).then(function () {
+      if (MP.snapErr) { MP.snapErr = ""; MP.snapErrCount = 0; renderMembers(); }
+    }, function (err) {
+      MP.snapErrCount++;
+      var msg = (err && err.message) ? err.message : String(err || "writeSnap failed");
+      if (MP.snapErrCount === 1 || MP.snapErrCount % 25 === 0) console.error("[MP] writeSnap failed:", err);
+      if (MP.snapErr !== msg) { MP.snapErr = msg; renderMembers(); }
+    });
     renderAckList(snap);
-  } catch (e) {}
+  } catch (e) {
+    MP.snapErrCount++;
+    var msg = (e && e.message) ? e.message : String(e || "publishSnap error");
+    if (MP.snapErrCount === 1 || MP.snapErrCount % 25 === 0) console.error("[MP] publishSnap error:", e);
+    if (MP.snapErr !== msg) { MP.snapErr = msg; renderMembers(); }
+  }
 }
 function receiveSnap(snap) {
-  if (!snap || typeof snap.seq !== "number" || snap.seq <= MP.lastSeq) return;
+  if (!snap || typeof snap.seq !== "number") return;
+  var ep = typeof snap.epoch === "number" ? snap.epoch : 0;
+  if (ep > MP.lastEpoch) {
+    // ホストの新規開始・再接続による epoch 更新時は seq をリセットして受け入れる
+    MP.lastEpoch = ep;
+    MP.lastSeq = -1;
+  } else if (ep < MP.lastEpoch) {
+    return;
+  }
+  if (snap.seq <= MP.lastSeq) return;
   MP.lastSeq = snap.seq; MP.lastSnap = snap;
   var h = hooks(); if (h && MP.phase === "playing") { h.applySnapshot(snap); renderAckList(snap); }
 }
@@ -854,6 +924,7 @@ function exitToSolo() {
   var wasGuest = MP.active && !MP.isHost && MP.phase === "playing";
   if (MP.snapTimer) { clearInterval(MP.snapTimer); MP.snapTimer = null; }
   MP.active = false; MP.phase = "lobby"; MP.players = {}; MP.cursors = {}; MP.lastSnap = null;
+  MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false;
   if (wasGuest) { var h = hooks(); if (h) h.setGuestMode(false); }
   ["#mpLobby", "#mpEntry", "#mpDrawer"].forEach(function (s) { var e = $(s); if (e) e.classList.remove("act"); });
   $("#mpBanner").classList.remove("act");
@@ -924,7 +995,10 @@ function renderMembers() {
       esc(p.name || "") + " ― " + esc(roleName(p.role)) + (p.offline ? ' <span class="mp-off">切断中</span>' : "") + "</div>";
   }).join("") || "―";
   var ci = $("#mpConnInfo");
-  if (ci && MP.active) ci.innerHTML = "ルーム <b>" + esc(MP.code || "") + "</b> / " + (MP.transport ? MP.transport.kind : "") + " / あなた: " + esc(MP.name) + "（" + esc(roleName(MP.role)) + "）" + (MP.isHost ? " / ホスト" : "");
+  if (ci && MP.active) {
+    ci.innerHTML = "ルーム <b>" + esc(MP.code || "") + "</b> / " + (MP.transport ? MP.transport.kind : "") + " / あなた: " + esc(MP.name) + "（" + esc(roleName(MP.role)) + "）" + (MP.isHost ? " / ホスト" : "")
+      + (MP.snapErr ? '<div class="mp-off">同期エラー: ' + esc(MP.snapErr) + "</div>" : "");
+  }
   var db = $("#mpDissolve"); if (db) db.disabled = !MP.isHost;
 }
 function renderOplog(v) {
