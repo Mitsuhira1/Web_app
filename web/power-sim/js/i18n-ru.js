@@ -29,7 +29,7 @@
     "AZ RESET": "СБРОС АЗ", "AZ-5 ACTUATE": "АЗ-5 СРАБ.", "AZ-5 PROTECTION": "ЗАЩИТА АЗ-5", "AUTO SCRAM": "АВТ. АЗ",
     "SHUTDOWN COOLING": "РАСХОЛАЖИВАНИЕ", "WON'T": "НЕ", "IN MACHINE": "В РЗМ",
     "VACUUM BREAKER": "СРЫВ ВАКУУМА", "HOT LEG": "ГОР. НИТКА", "COLD LEG": "ХОЛ. НИТКА", "EMERGENCY SYSTEMS": "АВАРИЙН. СИСТЕМЫ",
-    "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
+    "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "FIELD EQUIPMENT TROUBLE LOG": "ЖУРНАЛ НЕИСПРАВНОСТЕЙ ОБОРУДОВАНИЯ", "NO OPEN REPORT": "НЕТ ОТКРЫТЫХ СООБЩЕНИЙ", "SELF REPAIR": "СВОИМИ СИЛАМИ", "CONTR. REPAIR": "ПОДРЯДЧИК", "REPLACEABLE ANYTIME": "ЗАМЕНА В ЛЮБОЕ ВРЕМЯ", "STATUS / FAULT": "СОСТОЯНИЕ / НЕИСПРАВНОСТЬ", "BLOCK SCRIPT": "ПЕЧАТНЫМИ", "SHIFT 2 MAINT.": "СМЕНА 2, РЕМ. БРИГАДА", "FORM M-61-01": "ФОРМА ТО-61-01", "SEAL": "ОТМЕТКА", "NORMAL": "НОРМА", "TARGET": "ОБЪЕКТ", "COUNT": "КОЛ-ВО", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
     "RUN": "РАБ.", "START": "ПУСК", "STOP": "СТОП", "OPEN": "ОТКР", "CLOSE": "ЗАКР", "AUTO": "АВТ", "MAN": "РУЧ", "ON": "ВКЛ", "OFF": "ОТКЛ", "RESET": "СБР.", "ALL": "ВСЕ",
     "STANDBY": "РЕЗЕРВ", "HI-HI": "ВВ", "LO-LO": "НН", "THERMAL PWR": "ТЕПЛ. МОЩН.", "LOW PWR": "НИЗК. МОЩН.", "1-ELEMENT": "1-ИМП.", "3-ELEMENT": "3-ИМП.", "1-ELEM": "1-ИМП.", "1 ELEM": "1 ИМП.", "3 ELEM": "3 ИМП.", "3-ELEM": "3-ИМП.", "STEAM-WATER": "ПАРОВОД.", "LOAD SET": "ЗАДАН. НАГР.",
     "ACK": "КВИТ", "ALARM ACK": "КВИТ", "AIR ALL OFF": "ВОЗД. ВСЕ", "AIR AUTO": "ВОЗД. АВТ", "ALL GROUPS": "ВСЕ", "ALL RODS": "ВСЕ", "BORATION": "БОРИР.", "DILUTION": "РАЗБАВ.",

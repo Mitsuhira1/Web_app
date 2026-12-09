@@ -15,6 +15,7 @@ var N=B.GRID_N, F=B.F;
 
 var sel=-1;          // 選んだ燃料チャンネル(cells の番号)
 var selRep=null;     // 現場報告で選んだ行(報告の id)。選んでいない時は、まだ手を付けていない一番新しい報告が相手
+var repRows=null, repWins={};   // 現場報告の固定12行と、修理・交換の状態窓(作り直さず文字と色だけ差し替える)
 var onAct=null;
 var prevN=null, nRate=0, curPumps=null;
 
@@ -23,11 +24,21 @@ function vbtn(act,o,txt){return '<button data-act="'+act+'" data-o="'+o+'">'+txt
 function build(){
   var fw=$('#fwRows'); if(fw)fw.outerHTML='<div class="pps-cells winb" id="fwRows">'+[1,2,3,4,5].map(function(i){
     return '<div class="prow"><span class="pn mw2">ПЭН-'+i+'</span><span class="stat" data-s="fw'+i+'" data-lens="am">運転</span><button data-act="fw-start-'+i+'" data-lens="gn" data-sl="fw'+i+':on">起動</button><button data-act="fw-stop-'+i+'" data-lens="rd" data-sl="fw'+i+':off">停止</button><span class="dig"><span data-v="fw'+i+'f">0</span> <span class="unit">t/h</span></span></div>'}).join('')+'</div>';
-  var rbd=$('#repBody'); if(rbd)rbd.addEventListener('click',function(ev){
-    var tr=ev.target.closest&&ev.target.closest('tr[data-rep]'); if(!tr)return;
-    selRep=+tr.dataset.rep; rbd._h=null; if(lastS&&lastBs)paint(lastS,lastBs);
-  });
-  var rl=$('#repList'); if(rl)rl.innerHTML=B.REPAIR_LIST.map(function(id){return '<button data-act="repair-'+id+'" data-dis="rep_'+id+'">'+B.EQUIP[id]+'</button>'}).join('');
+  var rbd=$('#repBody'); if(rbd){
+    var rh='';
+    for(var i=0;i<12;i++)rh+='<div class="logrow"><span class="c-no">'+String(i+1).padStart(2,'0')+'</span><span class="c-tm"></span><span class="c-eq"></span><span class="c-st"><span class="stx"></span><span class="rem"></span></span><span class="c-se"><i class="stamp"></i></span></div>';
+    rbd.innerHTML=rh;
+    repRows=$$('.logrow',rbd).map(function(row){return {row:row,tm:row.querySelector('.c-tm'),eq:row.querySelector('.c-eq'),stx:row.querySelector('.stx'),rem:row.querySelector('.rem'),stamp:row.querySelector('.stamp')}});
+    rbd.addEventListener('click',function(ev){
+      var tr=ev.target.closest&&ev.target.closest('[data-rep]'); if(!tr)return;
+      selRep=+tr.dataset.rep; if(lastS&&lastBs)paint(lastS,lastBs);
+    });
+  }
+  var rl=$('#repList'); if(rl){
+    rl.innerHTML=B.REPAIR_LIST.map(function(id){
+      return '<div class="repunit"><div class="repplate">'+B.EQUIP[id]+'</div><div class="repctrl"><span class="repwin"><span class="wl"><span class="wlt">正常</span><span class="wt"></span></span></span><button data-act="repair-'+id+'" data-dis="rep_'+id+'">'+(id==='hepa'?'交換':'業者修理')+'</button></div><div class="repfoot">'+(id==='hepa'?'<span class="alw">常時交換可</span>':'')+'</div></div>'}).join('');
+    repWins={};$$('.repunit',rl).forEach(function(u,i){repWins[B.REPAIR_LIST[i]]={win:u.querySelector('.repwin'),wlt:u.querySelector('.wlt'),wt:u.querySelector('.wt')}});
+  }
   var tp=$('#trendPick'); if(tp)tp.innerHTML=TRENDS.map(function(t){return '<label><input type="checkbox" data-trend="'+t.k+'"'+(trendOn[t.k]?' checked':'')+'><i style="background:'+t.color+'"></i>'+t.label+'</label>'}).join('');
   // 同期検定器: 丸い計器は js/dial.js(PPDial)だけで描く
   if($('#syncSvg'))PPDial.syncFill('syncSvg','syncNeedle');
@@ -251,18 +262,43 @@ function paint(s,bs){
   var nd=$('#syncNeedle'); if(nd){var ph=bs.tb.brk?0:bs.tb.phase;nd.setAttribute('transform','rotate('+ph.toFixed(1)+' 50 50)')}
   // 現場報告: 行は報告の一覧(表示)。「自分で直す」「業者に頼む」は表の上にいつもある 2 つのボタンで、選んだ行(選んでいなければ一番新しい未対応の報告)に効く。
   // 押すとボタンが出てくる・消えることはない(2026-12-06 ユーザーの指示)。相手が無い時は押せない
-  var rb=$('#repBody'); if(rb){
+  var rb=$('#repBody'); if(rb&&repRows){
     var tgt=null;
     bs.reports.forEach(function(r){if(r.st==='new'&&r.id===selRep)tgt=r});
     if(!tgt)bs.reports.forEach(function(r){if(r.st==='new'&&!tgt)tgt=r});
-    var h=bs.reports.length?bs.reports.map(function(r){
-      var st=r.st==='new'?r.what:(r.st==='fixing'?'<span>修理中</span> <span class="num">'+tm(r.left)+'</span>':'直した');
-      return '<tr data-rep="'+r.id+'" class="'+(r.st==='new'?'unack':'')+(tgt&&r===tgt?' sel':'')+'"><td class="num">'+tm(r.t)+'</td><td>'+r.name+'</td><td>'+st+'</td></tr>'}).join(''):'<tr><td colspan="3">―</td></tr>';
-    if(rb._h!==h){rb._h=h;rb.innerHTML=h}
+    for(var i=0;i<12;i++){
+      var r=bs.reports[i], R=repRows[i];
+      if(!r){
+        if(R.row._rid){R.row._rid=null;R.row.removeAttribute('data-rep');R.row.className='logrow';setTxt(R.tm,'');setTxt(R.eq,'');setTxt(R.stx,'');setTxt(R.rem,'');R.stamp.className='stamp'}
+        continue;
+      }
+      R.row._rid=r.id;
+      if(R.row.dataset.rep!==String(r.id))R.row.dataset.rep=r.id;
+      var cls='logrow has st-'+r.st+(tgt&&r===tgt?' sel':'');
+      if(R.row.className!==cls)R.row.className=cls;
+      setTxt(R.tm,tm(r.t)); setTxt(R.eq,r.name);
+      setTxt(R.stx,r.st==='new'?r.what:(r.st==='fixing'?(r.by==='self'?'修理中（自力）':'修理中（業者）'):'直した'));
+      setTxt(R.rem,r.st==='fixing'?tm(r.left):'');
+      var sc=r.st==='fixing'?'stamp wip':(r.st==='done'?'stamp done':'stamp');
+      if(R.stamp.className!==sc)R.stamp.className=sc;
+    }
+    var tno=$('#repTgtNo'), tnm=$('#repTgtNm');
+    if(tno)setTxt(tno,tgt?('No.'+String(bs.reports.indexOf(tgt)+1).padStart(2,'0')):'');
+    if(tnm)setTxt(tnm,tgt?tgt.name:'未対応報告なし');
+    var rc=$('#repCnt'); if(rc)setTxt(rc,bs.reports.length+'/12');
     [['#repSelf','fix-self-'],['#repCon','fix-con-']].forEach(function(x){
       var b=$(x[0]); if(!b)return;
       var a=x[1]+(tgt?tgt.id:0); if(b.dataset.act!==a)b.dataset.act=a;
       if(b.classList.contains('nogo')!==!tgt){b.classList.toggle('nogo',!tgt);b.setAttribute('aria-disabled',!tgt?'true':'false')}
+    });
+    // 修理・交換の状態窓: 故障(赤) / 修理中(橙・残り時間) / 正常(灰)。窓は作り直さず、文字と色だけ差し替える
+    var fx={};bs.reports.forEach(function(r){if(r.st==='fixing')fx[r.eq]=r});
+    B.REPAIR_LIST.forEach(function(id){
+      var W=repWins[id]; if(!W)return;
+      var st=fx[id]?'fixing':(bs.broken[id]?'fault':'norm');
+      var wc='repwin '+st; if(W.win.className!==wc)W.win.className=wc;
+      setTxt(W.wlt,st==='fixing'?'修理':(st==='fault'?'故障':'正常'));
+      setTxt(W.wt,st==='fixing'?(String(Math.floor(fx[id].left/60)).padStart(2,'0')+':'+String(Math.floor(fx[id].left%60)).padStart(2,'0')):'');
     });
   }
 }

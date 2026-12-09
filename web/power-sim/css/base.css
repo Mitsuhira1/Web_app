@@ -176,14 +176,82 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 .tpick{display:grid;grid-template-columns:repeat(4,1fr);gap:3px 8px;font-size:11px;margin-bottom:6px}
 .tpick label{display:flex;align-items:center;gap:4px;cursor:pointer}
 .tpick i{display:inline-block;width:12px;height:4px}
-.replist{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-/* 現場報告: 表の高さを決めておき(多い時は中だけ送る)、下の「修理・交換」のボタンが動かないようにする。行を押すと選べる */
-.repwrap{height:184px;overflow-y:auto}
-#repBody tr[data-rep]{cursor:pointer}
-#repBody tr.sel td{box-shadow:inset 0 2px 0 #14161a,inset 0 -2px 0 #14161a}
-#repBody tr.sel td:first-child{box-shadow:inset 2px 2px 0 #14161a,inset 0 -2px 0 #14161a}
-#repBody tr.sel td:last-child{box-shadow:inset -2px 2px 0 #14161a,inset 0 -2px 0 #14161a}
-.replist button{padding:5px 4px}
+/* ===== 現場報告(61-01)・修理・交換(61-11): 正式様式の連絡票と機器マトリクス(2026-12-09 差し替え)
+ * 行と窓は最初に作って固定し、paint では文字と色だけを差し替える。値が毎秒変わっても寸法は動かない */
+.rep-panel{display:flex;flex-direction:column}
+.repbar{display:flex;align-items:center;gap:5px;height:20px;margin:2px 0 5px;padding:0 6px;background:var(--panel2);border:1px solid var(--inset);font-size:10.5px;white-space:nowrap;overflow:hidden}
+.repbar-t{font-weight:700}
+#repTgtNo{font-weight:700}
+.repbar-c{margin-left:auto;font-size:9.5px}
+.logholder{flex:1;min-height:0;background:#474946;border:2px solid #2b2d2c;box-shadow:inset 0 2px 5px rgba(0,0,0,.55);padding:3px}
+.logsheet{height:100%;box-sizing:border-box;background:#f5f2e7;border:1px solid #5c594f;color:#1d1f20;padding:5px 7px 4px;display:flex;flex-direction:column}
+.loghead{flex:none;border-bottom:2px double #5c594f;padding-bottom:3px;margin-bottom:3px}
+.logtitle{display:flex;justify-content:space-between;align-items:baseline;font-family:"Power Panel Meiban";font-size:12.5px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
+.logform{font-size:9px}
+.logmeta{display:flex;justify-content:space-between;font-family:"Power Panel Meiban";font-size:9.5px;margin-top:2px;white-space:nowrap}
+.logmeta b{font-family:"Power Panel Kaisho","Power Panel Maru";font-weight:400;color:#1a2b49;margin-left:2px}
+.logth,.logrow{display:grid;grid-template-columns:20px 52px 124px 1fr 32px}
+.logth{flex:none;height:17px;background:#ebe7d8;border-top:1.5px solid #5c594f;border-bottom:1.5px solid #5c594f;border-left:1px solid #5c594f;border-right:1px solid #5c594f;font-size:9.5px;font-weight:700}
+.logth>span{display:flex;align-items:center;justify-content:center;border-right:1px solid #9e9a8d;white-space:nowrap}
+.logth>span:last-child{border-right:none}
+.logrows{flex:1;min-height:0;display:flex;flex-direction:column;border-left:1px solid #5c594f;border-right:1px solid #5c594f;border-bottom:1.5px solid #5c594f}
+.logrow{flex:1 1 0;min-height:0;display:grid;grid-template-columns:20px 52px 124px 1fr 32px;border-bottom:1px solid #9e9a8d}
+.logrow:last-child{border-bottom:none}
+.logrow.has{cursor:pointer}
+.logrow.sel{background:#e6e1ce;box-shadow:inset 3px 0 0 #263547}
+.logrow>span{display:flex;align-items:center;padding:0 4px;border-right:1px solid #9e9a8d;white-space:nowrap;overflow:hidden}
+.logrow>span:last-child{border-right:none}
+.logrow .c-no{justify-content:center;font-size:9px;color:#6b685e;padding:0}
+.logrow .c-tm{justify-content:center;font-size:10.5px;color:#1a2b49;padding:0 2px}
+.logrow .c-eq{font-family:"Power Panel Kaisho","Power Panel Maru";font-size:11px;color:#1a2b49}
+.logrow .c-eq,.logrow .c-st .stx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.logrow .c-st{font-family:"Power Panel Kaisho","Power Panel Maru";font-size:11px;color:#1a2b49;display:grid;grid-template-columns:1fr 52px;gap:4px;align-items:center}
+.logrow.st-new .c-st,.logrow.st-done .c-st{grid-template-columns:1fr 0px}
+.logrow.st-fixing .c-st{font-size:10.5px}
+.logrow.st-new .c-st .stx{color:#8f1d18}
+.logrow .rem{text-align:right;font-family:"Power Panel Maru";font-size:10px;font-weight:700;color:#8f4f0c;white-space:nowrap}
+.logrow .c-se{justify-content:center;padding:0}
+.stamp{display:none;font-style:normal;font-family:"Power Panel Meiban"}
+.stamp.done{display:inline-flex;width:17px;height:17px;border-radius:50%;border:1.5px solid #233b5c;color:#233b5c;font-size:9.5px;align-items:center;justify-content:center}
+.stamp.done::after{content:"済"}
+.stamp.wip{display:inline-flex;width:30px;height:13px;border:1.5px solid #a65910;color:#a65910;font-size:8.5px;align-items:center;justify-content:center}
+.stamp.wip::after{content:"修理"}
+html[lang="en"] .stamp.done{width:32px;height:13px;border-radius:1px;font-size:8px}
+html[lang="en"] .stamp.done::after{content:"DONE"}
+html[lang="en"] .stamp.wip::after{content:"WIP"}
+.logfoot{flex:none;display:flex;justify-content:space-between;font-family:"Power Panel Meiban";font-size:8.5px;color:#59564c;margin-top:2px;white-space:nowrap}
+.replegend{margin-left:auto;font-size:10px;display:flex;gap:4px;align-items:center}
+.replegend i{width:9px;height:9px;border:1px solid #1b1d1e;display:inline-block;margin-left:6px}
+.replegend i:first-child{margin-left:0}
+.lg-n{background:#c6c4ba}.lg-f{background:#c82b24}.lg-r{background:#e28d1e}
+.repgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.repunit{min-width:0;background:var(--panel2);border:1.5px solid var(--inset);padding:4px 3px;display:flex;flex-direction:column;gap:4px}
+.repplate{min-width:0!important;background:#f3f1e8;border:1px solid #484a48;font-family:"Power Panel Meiban";font-size:10.5px;height:19px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;color:#161819}
+.repctrl{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:3px;height:26px}
+.repwin{background:#1b1d1e;border:1px solid #0f1112;padding:2px;display:flex}
+.repwin .wl{flex:1;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:2px;background:#c6c4ba;color:#3b3e3c;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden}
+.repwin .wt{font-size:8.5px;letter-spacing:-.5px}
+/* 英語・ロシア語では「修理中」の語が長く窓に入らないため、修理中は色と残り時間だけで示す(連絡票には全文が出る) */
+html:is([lang="en"],[lang="ru"]) .repwin.fixing .wlt{display:none}
+html:is([lang="en"],[lang="ru"]) .repwin.fixing .wt{grid-column:1/-1}
+html[lang="en"] .repbar-c,html[lang="ru"] .repbar-c{font-size:8.5px}
+html:is([lang="en"],[lang="ru"]) .repbar{font-size:10px;gap:4px}
+html[lang="ru"] .repbar{font-size:9.5px}
+html[lang="ru"] .repbar-c{font-size:8px}
+html[lang="ru"] .logrow .c-eq{font-size:9px;letter-spacing:-.4px}
+html[lang="ru"] .repplate{font-size:10px}
+html[lang="ru"] .logtitle{font-size:10.5px;letter-spacing:0}
+html[lang="ru"] .logth{font-size:8.5px;letter-spacing:-.3px}
+html:is([lang="en"],[lang="ru"]) .logrow .c-st{font-size:10px}
+html:is([lang="en"],[lang="ru"]) .logrow .rem{font-size:9.5px}
+html:is([lang="en"],[lang="ru"]) .logrow.st-fixing .c-st{grid-template-columns:1fr 48px}
+html[lang="en"] .logrow .c-eq{font-size:10px;letter-spacing:-.2px}
+.repwin.fault .wl{background:#c82b24;color:#fff}
+.repwin.fixing .wl{background:#e28d1e;color:#1b1305}
+.repctrl button{font-size:10px;padding:0 1px;white-space:nowrap;min-width:0!important;width:100%}
+.repfoot{height:12px;font-size:9px;display:flex;align-items:center}
+.repfoot .alw{font-weight:700;color:#24384f}
+.repnote{margin-top:5px;font-size:9.5px}
 .modal{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:30}
 .modal.act{display:flex}
 .modal .box{background:var(--panel2);border:2px solid var(--line);padding:12px;width:640px;color:var(--ink)}
