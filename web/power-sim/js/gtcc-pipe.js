@@ -100,7 +100,7 @@
       var cwf = 22500 * (st.cwEffFrac == null ? 1 : st.cwEffFrac);
       dial.cwf = fl(cwf, 0.004, "cwf"); D.cwf = f0(cl(dial.cwf, 0, 99999)); dial.cp = Math.max(0, st.condPressureKPa + n("cp", 0.05, 4)); D.cp = dial.cp.toFixed(1);
       dial.cwt = (st.cwTempC == null ? 20 : st.cwTempC) + n("cwt", 0.05, 6);
-      for (k = 0; k < 2; k++) { V["cwD" + (k + 1)] = v("cwD" + (k + 1)); S["cwp" + k] = { on: (st.cwFlowFrac == null ? 1 : st.cwFlowFrac) > 0.05 }; }
+      for (k = 0; k < 2; k++) { V["cwD" + (k + 1)] = v("cwD" + (k + 1)); S["cwp" + k] = { on: (st.cwFlowFrac == null ? 1 : st.cwFlowFrac) > 0.05 && (st.cwEffFrac == null || st.cwEffFrac > 0.02) && F("cwD" + (k + 1)) > 0.02 }; }   /* 実効流量と吐出弁に連動 */
       return { d: D, s: S, v: V, dial: dial };
     }
   };

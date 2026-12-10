@@ -104,7 +104,7 @@
             <span class="lab">黒鉛先端</span><span class="dig" data-cells="5"><span data-rg="graphiteTipPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
           </div>
         </div>
-        <div class="panel" style="flex:1;min-height:0">
+        <div class="panel" style="flex:1;min-height:0;overflow:auto">
           <div class="pttl"><span class="mp">棒位置 セルシン</span></div>
           <div class="selsyn sy4" id="selsynC"></div>
           <div class="pttl" style="margin-top:4px"><span class="mp">SKALA</span> <span class="tagplate">SKALA</span></div>
@@ -237,7 +237,7 @@
               <div><span class="lab">自動 SCRAM</span><span class="brow b2"><button data-act="ascram-on" data-o="ascramOn">入</button><button data-act="ascram-off" data-o="ascramOff">切</button></span></div></div>
               <span class="lab">中性子束</span><span class="dig"><span data-v="flux">0</span> <span class="unit">%</span></span>
               <span class="lab">LOG N</span><span class="dig"><span data-v="logn">0</span> <span class="unit"></span></span>
-              <span class="lab">中性子の増え方</span><span class="dig"><span data-v="nrate">0</span> <span class="unit">%/s</span></span>
+              <span class="lab">中性子束変化率</span><span class="dig"><span data-v="nrate">0</span> <span class="unit">%/s</span></span>
             </div>
             <div class="ma" data-ma="pset"></div>
           </div>
@@ -362,8 +362,8 @@
           <!-- 名前|ボタンの 2 列の格子。ボタンはどの行も同じ所から並べる(2026-12-08 ユーザーの指示「もっと揃えて」) -->
           <div style="display:flex;gap:8px;align-items:stretch;margin-top:4px;flex:1;min-height:0">
             <div class="pps-cells tzc">
-              <div><span class="lab">止める所</span><span class="brow"><button data-act="hold-750" data-o="hold750">750</button><button data-act="hold-1500" data-o="hold1500">1500</button><button data-act="hold-2250" data-o="hold2250">2250</button><button data-act="hold-3000" data-o="hold3000">3000</button></span></div>
-              <div><span class="lab">上げる速さ</span><span class="brow"><button data-act="rate-1" data-o="rate1">遅</button><button data-act="rate-2" data-o="rate2">中</button><button data-act="rate-3" data-o="rate3">速</button></span></div>
+              <div><span class="lab">保持回転数</span><span class="brow"><button data-act="hold-750" data-o="hold750">750</button><button data-act="hold-1500" data-o="hold1500">1500</button><button data-act="hold-2250" data-o="hold2250">2250</button><button data-act="hold-3000" data-o="hold3000">3000</button></span></div>
+              <div><span class="lab">昇速率</span><span class="brow"><button data-act="rate-1" data-o="rate1">遅</button><button data-act="rate-2" data-o="rate2">中</button><button data-act="rate-3" data-o="rate3">速</button></span></div>
               <div><span class="lab">弁</span><span class="brow"><button data-act="tvsel-startup" data-o="tvStartup">起動弁</button><button data-act="tvsel-main" data-o="tvMain">主弁</button></span></div>
               <div><span class="lab">タービン</span><span class="brow"><button data-act="tg-trip" data-lens="rd">TG 停止</button><button data-act="tg-reset" class="tgResetBtn">TG 復帰</button></span></div>
             </div>
@@ -391,8 +391,8 @@
           <div class="pttl"><span class="mp">復水器</span> <span class="tagplate">55-01</span></div>
           <div class="strip"><span class="nm"><span class="tno">55-02</span>真空</span><div class="bar"><div class="rz lft" style="left:0;width:61%"></div><div class="mk" data-m="vac"></div></div><span class="dig val"><span data-v="vac">0</span> <span class="unit">kPa</span></span></div>
           <div class="pps-cells winb">
-          <div class="prow"><span class="pn mw2">循環水 1</span><span class="stat" data-s="cw1" data-lens="am">運転</span><button data-act="cw-start-1" data-lens="gn" data-sl="cw1:on">起動</button><button data-act="cw-stop-1" data-lens="rd" data-sl="cw1:off">停止</button><span class="dig"><span data-v="cw1f">0</span> <span class="unit">km³/h</span></span></div>
-          <div class="prow"><span class="pn mw2">循環水 2</span><span class="stat" data-s="cw2" data-lens="am">運転</span><button data-act="cw-start-2" data-lens="gn" data-sl="cw2:on">起動</button><button data-act="cw-stop-2" data-lens="rd" data-sl="cw2:off">停止</button><span class="dig"><span data-v="cw2f">0</span> <span class="unit">km³/h</span></span></div>
+          <div class="prow"><span class="pn mw2">循環水 1</span><span class="stat" data-s="cw1" data-lens="am">運転</span><button data-act="cw-start-1" data-lens="gn" data-sl="cw1:on">起動</button><button data-act="cw-stop-1" data-lens="rd" data-sl="cw1:off">停止</button><span class="dig"><span data-v="cw1f">0</span> <span class="unit">×10³ m³/h</span></span></div>
+          <div class="prow"><span class="pn mw2">循環水 2</span><span class="stat" data-s="cw2" data-lens="am">運転</span><button data-act="cw-start-2" data-lens="gn" data-sl="cw2:on">起動</button><button data-act="cw-stop-2" data-lens="rd" data-sl="cw2:off">停止</button><span class="dig"><span data-v="cw2f">0</span> <span class="unit">×10³ m³/h</span></span></div>
           <div class="prow"><span class="pn mw2">真空ポンプ</span><span class="stat" data-s="vp" data-lens="am">運転</span><button data-act="vp-start" data-lens="gn" data-sl="vp:on">起動</button><button data-act="vp-stop" data-lens="rd" data-sl="vp:off">停止</button></div>
           </div>
         </div>

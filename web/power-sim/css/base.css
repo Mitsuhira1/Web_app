@@ -14,8 +14,8 @@ button.sel{background:#3f4a3a;color:#eef2e4}
 #hdr .ttl{font-size:15px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
 #hdr .sp{flex:1}
 #hdr .hitem{font-size:11px;opacity:.85;white-space:nowrap}
-#hdr .hval{background:var(--dig-bg);color:var(--dig-fg);padding:2px 8px;font-size:15px;min-width:86px;text-align:right;display:inline-block}
-#hdr .hval.sm{min-width:64px}
+#hdr .hval{background:var(--dig-bg);color:var(--dig-fg);padding:2px 8px;font-size:15px;width:90px;box-sizing:border-box;text-align:right;display:inline-block}
+#hdr .hval.sm{width:86px}
 #gearBtn{background:transparent;border:1px solid var(--hd-fg);color:var(--hd-fg);font-size:13px;padding:3px 10px}
 /* tabs */
 #tabs{height:34px;display:flex;gap:4px;align-items:stretch;padding:4px 8px 0;background:var(--bg);flex:none}
@@ -124,8 +124,8 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 .strip .val{width:98px;flex:none}
 .strip .val .unit{width:26px}
 .dig{font-size:14px}
-#hdr .hval{min-width:90px;min-height:24px;line-height:1.25;display:inline-flex;align-items:center;justify-content:flex-end}
-#hdr .hval.sm{min-width:86px}
+#hdr .hval{width:90px;flex:none;min-height:24px;line-height:1.25;display:inline-flex;align-items:center;justify-content:flex-end}
+#hdr .hval.sm{width:86px}
 /* 名前と数字の欄を表のようにそろえる(数字の枠はどの段も同じ幅) */
 .kvg{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:5px 8px;align-items:center;margin:2px 0}
 /* 名前の列の幅は決めておく(日本語・英語で数字の枠の大きさが変わらないように) */
@@ -170,7 +170,7 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 .vrow button{flex:1;padding:1px 0;font-size:11px}
 .vrow .pn{font-weight:700}
 .prow .pn.mw{width:70px}.prow .pn.mw2{width:78px}
-.prow .dig{min-width:96px}
+.prow .dig{width:128px;box-sizing:border-box;flex:none}
 .syncwrap{width:150px}
 .syncwrap svg{width:150px;height:150px;display:block}
 .tpick{display:grid;grid-template-columns:repeat(4,1fr);gap:3px 8px;font-size:11px;margin-bottom:6px}
@@ -259,7 +259,7 @@ html[lang="en"] .logrow .c-eq{font-size:10px;letter-spacing:-.2px}
 .eccrow{display:flex;align-items:center;gap:4px;font-size:11px;margin:2px 0}
 .eccrow .pn{width:64px;font-weight:700}
 .eccrow button{flex:1;padding:1px 0;font-size:11px}
-.eccrow .dig{min-width:96px}
+.eccrow .dig{width:128px;box-sizing:border-box;flex:none}
 #app{position:relative}
 
 /* ボタンなど押す物の文字は、ドラッグで選べないようにする(ユーザーの指示) */

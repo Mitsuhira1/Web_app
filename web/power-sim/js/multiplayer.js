@@ -1119,10 +1119,17 @@ function cursorLoop() {
         el.innerHTML = '<svg width="20" height="26" viewBox="0 0 20 26"><path d="M2 1 L18 12 L10.5 13.5 L14 22 L10.5 24 L7 16 L2.5 20 Z" fill="' + esc(col) + '" stroke="#101216" stroke-width="1.4"/></svg>' +
           '<span class="mp-cur-tag"><i style="background:' + esc(col) + '">' + esc((c.name || "?").slice(0, 1)) + "</i>" + esc(c.name || "") + '<span class="vw"></span></span>';
         layer.appendChild(el);
-        rec = cursorEls[uid] = { el: el, x: cx * aw, y: cy * ah, tx: 0, ty: 0 };
+        rec = cursorEls[uid] = { el: el, x: cx * aw, y: cy * ah, sx: cx * aw, sy: cy * ah, tx: null, ty: null, t0: null };
       }
-      rec.tx = cx * aw; rec.ty = cy * ah;
-      rec.x += (rec.tx - rec.x) * 0.35; rec.y += (rec.ty - rec.y) * 0.35;
+      /* 他者カーソルの補間: 受信位置へ即移動せず、直前の表示位置から 200ms(5Hz 配信の間隔)
+       * かけて線形に追随する。従来の毎フレーム 0.35 の指数追随はフレームレート依存だった。
+       * 自分のカーソルはこの表示対象に含まれない(送信側 setupCursorSend は無変更)。 */
+      var ntx = cx * aw, nty = cy * ah, now = performance.now();
+      if (rec.tx == null || Math.abs(ntx - rec.tx) > 0.01 || Math.abs(nty - rec.ty) > 0.01) {
+        rec.sx = rec.x; rec.sy = rec.y; rec.tx = ntx; rec.ty = nty; rec.t0 = now;
+      }
+      var k = rec.t0 == null ? 1 : Math.min(1, (now - rec.t0) / 200);
+      rec.x = rec.sx + (rec.tx - rec.sx) * k; rec.y = rec.sy + (rec.ty - rec.sy) * k;
       rec.el.style.transform = "translate(" + rec.x.toFixed(1) + "px," + rec.y.toFixed(1) + "px)";
       var vw = rec.el.querySelector(".vw");
       if (vw) vw.textContent = (c.view && c.view !== MP.myView) ? "（" + (VIEW_LABEL[c.view] || c.view) + "）" : "";

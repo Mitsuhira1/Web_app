@@ -25,7 +25,7 @@ body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meir
 .plate{background:#2f3235;color:#e8e6da;font-weight:700;font-size:15px;padding:5px 12px;letter-spacing:1px;white-space:nowrap}
 .plate.light{background:#d8d2bd;color:#222;font-size:12px;padding:4px 8px}
 .tagno{background:#e8c832;color:#222;font-size:11px;font-weight:700;padding:3px 7px;white-space:nowrap}
-.hwin{background:#0b0e0b;color:#dce8c8;padding:3px 10px;font-size:16px;min-width:86px;text-align:right;white-space:nowrap}
+.hwin{background:#0b0e0b;color:#dce8c8;padding:3px 10px;font-size:16px;width:106px;box-sizing:border-box;flex:none;text-align:right;white-space:nowrap}
 .hwin small{font-size:10px;color:#9aa48f;margin-left:3px}
 .hlab{font-size:10px;color:#e8e6da;white-space:nowrap}
 #stateLamp{margin-left:auto}
@@ -82,8 +82,8 @@ button.wide{width:100%}
 .atile{background:#a9a58f;color:#3a3a30;font-size:11px;font-weight:700;text-align:center;padding:6px 1px;border:1px solid #55543f;white-space:nowrap;overflow:hidden}
 .atile.y{background:#e8b81c;color:#222}
 .atile.r{background:#d42a1e;color:#fff}
-.atile.blink{outline:2px solid #fff;outline-offset:-2px;animation:pwrBlink .6s steps(2,start) infinite}
-@keyframes pwrBlink{50%{filter:brightness(.55)}}
+.atile.blink{animation:pwrBlink 1s steps(1) infinite}
+@keyframes pwrBlink{50%{background:#b9b49e;color:#4a4636;box-shadow:none}}
 /* strips */
 .strip{display:grid;grid-template-columns:34px 74px 1fr 86px;align-items:center;gap:5px;margin-bottom:2px}
 .scwrap{position:relative;padding:10px 13px 0}

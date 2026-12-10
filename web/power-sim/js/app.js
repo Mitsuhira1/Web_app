@@ -362,7 +362,7 @@ function render(){
   var als=alarmsNow(s);var ids=als.map(function(a){return a.id}).join(',');
   if(ids!==lastAlmIds){
     var added=false;
-    als.forEach(function(a){if(lastAlmIds.indexOf(a.id)<0&&a.id){added=true;almLog.push({t:s.t,id:a.id,tag:a.tag||a.id});if(almLog.length>14)almLog.shift()}});
+    als.forEach(function(a){if(lastAlmIds.indexOf(a.id)<0&&a.id){added=true;almLog.push({t:s.t,id:a.id,tag:a.tag||a.id,st:'ACT'});if(almLog.length>14)almLog.shift()}});
     if(added)buzzerOff=false;
     // 消えた警報は「確認済み」を外す(また出た時は、新しい警報として点滅し、鳴る)
     lastAlmIds.split(',').forEach(function(id){if(id&&!als.some(function(a){return a.id===id})){delete acked[id];delete mpAckedBy[id]}});
@@ -374,10 +374,13 @@ function render(){
   $$('[data-act="alm-test"]').forEach(function(b){b.classList.toggle('on',testOn);b.setAttribute('aria-pressed',testOn?'true':'false')});
   panelLamps(s,bs,als);
   if(window.RbmkSound)RbmkSound.update(s,bs,{view:view,buzzer:!buzzerOff,unack:als.filter(function(a){return !acked[a.id]}).length,unackIds:als.filter(function(a){return !acked[a.id]}).map(function(a){return a.id}),msiv:msivOpen,fire:!!(bs&&bs.broken&&bs.broken.fire)});
-  var almHTML=als.length?als.map(function(a){return '<tr class="'+(acked[a.id]?'':'unack')+'"><td class="num">'+BINDS.time(s)+'</td><td>'+a.pri+'</td><td class="num">'+(a.tag||a.id)+'</td><td class="num">'+(a.value||'')+'</td><td>'+a.state+'</td><td>'+(acked[a.id]?'ACK':'UNACK')+'</td><td><button data-ackone="'+a.id+'">ACK</button></td></tr>'}).join(''):'<tr><td colspan="7">―</td></tr>';
+  // 警報履歴の状態: 発生中は未確認=ACT / 確認済み=ACK、消えた警報は RTN(復帰)で確定する(ACKしても ACT のまま残さない)
+  var curAlm={}; als.forEach(function(a){curAlm[a.id]=1});
+  almLog.forEach(function(l){if(l.st!=='RTN'){if(curAlm[l.id])l.st=acked[l.id]?'ACK':'ACT';else if(l.st)l.st='RTN'}});
+  var almHTML=als.length?als.map(function(a){return '<tr class="'+(acked[a.id]?'':'unack')+'"><td class="num">'+BINDS.time(s)+'</td><td>'+a.pri+'</td><td class="num">'+(a.tag||a.id)+'</td><td class="num">'+(a.value||'')+'</td><td>'+(acked[a.id]?'ACK':a.state)+'</td><td>'+(acked[a.id]?'ACK':'UNACK')+'</td><td><button data-ackone="'+a.id+'">ACK</button></td></tr>'}).join(''):'<tr><td colspan="7">―</td></tr>';
   $$('.almBody').forEach(function(tb){
     var nextH=view==='aux'&&document.body.dataset.style==='c'
-      ? (almLog.length?almLog.slice().reverse().map(function(l){return '<tr><td class="num">'+BINDS.time({t:l.t})+'</td><td class="num">'+l.tag+'</td><td>ACT</td></tr>'}).join(''):'<tr><td colspan="3">―</td></tr>')
+      ? (almLog.length?almLog.slice().reverse().map(function(l){return '<tr><td class="num">'+BINDS.time({t:l.t})+'</td><td class="num">'+l.tag+'</td><td>'+(l.st||'ACT')+'</td></tr>'}).join(''):'<tr><td colspan="3">―</td></tr>')
       : almHTML;
     if(tb._h!==nextH){tb._h=nextH;tb.innerHTML=nextH}
   });
@@ -389,6 +392,8 @@ function render(){
   $$('.azResetBtn,#azResetBtnC').forEach(function(b){setNogo(b,!(s.azActive&&s.powerFrac<0.02&&!s.damaged))});
   $$('.azBtnB,.azBtnE,#azBtnC').forEach(function(b){setNogo(b,s.azActive||s.damaged)});
   $$('.tgResetBtn,#tgResetBtn').forEach(function(b){setNogo(b,!s.turbineTripped)});
+  // MCP ポンプ: 運転中ポンプへの起動・停止中ポンプへの停止は nogo(押せば音と注意ビープ、操作はしない)
+  $$('[data-pump]').forEach(function(b){setNogo(b,pumps[+b.dataset.pump]===(b.dataset.pumact==='on'?1:0))});
   // 系統図(js/rbmk-sysdiag.js)は開いている時だけ値を入れる
   if(effView()==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivOpen,feedValve:sim.feedValve});
   if(view==='turb'&&window.RbmkTurbMimic)RbmkTurbMimic.update(s);
@@ -490,7 +495,7 @@ function azCoverShow(){var g=document.getElementById('azGuard');if(!g)return;if(
 document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('#azCover');if(c&&azCover&&azCover.busy()){e.stopImmediatePropagation();e.preventDefault()}},true);
 document.addEventListener('click',function(e){
   var t=e.target;
-  var pb=t.closest('[data-pump]'); if(pb){var i=+pb.dataset.pump;pumps[i]=pb.dataset.pumact==='on'?1:0;syncPumps();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'pump',idx:i,on:pumps[i]===1});render();return}
+  var pb=t.closest('[data-pump]'); if(pb){if(pb.classList.contains('nogo'))return;var i=+pb.dataset.pump;pumps[i]=pb.dataset.pumact==='on'?1:0;syncPumps();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'pump',idx:i,on:pumps[i]===1});render();return}
   var ab=t.closest('[data-act]'); if(ab&&!ab.disabled){if(!ab.classList.contains('nogo'))doAct(ab.dataset.act,ab);return}
   var ao=t.closest('[data-ackone]'); if(ao){acked[ao.dataset.ackone]=1;if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ack',id:ao.dataset.ackone});render();return}
   var vb=t.closest('#tabs [data-view]'); if(vb){setView(vb.dataset.view);return}

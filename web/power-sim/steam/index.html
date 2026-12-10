@@ -26,7 +26,7 @@ button.na,button.na:disabled{cursor:default}
 #hdr .sub{color:#23262a;font-size:11px;font-weight:700;letter-spacing:1px;white-space:nowrap}
 .tagplate{background:#d8b93a;color:#191c1f;font-size:10px;font-weight:700;padding:2px 6px;border:1px solid #8a7414;letter-spacing:1px;white-space:nowrap}
 .tagplate.g{background:#7d8471;color:#10130e}
-.hwin{background:#101214;color:#d9e6c8;font-size:15px;font-weight:700;padding:3px 8px;min-width:74px;text-align:right;border:1px solid #26292c}
+.hwin{background:#101214;color:#d9e6c8;font-size:15px;font-weight:700;padding:3px 8px;width:86px;box-sizing:border-box;flex:none;text-align:right;border:1px solid #26292c}
 .hwin small{color:#9aa48e;font-size:9px;font-weight:400;margin-left:3px}
 .hlab{font-size:10px;color:#26292c;font-weight:700;white-space:nowrap}
 #clock{background:#101214;color:#e8e6da;font-size:16px;font-weight:700;padding:3px 10px;border:1px solid #26292c}
@@ -49,7 +49,8 @@ button.na,button.na:disabled{cursor:default}
 .alm{background:#8f948c;color:#3a3d38;font-size:11px;font-weight:700;text-align:center;padding:5px 2px;border:1px solid #4a4e4a;letter-spacing:0}
 .alm.warn{background:#d8b93a;color:#191c1f}
 .alm.trip{background:#b3231b;color:#fff}
-.alm.blink{outline:2px solid #fff;outline-offset:-2px}
+.alm.blink{animation:almBlink 1s steps(1) infinite}
+@keyframes almBlink{50%{background:#8f948c;color:#3a3d38;box-shadow:none}}
 /* ===== settings / language ===== */
 .setwrap{position:relative}
 .setpop{position:absolute;right:0;top:calc(100% + 6px);z-index:60;background:#565b5f;border:1px solid #33373b;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:7px}
@@ -63,7 +64,7 @@ html[lang] #hdr{gap:5px;padding:0 8px}
 html:is([lang="en"],[lang="ru"]) #hdr .unit{font-size:14.5px}
 html:is([lang="en"],[lang="ru"]) #hdr .sub{font-size:10px}
 html:is([lang="en"],[lang="ru"]) .hlab{font-size:9.5px}
-html[lang] .hwin{min-width:68px;padding:3px 6px}
+html[lang] .hwin{width:86px;padding:3px 6px}
 html[lang] .setlab{min-width:74px}
 html[lang] .strip{grid-template-columns:46px 102px 1fr 92px}
 html:is([lang="en"],[lang="ru"]) .strip .lb{font-size:10.5px}

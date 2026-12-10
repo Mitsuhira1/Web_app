@@ -25,7 +25,7 @@
       shortJa: 'RBMK-1000',
       shortEn: 'RBMK-1000',
       subJa: '黒鉛減速沸騰軽水圧力管型 1000MWe',
-      subEn: 'Graphite-Moderated Channel BWR (1000 MWe)',
+      subEn: 'Graphite-Moderated Channel-Type Reactor (LWGR) (1000 MWe)',
       ja: {
         overview: '黒鉛を減速材、軽水を冷却材とする圧力管型沸騰水炉です。ボイド（蒸気泡）増加で反応度が上がる「正のボイド係数」、制御棒先端の黒鉛ディスプレーサによる「正のスクラム効果」、低出力時の Xe-135 蓄積、運転反応度余裕（ORM）15本基準など、RBMK 特有の動特性を模擬しています。',
         specs: [
@@ -290,8 +290,8 @@
       catEn: 'NUCLEAR',
       shortJa: 'BWR-5',
       shortEn: 'BWR-5',
-      subJa: '沸騰水型原子炉 1100MWe級',
-      subEn: 'Boiling Water Reactor (1100 MWe)',
+      subJa: '沸騰水型原子炉 1,098MWe級',
+      subEn: 'Boiling Water Reactor (1,098 MWe)',
       ja: {
         overview: '原子炉圧力容器内で直接沸騰させた蒸気をタービンへ送る沸騰水型原子炉です。負のボイド係数により、再循環ポンプ（RCP-A/B）の速度を上げるだけでボイドが掃き出され出力が上昇する「流量による出力制御」が最大の特徴です。',
         specs: [
@@ -340,7 +340,7 @@
         ]
       },
       en: {
-        overview: 'Direct-cycle Boiling Water Reactor (1098 MWe) sending vessel steam directly to the turbine. Strong negative void feedback enables fast power maneuvering simply by varying Recirculation Pump (RCP) speed without moving control rods.',
+        overview: 'Direct-cycle Boiling Water Reactor (1,098 MWe) sending vessel steam directly to the turbine. Strong negative void feedback enables fast power maneuvering simply by varying Recirculation Pump (RCP) speed without moving control rods.',
         specs: [
           ['Rated Thermal / Electric', '3,293 MWt / 1,098 MWe'],
           ['Reactor Press / Coolant Temp', '7.07 MPa / ~287 °C'],

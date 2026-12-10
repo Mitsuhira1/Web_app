@@ -48,12 +48,12 @@ body.ppstd :is(.pps-scope,#pps-id) :is(button.on,button.sel,button:has(.lamp:is(
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)
 }
 /* 遷移中(回り上がり・惰性で回り下がり・パージ中など)は、光っているキャップがゆっくり点滅(「運転」の窓と同じ間隔) */
-body.ppstd :is(.pps-scope,#pps-id) button.on.blink::before{animation:capBlink 1.6s steps(1,end) infinite}
+body.ppstd :is(.pps-scope,#pps-id) button.on.blink::before{animation:capBlink 1s steps(1,end) infinite}
 @keyframes capBlink{0%{background:var(--cap-on)}62%{background:var(--cap-off)}}
 body.ppstd :is(.pps-scope,#pps-id) button .lamp{display:none !important}
 body.ppstd :is(.pps-scope,#pps-id) button:hover{filter:none !important}
 body.ppstd :is(.pps-scope,#pps-id) button:active,body.ppstd :is(.pps-scope,#pps-id) button.is-pressed{
-  box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 2px rgba(0,0,0,.55) !important;padding-top:2px !important
+  box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 2px rgba(0,0,0,.55) !important
 }
 body.ppstd :is(.pps-scope,#pps-id) button:active::before,body.ppstd :is(.pps-scope,#pps-id) button.is-pressed::before{transform:none;filter:brightness(.86);box-shadow:inset 0 2px 4px rgba(0,0,0,.45)}
 body.ppstd :is(.pps-scope,#pps-id) button:disabled{opacity:1 !important;cursor:default}
@@ -72,7 +72,7 @@ body.ppstd .stat::before{content:"";position:absolute;inset:1px;z-index:-1;backg
 body.ppstd .stat[data-lens="am"]{--lit:#ffbb55}
 body.ppstd .stat:not(.on){color:#2b2d2b}
 body.ppstd .stat.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
-body.ppstd .stat.on.blink::before{animation:statBlink 1.6s steps(1,end) infinite}
+body.ppstd .stat.on.blink::before{animation:statBlink 1s steps(1,end) infinite}
 @keyframes statBlink{0%{background:var(--lit)}62%{background:var(--lens)}}
 html:is([lang="en"],[lang="ru"]) body.ppstd .stat{font-size:10px}
 /* 状態をボタンの光で出すので、行の横の小さいランプ(弁・遮断器など)は見せない */
@@ -192,9 +192,9 @@ body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.y,.caution,.warn,.on-amber,.act
 /* 出た(赤: 重い警報) */
 body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.r,.trip,.on-red){background:radial-gradient(130% 170% at 50% 45%,#ff9580 55%,#ec5c45 100%) !important;color:#111 !important;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,25,0,.30) !important}
 /* 確認するまで速く点滅(消えた時は灰色の板) */
-body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.y,.caution,.warn,.on-amber,.act,.r,.trip,.on-red).blink{animation:ppsAnn .6s steps(1,end) infinite !important}
+body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.y,.caution,.warn,.on-amber,.act,.r,.trip,.on-red).blink{animation:ppsAnn 1s steps(1,end) infinite !important}
 @keyframes ppsAnn{50%{background:#a2a39b;color:#2b2d2b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 9px rgba(0,0,0,.32)}}
-@media (prefers-reduced-motion:reduce){body.ppstd :is(#alarms,#annunGrid,#almGrid)>.blink{animation-duration:1.6s !important}}
+@media (prefers-reduced-motion:reduce){body.ppstd :is(#alarms,#annunGrid,#almGrid)>.blink{animation-duration:1s !important}}
 
 /* 状態の表示窓(GTCC の起動シーケンス .stile、汽力の起動の段階 .stw): 1号機の「運転」の窓と同じ。黒い縁の中の乳白の板が、点く・消える・点滅 */
 body.ppstd :is(.stile,.stw){--lens:#a2a39b;--lit:#fbf5de;position:relative;isolation:isolate;box-sizing:border-box;
@@ -204,4 +204,4 @@ body.ppstd :is(.stile,.stw)::before{content:"";position:absolute;inset:2px;z-ind
 body.ppstd :is(.stile,.stw).on-red{--lit:#ff8a70}
 body.ppstd :is(.stile,.stw):is(.on,.on-red){color:#111312 !important;text-shadow:none}
 body.ppstd :is(.stile,.stw):is(.on,.on-red)::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
-body.ppstd :is(.stile,.stw):is(.on,.on-red).blink::before{animation:statBlink 1.6s steps(1,end) infinite}
+body.ppstd :is(.stile,.stw):is(.on,.on-red).blink::before{animation:statBlink 1s steps(1,end) infinite}

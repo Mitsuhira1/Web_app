@@ -107,15 +107,15 @@
       for (k = 0; k < 3; k++) {
         var on = k < 2 ? !!run[k] : !!st.mdbfpRunning;
         e[k] = on ? F("bfpS" + (k + 1)) * F("bfpD" + (k + 1)) * (k < 2 ? 330 : 160) : 0; es += e[k];
-        V["bfpS" + (k + 1)] = v("bfpS" + (k + 1)); V["bfpD" + (k + 1)] = v("bfpD" + (k + 1)); S["bfp" + k] = { on: on };
+        V["bfpS" + (k + 1)] = v("bfpS" + (k + 1)); V["bfpD" + (k + 1)] = v("bfpD" + (k + 1)); S["bfp" + k] = { on: on };   /* 点灯は下の流量配分で上書きする */
       }
-      for (k = 0; k < 3; k++) { dial["bp" + k] = fl(es > 0 ? fwt * e[k] / es : 0, 0.008, "bp" + k); D["bp" + k] = f0(cl(dial["bp" + k], 0, 9999)); }
+      for (k = 0; k < 3; k++) { dial["bp" + k] = fl(es > 0 ? fwt * e[k] / es : 0, 0.008, "bp" + k); D["bp" + k] = f0(cl(dial["bp" + k], 0, 9999)); S["bfp" + k] = { on: (es > 0 ? fwt * e[k] / es : 0) > 0.5 }; }   /* 給水ポンプ表示は台別実流量に連動(BWR pipe と同じ考え。従来は運転指令のみ) */
       dial.fwt = fl(fwt, 0.006, "fwt"); D.fwt = f0(cl(dial.fwt, 0, 9999)); V.fcv = { pos: cl(st.feedValve || 0, 0, 1) }; V.fwStop = v("fwStop");
       // 循環水(定格 約 20,000 kg/s = 72,000 t/h)
       var cwf = 72000 * (st.cwEffFrac == null ? 1 : st.cwEffFrac);
       dial.cwf = fl(cwf, 0.004, "cwf"); D.cwf = f0(cl(dial.cwf, 0, 99999)); dial.cp = Math.max(0, st.condPressureKPa + n("cp", 0.05, 4)); D.cp = dial.cp.toFixed(1);
       dial.cwt = st.cwTempC + n("cwt", 0.05, 6);
-      for (k = 0; k < 2; k++) { V["cwD" + (k + 1)] = v("cwD" + (k + 1)); S["cwp" + k] = { on: (st.cwFlowFrac || 0) > 0.05 }; }
+      for (k = 0; k < 2; k++) { V["cwD" + (k + 1)] = v("cwD" + (k + 1)); S["cwp" + k] = { on: (st.cwFlowFrac || 0) > 0.05 && F("cwD" + (k + 1)) > 0.02 }; }   /* 吐出弁が閉じていれば流れなし */
       return { d: D, s: S, v: V, dial: dial };
     }
   };
