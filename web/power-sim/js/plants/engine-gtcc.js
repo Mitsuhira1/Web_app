@@ -524,7 +524,10 @@
     this.oilPumpOn = [true, false];    // 潤滑油ポンプ A/B: A 運転 / B 待機が通常。全停が続くと軸受保護でトリップ
     this.oilLowTimer = 0;
     this.fuelValveOpen = true;         // 燃料弁 (主操作盤)。閉じれば燃料遮断
-    this.fwAuto = true; this.fwValveFrac = L; this.hpLevelMm = 0;   // HRSG 給水制御と HP ドラム水位 (在庫の簡易モデル)
+    this.fwAuto = true; this.fwValveFrac = L; this.hpLevelMm = 0;   // HRSG 給水制御と HP ドラム見かけ水位 [mm]
+    this.hpInvKg = 0;         // HP ドラム＋循環回路の水在庫の定格平衡からの偏差 [kg]
+    this.hpVoid = 0.68;       // ライザボイド率の状態 (初期値は定格の定常値)
+    this.hpPrevP = null;      // 前回サブステップの HP 蒸気圧力 [MPa] (圧力微分用, 初回は現在値で初期化)
     this.stBypFrac = 0;                // 蒸気バイパス弁開度 (ST 蒸気を復水器へ逃がす)
     this.vacIn = true; this.condAirKPa = 0;   // 真空エゼクタ: 切ると空気漏入で真空が悪化
     this.alarms = []; this.events = [];
@@ -828,13 +831,34 @@
     this.hrsg = hrTarget;
     // 蒸気流量は熱容量から算定した時定数で遅れる
     this.hpFlow += (hrTarget.hpFlow - this.hpFlow) * (1 - Math.exp(-h / d.tauHRSG_HP));
-    // HRSG HP ドラム水位 (在庫の簡易モデル: 給水弁開度と HP 蒸気流量の差で水位が動く)
+    // HRSG HP ドラム水位 (在庫＋ライザボイド＋三要素制御のモデル)
     var hpRatedKgS = 128; // HP 蒸気の定格流量 [kg/s]
+    // 在庫収支: 給水流量 fwKgS [kg/s] = 弁開度 × 160 (弁全開時の容量)。連続ブローダウンは HP 流量の 1%
+    var fwKgS = this.fwValveFrac * 160;
+    this.hpInvKg += (fwKgS - this.hpFlow - 0.01 * this.hpFlow) * h;   // dInv/dt = 給水 − 蒸気 − ブローダウン
+    // 真水位 [mm]: 在庫偏差 [kg] をドラム断面の換算 (14 kg/mm) で水位に直したもの
+    var trueLevelMm = clamp(this.hpInvKg / 14, -450, 450);
+    // ライザボイド率: 定常値は HP 流量比で決まる。圧力が下がると飽和水のフラッシングで
+    // 一時的に増え (スウェル), 上がると潰れる (シュリンク)。状態は時定数 18 秒で追随する
+    var voidSteady = 0.18 + 0.5 * clamp(this.hpFlow / hpRatedKgS, 0, 1.3);
+    var pNow = this.hrsg ? this.hrsg.pHP : 0.101;   // HP 蒸気圧力 [MPa]
+    if (this.hpPrevP == null) this.hpPrevP = pNow;
+    var dpdt = (pNow - this.hpPrevP) / h; this.hpPrevP = pNow;   // 圧力変化率 [MPa/s]
+    var flash = clamp(-dpdt * 2.0, -0.08, 0.30);                 // 減圧で正 (ボイド増)
+    var voidTarget = clamp(voidSteady + flash, 0, 0.85);
+    this.hpVoid += (voidTarget - this.hpVoid) * (1 - Math.exp(-h / 18));
+    var swellMm = (this.hpVoid - voidSteady) * 1400;              // ボイド偏差の見かけ水位への寄与 [mm]
+    // 給水サブクールによるシュリンク: 給水が蒸気より多いほど見かけ水位が下がる [mm]
+    var subcoolMm = clamp(-120 * (fwKgS - this.hpFlow) / hpRatedKgS, -120, 120);
+    // 見かけ水位 [mm] = 真水位 + スウェル + シュリンク (指示計が見るのはこちら)
+    this.hpLevelMm = clamp(trueLevelMm + swellMm + subcoolMm, -450, 450);
+    // 三要素制御 (AUTO): 給水需要 [kg/s] = 蒸気流量フィードフォワード + 水位トリム。
+    // 弁開度は内部の流量ループを時定数 6 秒の一次遅れで近似して需要/160 へ追随する。MAN では開度固定
     if (this.fwAuto) {
-      var fwTgt = clamp(this.hpFlow / hpRatedKgS - this.hpLevelMm / 600, 0, 1.2);
-      this.fwValveFrac += (fwTgt - this.fwValveFrac) * (1 - Math.exp(-h / 10));
+      var fwDemand = this.hpFlow + clamp(-this.hpLevelMm * 0.35, -35, 35);
+      var fwTgt = clamp(fwDemand / 160, 0, 1.2);
+      this.fwValveFrac += (fwTgt - this.fwValveFrac) * (1 - Math.exp(-h / 6));
     }
-    this.hpLevelMm = clamp(this.hpLevelMm + (this.fwValveFrac * 1.2 - this.hpFlow / hpRatedKgS) * 2.0 * h, -400, 400);
     this._alarm('HRSG_LVL_HIGH', this.hpLevelMm > 250, 'HRSG HPドラム水位高');
     this._alarm('HRSG_LVL_LOW', this.hpLevelMm < -250, 'HRSG HPドラム水位低');
     this.ipFlow += (hrTarget.ipFlow - this.ipFlow) * (1 - Math.exp(-h / d.tauHRSG_IP));

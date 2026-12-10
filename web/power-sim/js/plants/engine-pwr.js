@@ -232,8 +232,10 @@
     this.msvOpen = true;                   // 主蒸気弁 (主操作盤)
     this.bpvMan = -1;                      // 蒸気ダンプ弁手動: -1=自動, 0..1=手動開度 (容量比)
     this.siCmd = false; this.rhrCmd = false; this.cvsCmd = false;   // 安全系の手動起動指令
-    this.cvTempC = 35;                     // 格納容器温度 (簡易モデル)
-    this.cvPressureKPa = 101.3;            // 格納容器圧力 (温度比から)
+    this.cvTempC = ic.id === 'cold_shutdown' ? 35 : 44;   // 格納容器雰囲気温度 [℃] (質量・エネルギー収支モデル)。高温の初期条件では構造物まで暖まっている
+    this.cvPressureKPa = 101.3;            // 格納容器圧力 [kPa] (空気分圧+蒸気分圧)
+    this.cvSteamKg = 0;                    // 格納容器雰囲気中の蒸気質量 [kg]
+    this.cvWallC = ic.id === 'cold_shutdown' ? 35 : 44;   // 格納容器構造物 (壁) 温度 [℃]
     this.siFlowTh = 0;                     // 安全注入流量 [t/h]
     this.rhrOutletC = null;                // 余熱除去出口温度 (停止時は無効)
     // SG圧力初期値: 定格は定格値、高温零出力では二次側飽和温度がノーロードTavgと一致する圧力
@@ -619,10 +621,25 @@
     // 余熱除去 (手動起動): 一次系平均温度を 45℃ へ引き下げる
     if (this.rhrCmd) this.tAvgC += (45 - this.tAvgC) * (1 - Math.exp(-h / 900));
     this.rhrOutletC = this.rhrCmd ? this.tAvgC - 12 : null;
-    // 格納容器 (簡易モデル): 温度は発熱で上がり、スプレイで下がる。圧力は絶対温度の比から
-    var cvTarget = 30 + heatFrac * 12 - (this.cvsCmd ? 14 : 0);
-    this.cvTempC += (cvTarget - this.cvTempC) * (1 - Math.exp(-h / (this.cvsCmd ? 300 : 1800)));
-    this.cvPressureKPa = 101.3 * (this.cvTempC + 273.15) / 308.15;
+    // 格納容器 (質量・エネルギー収支モデル): 大型ドライ格納容器, 自由体積 V=51000 m3, 空気質量は一定 58400 kg
+    // 雰囲気の熱収支 [MW]: 発熱 (機器・配管からの放熱) - ファンクーラ除熱 - スプレイ除熱 - 壁への放熱
+    var cvQin = 2.5 + 8.0 * heatFrac;                                    // 発熱 [MW]
+    var cvQfc = 0.30 * Math.max(this.cvTempC - 12, 0);                   // ファンクーラ除熱 (常時励磁) [MW]
+    var cvQsp = this.cvsCmd ? 1.1 * Math.max(this.cvTempC - 22, 0) : 0;  // スプレイ除熱 [MW]
+    var cvQw = 0.9 * (this.cvTempC - this.cvWallC);                      // 壁への放熱 [MW] (UA=0.9 MW/K)
+    this.cvTempC += (cvQin - cvQfc - cvQsp - cvQw) * h / 95;             // 雰囲気熱容量 C=95 MJ/K
+    this.cvWallC += cvQw * h / 60000;                                    // 構造物熱容量 C=60000 MJ/K
+    // 蒸気収支 [kg]: 格納容器へ蒸気が入る故障 (LOCA・配管破断・漏えい系) は現行の故障種別
+    //   (faults の types) に存在しないため流入は 0。スプレイ中は蒸気が凝縮してサンプへ落ちる (時定数 90 s)
+    if (this.cvsCmd) this.cvSteamKg *= Math.exp(-h / 90);
+    // 圧力 [kPa] = 空気分圧 (質量一定・理想気体) + 蒸気分圧 (飽和圧力で頭打ち)
+    var cvTk = this.cvTempC + 273.15;                                    // 雰囲気絶対温度 [K]
+    var cvPsat = saturationPressureMPa(cvTk) * 1000;                     // 飽和圧力 [kPa] (既存の Wagner 式ヘルパー)
+    var cvMSat = cvPsat * 1000 * 51000 / (461.5 * cvTk);                 // 気相にいられる蒸気質量の上限 [kg]
+    if (this.cvSteamKg > cvMSat) this.cvSteamKg = cvMSat;                // 余剰は凝縮してサンプへ
+    var cvPSteam = this.cvSteamKg * 461.5 * cvTk / 51000 / 1000;         // 蒸気分圧 [kPa] (蒸気の気体定数 R=461.5 J/(kg・K))
+    if (cvPSteam > cvPsat) cvPSteam = cvPsat;
+    this.cvPressureKPa = 101.3 * (cvTk / 308.15) + cvPSteam;             // 空気分圧 + 蒸気分圧 [kPa]
     this._prevTAvg = this.tAvgC;
   };
 
