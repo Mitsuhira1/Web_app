@@ -298,7 +298,7 @@
     dialVal.cpf = fl(bs.cpFlow || 0, 0.008, "cpf"); D.cpf = f0(cl(dialVal.cpf, 0, 9999));
     bs.pol.forEach(function (q, k) { V["pol" + k] = { pos: q.vP, go: q.vP !== (q.use ? 1 : 0) ? (q.use ? 1 : 0) : null }; });
     D.cond = fd(cl(bs.conductivity + n("cnd", 0.004, 8), 0, 9.99), 2);
-    V.dalv = cvv("dalv", bs.da.lvValve); V.dast = cvv("dast", bs.da.stValve); V.hw = cvv("hw", bs.hw.valve); V.fv = cvv("fv", s.feedValve || 0);
+    V.dalv = cvv("dalv", bs.da.lvValve); V.dast = cvv("dast", bs.da.stValve); V.hw = cvv("hw", bs.hw.valve); V.fv = cvv("fv", cl(s.feedValve || 0, 0, 1));
     dialVal.dal = cl(bs.da.level + n("dal", 0.01, 4), 0, 9.99); D.dal = fd(dialVal.dal, 2); D.dap = fd(cl(bs.da.press + n("dap", 0.003, 3), 0, 9.99), 2);
     var fwRun = 0, ft = s.feedFlowFrac * F, fsum = 0;
     bs.fw.forEach(function (f) { if (f.run && f.inl && f.out) fwRun += vf(f); });

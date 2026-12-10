@@ -144,8 +144,8 @@
     box-shadow:inset 0 1px 3px rgba(0,0,0,.3);transition:background .2s,color .2s}
   .atile.on-amber{background:#e8a91c;color:#241a02;box-shadow:inset 0 0 0 2px rgba(120,70,0,.35),0 0 9px rgba(232,169,28,.5)}
   .atile.on-red{background:#c93312;color:#fff2e8;box-shadow:inset 0 0 0 2px rgba(90,10,0,.4),0 0 9px rgba(201,51,18,.55)}
-  .atile.blink{animation:blink .55s steps(2,start) infinite}
-  @keyframes blink{50%{filter:brightness(.5)}}
+  .atile.blink{animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{background:#7c7f76;color:#3a3d35;box-shadow:none}}
   /* ストリップ指示計 */
   #stripSect{flex:1;display:flex;flex-direction:column}
   .strip{display:flex;align-items:center;gap:7px;padding:3px 0;border-bottom:1px solid rgba(0,0,0,.18)}

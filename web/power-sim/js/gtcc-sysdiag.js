@@ -284,7 +284,7 @@
     Mm.egt = cl((st.exhaustTempC || 0) / 900, 0, 1);
     D.exhF = f0(cl(st.exhaustFlowKgS || 0, 0, 9999));
 
-    S.oil0 = true; S.oil1 = false;
+    var oilOn = st.oilPumpOn || [true, false]; S.oil0 = !!oilOn[0]; S.oil1 = !!oilOn[1];   /* 潤滑油ポンプ表示は実状態に連動(従来は A 固定表示) */
 
     D.gross = f0(cl(st.grossMW || 0, 0, 999));
     D.net = f0(cl(st.netMW || 0, 0, 999));
@@ -299,7 +299,7 @@
     D.crhT = f0(cl(st.coldReheatTempC || 0, 0, 600));
 
     D.vac = fd(cl(st.condPressureKPa || 0, 0, 105), 1);
-    S.cw0 = true;
+    S.cw0 = (st.cwEffFrac == null ? (st.cwFlowFrac || 0) : st.cwEffFrac) > 0.05;   /* 循環水表示は実効流量に連動(BWR の流量連動に合わせる。従来は常時点灯) */
 
     D.hpP = fd(cl(st.hpSteamPressureMPa || 0, 0, 25), 2);
     D.hpF = f0(cl(st.hpSteamFlowKgS || 0, 0, 999));

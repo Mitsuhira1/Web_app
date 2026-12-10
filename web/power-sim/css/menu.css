@@ -189,7 +189,7 @@ html,body{height:100%;overflow:auto;background:var(--bg);color:var(--ink);font-f
 .kpi-v svg{filter:drop-shadow(0 0 2px rgba(180,235,145,.32))}
 .sch-wrap{background:linear-gradient(180deg,#252b30 0%,#1d2226 100%);box-shadow:inset 0 3px 10px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.65)}
 .item,.man-item{background:linear-gradient(180deg,#f3f5f0 0%,#e2e6e0 100%);box-shadow:0 2px 0 #8a908a,0 2px 4px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.85);transition:transform .04s ease,filter .08s ease,background .05s ease}
-.item:active,.man-item:active{background:linear-gradient(180deg,#d89a1c 0%,#f0c146 100%) !important;border-color:#6b4906 !important;color:#161309 !important;transform:none;box-shadow:inset 0 2px 5px rgba(0,0,0,.48)}
+.item:active,.man-item:active{filter:brightness(.92);transform:none;box-shadow:inset 0 2px 5px rgba(0,0,0,.48)}
 .item.sel,.man-item.sel{background:linear-gradient(180deg,#fffef9 0%,#f2f0e4 100%);box-shadow:inset 4px 0 0 #d9a91f,inset 0 1px 2px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.18)}
 .it-led,.go-led,.radio-dot{box-shadow:inset 0 1px 2px rgba(255,255,255,.45),inset 0 -1px 2px rgba(0,0,0,.45)}
 .slamp{background:linear-gradient(180deg,#d8ddd6 0%,#c4c9c3 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 2px rgba(0,0,0,.16)}
@@ -200,14 +200,12 @@ html,body{height:100%;overflow:auto;background:var(--bg);color:var(--ink);font-f
 .btn.on,.htab.on,.hbtn.on{box-shadow:inset 0 2px 4px rgba(0,0,0,.32),0 1px 0 rgba(255,255,255,.55)}
 .ictbl tr.ic-row:active td{background:#e6b235 !important;color:#161309 !important}
 
-/* メニュー内すべてのボタン：押している間はアンバー点灯＋沈み込み */
+/* メニュー内すべてのボタン：押している間も位置・サイズは動かさない(下のルール参照) */
 button:active:not(:disabled){
-  background:linear-gradient(180deg,#cf9114 0%,#f0be3e 100%) !important;
-  color:#161309 !important;
-  border-color:#6b4906 !important;
-  filter:none !important;
-  transform:translateY(1.5px) !important;
-  box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 0 8px rgba(240,190,62,.5) !important;
+  /* 押下演出の全機統一: 位置・サイズは一切動かさず、金色発光もしない。色の微変化だけ */
+  filter:brightness(.92) !important;
+  transform:none !important;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.5) !important;
 }
 
 /* キーボードフォーカス可視化・IC ラジオ入力 (A02 / A03 / A12 / A13) */
@@ -258,7 +256,7 @@ select:focus-visible{
 .htab:active:not(:disabled),.hbtn:active:not(:disabled),.btn:active:not(:disabled),.btn-man:active:not(:disabled),
 .btn-rst:active:not(:disabled),.btn-go:active:not(:disabled),.btn-dg:active:not(:disabled),.man-launch:active:not(:disabled){
   background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%) !important;color:#111312 !important;border-color:#000 !important;
-  transform:none !important;box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 2px rgba(0,0,0,.55) !important;padding-top:2px}
+  transform:none !important;box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 2px rgba(0,0,0,.55) !important}
 .htab:active:not(:disabled)::before,.hbtn:active:not(:disabled)::before,.btn:active:not(:disabled)::before,.btn-man:active:not(:disabled)::before,
 .btn-rst:active:not(:disabled)::before,.btn-go:active:not(:disabled)::before,.btn-dg:active:not(:disabled)::before,.man-launch:active:not(:disabled)::before{transform:none;filter:brightness(.86)}
 .btn:disabled{opacity:1}

@@ -17,7 +17,7 @@
       unitNo: 1,
       id: 'rbmk', url: 'rbmk.html', tag: 'NUC-01', cat: 'nuc',
       nameJa: 'RBMK-1000', nameEn: 'RBMK-1000',
-      subJa: '黒鉛減速沸騰軽水圧力管型', subEn: 'Graphite-Moderated Channel BWR',
+      subJa: '黒鉛減速沸騰軽水圧力管型', subEn: 'Graphite-Moderated Channel-Type Reactor (LWGR)',
       ratedNum: '1000', ratedUnit: 'MWe',
       metrics: [
         { kJa: '熱出力', kEn: 'THERMAL', v: '3200', u: 'MWt', uEn: 'MWt' },

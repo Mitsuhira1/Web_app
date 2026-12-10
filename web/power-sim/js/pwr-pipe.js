@@ -151,10 +151,11 @@
       dial.afw = fl(afw, 0.01, "afw");
       for (k = 0; k < 4; k++) { V["afwD" + (k + 1)] = v("afwD" + (k + 1)); D["af" + k] = f0(cl(st.afwOn ? afw * F("afwD" + (k + 1)) / Math.max(dsum, 1e-6) : 0, 0, 999)); }
       V.afwTs = v("afwTs");
-      S.afp1 = { on: !!st.afwOn }; S.afp2 = { on: !!st.afwOn }; S.tdp = { on: !!st.afwOn && F("afwTs") > 0.3 && st.sgPressureMPa > 0.5, blink: !!st.afwOn && sim.pvGo("afwTs") != null };
+      S.afp1 = { on: !!st.afwOn && afw > 0 }; S.afp2 = { on: !!st.afwOn && afw > 0 };   /* 補助給水表示は実流量(afw)に連動 */ S.tdp = { on: !!st.afwOn && F("afwTs") > 0.3 && st.sgPressureMPa > 0.5, blink: !!st.afwOn && sim.pvGo("afwTs") != null };
       // 主給水
       var fwt = Math.max(0, st.feedFlowFrac * Rt), mfw = Math.max(0, fwt - afw), run = st.mfwRun || [true, true], e = [0, 0], es;
-      for (k = 0; k < 2; k++) { e[k] = run[k] ? F("fwpS" + (k + 1)) * F("fwpD" + (k + 1)) : 0; V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1)); S["fwp" + (k + 1)] = { on: !!run[k] }; }
+      for (k = 0; k < 2; k++) { e[k] = run[k] ? F("fwpS" + (k + 1)) * F("fwpD" + (k + 1)) : 0; V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1)); }
+      var esum0 = e[0] + e[1]; for (k = 0; k < 2; k++) { S["fwp" + (k + 1)] = { on: esum0 > 0 && mfw * e[k] / esum0 > 1 }; }   /* 給水ポンプ表示は台別実流量に連動(BWR pipe の mfw>1 と同じ考え。従来は運転指令のみ) */
       es = e[0] + e[1];
       for (k = 0; k < 2; k++) { dial["fp" + k] = fl(es > 0 ? mfw * e[k] / es : 0, 0.008, "fp" + k); D["fp" + k] = f0(cl(dial["fp" + k], 0, 9999)); }
       var fsum = 0; for (k = 1; k <= 4; k++) fsum += F("fiv" + k);
@@ -169,7 +170,7 @@
       dial.tav = st.tAvgC + n("tav", 0.1, 4);
       for (k = 1; k <= 2; k++) { V["porvB" + k] = v("porvB" + k); var pv = v("porv" + k); V["porv" + k] = st.porvAutoOpen ? { pos: 1, go: null } : pv; }
       V.ltd = v("ltd"); V.chg = v("chg"); V.spray = { pos: st.pressurizerSprayFrac || 0 };
-      S.chp = { on: true };
+      S.chp = { on: F("chg") > 0.02 };   /* 充填ポンプ表示は充填弁の開度(=充填流れ)に連動(従来は常時点灯) */
       return { d: D, s: S, v: V, dial: dial };
     }
   };

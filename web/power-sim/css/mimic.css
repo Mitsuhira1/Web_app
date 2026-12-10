@@ -6,8 +6,8 @@
 .mm .vt .lc{fill:#33493a}
 .mm .vt.is-o .lo,.mm .vt.is-m .lo{fill:#ff5236}
 .mm .vt.is-c .lc,.mm .vt.is-m .lc{fill:#54ec72}
-.mm .vt.go-o .lo{animation:mmVbO 1.2s steps(1,end) infinite}
-.mm .vt.go-c .lc{animation:mmVbC 1.2s steps(1,end) infinite}
+.mm .vt.go-o .lo{animation:mmVbO 1s steps(1,end) infinite}
+.mm .vt.go-c .lc{animation:mmVbC 1s steps(1,end) infinite}
 @keyframes mmVbO{0%{fill:#ff5236}50%{fill:#5b3632}}
 @keyframes mmVbC{0%{fill:#54ec72}50%{fill:#33493a}}
 .mm.op .vt{cursor:pointer}
@@ -27,8 +27,8 @@
 .mm .mm-lp i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
 .mm .mm-lp .r{background:#5b3632}.mm .mm-lp .g{background:#33493a}
 .mm .mm-lp.on .r{background:#ff5236}.mm .mm-lp:not(.on) .g{background:#54ec72}
-.mm .mm-lp.blink.on .r{animation:mmLpR 1.2s steps(1,end) infinite}
-.mm .mm-lp.blink:not(.on) .g{animation:mmLpG 1.2s steps(1,end) infinite}
+.mm .mm-lp.blink.on .r{animation:mmLpR 1s steps(1,end) infinite}
+.mm .mm-lp.blink:not(.on) .g{animation:mmLpG 1s steps(1,end) infinite}
 @keyframes mmLpR{0%{background:#ff5236}50%{background:#5b3632}}
 @keyframes mmLpG{0%{background:#54ec72}50%{background:#33493a}}
 /* 単色パイロットランプ(火炎・着火・ヒータ・クラッチ等。固定色で点灯/消灯のみ) */

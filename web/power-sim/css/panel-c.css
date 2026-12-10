@@ -53,7 +53,7 @@
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)
 }
 /* 遷移中(回り上がり・惰性で回り下がり)は光っている方の押ボタンがゆっくり点滅(js/pump-am.js。「運転」の窓はやめた 2026-12-08) */
-:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:capBlinkC 1.6s steps(1,end) infinite}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:capBlinkC 1s steps(1,end) infinite}
 @keyframes capBlinkC{62%{background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)}}
 @media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:none}}
 /* 盤の共通の飾り(simshell.css の立体キーキャップ・押下中のアンバー点灯・ホバーの明るさ)を、この盤では使わない */
@@ -101,7 +101,7 @@
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat:not(.on){color:#2b2d2b}
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
 /* 始動中: ゆっくり点滅(文字でも「始動中」と出るので、動きを減らす設定では点けたまま) */
-:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on.blink::before{animation:statBlink 1.6s steps(1,end) infinite}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on.blink::before{animation:statBlink 1s steps(1,end) infinite}
 @keyframes statBlink{0%{background:var(--lit)}62%{background:var(--lens)}}
 @media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on.blink::before{animation:none}}
 
@@ -118,9 +118,9 @@
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act{background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%);color:#111;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,55,0,.30)}
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="AZ5"],:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="CORE_DAMAGE"],:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="POWER_HIGH"]{
   background:radial-gradient(130% 170% at 50% 45%,#ff9580 55%,#ec5c45 100%)}
-:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act.unack{animation:annFlash .6s steps(1,end) infinite}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act.unack{animation:annFlash 1s steps(1,end) infinite}
 @keyframes annFlash{50%{background:#a2a39b;color:#2b2d2b}}
-@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act.unack{animation:annFlash 1.6s steps(1,end) infinite}}
+@media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act.unack{animation:annFlash 1s steps(1,end) infinite}}
 html:is([lang="en"],[lang="ru"]) :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{font-size:10.5px;letter-spacing:0}
 
 /* キーボードの選択枠は simshell.css の黄色い枠をそのまま使う(ベゼルの外に出る) */
@@ -128,6 +128,8 @@ html:is([lang="en"],[lang="ru"]) :is(#main-c,#view-fuel,#view-nis,#view-lfd,#vie
 /* 英語では語が長いので、行に収まるよう文字を少し小さく・詰める(盤の大きさは変えない) */
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .mp,:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tagplate{white-space:nowrap}
 html:is([lang="en"],[lang="ru"]) :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .mp{font-size:11.5px;letter-spacing:0}
+/* B-3: 英語の長い盤タイトル(POWER REGULATION / SHUTDOWN COOLING 等)が .pttl の flex で潰れて右端が切れないよう、銘板は縮めない */
+html:is([lang="en"],[lang="ru"]) :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl .mp{flex:none}
 html:is([lang="en"],[lang="ru"]) :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .brow .lab,html:is([lang="en"],[lang="ru"]) :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .pttl .lab{font-size:10px}
 
 /* スマホ(縦に並べた表示): 画面が狭いので、警報窓は幅に合わせて 6 等分、ボタンは少し詰める。それでも収まらない所だけ折り返す */

@@ -679,6 +679,8 @@
     if (a === 'cv-stop') { this.cvMove = null; return true; }
     if ((m = /^fw-(start|stop)-(\d)$/.exec(a))) {
       var f = this.fw[num(2) - 1], fid = 'fw' + m[2];
+      if (m[1] === 'start' && f.run) return false;   // 既にその状態の操作は無効(計算側ガード)
+      if (m[1] === 'stop' && !f.run) return false;
       if (m[1] === 'stop') { f.run = false; return true; }
       if (this.broken[fid]) return 'ПЭН-' + m[2] + ' は故障中';
       if (!f.inl) return '入口弁が閉まっている';
@@ -687,6 +689,7 @@
     }
     if ((m = /^(cp|cw|mu)-(start|stop)-(\d)$/.exec(a))) {
       var arr = this[m[1]], q = arr[num(3) - 1];
+      if (q.run === (m[2] === 'start')) return false;   // 既にその状態の操作は無効(計算側ガード)
       if (m[2] === 'start' && this.broken[m[1] + m[3]]) return eqName(m[1] + m[3]) + ' は故障中';
       if (m[2] === 'start' && m[1] === 'cp' && this.hw.level < -250) return 'ホットウェルの水位が低い';
       q.run = m[2] === 'start'; return true;
@@ -714,9 +717,10 @@
       case 'eccs-v-open': this.eccs.vMode = 'open'; return true;
       case 'eccs-v-close': this.eccs.vMode = 'close'; return true;
       case 'eccs-start-d':
+        if (this.eccs.d.run) return false;   // 既にその状態の操作は無効(計算側ガード)
         if (this.broken.eccsd) { this._event('ECCS ディーゼル 起動 失敗'); return 'ECCS ディーゼルは故障中'; }
         this.eccs.d.run = true; return true;
-      case 'eccs-stop-d': this.eccs.d.run = false; return true;
+      case 'eccs-stop-d': if (!this.eccs.d.run) return false; this.eccs.d.run = false; return true;
       case 'drain-auto': this.drain.mode = 'auto'; return true;
       case 'drain-open': this.drain.mode = 'open'; return true;
       case 'drain-close': this.drain.mode = 'close'; return true;
@@ -745,7 +749,7 @@
       case 'tpset-plus': tb.pset = Math.round((tb.pset + 0.05) * 100) / 100; return true;
       case 'tpset-minus': tb.pset = Math.round((tb.pset - 0.05) * 100) / 100; return true;
       case 'brk-close':
-        if (tb.brk) return true;
+        if (tb.brk) return false;   // 既にその状態の操作は無効(計算側ガード)
         if (sim.turbineTripped) return 'タービンが止まっている';
         if (this.broken.gen) return '発電機は故障中';
         if (tb.rpm < 2700) return '回転数が低い';
@@ -755,7 +759,7 @@
         }
         tb.brk = true; this._event('発電機 遮断器 投入'); return true;
       case 'brk-open':
-        if (!tb.brk) return true;
+        if (!tb.brk) return false;   // 既にその状態の操作は無効(計算側ガード)
         tb.brk = false; tb.rpm = 3000 + sim.electricMW / 1000 * 150; tb.rpmRef = 3000; tb.hold = 3000;
         this._event('発電機 遮断器 開放'); return true;
       case 'vp-start': if (this.broken.vp) return '空気抽出器は故障中'; this.cond.vp = true; return true;
@@ -783,8 +787,12 @@
         this.rzm.st = 'detaching'; this.rzm.t = 20; return true;
     }
     if ((m = /^hold-(\d+)$/.exec(a)) && HOLDS.indexOf(+m[1]) >= 0) { tb.hold = +m[1]; return true; }
-    if ((m = /^eccs-(start|stop)-(\d)$/.exec(a))) { this.eccs.p[num(2) - 1].run = m[1] === 'start'; return true; }
+    if ((m = /^eccs-(start|stop)-(\d)$/.exec(a))) {
+      if (this.eccs.p[num(2) - 1].run === (m[1] === 'start')) return false;   // 既にその状態の操作は無効(計算側ガード)
+      this.eccs.p[num(2) - 1].run = m[1] === 'start'; return true;
+    }
     if ((m = /^sdc-(start|stop)-(\d)$/.exec(a))) {
+      if (this.sdc[num(2) - 1].run === (m[1] === 'start')) return false;   // 既にその状態の操作は無効(計算側ガード)
       if (m[1] === 'start' && this.broken['sdc' + m[2]]) return '熱交換器 ' + m[2] + ' は故障中';
       this.sdc[num(2) - 1].run = m[1] === 'start'; return true;
     }
