@@ -650,7 +650,7 @@
     var bypassAuto = clamp((this.pressureMPa - this.pressureSetMPa) * 2.2, 0, 1) * d.bypassFracMax * steamRated
                + (this.turbineTripped && this.pressureMPa > this.pressureSetMPa ? 0.18 * steamRated : 0);
     var bypass = Math.min(this.bpvMan != null && this.bpvMan >= 0 ? this.bpvMan * d.bypassFracMax * steamRated : bypassAuto,
-               Math.max(msivK - Math.min(tvEff, msivK), 0) * steamRated * 1.25);
+               Math.max(msivK * 1.25 - Math.min(tvEff, msivK), 0) * steamRated);   // 上限は配管容量 (定格の1.25倍) からタービン分を引いた残り
     var relief = 0;
     if (this.pressureMPa > d.reliefStartMPa) {
       relief = clamp((this.pressureMPa - d.reliefStartMPa) / (d.reliefFullMPa - d.reliefStartMPa), 0, 1) * 0.9 * steamRated;
