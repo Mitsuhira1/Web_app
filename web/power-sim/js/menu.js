@@ -28,7 +28,8 @@
       ics: [
         { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Power', out: '1000 MWe', stJa: '100%', stEn: '100%' },
         { id: 'low_power_test', tag: 'IC-02', ja: '低出力・Xe蓄積', en: 'Low Power / Xe', out: '62 MWe', stJa: '6.3%', stEn: '6.3%' },
-        { id: 'cold_shutdown', tag: 'IC-03', ja: '冷態停止 (起動前)', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
+        { id: 'hot_standby', tag: 'IC-03', ja: '高温待機 (停止後 約2日)', en: 'Hot Standby (2 days after shutdown)', out: '0 MWe', stJa: '高温', stEn: 'HOT' },
+        { id: 'cold_shutdown', tag: 'IC-04', ja: '冷態停止 (起動前)', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
       features: { diagram: true, trouble: true, multi: true }

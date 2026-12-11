@@ -12,7 +12,13 @@ function run(sec,label){for(let i=0;i<sec;i++){bop.step(1,pumps);
   console.log((label||'').padEnd(22),'t',t,'P',(s.powerFrac*100).toFixed(2),'th',(s.thermalFrac*100).toFixed(1),'p',s.drumPressureMPa.toFixed(2),'lvl',(s.drumLevelIndicated*100).toFixed(0),'rod',(s.rodInsertion*100).toFixed(0),
   'rpm',b.tb.rpm.toFixed(0),'vac',b.cond.vac.toFixed(0),'vib',b.tb.vib.toFixed(1),'dexp',b.tb.dexp.toFixed(2),'brk',b.tb.brk,'MWe',s.electricMW.toFixed(0),'trip',s.turbineTripped,'hw',b.hw.level.toFixed(0),'da',b.da.level.toFixed(2),'az',s.azActive,
   bop.msgs.length?('| '+bop.msgs.map(m=>m.msg).join(' / ')):'');bop.msgs.length=0;}
-act('cp-start-1'); act('cw-start-1'); act('hepa-open');
+// 冷態はホットウェル・脱気器とも水位が低い。補給弁(自動)でホットウェルを張ってから復水ポンプ、脱気器が張れてから給水ポンプ
+if(bop.act('cp-start-1')!=='ホットウェルの水位が低い')console.log('  ! 水位が低いのに復水ポンプが起動した');
+act('cw-start-1'); act('hepa-open');
+{let k=0;for(;k<1800&&bop.hw.level<-240;k++)run(1);run(1,'ホットウェル 張込 '+k+' 秒');}
+act('cp-start-1');
+if(bop.act('fw-start-1')!=='脱気器の水位が低い')console.log('  ! 脱気器が空なのに給水ポンプが起動した');
+{let k=0;for(;k<3600&&bop.da.level<1.5;k++)run(1);run(1,'脱気器 張込 '+Math.round(k/60)+' 分');}
 act('fw-start-1'); act('fw-out-open-1');
 pumps[0]=1; run(2); act('mcp-out-open-1'); pumps[4]=1; run(2); act('mcp-out-open-5');
 act('lube-start'); act('hyd-start'); act('tdrain-open'); act('tgear-on'); act('gland-start'); act('vb-close'); act('vp-start');
@@ -26,7 +32,11 @@ if(!sim.autoPermit())console.log('  ! 4% でも自動を入れられない');
 rodAuto=true; bop.rx.pset=5; bop.rx.tcorr=false;
 run(1800,'5%');
 bop.rx.pset=12; run(3600,'12% 昇圧'); run(3600,'12% 昇圧2');
-sim.resetTurbine(); act('sc-auto'); act('hold-3000'); act('rate-2');
+sim.resetTurbine(); act('sc-auto'); act('hold-750'); act('rate-2');
+// 冷えたタービンは 750 rpm で暖機。車室が温まり伸び差が落ち着くと、保持点を上げられる
+if(bop.act('hold-3000')!=='車室の温まりが足りない')console.log('  ! 冷えたままで 3000 rpm へ上げられた');
+{let k=0;for(;k<3600&&bop.holdBlock(3000);k+=60)run(60);run(1,'暖機 '+Math.round(k/60)+' 分');}
+act('hold-3000');
 run(300,'昇速'); run(600,'昇速2'); run(600,'昇速3');
 for(let k=0;k<600 && !bop.tb.brk;k++){ if(Math.abs(bop.tb.phase)<10&&bop.tb.rpm>2950){act('brk-close');} run(1); }
 run(60,'並列');

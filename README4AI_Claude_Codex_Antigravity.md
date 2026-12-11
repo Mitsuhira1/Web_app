@@ -55,6 +55,13 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-11 / Claude / 発電所シミュレータ: 1号機の起動手順を実機に近づけた(暖機の保持点・高温待機・張り込み・インターロック)
+- ユーザーが決めた(2026-12-11「おすすめで進める」「リアルにできるだけ合わせて作ってね」)。README「未完の区切り」の6項目を見直した結果。
+- `js/rbmk-bop.js`: 保持点は 50 Hz の 750/1500/2250/3000 rpm のまま、上げる時に車室温度(`HOLD_TMIN`)と伸び差(`HOLD_DEXP_MAX` 2.0)を見る `holdBlock`。冷態の IC は hold 750 から(暖機 約33分)。真空ポンプは復水ポンプが要る。入口弁が閉じた MCP は起動しない(壊れない)。冷態はホットウェル -350・脱気器 0.4 m から始まり、補給弁で張る(約2分・約14分)。脱気器の水位調節(自動)はホットウェルの水位を優先する。
+- 高温待機 IC `hot_standby` を追加(engine.js `_hotStandby`: 停止後48時間の崩壊熱・Xe・6.4 MPa、BOP はターニング・真空あり)。1号機の IC は IC-03 高温待機・IC-04 冷態停止に番号を変えた(rbmk.html・menu.js・i18n・manuals・MANUAL.md)。
+- 見送り: 中性子束による棒の速度の切り替えと 25% の熱出力補正は、実機の RBMK に無い(周期・起動率の引抜阻止は既にある)ので作らない。
+- 試験: test_rbmk_startup は高温待機からも 4% へ、test_bop_coldstart は張り込みと暖機を通って定格、test_bop_ops にインターロックと保持点の試験。
+
 ### 2026-12-11 / Claude / 発電所シミュレータ: 2〜6号機のランダム故障、1号機のタービン復帰とグランド蒸気の条件、燃焼音の軽量化
 - ユーザーが決めた(2026-12-11「ランダム故障も作る」「この案で作る」): `js/trouble.js` に 2〜6号機の定義 36 件(PWR P- 8・BWR B- 8・汽力 T- 11・GTCC G- 5・揚水 H- 4)。`createManager(sim,{plant})` でランダムの候補を号機で絞り、安定運転の判定は号機ごとの `STABLE`。`_applyFaults` が `target` を渡すよう直した。
 - 画面側は新しい `js/trouble-plant.js`(URL `?trouble=random|scenario`・`tdiff`・`tseed`、1号機の trouble-ui.js と同じ)。ランダムはエンジンの `step` を包む。シナリオは設定のウィンドウ(scenwin.js)を開く。5号機の index.html に trouble.js と trouble-plant.js を追加。

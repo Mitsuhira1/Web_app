@@ -45,8 +45,8 @@ function setSysSec(i){
   document.getElementById('sysSec').addEventListener('change',function(e){setSysSec(+e.target.value)});
 })();
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'cold_shutdown';   // 既定は止まっている状態(2026-12-07)
-function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='rated'?[1,1,1,0,1,1,1,0]:[1,1,1,1,1,1,1,1])}
-function icDemand(id){return id==='cold_shutdown'?0:(id==='rated'?750:200)}
+function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='hot_standby'?[1,1,0,0,1,1,0,0]:(id==='rated'?[1,1,1,0,1,1,1,0]:[1,1,1,1,1,1,1,1]))}
+function icDemand(id){return id==='cold_shutdown'||id==='hot_standby'?0:(id==='rated'?750:200)}
 var sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);
 var timeScale=(params.scale!==undefined&&!isNaN(parseFloat(params.scale)))?parseFloat(params.scale):1;
 var pumps=icPumps(currentIc);
@@ -72,7 +72,7 @@ var MAIN_TRENDS=[
   {k:'rodPos',label:'棒位置',color:'#5b4b8a',get:function(p){return p.rodCm!=null?p.rodCm:0},lo:0,hi:700,dec:0,unit:'cm'}
 ];
 function defaultMainTrend(icId){
-  return icId==='cold_shutdown'
+  return icId==='cold_shutdown'||icId==='hot_standby'
     ? {power:false,press:false,logFlux:true,period:true,rodPos:true}
     : {power:true,press:true,logFlux:false,period:false,rodPos:false};
 }

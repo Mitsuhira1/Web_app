@@ -139,6 +139,15 @@
       iodine: 0.0, xenon: 0.0, promethium: 0.0, samarium: 0.6,
       saturationFactor: 1.0, turbineValve: 0.0, gridDemandMW: 0,
       cold: true
+    },
+    // 高温待機: 定格運転から止めて約 2 日。炉は未臨界で、冷却材は高温・高圧のまま(崩壊熱で保つ)。主循環ポンプ 4 台、タービンはターニング。
+    // キセノンはヨウ素の山を越えて減りかけ。起動の物理は冷態停止と同じ(中性子源・保持点・ECP)で、cold を使い、hot で温度と圧力を置く
+    hot_standby: {
+      id: 'hot_standby', name: '高温待機 (停止後 約2日)', difficulty: 3,
+      powerFrac: 1e-6, rodInsertion: 1.0, pumpsRunning: 4,
+      iodine: 0.0, xenon: 0.0, promethium: 0.0, samarium: 0.6,
+      saturationFactor: 1.0, turbineValve: 0.0, gridDemandMW: 0,
+      cold: true, hot: { pressureMPa: 6.4, hours: 48, iodine: 0.05, xenon: 0.55, promethium: 0.4, samarium: 1.0 }
     }
   };
 
@@ -252,7 +261,30 @@
         this.su = newStartup(true, nEq); this.lfd = newLocal(false);
       }
     }
+    if (isCold && ic.hot) this._hotStandby(ic.hot);
   }
+
+  // 高温待機の初期値: 冷態停止の基準(反応度の相殺は冷えて Xe の無い状態で決めた)から、温度・圧力・Xe・崩壊熱を実際の値に置く。
+  // その分の負の反応度(温度・Xe)はそのまま残るので、冷態停止より深い未臨界から起動する
+  Simulator.prototype._hotStandby = function (h) {
+    var def = this.def, sec = h.hours * 3600;
+    this.iodine = h.iodine; this.xenon = h.xenon; this.promethium = h.promethium; this.samarium = h.samarium;
+    this.drumPressureMPa = h.pressureMPa;
+    this.coolantTempC = rbmkSatTempC(h.pressureMPa);
+    this.fuelTempC = this.coolantTempC;
+    // 崩壊熱: 定格で長く運転した後、h.hours 経った群在庫
+    this.decayGroups = DECAY_GROUPS.map(function (g) { return g.a * Math.exp(-g.lambda * sec); });
+    this.decayHeatFrac = this.decayGroups.reduce(function (a, b) { return a + b; }, 0);
+    this.thermalFrac = this.decayHeatFrac;
+    this.voidFrac = this._voidTarget();
+    // 中性子は、新しい(深い)未臨界と中性子源の釣り合いに置き直す
+    var rho0 = this._reactivityBreakdown().totalPcm * 1e-5;
+    var nEq = Math.max(COLD_SOURCE * def.generationTime / Math.max(-rho0, 1e-6), 1e-9);
+    this.n = nEq; this.maxPowerFrac = nEq;
+    this.C = BETA_GROUPS.map(function (g) { return g.beta / (def.generationTime * g.lambda) * nEq; });
+    if (NukeInst && NukeInst.nisCreate) this.nis = NukeInst.nisCreate(nEq, 20261208);
+    this.su = newStartup(true, nEq);
+  };
 
   // ---- 局所中性子束(第3段階の 3): 4 象限(I〜IV)× 上下 2 層 = 8 領域 ----
   // 炉の中の検出器(ロジウムの自己出力形。応答の遅れ 60 s)が読む。領域の形 = 径方向(燃焼度・A/B 群の位置の差・局所棒)× 軸方向(棒は上から入る・ボイド)。

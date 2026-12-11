@@ -8,9 +8,10 @@ const E = require('../js/engine.js');
 let bad = 0;
 function ok(c, m) { console.log((c ? 'ok ' : 'NG ') + m); if (!c) bad++; }
 
-// ---- 1. 冷態停止から 4% へ(運転員は表示の値だけを見る) ----
-{
-  const sim = E.createSimulator('rbmk1000', 'cold_shutdown');
+// ---- 1. 冷態停止・高温待機から 4% へ(運転員は表示の値だけを見る) ----
+for (const IC of ['cold_shutdown', 'hot_standby']) {
+  const ICJ = IC === 'hot_standby' ? '高温待機' : '冷態停止';
+  const sim = E.createSimulator('rbmk1000', IC);
   if (sim.setRodGroup) sim.setRodGroup('ALL');
   sim.setPumpsRunning(4);   // 手順: 棒を引く前に主循環ポンプを起動(炉心の流量を確保)
   for (let i = 0; i < 120; i++) sim.step(1, 1);
@@ -43,11 +44,11 @@ function ok(c, m) { console.log((c ? 'ok ' : 'NG ') + m); if (!c) bad++; }
     if (reached != null && t > reached + 300) break;   // 4% に届いてから 5 分
   }
   const st = sim.getState();
-  ok(reached != null, '冷態停止から手動だけで中性子束 4% に届く(t=' + reached + ' s)');
-  ok(maxFlux <= 5.0, '行き過ぎは 5% 以下(着いてから 2 分の最大 ' + maxFlux.toFixed(3) + ' %、棒 ' + JSON.stringify(Object.fromEntries(Object.entries(st.rodGroups).map(e => [e[0], +e[1].toFixed(4)]))) + ')');
+  ok(reached != null, ICJ + 'から手動だけで中性子束 4% に届く(t=' + reached + ' s)');
+  ok(maxFlux <= 5.0, ICJ + ': 行き過ぎは 5% 以下(着いてから 2 分の最大 ' + maxFlux.toFixed(3) + ' %、棒 ' + JSON.stringify(Object.fromEntries(Object.entries(st.rodGroups).map(e => [e[0], +e[1].toFixed(4)]))) + ')');
   // 冷態(0.1 MPa)のまま 4% に留まると、冷却材が温まって 100 ℃ で沸き、ボイドの正の反応度で出力が上がる(物理。記録だけする)
   console.log('   参考: 5 分の最大 ' + max300.toFixed(3) + ' %、5 分後 ' + st.nuclear.fluxPct.toFixed(3) + ' %、沸騰の始まり ' + (boilT == null ? 'なし' : (boilT - reached) + ' 秒後') + '、冷却材 ' + st.coolantTempC.toFixed(1) + ' ℃、引抜阻止の回数 ' + sim.events.filter(e => e.type === 'ROD_BLOCK').length);
-  ok(!st.azActive, 'AZ-5 は作動していない');
+  ok(!st.azActive, ICJ + ': AZ-5 は作動していない');
 }
 
 // ---- 3. 出力 1e-6 でも有限の値 ----

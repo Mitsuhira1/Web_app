@@ -25,6 +25,9 @@
     manager: { budget: 20000, faultsPerHour: 2 }
   };
   var HOLDS = [750, 1500, 2250, 3000];
+  // 保持点を上げてよい車室温度 [℃]。冷えたタービンは 750 rpm で暖機し、車室が温まり伸び差が落ち着いてから上げる(タービン監視装置の昇速許可)
+  var HOLD_TMIN = { 750: 0, 1500: 150, 2250: 180, 3000: 200 };
+  var HOLD_DEXP_MAX = 2.0;   // これより伸び差が大きい間は上げない(警報 2.2・トリップ 3)
   var RATES = [0, 100, 300, 600]; // 回転数を上げる速さ [rpm/分]
 
   // 修理の一覧に出す設備 (ポンプ類は現場報告だけ)
@@ -61,36 +64,38 @@
   function BOP(sim, icId, opts) {
     opts = opts || {};
     this.sim = sim;
-    var cold = icId === 'cold_shutdown', low = icId === 'low_power_test';
+    var hot = icId === 'hot_standby', cold = icId === 'cold_shutdown', low = icId === 'low_power_test';
     this.role = ROLES[opts.role] ? opts.role : 'op';
     this.malfunctions = opts.malfunctions !== false;
     this.fuelFreeze = false;
-    var mcpOn = cold ? [0, 0, 0, 0, 0, 0, 0, 0] : (low ? [1, 1, 1, 1, 1, 1, 1, 1] : [1, 1, 1, 0, 1, 1, 1, 0]);
+    var mcpOn = cold ? [0, 0, 0, 0, 0, 0, 0, 0] : (hot ? [1, 1, 0, 0, 1, 1, 0, 0] : (low ? [1, 1, 1, 1, 1, 1, 1, 1] : [1, 1, 1, 0, 1, 1, 1, 0]));
     this.mcp = mcpOn.map(function (on) { return { inl: true, out: !!on, outClosedRun: 0, prev: !!on }; });
-    var nFw = cold ? 0 : (low ? 1 : 3);
+    var nFw = cold ? 0 : (low || hot ? 1 : 3);
     this.fw = [0, 1, 2, 3, 4].map(function (i) { return { run: i < nFw, inl: true, out: i < nFw, outClosedRun: 0 }; });
-    var nCp = cold ? 0 : (low ? 1 : 2);
+    var nCp = cold ? 0 : (low || hot ? 1 : 2);
     this.cp = [0, 1, 2].map(function (i) { return { run: i < nCp }; });
     this.cw = [0, 1].map(function (i) { return { run: cold ? false : (low ? i < 1 : true) }; });
     this.mu = [{ run: false }, { run: false }];
     this.cst = [0.72, 0.66];
-    this.hw = { level: 0, auto: true, valve: 0.35 };
+    // 冷態(長い停止の後)はホットウェル・脱気器とも水位が低い所から。復水貯蔵タンクから補給して張り込む
+    this.hw = { level: cold ? -350 : 0, auto: true, valve: cold ? 0 : 0.35 };
     this.pol = [{ use: true, cap: 0.8, regen: 0 }, { use: false, cap: 1, regen: 0 }];
     this.conductivity = 0.12;
-    this.da = { level: 2.1, press: cold ? 0.10 : 0.69, lvAuto: true, lvValve: cold ? 0 : 0.48, stAuto: true, stValve: cold ? 0 : 0.52 };
-    this.lvl = { oneElem: !!cold, main: !cold, set: 0 };
+    this.da = { level: cold ? 0.4 : 2.1, press: cold ? 0.10 : 0.69, lvAuto: true, lvValve: cold ? 0 : 0.48, stAuto: true, stValve: cold ? 0 : 0.52 };
+    this.lvl = { oneElem: cold || hot, main: !(cold || hot), set: 0 };
     this.eccs = { p: [{ run: false }, { run: false }], d: { run: false, rpm: 0, set: 1500 }, vMode: 'auto', vPos: 0, shock: 0, flow: 0 };
     this.sdc = [{ run: false, inl: false, out: false }, { run: false, inl: false, out: false }];
     this.drain = { mode: 'auto', pos: 0 };
-    this.rx = { pset: cold ? 0 : Math.round(sim.n * 1000) / 10, tcorr: !cold, ascram: true };
+    this.rx = { pset: cold || hot ? 0 : Math.round(sim.n * 1000) / 10, tcorr: !(cold || hot), ascram: true };
     var p0 = sim.drumPressureMPa;
+    // 高温待機: タービンはターニングで回し、グランド蒸気と真空は保ったまま。車室は 2 日で冷えかけ(温態起動)
     this.tb = {
-      lube: !cold, hyd: !cold, drainOpen: !!cold, gland: !cold, tgear: false,
-      rpm: cold ? 0 : 3000, rpmRef: cold ? 0 : 3000, hold: 3000, rate: 2, auto: false, main: !cold,
-      pset: cold ? 7.0 : Math.round(p0 * 20) / 20, pInt: 0, brk: !cold, phase: 0, vib: 1.6, dexp: 0.6, bearingT: cold ? 30 : 68,
-      metalT: cold ? 40 : 280, turned: cold ? 0 : 999, bowed: 0
+      lube: !cold, hyd: !cold, drainOpen: cold || hot, gland: !cold, tgear: hot,
+      rpm: cold ? 0 : (hot ? 4 : 3000), rpmRef: cold || hot ? 0 : 3000, hold: cold || hot ? 750 : 3000, rate: 2, auto: false, main: !(cold || hot),
+      pset: cold ? 7.0 : Math.round(p0 * 20) / 20, pInt: 0, brk: !(cold || hot), phase: 0, vib: hot ? 0.8 : 1.6, dexp: hot ? 0 : 0.6, bearingT: cold ? 30 : (hot ? 40 : 68),
+      metalT: cold ? 40 : (hot ? 170 : 280), turned: cold ? 0 : 999, bowed: 0
     };
-    this.cond = { vac: cold ? 0 : 96, vp: !cold, vbOpen: !!cold };
+    this.cond = { vac: cold ? 0 : (hot ? 94 : 96), vp: !cold, vbOpen: !!cold };
     this.dump = { auto: true, set: Math.round((sim.pressureSetMPa + 0.2) * 20) / 20, man: 0 };
     this.gridHz = 50;
     this.hepa = { open: !cold, dp: 0.8, rad: 0.3 };
@@ -353,6 +358,7 @@
     for (var i = 0; i < 8; i++) {
       var m = this.mcp[i], run = !!pumps[i];
       if (run && !m.prev && m.out) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 起動 失敗 (出口弁 開)'); }
+      if (run && !m.prev && !m.inl) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 起動 失敗 (入口弁 閉)'); }   // 吸込弁が全開でないと起動回路が通らない
       if (run && this.broken['mcp' + (i + 1)]) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 故障中'); }
       if (run && !m.inl) this.breakEq('mcp' + (i + 1), 'キャビテーション');
       if (run && VF(m.outP) < 0.1) { m.outClosedRun += dt; if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)'); }
@@ -387,7 +393,8 @@
     var cpN = 0; this.cp.forEach(function (c, k) { if (c.run) cpN += self._spdF('cp' + (k + 1), true); });
     var cpCap = cpN * 3000;
     var fwFlow = sim.feedFlowFrac * F;
-    if (this.da.lvAuto) this.da.lvValve = clamp(fwFlow / 6000 + (2.1 - this.da.level) * 0.6, 0, 1);
+    // 脱気器の水位調節は自動の時、ホットウェルの水位を優先する(張り込み中にホットウェルを空にして復水ポンプを止めない)
+    if (this.da.lvAuto) this.da.lvValve = clamp(fwFlow / 6000 + (2.1 - this.da.level) * 0.6, 0, 1) * clamp((this.hw.level + 200) / 120, 0, 1);
     var cpFlow = Math.min(cpCap, this.da.lvValve * 6000);
     if (this.hw.auto) this.hw.valve = clamp((cpFlow - toCond * F) / 600 + (0 - this.hw.level) * 0.01, 0, 1);
     var cstTot = this.cst[0] + this.cst[1];
@@ -655,6 +662,15 @@
     sim.commandRods(clamp(sim.rodX + v * dt, 0, 1));
   };
 
+  // 保持点をそこへ上げてよいか ('' なら可)。下げるのはいつでもよい
+  BOP.prototype.holdBlock = function (h) {
+    var tb = this.tb;
+    if (h <= tb.hold || tb.brk) return '';
+    if (tb.metalT < HOLD_TMIN[h]) return '車室の温まりが足りない';
+    if (Math.abs(tb.dexp) > HOLD_DEXP_MAX) return '伸び差が大きい';
+    return '';
+  };
+
   // タービンを復帰してよいか ('' なら可)
   BOP.prototype.tgResetBlock = function () {
     if (!this.tb.lube) return '潤滑油が止まっている';
@@ -764,7 +780,11 @@
         if (!tb.brk) return false;   // 既にその状態の操作は無効(計算側ガード)
         tb.brk = false; tb.rpm = 3000 + sim.electricMW / 1000 * 150; tb.rpmRef = 3000; tb.hold = 3000;
         this._event('発電機 遮断器 開放'); return true;
-      case 'vp-start': if (this.broken.vp) return '空気抽出器は故障中'; this.cond.vp = true; return true;
+      case 'vp-start':
+        if (this.broken.vp) return '空気抽出器は故障中';
+        // 蒸気噴射式の抽出器は、吐いた蒸気を復水で冷やして戻す(抽出器の冷却器)。復水が流れていないと使えない
+        if (!this.cp.some(function (c, k) { return c.run && !self.broken['cp' + (k + 1)]; })) return '復水ポンプが止まっている';
+        this.cond.vp = true; return true;
       case 'vp-stop': this.cond.vp = false; return true;
       case 'vb-open': this.cond.vbOpen = true; return true;
       case 'vb-close': this.cond.vbOpen = false; return true;
@@ -788,7 +808,10 @@
         if (this.rzm.st !== 'connected') return '作業中';
         this.rzm.st = 'detaching'; this.rzm.t = 20; return true;
     }
-    if ((m = /^hold-(\d+)$/.exec(a)) && HOLDS.indexOf(+m[1]) >= 0) { tb.hold = +m[1]; return true; }
+    if ((m = /^hold-(\d+)$/.exec(a)) && HOLDS.indexOf(+m[1]) >= 0) {
+      var hb = this.holdBlock(+m[1]); if (hb) return hb;
+      tb.hold = +m[1]; return true;
+    }
     if ((m = /^eccs-(start|stop)-(\d)$/.exec(a))) {
       if (this.eccs.p[num(2) - 1].run === (m[1] === 'start')) return false;   // 既にその状態の操作は無効(計算側ガード)
       this.eccs.p[num(2) - 1].run = m[1] === 'start'; return true;

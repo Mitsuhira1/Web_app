@@ -30,6 +30,38 @@ function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else
   b2.tb.tgear = true;
   ok(b2.act('gland-start') === true, 'ターニング中ならグランド蒸気を入れられる');
 }
+// 空気抽出器は復水が流れていないと起動できない(抽出器の冷却器)
+{
+  const s3 = E.createSimulator('rbmk1000', 'cold_shutdown'), b3 = B.create(s3, 'cold_shutdown', {});
+  b3.cp.forEach(c => { c.run = false; }); b3.cond.vp = false;
+  ok(b3.act('vp-start') === '復水ポンプが止まっている', '復水ポンプが止まっていると空気抽出器は起動できない');
+  b3.cp[0].run = true;
+  ok(b3.act('vp-start') === true && b3.cond.vp, '復水ポンプが動いていれば空気抽出器は起動できる');
+}
+// 主循環ポンプは入口弁が閉まっていると起動しない
+{
+  const s4 = E.createSimulator('rbmk1000', 'cold_shutdown'), b4 = B.create(s4, 'cold_shutdown', {});
+  const p4 = [0, 0, 0, 0, 0, 0, 0, 0];
+  b4.mcp[0].inl = false; b4.mcp[0].out = false; p4[0] = 1;
+  b4.step(1, p4);
+  ok(p4[0] === 0 && !b4.broken.mcp1, '入口弁が閉まった主循環ポンプは起動しない(壊れもしない)');
+  b4.act('mcp-in-open-1'); for (let i = 0; i < 120 && !b4.mcp[0].inl; i++) b4.step(1, p4);
+  p4[0] = 1; b4.step(1, p4);
+  ok(p4[0] === 1, '入口弁が開いていれば主循環ポンプは起動する');
+}
+// 冷えたタービンは保持点を上げられない(車室の温まり・伸び差)。下げるのはいつでもよい
+{
+  const s5 = E.createSimulator('rbmk1000', 'cold_shutdown'), b5 = B.create(s5, 'cold_shutdown', {});
+  ok(b5.tb.hold === 750, '冷態停止の保持点は 750 rpm から');
+  b5.tb.metalT = 100; b5.tb.dexp = 1;
+  ok(b5.act('hold-1500') === '車室の温まりが足りない', '車室が冷えていると 1500 rpm へ上げられない');
+  b5.tb.metalT = 210; b5.tb.dexp = 2.5;
+  ok(b5.act('hold-3000') === '伸び差が大きい', '伸び差が大きいと上げられない');
+  b5.tb.dexp = 1;
+  ok(b5.act('hold-3000') === true && b5.tb.hold === 3000, '温まって伸び差が落ち着けば 3000 rpm へ上げられる');
+  b5.tb.metalT = 40;
+  ok(b5.act('hold-750') === true, '保持点を下げるのはいつでもできる');
+}
 // 修理: 業者
 bop.breakEq('cp2', '軸受 過熱');
 let r = bop.reports[0];
