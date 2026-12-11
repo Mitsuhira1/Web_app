@@ -125,6 +125,15 @@
               "at": {
                 ".validate": "newData.isNumber()"
               },
+              "a": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "ax": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "ay": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
               "$other": {
                 ".validate": false
               }

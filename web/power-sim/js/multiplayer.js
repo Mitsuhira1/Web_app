@@ -2,7 +2,7 @@
  * PowerPlantSim Multiplayer — ホスト権威型マルチプレイ基盤
  * 設計: DESIGN-multiplayer.md
  * 方式: ホストのブラウザだけが本格エンジンを回し、状態スナップショット
- *       (5Hz) を配信する。ゲストは物理を回さず、操作をコマンドとして
+ *       (5Hz・変わった所だけ。js/snap-delta.js) を配信する。ゲストは物理を回さず、操作をコマンドとして
  *       ホストへ送る。トランスポートは Firebase RTDB / Local
  *       (BroadcastChannel) の2系統を差し替え可能にする。
  * あそび箱 pc-firebase 版 js/net.js の方式（ルームコード、presence、
@@ -17,7 +17,10 @@ var FB_CONFIG = (typeof window !== 'undefined' && window.PPS_FIREBASE_CONFIG) ||
 var FB_CDN = "https://www.gstatic.com/firebasejs/11.0.1";
 var ROOT = "powersim/rooms";
 var PUB_ROOT = "powersim/publicRooms";
-var SNAP_MS = 200;          // スナップショット配信間隔 (5Hz)
+var SNAP_MS = 200;          // スナップショット配信間隔 (5Hz)。2026-12-11〜 変わった所だけを送る(js/snap-delta.js)
+var CHK_EVERY = 25;         // 正誤チェックの間隔(配信 25 回 = 5 秒ごとに要約を添える)
+var FULL_EVERY = 300;       // 全量を送り直す間隔(300 回 = 60 秒。頼めない観戦者のための保険)
+var RESYNC_MIN_MS = 3000;   // ゲストからの送り直しの頼みを受ける最短の間隔
 var CURSOR_MS = 100;        // カーソル送信スロットル（あそび箱と同値）
 var ROOM_TTL_MS = 3 * 60 * 60 * 1000;
 var SAFE_UID_RE = /^[A-Za-z0-9_-]{1,128}$/;
@@ -252,6 +255,12 @@ function FirebaseTransport() {
     async updatePlayer(partial) { await S.m.update(R("players/" + uid), partial); },
     async updateRoomState(partial) { await S.m.update(R("state"), partial); },
     async writeSnap(snap) { await S.m.update(R("state"), { snap: sanitizeForFirebase(snap), hostOffline: false }); },
+    /* 差分: ops は [state からのパス, 値|null]。Firebase の複数パス更新で 1 回に書く(全部が通るか、全部が通らないか) */
+    async writeSnapOps(ops, extra) {
+      var o = {}; ops.forEach(function (op) { o[op[0]] = op[1]; });
+      if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+      await S.m.update(R("state"), o);
+    },
     async pushAction(cmd) { var r = S.m.push(R("actions")); await S.m.set(r, cmd); },
     async pushChat(msg) { var r = S.m.push(R("chat")); await S.m.set(r, msg); },
     async pushOplog(entry) { var r = S.m.push(R("oplog")); await S.m.set(r, entry); },
@@ -392,6 +401,7 @@ function LocalTransport() {
     else if (op === "update") { var cur = getPath(path) || {}; var merged = Object.assign({}, cur, clone(val)); setPath(path, merged); }
     else if (op === "push") { setPath(path + "/" + key, val); if (childWatchers[path]) childWatchers[path].forEach(function (cb) { try { cb(key, clone(val)); } catch (e) {} }); }
     else if (op === "remove") setPath(path, null);
+    else if (op === "ops") setPath(path, window.PPSDelta.applyOps(clone(getPath(path)) || {}, val));
     if (isHost && !silent) bc && bc.postMessage({ t: "apply", code: code, from: uid, op: op, path: path, val: val, key: key });
     fireWatchers();
   }
@@ -491,6 +501,11 @@ function LocalTransport() {
     async updatePlayer(partial) { req("update", "players/" + uid, partial); },
     async updateRoomState(partial) { if (isHost) apply("update", "state", partial); },
     async writeSnap(snap) { if (isHost) apply("update", "state", { snap: snap, hostOffline: false }); },
+    async writeSnapOps(ops, extra) {
+      if (!isHost) return;
+      var all = ops.slice(); if (extra) Object.keys(extra).forEach(function (k) { all.push([k, extra[k]]); });
+      apply("ops", "state", all);
+    },
     async pushAction(cmd) { req("push", "actions", cmd, uidLocal()); },
     async pushChat(msg) { req("push", "chat", msg, uidLocal()); },
     async pushOplog(entry) { if (isHost) apply("push", "oplog", entry, uidLocal()); },
@@ -594,6 +609,8 @@ var MP = {
   name: "", role: "observer", players: {}, phase: "lobby", ic: "rated", hostUid: null, hostOfflineFlag: false,
   lastSnap: null, lastSeq: -1, seq: 0, epoch: 0, lastEpoch: 0, snapTimer: null, cursors: {}, snapTemplate: null,
   snapErr: "", snapErrCount: 0, connected: false, lastPresenceHeal: 0,
+  sentBase: null, sentEpoch: 0, resyncAt: 0,
+  netStat: { sent: 0, full: 0, bytes: 0, checks: 0, mismatch: 0, resync: 0, lastOk: 0 },
   myView: "main", started: false
 };
 function hooks() { return window.PPSHooks || null; }
@@ -907,29 +924,66 @@ function startSession() {
   applyRoleLocks();
   renderMembers();
 }
-function publishSnap() {
+/* 差分配信(2026-12-11): 前に送った形(MP.sentBase)と比べ、変わった所だけを書く。
+ * 初回・送り直しの頼み・書き込みの失敗の後・FULL_EVERY 回ごとは全量。CHK_EVERY 回ごとに要約(chk)を添える。 */
+function publishSnap(forceFull) {
   var h = hooks(); if (!h || !MP.transport) return;
   try {
-    var snap = h.getSnapshot();
+    var D = window.PPSDelta;
+    var raw = h.getSnapshot();
     if (!MP.epoch) MP.epoch = Date.now();
-    snap.epoch = MP.epoch;
-    snap.seq = ++MP.seq; snap.at = Date.now();
-    MP.lastSnap = snap;
-    Promise.resolve(MP.transport.writeSnap(snap)).then(function () {
+    var seq = ++MP.seq, at = Date.now();
+    var wire = D.toWire(raw);
+    var full = forceFull || !MP.sentBase || MP.sentEpoch !== MP.epoch || seq % FULL_EVERY === 1;
+    var meta = { epoch: MP.epoch, seq: seq, at: at };
+    if (full || seq % CHK_EVERY === 0) meta.chk = { seq: seq, h: D.hash(wire) };
+    var ops, extra = null;
+    if (full) {
+      var whole = {}; Object.keys(wire).forEach(function (k) { whole[k] = wire[k]; });
+      Object.keys(meta).forEach(function (k) { whole[k] = meta[k]; });
+      ops = [["snap", whole]]; extra = { hostOffline: false };
+    } else {
+      ops = D.diff(MP.sentBase, wire, "snap");
+      ops.push(["snap/seq", seq], ["snap/at", at]);
+      if (meta.chk) { ops.push(["snap/chk", meta.chk]); extra = { hostOffline: false }; }
+    }
+    MP.sentBase = wire; MP.sentEpoch = MP.epoch;
+    MP.netStat.sent++; if (full) MP.netStat.full++;
+    MP.netStat.bytes += JSON.stringify(ops).length;
+    MP.lastOps = ops;
+    raw.epoch = MP.epoch; raw.seq = seq; raw.at = at;
+    MP.lastSnap = raw;
+    var ep = MP.epoch;
+    Promise.resolve(MP.transport.writeSnapOps(ops, extra)).then(function () {
       if (MP.snapErr) { MP.snapErr = ""; MP.snapErrCount = 0; renderMembers(); }
     }, function (err) {
+      if (MP.sentEpoch === ep) MP.sentBase = null;   // 何が書けたか分からないので、次は全量
       MP.snapErrCount++;
       var msg = (err && err.message) ? err.message : String(err || "writeSnap failed");
       if (MP.snapErrCount === 1 || MP.snapErrCount % 25 === 0) console.error("[MP] writeSnap failed:", err);
       if (MP.snapErr !== msg) { MP.snapErr = msg; renderMembers(); }
     });
-    renderAckList(snap);
+    renderAckList(raw);
   } catch (e) {
+    MP.sentBase = null;
     MP.snapErrCount++;
     var msg = (e && e.message) ? e.message : String(e || "publishSnap error");
     if (MP.snapErrCount === 1 || MP.snapErrCount % 25 === 0) console.error("[MP] publishSnap error:", e);
     if (MP.snapErr !== msg) { MP.snapErr = msg; renderMembers(); }
   }
+}
+/* ゲスト: 要約が添えられた回だけ、受け取った全体から同じ計算をして比べる。違えばホストに全量を頼む */
+function checkSnap(snap) {
+  var c = snap.chk;
+  if (!c || c.seq !== snap.seq || typeof c.h !== "string") return;
+  MP.netStat.checks++;
+  if (window.PPSDelta.hash(snap) === c.h) { MP.netStat.lastOk = Date.now(); return; }
+  MP.netStat.mismatch++;
+  console.warn("[MP] 状態の要約が合わない (seq " + snap.seq + ")。全量の送り直しを頼む");
+  if (MP.role === "observer" || !MP.transport) return;   // 観戦者は頼めない(規則)。FULL_EVERY の全量で直る
+  if (Date.now() - MP.resyncAt < RESYNC_MIN_MS) return;
+  MP.resyncAt = Date.now();
+  MP.transport.pushAction({ kind: "resync", uid: MP.uid, at: Date.now() }).catch(function () {});
 }
 function receiveSnap(snap) {
   if (!snap || typeof snap.seq !== "number") return;
@@ -942,7 +996,10 @@ function receiveSnap(snap) {
     return;
   }
   if (snap.seq <= MP.lastSeq) return;
-  MP.lastSeq = snap.seq; MP.lastSnap = snap;
+  MP.lastSeq = snap.seq;
+  try { checkSnap(snap); } catch (eChk) {}
+  snap = window.PPSDelta.fromWire(snap);
+  MP.lastSnap = snap;
   var h = hooks();
   if (h && MP.phase === "playing") {
     if (MP.snapTemplate) { try { snap = fillSnapFromTemplate(MP.snapTemplate, snap); MP.lastSnap = snap; } catch (eFill) {} }
@@ -960,7 +1017,12 @@ function receiveSnap(snap) {
 }
 function onGuestAction(cmd) {
   if (MP.phase !== "playing" || !cmd || !cmd.uid || !SAFE_UID_RE.test(String(cmd.uid))) return;
-  var sender = MP.players[cmd.uid]; if (!sender || sender.role === "observer") return;
+  var sender = MP.players[cmd.uid]; if (!sender) return;
+  if (cmd.kind === "resync") {   // ゲストの要約が合わなかった: 次を全量で送る
+    if (Date.now() - MP.resyncAt >= RESYNC_MIN_MS) { MP.resyncAt = Date.now(); MP.netStat.resync++; publishSnap(true); }
+    return;
+  }
+  if (sender.role === "observer") return;
   var roles = rolesOf(cmd);
   if (roles.indexOf(sender.role || "observer") < 0) return; // 権限外は黙って破棄（UI側でもグレーアウト済み）
   var h = hooks(); if (!h) return;
@@ -974,6 +1036,7 @@ function exitToSolo() {
   if (MP.snapTimer) { clearInterval(MP.snapTimer); MP.snapTimer = null; }
   MP.active = false; MP.phase = "lobby"; MP.players = {}; MP.cursors = {}; MP.lastSnap = null;
   MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false; MP.snapTemplate = null; noteDirty = false;
+  MP.sentBase = null; MP.resyncAt = 0;
   if (wasGuest) { var h = hooks(); if (h) h.setGuestMode(false); }
   ["#mpLobby", "#mpEntry", "#mpDrawer"].forEach(function (s) { var e = $(s); if (e) e.classList.remove("act"); });
   $("#mpBanner").classList.remove("act");
@@ -1095,13 +1158,50 @@ function sendChat(text, stamp) {
 }
 
 /* ---------- カーソル共有 ---------- */
-var cursorEls = {}, cursorSend = { last: 0, sig: "", pending: null };
+var cursorEls = {}, cursorSend = { last: 0, sig: "", pending: null, legacy: false };
+var CURSOR_KEEP_MS = 3000;   // 動かしていなくても、この間隔で送り直す(6 秒届かないと消える)
 function clearCursorEls() { Object.keys(cursorEls).forEach(function (k) { cursorEls[k].el.remove(); }); cursorEls = {}; }
 var VIEW_LABEL = { main: "主操作盤", diagram: "系統図", aux: "補助" };
+/* カーソルは「指している部品」と「その部品の中の位置(0〜1)」で送る(2026-12-11)。
+ * 部品は、いちばん近い id のある親からの子の番号と名前の並び("id|2.div|0.span")。
+ * 盤の DOM はどの画面の大きさ・言語でも同じなので、受け取った側で同じ部品が見つかり、
+ * 画面の大きさや縦横比が違っても同じ計器の上に出る。見つからない・見えない時は盤の割合(x,y)。 */
+function anchorOf(target, clientX, clientY) {
+  var app = boardEl(); if (!target || !app || !app.contains(target)) return null;
+  var el = target;
+  for (var tries = 0; el && el !== app && tries < 4; tries++) {
+    var r = el.getBoundingClientRect();
+    if (r.width >= 3 && r.height >= 3) {
+      var segs = [], e = el;
+      while (e && e !== document.body && !e.id) {
+        var par = e.parentElement; if (!par) return null;
+        segs.unshift(Array.prototype.indexOf.call(par.children, e) + "." + e.tagName.toLowerCase());
+        e = par;
+      }
+      if (e && e.id && e.id !== "mpCursors") {
+        var a = e.id + (segs.length ? "|" + segs.join("|") : "");
+        if (a.length <= 200) return { a: a, ax: Math.min(1, Math.max(0, (clientX - r.left) / r.width)), ay: Math.min(1, Math.max(0, (clientY - r.top) / r.height)) };
+      }
+    }
+    el = el.parentElement;
+  }
+  return null;
+}
+function resolveAnchor(a) {
+  if (typeof a !== "string" || !a) return null;
+  var parts = a.split("|"), el = document.getElementById(parts[0]);
+  for (var i = 1; el && i < parts.length; i++) {
+    var m = /^(\d+)\.([a-z0-9-]+)$/.exec(parts[i]); if (!m) return null;
+    el = el.children[+m[1]];
+    if (!el || el.tagName.toLowerCase() !== m[2]) return null;
+  }
+  return el || null;
+}
 function cursorLoop() {
   var layer = $("#mpCursors"), app = boardEl();
   if (layer && app && MP.active) {
     var aw = app.clientWidth || 1280, ah = app.clientHeight || 800;
+    var lr = layer.getBoundingClientRect(), sc = (lr.width / (layer.offsetWidth || 1)) || 1;
     var seen = {};
     Object.keys(MP.cursors || {}).forEach(function (uid) {
       if (uid === MP.uid || !SAFE_UID_RE.test(uid)) return;
@@ -1111,6 +1211,16 @@ function cursorLoop() {
       var cx = Number(c.x), cy = Number(c.y);
       if (!isFinite(cx) || !isFinite(cy)) return;
       cx = Math.min(1, Math.max(0, cx)); cy = Math.min(1, Math.max(0, cy));
+      var ntx = cx * aw, nty = cy * ah, onPart = false;
+      var ael = c.a ? resolveAnchor(c.a) : null;
+      if (ael && app.contains(ael)) {
+        var r = ael.getBoundingClientRect(), ax = Number(c.ax), ay = Number(c.ay);
+        if (r.width > 0 && r.height > 0 && isFinite(ax) && isFinite(ay)) {
+          ntx = (r.left + Math.min(1, Math.max(0, ax)) * r.width - lr.left) / sc;
+          nty = (r.top + Math.min(1, Math.max(0, ay)) * r.height - lr.top) / sc;
+          onPart = true;
+        }
+      }
       var col = safeColor(c.color, safeColor(p.color, "#888888"));
       seen[uid] = 1;
       var rec = cursorEls[uid];
@@ -1119,45 +1229,59 @@ function cursorLoop() {
         el.innerHTML = '<svg width="20" height="26" viewBox="0 0 20 26"><path d="M2 1 L18 12 L10.5 13.5 L14 22 L10.5 24 L7 16 L2.5 20 Z" fill="' + esc(col) + '" stroke="#101216" stroke-width="1.4"/></svg>' +
           '<span class="mp-cur-tag"><i style="background:' + esc(col) + '">' + esc((c.name || "?").slice(0, 1)) + "</i>" + esc(c.name || "") + '<span class="vw"></span></span>';
         layer.appendChild(el);
-        rec = cursorEls[uid] = { el: el, x: cx * aw, y: cy * ah, sx: cx * aw, sy: cy * ah, tx: null, ty: null, t0: null };
+        rec = cursorEls[uid] = { el: el, x: ntx, y: nty, sx: ntx, sy: nty, tx: ntx, ty: nty, t0: null, at: c.at };
       }
-      /* 他者カーソルの補間: 受信位置へ即移動せず、直前の表示位置から 200ms(5Hz 配信の間隔)
-       * かけて線形に追随する。従来の毎フレーム 0.35 の指数追随はフレームレート依存だった。
-       * 自分のカーソルはこの表示対象に含まれない(送信側 setupCursorSend は無変更)。 */
-      var ntx = cx * aw, nty = cy * ah, now = performance.now();
-      if (rec.tx == null || Math.abs(ntx - rec.tx) > 0.01 || Math.abs(nty - rec.ty) > 0.01) {
-        rec.sx = rec.x; rec.sy = rec.y; rec.tx = ntx; rec.ty = nty; rec.t0 = now;
-      }
+      /* 新しい位置が届いた時だけ、直前の表示位置から 200ms(5Hz 配信の間隔)かけて追う。
+       * 自分の画面の巻き取り・大きさの変化では、部品に付いたまま動く(追いかけない) */
+      var now = performance.now();
+      if (c.at !== rec.at) { rec.at = c.at; rec.sx = rec.x; rec.sy = rec.y; rec.t0 = now; }
+      else if (rec.t0 != null) { rec.sx += ntx - rec.tx; rec.sy += nty - rec.ty; }
+      rec.tx = ntx; rec.ty = nty;
       var k = rec.t0 == null ? 1 : Math.min(1, (now - rec.t0) / 200);
       rec.x = rec.sx + (rec.tx - rec.sx) * k; rec.y = rec.sy + (rec.ty - rec.sy) * k;
       rec.el.style.transform = "translate(" + rec.x.toFixed(1) + "px," + rec.y.toFixed(1) + "px)";
       var vw = rec.el.querySelector(".vw");
-      if (vw) vw.textContent = (c.view && c.view !== MP.myView) ? "（" + (VIEW_LABEL[c.view] || c.view) + "）" : "";
+      if (vw) vw.textContent = (!onPart && c.view && c.view !== MP.myView) ? "（" + (VIEW_LABEL[c.view] || c.view) + "）" : "";
     });
     Object.keys(cursorEls).forEach(function (uid) { if (!seen[uid]) { cursorEls[uid].el.remove(); delete cursorEls[uid]; } });
   }
   requestAnimationFrame(cursorLoop);
 }
+function writeMyCursor(data) {
+  if (cursorSend.legacy) { delete data.a; delete data.ax; delete data.ay; }
+  return MP.transport.writeCursor(data).catch(function (err) {
+    /* Firebase の規則がまだ新しい項目(a・ax・ay)を許していない時は、前の送り方(盤の割合)に戻す */
+    var m = String((err && (err.code || err.message)) || "");
+    if (!cursorSend.legacy && data.a && /permission/i.test(m)) { cursorSend.legacy = true; cursorSend.sig = ""; console.warn("[MP] カーソルの部品の情報は規則で断られた。盤の割合だけで送る"); }
+  });
+}
 function setupCursorSend() {
   var app = boardEl(); if (!app) return;
   app.addEventListener("pointermove", function (e) {
     if (!MP.active || MP.phase !== "playing") return;
-    var rect = app.getBoundingClientRect(); if (!rect.width) return;
-    cursorSend.pending = { x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)), y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)), active: true };
+    cursorSend.pending = { cx: e.clientX, cy: e.clientY };
   });
   app.addEventListener("pointerleave", function () {
     if (!MP.active || !MP.transport) return;
-    MP.transport.writeCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: MP.myView, at: Date.now() }).catch(function () {});
+    cursorSend.pending = null;
+    writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: MP.myView, at: Date.now() });
     cursorSend.sig = "";
   });
+  /* 指している物は送る時に決め直す(盤を巻き取った・タブを替えた時も、指先の下の部品になる)。
+   * 動いていなくても CURSOR_KEEP_MS ごとに送り直す(相手の画面で消えないように) */
   setInterval(function () {
     if (!MP.active || !MP.transport || MP.phase !== "playing" || !cursorSend.pending) return;
     var p = cursorSend.pending, now = Date.now();
     if (now - cursorSend.last < CURSOR_MS) return;
-    var sig = p.x.toFixed(3) + "," + p.y.toFixed(3) + "," + p.active + "," + MP.myView;
-    if (sig === cursorSend.sig) return;
+    var rect = app.getBoundingClientRect(); if (!rect.width) return;
+    var x = Math.min(1, Math.max(0, (p.cx - rect.left) / rect.width)), y = Math.min(1, Math.max(0, (p.cy - rect.top) / rect.height));
+    var an = cursorSend.legacy ? null : anchorOf(document.elementFromPoint(p.cx, p.cy), p.cx, p.cy);
+    var sig = x.toFixed(3) + "," + y.toFixed(3) + "," + MP.myView + (an ? "," + an.a + "," + an.ax.toFixed(3) + "," + an.ay.toFixed(3) : "");
+    if (sig === cursorSend.sig && now - cursorSend.last < CURSOR_KEEP_MS) return;
     cursorSend.sig = sig; cursorSend.last = now;
-    MP.transport.writeCursor({ x: p.x, y: p.y, active: true, name: MP.name, color: myColor(), view: MP.myView, style: document.body.dataset.style || "c", at: now }).catch(function () {});
+    var data = { x: x, y: y, active: true, name: MP.name, color: myColor(), view: MP.myView, style: document.body.dataset.style || "c", at: now };
+    if (an) { data.a = an.a; data.ax = +an.ax.toFixed(4); data.ay = +an.ay.toFixed(4); }
+    writeMyCursor(data);
   }, 50);
   document.addEventListener("click", function (e) {
     var vb = e.target.closest && e.target.closest("#tabs [data-view]");
@@ -1366,4 +1490,8 @@ function init() {
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
 else init();
+/* 通信の様子(試験・調べる時用)。PPSMPNet.corrupt() はサーバーの状態だけを 1 か所変える(ホストの覚えとサーバーが食い違った時の試験) */
+window.PPSMPNet = function () { return { stat: MP.netStat, role: MP.role, isHost: MP.isHost, seq: MP.seq, lastSeq: MP.lastSeq, legacyCursor: cursorSend.legacy }; };
+window.PPSMPNet.corrupt = function () { if (MP.isHost && MP.transport) MP.transport.writeSnapOps([["snap/zzTest", 1]]); };
+window.PPSMPNet.lastOps = function () { return MP.lastOps || []; };
 })();
