@@ -77,6 +77,8 @@
     this.cw = [0, 1].map(function (i) { return { run: cold ? false : (low ? i < 1 : true) }; });
     this.mu = [{ run: false }, { run: false }];
     this.cst = [0.72, 0.66];
+    // 純水製造: 原水をイオン交換樹脂に通して純水を作り、純水タンク(2000 t)に貯める。補給ポンプはここから復水貯蔵タンクへ送る
+    this.dw = { run: false, tank: 0.7, cap: 0.85, regen: 0, cond: 0.1 };
     // 冷態(長い停止の後)はホットウェル・脱気器とも水位が低い所から。復水貯蔵タンクから補給して張り込む
     this.hw = { level: cold ? -350 : 0, auto: true, valve: cold ? 0 : 0.35 };
     this.pol = [{ use: true, cap: 0.8, regen: 0 }, { use: false, cap: 1, regen: 0 }];
@@ -391,8 +393,21 @@
     // -- 復水貯蔵タンク・補給
     var muFlow = 0;
     this.mu.forEach(function (u, k) { if (u.run) muFlow += 120 * self._spdF('mu' + (k + 1), true); });
+    // -- 純水製造(80 t/h)。樹脂は 1 回の再生で約 3 万 t 作れる。残りが 1 割を切ると出口の導電率が上がり、尽きると自動で止まる
+    var dw = this.dw;
+    if (!dw) dw = this.dw = { run: false, tank: 0.7, cap: 0.85, regen: 0, cond: 0.1 };
+    if (dw.regen > 0) { dw.regen -= dt; if (dw.regen <= 0) { dw.regen = 0; dw.cap = 1; ev('純水製造 樹脂 再生 完了'); } }
+    var dwMake = dw.run && dw.regen <= 0 && dw.cap > 0 && dw.tank < 1 ? 80 : 0;
+    if (dwMake > 0) {
+      dw.cap = Math.max(0, dw.cap - dwMake * dt / 3600 / 30000);
+      if (dw.cap <= 0) { dw.run = false; ev('純水製造 停止 (樹脂 寿命)'); }
+    }
+    dw.cond = relax(dw.cond, dwMake > 0 ? 0.1 + Math.max(0, 0.1 - dw.cap) * 40 : 0.1, dt, 120);
+    if (dw.tank <= 0.005) muFlow = 0;
     this.money.water += muFlow * dt / 3600 * PRICE.water;
     this.money.bal -= muFlow * dt / 3600 * PRICE.water;
+    dw.tank = clamp(dw.tank + (dwMake - muFlow) * dt / 3600 / 2000, 0, 1);
+    this.dwFlow = dwMake;
 
     // -- ホットウェル
     var cpN = 0; this.cp.forEach(function (c, k) { if (c.run) cpN += self._spdF('cp' + (k + 1), true); });
@@ -814,6 +829,15 @@
       case 'dump-minus': this.dump.auto = false; this.dump.man = clamp(this.dump.man - 0.05, 0, 1); return true;
       case 'hepa-open': this.hepa.open = true; return true;
       case 'hepa-close': this.hepa.open = false; return true;
+      case 'dw-start':
+        if (this.dw.regen > 0) return '再生中';
+        if (this.dw.cap <= 0) return '樹脂が尽きている';
+        this.dw.run = true; return true;
+      case 'dw-stop': this.dw.run = false; return true;
+      case 'dw-regen':
+        if (this.dw.regen > 0) return true;
+        this.dw.run = false; this.dw.regen = 3600;
+        this.money.regen += PRICE.regen; this.money.bal -= PRICE.regen; return true;
       case 'cg-start': this.cg.run = true; return true;
       case 'cg-stop': this.cg.run = false; return true;
       case 'cg-he-plus': this.cg.he = Math.round(clamp(this.cg.he + 0.05, 0.3, 0.9) * 100) / 100; return true;
@@ -928,7 +952,7 @@
       fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out, inP: f.inP, outP: f.outP, inT: f.inT, outT: f.outT }; }), fwEff: this.fwEff || 0,
       cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null,
       cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), mu: this.mu.map(function (c) { return c.run; }),
-      cst: this.cst.slice(), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve },
+      cst: this.cst.slice(), dw: Object.assign({ flow: this.dwFlow || 0 }, this.dw), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve },
       cpFlow: this.cpFlow || 0, mkFlow: this.mkFlow || 0,
       pol: this.pol.map(function (q) { return { use: q.use, cap: q.cap, regen: q.regen, vP: q.vP == null ? (q.use ? 1 : 0) : q.vP }; }), conductivity: this.conductivity,
       da: Object.assign({}, this.da), lvl: Object.assign({}, this.lvl),
@@ -974,6 +998,8 @@
     if (st.hw.level < -200) add('HW_LO', '42-02', 'ホットウェル 水位 低');
     if (st.hw.level > 200) add('HW_HI', '42-02', 'ホットウェル 水位 高');
     if (st.da.level < 1.0) add('DA_LO', '44-02', '脱気器 水位 低');
+    if (st.dw && st.dw.tank < 0.2) add('DW_LO', '40-02', '純水タンク 低');
+    if (st.dw && st.dw.cond > 0.5) add('DW_COND', '40-04', '純水 導電率 高');
     if (st.cst[0] + st.cst[1] < 0.4) add('CST_LO', '41-01', '復水貯蔵タンク 低');
     if (st.cond.vac < 70 && st.tb.rpm > 500) add('VAC_LO', '55-02', '真空 低');
     if (st.tb.vib > 5) add('TB_VIB', '52-22', '振動 大');

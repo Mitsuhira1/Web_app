@@ -204,6 +204,7 @@ function viewMap(s,bs){
   // 給水・復水
   V.cstA=fmt(bs.cst[0]*100);V.cstB=fmt(bs.cst[1]*100);M.cstA=bs.cst[0]*100;M.cstB=bs.cst[1]*100;
   bs.mu.forEach(function(r,k){L['mu'+(k+1)]=rl('mu'+(k+1),r)});
+  var dw=bs.dw||{run:false,tank:0,cap:0,regen:0,cond:0,flow:0};L.dw=rl('dw',dw.run);V.dwFlow=fmt(dw.flow);V.dwTank=fmt(dw.tank*100);M.dwTank=dw.tank*100;V.dwCap=fmt(dw.cap*100);M.dwCap=dw.cap*100;V.dwCond=fmt(dw.cond,2);M.dwCond=dw.cond/2*100;D.dwRegen=dw.regen>0;
   V.hwLevel=sgn(bs.hw.level);M.hwLevel=(bs.hw.level+400)/8;O.hwAuto=bs.hw.auto;O.hwMan=!bs.hw.auto;V.hwValve=fmt(bs.hw.valve*100);
   var cpN=0;bs.cp.forEach(function(r,k){if(r)cpN++;L['cp'+(k+1)]=rl('cp'+(k+1),r)});V.cpN=String(cpN);V.cpFlow=fmt(bs.cpFlow);
   ['A','B'].forEach(function(n,k){var q=bs.pol[k];L['pol'+n]=q.regen>0?'gn blink':(q.use?'gn':'');O['pol'+n+'use']=q.use;O['pol'+n+'regen']=q.regen>0;V['pol'+n+'cap']=fmt(q.cap*100)});
