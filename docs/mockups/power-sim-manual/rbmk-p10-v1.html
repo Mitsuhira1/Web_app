@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ТР-РБМК-1000-01 Лист 10 改訂版の見本</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=Noto+Sans+Mono&display=swap">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#8a8a84}
+.page{width:210mm;height:297mm;margin:0 auto;background:#f6f0e2;position:relative;padding:7mm;font-family:"Noto Serif JP",serif;color:#1d1b16;font-size:7.2pt;line-height:1.36}
+.f1{position:absolute;inset:5mm;border:1px solid #2a2722}
+.f2{position:absolute;inset:6.6mm;border:.6pt solid #2a2722}
+.in{position:relative;padding:4mm 5.5mm 0}
+.run{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.8pt solid #2a2722;padding-bottom:1.2mm;font-weight:700;font-size:9.2pt}
+.run .r{font-family:"Noto Sans Mono",monospace;color:#a01d12;font-size:7.4pt;letter-spacing:.02em}
+.ttl{margin:1.8mm 0 1.4mm;background:#ece2c8;border-top:1.6pt solid #2a2722;border-bottom:1.6pt solid #a01d12;text-align:center;font-size:13pt;font-weight:700;padding:1.1mm 0;letter-spacing:.04em}
+h2{font-size:9pt;color:#a01d12;margin:1.8mm 0 1mm;border-bottom:.5pt solid #a01d12;padding-bottom:.6mm;font-weight:700}
+table{border-collapse:collapse;width:100%}
+th,td{border:.6pt solid #3a362e;padding:.55mm 1.2mm;vertical-align:top;text-align:left}
+th{background:#ddd2b5;font-weight:700}
+tr:nth-child(even) td{background:#efe7d2}
+.tag{display:inline-block;font-family:"Noto Sans Mono",monospace;font-size:7pt;border:.6pt solid #3a362e;background:#e3dac2;padding:0 1.2mm;line-height:1.35}
+.k{display:inline-block;font-family:"Noto Sans Mono",monospace;font-size:6.8pt;background:#1d1b16;color:#f6f0e2;padding:0 1.1mm;line-height:1.35;font-weight:700}
+.v{display:inline-block;font-family:"Noto Sans Mono",monospace;font-size:6.8pt;border:.6pt solid #3a362e;background:#ece4cf;padding:0 1.1mm;line-height:1.35}
+.red{background:#a01d12;color:#fff}
+b{font-weight:700}
+.modes{margin:1.4mm 0 0}
+.fig{border:.6pt solid #3a362e;background:#fbf7ec;margin-top:1.4mm;padding:1.2mm;display:grid;grid-template-columns:47% 53%;gap:2mm}
+.fig .cap{text-align:center;font-weight:700;font-size:7.4pt;margin-bottom:.8mm}
+.ms{display:grid;grid-template-columns:repeat(4,1fr);gap:1.3mm}
+.m{border:.6pt solid #6d1a12;background:#fff}
+.m .h{background:#8e2015;color:#fff;font-family:"Noto Sans Mono",monospace;font-size:6.2pt;font-weight:700;padding:.4mm 1mm;display:flex;justify-content:space-between}
+.m .b{font-size:6pt;padding:.5mm .8mm .2mm;text-align:center;min-height:7.4mm;line-height:1.3}
+.m .g{white-space:nowrap;margin:0 1.2mm 1.2mm;border:.6pt solid #6d1a12;background:#fbecd8;color:#8e2015;font-family:"Noto Sans Mono",monospace;font-size:6.4pt;text-align:center;font-weight:700}
+.figcap{grid-column:1/3;text-align:center;font-size:7.2pt;margin-top:.4mm}
+.steps td:first-child{width:15%;font-weight:700}
+.steps td:nth-child(2){width:47%}
+.steps .sub{display:block;font-weight:400}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:2mm;margin-top:1.6mm}
+.box{border:.8pt solid #2a2722;background:#efe7d2;padding:1.1mm 1.6mm;font-size:6.8pt}
+.box.r{border-color:#a01d12;background:#f4e3dc}
+.box ul{margin:.8mm 0 0;padding-left:4mm}
+.box li{margin:.4mm 0}
+.foot{position:absolute;left:12.5mm;right:12.5mm;bottom:10mm;border-top:.8pt solid #2a2722;padding-top:1mm;display:flex;justify-content:space-between;font-family:"Noto Sans Mono",monospace;font-size:6.4pt}
+.rev{position:absolute;right:12.5mm;top:12.5mm;transform:translateY(-100%);font-family:"Noto Sans Mono",monospace;font-size:6pt;color:#a01d12}
+svg text{font-family:"Noto Serif JP",serif}
+</style></head><body>
+<div class="page"><div class="f1"></div><div class="f2"></div>
+<div class="in">
+ <div class="run"><span>РАЗДЕЛ IV　通常運転・冷態起動 P–T 軌道および停止規程</span><span class="r">ТЕХНОЛОГИЧЕСКИЙ РЕГЛАМЕНТ РБМК-1000 / 運転技術規程</span></div>
+ <div class="ttl">РАЗДЕЛ IV　通常運転・冷態起動 P–T 軌道および停止規程</div>
+
+ <h2>4.1　初期条件（IC-01〜04）および運転モード区分</h2>
+ <table>
+  <tr><th style="width:10%">IC</th><th style="width:17%">状態名称</th><th style="width:31%">初期パラメータ（実機開始値）</th><th>想定シチュエーションと学習目的</th></tr>
+  <tr><td><span class="tag">IC-01</span></td><td><b>定格運転中</b></td><td>3,200 MWt / 1,000 MWe / 7.00 MPa<br>MCP 6 台運転・定常状態</td><td>完全平衡の定常発電状態。計器監視、負荷追従（500↔750↔1000 MWe）、およびメニュー「起動設定」からのトラブル訓練の基本開始点。</td></tr>
+  <tr><td><span class="tag">IC-02</span></td><td><b>低出力・Xe 蓄積</b></td><td>約 200 MWt / 62 MWe<br>Xe 蓄積大・ORM 低下</td><td><b>1986 年試験開始直前相当。</b>ORM 15 本割れ・低サブクール・Xe 蓄積進行中。RBMK 最難関の安定回復チャレンジ用。</td></tr>
+  <tr><td><span class="tag">IC-03</span></td><td><b>高温待機</b><br>（停止後 約 2 日）</td><td>約 40 MWt（崩壊熱）・6.4 MPa / 280 ℃<br>全制御棒挿入・MCP 4 台・TG ターニング・真空あり</td><td>Xe が減りかけた停止炉からの再起動。圧力と真空が残っているため、臨界接近・暖機・並列から練習できる。</td></tr>
+  <tr><td><span class="tag">IC-04</span></td><td><b>冷態停止</b><br>（起動前）</td><td>0 MWt / 0 MWe・35 ℃ / 0.101 MPa<br>全制御棒挿入・MCP 全停止・TG トリップ</td><td>ホットウェル・脱気器の張り込みから始める完全起動実習。補機の準備・昇温昇圧・暖機・並列・定格まで全工程を通す。</td></tr>
+ </table>
+ <div class="modes">ヘッダ <span class="k">モード</span> 表示（点灯）：<span class="v">冷態停止</span> ／ <span class="v">高温待機</span> ／ <span class="v">出力運転</span>　　緊急時：<span class="k red">AZ-5</span>（緊急停止中）</div>
+
+ <div class="fig">
+  <div>
+   <div class="cap">(A) 冷態起動 P–T 飽和軌道（engine.js IF97 補間）</div>
+   <svg viewBox="0 -4 300 164" width="100%">
+    <g font-size="6.4" fill="#1d1b16">
+     <rect x="26" y="6" width="266" height="140" fill="#f2ecdc" stroke="#3a362e" stroke-width=".6"/>
+     <g stroke="#c9bfa4" stroke-width=".4">
+      <line x1="26" y1="111" x2="292" y2="111"/><line x1="26" y1="76" x2="292" y2="76"/><line x1="26" y1="41" x2="292" y2="41"/>
+      <line x1="70.3" y1="6" x2="70.3" y2="146"/><line x1="114.7" y1="6" x2="114.7" y2="146"/><line x1="159" y1="6" x2="159" y2="146"/><line x1="203.3" y1="6" x2="203.3" y2="146"/><line x1="247.7" y1="6" x2="247.7" y2="146"/>
+     </g>
+     <text x="22" y="148" text-anchor="end">0</text><text x="22" y="113" text-anchor="end">2</text><text x="22" y="78" text-anchor="end">4</text><text x="22" y="43" text-anchor="end">6</text><text x="22" y="8" text-anchor="end">8</text>
+     <text x="70.3" y="155" text-anchor="middle">50</text><text x="114.7" y="155" text-anchor="middle">100</text><text x="159" y="155" text-anchor="middle">150</text><text x="203.3" y="155" text-anchor="middle">200</text><text x="247.7" y="155" text-anchor="middle">250</text><text x="292" y="155" text-anchor="middle">300 ℃</text>
+     <text x="6" y="76" transform="rotate(-90 6 76)" text-anchor="middle">分離器圧力 [MPa]</text>
+     <!-- 警報・保護 -->
+     <line x1="26" y1="7.75" x2="292" y2="7.75" stroke="#a01d12" stroke-width=".7" stroke-dasharray="3 2"/>
+     <text x="30" y="5.6" fill="#a01d12" font-size="5.6">自動 AZ-5 7.9 MPa</text>
+     <line x1="26" y1="14.75" x2="292" y2="14.75" stroke="#c46a10" stroke-width=".6" stroke-dasharray="2 2"/>
+     <text x="30" y="21" fill="#a0560c" font-size="5.6">警報 7.5 MPa</text>
+     <!-- 飽和曲線 (T,P): 35/.0056 100/.101 120/.199 150/.476 180/1.003 200/1.555 220/2.320 240/3.347 260/4.692 280/6.417 286/7.0 -->
+     <polyline fill="none" stroke="#24425e" stroke-width="1.5" points="57.0,145.9 114.7,144.2 132.4,142.5 159.0,137.7 185.6,128.4 203.3,118.8 221.0,105.4 238.7,87.4 256.4,63.9 274.1,33.7 279.4,23.5"/>
+     <!-- 主な点 -->
+     <circle cx="57" cy="144.2" r="2.2" fill="#8e2015"/><text x="60" y="139" fill="#8e2015">IC-04 冷態停止 35 ℃</text>
+     <circle cx="114.7" cy="144.2" r="2" fill="#c46a10"/><text x="100" y="131" fill="#a0560c">沸騰開始 99.6 ℃</text>
+     <circle cx="274.1" cy="33.7" r="2.4" fill="#24425e"/><text x="268" y="44" fill="#24425e" text-anchor="end">IC-03 高温待機 6.4 MPa / 280 ℃</text>
+     <circle cx="279.4" cy="23.5" r="2.4" fill="#2d6b2d"/><text x="272" y="30" fill="#2d6b2d" text-anchor="end">定格 7.0 MPa / 285.8 ℃</text>
+     <text x="150" y="100" fill="#55503f">サブクール液相域</text>
+    </g>
+   </svg>
+  </div>
+  <div>
+   <div class="cap">(B) 7 段階起動マイルストーン（IC-04 から）</div>
+   <div class="ms">
+    <div class="m"><div class="h"><span>STEP 1</span><span>張り込み</span></div><div class="b">ホットウェル→復水 P<br>脱気器→給水 P</div><div class="g">脱気器 ≥ 1.5 m</div></div>
+    <div class="m"><div class="h"><span>STEP 2</span><span>循環確立</span></div><div class="b">MCP 左右 1 台ずつ<br>出口弁 開</div><div class="g">MCP 2 台</div></div>
+    <div class="m"><div class="h"><span>STEP 3</span><span>真空確立</span></div><div class="b">循環水・油・回転<br>所内蒸気・真空 P</div><div class="g">真空 確立</div></div>
+    <div class="m"><div class="h"><span>STEP 4</span><span>臨界・昇圧</span></div><div class="b">出力設定 5%<br>10〜12% で昇温</div><div class="g">6.5〜7.0 MPa</div></div>
+    <div class="m"><div class="h"><span>STEP 5</span><span>TG 暖機</span></div><div class="b">TG 復帰・昇速 自動<br>止める所 750</div><div class="g">750 rpm 保持</div></div>
+    <div class="m"><div class="h"><span>STEP 6</span><span>並列</span></div><div class="b">止める所 3000<br>同期で 投入</div><div class="g">3,000 rpm</div></div>
+    <div class="m" style="grid-column:span 2"><div class="h"><span>STEP 7</span><span>定格到達</span></div><div class="b">主弁・3 要素・ドレン 閉<br>補機を足し出力設定 10% ずつ</div><div class="g">1,000 MWe ・ ORM ≥ 15</div></div>
+   </div>
+  </div>
+  <div class="figcap">図 4-1　冷態停止（IC-04）→ 定格 1,000 MWe 飽和圧力-温度（P–T）軌道と 7 段階起動マイルストーン</div>
+ </div>
+
+ <h2>4.2　冷態停止（IC-04）からの完全立ち上げ標準手順</h2>
+ <table class="steps">
+  <tr><th>段階</th><th>運転操作ステップ</th><th>完了目標・確認計器・失敗回避のコツ</th></tr>
+  <tr><td>STEP 1<span class="sub">張り込み</span></td><td>① ⚙ 設定 で <span class="tag">IC-04</span> を選び模擬速度 <span class="k">×20</span>。<br>② 給水・復水タブ：補給弁 <span class="k">自動</span> がホットウェルを張るのを待ち（約 2 分）、復水ポンプ 1 台を <span class="k">起動</span>。<br>③ 脱気器が張れたら給水ポンプ 1 台を出口弁 <span class="v">閉</span> のまま起動し、出口弁を開ける。</td><td>脱気器水位 <span class="v">≥ 1.5 m</span>（約 15 分）。水位 0.5 m 未満では給水ポンプは起動できず、運転中でもトリップする。出口弁を開けたまま起動すると止まる。</td></tr>
+  <tr><td>STEP 2<span class="sub">循環確立</span></td><td>① 主操作盤で MCP を左右のループから 1 台ずつ <span class="k">起動</span>。<br>② 給水・復水タブでそれぞれの出口弁を開ける。</td><td>入口弁が閉じた MCP は起動しない。出口弁を閉めたまま回し続けると壊れる。</td></tr>
+  <tr><td>STEP 3<span class="sub">真空確立</span></td><td>① タービン・復水器タブ：循環水ポンプ 1 台・潤滑油・制御油・ドレン <span class="v">開</span>・ターニング <span class="k">入</span>。<br>② 所内蒸気 <span class="v">開</span> → グランド蒸気 → 真空破壊弁 <span class="v">閉</span> → 真空ポンプ。</td><td>グランド蒸気と真空ポンプ（蒸気噴射式の空気抽出器）は所内蒸気（共通母管 <span class="v">1.3 MPa</span>）で動く。真空ポンプは復水ポンプを回してから。</td></tr>
+  <tr><td>STEP 4<span class="sub">臨界・昇圧</span></td><td>① 炉心・燃料タブで出力設定を <span class="v">5%</span> 前後にし、制御棒を <span class="k">自動</span> にして臨界。<br>② <b>10〜12%</b> で冷却材を温め、分離器圧力を上げる（1〜2 時間）。</td><td>目標圧力 <b>6.5〜7.0 MPa</b>（飽和温度 280〜286 ℃）。原子炉周期 <span class="v">T &gt; +30 s</span> を保つ。</td></tr>
+  <tr><td>STEP 5<span class="sub">TG 暖機</span></td><td>① <span class="k">TG 復帰</span> → 昇速制御 <span class="k">自動</span>・止める所 <span class="v">750</span>・上げる速さ <span class="v">中</span>。<br>② 750 rpm で車室が温まり伸び差が落ち着くまで保持。</td><td>冷態で約 30 分。温まるまで上の止める所には上げられない。ターニングを 5 分以上回していないと軸が曲がって振動する。</td></tr>
+  <tr><td>STEP 6<span class="sub">並列</span></td><td>① 止める所を <span class="v">3000</span> に。<br>② 同期検定器の針が真上付近で遮断器を <span class="k">投入</span>。</td><td>真空 <span class="v">&lt; 60 kPa</span>（500 rpm 以上）・振動 7.1 mm/s 超・伸び差 3 mm 超でタービントリップ。</td></tr>
+  <tr><td>STEP 7<span class="sub">定格到達</span></td><td>① タービンの弁を主弁、分離器水位制御を主弁・<span class="v">3 要素</span> にし、ドレンを閉める。<br>② 給水・復水・循環水・主循環ポンプを足しながら出力設定を 10% ずつ上げる。</td><td>定格到達確認：<b>3,200 MWt / 1,000 MWe / 7.00 MPa / 0 mm / MCP 6 台 / ORM ≥ 15 本</b>。</td></tr>
+ </table>
+
+ <div class="boxes">
+  <div class="box"><b>■ 負荷追従（出力変更）と通常停止</b>
+   <ul><li><b>出力降下（1000→500 MWe）</b>：先に出力設定を下げ、圧力 7.0 MPa を保つようタービン弁で追従。急減出力後は数時間かけて Xe が増え ORM が減るので監視を続ける。</li>
+   <li><b>通常停止</b>：出力を 10% 以下へ段階降下 → <span class="k">TG 停止</span> → 全制御棒挿入 → 崩壊熱（最大 7%）除去のため MCP と給水を止めない。圧力を下げたら停止時冷却へ。</li></ul></div>
+  <div class="box r"><span class="k red">運転の黄金律（ORM 15 本厳守）</span>　【ЗАПРЕЩАЕТСЯ／厳禁】<br>運転反応度余裕 ОЗР（ORM）が 15.0 本未満での運転継続を厳禁する。制御棒下端の黒鉛ディスプレーサが炉心下部水柱を押し出すため、低 ОЗР 下での АЗ-5 作動は正反応度スパイクを生じ、即発臨界（ρ &gt; β = 645 pcm）による炉心破壊を招く。直ちに安全措置を講ぜよ。</div>
+ </div>
+</div>
+<div class="foot"><span>МИНЭНЕРГО СССР · ГЛАВАТОМЭНЕРГО · БЩУ-4（ГОСТ 2.105 様式・教育模擬専用）</span><span style="color:#a01d12">Изм. 1（2026-12）</span><span>Лист 10 из 12 | ТР-РБМК-1000-01</span></div>
+</div>
+</body></html>
