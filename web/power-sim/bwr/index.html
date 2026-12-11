@@ -1220,7 +1220,7 @@ function runsOf(str){
     if(convert){
       var prev=j>0?runs[j-1]:null;
       var pv=(prev&&!prev.seg?prev.v:"")+(r.pre||"");
-      if(/[A-Za-z]$/.test(pv)||/[A-Za-z][-\.]$/.test(pv)) convert=false; /* NI-401, AZ5, No.1, O2 */
+      if(/[A-Za-zА-Яа-яЁё]$/.test(pv)||/[A-Za-zА-Яа-яЁё][-\.]$/.test(pv)) convert=false; /* NI-401, AZ5, No.1, O2。露語の番号 ГЦН-101 も(2026-12-12) */
     }
     r.convert=convert;
     r.v=r.cells.map(function(c){return c.v;}).join("");
