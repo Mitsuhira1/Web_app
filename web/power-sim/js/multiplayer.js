@@ -58,7 +58,7 @@ function actRoles(act) {
   if (act === "az5" || act === "az-reset") return ["chief", "reactor"];
   // 発電所の残りの系統 (rbmk-bop.js)
   if (/^(eccs-|pset-|tcorr-|ascram-|rzm-|sdc-|drain-|mcp-)/.test(act)) return ["chief", "reactor"];
-  if (/^(fw-|cp-|cw-|mu-|hw-|da-|lvl|fv-|lube-|hyd-|tdrain-|gland-|tgear-|hold-|rate-|sc-|tvsel-|tpset-|brk-|vp-|vb-|dump|pol-)/.test(act)) return ["chief", "turbine"];
+  if (/^(fw-|cp-|cw-|mu-|hw-|da-|lvl|fv-|lube-|hyd-|tdrain-|auxst-|gland-|tgear-|hold-|rate-|sc-|tvsel-|tpset-|brk-|vp-|vb-|dump|pol-)/.test(act)) return ["chief", "turbine"];
   if (act.indexOf("feed-") === 0) return ["chief", "turbine"];
   if (act === "tg-trip" || act === "tg-reset" || act === "msiv-open" || act === "msiv-close" ||
       act === "tv-plus" || act === "tv-minus" || act.indexOf("demand-") === 0) return ["chief", "turbine"];

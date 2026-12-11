@@ -21,7 +21,7 @@ if(bop.act('fw-start-1')!=='脱気器の水位が低い')console.log('  ! 脱気
 {let k=0;for(;k<3600&&bop.da.level<1.5;k++)run(1);run(1,'脱気器 張込 '+Math.round(k/60)+' 分');}
 act('fw-start-1'); act('fw-out-open-1');
 pumps[0]=1; run(2); act('mcp-out-open-1'); pumps[4]=1; run(2); act('mcp-out-open-5');
-act('lube-start'); act('hyd-start'); act('tdrain-open'); act('tgear-on'); act('gland-start'); act('vb-close'); act('vp-start');
+act('lube-start'); act('hyd-start'); act('tdrain-open'); act('tgear-on'); act('auxst-open'); act('gland-start'); act('vb-close'); act('vp-start');
 run(600,'補機 起動');
 // 4% までは手で引く(制御棒の自動は中性子束 4% から。2026-12-08 第3段階)。反応度計と中間レンジの周期を見て、保持点・引抜阻止の間は待つ
 for(let k=0;k<7200&&sim.getState().nuclear.fluxPct<4;k++){const s=sim.getState(),T=s.nuclear.nis.ranges.IR.periodS,rho=s.reactivity.totalPcm;

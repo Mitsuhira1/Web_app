@@ -2,7 +2,8 @@
 const E = require('../js/engine.js'), B = require('../js/rbmk-bop.js');
 let sim = E.createSimulator('rbmk1000', 'rated');
 const pumps = [1, 1, 1, 0, 1, 1, 1, 0];   // 各ループ 3 台運転・1 台予備
-let bop = B.create(sim, 'rated', { role: 'chief' });
+// 偶然の故障(_randomFault)は止める。止めないと 900 秒の間に空気抽出器などが壊れて「壊れていない物は修理に出せない」がたまに失敗し、読込の後の比べっこもずれる(2026-12-11)
+let bop = B.create(sim, 'rated', { role: 'chief', malfunctions: false });
 function run(sec) { for (let i = 0; i < sec; i++) { bop.step(1, pumps); sim.step(1, 1); } }
 function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else console.log('ok', m); }
 // 給水ポンプは脱気器の水位が低いと起動できない
@@ -25,7 +26,7 @@ function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else
 // グランド蒸気はターニング中でないと入れられない
 {
   const s2 = E.createSimulator('rbmk1000', 'cold_shutdown'), b2 = B.create(s2, 'cold_shutdown', {});
-  b2.tb.gland = false; b2.tb.tgear = false; b2.tb.rpm = 0;
+  b2.tb.gland = false; b2.tb.tgear = false; b2.tb.rpm = 0; b2.tb.auxSt = true;
   ok(b2.act('gland-start') === 'ターニングが止まっている', 'ターニングが止まっているとグランド蒸気を入れられない');
   b2.tb.tgear = true;
   ok(b2.act('gland-start') === true, 'ターニング中ならグランド蒸気を入れられる');
@@ -33,10 +34,26 @@ function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else
 // 空気抽出器は復水が流れていないと起動できない(抽出器の冷却器)
 {
   const s3 = E.createSimulator('rbmk1000', 'cold_shutdown'), b3 = B.create(s3, 'cold_shutdown', {});
-  b3.cp.forEach(c => { c.run = false; }); b3.cond.vp = false;
+  b3.cp.forEach(c => { c.run = false; }); b3.cond.vp = false; b3.tb.auxSt = true;
   ok(b3.act('vp-start') === '復水ポンプが止まっている', '復水ポンプが止まっていると空気抽出器は起動できない');
   b3.cp[0].run = true;
   ok(b3.act('vp-start') === true && b3.cond.vp, '復水ポンプが動いていれば空気抽出器は起動できる');
+}
+// 空気抽出器とグランド蒸気は所内蒸気で動く。受入弁が閉だと入れられず、運転中に閉めると真空が落ちる(2026-12-11)
+{
+  const s6 = E.createSimulator('rbmk1000', 'cold_shutdown'), b6 = B.create(s6, 'cold_shutdown', {});
+  ok(b6.tb.auxSt === false, '冷態停止は所内蒸気の受入弁が閉から');
+  b6.cp[0].run = true; b6.tb.tgear = true; b6.cond.vp = false; b6.tb.gland = false;
+  ok(b6.act('vp-start') === '所内蒸気が来ていない', '所内蒸気が無いと空気抽出器は起動できない');
+  ok(b6.act('gland-start') === '所内蒸気が来ていない', '所内蒸気が無いとグランド蒸気は入れられない');
+  ok(b6.act('auxst-open') === true && b6.tb.auxSt, '所内蒸気の受入弁を開けられる');
+  ok(b6.act('vp-start') === true && b6.act('gland-start') === true, '所内蒸気があれば空気抽出器とグランド蒸気を入れられる');
+  const s7 = E.createSimulator('rbmk1000', 'rated'), b7 = B.create(s7, 'rated', { malfunctions: false });
+  const v0 = b7.cond.vac; b7.act('auxst-close');
+  for (let i = 0; i < 300; i++) { b7.step(1, pumps); s7.step(1, 1); }
+  ok(v0 > 90 && b7.cond.vac < v0 - 10, '運転中に所内蒸気を閉めると真空が落ちる(' + v0.toFixed(0) + '→' + b7.cond.vac.toFixed(0) + ')');
+  const bs = B.restore(E.createSimulator('rbmk1000', 'rated'), Object.assign(b7.serialize(), {}));
+  ok(bs.tb.auxSt === false, '所内蒸気の受入弁は保存・読込で残る');
 }
 // 主循環ポンプは入口弁が閉まっていると起動しない
 {

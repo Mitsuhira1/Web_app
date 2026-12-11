@@ -90,7 +90,8 @@
     var p0 = sim.drumPressureMPa;
     // 高温待機: タービンはターニングで回し、グランド蒸気と真空は保ったまま。車室は 2 日で冷えかけ(温態起動)
     this.tb = {
-      lube: !cold, hyd: !cold, drainOpen: cold || hot, gland: !cold, tgear: hot,
+      // auxSt: 所内蒸気(発電所共通の所内蒸気母管)の受入弁。空気抽出器とグランド蒸気の駆動蒸気はここから来る。冷態は閉
+      lube: !cold, hyd: !cold, drainOpen: cold || hot, gland: !cold, tgear: hot, auxSt: !cold,
       rpm: cold ? 0 : (hot ? 4 : 3000), rpmRef: cold || hot ? 0 : 3000, hold: cold || hot ? 750 : 3000, rate: 2, auto: false, main: !(cold || hot),
       pset: cold ? 7.0 : Math.round(p0 * 20) / 20, pInt: 0, brk: !(cold || hot), phase: 0, vib: hot ? 0.8 : 1.6, dexp: hot ? 0 : 0.6, bearingT: cold ? 30 : (hot ? 40 : 68),
       metalT: cold ? 40 : (hot ? 170 : 280), turned: cold ? 0 : 999, bowed: 0
@@ -587,7 +588,9 @@
     var cwN = 0, cwEff = 0; this.cw.forEach(function (c, k) { if (c.run && !self.broken['cw' + (k + 1)]) { cwN++; cwEff += self._spdF('cw' + (k + 1), true); } });
     var cd = this.cond;
     var vbLeak = VF(cd.vbP == null ? (cd.vbOpen ? 1 : 0) : cd.vbP); // 真空破壊弁の開き具合で空気が入る
-    var vacMax = (cd.vp && !this.broken.vp && !this.broken.disk) ? (tb.gland ? 97 : 60) * (1 - vbLeak) : 0;
+    // 蒸気噴射式の空気抽出器とグランド蒸気は所内蒸気で動く。受入弁が閉だと抽出器は空気を引けず、軸封も効かない
+    var auxOk = tb.auxSt !== false;
+    var vacMax = (cd.vp && auxOk && !this.broken.vp && !this.broken.disk) ? (tb.gland && auxOk ? 97 : 60) * (1 - vbLeak) : 0;
     vacMax -= toCond * (cwEff >= 1.8 ? 3 : (cwEff >= 0.5 ? 18 : 120));
     vacMax = Math.max(vacMax, 0);
     var tauV = vbLeak > 0.02 ? 15 + 45 * (1 - vbLeak) : (vacMax > cd.vac ? 150 : (cwN === 0 && toCond > 0.05 ? 30 : 300));
@@ -755,7 +758,10 @@
       case 'hyd-stop': tb.hyd = false; return true;
       case 'tdrain-open': tb.drainOpen = true; return true;
       case 'tdrain-close': tb.drainOpen = false; return true;
-      case 'gland-start': if (!tb.tgear && tb.rpm < 30) return 'ターニングが止まっている'; tb.gland = true; return true; // 止まった軸にグランド蒸気を当てると軸が曲がる
+      case 'auxst-open': tb.auxSt = true; return true;
+      case 'auxst-close': tb.auxSt = false; return true;
+      case 'gland-start': if (tb.auxSt === false) return '所内蒸気が来ていない';
+        if (!tb.tgear && tb.rpm < 30) return 'ターニングが止まっている'; tb.gland = true; return true; // 止まった軸にグランド蒸気を当てると軸が曲がる
       case 'gland-stop': tb.gland = false; return true;
       case 'tgear-on': if (tb.rpm > 30) return '回転数が高い'; if (!tb.lube) return '潤滑油が止まっている'; tb.tgear = true; return true;
       case 'tgear-off': tb.tgear = false; return true;
@@ -782,6 +788,7 @@
         this._event('発電機 遮断器 開放'); return true;
       case 'vp-start':
         if (this.broken.vp) return '空気抽出器は故障中';
+        if (tb.auxSt === false) return '所内蒸気が来ていない';   // 駆動蒸気が無いと引けない
         // 蒸気噴射式の抽出器は、吐いた蒸気を復水で冷やして戻す(抽出器の冷却器)。復水が流れていないと使えない
         if (!this.cp.some(function (c, k) { return c.run && !self.broken['cp' + (k + 1)]; })) return '復水ポンプが止まっている';
         this.cond.vp = true; return true;

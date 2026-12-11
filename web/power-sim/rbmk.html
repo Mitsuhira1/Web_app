@@ -105,7 +105,7 @@
             <span class="lab">黒鉛先端</span><span class="dig" data-cells="5"><span data-rg="graphiteTipPcm">0</span> <span class="unit" data-nolang>pcm</span></span>
           </div>
         </div>
-        <div class="panel" style="flex:1;min-height:0;overflow:auto">
+        <div class="panel" style="flex:1;min-height:0;overflow-x:hidden;overflow-y:auto"><!-- 横は数 px だけはみ出して横の巻き取りが出ていた(見える物ははみ出していない)ので横は隠す 2026-12-11 -->
           <div class="pttl"><span class="mp">棒位置 セルシン</span></div>
           <div class="selsyn sy4" id="selsynC"></div>
           <div class="pttl" style="margin-top:4px"><span class="mp">SKALA</span> <span class="tagplate">SKALA</span></div>
@@ -342,6 +342,7 @@
           <div class="prow"><span class="pn mw2">潤滑油</span><span class="stat" data-s="lube" data-lens="am">運転</span><button data-act="lube-start" data-lens="gn" data-sl="lube:on">起動</button><button data-act="lube-stop" data-lens="rd" data-sl="lube:off">停止</button><span class="dig"><span data-v="lubeP">0</span> <span class="unit">MPa</span></span></div>
           <div class="prow"><span class="pn mw2">制御油</span><span class="stat" data-s="hyd" data-lens="am">運転</span><button data-act="hyd-start" data-lens="gn" data-sl="hyd:on">起動</button><button data-act="hyd-stop" data-lens="rd" data-sl="hyd:off">停止</button><span class="dig"><span data-v="hydP">0</span> <span class="unit">MPa</span></span></div>
           <div class="prow"><span class="pn mw2">ドレン</span><button data-act="tdrain-open" data-o="tdrainO">開</button><button data-act="tdrain-close" data-o="tdrainC">閉</button></div>
+          <div class="prow"><span class="pn mw2">所内蒸気</span><button data-act="auxst-open" data-o="auxStO">開</button><button data-act="auxst-close" data-o="auxStC">閉</button><span class="dig"><span data-v="auxStP">0</span> <span class="unit">MPa</span></span></div>
           <div class="prow"><span class="pn mw2">グランド蒸気</span><span class="stat" data-s="gland" data-lens="am">運転</span><button data-act="gland-start" data-lens="gn" data-sl="gland:on">起動</button><button data-act="gland-stop" data-lens="rd" data-sl="gland:off">停止</button><span class="dig"><span data-v="glandP">0</span> <span class="unit">MPa</span></span></div>
           <div class="prow"><span class="pn mw2">ターニング</span><span class="stat" data-s="tgear" data-lens="am">運転</span><button data-act="tgear-on" data-o="tgearOn">入</button><button data-act="tgear-off" data-o="tgearOff">切</button><span class="dig"><span data-v="tgRpm">0</span> <span class="unit">rpm</span></span></div>
           </div>
