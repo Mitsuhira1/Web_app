@@ -5,6 +5,15 @@ const pumps = [1, 1, 1, 0, 1, 1, 1, 0];   // 各ループ 3 台運転・1 台予
 let bop = B.create(sim, 'rated', { role: 'chief' });
 function run(sec) { for (let i = 0; i < sec; i++) { bop.step(1, pumps); sim.step(1, 1); } }
 function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else console.log('ok', m); }
+// 給水ポンプは脱気器の水位が低いと起動できない
+{
+  const s0 = E.createSimulator('rbmk1000', 'cold_shutdown'), b0 = B.create(s0, 'cold_shutdown', {});
+  const i0 = b0.fw.findIndex(f => !f.run), n0 = i0 + 1;
+  b0.fw[i0].inl = true; b0.fw[i0].out = false; b0.da.level = 0.3;
+  ok(b0.act('fw-start-' + n0) === '脱気器の水位が低い', '脱気器の水位が低いと給水ポンプは起動できない');
+  b0.da.level = 2.1;
+  ok(b0.act('fw-start-' + n0) === true, '脱気器の水位があれば給水ポンプは起動できる');
+}
 // 修理: 業者
 bop.breakEq('cp2', '軸受 過熱');
 let r = bop.reports[0];

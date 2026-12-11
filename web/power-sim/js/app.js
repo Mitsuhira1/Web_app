@@ -641,8 +641,11 @@ function saveModalFocusables(){
   return [].slice.call($('#saveModal').querySelectorAll('button:not([disabled]), [href], input:not([disabled]):not([hidden]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'))
     .filter(function(el){return !el.hidden&&el.offsetParent!==null});
 }
+/* 保存・読込の失敗は、保存・読込の窓の中に 1 行で出す(画面下の帯は撤去済み) */
+function saveErr(m){var e=$('#saveMsg');if(!e)return;e.textContent=m;if(m&&window.RbmkSound)RbmkSound.caution()}
 function openSave(){
-  if(mpGuest){flash('ゲストは保存・読込できない');return}
+  if(mpGuest)return;   // nogo(押した音と注意ビープは sound.js)
+  saveErr('');
   saveOpener=document.activeElement||$('#saveBtn');
   renderSaves();
   $('#saveModal').classList.add('act');
@@ -660,8 +663,8 @@ $('#saveClose').addEventListener('click',closeSave);
 $('#saveModal').addEventListener('click',function(e){
   var t=e.target;
   if(t===$('#saveModal')){closeSave();return}
-  var b=t.closest('[data-slot-save]');if(b){try{localStorage.setItem(SAVE_KEY+b.dataset.slotSave,JSON.stringify(saveData()))}catch(err){flash('保存できなかった')}renderSaves();var nb=$('#saveModal [data-slot-save="'+b.dataset.slotSave+'"]');if(nb)nb.focus();return}
-  b=t.closest('[data-slot-load]');if(b){try{loadData(slotRead(b.dataset.slotLoad));closeSave()}catch(err){flash('読み込めなかった')}return}
+  var b=t.closest('[data-slot-save]');if(b){try{localStorage.setItem(SAVE_KEY+b.dataset.slotSave,JSON.stringify(saveData()))}catch(err){saveErr('保存できなかった')}renderSaves();var nb=$('#saveModal [data-slot-save="'+b.dataset.slotSave+'"]');if(nb)nb.focus();return}
+  b=t.closest('[data-slot-load]');if(b){try{loadData(slotRead(b.dataset.slotLoad));closeSave()}catch(err){saveErr('読み込めなかった')}return}
   b=t.closest('[data-slot-del]');if(b){try{localStorage.removeItem(SAVE_KEY+b.dataset.slotDel)}catch(err){}renderSaves();var ns=$('#saveModal [data-slot-save="'+b.dataset.slotDel+'"]');if(ns)ns.focus();return}
 });
 $('#saveExport').addEventListener('click',function(){
@@ -672,7 +675,7 @@ $('#saveExport').addEventListener('click',function(){
 $('#saveImport').addEventListener('click',function(){$('#saveFile').click()});
 $('#saveFile').addEventListener('change',function(e){
   var f=e.target.files&&e.target.files[0];if(!f)return;
-  var rd=new FileReader();rd.onload=function(){try{loadData(JSON.parse(rd.result));closeSave()}catch(err){flash('読み込めなかった')}e.target.value=''};rd.readAsText(f);
+  var rd=new FileReader();rd.onload=function(){try{loadData(JSON.parse(rd.result));closeSave()}catch(err){saveErr('読み込めなかった')}e.target.value=''};rd.readAsText(f);
 });
 document.addEventListener('keydown',function(ev){
   var m=$('#saveModal');
@@ -833,6 +836,7 @@ window.PPSHooks={
   noteAckAll:function(name){alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});render();},
   setGuestMode:function(on){
     mpGuest=!!on;
+    setNogo($('#saveBtn'),mpGuest);   // ゲストは保存・読込できない: 押せば音と注意ビープだけ(nogo)
     if(on){sim=mpFake();}
     else{currentIc='rated';sim=PowerPlantSim.createSimulator('rbmk1000','rated');pumps=[1,1,1,0,1,1,1,0];syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();guestBs=null;mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};mpAckedBy={};render();}
   },

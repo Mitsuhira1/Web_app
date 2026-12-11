@@ -684,6 +684,7 @@
       if (m[1] === 'stop') { f.run = false; return true; }
       if (this.broken[fid]) return 'ПЭН-' + m[2] + ' は故障中';
       if (!f.inl) return '入口弁が閉まっている';
+      if (this.da.level < 0.5) return '脱気器の水位が低い';   // 吸込の水が無い (運転中は同じ水位でトリップする)
       if (f.out) { this._event('ПЭН-' + m[2] + ' 起動 失敗 (出口弁 開)'); return '出口弁を閉めてから起動する'; }
       f.run = true; return true;
     }
