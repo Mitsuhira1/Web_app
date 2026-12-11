@@ -51,7 +51,7 @@
         { id: 'cold_shutdown', tag: 'IC-03', ja: '低温停止 (起動前)', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: false, multi: true }
+      features: { diagram: true, trouble: true, multi: true }
     },
     {
       unitNo: 3,
@@ -72,7 +72,7 @@
         { id: 'cold_shutdown', tag: 'IC-04', ja: '冷態停止 (起動前)', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: false, multi: true }
+      features: { diagram: true, trouble: true, multi: true }
     },
     {
       unitNo: 4,
@@ -92,7 +92,7 @@
         { id: 'cold', tag: 'IC-03', ja: '冷態停止', en: 'Cold Standby', out: '0 MW', stJa: '停止', stEn: 'STOP' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: false, multi: true }
+      features: { diagram: true, trouble: true, multi: true }
     },
     {
       unitNo: 5,
@@ -113,7 +113,7 @@
         { id: 'cold', tag: 'IC-04', ja: '停止中 (起動前)', en: 'Stopped', out: '0 MW', stJa: '停止', stEn: 'STOP' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: false, multi: true }
+      features: { diagram: true, trouble: true, multi: true }
     },
     {
       unitNo: 6,
@@ -134,7 +134,7 @@
         { id: 'standby', tag: 'IC-04', ja: '待機 (両池中位)', en: 'Standby', out: '0 MW', stJa: '待機', stEn: 'STBY' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: false, multi: true }
+      features: { diagram: true, trouble: true, scenario: false, multi: true }
     }
   ];
 
@@ -163,6 +163,7 @@
       cfgTrouble: 'トラブル', trbOff: 'なし', trbRand: 'ランダム', trbScen: 'シナリオ',
       cfgDiff: '難易度', diff1: '見習い', diff2: '運転員', diff3: '当直長', diff4: '審査',
       trbScenNote: '※ 訓練シナリオ: 10分後に主循環ポンプ1台トリップ / 25分後にポンプ性能劣化',
+      trbScenNotePlant: '※ 訓練シナリオ: 号機の画面で設定のウィンドウが開くので、シナリオを選んで始める',
       
       btnGo: 'この条件で運転開始', btnDia: '系統図から開始',
       mpTitle: 'マルチプレイロビー', mpTarget: '対象号機',
@@ -201,6 +202,7 @@
       cfgTrouble: 'TROUBLE', trbOff: 'OFF', trbRand: 'RANDOM', trbScen: 'SCENARIO',
       cfgDiff: 'LEVEL', diff1: 'TRAINEE', diff2: 'OPERATOR', diff3: 'CHIEF', diff4: 'EXAM',
       trbScenNote: 'Scenario: +10 min MCP Trip / +25 min MCP Degradation',
+      trbScenNotePlant: 'Scenario: the Settings window opens on the unit screen. Pick a scenario and start it.',
       
       btnGo: 'START SIMULATION', btnDia: 'OPEN DIAGRAM',
       mpTitle: 'MULTIPLAYER LOBBY', mpTarget: 'TARGET UNIT',
@@ -418,7 +420,9 @@
     return (p && p.id === 'rbmk') ? state.rbmkSkin : 'c';
   }
   function effectiveTrouble(p) {
-    return (p && p.features && p.features.trouble) ? state.rbmkTrouble : 'off';
+    if (!(p && p.features && p.features.trouble)) return 'off';
+    if (state.rbmkTrouble === 'scenario' && p.features.scenario === false) return 'off';   // シナリオの無い号機
+    return state.rbmkTrouble;
   }
   function pName(p) { return state.lang === 'en' ? p.nameEn : p.nameJa; }
   function pTitle(p) {
@@ -594,7 +598,7 @@
             '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgTrouble) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgTrouble) + '">' +
               '<button type="button" class="btn' + (trb === 'off' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'off' ? 'true' : 'false') + '" data-trouble="off" data-fkey="trouble:off">' + esc(t.trbOff) + '</button>' +
               '<button type="button" class="btn' + (trb === 'random' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'random' ? 'true' : 'false') + '" data-trouble="random" data-fkey="trouble:random"' + (p.features.trouble ? '' : ' disabled') + '>' + esc(t.trbRand) + '</button>' +
-              '<button type="button" class="btn' + (trb === 'scenario' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'scenario' ? 'true' : 'false') + '" data-trouble="scenario" data-fkey="trouble:scenario"' + (p.features.trouble ? '' : ' disabled') + '>' + esc(t.trbScen) + '</button>' +
+              '<button type="button" class="btn' + (trb === 'scenario' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'scenario' ? 'true' : 'false') + '" data-trouble="scenario" data-fkey="trouble:scenario"' + (p.features.trouble && p.features.scenario !== false ? '' : ' disabled') + '>' + esc(t.trbScen) + '</button>' +
             '</div></div>' +
             // 押しても行やボタンが増えたり消えたりしない(実物の盤と同じ)。使えない時は消灯・押せないにする。
             '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgDiff) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgDiff) + '">' +
@@ -603,7 +607,7 @@
                 return '<button type="button" class="btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-diff="' + lv + '" data-fkey="diff:' + lv + '">' + esc(t['diff' + lv]) + '</button>';
               }).join('') +
             '</div></div>' +
-            '<div class="cfg-note">' + esc(!p.features.multi ? t.mpRbmOnly : (trb === 'scenario' ? t.trbScenNote : '')) + '</div>' +
+            '<div class="cfg-note">' + esc(!p.features.multi ? t.mpRbmOnly : (trb === 'scenario' ? (p.id === 'rbmk' ? t.trbScenNote : t.trbScenNotePlant) : '')) + '</div>' +
           '</div>' +
           '<div class="launch-bar">' +
             '<button type="button" class="btn-go" id="btnLaunchMain" data-fkey="launchMain"><span class="go-led"></span>' + esc(t.btnGo) + '</button>' +

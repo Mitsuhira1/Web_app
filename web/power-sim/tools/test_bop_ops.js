@@ -14,6 +14,22 @@ function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else
   b0.da.level = 2.1;
   ok(b0.act('fw-start-' + n0) === true, '脱気器の水位があれば給水ポンプは起動できる');
 }
+// タービンは復水器の真空が無いと復帰できない
+{
+  const s1 = E.createSimulator('rbmk1000', 'cold_shutdown'), b1 = B.create(s1, 'cold_shutdown', {});
+  b1.tb.lube = true; b1.tb.hyd = true; b1.cond.vac = 40;
+  ok(b1.tgResetBlock() === '復水器の真空が低い', '真空が低いとタービンは復帰できない');
+  b1.cond.vac = 90;
+  ok(b1.tgResetBlock() === '', '真空があればタービンは復帰できる');
+}
+// グランド蒸気はターニング中でないと入れられない
+{
+  const s2 = E.createSimulator('rbmk1000', 'cold_shutdown'), b2 = B.create(s2, 'cold_shutdown', {});
+  b2.tb.gland = false; b2.tb.tgear = false; b2.tb.rpm = 0;
+  ok(b2.act('gland-start') === 'ターニングが止まっている', 'ターニングが止まっているとグランド蒸気を入れられない');
+  b2.tb.tgear = true;
+  ok(b2.act('gland-start') === true, 'ターニング中ならグランド蒸気を入れられる');
+}
 // 修理: 業者
 bop.breakEq('cp2', '軸受 過熱');
 let r = bop.reports[0];

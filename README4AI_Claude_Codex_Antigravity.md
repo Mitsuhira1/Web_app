@@ -55,6 +55,15 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-11 / Claude / 発電所シミュレータ: 2〜6号機のランダム故障、1号機のタービン復帰とグランド蒸気の条件、燃焼音の軽量化
+- ユーザーが決めた(2026-12-11「ランダム故障も作る」「この案で作る」): `js/trouble.js` に 2〜6号機の定義 36 件(PWR P- 8・BWR B- 8・汽力 T- 11・GTCC G- 5・揚水 H- 4)。`createManager(sim,{plant})` でランダムの候補を号機で絞り、安定運転の判定は号機ごとの `STABLE`。`_applyFaults` が `target` を渡すよう直した。
+- 画面側は新しい `js/trouble-plant.js`(URL `?trouble=random|scenario`・`tdiff`・`tseed`、1号機の trouble-ui.js と同じ)。ランダムはエンジンの `step` を包む。シナリオは設定のウィンドウ(scenwin.js)を開く。5号機の index.html に trouble.js と trouble-plant.js を追加。
+- `js/menu.js`: 2〜6号機 `trouble:true`。揚水はシナリオが無いので `scenario:false`(シナリオのボタンを使えなくし、effectiveTrouble で off に)。シナリオの注記は号機用の文 `trbScenNotePlant`。
+- 1号機 `rbmk-bop.js`: タービンのリセットは復水器の真空 70 未満だと断る。グランド蒸気はターニングが止まっている(rpm<30)と入れられない。英語辞書に2件、test_bop_ops に2件。
+- `sound/boiler_burn.wav`: ステレオ48kHz→モノラル24kHz(約2.1MB→0.5MB、長さ同じ)。
+- README・docs/DESIGN-trouble.md §6 を更新。試験は新しい `tools/test_trouble_plants.js`。
+- 確認: test_faults・test_scenario・test_trouble_plants・test_rbmk_startup すべて ok、test_bop_ops は前からある乱数の1件以外 ok。
+
 ### 2026-12-11 / Claude / 発電所シミュレータ 1号機: 保存・読込の知らせ、給水ポンプの起動条件
 - ユーザーが決めた(2026-12-11「おすすめですすめて」): ゲストの時の保存ボタンは nogo(`setGuestMode` で `setNogo('#saveBtn')`、`openSave` は何もしない)。保存・読込の失敗は `flash()` ではなく保存・読込の窓の中の `#saveMsg` に1行(`saveErr()`、注意音つき)。`rbmk.html`・`css/setwin.css`。
 - 盤のインターロックで断られた時(入口弁が閉まっている など)は、実機の盤と同じく注意音だけのまま。

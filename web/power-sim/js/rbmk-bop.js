@@ -659,6 +659,7 @@
   BOP.prototype.tgResetBlock = function () {
     if (!this.tb.lube) return '潤滑油が止まっている';
     if (!this.tb.hyd) return '制御油が止まっている';
+    if (this.cond.vac < 70) return '復水器の真空が低い';   // 真空 低 の警報(70)より上。回すと 60 未満でトリップする
     return '';
   };
 
@@ -738,7 +739,7 @@
       case 'hyd-stop': tb.hyd = false; return true;
       case 'tdrain-open': tb.drainOpen = true; return true;
       case 'tdrain-close': tb.drainOpen = false; return true;
-      case 'gland-start': tb.gland = true; return true;
+      case 'gland-start': if (!tb.tgear && tb.rpm < 30) return 'ターニングが止まっている'; tb.gland = true; return true; // 止まった軸にグランド蒸気を当てると軸が曲がる
       case 'gland-stop': tb.gland = false; return true;
       case 'tgear-on': if (tb.rpm > 30) return '回転数が高い'; if (!tb.lube) return '潤滑油が止まっている'; tb.tgear = true; return true;
       case 'tgear-off': tb.tgear = false; return true;

@@ -165,6 +165,213 @@
     }
   ];
 
+  // ---------------------------------------------------------------- 2〜6号機 (2026-12-11)
+  // 各号機の計算に入っている故障 (js/plants/faults.js の faultTypes) だけで組む。値は tools/test_faults.js とシナリオに合わせた。
+  // 固着 (valve.*Stuck・igv.stuck・gv.stuck) は value を書かない: 号機の計算が入れた時点の開度で固める。
+  function notTripped(s) { return !s.scramActive && !s.turbineTripped && !s.gtTripped && s.burning !== false; }
+  function quietFor(sec) { return function (s, ctx) { return ctx.tSinceMain > sec && notTripped(s); }; }
+  TROUBLES.push(
+    // ---- 2号機 PWR
+    { id: 'P-S1', name: '加圧器圧力計ドリフト', level: 'small', plants: ['pwr'],
+      faults: [{ type: 'sensor', channel: 'pressure', mode: 'drift', value: 0.002 }],
+      detection: '圧力の指示だけが上がり続け、スプレイが動いて本当の圧力は下がる。加圧器の水位・温度と合わない。',
+      mitigateWhen: quietFor(600),
+      debrief: '加圧器圧力計のドリフトでした。圧力制御が指示に従うので、本当の圧力は逆に下がります。手動の制御に切り替えて関連量で保つのが正解です。' },
+    { id: 'P-S2', name: 'SG水位計ドリフト', level: 'small', plants: ['pwr'],
+      faults: [{ type: 'sensor', channel: 'sgLevel', mode: 'drift', value: 0.0003 }],
+      detection: 'SG水位の指示が上がり、給水制御が給水を絞る。給水流量と蒸気流量が合わない。',
+      mitigateWhen: quietFor(600),
+      debrief: 'SG水位計のドリフトでした。給水制御が指示に従うので本当の水位が下がります。給水を手動にして、給水流量と蒸気流量を合わせるのが正解です。' },
+    { id: 'P-S3', name: '一次冷却材ポンプ性能低下', level: 'small', plants: ['pwr'],
+      faults: [{ type: 'pump.degrade', target: 'rcp', value: 0.3, rampSec: 600 }],
+      detection: '一次冷却材流量がゆっくり下がり、炉心の出入口の温度差が広がる。',
+      mitigateWhen: function (s, ctx) { return notTripped(s) && (s.powerFrac < 0.93 || ctx.tSinceMain > 1200); },
+      debrief: '一次冷却材ポンプの性能低下でした。流量に見合う出力まで下げて運転を続けるのが正解です。' },
+    { id: 'P-S4', name: '給水弁固着', level: 'small', plants: ['pwr'],
+      faults: [{ type: 'valve.feedStuck' }],
+      detection: '給水の指令を変えても給水流量が変わらない。出力を変えるとSG水位がずれていく。',
+      mitigateWhen: quietFor(600),
+      debrief: '給水弁の固着でした。固まった給水量に見合う出力で運転するのが正解です。' },
+    { id: 'P-S5', name: 'タービン弁固着', level: 'small', plants: ['pwr'],
+      faults: [{ type: 'valve.turbineStuck' }],
+      detection: '電気出力が指令の変更に応じない。',
+      mitigateWhen: quietFor(600),
+      debrief: 'タービン弁の固着でした。出力を変えずに保つか、必要ならタービンを止めるのが正解です。' },
+    { id: 'P-M1', name: '主給水ポンプ能力低下', level: 'medium', plants: ['pwr'],
+      faults: [{ type: 'feed.capacity', value: 0.7 }],
+      detection: '給水流量が蒸気流量に追いつかず、SG水位が下がり続ける。',
+      mitigateWhen: function (s) { return notTripped(s) && s.powerFrac < 0.78; },
+      debrief: '主給水ポンプの能力低下 (定格の約77%まで) でした。給水が追いつく所まで出力を下げるのが正解です。' },
+    { id: 'P-M2', name: 'ほう素の希釈', level: 'medium', plants: ['pwr'],
+      faults: [{ type: 'boron.dilution', value: 3 }],
+      detection: 'ほう素濃度が下がり、出力と平均温度がゆっくり上がる。',
+      mitigateWhen: quietFor(600),
+      debrief: '一次冷却材へ純水が入るほう素の希釈でした。補給の系統を止め、必要ならほう酸を入れて出力を戻すのが正解です。' },
+    { id: 'P-L1', name: '一次冷却材ポンプ1台トリップ', level: 'large', plants: ['pwr'],
+      faults: [{ type: 'rcp.trip', value: 1 }],
+      detection: '一次冷却材流量が急に下がる。定格近くでは流量低で原子炉がトリップする。',
+      mitigateWhen: function (s) { return !!s.scramActive; },
+      debrief: '一次冷却材ポンプ1台のトリップでした。定格運転中は原子炉トリップになります。トリップ後の手順で冷却を確かめるのが正解です。' },
+    // ---- 3号機 BWR
+    { id: 'B-S1', name: '原子炉圧力計ドリフト', level: 'small', plants: ['bwr'],
+      faults: [{ type: 'sensor', channel: 'pressure', mode: 'drift', value: 0.001 }],
+      detection: '圧力の指示だけが動き、圧力制御がタービン弁を動かす。発電機出力と蒸気流量が合わない。',
+      mitigateWhen: quietFor(600),
+      debrief: '原子炉圧力計のドリフトでした。圧力制御が指示に従って弁を動かします。関連量との食い違いで見抜くのが正解です。' },
+    { id: 'B-S2', name: '原子炉水位計ドリフト', level: 'small', plants: ['bwr'],
+      faults: [{ type: 'sensor', channel: 'level', mode: 'drift', value: 0.001 }],
+      detection: '水位の指示は保たれているのに、給水流量が蒸気流量より少ない状態が続く。',
+      mitigateWhen: quietFor(600),
+      debrief: '原子炉水位計のドリフトでした。給水制御が指示に従うので本当の水位が下がります。給水を手動にして流量を合わせるのが正解です。' },
+    { id: 'B-S3', name: '再循環ポンプ性能低下', level: 'small', plants: ['bwr'],
+      faults: [{ type: 'pump.degrade', value: 0.3, rampSec: 600 }],
+      detection: '炉心流量がゆっくり下がり、出力もそれに連れて下がる。',
+      mitigateWhen: quietFor(900),
+      debrief: '再循環ポンプの性能低下でした。流量に見合う出力で運転を続けるのが正解です。' },
+    { id: 'B-S4', name: '給水弁固着', level: 'small', plants: ['bwr'],
+      faults: [{ type: 'valve.feedStuck' }],
+      detection: '給水の指令を変えても給水流量が変わらない。出力を変えると水位がずれていく。',
+      mitigateWhen: quietFor(600),
+      debrief: '給水弁の固着でした。固まった給水量に見合う出力で運転するのが正解です。' },
+    { id: 'B-M1', name: '給水加熱器の喪失', level: 'medium', plants: ['bwr'],
+      faults: [{ type: 'feed.heaterLoss', value: 30 }],
+      detection: '給水温度が下がり、炉心入口が冷えて出力が上がる。',
+      mitigateWhen: function (s) { return notTripped(s) && s.powerFrac < 1.02; },
+      debrief: '給水加熱器の喪失でした。冷たい給水で出力が上がるので、再循環流量を下げて出力を戻すのが正解です。' },
+    { id: 'B-M2', name: '主蒸気隔離弁1系列の誤閉', level: 'medium', plants: ['bwr'],
+      faults: [{ type: 'msiv.spuriousClose', value: 1 }],
+      detection: '主蒸気の1系列が閉じ、原子炉圧力が上がる。',
+      mitigateWhen: quietFor(300),
+      debrief: '主蒸気隔離弁1系列の誤閉でした。残り3系列で流せる所まで出力を下げるのが正解です。' },
+    { id: 'B-M3', name: '再循環ポンプ1台トリップ', level: 'medium', plants: ['bwr'],
+      faults: [{ type: 'recirc.trip' }],
+      detection: '炉心流量と出力が急に下がる。',
+      mitigateWhen: quietFor(300),
+      debrief: '再循環ポンプ1台のトリップでした。スクラムはしません。残り1台で運転できる範囲を守り、出力と流量の関係を確かめるのが正解です。' },
+    { id: 'B-L1', name: '主蒸気隔離弁の全閉とスクラム不動作', level: 'large', plants: ['bwr'],
+      faults: [{ type: 'rod.scramFail', value: 0.9 }, { type: 'msiv.spuriousClose', value: 4 }],
+      detection: '主蒸気隔離弁が全て閉じてスクラムが出るが、制御棒が入り切らず出力が残る。',
+      mitigateWhen: function (s) { return s.rodInsertion > 0.99 && s.powerFrac < 0.05; },
+      debrief: '主蒸気隔離弁の全閉で、スクラムが不動作になる事故 (ATWS) でした。再循環ポンプを止めて出力を下げ、制御棒を手で入れるのが正解です。' },
+    // ---- 4号機 汽力
+    { id: 'T-S1', name: 'ドラム水位計ドリフト', level: 'small', plants: ['steam'],
+      faults: [{ type: 'sensor', channel: 'level', mode: 'drift', value: 0.3 }],
+      detection: 'ドラム水位の指示は保たれているのに、給水流量が蒸気流量より少ない状態が続く。',
+      mitigateWhen: quietFor(600),
+      debrief: 'ドラム水位計のドリフトでした。給水制御が指示に従うので本当の水位がずれます。給水を手動にして流量を合わせるのが正解です。' },
+    { id: 'T-S2', name: '主蒸気圧力計ドリフト', level: 'small', plants: ['steam'],
+      faults: [{ type: 'sensor', channel: 'pressure', mode: 'drift', value: 0.001 }],
+      detection: '圧力の指示だけが動き、ボイラマスタが燃料を動かす。出力や蒸気温度と合わない。',
+      mitigateWhen: quietFor(600),
+      debrief: '主蒸気圧力計のドリフトでした。ボイラマスタが指示に従って燃料を動かします。手動にして関連量で保つのが正解です。' },
+    { id: 'T-S3', name: '給水ポンプ性能低下', level: 'small', plants: ['steam'],
+      faults: [{ type: 'pump.degrade', value: 0.3, rampSec: 600 }],
+      detection: '給水弁が開いていくのに給水流量が伸びない。',
+      mitigateWhen: quietFor(900),
+      debrief: '給水ポンプの性能低下でした。給水が追いつく出力で運転を続けるのが正解です。' },
+    { id: 'T-S4', name: '給水弁固着', level: 'medium', plants: ['steam'],   // 汽力は放っておくと数分でドラム水位の異常で止まるので中
+      faults: [{ type: 'valve.feedStuck' }],
+      detection: '給水の指令を変えても給水流量が変わらない。出力を変えるとドラム水位がずれていく。',
+      mitigateWhen: quietFor(600),
+      debrief: '給水弁の固着でした。固まった給水量に見合う出力で運転するのが正解です。' },
+    { id: 'T-S5', name: 'ガバナ弁固着', level: 'small', plants: ['steam'],
+      faults: [{ type: 'valve.turbineStuck' }],
+      detection: '発電機出力が負荷設定の変更に応じない。',
+      mitigateWhen: quietFor(600),
+      debrief: 'ガバナ弁の固着でした。出力を変えずに保つか、必要ならタービンを止めるのが正解です。' },
+    { id: 'T-M1', name: '微粉炭機トリップ', level: 'medium', plants: ['steam'],
+      faults: [{ type: 'mill.trip' }],
+      detection: '微粉炭機が1台止まり、燃料が減ってランバックが動く。',
+      mitigateWhen: quietFor(300),
+      debrief: '微粉炭機1台のトリップでした。残りの台数で出せる所まで下げて運転を続けるのが正解です。' },
+    { id: 'T-M2', name: '送風機トリップ', level: 'medium', plants: ['steam'],
+      faults: [{ type: 'fan.trip' }],
+      detection: '送風機が1台止まり、空気が減って燃料が絞られ、ランバックが動く。',
+      mitigateWhen: function (s, ctx) { return notTripped(s) && ctx.tSinceMain > 300 && s.excessO2Pct > 2; },
+      debrief: '送風機1台のトリップでした。空気に見合う燃料まで下げ、O2 を保つのが正解です。' },
+    { id: 'T-M3', name: '水壁管の漏れ', level: 'medium', plants: ['steam'],
+      faults: [{ type: 'leak.tube', value: 20, rampSec: 300 }],
+      escalation: { afterSec: 1200, faults: [{ type: 'leak.tube', value: 45, rampSec: 300 }], note: '漏れが広がった' },
+      detection: '給水流量が蒸気流量より多くなる (漏れの分)。',
+      mitigateWhen: function (s) { return !s.burning || s.grossMW < 300; },
+      debrief: '水壁管の漏れでした。放っておくと漏れが広がります。出力を下げ、計画して止めるのが正解です。' },
+    { id: 'T-M4', name: '給水ポンプトリップ', level: 'medium', plants: ['steam'],
+      faults: [{ type: 'pump.trip', target: 'feed' }],
+      detection: '給水ポンプが1台止まり、予備の電動給水ポンプが自動で起動し、ランバックが動く。',
+      mitigateWhen: quietFor(300),
+      debrief: '給水ポンプ1台のトリップでした。予備ポンプとランバックで運転を続けられます。水位と出力を見守るのが正解です。' },
+    { id: 'T-L1', name: '給水ポンプトリップと予備ポンプの起動失敗', level: 'large', plants: ['steam'],
+      faults: [{ type: 'pump.failStart' }, { type: 'pump.trip', target: 'feed' }],
+      detection: '給水ポンプが1台止まり、予備の電動給水ポンプが起動しない。ドラム水位が急に下がる。',
+      mitigateWhen: function (s) { return !s.burning; },
+      debrief: '給水ポンプのトリップに、予備ポンプの起動失敗が重なりました。定格近くでは十数秒で水位低になりボイラが止まります。止まった後の手順で、ドラム水位と給水を確かめるのが正解です。' },
+    { id: 'T-L2', name: '給水ポンプトリップとランバック不動作', level: 'large', plants: ['steam'],
+      faults: [{ type: 'runback.fail' }, { type: 'pump.trip', target: 'feed' }],
+      detection: '給水ポンプが1台止まったのに、出力が下がらない。ドラム水位が下がる。',
+      mitigateWhen: quietFor(300),
+      debrief: '給水ポンプのトリップに、ランバックの不動作が重なりました。ボイラマスタを手動にして燃料を下げるのが正解です。' },
+    // ---- 5号機 GTCC
+    { id: 'G-S1', name: '排気温度計の低め指示', level: 'small', plants: ['gtcc'],
+      faults: [{ type: 'sensor', channel: 'exhaustTemp', mode: 'drift', value: -0.07 }],
+      detection: '排気温度の指示がゆっくり下がり、温度制御が燃料を増やす。出力が上がり、熱電対の間で食い違いが出る。',
+      mitigateWhen: quietFor(600),
+      debrief: '排気温度計が低めに読むずれでした。温度制御が燃やしすぎ、本当のタービン入口温度が上限を超えます。負荷を下げるのが正解です。' },
+    { id: 'G-S2', name: '吸気フィルタの詰まり', level: 'small', plants: ['gtcc'],
+      faults: [{ type: 'inlet.clog', value: 3, rampSec: 900 }],
+      detection: '吸気フィルタの差圧が上がり、同じ出力に燃料と入口温度が上がる。',
+      mitigateWhen: quietFor(900),
+      debrief: '吸気フィルタの詰まりでした。差圧を見て、必要なら負荷を下げて計画してフィルタを替えるのが正解です。' },
+    { id: 'G-M1', name: 'IGV固着', level: 'medium', plants: ['gtcc'],
+      faults: [{ type: 'igv.stuck' }],
+      detection: '負荷を変えても IGV の開度が変わらない。部分負荷で排気温度が下がる。',
+      mitigateWhen: quietFor(600),
+      debrief: 'IGV の固着でした。負荷を大きく変えずに運転するのが正解です。' },
+    { id: 'G-L1', name: '蒸気タービントリップ', level: 'large', plants: ['gtcc'],
+      faults: [{ type: 'st.trip' }],
+      detection: '蒸気タービンが止まり、出力がガスタービンの分だけになる。',
+      mitigateWhen: function (s) { return !s.gtTripped && s.stTripped; },
+      debrief: '蒸気タービンのトリップでした。ガスタービンだけで運転を続け、排熱回収ボイラの圧力を逃がすのが正解です。' },
+    { id: 'G-L2', name: 'ガスタービントリップ', level: 'large', plants: ['gtcc'],
+      faults: [{ type: 'gt.trip' }],
+      detection: 'ガスタービンが止まり、出力が急になくなる。',
+      mitigateWhen: function (s) { return !!s.gtTripped; },
+      debrief: 'ガスタービンのトリップでした。トリップ後の手順でユニットを安全に止めるのが正解です。' },
+    // ---- 6号機 揚水
+    { id: 'H-S1', name: '上池水位計ドリフト', level: 'small', plants: ['hydro'],
+      faults: [{ type: 'sensor', channel: 'upperLevel', mode: 'drift', value: 0.00005 }],
+      detection: '上池の水位の指示だけが動き、落差や出力と合わない。',
+      mitigateWhen: quietFor(600),
+      debrief: '上池水位計のドリフトでした。落差・出力との食い違いで見抜くのが正解です。' },
+    { id: 'H-S2', name: '回転数計の振れ', level: 'small', plants: ['hydro'],
+      faults: [{ type: 'sensor', channel: 'speed', mode: 'noise', value: 6 }],
+      detection: '回転数の指示が振れるが、周波数と出力は落ち着いている。',
+      mitigateWhen: quietFor(600),
+      debrief: '回転数計の不具合でした。周波数と出力が落ち着いていれば、運転を続けてよい状態です。' },
+    { id: 'H-S3', name: 'ガイドベーン固着', level: 'small', plants: ['hydro'],
+      faults: [{ type: 'gv.stuck' }],
+      detection: '出力の指令を変えても出力が変わらない。',
+      mitigateWhen: quietFor(600),
+      debrief: 'ガイドベーンの固着でした。出力を変えずに保ち、必要なら台数で調整するのが正解です。' },
+    { id: 'H-M1', name: '水車発電機1台トリップ', level: 'medium', plants: ['hydro'],
+      faults: [{ type: 'unit.trip', target: 3 }],
+      detection: '1台が止まり、出力が下がって水圧管に水撃が出る。',
+      mitigateWhen: quietFor(300),
+      debrief: '水車発電機1台のトリップでした。水撃が収まるのを見て、残りの台数で運転を続けるのが正解です。' }
+  );
+  // 号機ごとの「安定している」(ランダムの故障は安定した運転中だけ入れる)
+  var STABLE = {
+    rbmk1000: function (s) {
+      if (s.damaged || s.azActive || s.alarms.length > 0) return false;
+      var target = s.gridDemandMW / 1000;
+      return Math.abs(s.trueValues.powerFrac - target) < 0.08 && s.trueValues.powerFrac > 0.2;
+    },
+    pwr: function (s) { return !s.damaged && notTripped(s) && !s.alarms.length && s.powerFrac > 0.2 && Math.abs(s.electricMW - s.gridDemandMW) < 0.08 * 1150; },
+    bwr: function (s) { return !s.damaged && notTripped(s) && !s.alarms.length && s.powerFrac > 0.2 && Math.abs(s.electricMW - s.gridDemandMW) < 0.08 * 1100; },
+    steam: function (s) { return notTripped(s) && !s.alarms.length && s.grossMW > 120 && Math.abs(s.grossMW - s.loadDemandMW) < 0.08 * 600; },
+    gtcc: function (s) { return notTripped(s) && !s.stTripped && !s.alarms.length && s.grossMW > 170 && Math.abs(s.grossMW - s.loadDemandMW) < 0.08 * 840; },
+    hydro: function (s, sim) { return s.mode === 'generate' && s.unitsOnline > 0 && !s.alarms.length && s.grossMW > 300 && (sim.powerDemandMW == null || Math.abs(s.grossMW - sim.powerDemandMW) < 0.08 * 1950); }
+  };
+
   var TROUBLE_BY_ID = {};
   TROUBLES.forEach(function (t) { TROUBLE_BY_ID[t.id] = t; });
 
@@ -183,6 +390,7 @@
     opts = opts || {};
     this.sim = sim;
     this.mode = opts.mode || 'off';               // 'off' | 'scenario' | 'random' | 'manual'
+    this.plant = opts.plant || 'rbmk1000';             // 'rbmk1000' | 'pwr' | 'bwr' | 'steam' | 'gtcc' | 'hydro'
     this.difficulty = opts.difficulty || 2;        // 1..4(js/difficulty.js の 見習い/運転員/当直長/審査)
     this.maxActive = 1;                            // 同時に起きていてよい故障の数(当直長は時々 2、審査はいつも 2)
     this.rng = mulberry32(opts.seed != null ? opts.seed : 12345);
@@ -224,6 +432,7 @@
   TroubleManager.prototype._randomTroubleId = function () {
     var pool = [];
     TROUBLES.forEach(function (t) {
+      if (t.plants && t.plants.indexOf(this.plant) < 0) return;   // ほかの号機の故障は出さない
       var w = 0;
       // 見習い: 小さい物だけ。運転員: 小〜中。この 2 つは計器の故障(S1 ドリフト)を出さない。当直長: 中〜大と計器。審査: 大が中心
       var d = this.difficulty, sensor = t.faults.some(function (f) { return f.type === 'sensor'; }) && t.level === 'small';
@@ -232,12 +441,11 @@
       else w = d === 3 ? 1.5 : d >= 4 ? 4 : 0;
       for (var i = 0; i < w * 2; i++) pool.push(t.id);
     }, this);
-    return pool[Math.floor(this.rng() * pool.length)];
+    return pool.length ? pool[Math.floor(this.rng() * pool.length)] : null;
   };
   TroubleManager.prototype._isStable = function (s) {
-    if (s.damaged || s.azActive || s.alarms.length > 0) return false;
-    var target = s.gridDemandMW / 1000;
-    return Math.abs(s.trueValues.powerFrac - target) < 0.08 && s.trueValues.powerFrac > 0.2;
+    var f = STABLE[this.plant] || STABLE.rbmk1000;
+    return !!f(s, this.sim);
   };
 
   // ---- 注入 ----
@@ -287,7 +495,7 @@
         return;
       }
       var startVal = (spec.rampSec && target != null && spec.type !== 'sensor' && spec.type !== 'nis') ? 0 : target;   // 計器(感度・ずれ)は 0 から始めない
-      var faultId = self.sim.injectFault({ type: spec.type, value: startVal, channel: spec.channel, mode: spec.mode });
+      var faultId = self.sim.injectFault({ type: spec.type, value: startVal, channel: spec.channel, mode: spec.mode, target: spec.target });
       var entry = { faultId: faultId, spec: spec, cur: startVal, ramp: null };
       if (spec.rampSec && target != null && spec.type !== 'sensor' && spec.type !== 'nis')
         entry.ramp = { from: 0, to: target, rampSec: spec.rampSec, elapsed: 0 };
@@ -320,6 +528,7 @@
       if (s.pumpsRunning > prev.pumpsRunning) newActions.push({ kind: 'PUMP_START', detail: prev.pumpsRunning + '→' + s.pumpsRunning + '台' });
       if (s.pumpsRunning < prev.pumpsRunning) newActions.push({ kind: 'PUMP_STOP', detail: prev.pumpsRunning + '→' + s.pumpsRunning + '台' });
       if (!prev.azActive && s.azActive) newActions.push({ kind: 'AZ5', detail: 'AZ-5' });
+      if (!prev.scramActive && s.scramActive) newActions.push({ kind: 'SCRAM', detail: 'スクラム' });
       if (!prev.turbineTripped && s.turbineTripped) newActions.push({ kind: 'TG_TRIP', detail: 'タービントリップ' });
       if (prev.feedAuto !== s.feedAuto) newActions.push({ kind: 'FEED_MODE', detail: s.feedAuto ? '給水 自動' : '給水 手動' });
       if (Math.abs(s.turbineValve - prev.turbineValve) > 0.03) newActions.push({ kind: 'TV_MOVE', detail: 'タービン弁 ' + Math.round(s.turbineValve * 100) + '%' });
@@ -357,8 +566,8 @@
       if (go) {
         var busy = {}; this.instances.forEach(function (i) { if (i.status === 'active') busy[i.id] = 1; });
         var id = this._randomTroubleId(), n = 0;
-        while (busy[id] && n++ < 20) id = this._randomTroubleId();
-        if (!busy[id]) { this.injectNow(id); nActive++; }
+        while (id && busy[id] && n++ < 20) id = this._randomTroubleId();
+        if (id && !busy[id]) { this.injectNow(id); nActive++; }
         // 重ねる時は、1 つ目の 30〜180 秒後に 2 つ目(複合故障)。そろったら次の間隔を決め直す
         if (nActive < this.maxActive) this.nextRandomAt = s.t + 30 + this.rng() * 150;
         else this._planRandom(s.t);
