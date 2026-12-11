@@ -1,0 +1,42 @@
+/* 帯指示計(横長の指示計)をアナログの縦形計器(エッジワイズ計)の見た目にする。全号機共通。js/edgemeter.js と組。
+ * 2026-12-11 ユーザーが見本 v7 を選んだ(「この見本で作る」)。README の決まりごと: LED・セグメント点灯にしない／目盛板に単位を刻まない(単位は 7 セグの窓だけ)／
+ * 目盛と数字は全体画面で読める大きさ／直すのは帯の本体。7 セグの窓は今までのまま(ユーザーの指示)。
+ * 作り: 黒い枠(両端にねじ)・クリーム色の目盛板・大中小の目盛と数字(js が描く)・警報域は目盛の下の細い赤帯・黒いナイフ形の針と板に落ちる影・上半分のガラスの映り込み。
+ * 針の位置(left の %)は各号機のコードが今までどおり書く。0〜100% が目盛の端から端になるよう、枠と板の余白は border の中に描く(子要素の % は border の内側が基準)。 */
+.em.em:is(#_,*){--emc:8px;--emp:10px;
+  position:relative !important;box-sizing:content-box !important;width:auto !important;height:15px !important;min-height:0 !important;padding:0 !important;margin-top:1px;margin-bottom:1px;
+  border-style:solid !important;border-color:transparent !important;border-width:4px calc(var(--emc) + var(--emp)) 4px calc(var(--emc) + var(--emp)) !important;border-radius:2.5px !important;
+  background:
+    radial-gradient(circle at 4px 50%,#c4c5bd 0,#7a7c76 1.4px,#3a3b37 2.4px,#0b0b0b 2.8px,transparent 3.1px),
+    radial-gradient(circle at calc(100% - 4px) 50%,#c4c5bd 0,#7a7c76 1.4px,#3a3b37 2.4px,#0b0b0b 2.8px,transparent 3.1px),
+    linear-gradient(90deg,#2b2d2a 0 var(--emc),transparent var(--emc) calc(100% - var(--emc)),#2b2d2a calc(100% - var(--emc))),
+    linear-gradient(180deg,#3b3d3a 0 2px,transparent 2px calc(100% - 2px),#151614 calc(100% - 2px)),
+    linear-gradient(180deg,#ddd8c4 0,#f0ebd9 26%,#eae4cf 100%) !important;
+  background-origin:border-box !important;background-clip:border-box !important;background-repeat:no-repeat !important;background-size:auto !important;background-color:#eae4cf !important;
+  box-shadow:0 0 0 1px #080908,0 1px 0 1px rgba(255,255,255,.22) !important;overflow:visible !important;opacity:1 !important}
+/* ねじの溝(枠の両端) */
+.em.em:is(#_,*)::before{content:"" !important;display:block !important;position:absolute !important;z-index:4 !important;top:50% !important;bottom:auto !important;height:1px !important;margin-top:-.5px;
+  left:calc(-1 * (var(--emc) + var(--emp)) + 2.2px) !important;right:calc(-1 * (var(--emc) + var(--emp)) + 2.2px) !important;width:auto !important;
+  background:linear-gradient(90deg,#1a1a18 0 3.6px,transparent 3.6px calc(100% - 3.6px),#1a1a18 calc(100% - 3.6px)) !important;transform:rotate(0) !important;
+  -webkit-mask-image:none !important;mask-image:none !important;clip-path:none !important;opacity:1 !important;pointer-events:none;border:0 !important;box-shadow:none !important}
+/* ガラスの映り込みと、板の縁の影 */
+.em.em:is(#_,*)::after{content:"" !important;display:block !important;position:absolute !important;z-index:5 !important;top:-2px !important;bottom:-2px !important;left:calc(-1 * var(--emp)) !important;right:calc(-1 * var(--emp)) !important;
+  background:linear-gradient(180deg,rgba(0,0,0,.30) 0,rgba(0,0,0,0) 3px),linear-gradient(180deg,rgba(255,255,255,.30) 0,rgba(255,255,255,.06) 42%,rgba(255,255,255,0) 43%) !important;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.55) !important;border:0 !important;pointer-events:none;-webkit-mask-image:none !important;mask-image:none !important;clip-path:none !important;opacity:1 !important}
+/* 目盛(js が入れる SVG)。端の数字は板の余白へはみ出してよい */
+.em.em:is(#_,*) .em-sc{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;z-index:1;pointer-events:none}
+.em.em:is(#_,*) .em-sc line{stroke:#1d1f1b;shape-rendering:geometricPrecision}
+.em.em:is(#_,*) .em-sc text{font-family:"Power Panel Maru",sans-serif;font-size:8.5px;fill:#1d1f1b;text-anchor:middle}
+/* 警報域: 目盛の下の細い赤帯(設定点の印は付けない) */
+.em.em:is(#_,*) :is(.rz,.rzone,.redz,.rzl,.pps-lo){top:auto !important;bottom:-.6px !important;height:2.4px !important;min-height:0 !important;background:#c23526 !important;opacity:1 !important;border:0 !important;box-shadow:none !important;z-index:2 !important}
+.em.em:is(#_,*) .zone{top:auto !important;bottom:-.6px !important;height:2.4px !important;background:#d39a1e !important;opacity:1 !important;z-index:2 !important}
+/* 前の作りの目盛・数字・設定線は使わない */
+.em.em:is(#_,*) :is(.tk,.sc,.scl,.tick,.tkl,.tv,.rlim,.redline,.bnums){display:none !important}
+/* 針: 黒いナイフ形(横から見た刃)。右下へ薄い影を落とす。幅 6px の中の x=2px が針の中心 */
+.em.em:is(#_,*) :is(.ptr,.mk,.needle){display:block !important;position:absolute !important;z-index:3 !important;top:-2px !important;bottom:auto !important;height:19px !important;width:6px !important;margin-left:-2px !important;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 19' preserveAspectRatio='none'%3E%3Cpath d='M3.3 1.2h.8l1.5 17.8H2.9z' fill='%23000' fill-opacity='.22'/%3E%3Cpath d='M1.55 .2h.9l.8 18.8H.75z' fill='%23121212'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat !important;
+  border:0 !important;border-radius:0 !important;box-shadow:none !important;opacity:1 !important}
+.em.em:is(#_,*) :is(.ptr,.mk,.needle)::before,.em.em:is(#_,*) :is(.ptr,.mk,.needle)::after{content:none !important}
+/* 1号機 核計装の目盛板(帯の下の数字)を、目盛の端(枠と板の余白の内側)にそろえる */
+#view-nis .nsc:is(#_,*){margin-left:122px;margin-right:166px}
+#main-c .nuc-panel .logsc:is(#_,*){padding:0 18px}

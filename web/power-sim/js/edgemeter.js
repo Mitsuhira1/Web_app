@@ -1,0 +1,83 @@
+/* 帯指示計の目盛(大中小の刻みと数字)を描く。css/edgemeter.css と組。全号機共通(2026-12-11 ユーザーが見本 v7 を選んだ)。
+ * 目盛の範囲: data-range="最小,最大" があればそれ。無ければ各号機が帯の中に置いている最小・最大の数字(.tk/.sc/.scl/.tv)から読む。
+ * 刻みの間は幅に合わせて 1・2・2.5・5×10ⁿ から選ぶ(数字が重ならない範囲で細かく)。単位は刻まない(単位は 7 セグの窓だけ)。
+ * 対数の帯(1号機の LOG FLUX・核計装)は下に専用の目盛板があるので、刻みだけ描いて数字は描かない。
+ * 針・警報域・数値の窓は各号機のコードが今までどおり動かす(ここでは触らない)。 */
+(function(){
+"use strict";
+var SEL='body.ppstd .scale,body.ppstd .track,body.ppstd .strip .gauge,.strip:not(.mm-sm) .bar,.logbar-wrap .bar';
+var NS='http://www.w3.org/2000/svg';
+function num(t){t=(t||'').replace(/[−‒–]/g,'-').replace(/[^\d.+\-eE]/g,'');var v=parseFloat(t);return isFinite(v)?v:null}
+function rangeOf(el){
+  if(el.dataset.range){var p=el.dataset.range.split(',').map(Number);if(p.length===2&&isFinite(p[0])&&isFinite(p[1])&&p[1]>p[0])return p}
+  var vs=[];el.querySelectorAll('.tk,.sc,.scl,.tv').forEach(function(s){var v=num(s.textContent);if(v!=null)vs.push(v)});
+  if(vs.length<2)return null;
+  var lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs);return hi>lo?[lo,hi]:null;
+}
+// 対数の帯: 下の目盛板の数字の数から大目盛の数を決める
+function logDivs(el){
+  var w=el.closest('.logbar-wrap'); if(w){var s=w.querySelector('.logsc');if(s&&s.children.length>1)return s.children.length-1}
+  if(el.closest('#view-nis')){var g=el.closest('.ngrp'),n=g&&g.querySelector('.nsc');if(n&&n.children.length>1)return n.children.length-1}
+  return 0;
+}
+function near(a,b){return Math.abs(a-b)<1e-6*Math.max(1,Math.abs(b))}
+function dec(s){var d=0;while(d<4&&!near(Math.round(s*Math.pow(10,d)),s*Math.pow(10,d)))d++;return d}
+// 大目盛の間と、その間の小目盛の数を選ぶ。まず端から端を割り切れる 1・2・2.5・5×10ⁿ、次に 4・8×10ⁿ、
+// それでも無ければ割り切れない間(最後の大目盛から最大までは小目盛だけ。最大の所に刻みを置く)
+function pick(lo,hi,px,text){
+  var span=hi-lo,K=Math.floor(Math.log10(span)),SETS=[[1,2,2.5,5],[4,8],[1,2,2.5,5]];
+  for(var q=0;q<3;q++){
+    var best=null,exact=q<2;
+    for(var k=K-3;k<=K+1;k++)SETS[q].forEach(function(m){
+      var s=m*Math.pow(10,k),r=span/s,n=Math.floor(r+1e-9);
+      if(exact!==near(Math.round(r),r)||n<(exact?2:3)||n>10||!near(Math.round(lo/s),lo/s))return;
+      var d=dec(s),cw=0;
+      if(text)for(var j=0;j<=n;j++)cw=Math.max(cw,lbl(lo+s*j,d).length);
+      if(px*s/span<(text?cw*5.3+9:16))return;
+      if(!best||n>best.n)best={s:s,n:n,m:m,d:d,end:!exact};
+    });
+    if(best&&(q>0||best.n>=4))break;
+  }
+  if(!best)best={s:span/2,n:2,m:5,d:dec(span/2),end:false};
+  var seg=px*best.s/span,minor=best.m===2||best.m===4||best.m===8?4:5;
+  if(seg/minor<3.2)minor=seg/2>=3.2?2:1;
+  best.minor=minor; return best;
+}
+function lbl(v,d){if(Math.abs(v)<1e-9)return '0';var t=v.toFixed(d);if(d&&near(Math.round(v),v))t=String(Math.round(v));return t}
+function el(tag,a){var e=document.createElementNS(NS,tag);for(var k in a)e.setAttribute(k,a[k]);return e}
+function draw(t){
+  var px=t.clientWidth; if(px<20)return;
+  var key=Math.round(px/8); if(t._emKey===key)return; t._emKey=key;
+  var rg=rangeOf(t),ld=rg?0:logDivs(t),text=!!rg&&!t.closest('#view-nis,.logbar-wrap');
+  var svg=t.querySelector(':scope>.em-sc'); if(!svg){svg=el('svg',{'class':'em-sc','aria-hidden':'true'});t.insertBefore(svg,t.firstChild)}
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var B=13,maj=[],minr=[],lab=[];
+  function tick(x,a){a.push(x)}
+  if(rg){var p=pick(rg[0],rg[1],px,text),sp=rg[1]-rg[0],st=p.s/p.minor;
+    for(var j=0;j<=p.n;j++){var v=rg[0]+p.s*j;maj.push((v-rg[0])/sp*100);if(text)lab.push(lbl(v,p.d))}
+    for(var m=1;rg[0]+st*m<rg[1]-1e-9*sp;m++)if(m%p.minor)minr.push([(st*m)/sp*100,p.minor%2===0&&m%p.minor===p.minor/2]);
+    if(p.end)maj.push(100);
+  }else{var n=ld||4,mi=px/n/5>=3.2?5:(px/n/2>=3.2?2:1);
+    for(var i=0;i<=n;i++){maj.push(i/n*100);if(i<n)for(var k=1;k<mi;k++)minr.push([(i+k/mi)/n*100,mi%2===0&&k===mi/2])}}
+  svg.appendChild(el('line',{x1:'0%',x2:'100%',y1:B,y2:B,'stroke-width':'.7'}));
+  maj.forEach(function(x,i){
+    svg.appendChild(el('line',{x1:x+'%',x2:x+'%',y1:B-4.6,y2:B,'stroke-width':'.9'}));
+    if(lab[i]!=null){var tx=el('text',{x:x+'%',y:7.4});tx.textContent=lab[i];svg.appendChild(tx)}
+  });
+  minr.forEach(function(a){svg.appendChild(el('line',{x1:a[0]+'%',x2:a[0]+'%',y1:B-(a[1]?2.8:1.8),y2:B,'stroke-width':'.55'}))});
+}
+var ro=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(e){draw(e.target)})}):null;
+function scan(){
+  document.querySelectorAll(SEL).forEach(function(t){
+    if(t._em)return; t._em=1; t.classList.add('em');
+    draw(t); if(ro)ro.observe(t);
+  });
+}
+function start(){
+  scan(); var q=0;
+  new MutationObserver(function(){if(!q)q=setTimeout(function(){q=0;scan()},120)}).observe(document.body,{childList:true,subtree:true});
+  if(!ro)window.addEventListener('resize',function(){document.querySelectorAll('.em').forEach(draw)});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+window.PPEdgeMeter={scan:scan,pick:pick};
+})();

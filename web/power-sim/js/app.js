@@ -111,11 +111,10 @@ $('#stripsC').innerHTML=STRIPS.map(function(st,i){
   var rz=''; if(st[6]!=null){var p=(st[6]-st[2])/(st[3]-st[2])*100;rz='<div class="rz" style="left:'+p+'%;right:0"></div>'}
   if(st[0]==='23-14'){rz='<div class="rz lft" style="left:0;width:10%"></div><div class="rz" style="left:90%;right:0"></div>'}
   if(st[0]==='25-02'){rz='<div class="rz lft" style="left:0;width:34%"></div>'}
-  return '<div class="strip"><span class="nm"><span class="tno">'+st[0]+'</span>'+st[1]+'</span><div class="bar">'+rz+'<div class="mk" id="stripMk'+i+'"></div></div><span class="dig val" id="stripVal'+i+'">0</span></div>'}).join('');
-// LEDバーグラフ(案A改)の窓の飾り付け: 制限域の位置を CSS 変数へ写し、目盛数字(0/25/50/75/100)を付ける。LOG FLUX と核計装タブは下に専用の目盛板があるため数字は付けない(対数軸に % 数字は合わない)
+  return '<div class="strip"><span class="nm"><span class="tno">'+st[0]+'</span>'+st[1]+'</span><div class="bar" data-range="'+st[2]+','+st[3]+'">'+rz+'<div class="mk" id="stripMk'+i+'"></div></div><span class="dig val" id="stripVal'+i+'">0</span></div>'}).join('');
+// 帯の飾り付け: 制限域の位置を CSS 変数へ写す。目盛と数字は js/edgemeter.js が描く(2026-12-11 アナログの縦形計器に作り直し。前の LED 風の 0/25/50/75/100 は使わない)
 function decorateBars(){document.querySelectorAll('.strip:not(.mm-sm) .bar,.logbar-wrap .bar').forEach(function(bar){if(bar.dataset.bd)return;bar.dataset.bd='1';
   bar.querySelectorAll('.rz').forEach(function(rz){if(rz.classList.contains('lft')){var w=parseFloat(rz.style.width);if(!isNaN(w))bar.style.setProperty('--ze1',w+'%')}else{var l=parseFloat(rz.style.left);if(!isNaN(l))bar.style.setProperty('--z2',l+'%')}});
-  if(!bar.closest('.logbar-wrap')&&!bar.closest('#view-nis'))bar.insertAdjacentHTML('beforeend','<div class="bnums"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>');
 })}
 decorateBars(); document.addEventListener('DOMContentLoaded',decorateBars);
 // 主操作盤 記録計チャンネル切替
