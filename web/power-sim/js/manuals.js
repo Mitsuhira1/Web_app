@@ -58,7 +58,7 @@
           ['炉心・燃料 (炉心・燃料タブ)', '燃料は運転中に減ります（燃焼度）。格子のチャンネルを押すか測定子を運んで選び、燃料交換機で「接続 → 抜取 → 装荷 → 離脱」と交換します。燃焼度の高い燃料を替えると反応度が戻ります。出力設定・熱出力補正・自動 SCRAM・停止時冷却・炉ドレンもここです。'],
           ['タービン・復水器 (タービン・復水器タブ)', '潤滑油・制御油・ドレン・所内蒸気・グランド蒸気・ターニング・循環水・真空ポンプで準備し、昇速制御で止める所（750/1500/2250/3000 rpm）と上げる速さを選んで回します。同期検定器の針が真上付近の時に遮断器を投入します。復水器の真空と主蒸気ダンプもここです。'],
           ['ECCS (主操作盤)', '電動ポンプ 2 台とディーゼルで水を分離器に入れます。注入弁は自動にしておくと水位が大きく下がった時に開きます。熱い炉に入れると燃料チャンネルが壊れることがあります。'],
-          ['記録・保守 (記録・保守タブ)', '記録計の値を選べます。現場報告の故障は、報告の行を押して選び（選ばなければ一番新しい報告）、表の上の「自分で直す」（安いが時間がかかり、失敗もある）か「業者に頼む」（高いが速い）で直します。収支・HEPA フィルタもここです。'],
+          ['記録・保守 (記録・保守タブ)', '記録計の値を選べます。現場報告の故障は、報告の行を押して選び（選ばなければ一番新しい報告）、表の上の「自分で直す」（安いが時間がかかり、失敗もある）か「業者に頼む」（高いが速い）で直します。収支・HEPA フィルタ・カバーガスもここです。カバーガス（黒鉛ブロックを満たすヘリウムと窒素）は、ヘリウムを増やすと黒鉛の熱がよく逃げて冷え、減らしたり循環機を止めたりすると熱くなります。黒鉛温度は 700 ℃で警報、750 ℃を 10 分超えると燃料チャンネルが傷みます。湿分が上がったら燃料チャンネルの漏れを疑います。'],
           ['保存・読込 (上の帯)', '5 つの枠とファイルに運転の状態を保存・読込できます。下の「巻き戻し」には模擬時間 5 分ごとの状態が直近 1 時間ぶん自動で残り、「戻る」でその時点からやり直せます。'],
           ['AZ-5 (カバー開 → AZ-5 → 復帰)', '緊急停止（全制御棒急速挿入）。誤操作防止のため、AZ-5 のボタンには赤い透明なカバーがかぶさっています。カバーを押すと持ち上がって開き、その後で AZ-5 を押せます(閉じている間は押せません)。開いたカバーをもう一度押すと閉じます。']
         ],
@@ -131,7 +131,7 @@
           ['Core / Fuel (CORE / FUEL tab)', 'Fuel burns while running. Pick a channel on the grid (click it or drag the probe) and use the refueling machine: CONNECT → EXTRACT → LOAD FUEL → DETACH. Power setpoint, thermal correction, auto scram, shutdown cooling and reactor drain are here too.'],
           ['Turbine / Condenser (TURBINE / CONDENSER tab)', 'Prepare lube oil, control oil, drains, aux steam, gland steam, turning gear, circulating water and the vacuum pump. Pick the hold speed (750/1500/2250/3000 rpm) and ramp rate, then close the breaker when the synchroscope needle is near the top. Condenser vacuum and steam dump are here too.'],
           ['ECCS (main panel)', 'Two motor pumps and a diesel inject water into the separators. In AUTO the injection valve opens on very low level. Cold water into a hot core can break a fuel channel.'],
-          ['Records / Maintenance (RECORDS / MAINT tab)', 'Choose the recorder pens. Fix field reports yourself (cheap, slow, can fail) or hire a contractor (costly, fast). Budget and HEPA filter are here too.'],
+          ['Records / Maintenance (RECORDS / MAINT tab)', 'Choose the recorder pens. Fix field reports yourself (cheap, slow, can fail) or hire a contractor (costly, fast). Budget, HEPA filter and cover gas are here too. More helium in the graphite cover gas cools the graphite; less helium or a stopped circulator heats it (alarm 700 °C; above 750 °C for 10 min damages a fuel channel). Rising gas moisture points to a fuel channel leak.'],
           ['Save / Load (top bar)', 'Save and load the plant state in 5 slots or to a file. Below, BACKTRACK keeps an automatic snapshot every 5 simulated minutes for the last hour; GO BACK restarts from that point.'],
           ['AZ-5 (COVER OPEN → AZ-5 → RESET)', 'Emergency scram inserting all control rods. A red transparent cover sits over the button: click the cover to lift it open, then press AZ-5 (it cannot be pressed while closed). Click the open cover again to close it.']
         ],

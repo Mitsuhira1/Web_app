@@ -33,9 +33,9 @@
   // 修理の一覧に出す設備 (ポンプ類は現場報告だけ)
   var EQUIP = {
     disk: '復水器 破裂板', vp: '空気抽出器', sdc1: '停止時冷却 熱交換器 1', sdc2: '停止時冷却 熱交換器 2',
-    hepa: 'HEPA フィルタ', tube: '復水器 細管', eccsd: 'ECCS ディーゼル', chan: '燃料チャンネル 破損', gen: '発電機'
+    hepa: 'HEPA フィルタ', cg: 'カバーガス 循環機', tube: '復水器 細管', eccsd: 'ECCS ディーゼル', chan: '燃料チャンネル 破損', gen: '発電機'
   };
-  var REPAIR_LIST = ['disk', 'vp', 'sdc1', 'sdc2', 'hepa', 'tube', 'eccsd', 'chan', 'gen'];
+  var REPAIR_LIST = ['disk', 'vp', 'sdc1', 'sdc2', 'hepa', 'cg', 'tube', 'eccsd', 'chan', 'gen'];
 
   function eqName(id) {
     if (EQUIP[id]) return EQUIP[id];
@@ -100,6 +100,9 @@
     this.dump = { auto: true, set: Math.round((sim.pressureSetMPa + 0.2) * 20) / 20, man: 0 };
     this.gridHz = 50;
     this.hepa = { open: !cold, dp: 0.8, rad: 0.3 };
+    // カバーガス: 黒鉛ブロックの隙間を満たすヘリウムと窒素の混合ガス。黒鉛の酸化を防ぎ、黒鉛の熱を燃料チャンネルへ伝える。
+    // ヘリウムが多いほど熱がよく伝わり黒鉛は冷える。湿分は燃料チャンネルの漏れを見つける手がかり
+    this.cg = { run: true, he: 0.6, tgr: cold ? 40 : (hot ? 280 : Math.round(270 + 361 * sim.thermalFrac)), moist: 0.05, hot: 0 };
     this.cells = makeCore();
     var sw = 0; this.cells.forEach(function (c) { sw += c.w; });
     this.sumW = sw;
@@ -184,6 +187,7 @@
     (this._pumps || []).forEach(function (on, i) { if (on) c.push(['mcp' + (i + 1), '軸封 漏れ']); });
     if (this.cond.vp) c.push(['vp', '故障']);
     c.push(['tube', '漏れ'], ['sdc1', '漏れ'], ['sdc2', '漏れ'], ['hepa', '目詰まり']);
+    if (this.cg && this.cg.run) c.push(['cg', 'モーター 故障']);
     if (!this.eccs.d.run) c.push(['eccsd', '起動 不能']);
     c = c.filter(function (x) { return !self.broken[x[0]]; });
     if (!c.length) return;
@@ -607,6 +611,13 @@
     var radT = 0.2 + (this.broken.chan ? 25 : 0) * (h.open && h.dp < 2.5 ? 0.1 : 1) + (!h.open && nP > 0.05 ? 4 : 0) + (h.dp > 2.5 ? 3 : 0);
     h.rad = relax(h.rad, radT, dt, 60);
 
+    // -- カバーガス・黒鉛の温度
+    var g = this.cg, gOn = g.run && !this.broken.cg;
+    var tgrT = Math.max(sim.coolantTempC || 30, 30) + Math.max(0, sim.thermalFrac || 0) * 380 * (1.25 - 0.5 * g.he) * (gOn ? 1 : 1.15);
+    g.tgr = relax(g.tgr, tgrT, dt, 1800);
+    g.moist = relax(g.moist, this.broken.chan ? 3 : 0.05, dt, gOn ? 120 : 600);
+    if (g.tgr > 750) { g.hot += dt; if (g.hot > 600 && !this.broken.chan) { this.breakEq('chan', '破損 (黒鉛 過熱)'); g.hot = 0; } } else g.hot = 0;
+
     // -- 修理
     this.reports.forEach(function (r) {
       if (r.st === 'fixing') { r.left -= dt; if (r.left <= 0) self._fixDone(r); }
@@ -803,6 +814,10 @@
       case 'dump-minus': this.dump.auto = false; this.dump.man = clamp(this.dump.man - 0.05, 0, 1); return true;
       case 'hepa-open': this.hepa.open = true; return true;
       case 'hepa-close': this.hepa.open = false; return true;
+      case 'cg-start': this.cg.run = true; return true;
+      case 'cg-stop': this.cg.run = false; return true;
+      case 'cg-he-plus': this.cg.he = Math.round(clamp(this.cg.he + 0.05, 0.3, 0.9) * 100) / 100; return true;
+      case 'cg-he-minus': this.cg.he = Math.round(clamp(this.cg.he - 0.05, 0.3, 0.9) * 100) / 100; return true;
       case 'rzm-extract':
         if (this.rzm.st !== 'connected') return '接続していない';
         if (this.cells[this.rzm.ch].b < 0) return 'このチャンネルは空';
@@ -922,7 +937,7 @@
       drain: Object.assign({}, this.drain), rx: Object.assign({}, this.rx),
       tb: Object.assign({}, this.tb), cond: Object.assign({}, this.cond), cwN: this.cwN || 0, dumpAvail: this.dumpAvail !== false,
       dump: Object.assign({}, this.dump), dumpFrac: sim.dumpFrac || 0, gridHz: this.gridHz,
-      hepa: Object.assign({}, this.hepa),
+      hepa: Object.assign({}, this.hepa), cg: Object.assign({}, this.cg),
       cells: cells, xy: this.cells.map(function (c) { return c.y * GRID_N + c.x; }),
       peak0: this.peak0 || 1, avgBurn: cnt ? bsum / cnt : 0, margin: cnt ? margin / this.cells.length : 0, peaking: this.peaking || 1, overLimit: this.overLimit || 0,
       rel: this.cells.map(function (c) { return Math.round((c.rel || 0) * 100) / 100; }),
@@ -966,6 +981,8 @@
     if (st.tb.bearingT > 90) add('TB_BRG', '52-24', '軸受 温度 高');
     if (st.conductivity > 1.0) add('COND_HI', '43-01', '導電率 高');
     if (st.hepa.dp > 2.0) add('HEPA_DP', '62-02', 'HEPA 差圧 高');
+    if (st.cg && st.cg.tgr > 700) add('GR_TEMP', '63-02', '黒鉛 温度 高');
+    if (st.cg && st.cg.moist > 1.0) add('CG_MOIST', '63-03', 'カバーガス 湿分 高');
     if (st.hepa.rad > 2.0) add('RAD_HI', '62-03', '放射線 高');
     if (st.eccs.flow > 0.005) add('ECCS_INJ', '61-01', 'ECCS 注入');
     if (st.peaking > st.peak0 + 0.1) add('FUEL_PEAK', '13-24', '出力分布 偏り');

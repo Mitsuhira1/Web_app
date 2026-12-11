@@ -240,6 +240,7 @@ function viewMap(s,bs){
   // 収支・HEPA
   V.mSales=sgn(m.sales);V.mFuel=sgn(-m.fuel);V.mStorage=sgn(-m.storage);V.mRepair=sgn(-m.repair);V.mRegen=sgn(-(m.regen+m.water));V.mBal=fmt(m.bal);
   V.hepaDp=fmt(bs.hepa.dp,2);M.hepaDp=bs.hepa.dp/2.5*100;V.hepaRad=fmt(bs.hepa.rad,1);M.hepaRad=bs.hepa.rad/4*100;O.hepaO=bs.hepa.open;O.hepaC=!bs.hepa.open;
+  var cg=bs.cg||{tgr:0,moist:0,he:0.6,run:true};V.cgTgr=fmt(cg.tgr);M.cgTgr=cg.tgr/800*100;V.cgMoist=fmt(cg.moist,2);M.cgMoist=cg.moist/3*100;V.cgHe=fmt(cg.he*100);O.cgOn=cg.run;O.cgOff=!cg.run;
   var fixing={};(bs.reports||[]).forEach(function(r){if(r.st==='fixing')fixing[r.eq]=1});
   B.REPAIR_LIST.forEach(function(id){D['rep_'+id]=!!fixing[id]||!(bs.broken[id]||id==='hepa')});
   return {V:V,L:L,O:O,M:M,D:D,S:S,A:A};
