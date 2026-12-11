@@ -42,6 +42,7 @@
 #main-c .nuc-panel .logsc:is(#_,*){padding:0 18px}
 /* 帯を包む枠(2号機 .scwrap・6号機 .swrap)の上の余白は、前の作りで帯の上に数字を置いていた分。数字は板の中に入ったので詰める(盤の高さを増やさない) */
 :is(.scwrap,.swrap):has(>.em){padding:1px 2px !important}
+:is(.scwrap,.swrap)>.em.em:is(#_,*){margin-top:0;margin-bottom:0}
 /* 1号機 主操作盤の LOG FLUX は前の帯と同じ高さに収める(盤の左列の高さを増やさない。数字は下の目盛板) */
 #main-c .nuc-panel .logbar-wrap .em.em:is(#_,*){height:12px !important;border-top-width:3px !important;border-bottom-width:3px !important;margin:0}
 #main-c .nuc-panel .logbar-wrap .em.em:is(#_,*) :is(.mk,.ptr){top:-1px !important;height:14px !important}
