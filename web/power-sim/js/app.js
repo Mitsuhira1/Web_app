@@ -499,7 +499,7 @@ document.addEventListener('click',function(e){
   var ao=t.closest('[data-ackone]'); if(ao){acked[ao.dataset.ackone]=1;if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ack',id:ao.dataset.ackone});render();return}
   var vb=t.closest('#tabs [data-view]'); if(vb){setView(vb.dataset.view);return}
   var sc=t.closest('[data-scale]'); if(sc){timeScale=parseFloat(sc.dataset.scale);$$('[data-scale]').forEach(function(b){b.classList.toggle('sel',b===sc)});syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'scale',value:timeScale});return}
-  var ic=t.closest('[data-ic]'); if(ic){currentIc=ic.dataset.ic;sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
+  var ic=t.closest('[data-ic]'); if(ic){btClear();currentIc=ic.dataset.ic;sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
 });
 // 調節弁の「＋」「－」(「開」「閉」)は、押している間だけ弁が動く(全開 ⇔ 全閉 30 秒・rbmk-bop.js)。
 // 2026-12-07 ユーザーの指示「調節弁は押している間だけ動く」。押した時に cv-<弁>-open/close、離した時に cv-stop を送る(マルチでも同じ操作として届く)
@@ -604,6 +604,11 @@ $$('[data-scale]').forEach(function(b){b.classList.toggle('sel',parseFloat(b.dat
 
 // ---------- 保存・読込 (5 枠 + ファイル) / 燃料の減り・故障の設定 ----------
 var SAVE_KEY='pps-rbmk-save-';
+/* 巻き戻し(原作のバックトラック): 模擬時間 5 分ごとに状態を自動で取り、直近 1 時間(12 点)をメモリに持つ。
+   戻ると、その点より後の点は捨てる。号機の初期条件を選び直した時・保存や ファイルから読んだ時は空にする(2026-12-11) */
+var BT_EVERY=300,BT_MAX=12,backtrack=[],btAcc=0;
+function btRecord(){try{backtrack.push(JSON.parse(JSON.stringify(saveData())));if(backtrack.length>BT_MAX)backtrack.shift()}catch(e){}}
+function btClear(){backtrack=[];btAcc=0}
 function saveData(){return {v:1,plant:'rbmk',savedAt:Date.now(),sim:sim.serialize(),bop:bop.serialize(),app:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,rodSpeed:rodSpeed,msivOpen:msivOpen,savedValve:savedValve,demandMW:demandMW,currentIc:currentIc}}}
 function loadData(d){
   if(!d||d.plant!=='rbmk'||!d.sim||!d.bop)throw new Error('bad');
@@ -634,6 +639,11 @@ function renderSaves(){
       +'<td><button data-slot-save="'+i+'">保存</button> <button data-slot-load="'+i+'"'+(d?'':' disabled')+'>読込</button> <button data-slot-del="'+i+'"'+(d?'':' disabled')+'>消す</button></td></tr>';
   }
   $('#saveBody').innerHTML=h;
+  var g='';
+  for(var j=backtrack.length-1;j>=0;j--){var bm=saveSummary(backtrack[j]);
+    g+='<tr><td class="num">'+(bm&&bm.t!==null?BINDS.time({t:bm.t}):'---')+'</td><td class="num">'+(bm&&bm.mw!==null?fmt(bm.mw)+' MWe':'---')+'</td><td><button data-bt-load="'+j+'">戻る</button></td></tr>'}
+  if(!g)g='<tr><td class="num">---</td><td class="num">---</td><td><button disabled>戻る</button></td></tr>';
+  $('#btBody').innerHTML=g;
 }
 var saveOpener=null;
 function saveModalFocusables(){
@@ -663,7 +673,8 @@ $('#saveModal').addEventListener('click',function(e){
   var t=e.target;
   if(t===$('#saveModal')){closeSave();return}
   var b=t.closest('[data-slot-save]');if(b){try{localStorage.setItem(SAVE_KEY+b.dataset.slotSave,JSON.stringify(saveData()))}catch(err){saveErr('保存できなかった')}renderSaves();var nb=$('#saveModal [data-slot-save="'+b.dataset.slotSave+'"]');if(nb)nb.focus();return}
-  b=t.closest('[data-slot-load]');if(b){try{loadData(slotRead(b.dataset.slotLoad));closeSave()}catch(err){saveErr('読み込めなかった')}return}
+  b=t.closest('[data-slot-load]');if(b){try{loadData(slotRead(b.dataset.slotLoad));btClear();closeSave()}catch(err){saveErr('読み込めなかった')}return}
+  b=t.closest('[data-bt-load]');if(b){var k=+b.dataset.btLoad;try{loadData(JSON.parse(JSON.stringify(backtrack[k])));backtrack=backtrack.slice(0,k+1);btAcc=0;closeSave()}catch(err){saveErr('読み込めなかった')}return}
   b=t.closest('[data-slot-del]');if(b){try{localStorage.removeItem(SAVE_KEY+b.dataset.slotDel)}catch(err){}renderSaves();var ns=$('#saveModal [data-slot-save="'+b.dataset.slotDel+'"]');if(ns)ns.focus();return}
 });
 $('#saveExport').addEventListener('click',function(){
@@ -674,7 +685,7 @@ $('#saveExport').addEventListener('click',function(){
 $('#saveImport').addEventListener('click',function(){$('#saveFile').click()});
 $('#saveFile').addEventListener('change',function(e){
   var f=e.target.files&&e.target.files[0];if(!f)return;
-  var rd=new FileReader();rd.onload=function(){try{loadData(JSON.parse(rd.result));closeSave()}catch(err){saveErr('読み込めなかった')}e.target.value=''};rd.readAsText(f);
+  var rd=new FileReader();rd.onload=function(){try{loadData(JSON.parse(rd.result));btClear();closeSave()}catch(err){saveErr('読み込めなかった')}e.target.value=''};rd.readAsText(f);
 });
 document.addEventListener('keydown',function(ev){
   var m=$('#saveModal');
@@ -761,6 +772,7 @@ function advance(dt){
     if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);if(rodAuto)bop.rodAuto(dt*timeScale)}
     sim.step(dt,timeScale);
     if(window.TroubleUI)TroubleUI._tick(sim,dt*timeScale);
+    if(!mpGuest){btAcc+=dt*timeScale;if(btAcc>=BT_EVERY){btAcc=0;btRecord()}}
     histAcc+=dt*timeScale;
     if(histAcc>2){histAcc=0;var st=sim.getState();hist.push(RbmkUI.histPoint(st,curBs()));if(hist.length>600)hist.shift()}
   }
@@ -822,7 +834,7 @@ window.PPSHooks={
         else{doAct(cmd.act,document.createElement('button'));desc='act';}
       }else if(cmd.kind==='pump'){pumps[cmd.idx]=cmd.on?1:0;syncPumps();desc='pump';}
       else if(cmd.kind==='scale'){timeScale=cmd.value;desc='scale';}
-      else if(cmd.kind==='ic'){currentIc=cmd.ic;sim=PowerPlantSim.createSimulator('rbmk1000',cmd.ic);pumps=icPumps(cmd.ic);demandMW=icDemand(cmd.ic);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};mpAckedBy={};desc='ic';}
+      else if(cmd.kind==='ic'){btClear();currentIc=cmd.ic;sim=PowerPlantSim.createSimulator('rbmk1000',cmd.ic);pumps=icPumps(cmd.ic);demandMW=icDemand(cmd.ic);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};mpAckedBy={};desc='ic';}
       else if(cmd.kind==='slider'){sim.commandRods(1-(+cmd.value)/100);rodAuto=false;desc='slider';}
       else if(cmd.kind==='ack'){acked[cmd.id]=1;mpAckedBy[cmd.id]={name:name,t:sim.getState().t};desc='ack';}
       else if(cmd.kind==='ackall'){alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});desc='ackall';}
@@ -837,7 +849,7 @@ window.PPSHooks={
     mpGuest=!!on;
     setNogo($('#saveBtn'),mpGuest);   // ゲストは保存・読込できない: 押せば音と注意ビープだけ(nogo)
     if(on){sim=mpFake();}
-    else{currentIc='rated';sim=PowerPlantSim.createSimulator('rbmk1000','rated');pumps=[1,1,1,0,1,1,1,0];syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();guestBs=null;mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};mpAckedBy={};render();}
+    else{btClear();currentIc='rated';sim=PowerPlantSim.createSimulator('rbmk1000','rated');pumps=[1,1,1,0,1,1,1,0];syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();guestBs=null;mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};mpAckedBy={};render();}
   },
   isGuest:function(){return mpGuest}
 };
