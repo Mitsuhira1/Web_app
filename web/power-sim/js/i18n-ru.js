@@ -33,7 +33,7 @@
     "AZ RESET": "СБРОС АЗ", "AZ-5 ACTUATE": "АЗ-5 СРАБ.", "AZ-5 PROTECTION": "ЗАЩИТА АЗ-5", "AUTO SCRAM": "АВТ. АЗ",
     "SHUTDOWN COOLING": "РАСХОЛАЖИВАНИЕ", "WON'T": "НЕ", "IN MACHINE": "В РЗМ",
     "VACUUM BREAKER": "СРЫВ ВАКУУМА", "HOT LEG": "ГОР. НИТКА", "COLD LEG": "ХОЛ. НИТКА", "EMERGENCY SYSTEMS": "АВАРИЙН. СИСТЕМЫ",
-    "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "FIELD EQUIPMENT TROUBLE LOG": "ЖУРНАЛ НЕИСПРАВНОСТЕЙ ОБОРУДОВАНИЯ", "NO OPEN REPORT": "НЕТ ОТКРЫТЫХ СООБЩЕНИЙ", "SELF REPAIR": "СВОИМИ СИЛАМИ", "CONTR. REPAIR": "ПОДРЯДЧИК", "REPLACEABLE ANYTIME": "ЗАМЕНА В ЛЮБОЕ ВРЕМЯ", "STATUS / FAULT": "СОСТОЯНИЕ / НЕИСПРАВНОСТЬ", "BLOCK SCRIPT": "ПЕЧАТНЫМИ", "SHIFT 2 MAINT.": "СМЕНА 2, РЕМ. БРИГАДА", "FORM M-61-01": "ФОРМА ТО-61-01", "SEAL": "ОТМЕТКА", "NORMAL": "НОРМА", "TARGET": "ОБЪЕКТ", "COUNT": "КОЛ-ВО", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
+    "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "FIELD EQUIPMENT TROUBLE LOG": "ЖУРНАЛ НЕИСПРАВНОСТЕЙ ОБОРУДОВАНИЯ", "NO OPEN REPORT": "НЕТ ОТКР. СООБЩ.", "SELF REPAIR": "СВОИМИ СИЛАМИ", "CONTR. REPAIR": "ПОДРЯДЧИК", "REPLACEABLE ANYTIME": "ЗАМЕНА В ЛЮБОЕ ВРЕМЯ", "STATUS / FAULT": "СОСТОЯНИЕ / НЕИСПРАВНОСТЬ", "BLOCK SCRIPT": "ПЕЧАТНЫМИ", "SHIFT 2 MAINT.": "СМЕНА 2, РЕМ. БРИГАДА", "FORM M-61-01": "ФОРМА ТО-61-01", "SEAL": "ОТМЕТКА", "NORMAL": "НОРМА", "TARGET": "ОБЪЕКТ", "COUNT": "КОЛ-ВО", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
     "RUN": "РАБ.", "START": "ПУСК", "STOP": "СТОП", "OPEN": "ОТКР", "CLOSE": "ЗАКР", "AUTO": "АВТ", "MAN": "РУЧ", "ON": "ВКЛ", "OFF": "ОТКЛ", "RESET": "СБР.", "ALL": "ВСЕ",
     "STANDBY": "РЕЗЕРВ", "HI-HI": "ВВ", "LO-LO": "НН", "THERMAL PWR": "ТЕПЛ. МОЩН.", "LOW PWR": "НИЗК. МОЩН.", "1-ELEMENT": "1-ИМП.", "3-ELEMENT": "3-ИМП.", "1-ELEM": "1-ИМП.", "1 ELEM": "1 ИМП.", "3 ELEM": "3 ИМП.", "3-ELEM": "3-ИМП.", "STEAM-WATER": "ПАРОВОД.", "LOAD SET": "ЗАДАН. НАГР.",
     "ACK": "КВИТ", "ALARM ACK": "КВИТ", "AIR ALL OFF": "ВОЗД. ВСЕ", "AIR AUTO": "ВОЗД. АВТ", "ALL GROUPS": "ВСЕ", "ALL RODS": "ВСЕ", "BORATION": "БОРИР.", "DILUTION": "РАЗБАВ.",
@@ -118,6 +118,13 @@
     "LOCAL HIGH": "ЛОК. ВЫС.", "RADIAL TILT": "РАДИАЛ. ПЕРЕКОС", "AXIAL OFFSET": "АКС. ОФСЕТ", "LOCAL MAX": "ЛОК. МАКС.", "LOCAL ROD I": "ЛАР I", "LOCAL ROD II": "ЛАР II",
     "LOCAL ROD III": "ЛАР III", "LOCAL ROD IV": "ЛАР IV", "UPPER": "ВЕРХ", "LOWER": "НИЗ", "XE UPPER": "XE ВЕРХ", "XE LOWER": "XE НИЗ", "LOCAL_HIGH": "ЛОК_ВЫС",
     "ECP_DEV": "ECP_ОТКЛ"
+  });
+  /* 記録・保守タブの現場報告の欄(2026-12-11。英語が混じって欄の外まで続いていた。欄に入る長さに) */
+  Object.assign(PH, {
+    "SELF 150k₽/~40MIN (MAY FAIL) | CONTR. 1,200k₽/~15MIN": "СВОИМИ 150k₽/40м (РИСК) | ПОДР. 1200k₽/15м",
+    "*UNSELECTED = NEWEST OPEN REPORT (MAX 12, OLDEST REMOVED)": "*БЕЗ ВЫБОРА — ПОСЛЕДНЕЕ ОТКРЫТОЕ (МАКС. 12, СТАРЫЕ УДАЛЯЮТСЯ)",
+    "*CONTRACTOR REPAIR (1,200k₽/~15MIN). ONLY HEPA REPLACEABLE ANYTIME.": "*РЕМОНТ ПОДРЯДЧИКОМ (1200k₽/15МИН). HEPA МЕНЯЕТСЯ В ЛЮБОЕ ВРЕМЯ.",
+    "SHIFT:": "СМЕНА:", "SELF REPAIR": "РЕМОНТ СВОИМИ", "CONTR. REPAIR": "РЕМОНТ ПОДР."
   });
   var KEYS = Object.keys(PH).sort(function (a, b) { return b.length - a.length; });
   var cache = Object.create(null);

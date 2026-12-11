@@ -556,6 +556,9 @@ if(window.PPSMA){
     sp:function(b){return b.lvl.set},pv:function(){var s=S();return s?s.drumLevelIndicated*100:NaN}});
   spDef({id:'tpset',name:'圧力設定',tag:'53-01',lo:6,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'tpset-minus',up:'tpset-plus'},
     sp:function(b){return b.tb.pset},pv:function(){var s=S();return s?s.drumPressureMPa:NaN}});
+  // カバーガスの He 割合(前の －/＋。2026-12-11 設定器に): 設定がそのまま割合になるので針と三角は同じ所
+  spDef({id:'cghe',name:'He 割合',tag:'63-04',lo:30,hi:90,labels:[30,60,90],unit:'%',dec:0,cells:3,acts:{dn:'cg-he-minus',up:'cg-he-plus'},
+    sp:function(b){return b.cg?b.cg.he*100:NaN},pv:function(){var b=B();return b&&b.cg?b.cg.he*100:NaN}});
   spDef({id:'dumpset',name:'ダンプ圧力設定',tag:'БРУ-К',lo:6,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'dumpset-minus',up:'dumpset-plus'},
     sp:function(b){return b.dump.set},pv:function(){var s=S();return s?s.drumPressureMPa:NaN}});
 }
