@@ -323,19 +323,19 @@
           <div class="kv"><span class="lab">給水調節弁 開度</span><span class="dig"><span data-v="fvPos">0</span> <span class="unit">%</span></span></div>
           <div class="kv"><span class="lab">給水</span><span class="dig"><span data-v="feedTh">0</span> <span class="unit">t/h</span></span></div>
         </div>
-        <div class="panel">
-          <div class="pttl"><span class="mp">純水製造</span> <span class="tagplate">40-01</span><span style="margin-left:auto" class="lab"><span class="num" data-v="dwFlow">0</span> t/h</span></div>
-          <div class="strip"><span class="nm"><span class="tno">40-02</span>純水タンク</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" data-m="dwTank"></div></div><span class="dig val"><span data-v="dwTank">0</span> <span class="unit">%</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">40-03</span>樹脂 残り</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:10%"></div><div class="mk" data-m="dwCap"></div></div><span class="dig val"><span data-v="dwCap">0</span> <span class="unit">%</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">40-04</span>導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-m="dwCond"></div></div><span class="dig val"><span data-v="dwCond">0</span> <span class="unit">µS/cm</span></span></div>
-          <div class="pps-cells "><div class="prow"><span class="pn mw2">製造</span><span class="stat" data-s="dw" data-lens="am">運転</span><button data-act="dw-start" data-lens="gn" data-sl="dw:on">起動</button><button data-act="dw-stop" data-lens="rd" data-sl="dw:off">停止</button><button data-act="dw-regen" data-dis="dwRegen">再生</button></div></div>
-        </div>
       </div>
       <div class="col">
         <div class="panel">
           <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">46-11</span></div>
           <div class="tleg"><span class="lab"><i style="background:#b8321f"></i>分離器水位</span><span class="lab"><i style="background:#27407e"></i>脱気器 水位</span><span class="lab"><i style="background:#3a7d3a"></i>ホットウェル 水位</span><span class="lab"><i style="background:#8a5a14"></i>給水流量</span></div>
           <div class="tbox"><canvas class="trend" id="trendFeedC"></canvas></div>
+        </div>
+        <div class="panel dwp">
+          <div class="pttl"><span class="mp">純水製造</span> <span class="tagplate">40-01</span><span style="margin-left:auto" class="lab"><span class="num" data-v="dwFlow">0</span> t/h</span></div>
+          <div class="strip"><span class="nm"><span class="tno">40-02</span>純水タンク</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" data-m="dwTank"></div></div><span class="dig val"><span data-v="dwTank">0</span> <span class="unit">%</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">40-03</span>樹脂 残り</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:10%"></div><div class="mk" data-m="dwCap"></div></div><span class="dig val"><span data-v="dwCap">0</span> <span class="unit">%</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">40-04</span>導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-m="dwCond"></div></div><span class="dig val"><span data-v="dwCond">0</span> <span class="unit">µS/cm</span></span></div>
+          <div class="pps-cells "><div class="prow"><span class="pn mw2">製造</span><span class="stat" data-s="dw" data-lens="am">運転</span><button data-act="dw-start" data-lens="gn" data-sl="dw:on">起動</button><button data-act="dw-stop" data-lens="rd" data-sl="dw:off">停止</button><button data-act="dw-regen" data-dis="dwRegen">再生</button></div></div>
         </div>
       </div>
     </div></section>

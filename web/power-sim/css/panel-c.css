@@ -234,6 +234,9 @@ html:is([lang="en"],[lang="ru"]) :is(#main-c,#view-fuel,#view-nis,#view-lfd,#vie
 #view-feed .tleg i{display:inline-block;width:18px;height:3px}
 #view-feed .tbox{flex:1 1 auto;min-height:0;border:1px solid #4a4c46;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
 #view-feed .col:last-child>.panel>.pbody{justify-content:flex-start !important}
+/* 純水製造は右の列の記録計の下に、中身の高さだけで置く(2026-12-11 真ん中の列が窮屈になったため。記録計が残りを使う) */
+#view-feed .col>.panel.dwp{flex:none !important}
+#view-feed .col>.panel.dwp>.pbody{gap:6px}
 
 /* 主操作盤の制御棒: 名前 | ボタン の格子(2026-12-08。熱出力補正の入/切だけ右へずれていた) */
 #main-c .tz{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:5px;align-items:center}
