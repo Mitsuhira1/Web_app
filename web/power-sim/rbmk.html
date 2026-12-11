@@ -280,13 +280,6 @@
           </div>
         </div>
         <div class="panel">
-          <div class="pttl"><span class="mp">純水製造</span> <span class="tagplate">40-01</span><span style="margin-left:auto" class="lab"><span class="num" data-v="dwFlow">0</span> t/h</span></div>
-          <div class="strip"><span class="nm"><span class="tno">40-02</span>純水タンク</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" data-m="dwTank"></div></div><span class="dig val"><span data-v="dwTank">0</span> <span class="unit">%</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">40-03</span>樹脂 残り</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:10%"></div><div class="mk" data-m="dwCap"></div></div><span class="dig val"><span data-v="dwCap">0</span> <span class="unit">%</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">40-04</span>導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-m="dwCond"></div></div><span class="dig val"><span data-v="dwCond">0</span> <span class="unit">µS/cm</span></span></div>
-          <div class="pps-cells "><div class="prow"><span class="pn mw2">製造</span><span class="stat" data-s="dw" data-lens="am">運転</span><button data-act="dw-start" data-lens="gn" data-sl="dw:on">起動</button><button data-act="dw-stop" data-lens="rd" data-sl="dw:off">停止</button><button data-act="dw-regen" data-dis="dwRegen">再生</button></div></div>
-        </div>
-        <div class="panel">
           <div class="pttl"><span class="mp">ホットウェル</span> <span class="tagplate">42-01</span></div>
           <div class="strip"><span class="nm"><span class="tno">42-02</span>水位</span><div class="bar" data-range="-400,400"><div class="rz lft" style="left:0;width:25%"></div><div class="rz" style="left:75%;right:0"></div><div class="mk" data-m="hwLevel"></div></div><span class="dig val"><span data-v="hwLevel">0</span> <span class="unit">mm</span></span></div>
           <div class="kv"><span class="lab">補給弁 開度</span><span class="dig"><span data-v="hwValve">0</span> <span class="unit">%</span></span></div>
@@ -329,6 +322,13 @@
           <div class="kv"><span class="lab">水位設定</span><span class="dig"><span data-v="lvlSet">0</span> <span class="unit">mm</span></span></div>
           <div class="kv"><span class="lab">給水調節弁 開度</span><span class="dig"><span data-v="fvPos">0</span> <span class="unit">%</span></span></div>
           <div class="kv"><span class="lab">給水</span><span class="dig"><span data-v="feedTh">0</span> <span class="unit">t/h</span></span></div>
+        </div>
+        <div class="panel">
+          <div class="pttl"><span class="mp">純水製造</span> <span class="tagplate">40-01</span><span style="margin-left:auto" class="lab"><span class="num" data-v="dwFlow">0</span> t/h</span></div>
+          <div class="strip"><span class="nm"><span class="tno">40-02</span>純水タンク</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" data-m="dwTank"></div></div><span class="dig val"><span data-v="dwTank">0</span> <span class="unit">%</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">40-03</span>樹脂 残り</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:10%"></div><div class="mk" data-m="dwCap"></div></div><span class="dig val"><span data-v="dwCap">0</span> <span class="unit">%</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">40-04</span>導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-m="dwCond"></div></div><span class="dig val"><span data-v="dwCond">0</span> <span class="unit">µS/cm</span></span></div>
+          <div class="pps-cells "><div class="prow"><span class="pn mw2">製造</span><span class="stat" data-s="dw" data-lens="am">運転</span><button data-act="dw-start" data-lens="gn" data-sl="dw:on">起動</button><button data-act="dw-stop" data-lens="rd" data-sl="dw:off">停止</button><button data-act="dw-regen" data-dis="dwRegen">再生</button></div></div>
         </div>
       </div>
       <div class="col">
@@ -585,7 +585,8 @@
           <div class="pttl"><span class="mp">カバーガス</span> <span class="tagplate">63-01</span></div>
           <div class="strip"><span class="nm"><span class="tno">63-02</span>黒鉛 温度</span><div class="bar" data-range="0,800"><div class="rz" style="left:87.5%;right:0"></div><div class="mk" data-m="cgTgr"></div></div><span class="dig val"><span data-v="cgTgr">0</span> <span class="unit">℃</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">63-03</span>湿分</span><div class="bar" data-range="0,3"><div class="rz" style="left:33%;right:0"></div><div class="mk" data-m="cgMoist"></div></div><span class="dig val"><span data-v="cgMoist">0</span> <span class="unit">g/m³</span></span></div>
-          <div class="pps-cells"><div><span class="lab">循環機</span><span class="brow b2"><button data-act="cg-start" data-o="cgOn">運転</button><button data-act="cg-stop" data-o="cgOff">停止</button></span></div><div><span class="lab">He <span class="dig"><span data-v="cgHe">0</span> <span class="unit">%</span></span></span><span class="brow b2"><button data-act="cg-he-minus">−</button><button data-act="cg-he-plus">＋</button></span></div></div>
+          <div class="kv"><span class="lab">He 割合</span><span class="dig"><span data-v="cgHe">0</span> <span class="unit">%</span></span></div>
+          <div class="pps-cells"><div><span class="lab">循環機</span><span class="brow b2"><button data-act="cg-start" data-o="cgOn">運転</button><button data-act="cg-stop" data-o="cgOff">停止</button></span></div><div><span class="lab">He 調整</span><span class="brow b2"><button data-act="cg-he-minus">−</button><button data-act="cg-he-plus">＋</button></span></div></div>
         </div>
         <div class="panel" style="flex:1;min-height:0;overflow:hidden"><div class="pttl"><span class="mp">警報履歴</span> <span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-act="ack" data-lens="ye">確認</button></div>
           <table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody class="almBody"></tbody></table>
