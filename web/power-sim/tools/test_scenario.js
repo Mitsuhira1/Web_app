@@ -127,7 +127,9 @@ const says = (ev) => ev.filter(e => e.type === 'say').length;
   let r = runPlant('steam', 'steam.bfp-trip-runback-fail.json');
   ok(r.run.status === 'fail' && r.run.result.reason.limit === 'mft', '汽力 ランバック不動作を放置すると MFT で失敗 (' + why(r.run) + ')');
   r = runPlant('steam', 'steam.bfp-trip-runback-fail.json', (t, sim, run, call) => { if (t === 40) call('setLoadDemandMW', 450); });
-  ok(r.run.status === 'success', '汽力 すぐ負荷を 450 MW に下げると成功 (' + why(r.run) + ')');
+  ok(r.run.status === 'fail', '汽力 負荷設定を下げるだけでは変化率が効いて MFT で失敗 (' + why(r.run) + ')');
+  r = runPlant('steam', 'steam.bfp-trip-runback-fail.json', (t, sim, run, call) => { if (t === 40) call('setFuelFlow', 45); });
+  ok(r.run.status === 'success', '汽力 すぐボイラマスタを手動にして燃料を下げると成功 (' + why(r.run) + ')');
   ok(r.ev.some(e => e.type === 'say' && /電動/.test(e.text.ja)), '汽力 予備ポンプ起動の報告が出る');
 }
 // GTCC 排気温度計の低め指示

@@ -300,8 +300,8 @@
     if (!active && has) this.alarms = this.alarms.filter(function (a) { return a.id !== id; });
   };
   SteamSim.prototype.setLoadDemandMW = function (mw) { this.loadDemandMW = clamp(mw, 0, PLANT.ratedGrossMW * 1.05); };
-  SteamSim.prototype.setFuelFlow = function (kgS) { this.fuelCmdKgS = clamp(kgS, 0, 75); this.govAuto = false; };
-  SteamSim.prototype.setGovernorAuto = function (on) { this.govAuto = !!on; if (on) this.govManual = false; };
+  SteamSim.prototype.setFuelFlow = function (kgS) { if (this.govAuto) this.tfTrim = 0; this.fuelCmdKgS = clamp(kgS, 0, 75); this.govAuto = false; };
+  SteamSim.prototype.setGovernorAuto = function (on) { this.govAuto = !!on; this.tfTrim = 0; if (on) this.govManual = false; };
   SteamSim.prototype.setGovValve = function (v) { this.govValveCmd = clamp(v, 0, 1); this.govManual = true; this.govAuto = false; };
   SteamSim.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
   SteamSim.prototype.setFeedMode = function (m) {
@@ -493,8 +493,10 @@
         this.loadDemandMW = Math.max(capMW, this.loadDemandMW - P.ratedGrossMW * 0.5 / 60 * dt);
       } else this.runbackActive = false;
     } else this.runbackActive = false;
-    // 負荷指令のスルー: 盤で選んだ変化率 [MW/min] で内部指令を負荷指令へ寄せる (ランバックは指令そのものを書き換えるので対象外)
-    this.loadSlewMW += clamp(this.loadDemandMW - this.loadSlewMW, -this.rampRateMWmin / 60 * dt, this.rampRateMWmin / 60 * dt);
+    // 負荷指令のスルー: 盤で選んだ変化率 [MW/min] で内部指令を負荷指令へ寄せる
+    // ランバック中は変化率をかけず、ランバックが下げた指令 (50%/分) にそのまま従う (残った補機の能力を超えないため)
+    if (this.runbackActive && this.loadSlewMW > this.loadDemandMW) this.loadSlewMW = this.loadDemandMW;
+    this.loadSlewMW +=clamp(this.loadDemandMW - this.loadSlewMW, -this.rampRateMWmin / 60 * dt, this.rampRateMWmin / 60 * dt);
     if (this.govAuto && this.synchronized && this.burning) {
       // 協調制御 (ボイラーフォロー側): 燃料指令 = 負荷FF + ドラム圧力トリムで圧力を保持する
       this.fuelCmdKgS = clamp(61 * (this.loadSlewMW / P.ratedGrossMW) + (P.drumPressureRatedMPa - pDrum) * 10.0, 0, 75);
@@ -506,6 +508,12 @@
       this.govValve = clamp(this.govValve + clamp(err * 0.0005, -0.008, 0.008) * dt, 0, 1);
     } else if (this.govManual && this.govValveCmd !== undefined) {
       this.govValve += clamp(this.govValveCmd - this.govValve, -dt / 30, dt / 30);
+    } else if (this.synchronized && !this.turbineTripped && this.burning) {
+      // ボイラマスタ手動 (タービン追従): ガバナ弁が主蒸気圧力を保つ。燃料を手で下げれば、圧力を保ったまま出力が下がる
+      // 弁 = 燃料に見合う開度 (先行) + 圧力偏差のゆっくりした補正
+      this.tfTrim = clamp((this.tfTrim || 0) + (pDrum - P.drumPressureRatedMPa) * 0.0005 * dt, -0.15, 0.15);
+      var tfTgt = clamp(0.88 * this.fuelCmdKgS / 61 + this.tfTrim, 0, 1);
+      this.govValve = clamp(this.govValve + clamp(tfTgt - this.govValve, -0.008 * dt, 0.008 * dt), 0, 1);
     }
     var tvS = this._fv('valve.turbineStuck'); if (tvS != null) this.govValve = tvS;
     if (this.turbineTripped) this.govValve = Math.max(0, this.govValve - dt / 2);

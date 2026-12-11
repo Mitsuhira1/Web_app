@@ -63,8 +63,8 @@ function run(sim, sec, each) { var st; for (var t = 1; t <= sec; t++) { if (each
   s = STM.createSteamSimulator('rated'); s.injectFault({ type: 'pump.trip', target: 'feed' }); s.injectFault({ type: 'runback.fail' }); st = run(s, 90);
   check('汽力 ランバック失敗を放置するとドラム水位低で MFT', !st.burning);
   s = STM.createSteamSimulator('rated'); s.injectFault({ type: 'pump.trip', target: 'feed' }); s.injectFault({ type: 'runback.fail' });
-  st = run(s, 300, function (sm, t) { if (t === 8) sm.setLoadDemandMW(450); });
-  check('汽力 ランバック失敗でも手で負荷を下げれば続く', st.burning, 'L ' + st.drumLevelIndicatedMm.toFixed(0));
+  st = run(s, 300, function (sm, t) { if (t === 8) sm.setFuelFlow(45); });
+  check('汽力 ランバック失敗でも、ボイラマスタを手動にして燃料を下げれば続く', st.burning, 'L ' + st.drumLevelIndicatedMm.toFixed(0));
   s = STM.createSteamSimulator('rated'); s.injectFault({ type: 'fan.trip' }); st = run(s, 300);
   check('汽力 送風機 1 台停止: クロスリミットとランバックで O2 が戻る', st.burning && st.excessO2Pct > 2 && st.grossMW < 350);
   s = STM.createSteamSimulator('rated'); s.injectFault({ type: 'mill.trip' }); st = run(s, 300);

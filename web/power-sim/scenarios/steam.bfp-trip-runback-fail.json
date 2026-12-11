@@ -8,9 +8,9 @@
   "difficulty": 4,
   "title": { "ja": "給水ポンプトリップ(ランバック不動作)", "en": "Feed pump trip with runback failure", "ru": "Отключение ПЭН без разгрузки" },
   "brief": {
-    "ja": "定格 600 MW。タービン駆動の給水ポンプ 1 台が止まる。予備の電動ポンプが起動するが、自動の負荷降下(ランバック)が働かない。手で負荷を下げ、ドラム水位を守る。",
-    "en": "Rated 600 MW. One turbine-driven feed pump trips. The motor-driven standby starts, but the automatic runback does not. Reduce load by hand and protect drum level.",
-    "ru": "Номинал 600 МВт. Отключается турбопитательный насос, резервный ПЭН запускается, но автоматическая разгрузка не срабатывает. Снизьте нагрузку вручную."
+    "ja": "定格 600 MW。タービン駆動の給水ポンプ 1 台が止まる。予備の電動ポンプが起動するが、自動の負荷降下(ランバック)が働かない。ボイラマスタを手動にして燃料を下げ、ドラム水位を守る。",
+    "en": "Rated 600 MW. One turbine-driven feed pump trips. The motor-driven standby starts, but the automatic runback does not. Put the boiler master in manual, cut fuel, and protect drum level.",
+    "ru": "Номинал 600 МВт. Отключается турбопитательный насос, резервный ПЭН запускается, но автоматическая разгрузка не срабатывает. Переведите главный регулятор котла в ручной режим и снизьте топливо."
   },
   "requires": ["fault:pump.trip", "fault:runback.fail", "signal:boiler.drumLevelMm", "signal:boiler.burning"],
   "initial": { "ic": "rated" },
@@ -38,8 +38,8 @@
       "text": { "ja": "燃焼を続け、ドラム水位を保って 5 分", "en": "Kept firing with drum level held for 5 min", "ru": "Котёл в работе, уровень удержан 5 мин" } }
   ],
   "debrief": {
-    "ja": "予備ポンプだけでは定格の給水は送れない。ランバックが働かない時は、運転員がすぐ負荷を下げないとドラム水位が下がって MFT になる。",
-    "en": "The standby pump alone cannot supply rated feed. Without runback the operator must cut load at once, or drum level falls to MFT.",
-    "ru": "Резервного насоса недостаточно для номинала. Без автоматической разгрузки оператор должен сразу снизить нагрузку."
+    "ja": "予備ポンプだけでは定格の給水は送れない。ランバックが働かない時は、運転員がすぐボイラマスタを手動にして燃料を下げないと、ドラム水位が下がって MFT になる。負荷設定は変化率の制限を受けるので、下げても間に合わない。燃料を下げるとガバナ弁が主蒸気圧力を保って閉まり、出力が下がる。",
+    "en": "The standby pump alone cannot supply rated feed. Without runback the operator must put the boiler master in manual and cut fuel at once, or drum level falls to MFT. The load setpoint is rate-limited and is too slow. With less fuel the governor valve holds main steam pressure and load falls.",
+    "ru": "Резервного насоса недостаточно для номинала. Без автоматической разгрузки оператор должен сразу перевести регулятор котла в ручной режим и снизить топливо. Задание нагрузки ограничено по скорости и не успевает."
   }
 }

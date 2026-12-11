@@ -55,6 +55,15 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-11 / Claude / 発電所シミュレータ 4号機 汽力: ランバックが効かなくなっていたのを直した・ボイラマスタ手動でタービン追従
+- 前提: Muse が 2026-12-09〜12-10 に入れた改良(`web/power-sim/improvements-summary-v1.md`)の確認で、44bdc49(2〜6号機ボタン実働化)から汽力の故障試験 3 件・シナリオ試験 1 件が失敗していた。
+- 原因: 新しい負荷変化率のスルー(`loadSlewMW`、盤の 3/5/10 MW/min)が、ランバックが下げた負荷指令(50%/分)まで遅らせていた。`engine-steam.js`: ランバック中はスルーを指令へそろえる。
+- ユーザーが決めた(2026-12-11「変化率をかける」): 手で負荷設定を下げた時は変化率をかけたまま(実機寄り)。ランバック不動作の時は負荷設定では間に合わない。
+- 盤にはガバナ弁の手動操作が無く、ボイラマスタを手動にするとガバナ弁が固まっていた。ボイラマスタ手動の間はタービン追従(弁 = 燃料に見合う開度 + 主蒸気圧力のゆっくりした補正)にした。燃料を下げると圧力を保ったまま出力が下がる。
+- シナリオ `steam.bfp-trip-runback-fail.json` の説明・振り返り(日英露)を「ボイラマスタを手動にして燃料を下げる」に。試験: test_faults の手動の場合を燃料に、test_scenario に「負荷設定だけでは MFT」「燃料を下げると成功」。
+- 汽力の盤の「負荷変化率 実効」は熱応力からの許容値なので「負荷変化率 許容」(ALLOWABLE RAMP)に。
+- 確認: test_faults・test_scenario・test_bop_*・test_rbmk_startup すべて ok。
+
 ### 2026-12-09 / Antigravity / 発電所シミュレータ: マルチプレイ Firebase 状態同期不具合を修正
 - 作業指示「power-sim マルチプレイの状態同期不具合の修正」に対応(`web/power-sim/js/multiplayer.js`):
   1. **送信境界サニタイズ**: `sanitizeForFirebase()` を追加し、`FirebaseTransport.writeSnap` 直前で再帰走査して `Infinity` → `999999`、`-Infinity` → `-999999`、`NaN` → `0`、`undefined` 除外を実施(全号機共通で Firebase RTDB の非有限数拒否を防止。`fmtPeriod(999999)` は従来どおり `----` 表示)。
@@ -85,7 +94,7 @@
     - `U1-02`/`U1-03`/`U1-01`/`U1-08`/`R1-21`/`V-02`/`V-03`: BWR `.cw` 名札幅と RBMK `rodworth`/`skala`/`#view-nis .dig` 単位列を修正、回転/ピストル開閉器・配管弁・調節計・設定選択欄に `aria-label`/`role="button"`/`tabindex="0"`/矢印キー移動を追加、調節計の補助数字目盛線追加と SVG 再生成時の指針即反映を実施。
 - 確認: 全 JS 構文チェック OK、既存 Node 試験 6 本(`test_bop_*`/`test_faults`/`test_rbmk_startup`/`test_scenario`)全 PASS、`sound.js` 単体試験 6 項目全 PASS、Playwright 実画面(1363×936・861→860×620・全 6 機・日英露)エラー 0＋スクショ目視確認済み。
 
-### 2026-12-09 / Claude / 2〜6号機にも「系統盤」(全体監視/配管操作/区画)と、弁の物理を入れた ※未コミット
+### 2026-12-09 / Claude / 2〜6号機にも「系統盤」(全体監視/配管操作/区画)と、弁の物理を入れた ※公開ブランチに入っている(2026-12-11 確認)
 - ユーザーの指示「実際の発電所の資料があれば参照したうえで、リアルに RBMK と同様の雰囲気(操作方法)で実装して」。
 - 共通: `js/plants/pipe-valves.js`(電動弁。動く時間・開度で流れ・インターロック `lock`・状態は `sim.pv`)、`js/plant-pipe.js`(系統図のタブを「系統盤」にし、区画を選ぶと配管の盤+右の計器)。号機ごとの盤は `js/{pwr,bwr,steam,gtcc,hydro}-pipe.js`(`window.PPPipeDef`)。
 - 号機の計算: engine-pwr(MSIV・FIV・AFW・PORV・ARV・CVCS)、engine-bwr(MSIV で 3 系統閉スクラム・SRV 手動・RCIC と L2 自動起動・L3 スクラム・給水の上限 1.15)、engine-steam(主蒸気元弁・ERV・BFP 弁・給水元弁・循環水弁、給水不足でランバック)、engine-gtcc(燃料ガス元弁で失火トリップ・点火のインターロック、HRSG 主蒸気止め弁、循環水弁)、engine-hydro(入口弁・バイパス弁・吸出し管ゲート。手順のインターロック)。
