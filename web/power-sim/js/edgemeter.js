@@ -26,6 +26,7 @@ function dec(s){var d=0;while(d<4&&!near(Math.round(s*Math.pow(10,d)),s*Math.pow
 // それでも無ければ割り切れない間(最後の大目盛から最大までは小目盛だけ。最大の所に刻みを置く)
 function pick(lo,hi,px,text){
   var span=hi-lo,K=Math.floor(Math.log10(span)),SETS=[[1,2,2.5,5],[4,8],[1,2,2.5,5]];
+  var first=null;
   for(var q=0;q<3;q++){
     var best=null,exact=q<2;
     for(var k=K-3;k<=K+1;k++)SETS[q].forEach(function(m){
@@ -33,12 +34,17 @@ function pick(lo,hi,px,text){
       if(exact!==near(Math.round(r),r)||n<(exact?2:3)||n>10||!near(Math.round(lo/s),lo/s))return;
       var d=dec(s),cw=0;
       if(text)for(var j=0;j<=n;j++)cw=Math.max(cw,lbl(lo+s*j,d).length);
-      if(px*s/span<(text?cw*5.3+9:16))return;
+      if(px*s/span<(text?cw*4.9+7:16))return;
       if(!best||n>best.n)best={s:s,n:n,m:m,d:d,end:!exact};
     });
+    if(q===0)first=best;
     if(best&&(q>0||best.n>=4))break;
   }
-  if(!best)best={s:span/2,n:2,m:5,d:dec(span/2),end:false};
+  if(!best)best=first;
+  // どの間でも数字が入らない狭い帯: 両端(と 0 が中にあれば 0)だけに数字と大目盛
+  if(!best){var L=[lo];if(lo<0&&hi>0)L.push(0);L.push(hi);
+    var ms=null;for(var k2=K-3;k2<=K&&!ms;k2++)[1,2,5].forEach(function(m){var t=m*Math.pow(10,k2);if(!ms&&px*t/span>=4)ms=t});
+    return {list:L,d:Math.max(dec(lo),dec(hi)),minor:1,ms:ms}}
   var seg=px*best.s/span,minor=best.m===2||best.m===4||best.m===8?4:5;
   if(seg/minor<3.2)minor=seg/2>=3.2?2:1;
   best.minor=minor; return best;
@@ -51,12 +57,15 @@ function draw(t){
   var rg=rangeOf(t),ld=rg?0:logDivs(t),text=!!rg&&!t.closest('#view-nis,.logbar-wrap');
   var svg=t.querySelector(':scope>.em-sc'); if(!svg){svg=el('svg',{'class':'em-sc','aria-hidden':'true'});t.insertBefore(svg,t.firstChild)}
   while(svg.firstChild)svg.removeChild(svg.firstChild);
-  var B=13,maj=[],minr=[],lab=[];
+  var B=Math.min(13,(t.clientHeight||15)-2),maj=[],minr=[],lab=[];
   function tick(x,a){a.push(x)}
-  if(rg){var p=pick(rg[0],rg[1],px,text),sp=rg[1]-rg[0],st=p.s/p.minor;
+  if(rg){var p=pick(rg[0],rg[1],px,text),sp=rg[1]-rg[0];
+    if(p.list){p.list.forEach(function(v){maj.push((v-rg[0])/sp*100);if(text)lab.push(lbl(v,p.d))});
+      if(p.ms)for(var u=Math.ceil(rg[0]/p.ms);u*p.ms<rg[1]-1e-9*sp;u++){var w=u*p.ms;if(!p.list.some(function(L){return near(L,w)}))minr.push([(w-rg[0])/sp*100,u%5===0])}}
+    else{var st=p.s/p.minor;
     for(var j=0;j<=p.n;j++){var v=rg[0]+p.s*j;maj.push((v-rg[0])/sp*100);if(text)lab.push(lbl(v,p.d))}
     for(var m=1;rg[0]+st*m<rg[1]-1e-9*sp;m++)if(m%p.minor)minr.push([(st*m)/sp*100,p.minor%2===0&&m%p.minor===p.minor/2]);
-    if(p.end)maj.push(100);
+    if(p.end)maj.push(100);}
   }else{var n=ld||4,mi=px/n/5>=3.2?5:(px/n/2>=3.2?2:1);
     for(var i=0;i<=n;i++){maj.push(i/n*100);if(i<n)for(var k=1;k<mi;k++)minr.push([(i+k/mi)/n*100,mi%2===0&&k===mi/2])}}
   svg.appendChild(el('line',{x1:'0%',x2:'100%',y1:B,y2:B,'stroke-width':'.7'}));
