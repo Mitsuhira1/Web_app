@@ -37,7 +37,7 @@
   .secthead .sp{margin-left:auto}
   .unit .secthead{gap:4px}
   .unit .secthead .ind{width:32px}
-  html:is([lang="en"],[lang="ru"]) .tag.pen{font-size:9px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .tag.pen{font-size:9px}
   .unit .secthead .unum{width:40px;flex:none;padding:1px 3px;font-size:13px}
   .unit .secthead .unum small{width:12px}
   .win{background:#20241f;border:1px solid #101211;border-radius:2px;color:#9fe08a;
@@ -57,7 +57,7 @@
   #wHead{width:90px}
   #wStore{width:98px}
   #wClock{width:94px;margin-left:auto}
-  html:is([lang="en"],[lang="ru"]) #topbar .tag:not(.dark){font-size:9.5px!important}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) #topbar .tag:not(.dark){font-size:9.5px!important}
   html[lang] #topbar{gap:3.5px}
   html[lang] #topbar .win{font-size:14px;padding:2px 6px}
   html[lang] #wTot{width:98px}
@@ -78,7 +78,7 @@
   .setbtn.on,.langbtn.on{background:#e7e1cb;color:#26241c;border-color:#8f8871}
   .tabbtn:active{transform:none;filter:brightness(.9)}
   /* メイン */
-  #viewMain{height:600px;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px}
+  #viewMain{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px}
   #viewDiagram{flex:1;min-height:0;display:none}
   .col{display:flex;flex-direction:column;gap:6px;min-height:0}
   /* ストリップ指示計 */
@@ -86,7 +86,7 @@
   .strip .slab{width:86px;flex:none}
   .strip .slab .tag{width:100%;text-align:center;padding:2px 2px;font-size:10px}
   html[lang] .strip .slab{width:94px}
-  html:is([lang="en"],[lang="ru"]) .strip .slab .tag{font-size:8.8px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .strip .slab .tag{font-size:8.8px}
   .swrap{position:relative;flex:1;padding:11px 12px 0}
   .scale{position:relative;width:100%;height:16px;background:linear-gradient(180deg,#e9e4d0,#ddd5ba);
     border:1px solid #55503c;border-radius:1px;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
@@ -109,7 +109,7 @@
   .alm.lat{opacity:.5}   /* 警報ラッチ: 要因が消えても復帰するまで薄く残る */
   @keyframes blk{50%{background:#7d1503}}
   @keyframes blkY{50%{background:#8f6810}}
-  html:is([lang="en"],[lang="ru"]) .alm{font-size:9.8px;letter-spacing:.01em}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .alm{font-size:9.8px;letter-spacing:.01em}
   /* 記録計 */
   #recWrap{background:#e9e4d0;border:1px solid #55503c;border-radius:1px;padding:3px;box-shadow:inset 0 1px 4px rgba(0,0,0,.3)}
   #rec{display:block;width:100%;height:128px}
@@ -152,7 +152,7 @@
   .ubtns{display:flex;gap:6px;margin-top:6px;align-items:center}.ubtns>.sp{flex:1}   /* 案B: 正方形の押ボタンを 1 段に(2026-12-08) */
   .ubtns2{display:grid;grid-template-columns:repeat(4,minmax(0,88px));justify-content:space-between;gap:5px;margin-top:5px}
   /* 下部デスク */
-  #desk{height:122px;display:flex;gap:6px}
+  #desk{height:122px;flex:none;display:flex;gap:6px}   /* 机の高さは決まり。上の盤(#viewMain)が残りに合わせて縮む(2026-12-12 机が盤の下へはみ出していた) */
   .dgroup{flex:1}
   .drow{display:flex;gap:5px;align-items:center;padding:2px 0}
   .drow button{flex:1}
@@ -241,7 +241,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <span class="dcs-lab">指令</span><div class="win num dcs-val" id="wDem">1,932<small> MW</small></div>
     <span class="dcs-lab">有効落差</span><div class="win num dcs-val" id="wHead" data-cells="4">0.0<small> m</small></div>
     <span class="dcs-lab">貯蔵</span><div class="win num dcs-val" id="wStore">0.00<small> Mm³</small></div>
-    <span class="dcs-lab">時刻</span><div class="win num dcs-val" id="wClock">00:00:00</div>
+    <span class="dcs-lab dcs-hide">時刻</span><div class="win num dcs-val dcs-hide" id="wClock">00:00:00</div>
   </div>
   <div id="tabbar" class="dcs-r2">
     <button class="tabbtn on dcs-tab" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>

@@ -231,7 +231,7 @@
     // ECCS・停止時冷却
     var e = bs.eccs;
     e.p.forEach(function (r, k) { S["ep" + k] = lamp("eccsP" + (k + 1), r); });
-    var dset = e.d.set || 1500, dtr = e.d.run ? e.d.rpm < 0.95 * dset : e.d.rpm > 0.05 * dset;
+    var dset = e.d.set || 1500, dtr = e.d.run ? !(e.d.brk || e.d.brk === undefined && e.d.rpm >= 0.95 * dset) : e.d.rpm > 0.05 * dset;
     S.dg = { on: !!e.d.run, blink: dtr }; D.dg = f0(cl(e.d.rpm, 0, 9999)); V.einj = { pos: e.vPos }; D.ef = f0(cl(fl(e.flow * F, 0.01, "ef"), 0, 9999));
     bs.sdc.forEach(function (q, k) { V["si" + k] = vv(q, "in"); V["so" + k] = vv(q, "out"); S["sdc" + k] = lamp("sdc" + (k + 1), q.run); D["sf" + k] = f0(cl(fl(bs.sdcFlow[k] || 0, 0.01, "sf" + k), 0, 9999)); });
     // 復水貯蔵・補給

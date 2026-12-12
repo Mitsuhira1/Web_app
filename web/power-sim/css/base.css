@@ -173,7 +173,8 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 .prow .dig{width:128px;box-sizing:border-box;flex:none}
 .syncwrap{width:150px}
 .syncwrap svg{width:150px;height:150px;display:block}
-.tpick{display:grid;grid-template-columns:repeat(4,1fr);gap:3px 8px;font-size:11px;margin-bottom:6px}
+.tpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 8px;font-size:11px;margin-bottom:6px}
+.tpick label{white-space:nowrap;min-width:0;overflow:hidden}   /* 英露で字が長くても折り返さない(行の数が言葉で変わると、下の記録紙の高さが変わって動く。2026-12-12) */
 .tpick label{display:flex;align-items:center;gap:4px;cursor:pointer}
 .tpick i{display:inline-block;width:12px;height:4px}
 /* ===== 現場報告(61-01)・修理・交換(61-11): 正式様式の連絡票と機器マトリクス(2026-12-09 差し替え)
@@ -216,9 +217,9 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 .stamp.done::after{content:"済"}
 .stamp.wip{display:inline-flex;width:30px;height:13px;border:1.5px solid #a65910;color:#a65910;font-size:8.5px;align-items:center;justify-content:center}
 .stamp.wip::after{content:"修理"}
-html[lang="en"] .stamp.done{width:32px;height:13px;border-radius:1px;font-size:8px}
-html[lang="en"] .stamp.done::after{content:"DONE"}
-html[lang="en"] .stamp.wip::after{content:"WIP"}
+html:is([lang="en"],[data-fl="en"]):not([data-fl="ja"],[data-fl="ru"]) .stamp.done{width:32px;height:13px;border-radius:1px;font-size:8px}
+html:is([lang="en"],[data-fl="en"]):not([data-fl="ja"],[data-fl="ru"]) .stamp.done::after{content:"DONE"}
+html:is([lang="en"],[data-fl="en"]):not([data-fl="ja"],[data-fl="ru"]) .stamp.wip::after{content:"WIP"}
 .logfoot{flex:none;display:flex;justify-content:space-between;font-family:"Power Panel Meiban";font-size:8.5px;color:#59564c;margin-top:2px;white-space:nowrap}
 .replegend{margin-left:auto;font-size:10px;display:flex;gap:4px;align-items:center}
 .replegend i{width:9px;height:9px;border:1px solid #1b1d1e;display:inline-block;margin-left:6px}
@@ -232,26 +233,26 @@ html[lang="en"] .stamp.wip::after{content:"WIP"}
 .repwin .wl{flex:1;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:2px;background:#c6c4ba;color:#3b3e3c;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden}
 .repwin .wt{font-size:8.5px;letter-spacing:-.5px}
 /* 英語・ロシア語では「修理中」の語が長く窓に入らないため、修理中は色と残り時間だけで示す(連絡票には全文が出る) */
-html:is([lang="en"],[lang="ru"]) .repwin.fixing .wlt{display:none}
-html:is([lang="en"],[lang="ru"]) .repwin.fixing .wt{grid-column:1/-1}
-html[lang="en"] .repbar-c,html[lang="ru"] .repbar-c{font-size:8.5px}
-html:is([lang="en"],[lang="ru"]) .repbar{font-size:10px;gap:4px}
-html[lang="ru"] .repbar{font-size:9.5px}
-html[lang="ru"] .repbar-c{font-size:8px}
-html[lang="ru"] .logrow .c-eq{font-size:9px;letter-spacing:-.4px}
-html[lang="ru"] .repplate{font-size:10px}
-html[lang="ru"] .logtitle{font-size:10.5px;letter-spacing:0}
-html[lang="ru"] .logth{font-size:8.5px;letter-spacing:-.3px}
-html:is([lang="en"],[lang="ru"]) .logrow .c-st{font-size:10px}
-html:is([lang="en"],[lang="ru"]) .logrow .rem{font-size:9.5px}
-html:is([lang="en"],[lang="ru"]) .logrow.st-fixing .c-st{grid-template-columns:1fr 48px}
-html[lang="en"] .logrow .c-eq{font-size:10px;letter-spacing:-.2px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .repwin.fixing .wlt{display:none}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .repwin.fixing .wt{grid-column:1/-1}
+html:is([lang="en"],[data-fl="en"]):not([data-fl="ja"],[data-fl="ru"]) .repbar-c,html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .repbar-c{font-size:8.5px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .repbar{font-size:10px;gap:4px}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .repbar{font-size:9.5px}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .repbar-c{font-size:8px}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .logrow .c-eq{font-size:9px;letter-spacing:-.4px}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .repplate{font-size:10px}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .logtitle{font-size:10.5px;letter-spacing:0}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .logth{font-size:8.5px;letter-spacing:-.3px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .logrow .c-st{font-size:10px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .logrow .rem{font-size:9.5px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .logrow.st-fixing .c-st{grid-template-columns:1fr 48px}
+html:is([lang="en"],[data-fl="en"]):not([data-fl="ja"],[data-fl="ru"]) .logrow .c-eq{font-size:10px;letter-spacing:-.2px}
 .repwin.fault .wl{background:#c82b24;color:#fff}
 .repwin.fixing .wl{background:#e28d1e;color:#1b1305}
 .repctrl button{font-size:10px;padding:0 1px;white-space:nowrap;min-width:0!important;width:100%}
 .repfoot{height:12px;font-size:9px;display:flex;align-items:center}
 .repfoot .alw{font-weight:700;color:#24384f}
-.repnote{margin-top:5px;font-size:9.5px}
+.repnote{margin-top:5px;font-size:9.5px;line-height:14px;height:28px;overflow:hidden}   /* 2 行分で固定(日本語 2 行・英語 1 行で上の日誌が伸び縮みしていた。2026-12-12) */
 .modal{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:30}
 .modal.act{display:flex}
 .modal .box{background:var(--panel2);border:2px solid var(--line);padding:12px;width:640px;color:var(--ink)}

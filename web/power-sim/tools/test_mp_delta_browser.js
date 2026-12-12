@@ -75,6 +75,29 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       return { fx: (p.x - r.left) / r.width, fy: (p.y - r.top) / r.height };
     }, [target, cur]);
     ok(!!where && Math.abs(where.fx - 0.3) < 0.08 && Math.abs(where.fy - 0.6) < 0.15, `[${plant}] 画面の大きさが違っても、ゲストのカーソルは同じ部品の同じ所 (${where ? where.fx.toFixed(2) + "," + where.fy.toFixed(2) : "なし"} / 0.30,0.60)`);
+    /* ゲストが盤を拡大・移動しても、カーソルは同じ部品の同じ所(2026-12-12 盤の拡大・縮小を足した) */
+    if (where) {
+      await guest.evaluate(([a]) => {
+        const parts = a.split("|"); let e = document.getElementById(parts[0]);
+        for (const s of parts.slice(1)) { const [i] = s.split("."); e = e && e.children[+i]; }
+        const r = e.getBoundingClientRect(); PPSViewport.zoomAt(r.left + r.width / 2, r.top + r.height / 2, 2.5); PPSViewport.panBy(-40, 25);
+      }, [target]);
+      await host.mouse.move(pick.x + 1, pick.y); await host.mouse.move(pick.x, pick.y);
+      await wait(900);
+      const cur2 = await guest.evaluate(() => {
+        const c = document.querySelector("#mpCursors .mp-cur"); if (!c) return null;
+        const layer = document.querySelector("#mpCursors"), lr = layer.getBoundingClientRect(), sc = lr.width / layer.offsetWidth;
+        const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(c.style.transform); if (!m) return null;
+        return { x: lr.left + (+m[1]) * sc, y: lr.top + (+m[2]) * sc, w: c.getBoundingClientRect().width };
+      });
+      const where2 = cur2 && await guest.evaluate(([a, p]) => {
+        const parts = a.split("|"); let e = document.getElementById(parts[0]);
+        for (const s of parts.slice(1)) { const [i] = s.split("."); e = e && e.children[+i]; }
+        const r = e.getBoundingClientRect(); return { fx: (p.x - r.left) / r.width, fy: (p.y - r.top) / r.height };
+      }, [target, cur2]);
+      ok(!!where2 && Math.abs(where2.fx - 0.3) < 0.08 && Math.abs(where2.fy - 0.6) < 0.15, `[${plant}] ゲストが盤を 2.5 倍に拡大・移動しても、カーソルは同じ部品の同じ所 (${where2 ? where2.fx.toFixed(2) + "," + where2.fy.toFixed(2) : "なし"})`);
+      await guest.evaluate(() => PPSViewport.resetZoom());
+    }
     ok(errs.length === 0, `[${plant}] ページの例外なし ${errs.slice(0, 2).join(" / ")}`);
     await ctx.close();
   }

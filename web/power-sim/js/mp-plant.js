@@ -293,6 +293,7 @@
     execCommand: execCommand,
     setGuestMode: function (on) { guest = !!on; document.documentElement.classList.toggle("mp-guest", guest); },
     isGuest: function () { return guest; },
+    saveState: getSnapshot, loadState: applySnapshot,   // ホストが替わった時・開き直した時の続き(ゲストは全体の写しを持つので、ホストになってもそのまま続く)
     noteAck: function () {}, noteAckAll: function () {},
     noteAckEl: noteAck,
     // multiplayer.js が盤のボタンの操作を送る時に使う

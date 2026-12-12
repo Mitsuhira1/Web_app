@@ -60,7 +60,8 @@
     function layout() {
       if (!host.offsetWidth) return;
       hits.forEach(function (hb, i) {
-        var w = hb.offsetWidth, h = hb.offsetHeight, a = ang(i) * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
+        // 置き場所は日英露の一番広い字で決める(言葉を変えても名前の中心が動かない。2026-12-12「切り替えで微動」)
+        var m = hb.__wh, w = m ? m[0] : hb.offsetWidth, h = m ? m[1] : hb.offsetHeight, a = ang(i) * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
         var d = RING + Math.abs(ux) * w / 2 + Math.abs(uy) * h / 2;
         hb.style.left = "calc(50% + " + (ux * d).toFixed(1) + "px)"; hb.style.top = (CY + uy * d).toFixed(1) + "px";
       });
@@ -72,11 +73,13 @@
       var need = 0;
       labels.forEach(function (t, i) {
         var a = ang(i) * Math.PI / 180, ux = Math.abs(Math.sin(a)), uy = Math.abs(Math.cos(a));
+        var mw = 0, mh = 0;
         ["ja", "en", "ru"].forEach(function (l) {
           probe.textContent = render(t, l);
           var w = probe.offsetWidth + 2, h = probe.offsetHeight + 4, d = RING + ux * w / 2 + uy * h / 2;
-          need = Math.max(need, ux * d + w / 2);
+          need = Math.max(need, ux * d + w / 2); mw = Math.max(mw, w); mh = Math.max(mh, h);
         });
+        hits[i].__wh = [mw, mh];
       });
       probe.remove();
       var W = Math.max(opt.w || 0, Math.ceil(2 * need + 8), 64, host.__w || 0);   // 字の形(読み込んだ字体)が後から変わっても、狭くはしない

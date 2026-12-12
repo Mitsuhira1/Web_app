@@ -311,7 +311,7 @@
     dialVal.muf = fl(bs.mkFlow || 0, 0.01, "muf"); D.muf = f0(cl(dialVal.muf, 0, 999));
     // ECCS・停止時冷却
     e.p.forEach(function (r, k) { S["ep" + k] = lamp("eccsP" + (k + 1), r); });
-    var dset = e.d.set || 1500, dtr = e.d.run ? e.d.rpm < 0.95 * dset : e.d.rpm > 0.05 * dset;
+    var dset = e.d.set || 1500, dtr = e.d.run ? !(e.d.brk || e.d.brk === undefined && e.d.rpm >= 0.95 * dset) : e.d.rpm > 0.05 * dset;
     S.dg = { on: !!e.d.run, blink: dtr }; dialVal.dg = e.d.rpm; D.dg = f0(cl(e.d.rpm, 0, 9999));
     dialVal.ef = fl(e.flow * F, 0.01, "ef"); D.ef = f0(cl(dialVal.ef, 0, 9999)); D.einjp = f0(cl(e.vPos * 100, 0, 100));
     bs.sdc.forEach(function (q, k) { V["si" + k] = mv(q, "in"); V["so" + k] = mv(q, "out"); S["sdc" + k] = lamp("sdc" + (k + 1), q.run); dialVal["sf" + k] = fl(bs.sdcFlow[k] || 0, 0.01, "sf" + k); D["sf" + k] = f0(cl(dialVal["sf" + k], 0, 9999)); });

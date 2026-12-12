@@ -19,13 +19,31 @@
     c.setAttribute('lang', lang === 'ja' ? 'ja' : 'en');   // 言葉によって字の形(代わりのフォント)が変わるので、その言葉として測る
     texts(c).forEach(function (n, i) { n.nodeValue = renderAs(src[i], lang); });
     // 写しは置き場所が違う(:first-child などの決まりが外れる)ので、字の幅に関わる見た目は本物から写す
-    var cs = getComputedStyle(el);
-    ['fontSize', 'fontFamily', 'fontWeight', 'fontStretch', 'letterSpacing', 'wordSpacing', 'textTransform', 'paddingLeft', 'paddingRight',
-      'borderLeftWidth', 'borderRightWidth', 'borderLeftStyle', 'borderRightStyle', 'boxSizing'].forEach(function (k) { c.style[k] = cs[k]; });
+    // 字の大きさ・余白は、その言葉の時の物を使う(英語・ロシア語の時だけ字の大きさが違う札がある。下の probe で測っておく)
+    var cs = (el.__fs && el.__fs[lang]) || getComputedStyle(el);
+    PROPS.forEach(function (k) { c.style[k] = cs[k]; });
     c.style.position = 'absolute'; c.style.visibility = 'hidden'; c.style.pointerEvents = 'none';
     c.style.width = 'max-content'; c.style.minWidth = '0'; c.style.maxWidth = 'none'; c.style.flex = 'none'; c.style.left = '0'; c.style.top = '0';
     el.parentNode.insertBefore(c, el.nextSibling);
-    var w = c.offsetWidth; c.remove(); return w;
+    // offsetWidth は整数に丸めるので、小数まで読む(切り捨てると、字の幅が 0.3px ほど足りない言葉の時だけ箱が広がり、少し動く)
+    var ccs = getComputedStyle(c), w = parseFloat(ccs.width);
+    if (ccs.boxSizing !== 'border-box') w += (parseFloat(ccs.paddingLeft) || 0) + (parseFloat(ccs.paddingRight) || 0) + (parseFloat(ccs.borderLeftWidth) || 0) + (parseFloat(ccs.borderRightWidth) || 0);
+    if (!(w > 0)) w = c.offsetWidth;
+    c.remove(); return w;
+  }
+  var PROPS = ['fontSize', 'fontFamily', 'fontWeight', 'fontStretch', 'letterSpacing', 'wordSpacing', 'textTransform', 'paddingLeft', 'paddingRight',
+    'borderLeftWidth', 'borderRightWidth', 'borderLeftStyle', 'borderRightStyle', 'boxSizing'];
+  /* 各言葉の時の見た目を先に読んでおく(2026-12-12)。英語・ロシア語の時だけ字が小さい札・ボタンがあり(css の html:is([lang="en"]…) の決まり)、
+   * 今の言葉の字の大きさで別の言葉の幅を測ると、日本語で開いた時と英語で開いた時で決まる幅が違って、切り替えで札・ボタンが動いていた。
+   * それらの決まりには [data-fl="…"] も付けてあるので、<html> の data-fl を一時だけ替えて読む(lang は替えないので、言葉の切り替えの処理は動かない。描き直しも起きない) */
+  function probe(els) {
+    if (!els.length) return;
+    var h = document.documentElement, prev = h.getAttribute('data-fl');
+    ['ja', 'en', 'ru'].forEach(function (L) {
+      h.setAttribute('data-fl', L);
+      els.forEach(function (el) { var cs = getComputedStyle(el), o = {}; PROPS.forEach(function (k) { o[k] = cs[k]; }); (el.__fs || (el.__fs = {}))[L] = o; });
+    });
+    if (prev == null) h.removeAttribute('data-fl'); else h.setAttribute('data-fl', prev);
   }
   function srcOf(n) {
     if (_orig.has(n)) return _orig.get(n);
@@ -68,7 +86,7 @@
     var bs = el.closest('[data-btnstep]'), mn = bs ? (+bs.getAttribute('data-btnstep') || 0) : 0;
     var t = 0; for (var i = 0; i < STEPS.length; i++) if (STEPS[i] >= full - 0.5 && STEPS[i] >= mn) { t = STEPS[i]; break; }
     if (!t) return false;
-    el.__lb = { w: el.style.width, min: el.style.minWidth, max: el.style.maxWidth, flex: el.style.flex, box: el.style.boxSizing, full: full, base: baseOf(el), t: t };
+    el.__lb = { w: el.style.width, min: el.style.minWidth, max: el.style.maxWidth, flex: el.style.flex, box: el.style.boxSizing, full: full, base: baseOf(el), t: t, css0: el.style.cssText };
     apply(el, t);
     lockedBtn.push(el);
     return true;
@@ -89,6 +107,11 @@
   }
   // 盤の上の、文字だけの要素(札・見出し・単位など)
   var SKIP = 'button,[role="tab"],svg,script,style,option,select,textarea,input,.w7,#w7host,[data-nolang],.strip .nm,.strip .val';   // .strip の名前・数値欄は並びで幅が決まる(棒グラフの両端をそろえるため、言葉の幅で広げない)
+  // 銘板(css/ctlsw.css の .pps-npl)は min-width:0 !important なので、ふつうに書いても効かない。効かない時だけ !important で書く
+  function setMin(el, v) {
+    el.style.minWidth = v;
+    if (v && getComputedStyle(el).minWidth !== v) el.style.setProperty('min-width', v, 'important');
+  }
   function lockText(el) {
     done.add(el);
     if (el.closest(SKIP)) return;
@@ -97,7 +120,8 @@
     if (!src.some(function (t) { return /\S/.test(t); })) return;
     var ja = src.map(function (t) { return renderAs(t, 'ja'); }).join(''), en = src.map(function (t) { return renderAs(t, 'en'); }).join(''),
       ru = src.map(function (t) { return renderAs(t, 'ru'); }).join('');
-    if (ja === en && ja === ru) return;                      // 数字など、言葉で変わらない物
+    var fs = el.__fs, sameFs = !fs || (fs.ja.fontSize === fs.en.fontSize && fs.ja.fontSize === fs.ru.fontSize && fs.ja.letterSpacing === fs.en.letterSpacing && fs.ja.letterSpacing === fs.ru.letterSpacing);
+    if (ja === en && ja === ru && sameFs) return;            // 数字など、言葉で変わらない物(字が同じでも、英語の時だけ字が小さい札は測る)
     var cs = getComputedStyle(el);
     if (cs.position === 'absolute' || cs.position === 'fixed') return;   // 置き場所が決まっている物は、まわりを押さない
     if (/pre-wrap|normal/.test(cs.whiteSpace) && el.getClientRects().length > 1) return;   // 折り返している文
@@ -105,8 +129,10 @@
     var wje = Math.max(widthIn(el, src, 'ja'), widthIn(el, src, 'en')), w = Math.max(wje, ru !== en ? widthIn(el, src, 'ru') : 0);
     var cur = el.getBoundingClientRect().width / (el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1);
     var par = el.parentElement, pw = par ? par.clientWidth : 0;
-    if (pw && w > pw + 0.5) return;                          // 親より広くなる(はみ出す)物は触らない
-    if (par && /grid/.test(getComputedStyle(par).display)) return;   // 格子のます(警報の窓など)は、ますの大きさで決まる
+    // 親より広くなる物も、まず広げてみる(親が字に合わせて伸びる時は、それで日英がそろう)。はみ出したら下の check で戻す。
+    // 前はここで止めていて、日本語の時だけ親(つまみの銘板など)が狭く、英語の時は伸びた親で測るので、言葉で並びが動いていた(2026-12-12)
+    // 格子のます(警報の窓など)は、ますの大きさで決まる。ただし名札の列が字に合わせて決まる格子(炉心・燃料・局所出力の .fz)は測る(2026-12-12)
+    if (par && /grid/.test(getComputedStyle(par).display)) return;   // 格子のます。炉心・燃料の .fz の名札の列は fzCols で決める
     if (w < el.offsetWidth - 0.5) return;                    // どの言葉の字より箱が広い(大きさが決まっている箱)
     if (cs.display === 'block' && cur > w + 0.5) return;     // 親の幅いっぱいの行は、もう動かない
     var pad = cs.boxSizing !== 'border-box' ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0) : 0;
@@ -114,9 +140,9 @@
     // 幅の候補: 日英露の広い方 → 日英の広い方。行がはみ出したら次の候補に下げる(下の check)
     var cands = [w, wje].map(function (x) { return Math.ceil(Math.max(x - pad, mw)); }).filter(function (x, i, a) { return x > 0 && a.indexOf(x) === i; });
     if (!cands.length) return;
-    el.__ll = { c: cands, i: 0, disp: el.style.display, min: el.style.minWidth, base: baseOf(el) };
+    el.__ll = { c: cands, i: 0, disp: el.style.display, min: el.style.minWidth, base: baseOf(el), css0: el.style.cssText };
     if (cs.display === 'inline') { el.style.display = 'inline-block'; el.__ll.disp0 = true; }
-    el.style.minWidth = cands[0] + 'px';
+    setMin(el, cands[0] + 'px');
     locked.push(el);
   }
   // 幅を決めた札で、親(とその親)の行がはみ出したら、候補を 1 つ下げる。候補が無くなったら元に戻す。
@@ -133,11 +159,21 @@
     }
     return false;
   }
+  // はみ出しが増えて見えた時は、この要素の幅を外した時のはみ出しを今の盤で測り直して比べる(2026-12-12)。
+  // 前は最初に測った時の量とだけ比べていて、後で別の物(数字の窓など)が親をはみ出させると、関係の無い札まで元に戻し、日英で動いていた
+  function rebase(el, L) {
+    var cur = el.style.cssText; el.style.cssText = L.css0; L.base = baseOf(el); el.style.cssText = cur;
+  }
+  function spillsNow(el, L, lv) {
+    if (!spills(el, L.base, lv)) return false;
+    rebase(el, L);
+    return spills(el, L.base, lv);
+  }
   function check() {
     lockedBtn = lockedBtn.filter(function (el) { return el.isConnected && el.__lb; });
     [0, 1, 2].forEach(function (lv) {
       lockedBtn.forEach(function (el) {
-        var L = el.__lb; if (!L || !spills(el, L.base, lv)) return;
+        var L = el.__lb; if (!L || !spillsNow(el, L, lv)) return;
         var x = anc(el, lv), o1 = x ? over(x) : 0;
         unstep(el);
         // 遠い親のはみ出しは、戻して減った時だけ戻したままにする(別の物のはみ出しで、関係の無いボタンまで戻さない)
@@ -147,14 +183,14 @@
     locked = locked.filter(function (el) { return el.isConnected && el.__ll; });
     function setI(el, L, i) {
       L.i = i;
-      if (i < L.c.length) { el.style.minWidth = L.c[i] + 'px'; if (L.disp0) el.style.display = 'inline-block'; }
+      if (i < L.c.length) { setMin(el, L.c[i] + 'px'); if (L.disp0) el.style.display = 'inline-block'; }
       else { el.style.minWidth = L.min; el.style.display = L.disp; }
     }
     // 近い親から順に。遠い親のはみ出しは、下げて減った時だけ下げたままにする(ボタンと同じ)
     [0, 1, 2].forEach(function (lv) {
       locked.forEach(function (el) {
         var L = el.__ll;
-        while (L && L.i < L.c.length && spills(el, L.base, lv)) {
+        while (L && L.i < L.c.length && spillsNow(el, L, lv)) {
           var x = anc(el, lv), o1 = x ? over(x) : 0, was = L.i;
           setI(el, L, L.i + 1);
           if (lv > 0 && x && over(x) >= o1) { setI(el, L, was); break; }
@@ -167,7 +203,8 @@
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(check, 400); });
   var ROOT = '#simStage';
   function scan() {
-    document.querySelectorAll(SEL).forEach(function (el) { if (!done.has(el) && el.getClientRects().length) lock(el); });
+    var bs = [], ts = [];
+    document.querySelectorAll(SEL).forEach(function (el) { if (!done.has(el) && el.getClientRects().length) bs.push(el); });
     var root = document.querySelector(ROOT) || document.body;
     root.querySelectorAll('*').forEach(function (el) {
       if (done.has(el) || !el.firstChild) return;
@@ -178,10 +215,36 @@
         if (!own || el.querySelector('button,svg,div,table,canvas,img,input,select')) return;
       }
       if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !el.getClientRects().length) return;
-      lockText(el);
+      ts.push(el);
     });
+    probe(bs.concat(ts));
+    bs.forEach(lock);
+    ts.forEach(function (el) { if (!done.has(el)) lockText(el); });
     eqLabels();
+    fzCols();
     check();
+  }
+  /* 炉心・燃料・局所出力の「名札|窓」の格子(.fz)は、名札の列の幅を日英露の一番広い名札に決める(2026-12-12)。
+   * 列を字の幅で決めると、言葉を替えた時に列の幅が変わり、真ん中にそろえた窓が左右に動いていた。
+   * 露語まで入れると欄からはみ出す格子は、日英の広い方にする(露語は欄の中で縮む) */
+  function fzCols() {
+    var root = document.querySelector(ROOT) || document.body;
+    root.querySelectorAll('#view-fuel .fz, #view-lfd .fz').forEach(function (fz) {
+      var labs = fz.querySelectorAll(':scope>.lab'); if (!labs.length) return;
+      if (fz.__fzW == null) {
+        var wje = 0, wr = 0;
+        labs.forEach(function (l) {
+          var src = texts(l).map(srcOf);
+          wje = Math.max(wje, widthIn(l, src, 'ja'), widthIn(l, src, 'en'));
+          wr = Math.max(wr, widthIn(l, src, 'ru'));
+        });
+        if (!(wje > 0)) return;
+        fz.__fzW = [Math.ceil(Math.max(wje, wr)), Math.ceil(wje)];
+      }
+      var dig = fz.querySelector(':scope>.dig'), dw = dig ? dig.offsetWidth : 140, gap = parseFloat(getComputedStyle(fz).columnGap) || 0;
+      var cw = fz.clientWidth, w = fz.__fzW[0] + dw + 3 * gap <= cw ? fz.__fzW[0] : fz.__fzW[1];
+      fz.style.setProperty('grid-template-columns', 'minmax(0,1fr) ' + w + 'px ' + dw + 'px minmax(0,1fr)', 'important');
+    });
   }
   // 行の頭の名札は、同じ欄の中で同じ幅にそろえる(名札の字の長さでボタン・窓の列がずれないように。2026-12-08 ユーザーの指示「ズレてる」)
   var ROWLAB = '.strip>.slab,.brow>.tag:first-child,.row>.lb2:first-child,.prow>.pn:first-child,.btnrow>.tag:first-child';
@@ -205,12 +268,21 @@
   }
   var t = 0;
   function soon(ms) { if (!t) t = setTimeout(function () { t = 0; scan(); }, ms); }   // 盤は毎回書き換わるので、待ち続けにならないよう間引くだけにする
-  // 字の形(フォント)が読み込まれる前に測った幅は狭いので、読み込まれたら測り直す
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { done = new WeakSet(); scan(); });
-  setTimeout(scan, 300); setTimeout(scan, 1500);
+  /* 字の形(フォント)が全部読み込まれてから測る(2026-12-12)。前は、今の言葉で使っていない字の形(英語の画面の時の日本語の太字など)が
+   * まだ読み込まれていないまま代わりの字体で測っていて、日本語で開いた時と英語で開いた時で決まる幅が違い、札・ボタンが動いていた。
+   * ページで使う字の形をすべて先に読み込み、その後で 1 回目を測る(読み込めない時も 2.5 秒で測る) */
+  var ready = false;
+  function begin() { if (ready) return; ready = true; scan(); setTimeout(scan, 1200); }
+  var scan0 = scan;
+  scan = function () { if (ready) scan0(); };
+  try {
+    var faces = document.fonts ? Array.prototype.slice.call(document.fonts) : [];
+    Promise.all(faces.map(function (f) { return f.load().catch(function () {}); })).then(function () { return document.fonts.ready; }).then(begin, begin);
+  } catch (e) { begin(); }
+  setTimeout(begin, 2500);
   document.addEventListener('click', function () { soon(60); }, true);   // 画面・窓を開いた時に、出てきたボタンを測る
   new MutationObserver(function (ms) {
     for (var i = 0; i < ms.length; i++) if (ms[i].addedNodes.length) { soon(200); return; }
   }).observe(document.body, { childList: true, subtree: true });
-  window.PPSLangLock = { scan: scan };
+  window.PPSLangLock = { scan: function () { scan(); } };
 })();

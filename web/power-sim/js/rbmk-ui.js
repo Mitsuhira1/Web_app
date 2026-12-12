@@ -39,7 +39,7 @@ function build(){
   }
   var rl=$('#repList'); if(rl){
     rl.innerHTML=B.REPAIR_LIST.map(function(id){
-      return '<div class="repunit"><div class="repplate">'+B.EQUIP[id]+'</div><div class="repctrl"><span class="repwin"><span class="wl"><span class="wlt">正常</span><span class="wt"></span></span></span><button data-act="repair-'+id+'" data-dis="rep_'+id+'">'+(id==='hepa'?'交換':'業者修理')+'</button></div><div class="repfoot">'+(id==='hepa'?'<span class="alw">常時交換可</span>':'')+'</div></div>'}).join('');
+      return '<div class="repunit"><div class="repplate">'+B.EQUIP[id]+'</div><div class="repctrl"><span class="repwin"><span class="wl"><span class="wlt">正常</span><span class="wt"></span></span></span><button data-act="repair-'+id+'" data-dis="rep_'+id+'">'+(id==='hepa'?'交換':'請負 修理')+'</button></div><div class="repfoot">'+(id==='hepa'?'<span class="alw">常時交換可</span>':'')+'</div></div>'}).join('');
     repWins={};$$('.repunit',rl).forEach(function(u,i){repWins[B.REPAIR_LIST[i]]={win:u.querySelector('.repwin'),wlt:u.querySelector('.wlt'),wt:u.querySelector('.wt')}});
   }
   var tp=$('#trendPick'); if(tp)tp.innerHTML=TRENDS.map(function(t){return '<label><input type="checkbox" data-trend="'+t.k+'"'+(trendOn[t.k]?' checked':'')+'><i style="background:'+t.color+'"></i>'+t.label+'</label>'}).join('');
@@ -156,7 +156,7 @@ function viewMap(s,bs){
   D.rzmConnect=!ok||z.st!=='idle'; D.rzmExtract=z.st!=='connected'||bs.cells[z.ch]<0; D.rzmLoad=z.st!=='connected'||bs.cells[z.ch]>=0; D.rzmDetach=z.st!=='connected';
   // 出力調整・停止時冷却・ドレン
   V.pset=fmt(bs.rx.pset,1); O.tcorrOn=bs.rx.tcorr;V.tcorrTxt=bs.rx.tcorr?'入':'切'; O.tcorrOff=!bs.rx.tcorr; O.ascramOn=bs.rx.ascram; O.ascramOff=!bs.rx.ascram;
-  // インターロック 65-01: 正常/除外(自動 AZ は rx.ascram)
+  // インターロック 65-01: 使用/除外(自動 AZ は rx.ascram)
   O.byp_ascram_off=bs.rx.ascram; O.byp_ascram_on=!bs.rx.ascram;
   if(bs.byp)Object.keys(bs.byp).forEach(function(k){O['byp_'+k+'_on']=!!bs.byp[k]; O['byp_'+k+'_off']=!bs.byp[k]});
   var ni=window.PPNukeInst, nuc=s.nuclear;
@@ -205,7 +205,7 @@ function viewMap(s,bs){
   // ECCS
   V.eccsFlow=fmt(e.flow*F); V.eccsP1f=fmt(e.p[0]?0.06*F*e.vPos:0); V.eccsP2f=fmt(e.p[1]?0.06*F*e.vPos:0); V.eccsDrpm=fmt(e.d.rpm);
   L.eccsP1=rl('eccsP1',e.p[0]); L.eccsP2=rl('eccsP2',e.p[1]);
-  var dset=e.d.set||1500, dtr=e.d.run?e.d.rpm<0.95*dset:e.d.rpm>0.05*dset; L.eccsD=e.d.run||dtr?'gn'+(dtr?' blink':''):'';
+  var dset=e.d.set||1500, dtr=e.d.run?!(e.d.brk||e.d.brk===undefined&&e.d.rpm>=0.95*dset):e.d.rpm>0.05*dset; L.eccsD=e.d.run||dtr?'gn'+(dtr?' blink':''):'';
   O.eccsVauto=e.vMode==='auto';O.eccsVopen=e.vMode==='open';O.eccsVclose=e.vMode==='close';V.eccsV=fmt(e.vPos*100);
   // 給水・復水
   V.cstA=fmt(bs.cst[0]*100);V.cstB=fmt(bs.cst[1]*100);M.cstA=bs.cst[0]*100;M.cstB=bs.cst[1]*100;
@@ -279,7 +279,7 @@ function paint(s,bs){
     setNg(el,m[1]==='start'?!!run:!run)});
   var cb=$('#rzmConnect'); if(cb){var a='rzm-connect-'+Math.max(sel,0);if(cb.dataset.act!==a)cb.dataset.act=a}
   var nd=$('#syncNeedle'); if(nd){var ph=bs.tb.brk?0:bs.tb.phase;nd.setAttribute('transform','rotate('+ph.toFixed(1)+' 50 50)')}
-  // 現場報告: 行は報告の一覧(表示)。「自分で直す」「業者に頼む」は表の上にいつもある 2 つのボタンで、選んだ行(選んでいなければ一番新しい未対応の報告)に効く。
+  // 現場報告: 行は報告の一覧(表示)。「直営 修理」「請負 修理」は表の上にいつもある 2 つのボタンで、選んだ行(選んでいなければ一番新しい未対応の報告)に効く。
   // 押すとボタンが出てくる・消えることはない(2026-12-06 ユーザーの指示)。相手が無い時は押せない
   var rb=$('#repBody'); if(rb&&repRows){
     var tgt=null;
@@ -296,7 +296,7 @@ function paint(s,bs){
       var cls='logrow has st-'+r.st+(tgt&&r===tgt?' sel':'');
       if(R.row.className!==cls)R.row.className=cls;
       setTxt(R.tm,tm(r.t)); setTxt(R.eq,r.name);
-      setTxt(R.stx,r.st==='new'?r.what:(r.st==='fixing'?(r.by==='self'?'修理中（自力）':'修理中（業者）'):'直した'));
+      setTxt(R.stx,r.st==='new'?r.what:(r.st==='fixing'?(r.by==='self'?'修理中（直営）':'修理中（請負）'):'直した'));
       setTxt(R.rem,r.st==='fixing'?tm(r.left):'');
       var sc=r.st==='fixing'?'stamp wip':(r.st==='done'?'stamp done':'stamp');
       if(R.stamp.className!==sc)R.stamp.className=sc;

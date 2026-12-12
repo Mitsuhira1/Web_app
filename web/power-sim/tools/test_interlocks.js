@@ -1,4 +1,4 @@
-// 1号機 インターロック(局所出力タブ 65-01): 正常の時は保護が止め、除外すると止めなくなって、結果が物理どおりに出る(壊れる)
+// 1号機 インターロック(局所出力タブ 65-01): 使用の時は保護が止め、除外すると止めなくなって、結果が物理どおりに出る(壊れる)
 const E = require('../js/engine.js'), B = require('../js/rbmk-bop.js');
 function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else console.log('ok', m); }
 function mk(ic) { const sim = E.createSimulator('rbmk1000', ic || 'rated'); const bop = B.create(sim, ic || 'rated', { malfunctions: false }); return { sim, bop, pumps: [1, 1, 1, 0, 1, 1, 1, 0] }; }
@@ -11,10 +11,10 @@ const str = r => typeof r === 'string';
   ok(B.REPAIR_LIST.indexOf('brg') >= 0 && B.REPAIR_LIST.indexOf('tgear') >= 0, '軸受・ターニング装置は修理に出せる');
   ok(o.bop.act('byp-dump-on') === true && o.bop.byp.dump === true, '除外にできる');
   ok(o.bop.act('byp-dump-on') === false, '既に除外の時は何も起きない');
-  ok(o.bop.act('byp-dump-off') === true && o.bop.byp.dump === false, '正常に戻せる');
+  ok(o.bop.act('byp-dump-off') === true && o.bop.byp.dump === false, '使用に戻せる');
   ok(o.bop.act('byp-ascram-on') === true && o.bop.rx.ascram === false && o.sim.ext.autoScram === false, '自動 AZ の除外 = 保護系の自動 AZ が切れる');
   o.bop.act('byp-ascram-off');
-  ok(o.bop.rx.ascram === true, '自動 AZ を正常に戻す');
+  ok(o.bop.rx.ascram === true, '自動 AZ を使用に戻す');
   ok(o.bop.act('byp-xxx-on') === false, '知らない名前は無効');
   const save = JSON.parse(JSON.stringify(o.bop.serialize())); delete save.byp;   // インターロックより前の保存データ
   const b2 = B.restore(o.sim, save);
@@ -36,7 +36,7 @@ const str = r => typeof r === 'string';
   run(o, 1800);
   ok(o.bop.broken.disk === true, '循環水の無い復水器へ流し続けると破裂板が割れる');
   const n = mk(); n.bop.act('cw-stop-1'); n.bop.act('cw-stop-2'); n.bop.act('dump-auto'); n.sim.tripTurbine(); run(n, 1800);
-  ok(!n.bop.broken.disk, '正常なら、ダンプは開かず破裂板は割れない');
+  ok(!n.bop.broken.disk, '使用なら、ダンプは開かず破裂板は割れない');
 }
 // 主循環ポンプ: 分離器の水位が低い時は起動しない。除外すると起動し、水位が低いままだとキャビテーションで壊れる
 {
@@ -72,10 +72,10 @@ const str = r => typeof r === 'string';
   run(o, 40, x => { x.bop.hw.level = -390; });
   ok(o.bop.broken['cp' + (k + 1)] === true, 'ホットウェルが空のまま回すとキャビテーションで壊れる');
 }
-// 真空 低 トリップ: 正常ならトリップ。除外すると回り続け、真空が無いまま流すと破裂板が割れる
+// 真空 低 トリップ: 使用ならトリップ。除外すると回り続け、真空が無いまま流すと破裂板が割れる
 {
   const n = mk(); run(n, 3, x => { x.bop.cond.vac = 50; });
-  ok(n.sim.turbineTripped === true, '正常なら真空 低 でタービンはトリップ');
+  ok(n.sim.turbineTripped === true, '使用なら真空 低 でタービンはトリップ');
   const o = mk(); o.bop.act('byp-vactrip-on');
   run(o, 3, x => { x.bop.cond.vac = 50; });
   ok(o.sim.turbineTripped === false, '除外すると真空 低 でもトリップしない');
@@ -131,7 +131,7 @@ const str = r => typeof r === 'string';
   const o = mk('cold_shutdown'); o.pumps = [0, 0, 0, 0, 0, 0, 0, 0];
   ok(Object.keys(o.bop.byp).every(k => o.bop.byp[k]) && o.bop.rx.ascram === false, '冷態停止はインターロックがすべて除外(自動 AZ も切)');
   const h = mk('hot_standby');
-  ok(Object.keys(h.bop.byp).every(k => !h.bop.byp[k]) && h.bop.rx.ascram === true, '高温待機・定格はすべて正常');
+  ok(Object.keys(h.bop.byp).every(k => !h.bop.byp[k]) && h.bop.rx.ascram === true, '高温待機・定格はすべて使用');
   o.bop.act('byp-rodblk-off');
   run(o, 5);
   ok(o.sim.rodBlock === true, '主循環流量が無いと引抜阻止');

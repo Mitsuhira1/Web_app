@@ -93,11 +93,11 @@
     this.conductivity = 0.12;
     this.da = { level: cold ? 0.4 : 2.1, press: cold ? 0.10 : 0.69, lvAuto: true, lvValve: cold ? 0 : 0.48, stAuto: true, stValve: cold ? 0 : 0.52 };
     this.lvl = { oneElem: cold || hot, main: !(cold || hot), set: 0 };
-    this.eccs = { p: [{ run: false }, { run: false }], d: { run: false, rpm: 0, set: 1500 }, vMode: 'auto', vPos: 0, shock: 0, flow: 0 };
+    this.eccs = { p: [{ run: false }, { run: false }], d: { run: false, rpm: 0, set: 1500, ts: 0, brk: false }, vMode: 'auto', vPos: 0, shock: 0, flow: 0 };
     this.sdc = [{ run: false, inl: false, out: false }, { run: false, inl: false, out: false }];
     this.drain = { mode: 'auto', pos: 0 };
     this.rx = { pset: cold || hot ? 0 : Math.round(sim.n * 1000) / 10, tcorr: !(cold || hot), ascram: true };
-    // 冷態停止(長い停止の後)はインターロックがすべて除外(自動 AZ も切)の所から始める(2026-12-12 ユーザーの指示)。起動の前に正常へ戻す
+    // 冷態停止(長い停止の後)はインターロックがすべて除外(自動 AZ も切)の所から始める(2026-12-12 ユーザーの指示)。起動の前に使用へ戻す
     this.byp = {}; BYPASS.forEach(function (k) { this.byp[k] = !!cold; }, this);
     if (cold) this.rx.ascram = false;
     var p0 = sim.drumPressureMPa;
@@ -496,8 +496,17 @@
     // -- ECCS
     var e = this.eccs, eflow = 0;
     e.p.forEach(function (q, k) { if (q.run) eflow += 0.06 * self._spdF('eccsP' + (k + 1), true); });
-    if (e.d.run) { e.d.rpm = relax(e.d.rpm, e.d.set, dt, 5); eflow += 0.05 * e.d.rpm / 1500; }
-    else e.d.rpm = relax(e.d.rpm, 0, dt, 8);
+    // 非常用ディーゼル: 起動指令 → 0.5 秒で始動空気弁が開き空気で回す(クランキング)→ 1.25 秒で着火し回り上がる(約 3.5 秒で定格)
+    // → 電圧が確立して 10 秒で発電機の遮断器が入り、ここで初めて注水できる(非常用 DG の 10 秒起動。起動の音 dg_start と同じ時間)
+    if (e.d.run) {
+      if (e.d.ts == null) { e.d.ts = 99; e.d.brk = true; }   // 古い保存: もう回っている
+      e.d.ts += dt;
+      if (e.d.ts < 0.5) e.d.rpm = 0;
+      else if (e.d.ts < 1.25) e.d.rpm = Math.max(e.d.rpm, 150 * (e.d.ts - 0.5) / 0.75);
+      else e.d.rpm = relax(e.d.rpm, e.d.set, dt, 0.7);
+      if (!e.d.brk && e.d.ts >= 10 && e.d.rpm > 0.95 * e.d.set) e.d.brk = true;
+      if (e.d.brk) eflow += 0.05 * e.d.rpm / 1500;
+    } else { e.d.ts = 0; e.d.brk = false; e.d.rpm = relax(e.d.rpm, 0, dt, 8); }
     var lvlInd = sim.drumLevel + sim.swell;
     if (e.vMode === 'auto') {
       var want = (lvlInd < -0.55 || (sim.azActive && lvlInd < -0.3)) ? 1 : (lvlInd > 0 ? 0 : (e.vPos > 0 ? 1 : 0));
@@ -787,7 +796,7 @@
       var on = m[2] === 'on', k2 = m[1];
       if (k2 === 'ascram') { if (this.rx.ascram === !on) return false; this.rx.ascram = !on; }
       else { if (this.byp[k2] === on) return false; this.byp[k2] = on; }
-      this._event('インターロック ' + BYP_NAME[k2] + (on ? ' 除外' : ' 正常'));
+      this._event('インターロック ' + BYP_NAME[k2] + (on ? ' 除外' : ' 使用'));
       this._apply();
       return true;
     }
@@ -816,7 +825,7 @@
       case 'eccs-start-d':
         if (this.eccs.d.run) return false;   // 既にその状態の操作は無効(計算側ガード)
         if (this.broken.eccsd) { this._event('ECCS ディーゼル 起動 失敗'); return 'ECCS ディーゼルは故障中'; }
-        this.eccs.d.run = true; return true;
+        this.eccs.d.run = true; this.eccs.d.ts = 0; this.eccs.d.brk = false; return true;
       case 'eccs-stop-d': if (!this.eccs.d.run) return false; this.eccs.d.run = false; return true;
       case 'drain-auto': this.drain.mode = 'auto'; return true;
       case 'drain-open': this.drain.mode = 'open'; return true;
@@ -955,7 +964,7 @@
       r.st = 'fixing'; r.by = m[1]; r.left = m[1] === 'self' ? 2400 : 900;
       var cost = m[1] === 'self' ? PRICE.self : PRICE.contractor;
       this.money.repair += cost; this.money.bal -= cost;
-      this._event(eqName(r.eq) + (m[1] === 'self' ? ' 自分で修理 開始' : ' 業者に依頼'));
+      this._event(eqName(r.eq) + (m[1] === 'self' ? ' 直営 修理 開始' : ' 請負 修理 手配'));
       return true;
     }
     return false;

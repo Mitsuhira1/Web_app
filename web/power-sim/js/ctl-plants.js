@@ -18,7 +18,7 @@
         [A("fv-startup"), A("fv-main")],
         [A("drain-close"), A("drain-auto"), A("drain-open")],
         [A("ctime-1"), A("ctime-10"), A("ctime-100")]].concat(
-        // インターロック 65-01(局所出力タブ): 正常/除外
+        // インターロック 65-01(局所出力タブ): 使用/除外(保護継電器の切替と同じ呼び方。2026-12-12「正常/除外」から改名)
         ["ascram", "rodblk", "mcp", "fp", "cp", "vactrip", "tgreset", "hold", "dump", "tgear", "sync", "lube"].map(function (k) { return [A("byp-" + k + "-off"), A("byp-" + k + "-on")]; })),
       guard: [A("tg-trip")],
       mate: [[A("tg-reset"), { face: "復帰" }]],
@@ -62,21 +62,8 @@
   (C.guard || []).forEach(function (s) { var o = {}; if (Array.isArray(s)) { o = s[1]; s = s[0]; } q(s).forEach(function (b) { PPCtl.guard(b, o); }); });
   (C.riser || []).forEach(function (s) { q(s).forEach(function (b) { var h = b.parentElement && b.parentElement.querySelector(":scope > .pps-guard"); if (h) PPCtl.riser(h); }); });
   (C.mate || []).forEach(function (s) { var o = {}; if (Array.isArray(s)) { o = s[1]; s = s[0]; } q(s).forEach(function (b) { PPCtl.mate(b, o); }); });
-  // 回る機器(ポンプ・送風機)の起動・停止も同じ開閉器にする(2026-12-12 ユーザーの指示)。「起動」の押ボタンのすぐ後ろが「停止」の組。
-  // 右 = 起動、左 = 停止。赤のランプ = 運転、緑 = 停止(遷移中は点滅)。タービン・GT の起動、純水の製造、グランド蒸気、非常用ディーゼルは除く
-  var NOPUMP = { rbmk: [A("dw-start"), A("gland-start"), A("eccs-start-d")], pwr: ["#tgOn"], bwr: ["#tgStart"], gtcc: ["#btnStart"] }[PLANT] || [];
-  function pumps() { q("button").forEach(function (b) {
-    if (PPCtl.src(b).trim() !== "起動" || b.hidden) return;
-    var n = b.nextElementSibling;
-    if (!n || n.tagName !== "BUTTON" || PPCtl.src(n).trim() !== "停止") return;
-    if (NOPUMP.some(function (s) { return b.matches(s); })) return;
-    var row = b.closest(".prow,.row,.oprow,.eqrow,.drow") || b.parentElement;
-    [].forEach.call(row.querySelectorAll(":scope>.lamp,:scope>.stat"), function (l) { l.setAttribute("data-ctl-hidden", ""); });
-    PPCtl.pistol(n, b, { pump: true, cls: "pmp" });
-  }); }
-  // 号機によっては行が後から作られる(1号機の給水ポンプなど)ので、盤が変わったらもう一度探す
-  pumps();
-  var pt = 0; new MutationObserver(function () { if (!pt) pt = setTimeout(function () { pt = 0; pumps(); }, 100); }).observe(document.body, { childList: true, subtree: true });
+  // 回る機器(ポンプ・送風機)の起動・停止は押ボタンのまま(2026-12-12 ユーザーの指示「ポンプ系のスイッチはピストル型から以前のボタン式に戻して」)。
+  // 状態は「起動」「停止」の押ボタンが光る・点滅で示す(B案。js/pump-am.js の電流計つき)
   (C.pistol || []).forEach(function (g) {
     var a = q(g[0]), b = q(g[1]), o = g[2] || {};
     for (var i = 0; i < Math.min(a.length, b.length); i++) {

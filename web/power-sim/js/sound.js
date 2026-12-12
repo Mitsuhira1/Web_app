@@ -245,7 +245,7 @@
   /* ---------- 押した音 ---------- */
   function boardEl() { return document.querySelector('#simStage > #app, #simStage > #panel, #simStage > #board') || document.querySelector('#app,#panel,#board'); }
   // 盤の押ボタンか(本物の盤にある物)。盤の外・ウィンドウ・画面の切り替え・初期条件・記録計のデータの表は、盤のボタンではない
-  var UI_IN = '#simbar,.w7,#w7host,#w7Tasks,#tabs,.tabs,.tabbar,#settings,#setPop,#mpPanel,[data-ui]';
+  var UI_IN = '#simbar,.w7,#w7host,#w7Tasks,#tabs,.tabs,.tabbar,#settings,#setPop,#mpPanel,[data-ui],.modal,[role="dialog"],.dcs-top,.dcs-tab';   // 保存・読込の窓(.modal)も盤の外(2026-12-12 ユーザー「上の UI でボタン音が鳴る」)
   var UI_BTN = '[data-ic],.icbtn,.tabbtn,.tab,.rec-data-btn,.langbtn,.setbtn,.setopt,#menuBtn,[role="tab"],[id^="tab"]';
   function physical(b) {
     if (!b || b.disabled || b.tagName !== 'BUTTON') return false;
@@ -398,7 +398,7 @@
     (bs.fw || []).forEach(function (m, i) { o['fw' + i] = !!(m && m.run); });
     (bs.cp || []).forEach(function (r, i) { o['cp' + i] = !!r; });
     (bs.cw || []).forEach(function (r, i) { o['cw' + i] = !!r; });
-    if (bs.eccs) { bs.eccs.p.forEach(function (r, i) { o['eccs' + i] = !!r; }); o.dsl = !!(bs.eccs.d && bs.eccs.d.run); }
+    if (bs.eccs) { bs.eccs.p.forEach(function (r, i) { o['eccs' + i] = !!r; }); var dd = bs.eccs.d || {}; o.dsl = !!(dd.run && (dd.ts == null || dd.ts >= 0.5)); o.dslBrk = !!(dd.run && (dd.brk || dd.brk === undefined)); }
     return o;
   }
   function pumpSounds(started, stopped) {
@@ -422,11 +422,13 @@
     if (cur.brk !== prev.brk) one(pick('brk', BRK), 0.9);
     var started = 0, stopped = 0;
     Object.keys(cur.run).forEach(function (k) {
-      if (k === 'dsl' || prev.run[k] === undefined || cur.run[k] === prev.run[k]) return;
+      if (k === 'dsl' || k === 'dslBrk' || prev.run[k] === undefined || cur.run[k] === prev.run[k]) return;
       if (cur.run[k]) started++; else stopped++;
     });
     pumpSounds(started, stopped);
-    if (cur.run.dsl !== prev.run.dsl) { one(pick('brk', BRK), 0.6); dgSet(cur.run.dsl); }
+    // DG: 起動指令から 0.5 秒(始動空気弁が開いて回り始める時)に起動の音、約 10 秒で発電機の遮断器が入る音。止める時は遮断器が切れる音
+    if (cur.run.dslBrk !== prev.run.dslBrk && prev.run.dslBrk !== undefined) one(pick('brk', BRK), 0.6);
+    if (cur.run.dsl !== prev.run.dsl) dgSet(cur.run.dsl);
     else if (cur.run.dsl && !dg) dgSet(true, 0, true);
     else if (!cur.run.dsl && dg) dgSet(false);
     if ((cur.eccsV > 0.02 && prev.eccsV <= 0.02) || (cur.dump > 0.05 && prev.dump <= 0.05) || (cur.msiv && !prev.msiv)) one(pick('flow', FLOW), 0.5);
@@ -438,7 +440,7 @@
     var nM = 0; for (var i = 0; i < 8; i++) if (cur.run['mcp' + i]) nM++;
     var rpm = bs && bs.tb ? bs.tb.rpm || 0 : 0, mw = s.electricMW || 0;
     loop('machine_room_loop', 0.1);
-    var nO = 0; Object.keys(cur.run).forEach(function (k) { if (k !== 'dsl' && !/^mcp/.test(k) && cur.run[k]) nO++; });
+    var nO = 0; Object.keys(cur.run).forEach(function (k) { if (k !== 'dsl' && k !== 'dslBrk' && !/^mcp/.test(k) && cur.run[k]) nO++; });
     loop('fan_high_loop', 0.12 * Math.sqrt(nM), { tau: 1.5 });
     loop('fan_low_loop', Math.min(0.3, 0.08 * Math.sqrt(nO)), { tau: 1.5 });
     loop('generator_loop', 0.2 * Math.min(1, rpm / 3000));

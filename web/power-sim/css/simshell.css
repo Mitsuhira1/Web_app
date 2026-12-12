@@ -118,7 +118,7 @@ body.sim-page {
   outline: none;
 }
 #simbar #manualBtn {
-  box-sizing: border-box; min-width: 80px;   /* 「マニュアル」「MANUAL」で幅を変えない */
+  box-sizing: border-box; min-width: 92px;   /* 「マニュアル」「MANUAL」「СПРАВКА」で幅を変えない(日本語が 86px ほど。2026-12-12 80px では日本語だけ広がっていた) */
 }
 
 /* #simbar 内の設定ポップアップ（スケール外で常に鮮明・クリッピングなし） */
@@ -665,3 +665,6 @@ html #simbar .setpop button{background:#c8ced4}
 html #simbar .setpop button.on{background:#ffff80;font-weight:700;border-style:inset}
 html #simbar button:focus-visible{outline:1px dotted #000 !important;outline-offset:-5px !important}
 @media (max-width:860px){html #simbar button{height:auto;min-height:30px;padding:5px 9px}}
+
+/* 盤の拡大・移動(viewport.js)。つかんで動かしている間はつかむ手の形 */
+html.vp-panning, html.vp-panning * { cursor: grabbing !important; user-select: none !important; }

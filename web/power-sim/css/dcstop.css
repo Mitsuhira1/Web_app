@@ -50,3 +50,6 @@ body.sim-page.sim-mobile #simStage .dcs-r3{height:20px}
 /* 1号機(#app)は前の上部と同じ高さ 72px に収める */
 body.sim-page #simStage .dcs-top:not(.dcs-tall) .dcs-r1{height:32px}
 body.sim-page #simStage .dcs-top:not(.dcs-tall) .dcs-r2{height:24px}
+/* 上の帯の右の「時刻」の窓は出さない(時刻は左のメッセージ欄に出ているので。2026-12-12 ユーザーの指示)。
+ * 窓そのものは残す(メッセージ欄の時刻はこの窓の字を写している: js/dcstop.js) */
+.dcs-hide{display:none !important}

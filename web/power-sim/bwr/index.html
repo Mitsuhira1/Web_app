@@ -101,8 +101,8 @@
   .langbtn.on,.setbtn.on{background:#e7e1cb;color:#26241c}
   html[lang] .setlab{min-width:74px}
   html[lang] .strip .slab{width:96px;min-width:96px !important}   /* 日英露で同じ幅(棒の長さ・位置が言語で変わらない。2026-12-08) */
-  html:is([lang="en"],[lang="ru"]) .strip .slab{font-size:10.5px}
-  html:is([lang="en"],[lang="ru"]) .atile{font-size:10px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .strip .slab{font-size:10.5px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .atile{font-size:10px}
   /* strips */
   .strip{display:flex;align-items:center;gap:7px;padding:1px 0;border-bottom:1px solid rgba(0,0,0,.18)}
   .strip:last-child{border-bottom:none}
@@ -168,7 +168,7 @@
   body.ppstd .pps-cells>.eqrow{padding:0;border-bottom:0}
   /* 名札+窓(.cw): 窓は欄ごとに決まった幅で右に寄せ、名札が残りを埋める(窓の左右の端が上下でそろう。2026-12-08 ユーザーの指示「7 セグの位置は揃えて」) */
   .cw>.tag:first-child{flex:1 1 0;min-width:0 !important;padding:1px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  html:is([lang="en"],[lang="ru"]) .cw>.tag:first-child{font-size:9px;letter-spacing:-0.02em}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .cw>.tag:first-child{font-size:9px;letter-spacing:-0.02em}
   .cw>.win{flex:none !important;width:96px;box-sizing:border-box}
   #coreSect .cw{gap:3px}
   #coreSect .cw>.win{width:64px}
@@ -252,7 +252,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <span class="dcs-badge">NUC-03</span>
     <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="simClock">00:00:00</span><span class="dcs-m">3号機 BWR-5&nbsp;&nbsp;БЩУ-BWR&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no">61-01</span></div>
     <span class="dcs-lab">指令</span><div class="win num dcs-val" id="demandWin">1,098 <small>MWe</small></div>
-    <span class="dcs-lab">時刻</span><div class="win num dcs-val" id="simClock">00:00:00</div>
+    <span class="dcs-lab dcs-hide">時刻</span><div class="win num dcs-val dcs-hide" id="simClock">00:00:00</div>
     <div class="indp dcs-lamps" id="stateInd"><span class="ind sq" data-lens="wh" data-mode="cold">冷態 停止</span><span class="ind sq" data-lens="wh" data-mode="hot">高温 待機</span><span class="ind sq" data-lens="gn" data-mode="power">出力 運転</span><span class="ind sq" data-lens="rd" id="indDamage">炉心 損傷</span></div>
   </div>
   <div id="tabbar" class="dcs-r2">

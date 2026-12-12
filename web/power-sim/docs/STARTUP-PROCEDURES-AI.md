@@ -15,7 +15,7 @@
 
 約 7 時間(模擬)で 840 MWe 前後(熱出力 100%)。
 
-1. **インターロックを正常に戻す**(局所出力タブ、インターロック 65-01)。冷態停止は 12 個すべて「除外」で始まる。各行の「正常」を押す: `byp-ascram-off` `byp-rodblk-off` `byp-mcp-off` `byp-fp-off` `byp-cp-off` `byp-vactrip-off` `byp-tgreset-off` `byp-hold-off` `byp-dump-off` `byp-tgear-off` `byp-sync-off` `byp-lube-off`。
+1. **インターロックを使用に戻す**(局所出力タブ、インターロック 65-01)。冷態停止は 12 個すべて「除外」で始まる。各行の切替を「使用」へ回す: `byp-ascram-off` `byp-rodblk-off` `byp-mcp-off` `byp-fp-off` `byp-cp-off` `byp-vactrip-off` `byp-tgreset-off` `byp-hold-off` `byp-dump-off` `byp-tgear-off` `byp-sync-off` `byp-lube-off`。
 2. **復水器・ホットウェル**(タービン・復水器タブ / 記録・保守タブ): `cw-start-1`(循環水 1 起動)、`hepa-open`。ホットウェルの水位が −240 mm を超えるまで待つ(補給弁 42-05 は自動。約 1〜2 分)。
 3. **復水ポンプ**(給水・復水タブ): `cp-start-1`。脱気器の水位が 1.5 m を超えるまで待つ(約 30〜60 分)。水位が低いうちは「ホットウェル/脱気器の水位が低い」で起動できない。
 4. **給水ポンプ**: `fw-start-1`、続けて系統盤タブ「配管操作 → 復水・給水」の ПЭН-1 出口弁(弁の四角 `fo0`)を開ける(行為名 `fw-out-open-1`)。
