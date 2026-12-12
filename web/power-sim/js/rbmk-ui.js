@@ -4,10 +4,13 @@
  * 操作は data-act のまま app.js の doAct に渡る。ここが出すのは燃料の格子のクリック(チャンネル選び)だけ。 */
 (function(){
 'use strict';
-var $=function(s,r){return (r||document).querySelector(s)};
-var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+// 盤全体から探す時は js/domq.js(PPQ)が覚えた結果を使う(毎フレーム探し直さない。返す配列は読むだけ)
+var $=function(s,r){return r?r.querySelector(s):(window.PPQ?PPQ.one(s):document.querySelector(s))};
+var $$=function(s,r){return r?Array.prototype.slice.call(r.querySelectorAll(s)):(window.PPQ?PPQ.all(s):Array.prototype.slice.call(document.querySelectorAll(s)))};
 function clamp(v,a,b){return v<a?a:(v>b?b:v)}
-function fmt(n,d){var f=Math.pow(10,d||0);var v=Math.round(Number(n)*f)/f;if(v===0)v=0;return v.toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
+// toLocaleString(…, 桁の指定) は呼ぶたびに書式の物を作り直して重いので、同じ書式の物を桁数ごとに使い回す(結果の文字は同じ)
+var NF={};function nf(d){return NF[d]||(NF[d]=new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}))}
+function fmt(n,d){var f=Math.pow(10,d||0);var v=Math.round(Number(n)*f)/f;if(v===0)v=0;return nf(d||0).format(v)}
 function sgn(n,d){var f=Math.pow(10,d||0);var r=Math.round(Number(n)*f)/f;if(r===0)return fmt(0,d);return (r>0?'+':'-')+fmt(Math.abs(r),d)}
 function setTxt(el,v){if(el._b!==v){el._b=v;el.textContent=v}}
 var B=window.RbmkBOP||{GRID_N:20,B_LIMIT:22,REPAIR_LIST:[],EQUIP:{},F:5800,VF:function(p){return p}};

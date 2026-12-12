@@ -87,8 +87,11 @@
 #sysBar select{width:180px;padding:0 4px}
 #sysBar select:disabled{background:#6e706a;color:#3c3e3a;border-color:#3c3e3a;opacity:1;cursor:default}
 #sysBar :focus-visible{outline:2px solid #ffd23a;outline-offset:1px}
-#views:has(#sysBar) #view-diagram{padding-top:44px}
-#views:has(#sysBar) #view-pipe .pp-pages{visibility:hidden}
+/* #sysBar は 1号機の #views の中にいつもある(rbmk.html に直に書いてある)ので、:has(#sysBar) は使わない。
+ * :has() があると、盤の中の数字が変わるたびに #views の中を全部(5000 個ほど)計算し直していた(軽量化。2026-12-12)。
+ * :is(#views) は :has(#sysBar) と同じ強さ(ID 1 つ分)にするため */
+#views:is(#views) #view-diagram{padding-top:44px}
+#views:is(#views) #view-pipe .pp-pages{visibility:hidden}
 /* 2〜6号機の系統盤(js/plant-pipe.js)。帯は #diaTab の左上に固定。全体図は帯の分だけ下げる */
 .has-sysbar{position:relative}
 .has-sysbar>#sysBar{left:6px;top:6px}

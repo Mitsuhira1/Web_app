@@ -357,7 +357,8 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 "use strict";
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const fmt=(v,d=0)=>Number(v).toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d});
+const _NF={};const _nf=d=>_NF[d]||(_NF[d]=new Intl.NumberFormat("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d}));   // toLocaleString(…, 桁の指定) は毎回書式の物を作り直して重いので、桁数ごとに使い回す(結果の文字は同じ。軽量化 2026-12-12)
+const fmt=(v,d=0)=>_nf(d).format(Number(v));
 function setText(el,s){if(el&&el._lastTxt!==s){el._lastTxt=s;el.textContent=s;}}
 function setHtml(el,s){if(el&&el._lastHtml!==s){el._lastHtml=s;el.innerHTML=s;}}
 

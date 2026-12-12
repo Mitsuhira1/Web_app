@@ -348,7 +348,8 @@
 const { createHydroSimulator, PLANT, INITIAL_CONDITIONS, helpers } = window.PowerPlantSimHydro;
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const fmt=(v,d=0)=>{const n=Math.abs(v)<0.5*Math.pow(10,-d)?0:v;return n.toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d});};
+const _NF={};const _nf=d=>_NF[d]||(_NF[d]=new Intl.NumberFormat("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d}));   // toLocaleString(…, 桁の指定) は毎回書式の物を作り直して重いので、桁数ごとに使い回す(結果の文字は同じ。軽量化 2026-12-12)
+const fmt=(v,d=0)=>{const n=Math.abs(v)<0.5*Math.pow(10,-d)?0:v;return typeof n==="number"?_nf(d).format(n):n.toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d});};
 function setHTML(el,html){ if(el && el._h!==html){ el._h=html; el.innerHTML=html; } }
 function setText(el,txt){ if(el && el._t!==txt){ el._t=txt; el.textContent=txt; } }
 

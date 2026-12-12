@@ -327,7 +327,8 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <script>
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-function fmt(v,d){if(!Number.isFinite(v))return '---';if(Math.abs(v)<0.5*Math.pow(10,-d))v=0;return v.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});}
+const _NF={};const _nf=d=>_NF[d]||(_NF[d]=new Intl.NumberFormat("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d}));   // toLocaleString(…, 桁の指定) は毎回書式の物を作り直して重いので、桁数ごとに使い回す(結果の文字は同じ。軽量化 2026-12-12)
+function fmt(v,d){if(!Number.isFinite(v))return '---';if(Math.abs(v)<0.5*Math.pow(10,-d))v=0;return _nf(d).format(v);}
 function setText(el,val){if(!el||el._raw===val)return;el._raw=val;el.textContent=val;}
 function setHtml(el,val){if(!el||el._rawH===val)return;el._rawH=val;el.innerHTML=val;}
 const ENGINE=window.PowerPlantSimSteam;

@@ -11,18 +11,18 @@ var SEL=".strip .mk,.logstrip .mk,.bandbar .mk,.ptr,.needle";
 var WN=6.0, ZETA=0.55, REST=0.3;
 var live=[], raf=0, lastT=0;
 function pctOf(s){var m=/(-?[\d.]+)%/.exec(s||"");return m?parseFloat(m[1]):null}
-function read(el){
+function read(el,vis,w){
   var st=el._pn, p=pctOf(el.style.left); if(p==null)return;
-  var vis=el.getClientRects().length>0;   /* 系統図など隠れたタブの中では描画されない */
+  if(vis==null)vis=el.getClientRects().length>0;   /* 系統図など隠れたタブの中では描画されない */
   if(st.t===p){st.hid=!vis;return}
   st.t=p;
-  if(st.x==null||document.hidden||!vis||st.hid){st.x=p;st.v=0;st.hid=!vis;show(el);return}   /* 見えていない間と、見えるようになって最初の変化は、追いかけず現在値に合わせる。開いた瞬間に初期位置から動かないように(2026-12-09 ユーザー指摘) */
+  if(st.x==null||document.hidden||!vis||st.hid){st.x=p;st.v=0;st.hid=!vis;show(el,w);return}   /* 見えていない間と、見えるようになって最初の変化は、追いかけず現在値に合わせる。開いた瞬間に初期位置から動かないように(2026-12-09 ユーザー指摘) */
   st.hid=false;
   if(live.indexOf(el)<0)live.push(el);
   if(!raf)raf=requestAnimationFrame(tick);
 }
-function show(el){
-  var st=el._pn, w=el.parentElement?el.parentElement.clientWidth:0;
+function show(el,w){
+  var st=el._pn; if(w==null)w=el.parentElement?el.parentElement.clientWidth:0;
   var off=Math.round((st.x-st.t)/100*w*10)/10, s=off?off+"px 0":"";
   if(el.style.translate!==s)el.style.translate=s;
 }
@@ -41,7 +41,15 @@ function tick(t){
   });
   raf=live.length?requestAnimationFrame(tick):0; if(!raf)lastT=0;
 }
-var mo=new MutationObserver(function(list){list.forEach(function(m){if(m.target._pn)read(m.target)})});
+/* 針の位置が書き換わった時: 先に全部の針の「見えているか」と枠の幅を読んでから、まとめて当てはめる。
+ * 読む・書くを交互にすると、そのたびに画面の配置を計算し直させて重い(軽量化。2026-12-12。読む値は同じ) */
+var mo=new MutationObserver(function(list){
+  var els=[],seen=new Set(),i,el;
+  for(i=0;i<list.length;i++){el=list[i].target;if(el._pn&&!seen.has(el)){seen.add(el);els.push(el)}}
+  var vis=els.map(function(e){return e.getClientRects().length>0}),
+      w=els.map(function(e){return e.parentElement?e.parentElement.clientWidth:0});
+  for(i=0;i<els.length;i++)read(els[i],vis[i],w[i]);
+});
 function scan(){
   document.querySelectorAll(SEL).forEach(function(el){
     if(el._pn)return; el._pn={x:null,v:0,t:null};

@@ -130,11 +130,22 @@ function tick(t){
   });
   raf=live.length?requestAnimationFrame(tick):0; if(!raf)lastT=0;
 }
+/* 見えているかの確かめ(getClientRects)は、盤を書き換えた後だと画面の配置を計算し直させて重い。
+ * 呼ばれた順に覚えておき、今の処理(1 フレーム分の書き換え)の終わりにまとめて確かめてから、同じ順で当てはめる(軽量化。2026-12-12) */
+var pend=[];
 function set(svg,v){
   if(typeof svg==="string")svg=document.getElementById(svg);
   var d=svg&&svg._ppd; if(!d)return;
   var fr=(v-d.min)/(d.max-d.min); fr=isFinite(fr)?Math.max(0,Math.min(1,fr)):0;
-  var tg=A0+SPAN*fr, vis=svg.getClientRects().length>0;
+  if(!pend.length)queueMicrotask(flush);
+  pend.push(svg,d,A0+SPAN*fr);
+}
+function flush(){
+  var p=pend,vis=new Map(),i; pend=[];
+  for(i=0;i<p.length;i+=3)if(!vis.has(p[i]))vis.set(p[i],p[i].getClientRects().length>0);
+  for(i=0;i<p.length;i+=3)apply(p[i+1],p[i+2],vis.get(p[i]));
+}
+function apply(d,tg,vis){
   if(tg===d.target&&d.cur!=null){d.hid=!vis;return}
   d.target=tg;
   if(d.cur==null||document.hidden||!vis||d.hid){d.cur=tg;d.vel=0;d.hid=!vis;   /* 見えていない間と、見えるようになって最初の変化は、追いかけず現在値に合わせる(系統図を開いた瞬間に初期位置から動かないように) */d.last=Math.round(tg*10)/10;d.ndl.setAttribute("transform","rotate("+d.last+" 50 50)");return}
