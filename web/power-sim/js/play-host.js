@@ -49,6 +49,7 @@
       }, true);
       if (shown && f === frame) {
         if (w.__ppsRelease) w.__ppsRelease();
+        if (w.PPSSound && w.PPSSound.unlock) w.PPSSound.unlock();
         if (d.title) document.title = d.title;
         try { w.focus(); } catch (e) {}
       }
@@ -100,6 +101,9 @@
     try {
       var w = frame.contentWindow;
       if (w.__ppsRelease) w.__ppsRelease();
+      // 音は、ブラウザの決まりで、押した操作の中でしか始められない。「起動」を押したこの時に、盤の音を用意する
+      // (前は盤の中を一度クリックするまで鳴らなかった。2026-12-12 ユーザーの指摘)
+      if (w.PPSSound && w.PPSSound.unlock) w.PPSSound.unlock();
       w.dispatchEvent(new Event('resize'));
       w.focus();
     } catch (e) {}

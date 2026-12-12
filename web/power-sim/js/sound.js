@@ -613,6 +613,7 @@
       o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.09);
     },
     click: function () { unlock(); mclick(false); },
+    unlock: unlock,   // メニューの「起動」を押した時に、メニューから呼ぶ(js/play-host.js。盤の中をクリックしなくても音が出るように)
     cover: cover, dg: dgSet,
     level: function () { return level; }, setLevel: setLevel, physical: physical
   };
