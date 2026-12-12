@@ -304,8 +304,8 @@
       <div class="drow"><button id="afcBtn">AFC</button><button id="resyncBtn"><span class="lamp" id="resyncLamp"></span>再並列</button><button id="rejBtn" class="redb">負荷 遮断</button></div>
     </div>
     <div class="sect dgroup">
-      <div class="secthead"><span class="tag">GV速度</span><span class="tag y">01-07</span><span class="tag">調速機</span></div>
-      <div class="drow"><button data-rate="8.333" class="on">遅 8%/s</button><button data-rate="16.667">標 16%/s</button><button data-rate="28">速 28%/s</button>
+      <div class="secthead"><span class="tag">GV 開閉時間</span><span class="tag y">01-07</span><span class="tag">調速機</span></div>
+      <div class="drow"><button data-rate="8.333" class="on">12 秒</button><button data-rate="16.667">6 秒</button><button data-rate="28">3.6 秒</button>
       <button id="airAll" class="grn">給気 全台 入</button><button id="airAllOff">給気 全台 切</button><button id="lampBtn">盤照明 切替</button></div>
     </div>
     <div class="sect dgroup">
@@ -447,7 +447,7 @@ $("unitCol").innerHTML = [0,1,2].map(i=>`
 
 /* ---------- ガイドベーンの調節計(js/mastation.js) ----------
  * 自動 = ガバナ自動(出力指令に合わせて調速機が GV を動かす)、手動 = 運転員が GV を開閉。
- * 黒い三角 = 調速機の出力(GV の目標)、赤い針 = GV の実開度。GV は「GV速度」で選んだ速さ(サーボの速さ)で動く。
+ * 黒い三角 = 調速機の出力(GV の目標)、赤い針 = GV の実開度。GV は「GV 開閉時間」で選んだ速さ(全開⇔全閉の時間。2026-12-12 実機の表し方に変更)(サーボの速さ)で動く。
  * 待機中・孤立(負荷遮断の後の速度ガバナ)・運転台数 0 の時は、運転員は動かせない。 */
 PPSMA.sim(()=>sim);
 PPSMA.add({id:"gv",name:"ガイドベーン",tag:"GV",grp:"R",auto:true,ramp:20,
@@ -856,7 +856,7 @@ const I18N={"マルチ":"MULTI","出力指令":"MW DEMAND","下げ":"LOWER","上
 "給気 切":"AIR ADM OFF","給気 入":"AIR ADM ON","入口弁 開":"INLET OPEN","入口弁 閉":"INLET CLOSE",
 "孤立":"ISOL",
 "指令 －50":"CMD -50","指令 ＋50":"CMD +50","発電":"GEN","揚水":"PUMP","台":"","再並列":"RE-SYNC","負荷遮断":"LOAD REJ","負荷 遮断":"LOAD REJ",
-"GV速度":"GV RATE","調速機":"GOVERNOR","遅 8%/s":"SLOW 8%/s","標 16%/s":"STD 16%/s","速 28%/s":"FAST 28%/s",
+"GV 開閉時間":"GATE TIMING","調速機":"GOVERNOR","12 秒":"12 s","6 秒":"6 s","3.6 秒":"3.6 s",
 "給気 全台 切":"AIR ALL OFF","給気 全台 入":"AIR ALL ON","盤照明 切替":"PANEL LIGHT",
 "警報操作":"ALARM CONTROL","確認":"ACK","試験":"TEST","ブザー止":"MUTE","リセット":"RESET","復帰":"RESET",
 "倍率":"RATE","記録計 送り":"CHART FEED","トレンド消去":"CLEAR TREND","初期状態":"INITIAL STATE","消去":"CLEAR","初期 状態":"INIT",

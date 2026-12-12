@@ -53,7 +53,7 @@
     hydro: { ns: "PowerPlantSimHydro", ic: "currentIcId", init: "initSim",
       vars: ["ui.speed", "ui.gvRatePct", "ui.almAck", "ui.buzzerSilenced"],
       local: ["almTest", "lampBtn", "recBtn"],
-      R: /ポンプ水車|GV速度/, T: /負荷配分|指令/, A: /警報/,
+      R: /ポンプ水車|GV速度|GV 開閉時間/, T: /負荷配分|指令/, A: /警報/,
       ids: { rstBtn: "C", rejBtn: "X" },
       roles: { reactor: ["水車操作員", "水車"], turbine: ["系統操作員", "系統"] } }
   };

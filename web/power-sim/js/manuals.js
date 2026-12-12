@@ -634,7 +634,7 @@
           ['各系統ポンプ水車 (No.1-2 / 3-4 / 5-6: 発電起動 / 揚水起動 / 停止 / 自動・手動 / GV ±5)', '各系統2台単位で発電・揚水・停止を切替。手動時は GV 開度を ±5% ずつ調整します。'],
           ['負荷配分 (運転台数 ＋/－)', '並列中の合計運転台数（1〜6台）を調整。部分負荷時は台数を減らすことでラフ領域（斜線帯）を避け高効率運転ができます。'],
           ['下部デスク 指令 (指令 ±50 / AFC 入・切 / 再並列 / 負荷遮断)', 'AFC 入で出力指令に自動追従。「負荷遮断」で緊急遮断試験、「再並列」で同期回転帯（360 rpm ±2%）復帰後に再並列します。'],
-          ['GV速度 (遅 8%/s / 標 16%/s / 速 28%/s)', 'ガイドベーン閉鎖速度を設定。速いほど過速度を抑えられますが水撃圧（鉄管圧）が急上昇します。'],
+          ['GV 開閉時間 (12 秒 / 6 秒 / 3.6 秒)', 'ガイドベーンが全開から全閉まで(全閉から全開まで)動く時間を設定。短いほど過速度を抑えられますが水撃圧（鉄管圧）が急上昇します。'],
           ['記録計 (トレンド消去・初期状態)', '「トレンド消去」で記録計履歴をクリア、「初期状態」で現在の模擬速度を保ったまま初期条件へ戻します。']
         ],
         startup: [
@@ -656,7 +656,7 @@
           '負荷遮断・孤立後は回転数が 360 rpm ±2%（約 353〜367 rpm）の同期帯へ収束すると「再並列」ボタンが緑色になり再投入できます。'
         ],
         tips: [
-          'GV 速度を「遅 8%/s」「標 16%/s」「速 28%/s」に変えて「負荷遮断」を比べると、水撃圧（鉄管圧ピーク）と過速度のトレードオフが記録計にくっきり現れます。',
+          'GV 開閉時間を「12 秒」「6 秒」「3.6 秒」に変えて「負荷遮断」を比べると、水撃圧（鉄管圧ピーク）と過速度のトレードオフが記録計にくっきり現れます。',
           '50% 発電時は 6 台のまま運転すると斜線帯（ラフ領域）に入りやすいですが、運転台数を 3〜4 台に絞ると効率が上がり脈動も消えます。'
         ]
       },
@@ -679,7 +679,7 @@
           ['Unit Trains (No.1-2 / 3-4 / 5-6: GEN START / PUMP START / STOP / AUTO-MAN / GV ±5)', 'Start generation or pumping per twin train; adjust guide vanes ±5% in MANUAL.'],
           ['Load Sharing (UNITS +/-)', 'Adjust online unit count (1–6) to keep active units out of the hatched rough zone.'],
           ['Dispatch Desk (CMD ±50 / AFC ON-OFF / RESYNC / LOAD REJ)', 'AFC tracks power demand; LOAD REJ triggers load rejection; RESYNC closes breaker inside 360 rpm ±2%.'],
-          ['GV Rate (SLOW 8%/s / STD 16%/s / FAST 28%/s)', 'Faster closure curbs overspeed but produces a higher water-hammer penstock pressure peak.'],
+          ['GV Gate Timing (12 s / 6 s / 3.6 s)', 'Full-stroke time of the guide vanes. A shorter time curbs overspeed but produces a higher water-hammer penstock pressure peak.'],
           ['Recorder (CLEAR TREND / INITIAL STATE)', 'CLEAR TREND empties recorder history; INITIAL STATE resets IC while keeping current SIM RATE.']
         ],
         startup: [
@@ -701,7 +701,7 @@
           'Once speed settles within 360 rpm ±2% (~353–367 rpm), RESYNC turns green to resynchronize.'
         ],
         tips: [
-          'Compare LOAD REJ at SLOW 8%/s vs FAST 28%/s on the recorder to see the classic water-hammer vs overspeed trade-off.',
+          'Compare LOAD REJ at 12 s vs 3.6 s gate timing on the recorder to see the classic water-hammer vs overspeed trade-off.',
           'At 50% plant load, reducing online units from 6 to 3–4 lifts efficiency and eliminates rough-zone vibration.'
         ]
       }

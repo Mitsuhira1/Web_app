@@ -16,7 +16,7 @@
   var GRID_N = 20;         // 炉心の格子 (1 マス = 燃料チャンネル数本の群)
   var B_LIMIT = 22;        // 燃焼度の上限 [MWd/kg]
   var BURN_PER_HOUR = 0.1; // 定格出力で 1 時間に増える平均燃焼度 [MWd/kg] (ゲーム用に速い)
-  var PRICE = { sale: 10, fuel: 800, storage: 300, self: 150, contractor: 1200, regen: 120, water: 0.02 }; // 千₽
+  var PRICE = { sale: 10, fuel: 800, storage: 300, self: 150, contractor: 1200, regen: 120, water: 0.02 }; // 千円(盤には ¥ で円単位に直して出す)
   var ROLES = {
     // ひとりの運転はいつも op(メニューで立場を選ばなくなった)。設定(歯車)の「故障 起きる」の時は、模擬時間 2 時間に 1 回ほど機器が壊れる
     op:      { budget: 50000, faultsPerHour: 0.5 },
