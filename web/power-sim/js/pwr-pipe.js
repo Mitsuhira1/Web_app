@@ -127,10 +127,10 @@
       { name: "主給水", plate: "22-21", grp: "T", build: pFeed, ma: ["fw"],
         dials: [["fwt", "給水", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4], ["fp0", "MFP-1", { max: 5000, major: 1000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
           ["fp1", "MFP-2", { max: 5000, major: 1000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4], ["sgl", "SG 水位", { max: 150, major: 50, minor: 5, div: 1, unit: "%" }, "%", 3]] },
-      { name: "補助給水", plate: "23-21", grp: "T", build: pAfw, ma: [],
+      { name: "補助給水", ru: "ВСП. ПИТАНИЕ", plate: "23-21", grp: "T", build: pAfw, ma: [],
         dials: [["afw", "補助給水", { max: 500, major: 100, minor: 5, div: 1, unit: "t/h" }, "t/h", 3], ["sgl", "SG 水位", { max: 150, major: 50, minor: 5, div: 1, unit: "%" }, "%", 3],
           ["sgp", "SG 圧力", { max: 10, major: 2, minor: 4, div: 1, unit: "MPa" }, "MPa", 3, 2], ["fwt", "給水", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4]] },
-      { name: "加圧器・CVCS", plate: "24-21", grp: "R", dialTitle: "計器", build: pPzr, ma: [],
+      { name: "加圧器・CVCS", en: "PZR / CVCS", plate: "24-21", grp: "R", dialTitle: "計器", build: pPzr, ma: [],
         dials: [["pzp", "一次圧力", { max: 20, major: 5, minor: 5, div: 1, unit: "MPa" }, "MPa", 3, 2], ["pzl", "加圧器水位", { max: 100, major: 20, minor: 4, div: 1, unit: "%" }, "%", 3],
           ["bor", "ホウ素", { max: 2500, major: 500, minor: 5, div: 1, unit: "ppm" }, "ppm", 4], ["tav", "平均温度", { max: 400, major: 100, minor: 5, div: 1, unit: "℃" }, "℃", 3]] }
     ],

@@ -24,17 +24,19 @@ var SPEC={
        ["feedFlowFrac","r",.006,.8,.004,10],["tHotC","a",.15,3,.2,25],["tColdC","a",.1,3,.15,25],["tAvgC|coolantTempC","a",.08,3,.15,25],["fuelTempC","a",.8,4,1.5,25]],
   bwr:[["powerFrac|thermalFrac|thermalMW","r",.004,.4,.003,20],["electricMW","r",.0015,1,.002,15],["flowFrac|coreFlowKgS","r",.005,.6,.003,12],
        ["pressureMPa|drumPressureMPa","a",.005,1.5,.01,20],["waterLevelM|drumLevelIndicated","a",.0015,1.5,.0025,10,"powerFrac"],
-       ["feedFlowKgS|feedFlowFrac","r",.006,.8,.004,10],["steamFlowKgS","r",.004,.6,.003,12],["coolantTempC","a",.1,3,.15,25],["fuelTempC","a",.8,4,1.5,25]],
+       ["feedFlowKgS|feedFlowFrac","r",.006,.8,.004,10],["steamFlowKgS","r",.004,.6,.003,12],["coolantTempC","a",.1,3,.15,25],["fuelTempC","a",.8,4,1.5,25],
+       ["dwPressKPa","a",.03,3,.04,20],["dwTempC","a",.04,4,.06,30],["spTempC","a",.02,5,.03,40]],
   steam:[["fuelFlowKgS","r",.01,1,.008,15],["airFlowKgS","r",.008,.8,.005,15],["excessO2Pct","a",.05,2,.08,20],["flueTempC","a",.5,4,.8,25],
          ["drumPressureMPa","a",.008,1.5,.012,20],["drumLevelIndicatedMm","a",1.5,1.5,2.5,10,"evaporationKgS"],["mainSteamPressureMPa","a",.008,1.5,.012,20],
          ["mainSteamTempC","a",.6,4,1,25],["reheatSteamTempC","a",.6,4,1,25],["steamFlowKgS","r",.004,.6,.003,12],["feedFlowKgS","r",.006,.8,.004,10],
-         ["grossMW|netMW","r",.0015,1,.002,15],["speedRpm","a",.25,1,.4,20],["condPressureKPa","a",.015,2,.025,25]],
+         ["grossMW|netMW","r",.0015,1,.002,15],["speedRpm","a",.25,1,.4,20],["condPressureKPa","a",.015,2,.025,25],
+         ["furnaceKPa","a",.012,1,.02,8],["vibUm","a",.6,2,.8,15]],
   gtcc:[["speedRpm","a",.25,1,.4,20],["airFlowKgS","r",.004,.6,.003,15],["fuelFlowKgS","r",.005,.8,.004,15],["compressorExitKPa","a",2,1,3,20],
         ["titC","a",1.5,2,2.5,20],["exhaustTempC","a",.8,3,1.2,20],["gtPowerMW","r",.003,1,.002,15],["hpSteamFlowKgS","r",.005,.8,.004,12],
         ["hpSteamPressureMPa","a",.008,1.5,.012,20],["hpSteamTempC","a",.6,4,1,25],["stPowerMW","r",.002,1.5,.002,15],
         ["grossMW|netMW|electricMW","r",.0015,1,.002,15],["condPressureKPa","a",.015,2,.025,25]],
   hydro:[["flowM3s","r",.004,.6,.003,12],["netHeadM","a",.15,.8,.25,15],["speedRpm","a",.15,1,.25,20],["grossMW|netMW","r",.004,.8,.003,15],
-         ["upperLevelFrac","a",.0002,3,.0003,30],["lowerLevelFrac","a",.0002,3,.0003,30]]
+         ["upperLevelFrac","a",.0002,3,.0003,30],["lowerLevelFrac","a",.0002,3,.0003,30],["bearingTempC","a",.05,4,.08,30],["genFreqHz","a",.02,1,.03,20]]
 };
 function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 function ou(x,s,tau,dt){var a=Math.exp(-dt/tau);return x*a+s*Math.sqrt(1-a*a)*gauss()}

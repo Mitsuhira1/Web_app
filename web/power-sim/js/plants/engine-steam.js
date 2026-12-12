@@ -231,7 +231,11 @@
     this.purging = false; this.rolling = false; this.feedTripped = false;
     this.hpMetalTempC = L > 0 ? 505 : 25;                   // 高圧タービン第1段金属温度
     this.ipMetalTempC = L > 0 ? 500 : 25;
+    this.hpOuterTempC = this.hpMetalTempC;                  // 高圧車室の外側の金属温度 (内側=第1段金属温度より遅れて温まる)
+    this.drumTopTempC = this.drumBotTempC = tsatC(Math.max(this.drumPressureMPa, 0.02));   // ドラムの上 (蒸気側) と下 (水側) の胴の金属温度
+    this.furnaceKPa = L > 0 ? -0.1 : 0;                     // 火炉の圧力 [kPa ゲージ] (平衡通風: 誘引通風機で約 -0.1 kPa に保つ)
     this.lifeConsumption = 0;                               // 寿命消費 (積算, 単位: 相当時間[h]換算)
+    this.tDevInt = 0; this.lDevInt = 0; this.turbStressPct = 0;   // 評価: 主蒸気温度の逸脱 [℃·min]・ドラム水位の逸脱 [mm·min]・タービン熱応力 [%]
     this.loadDemandMW = PLANT.ratedGrossMW * L;
     this.govAuto = true;
     // 主操作盤の機器 (表示だけだったボタンを実働化)
@@ -458,6 +462,11 @@
     var airTarget = Math.min(airDemand, airCap);
     if (this.burning && !ef.path) { this.mft(); this._event('BOILER_TRIP', '送風機全停止 (空気の通り道なし) により MFT'); }
     this.airFlowKgS += (airTarget - this.airFlowKgS) * (1 - Math.exp(-dt / 8));
+    // 火炉の圧力: 誘引通風機 (1 台で定格のガス量の約 60%) が、押込通風機の空気・燃料・水壁管の漏れの蒸気を吸い出しきれる間は -0.1 kPa に保たれる。
+    // 吸いきれないと炉内が正圧になる (誘引通風機の停止の直後など)。送風機がすべて止まっていれば大気圧 (2026-12-12 計算を足して警報窓につないだ)
+    var gasIn = this.airFlowKgS + this.fuelFlowKgS + 1.5 * this._fsum('leak.tube'), idCap = 0.6 * ef.nIdf * 764 * 1.05;
+    var furnTarget = !ef.any ? 0 : (ef.nIdf === 0 ? (gasIn > 5 ? 3.0 : 0) : (gasIn <= idCap ? -0.1 : -0.1 + 4.0 * (gasIn / idCap - 1)));
+    this.furnaceKPa += (clamp(furnTarget, -2, 5) - this.furnaceKPa) * (1 - Math.exp(-dt / 2));
     var lambda = this.fuelFlowKgS > 0.5 ? this.airFlowKgS / (this.fuelFlowKgS * stoichAir) : 2.0;
     this.excessO2Pct += (Math.max((lambda - 1) / lambda * 21 * 0.92, 0) - this.excessO2Pct) * (1 - Math.exp(-dt / 15));
     // O2トリム: 自動では排ガスO2が 3.5% に保たれるよう過剰空気率の補正量を積分する。手動では補正量をそのまま保持
@@ -716,9 +725,19 @@
     // 金属温度は蒸気温度へ時定数 (HP 約25分) で追随
     this.hpMetalTempC += (Math.max(this.mainSteamTempC - 35, 25) - this.hpMetalTempC) * (1 - Math.exp(-dt / 1500));
     this.ipMetalTempC += (Math.max(this.rhSteamTempC - 38, 25) - this.ipMetalTempC) * (1 - Math.exp(-dt / 1800));
+    // 車室の内外温度差: 外側は内側より遅れて (約 40 分) 温まる。差が大きいほど車室・ロータに熱応力と曲がり (2026-12-12)
+    this.hpOuterTempC += (this.hpMetalTempC - this.hpOuterTempC) * (1 - Math.exp(-dt / 2400));
+    // ドラムの上下温度差: 上は蒸気に触れてすぐ飽和温度になり、下は水の循環で遅れて温まる (燃えていて循環がある時 約 2 分、無い時 約 10 分)。急な昇圧・降圧で開く
+    this.drumTopTempC += (Tsat - this.drumTopTempC) * (1 - Math.exp(-dt / 60));
+    this.drumBotTempC += (Tsat - this.drumBotTempC) * (1 - Math.exp(-dt / (this.burning ? 120 : 600)));
     // 熱応力一次モデル: 蒸気-金属温度差に比例する応力 → 許容負荷変化率を制限し、超過分を寿命消費に積算
     var dTMetal = Math.abs(Math.max(this.mainSteamTempC - 35, 25) - this.hpMetalTempC);
     this.allowableLoadRateMWmin = clamp(9 - dTMetal * 0.055, 1.0, 9.0); // 定格金属温度差小で 約9 MW/min級まで
+    // 評価 (2026-12-12 つないだ): 熱応力は蒸気と金属の温度差の、許容負荷変化率が下限 (1 MW/min) になる差 (145℃) に対する割合。
+    // 逸脱は、並列中の主蒸気温度が定格 538℃ から ±5℃ を超えた分、燃焼中のドラム水位が ±50 mm を超えた分の時間積分
+    this.turbStressPct = dTMetal / 145 * 100;
+    if (this.synchronized) this.tDevInt += Math.max(0, Math.abs(this.mainSteamTempC - P.mainSteamTempC) - 5) * dt / 60;
+    if (this.burning) this.lDevInt += Math.max(0, Math.abs(this.levelIndicatedMm || 0) - 50) * dt / 60;
     var loadRate = Math.abs((grossMW - (this.prevGrossMW || grossMW))) / Math.max(dt, 1e-9) * 60;
     if (this.prevGrossMW !== undefined && loadRate > this.allowableLoadRateMWmin && this.synchronized) {
       this.lifeConsumption += (loadRate - this.allowableLoadRateMWmin) * dt / 3600 * 0.02;
@@ -753,12 +772,21 @@
     this._alarm('COND_VAC_LOW', this.condPressureKPa > 12, '復水器真空低');
     this._alarm('O2_HIGH', this.burning && this.excessO2Pct > 6, '排ガスO2高');
     this._alarm('O2_LOW', this.burning && this.excessO2Pct < 2, '排ガスO2低');
+    this._alarm('FURNACE_PRESS_HIGH', this.furnaceKPa > 1.0, '炉内圧力高');
+    this._alarm('TURBINE_VIB_HIGH', this._vibUm() > 125, 'タービン振動高');
     if (this.levelIndicatedMm < -280 || this.levelIndicatedMm > 280) {
       if (this.burning) { this.mft(); this._event('BOILER_TRIP', 'ドラム水位異常によりボイラートリップ (MFT)'); }
     }
     if (pDrum > 20.6 && this.burning) { this.mft(); this._event('BOILER_TRIP', 'ドラム過圧によりMFT'); }
   };
 
+  // タービン軸の振動 [μm p-p]: 残りの不釣り合いと、ロータの曲がり (車室・ロータの内外温度差 40℃ を超えた分) が、回転の 2 乗で効く。
+  // 高中圧ロータの危険速度 (約 1650 rpm) と低圧ロータの危険速度 (約 2250 rpm) の近くで共振して大きくなる (減衰比 0.08)。定格で約 45 μm、125 μm で警報
+  SteamSim.prototype._vibUm = function () {
+    var n = this.speedRpm || 0, u = 12 + 0.4 * Math.max(0, Math.abs(this.hpMetalTempC - this.hpOuterTempC) - 40);
+    function mag(c) { var r = n / c, r2 = r * r; return r2 / Math.sqrt((1 - r2) * (1 - r2) + 0.0256 * r2); }
+    return u * (mag(1650) + mag(2250));
+  };
   SteamSim.prototype.step = function (dtReal, timeScale) {
     var scale = (timeScale === undefined || timeScale === null) ? 1 : timeScale;
     var dtSim = Math.max(0, dtReal) * scale;
@@ -797,9 +825,9 @@
       grossMW: gross, auxMW: aux, netMW: net,
       grossEfficiency: heatInput > 1 ? gross / heatInput : 0,
       netEfficiency: heatInput > 1 ? net / heatInput : 0,
-      hpMetalTempC: this.hpMetalTempC, ipMetalTempC: this.ipMetalTempC,
+      hpMetalTempC: this.hpMetalTempC, ipMetalTempC: this.ipMetalTempC, hpOuterTempC: this.hpOuterTempC, turbineDiffC: Math.abs(this.hpMetalTempC - this.hpOuterTempC), drumDiffC: Math.abs(this.drumTopTempC - this.drumBotTempC), furnaceKPa: this.furnaceKPa, vibUm: this._vibUm(),
       allowableLoadRateMWmin: this.allowableLoadRateMWmin || 9,
-      lifeConsumption: this.lifeConsumption,
+      lifeConsumption: this.lifeConsumption, tempDevCmin: this.tDevInt || 0, levelDevMmMin: this.lDevInt || 0, turbineStressPct: this.turbStressPct || 0,
       pv: JSON.parse(JSON.stringify(this.pv || {})), ervKgS: this.ervKgS || 0, bypassKgS: this.bypassNowKgS || 0, bfpRun: (this.bfpRun || [true, true]).slice(), cwEffFrac: this.cwEffFrac == null ? 1 : this.cwEffFrac,
       condPressureKPa: this.condPressureKPa, cwTempC: this.cwTempC, cwFlowFrac: this.cwFlowFrac,
       feedFlowKgS: this.feedFlowKgS, feedValve: this.feedValve, feedTempC: this.feedTempC, deaeratorTempC: this.deaeratorTempC,

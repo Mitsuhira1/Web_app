@@ -261,11 +261,11 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       <div class="ptitle" style="margin-top:6px"><span class="nm">評価</span><span class="tagplate g">51-01</span></div>
       <div class="kpi">
         <div class="k"><div class="kl">熱効率</div><div class="kv"><span id="kEff">39.3</span><small> %</small></div></div>
-        <div class="k na"><div class="kl">主蒸気温度逸脱</div><div class="kv"><span id="kTdev">---</span><small> ℃·min</small></div></div>
-        <div class="k na"><div class="kl">ドラム水位逸脱</div><div class="kv"><span id="kLdev">---</span><small> mm·min</small></div></div>
+        <div class="k"><div class="kl">主蒸気温度逸脱</div><div class="kv"><span id="kTdev">0</span><small> ℃·min</small></div></div>
+        <div class="k"><div class="kl">ドラム水位逸脱</div><div class="kv"><span id="kLdev">0</span><small> mm·min</small></div></div>
         <div class="k"><div class="kl">燃料流量</div><div class="kv"><span id="kFuel">220</span><small> t/h</small></div></div>
         <div class="k"><div class="kl">負荷変化率 許容</div><div class="kv"><span id="kRamp">9.0</span><small> MW/min</small></div></div>
-        <div class="k na"><div class="kl">タービン熱応力</div><div class="kv"><span id="kStress">---</span><small> %</small></div></div>
+        <div class="k"><div class="kl">タービン熱応力</div><div class="kv"><span id="kStress">0</span><small> %</small></div></div>
       </div>
     </div>
   </div>
@@ -357,8 +357,8 @@ const strips2Def=[
  {id:'shm',tg:'TI-211',lb:'過熱器管壁温',min:0,max:650,unit:'℃',dec:0,rz:[600,650],get:()=>st.shMetalTempC},
  {id:'rhm',tg:'TI-212',lb:'再熱器管壁温',min:0,max:650,unit:'℃',dec:0,rz:[600,650],get:()=>st.reheatMetalTempC!==undefined?st.reheatMetalTempC:sim.rhMetalTempC},
  {id:'tbm',tg:'TI-411',lb:'第1段金属温',min:0,max:600,unit:'℃',dec:0,rz:[560,600],get:()=>st.hpMetalTempC},
- {id:'dtd',tg:'DI-201',lb:'ドラム上下温度差',min:0,max:80,unit:'℃',dec:0,rz:[50,80],na:true},
- {id:'tbd',tg:'TI-412',lb:'内外温度差',min:0,max:150,unit:'℃',dec:0,rz:[100,150],na:true},
+ {id:'dtd',tg:'DI-201',lb:'ドラム上下温度差',min:0,max:80,unit:'℃',dec:0,rz:[50,80],get:()=>st.drumDiffC},
+ {id:'tbd',tg:'TI-412',lb:'内外温度差',min:0,max:150,unit:'℃',dec:0,rz:[100,150],get:()=>st.turbineDiffC},
 ];
 function buildStrips(el,defs){
  el.innerHTML=defs.map(d=>`<div class="strip${d.na?' na':''}"><span class="tg">${d.tg}</span><span class="lb">${d.lb}</span><div class="gauge" id="g-${d.id}">${d.rz?`<div class="rz"></div>`:''}${d.rzl?`<div class="rzl"></div>`:''}<div class="ptr"></div><span class="sc" style="left:2px">${d.min}</span><span class="sc" style="right:2px">${d.max}</span></div><div class="dwin"><span id="v-${d.id}">${d.na?'---':'0'}</span><small>${d.unit}</small></div></div>`).join('');
@@ -379,11 +379,11 @@ const ALM=[
  {id:'dpH',t:'ドラム圧 高',lv:()=>st.drumPressureMPa>20.6?'trip':(hasAlarm('PRESS_HIGH')?'warn':'')},
  {id:'mtH',t:'主蒸気温度 高',lv:()=>hasAlarm('MAIN_TEMP_HIGH')?'warn':''},
  {id:'rtH',t:'再熱温度 高',lv:()=>(st.burning&&st.reheatSteamTempC>552)?'warn':''},
- {id:'furnH',t:'炉内圧 高',na:true},
+ {id:'furnH',t:'炉内圧 高',lv:()=>hasAlarm('FURNACE_PRESS_HIGH')?'warn':''},   // +1.0 kPa(誘引通風機が吸いきれない。engine-steam.js。2026-12-12)
  {id:'flame',t:'火炎 消失',lv:()=>mftLatched?'trip':''},
  {id:'fwL',t:'給水流量 低',lv:()=>(sim.feedTripped||(st.burning&&st.steamFlowKgS>110&&st.feedFlowKgS<st.steamFlowKgS*0.75))?'warn':''},
  {id:'shmH',t:'過熱器管温 高',lv:()=>st.shMetalTempC>600?'warn':''},
- {id:'vibH',t:'タービン振動 高',na:true},
+ {id:'vibH',t:'タービン振動 高',lv:()=>hasAlarm('TURBINE_VIB_HIGH')?'warn':''},   // 125 μm(危険速度の共振・内外温度差の曲がり)
  {id:'vacL',t:'復水器真空 低',lv:()=>hasAlarm('COND_VAC_LOW')?'warn':''},
  {id:'o2H',t:'排ガスO2 高',lv:()=>hasAlarm('O2_HIGH')?'warn':''},
 ];
@@ -486,6 +486,7 @@ function render(){
  setText($('kEff'),fmt(effPct,1));
  setText($('kFuel'),fmt(fuelTph,0));
  setText($('kRamp'),fmt(st.allowableLoadRateMWmin,1));
+ setText($('kTdev'),fmt(st.tempDevCmin||0,0)); setText($('kLdev'),fmt(st.levelDevMmMin||0,0)); setText($('kStress'),fmt(st.turbineStressPct||0,0));   // 評価(engine-steam.js。2026-12-12 つないだ)
  setHtml($('o2Val'),fmt(st.excessO2Pct,1)+'<small>%</small>');
  setHtml($('tbVal'),fmt(st.speedRpm,0)+'<small>rpm</small>');
  const isGovAuto=st.govAuto!==undefined?st.govAuto:sim.govAuto;
@@ -702,7 +703,9 @@ function _render(orig){
 }
 function _trNode(n){
   if(!_orig.has(n)) _orig.set(n,n.nodeValue);
-  const out=_render(_orig.get(n));
+  /* 欄が狭い所だけ短い言葉にしたい時は、親に data-en="…"(露は data-ru="…")を付ける(js/i18n.js と同じ) */
+  const p=n.parentElement, ov=p&&p.dataset&&p.dataset.en, ru=p&&p.dataset&&p.dataset.ru;
+  const out=((ov||ru)&&(LANG==="en"||LANG==="ru")&&_norm(_orig.get(n)))?(LANG==="ru"?(ru||(ov&&typeof PPS_ru==="function"&&PPS_ru(ov))||_render(_orig.get(n))):(ov||_render(_orig.get(n)))):_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
 function _trAttrs(el){

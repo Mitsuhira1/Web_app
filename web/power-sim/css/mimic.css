@@ -83,15 +83,19 @@
   background:#9c9d96;color:#141614;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transform:none !important;filter:none !important;transition:none}
 #sysBar button{width:104px;padding:0 6px}
 .sim-page #simStage #sysBar button.sel,#sysBar button.sel{background:#e9e8e0;color:#121412;box-shadow:inset 0 0 0 2px #c9a227}
-#sysBar .sysSecL{display:flex;align-items:center;gap:5px;margin-left:10px;font-size:12px;color:#d8dad2}
-#sysBar select{width:180px;padding:0 4px}
-#sysBar select:disabled{background:#6e706a;color:#3c3e3a;border-color:#3c3e3a;opacity:1;cursor:default}
+#sysBar .sysSecL{margin-left:8px;width:58px;text-align:right;font-size:12px;color:#d8dad2;flex:none}
+/* 区画は押ボタンの列(A案。2026-12-12 ユーザーが決めた)。押すとその区画の配管操作に替わる。全体監視の時も押せる。選んでいる区画は「配管操作」と同じく明るく光る */
+#sysBar .sysSecs{display:flex;gap:4px}
+/* 区画の押ボタンはすべて同じ幅(日英で変えない)。入らない英語・露語は data-en・data-ru の短い名前にする */
+.sim-page #simStage #sysBar .sysSecs button,#sysBar .sysSecs button{width:112px!important;min-width:112px!important;max-width:112px!important;flex:none;padding:0 4px;white-space:nowrap;overflow:hidden}
 #sysBar :focus-visible{outline:2px solid #ffd23a;outline-offset:1px}
 /* #sysBar は 1号機の #views の中にいつもある(rbmk.html に直に書いてある)ので、:has(#sysBar) は使わない。
  * :has() があると、盤の中の数字が変わるたびに #views の中を全部(5000 個ほど)計算し直していた(軽量化。2026-12-12)。
  * :is(#views) は :has(#sysBar) と同じ強さ(ID 1 つ分)にするため */
 #views:is(#views) #view-diagram{padding-top:44px}
-#views:is(#views) #view-pipe .pp-pages{visibility:hidden}
+#views:is(#views) #view-pipe .pp-pages{display:none}
+/* 1号機の凡例は 7 つあり、区画の押ボタンの列にかぶるので、右に寄せて 2 段にする(2026-12-12) */
+#views:is(#views) #view-pipe .pp-leg{display:grid;grid-template-columns:repeat(4,auto);row-gap:3px;column-gap:14px;line-height:12px}
 /* 2〜6号機の系統盤(js/plant-pipe.js)。帯は #diaTab の左上に固定。全体図は帯の分だけ下げる */
 .has-sysbar{position:relative}
 .has-sysbar>#sysBar{left:6px;top:6px}

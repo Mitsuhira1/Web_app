@@ -23,11 +23,17 @@
   var C = PPMimic.C, W = DEF.W || 940, H = DEF.H || 644;
   var mode = "mon", sec = 0, M = null, seq = 0, N = PPMimic.Noise();
 
+  // 帯の字の英語(2〜6号機は i18n.js を読まないので、ここで足す。1号機は i18n.js にある)
+  if (typeof I18N !== "undefined") [["系統盤", "SYSTEMS"], ["全体監視", "MONITOR"], ["配管操作", "PIPING"], ["区画", "SECTION"]].forEach(function (a) {
+    if (I18N[a[0]] == null) I18N[a[0]] = a[1]; if (typeof I18N_REV !== "undefined" && I18N_REV[a[1]] == null) I18N_REV[a[1]] = a[0];
+  });
   var bar = document.createElement("div");
-  bar.id = "sysBar";
+  bar.id = "sysBar"; bar.setAttribute("data-ui", "");   // 画面の切り替え(盤の外の UI。lang-lock の段そろえ・盤の押ボタンの音の対象外)
   bar.innerHTML = '<button data-sysmode="mon" class="sel" aria-pressed="true">全体監視</button><button data-sysmode="op" aria-pressed="false">配管操作</button>'
-    + '<label class="sysSecL"><span>区画</span><select id="sysSec" disabled>'
-    + DEF.pages.map(function (P, i) { return '<option value="' + i + '">' + esc(P.name) + "</option>"; }).join("") + "</select></label>";
+    // 区画が 1 つしか無い号機(6号機)は、区画の押ボタンは「配管操作」と同じなので出さない
+    + (DEF.pages.length < 2 ? "" : '<span class="sysSecL">区画</span><span class="sysSecs">'
+    // 英語・露語が押ボタンに入らない区画は、ページの定義に短い名前(en・ru)を書く(i18n.js の data-en・data-ru)
+    + DEF.pages.map(function (P, i) { return '<button data-syssec="' + i + '" aria-pressed="false"' + (P.en ? ' data-en="' + esc(P.en) + '"' : "") + (P.ru ? ' data-ru="' + esc(P.ru) + '"' : "") + ">" + esc(P.name) + "</button>"; }).join("") + "</span>");   // 区画は押ボタン(A案。2026-12-12 ユーザーが決めた)
   var view = document.createElement("section");
   view.id = "view-pipe"; view.className = "pps-scope";
   view.innerHTML = '<div class="pp-top"><div class="pp-pages"></div><div class="pp-leg">'
@@ -38,19 +44,25 @@
 
   function sync() {
     [].forEach.call(bar.querySelectorAll("[data-sysmode]"), function (b) { var on = b.dataset.sysmode === mode; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
-    var s = $("sysSec"); s.disabled = mode !== "op"; s.value = String(sec);
+    [].forEach.call(bar.querySelectorAll("[data-syssec]"), function (b) { var on = mode === "op" && +b.dataset.syssec === sec; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });   // 光るのは配管操作で出している区画
     var showPipe = mode === "op";
     view.classList.toggle("act", showPipe); dwrap.style.display = showPipe ? "none" : "";
     if (!showPipe && window.PwrSysDiag) try { window.PwrSysDiag.fit(); } catch (e) {}
     if (!showPipe) ["BwrSysDiag", "SteamSysDiag", "GtccSysDiag", "HydroSysDiag"].forEach(function (n) { if (window[n] && window[n].fit) try { window[n].fit(); } catch (e) {} });
-    if (showPipe) { fit(); tick(); if (window.PPBezel) PPBezel.run(view); }   // 窓の枠合わせは描く前に(後からだと数字がずれて一瞬写る)
+    // 幅そろえ(lang-lock)と窓の枠合わせは、描く前にここで済ませる。後から(0.06〜0.2 秒後)走ると、札・計器の名前・数字が
+    // ずれた並びが一瞬写り、別の盤のように見えた(2026-12-12 ユーザーの指摘「切り替えた時、一瞬他のタブの計器が写る」)
+    if (showPipe) { fit(); tick(); if (window.PPSLangLock) PPSLangLock.scan(); if (window.PPBezel) PPBezel.run(view); }
   }
   bar.addEventListener("click", function (e) {
+    var c = e.target.closest("[data-syssec]");
+    if (c) {   // 区画を押すと、全体監視を出していてもその区画の配管操作に替わる(2026-12-12 ユーザーの指示)
+      var i = +c.dataset.syssec; if (mode === "op" && i === sec) return;
+      sec = i; mode = "op"; show(sec); sync(); return;
+    }
     var b = e.target.closest("[data-sysmode]"); if (!b) return;
     if (b.dataset.sysmode === mode) return;          // 同じボタンの押し直しは表示を変えない
     mode = b.dataset.sysmode; if (mode === "op") show(sec); sync();   // 区画の選択は全体監視に戻っても消さない
   });
-  $("sysSec").addEventListener("change", function (e) { if (mode !== "op") return; sec = +e.target.value; if (sec >= 0) show(sec); sync(); });
 
   function show(i) {
     var P = DEF.pages[i];

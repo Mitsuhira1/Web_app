@@ -253,6 +253,8 @@
     this.steamFlowKgS = this.feedFlowKgS;
     this.massResidualKgS = 0; this.energyResidualFrac = 0;
     this._pvInit(); this.rcicRun = false;   // 配管操作の盤の弁 (pipe-valves.js) と RCIC
+    // 格納容器: S/P の水温・水の量 (水位 7.0 m、面積 480 m²)、D/W の温度 (釣り合いの温度で始める)
+    this.spT = 30; this.spMassKg = 3.4e6; this.dwT = (this.coolantTempC + 7.2 * 25) / 8.2;
     this._satCacheP = NaN;
 
     this.alarms = []; this.events = [];
@@ -699,7 +701,7 @@
     var rcicOk = this.pressureMPa > 0.5 ? this.pvF('rcicSt') : 0;
     this.rcicRun = rcicOk > 0.3;
     this.rcicKgS = 0.025 * steamRated * rcicOk * this.pvF('rcicInj');
-    var rcicSteam = 0.004 * steamRated * rcicOk;
+    var rcicSteam = 0.004 * steamRated * rcicOk; this.rcicSteamKgS = rcicSteam;   // RCIC タービンの排気はサプレッションプールへ
     this.steamFlowKgS = steamTurb + bypass + relief + rcicSteam;
     this.bypassKgS = bypass;   // 盤の BPV のランプ用(開いている間 開)
 
@@ -788,6 +790,21 @@
     this.samarium += SM_BURN_RATED * (this.promethium - this.n * this.samarium) * dt;
     this.samarium = clamp(this.samarium, 0, 30); this.promethium = clamp(this.promethium, 0, 30);
 
+    // ===== 格納容器 (Mark II: ドライウェルとサプレッションプール。2026-12-12 計算を足して警報窓につないだ) =====
+    // S/P: 逃し安全弁 (自動の吹出し・手動の開) と RCIC タービンの排気の蒸気が水の中で凝縮し、その熱で水温が上がり、凝縮した水の分だけ水位が上がる。
+    //      プールの水は約 3,400 t。100 kg/s を吹くと 1 分に約 1°C 上がる。残留熱除去系の冷却は模していないので、外の壁へ逃げる熱だけで冷える (半日ほどの遅れ)
+    var spIn = (this.reliefKgS || 0) + (this.rcicSteamKgS || 0);
+    var spQ = spIn * Math.max(sat.hg - 4.186 * this.spT, 0) * 1e3 - 0.3e6 * (this.spT - 30);   // W
+    this.spMassKg += spIn * dt;
+    this.spT += spQ / (this.spMassKg * 4186) * dt;
+    // D/W: 原子炉圧力容器・配管の保温を通して入る熱と、ドライウェル冷却機で除く熱の釣り合い。定格運転で約 57°C。空気の温度で圧力が決まる (窒素で満たした密閉の空間)
+    var dwCool = 7.2 * (1 - clamp(this._fsum('dw.coolerLoss') / 100, 0, 1));   // 故障: ドライウェル冷却機の能力の喪失 (%)
+    var dwEq = (this.coolantTempC + dwCool * 25) / (1 + dwCool);
+    this.dwT += (dwEq - this.dwT) * (1 - Math.exp(-dt / ((1 + 7.2) / (1 + dwCool) * 3600)));
+    this._alarm('DW_PRESS_HIGH', this._dwP() > 13.7, 'ドライウェル圧力高');
+    this._alarm('SP_TEMP_HIGH', this.spT > 35, 'サプレッションプール水温高');
+    if (!this.scramActive && this._dwP() > 13.7 && !this.ic.cold) { this._event('AUTO_SCRAM', 'ドライウェル圧力高による自動スクラム'); this.scram(); }
+
     // アラーム / 保護
     this._alarm('POWER_HIGH', this.n > 1.10, '原子炉出力高 (>110%)');
     this._alarm('ROD_BLOCK', !!this.rodBlock, '制御棒引抜阻止 (APRM 高)');
@@ -804,6 +821,16 @@
       this.scram();
     }
     this._alarm('FEED_TEMP_LOW', this._feedTemp() < d.feedTempC - 15 && this.thermalFrac > 0.2, '給水温度低');
+    // CRD 水圧系 (2026-12-12 窓につないだ): 駆動水の充てんヘッダはポンプ 1 台で約 10.3 MPa、全停では炉圧まで下がる。
+    // 各棒のアキュムレータ (窒素で蓄圧) はスクラムで水を吐いて炉圧付近まで下がり、ヘッダから約 2 分で充てんし直す。
+    // スクラム排出容器 (SDV) には棒の上側から押し出された水がたまり (数秒)、スクラムをリセットするとベント・ドレン弁が開いて約 1 分で抜ける
+    var crdN = this.crdPumpOn ? (this.crdPumpOn[0] ? 1 : 0) + (this.crdPumpOn[1] ? 1 : 0) : 1;
+    if (this.crdP == null) { this.crdP = 10.3; this.accP = 10.3; this.sdvL = 0; this._scr0 = false; }
+    this.crdP += ((crdN ? 10.3 : this.pressureMPa) - this.crdP) * (1 - Math.exp(-dt / 15));
+    if (this.scramActive && !this._scr0) this.accP = Math.min(this.accP, Math.max(this.pressureMPa + 0.5, 4.0));
+    this._scr0 = this.scramActive;
+    this.accP += (this.crdP > this.accP ? (this.crdP - this.accP) * (1 - Math.exp(-dt / 120)) : 0);
+    this.sdvL += ((this.scramActive ? 60 : 0) - this.sdvL) * (1 - Math.exp(-dt / (this.scramActive ? 3 : 60)));
     this._alarm('CRD_PRESS_LOW', !!(this.crdPumpOn && !this.crdPumpOn[0] && !this.crdPumpOn[1]), 'CRD 駆動水圧低 (ポンプ全停)');
     this._alarm('MSIV_CLOSED', msivOpen < 0.99, '主蒸気隔離弁 閉');
     if (!this.scramActive && (msivN >= 3 || (this.msivManShut || 0) >= 3) && msivOpen < 1 - 0.1 * 3 / 4 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
@@ -812,6 +839,8 @@
     }
   };
 
+  // ドライウェル圧力 [kPa ゲージ]: 定格運転 (57°C) で約 5 kPa の窒素の密閉空間。温度に比例する (理想気体)
+  Simulator.prototype._dwP = function () { return 106.3 * (this.dwT + 273.15) / 330.15 - 101.3; };
   Simulator.prototype._steamRatedKgS = function (sat) {
     var hFeed = Math.min(4.18 * this._feedTemp() + 25, Math.max(150, sat.hf - 150));
     return this.def.ratedThermalMW * 1000 / Math.max(sat.hg - hFeed, 500);
@@ -859,8 +888,8 @@
       recircLoopTripped: this.loopTrip ? this.loopTrip.slice() : [false, false],
       recircLoopSpeed: this.pumpSpd ? this.pumpSpd.slice() : [this.pumpSpeed, this.pumpSpeed],
       recircPumpFast: this.pumpFast ? this.pumpFast.slice() : [true, true], recircLowSpeed: d.recircLowSpeed,
-      pv: JSON.parse(JSON.stringify(this.pv || {})), rcicRun: !!this.rcicRun, rcicKgS: this.rcicKgS || 0, srvManKgS: this.srvManKgS || 0, reliefKgS: this.reliefKgS || 0, loopV: (this.loopV || [1, 1]).slice(),
-      feedTempC: this._feedTemp(), msivOpenFrac: this.msivOpen == null ? 1 : this.msivOpen,
+      pv: JSON.parse(JSON.stringify(this.pv || {})), rcicRun: !!this.rcicRun, rcicKgS: this.rcicKgS || 0, crdPressMPa: this.crdP == null ? 10.3 : this.crdP, accPressMPa: this.accP == null ? 10.3 : this.accP, sdvLevelPct: this.sdvL || 0, dwPressKPa: this._dwP(), dwTempC: this.dwT, spTempC: this.spT, spLevelM: 7.0 + (this.spMassKg - 3.4e6) / 1000 / 480, srvManKgS: this.srvManKgS || 0, reliefKgS: this.reliefKgS || 0, loopV: (this.loopV || [1, 1]).slice(),
+      feedTempC: this._feedTemp(), msivOpenFrac: (this.msivOpen == null ? 1 : this.msivOpen) * (this.msivManF == null ? 1 : this.msivManF),   // 故障の閉と手動の閉の両方
       msivLinesOpen: 4 - Math.min(Math.round(this._fsum('msiv.spuriousClose')), 4),
       flowFrac: this.flowFrac, coreFlowKgS: ct.W,
       voidFrac: this.voidFrac, voidTarget: ct.alpha,
@@ -918,7 +947,7 @@
     },
     onClear: function (e) { if (e._idx != null && this.loopTrip) this.loopTrip[e._idx] = false; },
     types: ['sensor', 'pump.trip', 'pump.degrade', 'recirc.trip', 'feed.heaterLoss', 'msiv.spuriousClose',
-      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity']
+      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'dw.coolerLoss']
   });
 
   function createBWRSimulator(icId, opts) {

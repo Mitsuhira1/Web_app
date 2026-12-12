@@ -409,15 +409,15 @@ $("stripsMid").innerHTML =
   stripHTML("ptot", "合計出力",    -2200, 2200, "MW",    [[2000,2200]],    [-2200,0,2200]) +
   stripHTML("qtot", "全流量",       -600,  650, "m³/s",  [],               [-600,0,650]) +
   stripHTML("rpm",  "回転速度",        0,  600, "min⁻¹", [[403.2,600]],    [0,200,400,600]) +
-  stripHTML("freq", "周波数",         55,   65, "Hz",    [],               [55,60,65], {off:true}) +
+  stripHTML("freq", "周波数",         55,   65, "Hz",    [],               [55,60,65]) +
   stripHTML("eta",  "総合効率",        0,  100, "%",     [],               [0,50,100]) +
-  stripHTML("tmp",  "軸受温度 最大",   0,  120, "°C",    [[95,120]],       [0,40,80,120], {off:true});
+  stripHTML("tmp",  "軸受温度 最大",   0,  120, "°C",    [[95,120]],       [0,40,80,120]);
 
 $("loadRows").innerHTML = [0,1,2].map(loadRowHTML).join("");
 $("dmgRows").innerHTML = [0,1,2].map(i=>
-  `<div class="lrow off"><div class="ltag"><span class="tag">${SERIES_LABELS[i]}</span></div>
+  `<div class="lrow"><div class="ltag"><span class="tag">${SERIES_LABELS[i]}</span></div>
    <div class="lbar"><div class="fill" id="df-${i}" style="width:0%;background:#8a4a3a"></div></div>
-   <div class="lval"><div class="win num off" id="dv-${i}">---<small> %</small></div></div></div>`).join("");
+   <div class="lval"><div class="win num" id="dv-${i}">0.00<small> %</small></div></div></div>`).join("");
 
 const ALMS=[
   ["pressH", "鉄管圧 高",   true],
@@ -429,7 +429,7 @@ const ALMS=[
   ["upHigh", "上池 高水位", true],
   ["lowHigh","下池 高水位", true],
   ["over",   "過速度",      true],
-  ["tmpH",   "軸受温 高",   false],
+  ["tmpH",   "軸受温 高",   true],
   ["upEmpty","上池 空",     true],
   ["pumpNG", "揚水 不可",   true]
 ];
@@ -529,7 +529,7 @@ function almStates(s){
     upHigh:  has("UPPER_HIGH") ? "y" : 0,
     lowHigh: s.lowerLevelFrac > 0.97 ? "y" : 0,       // 下池水位の赤帯
     over:    has("OVERSPEED")  ? "r" : 0,
-    tmpH:    0,
+    tmpH:    has("BEARING_HOT") ? "y" : 0,   // 軸受の油温 95°C 超え(engine-hydro.js の軸受温度。2026-12-12 計算を足してつないだ)
     upEmpty: s.upperLevelFrac <= 0.001 ? "r" : 0,     // 上池が空(発電できない)
     pumpNG:  (s.lowerLevelFrac < 0.03 || s.upperLevelFrac > 0.97) ? "y" : 0   // 下池が空・上池が満水で揚水できない
   };
@@ -577,6 +577,9 @@ function draw(s){
   setStrip("qtot", -600, 650, s.flowM3s,  `${fmt(Math.round(s.flowM3s))}<small> m³/s</small>`);
   setStrip("rpm",     0, 600, s.speedRpm, `${fmt(Math.round(s.speedRpm))}<small> min⁻¹</small>`);
   setStrip("eta",     0, 100, eff,        `${fmt(eff,1)}<small> %</small>`);
+  setStrip("freq",   55,  65, s.genFreqHz||0, `${fmt(s.genFreqHz||0,2)}<small> Hz</small>`);   // 発電電動機の周波数(回転速度から。並列中は系統の 60 Hz)
+  (s.runnerDamagePct||[]).forEach((v,i)=>{ const f=$("df-"+i); if(f) f.style.width=clamp(v,0,100)+"%"; setHTML($("dv-"+i),`${fmt(v,2)}<small> %</small>`); });   // ランナ損傷(engine-hydro.js。2026-12-12 つないだ)
+  setStrip("tmp",     0, 120, s.bearingTempC||0, `${fmt(s.bearingTempC||0,1)}<small> °C</small>`);
 
   // 3系統（1条2台 × 3条 = 6台）
   const activeMode = s.mode!=="standby";
@@ -898,7 +901,9 @@ function _render(orig){
 }
 function _trNode(n){
   if(!_orig.has(n)) _orig.set(n,n.nodeValue);
-  const out=_render(_orig.get(n));
+  /* 欄が狭い所だけ短い言葉にしたい時は、親に data-en="…"(露は data-ru="…")を付ける(js/i18n.js と同じ) */
+  const p=n.parentElement, ov=p&&p.dataset&&p.dataset.en, ru=p&&p.dataset&&p.dataset.ru;
+  const out=((ov||ru)&&(LANG==="en"||LANG==="ru")&&_norm(_orig.get(n)))?(LANG==="ru"?(ru||(ov&&typeof PPS_ru==="function"&&PPS_ru(ov))||_render(_orig.get(n))):(ov||_render(_orig.get(n)))):_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
 function _trAttrs(el){

@@ -174,6 +174,7 @@
     this.volumeResidualM3 = 0;
     this.grossMW = 0; this.pumpInputMW = 0;
     this.alarms = []; this.events = [];
+    this.brgT = 25;                                        // 軸受温度 [°C] (止まっていれば室温。運転中の初期条件は下で釣り合いの温度にする)
     this.hydroCal = 1.0;
     // 定格点で釣り合うよう同定: 定格流量・定格落差での計算出力が公表出力に一致する係数 (IC非依存)
     var stRated = this._hydraulics(1.0, P.grossHeadRatedM);
@@ -212,6 +213,7 @@
       this.currentEta = 0; this.currentRough = 0;
     }
     this.currentCavitation = cavitationMargin(Math.abs(this.flowM3s) / Math.max(this.unitsOnline, 1), Math.max(this.currentHead.net, 1), 1);
+    this.brgT = this._brgEq();                             // 初めから運転している初期条件は、軸受の油温も釣り合っている
   }
 
   // 水が通れる台数: 運転中の台数 × (入口弁と吸出し管ゲートが開いている台の割合)。弁は 1 台ずつ (6 台)
@@ -513,6 +515,25 @@
     this.currentRough = this.mode === 'generate' && stC.q > 0.5
       ? roughZoneIndex((stC.q / this.unitsOnline) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm) : 0;
     this.currentHead = { gross: Hgross, loss: hLossNow, net: hHeadNow };
+    // ===== 軸受温度 (推力軸受・案内軸受の油温。最大の台) =====
+    // 油膜の摩擦損失は回転の 2 乗、推力軸受の荷重は水の推力 (流量 × 落差) に比例し、ラフ領域の脈動・振動で軸受の当たりが荒れて温まる。
+    // 油槽は冷却水で冷やされ、油温は約 10 分の遅れで釣り合いの温度に近づく。定格運転で 70°C ほど。95°C で警報 (2026-12-12)
+    this.brgT += (this._brgEq() - this.brgT) * (1 - Math.exp(-dt / 600));
+    // ランナの損傷 [%] (系統ごと。2026-12-12 窓につないだ): キャビテーションの余裕が 1 を切った分 (壊食) と、ラフ領域の奥の脈動 (疲労) が、
+    // 運転している系統のランナに積み重なる。余裕 0.5 で 1 時間に約 2%、ラフ領域の一番奥で 1 時間に約 1%。直らない (修理は対象外)
+    if (!this.runnerDmg) this.runnerDmg = [0, 0, 0];
+    if (this.mode === 'generate' && Math.abs(this.flowM3s) > 10) {
+      var cavM = this.currentCavitation ? this.currentCavitation.margin : 2;
+      var dmgRate = 4 * Math.max(0, 1 - cavM) + 1 * Math.max(0, (this.currentRough || 0) - 0.5) / 0.5;   // %/h
+      for (var rj = 0; rj < 3; rj++) if (this._sysUnits(rj) > 0) this.runnerDmg[rj] = Math.min(100, this.runnerDmg[rj] + dmgRate * dt / 3600);
+    }
+    this._alarm('BEARING_HOT', this.brgT > 95, '軸受温度 高');
+  };
+  HydroSim.prototype._brgEq = function () {
+    var P = PLANT, n = this.speedRpm / P.ratedSpeedRpm;
+    var thrust = this.unitsOnline > 0 ? Math.abs(this.flowM3s) / this.unitsOnline / (P.qGenRatedTotalM3s / P.units) * ((this.currentHead ? this.currentHead.net : P.designHeadM) / P.designHeadM) : 0;
+    var rough = Math.max(0, (this.currentRough || 0) - 0.5) / 0.5;
+    return 25 + 30 * n * n + 15 * Math.min(thrust, 1.5) + 30 * rough * n;
   };
 
   HydroSim.prototype.step = function (dtReal, timeScale) {
@@ -562,7 +583,7 @@
       turbineEta: this.currentEta || 0, roughZoneIndex: this.currentRough || 0,
       cavitation: this.currentCavitation || null,
       energyGenMWh: this.energyGenMWh, energyPumpMWh: this.energyPumpMWh,
-      roundTripEfficiency: rtEff,
+      roundTripEfficiency: rtEff, bearingTempC: this.brgT, runnerDamagePct: (this.runnerDmg || [0, 0, 0]).slice(), genFreqHz: 60 * this.speedRpm / P.ratedSpeedRpm,
       pv: JSON.parse(JSON.stringify(this.pv || {})), unitsWater: this._uOn(),
       waveSpeedMs: P.waveSpeedMs, waveRoundTripS: P.waveRoundTripS,
       alarms: this.alarms.slice(), events: this.events.slice(-50)

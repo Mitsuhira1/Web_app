@@ -286,11 +286,11 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="gauge"><svg id="gB"></svg><div><span class="tag y gtag dialtag">62-15</span></div><div style="font-size:11px;font-weight:700;margin-top:0">B群</div></div>
         </div>
         <div style="display:flex;gap:6px;margin-top:0">
-          <div class="cw"><span class="tag g">駆動水圧</span><div class="win num off" id="wCrdP">--- <small>MPa</small></div></div>
-          <div class="cw"><span class="tag g">蓄圧器</span><div class="win num off" id="wAccP">--- <small>MPa</small></div></div>
+          <div class="cw"><span class="tag g">駆動水圧</span><div class="win num" id="wCrdP">--- <small>MPa</small></div></div>
+          <div class="cw"><span class="tag g">蓄圧器</span><div class="win num" id="wAccP">--- <small>MPa</small></div></div>
         </div>
         <div style="display:flex;gap:6px;margin-top:2px">
-          <div class="cw"><span class="tag g">SDV 水位</span><div class="win num off" id="wSdv">--- <small>%</small></div></div>
+          <div class="cw"><span class="tag g">SDV 水位</span><div class="win num" id="wSdv">--- <small>%</small></div></div>
           <div class="cw"><span class="tag g">Xe-135</span><div class="win num" id="wXe">1.00</div></div>
         </div>
       </div>
@@ -372,16 +372,16 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       <!-- 3 段を欄の高さいっぱいに均等に並べる(2026-12-08 ユーザーの指示「格納容器の下部が空きが大きい」) -->
       <div style="flex:1;display:flex;flex-direction:column;justify-content:space-evenly">
       <div style="display:flex;gap:6px">
-        <div class="cw"><span class="tag g">DW圧力</span><div class="win num off" id="wDwP">--- <small>kPa</small></div></div>
-        <div class="cw"><span class="tag g">DW温度</span><div class="win num off" id="wDwT">--- <small>℃</small></div></div>
+        <div class="cw"><span class="tag g">DW圧力</span><div class="win num" id="wDwP">--- <small>kPa</small></div></div>
+        <div class="cw"><span class="tag g">DW温度</span><div class="win num" id="wDwT">--- <small>℃</small></div></div>
       </div>
       <div style="display:flex;gap:6px">
-        <div class="cw"><span class="tag g">S/P水温</span><div class="win num off" id="wSpT">--- <small>℃</small></div></div>
-        <div class="cw"><span class="tag g">S/P水位</span><div class="win num off" id="wSpL">--- <small>m</small></div></div>
+        <div class="cw"><span class="tag g">S/P水温</span><div class="win num" id="wSpT">--- <small>℃</small></div></div>
+        <div class="cw"><span class="tag g">S/P水位</span><div class="win num" id="wSpL">--- <small>m</small></div></div>
       </div>
       <div style="display:flex;gap:6px">
         <div class="cw"><span class="tag g">SRV</span><span class="indp"><span class="ind sq" data-lens="rd" id="srvOpenInd">開</span><span class="ind sq" data-lens="gn" id="srvShutInd">全閉</span></span></div>
-        <div class="cw"><span class="tag g">MSIV</span><div class="win num off" id="wMsiv" style="text-align:center">---</div></div>
+        <div class="cw"><span class="tag g">MSIV</span><div class="win num" id="wMsiv">--- <small>%</small></div></div>
       </div>
       </div>
     </div>
@@ -499,8 +499,8 @@ const ANN = [
   ["flowLo",    "流量 低",   "c", true],
   ["aprmHi",    "APRM 高",   "c", true],
   ["perShort",  "周期 短",   "c", true],
-  ["dwHi",      "DW圧力 高", "t", false],
-  ["spHi",      "S/P温度 高","c", false],
+  ["dwHi",      "DW圧力 高", "t", true],
+  ["spHi",      "S/P温度 高","c", true],
   ["crdLo",     "CRD圧 低",  "c", true],
   ["scramA",    "スクラム",  "t", true]
 ];
@@ -687,6 +687,15 @@ function refresh() {
   manualFeedValve = clamp(st.feedFlowFrac / 1.15, 0, 1);
   setHTML("wFeed", fmt(st.feedFlowFrac * 100, 0) + " <small>%</small>");
 
+  /* 格納容器(engine-bwr.js の D/W・S/P の計算) */
+  setHTML("wCrdP", fmt(st.crdPressMPa, 1) + " <small>MPa</small>");   // CRD 水圧系(engine-bwr.js。2026-12-12 つないだ)
+  setHTML("wAccP", fmt(st.accPressMPa, 1) + " <small>MPa</small>");
+  setHTML("wSdv", fmt(Math.round(st.sdvLevelPct)) + " <small>%</small>");
+  setHTML("wDwP", fmt(st.dwPressKPa, 1) + " <small>kPa</small>");
+  setHTML("wDwT", fmt(st.dwTempC, 1) + " <small>℃</small>");
+  setHTML("wSpT", fmt(st.spTempC, 1) + " <small>℃</small>");
+  setHTML("wSpL", fmt(st.spLevelM, 2) + " <small>m</small>");
+  setHTML("wMsiv", fmt(Math.round((st.msivOpenFrac == null ? 1 : st.msivOpenFrac) * 100)) + " <small>%</small>");   // 主蒸気隔離弁の開度(4 系列の平均)
   $("srvOpenInd").classList.toggle("on", srvOpen);
   $("srvShutInd").classList.toggle("on", !srvOpen);
 
@@ -707,8 +716,8 @@ function refresh() {
     flowLo: hasAlarm(st, "FLOW_LOW"),
     aprmHi: hasAlarm(st, "POWER_HIGH") || hasAlarm(st, "ROD_BLOCK"),   // APRM 高(制御棒引抜阻止 108%・出力高 110%)
     perShort: isFinite(per) && per > 0 && per < 60 && st.powerFrac > 0.01,
-    dwHi: false,
-    spHi: false,
+    dwHi: hasAlarm(st, "DW_PRESS_HIGH"),   // 13.7 kPa(格納容器の計算。2026-12-12 つないだ)
+    spHi: hasAlarm(st, "SP_TEMP_HIGH"),    // 35°C
     crdLo: hasAlarm(st, "CRD_PRESS_LOW"),
     scramA: st.scramActive
   };
@@ -1041,7 +1050,9 @@ function _render(orig){
 }
 function _trNode(n){
   if(!_orig.has(n)) _orig.set(n,n.nodeValue);
-  const out=_render(_orig.get(n));
+  /* 欄が狭い所だけ短い言葉にしたい時は、親に data-en="…"(露は data-ru="…")を付ける(js/i18n.js と同じ) */
+  const p=n.parentElement, ov=p&&p.dataset&&p.dataset.en, ru=p&&p.dataset&&p.dataset.ru;
+  const out=((ov||ru)&&(LANG==="en"||LANG==="ru")&&_norm(_orig.get(n)))?(LANG==="ru"?(ru||(ov&&typeof PPS_ru==="function"&&PPS_ru(ov))||_render(_orig.get(n))):(ov||_render(_orig.get(n)))):_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
 function _trAttrs(el){

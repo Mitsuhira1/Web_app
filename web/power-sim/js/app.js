@@ -33,21 +33,20 @@ function syncSysBar(){
   var bar=document.getElementById('sysBar'); if(!bar)return;
   bar.hidden=view!=='sys';
   bar.querySelectorAll('[data-sysmode]').forEach(function(b){var on=b.dataset.sysmode===sysMode;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false')});
-  var sel=document.getElementById('sysSec'); sel.disabled=sysMode!=='op'; sel.value=String(sysSec);
+  bar.querySelectorAll('[data-syssec]').forEach(function(b){var on=sysMode==='op'&&+b.dataset.syssec===sysSec;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false')});   // 区画は押ボタン(A案)。光るのは配管操作で出している区画
 }
 function setSysMode(m){
   if(m===sysMode)return;            // 同じボタンの押し直しは表示を変えない
   sysMode=m; if(m==='op'&&window.RbmkPipe)RbmkPipe.show(sysSec); applyView(); bezelPipe();   // 区画の選択は全体監視に戻っても消さない(最初から一番上が選ばれた状態を保つ)
 }
-function setSysSec(i){
-  if(sysMode!=='op')return;
-  sysSec=i; if(i>=0&&window.RbmkPipe)RbmkPipe.show(i); applyView(); bezelPipe();
+function setSysSec(i){   // 区画を押すと、全体監視を出していてもその区画の配管操作に替わる(2026-12-12 ユーザーの指示)
+  if(sysMode==='op'&&i===sysSec)return;
+  sysSec=i; sysMode='op'; if(i>=0&&window.RbmkPipe)RbmkPipe.show(i); applyView(); bezelPipe();
 }
 /* 作り直した区画の 7 セグの窓は、描く前に枠を合わせる(クリックの 60ms 後に合わせると、数字がずれた絵が一瞬写る) */
-function bezelPipe(){if(sysMode==='op'&&window.PPBezel)PPBezel.run(document.getElementById('view-pipe'))}
+function bezelPipe(){if(sysMode!=='op')return;if(window.PPSLangLock)PPSLangLock.scan();if(window.PPBezel)PPBezel.run(document.getElementById('view-pipe'))}   // 幅そろえも描く前に(後からだと札・名前・数字がずれた並びが一瞬写る)
 (function(){var bar=document.getElementById('sysBar'); if(!bar)return;
-  bar.addEventListener('click',function(e){var b=e.target.closest('[data-sysmode]'); if(b)setSysMode(b.dataset.sysmode)});
-  document.getElementById('sysSec').addEventListener('change',function(e){setSysSec(+e.target.value)});
+  bar.addEventListener('click',function(e){var b=e.target.closest('[data-sysmode]'); if(b)setSysMode(b.dataset.sysmode); var c=e.target.closest('[data-syssec]'); if(c)setSysSec(+c.dataset.syssec)});
 })();
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'cold_shutdown';   // 既定は止まっている状態(2026-12-07)
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='hot_standby'?[1,1,0,0,1,1,0,0]:(id==='rated'?[1,1,1,0,1,1,1,0]:[1,1,1,1,1,1,1,1]))}

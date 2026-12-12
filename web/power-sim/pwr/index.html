@@ -858,7 +858,9 @@ function _render(orig){
 }
 function _trNode(n){
   if(!_orig.has(n)) _orig.set(n,n.nodeValue);
-  const out=_render(_orig.get(n));
+  /* 欄が狭い所だけ短い言葉にしたい時は、親に data-en="…"(露は data-ru="…")を付ける(js/i18n.js と同じ) */
+  const p=n.parentElement, ov=p&&p.dataset&&p.dataset.en, ru=p&&p.dataset&&p.dataset.ru;
+  const out=((ov||ru)&&(LANG==="en"||LANG==="ru")&&_norm(_orig.get(n)))?(LANG==="ru"?(ru||(ov&&typeof PPS_ru==="function"&&PPS_ru(ov))||_render(_orig.get(n))):(ov||_render(_orig.get(n)))):_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
 function _trAttrs(el){

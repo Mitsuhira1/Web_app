@@ -916,6 +916,19 @@
       this.oilLowTimer += h;
       if (this.oilLowTimer > 10 && !this.gtTripped) this.tripGT();
     } else this.oilLowTimer = 0;
+    // 潤滑油の母管圧力と温度 (2026-12-12 窓につないだ): ポンプ 1 台で約 0.25 MPa、止めると数秒で抜ける。
+    // 油温は軸受の摩擦熱 (回転の 2 乗) と油冷却器の釣り合いで 40〜55℃。油が流れていないと冷えない
+    if (this.oilP == null) { this.oilP = oilNone ? 0 : 0.25; this.oilT = 40 + 15 * this.speedFrac * this.speedFrac; }
+    this.oilP += ((oilNone ? 0 : 0.25) - this.oilP) * (1 - Math.exp(-h / 2));
+    if (!this.oilPp) this.oilPp = [this.oilPumpOn[0] ? 0.25 : 0, this.oilPumpOn[1] ? 0.25 : 0];   // ポンプごとの吐出圧 (止まっている台は 0)
+    for (var op = 0; op < 2; op++) this.oilPp[op] += ((this.oilPumpOn[op] ? 0.25 : 0) - this.oilPp[op]) * (1 - Math.exp(-h / 2));
+    this.oilT += ((oilNone ? Math.max(this.oilT, 40) : 40 + 15 * this.speedFrac * this.speedFrac) - this.oilT) * (1 - Math.exp(-h / 300));
+    // 燃料ガスの供給圧: 元弁の手前は 4.0 MPa。元弁を絞ると、流すほど弁の差圧で下がる (流せる量の 8 割で 2.4 MPa)
+    var fgCapNow = 40 * this.pvF('fgIso');
+    this.fuelGasMPa = fgCapNow < 0.05 ? 0 : clamp(4.0 - 2.5 * Math.pow(this.fuelFlowKgS / fgCapNow, 2), 0, 4.0);
+    // 可能出力: 今の気温・吸気の条件で、IGV 全開・タービン入口温度を上限にした時の GT と ST の出力 (5 秒ごとに計算し直す)
+    this.availT = (this.availT || 0) - h;
+    if (this.availT <= 0 || this.availMW == null) { this.availT = 5; this.availMW = this._availMW(); }
     // ===== アラーム =====
     this._alarm('TIT_HIGH', this.cycle.titC > d.titLimitC - 5 && this.ignited, 'タービン入口温度高 (制限動作中)');
     this._alarm('EXH_HIGH', this.cycle.exhaustTempC > 780, '排ガス温度高');
@@ -938,6 +951,18 @@
     return this.getState();
   };
 
+  GTCCSim.prototype._availMW = function () {
+    var d = DEF, igv0 = this.igvFrac, sp0 = this.speedFrac;
+    this.igvFrac = 1; this.speedFrac = 1;
+    var air = this._airFlowTarget(), pr = this._pressureRatioNow();
+    this.igvFrac = igv0; this.speedFrac = sp0;
+    var amb = this._tIn ? this._tIn() : this.ambTempC;
+    var c0 = solveGTCycle({ ambTempC: amb, ambPressureKPa: this._pIn(), airFlowKgS: air, fuelFlowKgS: 0, pressureRatio: pr });
+    var fuel = Math.min(fuelForTIT(air, c0.T2K, d.titLimitC + 273.15), 40 * this.pvF('fgIso'));
+    var c = solveGTCycle({ ambTempC: amb, ambPressureKPa: this._pIn(), airFlowKgS: air, fuelFlowKgS: fuel, pressureRatio: pr });
+    var hr = solveHRSG({ mGas: c.mGas, exhaustTempC: c.exhaustTempC, loadFrac: 1 });
+    return Math.max(0, c.gtMW + hr.stMW);
+  };
   GTCCSim.prototype.getState = function () {
     var d = DEF, c = this.cycle, hr = this.hrsg;
     var gtMW = this.synchronized ? c.gtMW : 0;
@@ -968,7 +993,7 @@
       ccEta: fuelMW > 1 ? grossMW / fuelMW : 0, ccEtaNet: fuelMW > 1 ? netMW / fuelMW : 0,
       loadDemandMW: this.loadDemandMW,
       condPressureKPa: this.condPressureKPa, cwTempC: this.cwTempC, cwFlowFrac: this.cwFlowFrac,
-      cwEffFrac: this.cwEffFrac == null ? this.cwFlowFrac : this.cwEffFrac, fuelCapKgS: 40 * this.pvF('fgIso'),
+      cwEffFrac: this.cwEffFrac == null ? this.cwFlowFrac : this.cwEffFrac, fuelCapKgS: 40 * this.pvF('fgIso'), oilPressMPa: this.oilP || 0, oilPumpMPa: (this.oilPp || [0, 0]).slice(), oilTempC: this.oilT || 40, fuelGasMPa: this.fuelGasMPa == null ? 4.0 : this.fuelGasMPa, availMW: this.availMW || 0,
       pv: JSON.parse(JSON.stringify(this.pv || {})),
       massEnergyResidualMW: this.massEnergyResidualMW,
       gtTripped: this.gtTripped, stTripped: this.stTripped,

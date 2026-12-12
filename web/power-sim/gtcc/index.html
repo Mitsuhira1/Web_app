@@ -312,9 +312,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="stile" id="sqTrip">GT TRIP</div>
         </div>
         <div id="permRow">
-          <div class="perm na"><span class="lamp" id="pmOil"></span>潤滑 油圧</div>
-          <div class="perm na"><span class="lamp" id="pmFuel"></span>燃料 ガス圧</div>
-          <div class="perm na"><span class="lamp" id="pmHrsg"></span>HRSG 準備</div>
+          <div class="perm"><span class="lamp" id="pmOil"></span>潤滑 油圧</div>
+          <div class="perm"><span class="lamp" id="pmFuel"></span>燃料 ガス圧</div>
+          <div class="perm"><span class="lamp" id="pmHrsg"></span>HRSG 準備</div>
           <div class="perm"><span class="lamp" id="pmVac"></span>復水器 真空</div>
         </div></div>
       </div>
@@ -334,18 +334,18 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         <div class="brow"><span class="tag">潤滑油 P-A</span>
           <button class="pbtn green" id="btnOilAStart"><span class="lamp" id="lampOilA"></span>起動</button>
           <button class="pbtn red" id="btnOilAStop">停止</button>
-          <span class="win num na" id="wOilP">--- <small>MPa</small></span></div>
+          <span class="win num" id="wOilP">--- <small>MPa</small></span></div>
         <div class="brow"><span class="tag">潤滑油 P-B</span>
           <button class="pbtn green" id="btnOilBStart"><span class="lamp" id="lampOilB"></span>起動</button>
           <button class="pbtn red" id="btnOilBStop">停止</button>
-          <span class="win num na" id="wOilSt">--- <small></small></span></div>
+          <span class="win num" id="wOilSt">--- <small>MPa</small></span></div>
         <div class="brow"><span class="tag">燃料ガス弁</span>
           <button class="pbtn green" id="btnFuelOpen"><span class="lamp" id="lampFuel"></span>開</button>
           <button class="pbtn red" id="btnFuelClose">閉</button>
-          <span class="win num na" id="wFuelP">--- <small>MPa</small></span></div>
+          <span class="win num" id="wFuelP">--- <small>MPa</small></span></div>
         <div class="brow"><span class="tag">可能出力</span>
           <span class="perm sq"><span class="lamp" id="lampEgtLim"></span>温度 制限</span>
-          <span class="win num na" id="wAvail">--- <small>MW</small></span></div>
+          <span class="win num" id="wAvail">--- <small>MW</small></span></div>
         </div>
       </div>
     </div>
@@ -362,13 +362,13 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="atile" id="alEgtHihi">排ガス温度 高高</div>
           <div class="atile" id="alGtTrip">GT トリップ</div>
           <div class="atile" id="alTitHi">TIT 高</div>
-          <div class="atile na" id="alLvlLo">HP水位 低低</div>
-          <div class="atile na" id="alLvlHi">HP水位 高高</div>
-          <div class="atile na" id="alPrsHi">HP圧力 高</div>
-          <div class="atile na" id="alStmLo">主蒸気温度 低</div>
+          <div class="atile" id="alLvlLo">HP水位 低低</div>
+          <div class="atile" id="alLvlHi">HP水位 高高</div>
+          <div class="atile" id="alPrsHi">HP圧力 高</div>
+          <div class="atile" id="alStmLo">主蒸気温度 低</div>
           <div class="atile" id="alVacLo">復水器真空 低</div>
-          <div class="atile na" id="alOilLo">潤滑油圧 低</div>
-          <div class="atile na" id="alFuelLo">燃料ガス圧 低</div>
+          <div class="atile" id="alOilLo">潤滑油圧 低</div>
+          <div class="atile" id="alFuelLo">燃料ガス圧 低</div>
           <div class="atile" id="alStTrip">ST トリップ</div>
         </div></div>
       </div>
@@ -491,7 +491,7 @@ const STRIPS=[
  {id:"tot",tag:"64-13",lab:"合計出力",unit:"MW", min:0,max:1000, fmt:v=>v.toFixed(0), zones:[]},
  {id:"egt",tag:"64-14",lab:"排ガス温度",unit:"℃", min:0,max:900, fmt:v=>v.toFixed(0), zones:[[780,900]]},
  {id:"hp", tag:"64-15",lab:"HP蒸気圧力",unit:"MPa",min:0,max:20,  fmt:v=>v.toFixed(2), zones:[[17.5,20]]},
- {id:"lvl",tag:"64-16",lab:"HPドラム水位",unit:"mm",min:-300,max:300,fmt:()=>"---", zones:[[-300,-200],[200,300]], na:true},
+ {id:"lvl",tag:"64-16",lab:"HPドラム水位",unit:"mm",min:-300,max:300,fmt:v=>v.toFixed(0), zones:[[-300,-200],[200,300]]},   // 見かけ水位(engine-gtcc.js の hpLevelMm。2026-12-12 つないだ)
  {id:"stm",tag:"64-17",lab:"主蒸気温度",unit:"℃", min:0,max:650, fmt:v=>v.toFixed(0), zones:[[615,650]]},
  {id:"cnd",tag:"64-18",lab:"復水器圧力",unit:"kPa",min:0,max:20,  fmt:v=>v.toFixed(1), zones:[[12,20]]},
 ];
@@ -594,7 +594,9 @@ function render(){
   { const e=$("lampStart"); if(e) e.className="lamp"+(gtRun||gtTrans?" g":"")+(gtTrans?" blink":"")+(gtTrans&&!gtRun?" dn":""); }
   L("pmVac",st.condPressureKPa<=12);
   /* 補機のランプは実際の状態を出す (潤滑油ポンプ A/B・燃料弁・吸気冷却・真空エゼクタ・バイパス弁) */
-  L("pmOil",st.oilPumpOn[0]||st.oilPumpOn[1]); L("pmFuel",st.fuelValveOpen); L("pmHrsg",true);
+  L("pmOil",st.oilPressMPa>0.15); L("pmFuel",st.fuelGasMPa>2.4); L("pmHrsg",Math.abs(st.hpLevelMm)<200);   /* 起動の許可: 油圧・ガス圧・HP ドラム水位が正常の範囲(2026-12-12 計算につないだ) */
+  setWin($("wOilP"),`${st.oilPumpMPa[0].toFixed(2)} <small>MPa</small>`); setWin($("wOilSt"),`${st.oilPumpMPa[1].toFixed(2)} <small>MPa</small>`);   /* ポンプ A・B の吐出圧 */
+  setWin($("wFuelP"),`${st.fuelGasMPa.toFixed(2)} <small>MPa</small>`); setWin($("wAvail"),`${Math.round(st.availMW)} <small>MW</small>`);
   L("lampOilA",st.oilPumpOn[0]); L("lampOilB",st.oilPumpOn[1]); L("lampVac",st.vacIn); L("lampCool",st.coolIn);
   L("lampFuel",st.fuelValveOpen); L("lampByp",st.stBypFrac>0);
 
@@ -611,7 +613,7 @@ function render(){
   sq("sqTrip",st.gtTripped,true);
 
   /* ストリップ指示計 */
-  const vals={gt:st.gtPowerMW,st:st.stPowerMW,tot:st.grossMW,egt:st.exhaustTempC,hp:st.hpSteamPressureMPa,stm:st.hpSteamTempC,cnd:st.condPressureKPa};
+  const vals={gt:st.gtPowerMW,st:st.stPowerMW,tot:st.grossMW,egt:st.exhaustTempC,hp:st.hpSteamPressureMPa,stm:st.hpSteamTempC,cnd:st.condPressureKPa,lvl:st.hpLevelMm};
   STRIPS.forEach(s=>{
     if(s.na)return;
     const p=clamp((vals[s.id]-s.min)/(s.max-s.min)*100,0,100);
@@ -627,7 +629,14 @@ function render(){
     alGtTrip:st.gtTripped,
     alTitHi:hasAlm("TIT_HIGH"),
     alVacLo:hasAlm("COND_VAC_LOW"),
-    alStTrip:st.stTripped
+    alStTrip:st.stTripped,
+    /* 2026-12-12 計算につないだ(前は窓だけで鳴らなかった) */
+    alLvlLo:hasAlm("HRSG_LVL_LOW"),                                       // HP ドラム見かけ水位 -250 mm
+    alLvlHi:hasAlm("HRSG_LVL_HIGH"),                                      // +250 mm
+    alPrsHi:st.hpSteamPressureMPa>17.5,                                    // 指示計の赤帯
+    alStmLo:!st.stTripped&&st.stPowerMW>1&&st.hpSteamTempC<560,           // 蒸気タービンへ送っている間、定格 600℃ より 40℃ 低い
+    alOilLo:hasAlm("OIL_PRESS_LOW"),
+    alFuelLo:st.fuelFlowKgS>0.5&&st.fuelGasMPa<2.4                         // 燃料ガス元弁を絞って供給圧が下がった(2.4 MPa)
   };
   const nextSet=new Set();
   Object.keys(al).forEach(k=>{if(al[k]){nextSet.add(k);if(!prevAlarms.has(k)){acked=false;buzzerSilenced=false;}}});
@@ -636,7 +645,7 @@ function render(){
   Object.keys(al).forEach(k=>{
     const e=$(k);if(!e)return;
     if(testing){e.className="atile on-amber";return;}
-    const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip";
+    const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip"||k==="alLvlLo"||k==="alLvlHi";
     e.className="atile"+(al[k]?(isRed?" on-red":" on-amber")+(acked?"":" blink"):"");
   });
   $("btnBuzzer").classList.toggle("sel",buzzerSilenced);
@@ -854,7 +863,9 @@ function _render(orig){
 }
 function _trNode(n){
   if(!_orig.has(n)) _orig.set(n,n.nodeValue);
-  const out=_render(_orig.get(n));
+  /* 欄が狭い所だけ短い言葉にしたい時は、親に data-en="…"(露は data-ru="…")を付ける(js/i18n.js と同じ) */
+  const p=n.parentElement, ov=p&&p.dataset&&p.dataset.en, ru=p&&p.dataset&&p.dataset.ru;
+  const out=((ov||ru)&&(LANG==="en"||LANG==="ru")&&_norm(_orig.get(n)))?(LANG==="ru"?(ru||(ov&&typeof PPS_ru==="function"&&PPS_ru(ov))||_render(_orig.get(n))):(ov||_render(_orig.get(n)))):_render(_orig.get(n));
   if(out!==n.nodeValue){ _self.set(n,out); n.nodeValue=out; }
 }
 function _trAttrs(el){

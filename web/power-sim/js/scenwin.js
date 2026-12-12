@@ -213,7 +213,7 @@
     "rod.driveFailure": ["制御棒駆動の故障", "Rod drive failure", "Отказ привода СУЗ"], "leak.steam": ["蒸気の漏れ", "Steam leak", "Течь пара"],
     "leak.coolant": ["冷却材の漏れ", "Coolant leak", "Течь теплоносителя"], "power.loss": ["全交流電源喪失", "Station blackout", "Потеря электропитания"],
     "rcp.trip": ["一次冷却材ポンプ停止", "RCP trip", "Отключение ГЦН"], "boron.dilution": ["意図しない希釈", "Inadvertent dilution", "Непреднамеренное разбавление"],
-    "recirc.trip": ["再循環ポンプ停止", "Recirculation pump trip", "Отключение ГЦН рециркуляции"], "feed.heaterLoss": ["給水加熱の喪失", "Loss of feedwater heating", "Потеря подогрева питательной воды"],
+    "recirc.trip": ["再循環ポンプ停止", "Recirculation pump trip", "Отключение ГЦН рециркуляции"], "feed.heaterLoss": ["給水加熱の喪失", "Loss of feedwater heating", "Потеря подогрева питательной воды"], "dw.coolerLoss": ["ドライウェル冷却機の喪失", "Loss of drywell cooling", "Потеря охлаждения сухого колодца"],
     "msiv.spuriousClose": ["主蒸気隔離弁の誤閉", "Spurious MSIV closure", "Ложное закрытие БЗОК"], "rod.scramFail": ["スクラム失敗", "Scram failure (ATWS)", "Отказ АЗ"],
     "mill.trip": ["ミル停止", "Coal mill trip", "Отключение мельницы"], "fan.trip": ["押込送風機停止", "FD fan trip", "Отключение дутьевого вентилятора"],
     "leak.tube": ["水壁管の漏れ", "Boiler tube leak", "Течь экранной трубы"], "runback.fail": ["ランバック不作動", "Runback failure", "Отказ разгрузки"],
