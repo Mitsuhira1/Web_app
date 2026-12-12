@@ -117,18 +117,8 @@ body.sim-page {
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 7px rgba(69, 178, 102, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   outline: none;
 }
-#simbar #menuBtn {
-  background: linear-gradient(180deg, #4a5562 0%, #343d48 100%);
-}
-#simbar #mpBtn.mp-on {
-  background: linear-gradient(180deg, #b87822 0%, #8a5410 100%);
-  color: #fff3cf;
-}
 #simbar #manualBtn {
   box-sizing: border-box; min-width: 80px;   /* 「マニュアル」「MANUAL」で幅を変えない */
-  background: linear-gradient(180deg, #5c533c 0%, #403a29 100%);
-  color: #f6ecd0;
-  border-color: #1f1b11;
 }
 
 /* #simbar 内の設定ポップアップ（スケール外で常に鮮明・クリッピングなし） */
@@ -645,3 +635,33 @@ html:not(.vp-ready) #simStage > #app,html:not(.vp-ready) #simStage > #panel,html
   filter: none !important;
   cursor: default !important;
 }
+
+/* ---------- 盤外の操作帯(#simbar)を DCS 運転員画面の作りに(2026-12-12 ユーザーの指示「メニュー・保存・読込・マルチ・設定が雰囲気と合っていない」) ----------
+ * メニュー画面の上の帯(css/menu.css の #hdr・.hbtn)と同じ: 暗い帯 #28323c、角の灰色のボタン(浮き出しの縁 2px)、黒い字。
+ * 押している間・選択中は押し込みの縁。選択中(模擬速度・マルチ接続中)は盤面上部のタブと同じ黄。マウスを乗せても変えない。
+ * 帯の高さ 38px は前のまま(盤の大きさを変えない)。 */
+html #simbar{
+  background:#28323c;border-bottom:1px solid #000;box-shadow:none;
+  font-family:"Meiryo UI","MS UI Gothic","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
+  color:#fff;gap:6px;padding:0 6px}
+html #simbar .sb-left,html #simbar .sb-right{gap:4px}
+html #simbar .sb-center{background:none;border:0;box-shadow:none;padding:0;gap:4px}
+html #simbar .sb-lab{color:#dfe6ea;font-weight:400;letter-spacing:0}
+html #simbar .sb-rates{gap:2px}
+html #simbar button,html body.sim-page #simbar #gearBtn{
+  box-sizing:border-box;height:26px;padding:0 10px;margin:0;
+  font-family:inherit;font-size:12px;font-weight:400;line-height:1;letter-spacing:0;
+  color:#000;background:#b4bcc4;background-image:none;
+  border:2px outset #eef0f2;border-radius:0;box-shadow:none;filter:none;transition:none}
+html #simbar button:hover:not(:disabled){filter:none}
+html #simbar button:active:not(:disabled){
+  background:#a8b0b8 !important;border-style:inset !important;box-shadow:none !important;filter:none !important}
+html #simbar .sb-rates button.on,html #simbar .sb-rates button.sel,
+html #simbar #mpBtn.mp-on,html #simbar button[aria-expanded="true"]{
+  background:#ffff80;color:#000;font-weight:700;border-style:inset;box-shadow:none}
+html #simbar .setpop{background:#b4bcc4;border:2px outset #eef0f2;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+html #simbar .setlab{color:#000;font-weight:400}
+html #simbar .setpop button{background:#c8ced4}
+html #simbar .setpop button.on{background:#ffff80;font-weight:700;border-style:inset}
+html #simbar button:focus-visible{outline:1px dotted #000 !important;outline-offset:-5px !important}
+@media (max-width:860px){html #simbar button{height:auto;min-height:30px;padding:5px 9px}}
