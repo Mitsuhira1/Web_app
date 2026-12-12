@@ -1,0 +1,12 @@
+/* 見本: 2号機 PWR 主操作盤の下の段(原子炉トリップ・安全系)。中身の幅だけにして左から詰める(右の余りは空ける) */
+#desk{justify-content:flex-start !important;gap:8px}
+#desk>#tripBox{flex:none !important;width:auto !important;gap:14px !important;padding-right:14px !important}
+#desk>#tripBox .cvttl{margin-right:6px !important}
+#desk>.panel{flex:none !important;width:auto !important}
+#desk .safe3{justify-content:flex-start !important;column-gap:14px !important}
+/* 余熱除去・安全注入の窓は、その押ボタンの右(名札は窓の上) */
+#desk .safe3 .oprow:has(.sfwin){grid-template-columns:40px 40px 96px !important;column-gap:4px}
+#desk .sfwin{grid-row:2;grid-column:3;display:flex;flex-direction:column;justify-content:flex-end}
+#desk .sfwin .lbl{color:#141614 !important;font-size:10px;line-height:11px;margin:0 0 2px !important}
+#desk .sfwin .dwin{width:96px;box-sizing:border-box}
+#desk .safe3 .oprow:has(.sfwin)>.nm{grid-column:1/4 !important;width:auto !important;max-width:none !important}

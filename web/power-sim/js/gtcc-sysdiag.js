@@ -83,7 +83,7 @@
     m.strip("tit", 262, 292, 92, "0", "1800", "°C", 1630 / 1800);
 
     // ガスタービン GT-101
-    m.raw('<path d="M374 178 L466 156 V252 L374 230 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M374 178 L466 156 V252 L374 230 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
     tag("GT-101", 420, 186, "eq ca"); note("4段", 420, 208, "ca");
     tag("GT出力", 430, 56); dig("gtMW", "MW", 430, 72, 82, 3);
     tag("回転数", 430, 102); dig("rpm", "rpm", 430, 118, 82, 4);
@@ -147,8 +147,8 @@
     m.lamp("sss", 666, 226);
 
     // 蒸気タービン ST-101(HP + IP/LP)
-    m.raw('<path d="M720 184 L778 172 V236 L720 224 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
-    m.raw('<path d="M802 174 L894 152 V256 L802 234 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M720 184 L778 172 V236 L720 224 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M802 174 L894 152 V256 L802 234 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
     tag("HP", 749, 196, "ca"); tag("IP / LP", 848, 196, "ca");
     tag("ST出力", 812, 88); dig("stMW", "MW", 812, 104, 82, 3);
 

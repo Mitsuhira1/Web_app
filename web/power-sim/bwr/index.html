@@ -161,7 +161,15 @@
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(4){grid-area:2/2;align-self:start}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(5){grid-area:1/3}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(6){grid-area:2/3}
-  #recircRows.pps-cells:is(#_,*):is(#_,*)>#flowRow{grid-area:2/2;align-self:end}
+  /* 流量制御(自動/手動)は A・B 両方に効くので、流量弁の右・再循環速度の設定器の左に、A・B の行の真ん中で置く(速度 B の下に置くと速度 B のボタンにかぶった。2026-12-12) */
+  #recircRows.pps-cells:is(#_,*):is(#_,*){grid-template-columns:repeat(4,max-content)}
+  #recircRows.pps-cells:is(#_,*):is(#_,*)>#flowRow{grid-area:1/4/3/5;align-self:center}
+  /* 棒位置: CRD 水圧系などの窓は、丸い計器の右に縦に並べる(計器の下に 2 段で置くと、下のタービンの区画にかぶった。2026-12-12) */
+  #selSect .selbody{display:flex;gap:8px;align-items:stretch}
+  #selSect .selbody>.gauges{flex:1;min-width:0}
+  #selSect .crdcol{flex:none;width:96px;display:flex;flex-direction:column;justify-content:space-between}
+  #selSect .cwv{flex-direction:column;align-items:stretch;gap:1px;flex:none}
+  #selSect .cwv>.tag:first-child{flex:none;text-align:center}
   #feedRows{justify-content:space-around}
   body.ppstd #tgRows.pps-cells{column-gap:6px !important}
   #crdRows{margin-left:auto;flex:none}
@@ -280,18 +288,18 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       <div class="sect" id="selSect" style="flex:1">
         <div class="secthead"><span class="tag">棒位置</span><span class="tag">ノッチ</span><span class="tag y">0–48</span>
           <span class="tag" id="crdTag" style="margin-left:auto">CRD 水圧系</span></div>
-        <div class="gauges">
+        <div class="selbody">
+          <div class="gauges">
           <div class="gauge"><svg id="gAll"></svg><div><span class="tag y gtag dialtag">62-11</span></div><div style="font-size:11px;font-weight:700;margin-top:0">全棒平均</div></div>
           <div class="gauge"><svg id="gA"></svg><div><span class="tag y gtag dialtag">62-13</span></div><div style="font-size:11px;font-weight:700;margin-top:0">A群</div></div>
           <div class="gauge"><svg id="gB"></svg><div><span class="tag y gtag dialtag">62-15</span></div><div style="font-size:11px;font-weight:700;margin-top:0">B群</div></div>
         </div>
-        <div style="display:flex;gap:6px;margin-top:0">
-          <div class="cw"><span class="tag g">駆動水圧</span><div class="win num off" id="wCrdP">--- <small>MPa</small></div></div>
-          <div class="cw"><span class="tag g">蓄圧器</span><div class="win num off" id="wAccP">--- <small>MPa</small></div></div>
-        </div>
-        <div style="display:flex;gap:6px;margin-top:2px">
-          <div class="cw"><span class="tag g">SDV 水位</span><div class="win num off" id="wSdv">--- <small>%</small></div></div>
-          <div class="cw"><span class="tag g">Xe-135</span><div class="win num" id="wXe">1.00</div></div>
+          <div class="crdcol">
+            <div class="cw cwv"><span class="tag g">駆動水圧</span><div class="win num off" id="wCrdP">--- <small>MPa</small></div></div>
+            <div class="cw cwv"><span class="tag g">蓄圧器</span><div class="win num off" id="wAccP">--- <small>MPa</small></div></div>
+            <div class="cw cwv"><span class="tag g">SDV 水位</span><div class="win num off" id="wSdv">--- <small>%</small></div></div>
+            <div class="cw cwv"><span class="tag g">Xe-135</span><div class="win num" id="wXe">1.00 <small></small></div></div>
+          </div>
         </div>
       </div>
     </div>

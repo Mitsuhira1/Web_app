@@ -21,7 +21,7 @@
   // 複流の車室(まん中から蒸気が入り、両側へ広がる)
   function casing(m, cx, hw, h0, h1) {
     m.raw('<path d="M' + (cx - hw) + " " + (SY - h1) + " L" + cx + " " + (SY - h0) + " L" + (cx + hw) + " " + (SY - h1) + " V" + (SY + h1) + " L" + cx + " " + (SY + h0) + " L" + (cx - hw) + " " + (SY + h1)
-      + ' Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2" stroke-linejoin="miter"/>');
+      + ' Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2" stroke-linejoin="miter"/>');
   }
   // 小さい静的な弁(中間阻止弁)は盤のランプと同じ作りで小さく
   function build() {

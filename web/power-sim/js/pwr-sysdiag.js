@@ -187,8 +187,8 @@
     p([[836, 186], [836, 166], [896, 166], [896, 184]], C.steam, 6);
     p([[918, 250], [918, 286]], C.steam, 12);
     m.raw('<path d="M786 212 H1092" stroke="' + m.INK + '" stroke-width="2.5"/>');
-    m.raw('<path d="M788 194 L848 182 V242 L788 230 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
-    m.raw('<path d="M874 184 L962 164 V260 L874 240 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M788 194 L848 182 V242 L788 230 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M874 184 L962 164 V260 L874 240 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
     tag("高圧", 818, 204, "ca");
     tag("低圧", 918, 204, "ca");
     tag("TG-1", 772, 258); dig("rpm", "rpm", 808, 254, 78, 4);
