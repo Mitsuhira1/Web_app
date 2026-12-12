@@ -31,6 +31,7 @@ const str = r => typeof r === 'string';
   o.bop.act('byp-dump-on'); run(o, 1);
   ok(o.bop.dumpAvail === true && o.bop.act('cv-dump-open') === true, '除外するとダンプを開ける');
   o.bop.act('cv-stop'); o.bop.act('dump-auto');
+  o.bop.act('byp-ascram-on');   // TG 停止の自動 AZ も除外 (炉を止めずに蒸気をダンプへ流し続ける)
   o.sim.tripTurbine();
   run(o, 1800);
   ok(o.bop.broken.disk === true, '循環水の無い復水器へ流し続けると破裂板が割れる');

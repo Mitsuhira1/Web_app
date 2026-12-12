@@ -415,8 +415,9 @@
     // ポンプ流量 (一次遅れ, 停止側コーストダウンを長く)。故障で止まった RCP は指令に関係なく止まる
     this.pumpsRunningEff = this._rcpRunning();
     var pumpTarget = Math.max(this.pumpsRunningEff - this._fsumT('pump.degrade', null) - this._fsumT('pump.degrade', 'rcp'), 0) / 4;
-    var tauPump = pumpTarget < this.flowFrac ? 8 : 4;
-    this.flowFrac += (pumpTarget - this.flowFrac) * (1 - Math.exp(-h / tauPump));
+    // 止める側は、はずみ車付きの RCP の惰性(流量 ≒ 1/(1+t/12s)。約 12 秒で半分、30 秒で約 3 割)
+    if (pumpTarget < this.flowFrac) this.flowFrac -= (this.flowFrac - pumpTarget) * Math.min(1, this.flowFrac / 12 * h);
+    else this.flowFrac += (pumpTarget - this.flowFrac) * (1 - Math.exp(-h / 4));
     this.flowFrac = Math.max(this.flowFrac, 0.03); // 自然循環残留
     // ホウ素: 質量収支 dC/dt = (W/M)(Cin - C)。希釈 Cin=0 / 濃縮 Cin=4000ppm。
     // 指定レートは「その濃度変化率を生む makeup 流量」に換算して解く (遅い応答)。
@@ -572,7 +573,11 @@
     // タービン: 電気出力 = タービン蒸気流量比 × 定格 × 部分負荷効率補正 (定格で補正=1, 低負荷で最大-10%)
     var elecTarget = this.turbineTripped || !this.breakerClosed ? 0 : d.ratedElectricMW * clamp(this.steamFlowFrac, 0, 1.1) * (0.90 + 0.10 * clamp(this.steamFlowFrac, 0, 1));
     elecTarget = clamp(elecTarget, 0, d.ratedElectricMW * 1.1);
-    this.electricMW += (elecTarget - this.electricMW) * (1 - Math.exp(-h / 3));
+    this.electricMW += (elecTarget - this.electricMW) * (1 - Math.exp(-h / (this.turbineTripped ? 0.7 : 3)));   // トリップは止め弁が 0.2 秒で閉じ、車室の蒸気だけが残る
+    if (!this.breakerClosed) this.electricMW = 0;   // 遮断器が開いていれば系統へは送れない
+    // タービンがトリップして遮断器が入ったまま (原子炉トリップから) は、逆電力継電器で 10 秒後に遮断器が開く
+    if (this.turbineTripped && this.breakerClosed) { this.revPowerS = (this.revPowerS || 0) + h; if (this.revPowerS > 10) { this.breakerClosed = false; this.electricMW = 0; this._event('BRK_OPEN', '発電機遮断器 開 (逆電力)'); } }
+    else this.revPowerS = 0;
     // ---- I/Xe (正規化, 定格平衡=1)
     this.iodine += LAMBDA_I * (this.n - this.iodine) * h;
     var wI = GAMMA_I / (GAMMA_I + GAMMA_XE), wX = GAMMA_XE / (GAMMA_I + GAMMA_XE);

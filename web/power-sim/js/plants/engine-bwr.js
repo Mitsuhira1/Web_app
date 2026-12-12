@@ -288,7 +288,7 @@
     var W = Math.max(flowFrac, 0.02) * d.coreFlowRatedKgS;
     var QkW = powerFrac * d.ratedThermalMW * 1000;
     var feedUse = (feedKgS != null && isFinite(feedKgS)) ? feedKgS
-      : (isFinite(this.feedFlowKgS) ? this.feedFlowKgS
+      : (isFinite(this.feedLagKgS) ? this.feedLagKgS : isFinite(this.feedFlowKgS) ? this.feedFlowKgS
          : this.def.ratedThermalMW * 1000 / Math.max(sat.hg - 928, 100) * Math.max(powerFrac, 0));
     var sub = this._inletSubcool(sat, feedUse, W);
     var hIn = sat.hf - sub.dhSub;
@@ -459,7 +459,11 @@
   Simulator.prototype.tripTurbine = function () {
     this.tgRoll = false;
     if (this.breakerClosed) { this.breakerClosed = false; this._event('BRK_OPEN', '発電機遮断器 開 (タービントリップ)'); }
-    if (!this.turbineTripped) { this.turbineTripped = true; this._event('TURBINE_TRIP', 'タービントリップ'); }
+    if (!this.turbineTripped) {
+      this.turbineTripped = true; this._event('TURBINE_TRIP', 'タービントリップ');
+      // 主蒸気止め弁 閉 スクラム (BWR の原子炉保護系。出力 30% 以下ではタービン第 1 段圧力でバイパスされる)
+      if (this.n > 0.30 && !this.scramActive) { this._event('AUTO_SCRAM', '主蒸気止め弁 閉 による自動スクラム'); this.scram(); }
+    }
   };
   // 発電機の遮断器を入れる (並列)。定格回転 (±0.5%) に達していないと入らない。入れると圧力制御がバイパスの蒸気をタービンへ移す
   Simulator.prototype.closeBreaker = function () {
@@ -618,6 +622,9 @@
     var fuelTarget = this.coolantTempC + d.fuelTempRiseRatedK * this.thermalFrac;
     this.fuelTempC += (fuelTarget - this.fuelTempC) * (1 - Math.exp(-dt / d.fuelTauS));
 
+    // 給水の冷たさが炉心入口に届くまでの遅れ (ダウンカマを下る時間 約 8 秒)
+    if (!isFinite(this.feedLagKgS)) this.feedLagKgS = this.feedFlowKgS;
+    this.feedLagKgS += (this.feedFlowKgS - this.feedLagKgS) * (1 - Math.exp(-dt / 8));
     // ボイド率: 輸送遅れ = 炉心冷却材在庫 / 流量 (通過時間) の一次遅れ
     var ct = this._coreThermal(this.thermalFrac, this.flowFrac, this.pressureMPa);
     var rhoMix = (1 - this.voidFrac) * sat.rhoF + this.voidFrac * sat.rhoG;
@@ -703,7 +710,18 @@
       if (!this.hpcsOn) { this.hpcsOn = true; this._event('HPCS_START', 'HPCS 自動起動 (水位低 L1)'); }
       if (!this.lpcsOn) { this.lpcsOn = true; this._event('LPCS_START', 'LPCS 自動起動 (水位低 L1)'); }
     }
-    this.hpcsKgS = this.hpcsOn ? 315 : 0;
+    // 水位高 L8: タービントリップ・給水ポンプ停止・RCIC の蒸気入口弁 閉・HPCS の注入弁 閉 (水位低 L2 で HPCS の注入弁は自動で開き直す)
+    if (!this.ic.cold && levelInd > 1.5) {
+      if (!this.l8Trip) {
+        this.l8Trip = true; this._event('LEVEL_L8', '原子炉水位高 (L8): タービントリップ・給水ポンプ停止・RCIC/HPCS 注水停止');
+        if (!this.turbineTripped) this.tripTurbine();
+        if (this.feedPumpOn) for (var fq = 0; fq < 3; fq++) if (this.feedPumpOn[fq]) this.stopFeedPump(fq);
+        if (this.pvPos('rcicSt') > 0) this.valveCmd('rcicSt', false);
+        this.hpcsL8 = true;
+      }
+    } else if (levelInd < 1.0) this.l8Trip = false;
+    if (levelInd < -2.0) this.hpcsL8 = false;
+    this.hpcsKgS = this.hpcsOn && !this.hpcsL8 ? 315 : 0;
     this.lpcsKgS = this.lpcsOn ? 900 * clamp((3.0 - this.pressureMPa) / 3.0, 0, 1) : 0;
     // SLC: ホウ酸タンク (約 30 分で空) から注入。ホウ素の効きは約 25 分で最大に達し、止めても残る
     this.slcKgS = (this.slcOn && this.slcTank > 0) ? 12 : 0;
@@ -726,7 +744,8 @@
     // 発電出力
     var elecTarget = this.turbineTripped || !this.breakerClosed ? 0
       : d.ratedElectricMW * (steamTurb / steamRated) * clamp(this.pressureMPa / d.ratedPressureMPa, 0.85, 1.1);
-    this.electricMW += (clamp(elecTarget, 0, d.ratedElectricMW * 1.15) - this.electricMW) * (1 - Math.exp(-dt / 3));
+    this.electricMW += (clamp(elecTarget, 0, d.ratedElectricMW * 1.15) - this.electricMW) * (1 - Math.exp(-dt / (this.turbineTripped ? 0.7 : 3)));   // トリップは止め弁が 0.2 秒で閉じ、車室の蒸気だけが残る
+    if (!this.breakerClosed) this.electricMW = 0;   // 遮断器が開いていれば系統へは送れない
 
     // I / Xe (定格平衡で正規化。燃焼率は sigma*phi の物理値)
     var gammaSum = GAMMA_I + GAMMA_XE;

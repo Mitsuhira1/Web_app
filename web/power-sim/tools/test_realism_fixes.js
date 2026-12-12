@@ -63,5 +63,57 @@ function run(sim, sec) { for (var i = 0; i < sec; i++) sim.step(1, 1); return si
   check('揚水 出力指令を変えても揚水のまま', sim.getState().mode === 'pump');
 })();
 
+// ---------- 2 回目 (2026-12-12「他の号機もリアルじゃない所が無いか全部調べて」) ----------
+function maxOf(sim, sec, f) { var m = -Infinity; for (var i = 0; i < sec; i++) { sim.step(1, 1); m = Math.max(m, f(sim.getState())); } return m; }
+(function () {
+  var E = require(path.join(__dirname, '../js/engine.js'));
+  // 1号機 RBMK
+  var r = E.createSimulator('rbmk1000', 'rated');
+  check('RBMK 定格の初めの出力 = 落ち着いた値', Math.abs(r.getState().electricMW - run(r, 60).electricMW) < 5, r.getState().electricMW.toFixed(0) + ' MW');
+  r = E.createSimulator('rbmk1000', 'rated'); r.tripTurbine(); var s = run(r, 3);
+  check('RBMK TG 2 台停止で自動 AZ', s.azActive);
+  check('RBMK トリップ 2 秒後の電気出力は 1 割未満', s.electricMW < 100, s.electricMW.toFixed(0) + ' MW');
+  r = E.createSimulator('rbmk1000', 'rated'); r.ext.autoScram = false; r.tripTurbine(); s = run(r, 3);
+  check('RBMK 自動 AZ を除外すると TG 停止で AZ しない', !s.azActive);
+  // 2号機 PWR
+  var p = J('engine-pwr.js').createSimulator('rated'); p.az5(); s = run(p, 2);
+  check('PWR スクラム 2 秒後の電気出力は小さい', s.electricMW < 300, s.electricMW.toFixed(0) + ' MW');
+  s = run(p, 15);
+  check('PWR スクラム後 逆電力で遮断器が開く', !s.breakerClosed && s.electricMW === 0);
+  p = J('engine-pwr.js').createSimulator('rated'); p.tripTurbine(); s = run(p, 1);
+  check('PWR 遮断器が開けば電気出力は 0', !s.breakerClosed && s.electricMW === 0, s.electricMW.toFixed(0));
+  p = J('engine-pwr.js').createSimulator('rated'); p.setPumpsRunning(0); s = run(p, 12);
+  check('PWR RCP 全停止: 12 秒で流量 約半分 (はずみ車)', s.flowFrac > 0.4 && s.flowFrac < 0.65, s.flowFrac.toFixed(2));
+  // 3号機 BWR
+  var B = J('engine-bwr.js'), b = B.createSimulator('bwr1100', 'rated'); b.tripTurbine(); s = run(b, 1);
+  check('BWR タービントリップ(出力 30% 超)で主蒸気止め弁 閉 スクラム', s.scramActive);
+  check('BWR 遮断器が開けば電気出力は 0', s.electricMW === 0);
+  b = B.createSimulator('bwr1100', 'rated'); b.stopFeedPump(0); b.stopFeedPump(1); b.stopFeedPump(2);
+  var lmax = 0; for (var i = 0; i < 1500; i++) { b.step(1, 1); lmax = Math.max(lmax, b.getState().waterLevelM); }
+  check('BWR 水位高 L8 で注水が止まり、水位は上がり続けない', lmax < 2.0, '最高 ' + lmax.toFixed(2) + ' m');
+  // 4号機 汽力
+  var st = J('engine-steam.js').createSteamSimulator('rated'); st.tripTurbine(); s = run(st, 5);
+  check('汽力 タービントリップでボイラトリップ (MFT)', !s.burning);
+  check('汽力 MFT 後 5 秒で燃料はほぼ 0', s.fuelFlowKgS < 61 * 0.1, s.fuelFlowKgS.toFixed(1) + ' kg/s');
+  for (var tt = 0; tt < 3600 && st.getState().speedRpm > 0; tt++) st.step(1, 1);
+  check('汽力 タービンの惰性 10〜30 分', tt > 600 && tt < 1800, (tt / 60).toFixed(0) + ' 分');
+  // 5号機 GTCC
+  var G = J('engine-gtcc.js'), g = G.createSimulator('rated'); g.tripGT();
+  var titMax = maxOf(g, 10, function (x) { return x.titC; }); s = g.getState();
+  check('GTCC GT トリップ: 燃料はすぐ 0、入口温度は上がらない', s.fuelFlowKgS === 0 && titMax < 1650, 'TIT 最高 ' + titMax.toFixed(0));
+  check('GTCC GT トリップ: 回っている間は空気が流れる', s.airFlowKgS > 400, s.airFlowKgS.toFixed(0) + ' kg/s');
+  check('GTCC GT トリップ: 一軸なので ST もトリップ', s.stTripped && s.stPowerMW < 5);
+  g = G.createSimulator('rated'); g.tripST(); s = run(g, 3);
+  check('GTCC ST トリップ 3 秒で ST 出力ほぼ 0', s.stPowerMW < 30, s.stPowerMW.toFixed(0) + ' MW');
+  g = G.createSimulator('rated'); var p0 = g.getState().hpSteamPressureMPa; g.openBreaker();
+  var dpMax = 0, pPrev = p0; for (i = 0; i < 60; i++) { g.step(1, 1); var pn = g.getState().hpSteamPressureMPa; dpMax = Math.max(dpMax, Math.abs(pn - pPrev)); pPrev = pn; }
+  check('GTCC HP 蒸気圧力は 1 秒で 0.5 MPa 以上飛ばない', dpMax < 0.5, dpMax.toFixed(2) + ' MPa/s');
+  g = G.createSimulator('rated'); g.openBreaker(); var ovs = maxOf(g, 30, function (x) { return x.speedRpm; }); s = g.getState();
+  check('GTCC 負荷遮断: 一時的に行き過ぎて回り(+3〜+9%)、無負荷へ戻る', ovs > 3090 && ovs < 3270 && Math.abs(s.speedRpm - 3000) < 5 && s.fuelFlowKgS < 6, ovs.toFixed(0) + ' rpm');
+  // 6号機 揚水
+  var hy = J('engine-hydro.js').createHydroSimulator('pumping'); hy.commandTrip(); s = run(hy, 60);
+  check('揚水 揚水中の遮断: 電力は入らず、水も上げない', s.pumpInputMW === 0 && Math.abs(s.flowM3s) < 1 && s.mode === 'standby', s.mode + ' Q ' + s.flowM3s.toFixed(1));
+})();
+
 console.log(fails ? 'NG ' + fails + ' 件' : 'すべて ok');
 process.exit(fails ? 1 : 0);

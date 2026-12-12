@@ -205,7 +205,7 @@
     this.swell = 0;               // シュリンク/スウェルによる見かけ水位
     this.feedFlowFrac = isCold ? 0 : n0; this.feedAuto = true; this.feedValve = isCold ? 0 : 0.6;
     this.turbineValve = ic.turbineValve; this.turbineTripped = isCold;
-    this.electricMW = isCold ? 0 : def.ratedElectricMW * n0 * 0.98;
+    this.electricMW = isCold ? 0 : def.ratedElectricMW * n0;   // 定格で落ち着く値 (熱出力 3200 MW → 1000 MW) から始める
     this.gridDemandMW = ic.gridDemandMW;
 
     this.alarms = []; this.events = [];
@@ -705,7 +705,11 @@
     this._event('AZ_RESET', 'AZ リセット');
   };
   Simulator.prototype.tripTurbine = function () {
-    if (!this.turbineTripped) { this.turbineTripped = true; this._event('TURBINE_TRIP', 'タービントリップ'); }
+    if (!this.turbineTripped) {
+      this.turbineTripped = true; this._event('TURBINE_TRIP', 'タービントリップ');
+      // RBMK の保護: タービン発電機 2 台とも停止 → AZ (出力 10% 超。インターロック 65-01 の「自動 AZ」を除外すると働かない)
+      if (this.ext && this.ext.autoScram && !this.azActive && this.n > 0.10) { this._event('AUTO_AZ', 'TG 2 台 停止による自動AZ (スクラム)'); this.az5(); }
+    }
   };
   Simulator.prototype.resetTurbine = function () {
     if (this.azActive) return false;
@@ -860,7 +864,8 @@
     var elecTarget = (this.turbineTripped || ext.genOnline === false) ? 0
       : d.ratedElectricMW * (ext.genOnline === null ? this.thermalFrac : 1) * tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.15) * ext.elecEff;
     elecTarget = clamp(elecTarget, 0, d.ratedElectricMW * 1.1);
-    this.electricMW += (elecTarget - this.electricMW) * (1 - Math.exp(-dt / 4));
+    this.electricMW += (elecTarget - this.electricMW) * (1 - Math.exp(-dt / (this.turbineTripped ? 0.7 : 4)));   // トリップは止め弁が 0.2 秒で閉じ、車室の蒸気だけが残る
+    if (ext.genOnline === false) this.electricMW = 0;   // 発電機が系統から切れていれば送れない
 
     // ヨウ素/キセノン (正規化: 定格平衡 = 1)
     this.iodine += LAMBDA_I * (this.n - this.iodine) * dt;

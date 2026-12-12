@@ -383,7 +383,8 @@
       if (Math.abs(se) < 0.005) this.startSeq.ok += dt; else this.startSeq.ok = 0;
       if (this.startSeq.ok > 5) { this.synchronized = true; this.startSeq = null; this._event('SYNC', '発電 自動並列'); }
     }
-    if (this.isolated) {
+    if (this.isolated && this.mode === 'pump') this.gvTarget = 0;   // 揚水中の遮断: 電動機が切れるのでガイドベーンを全閉して止める (無負荷で回り続けることはできない)
+    if (this.isolated && this.mode === 'generate') {
       var speedErr = (P.ratedSpeedRpm - this.speedRpm) / P.ratedSpeedRpm;
       this.gvTarget = clamp(this.gvTarget + (speedErr / P.droop) * 0.02 * dt, 0, 0.6);
     }
@@ -419,6 +420,8 @@
     } else if (this.mode === 'pump') {
       var sq = this.startSeq && this.startSeq.kind === 'pump' ? this.startSeq : null;
       var qP = sq ? 0 : this._pumpFlow(this.gv, Hgross);   // 起動中は水を押し下げているので流れない
+      // 電動機が切れた後: 揚程は回転数の 2 乗。落差に勝てなくなる (定格の約 92% 未満) と水を上げられない
+      if (this.isolated) { var nr = this.speedRpm / P.ratedSpeedRpm; qP *= clamp((nr * nr - 0.85) / 0.15, 0, 1); }
       this.flowM3s += (-qP - this.flowM3s) * (1 - Math.exp(-dt / 2.5));
       qSigned = this.flowM3s;
       pumpMW = this._pumpInputMW(Math.abs(this.flowM3s), Hgross);
@@ -432,6 +435,10 @@
           pumpMW = 0.3 * P.ratedGrossMW / P.units * this.unitsOnline;
           if (sq.t > 30) { this.startSeq = null; this.gvTarget = 0.9; this._event('PUMP', '揚水 開始 (ガイドベーン 開)'); }
         }
+      }
+      if (this.isolated) {
+        pumpMW = 0;   // 系統から切れているので電力は入らない
+        if (this.gv <= 0.001) { this.mode = 'standby'; this.isolated = false; this.rotDir = -1; this._event('STOP', '揚水 停止 (遮断後 ガイドベーン 全閉)'); }
       }
       this.mechMW = -pumpMW;
     } else {

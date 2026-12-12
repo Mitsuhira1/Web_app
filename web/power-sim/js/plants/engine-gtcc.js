@@ -541,6 +541,7 @@
       this.hrsg = solveHRSG({ mGas: 0, exhaustTempC: 15, loadFrac: 0 });
     }
     this.massEnergyResidualMW = this.hrsg ? this.hrsg.residualMW : 0;
+    this.hpPMPa = this.hrsg ? this.hrsg.pHP : 0.101;
   }
   // 吸気条件と IGV から決まる空気質量流量 (定格体積流量×密度比×IGV特性)
   GTCCSim.prototype._pIn = function () { // 圧縮機入口の圧力 = 大気圧 - 吸気フィルタの差圧 (故障 inlet.clog の value [kPa])
@@ -661,13 +662,18 @@
   GTCCSim.prototype.openBreaker = function () {
     if (!this.synchronized) return false;
     this.synchronized = false; this.shuttingDown = false;
-    if (this.seq === 'loaded') { this.seq = 'fsnl'; this.fuelCmdKgS = 4.2; }
+    if (this.seq === 'loaded') {
+      // 負荷遮断: 調速機が燃料調節弁を一気に無負荷まで絞る (0.3 秒)。それでも軸は一時的に行き過ぎて回る (定格 840 MW から約 +7%)
+      var mwNow = this.cycle ? this.cycle.gtMW + this.stPowerMW : 0;
+      this.ovs = { t: 0, peak: 0.07 * clamp(mwNow / DEF.ccRatedMW, 0, 1.1) };
+      this.seq = 'fsnl'; this.fuelCmdKgS = 4.2; this.fuelFlowKgS = Math.min(this.fuelFlowKgS, 4.2);
+    }
     this._event('BRK_OPEN', '発電機解列 (遮断器 開)');
     this.tripST();
     return true;
   };
   GTCCSim.prototype.tripGT = function () {
-    if (!this.gtTripped) { this.gtTripped = true; this.ignited = false; this.synchronized = false; this.purging = false; this.shuttingDown = false; this.seq = 'tripped'; this.fuelCmdKgS = 0; this._event('GT_TRIP', 'ガスタービントリップ: 燃料遮断'); }
+    if (!this.gtTripped) { this.gtTripped = true; this.ignited = false; this.synchronized = false; this.purging = false; this.shuttingDown = false; this.seq = 'tripped'; this.fuelCmdKgS = 0; this._event('GT_TRIP', 'ガスタービントリップ: 燃料遮断'); this.tripST(); }   // 一軸形: 発電機が解列し軸が減速するので ST もトリップ
   };
   GTCCSim.prototype.tripTurbine = function () { this.tripGT(); }; // 互換名
   GTCCSim.prototype.resetGT = function () {
@@ -739,6 +745,7 @@
       if (this.speedFrac >= 0.995) { this.seq = 'fsnl'; this.speedFrac = 1.0; this.fuelCmdKgS = 4.2; this._event('FSNL', '無負荷定格回転 (FSNL) 到達'); }
     } else if (this.seq === 'fsnl') {
       this.speedFrac = 1.0;
+      if (this.ovs) { this.ovs.t += h; var ot = this.ovs.t / 1.5; this.speedFrac = 1 + this.ovs.peak * ot * Math.exp(1 - ot); if (this.ovs.t > 30) this.ovs = null; }   // 負荷遮断の行き過ぎ (約 1.5 秒で最大、調速機で戻る)
       this.fuelCmdKgS = 4.2; // 無負荷燃料 (サイクル計算上の保持燃料に寄せる)
     } else if (this.seq === 'tripped' || this.seq === 'stopped') {
       if (!this.ignited) {
@@ -766,8 +773,12 @@
       airTarget = this._airFlowTarget() * (this.seq === 'loaded' || this.seq === 'fsnl' ? 1 : clamp(this.speedFrac, 0, 1) / 1) * (this.speedFrac >= 0.99 ? 1 : clamp(this.speedFrac * 4, 0, 1));
       if (this.seq === 'loaded' || this.seq === 'fsnl') airTarget = this._airFlowTarget();
     }
+    // トリップ・停止の後も、圧縮機は回っている間は回転数に比例して空気を流す (IGV は最小へ閉じる)
+    if (this.seq === 'stopped' || this.seq === 'tripped') {
+      if (!this.igvManual) this.igvFrac += (0.55 - this.igvFrac) * (1 - Math.exp(-h / 8));
+      airTarget = this._airFlowTarget() * clamp(this.speedFrac, 0, 1);
+    }
     this.airFlowKgS += (airTarget - this.airFlowKgS) * (1 - Math.exp(-h / 4));
-    if (this.seq === 'stopped' || this.seq === 'tripped') this.airFlowKgS += (0 - this.airFlowKgS) * (1 - Math.exp(-h / 20));
     // ===== 燃料制御 (負荷運転時) =====
     if (this.seq === 'loaded' && this.govAuto) {
       // 協調: GT が (全体目標 - 現在の ST 出力) を担う。ST は遅れて追随する。
@@ -791,6 +802,7 @@
     var fuelTrial = this.fuelFlowKgS + clamp(this.fuelCmdKgS - this.fuelFlowKgS, -h / 1.5, h / 1.5);
     // 燃料ガス元弁: 絞るとガスの供給圧が下がり、流せる燃料に上限がつく (定格 約 27 kg/s の 1.5 倍まで)。
     // 燃焼が保てない量 (1.2 kg/s) まで下がると失火 → 火炎検出でトリップ
+    if (this.gtTripped || this.seq === 'stopped') fuelTrial = 0;   // 燃料遮断弁は 1 秒以内に閉じる (トリップ・停止で燃料はすぐ止まる)
     var fgCap = 40 * this.pvF('fgIso');
     fuelTrial = Math.min(fuelTrial, fgCap);
     if (!this.fuelValveOpen) { // 主操作盤の燃料弁 閉: 燃料は流れない (点火中なら燃料遮断でトリップ)
@@ -841,7 +853,11 @@
     // ライザボイド率: 定常値は HP 流量比で決まる。圧力が下がると飽和水のフラッシングで
     // 一時的に増え (スウェル), 上がると潰れる (シュリンク)。状態は時定数 18 秒で追随する
     var voidSteady = 0.18 + 0.5 * clamp(this.hpFlow / hpRatedKgS, 0, 1.3);
-    var pNow = this.hrsg ? this.hrsg.pHP : 0.101;   // HP 蒸気圧力 [MPa]
+    // HP 蒸気圧力 [MPa]: HRSG のドラム・管の水と金属に熱がたまっているので、圧力は急には変わらない (時定数 約 60 秒)
+    var pCalc = this.hrsg ? this.hrsg.pHP : 0.101;
+    if (this.hpPMPa == null) this.hpPMPa = pCalc;
+    this.hpPMPa += (pCalc - this.hpPMPa) * (1 - Math.exp(-h / 60));
+    var pNow = this.hpPMPa;
     if (this.hpPrevP == null) this.hpPrevP = pNow;
     var dpdt = (pNow - this.hpPrevP) / h; this.hpPrevP = pNow;   // 圧力変化率 [MPa/s]
     var flash = clamp(-dpdt * 2.0, -0.08, 0.30);                 // 減圧で正 (ボイド増)
@@ -880,7 +896,7 @@
       if (!this.synchronized) stTarget = 0;
     }
     this.stPowerMW += (stTarget - this.stPowerMW) * (1 - Math.exp(-h / d.tauSteamChest));
-    if (this.stTripped) this.stPowerMW += (0 - this.stPowerMW) * (1 - Math.exp(-h / 30));
+    if (this.stTripped) this.stPowerMW += (0 - this.stPowerMW) * (1 - Math.exp(-h / 0.7));   // 止め弁が閉じると、車室に残った蒸気の分だけ 1〜2 秒で 0
     this.massEnergyResidualMW = hrTarget.residualMW;
     // ===== 復水器 (冷却水との熱収支, 汽力と同形式) =====
     // 冷却水熱容量率: 定格冷却水量 約6,250 kg/s × 4.186 kJ/kgK ≈ 26.2 MW/K (定格排熱 ~210MW で ΔTcw ≈ 8K, 復水圧 ~4.9kPa)
@@ -942,7 +958,7 @@
       gtPowerMW: gtMW, gtEta: c.gtEta, compressorMW: c.compressorMW, turbineMW: c.turbineMW,
       titLimitActive: this.titLimitActive, exhaustLimitActive: this.exhaustLimitActive,
       hpSteamFlowKgS: this.hpFlow, ipSteamFlowKgS: this.ipFlow, lpSteamFlowKgS: this.lpFlow,
-      hpSteamPressureMPa: hr ? hr.pHP : 0.101, hpSteamTempC: hr && hr.hpTempC !== undefined ? hr.hpTempC : this.ambTempC,
+      hpSteamPressureMPa: this.hpPMPa != null ? this.hpPMPa : (hr ? hr.pHP : 0.101), hpSteamTempC: hr && hr.hpTempC !== undefined ? hr.hpTempC : this.ambTempC,
       ipSteamPressureMPa: hr ? hr.pIP : 0.101, lpSteamPressureMPa: hr ? hr.pLP : 0.101,
       coldReheatTempC: hr && hr.coldReheatTempC ? hr.coldReheatTempC : 0,
       stackTempC: hr ? hr.stackTempC : this.ambTempC,

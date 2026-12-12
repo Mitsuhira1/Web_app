@@ -318,7 +318,11 @@
   SteamSim.prototype._millsEff = function () { return Math.max(this.millsRunning - this._fcount('mill.trip'), 0); };
   SteamSim.prototype.setMillsRunning = function (n) { this.millsRunning = clamp(Math.round(n), 0, 6); this.millsManual = true; };
   SteamSim.prototype.tripTurbine = function () {
-    if (!this.turbineTripped) { this.turbineTripped = true; this.synchronized = false; this.rolling = false; this._event('TURBINE_TRIP', 'タービントリップ'); }
+    if (!this.turbineTripped) {
+      this.turbineTripped = true; this.synchronized = false; this.rolling = false; this._event('TURBINE_TRIP', 'タービントリップ');
+      // タービントリップ → ボイラトリップ (バイパスの容量を超える燃焼中は、蒸気の行き場が無いので MFT)
+      if (this.burning && this.fuelFlowKgS > 61 * 0.3) { this._event('BOILER_TRIP', 'タービントリップによるボイラトリップ (MFT)'); this.mft(); }
+    }
   };
   SteamSim.prototype.mft = function () { // Master Fuel Trip
     this.burning = false; this.fuelCmdKgS = 0; this.purgeDone = false; this.tripTurbine();
@@ -436,7 +440,7 @@
     var fuelTarget = this.burning ? Math.min(this.fuelCmdKgS, fuelMax) : 0;
     // 燃焼制御のクロスリミット: 燃料は今の空気量で燃やせる分まで (送風機の故障の時に燃料過多にしない)
     if (this.burning && this._fcount('fan.trip') > 0) fuelTarget = Math.min(fuelTarget, this.airFlowKgS / (9.6 * 1.05));
-    this.fuelFlowKgS += (fuelTarget - this.fuelFlowKgS) * (1 - Math.exp(-dt / 20)); // ミル応答の遅れ
+    this.fuelFlowKgS += (fuelTarget - this.fuelFlowKgS) * (1 - Math.exp(-dt / (this.burning ? 20 : 1.5))); // ミル応答の遅れ。MFT では給炭機・ミルが止まり、燃料は数秒で切れる
     var stoichAir = 9.6; // 石炭1kgあたり理論空気量 [kg/kg] (代表的瀝青炭の元素組成から)
     var lambdaTarget = 1.20 + 0.25 * Math.max(0, 0.4 - this.fuelFlowKgS / 61) + this.o2Bias; // 低負荷で過剰空気率は上がる。o2Bias は O2トリムの補正
     var ef = this._syncFan();
@@ -690,15 +694,16 @@
     if (this.rolling && !this.synchronized) {
       // 暖機: 主蒸気止め弁が開き、解除されておらず、高圧金属温度が 380℃ 未満で 1400rpm に達したら 1500rpm で保持する
       this.soakActive = !!(this.msvOpen && !this.soakReleased && this.hpMetalTempC < 380 && this.speedRpm >= 1400);
-      if (!this.msvOpen) { /* 止め弁が閉じている間は昇速しない */ }
+      if (!this.msvOpen) this.speedRpm = Math.max(0, this.speedRpm - P.ratedSpeedRpm * (0.0004 + 0.0016 * this.speedRpm / P.ratedSpeedRpm) * dt);   // 止め弁が閉じている間は蒸気が無いので惰性で下がる
       else if (this.soakActive) this.speedRpm += (1500 - this.speedRpm) * (1 - Math.exp(-dt / 10));
       else this.speedRpm += (P.ratedSpeedRpm - this.speedRpm) * (1 - Math.exp(-dt / 90));
     } else if (this.synchronized) {
       this.soakActive = false;
       this.speedRpm = P.ratedSpeedRpm; // 系統周波数に拘束
-    } else if (this.turbineTripped) {
+    } else {
+      // トリップ・解列で蒸気が無い時は惰性で回り下がる (風損と軸受。定格から約 17 分で止まる。2・3号機と同じ)
       this.soakActive = false;
-      this.speedRpm = Math.max(0, this.speedRpm - this.speedRpm * dt / 240 - dt * 2);
+      this.speedRpm = Math.max(0, this.speedRpm - P.ratedSpeedRpm * (0.0004 + 0.0016 * this.speedRpm / P.ratedSpeedRpm) * dt);
     }
     // 金属温度は蒸気温度へ時定数 (HP 約25分) で追随
     this.hpMetalTempC += (Math.max(this.mainSteamTempC - 35, 25) - this.hpMetalTempC) * (1 - Math.exp(-dt / 1500));
