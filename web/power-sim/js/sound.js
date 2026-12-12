@@ -36,6 +36,7 @@
     return ctx;
   }
   var SWB = ['switch_01', 'switch_02', 'switch_06', 'switch_07'];
+  var SWR = ['switch_01', 'switch_06'];   // 切替スイッチ・ピストル形の開閉器の音(2026-12-12 ユーザーの指示: switch_02・07 は軽く聞こえるので除く。押ボタンは SWB の 4 つのまま)
   // 音はブラウザの決まりで、最初に押すか鍵を打つまで出せない。その時に用意する(押した時に読みに行くと最初の 1 回が遅れるので先に読む)
   function unlock() { if (audio()) { SWB.forEach(function (n) { buf(file(n, 1)); buf(file(n + '_up', 1)); }); if (PLANT === 'steam') { buf(file('boiler_ignite')); buf(file('boiler_burn', 1)); } } }
   ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
@@ -616,7 +617,7 @@
       o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.09);
     },
     click: function () { unlock(); mclick(false); },
-    sw: function (g) { unlock(); if (ready()) swPlay(pick('sw', SWB), g); },   // 切替スイッチ・ピストル形のつまみが止まる所へ入った時の「ガチャッ」(js/ctlsw.js)
+    sw: function (g) { unlock(); if (ready()) swPlay(pick('swr', SWR), g); },   // 切替スイッチ・ピストル形のつまみが止まる所へ入った時の「ガチャッ」(js/ctlsw.js)
     unlock: unlock,   // メニューの「起動」を押した時に、メニューから呼ぶ(js/play-host.js。盤の中をクリックしなくても音が出るように)
     cover: cover, dg: dgSet,
     level: function () { return level; }, setLevel: setLevel, physical: physical
