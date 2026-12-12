@@ -346,8 +346,8 @@ button,[role="button"],[role="tab"],.tile,.stat,.htab,.hbtn,.dgEq{-webkit-user-s
   --ink:#000;--muted:#2a323a;--line:#6a747e;--line2:#5a646e;
   --dig-bg:#000;--dig-fg:#00ffff;
   --sc-line:#000;--sc-fill:#c8ced4;--sc-hi:#d06000;--sc-water:#0050c8;--sc-steam:#c0a000;--sc-gen:#008000;--sc-txt:#000;
-  --f-sans:"Meiryo UI","MS UI Gothic","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
-  --f-mono:"MS Gothic","Osaka-Mono",Consolas,"Noto Sans Mono CJK JP",monospace;
+  --f-sans:"Meiryo UI","MS UI Gothic","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","PP JP",sans-serif;
+  --f-mono:"MS Gothic","Osaka-Mono",Consolas,"Noto Sans Mono CJK JP","PP JP",monospace;
 }
 html,body{background:var(--bg);font-family:var(--f-sans);font-size:12.5px;color:#000}
 .bev-out{border:2px outset #eef0f2}

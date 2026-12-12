@@ -37,6 +37,11 @@
     brg: 'タービン 軸受', tgear: 'ターニング装置'
   };
   var REPAIR_LIST = ['disk', 'vp', 'sdc1', 'sdc2', 'hepa', 'cg', 'tube', 'eccsd', 'chan', 'gen', 'brg', 'tgear'];
+  /* 修理にかかる時間(模擬の秒)。運転員は作業依頼を出すだけで、直すのは保修(2026-12-12 ユーザーの指示「明らかにゲーム」。
+   * 前の「自分で直す(安い・遅い・失敗あり)/業者に頼む(高い・速い)」の 2 択はやめた。fix-self/fix-con は古い保存・試験のために残す) */
+  var REPAIR_T = { disk: 2400, vp: 1800, sdc1: 3600, sdc2: 3600, hepa: 1200, cg: 2400, tube: 3600, eccsd: 3600, chan: 7200, gen: 7200, brg: 7200, tgear: 3600,
+    mcp: 3600, fw: 2400, cp: 1800, cw: 1800, mu: 1200 };
+  function repairT(eq) { return REPAIR_T[eq] || REPAIR_T[String(eq).replace(/\d+$/, '')] || 2400; }
   /* インターロック(局所出力タブ 65-01。2026-12-11 ユーザーの指示「安全装置を解除できるようにして。じゃないと壊れる意味がない。1 か所に集約」)。
    * 除外(true)にすると、その保護は止めなくなる。止めなかった結果は物理の計算どおりに出る(壊れる)。
    * 物理的にできない物(所内蒸気が無い・制御油が無い・故障中・出口弁が開いたままの起動など)は除外の対象にしない。
@@ -936,8 +941,16 @@
       if (this.rzm.st !== 'idle') return '燃料交換機は使用中';
       this.rzm.st = 'connecting'; this.rzm.t = 20; this.rzm.ch = ch; return true;
     }
+    if ((m = /^rep-open-([a-z0-9]+)$/.exec(a)) && EQUIP[m[1]]) {
+      // 機器の状態の一覧で窓を押した: 壊れているのに報告が残っていなければ(12 件を超えて消えた)、報告を作り直す。選ぶのは画面の側
+      var oe = m[1];
+      if (!this.broken[oe] || this.reports.some(function (x) { return x.eq === oe && x.st !== 'done'; })) return true;
+      this.reports.unshift({ id: ++this.repSeq, t: sim.t, eq: oe, what: '故障', st: 'new', left: 0, by: '' });
+      if (this.reports.length > 12) this.reports.pop();
+      return true;
+    }
     if ((m = /^repair-([a-z0-9]+)$/.exec(a)) && EQUIP[m[1]]) {
-      // 修理・交換の一覧から: 故障中なら業者に頼む。HEPA は故障していなくても交換できる
+      // HEPA の盤の「交換」など: 報告が無ければ作って、作業依頼を出す。HEPA は故障していなくても交換できる
       var eq = m[1], rep = null;
       this.reports.forEach(function (x) { if (x.eq === eq && x.st === 'new' && !rep) rep = x; });
       if (this.reports.some(function (x) { return x.eq === eq && x.st === 'fixing'; })) return '修理中';
@@ -946,7 +959,16 @@
         rep = { id: ++this.repSeq, t: sim.t, eq: eq, what: '交換', st: 'new', left: 0, by: '' };
         this.reports.unshift(rep); if (this.reports.length > 12) this.reports.pop();
       }
-      return this.act('fix-con-' + rep.id);
+      return this.act('work-req-' + rep.id);
+    }
+    if ((m = /^work-req-(\d+)$/.exec(a))) {
+      var q = null; this.reports.forEach(function (x) { if (x.id === num(1)) q = x; });
+      if (!q || q.st !== 'new') return true;
+      if (q.eq === 'chan' && (sim.n > 0.02 || sim.drumPressureMPa > 1.0)) return '原子炉を止めて圧力を下げてから';
+      q.st = 'fixing'; q.by = 'req'; q.left = repairT(q.eq);
+      this.money.repair += PRICE.contractor; this.money.bal -= PRICE.contractor;
+      this._event(eqName(q.eq) + ' 作業依頼');
+      return true;
     }
     if ((m = /^fix-(self|con)-(\d+)$/.exec(a))) {
       var r = null; this.reports.forEach(function (x) { if (x.id === num(2)) r = x; });
@@ -955,7 +977,7 @@
       r.st = 'fixing'; r.by = m[1]; r.left = m[1] === 'self' ? 2400 : 900;
       var cost = m[1] === 'self' ? PRICE.self : PRICE.contractor;
       this.money.repair += cost; this.money.bal -= cost;
-      this._event(eqName(r.eq) + (m[1] === 'self' ? ' 自分で修理 開始' : ' 業者に依頼'));
+      this._event(eqName(r.eq) + (m[1] === 'self' ? ' 直営修理 開始' : ' 外注修理 依頼'));
       return true;
     }
     return false;

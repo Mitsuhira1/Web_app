@@ -17,7 +17,7 @@ var B=window.RbmkBOP||{GRID_N:20,B_LIMIT:22,REPAIR_LIST:[],EQUIP:{},F:5800,VF:fu
 var N=B.GRID_N, F=B.F;
 
 var sel=-1;          // 選んだ燃料チャンネル(cells の番号)
-var selRep=null;     // 現場報告で選んだ行(報告の id)。選んでいない時は、まだ手を付けていない一番新しい報告が相手
+var selRep=null, selEq=null;     // 現場報告で選んだ行(報告の id)。選んでいない時は、まだ手を付けていない一番新しい報告が相手
 var repRows=null, repWins={};   // 現場報告の固定12行と、修理・交換の状態窓(作り直さず文字と色だけ差し替える)
 var onAct=null;
 var prevN=null, nRate=0, curPumps=null;
@@ -34,12 +34,14 @@ function build(){
     repRows=$$('.logrow',rbd).map(function(row){return {row:row,tm:row.querySelector('.c-tm'),eq:row.querySelector('.c-eq'),stx:row.querySelector('.stx'),rem:row.querySelector('.rem'),stamp:row.querySelector('.stamp')}});
     rbd.addEventListener('click',function(ev){
       var tr=ev.target.closest&&ev.target.closest('[data-rep]'); if(!tr)return;
-      selRep=+tr.dataset.rep; if(lastS&&lastBs)paint(lastS,lastBs);
+      selRep=+tr.dataset.rep; selEq=null; if(lastS&&lastBs)paint(lastS,lastBs);
     });
   }
   var rl=$('#repList'); if(rl){
     rl.innerHTML=B.REPAIR_LIST.map(function(id){
-      return '<div class="repunit"><div class="repplate">'+B.EQUIP[id]+'</div><div class="repctrl"><span class="repwin"><span class="wl"><span class="wlt">正常</span><span class="wt"></span></span></span><button data-act="repair-'+id+'" data-dis="rep_'+id+'">'+(id==='hepa'?'交換':'業者修理')+'</button></div><div class="repfoot">'+(id==='hepa'?'<span class="alw">常時交換可</span>':'')+'</div></div>'}).join('');
+      // 機器の状態の一覧(ボタンは置かない。2026-12-12 ユーザーの指示)。窓を押すと連絡票でその機器の報告を選ぶ(報告が消えていれば作り直す)
+      return '<div class="repunit" data-act="rep-open-'+id+'" data-repeq="'+id+'"><div class="repplate">'+B.EQUIP[id]+'</div><div class="repctrl"><span class="repwin"><span class="wl"><span class="wlt">正常</span><span class="wt"></span></span></span></div></div>'}).join('');
+    rl.addEventListener('click',function(ev){var u=ev.target.closest&&ev.target.closest('[data-repeq]');if(!u)return;selEq=u.dataset.repeq;selRep=-1;if(lastS&&lastBs)paint(lastS,lastBs)});
     repWins={};$$('.repunit',rl).forEach(function(u,i){repWins[B.REPAIR_LIST[i]]={win:u.querySelector('.repwin'),wlt:u.querySelector('.wlt'),wt:u.querySelector('.wt')}});
   }
   var tp=$('#trendPick'); if(tp)tp.innerHTML=TRENDS.map(function(t){return '<label><input type="checkbox" data-trend="'+t.k+'"'+(trendOn[t.k]?' checked':'')+'><i style="background:'+t.color+'"></i>'+t.label+'</label>'}).join('');
@@ -279,11 +281,12 @@ function paint(s,bs){
     setNg(el,m[1]==='start'?!!run:!run)});
   var cb=$('#rzmConnect'); if(cb){var a='rzm-connect-'+Math.max(sel,0);if(cb.dataset.act!==a)cb.dataset.act=a}
   var nd=$('#syncNeedle'); if(nd){var ph=bs.tb.brk?0:bs.tb.phase;nd.setAttribute('transform','rotate('+ph.toFixed(1)+' 50 50)')}
-  // 現場報告: 行は報告の一覧(表示)。「自分で直す」「業者に頼む」は表の上にいつもある 2 つのボタンで、選んだ行(選んでいなければ一番新しい未対応の報告)に効く。
+  // 現場報告: 行は報告の一覧(表示)。「作業依頼」は表の上にいつもあるボタンで、選んだ行(選んでいなければ一番新しい未対応の報告)に効く。
   // 押すとボタンが出てくる・消えることはない(2026-12-06 ユーザーの指示)。相手が無い時は押せない
   var rb=$('#repBody'); if(rb&&repRows){
     var tgt=null;
     bs.reports.forEach(function(r){if(r.st==='new'&&r.id===selRep)tgt=r});
+    if(!tgt&&selEq)bs.reports.forEach(function(r){if(r.st==='new'&&r.eq===selEq&&!tgt){tgt=r;selRep=r.id}});
     if(!tgt)bs.reports.forEach(function(r){if(r.st==='new'&&!tgt)tgt=r});
     for(var i=0;i<12;i++){
       var r=bs.reports[i], R=repRows[i];
@@ -296,7 +299,7 @@ function paint(s,bs){
       var cls='logrow has st-'+r.st+(tgt&&r===tgt?' sel':'');
       if(R.row.className!==cls)R.row.className=cls;
       setTxt(R.tm,tm(r.t)); setTxt(R.eq,r.name);
-      setTxt(R.stx,r.st==='new'?r.what:(r.st==='fixing'?(r.by==='self'?'修理中（自力）':'修理中（業者）'):'直した'));
+      setTxt(R.stx,r.st==='new'?r.what:(r.st==='fixing'?'修理中':'復旧'));
       setTxt(R.rem,r.st==='fixing'?tm(r.left):'');
       var sc=r.st==='fixing'?'stamp wip':(r.st==='done'?'stamp done':'stamp');
       if(R.stamp.className!==sc)R.stamp.className=sc;
@@ -305,7 +308,7 @@ function paint(s,bs){
     if(tno)setTxt(tno,tgt?('No.'+String(bs.reports.indexOf(tgt)+1).padStart(2,'0')):'');
     if(tnm)setTxt(tnm,tgt?tgt.name:'未対応報告なし');
     var rc=$('#repCnt'); if(rc)setTxt(rc,bs.reports.length+'/12');
-    [['#repSelf','fix-self-'],['#repCon','fix-con-']].forEach(function(x){
+    [['#repReq','work-req-']].forEach(function(x){
       var b=$(x[0]); if(!b)return;
       var a=x[1]+(tgt?tgt.id:0); if(b.dataset.act!==a)b.dataset.act=a;
       if(b.classList.contains('nogo')!==!tgt){b.classList.toggle('nogo',!tgt);b.setAttribute('aria-disabled',!tgt?'true':'false')}
@@ -329,7 +332,7 @@ function render(s,bs,view,pumps){
   paint(s,bs);
   if(view==='fuel')drawFuel(bs,false);
 }
-function reset(){sel=-1;prevN=null;nRate=0}
+function reset(){sel=-1;prevN=null;nRate=0;selRep=null;selEq=null}
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 window.RbmkUI={render:render,histPoint:histPoint,trendSeries:trendSeries,reset:reset,drawFuel:function(){if(lastBs)drawFuel(lastBs,true)}};

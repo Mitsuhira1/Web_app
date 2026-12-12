@@ -182,13 +182,13 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 .repbar{display:flex;align-items:center;gap:5px;height:20px;margin:2px 0 5px;padding:0 6px;background:var(--panel2);border:1px solid var(--inset);font-size:10.5px;white-space:nowrap;overflow:hidden}
 .repbar-t{font-weight:700}
 #repTgtNo{font-weight:700}
-.repbar-c{margin-left:auto;font-size:9.5px}
 .logholder{flex:1;min-height:0;background:#474946;border:2px solid #2b2d2c;box-shadow:inset 0 2px 5px rgba(0,0,0,.55);padding:3px}
 .logsheet{height:100%;box-sizing:border-box;background:#f5f2e7;border:1px solid #5c594f;color:#1d1f20;padding:5px 7px 4px;display:flex;flex-direction:column}
 .loghead{flex:none;border-bottom:2px double #5c594f;padding-bottom:3px;margin-bottom:3px}
-.logtitle{display:flex;justify-content:space-between;align-items:baseline;font-family:"Power Panel Meiban";font-size:12.5px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
+/* 帳票の印刷の字(題・項目名)は盤面フォント。銘板フォントは字が足りず(票・誌・班)太字も無いので、字ごとに字体・太さが混ざっていた(2026-12-12)。記入した所は楷書 */
+.logtitle{display:flex;justify-content:space-between;align-items:baseline;font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Yu Gothic",sans-serif;font-size:12.5px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
 .logform{font-size:9px}
-.logmeta{display:flex;justify-content:space-between;font-family:"Power Panel Meiban";font-size:9.5px;margin-top:2px;white-space:nowrap}
+.logmeta{display:flex;justify-content:space-between;font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Yu Gothic",sans-serif;font-size:9.5px;margin-top:2px;white-space:nowrap}
 .logmeta b{font-family:"Power Panel Kaisho","Power Panel Maru";font-weight:400;color:#1a2b49;margin-left:2px}
 .logth,.logrow{display:grid;grid-template-columns:20px 52px 124px 1fr 32px}
 .logth{flex:none;height:17px;background:#ebe7d8;border-top:1.5px solid #5c594f;border-bottom:1.5px solid #5c594f;border-left:1px solid #5c594f;border-right:1px solid #5c594f;font-size:9.5px;font-weight:700}
@@ -219,25 +219,23 @@ button.dgEq.sel{border-color:var(--tag);color:var(--tag)}
 html[lang="en"] .stamp.done{width:32px;height:13px;border-radius:1px;font-size:8px}
 html[lang="en"] .stamp.done::after{content:"DONE"}
 html[lang="en"] .stamp.wip::after{content:"WIP"}
-.logfoot{flex:none;display:flex;justify-content:space-between;font-family:"Power Panel Meiban";font-size:8.5px;color:#59564c;margin-top:2px;white-space:nowrap}
 .replegend{margin-left:auto;font-size:10px;display:flex;gap:4px;align-items:center}
 .replegend i{width:9px;height:9px;border:1px solid #1b1d1e;display:inline-block;margin-left:6px}
 .replegend i:first-child{margin-left:0}
 .lg-n{background:#c6c4ba}.lg-f{background:#c82b24}.lg-r{background:#e28d1e}
-.repgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.repunit{min-width:0;background:var(--panel2);border:1.5px solid var(--inset);padding:4px 3px;display:flex;flex-direction:column;gap:4px}
-.repplate{min-width:0!important;background:#f3f1e8;border:1px solid #484a48;font-family:"Power Panel Meiban";font-size:10.5px;height:19px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;color:#161819}
-.repctrl{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:3px;height:26px}
+/* 修理・交換 = 機器の状態の一覧(3 列×4 段。銘板と状態の窓だけ。押すと連絡票でその機器の報告を選ぶ。2026-12-12) */
+.repgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.repunit{min-width:0;background:var(--panel2);border:1.5px solid var(--inset);padding:3px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.repplate{min-width:0!important;background:#f3f1e8;border:1px solid #484a48;font-family:"Power Panel Meiban";font-size:10px;height:18px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;color:#161819}
+.repctrl{display:grid;grid-template-columns:minmax(0,1fr);height:24px}
 .repwin{background:#1b1d1e;border:1px solid #0f1112;padding:2px;display:flex}
 .repwin .wl{flex:1;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:2px;background:#c6c4ba;color:#3b3e3c;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden}
 .repwin .wt{font-size:8.5px;letter-spacing:-.5px}
 /* 英語・ロシア語では「修理中」の語が長く窓に入らないため、修理中は色と残り時間だけで示す(連絡票には全文が出る) */
 html:is([lang="en"],[lang="ru"]) .repwin.fixing .wlt{display:none}
 html:is([lang="en"],[lang="ru"]) .repwin.fixing .wt{grid-column:1/-1}
-html[lang="en"] .repbar-c,html[lang="ru"] .repbar-c{font-size:8.5px}
 html:is([lang="en"],[lang="ru"]) .repbar{font-size:10px;gap:4px}
 html[lang="ru"] .repbar{font-size:9.5px}
-html[lang="ru"] .repbar-c{font-size:8px}
 html[lang="ru"] .logrow .c-eq{font-size:9px;letter-spacing:-.4px}
 html[lang="ru"] .repplate{font-size:10px}
 html[lang="ru"] .logtitle{font-size:10.5px;letter-spacing:0}
@@ -248,10 +246,6 @@ html:is([lang="en"],[lang="ru"]) .logrow.st-fixing .c-st{grid-template-columns:1
 html[lang="en"] .logrow .c-eq{font-size:10px;letter-spacing:-.2px}
 .repwin.fault .wl{background:#c82b24;color:#fff}
 .repwin.fixing .wl{background:#e28d1e;color:#1b1305}
-.repctrl button{font-size:10px;padding:0 1px;white-space:nowrap;min-width:0!important;width:100%}
-.repfoot{height:12px;font-size:9px;display:flex;align-items:center}
-.repfoot .alw{font-weight:700;color:#24384f}
-.repnote{margin-top:5px;font-size:9.5px}
 .modal{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:30}
 .modal.act{display:flex}
 .modal .box{background:var(--panel2);border:2px solid var(--line);padding:12px;width:640px;color:var(--ink)}

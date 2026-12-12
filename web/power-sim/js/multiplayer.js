@@ -104,6 +104,8 @@ function bopLabel(a) {
   if (/^cv-stop$/.test(a)) return "調節弁 止める";
   if (/^cv-/.test(a)) return "調節弁 操作";
   if (/^fix-/.test(a)) return "修理 依頼";
+  if (/^work-req-/.test(a)) return "作業依頼";
+  if (/^rep-open-/.test(a)) return "現場報告 選択";
   if (/^repair-/.test(a)) return "修理・交換";
   if (/^rzm-/.test(a)) return "燃料交換機";
   if (/^brk-close/.test(a)) return "遮断器 投入";

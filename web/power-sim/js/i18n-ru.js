@@ -15,7 +15,7 @@
     "PUMP STOP": "НАСОС СТОП", "PUMP START": "ПУСК НАС.", "PUMP INHIBITED": "НАСОС ЗАПРЕТ",
     "ISOL": "ОТКЛ", "PUMP": "НАС.", "STBY": "РЕЗ.", "NEW FUEL": "СВЕЖ. ТВС", "LOAD FUEL": "ЗАГР. ТВС", "DECAY HEAT": "ОСТ. ТЕПЛО", "DRIVE TEMP": "Т ПРИВОДА",
     "REACTIVITY": "РЕАКТИВН.", "ROD POSITION": "ПОЛОЖ. РО", "ROD POSITION (SELSYN)": "ПОЛОЖ. РО (СЕЛЬСИН)", "CPS COOLANT": "ВОДА СУЗ", "REGEN": "РЕГЕН",
-    "SPEED CONTROL": "РЕГ. ОБОР.", "HIRE CONTRACTOR": "ПОДРЯДЧИК", "DETACH": "ОТЦЕП", "CRD HYDRAULICS": "ГИДРОПРИВОД", "POWER OP": "НА МОЩН.",
+    "SPEED CONTROL": "РЕГ. ОБОР.", "WORK REQ": "НАРЯД", "RENEW": "СМЕНА", "DETACH": "ОТЦЕП", "CRD HYDRAULICS": "ГИДРОПРИВОД", "POWER OP": "НА МОЩН.",
     "AVAIL OUTPUT": "ДОСТ. МОЩН.", "LOAD SETPOINT": "ЗАДАН. НАГР.", "AMBIENT SET": "Т НАР. ЗАД.", "AMBIENT TEMP": "Т НАРУЖН.",
     "LUBE OIL": "МАСЛО СМ.", "LUBE OIL P-A": "МН-А", "LUBE OIL P-B": "МН-Б", "LUBE OIL PRESS": "Р МАСЛА", "LUBE OIL PRESS LO": "Р МАСЛА НИЗК.",
     "FUEL GAS": "ТОПЛ. ГАЗ", "FUEL GAS VLV": "ГАЗ. КЛАПАН", "FUEL GAS PRESS": "Р ГАЗА", "FUEL GAS PRESS LO": "Р ГАЗА НИЗК.",
@@ -33,14 +33,14 @@
     "AZ RESET": "СБРОС АЗ", "AZ-5 ACTUATE": "АЗ-5 СРАБ.", "AZ-5 PROTECTION": "ЗАЩИТА АЗ-5", "AUTO SCRAM": "АВТ. АЗ",
     "SHUTDOWN COOLING": "РАСХОЛАЖИВАНИЕ", "WON'T": "НЕ", "IN MACHINE": "В РЗМ",
     "VACUUM BREAKER": "СРЫВ ВАКУУМА", "HOT LEG": "ГОР. НИТКА", "COLD LEG": "ХОЛ. НИТКА", "EMERGENCY SYSTEMS": "АВАРИЙН. СИСТЕМЫ",
-    "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "FIELD EQUIPMENT TROUBLE LOG": "ЖУРНАЛ НЕИСПРАВНОСТЕЙ ОБОРУДОВАНИЯ", "NO OPEN REPORT": "НЕТ ОТКР. СООБЩ.", "SELF REPAIR": "СВОИМИ СИЛАМИ", "CONTR. REPAIR": "ПОДРЯДЧИК", "REPLACEABLE ANYTIME": "ЗАМЕНА В ЛЮБОЕ ВРЕМЯ", "STATUS / FAULT": "СОСТОЯНИЕ / НЕИСПРАВНОСТЬ", "BLOCK SCRIPT": "ПЕЧАТНЫМИ", "SHIFT 2 MAINT.": "СМЕНА 2, РЕМ. БРИГАДА", "FORM M-61-01": "ФОРМА ТО-61-01", "SEAL": "ОТМЕТКА", "NORMAL": "НОРМА", "BYPASS": "ВЫВОД", "INTERLOCK": "БЛОКИРОВКА", "BYPASSED": "ВЫВЕДЕНА", "TURBINE BEARING": "ПОДШИПНИК ТУРБИНЫ", "BURNT (BEARING TEMP HIGH)": "ВЫПЛАВКА (Т ПОДШ. ВЫС.)", "DAMAGED (ENGAGED WHILE ROTATING)": "ПОЛОМКА (ВКЛ. НА ХОДУ)", "RUPTURED (EXHAUST PRESS HIGH)": "РАЗРЫВ (Р ВЫХЛОПА ВЫС.)", "CAVITATION (SEP. LEVEL LOW)": "КАВИТАЦИЯ (УР. БС НИЗК.)", "START BLOCKED (SEP. LEVEL LOW)": "ПУСК ЗАПРЕЩЁН (УР. БС НИЗК.)", "TARGET": "ОБЪЕКТ", "COUNT": "КОЛ-ВО", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
+    "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "FIELD EQUIPMENT TROUBLE LOG": "ЖУРНАЛ НЕИСПРАВНОСТЕЙ ОБОРУДОВАНИЯ", "NO OPEN REPORT": "НЕТ ОТКР. СООБЩ.", "SELF REPAIR": "СВОИМИ СИЛАМИ", "CONTR. REPAIR": "ПОДРЯДЧИК", "REPLACEABLE ANYTIME": "ЗАМЕНА В ЛЮБОЕ ВРЕМЯ", "STATUS / FAULT": "СОСТОЯНИЕ / НЕИСПРАВНОСТЬ", "SHIFT 2 MAINT.": "СМЕНА 2, РЕМ. БРИГАДА", "FORM M-61-01": "ФОРМА ТО-61-01", "SEAL": "ОТМЕТКА", "NORMAL": "НОРМА", "BYPASS": "ВЫВОД", "INTERLOCK": "БЛОКИРОВКА", "BYPASSED": "ВЫВЕДЕНА", "TURBINE BEARING": "ПОДШИПНИК ТУРБИНЫ", "BURNT (BEARING TEMP HIGH)": "ВЫПЛАВКА (Т ПОДШ. ВЫС.)", "DAMAGED (ENGAGED WHILE ROTATING)": "ПОЛОМКА (ВКЛ. НА ХОДУ)", "RUPTURED (EXHAUST PRESS HIGH)": "РАЗРЫВ (Р ВЫХЛОПА ВЫС.)", "CAVITATION (SEP. LEVEL LOW)": "КАВИТАЦИЯ (УР. БС НИЗК.)", "START BLOCKED (SEP. LEVEL LOW)": "ПУСК ЗАПРЕЩЁН (УР. БС НИЗК.)", "TARGET": "ОБЪЕКТ", "COUNT": "КОЛ-ВО", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
     "RUN": "РАБ.", "START": "ПУСК", "STOP": "СТОП", "OPEN": "ОТКР", "CLOSE": "ЗАКР", "AUTO": "АВТ", "MAN": "РУЧ", "ON": "ВКЛ", "OFF": "ОТКЛ", "RESET": "СБР.", "ALL": "ВСЕ",
     "STANDBY": "РЕЗЕРВ", "HI-HI": "ВВ", "LO-LO": "НН", "THERMAL PWR": "ТЕПЛ. МОЩН.", "LOW PWR": "НИЗК. МОЩН.", "1-ELEMENT": "1-ИМП.", "3-ELEMENT": "3-ИМП.", "1-ELEM": "1-ИМП.", "1 ELEM": "1 ИМП.", "3 ELEM": "3 ИМП.", "3-ELEM": "3-ИМП.", "STEAM-WATER": "ПАРОВОД.", "LOAD SET": "ЗАДАН. НАГР.",
     "ACK": "КВИТ", "ALARM ACK": "КВИТ", "AIR ALL OFF": "ВОЗД. ВСЕ ОТКЛ", "AIR ALL ON": "ВОЗД. ВСЕ ВКЛ", "AIR AUTO": "ВОЗД. АВТ", "ALL GROUPS": "ВСЕ", "ALL RODS": "ВСЕ", "BORATION": "БОРИР.", "DILUTION": "РАЗБАВ.",
     "CHART FEED": "ПРОТ.", "CLEAR TREND": "СБР. ТРЕНД", "CLOSED": "ЗАКР.", "OPENED": "ОТКР.", "CMD": "ЗАД", "CMD STEP": "ЗАД. ШАГ",
     "CONDENSATE / FEED": "КОНД. / ПИТ.", "FEED / CONDENSATE": "ПИТАНИЕ / КОНД.", "TURBINE / CONDENSER": "ТУРБИНА / КОНД.", "CORE / FUEL": "АЗ / ТВС", "RECORDS / MAINT": "ЖУРНАЛ / ТО",
     "PIPING": "ТРУБЫ", "SAVE / LOAD": "СОХР./ЗАГР.", "CONNECT": "СТЫК.", "EXTRACT": "ИЗВЛ.", "DIAGRAM": "СХЕМА", "SYSTEM DIAGRAM": "СХЕМА", "SYSTEMS": "СИСТЕМЫ", "MONITOR": "ОБЗОР", "SECTION": "УЧАСТОК", "MAIN CIRCULATION": "КМПЦ", "STEAM / TURBINE": "ПАР / ТУРБИНА", "CONDENSATE / FEED": "КОНД. / ПИТ.", "ECCS / SHUTDOWN COOLING": "САОР / РАСХОЛ.",
-    "SPEED A": "ОБОР. А", "SPEED B": "ОБОР. Б", "FAST": "БЫСТ", "SLOW": "МЕДЛ", "MED": "СРЕД", "STD": "СТД", "FEED VLV AUTO": "РПК АВТ", "FIX MYSELF": "СВОИМИ", "FLOW CTRL AUTO": "РЕГ. РАСХ. АВТ", "FLOW CTRL": "РЕГ. РАСХ.",
+    "SPEED A": "ОБОР. А", "SPEED B": "ОБОР. Б", "FAST": "БЫСТ", "SLOW": "МЕДЛ", "MED": "СРЕД", "STD": "СТД", "FEED VLV AUTO": "РПК АВТ", "FLOW CTRL AUTO": "РЕГ. РАСХ. АВТ", "FLOW CTRL": "РЕГ. РАСХ.",
     "GROUP A": "ГР. A", "GROUP B": "ГР. B", "GROUP C": "ГР. C", "GROUP D": "ГР. D", "HP IN": "ЦВД", "LP IN": "ЦНД", "RATED": "НОМ.", "IGNITION": "ЗАЖИГ.",
     "LOAD REJ": "СБР. НАГР", "OUT": "ВЫХ", "IN": "ВВОД", "TURB GEN": "ТУРБОГЕНЕРАТОР", "GR D": "ГР. D", "GR A": "ГР. A", "GR B": "ГР. B", "FW AUTO": "РПК АВТ", "PURGE START": "ПУСК ПРОД.", "RESYNC": "СИНХР.", "ROLL": "РАЗГ.", "STM BYPASS OPEN": "БРУ ОТКР", "TEST": "ТЕСТ",
     "WARMING OFF": "ПРОГР. ОТКЛ", "SETTINGS": "НАСТР.",
@@ -121,10 +121,7 @@
   });
   /* 記録・保守タブの現場報告の欄(2026-12-11。英語が混じって欄の外まで続いていた。欄に入る長さに) */
   Object.assign(PH, {
-    "SELF ¥150,000/~40MIN (MAY FAIL) | CONTR. ¥1,200,000/~15MIN": "СВОИМИ ¥150 000/40м (РИСК) | ПОДР. ¥1 200 000/15м",
-    "*UNSELECTED = NEWEST OPEN REPORT (MAX 12, OLDEST REMOVED)": "*БЕЗ ВЫБОРА — ПОСЛЕДНЕЕ ОТКРЫТОЕ (МАКС. 12, СТАРЫЕ УДАЛЯЮТСЯ)",
-    "*CONTRACTOR REPAIR (¥1,200,000/~15MIN). ONLY HEPA REPLACEABLE ANYTIME.": "*РЕМОНТ ПОДРЯДЧИКОМ (¥1 200 000/15МИН). HEPA МЕНЯЕТСЯ В ЛЮБОЕ ВРЕМЯ.",
-    "SHIFT:": "СМЕНА:", "SELF REPAIR": "РЕМОНТ СВОИМИ", "CONTR. REPAIR": "РЕМОНТ ПОДР."
+    "SHIFT:": "СМЕНА:", "RESTORED": "ВОССТАНОВЛЕНО"
   });
   var KEYS = Object.keys(PH).sort(function (a, b) { return b.length - a.length; });
   var cache = Object.create(null);

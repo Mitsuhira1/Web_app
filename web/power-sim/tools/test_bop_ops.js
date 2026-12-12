@@ -82,13 +82,22 @@ function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else
   b5.tb.metalT = 40;
   ok(b5.act('hold-750') === true, '保持点を下げるのはいつでもできる');
 }
-// 修理: 業者
+// 修理: 作業依頼(運転員は依頼を出すだけ。直すのは保修。失敗はしない)
 bop.breakEq('cp2', '軸受 過熱');
 let r = bop.reports[0];
 ok(bop.act('cp-start-2') !== true, '壊れた復水ポンプは起動できない');
-ok(bop.act('fix-con-' + r.id) === true && r.st === 'fixing', '業者に頼む');
-run(901);
-ok(r.st === 'done' && !bop.broken.cp2, '業者の修理が終わる');
+ok(bop.act('work-req-' + r.id) === true && r.st === 'fixing', '作業依頼');
+run(1801);
+ok(r.st === 'done' && !bop.broken.cp2, '保修の修理が終わる');
+// 報告が 12 件を超えて消えても、一覧の窓を押せば報告を作り直せる
+bop.breakEq('gen', '冷却 異常');
+bop.reports = bop.reports.filter(x => x.eq !== 'gen');
+ok(bop.act('rep-open-gen') === true && bop.reports.some(x => x.eq === 'gen' && x.st === 'new'), '消えた報告を作り直す');
+ok(bop.act('rep-open-vp') === true && !bop.reports.some(x => x.eq === 'vp'), '壊れていない物は報告を作らない');
+// 古い保存・マルチの古い版のための操作も残っている
+bop.breakEq('tgear', '破損');
+const r2 = bop.reports[0];
+ok(bop.act('fix-con-' + r2.id) === true && r2.st === 'fixing', '古い操作 fix-con も動く');
 // HEPA の交換(故障していなくても)
 ok(bop.act('repair-hepa') === true, 'HEPA を交換に出す');
 ok(bop.act('repair-vp') === '故障していない', '壊れていない物は修理に出せない');

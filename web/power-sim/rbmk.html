@@ -585,8 +585,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       </div>
       <div class="col">
         <div class="panel rep-panel" style="flex:1;min-height:0;overflow:hidden">
-          <div class="pttl"><span class="mp">現場報告</span> <span class="tagplate">61-01</span><button id="repSelf" style="margin-left:auto" data-act="fix-self-0" class="nogo" aria-disabled="true">自分で直す</button><button id="repCon" data-act="fix-con-0" class="nogo" aria-disabled="true">業者に頼む</button></div>
-          <div class="repbar"><span class="repbar-t">対象:</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span><span class="repbar-c">自力 ¥150,000/約40分(失敗有) ｜ 業者 ¥1,200,000/約15分</span></div>
+          <div class="pttl"><span class="mp">現場報告</span> <span class="tagplate">61-01</span><button id="repReq" style="margin-left:auto" data-act="work-req-0" class="nogo" aria-disabled="true">作業 依頼</button></div>
+          <div class="repbar"><span class="repbar-t">対象:</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div>
           <div class="logholder"><div class="logsheet">
             <div class="loghead">
               <div class="logtitle"><span>現場機器異常連絡票（運転日誌）</span><span class="logform">様式 保-61-01</span></div>
@@ -594,11 +594,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
             </div>
             <div class="logth"><span class="c-no">No.</span><span class="c-tm">時刻</span><span class="c-eq">機器</span><span class="c-st">状態・故障内容</span><span class="c-se">検印</span></div>
             <div class="logrows" id="repBody"></div>
-            <div class="logfoot"><span>※行未選択時は最新の未対応報告を対象とする（12件超過時は最古から削除）</span><span>記入：楷書</span></div>
           </div></div>
           <div class="pttl" style="margin-top:10px"><span class="mp">修理・交換</span> <span class="tagplate">61-11</span><span class="replegend"><i class="lg-n"></i>正常<i class="lg-f"></i>故障<i class="lg-r"></i>修理中</span></div>
           <div class="repgrid" id="repList"></div>
-          <div class="repnote">※各機器の操作は業者手配（¥1,200,000・約15分）。HEPAフィルタのみ正常時でも交換可。</div>
         </div>
       </div>
       <div class="col">
@@ -615,7 +613,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="pttl"><span class="mp">HEPA フィルタ</span> <span class="tagplate">62-01</span></div>
           <div class="strip"><span class="nm"><span class="tno">62-02</span>差圧</span><div class="bar" data-range="0,2.5"><div class="rz" style="left:80%;right:0"></div><div class="mk" data-m="hepaDp"></div></div><span class="dig val"><span data-v="hepaDp">0</span> <span class="unit">kPa</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">62-03</span>排気 放射線</span><div class="bar" data-range="0,4"><div class="rz" style="left:50%;right:0"></div><div class="mk" data-m="hepaRad"></div></div><span class="dig val"><span data-v="hepaRad">0</span> <span class="unit">µSv/h</span></span></div>
-          <div class="pps-cells"><div><span class="lab">空気の流れ</span><span class="brow b2"><button data-act="hepa-open" data-o="hepaO">開</button><button data-act="hepa-close" data-o="hepaC">閉</button></span></div></div>
+          <div class="pps-cells"><div><span class="lab">空気の流れ</span><span class="brow b2"><button data-act="hepa-open" data-o="hepaO">開</button><button data-act="hepa-close" data-o="hepaC">閉</button></span></div><div><span class="lab">フィルタ</span><span class="brow"><button data-act="repair-hepa" data-dis="rep_hepa">取替</button></span></div></div>
         </div>
         <div class="panel" style="flex:1;min-height:0;overflow:hidden"><div class="pttl"><span class="mp">警報履歴</span> <span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-act="ack" data-lens="ye">確認</button></div>
           <table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody class="almBody"></tbody></table>
