@@ -43,7 +43,7 @@
     view.classList.toggle("act", showPipe); dwrap.style.display = showPipe ? "none" : "";
     if (!showPipe && window.PwrSysDiag) try { window.PwrSysDiag.fit(); } catch (e) {}
     if (!showPipe) ["BwrSysDiag", "SteamSysDiag", "GtccSysDiag", "HydroSysDiag"].forEach(function (n) { if (window[n] && window[n].fit) try { window[n].fit(); } catch (e) {} });
-    if (showPipe) { fit(); tick(); }
+    if (showPipe) { fit(); tick(); if (window.PPBezel) PPBezel.run(view); }   // 窓の枠合わせは描く前に(後からだと数字がずれて一瞬写る)
   }
   bar.addEventListener("click", function (e) {
     var b = e.target.closest("[data-sysmode]"); if (!b) return;
@@ -71,7 +71,6 @@
         + '<div class="ma-bank" style="flex:1 1 auto;min-height:0;justify-content:space-evenly;margin-top:6px">' + P.ma.map(function (k) { return '<div class="ma" data-ma="' + k + '"></div>'; }).join("") + "</div></div>" : "");
     ids.forEach(function (a) { PPDial.fill(a[0], a[1]); });
     if (window.PPSMA) PPSMA.scan(side);
-    if (window.PPBezel) setTimeout(function () { PPBezel.run(); }, 60);
     if (typeof applyLang === "function" && typeof LANG !== "undefined") try { applyLang(LANG); } catch (e) {}
   }
   function fit() {

@@ -37,12 +37,14 @@ function syncSysBar(){
 }
 function setSysMode(m){
   if(m===sysMode)return;            // 同じボタンの押し直しは表示を変えない
-  sysMode=m; if(m==='op'&&window.RbmkPipe)RbmkPipe.show(sysSec); applyView();   // 区画の選択は全体監視に戻っても消さない(最初から一番上が選ばれた状態を保つ)
+  sysMode=m; if(m==='op'&&window.RbmkPipe)RbmkPipe.show(sysSec); applyView(); bezelPipe();   // 区画の選択は全体監視に戻っても消さない(最初から一番上が選ばれた状態を保つ)
 }
 function setSysSec(i){
   if(sysMode!=='op')return;
-  sysSec=i; if(i>=0&&window.RbmkPipe)RbmkPipe.show(i); applyView();
+  sysSec=i; if(i>=0&&window.RbmkPipe)RbmkPipe.show(i); applyView(); bezelPipe();
 }
+/* 作り直した区画の 7 セグの窓は、描く前に枠を合わせる(クリックの 60ms 後に合わせると、数字がずれた絵が一瞬写る) */
+function bezelPipe(){if(sysMode==='op'&&window.PPBezel)PPBezel.run(document.getElementById('view-pipe'))}
 (function(){var bar=document.getElementById('sysBar'); if(!bar)return;
   bar.addEventListener('click',function(e){var b=e.target.closest('[data-sysmode]'); if(b)setSysMode(b.dataset.sysmode)});
   document.getElementById('sysSec').addEventListener('change',function(e){setSysSec(+e.target.value)});

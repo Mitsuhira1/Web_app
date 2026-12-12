@@ -59,5 +59,6 @@ function start(){
   document.addEventListener("click",function(){setTimeout(all,60)},true);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
-window.PPBezel={run:all};
+// root を渡すと、その中の窓だけを今すぐ測る(区画の切り替えで作り直した窓を、描く前に合わせる。60ms 後だと数字がずれて一瞬写る)
+window.PPBezel={run:function(root){if(root&&root.querySelectorAll)root.querySelectorAll(SEL).forEach(one);else all()}};
 })();
