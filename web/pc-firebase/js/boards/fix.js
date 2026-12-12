@@ -94,7 +94,7 @@
       // 置ける所: 黒い小さな点と、うすい輪(ユーザーが見本から選んだ B)
       if (tg.has(i)) s += `<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="rgba(26,20,14,.35)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6.5" fill="#1A140E"/>`;
       if (sel === i) s += `<circle cx="${x}" cy="${y}" r="46" fill="rgba(255,198,92,.3)" stroke="#B98318" stroke-width="4"/>`;
-      if (v) { const from = old && b.last >= 0 && b.last % 11 === i && b.last !== old.last ? Math.floor(b.last / 11) : -1; pieces += `<g class="hpiece" ${from >= 0 ? `data-dx="${px(from) - x}" data-dy="${py(from) - y}"` : ''}>${v === 1 ? hHound(x, y, 30) : hHare(x, y + 2, 30)}${b.last >= 0 && b.last % 11 === i ? `<circle cx="${x + 23}" cy="${y + (v === 1 ? -23 : -17)}" r="8" fill="#E2553A" stroke="#fff" stroke-width="2.8" pointer-events="none"/>` : ''}</g>`; }
+      if (v) { const from = old && b.last >= 0 && b.last % 11 === i && b.last !== old.last ? Math.floor(b.last / 11) : -1; pieces += `<g class="hpiece" data-hp="${i}" ${from >= 0 ? `data-dx="${px(from) - x}" data-dy="${py(from) - y}"` : ''}>${v === 1 ? hHound(x, y, 30) : hHare(x, y + 2, 30)}${b.last >= 0 && b.last % 11 === i ? `<circle cx="${x + 23}" cy="${y + (v === 1 ? -23 : -17)}" r="8" fill="#E2553A" stroke="#fff" stroke-width="2.8" pointer-events="none"/>` : ''}</g>`; }
     }
     for (let i = 0; i < 11; i++) s += `<circle cx="${px(i)}" cy="${py(i)}" r="52" fill="transparent" data-i="${i}" class="${movable.has(i) || tg.has(i) ? 'mtap' : ''}"/>`;
     prev.hare = { h: A.handle, last: b.last };
@@ -103,8 +103,11 @@
       if (sel != null && legal.includes(sel * 11 + i)) { A.sel = null; return A.play(sel * 11 + i); }
       A.sel = movable.has(i) && sel !== i ? i : null; A.redraw();
     });
+    // 駒をドラッグしても動かせる(QA 第2ラウンド: 設定が「両方」でもドラッグでは動かなかった)
+    if (A.view.human && typeof svgPieceDrag === 'function') svgPieceDrag(document.querySelector('#boardwrap svg[aria-label="ウサギと猟犬の盤"]'), { movable, piece: (i) => document.querySelector(`#boardwrap .hpiece[data-hp="${i}"]`), tryMove: (f, t) => { if (!legal.includes(f * 11 + t)) return false; A.sel = null; A.play(f * 11 + t); return true; } });
     requestAnimationFrame(() => document.querySelectorAll('.hpiece[data-dx]').forEach((e) => e.animate([{ transform: `translate(${e.dataset.dx}px,${e.dataset.dy}px)` }, { transform: 'none' }], { duration: 340 * A.speed, easing: 'cubic-bezier(.22,.9,.3,1)' })));
-    A.anim(360); if (old && b.last !== old.last) A.land(330);
+    // 動きの待ちは、駒が動いた時だけ(前は選んだだけでも 0.36 秒待ちになり、すぐ行き先を押すと手が捨てられた)
+    if (old && b.last !== old.last) { A.anim(360); A.land(330); }
   }
 
   // ---------------------------------------------------------------- ヒット＆ブロー(数字の札・履歴・数字のボタン)

@@ -251,11 +251,12 @@ export const GINRUMMY_SPEC = {
         }
 
         // phase === 'discard'
-        const isKnock = m >= 100;
-        const cardId = isKnock ? m - 100 : m - 10;
+        const cardId = m >= 100 ? m - 100 : m - 10;
         const idx = hands[p].indexOf(cardId);
         hands[p].splice(idx, 1);
         discard.push(cardId);
+        // ふつうに捨てても残りがデッドウッド0(ジン)なら、ジンで上がる(QA 2026-12-07: 山札が尽きる番にジンの形で捨てたら流局になり、得点が入らなかった)
+        const isKnock = m >= 100 || solveMelds(hands[p]).deadwood === 0;
 
         if (!isKnock) {
           if (stock.length <= 2) {

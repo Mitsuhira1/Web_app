@@ -51,8 +51,10 @@
   function animKnock(el, dx, dy, delay, A) {
     if (!el) return; const L = Math.hypot(dx, dy) || 1; el.style.transformOrigin = 'center'; el.style.transformBox = 'fill-box';
     el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx / L * 3}px,${dy / L * 3 - 2}px) rotate(${dx >= 0 ? 25 : -25}deg) scale(1.1)`, opacity: 1, offset: .35 }, { transform: `translate(${dx / L * 9}px,${dy / L * 9 + 4}px) rotate(${dx >= 0 ? 80 : -80}deg) scale(.55)`, opacity: 0 }], { duration: 420 * A.speed, delay, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'both' });
+    setTimeout(() => el.remove(), 420 * A.speed + delay + 400);
   }
-  function animGone(el, ms, delay) { if (!el) return; el.style.transformOrigin = 'center'; tr(el); el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: ms, delay, easing: 'ease-in', fill: 'forwards' }); }
+  function animGone(el, ms, delay) { if (!el) return; el.style.transformOrigin = 'center'; tr(el); el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: ms, delay, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => el.remove(), ms + (delay || 0) + 400); }
+  // ↑ 消える駒の絵(data-gh)は、動きが止まっても(画面が隠れていた等)盤に残さない(QA 第2ラウンド: モリスで取られた駒が残り、同じ点に CPU が置いたように見えた)
   const q = (sel) => document.querySelector('#boardwrap ' + sel);
 
   // ---------------------------------------------------------------- 五目ならべ

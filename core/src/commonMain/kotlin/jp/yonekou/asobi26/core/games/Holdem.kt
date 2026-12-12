@@ -119,7 +119,7 @@ class Holdem(val players:Int,val rounds:Int=10):Rules<HoldemState>{
                     when{call>0&&chance+0.10<odds->FOLD
                         raises.isNotEmpty()&&(chance>0.72||rng.nextInt(25)==0)->raises.first()
                         else->CALL}
-                }else when{lv==Level.EASY->if(rng.nextInt(5)==0)FOLD else CALL
+                }else when{lv==Level.EASY->if(call>0&&rng.nextInt(5)==0)FOLD else CALL
                     value>=2&&raises.isNotEmpty()&&rng.nextInt(3)==0->raises.first()
                     call>s.chips[seat]/3&&value==0->FOLD
                     else->CALL}

@@ -18,7 +18,7 @@ object TimeoutPolicy {
             is BjState -> Blackjack.STAND
             is MahjongState -> if(st.phase==1)Mahjong.PASS else null
             is OhNoState -> OhNo.PASS
-            is HoldemState -> if(st.street==4)Holdem.NEXT else if(st.bets[st.turn]==st.bets.max())Holdem.CALL else null
+            is HoldemState -> if(st.street==4)Holdem.NEXT else if(st.bets[st.turn]==st.bets.max())Holdem.CALL else Holdem.FOLD
             is PokerState -> if (st.bets[st.turn] == st.bets.max()) Poker.CALL else null
             else -> ses.def.passMove
         }

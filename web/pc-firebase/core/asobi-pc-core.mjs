@@ -3568,7 +3568,7 @@ protoOf(TimeoutPolicy).kv = function (ses, state, seat, index) {
               tmp = 1;
             } else {
               if (st instanceof HoldemState) {
-                tmp = st.nw_1 === 4 ? 3 : st.ow_1.p(st.uw_1) === max_1(st.ow_1) ? 1 : null;
+                tmp = st.nw_1 === 4 ? 3 : st.ow_1.p(st.uw_1) === max_1(st.ow_1) ? 1 : 0; // 時間切れ: チェックできなければフォールド(QA 2026-12-07: でたらめな手で大きく賭けていた)
               } else {
                 if (st instanceof PokerState) {
                   tmp = st.vv_1[st.tv_1] === max(st.vv_1) ? 1 : null;
@@ -15344,7 +15344,7 @@ function Holdem$Companion$brain$lambda(rules, s, seat, lv, rng, budget) {
     } else {
       var tmp_5;
       if (lv.equals(Level_EASY_getInstance())) {
-        tmp_5 = rng.e(5) === 0 ? 0 : 1;
+        tmp_5 = call > 0 && rng.e(5) === 0 ? 0 : 1; // 初級: 払う額が無ければ降りずにチェック(QA 2026-12-07)
       } else {
         var tmp_6;
         var tmp_7;

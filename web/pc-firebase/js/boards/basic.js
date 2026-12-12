@@ -153,7 +153,7 @@
           document.body.appendChild(g);
           hk.animate([{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 760 * A.speed });
           const dx = z.left + z.width / 2 - (a.left + a.width / 2), dy = z.top + z.height / 2 - (a.top + a.height / 2), sc = z.height / a.height;
-          const ga = g.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .42 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(180deg) scale(1.15)`, opacity: 1, offset: .7 }, { transform: `translate(${dx}px,${dy}px) rotate(180deg) scale(${sc})`, opacity: 1 }], { duration: 780 * A.speed, easing: 'cubic-bezier(.4,0,.3,1)' }); ga.oncancel = () => g.remove(); ga.onfinish = () => { g.remove(); hk.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 180 }); };
+          const ga = g.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .42 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(180deg) scale(1.15)`, opacity: 1, offset: .7 }, { transform: `translate(${dx}px,${dy}px) rotate(180deg) scale(${sc})`, opacity: 1 }], { duration: 780 * A.speed, easing: 'cubic-bezier(.4,0,.3,1)' }); ga.oncancel = () => g.remove(); setTimeout(() => g.remove(), 780 * A.speed + 500); // 動きが止められた時(画面が隠れていた等)も、取った駒の絵を盤に残さない ga.onfinish = () => { g.remove(); hk.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 180 }); };
         }
       }
     });
