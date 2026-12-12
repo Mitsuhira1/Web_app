@@ -160,6 +160,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
+<link rel="stylesheet" href="../css/dcstop.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -209,23 +210,21 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
   </div>
 </header>
 <main id="simStage"><div id="board">
-<div id="hdr">
-  <div class="unit">汽力 4号機</div>
-  <div class="sub">ドラム型ボイラー<br>600 MW</div>
-  <span class="tagplate">61-01</span>
-  <button class="icbtn on" id="icRated" data-ic="rated">IC-1 定格</button>
-  <button class="icbtn" id="icLoad80" data-ic="load80">IC-2 80%</button>
-  <button class="icbtn" id="icCold" data-ic="cold">IC-3 停止</button>
-  <span style="flex:1"></span>
-  <span class="hlab">電気出力</span><div class="hwin"><span id="hMW">600</span><small>MW</small></div>
-  <span class="hlab">熱効率</span><div class="hwin"><span id="hEff">39.3</span><small>%</small></div>
-  <span class="hlab">送電指令</span><div class="hwin cream" style="color:#e8e6da"><span id="hCmd">600</span><small>MW</small></div>
-  <span class="hlab">時刻</span><div id="clock">00:00:00</div>
+<div class="dcs-top dcs-tall">
+<div id="hdr" class="dcs-r1">
+  <span class="dcs-badge">THM-01</span>
+  <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="clock">00:00:00</span><span class="dcs-m">4号機 汽力&nbsp;&nbsp;ドラム型ボイラー 600 MW&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no">61-01</span></div>
+  <span class="dcs-lab">電気出力</span><div class="hwin dcs-val"><span id="hMW">600</span><small>MW</small></div>
+  <span class="dcs-lab">熱効率</span><div class="hwin dcs-val"><span id="hEff">39.3</span><small>%</small></div>
+  <span class="dcs-lab">送電指令</span><div class="hwin dcs-val"><span id="hCmd">600</span><small>MW</small></div>
+  <span class="dcs-lab">時刻</span><div id="clock" class="dcs-val">00:00:00</div>
 </div>
-<div id="tabs">
-  <button class="tab on" id="tabMain">主操作盤</button>
-  <button class="tab" id="tabDiag">系統図</button>
-  <span id="tabnote">LIC-101 / FIC-102 / PIC-103</span>
+<div id="tabs" class="dcs-r2">
+  <button class="tab on dcs-tab" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
+  <button class="tab dcs-tab" id="tabDiag" data-dcs-en="SYSTEM BOARD">系統図</button>
+  <span class="dcs-note"><span>初期条件</span><button class="icbtn on dcs-btn" id="icRated" data-ic="rated">IC-1 定格</button><button class="icbtn dcs-btn" id="icLoad80" data-ic="load80">IC-2 80%</button><button class="icbtn dcs-btn" id="icCold" data-ic="cold">IC-3 停止</button><span id="tabnote">LIC-101 / FIC-102 / PIC-103</span></span>
+</div>
+<div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div>
 </div>
 <div id="main" class="pps-scope">
   <!-- ===== left ===== -->
@@ -1135,5 +1134,6 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/multiplayer.js"></script>
 <script src="../js/azcover.js"></script><script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
+<script src="../js/dcstop.js"></script>
 </body>
 </html>

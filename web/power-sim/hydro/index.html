@@ -183,6 +183,7 @@
 <link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
+<link rel="stylesheet" href="../css/dcstop.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -228,18 +229,21 @@
 </header>
 <main id="simStage">
 <div id="panel">
-  <!-- 上部帯 -->
-  <div class="sect" id="topbar">
-    <span class="tag dark" style="font-size:12.5px">PS-01</span>
-    <span class="tag" style="font-size:12.5px">揚水式</span>
-    <span class="tag">立軸フランシス形ポンプ水車 ×6</span>
-    <span class="tag">合計出力</span><div class="win num" id="wTot">0<small> MW</small></div>
-    <span class="tag">指令</span><div class="win cream num" id="wDem">1,932<small> MW</small></div>
-    <span class="tag">有効落差</span><div class="win num" id="wHead" data-cells="4">0.0<small> m</small></div>
-    <span class="tag">貯蔵</span><div class="win num" id="wStore">0.00<small> Mm³</small></div>
-    <div class="win cream num" id="wClock">00:00:00</div>
-    <button class="tabbtn on" id="tabMain">主操作盤</button>
-    <button class="tabbtn" id="tabDia">系統図</button>
+  <div class="dcs-top dcs-tall">
+  <div id="topbar" class="dcs-r1">
+    <span class="dcs-badge">HYD-01</span>
+    <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="wClock">00:00:00</span><span class="dcs-m">6号機 PS-01&nbsp;&nbsp;揚水式 立軸フランシス形ポンプ水車 ×6&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no">61-01</span></div>
+    <span class="dcs-lab">合計出力</span><div class="win num dcs-val" id="wTot">0<small> MW</small></div>
+    <span class="dcs-lab">指令</span><div class="win num dcs-val" id="wDem">1,932<small> MW</small></div>
+    <span class="dcs-lab">有効落差</span><div class="win num dcs-val" id="wHead" data-cells="4">0.0<small> m</small></div>
+    <span class="dcs-lab">貯蔵</span><div class="win num dcs-val" id="wStore">0.00<small> Mm³</small></div>
+    <span class="dcs-lab">時刻</span><div class="win num dcs-val" id="wClock">00:00:00</div>
+  </div>
+  <div id="tabbar" class="dcs-r2">
+    <button class="tabbtn on dcs-tab" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
+    <button class="tabbtn dcs-tab" id="tabDia" data-dcs-en="SYSTEM BOARD">系統図</button>
+  </div>
+  <div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div>
   </div>
 
   <!-- 主操作盤 -->
@@ -1327,5 +1331,6 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/multiplayer.js"></script>
 <script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
+<script src="../js/dcstop.js"></script>
 </body>
 </html>

@@ -50,21 +50,23 @@
 </header>
 <main id="simStage">
 <div id="app">
-  <div id="hdr" class="dcs">
+  <div class="dcs-top">
+  <div id="hdr" class="dcs-r1">
     <span class="dcs-badge">NUC-01</span>
-    <div class="dcs-msg"><span class="dcs-t num" data-bind="time">00:00:00</span><span class="dcs-m">1号機 RBMK-1000&nbsp;&nbsp;<span class="ttl" id="hdrTitle">БЩУ-4&nbsp; RBMK-1000</span>&nbsp;&nbsp;<span id="dcsView">主操作盤</span></span><span class="dcs-no" id="hdrSub">11-01</span></div>
-    <span class="hitem">GEN</span><span class="hval num" data-bind="elecMW">751</span><span class="hitem u">MWe</span>
-    <span class="hitem">TIME</span><span class="hval sm num" data-bind="time">00:00:00</span>
-    <span class="indp hdr" id="modeVal"><span class="ind sq" data-lens="wh" data-mode="cold">冷態停止</span><span class="ind sq" data-lens="wh" data-mode="startup">高温待機</span><span class="ind sq" data-lens="gn" data-mode="power">出力運転</span></span>
+    <div class="dcs-msg"><span class="dcs-t num" data-bind="time">00:00:00</span><span class="dcs-m">1号機 RBMK-1000&nbsp;&nbsp;<span class="ttl" id="hdrTitle">БЩУ-4&nbsp; RBMK-1000</span>&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no" id="hdrSub">11-01</span></div>
+    <span class="dcs-lab">GEN</span><span class="hval num dcs-val" data-bind="elecMW">751</span><span class="dcs-lab u">MWe</span>
+    <span class="dcs-lab">TIME</span><span class="hval sm num dcs-val" data-bind="time">00:00:00</span>
+    <span class="indp hdr dcs-lamps" id="modeVal"><span class="ind sq" data-lens="wh" data-mode="cold">冷態 停止</span><span class="ind sq" data-lens="wh" data-mode="startup">高温 待機</span><span class="ind sq" data-lens="gn" data-mode="power">出力 運転</span></span>
   </div>
-  <div id="tabs" class="dcs">
-    <button data-view="main" class="sel" id="tabMain">主操作盤</button>
-    <button data-view="nis" id="tabNis">核計装</button><button data-view="lfd" id="tabLfd">局所出力</button><button data-view="fuel" id="tabFuel">炉心・燃料</button><button data-view="feed" id="tabFeed">給水・復水</button><button data-view="turb" id="tabTurb">タービン・復水器</button>
-    <button data-view="sys" id="tabSys">系統盤</button>
-    <button data-view="aux" id="tabAux">記録・保守</button>
+  <div id="tabs" class="dcs-r2">
+    <button data-view="main" class="sel dcs-tab" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
+    <button data-view="nis" id="tabNis" class="dcs-tab" data-dcs-en="NUCLEAR INSTRUMENTATION">核計装</button><button data-view="lfd" id="tabLfd" class="dcs-tab" data-dcs-en="LOCAL POWER DISTRIBUTION">局所出力</button><button data-view="fuel" id="tabFuel" class="dcs-tab" data-dcs-en="CORE / FUEL">炉心・燃料</button><button data-view="feed" id="tabFeed" class="dcs-tab" data-dcs-en="FEEDWATER / CONDENSATE">給水・復水</button><button data-view="turb" id="tabTurb" class="dcs-tab" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button>
+    <button data-view="sys" id="tabSys" class="dcs-tab" data-dcs-en="SYSTEM BOARD">系統盤</button>
+    <button data-view="aux" id="tabAux" class="dcs-tab" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button>
     <div class="sp"></div>
   </div>
-  <div id="vtitle"><b id="vtName">主操作盤</b><span id="vtEn">MAIN CONTROL BOARD</span></div>
+  <div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div>
+  </div>
   <div id="views">
     <!-- ================= MAIN C ================= -->
     <section class="view" id="main-c" data-click-src=""><div class="grid">
@@ -689,5 +691,6 @@
 <script src="js/edgemeter.js"></script>
 <script src="js/pump-am.js"></script>
 <script src="js/lang-lock.js"></script>
+<script src="js/dcstop.js"></script>
 </body>
 </html>

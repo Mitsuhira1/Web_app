@@ -183,6 +183,7 @@
 <link rel="stylesheet" href="../css/azcover.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
+<link rel="stylesheet" href="../css/dcstop.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -234,22 +235,19 @@
 </header>
 <main id="simStage">
 <div id="panel">
-  <!-- top bar -->
-  <div class="sect" id="topbar">
-    <span class="tag dark" style="font-size:13px;padding:4px 10px">БЩУ-BWR</span>
-    <span class="tag" style="font-size:12px;padding:4px 9px">BWR-5</span>
-    <span class="tag y">61-01</span><span class="tag">61-02</span><span class="tag g">61-03</span>
-    <div style="display:flex;gap:6px;margin-left:8px">
-      <button class="tabbtn sel" id="tabMain">主操作盤</button>
-      <button class="tabbtn" id="tabDiag">系統図</button>
-    </div>
-    <div style="margin-left:auto;display:flex;align-items:center;gap:5px">
-      <span class="tag">指令</span>
-      <div class="win cream num" id="demandWin">1,098 <small>MWe</small></div>
-      <span class="tag">時刻</span>
-      <div class="win num" id="simClock">00:00:00</div>
-      <div class="indp" id="stateInd"><span class="ind sq" data-lens="wh" data-mode="cold">冷態 停止</span><span class="ind sq" data-lens="wh" data-mode="hot">高温 待機</span><span class="ind sq" data-lens="gn" data-mode="power">出力 運転</span><span class="ind sq" data-lens="rd" id="indDamage">炉心 損傷</span></div>
-    </div>
+  <div class="dcs-top dcs-tall">
+  <div id="topbar" class="dcs-r1">
+    <span class="dcs-badge">NUC-03</span>
+    <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="simClock">00:00:00</span><span class="dcs-m">3号機 BWR-5&nbsp;&nbsp;БЩУ-BWR&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no">61-01</span></div>
+    <span class="dcs-lab">指令</span><div class="win num dcs-val" id="demandWin">1,098 <small>MWe</small></div>
+    <span class="dcs-lab">時刻</span><div class="win num dcs-val" id="simClock">00:00:00</div>
+    <div class="indp dcs-lamps" id="stateInd"><span class="ind sq" data-lens="wh" data-mode="cold">冷態 停止</span><span class="ind sq" data-lens="wh" data-mode="hot">高温 待機</span><span class="ind sq" data-lens="gn" data-mode="power">出力 運転</span><span class="ind sq" data-lens="rd" id="indDamage">炉心 損傷</span></div>
+  </div>
+  <div id="tabbar" class="dcs-r2">
+    <button class="tabbtn sel dcs-tab" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
+    <button class="tabbtn dcs-tab" id="tabDiag" data-dcs-en="SYSTEM BOARD">系統図</button>
+  </div>
+  <div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div>
   </div>
 
   <!-- main view -->
@@ -1452,5 +1450,6 @@ setTimeout(scan,600); setTimeout(scan,1800);
 <script src="../js/multiplayer.js"></script>
 <script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
+<script src="../js/dcstop.js"></script>
 </body>
 </html>

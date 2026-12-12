@@ -144,6 +144,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/azcover.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
+<link rel="stylesheet" href="../css/dcstop.css">
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -187,21 +188,22 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
  </div>
 </header>
 <main id="simStage"><div id="board">
-<div id="hdr">
- <div class="plate">PWR-4</div>
- <div class="plate light">412型 4ループ</div>
- <span class="tagno">11-01</span><span class="tagno" style="background:#8b957f">11-02</span>
- <span class="hlab">電気出力</span><div class="hwin num"><span id="hMWe">1,150</span><small>MWe</small></div>
- <span class="hlab">熱出力</span><div class="hwin num"><span id="hMWt">3,411</span><small>MWt</small></div>
- <span class="hlab">指令</span><div class="hwin num"><span id="hCmd">1,150</span><small>MWe</small></div>
- <span class="hlab">時刻</span><div class="hwin num" id="hClock">00:00:00</div>
- <div id="stateLamp" class="indp"><span class="ind sq" data-lens="wh" data-mode="cold">低温 停止</span><span class="ind sq" data-lens="wh" data-mode="hot">高温 零出力</span><span class="ind sq" data-lens="gn" data-mode="power">出力 運転</span><span class="ind sq" data-lens="rd" id="indDamage">炉心 損傷</span></div>
+<div class="dcs-top dcs-tall">
+<div id="hdr" class="dcs-r1">
+ <span class="dcs-badge">NUC-02</span>
+ <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="hClock">00:00:00</span><span class="dcs-m">2号機 PWR-4&nbsp;&nbsp;412型 4ループ&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no">11-01</span></div>
+ <span class="dcs-lab">電気出力</span><div class="hwin num dcs-val"><span id="hMWe">1,150</span><small>MWe</small></div>
+ <span class="dcs-lab">熱出力</span><div class="hwin num dcs-val"><span id="hMWt">3,411</span><small>MWt</small></div>
+ <span class="dcs-lab">指令</span><div class="hwin num dcs-val"><span id="hCmd">1,150</span><small>MWe</small></div>
+ <span class="dcs-lab">時刻</span><div class="hwin num dcs-val" id="hClock">00:00:00</div>
+ <div id="stateLamp" class="indp dcs-lamps"><span class="ind sq" data-lens="wh" data-mode="cold">低温 停止</span><span class="ind sq" data-lens="wh" data-mode="hot">高温 零出力</span><span class="ind sq" data-lens="gn" data-mode="power">出力 運転</span><span class="ind sq" data-lens="rd" id="indDamage">炉心 損傷</span></div>
 </div>
-<div id="tabs">
- <button class="tabbtn on" id="tabMainBtn">主操作盤</button>
- <button class="tabbtn" id="tabDiaBtn">系統図</button>
- <span class="sp"></span>
- <span class="tstat num" id="tabStat">RCS 15.51 MPa&nbsp;&nbsp;Tavg 304.5 ℃</span>
+<div id="tabs" class="dcs-r2">
+ <button class="tabbtn on dcs-tab" id="tabMainBtn" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
+ <button class="tabbtn dcs-tab" id="tabDiaBtn" data-dcs-en="SYSTEM BOARD">系統図</button>
+ <span class="dcs-note"><span class="tstat num" id="tabStat">RCS 15.51 MPa&nbsp;&nbsp;Tavg 304.5 ℃</span></span>
+</div>
+<div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div>
 </div>
 <div id="mainTab" class="pps-scope"><div id="cols">
  <!-- LEFT -->
@@ -1312,5 +1314,6 @@ window.PPSeg={mode:"svg-segments",apply:function(root){scan();}};
 <script src="../js/multiplayer.js"></script>
 <script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
+<script src="../js/dcstop.js"></script>
 </body>
 </html>
