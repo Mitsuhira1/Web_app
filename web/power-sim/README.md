@@ -33,8 +33,8 @@ web/power-sim/
     seg.css               7セグメント表示（SVG セグメント描画方式。レンダラ用クラスのみ）
     panel-c.css           1号機の主操作盤だけ: 銘板フォント・角形の照光押しボタン・状態の窓（運転/始動中/停止/故障）・警報窓（6×2）
   fonts/
-    PowerPanelMaru-Regular-v1.woff2   盤面フォント通常体（自己ホスト）
-    PowerPanelMaru-Bold-v1.woff2      盤面フォント太字（自己ホスト）
+    PowerPanelMaru-{Regular,Bold}-v1-core.woff2  盤面フォントの、画面に出る字の分（自己ホスト）
+    PowerPanelMaru-{Regular,Bold}-v1-rest.woff2  盤面フォントの残りの字（名前などで出た時だけ読まれる。元は tools/font/src/、分け方は tools/font/split_maru.py）
     OFL-PowerPanelMaru.txt            ライセンス表記（SIL OFL 1.1、土台 Noto Sans CJK JP）
     PowerPanelMeiban-Regular-v1.woff2 銘板フォント（自作の細い丸ゴシック。1号機の主操作盤の銘板・設備名・照光ボタンの文字だけ）
     OFL-PowerPanelMeiban.txt          ライセンス表記（SIL OFL 1.1、下書き Noto Sans JP Light）
