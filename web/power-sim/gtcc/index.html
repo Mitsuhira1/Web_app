@@ -28,6 +28,7 @@
   .sect::before,.sect::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;
     background:radial-gradient(circle at 35% 30%,#a8adb2,#595e63 60%,#33373b);top:3px}
   .sect::before{left:3px}.sect::after{right:3px}
+  .sect>.secthead{padding-left:7px;padding-right:7px}   /* 四隅のねじに見出しの札がかぶらないように(2026-12-12 ユーザーの指示) */
   .tag{display:inline-block;background:#ddd5ba;color:#26241c;font-size:10.5px;font-weight:700;letter-spacing:.06em;
     padding:2px 7px;border:1px solid #8f8871;border-radius:1px;box-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap}
   .tag.y{background:#d9b23a;border-color:#9a7d22}
@@ -445,7 +446,6 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <button class="pbtn cream" id="btnReset">復帰</button>
           <button class="pbtn black" id="btnBuzzer">ブザー止</button>
           <span class="tsp"></span>
-          <button class="pbtn black" id="btnRec">記録計 送り</button>
           <button class="pbtn black" id="btnLight">盤照明 切替</button>
         </div>
       </div>
@@ -728,7 +728,6 @@ on("btnVacOut",()=>{if($("btnVacOut").classList.contains("nogo"))return;sim.setV
 on("btnAlmAck",()=>{acked=true;buzzerSilenced=true;render();});
 on("btnBuzzer",()=>{buzzerSilenced=true;render();});
 on("btnAlmTest",()=>{lampTestUntil=performance.now()+900;render();setTimeout(()=>render(),920);});
-on("btnRec",()=>{hist.t.splice(0,30);hist.gt.splice(0,30);hist.st.splice(0,30);hist.tot.splice(0,30);drawRec();if(recData)recData.update(true);});
 on("btnLight",()=>$("panel").classList.toggle("dim"));
 document.querySelectorAll("[data-rate]").forEach(b=>b.addEventListener("click",()=>{
   rate=+b.dataset.rate;

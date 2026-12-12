@@ -46,15 +46,15 @@
       roles: { reactor: ["ボイラ操作員", "ボイラ"], turbine: ["タービン操作員", "タービン"] } },
     gtcc: { ns: "PowerPlantSimGTCC", ic: "currentIc", init: "initSim",
       vars: ["rate", "acked", "buzzerSilenced", "autoStartPending"],
-      local: ["btnAlmTest", "btnLight", "btnRec"],
+      local: ["btnAlmTest", "btnLight"],
       R: /吸気|GT操作/, T: /HRSG|ST・発電機/, A: /警報/,
       ids: { tripBtn: "X", btnReset: "R", btnBuzzer: "A" },
       roles: { reactor: ["GT操作員", "GT"], turbine: ["ST・HRSG操作員", "ST"] } },
     hydro: { ns: "PowerPlantSimHydro", ic: "currentIcId", init: "initSim",
       vars: ["ui.speed", "ui.gvRatePct", "ui.almAck", "ui.buzzerSilenced"],
-      local: ["almTest", "lampBtn", "recBtn"],
+      local: ["almTest", "lampBtn"],
       R: /ポンプ水車|GV速度|GV 開閉時間/, T: /負荷配分|指令/, A: /警報/,
-      ids: { rstBtn: "C", rejBtn: "X" },
+      ids: { rejBtn: "X" },
       roles: { reactor: ["水車操作員", "水車"], turbine: ["系統操作員", "系統"] } }
   };
   var C = CFG[PLANT];
