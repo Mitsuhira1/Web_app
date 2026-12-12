@@ -3716,9 +3716,9 @@ body:has(.resultlayer:not([hidden])) .rcur.live{opacity:0 !important;visibility:
 .hdboard{display:flex;gap:4px;justify-content:center;margin:6px 0}
 body.passhold #boardwrap,body.passhold #acts{display:none !important}
 .passgate{position:fixed;inset:0;z-index:9000;background:var(--bg,#efe7d6);display:grid;place-items:center}
-.passgate .pgbox{text-align:center;display:grid;gap:14px;padding:32px 40px;border-radius:16px;background:var(--panel,#fffdf6);box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.passgate .pgbox{text-align:center;display:grid;gap:14px;padding:32px 40px;border-radius:16px;background:var(--surface,#fffdf8);color:var(--ink,#2a2118);box-shadow:0 10px 40px rgba(0,0,0,.18)}
 .passgate h2{margin:0}
-.passgate p{margin:0;opacity:.75}
+.passgate p{margin:0;color:var(--sub,#7a6f60)}
 
 /* 盤面を見返す: 結果の欄を隠して盤を見せ、「結果に戻る」だけ盤の下に出す(2026-12-04 QA) */
 .resultlayer .rback{display:none}
@@ -3759,3 +3759,6 @@ body.passhold #boardwrap,body.passhold #acts{display:none !important}
 /* ヨット: 書き込める役の名前はボタンにして、キーボード(Tab・方向キー・Enter)でも選べるようにする(QA PC-YACHT-02) */
 .yacht2 .ycat{all:unset;display:block;width:100%;cursor:pointer;border-radius:4px}
 .yacht2 .ycat:focus-visible{outline:2px solid var(--gold,#C9A227);outline-offset:2px}
+
+/* ウサギと猟犬: 駒の絵は押せる輪(data-i)の上に描くので、押した時は下の輪が受ける */
+.hpiece{pointer-events:none}

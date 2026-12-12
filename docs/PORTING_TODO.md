@@ -6,6 +6,11 @@
 
 ---
 
+## 2026-12-12 監査「あそび箱59 第2ラウンド」(Claude、pc-firebase)
+- **規則**: ジンラミー: ジンの形になる札をふつうに捨てても、ジンで上がる(`core/games/ginrummy.mjs` の `play`)。
+- **規則(CPU・時間切れ)**: テキサスポーカー: 初級の CPU は払う額がある時だけ降りる。時間切れはチェックできなければ降りる。`core/asobi-pc-core.mjs` を直接直し、Kotlin `games/Holdem.kt`・`TimeoutPolicy.kt` も同じに直した(作り直して確かめてはいない)。
+- 画面: 共通の `svgPieceDrag`(ウサギと猟犬)、スライドのドラッグと完成の手数、降参・時間切れの手数の表示、制限時間の帯、交代の幕の配色、消える駒の絵を必ず消す。
+
 ## 2026-12-06 ほかの AI の試験「あそび箱59」第二弾(Claude、pc-firebase。規則は不変)
 - **`web/pc-firebase/core/asobi-pc-core.mjs` を直接直した(Kotlin から作り直すと消える所)**: 大富豪の見え方の JSON に `"jback"`(11 バック中か)、神経衰弱の JSON に `"open1"`(めくった 1 枚目)。**この 2 つは Kotlin の元(JSON を作る所)が見つからず、JS だけ**。12 ボンバーの札の名前(`'12ボンバー ' + 3〜2`)は `core/src/jsMain/kotlin/CardViews.kt` にも入れた。Oh, No! の文は `Catalog.kt` にも入れた。
 - 見え方を増やした(結果は同じ): `core/games/blokus.mjs`(`lastAction.skipped`)、`core/games/oldmaid.mjs`(`loserHand`)、`core/games/goita.mjs`(`dealNotes`。配り直し・五しの点の理由)。

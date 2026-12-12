@@ -73,8 +73,14 @@ const slideGame=(()=>{
  function players(){if(S.screen!=='slidePlay'||!puzzle||!netApi)return;const own=fbState.players[netApi.uid];if(!own)return;const save=own.slide;if(save&&save.id===matchId&&Array.isArray(save.tiles)&&save.tiles.length===size*size&&new Set(save.tiles).size===size*size&&save.tiles.every(v=>Number.isInteger(v)&&v>=0&&v<size*size)&&Number.isInteger(save.moves)&&save.moves>puzzle.moves){puzzle.tiles=save.tiles.slice();puzzle.moves=save.moves;puzzle.done=win();redraw();}if(!save||save.id!==matchId)publish();side();}
  function publish(){if(!onlineMode||!netApi||!matchId)return;netApi.writeSlideProgress({id:matchId,moves:puzzle.moves,tiles:puzzle.tiles.slice(),done:puzzle.done,elapsedMs:puzzle.done?Math.round(puzzle.ms??performance.now()-started):null}).catch(e=>console.warn('[Slide]',e));}
  function move(value){if(!puzzle||puzzle.done)return;const i=puzzle.tiles.indexOf(+value),z=puzzle.tiles.indexOf(0);if(!near(z,size).includes(i))return;puzzle.tiles[z]=+value;puzzle.tiles[i]=0;puzzle.moves++;puzzle.done=win();if(puzzle.done)puzzle.ms=performance.now()-started;redraw();publish();side();if(puzzle.done){if(!onlineMode){const stats=store.get('stats',{}),v=stats.solo_slide||[0];v[0]++;stats.solo_slide=v;store.set('stats',stats);}sfx.play('CARD_FLIP',{volume:.45});cut({text:'完成！',tone:'felt',ms:1400});setExtraResult(resultBox(),1500);}}
+ // ドラッグで札を空きへ滑らせる(設定「ドラッグ」「両方」の時。クリックはほかのゲームと同じくいつでも効く)。ドラッグの後のクリックは動かさない
+ let dragSwallow=false;
+ document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-slide-tile]');if(!t||S.screen!=='slidePlay'||!puzzle||puzzle.done||S.set.drag==='クリック')return;const x0=e.clientX,y0=e.clientY,v=+t.dataset.slideTile;
+  const up=ev=>{removeEventListener('pointerup',up,true);const dx=ev.clientX-x0,dy=ev.clientY-y0;if(Math.hypot(dx,dy)<12)return;dragSwallow=true;setTimeout(()=>{dragSwallow=false;},0);const i=puzzle.tiles.indexOf(v),z=puzzle.tiles.indexOf(0),d=z-i;const want=Math.abs(dx)>Math.abs(dy)?(dx>0?1:-1):(dy>0?size:-size);if(d===want)move(v);};
+  addEventListener('pointerup',up,true);},true);
+ function tap(v){if(dragSwallow)return;move(v);}
  // 終わった後の画面(手数・時間、もう一度・メニュー)
- function resultBox(){const host=!onlineMode||netApi?.role==='host';return {title:'完成！',sub:`タイム ${Math.round((puzzle.ms||0)/1000)}秒`,exit:'data-slide-exit',again:host?'data-slide-start':'',wait:host?'':'ホストが次を始めるのを待っています',online:onlineMode};}
+ function resultBox(){const host=!onlineMode||netApi?.role==='host';return {title:'完成！',sub:`タイム ${Math.round((puzzle.ms||0)/1000)}秒・${puzzle.moves}手`,exit:'data-slide-exit',again:host?'data-slide-start':'',wait:host?'':'ホストが次を始めるのを待っています',online:onlineMode};}
  // 戻る: 途中(1 手以上動かして、まだ完成していない)なら確かめる
  function exit(){
   const leave=()=>{closeSheet();go(roomActive()?'room':'menu');};
@@ -96,5 +102,5 @@ const slideGame=(()=>{
     ${playGear()}<div class="cutlayer" id="cutlayer"></div>${extraResultLayer(puzzle.done&&puzzle.ms?resultBox():null)}</div>${sidebar}</div>`;}
 
  function stop(){if(onlineMode&&netApi?.role==='host')netApi.writeState({slide:null}).catch(()=>{});else if(onlineMode)ignoreId=matchId;matchId=null;puzzle=null;onlineMode=false;}
- const save=()=>store.set('slideSetup',{...preferences,size,picture});return{setup,setupHtml,start,exit,remote,players,move,key,side,playHtml,stop,setOption,showGuide,get size(){return size},set size(v){size=v;save()},get picture(){return picture},set picture(v){if(validPicture(v)){picture=v;save()}}};
+ const save=()=>store.set('slideSetup',{...preferences,size,picture});return{setup,setupHtml,start,exit,remote,players,move,tap,key,side,playHtml,stop,setOption,showGuide,get size(){return size},set size(v){size=v;save()},get picture(){return picture},set picture(v){if(validPicture(v)){picture=v;save()}}};
 })();

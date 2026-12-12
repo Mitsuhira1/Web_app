@@ -930,13 +930,43 @@ function drawPlay(force) {
   // 自分の手の動き(ルーレット・コマの移動など)が終わる前に「○○ が考えています」に変えない(人生すごろくで結果が先に見えた 2026-12-03)
   updateStatus();
   drawClock();
-  const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = `<div class="kv"><span>手数</span><b class="num">${view.moves}</b></div>`;
+  const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = `<div class="kv"><span>手数</span><b class="num">${view.moves - (view.outcome && /降参しました$|の時間切れ$/.test(view.outcome.reason || '') && view.moves > 0 ? 1 : 0)}</b></div>`; // 本体は降参・時間切れも 1 手に数えるので、表示だけ引く
 }
 
 // 札をドラッグで出す(設定「駒の動かし方」がクリックの時は使わない)
 // o.getStack(src): まとめてドラッグする要素配列を返す。
 // 当たり判定はドラッグ中のカード矩形と移動先候補の重なり面積で判定し、カードの上端・下端のどこを掴んでも同じ感覚で置けるようにする。
 let dragJust = false, dragDrop = null, dragHold = null;
+// SVG の盤の駒を、押したまま行き先へ動かして放すと指せる(チェスと同じ作り。設定「駒の動かし方」がクリックの時は使わない)
+// o.movable: 動かせるマスの集合、o.piece(i): その駒の要素、o.tryMove(from, to): 指せたら true
+function svgPieceDrag(svgEl, o) {
+  if (!svgEl || S.set.drag === 'クリック') return;
+  svgEl.onpointerdown = (e) => {
+    if (e.button !== 0 || busy || cutOn() || !view || !view.human) return;
+    // 駒の絵が当たり判定の上にあっても、押した所のマスを探す
+    const t = (e.target.closest && e.target.closest('[data-i]')) || document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.dataset && x.dataset.i != null && svgEl.contains(x)); if (!t) return;
+    const from = +t.dataset.i; if (!o.movable.has(from)) return;
+    const pc = o.piece(from), ctm = svgEl.getScreenCTM(); if (!pc || !ctm) return;
+    const sx = e.clientX, sy = e.clientY; let moved = false;
+    const mv = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      moved = true; pc.setAttribute('transform', `translate(${dx / ctm.a},${dy / ctm.d})`); pc.style.pointerEvents = 'none';
+    };
+    const up = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (!moved) return;
+      dragJust = true; setTimeout(() => { dragJust = false; }, 0);
+      pc.removeAttribute('transform'); pc.style.pointerEvents = '';
+      if (ev.type === 'pointercancel') return;
+      const hit = document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x.dataset && x.dataset.i != null && svgEl.contains(x));
+      if (!hit || !o.tryMove(from, +hit.dataset.i)) { sel = null; drawPlay(true); }
+    };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  };
+}
 function setupDrag(o) {
   const wrap = $('#boardwrap'); if (!wrap || S.set.drag === 'クリック') return;
   wrap.classList.add('drag-enabled');
@@ -1267,7 +1297,9 @@ function drawClock() {
   const bar = $('#countbar'), line = $('#cline'), track = line && line.parentElement; if (!bar) return;
   bar.classList.toggle('no-limit', !clock);
   if (track) track.classList.toggle('no-limit', !clock);
-  if (!clock) { bar.innerHTML = '<span class="dimtxt">制限時間なし</span>'; line.style.width = '0'; return; }
+  // 制限時間があっても、自分の番でない間は時計を動かさない。その間も「なし」とは出さず、1 手の時間を出す(QA 第2ラウンド: 相手の番に「制限時間なし」と出た)
+  const lim = !online && +(pcfg && pcfg.limit) || 0;
+  if (!clock) { bar.innerHTML = `<span class="dimtxt">${lim ? `1手 ${lim}秒` : '制限時間なし'}</span>`; line.style.width = '0'; return; }
   const hot = clock.left <= 5;
   countBig(clock.left);
   bar.innerHTML = `残り <b class="num ${hot ? 'hot' : ''}">${clock.left}</b> 秒`;
@@ -2025,7 +2057,7 @@ app.addEventListener('click', async (e) => {
   if (d.wolfTarget != null && S.screen==='wolfPlay') return wolfGame.chooseTarget(d.wolfTarget);
   if (d.wolfHelp && S.screen==='wolfPlay') return wolfGame.help();
   if (d.wolfStamp != null && S.screen==='wolfPlay') return wolfGame.stamp(+d.wolfStamp);
-  if (d.slideTile != null) return slideGame.move(d.slideTile);
+  if (d.slideTile != null) return slideGame.tap(d.slideTile);
   if (d.slideExit != null) return slideGame.exit();
   if (d.slideGuide != null) return slideGame.showGuide();
   if (d.slideStart != null) return slideGame.start();
