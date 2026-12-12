@@ -156,7 +156,7 @@
       mpRbmOnly: '※ マルチプレイ・トラブル発生は 1号機 RBMK-1000 のみ対応（この号機は非対応）',
       cardMpNa: '単独のみ',
       ratedOut: '定格電気出力',
-      schCap: '系統構成（単線概略）',
+      schCap: '構造図（断面概略）',
       icTitle: '初期条件選択',
       thNo: '番号', thCond: '運転状態', thCat: '区分', thOut: '初期出力',
       cfgTitle: '起動設定', btnResetCfg: '既定に戻す',
@@ -195,7 +195,7 @@
       mpRbmOnly: 'Multiplayer and Trouble mode are supported on Unit 1 RBMK-1000 only (not supported on this unit).',
       cardMpNa: 'SOLO ONLY',
       ratedOut: 'RATED ELECTRIC OUTPUT',
-      schCap: 'SYSTEM SCHEMATIC (SINGLE-LINE)',
+      schCap: 'STRUCTURE (SECTION)',
       icTitle: 'INITIAL CONDITION',
       thNo: 'NO.', thCond: 'CONDITION', thCat: 'MODE', thOut: 'INIT OUTPUT',
       cfgTitle: 'LAUNCH SETTINGS', btnResetCfg: 'RESET DEFAULTS',
@@ -483,6 +483,18 @@
     $('#viewManual').classList.toggle('act', state.tab === 'manual');
     $('#viewMp').classList.toggle('act', state.tab === 'mp');
     $('#viewLic').classList.toggle('act', state.tab === 'lic');
+    // DCS 画面の窓の題 = 今開いている画面の名前
+    var wt = $('#winTtl');
+    if (wt) wt.textContent = { plants: t.tabPlants, manual: t.tabManual, mp: t.tabMp, lic: t.tabLic }[state.tab] || t.tabPlants;
+  }
+
+  // 上の帯の時刻(メッセージ行の時刻と右端の日付・時刻)
+  function tickClock() {
+    var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
+    var hm = z(d.getHours()) + ':' + z(d.getMinutes());
+    var a = $('#hdrTime'), b = $('#hdrClock');
+    if (a) a.textContent = hm + ':' + z(d.getSeconds());
+    if (b) b.textContent = d.getFullYear() + '/' + z(d.getMonth() + 1) + '/' + z(d.getDate()) + ' ' + hm;
   }
 
   function renderSidebar() {
@@ -571,7 +583,7 @@
       '</div>' +
       '<div class="sch-wrap">' +
         '<div class="sch-cap"><span>' + esc(t.schCap) + '</span><span>' + esc(p.tag + ' / ' + pTitle(p)) + '</span></div>' +
-        '<div class="sch-box">' + schematicSVG(p.id, state.lang) + '</div>' +
+        '<div class="sch-box">' + (window.PPSMenuGraphic ? window.PPSMenuGraphic(p.id, state.lang) : schematicSVG(p.id, state.lang)) + '</div>' +
       '</div>' +
       '<div class="deck">' +
         '<div class="dpanel">' +
@@ -937,6 +949,7 @@
   }
 
   function init() {
+    tickClock(); setInterval(tickClock, 1000);
     var fbId = (window.PPS_FIREBASE_CONFIG && window.PPS_FIREBASE_CONFIG.projectId) || '-';
     $('#footFb').textContent = 'FIREBASE: ' + fbId;
     try { $('#mpNameIn').value = localStorage.getItem('pps-mp-name') || ''; } catch (e) {}

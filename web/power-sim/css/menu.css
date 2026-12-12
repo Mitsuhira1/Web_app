@@ -332,3 +332,139 @@ button,[role="button"],[role="tab"],.tile,.stat,.htab,.hbtn,.dgEq{-webkit-user-s
 .btn[data-fkey^="mode:"]{min-width:106px}
 .man-launch{min-width:162px}
 @media (max-width:720px){.htab{min-width:0}}
+
+/* =====================================================================
+ * 案 A: DCS(分散制御システム)の運転員画面の作り(2026-12-12 ユーザーが採用)
+ *   上: システムの帯(端末名・メッセージ行・言語・日付時刻)
+ *   その下: 機能ボタンの列(号機選択・起動/運転マニュアル/マルチプレイロビー/ライセンス)
+ *   中: 窓(題の帯 + 中身)。下: 状態の帯
+ *   ボタンは浮き出し/押し込み(outset/inset)、表は白地で選択行は紺、数値は黒地に水色
+ * ここより上の盤面風のボタン指定(黒枠 + キャップ)は、この画面では全部打ち消す
+ * ===================================================================== */
+:root{
+  --bg:#5a6670;--panel:#b4bcc4;--panel2:#c8ced4;--inset:#ffffff;--hd:#28323c;--hd-fg:#ffffff;
+  --ink:#000;--muted:#2a323a;--line:#6a747e;--line2:#5a646e;
+  --dig-bg:#000;--dig-fg:#00ffff;
+  --sc-line:#000;--sc-fill:#c8ced4;--sc-hi:#d06000;--sc-water:#0050c8;--sc-steam:#c0a000;--sc-gen:#008000;--sc-txt:#000;
+  --f-sans:"Meiryo UI","MS UI Gothic","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
+  --f-mono:"MS Gothic","Osaka-Mono",Consolas,"Noto Sans Mono CJK JP",monospace;
+}
+html,body{background:var(--bg);font-family:var(--f-sans);font-size:12.5px;color:#000}
+.bev-out{border:2px outset #eef0f2}
+
+/* システムの帯 */
+#hdr{height:36px;background:#28323c !important;box-shadow:none !important;border-bottom:1px solid #000;gap:6px;padding:0 6px}
+#hdr>.tagplate{background:#0a50a0 !important;color:#fff;border:1px solid #8fb0d8;box-shadow:none !important;font-size:12px;padding:3px 8px;font-family:var(--f-mono)}
+.hmsg{flex:1;min-width:0;height:26px;display:flex;align-items:center;gap:14px;background:#000;border:2px inset #6a7480;padding:0 8px;overflow:hidden}
+.hmsg-t{color:#ffff00;font-family:var(--f-mono);font-size:13px;flex:none}
+.hmsg .ttl{color:#00ff00;font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}
+.hclk{color:#fff;font-family:var(--f-mono);font-size:12.5px;padding:0 4px;white-space:nowrap}
+
+/* 機能ボタンの列 */
+#tool{flex:none;background:#9aa4ae;border-bottom:1px solid #3a444e;padding:3px 6px}
+#tool .htabs{margin-left:0;gap:2px}
+
+/* 窓 */
+.win{flex:1;min-height:0;display:flex;flex-direction:column;margin:6px 8px;background:var(--panel);border:2px outset #e4e8ec}
+.win-ttl{flex:none;height:22px;line-height:22px;padding:0 8px;color:#fff;font-weight:700;background:linear-gradient(90deg,#0a2a78,#3a6ab8)}
+.win>.mview{flex:1;min-height:0}
+#viewPlants,#viewManual{gap:8px;padding:6px 8px}
+
+/* 面・見出し */
+.side,.station,.mp-wrap,.man-reader{background:var(--panel) !important;border:0 !important;box-shadow:none !important}
+.station{padding:0;gap:6px}
+.side-hd,.dttl{background:#5a646e !important;color:#fff;box-shadow:none !important;padding:2px 6px;font-size:12px;font-weight:700;border:0;margin:0}
+.dttl{margin-bottom:4px}
+.side-list{background:#fff;border:2px inset #e4e8ec;padding:0;gap:0;margin-top:4px}
+.cat-hd{background:#d4d8dc;color:#000;border-bottom:1px solid #9aa4ae;padding:2px 6px;margin:0;font-size:11.5px}
+.tagplate{background:none !important;box-shadow:none !important;border:0;color:inherit;font-family:var(--f-mono);font-weight:400;font-size:11.5px;padding:0}
+.side-hd .tagplate{color:#fff}
+
+/* 号機の一覧 = 表の行 */
+.item,.man-item{background:#fff !important;border:0 !important;border-bottom:1px solid #c8ced4 !important;box-shadow:none !important;padding:4px 6px;gap:2px}
+.item:hover,.man-item:hover{background:#e8eef4 !important}
+.item.sel,.man-item.sel{background:#0a246a !important;color:#fff;box-shadow:none !important}
+.item.sel .it-bot,.man-item.sel .it-bot,.item.sel .it-mw i{color:#dfe6f0}
+.it-led{border-radius:0 !important;width:10px;height:10px;background:#00c000 !important;box-shadow:none !important;border:1px solid #000 !important;margin:0 2px}
+.item.sel .it-led,.man-item.sel .it-led{background:#ff0000 !important;box-shadow:none !important;border:1px solid #fff !important}
+.it-name{font-weight:400}.it-mw b{font-family:var(--f-mono);font-weight:400}
+.mf{border:1px solid #6a747e;background:#d4d8dc;color:#6a747e;box-shadow:none}
+.mf.on{background:#00c000;color:#000;border-color:#000}
+.item.sel .mf{border-color:#dfe6f0}
+
+/* 選んだ号機の見出し・ランプ */
+.st-top{border-bottom:0;padding:0;gap:8px;background:#5a646e;color:#fff;padding:2px 6px}
+.st-title{font-size:13px;font-weight:700;letter-spacing:0}.st-sub{color:#dfe6f0;font-size:11.5px;margin:0}
+.st-top>div{display:flex;gap:12px;align-items:baseline}
+.slamp,.slamp.on{color:#dfe6f0;font-size:11.5px;font-weight:400}
+.slamp::before{border-radius:0;width:10px;height:10px;background:#6a747e;box-shadow:none;border:1px solid #000}
+.slamp.on::before{background:#00c000;box-shadow:none}
+
+/* 数値(データ表示) */
+.kpi-bar{gap:4px}
+.kpi,.dpanel,.mp-card,.mp-bar{background:var(--panel) !important;border:0 !important;box-shadow:none !important;padding:0}
+.kpi-k{color:#000;font-weight:400;font-size:11px;margin-bottom:1px}
+.kpi-v{background:#000 !important;border:2px inset #e4e8ec;box-shadow:none !important;padding:2px 5px}
+.kpi-v .u{color:#c8ced4;font-weight:400}
+.kpi-v svg{filter:none}
+
+/* グラフィック(系統図) */
+.sch-wrap{background:var(--panel) !important;border:2px inset #e4e8ec !important;box-shadow:none !important;padding:4px 10px}
+.sch-cap{color:#000;font-weight:400}
+
+/* 初期条件の表 */
+.ictbl{background:#fff;border:2px inset #e4e8ec}
+.ictbl th{background:#d4d8dc;color:#000;border:1px solid #9aa4ae;padding:2px 5px;font-size:11px}
+.ictbl td{border:1px solid #d4d8dc;padding:4px 5px;font-family:var(--f-sans)}
+.ictbl tr.ic-row:hover{background:#e8eef4}
+.ictbl tr.ic-row.on{background:#0a246a;color:#fff;font-weight:400}
+.ictbl .ic-radio{border-radius:0 !important;background:#fff !important;box-shadow:none !important;border:1px solid #000 !important}
+.ictbl .ic-radio:checked{background:#ff0000 !important;box-shadow:none !important}
+.ictbl tr.ic-row:active td{background:#3a5aa8 !important;color:#fff !important}
+
+/* ボタン: 浮き出し/押し込みの角ボタン(盤面のキャップ形を打ち消す) */
+.htab,.hbtn,.btn,.btn-man,.btn-rst,.btn-go,.btn-dg,.man-launch{
+  --key:none;height:26px;padding:0 10px;color:#000 !important;background:#c8ced4 !important;
+  border:2px outset #eef0f2 !important;border-radius:0;box-shadow:none !important;
+  font-family:var(--f-sans) !important;font-size:12px;letter-spacing:0}
+.htab::before,.hbtn::before,.btn::before,.btn-man::before,.btn-rst::before,.btn-go::before,.btn-dg::before,.man-launch::before{content:none !important}
+.htab:active:not(:disabled),.hbtn:active:not(:disabled),.btn:active:not(:disabled),.btn-man:active:not(:disabled),
+.btn-rst:active:not(:disabled),.btn-go:active:not(:disabled),.btn-dg:active:not(:disabled),.man-launch:active:not(:disabled){
+  background:#a8b0b8 !important;color:#000 !important;border:2px inset #eef0f2 !important;box-shadow:none !important}
+.htab.on,.hbtn.on,.btn.on{border-style:inset !important;background:#ffff80 !important;font-weight:700 !important;box-shadow:none !important}
+#hdr .hbtn{height:26px;background:#b4bcc4 !important}
+#hdr .hbtn.on{background:#8e98a2 !important;color:#000 !important}
+#tool .htab{height:24px;min-width:150px}
+#tool .htab.on{background:#ffff80 !important}
+.btn:disabled:not(.on){color:#7a828a !important}
+.btn-go,.man-launch{background:#00a040 !important;color:#fff !important;font-weight:700 !important}
+.btn-go:active:not(:disabled),.man-launch:active:not(:disabled){background:#008030 !important;color:#fff !important}
+.btn-go{height:40px;font-size:14px;letter-spacing:.2em}
+.btn-dg{height:40px}
+.cfg-k{color:#000;font-weight:400}
+.cfg-note{color:#2a323a;font-weight:400}
+
+/* マルチプレイ・マニュアル */
+.mp-wrap{padding:8px}
+.mp-head{border-bottom:0;background:#5a646e;color:#fff;padding:2px 6px}
+.mp-htitle{font-size:13px}
+.mp-cttl{background:#5a646e;color:#fff;border:0;padding:2px 6px;font-size:12px}
+.mp-card{gap:8px}
+.mp-publist{background:#fff;border:2px inset #e4e8ec}
+.mp-pubitem{background:#fff;border:0;border-bottom:1px solid #c8ced4}
+.mp-pubitem:hover{background:#e8eef4}
+.mp-in,.mp-sel{background:#fff;color:#000;border:2px inset #e4e8ec;font-weight:400}
+.man-reader{background:#fff !important;border:2px inset #e4e8ec !important}
+
+/* 状態の帯 */
+#foot{height:24px;background:#9aa4ae;color:#000;border-top:1px solid #e4e8ec;font-size:11.5px}
+.fl{background:none;color:#000;padding:0;font-weight:400;font-size:11.5px}
+.fr{color:#000}
+button:focus-visible,.item:focus-visible,.man-item:focus-visible,input:focus-visible,select:focus-visible{outline:1px dotted #000 !important;outline-offset:-4px !important}
+@media (max-width: 780px){
+  #hdr{height:auto;flex-wrap:wrap;padding:4px 6px}
+  .hmsg{order:5;flex-basis:100%}
+  #tool .htabs{display:grid;grid-template-columns:1fr 1fr}
+  #tool .htab{min-width:0}
+  .win{margin:4px}
+}

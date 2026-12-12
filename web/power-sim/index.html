@@ -19,21 +19,25 @@
 <body>
 <div id="app">
   <header id="hdr">
-    <div class="ttl" id="hdrTitle">発電所運転シミュレータ</div>
     <span class="tagplate">IST-01</span>
+    <div class="hmsg"><span class="hmsg-t" id="hdrTime">--:--:--</span><span class="ttl" id="hdrTitle">発電所運転シミュレータ</span></div>
+    <button type="button" class="hbtn ppf-hme" id="hdrProfile" data-ppf-me="22" data-ppf-name="" title="プロフィール" aria-label="プロフィール"></button>
+    <div class="hlang">
+      <button class="hbtn on" id="langJa" aria-pressed="true">日本語</button>
+      <button class="hbtn" id="langEn" aria-pressed="false">EN</button>
+    </div>
+    <span class="hclk" id="hdrClock">----/--/-- --:--</span>
+  </header>
+  <div id="tool">
     <nav class="htabs" role="tablist" aria-label="メニュー切替">
       <button class="htab on" id="tabPlants" role="tab" aria-selected="true" aria-controls="viewPlants">号機選択・起動</button>
       <button class="htab" id="tabManual" role="tab" aria-selected="false" aria-controls="viewManual">運転マニュアル</button>
       <button class="htab" id="tabMp" role="tab" aria-selected="false" aria-controls="viewMp">マルチプレイロビー</button>
       <button class="htab" id="tabLic" role="tab" aria-selected="false" aria-controls="viewLic">ライセンス</button>
     </nav>
-    <div class="sp"></div>
-    <button type="button" class="hbtn ppf-hme" id="hdrProfile" data-ppf-me="22" data-ppf-name="" title="プロフィール" aria-label="プロフィール"></button>
-    <div class="hlang">
-      <button class="hbtn on" id="langJa" aria-pressed="true">日本語</button>
-      <button class="hbtn" id="langEn" aria-pressed="false">EN</button>
-    </div>
-  </header>
+  </div>
+  <div class="win" id="win">
+  <div class="win-ttl" id="winTtl">号機選択・起動</div>
 
   <main class="mview act" id="viewPlants" role="tabpanel" aria-labelledby="tabPlants">
     <aside class="side">
@@ -97,6 +101,8 @@
     </div>
   </section>
 
+  </div>
+
   <footer id="foot">
     <span class="fl">STANDBY</span>
     <span id="footText"></span>
@@ -108,6 +114,7 @@
 <script src="js/seg.js"></script>
 <script src="js/manuals.js"></script>
 <script src="js/profile.js"></script>
+<script src="js/menu-graphics.js"></script>
 <script src="js/menu.js"></script>
 </body>
 </html>
