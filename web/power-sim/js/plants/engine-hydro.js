@@ -162,6 +162,8 @@
     this.speedRpm = P.ratedSpeedRpm;
     this.synchronized = ic.mode !== 'standby';
     this.isolated = false;                                 // 負荷遮断 (系統から分離) 状態
+    this.startSeq = null;                                  // 起動の途中 { kind: 'gen'|'pump', ... }
+    this.rotDir = ic.mode === 'pump' ? -1 : 1;             // 回る向き (+1 発電 / -1 揚水)
     this.powerDemandMW = P.ratedGrossMW * (ic.mode === 'generate' ? ic.loadFrac : 0);
     this.govAuto = true;
     this._surgeArmed = true;                               // 閉鎖エピソードごとのサージ発生ガード
@@ -277,26 +279,33 @@
     if (active && !has) { this.alarms.push({ id: id, msg: msg, since: this.t }); this._event('ALARM', msg); }
     if (!active && has) this.alarms = this.alarms.filter(function (a) { return a.id !== id; });
   };
+  // 運転の切り替え(実機の順序どおり。2026-12-12 ユーザーの指示「リアルじゃない不具合は全部直して」):
+  // - 発電: 待機からガイドベーンを起動開度に開け、水の力で昇速 → 定格 ±0.5% で自動並列 → 負荷制御。止まっていなくても(発電の向きに惰性で回っていれば)起動できる。
+  // - 揚水: ポンプ水車は回る向きが逆なので、止まっている時(定格の 5% 未満)だけ起動できる。給気でランナ室の水を押し下げ、
+  //   始動装置(SFC)で約 4 分かけて逆向きに定格まで昇速 → 並列 → 排気・呼び水(30 秒)→ ガイドベーンを開けて揚水。
+  // - 停止: ガイドベーンを閉じ解列。惰性で回り下がり、定格の 25% 以下でブレーキをかけて止める。
   HydroSim.prototype.setMode = function (mode) {
     if (['generate', 'pump', 'standby'].indexOf(mode) < 0) return false;
+    if (mode === this.mode) return false;
+    var P = PLANT, turning = this.speedRpm > P.ratedSpeedRpm * 0.05;
+    if (mode === 'pump' && turning) { this._event('IL_FAIL', '揚水起動不可: 回転中 (止まるのを待つ)'); return false; }
+    if (mode === 'generate' && (this.mode === 'pump' || (this.rotDir < 0 && turning))) { this._event('IL_FAIL', '発電起動不可: 揚水の向きに回転中 (止まるのを待つ)'); return false; }
     this.mode = mode;
-    if (mode === 'standby') { this.gvTarget = 0; }
+    this.synchronized = false; this.isolated = false;
+    if (mode === 'standby') { this.gvTarget = 0; this.startSeq = null; this._event('MODE', '停止 (解列・ガイドベーン 閉)'); return true; }
     if (mode === 'generate') {
-      if (this.gvTarget <= 0) this.gvTarget = 0.5;
-      if (this.govAuto && this.powerDemandMW <= 0) this.powerDemandMW = PLANT.ratedGrossMW * 0.5;
-      this.isolated = false;
+      this.rotDir = 1; this.startSeq = { kind: 'gen', t: 0, ok: 0 };
+      if (this.govAuto && this.powerDemandMW <= 0) this.powerDemandMW = P.ratedGrossMW * 0.5;
+      this._event('MODE', '発電起動 (昇速中)');
     }
     if (mode === 'pump') {
-      if (this.gvTarget <= 0) this.gvTarget = 0.9;
-      this.isolated = false;
+      this.rotDir = -1; this.gvTarget = 0; this.startSeq = { kind: 'pump', t: 0, phase: 'sfc' };
+      this._event('MODE', '揚水起動 (給気・SFC で昇速中)');
     }
-    this.synchronized = mode !== 'standby';
-    this._event('MODE', '運転モード: ' + mode);
     return true;
   };
   HydroSim.prototype.setPowerDemandMW = function (mw) {
-    this.powerDemandMW = clamp(mw, 0, PLANT.ratedGrossMW * 1.02);
-    if (this.mode !== 'generate') this.mode = 'generate';
+    this.powerDemandMW = clamp(mw, 0, PLANT.ratedGrossMW * 1.02);   // 出力指令を変えるだけ (運転の切り替えはしない)
     this.govAuto = true;
   };
   HydroSim.prototype.setGuideVane = function (gv, ratePerS) {
@@ -366,6 +375,14 @@
       this.gvTarget = clamp(this.gvTarget + err * 0.00004 * dt * 10, 0, 1);
     }
     // 孤立時 (負荷遮断後) は速度ガバナ: 定格速度へ戻すよう開度を絞る (一次モデル, PI の P 項 + 調定率)
+    if (this.startSeq && this.startSeq.kind === 'gen') {   // 起動中: 速度調定で定格回転へ(起動開度 約 20% から)
+      var se = (P.ratedSpeedRpm - this.speedRpm) / P.ratedSpeedRpm, sq0 = this.startSeq;
+      if (sq0.i == null) sq0.i = 0.02;
+      if (Math.abs(se) < 0.05) sq0.i = clamp(sq0.i + se * 0.01 * dt, 0, 0.2);   // 積分: 定格の近くでだけ無負荷の開度を探す(行き過ぎ防止)
+      this.gvTarget = clamp(sq0.i + se * 0.4, 0, 0.22);
+      if (Math.abs(se) < 0.005) this.startSeq.ok += dt; else this.startSeq.ok = 0;
+      if (this.startSeq.ok > 5) { this.synchronized = true; this.startSeq = null; this._event('SYNC', '発電 自動並列'); }
+    }
     if (this.isolated) {
       var speedErr = (P.ratedSpeedRpm - this.speedRpm) / P.ratedSpeedRpm;
       this.gvTarget = clamp(this.gvTarget + (speedErr / P.droop) * 0.02 * dt, 0, 0.6);
@@ -398,12 +415,24 @@
       genMW = this.isolated && this.gv <= 0.001 && this.flowM3s < 1 ? 0 : this._genPowerMW(stNow);
       // 孤立時は電気負荷なし: 発電出力 (系統への送電) は 0、機械トルクのみが回転数を動かす
       this.mechMW = genMW;
-      if (this.isolated) genMW = 0;
+      if (this.isolated || !this.synchronized) genMW = 0;   // 並列前・孤立時は系統へ送らない
     } else if (this.mode === 'pump') {
-      var qP = this._pumpFlow(this.gv, Hgross);
+      var sq = this.startSeq && this.startSeq.kind === 'pump' ? this.startSeq : null;
+      var qP = sq ? 0 : this._pumpFlow(this.gv, Hgross);   // 起動中は水を押し下げているので流れない
       this.flowM3s += (-qP - this.flowM3s) * (1 - Math.exp(-dt / 2.5));
       qSigned = this.flowM3s;
       pumpMW = this._pumpInputMW(Math.abs(this.flowM3s), Hgross);
+      if (sq) {
+        sq.t += dt;
+        if (sq.phase === 'sfc') {                           // SFC: 空気中で回すので入力は小さい (1 台 約 8 MW)
+          pumpMW = 8 * this.unitsOnline * (this.speedRpm / P.ratedSpeedRpm);
+          this.speedRpm = Math.min(P.ratedSpeedRpm, this.speedRpm + P.ratedSpeedRpm / 240 * dt);
+          if (this.speedRpm >= P.ratedSpeedRpm) { this.synchronized = true; sq.phase = 'prime'; sq.t = 0; this._event('SYNC', '揚水 並列 (排気・呼び水)'); }
+        } else {                                            // 排気・呼び水: 締切運転 (流れはまだ無い)
+          pumpMW = 0.3 * P.ratedGrossMW / P.units * this.unitsOnline;
+          if (sq.t > 30) { this.startSeq = null; this.gvTarget = 0.9; this._event('PUMP', '揚水 開始 (ガイドベーン 開)'); }
+        }
+      }
       this.mechMW = -pumpMW;
     } else {
       this.flowM3s += (0 - this.flowM3s) * (1 - Math.exp(-dt / 2.0));
@@ -435,6 +464,8 @@
     // ===== 回転数: GD2 の運動方程式 (系統接続時は拘束、孤立時は自由) =====
     if (this.synchronized) {
       this.speedRpm = P.ratedSpeedRpm;
+    } else if (this.startSeq && this.startSeq.kind === 'pump') {
+      /* SFC が回している (上で昇速済み) */
     } else if (this.mode !== 'standby' || Math.abs(this.flowM3s) > 0.5) {
       // 単位系 (pu): 2H dω/dt = Pm - Pe - Ploss。Pm は流量比と速度特性 (暴走でトルク消滅) から。
       var omegaPu = this.speedRpm / P.ratedSpeedRpm;
@@ -449,7 +480,10 @@
       this.speedRpm = clamp(P.ratedSpeedRpm * (omegaPu + domega), 0, P.ratedSpeedRpm * 1.6);
     }
     if (this.mode === 'standby' && !this.synchronized) {
-      this.speedRpm += (0 - this.speedRpm) * (1 - Math.exp(-dt / 300)); // 停止へ緩慢に
+      // 惰性で回り下がり (風損)、定格の 25% 以下でブレーキ (約 1 分で停止)
+      var tauStop = this.speedRpm > P.ratedSpeedRpm * 0.25 ? 150 : 20;
+      this.speedRpm += (0 - this.speedRpm) * (1 - Math.exp(-dt / tauStop));
+      if (this.speedRpm < 0.5) this.speedRpm = 0;
     }
 
     // ===== アラーム =====
@@ -514,7 +548,7 @@
       upperLevelFrac: this.upperVolumeM3 / P.usableVolumeM3,
       lowerLevelFrac: this.lowerVolumeM3 / P.usableVolumeM3,
       volumeResidualM3: this.volumeResidualM3,
-      speedRpm: this.speedRpm, synchronized: this.synchronized, isolated: this.isolated,
+      speedRpm: this.speedRpm, synchronized: this.synchronized, isolated: this.isolated, rotDir: this.rotDir, starting: this.startSeq ? (this.startSeq.kind === 'pump' ? 'pump-' + this.startSeq.phase : 'gen') : '',
       grossMW: this.grossMW, netMW: Math.max(0, this.grossMW - aux), auxMW: aux,
       pumpInputMW: this.pumpInputMW,
       plantEfficiency: this.grossMW > 1 ? this.grossMW / (RHO * G * Math.max(this.flowM3s, 0) * (this.currentHead ? this.currentHead.gross : 1) / 1e6) : 0,

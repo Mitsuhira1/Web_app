@@ -876,13 +876,15 @@
       var sIn = this.hpFlow * 1.0 * this.pvF('hpSV') + this.ipFlow * 0.55 * this.pvF('ipSV') * this.pvF('hpSV') + this.lpFlow * 0.25 * this.pvF('lpSV');
       if (sAll > 0.01) stTarget *= clamp(sIn / sAll, 0, 1);
       stTarget *= (1 - 0.6 * this.stBypFrac); // 蒸気バイパス弁: 開けた分は ST に入らず復水器へ逃がす
+      // 並列前 (無負荷定格回転など) は ST へ蒸気を入れない。HRSG の蒸気はすべてバイパスで復水器へ (並列してから ST へ通気する)
+      if (!this.synchronized) stTarget = 0;
     }
     this.stPowerMW += (stTarget - this.stPowerMW) * (1 - Math.exp(-h / d.tauSteamChest));
     if (this.stTripped) this.stPowerMW += (0 - this.stPowerMW) * (1 - Math.exp(-h / 30));
     this.massEnergyResidualMW = hrTarget.residualMW;
     // ===== 復水器 (冷却水との熱収支, 汽力と同形式) =====
     // 冷却水熱容量率: 定格冷却水量 約6,250 kg/s × 4.186 kJ/kgK ≈ 26.2 MW/K (定格排熱 ~210MW で ΔTcw ≈ 8K, 復水圧 ~4.9kPa)
-    var exhaustSteamKgS = (this.hpFlow + this.ipFlow + this.lpFlow) * 0.55 + this.stBypFrac * this.hpFlow; // バイパス蒸気も復水器へ入る
+    var exhaustSteamKgS = (this.hpFlow + this.ipFlow + this.lpFlow) * (this.synchronized ? 0.55 : 1) + (this.synchronized ? this.stBypFrac * this.hpFlow : 0); // バイパス蒸気も復水器へ入る
     var cwEff = this.cwFlowFrac * (this.pvF('cwD1') + this.pvF('cwD2')) / 2; // 循環水ポンプ 2 台 (各 50%) の吐出弁
     this.cwEffFrac = cwEff;
     var cwCap = 26.2 * cwEff; // MW/K
@@ -923,9 +925,7 @@
   GTCCSim.prototype.getState = function () {
     var d = DEF, c = this.cycle, hr = this.hrsg;
     var gtMW = this.synchronized ? c.gtMW : 0;
-    var grossMW = gtMW + (this.synchronized || this.stPowerMW > 0 ? this.stPowerMW : 0);
-    if (!this.synchronized && this.seq !== 'loaded') grossMW = this.stPowerMW > 0.5 && this.synchronized ? this.stPowerMW : grossMW;
-    grossMW = gtMW + this.stPowerMW;
+    var grossMW = this.synchronized ? gtMW + this.stPowerMW : 0;   // 遮断器が切の間、発電機は電力を送らない
     var auxMW = grossMW * d.auxRate;
     var netMW = Math.max(grossMW - auxMW, 0);
     var fuelMW = c.fuelMW;

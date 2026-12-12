@@ -228,7 +228,7 @@
     this.ltdOpen = true;                   // 抽出 (レッドダウン) 弁
     this.htrMan = -1;                      // 加圧器ヒータ手動: -1=自動, 0=切, 1=入
     this.sprMan = -1;                      // 加圧器スプレイ手動: -1=自動, 0=閉, 1=開
-    this.rodAuto = false;                  // 制御棒自動 (系統要求に追従)
+    this.rodAuto = false;                  // 制御棒自動 (平均温度を基準温度 Tref に合わせる)
     this.msvOpen = true;                   // 主蒸気弁 (主操作盤)
     this.bpvMan = -1;                      // 蒸気ダンプ弁手動: -1=自動, 0..1=手動開度 (容量比)
     this.siCmd = false; this.rhrCmd = false; this.cvsCmd = false;   // 安全系の手動起動指令
@@ -303,7 +303,7 @@
 
   // ---- 操作API (RBMK版と同名を基本とする) ----
   // 棒の操作は、群の切替スイッチで選んだ群(D=制御群 D・S=停止群)に効く
-  Simulator.prototype.commandRods = function (target) { if (this.scramActive) return; if (this.rodAuto) { this.rodAuto = false; this._event('ROD_MAN', '制御棒 手動操作 (自動を解除)'); } if (this.rodSel === 'S') this.sbTarget = clamp(target, 0, 1); else this.rodTarget = clamp(target, 0, 1); };
+  Simulator.prototype.commandRods = function (target) { if (this.scramActive) return; if (this.n >= 1.03 && this.rodSel !== 'S' && target < this.rodX) { this._event('ROD_BLOCK', '制御棒引抜阻止 (中性子束 高 C-2)'); return; } if (this.rodAuto) { this.rodAuto = false; this._event('ROD_MAN', '制御棒 手動操作 (自動を解除)'); } if (this.rodSel === 'S') this.sbTarget = clamp(target, 0, 1); else this.rodTarget = clamp(target, 0, 1); };
   Simulator.prototype.moveRods = function (delta) { this.commandRods((this.rodSel === 'S' ? this.sbTarget : this.rodTarget) + delta); };
   Simulator.prototype.stopRods = function () { this.rodTarget = this.rodX; this.sbTarget = this.sbX; };
   Simulator.prototype.selectRodGroup = function (g) { this.rodSel = g === 'S' ? 'S' : 'D'; this.stopRods(); };   // 切り替えると動いている棒は止まる
@@ -606,11 +606,20 @@
       if (!this.afwOn) { this.afwOn = true; this.valveCmd('afwTs', true); this._event('AFW_START', '補助給水ポンプ 自動起動'); }
     }
     if (this.fuelTempC > 1600) this.damaged = true;
-    // 制御棒自動: 系統要求に中性子出力が追従するよう棒目標を少しずつ調整する (デッドバンド付き)
+    // 制御棒自動 (ウェスチングハウス型の Tavg 制御): 平均温度を、タービン負荷で決まる基準温度 Tref に合わせる。
+    // Tref = 無負荷 291.7℃ + (定格 304.5 − 291.7) × タービン負荷 (第 1 段圧力の代わりに発電機出力。解列中は 0)。
+    // 不感帯 ±0.8℃、速度は温度差に比例して 8〜72 ステップ/分 (228 ステップ = 全ストローク)。系統の需要 (gridDemandMW) は使わない
+    var tLoad = this.breakerClosed ? clamp(this.electricMW / d.ratedElectricMW, 0, 1.1) : 0;
+    this.tLoadF = this.tLoadF == null ? tLoad : this.tLoadF + (tLoad - this.tLoadF) * (1 - Math.exp(-h / 10));
+    this.tRefC = 291.7 + (d.tAvgRatedC - 291.7) * this.tLoadF;
     if (this.rodAuto && !this.scramActive) {
-      var tgtFrac = clamp(this.gridDemandMW / d.ratedElectricMW, 0.02, 1.05);
-      var errF = tgtFrac - this.n;
-      if (Math.abs(errF) > 0.002) this.rodTarget = clamp(this.rodTarget - errF * 0.05 * h, 0, 1);
+      var eT = this.tAvgC - this.tRefC;
+      // 引抜阻止: C-2 (中性子束 103% 以上) と C-5 (タービン負荷 15% 未満) の間は自動では引かない (挿入はする)
+      if (eT < 0 && (this.n >= 1.03 || this.tLoadF < 0.15)) eT = 0;
+      if (Math.abs(eT) > 0.8) {
+        var stepsMin = 8 + 64 * clamp((Math.abs(eT) - 0.8) / 2.5, 0, 1);
+        this.rodTarget = clamp(this.rodTarget + (eT > 0 ? 1 : -1) * stepsMin / 228 / 60 * h, 0, 1);
+      } else this.rodTarget = this.rodX;
     }
     // 安全注入 (手動起動): 加圧器水位を押し上げ、ホウ素濃度を上げる
     this.siFlowTh = this.siCmd ? 900 : 0;
@@ -688,7 +697,7 @@
       steamFlowFrac: this.steamFlowFrac, feedFlowFrac: this.feedFlowFrac, feedAuto: this.feedAuto,
       turbineValve: this.turbineValve, turbineTripped: this.turbineTripped, breakerClosed: this.breakerClosed, tgSpeedFrac: this.tgSpeedFrac, tgRoll: this.tgRoll, steamDumpFrac: this.dumpFrac || 0,
       mfwCmd: this.mfwCmd.slice(), afwCmd: this.afwCmd.slice(), afwElecRun: (this.afwElecRun || [false, false]).slice(),
-      chgPumpOn: this.chgPumpOn, ltdOpen: this.ltdOpen, htrMan: this.htrMan, sprMan: this.sprMan, rodAuto: this.rodAuto,
+      chgPumpOn: this.chgPumpOn, ltdOpen: this.ltdOpen, htrMan: this.htrMan, sprMan: this.sprMan, rodAuto: this.rodAuto, tRefC: this.tRefC,
       msvOpen: this.msvOpen, bpvMan: this.bpvMan,
       siCmd: this.siCmd, rhrCmd: this.rhrCmd, cvsCmd: this.cvsCmd,
       cvTempC: this.cvTempC, cvPressureKPa: this.cvPressureKPa, siFlowTh: this.siFlowTh, rhrOutletC: this.rhrOutletC,

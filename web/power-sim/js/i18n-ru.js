@@ -24,7 +24,7 @@
     "CONTROL RODS": "СТЕРЖНИ СУЗ", "CONTROL ROD": "СТЕРЖЕНЬ СУЗ", "CORE DMG": "ПОВР. АЗ",
     "COLD SHUTDOWN": "ХОЛОДН. ОСТАНОВ", "COLD SD": "ХОЛ. ОСТАНОВ", "COLD STOP": "ХОЛ. ОСТАНОВ", "HOT STBY": "ГОР. РЕЗ.", "HOT STANDBY": "ГОР. РЕЗЕРВ",
     "HOT ZERO": "МКУ", "AT RATED POWER": "НОМИН. МОЩНОСТЬ",
-    "BUZZER STOP": "СНЯТЬ ЗВУК", "LAMP TEST": "ТЕСТ ЛАМП", "DRUM LVL IND mm": "УР. БАР. ПОК. mm", "DRUM LVL ACT mm": "УР. БАР. ФАКТ mm", "DRUM PRESS MPa×10": "Р БАР. MPa×10", "RE-SYNC": "ВКЛ. СЕТЬ", "AIR ADM OFF": "ВОЗД. ОТКЛ", "CLEAR": "СТЕР.", "LIGHT": "ЗАЖ.", "BPV OPEN": "БРУ ОТКР", "WARM OFF": "ПРОГР ОТКЛ", "SYNC": "ВКЛ. СЕТЬ", "TB START": "ТУРБ ПУСК", 
+    "BUZZER STOP": "СНЯТЬ ЗВУК", "LAMP TEST": "ТЕСТ ЛАМП", "DRUM LVL IND mm": "УР. БАР. ПОК. mm", "DRUM LVL ACT mm": "УР. БАР. ФАКТ mm", "DRUM PRESS MPa×10": "Р БАР. MPa×10", "RE-SYNC": "ВКЛ. СЕТЬ", "AIR ADM OFF": "ВОЗД. ОТКЛ", "AIR ADM ON": "ВОЗД. ВКЛ", "PUMP-TURB": "НАС.-ТУРБ.", "INLET OPEN": "ВХ. ОТКР", "INLET CLOSE": "ВХ. ЗАКР", "CLEAR": "СТЕР.", "LIGHT": "ЗАЖ.", "BPV OPEN": "БРУ ОТКР", "WARM OFF": "ПРОГР ОТКЛ", "SYNC": "ВКЛ. СЕТЬ", "TB START": "ТУРБ ПУСК", 
     "INITIAL CONDITION": "НАЧ. СОСТОЯНИЕ", "INITIAL COND": "НАЧ. СОСТ.", "INIT COND": "НАЧ. СОСТ.", "INITIAL STATE": "НАЧ. СОСТ.",
     "SIM RATE": "СКОРОСТЬ", "SIM SPEED": "СКОРОСТЬ", "LANGUAGE": "ЯЗЫК", "MENU": "МЕНЮ", "MANUAL": "РУЧН.", "MANUAL TRIP": "РУЧН. ОТКЛ.",
     "CIRC WATER": "ЦИРК. ВОДА", "CIRC FLOW": "РАСХОД КМПЦ", "FEED PUMPS": "ПЭН", "FEED PUMP": "ПЭН", "CONDENSATE PUMPS": "КОНД. НАСОСЫ", "CONDENSATE PUMP": "КОНД. НАСОС",
@@ -36,7 +36,7 @@
     "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "FIELD EQUIPMENT TROUBLE LOG": "ЖУРНАЛ НЕИСПРАВНОСТЕЙ ОБОРУДОВАНИЯ", "NO OPEN REPORT": "НЕТ ОТКР. СООБЩ.", "SELF REPAIR": "СВОИМИ СИЛАМИ", "CONTR. REPAIR": "ПОДРЯДЧИК", "REPLACEABLE ANYTIME": "ЗАМЕНА В ЛЮБОЕ ВРЕМЯ", "STATUS / FAULT": "СОСТОЯНИЕ / НЕИСПРАВНОСТЬ", "BLOCK SCRIPT": "ПЕЧАТНЫМИ", "SHIFT 2 MAINT.": "СМЕНА 2, РЕМ. БРИГАДА", "FORM M-61-01": "ФОРМА ТО-61-01", "SEAL": "ОТМЕТКА", "NORMAL": "НОРМА", "BYPASS": "ВЫВОД", "INTERLOCK": "БЛОКИРОВКА", "BYPASSED": "ВЫВЕДЕНА", "TURBINE BEARING": "ПОДШИПНИК ТУРБИНЫ", "BURNT (BEARING TEMP HIGH)": "ВЫПЛАВКА (Т ПОДШ. ВЫС.)", "DAMAGED (ENGAGED WHILE ROTATING)": "ПОЛОМКА (ВКЛ. НА ХОДУ)", "RUPTURED (EXHAUST PRESS HIGH)": "РАЗРЫВ (Р ВЫХЛОПА ВЫС.)", "CAVITATION (SEP. LEVEL LOW)": "КАВИТАЦИЯ (УР. БС НИЗК.)", "START BLOCKED (SEP. LEVEL LOW)": "ПУСК ЗАПРЕЩЁН (УР. БС НИЗК.)", "TARGET": "ОБЪЕКТ", "COUNT": "КОЛ-ВО", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
     "RUN": "РАБ.", "START": "ПУСК", "STOP": "СТОП", "OPEN": "ОТКР", "CLOSE": "ЗАКР", "AUTO": "АВТ", "MAN": "РУЧ", "ON": "ВКЛ", "OFF": "ОТКЛ", "RESET": "СБР.", "ALL": "ВСЕ",
     "STANDBY": "РЕЗЕРВ", "HI-HI": "ВВ", "LO-LO": "НН", "THERMAL PWR": "ТЕПЛ. МОЩН.", "LOW PWR": "НИЗК. МОЩН.", "1-ELEMENT": "1-ИМП.", "3-ELEMENT": "3-ИМП.", "1-ELEM": "1-ИМП.", "1 ELEM": "1 ИМП.", "3 ELEM": "3 ИМП.", "3-ELEM": "3-ИМП.", "STEAM-WATER": "ПАРОВОД.", "LOAD SET": "ЗАДАН. НАГР.",
-    "ACK": "КВИТ", "ALARM ACK": "КВИТ", "AIR ALL OFF": "ВОЗД. ВСЕ", "AIR AUTO": "ВОЗД. АВТ", "ALL GROUPS": "ВСЕ", "ALL RODS": "ВСЕ", "BORATION": "БОРИР.", "DILUTION": "РАЗБАВ.",
+    "ACK": "КВИТ", "ALARM ACK": "КВИТ", "AIR ALL OFF": "ВОЗД. ВСЕ ОТКЛ", "AIR ALL ON": "ВОЗД. ВСЕ ВКЛ", "AIR AUTO": "ВОЗД. АВТ", "ALL GROUPS": "ВСЕ", "ALL RODS": "ВСЕ", "BORATION": "БОРИР.", "DILUTION": "РАЗБАВ.",
     "CHART FEED": "ПРОТ.", "CLEAR TREND": "СБР. ТРЕНД", "CLOSED": "ЗАКР.", "OPENED": "ОТКР.", "CMD": "ЗАД", "CMD STEP": "ЗАД. ШАГ",
     "CONDENSATE / FEED": "КОНД. / ПИТ.", "FEED / CONDENSATE": "ПИТАНИЕ / КОНД.", "TURBINE / CONDENSER": "ТУРБИНА / КОНД.", "CORE / FUEL": "АЗ / ТВС", "RECORDS / MAINT": "ЖУРНАЛ / ТО",
     "PIPING": "ТРУБЫ", "SAVE / LOAD": "СОХР./ЗАГР.", "CONNECT": "СТЫК.", "EXTRACT": "ИЗВЛ.", "DIAGRAM": "СХЕМА", "SYSTEM DIAGRAM": "СХЕМА", "SYSTEMS": "СИСТЕМЫ", "MONITOR": "ОБЗОР", "SECTION": "УЧАСТОК", "MAIN CIRCULATION": "КМПЦ", "STEAM / TURBINE": "ПАР / ТУРБИНА", "CONDENSATE / FEED": "КОНД. / ПИТ.", "ECCS / SHUTDOWN COOLING": "САОР / РАСХОЛ.",
@@ -146,7 +146,7 @@
       if (re.test(s)) { hit = true; s = s.replace(re, function (m, p) { return p + PH[k]; }); }
     });
     // ソ連の盤の呼び名がある番号: 主循環ポンプ MCP-1 → ГЦН-1、汽水分離器 DS-1 → БС-1(барабан-сепаратор)、No.1-2 → №1-2
-    s = s.replace(/\bMCP-(\d)/g, function (m0, d) { hit = true; return "ГЦН-" + d; }).replace(/\bDS-(\d)/g, function (m0, d) { hit = true; return "БС-" + d; }).replace(/\bNo\.(\d)/g, function (m0, d) { hit = true; return "№" + d; });
+    s = s.replace(/\bMCP-(\d)/g, function (m0, d) { hit = true; return "ГЦН-" + d; }).replace(/\bDS-(\d)/g, function (m0, d) { hit = true; return "БС-" + d; }).replace(/\bN[Oo]\.(\d)/g, function (m0, d) { hit = true; return "№" + d; });
     // 単語(記号のついた番号 LIC-101・FWP-A などは英字のまま)
     s = s.replace(/[A-Za-z][A-Za-z']*/g, function (w, i, all) {
       var prev = all.charAt(i - 1), next = all.charAt(i + w.length);

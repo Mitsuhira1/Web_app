@@ -305,7 +305,7 @@
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">GV速度</span><span class="tag y">01-07</span><span class="tag">調速機</span></div>
       <div class="drow"><button data-rate="8.333" class="on">遅 8%/s</button><button data-rate="16.667">標 16%/s</button><button data-rate="28">速 28%/s</button>
-      <button id="airAll">給気 全台 切</button><button id="lampBtn">盤照明 切替</button></div>
+      <button id="airAll" class="grn">給気 全台 入</button><button id="airAllOff">給気 全台 切</button><button id="lampBtn">盤照明 切替</button></div>
     </div>
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">警報操作</span><span class="tag y">01-11</span></div>
@@ -434,8 +434,10 @@ $("unitCol").innerHTML = [0,1,2].map(i=>`
     <div class="ubtns">
       <button id="ugen-${i}" class="grn">発電 起動</button>
       <button id="upump-${i}">揚水 起動</button>
-      <button id="uair-${i}">給気 切</button>
+      <button id="uair-${i}" class="grn">給気 入</button>
+      <button id="uairx-${i}">給気 切</button>
       <button id="uvalve-${i}">入口弁 開</button>
+      <button id="uvalvex-${i}" class="drk">入口弁 閉</button>
       <span class="sp"></span>
       <button id="ustop-${i}" class="redb">停止</button>
     </div>
@@ -588,25 +590,28 @@ function draw(s){
     $("umi-"+i).classList.toggle("on", !!s.isolated && ni>0);
     setHTML($("un-"+i), `${ni}<small>台</small>`);
 
-    $("ugen-"+i).classList.toggle("nogo", s.isolated || !s.airOn[i] || !s.valveOpen[i] || (s.mode==="generate" && ni===2));
-    $("upump-"+i).classList.toggle("nogo", s.isolated || !s.airOn[i] || !s.valveOpen[i] || (s.mode==="pump" && ni===2));
+    const turning=s.speedRpm>PLANT.ratedSpeedRpm*0.05;
+    $("ugen-"+i).classList.toggle("nogo", s.isolated || !s.airOn[i] || !s.valveOpen[i] || (s.mode==="generate" && ni===2) || s.mode==="pump" || (s.mode==="standby" && s.rotDir<0 && turning));
+    $("upump-"+i).classList.toggle("nogo", s.isolated || !s.airOn[i] || !s.valveOpen[i] || (s.mode==="pump" && ni===2) || (s.mode!=="pump" && turning));
+    $("uairx-"+i).classList.toggle("nogo", !s.airOn[i]); $("uair-"+i).classList.toggle("nogo", !!s.airOn[i]);
+    $("uvalvex-"+i).classList.toggle("nogo", !s.valveOpen[i]); $("uvalve-"+i).classList.toggle("nogo", !!s.valveOpen[i]);
     $("ustop-"+i).classList.toggle("nogo", s.mode==="standby" || (!s.isolated && !(ni>0 && s.unitsOnline===i*2+ni)));
     /* 押しボタンの光: 発電・揚水の起動は、その運転をしている間。停止は止まっている間。入口弁は水車が回っている間 開(1号機の主操作盤と同じ) */
     $("ugen-"+i).classList.toggle("on", ni>0 && s.mode==="generate");
     $("upump-"+i).classList.toggle("on", ni>0 && s.mode==="pump");
     $("ustop-"+i).classList.toggle("on", !(ni>0 && activeMode));
-    $("uvalve-"+i).classList.toggle("on", !!s.valveOpen[i]);
-    $("uvalve-"+i).textContent = s.valveOpen[i] ? "入口弁 閉" : "入口弁 開";
-    $("uair-"+i).classList.toggle("on", !!s.airOn[i]);
-    $("uair-"+i).textContent = s.airOn[i] ? "給気 切" : "給気 入";
+    /* 押ボタンの名前は変えない(入・切/開・閉の 2 つ)。今の状態の側が光り、もう片方を押すと切り替わる */
+    $("uvalve-"+i).classList.toggle("on", !!s.valveOpen[i]); $("uvalvex-"+i).classList.toggle("on", !s.valveOpen[i]);
+    $("uair-"+i).classList.toggle("on", !!s.airOn[i]); $("uairx-"+i).classList.toggle("on", !s.airOn[i]);
   }
 
   // 下部デスク状態
   const afc=$("afcBtn");
   afc.classList.toggle("on", !!sim.govAuto);
   afc.classList.toggle("nogo", !!s.isolated);
-  $("airAll").classList.toggle("on", !!(s.airOn[0] && s.airOn[1] && s.airOn[2]));
-  $("airAll").textContent = (s.airOn[0] || s.airOn[1] || s.airOn[2]) ? "給気 全台 切" : "給気 全台 入";
+  const airAllOn=!!(s.airOn[0] && s.airOn[1] && s.airOn[2]), airAllOff=!(s.airOn[0] || s.airOn[1] || s.airOn[2]);
+  $("airAll").classList.toggle("on", airAllOn); $("airAll").classList.toggle("nogo", airAllOn);
+  $("airAllOff").classList.toggle("on", airAllOff); $("airAllOff").classList.toggle("nogo", airAllOff);
   const rsb=$("resyncBtn");
   const canResync = s.isolated || !s.synchronized;
   const inSyncBand = Math.abs(s.speedRpm - PLANT.ratedSpeedRpm) <= PLANT.ratedSpeedRpm * 0.02;
@@ -670,23 +675,21 @@ for(let i=0;i<3;i++){
     if(s.airOn && !s.airOn[i]) return;        /* 給気がなければ起動できない */
     if(s.valveOpen && !s.valveOpen[i]) return; /* 入口弁が閉じていれば起動できない */
     /* 起動は1台ずつ (実機どおり)。押すたびに、その系統の台数が1台増える */
-    const ni=clamp(s.unitsOnline-i*2,0,2);
-    if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, Math.max(s.unitsOnline, i*2)+1));
     if(s.mode!=="generate"){
-      sim.setMode("generate");
+      if(!sim.setMode("generate")) return;   /* 揚水の向きに回っている間は起動できない(止まるのを待つ) */
       if(sim.powerDemandMW<=0) sim.setPowerDemandMW(Math.round(PLANT.ratedGrossMW*0.5/50)*50);
     }
+    const ni=clamp(s.unitsOnline-i*2,0,2);
+    if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, Math.max(s.unitsOnline, i*2)+1));
   };
   $("upump-"+i).onclick=()=>{
     const s=sim.getState(); if(s.isolated) return;
     if(s.airOn && !s.airOn[i]) return;
     if(s.valveOpen && !s.valveOpen[i]) return;
     /* 起動は1台ずつ (実機どおり)。押すたびに、その系統の台数が1台増える */
+    if(s.mode!=="pump" && !sim.setMode("pump")) return;   /* 回っている間は起動できない(止まるのを待つ) */
     const ni=clamp(s.unitsOnline-i*2,0,2);
     if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, Math.max(s.unitsOnline, i*2)+1));
-    if(s.mode!=="pump"){
-      sim.setMode("pump");
-    }
   };
   $("ustop-"+i).onclick=()=>{
     const s=sim.getState(); if(s.mode==="standby") return;
@@ -697,11 +700,10 @@ for(let i=0;i<3;i++){
     if(s.unitsOnline<=1){ sim.setMode("standby"); }
     else { sim.setUnitsOnline(s.unitsOnline-1); }
   };
-  $("uair-"+i).onclick=()=>{
-    const s=sim.getState();
-    sim.setAir(i, !(s.airOn && s.airOn[i]));
-  };
-  $("uvalve-"+i).onclick=()=>{ sim.toggleValve(i); };
+  $("uair-"+i).onclick=()=>{ sim.setAir(i, true); };
+  $("uairx-"+i).onclick=()=>{ sim.setAir(i, false); };
+  $("uvalve-"+i).onclick=()=>{ if(!sim.getState().valveOpen[i]) sim.toggleValve(i); };
+  $("uvalvex-"+i).onclick=()=>{ if(sim.getState().valveOpen[i]) sim.toggleValve(i); };
 }
 
 $("afcBtn").onclick=()=>{ const s=sim.getState(); if(s.isolated) return; sim.setGovernorAuto(!sim.govAuto); };
@@ -713,10 +715,8 @@ $("rejBtn").onclick=()=>{
 };
 $("lampBtn").onclick=()=>{$("panel").classList.toggle("dim");};
 $("ackBtn").onclick=()=>{ui.almAck=true; ui.buzzerSilenced=true;};
-$("airAll").onclick=()=>{
-  const s=sim.getState();
-  sim.setAirAll(!(s.airOn[0] || s.airOn[1] || s.airOn[2]));   /* どこか入っていれば全台 切、全部切れていれば全台 入 */
-};
+$("airAll").onclick=()=>{ sim.setAirAll(true); };
+$("airAllOff").onclick=()=>{ sim.setAirAll(false); };
 $("almReset").onclick=()=>{
   if(Object.keys(ui.almLatched).length===0) return;   /* 保持中の警報がなければ押せない (nogo) */
   ui.almLatched={}; ui.almAck=true;
@@ -851,11 +851,11 @@ const I18N={"マルチ":"MULTI","出力指令":"MW DEMAND","下げ":"LOWER","上
 "記録計":"RECORDER","― 出力 MW":"― OUTPUT MW","― 鉄管圧 MPa":"― PENSTK MPa",
 "ランナ損傷":"RUNNER DAMAGE","負荷配分":"LOAD SHARING","斜線帯 290–420 MW":"ROUGH ZONE 290–420 MW","指令差":"DEMAND DEV","運転台数":"UNITS",
 "発電 起動":"GEN START","揚水 起動":"PUMP START","停止":"STOP","手動":"MAN","自動":"AUTO","開":"OPEN","閉":"CLOSE","ガイドベーン":"GUIDE VANE",
-"給気 切":"AIR ADM OFF","入口弁 開":"INLET OPEN",
+"給気 切":"AIR ADM OFF","給気 入":"AIR ADM ON","入口弁 開":"INLET OPEN","入口弁 閉":"INLET CLOSE",
 "孤立":"ISOL",
 "指令 －50":"CMD -50","指令 ＋50":"CMD +50","発電":"GEN","揚水":"PUMP","台":"","再並列":"RE-SYNC","負荷遮断":"LOAD REJ","負荷 遮断":"LOAD REJ",
 "GV速度":"GV RATE","調速機":"GOVERNOR","遅 8%/s":"SLOW 8%/s","標 16%/s":"STD 16%/s","速 28%/s":"FAST 28%/s",
-"給気 全台 切":"AIR ALL OFF","盤照明 切替":"PANEL LIGHT",
+"給気 全台 切":"AIR ALL OFF","給気 全台 入":"AIR ALL ON","盤照明 切替":"PANEL LIGHT",
 "警報操作":"ALARM CONTROL","確認":"ACK","試験":"TEST","ブザー止":"MUTE","リセット":"RESET","復帰":"RESET",
 "倍率":"RATE","記録計 送り":"CHART FEED","トレンド消去":"CLEAR TREND","初期状態":"INITIAL STATE","消去":"CLEAR","初期 状態":"INIT",
 "上池 81-11":"UPPER RESERVOIR 81-11","上部ダム":"UPPER DAM","サージタンク 81-21":"SURGE TANK 81-21",
