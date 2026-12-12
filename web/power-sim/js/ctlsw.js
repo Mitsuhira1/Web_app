@@ -129,16 +129,20 @@
     var pos = -1;
     // つまみの動き(2026-12-12 ユーザーの指示): 手で回している間はふつうの速さ、止まる目盛に近づくと目盛の力で勝手に加速して入り、
     // 入った所でぱっと止まって「ガチャッ」と鳴る(行き過ぎて振れない)。角度は requestAnimationFrame で動かす(CSS の transition は使わない)
-    var cur = null, tgt = 0, vel = 0, raf = 0, last = 0, snd = false;
+    var cur = null, tgt = 0, vel = 0, raf = 0, last = 0, snd = false, path = [], pauseTo = 0;
     function draw() { knob.setAttribute("transform", "rotate(" + cur.toFixed(2) + ")"); knob.style.transform = "rotate(" + cur.toFixed(2) + "deg)"; }
+    // 途中の目盛(例: 濃縮→希釈の時の「停止」)も、一度吸い込まれて「カチッ」と鳴り、一瞬止まってから次へ進む(2026-12-12 ユーザーの指示)
     function tick(t) {
       var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+      if (pauseTo) { if (t < pauseTo) { raf = requestAnimationFrame(tick); return; } pauseTo = 0; }
       var d = tgt - cur, dist = Math.abs(d), zone = Math.min(span / (n - 1) * 0.4, 24), v;
       if (dist > zone) { v = 420; vel = 420; }                 // 手で回している所
       else { vel = Math.max(vel, 420) + 9000 * dt; v = vel; }  // 目盛の力で吸い込まれる(加速)
       if (v * dt >= dist) {
-        cur = tgt; vel = 0; draw(); raf = 0; last = 0;
-        if (snd) { snd = false; if (window.PPSSound && PPSSound.sw) PPSSound.sw(0.8); }
+        cur = tgt; vel = 0; draw();
+        if (snd && window.PPSSound && PPSSound.sw) PPSSound.sw(0.8);
+        if (path.length) { tgt = path.shift(); pauseTo = t + 70; raf = requestAnimationFrame(tick); return; }   // 次の目盛へ
+        snd = false; raf = 0; last = 0;
         return;
       }
       cur += d > 0 ? v * dt : -v * dt; draw(); raf = requestAnimationFrame(tick);
@@ -146,8 +150,14 @@
     function animTo(a, sound) {
       if (cur === null) { cur = a; tgt = a; draw(); return; }  // 最初の表示は動かさない
       if (sound) snd = true;
-      if (a === tgt && (raf || cur === a)) return;
-      tgt = a; if (!raf) { last = 0; vel = 0; raf = requestAnimationFrame(tick); }
+      var fin = path.length ? path[path.length - 1] : tgt;
+      if (a === fin && (raf || cur === a)) return;
+      // 今の角度から a までの間にある目盛を、順に通る
+      path = []; var lo = Math.min(cur, a), hi = Math.max(cur, a), stops = [];
+      for (var k = 0; k < n; k++) { var g = ang(k); if (g > lo + 0.5 && g < hi - 0.5) stops.push(g); }
+      stops.sort(function (x, y) { return a > cur ? x - y : y - x; });
+      path = stops.concat([a]); tgt = path.shift();
+      if (!raf) { last = 0; vel = 0; pauseTo = 0; raf = requestAnimationFrame(tick); }
     }
     function show(i, sound) { if (i === pos || i < 0) return; pos = i; animTo(ang(i), sound); }
     function sync() { for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
@@ -292,7 +302,7 @@
       } else { snapE = 0; arrived = moveTo(goal, dt); }
       if (Math.abs(ang) > 15) armC = true;
       if (Math.abs(ang) >= MAX - 0.5 && !fired) { fired = ang < 0 ? -1 : 1; snd(0.8); (fired < 0 ? off : on).click(); sync(); }   // 端まで回ると接点が入る
-      if (!goal && !drag && ang === 0 && armC) { armC = false; snd(0.35); }      // まん中へ戻って止まった
+      if (!goal && !drag && ang === 0 && armC) { armC = false; snd(0.6); }      // まん中へ戻って止まった
       if (!goal && !drag && Math.abs(ang) < MAX * 0.4) fired = 0;
       draw();
       if (!arrived || drag || relT || hold) raf = requestAnimationFrame(step); else { raf = 0; last = 0; }
