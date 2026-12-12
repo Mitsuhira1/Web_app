@@ -238,17 +238,18 @@
   function toggleAct(group, k, side, q) { var v = mv(q, side), cur = v.go != null ? v.go : v.pos; return group + "-" + side + "-" + (cur >= 0.5 ? "close" : "open") + "-" + (k + 1); }
   function tap(e) {
     var t = e.target.closest(".vt"); if (!t || !last) return;
-    if (window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
     var id = t.dataset.vt, bs = last[1], ui = last[2], m, a = null;
     if ((m = /^(sv|dv)(\d)$/.exec(id))) a = toggleAct("mcp", +m[2], m[1] === "sv" ? "in" : "out", bs.mcp[+m[2]]);
     else if ((m = /^(fi|fo)(\d)$/.exec(id))) a = toggleAct("fw", +m[2], m[1] === "fi" ? "in" : "out", bs.fw[+m[2]]);
     else if ((m = /^(si|so)(\d)$/.exec(id))) a = toggleAct("sdc", +m[2], m[1] === "si" ? "in" : "out", bs.sdc[+m[2]]);
-    else if (id === "msiv") a = ui.msivOpen ? "msiv-close" : "msiv-open";
+    else if (id === "msiv") a = ui.msivCmd ? "msiv-close" : "msiv-open";   // 動いている途中でも、押すと行き先が逆になる
     else if (id === "vb") a = bs.cond.vbOpen ? "vb-close" : "vb-open"; // 動いている途中でも、押すと行き先が逆になる
     else if ((m = /^pol(\d)$/.exec(id))) a = "pol-use-" + (m[1] === "0" ? "A" : "B");
     else if (id === "einj") { var e2 = bs.eccs; a = (e2.vMode === "open" || (e2.vMode === "auto" && e2.vPos >= 0.5)) ? "eccs-v-close" : "eccs-v-open"; }
     // 調節弁(fv・dalv・dast・hw・dump・tcv)は四角では動かない。右の「開」「閉」を押している間だけ動く
-    if (a && window.RbmkAct) RbmkAct(a);
+    // 動かせた時は「ピッ」、動かせない所(調節弁の四角・止められた操作)は注意ビープ「ピピピ」(止められた時は app.js の flash が鳴らす。2026-12-12 ユーザーの指示)
+    if (!a) { if (window.RbmkSound && RbmkSound.caution) RbmkSound.caution(); return; }
+    if (window.RbmkAct && RbmkAct(a) !== false && window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
   }
   // ---------- 値 ----------
   function f0(v) { return String(Math.round(v)); }
@@ -287,7 +288,7 @@
     var toTurb = (ui.msivOpen && !s.turbineTripped) ? Math.max(0, gen - dump) * cl((s.turbineValve || 0) * 1.6, 0, 1) : 0;
     dialVal.stm = fl(gen, 0.004, "stm"); dialVal.tf = fl(toTurb, 0.005, "tf"); dialVal.dumpf = fl(dump, 0.01, "dmp");
     D.stm = f0(cl(dialVal.stm, 0, 9999)); D.tf = f0(cl(dialVal.tf, 0, 9999)); D.dumpf = f0(cl(dialVal.dumpf, 0, 9999));
-    V.msiv = !!ui.msivOpen; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 };
+    V.msiv = ui.msivPos != null ? { pos: ui.msivPos, go: ui.msivPos !== (ui.msivCmd ? 1 : 0) ? (ui.msivCmd ? 1 : 0) : null } : !!ui.msivOpen;  /* 動いている間は点滅 */ V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 };
     V.dump = cvv("dump", bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.6, 0, 1) : bs.dump.man);
     D.rpm = f0(cl(bs.tb.rpm, 0, 9999)); dialVal.vac = cl(bs.cond.vac + n("vac", 0.15, 5), 0, 99.9); D.vac = fd(dialVal.vac, 1); var vbT = bs.cond.vbOpen ? 1 : 0, vbP = bs.cond.vbP == null ? vbT : bs.cond.vbP; V.vb = { pos: vbP, go: vbP !== vbT ? vbT : null };
     D.hw = f0(cl(bs.hw.level + n("hw", 3, 4), -999, 999));

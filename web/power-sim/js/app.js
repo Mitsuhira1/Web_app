@@ -55,7 +55,7 @@ function icDemand(id){return id==='cold_shutdown'||id==='hot_standby'?0:(id==='r
 var sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);
 var timeScale=(params.scale!==undefined&&!isNaN(parseFloat(params.scale)))?parseFloat(params.scale):1;
 var pumps=icPumps(currentIc);
-var rodAuto=false, rodGroup='ALL', rodSpeed='med', msivOpen=true, savedValve=1.0;
+var rodAuto=false, rodGroup='ALL', rodSpeed='med', msivOpen=true, msivPos=1, savedValve=1.0;   // msivOpen=指令、msivPos=主蒸気隔離弁の開度(閉 5 秒・開 30 秒かけて動く。2026-12-12)
 // 発電所の残りの系統 (rbmk-bop.js)。立場(?role=)はメニューから選ばなくなった(2026-12-06 ユーザーの指示。いつも運転員)。古い URL のために受け付けだけ残す
 var ROLE_IDS=['op','shift','chief','manager'];
 var role=ROLE_IDS.indexOf(params.role)>=0?params.role:'op';
@@ -205,7 +205,7 @@ function drawCore(cv,s){
 /* 1/M の図(核計装タブ 11-72): 横 = 全棒の挿入 [cm](左が挿入側)、縦 = 1/M。点 = 記録、破線 = 最後の 2 点の外挿、
  * 縦の線 = 基準の時の ECP(臨界予測棒位置)と ±500 pcm の帯、細い縦線 = 今の棒位置。紙と目盛は記録計と同じ作り */
 function drawInvM(cv,su){
-  if(!cv)return;var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
+  if(!cv)return;var ctx=cv.getContext('2d'),k=(window.PPRec&&PPRec.k(cv))||2,W=Math.round(cv.clientWidth*k),H=Math.round(cv.clientHeight*k);if(W<=0||H<=0)return;
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   ctx.setTransform(k,0,0,k,0,0);var w=W/k,h=H/k;ctx.clearRect(0,0,w,h);
   var L=34,R=14,T=8,B=18,pw=w-L-R,ph=h-T-B,X0=700,X1=300;
@@ -232,7 +232,7 @@ function drawInvM(cv,su){
 /* 局所出力の図(12-01): 左 = 上部、右 = 下部。円を 4 象限(I 右上・II 左上・III 左下・IV 右下)に分け、炉の平均を 100 として色を塗る
  * (低い = 青、平均 = 紙の色、高い = 赤)。検出器に信号が無い時は塗らない */
 function drawLfMap(cv,lf){
-  if(!cv)return;var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
+  if(!cv)return;var ctx=cv.getContext('2d'),k=(window.PPRec&&PPRec.k(cv))||2,W=Math.round(cv.clientWidth*k),H=Math.round(cv.clientHeight*k);if(W<=0||H<=0)return;
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   ctx.setTransform(k,0,0,k,0,0);var w=W/k,h=H/k;ctx.clearRect(0,0,w,h);ctx.fillStyle='#f3efdf';ctx.fillRect(0,0,w,h);
   var r=Math.min(w/4.6,h/2.5),cy=h/2+4,cx=[w/4,3*w/4],lg=document.documentElement.getAttribute('data-plang')||'ja',tit=lg==='en'?['UPPER','LOWER']:lg==='ru'?['ВЕРХ','НИЗ']:['上部','下部'];
@@ -247,7 +247,7 @@ function drawLfMap(cv,lf){
 var TREND_SPAN=1200;
 function trendLabel(v,dec){var a=Math.abs(v),t=a>=1000?Math.round(a).toLocaleString('en-US'):a.toFixed(dec||0);return (v<0?'−':'')+t}
 function drawTrend(cv,series){
-  var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
+  var ctx=cv.getContext('2d'),k=(window.PPRec&&PPRec.k(cv))||2,W=Math.round(cv.clientWidth*k),H=Math.round(cv.clientHeight*k);if(W<=0||H<=0)return;
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   ctx.clearRect(0,0,W,H);
   var FONT="'Power Panel Meiban','Power Panel Maru',sans-serif", fs=10*k;
@@ -335,8 +335,9 @@ function panelLamps(s,bs,als){
     });
   }
   $$('[data-act="tg-trip"]').forEach(function(b){setLit(b,!!s.turbineTripped)});   // タービン・復水器のタブのキノコ形も
-  setLit(mc.querySelector('[data-ind="msivO"]'),msivOpen); setLit(mc.querySelector('[data-ind="msivC"]'),!msivOpen);
-  setLit(mc.querySelector('[data-act="msiv-open"]'),msivOpen); setLit(mc.querySelector('[data-act="msiv-close"]'),!msivOpen);
+  var mvO=msivPos>0, mvC=msivPos<1, mvT=mvO&&mvC;   // 開=赤・閉=緑。動いている間は行き先の灯が点滅
+  ['[data-ind="msivO"]','[data-act="msiv-open"]'].forEach(function(q){var e=mc.querySelector(q);setLit(e,msivOpen||mvT);if(e&&e.classList.contains('blink')!==(mvT&&msivOpen))e.classList.toggle('blink',mvT&&msivOpen)});
+  ['[data-ind="msivC"]','[data-act="msiv-close"]'].forEach(function(q){var e=mc.querySelector(q);setLit(e,!msivOpen||mvT);if(e&&e.classList.contains('blink')!==(mvT&&!msivOpen))e.classList.toggle('blink',mvT&&!msivOpen)});
   setLit(document.getElementById('azBtnC'),!!s.azActive);
   azCoverShow();
   setLit(mc.querySelector('[data-act="ack"]'),als.some(function(a){return !acked[a.id]}));
@@ -395,9 +396,9 @@ function render(){
   // MCP ポンプ: 運転中ポンプへの起動・停止中ポンプへの停止は nogo(押せば音と注意ビープ、操作はしない)
   $$('[data-pump]').forEach(function(b){setNogo(b,pumps[+b.dataset.pump]===(b.dataset.pumact==='on'?1:0))});
   // 系統図(js/rbmk-sysdiag.js)は開いている時だけ値を入れる
-  if(effView()==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivOpen,feedValve:sim.feedValve});
+  if(effView()==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivPos>0,msivPos:msivPos,msivCmd:msivOpen,feedValve:sim.feedValve});
   if(view==='turb'&&window.RbmkTurbMimic)RbmkTurbMimic.update(s);
-  if(effView()==='pipe'&&window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
+  if(effView()==='pipe'&&window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivPos>0,msivPos:msivPos,msivCmd:msivOpen});
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c'){drawTrend($('#trendC'),mainTrendSeries());if(recMainC)recMainC.update()}
   if(view==='aux'&&style==='c'){drawTrend($('#trendAuxC'),RbmkUI.trendSeries());if(recAuxC)recAuxC.update()}
@@ -468,10 +469,10 @@ function doAct(act,el){
     case 'az-reset': sim.resetAZ(); break;
     case 'tg-trip': sim.tripTurbine(); break;
     case 'tg-reset': if(sim.resetTurbine)sim.resetTurbine(); else {sim.turbineTripped=false; sim._event&&sim._event('TG_RESET','TG復帰');} break;
-    case 'msiv-close': if(msivOpen){msivOpen=false;savedValve=s.turbineValve;sim.setTurbineValve(0)} break;
-    case 'msiv-open': if(!msivOpen){msivOpen=true;sim.setTurbineValve(savedValve)} break;
-    case 'tv-plus': sim.setTurbineValve(s.turbineValve+0.05); if(!msivOpen){savedValve=sim.turbineValve} break;
-    case 'tv-minus': sim.setTurbineValve(Math.max(0,s.turbineValve-0.05)); if(!msivOpen){savedValve=sim.turbineValve} break;
+    case 'msiv-close': if(msivOpen){msivOpen=false;if(msivPos>=1)savedValve=s.turbineValve} break;   // 弁は advance() で 5 秒かけて閉まる
+    case 'msiv-open': if(!msivOpen){msivOpen=true} break;   // 30 秒かけて開く
+    case 'tv-plus': sim.setTurbineValve(s.turbineValve+0.05); if(msivPos<1){savedValve=sim.turbineValve} break;
+    case 'tv-minus': sim.setTurbineValve(Math.max(0,s.turbineValve-0.05)); if(msivPos<1){savedValve=sim.turbineValve} break;
     case 'demand-500': case 'demand-750': case 'demand-1000': demandMW=+act.split('-')[1]; sim.setGridDemandMW(demandMW); break;
     case 'ack': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
     case 'ack-all': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
@@ -529,7 +530,7 @@ var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','tv-plus':'cv-t
   addEventListener('blur',stop);
   document.addEventListener('click',function(e){if(skip&&e.target.closest(SEL)){skip=false;e.stopPropagation();e.preventDefault()}},true);
 })();
-window.RbmkAct=function(a){doAct(a)};
+window.RbmkAct=function(a){var f=flashUntil;doAct(a);return flashUntil===f};   // 止められた時(flash で注意の文と音)は false
 // 主操作盤の調節計(js/mastation.js): 給水調節弁・タービン弁。ボタンは今の data-act(長押しは CV_HOLD)をそのまま使う
 if(window.PPSMA){
   PPSMA.sim(function(){return mpGuest?mpFake():sim}); PPSMA.opt({dig:'dig'});
@@ -613,11 +614,11 @@ var SAVE_KEY='pps-rbmk-save-';
 var BT_EVERY=300,BT_MAX=12,backtrack=[],btAcc=0;
 function btRecord(){try{backtrack.push(JSON.parse(JSON.stringify(saveData())));if(backtrack.length>BT_MAX)backtrack.shift()}catch(e){}}
 function btClear(){backtrack=[];btAcc=0}
-function saveData(){return {v:1,plant:'rbmk',savedAt:Date.now(),sim:sim.serialize(),bop:bop.serialize(),app:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,rodSpeed:rodSpeed,msivOpen:msivOpen,savedValve:savedValve,demandMW:demandMW,currentIc:currentIc}}}
+function saveData(){return {v:1,plant:'rbmk',savedAt:Date.now(),sim:sim.serialize(),bop:bop.serialize(),app:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,rodSpeed:rodSpeed,msivOpen:msivOpen,msivPos:msivPos,savedValve:savedValve,demandMW:demandMW,currentIc:currentIc}}}
 function loadData(d){
   if(!d||d.plant!=='rbmk'||!d.sim||!d.bop)throw new Error('bad');
   sim=PowerPlantSim.restoreSimulator(d.sim); bop=RbmkBOP.restore(sim,d.bop); role=bop.role; fuelOn=!bop.fuelFreeze; malfOn=bop.malfunctions!==false;
-  var a=d.app||{}; pumps=(a.pumps||icPumps('rated')).slice(); rodAuto=!!a.rodAuto; rodGroup=a.rodGroup||'ALL'; rodSpeed=a.rodSpeed||'med'; msivOpen=a.msivOpen!==false; savedValve=a.savedValve||1; demandMW=a.demandMW||0; currentIc=a.currentIc||'rated';
+  var a=d.app||{}; pumps=(a.pumps||icPumps('rated')).slice(); rodAuto=!!a.rodAuto; rodGroup=a.rodGroup||'ALL'; rodSpeed=a.rodSpeed||'med'; msivOpen=a.msivOpen!==false; msivPos=a.msivPos!=null?+a.msivPos:(msivOpen?1:0); savedValve=a.savedValve||1; demandMW=a.demandMW||0; currentIc=a.currentIc||'rated';
   if(sim.setRodGroup)sim.setRodGroup(rodGroup);
   if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);
   mainTrendOn=defaultMainTrend(currentIc); syncMainTrendPick();
@@ -771,7 +772,9 @@ if(params.rod){sim.commandRods(parseFloat(params.rod));sim.step(2,timeScale)}
 var lastTs=performance.now(),histAcc=0,tvHold=0;
 function advance(dt){
   if(tvHold&&timeScale>0&&!mpGuest){var dv=tvHold*dt*timeScale/30;   // タービン弁を押している間(主蒸気弁が閉まっている間は、開ける時の開度を動かす)
-    if(msivOpen)sim.setTurbineValve(clamp(sim.turbineValve+dv,0,1)); else savedValve=clamp(savedValve+dv,0,1)}
+    if(msivPos>=1)sim.setTurbineValve(clamp(sim.turbineValve+dv,0,1)); else savedValve=clamp(savedValve+dv,0,1)}
+  // 主蒸気隔離弁: 閉 5 秒・開 30 秒かけて動く。動いている間・閉じている間は、タービンへ行く蒸気を弁の開き具合で絞る(タービン弁の開度は開けた時に戻す)
+  if(timeScale>0&&!mpGuest){var mvTo=msivOpen?1:0;if(msivPos!==mvTo){var mvD=dt*timeScale/(msivOpen?30:5);msivPos=Math.abs(mvTo-msivPos)<=mvD?mvTo:msivPos+(mvTo>msivPos?mvD:-mvD);sim.setTurbineValve(msivPos>=1?savedValve:savedValve*(1-Math.pow(1-msivPos,3)))}}
   if(timeScale>0){
     if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);if(rodAuto)bop.rodAuto(dt*timeScale)}
     sim.step(dt,timeScale);
@@ -819,11 +822,11 @@ function mpFake(){
   return mpFakeSim;
 }
 window.PPSHooks={
-  getSnapshot:function(){return {state:sim.getState(),ui:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,rodSpeed:rodSpeed,msivOpen:msivOpen,coverOpen:coverOpen,demandMW:demandMW,timeScale:timeScale,feedAuto:!!sim.feedAuto,feedValve:sim.feedValve,azActive:!!sim.azActive,turbineTripped:!!sim.turbineTripped},bop:bop?bop.getState():null,events:(sim.events||[]).slice(-12),almLog:almLog.slice(-14),acked:Object.assign({},acked),ackedBy:JSON.parse(JSON.stringify(mpAckedBy))}},
+  getSnapshot:function(){return {state:sim.getState(),ui:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,rodSpeed:rodSpeed,msivOpen:msivOpen,msivPos:msivPos,coverOpen:coverOpen,demandMW:demandMW,timeScale:timeScale,feedAuto:!!sim.feedAuto,feedValve:sim.feedValve,azActive:!!sim.azActive,turbineTripped:!!sim.turbineTripped},bop:bop?bop.getState():null,events:(sim.events||[]).slice(-12),almLog:almLog.slice(-14),acked:Object.assign({},acked),ackedBy:JSON.parse(JSON.stringify(mpAckedBy))}},
   applySnapshot:function(snap){
     if(!snap||!snap.state)return;
     var ui=snap.ui||{};
-    pumps=(ui.pumps||pumps).slice(); rodAuto=!!ui.rodAuto; rodGroup=ui.rodGroup||'ALL'; rodSpeed=ui.rodSpeed||'med'; msivOpen=ui.msivOpen!==false; coverOpen=!!ui.coverOpen;
+    pumps=(ui.pumps||pumps).slice(); rodAuto=!!ui.rodAuto; rodGroup=ui.rodGroup||'ALL'; rodSpeed=ui.rodSpeed||'med'; msivOpen=ui.msivOpen!==false; msivPos=ui.msivPos!=null?+ui.msivPos:(msivOpen?1:0); coverOpen=!!ui.coverOpen;
     demandMW=ui.demandMW||750; if(typeof ui.timeScale==='number')timeScale=ui.timeScale;
     almLog=(snap.almLog||[]).slice(); acked=Object.assign({},snap.acked||{}); mpAckedBy=JSON.parse(JSON.stringify(snap.ackedBy||{}));
     if(mpGuest){guestBs=snap.bop||null;var f=mpFake(); f._state=snap.state; f.events=(snap.events||[]).slice(); f.feedAuto=!!ui.feedAuto; f.feedValve=(typeof ui.feedValve==='number')?ui.feedValve:1; f.azActive=!!ui.azActive; f.turbineTripped=!!ui.turbineTripped;}

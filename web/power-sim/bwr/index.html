@@ -434,6 +434,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/fluct.js"></script>
+<script src="../js/rec-hidpi.js"></script>
 <script src="../js/dial.js"></script>
 <script>
 "use strict";
@@ -493,7 +494,7 @@ const ANN = [
   ["pressHi",   "圧力 高",   "c", true],
   ["pressHiHi", "圧力 高高", "t", true],
   ["lvlLo",     "水位 低",   "c", true],
-  ["lvlLoLo",   "水位 低低", "t", false],
+  ["lvlLoLo",   "水位 低低", "t", true],
   ["lvlHi",     "水位 高",   "c", true],
   ["flowLo",    "流量 低",   "c", true],
   ["aprmHi",    "APRM 高",   "c", true],
@@ -590,15 +591,15 @@ function recordHist(st) {
     if (hist.length > 220) hist.shift();
   }
 }
+let recH = 62;
 function fitRec() {
   const cv = $("recChart"); if (!cv.clientWidth || !cv.clientHeight) return;
-  const h = Math.max(40, Math.round(cv.width * cv.clientHeight / cv.clientWidth));
-  if (cv.height !== h) cv.height = h;
+  recH = Math.max(40, Math.round(452 * cv.clientHeight / cv.clientWidth));
 }
 addEventListener("resize", () => { fitRec(); drawRec(); });
 function drawRec() {
   fitRec();
-  const cv = $("recChart"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const cv = $("recChart"), W = 452, H = recH, ctx = PPRec.ctx(cv, W, H);   // 画面の細かさで描く(js/rec-hidpi.js)
   ctx.fillStyle = "#e9e4d0"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "rgba(120,110,80,.35)"; ctx.lineWidth = 1;
   for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, H * i / 4); ctx.lineTo(W, H * i / 4); ctx.stroke(); }
@@ -701,7 +702,7 @@ function refresh() {
     pressHi: hasAlarm(st, "PRESS_HIGH"),
     pressHiHi: st.pressureMPa > 7.85,
     lvlLo: hasAlarm(st, "LEVEL_LOW"),
-    lvlLoLo: false,
+    lvlLoLo: st.waterLevelM < -2.0,   // 水位低 L2(RCIC の自動起動と同じ所。2026-12-12 つないだ)
     lvlHi: hasAlarm(st, "LEVEL_HIGH"),
     flowLo: hasAlarm(st, "FLOW_LOW"),
     aprmHi: hasAlarm(st, "POWER_HIGH") || hasAlarm(st, "ROD_BLOCK"),   // APRM 高(制御棒引抜阻止 108%・出力高 110%)

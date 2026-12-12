@@ -87,9 +87,11 @@
   function tap(t) { if (t) tapId(t.dataset.vt); }
   function tapId(id) {
     var sim = getSim(); if (!sim || !id) return;
-    if (window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
-    if (DEF.tap && DEF.tap(id, sim)) { tick(); return; }
-    if (sim.pv && sim.pv[id] && sim.valveToggle) sim.valveToggle(id);   // 調節弁(傘付き)は四角では動かない
+    // 動かせた時は「ピッ」、動かせない所(調節弁の四角・インターロックで止められた時)は注意ビープ「ピピピ」(2026-12-12 ユーザーの指示)
+    var ok = false;
+    if (DEF.tap && DEF.tap(id, sim)) ok = true;
+    else if (sim.pv && sim.pv[id] && sim.valveToggle) ok = sim.valveToggle(id) == null;   // 調節弁(傘付き)は四角では動かない
+    if (window.RbmkSound) { if (ok) { if (RbmkSound.beep) RbmkSound.beep(); } else if (RbmkSound.caution) RbmkSound.caution(); }
     tick();
   }
   inner.addEventListener("click", function (e) { var t = e.target.closest(".vt"); if (t) tap(t); });

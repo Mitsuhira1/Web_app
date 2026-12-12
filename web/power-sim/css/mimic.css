@@ -101,3 +101,5 @@
 .has-sysbar #view-pipe .pp-pages{visibility:hidden;width:470px}
 .has-sysbar #view-pipe .pp-dl .lab{font-size:12px}
 .has-sysbar #view-pipe .pp-dw{width:118px;box-sizing:border-box}
+/* 2〜6号機の配管操作の横の欄(流量・調節弁)は、号機の CSS に .panel が無いと地が透けて灰色になった(5号機)。全号機で盤の色にそろえる(2026-12-12) */
+.has-sysbar #view-pipe .pp-side>.panel{background:#d3d0c1;border:1.5px solid #33373a;padding:5px;box-sizing:border-box}

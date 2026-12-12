@@ -346,6 +346,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/fluct.js"></script>
+<script src="../js/rec-hidpi.js"></script>
 <script src="../js/dial.js"></script>
 <script>
 "use strict";
@@ -420,17 +421,17 @@ $("dmgRows").innerHTML = [0,1,2].map(i=>
 
 const ALMS=[
   ["pressH", "鉄管圧 高",   true],
-  ["pressHH","鉄管圧 高高", false],
-  ["vibH",   "振動 高",     false],
+  ["pressHH","鉄管圧 高高", true],
+  ["vibH",   "振動 高",     true],
   ["rough",  "ラフ領域",    true],
   ["cav",    "キャビ指標",  true],
   ["upLow",  "上池 低水位", true],
   ["upHigh", "上池 高水位", true],
-  ["lowHigh","下池 高水位", false],
+  ["lowHigh","下池 高水位", true],
   ["over",   "過速度",      true],
   ["tmpH",   "軸受温 高",   false],
-  ["upEmpty","上池 空",     false],
-  ["pumpNG", "揚水 不可",   false]
+  ["upEmpty","上池 空",     true],
+  ["pumpNG", "揚水 不可",   true]
 ];
 $("almGrid").innerHTML = ALMS.map(([k,lab,used])=>`<div class="alm${used?"":" na"}" id="alm-${k}">${lab}</div>`).join("");
 
@@ -520,17 +521,17 @@ function almStates(s){
   const has=id=>(s.alarms||[]).some(a=>a.id===id);
   return {
     pressH:  has("SURGE_HIGH") ? "y" : 0,
-    pressHH: 0,
-    vibH:    0,
+    pressHH: penstockMPa(s) > 5.0 ? "r" : 0,          // 鉄管圧力の赤帯(5.0 MPa)を超えた(2026-12-12 ユーザーの指示「殆ど警報が鳴らない号機」で、計算にある値でつないだ)
+    vibH:    (s.mode==="generate" && s.roughZoneIndex>=0.8) ? "y" : 0,   // 脈動が強い(ラフ領域の奥)
     rough:   (s.mode==="generate" && s.roughZoneIndex>=0.5) ? "y" : 0,
     cav:     has("CAVITATION") ? "y" : 0,
     upLow:   has("UPPER_LOW")  ? "y" : 0,
     upHigh:  has("UPPER_HIGH") ? "y" : 0,
-    lowHigh: 0,
+    lowHigh: s.lowerLevelFrac > 0.97 ? "y" : 0,       // 下池水位の赤帯
     over:    has("OVERSPEED")  ? "r" : 0,
     tmpH:    0,
-    upEmpty: 0,
-    pumpNG:  0
+    upEmpty: s.upperLevelFrac <= 0.001 ? "r" : 0,     // 上池が空(発電できない)
+    pumpNG:  (s.lowerLevelFrac < 0.03 || s.upperLevelFrac > 0.97) ? "y" : 0   // 下池が空・上池が満水で揚水できない
   };
 }
 
@@ -652,7 +653,7 @@ function draw(s){
 
   // 記録計（出力: -2200..+2200 MW, 鉄管圧: 0..8 MPa）
   const cv=$("rec"), ctx=cv.getContext("2d");
-  const W=cv.width, Hh=cv.height;
+  const W=368, Hh=128; PPRec.ctx(cv,W,Hh);   // 画面の細かさで描く(js/rec-hidpi.js)
   ctx.fillStyle="#e9e4d0"; ctx.fillRect(0,0,W,Hh);
   ctx.strokeStyle="rgba(120,110,80,.35)"; ctx.lineWidth=1;
   for(let x=0;x<W;x+=24){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,Hh);ctx.stroke();}

@@ -326,6 +326,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/fluct.js"></script>
+<script src="../js/rec-hidpi.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/spin.js"></script>
 <script>
@@ -436,7 +437,8 @@ function derivePhase(){
 }
 /* ---------- render ---------- */
 const ctx=$('chart').getContext('2d');
-function drawChart(){const W=436,H=148;ctx.fillStyle='#e8e2cc';ctx.fillRect(0,0,W,H);
+function drawChart(){const W=436,H=132;PPRec.ctx($('chart'),W,H);   // 画面の細かさで描く。高さは canvas と同じ 132(前は 148 で中心線が下にずれていた)
+ ctx.fillStyle='#e8e2cc';ctx.fillRect(0,0,W,H);
  ctx.strokeStyle='#c9c2a8';ctx.lineWidth=1;for(let y=0;y<=4;y++){ctx.beginPath();ctx.moveTo(0,y*H/4);ctx.lineTo(W,y*H/4);ctx.stroke();}
  if(recData)recData.update();
  if(recLog.length<2)return;

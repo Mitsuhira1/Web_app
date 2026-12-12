@@ -401,6 +401,8 @@
     if (bs.eccs) { bs.eccs.p.forEach(function (r, i) { o['eccs' + i] = !!r; }); var dd = bs.eccs.d || {}; o.dsl = !!(dd.run && (dd.ts == null || dd.ts >= 0.5)); o.dslBrk = !!(dd.run && (dd.brk || dd.brk === undefined)); }
     return o;
   }
+  // 警報の試験: 警報窓の音(黄の警報音)とブザーを両方鳴らす(全号機。2026-12-12 ユーザーの指示「警報試験で警告灯のみがつき、警報もブザーも鳴らない号機がある」)
+  function almTest() { unlock(); one(ALM_YEL[0], 0.28); one('alarm_clock_loop', 0.4, true); }
   function pumpSounds(started, stopped) {
     var now = performance.now();
     if (now < quietUntil || !(started || stopped)) return;
@@ -547,6 +549,11 @@
     setInterval(genericTick, 100);
     // A-04: ブザー止は画面文言に依存せず固定ID(全号機共通)で判定し、押下直後に消音する
     var BUZZER_IDS = { buzOff: 1, buzzerBtn: 1, bBuzz: 1, btnBuzzer: 1, buzBtn: 1 };
+    // 警報の試験のボタン(2〜6号機。灯を点けるのは各号機、音はここで鳴らす)
+    var TEST_IDS = { almTest: 1, lampTestBtn: 1, bLamp: 1, btnAlmTest: 1 };
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button'); if (b && TEST_IDS[b.id]) almTest();
+    });
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('button'); if (!b) return;
       var t = (b.textContent || '').replace(/\s+/g, '');
@@ -604,7 +611,7 @@
   var api = {
     update: update,
     caution: function () { one(pick('beep', BEEP), 0.5); },          // 押した操作ができない時
-    test: function () { one('alarm_clock_loop', 0.4, true); },        // 警報の試験
+    test: almTest,        // 警報の試験(警報音とブザー)
     beep: function () {                                                // 配管操作の盤の弁の四角を押した時の「ピッ」
       var c = audio(); if (!c || !ready()) return;
       var o = c.createOscillator(), g = c.createGain(), t = c.currentTime;

@@ -355,6 +355,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/fluct.js"></script>
+<script src="../js/rec-hidpi.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/spin.js"></script>
 <script>
@@ -589,10 +590,10 @@ document.querySelectorAll(".icbtn").forEach(b=>b.addEventListener("click",()=>re
 /* ---------- recorder ---------- */
 const rec=$("rec"),rx=rec.getContext("2d");
 // 記録計の幅は調節計と並べた残り。描く点の数を見た目の幅にそろえる(横に伸び縮みさせない)
-function fitRec(){const w=Math.round(rec.clientWidth),h=Math.round(rec.clientHeight);if(w>100&&rec.width!==w)rec.width=w;if(h>40&&rec.height!==h)rec.height=h;}
+let recW=440,recH=124;function fitRec(){const w=Math.round(rec.clientWidth),h=Math.round(rec.clientHeight);if(w>100)recW=w;if(h>40)recH=h;}
 addEventListener("load",fitRec);addEventListener("resize",fitRec);
 function drawRec(){
- const W=rec.width,H=rec.height;
+ fitRec();const W=recW,H=recH;PPRec.ctx(rec,W,H);   // 画面の細かさで描く(js/rec-hidpi.js)
  rx.fillStyle="#ddd6bd";rx.fillRect(0,0,W,H);
  rx.strokeStyle="#b9b096";rx.lineWidth=1;
  for(let i=1;i<6;i++){const gy=Math.round(H*i/6);rx.beginPath();rx.moveTo(0,gy);rx.lineTo(W,gy);rx.stroke();}
