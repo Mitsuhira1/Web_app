@@ -1,6 +1,6 @@
 /* 1号機(RBMK-1000)の系統図。2026-12-07 ユーザーの指示「系統図を全面的に作り直す(平べったくて分かりにくい)・系統ごとに流量計」。
  * 見た目は配管の盤の案C(js/mimic.js)。左の盤 = 多重強制循環系(汽水分離器 4・主循環ポンプ 8・炉心・ECCS・停止時冷却)、
- * 中 = 主蒸気・タービン・復水器・脱気器・給水ポンプ、右 = 発電機・循環水・復水ポンプ・復水浄化・復水貯蔵タンク。
+ * 中 = 主蒸気・タービン・復水器・脱気器・給水ポンプ、右 = 発電機・循環水・復水ポンプ・復水浄化・純水タンク・復水貯蔵タンク。
  * 値は app.js の render() から update(s, bs, ui) で入る(系統図のタブを開いている時だけ)。
  * 同じ量を測る別々の計器(4 つの分離器の水位など)は、計器ごとの揺らぎで少しずつ違う値を出す(PPMimic.Noise。模擬時間で進む)。
  * 弁・ポンプのランプは 赤=開・運転 / 緑=閉・停止(回り上がり・惰性の間は行き先の色が点滅)。 */
@@ -21,7 +21,7 @@
     "循環水": "CIRC WATER", "取水": "INTAKE", "放水": "OUTFALL", "復水ポンプ": "CONDENSATE PUMPS", "復水流量": "COND FLOW",
     "脱塩器": "POLISHERS", "導電率": "CONDUCTIVITY", "水位調整弁": "LEVEL V", "脱気器": "DEAERATOR", "加熱蒸気": "HEATING STEAM",
     "給水ポンプ": "FEED PUMPS", "流量 t/h": "FLOW t/h", "復水貯蔵タンク": "CONDENSATE STORAGE", "補給ポンプ": "MAKEUP PUMPS",
-    "補給": "MAKEUP", "ホットウェルへ": "TO HOTWELL", "注入弁": "INJ VALVE", "ECCS 水源": "ECCS SUPPLY", "ディーゼル": "DIESEL",
+    "補給": "MAKEUP", "補給弁": "MAKEUP V", "循環水 流量": "CW FLOW", "純水タンク": "DM WATER TANK", "純水製造": "DEMINERALIZED WATER", "注入弁": "INJ VALVE", "ECCS 水源": "ECCS SUPPLY", "ディーゼル": "DIESEL",
     "停止時冷却": "SHUTDOWN COOLING", "熱交換器": "SDC HX", "蒸気": "STEAM", "気水混合": "STEAM-WATER", "冷却材": "COOLANT", "復水": "CONDENSATE",
     "注入": "INJECTION", "開度": "POSITION", "タンク A": "TANK A", "タンク B": "TANK B"
   };
@@ -30,7 +30,7 @@
   var DR = [64, 190, 322, 448], DS = ["DS-1", "DS-2", "DS-3", "DS-4"];   // 汽水分離器の左端
   var MX = [160, 214, 268, 322, 392, 446, 500, 554];                    // 主循環ポンプの列
   var FX = [690, 746, 802, 858, 914];                                   // 給水ポンプの列
-  var CPX = [1010, 1070, 1130], CWX = [1130, 1200], SDX = [470, 550], EPX = [230, 300], MUX = [1170, 1230];
+  var CPX = [1010, 1070, 1130], CWX = [1130, 1200], SDX = [470, 550], EPX = [230, 300];
 
   function build() {
     var m = PPMimic(W, H, { seams: [640, 960] }), p = m.pipe, hop = m.hop, tag = m.tag, note = m.note, dig = m.dig;
@@ -102,14 +102,14 @@
     m.box(1112, 52, 16, 16, "#151715", 1.5); m.lamp("brk", 1106, 36); tag("遮断器", 1136, 36); tag("系統", 1214, 44);
     dig("mwe", "MWe", 1020, 138, 82, 4); dig("hz", "Hz", 1160, 70, 80, 4, 2);
     // 復水器・ホットウェル
-    m.box(800, 176, 210, 46, null, 2.5); tag("復水器", 808, 181, "eq"); dig("vac", "kPa", 904, 188, 76, 3, 1);
+    m.box(800, 176, 210, 46, null, 2.5); tag("復水器", 808, 181, "eq"); dig("vac", "kPa", 924, 188, 76, 3, 1);
     m.box(860, 222, 100, 28, "#c8c5b5", 2); dig("hw", "mm", 878, 225, 64, 3); tag("ホットウェル", 862, 254);
     // 循環水
-    p([[1250, 262], [CWX[0], 262]], C.cw, 6, false, [[0, 0.25]]); note("取水", 1222, 268);
-    CWX.forEach(function (x, k) { p([[x, 262], [x, 188]], C.cw, 6); m.pump(x, 232, 12, "u"); tag("CW-" + (k + 1), x + 15, 212); m.lamp("cw" + k, x + 15, 231); dig("cwf" + k, "m³/h", 1110 + k * 76, 138, 74, 5); });
+    p([[1258, 262], [CWX[0], 262]], C.cw, 6, false, [[0, 0.2]]); note("取水", 1256, 244, "ra");
+    CWX.forEach(function (x, k) { p([[x, 262], [x, 188]], C.cw, 6); m.pump(x, 232, 12, "u"); tag("CW-" + (k + 1), x + 15, 206); m.lamp("cw" + k, x + 15, 224); });
     p([[CWX[1], 188], [1010, 188]], C.cw, 6, true, [[0, 0.5]]);
-    p([[1010, 212], [1050, 212], [1050, 262]], C.cw, 6, false, [[1, 0.5]]); m.arrow(1050, 270, "d", C.cw); note("放水", 1058, 258);
-    tag("循環水", 1110, 166);
+    p([[1010, 212], [1090, 212], [1090, 244]], C.cw, 6, false, [[0, 0.5]]); m.arrow(1090, 252, "d", C.cw); note("放水", 1082, 232, "ra");
+    tag("循環水 流量", 1172, 271, "ra"); dig("cwf", "m³/h", 1178, 268, 80, 5);
     // ---------- 復水 ----------
     p([[940, 250], [940, 296], [CPX[2], 296]], C.cond, 5, false, [[0, 0.6]]);
     CPX.forEach(function (x, k) { p([[x, 296], [x, 360]], C.cond, 5); m.pump(x, 328, 11, "d"); tag("CP-" + (k + 1), x + 15, 304); m.lamp("cp" + k, x + 15, 322); });
@@ -121,8 +121,8 @@
     m.valve("dalv", 1040, 462, "h", true); tag("水位調整弁", 1004, 426);
     note("導電率", 1100, 396); dig("cond", "µS/cm", 1094, 408, 72, 3, 2);
     // 脱気器
-    p([[900, 420], [900, 490]], C.steam, 4, false, [[0, 0.3]]); m.arrow(900, 414, "d", C.steam); m.valve("dast", 900, 446, "v", true); tag("加熱蒸気", 908, 412);
-    m.drum(780, 474, 160, 32); tag("脱気器", 790, 483, "eq"); dig("dal", "m", 866, 479, 56, 3, 2); dig("dap", "MPa", 790, 444, 72, 3, 2);
+    p([[900, 420], [900, 490]], C.steam, 4, false, [[0, 0.3]]); m.arrow(900, 414, "d", C.steam); m.valve("dast", 900, 446, "v", true); tag("加熱蒸気", 888, 412, "ra");
+    m.drum(780, 474, 160, 32); tag("脱気器", 790, 483, "eq"); dig("dal", "m", 878, 479, 56, 3, 2); dig("dap", "MPa", 790, 444, 72, 3, 2);
     // 給水ポンプ
     p([[860, 490], [860, 530]], C.feed, 5, false, [[0, 0.75]]);
     p([[FX[0], 530], [FX[4], 530]], C.feed, 5);
@@ -132,17 +132,22 @@
     });
     p([[668, 640], [FX[4], 640]], C.feed, 5, true, [[0, 0.04]]);
     note("流量 t/h", 692, 670); tag("給水ポンプ", 746, 512);
-    m.valve("frv", 668, 596, "v", true); note("給水調節弁", 678, 470);
-    tag("給水", 678, 426); dig("fwt", "t/h", 678, 442, 84, 4); dig("frvp", "%", 678, 482, 60, 3);
+    m.valve("frv", 668, 500, "v", true); note("給水調節弁", 680, 474);
+    tag("給水", 678, 420); dig("fwt", "t/h", 678, 436, 84, 4); dig("frvp", "%", 680, 489, 60, 3);
     tag("タービン", 648, 1, "sec");
-    // ---------- 復水貯蔵・補給 ----------
+    // ---------- 純水・復水貯蔵・補給 (rbmk-bop.js と同じ流れ: 純水製造 → 純水タンク → 補給ポンプ → 復水貯蔵タンク → 補給弁 → ホットウェル) ----------
     m.box(980, 520, 60, 80, null, 2); tag("タンク A", 984, 526); dig("cstA", "%", 984, 556, 52, 3);
     m.box(1050, 520, 60, 80, null, 2); tag("タンク B", 1054, 526); dig("cstB", "%", 1054, 556, 52, 3);
     tag("復水貯蔵タンク", 980, 500);
-    p([[1010, 600], [1010, 640], [MUX[1], 640]], C.cond, 4, false, [[1, 0.5]]); p([[1080, 600], [1080, 640]], C.cond, 4);
-    MUX.forEach(function (x, k) { p([[x, 640], [x, 520], [MUX[0], 520]], C.cond, 4); m.pump(x, 590, 11, "u"); tag("MU-" + (k + 1), x - 46, 560); m.lamp("mu" + k, x - 42, 576); });
-    p([[MUX[0], 520], [MUX[0], 486]], C.cond, 4); m.arrow(MUX[0], 480, "u", C.cond); tag("ホットウェルへ", 1180, 488);
-    tag("補給", 1124, 650); dig("muf", "t/h", 1176, 646, 76, 3);
+    m.box(1194, 520, 60, 80, null, 2); dig("dwt", "%", 1198, 556, 52, 3);
+    tag("純水タンク", 1252, 500, "ra");
+    p([[1224, 478], [1224, 512]], C.cond, 4); m.arrow(1224, 520, "d", C.cond); tag("純水製造", 1216, 470, "ra");
+    [540, 584].forEach(function (y, k) { p([[1194, y], [1110, y]], C.cond, 4, false, [[0, 0.2]]); m.pump(1140, y, 11, "l"); tag("MU-" + (k + 1), 1156, y - 22); m.lamp("mu" + k, 1156, y + 6); });
+    p([[1010, 600], [1010, 640]], C.cond, 4);
+    p([[1080, 600], [1080, 640], [972, 640], [972, 236], [960, 236]], C.cond, 4, true, [[1, 0.5], [2, 0.3]]);
+    hop(972, 296, "v", 4); hop(972, 462, "v", 4);
+    m.valve("mkv", 972, 380, "v", true); note("補給弁", 944, 373, "ra");
+    tag("補給", 1118, 659, "ra"); dig("muf", "t/h", 1124, 656, 76, 3);
     tag("発電機・復水", 968, 1, "sec");
     // 凡例
     [["蒸気", C.steam], ["気水混合", C.mix], ["冷却材", C.cool], ["給水", C.feed], ["復水", C.cond], ["循環水", C.cw], ["ECCS", C.eccs]].forEach(function (r, i) {
@@ -206,7 +211,9 @@
     V.msiv = !!ui.msivOpen; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 }; V.dump = { pos: bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.6, 0, 1) : bs.dump.man };
     D.rpm = f0(cl(tb.rpm, 0, 9999)); D.mwe = f0(cl(s.electricMW, 0, 9999)); D.hz = fd(bs.gridHz, 2); S.brk = !!tb.brk;
     D.vac = fd(cl(bs.cond.vac + n("vac", 0.15, 5), 0, 99.9), 1); D.hw = f0(cl(bs.hw.level + n("hw", 3, 4), -999, 999));
-    bs.cw.forEach(function (r, k) { var v = sp["cw" + (k + 1)]; D["cwf" + k] = f0(fl(40000 * (v == null ? (r ? 1 : 0) : v), 0.008, "cw" + k)); S["cw" + k] = lamp("cw" + (k + 1), r); });
+    var cwq = 0;
+    bs.cw.forEach(function (r, k) { var v = sp["cw" + (k + 1)]; cwq += fl(40000 * (v == null ? (r ? 1 : 0) : v), 0.008, "cw" + k); S["cw" + k] = lamp("cw" + (k + 1), r); });
+    D.cwf = f0(cl(cwq, 0, 99999));
     // 復水・脱気器・給水
     bs.cp.forEach(function (r, k) { S["cp" + k] = lamp("cp" + (k + 1), r); });
     D.cpf = f0(cl(fl(bs.cpFlow || 0, 0.008, "cpf"), 0, 9999));
@@ -230,6 +237,7 @@
     // 復水貯蔵・補給
     D.cstA = f0(cl(bs.cst[0] * 100, 0, 100)); D.cstB = f0(cl(bs.cst[1] * 100, 0, 100));
     bs.mu.forEach(function (r, k) { S["mu" + k] = lamp("mu" + (k + 1), r); });
+    D.dwt = f0(cl(((bs.dw && bs.dw.tank) || 0) * 100, 0, 100)); V.mkv = { pos: (bs.hw && bs.hw.valve) || 0 };
     D.muf = f0(cl(fl(bs.mkFlow || 0, 0.01, "muf"), 0, 999));
     M.set({ d: D, m: Mm, s: S, v: V });
   }
