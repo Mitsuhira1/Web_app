@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" class="sim-root">
+<html lang="ja" class="sim-root pps-loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -161,6 +161,10 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/dcstop.css">
+<style>/* 盤は js が全部動くまで見せない(読み込み中に元の形の盤が見えないように。js/reveal.js が外す。js/reveal.js が読めなかった時も 30 秒で見せる) */
+html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
+@keyframes ppsReveal{to{opacity:1}}</style>
+<script src="../js/reveal.js"></script>
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
