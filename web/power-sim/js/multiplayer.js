@@ -36,7 +36,7 @@ function safeName(s, fb) { var v = String(s == null ? "" : s).replace(/[\u0000-\
 function myIcon() { try { var P = window.PPSProfile; return P ? P.get().icon : null; } catch (e) { return null; } }
 function avHTML(p, size) {
   var P = window.PPSProfile;
-  if (P && p && P.validIcon(p.icon)) return '<img class="mp-avi" src="' + esc(P.iconSrc(p.icon)) + '" width="' + size + '" height="' + size + '" alt="" style="width:' + size + 'px;height:' + size + 'px;border-radius:' + Math.max(2, Math.round(size * 0.1)) + 'px;object-fit:cover;vertical-align:middle;border:1px solid rgba(0,0,0,.45)">';
+  if (P && p && P.validIcon(p.icon)) return '<img class="mp-avi" src="' + esc(P.iconSrc(p.icon, p.name)) + '" width="' + size + '" height="' + size + '" alt="" style="width:' + size + 'px;height:' + size + 'px;border-radius:' + Math.max(2, Math.round(size * 0.1)) + 'px;object-fit:cover;vertical-align:middle;border:1px solid rgba(0,0,0,.45)">';
   return null;
 }
 function randomRoomCode() {
