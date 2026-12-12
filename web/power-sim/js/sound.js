@@ -254,12 +254,13 @@
   }
   // 続けて押した時は、前の押した音を 0.015 秒で消してから鳴らす(重ねない)
   var swLast = null;
-  function swPlay(n) {
-    var b = decoded[file(n, 1)]; if (!b || !ready()) { one(n, 0.8, true); return; }
+  function swPlay(n, gain) {
+    if (gain == null) gain = 0.8;
+    var b = decoded[file(n, 1)]; if (!b || !ready()) { one(n, gain, true); return; }
     var t = ctx.currentTime;
     if (swLast) { try { swLast.g.gain.setValueAtTime(swLast.g.gain.value, t); swLast.g.gain.linearRampToValueAtTime(0, t + 0.015); swLast.src.stop(t + 0.02); } catch (e) {} }
-    log({ ev: 'one', name: n, g: 0.8 });
-    swLast = play(b, 0.8, 1, t);
+    log({ ev: 'one', name: n, g: gain });
+    swLast = play(b, gain, 1, t);
   }
   // マウスのクリック音(合成。押した時のカチッだけ)
   function mclick(up) {
@@ -275,6 +276,8 @@
     unlock();
     var b = e.target.closest && e.target.closest('button');
     if (b && b.id === 'menuBtn') return;
+    // 切替スイッチ・ピストル形は、押した時でなく、つまみが止まる所へ入った時に js/ctlsw.js が鳴らす(PPSSound.sw。2026-12-12 ユーザーの指示)
+    if (e.target.closest && e.target.closest('.pps-sel,.pps-pistol')) return;
     // その時押せないボタン(nogo)は、クリック音ではなく、ボタンの音+注意ビープ(ピピピ)を押した瞬間に出す(2026-12-09 ユーザーの仕様指示)
     if (b && !b.disabled && b.classList.contains('nogo')) { if (physical(b)) swPlay(pick('sw', SWB)); if (ready()) one(pick('beep', BEEP), 0.5); return; }
     if (physical(b)) {
@@ -613,6 +616,7 @@
       o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.09);
     },
     click: function () { unlock(); mclick(false); },
+    sw: function (g) { unlock(); if (ready()) swPlay(pick('sw', SWB), g); },   // 切替スイッチ・ピストル形のつまみが止まる所へ入った時の「ガチャッ」(js/ctlsw.js)
     unlock: unlock,   // メニューの「起動」を押した時に、メニューから呼ぶ(js/play-host.js。盤の中をクリックしなくても音が出るように)
     cover: cover, dg: dgSet,
     level: function () { return level; }, setLevel: setLevel, physical: physical

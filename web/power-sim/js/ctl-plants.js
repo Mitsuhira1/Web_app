@@ -34,9 +34,9 @@
       sel: [['[data-grp="0"]', '[data-grp="1"]', '[data-grp="2"]']],
       pistol: [["#brOut", "#brIn", { lamp: "#brLamp", isOn: function () { return lampOn("#brLamp"); } }]]
     },
-    // 4号機 汽力: 遮断器の開閉器で並列・解列(解列は 2026-12-12 に追加)
+    // 4号機 汽力: 遮断器の開閉器で並列・解列(解列は 2026-12-12 に追加)。板の字は実物の遮断器の開閉器と同じ「開放/投入」(解列/並列では英露の字が重なった)
     steam: { guard: [["#tripbtn", { face: "MFT", npl: false }]],
-      pistol: [["#bUnsync", "#bSync", { isOn: function () { var b = document.querySelector("#bSync"); return !!b && b.classList.contains("on"); } }]] },
+      pistol: [["#bUnsync", "#bSync", { offLabel: "開放", onLabel: "投入", isOn: function () { var b = document.querySelector("#bSync"); return !!b && b.classList.contains("on"); } }]] },
     gtcc: {
       sel: [['[data-amb="5"]', '[data-amb="15"]', '[data-amb="25"]', '[data-amb="35"]'], { b: ["#btnDem420", "#btnDem588", "#btnDem840"], span: 160 }],
       guard: [["#tripBtn", { label: "手動トリップ" }]],
