@@ -21,6 +21,7 @@ async function until(fn, ms, step) { const t0 = Date.now(); while (Date.now() - 
   await ctx.addInitScript(() => { window.PPS_MP_TAKEOVER_MS = 4000; });
   const errs = [];
   const open = async (name, url) => { const p = await ctx.newPage(); p.on("pageerror", e => errs.push(name + ": " + e.message + " @ " + String(e.stack||"").split("\n").slice(1,3).join(" | "))); await p.goto(BASE + url); await wait(1500); return p; };
+  const store = (p, c) => p.evaluate(c => { try { return JSON.parse(localStorage.getItem("pps-mp-store-" + c) || "null"); } catch (e) { return null; } }, c);
   const info = p => p.evaluate(() => window.PPSMP ? PPSMP.info() : null);
   const path = p => new URL(p.url()).pathname.replace("/power-sim/", "");
 
@@ -79,6 +80,7 @@ async function until(fn, ms, step) { const t0 = Date.now(); while (Date.now() - 
   await B.click("#mpAwayLobby");
   ok(await until(() => path(B) === "" || path(B) === "index.html", 8000), "「全員でロビーに戻る」でホストもメニューへ");
   ok(await until(async () => { const i = await info(B); return i && i.active && i.phase === "lobby"; }, 8000), "ロビーに戻っている");
+  ok(await until(async () => { const s = await store(B, code); return s && s.state && s.state.phase === "lobby" && !("save" in s.state) && !("snap" in s.state); }, 6000), "ロビーに戻ると、運転の状態(save・snap)は部屋から消える");
   ok(await until(() => B.isVisible("#mpPlantSel"), 4000), "新しいホストは対象号機を替えられる");
   await B.selectOption("#mpPlantSel", "rbmk");
   await wait(500);
@@ -86,6 +88,13 @@ async function until(fn, ms, step) { const t0 = Date.now(); while (Date.now() - 
   ok(await until(() => path(A) === "rbmk.html" && path(B) === "rbmk.html", 10000), "号機を替えて開始すると、全員が 1号機の画面へ");
   await wait(7000);   // ホストが状態を書く(5 秒ごと)
   const tb = await B.evaluate(() => PPSHooks.getSnapshot().state.t);
+
+  /* 後片付け: 操作の記録は画面に出す 60 件 + 20 件を超えたら古い方を消す。運転の保存は小数を丸めて小さく */
+  await B.evaluate(() => { for (let i = 0; i < 100; i++) window.PPSOpLog({ kind: "scale", value: i }); });
+  ok(await until(async () => { const s = await store(B, code); return s && s.oplog && Object.keys(s.oplog).length <= 80; }, 6000), "操作の記録は古い方から消える (" + Object.keys(((await store(B, code)) || {}).oplog || {}).length + " 件)");
+  const sv = ((await store(B, code)) || {}).state || {};
+  const raw = await B.evaluate(() => JSON.stringify(PPSHooks.saveState()).length);
+  ok(sv.save && sv.save.length < raw * 0.85, "1号機の運転の保存は小数を丸めて小さく (" + raw + " → " + (sv.save || "").length + " 字)");
 
   /* 7. ホストの画面を閉じる → 残った人がホストになり、書いておいた状態から続く */
   await B.close();
@@ -107,6 +116,13 @@ async function until(fn, ms, step) { const t0 = Date.now(); while (Date.now() - 
   await A.click(`#mpMembers [data-kick="${cuid}"]`);
   ok(await until(async () => { const i = await info(C); return i && !i.active; }, 8000), "ホストが外した人はルームから出る");
   ok(await C.isVisible("#mpEnded"), "外された人には知らせが出る");
+
+  /* 9. ローカルの部屋: ホストがいなくなって 10 分たった部屋の中身は、メニューを開くと localStorage から消える */
+  const D = await open("D", "?noprofile=1");
+  await D.evaluate(() => { const d = JSON.parse(localStorage.getItem("pps-mp-dir-v1") || "{}"); d["0001"] = { hostUid: "x", updatedAt: Date.now() - 11 * 60000 }; localStorage.setItem("pps-mp-dir-v1", JSON.stringify(d)); localStorage.setItem("pps-mp-store-0001", "{}"); localStorage.setItem("pps-mp-store-0002", "{}"); });
+  await D.reload(); await wait(1500);
+  ok(await D.evaluate(() => localStorage.getItem("pps-mp-store-0001") === null && localStorage.getItem("pps-mp-store-0002") === null && !JSON.parse(localStorage.getItem("pps-mp-dir-v1") || "{}")["0001"]), "使われなくなったローカルの部屋の中身は消える");
+  ok(await D.evaluate(c => localStorage.getItem("pps-mp-store-" + c) !== null, code), "使っている部屋の中身は残る");
 
   ok(errs.length === 0, "ページの例外なし " + errs.slice(0, 3).join(" / "));
   await browser.close();
