@@ -40,7 +40,7 @@
     "CHART FEED": "ПРОТ.", "CLEAR TREND": "СБР. ТРЕНД", "CLOSED": "ЗАКР.", "OPENED": "ОТКР.", "CMD": "ЗАД", "CMD STEP": "ЗАД. ШАГ",
     "CONDENSATE / FEED": "КОНД. / ПИТ.", "FEED / CONDENSATE": "ПИТАНИЕ / КОНД.", "TURBINE / CONDENSER": "ТУРБИНА / КОНД.", "CORE / FUEL": "АЗ / ТВС", "RECORDS / MAINT": "ЖУРНАЛ / ТО",
     "PIPING": "ТРУБЫ", "SAVE / LOAD": "СОХР./ЗАГР.", "CONNECT": "СТЫК.", "EXTRACT": "ИЗВЛ.", "DIAGRAM": "СХЕМА", "SYSTEM DIAGRAM": "СХЕМА", "SYSTEMS": "СИСТЕМЫ", "MONITOR": "ОБЗОР", "SECTION": "УЧАСТОК", "MAIN CIRCULATION": "КМПЦ", "STEAM / TURBINE": "ПАР / ТУРБИНА", "CONDENSATE / FEED": "КОНД. / ПИТ.", "ECCS / SHUTDOWN COOLING": "САОР / РАСХОЛ.",
-    "FAST": "БЫСТ", "SLOW": "МЕДЛ", "MED": "СРЕД", "STD": "СТД", "FEED VLV AUTO": "РПК АВТ", "FIX MYSELF": "СВОИМИ", "FLOW CTRL AUTO": "РЕГ. РАСХ. АВТ", "FLOW CTRL": "РЕГ. РАСХ.",
+    "SPEED A": "ОБОР. А", "SPEED B": "ОБОР. Б", "FAST": "БЫСТ", "SLOW": "МЕДЛ", "MED": "СРЕД", "STD": "СТД", "FEED VLV AUTO": "РПК АВТ", "FIX MYSELF": "СВОИМИ", "FLOW CTRL AUTO": "РЕГ. РАСХ. АВТ", "FLOW CTRL": "РЕГ. РАСХ.",
     "GROUP A": "ГР. A", "GROUP B": "ГР. B", "GROUP C": "ГР. C", "GROUP D": "ГР. D", "HP IN": "ЦВД", "LP IN": "ЦНД", "RATED": "НОМ.", "IGNITION": "ЗАЖИГ.",
     "LOAD REJ": "СБР. НАГР", "OUT": "ВЫХ", "IN": "ВВОД", "TURB GEN": "ТУРБОГЕНЕРАТОР", "GR D": "ГР. D", "GR A": "ГР. A", "GR B": "ГР. B", "FW AUTO": "РПК АВТ", "PURGE START": "ПУСК ПРОД.", "RESYNC": "СИНХР.", "ROLL": "РАЗГ.", "STM BYPASS OPEN": "БРУ ОТКР", "TEST": "ТЕСТ",
     "WARMING OFF": "ПРОГР. ОТКЛ", "SETTINGS": "НАСТР.",

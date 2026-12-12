@@ -247,6 +247,8 @@
 | 主盤 | 再循環66-01 | 流量制御弁 A | 閉 [rcFcvDn0] / 開 [rcFcvUp0] | — | — | — | — |
 | 主盤 | 再循環66-01 | 流量制御弁 B | 閉 [rcFcvDn1] / 開 [rcFcvUp1] | — | — | — | — |
 | 主盤 | 再循環66-01 | 流量制御 | 自動 [flowAutoBtn] / 手動 [flowManBtn] | 自動 | 自動 | 自動 | 自動 |
+| 主盤 | 再循環66-01 | 再循環ポンプ A 速度 | 低速 [rcSlow0] / 高速 [rcFast0] | — | 高速 | 高速 | 高速 |
+| 主盤 | 再循環66-01 | 再循環ポンプ B 速度 | 低速 [rcSlow1] / 高速 [rcFast1] | — | 高速 | 高速 | 高速 |
 | 主盤 | 制御棒62-01 | 制御棒 | 全棒 / A群 / B群 / 保持 [rodHoldBtn] / 引抜 [rodOutBtn] / 挿入 [rodInBtn] | 全棒 | 全棒 | 全棒 | 全棒 |
 | 主盤 | 制御棒62-01 | CRD ポンプ A | 起動 [crdStart0] / 停止 [crdStop0] | 起動 | 起動 | 起動 | 起動 |
 | 主盤 | 制御棒62-01 | CRD ポンプ B | 起動 [crdStart1] / 停止 [crdStop1] | 停止 | 停止 | 停止 | 停止 |
@@ -323,7 +325,7 @@
 | 主盤 | 給水35-01 | 給水制御 | 3要素 [bFw3] / 1要素 [bFw1] | 3要素 | 3要素 | 3要素 |
 | 主盤 | 給水35-01 | 高圧給水加熱器 | 入 [bHpH] / 切 [bHpHx] | 入 | 入 | 入 |
 | 主盤 | 給水35-01 | 低圧給水加熱器 | 入 [bLpH] / 切 [bLpHx] | 入 | 入 | 入 |
-| 主盤 | タービン41-01 | タービン | MSV 開 [bMsv] / TB 起動 [bRoll] / 暖機 解除 [bSoak] / 並列 [bSync] / 指令 切替 [bCmd] / ガバナ AUTO [bGovA] | MSV 開+ガバナ AUTO | MSV 開+TB 起動+並列+ガバナ AUTO | MSV 開+TB 起動+並列+ガバナ AUTO |
+| 主盤 | タービン41-01 | タービン | MSV 開 [bMsv] / TB 起動 [bRoll] / 暖機 解除 [bSoak] / 解列 [bUnsync] / 並列 [bSync] / 指令 切替 [bCmd] / ガバナ AUTO [bGovA] | MSV 開+ガバナ AUTO | MSV 開+TB 起動+並列+ガバナ AUTO | MSV 開+TB 起動+並列+ガバナ AUTO |
 | 主盤 | タービン41-01 | 変化率 MW/min | 3 / 5 / 10 | 5 | 5 | 5 |
 | 主盤 |  |  | MFT トリップ [tripbtn] / 復帰 [bReset] / 警報 確認 [bAck] / ブザー止 [bBuzz] / ランプ 試験 [bLamp] | — | — | — |
 

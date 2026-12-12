@@ -166,6 +166,10 @@
     rodRatePerS: 0.005,                          // 通常駆動 (水圧CRD) の速度制限 [割合/s]
     scramSeconds: 3.8,                           // スクラム全挿入所要 [s] (90%挿入 約3.5s の技術仕様に対応)
     recircLoops: 2,
+    // 再循環ポンプの低速/高速(2026-12-12)。BWR-5 の実機どおり、ポンプは低周波の電源(低周波 MG)で低速 25% で起動し、
+    // 給水流量が 20% を超えてから高速(主の電源。回転は速度指令に従う)へ切り替える(低い給水流量では吸込側の余裕が足りず、高速は使わない)
+    recircLowSpeed: 0.25,
+    recircFastFeedPermit: 0.20,
     bypassFracMax: 0.30,                         // タービンバイパス容量 (定格蒸気比)
     reliefStartMPa: 7.90, reliefFullMPa: 8.30    // 安全/逃し弁の吹出開始〜全開 (代表設定)
   };
@@ -216,6 +220,7 @@
 
     this.pumpSpeed = ic.recircSpeed; this.pumpCmd = ic.recircSpeed; this.pumpTripped = false;
     this.pumpOn = [ic.recircSpeed > 0.01, ic.recircSpeed > 0.01]; this.pumpSpd = [ic.recircSpeed, ic.recircSpeed];   // 再循環ポンプは A/B 個別 (速度指令は共通)
+    this.pumpFast = [ic.recircSpeed > 0.01, ic.recircSpeed > 0.01];   // 高速運転中か(false = 低速。止まっている間も false: 起動は低速から)
     this.flowFrac = this._flowTarget();
     this.voidRated = this._voidTargetAt(1, 1, d.ratedPressureMPa); // 定格平衡ボイド (反応度の基準)
     this.coolantTempC = isCold ? 35 : this.sat.tsatC;
@@ -378,13 +383,35 @@
     if (this.loopTrip && this.loopTrip[i]) { this._event('IL_FAIL', '再循環ポンプ ' + 'AB'[i] + ' 起動不可: 故障で停止中'); return false; }
     if (this.pumpOn[i]) return false;
     this.pumpOn[i] = true; this.pumpTripped = false;
-    this._event('RECIRC_START', '再循環ポンプ ' + 'AB'[i] + ' 起動'); return true;
+    if (!this.pumpFast) this.pumpFast = [false, false];
+    this.pumpFast[i] = false;   // 起動は低周波 MG の低速から
+    this._event('RECIRC_START', '再循環ポンプ ' + 'AB'[i] + ' 起動 (低速)'); return true;
   };
   Simulator.prototype.stopRecircPump = function (i) { // A/B 個別の停止 (コーストダウンする)
     if (!this.pumpOn) this.pumpOn = [false, false];
     if (!this.pumpOn[i]) return false;
     this.pumpOn[i] = false;
+    if (this.pumpFast) this.pumpFast[i] = false;
     this._event('RECIRC_STOP', '再循環ポンプ ' + 'AB'[i] + ' 停止'); return true;
+  };
+  /* 再循環ポンプの低速 ⇔ 高速の切り替え(A/B 個別)。fast = true で高速へ。
+   * 高速へは、低速で回り上がった後で、給水流量が 20% 以上の時だけ。速度指令が低速より低い時は、高速にしても回転が下がるだけなので受け付けない */
+  Simulator.prototype.setRecircPumpFast = function (i, fast) {
+    fast = !!fast;
+    if (!this.pumpFast) this.pumpFast = [false, false];
+    var on = this.pumpOn && this.pumpOn[i] && !this.pumpTripped && !(this.loopTrip && this.loopTrip[i]);
+    if (!on) { this._event('IL_FAIL', '再循環ポンプ ' + 'AB'[i] + ' 速度切替不可: 停止中'); return false; }
+    if (this.pumpFast[i] === fast) return false;
+    var d = this.def, low = d.recircLowSpeed;
+    if (fast) {
+      var ff = this.feedFlowKgS / this._steamRatedKgS(this.sat);
+      if (this.pumpSpd[i] < 0.95 * low * (1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2)) { this._event('IL_FAIL', '再循環ポンプ ' + 'AB'[i] + ' 高速切替不可: 低速で回り上がる途中'); return false; }
+      if (!(ff >= d.recircFastFeedPermit)) { this._event('IL_FAIL', '再循環ポンプ ' + 'AB'[i] + ' 高速切替不可: 給水流量 20% 未満'); return false; }
+      if (this.pumpCmd < low) { this._event('IL_FAIL', '再循環ポンプ ' + 'AB'[i] + ' 高速切替不可: 速度指令が低速より低い'); return false; }
+    }
+    this.pumpFast[i] = fast;
+    this._event(fast ? 'RECIRC_FAST' : 'RECIRC_SLOW', '再循環ポンプ ' + 'AB'[i] + (fast ? ' 高速へ切替' : ' 低速へ切替'));
+    return true;
   };
   /* 給水ポンプは 3 台とも運転員が台別に起動/停止する(各 50% 相当。系統図の吸込・吐出弁と直列) */
   Simulator.prototype.startFeedPump = function (i) {
@@ -448,7 +475,7 @@
     this._event(this.slcOn ? 'SLC_START' : 'SLC_STOP', 'SLC ' + (this.slcOn ? '起動 (ホウ酸注入)' : '停止'));
     return this.slcOn;
   };
-  Simulator.prototype.tripRecircPumps = function () { this.pumpTripped = true; this.pumpOn = [false, false]; this._event('RECIRC_TRIP', '再循環ポンプ トリップ (コーストダウン)'); };
+  Simulator.prototype.tripRecircPumps = function () { this.pumpTripped = true; this.pumpOn = [false, false]; this.pumpFast = [false, false]; this._event('RECIRC_TRIP', '再循環ポンプ トリップ (コーストダウン)'); };
   Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); this.turbineAuto = false; };
   Simulator.prototype.setTurbineAuto = function (on) { this.turbineAuto = !!on; };
   Simulator.prototype.setPressureSetpoint = function (mpa) { this.pressureSetMPa = clamp(mpa, 5.5, 7.6); };
@@ -533,10 +560,11 @@
 
     // 再循環ポンプ: A/B 個別の回転数。起動/速度変更は一次遅れ (tau 6s)、停止・トリップ時はコーストダウン (tau 15s)
     if (!this.pumpSpd) { this.pumpSpd = [this.pumpSpeed, this.pumpSpeed]; this.pumpOn = [!this.pumpTripped, !this.pumpTripped]; }
+    if (!this.pumpFast) this.pumpFast = [!!this.pumpOn[0], !!this.pumpOn[1]];   // 低速/高速の無い古い保存データは、回っているポンプを高速とする
     if (!this.loopF) { this.loopF = [1, 1]; this.loopTrip = [false, false]; }
     var degr = 1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2;   // 故障: 劣化は両台に効く
     for (var lp = 0; lp < 2; lp++) {
-      var tgt = (this.pumpOn[lp] && !this.pumpTripped && !this.loopTrip[lp]) ? this.pumpCmd * degr : 0;
+      var tgt = (this.pumpOn[lp] && !this.pumpTripped && !this.loopTrip[lp]) ? (this.pumpFast[lp] ? this.pumpCmd : d.recircLowSpeed) * degr : 0;   // 低速は速度指令によらず一定
       this.pumpSpd[lp] += (tgt - this.pumpSpd[lp]) * (1 - Math.exp(-dt / (tgt < this.pumpSpd[lp] ? 15 : 6)));
       this.loopF[lp] = this.pumpCmd > 0.01 ? clamp(this.pumpSpd[lp] / this.pumpCmd, 0, 1.2) : (this.pumpSpd[lp] > 0.01 ? 1 : 0);
     }
@@ -830,6 +858,7 @@
       recircLoopsRunning: ((this.pumpOn ? this.pumpOn[0] : true) && !(this.loopTrip && this.loopTrip[0]) && !this.pumpTripped ? 1 : 0) + ((this.pumpOn ? this.pumpOn[1] : true) && !(this.loopTrip && this.loopTrip[1]) && !this.pumpTripped ? 1 : 0),
       recircLoopTripped: this.loopTrip ? this.loopTrip.slice() : [false, false],
       recircLoopSpeed: this.pumpSpd ? this.pumpSpd.slice() : [this.pumpSpeed, this.pumpSpeed],
+      recircPumpFast: this.pumpFast ? this.pumpFast.slice() : [true, true], recircLowSpeed: d.recircLowSpeed,
       pv: JSON.parse(JSON.stringify(this.pv || {})), rcicRun: !!this.rcicRun, rcicKgS: this.rcicKgS || 0, srvManKgS: this.srvManKgS || 0, reliefKgS: this.reliefKgS || 0, loopV: (this.loopV || [1, 1]).slice(),
       feedTempC: this._feedTemp(), msivOpenFrac: this.msivOpen == null ? 1 : this.msivOpen,
       msivLinesOpen: 4 - Math.min(Math.round(this._fsum('msiv.spuriousClose')), 4),

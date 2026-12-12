@@ -18,12 +18,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const ctx = await browser.newContext();
     const host = await ctx.newPage(); await host.setViewportSize({ width: 1920, height: 1080 });
     const errs = []; host.on("pageerror", e => errs.push("host: " + e.message));
-    await host.goto(BASE + PAGES[plant] + "?mp=create&trans=local&auto=1");
+    await host.goto(BASE + PAGES[plant] + "?mp=create&trans=local&auto=1&noprofile=1");
     await wait(2500);
     const code = await host.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("pps-mp-dir-v1") || "{}"))[0]);
     const guest = await ctx.newPage(); await guest.setViewportSize({ width: 1280, height: 1024 });
     guest.on("pageerror", e => errs.push("guest: " + e.message));
-    await guest.goto(BASE + PAGES[plant] + "?mp=join&trans=local&auto=1&code=" + code);
+    await guest.goto(BASE + PAGES[plant] + "?mp=join&trans=local&auto=1&noprofile=1&code=" + code);
     await wait(2500);
     /* ゲストを操作できる立場に(観戦者は送り直しを頼めない) */
     await guest.evaluate(() => { const s = document.querySelector("[data-role-sel]"); if (s) { const vs = [...s.options].map(x => x.value); const o = vs.find(v => v !== "observer" && v !== "instructor" && v !== "chief") || s.value; s.value = o; s.dispatchEvent(new Event("change", { bubbles: true })); } });

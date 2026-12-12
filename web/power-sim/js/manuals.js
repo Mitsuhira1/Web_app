@@ -313,6 +313,7 @@
         ],
         controls: [
           ['再循環 (RCP-A/B 起動/停止・速度 ＋/－)', '炉心流量を変えるとボイド率が変化し、制御棒を動かさずに迅速に出力調整できます（上限 115%）。'],
+          ['再循環の速度 A/B (低速 / 高速)', 'ポンプは起動するといつも低速（低周波 MG・25%。速度指令によらず一定）で回ります。給水流量が 20% を超えたら「高速」を押すと、速度指令の回転まで回り上がります。'],
           ['制御棒 (引抜 / 挿入 / 保持)', '1回クリックで 5% 刻みの目標指令。「保持」で現在位置に停止します。'],
           ['給水 (自動 / 手動・＋/－)', '通常は「自動」で原子炉水位を 0 mm 付近に維持します。'],
           ['タービン (TG-1 起動/停止・遮断器・圧力設定・負荷設定)', 'TG-1「起動」でタービンを定格 1,500 rpm まで昇速し（約 3 分。その間の蒸気はバイパスへ）、定格回転で遮断器の開閉器を右（入）へ回して並列します。並列すると圧力制御がバイパスの蒸気をタービンへ移します。圧力設定（5.50〜7.60 MPa）と負荷指令を調整します。圧力設定を下げると一時的に蒸気流量が増えます。負荷を持ったまま遮断器を左（切）へ回すと、発電機の保護でタービンがトリップします。'],
@@ -320,10 +321,10 @@
         ],
         startup: [
           '初期条件で「IC-04 冷態停止」を選び、模擬速度を ×5 または ×20 にします。',
-          '再循環の「RCP-A」または「RCP-B」の「起動」を押し、炉心循環流量を確保します（冷態時は 45% 付近から始動）。',
+          '再循環の「RCP-A」または「RCP-B」の「起動」を押し、炉心循環流量を確保します（起動は低速 25%）。',
           '制御棒「引抜」を数回押して臨界・出力上昇（APRM 5〜15%）へ導き、冷却材を昇温・沸騰加圧させます。',
           '原子炉圧力が 6.5〜7.0 MPa に達したら、下部タービン枠の「TG-1 起動」を押してタービンを昇速し、1,500 rpm になったら遮断器を「入」へ回して並列します。',
-          '制御棒のさらなる引抜と再循環ポンプ速度「＋」（45% → 100%）を組み合わせ、圧力 7.07 MPa・水位 0 mm 付近を保ちながら定格 1,098 MWe へ到達します。'
+          '制御棒を引いて給水流量が 20% を超えたら、速度 A・B の「高速」を押して再循環ポンプを高速に切り替えます。そのあと制御棒の引抜と再循環ポンプ速度「＋」（45% → 100%）を組み合わせ、圧力 7.07 MPa・水位 0 mm 付近を保ちながら定格 1,098 MWe へ到達します。'
         ],
         protections: [
           ['APRM 高（警報 / 自動スクラム）', '> 110% / > 118%', '118% 超で自動スクラム'],
@@ -360,6 +361,7 @@
         ],
         controls: [
           ['Recirculation (RCP START/STOP, +/-)', 'Changing core flow sweeps voids and rapidly adjusts reactor power (up to 115%).'],
+          ['Recirc SPEED A/B (SLOW / FAST)', 'A pump always starts at slow speed (low-frequency MG set, 25%, regardless of the speed demand). Once feed flow exceeds 20%, press FAST to accelerate it to the demanded speed.'],
           ['Control Rods (WITHDRAW / INSERT / HOLD)', 'Moves target by 5% per click; HOLD stops at current position.'],
           ['Feedwater (AUTO / MANUAL, +/-)', 'Keep AUTO to hold indicated reactor water level near 0 mm.'],
           ['Turbine (TG-1 START/STOP, BREAKER, PRESS SETPOINT, LOAD)', 'TG-1 START rolls the turbine up to 1,500 rpm (about 3 min; steam goes to the bypass meanwhile). At rated speed turn the breaker switch right (CLOSE) to synchronize; pressure control then moves the bypass steam to the turbine. Adjust pressure setpoint (5.50–7.60 MPa) and grid demand. Opening the breaker while loaded trips the turbine.'],
@@ -367,10 +369,10 @@
         ],
         startup: [
           'Select IC-04 COLD SHUTDOWN and set SIM RATE to ×5 or ×20.',
-          'START RCP-A or RCP-B to establish core recirculation flow (~45% cold start speed).',
+          'START RCP-A or RCP-B to establish core recirculation flow (pumps start at 25% slow speed).',
           'WITHDRAW control rods stepwise to reach criticality and heat up at 5–15% APRM.',
           'Once reactor pressure reaches 6.5–7.0 MPa, click TG-1 START to roll the turbine; at 1,500 rpm turn the breaker switch to CLOSE to synchronize.',
-          'Combine rod withdrawal and RCP speed + (45% → 100%) to reach 1,098 MWe while holding 7.07 MPa and ~0 mm level.'
+          'When feed flow exceeds 20% after rod withdrawal, press FAST on SPEED A and B to shift the recirc pumps to fast speed. Then combine rod withdrawal and RCP speed + (45% → 100%) to reach 1,098 MWe while holding 7.07 MPa and ~0 mm level.'
         ],
         protections: [
           ['APRM HI (Alarm / Auto SCRAM)', '> 110% / > 118%', 'Auto SCRAM above 118%'],

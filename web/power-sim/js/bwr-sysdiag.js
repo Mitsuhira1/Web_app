@@ -294,8 +294,11 @@
     for (var i = 0; i < 2; i++) {
       var lt = !!(st.recircLoopTripped && st.recircLoopTripped[i]);
       var ls = st.recircLoopSpeed ? st.recircLoopSpeed[i] : st.recircPumpSpeed;
-      var run = !lt && !rcStopped;
-      var bl = lt ? ls > 0.01 : (rcStopped ? ls > 0.01 : Math.abs(ls - st.recircPumpCmd) > 0.03);
+      // 低速(起動はいつも低速から)の間は、速度指令によらず一定の低速で回る(2026-12-12)。止めたポンプは止まっている
+      var off = st.recircPumpOn ? !st.recircPumpOn[i] : false, fast = st.recircPumpFast ? !!st.recircPumpFast[i] : true;
+      var goal = fast ? st.recircPumpCmd : (st.recircLowSpeed || 0.25), stop = off || (fast && rcStopped) || st.pumpTripped;
+      var run = !lt && !stop;
+      var bl = lt ? ls > 0.01 : (stop ? ls > 0.01 : Math.abs(ls - goal) > 0.03);
       S["rcp" + i] = { on: run, blink: bl };
       V[i ? "rsvB" : "rsvA"] = true;
       V[i ? "fcvB" : "fcvA"] = { pos: cl(ls, 0, 1) };

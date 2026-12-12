@@ -10,7 +10,7 @@ const only=process.argv[2];
 for(const [k,[url,ics]] of Object.entries(PL)){ if(only&&only!==k)continue; out[k]={};
  for(const ic of ics){const p=await b.newPage({viewport:{width:1600,height:1000}});
   await p.addInitScript(()=>{localStorage.setItem('pps-lang','ja')});
-  await p.goto('http://localhost:8400/power-sim/'+url);await p.waitForTimeout(2500);
+  await p.goto('http://localhost:8400/power-sim/'+url+(url.includes('?')?'&':'?')+'noprofile=1');await p.waitForTimeout(2500);
   const okc=await p.evaluate(ic=>{const bs=[...document.querySelectorAll('[data-ic="'+ic+'"]')];if(!bs.length)return false;bs[0].click();return true},ic);
   await p.waitForTimeout(3000);
   out[k][ic]=await p.evaluate(()=>{

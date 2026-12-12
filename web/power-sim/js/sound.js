@@ -473,6 +473,7 @@
     ['pumpsRunning', 'recircLoopsRunning', 'feedPumpsRunning', 'fansRunning', 'millsRunning', 'unitsOnline'].forEach(function (k) {
       if (typeof s[k] === 'number') { o.run[k] = s[k]; o.nRun += s[k]; }
     });
+    o.rcFast = s.recircPumpFast && s.recircPumpOn ? [0, 1].map(function (i) { return !!(s.recircPumpFast[i] && s.recircPumpOn[i]); }) : null;   // 3号機 再循環ポンプの高速
     o.mdbfp = !!s.mdbfpRunning; o.hasRpm = s.speedRpm != null || s.turbineRpm != null || s.rpm != null; o.tripped = !!s.turbineTripped;
     // 警報窓: 点滅している(確認していない)窓
     if (bd) [].forEach.call(bd.querySelectorAll('#alarms > *, #annunGrid > *, #almGrid > *'), function (e, i) {
@@ -511,6 +512,11 @@
     if (ignited) one('boiler_ignite', 0.5);
     if (!ignited) pumpSounds(started, stopped);
     if (cur.mdbfp && !gprev.mdbfp) one('machine_start', 0.4);
+    // 3号機 再循環ポンプの低速 → 高速: 低周波 MG の遮断器が開き、主の遮断器が入って回り上がる音。高速 → 低速は遮断器の音だけ(2026-12-12)
+    if (cur.rcFast && gprev.rcFast) for (var ri = 0; ri < 2; ri++) {
+      if (cur.rcFast[ri] && !gprev.rcFast[ri]) { one(pick('brk', BRK), 0.6); one('fan_to_high', 0.2); }
+      else if (!cur.rcFast[ri] && gprev.rcFast[ri] && cur.run.recircLoopsRunning === gprev.run.recircLoopsRunning) one(pick('brk', BRK), 0.6);
+    }
     if (cur.rod != null && gprev.rod != null) rods(cur.rod, dt, gprev.rod);
     // 新しく点滅した窓があれば、ブザーを止めていても鳴らし直す
     Object.keys(cur.alm).forEach(function (id) { if (!blinkSeen[id]) { blinkSeen[id] = 1; silenced = false; } });
