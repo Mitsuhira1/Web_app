@@ -57,7 +57,7 @@
           },
           "aliveAt": {
             ".write": "auth != null && newData.exists() && data.parent().child('players').child(auth.uid).exists()",
-            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+            ".validate": "newData.isNumber() && newData.val() === now"
           },
           "state": {
             ".write": "auth != null && data.parent().child('hostUid').val() === auth.uid",
