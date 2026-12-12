@@ -313,13 +313,10 @@ function panelLamps(s,bs,als){
   var br=(bs&&bs.broken)||{}, sp=(bs&&bs.spd)||{};
   // 回転(rbmk-bop.js の _spin)が定格の 95% に届くまでは始動中、止めてから 5% を切るまでは停止中(惰性で回っている)
   function tr(id,run){var v=sp[id];if(v==null)return run?'run':'stop';return run?(v<0.95?'start':'run'):(v>0.05?'stopping':'stop')}
-  // 電動機の電流計 (pump-am.js) へ、回転割合から計算した電流 (rbmk-bop.js の _amv) を渡す
-  function setAmv(el,a){if(el&&a!=null){var s2=String(a);if(el.dataset.amv!==s2)el.dataset.amv=s2}}
   for(var i=0;i<8;i++){
     var m=bs&&bs.mcp?bs.mcp[i]:null, run=m&&m.run!=null?!!m.run:!!pumps[i], st=tr('mcp'+(i+1),run);
     if(st==='run'&&m&&!m.out)st='start';   // 出口弁を開ける前は始動中
     setStat(mc.querySelector('[data-st="mcp'+i+'"]'),st);
-    if(bs&&bs.amv)setAmv(mc.querySelector('[data-st="mcp'+i+'"]'),bs.amv['mcp'+(i+1)]);
     setLit(mc.querySelector('[data-pump="'+i+'"][data-pumact="on"]'),st==='run'||st==='start');
     setLit(mc.querySelector('[data-pump="'+i+'"][data-pumact="off"]'),st==='stop'||st==='stopping');
   }
@@ -328,7 +325,6 @@ function panelLamps(s,bs,als){
     var d=e.d||{}, ds=d.set||1500, sts=[tr('eccsP1',e.p[0]),tr('eccsP2',e.p[1]),d.run?(d.rpm<0.95*ds?'start':'run'):(d.rpm>0.05*ds?'stopping':'stop')];
     ['1','2','d'].forEach(function(k,j){
       setStat(mc.querySelector('[data-st="'+['eccsP1','eccsP2','eccsD'][j]+'"]'),sts[j]);
-      if(bs&&bs.amv&&j<2)setAmv(mc.querySelector('[data-st="'+['eccsP1','eccsP2'][j]+'"]'),bs.amv[['eccsP1','eccsP2'][j]]);   // ディーゼル (eccsD) は電動機ではないので付けない
       setLit(mc.querySelector('[data-act="eccs-start-'+k+'"]'),sts[j]==='run'||sts[j]==='start');
       setLit(mc.querySelector('[data-act="eccs-stop-'+k+'"]'),sts[j]==='stop'||sts[j]==='stopping');
     });

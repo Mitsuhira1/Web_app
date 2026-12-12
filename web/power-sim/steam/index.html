@@ -488,7 +488,7 @@ function render(){
  dis('bPurge',!(st.airPath&&!st.purging&&!st.purgeDone&&!st.burning));
  $('bPurge').classList.toggle('on',!!st.purging);$('bPurge').classList.toggle('blink',!!st.purging);
  dis('bIgn',!(st.purgeDone&&!st.burning&&st.drumPressureMPa<=1.0));$('bIgn').classList.toggle('on',!!st.burning);   /* 燃えている間 点灯 */
- /* 回る機器: 起動は運転中、停止は止まっている間に光る。遷移中の点滅と電流計は見えない運転の窓(.stat)から js/pump-am.js が写す */
+ /* 回る機器: 起動は運転中、停止は止まっている間に光る。遷移中の点滅は見えない運転の窓(.stat)から js/pump-am.js が写す */
  const mach=(k,run,up,dn,ctl)=>{const l=PPSpin.lamp(k,run,st.t,up,dn),S=$('s'+k),a=$('b'+k),b=$('b'+k+'x');
    S.classList.toggle('on',l.lit);S.classList.toggle('blink',l.blink);a.classList.toggle('on',!!run);b.classList.toggle('on',!run);
    if(ctl){a.classList.toggle('nogo',!!run);b.classList.toggle('nogo',!run);}   /* 押せない側は無効化せず nogo(押せばボタンの音+注意ビープ。2026-12-09 ユーザーの音の仕様) */};   /* 操作できる機器は、使えない側のボタンをグレーアウトで残す */

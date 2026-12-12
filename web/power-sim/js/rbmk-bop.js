@@ -962,37 +962,6 @@
   };
 
   // ---- 画面用の値 (マルチプレイのゲストにもこれを送る)
-  /* 電動機の電流計の指示 (盤の data-amv 用。目盛りの % で返す。2026-12-09 物理改善 第1段)。
-   * 実物の誘導電動機の始動特性に基づく: 始動電流は拘束電流 (定格の約 6 倍) から始まり、回転が上がるに
-   * つれて落ちる。すべり (1 − 回転割合) の 3 乗で落とす近似は、実測の電流―回転数曲線 (回転が定格に
-   * 近づくと急に落ちる) の形に合う。量程は定格電流が 65% (満量程 = 定格の約 1.54 倍) とし、始動初期は
-   * 止めピンに振り切れる。停止・トリップで通電が切れたら指示は 0 (実機どおり遮断器開放で電流は消える。
-   * 2026-12-10 ユーザー判断)。0 なのは電流だけで、回転・流量は惰性で緩やかに落ちる。針の見た目の動きは
-   * pump-am.js / needle.js の 2 次系が受け持つ (目標値が 0 になっても針は連続して振れて落ちる)。
-   * 負荷率 lf: 主循環・給水ポンプは出口弁が閉じている間 (締切運転) は 0.5、開けば 1。その他は 1。 */
-  BOP.prototype._motorAm = function (id, on, lf) {
-    if (!on) return 0;   // 通電していない機器の電流は 0 (回転・流量のコーストダウンは _spin 側で従来どおり)
-    var s = this._spdF(id, on);
-    return Math.round(clamp(65 * lf * (1 + 5 * Math.pow(1 - s, 3)), 0, 100) * 10) / 10;
-  };
-  BOP.prototype._amv = function () {
-    var self = this, A = {}, tb = this.tb, cd = this.cond, e = this.eccs;
-    function vOf(q) { return VF(q.outP == null ? (q.out ? 1 : 0) : q.outP); }
-    this.mcp.forEach(function (m, i) { A['mcp' + (i + 1)] = self._motorAm('mcp' + (i + 1), !!m.prev, 0.5 + 0.5 * vOf(m)); });
-    this.fw.forEach(function (f, i) { A['fw' + (i + 1)] = self._motorAm('fw' + (i + 1), !!f.run, 0.5 + 0.5 * vOf(f)); });
-    this.cp.forEach(function (c, i) { A['cp' + (i + 1)] = self._motorAm('cp' + (i + 1), !!c.run, 1); });
-    this.cw.forEach(function (c, i) { A['cw' + (i + 1)] = self._motorAm('cw' + (i + 1), !!c.run, 1); });
-    this.mu.forEach(function (c, i) { A['mu' + (i + 1)] = self._motorAm('mu' + (i + 1), !!c.run, 1); });
-    this.sdc.forEach(function (c, i) { A['sdc' + (i + 1)] = self._motorAm('sdc' + (i + 1), !!c.run, 1); });
-    e.p.forEach(function (q, i) { A['eccsP' + (i + 1)] = self._motorAm('eccsP' + (i + 1), !!q.run, 1); });
-    A.vp = this._motorAm('vp', !!cd.vp, 1);
-    A.lube = this._motorAm('lube', !!tb.lube, 1);
-    A.hyd = this._motorAm('hyd', !!tb.hyd, 1);
-    A.gland = this._motorAm('gland', !!tb.gland, 1);
-    A.tgear = this._motorAm('tgear', !!tb.tgear, 1);
-    return A;
-  };
-
   BOP.prototype.getState = function () {
     var self = this, sim = this.sim;
     var bsum = 0, cnt = 0, margin = 0;
@@ -1023,7 +992,7 @@
       rzm: Object.assign({}, this.rzm), newStock: this.newStock, spent: this.spent, refuelToday: this.refuelToday,
       money: Object.assign({}, this.money), broken: Object.assign({}, this.broken),
       reports: this.reports.map(function (r) { return Object.assign({ name: eqName(r.eq) }, r); }),
-      burnPcm: this.burnPcm || 0, spd: Object.assign({}, this.spd || {}), amv: this._amv(),
+      burnPcm: this.burnPcm || 0, spd: Object.assign({}, this.spd || {}),
       loopFlow: (this.loopFlow || [0, 0]).slice(),   // ループごとの流量(定格の 1 台分が単位)
       // 分離器 4 基の、平均からのずれ(水位 [水位の単位]・圧力 [MPa])と、ループごとの発熱の割合(_drums)
       drums: this.dr ? { lv: this.dr.lv.slice(), dp: this.dr.dp.slice(), q: this.dr.q.slice(), loop: this.dr.loop.slice() } : { lv: [0, 0, 0, 0], dp: [0, 0, 0, 0], q: [0.5, 0.5], loop: [0, 0] }

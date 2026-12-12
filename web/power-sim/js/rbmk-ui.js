@@ -129,7 +129,7 @@ function chName(bs,i){if(i<0||bs.xy[i]==null)return '--';var xy=bs.xy[i];return 
 // ---- 1 回分の値 ----
 var lastS=null,lastBs=null;
 function viewMap(s,bs){
-  var V={},L={},O={},M={},D={},S={},A=bs.amv||{};
+  var V={},L={},O={},M={},D={},S={};
   var tb=bs.tb,cd=bs.cond,e=bs.eccs,m=bs.money,sp=bs.spd||{};
   // 運転のランプ: 色は機器ごとに決まった 1 色(変えない)。点灯=運転 / 点滅=回り上がり・惰性で回り下がりの途中 / 消灯=停止。
   // 故障した機器は止まるので、惰性で止まった後は消える(故障は警報で知らせる)
@@ -247,7 +247,7 @@ function viewMap(s,bs){
   var cg=bs.cg||{tgr:0,moist:0,he:0.6,run:true};V.cgTgr=fmt(cg.tgr);M.cgTgr=cg.tgr/800*100;V.cgMoist=fmt(cg.moist,2);M.cgMoist=cg.moist/3*100;V.cgHe=fmt(cg.he*100);O.cgOn=cg.run;O.cgOff=!cg.run;
   var fixing={};(bs.reports||[]).forEach(function(r){if(r.st==='fixing')fixing[r.eq]=1});
   B.REPAIR_LIST.forEach(function(id){D['rep_'+id]=!!fixing[id]||!(bs.broken[id]||id==='hepa')});
-  return {V:V,L:L,O:O,M:M,D:D,S:S,A:A};
+  return {V:V,L:L,O:O,M:M,D:D,S:S};
 }
 function tm(t){t=Math.max(0,Math.floor(t));return String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t/60)%60).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 function paint(s,bs){
@@ -257,10 +257,8 @@ function paint(s,bs){
   $$('.lamp[data-l]').forEach(function(el){var c='lamp '+(vm.L[el.dataset.l]||'');if(el.className!==c)el.className=c});
   // 状態の窓(押せない。文字は変えない): 点灯=運転 / ゆっくり点滅=遷移中 / 消灯=停止
   function lit(el,on,bl){if(el.classList.contains('on')!==on)el.classList.toggle('on',on);if(el.classList.contains('blink')!==bl)el.classList.toggle('blink',bl)}
-  // 電動機の電流計 (pump-am.js) へ、回転割合から計算した電流 (rbmk-bop.js の _amv) を渡す
-  function setAmv(el,a){if(a==null)return;var s2=String(a);if(el.dataset.amv!==s2)el.dataset.amv=s2}
-  $$('.stat[data-l]').forEach(function(el){var v=vm.L[el.dataset.l]||'';lit(el,!!v,v.indexOf('blink')>=0);setAmv(el,vm.A[el.dataset.l])});
-  $$('.stat[data-s]').forEach(function(el){var v=vm.S[el.dataset.s]||'stop';lit(el,v!=='stop',v==='start'||v==='stopping');setAmv(el,vm.A[el.dataset.s])});
+  $$('.stat[data-l]').forEach(function(el){var v=vm.L[el.dataset.l]||'';lit(el,!!v,v.indexOf('blink')>=0)});
+  $$('.stat[data-s]').forEach(function(el){var v=vm.S[el.dataset.s]||'stop';lit(el,v!=='stop',v==='start'||v==='stopping')});
   // 起動・停止のボタン: 起動は運転中(回り上がりを含む)、停止は止まっている間(惰性で回り下がりを含む)に光る
   $$('[data-sl]').forEach(function(el){var q=el.dataset.sl.split(':'),v=vm.S[q[0]]||'stop',on=q[1]==='on'?(v==='run'||v==='start'):(v==='stop'||v==='stopping');if(el.classList.contains('on')!==on)el.classList.toggle('on',on)});
   $$('[data-o]').forEach(function(el){var on=!!vm.O[el.dataset.o];if(el.classList.contains('on')!==on)el.classList.toggle('on',on)});

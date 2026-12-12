@@ -260,7 +260,7 @@ html:is([lang="en"],[lang="ru"]) :is(#main-c,#view-fuel,#view-nis,#view-lfd,#vie
 #view-turb .strip .nm{width:132px;flex:none}
 
 /* ---------- 案B(正方形の押ボタン・切替スイッチ・キノコ形。css/ctlsw.css)の並び。2026-12-08 ---------- */
-/* 機器の区画(css/ctlsw.css の .pps-cells。銘板・電流計・押ボタン・数字の窓。2026-12-08 B案) */
+/* 機器の区画(css/ctlsw.css の .pps-cells。銘板・押ボタン・数字の窓。2026-12-08 B案) */
 #main-c #pumpsC{gap:3px 6px !important;justify-content:space-between}
 #main-c .tgrow{display:flex;align-items:flex-end;gap:6px;margin:1px 0 0}
 #main-c .tgrow .tgb{display:flex;align-items:center;margin-left:auto;gap:10px}

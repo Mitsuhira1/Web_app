@@ -97,10 +97,9 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 .pps-pistol .kl:is(#_,*):is(#_,*),.pps-pistol .kr:is(#_,*):is(#_,*){top:0;height:58px;width:49px}
 .pps-pistol .kl{left:0}.pps-pistol .kr{right:0}
 .pps-pistol{touch-action:none;user-select:none;-webkit-user-select:none}   /* 指でドラッグして回す */
-/* ---------- 銘板・電動機の電流計(全号機。2026-12-08 ユーザーが B案に決めた。js/pump-am.js と組) ----------
+/* ---------- 銘板(全号機。2026-12-08 ユーザーが B案に決めた。js/pump-am.js と組。電動機の電流計は 2026-12-12 廃止) ----------
  * 「運転」の窓はやめ、押ボタンが光って状態を示す(運転中=起動・停止中=停止が光る、遷移中は点滅)。
- * 機器の名前は押ボタンの横でなく上に、押ボタンの組と同じ幅の銘板(白地に黒字)で付ける(ユーザーの指示「ボタンの横に説明があるのは不自然」)。
- * 回る機器には、銘板と押ボタンの間に小さな横形の電流計(実際の盤でも操作器のそばにある)。 */
+ * 機器の名前は押ボタンの横でなく上に、押ボタンの組と同じ幅の銘板(白地に黒字)で付ける(ユーザーの指示「ボタンの横に説明があるのは不自然」)。 */
 .stat[data-am="1"]{display:none !important}
 .pps-npl,.pps-cells:is(#_,*):is(#_,*)>*>:first-child:not(button,.pps-sel,.pps-box){
   display:block;box-sizing:border-box;height:15px;line-height:13px !important;padding:0 3px !important;margin:0 !important;
@@ -109,7 +108,7 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
   font-family:"Power Panel Meiban","Power Panel Maru",sans-serif !important;font-size:10px !important;font-weight:400 !important;font-synthesis:none;letter-spacing:0 !important;
   text-align:center;white-space:nowrap;overflow:visible;text-shadow:none !important;min-width:0 !important;max-width:none !important;flex:none !important}
 /* ---------- 機器の区画(全号機。入れ物に .pps-cells) ----------
- * 区画 = 銘板 / (電流計) / [押ボタン 押ボタン] / (数字の窓)。同じ入れ物に電流計の区画があれば、無い区画も同じ高さを空けて段をそろえる。
+ * 区画 = 銘板 / [押ボタン 押ボタン] / (数字の窓)。
  * 押ボタンが入れ物(.brow・.grow・.pps-box)の中にある区画・切替スイッチ・遮断器の開閉器(ピストル形)の区画は、その幅に合わせる。
  * 数字の窓は押ボタンの右(.winb の入れ物では押ボタンの下)。 */
 .pps-cells:is(#_,*):is(#_,*){display:flex !important;flex-wrap:wrap;align-items:flex-start;gap:4px 8px !important;grid-template-columns:none !important}

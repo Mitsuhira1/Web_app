@@ -539,7 +539,6 @@ $("tgRows").innerHTML =
   eqRow("TG-1", "tgLamp", "tgStart", "tgStop", "起動", "停止", `<div class="win num" id="tgRpm" data-cells="4">1500 <small>rpm</small></div>`, false, false) +   /* 回転数の窓は押ボタンの下(右に置くと遮断器と 1 行に並ばない) */
   eqRow("遮断器", "brLamp", "brIn", "brOut", "入", "切", "", false, false) +
   eqRow("BPV", "bpvLamp", "bpvOpenBtn", "bpvCloseBtn", "開", "閉", `<div class="win num" id="bpvWin" data-cells="3">--- <small>%</small></div>`, false, false);
-$("tgStart").closest(".eqrow").dataset.noam = "";   // タービン発電機は電動機でない(電流計なし)
 
 /* ---------- core map ---------- */
 (function () {
