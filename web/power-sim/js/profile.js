@@ -152,13 +152,6 @@
     var tImg = btn("", "ppf-tile ppf-tadd"); tImg.title = T("画像から作る", "From an image", "Из изображения"); tImg.setAttribute("aria-label", tImg.title);
     tImg.innerHTML = '<span class="ppf-addbox"><svg width="28" height="24" aria-hidden="true"><path d="M2 5 L10 5 L12 8 L26 8 L26 22 L2 22Z" fill="#f7d77a" stroke="#c9a23a"/><path d="M14 12 L14 19 M10.5 15.5 L17.5 15.5" stroke="#3a6ea5" stroke-width="2"/></svg></span>';
     grid.appendChild(tImg);
-    // 相手からの見え方(設定の時だけ)
-    var pv = null;
-    if (!first) {
-      body.insertAdjacentHTML("beforeend", '<div class="ppf-sep"><span></span><i></i></div>');
-      $(".ppf-sep:last-of-type span", body).textContent = T("ほかの運転員からの見え方", "How others see you", "Как вас видят другие");
-      pv = document.createElement("div"); pv.className = "ppf-pv"; body.appendChild(pv);
-    }
     cl.appendChild(body);
     var cmd = document.createElement("div"); cmd.className = "ppf-cmd"; cl.appendChild(cmd);
     var bOk, bCancel, bApply, bSkip;
@@ -181,16 +174,6 @@
       tImg.classList.toggle("on", custom); tImg.setAttribute("aria-checked", custom ? "true" : "false");
       bCrop.disabled = !srcImg;
       if (bApply) bApply.disabled = !dirty();
-      if (pv) {
-        var nm = cleanName(nin.value) || defName();
-        pv.innerHTML = '<div class="ppf-roster"><div class="ppf-rh"></div><div class="ppf-rr ppf-me"></div><div class="ppf-rr ppf-ot"></div></div><div class="ppf-chat"><div class="ppf-msg"><span class="ppf-mi"></span><div class="ppf-bub"><b></b><span></span></div></div><div class="ppf-info"></div></div>';
-        $(".ppf-rh", pv).textContent = T("参加中の運転員(2)", "Operators online (2)", "В сети (2)");
-        var r1 = $(".ppf-me", pv); r1.appendChild(iconEl(draft.icon, 32, "")); r1.insertAdjacentHTML("beforeend", "<span></span><em></em>"); $("span", r1).textContent = nm; $("em", r1).textContent = T("1号機", "Unit 1", "Блок 1");
-        var r2 = $(".ppf-ot", pv); r2.appendChild(iconEl("d:helmet", 32, "")); r2.insertAdjacentHTML("beforeend", "<span></span><em></em>"); $("span", r2).textContent = T("相手の運転員", "Other operator", "Другой оператор"); $("em", r2).textContent = T("3号機", "Unit 3", "Блок 3");
-        $(".ppf-mi", pv).appendChild(iconEl(draft.icon, 24, ""));
-        $(".ppf-bub b", pv).textContent = nm; $(".ppf-bub span", pv).textContent = T("1号機、出力を上げます。", "Unit 1, raising power.", "Блок 1, поднимаю мощность.");
-        $(".ppf-info", pv).textContent = T("マルチプレイ中でも、［OK］か［適用］を押すと自分と相手の画面にすぐ反映されます。", "Even during multiplayer, OK or Apply updates your screen and others' right away.", "Даже в сетевой игре «ОК» или «Применить» сразу обновляют экраны всех.");
-      }
     }
     nin.addEventListener("input", refresh);
     function close() { W.close(); open1 = null; if (opener && opener.isConnected) { try { opener.focus(); } catch (e) {} } }
