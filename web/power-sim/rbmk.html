@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="css/azcover.css">
 <link rel="stylesheet" href="css/mastation.css">
 <link rel="stylesheet" href="css/edgemeter.css">
+<link rel="stylesheet" href="css/dcstop.css">
 </head>
 <body data-style="c" class="sim-page">
 <header id="simbar">
@@ -49,21 +50,21 @@
 </header>
 <main id="simStage">
 <div id="app">
-  <div id="hdr">
-    <div class="ttl" id="hdrTitle">БЩУ-4&nbsp; RBMK-1000</div>
-    <span class="hitem" id="hdrSub">11-01</span>
-    <div class="sp"></div>
-    <span class="hitem">GEN</span><span class="hval num" data-bind="elecMW">751</span><span class="hitem">MWe</span>
+  <div id="hdr" class="dcs">
+    <span class="dcs-badge">NUC-01</span>
+    <div class="dcs-msg"><span class="dcs-t num" data-bind="time">00:00:00</span><span class="dcs-m">1号機 RBMK-1000&nbsp;&nbsp;<span class="ttl" id="hdrTitle">БЩУ-4&nbsp; RBMK-1000</span>&nbsp;&nbsp;<span id="dcsView">主操作盤</span></span><span class="dcs-no" id="hdrSub">11-01</span></div>
+    <span class="hitem">GEN</span><span class="hval num" data-bind="elecMW">751</span><span class="hitem u">MWe</span>
     <span class="hitem">TIME</span><span class="hval sm num" data-bind="time">00:00:00</span>
-    <span class="hitem">MODE</span><span class="indp hdr" id="modeVal"><span class="ind sq" data-lens="wh" data-mode="cold">冷態 停止</span><span class="ind sq" data-lens="wh" data-mode="startup">高温 待機</span><span class="ind sq" data-lens="gn" data-mode="power">出力 運転</span></span>
+    <span class="indp hdr" id="modeVal"><span class="ind sq" data-lens="wh" data-mode="cold">冷態停止</span><span class="ind sq" data-lens="wh" data-mode="startup">高温待機</span><span class="ind sq" data-lens="gn" data-mode="power">出力運転</span></span>
   </div>
-  <div id="tabs">
+  <div id="tabs" class="dcs">
     <button data-view="main" class="sel" id="tabMain">主操作盤</button>
     <button data-view="nis" id="tabNis">核計装</button><button data-view="lfd" id="tabLfd">局所出力</button><button data-view="fuel" id="tabFuel">炉心・燃料</button><button data-view="feed" id="tabFeed">給水・復水</button><button data-view="turb" id="tabTurb">タービン・復水器</button>
     <button data-view="sys" id="tabSys">系統盤</button>
     <button data-view="aux" id="tabAux">記録・保守</button>
     <div class="sp"></div>
   </div>
+  <div id="vtitle"><b id="vtName">主操作盤</b><span id="vtEn">MAIN CONTROL BOARD</span></div>
   <div id="views">
     <!-- ================= MAIN C ================= -->
     <section class="view" id="main-c" data-click-src=""><div class="grid">

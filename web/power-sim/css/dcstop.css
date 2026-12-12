@@ -1,0 +1,30 @@
+/* 盤面上部: DCS 運転員画面の作り(メニュー画面 A 案と統一) */
+.sim-page #hdr.dcs{height:32px;gap:6px;padding:0 6px;background:#28323c;color:#dfe6ea;box-shadow:inset 0 -1px 0 #11161b}
+#hdr.dcs .dcs-badge{flex:none;height:22px;line-height:20px;padding:0 9px;box-sizing:border-box;background:#0a50a0;border:1px solid #8fb0d8;color:#fff;font:700 12px/20px "MS Gothic",Consolas,monospace;letter-spacing:.04em}
+#hdr.dcs .dcs-msg{flex:1;min-width:0;height:24px;display:flex;align-items:center;gap:14px;padding:0 8px;box-sizing:border-box;background:#000;border:2px solid #6a7480;border-color:#3c444c #8a949e #8a949e #3c444c;font:13px/1 "MS Gothic",Consolas,monospace;white-space:nowrap;overflow:hidden}
+#hdr.dcs .dcs-t{color:#ffff00}
+#hdr.dcs .dcs-m{color:#00ff00;overflow:hidden;text-overflow:ellipsis}
+#hdr.dcs .dcs-m .ttl{font:inherit;letter-spacing:0}
+#hdr.dcs .dcs-no{margin-left:auto;color:#00ffff}
+#hdr.dcs .hitem{font-size:11px;opacity:1;color:#dfe6ea}
+#hdr.dcs .hitem.u{font-size:10px;margin-left:-3px}
+.sim-page #hdr.dcs .hval{height:22px;min-height:22px;width:78px;padding:0 5px;background:#000;color:#00ffff;border:1px solid #6a747e;box-shadow:none;font-size:14px}
+.sim-page #hdr.dcs .hval.sm{width:82px}
+.sim-page #hdr.dcs .hval svg{filter:none}
+#hdr.dcs #modeVal{display:flex;gap:3px;margin-left:4px}
+#hdr.dcs #modeVal.indp .ind.sq{width:62px !important;height:22px !important;line-height:20px !important;font-size:11px !important;padding:0 !important;color:#111;border:1px solid #000;border-radius:0}
+#hdr.dcs #modeVal .ind::before{inset:0;background:#b4bcc4;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #5a646e}
+#hdr.dcs #modeVal .ind.on::before{background:#00c040;box-shadow:inset 1px 1px 0 #7fe8a0,inset -1px -1px 0 #006020}
+#hdr.dcs #modeVal .ind[data-lens="wh"].on::before{background:#ffff80}
+/* 画面切替ボタン列 */
+.sim-page #tabs.dcs{height:24px;gap:3px;padding:2px 6px;align-items:stretch;background:#9aa4ae;box-shadow:inset 0 -1px 0 #5a646e}
+.sim-page #tabs.dcs button[data-view]{width:auto;min-width:0;max-width:none;padding:0 12px;font-size:12px;font-weight:400;color:#000;background:#c8ced4;border:1px solid #000;border-radius:0;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #5a646e}
+.sim-page #tabs.dcs button[data-view].sel{background:#ffff80;font-weight:700;box-shadow:inset 1px 1px 0 #5a646e,inset -1px -1px 0 #fff}
+.sim-page #tabs.dcs button[data-view]:hover:not(.sel){background:#d8dee4}
+/* 画面タイトル帯 */
+#vtitle{flex:none;height:16px;display:flex;align-items:center;gap:10px;padding:0 8px;background:linear-gradient(90deg,#0a2a78,#3a6ab8);color:#fff;font-size:11px;white-space:nowrap;overflow:hidden}
+#vtitle b{font-weight:700}
+#vtitle #vtEn{font:10px/1 "MS Gothic",Consolas,monospace;letter-spacing:.04em;opacity:.9}
+body.sim-page.sim-mobile #hdr.dcs .dcs-msg{flex-basis:100%;order:-1}
+body.sim-page.sim-mobile #vtitle{height:20px}
+.sim-page #simbar .sb-badge,.sim-page #simbar .sb-unit{display:none}

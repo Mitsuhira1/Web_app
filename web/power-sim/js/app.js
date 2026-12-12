@@ -587,6 +587,9 @@ function applyView(){
       return {btn:b,active:v===view,panelId:pid};
     }));
   }
+  var sb=tabBtns.filter(function(b){return b.dataset.view===view})[0];
+  var VTEN={main:'MAIN CONTROL BOARD',nis:'NUCLEAR INSTRUMENTATION',lfd:'LOCAL POWER DISTRIBUTION',fuel:'CORE / FUEL',feed:'FEEDWATER / CONDENSATE',turb:'TURBINE / CONDENSER',sys:'SYSTEM BOARD',aux:'RECORDS / MAINTENANCE'};
+  if(sb){if($('#vtName'))$('#vtName').textContent=sb.textContent;if($('#dcsView'))$('#dcsView').textContent=sb.textContent;if($('#vtEn'))$('#vtEn').textContent=VTEN[view]||''}
   syncSysBar();
   syncUrlState();
   render();
