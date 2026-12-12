@@ -69,7 +69,10 @@
   .col{display:flex;flex-direction:column;gap:6px;min-height:0}
   /* core map */
   #coreWrap{display:flex;gap:8px;align-items:stretch;margin-top:9px}
-  #coreMap{position:relative;width:228px;height:228px;flex:none;margin:0 auto}
+  #coreMap{position:relative;width:228px;height:228px;flex:none;margin:0}   /* 左の座標の数字(1・9・17・25)が欄の端につかないよう #coreWrap に左 14px */
+  #coreWrap{justify-content:space-between;padding-left:14px}
+  #coreKv{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:none}
+  #coreKv .cw{flex:none;justify-content:space-between}
   #coreMap .tile{position:absolute;border:1px solid rgba(70,66,50,.45)}
   #coreMap .blade{position:absolute;color:#33322a;font-size:11px;font-weight:700;text-align:center;line-height:1;
     text-shadow:0 0 3px #e9e4cd,0 0 3px #e9e4cd}
@@ -82,6 +85,7 @@
   .gauge{flex:1;text-align:center}
   .gauge svg{width:100%;max-width:100px;aspect-ratio:1;display:block;margin:0 auto}
   .gauge .gtag{margin-top:1px}
+  .sim-page .gauge div:has(>.dialtag:only-child){padding:1px 0 2px !important}   /* 棒位置の欄が下の段にかぶらないよう、番号の札の上下を詰める(2026-12-12) */
   /* annunciator */
   #annunGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
   .atile{background:#b9b49e;border:1px solid #6d6852;color:#4a4636;font-size:11.5px;font-weight:700;
@@ -270,11 +274,12 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <span class="tag" style="margin-left:auto">熱出力</span><div class="win num hwin2" id="wTh">100 <small>%</small></div></div>
         <div id="coreWrap">
           <div id="coreMap"></div>
-        </div>
-        <div style="display:flex;gap:6px;margin-top:5px">
+        <!-- APRM・周期・ボイドは炉心図の右(前は図の下の 1 行。図の左右が空いていて、その分「棒位置」の欄が下の段にかぶって切れていた。2026-12-12) -->
+        <div id="coreKv">
           <div class="cw"><span class="tag g">APRM</span><div class="win num" id="wAprm" data-cells="4">100.0 <small>%</small></div></div>
           <div class="cw"><span class="tag g">周期 T</span><div class="win num" id="wPer">∞ <small>s</small></div></div>
           <div class="cw"><span class="tag g">ボイド</span><div class="win num" id="wVoid">36.9 <small>%</small></div></div>
+        </div>
         </div>
       </div>
       <div class="sect" id="selSect" style="flex:1">

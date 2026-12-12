@@ -90,7 +90,7 @@
   .lamp.a{background:#f5b52c;box-shadow:0 0 7px rgba(245,181,44,.85)}
   .lamp.w{background:#f2ecd8;box-shadow:0 0 6px rgba(242,236,216,.8)}
   /* シーケンス */
-  #seqSect{height:158px;display:flex;flex-direction:column}
+  #seqSect{height:170px;display:flex;flex-direction:column}   /* 3 段目の灯が欄の下にはみ出していた(2026-12-12)。増えた分は下の 吸気・燃料・潤滑油(flex:1)が縮む */
   #seqGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:1}
   .stile{background:#7c7f76;border:1px solid #4c4f47;border-radius:2px;display:flex;align-items:center;justify-content:center;gap:6px;
     text-align:center;font-size:12px;font-weight:700;color:#3a3d35;line-height:1.25;padding:2px;
