@@ -5,6 +5,9 @@ const pumps = [1, 1, 1, 0, 1, 1, 1, 0];   // 各ループ 3 台運転・1 台予
 // 偶然の故障(_randomFault)は止める。止めないと 900 秒の間に空気抽出器などが壊れて「壊れていない物は修理に出せない」がたまに失敗し、読込の後の比べっこもずれる(2026-12-11)
 let bop = B.create(sim, 'rated', { role: 'chief', malfunctions: false });
 function run(sec) { for (let i = 0; i < sec; i++) { bop.step(1, pumps); sim.step(1, 1); } }
+// 冷態停止はインターロックがすべて除外の所から始まる(2026-12-12)。この試験は保護が効く時の動きを見るので、作った後に 65-01 をすべて正常へ戻す
+const _create = B.create;
+B.create = function (s, ic, o) { const b = _create(s, ic, o); ['ascram', 'rodblk', 'mcp', 'fp', 'cp', 'vactrip', 'tgreset', 'hold', 'dump', 'tgear', 'sync', 'lube'].forEach(k => b.act('byp-' + k + '-off')); b.msgs.length = 0; return b; };
 function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else console.log('ok', m); }
 // 給水ポンプは脱気器の水位が低いと起動できない
 {

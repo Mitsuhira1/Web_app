@@ -97,7 +97,9 @@
     this.sdc = [{ run: false, inl: false, out: false }, { run: false, inl: false, out: false }];
     this.drain = { mode: 'auto', pos: 0 };
     this.rx = { pset: cold || hot ? 0 : Math.round(sim.n * 1000) / 10, tcorr: !(cold || hot), ascram: true };
-    this.byp = {}; BYPASS.forEach(function (k) { this.byp[k] = false; }, this);
+    // 冷態停止(長い停止の後)はインターロックがすべて除外(自動 AZ も切)の所から始める(2026-12-12 ユーザーの指示)。起動の前に正常へ戻す
+    this.byp = {}; BYPASS.forEach(function (k) { this.byp[k] = !!cold; }, this);
+    if (cold) this.rx.ascram = false;
     var p0 = sim.drumPressureMPa;
     // 高温待機: タービンはターニングで回し、グランド蒸気と真空は保ったまま。車室は 2 日で冷えかけ(温態起動)
     this.tb = {

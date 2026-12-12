@@ -128,6 +128,10 @@ const str = r => typeof r === 'string';
 // 制御棒 引抜阻止: 除外すると阻止が働かない
 {
   const o = mk('cold_shutdown'); o.pumps = [0, 0, 0, 0, 0, 0, 0, 0];
+  ok(Object.keys(o.bop.byp).every(k => o.bop.byp[k]) && o.bop.rx.ascram === false, '冷態停止はインターロックがすべて除外(自動 AZ も切)');
+  const h = mk('hot_standby');
+  ok(Object.keys(h.bop.byp).every(k => !h.bop.byp[k]) && h.bop.rx.ascram === true, '高温待機・定格はすべて正常');
+  o.bop.act('byp-rodblk-off');
   run(o, 5);
   ok(o.sim.rodBlock === true, '主循環流量が無いと引抜阻止');
   o.bop.act('byp-rodblk-on'); run(o, 2);

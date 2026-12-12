@@ -12,6 +12,9 @@ function run(sec,label){for(let i=0;i<sec;i++){bop.step(1,pumps);
   console.log((label||'').padEnd(22),'t',t,'P',(s.powerFrac*100).toFixed(2),'th',(s.thermalFrac*100).toFixed(1),'p',s.drumPressureMPa.toFixed(2),'lvl',(s.drumLevelIndicated*100).toFixed(0),'rod',(s.rodInsertion*100).toFixed(0),
   'rpm',b.tb.rpm.toFixed(0),'vac',b.cond.vac.toFixed(0),'vib',b.tb.vib.toFixed(1),'dexp',b.tb.dexp.toFixed(2),'brk',b.tb.brk,'MWe',s.electricMW.toFixed(0),'trip',s.turbineTripped,'hw',b.hw.level.toFixed(0),'da',b.da.level.toFixed(2),'az',s.azActive,
   bop.msgs.length?('| '+bop.msgs.map(m=>m.msg).join(' / ')):'');bop.msgs.length=0;}
+// 冷態停止はインターロックがすべて除外(自動 AZ も切)。起動の前に、局所出力タブ 65-01 の 12 個を正常へ戻す
+if(!(bop.byp.mcp&&bop.byp.dump&&!bop.rx.ascram))console.log('  ! 冷態停止なのにインターロックが除外になっていない');
+['ascram','rodblk','mcp','fp','cp','vactrip','tgreset','hold','dump','tgear','sync','lube'].forEach(k=>act('byp-'+k+'-off'));
 // 冷態はホットウェル・脱気器とも水位が低い。補給弁(自動)でホットウェルを張ってから復水ポンプ、脱気器が張れてから給水ポンプ
 if(bop.act('cp-start-1')!=='ホットウェルの水位が低い')console.log('  ! 水位が低いのに復水ポンプが起動した');
 act('cw-start-1'); act('hepa-open');
