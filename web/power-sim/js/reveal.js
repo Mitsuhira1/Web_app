@@ -6,6 +6,38 @@
  * 字の形(フォント)の読み込みも、最大 2.5 秒まで待つ(読み込まれた後に字の幅が変わって並びが動かないように)。
  * ほかの js がエラーで止まっても DOMContentLoaded は来るので見せられるよう、このファイルは各ページの <head> で読む(小さいので待ちは短い)。
  * このファイル自体が読めなかった時は、<head> の CSS が 30 秒で見せる(真っ白のまま残らない)。 */
+/* メニューの裏で先読みされている間(js/play-host.js)は、模擬を進めない(2026-12-12)。
+ * 先読みの枠は見えないが、ブラウザは画面の描き直し(requestAnimationFrame)も時計(setInterval)も動かすので、
+ * 見せる前に模擬時間が進んでしまう。そこで、見せるまで requestAnimationFrame の呼び出しは預かり、setInterval の呼び出しは飛ばす。
+ * メニューが枠を見せる時に window.__ppsRelease() を呼ぶ。各号機の模擬は「前の時刻からの差」を 0.1〜0.25 秒で切るので、
+ * 見せた時に一度に進む量もそれ以下。枠の外(号機のページを直接開いた時)は何もしない。 */
+(function () {
+  var held = false;
+  try { held = window.parent !== window && !!window.parent.PPSPlayHost && window.parent.PPSPlayHost.isHeld(window); } catch (e) {}
+  if (!held) return;
+  var raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
+  var sIv = window.setInterval.bind(window);
+  var q = [], qid = 0;
+  window.requestAnimationFrame = function (cb) {
+    if (!held) return raf(cb);
+    qid -= 1; q.push([qid, cb]); return qid;
+  };
+  window.cancelAnimationFrame = function (id) {
+    if (id < 0) { q = q.filter(function (e) { return e[0] !== id; }); return; }
+    caf(id);
+  };
+  window.setInterval = function (fn, ms) {
+    if (typeof fn !== 'function') return sIv(fn, ms);
+    var args = Array.prototype.slice.call(arguments, 2);
+    return sIv(function () { if (!held) fn.apply(window, args); }, ms);
+  };
+  window.__ppsRelease = function () {
+    if (!held) return;
+    held = false;
+    var a = q; q = [];
+    a.forEach(function (e) { raf(e[1]); });
+  };
+})();
 (function () {
   'use strict';
   var root = document.documentElement, shown = false;

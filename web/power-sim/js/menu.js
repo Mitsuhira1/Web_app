@@ -441,6 +441,26 @@
   function pSub(p) { return state.lang === 'en' ? p.subEn : p.subJa; }
 
   function buildLaunchURL(startInDiagram) {
+    var u = launchURL(startInDiagram);
+    try { localStorage.setItem('pps-last-plant', getPlant().id); } catch (e) {}
+    persistMenuSession();
+    return u;
+  }
+  // 号機の画面を開く。ひとりの時はメニューのページの中で開く(js/play-host.js。先読みしてあるので待たない)。
+  // マルチプレイの時は今までどおりページごと移る(メニューの部屋の接続と二重にならないように)
+  function launchPlant(url) {
+    if (state.mode === 'multi' || !window.PPSPlayHost) { location.href = url; return; }
+    window.PPSPlayHost.launch(url);
+  }
+  // メニューで選んでいる号機の画面を、裏で先に読み込んでおく(js/play-host.js)
+  function schedulePreload() {
+    if (!window.PPSPlayHost) return;
+    if (state.tab !== 'plants' || state.mode === 'multi') return;
+    try { if (sessionStorage.getItem('pps-mp-sess')) return; } catch (e) {}
+    window.PPSPlayHost.preload(launchURL(false));
+  }
+  // 起動の URL(何も保存しない。先読みにも使う)
+  function launchURL(startInDiagram) {
     var p = getPlant();
     var ic = p.ics[state.icIdx] || p.ics[0];
     var trb = effectiveTrouble(p);
@@ -453,8 +473,6 @@
       qs.set('trouble', trb);
     }
     qs.set('diff', String(state.diff));
-    try { localStorage.setItem('pps-last-plant', p.id); } catch (e) {}
-    persistMenuSession();
     return p.url + '?' + qs.toString();
   }
 
@@ -759,7 +777,7 @@
       var reader = $('#manReader');
       if (reader) reader.scrollTop = 0;
     });
-    $('#btnLaunchMain').addEventListener('click', function () { location.href = buildLaunchURL(false); });
+    $('#btnLaunchMain').addEventListener('click', function () { launchPlant(buildLaunchURL(false)); });
     // 「系統図から開始」は置かない(系統図は運転画面のタブで開ける。2026-12-06 ユーザーの指示: いらないボタンは置かない)
 
     var modeStr = state.mode === 'multi' ? t.modeMulti : t.modeSolo;
@@ -818,7 +836,7 @@
           var p = getPlant();
           state.icIdx = validIcIdx(targetId, state.plantIc[targetId]);
           if (!p.features.multi) state.mode = 'solo';
-          location.href = buildLaunchURL(false);
+          launchPlant(buildLaunchURL(false));
         });
       }
     }
@@ -1021,6 +1039,7 @@
       var target = document.querySelector('[data-fkey="' + prevKey + '"]');
       if (target && !target.disabled) target.focus({ preventScroll: true });
     }
+    schedulePreload();
   }
 
   function init() {
@@ -1101,6 +1120,21 @@
     try { var q = new URLSearchParams(location.search); if (q.get('tab') === 'mp' || sessionStorage.getItem('pps-mp-sess')) state.tab = 'mp'; } catch (e) {}
     render();
     syncMpRoom();
+    // 号機の画面から戻った時(js/play-host.js): 号機の画面で変えた言語・難易度をメニューにも映す
+    window.PPSMenu = {
+      onReturn: function () {
+        try {
+          var l = localStorage.getItem('pps-lang');
+          if (l === 'en' || l === 'ja') state.lang = l; else if (l === 'ru') state.lang = 'en';
+          var d = Number(localStorage.getItem('pps-diff'));
+          if (d >= 1 && d <= 4) state.diff = d;
+        } catch (e) {}
+        render();
+        syncMpRoom();
+      }
+    };
+    // 読み直し(F5)の前に号機の画面だった時は、それを開き直す
+    if (window.PPSPlayHost) window.PPSPlayHost.resume();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

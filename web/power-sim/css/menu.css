@@ -503,3 +503,9 @@ html,body{line-height:1.36}
 #mpRoomBox .mp-box button.primary{background:linear-gradient(180deg,#388753 0%,#246038 100%);color:#f2fbf0;border-color:#184226;font-size:14px;padding:10px 16px}
 #mpRoomBox .mp-box select{background:#0f1310;color:#d6ebba;border:1px solid #3c4247;padding:6px 9px;font-family:inherit;font-size:12.5px;font-weight:700}   /* メニューの .mp-sel と同じ */
 #mpRoomBox .mp-err{color:#a82014}
+
+/* 号機の画面を開く枠(js/play-host.js)。メニューのページの上に全面で出す。
+ * 先読みの間も、字の形・盤の並べ方を前もって済ませておくため、見えないだけで画面と同じ大きさに置いておく(visibility)。 */
+#playHost{position:fixed;inset:0;z-index:-1;visibility:hidden;pointer-events:none;background:#2b2f2c}
+#playHost.on{z-index:2147483000;visibility:visible;pointer-events:auto}
+#playHost .play-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#2b2f2c}
