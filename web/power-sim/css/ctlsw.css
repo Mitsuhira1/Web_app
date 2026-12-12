@@ -102,18 +102,12 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
  * 機器の名前は押ボタンの横でなく上に、押ボタンの組と同じ幅の銘板(白地に黒字)で付ける(ユーザーの指示「ボタンの横に説明があるのは不自然」)。
  * 回る機器には、銘板と押ボタンの間に小さな横形の電流計(実際の盤でも操作器のそばにある)。 */
 .stat[data-am="1"]{display:none !important}
-.pps-npl,.pps-cells:is(#_,*):is(#_,*)>*>:first-child:not(button,.pps-sel,.pps-box,.pps-am){
+.pps-npl,.pps-cells:is(#_,*):is(#_,*)>*>:first-child:not(button,.pps-sel,.pps-box){
   display:block;box-sizing:border-box;height:15px;line-height:13px !important;padding:0 3px !important;margin:0 !important;
   background:linear-gradient(180deg,#f4f1e4,#dcd8c6) !important;color:#151515 !important;border:1px solid #1a1a1a !important;border-radius:0 !important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.45) !important;
   font-family:"Power Panel Meiban","Power Panel Maru",sans-serif !important;font-size:10px !important;font-weight:400 !important;font-synthesis:none;letter-spacing:0 !important;
   text-align:center;white-space:nowrap;overflow:visible;text-shadow:none !important;min-width:0 !important;max-width:none !important;flex:none !important}
-.pps-am{position:relative;display:block;height:12px;box-sizing:border-box;background:#f1efe6;border:1px solid #1a1a1a;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
-.pps-am .amtr{position:absolute;left:4px;right:13px;top:0;bottom:0;display:block}
-.pps-am .amsc{position:absolute;left:0;right:-1px;top:0;height:5px;display:block;background:repeating-linear-gradient(90deg,#222 0 1px,transparent 1px 100%);background-size:calc(25% - .25px) 5px}
-.pps-am .amrl{position:absolute;left:75%;right:0;bottom:0;height:2px;display:block;background:#c42b1c}
-.pps-am .needle{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#111;display:block}
-.pps-am s{position:absolute;right:1px;top:0;width:11px;text-align:center;font:8px/10px sans-serif;color:#222;text-decoration:none}
 /* ---------- 機器の区画(全号機。入れ物に .pps-cells) ----------
  * 区画 = 銘板 / (電流計) / [押ボタン 押ボタン] / (数字の窓)。同じ入れ物に電流計の区画があれば、無い区画も同じ高さを空けて段をそろえる。
  * 押ボタンが入れ物(.brow・.grow・.pps-box)の中にある区画・切替スイッチ・遮断器の開閉器(ピストル形)の区画は、その幅に合わせる。
@@ -121,9 +115,7 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 .pps-cells:is(#_,*):is(#_,*){display:flex !important;flex-wrap:wrap;align-items:flex-start;gap:4px 8px !important;grid-template-columns:none !important}
 .pps-cells:is(#_,*):is(#_,*).c4{display:grid !important;grid-template-columns:repeat(4,max-content) !important;justify-content:space-between}
 .pps-cells:is(#_,*):is(#_,*)>*{--br:2;display:grid !important;grid-template-columns:40px 40px !important;grid-template-rows:15px auto !important;gap:2px 4px !important;align-items:center;margin:0 !important;flex:none !important;padding:0 !important;width:auto !important;height:auto !important;min-height:0 !important;border:0 !important;background:none !important}
-.pps-cells:is(#_,*):is(#_,*):has(.pps-am)>*{--br:3;grid-template-rows:15px 12px auto !important}
 .pps-cells:is(#_,*):is(#_,*)>*>:first-child:not(.pps-sel){grid-row:1;grid-column:1/-1;justify-self:stretch;width:auto !important}
-.pps-cells:is(#_,*):is(#_,*)>*>.pps-am{grid-row:2;grid-column:1/-1}
 .pps-cells:is(#_,*):is(#_,*)>*>:is(button,.ind,.pps-box,.grow,.brow,.pps-sel,.pps-pistol,.pps-guard){grid-row:var(--br)}
 .pps-cells:is(#_,*):is(#_,*)>*>:is(.pps-box,.grow,.brow){grid-column:1/-1;margin:0 !important;gap:4px !important;display:flex !important;justify-content:flex-start !important;flex-wrap:nowrap !important}
 .pps-cells:is(#_,*):is(#_,*)>*>.lamp{display:none !important}
@@ -135,12 +127,8 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 .pps-cells:is(#_,*):is(#_,*)>*>:is(.win,.dig,.dwin,.indp){grid-row:var(--br);grid-column:-2/-1;margin:0 !important}
 .pps-cells:is(#_,*):is(#_,*):not(.winb)>*:has(>:is(.win,.dig,.dwin,.indp)){grid-template-columns:40px 40px auto !important}
 .pps-cells:is(#_,*):is(#_,*):not(.winb)>*:has(>:is(.pps-box,.grow,.brow,.pps-sel,.pps-pistol)):has(>:is(.win,.dig,.dwin,.indp)){grid-template-columns:max-content auto !important}
-.pps-cells:is(#_,*):is(#_,*):not(.winb)>*:has(>:is(.win,.dig,.dwin,.indp))>:is(:first-child,.pps-am,.pps-box,.grow,.brow){grid-column:1/-2}
+.pps-cells:is(#_,*):is(#_,*):not(.winb)>*:has(>:is(.win,.dig,.dwin,.indp))>:is(:first-child,.pps-box,.grow,.brow){grid-column:1/-2}
 .pps-cells:is(#_,*):is(#_,*).winb>*>:is(.win,.dig,.dwin,.indp){grid-row:calc(var(--br) + 1);grid-column:1/-1;width:auto !important;min-width:0 !important}
-/* .amr: 高さの足りない所(下の机など)は、電流計を押ボタンの右に置く。銘板は押ボタンの上 */
-.pps-cells:is(#_,*):is(#_,*).amr>*{--br:2;grid-template-columns:40px 40px 64px !important;grid-template-rows:15px auto !important}
-.pps-cells:is(#_,*):is(#_,*).amr>*>:first-child{grid-column:1/3}
-.pps-cells:is(#_,*):is(#_,*).amr>*>.pps-am{grid-row:2;grid-column:3;align-self:center}
 /* ---------- 回る機器の「運転」の灯も押ボタンと同じ 40×40 の角形(横長の窓はやめた。2026-12-08 ユーザーの指示。全号機) ---------- */
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#aux-c) .stat:is(#_,*):is(#_,*),body.ppstd .stat:is(#_,*):is(#_,*){
   width:40px !important;min-width:40px !important;max-width:40px !important;height:40px !important;flex:none !important;box-sizing:border-box !important;

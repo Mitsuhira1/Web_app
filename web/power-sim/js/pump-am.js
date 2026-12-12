@@ -1,4 +1,4 @@
-/* 回る機器(ポンプ・送風機・ターニングなど)の「運転」の窓をやめ、押ボタンと電動機の電流計で状態を示す(全号機。2026-12-08 ユーザーが B案に決めた)。
+/* 回る機器(ポンプ・送風機・ターニングなど)の「運転」の窓をやめ、押ボタンの点灯・点滅で状態を示す(全号機。2026-12-08 B案。電流計は 2026-12-12 ユーザーの指示で廃止)。
  * 実際の発電所の盤(日本の中央操作盤)は照光式の押ボタンが状態も示す: 運転中は「起動」、停止中は「停止」が光り、遷移中はその押ボタンが点滅する。
  * 空いた所には各機器の電流計を置く(実際の盤でもポンプの操作器のそばに電動機の電流計がある)。
  * - 各号機のコードは今までどおり .stat(運転の窓)を点け消しする。ここではその窓を隠し(data-am)、点き方を写す:
@@ -16,12 +16,7 @@ function find(){
     var bs=[].filter.call(row.querySelectorAll("button"),function(b){return !b.closest(".pps-am")});
     if(bs.length<2||!isStart(bs[0])){st.dataset.am="0";return}
     st.dataset.am="1";
-    var nd=null;
-    if(!row.closest("[data-noam]")){   // 電動機でない物(タービン発電機など)は電流計を付けない(押ボタンの点滅だけ)
-      var am=document.createElement("div"); am.className="pps-am"; am.setAttribute("aria-hidden","true");
-      am.innerHTML='<i class="amtr"><i class="amsc"></i><i class="amrl"></i><b class="needle" style="left:0%"></b></i><s>A</s>';
-      st.after(am); nd=am.querySelector(".needle");
-    }
+    var nd=null;   // 電流計は付けない(2026-12-12 ユーザーの指示「電流計は不要」)。押ボタンの点灯・点滅だけで状態を示す
     var k=ITEMS.length, it={st:st,b0:bs[0],b1:bs[1],nd:nd,rated:60+((k*37)%9),n:0};
     ITEMS.push(it); upd(it);
     new MutationObserver(function(){upd(it)}).observe(st,{attributes:true,attributeFilter:["class","data-amv"]});
