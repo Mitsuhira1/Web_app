@@ -227,7 +227,7 @@
     });
   }
   function safeName(s, fb) {
-    var v = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12);
+    var v = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
     return v || (fb || 'プレイヤー');
   }
 
@@ -816,6 +816,8 @@
   function saveMpName() {
     var nm = safeName($('#mpNameIn').value, 'プレイヤー');
     try { localStorage.setItem('pps-mp-name', nm); } catch (e) {}
+    // プロフィールの表示名もそろえる(js/profile.js)
+    if (window.PPSProfile && $('#mpNameIn').value.trim()) window.PPSProfile.setName(nm);
     return nm;
   }
 
@@ -938,6 +940,12 @@
     var fbId = (window.PPS_FIREBASE_CONFIG && window.PPS_FIREBASE_CONFIG.projectId) || '-';
     $('#footFb').textContent = 'FIREBASE: ' + fbId;
     try { $('#mpNameIn').value = localStorage.getItem('pps-mp-name') || ''; } catch (e) {}
+    // 運転員プロフィール(js/profile.js): 上の帯のアイコンで開く。変えたらロビーの名前もそろえる
+    if (window.PPSProfile) {
+      $('#mpNameIn').value = window.PPSProfile.get().name;
+      $('#hdrProfile').addEventListener('click', function () { window.PPSProfile.open($('#hdrProfile')); });
+      window.addEventListener('pps-profile-change', function (e) { if (e.detail && document.activeElement !== $('#mpNameIn')) $('#mpNameIn').value = e.detail.name; });
+    } else { $('#hdrProfile').hidden = true; }
 
     $('#tabPlants').addEventListener('click', function () { state.tab = 'plants'; render(); });
     $('#tabManual').addEventListener('click', function () {

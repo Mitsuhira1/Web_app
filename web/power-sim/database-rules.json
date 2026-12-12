@@ -80,6 +80,9 @@
               "joinedAt": {
                 ".validate": "newData.isNumber()"
               },
+              "icon": {
+                ".validate": "newData.isString() && newData.val().length <= 15000 && (newData.val().matches(/^d:[a-z]{2,12}$/) || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/))"
+              },
               "offline": {
                 ".validate": "newData.isBoolean()"
               },

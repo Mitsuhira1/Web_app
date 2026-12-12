@@ -31,7 +31,14 @@ function $(s, r) { return (r || document).querySelector(s); }
 function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function safeColor(c, fb) { var s = String(c == null ? "" : c).trim(); return SAFE_COLOR_RE.test(s) ? s : (fb || "#888888"); }
-function safeName(s, fb) { var v = String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 12); return v || (fb || "プレイヤー"); }
+function safeName(s, fb) { var v = String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 16); return v || (fb || "プレイヤー"); }
+/* 運転員プロフィール(js/profile.js)のアイコン。無い・不正な時は null(頭文字で描く) */
+function myIcon() { try { var P = window.PPSProfile; return P ? P.get().icon : null; } catch (e) { return null; } }
+function avHTML(p, size) {
+  var P = window.PPSProfile;
+  if (P && p && P.validIcon(p.icon)) return '<img class="mp-avi" src="' + esc(P.iconSrc(p.icon)) + '" width="' + size + '" height="' + size + '" alt="" style="width:' + size + 'px;height:' + size + 'px;border-radius:' + Math.max(2, Math.round(size * 0.1)) + 'px;object-fit:cover;vertical-align:middle;border:1px solid rgba(0,0,0,.45)">';
+  return null;
+}
 function randomRoomCode() {
   if (typeof crypto !== "undefined" && crypto.getRandomValues) {
     var buf = new Uint32Array(1), limit = Math.floor(0x100000000 / 9000) * 9000;
@@ -709,7 +716,7 @@ function buildUI() {
   /* entry */
   '<div class="mp-ov" id="mpEntry"><div class="mp-box">' +
     '<h2>マルチプレイ <span class="tagplate">MP-01</span><span class="mp-mini" id="mpEntryInfo"></span></h2>' +
-    '<div class="mp-row"><span style="width:52px;font-weight:700">名前</span><input type="text" id="mpName" class="grow" maxlength="12" placeholder="プレイヤー名">' +
+    '<div class="mp-row"><span style="width:52px;font-weight:700">名前</span><input type="text" id="mpName" class="grow" maxlength="16" placeholder="プレイヤー名">' +
     '<span style="font-weight:700">接続</span><select id="mpTrans" style="width:170px"><option value="firebase">Firebase</option><option value="local">ローカル（同一ブラウザ）</option></select></div>' +
     '<div class="mp-cards">' +
       '<div class="mp-card"><h3>部屋を作る</h3><p>あなたがホストになり、エンジンを回します。</p>' +
@@ -855,11 +862,13 @@ async function doCreate() {
   try {
     MP.name = safeName($("#mpName").value, "プレイヤー");
     try { localStorage.setItem("pps-mp-name", MP.name); } catch (e) {}
+    if (window.PPSProfile && $("#mpName").value.trim()) window.PPSProfile.setName(MP.name);
     MP.transport = makeTransport($("#mpTrans").value);
     MP.uid = await MP.transport.connect();
     MP.isHost = true; MP.role = "chief"; MP.hostUid = MP.uid;
     try { var icNow = plantHooks() && plantHooks().getSnapshot().state.icId; if (icNow) MP.ic = icNow; } catch (eI) {}
     var me = { uid: MP.uid, name: MP.name, slot: 0, role: "chief", color: SLOT_COLORS[0], joinedAt: Date.now() };
+    if (myIcon()) me.icon = myIcon();
     MP.players = {}; MP.players[MP.uid] = me;
     MP.code = await MP.transport.createRoom({
       isPublic: !!$("#mpPublic").checked,
@@ -874,6 +883,7 @@ async function doJoin(codeIn) {
   try {
     MP.name = safeName($("#mpName").value, "プレイヤー");
     try { localStorage.setItem("pps-mp-name", MP.name); } catch (e) {}
+    if (window.PPSProfile && $("#mpName").value.trim()) window.PPSProfile.setName(MP.name);
     if (!MP.transport) { MP.transport = makeTransport($("#mpTrans").value); MP.uid = await MP.transport.connect(); }
     var room = await MP.transport.joinRoom(codeIn);
     var rp = (room.state && room.state.plant) || "rbmk";
@@ -887,11 +897,13 @@ async function doJoin(codeIn) {
     if (rp !== myPlant()) throw new Error("この部屋は " + (PLANT_NAME[rp] || rp) + " の部屋です。メニューで " + (PLANT_NAME[rp] || rp) + " を選んでから参加してください");
     MP.code = String(codeIn).trim(); MP.isHost = false; MP.hostUid = room.hostUid || null;
     var players = room.players || {};
-    if (players[MP.uid]) { /* 再入室 */ }
+    if (players[MP.uid]) { /* 再入室: 名前とアイコンは今のプロフィールにそろえる */ var upd = { name: MP.name }; if (myIcon()) upd.icon = myIcon(); MP.transport.updatePlayer(upd).catch(function () {}); }
     else {
       var slot = nextSlot(players);
       if (slot < 0) throw new Error("部屋が満員です（最大6人）");
-      await MP.transport.setPlayer({ uid: MP.uid, name: MP.name, slot: slot, role: "observer", color: SLOT_COLORS[slot], joinedAt: Date.now() });
+      var meJ = { uid: MP.uid, name: MP.name, slot: slot, role: "observer", color: SLOT_COLORS[slot], joinedAt: Date.now() };
+      if (myIcon()) meJ.icon = myIcon();
+      await MP.transport.setPlayer(meJ);
     }
     await enterRoomCommon();
     if (room.state && room.state.phase === "playing") startSession();
@@ -1075,8 +1087,8 @@ function renderLobby() {
   for (var s = 0; s < 6; s++) {
     var p = bySlot[s];
     if (!p) { html += '<div class="mp-slot empty">空き</div>'; continue; }
-    var initial = esc((p.name || "?").slice(0, 1));
-    html += '<div class="mp-slot"><span class="av" style="background:' + esc(safeColor(p.color, SLOT_COLORS[s])) + '">' + initial + "</span>" +
+    var initial = esc((p.name || "?").slice(0, 1)), avi = avHTML(p, 28);
+    html += '<div class="mp-slot">' + (avi ? '<span class="av" style="background:none;padding:0;border:0">' + avi + "</span>" : '<span class="av" style="background:' + esc(safeColor(p.color, SLOT_COLORS[s])) + '">' + initial + "</span>") +
       '<span class="nm">' + esc(p.name || "") + "</span>" +
       (p.uid === MP.hostUid ? '<span class="mp-badge">HOST</span>' : "") +
       (p.offline ? ' <span class="mp-off">切断中</span>' : "") +
@@ -1104,7 +1116,8 @@ function renderMembers() {
   var el = $("#mpMembers"); if (!el) return;
   var ps = Object.values(MP.players).sort(function (a, b) { return (a.slot || 0) - (b.slot || 0); });
   el.innerHTML = ps.map(function (p) {
-    return '<div><span style="display:inline-block;width:9px;height:9px;background:' + esc(safeColor(p.color, "#888888")) + ';margin-right:5px"></span>' +
+    var avm = avHTML(p, 18);
+    return '<div><span style="display:inline-block;width:9px;height:9px;background:' + esc(safeColor(p.color, "#888888")) + ';margin-right:5px"></span>' + (avm ? avm + " " : "") +
       esc(p.name || "") + " ― " + esc(roleName(p.role)) + (p.offline ? ' <span class="mp-off">切断中</span>' : "") + "</div>";
   }).join("") || "―";
   var ci = $("#mpConnInfo");
@@ -1124,7 +1137,8 @@ function renderChat(v) {
   var el = $("#mpChatLog"); if (!el) return;
   var arr = Object.values(v || {}).sort(function (a, b) { return (a.at || 0) - (b.at || 0); }).slice(-50);
   el.innerHTML = arr.map(function (e) {
-    return '<div><span class="cn">' + esc(e.name || "") + "</span> " + (e.stamp ? '<span class="mp-stamp">' + esc(e.text || "") + "</span>" : esc(e.text || "")) + "</div>";
+    var pc = e.uid && MP.players && MP.players[e.uid], avc = pc ? avHTML(pc, 16) : null;
+    return '<div>' + (avc ? avc + " " : "") + '<span class="cn">' + esc(e.name || "") + "</span> " + (e.stamp ? '<span class="mp-stamp">' + esc(e.text || "") + "</span>" : esc(e.text || "")) + "</div>";
   }).join("") || '<div style="color:#8fa383">―</div>';
   el.scrollTop = el.scrollHeight;
 }
@@ -1397,6 +1411,20 @@ function housekeeping() {
 /* ---------- 初期化 ---------- */
 function bindUI() {
   try { $("#mpName").value = localStorage.getItem("pps-mp-name") || ""; } catch (e) {}
+  if (window.PPSProfile) $("#mpName").value = window.PPSProfile.get().name;
+  // プロフィールを変えたら、部屋の中でも自分と相手の画面にすぐ出す(players/<自分> を書き直す)
+  window.addEventListener("pps-profile-change", function (ev) {
+    var d = ev.detail || {};
+    MP.name = safeName(d.name, "プレイヤー");
+    var nin = $("#mpName"); if (nin && document.activeElement !== nin) nin.value = MP.name;
+    if (!MP.active || !MP.transport || !MP.uid) return;
+    var upd = { name: MP.name };
+    if (window.PPSProfile && window.PPSProfile.validIcon(d.icon)) upd.icon = d.icon;
+    if (MP.players[MP.uid]) { MP.players[MP.uid].name = upd.name; if (upd.icon) MP.players[MP.uid].icon = upd.icon; }
+    MP.transport.updatePlayer(upd).catch(function () {});
+    if (MP.isHost && MP.transport.syncPublicRoom) { try { var pr = MP.transport.syncPublicRoom({ hostName: MP.name, count: onlineCount(), phase: MP.phase }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+    try { renderLobby(); renderMembers(); } catch (e) {}
+  });
   $("#mpEntryClose").addEventListener("click", function () { $("#mpEntry").classList.remove("act"); });
   // 窓の外(暗くした所)を押しても閉じる。部屋の中(ロビー)は、出る・解散のボタンで抜けるので閉じない
   ["#mpEntry", "#mpEnded"].forEach(function (id) {

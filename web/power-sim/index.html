@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/font.css">
 <link rel="stylesheet" href="css/seg.css">
 <link rel="stylesheet" href="css/menu.css">
+<link rel="stylesheet" href="css/profile.css">
 <link rel="stylesheet" href="css/manual.css">
 </head>
 <body>
@@ -27,6 +28,7 @@
       <button class="htab" id="tabLic" role="tab" aria-selected="false" aria-controls="viewLic">ライセンス</button>
     </nav>
     <div class="sp"></div>
+    <button type="button" class="hbtn ppf-hme" id="hdrProfile" data-ppf-me="22" data-ppf-name="" title="プロフィール" aria-label="プロフィール"></button>
     <div class="hlang">
       <button class="hbtn on" id="langJa" aria-pressed="true">日本語</button>
       <button class="hbtn" id="langEn" aria-pressed="false">EN</button>
@@ -66,7 +68,7 @@
       </div>
       <div class="mp-bar">
         <label for="mpNameIn" id="mpNameLbl">名前</label>
-        <input type="text" class="mp-in mp-in-name" id="mpNameIn" maxlength="12" placeholder="プレイヤー名">
+        <input type="text" class="mp-in mp-in-name" id="mpNameIn" maxlength="16" placeholder="プレイヤー名">
         <label for="mpTransSel" id="mpTransLbl">接続</label>
         <select class="mp-sel" id="mpTransSel">
           <option value="firebase" id="mpOptFb">Firebase</option>
@@ -105,6 +107,7 @@
 <script src="js/firebase-config.js"></script>
 <script src="js/seg.js"></script>
 <script src="js/manuals.js"></script>
+<script src="js/profile.js"></script>
 <script src="js/menu.js"></script>
 </body>
 </html>

@@ -236,6 +236,7 @@
     "初期条件": { g: "plant", ja: "初期条件", en: "Initial cond.", ru: "Нач. режим", sel: true, go: ["この条件で始める", "Start with this", "Запустить"] }
   };
   var GROUP = [
+    ["prof", "プロフィール", "Profile", "Профиль"],
     ["sim", "模擬", "Simulation", "Моделирование"],
     ["train", "訓練", "Training", "Тренировка"],
     ["lang", "言語", "Language", "Язык"],
