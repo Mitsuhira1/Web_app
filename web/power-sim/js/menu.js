@@ -497,6 +497,20 @@
     if (b) b.textContent = d.getFullYear() + '/' + z(d.getMonth() + 1) + '/' + z(d.getDate()) + ' ' + hm;
   }
 
+  /* 一覧の 1 行の中身。号機選択とマニュアルで同じ物にする(片方だけ出力の数字・札があると、行の高さが違い、タブを替えると一覧がずれた。2026-12-12) */
+  function itemBody(p, t) {
+    return '<div class="it-top"><span class="it-led"></span><span class="tagplate">' + esc(p.tag) + '</span>' +
+      '<span class="it-name">' + esc(pTitle(p)) + '</span>' +
+      '<span class="it-mw"><b>' + esc(p.ratedNum) + '</b><i>' + esc(p.ratedUnit) + '</i></span></div>' +
+      '<div class="it-bot"><span class="it-sub">' + esc(pSub(p)) + '</span>' +
+      '<span class="mini-f">' +
+        '<span class="mf' + (p.features.diagram ? ' on' : '') + '">' + esc(t.mfDia) + '</span>' +
+        '<span class="mf' + (p.features.trouble ? ' on' : '') + '">' + esc(t.mfTrb) + '</span>' +
+        (p.features.multi
+          ? '<span class="mf on">' + esc(t.mfMp) + '</span>'
+          : '<span class="it-mpnote">' + esc(t.cardMpNa) + '</span>') +
+      '</span></div>';
+  }
   function renderSidebar() {
     var t = T();
     $('#sideTitle').textContent = t.fleet;
@@ -513,17 +527,7 @@
         var isSel = p.id === state.plantId;
         var sel = isSel ? ' sel' : '';
         html += '<div class="item' + sel + '" data-id="' + p.id + '" data-fkey="plant:' + p.id + '" role="button" tabindex="0" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
-          '<div class="it-top"><span class="it-led"></span><span class="tagplate">' + esc(p.tag) + '</span>' +
-          '<span class="it-name">' + esc(pTitle(p)) + '</span>' +
-          '<span class="it-mw"><b>' + esc(p.ratedNum) + '</b><i>' + esc(p.ratedUnit) + '</i></span></div>' +
-          '<div class="it-bot"><span class="it-sub">' + esc(pSub(p)) + '</span>' +
-          '<span class="mini-f">' +
-            '<span class="mf' + (p.features.diagram ? ' on' : '') + '">' + esc(t.mfDia) + '</span>' +
-            '<span class="mf' + (p.features.trouble ? ' on' : '') + '">' + esc(t.mfTrb) + '</span>' +
-            (p.features.multi
-              ? '<span class="mf on">' + esc(t.mfMp) + '</span>'
-              : '<span class="it-mpnote">' + esc(t.cardMpNa) + '</span>') +
-          '</span></div></div>';
+          itemBody(p, t) + '</div>';
       });
     });
     var list = $('#sideList');
@@ -795,9 +799,7 @@
       PLANTS.filter(function (p) { return p.cat === g.k; }).forEach(function (p) {
         var isSel = p.id === state.manualPlantId;
         html += '<div class="man-item' + (isSel ? ' sel' : '') + '" data-mid="' + p.id + '" data-fkey="man:' + p.id + '" role="button" tabindex="0" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
-          '<div class="it-top"><span class="it-led"></span><span class="tagplate">' + esc(p.tag) + '</span>' +
-          '<span class="it-name">' + esc(pTitle(p)) + '</span></div>' +
-          '<div class="it-bot"><span class="it-sub">' + esc(pSub(p)) + '</span></div></div>';
+          itemBody(p, t) + '</div>';
       });
     });
     list.innerHTML = html;

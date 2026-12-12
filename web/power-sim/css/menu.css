@@ -385,13 +385,13 @@ html,body{background:var(--bg);font-family:var(--f-sans);font-size:12.5px;color:
 .item,.man-item{background:#fff !important;border:0 !important;border-bottom:1px solid #c8ced4 !important;box-shadow:none !important;padding:4px 6px;gap:2px}
 .item:hover,.man-item:hover{background:#e8eef4 !important}
 .item.sel,.man-item.sel{background:#0a246a !important;color:#fff;box-shadow:none !important}
-.item.sel .it-bot,.man-item.sel .it-bot,.item.sel .it-mw i{color:#dfe6f0}
+.item.sel .it-bot,.man-item.sel .it-bot,.item.sel .it-mw i,.man-item.sel .it-mw i{color:#dfe6f0}
 .it-led{border-radius:0 !important;width:10px;height:10px;background:#00c000 !important;box-shadow:none !important;border:1px solid #000 !important;margin:0 2px}
 .item.sel .it-led,.man-item.sel .it-led{background:#ff0000 !important;box-shadow:none !important;border:1px solid #fff !important}
 .it-name{font-weight:400}.it-mw b{font-family:var(--f-mono);font-weight:400}
 .mf{border:1px solid #6a747e;background:#d4d8dc;color:#6a747e;box-shadow:none}
 .mf.on{background:#00c000;color:#000;border-color:#000}
-.item.sel .mf{border-color:#dfe6f0}
+.item.sel .mf,.man-item.sel .mf{border-color:#dfe6f0}
 
 /* 選んだ号機の見出し・ランプ */
 .st-top{border-bottom:0;padding:0;gap:8px;background:#5a646e;color:#fff;padding:2px 6px}
