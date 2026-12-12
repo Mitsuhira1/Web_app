@@ -642,7 +642,7 @@ html:not(.vp-ready) #simStage > #app,html:not(.vp-ready) #simStage > #panel,html
  * 帯の高さ 38px は前のまま(盤の大きさを変えない)。 */
 html #simbar{
   background:#28323c;border-bottom:1px solid #000;box-shadow:none;
-  font-family:"Meiryo UI","MS UI Gothic","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
+  font-family:"Meiryo UI","MS UI Gothic","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","PP JP",sans-serif;
   color:#fff;gap:6px;padding:0 6px}
 html #simbar .sb-left,html #simbar .sb-right{gap:4px}
 html #simbar .sb-center{background:none;border:0;box-shadow:none;padding:0;gap:4px}

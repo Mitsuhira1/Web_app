@@ -7,3 +7,7 @@
  * ライセンス: ../fonts/OFL-PowerPanelMeiban.txt / 原本と作り方: ../tools/font/
  * 1号機の主操作盤の銘板・短い設備名・照光ボタンの文字だけに使う（css/panel-c.css）。本文・7 セグの数値には使わない。 */
 @font-face{font-family:"Power Panel Meiban";src:url(../fonts/PowerPanelMeiban-Regular-v1.woff2) format("woff2");font-weight:400;font-display:swap}
+/* 日本語の字の最後の受け皿 "PP JP"(2026-12-12): Meiryo UI・MS Gothic などが無い端末で、ブラウザが中国語の字体(文泉驛など)を選んで
+ * 字形が混ざるのを防ぐ。字体の一覧の最後(sans-serif・monospace の手前)に置く。漢字・かなだけに効く(英数字は一覧の前の字体のまま)。中身は盤面フォント。 */
+@font-face{font-family:"PP JP";src:url(../fonts/PowerPanelMaru-Regular-v1.woff2) format("woff2");font-weight:100 500;font-display:swap;unicode-range:U+3000-30FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF}
+@font-face{font-family:"PP JP";src:url(../fonts/PowerPanelMaru-Bold-v1.woff2) format("woff2");font-weight:600 900;font-display:swap;unicode-range:U+3000-30FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF}

@@ -6,8 +6,8 @@
 body.sim-page #simStage .dcs-top{flex:none;display:flex;flex-direction:column}
 body.sim-page #simStage .dcs-r1{height:34px;flex:none;display:flex;align-items:center;gap:6px;padding:0 6px;margin:0;background:#28323c;color:#dfe6ea;border:0;border-bottom:1px solid #11161b;border-radius:0;box-shadow:none}
 body.sim-page #simStage .dcs-r1::before,body.sim-page #simStage .dcs-r1::after{display:none}
-body.sim-page #simStage .dcs-r1 .dcs-badge{flex:none;height:24px;line-height:22px;padding:0 9px;box-sizing:border-box;background:#0a50a0;border:1px solid #8fb0d8;color:#fff;font:700 12px/22px "MS Gothic",Consolas,monospace;letter-spacing:.04em;white-space:nowrap}
-body.sim-page #simStage .dcs-r1 .dcs-msg{flex:1 1 0;min-width:0;height:26px;display:flex;align-items:center;gap:14px;padding:0 8px;box-sizing:border-box;background:#000;border:2px solid;border-color:#3c444c #8a949e #8a949e #3c444c;font:13px/1 "MS Gothic",Consolas,monospace;white-space:nowrap;overflow:hidden}
+body.sim-page #simStage .dcs-r1 .dcs-badge{flex:none;height:24px;line-height:22px;padding:0 9px;box-sizing:border-box;background:#0a50a0;border:1px solid #8fb0d8;color:#fff;font:700 12px/22px "MS Gothic",Consolas,"Noto Sans Mono CJK JP","PP JP",monospace;letter-spacing:.04em;white-space:nowrap}
+body.sim-page #simStage .dcs-r1 .dcs-msg{flex:1 1 0;min-width:0;height:26px;display:flex;align-items:center;gap:14px;padding:0 8px;box-sizing:border-box;background:#000;border:2px solid;border-color:#3c444c #8a949e #8a949e #3c444c;font:13px/1 "MS Gothic",Consolas,"Noto Sans Mono CJK JP","PP JP",monospace;white-space:nowrap;overflow:hidden}
 body.sim-page #simStage .dcs-r1 .dcs-t{flex:none;color:#ffff00}
 body.sim-page #simStage .dcs-r1 .dcs-m{color:#00ff00;overflow:hidden;text-overflow:ellipsis;min-width:0}
 body.sim-page #simStage .dcs-r1 .dcs-m .ttl{font:inherit;letter-spacing:0}
@@ -22,20 +22,21 @@ body.sim-page #simStage .dcs-r1 .dcs-lamps .ind.on::before{background:#00c040;bo
 body.sim-page #simStage .dcs-r1 .dcs-lamps .ind[data-lens="wh"].on::before{background:#ffff80;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #8a8a40}
 body.sim-page #simStage .dcs-r1 .dcs-lamps .ind[data-lens="rd"].on::before{background:#ff2020;box-shadow:inset 1px 1px 0 #ff9a9a,inset -1px -1px 0 #800000}
 body.sim-page #simStage .dcs-r1 .dcs-lamps .ind[data-lens="rd"].on{color:#fff}
-/* 画面切替ボタン列 */
+/* 画面切替ボタン列。字は盤外の帯(#simbar)・メニュー画面の DCS のボタンと同じ(Meiryo UI 12px・選択中だけ太字)。
+ * 字は上下の真ん中(inline-flex)。font の一括指定に inherit は書けない(前はこの行が丸ごと無視され、号機ごとに丸文字の太字・下寄りになっていた)。 */
 body.sim-page #simStage .dcs-r2{height:26px;flex:none;display:flex;gap:3px;padding:2px 6px;margin:0;align-items:stretch;background:#9aa4ae;border:0;border-bottom:1px solid #5a646e;border-radius:0;box-shadow:none}
 body.sim-page #simStage .dcs-r2::before,body.sim-page #simStage .dcs-r2::after{display:none}
-body.sim-page #simStage .dcs-r2 .dcs-tab{flex:none;width:auto;min-width:0;max-width:none;height:auto;margin:0;padding:0 12px;font:400 12px/1 inherit;letter-spacing:0;color:#000;background:#c8ced4;border:1px solid #000;border-radius:0;outline:0;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #5a646e;cursor:pointer;white-space:nowrap}
+body.sim-page #simStage .dcs-r2 .dcs-tab{flex:none;width:auto;min-width:0;max-width:none;height:auto;margin:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 12px;font-family:"Meiryo UI","MS UI Gothic","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","PP JP",sans-serif;font-size:12px;font-weight:400;line-height:1;letter-spacing:0;color:#000;background:#c8ced4;border:1px solid #000;border-radius:0;outline:0;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #5a646e;cursor:pointer;white-space:nowrap}
 body.sim-page #simStage .dcs-r2 .dcs-tab:is(.sel,.on){background:#ffff80;font-weight:700;box-shadow:inset 1px 1px 0 #5a646e,inset -1px -1px 0 #fff}
 body.sim-page #simStage .dcs-r2 .dcs-tab:hover:not(.sel):not(.on){background:#d8dee4}
 body.sim-page #simStage .dcs-r2 .sp{flex:1}
 body.sim-page #simStage .dcs-r2 .dcs-note{flex:none;margin-left:auto;align-self:center;display:flex;align-items:center;gap:6px;font-size:11px;color:#000;white-space:nowrap;padding:0;background:none}
-body.sim-page #simStage .dcs-r2 .dcs-btn{flex:none;margin:0;padding:0 9px;font:400 11px/1 inherit;color:#000;background:#c8ced4;border:1px solid #000;border-radius:0;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #5a646e;cursor:pointer;white-space:nowrap}
+body.sim-page #simStage .dcs-r2 .dcs-btn{flex:none;margin:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 9px;font-family:"Meiryo UI","MS UI Gothic","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","PP JP",sans-serif;font-size:11px;font-weight:400;line-height:1;color:#000;background:#c8ced4;border:1px solid #000;border-radius:0;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #5a646e;cursor:pointer;white-space:nowrap}
 body.sim-page #simStage .dcs-r2 .dcs-btn.on{background:#00c040;color:#000;font-weight:700;box-shadow:inset 1px 1px 0 #5a646e,inset -1px -1px 0 #fff}
 /* 画面名の帯 */
 body.sim-page #simStage .dcs-r3{flex:none;height:16px;display:flex;align-items:center;gap:10px;padding:0 8px;background:linear-gradient(90deg,#0a2a78,#3a6ab8);color:#fff;font-size:11px;white-space:nowrap;overflow:hidden}
 body.sim-page #simStage .dcs-r3 b{font-weight:700}
-body.sim-page #simStage .dcs-r3 .dcs-ven{font:10px/1 "MS Gothic",Consolas,monospace;letter-spacing:.04em;opacity:.9}
+body.sim-page #simStage .dcs-r3 .dcs-ven{font:10px/1 "MS Gothic",Consolas,"Noto Sans Mono CJK JP","PP JP",monospace;letter-spacing:.04em;opacity:.9}
 /* #panel(余白 7px)の中に置く号機は、帯を盤の端まで広げる */
 body.sim-page #simStage #panel>.dcs-top{margin:-7px -7px 0}
 /* 盤外の操作帯(#simbar)の号機バッジ・号機名は、盤の上段と重なるので出さない */
