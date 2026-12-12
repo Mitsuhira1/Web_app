@@ -1,5 +1,5 @@
 /* Windows 7 風のウィンドウ(設定・マニュアル。全号機共通。js/setwin.js と組)。2026-12-07 ユーザーの指示。
- * 見本(docs/mockups/power-sim/panel-sample/smp.css)から本番へ。盤(#app・#panel・#board)の中に置くので、盤と一緒に拡大・縮小する。 */
+ * 見本(tools/power_sim_sample/smp.css)から本番へ。盤(#app・#panel・#board)の中に置くので、盤と一緒に拡大・縮小する。 */
 /* 上の帯の模擬速度は外す(設定のウィンドウの中だけに出す。元のボタンは隠して残し、ウィンドウから押す) */
 html.pps-setwin #simbar .sb-center{display:none !important}
 #w7host{position:absolute;inset:0;pointer-events:none;z-index:400}

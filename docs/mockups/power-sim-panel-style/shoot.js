@@ -1,5 +1,5 @@
 // 主盤面の見た目の案(四角い照光式押しボタン)を、本物の rbmk.html に当てて撮る。
-//   (web/ で) python3 -m http.server 8411  を動かしてから  node docs/mockups/power-sim/panel-style/shoot.js
+//   (web/ で) python3 -m http.server 8411  を動かしてから  node docs/mockups/power-sim-panel-style/shoot.js
 // 状態: P-1 故障・P-6 停止(警報は確認済み)・P-7 始動中・ディーゼル始動中・TG 停止と AZ-5(確認前)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');

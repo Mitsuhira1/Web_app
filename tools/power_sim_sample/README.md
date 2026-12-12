@@ -4,9 +4,9 @@
 
 見るとき:
 ```
-cp docs/mockups/power-sim/panel-sample/smp.html web/power-sim/
-cp docs/mockups/power-sim/panel-sample/smp.css web/power-sim/css/
-cp docs/mockups/power-sim/panel-sample/smp.js web/power-sim/js/
+cp tools/power_sim_sample/smp.html web/power-sim/
+cp tools/power_sim_sample/smp.css web/power-sim/css/
+cp tools/power_sim_sample/smp.js web/power-sim/js/
 python3 -m http.server 8411 -d web   # → http://localhost:8411/power-sim/smp.html
 ```
 - `?m=1` 従来型の盤(既定)・`?m=2` タイル式の盤・`?m=3` タッチ操作の画面。`?legend` 弁の四角の見え方の表(A 案/B 案)、`?cursor` 動画用のマウスの矢印。

@@ -1,5 +1,5 @@
 // メニュー画面の見本(四角い照光式押しボタン)を、本物の index.html に当てて撮る。
-//   (web/ で) python3 -m http.server 8411  を動かしてから  node docs/mockups/power-sim/panel-style/shoot-menu.js
+//   (web/ で) python3 -m http.server 8411  を動かしてから  node docs/mockups/power-sim-panel-style/shoot-menu.js
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const D = __dirname;
