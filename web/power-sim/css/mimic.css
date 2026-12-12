@@ -2,12 +2,12 @@
 .mm{position:absolute;left:0;top:0;transform-origin:0 0;outline:1px solid #2a2d2b}
 .mm>svg{display:block}
 /* 弁の四角(盤に埋め込んだランプ。開=配管に沿った 2 つの三角が赤、閉=横切る 2 つが緑、動いている間は行き先の色が点滅)。
-   途中で止まっている時(調節弁の中間開度など)は赤だけ(少しでも開いていれば流れている)。赤と緑の三角が同時に点くと、表示が壊れたように見えると言われた(2026-12-12) */
+   途中で止まっている時(調節弁の中間開度など)は赤だけが点滅(赤と緑の三角が同時に点くと、表示が壊れたように見えると言われた。2026-12-12 ユーザーが「途中なら点滅」に決めた) */
 .mm .vt .lo{fill:#5b3632}
 .mm .vt .lc{fill:#33493a}
 .mm .vt.is-o .lo,.mm .vt.is-m .lo{fill:#ff5236}
 .mm .vt.is-c .lc{fill:#54ec72}
-.mm .vt.go-o .lo{animation:mmVbO 1s steps(1,end) infinite}
+.mm .vt.go-o .lo,.mm .vt.is-m .lo{animation:mmVbO 1s steps(1,end) infinite}
 .mm .vt.go-c .lc{animation:mmVbC 1s steps(1,end) infinite}
 @keyframes mmVbO{0%{fill:#ff5236}50%{fill:#5b3632}}
 @keyframes mmVbC{0%{fill:#54ec72}50%{fill:#33493a}}

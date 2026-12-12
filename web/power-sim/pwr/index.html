@@ -50,7 +50,7 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 /* ===== panels ===== */
 #mainTab{padding:6px;height:724px}
 #cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:614px}
-#desk{display:flex;gap:6px;height:86px;margin-top:6px}
+#desk{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:86px;margin-top:6px}   /* 上の 3 列(#cols)と同じ列: 原子炉トリップは左の列の下、安全系はまん中の列の下(2026-12-12 ユーザーの指示「上の並びに合わせて」) */
 .almkeys:is(#_,*){display:grid;grid-template-columns:40px 40px;gap:6px 4px}
 .almwrap:is(#_,*){gap:4px}
 body.dim .panel{background:#7d8386}
@@ -110,6 +110,12 @@ body.ppstd .pps-cells:is(#_,*):is(#_,*).tgcells{justify-content:space-between;fl
 .safe3{display:grid;grid-template-columns:repeat(3,max-content);justify-content:flex-start !important;gap:0 10px}   /* 区画は左から詰めて並べ、右の余りは盤面のまま(2026-12-12 ユーザーの指示「スカスカ。もっと詰めて」) */
 .safe3.pps-cells:is(#_,*):is(#_,*){column-gap:12px !important}
 .safe3 .oprow{grid-template-columns:auto 40px 40px 40px;gap:4px;margin:0}
+/* 余熱除去・安全注入の窓は押ボタンの右(名札は窓の上) */
+.safe3 .oprow:has(.sfwin):is(#_,*):is(#_,*){grid-template-columns:40px 40px 96px !important;column-gap:4px}
+.safe3 .oprow:has(.sfwin)>.nm:is(#_,*){grid-column:1/4 !important;width:auto !important;max-width:none !important}
+.safe3 .sfwin{grid-row:2;grid-column:3;display:flex;flex-direction:column;justify-content:flex-end}
+.safe3 .sfwin .lbl{color:#141614;font-size:10px;line-height:11px;margin:0 0 2px}
+.safe3 .sfwin .dwin{width:96px;box-sizing:border-box}
 html[lang] .safe3 .oprow{grid-template-columns:auto 40px 40px 40px}
 .opgrid{display:grid;gap:3px}
 .oprow{display:grid;grid-template-columns:64px 14px 1fr 1fr;gap:3px;align-items:center;margin-bottom:2px}
@@ -234,13 +240,11 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   </div>
   <div class="panel">
    <div class="phead"><span class="t">格納容器</span><span class="tagno">61-01</span></div>
-   <!-- 5 つの窓を同じ 3 列の格子に(上下の窓の端をそろえる。2026-12-08 ユーザーの指示「7 セグの位置は揃えて」) -->
+   <!-- 3 つの窓を 3 列の格子に。余熱除去出口・安全注入の窓は、下の安全系のボタンの右(2026-12-12) -->
    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
     <div><div class="lbl">圧力 kPa</div><div class="dwin num offval" id="wCvp">---</div></div>
     <div><div class="lbl">温度 ℃</div><div class="dwin num offval" id="wCvt">---</div></div>
     <div><div class="lbl">スプレイ</div><div class="dwin num offval" id="wCvs">---</div></div>
-    <div><div class="lbl">余熱除去出口 ℃</div><div class="dwin num offval" id="wRhr">---</div></div>
-    <div><div class="lbl">安全注入 t/h</div><div class="dwin num offval" id="wSi">---</div></div>
    </div>
   </div>
  </div>
@@ -321,16 +325,16 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
  </div>
 </div>
 <div id="desk">
- <div id="tripBox" style="flex:1.02;min-width:0">
+ <div id="tripBox" style="min-width:0">
   <div class="cvttl"><span class="lbl" style="color:#fff">原子炉トリップ</span><span class="tagno">A3-1</span></div>
   <div class="azguard" id="tripGuard"><div class="azwell"><button id="tripBtn" disabled>トリップ</button></div><div class="azcover" id="tripCover" role="button" tabindex="0" aria-label="トリップ カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
   <button id="tripReset">復帰</button>
  </div>
- <div class="panel" style="flex:1.8;min-width:0">
+ <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
   <div class="safe3 pps-cells">
-   <div class="oprow"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn">起動</button><button id="rhrOff">停止</button></div>
-   <div class="oprow"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn">起動</button><button id="siOff">停止</button></div>
+   <div class="oprow"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn">起動</button><button id="rhrOff">停止</button><div class="sfwin"><div class="lbl">出口 ℃</div><div class="dwin num offval" id="wRhr">---</div></div></div>
+   <div class="oprow"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn">起動</button><button id="siOff">停止</button><div class="sfwin"><div class="lbl">流量 t/h</div><div class="dwin num offval" id="wSi">---</div></div></div>
    <div class="oprow"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn">起動</button><button id="cvsOff">停止</button></div>
   </div>
  </div>
@@ -822,7 +826,7 @@ const I18N={"マルチ":"MULTI","データ":"DATA",
 "一次圧力":"RCS PRESS","加圧器水位":"PZR LEVEL","一次平均温度":"TAVG","高温側温度":"HOT LEG TEMP","一次流量":"RCS FLOW","SG圧力":"SG PRESS","SG水位":"SG LEVEL",
 "炉心図":"CORE MAP","出力 %":"OUTPUT %","周期 T s":"PERIOD T s","ホウ素 ppm":"BORON ppm","ホウ素":"BORON",
 "棒位置 セルシン":"ROD POSITION SELSYN","制御群 D":"CONTROL GROUP D","停止群":"SHUTDOWN GROUP","停止群 S":"SHUTDOWN GR S","S群":"GR S","一次圧力 MPa":"RCS PRESS MPa",
-"格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h",
+"格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h","出口 ℃":"OUTLET ℃","流量 t/h":"FLOW t/h",
 "カバー":"COVER","出力運転":"POWER OP","流量指令":"FLOW DEM","トリップ":"TRIP","復帰":"RESET",
 "安全系":"SAFETY SYSTEMS","余熱除去":"RHR","安全注入":"SI","CVスプレイ":"CV SPRAY",
 "操作キー":"CONTROL KEYS","倍率":"RATE","ブザー止":"MUTE","盤照明 切替":"PANEL LIGHT",

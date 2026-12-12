@@ -154,16 +154,17 @@
   .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#annunGrid{flex:1;min-width:0}
   .almkeys{display:flex;flex-direction:column;gap:4px}
   #recircRows.pps-cells:is(#_,*):is(#_,*){display:grid !important;grid-template-columns:repeat(3,max-content);grid-template-rows:auto auto;grid-auto-flow:column;justify-content:space-between;align-content:start}
-  /* 再循環の並び(2026-12-12): A の行 = RCP-A・速度 A・流量弁 A、B の行 = RCP-B・速度 B・流量弁 B。両方に効く流量制御は、速度 B の下(B の行の下端) */
+  /* 再循環の並び(2026-12-12): A の行 = RCP-A・速度切替 A・流量弁 A、B の行 = RCP-B・速度切替 B・流量弁 B。流量制御の自動/手動は再循環速度の設定器の上(.rcctl) */
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(1){grid-area:1/1}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(2){grid-area:2/1}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(3){grid-area:1/2;align-self:start}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(4){grid-area:2/2;align-self:start}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(5){grid-area:1/3}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(6){grid-area:2/3}
-  /* 流量制御(自動/手動)は A・B 両方に効くので、流量弁の右・再循環速度の設定器の左に、A・B の行の真ん中で置く(速度 B の下に置くと速度 B のボタンにかぶった。2026-12-12) */
-  #recircRows.pps-cells:is(#_,*):is(#_,*){grid-template-columns:repeat(4,max-content)}
-  #recircRows.pps-cells:is(#_,*):is(#_,*)>#flowRow{grid-area:1/4/3/5;align-self:center}
+  /* 流量制御(自動/手動)は、再循環速度の設定器の上に置く(速度 B の下では速度 B のボタンにかぶり、A・B の間の真ん中では不自然と言われた。2026-12-12) */
+  .rcctl{display:flex;flex-direction:column;gap:4px;align-items:stretch}
+  .rcctl>#flowCell{display:flex !important;justify-content:center}
+  .rcctl>.ma{flex:1 1 auto}   /* 設定器は縮めない(区画の方が伸び、下の給水の区画の空きが減る) */
   /* 棒位置: CRD 水圧系などの窓は、丸い計器の右に縦に並べる(計器の下に 2 段で置くと、下のタービンの区画にかぶった。2026-12-12) */
   #selSect .selbody{display:flex;gap:8px;align-items:stretch}
   #selSect .selbody>.gauges{flex:1;min-width:0}
@@ -342,7 +343,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <button class="pbtn cream" id="flowManBtn"><span class="lamp white" id="flowManLamp"></span>手動</button>
         </div>
           </div>
-          <div class="ma" data-ma="rcp"></div>
+          <div class="rcctl"><div id="flowCell" class="pps-cells winb"></div><div class="ma" data-ma="rcp"></div></div>
         </div>
       </div>
       <div class="sect" id="rodSect">
@@ -541,17 +542,17 @@ function eqRow(tag, lampId, startId, stopId, startLab, stopLab, extra, startDis,
     <span class="grow"><button class="pbtn green${sCls}" id="${startId}"${sAttr}>${startLab}</button>
     <button class="pbtn red${pCls}" id="${stopId}"${pAttr}>${stopLab}</button></span>${extra || ""}</div>`;
 }
-/* 再循環: 区画を 3 列に(RCP-A・RCP-B / 速度 A・B と流量制御 / 流量弁 A・B。並びは <style> の #recircRows)。名前は押ボタンの上の銘板(2026-12-08 ユーザーの指示「ボタンの横に説明があるのは不自然」)
-   速度 A・B: 低速(低周波 MG。起動はいつも低速から)/高速 の押ボタン。今の側が光り、切り替えて回り上がる・下がる間は点滅(2026-12-12) */
+/* 再循環: 区画を 3 列に(RCP-A・RCP-B / 速度切替 A・B / 流量弁 A・B。並びは <style> の #recircRows)。名前は押ボタンの上の銘板(2026-12-08 ユーザーの指示「ボタンの横に説明があるのは不自然」)
+   速度切替 A・B: 低速(低周波 MG。起動はいつも低速から)/高速 の押ボタン。今の側が光り、切り替えて回り上がる・下がる間は点滅(2026-12-12) */
 $("recircRows").innerHTML = [0, 1].map(i =>
   eqRow("RCP-" + (i ? "B" : "A"), "rcLamp" + i, "rcStart" + i, "rcStop" + i, "起動", "停止",
     `<div class="win num" id="rcSpd${i}" data-cells="3">100 <small>%</small></div>`)).join("") +
-  [0, 1].map(i => `<div class="eqrow"><span class="tag etag">速度 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span>
+  [0, 1].map(i => `<div class="eqrow"><span class="tag etag">速度切替 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span>
     <span class="grow"><button class="pbtn" id="rcSlow${i}">低速</button><button class="pbtn" id="rcFast${i}">高速</button></span></div>`).join("") +
   [0, 1].map(i => `<div class="eqrow"><span class="tag etag">流量弁 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span>
     <span class="grow"><button class="pbtn" id="rcFcvDn${i}">閉</button><button class="pbtn" id="rcFcvUp${i}">開</button></span>
     <div class="win num" id="rcFcv${i}" data-cells="3">--- <small>%</small></div></div>`).join("");
-$("recircRows").appendChild($("flowRow"));
+$("flowCell").appendChild($("flowRow"));   /* 流量制御(流量弁を再循環速度の設定に追わせるかどうか)の自動/手動は、再循環速度の設定器の上(調節計の自動/手動の段と同じ考え。2026-12-12 ユーザーの指示) */
 $("crdRows").innerHTML = [0, 1].map(i =>
   eqRow("CRD-" + (i ? "B" : "A"), "crdLamp" + i, "crdStart" + i, "crdStop" + i, "起動", "停止", "", false, false)).join("");
 $("feedRows").innerHTML = [0, 1, 2].map(i =>
@@ -1009,7 +1010,7 @@ requestAnimationFrame(loop);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"流量弁 A":"FCV-A","流量弁 B":"FCV-B","速度 A":"SPEED A","速度 B":"SPEED B","低速":"SLOW","高速":"FAST","マルチ":"MULTI","運転":"RUN","データ":"DATA",
+const I18N={"流量弁 A":"FCV-A","流量弁 B":"FCV-B","速度切替 A":"SPD SEL A","速度切替 B":"SPD SEL B","低速":"SLOW","高速":"FAST","マルチ":"MULTI","運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格運転中":"RATED","低出力 (25%)":"LOW PWR 25%","高温ゼロ出力":"HOT ZERO","冷態停止 (完全停止)":"COLD SHUTDOWN","冷態停止":"COLD SHUTDOWN",
 "3号機 BWR-5":"UNIT 3 BWR-5","BWR-5 制御盤":"BWR-5 CONTROL PANEL",
