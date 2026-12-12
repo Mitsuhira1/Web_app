@@ -241,7 +241,8 @@
       genOnline: null,     // 発電機の遮断器 (null = 従来どおり常に並列)
       turbineValveMax: 1,  // タービン弁の上限 (起動弁使用時は小さい)
       elecEff: 1,          // 復水器真空などによる効率
-      autoScram: true      // 保護系の自動 AZ
+      autoScram: true,     // 保護系の自動 AZ
+      rodBlockByp: false   // 制御棒引抜阻止の除外(インターロック 65-01)
     };
 
     // 初期状態で総反応度が 0 になるよう、未モデル化分 (燃焼度・濃縮度分布等) を相殺する
@@ -903,7 +904,7 @@
       this._fluxInd = nr.fluxN;
       this._localStep(dt);
       var wasBlock = this.rodBlock;
-      this.rodBlock = il.block && !this.azActive; this.rodBlockWhy = il.why;
+      this.rodBlock = il.block && !this.azActive && !ext.rodBlockByp; this.rodBlockWhy = il.why;   // 引抜阻止は局所出力タブのインターロック(65-01)で除外できる
       this._alarm('ROD_BLOCK', this.rodBlock, '制御棒引抜阻止: ' + il.why.join(' '));
       if (this.rodBlock) {
         // 引いている途中なら、その場で止める

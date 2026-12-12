@@ -153,6 +153,9 @@ function viewMap(s,bs){
   D.rzmConnect=!ok||z.st!=='idle'; D.rzmExtract=z.st!=='connected'||bs.cells[z.ch]<0; D.rzmLoad=z.st!=='connected'||bs.cells[z.ch]>=0; D.rzmDetach=z.st!=='connected';
   // 出力調整・停止時冷却・ドレン
   V.pset=fmt(bs.rx.pset,1); O.tcorrOn=bs.rx.tcorr;V.tcorrTxt=bs.rx.tcorr?'入':'切'; O.tcorrOff=!bs.rx.tcorr; O.ascramOn=bs.rx.ascram; O.ascramOff=!bs.rx.ascram;
+  // インターロック 65-01: 正常/除外(自動 AZ は rx.ascram)
+  O.byp_ascram_off=bs.rx.ascram; O.byp_ascram_on=!bs.rx.ascram;
+  if(bs.byp)Object.keys(bs.byp).forEach(function(k){O['byp_'+k+'_on']=!!bs.byp[k]; O['byp_'+k+'_off']=!bs.byp[k]});
   var ni=window.PPNukeInst, nuc=s.nuclear;
   V.flux=(ni&&nuc)?ni.fmtFluxPct(nuc.fluxPct):fmt(s.powerFrac*100,1);
   V.logn=(ni&&nuc)?ni.fmtLogFlux(nuc.logFlux):sgn(Math.log10(Math.max(s.powerFrac,1e-9)),2);

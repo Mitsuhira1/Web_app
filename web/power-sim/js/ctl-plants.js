@@ -17,7 +17,9 @@
         [A("lvl-1e"), A("lvl-3e")],
         [A("fv-startup"), A("fv-main")],
         [A("drain-close"), A("drain-auto"), A("drain-open")],
-        [A("ctime-1"), A("ctime-10"), A("ctime-100")]],
+        [A("ctime-1"), A("ctime-10"), A("ctime-100")]].concat(
+        // インターロック 65-01(局所出力タブ): 正常/除外
+        ["ascram", "rodblk", "mcp", "fp", "cp", "vactrip", "tgreset", "hold", "dump", "tgear", "sync", "lube"].map(function (k) { return [A("byp-" + k + "-off"), A("byp-" + k + "-on")]; })),
       guard: [A("tg-trip")],
       mate: [[A("tg-reset"), { face: "復帰" }]],
       pistol: [[A("brk-open"), A("brk-close")]]

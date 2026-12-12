@@ -60,6 +60,7 @@ function actRoles(act) {
   if (act.indexOf("rod-") === 0) return ["chief", "reactor"];
   if (act === "az5" || act === "az-reset") return ["chief", "reactor"];
   // 発電所の残りの系統 (rbmk-bop.js)
+  if (act.indexOf("byp-") === 0) return ["chief"];   // インターロックの除外は当直長だけ
   if (/^(eccs-|pset-|tcorr-|ascram-|rzm-|sdc-|drain-|mcp-)/.test(act)) return ["chief", "reactor"];
   if (/^(fw-|cp-|cw-|mu-|hw-|da-|lvl|fv-|lube-|hyd-|tdrain-|auxst-|gland-|tgear-|hold-|rate-|sc-|tvsel-|tpset-|brk-|vp-|vb-|dump|pol-)/.test(act)) return ["chief", "turbine"];
   if (act.indexOf("feed-") === 0) return ["chief", "turbine"];
