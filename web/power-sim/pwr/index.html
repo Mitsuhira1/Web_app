@@ -105,7 +105,8 @@ button.wide{width:100%}
 .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#alarms{flex:1;min-width:0}
 .almkeys{display:flex;flex-direction:column;gap:6px}
 body.ppstd .pps-cells:is(#_,*):is(#_,*).tgcells{justify-content:space-between;flex-wrap:nowrap !important;column-gap:4px !important}
-.safe3{display:grid;grid-template-columns:repeat(3,max-content);justify-content:space-between;gap:0 10px}
+.safe3{display:grid;grid-template-columns:repeat(3,max-content);justify-content:flex-start !important;gap:0 10px}   /* 区画は左から詰めて並べ、右の余りは盤面のまま(2026-12-12 ユーザーの指示「スカスカ。もっと詰めて」) */
+.safe3.pps-cells:is(#_,*):is(#_,*){column-gap:12px !important}
 .safe3 .oprow{grid-template-columns:auto 40px 40px 40px;gap:4px;margin:0}
 html[lang] .safe3 .oprow{grid-template-columns:auto 40px 40px 40px}
 .opgrid{display:grid;gap:3px}

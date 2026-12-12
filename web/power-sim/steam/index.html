@@ -292,7 +292,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
     <div class="panel">
       <div class="ptitle"><span class="nm">タービン</span><span class="tagplate">41-01</span><span class="dwin num opw" id="tbVal" style="margin-left:auto">3,000<small>rpm</small></span></div>
       <div class="ops">
-        <div class="row"><span class="lb2"></span><button class="btn" id="bMsv">MSV 開</button><button class="btn" id="bRoll">TB 起動</button><button class="btn" id="bSoak">暖機 解除</button><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
+        <div class="row"><span class="lb2"></span><button class="btn" id="bMsv">MSV 開</button><button class="btn" id="bRoll">TB 起動</button><button class="btn" id="bSoak">暖機 解除</button><button class="btn" id="bUnsync">解列</button><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
         <div class="pps-cells"><div class="row b3"><span class="lb2">変化率 MW/min</span><button class="btn rbtn" data-r="3">3</button><button class="btn rbtn" data-r="5">5</button><button class="btn rbtn" data-r="10">10</button></div></div>
       </div>
     </div>
@@ -582,6 +582,7 @@ PPSMA.add({id:"fw",name:"給水調節弁",tag:"LCV-101",grp:"T",auto:true,stroke
  get:s=>s.feedValve,set:(s,v)=>s.setFeedValve(v),isAuto:s=>s.feedAuto,setAuto:(s,on)=>{s.setFeedAuto(on);st=s.getState();render();},blocked:s=>!!s.feedTripped});
 on('bRoll',()=>{sim.commandRollTurbine();st=sim.getState();render();});
 on('bSync',()=>{sim.commandSynchronize();st=sim.getState();render();});
+on('bUnsync',()=>{sim.commandOpenBreaker();st=sim.getState();render();});
 on('bCmd',()=>{if(!sim.getState().synchronized)return;sim.setLoadDemandMW(nextCmdTarget(st.loadDemandMW!==undefined?st.loadDemandMW:sim.loadDemandMW));st=sim.getState();render();});
 on('bGovA',()=>{sim.setGovernorAuto(!st.govAuto);st=sim.getState();render();});
 on('bBypass',()=>{sim.toggleBpv();st=sim.getState();render();});
@@ -665,7 +666,7 @@ const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWE
 "ドラム上下温度差":"DRUM ΔT U/L","内外温度差":"ΔT IN/OUT",
 "評価":"PERFORMANCE","主蒸気温度逸脱":"STM TEMP DEV","ドラム水位逸脱":"DRUM LVL DEV","燃料流量":"FUEL FLOW",
 "負荷変化率 許容":"ALLOWABLE RAMP","タービン熱応力":"TB THERMAL STRESS",
-"起動":"START","起動操作":"STARTUP","起動可":"READY","起動中":"RUN UP","負荷 運転":"ON LOAD","並列可":"SYNC OK","並列":"SYNC",
+"起動":"START","起動操作":"STARTUP","起動可":"READY","起動中":"RUN UP","負荷 運転":"ON LOAD","並列可":"SYNC OK","並列":"SYNC","解列":"OPEN",
 "暖機":"SOAK","暖機 解除":"WARM OFF","昇温 昇圧":"HEAT UP","パージ":"PURGE","パージ 開始":"PURGE START",
 "主止め弁 開":"MSV OPEN","MSV 開":"MSV OPEN","バイパス 開":"BYPASS OPEN","BPV 開":"BPV OPEN","停止":"STOP","復帰":"RESET",
 "燃焼":"COMBUSTION","押込送風機":"FD FAN","誘引通風機":"ID FAN","燃料":"FUEL","空気":"AIR",

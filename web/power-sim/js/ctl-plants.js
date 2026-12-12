@@ -34,14 +34,18 @@
       sel: [['[data-grp="0"]', '[data-grp="1"]', '[data-grp="2"]']],
       pistol: [["#brOut", "#brIn", { lamp: "#brLamp", isOn: function () { return lampOn("#brLamp"); } }]]
     },
-    steam: { guard: [["#tripbtn", { face: "MFT", npl: false }]] },
+    // 4号機 汽力: 遮断器の開閉器で並列・解列(解列は 2026-12-12 に追加)
+    steam: { guard: [["#tripbtn", { face: "MFT", npl: false }]],
+      pistol: [["#bUnsync", "#bSync", { isOn: function () { var b = document.querySelector("#bSync"); return !!b && b.classList.contains("on"); } }]] },
     gtcc: {
       sel: [['[data-amb="5"]', '[data-amb="15"]', '[data-amb="25"]', '[data-amb="35"]'], { b: ["#btnDem420", "#btnDem588", "#btnDem840"], span: 160 }],
       guard: [["#tripBtn", { label: "手動トリップ" }]],
       riser: ["#tripBtn"],   // トリップ箱の他の部品(TRIPランプ・復帰・ブザー止・記録計送り・盤照明)を guard の押ボタンの高さにそろえる
       pistol: [["#btnBrkOpen", "#btnBrkClose", { isOn: function () { return lampOn("#lampBrk"); } }]]
     },
-    hydro: { sel: [{ b: ['[data-rate="8.333"]', '[data-rate="16.667"]', '[data-rate="28"]'], span: 160 }] }
+    // 6号機 水力: 遮断器の開閉器。右(投入) = 再並列、左(開放) = 負荷遮断(2026-12-12)。再並列の押ボタンが押せない(nogo) = 並列中
+    hydro: { sel: [{ b: ['[data-rate="8.333"]', '[data-rate="16.667"]', '[data-rate="28"]'], span: 160 }],
+      pistol: [["#rejBtn", "#resyncBtn", { offLabel: "開放", onLabel: "投入", isOn: function () { var b = document.querySelector("#resyncBtn"); return !!b && b.classList.contains("nogo"); } }]] }
   };
   // ランプが点いているか(号機の lamp の className に g/on/r などが付く)
   function lampOn(s) { var e = document.querySelector(s); return !!e && e.className.split(/\s+/).some(function (c) { return c && c !== "lamp"; }); }
@@ -58,12 +62,27 @@
   (C.guard || []).forEach(function (s) { var o = {}; if (Array.isArray(s)) { o = s[1]; s = s[0]; } q(s).forEach(function (b) { PPCtl.guard(b, o); }); });
   (C.riser || []).forEach(function (s) { q(s).forEach(function (b) { var h = b.parentElement && b.parentElement.querySelector(":scope > .pps-guard"); if (h) PPCtl.riser(h); }); });
   (C.mate || []).forEach(function (s) { var o = {}; if (Array.isArray(s)) { o = s[1]; s = s[0]; } q(s).forEach(function (b) { PPCtl.mate(b, o); }); });
+  // 回る機器(ポンプ・送風機)の起動・停止も同じ開閉器にする(2026-12-12 ユーザーの指示)。「起動」の押ボタンのすぐ後ろが「停止」の組。
+  // 右 = 起動、左 = 停止。赤のランプ = 運転、緑 = 停止(遷移中は点滅)。タービン・GT の起動、純水の製造、グランド蒸気、非常用ディーゼルは除く
+  var NOPUMP = { rbmk: [A("dw-start"), A("gland-start"), A("eccs-start-d")], pwr: ["#tgOn"], bwr: ["#tgStart"], gtcc: ["#btnStart"] }[PLANT] || [];
+  function pumps() { q("button").forEach(function (b) {
+    if (PPCtl.src(b).trim() !== "起動" || b.hidden) return;
+    var n = b.nextElementSibling;
+    if (!n || n.tagName !== "BUTTON" || PPCtl.src(n).trim() !== "停止") return;
+    if (NOPUMP.some(function (s) { return b.matches(s); })) return;
+    var row = b.closest(".prow,.row,.oprow,.eqrow,.drow") || b.parentElement;
+    [].forEach.call(row.querySelectorAll(":scope>.lamp,:scope>.stat"), function (l) { l.setAttribute("data-ctl-hidden", ""); });
+    PPCtl.pistol(n, b, { pump: true, cls: "pmp" });
+  }); }
+  // 号機によっては行が後から作られる(1号機の給水ポンプなど)ので、盤が変わったらもう一度探す
+  pumps();
+  var pt = 0; new MutationObserver(function () { if (!pt) pt = setTimeout(function () { pt = 0; pumps(); }, 100); }).observe(document.body, { childList: true, subtree: true });
   (C.pistol || []).forEach(function (g) {
     var a = q(g[0]), b = q(g[1]), o = g[2] || {};
     for (var i = 0; i < Math.min(a.length, b.length); i++) {
       // 開閉器の上に緑・赤のランプがあるので、号機の別のランプは隠す(状態を読むのには使う)
       if (o.lamp) { var l = document.querySelector(o.lamp); if (l) l.setAttribute("data-ctl-hidden", ""); }
-      PPCtl.pistol(a[i], b[i], { isOn: o.isOn, poll: !!o.isOn });
+      PPCtl.pistol(a[i], b[i], { isOn: o.isOn, poll: !!o.isOn, offLabel: o.offLabel, onLabel: o.onLabel });
     }
   });
 })();

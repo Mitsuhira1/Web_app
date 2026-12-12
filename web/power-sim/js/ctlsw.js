@@ -203,11 +203,17 @@
     if (!off || !on) return null; opt = opt || {};
     var host = el("div", "pps-pistol" + (opt.cls ? " " + opt.cls : ""));
     var id = "pg" + (uid++);
-    host.innerHTML = '<i class="lp g"></i><i class="lp r"></i>'
-      + '<svg class="pk" viewBox="-20 -24 40 40" width="40" height="40" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="#1a1b19"/><stop offset=".5" stop-color="#565950"/><stop offset="1" stop-color="#141513"/></linearGradient></defs>'
-      + '<path d="M-17 4 L-12 1.5 M17 4 L12 1.5 M0 -21 V-16.5" stroke="#111" stroke-width="1.5"/>'
-      + '<circle r="11" fill="#151614" stroke="#000"/>'
-      + '<g class="pk-h"><path d="M-5.5 9 L-3.8 -18 Q0 -22.5 3.8 -18 L5.5 9 Q0 12.5 -5.5 9 Z" fill="url(#' + id + ')" stroke="#000" stroke-width=".9"/><path d="M0 -16.5 V-6" stroke="#f2f0e6" stroke-width="1.8"/></g></svg>';
+    // 見た目は 2026-12-12 ユーザーが選んだ見本(壬生電機 K-1 形カムスイッチの写真): 黒い枠にステンレスの銘板を 4 本のねじで留め、持ち手は黒い樹脂の太いしずく形。上の白い三角が向き
+    host.innerHTML = '<span class="esc"><b></b><i style="left:2px;top:2px"></i><i style="right:2px;top:2px"></i><i style="left:2px;bottom:2px"></i><i style="right:2px;bottom:2px"></i></span>'
+      + '<i class="lp g"></i><i class="lp r"></i>'
+      + '<svg class="pk" viewBox="-40 -40 80 80" width="48" height="48" aria-hidden="true"><defs>'
+      + '<linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="#020202"/><stop offset=".22" stop-color="#1c1d1c"/><stop offset=".36" stop-color="#6a6c68"/><stop offset=".44" stop-color="#2a2b29"/><stop offset=".8" stop-color="#0b0b0b"/><stop offset="1" stop-color="#000"/></linearGradient>'
+      + '<radialGradient id="' + id + 's" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#f4f4f0"/><stop offset="1" stop-color="#7b7d78"/></radialGradient></defs>'
+      + '<g class="pk-h"><g filter="drop-shadow(2px 4px 2.5px rgba(0,0,0,.6))">'
+      + '<path d="M0 -19 C 8.5 -19 13 -12.5 13 -4 C 13 6 9 22 7 36 C 6.4 41 3.6 44.5 0 44.5 C -3.6 44.5 -6.4 41 -7 36 C -9 22 -13 6 -13 -4 C -13 -12.5 -8.5 -19 0 -19 Z" fill="url(#' + id + ')" stroke="#000" stroke-width=".8"/>'
+      + '<path d="M-4.5 -15.5 C -8.5 -13 -9.5 -8 -9 -2 C -8.6 6 -6 18 -4.6 30" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.6" stroke-linecap="round"/>'
+      + '<path d="M0 -16.5 L-3.2 -11 H3.2 Z" fill="#f4f2ea"/>'
+      + '<circle cy="-3" r="2.6" fill="url(#' + id + 's)" stroke="#111" stroke-width=".5"/><path d="M-1.8 -3 H1.8" stroke="#333" stroke-width=".7"/></g></g></svg>';
     var offL = opt.offLabel || src(off), onL = opt.onLabel || src(on);
     host.appendChild(el("span", "pt l", offL));
     host.appendChild(el("span", "pt r", onL));
@@ -266,7 +272,12 @@
     hl.addEventListener("click", key(-1)); hr.addEventListener("click", key(1));
     off.parentNode.insertBefore(host, off); hide(off); hide(on);
     var isOn = opt.isOn || function () { return lit(on); };
-    var sync = function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); };
+    // ポンプ(opt.pump): 赤 = 運転(起動の押ボタンが光っている)、緑 = 停止(停止の押ボタンが光っている)。遷移中は光っている方が点滅(js/pump-am.js が押ボタンに写す)
+    var sync = opt.pump ? function () {
+      var r = on.classList.contains("on"), g = off.classList.contains("on") || (!r && !on.classList.contains("blink"));
+      host.classList.toggle("closed", r); host.classList.toggle("open", g);
+      host.classList.toggle("rbl", r && on.classList.contains("blink")); host.classList.toggle("gbl", g && off.classList.contains("blink"));
+    } : function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); };
     sync(); watch([off, on], sync);
     if (opt.poll) setInterval(sync, 500);
     return host;

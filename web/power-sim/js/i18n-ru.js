@@ -121,9 +121,9 @@
   });
   /* 記録・保守タブの現場報告の欄(2026-12-11。英語が混じって欄の外まで続いていた。欄に入る長さに) */
   Object.assign(PH, {
-    "SELF 150k₽/~40MIN (MAY FAIL) | CONTR. 1,200k₽/~15MIN": "СВОИМИ 150k₽/40м (РИСК) | ПОДР. 1200k₽/15м",
+    "SELF ¥150,000/~40MIN (MAY FAIL) | CONTR. ¥1,200,000/~15MIN": "СВОИМИ ¥150 000/40м (РИСК) | ПОДР. ¥1 200 000/15м",
     "*UNSELECTED = NEWEST OPEN REPORT (MAX 12, OLDEST REMOVED)": "*БЕЗ ВЫБОРА — ПОСЛЕДНЕЕ ОТКРЫТОЕ (МАКС. 12, СТАРЫЕ УДАЛЯЮТСЯ)",
-    "*CONTRACTOR REPAIR (1,200k₽/~15MIN). ONLY HEPA REPLACEABLE ANYTIME.": "*РЕМОНТ ПОДРЯДЧИКОМ (1200k₽/15МИН). HEPA МЕНЯЕТСЯ В ЛЮБОЕ ВРЕМЯ.",
+    "*CONTRACTOR REPAIR (¥1,200,000/~15MIN). ONLY HEPA REPLACEABLE ANYTIME.": "*РЕМОНТ ПОДРЯДЧИКОМ (¥1 200 000/15МИН). HEPA МЕНЯЕТСЯ В ЛЮБОЕ ВРЕМЯ.",
     "SHIFT:": "СМЕНА:", "SELF REPAIR": "РЕМОНТ СВОИМИ", "CONTR. REPAIR": "РЕМОНТ ПОДР."
   });
   var KEYS = Object.keys(PH).sort(function (a, b) { return b.length - a.length; });

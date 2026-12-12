@@ -84,17 +84,25 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 /* 押しても土台(枠)は動かない・暗くならない(盤のボタンの「押すと沈む」は面だけ) */
 .sim-page #simStage button.pps-hit:not(.pl):is(#_,*):active{transform:none !important;filter:none !important}
 /* ---------- 遮断器の制御開閉器(ピストル形) ---------- */
-.pps-pistol{position:relative;display:inline-block;flex:none;width:100px;height:60px;box-sizing:border-box;vertical-align:middle;
-  background:linear-gradient(180deg,#e3e0d4,#cfccbf);border:1px solid #2c2e2b;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5);
+.pps-pistol{position:relative;display:inline-block;flex:none;width:84px;height:76px;box-sizing:border-box;vertical-align:middle;
   font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;color:#121412}
-.pps-pistol .lp{position:absolute;top:6px;width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 1.5px #111,inset 0 -2px 3px rgba(0,0,0,.35)}
-.pps-pistol .lp.g{left:12px;background:#22342a}.pps-pistol .lp.r{right:12px;background:#4a201b}
+/* 銘板: 黒い枠にステンレスの板、四隅のねじ(2026-12-12 ユーザーが選んだ見本) */
+.pps-pistol .esc{position:absolute;left:16px;top:17px;width:52px;height:52px;box-sizing:border-box;padding:5px;pointer-events:none;
+  background:linear-gradient(150deg,#2b2c2b,#070707 60%,#1b1b1a);border-radius:3px;box-shadow:0 2px 3px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)}
+.pps-pistol .esc b{display:block;width:100%;height:100%;border-radius:2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.05) 1px 2px),linear-gradient(160deg,#eceeeb,#b6b9b5 50%,#dcdedb);box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)}
+.pps-pistol .esc i{position:absolute;width:3px;height:3px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f2f2ee,#8a8c88 70%);box-shadow:0 0 0 .5px #000}
+.pps-pistol .lp{position:absolute;top:2px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #111,inset 0 -2px 3px rgba(0,0,0,.35)}
+.pps-pistol .lp.g{left:20px;background:#22342a}.pps-pistol .lp.r{right:20px;background:#4a201b}
 .pps-pistol.open .lp.g{background:radial-gradient(circle at 40% 35%,#d8ffd8,#36c844 70%)}
 .pps-pistol.closed .lp.r{background:radial-gradient(circle at 40% 35%,#ffd2c8,#e8341e 70%)}
-.pps-pistol .pt{position:absolute;top:24px;width:38px;text-align:center;font-size:10px;line-height:11px;white-space:nowrap;pointer-events:none}
-.pps-pistol .pt.l{left:0}.pps-pistol .pt.r{right:0}
-.pps-pistol .pk{position:absolute;left:50%;top:22px;margin-left:-20px;display:block;pointer-events:none}
-.pps-pistol .kl:is(#_,*):is(#_,*),.pps-pistol .kr:is(#_,*):is(#_,*){top:0;height:58px;width:49px}
+.pps-pistol.gbl .lp.g,.pps-pistol.rbl .lp.r{animation:pps-pbl 1s steps(1) infinite}
+@keyframes pps-pbl{50%{background:#22342a}}
+.pps-pistol.rbl .lp.r{animation-name:pps-pbr}
+@keyframes pps-pbr{50%{background:#4a201b}}
+.pps-pistol .pt{position:absolute;top:23px;width:20px;text-align:center;font-size:9px;line-height:10px;white-space:nowrap;pointer-events:none;color:#111;font-weight:700}
+.pps-pistol .pt.l{left:21px}.pps-pistol .pt.r{right:21px}
+.pps-pistol .pk{position:absolute;left:50%;top:21px;margin-left:-24px;display:block;overflow:visible;pointer-events:none}
+.pps-pistol .kl:is(#_,*):is(#_,*),.pps-pistol .kr:is(#_,*):is(#_,*){top:0;height:76px;width:42px}
 .pps-pistol .kl{left:0}.pps-pistol .kr{right:0}
 .pps-pistol{touch-action:none;user-select:none;-webkit-user-select:none}   /* 指でドラッグして回す */
 /* ---------- 銘板(全号機。2026-12-08 ユーザーが B案に決めた。js/pump-am.js と組。電動機の電流計は 2026-12-12 廃止) ----------
