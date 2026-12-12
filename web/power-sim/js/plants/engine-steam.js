@@ -416,6 +416,14 @@
     this._event('SYNC', '発電機並列');
     return true;
   };
+  // 解列(発電機の遮断器を開く。2026-12-12 ピストル形の開閉器で追加)。タービンは調速機で定格回転を保ち、蒸気はバイパスへ逃がす
+  SteamSim.prototype.commandOpenBreaker = function () {
+    if (!this.synchronized) return false;
+    this.synchronized = false;
+    if (!this.turbineTripped) { this.rolling = true; this.soakReleased = true; }   // 暖機の保持はしない(すでに温まっている)
+    this._event('UNSYNC', '発電機解列');
+    return true;
+  };
 
   // ---- 1サブステップ ----
   SteamSim.prototype._substep = function (dt) {

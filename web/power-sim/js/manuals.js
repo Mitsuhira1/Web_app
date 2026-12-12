@@ -430,7 +430,7 @@
           '起動枠の「パージ 開始」を押し、炉内パージが完了するまで待ちます（「点火」ボタンが有効になります）。',
           '「点火」を押してバーナを着火し、燃料「＋」を数回押して昇温昇圧を進めます（給水は「3要素」自動のまま確認）。',
           '主蒸気温度 ≥ 420 ℃・ドラム圧 ≥ 8.0 MPa・復水器真空 ≤ 12 kPa に達すると「タービン 起動」が有効になるので押して昇速します。',
-          '回転数が 2,970〜3,030 rpm に達したら「並列」を押し、「ボイラマスタ AUTO」＆「ガバナ AUTO」で負荷設定を 600 MW まで上げて定格へ到達します。'
+          '回転数が 2,970〜3,030 rpm に達したら発電機 遮断器の開閉器を右（並列）に回し、「ボイラマスタ AUTO」＆「ガバナ AUTO」で負荷設定を 600 MW まで上げて定格へ到達します。'
         ],
         protections: [
           ['ドラム水位 高高 / 低低（警報 / 自動MFT）', '±200 mm（警報）/ ±280 mm（MFT）', '+300 mm 超で給水トリップも作動'],
@@ -477,7 +477,7 @@
           'Click PURGE START and wait until furnace purge completes (IGNITION unlocks).',
           'Click IGNITION, then raise FUEL + gradually to warm and pressurize the boiler (keep 3-ELEMENT feedwater AUTO).',
           'When MS temp ≥ 420 °C, drum press ≥ 8.0 MPa, and condenser ≤ 12 kPa, click TB START to roll up.',
-          'Between 2,970 and 3,030 rpm click SYNCHRONIZE, then enable BOILER MASTER AUTO & GOV AUTO and raise load toward 600 MW.'
+          'Between 2,970 and 3,030 rpm turn the generator breaker switch right (SYNC), then enable BOILER MASTER AUTO & GOV AUTO and raise load toward 600 MW.'
         ],
         protections: [
           ['DRUM LEVEL HI-HI / LO-LO (Alarm / MFT)', '±200 mm (Alarm) / ±280 mm (MFT)', 'Feed trip also actuates above +300 mm'],
@@ -633,7 +633,7 @@
         controls: [
           ['各系統ポンプ水車 (No.1-2 / 3-4 / 5-6: 発電起動 / 揚水起動 / 停止 / 自動・手動 / GV ±5)', '各系統2台単位で発電・揚水・停止を切替。手動時は GV 開度を ±5% ずつ調整します。'],
           ['負荷配分 (運転台数 ＋/－)', '並列中の合計運転台数（1〜6台）を調整。部分負荷時は台数を減らすことでラフ領域（斜線帯）を避け高効率運転ができます。'],
-          ['下部デスク 指令 (指令 ±50 / AFC 入・切 / 再並列 / 負荷遮断)', 'AFC 入で出力指令に自動追従。「負荷遮断」で緊急遮断試験、「再並列」で同期回転帯（360 rpm ±2%）復帰後に再並列します。'],
+          ['下部デスク 指令 (指令 ±50 / AFC 入・切 / 遮断器 開放・投入)', 'AFC 入で出力指令に自動追従。遮断器の開閉器を左（開放）に回すと負荷遮断（緊急遮断試験）、右（投入）に回すと同期回転帯（360 rpm ±2%）復帰後に再並列します。'],
           ['GV 開閉時間 (12 秒 / 6 秒 / 3.6 秒)', 'ガイドベーンが全開から全閉まで(全閉から全開まで)動く時間を設定。短いほど過速度を抑えられますが水撃圧（鉄管圧）が急上昇します。'],
           ['記録計 (トレンド消去・初期状態)', '「トレンド消去」で記録計履歴をクリア、「初期状態」で現在の模擬速度を保ったまま初期条件へ戻します。']
         ],
@@ -653,7 +653,7 @@
         emergency: [
           '系統事故模擬・緊急時は「負荷遮断」を押します（GV 閉鎖速度に応じて水撃圧と過速度ピークが変化します）。',
           '「ブザー止」は消音のみ、「確認」で警報点滅を解除します。',
-          '負荷遮断・孤立後は回転数が 360 rpm ±2%（約 353〜367 rpm）の同期帯へ収束すると「再並列」ボタンが緑色になり再投入できます。'
+          '負荷遮断・孤立後は回転数が 360 rpm ±2%（約 353〜367 rpm）の同期帯へ収束すると遮断器の開閉器を右（投入）に回して再投入できます。'
         ],
         tips: [
           'GV 開閉時間を「12 秒」「6 秒」「3.6 秒」に変えて「負荷遮断」を比べると、水撃圧（鉄管圧ピーク）と過速度のトレードオフが記録計にくっきり現れます。',
@@ -678,7 +678,7 @@
         controls: [
           ['Unit Trains (No.1-2 / 3-4 / 5-6: GEN START / PUMP START / STOP / AUTO-MAN / GV ±5)', 'Start generation or pumping per twin train; adjust guide vanes ±5% in MANUAL.'],
           ['Load Sharing (UNITS +/-)', 'Adjust online unit count (1–6) to keep active units out of the hatched rough zone.'],
-          ['Dispatch Desk (CMD ±50 / AFC ON-OFF / RESYNC / LOAD REJ)', 'AFC tracks power demand; LOAD REJ triggers load rejection; RESYNC closes breaker inside 360 rpm ±2%.'],
+          ['Dispatch Desk (CMD ±50 / AFC ON-OFF / BREAKER OPEN-CLOSE)', 'AFC tracks power demand; turning the breaker switch left (OPEN) triggers load rejection; turning it right (CLOSE) resynchronizes inside 360 rpm ±2%.'],
           ['GV Gate Timing (12 s / 6 s / 3.6 s)', 'Full-stroke time of the guide vanes. A shorter time curbs overspeed but produces a higher water-hammer penstock pressure peak.'],
           ['Recorder (CLEAR TREND / INITIAL STATE)', 'CLEAR TREND empties recorder history; INITIAL STATE resets IC while keeping current SIM RATE.']
         ],
@@ -698,7 +698,7 @@
         emergency: [
           'Click LOAD REJ to simulate sudden grid disconnection and watch surge vs overspeed response.',
           'BUZZER STOP silences sound only; ACK clears blinking alarm tiles.',
-          'Once speed settles within 360 rpm ±2% (~353–367 rpm), RESYNC turns green to resynchronize.'
+          'Once speed settles within 360 rpm ±2% (~353–367 rpm), turn the breaker switch right (CLOSE) to resynchronize.'
         ],
         tips: [
           'Compare LOAD REJ at 12 s vs 3.6 s gate timing on the recorder to see the classic water-hammer vs overspeed trade-off.',
