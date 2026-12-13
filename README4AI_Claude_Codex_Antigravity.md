@@ -55,6 +55,18 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-13 / Claude / 発電所シミュレータ: 警報音の割り当て(公開)と、音が足りない所のメモ
+- ユーザーの指示(2026-12-13): リングハルス原発の警報音(`sound/npp_alarm_01〜04`。リングハルスの録音を切った物)は原子力の号機(1号機 RBMK・2号機 PWR・3号機 BWR)だけで鳴らす。汽力・GTCC・揚水では別の音。「号機ごとに違う音である必要はない。まったく違う警報に同じ音が使われてるのは問題」。
+- した事(公開済み d7aebfe・1bca4df): `js/sound.js` の `WIN_SND` で、2〜6号機の警報窓ごとに [赤の時の音, 黄の時の音] を決めた。同じ号機の中で違う警報窓が同じ音にならない。4〜6号機の重い警報は `pp_alarm_01〜03`。キーは窓の id(2号機は id が無いので並び順 a0〜a11)。
+- 足りない音(未解決):
+  - 4号機: 重い警報が 4 窓(水位高高・水位低低・ドラム圧高・火炎消失)あるのに、原子力以外の重い音は `pp_alarm_01〜03` の 3 つだけ。いまは「火炎消失」に `alarm_clock_loop`(設定の警報試験の音)を仮に当てている。重い音をあと 1 つ以上。
+  - 1号機: 警報が約 39 種類に対し音は 19 種類。`ALM` に無い 12 種類(DET_DEV・DET_FAIL・ECP_DEV・FLUX_HIGH・LOCAL_HIGH・PERIOD_SHORT・ROD_BLOCK・SUR_HIGH・DW_LO・DW_COND・GR_TEMP・CG_MOIST)は全部 `ALM_OTHER`(warning_beep_03)で同じ音。ほかにも `warning_beep_01〜03`・`bell_01` を高さ(r)だけ変えて使い回している所がある。約 20 種類足りない。機器故障 EQ_* は 1 つの「機器故障」として同じ音でよいかは未確認。
+  - 2号機の見本で警報窓を増やすと、軽い警報(断続)の音がさらに約 20 種類要る。
+- 音の候補(ユーザーが選んだ freesound の 2 つ。このセッションのネットワークでは freesound.org・cdn.freesound.org に繋がらず取れていない。チャットにも添付できない):
+  - https://freesound.org/people/michael_kur95/sounds/255192/ (Alarm 04.wav、断続ビープ 15 秒、CC BY 3.0。使うなら作者名の表示が要る)
+  - https://freesound.org/people/Kinoton/sounds/351257/ (Computer Beeps and Signals、8.4 秒、CC0。切り分ければ数種類取れる)
+  - 取れたら `sound/` に入れ、軽い警報として 1号機の使い回し・2号機の増やす窓へ割り当てる。
+
 ### 2026-12-13 / Claude / 発電所シミュレータ: 拡大縮小を盤の中身だけに(公開)
 - `js/viewport.js`: 盤全体に transform を掛け、上部の帯 `.dcs-top`・`#w7host`・`.modal`・`#mpCursors`・`.w7menu` には逆の transform を掛けて拡大しない。盤の中身は clip-path で拡大前の盤の四角の中だけに見える。`css/simshell.css`・`js/setwin.js`・`js/manwin.js`・`js/multiplayer.js`(カーソルは部品を基準に置く)も合わせた。
 - 公開用ブランチ ccr-efc07031-6exjqs に入れた。tools の node の試験(ブラウザ不要の 13 本)すべて ok。
