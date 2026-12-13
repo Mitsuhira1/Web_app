@@ -74,6 +74,18 @@
 - 配管の盤の弁の四角: 中間開度で赤と緑の三角が同時に点き「表示がバグる」と言われた → 途中で止まっている時は赤だけ(`css/mimic.css`)。盤のランプ(開/閉の灯の両方点灯)はそのまま。
 - 系統図・配管操作のタービン(全号機): 盤の地と同じ色で分かりにくい → `PPMimic` の `m.TURB`(#9fb3bd)で塗る。
 - スカスカの盤(1号機 主操作盤の ECCS・給水/復水・核計装、2号機の下の段)は見本だけ作った(本番は未変更)。見本の CSS/JS は `tools/power_sim_sample/dense/`(README)。了承を得たら本番へ。
+### 2026-12-13 / Claude / 発電所シミュレータ: freesound の 2 つを軽い警報 6 つに切り分け、1号機の核計装の警報へ
+- ユーザーがチャットに添付した 2 つ(freesound からはこのセッションでは取れない)を切り分けた。`web/power-sim/sound/`:
+  - `beep_alarm_01.mp3`: "Alarm 04.wav" by michael_kur95(https://freesound.org/people/michael_kur95/sounds/255192/、**CC BY 3.0。作者名の表示が要る**)。中は全部同じ断続ビープなので 3 回分の 1 つだけ。
+  - `pc_beep_01〜05.mp3`: "Computer Beeps and Signals" by Kinoton(https://freesound.org/people/Kinoton/sounds/351257/、CC0)。うなる連続音・2 回のビープ・短いさえずり・2 音の和音・上がるうねり×3 の 5 つ。
+  - クレジットは `web/power-sim/CREDITS.md`(sound/ の外に前からある書類)とメニューの「ライセンス」(`js/menu.js` の `LIC_SOUNDS`)に足した。
+- `js/sound.js` の `ALM`(1号機)に足した(前は `ALM_OTHER` で全部同じ音): FLUX_HIGH 中性子束高=beep_alarm_01、SUR_HIGH 起動率高=pc_beep_01、LOCAL_HIGH 局所出力高=pc_beep_02、DET_FAIL 検出器故障=pc_beep_03、ROD_BLOCK 引抜阻止=pc_beep_04、PERIOD_SHORT 周期短=pc_beep_05。
+- まだ足りない(未解決):
+  - 1号機の軽い警報 15: 高さ(r)だけ変えて使い回し 8(COND_HI・HEPA_DP・HW_HI・FUEL_PEAK・CST_LO・BURN_LIM・TB_DEXP・TB_BRG)、ALM_OTHER のまま 6(DET_DEV・ECP_DEV・DW_LO・DW_COND・GR_TEMP・CG_MOIST。音は DA_LO の高さ違い)、機器故障 EQ_* 1(TB_VIB の bell_01 の高さ違い)。
+  - 4号機の重い警報 1(「火炎消失」は alarm_clock_loop のまま)。リングハルスの録音は 4〜6号機に使わない。
+  - 2号機の見本で警報窓を増やす時の軽い警報 約 20(前の記録のとおり)。
+- 確かめたこと: `node -e "new Function(...)"` で sound.js・menu.js の構文 ok。Chromium で 6 つとも読み込み・デコードできる。
+
 ### 2026-12-13 / Claude / 発電所シミュレータ: 警報音の割り当て(公開)と、音が足りない所のメモ
 - ユーザーの指示(2026-12-13): リングハルス原発の警報音(`sound/npp_alarm_01〜04`。リングハルスの録音を切った物)は原子力の号機(1号機 RBMK・2号機 PWR・3号機 BWR)だけで鳴らす。汽力・GTCC・揚水では別の音。「号機ごとに違う音である必要はない。まったく違う警報に同じ音が使われてるのは問題」。
 - した事(公開済み d7aebfe・1bca4df): `js/sound.js` の `WIN_SND` で、2〜6号機の警報窓ごとに [赤の時の音, 黄の時の音] を決めた。同じ号機の中で違う警報窓が同じ音にならない。4〜6号機の重い警報は `pp_alarm_01〜03`。キーは窓の id(2号機は id が無いので並び順 a0〜a11)。
