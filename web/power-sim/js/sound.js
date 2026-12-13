@@ -310,7 +310,8 @@
   };
   var ALM_EQ = { s: 'bell_01', every: 8, g: 0.28, r: 0.79 }, ALM_OTHER = { s: 'warning_beep_03', every: 6, g: 0.28, r: 0.71 };
   // 2〜6号機の警報窓: 赤(トリップ・スクラムなど)は重い警報、黄は火災報知の音を窓ごとに変えて鳴らす
-  var ALM_RED = ['npp_alarm_01', 'npp_alarm_02', 'npp_alarm_03', 'npp_alarm_04'], ALM_YEL = ['firealarm_01', 'firealarm_02', 'firealarm_03', 'firealarm_04', 'firealarm_05', 'firealarm_06', 'firealarm_07'];
+  // リングハルス原発の録音(npp_alarm_*)は原子力の号機(2号機 PWR・3号機 BWR)だけ。汽力・GTCC・揚水は pp_alarm_* を使う(2026-12-13 ユーザーの指示)
+  var ALM_RED_NPP = ['npp_alarm_01', 'npp_alarm_02', 'npp_alarm_03', 'npp_alarm_04'], ALM_RED_PP = ['pp_alarm_01', 'pp_alarm_02', 'pp_alarm_03'], ALM_YEL = ['firealarm_01', 'firealarm_02', 'firealarm_03', 'firealarm_04', 'firealarm_05', 'firealarm_06', 'firealarm_07'];
   var almNext = {};
   var almActive = {};   // id -> [{ src, g }] 再生中の断続警報
   var almGen = {};      // id -> 世代番号 (消音・解除で進め、読込待ちの遅延再生を阻止)
@@ -530,7 +531,8 @@
     var want = {};
     if (!silenced) Object.keys(cur.alm).forEach(function (id, i) {
       var h = 0; for (var k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0;
-      want[id] = cur.alm[id] ? { s: ALM_RED[h % ALM_RED.length], loop: 1, g: 0.26 } : { s: ALM_YEL[h % ALM_YEL.length], every: 3.12, g: 0.28 };
+      var red = (PLANT === 'pwr' || PLANT === 'bwr') ? ALM_RED_NPP : ALM_RED_PP;
+      want[id] = cur.alm[id] ? { s: red[h % red.length], loop: 1, g: red === ALM_RED_PP ? 0.2 : 0.26 } : { s: ALM_YEL[h % ALM_YEL.length], every: 3.12, g: 0.28 };
     });
     alarms(want);
     // 背景の音
