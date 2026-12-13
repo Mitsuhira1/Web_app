@@ -255,7 +255,7 @@
       var sels = [
         [A('igv-auto'), A('igv-dn'), A('igv-up')],
         [A('bleed-auto'), A('bleed-open'), A('bleed-closed')],
-        { b: [A('dln-auto'), A('dln-diffusion'), A('dln-pilot_main'), A('dln-premix')], span: 150 },
+        { b: [A('dln-auto'), A('dln-diffusion'), A('dln-pilot_main'), A('dln-premix')], span: 210 },
         [A('scr-auto'), A('scr-man')],
         [A('sss-auto'), A('sss-engage'), A('sss-disengage')],
         [A('hold-1000'), A('hold-2100'), A('hold-3000')],
@@ -311,7 +311,7 @@
       lubeP: [tb.lube ? 0.15 : 0, 2], ehcP: [tb.ehc ? 11.0 : 0, 1], tgRpm: [tb.tgear ? 3 : 0, 0],
       gtRpm: [st.speedRpm, 0], stRpm: [bs.sss.stRpm, 0], vib: [tb.vib, 1], dexp: [tb.dexp, 1], brgT: [tb.bearingT, 0], metT: [tb.metalT, 0],
       tbRpm: [tb.rpm, 0], tbRef: [tb.rpmRef, 0], gridHz: [50, 2], h2P: [tb.h2PressMPa, 2],
-      vac: [cd.vac, 1], hwL: [bs.hw.level, 2], cpF: [bs.cpFlowTph, 0], secCond: [bs.secCond, 2],
+      vac: [cd.vac, 1], hwL: [bs.hw.level, 0], cpF: [bs.cpFlowTph, 0], secCond: [bs.secCond, 2],
       dwTank: [bs.dw.tank * 100, 0], dwCap: [bs.dw.cap * 100, 0], dwCond: [bs.dw.cond, 2],
       edgRpm: [aux.edg.rpm, 0], edgLd: [aux.edg.loadPct, 0],
       cstA: [bs.cst[0] * 100, 0], cstB: [bs.cst[1] * 100, 0], pol0: [bs.pol[0].cap * 100, 0], pol1: [bs.pol[1].cap * 100, 0],
