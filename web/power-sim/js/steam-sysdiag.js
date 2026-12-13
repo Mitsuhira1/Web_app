@@ -159,9 +159,9 @@
     p([[818, 148], [818, 124], [868, 124], [868, 146]], C.reheat, 6);
     p([[892, 232], [892, 342]], C.steam, 12);
     m.raw('<path d="M664 186 H1068" stroke="' + m.INK + '" stroke-width="2.5"/>');
-    m.raw('<path d="M666 168 L734 154 V218 L666 204 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
-    m.raw('<path d="M766 158 L830 144 V228 L766 214 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
-    m.raw('<path d="M854 148 L930 132 V240 L854 224 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M666 168 L734 154 V218 L666 204 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M766 158 L830 144 V228 L766 214 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M854 148 L930 132 V240 L854 224 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
     tag("高圧", 700, 178, "ca"); tag("中圧", 798, 178, "ca"); tag("低圧", 892, 178, "ca");
     tag("TG-1", 748, 98); dig("rpm", "rpm", 790, 94, 82, 4);
     note("金属温", 726, 266); dig("hpM", "°C", 726, 278, 66, 3);

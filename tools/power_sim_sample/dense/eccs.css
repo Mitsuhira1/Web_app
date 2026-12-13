@@ -1,0 +1,8 @@
+/* 見本: 1号機 主操作盤 ECCS(61-01)。欄は中身の高さだけ(下の余りは空ける)。ポンプの組は左から詰め、右に注入弁・注入の窓 */
+#main-c .grid>.col:last-child>.panel:last-child{flex:none !important}
+#main-c .eccwrap{display:flex;align-items:flex-end;gap:14px}
+#main-c .eccwrap>.ecc3{flex:none;justify-content:flex-start !important;column-gap:10px !important}
+#main-c .eccsum{margin-left:auto;display:flex;flex-direction:column;gap:6px;padding-bottom:1px}
+#main-c .eccsr{display:flex;align-items:center;gap:8px}
+#main-c .eccsr>.lab{flex:1;text-align:right;white-space:nowrap}
+#main-c .eccsr>.dig{width:118px !important;min-width:118px !important;box-sizing:border-box;flex:none}

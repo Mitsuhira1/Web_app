@@ -3,7 +3,7 @@
  * - アイボリーの盤に、媒体ごとの色の配管(蒸気=赤・気水混合=橙・冷却材=緑・給水=黄緑・復水=青・冷却水=青緑・ECCS=水色)。
  * - 配管の端は square(L 字の角・T 字の継ぎ目に段や欠けを出さない)。交わる所は下の配管を切らず、上を通る配管の両側に細い縁。
  * - 流れの向きは盤に印刷した黒い三角。弁は盤に埋め込んだ四角いランプ(配管に沿った 2 つの三角が開=赤、横切る 2 つが閉=緑。
- *   動いている間は行き先の色が点滅、途中で止まっていると両方点く)。ポンプは丸い記号と赤(運転)・緑(停止)の 2 つの丸いランプ。
+ *   動いている間は行き先の色が点滅、途中で止まっていると赤が点滅(css/mimic.css))。ポンプは丸い記号と赤(運転)・緑(停止)の 2 つの丸いランプ。
  * - 値は 7 セグの窓(.dig。bezel.js の枠)と横長の指示計(.strip .mk。needle.js の慣性)。
  * 使い方: var m = PPMimic(W, H); m.pipe(...); ...; el.innerHTML = m.html(); m.bind(el); m.set({d:{}, m:{}, s:{}, v:{}}) */
 (function () {
@@ -15,6 +15,7 @@
     fuel: "#b8861e", air: "#5b8fa8", flue: "#7c6955", water: "#26689e"
   };
   var BG = "#d3d0c1", INK = "#1b1e1b", SEAM = "#a9a698";
+  var TURB = "#9fb3bd";   // タービンの車室の色(盤の地と同じ色だと見分けにくいと言われた。2026-12-12。全号機の系統図・配管操作)
   function P(pts) { return "M" + pts.map(function (p) { return p[0] + " " + p[1]; }).join(" L"); }
   function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
 
@@ -22,7 +23,7 @@
     opt = opt || {};
     var L = { base: "", overPipe: "", gaps: "", over: "", arrows: "", tiles: "", top: "" }, ov = [], seams = opt.seams || [];
     var VAL = {};
-    var m = { W: W, H: H, C: C, BG: BG, INK: INK, seg: [], arw: [], valves: VAL };
+    var m = { W: W, H: H, C: C, BG: BG, INK: INK, TURB: TURB, seg: [], arw: [], valves: VAL };
     // 配管。arr = [[区間の番号, 位置 0〜1], ...] に流れの向きの三角
     m.pipe = function (pts, c, w, top, arr) {
       w = w || 6; var d = P(pts);

@@ -235,7 +235,7 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #view-feed .tleg i{display:inline-block;width:18px;height:3px}
 #view-feed .tbox{flex:1 1 auto;min-height:0;border:1px solid #4a4c46;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
 #view-feed .col:last-child>.panel>.pbody{justify-content:flex-start !important}
-/* 純水製造は右の列の記録計の下に、中身の高さだけで置く(2026-12-11 真ん中の列が窮屈になったため。記録計が残りを使う) */
+/* 純水製造は中身の高さだけで置く(2026-12-12 から左の列の復水浄化の下。下の給水・復水タブの決まりも見る) */
 #view-feed .col>.panel.dwp{flex:none !important}
 #view-feed .col>.panel.dwp>.pbody{gap:6px}
 
@@ -266,6 +266,23 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #main-c .tgrow{display:flex;align-items:flex-end;gap:6px;margin:1px 0 0}
 #main-c .tgrow .tgb{display:flex;align-items:center;margin-left:auto;gap:10px}
 #main-c .ecc3{justify-content:space-between}
+/* ECCS(61-01): ポンプの組は左から詰め、右に注入弁・注入の窓(2026-12-12)。欄の下はほかの欄と同じだけあける */
+#main-c .grid>.col>.panel.eccpanel:is(#_,*){padding-bottom:8px !important}
+#main-c .eccwrap{display:flex;align-items:flex-end;gap:14px}
+#main-c .eccwrap>.ecc3{flex:none;justify-content:flex-start !important;column-gap:10px !important}
+#main-c .eccsum{margin-left:auto;display:flex;flex-direction:column;gap:6px}
+#main-c .eccsr{display:flex;align-items:center;gap:8px}
+#main-c .eccsr>.lab{flex:1;text-align:right;white-space:nowrap}
+#main-c .eccsr>.dig{width:118px;min-width:118px;box-sizing:border-box;flex:none}
+/* 盤が狭い時(1280 幅など)は名前を窓の上に置き、窓が右へはみ出さないようにする */
+#main-c .eccpanel{container-type:inline-size}
+@container (max-width:600px){
+ #main-c .eccwrap{gap:8px}
+ #main-c .eccwrap>.ecc3{column-gap:6px !important}
+ #main-c .eccsum{gap:2px}
+ #main-c .eccsr{flex-direction:column;align-items:flex-start;gap:1px}
+ #main-c .eccsr>.lab{flex:none;text-align:left}
+}
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#aux-c) .pps-cells{margin:3px 0}
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#aux-c) .pps-cells .dig{box-sizing:border-box}
 #view-fuel .fz>.pps-cells{grid-column:1/-1}
@@ -425,3 +442,56 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #aux-c .dig.yenw>.yen{font:13px "SF Mono",Consolas,Menlo,monospace;color:inherit;opacity:.85;flex:none}
 #view-feed .strip .nm{width:150px}
 #view-turb .strip .nm{width:140px}   /* 弁の開度の帯(42-03・44-04・44-05・55-13)の名前が切れないように */
+
+/* ===== 給水・復水タブ: スカスカを無くす(2026-12-12 ユーザーの指示)。欄は中身の高さだけにして行の間を詰め、列の下の余りは空ける。
+ * 純水製造は左の列(復水浄化の下)、右の列は記録計だけで列いっぱい */
+#view-feed .col{gap:5px !important}
+#view-feed .col>.panel{flex:none !important}
+#view-feed .col>.panel>.pbody{flex:none;justify-content:flex-start;gap:5px;padding-bottom:2px}
+#view-feed .col>.panel:has(#trendFeedC){flex:1 1 auto !important}
+#view-feed .col>.panel:has(#trendFeedC)>.pbody{flex:1 1 auto}
+#view-feed .strip{margin-top:0 !important;margin-bottom:0 !important}
+#view-feed .pps-cells{justify-content:flex-start !important;column-gap:10px !important}
+/* 復水ポンプ・復水浄化: ボタンの組の右下に流量・導電率の窓(窓の右端は上の指示計の窓とそろえる) */
+#view-feed .pbody:has(>.pps-cells:not(.lvsel)+.kvc){flex-direction:row !important;align-items:flex-end;justify-content:space-between !important}
+#view-feed .pbody:has(>.pps-cells:not(.lvsel)+.kvc)>.pps-cells{flex-wrap:nowrap !important;flex:none}
+#view-feed .pbody:has(>.pps-cells:not(.lvsel)+.kvc)>.kvc{flex:none;width:auto;margin:0 0 2px auto !important;padding:0 !important}
+/* 欄が狭い時(1280 幅の画面など)だけ、名札を窓の上に置く(広い時は名札が窓の左) */
+#view-feed .col>.panel{container-type:inline-size}
+@container (max-width:500px){
+ #view-feed .pbody:has(>.pps-cells:not(.lvsel)+.kvc)>.kvc>.kv{flex-direction:column !important;align-items:stretch;gap:2px}
+}
+#view-feed .kvc{display:flex !important;flex-direction:column;align-items:stretch !important;justify-items:stretch}
+#view-feed .kvc>.kv{width:100%;box-sizing:border-box}
+#view-feed .kv{display:flex !important;flex-direction:row !important;align-items:center;gap:10px;margin:0 !important}
+#view-feed .kv>.lab{flex:1;min-width:0;text-align:left;white-space:nowrap}
+/* 分離器 水位制御: 切替スイッチ 2 つの右に窓 4 つ(名札|窓) */
+#view-feed .pbody:has(.lvsel){flex-direction:row !important;flex-wrap:wrap;align-items:flex-start;gap:4px 16px}   /* 狭い盤(1280)では窓の組が切替スイッチの下へ回る */
+#view-feed .pbody:has(.lvsel)>.lvsel{flex:none}
+#view-feed .pbody:has(.lvsel)>.kvc{flex:1 1 auto;min-width:max-content;display:flex;flex-direction:column;gap:6px;padding:0 !important;margin:0 !important}
+#view-feed .pbody:has(.lvsel)>.kvc .kv>.lab{text-align:right}
+
+/* ===== 核計装タブ: スカスカを無くす(2026-12-12 ユーザーの指示)。欄は中身の高さにして行の間を詰め、欄の継ぎ目の高さを 3 列でそろえる
+ * (列の箱をやめ、欄を 3 列 × 3 段の格子に直に置く。1 段目・2 段目の高さは一番高い欄に合わせる。3 段目は記録計だけで、左・中の列の下は空ける) */
+#view-nis .g3n{grid-template-rows:auto auto minmax(0,1fr)}
+#view-nis .g3n>.col{display:contents}
+#view-nis .g3n>.col:nth-child(1)>.panel:nth-child(1){grid-area:1/1}
+#view-nis .g3n>.col:nth-child(1)>.panel:nth-child(2){grid-area:2/1}
+#view-nis .g3n>.col:nth-child(2)>.panel:nth-child(1){grid-area:1/2}
+#view-nis .g3n>.col:nth-child(2)>.panel:nth-child(2){grid-area:2/2}
+#view-nis .g3n>.col:nth-child(3)>.panel:nth-child(1){grid-area:1/3}
+#view-nis .g3n>.col:nth-child(3)>.panel:nth-child(2){grid-area:2/3}
+#view-nis .g3n>.col:nth-child(3)>.panel:nth-child(3){grid-area:3/3}
+#view-nis .g3n>.col>.panel{min-height:0}
+#view-nis .g3n>.col>.panel:not(.nrec) .nz{flex:none !important;justify-content:flex-start !important;gap:10px !important;padding-bottom:4px}
+/* 窓は名札のすぐ右。左・中の列は 2 つずつ横に、右の列は 1 つずつ */
+#view-nis .g3n>.col:not(:last-child) .fz{grid-template-columns:max-content 140px max-content 140px !important;justify-content:space-between;row-gap:6px !important}
+#view-nis .g3n>.col:last-child .fz{grid-template-columns:minmax(0,1fr) 140px !important}
+#view-nis .pps-cells.nlc{justify-content:flex-start !important;column-gap:10px !important}
+/* 1/M のグラフは 2 段目の高さ(左・中の欄で決まる)に合わせて伸び縮みし、自分では段を高くしない */
+#view-nis .g3n .panel.ninv{display:flex;flex-direction:column}
+#view-nis .g3n .panel.ninv>.tbox{position:relative;flex:1 1 0 !important;min-height:0 !important;height:auto !important}
+#view-nis .g3n .panel.ninv>.tbox>canvas{position:absolute;left:0;top:0;width:100% !important;height:100% !important}
+/* 狭い盤(1280 の幅など)では、左・中の列の窓も 1 つずつ(2 つ並べると隣の欄へはみ出す) */
+#view-nis .g3n>.col:not(:last-child)>.panel{container-type:inline-size}
+@container (max-width:500px){#view-nis .g3n .fz:is(#_,*){grid-template-columns:minmax(0,1fr) 140px !important}}
