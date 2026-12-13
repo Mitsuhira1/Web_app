@@ -246,3 +246,14 @@ body.ppstd #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !important;column-ga
 #view-hrsg .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
 #view-hrsg .lvsel-wrap .dig{width:104px}
 #view-hrsg .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+
+/* ===== 2026-12-13 ユーザーの指示「無駄なスペースが多すぎる。1号機に倣って修正せよ」
+ * 1号機(css/panel-c.css 給水・復水タブ)と同じ作り: 欄は中身の高さにして行の間を詰め、記録計・現場報告だけが列の残りを使う */
+:is(#view-air,#view-comb,#view-hrsg,#view-turb,#view-safe,#view-aux) .col{gap:5px !important}
+:is(#view-air,#view-comb,#view-hrsg,#view-turb,#view-safe,#view-aux) .col>.panel{flex:none !important;justify-content:flex-start !important;gap:5px;padding-bottom:4px}
+:is(#view-air,#view-comb,#view-hrsg,#view-turb,#view-safe,#view-aux) .col>.panel:is(:has(.tbox),.rep-panel){flex:1 1 auto !important}
+:is(#view-air,#view-comb,#view-hrsg,#view-turb,#view-safe,#view-aux) .strip{margin-top:0 !important;margin-bottom:0 !important}
+:is(#view-air,#view-comb,#view-hrsg,#view-turb,#view-safe,#view-aux) .pps-cells{justify-content:flex-start !important;column-gap:10px !important;margin:0 !important}
+#view-safe .safe-top{flex:none !important;align-items:start}
+#view-turb .genlow{flex:none !important}
+
