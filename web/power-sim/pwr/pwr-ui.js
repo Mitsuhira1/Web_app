@@ -293,7 +293,7 @@
   }
 
   // ---- 保存・読込スロット (5枠, localStorage) ----
-  var SAVE_KEY = 'pps_pwr_preview_slot_';
+  var SAVE_KEY = 'pps_pwr_slot_';
   function refreshSaveSlots() {
     var box = $('#saveSlots'); if (!box) return;
     box.innerHTML = '';

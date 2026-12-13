@@ -55,9 +55,19 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-13 / Antigravity / 発電所シミュレータ: 2・3・4号機の8タブ拡張UIを本番公開 (pwr/・bwr/・steam/)
+- ユーザー了承（「それで公開して」）に基づき、承認済みの 2号機 PWR 412型 (`web/power-sim/pwr/`)・3号機 BWR-5 Mark-II (`web/power-sim/bwr/`)・4号機 石炭火力 N600 600MW (`web/power-sim/steam/`) の 8タブ拡張 UI を本番ディレクトリへ昇格し、作業用 `web/power-sim/preview/pwr/` を削除した。
+- 各号機とも既存の主操作盤・系統盤（`*-sysdiag.js` / `*-pipe.js` / `plant-pipe.js`）・`#setPop` プラント/言語切替・マルチプレイ (`firebase-config.js` / `mp-plant.js` / `multiplayer.js`)・シナリオ (`scenario.js` / `scenwin.js`)・トラブル (`trouble.js` / `trouble-plant.js`) を保持したまま、本番バックエンド (`js/bop-common.js` + `js/pwr-bop.js` / `js/bwr-bop.js` / `js/steam-bop.js`) と全号機共通現場報告 (`css/field-report.css` + `css/kaisho.css`) に結線した。
+- 追加・更新した本番ファイル:
+  - 2号機: `pwr/index.html`, `pwr/pwr-bop.css`, `pwr/pwr-ui.js`, `pwr/pwr-turbmimic.js`, `pwr/pwr-pipe-ext.js`
+  - 3号機: `bwr/index.html`, `bwr/bwr-bop.css`, `bwr/bwr-ui.js`, `bwr/bwr-turbmimic.js`
+  - 4号機: `steam/index.html`, `steam/steam-bop.css`, `steam/steam-ui.js`, `steam/steam-turbmimic.js`
+- 確かめたこと: Playwright で本番 3 号機（計 24 タブ）を `1280×840`・`1920×1080` で自動検査し、コンソール/ページエラー 0 件・はみ出し/重なり/崩れ 0 件を確認。Node 試験 (`test_all_bop.js` 30項目 + 既存非ブラウザ `test_*.js` 一式) 全通過。未検証: 実ブラウザでのマルチプレイ同期・新規サブタブの英露翻訳完全網羅・Edge 実機。
+
 ### 2026-12-13 / Claude / ヨットの役の名前の崩れ・通信対戦の「もう一度」で準備できていない人の確認
 - 「同じ目４個で、５個の合計に書き込む">フォーダイス」と出ていた。`js/boards/fix.js` の役の名前に説明の `<small>` を入れてあり、それが押せる時のボタンの `aria-label="…"` に入って属性が切れていた → `aria-label` には `<small>` より前だけを入れる。`sw.js` の `CACHE` を `asobipcfb-20261213-yacht-1` に。
 - 通信対戦の「もう一度」: ホストが押した時の窓が「準備ができた人: …/この人たちで始める」だけで、準備できていない人がいるのに確かめにならなかった(押すとその人は観戦になり、空いた席を CPU が打つ=ユーザーの言う「CPU に乗っ取られる」)。`js/online.js` の `readyInfo()` で、まだの人の名前と「今始めると、まだの人は観戦になり、空いた席は CPU が打ちます。」を出し、ボタンを「待たずに始める」に。全員そろえば「始める」(相手が準備すると窓がその場で書き換わる)。試験の通信(`tools/tests/firebase-memory-net.js`)で確かめた。
+
 ### 2026-12-13 / Antigravity / 発電所シミュレータ: 2〜6号機の拡張バックエンド(BOP/安全系/環境対策/現場報告/インターロック)を全号機先行実装＋他AI引継ぎ仕様書作成
 - ユーザー指示（「見本より先に中身の仕組みづくりを全号機終わらせて」「一部他のAIに委託する」「現場報告スタイルは全号機共通」「独自計器は作らず既存標準部品に統一」）に基づき、2号機 UI 見本（`web/power-sim/preview/pwr/`、承認済み）に続き、2〜6号機すべての拡張バックエンドを本番 `web/power-sim/` へ先行整備した（既存の 1〜6号機本番 HTML・コアエンジン `engine-*.js` は無変更）。
 - 作成した共通基盤・各号機バックエンド（詳細 API・アクション一覧・UI 厳守事項は `web/power-sim/docs/BOP-BACKEND-SPEC.md` に集約）:
