@@ -257,17 +257,12 @@
       var k = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? 400 : 1);
       // ウィンドウ・保存の窓・メニューの上では盤を動かさない(Ctrl+ホイールはブラウザの拡大にもしない)
       if (e.target && e.target.closest && e.target.closest('#w7host > *, .modal, .w7menu')) { if (e.ctrlKey) e.preventDefault(); return; }
-      if (e.ctrlKey) {
-        e.preventDefault();
-        zoomAt(e.clientX, e.clientY, Z.z * Math.exp(-e.deltaY * k * 0.0025));
-        return;
-      }
-      if (Z.z <= 1) return;
-      var dx = e.deltaX * k, dy = e.deltaY * k;
-      if (e.shiftKey && !dx) { dx = dy; dy = 0; }
-      if (scrollableInside(e.target, dx, dy)) return;
+      // ホイールだけで拡大・縮小(動かすのはドラッグ)。2026-12-13 ユーザーの指示
+      if (onFixedUI(e.target)) { if (e.ctrlKey) e.preventDefault(); return; }
+      if (!e.ctrlKey && scrollableInside(e.target, e.deltaX * k, e.deltaY * k)) return;
       e.preventDefault();
-      panBy(-dx, -dy);
+      if (!e.deltaY) return;
+      zoomAt(e.clientX, e.clientY, Z.z * Math.exp(-e.deltaY * k * 0.0025));
     }, { passive: false });
 
     // つかんで動かす(中ボタンはどこでも、左ボタンは拡大中に何も無い所で)
