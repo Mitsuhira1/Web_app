@@ -257,3 +257,15 @@ body.ppstd #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !important;column-ga
 #view-safe .safe-top{flex:none !important;align-items:start}
 #view-turb .genlow{flex:none !important}
 
+/* 吸気・燃焼・HRSG: 盤は上段に中身の高さで並べ、記録計は下段の横長で残りの高さを使う(盤の数が少なく、縦の列だと下が空くため) */
+:is(#view-air,#view-comb,#view-hrsg) .vgrid.gtop{grid-template-rows:auto minmax(0,1fr) !important}
+:is(#view-air,#view-comb) .vgrid.gtop2{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+#view-hrsg .vgrid.gtop3{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+:is(#view-air,#view-comb,#view-hrsg) .vgrid.gtop>.col{min-height:0}
+:is(#view-air,#view-comb,#view-hrsg) .vgrid.gtop>.col:last-child{grid-column:1/-1}
+:is(#view-air,#view-comb,#view-hrsg) .vgrid.gtop>.col:last-child>.panel{flex:1 1 auto !important}
+/* 記録・保守: 警報履歴は右の列の残りを使う(1号機と同じ) */
+#view-aux .col:last-child>.panel:last-child{flex:1 1 auto !important;min-height:0}
+/* 補機・電源: インターロック盤は下の残りを使い、切替スイッチの段を上下に等分 */
+#view-safe .ilkp{flex:1 1 auto !important;display:flex;flex-direction:column;min-height:0}
+#view-safe .ilkp>.ilkg{flex:1 1 auto;align-content:space-evenly}
