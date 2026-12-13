@@ -55,6 +55,12 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-13 / Antigravity / 発電所シミュレータ: 6号機 揚水式水力 (奥多々良木型 1,932MW) 6タブ拡張UIを本番公開 (hydro/)
+- ユーザー了承（「公開して」）に基づき、6号機 揚水式水力の 6タブ拡張 UI（主操作盤 / 調整池・水路 / 6台機・可変速 / 補機・500kV GIS / 系統盤 / 記録・保守）を本番 `web/power-sim/hydro/` へ昇格し、作業用 `web/power-sim/preview/hydro/` を削除した。
+- 既存の主操作盤（未配線だった周波数・軸受最大温度・ランナ負荷・全12警報窓を `HydroBOP` に実結線）・系統盤（`hydro-sysdiag.js` / `hydro-pipe.js` / `plant-pipe.js`）・`#setPop` プラント/言語切替・マルチプレイ (`firebase-config.js` / `mp-plant.js` / `multiplayer.js`)・シナリオ (`scenario.js` / `scenwin.js`)・トラブル (`trouble.js` / `trouble-plant.js`) を保持したまま、`js/bop-common.js` + `js/hydro-bop.js` および全号機共通現場報告 (`css/field-report.css` + `css/kaisho.css`) に結線した。
+- 追加・更新した本番ファイル: `hydro/index.html`, `hydro/hydro-bop.css`, `hydro/hydro-ui.js`, `hydro/hydro-mimic.js`。
+- 確かめたこと: Playwright で本番 `hydro/index.html`（`standby` / `rated` / `pumping` × 全6タブ × `1280×840`・`1920×1080`）を検査し、エラー 0 件・はみ出し/崩れ 0 件・`PPSHooks` マルチプレイ接続 OK を確認。Node 試験 (`test_all_bop.js` 30項目・`test_faults.js`・`test_realism_fixes.js`・`test_trouble_plants.js`) 全通過。未検証: 実ブラウザでのマルチプレイ同期・新規サブタブの英露翻訳完全網羅・Edge 実機。
+
 ### 2026-12-13 / Antigravity / 発電所シミュレータ: 2・3・4号機の8タブ拡張UIを本番公開 (pwr/・bwr/・steam/)
 - ユーザー了承（「それで公開して」）に基づき、承認済みの 2号機 PWR 412型 (`web/power-sim/pwr/`)・3号機 BWR-5 Mark-II (`web/power-sim/bwr/`)・4号機 石炭火力 N600 600MW (`web/power-sim/steam/`) の 8タブ拡張 UI を本番ディレクトリへ昇格し、作業用 `web/power-sim/preview/pwr/` を削除した。
 - 各号機とも既存の主操作盤・系統盤（`*-sysdiag.js` / `*-pipe.js` / `plant-pipe.js`）・`#setPop` プラント/言語切替・マルチプレイ (`firebase-config.js` / `mp-plant.js` / `multiplayer.js`)・シナリオ (`scenario.js` / `scenwin.js`)・トラブル (`trouble.js` / `trouble-plant.js`) を保持したまま、本番バックエンド (`js/bop-common.js` + `js/pwr-bop.js` / `js/bwr-bop.js` / `js/steam-bop.js`) と全号機共通現場報告 (`css/field-report.css` + `css/kaisho.css`) に結線した。

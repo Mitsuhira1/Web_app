@@ -1,0 +1,178 @@
+/* ============================================================================
+ * 6号機 揚水式水力 奥多々良木型 1,932MW — 6タブ拡張 専用レイアウト CSS
+ * 1〜4号機と完全同一の工業盤面仕様:
+ *  - 全サブタブ .pps-scope + 標準部品のみ (独自メーター禁止)
+ *  - 短尺パネルは flex:none で中身詰め、記録計・丘陵図・連絡票のみ flex:1
+ *  - 現場報告 (61-01) ・修理交換 (61-11) は全号機共通 ../css/field-report.css
+ *  - #viewMain 既存の global .strip / .win ルールとの衝突を .bop-view .strip:is(#_,*) で遮断
+ * ============================================================================ */
+:root{
+  --panel:#c6c3b4;
+  --panel2:#c8c5b5;
+  --inset:#8b8878;
+  --line:#4a4d48;
+  --tag:#d9a91f;
+  --ink:#141614;
+}
+
+/* サブタブ共通コンテナ (#panel 1280x800 内 flex:1 1 0) */
+.bop-view{display:none;flex:1 1 0;min-height:0;overflow:hidden;background:#4c5154;padding:4px}
+.bop-view.act{display:block}
+.bop-view .panel{background:#c6c3b4;border:1.5px solid #33373a;padding:5px 7px;display:flex;flex-direction:column;min-height:0;min-width:0}
+
+/* 1〜4号機と同一の銘板見出し (.pttl > .mp + .tagplate) */
+.bop-view .pttl{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex:none}
+.bop-view .mp{display:inline-block;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;
+  padding:0 7px;font-family:"Power Panel Meiban","Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
+  font-size:12.5px;font-weight:400;font-synthesis:none;line-height:17px;letter-spacing:.04em;white-space:nowrap;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
+.bop-view .tagplate{background:#d9a91f;color:#141614;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;
+  font-weight:400;font-synthesis:none;letter-spacing:.03em;padding:0 7px;border:none;white-space:nowrap;font-size:11px;line-height:17px}
+.bop-view .lab,.bop-view .pn,.bop-view .strip .nm{font-family:"Power Panel Meiban","Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
+  font-weight:400;font-synthesis:none;font-size:12px;color:#141614;white-space:nowrap}
+.bop-view .pttl .lab{font-size:11.5px}
+
+/* サブタブ 7セグ表示窓 (.dig: bezel.js 対応) */
+.bop-view .dig{background:#0b0e0b;color:#dce8c8;font-family:Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:center;justify-content:flex-end;padding:0 6px;box-sizing:border-box;flex:none;white-space:nowrap;
+  height:24px;font-size:13.5px;font-weight:700;border:1px solid #101211}
+.bop-view .dig .unit{flex:none;width:30px;text-align:center;margin-left:2px;font-size:10px;color:#e6e4d8;font-weight:400}
+.bop-view .dig.w92{width:92px}.bop-view .dig.w100{width:100px}.bop-view .dig.w112{width:112px}.bop-view .dig.w124{width:124px}
+.bop-view .dig.yenw{justify-content:space-between;gap:6px;width:184px}
+.bop-view .dig.yenw>.yen{font:13px "SF Mono",Consolas,Menlo,monospace;color:#dce8c8;opacity:.85;flex:none}
+
+/* サブタブ 標準帯指示計 (.strip: #viewMain 用の global .strip を完全上書き) */
+.bop-view .strip:is(#_,*){display:flex !important;align-items:center;gap:6px;margin:2px 0;min-height:24px;padding:0;background:transparent;border:none}
+.bop-view .strip .nm{width:112px;flex:none;display:flex;align-items:center;gap:4px;overflow:hidden}
+.bop-view .strip .tno{display:inline-block;background:#d9a91f;color:#141614;border:1px solid #352d14;
+  font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-size:9px;line-height:11px;padding:0 3px;flex:none}
+.bop-view .strip .bar{flex:1 1 0;min-width:52px;position:relative;height:15px;background:#e8e6da;border:1px solid #2b2d2b}
+.bop-view .strip .bar .rz{position:absolute;top:0;bottom:0;background:#b03024}
+.bop-view .strip .bar .rz.lft{background:repeating-linear-gradient(90deg,#b03024 0 3px,transparent 3px 6px);border-right:2px solid #b03024;opacity:.85}
+.bop-view .strip .bar .rz.mid{background:repeating-linear-gradient(45deg,rgba(180,120,12,.55) 0 4px,rgba(80,68,36,.18) 4px 8px)}
+.bop-view .strip .bar .mk{position:absolute;top:-3px;width:3px;height:21px;margin-left:-1.5px;background:#141614;left:0%}
+.bop-view .strip .dig.val{width:102px;min-width:102px}
+.bop-view .strip .dig.val .unit{width:30px}
+
+/* 共通グリッド・列・名前|窓・記録計箱 */
+.vgrid{display:grid;gap:6px;height:100%;min-height:0}
+.vgrid .col{display:flex;flex-direction:column;gap:5px;min-height:0;min-width:0}
+.bop-view .panel.fix{flex:none}
+.bop-view .panel.grow{flex:1 1 0}
+.tleg{display:flex;flex-wrap:wrap;gap:3px 10px;margin:0 0 3px;flex:none}
+.tleg .lab{display:inline-flex;align-items:center;gap:4px;font-size:10.5px}
+.tleg i{display:inline-block;width:13px;height:3px}
+.tbox{flex:1 1 0;min-height:56px;position:relative;border:1px solid #4a4c46;background:#f1ecd9;box-shadow:inset 0 2px 5px rgba(0,0,0,.35);overflow:hidden}
+.tbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.kvc{display:flex;flex-direction:column;gap:4px;margin:2px 0}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.kvsep{display:block;border-top:1px solid var(--line);height:0;margin:2px 0}
+.kv2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin:2px 0}
+.kv2col .kv{gap:4px}
+.kv2col .dig{width:92px}
+.kv2col .dig .unit{width:28px}
+.bop-view .pps-cells .ind.sq:is(#_,*){padding:0 1px !important}
+.bop-view .pps-cells:is(#_,*){margin:2px 0 !important}
+.bop-view .pps-cells:is(#_,*)>*>.dig{height:24px}
+.bop-view .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.bop-view .looptbl{width:100%;border-collapse:collapse;font-size:10.5px;background:#ece8d8;border:1px solid #4a4d48;margin-bottom:3px}
+.bop-view .looptbl th,.bop-view .looptbl td{border:1px solid #9a9685;padding:2.5px 4px;text-align:right;white-space:nowrap}
+.bop-view .looptbl th{background:#484d50;color:#eceae0;text-align:center;font-weight:700;font-size:10px}
+.bop-view .looptbl td:first-child{text-align:center;font-weight:700;background:#dcd6c2;color:#1c1e20}
+.bop-view .looptbl td.numv{font-family:Consolas,"Courier New",monospace;font-weight:700;color:#141614}
+.bop-view .looptbl td.ctr{text-align:center}
+
+/* ===== 2. 調整池・水路 (#view-waterway) ===== */
+#view-waterway .g3ww{grid-template-columns:minmax(0,1.06fr) minmax(0,1.08fr) minmax(0,0.96fr)}
+#view-waterway .strip .nm{width:106px}
+#view-waterway .strip .dig.val{width:96px;min-width:96px}
+#view-waterway .strip .dig.val .unit{width:28px}
+#view-waterway .wwmimic{flex:none;position:relative;aspect-ratio:460/206;overflow:hidden;margin:2px 0 3px;border:1px solid #0f100f;box-shadow:0 1px 2px rgba(0,0,0,.45)}
+#view-waterway .wwmimic .mm{outline:0}
+#view-waterway .wwctl{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;margin-top:3px}
+
+/* ===== 3. 6台機・可変速 (#view-units) ===== */
+#view-units .g3u{grid-template-columns:minmax(0,1.26fr) minmax(0,0.98fr) minmax(0,0.94fr)}
+#view-units .strip .nm{width:106px}
+#view-units .strip .dig.val{width:94px;min-width:94px}
+#view-units .strip .dig.val .unit{width:28px}
+#view-units .utbl{width:100%;border-collapse:collapse;font-size:10.5px;background:#dedad0;border:1px solid #4a4d48}
+#view-units .utbl th,#view-units .utbl td{border:1px solid #8a8676;padding:2.5px 2px;text-align:center;white-space:nowrap}
+#view-units .utbl th{background:#484d50;color:#eceae0;font-weight:700;font-size:10px}
+#view-units .utbl td.uid{font-weight:700;background:#d3cebc;color:#141614;text-align:left;padding:2.5px 4px}
+#view-units .utbl .ubadge{display:inline-block;font-size:9px;padding:0 3px;margin-left:3px;border:1px solid #555;background:#e9e8e0;color:#141614}
+#view-units .utbl .ubadge.var{background:#d9a91f;border-color:#664d08}
+#view-units .utbl .bg{display:inline-flex;gap:2px}
+#view-units .utbl button.nosq{height:22px;min-width:22px;padding:0 3px;font-size:10px;line-height:20px;border:1px solid #3c4043;background:#80858a;color:#14161a;border-radius:1px}
+#view-units .utbl button.nosq.on{background:#e7e1cb;color:#141614;border-color:#6b644a;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
+#view-units .utbl button.nosq.on.gn{background:#476b52;color:#f0f4e8;border-color:#263b2d}
+#view-units .utbl button.nosq.on.bl{background:#345a82;color:#f0f5fa;border-color:#1e364f}
+#view-units .utbl button.nosq.on.am{background:#d9a91f;color:#141614;border-color:#6b5208}
+#view-units .utbl button.nosq.on.rd{background:#9c2b1a;color:#fff;border-color:#581409}
+#view-units .dfim-wrap{display:flex;gap:8px;align-items:stretch;margin-top:4px}
+#view-units .dfim-left{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+#view-units .ma-bank{display:flex;gap:5px;flex:none;align-items:stretch}
+#view-units .st-lamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#view-units .st-lamps .ind.sq{width:100% !important;min-width:0;padding:0 2px !important;font-size:10px}
+
+/* ===== 4. 補機・500kV GIS (#view-grid) ===== */
+#view-grid .grid-layout{display:flex;flex-direction:column;gap:5px;height:100%;min-height:0}
+#view-grid .grid-top{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1.06fr) minmax(0,0.92fr);gap:6px;flex:1 1 0;min-height:0}
+#view-grid .grid-top .col{display:flex;flex-direction:column;gap:5px;min-height:0;min-width:0}
+#view-grid .strip .nm{width:106px}
+#view-grid .strip .dig.val{width:96px;min-width:96px}
+#view-grid .strip .dig.val .unit{width:28px}
+#view-grid .aux2x2{display:grid;grid-template-columns:repeat(2,auto);gap:4px 10px;align-items:end}
+#view-grid .aux2x2 .pps-cells{margin:0 !important;gap:0 !important}
+#view-grid .gdials{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:4px;margin:2px 0}
+#view-grid .gdials>div{display:flex;flex-direction:column;align-items:center;gap:1px}
+#view-grid .gdials svg{width:100px;height:100px;display:block}
+#view-grid .gis-low{flex:1 1 0;display:flex;align-items:center;justify-content:space-evenly;gap:8px;min-height:0}
+#view-grid .syncwrap{width:118px;text-align:center;flex:none}
+#view-grid .syncwrap svg{width:118px;height:118px;display:block;margin:0 auto}
+#view-grid .gis-sws{display:flex;flex-direction:column;align-items:center;gap:5px}
+#view-grid .gis-pistol-row{display:flex;align-items:center;gap:10px}
+#view-grid .gis-pistol-cell{display:flex;flex-direction:column;align-items:center;gap:2px}
+#view-grid .gis-aux-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+#view-grid .edg-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#view-grid .ilkp{flex:none}
+#view-grid .ilkg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px 8px;padding:1px 0}
+#view-grid .ilkg>div{display:flex;flex-direction:column;align-items:center;gap:2px}
+#view-grid .ilkg>div>.pps-npl{align-self:stretch;height:auto !important;line-height:11px !important;padding:2px 2px !important;white-space:normal;min-height:28px;display:flex;flex-direction:column;justify-content:center}
+#view-grid .ilkg>div>.pps-npl small{display:block;font-size:8.5px;line-height:10px;color:#444}
+#view-grid .ilkg .pps-sel{height:56px}
+
+/* ===== 6. 記録・保守 (#view-aux): 1〜4号機と完全同一 3列 + 共通 field-report.css ===== */
+#view-aux .g3d{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,0.95fr)}
+#view-aux .tpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px;font-size:10.5px;color:#141614;margin-bottom:4px;flex:none}
+#view-aux .tpick label{display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;cursor:pointer}
+#view-aux .tpick i{display:inline-block;width:10px;height:4px;flex:none}
+#view-aux .strip .nm{width:118px}
+#view-aux .strip .dig.val{width:104px;min-width:104px}
+#view-aux .strip .dig.val .unit{width:34px}
+/* 揚水は10設備 (2列×5段で空セル0) */
+#view-aux .repgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 5px}
+#view-aux .repunit{padding:2px 3px;gap:2px}
+#view-aux .repplate{height:16px;font-size:9.5px}
+#view-aux .repctrl{height:22px}
+#view-aux .almhist-wrap{flex:1 1 0;min-height:0;overflow-y:auto;background:#ece8d8;border:1px solid #4a4d48}
+#view-aux table.alm{width:100%;border-collapse:collapse;font-size:10.5px;color:#141614}
+#view-aux table.alm th,#view-aux table.alm td{border-bottom:1px solid #cbc6b5;padding:2px 5px;text-align:left;white-space:nowrap}
+#view-aux table.alm th{background:#484d50;color:#eceae0;position:sticky;top:0;font-weight:700}
+#view-aux table.alm tr.lv2 td{background:#f2d2ce;color:#8f1812;font-weight:700}
+#view-aux table.alm tr.lv1 td{background:#f5eac4;color:#6c4302;font-weight:700}
+#view-aux .rewrow{display:flex;align-items:center;gap:5px;margin-top:4px}
+#view-aux .rewrow select{flex:1;height:24px;font-size:10.5px;background:#ece8d8;border:1px solid #4a4d48;color:#141614}
+#view-aux .rewrow button.nosq{height:24px;padding:0 10px;font-size:11px}
+
+/* 保存・読込モーダル & 状態通知 */
+#saveModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200}
+#saveModal.act{display:flex}
+#saveModal .sbox{background:#c8c5b5;border:2px solid #2b2d2c;padding:12px 14px;width:540px;color:#141614;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+#saveModal .shd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700;font-size:13px}
+#saveModal .saveslot{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ece8d8;border:1px solid #6b685c;padding:5px 8px;margin-bottom:5px;font-size:11.5px}
+#saveModal .saveslot .sn{font-weight:700;width:44px}
+#saveModal .saveslot .st{flex:1;font-family:Consolas,monospace;font-size:11px;color:#2b2d2a}
+#saveModal .saveslot .sbtns{display:flex;gap:4px}
+#saveModal button.nosq{height:24px;padding:0 10px;font-size:11px}
+#bopNotice{font-size:10.5px;color:#8f1812;font-weight:700;min-height:14px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
