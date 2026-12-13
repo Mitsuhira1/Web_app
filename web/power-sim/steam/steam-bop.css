@@ -115,7 +115,7 @@
 #view-feed .lvsel-wrap .dig{width:104px}
 #view-feed .fcv-left{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:2px}
 #view-feed .fcv-left .strip{gap:4px}
-#view-feed .fcv-left .strip .nm{width:80px;font-size:11px}
+#view-feed .fcv-left .strip .nm{width:86px;font-size:11px}
 #view-feed .fcv-left .strip .dig.val{width:80px;min-width:80px}
 #view-feed .fcv-left .strip .dig.val .unit{width:22px}
 

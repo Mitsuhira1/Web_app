@@ -48,7 +48,7 @@
       p([[x, 210], [x, 410]], C.cool, 6);
       m.valve("sv" + k, x, 232, "v"); m.pump(x, 268, 12, "d"); tag("MCP-" + (k + 1), x + 15, 249); m.lamp("mcp" + k, x + 15, 266);
       m.check(x, 300, "v"); m.valve("dv" + k, x, 326, "v");
-      dig("mf" + k, "", x + 6, 340, 54, 4); m.strip("mf" + k, x + 6, 368, 54, "0", "10", "×10³");
+      dig("mf" + k, "", x + 4, 340, 58, 5); m.strip("mf" + k, x + 4, 368, 58, "0", "15", "×10³");
     });
     p([[MX[0], 410], [MX[3], 410]], C.cool, 8); p([[MX[4], 410], [MX[7], 410]], C.cool, 8);
     p([[165, 410], [165, 452]], C.cool, 6, false, [[0, 0.75]]); m.check(165, 430, "v");
@@ -274,7 +274,7 @@
     bs.mcp.forEach(function (q, k) {
       var f = (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) ? pumpQ(k, vf(q) * spw(k)) : 0, sh = fl(f, 0.006, "mf" + k);
       if (k < 4) l1 += sh; else l2 += sh;
-      D["mf" + k] = f0(cl(sh, 0, 9999)); Mm["mf" + k] = sh / 10000; V["sv" + k] = mv(q, "in"); V["dv" + k] = mv(q, "out"); S["mcp" + k] = lamp("mcp" + (k + 1), q.run);
+      D["mf" + k] = f0(cl(sh, 0, 19999)); Mm["mf" + k] = sh / 15000; V["sv" + k] = mv(q, "in"); V["dv" + k] = mv(q, "out"); S["mcp" + k] = lamp("mcp" + (k + 1), q.run);
     });
     dialVal.l1 = l1; dialVal.l2 = l2;
     var dr = bs.drums || { lv: [0, 0, 0, 0], dp: [0, 0, 0, 0] };   // 4 基を別々に計算した、平均からのずれ(rbmk-bop.js の _drums)

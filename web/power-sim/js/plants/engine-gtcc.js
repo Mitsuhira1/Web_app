@@ -673,7 +673,7 @@
     return true;
   };
   GTCCSim.prototype.tripGT = function () {
-    if (!this.gtTripped) { this.gtTripped = true; this.ignited = false; this.synchronized = false; this.purging = false; this.shuttingDown = false; this.seq = 'tripped'; this.fuelCmdKgS = 0; this._event('GT_TRIP', 'ガスタービントリップ: 燃料遮断'); this.tripST(); }   // 一軸形: 発電機が解列し軸が減速するので ST もトリップ
+    if (!this.gtTripped) { this.gtTripped = true; this.ignited = false; this.synchronized = false; this.purging = false; this.shuttingDown = false; this.seq = 'tripped'; this.fuelCmdKgS = 0; this.fuelFlowKgS = 0; this._event('GT_TRIP', 'ガスタービントリップ: 燃料遮断'); this.tripST(); }   // 一軸形: 発電機が解列し軸が減速するので ST もトリップ
   };
   GTCCSim.prototype.tripTurbine = function () { this.tripGT(); }; // 互換名
   GTCCSim.prototype.resetGT = function () {

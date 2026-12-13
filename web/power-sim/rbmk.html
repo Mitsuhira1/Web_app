@@ -69,7 +69,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <button data-view="aux" id="tabAux" class="dcs-tab" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button>
     <div class="sp"></div>
   </div>
-  <div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div>
+  <div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span><span id="bopNotice"></span></div>
   </div>
   <div id="views">
     <!-- ================= MAIN C ================= -->
@@ -564,7 +564,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <!-- ================= DIAGRAM ================= -->
     <section class="view" id="view-diagram"></section>
     <section class="view" id="view-pipe"></section>
-    <div id="sysBar" hidden><button data-sysmode="mon" class="sel" aria-pressed="true">全体監視</button><button data-sysmode="op" aria-pressed="false">配管操作</button><label class="sysSecL"><span>区画</span><select id="sysSec" disabled><option value="0">主循環</option><option value="1">主蒸気・タービン</option><option value="2">復水・給水</option><option value="3">ECCS・停止時冷却</option></select></label></div>
+    <div id="sysBar" hidden><button data-sysmode="mon" class="sel" aria-pressed="true">全体監視</button><button data-sysmode="op" aria-pressed="false">配管操作</button><label class="sysSecL"><span>区画</span><select id="sysSec"><option value="0">主循環</option><option value="1">主蒸気・タービン</option><option value="2">復水・給水</option><option value="3">ECCS・停止時冷却</option></select></label></div>
 
     <!-- ================= 記録・保守 ================= -->
     <section class="view" id="aux-c"><div class="vgrid g3d">

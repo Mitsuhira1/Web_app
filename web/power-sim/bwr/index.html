@@ -525,7 +525,7 @@
               <div><span class="lab">RPV 水位トリップ保護</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="lvlL8">L8 高高</span><span class="ind sq" data-lens="am" data-bo="lvlL3">L3 低</span><span class="ind sq" data-lens="rd" data-bo="lvlL2">L2 低低</span><span class="ind sq" data-lens="rd" data-bo="lvlL1">L1 異常低</span></span></div>
             </div>
           </div>
-          <div class="ma" data-ma="fw2"></div>
+          <div class="ma" data-ma="fw"></div>
         </div>
       </div>
     </div>
@@ -995,10 +995,9 @@ window.__bwrRenderNow = refresh;
 /* M/A ステーション (主操作盤 + サブタブ) */
 PPSMA.sim(() => sim);
 PPSMA.add({ id: "fw", name: "給水弁", tag: "FCV-101", grp: "T", auto: true, stroke: 15, ramp: 40, get: s => s.feedValve, set: (s, v) => s.setFeedValve(v), isAuto: s => s.feedAuto, setAuto: (s, on) => { s.setFeedAuto(on); refresh(); } });
-PPSMA.add({ id: "fw2", name: "給水弁", tag: "FCV-101", grp: "T", auto: true, stroke: 15, ramp: 40, get: s => s.feedValve, set: (s, v) => s.setFeedValve(v), isAuto: s => s.feedAuto, setAuto: (s, on) => { s.setFeedAuto(on); refresh(); } });
 PPSMA.add({ id: "rcp", kind: "sp", name: "再循環速度", tag: "66-11", grp: "R", lo: 0, hi: 120, labels: [0, 60, 120], unit: "%", dec: 0, cells: 3, sp: s => s.getState().recircPumpCmd * 100, pv: s => s.getState().recircPumpSpeed * 100, dn: s => s.setRecircSpeed(Math.max(0, s.getState().recircPumpCmd - 0.05)), up: s => s.setRecircSpeed(Math.min(1.15, s.getState().recircPumpCmd + 0.05)), after: () => refresh() });
 PPSMA.add({ id: "pset", kind: "sp", name: "圧力設定", tag: "68-11", grp: "T", lo: 5, hi: 8, labels: [5, 6.5, 8], unit: "MPa", dec: 2, cells: 3, sp: s => s.getState().pressureSetMPa, pv: s => s.getState().pressureMPa, dn: s => s.setPressureSetpoint(Math.max(5.5, s.getState().pressureSetMPa - 0.05)), up: s => s.setPressureSetpoint(Math.min(7.6, s.getState().pressureSetMPa + 0.05)), after: () => refresh() });
-PPSMA.add({ id: "load", kind: "sp", name: "負荷設定", tag: "68-12", grp: "T", lo: 0, hi: 1200, labels: [0, 600, 1200], unit: "MW", dec: 0, cells: 4, sp: s => s.getState().gridDemandMW, pv: s => s.getState().electricMW, dn: s => s.setGridDemandMW(Math.max(0, s.getState().gridDemandMW - 25)), up: s => s.setGridDemandMW(Math.min(1100, s.getState().gridDemandMW + 25)), after: () => refresh() });
+PPSMA.add({ id: "load", kind: "sp", name: "給電指令", tag: "68-12", grp: "T", lo: 0, hi: 1200, labels: [0, 600, 1200], unit: "MW", dec: 0, cells: 4, sp: s => s.getState().gridDemandMW, pv: s => s.getState().electricMW, dn: s => s.setGridDemandMW(Math.max(0, s.getState().gridDemandMW - 25)), up: s => s.setGridDemandMW(Math.min(1100, s.getState().gridDemandMW + 25)), after: () => refresh() });
 PPSMA.add({ id: "ehcp", kind: "sp", name: "EHC 圧力", tag: "53-11", lo: 5, hi: 8, labels: [5, 6.5, 8], unit: "MPa", dec: 2, sp: s => s.getState().pressureSetMPa, pv: s => s.getState().pressureMPa, dn: () => bop.act("ehc-p-dn"), up: () => bop.act("ehc-p-up"), after: () => refresh() });
 PPSMA.add({ id: "bpv2", kind: "sp", name: "バイパス弁", tag: "53-12", lo: 0, hi: 100, labels: [0, 50, 100], unit: "%", dec: 0, sp: s => (s.getState().bypassFrac || 0) * 100, pv: s => (s.getState().bypassFrac || 0) * 100, dn: () => bop.act("bpv-dn"), up: () => bop.act("bpv-up"), after: () => refresh() });
 
@@ -1014,8 +1013,8 @@ $("bpvOpenBtn").onclick = () => { sim.bpvStep(1); refresh(); }; $("bpvCloseBtn")
 $("hpcsBtn").onclick = () => { sim.toggleHpcs(); refresh(); }; $("lpcsBtn").onclick = () => { sim.toggleLpcs(); refresh(); }; $("slcBtn").onclick = () => { sim.toggleSlc(); refresh(); }; $("rcicBtn").onclick = () => { sim.rcicStart(); refresh(); };
 $("rodOutBtn").onclick = () => { sim.moveRods(-1 / 48); refresh(); }; $("rodInBtn").onclick = () => { sim.moveRods(1 / 48); refresh(); }; $("rodHoldBtn").onclick = () => { sim.commandRods(sim.getState().rodInsertion); refresh(); };
 document.querySelectorAll("[data-grp]").forEach(b => b.onclick = () => { sim.selectRodGroup(+b.dataset.grp); refresh(); });
-$("tgStart").onclick = () => { bop.act("tg-reset"); refresh(); }; $("tgStop").onclick = () => { bop.act("tg-trip"); refresh(); };
-$("brIn").onclick = () => { bop.act("brk-close"); refresh(); }; $("brOut").onclick = () => { bop.act("brk-open"); refresh(); };
+$("tgStart").onclick = () => { const r = bop.act("tg-reset"); if (typeof r === "string" && window.BwrPreviewUI) BwrPreviewUI.showNotice(r); refresh(); }; $("tgStop").onclick = () => { bop.act("tg-trip"); refresh(); };
+$("brIn").onclick = () => { const r = bop.act("brk-close"); if (typeof r === "string" && window.BwrPreviewUI) BwrPreviewUI.showNotice(r); refresh(); }; $("brOut").onclick = () => { bop.act("brk-open"); refresh(); };
 const scramCover = PPCover($("scramGuard"), () => { coverOpen = !coverOpen; refresh(); });
 ["A", "B"].forEach(c => { $("scramBtn" + c).onclick = () => { sim.manualScram(c); refresh(); }; });
 $("scramResetBtn").onclick = () => { sim.resetScram(); ack = true; refresh(); };
@@ -1083,15 +1082,15 @@ const I18N={"流量弁 A":"FCV-A","流量弁 B":"FCV-B","速度切替 A":"SPD SE
 "警報":"ALARMS","圧力 高":"PRESS HI","圧力 高高":"PRESS HI-HI","水位 低":"LEVEL LO","水位 低低":"LEVEL LO-LO","水位 高":"LEVEL HI",
 "流量 低":"FLOW LO","APRM 高":"APRM HI","周期 短":"PERIOD SHORT","DW圧力 高":"DW PRESS HI","S/P温度 高":"S/P TEMP HI","CRD圧 低":"CRD PRESS LO",
 "確認":"ACK","ブザー止":"MUTE","試験":"TEST","指示":"INDICATION","記録計":"RECORDER",
-"原子炉圧力":"REACTOR PRESS","原子炉水位":"REACTOR LEVEL","炉心流量":"CORE FLOW","給水流量":"FEED FLOW","冷却材温度":"COOLANT TEMP",
-"再循環":"RECIRCULATION","再循環速度":"RCP SPEED","負荷設定":"LOAD SET","下げ":"LOWER","上げ":"RAISE","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","流量制御":"FLOW CTRL","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
+"原子炉圧力":"REACTOR PRESS","原子炉水位":"REACTOR LEVEL","炉心流量":"CORE FLOW","給水流量":"FW FLOW","冷却材温度":"COOLANT T",
+"再循環":"RECIRCULATION","再循環速度":"RCP SPEED","負荷設定":"LOAD SET","給電指令":"GRID DEMAND","下げ":"LOWER","上げ":"RAISE","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","流量制御":"FLOW CTRL","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
 "制御棒":"CONTROL RODS","全棒":"ALL","保持":"HOLD","引抜":"OUT","挿入":"IN",
 "起動":"START","停止":"STOP","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF","全開":"FULL OPEN","全閉":"SHUT",
 "給水":"FEEDWATER","タービン":"TURBINE","遮断器":"BRKR","圧力設定":"PRESS SET","圧力":"PRESS","負荷":"LOAD",
 "格納容器":"CONTAINMENT","DW圧力":"DW PRESS","DW温度":"DW TEMP","S/P水温":"S/P TEMP","S/P水位":"S/P LEVEL",
 "非常系":"EMERGENCY SYSTEMS","RCIC 起動":"RCIC START","HPCS 起動":"HPCS START","LPCS 起動":"LPCS START","SLC 起動":"SLC START",
 "倍率":"RATE","倍率 停止":"RATE STOP","TG 運転":"TG RUNNING","TG 解列":"TG OFFLINE","TG 停止":"TG STOPPED",
-"カバー":"COVER","冷態停止":"COLD SD","高温待機":"HOT STBY","冷態 停止":"COLD SD","高温 待機":"HOT STBY","出力 運転":"PWR OP","炉心 損傷":"CORE DMG","出力運転":"POWER OP","熱出力":"THERMAL","炉心流量":"CORE FLOW","給水流量":"FEED FLOW","全閉":"SHUT","リセット":"RESET","復帰":"RESET"};
+"カバー":"COVER","冷態停止":"COLD SD","高温待機":"HOT STBY","冷態 停止":"COLD SD","高温 待機":"HOT STBY","出力 運転":"PWR OP","炉心 損傷":"CORE DMG","出力運転":"POWER OP","熱出力":"THERMAL","炉心流量":"CORE FLOW","給水流量":"FW FLOW","全閉":"SHUT","リセット":"RESET","復帰":"RESET"};
 const I18N_RE=[[/^熱出力 ([\d.,]+) %$/,"THERMAL OUTPUT $1 %"],[/^定格 ([\d.,]+) %$/,"RATED $1 %"],
 [/^炉心流量 ([\d.,]+) %$/,"CORE FLOW $1 %"],[/^引抜 ([\d.,]+) %$/,"WITHDRAWN $1 %"],
 [/^自動 ([\d.,]+) %$/,"AUTO $1 %"],[/^手動 ([\d.,]+) %$/,"MANUAL $1 %"],[/^倍率 ×(\d+)$/,"RATE ×$1"]];

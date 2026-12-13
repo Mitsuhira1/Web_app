@@ -570,7 +570,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
               <div><span class="lab">給水・ドラム保護</span><span class="grow"><span class="ind sq" data-lens="rd" data-bo="dlHH">水位高高</span><span class="ind sq" data-lens="rd" data-bo="dlLL">水位低低</span><span class="ind sq" data-lens="am" data-bo="dpHi">圧高</span><span class="ind sq" data-lens="am" data-bo="daLo">DA異常</span></span></div>
             </div>
           </div>
-          <div class="ma" data-ma="fw2"></div>
+          <div class="ma" data-ma="fw"></div>
         </div>
       </div>
     </div>
@@ -1057,15 +1057,28 @@ function render() {
 window.__steamRenderNow = render;
 
 function on(id, fn) { const e = $(id); if (e) e.addEventListener("click", fn); }
+function callEng(fn) {
+  const n0 = (sim.events && sim.events.length) || 0;
+  const ok = fn();
+  if (ok === false && sim.events && sim.events.length > n0) {
+    for (let i = sim.events.length - 1; i >= n0; i--) {
+      if (sim.events[i] && sim.events[i].type === "IL_FAIL" && sim.events[i].msg) {
+        if (window.SteamPreviewUI) SteamPreviewUI.showNotice(sim.events[i].msg);
+        break;
+      }
+    }
+  }
+  render();
+}
 document.querySelectorAll("[data-ic]").forEach(b => b.addEventListener("click", () => initSim(b.dataset.ic)));
-on("bPurge", () => { sim.commandPurge(); render(); });
-on("bIgn", () => { sim.commandIgnite(); render(); });
-on("bFdfA", () => { sim.startFan("fdfA"); render(); }); on("bFdfAx", () => { sim.stopFan("fdfA"); render(); });
-on("bFdfB", () => { sim.startFan("fdfB"); render(); }); on("bFdfBx", () => { sim.stopFan("fdfB"); render(); });
-on("bIdfA", () => { sim.startFan("idfA"); render(); }); on("bIdfAx", () => { sim.stopFan("idfA"); render(); });
-on("bIdfB", () => { sim.startFan("idfB"); render(); }); on("bIdfBx", () => { sim.stopFan("idfB"); render(); });
-on("bBfpA", () => { sim.startBfp(0); render(); }); on("bBfpAx", () => { sim.stopBfp(0); render(); });
-on("bBfpB", () => { sim.startBfp(1); render(); }); on("bBfpBx", () => { sim.stopBfp(1); render(); });
+on("bPurge", () => callEng(() => sim.commandPurge()));
+on("bIgn", () => callEng(() => sim.commandIgnite()));
+on("bFdfA", () => callEng(() => sim.startFan("fdfA"))); on("bFdfAx", () => { sim.stopFan("fdfA"); render(); });
+on("bFdfB", () => callEng(() => sim.startFan("fdfB"))); on("bFdfBx", () => { sim.stopFan("fdfB"); render(); });
+on("bIdfA", () => callEng(() => sim.startFan("idfA"))); on("bIdfAx", () => { sim.stopFan("idfA"); render(); });
+on("bIdfB", () => callEng(() => sim.startFan("idfB"))); on("bIdfBx", () => { sim.stopFan("idfB"); render(); });
+on("bBfpA", () => callEng(() => sim.startBfp(0))); on("bBfpAx", () => { sim.stopBfp(0); render(); });
+on("bBfpB", () => callEng(() => sim.startBfp(1))); on("bBfpBx", () => { sim.stopBfp(1); render(); });
 on("bFw3", () => { sim.setFeedMode("3element"); sim.setFeedAuto(true); render(); });
 on("bFw1", () => { sim.setFeedMode("1element"); sim.setFeedAuto(true); render(); });
 
@@ -1075,7 +1088,7 @@ PPSMA.add({ id: "bm", name: "ボイラマスタ", tag: "PIC-103", grp: "T", auto
 PPSMA.add({ id: "load", kind: "sp", name: "負荷設定", tag: "41-02", grp: "T", lo: 0, hi: 700, labels: [0, 350, 700], unit: "MW", dec: 0, cells: 3,
   sp: s => s.loadDemandMW, pv: s => s.getState().grossMW, blocked: s => !s.getState().synchronized,
   dn: s => s.setLoadDemandMW(s.loadDemandMW - 25), up: s => s.setLoadDemandMW(s.loadDemandMW + 25), after: () => render() });
-PPSMA.add({ id: "fw2", name: "給水調節弁", tag: "LCV-101", grp: "T", auto: true, stroke: 15, ramp: 40,
+PPSMA.add({ id: "fw", name: "給水調節弁", tag: "LCV-101", grp: "T", auto: true, stroke: 15, ramp: 40,
   get: s => s.feedValve, set: (s, v) => s.setFeedValve(v), isAuto: s => s.feedAuto, setAuto: (s, on) => { s.setFeedAuto(on); render(); }, blocked: s => !!s.feedTripped });
 PPSMA.add({ id: "shsp", kind: "sp", name: "SH 減温", tag: "34-12", lo: 0, hi: 140, labels: [0, 70, 140], unit: "t/h", dec: 0, cells: 3,
   sp: () => bop ? bop.boiler.shSprayTph : 42, pv: () => bop ? bop.boiler.shSprayTph : 42,
@@ -1090,8 +1103,8 @@ PPSMA.add({ id: "lpbsp", kind: "sp", name: "低圧バイパス", tag: "53-12", l
   sp: () => bop ? bop.bypass.lpbPct : 0, pv: () => bop ? bop.bypass.lpbPct : 0,
   dn: () => bop && bop.act("lpb-dn"), up: () => bop && bop.act("lpb-up"), after: () => render() });
 
-on("bRoll", () => { sim.commandRollTurbine(); render(); });
-on("bSync", () => { sim.commandSynchronize(); render(); });
+on("bRoll", () => callEng(() => sim.commandRollTurbine()));
+on("bSync", () => callEng(() => sim.commandSynchronize()));
 on("bUnsync", () => { sim.commandOpenBreaker(); render(); });
 on("bCmd", () => { if (!sim.getState().synchronized) return; sim.setLoadDemandMW(nextCmdTarget(sim.loadDemandMW)); render(); });
 on("bGovA", () => { sim.setGovernorAuto(!st.govAuto); render(); });
@@ -1312,8 +1325,8 @@ const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWE
 "警報":"ALARMS","水位 高高":"LEVEL HI-HI","水位 低低":"LEVEL LO-LO","ドラム圧 高":"DRUM PRESS HI","主蒸気温度 高":"MAIN STM TEMP HI",
 "再熱温度 高":"REHEAT TEMP HI","炉内圧 高":"FURNACE PRESS HI","火炎 消失":"FLAME FAILURE","給水流量 低":"FEED FLOW LO",
 "過熱器管温 高":"SH TUBE TEMP HI","タービン振動 高":"TB VIBRATION HI","復水器真空 低":"COND VACUUM LO","排ガスO2 高":"FLUE GAS O2 HI",
-"指示":"INDICATION","ドラム圧力":"DRUM PRESS","ドラム水位":"DRUM LEVEL","主蒸気圧力":"MAIN STM PRESS","主蒸気温度":"MAIN STM TEMP",
-"再熱蒸気温度":"REHEAT STM TEMP","蒸気流量":"STEAM FLOW","給水流量":"FEED FLOW","排ガス O2":"FLUE GAS O2",
+"指示":"INDICATION","ドラム圧力":"DRUM PRESS","ドラム水位":"DRUM LEVEL","主蒸気圧力":"MAIN STM PRESS","主蒸気温度":"MS TEMP",
+"再熱蒸気温度":"RH TEMP","蒸気流量":"STEAM FLOW","給水流量":"FW FLOW","排ガス O2":"FLUE GAS O2",
 "バーナ":"BURNERS","点火":"LIGHT","記録計":"RECORDER","ドラム水位 指示 mm":"DRUM LVL IND mm","ドラム水位 保有 mm":"DRUM LVL ACT mm","ドラム圧力 MPa×10":"DRUM PRESS MPa×10",
 "金属温度":"METAL TEMP","過熱器管壁温":"SH TUBE TEMP","再熱器管壁温":"RH TUBE TEMP","第1段金属温":"1ST STAGE METAL",
 "ドラム上下温度差":"DRUM ΔT U/L","内外温度差":"ΔT IN/OUT",

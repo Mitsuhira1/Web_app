@@ -236,6 +236,18 @@
     var self = this;
 
     // 1. ミル台数・バンカ残量・給炭連動 (コアエンジンへ同期)
+    // MFT/消火時は全ミル停止、再点火時は2ミル自動同期 (実機MFT保護と画面表示の整合)
+    if (!sim.burning) {
+      coal.mills.forEach(function (ml) { ml.run = false; ml.feederPct = 0; ml.flamePct = 0; });
+      this._wasBurning = false;
+    } else if (!this._wasBurning) {
+      this._wasBurning = true;
+      var curOn = coal.mills.filter(function (ml) { return ml.run; }).length;
+      if (curOn === 0) {
+        var tgtN = Math.max(2, sim.millsRunning || 2);
+        for (var k = 0; k < Math.min(tgtN, coal.mills.length); k++) coal.mills[k].run = true;
+      }
+    }
     var pafOn = coal.paf.filter(function (p) { return p.run; }).length;
     var activeMills = 0;
     coal.mills.forEach(function (ml) {
@@ -462,6 +474,16 @@
     var m, sim = this.sim, coal = this.coal, blr = this.boiler, aq = this.aqcs;
     var self = this;
     var pushMsg = function (t) { self._maint.pushMsg(t, self.t); };
+    var callEng = function (fn) {
+      var n0 = (sim.events && sim.events.length) || 0;
+      var ok = fn();
+      if (ok === false && sim.events && sim.events.length > n0) {
+        for (var ei = sim.events.length - 1; ei >= n0; ei--) {
+          if (sim.events[ei] && sim.events[ei].type === 'IL_FAIL' && sim.events[ei].msg) return sim.events[ei].msg;
+        }
+      }
+      return true;
+    };
 
     var br = this._byp.act(name, pushMsg, this.t);
     if (br !== null) return br;
@@ -471,6 +493,7 @@
     if (name === 'conv-off') { coal.conveyorOn = false; return true; }
     if ((m = /^mill-(start|stop)-(1|2|3|4|5)$/.exec(name))) {
       var mi = +m[2] - 1, on = m[1] === 'start';
+      if (on && !sim.burning) return 'MFT 作動中／未点火 (パージ・点火が必要)';
       if (on && coal.mills[mi].bunkerPct < 5) return 'バンカ残量不足';
       if (on && !coal.paf.some(function (p) { return p.run; })) return '一次通風機 PAF 運転が必要';
       coal.mills[mi].run = on;
@@ -479,7 +502,8 @@
     if ((m = /^paf-(start|stop)-(1|2)$/.exec(name))) { coal.paf[+m[2] - 1].run = m[1] === 'start'; return true; }
     if ((m = /^(fdf|idf)-(start|stop)-(A|B)$/.exec(name))) {
       var fid = m[1] + m[3];
-      if (m[2] === 'start') sim.startFan(fid); else sim.stopFan(fid);
+      if (m[2] === 'start') return callEng(function () { return sim.startFan(fid); });
+      sim.stopFan(fid);
       return true;
     }
     if (name === 'oil-on') { coal.oilGunOn = true; return true; }
@@ -490,8 +514,8 @@
       pushMsg('GAH スートブロワ完了 (差圧回復)');
       return true;
     }
-    if (name === 'purge') { sim.commandPurge(); return true; }
-    if (name === 'ignite') { sim.commandIgnite(); return true; }
+    if (name === 'purge') return callEng(function () { return sim.commandPurge(); });
+    if (name === 'ignite') return callEng(function () { return sim.commandIgnite(); });
     if (name === 'mft') { sim.mft(); return true; }
     if (name === 'mft-reset') { sim.resetMFT(); return true; }
 
@@ -516,7 +540,8 @@
     // 給水・復水・加熱器・BFP
     if ((m = /^bfp-(start|stop)-(1|2)$/.exec(name))) {
       var bi = +m[2] - 1;
-      if (m[1] === 'start') sim.startBfp(bi); else sim.stopBfp(bi);
+      if (m[1] === 'start') return callEng(function () { return sim.startBfp(bi); });
+      sim.stopBfp(bi);
       return true;
     }
     if (name === 'mbfp-start') { this.mbfpRun = true; return true; }

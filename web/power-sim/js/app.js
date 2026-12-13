@@ -33,15 +33,14 @@ function syncSysBar(){
   var bar=document.getElementById('sysBar'); if(!bar)return;
   bar.hidden=view!=='sys';
   bar.querySelectorAll('[data-sysmode]').forEach(function(b){var on=b.dataset.sysmode===sysMode;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false')});
-  var sel=document.getElementById('sysSec'); sel.disabled=sysMode!=='op'; sel.value=String(sysSec);
+  var sel=document.getElementById('sysSec'); sel.disabled=false; sel.value=String(sysSec);
 }
 function setSysMode(m){
   if(m===sysMode)return;            // 同じボタンの押し直しは表示を変えない
   sysMode=m; if(m==='op'&&window.RbmkPipe)RbmkPipe.show(sysSec); applyView();   // 区画の選択は全体監視に戻っても消さない(最初から一番上が選ばれた状態を保つ)
 }
 function setSysSec(i){
-  if(sysMode!=='op')return;
-  sysSec=i; if(i>=0&&window.RbmkPipe)RbmkPipe.show(i); applyView();
+  sysSec=i; sysMode='op'; if(i>=0&&window.RbmkPipe)RbmkPipe.show(i); applyView();
 }
 (function(){var bar=document.getElementById('sysBar'); if(!bar)return;
   bar.addEventListener('click',function(e){var b=e.target.closest('[data-sysmode]'); if(b)setSysMode(b.dataset.sysmode)});
@@ -59,10 +58,15 @@ var ROLE_IDS=['op','shift','chief','manager'];
 var role=ROLE_IDS.indexOf(params.role)>=0?params.role:'op';
 var fuelOn=true, malfOn=true;
 try{fuelOn=localStorage.getItem('pps-rbmk-fuel')!=='off';malfOn=localStorage.getItem('pps-rbmk-malf')!=='off'}catch(e){}
-var bop=null, guestBs=null, flashMsg='', flashUntil=0;
+var bop=null, guestBs=null, flashMsg='', flashUntil=0, flashTimer=null;
 function newBop(){bop=RbmkBOP.create(sim,currentIc,{role:role,malfunctions:malfOn});bop.fuelFreeze=!fuelOn;if(window.RbmkUI)RbmkUI.reset()}
 function curBs(){return mpGuest?guestBs:(bop?bop.getState():null)}
-function flash(m){flashMsg=m;flashUntil=performance.now()+4000;if(window.RbmkSound)RbmkSound.caution()}
+function flash(m){
+  flashMsg=m; flashUntil=performance.now()+5500;
+  var el=document.getElementById('bopNotice');
+  if(el){ el.textContent=m||''; clearTimeout(flashTimer); flashTimer=setTimeout(function(){ if(el.textContent===m)el.textContent=''; },5500); }
+  if(window.RbmkSound)RbmkSound.caution();
+}
 var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='', almTestUntil=0;
 var recMainC=null, recAuxC=null, recTurbC=null;
 var hist=[]; // {t,power,press,xe,logFlux,period,rodCm,...}
@@ -771,7 +775,7 @@ function advance(dt){
   if(tvHold&&timeScale>0&&!mpGuest){var dv=tvHold*dt*timeScale/30;   // タービン弁を押している間(主蒸気弁が閉まっている間は、開ける時の開度を動かす)
     if(msivOpen)sim.setTurbineValve(clamp(sim.turbineValve+dv,0,1)); else savedValve=clamp(savedValve+dv,0,1)}
   if(timeScale>0){
-    if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);if(rodAuto)bop.rodAuto(dt*timeScale)}
+    if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);if(bop.lastReject){flash(bop.lastReject);bop.lastReject=''}if(rodAuto)bop.rodAuto(dt*timeScale)}
     sim.step(dt,timeScale);
     if(window.TroubleUI)TroubleUI._tick(sim,dt*timeScale);
     if(!mpGuest){btAcc+=dt*timeScale;if(btAcc>=BT_EVERY){btAcc=0;btRecord()}}

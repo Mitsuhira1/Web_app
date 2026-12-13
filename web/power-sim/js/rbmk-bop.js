@@ -385,14 +385,14 @@
     for (var i = 0; i < 8; i++) {
       var m = this.mcp[i], run = !!pumps[i];
       // インターロック: 分離器の水位が低い時は起動しない(吸込の水頭が足りない)
-      if (run && !m.prev && sepLv < -0.3 && !this._byp('mcp')) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 起動 阻止 (分離器 水位 低)'); }
+      if (run && !m.prev && sepLv < -0.3 && !this._byp('mcp')) { pumps[i] = 0; run = false; this.lastReject = 'P-' + (i + 1) + ' 起動 阻止 (分離器 水位 低)'; ev(this.lastReject); }
       // 水位の低い所で起動すると(除外した時だけ起こる)、起動の時の大流量で降水管の水頭が足りず、キャビテーションで壊れる
       if (run && !m.prev && sepLv < -0.3) m.cavT = 30;
       if (run && m.cavT > 0) { m.cavT -= dt; if (sepLv < -0.3) this.breakEq('mcp' + (i + 1), 'キャビテーション (分離器 水位 低)'); }
       if (!run) m.cavT = 0;
-      if (run && !m.prev && m.out) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 起動 失敗 (出口弁 開)'); }
-      if (run && !m.prev && !m.inl) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 起動 失敗 (入口弁 閉)'); }   // 吸込弁が全開でないと起動回路が通らない
-      if (run && this.broken['mcp' + (i + 1)]) { pumps[i] = 0; run = false; ev('P-' + (i + 1) + ' 故障中'); }
+      if (run && !m.prev && m.out) { pumps[i] = 0; run = false; this.lastReject = 'P-' + (i + 1) + ' 起動不可: 出口弁を閉めてから起動する'; ev('P-' + (i + 1) + ' 起動 失敗 (出口弁 開)'); }
+      if (run && !m.prev && !m.inl) { pumps[i] = 0; run = false; this.lastReject = 'P-' + (i + 1) + ' 起動不可: 入口弁が閉まっている'; ev('P-' + (i + 1) + ' 起動 失敗 (入口弁 閉)'); }   // 吸込弁が全開でないと起動回路が通らない
+      if (run && this.broken['mcp' + (i + 1)]) { pumps[i] = 0; run = false; this.lastReject = 'P-' + (i + 1) + ' は故障中'; ev('P-' + (i + 1) + ' 故障中'); }
       if (run && !m.inl) this.breakEq('mcp' + (i + 1), 'キャビテーション');
       if (run && VF(m.outP) < 0.1) { m.outClosedRun += dt; if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)'); }
       else m.outClosedRun = 0;

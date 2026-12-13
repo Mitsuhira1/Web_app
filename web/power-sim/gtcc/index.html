@@ -321,9 +321,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="stile" id="sqTrip">GT TRIP</div>
         </div>
         <div id="permRow">
-          <div class="perm na"><span class="lamp" id="pmOil"></span>潤滑 油圧</div>
-          <div class="perm na"><span class="lamp" id="pmFuel"></span>燃料 ガス圧</div>
-          <div class="perm na"><span class="lamp" id="pmHrsg"></span>HRSG 準備</div>
+          <div class="perm"><span class="lamp" id="pmOil"></span>潤滑 油圧</div>
+          <div class="perm"><span class="lamp" id="pmFuel"></span>燃料 ガス圧</div>
+          <div class="perm"><span class="lamp" id="pmHrsg"></span>HRSG 準備</div>
           <div class="perm"><span class="lamp" id="pmVac"></span>復水器 真空</div>
         </div>
       </div>
@@ -343,18 +343,18 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         <div class="brow"><span class="tag">潤滑油 P-A</span>
           <button class="pbtn green" id="btnOilAStart"><span class="lamp" id="lampOilA"></span>起動</button>
           <button class="pbtn red" id="btnOilAStop">停止</button>
-          <span class="win num na" id="wOilP">--- <small>MPa</small></span></div>
+          <span class="win num" id="wOilP">0.20 <small>MPa</small></span></div>
         <div class="brow"><span class="tag">潤滑油 P-B</span>
           <button class="pbtn green" id="btnOilBStart"><span class="lamp" id="lampOilB"></span>起動</button>
           <button class="pbtn red" id="btnOilBStop">停止</button>
-          <span class="win num na" id="wOilSt">--- <small></small></span></div>
+          <span class="win num" id="wOilSt" style="justify-content:center;font-size:12px">A 運転</span></div>
         <div class="brow"><span class="tag">燃料ガス弁</span>
           <button class="pbtn green" id="btnFuelOpen"><span class="lamp" id="lampFuel"></span>開</button>
           <button class="pbtn red" id="btnFuelClose">閉</button>
-          <span class="win num na" id="wFuelP">--- <small>MPa</small></span></div>
+          <span class="win num" id="wFuelP">4.55 <small>MPa</small></span></div>
         <div class="brow"><span class="tag">可能出力</span>
           <span class="perm sq"><span class="lamp" id="lampEgtLim"></span>温度 制限</span>
-          <span class="win num na" id="wAvail">--- <small>MW</small></span></div>
+          <span class="win num" id="wAvail">840 <small>MW</small></span></div>
         </div>
       </div>
     </div>
@@ -371,13 +371,13 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="atile" id="alEgtHihi">排ガス温度 高高</div>
           <div class="atile" id="alGtTrip">GT トリップ</div>
           <div class="atile" id="alTitHi">TIT 高</div>
-          <div class="atile na" id="alLvlLo">HP水位 低低</div>
-          <div class="atile na" id="alLvlHi">HP水位 高高</div>
-          <div class="atile na" id="alPrsHi">HP圧力 高</div>
-          <div class="atile na" id="alStmLo">主蒸気温度 低</div>
+          <div class="atile" id="alLvlLo">HP水位 低低</div>
+          <div class="atile" id="alLvlHi">HP水位 高高</div>
+          <div class="atile" id="alPrsHi">HP圧力 高</div>
+          <div class="atile" id="alStmLo">主蒸気温度 低</div>
           <div class="atile" id="alVacLo">復水器真空 低</div>
-          <div class="atile na" id="alOilLo">潤滑油圧 低</div>
-          <div class="atile na" id="alFuelLo">燃料ガス圧 低</div>
+          <div class="atile" id="alOilLo">潤滑油圧 低</div>
+          <div class="atile" id="alFuelLo">燃料ガス圧 低</div>
           <div class="atile" id="alStTrip">ST トリップ</div>
         </div></div>
       </div>
@@ -601,7 +601,7 @@ const STRIPS=[
  {id:"tot",tag:"64-13",lab:"合計出力",unit:"MW", min:0,max:1000, fmt:v=>v.toFixed(0), zones:[]},
  {id:"egt",tag:"64-14",lab:"排ガス温度",unit:"℃", min:0,max:900, fmt:v=>v.toFixed(0), zones:[[780,900]]},
  {id:"hp", tag:"64-15",lab:"HP蒸気圧力",unit:"MPa",min:0,max:20,  fmt:v=>v.toFixed(2), zones:[[17.5,20]]},
- {id:"lvl",tag:"64-16",lab:"HPドラム水位",unit:"mm",min:-300,max:300,fmt:()=>"---", zones:[[-300,-200],[200,300]], na:true},
+ {id:"lvl",tag:"64-16",lab:"HPドラム水位",unit:"mm",min:-300,max:300,fmt:v=>v.toFixed(0), zones:[[-300,-200],[200,300]]},
  {id:"stm",tag:"64-17",lab:"主蒸気温度",unit:"℃", min:0,max:650, fmt:v=>v.toFixed(0), zones:[[615,650]]},
  {id:"cnd",tag:"64-18",lab:"復水器圧力",unit:"kPa",min:0,max:20,  fmt:v=>v.toFixed(1), zones:[[12,20]]},
 ];
@@ -676,7 +676,19 @@ function render(){
   const effEl=$("wEff");
   if(st.ccEta>0.001){effEl.classList.remove("na");setWin(effEl,`${(st.ccEta*100).toFixed(1)} <small>%</small>`);}
   else{effEl.classList.add("na");setWin(effEl,`--- <small>%</small>`);}
-  setWin($("wInlet"),`${st.ambTempC.toFixed(1)} <small>℃</small>`);
+  const tIn=st.tInC!=null?st.tInC:st.ambTempC;
+  setWin($("wInlet"),`${tIn.toFixed(1)} <small>℃</small>`);
+  const nOil=(st.oilPumpOn[0]?1:0)+(st.oilPumpOn[1]?1:0);
+  const oilP=nOil===2?0.24:(nOil===1?0.20:0);
+  const oilSt=nOil===2?"A/B 運転":(st.oilPumpOn[0]?"A 運転":(st.oilPumpOn[1]?"B 運転":"停止"));
+  const bGt=window.GtccExt&&GtccExt.bop&&GtccExt.bop()?GtccExt.bop().gt:null;
+  const fuelBaseP=bGt?bGt.fuelPressMPa:4.55;
+  const fuelP=st.fuelValveOpen?fuelBaseP*clamp((st.fuelCapKgS!=null?st.fuelCapKgS:40)/40,0,1):0;
+  const availMW=Math.round(840*Math.pow(288.15/(tIn+273.15),0.72)*((st.ambPressureKPa||101.325)/101.325));
+  setWin($("wOilP"),`${oilP.toFixed(2)} <small>MPa</small>`);
+  setTxt($("wOilSt"),oilSt);
+  setWin($("wFuelP"),`${fuelP.toFixed(2)} <small>MPa</small>`);
+  setWin($("wAvail"),`${availMW} <small>MW</small>`);
   setWin($("wStMw"),`${Math.round(st.stPowerMW)} <small>MW</small>`);
   $("brkOnInd").classList.toggle("on",!!st.synchronized);
   $("brkOffInd").classList.toggle("on",!st.synchronized);
@@ -705,7 +717,7 @@ function render(){
   { const e=$("lampStart"); if(e) e.className="lamp"+(gtRun||gtTrans?" g":"")+(gtTrans?" blink":"")+(gtTrans&&!gtRun?" dn":""); }
   L("pmVac",st.condPressureKPa<=12);
   /* 補機のランプは実際の状態を出す (潤滑油ポンプ A/B・燃料弁・吸気冷却・真空エゼクタ・バイパス弁) */
-  L("pmOil",st.oilPumpOn[0]||st.oilPumpOn[1]); L("pmFuel",st.fuelValveOpen); L("pmHrsg",true);
+  L("pmOil",nOil>0); L("pmFuel",fuelP>=3.0); L("pmHrsg",st.hpLevelMm>-200&&st.hpLevelMm<200);
   L("lampOilA",st.oilPumpOn[0]); L("lampOilB",st.oilPumpOn[1]); L("lampVac",st.vacIn); L("lampCool",st.coolIn);
   L("lampFuel",st.fuelValveOpen); L("lampByp",st.stBypFrac>0);
 
@@ -722,7 +734,7 @@ function render(){
   sq("sqTrip",st.gtTripped,true);
 
   /* ストリップ指示計 */
-  const vals={gt:st.gtPowerMW,st:st.stPowerMW,tot:st.grossMW,egt:st.exhaustTempC,hp:st.hpSteamPressureMPa,stm:st.hpSteamTempC,cnd:st.condPressureKPa};
+  const vals={gt:st.gtPowerMW,st:st.stPowerMW,tot:st.grossMW,egt:st.exhaustTempC,hp:st.hpSteamPressureMPa,lvl:st.hpLevelMm,stm:st.hpSteamTempC,cnd:st.condPressureKPa};
   STRIPS.forEach(s=>{
     if(s.na)return;
     const p=clamp((vals[s.id]-s.min)/(s.max-s.min)*100,0,100);
@@ -737,7 +749,13 @@ function render(){
     alEgtHihi:st.exhaustLimitActive,
     alGtTrip:st.gtTripped,
     alTitHi:hasAlm("TIT_HIGH"),
+    alLvlLo:st.hpLevelMm<-200,
+    alLvlHi:st.hpLevelMm>200,
+    alPrsHi:st.hpSteamPressureMPa>17.5,
+    alStmLo:st.seq==="loaded"&&st.hpSteamTempC<480,
     alVacLo:hasAlm("COND_VAC_LOW"),
+    alOilLo:hasAlm("OIL_PRESS_LOW")||nOil===0,
+    alFuelLo:fuelP<3.0&&(st.ignited||st.fuelValveOpen),
     alStTrip:st.stTripped
   };
   const nextSet=new Set();
@@ -747,7 +765,7 @@ function render(){
   Object.keys(al).forEach(k=>{
     const e=$(k);if(!e)return;
     if(testing){e.className="atile on-amber";return;}
-    const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip";
+    const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip"||k==="alLvlLo"||k==="alLvlHi"||k==="alOilLo";
     e.className="atile"+(al[k]?(isRed?" on-red":" on-amber")+(acked?"":" blink"):"");
   });
   $("btnBuzzer").classList.toggle("sel",buzzerSilenced);
@@ -955,7 +973,7 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "ST・発電機":"ST / GENERATOR","ロール":"ROLL","遮断器":"BREAKER","真空エゼクタ":"AIR EJECTOR",
 "復帰":"RESET","ブザー止":"MUTE","倍率":"RATE","盤":"PANEL","記録計 送り":"CHART FEED","盤照明 切替":"PANEL LIGHT",
 "ターニング":"TURNING","停止操作中":"STOPPING","並列・負荷":"SYNC / LOAD",
-"A 運転":"A RUNNING","B 運転":"B RUNNING","A/B 運転":"A/B RUNNING","入":"ON","切":"OFF",
+"A 運転":"A RUN","B 運転":"B RUN","A/B 運転":"A/B RUN","入":"ON","切":"OFF","タービン入口 TIT":"INLET TIT",
 "圧縮機":"COMPRESSOR","燃焼器":"COMBUSTOR","発電機":"GENERATOR","復水器":"CONDENSER","吸気フィルタ":"INLET FILTER",
 "煙突":"STACK","燃料ガス":"FUEL GAS","C-101 15段":"C-101 15-STG","CC-101 22缶":"CC-101 22 CANS","CC-101 16缶":"CC-101 16 CANS","GT-101 4段":"GT-101 4-STG",
 "送電系統":"GRID","HRSG準備":"HRSG READY","開":"OPEN","閉":"CLOSE","復水器真空":"COND VAC"};

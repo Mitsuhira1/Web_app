@@ -26,7 +26,7 @@
   var bar = document.createElement("div");
   bar.id = "sysBar";
   bar.innerHTML = '<button data-sysmode="mon" class="sel" aria-pressed="true">全体監視</button><button data-sysmode="op" aria-pressed="false">配管操作</button>'
-    + '<label class="sysSecL"><span>区画</span><select id="sysSec" disabled>'
+    + '<label class="sysSecL"><span>区画</span><select id="sysSec">'
     + DEF.pages.map(function (P, i) { return '<option value="' + i + '">' + esc(P.name) + "</option>"; }).join("") + "</select></label>";
   var view = document.createElement("section");
   view.id = "view-pipe"; view.className = "pps-scope";
@@ -38,7 +38,7 @@
 
   function sync() {
     [].forEach.call(bar.querySelectorAll("[data-sysmode]"), function (b) { var on = b.dataset.sysmode === mode; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
-    var s = $("sysSec"); s.disabled = mode !== "op"; s.value = String(sec);
+    var s = $("sysSec"); s.disabled = false; s.value = String(sec);
     var showPipe = mode === "op";
     view.classList.toggle("act", showPipe); dwrap.style.display = showPipe ? "none" : "";
     if (!showPipe && window.PwrSysDiag) try { window.PwrSysDiag.fit(); } catch (e) {}
@@ -50,7 +50,7 @@
     if (b.dataset.sysmode === mode) return;          // 同じボタンの押し直しは表示を変えない
     mode = b.dataset.sysmode; if (mode === "op") show(sec); sync();   // 区画の選択は全体監視に戻っても消さない
   });
-  $("sysSec").addEventListener("change", function (e) { if (mode !== "op") return; sec = +e.target.value; if (sec >= 0) show(sec); sync(); });
+  $("sysSec").addEventListener("change", function (e) { sec = +e.target.value; mode = "op"; if (sec >= 0) show(sec); sync(); });
 
   function show(i) {
     var P = DEF.pages[i];

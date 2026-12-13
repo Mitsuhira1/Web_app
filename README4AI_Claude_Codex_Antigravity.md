@@ -55,6 +55,19 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-13 / Antigravity / 発電所シミュレータ: 全号機試験レポート指摘の実不具合を一括修正 (1〜6号機)
+- 全号機試験レポート（2026-12-13 公開版検証）で指摘された項目のうち、実不具合として再現・特定したものを 1〜6 号機横断で修正した（物理挙動・実機仕様による項目は変更せず報告書で切り分けて説明）。
+- 主な修正内容:
+  - **全号機共通 系統盤区画セレクタ (`#sysSec`)**: `js/plant-pipe.js` / `js/app.js` / `rbmk.html` で `全体監視` 中の `disabled` 付与を廃止し、`change` 時に自動で `配管操作` へ切替（マウスで直接区画選択可能に）。
+  - **1号機 RBMK**: `rbmk.html` `.dcs-r3` と `css/dcstop.css` に `#bopNotice` を追加し、`js/app.js` `flash()`・`js/rbmk-bop.js` `lastReject` を結線して MCP/給水ポンプ起動阻止理由を表示。`js/rbmk-pipe.js` の MCP 流量窓を 5 桁・上限 `19999`・帯 `0..15 ×10³` に拡張し `9999` 張り付きを解消。
+  - **2号機 PWR / 3号機 BWR / 4号機 汽力 M/A ステーション**: `pwr/index.html` の `gov`/`tv2` 重複登録（弁開度が競合し CLOSE が動かない/99%止まり）と `bwr/index.html` の `fw`/`fw2` 重複登録を解消し単一 `id` に統合。`steam/index.html` の `fw2` を `fw` に揃えて `steam-pipe.js` 給水区画の調節弁 M/A を正常マウント。
+  - **3号機 BWR**: `js/bwr-bop.js` の `aprmBlk` に 3% リセットヒステリシスと 8 秒保持を追加し、MELLLA+ 密度波振動域での `ROD_BLK` 警報 60 回連続チャタリングを解消。主盤 `負荷設定` を `給電指令` (`GRID DEMAND`) へ改称し、主盤 `tgStart`/`brIn` の拒否理由を `#bopNotice` に表示。
+  - **4号機 汽力**: `js/steam-bop.js` で MFT/消火時に全 5 ミルの `run` を自動停止・再起動拒否（理由表示）し、送風機/パージ/点火/BFP のエンジン `IL_FAIL` を `steam/index.html` 主盤・サブ盤双方で `#bopNotice` に表示。
+  - **5号機 GTCC**: `gtcc/index.html` で未結線 (`na` / `---`) だった主盤 `wOilP`/`wOilSt`/`wFuelP`/`wAvail`/`sv-lvl`（HPドラム水位帯）と 6 警報窓・3 許容灯を実状態に結線、`wInlet` に冷却後吸気温度 `tInC` を反映。`js/plants/engine-gtcc.js` `tripGT()` で `fuelFlowKgS = 0` を即時反映。
+  - **6号機 揚水**: `hydro/index.html` `42-01` 計器銘板を実信号 (`genHz`) に合わせ `発電機周波数` (`GEN FREQ`) へ変更。
+  - **EN ラベル見切れ解消**: 2〜6 号機の EN 翻訳短縮と `steam/steam-bop.css` `.fcv-left .strip .nm` 80→86px 調整により、全 6 号機全タブで EN 見切れ 0 件。
+- 確かめたこと: 非ブラウザ Node テスト 14 本 (`web/power-sim/tools/test_*.js`) 全通過。Playwright による全 6 号機修正項目検証＋全タブ EN 見切れスキャン 49 項目全通過・コンソール/ページエラー 0 件。未検証: 音声の実聴、実ブラウザ手動での全 ~1,500 ボタン・全 70 インターロック両方向全数、マルチプレイ実通信、Edge 実機。
+
 ### 2026-12-13 / Antigravity / 発電所シミュレータ: 6号機 揚水式水力 (奥多々良木型 1,932MW) 6タブ拡張UIを本番公開 (hydro/)
 - ユーザー了承（「公開して」）に基づき、6号機 揚水式水力の 6タブ拡張 UI（主操作盤 / 調整池・水路 / 6台機・可変速 / 補機・500kV GIS / 系統盤 / 記録・保守）を本番 `web/power-sim/hydro/` へ昇格し、作業用 `web/power-sim/preview/hydro/` を削除した。
 - 既存の主操作盤（未配線だった周波数・軸受最大温度・ランナ負荷・全12警報窓を `HydroBOP` に実結線）・系統盤（`hydro-sysdiag.js` / `hydro-pipe.js` / `plant-pipe.js`）・`#setPop` プラント/言語切替・マルチプレイ (`firebase-config.js` / `mp-plant.js` / `multiplayer.js`)・シナリオ (`scenario.js` / `scenwin.js`)・トラブル (`trouble.js` / `trouble-plant.js`) を保持したまま、`js/bop-common.js` + `js/hydro-bop.js` および全号機共通現場報告 (`css/field-report.css` + `css/kaisho.css`) に結線した。

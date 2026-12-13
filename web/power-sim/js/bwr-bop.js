@@ -343,14 +343,26 @@
     });
     nis.aprmFlowClampPct = clamp(0.66 * wPct + 54, 15, 118);
     nis.aprmRodBlockPct = clamp(0.66 * wPct + 42, 12, 108);
-    var aprmTrip = false, aprmBlk = false;
+    var aprmTrip = false, aprmMax = 0;
     nis.aprm.forEach(function (c) {
       var osc = Math.sin(cm.oscPhase) * cm.oscAmpPct * 0.5;
       c.pct = clamp(pct * c.gain + osc, 0, 135);
       var lim = nis.mode === 'run' ? nis.aprmFlowClampPct : 15;
       if (c.pct >= lim) aprmTrip = true;
-      if (c.pct >= (nis.mode === 'run' ? nis.aprmRodBlockPct : 12)) aprmBlk = true;
+      if (c.pct > aprmMax) aprmMax = c.pct;
     });
+    // APRM 引抜阻止には実機相当の復帰ヒステリシス(3%)と振動領域中のチャタリング防止保持(8s)を持たせる
+    var blkLim = nis.mode === 'run' ? nis.aprmRodBlockPct : 12;
+    if (aprmMax >= blkLim) {
+      nis._aprmBlkLatched = true;
+      nis._aprmBlkHold = cm.inExclusionZone ? 8.0 : 2.0;
+    } else if (nis._aprmBlkLatched) {
+      nis._aprmBlkHold = Math.max(0, (nis._aprmBlkHold || 0) - dt);
+      if (nis._aprmBlkHold <= 0 && aprmMax < blkLim - 3.0) {
+        nis._aprmBlkLatched = false;
+      }
+    }
+    var aprmBlk = !!nis._aprmBlkLatched;
 
     // 制御棒引抜阻止要因 & IRM/APRM/L8 自動スクラム
     var why = [];
