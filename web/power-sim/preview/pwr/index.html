@@ -581,7 +581,7 @@ function switchTab(v,updateUrl){
  if(v===true)v="main";else if(v===false)v="diagram";
  curView=v;isDiagram=v==="diagram";
  const main=v==="main",nis=v==="nis";
- $("mainTab").style.display=main?"block":"none";$("nisTab").style.display=nis?"block":"none";$("diaTab").style.display=isDiagram?"block":"none";
+ $("mainTab").style.display=main?"block":"none";$("nisTab").style.display=nis?"flex":"none";$("diaTab").style.display=isDiagram?"block":"none";
  tog($("tabMainBtn"),main);tog($("tabNisBtn"),nis);tog($("tabDiaBtn"),isDiagram);
  if(window.PPSShell){
   window.PPSShell.syncTabs([

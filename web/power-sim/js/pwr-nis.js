@@ -16,10 +16,11 @@
   var box = $("nisTab");
   if (!box) return;
 
-  function logTicks(lo, hi, unit) {
+  // 対数の帯: 刻みは共通の edgemeter.js が描く(.logbar-wrap の下の .logsc の数で大目盛)。数字は帯の下の目盛板に 10ⁿ で書く
+  function logTicks(lo, hi) {
     var s = "";
-    for (var e = lo; e <= hi; e++) s += '<span class="tk" style="left:' + ((e - lo) / (hi - lo) * 100) + '%">' + (e === 0 ? "1" : "10<sup>" + String(e).replace("-", "−") + "</sup>") + "</span>";
-    return s;
+    for (var e = lo; e <= hi; e++) s += "<span>" + (e === 0 ? "1" : "10<sup>" + String(e).replace("-", "−") + "</sup>") + "</span>";
+    return { log: s };
   }
   function linTicks(max, step) {
     var s = "";
@@ -27,9 +28,11 @@
     return s;
   }
   function strip(id, tag, lab, ticks, rz) {
-    return '<div class="strip nstrip"><span class="tg">' + tag + '</span><span class="lb">' + lab + '</span><div class="scwrap"><div class="scale">' +
+    var lg = typeof ticks === "object";
+    return '<div class="strip nstrip"><span class="tg">' + tag + '</span><span class="lb">' + lab + '</span><div class="scwrap' + (lg ? " logbar-wrap" : "") + '"><div class="scale">' +
       (rz ? '<div class="rz" style="left:' + rz[0] + '%;width:' + (rz[1] - rz[0]) + '%"></div>' : "") +
-      ticks + '<div class="ptr" id="' + id + 'P"></div></div></div><div class="dwin num" id="' + id + 'W">---</div></div>';
+      (lg ? "" : ticks) + '<div class="ptr" id="' + id + 'P"></div></div>' + (lg ? '<div class="logsc">' + ticks.log + "</div>" : "") +
+      '</div><div class="dwin num" id="' + id + 'W">---</div></div>';
   }
   function sur(id, lab) { return '<div><div class="lbl">' + lab + '</div><div class="dwin num" id="' + id + '">0.00<small>dpm</small></div></div>'; }
 
@@ -39,7 +42,7 @@
     '<div class="panel"><div class="phead"><span class="t">線源領域</span><span class="tagno">13-11</span></div>' +
     strip("nSR1", "N31", "線源 N31", logTicks(SR_MIN, SR_MAX)) + strip("nSR2", "N32", "線源 N32", logTicks(SR_MIN, SR_MAX)) +
     '<div class="nsur">' + sur("nSRs1", "起動率 N31") + sur("nSRs2", "起動率 N32") + "</div>" +
-    '<div class="nctl pps-cells"><div class="oprow"><span class="nm">高電圧</span><span class="lamp" id="nHvLamp"></span><button id="nSrBlk">阻止</button><button id="nSrRst">復帰</button></div></div></div>' +
+    '<div class="nctl pps-cells"><div style="display:grid;grid-template-columns:44px 12px 1fr 1fr;gap:2px;align-items:center"><span style="font-size:10px;font-weight:700;color:#f0eee2;white-space:nowrap">線源 高電圧</span><span class="lamp" id="nHvLamp"></span><button id="nSrBlk">阻止</button><button id="nSrRst">復帰</button></div></div></div>' +
     // 中間領域
     '<div class="panel"><div class="phead"><span class="t">中間領域</span><span class="tagno">13-21</span></div>' +
     strip("nIR1", "N35", "中間 N35", logTicks(IR_MIN, IR_MAX)) + strip("nIR2", "N36", "中間 N36", logTicks(IR_MIN, IR_MAX)) +
@@ -59,14 +62,17 @@
 
   var css = document.createElement("style");
   css.textContent =
-    "#nisTab{display:none;height:724px;padding:6px}" +
-    "#nisCols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:start}" +
+    "#nisTab{display:none;flex-direction:column;height:724px;padding:6px;box-sizing:border-box}" +
+    "#nisCols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:stretch}" +
+    "#nisTab .logbar-wrap .logsc{display:flex;justify-content:space-between;margin:1px -6px 0;font-size:9px;line-height:10px;color:#1b1e1b;font-family:monospace}" +
+    "#nisTab .logbar-wrap .logsc span{width:12px;text-align:center}" +
+    "#nisTab .logsc sup{font-size:7px;vertical-align:3px}" +
     "#nisTab .nstrip{grid-template-columns:34px 74px 1fr 104px;margin-bottom:6px}" +
     "html[lang] #nisTab .nstrip{grid-template-columns:34px 94px 1fr 104px}" +
-    "#nisTab .scale .tk sup{font-size:7px;vertical-align:4px}" +
+    
     "#nisTab .nsur{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}" +
     "#nisTab .nctl{margin-top:8px}" +
-    "#nisLow{display:grid;grid-template-columns:max-content 1fr;gap:6px;margin-top:6px;height:400px}" +
+    "#nisLow{display:grid;grid-template-columns:max-content 1fr;gap:6px;margin-top:6px;flex:1 1 0;min-height:0}" +
     "#nisPerm .indp{display:grid;grid-template-columns:40px 40px;gap:8px;padding:6px 4px}" +
     "#nisRecP{display:flex;flex-direction:column}" +
     "#nisRec{flex:1 1 0;min-height:0;width:100%;background:#ddd6bd;border:1px solid #3a3a30;display:block}" +
@@ -128,8 +134,8 @@
     });
     v.pr.forEach(function (x, i) { setPtr("nPR" + (i + 1), x / 120); setWin("nPR" + (i + 1) + "W", clamp(x, 0, 199.9).toFixed(1) + "<small>%</small>"); });
     lamp("nP6", p6); lamp("nP10", p10); lamp("nC2", c2); lamp("nHvOff", srBlocked);
-    var hv = $("nHvLamp"); if (hv) hv.className = "lamp" + (srBlocked ? " g" : " r");
-    btnB.classList.toggle("nogo", !p6 || srBlocked);
+    // 阻止中は「阻止」、そうでない時は「復帰」のボタンが光る(js/panel-std.js がランプの点き方を写す)。P-6 未満では押しても阻止にならない
+    var hv = $("nHvLamp"); if (hv) hv.className = "lamp" + (srBlocked ? " g" : "");
     drawRec();
   }
 
