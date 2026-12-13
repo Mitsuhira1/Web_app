@@ -70,6 +70,7 @@
     "#nisTab .nstrip{grid-template-columns:34px 74px 1fr 104px;margin-bottom:6px}" +
     "html[lang] #nisTab .nstrip{grid-template-columns:34px 94px 1fr 104px}" +
     
+    "#nisTab .lbl,#nisTab .strip .lb{color:#111312 !important}" +
     "#nisTab .nsur{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}" +
     "#nisTab .nctl{margin-top:8px}" +
     "#nisLow{display:grid;grid-template-columns:max-content 1fr;gap:6px;margin-top:6px;flex:1 1 0;min-height:0}" +
