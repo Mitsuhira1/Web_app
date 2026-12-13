@@ -55,6 +55,18 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-13 / Antigravity / 発電所シミュレータ: 2〜6号機の拡張バックエンド(BOP/安全系/環境対策/現場報告/インターロック)を全号機先行実装＋他AI引継ぎ仕様書作成
+- ユーザー指示（「見本より先に中身の仕組みづくりを全号機終わらせて」「一部他のAIに委託する」「現場報告スタイルは全号機共通」「独自計器は作らず既存標準部品に統一」）に基づき、2号機 UI 見本（`web/power-sim/preview/pwr/`、承認済み）に続き、2〜6号機すべての拡張バックエンドを本番 `web/power-sim/` へ先行整備した（既存の 1〜6号機本番 HTML・コアエンジン `engine-*.js` は無変更）。
+- 作成した共通基盤・各号機バックエンド（詳細 API・アクション一覧・UI 厳守事項は `web/power-sim/docs/BOP-BACKEND-SPEC.md` に集約）:
+  - `web/power-sim/css/field-report.css`: 1号機 `css/base.css` から抽出した全号機共通の現場報告(`61-01`)・修理交換(`61-11`) CSS。
+  - `web/power-sim/js/bop-common.js` (`PPBopCommon`): 現場報告/修理・収支(千円)・警報履歴/5分自動巻戻し・インターロック除外盤・蒸気系給復水/復水器・タービン昇速同期・シリアライズ補助の共通ライブラリ。
+  - `web/power-sim/js/pwr-bop.js` (`PwrBOP`, 2号機 PWR 412型): Excore NIS(SR/IR/PR・P-6/P-10/P-7・1/M)・制御棒5群重なり・AFD(ΔI)/軸方向Xe/DNBR・4ループ・CVCS詳細/RCPシール・加圧器PRT/PORV・給復水/SGBD・1800rpmタービン/MSR/ダンプ・ECCS(RWST/サンプ/ACC/CCW/EDG/6.9kV LOOP)・アニュラスHEPA/N-16・12インターロック。
+  - `web/power-sim/js/bwr-bop.js` (`BwrBOP`, 3号機 BWR-5 Mark-II): 4位置モードスイッチ・SRM/10レンジIRM/流量バイアスAPRM/SDV/1/M・出力流量マップ(MELLLA+密度波振動)/MCPR/MLHGR・再循環高低速・RWCU・直接サイクル給復水(脱気器なし)・MSR/SJAE/オフガス再結合/HWC・Mark-II PCV(D/W・S/P・N2イナーティング)・RHR 5モード・3区分EDG(A/B/HPCS専用H)・SGTS・12インターロック。
+  - `web/power-sim/js/steam-bop.js` (`SteamBOP`, 4号機 汽力火力 N600 600MW): 運炭/微粉炭ミル5基/PAF・FDF・IDFバランスドラフト(-50Pa)/GAH・減温スプレイ/スートブロワ(`sim.fouling`直接低減)/水質(PO4・AVT・CBD)・給復水/脱気器/M-BFP・3000rpmタービン/高低圧バイパス・排煙処理AQCS(SCR脱硝・ESP 4区画・湿式石灰石FGD・CEMS)・12インターロック。
+  - `web/power-sim/js/gtcc-bop.js` (`GtccBOP`, 5号機 GTCC M701JAC 840MW): 吸気フィルタ/フォギング(`sim.setAmbient`連動)/着氷防止/圧縮機水洗浄/抽気サージ余裕・燃料ガス加熱FGH・DLN予混合燃焼/燃焼振動LBO・M701JAC固有TCA動翼冷却/1段動翼温度/EOH・3圧再熱HRSG/SCR/煙突ダンパ・一軸SSSクラッチ/SFC/CCW/ブラックスタートDG・12インターロック。
+  - `web/power-sim/js/hydro-bop.js` (`HydroBOP`, 6号機 揚水式水力 奥多々良木型 1,932MW): 上下調整池/自然流入/洪水吐/除塵差圧・3条水圧鉄管/上部サージタンク2次質量振動・定速4台(303MW)+可変速DFIM 2台(360MW, ±8%すべり揚水調整)・入口弁均圧/水面押下げ給気/SFC・同期始動・地下発電所OPU(4.0MPa)/圧縮空気/湧水排水サンプ/500kV GIS/時間帯別揚水裁定収支・10インターロック。
+- 確かめたこと: `node web/power-sim/tools/test_all_bop.js` で 2〜6号機 30 項目すべて合格（定格600秒安定・警報0・各号機固有物理・インターロック・現場報告→作業依頼→修理復旧・serialize/restore 往復）。既存の `tools/test_*.js` 13 本も全合格（無影響）。未検証: 2号機本番画面および 3〜6号機の UI 見本・画面結線・日英露翻訳・マルチプレイ同期。
+
 ### 2026-12-13 / Claude / 発電所シミュレータ: 3号機 流量制御の位置・2号機 原子炉トリップの欄
 - 3号機 再循環: 流量制御は 4 列目・A の行(上の端をそろえる。ユーザー「高さをそろえろ。横にずらすな」)。4:3・5:4 の画面では 4 列+設定器が横に入らないので、`fitRecirc()` が `#recircSect.rc-narrow` を付け、設定器を流量制御の下に置く(盤の列の幅の配分では足りなかった: 真ん中の列は警報窓 92px×4 で縮まない)。
 - 2号機 原子炉トリップ: 名前は上の段(安全系の見出しと同じ高さ)、トリップと復帰は `.tripops` で欄の真ん中に並べ、復帰は押ボタンと同じ 34px。

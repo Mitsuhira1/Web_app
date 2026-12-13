@@ -1,0 +1,71 @@
+/* =====================================================================
+ * 全号機共通: 現場報告 (61-01) ・ 修理・交換 (61-11) スタイルシート
+ * 1号機 (rbmk.html / css/base.css) の正式様式連絡票と機器マトリクスを
+ * 全号機 (1〜6号機) で完全同一の見た目・寸法ルールで共有する共通 CSS。
+ * ===================================================================== */
+.rep-panel{display:flex;flex-direction:column}
+.repbar{display:flex;align-items:center;gap:5px;height:20px;margin:2px 0 5px;padding:0 6px;background:var(--panel2,#c8c5b5);border:1px solid var(--inset,#8b8878);font-size:10.5px;color:#141614;white-space:nowrap;overflow:hidden}
+.repbar-t{font-weight:700}
+#repTgtNo{font-weight:700}
+.logholder{flex:1;min-height:0;background:#474946;border:2px solid #2b2d2c;box-shadow:inset 0 2px 5px rgba(0,0,0,.55);padding:3px}
+.logsheet{height:100%;box-sizing:border-box;background:#f5f2e7;border:1px solid #5c594f;color:#1d1f20;padding:5px 7px 4px;display:flex;flex-direction:column}
+.loghead{flex:none;border-bottom:2px double #5c594f;padding-bottom:3px;margin-bottom:3px}
+.logtitle{display:flex;justify-content:space-between;align-items:baseline;font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Yu Gothic",sans-serif;font-size:12.5px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
+.logform{font-size:9px}
+.logmeta{display:flex;justify-content:space-between;font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Yu Gothic",sans-serif;font-size:9.5px;margin-top:2px;white-space:nowrap}
+.logmeta b{font-family:"Power Panel Kaisho","Power Panel Maru";font-weight:400;color:#1a2b49;margin-left:2px}
+.logth,.logrow{display:grid;grid-template-columns:20px 52px 116px 1fr 32px}
+.logth{flex:none;height:17px;background:#ebe7d8;border-top:1.5px solid #5c594f;border-bottom:1.5px solid #5c594f;border-left:1px solid #5c594f;border-right:1px solid #5c594f;font-size:9.5px;font-weight:700}
+.logth>span{display:flex;align-items:center;justify-content:center;border-right:1px solid #9e9a8d;white-space:nowrap}
+.logth>span:last-child{border-right:none}
+.logrows{flex:1;min-height:0;display:flex;flex-direction:column;border-left:1px solid #5c594f;border-right:1px solid #5c594f;border-bottom:1.5px solid #5c594f}
+.logrow{flex:1 1 0;min-height:0;display:grid;grid-template-columns:20px 52px 116px 1fr 32px;border-bottom:1px solid #9e9a8d}
+.logrow:last-child{border-bottom:none}
+.logrow.has{cursor:pointer}
+.logrow.sel{background:#e6e1ce;box-shadow:inset 3px 0 0 #263547}
+.logrow>span{display:flex;align-items:center;padding:0 4px;border-right:1px solid #9e9a8d;white-space:nowrap;overflow:hidden}
+.logrow>span:last-child{border-right:none}
+.logrow .c-no{justify-content:center;font-size:9px;color:#6b685e;padding:0}
+.logrow .c-tm{justify-content:center;font-size:10.5px;color:#1a2b49;padding:0 2px}
+.logrow .c-eq{font-family:"Power Panel Kaisho","Power Panel Maru";font-size:11px;color:#1a2b49}
+.logrow .c-eq,.logrow .c-st .stx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.logrow .c-st{font-family:"Power Panel Kaisho","Power Panel Maru";font-size:11px;color:#1a2b49;display:grid;grid-template-columns:1fr 52px;gap:4px;align-items:center}
+.logrow.st-new .c-st,.logrow.st-done .c-st{grid-template-columns:1fr 0px}
+.logrow.st-fixing .c-st{font-size:10.5px}
+.logrow.st-new .c-st .stx{color:#8f1d18}
+.logrow .rem{text-align:right;font-family:"Power Panel Maru";font-size:10px;font-weight:700;color:#8f4f0c;white-space:nowrap}
+.logrow .c-se{justify-content:center;padding:0}
+.stamp{display:none;font-style:normal;font-family:"Power Panel Meiban"}
+.stamp.done{display:inline-flex;width:17px;height:17px;border-radius:50%;border:1.5px solid #233b5c;color:#233b5c;font-size:9.5px;align-items:center;justify-content:center}
+.stamp.done::after{content:"済"}
+.stamp.wip{display:inline-flex;width:30px;height:13px;border:1.5px solid #a65910;color:#a65910;font-size:8.5px;align-items:center;justify-content:center}
+.stamp.wip::after{content:"修理"}
+html:is([lang="en"],[data-fl="en"]):not([data-fl="ja"],[data-fl="ru"]) .stamp.done{width:32px;height:13px;border-radius:1px;font-size:8px}
+html:is([lang="en"],[data-fl="en"]):not([data-fl="ja"],[data-fl="ru"]) .stamp.done::after{content:"DONE"}
+html:is([lang="en"],[data-fl="en"]):not([data-fl="ja"],[data-fl="ru"]) .stamp.wip::after{content:"WIP"}
+.replegend{margin-left:auto;font-size:10px;color:#141614;display:flex;gap:4px;align-items:center}
+.replegend i{width:9px;height:9px;border:1px solid #1b1d1e;display:inline-block;margin-left:6px}
+.replegend i:first-child{margin-left:0}
+.lg-n{background:#c6c4ba}.lg-f{background:#c82b24}.lg-r{background:#e28d1e}
+/* 修理・交換 = 機器の状態一覧 (3列×4段: 銘板と状態の窓だけ) */
+.repgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.repunit{min-width:0;background:var(--panel2,#c8c5b5);border:1.5px solid var(--inset,#8b8878);padding:3px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.repplate{min-width:0!important;background:#f3f1e8;border:1px solid #484a48;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-synthesis:none;font-size:10px;height:18px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;color:#161819}
+.repctrl{display:grid;grid-template-columns:minmax(0,1fr);height:24px}
+.repwin{background:#1b1d1e;border:1px solid #0f1112;padding:2px;display:flex}
+.repwin .wl{flex:1;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:2px;background:#c6c4ba;color:#3b3e3c;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden}
+.repwin .wt{font-size:8.5px;letter-spacing:-.5px}
+.repwin.fault .wl{background:#c82b24;color:#fff}
+.repwin.fixing .wl{background:#e28d1e;color:#1b1305}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .repwin.fixing .wlt{display:none}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .repwin.fixing .wt{grid-column:1/-1}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .repbar{font-size:10px;gap:4px}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .repbar{font-size:9.5px}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .logrow .c-eq{font-size:9px;letter-spacing:-.4px}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .repplate{font-size:10px}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .logtitle{font-size:10.5px;letter-spacing:0}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .logth{font-size:8.5px;letter-spacing:-.3px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .logrow .c-st{font-size:10px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .logrow .rem{font-size:9.5px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .logrow.st-fixing .c-st{grid-template-columns:1fr 48px}
+html:is([lang="en"],[data-fl="en"]):not([data-fl="ja"],[data-fl="ru"]) .logrow .c-eq{font-size:10px;letter-spacing:-.2px}
