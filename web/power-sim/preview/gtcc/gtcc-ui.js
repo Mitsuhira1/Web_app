@@ -255,7 +255,7 @@
       var sels = [
         [A('igv-auto'), A('igv-dn'), A('igv-up')],
         [A('bleed-auto'), A('bleed-open'), A('bleed-closed')],
-        { b: [A('dln-auto'), A('dln-diffusion'), A('dln-pilot_main'), A('dln-premix')], span: 210 },
+        [A('dln-diffusion'), A('dln-pilot_main'), A('dln-premix')],
         [A('scr-auto'), A('scr-man')],
         [A('sss-auto'), A('sss-engage'), A('sss-disengage')],
         [A('hold-1000'), A('hold-2100'), A('hold-3000')],
@@ -325,7 +325,7 @@
       igvA: true, blA: gt.bleedMode === 'auto', blO: gt.bleedMode === 'open', blC: gt.bleedMode === 'closed', blOpen: gt.bleedOpen,
       cwOnl: gt.onlineWashTimer > 0,
       fghOn: gt.fghOn, fghOff: !gt.fghOn, fvO: !!st.fuelValveOpen, fvC: !st.fuelValveOpen,
-      dlnA: gt.dlnAuto, dlnD: !gt.dlnAuto && gt.dlnMode === 'diffusion', dlnP: !gt.dlnAuto && gt.dlnMode === 'pilot_main', dlnM: !gt.dlnAuto && gt.dlnMode === 'premix',
+      dlnA: gt.dlnAuto, dlnD: gt.dlnMode === 'diffusion', dlnP: gt.dlnMode === 'pilot_main', dlnM: gt.dlnMode === 'premix',
       mD: st.ignited && gt.dlnMode === 'diffusion', mP: st.ignited && gt.dlnMode === 'pilot_main', mM: st.ignited && gt.dlnMode === 'premix',
       tcaOn: gt.tcaOn, tcaOff: !gt.tcaOn,
       bfp1On: bs.bfp[0].run, bfp1Off: !bs.bfp[0].run, bfp2On: bs.bfp[1].run, bfp2Off: !bs.bfp[1].run,
