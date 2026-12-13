@@ -42,7 +42,7 @@
     '<div class="panel"><div class="phead"><span class="t">線源領域</span><span class="tagno">13-11</span></div>' +
     strip("nSR1", "N31", "線源 N31", logTicks(SR_MIN, SR_MAX)) + strip("nSR2", "N32", "線源 N32", logTicks(SR_MIN, SR_MAX)) +
     '<div class="nsur">' + sur("nSRs1", "起動率 N31") + sur("nSRs2", "起動率 N32") + "</div>" +
-    '<div class="nctl pps-cells"><div style="display:grid;grid-template-columns:44px 12px 1fr 1fr;gap:2px;align-items:center"><span style="font-size:10px;font-weight:700;color:#f0eee2;white-space:nowrap">線源 高電圧</span><span class="lamp" id="nHvLamp"></span><button id="nSrBlk">阻止</button><button id="nSrRst">復帰</button></div></div></div>' +
+    '<div class="nctl pps-cells"><div style="display:grid;grid-template-columns:44px 12px 1fr 1fr;gap:2px;align-items:center"><span style="font-size:10px;font-weight:700;color:#111312;white-space:nowrap">線源 高電圧</span><span class="lamp" id="nHvLamp"></span><button id="nSrBlk">阻止</button><button id="nSrRst">復帰</button></div></div></div>' +
     // 中間領域
     '<div class="panel"><div class="phead"><span class="t">中間領域</span><span class="tagno">13-21</span></div>' +
     strip("nIR1", "N35", "中間 N35", logTicks(IR_MIN, IR_MAX)) + strip("nIR2", "N36", "中間 N36", logTicks(IR_MIN, IR_MAX)) +

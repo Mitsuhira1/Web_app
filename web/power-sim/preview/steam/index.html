@@ -151,8 +151,8 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 .hwin,.dwin,.kpi .kv{font-family:Consolas,"Courier New",monospace}
 .hwin small,.dwin small,.kpi .kv small{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
 .kpi .k .kv{line-height:1;font-size:12px}
-  body.ppstd #alarms{grid-template-columns:repeat(6,minmax(0,64px)) !important;grid-auto-rows:30px !important}
-  body.ppstd #alarms>.alm{font-size:10px !important;line-height:11.5px !important}
+  html body.ppstd #alarms{grid-template-columns:repeat(6,minmax(0,64px)) !important;grid-auto-rows:30px !important}
+  html body.ppstd #alarms>.alm{font-size:10px !important;line-height:11.5px !important}
 </style>
 <link rel="stylesheet" href="../../css/panel-std.css">
 <link rel="stylesheet" href="../../css/ctlsw.css">
@@ -397,7 +397,7 @@ const ALM=[
  {id:'millT',t:'ミル トリップ',lv:()=>(st.millsRunning<st.millsCommanded)?'warn':''},
  {id:'bfpT',t:'BFP トリップ',lv:()=>st.feedTripped?'trip':''},
  {id:'erv',t:'逃がし弁 開',lv:()=>st.ervKgS>0.5?'warn':''},
- {id:'byp',t:'タービン バイパス 開',lv:()=>st.bypassKgS>1?'warn':''},
+ {id:'byp',t:'バイパス弁 開',lv:()=>st.bypassKgS>1?'warn':''},
  {id:'tgT',t:'タービン トリップ',lv:()=>(st.turbineTripped&&st.burning)?'trip':''},
  {id:'fwtL',t:'給水温度 低',lv:()=>(st.grossMW>300&&st.feedTempC<250)?'warn':''},
  {id:'rate',t:'負荷変化率 制限',lv:()=>(st.synchronized&&st.rampRateMWmin>st.allowableLoadRateMWmin)?'warn':''},

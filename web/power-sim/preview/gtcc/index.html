@@ -197,8 +197,8 @@
 /* ==== 7セグメント表示 (DSEG7 Classic, SIL OFL 1.1, subset: 0-9 . - : space) ==== */
 
 .win{font-family:Consolas,"Courier New",monospace}
-  body.ppstd #annunGrid{grid-template-columns:repeat(6,minmax(0,64px)) !important;grid-auto-rows:30px !important}
-  body.ppstd #annunGrid>.atile{font-size:10px !important;line-height:11.5px !important}
+  html body.ppstd #annunGrid{grid-template-columns:repeat(6,minmax(0,64px)) !important;grid-auto-rows:30px !important}
+  html body.ppstd #annunGrid>.atile{font-size:10px !important;line-height:11.5px !important}
 </style>
 <link rel="stylesheet" href="../../css/panel-std.css">
 <link rel="stylesheet" href="../../css/ctlsw.css">
@@ -374,7 +374,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="atile" id="alStTrip">ST トリップ</div>
           <!-- 2026-12-13 見本: エンジンが計算している値から点く窓を足した -->
           <div class="atile" id="alOvSpd">過速度</div>
-          <div class="atile" id="alInDp">吸気フィルタ 差圧 高</div>
+          <div class="atile" id="alInDp">吸気差圧 高</div>
           <div class="atile" id="alStByp">ST バイパス 開</div>
           <div class="atile" id="alCwLo">循環水 流量 低</div>
         </div></div>
