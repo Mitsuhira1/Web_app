@@ -308,7 +308,7 @@
       ipP: [st.ipSteamPressureMPa, 2], rhT: [hr.rhTempC, 0], ipL: [hr.ipLevelMm, 0], ipF: [st.ipSteamFlowKgS * 3.6, 0],
       lpP: [st.lpSteamPressureMPa, 3], lpL: [hr.lpLevelMm, 0], lpF: [st.lpSteamFlowKgS * 3.6, 0],
       fwV: [st.fwValveFrac * 100, 0], noxIn: [scr.noxInPpm, 1], noxOut: [scr.noxOutPpm, 1], co: [scr.coPpm, 1], slip: [scr.nh3SlipPpm, 2], stackT: [st.stackTempC, 0],
-      lubeP: [tb.lube ? 0.15 : 0, 2], ehcP: [tb.ehc ? 11.0 : 0, 1], tgRpm: [tb.tgear ? 3 : tb.rpm, 0],
+      lubeP: [tb.lube ? 0.15 : 0, 2], ehcP: [tb.ehc ? 11.0 : 0, 1], tgRpm: [tb.tgear ? 3 : 0, 0],
       gtRpm: [st.speedRpm, 0], stRpm: [bs.sss.stRpm, 0], vib: [tb.vib, 1], dexp: [tb.dexp, 1], brgT: [tb.bearingT, 0], metT: [tb.metalT, 0],
       tbRpm: [tb.rpm, 0], tbRef: [tb.rpmRef, 0], gridHz: [50, 2], h2P: [tb.h2PressMPa, 2],
       vac: [cd.vac, 1], hwL: [bs.hw.level, 2], cpF: [bs.cpFlowTph, 0], secCond: [bs.secCond, 2],
