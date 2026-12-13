@@ -22,6 +22,8 @@ All sounds have been trimmed, noise-reduced and level-adjusted.
 | 警報 / Alarms | "Bell, Factory, Break.wav" by dnewtonjr — https://freesound.org/people/dnewtonjr/sounds/189782/ — CC0 1.0 |
 | 警報 / Alarms | "Alarm Clock.aif" by jackstrebor — https://freesound.org/people/jackstrebor/sounds/34853/ — Sampling+ 1.0 |
 | 注意の音 / Caution beeps | "Warning Beep" by Qvantor — https://freesound.org/people/Qvantor/sounds/882941/ — CC0 1.0 |
+| 注意の音(1号機の核計装の警報。`beep_alarm_01`) / Caution beeps (unit 1 nuclear instrumentation) | "Alarm 04.wav" by michael_kur95 — https://freesound.org/people/michael_kur95/sounds/255192/ — CC BY 3.0 |
+| 注意の音(1号機の核計装の警報。`pc_beep_01〜05`) / Caution beeps (unit 1 nuclear instrumentation) | "Computer Beeps and Signals" by Kinoton — https://freesound.org/people/Kinoton/sounds/351257/ — CC0 1.0 |
 | 背景の音(変圧器) / Background (transformer) | "Combined heat and power plant (6): transformer" by Museum of Municipal Engineering, Sounds of Changes — https://www.soundsofchanges.eu/sound/combined-heat-and-power-plant-6-transformer/ — CC BY 4.0 |
 | 背景の音(給水・浄化) / Background (water treatment) | "Treatment and cleaning water system- Nuclear power plant" by Fredrik Johansson, Sounds of Changes — https://www.soundsofchanges.eu/sound/treatment-and-cleaning-water-system-nuclear-power-plant/ — CC BY 4.0 |
 | 背景の音(発電機) / Background (generator) | "Electricity_generator_loop.wav" by beerbelly38 — https://freesound.org/people/beerbelly38/sounds/162146/ — CC BY 4.0 |
@@ -31,6 +33,7 @@ All sounds have been trimmed, noise-reduced and level-adjusted.
 
 使用条件 / Licenses:
 - CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+- CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/
 - CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 - Sampling+ 1.0 — https://creativecommons.org/licenses/sampling+/1.0/
 

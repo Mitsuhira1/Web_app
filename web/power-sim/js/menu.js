@@ -1006,7 +1006,8 @@
   // 音とフォントのクレジット(2026-12-07 ユーザーの指示: どこに何を使ったか・ファイル名・リンクは書かず、一般的なクレジットだけ)。
   // 音ごとの出どころ(題名・元のページ)は CREDITS.md に残してある
   var LIC_SOUNDS = [
-    ['CC0 1.0', 'xkeril, clgood, SoundsofTheMachine, reg7783, Engineer_815, dnewtonjr, Qvantor, iccleste, JeffWojo'],
+    ['CC0 1.0', 'xkeril, clgood, SoundsofTheMachine, reg7783, Engineer_815, dnewtonjr, Qvantor, iccleste, JeffWojo, Kinoton'],
+    ['CC BY 3.0', 'michael_kur95'],
     ['CC BY 4.0', 'FreqMan, beerbelly38, Fredrik Johansson (Sounds of Changes), Museum of Municipal Engineering (Sounds of Changes), daveincamas'],
     ['Sampling+ 1.0', 'Rfriend, jackstrebor']
   ];
