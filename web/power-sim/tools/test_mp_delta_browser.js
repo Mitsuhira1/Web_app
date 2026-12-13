@@ -18,12 +18,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const ctx = await browser.newContext();
     const host = await ctx.newPage(); await host.setViewportSize({ width: 1920, height: 1080 });
     const errs = []; host.on("pageerror", e => errs.push("host: " + e.message));
-    await host.goto(BASE + PAGES[plant] + "?mp=create&trans=local&auto=1");
+    await host.goto(BASE + PAGES[plant] + "?mp=create&trans=local&auto=1&noprofile=1");
     await wait(2500);
     const code = await host.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("pps-mp-dir-v1") || "{}"))[0]);
     const guest = await ctx.newPage(); await guest.setViewportSize({ width: 1280, height: 1024 });
     guest.on("pageerror", e => errs.push("guest: " + e.message));
-    await guest.goto(BASE + PAGES[plant] + "?mp=join&trans=local&auto=1&code=" + code);
+    await guest.goto(BASE + PAGES[plant] + "?mp=join&trans=local&auto=1&noprofile=1&code=" + code);
     await wait(2500);
     /* ゲストを操作できる立場に(観戦者は送り直しを頼めない) */
     await guest.evaluate(() => { const s = document.querySelector("[data-role-sel]"); if (s) { const vs = [...s.options].map(x => x.value); const o = vs.find(v => v !== "observer" && v !== "instructor" && v !== "chief") || s.value; s.value = o; s.dispatchEvent(new Event("change", { bubbles: true })); } });
@@ -75,6 +75,29 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       return { fx: (p.x - r.left) / r.width, fy: (p.y - r.top) / r.height };
     }, [target, cur]);
     ok(!!where && Math.abs(where.fx - 0.3) < 0.08 && Math.abs(where.fy - 0.6) < 0.15, `[${plant}] 画面の大きさが違っても、ゲストのカーソルは同じ部品の同じ所 (${where ? where.fx.toFixed(2) + "," + where.fy.toFixed(2) : "なし"} / 0.30,0.60)`);
+    /* ゲストが盤を拡大・移動しても、カーソルは同じ部品の同じ所(2026-12-12 盤の拡大・縮小を足した) */
+    if (where) {
+      await guest.evaluate(([a]) => {
+        const parts = a.split("|"); let e = document.getElementById(parts[0]);
+        for (const s of parts.slice(1)) { const [i] = s.split("."); e = e && e.children[+i]; }
+        const r = e.getBoundingClientRect(); PPSViewport.zoomAt(r.left + r.width / 2, r.top + r.height / 2, 2.5); PPSViewport.panBy(-40, 25);
+      }, [target]);
+      await host.mouse.move(pick.x + 1, pick.y); await host.mouse.move(pick.x, pick.y);
+      await wait(900);
+      const cur2 = await guest.evaluate(() => {
+        const c = document.querySelector("#mpCursors .mp-cur"); if (!c) return null;
+        const layer = document.querySelector("#mpCursors"), lr = layer.getBoundingClientRect(), sc = lr.width / layer.offsetWidth;
+        const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(c.style.transform); if (!m) return null;
+        return { x: lr.left + (+m[1]) * sc, y: lr.top + (+m[2]) * sc, w: c.getBoundingClientRect().width };
+      });
+      const where2 = cur2 && await guest.evaluate(([a, p]) => {
+        const parts = a.split("|"); let e = document.getElementById(parts[0]);
+        for (const s of parts.slice(1)) { const [i] = s.split("."); e = e && e.children[+i]; }
+        const r = e.getBoundingClientRect(); return { fx: (p.x - r.left) / r.width, fy: (p.y - r.top) / r.height };
+      }, [target, cur2]);
+      ok(!!where2 && Math.abs(where2.fx - 0.3) < 0.08 && Math.abs(where2.fy - 0.6) < 0.15, `[${plant}] ゲストが盤を 2.5 倍に拡大・移動しても、カーソルは同じ部品の同じ所 (${where2 ? where2.fx.toFixed(2) + "," + where2.fy.toFixed(2) : "なし"})`);
+      await guest.evaluate(() => PPSViewport.resetZoom());
+    }
     ok(errs.length === 0, `[${plant}] ページの例外なし ${errs.slice(0, 2).join(" / ")}`);
     await ctx.close();
   }

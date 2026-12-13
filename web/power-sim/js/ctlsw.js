@@ -60,7 +60,8 @@
     function layout() {
       if (!host.offsetWidth) return;
       hits.forEach(function (hb, i) {
-        var w = hb.offsetWidth, h = hb.offsetHeight, a = ang(i) * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
+        // 置き場所は日英露の一番広い字で決める(言葉を変えても名前の中心が動かない。2026-12-12「切り替えで微動」)
+        var m = hb.__wh, w = m ? m[0] : hb.offsetWidth, h = m ? m[1] : hb.offsetHeight, a = ang(i) * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
         var d = RING + Math.abs(ux) * w / 2 + Math.abs(uy) * h / 2;
         hb.style.left = "calc(50% + " + (ux * d).toFixed(1) + "px)"; hb.style.top = (CY + uy * d).toFixed(1) + "px";
       });
@@ -72,11 +73,13 @@
       var need = 0;
       labels.forEach(function (t, i) {
         var a = ang(i) * Math.PI / 180, ux = Math.abs(Math.sin(a)), uy = Math.abs(Math.cos(a));
+        var mw = 0, mh = 0;
         ["ja", "en", "ru"].forEach(function (l) {
           probe.textContent = render(t, l);
           var w = probe.offsetWidth + 2, h = probe.offsetHeight + 4, d = RING + ux * w / 2 + uy * h / 2;
-          need = Math.max(need, ux * d + w / 2);
+          need = Math.max(need, ux * d + w / 2); mw = Math.max(mw, w); mh = Math.max(mh, h);
         });
+        hits[i].__wh = [mw, mh];
       });
       probe.remove();
       var W = Math.max(opt.w || 0, Math.ceil(2 * need + 8), 64, host.__w || 0);   // 字の形(読み込んだ字体)が後から変わっても、狭くはしない
@@ -109,23 +112,56 @@
         var stepA = span / (n - 1), gain = stepA / 44;
         var a = Math.max(ang(0), Math.min(ang(n - 1), ang(drag.p0) + dx * gain));
         var cand = Math.max(0, Math.min(n - 1, Math.round((a + span / 2) / stepA)));
-        if (cand > drag.shown && a > ang(drag.shown) + stepA * 0.85) drag.shown = cand;        // 目盛間の 85% を越えたら隣へ
-        else if (cand < drag.shown && a < ang(drag.shown) - stepA * 0.85) drag.shown = cand;   // 戻る時も同じだけ越えないと戻らない(境目で震えない)
-        var da = ang(drag.shown);   // ドラッグ中は常に目盛の角度そのものを出す(detent に吸着)
-        knob.setAttribute("transform", "rotate(" + da + ")");
-        knob.style.transform = "rotate(" + da + "deg)";
+        var was = drag.shown;
+        if (cand > drag.shown && a > ang(drag.shown) + stepA * 0.85 && !btns[cand].disabled) drag.shown = cand;        // 目盛間の 85% を越えたら隣へ
+        else if (cand < drag.shown && a < ang(drag.shown) - stepA * 0.85 && !btns[cand].disabled) drag.shown = cand;   // 戻る時も同じだけ越えないと戻らない(境目で震えない)
+        // 目盛の手前までは、つまみは指より少し遅れて(目盛の戻す力に逆らって)回り、越えると次の目盛へ勝手に入る(加速して「ガチャッ」)
+        if (drag.shown !== was) animTo(ang(drag.shown), true);
+        else if (!raf) { var off = Math.max(-stepA * 0.3, Math.min(stepA * 0.3, (a - ang(drag.shown)) * 0.3)); cur = ang(drag.shown) + off; draw(); }
       });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { k.addEventListener(ev, function () {
         if (!drag) return;
         var wasMoved = drag.moved, ni = drag.shown; drag = null;
-        if (wasMoved) { k.__skip = true; if (ni !== pos && !btns[ni].disabled) go(ni); else show(pos); }
+        if (wasMoved) { k.__skip = true; if (ni !== pos && !btns[ni].disabled) { pos = ni; animTo(ang(ni), false); btns[ni].click(); } else animTo(ang(pos), false); }   // 目盛へはドラッグ中に入って鳴っている
       }); });
     });
     host.appendChild(kl); host.appendChild(kr);
     var pos = -1;
-    function show(i) { if (i === pos || i < 0) return; pos = i; knob.setAttribute("transform", "rotate(" + ang(i) + ")"); knob.style.transform = "rotate(" + ang(i) + "deg)"; }   // 回る動きは CSS(.sk-h の transition)
+    // つまみの動き(2026-12-12 ユーザーの指示): 手で回している間はふつうの速さ、止まる目盛に近づくと目盛の力で勝手に加速して入り、
+    // 入った所でぱっと止まって「ガチャッ」と鳴る(行き過ぎて振れない)。角度は requestAnimationFrame で動かす(CSS の transition は使わない)
+    var cur = null, tgt = 0, vel = 0, raf = 0, last = 0, snd = false, path = [], pauseTo = 0;
+    function draw() { knob.setAttribute("transform", "rotate(" + cur.toFixed(2) + ")"); knob.style.transform = "rotate(" + cur.toFixed(2) + "deg)"; }
+    // 途中の目盛(例: 濃縮→希釈の時の「停止」)も、一度吸い込まれて「カチッ」と鳴り、一瞬止まってから次へ進む(2026-12-12 ユーザーの指示)
+    function tick(t) {
+      var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+      if (pauseTo) { if (t < pauseTo) { raf = requestAnimationFrame(tick); return; } pauseTo = 0; }
+      var d = tgt - cur, dist = Math.abs(d), zone = Math.min(span / (n - 1) * 0.4, 24), v;
+      if (dist > zone) { v = 420; vel = 420; }                 // 手で回している所
+      else { vel = Math.max(vel, 420) + 9000 * dt; v = vel; }  // 目盛の力で吸い込まれる(加速)
+      if (v * dt >= dist) {
+        cur = tgt; vel = 0; draw();
+        if (snd && window.PPSSound && PPSSound.sw) PPSSound.sw(0.8);
+        if (path.length) { tgt = path.shift(); pauseTo = t + 70; raf = requestAnimationFrame(tick); return; }   // 次の目盛へ
+        snd = false; raf = 0; last = 0;
+        return;
+      }
+      cur += d > 0 ? v * dt : -v * dt; draw(); raf = requestAnimationFrame(tick);
+    }
+    function animTo(a, sound) {
+      if (cur === null) { cur = a; tgt = a; draw(); return; }  // 最初の表示は動かさない
+      if (sound) snd = true;
+      var fin = path.length ? path[path.length - 1] : tgt;
+      if (a === fin && (raf || cur === a)) return;
+      // 今の角度から a までの間にある目盛を、順に通る
+      path = []; var lo = Math.min(cur, a), hi = Math.max(cur, a), stops = [];
+      for (var k = 0; k < n; k++) { var g = ang(k); if (g > lo + 0.5 && g < hi - 0.5) stops.push(g); }
+      stops.sort(function (x, y) { return a > cur ? x - y : y - x; });
+      path = stops.concat([a]); tgt = path.shift();
+      if (!raf) { last = 0; vel = 0; pauseTo = 0; raf = requestAnimationFrame(tick); }
+    }
+    function show(i, sound) { if (i === pos || i < 0) return; pos = i; animTo(ang(i), sound); }
     function sync() { for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
-    function go(i) { if (i === pos || btns[i].disabled) return; show(i); btns[i].click(); }   // 使えない位置(鎖錠)へは回らない
+    function go(i) { if (i === pos || btns[i].disabled) return; show(i, true); btns[i].click(); }   // 使えない位置(鎖錠)へは回らない
     function goNext() { for (var s = 1; s < n; s++) { var i = (pos + s) % n; if (!btns[i].disabled) { go(i); return; } } }   // クリックは巡回(端から反対の端へ)。使えない位置は飛ばす
     btns[0].parentNode.insertBefore(host, btns[0]);
     btns.forEach(hide);
@@ -199,43 +235,77 @@
   }
 
   // ---------- 遮断器の制御開閉器(ピストル形・ばねで戻る) ----------
+  var PT_SHORT = { "開放": { en: "OFF", ru: "ОТКЛ" }, "投入": { en: "ON", ru: "ВКЛ" } };
   function pistol(off, on, opt) {
     if (!off || !on) return null; opt = opt || {};
     var host = el("div", "pps-pistol" + (opt.cls ? " " + opt.cls : ""));
     var id = "pg" + (uid++);
     // 見た目は 2026-12-12 ユーザーが選んだ見本(壬生電機 K-1 形カムスイッチの写真): 黒い枠にステンレスの銘板を 4 本のねじで留め、持ち手は黒い樹脂の太いしずく形。上の白い三角が向き
-    host.innerHTML = '<span class="esc"><b></b><i style="left:2px;top:2px"></i><i style="right:2px;top:2px"></i><i style="left:2px;bottom:2px"></i><i style="right:2px;bottom:2px"></i></span>'
+    // 2026-12-12 見本の写真に寄せて作り直し: 角の丸い黒い樹脂の枠・無地のステンレスの板(縦縞はやめた)・板の縁の細い黒線・左の小ねじ。
+    // 持ち手は黒い樹脂の平たい棒で、上の頭が広く面取りしてあり、頭の白い三角が向きを差す。影は SVG のフィルター(feDropShadow)で付ける
+    // (svg の中の要素に CSS の filter を付けない: Edge が固まる。CLAUDE.md)。影は回さない(外側の g に付ける)
+    host.innerHTML = '<span class="esc"><b></b><i></i></span>'
       + '<i class="lp g"></i><i class="lp r"></i>'
       + '<svg class="pk" viewBox="-40 -40 80 80" width="48" height="48" aria-hidden="true"><defs>'
-      + '<linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="#020202"/><stop offset=".22" stop-color="#1c1d1c"/><stop offset=".36" stop-color="#6a6c68"/><stop offset=".44" stop-color="#2a2b29"/><stop offset=".8" stop-color="#0b0b0b"/><stop offset="1" stop-color="#000"/></linearGradient>'
-      + '<radialGradient id="' + id + 's" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#f4f4f0"/><stop offset="1" stop-color="#7b7d78"/></radialGradient></defs>'
-      + '<g class="pk-h"><g filter="drop-shadow(2px 4px 2.5px rgba(0,0,0,.6))">'
-      + '<path d="M0 -19 C 8.5 -19 13 -12.5 13 -4 C 13 6 9 22 7 36 C 6.4 41 3.6 44.5 0 44.5 C -3.6 44.5 -6.4 41 -7 36 C -9 22 -13 6 -13 -4 C -13 -12.5 -8.5 -19 0 -19 Z" fill="url(#' + id + ')" stroke="#000" stroke-width=".8"/>'
-      + '<path d="M-4.5 -15.5 C -8.5 -13 -9.5 -8 -9 -2 C -8.6 6 -6 18 -4.6 30" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.6" stroke-linecap="round"/>'
-      + '<path d="M0 -16.5 L-3.2 -11 H3.2 Z" fill="#f4f2ea"/>'
-      + '<circle cy="-3" r="2.6" fill="url(#' + id + 's)" stroke="#111" stroke-width=".5"/><path d="M-1.8 -3 H1.8" stroke="#333" stroke-width=".7"/></g></g></svg>';
+      + '<linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="#030303"/><stop offset=".18" stop-color="#232422"/><stop offset=".3" stop-color="#5d5f5b"/><stop offset=".4" stop-color="#262725"/><stop offset=".78" stop-color="#0c0c0c"/><stop offset="1" stop-color="#000"/></linearGradient>'
+      + '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6d69"/><stop offset="1" stop-color="#2a2b29"/></linearGradient>'
+      + '<filter id="' + id + 'f" x="-60%" y="-40%" width="220%" height="180%"><feDropShadow dx="1.6" dy="3.4" stdDeviation="2.2" flood-color="#000" flood-opacity=".6"/></filter></defs>'
+      + '<g filter="url(#' + id + 'f)"><g class="pk-h">'
+      + '<path d="M-7.5 -16.5 H7.5 L12.5 -11 V-1 C12.5 4 9 7 8.5 12 V40 Q8.5 45 4 45 H-4 Q-8.5 45 -8.5 40 V12 C-9 7 -12.5 4 -12.5 -1 V-11 Z" fill="url(#' + id + ')" stroke="#000" stroke-width=".8"/>'
+      + '<path d="M-7.5 -16.5 H7.5 L12.5 -11 H-12.5 Z" fill="url(#' + id + 't)" stroke="#000" stroke-width=".5"/>'
+      + '<path d="M-11 -9.5 V-1 C-11 3.5 -7.6 7 -7 12 V39" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.2" stroke-linecap="round"/>'
+      + '<path d="M0 -10 L-2.7 -4 H2.7 Z" fill="#f4f2ea"/></g></g></svg>';
     var offL = opt.offLabel || src(off), onL = opt.onLabel || src(on);
-    host.appendChild(el("span", "pt l", offL));
-    host.appendChild(el("span", "pt r", onL));
+    // 板の字は、言葉ごとにここで入れる(data-nolang: i18n の置き換えに任せない)。「開放/投入」は英露だと板に入らないので OFF/ON にする(英語の字を小さくしない決まり)
+    var ptL = el("span", "pt l"), ptR = el("span", "pt r"); ptL.setAttribute("data-nolang", ""); ptR.setAttribute("data-nolang", "");
+    host.appendChild(ptL); host.appendChild(ptR);
+    function ptText(t) {
+      var l = document.documentElement.getAttribute("data-plang") || (typeof LANG !== "undefined" ? LANG : "ja");
+      if (l === "ja") return t;
+      var sh = PT_SHORT[t]; if (sh) return sh[l] || sh.en;
+      return render(t, l);
+    }
+    function ptSet() { ptL.textContent = ptText(offL); ptR.textContent = ptText(onL); }
+    ptSet(); new MutationObserver(ptSet).observe(document.documentElement, { attributes: true, attributeFilter: ["data-plang", "lang"] });
     var hl = el("button", "pps-hit kl"), hr = el("button", "pps-hit kr"); hl.type = hr.type = "button";
     hl.setAttribute("aria-label", (opt.label ? opt.label + " " : "") + offL);
     hr.setAttribute("aria-label", (opt.label ? opt.label + " " : "") + onL);
     host.appendChild(hl); host.appendChild(hr);
     // つまみの動き(2026-12-08 ユーザー「クリックでもドラッグでも反応するように。アニメーションも」): 押すと押した側へ回り(約 0.12 秒)、端で接点が入り、
-    // 押している間は端に留まり、手を放すとばねで中へ戻る(少し行き過ぎて止まる)。
+    // 押している間は端に留まり、手を放すとばねで中へ戻る(まん中でぱっと止まる)。止まる所の手前では加速して入る(下の moveTo)。
     // ドラッグ中は指に付いて回り、端まで回した時に接点が入る。角度は requestAnimationFrame で動かす(CSS の transition は使わない)
     var h = host.querySelector(".pk-h"), MAX = 45, ang = 0, vel = 0, goal = 0, raf = 0, last = 0, hold = false, fired = 0, drag = null, relT = 0;
     function draw() { h.setAttribute("transform", "rotate(" + ang.toFixed(2) + ")"); }
+    // 止まる所(両端の接点・まん中)に近づくと、カムとばねの力で勝手に加速して入り、ぱっと止まる(行き過ぎて振れない)。
+    // 端に入った時は「ガチャッ」、ばねでまん中へ戻った時は小さく「カチッ」と鳴る(2026-12-12 ユーザーの指示)
+    var snapE = 0, armC = false, ZONE = 12;
+    function snd(g) { if (window.PPSSound && PPSSound.sw) PPSSound.sw(g); }
+    function moveTo(t2, dt) {
+      var d = t2 - ang, dist = Math.abs(d), v;
+      if (dist < 0.01) { ang = t2; vel = 0; return true; }
+      if (t2 === 0) { vel = vel + 7000 * dt; v = Math.max(vel, 60); }             // ばねで戻る: 端から加速して、まん中で止まる
+      else if (dist > ZONE) { v = 330; vel = 330; }                              // 手で回している所
+      else { vel = Math.max(vel, 330) + 9000 * dt; v = vel; }                    // 接点の手前で吸い込まれる
+      if (v * dt >= dist) { ang = t2; vel = 0; return true; }
+      ang += d > 0 ? v * dt : -v * dt; return false;
+    }
     function step(t) {
       var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
       if (!hold && !drag && relT && t >= relT) { goal = 0; relT = 0; }
-      if (drag) { ang = goal; vel = 0; }
-      else if (goal) { var df = goal - ang, mv = Math.max(Math.abs(df) * dt * 25, 300 * dt); ang = Math.abs(df) <= mv ? goal : ang + (df > 0 ? mv : -mv); vel = 0; }   // 手で回す: 約 0.12 秒で端へ、端で止まる
-      else { var k = 520, c = 26; vel += (-k * ang - c * vel) * dt; ang += vel * dt; if (Math.abs(ang) < 0.15 && Math.abs(vel) < 2) { ang = 0; vel = 0; } }   // ばねで戻る(少し行き過ぎる)
-      if (Math.abs(ang) >= MAX - 0.5 && !fired) { fired = ang < 0 ? -1 : 1; (fired < 0 ? off : on).click(); sync(); }   // 端まで回ると接点が入る
+      var arrived;
+      if (drag) {
+        // 指の角度(goal)が端の手前 12° を越えたら、つまみは端へ入って留まる。指を 20° 戻すまで端から出ない
+        if (snapE && (Math.abs(goal) < MAX - 20 || (goal < 0 ? -1 : 1) !== snapE)) snapE = 0;
+        else if (!snapE && Math.abs(goal) >= MAX - ZONE) snapE = goal < 0 ? -1 : 1;
+        if (snapE) arrived = moveTo(snapE * MAX, dt);
+        else { ang += (goal - ang) * Math.min(1, dt * 30); vel = 0; arrived = Math.abs(goal - ang) < 0.05; if (arrived) ang = goal; }
+      } else { snapE = 0; arrived = moveTo(goal, dt); }
+      if (Math.abs(ang) > 15) armC = true;
+      if (Math.abs(ang) >= MAX - 0.5 && !fired) { fired = ang < 0 ? -1 : 1; snd(0.8); (fired < 0 ? off : on).click(); sync(); }   // 端まで回ると接点が入る
+      if (!goal && !drag && ang === 0 && armC) { armC = false; snd(0.6); }      // まん中へ戻って止まった
       if (!goal && !drag && Math.abs(ang) < MAX * 0.4) fired = 0;
       draw();
-      if (ang || vel || goal || drag || relT) raf = requestAnimationFrame(step); else { raf = 0; last = 0; }
+      if (!arrived || drag || relT || hold) raf = requestAnimationFrame(step); else { raf = 0; last = 0; }
     }
     function run() { if (!raf) { last = 0; raf = requestAnimationFrame(step); } }
     host.addEventListener("pointerdown", function (e) {

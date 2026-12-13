@@ -5,7 +5,7 @@ const pumps = [1, 1, 1, 0, 1, 1, 1, 0];   // 各ループ 3 台運転・1 台予
 // 偶然の故障(_randomFault)は止める。止めないと 900 秒の間に空気抽出器などが壊れて「壊れていない物は修理に出せない」がたまに失敗し、読込の後の比べっこもずれる(2026-12-11)
 let bop = B.create(sim, 'rated', { role: 'chief', malfunctions: false });
 function run(sec) { for (let i = 0; i < sec; i++) { bop.step(1, pumps); sim.step(1, 1); } }
-// 冷態停止はインターロックがすべて除外の所から始まる(2026-12-12)。この試験は保護が効く時の動きを見るので、作った後に 65-01 をすべて正常へ戻す
+// 冷態停止はインターロックがすべて除外の所から始まる(2026-12-12)。この試験は保護が効く時の動きを見るので、作った後に 65-01 をすべて使用へ戻す
 const _create = B.create;
 B.create = function (s, ic, o) { const b = _create(s, ic, o); ['ascram', 'rodblk', 'mcp', 'fp', 'cp', 'vactrip', 'tgreset', 'hold', 'dump', 'tgear', 'sync', 'lube'].forEach(k => b.act('byp-' + k + '-off')); b.msgs.length = 0; return b; };
 function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else console.log('ok', m); }
@@ -82,13 +82,22 @@ function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else
   b5.tb.metalT = 40;
   ok(b5.act('hold-750') === true, '保持点を下げるのはいつでもできる');
 }
-// 修理: 業者
+// 修理: 作業依頼(運転員は依頼を出すだけ。直すのは保修。失敗はしない)
 bop.breakEq('cp2', '軸受 過熱');
 let r = bop.reports[0];
 ok(bop.act('cp-start-2') !== true, '壊れた復水ポンプは起動できない');
-ok(bop.act('fix-con-' + r.id) === true && r.st === 'fixing', '業者に頼む');
-run(901);
-ok(r.st === 'done' && !bop.broken.cp2, '業者の修理が終わる');
+ok(bop.act('work-req-' + r.id) === true && r.st === 'fixing', '作業依頼');
+run(1801);
+ok(r.st === 'done' && !bop.broken.cp2, '保修の修理が終わる');
+// 報告が 12 件を超えて消えても、一覧の窓を押せば報告を作り直せる
+bop.breakEq('gen', '冷却 異常');
+bop.reports = bop.reports.filter(x => x.eq !== 'gen');
+ok(bop.act('rep-open-gen') === true && bop.reports.some(x => x.eq === 'gen' && x.st === 'new'), '消えた報告を作り直す');
+ok(bop.act('rep-open-vp') === true && !bop.reports.some(x => x.eq === 'vp'), '壊れていない物は報告を作らない');
+// 古い保存・マルチの古い版のための操作も残っている
+bop.breakEq('tgear', '破損');
+const r2 = bop.reports[0];
+ok(bop.act('fix-con-' + r2.id) === true && r2.st === 'fixing', '古い操作 fix-con も動く');
 // HEPA の交換(故障していなくても)
 ok(bop.act('repair-hepa') === true, 'HEPA を交換に出す');
 ok(bop.act('repair-vp') === '故障していない', '壊れていない物は修理に出せない');
@@ -109,3 +118,16 @@ ok(Math.abs(sim2.t - (t1 - 60)) < 1e-6, '読込で時刻が戻る');
 ok(bop2.cells[ch].b >= 0 && bop2.cells[ch].b < 0.05 && bop2.role === 'chief', '読込で燃料と立場が戻る');
 sim = sim2; bop = bop2; run(60);
 ok(Math.abs(sim.t - t1) < 1e-6 && Math.abs(sim.drumPressureMPa - p1) < 0.05, '読込の後も同じように動く (' + sim.drumPressureMPa.toFixed(3) + ' / ' + p1.toFixed(3) + ')');
+// 非常用ディーゼル: 押してすぐは回らない。0.5 秒で空気で回り始め、約 3.5 秒で定格の回転、10 秒で遮断器が入ってから注水する(起動の音と同じ時間。2026-12-12)
+{
+  const s2 = E.createSimulator('rbmk1000', 'rated'), b2 = B.create(s2, 'rated', { malfunctions: false });
+  const d = b2.eccs.d, rec = {};
+  ok(b2.act('eccs-start-d') === true, 'DG を起動できる');
+  for (let i = 1; i <= 120; i++) { b2.step(0.1, pumps); s2.step(0.1, 1); const t = Math.round(i) / 10; rec[t.toFixed(1)] = { rpm: d.rpm, brk: d.brk, flow: b2.eccs.flow }; }
+  ok(rec['0.4'].rpm === 0, '押して 0.4 秒はまだ回らない (' + rec['0.4'].rpm + ')');
+  ok(rec['1.0'].rpm > 0 && rec['1.0'].rpm < 200, '1 秒は空気で回している (' + rec['1.0'].rpm.toFixed(0) + ' rpm)');
+  ok(rec['4.0'].rpm > 0.95 * 1500, '4 秒で定格の回転 (' + rec['4.0'].rpm.toFixed(0) + ' rpm)');
+  ok(!rec['9.5'].brk, '9.5 秒は遮断器がまだ切');
+  ok(rec['10.5'].brk, '10.5 秒で遮断器が入っている');
+  ok(b2.act('eccs-stop-d') === true && (b2.step(0.1, pumps), !d.brk), '止めると遮断器が切れる');
+}

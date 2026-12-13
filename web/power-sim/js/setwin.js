@@ -32,7 +32,7 @@
   /* ---------- ウィンドウ & 統一レイヤー管理 (前面・Esc・フォーカス) ---------- */
   var wins = [], layers = [], zTop = 500, host = null, tasks = null;
   function board() { return $("#simStage > #app, #simStage > #panel, #simStage > #board") || $("#app,#panel,#board"); }
-  function scale() { var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }
+  function scale() { var V = window.PPSViewport; if (V && V.uiScale) return V.uiScale(); var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }   // ウィンドウ・メニューは盤の拡大に付いていかない(viewport.js)
   function focusables(root) {
     return $$('button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', root)
       .filter(function (el) { return !el.hidden && el.offsetParent !== null; });
@@ -98,10 +98,23 @@
     w.style.left = nx + "px";
     w.style.top = ny + "px";
   }
+  // 濃い(アクティブ)のは、最後に触ったウィンドウ 1 つだけ。盤(デスクトップにあたる)や上の帯を触ると、どれも薄くなる。
+  // 閉じた・最小化した時は、残りの一番上のウィンドウが濃くなる(Windows 7 と同じ。2026-12-12 ユーザー「暗くなる基準がわからない」)
   function front(me) {
     raiseLayer(me._layer);
     wins.forEach(function (x) { x.el.classList.toggle("w7-act", x === me); });
   }
+  function deactivate() { wins.forEach(function (x) { x.el.classList.remove("w7-act"); }); }
+  function frontTop() {
+    var top = null, z = -1;
+    wins.forEach(function (x) { var zi = +x.el.style.zIndex || 0; if (!x.min && x.el.isConnected && zi > z) { z = zi; top = x; } });
+    if (top) front(top); else deactivate();
+  }
+  document.addEventListener("pointerdown", function (e) {
+    if (!wins.length || !e.target.closest) return;
+    if (e.target.closest(".w7,.w7-task,#w7Tasks")) return;
+    deactivate();
+  }, true);
   function toggleMax(me) {
     me.max = !me.max;
     me.el.classList.toggle("w7-maxd", me.max);
@@ -113,6 +126,7 @@
     me.el.remove();
     if (me.tab) me.tab.remove();
     wins = wins.filter(function (x) { return x !== me; });
+    frontTop();
     if (me.onclose) me.onclose();
     else if (me.opener && me.opener.isConnected) { try { me.opener.focus(); } catch (e) {} }
   }
@@ -129,7 +143,7 @@
   }
   function minimize(me) {
     if (me.min) return;
-    me.min = true; me.el.classList.add("w7-hid");
+    me.min = true; me.el.classList.add("w7-hid"); me.el.classList.remove("w7-act"); frontTop();
     var t = document.createElement("button"); t.type = "button"; t.className = "w7-task";
     t.innerHTML = '<span class="w7-ic">' + me.icon + '</span><span class="w7-tn"></span>';
     $(".w7-tn", t).textContent = me.title;

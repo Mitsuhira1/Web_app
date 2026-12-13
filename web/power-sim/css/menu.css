@@ -88,7 +88,8 @@ html,body{height:100%;overflow:auto;background:var(--bg);color:var(--ink);font-f
 /* 画面の高さが低い時は系統図の方が縮む(下の「運転開始」が画面の外に出て押せなかった。2026-12-08 ノートPC で) */
 .sch-wrap{background:#2b3137;border:2px solid #1e2226;flex:0 1 clamp(270px,36vh,410px);min-height:110px;padding:8px 14px;display:flex;flex-direction:column}
 .sch-cap{display:flex;align-items:center;justify-content:space-between;color:#c8d0ca;font-size:11px;font-weight:700;margin-bottom:4px}
-.sch-box{flex:1;min-height:0}
+.sch-box{flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:zoom-in;user-select:none}
+.sch-box.zoomed{cursor:grab}.sch-box.zoomed.drag{cursor:grabbing}
 .sch-svg{width:100%;height:100%;display:block}
 .sc-box{fill:var(--sc-fill);stroke:var(--sc-line);stroke-width:1.6}
 .sc-thin{fill:none;stroke:var(--sc-line);stroke-width:1.1;opacity:.75}
@@ -346,8 +347,8 @@ button,[role="button"],[role="tab"],.tile,.stat,.htab,.hbtn,.dgEq{-webkit-user-s
   --ink:#000;--muted:#2a323a;--line:#6a747e;--line2:#5a646e;
   --dig-bg:#000;--dig-fg:#00ffff;
   --sc-line:#000;--sc-fill:#c8ced4;--sc-hi:#d06000;--sc-water:#0050c8;--sc-steam:#c0a000;--sc-gen:#008000;--sc-txt:#000;
-  --f-sans:"Meiryo UI","MS UI Gothic","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
-  --f-mono:"MS Gothic","Osaka-Mono",Consolas,"Noto Sans Mono CJK JP",monospace;
+  --f-sans:"Meiryo UI","MS UI Gothic","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","PP JP",sans-serif;
+  --f-mono:"MS Gothic","Osaka-Mono",Consolas,"Noto Sans Mono CJK JP","PP JP",monospace;
 }
 html,body{background:var(--bg);font-family:var(--f-sans);font-size:12.5px;color:#000}
 .bev-out{border:2px outset #eef0f2}
@@ -384,13 +385,13 @@ html,body{background:var(--bg);font-family:var(--f-sans);font-size:12.5px;color:
 .item,.man-item{background:#fff !important;border:0 !important;border-bottom:1px solid #c8ced4 !important;box-shadow:none !important;padding:4px 6px;gap:2px}
 .item:hover,.man-item:hover{background:#e8eef4 !important}
 .item.sel,.man-item.sel{background:#0a246a !important;color:#fff;box-shadow:none !important}
-.item.sel .it-bot,.man-item.sel .it-bot,.item.sel .it-mw i{color:#dfe6f0}
+.item.sel .it-bot,.man-item.sel .it-bot,.item.sel .it-mw i,.man-item.sel .it-mw i{color:#dfe6f0}
 .it-led{border-radius:0 !important;width:10px;height:10px;background:#00c000 !important;box-shadow:none !important;border:1px solid #000 !important;margin:0 2px}
 .item.sel .it-led,.man-item.sel .it-led{background:#ff0000 !important;box-shadow:none !important;border:1px solid #fff !important}
 .it-name{font-weight:400}.it-mw b{font-family:var(--f-mono);font-weight:400}
 .mf{border:1px solid #6a747e;background:#d4d8dc;color:#6a747e;box-shadow:none}
 .mf.on{background:#00c000;color:#000;border-color:#000}
-.item.sel .mf{border-color:#dfe6f0}
+.item.sel .mf,.man-item.sel .mf{border-color:#dfe6f0}
 
 /* 選んだ号機の見出し・ランプ */
 .st-top{border-bottom:0;padding:0;gap:8px;background:#5a646e;color:#fff;padding:2px 6px}
@@ -468,3 +469,43 @@ button:focus-visible,.item:focus-visible,.man-item:focus-visible,input:focus-vis
   #tool .htab{min-width:0}
   .win{margin:4px}
 }
+
+/* 日本語・英語で位置が動かないように(2026-12-12 ユーザーの指示「英語日本語の切り替えで微動がある」)
+ * - 行の高さを数で決める(normal だと、使う字体の違いで 1 行ごとに高さが 3px ほど変わり、下の物が上下に動いた)
+ * - 言葉で幅が変わる札・ボタンは、どちらでも入る幅に決めておく */
+html,body{line-height:1.36}
+.slamp{box-sizing:border-box;justify-content:flex-start}
+.st-lamps>.slamp:nth-child(1){width:86px}
+.st-lamps>.slamp:nth-child(2){width:104px}
+.st-lamps>.slamp:nth-child(3){width:130px}
+#sideCount,#manCount{min-width:56px;text-align:center;box-sizing:border-box}
+.ppf-hme>span{display:inline-block;width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.man-actions>.man-pdf{min-width:300px;box-sizing:border-box;justify-content:center}
+.man-actions>.man-launch{min-width:172px}
+.btn[data-fkey^="trouble:"]{width:90px;min-width:0}
+.kpi-v .u:empty::after{content:"\00a0"}
+/* 号機名の帯: 英語の長い説明で札(系統図・トラブル対応…)が折り返して、下が全部動いていた → 説明の方を「…」で切る */
+.st-top>div:not(.st-lamps){flex:1 1 auto;min-width:0;overflow:hidden}
+.st-top .st-title,.st-top .st-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.st-top .st-title{flex:none}
+.st-top>.st-lamps{flex:none;flex-wrap:nowrap}
+#viewMp [hidden]{display:none !important}
+/* ルームの中身(js/multiplayer.js がロビーの箱をここへ入れる) */
+#mpRoomBox .mp-box{width:auto;max-width:none;max-height:none;margin:0}
+/* ルームの中身はメニューの札・ボタンと同じ見た目にする(号機の画面の窓は暗い盤の色のまま) */
+#mpRoomBox .mp-box{background:var(--panel2);border:1px solid var(--line);box-shadow:none;color:var(--ink);padding:12px 14px}
+#mpRoomBox .mp-box h2{font-size:14px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:4px}
+#mpRoomBox .mp-slot{background:var(--panel);border:1px solid var(--line)}
+#mpRoomBox .mp-slot.empty{color:var(--muted);opacity:.7}
+#mpRoomBox .mp-slot .rl,#mpRoomBox .mp-slot .rl-k,#mpRoomBox .mp-mini{color:var(--muted)}
+#mpRoomBox .mp-box button{background:var(--btn);color:var(--btn-fg);border:2px solid var(--line2);font-family:inherit;font-size:12.5px;padding:7px 12px}
+#mpRoomBox .mp-box button:hover{background:#dfe3dd}
+#mpRoomBox .mp-box button.primary{background:linear-gradient(180deg,#388753 0%,#246038 100%);color:#f2fbf0;border-color:#184226;font-size:14px;padding:10px 16px}
+#mpRoomBox .mp-box select{background:#0f1310;color:#d6ebba;border:1px solid #3c4247;padding:6px 9px;font-family:inherit;font-size:12.5px;font-weight:700}   /* メニューの .mp-sel と同じ */
+#mpRoomBox .mp-err{color:#a82014}
+
+/* 号機の画面を開く枠(js/play-host.js)。メニューのページの上に全面で出す。
+ * 先読みの間も、字の形・盤の並べ方を前もって済ませておくため、見えないだけで画面と同じ大きさに置いておく(visibility)。 */
+#playHost{position:fixed;inset:0;z-index:-1;visibility:hidden;pointer-events:none;background:#2b2f2c}
+#playHost.on{z-index:2147483000;visibility:visible;pointer-events:auto}
+#playHost .play-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#2b2f2c}

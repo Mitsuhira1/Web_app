@@ -165,8 +165,8 @@
     p([[832, 166], [832, 146], [886, 146], [886, 164]], C.steam, 6);
     p([[907, 230], [907, 266]], C.steam, 12);
     m.raw('<path d="M784 192 H1086" stroke="' + m.INK + '" stroke-width="2.5"/>');
-    m.raw('<path d="M786 174 L844 162 V222 L786 210 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
-    m.raw('<path d="M866 164 L952 144 V240 L866 220 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M786 174 L844 162 V222 L786 210 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M866 164 L952 144 V240 L866 220 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
     tag("高圧", 815, 184, "ca"); tag("低圧", 909, 184, "ca");
     tag("TG-1", 784, 232); m.lamp("tg", 826, 234);
 
@@ -294,8 +294,11 @@
     for (var i = 0; i < 2; i++) {
       var lt = !!(st.recircLoopTripped && st.recircLoopTripped[i]);
       var ls = st.recircLoopSpeed ? st.recircLoopSpeed[i] : st.recircPumpSpeed;
-      var run = !lt && !rcStopped;
-      var bl = lt ? ls > 0.01 : (rcStopped ? ls > 0.01 : Math.abs(ls - st.recircPumpCmd) > 0.03);
+      // 低速(起動はいつも低速から)の間は、速度指令によらず一定の低速で回る(2026-12-12)。止めたポンプは止まっている
+      var off = st.recircPumpOn ? !st.recircPumpOn[i] : false, fast = st.recircPumpFast ? !!st.recircPumpFast[i] : true;
+      var goal = fast ? st.recircPumpCmd : (st.recircLowSpeed || 0.25), stop = off || (fast && rcStopped) || st.pumpTripped;
+      var run = !lt && !stop;
+      var bl = lt ? ls > 0.01 : (stop ? ls > 0.01 : Math.abs(ls - goal) > 0.03);
       S["rcp" + i] = { on: run, blink: bl };
       V[i ? "rsvB" : "rsvA"] = true;
       V[i ? "fcvB" : "fcvA"] = { pos: cl(ls, 0, 1) };

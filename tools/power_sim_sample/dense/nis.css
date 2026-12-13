@@ -1,0 +1,11 @@
+/* 見本: 1号機 核計装タブのスカスカを無くす(2026-12-12)。左・中の列の欄は中身の高さだけにして、行の間を詰める(列の下の余りは空ける)。
+   右の列(引抜阻止・1/M・記録計)はグラフが伸びるのでそのまま */
+#view-nis .col:not(:last-child)>.panel{flex:none !important}
+#view-nis .col:not(:last-child) .nz{flex:none !important;justify-content:flex-start !important;gap:10px !important;padding-bottom:4px}
+#view-nis .col:last-child>.panel:first-child{flex:none !important}
+#view-nis .col:last-child>.panel:first-child .nz{flex:none !important;justify-content:flex-start !important;gap:10px !important}
+/* 窓の名札|窓は、名札の右にすぐ窓(左に寄せる)。窓は 2 つずつ横に並べる */
+#view-nis .fz{grid-template-columns:max-content 140px max-content 140px !important;justify-content:space-between;row-gap:6px !important}
+#view-nis .col:last-child .fz{grid-template-columns:minmax(0,1fr) 140px !important}
+/* 灯の組は左に寄せ、組の間は 10px */
+#view-nis .pps-cells.nlc{justify-content:flex-start !important;column-gap:10px !important}

@@ -92,8 +92,8 @@
     p([[845, 96], [845, 64], [890, 64], [890, 96]], C.steam, 6);
     p([[935, 140], [935, 190]], C.steam, 12);
     m.raw('<path d="M790 112 H1110" stroke="' + m.INK + '" stroke-width="2"/>');
-    m.raw('<path d="M790 96 L850 82 V142 L790 128 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
-    m.raw('<path d="M880 84 L1000 62 V162 L880 140 Z" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M790 96 L850 82 V142 L790 128 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    m.raw('<path d="M880 84 L1000 62 V162 L880 140 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
     tag("高圧", 806, 105); tag("低圧", 920, 105);
     dig("rpm", "rpm", 800, 148, 84, 4); tag("TG-1", 760, 152);
     // 発電機・系統
@@ -231,7 +231,7 @@
     // ECCS・停止時冷却
     var e = bs.eccs;
     e.p.forEach(function (r, k) { S["ep" + k] = lamp("eccsP" + (k + 1), r); });
-    var dset = e.d.set || 1500, dtr = e.d.run ? e.d.rpm < 0.95 * dset : e.d.rpm > 0.05 * dset;
+    var dset = e.d.set || 1500, dtr = e.d.run ? !(e.d.brk || e.d.brk === undefined && e.d.rpm >= 0.95 * dset) : e.d.rpm > 0.05 * dset;
     S.dg = { on: !!e.d.run, blink: dtr }; D.dg = f0(cl(e.d.rpm, 0, 9999)); V.einj = { pos: e.vPos }; D.ef = f0(cl(fl(e.flow * F, 0.01, "ef"), 0, 9999));
     bs.sdc.forEach(function (q, k) { V["si" + k] = vv(q, "in"); V["so" + k] = vv(q, "out"); S["sdc" + k] = lamp("sdc" + (k + 1), q.run); D["sf" + k] = f0(cl(fl(bs.sdcFlow[k] || 0, 0.01, "sf" + k), 0, 9999)); });
     // 復水貯蔵・補給

@@ -123,7 +123,7 @@
       // ポンプ水車(6枚羽根フランシスランナ＋渦巻ケーシングの対称模式記号)
       m.raw('<g transform="translate(748 ' + y + ')">'
         + '<circle r="20.5" fill="#c8c5b5" stroke="' + m.INK + '" stroke-width="2.2"/>'
-        + '<circle r="14.5" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="1.2"/>'
+        + '<circle r="14.5" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="1.2"/>'
         + '<path d="' + blades + '" fill="none" stroke="' + m.INK + '" stroke-width="1.6" stroke-linecap="round"/>'
         + '<circle r="4.8" fill="' + m.INK + '"/><circle r="1.5" fill="' + m.BG + '"/></g>');
       tag(SER[i], 748, y - 42, "eq ca");

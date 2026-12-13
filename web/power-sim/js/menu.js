@@ -170,8 +170,8 @@
       mpTitle: 'マルチプレイロビー', mpTarget: '対象号機',
       mpName: '名前', mpNamePh: 'プレイヤー名', mpTrans: '接続',
       mpTransFb: 'Firebase', mpTransLoc: 'ローカル（同一ブラウザ）',
-      mpCreateT: '部屋を作る', mpPubChk: '公開ルームにする', mpCreateBtn: '部屋を作って起動',
-      mpJoinT: 'コードで参加', mpCodeLbl: '参加コード（4桁の数字）', mpJoinBtn: '参加して起動',
+      mpCreateT: '新しいルーム', mpPubChk: '公開ルームにする', mpCreateBtn: 'ルームを作成',
+      mpJoinT: 'コードで参加', mpCodeLbl: '参加コード（4桁の数字）', mpJoinBtn: 'ルームに参加',
       mpPubT: '公開ルーム一覧', mpRefresh: '更新',
       mpPubInit: '「更新」で公開中の部屋を取得します。',
       mpPubLoading: '取得中…', mpPubNone: '公開ルームはありません。',
@@ -209,8 +209,8 @@
       mpTitle: 'MULTIPLAYER LOBBY', mpTarget: 'TARGET UNIT',
       mpName: 'NAME', mpNamePh: 'Player name', mpTrans: 'LINK',
       mpTransFb: 'Firebase', mpTransLoc: 'Local (Same Browser)',
-      mpCreateT: 'CREATE ROOM', mpPubChk: 'Public Room', mpCreateBtn: 'CREATE & LAUNCH',
-      mpJoinT: 'JOIN BY CODE', mpCodeLbl: 'ROOM CODE (4 DIGITS)', mpJoinBtn: 'JOIN & LAUNCH',
+      mpCreateT: 'NEW ROOM', mpPubChk: 'Public Room', mpCreateBtn: 'CREATE ROOM',
+      mpJoinT: 'JOIN BY CODE', mpCodeLbl: 'ROOM CODE (4 DIGITS)', mpJoinBtn: 'JOIN ROOM',
       mpPubT: 'PUBLIC ROOMS', mpRefresh: 'REFRESH',
       mpPubInit: 'Click REFRESH to list active public rooms.',
       mpPubLoading: 'Loading...', mpPubNone: 'No public rooms found.',
@@ -441,6 +441,26 @@
   function pSub(p) { return state.lang === 'en' ? p.subEn : p.subJa; }
 
   function buildLaunchURL(startInDiagram) {
+    var u = launchURL(startInDiagram);
+    try { localStorage.setItem('pps-last-plant', getPlant().id); } catch (e) {}
+    persistMenuSession();
+    return u;
+  }
+  // 号機の画面を開く。ひとりの時はメニューのページの中で開く(js/play-host.js。先読みしてあるので待たない)。
+  // マルチプレイの時は今までどおりページごと移る(メニューの部屋の接続と二重にならないように)
+  function launchPlant(url) {
+    if (state.mode === 'multi' || !window.PPSPlayHost) { location.href = url; return; }
+    window.PPSPlayHost.launch(url);
+  }
+  // メニューで選んでいる号機の画面を、裏で先に読み込んでおく(js/play-host.js)
+  function schedulePreload() {
+    if (!window.PPSPlayHost) return;
+    if (state.tab !== 'plants' || state.mode === 'multi') return;
+    try { if (sessionStorage.getItem('pps-mp-sess')) return; } catch (e) {}
+    window.PPSPlayHost.preload(launchURL(false));
+  }
+  // 起動の URL(何も保存しない。先読みにも使う)
+  function launchURL(startInDiagram) {
     var p = getPlant();
     var ic = p.ics[state.icIdx] || p.ics[0];
     var trb = effectiveTrouble(p);
@@ -453,8 +473,6 @@
       qs.set('trouble', trb);
     }
     qs.set('diff', String(state.diff));
-    try { localStorage.setItem('pps-last-plant', p.id); } catch (e) {}
-    persistMenuSession();
     return p.url + '?' + qs.toString();
   }
 
@@ -497,6 +515,20 @@
     if (b) b.textContent = d.getFullYear() + '/' + z(d.getMonth() + 1) + '/' + z(d.getDate()) + ' ' + hm;
   }
 
+  /* 一覧の 1 行の中身。号機選択とマニュアルで同じ物にする(片方だけ出力の数字・札があると、行の高さが違い、タブを替えると一覧がずれた。2026-12-12) */
+  function itemBody(p, t) {
+    return '<div class="it-top"><span class="it-led"></span><span class="tagplate">' + esc(p.tag) + '</span>' +
+      '<span class="it-name">' + esc(pTitle(p)) + '</span>' +
+      '<span class="it-mw"><b>' + esc(p.ratedNum) + '</b><i>' + esc(p.ratedUnit) + '</i></span></div>' +
+      '<div class="it-bot"><span class="it-sub">' + esc(pSub(p)) + '</span>' +
+      '<span class="mini-f">' +
+        '<span class="mf' + (p.features.diagram ? ' on' : '') + '">' + esc(t.mfDia) + '</span>' +
+        '<span class="mf' + (p.features.trouble ? ' on' : '') + '">' + esc(t.mfTrb) + '</span>' +
+        (p.features.multi
+          ? '<span class="mf on">' + esc(t.mfMp) + '</span>'
+          : '<span class="it-mpnote">' + esc(t.cardMpNa) + '</span>') +
+      '</span></div>';
+  }
   function renderSidebar() {
     var t = T();
     $('#sideTitle').textContent = t.fleet;
@@ -513,17 +545,7 @@
         var isSel = p.id === state.plantId;
         var sel = isSel ? ' sel' : '';
         html += '<div class="item' + sel + '" data-id="' + p.id + '" data-fkey="plant:' + p.id + '" role="button" tabindex="0" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
-          '<div class="it-top"><span class="it-led"></span><span class="tagplate">' + esc(p.tag) + '</span>' +
-          '<span class="it-name">' + esc(pTitle(p)) + '</span>' +
-          '<span class="it-mw"><b>' + esc(p.ratedNum) + '</b><i>' + esc(p.ratedUnit) + '</i></span></div>' +
-          '<div class="it-bot"><span class="it-sub">' + esc(pSub(p)) + '</span>' +
-          '<span class="mini-f">' +
-            '<span class="mf' + (p.features.diagram ? ' on' : '') + '">' + esc(t.mfDia) + '</span>' +
-            '<span class="mf' + (p.features.trouble ? ' on' : '') + '">' + esc(t.mfTrb) + '</span>' +
-            (p.features.multi
-              ? '<span class="mf on">' + esc(t.mfMp) + '</span>'
-              : '<span class="it-mpnote">' + esc(t.cardMpNa) + '</span>') +
-          '</span></div></div>';
+          itemBody(p, t) + '</div>';
       });
     });
     var list = $('#sideList');
@@ -554,6 +576,73 @@
     try { localStorage.setItem('pps-last-plant', p.id); } catch (e) {}
     persistMenuSession();
     render(focusKey || ('plant:' + id));
+  }
+
+  /* 構造図は枠の中だけで拡大縮小・移動する(2026-12-12 ユーザーの指示)。
+   * ホイール=マウスの所を中心に拡大縮小、ドラッグ=移動、2 本指=拡大縮小、ダブルクリック=元の大きさ。
+   * SVG の viewBox を変えるので、枠(.sch-box)の大きさ・まわりの部品は動かない。号機を替えると元の大きさに戻る */
+  var schView = { id: null, x: 0, y: 0, w: 0, h: 0 };
+  var SCH_MAX = 6;
+  function bindSchZoom() {
+    var box = $('#station .sch-box'), svg = box && box.querySelector('svg');
+    if (!svg || !svg.viewBox || !svg.viewBox.baseVal) return;
+    var vb = svg.viewBox.baseVal, W = vb.width, H = vb.height;
+    if (schView.id !== state.plantId || !schView.w) schView = { id: state.plantId, x: 0, y: 0, w: W, h: H };
+    function clampView() {
+      schView.w = Math.max(W / SCH_MAX, Math.min(W, schView.w)); schView.h = schView.w * H / W;
+      schView.x = Math.max(0, Math.min(W - schView.w, schView.x)); schView.y = Math.max(0, Math.min(H - schView.h, schView.y));
+    }
+    function apply() {
+      clampView();
+      svg.setAttribute('viewBox', schView.x.toFixed(2) + ' ' + schView.y.toFixed(2) + ' ' + schView.w.toFixed(2) + ' ' + schView.h.toFixed(2));
+      box.classList.toggle('zoomed', schView.w < W - 0.01);
+    }
+    // 画面の点 → 図の座標
+    function toSvg(cx, cy) {
+      var m = svg.getScreenCTM(); if (!m) return null;
+      var pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy;
+      return pt.matrixTransform(m.inverse());
+    }
+    function zoomAt(cx, cy, k) {
+      var p = toSvg(cx, cy); if (!p) return;
+      var nw = Math.max(W / SCH_MAX, Math.min(W, schView.w / k)), r = nw / schView.w;
+      schView.x = p.x - (p.x - schView.x) * r; schView.y = p.y - (p.y - schView.y) * r;
+      schView.w = nw; apply();
+    }
+    apply();
+    box.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, Math.exp(-(e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) * 0.0015));
+    }, { passive: false });
+    var pts = {}, last = null, pinch = 0;
+    function count() { return Object.keys(pts).length; }
+    function mid() { var k = Object.keys(pts); return { x: (pts[k[0]].x + pts[k[1]].x) / 2, y: (pts[k[0]].y + pts[k[1]].y) / 2, d: Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y) }; }
+    box.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      try { box.setPointerCapture(e.pointerId); } catch (er) {}
+      last = { x: e.clientX, y: e.clientY };
+      if (count() === 2) pinch = mid().d;
+      box.classList.add('drag');
+    });
+    box.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (count() >= 2) {
+        var m = mid(); if (pinch > 0 && m.d > 0) zoomAt(m.x, m.y, m.d / pinch); pinch = m.d; return;
+      }
+      var a = toSvg(last.x, last.y), b = toSvg(e.clientX, e.clientY);
+      last = { x: e.clientX, y: e.clientY };
+      if (!a || !b) return;
+      schView.x -= b.x - a.x; schView.y -= b.y - a.y; apply();
+    });
+    function up(e) {
+      delete pts[e.pointerId]; pinch = 0;
+      var k = Object.keys(pts); if (k.length) last = { x: pts[k[0]].x, y: pts[k[0]].y };
+      else box.classList.remove('drag');
+    }
+    box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    box.addEventListener('dblclick', function () { schView.x = 0; schView.y = 0; schView.w = W; apply(); });
   }
 
   function renderStation() {
@@ -628,6 +717,8 @@
         '</div>' +
       '</div>';
 
+    bindSchZoom();
+
     // A02: IC ラジオ入力と行クリックの両方で選択・フォーカス維持
     function pickIc(idx) {
       state.icIdx = validIcIdx(state.plantId, idx);
@@ -690,7 +781,7 @@
       var reader = $('#manReader');
       if (reader) reader.scrollTop = 0;
     });
-    $('#btnLaunchMain').addEventListener('click', function () { location.href = buildLaunchURL(false); });
+    $('#btnLaunchMain').addEventListener('click', function () { launchPlant(buildLaunchURL(false)); });
     // 「系統図から開始」は置かない(系統図は運転画面のタブで開ける。2026-12-06 ユーザーの指示: いらないボタンは置かない)
 
     var modeStr = state.mode === 'multi' ? t.modeMulti : t.modeSolo;
@@ -726,9 +817,7 @@
       PLANTS.filter(function (p) { return p.cat === g.k; }).forEach(function (p) {
         var isSel = p.id === state.manualPlantId;
         html += '<div class="man-item' + (isSel ? ' sel' : '') + '" data-mid="' + p.id + '" data-fkey="man:' + p.id + '" role="button" tabindex="0" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
-          '<div class="it-top"><span class="it-led"></span><span class="tagplate">' + esc(p.tag) + '</span>' +
-          '<span class="it-name">' + esc(pTitle(p)) + '</span></div>' +
-          '<div class="it-bot"><span class="it-sub">' + esc(pSub(p)) + '</span></div></div>';
+          itemBody(p, t) + '</div>';
       });
     });
     list.innerHTML = html;
@@ -749,7 +838,7 @@
           var p = getPlant();
           state.icIdx = validIcIdx(targetId, state.plantIc[targetId]);
           if (!p.features.multi) state.mode = 'solo';
-          location.href = buildLaunchURL(false);
+          launchPlant(buildLaunchURL(false));
         });
       }
     }
@@ -839,19 +928,25 @@
     }).trim();
   }
 
+  /* ルームを作る・入る(2026-12-12〜 メニューの中で。入ったらこのタブにルームの中身(ロビー)が出て、メニューに戻ってもルームは続く:
+   * js/multiplayer.js の PPSMP)。「運転開始」で全員が対象号機の画面へ移る */
+  var mpBusy = false;
   function launchMp(action, code) {
-    saveMpName();
+    if (!window.PPSMP || mpBusy) return;
+    var nm = saveMpName();
     var trans = $('#mpTransSel').value === 'local' ? 'local' : 'firebase';
-    var qs = new URLSearchParams();
-    qs.set('mp', action);
-    qs.set('trans', trans);
-    qs.set('auto', '1');
-    if (action === 'create' && $('#mpPubChk').checked) qs.set('pub', '1');
-    if (action === 'join' && code) qs.set('code', code);
-    // 選んでいる号機の画面で開く(参加した部屋が別の号機なら、その号機の画面へ移る: js/multiplayer.js)
     var p = getPlant(), pid = p && p.id ? p.id : 'rbmk';
-    try { localStorage.setItem('pps-last-plant', pid); } catch (e) {}
-    location.href = (pid === 'rbmk' ? 'rbmk.html' : pid + '/') + '?' + qs.toString();
+    mpBusy = true; setMpError(null, '');
+    var pr = action === 'create'
+      ? window.PPSMP.create({ name: nm, trans: trans, pub: $('#mpPubChk').checked, plant: pid })
+      : window.PPSMP.join(code, { name: nm, trans: trans });
+    pr.then(function () { mpBusy = false; syncMpRoom(); }, function (e) { mpBusy = false; setMpError(null, (e && e.message) || String(e)); });
+  }
+  function syncMpRoom() {
+    var on = !!(window.PPSMP && window.PPSMP.active());
+    var box = $('#mpRoomBox'); if (box) box.hidden = !on;
+    ['.mp-bar', '.mp-cards', '.mp-unit'].forEach(function (sel) { var e = document.querySelector('#viewMp ' + sel); if (e) e.hidden = on; });
+    var tb = $('#tabMp'); if (tb) tb.classList.toggle('mp-in', on);
   }
 
   async function refreshPublicRooms() {
@@ -911,7 +1006,8 @@
   // 音とフォントのクレジット(2026-12-07 ユーザーの指示: どこに何を使ったか・ファイル名・リンクは書かず、一般的なクレジットだけ)。
   // 音ごとの出どころ(題名・元のページ)は CREDITS.md に残してある
   var LIC_SOUNDS = [
-    ['CC0 1.0', 'xkeril, clgood, SoundsofTheMachine, reg7783, Engineer_815, dnewtonjr, Qvantor, iccleste, JeffWojo'],
+    ['CC0 1.0', 'xkeril, clgood, SoundsofTheMachine, reg7783, Engineer_815, dnewtonjr, Qvantor, iccleste, JeffWojo, Kinoton'],
+    ['CC BY 3.0', 'michael_kur95'],
     ['CC BY 4.0', 'FreqMan, beerbelly38, Fredrik Johansson (Sounds of Changes), Museum of Municipal Engineering (Sounds of Changes), daveincamas'],
     ['Sampling+ 1.0', 'Rfriend, jackstrebor']
   ];
@@ -946,6 +1042,7 @@
       var target = document.querySelector('[data-fkey="' + prevKey + '"]');
       if (target && !target.disabled) target.focus({ preventScroll: true });
     }
+    schedulePreload();
   }
 
   function init() {
@@ -1020,7 +1117,27 @@
     });
 
     $('#mpPubList').innerHTML = '<div class="mp-empty">' + esc(T().mpPubInit) + '</div>';
+    // ルームの中身が変わった・入った・出た(js/multiplayer.js)
+    window.addEventListener('pps-mp-change', syncMpRoom);
+    // 号機の画面から戻った時(?tab=mp)・ルームに入っている時は、マルチプレイのタブを開く
+    try { var q = new URLSearchParams(location.search); if (q.get('tab') === 'mp' || sessionStorage.getItem('pps-mp-sess')) state.tab = 'mp'; } catch (e) {}
     render();
+    syncMpRoom();
+    // 号機の画面から戻った時(js/play-host.js): 号機の画面で変えた言語・難易度をメニューにも映す
+    window.PPSMenu = {
+      onReturn: function () {
+        try {
+          var l = localStorage.getItem('pps-lang');
+          if (l === 'en' || l === 'ja') state.lang = l; else if (l === 'ru') state.lang = 'en';
+          var d = Number(localStorage.getItem('pps-diff'));
+          if (d >= 1 && d <= 4) state.diff = d;
+        } catch (e) {}
+        render();
+        syncMpRoom();
+      }
+    };
+    // 読み直し(F5)の前に号機の画面だった時は、それを開き直す
+    if (window.PPSPlayHost) window.PPSPlayHost.resume();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

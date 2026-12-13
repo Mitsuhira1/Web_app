@@ -36,6 +36,7 @@
     return ctx;
   }
   var SWB = ['switch_01', 'switch_02', 'switch_06', 'switch_07'];
+  var SWR = ['switch_01', 'switch_06'];   // 切替スイッチ・ピストル形の開閉器の音(2026-12-12 ユーザーの指示: switch_02・07 は軽く聞こえるので除く。押ボタンは SWB の 4 つのまま)
   // 音はブラウザの決まりで、最初に押すか鍵を打つまで出せない。その時に用意する(押した時に読みに行くと最初の 1 回が遅れるので先に読む)
   function unlock() { if (audio()) { SWB.forEach(function (n) { buf(file(n, 1)); buf(file(n + '_up', 1)); }); if (PLANT === 'steam') { buf(file('boiler_ignite')); buf(file('boiler_burn', 1)); } } }
   ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
@@ -245,7 +246,7 @@
   /* ---------- 押した音 ---------- */
   function boardEl() { return document.querySelector('#simStage > #app, #simStage > #panel, #simStage > #board') || document.querySelector('#app,#panel,#board'); }
   // 盤の押ボタンか(本物の盤にある物)。盤の外・ウィンドウ・画面の切り替え・初期条件・記録計のデータの表は、盤のボタンではない
-  var UI_IN = '#simbar,.w7,#w7host,#w7Tasks,#tabs,.tabs,.tabbar,#settings,#setPop,#mpPanel,[data-ui]';
+  var UI_IN = '#simbar,.w7,#w7host,#w7Tasks,#tabs,.tabs,.tabbar,#settings,#setPop,#mpPanel,[data-ui],.modal,[role="dialog"],.dcs-top,.dcs-tab';   // 保存・読込の窓(.modal)も盤の外(2026-12-12 ユーザー「上の UI でボタン音が鳴る」)
   var UI_BTN = '[data-ic],.icbtn,.tabbtn,.tab,.rec-data-btn,.langbtn,.setbtn,.setopt,#menuBtn,[role="tab"],[id^="tab"]';
   function physical(b) {
     if (!b || b.disabled || b.tagName !== 'BUTTON') return false;
@@ -254,12 +255,13 @@
   }
   // 続けて押した時は、前の押した音を 0.015 秒で消してから鳴らす(重ねない)
   var swLast = null;
-  function swPlay(n) {
-    var b = decoded[file(n, 1)]; if (!b || !ready()) { one(n, 0.8, true); return; }
+  function swPlay(n, gain) {
+    if (gain == null) gain = 0.8;
+    var b = decoded[file(n, 1)]; if (!b || !ready()) { one(n, gain, true); return; }
     var t = ctx.currentTime;
     if (swLast) { try { swLast.g.gain.setValueAtTime(swLast.g.gain.value, t); swLast.g.gain.linearRampToValueAtTime(0, t + 0.015); swLast.src.stop(t + 0.02); } catch (e) {} }
-    log({ ev: 'one', name: n, g: 0.8 });
-    swLast = play(b, 0.8, 1, t);
+    log({ ev: 'one', name: n, g: gain });
+    swLast = play(b, gain, 1, t);
   }
   // マウスのクリック音(合成。押した時のカチッだけ)
   function mclick(up) {
@@ -275,6 +277,8 @@
     unlock();
     var b = e.target.closest && e.target.closest('button');
     if (b && b.id === 'menuBtn') return;
+    // 切替スイッチ・ピストル形は、押した時でなく、つまみが止まる所へ入った時に js/ctlsw.js が鳴らす(PPSSound.sw。2026-12-12 ユーザーの指示)
+    if (e.target.closest && e.target.closest('.pps-sel,.pps-pistol')) return;
     // その時押せないボタン(nogo)は、クリック音ではなく、ボタンの音+注意ビープ(ピピピ)を押した瞬間に出す(2026-12-09 ユーザーの仕様指示)
     if (b && !b.disabled && b.classList.contains('nogo')) { if (physical(b)) swPlay(pick('sw', SWB)); if (ready()) one(pick('beep', BEEP), 0.5); return; }
     if (physical(b)) {
@@ -302,11 +306,49 @@
     DA_LO: { s: 'warning_beep_03', every: 4, g: 0.3 }, CST_LO: { s: 'warning_beep_03', every: 4, g: 0.3, r: 1.19 },
     COND_HI: { s: 'warning_beep_01', every: 5, g: 0.3, r: 0.84 }, HEPA_DP: { s: 'warning_beep_01', every: 5, g: 0.3, r: 1.19 },
     FUEL_PEAK: { s: 'warning_beep_02', every: 6, g: 0.3, r: 0.84 }, BURN_LIM: { s: 'warning_beep_03', every: 6, g: 0.3, r: 0.84 },
-    TB_VIB: { s: 'bell_01', every: 6, g: 0.3 }, TB_DEXP: { s: 'bell_01', every: 6, g: 0.3, r: 0.89 }, TB_BRG: { s: 'bell_01', every: 6, g: 0.3, r: 1.12 }
+    TB_VIB: { s: 'bell_01', every: 6, g: 0.3 }, TB_DEXP: { s: 'bell_01', every: 6, g: 0.3, r: 0.89 }, TB_BRG: { s: 'bell_01', every: 6, g: 0.3, r: 1.12 },
+    // 核計装の軽い警報(前は ALM_OTHER で同じ音だった。2026-12-13 ユーザーが選んだ freesound の 2 つを切り分けた音)
+    FLUX_HIGH: { s: 'beep_alarm_01', every: 4, g: 0.3 }, SUR_HIGH: { s: 'pc_beep_01', every: 5, g: 0.3 }, LOCAL_HIGH: { s: 'pc_beep_02', every: 4, g: 0.3 },
+    DET_FAIL: { s: 'pc_beep_03', every: 4, g: 0.3 }, ROD_BLOCK: { s: 'pc_beep_04', every: 4, g: 0.3 }, PERIOD_SHORT: { s: 'pc_beep_05', every: 5, g: 0.3 }
   };
   var ALM_EQ = { s: 'bell_01', every: 8, g: 0.28, r: 0.79 }, ALM_OTHER = { s: 'warning_beep_03', every: 6, g: 0.28, r: 0.71 };
   // 2〜6号機の警報窓: 赤(トリップ・スクラムなど)は重い警報、黄は火災報知の音を窓ごとに変えて鳴らす
-  var ALM_RED = ['npp_alarm_01', 'npp_alarm_02', 'npp_alarm_03', 'npp_alarm_04'], ALM_YEL = ['firealarm_01', 'firealarm_02', 'firealarm_03', 'firealarm_04', 'firealarm_05', 'firealarm_06', 'firealarm_07'];
+  // 2〜6号機の警報窓の音。窓ごとに決まった音を割り当て、同じ号機の違う警報が同じ音にならないようにする(2026-12-13 ユーザーの指示
+  // 「まったく違う警報に同じ音が使われてるのは問題」)。[赤(トリップ等)の時の音, 黄の時の音]。その色にならない窓は null。
+  // リングハルス原発の録音(npp_alarm_*)は原子力の号機(1〜3号機)だけ。汽力・GTCC・揚水は使わない(2026-12-13 ユーザーの指示)。
+  // キーは盤の窓の id(id の無い 2号機は並び順 a0〜a11)
+  var FA = function (n) { return 'firealarm_0' + n; }, WB = function (n) { return 'warning_beep_0' + n; };
+  var WIN_SND = {
+    pwr: {   // 一次圧力高, 一次圧力低, 加圧器水位高, 加圧器水位低, SG水位低, SG圧力高, 一次流量低, 出力高, 燃料温度高, Xe蓄積, TGトリップ, 原子炉トリップ
+      a0: ['npp_alarm_03', FA(1)], a1: [null, FA(2)], a2: [null, FA(3)], a3: [null, FA(4)], a4: ['pp_alarm_01', FA(5)], a5: ['pp_alarm_02', FA(6)],
+      a6: [null, FA(7)], a7: ['pp_alarm_03', WB(1)], a8: ['npp_alarm_02', WB(2)], a9: [null, WB(3)], a10: ['npp_alarm_04', null], a11: ['npp_alarm_01', null]
+    },
+    bwr: {
+      ann_pressHi: [null, FA(1)], ann_pressHiHi: ['npp_alarm_03', null], ann_lvlLo: [null, FA(2)], ann_lvlLoLo: ['npp_alarm_04', null],
+      ann_lvlHi: [null, FA(3)], ann_flowLo: [null, FA(4)], ann_aprmHi: [null, FA(5)], ann_perShort: [null, FA(6)],
+      ann_dwHi: ['npp_alarm_02', null], ann_spHi: [null, FA(7)], ann_crdLo: [null, WB(1)], ann_scramA: ['npp_alarm_01', null]
+    },
+    steam: {
+      'al-lvlHH': ['pp_alarm_01', FA(1)], 'al-lvlLL': ['pp_alarm_02', FA(2)], 'al-dpH': ['pp_alarm_03', FA(3)], 'al-mtH': [null, FA(4)],
+      'al-rtH': [null, FA(5)], 'al-furnH': [null, FA(6)], 'al-flame': ['alarm_clock_loop', null], 'al-fwL': [null, FA(7)],
+      'al-shmH': [null, WB(1)], 'al-vibH': [null, WB(2)], 'al-vacL': [null, WB(3)], 'al-o2H': [null, 'bell_01']
+    },
+    gtcc: {
+      alEgtHi: [null, FA(1)], alEgtHihi: ['pp_alarm_01', null], alGtTrip: ['pp_alarm_02', null], alTitHi: [null, FA(2)],
+      alLvlLo: [null, FA(3)], alLvlHi: [null, FA(4)], alPrsHi: [null, FA(5)], alStmLo: [null, FA(6)],
+      alVacLo: [null, FA(7)], alOilLo: [null, WB(1)], alFuelLo: [null, WB(2)], alStTrip: ['pp_alarm_03', null]
+    },
+    hydro: {
+      'alm-pressH': [null, FA(1)], 'alm-pressHH': ['pp_alarm_01', null], 'alm-vibH': ['pp_alarm_02', null], 'alm-rough': [null, FA(2)],
+      'alm-cav': [null, FA(3)], 'alm-upLow': [null, FA(4)], 'alm-upHigh': [null, FA(5)], 'alm-lowHigh': [null, FA(6)],
+      'alm-over': ['pp_alarm_03', null], 'alm-tmpH': [null, FA(7)], 'alm-upEmpty': [null, WB(1)], 'alm-pumpNG': [null, WB(2)]
+    }
+  }[PLANT] || {};
+  function winSound(id, red) {
+    var e = WIN_SND[id], f = e && (red ? (e[0] || e[1]) : (e[1] || e[0]));
+    if (!f) return null;
+    return /_loop$|^npp_alarm|^pp_alarm/.test(f) ? { s: f, loop: 1, g: /^pp_alarm/.test(f) ? 0.2 : 0.26 } : { s: f, every: 3.12, g: 0.28 };
+  }
   var almNext = {};
   var almActive = {};   // id -> [{ src, g }] 再生中の断続警報
   var almGen = {};      // id -> 世代番号 (消音・解除で進め、読込待ちの遅延再生を阻止)
@@ -398,7 +440,7 @@
     (bs.fw || []).forEach(function (m, i) { o['fw' + i] = !!(m && m.run); });
     (bs.cp || []).forEach(function (r, i) { o['cp' + i] = !!r; });
     (bs.cw || []).forEach(function (r, i) { o['cw' + i] = !!r; });
-    if (bs.eccs) { bs.eccs.p.forEach(function (r, i) { o['eccs' + i] = !!r; }); o.dsl = !!(bs.eccs.d && bs.eccs.d.run); }
+    if (bs.eccs) { bs.eccs.p.forEach(function (r, i) { o['eccs' + i] = !!r; }); var dd = bs.eccs.d || {}; o.dsl = !!(dd.run && (dd.ts == null || dd.ts >= 0.5)); o.dslBrk = !!(dd.run && (dd.brk || dd.brk === undefined)); }
     return o;
   }
   function pumpSounds(started, stopped) {
@@ -422,11 +464,13 @@
     if (cur.brk !== prev.brk) one(pick('brk', BRK), 0.9);
     var started = 0, stopped = 0;
     Object.keys(cur.run).forEach(function (k) {
-      if (k === 'dsl' || prev.run[k] === undefined || cur.run[k] === prev.run[k]) return;
+      if (k === 'dsl' || k === 'dslBrk' || prev.run[k] === undefined || cur.run[k] === prev.run[k]) return;
       if (cur.run[k]) started++; else stopped++;
     });
     pumpSounds(started, stopped);
-    if (cur.run.dsl !== prev.run.dsl) { one(pick('brk', BRK), 0.6); dgSet(cur.run.dsl); }
+    // DG: 起動指令から 0.5 秒(始動空気弁が開いて回り始める時)に起動の音、約 10 秒で発電機の遮断器が入る音。止める時は遮断器が切れる音
+    if (cur.run.dslBrk !== prev.run.dslBrk && prev.run.dslBrk !== undefined) one(pick('brk', BRK), 0.6);
+    if (cur.run.dsl !== prev.run.dsl) dgSet(cur.run.dsl);
     else if (cur.run.dsl && !dg) dgSet(true, 0, true);
     else if (!cur.run.dsl && dg) dgSet(false);
     if ((cur.eccsV > 0.02 && prev.eccsV <= 0.02) || (cur.dump > 0.05 && prev.dump <= 0.05) || (cur.msiv && !prev.msiv)) one(pick('flow', FLOW), 0.5);
@@ -438,7 +482,7 @@
     var nM = 0; for (var i = 0; i < 8; i++) if (cur.run['mcp' + i]) nM++;
     var rpm = bs && bs.tb ? bs.tb.rpm || 0 : 0, mw = s.electricMW || 0;
     loop('machine_room_loop', 0.1);
-    var nO = 0; Object.keys(cur.run).forEach(function (k) { if (k !== 'dsl' && !/^mcp/.test(k) && cur.run[k]) nO++; });
+    var nO = 0; Object.keys(cur.run).forEach(function (k) { if (k !== 'dsl' && k !== 'dslBrk' && !/^mcp/.test(k) && cur.run[k]) nO++; });
     loop('fan_high_loop', 0.12 * Math.sqrt(nM), { tau: 1.5 });
     loop('fan_low_loop', Math.min(0.3, 0.08 * Math.sqrt(nO)), { tau: 1.5 });
     loop('generator_loop', 0.2 * Math.min(1, rpm / 3000));
@@ -473,6 +517,7 @@
     ['pumpsRunning', 'recircLoopsRunning', 'feedPumpsRunning', 'fansRunning', 'millsRunning', 'unitsOnline'].forEach(function (k) {
       if (typeof s[k] === 'number') { o.run[k] = s[k]; o.nRun += s[k]; }
     });
+    o.rcFast = s.recircPumpFast && s.recircPumpOn ? [0, 1].map(function (i) { return !!(s.recircPumpFast[i] && s.recircPumpOn[i]); }) : null;   // 3号機 再循環ポンプの高速
     o.mdbfp = !!s.mdbfpRunning; o.hasRpm = s.speedRpm != null || s.turbineRpm != null || s.rpm != null; o.tripped = !!s.turbineTripped;
     // 警報窓: 点滅している(確認していない)窓
     if (bd) [].forEach.call(bd.querySelectorAll('#alarms > *, #annunGrid > *, #almGrid > *'), function (e, i) {
@@ -511,14 +556,18 @@
     if (ignited) one('boiler_ignite', 0.5);
     if (!ignited) pumpSounds(started, stopped);
     if (cur.mdbfp && !gprev.mdbfp) one('machine_start', 0.4);
+    // 3号機 再循環ポンプの低速 → 高速: 低周波 MG の遮断器が開き、主の遮断器が入って回り上がる音。高速 → 低速は遮断器の音だけ(2026-12-12)
+    if (cur.rcFast && gprev.rcFast) for (var ri = 0; ri < 2; ri++) {
+      if (cur.rcFast[ri] && !gprev.rcFast[ri]) { one(pick('brk', BRK), 0.6); one('fan_to_high', 0.2); }
+      else if (!cur.rcFast[ri] && gprev.rcFast[ri] && cur.run.recircLoopsRunning === gprev.run.recircLoopsRunning) one(pick('brk', BRK), 0.6);
+    }
     if (cur.rod != null && gprev.rod != null) rods(cur.rod, dt, gprev.rod);
     // 新しく点滅した窓があれば、ブザーを止めていても鳴らし直す
     Object.keys(cur.alm).forEach(function (id) { if (!blinkSeen[id]) { blinkSeen[id] = 1; silenced = false; } });
     Object.keys(blinkSeen).forEach(function (id) { if (!(id in cur.alm)) delete blinkSeen[id]; });
     var want = {};
     if (!silenced) Object.keys(cur.alm).forEach(function (id, i) {
-      var h = 0; for (var k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0;
-      want[id] = cur.alm[id] ? { s: ALM_RED[h % ALM_RED.length], loop: 1, g: 0.26 } : { s: ALM_YEL[h % ALM_YEL.length], every: 3.12, g: 0.28 };
+      var a = winSound(id, cur.alm[id]); if (a) want[id] = a;
     });
     alarms(want);
     // 背景の音
@@ -605,6 +654,8 @@
       o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.09);
     },
     click: function () { unlock(); mclick(false); },
+    sw: function (g) { unlock(); if (ready()) swPlay(pick('swr', SWR), g); },   // 切替スイッチ・ピストル形のつまみが止まる所へ入った時の「ガチャッ」(js/ctlsw.js)
+    unlock: unlock,   // メニューの「起動」を押した時に、メニューから呼ぶ(js/play-host.js。盤の中をクリックしなくても音が出るように)
     cover: cover, dg: dgSet,
     level: function () { return level; }, setLevel: setLevel, physical: physical
   };

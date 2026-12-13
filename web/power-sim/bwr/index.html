@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" class="sim-root">
+<html lang="ja" class="sim-root pps-loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +34,7 @@
   .tag.g{background:#3f6247;color:#e6f0e2}
   .tag.dark{background:#26282a;color:#f0ede2}
   .tag.red{background:#7e2010;color:#ffe9e2}
-  .win{background:#17181a;color:#d8e6c8;border:1px solid #33363a;padding:2px 8px;
+  .win{background:#0b0e0b;color:#dce8c8;border:1px solid #33363a;padding:2px 8px;
     font-size:14px;text-align:right;box-shadow:inset 0 1px 4px rgba(0,0,0,.7);white-space:nowrap}
   .win.cream{background:#e9e4cd;color:#26241c;box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
   .win small{font-size:9.5px;margin-left:2px}
@@ -69,7 +69,10 @@
   .col{display:flex;flex-direction:column;gap:6px;min-height:0}
   /* core map */
   #coreWrap{display:flex;gap:8px;align-items:stretch;margin-top:9px}
-  #coreMap{position:relative;width:228px;height:228px;flex:none;margin:0 auto}
+  #coreMap{position:relative;width:228px;height:228px;flex:none;margin:0}   /* 左の座標の数字(1・9・17・25)が欄の端につかないよう #coreWrap に左 14px */
+  #coreWrap{justify-content:space-between;padding-left:14px}
+  #coreKv{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:none}
+  #coreKv .cw{flex:none;justify-content:space-between}
   #coreMap .tile{position:absolute;border:1px solid rgba(70,66,50,.45)}
   #coreMap .blade{position:absolute;color:#33322a;font-size:11px;font-weight:700;text-align:center;line-height:1;
     text-shadow:0 0 3px #e9e4cd,0 0 3px #e9e4cd}
@@ -82,6 +85,7 @@
   .gauge{flex:1;text-align:center}
   .gauge svg{width:100%;max-width:100px;aspect-ratio:1;display:block;margin:0 auto}
   .gauge .gtag{margin-top:1px}
+  .sim-page .gauge div:has(>.dialtag:only-child){padding:1px 0 2px !important}   /* 棒位置の欄が下の段にかぶらないよう、番号の札の上下を詰める(2026-12-12) */
   /* annunciator */
   #annunGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
   .atile{background:#b9b49e;border:1px solid #6d6852;color:#4a4636;font-size:11.5px;font-weight:700;
@@ -101,8 +105,8 @@
   .langbtn.on,.setbtn.on{background:#e7e1cb;color:#26241c}
   html[lang] .setlab{min-width:74px}
   html[lang] .strip .slab{width:96px;min-width:96px !important}   /* 日英露で同じ幅(棒の長さ・位置が言語で変わらない。2026-12-08) */
-  html:is([lang="en"],[lang="ru"]) .strip .slab{font-size:10.5px}
-  html:is([lang="en"],[lang="ru"]) .atile{font-size:10px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .strip .slab{font-size:10.5px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .atile{font-size:10px}
   /* strips */
   .strip{display:flex;align-items:center;gap:7px;padding:1px 0;border-bottom:1px solid rgba(0,0,0,.18)}
   .strip:last-child{border-bottom:none}
@@ -154,13 +158,33 @@
   .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#annunGrid{flex:1;min-width:0}
   .almkeys{display:flex;flex-direction:column;gap:4px}
   #recircRows.pps-cells:is(#_,*):is(#_,*){display:grid !important;grid-template-columns:repeat(3,max-content);grid-template-rows:auto auto;grid-auto-flow:column;justify-content:space-between;align-content:start}
+  /* 再循環の並び(2026-12-12): A の行 = RCP-A・速度切替 A・流量弁 A・流量制御、B の行 = RCP-B・速度切替 B・流量弁 B */
+  #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(1){grid-area:1/1}
+  #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(2){grid-area:2/1}
+  #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(3){grid-area:1/2;align-self:start}
+  #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(4){grid-area:2/2;align-self:start}
+  #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(5){grid-area:1/3}
+  #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(6){grid-area:2/3}
+  /* 流量制御(自動/手動)は A・B 両方に効くので、流量弁の右・再循環速度の設定器の左の列に、A の行と高さをそろえて置く(速度 B の下では速度 B のボタンにかぶり、A・B の間の真ん中では不自然、設定器の上へ横にずらすのもだめと言われた。2026-12-12) */
+  #recircRows.pps-cells:is(#_,*):is(#_,*){grid-template-columns:repeat(4,max-content)}
+  #recircRows.pps-cells:is(#_,*):is(#_,*)>#flowRow{grid-area:1/4;align-self:start}
+  #recircRows.pps-cells:is(#_,*):is(#_,*){column-gap:4px}   /* 列の間の最小(広い盤では space-between で均等に空く) */
+  /* 4:3・5:4 の画面(盤の幅 1280)では 4 列と設定器が横に入らない → 設定器を 4 列目の流量制御の下に置く(.rc-narrow は下の fitRecirc が付ける) */
+  #recircSect.rc-narrow>div:nth-child(2){position:relative;display:block !important;min-height:var(--rcH,0px)}
+  #recircSect.rc-narrow .ma[data-ma="rcp"]{position:absolute;right:0;top:var(--rcT,0px)}
+  /* 棒位置: CRD 水圧系などの窓は、丸い計器の右に縦に並べる(計器の下に 2 段で置くと、下のタービンの区画にかぶった。2026-12-12) */
+  #selSect .selbody{display:flex;gap:8px;align-items:stretch}
+  #selSect .selbody>.gauges{flex:1;min-width:0}
+  #selSect .crdcol{flex:none;width:96px;display:flex;flex-direction:column;justify-content:space-between}
+  #selSect .cwv{flex-direction:column;align-items:stretch;gap:1px;flex:none}
+  #selSect .cwv>.tag:first-child{flex:none;text-align:center}
   #feedRows{justify-content:space-around}
   body.ppstd #tgRows.pps-cells{column-gap:6px !important}
   #crdRows{margin-left:auto;flex:none}
   body.ppstd .pps-cells>.eqrow{padding:0;border-bottom:0}
   /* 名札+窓(.cw): 窓は欄ごとに決まった幅で右に寄せ、名札が残りを埋める(窓の左右の端が上下でそろう。2026-12-08 ユーザーの指示「7 セグの位置は揃えて」) */
   .cw>.tag:first-child{flex:1 1 0;min-width:0 !important;padding:1px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  html:is([lang="en"],[lang="ru"]) .cw>.tag:first-child{font-size:9px;letter-spacing:-0.02em}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .cw>.tag:first-child{font-size:9px;letter-spacing:-0.02em}
   .cw>.win{flex:none !important;width:96px;box-sizing:border-box}
   #coreSect .cw{gap:3px}
   #coreSect .cw>.win{width:64px}
@@ -184,6 +208,10 @@
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/dcstop.css">
+<style>/* 盤は js が全部動くまで見せない(読み込み中に元の形の盤が見えないように。js/reveal.js が外す。js/reveal.js が読めなかった時も 30 秒で見せる) */
+html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
+@keyframes ppsReveal{to{opacity:1}}</style>
+<script src="../js/reveal.js"></script>
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -240,7 +268,7 @@
     <span class="dcs-badge">NUC-03</span>
     <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="simClock">00:00:00</span><span class="dcs-m">3号機 BWR-5&nbsp;&nbsp;БЩУ-BWR&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no">61-01</span></div>
     <span class="dcs-lab">指令</span><div class="win num dcs-val" id="demandWin">1,098 <small>MWe</small></div>
-    <span class="dcs-lab">時刻</span><div class="win num dcs-val" id="simClock">00:00:00</div>
+    <span class="dcs-lab dcs-hide">時刻</span><div class="win num dcs-val dcs-hide" id="simClock">00:00:00</div>
     <div class="indp dcs-lamps" id="stateInd"><span class="ind sq" data-lens="wh" data-mode="cold">冷態 停止</span><span class="ind sq" data-lens="wh" data-mode="hot">高温 待機</span><span class="ind sq" data-lens="gn" data-mode="power">出力 運転</span><span class="ind sq" data-lens="rd" id="indDamage">炉心 損傷</span></div>
   </div>
   <div id="tabbar" class="dcs-r2">
@@ -258,28 +286,29 @@
           <span class="tag" style="margin-left:auto">熱出力</span><div class="win num hwin2" id="wTh">100 <small>%</small></div></div>
         <div id="coreWrap">
           <div id="coreMap"></div>
-        </div>
-        <div style="display:flex;gap:6px;margin-top:5px">
+        <!-- APRM・周期・ボイドは炉心図の右(前は図の下の 1 行。図の左右が空いていて、その分「棒位置」の欄が下の段にかぶって切れていた。2026-12-12) -->
+        <div id="coreKv">
           <div class="cw"><span class="tag g">APRM</span><div class="win num" id="wAprm" data-cells="4">100.0 <small>%</small></div></div>
           <div class="cw"><span class="tag g">周期 T</span><div class="win num" id="wPer">∞ <small>s</small></div></div>
           <div class="cw"><span class="tag g">ボイド</span><div class="win num" id="wVoid">36.9 <small>%</small></div></div>
+        </div>
         </div>
       </div>
       <div class="sect" id="selSect" style="flex:1">
         <div class="secthead"><span class="tag">棒位置</span><span class="tag">ノッチ</span><span class="tag y">0–48</span>
           <span class="tag" id="crdTag" style="margin-left:auto">CRD 水圧系</span></div>
-        <div class="gauges">
+        <div class="selbody">
+          <div class="gauges">
           <div class="gauge"><svg id="gAll"></svg><div><span class="tag y gtag dialtag">62-11</span></div><div style="font-size:11px;font-weight:700;margin-top:0">全棒平均</div></div>
           <div class="gauge"><svg id="gA"></svg><div><span class="tag y gtag dialtag">62-13</span></div><div style="font-size:11px;font-weight:700;margin-top:0">A群</div></div>
           <div class="gauge"><svg id="gB"></svg><div><span class="tag y gtag dialtag">62-15</span></div><div style="font-size:11px;font-weight:700;margin-top:0">B群</div></div>
         </div>
-        <div style="display:flex;gap:6px;margin-top:0">
-          <div class="cw"><span class="tag g">駆動水圧</span><div class="win num off" id="wCrdP">--- <small>MPa</small></div></div>
-          <div class="cw"><span class="tag g">蓄圧器</span><div class="win num off" id="wAccP">--- <small>MPa</small></div></div>
-        </div>
-        <div style="display:flex;gap:6px;margin-top:2px">
-          <div class="cw"><span class="tag g">SDV 水位</span><div class="win num off" id="wSdv">--- <small>%</small></div></div>
-          <div class="cw"><span class="tag g">Xe-135</span><div class="win num" id="wXe">1.00</div></div>
+          <div class="crdcol">
+            <div class="cw cwv"><span class="tag g">駆動水圧</span><div class="win num off" id="wCrdP">--- <small>MPa</small></div></div>
+            <div class="cw cwv"><span class="tag g">蓄圧器</span><div class="win num off" id="wAccP">--- <small>MPa</small></div></div>
+            <div class="cw cwv"><span class="tag g">SDV 水位</span><div class="win num off" id="wSdv">--- <small>%</small></div></div>
+            <div class="cw cwv"><span class="tag g">Xe-135</span><div class="win num" id="wXe">1.00 <small></small></div></div>
+          </div>
         </div>
       </div>
     </div>
@@ -521,14 +550,32 @@ function eqRow(tag, lampId, startId, stopId, startLab, stopLab, extra, startDis,
     <span class="grow"><button class="pbtn green${sCls}" id="${startId}"${sAttr}>${startLab}</button>
     <button class="pbtn red${pCls}" id="${stopId}"${pAttr}>${stopLab}</button></span>${extra || ""}</div>`;
 }
-/* 再循環: 区画を 3 列に(RCP-A・RCP-B / 流量弁 A・B / 流量制御)。名前は押ボタンの上の銘板(2026-12-08 ユーザーの指示「ボタンの横に説明があるのは不自然」) */
+/* 再循環: 区画を 3 列に(RCP-A・RCP-B / 速度切替 A・B / 流量弁 A・B。並びは <style> の #recircRows)。名前は押ボタンの上の銘板(2026-12-08 ユーザーの指示「ボタンの横に説明があるのは不自然」)
+   速度切替 A・B: 低速(低周波 MG。起動はいつも低速から)/高速 の押ボタン。今の側が光り、切り替えて回り上がる・下がる間は点滅(2026-12-12) */
 $("recircRows").innerHTML = [0, 1].map(i =>
   eqRow("RCP-" + (i ? "B" : "A"), "rcLamp" + i, "rcStart" + i, "rcStop" + i, "起動", "停止",
     `<div class="win num" id="rcSpd${i}" data-cells="3">100 <small>%</small></div>`)).join("") +
+  [0, 1].map(i => `<div class="eqrow"><span class="tag etag">速度切替 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span>
+    <span class="grow"><button class="pbtn" id="rcSlow${i}">低速</button><button class="pbtn" id="rcFast${i}">高速</button></span></div>`).join("") +
   [0, 1].map(i => `<div class="eqrow"><span class="tag etag">流量弁 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span>
     <span class="grow"><button class="pbtn" id="rcFcvDn${i}">閉</button><button class="pbtn" id="rcFcvUp${i}">開</button></span>
     <div class="win num" id="rcFcv${i}" data-cells="3">--- <small>%</small></div></div>`).join("");
-$("recircRows").appendChild($("flowRow"));
+$("recircRows").appendChild($("flowRow"));   /* 流量制御の自動/手動は 4 列目・A の行(並びは <style> の #recircRows) */
+/* 盤が狭くて 4 列+設定器が横に入らない時だけ、設定器を流量制御の下へ(2026-12-12) */
+function fitRecirc() {
+  const sect = $("recircSect"), box = sect && sect.children[1], ma = box && box.querySelector('.ma[data-ma="rcp"]'), fr = $("flowRow");
+  if (!ma || !fr || !box.clientWidth) return;
+  const need = 4 * 84 + 3 * 4 + 6 + ma.offsetWidth;
+  const narrow = box.clientWidth < need;
+  sect.classList.toggle("rc-narrow", narrow);
+  if (narrow) {
+    const top = fr.offsetTop + fr.offsetHeight + 6;
+    sect.style.setProperty("--rcT", top + "px");
+    sect.style.setProperty("--rcH", (top + ma.offsetHeight) + "px");
+  }
+}
+addEventListener("resize", () => requestAnimationFrame(fitRecirc));
+addEventListener("load", () => { fitRecirc(); setTimeout(fitRecirc, 300); });
 $("crdRows").innerHTML = [0, 1].map(i =>
   eqRow("CRD-" + (i ? "B" : "A"), "crdLamp" + i, "crdStart" + i, "crdStop" + i, "起動", "停止", "", false, false)).join("");
 $("feedRows").innerHTML = [0, 1, 2].map(i =>
@@ -721,11 +768,21 @@ function refresh() {
     const lt = !!(st.recircLoopTripped && st.recircLoopTripped[i]);
     const ls = st.recircLoopSpeed ? st.recircLoopSpeed[i] : st.recircPumpSpeed;
     const running = on && !lt && !st.pumpTripped;
-    const moving = running ? (ls < st.recircPumpCmd - 0.02) : (ls > 0.01);
+    const fast = !!(st.recircPumpFast && st.recircPumpFast[i]);
+    const goal = fast ? st.recircPumpCmd : (st.recircLowSpeed || 0.25);   /* 低速は速度指令によらず一定 */
+    const moving = running ? (ls < goal - 0.02) : (ls > 0.01);
     setLamp("rcLamp" + i, running || ls > 0.01, moving ? (running ? "on blink" : "on blink dn") : "on");
     setHTML("rcSpd" + i, fmt(ls * 100, 0) + " <small>%</small>");
     $("rcStart" + i).classList.toggle("nogo", on);
     $("rcStop" + i).classList.toggle("nogo", !on);
+    /* 速度: 回っている間だけ、今の側が光る。切り替えた後、回転が行き先に着くまでは点滅 */
+    const shift = running && Math.abs(ls - goal) > 0.02;
+    $("rcSlow" + i).classList.toggle("on", running && !fast);
+    $("rcFast" + i).classList.toggle("on", running && fast);
+    $("rcSlow" + i).classList.toggle("blink", running && !fast && shift);
+    $("rcFast" + i).classList.toggle("blink", running && fast && shift);
+    $("rcSlow" + i).classList.toggle("nogo", !running || !fast);
+    $("rcFast" + i).classList.toggle("nogo", !running || fast);
   }
 
   /* 流量調節弁 FCV の開度窓と、流量制御 自動/手動の表示 */
@@ -817,6 +874,9 @@ for (let i = 0; i < 2; i++) {
     sim.stopRecircPump(i);
     refresh();
   };
+  /* 低速 ⇔ 高速(高速は給水流量 20% 以上の時だけ。条件が足りない時は計算が断り、記録に理由が残る) */
+  $("rcSlow" + i).onclick = () => { if (!$("rcSlow" + i).classList.contains("nogo")) { sim.setRecircPumpFast(i, false); refresh(); } };
+  $("rcFast" + i).onclick = () => { if (!$("rcFast" + i).classList.contains("nogo")) { sim.setRecircPumpFast(i, true); refresh(); } };
 }
 for (let i = 0; i < 3; i++) {
   $("fwStart" + i).onclick = () => { sim.startFeedPump(i); refresh(); };
@@ -973,7 +1033,7 @@ requestAnimationFrame(loop);
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"流量弁 A":"FCV-A","流量弁 B":"FCV-B","マルチ":"MULTI","運転":"RUN","データ":"DATA",
+const I18N={"流量弁 A":"FCV-A","流量弁 B":"FCV-B","速度切替 A":"SPD SEL A","速度切替 B":"SPD SEL B","低速":"SLOW","高速":"FAST","マルチ":"MULTI","運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格運転中":"RATED","低出力 (25%)":"LOW PWR 25%","高温ゼロ出力":"HOT ZERO","冷態停止 (完全停止)":"COLD SHUTDOWN","冷態停止":"COLD SHUTDOWN",
 "3号機 BWR-5":"UNIT 3 BWR-5","BWR-5 制御盤":"BWR-5 CONTROL PANEL",

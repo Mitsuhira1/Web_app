@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" class="sim-root">
+<html lang="ja" class="sim-root pps-loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,13 +44,13 @@ html[lang] .setlab{min-width:86px}
 .langbtn,.setopt{font-family:inherit;font-size:12px;font-weight:700;padding:5px 10px;background:#6d7276;color:#d8d5c8;border:1px solid #43484c;cursor:pointer;white-space:nowrap}
 .langbtn.on,.setopt.on{background:#e7e1cb;color:#26241c}
 html[lang] .strip{grid-template-columns:34px 94px 1fr 86px}
-html:is([lang="en"],[lang="ru"]) .strip .lb{font-size:10px}
-html:is([lang="en"],[lang="ru"]) .atile{font-size:10px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .strip .lb{font-size:10px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .atile{font-size:10px}
 .tstat{color:#e8e6da;font-size:12px}
 /* ===== panels ===== */
 #mainTab{padding:6px;height:724px}
 #cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:614px}
-#desk{display:flex;gap:6px;height:86px;margin-top:6px}
+#desk{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:86px;margin-top:6px}   /* 上の 3 列(#cols)と同じ列: 原子炉トリップは左の列の下、安全系はまん中の列の下(2026-12-12 ユーザーの指示「上の並びに合わせて」) */
 .almkeys:is(#_,*){display:grid;grid-template-columns:40px 40px;gap:6px 4px}
 .almwrap:is(#_,*){gap:4px}
 body.dim .panel{background:#7d8386}
@@ -72,8 +72,10 @@ button.wide{width:100%}
 .dwin.offval{color:#dce8c8;justify-content:flex-end}
 .row{display:flex;align-items:center;gap:4px}
 .lbl{font-size:11px;line-height:12px;color:#e8e6da;font-weight:700;white-space:nowrap}   /* 行の高さを決める(字体で名札の高さが変わり、窓が 1px ずれるのを防ぐ) */
+.lbl:has(+.dwin){margin-bottom:3px}   /* 窓の上の名札は、窓の枠から離す(字が枠にかぶって見えた。2026-12-12) */
 /* core map */
-#coreMap{width:236px;margin:0 auto;display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#565b54;padding:4px}
+#coreMap{width:220px;   /* 236 だと左の列(炉心図・棒位置・格納容器)が下の原子炉トリップの段に少しかぶった(2026-12-12) */
+margin:0 auto;display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#565b54;padding:4px}
 .tile{aspect-ratio:1;background:#8b957f}
 .tile.hot1{background:#c9b458}.tile.hot2{background:#cf8433}.tile.hot3{background:#c25e1e}
 .tile.out{background:transparent}
@@ -108,18 +110,27 @@ body.ppstd .pps-cells:is(#_,*):is(#_,*).tgcells{justify-content:space-between;fl
 .safe3{display:grid;grid-template-columns:repeat(3,max-content);justify-content:flex-start !important;gap:0 10px}   /* 区画は左から詰めて並べ、右の余りは盤面のまま(2026-12-12 ユーザーの指示「スカスカ。もっと詰めて」) */
 .safe3.pps-cells:is(#_,*):is(#_,*){column-gap:12px !important}
 .safe3 .oprow{grid-template-columns:auto 40px 40px 40px;gap:4px;margin:0}
+/* 余熱除去・安全注入の窓は押ボタンの右(名札は窓の上) */
+.safe3 .oprow:has(.sfwin):is(#_,*):is(#_,*){grid-template-columns:40px 40px 96px !important;column-gap:4px}
+.safe3 .oprow:has(.sfwin)>.nm:is(#_,*){grid-column:1/4 !important;width:auto !important;max-width:none !important}
+.safe3 .sfwin{grid-row:2;grid-column:3;display:flex;flex-direction:column;justify-content:flex-end}
+.safe3 .sfwin .lbl{color:#141614;font-size:10px;line-height:11px;margin:0 0 2px}
+.safe3 .sfwin .dwin{width:96px;box-sizing:border-box}
 html[lang] .safe3 .oprow{grid-template-columns:auto 40px 40px 40px}
 .opgrid{display:grid;gap:3px}
 .oprow{display:grid;grid-template-columns:64px 14px 1fr 1fr;gap:3px;align-items:center;margin-bottom:2px}
 .oprow .nm{font-size:11px;font-weight:700;color:#f0eee2;white-space:nowrap}
 .oppair{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 html[lang] .oprow{grid-template-columns:92px 12px 1fr 1fr}
-html:is([lang="en"],[lang="ru"]) .oprow .nm{font-size:10px}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .oprow .nm{font-size:10px}
 canvas#rec{width:100%;height:124px;background:#ddd6bd;display:block;border:1px solid #3a3a30}
 /* trip box */
-#tripBox{background:#7a6a35;border:2px solid #33373a;padding:0 12px 3px;display:flex;align-items:flex-end;gap:18px}
-#tripBox .cvttl{align-self:center;display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-right:auto}
-#tripBox #tripReset{align-self:center}
+/* 原子炉トリップ(2026-12-12 ユーザーの指示「ボタンもラベルも下すぎる。トリップと復帰の高さも違う」): 名前は安全系の見出しと同じ上の段、
+   トリップ(カバー付き)と復帰は残りの高さの真ん中に並べ、復帰はトリップの押ボタンと同じ高さ・同じ上下の位置 */
+#tripBox{background:#7a6a35;border:2px solid #33373a;padding:4px 12px 4px;display:flex;flex-direction:column;gap:2px}
+#tripBox .cvttl{display:flex;flex-direction:row;align-items:center;gap:8px}
+#tripBox .tripops{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;padding-top:6px}
+#tripBox #tripReset:is(#_,*):is(#_,*){height:34px !important;min-height:0 !important;box-sizing:border-box}
 #tripBtn{background:#a31f14;color:#fff;font-size:16px;font-weight:700;padding:0;letter-spacing:2px}
 /* diagram */
 #diaWrap{background:#3f4448;border:0;height:100%;padding:0;box-shadow:none !important}
@@ -145,6 +156,10 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/dcstop.css">
+<style>/* 盤は js が全部動くまで見せない(読み込み中に元の形の盤が見えないように。js/reveal.js が外す。js/reveal.js が読めなかった時も 30 秒で見せる) */
+html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
+@keyframes ppsReveal{to{opacity:1}}</style>
+<script src="../js/reveal.js"></script>
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -195,7 +210,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
  <span class="dcs-lab">電気出力</span><div class="hwin num dcs-val"><span id="hMWe">1,150</span><small>MWe</small></div>
  <span class="dcs-lab">熱出力</span><div class="hwin num dcs-val"><span id="hMWt">3,411</span><small>MWt</small></div>
  <span class="dcs-lab">指令</span><div class="hwin num dcs-val"><span id="hCmd">1,150</span><small>MWe</small></div>
- <span class="dcs-lab">時刻</span><div class="hwin num dcs-val" id="hClock">00:00:00</div>
+ <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-val dcs-hide" id="hClock">00:00:00</div>
  <div id="stateLamp" class="indp dcs-lamps"><span class="ind sq" data-lens="wh" data-mode="cold">低温 停止</span><span class="ind sq" data-lens="wh" data-mode="hot">高温 零出力</span><span class="ind sq" data-lens="gn" data-mode="power">出力 運転</span><span class="ind sq" data-lens="rd" id="indDamage">炉心 損傷</span></div>
 </div>
 <div id="tabs" class="dcs-r2">
@@ -228,13 +243,11 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
   </div>
   <div class="panel">
    <div class="phead"><span class="t">格納容器</span><span class="tagno">61-01</span></div>
-   <!-- 5 つの窓を同じ 3 列の格子に(上下の窓の端をそろえる。2026-12-08 ユーザーの指示「7 セグの位置は揃えて」) -->
+   <!-- 3 つの窓を 3 列の格子に。余熱除去出口・安全注入の窓は、下の安全系のボタンの右(2026-12-12) -->
    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
     <div><div class="lbl">圧力 kPa</div><div class="dwin num offval" id="wCvp">---</div></div>
     <div><div class="lbl">温度 ℃</div><div class="dwin num offval" id="wCvt">---</div></div>
     <div><div class="lbl">スプレイ</div><div class="dwin num offval" id="wCvs">---</div></div>
-    <div><div class="lbl">余熱除去出口 ℃</div><div class="dwin num offval" id="wRhr">---</div></div>
-    <div><div class="lbl">安全注入 t/h</div><div class="dwin num offval" id="wSi">---</div></div>
    </div>
   </div>
  </div>
@@ -315,16 +328,16 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
  </div>
 </div>
 <div id="desk">
- <div id="tripBox" style="flex:1.02;min-width:0">
+ <div id="tripBox" style="min-width:0">
   <div class="cvttl"><span class="lbl" style="color:#fff">原子炉トリップ</span><span class="tagno">A3-1</span></div>
-  <div class="azguard" id="tripGuard"><div class="azwell"><button id="tripBtn" disabled>トリップ</button></div><div class="azcover" id="tripCover" role="button" tabindex="0" aria-label="トリップ カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
-  <button id="tripReset">復帰</button>
+  <div class="tripops"><div class="azguard" id="tripGuard"><div class="azwell"><button id="tripBtn" disabled>トリップ</button></div><div class="azcover" id="tripCover" role="button" tabindex="0" aria-label="トリップ カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
+  <button id="tripReset">復帰</button></div>
  </div>
- <div class="panel" style="flex:1.8;min-width:0">
+ <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
   <div class="safe3 pps-cells">
-   <div class="oprow"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn">起動</button><button id="rhrOff">停止</button></div>
-   <div class="oprow"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn">起動</button><button id="siOff">停止</button></div>
+   <div class="oprow"><span class="nm">余熱除去</span><span class="lamp" id="rhrLamp"></span><button id="rhrOn" class="grn">起動</button><button id="rhrOff">停止</button><div class="sfwin"><div class="lbl">出口 ℃</div><div class="dwin num offval" id="wRhr">---</div></div></div>
+   <div class="oprow"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn">起動</button><button id="siOff">停止</button><div class="sfwin"><div class="lbl">流量 t/h</div><div class="dwin num offval" id="wSi">---</div></div></div>
    <div class="oprow"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn">起動</button><button id="cvsOff">停止</button></div>
   </div>
  </div>
@@ -816,7 +829,7 @@ const I18N={"マルチ":"MULTI","データ":"DATA",
 "一次圧力":"RCS PRESS","加圧器水位":"PZR LEVEL","一次平均温度":"TAVG","高温側温度":"HOT LEG TEMP","一次流量":"RCS FLOW","SG圧力":"SG PRESS","SG水位":"SG LEVEL",
 "炉心図":"CORE MAP","出力 %":"OUTPUT %","周期 T s":"PERIOD T s","ホウ素 ppm":"BORON ppm","ホウ素":"BORON",
 "棒位置 セルシン":"ROD POSITION SELSYN","制御群 D":"CONTROL GROUP D","停止群":"SHUTDOWN GROUP","停止群 S":"SHUTDOWN GR S","S群":"GR S","一次圧力 MPa":"RCS PRESS MPa",
-"格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h",
+"格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h","出口 ℃":"OUTLET ℃","流量 t/h":"FLOW t/h",
 "カバー":"COVER","出力運転":"POWER OP","流量指令":"FLOW DEM","トリップ":"TRIP","復帰":"RESET",
 "安全系":"SAFETY SYSTEMS","余熱除去":"RHR","安全注入":"SI","CVスプレイ":"CV SPRAY",
 "操作キー":"CONTROL KEYS","倍率":"RATE","ブザー止":"MUTE","盤照明 切替":"PANEL LIGHT",

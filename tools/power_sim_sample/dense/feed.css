@@ -1,0 +1,21 @@
+/* 見本: 1号機 給水・復水タブのスカスカを無くす(2026-12-12)。欄は中身の高さだけにして、行の間を詰める。列の下の余りはそのまま空ける */
+#view-feed .col>.panel{flex:none !important}
+#view-feed .col>.panel>.pbody{flex:none;justify-content:flex-start;gap:6px;padding-bottom:2px}
+#view-feed .col>.panel:has(#trendFeedC){flex:1 1 auto !important}
+#view-feed .col>.panel:has(#trendFeedC)>.pbody{flex:1 1 auto}
+#view-feed .strip{margin-top:0 !important;margin-bottom:0 !important}
+/* ボタンの組は左に寄せる */
+#view-feed .pps-cells{justify-content:flex-start !important;column-gap:10px !important}
+/* 復水ポンプ・復水浄化: ボタンの組の右下に、流量・導電率の窓 */
+#view-feed .pbody:has(>.pps-cells+.kvc){flex-direction:row !important;align-items:flex-end;justify-content:space-between !important}
+#view-feed .pbody:has(>.pps-cells+.kvc)>.kvc{margin:0 0 2px auto}
+#view-feed .kv{display:flex !important;flex-direction:row !important;align-items:center;gap:10px;margin:0 !important}
+#view-feed .kv>.lab{flex:1;min-width:0;text-align:left;white-space:nowrap}
+/* 分離器 水位制御: 切替スイッチ 2 つの右に窓 4 つ(名札|窓) */
+#view-feed .pbody:has(.lvsel){flex-direction:row !important;align-items:flex-start;gap:16px}
+#view-feed .pbody:has(.lvsel)>.lvsel{flex:none}
+#view-feed .pbody:has(.lvsel)>.kvc{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+#view-feed .pbody:has(>.pps-cells+.kvc)>.pps-cells{flex-wrap:nowrap !important;flex:none}
+#view-feed .pbody:has(>.pps-cells+.kvc)>.kvc{flex:none;width:auto}
+#view-feed .kvc{align-items:stretch !important}
+#view-feed .pbody:has(.lvsel)>.kvc .kv>.lab{text-align:right}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" class="sim-root">
+<html lang="ja" class="sim-root pps-loading">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,6 +28,10 @@
   .sect::before,.sect::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;
     background:radial-gradient(circle at 35% 30%,#a8adb2,#595e63 60%,#33373b);top:3px}
   .sect::before{left:3px}.sect::after{right:3px}
+  /* 四隅のねじに見出しの札がかぶらないようにする(2026-12-12 ユーザーの指示「ねじ装飾と文字盤が被らないように」) */
+  .sect>.secthead{padding:0 7px}
+  /* 警報窓の下の縁が欄の端にかぶっていた(ほかの号機と同じく 6px ほどあける。2026-12-12 ユーザーの指示) */
+  .almsect{padding-top:4px}.almsect>.secthead{margin-bottom:2px}
   .tag{display:inline-block;background:#ddd5ba;color:#26241c;font-size:10.5px;font-weight:700;letter-spacing:.05em;
     padding:2px 7px;border:1px solid #8f8871;border-radius:1px;box-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap}
   .tag.y{background:#d9b23a;border-color:#9a7d22}
@@ -37,10 +41,10 @@
   .secthead .sp{margin-left:auto}
   .unit .secthead{gap:4px}
   .unit .secthead .ind{width:32px}
-  html:is([lang="en"],[lang="ru"]) .tag.pen{font-size:9px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .tag.pen{font-size:9px}
   .unit .secthead .unum{width:40px;flex:none;padding:1px 3px;font-size:13px}
   .unit .secthead .unum small{width:12px}
-  .win{background:#20241f;border:1px solid #101211;border-radius:2px;color:#9fe08a;
+  .win{background:#0b0e0b;border:1px solid #101211;border-radius:2px;color:#dce8c8;
     font-family:Consolas,monospace;font-variant-numeric:tabular-nums;box-shadow:inset 0 2px 5px rgba(0,0,0,.85);
     padding:2px 8px;font-size:15px;font-weight:700;letter-spacing:.04em;white-space:nowrap;text-align:right}
   .win.cream{background:#e7e1cb;color:#26241c;box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
@@ -57,7 +61,7 @@
   #wHead{width:90px}
   #wStore{width:98px}
   #wClock{width:94px;margin-left:auto}
-  html:is([lang="en"],[lang="ru"]) #topbar .tag:not(.dark){font-size:9.5px!important}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) #topbar .tag:not(.dark){font-size:9.5px!important}
   html[lang] #topbar{gap:3.5px}
   html[lang] #topbar .win{font-size:14px;padding:2px 6px}
   html[lang] #wTot{width:98px}
@@ -78,7 +82,7 @@
   .setbtn.on,.langbtn.on{background:#e7e1cb;color:#26241c;border-color:#8f8871}
   .tabbtn:active{transform:none;filter:brightness(.9)}
   /* メイン */
-  #viewMain{height:600px;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px}
+  #viewMain{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px}
   #viewDiagram{flex:1;min-height:0;display:none}
   .col{display:flex;flex-direction:column;gap:6px;min-height:0}
   /* ストリップ指示計 */
@@ -86,7 +90,7 @@
   .strip .slab{width:86px;flex:none}
   .strip .slab .tag{width:100%;text-align:center;padding:2px 2px;font-size:10px}
   html[lang] .strip .slab{width:94px}
-  html:is([lang="en"],[lang="ru"]) .strip .slab .tag{font-size:8.8px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .strip .slab .tag{font-size:8.8px}
   .swrap{position:relative;flex:1;padding:11px 12px 0}
   .scale{position:relative;width:100%;height:16px;background:linear-gradient(180deg,#e9e4d0,#ddd5ba);
     border:1px solid #55503c;border-radius:1px;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
@@ -109,7 +113,7 @@
   .alm.lat{opacity:.5}   /* 警報ラッチ: 要因が消えても復帰するまで薄く残る */
   @keyframes blk{50%{background:#7d1503}}
   @keyframes blkY{50%{background:#8f6810}}
-  html:is([lang="en"],[lang="ru"]) .alm{font-size:9.8px;letter-spacing:.01em}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .alm{font-size:9.8px;letter-spacing:.01em}
   /* 記録計 */
   #recWrap{background:#e9e4d0;border:1px solid #55503c;border-radius:1px;padding:3px;box-shadow:inset 0 1px 4px rgba(0,0,0,.3)}
   #rec{display:block;width:100%;height:128px}
@@ -152,7 +156,7 @@
   .ubtns{display:flex;gap:6px;margin-top:6px;align-items:center}.ubtns>.sp{flex:1}   /* 案B: 正方形の押ボタンを 1 段に(2026-12-08) */
   .ubtns2{display:grid;grid-template-columns:repeat(4,minmax(0,88px));justify-content:space-between;gap:5px;margin-top:5px}
   /* 下部デスク */
-  #desk{height:122px;display:flex;gap:6px}
+  #desk{height:122px;flex:none;display:flex;gap:6px}   /* 机の高さは決まり。上の盤(#viewMain)が残りに合わせて縮む(2026-12-12 机が盤の下へはみ出していた) */
   .dgroup{flex:1}
   .drow{display:flex;gap:5px;align-items:center;padding:2px 0}
   .drow button{flex:1}
@@ -184,6 +188,10 @@
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/dcstop.css">
+<style>/* 盤は js が全部動くまで見せない(読み込み中に元の形の盤が見えないように。js/reveal.js が外す。js/reveal.js が読めなかった時も 30 秒で見せる) */
+html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
+@keyframes ppsReveal{to{opacity:1}}</style>
+<script src="../js/reveal.js"></script>
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -237,7 +245,7 @@
     <span class="dcs-lab">指令</span><div class="win num dcs-val" id="wDem">1,932<small> MW</small></div>
     <span class="dcs-lab">有効落差</span><div class="win num dcs-val" id="wHead" data-cells="4">0.0<small> m</small></div>
     <span class="dcs-lab">貯蔵</span><div class="win num dcs-val" id="wStore">0.00<small> Mm³</small></div>
-    <span class="dcs-lab">時刻</span><div class="win num dcs-val" id="wClock">00:00:00</div>
+    <span class="dcs-lab dcs-hide">時刻</span><div class="win num dcs-val dcs-hide" id="wClock">00:00:00</div>
   </div>
   <div id="tabbar" class="dcs-r2">
     <button class="tabbtn on dcs-tab" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
@@ -265,7 +273,7 @@
     </div>
 
     <div class="col">
-      <div class="sect" style="height:158px">
+      <div class="sect almsect" style="height:158px">
         <div class="secthead"><span class="tag">警報</span><span class="tag y">12-01</span></div>
         <div id="almGrid"></div>
       </div>
@@ -315,10 +323,6 @@
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">警報操作</span><span class="tag y">01-11</span></div>
       <div class="drow"><button id="ackBtn">確認</button><button id="almTest">試験</button><button id="buzBtn">ブザー止</button><button id="almReset">復帰</button></div>
-    </div>
-    <div class="sect dgroup">
-      <div class="secthead"><span class="tag">記録計</span><span class="tag y">01-31</span><span class="tag">初期化</span></div>
-      <div class="drow"><button id="recBtn">消去</button><button id="rstBtn">初期 状態</button></div>
     </div>
   </div>
 </div>
@@ -730,12 +734,6 @@ $("almReset").onclick=()=>{
 };
 $("almTest").onclick=()=>{ui.almTestT=3;};
 $("buzBtn").onclick=()=>{ui.buzzerSilenced=true;};
-$("recBtn").onclick=()=>{ui.hist=[]; ui.recLog=[]; if(recData) recData.update(true);};
-$("rstBtn").onclick=()=>{
-  initSim(currentIcId);
-  ui.gvRatePct=8.333;
-  document.querySelectorAll("[data-rate]").forEach(b=>b.classList.toggle("on",b.dataset.rate==="8.333"));
-};
 document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{
   ui.gvRatePct=+b.dataset.rate;
   document.querySelectorAll("[data-rate]").forEach(x=>x.classList.toggle("on",x===b));
@@ -1181,7 +1179,7 @@ function convertHTML(el){
   if(el.classList&&el.classList.contains("tg"))return;
   var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement; if(!p)return NodeFilter.FILTER_REJECT;
-    if(p.closest("small,.unit,.seg7,.seg7sr,script,style"))return NodeFilter.FILTER_REJECT;
+    if(p.closest("small,span.unit,.seg7,.seg7sr,script,style"))return NodeFilter.FILTER_REJECT;   /* 単位の札だけ除く(ポンプ水車の欄 div.sect.unit の中の窓が 7 セグにならなかった。2026-12-12) */
     return NodeFilter.FILTER_ACCEPT;
   }});
   var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);

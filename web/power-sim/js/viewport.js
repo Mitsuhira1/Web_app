@@ -101,6 +101,8 @@
     updateMobBtn();
 
     if (useMobile) {
+      if (Z.board) { Z.z = 1; Z.tx = 0; Z.ty = 0; applyFixed(); }
+      board.style.clipPath = '';
       board.style.width = '';
       board.style.height = '';
       board.style.transform = '';
@@ -120,10 +122,207 @@
 
     board.style.width = targetW + 'px';
     board.style.height = BASE_H + 'px';
-    board.style.transform = 'scale(' + scale.toFixed(5) + ')';
-    document.documentElement.style.setProperty('--board-scale', String(scale));
+    Z.s = scale; Z.w = targetW; Z.h = BASE_H; Z.sw = availW; Z.sh = availH; Z.board = board;
+    watchFixed(board);
+    applyZoom();
     document.documentElement.style.setProperty('--board-w', targetW + 'px');
     document.documentElement.classList.add('vp-ready');
+  }
+
+  /* ---------- 盤の拡大・縮小・移動(2026-12-12「盤面も拡大縮小スクロールできるように」、2026-12-13 作り直し) ----------
+   * 拡大するのは上部の帯(.dcs-top)より下の盤の中身(主操作盤・各タブ・系統図)だけ。2026-12-13 ユーザーの指示
+   * 「上部の UI など共通な部分は拡大縮小には含めない」。
+   * 作り: 盤(#app/#panel/#board)全体に transform を掛け、共通の部品(上部の帯・ウィンドウ・保存の窓・メニュー・
+   *   他の人のカーソルの層)にだけ逆の transform を掛けて、拡大していない時と同じ所・大きさに戻す。DOM は動かさない
+   *   (CSS の子の指定・カーソルの部品の番号がそのまま使える)。盤の中身は、拡大前に盤があった四角(上部の帯の下)の
+   *   中だけに見える(clip-path)。
+   * 倍率 z は「画面に合わせた大きさ」の 1〜4 倍。
+   * - Ctrl+ホイール(タッチパッドのピンチも同じ)… カーソルの所を中心に拡大・縮小
+   * - ホイール … 拡大中は上下(Shift で左右)に動かす。中で巻ける一覧・窓の上ではその一覧を巻く
+   * - 中ボタンでつかむ/何も無い所を左ボタンでつかむ(拡大中)… 動かす。つかんで動かした時はクリックにしない
+   * - 2 本指のピンチ(タッチ)… 拡大・縮小と移動
+   * - 何も無い所をダブルクリック・Ctrl+0 … 元の大きさ
+   * マルチプレイのカーソルは「指している部品とその中の位置(0〜1)」で送り、受け取った側は自分の画面のその部品の
+   * 位置に出す(multiplayer.js の anchorOf/resolveAnchor)。倍率・位置が人ごとに違っても同じ計器を指す。 */
+  var Z = { z: 1, tx: 0, ty: 0, s: 1, w: 0, h: 0, sw: 0, sh: 0, top: 0, board: null };
+  var ZMAX = 4;
+  // 拡大しない共通の部品(盤の直下に置かれる物)
+  var UI_FIXED = ':scope > .dcs-top, :scope > #w7host, :scope > .modal, :scope > #mpCursors, :scope > .w7menu, :scope > #settings';
+  function offsetIn(el, root) {
+    var x = 0, y = 0, e = el;
+    while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+    return e === root ? { x: x, y: y } : { x: 0, y: 0 };
+  }
+  // 上部の帯の下端(盤の中の座標)。帯の無いページは 0
+  function contentTop() {
+    var b = Z.board, t = b && b.querySelector(':scope > .dcs-top');
+    if (!t || !t.offsetHeight) return 0;
+    var o = offsetIn(t, b);
+    return Math.max(0, Math.min(Z.h, o.y + t.offsetHeight));
+  }
+  function clampPan() {
+    var S = Z.s * Z.z, k = 1 - 1 / Z.z, cx = Z.w / 2, cy = Z.h / 2;
+    Z.tx = clamp(Z.tx, -S * (Z.w - cx) * k, S * cx * k);
+    Z.ty = clamp(Z.ty, -S * (Z.h - cy) * k, S * Math.max(0, cy - Z.top) * k);
+  }
+  function applyFixed() {
+    var b = Z.board; if (!b) return;
+    var els = b.querySelectorAll(UI_FIXED), on = Z.z > 1, S = Z.s * Z.z;
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!on) { if (el._vzFix) { el.style.transform = ''; el.style.transformOrigin = ''; el._vzFix = false; } continue; }
+      var o = offsetIn(el, b);
+      el.style.transformOrigin = (Z.w / 2 - o.x).toFixed(2) + 'px ' + (Z.h / 2 - o.y).toFixed(2) + 'px';
+      el.style.transform = 'translate(' + (-Z.tx / S).toFixed(3) + 'px,' + (-Z.ty / S).toFixed(3) + 'px) scale(' + (1 / Z.z).toFixed(6) + ')';
+      el._vzFix = true;
+    }
+    // 盤の中身が見えるのは、拡大前の盤の四角の中だけ(上部の帯の下は帯が覆う)
+    if (on) {
+      var cx = Z.w / 2, cy = Z.h / 2, ux = Z.tx / S, uy = Z.ty / S;
+      var L = cx - cx / Z.z - ux, R = cx + (Z.w - cx) / Z.z - ux, T = cy - cy / Z.z - uy, B = cy + (Z.h - cy) / Z.z - uy;
+      b.style.clipPath = 'inset(' + T.toFixed(2) + 'px ' + (Z.w - R).toFixed(2) + 'px ' + (Z.h - B).toFixed(2) + 'px ' + L.toFixed(2) + 'px)';
+    } else b.style.clipPath = '';
+  }
+  function applyZoom() {
+    if (!Z.board) return;
+    if (Z.z <= 1.0005) { Z.z = 1; Z.tx = 0; Z.ty = 0; }
+    Z.top = contentTop();
+    clampPan();
+    var S = Z.s * Z.z;
+    Z.board.style.transform = (Z.z > 1 ? 'translate(' + Z.tx.toFixed(2) + 'px,' + Z.ty.toFixed(2) + 'px) ' : '') + 'scale(' + S.toFixed(5) + ')';
+    document.documentElement.style.setProperty('--board-scale', String(S));
+    document.documentElement.style.setProperty('--ui-scale', String(Z.s));
+    document.documentElement.classList.toggle('vp-zoomed', Z.z > 1);
+    applyFixed();
+  }
+  function stageCenter() {
+    var r = document.getElementById('simStage').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  // 拡大していない時の盤の四角(画面の座標)。共通の部品はこの四角に描かれる
+  function uiRect() {
+    if (mobileNow() || !Z.w) { var br = (Z.board || document.body).getBoundingClientRect(); return { left: br.left, top: br.top, width: br.width, height: br.height, right: br.right, bottom: br.bottom }; }
+    var c = stageCenter(), w = Z.w * Z.s, h = Z.h * Z.s;
+    return { left: c.x - w / 2, top: c.y - h / 2, width: w, height: h, right: c.x + w / 2, bottom: c.y + h / 2 };
+  }
+  // 画面の点 (mx,my) の下の盤の点を動かさずに倍率を z2 にする
+  function zoomAt(mx, my, z2) {
+    z2 = clamp(z2, 1, ZMAX);
+    var c = stageCenter(), S0 = Z.s * Z.z, S1 = Z.s * z2;
+    var px = (mx - c.x - Z.tx) / S0, py = (my - c.y - Z.ty) / S0;
+    Z.z = z2; Z.tx = mx - c.x - S1 * px; Z.ty = my - c.y - S1 * py;
+    applyZoom();
+  }
+  function panBy(dx, dy) { if (Z.z <= 1) return; Z.tx += dx; Z.ty += dy; applyZoom(); }
+  function resetZoom() { Z.z = 1; Z.tx = 0; Z.ty = 0; applyZoom(); }
+  // 拡大中に盤の直下へウィンドウの置き場・カーソルの層・メニューが足された時も、拡大しない側にする
+  function watchFixed(b) {
+    if (!b || b._vzWatch || typeof MutationObserver === 'undefined') return;
+    b._vzWatch = true;
+    new MutationObserver(function () { if (Z.z > 1) applyFixed(); }).observe(b, { childList: true });
+  }
+  function mobileNow() { return document.body.classList.contains('sim-mobile'); }
+  // 上部の帯・ウィンドウなど拡大しない部品の上か
+  function onFixedUI(t) {
+    return !!(t && t.closest && t.closest('.dcs-top, #w7host > *, .modal, .w7menu, #settings'));
+  }
+  // つかんで動かしてよい所か(押ボタン・つまみ・入力・窓・クリックできる物の上では動かさない)
+  var NOPAN = 'button,input,select,textarea,a,label,[data-act],[data-hold],[data-scale],.pps-hit,.w7,#w7host>*,[role="button"],[role="slider"],[tabindex],canvas,.ma,.knob';
+  function canPan(t) {
+    if (!t || !t.closest || !t.closest('#simStage')) return false;
+    if (t.closest(NOPAN) || onFixedUI(t)) return false;
+    try { if (/pointer|grab|move|resize|text/.test(getComputedStyle(t).cursor)) return false; } catch (e) {}
+    return true;
+  }
+  // ホイールで巻ける中の一覧があれば、そちらを巻く
+  function scrollableInside(t, dx, dy) {
+    for (var el = t; el && el.id !== 'simStage' && el !== document.body; el = el.parentElement) {
+      var cs = getComputedStyle(el);
+      if (dy && /auto|scroll/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) {
+        if ((dy < 0 && el.scrollTop > 0) || (dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return true;
+      }
+      if (dx && /auto|scroll/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) {
+        if ((dx < 0 && el.scrollLeft > 0) || (dx > 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 1)) return true;
+      }
+    }
+    return false;
+  }
+  function wireZoom() {
+    var stage = document.getElementById('simStage');
+    if (!stage || stage._ppsZoom) return;
+    stage._ppsZoom = true;
+    var mobile = function () { return document.body.classList.contains('sim-mobile'); };
+    stage.addEventListener('wheel', function (e) {
+      if (mobile()) return;
+      var k = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? 400 : 1);
+      // ウィンドウ・保存の窓・メニューの上では盤を動かさない(Ctrl+ホイールはブラウザの拡大にもしない)
+      if (e.target && e.target.closest && e.target.closest('#w7host > *, .modal, .w7menu')) { if (e.ctrlKey) e.preventDefault(); return; }
+      // ホイールだけで拡大・縮小(動かすのはドラッグ)。2026-12-13 ユーザーの指示
+      if (onFixedUI(e.target)) { if (e.ctrlKey) e.preventDefault(); return; }
+      if (!e.ctrlKey && scrollableInside(e.target, e.deltaX * k, e.deltaY * k)) return;
+      e.preventDefault();
+      if (!e.deltaY) return;
+      zoomAt(e.clientX, e.clientY, Z.z * Math.exp(-e.deltaY * k * 0.0025));
+    }, { passive: false });
+
+    // つかんで動かす(中ボタンはどこでも、左ボタンは拡大中に何も無い所で)
+    var drag = null, swallow = false;
+    stage.addEventListener('pointerdown', function (e) {
+      if (mobile() || e.pointerType === 'touch') return;
+      if (e.button === 1 || (e.button === 0 && Z.z > 1 && canPan(e.target))) {
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: e.button === 1 };
+        if (e.button === 1) e.preventDefault();
+      }
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on && Math.abs(dx) + Math.abs(dy) < 5) return;
+      if (!drag.on) drag.on = true;   // 遊びの 5px も含めて動かす(つかんだ所がカーソルについてくる)
+      document.documentElement.classList.add('vp-panning');
+      drag.x = e.clientX; drag.y = e.clientY;
+      panBy(dx, dy);
+    });
+    var endDrag = function (e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      if (drag.on) swallow = true;
+      drag = null;
+      document.documentElement.classList.remove('vp-panning');
+      setTimeout(function () { swallow = false; }, 0);
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    window.addEventListener('click', function (e) { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
+    stage.addEventListener('auxclick', function (e) { if (e.button === 1) e.preventDefault(); });
+    stage.addEventListener('dblclick', function (e) { if (Z.z > 1 && canPan(e.target)) resetZoom(); });
+
+    // タッチの 2 本指: ピンチで拡大・縮小、そのまま動かすと移動
+    var tp = {};
+    var pinch = null;
+    function two() { var a = Object.keys(tp); return a.length === 2 ? [tp[a[0]], tp[a[1]]] : null; }
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'touch' || mobile()) return;
+      tp[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var p = two();
+      if (p) pinch = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, z: Z.z, cx: (p[0].x + p[1].x) / 2, cy: (p[0].y + p[1].y) / 2 };
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!(e.pointerId in tp)) return;
+      tp[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var p = two();
+      if (!p || !pinch) return;
+      var cx = (p[0].x + p[1].x) / 2, cy = (p[0].y + p[1].y) / 2;
+      panBy(cx - pinch.cx, cy - pinch.cy);
+      zoomAt(cx, cy, pinch.z * (Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / pinch.d));
+      pinch.cx = cx; pinch.cy = cy; pinch.z = Z.z; pinch.d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+    });
+    var tEnd = function (e) { if (e.pointerId in tp) { delete tp[e.pointerId]; pinch = null; } };
+    window.addEventListener('pointerup', tEnd);
+    window.addEventListener('pointercancel', tEnd);
+    // Ctrl+0 で元の大きさ(ブラウザの倍率を戻す操作と同じ)
+    window.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === '0') && Z.z > 1 && !mobile()) { e.preventDefault(); resetZoom(); }
+    });
   }
 
   /* ---------- B03: #simbar 模擬速度ボタングループの ARIA 同期 ---------- */
@@ -427,6 +626,7 @@
   }
 
   function init() {
+    wireZoom();
     ensureMobBtn();
     ensureManualBtn();
     fit();
@@ -461,7 +661,11 @@
     init();
   }
 
-  window.PPSViewport = { fit: fit };
+  window.PPSViewport = { fit: fit, zoomAt: zoomAt, resetZoom: resetZoom, panBy: panBy, zoom: function () { return { z: Z.z, tx: Z.tx, ty: Z.ty }; },
+    // 拡大しない共通の部品(ウィンドウ・メニュー)の置き場の倍率と四角
+    uiScale: function () { return mobileNow() ? 1 : (Z.s || 1); }, uiRect: uiRect, refreshFixed: applyFixed,
+    // 上部の帯の下端(盤の座標)。拡大中、これより上に来た盤の中身は帯に隠れている
+    contentTop: function () { return Z.z > 1 ? Z.top : 0; } };
   window.PPSShell = {
     syncRates: syncRates,
     syncTabs: syncTabs,

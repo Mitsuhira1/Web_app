@@ -56,10 +56,10 @@
           ['主循環ポンプ 弁 (給水・復水タブ)', 'ポンプは出口弁を閉めてから起動し、回り始めたら出口弁を開けます。出口弁を開けたまま起動すると止まり、閉めたまま回し続けると壊れます。入口弁を閉めて回すとすぐ壊れます。給水ポンプも同じです。'],
           ['給水・復水 (給水・復水タブ)', '純水製造 → 純水タンク →（補給ポンプ）→ 復水貯蔵タンク → ホットウェル → 復水ポンプ → 脱気器 → 給水ポンプ → 気水分離器の順に水が流れます。純水製造は 80 t/h で純水タンクを満たします。樹脂は約 3 万 t で尽き、残り 1 割を切ると導電率が上がり、尽きると止まるので「再生」（1 時間・費用あり）を押します。純水タンクが空だと補給ポンプは送れません。分離器の水位は 1 要素（水位だけ）か 3 要素（水位＋蒸気・給水流量）で調整し、低い出力では起動弁、出力を上げたら主弁を使います。'],
           ['炉心・燃料 (炉心・燃料タブ)', '燃料は運転中に減ります（燃焼度）。格子のチャンネルを押すか測定子を運んで選び、燃料交換機で「接続 → 抜取 → 装荷 → 離脱」と交換します。燃焼度の高い燃料を替えると反応度が戻ります。出力設定・熱出力補正・停止時冷却・炉ドレンもここです。'],
-          ['インターロック (局所出力タブ 65-01)', '保護の仕組み 12 個の正常/除外の切替スイッチです。除外にすると、その保護は止めなくなります(主蒸気ダンプが真空の低い復水器へ開く、水の無いポンプが回る、回転中にターニングが入る、など)。止めなかった結果は物理どおりに出て、機器が壊れます。自動 AZ もここです。'],
+          ['インターロック (局所出力タブ 65-01)', '保護の仕組み 12 個の使用/除外の切替スイッチです。除外にすると、その保護は止めなくなります(主蒸気ダンプが真空の低い復水器へ開く、水の無いポンプが回る、回転中にターニングが入る、など)。止めなかった結果は物理どおりに出て、機器が壊れます。自動 AZ もここです。'],
           ['タービン・復水器 (タービン・復水器タブ)', '潤滑油・制御油・ドレン・所内蒸気・グランド蒸気・ターニング・循環水・真空ポンプで準備し、昇速制御で止める所（750/1500/2250/3000 rpm）と上げる速さを選んで回します。同期検定器の針が真上付近の時に遮断器を投入します。復水器の真空と主蒸気ダンプもここです。'],
-          ['ECCS (主操作盤)', '電動ポンプ 2 台とディーゼルで水を分離器に入れます。注入弁は自動にしておくと水位が大きく下がった時に開きます。熱い炉に入れると燃料チャンネルが壊れることがあります。'],
-          ['記録・保守 (記録・保守タブ)', '記録計の値を選べます。現場報告の故障は、報告の行を押して選び（選ばなければ一番新しい報告）、表の上の「自分で直す」（安いが時間がかかり、失敗もある）か「業者に頼む」（高いが速い）で直します。収支・HEPA フィルタ・カバーガスもここです。カバーガス（黒鉛ブロックを満たすヘリウムと窒素）は、ヘリウムを増やすと黒鉛の熱がよく逃げて冷え、減らしたり循環機を止めたりすると熱くなります。黒鉛温度は 700 ℃で警報、750 ℃を 10 分超えると燃料チャンネルが傷みます。湿分が上がったら燃料チャンネルの漏れを疑います。'],
+          ['ECCS (主操作盤)', '電動ポンプ 2 台とディーゼルで水を分離器に入れます。ディーゼルは起動から約 10 秒で発電機の遮断器が入り、それから注水します。注入弁は自動にしておくと水位が大きく下がった時に開きます。熱い炉に入れると燃料チャンネルが壊れることがあります。'],
+          ['記録・保守 (記録・保守タブ)', '記録計の値を選べます。現場報告の故障は、報告の行を押して選び（選ばなければ一番新しい報告）、表の上の「直営 修理」（自社の保修班。安いが時間がかかり、失敗もある）か「請負 修理」（業者に出す。高いが速い）で直します。収支・HEPA フィルタ・カバーガスもここです。カバーガス（黒鉛ブロックを満たすヘリウムと窒素）は、ヘリウムを増やすと黒鉛の熱がよく逃げて冷え、減らしたり循環機を止めたりすると熱くなります。黒鉛温度は 700 ℃で警報、750 ℃を 10 分超えると燃料チャンネルが傷みます。湿分が上がったら燃料チャンネルの漏れを疑います。'],
           ['保存・読込 (上の帯)', '5 つの枠とファイルに運転の状態を保存・読込できます。下の「巻き戻し」には模擬時間 5 分ごとの状態が直近 1 時間ぶん自動で残り、「戻る」でその時点からやり直せます。'],
           ['AZ-5 (カバー開 → AZ-5 → 復帰)', '緊急停止（全制御棒急速挿入）。誤操作防止のため、AZ-5 のボタンには赤い透明なカバーがかぶさっています。カバーを押すと持ち上がって開き、その後で AZ-5 を押せます(閉じている間は押せません)。開いたカバーをもう一度押すと閉じます。']
         ],
@@ -97,7 +97,7 @@
           'RBMK はボイド増加で反応度が上がるため、低出力・高 Xe 状態から急激に流量を落とす／出力を上げると正のフィードバックで急暴走します。',
           'ORM が 15 本を下回る状態での AZ-5 は先端効果による一時的な正反応度スパイクを生じます。常に ORM 15 本以上を意識してください。',
           'トップメニューの「起動設定」でトラブル発生モード（ランダム／シナリオ）と難易度を選んでから起動すると、運転中に前兆付き故障が発生する訓練が可能です（盤面内にトラブル表示は出ません）。',
-          '運転中、ときどき機器が壊れ、現場から報告が来ます（模擬時間で 2 時間に 1 回ほど）。記録・保守の画面で「自分で直す」か「業者に頼む」を選びます。設定（歯車）で燃料の減りと機器の故障を止めることもできます。'
+          '運転中、ときどき機器が壊れ、現場から報告が来ます（模擬時間で 2 時間に 1 回ほど）。記録・保守の画面で「直営 修理」か「請負 修理」を選びます。設定（歯車）で燃料の減りと機器の故障を止めることもできます。'
         ]
       },
       en: {
@@ -130,9 +130,9 @@
           ['MCP Valves (FEED / CONDENSATE tab)', 'Start a pump with its outlet valve closed, then open the outlet. Starting with the outlet open trips it; running against a closed outlet breaks it; running with the inlet closed breaks it at once. Feed pumps work the same way.'],
           ['Feed / Condensate (FEED / CONDENSATE tab)', 'Water flows: demineralized water plant → DM water tank → (makeup pumps) → condensate storage → hotwell → condensate pumps → deaerator → feed pumps → separators. Separator level runs in 1-element (level only) or 3-element (level + steam/feed flow); use the startup valve at low power and the main valve above it. The DM plant makes 80 t/h; its resin runs out after about 30,000 t (conductivity rises in the last 10%), then press REGEN (1 h, costs money). With the DM tank empty the makeup pumps deliver nothing.'],
           ['Core / Fuel (CORE / FUEL tab)', 'Fuel burns while running. Pick a channel on the grid (click it or drag the probe) and use the refueling machine: CONNECT → EXTRACT → LOAD FUEL → DETACH. Power setpoint, thermal correction, shutdown cooling and reactor drain are here too.'],
-          ['Interlocks (LOCAL POWER tab 65-01)', 'NORMAL / BYPASS switches for 12 protections. A bypassed protection no longer stops you (dump opens into a condenser without vacuum, pumps run dry, turning gear engages while rotating, etc.). The result follows the physics, and equipment breaks. Auto AZ is here too.'],
+          ['Interlocks (LOCAL POWER tab 65-01)', 'IN SVC / BYPASS switches for 12 protections. A bypassed protection no longer stops you (dump opens into a condenser without vacuum, pumps run dry, turning gear engages while rotating, etc.). The result follows the physics, and equipment breaks. Auto AZ is here too.'],
           ['Turbine / Condenser (TURBINE / CONDENSER tab)', 'Prepare lube oil, control oil, drains, aux steam, gland steam, turning gear, circulating water and the vacuum pump. Pick the hold speed (750/1500/2250/3000 rpm) and ramp rate, then close the breaker when the synchroscope needle is near the top. Condenser vacuum and steam dump are here too.'],
-          ['ECCS (main panel)', 'Two motor pumps and a diesel inject water into the separators. In AUTO the injection valve opens on very low level. Cold water into a hot core can break a fuel channel.'],
+          ['ECCS (main panel)', 'Two motor pumps and a diesel inject water into the separators. The diesel generator breaker closes about 10 s after start; injection begins then. In AUTO the injection valve opens on very low level. Cold water into a hot core can break a fuel channel.'],
           ['Records / Maintenance (RECORDS / MAINT tab)', 'Choose the recorder pens. Fix field reports yourself (cheap, slow, can fail) or hire a contractor (costly, fast). Budget, HEPA filter and cover gas are here too. More helium in the graphite cover gas cools the graphite; less helium or a stopped circulator heats it (alarm 700 °C; above 750 °C for 10 min damages a fuel channel). Rising gas moisture points to a fuel channel leak.'],
           ['Save / Load (top bar)', 'Save and load the plant state in 5 slots or to a file. Below, BACKTRACK keeps an automatic snapshot every 5 simulated minutes for the last hour; GO BACK restarts from that point.'],
           ['AZ-5 (COVER OPEN → AZ-5 → RESET)', 'Emergency scram inserting all control rods. A red transparent cover sits over the button: click the cover to lift it open, then press AZ-5 (it cannot be pressed while closed). Click the open cover again to close it.']
@@ -171,7 +171,7 @@
           'Because void reactivity is positive, dropping flow or pulling rods aggressively at low power / high Xe can trigger a runaway excursion.',
           'Keep ORM ≥ 15 rods at all times to avoid a positive scram spike.',
           'Select Trouble mode (RANDOM / SCENARIO) and difficulty in the Menu Launch Settings before starting to practice precursor faults (no trouble UI appears on the control panel).',
-          'Equipment occasionally fails during operation and the field reports it (about once per 2 hours of sim time). On the RECORDS / MAINT screen, click a report row (or leave it to take the newest) and press FIX MYSELF or HIRE CONTRACTOR above the table. Fuel burnup and failures can be turned off in Settings (gear).'
+          'Equipment occasionally fails during operation and the field reports it (about once per 2 hours of sim time). On the RECORDS / MAINT screen, click a report row (or leave it to take the newest) and press IN-HOUSE or CONTRACT above the table. Fuel burnup and failures can be turned off in Settings (gear).'
         ]
       }
     },
@@ -313,6 +313,7 @@
         ],
         controls: [
           ['再循環 (RCP-A/B 起動/停止・速度 ＋/－)', '炉心流量を変えるとボイド率が変化し、制御棒を動かさずに迅速に出力調整できます（上限 115%）。'],
+          ['再循環の速度切替 A/B (低速 / 高速)', 'ポンプは起動するといつも低速（低周波 MG・25%。速度指令によらず一定）で回ります。給水流量が 20% を超えたら「高速」を押すと、速度指令の回転まで回り上がります。'],
           ['制御棒 (引抜 / 挿入 / 保持)', '1回クリックで 5% 刻みの目標指令。「保持」で現在位置に停止します。'],
           ['給水 (自動 / 手動・＋/－)', '通常は「自動」で原子炉水位を 0 mm 付近に維持します。'],
           ['タービン (TG-1 起動/停止・遮断器・圧力設定・負荷設定)', 'TG-1「起動」でタービンを定格 1,500 rpm まで昇速し（約 3 分。その間の蒸気はバイパスへ）、定格回転で遮断器の開閉器を右（入）へ回して並列します。並列すると圧力制御がバイパスの蒸気をタービンへ移します。圧力設定（5.50〜7.60 MPa）と負荷指令を調整します。圧力設定を下げると一時的に蒸気流量が増えます。負荷を持ったまま遮断器を左（切）へ回すと、発電機の保護でタービンがトリップします。'],
@@ -320,10 +321,10 @@
         ],
         startup: [
           '初期条件で「IC-04 冷態停止」を選び、模擬速度を ×5 または ×20 にします。',
-          '再循環の「RCP-A」または「RCP-B」の「起動」を押し、炉心循環流量を確保します（冷態時は 45% 付近から始動）。',
+          '再循環の「RCP-A」または「RCP-B」の「起動」を押し、炉心循環流量を確保します（起動は低速 25%）。',
           '制御棒「引抜」を数回押して臨界・出力上昇（APRM 5〜15%）へ導き、冷却材を昇温・沸騰加圧させます。',
           '原子炉圧力が 6.5〜7.0 MPa に達したら、下部タービン枠の「TG-1 起動」を押してタービンを昇速し、1,500 rpm になったら遮断器を「入」へ回して並列します。',
-          '制御棒のさらなる引抜と再循環ポンプ速度「＋」（45% → 100%）を組み合わせ、圧力 7.07 MPa・水位 0 mm 付近を保ちながら定格 1,098 MWe へ到達します。'
+          '制御棒を引いて給水流量が 20% を超えたら、速度切替 A・B の「高速」を押して再循環ポンプを高速に切り替えます。そのあと制御棒の引抜と再循環ポンプ速度「＋」（45% → 100%）を組み合わせ、圧力 7.07 MPa・水位 0 mm 付近を保ちながら定格 1,098 MWe へ到達します。'
         ],
         protections: [
           ['APRM 高（警報 / 自動スクラム）', '> 110% / > 118%', '118% 超で自動スクラム'],
@@ -360,6 +361,7 @@
         ],
         controls: [
           ['Recirculation (RCP START/STOP, +/-)', 'Changing core flow sweeps voids and rapidly adjusts reactor power (up to 115%).'],
+          ['Recirc SPD SEL A/B (SLOW / FAST)', 'A pump always starts at slow speed (low-frequency MG set, 25%, regardless of the speed demand). Once feed flow exceeds 20%, press FAST to accelerate it to the demanded speed.'],
           ['Control Rods (WITHDRAW / INSERT / HOLD)', 'Moves target by 5% per click; HOLD stops at current position.'],
           ['Feedwater (AUTO / MANUAL, +/-)', 'Keep AUTO to hold indicated reactor water level near 0 mm.'],
           ['Turbine (TG-1 START/STOP, BREAKER, PRESS SETPOINT, LOAD)', 'TG-1 START rolls the turbine up to 1,500 rpm (about 3 min; steam goes to the bypass meanwhile). At rated speed turn the breaker switch right (CLOSE) to synchronize; pressure control then moves the bypass steam to the turbine. Adjust pressure setpoint (5.50–7.60 MPa) and grid demand. Opening the breaker while loaded trips the turbine.'],
@@ -367,10 +369,10 @@
         ],
         startup: [
           'Select IC-04 COLD SHUTDOWN and set SIM RATE to ×5 or ×20.',
-          'START RCP-A or RCP-B to establish core recirculation flow (~45% cold start speed).',
+          'START RCP-A or RCP-B to establish core recirculation flow (pumps start at 25% slow speed).',
           'WITHDRAW control rods stepwise to reach criticality and heat up at 5–15% APRM.',
           'Once reactor pressure reaches 6.5–7.0 MPa, click TG-1 START to roll the turbine; at 1,500 rpm turn the breaker switch to CLOSE to synchronize.',
-          'Combine rod withdrawal and RCP speed + (45% → 100%) to reach 1,098 MWe while holding 7.07 MPa and ~0 mm level.'
+          'When feed flow exceeds 20% after rod withdrawal, press FAST on SPD SEL A and B to shift the recirc pumps to fast speed. Then combine rod withdrawal and RCP speed + (45% → 100%) to reach 1,098 MWe while holding 7.07 MPa and ~0 mm level.'
         ],
         protections: [
           ['APRM HI (Alarm / Auto SCRAM)', '> 110% / > 118%', 'Auto SCRAM above 118%'],
@@ -530,7 +532,7 @@
           ['ST・発電機 (遮断器 入・ST ロール / 停止)', '定格回転（FSNL・99〜101% 速度帯）に達すると「遮断器 入」が有効になり系統並列できます。ST は HRSG 蒸気発生に伴い自動で立上がります。'],
           ['吸気・気温設定 (5 / 15 / 25 / 35 ℃)', '外気温を変更すると空気密度変化により GT 最大出力・排ガス温度・効率がリアルタイムに変化します。'],
           ['GTトリップ (丸型赤 TRIP ボタン・復帰)', '緊急燃料遮断と停止後の復帰。'],
-          ['盤操作 (記録計 送り・盤照明 切替)', '「記録計 送り」は古い履歴30点を送ってチャートを進めます。（灰色の潤滑油・HRSG弁等は表示専用です）']
+          ['盤操作 (盤照明 切替)', '盤の照明を切り替えます。（灰色の潤滑油・HRSG弁等は表示専用です）']
         ],
         startup: [
           '初期条件で「冷態停止」を選び、模擬速度を ×5 または ×20 にします。',
@@ -634,8 +636,7 @@
           ['各系統ポンプ水車 (No.1-2 / 3-4 / 5-6: 発電起動 / 揚水起動 / 停止 / 自動・手動 / GV ±5)', '各系統2台単位で発電・揚水・停止を切替。手動時は GV 開度を ±5% ずつ調整します。'],
           ['負荷配分 (運転台数 ＋/－)', '並列中の合計運転台数（1〜6台）を調整。部分負荷時は台数を減らすことでラフ領域（斜線帯）を避け高効率運転ができます。'],
           ['下部デスク 指令 (指令 ±50 / AFC 入・切 / 遮断器 開放・投入)', 'AFC 入で出力指令に自動追従。遮断器の開閉器を左（開放）に回すと負荷遮断（緊急遮断試験）、右（投入）に回すと同期回転帯（360 rpm ±2%）復帰後に再並列します。'],
-          ['GV 開閉時間 (12 秒 / 6 秒 / 3.6 秒)', 'ガイドベーンが全開から全閉まで(全閉から全開まで)動く時間を設定。短いほど過速度を抑えられますが水撃圧（鉄管圧）が急上昇します。'],
-          ['記録計 (トレンド消去・初期状態)', '「トレンド消去」で記録計履歴をクリア、「初期状態」で現在の模擬速度を保ったまま初期条件へ戻します。']
+          ['GV 開閉時間 (12 秒 / 6 秒 / 3.6 秒)', 'ガイドベーンが全開から全閉まで(全閉から全開まで)動く時間を設定。短いほど過速度を抑えられますが水撃圧（鉄管圧）が急上昇します。']
         ],
         startup: [
           '初期条件で「待機」を選び、模擬速度を ×1 または ×5 にします（応答が非常に速いため ×1〜×5 が扱いやすいです）。',

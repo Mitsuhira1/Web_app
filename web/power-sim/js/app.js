@@ -325,7 +325,7 @@ function panelLamps(s,bs,als){
   }
   var e=bs&&bs.eccs;
   if(e){
-    var d=e.d||{}, ds=d.set||1500, sts=[tr('eccsP1',e.p[0]),tr('eccsP2',e.p[1]),d.run?(d.rpm<0.95*ds?'start':'run'):(d.rpm>0.05*ds?'stopping':'stop')];
+    var d=e.d||{}, ds=d.set||1500, sts=[tr('eccsP1',e.p[0]),tr('eccsP2',e.p[1]),d.run?(!(d.brk||d.brk===undefined&&d.rpm>=0.95*ds)?'start':'run'):(d.rpm>0.05*ds?'stopping':'stop')];
     ['1','2','d'].forEach(function(k,j){
       setStat(mc.querySelector('[data-st="'+['eccsP1','eccsP2','eccsD'][j]+'"]'),sts[j]);
       setLit(mc.querySelector('[data-act="eccs-start-'+k+'"]'),sts[j]==='run'||sts[j]==='start');
@@ -853,7 +853,9 @@ window.PPSHooks={
     if(on){sim=mpFake();}
     else{btClear();currentIc='rated';sim=PowerPlantSim.createSimulator('rbmk1000','rated');pumps=[1,1,1,0,1,1,1,0];syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();guestBs=null;mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};mpAckedBy={};render();}
   },
-  isGuest:function(){return mpGuest}
+  isGuest:function(){return mpGuest},
+  // ルームのホストが替わった時・ホストが画面を開き直した時に、運転の続きから始める(js/multiplayer.js。ゲストは盤の値だけを持つので、ホストがこれを部屋に書いておく)
+  saveState:function(){return saveData()}, loadState:function(d){loadData(d);btClear()}, needsSave:true
 };
 })();
 

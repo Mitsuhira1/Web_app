@@ -32,7 +32,7 @@ button[data-kw]{word-break:keep-all !important}
 .pps-sel .kl:is(#_,*):is(#_,*),.pps-sel .kr:is(#_,*):is(#_,*){top:20px;height:38px;width:22px;z-index:1}
 .pps-sel .kl{left:calc(50% - 22px)}.pps-sel .kr{left:50%}
 .pps-sel .kl,.pps-sel .kr{touch-action:none;cursor:grab}
-.pps-sel .sk-h{transform-box:view-box;transform-origin:0 0;transition:transform .12s cubic-bezier(.3,.85,.3,1)}   /* つまみは 1 コマで飛ばずに回る。堅い切替スイッチと同じく、行き過ぎ(オーバーシュート)や余韻の揺れは付けず、速く寄ってピタッと止まるイージング(減衰振動にはしない) */
+.pps-sel .sk-h{transform-box:view-box;transform-origin:0 0}   /* 回る動き(目盛の手前で加速して止まる)は js/ctlsw.js が毎コマ角度を入れる */
 /* 押している間も、位置の名前は一切動かさない(汎用の押下ルールが transform を消して字がずれるのを防ぐ) */
 .pps-sel button.pl:is(#_,*):is(#_,*):active{transform:translate(-50%,-50%) !important}
 /* 選択中の字を囲む黄色い枠は出さない(汎用の :focus-visible のアンバー枠。選択位置はつまみの向きで分かる) */
@@ -87,10 +87,11 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 .pps-pistol{position:relative;display:inline-block;flex:none;width:84px;height:76px;box-sizing:border-box;vertical-align:middle;
   font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;color:#121412}
 /* 銘板: 黒い枠にステンレスの板、四隅のねじ(2026-12-12 ユーザーが選んだ見本) */
-.pps-pistol .esc{position:absolute;left:16px;top:17px;width:52px;height:52px;box-sizing:border-box;padding:5px;pointer-events:none;
-  background:linear-gradient(150deg,#2b2c2b,#070707 60%,#1b1b1a);border-radius:3px;box-shadow:0 2px 3px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)}
-.pps-pistol .esc b{display:block;width:100%;height:100%;border-radius:2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.05) 1px 2px),linear-gradient(160deg,#eceeeb,#b6b9b5 50%,#dcdedb);box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)}
-.pps-pistol .esc i{position:absolute;width:3px;height:3px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f2f2ee,#8a8c88 70%);box-shadow:0 0 0 .5px #000}
+.pps-pistol .esc{position:absolute;left:12px;top:17px;width:60px;height:56px;box-sizing:border-box;padding:4px;pointer-events:none;
+  background:linear-gradient(150deg,#2e2f2e,#0a0a0a 55%,#1d1d1c);border-radius:6px;box-shadow:0 2px 3px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(0,0,0,.6)}
+.pps-pistol .esc b{position:relative;display:block;width:100%;height:100%;border-radius:3px;background:linear-gradient(165deg,#f1f2ef,#d3d5d1 38%,#e6e7e4 62%,#bfc2be);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.6),inset 0 1px 1px rgba(0,0,0,.25)}
+.pps-pistol .esc b::after{content:"";position:absolute;inset:2px;border:1px solid #1c1c1c;border-radius:3px}   /* 板の縁の細い黒線(見本の写真) */
+.pps-pistol .esc i{position:absolute;left:12px;top:26px;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6f6f2,#8d8f8a 75%);box-shadow:0 0 0 .5px #222}   /* 左の小ねじ(見本の写真) */
 .pps-pistol .lp{position:absolute;top:2px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #111,inset 0 -2px 3px rgba(0,0,0,.35)}
 .pps-pistol .lp.g{left:20px;background:#22342a}.pps-pistol .lp.r{right:20px;background:#4a201b}
 .pps-pistol.open .lp.g{background:radial-gradient(circle at 40% 35%,#d8ffd8,#36c844 70%)}
@@ -99,7 +100,8 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 @keyframes pps-pbl{50%{background:#22342a}}
 .pps-pistol.rbl .lp.r{animation-name:pps-pbr}
 @keyframes pps-pbr{50%{background:#4a201b}}
-.pps-pistol .pt{position:absolute;top:23px;width:20px;text-align:center;font-size:9px;line-height:10px;white-space:nowrap;pointer-events:none;color:#111;font-weight:700}
+/* 字は銘板フォントの細字のまま(太字にすると「開」の字形が崩れる: 合成の太字で重なった輪郭が白く抜ける。2026-12-12 の不具合) */
+.pps-pistol .pt{position:absolute;top:25px;text-align:center;font-size:8px;line-height:9px;white-space:nowrap;pointer-events:none;color:#000;font-weight:400;font-synthesis:none}
 .pps-pistol .pt.l{left:21px}.pps-pistol .pt.r{right:21px}
 .pps-pistol .pk{position:absolute;left:50%;top:21px;margin-left:-24px;display:block;overflow:visible;pointer-events:none}
 .pps-pistol .kl:is(#_,*):is(#_,*),.pps-pistol .kr:is(#_,*):is(#_,*){top:0;height:76px;width:42px}

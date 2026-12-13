@@ -242,6 +242,7 @@
     setFeedAuto: ["給水 自動", "Feed auto", "Питание авт."], setFeedValve: ["給水弁", "Feed valve", "Питательный клапан"], setFeedFlow: ["給水流量", "Feed flow", "Расход питания"],
     setFeedMode: ["給水制御", "Feed control mode", "Режим питания"], setBoronMode: ["ホウ素", "Boron", "Бор"],
     setRecircSpeed: ["再循環ポンプ速度", "Recirc pump speed", "Скорость ГЦН"], tripRecircPumps: ["再循環ポンプ停止", "Recirc pumps stop", "Останов ГЦН"],
+    setRecircPumpFast: ["再循環ポンプ 低速/高速", "Recirc pump slow/fast", "ГЦН малые/большие обороты"],
     setPressureSetpoint: ["圧力設定", "Pressure setpoint", "Уставка давления"], setTurbineAuto: ["圧力制御 自動", "Pressure control auto", "Регулятор давления авт."],
     setMillsRunning: ["ミル運転台数", "Mills in service", "Мельниц в работе"], setFuelFlow: ["燃料流量", "Fuel flow", "Расход топлива"],
     setGovernorAuto: ["ガバナ 自動", "Governor auto", "Регулятор авт."], setGovValve: ["ガバナ弁", "Governor valve", "Регулирующий клапан"],

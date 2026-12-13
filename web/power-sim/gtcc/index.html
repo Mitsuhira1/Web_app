@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" class="sim-root">
+<html lang="ja" class="sim-root pps-loading">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,12 +28,14 @@
   .sect::before,.sect::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;
     background:radial-gradient(circle at 35% 30%,#a8adb2,#595e63 60%,#33373b);top:3px}
   .sect::before{left:3px}.sect::after{right:3px}
+  .sect>.secthead{padding-left:7px;padding-right:7px}   /* 四隅のねじに見出しの札がかぶらないように(2026-12-12 ユーザーの指示) */
   .tag{display:inline-block;background:#ddd5ba;color:#26241c;font-size:10.5px;font-weight:700;letter-spacing:.06em;
     padding:2px 7px;border:1px solid #8f8871;border-radius:1px;box-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap}
   .tag.y{background:#d9b23a;border-color:#9a7d22}
   .tag.g{background:#476b52;color:#eef2e6;border-color:#2e4636}
   .tag.dark{background:#33373b;color:#cfd3d6;border-color:#191b1d}
   .secthead{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+  #recSect>.secthead{height:21px}   /* 記録計の線の札(.penchip)は英語の時だけ字が小さく、見出しの高さが 1px 変わって記録紙が動いた(2026-12-12) */
   .secthead .tag{font-size:11.5px;padding:2px 9px}
   .win{background:#0b0e0b;border:1px solid #101211;border-radius:2px;color:#dce8c8;
     font-family:Consolas,monospace;font-variant-numeric:tabular-nums;box-shadow:inset 0 2px 5px rgba(0,0,0,.85);
@@ -61,15 +63,15 @@
   .langbtn.on,.setbtn.on{background:#e7e1cb;color:#26241c}
   html[lang] .setlab{min-width:74px}
   html[lang] #topbar{gap:6px}
-  html:is([lang="en"],[lang="ru"]) #topbar .tag:not(.dark){font-size:10px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) #topbar .tag:not(.dark){font-size:10px}
   html[lang] #clockBox{gap:6px}
   html[lang] .strip .slab{width:96px}
-  html:is([lang="en"],[lang="ru"]) .strip .slab{font-size:10.5px}
-  html:is([lang="en"],[lang="ru"]) .atile{font-size:10px}
-  html:is([lang="en"],[lang="ru"]) .brow .tag{font-size:9.5px}
-  html:is([lang="en"],[lang="ru"]) .perm{font-size:9.5px}
-  html:is([lang="en"],[lang="ru"]) .dlab{font-size:10.5px}
-  html:is([lang="en"],[lang="ru"]) .dtag{font-size:9.5px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .strip .slab{font-size:10.5px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .atile{font-size:10px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .brow .tag{font-size:9.5px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .perm{font-size:9.5px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .dlab{font-size:10.5px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .dtag{font-size:9.5px}
   .tabbtn.sel{background:#ddd5ba;color:#26241c;border-color:#8f8871}
   /* メインレイアウト */
   #mainView{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.20fr) minmax(0,1fr);gap:6px;min-height:0}
@@ -88,7 +90,7 @@
   .lamp.a{background:#f5b52c;box-shadow:0 0 7px rgba(245,181,44,.85)}
   .lamp.w{background:#f2ecd8;box-shadow:0 0 6px rgba(242,236,216,.8)}
   /* シーケンス */
-  #seqSect{height:158px;display:flex;flex-direction:column}
+  #seqSect{height:170px;display:flex;flex-direction:column}   /* 3 段目の灯が欄の下にはみ出していた(2026-12-12)。増えた分は下の 吸気・燃料・潤滑油(flex:1)が縮む */
   #seqGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:1}
   .stile{background:#7c7f76;border:1px solid #4c4f47;border-radius:2px;display:flex;align-items:center;justify-content:center;gap:6px;
     text-align:center;font-size:12px;font-weight:700;color:#3a3d35;line-height:1.25;padding:2px;
@@ -167,7 +169,7 @@
   .penchip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#26241c;background:#ddd5ba;border:1px solid #8f8871;padding:2px 6px;border-radius:1px}
   .penchip i{width:12px;height:4px;display:inline-block}
   .penchip{white-space:nowrap}
-  html:is([lang="en"],[lang="ru"]) .penchip{font-size:9.5px}
+  html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .penchip{font-size:9.5px}
   /* トリップ箱 */
   #tripBox{background:#d3d0c1;border:2px solid #3f4449;border-radius:3px;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 5px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;gap:14px;padding:5px 7px}
@@ -206,6 +208,10 @@
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/dcstop.css">
+<style>/* 盤は js が全部動くまで見せない(読み込み中に元の形の盤が見えないように。js/reveal.js が外す。js/reveal.js が読めなかった時も 30 秒で見せる) */
+html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
+@keyframes ppsReveal{to{opacity:1}}</style>
+<script src="../js/reveal.js"></script>
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -258,7 +264,7 @@
     <span class="dcs-lab">合計出力</span><span class="win num dcs-val" id="wTotal">0 <small>MW</small></span>
     <span class="dcs-lab">指令</span><span class="win num dcs-val" id="wDemand">840 <small>MW</small></span>
     <span class="dcs-lab">気温</span><span class="win num dcs-val" id="wAmb" data-cells="3">15 <small>℃</small></span>
-    <span class="dcs-lab">模擬時刻</span><span class="win num dcs-val" id="wClock">00:00:00</span>
+    <span class="dcs-lab dcs-hide">模擬時刻</span><span class="win num dcs-val dcs-hide" id="wClock">00:00:00</span>
   </div>
   <div id="tabbar" class="dcs-r2">
     <button class="tabbtn sel dcs-tab" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
@@ -440,7 +446,6 @@
           <button class="pbtn cream" id="btnReset">復帰</button>
           <button class="pbtn black" id="btnBuzzer">ブザー止</button>
           <span class="tsp"></span>
-          <button class="pbtn black" id="btnRec">記録計 送り</button>
           <button class="pbtn black" id="btnLight">盤照明 切替</button>
         </div>
       </div>
@@ -723,7 +728,6 @@ on("btnVacOut",()=>{if($("btnVacOut").classList.contains("nogo"))return;sim.setV
 on("btnAlmAck",()=>{acked=true;buzzerSilenced=true;render();});
 on("btnBuzzer",()=>{buzzerSilenced=true;render();});
 on("btnAlmTest",()=>{lampTestUntil=performance.now()+900;render();setTimeout(()=>render(),920);});
-on("btnRec",()=>{hist.t.splice(0,30);hist.gt.splice(0,30);hist.st.splice(0,30);hist.tot.splice(0,30);drawRec();if(recData)recData.update(true);});
 on("btnLight",()=>$("panel").classList.toggle("dim"));
 document.querySelectorAll("[data-rate]").forEach(b=>b.addEventListener("click",()=>{
   rate=+b.dataset.rate;
