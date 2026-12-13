@@ -1,0 +1,248 @@
+/* ============================================================================
+ * 2号機 PWR 412型 8タブ拡張見本 専用レイアウト CSS
+ * 1号機 (rbmk.html / css/panel-c.css / css/ctlsw.css) と完全に同一の盤面仕様:
+ *  - 全サブタブに .pps-scope を付与し 40x40 照光押ボタン / 切替スイッチ / ピストル開閉器 / カバー付トリップ / .ind.sq 窓に統一
+ *  - 短尺パネルを flex:1 で引き伸ばして空白を作らない (中身高さで詰め、記録計・模式図・帯域図・連絡票のみ残り高さを活かす)
+ *  - 現場報告 (61-01) ・ 修理・交換 (61-11) は全号機共通 field-report.css を使用
+ * ============================================================================ */
+:root{
+  --panel:#c6c3b4;
+  --panel2:#c8c5b5;
+  --inset:#8b8878;
+  --line:#4a4d48;
+  --tag:#d9a91f;
+  --ink:#141614;
+}
+
+/* サブタブ共通コンテナ (#board 1280x800, .dcs-top 76px → 724px) */
+.pwr-view{display:none;height:724px;padding:6px;overflow:hidden;background:#4c5154}
+.pwr-view.act{display:block}
+.pwr-view .panel{background:#c6c3b4;border:1.5px solid #33373a;padding:5px 7px;display:flex;flex-direction:column;min-height:0;min-width:0}
+
+/* 1号機と完全同一の銘板見出し (.pttl > .mp + .tagplate) */
+.pwr-view .pttl{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex:none}
+.pwr-view .mp{display:inline-block;background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;
+  padding:0 7px;font-family:"Power Panel Meiban","Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
+  font-size:12.5px;font-weight:400;font-synthesis:none;line-height:17px;letter-spacing:.04em;white-space:nowrap;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
+.pwr-view .tagplate{background:#d9a91f;color:#141614;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;
+  font-weight:400;font-synthesis:none;letter-spacing:.03em;padding:0 7px;white-space:nowrap}
+.pwr-view .lab,.pwr-view .pn,.pwr-view .strip .nm{font-family:"Power Panel Meiban","Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
+  font-weight:400;font-synthesis:none;font-size:12px;color:#141614;white-space:nowrap}
+.pwr-view .pttl .lab{font-size:11.5px}
+
+/* サブタブ 7セグ表示窓 (.dig: 1号機と同仕様・bezel.js 対応) */
+.pwr-view .dig{background:#0b0e0b;color:#dce8c8;font-family:Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:center;justify-content:flex-end;padding:0 6px;box-sizing:border-box;flex:none;white-space:nowrap}
+.pwr-view .dig .unit{flex:none;width:30px;text-align:center;margin-left:2px;font-size:10px;color:#e6e4d8}
+.pwr-view .dig.w104{width:104px}.pwr-view .dig.w112{width:112px}.pwr-view .dig.w120{width:120px}.pwr-view .dig.w136{width:136px}
+.pwr-view .dig.w148{width:148px}.pwr-view .dig.big{width:138px}
+.pwr-view .dig.yenw{justify-content:space-between;gap:6px;width:186px}
+.pwr-view .dig.yenw>.yen{font:13px "SF Mono",Consolas,Menlo,monospace;color:#dce8c8;opacity:.85;flex:none}
+.pwr-view .dwin>small{text-align:center}
+
+/* サブタブ 帯指示計 (.strip: edgemeter.js 自動目盛) */
+.pwr-view .strip{display:flex;align-items:center;gap:6px;margin:2px 0;min-height:24px}
+.pwr-view .strip .nm{width:118px;flex:none;display:flex;align-items:center;gap:4px;overflow:hidden}
+.pwr-view .strip .tno{display:inline-block;background:#d9a91f;color:#141614;border:1px solid #352d14;
+  font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-size:9px;line-height:11px;padding:0 3px;flex:none}
+.pwr-view .strip .bar{flex:1 1 0;min-width:60px;position:relative;height:15px;background:#e8e6da;border:1px solid #2b2d2b}
+.pwr-view .strip .bar .rz{position:absolute;top:0;bottom:0;background:#b03024}
+.pwr-view .strip .bar .rz.lft{background:repeating-linear-gradient(90deg,#b03024 0 3px,transparent 3px 6px);border-right:2px solid #b03024;opacity:.85}
+.pwr-view .strip .bar .mk{position:absolute;top:-3px;width:3px;height:21px;margin-left:-1.5px;background:#141614;left:0%}
+.pwr-view .strip .dig.val{width:104px;min-width:104px}
+.pwr-view .strip .dig.val .unit{width:28px}
+
+/* 主操作盤 (#mainTab): 16窓アナンシエータ + 3系統安全系1段収容 */
+body.ppstd #mainTab #alarms:is(#_,*){grid-template-columns:repeat(4,minmax(0,1fr)) !important;grid-auto-rows:27px !important;gap:2px !important;flex:1 1 0 !important;width:auto !important;margin:2px 0 0 !important}
+body.ppstd #mainTab #alarms>.atile:is(#_,*){padding:1px 2px !important;height:27px !important;min-height:0 !important;font-size:9.5px !important;line-height:1.1 !important;display:flex !important;align-items:center;justify-content:center;white-space:normal !important}
+#mainTab .almkeys:is(#_,*){gap:4px}
+#mainTab .almkeys button:is(#_,*){height:46px !important;min-height:0 !important}
+body.ppstd #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !important;column-gap:8px !important}
+#desk .safe3 .oprow:has(.sfwin):is(#_,*):is(#_,*){grid-template-columns:40px 40px 88px !important;column-gap:3px !important}
+#desk .safe3 .sfwin .dwin{width:88px !important}
+
+/* 共通グリッド・列・名前|窓ブロック・記録計箱 */
+.vgrid{display:grid;gap:6px;height:100%;min-height:0}
+.vgrid .col{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
+.tleg{display:flex;flex-wrap:wrap;gap:3px 12px;margin:0 0 4px;flex:none}
+.tleg .lab{display:inline-flex;align-items:center;gap:4px;font-size:11px}
+.tleg i{display:inline-block;width:14px;height:3px}
+.tbox{flex:1 1 0;min-height:60px;position:relative;border:1px solid #4a4c46;background:#f1ecd9;box-shadow:inset 0 2px 5px rgba(0,0,0,.35);overflow:hidden}
+.tbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.kvc{display:flex;flex-direction:column;gap:4px;margin:2px 0}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kvsep{display:block;border-top:1px solid var(--line);height:0;margin:2px 0}
+.kv2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin:2px 0}
+.kv2col .kv{gap:4px}
+.kv2col .dig{width:96px}
+.kv2col .dig .unit{width:26px}
+.pwr-view .pps-cells .ind.sq:is(#_,*){padding:0 1px !important}
+.pwr-view .pps-cells:is(#_,*){margin:2px 0 !important}
+.pwr-view .pps-cells:is(#_,*)>*>.dig{height:24px}
+.pwr-view .pps-cells:is(#_,*).rbk-row>.rbk{grid-template-columns:40px !important}
+.pwr-view .pps-cells:is(#_,*).rbk-row>.rbk>i:first-child{visibility:hidden}
+
+/* ===== 2. 核計装 (#view-nis): 1号機 rbmk_01 と同じ 3列×3段グリッド (継ぎ目揃え・3段目全幅記録計で空白ゼロ) ===== */
+#view-nis .g3n{grid-template-columns:minmax(0,1.02fr) minmax(0,1.08fr) minmax(0,0.92fr);grid-template-rows:auto auto minmax(0,1fr)}
+#view-nis .strip .nm{width:88px}
+#view-nis .strip .dig.val{width:112px;min-width:112px}
+#view-nis .strip .dig.val .unit{width:30px}
+#view-nis .ngrp{display:flex;flex-direction:column;gap:2px;margin-bottom:2px}
+#view-nis .nsc{display:flex;justify-content:space-between;margin:0 116px 2px 96px;font:9.5px/11px "SF Mono",Consolas,Menlo,monospace;color:#141614}
+#view-nis .nsc>span{width:0;display:flex;justify-content:center;white-space:nowrap}
+#view-nis .nz{display:flex;flex-direction:column;gap:6px}
+#view-nis .fz{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:5px 8px;align-items:center}
+#view-nis .fz .dig{width:124px}
+#view-nis .fz .dig .unit{width:34px}
+#view-nis .panel.ninv{display:flex;flex-direction:column}
+#view-nis .panel.ninv .tbox{flex:1 1 0;min-height:130px}
+#view-nis .panel.nrec{grid-column:1/4;display:flex;flex-direction:column}
+#view-nis .panel.nrec .tbox{flex:1 1 0;min-height:86px}
+#view-nis .pps-sel{height:58px}
+
+/* ===== 3. 炉心・CVCS (#view-core): 3列高密度 (左:バンク+余裕+記録計 / 中:AFD帯域図+4ループ / 右:CVCS+RCPシール+加圧器PRT) ===== */
+#view-core .g3core{grid-template-columns:minmax(0,1.02fr) minmax(0,1.06fr) minmax(0,1.02fr)}
+#view-core .panel.fix{flex:none}
+#view-core .panel.grow{flex:1 1 0}
+#view-core .strip .nm{width:106px}
+#view-core .strip .dig.val{width:98px;min-width:98px}
+#view-core .strip .dig.val .unit{width:26px}
+#view-core .looptbl{width:100%;border-collapse:collapse;font-size:10.5px;background:#ece8d8;border:1px solid #4a4d48}
+#view-core .looptbl th,#view-core .looptbl td{border:1px solid #9a9685;padding:3px 4px;text-align:right;white-space:nowrap}
+#view-core .looptbl th{background:#484d50;color:#eceae0;text-align:center;font-weight:700;font-size:10px}
+#view-core .looptbl td:first-child{text-align:center;font-weight:700;background:#dcd6c2;color:#1c1e20}
+#view-core .looptbl td.numv{font-family:Consolas,"Courier New",monospace;font-weight:700;color:#141614}
+
+/* ===== 4. 給水・復水 (#view-feed): 1号機 rbmk_04 と同一 3列高密度 ===== */
+#view-feed .g3b{grid-template-columns:minmax(0,1.02fr) minmax(0,1.02fr) minmax(0,0.96fr)}
+#view-feed .col{gap:5px}
+#view-feed .panel.fix{flex:none}
+#view-feed .panel.grow{flex:1 1 0}
+#view-feed .strip .nm{width:118px}
+#view-feed .strip .dig.val{width:100px;min-width:100px}
+#view-feed .strip .dig.val .unit{width:28px}
+#view-feed .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+#view-feed .row-lr .kvc{margin:0 0 2px auto}
+#view-feed .lvsel-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#view-feed .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
+#view-feed .lvsel-wrap .dig{width:104px}
+#view-feed .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+
+/* ===== 5. タービン・復水器 (#view-turb): 1号機 rbmk_05 と同一 3列＋タービン模式板＋MA＋ピストル開閉器 ===== */
+#view-turb .g3c{grid-template-columns:minmax(0,1.02fr) minmax(0,1.12fr) minmax(0,0.96fr)}
+#view-turb .panel.fix{flex:none}
+#view-turb .panel.grow{flex:1 1 0}
+#view-turb .strip .nm{width:110px}
+#view-turb .strip .dig.val{width:100px;min-width:100px}
+#view-turb .strip .dig.val .unit{width:28px}
+#view-turb .pps-cells.winb{gap:4px 6px !important}
+#view-turb .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+#view-turb .tsmimic{flex:none;position:relative;aspect-ratio:480/224;overflow:hidden;margin:2px 0 5px;border:1px solid #0f100f;box-shadow:0 1px 2px rgba(0,0,0,.45)}
+#view-turb .tsmimic .mm{outline:0}
+#view-turb .tsmimic .mm .mm-tag.no{font-size:9px;line-height:11px;padding:0 2px;background:var(--tag);border-color:#352d14;letter-spacing:0}
+#view-turb .kv4{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px}
+#view-turb .spd-wrap{display:flex;gap:8px;align-items:stretch}
+#view-turb .spd-left{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
+#view-turb .ma-bank{display:flex;gap:5px;flex:none;align-items:stretch}
+#view-turb .gdials{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:4px;margin:2px 0}
+#view-turb .gdials>div{display:flex;flex-direction:column;align-items:center;gap:1px}
+#view-turb .gdials svg{width:106px;height:106px;display:block}
+#view-turb .genlow{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:22px;margin-top:2px;min-height:0}
+#view-turb .syncwrap{width:136px;text-align:center;flex:none}
+#view-turb .syncwrap svg{width:136px;height:136px;display:block;margin:0 auto}
+#view-turb .gsw{display:flex;flex-direction:column;align-items:center;gap:6px}
+#view-turb .gsw-row{display:flex;align-items:center;gap:10px}
+
+/* ===== 6. 安全系・補機 (#view-safe): 上段3列高密度 + 下段 12連ロータリー切替インターロック 65-01 ===== */
+#view-safe .safe-layout{display:flex;flex-direction:column;gap:6px;height:100%;min-height:0}
+#view-safe .safe-top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr) minmax(0,1fr);gap:6px;flex:1 1 0;min-height:0}
+#view-safe .safe-top .col{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
+#view-safe .panel.fix{flex:none}
+#view-safe .panel.grow{flex:1 1 0}
+#view-safe .strip .nm{width:106px}
+#view-safe .strip .dig.val{width:98px;min-width:98px}
+#view-safe .strip .dig.val .unit{width:26px}
+#view-safe .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+#view-safe .ilkp{flex:none}
+#view-safe .ilkg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 6px;padding:1px 0}
+#view-safe .ilkg>div{display:flex;flex-direction:column;align-items:center;gap:2px}
+#view-safe .ilkg>div>.pps-npl{align-self:stretch;height:auto !important;line-height:11px !important;padding:2px 2px !important;white-space:normal;min-height:30px;display:flex;flex-direction:column;justify-content:center}
+#view-safe .ilkg>div>.pps-npl small{display:block;font-size:8.5px;line-height:10px;color:#444}
+#view-safe .ilkg .pps-sel{height:58px}
+
+/* ===== 8. 記録・保守 (#view-aux): 1号機 rbmk_07 と完全同一 3列 + 共通 field-report.css ===== */
+#view-aux .g3d{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,0.95fr)}
+#view-aux .panel.fix{flex:none}
+#view-aux .panel.grow{flex:1 1 0}
+#view-aux .tpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px;font-size:10.5px;color:#141614;margin-bottom:4px;flex:none}
+#view-aux .tpick label{display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;cursor:pointer}
+#view-aux .tpick i{display:inline-block;width:10px;height:4px;flex:none}
+#view-aux .strip .nm{width:124px}
+#view-aux .strip .dig.val{width:102px;min-width:102px}
+#view-aux .strip .dig.val .unit{width:34px}
+#view-aux .almhist-wrap{flex:1 1 0;min-height:0;overflow-y:auto;background:#ece8d8;border:1px solid #4a4d48}
+#view-aux table.alm{width:100%;border-collapse:collapse;font-size:10.5px;color:#141614}
+#view-aux table.alm th,#view-aux table.alm td{border-bottom:1px solid #cbc6b5;padding:2px 5px;text-align:left;white-space:nowrap}
+#view-aux table.alm th{background:#484d50;color:#eceae0;position:sticky;top:0;font-weight:700}
+#view-aux table.alm tr.lv2 td{background:#f2d2ce;color:#8f1812;font-weight:700}
+#view-aux table.alm tr.lv1 td{background:#f5eac4;color:#6c4302;font-weight:700}
+#view-aux .rewrow{display:flex;align-items:center;gap:5px;margin-top:4px}
+#view-aux .rewrow select{flex:1;height:24px;font-size:10.5px;background:#ece8d8;border:1px solid #4a4d48;color:#141614}
+#view-aux .rewrow button.nosq{height:24px;padding:0 10px;font-size:11px}
+
+/* 保存・読込モーダル (1号機 #simbar の「保存・読込」と同形式) */
+#saveModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200}
+#saveModal.act{display:flex}
+#saveModal .sbox{background:#c8c5b5;border:2px solid #2b2d2c;padding:12px 14px;width:540px;color:#141614;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+#saveModal .shd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700;font-size:13px}
+#saveModal .savelist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:8px}
+#saveModal .saveslot{background:#dedacf;border:1px solid #565955;padding:6px 4px;display:flex;flex-direction:column;gap:4px;align-items:center}
+#saveModal .saveslot .sn{font-size:11px;font-weight:700}
+#saveModal .saveslot .st{font-size:9.5px;color:#3d403d;font-family:Consolas,monospace;white-space:nowrap}
+#saveModal .saveslot .sbtns{display:flex;gap:3px}
+#saveModal .saveslot button{padding:2px 6px;font-size:10.5px}
+
+/* 状態通知 (dcs-r3 右端) */
+#bopNotice{margin-left:auto;font-size:10.5px;color:#ffff9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+
+/* ===== 5号機: 吸気・圧縮機 / 燃焼器・冷却 / HRSG・排ガス (#view-feed と同じ3列高密度) ===== */
+#view-air .g3b{grid-template-columns:minmax(0,1.02fr) minmax(0,1.02fr) minmax(0,0.96fr)}
+#view-air .col{gap:5px}
+#view-air .panel.fix{flex:none}
+#view-air .panel.grow{flex:1 1 0}
+#view-air .strip .nm{width:118px}
+#view-air .strip .dig.val{width:100px;min-width:100px}
+#view-air .strip .dig.val .unit{width:28px}
+#view-air .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+#view-air .row-lr .kvc{margin:0 0 2px auto}
+#view-air .lvsel-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#view-air .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
+#view-air .lvsel-wrap .dig{width:104px}
+#view-air .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+#view-comb .g3b{grid-template-columns:minmax(0,1.02fr) minmax(0,1.02fr) minmax(0,0.96fr)}
+#view-comb .col{gap:5px}
+#view-comb .panel.fix{flex:none}
+#view-comb .panel.grow{flex:1 1 0}
+#view-comb .strip .nm{width:118px}
+#view-comb .strip .dig.val{width:100px;min-width:100px}
+#view-comb .strip .dig.val .unit{width:28px}
+#view-comb .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+#view-comb .row-lr .kvc{margin:0 0 2px auto}
+#view-comb .lvsel-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#view-comb .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
+#view-comb .lvsel-wrap .dig{width:104px}
+#view-comb .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+#view-hrsg .g3b{grid-template-columns:minmax(0,1.02fr) minmax(0,1.02fr) minmax(0,0.96fr)}
+#view-hrsg .col{gap:5px}
+#view-hrsg .panel.fix{flex:none}
+#view-hrsg .panel.grow{flex:1 1 0}
+#view-hrsg .strip .nm{width:118px}
+#view-hrsg .strip .dig.val{width:100px;min-width:100px}
+#view-hrsg .strip .dig.val .unit{width:28px}
+#view-hrsg .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+#view-hrsg .row-lr .kvc{margin:0 0 2px auto}
+#view-hrsg .lvsel-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#view-hrsg .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
+#view-hrsg .lvsel-wrap .dig{width:104px}
+#view-hrsg .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
