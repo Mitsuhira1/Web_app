@@ -29,12 +29,12 @@
   }
   function strip(id, tag, lab, ticks, rz) {
     var lg = typeof ticks === "object";
-    return '<div class="strip nstrip"><span class="tg">' + tag + '</span><span class="lb">' + lab + '</span><div class="scwrap' + (lg ? " logbar-wrap" : "") + '"><div class="scale">' +
+    return '<div class="strip nstrip"><span class="tg">' + tag + '</span><span class="lb" style="color:#111312">' + lab + '</span><div class="scwrap' + (lg ? " logbar-wrap" : "") + '"><div class="scale">' +
       (rz ? '<div class="rz" style="left:' + rz[0] + '%;width:' + (rz[1] - rz[0]) + '%"></div>' : "") +
       (lg ? "" : ticks) + '<div class="ptr" id="' + id + 'P"></div></div>' + (lg ? '<div class="logsc">' + ticks.log + "</div>" : "") +
       '</div><div class="dwin num" id="' + id + 'W">---</div></div>';
   }
-  function sur(id, lab) { return '<div><div class="lbl">' + lab + '</div><div class="dwin num" id="' + id + '">0.00<small>dpm</small></div></div>'; }
+  function sur(id, lab) { return '<div><div class="lbl" style="color:#111312">' + lab + '</div><div class="dwin num" id="' + id + '">0.00<small>dpm</small></div></div>'; }
 
   box.innerHTML =
     '<div id="nisCols">' +
