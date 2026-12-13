@@ -196,7 +196,7 @@
     const rows = YN.map((nm, cat) => {
       // 出目と候補の点が見えるまでは、欄を押せない(QA 2026-12-04: 回っている間に押して 0 点で確定できた)
       const can = canCat(cat) && !shaking;
-      const row = `<tr class="yrow${can ? ' can' : ''}"><th${can ? ` data-cat="${cat}"` : ''}>${can ? `<button type="button" class="ycat" data-cat="${cat}" aria-label="${nm}に書き込む">${nm}</button>` : nm}</th>${Array.from({ length: b.players }, (_, k) => cell(k, cat)).join('')}</tr>`;
+      const row = `<tr class="yrow${can ? ' can' : ''}"><th${can ? ` data-cat="${cat}"` : ''}>${can ? `<button type="button" class="ycat" data-cat="${cat}" aria-label="${nm.replace(/<small[\s\S]*$/, '')}に書き込む">${nm}</button>` : nm}</th>${Array.from({ length: b.players }, (_, k) => cell(k, cat)).join('')}</tr>`;
       if (cat !== 5) return row;
       const bonusRow = `<tr class="bonus"><th>小計 / ボーナス</th>${Array.from({ length: b.players }, (_, k) => {
         const t = b.sheets[k].slice(0, 6).reduce((a, c) => a + Math.max(c, 0), 0);

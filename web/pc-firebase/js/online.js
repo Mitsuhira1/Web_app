@@ -1726,9 +1726,8 @@ function onlineClick(d, bElem) {
     mainCore.onlineAgain();
     if (isHostRoom()) {
       scheduleHostSync();
-      const exSlots = new Set(spectatorSlots());
-      const names = () => ost.members.filter((m) => !exSlots.has(m.slot) && (m.slot === ost.mySlot || ost.ready.includes(m.slot))).map((m) => esc(m.name)).join('・');
-      openSheet(`<h2>もう一度</h2><p id="readyNames">準備ができた人: ${names()}</p><div class="btns"><button class="btn" data-sheetback>待つ</button><button class="btn gold" id="rgo">この人たちで始める</button></div>`);
+      const ri = readyInfo();
+      openSheet(`<h2>もう一度</h2><p id="readyNames">${ri.html}</p><div class="btns"><button class="btn" data-sheetback>待つ</button><button class="btn gold" id="rgo">${ri.btn}</button></div>`);
       $('#rgo').onclick = () => {
         closeSheet();
         fbState.soloIdle = false;
@@ -2038,17 +2037,26 @@ function onlineChanged() {
   if (S.screen === 'room' || (roomActive() && /^(menu|records|settings)$/.test(S.screen)) || (S.screen === 'setup' && S.setup.online)) {
     const rn = $('#readyNames');
     if (rn && ost) {
-      const exSlots = new Set(spectatorSlots());
-      rn.textContent = '準備ができた人: ' + ost.members.filter((m) => !exSlots.has(m.slot) && (m.slot === ost.mySlot || ost.ready.includes(m.slot))).map((m) => m.name).join('・');
+      syncReadyNames();
     }
     if (!$('#specSelectSheet') && !$('#pubroomDetail')) keepInputs(render);
   }
 }
+// 「もう一度」の確かめ: 準備ができた人と、まだの人。まだの人がいるまま始めると、その人は観戦になり、足りない席は CPU が打つ
+// (ユーザーの指摘 2026-12-13: 準備できていない人がいるのに始められ、確認が無く、その人の席が CPU になった)
+function readyInfo() {
+  const exSlots = new Set(spectatorSlots());
+  const play = ost.members.filter((m) => !exSlots.has(m.slot));
+  const ok = play.filter((m) => m.slot === ost.mySlot || ost.ready.includes(m.slot)), wait = play.filter((m) => !ok.includes(m));
+  const nm = (l) => l.map((m) => esc(m.name)).join('・');
+  if (!wait.length) return { html: `準備ができた人: ${nm(ok)}`, btn: '始める', wait: 0 };
+  return { html: `準備ができた人: ${nm(ok)}<br>まだの人: <b>${nm(wait)}</b><br><small class="dimtxt">今始めると、まだの人は観戦になり、空いた席は CPU が打ちます。</small>`, btn: '待たずに始める', wait: wait.length };
+}
 function syncReadyNames() {
   const rn = $('#readyNames'); if (!rn || !ost) return;
-  const exSlots = new Set(spectatorSlots());
-  const t = '準備ができた人: ' + ost.members.filter((m) => !exSlots.has(m.slot) && (m.slot === ost.mySlot || ost.ready.includes(m.slot))).map((m) => m.name).join('・');
-  if (rn.textContent !== t) rn.textContent = t;
+  const ri = readyInfo();
+  if (rn.innerHTML !== ri.html) rn.innerHTML = ri.html;
+  const go = $('#rgo'); if (go && go.textContent !== ri.btn) go.textContent = ri.btn;
 }
 function keepInputs(fn) {
   const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart;
