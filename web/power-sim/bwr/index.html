@@ -154,17 +154,20 @@
   .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#annunGrid{flex:1;min-width:0}
   .almkeys{display:flex;flex-direction:column;gap:4px}
   #recircRows.pps-cells:is(#_,*):is(#_,*){display:grid !important;grid-template-columns:repeat(3,max-content);grid-template-rows:auto auto;grid-auto-flow:column;justify-content:space-between;align-content:start}
-  /* 再循環の並び(2026-12-12): A の行 = RCP-A・速度切替 A・流量弁 A、B の行 = RCP-B・速度切替 B・流量弁 B。流量制御の自動/手動は再循環速度の設定器の上(.rcctl) */
+  /* 再循環の並び(2026-12-12): A の行 = RCP-A・速度切替 A・流量弁 A・流量制御、B の行 = RCP-B・速度切替 B・流量弁 B */
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(1){grid-area:1/1}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(2){grid-area:2/1}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(3){grid-area:1/2;align-self:start}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(4){grid-area:2/2;align-self:start}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(5){grid-area:1/3}
   #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(6){grid-area:2/3}
-  /* 流量制御(自動/手動)は、再循環速度の設定器の上に置く(速度 B の下では速度 B のボタンにかぶり、A・B の間の真ん中では不自然と言われた。2026-12-12) */
-  .rcctl{display:flex;flex-direction:column;gap:4px;align-items:stretch}
-  .rcctl>#flowCell{display:flex !important;justify-content:center}
-  .rcctl>.ma{flex:1 1 auto}   /* 設定器は縮めない(区画の方が伸び、下の給水の区画の空きが減る) */
+  /* 流量制御(自動/手動)は A・B 両方に効くので、流量弁の右・再循環速度の設定器の左の列に、A の行と高さをそろえて置く(速度 B の下では速度 B のボタンにかぶり、A・B の間の真ん中では不自然、設定器の上へ横にずらすのもだめと言われた。2026-12-12) */
+  #recircRows.pps-cells:is(#_,*):is(#_,*){grid-template-columns:repeat(4,max-content)}
+  #recircRows.pps-cells:is(#_,*):is(#_,*)>#flowRow{grid-area:1/4;align-self:start}
+  #recircRows.pps-cells:is(#_,*):is(#_,*){column-gap:4px}   /* 列の間の最小(広い盤では space-between で均等に空く) */
+  /* 4:3・5:4 の画面(盤の幅 1280)では 4 列と設定器が横に入らない → 設定器を 4 列目の流量制御の下に置く(.rc-narrow は下の fitRecirc が付ける) */
+  #recircSect.rc-narrow>div:nth-child(2){position:relative;display:block !important;min-height:var(--rcH,0px)}
+  #recircSect.rc-narrow .ma[data-ma="rcp"]{position:absolute;right:0;top:var(--rcT,0px)}
   /* 棒位置: CRD 水圧系などの窓は、丸い計器の右に縦に並べる(計器の下に 2 段で置くと、下のタービンの区画にかぶった。2026-12-12) */
   #selSect .selbody{display:flex;gap:8px;align-items:stretch}
   #selSect .selbody>.gauges{flex:1;min-width:0}
@@ -343,7 +346,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <button class="pbtn cream" id="flowManBtn"><span class="lamp white" id="flowManLamp"></span>手動</button>
         </div>
           </div>
-          <div class="rcctl"><div id="flowCell" class="pps-cells winb"></div><div class="ma" data-ma="rcp"></div></div>
+          <div class="ma" data-ma="rcp"></div>
         </div>
       </div>
       <div class="sect" id="rodSect">
@@ -552,7 +555,22 @@ $("recircRows").innerHTML = [0, 1].map(i =>
   [0, 1].map(i => `<div class="eqrow"><span class="tag etag">流量弁 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span>
     <span class="grow"><button class="pbtn" id="rcFcvDn${i}">閉</button><button class="pbtn" id="rcFcvUp${i}">開</button></span>
     <div class="win num" id="rcFcv${i}" data-cells="3">--- <small>%</small></div></div>`).join("");
-$("flowCell").appendChild($("flowRow"));   /* 流量制御(流量弁を再循環速度の設定に追わせるかどうか)の自動/手動は、再循環速度の設定器の上(調節計の自動/手動の段と同じ考え。2026-12-12 ユーザーの指示) */
+$("recircRows").appendChild($("flowRow"));   /* 流量制御の自動/手動は 4 列目・A の行(並びは <style> の #recircRows) */
+/* 盤が狭くて 4 列+設定器が横に入らない時だけ、設定器を流量制御の下へ(2026-12-12) */
+function fitRecirc() {
+  const sect = $("recircSect"), box = sect && sect.children[1], ma = box && box.querySelector('.ma[data-ma="rcp"]'), fr = $("flowRow");
+  if (!ma || !fr || !box.clientWidth) return;
+  const need = 4 * 84 + 3 * 4 + 6 + ma.offsetWidth;
+  const narrow = box.clientWidth < need;
+  sect.classList.toggle("rc-narrow", narrow);
+  if (narrow) {
+    const top = fr.offsetTop + fr.offsetHeight + 6;
+    sect.style.setProperty("--rcT", top + "px");
+    sect.style.setProperty("--rcH", (top + ma.offsetHeight) + "px");
+  }
+}
+addEventListener("resize", () => requestAnimationFrame(fitRecirc));
+addEventListener("load", () => { fitRecirc(); setTimeout(fitRecirc, 300); });
 $("crdRows").innerHTML = [0, 1].map(i =>
   eqRow("CRD-" + (i ? "B" : "A"), "crdLamp" + i, "crdStart" + i, "crdStop" + i, "起動", "停止", "", false, false)).join("");
 $("feedRows").innerHTML = [0, 1, 2].map(i =>

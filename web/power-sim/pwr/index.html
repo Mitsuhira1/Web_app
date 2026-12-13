@@ -125,9 +125,12 @@ html[lang] .oprow{grid-template-columns:92px 12px 1fr 1fr}
 html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .oprow .nm{font-size:10px}
 canvas#rec{width:100%;height:124px;background:#ddd6bd;display:block;border:1px solid #3a3a30}
 /* trip box */
-#tripBox{background:#7a6a35;border:2px solid #33373a;padding:0 12px 3px;display:flex;align-items:flex-end;gap:18px}
-#tripBox .cvttl{align-self:center;display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-right:auto}
-#tripBox #tripReset{align-self:center}
+/* 原子炉トリップ(2026-12-12 ユーザーの指示「ボタンもラベルも下すぎる。トリップと復帰の高さも違う」): 名前は安全系の見出しと同じ上の段、
+   トリップ(カバー付き)と復帰は残りの高さの真ん中に並べ、復帰はトリップの押ボタンと同じ高さ・同じ上下の位置 */
+#tripBox{background:#7a6a35;border:2px solid #33373a;padding:4px 12px 4px;display:flex;flex-direction:column;gap:2px}
+#tripBox .cvttl{display:flex;flex-direction:row;align-items:center;gap:8px}
+#tripBox .tripops{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;padding-top:6px}
+#tripBox #tripReset:is(#_,*):is(#_,*){height:34px !important;min-height:0 !important;box-sizing:border-box}
 #tripBtn{background:#a31f14;color:#fff;font-size:16px;font-weight:700;padding:0;letter-spacing:2px}
 /* diagram */
 #diaWrap{background:#3f4448;border:0;height:100%;padding:0;box-shadow:none !important}
@@ -327,8 +330,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <div id="desk">
  <div id="tripBox" style="min-width:0">
   <div class="cvttl"><span class="lbl" style="color:#fff">原子炉トリップ</span><span class="tagno">A3-1</span></div>
-  <div class="azguard" id="tripGuard"><div class="azwell"><button id="tripBtn" disabled>トリップ</button></div><div class="azcover" id="tripCover" role="button" tabindex="0" aria-label="トリップ カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
-  <button id="tripReset">復帰</button>
+  <div class="tripops"><div class="azguard" id="tripGuard"><div class="azwell"><button id="tripBtn" disabled>トリップ</button></div><div class="azcover" id="tripCover" role="button" tabindex="0" aria-label="トリップ カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div>
+  <button id="tripReset">復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">安全系</span><span class="tagno">62-01</span></div>
