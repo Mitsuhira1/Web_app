@@ -32,7 +32,7 @@
   /* ---------- ウィンドウ & 統一レイヤー管理 (前面・Esc・フォーカス) ---------- */
   var wins = [], layers = [], zTop = 500, host = null, tasks = null;
   function board() { return $("#simStage > #app, #simStage > #panel, #simStage > #board") || $("#app,#panel,#board"); }
-  function scale() { var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }
+  function scale() { var V = window.PPSViewport; if (V && V.uiScale) return V.uiScale(); var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }   // ウィンドウ・メニューは盤の拡大に付いていかない(viewport.js)
   function focusables(root) {
     return $$('button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', root)
       .filter(function (el) { return !el.hidden && el.offsetParent !== null; });

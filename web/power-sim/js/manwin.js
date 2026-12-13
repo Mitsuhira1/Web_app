@@ -12,7 +12,7 @@
   var kname = function (k) { return (document.documentElement.getAttribute("data-plang") || document.documentElement.lang) === "ru" ? KINDS[k].ru : KINDS[k][en() ? "en" : "ja"]; };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function board() { return $("#simStage > #app, #simStage > #panel, #simStage > #board") || $("#app,#panel,#board"); }
-  function scale() { var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }
+  function scale() { var V = window.PPSViewport; if (V && V.uiScale) return V.uiScale(); var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }   // ウィンドウ・メニューは盤の拡大に付いていかない(viewport.js)
   function plantId() {
     var p = (location.pathname || "").toLowerCase(), m = /\/(pwr|bwr|steam|gtcc|hydro)\//.exec(p);
     return m ? m[1] : "rbmk";
@@ -107,7 +107,7 @@
   function showMenu(btn) {
     if (menu) { closeMenu(); return; }
     var B = board(); if (!B) return;
-    var k = scale(), rb = btn.getBoundingClientRect(), bb = B.getBoundingClientRect();
+    var k = scale(), rb = btn.getBoundingClientRect(), bb = (window.PPSViewport && PPSViewport.uiRect) ? PPSViewport.uiRect() : B.getBoundingClientRect();
     menu = document.createElement("div"); menu.className = "w7menu"; menu.setAttribute("role", "menu"); menu.setAttribute("data-nolang", "");
     menu.innerHTML = Object.keys(KINDS).map(function (kk) {
       return '<button type="button" role="menuitem" data-mw-open="' + kk + '"><span class="w7-ic">' + PPSWin.icons.man + "</span>" + esc(kname(kk)) + "</button>";

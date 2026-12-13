@@ -668,3 +668,7 @@ html #simbar button:focus-visible{outline:1px dotted #000 !important;outline-off
 
 /* 盤の拡大・移動(viewport.js)。つかんで動かしている間はつかむ手の形 */
 html.vp-panning, html.vp-panning * { cursor: grabbing !important; user-select: none !important; }
+
+/* 盤の拡大中(viewport.js): 上部の帯は拡大しない側に置き、拡大した盤の中身より手前に出す(帯の下に中身が隠れる) */
+html.vp-zoomed body.sim-page #simStage .dcs-top{position:relative;z-index:19}
+html.vp-zoomed #simStage > :is(#app,#panel,#board){box-shadow:none}

@@ -1617,6 +1617,9 @@ function cursorLoop() {
           onPart = true;
         }
       }
+      /* 拡大して巻き取ったため、指している部品が上部の帯の下に隠れている時は出さない(帯の上に出ると別の物を指して見える) */
+      var hidden = false, V = window.PPSViewport;
+      if (onPart && V && V.contentTop && !(ael.closest && ael.closest(".dcs-top"))) { var ct = V.contentTop(); if (ct > 0 && nty < ct) hidden = true; }
       var col = safeColor(c.color, safeColor(p.color, "#888888"));
       seen[uid] = 1;
       var rec = cursorEls[uid];
@@ -1635,6 +1638,7 @@ function cursorLoop() {
       rec.tx = ntx; rec.ty = nty;
       var k = rec.t0 == null ? 1 : Math.min(1, (now - rec.t0) / 200);
       rec.x = rec.sx + (rec.tx - rec.sx) * k; rec.y = rec.sy + (rec.ty - rec.sy) * k;
+      rec.el.style.display = hidden ? "none" : "";
       rec.el.style.transform = "translate(" + rec.x.toFixed(1) + "px," + rec.y.toFixed(1) + "px) scale(" + (1 / sc).toFixed(4) + ")";   // 盤を拡大しても矢印・名札は画面の上で同じ大きさ
       var vw = rec.el.querySelector(".vw");
       if (vw) vw.textContent = (!onPart && c.view && c.view !== MP.myView) ? "（" + (VIEW_LABEL[c.view] || c.view) + "）" : "";
