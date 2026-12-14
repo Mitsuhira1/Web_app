@@ -486,7 +486,7 @@
       // Turbine / Cond
       lubeP: fmt(tb.lube ? 0.15 : 0, 2), ehcP: fmt(tb.ehc ? 11.0 : 0, 1),
       auxP: fmt(tb.auxSt ? 1.20 : 0, 2), glP: fmt(tb.gland ? 0.03 : 0, 2),
-      tgRpm: fmt(tb.tgear ? 4 : tb.rpm, 0),
+      tgRpm: fmt(tb.rpm, 0),
       vib: fmt(tb.vib, 1), dexp: sgn(tb.dexp, 1), brgT: fmt(tb.bearingT, 0), metT: fmt(tb.metalT, 0),
       tbRpm: fmt(tb.rpm, 0), tbRef: fmt(tb.rpmRef, 0), gridHz: fmt(bs.gridHz || 50, 2), h2P: fmt(tb.h2PressMPa, 2),
       vac: fmt(cd.vac, 1),

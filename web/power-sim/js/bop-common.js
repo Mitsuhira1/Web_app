@@ -505,6 +505,9 @@
   /* ========================================================================
    * 6. 蒸気タービン共通 補機・昇速・伸び差・同期モデル
    * ======================================================================== */
+  // ターニング装置: 回転数 [rpm]、回し上げの加速度 [rpm/s]、止まる時の減速度 [rpm/s]
+  var TG_RPM = 4, TG_ACC = 0.1, TG_DEC = 0.07;
+
   function createTurbineAux(cfg) {
     cfg = cfg || {};
     var cold = !!cfg.cold;
@@ -564,10 +567,13 @@
         else if (tb.rpm > target) tb.rpm = Math.max(target, tb.rpm - ramp * 1.5 * dt);
         tb.tgear = false;
       } else if (tb.tgear && tb.lube) {
-        tb.rpm = relax(tb.rpm, 4, dt, 5);
+        // ターニング: リフト油で浮かせた重い軸を小さなモータでゆっくり回し上げる (0→4 rpm に約 40 秒)
+        if (tb.rpm < TG_RPM) tb.rpm = Math.min(TG_RPM, tb.rpm + TG_ACC * dt);
+        else tb.rpm = relax(tb.rpm, TG_RPM, dt, 5);
         tb.bowed = Math.max(0, tb.bowed - dt * 0.004);
       } else {
-        tb.rpm = Math.max(0, tb.rpm - (tb.rpm > 200 ? 18 : 6) * dt);
+        // 低速域 (ターニング回転数付近) は軸受の摩擦だけで止まるので、4 rpm から止まるまで約 1 分かかる
+        tb.rpm = Math.max(0, tb.rpm - (tb.rpm > 200 ? 18 : (tb.rpm > 30 ? 6 : TG_DEC)) * dt);
         if (tb.rpm < 1 && tb.metalT > 120) tb.bowed = clamp(tb.bowed + dt * 0.0008, 0, 1);
       }
 

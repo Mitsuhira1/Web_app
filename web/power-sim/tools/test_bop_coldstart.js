@@ -22,8 +22,9 @@ act('cw-start-1'); act('hepa-open');
 act('cp-start-1');
 if(bop.act('fw-start-1')!=='脱気器の水位が低い')console.log('  ! 脱気器が空なのに給水ポンプが起動した');
 {let k=0;for(;k<3600&&bop.da.level<1.5;k++)run(1);run(1,'脱気器 張込 '+Math.round(k/60)+' 分');}
-act('fw-start-1'); act('fw-out-open-1');
-pumps[0]=1; run(2); act('mcp-out-open-1'); pumps[4]=1; run(2); act('mcp-out-open-5');
+act('fw-start-1'); act('fw-out-open-1'); run(20);
+// 高圧電動機は 1 台ずつ、前の 1 台が回り切ってから起動する (同時に起動すると所内母線の電圧が下がる。js/motor-bus.js)
+pumps[0]=1; run(2); act('mcp-out-open-1'); run(15); pumps[4]=1; run(2); act('mcp-out-open-5'); run(15);
 act('lube-start'); act('hyd-start'); act('tdrain-open'); act('tgear-on'); act('auxst-open'); act('gland-start'); act('vb-close'); act('vp-start');
 run(600,'補機 起動');
 // 4% までは手で引く(制御棒の自動は中性子束 4% から。2026-12-08 第3段階)。反応度計と中間レンジの周期を見て、保持点・引抜阻止の間は待つ
@@ -44,11 +45,11 @@ run(300,'昇速'); run(600,'昇速2'); run(600,'昇速3');
 for(let k=0;k<600 && !bop.tb.brk;k++){ if(Math.abs(bop.tb.phase)<10&&bop.tb.rpm>2950){act('brk-close');} run(1); }
 run(60,'並列');
 act('tvsel-main'); act('fv-main'); act('lvl-3e'); act('tdrain-close');
-act('fw-start-2'); act('fw-out-open-2'); act('cp-start-2');
+act('fw-start-2'); act('fw-out-open-2'); run(20); act('cp-start-2');
 bop.rx.tcorr=true;
 for(const ps of [20,30,40,50,60,70]){bop.rx.pset=ps; run(900,'出力 '+ps);}
-act('fw-start-3'); act('fw-out-open-3'); act('cw-start-2');
-pumps[1]=1; run(2); act('mcp-out-open-2'); pumps[5]=1; run(2); act('mcp-out-open-6');
-pumps[2]=1; run(2); act('mcp-out-open-3'); pumps[6]=1; run(2); act('mcp-out-open-7');
+act('fw-start-3'); act('fw-out-open-3'); run(20); act('cw-start-2'); run(20);
+pumps[1]=1; run(2); act('mcp-out-open-2'); run(15); pumps[5]=1; run(2); act('mcp-out-open-6'); run(15);
+pumps[2]=1; run(2); act('mcp-out-open-3'); run(15); pumps[6]=1; run(2); act('mcp-out-open-7');
 for(const ps of [80,90,100]){bop.rx.pset=ps; run(900,'出力 '+ps);}
 run(1800,'定格');

@@ -881,7 +881,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
 <script src="../js/bop-common.js"></script>
-<script src="../js/pwr-bop.js"></script>
+<script src="../js/pwr-bop.js"></script><script src="../js/motor-bus.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/trouble.js"></script>
@@ -918,7 +918,10 @@ let activeView="main", isDiagram=false;
 let prevAlarmSig="", testUntil=0;
 let powHist=[], lastPowT=-9, hist=[], lastHist=-9;
 
+/* 所内母線の継電器 (js/motor-bus.js) が RCP を止めた時、盤の運転指令も切にする */
+function rcpTripHook(k,i){if(k==="rcp"){rcpOn[i]=false;syncPumps();}}
 function syncPumps(){
+  bop._motorTripHook=rcpTripHook;
   const tr=sim.getState().rcpTripped||[];
   bop.loopRcpOn=rcpOn.slice();
   sim.setPumpsRunning(rcpOn.filter((on,i)=>on&&!tr[i]).length);

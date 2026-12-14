@@ -232,7 +232,7 @@ function viewMap(s,bs){
   V.loop1=fmt(l1);V.loop2=fmt(l2);
   // タービン
   L.lube=rl('lube',tb.lube);L.hyd=rl('hyd',tb.hyd);L.tdrain=tb.drainOpen?'wh':'';L.gland=rl('gland',tb.gland);L.tgear=rl('tgear',tb.tgear);
-  V.lubeP=fmt(0.12*spd('lube',tb.lube),2);V.hydP=fmt(1.8*spd('hyd',tb.hyd),2);V.glandP=fmt(0.03*spd('gland',tb.gland)*(tb.auxSt!==false?1:0),2);V.auxStP=fmt(tb.auxSt!==false?1.3:0,2);V.tgRpm=fmt(tb.tgear?tb.rpm:0);
+  V.lubeP=fmt(0.12*spd('lube',tb.lube),2);V.hydP=fmt(1.8*spd('hyd',tb.hyd),2);V.glandP=fmt(0.03*spd('gland',tb.gland)*(tb.auxSt!==false?1:0),2);V.auxStP=fmt(tb.auxSt!==false?1.3:0,2);V.tgRpm=fmt(tb.tgear||tb.rpm<30?tb.rpm:0);
   O.tdrainO=tb.drainOpen;O.tdrainC=!tb.drainOpen;O.auxStO=tb.auxSt!==false;O.auxStC=tb.auxSt===false;O.tgearOn=tb.tgear;O.tgearOff=!tb.tgear;
   V.vib=fmt(tb.vib,1);M.vib=tb.vib*10;V.dexp=sgn(tb.dexp,1);M.dexp=(tb.dexp+4)/8*100;V.brgT=fmt(tb.bearingT);M.brgT=tb.bearingT/120*100;V.metalT=fmt(tb.metalT);M.metalT=tb.metalT/400*100;
   V.rpm=fmt(tb.rpm);V.rpmRef=fmt(tb.rpmRef);

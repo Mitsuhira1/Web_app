@@ -618,12 +618,14 @@
         var need = 0.06 * Math.pow(ref / 3000, 2) * (7 / Math.max(p, 0.5)) + 0.0004 * (ref - tb.rpm);
         sim.setTurbineValve(clamp(need, 0, 1));
       }
+      var rpm0 = tb.rpm;
       var tv = tripped ? 0 : Math.min(sim.turbineValve, tvMax);
       var torque = tv * Math.min(p / 7, 1.2);
       var rpmEq = 3000 * Math.sqrt(Math.max(0, torque / 0.06));
       if (tripped || rpmEq < tb.rpm) tb.rpm = relax(tb.rpm, rpmEq, dt, tripped ? 400 : 60);
       else tb.rpm = relax(tb.rpm, rpmEq, dt, 40);
-      if (tb.tgear && tb.rpm < 4) tb.rpm = 4;
+      // ターニング: 重い軸をモータで 0→4 rpm へ約 40 秒かけて回し上げる (一瞬で 4 rpm にしない)
+      if (tb.tgear && tb.rpm < 4) tb.rpm = Math.min(4, Math.max(tb.rpm, rpm0) + 0.1 * dt);
       if (tb.tgear && tb.rpm > 60) { tb.tgear = false; ev('ターニング 自動 切'); }
       if (!tripped && tb.rpm > 3300) { sim.tripTurbine(); ev('タービン トリップ (過速度)'); }
     }
