@@ -155,7 +155,7 @@
   :where(#mainView,#diagView) .strip .stag{width:52px;flex:none;text-align:center}
   :where(#mainView,#diagView) .strip .slab{width:82px;flex:none;font-size:12px;font-weight:700;color:#26282a;letter-spacing:.03em;white-space:nowrap}
   :where(#mainView,#diagView) .strip .track{flex:1;height:26px;background:#e9e4d0;border:1px solid #8f8871;border-radius:1px;position:relative;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
-  :where(#mainView,#diagView) .strip .ptr{position:absolute;top:-2px;height:18px;width:3px;background:#1d1f20;box-shadow:0 0 0 1px rgba(255,255,255,.5);transition:left .15s linear}
+  :where(#mainView,#diagView) .strip .ptr{position:absolute;top:-2px;height:18px;width:3px;background:#1d1f20;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
   :where(#mainView,#diagView) .strip .ptr::before{content:"";position:absolute;top:-5px;left:-3.5px;border:5px solid transparent;border-top:6px solid #1d1f20}
   :where(#mainView,#diagView) .strip .rzone{position:absolute;top:0;height:6px;background:#9c2b1a;opacity:.85}
   :where(#mainView,#diagView) .strip .rlim{position:absolute;top:0;height:11px;width:2.5px;background:#9c2b1a}
@@ -894,7 +894,21 @@ function switchTab(diag,updateUrl,xv){
     ].concat(XTABS.map(b=>({btn:b,active:b.dataset.xview===xView,panelId:"view-"+b.dataset.xview}))));
   }
   if(window.GtccExt){if(xView)window.GtccExt.show(xView);else window.GtccExt.hide();}
-  if(isDiag&&window.GtccSysDiag&&sim){window.GtccSysDiag.fit();window.GtccSysDiag.update(sim.getState());setTimeout(()=>{if(window.PPBezel)window.PPBezel.run();},80);}
+  if(main&&sim){
+    render();
+    const mv=$("mainView");
+    if(window.PPEdgeMeter)PPEdgeMeter.scan(mv);
+    if(window.PPNeedle&&PPNeedle.snap)PPNeedle.snap(mv);
+    if(window.PPDial&&PPDial.snap)PPDial.snap(mv);
+    if(window.PPSMA&&PPSMA.snap)PPSMA.snap(mv);
+  }
+  if(isDiag&&window.GtccSysDiag&&sim){
+    window.GtccSysDiag.fit();window.GtccSysDiag.update(sim.getState());
+    const dv=$("diagView");
+    if(window.PPNeedle&&PPNeedle.snap)PPNeedle.snap(dv);
+    if(window.PPDial&&PPDial.snap)PPDial.snap(dv);
+    if(window.PPBezel)PPBezel.run();
+  }
   if(updateUrl!==false)syncUrl();
 }
 on("tabMain",()=>switchTab(false));

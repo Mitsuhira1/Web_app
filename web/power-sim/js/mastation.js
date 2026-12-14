@@ -334,10 +334,45 @@
     }, true);
   }
 
+  function syncOne(d, s, q, immediate) {
+    if (!q.g || !q.needle) return;
+    var pos, cmd, auto = false, txt;
+    if (d.kind === "sp") {
+      var spv = +d.sp(s) || 0, pv = d.pv ? +d.pv(s) : NaN;
+      pos = isFinite(pv) ? frac(d, pv) : 0; cmd = clamp(frac(d, spv), -2, 102); txt = fmtv(d, spv);
+    } else {
+      pos = clamp(d.get(s), 0, 1) * 100; auto = !!(d.auto && d.isAuto(s));
+      if (d.acts) cmd = (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) * 100;
+      else cmd = (auto || (d.blocked && d.blocked(s)) ? (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) : st(s, d).cmd) * 100;
+      txt = String(Math.round(pos));
+    }
+    if (immediate) { q.nx = pos; q.nv = 0; q.cx = cmd; q.cv = 0; }
+    q.lastCmd = cmd;
+    var ny = Yg(q.g, q.nx).toFixed(2), cy = Yg(q.g, q.cx).toFixed(2);
+    if (q.needle.getAttribute("transform") !== "translate(0 " + ny + ")") q.needle.setAttribute("transform", "translate(0 " + ny + ")");
+    if (q.cmdEl.getAttribute("transform") !== "translate(0 " + cy + ")") q.cmdEl.setAttribute("transform", "translate(0 " + cy + ")");
+    if (q.ba && q.ba.classList.contains("on") !== auto) q.ba.classList.toggle("on", auto);
+    if (q.bm && q.bm.classList.contains("on") === auto) q.bm.classList.toggle("on", !auto);
+    if (q.vEl && q.vEl.__t !== txt) { q.vEl.__t = txt; q.vEl.textContent = txt; }
+  }
+  function snap(root) {
+    var s = getSim(); if (!s) return;
+    var r = root || document;
+    Object.keys(DEFS).forEach(function (id) {
+      var d = DEFS[id]; if (!d || !d.inst) return;
+      d.inst.forEach(function (q) {
+        if (!q.el.isConnected) return;
+        if (r !== document && !r.contains(q.el)) return;
+        if (q.mw && q.el.offsetParent !== null) drawMeter(q, d, false);
+        syncOne(d, s, q, true);
+      });
+    });
+  }
   function scan(root) {
     Array.prototype.forEach.call(root.querySelectorAll("[data-ma]:not([data-ma-built])"), function (el) {
       var d = DEFS[el.getAttribute("data-ma")]; if (d) build(el, d);
     });
+    snap(root);
     if (!raf && Object.keys(DEFS).length) raf = requestAnimationFrame(frame);
   }
   var raf = 0, lastT = 0;
@@ -396,6 +431,7 @@
     },
     // 後から作った所(1号機の配管操作のタブなど)にある <div class="ma" data-ma="…"> を組み立てる
     scan: function (root) { scan(root || document); },
+    snap: function (root) { snap(root || document); },
     cur: function () { return getSim(); },
     defs: DEFS,
     _move: move, _hold: hold

@@ -36,6 +36,13 @@
   tab.insertBefore(bar, tab.firstChild); tab.appendChild(view);
   var wrap = view.querySelector(".pp-mwrap"), inner = view.querySelector("#ppMimic"), side = view.querySelector(".pp-side");
 
+  function snapView() {
+    if (window.PPEdgeMeter) PPEdgeMeter.scan(view);
+    if (window.PPNeedle && PPNeedle.snap) PPNeedle.snap(view);
+    if (window.PPDial && PPDial.snap) PPDial.snap(view);
+    if (window.PPSMA && PPSMA.snap) PPSMA.snap(side);
+    if (window.PPBezel) PPBezel.run();
+  }
   function sync() {
     [].forEach.call(bar.querySelectorAll("[data-sysmode]"), function (b) { var on = b.dataset.sysmode === mode; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
     var s = $("sysSec"); s.disabled = false; s.value = String(sec);
@@ -43,7 +50,8 @@
     view.classList.toggle("act", showPipe); dwrap.style.display = showPipe ? "none" : "";
     if (!showPipe && window.PwrSysDiag) try { window.PwrSysDiag.fit(); } catch (e) {}
     if (!showPipe) ["BwrSysDiag", "SteamSysDiag", "GtccSysDiag", "HydroSysDiag"].forEach(function (n) { if (window[n] && window[n].fit) try { window[n].fit(); } catch (e) {} });
-    if (showPipe) { fit(); tick(); }
+    if (showPipe) { fit(); tick(); snapView(); }
+    else if (window.PPNeedle && PPNeedle.snap) { PPNeedle.snap(dwrap); }
   }
   bar.addEventListener("click", function (e) {
     var b = e.target.closest("[data-sysmode]"); if (!b) return;
@@ -71,8 +79,9 @@
         + '<div class="ma-bank" style="flex:1 1 auto;min-height:0;justify-content:space-evenly;margin-top:6px">' + P.ma.map(function (k) { return '<div class="ma" data-ma="' + k + '"></div>'; }).join("") + "</div></div>" : "");
     ids.forEach(function (a) { PPDial.fill(a[0], a[1]); });
     if (window.PPSMA) PPSMA.scan(side);
-    if (window.PPBezel) setTimeout(function () { PPBezel.run(); }, 60);
     if (typeof applyLang === "function" && typeof LANG !== "undefined") try { applyLang(LANG); } catch (e) {}
+    tick();
+    snapView();
   }
   function fit() {
     if (!view.classList.contains("act") || sec < 0) return;

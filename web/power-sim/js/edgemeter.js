@@ -76,9 +76,9 @@ function draw(t){
   minr.forEach(function(a){svg.appendChild(el('line',{x1:a[0]+'%',x2:a[0]+'%',y1:B-(a[1]?2.8:1.8),y2:B,'stroke-width':'.55'}))});
 }
 var ro=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(e){draw(e.target)})}):null;
-function scan(){
-  document.querySelectorAll(SEL).forEach(function(t){
-    if(t._em)return; t._em=1; t.classList.add('em');
+function scan(root){
+  (root||document).querySelectorAll(SEL).forEach(function(t){
+    if(t._em){draw(t);return;} t._em=1; t.classList.add('em');
     draw(t); if(ro)ro.observe(t);
   });
 }

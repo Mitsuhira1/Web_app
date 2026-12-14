@@ -1192,7 +1192,12 @@ function switchTab(v, updateUrl){
     ]);
   }
   draw(lastState);
-  setTimeout(()=>{ if(window.PPBezel) window.PPBezel.run(); }, 60);
+  const curEl = v === "main" ? $("viewMain") : (v === "dia" ? $("viewDiagram") : $("view-" + v));
+  if(window.PPEdgeMeter) window.PPEdgeMeter.scan(curEl);
+  if(window.PPNeedle && window.PPNeedle.snap) window.PPNeedle.snap(curEl);
+  if(window.PPDial && window.PPDial.snap) window.PPDial.snap(curEl);
+  if(window.PPSMA && window.PPSMA.snap) window.PPSMA.snap(v === "main" ? document : curEl);
+  if(window.PPBezel) window.PPBezel.run();
   if(updateUrl !== false) syncUrl();
 }
 document.querySelectorAll("#tabbar .tabbtn").forEach(b=>b.addEventListener("click", ()=>switchTab(b.dataset.view)));

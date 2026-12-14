@@ -308,7 +308,7 @@
       fwV: [st.fwValveFrac * 100, 0], noxIn: [scr.noxInPpm, 1], noxOut: [scr.noxOutPpm, 1], co: [scr.coPpm, 1], slip: [scr.nh3SlipPpm, 2], stackT: [st.stackTempC, 0],
       lubeP: [tb.lube ? 0.15 : 0, 2], ehcP: [tb.ehc ? 11.0 : 0, 1], tgRpm: [tb.tgear ? 3 : 0, 0],
       gtRpm: [st.speedRpm, 0], stRpm: [bs.sss.stRpm, 0], vib: [tb.vib, 1], dexp: [tb.dexp, 1], brgT: [tb.bearingT, 0], metT: [tb.metalT, 0],
-      tbRpm: [tb.rpm, 0], tbRef: [tb.rpmRef, 0], gridHz: [50, 2], h2P: [tb.h2PressMPa, 2],
+      tbRpm: [tb.rpm, 0], tbRef: [tb.rpmRef, 0], gridHz: [st.synchronized ? (st.speedRpm / 60) : 50, 2], h2P: [tb.h2PressMPa, 2],
       vac: [cd.vac, 1], hwL: [bs.hw.level, 0], cpF: [bs.cpFlowTph, 0], secCond: [bs.secCond, 2],
       dwTank: [bs.dw.tank * 100, 0], dwCap: [bs.dw.cap * 100, 0], dwCond: [bs.dw.cond, 2],
       edgRpm: [aux.edg.rpm, 0], edgLd: [aux.edg.loadPct, 0],
@@ -419,7 +419,13 @@
     if (!NAMES[v]) v = 'air';
     activeView = v;
     $$('.pwr-view').forEach(function (el) { el.classList.toggle('act', el.id === 'view-' + v); });
-    setTimeout(function () { if (global.PPEdgeMeter) PPEdgeMeter.scan(); if (global.PPBezel) PPBezel.run(); renderNow(); }, 50);
+    var cur = $('#view-' + v);
+    if (bop) renderNow();
+    if (global.PPEdgeMeter) PPEdgeMeter.scan(cur);
+    if (global.PPNeedle && PPNeedle.snap) PPNeedle.snap(cur);
+    if (global.PPDial && PPDial.snap) PPDial.snap(cur);
+    if (global.PPSMA && PPSMA.snap) PPSMA.snap(cur);
+    if (global.PPBezel) PPBezel.run();
   }
   function hide() { activeView = null; $$('.pwr-view').forEach(function (el) { el.classList.remove('act'); }); }
   function attach(s, ic) {

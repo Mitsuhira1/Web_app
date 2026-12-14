@@ -29,7 +29,7 @@ var SPEC={
          ["drumPressureMPa","a",.008,1.5,.012,20],["drumLevelIndicatedMm","a",1.5,1.5,2.5,10,"evaporationKgS"],["mainSteamPressureMPa","a",.008,1.5,.012,20],
          ["mainSteamTempC","a",.6,4,1,25],["reheatSteamTempC","a",.6,4,1,25],["steamFlowKgS","r",.004,.6,.003,12],["feedFlowKgS","r",.006,.8,.004,10],
          ["grossMW|netMW","r",.0015,1,.002,15],["speedRpm","a",.25,1,.4,20],["condPressureKPa","a",.015,2,.025,25]],
-  gtcc:[["speedRpm","a",.25,1,.4,20],["airFlowKgS","r",.004,.6,.003,15],["fuelFlowKgS","r",.005,.8,.004,15],["compressorExitKPa","a",2,1,3,20],
+  gtcc:[["speedRpm","r",.00033,3,.00057,30],["airFlowKgS","r",.004,.6,.003,15],["fuelFlowKgS","r",.005,.8,.004,15],["compressorExitKPa","a",2,1,3,20],
         ["titC","a",1.5,2,2.5,20],["exhaustTempC","a",.8,3,1.2,20],["gtPowerMW","r",.003,1,.002,15],["hpSteamFlowKgS","r",.005,.8,.004,12],
         ["hpSteamPressureMPa","a",.008,1.5,.012,20],["hpSteamTempC","a",.6,4,1,25],["stPowerMW","r",.002,1.5,.002,15],
         ["grossMW|netMW|electricMW","r",.0015,1,.002,15],["condPressureKPa","a",.015,2,.025,25]],
@@ -56,6 +56,8 @@ Fl.prototype.apply=function(s){
   this.spec.forEach(function(d,i){
     var n=self.x[i][0]*d[2]+self.x[i][1]*d[4];
     if(d[1]==="a"&&d[6]){var a=getP(s,d[6]);if(typeof a==="number"){var ref=d[6]==="evaporationKgS"?530:1;n*=0.2+0.8*Math.max(0,Math.min(1,Math.abs(a)/ref))}}
+    // 系統並列前は系統慣性による拘束が無くガバナ単独制御のため揺らぎをやや大きめにする (FSNL: ±2〜4 rpm 程度)
+    if(d[0]==="speedRpm"&&d[1]==="r"&&s.synchronized===false&&s.speedRpm>2500)n*=1.6;
     d[0].split("|").forEach(function(k){var v=getP(s,k);if(typeof v!=="number"||!isFinite(v))return;setP(o,k,d[1]==="r"?v*(1+n):v+n)});
   });
   return o;

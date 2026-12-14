@@ -1134,7 +1134,13 @@ function switchView(v) {
   document.querySelectorAll("#tabs .dcs-tab").forEach(b => b.classList.toggle("on", b.dataset.view === v));
   if (v === "dia" && window.SteamSysDiag && st) { window.SteamSysDiag.fit(); window.SteamSysDiag.update(st); }
   if (v === "turb" && window.SteamTurbMimic) SteamTurbMimic.fit();
-  setTimeout(() => { if (window.PPEdgeMeter) PPEdgeMeter.scan(); if (window.PPBezel) PPBezel.run(); render(); }, 50);
+  const curEl = $(VIEWS[v]);
+  render();
+  if (window.PPEdgeMeter) PPEdgeMeter.scan(curEl);
+  if (window.PPNeedle && PPNeedle.snap) PPNeedle.snap(curEl);
+  if (window.PPDial && PPDial.snap) PPDial.snap(curEl);
+  if (window.PPSMA && PPSMA.snap) PPSMA.snap(curEl);
+  if (window.PPBezel) PPBezel.run();
 }
 document.querySelectorAll("#tabs .dcs-tab").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
 if ($("menuBtn")) $("menuBtn").addEventListener("click", () => { location.href = "../"; });

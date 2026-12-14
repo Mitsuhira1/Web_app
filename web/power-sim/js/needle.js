@@ -10,6 +10,19 @@
 var SEL=".strip .mk,.logstrip .mk,.bandbar .mk,.ptr,.needle";
 var WN=6.0, ZETA=0.55, REST=0.3;
 var live=[], raf=0, lastT=0;
+var ro=window.ResizeObserver?new ResizeObserver(function(es){
+  es.forEach(function(e){
+    var p=e.target, w=e.contentRect?e.contentRect.width:p.clientWidth;
+    if(w>0)return;
+    var els=p.querySelectorAll?p.querySelectorAll(SEL):[];
+    for(var i=0;i<els.length;i++){
+      var el=els[i], st=el._pn; if(!st)continue;
+      st.hid=true; st.v=0;
+      var ix=live.indexOf(el); if(ix>=0)live.splice(ix,1);
+    }
+  });
+}):null;
+var obsP=new WeakSet();
 function pctOf(s){var m=/(-?[\d.]+)%/.exec(s||"");return m?parseFloat(m[1]):null}
 function read(el,vis,w){
   var st=el._pn, p=pctOf(el.style.left); if(p==null)return;
@@ -50,12 +63,40 @@ var mo=new MutationObserver(function(list){
       w=els.map(function(e){return e.parentElement?e.parentElement.clientWidth:0});
   for(i=0;i<els.length;i++)read(els[i],vis[i],w[i]);
 });
-function scan(){
-  document.querySelectorAll(SEL).forEach(function(el){
-    if(el._pn)return; el._pn={x:null,v:0,t:null};
+function scan(root){
+  (root||document).querySelectorAll(SEL).forEach(function(el){
+    if(el._pn)return;
+    var vis=el.getClientRects().length>0;
+    el._pn={x:null,v:0,t:null,hid:!vis};
     el.style.transition="none";   // 各号機の「left を 0.15 秒で直線に動かす」は使わない(この式で動かす)
-    mo.observe(el,{attributes:true,attributeFilter:["style"]}); read(el);
+    mo.observe(el,{attributes:true,attributeFilter:["style"]});
+    if(ro&&el.parentElement&&!obsP.has(el.parentElement)){obsP.add(el.parentElement);ro.observe(el.parentElement)}
+    read(el,vis);
   });
+}
+/* タブ切替直後の同期スナップ: 描画した現在値へ即座に針を置き、0や前回値からの飛び出しを防ぐ */
+function snap(root){
+  var r=root||document;
+  scan(r);
+  var recs=mo.takeRecords(),other=[],seen=new Set(),i,el;
+  for(i=0;i<recs.length;i++){
+    el=recs[i].target;
+    if(el._pn&&!seen.has(el)&&!(r!==document&&r.contains(el))){seen.add(el);other.push(el)}
+  }
+  if(other.length){
+    var ovis=other.map(function(e){return e.getClientRects().length>0}),
+        ow=other.map(function(e){return e.parentElement?e.parentElement.clientWidth:0});
+    for(i=0;i<other.length;i++)read(other[i],ovis[i],ow[i]);
+  }
+  var list=r.querySelectorAll(SEL);
+  for(i=0;i<list.length;i++){
+    el=list[i]; var st=el._pn; if(!st)continue;
+    var p=pctOf(el.style.left), vis=el.getClientRects().length>0;
+    if(p!=null){st.t=p;st.x=p}
+    st.v=0; st.hid=!vis;
+    if(el.style.translate)el.style.translate="";
+    var ix=live.indexOf(el); if(ix>=0)live.splice(ix,1);
+  }
 }
 function start(){
   scan(); var q=0;
@@ -63,5 +104,5 @@ function start(){
   document.addEventListener("visibilitychange",function(){if(document.hidden)return;live.forEach(function(el){var s=el._pn;s.x=s.t;s.v=0;show(el)});live=[]});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
-window.PPNeedle={scan:scan,WN:WN,ZETA:ZETA};
+window.PPNeedle={scan:scan,snap:snap,WN:WN,ZETA:ZETA};
 })();

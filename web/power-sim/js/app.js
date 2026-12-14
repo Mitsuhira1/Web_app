@@ -597,6 +597,12 @@ function applyView(){
   syncSysBar();
   syncUrlState();
   render();
+  if(el){
+    if(window.PPEdgeMeter)PPEdgeMeter.scan(el);
+    if(window.PPNeedle&&PPNeedle.snap)PPNeedle.snap(el);
+    if(window.PPDial&&PPDial.snap)PPDial.snap(el);
+    if(window.PPSMA&&PPSMA.snap)PPSMA.snap(el);
+  }
 }
 function setView(v){view=v;applyView()}
 function setStyle(s2){

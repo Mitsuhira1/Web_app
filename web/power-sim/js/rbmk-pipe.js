@@ -222,6 +222,10 @@
     if (window.PPSMA) PPSMA.scan(side);
     fit();
     if (last) update(last[0], last[1], last[2]);
+    if (window.PPEdgeMeter) PPEdgeMeter.scan(view);
+    if (window.PPNeedle && PPNeedle.snap) PPNeedle.snap(view);
+    if (window.PPDial && PPDial.snap) PPDial.snap(view);
+    if (window.PPSMA && PPSMA.snap) PPSMA.snap(side);
   }
   function fit() {
     if (!view || !view.classList.contains("act")) return;

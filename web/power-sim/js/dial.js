@@ -102,12 +102,20 @@ function top(k){
     +'<path d="M14 44 A36 36 0 0 1 44 14 L47 22 A28 28 0 0 0 22 47 Z" fill="url(#'+k+'g)"/>'
     +'<circle cx="50" cy="50" r="41.4" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".6"/>';
 }
+var dialRo=window.ResizeObserver?new ResizeObserver(function(es){
+  es.forEach(function(e){
+    var svg=e.target, d=svg&&svg._ppd; if(!d)return;
+    var w=e.contentRect?e.contentRect.width:svg.clientWidth;
+    if(w<=0){d.hid=true;d.vel=0;var ix=live.indexOf(d);if(ix>=0)live.splice(ix,1);}
+  });
+}):null;
 function fill(svg,o){
   if(typeof svg==="string")svg=document.getElementById(svg);
   if(!svg)return null;
   svg.setAttribute("viewBox","0 0 100 100");
   svg.innerHTML=body(o);
-  svg._ppd={min:o.min||0,max:o.max,last:null,cur:null,vel:0,target:A0,ndl:svg.querySelector(".ppd-ndl")};
+  svg._ppd={min:o.min||0,max:o.max,last:null,cur:null,vel:0,target:A0,hid:!(svg.getClientRects().length>0),ndl:svg.querySelector(".ppd-ndl")};
+  if(dialRo)dialRo.observe(svg);
   return svg;
 }
 /* 針の動き: 実物の可動コイル形の計器と同じ 2 次の系(針の慣性・ばね・制動)。急に値が変わると 1 割ほど行き過ぎて振れ、1.5 秒ほどで落ち着く。
@@ -153,6 +161,29 @@ function apply(d,tg,vis){
   if(live.indexOf(d)<0)live.push(d);
   if(!raf)raf=requestAnimationFrame(tick);
 }
+/* タブ切替直後の同期スナップ: 保留中の PPDial.set を即座に反映し、現在角度へアニメーションなしで合わせる */
+function snap(root){
+  var r=root||document, i;
+  if(pend.length){
+    var p=pend; pend=[];
+    for(i=0;i<p.length;i+=3){
+      var svg=p[i], d=p[i+1], tg=p[i+2], inR=(r===document||r.contains(svg));
+      if(inR){d.hid=true;apply(d,tg,svg.getClientRects().length>0);}
+      else apply(d,tg,svg.getClientRects().length>0);
+    }
+  }
+  var svgs=r.querySelectorAll("svg");
+  for(i=0;i<svgs.length;i++){
+    var d=svgs[i]._ppd; if(!d)continue;
+    var vis=svgs[i].getClientRects().length>0;
+    if(d.cur!=null){
+      d.cur=d.target; d.vel=0; d.hid=!vis;
+      d.last=Math.round(d.target*10)/10;
+      if(d.ndl)d.ndl.setAttribute("transform","rotate("+d.last+" 50 50)");
+    } else { d.hid=!vis; }
+    var ix=live.indexOf(d); if(ix>=0)live.splice(ix,1);
+  }
+}
 function syncFill(svg,needleId){
   if(typeof svg==="string")svg=document.getElementById(svg);
   if(!svg)return null;
@@ -160,5 +191,5 @@ function syncFill(svg,needleId){
   svg.innerHTML=syncBody(needleId);
   return svg;
 }
-window.PPDial={fill:fill,set:set,syncFill:syncFill};
+window.PPDial={fill:fill,set:set,snap:snap,syncFill:syncFill};
 })();
