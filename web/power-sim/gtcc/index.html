@@ -221,6 +221,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <header id="simbar">
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
+    <button id="saveOpenBtn" data-ui="1">保存・読込</button>
     <span class="sb-badge">THM-02</span>
     <span class="sb-unit">5号機 M701JAC</span>
   </div>
@@ -566,6 +567,12 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   </div>
 </div>
 </main>
+
+<!-- 保存・読込モーダル (2〜4号機・6号機と同形式) -->
+<div id="saveModal"><div class="sbox">
+ <div class="shd"><span>保存・読込 (5号機 GTCC)</span><button class="nosq" id="saveCloseBtn">×</button></div>
+ <div class="savelist" id="saveSlots"></div>
+</div></div>
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
@@ -990,8 +997,99 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "A 運転":"A RUN","B 運転":"B RUN","A/B 運転":"A/B RUN","入":"ON","切":"OFF","タービン入口 TIT":"INLET TIT",
 "圧縮機":"COMPRESSOR","燃焼器":"COMBUSTOR","発電機":"GENERATOR","復水器":"CONDENSER","吸気フィルタ":"INLET FILTER",
 "煙突":"STACK","燃料ガス":"FUEL GAS","C-101 15段":"C-101 15-STG","CC-101 22缶":"CC-101 22 CANS","CC-101 16缶":"CC-101 16 CANS","GT-101 4段":"GT-101 4-STG",
-"送電系統":"GRID","HRSG準備":"HRSG READY","開":"OPEN","閉":"CLOSE","復水器真空":"COND VAC"};
-const I18N_RE=[];
+"送電系統":"GRID","HRSG準備":"HRSG READY","開":"OPEN","閉":"CLOSE","復水器真空":"COND VAC",
+/* 5号機 拡張6画面・保存読込 (2026-12-14) */
+"1段動翼":"1ST BLADE","1段動翼メタル":"1ST BLADE METAL","CCW 温度":"CCW TEMP","CST-A 水位":"CST-A LEVEL",
+"CST-B 水位":"CST-B LEVEL","DG 負荷":"DG LOAD","DLN 燃焼制御":"DLN COMBUSTION CTRL","EHC 制御油":"EHC OIL",
+"GT 効率":"GT EFF","GT 回転数":"GT SPEED","HP 圧力":"HP PRESS","HP 水位":"HP LEVEL",
+"HRSG 給水":"HRSG FEED","IGV 開度":"IGV POSITION","LNG 燃料":"LNG FUEL","NH3 スリップ":"NH3 SLIP",
+"NH3 注入":"NH3 INJECTION","SSS クラッチ":"SSS CLUTCH","ST 停止":"ST STOP","ST 出力":"ST OUTPUT",
+"ST 回転数":"ST SPEED","ST 復帰":"ST RESET","ST 補機":"ST AUXILIARIES","インターロック":"INTERLOCKS",
+"オフライン":"OFFLINE","オンライン":"ONLINE","クラッチ":"CLUTCH","グランド蒸気":"GLAND STEAM",
+"サージ余裕":"SURGE MARGIN","タグ":"TAG","ドラム水位":"DRUM LEVEL","ドレン":"DRAIN",
+"パイロット":"PILOT","パルス逆洗":"PULSE CLEAN","フィルタ差圧":"FILTER DP","フィルタ汚れ":"FILTER FOULING",
+"フォギング":"FOGGING","ブラックスタート DG":"BLACK START DG","ホットウェル":"HOTWELL","並列状態":"SYNC STATUS",
+"中":"MED","中圧 IP ドラム・再熱":"IP DRUM / REHEAT","予混合":"PREMIX","件数:":"COUNT:",
+"伸び差":"DIFF EXPANSION","低圧 LP ドラム":"LP DRUM","作業 依頼":"WORK REQ","使用":"IN SVC",
+"供給圧力":"SUPPLY PRESS","保存・読込 (5号機 GTCC)":"SAVE / LOAD (UNIT 5 GTCC)","保守管理":"MAINTENANCE","保持回転数":"HOLD SPEED",
+"保温ダンパ":"STACK DAMPER","修理":"REPAIR","修理・交換":"REPAIR / REPLACE","修理中":"REPAIRING",
+"偶発故障":"RANDOM FAULTS","入口 NOx":"INLET NOx","入口案内翼・抽気・洗浄":"IGV / BLEED / WASH","入熱":"HEAT INPUT",
+"再熱温度":"REHEAT TEMP","再生":"REGEN","冷却空気冷却器 TCA":"COOLING AIR COOLER TCA","冷却空気温度":"COOLING AIR TEMP",
+"切替":"TRANSFER","切離":"DISENGAGE","励磁 AVR":"EXCITATION AVR","収支":"BALANCE",
+"受電 喪失":"POWER LOST","号機:":"UNIT:","同期検定器":"SYNCHROSCOPE","吐出圧力":"DISCH PRESS",
+"吐出温度":"DISCH TEMP","吸気温度":"INLET TEMP","周波数":"FREQUENCY","喪失":"LOST",
+"圧力比":"PRESS RATIO","圧縮機出口":"COMP OUTLET","圧縮機汚れ":"COMP FOULING","売電":"POWER SALES",
+"外気温度":"AMBIENT TEMP","外部電源":"OFFSITE POWER","大気圧":"ATM PRESS","大気条件":"AMBIENT CONDITIONS",
+"対象:":"EQUIPMENT:","導電率":"CONDUCTIVITY","復水":"CONDENSATE","復水流量":"COND FLOW",
+"復水脱塩":"COND POLISHER","復水貯蔵・補給":"COND STORAGE / MAKEUP","循環水 1":"CIRC WATER 1","循環水 2":"CIRC WATER 2",
+"性能加熱器":"PERF HEATER","戻る":"BACK","所内 健全":"STATION BUS OK","所内電源・外部電源":"STATION / OFFSITE POWER",
+"投入":"CLOSE","抽気弁":"BLEED VLV","担当直:":"SHIFT:","拡散":"DIFFUSION",
+"振動":"VIBRATION","振動・伸び差":"VIBRATION / DIFF EXP","排気温度":"EXHAUST TEMP","故障":"FAULT",
+"昇速制御 (3000 rpm)":"SPEED CONTROL (3000 rpm)","昇速率":"ACCEL RATE","時刻":"TIME","未対応報告なし":"NO OPEN REPORT",
+"検印":"APPROVED","様式 保-61-01":"FORM M-61-01","樹脂 残り":"RESIN LEFT","機器":"EQUIPMENT",
+"正常":"NORMAL","残高":"BALANCE","母線":"BUS","水洗浄":"WATER WASH",
+"水素圧":"H2 PRESS","清掃":"CLEAN","潤滑油":"LUBE OIL","煙突 CO":"STACK CO",
+"煙突 NOx":"STACK NOx","煙突温度":"STACK TEMP","燃料流量":"FUEL FLOW","燃料温度":"FUEL TEMP",
+"燃焼モード":"COMBUSTION MODE","燃焼振動":"COMBUSTION DYNAMICS","燃焼温度":"FIRING TEMP","状態・故障内容":"STATUS / FAULT",
+"現場報告":"FIELD REPORTS","現場機器異常連絡票（運転日誌）":"FIELD EQUIPMENT TROUBLE LOG","異常試験・巻き戻し":"FAULT TEST / BACKTRACK","目標":"TARGET",
+"相対湿度":"REL HUMIDITY","真空ポンプ":"VACUUM PUMP","真空破壊弁":"VACUUM BREAKER","着氷防止":"ANTI-ICING",
+"空気流量":"AIR FLOW","第2直 保修班":"SHIFT 2 MAINT CREW","等価運転時間":"EQUIV OP HOURS","系統":"GRID",
+"純水タンク":"DM WATER TANK","純水製造":"DM WATER PLANT","結合":"ENGAGE","給水弁開度":"FEED VLV POSITION",
+"脱塩器 A":"POLISHER A","脱塩器 B":"POLISHER B","脱硝 SCR":"SCR DeNOx","自動記録":"AUTO LOG",
+"蒸気タービン":"STEAM TURBINE","蒸気圧力":"STEAM PRESS","蒸気流量":"STEAM FLOW","蒸気温度":"STEAM TEMP",
+"薬品・純水":"CHEMICALS / DM WATER","補助蒸気":"AUX STEAM","補給 1":"MAKEUP 1","補給 2":"MAKEUP 2",
+"製造":"PRODUCE","警報履歴":"ALARM HISTORY","起動中":"RUN UP","車室温度":"CASING TEMP",
+"軸受温度":"BEARING TEMP","通常":"NORMAL","速":"FAST","連続ブロー":"CONT BLOWDOWN",
+"遅":"SLOW","運転中":"RUNNING","遮断弁":"SHUTOFF VLV","閉回路冷却水 CCW":"CLOSED COOLING WATER CCW",
+"開放":"OPEN","電力":"POWER","電圧":"VOLTAGE","静止形起動装置 SFC":"STATIC STARTER SFC",
+"非常用 DG":"EMERGENCY DG","保存・読込":"SAVE / LOAD","高圧 HP ドラム":"HP DRUM","保存":"SAVE","読込":"LOAD",
+"1段動翼 > 945℃":"1ST BLADE > 945℃","1段動翼メタル高温 (>945℃): GT 保護トリップ":"1ST BLADE METAL HIGH (>945℃): GT PROTECTIVE TRIP","5分経過後に自動記録":"AUTO LOGGED AFTER 5 MIN","CCW / 潤滑油 異常":"CCW / LUBE OIL ABNORMAL",
+"DLN 希薄失火 / 燃焼振動高 (>9.5 kPa): GT トリップ":"DLN LEAN BLOWOUT / HIGH DYNAMICS (>9.5 kPa): GT TRIP","DLN 燃焼器ノズル":"DLN COMBUSTOR NOZZLE","DLN 燃焼振動/LBO":"DLN DYNAMICS / LBO","DLN 燃焼振動上昇 (パイロット比偏り)":"DLN DYNAMICS RISING (PILOT SPLIT BIAS)",
+"GT 出力":"GT OUTPUT","GT 排気温度 高":"GT EXHAUST TEMP HI","GT 燃焼中は煙突ダンパ閉不可":"STACK DAMPER CANNOT CLOSE WHILE GT FIRING","GT 自動保護トリップ":"GT AUTO PROTECTIVE TRIP",
+"GT/ST 回転数不一致 (SSS クラッチ結合不可)":"GT/ST SPEED MISMATCH (SSS CLUTCH CANNOT ENGAGE)","HP/IP/LP 水位異常":"HP/IP/LP LEVEL ABNORMAL","HRSG HP水位 異常":"HRSG HP LEVEL ABNORMAL","HRSG IP/LP水位 異常":"HRSG IP/LP LEVEL ABNORMAL",
+"HRSG ドラム水位保護":"HRSG DRUM LEVEL PROTECTION","HRSG パージ 許諾":"HRSG PURGE PERMISSIVE","HRSG 給水ポンプ":"HRSG FEED PUMP","HRSG 給水ポンプ 吐出圧低下":"HRSG FEED PUMP DISCH PRESS LOW",
+"HRSG 脱硝 NH3 気化器不調":"HRSG SCR NH3 VAPORIZER FAULT","HRSG 脱硝 SCR":"HRSG SCR DeNOx","HRSG・排ガス":"HRSG / FLUE GAS","NH3 注入弁":"NH3 INJECTION VLV",
+"SSS クラッチ 保護":"SSS CLUTCH PROTECTION","SSSクラッチ/ST 異常":"SSS CLUTCH / ST ABNORMAL","ST 自動保護トリップ":"ST AUTO PROTECTIVE TRIP","ST・復水器":"ST / CONDENSER",
+"TCA 冷却空気 高温":"TCA COOLING AIR TEMP HI","TCA 冷却空気冷却器 伝熱低下 (動翼温度上昇)":"TCA COOLER HEAT TRANSFER LOW (BLADE TEMP RISING)","TIT/1段動翼 高温":"TIT / 1ST BLADE TEMP HI","TIT/動翼温度 保護":"TIT / BLADE TEMP PROTECTION",
+"TIT/排気温度・過速度":"TIT / EXHAUST TEMP / OVERSPEED","オフライン洗浄は停止中のみ実施可":"OFFLINE WASH ONLY WHEN SHUT DOWN","タービン未昇速":"TURBINE NOT AT SPEED","並列中は励磁切不可":"CANNOT TRIP EXCITATION WHILE SYNCED",
+"主蒸気圧力不足":"MAIN STEAM PRESS TOO LOW","伸び差過大 (|Δ| <= 2.0mm 必要)":"DIFF EXPANSION TOO LARGE (|Δ| <= 2.0mm REQUIRED)","低負荷予混合 失火保護":"LOW-LOAD PREMIX BLOWOUT PROTECTION","低速抽気弁・サージ余裕":"BLEED VLV / SURGE MARGIN",
+"保存済":"SAVED","保護トリップ中":"PROTECTIVE TRIP","再生開始":"REGEN START","励磁 AVR 入 が必要":"EXCITATION AVR MUST BE ON",
+"同期位相ずれ過大 (±15° 以内で投入)":"PHASE ERROR TOO LARGE (CLOSE WITHIN ±15°)","同期投入 阻止":"SYNC CLOSE BLOCKED","吸気フィルタ パルス清掃弁不良 (差圧上昇)":"INLET FILTER PULSE VLV FAULT (DP RISING)","吸気フィルタ パルス逆洗清掃完了":"INLET FILTER PULSE CLEANING COMPLETE",
+"吸気フィルタ 差圧高":"INLET FILTER DP HI","吸気フィルタ装置":"INLET FILTER HOUSE","吸気フォギング冷却 入":"INLET FOGGING ON","吸気・圧縮機":"AIR INLET / COMPRESSOR",
+"回転中はターニング投入不可":"CANNOT ENGAGE TURNING WHILE ROTATING","回転数・位相差 過大":"SPEED / PHASE ERROR TOO LARGE","圧縮機 サージ接近":"COMPRESSOR NEAR SURGE","圧縮機オフライン洗浄完了 (効率完全回復)":"COMPRESSOR OFFLINE WASH COMPLETE (EFFICIENCY RESTORED)",
+"圧縮機オンライン水洗浄開始 (120s)":"COMPRESSOR ONLINE WASH START (120s)","圧縮機サージ 保護":"COMPRESSOR SURGE PROTECTION","圧縮機サージ検出 (余裕 < 3.5%): GT 保護トリップ":"COMPRESSOR SURGE (MARGIN < 3.5%): GT PROTECTIVE TRIP","外部電源 復旧":"OFFSITE POWER RESTORED",
+"外部電源喪失 (LOOP): ブラックスタート非常用DGを起動してください":"LOSS OF OFFSITE POWER (LOOP): START BLACK START EMERGENCY DG","履歴なし":"NO HISTORY","復旧":"RESTORED","復水ポンプ CEP":"CONDENSATE PUMP CEP",
+"復水ポンプ シール水異常":"CONDENSATE PUMP SEAL WATER ABNORMAL","復水器 真空ポンプ":"CONDENSER VACUUM PUMP","復水器真空 >= 70 kPa 必要":"COND VACUUM >= 70 kPa REQUIRED","復水器真空低 (<65 kPa): ST 保護トリップ":"COND VACUUM LOW (<65 kPa): ST PROTECTIVE TRIP",
+"復水脱塩器":"CONDENSATE POLISHER","復水脱塩器 再生中":"CONDENSATE POLISHER REGENERATING","排ガス NOx 保護":"FLUE GAS NOx PROTECTION","時点":"POINT",
+"機器故障":"EQUIPMENT FAULT","機器故障 (再起票)":"EQUIPMENT FAULT (REISSUED)","機器異常":"EQUIPMENT ABNORMAL","潤滑油が必要":"LUBE OIL REQUIRED",
+"潤滑油・EHC制御油 運転が必要":"LUBE OIL / EHC OIL MUST BE RUNNING","潤滑油・リフト油保護":"LUBE / LIFT OIL PROTECTION","潤滑油喪失による軸受焼損":"BEARING DAMAGE FROM LOSS OF LUBE OIL","潤滑油喪失トリップ":"LOSS OF LUBE OIL TRIP",
+"点火前 煙道換気完了":"PRE-IGNITION PURGE COMPLETE","煙突 NOx / CO 高":"STACK NOx / CO HI","煙突 NOx > 10 ppm":"STACK NOx > 10 ppm","燃料ガス加熱器":"FUEL GAS HEATER",
+"燃料ガス性能加熱器 温水弁不調":"FUEL GAS PERF HEATER HOT WATER VLV FAULT","燃焼器・冷却":"COMBUSTOR / COOLING","発電機 同期並列完了":"GENERATOR SYNCHRONIZED","真空ポンプ 抽気低下":"VACUUM PUMP SUCTION LOW",
+"真空低 トリップ":"LOW VACUUM TRIP","真空低・振動・油圧":"LOW VACUUM / VIBRATION / OIL PRESS","空き":"EMPTY","純水樹脂 再生中":"DM WATER RESIN REGENERATING",
+"純水製造 樹脂再生開始":"DM WATER PLANT RESIN REGEN START","給復水・水質 異常":"FEED / COND / WATER QUALITY ABNORMAL","補助蒸気 開 が必要":"AUX STEAM MUST BE OPEN","補機・電源":"AUXILIARIES / POWER",
+"記録・保守":"RECORDS / MAINTENANCE","軸受油圧 喪失":"BEARING OIL PRESS LOST","速度不一致 結合阻止":"SPEED MISMATCH ENGAGE BLOCKED","閉回路冷却水 CCW ポンプ トリップ":"CCW PUMP TRIP",
+"除外":"BYPASS","非同期投入: 発電機損傷トリップ":"OUT-OF-PHASE CLOSE: GENERATOR DAMAGE TRIP","非常用電源 / LOOP":"EMERGENCY POWER / LOOP"};
+const I18N_RE=[
+[/^枠 (\d+)$/,"SLOT $1"],
+[/^枠 (\d+) へ保存しました$/,"SAVED TO SLOT $1"],
+[/^枠 (\d+) は空きです$/,"SLOT $1 IS EMPTY"],
+[/^枠 (\d+) を読込完了$/,"SLOT $1 LOADED"],
+[/^([\d:]+) 時点へ巻き戻しました$/,"BACKTRACKED TO $1"],
+[/^([\d:]+) 時点$/,"AT $1"],
+[/^TIT ([\d,.]+)℃ 効率 ([\d,.]+)%$/,"TIT $1℃ EFF $2%"],
+[/^車室暖機未完 \((\d+)℃以上必要\)$/,"CASING NOT WARM ($1℃ OR MORE REQUIRED)"],
+[/^回転数が定格 (\d+) rpm に未達$/,"SPEED BELOW RATED $1 rpm"],
+[/^タービン復帰・昇速開始 \(保持 (\d+) rpm\)$/,"TURBINE RESET / ACCEL START (HOLD $1 rpm)"],
+[/^復水脱塩器 ([AB]) 再生開始$/,"CONDENSATE POLISHER $1 REGEN START"],
+[/^インターロック (\w+): 使用$/,"INTERLOCK $1: IN SVC"],
+[/^インターロック (\w+): 除外$/,"INTERLOCK $1: BYPASS"],
+[/^([\d.]+) 分$/,"$1 min"],
+[/^(.+) 発生$/,(m,a1,a2,a3)=>""+_trp(a1)+" ON"],
+[/^(.+) 復帰$/,(m,a1,a2,a3)=>""+_trp(a1)+" CLEAR"],
+[/^作業依頼発行: (.+)$/,(m,a1,a2,a3)=>"WORK REQUEST ISSUED: "+_trp(a1)+""],
+[/^修理完了: (.+) 復旧$/,(m,a1,a2,a3)=>"REPAIR COMPLETE: "+_trp(a1)+" RESTORED"],
+[/^現場報告 #(\d+): (.+?) - (.+)$/,(m,a1,a2,a3)=>"FIELD REPORT #"+_trp(a1)+": "+_trp(a2)+" - "+_trp(a3)+""]];
+function _trp(x){ if(x==null) return ""; if(/^\d+$/.test(x)) return x; const r=I18N[_norm(x)]; return r!=null?r:x; }
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
@@ -1000,7 +1098,7 @@ function _norm(s){return s.replace(/\s+/g," ").trim();}
 function _render(orig){
   const core=_norm(orig); if(!core) return orig;
   let rep=null;
-  if(LANG==="en"||LANG==="ru"){ rep=I18N[core]; let tp=false; if(rep==null){ for(const [re,tpl] of I18N_RE){ if(re.test(core)){ rep=core.replace(re,LANG==="ru"?(PPS_ru(tpl)||tpl):tpl); tp=true; break; } } } if(LANG==="ru"&&!tp){ const r=PPS_ru(rep!=null?rep:core); if(r!=null) rep=r; } }
+  if(LANG==="en"||LANG==="ru"){ rep=I18N[core]; let tp=false; if(rep==null){ for(const [re,tpl] of I18N_RE){ if(re.test(core)){ if(typeof tpl==="function"){ rep=core.replace(re,tpl); if(LANG==="ru"){ const r=PPS_ru(rep); if(r!=null) rep=r; } } else rep=core.replace(re,LANG==="ru"?(PPS_ru(tpl)||tpl):tpl); tp=true; break; } } } if(LANG==="ru"&&!tp){ const r=PPS_ru(rep!=null?rep:core); if(r!=null) rep=r; } }
   else if(I18N_BIDIR){ rep=I18N_REV[core]; }
   if(rep==null||rep===core) return orig;
   const m=orig.match(/^(\s*)[\s\S]*?(\s*)$/); return (m?m[1]:"")+rep+(m?m[2]:"");

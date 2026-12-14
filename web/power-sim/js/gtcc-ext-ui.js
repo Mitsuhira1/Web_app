@@ -85,7 +85,7 @@
       ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
       if (maj) ctx.fillText(m === 0 ? '0' : '−' + m, x, H - 3 * k);
     }
-    ctx.textAlign = 'left'; ctx.fillText('分', 4 * k, H - 3 * k);
+    ctx.textAlign = 'left'; var lg = document.documentElement.lang; ctx.fillText(lg === 'en' ? 'min' : (lg === 'ru' ? 'мин' : '分'), 4 * k, H - 3 * k);
     ctx.strokeStyle = '#5d574a'; ctx.lineWidth = k; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
 
     // ペンごとの左Y軸目盛
@@ -441,6 +441,56 @@
     if (bs && bs.core && bs.core.t - lastHistT >= 2) { lastHistT = bs.core.t; pushHist(bs); }
     return sim.getState();
   }
+  // ---- 保存・読込 (2〜4号機・6号機と同形式: #simbar ボタン → 5 枠, 主操作盤と拡張6画面の状態をまとめて保存) ----
+  var SAVE_KEY = 'pps_gtcc_slot_';
+  function refreshSaveSlots() {
+    var box = $('#saveSlots'); if (!box) return;
+    box.innerHTML = '';
+    for (var i = 0; i < 5; i++) {
+      var raw = null;
+      try { raw = localStorage.getItem(SAVE_KEY + i); } catch (e) {}
+      var meta = '空き';
+      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '保存済'; } }
+      var div = document.createElement('div');
+      div.className = 'saveslot';
+      div.innerHTML = '<span class="sn">枠 ' + (i + 1) + '</span><span class="st">' + meta + '</span>'
+        + '<div class="sbtns"><button class="nosq" data-save="' + i + '">保存</button><button class="nosq" data-load="' + i + '">読込</button></div>';
+      box.appendChild(div);
+    }
+  }
+  (function setupSave() {
+    var sm = $('#saveModal'), sb = $('#saveOpenBtn'), sc = $('#saveCloseBtn');
+    if (!sm || !sb) return;
+    sb.addEventListener('click', function () { refreshSaveSlots(); sm.classList.add('act'); });
+    if (sc) sc.addEventListener('click', function () { sm.classList.remove('act'); });
+    sm.addEventListener('click', function (e) {
+      if (e.target === sm) { sm.classList.remove('act'); return; }
+      if (!bop) return;
+      var sv = e.target.closest && e.target.closest('[data-save]');
+      if (sv) {
+        var slot = +sv.dataset.save, st = bop.getState();
+        var payload = { meta: fmtClock(st.t) + ' ' + Math.round(st.core.grossMW) + 'MW', data: bop.serialize() };
+        try { localStorage.setItem(SAVE_KEY + slot, JSON.stringify(payload)); } catch (err) {}
+        refreshSaveSlots(); showNotice('枠 ' + (slot + 1) + ' へ保存しました'); return;
+      }
+      var ld = e.target.closest && e.target.closest('[data-load]');
+      if (ld) {
+        var lslot = +ld.dataset.load, raw = null;
+        try { raw = localStorage.getItem(SAVE_KEY + lslot); } catch (err) {}
+        if (!raw) { showNotice('枠 ' + (lslot + 1) + ' は空きです'); return; }
+        var obj; try { obj = JSON.parse(raw); } catch (err) { return; }
+        if (bop.restore(obj.data)) {
+          hist = []; lastHistT = -99;
+          pushHist(bop.getState());
+          sm.classList.remove('act');
+          showNotice('枠 ' + (lslot + 1) + ' を読込完了');
+          if (activeView) renderNow();
+          if (typeof global.render === 'function') { try { global.render(); } catch (err) {} }
+        }
+      }
+    });
+  })();
+
   global.GtccExt = {
     NAMES: NAMES, attach: attach, step: step, show: show, hide: hide,
     act: function (a) { return bop ? bop.act(a) : false; },
