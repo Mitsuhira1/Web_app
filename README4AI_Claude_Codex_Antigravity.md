@@ -56,6 +56,11 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-14 / Claude / 発電所シミュレータ 5号機: 拡張画面を直接開いたときのつまみ表示を修正
+- `web/power-sim/js/gtcc-ext-ui.js`: PPCtl (つまみ・カバー付き停止・遮断器ハンドル) の組み立てを `buildCtl()` に分けた。
+  拡張画面を `&view=` で直接開くと `buildOnce()` が `js/ctlsw.js` の読み込み前に動き、つまみが普通のボタンのままだった。
+  PPCtl が無いときは DOMContentLoaded を待って組み立てる。
+
 ### 2026-12-14 / Claude / 発電所シミュレータ 5号機: 拡張6画面の英語名を短縮
 - gtcc/index.html の I18N で、英語表示時に欄からはみ出していた26語を略語に変更(例: FILTER FOULING→FLTR FOUL, BEARING TEMP→BRG TEMP, EQUIV OP HOURS→EOH, DIFFUSION→DIFFUS, ENGAGE/DISENGAGE→ENG/DISENG, NORMAL→NORM)。
 - ロシア語表示は従来の訳を保つため、I18N_RU_SRC(短縮前の英語名)を経由して PPS_ru に渡すようにした。

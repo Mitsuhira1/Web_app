@@ -183,6 +183,34 @@
   }
 
 
+  var ctlBuilt = false;
+  function buildCtl() {
+    if (ctlBuilt) return;
+    ctlBuilt = true;
+    var A = function (a) { return '[data-bact="' + a + '"]'; };
+    var sels = [
+      [A('igv-auto'), A('igv-dn'), A('igv-up')],
+      [A('bleed-auto'), A('bleed-open'), A('bleed-closed')],
+      [A('dln-diffusion'), A('dln-pilot_main'), A('dln-premix')],
+      [A('scr-auto'), A('scr-man')],
+      [A('sss-auto'), A('sss-engage'), A('sss-disengage')],
+      [A('hold-1000'), A('hold-2100'), A('hold-3000')],
+      [A('rate-1'), A('rate-2'), A('rate-3')]
+    ];
+    B.BYP_DEF.forEach(function (d) { sels.push([A('byp-' + d.k + '-off'), A('byp-' + d.k + '-on')]); });
+    sels.forEach(function (g) {
+      var opt = {};
+      if (!Array.isArray(g)) { opt = g; g = g.b; }
+      var btns = g.map(function (s) { return $(s); }).filter(Boolean);
+      if (btns.length >= 2) PPCtl.sel(btns, opt);
+    });
+    var stT = $('#view-turb ' + A('st-trip')), stR = $('#view-turb ' + A('st-reset'));
+    if (stT) PPCtl.guard(stT, { label: 'ST 停止' });
+    if (stR) PPCtl.mate(stR, { face: '復帰' });
+    var bOff = $('#view-turb ' + A('brk-open')), bOn = $('#view-turb ' + A('brk-close'));
+    if (bOff && bOn) PPCtl.pistol(bOff, bOn, { offLabel: '開放', onLabel: '投入', poll: true, isOn: function () { return !!bop._tb.state.brk; } });
+  }
+
   // ---- 一度だけ組み立てる部品 (インターロック盤・現場報告・修理窓・記録計選択・丸計器・PPCtl) ----
   var built = false;
   function buildOnce() {
@@ -248,30 +276,10 @@
         sp: function () { return bop.hrsg.scr.nh3ValvePct; }, pv: function () { return bop.hrsg.scr.nh3ValvePct; },
         dn: function () { return bop.act('scr-nh3-dn'); }, up: function () { return bop.act('scr-nh3-up'); } });
     }
-    if (global.PPCtl) {
-      var A = function (a) { return '[data-bact="' + a + '"]'; };
-      var sels = [
-        [A('igv-auto'), A('igv-dn'), A('igv-up')],
-        [A('bleed-auto'), A('bleed-open'), A('bleed-closed')],
-        [A('dln-diffusion'), A('dln-pilot_main'), A('dln-premix')],
-        [A('scr-auto'), A('scr-man')],
-        [A('sss-auto'), A('sss-engage'), A('sss-disengage')],
-        [A('hold-1000'), A('hold-2100'), A('hold-3000')],
-        [A('rate-1'), A('rate-2'), A('rate-3')]
-      ];
-      B.BYP_DEF.forEach(function (d) { sels.push([A('byp-' + d.k + '-off'), A('byp-' + d.k + '-on')]); });
-      sels.forEach(function (g) {
-        var opt = {};
-        if (!Array.isArray(g)) { opt = g; g = g.b; }
-        var btns = g.map(function (s) { return $(s); }).filter(Boolean);
-        if (btns.length >= 2) PPCtl.sel(btns, opt);
-      });
-      var stT = $('#view-turb ' + A('st-trip')), stR = $('#view-turb ' + A('st-reset'));
-      if (stT) PPCtl.guard(stT, { label: 'ST 停止' });
-      if (stR) PPCtl.mate(stR, { face: '復帰' });
-      var bOff = $('#view-turb ' + A('brk-open')), bOn = $('#view-turb ' + A('brk-close'));
-      if (bOff && bOn) PPCtl.pistol(bOff, bOn, { offLabel: '開放', onLabel: '投入', poll: true, isOn: function () { return !!bop._tb.state.brk; } });
-    }
+    // 盤の操作部品 (つまみ等) は js/ctlsw.js が読み込まれてから作る。
+    // 拡張画面を直接開いた (&view=) ときはここが ctlsw.js より先に動くので、読み込み完了を待つ。
+    if (global.PPCtl) buildCtl();
+    else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { if (global.PPCtl) buildCtl(); });
     var rw = $('#btnRewind');
     if (rw) rw.addEventListener('click', function () {
       var sel = $('#rewSel'); if (!sel || sel.value === '') return;
