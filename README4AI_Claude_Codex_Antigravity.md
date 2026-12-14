@@ -55,6 +55,10 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+
+### 2026-12-14 / Claude / 発電所シミュレータ 5号機: 拡張6画面の英語名を短縮
+- gtcc/index.html の I18N で、英語表示時に欄からはみ出していた26語を略語に変更(例: FILTER FOULING→FLTR FOUL, BEARING TEMP→BRG TEMP, EQUIV OP HOURS→EOH, DIFFUSION→DIFFUS, ENGAGE/DISENGAGE→ENG/DISENG, NORMAL→NORM)。
+- ロシア語表示は従来の訳を保つため、I18N_RU_SRC(短縮前の英語名)を経由して PPS_ru に渡すようにした。
 ### 2026-12-14 / Claude / 発電所シミュレータ 5号機: 保存・読込ボタン追加と拡張6画面の英語・ロシア語表示
 - 5号機(gtcc/)に 2〜4号機・6号機と同じ「保存・読込」ボタン(#saveOpenBtn)と 5 枠のモーダル(#saveModal, localStorage `pps_gtcc_slot_`)を追加。GtccBOP の serialize/restore で主操作盤と拡張6画面の状態をまとめて保存する(js/gtcc-ext-ui.js, css/gtcc-ext.css)。
 - 拡張6画面・通知・警報履歴・保存画面の日本語に英語訳 約280 語句を gtcc/index.html の I18N に追加。組み立て文(「〜 発生」「作業依頼発行: 〜」など)は I18N_RE に関数で書けるようにし、中の語句も訳す(_render を関数対応)。ロシア語は js/i18n-ru.js の変換で出し、表に無い単語は英語のまま。
