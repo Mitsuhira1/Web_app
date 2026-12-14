@@ -67,6 +67,9 @@ web/power-sim/
     manual-steam.pdf      4号機 汽力火力 600MW 運転技術規程 PDF（全12頁・断面図/P&ID/実波形付）
     manual-gtcc.pdf       5号機 GTCC M701JAC 運転技術規程 PDF（全12頁・断面図/P&ID/実波形付）
     manual-hydro.pdf      6号機 揚水式水力 1932MW 運転技術規程 PDF（全12頁・断面図/P&ID/実波形付）
+    quickstart-*.pdf      各号機 クイックスタート PDF（2頁）
+    emergency-*.pdf       各号機 緊急時対応手順書 PDF（4頁）
+    (manual/quickstart/emergency とも 2026-12-14 に最新版の画面・手順で作り直し、DCS様式)
     DESIGN-multiplayer.md マルチプレイ設計書
     DESIGN-trouble.md     トラブル対応システム設計書
   database-rules.json     Firebase Realtime Database 本番用セキュリティルール

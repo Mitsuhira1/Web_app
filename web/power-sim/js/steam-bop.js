@@ -550,8 +550,8 @@
     if (name === 'lph-off') { sim.setLpHeater(false); return true; }
     if (name === 'hph-on') { sim.setHpHeater(true); return true; }
     if (name === 'hph-off') { sim.setHpHeater(false); return true; }
-    if (name === 'lvl-1e') { sim.setFeedMode('1e'); return true; }
-    if (name === 'lvl-3e') { sim.setFeedMode('3e'); return true; }
+    if (name === 'lvl-1e') { sim.setFeedMode('1element'); sim.setFeedAuto(true); return true; }
+    if (name === 'lvl-3e') { sim.setFeedMode('3element'); sim.setFeedAuto(true); return true; }
 
     var fcr = this._fc.act(name, this.money, pushMsg, this.t);
     if (fcr !== null) return fcr;

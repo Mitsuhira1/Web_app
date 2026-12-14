@@ -485,6 +485,15 @@
     if ((m = /^rep-open-([a-z0-9_]+)$/.exec(name))) return this._maint.repOpen(m[1], this.t);
     if (name === 'mal-toggle') { this._maint.state.malfunctions = !this._maint.state.malfunctions; return true; }
 
+    // ST 補機 (潤滑油・EHC・ドレン・補助蒸気・グランド・ターニング・保持回転数・昇速率・励磁)
+    if (name !== 'tg-reset' && name !== 'tg-trip') {
+      var tbr = this._tb.act(name, {
+        bypHold: this._bypFlag('hold'), bypSync: this._bypFlag('sync'),
+        pushMsg: pushMsg, simT: this.t
+      });
+      if (tbr !== null) return tbr;
+    }
+
     return false;
   };
 

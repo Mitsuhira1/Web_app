@@ -140,6 +140,7 @@
         bypOpen: false,
         equalized: !standby,
         depressAir: pumping,
+        pumpT: pumping ? 600 : 0,  // 揚水運転継続時間 [s] (呼水完了の判定)
         thrustBrgC: standby ? 30 : 58,
         guideBrgC: standby ? 28 : 52,
         sealWaterLpm: standby ? 0 : 45,
@@ -260,7 +261,10 @@
 
     var cmpOn = aux.air.cmp.filter(function (c) { return c.run; }).length - (broken.cmp ? 1 : 0);
     cmpOn = Math.max(0, cmpOn);
-    var airUse = this.units.filter(function (u) { return u.depressAir; }).length * 0.04;
+    // 押下げ空気を消費するのは始動中・調相運転中のみ。揚水で呼水が済むと(約30 s)給気は止まる
+    var airUse = this.units.filter(function (u) {
+      return u.depressAir && !(u.mode === 'pump' && (u.pumpT || 0) > 30);
+    }).length * 0.04;
     aux.air.pressMPa = clamp(relax(aux.air.pressMPa, cmpOn > 0 ? (0.74 - airUse) : 0.25, dt, cmpOn > 0 ? 25 : 80), 0.15, 0.85);
 
     var cwOn = aux.cw.pumps.filter(function (c) { return c.run; }).length - (broken.cw ? 1 : 0);
@@ -298,6 +302,7 @@
     var brgTrip = false;
     this.units.forEach(function (u) {
       var running = u.mode !== 'stop';
+      u.pumpT = u.mode === 'pump' ? (u.pumpT || 0) + dt : 0;
       u.brakeOn = !running && st.speedRpm < 70;
       u.sealWaterLpm = running && cwOn > 0 ? 45 : 0;
       var brgTgt = running ? (aux.cw.tempC + 32 + (cwOn === 0 ? 38 : 0) + (broken.brg && u.id === 1 ? 24 : 0)) : 26;

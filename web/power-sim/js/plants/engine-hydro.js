@@ -371,8 +371,15 @@
 
     // ===== ガバナ (発電モード, 系統接続時): 出力指令 + 速度調定率 (ドループ) =====
     if (this.mode === 'generate' && this.govAuto && this.synchronized) {
-      var err = this.powerDemandMW - this.grossMW;
+      // 負荷上げ・下げ率の制限: 出力指令は 定格の 1 %/s (約 19 MW/s) で目標へ近づける
+      if (this._loadRef == null) this._loadRef = this.grossMW;
+      var dRef = P.ratedGrossMW * 0.01 * dt;
+      this._loadRef += clamp(this.powerDemandMW - this._loadRef, -dRef, dRef);
+      var err = this._loadRef - this.grossMW;
       this.gvTarget = clamp(this.gvTarget + err * 0.00004 * dt * 10, 0, 1);
+      // 積分の巻き上がり防止: 指令はガイドベーン実開度の 3% 先までに抑える
+      // (水柱慣性で出力が遅れる間に指令だけ開き続けると、並列直後に出力が大きく行き過ぎる)
+      this.gvTarget = clamp(this.gvTarget, this.gv - 0.03, this.gv + 0.03);
     }
     // 孤立時 (負荷遮断後) は速度ガバナ: 定格速度へ戻すよう開度を絞る (一次モデル, PI の P 項 + 調定率)
     if (this.startSeq && this.startSeq.kind === 'gen') {   // 起動中: 速度調定で定格回転へ(起動開度 約 20% から)
@@ -383,6 +390,7 @@
       if (Math.abs(se) < 0.005) this.startSeq.ok += dt; else this.startSeq.ok = 0;
       if (this.startSeq.ok > 5) { this.synchronized = true; this.startSeq = null; this._event('SYNC', '発電 自動並列'); }
     }
+    if (!(this.mode === 'generate' && this.govAuto && this.synchronized)) this._loadRef = null;
     if (this.isolated && this.mode === 'pump') this.gvTarget = 0;   // 揚水中の遮断: 電動機が切れるのでガイドベーンを全閉して止める (無負荷で回り続けることはできない)
     if (this.isolated && this.mode === 'generate') {
       var speedErr = (P.ratedSpeedRpm - this.speedRpm) / P.ratedSpeedRpm;

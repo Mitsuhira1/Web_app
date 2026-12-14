@@ -748,6 +748,10 @@
       thAlarm: '警報 / 保護', thThresh: '作動基準', thAction: '挙動・対処',
       btnPdf: '運転技術規程 PDF（全12頁・図解版）',
       pdfTitle: '図版・断面図・実波形入りの完全版 PDF（全12頁）を新しいタブで開く',
+      btnQs: 'クイックスタート PDF（2頁）',
+      qsTitle: '冷態からの起動手順を2頁にまとめた PDF を新しいタブで開く',
+      btnEop: '緊急時対応手順書 PDF（4頁）',
+      eopTitle: '警報・トリップ時の対応手順 PDF（4頁）を新しいタブで開く',
       btnLaunch: 'この号機を起動',
       btnClose: 'マニュアルを閉じる',
       modalHint: '号機切替（全' + LIST.length + '機）'
@@ -768,6 +772,10 @@
       thAlarm: 'Alarm / Protection', thThresh: 'Threshold', thAction: 'Action / Response',
       btnPdf: 'FULL PDF MANUAL (12p Illustrated)',
       pdfTitle: 'Open full 12-page illustrated PDF technical regulation in a new tab',
+      btnQs: 'QUICK START PDF (2p)',
+      qsTitle: 'Open the 2-page cold-start quick start PDF in a new tab',
+      btnEop: 'EMERGENCY PROCEDURES PDF (4p)',
+      eopTitle: 'Open the 4-page emergency response PDF in a new tab',
       btnLaunch: 'LAUNCH THIS UNIT',
       btnClose: 'Close manual',
       modalHint: 'Select Unit (' + LIST.length + ' Units)'
@@ -815,6 +823,12 @@
     var pdfBtn = u.pdf
       ? '<a class="man-pdf" href="' + esc(BASE_PREFIX + u.pdf) + '" target="_blank" rel="noopener" title="' + esc(t.pdfTitle) + '">' + esc(t.btnPdf) + '</a>'
       : '';
+    // クイックスタート・緊急時対応手順書 (docs/quickstart-*.pdf, docs/emergency-*.pdf)
+    var pdfKey = u.pdf ? /manual-([a-z]+)\.pdf$/.exec(u.pdf) : null;
+    if (pdfKey) {
+      pdfBtn += '<a class="man-pdf" href="' + esc(BASE_PREFIX + 'docs/quickstart-' + pdfKey[1] + '.pdf') + '" target="_blank" rel="noopener" title="' + esc(t.qsTitle) + '">' + esc(t.btnQs) + '</a>';
+      pdfBtn += '<a class="man-pdf" href="' + esc(BASE_PREFIX + 'docs/emergency-' + pdfKey[1] + '.pdf') + '" target="_blank" rel="noopener" title="' + esc(t.eopTitle) + '">' + esc(t.btnEop) + '</a>';
+    }
     var launchBtn = opts.showLaunch
       ? '<button type="button" class="man-launch" data-man-launch="' + esc(u.id) + '">' + esc(t.btnLaunch) + '</button>'
       : '';
