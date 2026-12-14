@@ -665,7 +665,7 @@
       msrT: fmt(tb.msrTempC, 0), moist: fmt(tb.moisturePct, 1),
       tbRpm: fmt(tb.rpm, 0), tbRef: fmt(tb.rpmRef, 0),
       vib: fmt(tb.vib, 1), dexp: sgn(tb.dexp, 1), brgT: fmt(tb.bearingT, 0), metT: fmt(tb.metalT, 0),
-      gridHz: '60.00', h2P: fmt(tb.h2PressMPa, 2),
+      gridHz: fmt(bs.gridHz || 60, 2), h2P: fmt(tb.h2PressMPa, 2),
       vac: fmt(cd.vac, 1),
       cw1f: fmt(cd.cw[0].run ? 58 : 0, 0), cw2f: fmt(cd.cw[1].run ? 58 : 0, 0), cw3f: fmt(cd.cw[2].run ? 58 : 0, 0),
       dumpF: fmt((st.steamDumpFrac || 0) * 6812, 0),

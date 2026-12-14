@@ -55,6 +55,16 @@
 | Codex | (`dev/pc-web-20261117` で作業中。Codex が記入) | | |
 
 ## 5. 変更の記録(新しいものを上に)
+### 2026-12-14 / Antigravity / 発電所シミュレータ: 1・2・3・4・6号機にも現実的な回転数・系統周波数の揺らぎを実装 (全6号機統一＋5号機SSS同期補正)
+- ユーザー指示（「他の号機にも揺らぎを実装。終わったらそれも公開して。」）に基づき、5号機 GTCC と同じ落ち着いた OU 過程（`τ = 6 秒 / 30 秒`、チラつきなし）の回転数・系統周波数揺らぎを残り全号機へ展開した。
+- 主な変更:
+  - **`web/power-sim/js/fluct.js`**:
+    - `bop`（1号機 RBMK・50Hz 2極 3000rpm、`rbmk-bop.js` 既存の正弦揺らぎを考慮し合成 `1σ ≈ 0.9 rpm` に校正）、`steam`（4号機 汽力・50Hz 2極 3000rpm、`1σ ≈ 0.9 rpm`）、`hydro`（6号機 揚水・60Hz 20極 360 min⁻¹、`1σ ≈ 0.6 rpm`）の `speedRpm` / `tb.rpm` / `gridHz` を相対 OU 過程へ更新（停止・待機時 `0 rpm` は厳密に `0`）。
+    - `wrapProto` を追加して `PwrBOP` (`pwrBop`, 60Hz 4極 1800rpm `1σ ≈ 0.65 rpm` / `gridHz 1σ ≈ 0.022 Hz`)・`BwrBOP` (`bwrBop`, 同)・`SteamBOP` (`steamBop`, 50Hz 2極)・`HydroBOP` (`hydroBop`, `grid.gridHz 1σ ≈ 0.022 Hz`) の `prototype.getState` をラップ。
+    - 系統並列中は `N = 120f/P` で回転数 (`tb.rpm`)・発電機周波数 (`tb.genHz`)・系統周波数 (`gridHz`) を厳密同期し、未並列 FSNL（ガバナ単独運転）時は 1.6 倍の揺らぎ幅とした。
+  - **BOP / UI 結線**: `js/pwr-bop.js`・`js/bwr-bop.js`・`js/steam-bop.js` の `getState()` に `gridHz` を公開し、`pwr/pwr-ui.js`・`bwr/bwr-ui.js`・`steam/steam-ui.js` のハードコード `'60.00'`/`'50.00'` を `bs.gridHz` 参照へ変更。`js/gtcc-bop.js` の `getState()` で並列中/SSS 結合中の `tb.rpm`/`tb.genHz`/`sss.stRpm` を実 `st.speedRpm` と厳密一致させた。
+- 確かめたこと: 非ブラウザ Node テスト 14 本全通過。Playwright で全 6 号機の 600 秒統計（1号機 `sd=0.78 rpm [2998,3002]`、2号機 `sd=0.57 rpm [1798,1801]`、3号機 `sd=0.60 rpm [1799,1801]`、4号機 `sd=1.03 rpm [2997,3003]`、5号機 `sd=0.72 rpm [2997,3002]`、6号機 `sd=0.55 rpm [359,362] / gridHz sd=0.018 Hz [59.96,60.05]`）、全号機の並列時同期誤差 0.0・未並列 FSNL 拡大・冷態/待機厳密 0 rpm・実画面 DOM ライブ更新・誤警報 0 件・コンソール/ページエラー 0 件、さらに既存タブ 0ms スナップ検証＆全 6 号機 QA/EN 回帰 49 項目すべて通過。未検証: 実ブラウザ目視での質感・Edge 実機・マルチプレイ実通信。
+
 ### 2026-12-13 / Antigravity / 発電所シミュレータ: タブ切替時の計器動き出し解消(全6号機) & 5号機GTCC回転数の現実的な揺らぎ実装
 - **タブ切替時の計器動き出し解消 (全 6 号機・系統盤配管操作を含む)**:
   - 原因: (1) 2〜5号機のタブ切替で `setTimeout(..., 50)` により 50ms 遅れて初回描画・目盛生成していたこと、(2) `js/plant-pipe.js` の区画切替が 200ms の `setInterval` 待ちだったこと、(3) 非表示タブでは `render()` が走らず `js/needle.js` / `js/dial.js` の `hid` フラグが `false` のまま残り、再表示時に前回値から 2 次バネ振動（オーバーシュート）が発動していたこと、(4) `js/edgemeter.js` が既登録の非表示帯を再描画せず次フレームの `ResizeObserver` 待ちだったこと、(5) `gtcc/index.html` の `.strip .ptr` に CSS `transition: left .15s linear` が残っていたこと。

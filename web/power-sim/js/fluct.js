@@ -16,25 +16,29 @@ var SPEC={
         ["feedFlowFrac","r",.006,.8,.004,10],["drumPressureMPa","a",.004,1.5,.008,20],["drumLevelIndicated","a",.015,1.5,.025,10,"powerFrac"],
         ["coolantTempC","a",.12,3,.2,25],["fuelTempC","a",.8,4,1.5,25]],
   bop:[["cpFlow","r",.006,.8,.004,12],["mkFlow","r",.01,.8,.006,12],["da.level","a",.004,1.2,.006,15],["da.press","a",.002,1.5,.003,20],
-       ["hw.level","a",.004,1,.006,15],["cond.vac","a",.03,2,.05,25],["tb.rpm","a",.25,1,.4,20],["tb.vib","r",.04,.8,.05,15],
-       ["tb.bearingT","a",.1,4,.2,30],["gridHz","a",.003,2,.008,30]],
+       ["hw.level","a",.004,1,.006,15],["cond.vac","a",.03,2,.05,25],["tb.rpm","r",.00033,3,.00057,30],["tb.vib","r",.04,.8,.05,15],
+       ["tb.bearingT","a",.1,4,.2,30],["gridHz","r",.00021,3,.00036,30]],
   pwr:[["powerFrac|thermalFrac|thermalMW","r",.003,.4,.003,20],["electricMW","r",.0015,1,.002,15],["flowFrac","r",.004,.6,.003,12],
        ["primaryPressureMPa|drumPressureMPa","a",.006,1.5,.01,20],["pressurizerLevelFrac","a",.002,1.5,.003,15],
        ["sgPressureMPa","a",.005,1.5,.008,20],["sgLevelFrac","a",.002,1.5,.003,10,"powerFrac"],["steamFlowFrac","r",.004,.6,.003,12],
        ["feedFlowFrac","r",.006,.8,.004,10],["tHotC","a",.15,3,.2,25],["tColdC","a",.1,3,.15,25],["tAvgC|coolantTempC","a",.08,3,.15,25],["fuelTempC","a",.8,4,1.5,25]],
+  pwrBop:[["gridHz","r",.00039,3,.00067,30],["tb.rpm|tb.genHz","r",.00039,3,.00067,30]],
   bwr:[["powerFrac|thermalFrac|thermalMW","r",.004,.4,.003,20],["electricMW","r",.0015,1,.002,15],["flowFrac|coreFlowKgS","r",.005,.6,.003,12],
        ["pressureMPa|drumPressureMPa","a",.005,1.5,.01,20],["waterLevelM|drumLevelIndicated","a",.0015,1.5,.0025,10,"powerFrac"],
        ["feedFlowKgS|feedFlowFrac","r",.006,.8,.004,10],["steamFlowKgS","r",.004,.6,.003,12],["coolantTempC","a",.1,3,.15,25],["fuelTempC","a",.8,4,1.5,25]],
+  bwrBop:[["gridHz","r",.00039,3,.00067,30],["tb.rpm|tb.genHz","r",.00039,3,.00067,30]],
   steam:[["fuelFlowKgS","r",.01,1,.008,15],["airFlowKgS","r",.008,.8,.005,15],["excessO2Pct","a",.05,2,.08,20],["flueTempC","a",.5,4,.8,25],
          ["drumPressureMPa","a",.008,1.5,.012,20],["drumLevelIndicatedMm","a",1.5,1.5,2.5,10,"evaporationKgS"],["mainSteamPressureMPa","a",.008,1.5,.012,20],
          ["mainSteamTempC","a",.6,4,1,25],["reheatSteamTempC","a",.6,4,1,25],["steamFlowKgS","r",.004,.6,.003,12],["feedFlowKgS","r",.006,.8,.004,10],
-         ["grossMW|netMW","r",.0015,1,.002,15],["speedRpm","a",.25,1,.4,20],["condPressureKPa","a",.015,2,.025,25]],
+         ["grossMW|netMW","r",.0015,1,.002,15],["speedRpm","r",.00033,3,.00057,30],["condPressureKPa","a",.015,2,.025,25]],
+  steamBop:[["gridHz","r",.00033,3,.00057,30],["tb.rpm|tb.genHz","r",.00033,3,.00057,30]],
   gtcc:[["speedRpm","r",.00033,3,.00057,30],["airFlowKgS","r",.004,.6,.003,15],["fuelFlowKgS","r",.005,.8,.004,15],["compressorExitKPa","a",2,1,3,20],
         ["titC","a",1.5,2,2.5,20],["exhaustTempC","a",.8,3,1.2,20],["gtPowerMW","r",.003,1,.002,15],["hpSteamFlowKgS","r",.005,.8,.004,12],
         ["hpSteamPressureMPa","a",.008,1.5,.012,20],["hpSteamTempC","a",.6,4,1,25],["stPowerMW","r",.002,1.5,.002,15],
         ["grossMW|netMW|electricMW","r",.0015,1,.002,15],["condPressureKPa","a",.015,2,.025,25]],
-  hydro:[["flowM3s","r",.004,.6,.003,12],["netHeadM","a",.15,.8,.25,15],["speedRpm","a",.15,1,.25,20],["grossMW|netMW","r",.004,.8,.003,15],
-         ["upperLevelFrac","a",.0002,3,.0003,30],["lowerLevelFrac","a",.0002,3,.0003,30]]
+  hydro:[["flowM3s","r",.004,.6,.003,12],["netHeadM","a",.15,.8,.25,15],["speedRpm","r",.0018,3,.0031,30],["grossMW|netMW","r",.004,.8,.003,15],
+         ["upperLevelFrac","a",.0002,3,.0003,30],["lowerLevelFrac","a",.0002,3,.0003,30]],
+  hydroBop:[["grid.gridHz","r",.00039,3,.00067,30]]
 };
 function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 function ou(x,s,tau,dt){var a=Math.exp(-dt/tau);return x*a+s*Math.sqrt(1-a*a)*gauss()}
@@ -56,10 +60,20 @@ Fl.prototype.apply=function(s){
   this.spec.forEach(function(d,i){
     var n=self.x[i][0]*d[2]+self.x[i][1]*d[4];
     if(d[1]==="a"&&d[6]){var a=getP(s,d[6]);if(typeof a==="number"){var ref=d[6]==="evaporationKgS"?530:1;n*=0.2+0.8*Math.max(0,Math.min(1,Math.abs(a)/ref))}}
-    // 系統並列前は系統慣性による拘束が無くガバナ単独制御のため揺らぎをやや大きめにする (FSNL: ±2〜4 rpm 程度)
-    if(d[0]==="speedRpm"&&d[1]==="r"&&s.synchronized===false&&s.speedRpm>2500)n*=1.6;
+    // 系統並列前は系統慣性による拘束が無くガバナ単独制御のため揺らぎをやや大きめにする (FSNL 相当)
+    if(d[0]==="speedRpm"&&d[1]==="r"&&s.synchronized===false&&(s.speedRpm>2500||(s.netHeadM!=null&&s.speedRpm>300)))n*=1.6;
+    if((d[0]==="tb.rpm"||d[0]==="tb.rpm|tb.genHz")&&d[1]==="r"&&s.tb&&!s.tb.brk&&s.tb.rpm>1400)n*=1.6;
     d[0].split("|").forEach(function(k){var v=getP(s,k);if(typeof v!=="number"||!isFinite(v))return;setP(o,k,d[1]==="r"?v*(1+n):v+n)});
   });
+  // 系統並列中の同期発電機は系統周波数と回転数を厳密に同期させる (N = 120f/P)
+  if(o.core&&o.core.synchronized&&typeof o.core.speedRpm==="number"&&o.tb){
+    var rHz=o.core.speedRpm/60;
+    o.tb=Object.assign({},o.tb,{rpm:o.core.speedRpm,genHz:rHz});
+    if(typeof o.gridHz==="number")o.gridHz=rHz;
+  }else if(o.tb&&o.tb.brk&&typeof o.gridHz==="number"){
+    var pr=o.gridHz>55?30:60;
+    o.tb=Object.assign({},o.tb,{rpm:o.gridHz*pr,genHz:o.gridHz});
+  }
   return o;
 };
 function patch(obj,kind){
@@ -76,7 +90,20 @@ function wrap(apiName,kind){
     var fn=api[k]; api[k]=function(){return patch(fn.apply(this,arguments),kind)};
   });
 }
+function wrapProto(apiName,ctorName,kind){
+  var api=window[apiName], Ctor=api&&api[ctorName];
+  if(!Ctor||!Ctor.prototype||typeof Ctor.prototype.getState!=="function"||Ctor.prototype._ppflProto)return;
+  Ctor.prototype._ppflProto=1;
+  var g=Ctor.prototype.getState;
+  Ctor.prototype.getState=function(){
+    var s=g.apply(this,arguments);
+    if(!this._ppfl)this._ppfl=new Fl(SPEC[kind]);
+    return this._ppfl.apply(s);
+  };
+}
 wrap("PowerPlantSim","rbmk"); wrap("RbmkBOP","bop"); wrap("PowerPlantSimPWR","pwr"); wrap("PowerPlantSimBWR","bwr");
 wrap("PowerPlantSimSteam","steam"); wrap("PowerPlantSimGTCC","gtcc"); wrap("PowerPlantSimHydro","hydro");
-window.PPFluct={SPEC:SPEC,wrap:wrap,patch:patch};
+wrapProto("PwrBOP","PwrBOP","pwrBop"); wrapProto("BwrBOP","BwrBOP","bwrBop");
+wrapProto("SteamBOP","SteamBOP","steamBop"); wrapProto("HydroBOP","HydroBOP","hydroBop");
+window.PPFluct={SPEC:SPEC,wrap:wrap,wrapProto:wrapProto,patch:patch};
 })();

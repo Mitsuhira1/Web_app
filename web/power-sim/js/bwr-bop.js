@@ -806,7 +806,7 @@
       dw: fc.dw, cst: fc.cst, mu: fc.mu, hw: fc.hw, cp: fc.cp, cpFlowTph: fc.cpFlowTph,
       pol: fc.pol, secCond: fc.secCond, lphOn: this.lphOn, hphOn: this.hphOn,
       lvlMode: this.lvlMode, feedTempC: this.feedTempC,
-      tb: this._tb.state, cond: fc.cond, msr: this.msr, og: this.og,
+      tb: this._tb.state, gridHz: GRID_HZ, cond: fc.cond, msr: this.msr, og: this.og,
       pcv: this.pcv, rhr: this.rhr, safe: this.safe, sgts: this.sgts,
       byp: this.byp, broken: this._maint.state.broken, reports: this._maint.state.reports,
       money: this._money.state, alarms: alms, alarmHist: this._hist.alarmHist,

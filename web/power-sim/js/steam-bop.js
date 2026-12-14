@@ -648,7 +648,7 @@
       coal: this.coal, boiler: this.boiler,
       dw: fc.dw, cst: fc.cst, mu: fc.mu, hw: fc.hw, cp: fc.cp, cpFlowTph: fc.cpFlowTph,
       pol: fc.pol, secCond: fc.secCond, da: fc.da, mbfpRun: this.mbfpRun,
-      tb: this._tb.state, cond: fc.cond, bypass: this.bypass, statorCoolOn: this.statorCoolOn,
+      tb: this._tb.state, gridHz: GRID_HZ, cond: fc.cond, bypass: this.bypass, statorCoolOn: this.statorCoolOn,
       aqcs: this.aqcs,
       byp: this.byp, broken: this._maint.state.broken, reports: this._maint.state.reports,
       money: this._money.state, alarms: alms, alarmHist: this._hist.alarmHist,

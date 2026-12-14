@@ -1393,6 +1393,7 @@
       sgbd: this.sgbd,
       feedTempC: this.feedTempC,
       tb: this.tb,
+      gridHz: GRID_HZ,
       cond: this.cond,
       dump: this.dump,
       safe: this.safe,

@@ -606,7 +606,7 @@
       auxP: fmt(tb.auxSt ? 1.20 : 0, 2), glP: fmt(tb.gland ? 0.03 : 0, 2),
       tgRpm: fmt(tb.tgear ? 4 : tb.rpm, 0), msrT: fmt(bs.msr.tempC, 0), moist: fmt(bs.msr.moisturePct, 1),
       vib: fmt(tb.vib, 1), dexp: sgn(tb.dexp, 1), brgT: fmt(tb.bearingT, 0), metT: fmt(tb.metalT, 0),
-      tbRpm: fmt(tb.rpm, 0), tbRef: fmt(tb.rpmRef, 0), gridHz: '60.00', h2P: fmt(tb.h2PressMPa, 2),
+      tbRpm: fmt(tb.rpm, 0), tbRef: fmt(tb.rpmRef, 0), gridHz: fmt(bs.gridHz || 60, 2), h2P: fmt(tb.h2PressMPa, 2),
       vac: fmt(cd.vac, 1),
       cw1f: fmt(cd.cw[0].run ? 56 : 0, 0), cw2f: fmt(cd.cw[1].run ? 56 : 0, 0), cw3f: fmt(cd.cw[2].run ? 56 : 0, 0),
       ogRecT: fmt(og.recombTempC, 0), ogH2: fmt(og.h2Pct, 2), n16Rad: fmt(og.n16Rad, 2),
