@@ -1,6 +1,6 @@
 /* 全号機の音(2026-12-07 に 1号機の rbmk-sound.js から全号機用に広げた)。
  * 音の出どころは CREDITS.md とメニューの「ライセンス」(どれも切り出し・雑音除去・音量調整をした物)。
- * - 盤の押ボタン(盤の中の、本物の盤にあるボタン)を押した音: 押した瞬間にカチッ、離した時に軽いカチッ。
+ * - 盤の押ボタン(盤の中の、本物の盤にあるボタン)を押した音: 押した瞬間にカチッ(離した時は鳴らさない)。
  *   続けて押した時は前の音を短く消してから鳴らす(重なって大きくなり、割れないように)。
  * - 盤の外(上の帯・設定などのウィンドウ・画面の切り替え・初期条件・記録計のデータなど)と、盤の何も無い所: マウスのクリック音だけ。
  * - 制御棒が動いている間の音。止まったらすぐ止まる音にする(止まった後に動く音を残さない)。
@@ -38,7 +38,8 @@
   var SWB = ['switch_01', 'switch_02', 'switch_06', 'switch_07'];
   var SWR = ['switch_01', 'switch_06'];   // 切替スイッチ・ピストル形の開閉器の音(2026-12-12 ユーザーの指示: switch_02・07 は軽く聞こえるので除く。押ボタンは SWB の 4 つのまま)
   // 音はブラウザの決まりで、最初に押すか鍵を打つまで出せない。その時に用意する(押した時に読みに行くと最初の 1 回が遅れるので先に読む)
-  function unlock() { if (audio()) { SWB.forEach(function (n) { buf(file(n, 1)); buf(file(n + '_up', 1)); }); if (PLANT === 'steam') { buf(file('boiler_ignite')); buf(file('boiler_burn', 1)); } } }
+  // 最初に鳴る音(押ボタン・注意ビープ・遮断器)を先に読んでおく(初回に鳴るのが遅れないように)
+  function unlock() { if (audio()) { SWB.forEach(function (n) { buf(file(n, 1)); }); BEEP.concat(BRK).forEach(function (n) { buf(file(n)); }); if (PLANT === 'steam') { buf(file('boiler_ignite')); buf(file('boiler_burn', 1)); } } }
   ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
   // ほかのタブを見ている間も鳴らし続ける。止められていたら戻った時に鳴らし直す
   document.addEventListener('visibilitychange', function () { if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {}); });
@@ -279,6 +280,8 @@
     if (b && b.id === 'menuBtn') return;
     // 切替スイッチ・ピストル形は、押した時でなく、つまみが止まる所へ入った時に js/ctlsw.js が鳴らす(PPSSound.sw。2026-12-12 ユーザーの指示)
     if (e.target.closest && e.target.closest('.pps-sel,.pps-pistol')) return;
+    // 系統盤の弁・ポンプの四角(.vt)は js/rbmk-pipe.js の tap() が「ピッ」を鳴らすので、ここでは鳴らさない(二重に鳴らないように)
+    if (e.target.closest && e.target.closest('.vt')) return;
     // その時押せないボタン(nogo)は、クリック音ではなく、ボタンの音+注意ビープ(ピピピ)を押した瞬間に出す(2026-12-09 ユーザーの仕様指示)
     if (b && !b.disabled && b.classList.contains('nogo')) { if (physical(b)) swPlay(pick('sw', SWB)); if (ready()) one(pick('beep', BEEP), 0.5); return; }
     if (physical(b)) {

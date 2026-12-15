@@ -759,6 +759,7 @@
   BOP.prototype.tgResetBlock = function () {
     if (this.broken.brg) return 'タービン 軸受は故障中';
     if (!this.tb.hyd) return '制御油が止まっている';   // 油圧が無いと弁が開かない(物理。除外できない)
+    if (this.sim.azActive) return 'AZ 作動中';   // 計算側でも AZ 中は TG 復帰を断る(engine.resetTurbine)。盤も同じ理由を出す
     if (this._byp('tgreset')) return '';
     if (!this.tb.lube) return '潤滑油が止まっている';
     if (this.cond.vac < 70) return '復水器の真空が低い';   // 真空 低 の警報(70)より上。回すと 60 未満でトリップする
