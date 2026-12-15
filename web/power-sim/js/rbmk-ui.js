@@ -36,6 +36,11 @@ function build(){
       var tr=ev.target.closest&&ev.target.closest('[data-rep]'); if(!tr)return;
       selRep=+tr.dataset.rep; selEq=null; if(lastS&&lastBs)paint(lastS,lastBs);
     });
+    // キーボードでも報告を選べるように(Enter・Space)
+    rbd.addEventListener('keydown',function(ev){
+      if(ev.key!=='Enter'&&ev.key!==' ')return;var tr=ev.target.closest&&ev.target.closest('[data-rep]');if(!tr)return;
+      ev.preventDefault();selRep=+tr.dataset.rep;selEq=null;if(lastS&&lastBs)paint(lastS,lastBs);
+    });
   }
   var rl=$('#repList'); if(rl){
     rl.innerHTML=B.REPAIR_LIST.map(function(id){
@@ -291,11 +296,11 @@ function paint(s,bs){
     for(var i=0;i<12;i++){
       var r=bs.reports[i], R=repRows[i];
       if(!r){
-        if(R.row._rid){R.row._rid=null;R.row.removeAttribute('data-rep');R.row.className='logrow';setTxt(R.tm,'');setTxt(R.eq,'');setTxt(R.stx,'');setTxt(R.rem,'');R.stamp.className='stamp'}
+        if(R.row._rid){R.row._rid=null;R.row.removeAttribute('data-rep');R.row.removeAttribute('role');R.row.removeAttribute('tabindex');R.row.className='logrow';setTxt(R.tm,'');setTxt(R.eq,'');setTxt(R.stx,'');setTxt(R.rem,'');R.stamp.className='stamp'}
         continue;
       }
       R.row._rid=r.id;
-      if(R.row.dataset.rep!==String(r.id))R.row.dataset.rep=r.id;
+      if(R.row.dataset.rep!==String(r.id)){R.row.dataset.rep=r.id;R.row.setAttribute('role','button');R.row.tabIndex=0}
       var cls='logrow has st-'+r.st+(tgt&&r===tgt?' sel':'');
       if(R.row.className!==cls)R.row.className=cls;
       setTxt(R.tm,tm(r.t)); setTxt(R.eq,r.name);

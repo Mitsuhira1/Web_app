@@ -199,6 +199,18 @@
     show(sp >= 0 && sp < PAGES.length ? sp : 0);
     addEventListener("resize", fit); new MutationObserver(fit).observe(view, { attributes: true, attributeFilter: ["class"] });
   }
+  // 弁の読み上げ名(内部の名前 sv0 などでなく、盤の名前で)
+  var VTN = { msiv: "主蒸気隔離弁", vb: "真空破壊弁", dump: "主蒸気ダンプ弁", tcv: "タービン加減弁", einj: "ECCS 注入弁", fv: "給水弁", hw: "ホットウェル 補給弁", dalv: "脱気器 水位調整弁", dast: "脱気器 加熱蒸気弁" };
+  function vtName(id) {
+    if (!id) return "";
+    var m = /^(sv|dv|fi|fo|si|so|pol)(\d)$/.exec(id);
+    if (!m) return VTN[id] || "";
+    var n = +m[2] + 1, io = /^(sv|fi|si)$/.test(m[1]) ? " 入口弁" : " 出口弁";
+    if (m[1] === "pol") return "脱塩器 " + (n === 1 ? "A" : "B") + " 使用";
+    if (m[1] === "sv" || m[1] === "dv") return "主循環ポンプ P-" + n + io;
+    if (m[1] === "fi" || m[1] === "fo") return "給水ポンプ " + n + io;
+    return "停止時冷却 ループ " + n + io;
+  }
   function show(i) {
     page = i; try { sessionStorage.setItem("pps-rbmk-pipe", String(i)); } catch (e) {}
     [].forEach.call(view.querySelectorAll("[data-pp]"), function (b) { b.classList.toggle("on", +b.dataset.pp === i); b.setAttribute("aria-pressed", +b.dataset.pp === i ? "true" : "false"); });
@@ -209,7 +221,7 @@
       if (el.tagName === "BUTTON") return;
       el.setAttribute("role", "button");
       el.setAttribute("tabindex", "0");
-      var nm = el.getAttribute("data-vt") || el.getAttribute("data-key") || el.getAttribute("title") || (el.textContent || "").trim() || "弁操作";
+      var nm = vtName(el.getAttribute("data-vt")) || el.getAttribute("data-key") || el.getAttribute("title") || (el.textContent || "").trim() || "弁操作";
       if (!el.getAttribute("aria-label")) el.setAttribute("aria-label", nm);
     });
     var ids = [];
