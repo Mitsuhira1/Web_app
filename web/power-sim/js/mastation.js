@@ -255,6 +255,7 @@
       el.appendChild(w); inst.vEl = v;
     }
     if (d.kind === "sp") row([["dn", d.btn ? d.btn[0] : "下げ"], ["up", d.btn ? d.btn[1] : "上げ"]]);
+    if (d.kind === "sp" && d.acts && d.acts.dn2) row([["dn2", d.btn2 ? d.btn2[0] : "下げ"], ["up2", d.btn2 ? d.btn2[1] : "上げ"]]);   // 1号機 出力設定: 大きい刻み(原作の 5% と 0.5%)
     else row([["c", "閉"], ["o", "開"]]);
     inst.ba = el.querySelector('[data-ma-k="a"]'); inst.bm = el.querySelector('[data-ma-k="m"]');
     drawMeter(inst, d, true);
@@ -299,7 +300,7 @@
   function installSpHold(el, d) {
     var timer = null, iv = null, curBtn = null, consumedAt = 0, inStep = false;
     function stepBtn(b) {
-      var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up") return;
+      var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up" && k !== "dn2" && k !== "up2") return;
       if (d.acts) { inStep = true; try { b.click(); } finally { inStep = false; } return; }
       var s = getSim(); if (!s) return;
       if (d.blocked && d.blocked(s)) return;
@@ -316,7 +317,7 @@
     el.addEventListener("pointerdown", function (e) {
       if (e.button !== 0) return;
       var b = e.target.closest && e.target.closest("[data-ma-k]"); if (!b || b.disabled) return;
-      var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up") return;
+      var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up" && k !== "dn2" && k !== "up2") return;
       stop(); consumedAt = Date.now(); curBtn = b;
       try { b.setPointerCapture(e.pointerId); } catch (x) {}
       stepBtn(b);
@@ -329,7 +330,7 @@
     el.addEventListener("click", function (e) {
       if (inStep) return;   // 長押しの繰り返しで自分が出した click は通す(号機の処理が動く)
       var b = e.target.closest && e.target.closest("[data-ma-k]"); if (!b) return;
-      var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up") return;
+      var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up" && k !== "dn2" && k !== "up2") return;
       if (consumedAt && Date.now() - consumedAt < 600) { consumedAt = 0; e.stopPropagation(); e.preventDefault(); }
     }, true);
   }

@@ -133,7 +133,7 @@
   function pEccs(m) {
     var p = m.pipe, tag = m.tag, dig = m.dig;
     p([[14, 520], [260, 520]], C.eccs, 6, false, [[0, 0.25]]); m.arrow(14, 520, "r", C.eccs); tag("ECCS 水源", 6, 530);
-    [140, 260].forEach(function (x, k) { p([[x, 520], [x, 360]], C.eccs, 6); m.pump(x, 440, 12, "u"); tag("P-" + (k + 1), x + 15, 422); m.lamp("ep" + k, x + 15, 440); m.check(x, 396, "u"); });
+    [140, 260].forEach(function (x, k) { p([[x, 520], [x, 360]], C.eccs, 6); m.valve("ei" + k, x, 486, "v"); m.pump(x, 440, 12, "u"); tag("P-" + (k + 1), x + 15, 422); m.lamp("ep" + k, x + 15, 440); m.check(x, 408, "u"); m.valve("eo" + k, x, 382, "v"); });
     p([[140, 360], [400, 360], [400, 100]], C.eccs, 6, false, [[0, 0.9], [1, 0.5]]); m.arrow(400, 92, "u", C.eccs); tag("RGK へ", 412, 90);
     m.valve("einj", 330, 360, "h"); tag("注入弁", 314, 334); dig("einjp", "%", 314, 376, 60, 3);
     tag("注入流量", 290, 286); dig("ef", "t/h", 290, 302, 84, 4);
@@ -208,12 +208,13 @@
   var VTN = { msiv: "主蒸気隔離弁", vb: "真空破壊弁", dump: "主蒸気ダンプ弁", tcv: "タービン加減弁", einj: "ECCS 注入弁", fv: "給水弁", hw: "ホットウェル 補給弁", dalv: "脱気器 水位調整弁", dast: "脱気器 加熱蒸気弁", davent: "脱気器 ベント弁", daovf: "脱気器 オーバーフロー弁", hwovf: "ホットウェル オーバーフロー弁", fwiso: "給水隔離弁" };
   function vtName(id) {
     if (!id) return "";
-    var m = /^(sv|dv|fi|fo|si|so|pol)(\d)$/.exec(id);
+    var m = /^(sv|dv|fi|fo|si|so|ei|eo|pol)(\d)$/.exec(id);
     if (!m) return VTN[id] || "";
     var n = +m[2] + 1, io = /^(sv|fi|si)$/.test(m[1]) ? " 入口弁" : " 出口弁";
     if (m[1] === "pol") return "脱塩器 " + (n === 1 ? "A" : "B") + " 使用";
     if (m[1] === "sv" || m[1] === "dv") return "主循環ポンプ P-" + n + io;
     if (m[1] === "fi" || m[1] === "fo") return "給水ポンプ " + n + io;
+    if (m[1] === "ei" || m[1] === "eo") return "ECCS ポンプ P-" + n + (m[1] === "ei" ? " 吸込弁" : " 吐出弁");
     return "停止時冷却 ループ " + n + io;
   }
   function show(i) {
@@ -265,6 +266,7 @@
     if ((m = /^(sv|dv)(\d)$/.exec(id))) a = toggleAct("mcp", +m[2], m[1] === "sv" ? "in" : "out", bs.mcp[+m[2]]);
     else if ((m = /^(fi|fo)(\d)$/.exec(id))) a = toggleAct("fw", +m[2], m[1] === "fi" ? "in" : "out", bs.fw[+m[2]]);
     else if ((m = /^(si|so)(\d)$/.exec(id))) a = toggleAct("sdc", +m[2], m[1] === "si" ? "in" : "out", bs.sdc[+m[2]]);
+    else if ((m = /^(ei|eo)(\d)$/.exec(id)) && bs.eccsV) a = toggleAct("eccs", +m[2], m[1] === "ei" ? "in" : "out", bs.eccsV[+m[2]]);
     else if (id === "msiv") a = ui.msivOpen ? "msiv-close" : "msiv-open";
     else if (id === "vb") a = bs.cond.vbOpen ? "vb-close" : "vb-open"; // 動いている途中でも、押すと行き先が逆になる
     else if ((m = /^pol(\d)$/.exec(id))) a = "pol-use-" + (m[1] === "0" ? "A" : "B");
@@ -336,6 +338,7 @@
     dialVal.muf = fl(bs.mkFlow || 0, 0.01, "muf"); D.muf = f0(cl(dialVal.muf, 0, 999));
     // ECCS・停止時冷却
     e.p.forEach(function (r, k) { S["ep" + k] = lamp("eccsP" + (k + 1), r); });
+    (bs.eccsV || []).forEach(function (q, k) { V["ei" + k] = mv(q, "in"); V["eo" + k] = mv(q, "out"); });
     var dset = e.d.set || 1500, dtr = e.d.run ? !(e.d.brk || e.d.brk === undefined && e.d.rpm >= 0.95 * dset) : e.d.rpm > 0.05 * dset;
     S.dg = { on: !!e.d.run, blink: dtr }; dialVal.dg = e.d.rpm; D.dg = f0(cl(e.d.rpm, 0, 9999));
     dialVal.ef = fl(e.flow * F, 0.01, "ef"); D.ef = f0(cl(dialVal.ef, 0, 9999)); D.einjp = f0(cl(e.vPos * 100, 0, 100));

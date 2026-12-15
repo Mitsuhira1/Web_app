@@ -553,7 +553,7 @@ if(window.PPSMA){
   // 設定器(前の －/＋。2026-12-08 ユーザーの指示で調節計と同じ形に): 赤い針 = 今の値、黒い三角 = 設定値。下げ・上げ は前の －/＋ の data-act のまま
   var S=function(){var x=mpGuest?mpFake():sim;return x&&x.getState?x.getState():x};
   var spDef=function(o){var g=o.sp;o.kind='sp';o.sp=function(){var b=B();return b?g(b):0};PPSMA.add(o)};
-  spDef({id:'pset',name:'出力設定',tag:'33-01',lo:0,hi:120,labels:[0,60,120],unit:'%',dec:1,cells:4,acts:{dn:'pset-minus',up:'pset-plus'},
+  spDef({id:'pset',name:'出力設定',tag:'33-01',lo:0,hi:120,labels:[0,60,120],unit:'%',dec:1,cells:4,acts:{dn:'pset-minus',up:'pset-plus',dn2:'pset-minus5',up2:'pset-plus5'},btn:['下げ 0.5','上げ 0.5'],btn2:['下げ 5','上げ 5'],
     sp:function(b){return b.rx.pset},pv:function(){var s=S();return s?s.powerFrac*100:NaN}});
   spDef({id:'lvlset',name:'水位設定',tag:'35-01',lo:-200,hi:200,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'lvlset-minus',up:'lvlset-plus'},
     sp:function(b){return b.lvl.set},pv:function(){var s=S();return s?s.drumLevelIndicated*100:NaN}});

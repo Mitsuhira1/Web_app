@@ -228,13 +228,15 @@
   // 開閉は一瞬ではなく、決まった時間(全開 ⇔ 全閉)をかけて動く。q.inP / q.outP = 開度(0〜1)、q.inT / q.outT = 行き先(動いていない時は null)。
   // q.inl / q.out(今までの真偽値)は「全閉でない」(開度 2% より上)の意味で残す(インターロック・故障の判定に使う)。
   // 流れる量は開度で決まる(仕切弁は少し開くと大きく流れる: VF)。
-  var STROKE = { mcp: 40, fw: 25, sdc: 20, pol: 20, vb: 10 };   // 全開 ⇔ 全閉 の秒(模擬の時間)
+  var STROKE = { mcp: 40, fw: 25, sdc: 20, eccs: 20, pol: 20, vb: 10 };   // 全開 ⇔ 全閉 の秒(模擬の時間)
   function VF(pos) { pos = clamp(pos, 0, 1); return 1 - Math.pow(1 - pos, 3); }
   function vInit(q) { if (q.inP == null) { q.inP = q.inl ? 1 : 0; q.outP = q.out ? 1 : 0; q.inT = null; q.outT = null; } }
   BOP.prototype._valves = function (dt) {
     var self = this;
-    ['mcp', 'fw', 'sdc'].forEach(function (g) {
-      self[g].forEach(function (q) {
+    // ECCS 電動ポンプの吸込弁・吐出弁(原作)。古い保存・初めは待機の系統構成(両方 開)
+    this.eccs.p.forEach(function (q) { if (q.inl == null) { q.inl = true; q.out = true; } });
+    ['mcp', 'fw', 'sdc', 'eccs'].forEach(function (g) {
+      (g === 'eccs' ? self.eccs.p : self[g]).forEach(function (q) {
         vInit(q);
         [['inP', 'inT', 'inl'], ['outP', 'outT', 'out']].forEach(function (k) {
           if (q[k[1]] != null) {
@@ -529,7 +531,7 @@
 
     // -- ECCS
     var e = this.eccs, eflow = 0;
-    e.p.forEach(function (q, k) { if (q.run) eflow += 0.06 * self._spdF('eccsP' + (k + 1), true); });
+    e.p.forEach(function (q, k) { if (q.run) eflow += 0.06 * self._spdF('eccsP' + (k + 1), true) * (q.inP == null ? 1 : VF(q.inP) * VF(q.outP)); });
     // 非常用ディーゼル: 起動指令 → 0.5 秒で始動空気弁が開き空気で回す(クランキング)→ 1.25 秒で着火し回り上がる(約 3.5 秒で定格)
     // → 電圧が確立して 10 秒で発電機の遮断器が入り、ここで初めて注水できる(非常用 DG の 10 秒起動。起動の音 dg_start と同じ時間)
     if (e.d.run) {
@@ -965,8 +967,11 @@
       case 'fwiso-close': if (!this.fwiso) this.fwiso = { open: true, p: 1 }; this.fwiso.open = false; return true;
       case 'drain-open': this.drain.mode = 'open'; return true;
       case 'drain-close': this.drain.mode = 'close'; return true;
-      case 'pset-plus': this.rx.pset = clamp(this.rx.pset + 1, 0, 105); return true;
-      case 'pset-minus': this.rx.pset = clamp(this.rx.pset - 1, 0, 105); return true;
+      // 出力設定: 原作どおり 0.5% と 5% の 2 段(2026-12-16)
+      case 'pset-plus': this.rx.pset = clamp(Math.round((this.rx.pset + 0.5) * 2) / 2, 0, 105); return true;
+      case 'pset-minus': this.rx.pset = clamp(Math.round((this.rx.pset - 0.5) * 2) / 2, 0, 105); return true;
+      case 'pset-plus5': this.rx.pset = clamp(Math.round((this.rx.pset + 5) * 2) / 2, 0, 105); return true;
+      case 'pset-minus5': this.rx.pset = clamp(Math.round((this.rx.pset - 5) * 2) / 2, 0, 105); return true;
       case 'tcorr-on': this.rx.tcorr = true; return true;
       case 'tcorr-off': this.rx.tcorr = false; return true;
       case 'tcorr-toggle': this.rx.tcorr = !this.rx.tcorr; return true;
@@ -1070,8 +1075,14 @@
       tb.hold = +m[1]; return true;
     }
     if ((m = /^eccs-(start|stop)-(\d)$/.exec(a))) {
-      if (this.eccs.p[num(2) - 1].run === (m[1] === 'start')) return false;   // 既にその状態の操作は無効(計算側ガード)
-      this.eccs.p[num(2) - 1].run = m[1] === 'start'; return true;
+      var ep = this.eccs.p[num(2) - 1];
+      if (ep.run === (m[1] === 'start')) return false;   // 既にその状態の操作は無効(計算側ガード)
+      // 原作: 吸込弁 開、炉の圧力が 3.4 MPa(500 psig)未満の時は吐出弁 閉で起動する(空の系統へ一気に流れて過負荷になる)。自動起動はこの条件を見ない
+      if (m[1] === 'start' && ep.inl === false) return '吸込弁が閉まっている';
+      if (m[1] === 'start' && ep.out && sim.drumPressureMPa < 3.4) return '吐出弁を閉めてから起動する';
+      ep.run = m[1] === 'start'; return true;
+    }
+    if ((m = /^eccs-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.eccs.p[num(3) - 1], m[1], m[2] === 'open'); return true;
     }
     if ((m = /^sdc-(start|stop)-(\d)$/.exec(a))) {
       if (this.sdc[num(2) - 1].run === (m[1] === 'start')) return false;   // 既にその状態の操作は無効(計算側ガード)
@@ -1157,6 +1168,7 @@
       da: Object.assign({}, this.da), lvl: Object.assign({}, this.lvl),
       eccs: { p: this.eccs.p.map(function (q) { return q.run; }), d: Object.assign({}, this.eccs.d), vMode: this.eccs.vMode, vPos: this.eccs.vPos, flow: this.eccs.flow },
       sdc: this.sdc.map(function (q) { return Object.assign({}, q); }), sdcFlow: (this.sdcFlow || [0, 0]).slice(),
+      eccsV: this.eccs.p.map(function (q) { return { inl: q.inl !== false, out: q.out !== false, inP: q.inP, outP: q.outP, inT: q.inT, outT: q.outT }; }),
       drain: Object.assign({}, this.drain), rx: Object.assign({}, this.rx), byp: Object.assign({}, this.byp),
       tb: Object.assign({}, this.tb), cond: Object.assign({}, this.cond), cwN: this.cwN || 0, lvlInd: sim.drumLevel + sim.swell, dumpAvail: this.dumpAvail !== false,
       dump: Object.assign({}, this.dump), dumpFrac: sim.dumpFrac || 0, gridHz: this.gridHz,
