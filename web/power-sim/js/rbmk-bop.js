@@ -34,12 +34,12 @@
   var EQUIP = {
     disk: '復水器 破裂板', vp: '空気抽出器', sdc1: '停止時冷却 熱交換器 1', sdc2: '停止時冷却 熱交換器 2',
     hepa: 'HEPA フィルタ', cg: 'カバーガス 循環機', tube: '復水器 細管', eccsd: 'ECCS ディーゼル', chan: '燃料チャンネル 破損', gen: '発電機',
-    brg: 'タービン 軸受', tgear: 'ターニング装置'
+    brg: 'タービン 軸受', tgear: 'ターニング装置', sv: '分離器・主蒸気 安全弁'
   };
   var REPAIR_LIST = ['disk', 'vp', 'sdc1', 'sdc2', 'hepa', 'cg', 'tube', 'eccsd', 'chan', 'gen', 'brg', 'tgear'];
   /* 修理にかかる時間(模擬の秒)。運転員は作業依頼を出すだけで、直すのは保修(2026-12-12 ユーザーの指示「明らかにゲーム」。
    * 前の「自分で直す(安い・遅い・失敗あり)/業者に頼む(高い・速い)」の 2 択はやめた。fix-self/fix-con は古い保存・試験のために残す) */
-  var REPAIR_T = { disk: 2400, vp: 1800, sdc1: 3600, sdc2: 3600, hepa: 1200, cg: 2400, tube: 3600, eccsd: 3600, chan: 7200, gen: 7200, brg: 7200, tgear: 3600,
+  var REPAIR_T = { disk: 2400, vp: 1800, sdc1: 3600, sdc2: 3600, hepa: 1200, cg: 2400, tube: 3600, eccsd: 3600, chan: 7200, gen: 7200, brg: 7200, tgear: 3600, sv: 3600,
     mcp: 3600, fw: 2400, cp: 1800, cw: 1800, mu: 1200 };
   function repairT(eq) { return REPAIR_T[eq] || REPAIR_T[String(eq).replace(/\d+$/, '')] || 2400; }
   /* インターロック(局所出力タブ 65-01。2026-12-11 ユーザーの指示「安全装置を解除できるようにして。じゃないと壊れる意味がない。1 か所に集約」)。
@@ -185,6 +185,7 @@
     if (id === 'eccsd') this.eccs.d.run = false;
     if (id === 'hepa') this.hepa.dp = Math.max(this.hepa.dp, 2.6);
     if (id === 'chan' && this.sim.injectFault) this.sim.injectFault({ type: 'leak.steam', value: 0.04, id: 'BOP-CHAN' });
+    if (id === 'sv' && this.sim.injectFault) this.sim.injectFault({ type: 'leak.steam', value: 0.03, id: 'BOP-SV' });   // 水を吹いた安全弁は座が傷み、閉まりきらずに蒸気が漏れ続ける
     this.reports.unshift({ id: ++this.repSeq, t: this.sim.t, eq: id, what: what || '故障', st: 'new', left: 0, by: '' });
     if (this.reports.length > 12) this.reports.pop();
     this._event(eqName(id) + ' ' + (what || '故障'));
@@ -200,6 +201,7 @@
     delete this.broken[id];
     if (id === 'hepa') this.hepa.dp = 0.4;
     if (id === 'chan' && this.sim.clearFault) this.sim.clearFault('BOP-CHAN');
+    if (id === 'sv' && this.sim.clearFault) this.sim.clearFault('BOP-SV');
     if (id === 'disk') this.cond.vac = 0;
     this._event(eqName(id) + ' 修理 完了');
   };
@@ -433,6 +435,7 @@
     var muFlow = 0;
     this.mu.forEach(function (u, k) { if (u.run) muFlow += 120 * self._spdF('mu' + (k + 1), true); });
     // -- 純水製造(80 t/h)。樹脂は 1 回の再生で約 3 万 t 作れる。残りが 1 割を切ると出口の導電率が上がり、尽きると自動で止まる
+    if (this.muFailT > 0) this.muFailT = Math.max(0, this.muFailT - dt);
     var dw = this.dw;
     if (!dw) dw = this.dw = { run: false, tank: 0.7, cap: 0.85, regen: 0, cond: 0.1 };
     if (dw.regen > 0) { dw.regen -= dt; if (dw.regen <= 0) { dw.regen = 0; dw.cap = 1; ev('純水製造 樹脂 再生 完了'); } }
@@ -522,7 +525,7 @@
       this.fw.forEach(function (x) { x.run = false; }); ev('給水ポンプ トリップ (脱気器 圧力 低)');
     }
     this.fwEff = fwEff;
-    this.feedCap = clamp(fwEff * 0.42 / 1.25, 0, 1) * (this.da.level > 0.3 ? 1 : 0) * VF(this.fwiso ? this.fwiso.p : 1);   // 給水隔離弁
+    this.feedCap = clamp(fwEff * 0.70, 0, 1) * (this.da.level > 0.3 ? 1 : 0) * VF(this.fwiso ? this.fwiso.p : 1);   // 給水隔離弁
 
     // -- ECCS
     var e = this.eccs, eflow = 0;
@@ -536,7 +539,11 @@
       else if (e.d.ts < 1.25) e.d.rpm = Math.max(e.d.rpm, 150 * (e.d.ts - 0.5) / 0.75);
       else e.d.rpm = relax(e.d.rpm, e.d.set, dt, 0.7);
       if (!e.d.brk && e.d.ts >= 10 && e.d.rpm > 0.95 * e.d.set) e.d.brk = true;
-      if (e.d.brk) eflow += 0.05 * e.d.rpm / 1500;
+      // 遠心ポンプ: 定格回転を下回ると揚程が炉の圧力に負けて流量が急に減る(原作)。1,425 rpm(定格の 95%)から 1,200 rpm で 0
+      if (e.d.brk) eflow += 0.05 * Math.min(e.d.rpm, 1500) / 1500 * clamp((e.d.rpm - 1200) / 225, 0, 1);
+      // 過回転: 1,700 rpm を 5 秒超えると壊れる(原作「上限を超えると壊れる」)。警報は 1,600 rpm 超
+      e.d.ovT = e.d.rpm > 1700 ? (e.d.ovT || 0) + dt : 0;
+      if (e.d.ovT > 5) this.breakEq('eccsd', '過回転');
     } else { e.d.ts = 0; e.d.brk = false; e.d.rpm = relax(e.d.rpm, 0, dt, 8); }
     var lvlInd = sim.drumLevel + sim.swell;
     if (e.vMode === 'auto') {
@@ -570,6 +577,9 @@
     } else e.shock = Math.max(0, e.shock - dt / 3600);
 
     if (e.flow > 0.02) autoAZ('ECCS 注入');   // ECCS 注入でスクラム
+    // ECCS で炉を満水にすると、分離器・主蒸気の安全弁が水を吹いて壊れる(原作)。水位 +150 mm を 5 秒、圧力がある時
+    this._ovfT = (e.flow > 0.005 && lvlInd > 1.5 && sim.drumPressureMPa > 1.0) ? (this._ovfT || 0) + dt : 0;
+    if (this._ovfT > 5 && !this.broken.sv) this.breakEq('sv', '水を吹いて破損 (ECCS 満水)');
 
     // CST の出入り
     var draw = (mkFlow + e.flow * F) * dt / 3600 / 5000; // タンク 1 基 5000 t
@@ -730,6 +740,9 @@
     var auxOk = tb.auxSt !== false;
     var vacMax = (cd.vp && auxOk && !this.broken.vp && !this.broken.disk) ? (tb.gland && auxOk ? 97 : 60) * (1 - vbLeak) : 0;
     vacMax -= toCond * (cwEff >= 1.8 ? 3 : (cwEff >= 0.5 ? 18 : 120));
+    // ホットウェル 水位 高: 細管が水に浸かって凝縮しなくなる(原作)。+200 mm から浸かり始め、+350 mm で凝縮が止まる
+    var hwSub = clamp((this.hw.level - 200) / 150, 0, 1);
+    if (hwSub > 0) vacMax -= hwSub * (40 + 60 * Math.min(1, toCond * 5));
     if (cwN === 0 && toCond > 0.05) vacMax = 0;   // 循環水が無いと蒸気は凝縮しない。入ってくる分だけ圧力が上がり、真空は無くなる
     vacMax = Math.max(vacMax, 0);
     var tauV = vbLeak > 0.02 ? 15 + 45 * (1 - vbLeak) : (vacMax > cd.vac ? 150 : (cwN === 0 && toCond > 0.05 ? 30 : 300));
@@ -747,7 +760,10 @@
     var h = this.hepa;
     // バイパス弁: 差圧 2.3 kPa で自動で開く(原作の自動動作)。開いている間はフィルタを通らないので差圧は下がるが、放射能はこされない
     if (h.dp > 2.3 && !h.byp && h.open) { h.byp = true; ev('HEPA バイパス弁 自動 開 (差圧 高)'); }
-    if (h.open && !h.byp) h.dp += (0.01 + 0.02 * nP) * dt / 3600;
+    if (h.open && !h.byp) h.dp += (0.01 + 0.02 * nP + 0.6 * VF(this.da.vent || 0)) * dt / 3600;   // 脱気器のベント弁は HEPA へ排気する。開くほど負担が増す(原作)
+    // 脱気器 冠水(水位 3.15 m 以上): ベントから水があふれて HEPA がぬれ、交換が要る(原作)
+    this._daFloodT = this.da.level >= 3.15 ? (this._daFloodT || 0) + dt : 0;
+    if (this._daFloodT > 3 && !this.broken.hepa) this.breakEq('hepa', '冠水 (脱気器 水位 非常 高)');
     else if (h.byp) h.dp = relax(h.dp, Math.min(h.dp, 0.3), dt, 120);
     if (h.dp > 2.5 && !this.broken.hepa) this.breakEq('hepa', '目詰まり');
     var filt = h.open && h.dp < 2.5 && !h.byp;
@@ -790,12 +806,15 @@
     x.sdcFrac = this.sdcFrac || 0;
     x.drainFrac = this.drain.pos * 0.08;
     x.dumpAvail = this.dumpAvail != null ? this.dumpAvail : true;
+    x.dumpCap = 0.3;   // 主蒸気ダンプの容量: 原作は定格蒸気の 30%
     x.dumpManual = this.dump.auto ? null : this.dump.man;
     x.genOnline = tb.brk;
     x.turbineValveMax = tb.main ? 1 : 0.12;
     x.elecEff = clamp((this.cond.vac - 55) / 40, 0, 1) * (tb.drainOpen && tb.brk ? 0.97 : 1);
     x.autoScram = this.rx.ascram;
     x.rodBlockByp = this._byp('rodblk');
+    // 原作: タービンを復帰していないと、原子炉出力 2% を超えて上げられない(引抜阻止)
+    x.rodBlockExtra = (this.sim.turbineTripped && this.sim.thermalFrac > 0.02) ? 'TG_RESET' : '';
     if (this.dump.auto) this.sim.pressureSetMPa = this.dump.set;
   };
 
@@ -853,6 +872,7 @@
     if (this._byp('tgreset')) return '';
     if (!this.tb.lube) return '潤滑油が止まっている';
     if (this.cond.vac < 70) return '復水器の真空が低い';   // 真空 低 の警報(70)より上。回すと 60 未満でトリップする
+    if (!this.tb.gland) return 'グランド蒸気が入っていない';   // 原作: タービン復帰の条件に軸封蒸気
     return '';
   };
 
@@ -868,7 +888,7 @@
       if (cid === 'fv') sim.setFeedAuto(false); else if (cid === 'hw') this.hw.auto = false;
       else if (cid === 'dalv') this.da.lvAuto = false; else if (cid === 'dast') this.da.stAuto = false;
       else if (cid === 'dump' && m[2] === 'open' && !this.dumpAvail) return this.broken.disk ? '復水器 破裂板は故障中' : '復水器の真空が低い';
-      else if (cid === 'dump' && this.dump.auto) { this.dump.auto = false; this.dump.man = clamp(sim.dumpFrac / 0.6 || 0, 0, 1); }
+      else if (cid === 'dump' && this.dump.auto) { this.dump.auto = false; this.dump.man = clamp(sim.dumpFrac / 0.3 || 0, 0, 1); }
       this.cvMove = { id: cid, dir: m[2] === 'open' ? 1 : -1 }; return true;
     }
     if (a === 'cv-stop') { this.cvMove = null; return true; }
@@ -880,7 +900,9 @@
       if (this.broken[fid]) return 'ПЭН-' + m[2] + ' は故障中';
       if (!f.inl && !this._byp('fp')) return '入口弁が閉まっている';
       if (this.da.level < 0.5 && !this._byp('fp')) return '脱気器の水位が低い';   // 吸込の水が無い (運転中は同じ水位でトリップする)
-      if (f.out) { this._event('ПЭН-' + m[2] + ' 起動 失敗 (出口弁 開)'); return '出口弁を閉めてから起動する'; }
+      // 吐出母管の圧力: 他の給水ポンプが回っていれば昇圧されている。母管が 3.4 MPa 未満の時は出口弁を閉めて起動する(原作 500 psig。空の母管へ一気に流れて過負荷になる)
+      var hdrP = this.fw.some(function (x) { return x.run && x.out; }) ? Math.max(sim.drumPressureMPa + 1.5, 3.5) : sim.drumPressureMPa;
+      if (f.out && hdrP < 3.4) { this._event('ПЭН-' + m[2] + ' 起動 失敗 (出口弁 開)'); return '出口弁を閉めてから起動する'; }
       f.run = true; return true;
     }
     if ((m = /^(cp|cw|mu)-(start|stop)-(\d)$/.exec(a))) {
@@ -888,6 +910,8 @@
       if (q.run === (m[2] === 'start')) return false;   // 既にその状態の操作は無効(計算側ガード)
       if (m[2] === 'start' && this.broken[m[1] + m[3]]) return eqName(m[1] + m[3]) + ' は故障中';
       if (m[2] === 'start' && m[1] === 'cp' && this.hw.level < -250 && !this._byp('cp')) return 'ホットウェルの水位が低い';
+      // 補給水ポンプは純水タンクから吸う。タンクが空に近いと起動しない(原作「補給水ポンプ 起動失敗」の警報)
+      if (m[2] === 'start' && m[1] === 'mu' && (!this.dw || this.dw.tank < 0.05)) { this.muFailT = 30; this._event('補給水ポンプ ' + m[3] + ' 起動 失敗 (純水タンク 低)'); return '純水タンクの水位が低い'; }
       q.run = m[2] === 'start'; return true;
     }
     if ((m = /^byp-([a-z]+)-(on|off)$/.exec(a)) && (m[1] === 'ascram' || BYPASS.indexOf(m[1]) >= 0)) {
@@ -980,8 +1004,8 @@
       case 'exc-minus': tb.avr = false; tb.exc = clamp((tb.exc || 0) - 100, 0, 7000); return true;
       case 'hepa-byp-open': if (this.hepa.byp) return false; this.hepa.byp = true; return true;
       case 'hepa-byp-close': if (!this.hepa.byp) return false; this.hepa.byp = false; return true;
-      case 'eccs-d-plus': this.eccs.d.set = clamp(this.eccs.d.set + 50, 1350, 1650); return true;
-      case 'eccs-d-minus': this.eccs.d.set = clamp(this.eccs.d.set - 50, 1350, 1650); return true;
+      case 'eccs-d-plus': this.eccs.d.set = clamp(this.eccs.d.set + 50, 1200, 1800); return true;
+      case 'eccs-d-minus': this.eccs.d.set = clamp(this.eccs.d.set - 50, 1200, 1800); return true;
       case 'brk-close':
         if (tb.brk) return false;   // 既にその状態の操作は無効(計算側ガード)
         if (sim.turbineTripped) return 'タービンが止まっている';
@@ -992,7 +1016,8 @@
         if (Math.abs(slip) > 0.15 || Math.abs(tb.phase) > 25) {
           tb.vib += 5; this.breakEq('gen', '非同期 投入'); sim.tripTurbine(); return true;
         }
-        tb.brk = true; this._event('発電機 遮断器 投入'); return true;
+        tb.brk = true; tb.pset = clamp(Math.round(sim.drumPressureMPa * 20) / 20, 5, 8); tb.pInt = 0;   // 原作: 投入した時の主蒸気圧力をそのまま圧力設定にする
+        this._event('発電機 遮断器 投入'); return true;
       case 'brk-open':
         if (!tb.brk) return false;   // 既にその状態の操作は無効(計算側ガード)
         tb.brk = false; tb.rpm = 3000 + sim.electricMW / 1000 * 150; tb.rpmRef = 3000; tb.hold = 3000;
@@ -1007,9 +1032,9 @@
       case 'vb-open': this.cond.vbOpen = true; return true;
       case 'vb-close': this.cond.vbOpen = false; return true;
       case 'dump-auto': this.dump.auto = true; return true;
-      case 'dump-man': this.dump.auto = false; this.dump.man = clamp(this.sim.dumpFrac / 0.6 || 0, 0, 1); return true;
-      case 'dumpset-plus': this.dump.set = clamp(Math.round((this.dump.set + 0.05) * 100) / 100, 5, 8); return true;
-      case 'dumpset-minus': this.dump.set = clamp(Math.round((this.dump.set - 0.05) * 100) / 100, 5, 8); return true;
+      case 'dump-man': this.dump.auto = false; this.dump.man = clamp(this.sim.dumpFrac / 0.3 || 0, 0, 1); return true;
+      case 'dumpset-plus': this.dump.set = clamp(Math.round((this.dump.set + 0.05) * 100) / 100, 2.4, 8); return true;
+      case 'dumpset-minus': this.dump.set = clamp(Math.round((this.dump.set - 0.05) * 100) / 100, 2.4, 8); return true;
       case 'dump-plus': if (!this.dumpAvail) return this.broken.disk ? '復水器 破裂板は故障中' : '復水器の真空が低い';
         this.dump.auto = false; this.dump.man = clamp(this.dump.man + 0.05, 0, 1); return true;
       case 'dump-minus': this.dump.auto = false; this.dump.man = clamp(this.dump.man - 0.05, 0, 1); return true;
@@ -1051,6 +1076,8 @@
     if ((m = /^sdc-(start|stop)-(\d)$/.exec(a))) {
       if (this.sdc[num(2) - 1].run === (m[1] === 'start')) return false;   // 既にその状態の操作は無効(計算側ガード)
       if (m[1] === 'start' && this.broken['sdc' + m[2]]) return '熱交換器 ' + m[2] + ' は故障中';
+      if (m[1] === 'start' && !this.sdc[num(2) - 1].inl) return '入口弁が閉まっている';   // 原作: 吸込 開・吐出 閉で起動し、起動後に吐出を開く
+      if (m[1] === 'start' && this.sdc[num(2) - 1].out) return '出口弁を閉めてから起動する';
       this.sdc[num(2) - 1].run = m[1] === 'start'; return true;
     }
     if ((m = /^sdc-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.sdc[num(3) - 1], m[1], m[2] === 'open'); return true; }
@@ -1125,7 +1152,7 @@
       cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null,
       cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), mu: this.mu.map(function (c) { return c.run; }),
       cst: this.cst.slice(), dw: Object.assign({ flow: this.dwFlow || 0 }, this.dw), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve, set: this.hw.set || 0, ovf: this.hw.ovf || 0 }, fwiso: Object.assign({ open: true, p: 1 }, this.fwiso), hwRej: this.hwRej || 0, daRej: this.daRej || 0,
-      cpFlow: this.cpFlow || 0, mkFlow: this.mkFlow || 0,
+      cpFlow: this.cpFlow || 0, mkFlow: this.mkFlow || 0, muFailT: this.muFailT || 0,
       pol: this.pol.map(function (q) { return { use: q.use, cap: q.cap, regen: q.regen, vP: q.vP == null ? (q.use ? 1 : 0) : q.vP }; }), conductivity: this.conductivity,
       da: Object.assign({}, this.da), lvl: Object.assign({}, this.lvl),
       eccs: { p: this.eccs.p.map(function (q) { return q.run; }), d: Object.assign({}, this.eccs.d), vMode: this.eccs.vMode, vPos: this.eccs.vPos, flow: this.eccs.flow },
@@ -1188,6 +1215,8 @@
     if (Math.abs(st.tb.dexp) > 2.2) add('TB_DEXP', '52-23', '伸び差 大');
     if (st.tb.bearingT > 90) add('TB_BRG', '52-24', '軸受 温度 高');
     if (st.conductivity > 1.0) add('COND_HI', '43-01', '導電率 高');
+    if (st.conductivity >= 1.2) add('PH_LO', '43-02', '復水 pH 低');   // pH 8.5 以下(盤の pH は導電率から 9.3 − 0.8 × (導電率 − 0.2))
+    if (st.muFailT > 0) add('MU_FAIL', '40-05', '補給水ポンプ 起動失敗');
     if (st.hepa.dp > 2.0) add('HEPA_DP', '62-02', 'HEPA 差圧 高');
     if (st.cg && st.cg.tgr > 700) add('GR_TEMP', '63-02', '黒鉛 温度 高');
     if (st.cg && st.cg.moist > 1.0) add('CG_MOIST', '63-03', 'カバーガス 湿分 高');
@@ -1196,6 +1225,7 @@
     else if (st.hepa.rad > 1.0) add('RAD_HI', '62-03', '放射線 高');
     if (st.eccs.flow > 0.005) add('ECCS_INJ', '61-01', 'ECCS 注入');
     if (st.eccs.vMode !== 'auto') add('ECCS_MAN', '61-02', 'ECCS 自動 でない');
+    if (st.eccs.d && st.eccs.d.run && st.eccs.d.rpm > 1600) add('DG_OVSP', '61-03', 'ECCS ディーゼル 回転 高');
     if (st.tb.brk && st.tb.exc > 6000) add('GEN_EXC_HI', '54-05H', '励磁 高');
     if (st.tb.brk && st.tb.mvar < -300) add('GEN_EXC_LO', '54-05L', '励磁 低');
     if (st.hepa.byp) add('HEPA_BYP', '62-01B', 'HEPA バイパス 開');

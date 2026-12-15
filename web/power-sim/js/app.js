@@ -548,8 +548,8 @@ if(window.PPSMA){
   cvDef('dalv','水位調整弁','44-05','da-lv-auto','da-lv-man','da-lv-minus','da-lv-plus',function(b){return b.da.lvValve},function(b){return b.da.lvAuto});
   cvDef('dast','加熱蒸気弁','44-06','da-st-auto','da-st-man','da-st-minus','da-st-plus',function(b){return b.da.stValve},function(b){return b.da.stAuto});
   // ダンプ弁: 赤い針 = 実際の開度(ダンプ流量から)、黒い三角 = 手動の時の指令
-  cvDef('dump','ダンプ弁','БРУ-К','dump-auto','dump-man','dump-minus','dump-plus',function(b){return (mpGuest?b.dumpFrac:sim.dumpFrac||0)/0.6},function(b){return b.dump.auto},
-    function(b){return b.dump.auto?(mpGuest?b.dumpFrac:sim.dumpFrac||0)/0.6:b.dump.man});
+  cvDef('dump','ダンプ弁','БРУ-К','dump-auto','dump-man','dump-minus','dump-plus',function(b){return (mpGuest?b.dumpFrac:sim.dumpFrac||0)/0.3},function(b){return b.dump.auto},
+    function(b){return b.dump.auto?(mpGuest?b.dumpFrac:sim.dumpFrac||0)/0.3:b.dump.man});
   // 設定器(前の －/＋。2026-12-08 ユーザーの指示で調節計と同じ形に): 赤い針 = 今の値、黒い三角 = 設定値。下げ・上げ は前の －/＋ の data-act のまま
   var S=function(){var x=mpGuest?mpFake():sim;return x&&x.getState?x.getState():x};
   var spDef=function(o){var g=o.sp;o.kind='sp';o.sp=function(){var b=B();return b?g(b):0};PPSMA.add(o)};
@@ -572,7 +572,7 @@ if(window.PPSMA){
   spDef({id:'dapset',name:'脱気器 圧力設定',tag:'44-04',lo:0.4,hi:0.9,unit:'MPa',dec:2,cells:3,acts:{dn:'dapset-minus',up:'dapset-plus'},
     sp:function(b){return b.da.pset==null?0.69:b.da.pset},pv:function(){var b=B();return b?b.da.press:NaN}});
   PPSMA.add({id:'davent',name:'ベント弁',tag:'44-07',acts:{c:'davent-minus',o:'davent-plus'},get:function(){var b=B();return b?(b.da.vent||0):0}});
-  spDef({id:'dumpset',name:'ダンプ圧力設定',tag:'БРУ-К',lo:6,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'dumpset-minus',up:'dumpset-plus'},
+  spDef({id:'dumpset',name:'ダンプ圧力設定',tag:'БРУ-К',lo:2,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'dumpset-minus',up:'dumpset-plus'},
     sp:function(b){return b.dump.set},pv:function(){var s=S();return s?s.drumPressureMPa:NaN}});
 }
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});

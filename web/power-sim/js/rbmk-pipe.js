@@ -311,7 +311,7 @@
     dialVal.stm = fl(gen, 0.004, "stm"); dialVal.tf = fl(toTurb, 0.005, "tf"); dialVal.dumpf = fl(dump, 0.01, "dmp");
     D.stm = f0(cl(dialVal.stm, 0, 9999)); D.tf = f0(cl(dialVal.tf, 0, 9999)); D.dumpf = f0(cl(dialVal.dumpf, 0, 9999));
     V.msiv = !!ui.msivOpen; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 };
-    V.dump = cvv("dump", bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.6, 0, 1) : bs.dump.man);
+    V.dump = cvv("dump", bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.3, 0, 1) : bs.dump.man);
     D.rpm = f0(cl(bs.tb.rpm, 0, 9999)); dialVal.vac = cl(bs.cond.vac + n("vac", 0.15, 5), 0, 99.9); D.vac = fd(dialVal.vac, 1); var vbT = bs.cond.vbOpen ? 1 : 0, vbP = bs.cond.vbP == null ? vbT : bs.cond.vbP; V.vb = { pos: vbP, go: vbP !== vbT ? vbT : null };
     D.hw = f0(cl(bs.hw.level + n("hw", 3, 4), -999, 999));
     var cwt = 0; bs.cw.forEach(function (r, k) { var v = sp["cw" + (k + 1)], f = fl(40000 * (v == null ? (r ? 1 : 0) : v), 0.008, "cw" + k); cwt += f; D["cwf" + k] = f0(f); S["cw" + k] = lamp("cw" + (k + 1), r); });

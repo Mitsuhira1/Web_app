@@ -24,7 +24,9 @@ function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else
   b1.tb.lube = true; b1.tb.hyd = true; b1.cond.vac = 40;
   ok(b1.tgResetBlock() === '復水器の真空が低い', '真空が低いとタービンは復帰できない');
   b1.cond.vac = 90;
-  ok(b1.tgResetBlock() === '', '真空があればタービンは復帰できる');
+  ok(b1.tgResetBlock() === 'グランド蒸気が入っていない', 'グランド蒸気が無いとタービンは復帰できない (原作)');
+  b1.tb.gland = true;
+  ok(b1.tgResetBlock() === '', '真空とグランド蒸気があればタービンは復帰できる');
 }
 // グランド蒸気はターニング中でないと入れられない
 {

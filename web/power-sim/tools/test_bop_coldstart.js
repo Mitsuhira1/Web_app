@@ -45,6 +45,8 @@ run(300,'昇速'); run(600,'昇速2'); run(600,'昇速3');
 act('sync-on');
 for(let k=0;k<600 && !bop.tb.brk;k++){ if(Math.abs(bop.tb.phase)<10&&bop.tb.rpm>2950){act('brk-close');} run(1); }
 run(60,'並列');
+// 原作: 投入した時の主蒸気圧力がタービンの圧力設定になる。ダンプの設定より下 (7.0 MPa) へ下げる
+for(let k=0;k<20 && bop.tb.pset>7.0+1e-6;k++) act('tpset-minus');
 act('tvsel-main'); act('fv-main'); act('lvl-3e'); act('tdrain-close');
 act('fw-start-2'); act('fw-out-open-2'); run(20); act('cp-start-2');
 bop.rx.tcorr=true;

@@ -267,7 +267,7 @@ function viewMap(s,bs){
   (bs.cw||[]).forEach(function(r,k){L['cw'+(k+1)]=rl('cw'+(k+1),r);V['cw'+(k+1)+'f']=fmt(40*spd('cw'+(k+1),r))});
   L.vp=rl('vp',cd.vp);L.vb=cd.vbOpen?'wh':'';var vbP=cd.vbP==null?(cd.vbOpen?1:0):cd.vbP;O.vbO=vbP>0.02;O.vbC=vbP<0.98;
   O.dumpAuto=bs.dump.auto;O.dumpMan=!bs.dump.auto;V.dumpSet=fmt(bs.dump.set,2);
-  V.dumpPos=fmt(bs.dump.auto?bs.dumpFrac/0.6*100:bs.dump.man*100);M.dumpPos=bs.dump.auto?bs.dumpFrac/0.6*100:bs.dump.man*100;V.dumpFlow=fmt(bs.dumpFrac*F);M.dumpFlow=bs.dumpFrac/0.6*100;
+  V.dumpPos=fmt(bs.dump.auto?bs.dumpFrac/0.3*100:bs.dump.man*100);M.dumpPos=bs.dump.auto?bs.dumpFrac/0.3*100:bs.dump.man*100;V.dumpFlow=fmt(bs.dumpFrac*F);M.dumpFlow=bs.dumpFrac/0.3*100;
   // 収支・HEPA
   V.mSales=sgn(m.sales*1000);V.mFuel=sgn(-m.fuel*1000);V.mStorage=sgn(-m.storage*1000);V.mRepair=sgn(-m.repair*1000);V.mRegen=sgn(-(m.regen+m.water)*1000);V.mBal=fmt(m.bal*1000);   // 円(内部の金額は千円単位。2026-12-12 ユーザーの指示「エンマークにして」)
   V.hepaDp=fmt(bs.hepa.dp,2);M.hepaDp=bs.hepa.dp/2.5*100;V.hepaRad=fmt(bs.hepa.rad,1);M.hepaRad=bs.hepa.rad/4*100;O.hepaO=bs.hepa.open;O.hepaC=!bs.hepa.open;O.hepaBypO=!!bs.hepa.byp;O.hepaBypC=!bs.hepa.byp;V.hepaT=fmt(bs.hepa.T!=null?bs.hepa.T:30);M.hepaT=(bs.hepa.T!=null?bs.hepa.T:30)/120*100;

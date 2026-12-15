@@ -845,8 +845,9 @@
     this.turbineValveEff = tvEff;
     var steamUse = this.turbineTripped ? (this.ic.cold && this.drumPressureMPa < 0.5 ? 0 : 0.02)
       : tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.3) * (ext.genOnline === false ? 0.08 : 1);
-    var bypass = ext.dumpManual != null ? ext.dumpManual * 0.6
-      : clamp((this.drumPressureMPa - this.pressureSetMPa) * 0.8, 0, 0.6)
+    var dumpCap = ext.dumpCap != null ? ext.dumpCap : 0.6;   // ダンプの容量(定格蒸気比)。1号機は原作どおり 30%
+    var bypass = ext.dumpManual != null ? ext.dumpManual * dumpCap
+      : clamp((this.drumPressureMPa - this.pressureSetMPa) * 0.8, 0, dumpCap)
       + (this.turbineTripped && this.drumPressureMPa > d.drumPressureRatedMPa * 1.02 ? 0.35 : 0); // 圧力調整用バイパス/ダンプ
     if (!ext.dumpAvail) bypass = 0;
     this.dumpFrac = bypass;
@@ -920,6 +921,7 @@
       this._alarm('ECP_DEV', !!(su && su.on && su.dev), '臨界予測棒位置からのずれ大');
       this._fluxInd = nr.fluxN;
       this._localStep(dt);
+      if (ext.rodBlockExtra) { il.block = true; il.why.push(ext.rodBlockExtra); }
       var wasBlock = this.rodBlock;
       this.rodBlock = il.block && !this.azActive && !ext.rodBlockByp; this.rodBlockWhy = il.why;   // 引抜阻止は局所出力タブのインターロック(65-01)で除外できる
       this._alarm('ROD_BLOCK', this.rodBlock, '制御棒引抜阻止: ' + il.why.join(' '));
