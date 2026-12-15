@@ -702,9 +702,12 @@
     this.tripTurbine();
   };
   Simulator.prototype.resetAZ = function () {
+    // 復帰できるのは AZ 作動中で、出力が 2% 未満に下がり、炉心が損傷していない時だけ (盤の復帰ボタンと同じ条件。マルチのゲスト経由も含めここで止める)
+    if (!this.azActive || this.n >= 0.02 || this.damaged) return false;
     this.azActive = false; this.scramLatched = false;
     this.holdRods();
     this._event('AZ_RESET', 'AZ リセット');
+    return true;
   };
   Simulator.prototype.tripTurbine = function () {
     if (!this.turbineTripped) {

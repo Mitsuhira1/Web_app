@@ -87,7 +87,9 @@ var SLOT_COLORS = ["#d94f3d", "#3d7bd9", "#3fae5a", "#e0a51e", "#8b5fd6", "#d96b
 function actRoles(act) {
   if (!act) return ["chief"];
   if (act.indexOf("rod-") === 0) return ["chief", "reactor"];
-  if (act === "az5" || act === "az-reset") return ["chief", "reactor"];
+  if (act === "az5" || act === "az-reset" || act === "az-cover") return ["chief", "reactor"];
+  // 原子炉側の補機・計装(物理起動・局所自動・計数時間・カバーガス・純水・HEPA・修理依頼)は原子炉操作員も操作する (2026-12-15)
+  if (/^(su-|lar-|ctime|cg-|dw-|hepa-|repair-|work-req)/.test(act)) return ["chief", "reactor"];
   // 発電所の残りの系統 (rbmk-bop.js)
   if (act.indexOf("byp-") === 0) return ["chief"];   // インターロックの除外は当直長だけ
   if (/^(eccs-|pset-|tcorr-|ascram-|rzm-|sdc-|drain-|mcp-)/.test(act)) return ["chief", "reactor"];
@@ -1938,6 +1940,13 @@ function init() {
     active: function () { return MP.active; },
     code: function () { return MP.code; },
     leave: doLeave, dissolve: doDissolve,
+    // ゲストが系統盤など data-act を持たない所から操作した時(app.js の RbmkAct)。役割を見てホストへ送る
+    sendAct: function (act) {
+      if (!MP.active || MP.isHost || MP.phase !== "playing" || !MP.transport) return false;
+      var cmd = { kind: "act", act: String(act) };
+      if (!canIDo(cmd)) { denyNote(); return true; }
+      cmd.uid = MP.uid; MP.transport.pushAction(cmd); return true;
+    },
     info: function () { return { active: MP.active, code: MP.code, isHost: MP.isHost, hostUid: MP.hostUid, uid: MP.uid, phase: MP.roomPhase, plant: MP.active ? roomPlant() : null, players: clone(MP.players) }; }
   };
   var resuming = !!sessGet();

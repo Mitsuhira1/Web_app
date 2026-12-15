@@ -531,7 +531,7 @@ var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','tv-plus':'cv-t
   addEventListener('blur',stop);
   document.addEventListener('click',function(e){if(skip&&e.target.closest(SEL)){skip=false;e.stopPropagation();e.preventDefault()}},true);
 })();
-window.RbmkAct=function(a){doAct(a)};
+window.RbmkAct=function(a){if(mpGuest&&window.PPSMP&&PPSMP.sendAct&&PPSMP.sendAct(a))return;doAct(a)};
 // 主操作盤の調節計(js/mastation.js): 給水調節弁・タービン弁。ボタンは今の data-act(長押しは CV_HOLD)をそのまま使う
 if(window.PPSMA){
   PPSMA.sim(function(){return mpGuest?mpFake():sim}); PPSMA.opt({dig:'dig'});
@@ -841,6 +841,11 @@ window.PPSHooks={
     if(!cmd)return null; var name=(meta&&meta.name)||'ゲスト'; var desc=null;
     window.__PPS_SUPPRESS_LOG=true;
     try{
+      // ゲストの操作も、ホストの盤で押せない状態(nogo)なら通さない(2026-12-15。押した時と同じ関門)
+      if(cmd.kind==='act'&&cmd.act!=='ack'&&cmd.act!=='ack-all'){var nb=[].slice.call(document.querySelectorAll('[data-act]')).filter(function(b){return b.dataset.act===cmd.act});
+        if(nb.length&&nb.every(function(b){return b.classList.contains('nogo')||b.disabled})){window.__PPS_SUPPRESS_LOG=false;return null}}
+      if(cmd.kind==='pump'){var pb2=[].slice.call(document.querySelectorAll('[data-pump]')).filter(function(b){return +b.dataset.pump===cmd.idx&&b.dataset.pumact===(cmd.on?'on':'off')});
+        if(pb2.length&&pb2.every(function(b){return b.classList.contains('nogo')})){window.__PPS_SUPPRESS_LOG=false;return null}}
       if(cmd.kind==='act'){
         if(cmd.act==='ack'||cmd.act==='ack-all'){alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});desc='ackall';}
         else{doAct(cmd.act,document.createElement('button'));desc='act';}
