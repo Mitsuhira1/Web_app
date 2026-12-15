@@ -51,3 +51,16 @@ const ids = o => B.alarmsOf(o.bop.getState()).map(a => a.id);
 { const o = mk(); run(o, 2); o.bop.dw.tank = 0.01; o.bop.mu.forEach(u => { u.run = false; });
   ok(o.bop.act('mu-start-1') === '純水タンクの水位が低い', '純水タンクが空だと補給水ポンプは起動しない'); ok(ids(o).indexOf('MU_FAIL') >= 0, '補給水ポンプ 起動失敗 の警報'); }
 // 14. 遮断器 投入で圧力設定を引き継ぐ (コールドスタートの試験 test_bop_coldstart で確認)
+// 15. 出力設定 0.5% と 5%
+{ const o = mk(); const b = o.bop; b.rx.pset = 50; b.act('pset-plus'); ok(b.rx.pset === 50.5, '出力設定 上げ 0.5'); b.act('pset-minus5'); ok(b.rx.pset === 45.5, '出力設定 下げ 5'); }
+// 5. ECCS 電動ポンプ: 吸込弁 開、炉が 3.4 MPa 未満なら吐出弁 閉で起動
+{ const o = mk('cold_shutdown'); const b = o.bop; run(o, 1); const q = b.eccs.p[0];
+  ok(q.inl && q.out, 'ECCS ポンプの弁は待機で両方 開');
+  ok(b.act('eccs-start-1') === '吐出弁を閉めてから起動する', '炉が低圧の時は吐出弁 開では起動しない');
+  b.act('eccs-out-close-1'); run(o, 25); ok(!q.out, '吐出弁が閉まる');
+  b.act('eccs-in-close-1'); run(o, 25); ok(b.act('eccs-start-1') === '吸込弁が閉まっている', '吸込弁 閉では起動しない');
+  b.act('eccs-in-open-1'); run(o, 25); ok(b.act('eccs-start-1') === true, '吸込 開・吐出 閉で起動できる');
+  b.act('eccs-v-open'); run(o, 15); ok(b.eccs.flow < 0.03, '吐出弁 閉の間は流れない (' + b.eccs.flow.toFixed(3) + ')');
+  b.act('eccs-out-open-1'); run(o, 25); ok(b.eccs.flow > 0.03, '吐出弁を開くと注入する (' + b.eccs.flow.toFixed(3) + ')'); }
+{ const o = mk(); run(o, 2); o.bop.eccs.p.forEach(q => { q.run = false; }); o.bop.act('byp-ascram-on'); run(o, 4, o => { o.sim.drumLevel = -0.8; });
+  ok(o.bop.eccs.p.every(q => q.run), '自動起動は弁の条件を見ない'); }
