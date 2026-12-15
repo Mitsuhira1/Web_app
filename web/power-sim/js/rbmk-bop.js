@@ -93,14 +93,15 @@
     // 純水製造: 原水をイオン交換樹脂に通して純水を作り、純水タンク(2000 t)に貯める。補給ポンプはここから復水貯蔵タンクへ送る
     this.dw = { run: false, tank: 0.7, cap: 0.85, regen: 0, cond: 0.1 };
     // 冷態(長い停止の後)はホットウェル・脱気器とも水位が低い所から。復水貯蔵タンクから補給して張り込む
-    this.hw = { level: cold ? -350 : 0, auto: true, valve: cold ? 0 : 0.35 };
+    this.hw = { level: cold ? -350 : 0, auto: true, valve: cold ? 0 : 0.35, set: 0, ovf: 0 };
     this.pol = [{ use: true, cap: 0.8, regen: 0 }, { use: false, cap: 1, regen: 0 }];
     this.conductivity = 0.12;
-    this.da = { level: cold ? 0.4 : 2.1, press: cold ? 0.10 : 0.69, lvAuto: true, lvValve: cold ? 0 : 0.48, stAuto: true, stValve: cold ? 0 : 0.52 };
+    this.da = { level: cold ? 0.4 : 2.1, press: cold ? 0.10 : 0.69, lvAuto: true, lvValve: cold ? 0 : 0.48, stAuto: true, stValve: cold ? 0 : 0.52, set: 2.1, pset: 0.69, vent: 0, ovf: 0 };
+    this.fwiso = { open: true, p: 1 };   // 給水隔離弁 (配管操作。30 秒で全開 ⇔ 全閉)
     this.lvl = { oneElem: cold || hot, main: !(cold || hot), set: 0 };
     this.eccs = { p: [{ run: false }, { run: false }], d: { run: false, rpm: 0, set: 1500, ts: 0, brk: false }, vMode: 'auto', vPos: 0, shock: 0, flow: 0 };
     this.sdc = [{ run: false, inl: false, out: false }, { run: false, inl: false, out: false }];
-    this.drain = { mode: 'auto', pos: 0 };
+    this.drain = { mode: 'auto', pos: 0, set: 50 };
     this.rx = { pset: cold || hot ? 0 : Math.round(sim.n * 1000) / 10, tcorr: !(cold || hot), ascram: true };
     // 冷態停止(長い停止の後)はインターロックがすべて除外(自動 AZ も切)の所から始める(2026-12-12 ユーザーの指示)。起動の前に使用へ戻す
     this.byp = {}; BYPASS.forEach(function (k) { this.byp[k] = !!cold; }, this);
@@ -257,7 +258,10 @@
       else if (c.id === 'dalv') this.da.lvValve = clamp(this.da.lvValve + dv, 0, 1);
       else if (c.id === 'dast') this.da.stValve = clamp(this.da.stValve + dv, 0, 1);
       else if (c.id === 'dump') this.dump.man = clamp(this.dump.man + dv, 0, 1);
+      else if (c.id === 'davent') this.da.vent = clamp((this.da.vent || 0) + dv, 0, 1);
     }
+    if (!this.fwiso) this.fwiso = { open: true, p: 1 };
+    var fi = this.fwiso, fto = fi.open ? 1 : 0, fd = dt / 30; fi.p = Math.abs(fto - fi.p) <= fd ? fto : fi.p + (fto > fi.p ? fd : -fd);
   };
   function moveValve(q, side, open) {
     vInit(q);
@@ -449,13 +453,19 @@
     var cpCap = cpN * 3000;
     var fwFlow = sim.feedFlowFrac * F;
     // 脱気器の水位調節は自動の時、ホットウェルの水位を優先する(張り込み中にホットウェルを空にして復水ポンプを止めない)
-    if (this.da.lvAuto) this.da.lvValve = clamp(fwFlow / 6000 + (2.1 - this.da.level) * 0.6, 0, 1) * clamp((this.hw.level + 200) / 120, 0, 1);
+    var daSet = this.da.set == null ? 2.1 : this.da.set, daPset = this.da.pset == null ? 0.69 : this.da.pset;
+    if (this.da.lvAuto) this.da.lvValve = clamp(fwFlow / 6000 + (daSet - this.da.level) * 0.6, 0, 1) * clamp((this.hw.level + 200) / 120, 0, 1);
     if (this._daHH) this.da.lvValve = 0;
     var cpFlow = Math.min(cpCap, this.da.lvValve * 6000);
-    if (this.hw.auto) this.hw.valve = clamp((cpFlow - toCond * F) / 600 + (0 - this.hw.level) * 0.01, 0, 1);
+    var hwSet = this.hw.set == null ? 0 : this.hw.set;
+    if (this.hw.auto) this.hw.valve = clamp((cpFlow - toCond * F) / 600 + (hwSet - this.hw.level) * 0.01, 0, 1);
     var cstTot = this.cst[0] + this.cst[1];
     var mkFlow = cstTot > 0.02 ? this.hw.valve * 600 : 0;
-    var rejFlow = this.hw.auto ? clamp(this.hw.level * 4, 0, 800) : 0; // 水位が高い時はタンクへ戻す
+    // ホットウェル オーバーフロー弁(自動): 設定 +130 mm を超えると開き、復水貯蔵タンクへ戻す。+100 mm を切ると閉じる
+    var hwO = this.hw.ovf || 0;
+    hwO = this.hw.level > hwSet + 130 ? Math.min(1, hwO + dt / 10) : (this.hw.level < hwSet + 100 ? Math.max(0, hwO - dt / 10) : hwO);
+    this.hw.ovf = hwO;
+    var rejFlow = hwO * clamp((this.hw.level - hwSet - 60) * 8, 0, 800);
     this.hw.level += (toCond * F + mkFlow - rejFlow - cpFlow) / 0.2 * dt / 3600;
     this.hw.level = clamp(this.hw.level, -400, 400);
     if (this.hw.level < -300 && cpN > 0 && !this._byp('cp')) { this.cp.forEach(function (c) { c.run = false; }); ev('復水ポンプ トリップ (ホットウェル 水位 低)'); }
@@ -464,7 +474,7 @@
       if (c.run && self.hw.level < -370) { c.cavT = (c.cavT || 0) + dt; if (c.cavT > 20) self.breakEq('cp' + (k + 1), 'キャビテーション'); }
       else c.cavT = 0;
     });
-    this.cpFlow = cpFlow; this.mkFlow = mkFlow;
+    this.cpFlow = cpFlow; this.mkFlow = mkFlow; this.hwRej = rejFlow;
 
     // -- 復水浄化
     var polEff = 0;
@@ -478,11 +488,16 @@
     this.conductivity = relax(this.conductivity, condTarget, dt, 900);
 
     // -- 脱気器
-    if (this.da.stAuto) this.da.stValve = clamp(this.da.stValve + (0.69 - this.da.press) * 0.02 * dt, 0, 1);
+    if (this.da.stAuto) this.da.stValve = clamp(this.da.stValve + (daPset - this.da.press) * 0.02 * dt, 0, 1);
     if (this._daHH) this.da.stValve = 0;
-    var pTarget = Math.max(0.1, Math.min(this.da.stValve * p * 0.2, p));
+    var pTarget = Math.max(0.1, Math.min(this.da.stValve * p * 0.2, p) * (1 - 0.25 * VF(this.da.vent || 0)));   // ベント弁を開けると蒸気が逃げて圧力が下がる
     this.da.press = relax(this.da.press, pTarget, dt, 60);
-    this.da.level += (cpFlow + daHeat - fwFlow) / 110 * dt / 3600;
+    // 脱気器 オーバーフロー弁(自動): 設定 +0.5 m を超えると開き、復水貯蔵タンクへ戻す。+0.4 m を切ると閉じる
+    var daO = this.da.ovf || 0;
+    daO = this.da.level > daSet + 0.5 ? Math.min(1, daO + dt / 10) : (this.da.level < daSet + 0.4 ? Math.max(0, daO - dt / 10) : daO);
+    this.da.ovf = daO;
+    var daRej = daO * 600; this.daRej = daRej;
+    this.da.level += (cpFlow + daHeat - fwFlow - daRej) / 110 * dt / 3600;
     if (this.da.level > 3.2) this.da.level = 3.2;
     this.da.level = Math.max(0, this.da.level);
 
@@ -507,7 +522,7 @@
       this.fw.forEach(function (x) { x.run = false; }); ev('給水ポンプ トリップ (脱気器 圧力 低)');
     }
     this.fwEff = fwEff;
-    this.feedCap = clamp(fwEff * 0.42 / 1.25, 0, 1) * (this.da.level > 0.3 ? 1 : 0);
+    this.feedCap = clamp(fwEff * 0.42 / 1.25, 0, 1) * (this.da.level > 0.3 ? 1 : 0) * VF(this.fwiso ? this.fwiso.p : 1);   // 給水隔離弁
 
     // -- ECCS
     var e = this.eccs, eflow = 0;
@@ -558,7 +573,7 @@
 
     // CST の出入り
     var draw = (mkFlow + e.flow * F) * dt / 3600 / 5000; // タンク 1 基 5000 t
-    var fill = (muFlow + rejFlow) * dt / 3600 / 5000;
+    var fill = (muFlow + rejFlow + (this.daRej || 0)) * dt / 3600 / 5000;
     var hi = this.cst[0] >= this.cst[1] ? 0 : 1;
     this.cst[hi] = Math.max(0, this.cst[hi] - draw);
     this.cst[this.cst[0] <= this.cst[1] ? 0 : 1] = Math.min(1, this.cst[this.cst[0] <= this.cst[1] ? 0 : 1] + fill);
@@ -574,7 +589,8 @@
 
     // -- 炉ドレン
     var d = this.drain;
-    if (d.mode === 'auto') d.pos = clamp(d.pos + (lvlInd > 0.5 ? 0.1 : (lvlInd < 0.2 ? -0.1 : 0)) * dt, 0, 1);
+    var dset = (d.set == null ? 50 : d.set) / 100;   // 炉ドレン設定 [mm] (水位の単位 1.0 = 100 mm)
+    if (d.mode === 'auto') d.pos = clamp(d.pos + (lvlInd > dset ? 0.1 : (lvlInd < dset - 0.3 ? -0.1 : 0)) * dt, 0, 1);
     else d.pos = clamp(d.pos + (d.mode === 'open' ? 0.1 : -0.1) * dt, 0, 1);
 
     // -- 燃料
@@ -847,7 +863,7 @@
     if ((m = /^mcp-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.mcp[num(3) - 1], m[1], m[2] === 'open'); return true; }
     if ((m = /^fw-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.fw[num(3) - 1], m[1], m[2] === 'open'); return true; }
     // 調節弁を押している間だけ動かす: cv-<弁>-open / cv-<弁>-close(押した時)、cv-stop(離した時)。押すと自動制御は手動に替わる
-    if ((m = /^cv-(fv|hw|dalv|dast|dump)-(open|close)$/.exec(a))) {
+    if ((m = /^cv-(fv|hw|dalv|dast|dump|davent)-(open|close)$/.exec(a))) {
       var cid = m[1];
       if (cid === 'fv') sim.setFeedAuto(false); else if (cid === 'hw') this.hw.auto = false;
       else if (cid === 'dalv') this.da.lvAuto = false; else if (cid === 'dast') this.da.stAuto = false;
@@ -911,6 +927,18 @@
         this.eccs.d.run = true; this.eccs.d.ts = 0; this.eccs.d.brk = false; return true;
       case 'eccs-stop-d': if (!this.eccs.d.run) return false; this.eccs.d.run = false; return true;
       case 'drain-auto': this.drain.mode = 'auto'; return true;
+      case 'drset-plus': this.drain.set = clamp((this.drain.set == null ? 50 : this.drain.set) + 5, 0, 100); return true;
+      case 'drset-minus': this.drain.set = clamp((this.drain.set == null ? 50 : this.drain.set) - 5, 0, 100); return true;
+      case 'hwset-plus': this.hw.set = clamp((this.hw.set || 0) + 10, -200, 200); return true;
+      case 'hwset-minus': this.hw.set = clamp((this.hw.set || 0) - 10, -200, 200); return true;
+      case 'daset-plus': this.da.set = clamp(Math.round(((this.da.set == null ? 2.1 : this.da.set) + 0.05) * 100) / 100, 1.5, 2.7); return true;
+      case 'daset-minus': this.da.set = clamp(Math.round(((this.da.set == null ? 2.1 : this.da.set) - 0.05) * 100) / 100, 1.5, 2.7); return true;
+      case 'dapset-plus': this.da.pset = clamp(Math.round(((this.da.pset == null ? 0.69 : this.da.pset) + 0.01) * 100) / 100, 0.4, 0.9); return true;
+      case 'dapset-minus': this.da.pset = clamp(Math.round(((this.da.pset == null ? 0.69 : this.da.pset) - 0.01) * 100) / 100, 0.4, 0.9); return true;
+      case 'davent-plus': this.da.vent = clamp((this.da.vent || 0) + 0.05, 0, 1); return true;
+      case 'davent-minus': this.da.vent = clamp((this.da.vent || 0) - 0.05, 0, 1); return true;
+      case 'fwiso-open': if (!this.fwiso) this.fwiso = { open: true, p: 1 }; this.fwiso.open = true; return true;
+      case 'fwiso-close': if (!this.fwiso) this.fwiso = { open: true, p: 1 }; this.fwiso.open = false; return true;
       case 'drain-open': this.drain.mode = 'open'; return true;
       case 'drain-close': this.drain.mode = 'close'; return true;
       case 'pset-plus': this.rx.pset = clamp(this.rx.pset + 1, 0, 105); return true;
@@ -1096,7 +1124,7 @@
       fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out, inP: f.inP, outP: f.outP, inT: f.inT, outT: f.outT }; }), fwEff: this.fwEff || 0,
       cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null,
       cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), mu: this.mu.map(function (c) { return c.run; }),
-      cst: this.cst.slice(), dw: Object.assign({ flow: this.dwFlow || 0 }, this.dw), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve },
+      cst: this.cst.slice(), dw: Object.assign({ flow: this.dwFlow || 0 }, this.dw), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve, set: this.hw.set || 0, ovf: this.hw.ovf || 0 }, fwiso: Object.assign({ open: true, p: 1 }, this.fwiso), hwRej: this.hwRej || 0, daRej: this.daRej || 0,
       cpFlow: this.cpFlow || 0, mkFlow: this.mkFlow || 0,
       pol: this.pol.map(function (q) { return { use: q.use, cap: q.cap, regen: q.regen, vP: q.vP == null ? (q.use ? 1 : 0) : q.vP }; }), conductivity: this.conductivity,
       da: Object.assign({}, this.da), lvl: Object.assign({}, this.lvl),

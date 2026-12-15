@@ -102,3 +102,9 @@
 .has-sysbar #view-pipe .pp-pages{visibility:hidden;width:470px}
 .has-sysbar #view-pipe .pp-dl .lab{font-size:12px}
 .has-sysbar #view-pipe .pp-dw{width:118px;box-sizing:border-box}
+/* 調節計が 5 台以上の頁(復水・給水): 流量計を 1 列に 4 つ並べ、調節計を 2 段に(2026-12-15) */
+#view-pipe .pp-side.pp-wide .pp-dials{grid-template-columns:repeat(4,1fr);gap:4px 6px}
+#view-pipe .pp-side.pp-wide .pp-dl svg{width:90px;height:90px}
+#view-pipe .pp-side.pp-wide .pp-dl .dig{width:96px}
+#view-pipe .pp-side.pp-wide .ma-bank{flex-wrap:wrap;align-content:space-evenly;row-gap:8px}
+#view-pipe .pp-side.pp-wide .ma-mw{min-height:48px}

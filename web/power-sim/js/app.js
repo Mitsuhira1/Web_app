@@ -562,6 +562,16 @@ if(window.PPSMA){
   // カバーガスの He 割合(前の －/＋。2026-12-11 設定器に): 設定がそのまま割合になるので針と三角は同じ所
   spDef({id:'cghe',name:'He 割合',tag:'63-04',lo:30,hi:90,labels:[30,60,90],unit:'%',dec:0,cells:3,acts:{dn:'cg-he-minus',up:'cg-he-plus'},
     sp:function(b){return b.cg?b.cg.he*100:NaN},pv:function(){var b=B();return b&&b.cg?b.cg.he*100:NaN}});
+  // 配管操作の設定器(2026-12-15 原作の部品): 炉ドレン・復水器 水位・脱気器 水位・脱気器 圧力。脱気器 ベント弁は手動だけの弁
+  spDef({id:'drset',name:'炉ドレン設定',tag:'23-21',lo:-100,hi:100,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'drset-minus',up:'drset-plus'},
+    sp:function(b){return b.drain.set==null?50:b.drain.set},pv:function(){var b=B();return b?b.lvlInd*100:NaN}});
+  spDef({id:'hwset',name:'復水器 水位設定',tag:'42-03',lo:-200,hi:200,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'hwset-minus',up:'hwset-plus'},
+    sp:function(b){return b.hw.set||0},pv:function(){var b=B();return b?b.hw.level:NaN}});
+  spDef({id:'daset',name:'脱気器 水位設定',tag:'44-03',lo:1.5,hi:2.7,unit:'m',dec:2,cells:3,acts:{dn:'daset-minus',up:'daset-plus'},
+    sp:function(b){return b.da.set==null?2.1:b.da.set},pv:function(){var b=B();return b?b.da.level:NaN}});
+  spDef({id:'dapset',name:'脱気器 圧力設定',tag:'44-04',lo:0.4,hi:0.9,unit:'MPa',dec:2,cells:3,acts:{dn:'dapset-minus',up:'dapset-plus'},
+    sp:function(b){return b.da.pset==null?0.69:b.da.pset},pv:function(){var b=B();return b?b.da.press:NaN}});
+  PPSMA.add({id:'davent',name:'ベント弁',tag:'44-07',acts:{c:'davent-minus',o:'davent-plus'},get:function(){var b=B();return b?(b.da.vent||0):0}});
   spDef({id:'dumpset',name:'ダンプ圧力設定',tag:'БРУ-К',lo:6,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'dumpset-minus',up:'dumpset-plus'},
     sp:function(b){return b.dump.set},pv:function(){var s=S();return s?s.drumPressureMPa:NaN}});
 }

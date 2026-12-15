@@ -57,3 +57,24 @@ for (const ic of ['hot_standby', 'low_power_test']) { const o = mk(ic); o.pumps 
   ok(o.bop.hepa.byp && B.alarmsOf(o.bop.getState()).some(a => a.id === 'HEPA_BYP'), 'HEPA 差圧 2.3 kPa 超でバイパス弁が自動で開く'); }
 { const o = mk(); o.bop.act('eccs-d-plus'); o.bop.act('eccs-start-d'); run(o, 30);
   ok(o.bop.eccs.d.set === 1550 && Math.abs(o.bop.eccs.d.rpm - 1550) < 10, 'ディーゼルの速度設定を上げると回転数が設定に従う (' + o.bop.eccs.d.rpm.toFixed(0) + ')'); }
+// 配管操作の部品(2026-12-15): 設定器・オーバーフロー弁・ベント弁・給水隔離弁
+{ const o = mk(); run(o, 2); o.bop.hw.level = 160; run(o, 15);
+  ok(o.bop.hw.ovf > 0.9, 'ホットウェル 設定 +130 mm 超でオーバーフロー弁が開く (' + o.bop.hw.ovf.toFixed(2) + ')');
+  run(o, 300); ok(o.bop.hw.level < 130 && o.bop.hw.ovf < 0.1, '水位が戻るとオーバーフロー弁が閉じる (' + o.bop.hw.level.toFixed(0) + ' mm)'); }
+{ const o = mk(); run(o, 2); o.bop.da.level = 2.7; run(o, 15);
+  ok(o.bop.da.ovf > 0.9, '脱気器 設定 +0.5 m 超でオーバーフロー弁が開く'); }
+{ const o = mk(); run(o, 2); for (let i = 0; i < 6; i++) o.bop.act('daset-minus'); run(o, 900);
+  ok(Math.abs(o.bop.da.level - 1.8) < 0.15, '脱気器 水位設定 1.8 m に水位が従う (' + o.bop.da.level.toFixed(2) + ')'); }
+{ const o = mk(); run(o, 2); for (let i = 0; i < 9; i++) o.bop.act('dapset-minus'); run(o, 600);
+  ok(Math.abs(o.bop.da.press - 0.60) < 0.04, '脱気器 圧力設定 0.60 MPa に圧力が従う (' + o.bop.da.press.toFixed(2) + ')'); }
+{ const o = mk(); run(o, 2); for (let i = 0; i < 10; i++) o.bop.act('hwset-plus'); run(o, 900);
+  ok(Math.abs(o.bop.hw.level - 100) < 40, '復水器 水位設定 +100 mm に水位が従う (' + o.bop.hw.level.toFixed(0) + ')'); }
+{ const o = mk(); run(o, 2); o.bop.act('cv-davent-open'); run(o, 30); o.bop.act('cv-stop');
+  ok(o.bop.da.vent > 0.9, 'ベント弁は押している間だけ開く'); }
+{ const o = mk(); run(o, 2); for (let i = 0; i < 4; i++) o.bop.act('drset-minus'); ok(o.bop.drain.set === 30, '炉ドレン設定は 5 mm 刻み (30)');
+  o.bop.act('fwiso-close'); run(o, 15); ok(o.bop.fwiso.p > 0.4 && o.bop.fwiso.p < 0.6, '給水隔離弁は 30 秒で動く');
+  run(o, 30); ok(o.bop.fwiso.p === 0 && o.bop.feedCap === 0, '給水隔離弁 全閉で給水が止まる'); }
+{ const sim = E.createSimulator('rbmk1000', 'rated'); const b0 = B.create(sim, 'rated', { malfunctions: false }); const sv = b0.serialize();
+  delete sv.fwiso; delete sv.hw.set; delete sv.hw.ovf; delete sv.da.set; delete sv.da.pset; delete sv.da.vent; delete sv.drain.set;
+  const b = B.restore(sim, sv); for (let i = 0; i < 60; i++) { b.step(1, [1, 1, 1, 0, 1, 1, 1, 0]); sim.step(1, 1); }
+  ok(b.fwiso.p === 1 && Math.abs(b.da.level - 2.1) < 0.2 && !sim.azActive, '設定器の無い古い保存データも読める'); }
