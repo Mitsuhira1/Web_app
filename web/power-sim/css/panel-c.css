@@ -431,7 +431,7 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 :is(#view-feed,#view-turb,#aux-c) .pps-cells:not(.tzc){justify-content:center}
 /* 発電機(54-01): 丸形計器 3 つの下に、同期検定器と(系統の窓・遮断器)を横に並べて真ん中に。欄の高さの余りは上下に等分 */
 #view-turb .genlow{display:flex;justify-content:center;align-items:center;gap:28px}
-#view-turb .genlow .gsw{display:flex;flex-direction:column;align-items:center;gap:10px}
+#view-turb .genlow .gsw{display:flex;flex-direction:column;align-items:center;gap:4px}
 #view-turb .genlow .gsw .pps-cells{margin:0}
 #view-turb .kv.kv4{justify-content:center;gap:14px}
 #view-turb .kv.kv4>.dig{margin-left:0 !important}

@@ -42,6 +42,7 @@ if(bop.act('hold-3000')!=='車室の温まりが足りない')console.log('  ! �
 {let k=0;for(;k<3600&&bop.holdBlock(3000);k+=60)run(60);run(1,'暖機 '+Math.round(k/60)+' 分');}
 act('hold-3000');
 run(300,'昇速'); run(600,'昇速2'); run(600,'昇速3');
+act('sync-on');
 for(let k=0;k<600 && !bop.tb.brk;k++){ if(Math.abs(bop.tb.phase)<10&&bop.tb.rpm>2950){act('brk-close');} run(1); }
 run(60,'並列');
 act('tvsel-main'); act('fv-main'); act('lvl-3e'); act('tdrain-close');

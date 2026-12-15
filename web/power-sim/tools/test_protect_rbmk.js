@@ -46,3 +46,14 @@ for (const ic of ['hot_standby', 'low_power_test']) { const o = mk(ic); o.pumps 
   for (let i = 0; i < 900; i++) { o.bop.rodAuto(1); o.bop.step(1, o.pumps); o.sim.step(1, 1); }
   ok(Math.abs(o.sim.rodGroups.C - c0) < 1e-6 && o.sim.rodGroups.A > a0 + 0.005 && Math.abs(o.sim.n - 0.9) < 0.05,
     '中心群選択の自動は外側だけで出力を合わせる (中心 ' + c0.toFixed(3) + '→' + o.sim.rodGroups.C.toFixed(3) + '、A ' + a0.toFixed(3) + '→' + o.sim.rodGroups.A.toFixed(3) + '、出力 ' + (o.sim.n * 100).toFixed(1) + '%)'); }
+// 原作の部品: 励磁(AVR)・同期検定器・HEPA バイパス・DG 速度設定
+{ const o = mk(); run(o, 60);
+  ok(o.bop.tb.exc > 4000 && o.bop.tb.exc < 5500 && Math.abs(o.bop.tb.kv - 20) < 1, '定格では AVR 自動で励磁 約 4,800 A・電圧 20 kV (' + o.bop.tb.exc.toFixed(0) + ' A, ' + o.bop.tb.kv.toFixed(1) + ' kV)');
+  o.bop.act('avr-man'); for (let i = 0; i < 25; i++) o.bop.act('exc-minus'); run(o, 8);
+  ok(!o.bop.tb.brk && o.sim.turbineTripped, '手動で励磁を下げすぎると界磁喪失で遮断器が開く'); }
+{ const o = mk(); run(o, 2); o.bop.tb.brk = false;
+  ok(o.bop.act('brk-close') === '同期検定器が切', '同期検定器が切では遮断器を投入できない'); }
+{ const o = mk(); run(o, 2); o.bop.hepa.dp = 2.35; run(o, 1);
+  ok(o.bop.hepa.byp && B.alarmsOf(o.bop.getState()).some(a => a.id === 'HEPA_BYP'), 'HEPA 差圧 2.3 kPa 超でバイパス弁が自動で開く'); }
+{ const o = mk(); o.bop.act('eccs-d-plus'); o.bop.act('eccs-start-d'); run(o, 30);
+  ok(o.bop.eccs.d.set === 1550 && Math.abs(o.bop.eccs.d.rpm - 1550) < 10, 'ディーゼルの速度設定を上げると回転数が設定に従う (' + o.bop.eccs.d.rpm.toFixed(0) + ')'); }

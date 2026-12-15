@@ -210,7 +210,7 @@ function viewMap(s,bs){
   V.coolT=fmt(s.coolantTempC); V.fuelMax=fmt(s.fuelTempC);
   O.drainAuto=bs.drain.mode==='auto';O.drainOpen=bs.drain.mode==='open';O.drainClose=bs.drain.mode==='close';V.drainPos=fmt(bs.drain.pos*100);
   // ECCS
-  V.eccsFlow=fmt(e.flow*F); V.eccsP1f=fmt(e.p[0]?0.06*F*e.vPos:0); V.eccsP2f=fmt(e.p[1]?0.06*F*e.vPos:0); V.eccsDrpm=fmt(e.d.rpm);
+  V.eccsFlow=fmt(e.flow*F); V.eccsP1f=fmt(e.p[0]?0.06*F*e.vPos:0); V.eccsP2f=fmt(e.p[1]?0.06*F*e.vPos:0); V.eccsDrpm=fmt(e.d.rpm);V.eccsDset=fmt(e.d.set);
   L.eccsP1=rl('eccsP1',e.p[0]); L.eccsP2=rl('eccsP2',e.p[1]);
   var dset=e.d.set||1500, dtr=e.d.run?!(e.d.brk||e.d.brk===undefined&&e.d.rpm>=0.95*dset):e.d.rpm>0.05*dset; L.eccsD=e.d.run||dtr?'gn'+(dtr?' blink':''):'';
   O.eccsVauto=e.vMode==='auto';O.eccsVopen=e.vMode==='open';O.eccsVclose=e.vMode==='close';V.eccsV=fmt(e.vPos*100);
@@ -221,7 +221,7 @@ function viewMap(s,bs){
   V.hwLevel=sgn(bs.hw.level);M.hwLevel=(bs.hw.level+400)/8;O.hwAuto=bs.hw.auto;O.hwMan=!bs.hw.auto;V.hwValve=fmt(bs.hw.valve*100);M.hwValve=bs.hw.valve*100;
   var cpN=0;bs.cp.forEach(function(r,k){if(r)cpN++;L['cp'+(k+1)]=rl('cp'+(k+1),r)});V.cpN=String(cpN);V.cpFlow=fmt(bs.cpFlow);
   ['A','B'].forEach(function(n,k){var q=bs.pol[k];L['pol'+n]=q.regen>0?'gn blink':(q.use?'gn':'');O['pol'+n+'use']=q.use;O['pol'+n+'regen']=q.regen>0;V['pol'+n+'cap']=fmt(q.cap*100)});
-  V.cond=fmt(bs.conductivity,2);
+  V.cond=fmt(bs.conductivity,2);V.ph=fmt(Math.max(6.5,Math.min(9.5,9.3-0.8*Math.max(0,bs.conductivity-0.2))),1);
   V.fvPos=fmt((s.feedValve||0)*100);O.fvAuto=!!s.feedAuto;O.fvMan=!s.feedAuto;   // 給水調節弁(配管操作のタブ)
   V.daLevel=fmt(bs.da.level,2);M.daLevel=bs.da.level/3.2*100;V.daPress=fmt(bs.da.press,2);M.daPress=bs.da.press*100;
   O.daLvAuto=bs.da.lvAuto;O.daLvMan=!bs.da.lvAuto;V.daLv=fmt(bs.da.lvValve*100);M.daLv=bs.da.lvValve*100;O.daStAuto=bs.da.stAuto;O.daStMan=!bs.da.stAuto;V.daSt=fmt(bs.da.stValve*100);M.daSt=bs.da.stValve*100;
@@ -243,8 +243,11 @@ function viewMap(s,bs){
   V.rpm=fmt(tb.rpm);V.rpmRef=fmt(tb.rpmRef);
   [750,1500,2250,3000].forEach(function(h){O['hold'+h]=tb.hold===h});[1,2,3].forEach(function(r){O['rate'+r]=tb.rate===r});
   O.scAuto=tb.auto;O.scMan=!tb.auto;O.tvStartup=!tb.main;O.tvMain=tb.main;V.tpset=fmt(tb.pset,2);
-  V.genHz=fmt(tb.rpm/60,2);V.gridHz=fmt(bs.gridHz,2);V.genKv=fmt(20*Math.min(tb.rpm/3000,1.05),1);
-  if($('#dGenHz')){PPDial.set('dGenHz',tb.rpm/60);PPDial.set('dGenKv',20*Math.min(tb.rpm/3000,1.05));PPDial.set('dGenMW',s.electricMW||0);}
+  var kv=tb.kv!=null?tb.kv:20*Math.min(tb.rpm/3000,1.05);
+  V.genHz=fmt(tb.rpm/60,2);V.gridHz=fmt(bs.gridHz,2);V.genKv=fmt(kv,1);
+  if($('#dGenHz')){PPDial.set('dGenHz',tb.rpm/60);PPDial.set('dGenKv',kv);PPDial.set('dGenMW',s.electricMW||0);}
+  V.excA=fmt(tb.exc||0);M.excA=(tb.exc||0)/6000*100;V.h2P=fmt(tb.h2!=null?tb.h2:0.4,2);M.h2P=(tb.h2!=null?tb.h2:0.4)/0.6*100;V.statT=fmt(tb.statT!=null?tb.statT:30);
+  O.avrAuto=tb.avr!==false;O.avrMan=tb.avr===false;O.syncOn=!!tb.syncOn;O.syncOff=!tb.syncOn;
   L.brk=tb.brk?'gn':'';O.brkOn=tb.brk;O.brkOff=!tb.brk;
   V.vac=fmt(cd.vac);M.vac=cd.vac;
   (bs.cw||[]).forEach(function(r,k){L['cw'+(k+1)]=rl('cw'+(k+1),r);V['cw'+(k+1)+'f']=fmt(40*spd('cw'+(k+1),r))});
@@ -253,7 +256,7 @@ function viewMap(s,bs){
   V.dumpPos=fmt(bs.dump.auto?bs.dumpFrac/0.6*100:bs.dump.man*100);M.dumpPos=bs.dump.auto?bs.dumpFrac/0.6*100:bs.dump.man*100;V.dumpFlow=fmt(bs.dumpFrac*F);M.dumpFlow=bs.dumpFrac/0.6*100;
   // 収支・HEPA
   V.mSales=sgn(m.sales*1000);V.mFuel=sgn(-m.fuel*1000);V.mStorage=sgn(-m.storage*1000);V.mRepair=sgn(-m.repair*1000);V.mRegen=sgn(-(m.regen+m.water)*1000);V.mBal=fmt(m.bal*1000);   // 円(内部の金額は千円単位。2026-12-12 ユーザーの指示「エンマークにして」)
-  V.hepaDp=fmt(bs.hepa.dp,2);M.hepaDp=bs.hepa.dp/2.5*100;V.hepaRad=fmt(bs.hepa.rad,1);M.hepaRad=bs.hepa.rad/4*100;O.hepaO=bs.hepa.open;O.hepaC=!bs.hepa.open;
+  V.hepaDp=fmt(bs.hepa.dp,2);M.hepaDp=bs.hepa.dp/2.5*100;V.hepaRad=fmt(bs.hepa.rad,1);M.hepaRad=bs.hepa.rad/4*100;O.hepaO=bs.hepa.open;O.hepaC=!bs.hepa.open;O.hepaBypO=!!bs.hepa.byp;O.hepaBypC=!bs.hepa.byp;V.hepaT=fmt(bs.hepa.T!=null?bs.hepa.T:30);M.hepaT=(bs.hepa.T!=null?bs.hepa.T:30)/120*100;
   var cg=bs.cg||{tgr:0,moist:0,he:0.6,run:true};V.cgTgr=fmt(cg.tgr);M.cgTgr=cg.tgr/800*100;V.cgMoist=fmt(cg.moist,2);M.cgMoist=cg.moist/3*100;V.cgHe=fmt(cg.he*100);O.cgOn=cg.run;O.cgOff=!cg.run;
   var fixing={};(bs.reports||[]).forEach(function(r){if(r.st==='fixing')fixing[r.eq]=1});
   B.REPAIR_LIST.forEach(function(id){D['rep_'+id]=!!fixing[id]||!(bs.broken[id]||id==='hepa')});
@@ -285,7 +288,7 @@ function paint(s,bs){
     var run=m[2]==='d'?(bs.eccs&&bs.eccs.d.run):(bs.eccs&&bs.eccs.p[+m[2]-1]===true);
     setNg(el,m[1]==='start'?!!run:!run)});
   var cb=$('#rzmConnect'); if(cb){var a='rzm-connect-'+Math.max(sel,0);if(cb.dataset.act!==a)cb.dataset.act=a}
-  var nd=$('#syncNeedle'); if(nd){var ph=bs.tb.brk?0:bs.tb.phase;nd.setAttribute('transform','rotate('+ph.toFixed(1)+' 50 50)')}
+  var nd=$('#syncNeedle'); if(nd){var ph=(bs.tb.brk||!bs.tb.syncOn)?0:bs.tb.phase;nd.setAttribute('transform','rotate('+ph.toFixed(1)+' 50 50)')}
   // 現場報告: 行は報告の一覧(表示)。「作業依頼」は表の上にいつもあるボタンで、選んだ行(選んでいなければ一番新しい未対応の報告)に効く。
   // 押すとボタンが出てくる・消えることはない(2026-12-06 ユーザーの指示)。相手が無い時は押せない
   var rb=$('#repBody'); if(rb&&repRows){

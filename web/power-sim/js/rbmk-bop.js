@@ -112,7 +112,9 @@
       lube: !cold, hyd: !cold, drainOpen: cold || hot, gland: !cold, tgear: hot, auxSt: !cold,
       rpm: cold ? 0 : (hot ? 4 : 3000), rpmRef: cold || hot ? 0 : 3000, hold: cold || hot ? 750 : 3000, rate: 2, auto: false, main: !(cold || hot),
       pset: cold ? 7.0 : Math.round(p0 * 20) / 20, pInt: 0, brk: !(cold || hot), phase: 0, vib: hot ? 0.8 : 1.6, dexp: hot ? 0 : 0.6, bearingT: cold ? 30 : (hot ? 40 : 68),
-      metalT: cold ? 40 : (hot ? 170 : 280), turned: cold ? 0 : 999, bowed: 0
+      metalT: cold ? 40 : (hot ? 170 : 280), turned: cold ? 0 : 999, bowed: 0,
+      // 発電機の励磁(AVR 自動/手動)・同期検定器・水素・固定子冷却水 (2026-12-15 原作の部品)
+      avr: true, exc: cold || hot ? 0 : 4800, syncOn: false, h2: 0.40, statT: cold || hot ? 30 : 45
     };
     this.cond = { vac: cold ? 0 : (hot ? 94 : 96), vp: !cold, vbOpen: !!cold };
     // 最初の計算の前から、主蒸気ダンプが使えるかを今の状態で決めておく(起動直後に表示と操作可否が食い違わないように)
@@ -120,7 +122,7 @@
     this.dumpAvail = this.cond.vac > 55 && this.cwN > 0;
     this.dump = { auto: true, set: Math.round((sim.pressureSetMPa + 0.2) * 20) / 20, man: 0 };
     this.gridHz = 50;
-    this.hepa = { open: !cold, dp: 0.8, rad: 0.3 };
+    this.hepa = { open: !cold, dp: 0.8, rad: 0.3, byp: false, T: cold ? 20 : 40 };
     // カバーガス: 黒鉛ブロックの隙間を満たすヘリウムと窒素の混合ガス。黒鉛の酸化を防ぎ、黒鉛の熱を燃料チャンネルへ伝える。
     // ヘリウムが多いほど熱がよく伝わり黒鉛は冷える。湿分は燃料チャンネルの漏れを見つける手がかり
     this.cg = { run: true, he: 0.6, tgr: cold ? 40 : (hot ? 280 : Math.round(270 + 361 * sim.thermalFrac)), moist: 0.05, hot: 0 };
@@ -680,6 +682,23 @@
     // 逆電力: 並列中に発電機が電力を送れない(系統から電力を受けて電動機運転になる)まま 20 秒続くと、発電機の遮断器を開く
     this._rpT = (tb.brk && !sim.turbineTripped && sim.electricMW < 2) ? (this._rpT || 0) + dt : 0;
     if (this._rpT > 20) { this._rpT = 0; tb.brk = false; tb.rpm = 3000; tb.rpmRef = 3000; tb.hold = 3000; ev('発電機 遮断器 開放 (逆電力)'); }
+    // -- 発電機の励磁: 無負荷定格電圧で 1500 A、定格 1000 MW で約 4500 A。AVR 自動は電圧(並列中は力率)を保つように励磁を合わせる
+    var mw = Math.max(0, sim.electricMW || 0), sp = clamp(tb.rpm / 3000, 0, 1.1);
+    var excNeed = tb.brk ? 1500 + 3000 * mw / 1000 : 1500 * sp;
+    if (tb.exc == null) tb.exc = excNeed;
+    if (tb.avr !== false) tb.exc = relax(tb.exc, tb.rpm > 300 ? excNeed + (tb.brk ? 300 : 0) : 0, dt, 3);
+    tb.exc = clamp(tb.exc, 0, 7000);
+    tb.kv = tb.brk ? 20 + clamp((tb.exc - excNeed) / 1000, -2, 2) : clamp(20 * sp * tb.exc / 1500, 0, 30);
+    tb.mvar = tb.brk ? (tb.exc - excNeed) * 0.15 : 0;
+    // 界磁喪失 (励磁が必要量の 55% 未満、5 秒) と過励磁 (6500 A 超、10 秒) は発電機の遮断器を開く
+    this._excLT = tb.brk && tb.exc < 0.55 * excNeed ? (this._excLT || 0) + dt : 0;
+    this._excHT = tb.brk && tb.exc > 6500 ? (this._excHT || 0) + dt : 0;
+    if (this._excLT > 5 || this._excHT > 10) {
+      var why = this._excLT > 5 ? '界磁 喪失' : '過励磁'; this._excLT = this._excHT = 0;
+      tb.brk = false; tb.rpm = 3000 + mw / 1000 * 150; tb.rpmRef = 3000; tb.hold = 3000; sim.tripTurbine(); ev('発電機 遮断器 開放 (' + why + ')');
+    }
+    tb.h2 = relax(tb.h2 == null ? 0.4 : tb.h2, this.broken.gen ? 0.1 : 0.4, dt, 600);
+    tb.statT = relax(tb.statT == null ? 30 : tb.statT, 30 + 15 * mw / 1000 + (tb.brk ? 0 : 0), dt, 300);
     if (tb.bearingT > 130 && !this.broken.brg) this.breakEq('brg', '焼損 (軸受 温度 高)');   // 油が切れたまま回すと軸受のメタルが溶ける
     var fGen = tb.rpm / 60;
     tb.phase = ((tb.phase + 360 * (fGen - this.gridHz) * dt) % 360 + 540) % 360 - 180;
@@ -710,9 +729,14 @@
 
     // -- HEPA・放射線
     var h = this.hepa;
-    if (h.open) h.dp += (0.01 + 0.02 * nP) * dt / 3600;
+    // バイパス弁: 差圧 2.3 kPa で自動で開く(原作の自動動作)。開いている間はフィルタを通らないので差圧は下がるが、放射能はこされない
+    if (h.dp > 2.3 && !h.byp && h.open) { h.byp = true; ev('HEPA バイパス弁 自動 開 (差圧 高)'); }
+    if (h.open && !h.byp) h.dp += (0.01 + 0.02 * nP) * dt / 3600;
+    else if (h.byp) h.dp = relax(h.dp, Math.min(h.dp, 0.3), dt, 120);
     if (h.dp > 2.5 && !this.broken.hepa) this.breakEq('hepa', '目詰まり');
-    var radT = 0.2 + (this.broken.chan ? 25 : 0) * (h.open && h.dp < 2.5 ? 0.1 : 1) + (!h.open && nP > 0.05 ? 4 : 0) + (h.dp > 2.5 ? 3 : 0);
+    var filt = h.open && h.dp < 2.5 && !h.byp;
+    var radT = 0.2 + (this.broken.chan ? 25 : 0) * (filt ? 0.1 : 1) + (!h.open && nP > 0.05 ? 4 : 0) + (h.dp > 2.5 ? 3 : 0) + (h.byp && nP > 0.05 ? 0.6 : 0);
+    h.T = relax(h.T == null ? 30 : h.T, 25 + 20 * nP + (this.broken.chan ? 25 : 0) + (!h.open && nP > 0.05 ? 30 : 0), dt, 300);
     h.rad = relax(h.rad, radT, dt, 60);
 
     // -- カバーガス・黒鉛の温度
@@ -920,10 +944,21 @@
       case 'tvsel-main': if (!tb.main && sim.drumPressureMPa < 6.0) return '分離器圧力が 6.0 MPa に達していない'; tb.main = true; return true;
       case 'tpset-plus': tb.pset = clamp(Math.round((tb.pset + 0.05) * 100) / 100, 5, 8); return true;
       case 'tpset-minus': tb.pset = clamp(Math.round((tb.pset - 0.05) * 100) / 100, 5, 8); return true;
+      case 'sync-on': if (tb.syncOn) return false; tb.syncOn = true; return true;
+      case 'sync-off': if (!tb.syncOn) return false; tb.syncOn = false; return true;
+      case 'avr-auto': if (tb.avr !== false) return false; tb.avr = true; return true;
+      case 'avr-man': if (tb.avr === false) return false; tb.avr = false; return true;
+      case 'exc-plus': tb.avr = false; tb.exc = clamp((tb.exc || 0) + 100, 0, 7000); return true;
+      case 'exc-minus': tb.avr = false; tb.exc = clamp((tb.exc || 0) - 100, 0, 7000); return true;
+      case 'hepa-byp-open': if (this.hepa.byp) return false; this.hepa.byp = true; return true;
+      case 'hepa-byp-close': if (!this.hepa.byp) return false; this.hepa.byp = false; return true;
+      case 'eccs-d-plus': this.eccs.d.set = clamp(this.eccs.d.set + 50, 1350, 1650); return true;
+      case 'eccs-d-minus': this.eccs.d.set = clamp(this.eccs.d.set - 50, 1350, 1650); return true;
       case 'brk-close':
         if (tb.brk) return false;   // 既にその状態の操作は無効(計算側ガード)
         if (sim.turbineTripped) return 'タービンが止まっている';
         if (this.broken.gen) return '発電機は故障中';
+        if (!tb.syncOn && !this._byp('sync')) return '同期検定器が切';
         if (tb.rpm < 2700 && !this._byp('sync')) return '回転数が低い';   // 除外して投入すると、下の非同期投入になる
         var slip = tb.rpm / 60 - this.gridHz;
         if (Math.abs(slip) > 0.15 || Math.abs(tb.phase) > 25) {
@@ -1133,6 +1168,9 @@
     else if (st.hepa.rad > 1.0) add('RAD_HI', '62-03', '放射線 高');
     if (st.eccs.flow > 0.005) add('ECCS_INJ', '61-01', 'ECCS 注入');
     if (st.eccs.vMode !== 'auto') add('ECCS_MAN', '61-02', 'ECCS 自動 でない');
+    if (st.tb.brk && st.tb.exc > 6000) add('GEN_EXC_HI', '54-05H', '励磁 高');
+    if (st.tb.brk && st.tb.mvar < -300) add('GEN_EXC_LO', '54-05L', '励磁 低');
+    if (st.hepa.byp) add('HEPA_BYP', '62-01B', 'HEPA バイパス 開');
     if (st.peaking > st.peak0 + 0.1) add('FUEL_PEAK', '13-24', '出力分布 偏り');
     if (st.overLimit > 0) add('BURN_LIM', '13-01', '燃焼度 上限');
     Object.keys(st.broken).forEach(function (id) { add('EQ_' + id, eqName(id), '故障'); });

@@ -185,6 +185,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="eccrow"><span class="pn">ディーゼル</span><span class="stat" data-st="eccsD" data-lens="am">運転</span><button data-act="eccs-start-d" data-lens="gn">起動</button><button data-act="eccs-stop-d" data-lens="rd">停止</button><span class="dig"><span data-v="eccsDrpm">0</span> <span class="unit">rpm</span></span></div></div>
           <div class="eccsum"><div class="eccsr"><span class="lab">注入弁</span><span class="dig"><span data-v="eccsV">0</span> <span class="unit">%</span></span></div>
             <div class="eccsr"><span class="lab">注入</span><span class="dig"><span data-v="eccsFlow">0</span> <span class="unit">t/h</span></span></div></div></div>
+          <div class="pps-cells"><div><span class="lab">ディーゼル 速度設定</span><span class="brow b2"><button data-act="eccs-d-minus">下げ</button><button data-act="eccs-d-plus">上げ</button></span></div><div class="kv" style="align-self:end"><span class="lab">設定値</span><span class="dig"><span data-v="eccsDset">0</span> <span class="unit">rpm</span></span></div></div>
         </div>
       </div>
     </div></section>
@@ -310,7 +311,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="prow"><span class="pn mw2">脱塩器 A</span><span class="ind sq" data-lens="rd" data-o="polAuse">使用</span><button data-act="pol-regen-A" data-o="polAregen">再生</button><span class="dig"><span data-v="polAcap">0</span> <span class="unit">%</span></span></div>
           <div class="prow"><span class="pn mw2">脱塩器 B</span><span class="ind sq" data-lens="rd" data-o="polBuse">使用</span><button data-act="pol-regen-B" data-o="polBregen">再生</button><span class="dig"><span data-v="polBcap">0</span> <span class="unit">%</span></span></div>
           </div>
-          <div class="kvc"><div class="kv"><span class="lab">導電率</span><span class="dig"><span data-v="cond">0</span> <span class="unit">µS/cm</span></span></div></div>
+          <div class="kvc"><div class="kv"><span class="lab">導電率</span><span class="dig"><span data-v="cond">0</span> <span class="unit">µS/cm</span></span></div>
+            <div class="kv"><span class="lab">pH</span><span class="dig"><span data-v="ph">0</span> <span class="unit"></span></span></div></div>
         </div>
         <div class="panel dwp">
           <div class="pttl"><span class="mp">純水製造</span> <span class="tagplate">40-01</span><span style="margin-left:auto" class="lab"><span class="num" data-v="dwFlow">0</span> t/h</span></div>
@@ -397,11 +399,17 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
             <div><svg viewBox="0 0 100 100" id="dGenKv"></svg><span class="lab">電圧</span></div>
             <div><svg viewBox="0 0 100 100" id="dGenMW"></svg><span class="lab">電力</span></div>
           </div>
+          <div class="strip"><span class="nm"><span class="tno">54-05</span>励磁電流</span><div class="bar" data-range="0,6000"><div class="rz" style="left:90%;right:0"></div><div class="mk" data-m="excA"></div></div><span class="dig val"><span data-v="excA">0</span> <span class="unit">A</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">54-07</span>水素 圧力</span><div class="bar" data-range="0,0.6"><div class="rz lft" style="left:0;width:50%"></div><div class="mk" data-m="h2P"></div></div><span class="dig val"><span data-v="h2P">0</span> <span class="unit">MPa</span></span></div>
           <div class="genlow">
             <div class="syncwrap"><svg viewBox="0 0 100 100" id="syncSvg"></svg><div class="lab" style="text-align:center">同期検定器</div></div>
             <div class="gsw">
-              <div class="kvc"><div class="kv"><span class="lab">系統</span><span class="dig w110"><span data-v="gridHz">0</span> <span class="unit">Hz</span></span></div></div>
-              <div class="pps-cells"><div><span class="lab">遮断器</span><span class="brow b2"><button data-act="brk-close" data-o="brkOn">投入</button><button data-act="brk-open" data-o="brkOff">開放</button></span></div></div>
+              <div class="kvc"><div class="kv"><span class="lab">系統</span><span class="dig w110"><span data-v="gridHz">0</span> <span class="unit">Hz</span></span></div>
+                <div class="kv"><span class="lab">固定子冷却水</span><span class="dig w110"><span data-v="statT">0</span> <span class="unit">℃</span></span></div></div>
+              <div class="pps-cells"><div><span class="lab">遮断器</span><span class="brow b2"><button data-act="brk-close" data-o="brkOn">投入</button><button data-act="brk-open" data-o="brkOff">開放</button></span></div>
+                <div><span class="lab">AVR</span><span class="brow b2"><button data-act="avr-auto" data-o="avrAuto">自動</button><button data-act="avr-man" data-o="avrMan">手動</button></span></div>
+                <div><span class="lab">励磁</span><span class="brow b2"><button data-act="exc-minus">下げ</button><button data-act="exc-plus">上げ</button></span></div>
+                <div><span class="lab">同期検定器</span><span class="brow b2"><button data-act="sync-on" data-o="syncOn">入</button><button data-act="sync-off" data-o="syncOff">切</button></span></div></div>
             </div>
           </div>
         </div>
@@ -617,7 +625,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="pttl"><span class="mp">HEPA フィルタ</span> <span class="tagplate">62-01</span></div>
           <div class="strip"><span class="nm"><span class="tno">62-02</span>差圧</span><div class="bar" data-range="0,2.5"><div class="rz" style="left:80%;right:0"></div><div class="mk" data-m="hepaDp"></div></div><span class="dig val"><span data-v="hepaDp">0</span> <span class="unit">kPa</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">62-03</span>排気 放射線</span><div class="bar" data-range="0,4"><div class="rz" style="left:50%;right:0"></div><div class="mk" data-m="hepaRad"></div></div><span class="dig val"><span data-v="hepaRad">0</span> <span class="unit">µSv/h</span></span></div>
-          <div class="pps-cells"><div><span class="lab">排気 ダンパ</span><span class="brow b2"><button data-act="hepa-open" data-o="hepaO">開</button><button data-act="hepa-close" data-o="hepaC">閉</button></span></div><div><span class="lab">フィルタ</span><span class="brow"><button data-act="repair-hepa" data-dis="rep_hepa">取替</button></span></div></div>
+          <div class="strip"><span class="nm"><span class="tno">62-04</span>排気 温度</span><div class="bar" data-range="0,120"><div class="rz" style="left:66%;right:0"></div><div class="mk" data-m="hepaT"></div></div><span class="dig val"><span data-v="hepaT">0</span> <span class="unit">℃</span></span></div>
+          <div class="pps-cells"><div><span class="lab">排気 ダンパ</span><span class="brow b2"><button data-act="hepa-open" data-o="hepaO">開</button><button data-act="hepa-close" data-o="hepaC">閉</button></span></div><div><span class="lab">フィルタ</span><span class="brow"><button data-act="repair-hepa" data-dis="rep_hepa">取替</button></span></div><div><span class="lab">バイパス弁</span><span class="brow b2"><button data-act="hepa-byp-open" data-o="hepaBypO">開</button><button data-act="hepa-byp-close" data-o="hepaBypC">閉</button></span></div></div>
         </div>
         <div class="panel" style="flex:1;min-height:0;overflow:hidden"><div class="pttl"><span class="mp">警報履歴</span> <span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-act="ack" data-lens="ye">確認</button></div>
           <table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody class="almBody"></tbody></table>
