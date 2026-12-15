@@ -305,6 +305,12 @@
     LEVEL_LOW: { s: 'firealarm_01', every: 3.12, g: 0.3 }, FLOW_LOW: { s: 'firealarm_02', every: 3.12, g: 0.3 }, VOID_HIGH: { s: 'firealarm_03', every: 3.12, g: 0.3 },
     TG_TRIP: { s: 'firealarm_04', every: 3.12, g: 0.3 }, PUMP_LOW: { s: 'firealarm_05', every: 3.12, g: 0.3 }, ECCS_INJ: { s: 'firealarm_06', every: 3.12, g: 0.3 },
     VAC_LO: { s: 'firealarm_07', every: 3.12, g: 0.3 },
+    // 段階警報(2026-12-15 原作の段階警報): 同じ系統の段は同じ音の高さ違い
+    LVL_HI1: { s: 'firealarm_01', every: 3.12, g: 0.3, r: 1.12 }, LVL_HI2: { s: 'firealarm_01', every: 2.6, g: 0.3, r: 1.26 }, LVL_HI3: { s: 'firealarm_01', every: 2.2, g: 0.3, r: 1.41 },
+    LVL_LO1: { s: 'firealarm_01', every: 3.12, g: 0.3, r: 0.89 }, LVL_LO3: { s: 'firealarm_01', every: 2.2, g: 0.3, r: 0.79 },
+    DA_HI1: { s: 'warning_beep_03', every: 4, g: 0.3, r: 1.12 }, DA_HI2: { s: 'warning_beep_03', every: 3.2, g: 0.3, r: 1.26 }, DA_HI3: { s: 'warning_beep_03', every: 2.6, g: 0.3, r: 1.41 },
+    RAD_HH: { s: 'pp_alarm_03', loop: 1, g: 0.22, r: 1.12 }, RAD_HHH: { s: 'pp_alarm_03', loop: 1, g: 0.24, r: 1.26 },
+    ECCS_MAN: { s: 'firealarm_06', every: 4, g: 0.3, r: 0.84 },
     XE_HIGH: { s: 'warning_beep_01', every: 4, g: 0.3 }, HW_LO: { s: 'warning_beep_02', every: 4, g: 0.3 }, HW_HI: { s: 'warning_beep_02', every: 4, g: 0.3, r: 1.19 },
     DA_LO: { s: 'warning_beep_03', every: 4, g: 0.3 }, CST_LO: { s: 'warning_beep_03', every: 4, g: 0.3, r: 1.19 },
     COND_HI: { s: 'warning_beep_01', every: 5, g: 0.3, r: 0.84 }, HEPA_DP: { s: 'warning_beep_01', every: 5, g: 0.3, r: 1.19 },

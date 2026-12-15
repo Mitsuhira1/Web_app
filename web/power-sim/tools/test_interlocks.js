@@ -25,6 +25,7 @@ const str = r => typeof r === 'string';
 {
   const o = mk();
   o.pumps = [1, 1, 1, 0, 1, 1, 1, 0];
+  o.bop.act('byp-ascram-on');   // 循環水が止まると負荷 60% 超ではタービン トリップ(→ 自動 AZ)。炉を止めずに続けるため自動 AZ を除外
   o.bop.act('cw-stop-1'); o.bop.act('cw-stop-2');
   run(o, 2);
   ok(o.bop.dumpAvail === false && str(o.bop.act('cv-dump-open')), '循環水が止まっているとダンプは開かない (' + o.bop.act('cv-dump-open') + ')');
@@ -84,7 +85,7 @@ const str = r => typeof r === 'string';
 }
 // TG 復帰: 潤滑油・真空は除外できる。制御油は除外できない(弁が開かない)
 {
-  const o = mk(); o.sim.tripTurbine(); o.bop.cond.vac = 50;
+  const o = mk(); o.bop.act('byp-ascram-on'); o.sim.tripTurbine(); o.bop.cond.vac = 50;   // AZ 中は復帰できないので、自動 AZ を除外して TG だけ止める
   ok(str(o.bop.tgResetBlock()), '真空が低いと TG は復帰しない');
   o.bop.act('byp-tgreset-on');
   ok(o.bop.tgResetBlock() === '', '除外すると復帰できる');

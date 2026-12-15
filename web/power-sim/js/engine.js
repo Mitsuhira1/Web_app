@@ -865,7 +865,9 @@
     }
     this.feedValve = Math.min(this.feedValve, ext.feedValveMax);
     if (this.faultState.feedValveStuck != null) this.feedValve = this.faultState.feedValveStuck;
-    this.feedFlowFrac = this.feedValve * 1.25 * clamp(this.drumPressureMPa / 5, 0.3, 1.2) * this.faultState.feedCapacity * ext.feedCap;
+    // 給水ポンプの能力 (ext.feedCap) は流量の上限。前は弁の流量に掛けていたので、ポンプ 1 台・起動弁では 12% の蒸気に追いつけず、
+    // 分離器の水位が -120 mm (下限) まで下がっていた(保護が無かったので気づかれなかった。2026-12-15 水位の保護を入れて分かった)
+    this.feedFlowFrac = Math.min(this.feedValve * 1.25 * clamp(this.drumPressureMPa / 5, 0.3, 1.2), ext.feedCap) * this.faultState.feedCapacity;
     this.drumLevel += (this.feedFlowFrac + ext.eccsFrac - ext.drainFrac - steamGen) * dt * 0.01;
     this.drumLevel -= this.faultState.coolantLeakRate * dt;
     this.drumLevel = clamp(this.drumLevel, -1.2, 1.2);

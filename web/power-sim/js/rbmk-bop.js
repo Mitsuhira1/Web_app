@@ -416,6 +416,10 @@
 
     // -- 復水器・タービンへ行った蒸気 (定格比)
     var turbSteam = sim.steamUseFrac || 0, dumpS = sim.dumpFrac || 0;
+    // 脱気器 水位 高高高 (2.9 m): 加熱蒸気弁と水位調節弁を閉じる(原作の自動動作「DA 高高で蒸気弁閉」)。2.85 m まで下がると解ける
+    if (this.da.level > 2.9) { if (!this._daHH) ev('脱気器 水位 高高高: 加熱蒸気弁・水位調節弁 閉'); this._daHH = true; }
+    else if (this.da.level < 2.85) this._daHH = false;
+    if (this._daHH) { this.da.stValve = 0; this.da.lvValve = 0; }
     var daHeat = this.da.stValve * (p > 0.5 ? 0.05 : 0) * F * Math.min(1, turbSteam * 4); // タービンの抽気
     var toCond = Math.max(0, turbSteam + dumpS - daHeat / F);
 
@@ -444,6 +448,7 @@
     var fwFlow = sim.feedFlowFrac * F;
     // 脱気器の水位調節は自動の時、ホットウェルの水位を優先する(張り込み中にホットウェルを空にして復水ポンプを止めない)
     if (this.da.lvAuto) this.da.lvValve = clamp(fwFlow / 6000 + (2.1 - this.da.level) * 0.6, 0, 1) * clamp((this.hw.level + 200) / 120, 0, 1);
+    if (this._daHH) this.da.lvValve = 0;
     var cpFlow = Math.min(cpCap, this.da.lvValve * 6000);
     if (this.hw.auto) this.hw.valve = clamp((cpFlow - toCond * F) / 600 + (0 - this.hw.level) * 0.01, 0, 1);
     var cstTot = this.cst[0] + this.cst[1];
@@ -472,6 +477,7 @@
 
     // -- 脱気器
     if (this.da.stAuto) this.da.stValve = clamp(this.da.stValve + (0.69 - this.da.press) * 0.02 * dt, 0, 1);
+    if (this._daHH) this.da.stValve = 0;
     var pTarget = Math.max(0.1, Math.min(this.da.stValve * p * 0.2, p));
     this.da.press = relax(this.da.press, pTarget, dt, 60);
     this.da.level += (cpFlow + daHeat - fwFlow) / 110 * dt / 3600;
@@ -520,12 +526,33 @@
       var want = (lvlInd < -0.55 || (sim.azActive && lvlInd < -0.3)) ? 1 : (lvlInd > 0 ? 0 : (e.vPos > 0 ? 1 : 0));
       e.vPos = clamp(e.vPos + (want ? 0.1 : -0.1) * dt, 0, 1);
     } else e.vPos = clamp(e.vPos + (e.vMode === 'open' ? 0.1 : -0.1) * dt, 0, 1);
+    // ECCS ポンプ・ディーゼルの自動起動: 自動の時、分離器 水位 低低 (-55 mm) で起動する(原作の「ECCS ポンプ 自動起動」)
+    if (e.vMode === 'auto' && lvlInd < -0.55) {
+      var eStart = false;
+      e.p.forEach(function (q) { if (!q.run) { q.run = true; eStart = true; } });
+      if (!e.d.run && !this.broken.eccsd) { e.d.run = true; e.d.ts = 0; e.d.brk = false; eStart = true; }
+      if (eStart) ev('ECCS 自動 起動 (分離器 水位 低低)');
+    }
+    var autoAZ = function (why) {
+      if (!self.rx.ascram || sim.azActive) return;
+      sim._event('AUTO_AZ', '保護系による自動AZ (' + why + ')'); sim.az5();
+    };
+    // 分離器 水位 高高高 (+45 mm、2 秒): タービン トリップと AZ(湿分の持ち込みからタービンを守る)。低低低 (-70 mm、2 秒): AZ
+    this._lvHT = lvlInd > 0.45 ? (this._lvHT || 0) + dt : 0;
+    if (this._lvHT > 2) {
+      if (!sim.turbineTripped) { sim.tripTurbine(); ev('タービン トリップ (分離器 水位 高高高)'); }
+      autoAZ('分離器 水位 高高高');
+    }
+    this._lvLT = lvlInd < -0.70 ? (this._lvLT || 0) + dt : 0;
+    if (this._lvLT > 2) autoAZ('分離器 水位 低低低');
     var cstOk = (this.cst[0] + this.cst[1]) > 0.02;
     e.flow = cstOk ? eflow * e.vPos : 0;
     if (e.flow > 0.02 && sim.coolantTempC > 150) {
       e.shock += e.flow * (sim.coolantTempC - 100) / 150 * dt / 40;
       if (e.shock > 1) { e.shock = 0; this.breakEq('chan', '熱衝撃'); }
     } else e.shock = Math.max(0, e.shock - dt / 3600);
+
+    if (e.flow > 0.02) autoAZ('ECCS 注入');   // ECCS 注入でスクラム
 
     // CST の出入り
     var draw = (mkFlow + e.flow * F) * dt / 3600 / 5000; // タンク 1 基 5000 t
@@ -650,6 +677,9 @@
     if (!sim.turbineTripped && tb.vib > 7.1) { sim.tripTurbine(); ev('タービン トリップ (振動 大)'); }
     if (!sim.turbineTripped && Math.abs(tb.dexp) > 3) { sim.tripTurbine(); ev('タービン トリップ (伸び差 大)'); }
     if (!sim.turbineTripped && tb.bearingT > 110 && !this._byp('lube')) { sim.tripTurbine(); ev('タービン トリップ (軸受 温度 高)'); }
+    // 逆電力: 並列中に発電機が電力を送れない(系統から電力を受けて電動機運転になる)まま 20 秒続くと、発電機の遮断器を開く
+    this._rpT = (tb.brk && !sim.turbineTripped && sim.electricMW < 2) ? (this._rpT || 0) + dt : 0;
+    if (this._rpT > 20) { this._rpT = 0; tb.brk = false; tb.rpm = 3000; tb.rpmRef = 3000; tb.hold = 3000; ev('発電機 遮断器 開放 (逆電力)'); }
     if (tb.bearingT > 130 && !this.broken.brg) this.breakEq('brg', '焼損 (軸受 温度 高)');   // 油が切れたまま回すと軸受のメタルが溶ける
     var fGen = tb.rpm / 60;
     tb.phase = ((tb.phase + 360 * (fGen - this.gridHz) * dt) % 360 + 540) % 360 - 180;
@@ -657,6 +687,8 @@
 
     // -- 復水器
     var cwN = 0, cwEff = 0; this.cw.forEach(function (c, k) { if (c.run && !self.broken['cw' + (k + 1)]) { cwN++; cwEff += self._spdF('cw' + (k + 1), true); } });
+    // 循環水ポンプが 1 台でも止まると、負荷 60% 超ではタービン トリップ(→ 自動 AZ)。原作の「循環水 1 台喪失で TG トリップ+AZ」
+    if (cwN < (this.cwN || 0) && tb.brk && !sim.turbineTripped && sim.electricMW > 600) { sim.tripTurbine(); ev('タービン トリップ (循環水 ポンプ 停止)'); }
     var cd = this.cond;
     var vbLeak = VF(cd.vbP == null ? (cd.vbOpen ? 1 : 0) : cd.vbP); // 真空破壊弁の開き具合で空気が入る
     // 蒸気噴射式の空気抽出器とグランド蒸気は所内蒸気で動く。受入弁が閉だと抽出器は空気を引けず、軸封も効かない
@@ -1020,7 +1052,7 @@
       eccs: { p: this.eccs.p.map(function (q) { return q.run; }), d: Object.assign({}, this.eccs.d), vMode: this.eccs.vMode, vPos: this.eccs.vPos, flow: this.eccs.flow },
       sdc: this.sdc.map(function (q) { return Object.assign({}, q); }), sdcFlow: (this.sdcFlow || [0, 0]).slice(),
       drain: Object.assign({}, this.drain), rx: Object.assign({}, this.rx), byp: Object.assign({}, this.byp),
-      tb: Object.assign({}, this.tb), cond: Object.assign({}, this.cond), cwN: this.cwN || 0, dumpAvail: this.dumpAvail !== false,
+      tb: Object.assign({}, this.tb), cond: Object.assign({}, this.cond), cwN: this.cwN || 0, lvlInd: sim.drumLevel + sim.swell, dumpAvail: this.dumpAvail !== false,
       dump: Object.assign({}, this.dump), dumpFrac: sim.dumpFrac || 0, gridHz: this.gridHz,
       hepa: Object.assign({}, this.hepa), cg: Object.assign({}, this.cg),
       cells: cells, xy: this.cells.map(function (c) { return c.y * GRID_N + c.x; }),
@@ -1059,6 +1091,16 @@
     if (st.hw.level < -200) add('HW_LO', '42-02', 'ホットウェル 水位 低');
     if (st.hw.level > 200) add('HW_HI', '42-02', 'ホットウェル 水位 高');
     if (st.da.level < 1.0) add('DA_LO', '44-02', '脱気器 水位 低');
+    if (st.da.level > 2.9) add('DA_HI3', '44-02H3', '脱気器 水位 高高高');
+    else if (st.da.level > 2.7) add('DA_HI2', '44-02H2', '脱気器 水位 高高');
+    else if (st.da.level > 2.5) add('DA_HI1', '44-02H1', '脱気器 水位 高');
+    if (st.lvlInd != null) {
+      if (st.lvlInd > 0.45) add('LVL_HI3', '23-14H3', '分離器 水位 高高高');
+      else if (st.lvlInd > 0.35) add('LVL_HI2', '23-14H2', '分離器 水位 高高');
+      else if (st.lvlInd > 0.25) add('LVL_HI1', '23-14H1', '分離器 水位 高');
+      if (st.lvlInd < -0.70) add('LVL_LO3', '23-14L3', '分離器 水位 低低低');
+      else if (st.lvlInd < -0.30 && st.lvlInd >= -0.55) add('LVL_LO1', '23-14L1', '分離器 水位 低');
+    }
     if (st.dw && st.dw.tank < 0.2) add('DW_LO', '40-02', '純水タンク 低');
     if (st.dw && st.dw.cond > 0.5) add('DW_COND', '40-04', '純水 導電率 高');
     if (st.cst[0] + st.cst[1] < 0.4) add('CST_LO', '41-01', '復水貯蔵タンク 低');
@@ -1070,8 +1112,11 @@
     if (st.hepa.dp > 2.0) add('HEPA_DP', '62-02', 'HEPA 差圧 高');
     if (st.cg && st.cg.tgr > 700) add('GR_TEMP', '63-02', '黒鉛 温度 高');
     if (st.cg && st.cg.moist > 1.0) add('CG_MOIST', '63-03', 'カバーガス 湿分 高');
-    if (st.hepa.rad > 2.0) add('RAD_HI', '62-03', '放射線 高');
+    if (st.hepa.rad > 5.0) add('RAD_HHH', '62-03H3', '放射線 高高高');
+    else if (st.hepa.rad > 3.0) add('RAD_HH', '62-03H2', '放射線 高高');
+    else if (st.hepa.rad > 1.0) add('RAD_HI', '62-03', '放射線 高');
     if (st.eccs.flow > 0.005) add('ECCS_INJ', '61-01', 'ECCS 注入');
+    if (st.eccs.vMode !== 'auto') add('ECCS_MAN', '61-02', 'ECCS 自動 でない');
     if (st.peaking > st.peak0 + 0.1) add('FUEL_PEAK', '13-24', '出力分布 偏り');
     if (st.overLimit > 0) add('BURN_LIM', '13-01', '燃焼度 上限');
     Object.keys(st.broken).forEach(function (id) { add('EQ_' + id, eqName(id), '故障'); });
