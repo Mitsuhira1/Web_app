@@ -402,7 +402,7 @@ function render(){
   if(effView()==='pipe'&&window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c'){drawTrend($('#trendC'),mainTrendSeries());if(recMainC)recMainC.update()}
-  if(view==='aux'&&style==='c'){drawTrend($('#trendAuxC'),RbmkUI.trendSeries());if(recAuxC)recAuxC.update()}
+  if(view==='aux'&&style==='c'){if($('#trend9'))RbmkUI.drawT9(drawTrend,hist[hist.length-1]);else drawTrend($('#trendAuxC'),RbmkUI.trendSeries());if(recAuxC)recAuxC.update()}
   // 給水・復水タブの記録計: 分離器水位(−1.5〜+1.5 m)・脱気器 水位(0〜3.2 m)・ホットウェル 水位(−400〜+400 mm)・給水流量(0〜130 %)
   if(view==='feed'&&style==='c')drawTrend($('#trendFeedC'),[{get:function(p){return (p.level||0)*100},lo:-150,hi:150,unit:'mm',color:'#b8321f'},{get:function(p){return p.da||0},lo:0,hi:3.2,dec:1,unit:'m',color:'#27407e'},
     {get:function(p){return p.hw||0},lo:-400,hi:400,unit:'mm',color:'#3a7d3a'},{get:function(p){return (p.feed||0)*100},lo:0,hi:120,unit:'%',color:'#8a5a14'}]);

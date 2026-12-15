@@ -495,3 +495,12 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 /* 狭い盤(1280 の幅など)では、左・中の列の窓も 1 つずつ(2 つ並べると隣の欄へはみ出す) */
 #view-nis .g3n>.col:not(:last-child)>.panel{container-type:inline-size}
 @container (max-width:500px){#view-nis .g3n .fz:is(#_,*){grid-template-columns:minmax(0,1fr) 140px !important}}
+/* 9 点の記録計(記録・保守 42-11。2026-12-15) */
+#trend9{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:5px}
+#trend9 .t9c{display:flex;flex-direction:column;min-height:0;min-width:0;gap:2px}
+#trend9 .t9h{display:flex;align-items:center;gap:4px;flex:none}
+#trend9 .t9n{font-size:10px;width:12px;text-align:center}
+#trend9 select{flex:1;min-width:0;font-size:10.5px;height:20px;padding:0 1px}
+#trend9 .dig{flex:none;width:62px;height:20px;font-size:12px}
+#trend9 .dig .unit{font-size:8px}
+#trend9 canvas{flex:1;min-height:0;width:100%}

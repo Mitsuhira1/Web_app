@@ -49,6 +49,10 @@ function build(){
     rl.addEventListener('click',function(ev){var u=ev.target.closest&&ev.target.closest('[data-repeq]');if(!u)return;selEq=u.dataset.repeq;selRep=-1;if(lastS&&lastBs)paint(lastS,lastBs)});
     repWins={};$$('.repunit',rl).forEach(function(u,i){repWins[B.REPAIR_LIST[i]]={win:u.querySelector('.repwin'),wlt:u.querySelector('.wlt'),wt:u.querySelector('.wt')}});
   }
+  var t9=$('#trend9'); if(t9){
+    t9.innerHTML=T9.map(function(k,i){return '<div class="t9c"><div class="t9h"><span class="t9n">'+(i+1)+'</span><select data-t9="'+i+'" aria-label="記録計 '+(i+1)+' 点目">'+TRENDS.map(function(t){return '<option value="'+t.k+'"'+(t.k===k?' selected':'')+'>'+t.label+'</option>'}).join('')+'</select><span class="dig" data-cells="5"><span class="t9v">0</span> <span class="unit"></span></span></div><canvas class="trend"></canvas></div>'}).join('');
+    t9.addEventListener('change',function(e){var s=e.target;if(!s||s.dataset.t9==null)return;T9[+s.dataset.t9]=s.value;try{localStorage.setItem('pps-rbmk-trend9',JSON.stringify(T9))}catch(x){}});
+  }
   var tp=$('#trendPick'); if(tp)tp.innerHTML=TRENDS.map(function(t){return '<label><input type="checkbox" data-trend="'+t.k+'"'+(trendOn[t.k]?' checked':'')+'><i style="background:'+t.color+'"></i>'+t.label+'</label>'}).join('');
   // 同期検定器: 丸い計器は js/dial.js(PPDial)だけで描く
   if($('#syncSvg'))PPDial.syncFill('syncSvg','syncNeedle');
@@ -101,6 +105,16 @@ function histPoint(s,bs){
     rpm:bs?bs.tb.rpm:0,vac:bs?bs.cond.vac:0,da:bs?bs.da.level:0,hw:bs?bs.hw.level:0,vib:bs?bs.tb.vib:0,mw:s.electricMW||0};
 }
 function trendSeries(){return TRENDS.filter(function(t){return trendOn[t.k]})}
+// 9 点の記録計: 点ごとに記録する量(既定は 熱出力・圧力・水位・給水・回転数・真空・脱気器・棒位置・Xe)
+var T9=['power','press','level','feed','rpm','vac','da','rodPos','xe'];
+try{var t9j=JSON.parse(localStorage.getItem('pps-rbmk-trend9')||'null');if(Array.isArray(t9j)&&t9j.length===9)T9=t9j.map(function(k,i){return TRENDS.some(function(t){return t.k===k})?k:T9[i]})}catch(e){}
+function drawT9(draw,last){
+  var cs=document.querySelectorAll('#trend9 .t9c');
+  for(var i=0;i<cs.length;i++){var se=TRENDS.filter(function(t){return t.k===T9[i]})[0];if(!se)continue;
+    draw(cs[i].querySelector('canvas'),[se]);
+    var v=last?se.get(last):NaN,el=cs[i].querySelector('.t9v'),u=cs[i].querySelector('.t9h .unit'),t=isFinite(v)?v.toFixed(se.dec!=null?se.dec:(Math.abs(v)<10?2:0)):'----';
+    if(el.textContent!==t)el.textContent=t;if(u.textContent!==(se.unit||''))u.textContent=se.unit||''}
+}
 
 // ---- 燃料の格子の絵 ----
 function col(b){
@@ -343,5 +357,5 @@ function render(s,bs,view,pumps){
 function reset(){sel=-1;prevN=null;nRate=0;selRep=null;selEq=null}
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
-window.RbmkUI={render:render,histPoint:histPoint,trendSeries:trendSeries,reset:reset,drawFuel:function(){if(lastBs)drawFuel(lastBs,true)}};
+window.RbmkUI={render:render,histPoint:histPoint,trendSeries:trendSeries,drawT9:drawT9,reset:reset,drawFuel:function(){if(lastBs)drawFuel(lastBs,true)}};
 })();

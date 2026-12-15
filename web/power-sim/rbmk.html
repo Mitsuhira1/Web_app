@@ -579,9 +579,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       <div class="col">
         <div class="panel" style="flex:1;min-height:0;display:flex;flex-direction:column">
           <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">42-11</span></div>
-          <div class="tpick" id="trendPick"></div>
-          <!-- 選べる線が増えて英露で選択の欄が 3 行になっても、記録紙が欄からはみ出さないよう、残りの高さに合わせる(2026-12-08) -->
-          <div style="flex:1;min-height:0"><canvas class="trend" id="trendAuxC"></canvas></div>
+          <!-- 9 点の記録計(2026-12-15 原作にならう): 1 点ずつ別の記録紙。点ごとに記録する量を選ぶ(js/rbmk-ui.js の T9) -->
+          <div class="t9" id="trend9"></div>
+          <div hidden><div class="tpick" id="trendPick"></div><canvas class="trend" id="trendAuxC"></canvas></div>
         </div>
         <div class="panel" style="flex:none">
           <div class="pttl"><span class="mp">カバーガス</span> <span class="tagplate">63-01</span></div>
