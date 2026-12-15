@@ -759,6 +759,13 @@
     if (this.dump.auto) this.sim.pressureSetMPa = this.dump.set;
   };
 
+  // 発電機が並列して 80 MW 以上でなければ理由を返す(3 要素・給水主弁・タービン ドレン閉の関門)
+  BOP.prototype._gate80 = function () {
+    if (!this.tb.brk) return '発電機が並列していない';
+    if (this.sim.electricMW < 80) return '発電機出力が 80 MW に達していない';
+    return '';
+  };
+
   BOP.prototype.chName = function (i) {
     var c = this.cells[i]; if (!c) return '--';
     return (c.y + 10) + '-' + (c.x + 30);
@@ -778,6 +785,14 @@
     var rhoDes = clamp(-120 * Math.log(ratio), -300, 60); // 出力が設定より低い時は最大 +60 pcm
     var rho = sim._reactivityBreakdown().totalPcm;
     var v = clamp((rho - rhoDes) * 0.00004, -0.004, 0.004); // 正なら挿入
+    // 中心群を選んでいる時は、中心群は手で置いた所に残し、自動は外側 (A・B 群、反応度の 8 割) だけを動かす
+    // (原作の Center Core Only: 中心だけ引いて臨界へ近づけ、自動制御が外側の棒で調整する。2026-12-15)
+    if (sim.rodGroup === 'C') {
+      var vo = v / 0.8;
+      sim.commandRods(clamp(sim.rodGroups.A + vo * dt, 0, 1), 'A');
+      sim.commandRods(clamp(sim.rodGroups.B + vo * dt, 0, 1), 'B');
+      return;
+    }
     sim.commandRods(clamp(sim.rodX + v * dt, 0, 1));
   };
 
@@ -803,7 +818,7 @@
 
   // ---- 操作 (data-act の名前)。使った時は true、断った時は理由の文字列、知らない名前は false
   BOP.prototype.act = function (a) {
-    var m, sim = this.sim, tb = this.tb, self = this;
+    var m, sim = this.sim, tb = this.tb, self = this, g80;
     function num(k) { return +m[k]; }
     if ((m = /^mcp-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.mcp[num(3) - 1], m[1], m[2] === 'open'); return true; }
     if ((m = /^fw-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.fw[num(3) - 1], m[1], m[2] === 'open'); return true; }
@@ -857,9 +872,10 @@
       case 'da-st-plus': this.da.stAuto = false; this.da.stValve = clamp(this.da.stValve + 0.05, 0, 1); return true;
       case 'da-st-minus': this.da.stAuto = false; this.da.stValve = clamp(this.da.stValve - 0.05, 0, 1); return true;
       case 'lvl-1e': this.lvl.oneElem = true; return true;
-      case 'lvl-3e': this.lvl.oneElem = false; return true;
-      case 'fv-startup': this.lvl.main = false; return true;
-      case 'fv-main': this.lvl.main = true; return true;
+      // 原作の切替の関門(2026-12-15): 3 要素・給水主弁・タービン ドレン閉は発電機出力 80 MW から。起動弁へは熱出力 20% 超では戻せない
+      case 'lvl-3e': if (this.lvl.oneElem && (g80 = this._gate80())) return g80; this.lvl.oneElem = false; return true;
+      case 'fv-startup': if (this.lvl.main && sim.thermalFrac > 0.2) return '熱出力 20% 超では給水起動弁へ戻せない'; this.lvl.main = false; return true;
+      case 'fv-main': if (!this.lvl.main && (g80 = this._gate80())) return g80; this.lvl.main = true; return true;
       case 'lvlset-plus': this.lvl.set = clamp(this.lvl.set + 10, -100, 100); return true;
       case 'lvlset-minus': this.lvl.set = clamp(this.lvl.set - 10, -100, 100); return true;
       case 'eccs-v-auto': this.eccs.vMode = 'auto'; return true;
@@ -885,7 +901,7 @@
       case 'hyd-start': tb.hyd = true; return true;
       case 'hyd-stop': tb.hyd = false; return true;
       case 'tdrain-open': tb.drainOpen = true; return true;
-      case 'tdrain-close': tb.drainOpen = false; return true;
+      case 'tdrain-close': if (tb.drainOpen && tb.rpm > 500 && (g80 = this._gate80())) return g80; tb.drainOpen = false; return true;
       case 'auxst-open': tb.auxSt = true; return true;
       case 'auxst-close': tb.auxSt = false; return true;
       case 'gland-start': if (tb.auxSt === false) return '所内蒸気が来ていない';
@@ -900,8 +916,8 @@
       case 'rate-1': case 'rate-2': case 'rate-3': tb.rate = +a.slice(5); return true;
       case 'sc-auto': tb.auto = true; tb.rpmRef = tb.rpm; tb.pInt = 0; return true;
       case 'sc-man': tb.auto = false; return true;
-      case 'tvsel-startup': tb.main = false; return true;
-      case 'tvsel-main': tb.main = true; return true;
+      case 'tvsel-startup': if (tb.main && sim.thermalFrac > 0.2) return '熱出力 20% 超ではタービン起動弁へ戻せない'; tb.main = false; return true;
+      case 'tvsel-main': if (!tb.main && sim.drumPressureMPa < 6.0) return '分離器圧力が 6.0 MPa に達していない'; tb.main = true; return true;
       case 'tpset-plus': tb.pset = clamp(Math.round((tb.pset + 0.05) * 100) / 100, 5, 8); return true;
       case 'tpset-minus': tb.pset = clamp(Math.round((tb.pset - 0.05) * 100) / 100, 5, 8); return true;
       case 'brk-close':
