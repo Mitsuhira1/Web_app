@@ -623,9 +623,17 @@ function btRecord(){try{backtrack.push(JSON.parse(JSON.stringify(saveData())));i
 function btClear(){backtrack=[];btAcc=0}
 function saveData(){return {v:1,plant:'rbmk',savedAt:Date.now(),sim:sim.serialize(),bop:bop.serialize(),app:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,rodSpeed:rodSpeed,msivOpen:msivOpen,savedValve:savedValve,demandMW:demandMW,currentIc:currentIc}}}
 function loadData(d){
-  if(!d||d.plant!=='rbmk'||!d.sim||!d.bop)throw new Error('bad');
-  sim=PowerPlantSim.restoreSimulator(d.sim); bop=RbmkBOP.restore(sim,d.bop); role=bop.role; fuelOn=!bop.fuelFreeze; malfOn=bop.malfunctions!==false;
-  var a=d.app||{}; pumps=(a.pumps||icPumps('rated')).slice(); rodAuto=!!a.rodAuto; rodGroup=a.rodGroup||'ALL'; rodSpeed=a.rodSpeed||'med'; msivOpen=a.msivOpen!==false; savedValve=a.savedValve||1; demandMW=a.demandMW||0; currentIc=a.currentIc||'rated';
+  if(!d||d.plant!=='rbmk'||!d.sim||!d.bop||(d.v!=null&&d.v!==1)||typeof d.sim!=='object'||typeof d.bop!=='object')throw new Error('bad');
+  // 読み込みは全部そろってから入れ替える(途中で失敗したら今の運転はそのまま。2026-12-15)
+  var nSim=PowerPlantSim.restoreSimulator(d.sim), nBop=RbmkBOP.restore(nSim,d.bop);
+  var a=d.app||{}, nPumps=(Array.isArray(a.pumps)&&a.pumps.length===8?a.pumps:icPumps('rated')).map(function(x){return x?1:0});
+  // 型の検査: 主な値が数であること、1 秒進めても数のままであること(写しで確かめる)
+  var chk=function(st){return st&&['t','powerFrac','thermalFrac','drumPressureMPa','coolantTempC','fuelTempC','electricMW','rodInsertion'].every(function(k){return typeof st[k]==='number'&&isFinite(st[k])})};
+  if(!chk(nSim.getState()))throw new Error('bad');
+  var tSim=PowerPlantSim.restoreSimulator(d.sim), tBop=RbmkBOP.restore(tSim,d.bop); tBop.step(1,nPumps); tSim.step(1,1);
+  if(!chk(tSim.getState()))throw new Error('bad');
+  sim=nSim; bop=nBop; role=bop.role; fuelOn=!bop.fuelFreeze; malfOn=bop.malfunctions!==false;
+  pumps=nPumps.slice(); rodAuto=!!a.rodAuto; rodGroup=a.rodGroup||'ALL'; rodSpeed=a.rodSpeed||'med'; msivOpen=a.msivOpen!==false; savedValve=a.savedValve||1; demandMW=a.demandMW||0; currentIc=a.currentIc||'rated';
   if(sim.setRodGroup)sim.setRodGroup(rodGroup);
   if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);
   mainTrendOn=defaultMainTrend(currentIc); syncMainTrendPick();

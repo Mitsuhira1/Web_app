@@ -866,8 +866,8 @@
       case 'sc-man': tb.auto = false; return true;
       case 'tvsel-startup': tb.main = false; return true;
       case 'tvsel-main': tb.main = true; return true;
-      case 'tpset-plus': tb.pset = Math.round((tb.pset + 0.05) * 100) / 100; return true;
-      case 'tpset-minus': tb.pset = Math.round((tb.pset - 0.05) * 100) / 100; return true;
+      case 'tpset-plus': tb.pset = clamp(Math.round((tb.pset + 0.05) * 100) / 100, 5, 8); return true;
+      case 'tpset-minus': tb.pset = clamp(Math.round((tb.pset - 0.05) * 100) / 100, 5, 8); return true;
       case 'brk-close':
         if (tb.brk) return false;   // 既にその状態の操作は無効(計算側ガード)
         if (sim.turbineTripped) return 'タービンが止まっている';
@@ -893,8 +893,8 @@
       case 'vb-close': this.cond.vbOpen = false; return true;
       case 'dump-auto': this.dump.auto = true; return true;
       case 'dump-man': this.dump.auto = false; this.dump.man = clamp(this.sim.dumpFrac / 0.6 || 0, 0, 1); return true;
-      case 'dumpset-plus': this.dump.set = Math.round((this.dump.set + 0.05) * 100) / 100; return true;
-      case 'dumpset-minus': this.dump.set = Math.round((this.dump.set - 0.05) * 100) / 100; return true;
+      case 'dumpset-plus': this.dump.set = clamp(Math.round((this.dump.set + 0.05) * 100) / 100, 5, 8); return true;
+      case 'dumpset-minus': this.dump.set = clamp(Math.round((this.dump.set - 0.05) * 100) / 100, 5, 8); return true;
       case 'dump-plus': if (!this.dumpAvail) return this.broken.disk ? '復水器 破裂板は故障中' : '復水器の真空が低い';
         this.dump.auto = false; this.dump.man = clamp(this.dump.man + 0.05, 0, 1); return true;
       case 'dump-minus': this.dump.auto = false; this.dump.man = clamp(this.dump.man - 0.05, 0, 1); return true;

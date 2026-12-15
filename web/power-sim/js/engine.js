@@ -587,7 +587,7 @@
   };
   // 主循環の流量を「定格の 1 台分」を単位にした数で与える(台数と流量が比例しない分。null で台数のまま)
   Simulator.prototype.setPumpFlowEquiv = function (v) { this.pumpFlowEquiv = v == null ? null : clamp(v, 0, this.def.pumpsTotal * 1.5); };
-  Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); };
+  Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, this.ext ? this.ext.turbineValveMax : 1); };   // 起動弁を選んでいる間は起動弁の全開(0.12)まで
   Simulator.prototype.setGridDemandMW = function (mw) { this.gridDemandMW = Math.max(0, mw); };
   Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
   // ---- 故障注入API (DESIGN-trouble.md §1) ----
