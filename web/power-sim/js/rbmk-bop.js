@@ -115,6 +115,9 @@
       metalT: cold ? 40 : (hot ? 170 : 280), turned: cold ? 0 : 999, bowed: 0
     };
     this.cond = { vac: cold ? 0 : (hot ? 94 : 96), vp: !cold, vbOpen: !!cold };
+    // 最初の計算の前から、主蒸気ダンプが使えるかを今の状態で決めておく(起動直後に表示と操作可否が食い違わないように)
+    this.cwN = this.cw.filter(function (c) { return c.run; }).length;
+    this.dumpAvail = this.cond.vac > 55 && this.cwN > 0;
     this.dump = { auto: true, set: Math.round((sim.pressureSetMPa + 0.2) * 20) / 20, man: 0 };
     this.gridHz = 50;
     this.hepa = { open: !cold, dp: 0.8, rad: 0.3 };

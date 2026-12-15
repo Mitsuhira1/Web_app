@@ -252,9 +252,25 @@
     setUnitsOnline: ["運転台数", "Units online", "Агрегатов в работе"], setGuideVane: ["ガイドベーン", "Guide vane", "Направляющий аппарат"],
     commandTrip: ["トリップ", "Trip", "Отключение"], commandLoadRejection: ["負荷遮断", "Load rejection", "Сброс нагрузки"], setMode: ["運転モード", "Mode", "Режим"]
   };
+  // 振り返りに出すのは運転員の操作だけ(画面が値を読むための呼び出し・内部の名前は出さない。評価用の記録 run.actions はそのまま)
+  function isOp(kind) {
+    var m = /^call:([^:]+)/.exec(kind);
+    if (m) return !!ACT[m[1]];
+    return /^(act|pump|ack):/.test(kind);
+  }
   function actText(kind) {
     var m = /^call:([^:]+)(?::(.*))?$/.exec(kind);
     if (m) { var n = ACT[m[1]]; return (n ? T3.apply(null, n) : m[1]) + (m[2] != null && m[2] !== "" ? " " + m[2] : ""); }
+    m = /^act:(.+)$/.exec(kind);
+    if (m) {
+      // 盤のボタンの名前(画面の言語のまま)で出す
+      var el = null; try { el = document.querySelector('[data-act="' + (window.CSS && CSS.escape ? CSS.escape(m[1]) : m[1]) + '"]'); } catch (e) {}
+      var t = el && ((el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || "").replace(/\s+/g, " ").trim());
+      return t || m[1];
+    }
+    m = /^pump:(on|off):(\d+)$/.exec(kind);
+    if (m) return (m[1] === "on" ? T3("ポンプ 起動", "Pump start", "Пуск насоса") : T3("ポンプ 停止", "Pump stop", "Останов насоса")) + " " + (+m[2] + 1);
+    if (/^ack:/.test(kind)) return T3("警報 確認", "Alarm acknowledge", "Квитирование сигнализации");
     return kind;
   }
   var RES = { success: ["成功", "Success", "Успех"], fail: ["失敗", "Failed", "Неудача"], timeout: ["時間切れ", "Time limit", "Время вышло"], abort: ["中止", "Stopped", "Прервано"], manual: ["終了", "Ended", "Завершено"] };
@@ -274,11 +290,11 @@
       else if (e.type === "objective") rows.push({ t: e.t, k: "obj", s: T3("目標", "Goal", "Цель"), x: L(e.text) });
       else if (e.type === "limit") rows.push({ t: e.t, k: e.severity === "fail" ? "lim" : "warn", s: e.severity === "fail" ? T3("限界", "Limit", "Предел") : T3("注意", "Note", "Внимание"), x: L(e.text) });
     });
-    run.actions.forEach(function (a) { rows.push({ t: a.t, k: "act", s: T3("操作", "Action", "Действие"), x: actText(a.kind) }); });
+    run.actions.forEach(function (a) { if (isOp(a.kind)) rows.push({ t: a.t, k: "act", s: T3("操作", "Action", "Действие"), x: actText(a.kind) }); });
     rows.sort(function (a, b) { return a.t - b.t; });
     // 最初の故障から最初の操作までの時間
     var f0 = run.log.filter(function (e) { return e.type === "fault"; })[0];
-    var a0 = f0 && run.actions.filter(function (a) { return a.t >= f0.t; })[0];
+    var a0 = f0 && run.actions.filter(function (a) { return a.t >= f0.t && isOp(a.kind); })[0];
     var head = (RES[res.result] ? T3.apply(null, RES[res.result]) : res.result) + " · " + mmss(res.t != null ? res.t : run.t);
     var why = res.reason && (res.reason.text ? L(res.reason.text) : "");
     debW.client.innerHTML = '<div class="w7-pad scw-pad"><div class="scw-res scw-' + esc(res.result) + '"></div><p class="scw-why"></p><p class="scw-resp"></p>'
