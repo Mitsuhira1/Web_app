@@ -536,7 +536,7 @@
     this.sdcFlow = [0, 0];
     for (var k = 0; k < 2; k++) {
       var q = this.sdc[k];
-      if (q.run && q.inl && q.out && !this.broken['sdc' + (k + 1)] && p < 2.0) { var sv = VF(q.inP) * VF(q.outP) * this._spdF('sdc' + (k + 1), true); sdcFrac += 0.006 * sv; this.sdcFlow[k] = 450 * sv; }
+      if (q.run && q.inl && q.out && !this.broken['sdc' + (k + 1)] && p < 2.0) { var sv = VF(q.inP) * VF(q.outP) * this._spdF('sdc' + (k + 1), true); sdcFrac += 0.012 * sv; this.sdcFlow[k] = 450 * sv; }
     }
     this.sdcFrac = sdcFrac;
 

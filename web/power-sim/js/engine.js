@@ -263,6 +263,8 @@
       }
     }
     if (isCold && ic.hot) this._hotStandby(ic.hot);
+    // 未飽和(水張り)で冷えている状態か。沸騰が始まると外れ、減圧して停止時冷却で冷やすと戻る (2026-12-15)
+    this.subcool = isCold && this.coolantTempC < rbmkSatTempC(this.drumPressureMPa) - 0.5;
   }
 
   // 高温待機の初期値: 冷態停止の基準(反応度の相殺は冷えて Xe の無い状態で決めた)から、温度・圧力・Xe・崩壊熱を実際の値に置く。
@@ -442,7 +444,7 @@
   };
 
   Simulator.prototype._voidTarget = function () {
-    if (this.ic.cold && this.coolantTempC < rbmkSatTempC(this.drumPressureMPa) - 0.5) return 0;
+    if (this.subcool) return 0;
     var flow = Math.max(this.flowFrac, 0.06);
     var ratio = Math.max(this.thermalFrac, 0.001) / flow;
     var a = 0.40 * Math.pow(ratio, 0.55) * this.ic.saturationFactor;
@@ -806,7 +808,11 @@
 
     // 熱水力
     var tSatDrum = rbmkSatTempC(this.drumPressureMPa);
-    var subcooledCold = !!this.ic.cold && (this.coolantTempC < tSatDrum - 0.5);
+    var ext0 = this.ext, sdcCool = ext0.sdcFrac > 0 ? ext0.sdcFrac : 0;
+    var heatNet = this.thermalFrac - sdcCool;   // 保有水への正味の入熱 (定格熱出力比)
+    if (this.subcool && this.coolantTempC >= tSatDrum - 0.5 && heatNet > 0) this.subcool = false;   // 沸騰開始
+    else if (!this.subcool && this.drumPressureMPa <= 0.12 && sdcCool > 0 && heatNet < 0) this.subcool = true;   // 減圧後、停止時冷却で未飽和へ
+    var subcooledCold = this.subcool;
     var voidTau = 3.0;
     var prevVoid = this.voidFrac;
     this.voidFrac += (this._voidTarget() - this.voidFrac) * (1 - Math.exp(-dt / voidTau));
@@ -825,6 +831,7 @@
     } else {
       this.coolantTempC += (this._coolantTarget() - this.coolantTempC) * (1 - Math.exp(-dt / 20));
     }
+    if (!subcooledCold) this.coolantTempC = Math.min(this.coolantTempC, tSatDrum);   // 減圧すると保有水はその圧力の飽和温度まで下がる
     if (ext.eccsFrac > 0) this.coolantTempC -= ext.eccsFrac * (this.coolantTempC - 30) * 0.08 * dt;
     if (ext.sdcFrac > 0 && subcooledCold) this.coolantTempC = Math.max(30, this.coolantTempC - ext.sdcFrac * d.ratedThermalMW / 900 * dt);
 
@@ -1028,6 +1035,7 @@
     if (!s.nis && NukeInst && NukeInst.nisCreate) sim.nis = NukeInst.nisCreate(sim.n, 20261208);   // 第2段階より前の保存
     if (!s.su) sim.su = newStartup(false, sim.n);
     if (!s.lfd) sim.lfd = newLocal();   // 第3段階より前の保存
+    if (typeof s.subcool !== 'boolean') sim.subcool = !!sim.ic.cold && sim.coolantTempC < rbmkSatTempC(sim.drumPressureMPa) - 0.5;
     return sim;
   }
 
