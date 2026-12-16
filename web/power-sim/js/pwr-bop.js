@@ -809,6 +809,9 @@
 
     // 脱気器 (水位・圧力)
     if (this.da.lvAuto) this.da.lvValve = clamp((2.1 - this.da.level) * 0.9 + 0.45, 0, 1);
+    // 脱気器 水位 高 (2.9 m) で水位調整弁を自動で閉める。2.85 m まで下がれば戻す (2026-12-16)
+    if (this.da.level >= 2.9) this.da._hiClose = true; else if (this.da.level < 2.85) this.da._hiClose = false;
+    if (this.da._hiClose) this.da.lvValve = 0;
     var daInTph = cpFlowTph * this.da.lvValve * 1.4;
     var daRateMS = (daInTph - feedTph) / 3600 * 0.015;
     if (cpRun > 0 && this.da.lvAuto) this.da.level = clamp(relax(this.da.level, 2.1, h, 50), 0.1, 3.1);
@@ -849,6 +852,8 @@
       var vacBase = cwRun >= 2 ? 97.6 : 96.2;
       var loadDrop = (steamToCond / F_STEAM_TPH) * (cwRun >= 2 ? 1.8 : 22.0);
       vacTarget = clamp(vacBase - loadDrop + (tb.gland ? 0 : -18), 0, 98.0);
+      // ホットウェル水位が高すぎると細管が水に浸かり、真空が下がる (2026-12-16)
+      if (this.hw.level > 250) vacTarget = Math.max(0, vacTarget - (this.hw.level - 250) * 0.25);
     } else if (cwRun > 0 && !vpEffective) {
       vacTarget = Math.max(0, cd.vac - 0.04 * h); // 真空ポンプ停止で緩やかに低下
     }
@@ -1100,7 +1105,7 @@
     if (name === 'dw-start') { if (this.dw.regen > 0) return '再生中'; this.dw.run = true; return true; }
     if (name === 'dw-stop') { this.dw.run = false; return true; }
     if (name === 'dw-regen') { this.dw.run = false; this.dw.regen = 1800; this.money.chem += 100; this.money.bal -= 100; return true; }
-    if ((m = /^mu-(start|stop)-(1|2)$/.exec(name))) { this.mu[+m[2] - 1].run = m[1] === 'start'; return true; }
+    if ((m = /^mu-(start|stop)-(1|2)$/.exec(name))) { if (m[1] === 'start' && this.dw.tank < 0.05) return '純水タンクの水位が低い'; this.mu[+m[2] - 1].run = m[1] === 'start'; return true; }
     if (name === 'hw-auto') { this.hw.auto = true; return true; }
     if (name === 'hw-man') { this.hw.auto = false; return true; }
     if (name === 'hw-v-up') { this.hw.auto = false; this.hw.valve = clamp(this.hw.valve + 0.1, 0, 1); return true; }
@@ -1153,7 +1158,7 @@
     if (name === 'tdrain-close') { tb.drainOpen = false; return true; }
     if (name === 'auxst-open') { tb.auxSt = true; return true; }
     if (name === 'auxst-close') { tb.auxSt = false; return true; }
-    if (name === 'gland-start') { if (!tb.auxSt) return '補助蒸気 開 が必要'; tb.gland = true; return true; }
+    if (name === 'gland-start') { if (!tb.auxSt) return '補助蒸気 開 が必要'; if (!tb.tgear && tb.rpm < 30) return 'ターニングが止まっている'; tb.gland = true; return true; }   // 止まった軸にグランド蒸気を当てると軸が曲がる (2026-12-16)
     if (name === 'gland-stop') { tb.gland = false; return true; }
     if (name === 'tgear-on') { if (tb.rpm > 20) return '回転中はターニング投入不可'; if (!tb.lube) return '潤滑油が必要'; tb.tgear = true; return true; }
     if (name === 'tgear-off') { tb.tgear = false; return true; }
@@ -1186,6 +1191,7 @@
       if (!this._byp('hold')) {
         if (!tb.lube || !tb.ehc) return '潤滑油・EHC制御油 運転が必要';
         if (cd.vac < 70) return '復水器真空 >= 70 kPa 必要';
+        if (!tb.gland) return 'グランド蒸気が入っていない';
         if (sim.sgPressureMPa < 2.0) return 'SG 圧力 >= 2.0 MPa 必要';
       }
       sim.turbineTripped = false; tb.rolling = true; sim.tgRoll = true; sim.turbineValve = 0;

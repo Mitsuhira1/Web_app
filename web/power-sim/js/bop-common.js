@@ -387,6 +387,8 @@
       } else if (cwOn > 0) {
         vacTgt = Math.max(0, fc.cond.vac - 12);
       }
+      // ホットウェル水位が高すぎると細管が水に浸かり、凝縮できる面積が減って真空が下がる (1号機と同じ 2026-12-16)
+      if (fc.hw.level > 250 && vacTgt > 0) vacTgt = Math.max(0, vacTgt - (fc.hw.level - 250) * 0.25);
       var tauVac = (fc.cond.vbOpen || inp.diskBroken) ? 8 : (vacTgt > fc.cond.vac ? 32 : 22);
       fc.cond.vac = clamp(relax(fc.cond.vac, vacTgt, dt, tauVac), 0, 98.5);
       if (fc.cond.vac < 65 && !inp.bypVac && typeof inp.onTripVac === 'function') {
@@ -440,6 +442,9 @@
       if (hasDA) {
         if (fc.da.lvAuto) fc.da.lvValve = clamp(0.48 + (2.10 - fc.da.level) * 0.55, 0, 1);
         if (fc.da.stAuto) fc.da.stValve = clamp(0.50 + (daRatedP - fc.da.press) * 0.9, 0, 1);
+        // 脱気器 水位 高 (2.9 m) で水位調整弁を自動で閉める。2.85 m まで下がれば戻す (1号機と同じ 2026-12-16)
+        if (fc.da.level >= 2.9) fc.da._hiClose = true; else if (fc.da.level < 2.85) fc.da._hiClose = false;
+        if (fc.da._hiClose) fc.da.lvValve = 0;
         fc.da.level = clamp(fc.da.level + (fc.cpFlowTph - feedTph) * hr / 350, 0, 3.2);
         var daPTgt = (steamTph > flowRatedTph * 0.05 || auxSt) ? clamp(0.12 + fc.da.stValve * (daRatedP * 1.55), 0.10, 1.0) : 0.10;
         fc.da.press = clamp(relax(fc.da.press, daPTgt, dt, 25), 0.10, 1.0);
@@ -463,12 +468,12 @@
         if (pushMsg) pushMsg('純水製造 樹脂再生開始', simT);
         return true;
       }
-      if ((m = /^mu-(start|stop)-(1|2)$/.exec(name))) { fc.mu[+m[2] - 1].run = m[1] === 'start'; return true; }
+      if ((m = /^mu-(start|stop)-(1|2)$/.exec(name))) { if (m[1] === 'start' && fc.dw.tank < 0.05) return '純水タンクの水位が低い'; fc.mu[+m[2] - 1].run = m[1] === 'start'; return true; }
       if (name === 'hw-auto') { fc.hw.auto = true; return true; }
       if (name === 'hw-man') { fc.hw.auto = false; return true; }
       if ((m = /^cp-(start|stop)-(\d)$/.exec(name))) {
         var ci = +m[2] - 1;
-        if (fc.cp[ci]) { fc.cp[ci].run = m[1] === 'start'; return true; }
+        if (fc.cp[ci]) { if (m[1] === 'start' && !fc.cp[ci].run && fc.hw.level < -340) return 'ホットウェルの水位が低い'; fc.cp[ci].run = m[1] === 'start'; return true; }
       }
       if ((m = /^pol-(0|1)-(use|regen)$/.exec(name))) {
         var pi = +m[1];
@@ -486,7 +491,7 @@
         var wi = +m[2] - 1;
         if (fc.cond.cw[wi]) { fc.cond.cw[wi].run = m[1] === 'start'; return true; }
       }
-      if (name === 'vp-start') { fc.cond.vp = true; return true; }
+      if (name === 'vp-start') { if (fc.cp.every(function (c) { return !c.run; })) return '復水ポンプが止まっている'; fc.cond.vp = true; return true; }   // 空気抽出器の冷却器に復水が要る
       if (name === 'vp-stop') { fc.cond.vp = false; return true; }
       if (name === 'vb-open') { fc.cond.vbOpen = true; return true; }
       if (name === 'vb-close') { fc.cond.vbOpen = false; return true; }
@@ -621,7 +626,7 @@
       if (name === 'tdrain-close') { tb.drainOpen = false; return true; }
       if (name === 'auxst-open') { tb.auxSt = true; return true; }
       if (name === 'auxst-close') { tb.auxSt = false; return true; }
-      if (name === 'gland-start') { if (!tb.auxSt) return '補助蒸気 開 が必要'; tb.gland = true; return true; }
+      if (name === 'gland-start') { if (!tb.auxSt) return '補助蒸気 開 が必要'; if (!tb.tgear && tb.rpm < 30) return 'ターニングが止まっている'; tb.gland = true; return true; }   // 止まった軸にグランド蒸気を当てると軸が曲がる (1号機と同じ 2026-12-16)
       if (name === 'gland-stop') { tb.gland = false; return true; }
       if (name === 'tgear-on') {
         if (tb.rpm > 20) return '回転中はターニング投入不可';
@@ -645,6 +650,7 @@
         if (!ctx.bypHold) {
           if (!tb.lube || !tb.ehc) return '潤滑油・EHC制御油 運転が必要';
           if ((ctx.vac || 0) < 70) return '復水器真空 >= 70 kPa 必要';
+          if (!tb.gland) return 'グランド蒸気が入っていない';
           if (ctx.minSteamOk === false) return ctx.steamMsg || '主蒸気圧力不足';
         }
         tb.rolling = true;
