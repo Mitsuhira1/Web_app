@@ -667,7 +667,7 @@
     if (name === 'lph-on') { this.lphOn = true; return true; }
     if (name === 'lph-off') { this.lphOn = false; return true; }
     if (name === 'hph-on') { this.hphOn = true; if (sim.clearFaultByType) sim.clearFaultByType('feed.heaterLoss'); return true; }
-    if (name === 'hph-off') { this.hphOn = false; if (sim.injectFault) sim.injectFault('feed.heaterLoss', { tempDropC: 55 }); return true; }
+    if (name === 'hph-off') { this.hphOn = false; if (sim.injectFault) sim.injectFault({ type: 'feed.heaterLoss', value: 55 }); return true; }
     if (name === 'lvl-1e') { this.lvlMode.oneElem = true; return true; }
     if (name === 'lvl-3e') { this.lvlMode.oneElem = false; return true; }
     if ((m = /^rfp-(start|stop)-(1|2|3)$/.exec(name))) {

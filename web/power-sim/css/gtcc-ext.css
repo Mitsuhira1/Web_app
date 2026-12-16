@@ -227,7 +227,7 @@ body.ppstd :where(#extView) #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !im
 :where(#extView) #view-comb .col{gap:5px}
 :where(#extView) #view-comb .panel.fix{flex:none}
 :where(#extView) #view-comb .panel.grow{flex:1 1 0}
-:where(#extView) #view-comb .strip .nm{width:118px}
+:where(#extView) #view-comb .strip .nm{width:128px}   /* 「タービン入口 TIT」が欠けていた(2026-12-16。元 118px) */
 :where(#extView) #view-comb .strip .dig.val{width:100px;min-width:100px}
 :where(#extView) #view-comb .strip .dig.val .unit{width:28px}
 :where(#extView) #view-comb .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}

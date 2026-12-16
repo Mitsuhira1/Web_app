@@ -59,11 +59,29 @@
     var CY = 42, RING = 24;
     function layout() {
       if (!host.offsetWidth) return;
+      // 左右で対になる名前は同じ半径に置く(左右の名前の高さと振れをそろえる。2026-12-16「横のラベルもきれいに並べる」)
+      var dd = hits.map(function (hb, i) {
+        var m = hb.__wh, w = m ? m[0] : hb.offsetWidth, h = m ? m[1] : hb.offsetHeight, a = ang(i) * Math.PI / 180;
+        return RING + Math.abs(Math.sin(a)) * w / 2 + Math.abs(Math.cos(a)) * h / 2;
+      });
+      for (var i0 = 0; i0 < n; i0++) dd[i0] = Math.max(dd[i0], dd[n - 1 - i0]);
+      // となりの名前と重なる時は、外側の対を外へずらす(3 位置で真ん中の長い名前と両脇が重なっていた)
+      var ex = dd.map(function () { return 0; });
+      var box = function (i) { var m = hits[i].__wh || [hits[i].offsetWidth, hits[i].offsetHeight], a = ang(i) * Math.PI / 180, sx = Math.sin(a); return [sx * dd[i] + (sx < 0 ? -ex[i] : sx > 0 ? ex[i] : 0), -Math.cos(a) * dd[i], m[0] / 2, m[1] / 2]; };
+      for (var it = 0; it < 40; it++) {
+        var hit = -1;
+        for (var k = 0; k + 1 < n && hit < 0; k++) { var A = box(k), B = box(k + 1); if (Math.abs(A[0] - B[0]) < A[2] + B[2] + 2 && Math.abs(A[1] - B[1]) < A[3] + B[3]) hit = (k + 1 <= (n - 1) / 2) ? k : k + 1; }
+        if (hit < 0) break;
+        ex[hit] += 1; ex[n - 1 - hit] = ex[hit];   // 高さはそのまま、外へ横にずらす
+      }
+      var needW = 0; for (var q = 0; q < n; q++) { var Q = box(q); needW = Math.max(needW, Math.abs(Q[0]) + Q[2]); }
+      needW = Math.ceil(2 * needW + 8);
+      if (needW > (host.__w || 0)) { host.__w = needW; host.style.width = needW + "px"; }
       hits.forEach(function (hb, i) {
         // 置き場所は日英露の一番広い字で決める(言葉を変えても名前の中心が動かない。2026-12-12「切り替えで微動」)
-        var m = hb.__wh, w = m ? m[0] : hb.offsetWidth, h = m ? m[1] : hb.offsetHeight, a = ang(i) * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
-        var d = RING + Math.abs(ux) * w / 2 + Math.abs(uy) * h / 2;
-        hb.style.left = "calc(50% + " + (ux * d).toFixed(1) + "px)"; hb.style.top = (CY + uy * d).toFixed(1) + "px";
+        var a = ang(i) * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
+        var d = dd[i], bx = box(i)[0];
+        hb.style.left = "calc(50% + " + bx.toFixed(1) + "px)"; hb.style.top = (CY + uy * d).toFixed(1) + "px";
       });
     }
     // 盤の幅は日英露の一番広い名前で決める(言葉を変えても欄の中が動かないように)
@@ -82,6 +100,11 @@
         hits[i].__wh = [mw, mh];
       });
       probe.remove();
+      labels.forEach(function (t, i) {   // 対の名前を同じ半径に置いた時の幅
+        var j = n - 1 - i, a = ang(i) * Math.PI / 180, ux = Math.abs(Math.sin(a)), uy = Math.abs(Math.cos(a));
+        var d = Math.max(RING + ux * hits[i].__wh[0] / 2 + uy * hits[i].__wh[1] / 2, RING + ux * hits[j].__wh[0] / 2 + uy * hits[j].__wh[1] / 2);
+        need = Math.max(need, ux * d + hits[i].__wh[0] / 2);
+      });
       var W = Math.max(opt.w || 0, Math.ceil(2 * need + 8), 64, host.__w || 0);   // 字の形(読み込んだ字体)が後から変わっても、狭くはしない
       if (W !== host.__w) { host.__w = W; host.style.width = W + "px"; }
     }

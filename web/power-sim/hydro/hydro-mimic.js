@@ -38,7 +38,7 @@
     m.box(192, 16, 38, 72, "#e8e4d4", 2);
     m.raw('<rect id="hmSurgeWater" x="194" y="48" width="34" height="38" fill="#4f89b5" fill-opacity="0.58"/>');
     m.raw('<line x1="192" y1="52" x2="230" y2="52" stroke="#8a3824" stroke-width="1" stroke-dasharray="3 2"/>');
-    tag("サージタンク", 174, 1);
+    tag("サージタンク", 162, 1);
     dig("srg", "m", 236, 20, 74, 3, 1);
     note("偏差", 236, 8);
 
