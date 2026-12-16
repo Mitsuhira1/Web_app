@@ -32,7 +32,7 @@ const msgs = o => o.bop.msgs.map(m => m.msg).join(' / ');
 { const o = mk(); run(o, 1800); ok(!o.sim.azActive && !o.sim.turbineTripped && o.bop.tb.brk, '定格で何もしなければ保護は働かない'); }
 for (const ic of ['hot_standby', 'low_power_test']) { const o = mk(ic); o.pumps = [1, 1, 1, 1, 1, 1, 1, 1]; let m = ''; run(o, 3600, o => { m += msgs(o); o.bop.msgs.length = 0; });
   ok(!/ECCS 自動|水位 高高高|水位 低低低|逆電力|循環水 ポンプ 停止|ECCS 注入/.test(m), ic + ' で何もしなければ新しい保護は働かない'); }
-// 切替の関門: 起動弁へは熱出力 20% 超では戻せない。3 要素・給水主弁・ドレン閉は 80 MW から。タービン主弁は 6.0 MPa から
+// 切替の関門: 起動弁へは熱出力 20% 超では戻せない。3 要素・給水主弁・ドレン閉は 80 MW から。タービン主弁も並列・80 MW から(圧力の条件なし)
 { const o = mk(); run(o, 2);
   ok(typeof o.bop.act('tvsel-startup') === 'string' && o.bop.tb.main, '定格ではタービン起動弁へ戻せない');
   ok(typeof o.bop.act('fv-startup') === 'string' && o.bop.lvl.main, '定格では給水起動弁へ戻せない'); }
@@ -40,7 +40,7 @@ for (const ic of ['hot_standby', 'low_power_test']) { const o = mk(ic); o.pumps 
   if (!o.bop.lvl.oneElem) o.bop.lvl.oneElem = true;
   ok(typeof o.bop.act('lvl-3e') === 'string' && o.bop.lvl.oneElem, '並列前は 3 要素へ切り替えられない (' + o.bop.act('lvl-3e') + ')');
   o.bop.lvl.main = false; ok(typeof o.bop.act('fv-main') === 'string' && !o.bop.lvl.main, '並列前は給水主弁へ切り替えられない');
-  o.bop.tb.main = false; o.sim.drumPressureMPa = 5; ok(typeof o.bop.act('tvsel-main') === 'string', '6.0 MPa 未満ではタービン主弁へ切り替えられない'); }
+  o.bop.tb.main = false; o.sim.drumPressureMPa = 5; ok(typeof o.bop.act('tvsel-main') === 'string' && !o.bop.tb.main, '並列前はタービン主弁へ切り替えられない'); }
 // 中心群を選んで自動にすると、中心群は動かず外側(A・B)だけで出力を保つ
 { const o = mk(); o.sim.setRodGroup('C'); const c0 = o.sim.rodGroups.C; const a0 = o.sim.rodGroups.A; o.bop.rx.pset = 90;
   for (let i = 0; i < 900; i++) { o.bop.rodAuto(1); o.bop.step(1, o.pumps); o.sim.step(1, 1); }

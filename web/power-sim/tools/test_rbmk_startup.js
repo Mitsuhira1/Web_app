@@ -12,6 +12,7 @@ function ok(c, m) { console.log((c ? 'ok ' : 'NG ') + m); if (!c) bad++; }
 for (const IC of ['cold_shutdown', 'hot_standby']) {
   const ICJ = IC === 'hot_standby' ? '高温待機' : '冷態停止';
   const sim = E.createSimulator('rbmk1000', IC);
+  if (IC === 'cold_shutdown') { sim.decayGroups = sim.decayGroups.map(() => 0); sim.decayHeatFrac = 0; }   // 炉物理だけを見る(崩壊熱は停止時冷却が除く。昇温・昇圧は test_bop_coldstart と原作手順の試験で見る)
   if (sim.setRodGroup) sim.setRodGroup('ALL');
   sim.setPumpsRunning(4);   // 手順: 棒を引く前に主循環ポンプを起動(炉心の流量を確保)
   for (let i = 0; i < 120; i++) sim.step(1, 1);
@@ -31,10 +32,10 @@ for (const IC of ['cold_shutdown', 'hot_standby']) {
       // 冷態(0.1 MPa)では 3〜4% で冷却材が温まり続け、100 ℃ で沸くとボイドの正の反応度が入る。だから周期 60 秒ほどで手早く上げ、
       // 着いたら反応度計を見て、上がってきた分をすぐ入れる
       const want = f >= GOAL ? 0 : (f > 0 ? Math.max(25, Math.min(80, 60 * Math.log(GOAL / f))) : 80);   // 4% に着いたら臨界(0 pcm)にする
-      // 遠い時は全棒を速く、臨界の近くからは中心群を遅く(1 回約 9 pcm)
-      const grp = rho < -150 ? 'ALL' : 'C', spd = rho < -800 ? 'fast' : rho < -150 ? 'med' : 'slow';
-      if (rho > want + 30 || (f >= GOAL && T > 0 && T < 200)) { sim.stepRods(1, 'ALL', 'slow'); wait = 5; }   // 大きく上がった・4% の上で周期が短い時は全棒で入れる(挿入はいつでもできる)
-      else if (rho > want + 5) { sim.stepRods(1, 'C', 'slow'); wait = 8; }
+      // 遠い時は全棒を速く、臨界の近くからは A 群を遅く(1 回約 9 pcm。中心群は価値が大きい 2026-12-16)
+      const grp = rho < -150 ? 'ALL' : 'A', spd = rho < -800 ? 'fast' : rho < -150 ? 'med' : 'slow';
+      if (rho > want + 30 || (f >= GOAL && T > 0 && T < 200)) { sim.stepRods(1, 'ALL', T > 0 && T < 30 ? 'med' : 'slow'); wait = 5; }   // 沸騰で周期が短くなったら中速で入れる   // 大きく上がった・4% の上で周期が短い時は全棒で入れる(挿入はいつでもできる)
+      else if (rho > want + 5) { sim.stepRods(1, 'A', 'slow'); wait = 8; }
       else if (st.rodBlock) wait = 5;                                    // 引抜阻止の間は待つ
       else if (rho < want - 5) { sim.stepRods(-1, grp, spd); wait = rho < -150 ? 10 : 15; }
     }
@@ -142,7 +143,7 @@ for (const IC of ['cold_shutdown', 'hot_standby']) {
   ok(R.SR.ovr && st.nuclear.nis.channels.filter(c => c.range === 'SR').every(c => c.ovr) && st.nuclear.cps === 1e5, '定格では起動レンジがレンジ超過(上限 100000 cps に張り付き)');
   // 計数時間: 冷態停止の約 14 cps で、1 秒と 100 秒のばらつき
   function spread(tau, seedRuns) {
-    const s = E.createSimulator('rbmk1000', 'cold_shutdown'); s.setCountTime(tau); for (let i = 0; i < 400; i++) s.step(1, 1);
+    const s = E.createSimulator('rbmk1000', 'cold_shutdown'); s.decayGroups = s.decayGroups.map(() => 0); s.decayHeatFrac = 0; s.setCountTime(tau);   // 計数の統計だけを見る(崩壊熱の昇温で中性子が動かないように) for (let i = 0; i < 400; i++) s.step(1, 1);
     const v = []; for (let i = 0; i < seedRuns; i++) { s.step(tau, 1); v.push(s.getState().nuclear.nis.channels[0].cps); }
     const m = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length);
     return { m, rel: sd / m, v };

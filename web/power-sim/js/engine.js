@@ -52,7 +52,7 @@
   // 制御棒群の反応度重み(C=中心起動群 20%, A群 40%, B群 40%)と 3 段引抜速度(遅/中/速)
   // med の速度 1/120 は従来実装と同一で、既存の全試験・自動制御との互換を保つ。
   var ROD_GROUPS = ['C', 'A', 'B'];
-  var ROD_WEIGHTS = { C: 0.20, A: 0.40, B: 0.40 };
+  var ROD_WEIGHTS = { C: 0.60, A: 0.20, B: 0.20 };   // 中心群で臨界にできる (原作の Center Core Only。2026-12-16)
   var ROD_STROKE_CM = 700;
   var COLD_SOURCE = 2e-6;   // 冷態停止からの起動用の中性子源 [定格比/s]
   var ROD_BLOCK_ORM_MIN = 15;      // ORM がこれより少ないと引抜阻止 [等価本数]
@@ -138,7 +138,7 @@
       powerFrac: 1e-6, rodInsertion: 1.0, pumpsRunning: 0,
       iodine: 0.0, xenon: 0.0, promethium: 0.0, samarium: 0.6,
       saturationFactor: 1.0, turbineValve: 0.0, gridDemandMW: 0,
-      cold: true
+      cold: true, decayHours: 168   // 停止して約 1 週間。崩壊熱は停止時冷却で除いている。止めると崩壊熱で昇温・昇圧する (原作の起動手順)
     },
     // 高温待機: 定格運転から止めて約 2 日。炉は未臨界で、冷却材は高温・高圧のまま(崩壊熱で保つ)。主循環ポンプ 4 台、タービンはターニング。
     // キセノンはヨウ素の山を越えて減りかけ。起動の物理は冷態停止と同じ(中性子源・保持点・ECP)で、cold を使い、hot で温度と圧力を置く
@@ -263,6 +263,12 @@
       }
     }
     if (isCold && ic.hot) this._hotStandby(ic.hot);
+    else if (isCold && ic.decayHours) {
+      var dsec = ic.decayHours * 3600;
+      this.decayGroups = DECAY_GROUPS.map(function (g) { return g.a * Math.exp(-g.lambda * dsec); });
+      this.decayHeatFrac = this.decayGroups.reduce(function (a, b) { return a + b; }, 0);
+      this.thermalFrac = Math.max(this.n, this.decayHeatFrac);
+    }
     // 未飽和(水張り)で冷えている状態か。沸騰が始まると外れ、減圧して停止時冷却で冷やすと戻る (2026-12-15)
     this.subcool = isCold && this.coolantTempC < rbmkSatTempC(this.drumPressureMPa) - 0.5;
   }
@@ -843,7 +849,7 @@
     var tvEff = (this.faultState.turbineValveStuck != null) ? this.faultState.turbineValveStuck : this.turbineValve;
     tvEff = Math.min(tvEff, ext.turbineValveMax);
     this.turbineValveEff = tvEff;
-    var steamUse = this.turbineTripped ? (this.ic.cold && this.drumPressureMPa < 0.5 ? 0 : 0.02)
+    var steamUse = this.turbineTripped ? (this.ic.cold && this.drumPressureMPa < 0.5 ? 0 : 0.02 * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0.1, 1))   // 所内の蒸気使用は圧力に比例 (低圧では少なく、崩壊熱で昇圧できる 2026-12-16)
       : tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.3) * (ext.genOnline === false ? 0.08 : 1);
     var dumpCap = ext.dumpCap != null ? ext.dumpCap : 0.6;   // ダンプの容量(定格蒸気比)。1号機は原作どおり 30%
     var bypass = ext.dumpManual != null ? ext.dumpManual * dumpCap

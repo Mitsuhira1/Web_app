@@ -24,7 +24,7 @@ const ids = o => B.alarmsOf(o.bop.getState()).map(a => a.id);
   b.fw[i].out = false; b.fw[i].outP = 0; b.act('fw-start-1'); b.fw[i].out = true; b.fw[i].inP = 1; b.fw[i].outP = 1; b.fw[i].inl = true; run(o, 2);
   ok(b.feedCap > 0.6 && b.feedCap <= 0.71, '給水ポンプ 1 台で約 70% (' + b.feedCap.toFixed(2) + ')'); }
 // 6. 停止時冷却ポンプ: 入口 開・出口 閉で起動
-{ const o = mk('cold_shutdown'); const b = o.bop; b.sdc[0].inl = false; b.sdc[0].out = false;
+{ const o = mk('cold_shutdown'); const b = o.bop; b.sdc[0].run = false; b.sdc[0].inl = false; b.sdc[0].out = false; b.sdc[0].inP = 0; b.sdc[0].outP = 0;
   ok(b.act('sdc-start-1') === '入口弁が閉まっている', '停止時冷却: 入口弁 閉では起動しない');
   b.sdc[0].inl = true; b.sdc[0].out = true; ok(b.act('sdc-start-1') === '出口弁を閉めてから起動する', '停止時冷却: 出口弁 開では起動しない');
   b.sdc[0].out = false; ok(b.act('sdc-start-1') === true, '停止時冷却: 入口 開・出口 閉で起動できる'); }
@@ -64,3 +64,20 @@ const ids = o => B.alarmsOf(o.bop.getState()).map(a => a.id);
   b.act('eccs-out-open-1'); run(o, 25); ok(b.eccs.flow > 0.03, '吐出弁を開くと注入する (' + b.eccs.flow.toFixed(3) + ')'); }
 { const o = mk(); run(o, 2); o.bop.eccs.p.forEach(q => { q.run = false; }); o.bop.act('byp-ascram-on'); run(o, 4, o => { o.sim.drumLevel = -0.8; });
   ok(o.bop.eccs.p.every(q => q.run), '自動起動は弁の条件を見ない'); }
+// 起動手順の照合(2026-12-16): 原作の 48 手順どおりに進めて止まった所
+// a. タービン主弁は並列・80 MW なら圧力に関係なく切り替えられる
+{ const o = mk(); run(o, 2); o.bop.tb.main = false; o.sim.drumPressureMPa = 5;
+  ok(o.bop.act('tvsel-main') === true && o.bop.tb.main, '並列・80 MW 以上なら 5 MPa でもタービン主弁へ切り替えられる'); }
+// b. 冷態停止: 停止時冷却が回っていて崩壊熱がある。止めると圧力が上がる
+{ const o = mk('cold_shutdown'); ok(o.bop.sdc[0].run && o.sim.decayHeatFrac > 0.005, '冷態停止では停止時冷却が運転中で崩壊熱がある (' + (o.sim.decayHeatFrac * 100).toFixed(2) + '%)');
+  run(o, 1800); ok(o.sim.coolantTempC < 40, '停止時冷却が回っている間は冷えたまま (' + o.sim.coolantTempC.toFixed(0) + ' ℃)');
+  o.bop.sdc[0].run = false; run(o, 6 * 3600); ok(o.sim.drumPressureMPa > 1, '停止時冷却を止めると崩壊熱で昇圧する (' + o.sim.drumPressureMPa.toFixed(2) + ' MPa)'); }
+// c. 中心群だけ引き抜いて臨界に届く
+{ const o = mk('cold_shutdown'); const s = o.sim; s.decayGroups = s.decayGroups.map(() => 0); s.decayHeatFrac = 0; o.bop.sdc[0].run = false;
+  s.setRodGroup('C'); s.commandRods(0, 'C'); const n0 = s.n; let tot = null;
+  for (let i = 0; i < 900; i++) { o.bop.step(1, o.pumps); s.step(1, 1); if (s.rodGroups.C < 0.001 && tot === null) tot = 1; }
+  ok(s.n > n0 * 100 || s.azActive === false && s.n > 1e-4, '中心群だけを全部引き抜くと臨界を超える (' + n0.toExponential(1) + ' → ' + s.n.toExponential(1) + ')'); }
+// d. 自動は臨界前でも入れておける。外側だけで出力を合わせ、群を揃えない
+{ const o = mk(); const s = o.sim; s.rodGroups.C = 0.66; s.rodGroups.A = 0.56; s.rodGroups.B = 0.56; run(o, 1); const a0 = s.rodGroups.A, c0 = s.rodGroups.C; s.setRodGroup('ALL'); o.bop.rx.pset = 85;
+  for (let i = 0; i < 300; i++) { o.bop.rodAuto(1); o.bop.step(1, o.pumps); s.step(1, 1); }
+  ok(!s.azActive && Math.abs(s.rodGroups.C - c0) > 0.002 && Math.abs(s.rodGroups.C - s.rodGroups.A) > 0.05 && Math.abs((s.rodGroups.A - a0) - (s.rodGroups.C - c0)) < 0.01, '全群の自動は各群を同じだけ動かし、揃えない (A ' + a0.toFixed(2) + '→' + s.rodGroups.A.toFixed(2) + '、C ' + c0.toFixed(2) + '→' + s.rodGroups.C.toFixed(2) + ')'); }

@@ -440,12 +440,12 @@ function doAct(act,el){
     if(act.indexOf('demand-')===0)bop.rx.pset=+act.split('-')[1]/10;
   }
   switch(act){
-    case 'rod-out': if(sim.stepRods)sim.stepRods(-1,rodGroup,rodSpeed); else sim.commandRods(s.rodInsertion-0.05); rodAuto=false; break;
-    case 'rod-in': if(sim.stepRods)sim.stepRods(1,rodGroup,rodSpeed); else sim.commandRods(s.rodInsertion+0.05); rodAuto=false; break;
-    case 'rod-hold': if(sim.holdRods)sim.holdRods(); else sim.commandRods(s.rodInsertion); rodAuto=false; break;
-    case 'rod-run-out': sim.commandRods(0,rodGroup); rodAuto=false; break;   // 押し続けている間(離すと rod-hold)
-    case 'rod-run-in': sim.commandRods(1,rodGroup); rodAuto=false; break;
-    case 'rod-auto': if(rodAuto||!sim.autoPermit||sim.autoPermit())rodAuto=!rodAuto; break;   // 自動は中性子束 4% から(第3段階。足りない時は押しても何も起きない)
+    case 'rod-out': if(sim.stepRods)sim.stepRods(-1,rodGroup,rodSpeed); else sim.commandRods(s.rodInsertion-0.05); if(!sim.autoPermit||sim.autoPermit())rodAuto=false; break;
+    case 'rod-in': if(sim.stepRods)sim.stepRods(1,rodGroup,rodSpeed); else sim.commandRods(s.rodInsertion+0.05); if(!sim.autoPermit||sim.autoPermit())rodAuto=false; break;
+    case 'rod-hold': if(sim.holdRods)sim.holdRods(); else sim.commandRods(s.rodInsertion); if(!sim.autoPermit||sim.autoPermit())rodAuto=false; break;
+    case 'rod-run-out': sim.commandRods(0,rodGroup); if(!sim.autoPermit||sim.autoPermit())rodAuto=false; break;   // 押し続けている間(離すと rod-hold)
+    case 'rod-run-in': sim.commandRods(1,rodGroup); if(!sim.autoPermit||sim.autoPermit())rodAuto=false; break;
+    case 'rod-auto': rodAuto=!rodAuto; break;   // 自動は臨界前から入れておける。棒を動かすのは中性子束 4% から (原作。bop.rodAuto)
     case 'rod-man': rodAuto=false; break;
     case 'rod-grp-all': rodGroup='ALL'; if(sim.setRodGroup)sim.setRodGroup(rodGroup); break;
     case 'rod-grp-c': rodGroup='C'; if(sim.setRodGroup)sim.setRodGroup(rodGroup); break;

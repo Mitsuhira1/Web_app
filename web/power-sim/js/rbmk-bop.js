@@ -100,7 +100,7 @@
     this.fwiso = { open: true, p: 1 };   // 給水隔離弁 (配管操作。30 秒で全開 ⇔ 全閉)
     this.lvl = { oneElem: cold || hot, main: !(cold || hot), set: 0 };
     this.eccs = { p: [{ run: false }, { run: false }], d: { run: false, rpm: 0, set: 1500, ts: 0, brk: false }, vMode: 'auto', vPos: 0, shock: 0, flow: 0 };
-    this.sdc = [{ run: false, inl: false, out: false }, { run: false, inl: false, out: false }];
+    this.sdc = [{ run: cold && !hot, inl: cold && !hot, out: cold && !hot, inP: cold && !hot ? 1 : 0, outP: cold && !hot ? 1 : 0 }, { run: false, inl: false, out: false }];   // 冷態停止は停止時冷却 1 系統で冷やしている (原作の起動手順の前提)
     this.drain = { mode: 'auto', pos: 0, set: 50 };
     this.rx = { pset: cold || hot ? 0 : Math.round(sim.n * 1000) / 10, tcorr: !(cold || hot), ascram: true };
     // 冷態停止(長い停止の後)はインターロックがすべて除外(自動 AZ も切)の所から始める(2026-12-12 ユーザーの指示)。起動の前に使用へ戻す
@@ -839,22 +839,28 @@
   // 制御棒の自動 (出力設定へ)。急な出力上昇を防ぐため、反応度を見て引抜の速さを抑える
   BOP.prototype.rodAuto = function (dt) {
     var sim = this.sim;
-    if (sim.azActive) return;
+    if (sim.azActive) { this._autoRun = false; return; }
+    // 自動は臨界前から入れておける。棒を動かし始めるのは中性子束 4% から (原作)。一度動き出したら 0.5% までは保つ
+    if (sim.autoPermit && sim.autoPermit()) this._autoRun = true;
+    else if (!this._autoRun || sim.n < 0.005) { this._autoRun = false; return; }
     var target = Math.max(this.rx.pset / 100, 0.001);
     var pv = this.rx.tcorr && sim.thermalFrac > 0.02 ? sim.thermalFrac : sim.n;
     var ratio = Math.max(pv, 1e-9) / target;
     var rhoDes = clamp(-120 * Math.log(ratio), -300, 60); // 出力が設定より低い時は最大 +60 pcm
     var rho = sim._reactivityBreakdown().totalPcm;
     var v = clamp((rho - rhoDes) * 0.00004, -0.004, 0.004); // 正なら挿入
-    // 中心群を選んでいる時は、中心群は手で置いた所に残し、自動は外側 (A・B 群、反応度の 8 割) だけを動かす
+    // 中心群を選んでいる時は、中心群は手で置いた所に残し、自動は外側 (A・B 群) だけを動かす
     // (原作の Center Core Only: 中心だけ引いて臨界へ近づけ、自動制御が外側の棒で調整する。2026-12-15)
     if (sim.rodGroup === 'C') {
-      var vo = v / 0.8;
+      var vo = v / 0.4;   // 外側 (A・B) は反応度の 4 割 (engine.js ROD_WEIGHTS)
+      // 外側が入り切っていて挿入が要る時 (中心だけで臨界にした直後) は中心群を挿入する
+      if (v > 0 && sim.rodGroups.A >= 0.999 && sim.rodGroups.B >= 0.999) { sim.commandRods(clamp(sim.rodGroups.C + v / 0.6 * dt, 0, 1), 'C'); return; }
       sim.commandRods(clamp(sim.rodGroups.A + vo * dt, 0, 1), 'A');
       sim.commandRods(clamp(sim.rodGroups.B + vo * dt, 0, 1), 'B');
       return;
     }
-    sim.commandRods(clamp(sim.rodX + v * dt, 0, 1));
+    // 全棒: 各群を今の位置から同じだけ動かす (位置をそろえない。引き切った群をいきなり上から挿すと正のスクラム効果が出る 2026-12-16)
+    ['C', 'A', 'B'].forEach(function (k) { sim.commandRods(clamp(sim.rodGroups[k] + v * dt, 0, 1), k); });
   };
 
   // 保持点をそこへ上げてよいか ('' なら可)。下げるのはいつでもよい
@@ -998,7 +1004,7 @@
       case 'sc-auto': tb.auto = true; tb.rpmRef = tb.rpm; tb.pInt = 0; return true;
       case 'sc-man': tb.auto = false; return true;
       case 'tvsel-startup': if (tb.main && sim.thermalFrac > 0.2) return '熱出力 20% 超ではタービン起動弁へ戻せない'; tb.main = false; return true;
-      case 'tvsel-main': if (!tb.main && sim.drumPressureMPa < 6.0) return '分離器圧力が 6.0 MPa に達していない'; tb.main = true; return true;
+      case 'tvsel-main': if (!tb.main && (g80 = this._gate80())) return g80; tb.main = true; return true;   // 原作: 80 MW で主弁へ (圧力の条件なし。並列時の圧力が設定になるため 2026-12-16)
       case 'tpset-plus': tb.pset = clamp(Math.round((tb.pset + 0.05) * 100) / 100, 5, 8); return true;
       case 'tpset-minus': tb.pset = clamp(Math.round((tb.pset - 0.05) * 100) / 100, 5, 8); return true;
       case 'sync-on': if (tb.syncOn) return false; tb.syncOn = true; return true;
