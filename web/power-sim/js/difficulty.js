@@ -134,7 +134,17 @@
   function openManualFor(el) {
     if (!window.PPSManWin) return;
     var me = PPSManWin.open("emerg"); if (!me) return;
-    var rows = [].slice.call(me.client.querySelectorAll(".man-tbl tbody tr"));
+    // 緊急マニュアルは改訂版の手順書(docs/html)をウィンドウ内に表示している。読み込み後に表の行を探す
+    var fr = me.client.querySelector("iframe");
+    if (!fr) return;
+    var go = function () { try { hitRows(el, fr.contentDocument); } catch (e) {} };
+    if (fr.contentDocument && fr.contentDocument.readyState === "complete" && fr.contentDocument.querySelector("tr")) go();
+    else fr.addEventListener("load", go, { once: true });
+  }
+  function hitRows(el, d) {
+    if (!d) return;
+    if (!d.getElementById("mwHitCss")) { var st = d.createElement("style"); st.id = "mwHitCss"; st.textContent = ".mw-hit td{background:#fff1a8 !important}"; d.head.appendChild(st); }
+    var rows = [].slice.call(d.querySelectorAll("table tbody tr, table tr")).filter(function (r) { return r.querySelector("td"); });
     rows.forEach(function (r) { r.classList.remove("mw-hit"); });
     var tile = norm(el.dataset.tile && TILE_ROW[el.dataset.tile] ? TILE_ROW[el.dataset.tile][lang() === "ja" ? 0 : 1] : el.textContent);
     ALIAS.forEach(function (a) { tile = tile.replace(a[0], a[1]); });
@@ -144,10 +154,7 @@
       var bl = 0; rows.forEach(function (r, i) { var l = matchLevel(t, alts[i]); if (l > bl) { bl = l; best = r; } });
       return !!best;
     });
-    if (best) {
-      best.classList.add("mw-hit");
-      var doc = me.client.querySelector(".w7-doc"); if (doc) doc.scrollTop = Math.max(0, best.offsetTop - 60);
-    }
+    if (best) { best.classList.add("mw-hit"); best.scrollIntoView({ block: "center" }); }
   }
   function start() {
     var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);

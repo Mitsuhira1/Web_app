@@ -77,7 +77,15 @@
       + d.protections.map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + '</td><td class="man-mono">' + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>"; }).join("")
       + "</tbody></table></div></div>";
   }
-  var BODY = { detail: bodyDetail, quick: bodyQuick, emerg: bodyEmerg };
+  // 改訂版マニュアル(docs/html/*.html)を、PDF を開かずにウィンドウの中で表示する
+  var DOCF = { detail: "manual", quick: "quickstart", emerg: "emergency" };
+  function bodyDoc(k) {
+    return function (me) {
+      var base = (window.PPS_BASE_PREFIX != null) ? window.PPS_BASE_PREFIX : (/\/(pwr|bwr|steam|gtcc|hydro)\//.test(location.pathname) ? "../" : "");
+      me.client.innerHTML = '<iframe class="mw-frame" src="' + base + "docs/html/" + DOCF[k] + "-" + plantId() + '.html" title="' + esc(kname(k)) + '"></iframe>';
+    };
+  }
+  var BODY = { detail: bodyDoc("detail"), quick: bodyDoc("quick"), emerg: bodyDoc("emerg") };
 
   function openKind(k) {
     var me = open[k];

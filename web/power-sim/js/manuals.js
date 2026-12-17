@@ -746,6 +746,7 @@
       thItem: '項目', thSpec: '仕様', thIc: 'IC', thCond: '運転状態', thDetail: '内容',
       thCtrl: '操作項目', thDesc: '役割・操作方法',
       thAlarm: '警報 / 保護', thThresh: '作動基準', thAction: '挙動・対処',
+      doc_overview: '概要', doc_manual: '運転マニュアル', doc_quickstart: 'クイックスタート', doc_emergency: '緊急時対応手順書',
       btnPdf: '運転技術規程 PDF（全12頁・図解版）',
       pdfTitle: '図版・断面図・実波形入りの完全版 PDF（全12頁）を新しいタブで開く',
       btnQs: 'クイックスタート PDF（2頁）',
@@ -770,6 +771,7 @@
       thItem: 'Parameter', thSpec: 'Specification', thIc: 'IC', thCond: 'State', thDetail: 'Description',
       thCtrl: 'Control', thDesc: 'Function & Usage',
       thAlarm: 'Alarm / Protection', thThresh: 'Threshold', thAction: 'Action / Response',
+      doc_overview: 'Overview', doc_manual: 'Operating Manual', doc_quickstart: 'Quick Start', doc_emergency: 'Emergency Procedures',
       btnPdf: 'FULL PDF MANUAL (12p Illustrated)',
       pdfTitle: 'Open full 12-page illustrated PDF technical regulation in a new tab',
       btnQs: 'QUICK START PDF (2p)',
@@ -820,15 +822,15 @@
     var sub = l === 'en' ? u.subEn : u.subJa;
     var cat = l === 'en' ? u.catEn : u.catJa;
 
-    var pdfBtn = u.pdf
-      ? '<a class="man-pdf" href="' + esc(BASE_PREFIX + u.pdf) + '" target="_blank" rel="noopener" title="' + esc(t.pdfTitle) + '">' + esc(t.btnPdf) + '</a>'
-      : '';
-    // クイックスタート・緊急時対応手順書 (docs/quickstart-*.pdf, docs/emergency-*.pdf)
+    // 運転マニュアル・クイックスタート・緊急時対応手順書を画面内で表示 (docs/html/*.html)
     var pdfKey = u.pdf ? /manual-([a-z]+)\.pdf$/.exec(u.pdf) : null;
-    if (pdfKey) {
-      pdfBtn += '<a class="man-pdf" href="' + esc(BASE_PREFIX + 'docs/quickstart-' + pdfKey[1] + '.pdf') + '" target="_blank" rel="noopener" title="' + esc(t.qsTitle) + '">' + esc(t.btnQs) + '</a>';
-      pdfBtn += '<a class="man-pdf" href="' + esc(BASE_PREFIX + 'docs/emergency-' + pdfKey[1] + '.pdf') + '" target="_blank" rel="noopener" title="' + esc(t.eopTitle) + '">' + esc(t.btnEop) + '</a>';
-    }
+    var docSel = opts.doc || 'overview';
+    var pdfBtn = pdfKey
+      ? ['overview', 'manual', 'quickstart', 'emergency'].map(function (k) {
+          var on = k === docSel;
+          return '<button type="button" class="man-docbtn' + (on ? ' on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-man-doc="' + k + '" data-man-key="' + esc(pdfKey[1]) + '">' + esc(t['doc_' + k]) + '</button>';
+        }).join('')
+      : '';
     var launchBtn = opts.showLaunch
       ? '<button type="button" class="man-launch" data-man-launch="' + esc(u.id) + '">' + esc(t.btnLaunch) + '</button>'
       : '';
@@ -850,7 +852,16 @@
           '</div>' +
           actions +
         '</header>' +
+        '<div class="man-body">' + (docSel !== 'overview' && pdfKey ? docFrame(pdfKey[1], docSel) : overviewHTML(d, c, t)) + '</div>' +
+      '</article>';
+  }
 
+  function docFrame(key, doc) {
+    return '<iframe class="man-frame" src="' + esc(BASE_PREFIX + 'docs/html/' + doc + '-' + key + '.html') + '" title="' + esc(doc) + '"></iframe>';
+  }
+
+  function overviewHTML(d, c, t) {
+    return '' +
         '<section class="man-sec">' +
           '<h3>' + esc(t.secOverview) + '</h3>' +
           '<p class="man-lead">' + esc(d.overview) + '</p>' +
@@ -906,9 +917,26 @@
           '<table class="man-tbl"><tbody>' +
             c.items.map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') +
           '</tbody></table>' +
-        '</section>' +
-      '</article>';
+        '</section>';
   }
+
+  // 文書切替（概要／運転マニュアル／クイックスタート／緊急時対応）
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-man-doc]') : null;
+    if (!b) return;
+    var art = b.closest('.man-doc');
+    if (!art) return;
+    var doc = b.getAttribute('data-man-doc');
+    var u = findUnit(art.getAttribute('data-unit'));
+    var l = curLang();
+    var body = art.querySelector('.man-body');
+    body.innerHTML = doc === 'overview' ? overviewHTML(u[l], COMMON[l], UI[l]) : docFrame(b.getAttribute('data-man-key'), doc);
+    art.querySelectorAll('[data-man-doc]').forEach(function (x) {
+      var on = x === b;
+      x.classList.toggle('on', on);
+      x.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
 
   /* ---------- プラント画面用モーダルビューア ---------- */
   var modalEl = null;

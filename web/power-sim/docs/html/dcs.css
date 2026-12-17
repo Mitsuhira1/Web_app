@@ -1,0 +1,41 @@
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Noto Sans CJK JP",sans-serif;color:#14171a;font-size:8.2pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;background:#fff;position:relative;page-break-after:always;overflow:hidden}
+.page:last-child{page-break-after:auto}
+.in{position:absolute;left:14mm;right:14mm;top:10mm;bottom:9mm;display:flex;flex-direction:column}
+.mono{font-family:"Noto Sans Mono CJK JP",monospace}
+.rh{display:flex;align-items:stretch;height:7mm;font-size:7.4pt;border-bottom:.8pt solid #0a50a0}
+.rh .id{background:#0a50a0;color:#fff;font-family:"Noto Sans Mono CJK JP";padding:0 2.4mm;display:flex;align-items:center;font-weight:700}
+.rh .t{padding:0 3mm;display:flex;align-items:center;color:#28323c;font-weight:700}
+.rh .r{margin-left:auto;display:flex;align-items:center;color:#5a646e;font-family:"Noto Sans Mono CJK JP"}
+.ch{margin-top:4mm;background:#28323c;color:#fff;display:flex;align-items:center;height:9mm;font-size:12pt;font-weight:700}
+.ch .n{background:#0a50a0;height:100%;display:flex;align-items:center;padding:0 3.4mm;font-family:"Noto Sans Mono CJK JP";margin-right:3.4mm}
+.ch .e{margin-left:auto;margin-right:3mm;font-size:7pt;font-weight:400;color:#b4bcc4;font-family:"Noto Sans Mono CJK JP";letter-spacing:.06em}
+.lead{margin:2.2mm 0 1.6mm;font-size:8.2pt}
+h3{margin:3mm 0 1.4mm;font-size:9.6pt;font-weight:700;color:#14171a;border-left:1.6mm solid #0a50a0;padding:.4mm 0 .4mm 2.2mm;background:linear-gradient(90deg,#e8ecf0,#fff 70%)}
+table.t{width:100%;border-collapse:collapse;font-size:7.5pt;line-height:1.42}
+table.t th{background:#c8ced4;border:.5pt solid #6a747e;text-align:left;padding:.9mm 1.6mm;font-weight:700}
+table.t td{border:.5pt solid #9aa3ac;padding:.9mm 1.6mm;vertical-align:top;background:#fff}
+table.t tr:nth-child(even) td{background:#f2f4f6}
+table.t td.s{background:#e3e7eb;font-weight:700;white-space:nowrap}
+.tg{font-family:"Noto Sans Mono CJK JP",monospace;font-size:.9em;background:#e8bc3c;color:#14171a;border:.5pt solid #7a5a00;padding:0 .9mm;white-space:nowrap}
+.bk{font-size:.9em;background:#c8ced4;color:#000;border:.5pt solid #000;box-shadow:inset .5pt .5pt 0 #fff,inset -.5pt -.5pt 0 #5a646e;padding:0 1.2mm;white-space:nowrap}
+.rd{color:#c8102e;font-weight:700}
+.ft{margin-top:auto;border-top:.6pt solid #6a747e;padding-top:1.2mm;display:flex;justify-content:space-between;font-size:6.6pt;color:#5a646e}
+.fig{border:.6pt solid #28323c;position:relative;margin-top:1mm;background:#5a6670}
+.fig img{display:block;width:100%}
+.pin{position:absolute;width:4.8mm;height:4.8mm;margin:-2.4mm 0 0 -2.4mm;background:#0a50a0;color:#fff;border:.7pt solid #fff;font:700 7pt "Noto Sans Mono CJK JP",monospace;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 .5pt #0a50a0}
+.cap{font-size:7.3pt;margin:1mm 0 .4mm;color:#28323c}
+.cap b{color:#0a50a0}
+.row{display:flex;gap:3mm}
+.sf{border:.8pt solid;display:flex;flex-direction:column;font-size:7.5pt}
+.sf .h{font-weight:700;padding:.5mm 2mm;letter-spacing:.04em;font-size:7.6pt;display:flex;align-items:center;gap:1.4mm}
+.sf .b{padding:1.2mm 2.2mm;background:#fff}
+.sf.d{border-color:#c8102e}.sf.d .h{background:#c8102e;color:#fff}
+.sf.w{border-color:#ff7900}.sf.w .h{background:#ff7900;color:#000}
+.sf.c{border-color:#ffd100}.sf.c .h{background:#ffd100;color:#000}
+.sf.n{border-color:#005eb8}.sf.n .h{background:#005eb8;color:#fff;font-style:italic}
+.tri{display:inline-block;width:0;height:0;border-left:1.6mm solid transparent;border-right:1.6mm solid transparent;border-bottom:2.8mm solid currentColor;position:relative}
+.box{border:.6pt solid #9aa3ac;background:#f2f4f6;padding:1.4mm 2.2mm;font-size:7.6pt}
