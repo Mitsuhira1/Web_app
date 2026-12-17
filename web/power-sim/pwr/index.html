@@ -419,7 +419,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 </div></section>
 
 <!-- ================= 3. 炉心・CVCS (3列高密度・空白ゼロ) ================= -->
-<section class="pwr-view pps-scope" id="view-core"><div class="vgrid g3core">
+<section class="pwr-view pps-scope" id="view-core" data-noalign><div class="vgrid g3core">
  <!-- Col 1: 制御棒5バンク + 炉心余裕 + 炉心/CVCS記録計 -->
  <div class="col">
   <div class="panel fix">
@@ -512,7 +512,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 </div></section>
 
 <!-- ================= 4. 給水・復水 (1号機 rbmk_04 と同一 3列高密度) ================= -->
-<section class="pwr-view pps-scope" id="view-feed"><div class="vgrid g3b">
+<section class="pwr-view pps-scope" id="view-feed" data-noalign><div class="vgrid g3b">
  <!-- Col 1: 5 stacked tight panels -->
  <div class="col">
   <div class="panel fix">
@@ -612,7 +612,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 </div></section>
 
 <!-- ================= 5. タービン・復水器 (1号機 rbmk_05 と同一 3列＋模式板＋MA＋ピストル開閉器) ================= -->
-<section class="pwr-view pps-scope" id="view-turb"><div class="vgrid g3c">
+<section class="pwr-view pps-scope" id="view-turb" data-noalign><div class="vgrid g3c">
  <!-- Col 1: タービン補機・MSR + 振動・伸び差 (PWRタービン模式板付き) -->
  <div class="col">
   <div class="panel fix">
@@ -709,7 +709,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 </div></section>
 
 <!-- ================= 6. 安全系・補機 (上段3列高密度 + 下段12連ロータリー切替インターロック 65-01) ================= -->
-<section class="pwr-view pps-scope" id="view-safe"><div class="safe-layout">
+<section class="pwr-view pps-scope" id="view-safe" data-noalign><div class="safe-layout">
  <div class="safe-top">
   <!-- Col 1: ECCS水源・注入 + 蓄圧注入タンク ACC + 格納容器監視 -->
   <div class="col">
@@ -1311,5 +1311,6 @@ new MutationObserver(ms=>{
 <script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
 <script src="../js/dcstop.js"></script>
+<script src="../js/panel-align.js"></script>
 </body>
 </html>

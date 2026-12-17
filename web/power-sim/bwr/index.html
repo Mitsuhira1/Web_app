@@ -358,7 +358,7 @@
   </div></section>
 
   <!-- ================= 3. 炉心・再循環 (出力流量マップ・MCPR・RWCU・CRD) ================= -->
-  <section class="bop-view pps-scope" id="view-core"><div class="vgrid g3core">
+  <section class="bop-view pps-scope" id="view-core" data-noalign><div class="vgrid g3core">
     <div class="col">
       <div class="panel fix">
         <div class="pttl"><span class="mp">再循環ポンプ・MG速度</span><span class="tagplate">66-11</span></div>
@@ -438,7 +438,7 @@
   </div></section>
 
   <!-- ================= 4. 給水・復水 (直接サイクル: 脱気器なし・復水濾過脱塩 CF+CD・RFP×3) ================= -->
-  <section class="bop-view pps-scope" id="view-feed"><div class="vgrid g3b">
+  <section class="bop-view pps-scope" id="view-feed" data-noalign><div class="vgrid g3b">
     <div class="col">
       <div class="panel fix">
         <div class="pttl"><span class="mp">復水貯蔵タンク CST</span><span class="tagplate">41-01</span></div>
@@ -539,7 +539,7 @@
   </div></section>
 
   <!-- ================= 5. タービン・オフガス (BWR模式板 + 昇速/EHC + 発電機 + SJAE/OG/HWC) ================= -->
-  <section class="bop-view pps-scope" id="view-turb"><div class="vgrid g3c">
+  <section class="bop-view pps-scope" id="view-turb" data-noalign><div class="vgrid g3c">
     <div class="col">
       <div class="panel fix">
         <div class="pttl"><span class="mp">タービン補機・MSR</span><span class="tagplate">52-01</span></div>
@@ -634,7 +634,7 @@
   </div></section>
 
   <!-- ================= 6. 安全系・Mark-II PCV (PCV/S/P + RHR 5モード + 3区分 EDG A/B/H + 12連インターロック) ================= -->
-  <section class="bop-view pps-scope" id="view-safe"><div class="safe-layout">
+  <section class="bop-view pps-scope" id="view-safe" data-noalign><div class="safe-layout">
     <div class="safe-top">
       <div class="col">
         <div class="panel fix">
@@ -1184,5 +1184,6 @@ new MutationObserver(ms=>{
 <script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
 <script src="../js/dcstop.js"></script>
+<script src="../js/panel-align.js"></script>
 </body>
 </html>

@@ -210,3 +210,17 @@ body.ppstd :is(.stile,.stw):is(.on,.on-red).blink::before{animation:statBlink 1s
  * 暗い盤の時の明るい字のままだった物を、ほかの名札と同じ黒い字にする */
 body.ppstd :is(#mainTab,#pps-id) :is(.lbl,.strip .lb){color:#111312}
 body.ppstd .tstat{color:#111312}
+
+/* 見本: 中身のない所に盤の背景を伸ばさない(1号機 給水・復水 と同じ) — 記録計(canvas)の盤だけは伸ばす */
+.panel.grow:not(:has(canvas)):is(#_,*){flex:none !important;height:auto !important}
+.ilkp:is(#_,*){flex:none !important}
+.ilkp>.ilkg:is(#_,*){flex:none !important;align-content:start}
+[id^=view-] .panel.grow:not(:has(canvas)):is(#_,*){flex:none !important;height:auto !important}
+[id^=view-] .panel.grow:not(:has(canvas))>.genlow:is(#_,*){flex:none !important}
+/* 65-01 インターロック: スイッチを詰めて1段に並べる(盤の高さは中身まで) */
+.ilkp:is(#_,*){align-self:flex-start;width:max-content !important;max-width:100%}
+.ilkp>.ilkg:is(#_,*){display:grid !important;grid-template-columns:repeat(var(--ilk-cols,6),150px) !important;justify-content:start !important;gap:6px 8px !important}
+#view-grid .ilkp>.ilkg:is(#_,*){--ilk-cols:5}
+:is(.safe-layout,.aqcs-layout,.grid-layout):is(#_,*)>:is(.safe-top,.aqcs-top,.grid-top){flex:0 1 auto !important}
+.grid-layout:is(#_,*)>.grid-top{flex:0 0 auto !important}
+#view-grid .panel.grow>.gis-low:is(#_,*){flex:none !important}

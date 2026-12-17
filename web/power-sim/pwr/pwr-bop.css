@@ -205,3 +205,43 @@ body.ppstd #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !important;column-ga
 
 /* 状態通知 (dcs-r3 右端) */
 #bopNotice{margin-left:auto;font-size:10.5px;color:#ffff9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+/* 2号機 タービン・復水器: 段をそろえる(1段目 52-01/53-01/55-01、2段目 52-21/54-01/55-11+記録計) */
+#view-turb .col>.panel:is(#_,*){flex:none !important}
+#view-turb .col:nth-child(1)>.panel:nth-child(1):is(#_,*),
+#view-turb .col:nth-child(2)>.panel:nth-child(1):is(#_,*),
+#view-turb .col:nth-child(3)>.panel:nth-child(1):is(#_,*){height:247px !important}
+#view-turb .col:nth-child(1)>.panel:nth-child(2):is(#_,*),
+#view-turb .col:nth-child(2)>.panel:nth-child(2):is(#_,*){height:373px !important}
+#view-turb .col:nth-child(3)>.panel:nth-child(3):is(#_,*){height:250px !important}
+
+/* 段そろえ #view-safe */
+#view-safe .col>*:is(#_,*){flex:none !important}
+#view-safe .col:nth-child(1)>*:nth-child(1):is(#_,*){height:180px !important;min-height:0 !important}
+#view-safe .col:nth-child(1)>*:nth-child(2):is(#_,*){height:154px !important;min-height:0 !important}
+#view-safe .col:nth-child(1)>*:nth-child(3):is(#_,*){height:124px !important;min-height:0 !important}
+#view-safe .col:nth-child(2)>*:nth-child(1):is(#_,*){height:180px !important;min-height:0 !important}
+#view-safe .col:nth-child(2)>*:nth-child(2):is(#_,*){height:154px !important;min-height:0 !important}
+#view-safe .col:nth-child(2)>*:nth-child(3):is(#_,*){height:124px !important;min-height:0 !important}
+#view-safe .col:nth-child(3)>*:nth-child(1):is(#_,*){height:470px !important;min-height:0 !important}
+/* 見本: 段そろえ */
+#view-core .col>*{flex:none!important}
+#view-core .col:nth-child(1)>*:nth-child(1):is(#_,*){height:266px!important;min-height:0!important}
+#view-core .col:nth-child(1)>*:nth-child(2):is(#_,*){height:154px!important;min-height:0!important}
+#view-core .col:nth-child(1)>*:nth-child(3):is(#_,*){height:183px!important;min-height:0!important}
+#view-core .col:nth-child(2)>*:nth-child(1):is(#_,*){height:426px!important;min-height:0!important}
+#view-core .col:nth-child(2)>*:nth-child(2):is(#_,*){height:183px!important;min-height:0!important}
+#view-core .col:nth-child(3)>*:nth-child(1):is(#_,*){height:266px!important;min-height:0!important}
+#view-core .col:nth-child(3)>*:nth-child(2):is(#_,*){height:154px!important;min-height:0!important}
+#view-core .col:nth-child(3)>*:nth-child(3):is(#_,*){height:183px!important;min-height:0!important}
+#view-feed .col>*{flex:none!important}
+#view-feed .col:nth-child(1)>*:nth-child(1):is(#_,*){height:154px!important;min-height:0!important}
+#view-feed .col:nth-child(1)>*:nth-child(2):is(#_,*){height:93px!important;min-height:0!important}
+#view-feed .col:nth-child(1)>*:nth-child(3):is(#_,*){height:96px!important;min-height:0!important}
+#view-feed .col:nth-child(1)>*:nth-child(4):is(#_,*){height:122px!important;min-height:0!important}
+#view-feed .col:nth-child(1)>*:nth-child(5):is(#_,*){height:210px!important;min-height:0!important}
+#view-feed .col:nth-child(2)>*:nth-child(1):is(#_,*){height:154px!important;min-height:0!important}
+#view-feed .col:nth-child(2)>*:nth-child(2):is(#_,*){height:195px!important;min-height:0!important}
+#view-feed .col:nth-child(2)>*:nth-child(3):is(#_,*){height:122px!important;min-height:0!important}
+#view-feed .col:nth-child(2)>*:nth-child(4):is(#_,*){height:210px!important;min-height:0!important}
+#view-feed .col:nth-child(3)>*:nth-child(1):is(#_,*){height:699px!important;min-height:0!important}
+#view-feed .col:nth-child(1)>*:last-child:is(#_,*){height:210px!important;min-height:0!important}

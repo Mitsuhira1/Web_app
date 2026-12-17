@@ -483,7 +483,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
   </div></section>
 
   <!-- ================= 4. 給水・復水 (1・2号機と完全同一 3列 + 脱気器 DA-1 + T-BFP×2 / M-BFP C) ================= -->
-  <section class="bop-view pps-scope" id="view-feed"><div class="vgrid g3b">
+  <section class="bop-view pps-scope" id="view-feed" data-noalign><div class="vgrid g3b">
     <div class="col">
       <div class="panel fix">
         <div class="pttl"><span class="mp">復水貯蔵タンク CST</span><span class="tagplate">41-01</span></div>
@@ -584,7 +584,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
   </div></section>
 
   <!-- ================= 5. タービン・復水器 (再熱HP-IP-LP模式板 + 3000rpm昇速/高低圧バイパス + 発電機 + 復水器/寿命) ================= -->
-  <section class="bop-view pps-scope" id="view-turb"><div class="vgrid g3c">
+  <section class="bop-view pps-scope" id="view-turb" data-noalign><div class="vgrid g3c">
     <div class="col">
       <div class="panel fix">
         <div class="pttl"><span class="mp">タービン補機・固定子冷却</span><span class="tagplate">52-01</span></div>
@@ -679,7 +679,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
   </div></section>
 
   <!-- ================= 6. 排煙処理 AQCS (SCR 脱硝 / ESP 4区画 / 湿式石灰石 FGD / CEMS + 12連インターロック) ================= -->
-  <section class="bop-view pps-scope" id="view-aqcs"><div class="aqcs-layout">
+  <section class="bop-view pps-scope" id="view-aqcs" data-noalign><div class="aqcs-layout">
     <div class="aqcs-top">
       <div class="col">
         <div class="panel fix">
@@ -1437,5 +1437,6 @@ new MutationObserver(ms=>{
 <script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
 <script src="../js/dcstop.js"></script>
+<script src="../js/panel-align.js"></script>
 </body>
 </html>

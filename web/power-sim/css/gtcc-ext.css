@@ -277,3 +277,20 @@ body.ppstd :where(#extView) #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !im
 #saveModal .saveslot .st{font-size:9.5px;color:#3d403d;font-family:Consolas,monospace;white-space:nowrap}
 #saveModal .saveslot .sbtns{display:flex;gap:3px}
 #saveModal .saveslot button{padding:2px 6px;font-size:10.5px}
+
+/* 段そろえ :where(#extView) #view-safe */
+:where(#extView) #view-safe .col>*:is(#_,*){flex:none !important}
+:where(#extView) #view-safe .col:nth-child(1)>*:nth-child(1):is(#_,*){height:160px !important;min-height:0 !important}
+:where(#extView) #view-safe .col:nth-child(1)>*:nth-child(2):is(#_,*){height:190px !important;min-height:0 !important}
+:where(#extView) #view-safe .col:nth-child(2)>*:nth-child(1):is(#_,*){height:160px !important;min-height:0 !important}
+:where(#extView) #view-safe .col:nth-child(2)>*:nth-child(2):is(#_,*){height:190px !important;min-height:0 !important}
+:where(#extView) #view-safe .col:nth-child(2)>*:nth-child(3):is(#_,*){height:100px !important;min-height:0 !important}
+:where(#extView) #view-safe .col:nth-child(3)>*:nth-child(1):is(#_,*){height:160px !important;min-height:0 !important}
+:where(#extView) #view-safe .col:nth-child(3)>*:nth-child(2):is(#_,*){height:190px !important;min-height:0 !important}
+/* 65-01: 盤は中身の高さまで、スイッチは詰めて1段 */
+:where(#extView) #view-safe .ilkp:is(#_,*){flex:none !important}
+:where(#extView) #view-safe .ilkp>.ilkg:is(#_,*){flex:none !important;align-content:start}
+:where(#extView) #view-safe .ilkg>div>.pps-npl{overflow:hidden}
+
+:where(#extView) #view-safe .ilkp:is(#_,*){align-self:flex-start;width:max-content !important}
+:where(#extView) #view-safe .ilkp>.ilkg:is(#_,*){grid-template-columns:repeat(6,150px) !important;justify-content:start !important;gap:6px 8px !important}
