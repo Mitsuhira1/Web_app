@@ -147,16 +147,21 @@
     return A_FUEL * (this.tFuel - this.tFuel0) + A_COOL * (this.tCool - this.tCool0) + VOID_FULL * this.void * 0 + VOID_FULL * Math.max(0, this.void - 0.03) / 0.97 + A_MOD * (this.tMod - DEF.modT);
   };
   Simulator.prototype._balance = function () {
-    if (this.ic.id === 'cold') { this.rhoBias = 0; return; }
-    this.rhoBias = -(this._devRho() + this._xeRho() + this._fbRho());   // 燃料交換で保つ余剰反応度
-    if (this.ic.id === 'hotStandby') { this.rhoBias -= 0; this.lzc = 0.9; this.lzcZone.fill(0.9); }   // 水位を上げて未臨界 (≈ -3.5 mk)
+    // 燃料交換で保つ余剰反応度は炉心の性質なので、どの初期条件でも定格平衡 (LZC 40%・調整棒 全挿入・Xe 平衡・係数の基準温度) で決める
+    var d = DEF;
+    this.rhoBias = (0.4 * d.worthLZC + d.worthADJ + XE_EQ_MK) * MK;
+    if (this.ic.id === 'hotStandby') {                        // Xe がない分は減速材のホウ素で打ち消す (Xe なし定格で LZC 40%)。ゾーン水位 90% で未臨界
+      this.lzc = 0.9; this.lzcZone.fill(0.9); this.modPoison = XE_EQ_MK / 60;
+    }
   };
+  // 出力の上限: 熱出力で 100% (崩壊熱がまだ溜まっていない起動直後は、中性子出力を少し上げて熱出力を合わせる。炉出力の熱較正)
+  Simulator.prototype._nMax = function () { var dec = this.decayFrac == null ? 0.069 : this.decayFrac; return clamp((1 - dec) / (1 - 0.069), 1.0, 1.03); };
   Simulator.prototype._event = function (code, msg) { this.events.push({ t: this.t, code: code, msg: msg }); if (this.events.length > 200) this.events.shift(); };
 
   // ---------------------------------------------------------- 操作
   Simulator.prototype.setPowerSet = function (f) {
     if (this.sds1Tripped || this.sds2Tripped) { this._event('RRS_BLOCK', '停止系作動中'); return; }
-    this.powerSet = clamp(f, 1e-7, 1.0); this.mode = this.brk ? this.mode : 'alternate';
+    this.powerSet = clamp(f, 1e-7, this._nMax()); this.mode = this.brk ? this.mode : 'alternate';
   };
   Simulator.prototype.setRampRate = function (r) { this.rampRate = clamp(r, 0.0001, 0.01); };
   Simulator.prototype.setMode = function (m) { if (m === 'normal' && !this.brk) { this._event('MODE_BLOCK', '通常モードは並列後'); return; } this.mode = m; this._event('MODE', m === 'normal' ? '通常モード (原子炉がタービンに追従)' : '代替モード (タービンが原子炉に追従)'); };
@@ -186,7 +191,7 @@
     this.sds2Tripped = false; this.sds2Armed = true; this._event('SDS2_RESET', 'SDS2 復帰 (毒物は減速材浄化で抜く)');
   };
   Simulator.prototype.purify = function (on) { this.purifyOn = !!on; };
-  Simulator.prototype.gssRemove = function () { if (!this.gss) return; this.gss = false; this.purifyOn = true; this._event('GSS', '保証停止 解除: 減速材の毒物を浄化で抜く'); };
+  Simulator.prototype.gssRemove = function () { if (!this.gss) return; this.gss = false; this.purifyOn = true; this._gssTo = XE_EQ_MK / 60; this._event('GSS', '保証停止 解除: 減速材の毒物を起動用の濃度まで浄化で抜く'); };
   Simulator.prototype.pumpStart = function (i) {
     if (this.pumpOn[i]) return; if (this.htP < 2) { this._event('PUMP_BLOCK', 'HTP-' + (i + 1) + ' 起動阻止 (1 次圧 低: NPSH)'); return; }
     this.pumpOn[i] = true; this._event('PUMP_ON', 'HTP-' + (i + 1) + ' 起動');
@@ -245,7 +250,7 @@
     if (this.setback) { this.powerSet = Math.max(this.setback.to, Math.min(this.powerSet, this.n) - this.setback.rate * h); if (this.n <= this.setback.to + 0.005) { this._event('SETBACK_END', 'セットバック 終了'); this.setback = null; } }
     if (this.mode === 'normal' && this.brk && !this.setback) {          // 通常モード: BPC が主蒸気圧を保つよう出力目標を動かす
       var pe = d.steamP - this.steamP; this._bpcI = clamp((this._bpcI || 0) + pe * 0.004 * h, -0.2, 0.2);
-      this.powerSet = clamp((this.steamFlow - (this._svFlow || 0)) / d.steamFlowRated + pe * 0.3 + this._bpcI, 0.02, 1.0);   // 蒸気流量の先行 + 主蒸気圧の PI
+      this.powerSet = clamp((this.steamFlow - (this._svFlow || 0)) / d.steamFlowRated + pe * 0.3 + this._bpcI, 0.02, this._nMax());   // 蒸気流量の先行 + 主蒸気圧の PI
     }
     // 出力目標の動き: 低出力では一定周期 (約 60 s) の指数で、上では rampRate [/s] で上げる (推定)
     if (this.powerSet > this.powerTarget) this.powerTarget = Math.min(this.powerSet, this.powerTarget + Math.min(this.powerTarget * h / 60, this.rampRate * h));
@@ -256,25 +261,31 @@
       // 誤差 = 出力の対数比 (低出力でも効く) + 出力変化率 (周期の逆数) で減衰をつける PI 制御 (推定の利得)
       var nn = Math.max(this.n, 1e-9), inv = this.period > 0 && this.period < 1e8 ? 1 / this.period : (this.period < 0 && this.period > -1e8 ? 1 / this.period : 0);
       var err = clamp(Math.log(nn / Math.max(this.powerTarget, 1e-9)), -1, 1);
-      this._lzcI = clamp((this._lzcI || 0) + clamp(err, -0.3, 0.3) * 0.04 * h, -0.45, 0.6);   // 誤差は ±0.3 で頭打ち (ワインドアップ防止)
+      var eI = clamp(err, -0.3, 0.3); if ((this.lzc <= 0.001 && eI < 0) || (this.lzc >= 0.999 && eI > 0)) eI = 0;   // 水位が端に着いたら積分しない
+      this._lzcI = clamp((this._lzcI || 0) + eI * 0.04 * h, -0.45, 0.6);   // 誤差は ±0.3 で頭打ち (ワインドアップ防止)
       lzcWant = clamp(0.4 + err * 1.5 + clamp(inv, -0.2, 0.2) * 12 + this._lzcI, 0, 1);
       // 調整棒: LZC が高すぎ (> 70%) なら挿入、低すぎ (< 20%) なら 1 バンクずつ引抜 (Xe のオーバーライド)
-      if (this.lzc < 0.2 && err < -0.02 && this.n > 0.05 && this.mca.every(function (x) { return x < 0.01; }) && !this._adjBusy) { for (i = 0; i < 7; i++) if (this.adjTarget[i] > 0.5) { this.adjTarget[i] = 0; this._event('ADJ_OUT', '調整棒 バンク ' + (i + 1) + ' 引抜 (LZC 低)'); this._adjBusy = 240; this._lzcI += 15 / 7 / 7 * 1.0; break; } }
-      else if (this.lzc > 0.75 && this._lzcI > 0.3 && !this._adjBusy) { for (i = 6; i >= 0; i--) if (this.adjTarget[i] < 0.5) { this.adjTarget[i] = 1; this._event('ADJ_IN', '調整棒 バンク ' + (i + 1) + ' 挿入 (LZC 高)'); this._adjBusy = 240; this._lzcI -= 15 / 7 / 7 * 1.0; break; } }
+      if (this.lzc < 0.15 && err < 0.01 && this.n > 0.05 && this.mca.every(function (x) { return x < 0.01; }) && !this._adjBusy) { for (i = 0; i < 7; i++) if (this.adjTarget[i] > 0.5) { this.adjTarget[i] = 0; this._event('ADJ_OUT', '調整棒 バンク ' + (i + 1) + ' 引抜 (LZC 低)'); this._adjBusy = 240; break; } }
+      else if (this.lzc > 0.75 && this._lzcI > 0.3 && !this._adjBusy) { for (i = 6; i >= 0; i--) if (this.adjTarget[i] < 0.5) { this.adjTarget[i] = 1; this._event('ADJ_IN', '調整棒 バンク ' + (i + 1) + ' 挿入 (LZC 高)'); this._adjBusy = 240; break; } }
       if (this._adjBusy) this._adjBusy = Math.max(0, this._adjBusy - h);
       if (!this.stepback) for (i = 0; i < 4; i++) this.mcaTarget[i] = this.lzc > 0.9 ? 1 : (this.lzc < 0.3 && err < 0 ? 0 : this.mca[i]);   // RRS は MCA をゆっくり引き抜く
     } else if (this.lzcManual != null) lzcWant = this.lzcManual;
     if (this.sds1Tripped || this.sds2Tripped) lzcWant = 1;
     this.lzc += clamp(lzcWant - this.lzc, -0.01 * h, 0.01 * h);   // 水位の変化 1%/s (推定: 全範囲 ≈ 100 s)
     for (i = 0; i < 14; i++) this.lzcZone[i] = clamp(this.lzc + 0.04 * Math.sin(i * 1.7 + this.t / 900) * (this.n > 0.05 ? 1 : 0), 0, 1);
-    for (i = 0; i < 7; i++) this.adjBank[i] += clamp(this.adjTarget[i] - this.adjBank[i], -h / 45, h / 45);   // 1 バンク 約 45 s (推定)
+    var ss0 = 0, ss1 = 0;
+    for (i = 0; i < 7; i++) { ss0 += smoothstep(this.adjBank[i]); this.adjBank[i] += clamp(this.adjTarget[i] - this.adjBank[i], -h / 90, h / 90); ss1 += smoothstep(this.adjBank[i]); }   // 1 バンク 約 90 s (推定)
+    if (this.rrsAuto && ss1 !== ss0) this._lzcI = clamp((this._lzcI || 0) - (ss1 - ss0) / 7 * this.def.worthADJ / this.def.worthLZC, -0.45, 0.6);   // 調整棒の反応度変化を同じだけ LZC で打ち消す (先行補償)
     for (i = 0; i < 4; i++) this.mca[i] += clamp(this.mcaTarget[i] - this.mca[i], -h / 400, this.stepback ? h / 2 : h / 120);   // 引抜 約 400 s, 挿入 120 s, 落下 約 2 s (推定)   // 落下 約 2 s
     if (this.stepback && (this.n <= this.stepback.to || this.mca.every(function (x) { return x > 0.99; }))) {   // 目標出力に届いたら MCA を止める (部分落下)
       for (i = 0; i < 4; i++) this.mcaTarget[i] = this.mca[i]; this._event('STEPBACK_END', 'ステップバック 終了 (MCA ' + Math.round(this.mca[0] * 100) + '%)'); this.stepback = false; this._lzcI = 0.2; }
     // 停止系
     if (this.sds1Tripped) this.sds1 = Math.min(1, this.sds1 + h / 1.5); else if (this.sds1Armed) this.sds1 = Math.max(0, this.sds1 - h / 120);
     if (this.sds2Tripped) this.sds2 = Math.min(1, this.sds2 + h / 1.0); else if (this.purifyOn) this.sds2 = Math.max(0, this.sds2 - h / 3600);
-    if (this.purifyOn && !this.gss) this.modPoison = Math.max(0, this.modPoison - h / 7200);   // 減速材浄化 (イオン交換) 約 2 時間 (推定)
+    if (this.purifyOn && !this.gss) {                         // 減速材浄化 (イオン交換)。全量で約 2 時間 (推定)
+      this.modPoison = Math.max(0, this.modPoison - h / 7200);
+      if (this._gssTo != null && this.modPoison <= this._gssTo) { this.modPoison = this._gssTo; this._gssTo = null; this.purifyOn = false; this._event('GSS_END', '保証停止 解除 終了: 減速材の毒物を起動用の濃度まで下げた (浄化 停止)'); }
+    }
     // --- 反応度
     var rDev = this._devRho(), rXe = this._xeRho(), rFb = this._fbRho();
     var rho = rDev + rXe + rFb + this.rhoBias;
@@ -335,7 +346,12 @@
     var hot = this.tCool > 200;
     var pTarget = hot ? (this.pumpOn.some(Boolean) ? 0 : 0) : 0;
     var dP = (this.pzrHeater * 0.03 - this.pzrBleed * 0.05 + swell / Math.max(h, 1e-3) * 0.6 - (this.loca || 0) * 0.3) * h;
-    if (!hot) this.htP += (0.5 + this.tCool * 0.005 - this.htP) * Math.min(1, h / 60);
+    if (!hot) {
+      // 低温時: 自動なら充てん・抽出で昇温に合わせて加圧する (200 ℃ で 9.5 MPa 以上になるように。推定)
+      var pCold = this.htPAuto ? Math.min(d.htP, 2.2 + Math.max(0, this.tCool - 60) * 0.06) : 0.5 + this.tCool * 0.005;
+      var dpc = pCold - this.htP; this.htP += clamp(dpc, -0.02 * h, 0.02 * h) - (this.loca || 0) * 0.3 * h;
+      this.htP = clamp(this.htP, 0.1, 12.5);
+    }
     else this.htP = clamp(this.htP + dP + (this.void > 0.05 ? (tsat(this.htP) < tOutCalc ? 0.001 * h : 0) : 0), 0.1, 12.5);
     if (this.htP > 11.0) { this._lrv = true; this.htP -= 1.5 * h; } else this._lrv = false;   // 液体逃し弁 (推定 11 MPa)
     // 減速材 (別系統で冷却)
@@ -398,7 +414,7 @@
   // ---------------------------------------------------------- 保護 (SDS1 と SDS2 はそれぞれ独立の 3 チャネル 2 out of 3。設定値は推定)
   Simulator.prototype._protect = function (h) {
     var a = this.alarms = {};
-    a.N_HI = this.n > 1.03; a.ROP = this.n > 1.15;
+    a.N_HI = this.n > 1.03 * this._nMax(); a.ROP = this.n > 1.15;
     a.LOGRATE = this.logRate > 10;
     a.HT_P_HI = this.htP > 10.3; a.HT_P_LO = this.htP < 9.0 && this.tCool > 200;
     a.PZR_LVL_LO = this.pzrLevel < 0.15; a.PZR_LVL_HI = this.pzrLevel > 0.85;
@@ -417,7 +433,8 @@
       if (a.SG_LVL_LO && this.n > 0.6) this.doSetback(0.6, 'SG 水位 低');
       if (this.lzcZone.some(function (z) { return z > 0.95; }) && this.n > 0.6) this.doSetback(0.6, 'ゾーン水位 高');
       if (this.tMod > 75 && this.n > 0.6) this.doSetback(0.6, '減速材 温度 高');
-      if (this.n > 1.08) this.doStepback('中性子 過出力', 0.9); else if (this.n > 1.04) this.doSetback(0.95, '中性子 過出力', 0.005);
+      var nCal = this._nMax();                              // 熱較正した 100% に対する比で見る
+      if (this.n > 1.08 * nCal) this.doStepback('中性子 過出力', 0.9); else if (this.n > 1.04 * nCal) this.doSetback(0.95, '中性子 過出力', 0.005);
     }
     if (!this.sds1Tripped) {
       var t1 = null;
