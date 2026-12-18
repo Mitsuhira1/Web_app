@@ -95,7 +95,7 @@
     strip('51-14', 'タービン 仕事', 'wT', 0, 700, 'MW') + '</div>';
   tb += '<div class="panel fix">' + ttl('圧縮機 (20 段)', '51-21') + strip('51-22', '入口', 'tCi', 0, 60, '℃', rzH(67)) + strip('51-23', '出口', 'tCo', 0, 300, '℃') +
     strip('51-24', '圧縮機 仕事', 'wC', 0, 500, 'MW') + '<div class="fz">' + kv('正味', 'netW', 'MW') + kv('サイクル効率', 'eta', '%') + '</div></div>';
-  tb += '<div class="panel grow">' + ttl('軸振動・軸受', '52-21') + strip('52-22', '軸振動', 'vib', 0, 10, 'mm/s', rzH(70)) + strip('52-23', '軸受温度', 'brgT', 0, 120, '℃', rzH(75)) + '</div></div>';
+  tb += '<div class="panel fix">' + ttl('軸振動・軸受', '52-21') + strip('52-22', '軸振動', 'vib', 0, 10, 'mm/s', rzH(70)) + strip('52-23', '軸受温度', 'brgT', 0, 120, '℃', rzH(75)) + '</div>' + rec('c8trC', '51-31', [['タービン 入口', '#b8321f'], ['タービン 出口', '#27407e'], ['圧縮機 出口', '#2d7a36'], ['圧縮機 入口', '#8a5a14']]) + '</div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('起動・負荷制御 (3600 rpm)', '53-01') + '<div class="fz">' + kv('回転数', 'rpm', 'rpm') + kv('負荷 指令', 'ldRef', 'MW') + '</div>' +
     '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells">' + cell('起動装置 SFC', 'sfc-off', '切', 'sfcOff', 'sfc-on', '入', 'sfcOn') +
     '<div><span class="lab">ガスタービン</span><span class="brow b2"><button data-bact="tg-trip" data-lens="rd" data-bo="tgTr">GT トリップ</button><button data-bact="tg-reset">GT 復帰</button></span></div>' +
@@ -247,6 +247,7 @@
   function P(lo, hi, unit, color, f, dec) { return { lo: lo, hi: hi, unit: unit, color: color, get: f, dec: dec || 0 }; }
   function G(k) { return function (p) { return p[k]; }; }
   var TR = {
+    c8trC: [P(0, 950, '℃', '#b8321f', G('tOut')), P(0, 700, '℃', '#27407e', G('tTo')), P(0, 300, '℃', '#2d7a36', G('tCo')), P(0, 60, '℃', '#8a5a14', G('tCi'))],
     c8trL: [P(-2, 2, '%/s', '#b8321f', G('lr'), 1), P(0, 700, 'MW', '#27407e', G('th')), P(0, 45, 'MW', '#2d7a36', G('dH'))],
     c8trN: [P(-8, 1, 'lg', '#b8321f', G('lgN')), P(0, 120, '%', '#27407e', G('nP')), P(0, 2.5, '比', '#2d7a36', G('xe'), 1), P(0, 100, '%', '#8a5a14', G('ri'))],
     c8trP: [P(0, 950, '℃', '#b8321f', G('tOut')), P(0, 700, '℃', '#27407e', G('tIn')), P(0, 1500, '℃', '#2d7a36', G('tF')), P(0, 1100, '℃', '#8a5a14', G('tG'))],
