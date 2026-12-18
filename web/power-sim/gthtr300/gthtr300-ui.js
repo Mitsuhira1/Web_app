@@ -188,7 +188,7 @@
   if (!window.PPSMA) return;
   PPSMA.sim(function () { return window.gthtrSim && window.gthtrSim(); });
   PPSMA.opt({ dig: 'dwin num' });
-  PPSMA.add({ id: 'g10to', kind: 'sp', name: '炉出口温度 設定', tag: '13-12', lo: 400, hi: 900, labels: [400, 650, 900], unit: '℃', dec: 0, cells: 4,
+  PPSMA.add({ id: 'g10to', kind: 'sp', name: '炉出口温度 設定', tag: '13-12', lo: 400, hi: 860, labels: [400, 630, 860], unit: '℃', dec: 0, cells: 4,
     sp: function (s) { return s.tOutSet; }, pv: function (s) { return s.getState().tCoreOut; },
     dn: function (s) { s.setTOutSet(s.tOutSet - 5); }, up: function (s) { s.setTOutSet(s.tOutSet + 5); } });
   PPSMA.add({ id: 'g10iv', name: 'インベントリ', tag: '22-02', auto: true, stroke: 20, ramp: 60,
