@@ -312,7 +312,9 @@
     }
     var Cloop = 230e3 * cp / 1e3;
     var rhrQ = this.rhrOn ? 25 * clamp((this.tIn - 40) / 100, 0, 1) : 0;
-    this.tIn += ((mdot * cp * (this.tOut - this.tIn)) / 1e3 - qSG - rhrQ + (this.n < 0.001 && nOn === 0 ? 0 : 0)) / Cloop * h + (qFC - (qFC)) * 0;
+    var qPump = 0; for (i = 0; i < 4; i++) qPump += 5 * Math.pow(this.pumpRpm[i] / d.pumpRpmRated, 3);   // ГЦН の入熱 1 台 約 5 MW (推定)。冷態からの昇温はこの熱で行う
+    this.qPump = qPump;
+    this.tIn += ((mdot * cp * (this.tOut - this.tIn)) / 1e3 - qSG - rhrQ + qPump + (this.n < 0.001 && nOn === 0 ? 0 : 0)) / Cloop * h + (qFC - (qFC)) * 0;
     // 冷却材の熱は SG と RHR で抜き、コアからの熱は tOut 経由で入る
     this.tIn = Math.max(this.tIn, 20);
     // 加圧器: 冷却材の膨張・収縮で水位が動き、ヒータ・スプレイで圧力を保つ
@@ -332,7 +334,11 @@
       this.pzrHeater = clamp(-pe * 5 + 0.15, 0, 1); this.pzrSpray = clamp((pe - 0.1) * 3, 0, 1);
     }
     var hot = this.tCool > 200;
-    if (!hot) this.p1 += (2.0 + this.tCool * 0.01 - this.p1) * Math.min(1, h / 60);
+    if (!hot) {
+      // 低温時: 自動なら加圧器ヒータで蒸気泡を作り、昇温に合わせて加圧する (ГЦН の起動に 3.0 MPa 以上。200 ℃ で約 14.7 MPa。推定)
+      var pCold = this.pzrAuto ? Math.min(d.p1, 3.5 + Math.max(0, this.tCool - 60) * 0.08) : 2.0 + this.tCool * 0.01;
+      this.p1 = clamp(this.p1 + clamp(pCold - this.p1, -0.02 * h, 0.02 * h) - this.loca * 1.5 * h, 0.1, 19);
+    }
     else {
       var dP = (this.pzrHeater * 0.012 - this.pzrSpray * 0.03 - 0.002 + swell / Math.max(h, 1e-3) * 1.2 * h / Math.max(h, 1e-3) * 0 + swell * 9 / Math.max(h, 1e-3) * h - this.loca * 1.5 + (inj > 0 ? 0 : 0)) * h;
       this.p1 = clamp(this.p1 + dP + (this.pzrLevel > 0.98 ? swell * 40 : 0), 0.1, 19);
