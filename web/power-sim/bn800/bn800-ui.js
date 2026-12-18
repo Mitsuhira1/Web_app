@@ -101,7 +101,7 @@
   });
   [0, 1, 2].forEach(function (i) {
     var w = document.createElement('span'); w.className = 'row';
-    w.innerHTML = '<span class="lbl">SG-' + (i + 1) + '</span><span class="lamp"></span><button class="drk">隔離</button><div class="dwin num" style="width:44px"><span>0</span></div>';
+    w.innerHTML = '<span class="lbl">SG-' + (i + 1) + '</span><span class="lamp"></span><button class="drk">隔離</button><div class="dwin num" style="width:36px"><span>0</span></div>';
     w.querySelector('button').onclick = function () { sim.sgIsolate(i); };
     $('sgOps').appendChild(w); sgEls.push({ lamp: w.querySelector('.lamp'), val: w.querySelector('.dwin span') });
   });

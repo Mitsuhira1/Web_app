@@ -112,8 +112,8 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 .pumprow{display:grid;grid-template-columns:62px 12px 40px 40px 1fr;gap:3px;align-items:center;margin-bottom:2px}
 .pumprow .nm{font-size:11px;font-weight:700;color:#f0eee2;white-space:nowrap}
 .pumprow .dwin{font-size:12px}
-.pumprow.pps-row{display:flex;gap:3px}.pumprow.pps-row .nm{width:58px !important;flex:none}.pumprow.pps-row .dwin{flex:1;min-width:0}.pumprow.pps-row .dwin small{display:none}
-#coreMap{height:210px !important;width:auto !important;display:block;margin:0 auto}
+.pumprow.pps-row{display:flex;gap:3px}.pumprow.pps-row .nm{width:50px !important;min-width:0 !important;flex:none !important;font-size:10px}.pumprow.pps-row .dwin{flex:1;min-width:0}.pumprow.pps-row .dwin small{display:none}
+#coreMap{height:120px !important;width:auto !important;display:block;margin:0 auto}
 .evlog{height:66px;overflow:hidden;background:#0b0e0b;color:#dce8c8;font-size:10.5px;line-height:13px;padding:2px 5px;font-family:Consolas,monospace}
 .sbtn{min-width:26px}
 #azGuard{display:flex;align-items:center;gap:10px}
@@ -126,7 +126,8 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/ctlsw.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/sizes.css">
-<style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:150px}</style>
+<style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}
+#alarms .atile:is(#_,*):is(#_,*){height:40px !important;min-height:0 !important;padding:2px !important;font-size:11px !important;line-height:1.15 !important}</style>
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -228,8 +229,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3000 rpm</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lamp" id="tgLamp"></span><button id="tgReset" class="grn">TG 復帰</button><button id="tgTrip" class="drk">TG トリップ</button><div class="dwin num" style="display:none" id="wTv">100</div></div>
-   <div class="row"><span class="lamp" id="cbLamp"></span><button id="cbOn" class="grn">遮断器 入</button><button id="cbOff">切</button><span class="lbl">真空</span><div class="dwin num" style="width:46px" id="wVac">95</div></div>
+   <div class="row" style="gap:10px;align-items:flex-end"><span class="lamp" id="tgLamp" hidden></span><button id="tgReset" class="grn">TG 復帰</button><button id="tgTrip" class="drk">TG トリップ</button><div class="dwin num" style="display:none" id="wTv">100</div><span class="lamp" id="cbLamp" hidden></span><button id="cbOn" class="grn">遮断器 入</button><button id="cbOff">切</button><span class="lbl">真空</span><div class="dwin num" style="width:46px" id="wVac">95</div></div>
   </div>
  </div>
 </div>
