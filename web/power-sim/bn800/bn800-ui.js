@@ -400,7 +400,7 @@
   setInterval(function () {
     var sim = window.bn800Sim && window.bn800Sim(); if (!sim) return; var g = sim.getState();
     if (++acc % 4 === 0) { hist.push(g.powerFrac); if (hist.length > 240) hist.shift(); }
-    if ($('nisTab').style.display === 'none') return;
+    if ($('nisTab').style.display === 'none' || !$('nSr')) return;
     $('nSr').textContent = g.powerFrac < 1e-4 ? Math.round(g.powerFrac * 1e9).toLocaleString() : '---';
     $('nIr').textContent = g.powerFrac < 0.1 && g.powerFrac > 1e-7 ? (g.powerFrac * 100).toExponential(1) : '---';
     $('nPr').textContent = g.powerFrac > 0.01 ? (g.powerFrac * 100).toFixed(1) : '---';
@@ -540,7 +540,7 @@
     var s = S(), g = s.getState();
     if (Math.floor(g.t / 10) !== lastT) { lastT = Math.floor(g.t / 10); hist.push(PENS.map(function (p) { return p[4](g); })); if (hist.length > 360) hist.shift(); }
     if ($('tbTab').style.display !== 'none') P.forEach(function (p) { p.rows.forEach(function (r, k) { p.v[k].textContent = r[1](g); }); });
-    if ($('recTab').style.display !== 'none') {
+    if ($('recTab').style.display !== 'none' && $('evlogBig')) {
       drawBig();
       $('evlogBig').innerHTML = g.events.slice().reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>');
     }
