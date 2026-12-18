@@ -15,7 +15,7 @@
     var s = document.currentScript && document.currentScript.src;
     return s ? s.replace(/js\/sound\.js(\?.*)?$/, 'sound/') : 'sound/';
   })();
-  var PLANT = (function () { var m = /\/(pwr|bwr|steam|gtcc|hydro)\//.exec(location.pathname); return m ? m[1] : 'rbmk'; })();
+  var PLANT = (function () { var m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.exec(location.pathname); return m ? m[1] : 'rbmk'; })();
   var LEVELS = [0, 0.35, 0.6, 1];   // 切・小・中・大
   var level = 2;
   try { var lv = localStorage.getItem('pps-snd'); if (lv === null) lv = localStorage.getItem('pps-rbmk-snd'); if (lv !== null && LEVELS[+lv] !== undefined) level = +lv; } catch (e) {}
@@ -353,7 +353,33 @@
       'alm-over': ['pp_alarm_03', null], 'alm-tmpH': [null, FA(7)], 'alm-upEmpty': [null, WB(1)], 'alm-pumpNG': [null, WB(2)]
     }
   }[PLANT] || {};
+  // 7〜10号機: 警報窓は計算の alarms から作る(盤の窓は点滅をクラスでなく消灯で表すため)。窓ごとに違う音を割り当てる。
+  // 重い警報(盤で赤)は原子力の録音 npp_alarm → pp_alarm、軽い警報は火災報知・警告音・ベル・ビープの順。足りない分は同じ音の高さ違い。
+  var ALM710 = {
+    bn800: { list: 'N_HI N_HIHI PERIOD PERIOD_HIHI T_OUT_HI T_OUT_HIHI T_IN_HI FLOW_LO PUMP_TRIP NA_LVL_LO NA_LVL_HI COVER_HI SG_H2 SG_H2_HIHI STEAM_P_HI STEAM_P_LO SV TG_TRIP VAC_LO FEED_LO NA_FREEZE PAZ AZ AP',
+      heavy: 'AZ PAZ N_HIHI PERIOD_HIHI T_OUT_HIHI SG_H2_HIHI NA_LVL_LO' },
+    candu6: { list: 'N_HI ROP LOGRATE HT_P_HI HT_P_LO PZR_LVL_LO PZR_LVL_HI HT_FLOW_LO SG_LVL_LO SG_LVL_HI STEAM_P_HI STEAM_P_LO MOD_T_HI LRV SV VOID LZC_HI LZC_LO XE_OVR SETBACK STEPBACK TG_TRIP SDS1 SDS2',
+      heavy: 'SDS1 SDS2 ROP LOGRATE HT_P_LO STEPBACK LRV' },
+    vver1200: { list: 'N_HI PERIOD P1_HI P1_LO PZR_LVL_HI PZR_LVL_LO SUBCOOL_LO FLOW_LO SG_LVL_LO SG_LVL_HI STEAM_P_HI STEAM_P_LO PRV SV BRU_A BRU_K GR10_LO BORON_LO PZ2 PZ1 UPZ TG_TRIP HPI AZ',
+      heavy: 'AZ PZ1 UPZ PERIOD P1_LO PRV HPI SUBCOOL_LO' },
+    gthtr300: { list: 'N_HI PERIOD T_OUT_HI T_OUT_LO FUEL_HI GRAPH_HI P_HI P_LO FLOW_LO COMP_IN_HI REC_HI OVSP BYPASS INV_MOVE TANK_LO ROD_BLOCK SCS RSS TG_TRIP SCRAM',
+      heavy: 'SCRAM RSS N_HI PERIOD FUEL_HI T_OUT_HI P_LO OVSP' }
+  }[PLANT];
+  var SIM710 = { bn800: 'bn800Sim', candu6: 'candu6Sim', vver1200: 'vverSim', gthtr300: 'gthtrSim' }[PLANT];
+  var HEAVY710 = {}, SND710 = {};
+  if (ALM710) (function () {
+    var HS = ['npp_alarm_01', 'npp_alarm_02', 'npp_alarm_03', 'npp_alarm_04', 'pp_alarm_01', 'pp_alarm_02', 'pp_alarm_03'];
+    var LS = ['firealarm_01', 'firealarm_02', 'firealarm_03', 'firealarm_04', 'firealarm_05', 'firealarm_06', 'firealarm_07',
+      'warning_beep_01', 'warning_beep_02', 'warning_beep_03', 'bell_01', 'beep_alarm_01', 'pc_beep_01', 'pc_beep_02', 'pc_beep_03', 'pc_beep_04', 'pc_beep_05'];
+    var hv = ALM710.heavy.split(' '), hi = 0, li = 0;
+    hv.forEach(function (k) { HEAVY710[k] = 1; });
+    hv.concat(ALM710.list.split(' ').filter(function (k) { return !HEAVY710[k]; })).forEach(function (k) {
+      if (HEAVY710[k]) { var n = hi++; SND710[k] = { s: HS[n % HS.length], loop: 1, g: /^pp_alarm/.test(HS[n % HS.length]) ? 0.2 : 0.26, r: n < HS.length ? 1 : 1.19 }; }
+      else { var m = li++; SND710[k] = { s: LS[m % LS.length], every: /^pc_beep|^beep/.test(LS[m % LS.length]) ? 4 : 3.12, g: 0.28, r: m < LS.length ? 1 : 1.19 }; }
+    });
+  })();
   function winSound(id, red) {
+    if (SND710[id]) return SND710[id];
     var e = WIN_SND[id], f = e && (red ? (e[0] || e[1]) : (e[1] || e[0]));
     if (!f) return null;
     return /_loop$|^npp_alarm|^pp_alarm/.test(f) ? { s: f, loop: 1, g: /^pp_alarm/.test(f) ? 0.2 : 0.26 } : { s: f, every: 3.12, g: 0.28 };
@@ -503,8 +529,10 @@
 
   /* ---------- 2〜6号機: 計算の状態と盤を見て鳴らす ---------- */
   var gsim = null, gprev = null, gT = 0, silenced = false, blinkSeen = {};
+  var ack710 = {};   // 7〜10号機: 確認した警報(盤の「確認」と同じ扱い。消えたら戻す)
   var gPendStart = null, gPendStop = null;   // 数値キー(台数)で数えた最後の始動・停止の模擬時刻。.stat(運転の窓)の遅れた変化を同じ機器の二重数えにしないため
   function wrapStep() {
+    if (SIM710) { try { if (typeof window[SIM710] === 'function') gsim = window[SIM710](); } catch (e) {} return; }
     var A = [window.PowerPlantSimPWR, window.PowerPlantSimBWR, window.PowerPlantSimSteam, window.PowerPlantSimGTCC, window.PowerPlantSimHydro];
     A.forEach(function (a) {
       var C = a && (a.Simulator || a.SteamSim || a.HydroSim), P = C && C.prototype;
@@ -518,8 +546,8 @@
     var s = gsim.getState(), bd = boardEl();
     var o = { t: num(s.t), rod: typeof s.rodInsertion === 'number' ? s.rodInsertion : null,
       rpm: num(s.speedRpm != null ? s.speedRpm : (s.turbineRpm != null ? s.turbineRpm : s.rpm)),
-      mw: num(s.electricMW != null ? s.electricMW : (s.grossMW != null ? s.grossMW : s.netMW)),
-      brk: !!(s.synchronized || s.breakerClosed || s.gridConnected || s.genBreakerClosed || (s.electricMW > 1 && !s.turbineTripped)),
+      mw: num(s.electricMW != null ? s.electricMW : (s.grossMW != null ? s.grossMW : (s.netMW != null ? s.netMW : s.elecMW))),
+      brk: !!(s.brk || s.synchronized || s.breakerClosed || s.gridConnected || s.genBreakerClosed || (s.electricMW > 1 && !s.turbineTripped)),
       run: {}, nRun: 0, alm: {} };
     // 回っている機器: 盤の「運転」の窓(点灯)と、台数の値
     if (bd) [].forEach.call(bd.querySelectorAll('.stat'), function (e, i) { var on = e.classList.contains('on') && !e.classList.contains('blink'); o.run['st' + i] = on; if (on) o.nRun++; });
@@ -527,9 +555,24 @@
       if (typeof s[k] === 'number') { o.run[k] = s[k]; o.nRun += s[k]; }
     });
     o.rcFast = s.recircPumpFast && s.recircPumpOn ? [0, 1].map(function (i) { return !!(s.recircPumpFast[i] && s.recircPumpOn[i]); }) : null;   // 3号機 再循環ポンプの高速
-    o.mdbfp = !!s.mdbfpRunning; o.hasRpm = s.speedRpm != null || s.turbineRpm != null || s.rpm != null; o.tripped = !!s.turbineTripped;
+    o.mdbfp = !!s.mdbfpRunning; o.hasRpm = s.speedRpm != null || s.turbineRpm != null || s.rpm != null; o.tripped = !!(s.turbineTripped || s.tgTripped);
+    if (ALM710) {
+      // 7〜10号機: ポンプ類の運転(配列)と台数、制御棒、警報は計算の値から
+      ['pumpOn', 'pump2On', 'cwOn', 'ahx', 'sdcOn', 'rhrOn'].forEach(function (k) {
+        if (Array.isArray(s[k])) s[k].forEach(function (v, i) { o.run[k + i] = !!v; if (v) o.nRun++; });
+        else if (typeof s[k] === 'boolean') { o.run[k] = s[k]; if (s[k]) o.nRun++; }
+      });
+      ['feedPumps', 'feedOn'].forEach(function (k) { if (typeof s[k] === 'number') { o.run[k] = s[k]; o.nRun += s[k]; } });
+      var rv = PLANT === 'bn800' ? s.ks : (PLANT === 'gthtr300' ? s.rodIn : (Array.isArray(s.rod) ? s.rod.reduce(function (a, b) { return a + b; }, 0) / s.rod.length : s.rod));
+      o.rod = typeof rv === 'number' && isFinite(rv) ? rv : null;
+      var al = s.alarms || {};
+      Object.keys(al).forEach(function (k) {
+        if (!al[k] || !SND710[k]) { delete ack710[k]; return; }
+        if (!ack710[k]) o.alm[k] = !!HEAVY710[k];
+      });
+    }
     // 警報窓: 点滅している(確認していない)窓
-    if (bd) [].forEach.call(bd.querySelectorAll('#alarms > *, #annunGrid > *, #almGrid > *'), function (e, i) {
+    if (bd && !ALM710) [].forEach.call(bd.querySelectorAll('#alarms > *, #annunGrid > *, #almGrid > *'), function (e, i) {
       if (!e.classList.contains('blink')) return;
       var red = /(^|\s)(r|trip|on-red)(\s|$)/.test(e.className);
       o.alm[e.id || ('a' + i)] = red;
@@ -580,20 +623,27 @@
     });
     alarms(want);
     // 背景の音
-    var rpmN = PLANT === 'steam' || PLANT === 'gtcc' ? 3000 : (PLANT === 'pwr' ? 1800 : (PLANT === 'hydro' ? 360 : 1500));
+    var rpmN = { steam: 3000, gtcc: 3000, pwr: 1800, hydro: 360, bn800: 3000, candu6: 1800, vver1200: 3000, gthtr300: 3600 }[PLANT] || 1500;
     // PWR・BWR の計算は回転数を持たないので、タービンが止まっていなければ定格で回っているとする(音は 0.4 秒かけて変わる)
-    var rf = cur.hasRpm ? Math.min(1, cur.rpm / rpmN) : (cur.tripped ? 0 : 1), mwN = { pwr: 1150, bwr: 1100, steam: 600, gtcc: 840, hydro: 1950 }[PLANT] || 1000;
+    var rf = cur.hasRpm ? Math.min(1, cur.rpm / rpmN) : (cur.tripped ? 0 : 1), mwN = { pwr: 1150, bwr: 1100, steam: 600, gtcc: 840, hydro: 1950, bn800: 880, candu6: 728, vver1200: 1200, gthtr300: 275 }[PLANT] || 1000;
     loop('machine_room_loop', 0.1);
     loop('fan_high_loop', Math.min(0.3, 0.06 * Math.sqrt(cur.nRun)), { tau: 1.5 });
     loop('generator_loop', 0.2 * rf);
     loop('transformer_loop', cur.brk ? 0.08 + 0.1 * Math.min(1, cur.mw / mwN) : 0);
-    if (PLANT === 'gtcc') loop('fan_low_loop', 0.22 * rf, { rate: 0.6 + 0.8 * rf, tau: 1.0 });            // ガスタービンの吸気・圧縮機
+    if (PLANT === 'gtcc' || PLANT === 'gthtr300') loop('fan_low_loop', 0.22 * rf, { rate: 0.6 + 0.8 * rf, tau: 1.0 });            // ガスタービンの吸気・圧縮機
     if (PLANT === 'steam') loop('boiler_burn', cur.burning ? 0.13 : 0, { tau: 1.5 });              // ボイラの燃焼音
     if (PLANT === 'hydro') loop('water_room_loop', 0.08 + 0.16 * Math.min(1, cur.mw / mwN));             // 水車・水路の水
     gprev = cur;
   }
   if (PLANT !== 'rbmk') {
     wrapStep(); setTimeout(wrapStep, 0);
+    if (SIM710) {
+      setInterval(function () { if (!gsim) wrapStep(); }, 500);
+      document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('#almAck'); if (!b || !gsim) return;
+        try { var al = gsim.getState().alarms || {}; Object.keys(al).forEach(function (k) { if (al[k]) ack710[k] = 1; }); } catch (er) {}
+      }, true);
+    }
     setInterval(genericTick, 100);
     // A-04: ブザー止は画面文言に依存せず固定ID(全号機共通)で判定し、押下直後に消音する
     var BUZZER_IDS = { buzOff: 1, buzzerBtn: 1, bBuzz: 1, btnBuzzer: 1, buzBtn: 1 };
