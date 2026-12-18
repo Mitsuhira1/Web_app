@@ -173,13 +173,13 @@
     '<div><span class="lab">АРМ モード</span><span class="brow b2"><button data-bact="arm-n" data-bo="armN">N</button><button data-bact="arm-t" data-bo="armT">T</button></span></div>' +
     '<div><span class="lab">タービン</span><span class="brow b2"><button data-bact="tg-trip" data-lens="rd" data-bo="tgTr">TG トリップ</button><button data-bact="tg-reset">TG 復帰</button></span></div>' +
     '</div></div><div class="ma-bank"><div class="ma" data-ma="v9ld"></div><div class="ma" data-ma="v9lr"></div></div></div></div>';
-  tb += '<div class="panel grow">' + ttl('発電機', '54-01') + '<div class="gdials"><div><svg viewBox="0 0 100 100" id="c8dHz"></svg><span class="lab">周波数</span></div>' +
+  tb += '<div class="panel grow" style="flex:0 0 352px">' + ttl('発電機', '54-01') + '<div class="gdials"><div><svg viewBox="0 0 100 100" id="c8dHz"></svg><span class="lab">周波数</span></div>' +
     '<div><svg viewBox="0 0 100 100" id="c8dKv"></svg><span class="lab">電圧</span></div><div><svg viewBox="0 0 100 100" id="c8dMW"></svg><span class="lab">電力</span></div></div>' +
     '<div class="genlow"><div class="syncwrap"><svg viewBox="0 0 100 100" id="c8sync"></svg><div class="lab" style="text-align:center">同期検定器</div></div><div class="gsw"><div class="kvc">' +
     '<div class="kv"><span class="lab">系統</span><span class="dig w104"><span data-bv="grid">50.00</span><span class="unit">Hz</span></span></div>' +
     '<div class="kv"><span class="lab">調速弁</span><span class="dig w104"><span data-bv="gvP">0</span><span class="unit">%</span></span></div></div>' +
     '<div class="gsw-row"><div class="pps-cells"><div><span class="lab">励磁 AVR</span><button data-bact="avr-on" data-bo="avrOn">入</button><button data-bact="avr-off" data-bo="avrOff">切</button></div>' +
-    '<div><span class="lab">遮断器</span><span class="brow b2"><button data-bact="brk-open" data-bo="brkOff">開放</button><button data-bact="brk-close" data-bo="brkOn">投入</button></span></div></div></div></div></div></div></div>';
+    '<div><span class="lab">遮断器</span><span class="brow b2"><button data-bact="brk-open" data-bo="brkOff">開放</button><button data-bact="brk-close" data-bo="brkOn">投入</button></span></div></div></div></div></div></div>' + rec('c8trG', '54-21', [['電力', '#b8321f'], ['回転数', '#27407e'], ['熱出力', '#2d7a36']]) + '</div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('復水器', '55-01') + strip('55-02', '復水器真空', 'vac', 0, 100, 'kPa', rzL(85)) + '<div class="pps-cells winb">';
   for (i = 1; i <= 4; i++) tb += cell('循環水 ' + i, 'cw-start-' + i, '起動', 'cw' + i + 'On', 'cw-stop-' + i, '停止', 'cw' + i + 'Off', 'cw' + i + 'f', 'km³/h', 1);
   tb += cell('空気抽出器', 'vp-start', '起動', 'vpOn', 'vp-stop', '停止', 'vpOff', null, null, 1) + cell('真空破壊弁', 'vb-open', '開', 'vbO', 'vb-close', '閉', 'vbC') +
@@ -356,6 +356,7 @@
     c8trN: [P(-8, 1, 'lg', '#b8321f', G('lgN')), P(0, 120, '%', '#27407e', G('nP')), P(0, 2.5, '比', '#2d7a36', G('xe'), 1), P(0, 100, '%', '#8a5a14', G('g9'))],
     c8trP: [P(260, 340, '℃', '#b8321f', G('tOut')), P(260, 340, '℃', '#27407e', G('tIn')), P(12, 18, 'MPa', '#2d7a36', G('p1'), 1), P(0, 100, '%', '#8a5a14', G('pzL'))],
     c8trS: [P(-1.5, 1.5, 'm', '#b8321f', G('sgL'), 1), P(0, 9, 'MPa', '#2d7a36', G('stP'), 1), P(0, 7000, 't/h', '#8a5a14', G('fw')), P(0, 3.2, 'm', '#27407e', G('daL'), 1)],
+    c8trG: [P(0, 1300, 'MW', '#b8321f', G('mw')), P(0, 3300, 'rpm', '#27407e', G('rpm')), P(0, 3300, 'MWt', '#2d7a36', G('th'))],
     c8trT: [P(0, 3300, 'rpm', '#b8321f', G('rpm')), P(0, 100, 'kPa', '#27407e', G('vac')), P(0, 10, 'mm/s', '#2d7a36', G('vib')), P(0, 1300, 'MW', '#8a5a14', G('mw'))],
     c8trY: [P(0, 120, '%', '#b8321f', G('nP')), P(12, 18, 'MPa', '#27407e', G('p1'), 1), P(0, 9, 'MPa', '#2d7a36', G('stP'), 1), P(0, 100, '%', '#8a5a14', G('pzL'))]
   };
