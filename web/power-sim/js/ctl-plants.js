@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   if (!window.PPCtl) return;
-  var m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6)\//.exec(location.pathname), PLANT = m ? m[1] : "rbmk";
+  var m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200)\//.exec(location.pathname), PLANT = m ? m[1] : "rbmk";
   var A = function (a) { return '[data-act="' + a + '"]'; };
   var CFG = {
     rbmk: {
@@ -56,6 +56,14 @@
       sel: [["#bModeA", "#bModeN"], ["#bRrsM", "#bRrsA"], ['#mainTab [data-a="rr"][data-v="0.001"]', '#mainTab [data-a="rr"][data-v="0.005"]', '#mainTab [data-a="rr"][data-v="0.01"]'],
         ["#bSpd0", "#bSpd900", "#bSpd1800"], ['[data-bact="spd-0"]', '[data-bact="spd-900"]', '[data-bact="spd-1800"]'], ['[data-bact="acc-1"]', '[data-bact="acc-3"]', '[data-bact="acc-6"]'],
         ['[data-bact="mode-a"]', '[data-bact="mode-n"]'], ['[data-bact="rrs-m"]', '[data-bact="rrs-a"]'], ['[data-bact="pz-m"]', '[data-bact="pz-a"]']],
+      pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampOn("#cbLamp"); } }],
+        ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
+    // 9号機 VVER-1200: TG トリップ・УПЗ はカバー付き、АРМ・モード・変化率・昇速は切替スイッチ、遮断器は開閉器
+    vver1200: { guard: [["#tgTrip", { label: "TG トリップ" }], ['[data-bact="tg-trip"]', { label: "TG トリップ" }], ["#upzBtn", { label: "УПЗ 手動" }], ['[data-bact="upz"]', { label: "УПЗ 手動" }]],
+      mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
+      sel: [["#bArmOff", "#bArmOn"], ["#bArmN", "#bArmT"], ['#mainTab [data-a="rr"][data-v="0.0002"]', '#mainTab [data-a="rr"][data-v="0.0005"]', '#mainTab [data-a="rr"][data-v="0.001"]'],
+        ["#bSpd0", "#bSpd1500", "#bSpd3000"], ['[data-bact="spd-0"]', '[data-bact="spd-1500"]', '[data-bact="spd-3000"]'], ['[data-bact="acc-2"]', '[data-bact="acc-5"]', '[data-bact="acc-10"]'],
+        ['[data-bact="arm-off"]', '[data-bact="arm-on"]'], ['[data-bact="pz-m"]', '[data-bact="pz-a"]'], ['[data-bact="lv-m"]', '[data-bact="lv-a"]']],
       pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampOn("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     hydro: { sel: [{ b: ['[data-rate="8.333"]', '[data-rate="16.667"]', '[data-rate="28"]'], span: 160 }],

@@ -99,7 +99,7 @@ body.ppstd .pps-cells:is(#_,*):is(#_,*).tgcells{justify-content:space-between;fl
 canvas#rec{width:100%;height:114px;background:#ddd6bd;display:block;border:1px solid #3a3a30}
 #tripBox{background:#7a6a35;border:2px solid #33373a;padding:4px 12px 4px;display:flex;flex-direction:column;gap:2px}
 #tripBox .cvttl{display:flex;flex-direction:row;align-items:center;gap:8px}
-#tripBox .tripops{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding-top:6px}
+#tripBox .tripops{flex:1;display:flex;align-items:center;justify-content:center;gap:14px;padding-top:6px}
 #tripBox #tripReset:is(#_,*):is(#_,*){height:34px !important;min-height:0 !important;box-sizing:border-box}
 #tripBtn{background:#a31f14;color:#fff;font-size:16px;font-weight:700;padding:0;letter-spacing:2px}
 #diaWrap{background:#3f4448;border:0;height:100%;padding:0;box-shadow:none !important}
@@ -109,24 +109,34 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 .vstrip .lb{font-size:11px;color:#f0eee2;font-weight:700}
 .rodbar{position:relative;height:14px;background:#0b0e0b;border:1px solid #3a3a30}
 .rodbar i{position:absolute;left:0;top:0;bottom:0;background:#69a84f}
-.pumprow{display:grid;grid-template-columns:62px 12px 40px 40px 26px 26px 1fr;gap:3px;align-items:center;margin-bottom:2px}
+.pumprow{display:grid;grid-template-columns:62px 12px 40px 40px 1fr;gap:3px;align-items:center;margin-bottom:2px}
 .pumprow .nm{font-size:11px;font-weight:700;color:#f0eee2;white-space:nowrap}
 .pumprow .dwin{font-size:12px}
+.pumprow.pps-row{display:flex;gap:3px}.pumprow.pps-row .nm{width:50px !important;min-width:0 !important;flex:none !important;font-size:10px}.pumprow.pps-row .dwin{flex:1;min-width:0}.pumprow.pps-row .dwin small{display:none}
+#coreMap{height:110px !important;width:auto !important;max-width:100%;display:block;margin:0 auto}
 .evlog{height:66px;overflow:hidden;background:#0b0e0b;color:#dce8c8;font-size:10.5px;line-height:13px;padding:2px 5px;font-family:Consolas,monospace}
 .sbtn{min-width:26px}
 #azGuard{display:flex;align-items:center;gap:10px}
 #azCover{width:86px;height:40px;background:rgba(200,40,30,.35);border:2px solid #7a1d14;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;cursor:pointer}
 #azCover.open{display:none}
 #azBtn{width:86px;height:40px;background:#a31f14;color:#fff;font-size:16px;font-weight:700;letter-spacing:2px}
-.vgrid{display:grid;grid-template-columns:1fr 100px;gap:6px;align-items:center;margin-bottom:6px}
 .panel .lbl,.panel .t{color:#141614 !important}
-.gbar{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;height:120px;align-items:end;background:#0b0e0b;border:1px solid #3a3a30;padding:3px}
-.gbar i{display:block;background:#d0a060;width:100%}
-.gbar i.w{background:#3d7fc4}
-.glab{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;font-size:9px;text-align:center;color:#141614}
 </style>
+<link rel="stylesheet" href="../css/mastation.css">
+<link rel="stylesheet" href="../css/panel-std.css">
+<link rel="stylesheet" href="../css/ctlsw.css">
+<link rel="stylesheet" href="../css/bezel.css">
+<link rel="stylesheet" href="../css/sizes.css">
+<link rel="stylesheet" href="../css/edgemeter.css">
+<link rel="stylesheet" href="./vver1200-tabs.css">
+<style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}
+.c8top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px}
+.c8rrs{display:flex;gap:8px;align-items:flex-start}.c8rrs .c8knobs{flex:1;min-width:0}.c8rrs .marow{margin-top:0;flex:none}
+.c8tg{gap:10px;align-items:flex-end;flex-wrap:nowrap}
+body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr)) !important}body.ppstd .almwrap>#alarms#alarms:is(#_,*){flex:1 1 0 !important;min-width:0 !important;width:auto !important}
+#alarms .atile:is(#_,*):is(#_,*){height:40px !important;min-height:0 !important;padding:2px !important;font-size:11px !important;line-height:1.15 !important;white-space:normal !important}</style>
 </head>
-<body class="sim-page">
+<body class="sim-page ppstd">
 <header id="simbar">
  <div class="sb-left">
   <button id="menuBtn" title="メニュー" onclick="location.href='../index.html'">◀ メニュー</button>
@@ -164,24 +174,37 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 </div>
 <div id="tabs"><button class="tabbtn on" data-view="main">主操作盤</button><button class="tabbtn" data-view="nis">核計装・反応度</button><button class="tabbtn" data-view="pri">1次系・加圧器</button><button class="tabbtn" data-view="sg">SG・給水</button><button class="tabbtn" data-view="tb">タービン・復水器</button><button class="tabbtn" data-view="saf">保護 АЗ・ПЗ</button><button class="tabbtn" data-view="rec">記録・保守</button><button class="tabbtn" data-view="sys">系統盤</button><span class="tstat num" id="tabStat" style="margin-left:auto;color:#e8e6da"></span></div>
 
-<div id="mainTab"><div id="cols">
+<div id="mainTab" class="pps-scope"><div id="cols">
  <div>
-  <div class="panel" style="margin-bottom:6px">
-   <div class="phead"><span class="t">炉心 (燃料集合体 163 体)</span><span class="lbl">六角格子</span><span class="tagno">11-11</span></div>
+  <div class="c8top" style="margin-bottom:6px">
+  <div class="panel">
+   <div class="phead"><span class="t">炉心 (燃料集合体 163 体)</span><span class="tagno">11-11</span></div>
    <canvas id="coreMap" width="300" height="180"></canvas>
-   <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;margin-top:5px">
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:5px">
     <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
     <div><div class="lbl">周期 s</div><div class="dwin num" id="wPer">∞</div></div>
     <div><div class="lbl">反応度 pcm</div><div class="dwin num" id="wRho">0</div></div>
     <div><div class="lbl">H3BO3 g/kg</div><div class="dwin num" id="wB">4.00</div></div>
    </div>
   </div>
-  <div class="panel" style="margin-bottom:6px">
-   <div class="phead"><span class="t">制御棒 (引抜 %)</span><span class="tagno">13-01</span></div>
+  <div class="panel">
+   <div class="phead"><span class="t">制御棒 СУЗ</span><span class="tagno">13-01</span></div>
+   <div class="lbl" style="margin-bottom:4px">引抜 %</div>
    <div class="vstrip"><span class="lb">1〜9 群</span><div class="rodbar"><i id="barG19"></i></div></div>
    <div class="vstrip"><span class="lb">第10群</span><div class="rodbar"><i id="barG10"></i></div></div>
-   <div class="vstrip"><span class="lb">11・12群</span><div class="rodbar"><i id="barG1112"></i></div></div>
-   <div class="vstrip"><span class="lb">Xe 相対</span><div class="rodbar"><i id="barXe"></i></div></div>
+   <div class="vstrip"><span class="lb">11・12</span><div class="rodbar"><i id="barG1112"></i></div></div>
+   <div class="vstrip"><span class="lb">Xe</span><div class="rodbar"><i id="barXe"></i></div></div>
+  </div>
+  </div>
+  <div class="panel opsec" style="margin-bottom:6px">
+   <div class="phead"><span class="t">出力自動調整器 АРМ・制御棒</span><span class="tagno">13-11</span></div>
+   <div class="c8rrs"><div class="pps-cells c8knobs">
+    <div><span class="lbl">АРМ</span><button data-a="armOff" id="bArmOff">切</button><button data-a="armOn" id="bArmOn">入</button></div>
+    <div><span class="lbl">モード</span><button data-a="armN" id="bArmN">N</button><button data-a="armT" id="bArmT">T</button></div>
+    <div><span class="lbl">変化率</span><button data-a="rr" data-v="0.0002">1.2%/分</button><button data-a="rr" data-v="0.0005" class="on">3%/分</button><button data-a="rr" data-v="0.001">6%/分</button></div>
+    <div><span class="lbl">第10群</span><button data-a="g10In">挿入</button><button data-a="g10Out">引抜</button></div>
+    <div><span class="lbl">補給 ТК</span><button data-a="dil" id="bDil">希釈</button><button data-a="bor" id="bBor">ホウ酸</button><button data-a="mkOff" id="bMkOff" class="on">停止</button></div>
+   </div><div class="row marow"><div class="ma" data-ma="v9ps"></div></div></div>
   </div>
   <div class="panel">
    <div class="phead"><span class="t">事象記録</span><span class="tagno">14-01</span></div>
@@ -199,82 +222,67 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
    <div class="phead"><span class="t">記録計</span><span class="tagno">42-11</span></div>
-   <canvas id="rec" width="440" height="80" style="height:80px"></canvas>
+   <canvas id="rec" width="440" height="62" style="height:62px"></canvas>
    <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
   </div>
  </div>
  <div>
   <div class="panel opsec">
-   <div class="phead"><span class="t">出力自動調整器 АРМ</span><span class="tagno">13-11</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:56px">出力目標</span><button data-a="psDn5" class="sbtn">−5</button><button data-a="psDn" class="sbtn">−1</button><div class="dwin num" style="width:58px" id="wPs">100.0</div><button data-a="psUp" class="sbtn">＋1</button><button data-a="psUp5" class="sbtn">＋5</button></div>
-   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:56px">変化率</span><button data-a="rr" data-v="0.0002">1.2%/分</button><button data-a="rr" data-v="0.0005" class="on">3%/分</button><button data-a="rr" data-v="0.001">6%/分</button></div>
-   <div class="row"><span class="lbl" style="width:56px">運転</span><button data-a="armOn" id="bArmOn">АРМ 入</button><button data-a="armOff" id="bArmOff">切</button><button data-a="armN" id="bArmN">N</button><button data-a="armT" id="bArmT">T</button></div>
-  </div>
-  <div class="panel opsec">
-   <div class="phead"><span class="t">制御棒・ホウ酸</span><span class="tagno">13-21</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:56px">第 10 群</span><button data-a="g10In">挿入</button><button data-a="g10Stop">停止</button><button data-a="g10Out">引抜</button><span class="lbl">順送り</span><button data-a="seqOut">引抜</button><button data-a="seqIn">挿入</button></div>
-   <div class="row"><span class="lbl" style="width:56px">補給 ТК</span><button data-a="dil" id="bDil">希釈</button><button data-a="bor" id="bBor">ホウ酸</button><button data-a="mkOff" id="bMkOff" class="on">停止</button></div>
-  </div>
-  <div class="panel opsec">
    <div class="phead"><span class="t">1 次冷却材ポンプ ГЦН</span><span class="tagno">31-01</span></div><div id="pOps"></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水・蒸気</span><span class="tagno">37-01</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">給水ポンプ</span><button data-a="fpDn" class="sbtn">−</button><div class="dwin num" style="width:40px" id="wFp">2</div><button data-a="fpUp" class="sbtn">＋</button><button data-a="fwA" id="bFwA" class="on">自動</button><button data-a="fwM" id="bFwM">手動</button></div>
-   <div class="row"><span class="lbl" style="width:64px">БРУ-К</span><button data-a="bkA" id="bBkA" class="on">自動</button><button data-a="bkM" id="bBkM">手動</button><div class="dwin num" style="flex:1" id="wBk">0<small>%</small></div><span class="lbl">循環水</span><button data-a="cwOn" class="grn">入</button><button data-a="cwOff">切</button></div>
+   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">給水ポンプ</span><button data-a="fpUp" id="fpUp" class="grn">起動</button><button data-a="fpDn" id="fpDn">停止</button><span class="lbl">運転</span><div class="dwin num" style="width:40px" id="wFp">2</div><span class="lbl">台</span></div>
+   <div class="row"><span class="lbl" style="width:64px">БРУ-К</span><div class="dwin num" style="flex:1" id="wBk">0<small>%</small></div><span class="lbl">循環水</span><button data-a="cwOn" id="cwOn" class="grn">入</button><button data-a="cwOff" id="cwOff">切</button></div>
+   <div class="row marow"><div class="ma" data-ma="v9fw"></div><div class="ma" data-ma="v9bk"></div><div class="ma" data-ma="v9ld"></div></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3000 rpm</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lamp" id="tgLamp"></span><button data-a="tgReset" class="grn">TG 復帰</button><button data-a="tgTrip" class="drk">TG トリップ</button><span class="lbl">昇速</span><button data-a="spd0">0</button><button data-a="spd3000">3000</button></div>
-   <div class="row"><span class="lamp" id="cbLamp"></span><button data-a="cbOn" class="grn">遮断器 入</button><button data-a="cbOff">切</button><span class="lbl">負荷</span><button data-a="ldDn" class="sbtn">−</button><div class="dwin num" style="width:46px" id="wLd">1200</div><button data-a="ldUp" class="sbtn">＋</button></div>
+   <div class="row c8tg"><span class="lamp" id="tgLamp" hidden></span><button data-a="tgReset" id="tgReset" class="grn">TG 復帰</button><button data-a="tgTrip" id="tgTrip" class="drk">TG トリップ</button>
+    <span class="lbl">昇速</span><button data-a="spd0" id="bSpd0">0</button><button data-a="spd1500" id="bSpd1500">1500</button><button data-a="spd3000" id="bSpd3000">3000</button>
+    <span class="lamp" id="cbLamp" hidden></span><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">遮断器 入</button></div>
   </div>
  </div>
 </div>
 <div id="desk">
  <div id="tripBox" style="min-width:0">
-  <div class="cvttl"><span class="lbl" style="color:#fff">緊急停止 АЗ</span><span class="tagno">63-1</span></div>
-  <div class="tripops"><div id="azGuard"><div id="azCover" title="カバーを開く">カバー</div><button id="azBtn" hidden>АЗ</button></div><button data-a="azRst">АЗ 復帰</button><button data-a="upz" class="drk">УПЗ</button><button data-a="upzRst">УПЗ 復帰</button></div>
+  <div class="cvttl"><span class="lbl" style="color:#fff">緊急停止 АЗ・УПЗ</span><span class="tagno">63-1</span></div>
+  <div class="tripops"><div id="azGuard"><div id="azCover" title="カバーを開く">カバー</div><button id="azBtn" hidden>АЗ</button></div><button data-a="upz" id="upzBtn" class="drk">УПЗ</button><button data-a="azRst">АЗ 復帰</button><button data-a="upzRst">УПЗ 復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">加圧器 (1 次圧)</span><span class="tagno">33-01</span></div>
-  <div class="row"><button data-a="pzA" id="bPzA" class="on">自動</button><button data-a="pzM" id="bPzM">手動</button><span class="lbl">ヒータ</span><button data-a="htDn" class="sbtn">−</button><button data-a="htUp" class="sbtn">＋</button><span class="lbl">スプレイ</span><button data-a="spDn" class="sbtn">−</button><button data-a="spUp" class="sbtn">＋</button><div class="dwin num" style="width:60px" id="wP1">16.20</div></div>
+  <div class="row"><button data-a="pzA" id="bPzA" class="on">自動</button><button data-a="pzM" id="bPzM">手動</button><span class="lbl">1 次圧</span><div class="dwin num" style="width:70px" id="wP1">16.20</div></div>
  </div>
  <div class="panel" style="min-width:0">
-  <div class="phead"><span class="t">受動熱除去 СПОТ・余熱除去</span><span class="tagno">34-01</span></div>
-  <div class="row"><span class="lamp" id="spotLamp"></span><button data-a="spotOn" class="grn">СПОТ 作動</button><button data-a="spotOff">停止</button><span class="lamp" id="rhrLamp"></span><button data-a="rhrOn" class="grn">余熱除去 入</button><button data-a="rhrOff">切</button></div>
+  <div class="phead"><span class="t">СПОТ・余熱除去</span><span class="tagno">34-01</span></div>
+  <div class="row"><span class="lamp" id="spotLamp"></span><button data-a="spotOn" class="grn">СПОТ</button><button data-a="spotOff">停止</button><span class="lamp" id="rhrLamp"></span><button data-a="rhrOn" class="grn">余熱除去</button><button data-a="rhrOff">切</button></div>
  </div>
 </div>
 </div>
-<div id="nisTab" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:100%">
- <div class="panel"><div class="phead"><span class="t">制御棒 12 群 (引抜 %)</span><span class="tagno">13-31</span></div><div class="gbar" id="gbar"></div><div class="glab" id="glab"></div>
-  <div class="phead" style="margin-top:10px"><span class="t">群ごとの操作</span><span class="tagno">13-32</span></div><div id="grpRows"></div>
-  <div class="lbl" style="white-space:normal;line-height:15px;margin-top:6px">121 本を 12 群に分ける (内訳は推定)。第 10 群が作動群で АРМ が動かす。引抜は前の群が 50% を超えてから (重なり運転)。</div></div>
- <div class="panel"><div class="phead"><span class="t">中性子束 (対数)・Xe</span><span class="tagno">13-41</span></div><canvas id="nisLog" width="380" height="300"></canvas><div id="nisVals"></div></div>
- <div class="panel"><div class="phead"><span class="t">反応度の内訳 (pcm)</span><span class="tagno">13-51</span></div><div id="rhoVals"></div>
-  <div class="phead" style="margin-top:10px"><span class="t">ホウ酸 (補給水系 ТК)</span><span class="tagno">13-52</span></div>
-  <div class="row" style="margin-bottom:5px"><button data-a="dil">希釈</button><button data-a="bor">ホウ酸注入</button><button data-a="mkOff">停止</button></div>
-  <div class="row"><span class="lbl">速さ</span><button data-a="mkr" data-v="0.0001">遅</button><button data-a="mkr" data-v="0.0003">標準</button><button data-a="mkr" data-v="0.001">速</button></div>
-  <div class="lbl" style="white-space:normal;line-height:15px;margin-top:8px">β ≈ 620 pcm、即発中性子世代時間 ≈ 22 μs。ホウ酸 1 g/kg ≈ 1600 pcm、減速材温度係数 約 −40 pcm/℃ (ホウ酸が濃いと浅くなる)。いずれも推定。</div></div>
-</div></div>
-<div id="priTab" style="display:none;height:724px;padding:6px"><div id="priCols" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:100%"></div></div>
-<div id="sgTab" style="display:none;height:724px;padding:6px"><div id="sgCols" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;height:100%"></div></div>
-<div id="tbTab" style="display:none;height:724px;padding:6px"><div id="tbCols" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:100%"></div></div>
-<div id="safTab" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;height:100%">
- <div class="panel"><div class="phead"><span class="t">緊急停止 АЗ の条件と現在値</span><span class="tagno">63-11</span></div><div id="prot1"></div></div>
- <div class="panel"><div class="phead"><span class="t">予防保護 ПЗ-1・ПЗ-2・УПЗ</span><span class="tagno">63-21</span></div><div id="prot2"></div>
-  <div class="phead" style="margin-top:10px"><span class="t">非常用炉心冷却 (ГЕ-1・高圧注入)</span><span class="tagno">63-31</span></div><div id="eccsVals"></div>
-  <div class="row" style="margin-top:6px"><span class="lbl">ГЕ 隔離</span><button data-a="geIsoOn">隔離</button><button data-a="geIsoOff" class="grn">解除</button></div>
-  <div class="lbl" style="white-space:normal;line-height:15px;margin-top:8px">АЗ は全制御棒の落下、ПЗ-1 は第 10 群を挿入して出力を下げる、ПЗ-2 は引抜を止める、УПЗ は第 7 群を落として約 50% へ下げる。設定値は公開資料で確かめていない推定値。</div></div>
-</div></div>
-<div id="recTab" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:2fr 1fr;gap:6px;height:100%">
- <div class="panel" style="display:flex;flex-direction:column"><div class="phead"><span class="t">記録計 (6 ペン, 直近 60 分)</span><span class="tagno">42-21</span></div><canvas id="recBig" width="820" height="560" style="width:100%;flex:1;background:#ddd6bd;border:1px solid #3a3a30"></canvas><div id="recLeg" style="display:flex;gap:12px;font-size:11px;margin-top:3px;flex-wrap:wrap"></div></div>
- <div class="panel" style="display:flex;flex-direction:column"><div class="phead"><span class="t">事象記録</span><span class="tagno">14-11</span></div><div class="evlog" id="evlogBig" style="flex:1;height:auto;overflow:auto"></div>
-  <div class="phead" style="margin-top:6px"><span class="t">保存・読込</span><span class="tagno">14-21</span></div><div id="slots"></div></div>
-</div></div>
+<div id="nisTab" class="pps-scope" style="display:none;height:724px"></div>
+<div id="priTab" class="pps-scope" style="display:none;height:724px"></div>
+<div id="sgTab" class="pps-scope" style="display:none;height:724px"></div>
+<div id="tbTab" class="pps-scope" style="display:none;height:724px"></div>
+<div id="safTab" class="pps-scope" style="display:none;height:724px"></div>
+<div id="recTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" style="height:100%;padding:0;background:#3f4448"><svg id="sysSvg" viewBox="0 0 1268 712" style="width:100%;height:100%"></svg></div></div>
 </div></main>
 <script src="../js/viewport.js"></script>
 <script src="../js/plants/engine-vver1200.js"></script>
+<script src="../js/mastation.js"></script>
+<script src="../js/sound.js"></script>
+<script src="../js/dial.js"></script>
+<script src="../js/ctlsw.js"></script>
+<script src="../js/bop-common.js"></script>
 <script src="./vver1200-ui.js"></script>
+<script src="./vver1200-tabs.js"></script>
+<script src="../js/seg.js"></script>
+<script src="../js/panel-std.js"></script>
+<script src="../js/bezel.js"></script>
+<script src="../js/needle.js"></script>
+<script src="../js/edgemeter.js"></script>
+<script src="../js/pump-am.js"></script>
+<script src="../js/ctl-plants.js"></script>
+<script src="../js/lang-lock.js"></script>
 </body>
 </html>
