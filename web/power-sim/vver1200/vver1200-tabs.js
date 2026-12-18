@@ -428,7 +428,7 @@
     };
     var sgMax = Math.max.apply(null, g.sgLevel), bruA = g.bruA.some(function (b) { return b > 0.02; }), hot = g.tCool > 260;
     Object.assign(O, {
-      anN1: g.powerFrac > 1.04, anN2: !!g.alarms.PERIOD, anN3: g.logRate > 1, anN4: lgS > 5.4, anN5: !g.armOn, anN6: g.makeup === 'borate', anN7: g.makeup === 'dilute', anN8: g.scram,
+      anN1: g.powerFrac > 1.04, anN2: !!g.alarms.PERIOD, anN3: g.logRate > 1, anN4: lgS > 5.4 && n < 1e-3, anN5: !g.armOn, anN6: g.makeup === 'borate', anN7: g.makeup === 'dilute', anN8: g.scram,
       anP1: nOn < 4, anP2: g.tOut > 330, anP3: g.subcool < 10, anP4: g.flowFrac < 0.9 && g.powerFrac > 0.02, anP5: g.rhrOn, anP6: g.rhrOn && g.decayFrac > 0.002, anP7: g.tCool > 320, anP8: g.tFuel > 1600,
       anZ1: g.p1 > 16.8, anZ2: g.p1 < 15.2 && hot, anZ3: g.pzrLevel > 0.8, anZ4: g.pzrLevel < 0.3, anZ5: g.pzrHeater > 0.95, anZ6: g.pzrSpray > 0.05, anZ7: !g.pzrAuto, anZ8: !g.pzrLvlAuto,
       anF1: sgMax > 0.4, anF2: sgMin < -0.4, anF3: g.steamP > 7.3, anF4: g.steamP < 6.3 && hot, anF5: g.bruK > 0.02, anF6: bruA, anF7: g.msiv.some(function (m) { return !m; }), anF8: g.auxFeed, anF9: g.feedPumps === 0, anFA: !g.feedAuto, anFB: sgMin < -0.8, anFC: g.steamP < 5.9 && hot,
@@ -439,6 +439,11 @@
     for (j = 0; j < 4; j++) { O['pon' + j] = g.pumpOn[j]; O['poff' + j] = !g.pumpOn[j]; O['msO' + j] = g.msiv[j]; O['msC' + j] = !g.msiv[j]; }
     for (j = 0; j < 4; j++) { var cwj = f.cond.cw[j]; O['cw' + (j + 1) + 'On'] = !!(cwj && cwj.run); O['cw' + (j + 1) + 'Off'] = !(cwj && cwj.run); }
     for (j = 0; j < 3; j++) { O['cp' + (j + 1) + 'On'] = f.cp[j].run; O['cp' + (j + 1) + 'Off'] = !f.cp[j].run; }
+    [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 盤の残りは予備窓で埋める
+      var h = gd.clientHeight; if (h < 40) return; gd.dataset.fill = '1';
+      var rows = Math.max(1, Math.floor((h - 8 + 4) / (60 + 4))), n = gd.children.length;
+      while (n < rows * 3 || n % 3) { var sp = document.createElement('span'); sp.className = 'spare'; sp.textContent = '予備'; gd.appendChild(sp); n++; }
+    });
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (tab === 'tbTab' && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 50 : g.rpm / 60); PPDial.set('c8dKv', M.avr && g.rpm > 2850 ? 24 : 0); PPDial.set('c8dMW', g.elecMW);
