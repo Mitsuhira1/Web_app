@@ -32,11 +32,11 @@
   // ---------------- 警報
   var ALARMS = [
     ['N_HI', '出力 高'], ['N_HIHI', '出力 高高'], ['PERIOD', '周期 短'], ['PERIOD_HIHI', '周期 短短'],
-    ['T_OUT_HI', '炉出口 温度 高'], ['T_OUT_HIHI', '炉出口 高高'], ['T_IN_HI', '炉入口 温度 高'], ['FLOW_LO', '1次流量 低'],
-    ['PUMP_TRIP', 'ГЦН 停止'], ['NA_LVL_LO', 'Na 液位 低'], ['NA_LVL_HI', 'Na 液位 高'], ['COVER_HI', 'カバーガス 高'],
-    ['SG_H2', 'SG 水素 高'], ['SG_H2_HIHI', 'SG 水素 高高'], ['STEAM_P_HI', '主蒸気圧 高'], ['STEAM_P_LO', '主蒸気圧 低'],
+    ['T_OUT_HI', '炉出口温度 高'], ['T_OUT_HIHI', '炉出口 高高'], ['T_IN_HI', '炉入口温度 高'], ['FLOW_LO', '1次流量 低'],
+    ['PUMP_TRIP', 'ГЦН 停止'], ['NA_LVL_LO', 'Na液位 低'], ['NA_LVL_HI', 'Na液位 高'], ['COVER_HI', 'カバーガス 高'],
+    ['SG_H2', 'SG水素 高'], ['SG_H2_HIHI', 'SG水素 高高'], ['STEAM_P_HI', '主蒸気圧 高'], ['STEAM_P_LO', '主蒸気圧 低'],
     ['SV', '安全弁 吹出'], ['TG_TRIP', 'TG トリップ'], ['VAC_LO', '真空 低'], ['FEED_LO', '給水 不足'],
-    ['NA_FREEZE', 'Na 凍結 注意'], ['PAZ', '浮遊棒 落下'], ['AZ', 'АЗ 作動'], ['AP', 'АП 出力降下']
+    ['NA_FREEZE', 'Na凍結 注意'], ['PAZ', '浮遊棒 落下'], ['AZ', 'АЗ 作動'], ['AP', 'АП 出力降下']
   ];
   var HEAVY = { N_HIHI: 1, PERIOD_HIHI: 1, T_OUT_HIHI: 1, SG_H2_HIHI: 1, AZ: 1, PAZ: 1, NA_LVL_LO: 1 };
   var almEls = {}, acked = {}, testUntil = 0;
@@ -50,7 +50,7 @@
   function pumpRows(box, two) {
     for (var i = 0; i < 3; i++) (function (i) {
       var r = document.createElement('div'); r.className = 'pumprow';
-      r.innerHTML = '<span class="nm">' + (two ? 'ГЦН-2-' : 'ГЦН-1-') + (i + 1) + '</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
+      r.innerHTML = '<span class="nm">' + (two ? 'ГЦН-2-' : 'ГЦН-1-') + (i + 1) + '</span><span class="lamp" id="b7p' + (two ? 2 : 1) + i + '"></span><button class="grn">起動</button><button>停止</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
       var b = r.querySelectorAll('button');
       b[0].onclick = function () { two ? sim.pump2Start(i) : sim.pumpStart(i); };
       b[1].onclick = function () { two ? sim.pump2Stop(i) : sim.pumpStop(i); };
@@ -94,7 +94,7 @@
   var ahxEls = [], sgEls = [];
   [0, 1].forEach(function (i) {
     var w = document.createElement('span'); w.className = 'row';
-    w.innerHTML = '<span class="lbl">AHX-' + (i + 1) + '</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><span class="lbl">ダンパ</span><div class="dwin num" style="width:40px"><span>0</span></div>';
+    w.innerHTML = '<span class="lbl">AHX-' + (i + 1) + '</span><span class="lamp" id="b7ahxm' + i + '"></span><button class="grn">起動</button><button>停止</button><span class="lbl">ダンパ</span><div class="dwin num" style="width:40px"><span>0</span></div>';
     var b = w.querySelectorAll('button');
     b[0].onclick = function () { sim.ahxSet(i, true); }; b[1].onclick = function () { sim.ahxSet(i, false); };
     $('ahxOps').appendChild(w); ahxEls.push({ lamp: w.querySelector('.lamp'), val: w.querySelector('.dwin span') });
@@ -386,7 +386,7 @@
     h += '<div class="phead" style="margin-top:10px"><span class="t">操作</span></div>';
     h += '<div class="row" style="margin-bottom:5px"><span class="lbl" style="width:70px">ГЦН-2</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><button class="sbtn">−</button><button class="sbtn">＋</button></div>';
     h += '<div class="row" style="margin-bottom:5px"><span class="lbl" style="width:70px">SG 隔離</span><span class="lamp"></span><button class="drk">隔離</button></div>';
-    if (i < 2) h += '<div class="row"><span class="lbl" style="width:70px">AHX-' + (i + 1) + '</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><span class="lbl">ダンパ</span><button class="sbtn">−</button><button class="sbtn">＋</button></div>';
+    if (i < 2) h += '<div class="row"><span class="lbl" style="width:70px">AHX-' + (i + 1) + '</span><span class="lamp" id="b7ahx' + i + '"></span><button class="grn">起動</button><button>停止</button><span class="lbl">ダンパ</span><button class="sbtn">−</button><button class="sbtn">＋</button></div>';
     p.innerHTML = h; $('sgCols').appendChild(p);
     var b = p.querySelectorAll('button');
     b[0].onclick = function () { S().pump2Start(i); }; b[1].onclick = function () { S().pump2Stop(i); };

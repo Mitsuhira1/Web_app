@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   if (!window.PPCtl) return;
-  var m = /\/(pwr|bwr|steam|gtcc|hydro)\//.exec(location.pathname), PLANT = m ? m[1] : "rbmk";
+  var m = /\/(pwr|bwr|steam|gtcc|hydro|bn800)\//.exec(location.pathname), PLANT = m ? m[1] : "rbmk";
   var A = function (a) { return '[data-act="' + a + '"]'; };
   var CFG = {
     rbmk: {
@@ -44,6 +44,9 @@
       pistol: [["#btnBrkOpen", "#btnBrkClose", { isOn: function () { return lampOn("#lampBrk"); } }]]
     },
     // 6号機 水力: 遮断器の開閉器。右(投入) = 再並列、左(開放) = 負荷遮断(2026-12-12)。再並列の押ボタンが押せない(nogo) = 並列中
+    // 7号機 BN-800: TG トリップはカバー付き、遮断器は開閉器
+    bn800: { guard: [["#tgTrip", { label: "TG トリップ" }]], mate: [["#tgReset", { face: "復帰" }]],
+      pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampOn("#cbLamp"); } }]] },
     hydro: { sel: [{ b: ['[data-rate="8.333"]', '[data-rate="16.667"]', '[data-rate="28"]'], span: 160 }],
       pistol: [["#rejBtn", "#resyncBtn", { offLabel: "開放", onLabel: "投入", isOn: function () { var b = document.querySelector("#resyncBtn"); return !!b && b.classList.contains("nogo"); } }]] }
   };
