@@ -182,6 +182,9 @@
   tb += '</div></div>';
 
   /* ---- 核計装・炉心 ---- */
+  function ann(tag, it) {
+    return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '">' + a[0] + '</span>'; }).join('') + '</div></div>';
+  }
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span><span class="unit">' + unit + '</span></span>'; }
   var nis = '<div class="b7v"><div class="vgrid g3c">';
@@ -198,7 +201,7 @@
     strip('13-44', 'Na 密度', 'rNa', -2000, 2000, 'pcm') + strip('13-45', '軸方向膨張', 'rAx', -2000, 2000, 'pcm') + strip('13-46', '径方向膨張', 'rRad', -2000, 2000, 'pcm') + strip('13-47', '合計', 'rTot', -500, 500, 'pcm') + '</div>';
   nis += '<div class="panel fix">' + ttl('制御棒 位置', '13-51') + strip('13-52', 'КС 挿入', 'ksP', 0, 100, '%') + strip('13-53', 'РС 挿入', 'rsP', 0, 100, '%') +
     strip('13-54', 'АЗ 挿入', 'azP', 0, 100, '%') + strip('13-55', '浮遊棒 挿入', 'pazP', 0, 100, '%') + '</div>';
-  nis += rec('b7trQ', '13-48', [['合計', '#b8321f'], ['制御棒', '#27407e'], ['ドップラ', '#2d7a36'], ['Na 密度', '#8a5a14']]) + '</div>';
+  nis += ann('13-48', [['出力 高', 'anN1'], ['周期 短', 'anN2'], ['炉出口 Na 温度 高', 'anN3'], ['1 次 Na 流量 低', 'anN4'], ['1 次 ポンプ 停止', 'anN5'], ['Na 液位 低', 'anN6'], ['SG 水漏洩 (H2)', 'anN7'], ['浮遊棒 作動', 'anN8'], ['АЗ 作動', 'anN9'], ['制御棒 手動', 'anNA'], ['出力 抑制', 'anNB'], ['引抜阻止', 'anNC']]) + '</div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('運転許可・引抜阻止', '13-71') + '<div class="pps-cells">' +
     '<div><span class="lab">КС 引抜</span><span class="grow">' + ind('出力 105%', 'blkP') + ind('周期 短', 'blkT') + ind('АЗ 作動', 'blkA') + '</span></div>' +
     '<div><span class="lab">АРМ (РС)</span><span class="grow">' + ind('投入 許可', 'armOk', 'gn') + ind('自動', 'armA', 'wh') + '</span></div>' +
@@ -432,6 +435,13 @@
     O.azOn = g.azActive; O.azRdy = !g.azActive;
     O.z0L = g.powerFrac > 1.07; O.z1L = g.period > 0 && g.period < 20; O.z2L = g.tOut > 560; O.z3L = g.powerFrac > 0.05 && g.flowFrac < 0.7 * Math.max(g.powerFrac, 0.4);
     O.z4L = g.pumpOn.filter(Boolean).length < 2; O.z5L = !!al.NA_LVL_LO; O.z6L = !!al.SG_H2; O.z7L = g.paz > 0.05;
+    Object.assign(O, { anN1: g.powerFrac > 1.05, anN2: g.period > 0 && g.period < 20, anN3: g.tOut > 560, anN4: O.z3L, anN5: O.z4L, anN6: !!al.NA_LVL_LO, anN7: !!al.SG_H2, anN8: g.paz > 0.05,
+      anN9: g.azActive, anNA: !g.rsAuto, anNB: (sim.setback || 0) > 0, anNC: O.blkP || O.blkT });
+    [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 盤の残りは予備窓で埋める
+      var h = gd.clientHeight; if (h < 40) return; gd.dataset.fill = '1';
+      var rows = Math.max(1, Math.floor((h - 8 + 4) / (60 + 4))), n = gd.children.length;
+      while (n < rows * 3 || n % 3) { var sp = document.createElement('span'); sp.className = 'spare'; sp.textContent = '予備'; gd.appendChild(sp); n++; }
+    });
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (tab === 'tbTab' && window.PPDial) {
       PPDial.set('b7dHz', g.brk ? 50 : g.rpm / 60); PPDial.set('b7dKv', M.avr && g.rpm > 2800 ? 24 : 0); PPDial.set('b7dMW', g.elecMW);

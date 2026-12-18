@@ -57,6 +57,9 @@
     return '<div class="panel grow">' + ttl('記録計', tag) + '<div class="tleg">' + pens.map(function (p) { return '<span class="lab"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }).join('') +
       '</div><div class="tbox"><canvas id="' + id + '"></canvas></div></div>';
   }
+  function ann(tag, it) {
+    return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '">' + a[0] + '</span>'; }).join('') + '</div></div>';
+  }
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span><span class="unit">' + unit + '</span></span>'; }
   function nrun(k) { return '<span style="margin-left:auto" class="lab"><span class="num" data-bv="' + k + '">0</span> 台 運転</span>'; }
@@ -202,7 +205,7 @@
   saf += '<div class="panel fix">' + ttl('SDS1 停止棒', '63-12') + strip('63-13', '停止棒 挿入', 'sds1', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">SDS1</span><span class="grow">' + ind('作動', 's1On', 'rd') + ind('待機', 's1Rdy', 'gn') + '</span></div>' +
     '<div><span class="lab">SDS1 復帰</span><span class="brow b2"><button data-bact="rst1">復帰</button></span></div></div></div>';
-  saf += rec('c8trZ', '62-41', [['中性子出力', '#b8321f'], ['1 次 圧力', '#27407e'], ['崩壊熱', '#2d7a36'], ['1 次 流量', '#8a5a14']]) + '</div>';
+  saf += ann('62-41', [['SDS1 作動', 'anA1'], ['SDS2 作動', 'anA2'], ['出力 高', 'anA3'], ['対数率 高', 'anA4'], ['1 次 圧力 高', 'anA5'], ['1 次 圧力 低', 'anA6'], ['1 次 流量 低', 'anA7'], ['SG 水位 低', 'anA8'], ['加圧器 水位 低', 'anA9'], ['ステップバック', 'anAA'], ['セットバック', 'anAB'], ['停止時冷却 運転', 'anAC']]) + '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('SDS2 (ガドリニウム注入 6 ノズル) 信号', '63-21') + aztbl(SD2) + '</div>';
   saf += '<div class="panel fix">' + ttl('SDS2 毒物注入', '63-22') + strip('63-23', '減速材の毒物', 'sds2', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">SDS2</span><span class="grow">' + ind('作動', 's2On', 'rd') + ind('待機', 's2Rdy', 'gn') + '</span></div>' +
@@ -410,6 +413,12 @@
     if (g.sds2Tripped) SD2.forEach(function (row) { O[row[2] + 'L'] = true; });
     for (j = 0; j < 4; j++) { O['pon' + j] = g.pumpOn[j]; O['poff' + j] = !g.pumpOn[j]; }
     for (j = 0; j < 3; j++) { O['cw' + (j + 1) + 'On'] = f.cond.cw[j].run; O['cw' + (j + 1) + 'Off'] = !f.cond.cw[j].run; O['cp' + (j + 1) + 'On'] = f.cp[j].run; O['cp' + (j + 1) + 'Off'] = !f.cp[j].run; }
+    Object.assign(O, { anA1: g.sds1Tripped, anA2: g.sds2Tripped, anA3: O.a0L, anA4: O.a1L, anA5: O.a2L, anA6: O.a3L, anA7: O.a4L, anA8: O.a5L, anA9: O.a6L, anAA: g.stepback, anAB: g.setback != null, anAC: g.sdcOn });
+    [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 盤の残りは予備窓で埋める
+      var h = gd.clientHeight; if (h < 40) return; gd.dataset.fill = '1';
+      var rows = Math.max(1, Math.floor((h - 8 + 4) / (60 + 4))), n = gd.children.length;
+      while (n < rows * 3 || n % 3) { var sp = document.createElement('span'); sp.className = 'spare'; sp.textContent = '予備'; gd.appendChild(sp); n++; }
+    });
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (tab === 'tbTab' && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 60 : g.rpm / 30); PPDial.set('c8dKv', M.avr && g.rpm > 1700 ? 24 : 0); PPDial.set('c8dMW', g.elecMW);
