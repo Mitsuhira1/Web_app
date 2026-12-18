@@ -153,7 +153,7 @@
     strip('56-14', '復水 導電率', 'secCond', 0, 2, 'µS', rzH(25)) + '<div class="pps-cells winb">' +
     cell('脱塩器 A', 'pol-0-use', '使用', 'pol0u', 'pol-0-regen', '再生', 'pol0r', 'pol0', '%') + cell('脱塩器 B', 'pol-1-use', '使用', 'pol1u', 'pol-1-regen', '再生', 'pol1r', 'pol1', '%') +
     '<div><span class="lab">純水製造</span><button data-bact="dw-start" data-lens="gn" data-bo="dwOn">起動</button><button data-bact="dw-stop" data-lens="rd" data-bo="dwOff">停止</button><button data-bact="dw-regen" data-bo="dwRg">再生</button></div>' +
-    cell('補給 1', 'mu-start-1', '起動', 'mu1On', 'mu-stop-1', '停止', 'mu1Off', null, null, 1) + cell('補給 2', 'mu-start-2', '起動', 'mu2On', 'mu-stop-2', '停止', 'mu2Off', null, null, 1) + '</div></div>';
+    '</div></div>';
   var tb = '<div class="c8v"><div class="vgrid g3c">';
   tb += '<div class="col"><div class="panel fix">' + ttl('タービン補機', '52-01') + '<div class="pps-cells winb">' +
     cell('潤滑油', 'lube-start', '起動', 'lubeOn', 'lube-stop', '停止', 'lubeOff', 'lubeP', 'MPa', 1) +
@@ -182,7 +182,8 @@
     '<div><span class="lab">遮断器</span><span class="brow b2"><button data-bact="brk-open" data-bo="brkOff">開放</button><button data-bact="brk-close" data-bo="brkOn">投入</button></span></div></div></div></div></div></div></div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('復水器', '55-01') + strip('55-02', '復水器真空', 'vac', 0, 100, 'kPa', rzL(60)) + '<div class="pps-cells winb">';
   for (i = 1; i <= 3; i++) tb += cell('循環水 ' + i, 'cw-start-' + i, '起動', 'cw' + i + 'On', 'cw-stop-' + i, '停止', 'cw' + i + 'Off', 'cw' + i + 'f', 'km³/h', 1);
-  tb += cell('空気抽出器', 'vp-start', '起動', 'vpOn', 'vp-stop', '停止', 'vpOff', null, null, 1) + cell('真空破壊弁', 'vb-open', '開', 'vbO', 'vb-close', '閉', 'vbC') + '</div></div>';
+  tb += cell('空気抽出器', 'vp-start', '起動', 'vpOn', 'vp-stop', '停止', 'vpOff', null, null, 1) + cell('真空破壊弁', 'vb-open', '開', 'vbO', 'vb-close', '閉', 'vbC') +
+    cell('補給 1', 'mu-start-1', '起動', 'mu1On', 'mu-stop-1', '停止', 'mu1Off', null, null, 1) + cell('補給 2', 'mu-start-2', '起動', 'mu2On', 'mu-stop-2', '停止', 'mu2Off', null, null, 1) + '</div></div>';
   tb += '<div class="panel fix">' + ttl('蒸気放出 CSDV・ASDV', '42-11') + strip('42-12', '主蒸気 圧力', 'stP', 0, 6, 'MPa', rzH(85)) + strip('42-13', 'CSDV 流量', 'cdF', 0, 3000, 't/h') +
     '<div class="ma-bank" style="margin-top:4px"><div class="ma" data-ma="c8cd"></div><div class="ma" data-ma="c8as"></div></div></div>';
   tb += rec('c8trT', '55-21', [['回転数', '#b8321f'], ['復水器真空', '#27407e'], ['振動', '#2d7a36'], ['出力', '#8a5a14']]) + '</div>';
