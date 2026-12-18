@@ -1,3 +1,48 @@
+/* 7号機 タブの指示計: 主操作盤 21-01 と同じ横長の指示計(札・名前・目盛・数字の窓)。範囲が無い物(状態・台数)は数字の窓だけ */
+(function () {
+  'use strict';
+  var RANGE = [[/回転数 rpm/, 0, 1100], [/タービン.*回転数|^回転数 rpm$/, 0, 1100], [/IHX 出口|2 次 出口|炉出口/, 300, 650], [/SG 出口|2 次 入口|炉入口/, 250, 450],
+    [/炉心出口/, 300, 700], [/伝熱 MW/, 0, 800], [/保有量 %/, 0, 120], [/水素計/, 0, 1], [/圧力 MPa/, 0, 18], [/温度 ℃/, 0, 550],
+    [/流量 kg\/s/, 0, 1000], [/調節弁 %|開度 %|加減弁 %|真空 %/, 0, 100], [/1 次 流量 %/, 0, 120], [/Na 液位 mm/, -500, 500], [/カバーガス MPa/, 0, 0.1],
+    [/出力 MW|負荷設定 MW/, 0, 1000], [/周波数 Hz/, 48, 52]];
+  var seq = {};
+  window.__b7row = function (label) {
+    var m = /^(.*?)\s*([^\s]*[a-zA-Z℃%][^\s]*)?$/.exec(label), nm = label, un = '';
+    var parts = label.split(' '), last = parts[parts.length - 1];
+    if (/^(℃|%|MW|MPa|rpm|kg\/s|ppm|mm|Hz)$/.test(last)) { un = last; nm = parts.slice(0, -1).join(' '); }
+    var rg = null; RANGE.some(function (r) { if (r[0].test(label)) { rg = r; return true; } return false; });
+    var lo = rg ? rg[1] : null, hi = rg ? rg[2] : null;
+    var sc = rg ? '<div class="scale"><div class="ptr"></div></div>' : '<div></div>';
+    return '<div class="strip b7s"' + (rg ? ' data-lo="' + lo + '" data-hi="' + hi + '"' : '') + '><span class="lb">' + nm + '</span>' + sc + '<div class="dwin num"><span>0</span><small>' + un + '</small></div></div>';
+  };
+  setInterval(function () {
+    [].forEach.call(document.querySelectorAll('.b7s[data-lo]'), function (r) {
+      if (!r.offsetParent) return;
+      var v = parseFloat((r.querySelector('.dwin span').textContent || '').replace(/,/g, '')); if (!isFinite(v)) return;
+      var lo = +r.dataset.lo, hi = +r.dataset.hi, f = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+      r.querySelector('.ptr').style.left = (f * 100) + '%';
+    });
+  }, 250);
+  // タブの記録計(下の段)。主操作盤 42-11 と同じ紙・格子
+  window.__b7tabRec = function (tabId, tag, pens) {
+    var tab = document.getElementById(tabId); if (!tab) return;
+    var p = document.createElement('div'); p.className = 'panel b7rec';
+    p.innerHTML = '<div class="phead"><span class="t">記録計</span><span class="tagno">' + tag + '</span></div><canvas width="1200" height="150"></canvas><div class="b7leg">' +
+      pens.map(function (q) { return '<span style="color:' + q[1] + '">■ ' + q[0] + '</span>'; }).join('') + '</div>';
+    tab.appendChild(p);
+    var c = p.querySelector('canvas'), x = c.getContext('2d'), hist = [];
+    setInterval(function () {
+      var s = window.bn800Sim && window.bn800Sim(); if (!s) return; var g = s.getState();
+      hist.push(pens.map(function (q) { return (q[4](g) - q[2]) / (q[3] - q[2]); })); if (hist.length > 600) hist.shift();
+      if (!tab.offsetParent && tab.style.display === 'none') return;
+      var w = c.width, h = c.height; x.fillStyle = '#ddd6bd'; x.fillRect(0, 0, w, h); x.strokeStyle = '#b9b29a'; x.lineWidth = 1;
+      for (var k = 1; k < 5; k++) { x.beginPath(); x.moveTo(0, h * k / 5); x.lineTo(w, h * k / 5); x.stroke(); }
+      for (k = 1; k < 12; k++) { x.beginPath(); x.moveTo(w * k / 12, 0); x.lineTo(w * k / 12, h); x.stroke(); }
+      pens.forEach(function (q, j) { x.strokeStyle = q[1]; x.lineWidth = 1.6; x.beginPath();
+        hist.forEach(function (r, i) { var xx = w - (hist.length - 1 - i) * (w / 600), y = h - Math.max(0, Math.min(1, r[j])) * h; i ? x.lineTo(xx, y) : x.moveTo(xx, y); }); x.stroke(); });
+    }, 1000);
+  };
+})();
 /* 7号機 BN-800 主操作盤 (engine-bn800.js を駆動する) */
 (function () {
   'use strict';
@@ -382,7 +427,7 @@
   for (var i = 0; i < 3; i++) (function (i) {
     var p = document.createElement('div'); p.className = 'panel';
     var h = '<div class="phead"><span class="t">ループ ' + (i + 1) + '  (IHX-' + (i + 1) + ' ×2 → SG-' + (i + 1) + ')</span><span class="tagno">3' + (i + 2) + '-21</span></div>';
-    ROWS.forEach(function (r) { h += '<div style="display:grid;grid-template-columns:1fr 100px;gap:6px;align-items:center;margin-bottom:6px"><span class="lbl">' + r[0] + '</span><div class="dwin num"><span>0</span></div></div>'; });
+    ROWS.forEach(function (r) { h += window.__b7row(r[0]); });
     h += '<div class="phead" style="margin-top:10px"><span class="t">操作</span></div>';
     h += '<div class="row" style="margin-bottom:5px"><span class="lbl" style="width:70px">ГЦН-2</span><span class="lamp" id="b7s2l' + i + '"></span><button class="grn">起動</button><button>停止</button></div>';
     h += '<div class="row" style="margin-bottom:5px"><span class="lbl" style="width:70px">SG 隔離</span><span class="lamp" id="b7sgl' + i + '"></span><button class="drk">隔離</button></div>';
@@ -401,7 +446,7 @@
     ['給水 温度 ℃', function () { return S().feedT().toFixed(0); }], ['給水調節弁 %', function (g) { return (g.feedValve * 100).toFixed(0); }],
     ['給水ポンプ 運転台数', function (g) { return g.feedOn; }], ['БРУ-К 開度 %', function (g) { return (g.bypass * 100).toFixed(0); }]];
   var fh = '<div class="phead"><span class="t">給水・主蒸気</span><span class="tagno">37-21</span></div>';
-  FW.forEach(function (r) { fh += '<div style="display:grid;grid-template-columns:1fr 100px;gap:6px;align-items:center;margin-bottom:6px"><span class="lbl">' + r[0] + '</span><div class="dwin num"><span>0</span></div></div>'; });
+  FW.forEach(function (r) { fh += window.__b7row(r[0]); });
   fh += '<div class="lbl" style="white-space:normal;line-height:15px;margin-top:8px">給水は炉出力に合わせて送る (出力・給水比)。2 次 Na を止めたループには給水を送らない。SG は蒸発器・過熱器を 10 区分に分けたモジュール型 (実機)。</div>';
   fp.innerHTML = fh; $('sgCols').appendChild(fp);
   var fv = fp.querySelectorAll('.dwin span');
@@ -425,7 +470,7 @@
   function panel(title, tag, rows, ops, note) {
     var p = document.createElement('div'); p.className = 'panel';
     var h = '<div class="phead"><span class="t">' + title + '</span><span class="tagno">' + tag + '</span></div>';
-    rows.forEach(function (r) { h += '<div style="display:grid;grid-template-columns:1fr 100px;gap:6px;align-items:center;margin-bottom:6px"><span class="lbl">' + r[0] + '</span><div class="dwin num"><span>0</span></div></div>'; });
+    rows.forEach(function (r) { h += window.__b7row(r[0]); });
     if (ops) h += '<div class="phead" style="margin-top:8px"><span class="t">操作</span></div>' + ops;
     if (note) h += '<div class="lbl" style="white-space:normal;line-height:15px;margin-top:8px">' + note + '</div>';
     p.innerHTML = h; $('tbCols').appendChild(p);
@@ -507,7 +552,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var S = function () { return window.bn800Sim(); };
-  function rowsHtml(rows) { return rows.map(function (r) { return '<div style="display:grid;grid-template-columns:1fr 100px;gap:6px;align-items:center;margin-bottom:6px"><span class="lbl">' + r[0] + '</span><div class="dwin num"><span>0</span></div></div>'; }).join(''); }
+  function rowsHtml(rows) { return rows.map(function (r) { return window.__b7row(r[0]); }).join(''); }
   var pri = [];
   for (var i = 0; i < 3; i++) (function (i) {
     var rows = [['回転数 rpm', function (g) { return g.pumpRpm[i].toFixed(0); }], ['IHX-' + (i + 1) + ' 伝熱 MW', function (g) { return g.qLoop[i].toFixed(0); }],
@@ -594,3 +639,10 @@
       get: function (s) { return s.ahxDamper[i]; }, set: function (s, v) { s.ahxDamperSet(i, v); } });
   });
 })();
+
+window.__b7tabRec('priTab', '31-41', [['炉出口 Na ℃', '#c22e1f', 300, 650, function (g) { return g.tOut; }], ['炉入口 Na ℃', '#2456a8', 300, 650, function (g) { return g.tIn; }],
+  ['1 次 流量 %', '#2e7d32', 0, 120, function (g) { return g.flowFrac * 100; }], ['Na 液位 mm (±500)', '#7b4fa0', -500, 500, function (g) { return g.naLevelMm; }]]);
+window.__b7tabRec('sgTab', '32-41', [['IHX 出口 (2 次) ℃', '#c22e1f', 300, 650, function (g) { return Math.max.apply(null, g.secHot); }], ['主蒸気 圧力 MPa', '#2e7d32', 0, 18, function (g) { return g.steamP; }],
+  ['給水 流量 kg/s', '#2456a8', 0, 1000, function (g) { return g.feedFlow; }], ['主蒸気 流量 kg/s', '#b8860b', 0, 1000, function (g) { return g.steamFlow; }]]);
+window.__b7tabRec('tbTab', '51-41', [['回転数 rpm', '#c22e1f', 0, 3600, function (g) { return g.rpm; }], ['電気出力 MW', '#7b4fa0', 0, 1000, function (g) { return g.elecMW; }],
+  ['主蒸気 圧力 MPa', '#2e7d32', 0, 18, function (g) { return g.steamP; }], ['真空 %', '#2456a8', 0, 100, function (g) { return g.vacuum; }]]);
