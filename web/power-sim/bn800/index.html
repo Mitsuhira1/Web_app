@@ -248,7 +248,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
  </div>
 </div>
 </div>
-<div id="nisTab" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:100%">
+<div id="nisTab" class="pps-scope" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:100%">
  <div class="panel"><div class="phead"><span class="t">中性子束 (3 領域)</span><span class="tagno">13-31</span></div><canvas id="nisLog" width="380" height="330"></canvas>
   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:6px">
    <div><div class="lbl">起動領域 cps</div><div class="dwin num" id="nSr">0</div></div>
@@ -263,15 +263,15 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
  <div class="panel"><div class="phead"><span class="t">炉心温度・棒位置</span><span class="tagno">13-51</span></div>
   <div id="coreT"></div></div>
 </div></div>
-<div id="sgTab" style="display:none;height:724px;padding:6px"><div id="sgCols" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;height:100%"></div></div>
-<div id="tbTab" style="display:none;height:724px;padding:6px"><div id="tbCols" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:100%"></div></div>
-<div id="recTab" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:2fr 1fr;gap:6px;height:100%">
+<div id="sgTab" class="pps-scope" style="display:none;height:724px;padding:6px"><div id="sgCols" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;height:100%"></div></div>
+<div id="tbTab" class="pps-scope" style="display:none;height:724px;padding:6px"><div id="tbCols" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:100%"></div></div>
+<div id="recTab" class="pps-scope" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:2fr 1fr;gap:6px;height:100%">
  <div class="panel" style="display:flex;flex-direction:column"><div class="phead"><span class="t">記録計 (6 ペン, 直近 60 分)</span><span class="tagno">42-21</span></div><canvas id="recBig" width="820" height="560" style="width:100%;flex:1;background:#ddd6bd;border:1px solid #3a3a30"></canvas><div id="recLeg" style="display:flex;gap:12px;font-size:11px;margin-top:3px;flex-wrap:wrap"></div></div>
  <div class="panel" style="display:flex;flex-direction:column"><div class="phead"><span class="t">事象記録</span><span class="tagno">14-11</span></div><div class="evlog" id="evlogBig" style="flex:1;height:auto;overflow:auto"></div>
   <div class="phead" style="margin-top:6px"><span class="t">保存・読込</span><span class="tagno">14-21</span></div><div id="slots"></div></div>
 </div></div>
-<div id="priTab" style="display:none;height:724px;padding:6px"><div id="priCols" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;height:100%"></div></div>
-<div id="safTab" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:3fr 2fr;gap:6px;height:100%">
+<div id="priTab" class="pps-scope" style="display:none;height:724px;padding:6px"><div id="priCols" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;height:100%"></div></div>
+<div id="safTab" class="pps-scope" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:3fr 2fr;gap:6px;height:100%">
  <div class="panel"><div class="phead"><span class="t">АЗ (緊急停止) の条件と現在値</span><span class="tagno">A3-11</span></div><div id="protTbl"></div>
   <div class="lbl" style="white-space:normal;line-height:15px;margin-top:8px">設定値は BN-800 の公開値が無いため BN-600 の公表例にならった推定。АП (出力降下) は ГЦН-1 1 台停止で 60%、タービントリップで 30%。</div></div>
  <div class="panel"><div class="phead"><span class="t">受動的安全・崩壊熱除去</span><span class="tagno">62-11</span></div><div id="safOps"></div></div>

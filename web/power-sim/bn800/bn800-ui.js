@@ -384,15 +384,15 @@
     var h = '<div class="phead"><span class="t">ループ ' + (i + 1) + '  (IHX-' + (i + 1) + ' ×2 → SG-' + (i + 1) + ')</span><span class="tagno">3' + (i + 2) + '-21</span></div>';
     ROWS.forEach(function (r) { h += '<div style="display:grid;grid-template-columns:1fr 100px;gap:6px;align-items:center;margin-bottom:6px"><span class="lbl">' + r[0] + '</span><div class="dwin num"><span>0</span></div></div>'; });
     h += '<div class="phead" style="margin-top:10px"><span class="t">操作</span></div>';
-    h += '<div class="row" style="margin-bottom:5px"><span class="lbl" style="width:70px">ГЦН-2</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><button class="sbtn">−</button><button class="sbtn">＋</button></div>';
-    h += '<div class="row" style="margin-bottom:5px"><span class="lbl" style="width:70px">SG 隔離</span><span class="lamp"></span><button class="drk">隔離</button></div>';
-    if (i < 2) h += '<div class="row"><span class="lbl" style="width:70px">AHX-' + (i + 1) + '</span><span class="lamp" id="b7ahx' + i + '"></span><button class="grn">起動</button><button>停止</button><span class="lbl">ダンパ</span><button class="sbtn">−</button><button class="sbtn">＋</button></div>';
+    h += '<div class="row" style="margin-bottom:5px"><span class="lbl" style="width:70px">ГЦН-2</span><span class="lamp" id="b7s2l' + i + '"></span><button class="grn">起動</button><button>停止</button></div>';
+    h += '<div class="row" style="margin-bottom:5px"><span class="lbl" style="width:70px">SG 隔離</span><span class="lamp" id="b7sgl' + i + '"></span><button class="drk">隔離</button></div>';
+    if (i < 2) h += '<div class="row"><span class="lbl" style="width:70px">AHX-' + (i + 1) + '</span><span class="lamp" id="b7ahx' + i + '"></span><button class="grn">起動</button><button>停止</button></div>';
+    h += '<div class="row marow"><div class="ma" data-ma="b7s2_' + i + '"></div>' + (i < 2 ? '<div class="ma" data-ma="b7ahx' + i + '"></div>' : '') + '</div>';
     p.innerHTML = h; $('sgCols').appendChild(p);
     var b = p.querySelectorAll('button');
     b[0].onclick = function () { S().pump2Start(i); }; b[1].onclick = function () { S().pump2Stop(i); };
-    b[2].onclick = function () { S().pump2Speed(i, S().pump2Rpm[i] - 50); }; b[3].onclick = function () { S().pump2Speed(i, S().pump2Rpm[i] + 50); };
-    b[4].onclick = function () { S().sgIsolate(i); };
-    if (i < 2) { b[5].onclick = function () { S().ahxSet(i, true); }; b[6].onclick = function () { S().ahxSet(i, false); }; b[7].onclick = function () { S().ahxDamperSet(i, S().ahxDamper[i] - 0.1); }; b[8].onclick = function () { S().ahxDamperSet(i, S().ahxDamper[i] + 0.1); }; }
+    b[2].onclick = function () { S().sgIsolate(i); };
+    if (i < 2) { b[3].onclick = function () { S().ahxSet(i, true); }; b[4].onclick = function () { S().ahxSet(i, false); }; }
     cols.push({ v: p.querySelectorAll('.dwin span'), l: p.querySelectorAll('.lamp') });
   })(i);
   var fp = document.createElement('div'); fp.className = 'panel';
@@ -435,15 +435,15 @@
   P.push(panel('タービン К-800-130', '51-21', [['回転数 rpm', function (g) { return g.rpm.toFixed(0); }], ['蒸気加減弁 %', function (g) { return (g.tv * 100).toFixed(1); }],
     ['主蒸気 圧力 MPa', function (g) { return g.steamP.toFixed(2); }], ['主蒸気 温度 ℃', function (g) { return g.steamT.toFixed(0); }],
     ['入口 蒸気流量 kg/s', function (g) { return (g.steamFlow * (1 - g.bypass * 0)).toFixed(0); }], ['状態', function (g) { return g.tgTripped ? 'トリップ' : '運転'; }]],
-    '<div class="row" style="margin-bottom:5px"><button data-a="tgReset" class="grn">TG 復帰</button><button data-a="tgTrip" class="drk">TG トリップ</button></div><div class="row"><span class="lbl">加減弁</span><button data-a="tvDn5">−5</button><button data-a="tvDn">−1</button><button data-a="tvUp">＋1</button><button data-a="tvUp5">＋5</button></div>',
+    '<div class="row" style="margin-bottom:5px"><button data-a="tgReset" class="grn">TG 復帰</button><button data-a="tgTrip" class="drk">TG トリップ</button></div><div class="row marow"><div class="ma" data-ma="b7tv"></div></div>',
     '復帰には真空 80% 以上が要る。遮断器は 3,000 ±15 rpm で投入できる。'));
   P.push(panel('発電機・送電', '54-21', [['電気出力 MW', function (g) { return g.elecMW.toFixed(0); }], ['負荷設定 MW', function () { return S().loadSet.toFixed(0); }],
     ['遮断器', function (g) { return g.brk ? '入' : '切'; }], ['周波数 Hz', function (g) { return (g.rpm / 60).toFixed(2); }]],
-    '<div class="row" style="margin-bottom:5px"><button data-a="cbOn" class="grn">遮断器 入</button><button data-a="cbOff">切</button></div><div class="row"><span class="lbl">負荷</span><button data-a="ldDn50">−50</button><button data-a="ldDn">−10</button><button data-a="ldUp">＋10</button><button data-a="ldUp50">＋50</button></div>',
+    '<div class="row" style="margin-bottom:5px"><button data-a="cbOn" class="grn">遮断器 入</button><button data-a="cbOff">切</button></div><div class="row marow"><div class="ma" data-ma="b7ld"></div></div>',
     '負荷設定は調速で追う。主蒸気圧が 11 MPa を切ると加減弁を絞って圧力を守る。'));
   P.push(panel('復水器・БРУ-К', '42-21', [['真空 %', function (g) { return g.vacuum.toFixed(0); }], ['БРУ-К 開度 %', function (g) { return (g.bypass * 100).toFixed(0); }],
     ['循環水', function () { return S().cwOn ? '運転' : '停止'; }], ['給水ポンプ 台数', function (g) { return g.feedOn; }]],
-    '<div class="row" style="margin-bottom:5px"><span class="lbl">循環水</span><button data-a="cwOn" class="grn">入</button><button data-a="cwOff">切</button></div><div class="row" style="margin-bottom:5px"><span class="lbl">БРУ-К</span><button data-a="byAuto">自動</button><button data-a="byMan">手動</button></div><div class="row"><span class="lbl">給水ポンプ</span><button data-a="fpDn">−</button><button data-a="fpUp">＋</button></div>',
+    '<div class="row" style="margin-bottom:5px"><span class="lbl">循環水</span><button data-a="cwOn" class="grn">入</button><button data-a="cwOff">切</button></div><div class="row" style="margin-bottom:5px"><span class="lbl">БРУ-К</span><button data-a="byAuto">自動</button><button data-a="byMan">手動</button></div><div class="row"><span class="lbl">給水ポンプ</span><button data-a="fpUp">起動</button><button data-a="fpDn">停止</button></div>',
     'БРУ-К (復水器へのタービンバイパス) は定格蒸気の 60% (推定)。運転中 14.2 MPa、遮断器開放時 13.0 MPa で開く。'));
   var ACT = {
     tgReset: function (s) { s.tgReset(); }, tgTrip: function (s) { s.tgTrip('手動'); },
@@ -514,12 +514,11 @@
       ['2 次 入口 ℃', function (g) { return g.secCold[i].toFixed(0); }], ['2 次 出口 ℃', function (g) { return g.secHot[i].toFixed(0); }]];
     var p = document.createElement('div'); p.className = 'panel';
     p.innerHTML = '<div class="phead"><span class="t">ГЦН-1-' + (i + 1) + ' / IHX-' + (i + 1) + '</span><span class="tagno">31-2' + (i + 1) + '</span></div>' + rowsHtml(rows) +
-      '<div class="phead" style="margin-top:8px"><span class="t">操作</span></div><div class="row" style="margin-bottom:5px"><span class="lamp"></span><button class="grn">起動</button><button>停止</button><button class="sbtn">−</button><button class="sbtn">＋</button></div><div class="row"><span class="lbl">ポニーモータ</span><span class="lamp"></span><button class="grn">入</button><button>切</button></div>';
+      '<div class="phead" style="margin-top:8px"><span class="t">操作</span></div><div class="row" style="margin-bottom:5px"><span class="lamp" id="b7p1l' + i + '"></span><button class="grn">起動</button><button>停止</button></div><div class="row"><span class="lbl">ポニーモータ</span><span class="lamp" id="b7pon' + i + '"></span><button class="grn">入</button><button>切</button></div><div class="row marow"><div class="ma" data-ma="b7s1_' + i + '"></div></div>';
     $('priCols').appendChild(p);
     var b = p.querySelectorAll('button');
     b[0].onclick = function () { S().pumpStart(i); }; b[1].onclick = function () { S().pumpStop(i); };
-    b[2].onclick = function () { S().pumpSpeed(i, S().pumpRpm[i] - 50); }; b[3].onclick = function () { S().pumpSpeed(i, S().pumpRpm[i] + 50); };
-    b[4].onclick = function () { S().pony(i, true); }; b[5].onclick = function () { S().pony(i, false); };
+    b[2].onclick = function () { S().pony(i, true); }; b[3].onclick = function () { S().pony(i, false); };
     pri.push({ rows: rows, v: p.querySelectorAll('.dwin span'), l: p.querySelectorAll('.lamp'), i: i });
   })(i);
   var poolRows = [['炉出口 (上部プレナム) ℃', function (g) { return g.tOut.toFixed(0); }], ['炉心出口 ℃', function (g) { return g.tCoreOut.toFixed(0); }],
@@ -582,6 +581,14 @@
   PPSMA.add({ id: 'b7ld', kind: 'sp', name: '負荷設定', tag: '51-21', lo: 0, hi: 900, labels: [0, 450, 900], unit: 'MW', dec: 0, cells: 4,
     sp: function (s) { return s.loadSet; }, pv: function (s) { return s.getState().elecMW; },
     dn: function (s) { s.setLoad(s.loadSet - 10); }, up: function (s) { s.setLoad(s.loadSet + 10); } });
+  [0, 1, 2].forEach(function (i) {
+    PPSMA.add({ id: 'b7s1_' + i, kind: 'sp', name: 'ГЦН-1-' + (i + 1) + ' 回転数', tag: '31-3' + (i + 1), lo: 0, hi: 1000, labels: [0, 500, 1000], unit: 'rpm', dec: 0, cells: 4,
+      sp: function (s) { return s.pumpRpmSet[i]; }, pv: function (s) { return s.pumpRpm[i]; },
+      dn: function (s) { s.pumpSpeed(i, s.pumpRpmSet[i] - 50); }, up: function (s) { s.pumpSpeed(i, s.pumpRpmSet[i] + 50); } });
+    PPSMA.add({ id: 'b7s2_' + i, kind: 'sp', name: 'ГЦН-2-' + (i + 1) + ' 回転数', tag: '32-3' + (i + 1), lo: 0, hi: 1000, labels: [0, 500, 1000], unit: 'rpm', dec: 0, cells: 4,
+      sp: function (s) { return s.pump2RpmSet ? s.pump2RpmSet[i] : s.pump2Rpm[i]; }, pv: function (s) { return s.pump2Rpm[i]; },
+      dn: function (s) { s.pump2Speed(i, s.pump2RpmSet[i] - 50); }, up: function (s) { s.pump2Speed(i, s.pump2RpmSet[i] + 50); } });
+  });
   [0, 1].forEach(function (i) {
     PPSMA.add({ id: 'b7ahx' + i, name: 'AHX-' + (i + 1) + ' ダンパ', tag: '62-0' + (i + 2), stroke: 30, ramp: 60,
       get: function (s) { return s.ahxDamper[i]; }, set: function (s, v) { s.ahxDamperSet(i, v); } });
