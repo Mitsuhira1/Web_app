@@ -1,6 +1,6 @@
 /* =====================================================================
  * power-sim 号機別 運転マニュアルデータ＆ビューア (manuals.js)
- * - 全6機（1号機 RBMK-1000 〜 6号機 揚水式水力 1932MW）を配列 LIST で管理。
+ * - 全10機（1号機 RBMK-1000 〜 10号機 GTHTR300）を配列 LIST で管理。
  * - 将来 7号機・8号機を追加する場合は LIST 末尾に 1 エントリ追加するだけで、
  *   メニューの「運転マニュアル」タブと全プラント #simbar モーダルへ自動反映される。
  * - 表示言語 (ja / en) に即時追従、Escape閉鎖・Tabトラップ・フォーカス復帰に対応。
@@ -707,6 +707,257 @@
         ]
       }
     }
+    ,
+    {
+      unitNo: 7, id: 'bn800', code: 'NUC-07', url: 'bn800/', pdf: 'docs/manual-bn800.pdf',
+      catJa: '原子力発電', catEn: 'NUCLEAR', shortJa: 'BN-800', shortEn: 'BN-800',
+      subJa: 'ナトリウム冷却高速増殖炉 タンク型 3ループ 880MWe', subEn: 'Sodium-Cooled Fast Breeder Reactor, Pool Type (880 MWe)',
+      ja: {
+        overview: '炉心・1次主循環ポンプ・中間熱交換器（IHX）を炉容器の Na プールに沈めたタンク型の高速炉です。熱は 1次 Na → 2次 Na → 水・蒸気の 3 段で運ばれます。減速材とホウ素はなく、КС・РС・АЗ 棒と水力浮遊棒 ПАЗ で反応度を制御します。Na の凍結（98 ℃）、SG の水漏えい（水素計）、ГЦН 停止時の自動出力降下 АП を模擬しています。',
+        specs: [
+          ['熱出力 / 電気出力', '2,100 MWt / 880 MWe'],
+          ['1次 Na 入口 / 出口', '354 ℃ / 547 ℃'],
+          ['2次 Na 高温 / 低温', '505 ℃ / 309 ℃'],
+          ['主蒸気', '13.7 MPa / 490 ℃'],
+          ['ГЦН-1 / ГЦН-2', '各 3 台（定格 970 / 1,000 rpm）']
+        ],
+        ics: [
+          ['IC-01', '定格運転中', '2,100 MWt / 880 MWe'],
+          ['IC-02', '高温待機', '零出力・未臨界'],
+          ['IC-03', '停止', 'Na 250 ℃ 保温・ГЦН 停止']
+        ],
+        controls: [
+          ['制御棒 13-11', 'КС 挿入／引抜／停止と速度、РС 自動／手動。РС 自動（АРМ）は出力 17% 以上で入ります。'],
+          ['ГЦН-1 31-01・ГЦН-2 32-01', '1次・2次主循環ポンプの起動／停止。回転数設定は 1次系・IHX タブ 31-31〜33 と 2次系・SG タブです。Na 200 ℃ 未満では起動できません。'],
+          ['給水・蒸気 37-01', '給水ポンプ・БРУ-К・循環水・負荷設定。'],
+          ['タービン発電機 51-01', 'TG 復帰・遮断器。'],
+          ['緊急停止 АЗ A3-1', 'カバーを開けて АЗ。復帰は КС 全挿入・1次流量 20% 以上で。'],
+          ['崩壊熱除去 AHX 62-01', '空気冷却器 2 系統の起動とダンパ。']
+        ],
+        startup: [
+          '初期条件で「IC-03 停止」を選びます（全体で模擬約 4 時間）。',
+          'ГЦН-1・ГЦН-2 を 20 秒おきに 6 台起動し、定格回転数まで上げます（ПАЗ が浮き上がります）。',
+          '1次流量 20% 以上を確かめて АЗ 復帰します。',
+          'КС を引き抜いて臨界にします。周期は 150 s 以上を保ちます。',
+          '出力 8% で Na を 390 ℃ まで温めます。',
+          'TG を回して並列し、負荷を約 850 MWe まで上げます。'
+        ],
+        protections: [
+          ['核出力', '> 105% 引抜阻止 / > 110% АЗ', 'КС を挿入'],
+          ['周期', '< 20 s 引抜阻止 / < 10 s АЗ', 'КС を挿入または停止'],
+          ['炉出口 Na', '> 560 ℃ 警報 / > 575 ℃ АЗ', 'ГЦН 回転数・2次側除熱を確認'],
+          ['出力／流量', '流量 < 出力 ×60% で АЗ', 'АП の動作を確認'],
+          ['Na 液位（差）', '−150 mm 警報 / −300 mm АЗ', '漏えい監視で場所を確認'],
+          ['SG 水素', '0.3 警報 / 1.5 АЗ・隔離', 'その SG を隔離し出力を 2/3 以下に']
+        ],
+        emergency: [
+          '即時停止は カバー → АЗ。АЗ 棒が約 1.2 秒で落下し、TG も連動してトリップします。',
+          'АЗ 後は ГЦН と給水を保って崩壊熱を運び、長く止めるときは AHX-1/2 を起動します。',
+          'АП（60% / 30% への自動出力降下）と БРУ-К の自動開は正常な保護動作です。'
+        ],
+        tips: [
+          'Na を 150 ℃ 未満にすると Na凍結注意が点きます。停止中も予熱で 200 ℃ 以上に保ちます。',
+          '臨界の前に 1次・2次の ГЦН を定格回転数にしておきます。'
+        ]
+      },
+      en: {
+        overview: 'Pool-type sodium-cooled fast reactor with core, primary pumps and IHX submerged in one sodium pool. Heat goes primary Na → secondary Na → steam. No moderator or boron; reactivity by КС/РС/АЗ rods and hydraulic floating rods ПАЗ. Models Na freezing, SG water leaks (hydrogen meters) and automatic power reduction АП.',
+        specs: [['Thermal / Electric', '2,100 MWt / 880 MWe'], ['Primary Na In / Out', '354 °C / 547 °C'], ['Secondary Na Hot / Cold', '505 °C / 309 °C'], ['Main Steam', '13.7 MPa / 490 °C'], ['Primary / Secondary Pumps', '3 each (970 / 1,000 rpm)']],
+        ics: [['IC-01', 'Rated Power', '880 MWe'], ['IC-02', 'Hot Standby', 'Zero power, subcritical'], ['IC-03', 'Shutdown', 'Na kept at 250 °C, pumps stopped']],
+        controls: [['Rods 13-11', 'КС insert/withdraw/stop and speed; РС auto/manual (auto from 17%).'], ['Pumps 31-01 / 32-01', 'Start/stop primary and secondary pumps; not below Na 200 °C.'], ['Feed / Steam 37-01', 'Feed pumps, БРУ-К dump, circulating water, load set.'], ['TG 51-01', 'Reset and breaker.'], ['АЗ A3-1', 'Open cover, press АЗ. Reset needs КС fully in and flow ≥20%.'], ['AHX 62-01', 'Decay heat air coolers and dampers.']],
+        startup: ['Select IC-03 Shutdown (about 4 h simulated).', 'Start the 6 pumps 20 s apart and raise to rated speed.', 'Reset АЗ with flow ≥20%.', 'Withdraw КС to critical, period ≥150 s.', 'Heat Na to 390 °C at 8% power.', 'Roll and sync the TG, load to about 850 MWe.'],
+        protections: [['Power', '> 105% rod block / > 110% АЗ', 'Insert КС'], ['Period', '< 20 s rod block / < 10 s АЗ', 'Insert or stop КС'], ['Core Outlet Na', '> 560 °C alarm / > 575 °C АЗ', 'Check pump speed and heat sink'], ['Power / Flow', 'Flow < 60% of power → АЗ', 'Check АП'], ['Na Level (dev.)', '−150 mm alarm / −300 mm АЗ', 'Locate the leak'], ['SG Hydrogen', '0.3 alarm / 1.5 АЗ + isolate', 'Isolate that SG']],
+        emergency: ['Manual trip: cover → АЗ. Rods drop in about 1.2 s, TG trips.', 'Keep pumps and feed running to remove decay heat; start AHX for long shutdowns.', 'АП and automatic БРУ-К opening are normal protective actions.'],
+        tips: ['Keep sodium above 200 °C with trace heating while shut down.', 'Bring all pumps to rated speed before approaching criticality.']
+      }
+    },
+    {
+      unitNo: 8, id: 'candu6', code: 'NUC-08', url: 'candu6/', pdf: 'docs/manual-candu6.pdf',
+      catJa: '原子力発電', catEn: 'NUCLEAR', shortJa: 'CANDU 6', shortEn: 'CANDU 6',
+      subJa: '加圧重水炉 横置きカランドリア 728MWe', subEn: 'Pressurized Heavy Water Reactor (728 MWe)',
+      ja: {
+        overview: '重水で減速・冷却する圧力管型の炉です。横置きのカランドリアに燃料チャネル 380 本が通り、天然ウランを使います。原子炉出力調整系 RRS（液体ゾーン制御 LZC・調整棒・MCA）、2 つの独立した停止系 SDS1（停止棒）と SDS2（毒物注入）、セットバック・ステップバック、Xe・I の動特性を模擬しています。',
+        specs: [
+          ['熱出力 / 電気出力', '2,064 MWt / 728 MWe'],
+          ['1次 入口 / 出口', '266 ℃ / 310 ℃'],
+          ['出口ヘッダ圧', '9.9 MPa'],
+          ['主蒸気', '4.8 MPa 飽和'],
+          ['燃料チャネル', '380 本']
+        ],
+        ics: [
+          ['IC-01', '定格運転中（Xe 平衡）', '728 MWe'],
+          ['IC-02', '高温待機', '零出力'],
+          ['IC-03', '停止（GSS）', '冷態・保証停止']
+        ],
+        controls: [
+          ['RRS 13-11', '運転モード・RRS 自動／手動・変化率・出力目標 13-12。'],
+          ['HTP 31-01', '1次冷却材ポンプの起動／停止。'],
+          ['給水・蒸気 37-01', '給水ポンプ・CSDV・循環水・負荷設定 51-21。'],
+          ['TG 51-01・SDC 34-01', 'TG 復帰・速度目標・遮断器、停止時冷却。'],
+          ['停止系 63-1', 'SDS1・SDS2 の手動トリップと復帰。']
+        ],
+        startup: [
+          '初期条件で「IC-02 高温待機」を選びます（模擬約 2 時間）。冷態（IC-03）からも起動できます（約 4 時間 15 分）。',
+          'HTP 4 台の運転を確かめます。',
+          'RRS 自動で出力目標を 1% にします。',
+          '5% へ上げ、蒸気は CSDV で復水器へ逃がします。',
+          'TG を 1,800 rpm まで回し、真空 80 kPa を確かめます。',
+          '並列して通常モードにし、負荷を約 727 MWe まで上げます。'
+        ],
+        protections: [
+          ['中性子出力', '104% セットバック / 108% ステップバック / > 122% SDS1', '出力目標を下げる'],
+          ['対数率', '> 10 %/s SDS1 / > 15 %/s SDS2', '出力目標を下げる'],
+          ['1次圧', '< 8.6・> 10.7 MPa SDS1', '加圧器 自動を確認'],
+          ['1次流量', '< 70% SDS1', 'ステップバックを確認'],
+          ['SG 水位', '< −1.2 m SDS1 / < −1.6 m SDS2', '給水ポンプを追加'],
+          ['主蒸気圧', '> 5.3 MPa 安全弁', 'CSDV・ASDV を確認']
+        ],
+        emergency: [
+          '即時停止は カバー → SDS1。停止棒 28 本が約 1.5 秒で落下し、TG も連動してトリップします。',
+          'SDS 後は HTP と給水を保って崩壊熱を運びます。',
+          'セットバック・ステップバック、CSDV・ASDV の自動開は正常な保護動作です。'
+        ],
+        tips: [
+          '負荷を急に上げるとセットバックが入ることがあります。変化率を守って上げます。',
+          'Xe のない起動では、減速材のホウ素が自動で浄化されて余剰反応度を打ち消します。'
+        ]
+      },
+      en: {
+        overview: 'Heavy-water moderated and cooled pressure-tube reactor with 380 horizontal channels and natural uranium fuel. Models the RRS (liquid zone control, adjusters, MCA), two independent shutdown systems SDS1 (rods) and SDS2 (poison injection), setback/stepback and Xe/I dynamics.',
+        specs: [['Thermal / Electric', '2,064 MWt / 728 MWe'], ['Coolant In / Out', '266 °C / 310 °C'], ['Outlet Header', '9.9 MPa'], ['Main Steam', '4.8 MPa saturated'], ['Fuel Channels', '380']],
+        ics: [['IC-01', 'Rated Power (Xe eq.)', '728 MWe'], ['IC-02', 'Hot Standby', 'Zero power'], ['IC-03', 'Shutdown (GSS)', 'Cold, guaranteed shutdown']],
+        controls: [['RRS 13-11', 'Mode, auto/manual, rate, power target 13-12.'], ['HTP 31-01', 'Primary pumps start/stop.'], ['Feed / Steam 37-01', 'Feed pumps, CSDV, circulating water, load set 51-21.'], ['TG 51-01 / SDC 34-01', 'Reset, speed target, breaker; shutdown cooling.'], ['Shutdown 63-1', 'Manual SDS1/SDS2 trip and reset.']],
+        startup: ['Select IC-02 Hot Standby (about 2 h). Cold IC-03 also works (about 4 h 15 min).', 'Confirm 4 HTPs running.', 'RRS auto, power target 1%.', 'Raise to 5% with steam to CSDV.', 'Roll TG to 1,800 rpm, vacuum 80 kPa.', 'Sync, normal mode, load to about 727 MWe.'],
+        protections: [['Neutron Power', '104% setback / 108% stepback / > 122% SDS1', 'Lower target'], ['Log Rate', '> 10 %/s SDS1 / > 15 %/s SDS2', 'Lower target'], ['Primary Pressure', '< 8.6 or > 10.7 MPa SDS1', 'Check pressurizer auto'], ['Primary Flow', '< 70% SDS1', 'Check stepback'], ['SG Level', '< −1.2 m SDS1 / < −1.6 m SDS2', 'Add feed pump'], ['Main Steam', '> 5.3 MPa safety valves', 'Check CSDV/ASDV']],
+        emergency: ['Manual trip: cover → SDS1. 28 rods drop in about 1.5 s, TG trips.', 'Keep HTPs and feed running for decay heat.', 'Setback, stepback and CSDV/ASDV opening are normal protective actions.'],
+        tips: ['Fast load ramps can cause a setback; respect the rate.', 'On a Xe-free start, moderator boron is purified automatically.']
+      }
+    },
+    {
+      unitNo: 9, id: 'vver1200', code: 'NUC-09', url: 'vver1200/', pdf: 'docs/manual-vver1200.pdf',
+      catJa: '原子力発電', catEn: 'NUCLEAR', shortJa: 'VVER-1200', shortEn: 'VVER-1200',
+      subJa: '加圧水型原子炉 AES-2006 4ループ 1200MWe', subEn: 'Pressurized Water Reactor AES-2006 (1200 MWe)',
+      ja: {
+        overview: 'ロシア型の加圧水型炉（AES-2006）です。六角燃料集合体 163 体、4 ループ、横置き SG を持ちます。制御棒 12 群（第 10 群が出力自動調整器 АРМ）、ホウ酸の補給・希釈 ТК、保護 АЗ・ПЗ-1・ПЗ-2・УПЗ、БРУ-К／БРУ-А を模擬しています。',
+        specs: [
+          ['熱出力 / 電気出力', '3,212 MWt / 1,200 MWe'],
+          ['炉入口 / 出口', '298 ℃ / 329 ℃'],
+          ['1次圧', '16.2 MPa'],
+          ['主蒸気', '7.0 MPa 飽和'],
+          ['燃料集合体', '163 体']
+        ],
+        ics: [
+          ['IC-01', '定格運転中（Xe 平衡）', '1,200 MWe'],
+          ['IC-02', '高温零出力', '未臨界'],
+          ['IC-03', '冷態停止', 'ГЦН の入熱で約 50 ℃/h 昇温できます']
+        ],
+        controls: [
+          ['АРМ・制御棒 13-11', 'АРМ 切／入・モード N／T・変化率・第 10 群・補給 ТК・出力目標 13-12。'],
+          ['ГЦН 31-01', '主循環ポンプ 4 台の起動／停止。'],
+          ['給水・蒸気 37-01', '給水ポンプ・БРУ-К・循環水・負荷設定 51-21。'],
+          ['TG 51-01', '復帰・昇速・遮断器。'],
+          ['緊急停止 63-1', 'АЗ・УПЗ・復帰。']
+        ],
+        startup: [
+          '初期条件で「IC-02 高温零出力」を選びます（模擬約 3 時間）。冷態（IC-03）からは約 4.8 時間で 290 ℃ まで昇温できます。',
+          'ГЦН 4 台の運転を確かめます。',
+          '制御棒を順送りで引き抜きます。',
+          '希釈で臨界にし、周期は 300 s 程度にします。',
+          'АРМ N で 5% にし、第 10 群の位置を確かめます。',
+          'TG を 3,000 rpm にして並列し、АРМ T にして約 1,190 MWe まで上げます。'
+        ],
+        protections: [
+          ['中性子出力', '102% ПЗ-2 / 104% ПЗ-1 / > 107% АЗ', '希釈を止め出力目標を下げる'],
+          ['周期（10% 未満）', '< 20 s ПЗ-2 / < 10 s АЗ', '希釈を止める'],
+          ['1次圧', '> 17.7・< 13.7 MPa АЗ', '加圧器 自動を確認'],
+          ['加圧器水位', '< 20% АЗ', '充てんを確認'],
+          ['サブクール', '< 5 ℃ АЗ', '出力を下げる'],
+          ['SG 水位', '< −0.8 m АЗ', '給水ポンプを追加']
+        ],
+        emergency: [
+          '即時停止は カバー → АЗ。制御棒 121 本が約 3.5 秒で落下し、TG も連動してトリップします。',
+          'АЗ 後は ГЦН と給水を保って崩壊熱を運びます。',
+          'ПЗ-1・ПЗ-2・УПЗ と БРУ-К・БРУ-А の自動開は正常な保護動作です。'
+        ],
+        tips: [
+          'Xe が増えると第 10 群が下がります。補給 希釈で第 10 群を戻します。',
+          'ГЦН が 1 台止まると УПЗ で第 7 群が落ち、出力は約 50% になります。'
+        ]
+      },
+      en: {
+        overview: 'Russian PWR (AES-2006) with 163 hexagonal assemblies, 4 loops and horizontal SGs. Models 12 rod groups (group 10 is the АРМ power controller), boron makeup/dilution, protections АЗ / ПЗ-1 / ПЗ-2 / УПЗ and БРУ-К / БРУ-А dumps.',
+        specs: [['Thermal / Electric', '3,212 MWt / 1,200 MWe'], ['Core In / Out', '298 °C / 329 °C'], ['RCS Pressure', '16.2 MPa'], ['Main Steam', '7.0 MPa saturated'], ['Fuel Assemblies', '163']],
+        ics: [['IC-01', 'Rated Power (Xe eq.)', '1,200 MWe'], ['IC-02', 'Hot Zero Power', 'Subcritical'], ['IC-03', 'Cold Shutdown', 'Heat-up by pumps about 50 °C/h']],
+        controls: [['АРМ / Rods 13-11', 'АРМ off/on, N/T mode, rate, group 10, boron, power target 13-12.'], ['Pumps 31-01', '4 main coolant pumps.'], ['Feed / Steam 37-01', 'Feed pumps, БРУ-К, circulating water, load set 51-21.'], ['TG 51-01', 'Reset, run-up, breaker.'], ['Trip 63-1', 'АЗ, УПЗ, reset.']],
+        startup: ['Select IC-02 Hot Zero Power (about 3 h). From IC-03 cold, heat-up to 290 °C takes about 4.8 h.', 'Confirm 4 pumps running.', 'Withdraw rod groups in sequence.', 'Dilute to critical, period about 300 s.', 'АРМ N to 5%, check group 10.', 'TG to 3,000 rpm, sync, АРМ T, load to about 1,190 MWe.'],
+        protections: [['Neutron Power', '102% ПЗ-2 / 104% ПЗ-1 / > 107% АЗ', 'Stop dilution'], ['Period (< 10%)', '< 20 s ПЗ-2 / < 10 s АЗ', 'Stop dilution'], ['RCS Pressure', '> 17.7 or < 13.7 MPa АЗ', 'Check pressurizer auto'], ['PZR Level', '< 20% АЗ', 'Check charging'], ['Subcooling', '< 5 °C АЗ', 'Reduce power'], ['SG Level', '< −0.8 m АЗ', 'Add feed pump']],
+        emergency: ['Manual trip: cover → АЗ. 121 rods drop in about 3.5 s, TG trips.', 'Keep pumps and feed running for decay heat.', 'ПЗ / УПЗ and БРУ-К / БРУ-А opening are normal protective actions.'],
+        tips: ['As Xe builds, group 10 goes down; dilute to bring it back.', 'One pump trip drops group 7 via УПЗ to about 50% power.']
+      }
+    },
+    {
+      unitNo: 10, id: 'gthtr300', code: 'NUC-10', url: 'gthtr300/', pdf: 'docs/manual-gthtr300.pdf',
+      catJa: '原子力発電', catEn: 'NUCLEAR', shortJa: 'GTHTR300', shortEn: 'GTHTR300',
+      subJa: '高温ガス炉 ガスタービン直接サイクル 275MWe', subEn: 'HTGR with Direct Gas Turbine Cycle (275 MWe)',
+      ja: {
+        overview: 'ヘリウムで冷却する黒鉛減速の高温ガス炉で、炉から出た 850 ℃ のヘリウムで直接ガスタービンを回します。六角ブロック型燃料 90 カラム、再生器・前置冷却器、インベントリ（在庫量）制御とバイパス弁による出力・回転数の制御、スクラムと後備停止系 RSS を模擬しています。',
+        specs: [
+          ['熱出力 / 電気出力', '600 MWt / 275 MWe'],
+          ['炉入口 / 出口', '590 ℃ / 850 ℃'],
+          ['ヘリウム', '7.0 MPa / 444 kg/s'],
+          ['回転数', '3,600 rpm'],
+          ['燃料', '六角ブロック 90 カラム']
+        ],
+        ics: [
+          ['IC-01', '定格運転中', '275 MWe'],
+          ['IC-02', '高温待機', '未臨界・GT 停止'],
+          ['IC-03', '冷態停止', '制御棒 全挿入']
+        ],
+        controls: [
+          ['制御棒 13-11', '手動／自動・炉心側／反射体側の挿入・停止・引抜・炉出口温度 設定 13-12（400〜860 ℃）。'],
+          ['インベントリ・バイパス 22-01', '在庫量とバイパス弁の手動／自動。'],
+          ['ガスタービン発電機 51-01', 'GT 復帰・SFC・遮断器・負荷設定 51-21・負荷変化率 51-22。'],
+          ['前置冷却器・停止時冷却 25-01', '送風機・SCS。'],
+          ['スクラム・後備停止 63-1', '停止・RSS・スクラム復帰。']
+        ],
+        startup: [
+          '初期条件で「IC-02 高温待機」を選びます（模擬約 3 時間）。冷態（IC-03）からは約 8.8 時間です。',
+          'GT 停止のままスクラム復帰します。',
+          '制御棒を引き抜きます。周期は 100 s 程度にします。',
+          '臨界にして SFC を入れます（約 40〜50 分）。',
+          '自動にして炉出口 850 ℃ まで温めます。',
+          '正味出力が 0 以上になったら並列し、在庫量 100% で約 274 MWe にします。'
+        ],
+        protections: [
+          ['中性子出力', '105% 警報・引抜阻止 / > 110% スクラム', '挿入する'],
+          ['周期（10% 未満）', '< 33 s 引抜阻止 / < 10 s スクラム', '引抜を止め挿入する'],
+          ['炉出口温度', '> 870 ℃ 引抜阻止 / > 900 ℃ スクラム', 'セットバックを確認'],
+          ['燃料最高温度', '> 1,400 ℃ スクラム', '出力を下げる'],
+          ['He 流量', '< 30% スクラム', 'GT・SFC を確認'],
+          ['回転数', '> 3,780 rpm 警報 / > 3,960 rpm GT トリップ', 'バイパス弁を確認']
+        ],
+        emergency: [
+          '即時停止は カバー → 停止。制御棒 30 対が約 8 秒で落下し、GT も連動してトリップ、バイパス弁が全開になります。止まらなければ RSS。',
+          'He 圧力が下がったら SCS を入れて除熱します。',
+          '負荷遮断ではスクラムせずにセットバックします。引抜阻止、バイパス弁の自動開、在庫量の出し入れは正常な動作です。'
+        ],
+        tips: [
+          'He 圧力低の設定は在庫量と回転数に合わせて変わります。',
+          '炉心が冷えると反応度が上がります。高温待機からの臨界接近は周期を見ながらゆっくり行います。'
+        ]
+      },
+      en: {
+        overview: 'Helium-cooled, graphite-moderated HTGR driving a gas turbine directly with 850 °C helium. Models 90 hexagonal block fuel columns, recuperator and precooler, inventory and bypass-valve control of power and speed, scram and reserve shutdown system RSS.',
+        specs: [['Thermal / Electric', '600 MWt / 275 MWe'], ['Core In / Out', '590 °C / 850 °C'], ['Helium', '7.0 MPa / 444 kg/s'], ['Speed', '3,600 rpm'], ['Fuel', '90 hexagonal block columns']],
+        ics: [['IC-01', 'Rated Power', '275 MWe'], ['IC-02', 'Hot Standby', 'Subcritical, GT stopped'], ['IC-03', 'Cold Shutdown', 'All rods in']],
+        controls: [['Rods 13-11', 'Manual/auto, core/reflector rods, outlet temperature set 13-12 (400–860 °C).'], ['Inventory / Bypass 22-01', 'Inventory and bypass valve manual/auto.'], ['GT Generator 51-01', 'Reset, SFC, breaker, load set 51-21, rate 51-22.'], ['Precooler / SCS 25-01', 'Fans and shutdown cooling.'], ['Scram / RSS 63-1', 'Trip, RSS, reset.']],
+        startup: ['Select IC-02 Hot Standby (about 3 h). From IC-03 cold, about 8.8 h.', 'Reset scram with GT stopped.', 'Withdraw rods, period about 100 s.', 'Reach criticality and start SFC (about 40–50 min).', 'Switch to auto and heat to 850 °C outlet.', 'Sync once net output ≥0, inventory 100%, about 274 MWe.'],
+        protections: [['Neutron Power', '105% rod block / > 110% scram', 'Insert rods'], ['Period (< 10%)', '< 33 s rod block / < 10 s scram', 'Stop withdrawal'], ['Core Outlet', '> 870 °C rod block / > 900 °C scram', 'Check setback'], ['Fuel Max', '> 1,400 °C scram', 'Reduce power'], ['He Flow', '< 30% scram', 'Check GT / SFC'], ['Speed', '> 3,780 rpm alarm / > 3,960 rpm GT trip', 'Check bypass valve']],
+        emergency: ['Manual trip: cover → trip. 30 rod pairs drop in about 8 s, GT trips, bypass opens fully. Use RSS if not shut down.', 'Start SCS if helium pressure falls.', 'Load rejection gives a setback, not a scram.'],
+        tips: ['The He low-pressure setpoint follows inventory and speed.', 'Cooling the core adds reactivity; approach criticality slowly from hot standby.']
+      }
+    }
+
   ];
 
   var COMMON = {
@@ -823,7 +1074,7 @@
     var cat = l === 'en' ? u.catEn : u.catJa;
 
     // 運転マニュアル・クイックスタート・緊急時対応手順書を画面内で表示 (docs/html/*.html)
-    var pdfKey = u.pdf ? /manual-([a-z]+)\.pdf$/.exec(u.pdf) : null;
+    var pdfKey = u.pdf ? /manual-([a-z0-9]+)\.pdf$/.exec(u.pdf) : null;
     var docSel = opts.doc || 'overview';
     var pdfBtn = pdfKey
       ? ['overview', 'manual', 'quickstart', 'emergency'].map(function (k) {
