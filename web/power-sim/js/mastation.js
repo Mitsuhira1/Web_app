@@ -255,7 +255,7 @@
       el.appendChild(w); inst.vEl = v;
     }
     if (d.kind === "sp") row([["dn", d.btn ? d.btn[0] : "下げ"], ["up", d.btn ? d.btn[1] : "上げ"]]);
-    if (d.kind === "sp" && d.acts && d.acts.dn2) row([["dn2", d.btn2 ? d.btn2[0] : "下げ"], ["up2", d.btn2 ? d.btn2[1] : "上げ"]]);   // 1号機 出力設定: 大きい刻み(原作の 5% と 0.5%)
+    if (d.kind === "sp") { if (d.acts && d.acts.dn2) row([["dn2", d.btn2 ? d.btn2[0] : "下げ"], ["up2", d.btn2 ? d.btn2[1] : "上げ"]]); }   // 1号機 出力設定: 大きい刻み(原作の 5% と 0.5%)
     else row([["c", "閉"], ["o", "開"]]);
     inst.ba = el.querySelector('[data-ma-k="a"]'); inst.bm = el.querySelector('[data-ma-k="m"]');
     drawMeter(inst, d, true);
