@@ -109,7 +109,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 .vstrip .lb{font-size:11px;color:#f0eee2;font-weight:700}
 .rodbar{position:relative;height:14px;background:#0b0e0b;border:1px solid #3a3a30}
 .rodbar i{position:absolute;left:0;top:0;bottom:0;background:#69a84f}
-.pumprow{display:grid;grid-template-columns:62px 12px 40px 40px 26px 26px 1fr;gap:3px;align-items:center;margin-bottom:2px}
+.pumprow{display:grid;grid-template-columns:62px 12px 40px 40px 1fr;gap:3px;align-items:center;margin-bottom:2px}
 .pumprow .nm{font-size:11px;font-weight:700;color:#f0eee2;white-space:nowrap}
 .pumprow .dwin{font-size:12px}
 .evlog{height:66px;overflow:hidden;background:#0b0e0b;color:#dce8c8;font-size:10.5px;line-height:13px;padding:2px 5px;font-family:Consolas,monospace}
@@ -119,6 +119,8 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 #azCover.open{display:none}
 #azBtn{width:86px;height:40px;background:#a31f14;color:#fff;font-size:16px;font-weight:700;letter-spacing:2px}
 </style>
+<link rel="stylesheet" href="../css/mastation.css">
+<style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:128px}</style>
 </head>
 <body class="sim-page">
 <header id="simbar">
@@ -212,13 +214,14 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水・蒸気</span><span class="tagno">37-01</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">給水ポンプ</span><button id="fpDn" class="sbtn">−</button><div class="dwin num" style="width:40px" id="wFp">2</div><button id="fpUp" class="sbtn">＋</button><button id="fwAuto" class="on">自動</button><button id="fwMan">手動</button><button id="fvDn" class="sbtn">−</button><button id="fvUp" class="sbtn">＋</button></div>
+   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">給水ポンプ</span><button id="fpUp" class="grn">起動</button><button id="fpDn">停止</button><span class="lbl">運転</span><div class="dwin num" style="width:40px" id="wFp">2</div><span class="lbl">台</span><button id="fwAuto" hidden></button><button id="fwMan" hidden></button></div>
    <div class="row"><span class="lbl" style="width:64px">БРУ-К</span><button id="byAuto" class="on">自動</button><button id="byMan">手動</button><div class="dwin num" style="flex:1" id="wBy">0<small>%</small></div><span class="lbl">循環水</span><button id="cwOn" class="grn">入</button><button id="cwOff">切</button></div>
+   <div class="row marow"><div class="ma" data-ma="b7fw"></div><div class="ma" data-ma="b7tv"></div><div class="ma" data-ma="b7ld"></div></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3000 rpm</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lamp" id="tgLamp"></span><button id="tgReset" class="grn">TG 復帰</button><button id="tgTrip" class="drk">TG トリップ</button><span class="lbl">蒸気加減弁</span><button id="tvDn" class="sbtn">−</button><div class="dwin num" style="width:52px" id="wTv">100</div><button id="tvUp" class="sbtn">＋</button></div>
-   <div class="row"><span class="lamp" id="cbLamp"></span><button id="cbOn" class="grn">遮断器 入</button><button id="cbOff">切</button><span class="lbl">負荷</span><button id="ldDn" class="sbtn">−</button><button id="ldUp" class="sbtn">＋</button><span class="lbl">真空</span><div class="dwin num" style="width:46px" id="wVac">95</div></div>
+   <div class="row" style="margin-bottom:3px"><span class="lamp" id="tgLamp"></span><button id="tgReset" class="grn">TG 復帰</button><button id="tgTrip" class="drk">TG トリップ</button><div class="dwin num" style="display:none" id="wTv">100</div></div>
+   <div class="row"><span class="lamp" id="cbLamp"></span><button id="cbOn" class="grn">遮断器 入</button><button id="cbOff">切</button><span class="lbl">真空</span><div class="dwin num" style="width:46px" id="wVac">95</div></div>
   </div>
  </div>
 </div>
@@ -270,6 +273,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <script src="../js/viewport.js"></script>
 
 <script src="../js/plants/engine-bn800.js"></script>
+<script src="../js/mastation.js"></script>
 <script src="./bn800-ui.js"></script>
 </body>
 </html>

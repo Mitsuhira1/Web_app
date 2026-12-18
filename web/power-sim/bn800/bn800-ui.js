@@ -3,6 +3,7 @@
   'use strict';
   var B = window.PowerPlantSimBN800;
   var $ = function (id) { return document.getElementById(id); };
+  window.__b7sim = function () { return sim; };
   var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return q && /^(rated|hotStandby|hotZero|cold)$/.test(q) ? q : 'rated'; })(), sim = B.createSimulator(icId), rate = 1, simT = 0;
   var hist = [];
 
@@ -49,12 +50,10 @@
   function pumpRows(box, two) {
     for (var i = 0; i < 3; i++) (function (i) {
       var r = document.createElement('div'); r.className = 'pumprow';
-      r.innerHTML = '<span class="nm">' + (two ? 'ГЦН-2-' : 'ГЦН-1-') + (i + 1) + '</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><button class="sbtn">−</button><button class="sbtn">＋</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
+      r.innerHTML = '<span class="nm">' + (two ? 'ГЦН-2-' : 'ГЦН-1-') + (i + 1) + '</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
       var b = r.querySelectorAll('button');
       b[0].onclick = function () { two ? sim.pump2Start(i) : sim.pumpStart(i); };
       b[1].onclick = function () { two ? sim.pump2Stop(i) : sim.pumpStop(i); };
-      b[2].onclick = function () { var g = sim.getState(); two ? sim.pump2Speed(i, g.pump2Rpm[i] - 50) : sim.pumpSpeed(i, g.pumpRpm[i] - 50); };
-      b[3].onclick = function () { var g = sim.getState(); two ? sim.pump2Speed(i, g.pump2Rpm[i] + 50) : sim.pumpSpeed(i, g.pumpRpm[i] + 50); };
       box.appendChild(r);
       (two ? p2 : p1).push({ lamp: r.querySelector('.lamp'), val: r.querySelector('.dwin span') });
     })(i);
@@ -79,20 +78,14 @@
   $('fpUp').onclick = function () { sim.feedPumps(sim.feedOn + 1); };
   $('fwAuto').onclick = function () { sim.setFeedAuto(true); };
   $('fwMan').onclick = function () { sim.setFeedAuto(false); };
-  $('fvDn').onclick = function () { sim.setFeedValve(sim.feedValve - 0.05); };
-  $('fvUp').onclick = function () { sim.setFeedValve(sim.feedValve + 0.05); };
   $('byAuto').onclick = function () { sim.setBypassAuto(true); };
   $('byMan').onclick = function () { sim.setBypassAuto(false); };
   $('cwOn').onclick = function () { sim.setCW(true); };
   $('cwOff').onclick = function () { sim.setCW(false); };
   $('tgReset').onclick = function () { sim.tgReset(); };
   $('tgTrip').onclick = function () { sim.tgTrip('手動'); };
-  $('tvDn').onclick = function () { sim.setTV(sim.tvTarget - 0.02); };
-  $('tvUp').onclick = function () { sim.setTV(sim.tvTarget + 0.02); };
   $('cbOn').onclick = function () { sim.breaker(true); };
   $('cbOff').onclick = function () { sim.breaker(false); };
-  $('ldDn').onclick = function () { sim.setLoad(sim.loadSet - 20); };
-  $('ldUp').onclick = function () { sim.setLoad(sim.loadSet + 20); };
 
   // ---------------- АЗ・AHX・SG 隔離
   $('azCover').onclick = function () { $('azCover').classList.add('open'); $('azBtn').hidden = false; setTimeout(function () { $('azCover').classList.remove('open'); $('azBtn').hidden = true; }, 8000); };
@@ -101,10 +94,9 @@
   var ahxEls = [], sgEls = [];
   [0, 1].forEach(function (i) {
     var w = document.createElement('span'); w.className = 'row';
-    w.innerHTML = '<span class="lbl">AHX-' + (i + 1) + '</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><button class="sbtn">−</button><button class="sbtn">＋</button><div class="dwin num" style="width:40px"><span>0</span></div>';
+    w.innerHTML = '<span class="lbl">AHX-' + (i + 1) + '</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><span class="lbl">ダンパ</span><div class="dwin num" style="width:40px"><span>0</span></div>';
     var b = w.querySelectorAll('button');
     b[0].onclick = function () { sim.ahxSet(i, true); }; b[1].onclick = function () { sim.ahxSet(i, false); };
-    b[2].onclick = function () { sim.ahxDamperSet(i, sim.ahxDamper[i] - 0.1); }; b[3].onclick = function () { sim.ahxDamperSet(i, sim.ahxDamper[i] + 0.1); };
     $('ahxOps').appendChild(w); ahxEls.push({ lamp: w.querySelector('.lamp'), val: w.querySelector('.dwin span') });
   });
   [0, 1, 2].forEach(function (i) {
@@ -577,3 +569,21 @@
   }, 250);
 })();
 (function () { var q = new URLSearchParams(location.search).get('ic'); if (!q) return; document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x.dataset.ic === q); }); })();
+
+(function () {
+  if (!window.PPSMA) return;
+  PPSMA.sim(function () { return window.__b7sim && window.__b7sim(); });
+  PPSMA.opt({ dig: 'dwin num' });
+  PPSMA.add({ id: 'b7fw', name: '給水調節弁', tag: '37-11', auto: true, stroke: 20, ramp: 40,
+    get: function (s) { return s.feedValve; }, set: function (s, v) { s.feedValve = Math.max(0, Math.min(1, v)); },
+    isAuto: function (s) { return s.feedAuto; }, setAuto: function (s, on) { s.feedAuto = !!on; } });
+  PPSMA.add({ id: 'b7tv', name: '蒸気加減弁', tag: '51-11', stroke: 10, ramp: 60,
+    get: function (s) { return s.tvTarget; }, set: function (s, v) { s.setTV(v); }, blocked: function (s) { return s.tgTripped; } });
+  PPSMA.add({ id: 'b7ld', kind: 'sp', name: '負荷設定', tag: '51-21', lo: 0, hi: 900, labels: [0, 450, 900], unit: 'MW', dec: 0, cells: 4,
+    sp: function (s) { return s.loadSet; }, pv: function (s) { return s.getState().elecMW; },
+    dn: function (s) { s.setLoad(s.loadSet - 10); }, up: function (s) { s.setLoad(s.loadSet + 10); } });
+  [0, 1].forEach(function (i) {
+    PPSMA.add({ id: 'b7ahx' + i, name: 'AHX-' + (i + 1) + ' ダンパ', tag: '62-0' + (i + 2), stroke: 30, ramp: 60,
+      get: function (s) { return s.ahxDamper[i]; }, set: function (s, v) { s.ahxDamperSet(i, v); } });
+  });
+})();
