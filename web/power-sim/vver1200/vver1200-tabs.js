@@ -57,6 +57,9 @@
     return '<div class="panel grow">' + ttl('記録計', tag) + '<div class="tleg">' + pens.map(function (p) { return '<span class="lab"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }).join('') +
       '</div><div class="tbox"><canvas id="' + id + '"></canvas></div></div>';
   }
+  function ann(tag, it) {
+    return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '">' + a[0] + '</span>'; }).join('') + '</div></div>';
+  }
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span><span class="unit">' + unit + '</span></span>'; }
   function nrun(k) { return '<span style="margin-left:auto" class="lab"><span class="num" data-bv="' + k + '">0</span> 台 運転</span>'; }
@@ -70,7 +73,7 @@
     strip('13-37', 'АКНП-3 対数出力', 'icF', -7, 1, 'lg', rzH(92)) + '<div class="fz">' + kv('対数率', 'lr', '%/s') + kv('周期', 'per', 's') + '</div></div>';
   nis += '<div class="panel grow">' + ttl('炉内計装 СВРК (ДПЗ)', '13-41');
   ['中心', '中間', '外周', '最外周'].forEach(function (z, j) { nis += strip('13-4' + (j + 2), 'ДПЗ ' + z, 'zp' + j, 0, 125, '%', rzH(86)); });
-  nis += '<div class="fz">' + kv('熱出力', 'thMW', 'MW') + kv('崩壊熱', 'dH', 'MW') + '</div></div>' + rec('c8trL', '13-82', [['対数率', '#b8321f'], ['熱出力', '#27407e'], ['崩壊熱', '#2d7a36']]) + '</div>';
+  nis += '<div class="fz">' + kv('熱出力', 'thMW', 'MW') + kv('崩壊熱', 'dH', 'MW') + '</div></div>' + ann('13-82', [['АКНП<br>出力 高', 'anN1'], ['周期 短', 'anN2'], ['対数率 高', 'anN3'], ['ИД 計数率 高', 'anN4'], ['АРМ 切', 'anN5'], ['ホウ素 補給中', 'anN6'], ['希釈中', 'anN7'], ['АЗ 作動', 'anN8']]) + '</div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('反応度 内訳', '13-51') + strip('13-52', '制御棒', 'rRod', -12000, 0, 'pcm') + strip('13-53', 'ホウ酸', 'rB', -12000, 0, 'pcm') +
     strip('13-54', 'Xe', 'rXe', -4000, 0, 'pcm') + strip('13-55', '燃料温度', 'rFu', -3000, 0, 'pcm') + strip('13-56', '減速材温度', 'rMo', -3000, 0, 'pcm') +
     strip('13-57', '合計', 'rTot', -500, 500, 'pcm') + '</div>';
@@ -102,14 +105,14 @@
   pri += '</div></div>';
   pri += '<div class="panel grow">' + ttl('1 次冷却材', '31-11') + strip('31-12', '炉入口', 'tIn', 260, 340, '℃', rzH(85)) + strip('31-13', '炉出口', 'tOut', 260, 340, '℃', rzH(88)) +
     strip('31-14', '冷却材 平均', 'tCool', 260, 340, '℃', rzH(86)) + strip('31-15', '炉出口 サブクール', 'sub', 0, 50, '℃', rzL(10)) + strip('31-16', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) +
-    '<div class="fz">' + kv('SG 伝熱 計', 'qSgT', 'MW') + kv('熱出力', 'thMW', 'MW') + '</div></div>' + rec('c8trQ', '31-52', [['ГЦН 回転数 平均', '#b8321f'], ['1 次 流量', '#27407e'], ['SG 伝熱 計', '#2d7a36']]) + '</div>';
+    '<div class="fz">' + kv('SG 伝熱 計', 'qSgT', 'MW') + kv('熱出力', 'thMW', 'MW') + '</div></div>' + ann('31-52', [['ГЦН 停止', 'anP1'], ['炉出口 温度 高', 'anP2'], ['サブクール 低', 'anP3'], ['1 次 流量 低', 'anP4'], ['余熱除去 運転', 'anP5'], ['崩壊熱 除去 中', 'anP6'], ['冷却材 温度 高', 'anP7'], ['燃料 温度 高', 'anP8']]) + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('加圧器 (1 次圧・水位制御)', '33-01') + strip('33-02', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) + strip('33-03', '加圧器 水位', 'pzL', 0, 100, '%', rzL(20) + rzH(80)) +
     strip('33-04', 'ヒータ 出力', 'pzH', 0, 100, '%') + strip('33-05', 'スプレイ弁', 'pzS', 0, 100, '%') + strip('33-06', '充てん', 'chg', 0, 100, '%') +
     '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells"><div><span class="lab">圧力制御</span><button data-bact="pz-m" data-bo="pzM">手動</button><button data-bact="pz-a" data-bo="pzA">自動</button></div>' +
     '<div><span class="lab">水位制御</span><button data-bact="lv-m" data-bo="lvM">手動</button><button data-bact="lv-a" data-bo="lvA">自動</button></div></div></div>' +
     '<div class="ma-bank"><div class="ma" data-ma="v9ht"></div><div class="ma" data-ma="v9sp"></div><div class="ma" data-ma="v9ch"></div></div></div></div>';
   pri += '<div class="panel grow">' + ttl('余熱除去', '34-01') + strip('34-02', '冷却材 平均', 'tCool2', 0, 340, '℃') +
-    '<div class="pps-cells">' + cell('余熱除去 ポンプ', 'rhr-on', '入', 'rhrOn', 'rhr-off', '切', 'rhrOff', null, null, 1) + '</div></div>' + rec('c8trZ', '33-21', [['ヒータ', '#b8321f'], ['スプレイ弁', '#27407e'], ['充てん', '#2d7a36'], ['加圧器 水位', '#8a5a14']]) + '</div>';
+    '<div class="pps-cells">' + cell('余熱除去 ポンプ', 'rhr-on', '入', 'rhrOn', 'rhr-off', '切', 'rhrOff', null, null, 1) + '</div></div>' + ann('31-53', [['1 次 圧力 高', 'anZ1'], ['1 次 圧力 低', 'anZ2'], ['加圧器 水位 高', 'anZ3'], ['加圧器 水位 低', 'anZ4'], ['ヒータ 全出力', 'anZ5'], ['スプレイ 作動', 'anZ6'], ['圧力制御 手動', 'anZ7'], ['水位制御 手動', 'anZ8']]) + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('炉心', '31-17') + strip('31-18', '中性子出力', 'nP', 0, 120, '%', rzH(89)) + strip('31-19', '燃料 平均温度', 'tF', 0, 2000, '℃', rzH(88)) +
     strip('31-20', '崩壊熱', 'dH', 0, 220, 'MW') + '</div>' + rec('c8trP', '31-51', [['炉出口', '#b8321f'], ['炉入口', '#27407e'], ['1 次 圧力', '#2d7a36'], ['加圧器 水位', '#8a5a14']]) + '</div>';
   pri += '</div></div>';
@@ -128,7 +131,7 @@
   for (i = 0; i < 4; i++) sg += '<div class="ma" data-ma="v9fv' + i + '"></div>';
   sg += '</div></div>';
   sg += '<div class="panel grow">' + ttl('主蒸気', '41-01') + strip('41-02', '主蒸気 圧力', 'stP', 0, 9, 'MPa', rzH(81)) + strip('41-03', '主蒸気 温度', 'stT', 0, 300, '℃') +
-    strip('41-04', '主蒸気 流量', 'stF', 0, 7000, 't/h') + '</div>' + rec('c8trF', '37-21', [['給水弁 平均', '#b8321f'], ['給水 流量', '#27407e'], ['主蒸気 流量', '#2d7a36']]) + '</div>';
+    strip('41-04', '主蒸気 流量', 'stF', 0, 7000, 't/h') + '</div>' + ann('37-21', [['SG 水位 高', 'anF1'], ['SG 水位 低', 'anF2'], ['主蒸気 圧力 高', 'anF3'], ['主蒸気 圧力 低', 'anF4'], ['БРУ-К 開', 'anF5'], ['БРУ-А 開', 'anF6'], ['MSIV 閉', 'anF7'], ['補助給水 運転', 'anF8'], ['給水ポンプ 停止', 'anF9'], ['給水制御 手動', 'anFA'], ['SG 水位 低低', 'anFB'], ['主蒸気 圧力 低低', 'anFC']]) + '</div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('脱気器', '38-01') + strip('38-02', '水位', 'daL', 0, 3.2, 'm', rzL(16) + rzH(90)) + strip('38-03', '圧力', 'daP', 0, 1, 'MPa', rzL(20)) +
     strip('38-04', '水位調整弁', 'daLv', 0, 100, '%') + '</div>';
   sg += '<div class="panel fix">' + ttl('主給水 ТПН', '37-01', nrun('fpN')) + '<div class="pps-cells winb">' + cell('給水ポンプ', 'fp-up', '起動', 'fpUpO', 'fp-dn', '停止', 'fpDnO', 'fwT', 't/h', 1) +
@@ -179,7 +182,7 @@
     '<div class="kv"><span class="lab">系統</span><span class="dig w104"><span data-bv="grid">50.00</span><span class="unit">Hz</span></span></div>' +
     '<div class="kv"><span class="lab">調速弁</span><span class="dig w104"><span data-bv="gvP">0</span><span class="unit">%</span></span></div></div>' +
     '<div class="gsw-row"><div class="pps-cells"><div><span class="lab">励磁 AVR</span><button data-bact="avr-on" data-bo="avrOn">入</button><button data-bact="avr-off" data-bo="avrOff">切</button></div>' +
-    '<div><span class="lab">遮断器</span><span class="brow b2"><button data-bact="brk-open" data-bo="brkOff">開放</button><button data-bact="brk-close" data-bo="brkOn">投入</button></span></div></div></div></div></div></div>' + rec('c8trG', '54-21', [['電力', '#b8321f'], ['回転数', '#27407e'], ['熱出力', '#2d7a36']]) + '</div>';
+    '<div><span class="lab">遮断器</span><span class="brow b2"><button data-bact="brk-open" data-bo="brkOff">開放</button><button data-bact="brk-close" data-bo="brkOn">投入</button></span></div></div></div></div></div></div>' + ann('54-21', [['遮断器 開', 'anG1'], ['AVR 切', 'anG2'], ['TG トリップ', 'anG3'], ['軸振動 高', 'anG4'], ['軸受 温度 高', 'anG5'], ['潤滑油 圧力 低', 'anG6'], ['復水器 真空 低', 'anG7'], ['ターニング 中', 'anG8']]) + '</div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('復水器', '55-01') + strip('55-02', '復水器真空', 'vac', 0, 100, 'kPa', rzL(85)) + '<div class="pps-cells winb">';
   for (i = 1; i <= 4; i++) tb += cell('循環水 ' + i, 'cw-start-' + i, '起動', 'cw' + i + 'On', 'cw-stop-' + i, '停止', 'cw' + i + 'Off', 'cw' + i + 'f', 'km³/h', 1);
   tb += cell('空気抽出器', 'vp-start', '起動', 'vpOn', 'vp-stop', '停止', 'vpOff', null, null, 1) + cell('真空破壊弁', 'vb-open', '開', 'vbO', 'vb-close', '閉', 'vbC') +
@@ -202,7 +205,7 @@
   saf += '<div class="col"><div class="panel fix">' + ttl('緊急停止 АЗ 信号', '63-11') + aztbl(SD1) +
     '<div class="pps-cells"><div><span class="lab">АЗ</span><span class="grow">' + ind('作動', 'azOn', 'rd') + ind('待機', 'azRdy', 'gn') + '</span></div>' +
     '<div><span class="lab">АЗ 復帰</span><span class="brow b2"><button data-bact="az-rst">復帰</button></span></div></div>' +
-    '<div class="fz">' + kv('原因', 'azWhy', '') + '</div></div>' + rec('c8trA', '63-12', [['1 次 圧力', '#b8321f'], ['サブクール', '#27407e'], ['ПГ 水位 最低', '#2d7a36'], ['主蒸気 圧力', '#8a5a14']]) + '</div>';
+    '<div class="fz">' + kv('原因', 'azWhy', '') + '</div></div>' + ann('63-12', [['АЗ 作動', 'anA1'], ['ПЗ-1', 'anA2'], ['ПЗ-2', 'anA3'], ['УПЗ', 'anA4'], ['高圧注入', 'anA5'], ['SG 隔離', 'anA6'], ['1 次 圧力 低低', 'anA7'], ['主蒸気 圧力 高', 'anA8']]) + '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('予防保護 ПЗ 信号', '63-21') + aztbl(SD2) +
     '<div class="pps-cells"><div><span class="lab">ПЗ</span><span class="grow">' + ind('ПЗ-1', 'pz1On', 'rd') + ind('ПЗ-2', 'pz2On') + '</span></div></div></div>';
   saf += '<div class="panel fix">' + ttl('急速出力降下 УПЗ', '63-22') + strip('63-23', '第 10 群', 'g9', 0, 100, '%') +
@@ -423,6 +426,15 @@
       a7L: nOn < 4, a8L: sgMin < -0.4, a9L: g.steamP < 6.3, aAL: g.steamP > 7.3,
       b0L: g.powerFrac > 1.02, b1L: g.p1 > 16.8, b2L: g.steamP > 7.3, b3L: g.powerFrac > 1.0
     };
+    var sgMax = Math.max.apply(null, g.sgLevel), bruA = g.bruA.some(function (b) { return b > 0.02; }), hot = g.tCool > 260;
+    Object.assign(O, {
+      anN1: g.powerFrac > 1.04, anN2: !!g.alarms.PERIOD, anN3: g.logRate > 1, anN4: lgS > 5.4, anN5: !g.armOn, anN6: g.makeup === 'borate', anN7: g.makeup === 'dilute', anN8: g.scram,
+      anP1: nOn < 4, anP2: g.tOut > 330, anP3: g.subcool < 10, anP4: g.flowFrac < 0.9 && g.powerFrac > 0.02, anP5: g.rhrOn, anP6: g.rhrOn && g.decayFrac > 0.002, anP7: g.tCool > 320, anP8: g.tFuel > 1600,
+      anZ1: g.p1 > 16.8, anZ2: g.p1 < 15.2 && hot, anZ3: g.pzrLevel > 0.8, anZ4: g.pzrLevel < 0.3, anZ5: g.pzrHeater > 0.95, anZ6: g.pzrSpray > 0.05, anZ7: !g.pzrAuto, anZ8: !g.pzrLvlAuto,
+      anF1: sgMax > 0.4, anF2: sgMin < -0.4, anF3: g.steamP > 7.3, anF4: g.steamP < 6.3 && hot, anF5: g.bruK > 0.02, anF6: bruA, anF7: g.msiv.some(function (m) { return !m; }), anF8: g.auxFeed, anF9: g.feedPumps === 0, anFA: !g.feedAuto, anFB: sgMin < -0.8, anFC: g.steamP < 5.9 && hot,
+      anG1: !g.brk, anG2: !M.avr, anG3: g.tgTripped, anG4: M.vib > 7, anG5: M.brgT > 90, anG6: M.lube.p < 0.08, anG7: g.vacuum < 85 && g.rpm > 100, anG8: M.tgear && M.tgRpm > 0.5,
+      anA1: g.scram, anA2: g.pz1, anA3: g.pz2, anA4: g.upz, anA5: g.hpi, anA6: g.geIso, anA7: g.p1 < 14.5 && hot, anA8: g.steamP > 7.3
+    });
     if (g.scram) SD1.forEach(function (row) { O[row[2] + 'L'] = true; });
     for (j = 0; j < 4; j++) { O['pon' + j] = g.pumpOn[j]; O['poff' + j] = !g.pumpOn[j]; O['msO' + j] = g.msiv[j]; O['msC' + j] = !g.msiv[j]; }
     for (j = 0; j < 4; j++) { var cwj = f.cond.cw[j]; O['cw' + (j + 1) + 'On'] = !!(cwj && cwj.run); O['cw' + (j + 1) + 'Off'] = !(cwj && cwj.run); }
