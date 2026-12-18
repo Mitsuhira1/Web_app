@@ -136,6 +136,86 @@
       ],
       skins: ['c'],
       features: { diagram: true, trouble: true, scenario: false, multi: true }
+    },
+    {
+      unitNo: 7,
+      id: 'bn800', url: 'bn800/', tag: 'NUC-07', cat: 'nuc',
+      nameJa: 'BN-800', nameEn: 'BN-800',
+      subJa: 'ナトリウム冷却高速増殖炉 タンク型', subEn: 'Sodium-Cooled Fast Breeder (Pool Type)',
+      ratedNum: '880', ratedUnit: 'MWe',
+      metrics: [
+        { kJa: '熱出力', kEn: 'THERMAL', v: '2100', u: 'MWt', uEn: 'MWt' },
+        { kJa: '1次Na出口', kEn: 'PRI Na OUT', v: '547', u: '℃', uEn: '℃' },
+        { kJa: '1次ポンプ 運転', kEn: 'PRI PUMPS', v: '3', u: '台', uEn: '' },
+        { kJa: '主蒸気圧力', kEn: 'MS PRESS', v: '13.7', u: 'MPa', uEn: 'MPa' }
+      ],
+      ics: [
+        { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Power', out: '880 MWe', stJa: '100%', stEn: '100%' },
+        { id: 'hotStandby', tag: 'IC-02', ja: '高温待機 (零出力)', en: 'Hot Standby', out: '0 MWe', stJa: '高温', stEn: 'HOT' },
+        { id: 'cold', tag: 'IC-03', ja: '停止 (Na 250 ℃ 保温)', en: 'Shutdown (Na 250 ℃)', out: '0 MWe', stJa: '停止', stEn: 'STOP' }
+      ],
+      skins: ['c'],
+      features: { diagram: false, trouble: false, scenario: false, multi: false }
+    },
+    {
+      unitNo: 8,
+      id: 'candu6', url: 'candu6/', tag: 'NUC-08', cat: 'nuc',
+      nameJa: 'CANDU 6', nameEn: 'CANDU 6',
+      subJa: '加圧重水炉 横置きカランドリア', subEn: 'Pressurized Heavy Water Reactor',
+      ratedNum: '728', ratedUnit: 'MWe',
+      metrics: [
+        { kJa: '熱出力', kEn: 'THERMAL', v: '2064', u: 'MWt', uEn: 'MWt' },
+        { kJa: '出口ヘッダ圧', kEn: 'ROH PRESS', v: '9.9', u: 'MPa', uEn: 'MPa' },
+        { kJa: '燃料チャネル', kEn: 'CHANNELS', v: '380', u: '本', uEn: '' },
+        { kJa: '主蒸気圧力', kEn: 'MS PRESS', v: '4.7', u: 'MPa', uEn: 'MPa' }
+      ],
+      ics: [
+        { id: 'rated', tag: 'IC-01', ja: '定格運転中 (Xe 平衡)', en: 'Rated Power', out: '728 MWe', stJa: '100%', stEn: '100%' },
+        { id: 'hotStandby', tag: 'IC-02', ja: '高温待機 (零出力)', en: 'Hot Standby', out: '0 MWe', stJa: '高温', stEn: 'HOT' },
+        { id: 'cold', tag: 'IC-03', ja: '停止 (GSS)', en: 'Shutdown (GSS)', out: '0 MWe', stJa: '停止', stEn: 'STOP' }
+      ],
+      skins: ['c'],
+      features: { diagram: false, trouble: false, scenario: false, multi: false }
+    },
+    {
+      unitNo: 9,
+      id: 'vver1200', url: 'vver1200/', tag: 'NUC-09', cat: 'nuc',
+      nameJa: 'VVER-1200', nameEn: 'VVER-1200',
+      subJa: '加圧水型原子炉 AES-2006', subEn: 'Pressurized Water Reactor AES-2006',
+      ratedNum: '1200', ratedUnit: 'MWe',
+      metrics: [
+        { kJa: '熱出力', kEn: 'THERMAL', v: '3200', u: 'MWt', uEn: 'MWt' },
+        { kJa: '1次圧力', kEn: 'RCS PRESS', v: '16.2', u: 'MPa', uEn: 'MPa' },
+        { kJa: '燃料集合体', kEn: 'FUEL ASSY', v: '163', u: '体', uEn: '' },
+        { kJa: '主蒸気圧力', kEn: 'MS PRESS', v: '7.0', u: 'MPa', uEn: 'MPa' }
+      ],
+      ics: [
+        { id: 'rated', tag: 'IC-01', ja: '定格運転中 (Xe 平衡)', en: 'Rated Power', out: '1200 MWe', stJa: '100%', stEn: '100%' },
+        { id: 'hotZero', tag: 'IC-02', ja: '高温零出力 (未臨界)', en: 'Hot Zero Power', out: '0 MWe', stJa: '高温', stEn: 'HOT' },
+        { id: 'cold', tag: 'IC-03', ja: '冷態停止', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
+      ],
+      skins: ['c'],
+      features: { diagram: false, trouble: false, scenario: false, multi: false }
+    },
+    {
+      unitNo: 10,
+      id: 'gthtr300', url: 'gthtr300/', tag: 'NUC-10', cat: 'nuc',
+      nameJa: 'GTHTR300', nameEn: 'GTHTR300',
+      subJa: '高温ガス炉 ガスタービン直接サイクル', subEn: 'HTGR Direct Gas Turbine Cycle',
+      ratedNum: '275', ratedUnit: 'MWe',
+      metrics: [
+        { kJa: '熱出力', kEn: 'THERMAL', v: '600', u: 'MWt', uEn: 'MWt' },
+        { kJa: '炉出口He', kEn: 'OUTLET He', v: '850', u: '℃', uEn: '℃' },
+        { kJa: 'He圧力', kEn: 'He PRESS', v: '7.0', u: 'MPa', uEn: 'MPa' },
+        { kJa: '回転数', kEn: 'SPEED', v: '3600', u: 'rpm', uEn: 'rpm' }
+      ],
+      ics: [
+        { id: 'rated', tag: 'IC-01', ja: '定格運転中', en: 'Rated Power', out: '275 MWe', stJa: '100%', stEn: '100%' },
+        { id: 'hotStandby', tag: 'IC-02', ja: '高温待機 (未臨界)', en: 'Hot Standby', out: '0 MWe', stJa: '高温', stEn: 'HOT' },
+        { id: 'cold', tag: 'IC-03', ja: '冷態停止', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
+      ],
+      skins: ['c'],
+      features: { diagram: false, trouble: false, scenario: false, multi: false }
     }
   ];
 
@@ -152,8 +232,8 @@
       catThm: '火力発電',
       catHyd: '水力・揚水発電',
       mfDia: '系', mfTrb: '故', mfMp: '通',
-      lampDia: '系統図', lampTrb: 'トラブル対応', lampMp: 'マルチプレイ対応', lampMpOff: 'マルチ: 非対応 (1号機RBMKのみ)',
-      mpRbmOnly: '※ マルチプレイ・トラブル発生は 1号機 RBMK-1000 のみ対応（この号機は非対応）',
+      lampDia: '系統図', lampTrb: 'トラブル対応', lampMp: 'マルチプレイ対応', lampMpOff: 'マルチプレイ非対応',
+      mpRbmOnly: '※ この号機はマルチプレイ・トラブル発生に対応していません',
       cardMpNa: '単独のみ',
       ratedOut: '定格電気出力',
       schCap: '構造図（断面概略）',
@@ -191,8 +271,8 @@
       catThm: 'THERMAL',
       catHyd: 'HYDRO / PUMPED',
       mfDia: 'D', mfTrb: 'T', mfMp: 'M',
-      lampDia: 'DIAGRAM', lampTrb: 'TROUBLE', lampMp: 'MULTIPLAYER OK', lampMpOff: 'MULTI: N/A (UNIT 1 RBMK ONLY)',
-      mpRbmOnly: 'Multiplayer and Trouble mode are supported on Unit 1 RBMK-1000 only (not supported on this unit).',
+      lampDia: 'DIAGRAM', lampTrb: 'TROUBLE', lampMp: 'MULTIPLAYER OK', lampMpOff: 'MULTIPLAYER N/A',
+      mpRbmOnly: 'Multiplayer and Trouble mode are not supported on this unit.',
       cardMpNa: 'SOLO ONLY',
       ratedOut: 'RATED ELECTRIC OUTPUT',
       schCap: 'STRUCTURE (SECTION)',
@@ -661,7 +741,7 @@
           '<span class="slamp' + (p.features.diagram ? ' on' : '') + '">' + esc(t.lampDia) + '</span>' +
           '<span class="slamp' + (p.features.trouble ? ' on' : '') + '">' + esc(t.lampTrb) + '</span>' +
           '<span class="slamp' + (p.features.multi ? ' on' : '') + '">' + esc(p.features.multi ? t.lampMp : t.lampMpOff) + '</span>' +
-          '<button type="button" class="btn-man" id="btnOpenManual" data-fkey="openManual">' + esc(t.btnManual) + '</button>' +
+          '<button type="button" class="btn-man" id="btnOpenManual" data-fkey="openManual"' + (window.PPSManuals && !window.PPSManuals.LIST.some(function (u) { return u.id === p.id; }) ? ' disabled' : '') + '>' + esc(t.btnManual) + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="kpi-bar">' +

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja" class="sim-root">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7号機 BN-800 高速増殖炉</title>
+<meta name="theme-color" content="#313d36">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="stylesheet" href="../css/font.css">
+<link rel="stylesheet" href="../css/simshell.css">
+<link rel="stylesheet" href="../css/ind.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+#board{width:1280px;height:800px;overflow:hidden;background:#4c5154}
+body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:#1c1e20;-webkit-user-select:none;user-select:none}
+.num{font-family:Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums}
+/* ===== header ===== */
+#hdr{height:44px;background:#61666a;border-bottom:2px solid #33373a;display:flex;align-items:center;gap:8px;padding:0 10px}
+.plate{background:#2f3235;color:#e8e6da;font-weight:700;font-size:15px;padding:5px 12px;letter-spacing:1px;white-space:nowrap}
+.tagno{background:#e8c832;color:#222;font-size:11px;font-weight:700;padding:2px 7px;white-space:nowrap}
+.hwin{background:#0b0e0b;color:#dce8c8;padding:3px 10px;font-size:16px;width:106px;box-sizing:border-box;flex:none;text-align:right;white-space:nowrap;display:flex;align-items:baseline;justify-content:flex-end}
+.hwin small{font-size:10px;color:#9aa48f;margin-left:3px;flex:none;text-align:left;width:27px}
+#stateLamp{margin-left:auto}
+#stateLamp .ind{width:72px;height:24px;line-height:22px;font-weight:700}
+/* ===== tab bar ===== */
+#tabs{height:32px;background:#565b5f;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:2px solid #33373a}
+.tabbtn{background:#3c4043;color:#cfd2cd;font-size:12px;font-weight:700;padding:4px 10px;border:1px solid #22252a;cursor:pointer}
+.tabbtn.on{background:#d8d2bd;color:#1c1e20}
+.setwrap{position:relative}
+.setpop{position:absolute;right:0;top:calc(100% + 6px);z-index:60;background:#565b5f;border:1px solid #33373a;padding:8px;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:6px}
+.setpop[hidden]{display:none}
+.setrow{display:flex;align-items:center;gap:4px}
+.setlab{font-size:11.5px;font-weight:700;color:#e8e6da;white-space:nowrap;min-width:86px}
+.langbtn,.setopt{font-family:inherit;font-size:12px;font-weight:700;padding:5px 10px;background:#6d7276;color:#d8d5c8;border:1px solid #43484c;cursor:pointer;white-space:nowrap}
+.langbtn.on,.setopt.on{background:#e7e1cb;color:#26241c}
+.tstat{color:#111;font-size:11px;font-weight:700}
+/* ===== mainTab ===== */
+#mainTab{padding:6px;height:724px}
+#cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:614px}
+#desk{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:86px;margin-top:6px}
+.almkeys:is(#_,*){display:grid;grid-template-columns:40px 40px;gap:5px 4px}
+.almwrap:is(#_,*){gap:4px}
+body.dim .panel{background:#7d8386}
+#diaTab{display:none;height:724px;padding:6px}
+.panel{background:#d3d0c1;border:1.5px solid #33373a;padding:5px;position:relative}
+.phead{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.phead .t{font-size:12px;font-weight:700;color:#e8e6da;background:#3c4043;padding:2px 8px;white-space:nowrap}
+.phead .tagno{margin-left:auto}
+button{font-family:inherit;cursor:pointer;border:1px solid #26282c;background:#83898d;color:#14161a;font-size:11px;font-weight:400;font-synthesis:none;padding:2px 4px;line-height:1.22}
+button:disabled{cursor:default}
+button.on{background:#d8d2bd}
+button.grn{background:#4d7a48;color:#eef2e6}
+button.drk{background:#5a3f3c;color:#e8ddd8}
+.lamp{display:inline-block;width:9px;height:9px;background:#3a3d40;border:1px solid #222;margin-right:3px;vertical-align:-1px;--lamp-off:#3a3d40}
+.lamp.g{background:#69a84f}.lamp.r{background:#e02818}.lamp.w{background:#e8e6da}.lamp.y{background:#e8b81c}
+.dwin{background:#0b0e0b;color:#dce8c8;text-align:right;padding:1px 6px;font-size:14px;display:flex;align-items:baseline;justify-content:flex-end}
+.dwin small{font-size:9px;color:#9aa48f;margin-left:2px;flex:none;text-align:left;width:29px}
+.dwin.offval{color:#dce8c8;justify-content:flex-end}
+.row{display:flex;align-items:center;gap:4px}
+.lbl{font-size:11px;line-height:12px;color:#e8e6da;font-weight:700;white-space:nowrap}
+.lbl:has(+.dwin){margin-bottom:3px}
+#coreMap{width:100%;display:block;background:#565b54}
+.tile{aspect-ratio:1;background:#8b957f}
+.tile.hot1{background:#c9b458}.tile.hot2{background:#cf8433}.tile.hot3{background:#c25e1e}
+.tile.out{background:transparent}
+#alarms{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.atile{background:#a9a58f;color:#3a3a30;font-size:10px;font-weight:700;text-align:center;padding:4px 1px;border:1px solid #55543f;white-space:nowrap;overflow:hidden}
+.atile.y{background:#e8b81c;color:#222}.atile.r{background:#d42a1e;color:#fff}
+.atile.blink{animation:pwrBlink 1s steps(1) infinite}
+@keyframes pwrBlink{50%{background:#b9b49e;color:#4a4636;box-shadow:none}}
+#mainTab .strip{display:grid;grid-template-columns:34px 94px 1fr 86px;align-items:center;gap:5px;margin-bottom:2px}
+.scwrap{position:relative;padding:10px 13px 0}
+#mainTab .strip .tg{font-size:10px;color:#e8e6da;background:#3c4043;text-align:center;padding:2px 0}
+#mainTab .strip .lb{font-size:11px;color:#f0eee2;font-weight:700;white-space:nowrap}
+#mainTab .strip .dwin small{width:23px}
+.scale{position:relative;height:16px;background:#d8d2bd;border:1px solid #3a3a30}
+.scale .rz{position:absolute;top:0;bottom:0;background:#c22e1f;opacity:.85}
+.scale .ptr{position:absolute;top:-3px;width:2.5px;height:23px;background:#14161a}
+.scale .tk{position:absolute;bottom:calc(100% + 1px);font-size:9.5px;line-height:1;color:#f0eee2;transform:translateX(-50%);white-space:nowrap}
+.dials{display:flex;gap:6px}
+.dialbox{flex:1;background:#5b6063;border:1px solid #33373a;text-align:center;padding:3px 2px}
+.dial{width:100px;height:100px;margin:0 auto;display:block}
+.dialtag{display:inline-block;background:#e8c832;color:#222;font-size:10px;font-weight:700;padding:1px 6px;margin-top:2px}
+.opsec{margin-bottom:2px}
+.rodrow{gap:4px}
+.almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#alarms{flex:1;min-width:0}
+.almkeys{display:flex;flex-direction:column;gap:5px}
+body.ppstd .pps-cells:is(#_,*):is(#_,*).tgcells{justify-content:space-between;flex-wrap:nowrap !important;column-gap:4px !important}
+.safe3{display:grid;grid-template-columns:repeat(3,max-content);justify-content:flex-start !important;gap:0 10px}
+.safe3.pps-cells:is(#_,*):is(#_,*){column-gap:12px !important}
+.safe3 .oprow{grid-template-columns:auto 40px 40px 40px;gap:4px;margin:0}
+.safe3 .oprow:has(.sfwin):is(#_,*):is(#_,*){grid-template-columns:40px 40px 96px !important;column-gap:4px}
+.safe3 .oprow:has(.sfwin)>.nm:is(#_,*){grid-column:1/4 !important;width:auto !important;max-width:none !important}
+.safe3 .sfwin{grid-row:2;grid-column:3;display:flex;flex-direction:column;justify-content:flex-end}
+.safe3 .sfwin .lbl{color:#141614;font-size:10px;line-height:11px;margin:0 0 2px}
+.safe3 .sfwin .dwin{width:96px;box-sizing:border-box}
+.oprow{display:grid;grid-template-columns:92px 12px 1fr 1fr;gap:3px;align-items:center;margin-bottom:2px}
+.oprow .nm{font-size:11px;font-weight:700;color:#f0eee2;white-space:nowrap}
+canvas#rec{width:100%;height:114px;background:#ddd6bd;display:block;border:1px solid #3a3a30}
+#tripBox{background:#7a6a35;border:2px solid #33373a;padding:4px 12px 4px;display:flex;flex-direction:column;gap:2px}
+#tripBox .cvttl{display:flex;flex-direction:row;align-items:center;gap:8px}
+#tripBox .tripops{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;padding-top:6px}
+#tripBox #tripReset:is(#_,*):is(#_,*){height:34px !important;min-height:0 !important;box-sizing:border-box}
+#tripBtn{background:#a31f14;color:#fff;font-size:16px;font-weight:700;padding:0;letter-spacing:2px}
+#diaWrap{background:#3f4448;border:0;height:100%;padding:0;box-shadow:none !important}
+svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,monospace}
+.panel .lbl,.panel .oprow .nm,.pumprow .nm,.vstrip .lb,#strips .strip .lb{color:#141614 !important}
+.vstrip{display:grid;grid-template-columns:44px 1fr;gap:4px;align-items:center;margin-bottom:3px}
+.vstrip .lb{font-size:11px;color:#f0eee2;font-weight:700}
+.rodbar{position:relative;height:14px;background:#0b0e0b;border:1px solid #3a3a30}
+.rodbar i{position:absolute;left:0;top:0;bottom:0;background:#69a84f}
+.pumprow{display:grid;grid-template-columns:62px 12px 40px 40px 26px 26px 1fr;gap:3px;align-items:center;margin-bottom:2px}
+.pumprow .nm{font-size:11px;font-weight:700;color:#f0eee2;white-space:nowrap}
+.pumprow .dwin{font-size:12px}
+.evlog{height:66px;overflow:hidden;background:#0b0e0b;color:#dce8c8;font-size:10.5px;line-height:13px;padding:2px 5px;font-family:Consolas,monospace}
+.sbtn{min-width:26px}
+#azGuard{display:flex;align-items:center;gap:10px}
+#azCover{width:86px;height:40px;background:rgba(200,40,30,.35);border:2px solid #7a1d14;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;cursor:pointer}
+#azCover.open{display:none}
+#azBtn{width:86px;height:40px;background:#a31f14;color:#fff;font-size:16px;font-weight:700;letter-spacing:2px}
+</style>
+</head>
+<body class="sim-page">
+<header id="simbar">
+ <div class="sb-left">
+  <button id="menuBtn" title="メニュー" onclick="location.href='../index.html'">◀ メニュー</button>
+  <span class="sb-badge">NUC-07</span>
+  <span class="sb-unit">7号機 BN-800 高速増殖炉</span>
+ </div>
+ <div class="sb-center">
+  <span class="sb-lab">模擬速度</span>
+  <div class="sb-rates">
+   <button class="rateBtn" data-r="0">停止</button>
+   <button class="rateBtn on" data-r="1">×1</button>
+   <button class="rateBtn" data-r="5">×5</button>
+   <button class="rateBtn" data-r="20">×20</button>
+  </div>
+ </div>
+ <div class="sb-right">
+  <span class="setwrap"><button id="setBtn">⚙ 設定</button>
+   <span class="setpop" id="setPop" hidden>
+    <span class="setrow"><span class="setlab">初期条件</span>
+     <button class="setopt icbtn on" data-ic="rated">IC-01 定格</button>
+     <button class="setopt icbtn" data-ic="hotStandby">IC-02 高温待機</button>
+     <button class="setopt icbtn" data-ic="cold">IC-03 低温停止</button>
+    </span>
+   </span>
+  </span>
+ </div>
+</header>
+<main id="simStage"><div id="board">
+<div id="hdr">
+ <span class="plate">7号機 BN-800 ナトリウム冷却 高速炉</span>
+ <span class="lbl">電気出力</span><div class="hwin num"><span id="hMWe">880</span><small>MWe</small></div>
+ <span class="lbl">熱出力</span><div class="hwin num"><span id="hMWt">2,100</span><small>MWt</small></div>
+ <span class="lbl">負荷設定</span><div class="hwin num"><span id="hLoad">880</span><small>MWe</small></div>
+ <span class="lbl">時刻</span><div class="hwin num" id="hClock">00:00:00</div>
+</div>
+<div id="tabs"><button class="tabbtn on" data-view="main">主操作盤</button><button class="tabbtn" data-view="nis">核計装・炉心</button><button class="tabbtn" data-view="pri">1次系・IHX</button><button class="tabbtn" data-view="sg">2次系・SG</button><button class="tabbtn" data-view="tb">タービン・復水器</button><button class="tabbtn" data-view="saf">安全系・保護</button><button class="tabbtn" data-view="rec">記録・保守</button><button class="tabbtn" data-view="sys">系統盤</button><span class="tstat num" id="tabStat" style="margin-left:auto;color:#e8e6da"></span></div>
+
+<div id="mainTab"><div id="cols">
+ <div>
+  <div class="panel" style="margin-bottom:6px">
+   <div class="phead"><span class="t">炉心図</span><span class="lbl">565 体</span><span class="tagno">11-11</span></div>
+   <canvas id="coreMap" width="300" height="180"></canvas>
+   <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;margin-top:5px">
+    <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
+    <div><div class="lbl">周期 s</div><div class="dwin num" id="wPer">∞</div></div>
+    <div><div class="lbl">反応度 pcm</div><div class="dwin num" id="wRho">0</div></div>
+    <div><div class="lbl">Na 液位 mm</div><div class="dwin num" id="wLvl">0</div></div>
+   </div>
+  </div>
+  <div class="panel" style="margin-bottom:6px">
+   <div class="phead"><span class="t">棒位置 (挿入 %)</span><span class="tagno">13-01</span></div>
+   <div class="vstrip"><span class="lb">КС</span><div class="rodbar"><i id="barKS"></i></div></div>
+   <div class="vstrip"><span class="lb">РС</span><div class="rodbar"><i id="barRS"></i></div></div>
+   <div class="vstrip"><span class="lb">АЗ</span><div class="rodbar"><i id="barAZ"></i></div></div>
+   <div class="vstrip"><span class="lb">ПАЗ</span><div class="rodbar"><i id="barPAZ"></i></div></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:3px">
+    <div><div class="lbl">ドップラ pcm</div><div class="dwin num" id="wDop">0</div></div>
+    <div><div class="lbl">Na 密度 pcm</div><div class="dwin num" id="wNaR">0</div></div>
+    <div><div class="lbl">膨張 pcm</div><div class="dwin num" id="wExp">0</div></div>
+   </div>
+  </div>
+  <div class="panel">
+   <div class="phead"><span class="t">事象記録</span><span class="tagno">14-01</span></div>
+   <div class="evlog" id="evlog"></div>
+  </div>
+ </div>
+ <div>
+  <div class="panel" style="margin-bottom:6px">
+   <div class="phead"><span class="t">警報</span><span class="tagno">12-01</span></div>
+   <div class="almwrap"><div id="alarms"></div><div class="almkeys"><button id="almAck">確認</button><button id="almTest">試験</button></div></div>
+  </div>
+  <div class="panel" style="margin-bottom:6px">
+   <div class="phead"><span class="t">指示</span><span class="tagno">21-01</span></div>
+   <div id="strips"></div>
+  </div>
+  <div class="panel" style="display:flex;flex-direction:column">
+   <div class="phead"><span class="t">記録計</span><span class="tagno">42-11</span></div>
+   <canvas id="rec" width="440" height="96" style="height:96px"></canvas>
+   <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 Na ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
+  </div>
+ </div>
+ <div>
+  <div class="panel opsec"><div class="phead"><span class="t">1 次 主循環ポンプ ГЦН-1</span><span class="tagno">31-01</span></div><div id="p1Ops"></div></div>
+  <div class="panel opsec"><div class="phead"><span class="t">2 次 主循環ポンプ ГЦН-2</span><span class="tagno">32-01</span></div><div id="p2Ops"></div></div>
+  <div class="panel opsec">
+   <div class="phead"><span class="t">制御棒</span><span class="tagno">13-11</span></div>
+   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:40px">КС</span><button id="ksIn">挿入</button><button id="ksOut">引抜</button><button id="ksStop">停止</button><span class="lbl" style="margin-left:6px">速度</span><button class="spd" data-s="slow">低</button><button class="spd on" data-s="mid">中</button><button class="spd" data-s="fast">高</button></div>
+   <div class="row"><span class="lbl" style="width:40px">РС</span><button id="rsAuto">自動</button><button id="rsMan" class="on">手動</button><button id="rsIn">挿入</button><button id="rsOut">引抜</button></div>
+  </div>
+  <div class="panel opsec">
+   <div class="phead"><span class="t">給水・蒸気</span><span class="tagno">37-01</span></div>
+   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">給水ポンプ</span><button id="fpDn" class="sbtn">−</button><div class="dwin num" style="width:40px" id="wFp">2</div><button id="fpUp" class="sbtn">＋</button><button id="fwAuto" class="on">自動</button><button id="fwMan">手動</button><button id="fvDn" class="sbtn">−</button><button id="fvUp" class="sbtn">＋</button></div>
+   <div class="row"><span class="lbl" style="width:64px">БРУ-К</span><button id="byAuto" class="on">自動</button><button id="byMan">手動</button><div class="dwin num" style="flex:1" id="wBy">0<small>%</small></div><span class="lbl">循環水</span><button id="cwOn" class="grn">入</button><button id="cwOff">切</button></div>
+  </div>
+  <div class="panel opsec">
+   <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3000 rpm</span></div>
+   <div class="row" style="margin-bottom:3px"><span class="lamp" id="tgLamp"></span><button id="tgReset" class="grn">TG 復帰</button><button id="tgTrip" class="drk">TG トリップ</button><span class="lbl">蒸気加減弁</span><button id="tvDn" class="sbtn">−</button><div class="dwin num" style="width:52px" id="wTv">100</div><button id="tvUp" class="sbtn">＋</button></div>
+   <div class="row"><span class="lamp" id="cbLamp"></span><button id="cbOn" class="grn">遮断器 入</button><button id="cbOff">切</button><span class="lbl">負荷</span><button id="ldDn" class="sbtn">−</button><button id="ldUp" class="sbtn">＋</button><span class="lbl">真空</span><div class="dwin num" style="width:46px" id="wVac">95</div></div>
+  </div>
+ </div>
+</div>
+<div id="desk">
+ <div id="tripBox" style="min-width:0">
+  <div class="cvttl"><span class="lbl" style="color:#fff">緊急停止 АЗ</span><span class="tagno">A3-1</span></div>
+  <div class="tripops"><div id="azGuard"><div id="azCover" title="カバーを開く">カバー</div><button id="azBtn" hidden>АЗ</button></div><button id="azReset">АЗ 復帰</button></div>
+ </div>
+ <div class="panel" style="min-width:0">
+  <div class="phead"><span class="t">崩壊熱除去 (空気冷却器 AHX)</span><span class="tagno">62-01</span></div>
+  <div class="row" id="ahxOps"></div>
+ </div>
+ <div class="panel" style="min-width:0">
+  <div class="phead"><span class="t">SG 隔離 (水素計)</span><span class="tagno">63-01</span></div>
+  <div class="row" id="sgOps"></div>
+ </div>
+</div>
+</div>
+<div id="nisTab" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:100%">
+ <div class="panel"><div class="phead"><span class="t">中性子束 (3 領域)</span><span class="tagno">13-31</span></div><canvas id="nisLog" width="380" height="330"></canvas>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:6px">
+   <div><div class="lbl">起動領域 cps</div><div class="dwin num" id="nSr">0</div></div>
+   <div><div class="lbl">中間領域 %</div><div class="dwin num" id="nIr">0</div></div>
+   <div><div class="lbl">出力領域 %</div><div class="dwin num" id="nPr">0</div></div>
+   <div><div class="lbl">周期 s</div><div class="dwin num" id="nPer">∞</div></div>
+   <div><div class="lbl">崩壊熱 MW</div><div class="dwin num" id="nDec">0</div></div>
+   <div><div class="lbl">熱出力 MW</div><div class="dwin num" id="nTh">0</div></div>
+  </div></div>
+ <div class="panel"><div class="phead"><span class="t">反応度の内訳 (初期状態からの変化 pcm)</span><span class="tagno">13-41</span></div><canvas id="rhoBars" width="380" height="330"></canvas>
+  <div class="lbl" style="margin-top:6px;color:#141614;white-space:normal;line-height:15px">β<sub>eff</sub> ≈ 360 pcm (MOX 炉心のため軽水炉より小さい)。КС・РС・АЗ の値は公開資料が無く BN-600 からの推定。</div></div>
+ <div class="panel"><div class="phead"><span class="t">炉心温度・棒位置</span><span class="tagno">13-51</span></div>
+  <div id="coreT"></div></div>
+</div></div>
+<div id="sgTab" style="display:none;height:724px;padding:6px"><div id="sgCols" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;height:100%"></div></div>
+<div id="tbTab" style="display:none;height:724px;padding:6px"><div id="tbCols" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:100%"></div></div>
+<div id="recTab" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:2fr 1fr;gap:6px;height:100%">
+ <div class="panel" style="display:flex;flex-direction:column"><div class="phead"><span class="t">記録計 (6 ペン, 直近 60 分)</span><span class="tagno">42-21</span></div><canvas id="recBig" width="820" height="560" style="width:100%;flex:1;background:#ddd6bd;border:1px solid #3a3a30"></canvas><div id="recLeg" style="display:flex;gap:12px;font-size:11px;margin-top:3px;flex-wrap:wrap"></div></div>
+ <div class="panel" style="display:flex;flex-direction:column"><div class="phead"><span class="t">事象記録</span><span class="tagno">14-11</span></div><div class="evlog" id="evlogBig" style="flex:1;height:auto;overflow:auto"></div>
+  <div class="phead" style="margin-top:6px"><span class="t">保存・読込</span><span class="tagno">14-21</span></div><div id="slots"></div></div>
+</div></div>
+<div id="priTab" style="display:none;height:724px;padding:6px"><div id="priCols" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;height:100%"></div></div>
+<div id="safTab" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:3fr 2fr;gap:6px;height:100%">
+ <div class="panel"><div class="phead"><span class="t">АЗ (緊急停止) の条件と現在値</span><span class="tagno">A3-11</span></div><div id="protTbl"></div>
+  <div class="lbl" style="white-space:normal;line-height:15px;margin-top:8px">設定値は BN-800 の公開値が無いため BN-600 の公表例にならった推定。АП (出力降下) は ГЦН-1 1 台停止で 60%、タービントリップで 30%。</div></div>
+ <div class="panel"><div class="phead"><span class="t">受動的安全・崩壊熱除去</span><span class="tagno">62-11</span></div><div id="safOps"></div></div>
+</div></div>
+<div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" style="height:100%;padding:0;background:#3f4448"><svg id="sysSvg" viewBox="0 0 1268 712" style="width:100%;height:100%"></svg></div></div>
+</div></main>
+<script src="../js/viewport.js"></script>
+
+<script src="../js/plants/engine-bn800.js"></script>
+<script src="./bn800-ui.js"></script>
+</body>
+</html>

@@ -784,6 +784,229 @@
     g.dv(660, 44, "16.6", "MPa", t("主蒸気圧", "MS PRESS"), 40); g.dv(760, 44, "566", "℃", t("主蒸気温", "MS TEMP"), 40);
     return g.html();
   }
-  var B = { rbmk: typeof rbmk !== "undefined" ? rbmk : null, pwr: typeof pwr !== "undefined" ? pwr : null, bwr: typeof bwr !== "undefined" ? bwr : null, steam: typeof steam !== "undefined" ? steam : null, gtcc: typeof gtcc !== "undefined" ? gtcc : null, hydro: typeof hydro !== "undefined" ? hydro : null };
+  // ---- 共通: タービン建屋(右側)。x0 = 左端 ----
+  function tbHall(g, t, x0, steamY, parts, gen, opts) {
+    opts = opts || {}; var i;
+    g.path("M" + x0 + " 316 V120 H996 V316 Z", g.C, 1.4);
+    g.room(x0 + 8, 236, 988 - x0 - 8, 108, 44);
+    g.line("M" + (x0 + 12) + " 134 H984", "#555", 1.5); g.box(x0 + 14, 142, 966 - x0 - 14, 6, 26, "#e0b020", .7);
+    var ex = turbineRow(g, x0 + 40, 204, parts, gen, 18);
+    g.room(x0 + 8, 304, 988 - x0 - 8, 62, 44);
+    condenser(g, x0 + 60, 300, Math.min(230, ex - x0 - 120), 42, 28);
+    for (i = 0; i < 2; i++) g.hcyl(x0 + 18 + i * 30, x0 + 40 + i * 30, 288, 5, {});
+    g.call(ex - 20, 190, ex + 6, 168, t("発電機", "GENERATOR"));
+    g.call(x0 + 160, 268, x0 + 200, 318 - 4, t("復水器", "CONDENSER"));
+    return ex;
+  }
+  /* ---------- 7号機 BN-800(タンク型ナトリウム冷却高速炉 原子炉建屋・蒸気発生器建屋の断面) ----------
+   * 参照: BN-800 の原子炉ブロック断面(主容器 φ12.9 m とガードベッセルの二重容器、炉容器内に 1 次ポンプ 3 台と
+   * 中間熱交換器 6 基、炉心は容器底の支持構造の上、上部に大小の回転プラグと燃料交換機、カバーガスはアルゴン)。
+   * 2 次系は 3 ループ、各ループに蒸気発生器モジュール 10 基と崩壊熱除去用の空気冷却器 */
+  function bn800(en) {
+    var g = G("b7", en), t = g.t, i;
+    g.title(t("原子炉建屋・蒸気発生器建屋 断面(BN-800 タンク型)", "REACTOR / SG BUILDING SECTION (BN-800 POOL TYPE)"));
+    g.rect(0, 304, 1000, 26, g.R, 0, 0, "none");
+    // 原子炉建屋
+    g.path("M30 316 V96 H330 V316 Z", g.C, 1.4);
+    g.room(40, 300, 280, 194, 40);
+    g.line("M44 112 H316", "#555", 1.5); g.box(46, 120, 266, 6, 24, "#e0b020", .7);
+    // ガードベッセル・主容器(右半分を切り開く)
+    var X = 170;
+    g.vcyl(X, 186, 288, 96, { k: .16, f: g.M, open: true });
+    var rv = g.vcyl(X, 186, 284, 90, { k: .16, cut: true, t: 4, open: true });
+    g.path("M" + (X - 96) + " 288 Q" + X + " 312 " + (X + 96) + " 288", "none", 1.2);
+    // ナトリウム液面(上部はカバーガス)
+    g.rect(X + 2, 198, 84, 84, "#e8c060", 0, 0, "none"); g.raw('<rect x="' + (X + 2) + '" y="198" width="84" height="84" fill="#f0a020" fill-opacity=".25"/>');
+    g.line("M" + (X + 2) + " 198 H" + (X + 86), "#b06000", 1);
+    g.itxt(X + 60, 194, "Ar", "middle", 7.5, 700, "#333");
+    // 上部構造: 大小の回転プラグ・炉心上部構造
+    g.rect(X - 92, 176, 184, 10, "#7e8890", .9); g.rect(X - 50, 168, 100, 8, "#8e98a2", .8); g.rect(X - 20, 160, 40, 8, "#9aa4ae", .8);
+    g.rect(X - 8, 186, 16, 70, "#6a737c", .6);
+    for (i = 0; i < 5; i++) g.rect(X - 6 + i * 3, 146, 1.6, 40, "#555", .3);
+    // 炉心(容器底の支持構造の上)
+    g.rect(X - 40, 258, 80, 18, "#7e8890", .6);
+    g.rect(X + 1, 238, 34, 20, "#d84020", .6);
+    for (i = 0; i < 8; i++) g.line("M" + (X + 3 + i * 4) + " 238 V258", "#a02010", .5);
+    g.rect(X + 1, 230, 34, 8, "#e8b050", .4);
+    // 1 次ポンプ・中間熱交換器(容器内)
+    g.vcyl(X + 70, 150, 262, 7, { k: .3, f: g.M }); g.vcyl(X + 70, 128, 150, 9, { k: .3, f: g.M, top: "#8e9aa4" });
+    g.vcyl(X + 46, 160, 270, 8, { k: .3, f: g.MV });
+    for (i = 0; i < 4; i++) g.line("M" + (X + 41 + i * 3) + " 205 V265", "#d8b060", .5);
+    g.vcyl(X - 70, 150, 262, 7, { k: .3, f: "#8a949e" }); g.vcyl(X - 46, 160, 270, 8, { k: .3, f: "#8a949e" });
+    g.vcutl(X, 186, 284, 90, 14, 2.4);
+    g.call(X + 18, 248, 100, 322, t("炉心 燃料集合体 565体", "CORE 565 FA"), "end");
+    g.call(X + 70, 136, 224, 104, t("1次ナトリウムポンプ ×3", "PRIMARY Na PUMP ×3"));
+    g.call(X + 48, 222, 300, 186, t("中間熱交換器 ×6", "IHX ×6"));
+    g.call(X - 30, 172, 54, 150, t("回転プラグ", "ROTATING PLUGS"), "start");
+    g.call(X - 90, 260, 54, 300, t("主容器・ガードベッセル", "MAIN & GUARD VESSEL"), "start");
+    // 2 次系配管 → 蒸気発生器建屋
+    g.pipe("M" + (X + 46) + " 156 V140 H360", "#d06000", 3); g.pipe("M360 150 H" + (X + 60) + " V170", "#b08030", 3);
+    // 蒸気発生器建屋
+    g.path("M330 316 V120 H498 V316 Z", g.C, 1.4);
+    g.room(338, 300, 152, 172, 30);
+    for (i = 0; i < 5; i++) { g.vcyl(358 + i * 24, 160, 270, 6, { k: .3, f: g.M }); g.line("M" + (358 + i * 24) + " 166 V264", "#d8b060", .4); }
+    g.pipe("M360 140 H478", "#d06000", 3); g.pipe("M478 150 H360", "#b08030", 3);
+    g.call(406, 220, 420, 290, t("蒸気発生器 モジュール 10基×3", "SG MODULES 10×3"));
+    // 2 次ナトリウムポンプ・空気冷却器(崩壊熱除去)
+    mcpUnit(g, 468, 300, .8);
+    g.call(468, 270, 480, 108, t("2次ナトリウムポンプ", "SECONDARY Na PUMP"), "end");
+    g.box(352, 120, 40, 14, 18, "#9aa4ae", .8); g.vcyl(372, 60, 106, 6, { k: .3, f: g.M });
+    g.call(372, 80, 300, 72, t("空気冷却器・煙突(崩壊熱除去)", "AIR HEAT EXCHANGER"), "end");
+    g.pipe("M490 170 H508 V200 H520", STEAM, 3); g.pipe("M520 270 H508 V250 H490", FEED, 2.2);
+    tbHall(g, t, 512, 200, [[40, 16, "HP", 6], [36, 16, "IP", 5], [46, 21, "LP", 5, "dbl"], [46, 21, "LP", 5, "dbl"]], 56);
+    g.dv(860, 82, "2100", "MWt", t("原子炉熱出力", "THERMAL"), 46);
+    g.dv(860, 110, "880", "MWe", t("電気出力", "OUTPUT"), 46);
+    g.dv(540, 82, "547", "℃", t("1次Na出口", "PRI Na OUT"), 40);
+    g.dv(680, 82, "13.7", "MPa", t("主蒸気圧力", "MS PRESS"), 46);
+    return g.html();
+  }
+  /* ---------- 8号機 CANDU 6(加圧重水炉 原子炉建屋・タービン建屋の断面) ----------
+   * 参照: CANDU 6 の原子炉建屋断面(鋼製ライナ付き PC 格納容器、横置きのカランドリア φ7.6 m に水平の燃料チャネル 380 本、
+   * 両端に燃料交換機、上部に U 字管の蒸気発生器 4 基と 1 次ポンプ 4 台、加圧器、天井に散水タンク) */
+  function candu6(en) {
+    var g = G("c8", en), t = g.t, i, j;
+    g.title(t("原子炉建屋・タービン建屋 断面(CANDU 6)", "REACTOR / TURBINE BUILDING SECTION (CANDU 6)"));
+    g.rect(0, 304, 1000, 26, g.R, 0, 0, "none");
+    var X = 240;
+    g.path("M58 316 V130 A182 100 0 0 1 422 130 V316 Z", g.C, 1.4);
+    g.path("M72 300 V130 A168 88 0 0 1 408 130 V300 Z", g.CV, .8);
+    g.path("M72 300 A168 30 0 0 1 408 300 Z", "#a9a597", .6);
+    // 散水タンク(ドーム内)
+    g.path("M150 96 Q240 62 330 96 V108 H150 Z", g.WT, .8);
+    g.call(300, 100, 440, 48, t("散水タンク(ドーム)", "DOUSING TANK"));
+    // カランドリア室(遮へい水槽)
+    g.cut(130, 222, 10, 78); g.cut(340, 222, 10, 78); g.cut(130, 216, 220, 6);
+    g.rect(140, 222, 200, 78, g.WT, .6);
+    // カランドリア(横置き円筒、手前の端板に燃料チャネルの格子)
+    g.dcyl(X - 70, 260, 32, 140 / OX, { f: g.MV, end: "#c4cbd2", ring: false });
+    for (i = -3; i <= 3; i++) for (j = -3; j <= 3; j++) if (i * i + j * j <= 10) g.raw('<circle cx="' + f1(X - 70 + i * 8) + '" cy="' + f1(260 + j * 8) + '" r="1.8" fill="#555"/>');
+    g.call(X - 70, 236, 100, 196, t("カランドリア 燃料チャネル 380本", "CALANDRIA 380 CHANNELS"), "end");
+    // 燃料交換機(両端)
+    g.box(92, 286, 24, 30, 16, "#e0b020", .7); g.box(366, 286, 24, 30, 16, "#e0b020", .7);
+    g.call(104, 270, 84, 322, t("燃料交換機 ×2", "FUELLING MACHINE ×2"), "start");
+    // 蒸気発生器 ×4(上部に汽水分離器)・1次ポンプ
+    [[178, 0], [302, 1]].forEach(function (p) {
+      var sx = p[0];
+      g.vcyl(sx, 150, 206, 8, { k: .3 });
+      g.path("M" + (sx - 8) + " 150 L" + (sx - 12) + " 140 V118 Q" + sx + " 104 " + (sx + 12) + " 118 V140 L" + (sx + 8) + " 150 Z", g.M, 1);
+      for (var k = 0; k < 6; k++) g.line("M" + (sx - 5 + k * 2) + " 152 V202", "#d8b060", .5);
+      mcpUnit(g, sx + (p[1] ? 26 : -26), 214, .8);
+      g.pipe("M" + sx + " 206 V216 H" + (X - 60), "#c03000", 2.6);
+      g.pipe("M" + (sx + (p[1] ? 26 : -26)) + " 214 V226", "#2060c0", 2.4);
+    });
+    g.call(310, 130, 440, 120, t("蒸気発生器 ×4", "STEAM GENERATOR ×4"));
+    g.call(326, 190, 440, 160, t("1次冷却材ポンプ ×4", "HEAT TRANSPORT PUMP ×4"));
+    g.vcyl(380, 150, 200, 7, { k: .3 }); g.call(386, 176, 440, 200, t("加圧器", "PRESSURIZER"));
+    g.pipe("M302 108 V100 H422", STEAM, 3.2); g.pipe("M422 100 H500 V200 H520", STEAM, 3.2);
+    g.pipe("M330 140 H422", FEED, 2.2); g.pipe("M422 140 H490 V270 H520", FEED, 2.2);
+    tbHall(g, t, 500, 200, [[44, 17, "HP", 6, "dbl"], [46, 21, "LP", 5, "dbl"], [46, 21, "LP", 5, "dbl"], [46, 21, "LP", 5, "dbl"]], 56);
+    g.dv(860, 82, "2064", "MWt", t("原子炉熱出力", "THERMAL"), 46);
+    g.dv(860, 110, "728", "MWe", t("電気出力", "OUTPUT"), 46);
+    g.dv(530, 82, "9.9", "MPa", t("1次出口ヘッダ圧", "ROH PRESS"), 40);
+    g.dv(680, 82, "4.7", "MPa", t("主蒸気圧力", "MS PRESS"), 46);
+    return g.html();
+  }
+  /* ---------- 9号機 VVER-1200(AES-2006 二重格納容器・タービン建屋の断面) ----------
+   * 参照: AES-2006 の原子炉建屋断面(内側 PC 格納容器と外側 RC 遮へい建屋の二重構造、頂部に受動的除熱系のタンク、
+   * 横置きの蒸気発生器 4 基、1 次ポンプ 4 台、加圧器、炉心の下にコアキャッチャ) */
+  function vver1200(en) {
+    var g = G("v9", en), t = g.t, i;
+    g.title(t("原子炉建屋・タービン建屋 断面(VVER-1200 / AES-2006)", "REACTOR / TURBINE BUILDING SECTION (VVER-1200)"));
+    g.rect(0, 304, 1000, 26, g.R, 0, 0, "none");
+    var X = 250;
+    g.path("M40 316 V140 A210 116 0 0 1 460 140 V316 Z", g.C, 1.4);
+    g.path("M54 302 V140 A196 104 0 0 1 446 140 V302 Z", "#cfd3d6", .6);
+    g.path("M66 300 V146 A184 94 0 0 1 434 146 V300 Z", g.C, 1);
+    g.path("M78 300 V146 A172 82 0 0 1 422 146 V300 Z", g.CV, .8);
+    g.path("M78 300 A172 30 0 0 1 422 300 Z", "#a9a597", .6);
+    g.call(70, 200, 30, 120, t("二重格納容器(内側PC・外側RC)", "DOUBLE CONTAINMENT"), "start");
+    // 受動的除熱系タンク(頂部の環状部)
+    g.rect(130, 40, 46, 22, g.WT, .8); g.rect(324, 40, 46, 22, g.WT, .8);
+    g.call(370, 52, 470, 40, t("受動的除熱系 タンク", "PHRS TANKS"));
+    g.ell(X, 152, 166, 24, "none", 2.2, "#555"); g.box(92, 154, 316, 8, 26, "#e0b020", .8);
+    g.cut(78, 214, 112, 7); g.cut(310, 214, 112, 7);
+    // 原子炉容器
+    g.vcyl(X, 236, 290, 22, { k: .3, cut: true, t: 3 });
+    g.path("M" + (X - 22) + " 236 Q" + (X - 22) + " 216 " + X + " 214 Q" + (X + 22) + " 216 " + (X + 22) + " 236 Z", g.M, 1);
+    for (i = 0; i < 7; i++) g.rect(X - 15 + i * 5 - .9, 194 - (i % 2) * 3, 1.8, 22, "#555", .3);
+    g.rect(X + 1, 250, 17, 30, "#e8b050", .6);
+    for (i = 0; i < 6; i++) g.line("M" + (X + 2 + i * 3) + " 250 V280", "#a87020", .5);
+    g.vcutl(X, 236, 290, 22, 6, 2.2);
+    g.path("M" + (X - 26) + " 300 L" + (X - 16) + " 292 H" + (X + 16) + " L" + (X + 26) + " 300 Z", "#7e8890", .8);
+    g.call(X + 10, 264, 276, 322, t("炉心 燃料集合体 163体", "CORE 163 FA"));
+    g.call(X - 20, 298, 150, 322 - 4, t("コアキャッチャ", "CORE CATCHER"), "end");
+    // 横置き蒸気発生器・1次ポンプ
+    [[120, -1], [380, 1]].forEach(function (L) {
+      var sx = L[0];
+      g.hcyl(sx - 34, sx + 34, 246, 12, { f: g.MV });
+      for (var k = 0; k < 4; k++) g.line("M" + (sx - 30) + " " + (240 + k * 4) + " H" + (sx + 30), "#d8b060", .5);
+      g.pipe("M" + (X + 22 * L[1]) + " 260 H" + (sx - 20 * L[1]) + " V256", "#c03000", 4);
+      g.pipe("M" + (sx + 20 * L[1]) + " 258 V284 H" + (X + 22 * L[1]), "#2060c0", 4);
+      mcpUnit(g, sx + 30 * L[1], 298, .8);
+    });
+    g.call(140, 240, 96, 196, t("横置き蒸気発生器 ×4", "HORIZONTAL SG ×4"), "end");
+    g.call(410, 280, 470, 250, t("1次冷却材ポンプ ×4", "MAIN COOLANT PUMP ×4"));
+    g.vcyl(330, 176, 230, 8, { k: .3 }); g.path("M322 176 Q330 164 338 176", g.M, 1);
+    g.call(336, 196, 470, 200, t("加圧器", "PRESSURIZER"));
+    g.pipe("M380 234 V168 H460", STEAM, 3.4); g.pipe("M460 168 H500 V200 H520", STEAM, 3.4);
+    g.pipe("M392 250 H460", FEED, 2.2); g.pipe("M460 250 H500 V270 H520", FEED, 2.2);
+    tbHall(g, t, 500, 200, [[40, 16, "HP", 6, "dbl"], [44, 21, "LP", 5, "dbl"], [44, 21, "LP", 5, "dbl"], [44, 21, "LP", 5, "dbl"]], 56);
+    g.dv(860, 82, "3200", "MWt", t("原子炉熱出力", "THERMAL"), 46);
+    g.dv(860, 110, "1200", "MWe", t("電気出力", "OUTPUT"), 46);
+    g.dv(560, 82, "16.2", "MPa", t("1次冷却材圧力", "RCS PRESS"), 40);
+    g.dv(680, 82, "7.0", "MPa", t("主蒸気圧力", "MS PRESS"), 46);
+    return g.html();
+  }
+  /* ---------- 10号機 GTHTR300(高温ガス炉 ガスタービン直接サイクル 原子炉建屋の断面) ----------
+   * 参照: JAEA の GTHTR300 配置図(地下の原子炉建屋に原子炉圧力容器、横置きの連絡管で動力変換容器へつなぐ。
+   * 動力変換容器の中に単軸の発電機・圧縮機・タービン、別の縦置き容器に再生熱交換器と前置冷却器) */
+  function gthtr300(en) {
+    var g = G("g10", en), t = g.t, i;
+    g.title(t("原子炉建屋 断面(GTHTR300 ガスタービン直接サイクル)", "REACTOR BUILDING SECTION (GTHTR300 DIRECT CYCLE)"));
+    g.rect(0, 150, 1000, 180, g.R, 0, 0, "none");
+    g.ground(150);
+    // 建屋(地上部と地下部)
+    g.path("M40 316 V70 H960 V316 Z", g.C, 1.4);
+    g.room(54, 300, 892, 224, 40);
+    g.line("M58 86 H942", "#555", 1.5); g.box(60, 94, 876, 6, 26, "#e0b020", .7);
+    // 原子炉圧力容器(右半分を切り開く)
+    var X = 170;
+    var rv = g.vcyl(X, 128, 290, 40, { k: .22, cut: true, t: 4 });
+    g.path("M" + (X - 40) + " 128 Q" + (X - 40) + " 104 " + X + " 100 Q" + (X + 40) + " 104 " + (X + 40) + " 128 Z", g.M, 1);
+    for (i = 0; i < 5; i++) g.rect(X - 12 + i * 6 - .9, 82, 1.8, 22, "#555", .3);
+    // 黒鉛ブロックの環状炉心
+    for (i = 0; i < 9; i++) { g.rect(X + 2, 160 + i * 12, 12, 11, "#3e4246", .3); g.rect(X + 14, 160 + i * 12, 14, 11, "#d06000", .3); g.rect(X + 28, 160 + i * 12, 6, 11, "#3e4246", .3); }
+    g.vcutl(X, 128, 290, 40, 9, 2.6);
+    g.call(X + 20, 200, 270, 112, t("環状炉心(黒鉛ブロック)", "ANNULAR CORE"));
+    g.call(X + 6, 150, 270, 140, t("反射体制御棒", "REFLECTOR RODS"));
+    g.call(X - 30, 260, 74, 322 - 4, t("原子炉圧力容器", "REACTOR PRESSURE VESSEL"), "start");
+    // 連絡管
+    g.hcyl(X + 40, 300, 250, 10, { f: g.MV, end: false });
+    g.call(250, 244, 270, 322 - 4, t("連絡管(同軸)", "CROSS VESSEL"));
+    // 動力変換容器(横置き): 発電機・圧縮機・タービン
+    g.hcyl(300, 800, 250, 34, { f: g.M });
+    g.path("M300 250 H800 V284 H300 Z", g.I, .6);
+    g.line("M306 262 H794", "#333", 3);
+    g.hcyl(320, 400, 262, 16, { f: g.MV }); g.itxt(360, 265, "G", "middle", 10, 700);
+    for (i = 0; i < 20; i++) g.rect(430 + i * 9 - 1, 262 - (14 - i * .35), 2.4, (14 - i * .35) * 2, "#d8b060", .3);
+    for (i = 0; i < 6; i++) g.rect(640 + i * 14 - 1.3, 262 - (12 + i * 1.4), 2.6, (12 + i * 1.4) * 2, "#c89040", .3);
+    g.call(360, 248, 340, 180, t("発電機", "GENERATOR"), "end");
+    g.call(520, 252, 520, 190, t("圧縮機 20段", "COMPRESSOR 20 STG"));
+    g.call(680, 252, 690, 190, t("タービン 6段", "TURBINE 6 STG"));
+    g.call(620, 284, 640, 322 - 4, t("動力変換容器 単軸 3600 rpm", "POWER CONVERSION VESSEL"));
+    // 再生熱交換器・前置冷却器(縦置き)
+    g.vcyl(860, 140, 290, 26, { k: .22, f: g.M });
+    for (i = 0; i < 6; i++) g.line("M" + (848 + i * 5) + " 150 V200", "#d8b060", .5);
+    for (i = 0; i < 6; i++) g.line("M" + (848 + i * 5) + " 220 V280", "#2a90c8", .6);
+    g.pipe("M800 240 H834", "#d06000", 4); g.pipe("M834 270 H800", "#2060c0", 4);
+    g.call(886, 176, 930, 40, t("再生熱交換器", "RECUPERATOR"), "end");
+    g.call(886, 250, 930, 130, t("前置冷却器", "PRECOOLER"), "end");
+    g.dv(420, 40, "600", "MWt", t("原子炉熱出力", "THERMAL"), 46);
+    g.dv(540, 40, "275", "MWe", t("電気出力", "OUTPUT"), 46);
+    g.dv(660, 40, "850", "℃", t("炉出口ヘリウム", "OUTLET He"), 40);
+    g.dv(770, 40, "7.0", "MPa", t("ヘリウム圧力", "He PRESS"), 40);
+    return g.html();
+  }
+  var B = { bn800: bn800, candu6: candu6, vver1200: vver1200, gthtr300: gthtr300, rbmk: typeof rbmk !== "undefined" ? rbmk : null, pwr: typeof pwr !== "undefined" ? pwr : null, bwr: typeof bwr !== "undefined" ? bwr : null, steam: typeof steam !== "undefined" ? steam : null, gtcc: typeof gtcc !== "undefined" ? gtcc : null, hydro: typeof hydro !== "undefined" ? hydro : null };
   window.PPSMenuGraphic = function (id, lang) { var f = B[id] || B.hydro || B.rbmk; return f(lang === "en"); };
 })();

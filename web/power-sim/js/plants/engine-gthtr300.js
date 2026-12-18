@@ -1,0 +1,296 @@
+/*
+ * power-plant-sim / GTHTR300 engine (10号機)
+ * 高温ガス炉ガスタービン発電 GTHTR300 (600 MWt, 原子炉出口 850 ℃ 型, 約 275 MWe) の計算エンジン。
+ * 純 JavaScript・依存なし。ブラウザ (window.PowerPlantSimGTHTR) と Node (module.exports) の両対応。
+ * API は 7〜9号機と同じ: createSimulator(ic) / command* / step(dt, timeScale) / getState()。
+ *
+ * 実機の数値 (出典: Yan, MIT 講演資料 "HTGR Brayton Cycle"; JAEA ガスタービン発電システム):
+ *  - 600 MWt, 冷却材ヘリウム 7 MPa, 原子炉出口 850〜950 ℃ (本機は 850 ℃ 型)
+ *  - 単軸ガスタービン (タービン 6 段・圧縮機 20 段, 非中間冷却) 3600 rpm, 圧力比 約 2
+ *  - 再生熱交換器 温度効率 95%, 前置冷却器 (乾式空冷), 圧縮機入口 28 ℃
+ *  - 制御: 制御棒 = 原子炉出口温度, インベントリ = 負荷追従, バイパス = 再生器温度・過速度
+ * ヘリウム流量・反応度係数・保護設定値などは推定 (コメントに「推定」と書く)。資料メモ: power-sim/gthtr300/資料メモ.md
+ *
+ * モデル水準: 一点炉動特性 (6 群) + Xe/I + 黒鉛炉心の集中熱容量 + ブレイトンサイクルの準定常計算。教育・検討用。
+ */
+(function (global) {
+  'use strict';
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+
+  // ---------------------------------------------------------- 炉物理
+  var BETA_GROUPS = [
+    { beta: 0.000215, lambda: 0.0124 }, { beta: 0.001424, lambda: 0.0305 }, { beta: 0.001274, lambda: 0.111 },
+    { beta: 0.002568, lambda: 0.301 }, { beta: 0.000748, lambda: 1.14 }, { beta: 0.000273, lambda: 3.01 }
+  ];
+  var BETA_TOTAL = 0; for (var bi = 0; bi < 6; bi++) BETA_TOTAL += BETA_GROUPS[bi].beta;
+  var LAMBDA_PROMPT = 0.8e-3;   // 黒鉛減速は長い (推定)
+  var PCM = 1e-5;
+  var A_FUEL = -3.5 * PCM;      // 燃料 (ドップラー) [/℃]
+  var A_MOD = -2.5 * PCM;       // 黒鉛 [/℃] (推定)
+  var L_I = 2.87e-5, L_XE = 2.09e-5, Y_I = 0.0639, Y_XE = 0.00237;
+  var SIG_PHI = 2.0e-5;         // 出力密度が低いので Xe 燃焼は小さい (推定)
+  var XE_EQ_PCM = 2200;
+  var DECAY_GROUPS = [
+    { frac: 0.025, lambda: 0.1 }, { frac: 0.020, lambda: 0.005 }, { frac: 0.010, lambda: 0.0003 },
+    { frac: 0.008, lambda: 0.00001 }, { frac: 0.006, lambda: 0.000001 }
+  ];
+  var CP = 5.193;               // ヘリウム kJ/kgK
+  var KAP = 0.4;                // (γ-1)/γ
+
+  var DEF = {
+    id: 'gthtr300', name: 'GTHTR300', thermalMW: 600, electricMW: 275,
+    p: 7.0, tOut: 850, tIn: 589.6, flow: 443.7,                       // MPa, ℃, kg/s (流量は熱収支から推定)
+    pr: 1.9, etaT: 0.928, etaC: 0.905, recup: 0.95, tCompIn: 28, rpmRated: 3600,
+    rods: 30, worthRods: 9000, worthRSS: 6000                      // 制御棒対数・反応度 pcm (推定)
+  };
+  var INITIAL_CONDITIONS = {
+    rated: { id: 'rated', label: 'IC-01 定格運転 (Xe 平衡)', powerFrac: 1.0, tg: true },
+    hotStandby: { id: 'hotStandby', label: 'IC-02 高温待機 (SFC 回転, 未臨界)', powerFrac: 1e-8, tg: false },
+    cold: { id: 'cold', label: 'IC-03 冷態停止 (停止時冷却系)', powerFrac: 0, tg: false }
+  };
+
+  function solveKineticsBE(y, rho, h, source) {
+    var N = 7, A = [], b = [], i, j;
+    for (i = 0; i < N; i++) { A.push(new Array(N).fill(0)); b.push(y[i]); }
+    if (source) b[0] += h * source;
+    A[0][0] = 1 - h * (rho - BETA_TOTAL) / LAMBDA_PROMPT;
+    for (j = 1; j < N; j++) A[0][j] = -h * BETA_GROUPS[j - 1].lambda;
+    for (i = 1; i < N; i++) { A[i][0] = -h * BETA_GROUPS[i - 1].beta / LAMBDA_PROMPT; A[i][i] = 1 + h * BETA_GROUPS[i - 1].lambda; }
+    // 下三角以外は 0 行のみ: 0 行を消去で解く
+    var a00 = A[0][0], rhs0 = b[0];
+    for (i = 1; i < N; i++) { var f = A[0][i] / A[i][i]; a00 -= f * A[i][0]; rhs0 -= f * b[i]; }
+    var out = new Array(N); out[0] = rhs0 / a00;
+    for (i = 1; i < N; i++) out[i] = (b[i] - A[i][0] * out[0]) / A[i][i];
+    return out;
+  }
+
+  function Simulator(ic) {
+    var d = DEF, n0 = ic.powerFrac, hot = ic.id !== 'cold', rated = ic.id === 'rated';
+    this.def = d; this.ic = ic; this.t = 0; this.events = []; this.alarms = {};
+    this.n = n0; this.period = 1e9; this.logRate = 0;
+    this.C = BETA_GROUPS.map(function (g) { return g.beta / (g.lambda * LAMBDA_PROMPT) * n0; });
+    this.decay = DECAY_GROUPS.map(function (g) { return g.frac * n0; });
+    this.source = 1e-12;
+    var xeEq = (Y_I + Y_XE) / (L_XE + SIG_PHI); this.xeNorm = xeEq;
+    this.I = rated ? Y_I / L_I : 0; this.Xe = rated ? xeEq : 0;
+    // 制御棒 (挿入率 0〜1)。炉心側 (内側) と反射体側 (外側) の 2 群 + 後備停止系 RSS
+    this.rodIn = rated ? 0.30 : 1; this.rodOut = rated ? 0 : 1; this.rodTarget = [this.rodIn, this.rodOut];
+    this.rodAuto = rated; this.scram = !rated; this.scramReason = rated ? null : '停止中'; this.rss = 0; this.rssTripped = false;
+    this.tOutSet = d.tOut;
+    // 炉心 (黒鉛ブロック) と燃料
+    this.tGraph = rated ? 950 : (hot ? 450 : 50);
+    this.tFuel = rated ? 1050 : this.tGraph;
+    this.tFuel0 = 1050; this.tGraph0 = 950;
+    this.tCoreIn = rated ? d.tIn : this.tGraph; this.tCoreOut = rated ? d.tOut : this.tGraph;
+    // ヘリウム インベントリ (定格を 1)。貯蔵タンクと出し入れ
+    this.inv = hot ? 1 : 0.15; this.invTarget = rated ? 1 : (hot ? 0.4 : 0.15); this.tank = 1.5 - this.inv; this.invAuto = true;
+    if (ic.id === 'hotStandby') { this.inv = 0.4; this.tank = 1.1; }
+    this.bypass = 0; this.bypassAuto = true;          // 圧縮機出口 → 前置冷却器入口
+    this.precoolFans = hot ? 4 : 0; this.tCompIn = hot ? d.tCompIn : 30;
+    this.scs = !hot; this.vcs = true;                 // 停止時冷却系, 炉容器冷却系 (受動, 常時)
+    // ガスタービン発電機
+    this.rpm = hot ? d.rpmRated : 0; this.sfc = ic.id === 'hotStandby'; this.tgTripped = !rated && ic.id !== 'hotStandby'; this.brk = rated;
+    this.loadSet = rated ? 275 : 0; this.loadRef = this.loadSet; this.loadRate = 1.0; this.elec = rated ? 275 : 0;
+    this.flow = rated ? d.flow : (hot ? d.flow * 0.4 : 0); this.wT = 0; this.wC = 0;
+    this.p = 7.0 * this.inv; this.rho = {}; this.rhoBias = 0; this._balance();
+  }
+  Simulator.prototype._rodRho = function () { return -(DEF.worthRods * (0.6 * smoothstep(this.rodIn) + 0.4 * smoothstep(this.rodOut)) + DEF.worthRSS * this.rss) * PCM; };
+  Simulator.prototype._xeRho = function () { return -XE_EQ_PCM * PCM * this.Xe / this.xeNorm; };
+  Simulator.prototype._fbRho = function () { return A_FUEL * (this.tFuel - this.tFuel0) + A_MOD * (this.tGraph - this.tGraph0); };
+  Simulator.prototype._balance = function () {
+    var s = [this.rodIn, this.rodOut, this.Xe, this.tFuel, this.tGraph, this.rss];
+    this.rodIn = 0.30; this.rodOut = 0; this.Xe = this.xeNorm; this.tFuel = this.tFuel0; this.tGraph = this.tGraph0; this.rss = 0;
+    this.rhoBias = -(this._rodRho() + this._xeRho() + this._fbRho());
+    this.rodIn = s[0]; this.rodOut = s[1]; this.Xe = s[2]; this.tFuel = s[3]; this.tGraph = s[4]; this.rss = s[5];
+  };
+  Simulator.prototype._event = function (code, msg) { this.events.push({ t: this.t, code: code, msg: msg }); if (this.events.length > 200) this.events.shift(); };
+
+  // ---------------------------------------------------------- 操作
+  Simulator.prototype.rodMove = function (g, dir) {   // g: 0 = 炉心側, 1 = 反射体側, 'both'
+    if (this.scram) { this._event('ROD_BLOCK', '停止中 (スクラム復帰が先)'); return; }
+    if (dir < 0 && this.rodWithdrawBlock) { this._event('ROD_BLOCK', '引抜阻止中'); return; }
+    var gs = g === 'both' ? [0, 1] : [g];
+    this.rodAuto = false;
+    for (var i = 0; i < gs.length; i++) this.rodTarget[gs[i]] = dir < 0 ? 0 : (dir > 0 ? 1 : (gs[i] ? this.rodOut : this.rodIn));
+  };
+  Simulator.prototype.setRodAuto = function (on) { if (on && (this.scram || this.n < 0.05)) { this._event('ROD_BLOCK', '自動は出力 5% 以上'); return; } this.rodAuto = !!on; this._event('ROD_AUTO', '制御棒 ' + (on ? '自動 (出口温度)' : '手動')); };
+  Simulator.prototype.setTOutSet = function (t) { this.tOutSet = clamp(t, 400, 860); };
+  Simulator.prototype.scramTrip = function (why) {
+    if (this.scram) return; this.scram = true; this.scramReason = why || '手動'; this.rodAuto = false; this.rodTarget = [1, 1];
+    this._event('SCRAM', 'スクラム: 制御棒 30 対 挿入' + (why ? ' (' + why + ')' : ''));
+    if (!this.tgTripped) this.tgTrip('原子炉停止');
+  };
+  Simulator.prototype.rssTrip = function () { if (this.rssTripped) return; this.rssTripped = true; this._event('RSS', '後備停止系 作動: B4C ペレット落下'); if (!this.scram) this.scramTrip('後備停止系'); };
+  Simulator.prototype.resetScram = function () {
+    if (!this.scram) return;
+    if (this.rodIn < 0.99 || this.rodOut < 0.99) { this._event('RESET_BLOCK', '制御棒が全挿入でない'); return; }
+    if (this.alarms.T_OUT_HI || this.alarms.P_LO && this.inv > 0.3) { this._event('RESET_BLOCK', 'スクラムの条件が残っている'); return; }
+    this.scram = false; this.scramReason = null; this._event('SCRAM_RESET', 'スクラム 復帰');
+  };
+  Simulator.prototype.setInvAuto = function (on) { this.invAuto = !!on; };
+  Simulator.prototype.setInv = function (v) { this.invAuto = false; this.invTarget = clamp(v, 0.1, 1.05); };
+  Simulator.prototype.setBypassAuto = function (on) { this.bypassAuto = !!on; };
+  Simulator.prototype.setBypass = function (v) { this.bypassAuto = false; this.bypass = clamp(v, 0, 1); };
+  Simulator.prototype.setFans = function (k) { this.precoolFans = clamp(k | 0, 0, 4); };
+  Simulator.prototype.setScs = function (on) { if (on && this.brk) { this._event('SCS_BLOCK', '発電中は停止時冷却系を入れない'); return; } this.scs = !!on; this._event('SCS', '停止時冷却系 ' + (on ? '起動' : '停止')); };
+  Simulator.prototype.setSfc = function (on) {
+    if (on && this.brk) return; if (on && this.inv < 0.2) { this._event('SFC_BLOCK', 'インベントリ 20% 未満では回さない'); return; }
+    this.sfc = !!on; this._event('SFC', '起動装置 (SFC) ' + (on ? '入: 発電機を電動機として回す' : '切'));
+  };
+  Simulator.prototype.tgReset = function () { if (!this.tgTripped) return; if (this.rpm > 3700) return; this.tgTripped = false; this._event('TG_RESET', 'ガスタービン 復帰'); };
+  Simulator.prototype.tgTrip = function (why) {
+    if (this.tgTripped) return; this.tgTripped = true; this.brk = false; this.sfc = false;
+    if (this.bypassAuto) this.bypass = 1;
+    this._event('TG_TRIP', 'ガスタービン トリップ (バイパス弁 全開)' + (why ? ' (' + why + ')' : ''));
+    if (!this.scram && this.n > 0.3) this.scramTrip('タービントリップ');
+  };
+  Simulator.prototype.breaker = function (on) {
+    var R = DEF.rpmRated;
+    if (on) { if (this.brk) return; if (this.tgTripped || Math.abs(this.rpm - R) > 18) { this._event('BRK_BLOCK', '同期条件 外れ (' + R + ' ±18 rpm)'); return; } if (this.netW < 0) { this._event('BRK_BLOCK', '自立運転前 (正味出力が負)'); return; } this.brk = true; this.sfc = false; this.loadSet = Math.max(this.elec, 10); this.loadRef = this.loadSet; this._event('BRK', '遮断器 投入'); }
+    else { this.brk = false; this._event('BRK', '遮断器 開放'); if (this.bypassAuto) this.bypass = Math.max(this.bypass, 0.5); }
+  };
+  Simulator.prototype.setLoad = function (mw) { this.loadSet = clamp(mw, 0, 285); };
+  Simulator.prototype.setLoadRate = function (r) { this.loadRate = clamp(r, 0.1, 10); };
+
+  // ---------------------------------------------------------- 計算
+  Simulator.prototype._sub = function (h) {
+    var d = DEF, i;
+    // --- 制御棒: 自動は原子炉出口温度を保つ (推定の利得)
+    if (this.rodAuto && !this.scram) {
+      var e = (this.tCoreOut - this.tOutSet) / 50, inv = this.period > 0 && this.period < 1e8 ? 1 / this.period : (this.period < 0 && this.period > -1e8 ? 1 / this.period : 0);
+      var u = e + inv * 30; if (Math.abs(u) < 0.03) u = 0;
+      if (this.n > 1.02) u = Math.max(u, (this.n - 1.02) * 20);   // 出力制限 (自動は 102% を超えると挿入: 推定)
+      var kR = this.rodOut > 0.01 ? 1 : 0, cur = kR ? this.rodOut : this.rodIn;   // 反射体側が残っていればそれを先に動かす
+      this.rodTarget[kR] = clamp(cur + clamp(u, -1, 1) * 0.05, kR ? 0 : 0.05, 0.95);
+    }
+    this.rodWithdrawBlock = !this.scram && (this.n > 1.05 || (this.logRate > 3 && this.n < 0.1) || this.tCoreOut > 870);
+    if (this.rodWithdrawBlock) { if (this.rodTarget[0] < this.rodIn) this.rodTarget[0] = this.rodIn; if (this.rodTarget[1] < this.rodOut) this.rodTarget[1] = this.rodOut; }
+    var spd = 1 / 600;                                  // 全ストローク 約 10 分 (推定)
+    if (this.scram) { this.rodIn = Math.min(1, this.rodIn + h / 8); this.rodOut = Math.min(1, this.rodOut + h / 8); }   // 自重落下 約 8 s (推定)
+    else { this.rodIn += clamp(this.rodTarget[0] - this.rodIn, -spd * h, spd * h); this.rodOut += clamp(this.rodTarget[1] - this.rodOut, -spd * h, spd * h); }
+    if (this.rssTripped) this.rss = Math.min(1, this.rss + h / 60);
+    // --- 反応度・動特性
+    var rR = this._rodRho(), rX = this._xeRho(), rF = A_FUEL * (this.tFuel - this.tFuel0), rM = A_MOD * (this.tGraph - this.tGraph0);
+    var rho = rR + rX + rF + rM + this.rhoBias;
+    this.rho = { rods: rR, xe: rX, fuel: rF, mod: rM, total: rho };
+    var y = [this.n].concat(this.C), m = Math.max(1, Math.ceil(h / 0.05)), hh = h / m;
+    for (var k = 0; k < m; k++) y = solveKineticsBE(y, rho, hh, this.source / LAMBDA_PROMPT * 1e-3);
+    var nOld = this.n; this.n = Math.max(0, y[0]); this.C = y.slice(1);
+    if (this.n > 1e-11 && nOld > 1e-11) { var dl = Math.log(this.n / nOld) / h; this.period = Math.abs(dl) > 1e-6 ? 1 / dl : 1e9; } else this.period = 1e9;
+    this.logRate = this.period > 0 && this.period < 1e8 ? 100 / this.period : 0;
+    this.I += (Y_I * this.n - L_I * this.I) * h;
+    this.Xe += (Y_XE * this.n + L_I * this.I - L_XE * this.Xe - SIG_PHI * this.n * this.Xe) * h;
+    var dec = 0; for (i = 0; i < 5; i++) { var g = DECAY_GROUPS[i]; this.decay[i] += (g.frac * this.n - this.decay[i]) * g.lambda * h; dec += this.decay[i]; }
+    this.decayFrac = dec;
+    var P = d.thermalMW * (this.n * (1 - 0.069) + dec); this.thermalMW = P;
+    // --- インベントリ (ヘリウム貯蔵タンクとの出し入れ, 約 1%/分: 推定)
+    if (this.invAuto && this.brk) this.invTarget = clamp(0.12 + 0.88 * this.loadRef / d.electricMW, 0.3, 1.0);
+    var dInv = clamp(this.invTarget - this.inv, -h / 6000, h / 6000);
+    if (dInv > 0) dInv = Math.min(dInv, this.tank * h / 600); this.inv += dInv; this.tank -= dInv;
+    // --- 流量: 回転数と圧力 (インベントリ) に比例
+    var spdFrac = this.rpm / d.rpmRated;
+    this.flow = d.flow * this.inv * spdFrac * (1 - 0.0 * this.bypass) + (this.scs ? 15 : 0);
+    var mdot = Math.max(this.flow, 0.5);
+    // --- 炉心: 燃料 → 黒鉛 → ヘリウム (黒鉛の熱容量が大きい)
+    var G = d.thermalMW / (this.tFuel0 - this.tGraph0);           // MW/K
+    var qFG = G * (this.tFuel - this.tGraph);
+    this.tFuel += (P - qFG) / 25 * h;                                // 燃料コンパクト (推定)
+    // 黒鉛 → ヘリウム: 有効度-NTU (定格で出口 850 ℃ になる NTU, NTU ∝ 流量^-0.4: 推定)
+    var ntu0 = -Math.log((this.tGraph0 - d.tOut) / (this.tGraph0 - d.tIn));
+    var ntu = ntu0 * Math.pow(mdot / d.flow, -0.4);
+    var tOutCalc = this.tGraph - (this.tGraph - this.tCoreIn) * Math.exp(-ntu);
+    var qGH = mdot * CP * (tOutCalc - this.tCoreIn) / 1e3;
+    var vcs = 0.6 * clamp((this.tGraph - 40) / 700, 0, 2);          // 炉容器冷却系 (受動, 推定 0.6 MW)
+    this.tGraph += (qFG - qGH - vcs) / 900 * h;                      // 黒鉛 約 1500 t × 0.6 kJ/kgK ≈ 900 MJ/K (推定)
+    this.tCoreOut += (tOutCalc - this.tCoreOut) * Math.min(1, h / 5);
+    // --- ブレイトンサイクル (準定常)
+    var pr = 1 + (d.pr - 1) * spdFrac * spdFrac;                     // 圧力比は回転数の 2 乗 (推定)
+    var tTin = this.tCoreOut + 273.15;
+    var tTout = tTin * (1 - d.etaT * (1 - Math.pow(pr, -KAP)));
+    var mT = mdot * (1 - 0.6 * this.bypass);                           // バイパス分はタービンを通らない
+    var tCi = this.tCompIn + 273.15, tCo = tCi * (1 + (Math.pow(pr, KAP) - 1) / d.etaC);
+    this.wT = mT * CP * (tTin - tTout) / 1e3; this.wC = mdot * CP * (tCo - tCi) / 1e3;
+    var tHotIn = (mT * (tTout - 273.15) + (mdot - mT) * (tCo - 273.15)) / mdot;   // 再生器 高温側入口 (バイパスで冷える)
+    var tRecOut = (tCo - 273.15) + d.recup * (tHotIn - (tCo - 273.15));
+    this.tTurbOut = tTout - 273.15; this.tCompOut = tCo - 273.15; this.tRecHotIn = tHotIn;
+    this.tCoreIn += (tRecOut - this.tCoreIn) * Math.min(1, h / 20);  // 再生器の金属で遅れる (推定)
+    // 前置冷却器: 送風機台数で圧縮機入口温度が決まる
+    var qPc = mdot * CP * (tHotIn - d.recup * (tHotIn - (tCo - 273.15)) - this.tCompIn) / 1e3;
+    var tCiTarget = 20 + (this.precoolFans > 0 ? 8 * 4 / this.precoolFans : 300) * Math.max(0.05, mdot / d.flow);
+    this.tCompIn += (Math.min(tCiTarget, 400) - this.tCompIn) * Math.min(1, h / 30);
+    this.qPrecool = Math.max(0, qPc);
+    this.netW = (this.wT - this.wC) * 0.882 - 4 * spdFrac * spdFrac;     // 機械・発電機損失 (推定, 定格 ≈ 275 MWe)
+    this.p = 7.0 * this.inv * (0.55 + 0.45 * spdFrac);
+    // --- 回転数・発電機
+    var R = d.rpmRated;
+    if (this.brk) {
+      this.rpm = R; this.elec = Math.max(0, this.netW);
+      if (!this.tgTripped) {
+        this.loadRef += clamp(this.loadSet - this.loadRef, -this.loadRate * h, this.loadRate * h);
+        if (this.bypassAuto) this.bypass = clamp(this.bypass + clamp((this.elec - this.loadRef) / 275 * 0.5, -0.02, 0.02) * h, 0, 1);   // 速い負荷変化はバイパスで受け、インベントリが追う
+      }
+      if (this.netW < -5) { this.brk = false; this._event('BRK', '逆電力: 遮断器 開放'); }
+    } else {
+      this.elec = 0;
+      var motor = this.sfc ? clamp((R - this.rpm) * 0.05, 0, 20) : 0;   // SFC 20 MW (推定)
+      if (this.bypassAuto && (this.tgTripped ? this.rpm > R * 1.02 : true)) {   // 並列前は回転数をバイパス弁で保つ (推定の利得)
+        var eR = (this.rpm - R) / R * 100 + (this.netW > 0 ? this.netW / 20 : 0);
+        this.bypass = clamp(this.bypass + clamp(eR * 0.2, -0.05, 0.5) * h, 0, 1);
+      }
+      var Pnet = (this.tgTripped ? Math.min(this.netW, 0) * 0 + this.netW : this.netW) + motor;
+      this.rpm = clamp(this.rpm + Pnet * 0.9 * h - (this.rpm > 1 ? 0.3 * h : 0), 0, 4300);
+    }
+    if (this.rpm > R * 1.1 && !this.tgTripped) this.tgTrip('過速度');
+    this._protect(h);
+  };
+
+  // ---------------------------------------------------------- 保護 (設定値は推定)
+  Simulator.prototype._protect = function () {
+    var a = this.alarms = {};
+    a.N_HI = this.n > 1.05; a.PERIOD = this.logRate > 3 && this.n < 0.1;
+    a.T_OUT_HI = this.tCoreOut > 870; a.T_OUT_LO = this.tCoreOut < 800 && this.brk;
+    a.P_HI = this.p > 7.3; a.P_LO = this.p < 6.0 && this.brk;
+    a.FLOW_LO = this.flow < 0.6 * DEF.flow * this.inv && this.n > 0.1;
+    a.FUEL_HI = this.tFuel > 1250; a.GRAPH_HI = this.tGraph > 1000;
+    a.COMP_IN_HI = this.tCompIn > 40; a.REC_HI = this.tRecHotIn > 640;
+    a.OVSP = this.rpm > DEF.rpmRated * 1.05; a.BYPASS = this.bypass > 0.05;
+    a.INV_MOVE = Math.abs(this.invTarget - this.inv) > 0.01; a.TANK_LO = this.tank < 0.1;
+    a.ROD_BLOCK = !!this.rodWithdrawBlock; a.SCS = this.scs;
+    a.TG_TRIP = this.tgTripped; a.SCRAM = this.scram; a.RSS = this.rssTripped;
+    if (this.scram) return;
+    var t = null;
+    if (this.n > 1.10) t = '中性子出力 高 (110%)';
+    else if (this.logRate > 10 && this.n > 1e-6 && this.n < 0.1) t = '周期 短 (10 s)';
+    else if (this.tCoreOut > 900) t = '原子炉出口温度 高 (900 ℃)';
+    else if (this.p < 4.55 * this.inv && this.n > 0.05) t = 'He 圧力 低 (在庫量比 65%)';
+    else if (this.p > 7.6) t = 'He 圧力 高 (7.6 MPa)';
+    else if (this.flow < 0.3 * DEF.flow * Math.max(this.inv, 0.3) && this.n > 0.05) t = 'He 流量 低';
+    else if (this.tFuel > 1400) t = '燃料温度 高';
+    if (t) this.scramTrip(t);
+  };
+
+  Simulator.prototype.step = function (dtReal, timeScale) {
+    var dt = dtReal * (timeScale == null ? 1 : timeScale);
+    var m = Math.max(1, Math.ceil(dt / 0.1)), h = dt / m;
+    for (var i = 0; i < m; i++) { this._sub(h); this.t += h; }
+    return this.getState();
+  };
+  Simulator.prototype.getState = function () {
+    var r = this.rho, pc = function (x) { return (x || 0) / PCM; };
+    return {
+      t: this.t, powerFrac: this.n, thermalMW: this.thermalMW || 0, elecMW: this.elec, decayFrac: this.decayFrac || 0, period: this.period, logRate: this.logRate || 0,
+      rhoPcm: { rods: pc(r.rods), xe: pc(r.xe), fuel: pc(r.fuel), mod: pc(r.mod), total: pc(r.total) }, xeRel: this.Xe / this.xeNorm, iRel: this.I / (Y_I / L_I),
+      rodIn: this.rodIn, rodOut: this.rodOut, rodAuto: this.rodAuto, rodBlock: !!this.rodWithdrawBlock, rss: this.rss, rssTripped: this.rssTripped, scram: this.scram, scramReason: this.scramReason, tOutSet: this.tOutSet,
+      tFuel: this.tFuel, tGraph: this.tGraph, tCoreIn: this.tCoreIn, tCoreOut: this.tCoreOut, flow: this.flow, p: this.p,
+      inv: this.inv, invTarget: this.invTarget, invAuto: this.invAuto, tank: this.tank, bypass: this.bypass, bypassAuto: this.bypassAuto,
+      tTurbOut: this.tTurbOut || 0, tCompOut: this.tCompOut || 0, tCompIn: this.tCompIn, tRecHotIn: this.tRecHotIn || 0, qPrecool: this.qPrecool || 0, precoolFans: this.precoolFans,
+      wT: this.wT, wC: this.wC, netW: this.netW || 0, scs: this.scs, vcs: this.vcs,
+      rpm: this.rpm, sfc: this.sfc, brk: this.brk, tgTripped: this.tgTripped, loadSet: this.loadSet, loadRef: this.loadRef, loadRate: this.loadRate,
+      alarms: Object.assign({}, this.alarms), events: this.events.slice(-30)
+    };
+  };
+  function createSimulator(icId) { var ic = INITIAL_CONDITIONS[icId || 'rated']; if (!ic) throw new Error('unknown ic: ' + icId); return new Simulator(ic); }
+  var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimGTHTR = api;
+})(typeof window !== 'undefined' ? window : this);

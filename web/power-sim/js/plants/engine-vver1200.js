@@ -1,0 +1,460 @@
+/*
+ * power-plant-sim / VVER-1200 engine (9号機)
+ * 加圧水型炉 VVER-1200 (AES-2006, V-392M) 3212 MWt / 1200 MWe グロスの計算エンジン。
+ * 純 JavaScript・依存なし。ブラウザ (window.PowerPlantSimVVER1200) と Node (module.exports) の両対応。
+ * API は 7・8号機と同じ: createSimulator(ic) / command* / step(dt, timeScale) / getState()。
+ *
+ * 実機の数値 (出典: aemtech.ru WWER-1200, Wikipedia "VVER" V-392M 欄):
+ *  - 熱出力 3212 MWt, 1200 MWe, 燃料集合体 163 体, 4 ループ, 横置き SG (ПГВ)
+ *  - 1 次圧 16.2 MPa, 炉入口 298.2 ℃ / 出口 328.6 ℃, 主蒸気 7.0 MPa
+ *  - 受動系: ハイドロアキュムレータ (ГЕ), 受動熱除去 (СПОТ)
+ * 流量・制御棒群・ホウ酸価値・保護設定値は推定 (コメントに「推定」と書く)。資料メモ: power-sim/vver1200/資料メモ.md
+ *
+ * モデル水準: 一点炉動特性 (6 群) + Xe/I + 集中定数の熱水力。教育・検討用で、実機の運転訓練には使えない。
+ */
+(function (global) {
+  'use strict';
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+
+  // ---------------------------------------------------------- 炉物理
+  // 遅発中性子 6 群 (U-235 熱核分裂, Keepin)。燃焼中期の Pu 寄与で β ≈ 0.0062 (推定)
+  var BETA_GROUPS = [
+    { beta: 0.000200, lambda: 0.0124 }, { beta: 0.001350, lambda: 0.0305 }, { beta: 0.001220, lambda: 0.111 },
+    { beta: 0.002450, lambda: 0.301 }, { beta: 0.000710, lambda: 1.14 }, { beta: 0.000270, lambda: 3.01 }
+  ];
+  var BETA_TOTAL = 0; for (var bi = 0; bi < 6; bi++) BETA_TOTAL += BETA_GROUPS[bi].beta;
+  var LAMBDA_PROMPT = 2.2e-5;   // 即発中性子世代時間 [s] (軽水炉の代表値)
+  var PCM = 1e-5;
+  // 反応度係数 (推定, 燃焼中期)
+  var A_FUEL = -2.8 * PCM;      // ドップラー [/℃ 燃料平均]
+  var A_MODT = -40 * PCM;       // 減速材温度 [/℃] (ホウ素濃度で変わる: 濃いほど浅い)
+  var BORON_WORTH = 1600 * PCM; // 1 g/kg H3BO3 あたり (推定)
+  // Xe-135 / I-135
+  var L_I = 2.87e-5, L_XE = 2.09e-5, Y_I = 0.0639, Y_XE = 0.00237;
+  var SIG_PHI = 6.0e-5;         // σa(Xe)×定格熱中性子束 [/s] (推定)
+  var XE_EQ_PCM = 2700;         // 定格平衡 Xe [pcm] (推定)
+  var DECAY_GROUPS = [
+    { frac: 0.025, lambda: 0.1 }, { frac: 0.020, lambda: 0.005 }, { frac: 0.010, lambda: 0.0003 },
+    { frac: 0.008, lambda: 0.00001 }, { frac: 0.006, lambda: 0.000001 }
+  ];
+
+  // ---------------------------------------------------------- 水・蒸気 (Wagner 式で飽和)
+  var TC_K = 647.096, PC_MPA = 22.064;
+  var WG = [-7.85951783, 1.84408259, -11.7866497, 22.6807411, -15.9618719, 1.80122502], WE = [1, 1.5, 3, 3.5, 4, 7.5];
+  function psat(Tk) { if (Tk >= TC_K) return PC_MPA; var tau = 1 - Tk / TC_K, s = 0; for (var i = 0; i < 6; i++) s += WG[i] * Math.pow(tau, WE[i]); return PC_MPA * Math.exp(s * TC_K / Tk); }
+  function tsat(p) { var lo = 280, hi = TC_K - 1e-6; if (p <= psat(lo)) return lo - 273.15; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (psat(m) < p) lo = m; else hi = m; } return (lo + hi) / 2 - 273.15; }
+
+  function tsatPress(T) { return psat(T + 273.15); }
+
+  // ---------------------------------------------------------- 定格
+  var DEF = {
+    id: 'vver1200', name: 'VVER-1200', thermalMW: 3212, electricMW: 1200, assemblies: 163, loops: 4,
+    p1: 16.2, tIn: 298.2, tOut: 328.6, flow: 17600,                // MPa(abs), ℃, kg/s (流量は推定 86,000 m3/h)
+    steamP: 7.0, steamFlowRated: 1790, feedT: 225,                 // 主蒸気流量・給水温度は推定
+    pumpRpmRated: 1000,                                            // ГЦН-1391 (推定)
+    rpmRated: 3000,                                                // K-1200-6.8/50 (推定)
+    groups: 12, workGroup: 10, rodsPerGroup: [6, 6, 6, 6, 6, 12, 12, 12, 12, 12, 12, 19],   // 121 本 (群の内訳は推定)
+    worthRods: 7500, worthGroup10: 600, boronRated: 4.0              // pcm, pcm, g/kg (推定)
+  };
+  var GROUP_WORTH = (function () { var w = [], i; for (i = 0; i < 12; i++) w.push(i === 9 ? DEF.worthGroup10 : (DEF.worthRods - DEF.worthGroup10) / 11); return w; })();
+
+  var INITIAL_CONDITIONS = {
+    rated: { id: 'rated', label: 'IC-01 定格運転 (Xe 平衡)', powerFrac: 1.0, tg: true },
+    hotZero: { id: 'hotZero', label: 'IC-02 高温零出力 (Xe なし, 未臨界)', powerFrac: 1e-8, tg: false },
+    cold: { id: 'cold', label: 'IC-03 冷態停止 (1 次系 60 ℃)', powerFrac: 0, tg: false }
+  };
+
+  function solveKineticsBE(y, rho, h, source) {
+    var N = 7, A = [], b = [], i, j;
+    for (i = 0; i < N; i++) { A.push(new Array(N).fill(0)); b.push(y[i]); }
+    if (source) b[0] += h * source;
+    A[0][0] = 1 - h * (rho - BETA_TOTAL) / LAMBDA_PROMPT;
+    for (j = 1; j < N; j++) A[0][j] = -h * BETA_GROUPS[j - 1].lambda;
+    for (i = 1; i < N; i++) { A[i][0] = -h * BETA_GROUPS[i - 1].beta / LAMBDA_PROMPT; A[i][i] = 1 + h * BETA_GROUPS[i - 1].lambda; }
+    // 下三角以外は 0 行のみ: 0 行を消去で解く
+    var a00 = A[0][0], rhs0 = b[0];
+    for (i = 1; i < N; i++) { var f = A[0][i] / A[i][i]; a00 -= f * A[i][0]; rhs0 -= f * b[i]; }
+    var out = new Array(N); out[0] = rhs0 / a00;
+    for (i = 1; i < N; i++) out[i] = (b[i] - A[i][0] * out[0]) / A[i][i];
+    return out;
+  }
+
+  function Simulator(ic) {
+    var d = DEF, n0 = ic.powerFrac, hot = ic.id !== 'cold', rated = ic.id === 'rated';
+    this.def = d; this.ic = ic; this.t = 0; this.events = []; this.alarms = {};
+    this.n = n0; this.period = 1e9; this.logRate = 0;
+    this.C = BETA_GROUPS.map(function (g) { return g.beta / (g.lambda * LAMBDA_PROMPT) * n0; });
+    this.decay = DECAY_GROUPS.map(function (g) { return g.frac * n0; });
+    this.source = 1e-12;
+    var xeEq = (Y_I + Y_XE) / (L_XE + SIG_PHI); this.xeNorm = xeEq;
+    this.I = rated ? Y_I / L_I : 0; this.Xe = rated ? xeEq : 0;
+    // 制御棒: 位置 0 = 全挿入, 1 = 全引抜 (表示は % 引抜)
+    this.rod = new Array(12).fill(rated ? 1 : 0); if (rated) this.rod[9] = 0.85;
+    this.rodTarget = this.rod.slice(); this.rodSpeed = 0.02 * 100 / 350;   // 2 cm/s, 炉心高 3.5 m → 0.57%/s (推定)
+    this.rodsUp = !hot ? false : rated; this.scram = !hot; this.azReason = hot ? null : '冷態';
+    // ホウ素
+    this.boron = rated ? 4.0 : (hot ? 7.5 : 16.0); this.boronTarget = this.boron; this.boronRate = 0;   // g/kg
+    this.makeup = 'off';                                    // off / dilute / borate
+    // АРМ (出力自動調整器) と РОМ (出力制限)
+    this.armOn = rated; this.armMode = 'T';                 // N = 中性子出力保持, T = 主蒸気圧保持
+    this.powerSet = rated ? 1.0 : 1e-6; this.powerTarget = this.powerSet; this.rampRate = 0.0005;   // /s (3%/min, 推定)
+    this.romLimit = 1.04; this.pz1 = false; this.pz2 = false; this.upz = false;
+    // 1 次系
+    this.pumpOn = hot ? [true, true, true, true] : [false, false, false, false];
+    this.pumpRpm = this.pumpOn.map(function (o) { return o ? d.pumpRpmRated : 0; });
+    this.rhrOn = !hot;                                      // 余熱除去 (СПОТ とは別の能動系)
+    this.tIn = rated ? d.tIn : (hot ? 291 : 60); this.tOut = rated ? d.tOut : this.tIn;
+    this.tCool = (this.tIn + this.tOut) / 2; this.tCool0 = (d.tIn + d.tOut) / 2;
+    this.tFuel = this.tCool + 620 * n0; this.tFuel0 = this.tCool0 + 620;
+    this.p1 = hot ? d.p1 : 2.0;
+    this.pzrLevel = rated ? 0.56 : (hot ? 0.45 : 0.45);     // 加圧器水位 (割合, 8.17 m 相当 ≈ 56%: 推定)
+    this.pzrHeater = 0; this.pzrSpray = 0; this.pzrAuto = true; this.charging = 0; this.letdown = 0; this.pzrLvlAuto = true;
+    this.ge = [1, 1, 1, 1];                                 // ГЕ-1 ハイドロアキュムレータ 水量 (割合)
+    this.geIso = !hot;                                      // 低圧では隔離
+    // SG (横置き)・給水
+    this.sgLevel = [0, 0, 0, 0];                            // 公称水位からの差 [m]
+    this.feedPumps = hot ? 2 : 0; this.auxFeed = false; this.feedAuto = true;
+    this.feedValve = [1, 1, 1, 1].map(function () { return rated ? 1 : 0.02; });
+    this.steamP = rated ? d.steamP : (hot ? tsatPress(this.tIn - 6) : 0.1);
+    this.steamFlow = rated ? d.steamFlowRated : 0; this.feedFlow = this.steamFlow;
+    this.bruK = 0; this.bruKAuto = true; this.bruA = [0, 0, 0, 0]; this.bruAAuto = true;
+    this.spot = false; this.spotFlow = 0;                   // 受動熱除去系 СПОТ
+    this.msiv = [true, true, true, true];                   // БЗОК (主蒸気隔離弁) 開
+    // タービン発電機
+    this.tgTripped = !ic.tg; this.gv = ic.tg ? 1 : 0; this.gvTarget = this.gv;
+    this.rpm = ic.tg ? d.rpmRated : 0; this.brk = !!ic.tg;
+    this.loadSet = ic.tg ? 1200 : 0; this.loadRef = this.loadSet; this.loadRate = 3; this.elec = ic.tg ? 1200 : 0;
+    this.speedTarget = ic.tg ? d.rpmRated : 0; this.rpmRef = this.rpm; this.accel = 5;
+    this.vacuum = hot ? 96 : 0; this.cwOn = hot;
+    this.loca = 0; this.rho = {}; this.rhoBias = 0; this._balance();
+  }
+  Simulator.prototype._rodRho = function () {
+    var s = 0; for (var i = 0; i < 12; i++) s += GROUP_WORTH[i] * (1 - smoothstep(this.rod[i]));
+    return -s * PCM;
+  };
+  Simulator.prototype._boronRho = function () { return -BORON_WORTH * this.boron; };
+  Simulator.prototype._xeRho = function () { return -XE_EQ_PCM * PCM * this.Xe / this.xeNorm; };
+  Simulator.prototype._fbRho = function () {
+    var aMod = A_MODT * clamp(1 - this.boron / 14, 0.05, 1);   // ホウ素が濃いと減速材温度係数は浅くなる
+    return A_FUEL * (this.tFuel - this.tFuel0) + aMod * (this.tCool - this.tCool0);
+  };
+  Simulator.prototype._balance = function () {
+    // 余剰反応度: 定格でちょうど臨界になるように決める (燃焼度で決まる一定値)
+    var saveB = this.boron, saveR = this.rod.slice(), sx = this.Xe, tf = this.tFuel, tc = this.tCool;
+    this.boron = 4.0; this.rod = new Array(12).fill(1); this.rod[9] = 0.85; this.Xe = this.xeNorm; this.tFuel = this.tFuel0; this.tCool = this.tCool0;
+    this.rhoBias = -(this._rodRho() + this._boronRho() + this._xeRho() + this._fbRho());
+    this.boron = saveB; this.rod = saveR; this.Xe = sx; this.tFuel = tf; this.tCool = tc;
+  };
+  Simulator.prototype._event = function (code, msg) { this.events.push({ t: this.t, code: code, msg: msg }); if (this.events.length > 200) this.events.shift(); };
+
+  // ---------------------------------------------------------- 操作
+  Simulator.prototype.rodMove = function (g, dir) {             // g: 0..11, dir: +1 引抜 / -1 挿入 / 0 停止
+    if (this.scram) { this._event('ROD_BLOCK', 'АЗ 中は制御棒を動かせない'); return; }
+    if (dir > 0 && this.pz2) { this._event('ROD_BLOCK', 'ПЗ-2: 引抜阻止'); return; }
+    if (dir > 0 && g > 0 && g !== 9 && this.rod[g === 10 ? 8 : g - 1] < 0.5) { this._event('ROD_BLOCK', '第 ' + (g + 1) + ' 群: 前の群が 50% 未満 (重なり運転)'); return; }
+    this.armOn = this.armOn && g !== 9 ? this.armOn : false;
+    this.rodTarget[g] = dir > 0 ? 1 : (dir < 0 ? 0 : this.rod[g]);
+  };
+  Simulator.prototype.rodSeq = function (dir) {                 // 第 10 群以外を順に引抜 (起動手順)
+    if (this.scram) { this._event('ROD_BLOCK', 'АЗ 中は制御棒を動かせない'); return; }
+    if (dir > 0 && this.pz2) { this._event('ROD_BLOCK', 'ПЗ-2: 引抜阻止'); return; }
+    this._seq = dir;
+  };
+  Simulator.prototype.setArm = function (on) { if (on && (this.scram || !this.rod.every(function (x, k) { return k === 9 || x > 0.99; }))) { this._event('ARM_BLOCK', 'АРМ は第 10 群以外の全群 引抜後'); return; } this.armOn = !!on; this._armI = 0; this._event('ARM', 'АРМ ' + (on ? '入 (' + this.armMode + ')' : '切')); };
+  Simulator.prototype.setArmMode = function (m) { if (m === 'T' && !this.brk) { this._event('ARM_BLOCK', 'T モード (主蒸気圧保持) は並列後'); return; } this.armMode = m; this._armI = 0; this._event('ARM', 'АРМ モード ' + m); };
+  Simulator.prototype.setPowerSet = function (f) { this.powerSet = clamp(f, 1e-7, 1.04); };
+  Simulator.prototype.setRampRate = function (r) { this.rampRate = clamp(r, 0.00005, 0.003); };
+  Simulator.prototype.setMakeup = function (m, rate) {           // 補給水系 (ТК): 希釈 / ホウ酸注入
+    this.makeup = m; this.boronRate = m === 'off' ? 0 : clamp(rate == null ? 0.0003 : rate, 0.00005, 0.002);   // g/kg/s (推定)
+    this._event('MAKEUP', m === 'dilute' ? '希釈 開始' : (m === 'borate' ? 'ホウ酸注入 開始' : '補給 停止'));
+  };
+  Simulator.prototype.tripAZ = function (why) {
+    if (this.scram) return; this.scram = true; this.azReason = why || '手動';
+    for (var i = 0; i < 12; i++) this.rodTarget[i] = 0; this.armOn = false; this._seq = 0;
+    this._event('AZ', 'АЗ (緊急停止): 制御棒 121 本 落下' + (why ? ' (' + why + ')' : ''));
+    if (!this.tgTripped) this.tgTrip('原子炉停止');
+  };
+  Simulator.prototype.resetAZ = function () {
+    if (!this.scram) return;
+    if (this.rod.some(function (x) { return x > 0.01; })) { this._event('RESET_BLOCK', '制御棒が下限に着いていない'); return; }
+    if (this.alarms.P1_LO || this.alarms.N_HI || this.p1 > 17.6) { this._event('RESET_BLOCK', 'АЗ の条件が残っている'); return; }
+    this.scram = false; this.azReason = null; this.pz1 = false; this._event('AZ_RESET', 'АЗ 復帰');
+  };
+  Simulator.prototype.doUPZ = function (why) {                  // УПЗ: 第 7 群を落として一気に約 50% へ (推定)
+    if (this.upz || this.scram) return; this.upz = true; this.rod[6] = 0; this.rodTarget[6] = 0;
+    this.powerSet = Math.min(this.powerSet, 0.5); this.powerTarget = Math.min(this.powerTarget, 0.5); if (this.armMode === 'T') this.armMode = 'N';
+    this._event('UPZ', 'УПЗ 作動: 第 7 群 落下 (' + why + ')');
+  };
+  Simulator.prototype.resetUPZ = function () { if (!this.upz) return; this.upz = false; this._event('UPZ_RESET', 'УПЗ 復帰 (第 7 群は手動で引抜)'); };
+  Simulator.prototype.pumpStart = function (i) {
+    if (this.pumpOn[i]) return; if (this.p1 < 3.0) { this._event('PUMP_BLOCK', 'ГЦН-' + (i + 1) + ' 起動阻止 (1 次圧 低)'); return; }
+    if (this.n > 0.05) { this._event('PUMP_BLOCK', 'ГЦН-' + (i + 1) + ' 出力運転中は起動できない'); return; }
+    this.pumpOn[i] = true; this._event('PUMP_ON', 'ГЦН-' + (i + 1) + ' 起動');
+  };
+  Simulator.prototype.pumpStop = function (i) {
+    if (!this.pumpOn[i]) return; this.pumpOn[i] = false; this._event('PUMP_OFF', 'ГЦН-' + (i + 1) + ' 停止');
+    if (!this.scram && this.n > 0.75) this.doUPZ('ГЦН 停止');
+  };
+  Simulator.prototype.setRhr = function (on) { if (on && this.p1 > 2.5) { this._event('RHR_BLOCK', '1 次圧 2.5 MPa 以上では余熱除去系を入れられない (推定)'); return; } this.rhrOn = !!on; };
+  Simulator.prototype.setPzrAuto = function (on) { this.pzrAuto = !!on; };
+  Simulator.prototype.setPzrHeater = function (v) { this.pzrAuto = false; this.pzrHeater = clamp(v, 0, 1); };
+  Simulator.prototype.setPzrSpray = function (v) { this.pzrAuto = false; this.pzrSpray = clamp(v, 0, 1); };
+  Simulator.prototype.setPzrLvlAuto = function (on) { this.pzrLvlAuto = !!on; };
+  Simulator.prototype.setCharging = function (v) { this.pzrLvlAuto = false; this.charging = clamp(v, 0, 1); };
+  Simulator.prototype.setGeIso = function (on) { this.geIso = !!on; };
+  Simulator.prototype.setFeedPumps = function (k) { this.feedPumps = clamp(k | 0, 0, 3); };
+  Simulator.prototype.setAuxFeed = function (on) { this.auxFeed = !!on; };
+  Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
+  Simulator.prototype.setFeedValve = function (i, v) { this.feedAuto = false; this.feedValve[i] = clamp(v, 0, 1); };
+  Simulator.prototype.setBruKAuto = function (on) { this.bruKAuto = !!on; };
+  Simulator.prototype.setBruK = function (v) { this.bruKAuto = false; this.bruK = clamp(v, 0, 1); };
+  Simulator.prototype.setBruAAuto = function (on) { this.bruAAuto = !!on; };
+  Simulator.prototype.setBruA = function (i, v) { this.bruAAuto = false; this.bruA[i] = clamp(v, 0, 1); };
+  Simulator.prototype.setSpot = function (on) { this.spot = !!on; this._event('SPOT', 'СПОТ ' + (on ? '作動 (空冷熱交換器の弁 開)' : '停止')); };
+  Simulator.prototype.setMsiv = function (i, open) { this.msiv[i] = !!open; this._event('MSIV', 'БЗОК-' + (i + 1) + (open ? ' 開' : ' 閉')); };
+  Simulator.prototype.setCW = function (on) { this.cwOn = !!on; };
+  Simulator.prototype.tgTrip = function (why) {
+    if (this.tgTripped) return; this.tgTripped = true; this.gvTarget = 0; this.brk = false;
+    this._event('TG_TRIP', 'タービントリップ' + (why ? ' (' + why + ')' : ''));
+    if (this.bruKAuto) this.bruK = Math.max(this.bruK, 0.5);
+    if (!this.scram && this.n > 0.5) this.doUPZ('タービントリップ');
+    if (this.armMode === 'T') this.armMode = 'N';
+  };
+  Simulator.prototype.tgReset = function () { if (!this.tgTripped) return; if (this.vacuum < 85) { this._event('TG_RESET_BLOCK', '真空 85 kPa 未満'); return; } this.tgTripped = false; this.gvTarget = 0; this.speedTarget = 0; this.rpmRef = this.rpm; this._event('TG_RESET', 'タービン復帰'); };
+  Simulator.prototype.setSpeedTarget = function (rpm) { if (this.tgTripped || this.brk) return; this.speedTarget = clamp(rpm, 0, DEF.rpmRated); };
+  Simulator.prototype.setAccel = function (r) { this.accel = clamp(r, 0.5, 15); };
+  Simulator.prototype.breaker = function (on) {
+    var R = DEF.rpmRated;
+    if (on) { if (this.brk) return; if (this.tgTripped || Math.abs(this.rpm - R) > 15) { this._event('BRK_BLOCK', '同期条件 外れ (' + R + ' ±15 rpm)'); return; } this.brk = true; this.gvTarget = Math.max(this.gvTarget, 0.05); this.loadSet = Math.max(this.elec, 60); this.loadRef = this.loadSet; this._event('BRK', '遮断器 投入 (初負荷 5%)'); }
+    else { this.brk = false; this._event('BRK', '遮断器 開放'); if (this.armMode === 'T') this.armMode = 'N'; }
+  };
+  Simulator.prototype.setLoad = function (mw) { this.loadSet = clamp(mw, 0, 1200); };
+  Simulator.prototype.setLoadRate = function (r) { this.loadRate = clamp(r, 0.2, 20); };
+  Simulator.prototype.setLoca = function (v) { this.loca = clamp(v, 0, 1); };
+
+  // ---------------------------------------------------------- 計算
+  Simulator.prototype._sub = function (h) {
+    var d = DEF, i;
+    // --- 出力目標
+    if (this.powerSet > this.powerTarget) this.powerTarget = Math.min(this.powerSet, this.powerTarget + Math.min(Math.max(this.powerTarget, 1e-7) * h / 60, this.rampRate * h));
+    else this.powerTarget = Math.max(this.powerSet, this.powerTarget - Math.max(this.powerTarget * h / 60, 0.003 * h));
+    this.powerTarget = Math.min(this.powerTarget, this.romLimit);
+    // --- 制御棒: 起動の順送り (1〜9 群, 前の群 50% で次の群が動き出す)
+    if (this._seq && !this.scram) {
+      var SEQ = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11];          // 第 10 群 (作動群) 以外を順に (推定)
+      for (var q = 0; q < SEQ.length; q++) {
+        i = SEQ[q]; var prevOk = q === 0 || this.rod[SEQ[q - 1]] > 0.5;
+        if (this._seq > 0) this.rodTarget[i] = prevOk ? 1 : this.rod[i];
+        else if (q === SEQ.length - 1 || this.rod[SEQ[q + 1]] < 0.5) this.rodTarget[i] = 0;
+      }
+      if (this._seq > 0 && this.rod[11] > 0.999) { this._seq = 0; this._event('SEQ_END', '第 10 群以外 全引抜'); }
+    }
+    // АРМ: 第 10 群で出力 (N) か主蒸気圧 (T) を保つ (不感帯つき, 推定)
+    if (this.armOn && !this.scram) {
+      var e;
+      if (this.armMode === 'T') e = (d.steamP - this.steamP) / d.steamP * 4;
+      else e = clamp(Math.log(Math.max(this.n, 1e-9) / Math.max(this.powerTarget, 1e-9)), -1, 1) * -1;
+      var inv = this.period > 0 && this.period < 1e8 ? 1 / this.period : (this.period < 0 && this.period > -1e8 ? 1 / this.period : 0);
+      var u = e * 3 - inv * 25;
+      if (Math.abs(u) < 0.02) u = 0;
+      this.rodTarget[9] = clamp(this.rod[9] + clamp(u, -1, 1) * 0.05, 0.05, 1);
+    }
+    // ПЗ-1 (出力を下げる: 第 10 群挿入) / ПЗ-2 (引抜阻止)  (推定)
+    this.pz1 = !this.scram && (this.n > 1.04 || this.p1 > 17.2 || (this.pumpOn.filter(Boolean).length < 4 && this.n > 0.67 && !this.upz) || (this.steamP > 7.6));
+    this.pz2 = !this.scram && (this.pz1 || this.n > 1.02 || (this.logRate > 5 && this.n < 0.1));
+    if (this.pz1) { this.rodTarget[9] = Math.min(this.rodTarget[9], this.rod[9] - 0.05); for (i = 0; i < 12; i++) if (this.rodTarget[i] > this.rod[i]) this.rodTarget[i] = this.rod[i]; }
+    if (this.pz2) for (i = 0; i < 12; i++) if (this.rodTarget[i] > this.rod[i]) this.rodTarget[i] = this.rod[i];
+    for (i = 0; i < 12; i++) {
+      if (this.scram) { this.rod[i] = Math.max(0, this.rod[i] - h / 3.5); continue; }   // 落下 約 3.5 s (推定)
+      this.rod[i] += clamp(this.rodTarget[i] - this.rod[i], -this.rodSpeed * h, this.rodSpeed * h);
+    }
+    // --- ホウ素 (補給水系 ТК)
+    if (this.makeup === 'dilute') this.boron = Math.max(0, this.boron - this.boronRate * h * clamp(this.boron / 2, 0.05, 1));
+    else if (this.makeup === 'borate') this.boron = Math.min(40, this.boron + this.boronRate * h);
+    if (this.geInj) this.boron += (16 - this.boron) * this.geInj * 0.02 * h;            // ГЕ の水は 16 g/kg
+    // --- 反応度
+    var rR = this._rodRho(), rB = this._boronRho(), rX = this._xeRho(), rF = this._fbRho();
+    var rho = rR + rB + rX + rF + this.rhoBias;
+    this.rho = { rods: rR, boron: rB, xe: rX, fuel: A_FUEL * (this.tFuel - this.tFuel0), mod: rF - A_FUEL * (this.tFuel - this.tFuel0), bias: this.rhoBias, total: rho };
+    var y = [this.n].concat(this.C), m = Math.max(1, Math.ceil(h / 0.02)), hh = h / m;
+    for (var k = 0; k < m; k++) y = solveKineticsBE(y, rho, hh, this.source / LAMBDA_PROMPT * 1e-3);
+    var nOld = this.n; this.n = Math.max(0, y[0]); this.C = y.slice(1);
+    if (this.n > 1e-11 && nOld > 1e-11) { var dl = Math.log(this.n / nOld) / h; this.period = Math.abs(dl) > 1e-6 ? 1 / dl : 1e9; } else this.period = 1e9;
+    this.logRate = this.period > 0 && this.period < 1e8 ? 100 / this.period : 0;
+    this.I += (Y_I * this.n - L_I * this.I) * h;
+    this.Xe += (Y_XE * this.n + L_I * this.I - L_XE * this.Xe - SIG_PHI * this.n * this.Xe) * h;
+    var dec = 0; for (i = 0; i < 5; i++) { var g = DECAY_GROUPS[i]; this.decay[i] += (g.frac * this.n - this.decay[i]) * g.lambda * h; dec += this.decay[i]; }
+    this.decayFrac = dec;
+    var P = d.thermalMW * (this.n * (1 - 0.069) + dec); this.thermalMW = P;
+    // --- 1 次系
+    var flow = 0, nOn = 0;
+    for (i = 0; i < 4; i++) { this.pumpRpm[i] += ((this.pumpOn[i] ? d.pumpRpmRated : 0) - this.pumpRpm[i]) * Math.min(1, h / (this.pumpOn[i] ? 8 : 25)); flow += this.pumpRpm[i] / d.pumpRpmRated / 4; if (this.pumpOn[i]) nOn++; }
+    if (nOn === 3) flow = Math.min(flow, 0.78);                                          // 停止ループは逆流防止 (推定)
+    var nat = 0.05 * Math.sqrt(clamp((this.tOut - this.tIn) / 30, 0, 4));
+    this.flowFrac = Math.max(flow, this.rhrOn ? 0.03 : 0, nat);
+    var cp = 5.7, mdot = this.flowFrac * d.flow;                                         // 15.7 MPa 310 ℃ 付近 kJ/kgK
+    var G = d.thermalMW / 620;
+    var qFC = G * (this.tFuel - this.tCool);
+    this.tFuel += (P - qFC) / 18 * h;                                                    // UO2 約 87 t (時定数 ≈ 3.5 s)
+    var Ccore = 25e3 * cp / 1e3;
+    this.tCool += (qFC - mdot * cp * (this.tCool - this.tIn) * 2 / 1e3) / Ccore * h;
+    var tsat1 = tsat(this.p1);
+    this.tOut = Math.min(2 * this.tCool - this.tIn, tsat1);
+    this.subcool = tsat1 - this.tOut;
+    var tsatS = tsat(Math.max(this.steamP, 0.11));
+    var UA = d.thermalMW / ((d.tOut + d.tIn) / 2 - tsat(d.steamP)) * Math.pow(Math.max(this.flowFrac, 0.03), 0.35);
+    var qSG = 0; this.qSg = [0, 0, 0, 0];
+    for (i = 0; i < 4; i++) {
+      var wet = clamp(1 + this.sgLevel[i] / 1.2, 0, 1.1);
+      var q = Math.max(0, UA / 4 * wet * ((this.tOut + this.tIn) / 2 - tsatS));
+      this.qSg[i] = q; qSG += q;
+    }
+    var Cloop = 230e3 * cp / 1e3;
+    var rhrQ = this.rhrOn ? 25 * clamp((this.tIn - 40) / 100, 0, 1) : 0;
+    this.tIn += ((mdot * cp * (this.tOut - this.tIn)) / 1e3 - qSG - rhrQ + (this.n < 0.001 && nOn === 0 ? 0 : 0)) / Cloop * h + (qFC - (qFC)) * 0;
+    // 冷却材の熱は SG と RHR で抜き、コアからの熱は tOut 経由で入る
+    this.tIn = Math.max(this.tIn, 20);
+    // 加圧器: 冷却材の膨張・収縮で水位が動き、ヒータ・スプレイで圧力を保つ
+    var tAvg = (this.tIn + this.tOut) / 2;
+    var levelProg = 0.45 + 0.11 * clamp((tAvg - 291) / (this.tCool0 - 291), 0, 1);   // 零出力 45% → 定格 56% (推定)
+    var dT = tAvg - (this._tAvgPrev == null ? tAvg : this._tAvgPrev); this._tAvgPrev = tAvg;
+    var swell = dT * 0.01;
+    if (this.pzrLvlAuto) this.charging = clamp(0.5 + (levelProg - this.pzrLevel) * 8, 0, 1);
+    var inj = 0;
+    // ГЕ-1 (ハイドロアキュムレータ, 5.9 MPa で注入: 推定) と高圧注入 (1 次圧 < 10 MPa で作動, 推定)
+    this.geInj = 0;
+    if (!this.geIso && this.p1 < 5.9) for (i = 0; i < 4; i++) if (this.ge[i] > 0) { var gi = Math.min(this.ge[i], 0.01 * h); this.ge[i] -= gi; inj += gi * 0.6; this.geInj += 0.25; }
+    this.hpi = this.p1 < 10 && this.tCool > 150; if (this.hpi) inj += 0.0015 * h;
+    this.pzrLevel = clamp(this.pzrLevel + swell + (this.charging - 0.5) * 0.0006 * h - this.loca * 0.02 * h + inj, 0, 1);
+    if (this.pzrAuto) {
+      var pe = this.p1 - d.p1;
+      this.pzrHeater = clamp(-pe * 5 + 0.15, 0, 1); this.pzrSpray = clamp((pe - 0.1) * 3, 0, 1);
+    }
+    var hot = this.tCool > 200;
+    if (!hot) this.p1 += (2.0 + this.tCool * 0.01 - this.p1) * Math.min(1, h / 60);
+    else {
+      var dP = (this.pzrHeater * 0.012 - this.pzrSpray * 0.03 - 0.002 + swell / Math.max(h, 1e-3) * 1.2 * h / Math.max(h, 1e-3) * 0 + swell * 9 / Math.max(h, 1e-3) * h - this.loca * 1.5 + (inj > 0 ? 0 : 0)) * h;
+      this.p1 = clamp(this.p1 + dP + (this.pzrLevel > 0.98 ? swell * 40 : 0), 0.1, 19);
+      if (this.loca > 0) this.p1 = Math.max(this.p1, tsatPress(this.tOut) * 0.98);   // 減圧すると高温側が沸騰して下げ止まる
+    }
+    this._prv = this.p1 > 18.0; if (this._prv) this.p1 -= 1.0 * h;                     // 加圧器 安全弁 (ИПУ КД) 18.0 MPa (推定)
+    // --- 給水・蒸気
+    var feedCap = [0, 0.55, 1.05, 1.4][this.feedPumps] + (this.auxFeed ? 0.06 : 0);
+    var hfg = 1505, steamGen = 0;
+    this._ff = this._ff || [0, 0, 0, 0];
+    for (i = 0; i < 4; i++) {
+      if (this.feedAuto) {
+        var want = (this.steamFlow / d.steamFlowRated) - this.sgLevel[i] * 0.6;
+        this.feedValve[i] = clamp(this.feedValve[i] + clamp(want / Math.max(feedCap, 0.01) - this.feedValve[i], -0.1 * h, 0.1 * h), 0, 1);
+      }
+      var ff = feedCap * this.feedValve[i] * d.steamFlowRated / 4;
+      var gen = this.qSg[i] * 1e3 / (hfg + (tsatS - d.feedT) * 4.9);
+      this._ff[i] = ff; steamGen += gen;
+      this.sgLevel[i] = clamp(this.sgLevel[i] + (ff - gen) / 22000 * h, -3, 2);        // 横置き SG は水量が多い (≈ 22 t/m, 推定)
+    }
+    this.feedFlow = this._ff[0] + this._ff[1] + this._ff[2] + this._ff[3];
+    var msOpen = this.msiv.filter(Boolean).length / 4;
+    var gvFlow = this.gv * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msOpen;
+    if (this.bruKAuto) { var over = this.steamP - (this.brk ? d.steamP + 0.3 : d.steamP + 0.1); this.bruK = clamp(this.bruK + over * 0.5 * h, 0, 1); }
+    var bruKFlow = this.bruK * 0.6 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * (this.vacuum > 70 ? 1 : 0) * msOpen;   // БРУ-К 60% (推定)
+    var bruAFlow = 0;
+    for (i = 0; i < 4; i++) { if (this.bruAAuto) this.bruA[i] = clamp((this.steamP - 7.35) * 2, 0, 1); bruAFlow += this.bruA[i] * 0.03 * d.steamFlowRated; }   // БРУ-А 各 3%, 7.35 MPa 開 (推定)
+    var svFlow = this.steamP > 7.85 ? (this.steamP - 7.85) * 2500 : 0; this._sv = svFlow > 0;
+    this.spotFlow += ((this.spot ? 0.02 * d.steamFlowRated * clamp(this.steamP / 3, 0, 1) : 0) - this.spotFlow) * Math.min(1, h / 120);   // СПОТ: 自然循環で約 2% (推定)
+    this.steamFlow = gvFlow + bruKFlow + bruAFlow + svFlow + this.spotFlow;
+    this._dumpFlow = bruKFlow + bruAFlow + svFlow + this.spotFlow;
+    this.steamP = Math.max(0.1, this.steamP + (steamGen - this.steamFlow - (this.spot ? -this.spotFlow * 0.7 : 0)) / 700 * h);   // СПОТ の凝縮水は SG へ戻る
+    if (this.spot) for (i = 0; i < 4; i++) this.sgLevel[i] = clamp(this.sgLevel[i] + this.spotFlow / 4 * 0.7 / 22000 * h, -3, 2);
+    this.steamT = tsat(this.steamP);
+    // --- タービン発電機
+    this.gv += clamp(this.gvTarget - this.gv, -0.4 * h, 0.03 * h);
+    var Pmech = gvFlow * 1200 / d.steamFlowRated, R = d.rpmRated;
+    if (this.brk) {
+      this.rpm = R; this.elec = Math.max(0, Pmech);
+      if (!this.tgTripped) {
+        if (this.armOn && this.armMode === 'T') {                   // 原子炉が主蒸気圧を保つので、タービンは負荷設定に従う
+          this.loadRef += clamp(this.loadSet - this.loadRef, -this.loadRate * h, this.loadRate * h);
+          var pg = this.steamP - (d.steamP - 0.4);
+          this.gvTarget = clamp(this.gvTarget + (pg < 0 ? pg * 0.05 : (this.loadRef - this.elec) / 1200 * 0.03) * h, 0, 1);
+          if (pg < 0) this.loadRef = Math.min(this.loadRef, this.elec);
+        } else this.gvTarget = clamp(this.gvTarget + (this.steamP - d.steamP) * 0.15 * h, 0, 1);   // 原子炉が出力を決め、タービン調速が主蒸気圧を保つ (РД режим)
+      }
+    } else {
+      this.elec = 0;
+      var loss = 30 * Math.pow(this.rpm / R, 2) + (this.rpm > 1 ? 1 : 0);
+      this.rpm = clamp(this.rpm + (Pmech - loss) * 1.6 * h - (Pmech < 0.5 && this.rpm > 0 ? 0.8 * h : 0), 0, 3500);
+      if (!this.tgTripped) {
+        this.rpmRef += clamp(this.speedTarget - this.rpmRef, -this.accel * h, this.accel * h);
+        var se = this.rpmRef - this.rpm;
+        this.gvTarget = clamp(this.gvTarget + se * 0.00002 * h + (se - (this._se || 0)) * 0.0005, 0, 0.12); this._se = se;
+      }
+    }
+    if (this.rpm > R * 1.11 && !this.tgTripped) this.tgTrip('過速度');
+    this.vacuum += ((this.cwOn ? 96 : 0) - this.vacuum) * Math.min(1, h / 60);
+    if (this.vacuum < 70 && !this.tgTripped) this.tgTrip('真空 低');
+    this._protect(h);
+  };
+
+  // ---------------------------------------------------------- 保護 (АЗ: 2 out of 3, 設定値は推定)
+  Simulator.prototype._protect = function (h) {
+    var a = this.alarms = {}, self = this;
+    a.N_HI = this.n > 1.04; a.PERIOD = this.logRate > 5 && this.n < 0.1;
+    a.P1_HI = this.p1 > 16.8; a.P1_LO = this.p1 < 15.2 && this.tCool > 260;
+    a.PZR_LVL_HI = this.pzrLevel > 0.8; a.PZR_LVL_LO = this.pzrLevel < 0.3 && this.tCool > 200;
+    a.SUBCOOL_LO = this.subcool < 10 && this.tCool > 200;
+    a.FLOW_LO = this.flowFrac < 0.9 && this.n > 0.1;
+    a.SG_LVL_LO = this.sgLevel.some(function (x) { return x < -0.4; }); a.SG_LVL_HI = this.sgLevel.some(function (x) { return x > 0.5; });
+    a.STEAM_P_HI = this.steamP > 7.3; a.STEAM_P_LO = this.steamP < 6.3 && this.brk;
+    a.PRV = !!this._prv; a.SV = !!this._sv; a.BRU_A = this.bruA.some(function (x) { return x > 0.01; }); a.BRU_K = this.bruK > 0.01;
+    a.PZ1 = this.pz1; a.PZ2 = this.pz2; a.UPZ = this.upz; a.AZ = this.scram;
+    a.TG_TRIP = this.tgTripped; a.VAC_LO = this.vacuum < 85 && this.steamFlow > 50;
+    a.BORON_LO = this.boron < 0.5 && this.n > 0.01; a.HPI = !!this.hpi; a.GE = this.ge.some(function (x) { return x < 0.99; }); a.SPOT = this.spot;
+    a.GR10_LO = this.rod[9] < 0.15 && this.armOn;   // 第 10 群が下限近く: ホウ酸で補う
+    if (this.scram) return;
+    var t = null;
+    if (this.n > 1.07) t = '中性子出力 高 (107%)';
+    else if (this.logRate > 10 && this.n > 1e-6 && this.n < 0.1) t = '周期 短 (10 s)';   // 周期保護は起動領域 (10% 未満) だけ (推定)
+    else if (this.p1 > 17.7) t = '1 次圧 高 (17.7 MPa)';
+    else if (this.p1 < 14.7 && this.tCool > 260 && this.n > 0.75) t = '1 次圧 低 (14.7 MPa)';
+    else if (this.p1 < 13.7 && this.tCool > 260) t = '1 次圧 低低 (13.7 MPa)';
+    else if (this.pzrLevel < 0.2 && this.tCool > 200) t = '加圧器 水位 低';
+    else if (this.subcool < 5 && this.tCool > 200) t = '炉出口 サブクール 低';
+    else if (this.pumpOn.filter(Boolean).length < 2 && this.n > 0.05) t = 'ГЦН 2 台以上停止';
+    else if (this.sgLevel.some(function (x) { return x < -0.8; }) && this.n > 0.02) t = 'SG 水位 低 (-0.8 m)';
+    else if (this.steamP < 5.0 && this.tCool > 260) t = '主蒸気圧 低 (5.0 MPa)';
+    else if (this.steamP > 8.0) t = '主蒸気圧 高 (8.0 MPa)';
+    if (t) this.tripAZ(t);
+    if (!this.upz && this.n > 0.75 && this.feedPumps < 2 && this.brk) this.doUPZ('給水ポンプ 停止');
+  };
+
+  Simulator.prototype.step = function (dtReal, timeScale) {
+    var dt = dtReal * (timeScale == null ? 1 : timeScale);
+    var m = Math.max(1, Math.ceil(dt / 0.1)), h = dt / m;
+    for (var i = 0; i < m; i++) { this._sub(h); this.t += h; }
+    return this.getState();
+  };
+  Simulator.prototype.getState = function () {
+    var r = this.rho, pc = function (x) { return (x || 0) / PCM; };
+    return {
+      t: this.t, powerFrac: this.n, thermalMW: this.thermalMW || 0, elecMW: this.elec, decayFrac: this.decayFrac || 0, period: this.period, logRate: this.logRate || 0,
+      rhoPcm: { rods: pc(r.rods), boron: pc(r.boron), xe: pc(r.xe), fuel: pc(r.fuel), mod: pc(r.mod), total: pc(r.total) },
+      xeRel: this.Xe / this.xeNorm, iRel: this.I / (Y_I / L_I),
+      rod: this.rod.slice(), rodTarget: this.rodTarget.slice(), scram: this.scram, azReason: this.azReason, pz1: this.pz1, pz2: this.pz2, upz: this.upz,
+      boron: this.boron, makeup: this.makeup, boronRate: this.boronRate,
+      armOn: this.armOn, armMode: this.armMode, powerSet: this.powerSet, powerTarget: this.powerTarget, rampRate: this.rampRate,
+      flowFrac: this.flowFrac || 0, pumpOn: this.pumpOn.slice(), pumpRpm: this.pumpRpm.slice(), rhrOn: this.rhrOn,
+      tIn: this.tIn, tOut: this.tOut, tCool: this.tCool, tFuel: this.tFuel, subcool: this.subcool || 0, p1: this.p1,
+      pzrLevel: this.pzrLevel, pzrHeater: this.pzrHeater, pzrSpray: this.pzrSpray, pzrAuto: this.pzrAuto, charging: this.charging, pzrLvlAuto: this.pzrLvlAuto,
+      ge: this.ge.slice(), geIso: this.geIso, hpi: !!this.hpi, loca: this.loca,
+      sgLevel: this.sgLevel.slice(), qSg: (this.qSg || [0, 0, 0, 0]).slice(), feedValve: this.feedValve.slice(), feedPumps: this.feedPumps, auxFeed: this.auxFeed, feedAuto: this.feedAuto, feedFlow: this.feedFlow || 0,
+      steamP: this.steamP, steamT: this.steamT, steamFlow: this.steamFlow, bruK: this.bruK, bruKAuto: this.bruKAuto, bruA: this.bruA.slice(), bruAAuto: this.bruAAuto, spot: this.spot, spotFlow: this.spotFlow, msiv: this.msiv.slice(),
+      gv: this.gv, rpm: this.rpm, speedTarget: this.speedTarget, rpmRef: this.rpmRef, accel: this.accel, brk: this.brk, tgTripped: this.tgTripped, vacuum: this.vacuum, cwOn: this.cwOn,
+      loadSet: this.loadSet, loadRef: this.loadRef, loadRate: this.loadRate,
+      alarms: Object.assign({}, this.alarms), events: this.events.slice(-30)
+    };
+  };
+  function createSimulator(icId) { var ic = INITIAL_CONDITIONS[icId || 'rated']; if (!ic) throw new Error('unknown ic: ' + icId); return new Simulator(ic); }
+  var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL, GROUP_WORTH: GROUP_WORTH };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimVVER1200 = api;
+})(typeof window !== 'undefined' ? window : this);
