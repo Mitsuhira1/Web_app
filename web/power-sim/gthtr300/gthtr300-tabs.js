@@ -35,7 +35,7 @@
       '</div><div class="tbox"><canvas id="' + id + '"></canvas></div></div>';
   }
   function ann(tag, it) {
-    return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '">' + a[0] + '</span>'; }).join('') + '</div></div>';
+    return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/АЗ 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^ПЗ|УПЗ/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
   }
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span><span class="unit">' + unit + '</span></span>'; }
@@ -316,8 +316,9 @@
     for (var j = 1; j <= 4; j++) { O['fn' + j + 'On'] = g.precoolFans >= j; O['fn' + j + 'Off'] = g.precoolFans < j; }
     [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 盤の残りは予備窓で埋める
       var h = gd.clientHeight; if (h < 40) return; gd.dataset.fill = '1';
-      var rows = Math.max(1, Math.floor((h - 8 + 4) / (60 + 4))), n = gd.children.length;
-      while (n < rows * 3 || n % 3) { var sp = document.createElement('span'); sp.className = 'spare'; sp.textContent = '予備'; gd.appendChild(sp); n++; }
+      var rows = Math.max(1, Math.floor((h - 8 + 2) / (38 + 2))), n = gd.children.length;
+      while (n < rows * 4 || n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
+      while (n > rows * 4 && gd.lastChild && gd.lastChild.className === 'spare') { gd.removeChild(gd.lastChild); n--; }
     });
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (tab === 'tbTab' && window.PPDial) {
