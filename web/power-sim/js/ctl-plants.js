@@ -45,8 +45,11 @@
     },
     // 6号機 水力: 遮断器の開閉器。右(投入) = 再並列、左(開放) = 負荷遮断(2026-12-12)。再並列の押ボタンが押せない(nogo) = 並列中
     // 7号機 BN-800: TG トリップはカバー付き、遮断器は開閉器
-    bn800: { guard: [["#tgTrip", { label: "TG トリップ" }]], mate: [["#tgReset", { face: "復帰" }]],
-      pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampOn("#cbLamp"); } }]] },
+    bn800: { guard: [["#tgTrip", { label: "TG トリップ" }], ['[data-bact="tg-trip"]', { label: "TG トリップ" }]], mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
+      sel: [['[data-bact="hold-1000"]', '[data-bact="hold-2000"]', '[data-bact="hold-3000"]'], ['[data-bact="rate-1"]', '[data-bact="rate-2"]', '[data-bact="rate-3"]'],
+        ['[data-bact="by-man"]', '[data-bact="by-auto"]'], ['[data-bact="fw-man"]', '[data-bact="fw-auto"]']],
+      pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampOn("#cbLamp"); } }],
+        ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     hydro: { sel: [{ b: ['[data-rate="8.333"]', '[data-rate="16.667"]', '[data-rate="28"]'], span: 160 }],
       pistol: [["#rejBtn", "#resyncBtn", { offLabel: "開放", onLabel: "投入", isOn: function () { var b = document.querySelector("#resyncBtn"); return !!b && b.classList.contains("nogo"); } }]] }
   };
