@@ -1,0 +1,160 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "candu6.htp-trip",
+  "status": "ready",
+  "plants": [
+    "candu6"
+  ],
+  "category": "transient",
+  "priority": "P1",
+  "difficulty": 1,
+  "title": {
+    "ja": "1 次冷却材ポンプ HTP 1 台停止",
+    "en": "One heat transport pump trip",
+    "ru": "Отключение одного ГЦН (HTP)"
+  },
+  "brief": {
+    "ja": "定格運転中。HTP の 1 台が止まる。ステップバックで出力が 60% へ下がるのを確かめ、タービン負荷と SG 水位を合わせ、SDS を動かさずに運転を続ける。",
+    "en": "Rated operation. One heat transport pump trips. Confirm the stepback to 60%, match turbine load and SG level, and continue without an SDS trip.",
+    "ru": "Номинальная мощность. Отключается один насос первого контура. Проконтролируйте ступенчатое снижение до 60%, согласуйте нагрузку турбины и уровни ПГ, продолжайте работу без срабатывания SDS."
+  },
+  "requires": [
+    "fault:pump.trip",
+    "signal:core.power",
+    "signal:sg.levelMinM"
+  ],
+  "initial": {
+    "ic": "rated"
+  },
+  "maxSimSec": 1500,
+  "timeline": [
+    {
+      "id": "trip",
+      "at": 40,
+      "do": [
+        {
+          "fault": {
+            "type": "pump.trip",
+            "target": 2
+          },
+          "as": "p"
+        },
+        {
+          "mark": "tripped"
+        },
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "HTP-3 停止。ステップバック。",
+              "en": "HTP 3 tripped. Stepback.",
+              "ru": "HTP-3 отключился. Ступенчатое снижение мощности."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rep-sg",
+      "when": {
+        "all": [
+          {
+            "mark": "tripped"
+          },
+          {
+            "sig": "sg.levelMinM",
+            "op": "<",
+            "value": -0.6,
+            "for": 3
+          }
+        ]
+      },
+      "do": [
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "SG 水位 低下。",
+              "en": "SG level low.",
+              "ru": "Уровень в ПГ низкий."
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "limits": [
+    {
+      "id": "scram",
+      "severity": "fail",
+      "when": {
+        "sig": "core.scram",
+        "op": "==",
+        "value": 1
+      },
+      "text": {
+        "ja": "SDS 作動 (原子炉停止)",
+        "en": "SDS trip",
+        "ru": "Срабатывание SDS"
+      }
+    },
+    {
+      "id": "tt",
+      "severity": "warn",
+      "when": {
+        "sig": "turb.tripped",
+        "op": "==",
+        "value": 1
+      },
+      "text": {
+        "ja": "タービントリップ",
+        "en": "Turbine trip",
+        "ru": "Отключение турбины"
+      }
+    }
+  ],
+  "objectives": [
+    {
+      "id": "stable",
+      "when": {
+        "all": [
+          {
+            "mark": "tripped"
+          },
+          {
+            "since": "tripped",
+            "op": ">",
+            "value": 420
+          },
+          {
+            "sig": "core.power",
+            "op": "<=",
+            "value": 0.65,
+            "for": 180
+          },
+          {
+            "sig": "sg.levelMinM",
+            "op": ">",
+            "value": -0.5,
+            "for": 180
+          },
+          {
+            "sig": "turb.tripped",
+            "op": "==",
+            "value": 0
+          }
+        ]
+      },
+      "text": {
+        "ja": "SDS・タービントリップなしで 3 分安定 (出力 65% 以下、SG 水位 −0.5 m 以上)",
+        "en": "Stable 3 min without SDS or turbine trip (≤65%, SG level above −0.5 m)",
+        "ru": "Стабильно 3 мин без SDS и отключения турбины (≤65%, уровень ПГ выше −0,5 м)"
+      }
+    }
+  ],
+  "debrief": {
+    "ja": "HTP が 1 台止まると、そのループの流量が減り出力/流量の余裕が無くなる。RRS が MCA を入れて 60% へステップバックする。タービン負荷が残ると 1 次側の温度と SG 水位が乱れるので、負荷を出力に合わせて下げる。",
+    "en": "With one heat transport pump off, the loop flow drops and power-to-flow margin is lost. RRS drops the mechanical control absorbers for a stepback to 60%. If turbine load is left high, primary temperature and SG levels upset, so reduce load to match.",
+    "ru": "При отключении одного насоса расход в петле падает и запас по мощности/расходу исчезает. RRS сбрасывает MCA до 60%. Если нагрузка турбины остаётся высокой, нарушаются температура и уровни ПГ — снизьте нагрузку."
+  }
+}

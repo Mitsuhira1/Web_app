@@ -1,0 +1,156 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "bn800.gcn1-trip",
+  "status": "ready",
+  "plants": [
+    "bn800"
+  ],
+  "category": "transient",
+  "priority": "P1",
+  "difficulty": 1,
+  "title": {
+    "ja": "ГЦН-1 1 台停止 (АП)",
+    "en": "One primary sodium pump trip (AP)",
+    "ru": "Отключение одного ГЦН-1 (АП)"
+  },
+  "brief": {
+    "ja": "定格運転中。1 次 Na ポンプ ГЦН-1 の 1 台が止まる。АП が出力を 60% へ下げるのを確かめ、止まったループの 2 次側と給水を合わせ、炉出口温度を保って運転を続ける。",
+    "en": "Rated operation. One primary sodium pump (GCN-1) trips. Confirm the AP power reduction to 60%, match the secondary loop and feedwater, and keep core outlet temperature under control.",
+    "ru": "Номинальная мощность. Отключается один ГЦН-1. Проконтролируйте снижение мощности АП до 60%, согласуйте второй контур и питание, удержите температуру на выходе из активной зоны."
+  },
+  "requires": [
+    "fault:pump.trip",
+    "signal:core.power",
+    "signal:rcs.toutC"
+  ],
+  "initial": {
+    "ic": "rated"
+  },
+  "maxSimSec": 1500,
+  "timeline": [
+    {
+      "id": "trip",
+      "at": 40,
+      "do": [
+        {
+          "fault": {
+            "type": "pump.trip",
+            "target": 1
+          },
+          "as": "p"
+        },
+        {
+          "mark": "tripped"
+        },
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "ГЦН-1-2 停止。АП 作動。",
+              "en": "GCN-1-2 tripped. AP actuated.",
+              "ru": "ГЦН-1-2 отключился. Сработала АП."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rep-t",
+      "when": {
+        "all": [
+          {
+            "mark": "tripped"
+          },
+          {
+            "sig": "rcs.toutC",
+            "op": ">",
+            "value": 555,
+            "for": 5
+          }
+        ]
+      },
+      "do": [
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "炉出口 Na 温度 555 ℃ 超え。",
+              "en": "Core outlet sodium above 555 °C.",
+              "ru": "Температура натрия на выходе из АЗ выше 555 °C."
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "limits": [
+    {
+      "id": "scram",
+      "severity": "fail",
+      "when": {
+        "sig": "core.scram",
+        "op": "==",
+        "value": 1
+      },
+      "text": {
+        "ja": "АЗ (原子炉停止)",
+        "en": "AZ (reactor scram)",
+        "ru": "Срабатывание АЗ"
+      }
+    },
+    {
+      "id": "tout",
+      "severity": "warn",
+      "when": {
+        "sig": "rcs.toutC",
+        "op": ">",
+        "value": 565,
+        "for": 10
+      },
+      "text": {
+        "ja": "炉出口 Na 565 ℃ を 10 秒超えた",
+        "en": "Core outlet Na above 565 °C for 10 s",
+        "ru": "Натрий на выходе выше 565 °C 10 с"
+      }
+    }
+  ],
+  "objectives": [
+    {
+      "id": "stable",
+      "when": {
+        "all": [
+          {
+            "mark": "tripped"
+          },
+          {
+            "since": "tripped",
+            "op": ">",
+            "value": 420
+          },
+          {
+            "sig": "core.power",
+            "op": "<=",
+            "value": 0.67,
+            "for": 180
+          },
+          {
+            "sig": "rcs.toutC",
+            "op": "<",
+            "value": 560,
+            "for": 180
+          }
+        ]
+      },
+      "text": {
+        "ja": "АЗ なしで出力 67% 以下・炉出口 560 ℃ 未満を 3 分保つ",
+        "en": "Hold power ≤67% and outlet <560 °C for 3 min without AZ",
+        "ru": "Удержать мощность ≤67% и выход <560 °C 3 мин без АЗ"
+      }
+    }
+  ],
+  "debrief": {
+    "ja": "1 次ポンプが 1 台止まると炉心流量が 2/3 になり、出力をそのままにすると出力/流量比で АЗ に至る。АП が КС を入れて 60% へ下げる。止まったループの 2 次ポンプは低速にして IHX の熱を取り続け、タービン負荷を出力に合わせて下げる。",
+    "en": "Losing one primary pump drops core flow to two thirds; at full power the power-to-flow trip follows. AP inserts the shim rods to 60%. Keep the affected secondary pump at low speed to remove IHX heat and reduce turbine load to match.",
+    "ru": "Отключение одного ГЦН-1 снижает расход до 2/3; на полной мощности срабатывает защита по соотношению мощность/расход. АП вводит КС до 60%. Оставьте ГЦН-2 этой петли на малой скорости и снизьте нагрузку турбины."
+  }
+}

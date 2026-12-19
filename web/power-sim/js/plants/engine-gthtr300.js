@@ -317,6 +317,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { tout: ['tCoreOut'], pressure: ['p'], tcomp: ['tCompIn'] },
+    types: ['sensor', 'he.leak', 'fan.loss'],
     onInject: function (e) {  },
     onClear: function (e) {  }
   });

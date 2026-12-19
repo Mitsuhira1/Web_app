@@ -131,6 +131,39 @@
       o['hyd.unitsOnline'] = s.unitsOnline; o['hyd.cavitationMargin'] = s.cavitation ? s.cavitation.margin : NaN;
       o['turb.rpm'] = T('speedRpm'); o['ind.turb.rpm'] = s.speedRpm; o['gen.mw'] = T('netMW'); o['hyd.mode'] = s.mode;
     })
+    ,
+    // 7〜10 号機 (単独のエンジン。故障は faults.js の共通の仕組み)
+    bn800: gen({ demand: function (sim, mw) { sim.setLoad(mw); } }, function (s, T, o) {
+      o['core.power'] = T('powerFrac'); o['core.thermalMW'] = s.thermalMW; o['core.scram'] = !!s.azActive;
+      o['rcs.flowFrac'] = s.flowFrac; o['rcs.toutC'] = T('tOut'); o['ind.rcs.toutC'] = s.tOut; o['na.levelMm'] = T('naLevelMm');
+      o['pumps.running'] = s.pumpOn.filter(Boolean).length; o['pumps2.running'] = s.pump2On.filter(Boolean).length;
+      o['sg.h2Max'] = Math.max.apply(null, s.h2Sg || [0]); (s.sgIsolated || []).forEach(function (v, i) { o['sg.isolated.' + (i + 1)] = !!v; });
+      o['steam.pressMPa'] = T('steamP'); o['feed.pumpsRunning'] = s.feedOn;
+      o['gen.mw'] = s.elecMW; o['grid.demandMW'] = s.loadSet; o['turb.tripped'] = !!s.tgTripped;
+    }),
+    candu6: gen({ demand: function (sim, mw) { sim.setLoad(mw); } }, function (s, T, o) {
+      o['core.power'] = T('powerFrac'); o['core.thermalMW'] = s.thermalMW; o['core.scram'] = !!(s.sds1Tripped || s.sds2Tripped);
+      o['core.stepback'] = !!s.stepback; o['core.setback'] = !!s.setback;
+      o['rcs.pressureMPa'] = T('htP'); o['ind.rcs.pressureMPa'] = s.htP; o['rcs.flowFrac'] = s.flowFrac; o['rcs.toutC'] = T('tOut');
+      o['prz.levelPct'] = T('pzrLevel') * 100; o['pumps.running'] = s.pumpOn.filter(Boolean).length;
+      o['sg.levelMinM'] = Math.min.apply(null, s.sgLevel); o['feed.pumpsRunning'] = s.feedPumps;
+      o['gen.mw'] = s.elecMW; o['grid.demandMW'] = s.loadSet; o['turb.tripped'] = !!s.tgTripped;
+    }),
+    vver1200: gen({ demand: function (sim, mw) { sim.setLoad(mw); } }, function (s, T, o) {
+      o['core.power'] = T('powerFrac'); o['core.thermalMW'] = s.thermalMW; o['core.scram'] = !!s.scram;
+      o['core.boron'] = s.boron; o['core.upz'] = !!s.upz; o['core.pz1'] = !!s.pz1;
+      o['rcs.pressureMPa'] = T('p1'); o['ind.rcs.pressureMPa'] = s.p1; o['rcs.flowFrac'] = s.flowFrac; o['rcs.toutC'] = T('tOut');
+      o['prz.levelPct'] = T('pzrLevel') * 100; o['pumps.running'] = s.pumpOn.filter(Boolean).length;
+      o['sg.levelMinM'] = Math.min.apply(null, s.sgLevel); o['feed.pumpsRunning'] = s.feedPumps;
+      o['gen.mw'] = s.elecMW; o['grid.demandMW'] = s.loadSet; o['turb.tripped'] = !!s.tgTripped;
+    }),
+    gthtr300: gen({ demand: function (sim, mw) { sim.setLoad(mw); } }, function (s, T, o) {
+      o['core.power'] = T('powerFrac'); o['core.thermalMW'] = s.thermalMW; o['core.scram'] = !!s.scram;
+      o['core.toutC'] = T('tCoreOut'); o['ind.core.toutC'] = s.tCoreOut; o['core.fuelTempC'] = s.tFuel;
+      o['he.inventory'] = s.inv; o['he.pressMPa'] = T('p'); o['gt.compInC'] = T('tCompIn'); o['ind.gt.compInC'] = s.tCompIn;
+      o['precool.fans'] = s.precoolFans; o['gt.rpm'] = s.rpm;
+      o['gen.mw'] = s.elecMW; o['grid.demandMW'] = s.loadSet; o['turb.tripped'] = !!s.tgTripped;
+    })
   };
   // 2〜6 号機のつなぎを作る(故障の種類は号機の faultTypes() から、信号は fill で埋める)
   function gen(base, fill) {

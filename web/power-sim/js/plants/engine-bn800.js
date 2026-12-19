@@ -412,7 +412,7 @@
     this.coverGas = DEF.coverGasMPa + this.naLevel * 0.00002;
     // --- 2 次系 Na 漏えい・SG 水漏えい (故障で入る)
     for (i = 0; i < 3; i++) {
-      if (this.sgLeak[i] > 0) this.h2Sg[i] += (this.sgLeak[i] * 50 - this.h2Sg[i] * 0.01) * h; else this.h2Sg[i] += (0.02 - this.h2Sg[i]) * 0.01 * h;
+      if (this.sgLeak[i] > 0 && !this.sgIsolated[i]) this.h2Sg[i] += (this.sgLeak[i] * 50 - this.h2Sg[i] * 0.01) * h; else this.h2Sg[i] += (0.02 - this.h2Sg[i]) * 0.01 * h;
     }
     this._protect(h);
   };
@@ -478,7 +478,8 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { tout: ['tOut'], level: ['naLevelMm'], pressure: ['steamP'] },
-    onInject: function (e) { if (e.type === 'pump.trip') this.pumpStop(e.target || 0); if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = e.value || 0; },
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'sg.leak'],
+    onInject: function (e) { if (e.type === 'pump.trip') { if (e.target === 'feed') this.feedPumps(this.feedOn - 1); else this.pumpStop(e.target || 0); } if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = e.value || 0; },
     onClear: function (e) { if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = 0; }
   });
 

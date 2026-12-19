@@ -1,0 +1,177 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "gthtr300.precool-fan-loss",
+  "status": "ready",
+  "plants": [
+    "gthtr300"
+  ],
+  "category": "transient",
+  "priority": "P1",
+  "difficulty": 2,
+  "title": {
+    "ja": "前置冷却器 送風機 停止 (2 台、続いて 1 台)",
+    "en": "Loss of precooler fans (two, then one more)",
+    "ru": "Отключение вентиляторов предохладителя (два, затем ещё один)"
+  },
+  "brief": {
+    "ja": "定格運転中。乾式空冷の前置冷却器の送風機が 2 台止まり、しばらくしてもう 1 台止まる。圧縮機入口温度の上昇を見て負荷 (インベントリ) を下げ、ガスタービンと原子炉を止めずに運転を続ける。",
+    "en": "Rated operation. Two fans of the dry air-cooled precooler stop, and a third stops some time later. Watch the compressor inlet temperature rise, reduce load (inventory), and keep the gas turbine and reactor running.",
+    "ru": "Номинальная мощность. Останавливаются два вентилятора воздушного предохладителя, затем ещё один. Следите за ростом температуры на входе компрессора, снизьте нагрузку (инвентарь гелия), сохраните ГТ и реактор в работе."
+  },
+  "requires": [
+    "fault:fan.loss",
+    "signal:gt.compInC",
+    "signal:core.power"
+  ],
+  "initial": {
+    "ic": "rated"
+  },
+  "maxSimSec": 1800,
+  "timeline": [
+    {
+      "id": "loss",
+      "at": 40,
+      "do": [
+        {
+          "fault": {
+            "type": "fan.loss",
+            "value": 2
+          },
+          "as": "f"
+        },
+        {
+          "mark": "loss"
+        },
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "前置冷却器 送風機 2 台 停止。",
+              "en": "Two precooler fans stopped.",
+              "ru": "Остановились два вентилятора предохладителя."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "loss2",
+      "at": 160,
+      "do": [
+        {
+          "fault": {
+            "type": "fan.loss",
+            "value": 1
+          },
+          "as": "f2"
+        },
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "前置冷却器 送風機 もう 1 台 停止。",
+              "en": "Another precooler fan stopped.",
+              "ru": "Остановился ещё один вентилятор предохладителя."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rep",
+      "when": {
+        "all": [
+          {
+            "mark": "loss"
+          },
+          {
+            "sig": "gt.compInC",
+            "op": ">",
+            "value": 40,
+            "for": 3
+          }
+        ]
+      },
+      "do": [
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "圧縮機 入口温度 40 ℃ 超え。",
+              "en": "Compressor inlet above 40 °C.",
+              "ru": "Температура на входе компрессора выше 40 °C."
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "limits": [
+    {
+      "id": "scram",
+      "severity": "fail",
+      "when": {
+        "sig": "core.scram",
+        "op": "==",
+        "value": 1
+      },
+      "text": {
+        "ja": "原子炉スクラム",
+        "en": "Reactor scram",
+        "ru": "Аварийная остановка реактора"
+      }
+    },
+    {
+      "id": "tt",
+      "severity": "fail",
+      "when": {
+        "sig": "turb.tripped",
+        "op": "==",
+        "value": 1
+      },
+      "text": {
+        "ja": "ガスタービン トリップ",
+        "en": "Gas turbine trip",
+        "ru": "Отключение ГТ"
+      }
+    }
+  ],
+  "objectives": [
+    {
+      "id": "stable",
+      "when": {
+        "all": [
+          {
+            "mark": "loss"
+          },
+          {
+            "since": "loss",
+            "op": ">",
+            "value": 420
+          },
+          {
+            "sig": "gt.compInC",
+            "op": "<",
+            "value": 48,
+            "for": 120
+          },
+          {
+            "sig": "gen.mw",
+            "op": ">",
+            "value": 50
+          }
+        ]
+      },
+      "text": {
+        "ja": "スクラム・GT トリップなしで圧縮機入口 48 ℃ 未満を 2 分保ち、発電を続ける",
+        "en": "Compressor inlet below 48 °C for 2 min, still generating, without scram or GT trip",
+        "ru": "Вход компрессора ниже 48 °C 2 мин с продолжением генерации, без остановки реактора и ГТ"
+      }
+    }
+  ],
+  "debrief": {
+    "ja": "圧縮機入口のヘリウムが熱くなると圧縮機の仕事が増え、正味出力が下がり炉の入口温度も上がる。除熱できる分まで負荷 (インベントリ) を下げる。",
+    "en": "Hotter helium at the compressor inlet raises compressor work, cuts net output and raises core inlet temperature. Reduce load (inventory) to what the remaining fans can reject.",
+    "ru": "Более горячий гелий на входе компрессора увеличивает работу сжатия, снижает полезную мощность и повышает температуру на входе в АЗ. Снизьте нагрузку (инвентарь гелия) до возможностей оставшихся вентиляторов."
+  }
+}

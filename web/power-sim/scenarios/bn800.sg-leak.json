@@ -1,0 +1,233 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "bn800.sg-leak",
+  "status": "ready",
+  "plants": [
+    "bn800"
+  ],
+  "category": "leak",
+  "priority": "P1",
+  "difficulty": 3,
+  "title": {
+    "ja": "蒸気発生器 水漏えい (ループ 2)",
+    "en": "Steam generator water leak (loop 2)",
+    "ru": "Течь воды в ПГ (петля 2)"
+  },
+  "brief": {
+    "ja": "定格運転中。ループ 2 の蒸気発生器で水が Na 側へ漏れ始める。水素計の上昇で見つけ、水素 高高 (АЗ) に至る前にその SG を隔離し、2 ループで運転を続ける。",
+    "en": "Rated operation. Water starts leaking into the sodium side of the loop 2 steam generator. Detect it from the hydrogen meter, isolate that SG before hydrogen high-high (AZ), and continue on two loops.",
+    "ru": "Номинальная мощность. В ПГ петли 2 начинается течь воды в натрий. Обнаружьте по водородомеру, отключите ПГ до уставки «водород ав. высокий» (АЗ) и продолжайте работу на двух петлях."
+  },
+  "requires": [
+    "fault:sg.leak",
+    "signal:sg.h2Max",
+    "signal:core.power"
+  ],
+  "initial": {
+    "ic": "rated"
+  },
+  "maxSimSec": 1800,
+  "timeline": [
+    {
+      "id": "leak",
+      "at": 60,
+      "do": [
+        {
+          "fault": {
+            "type": "sg.leak",
+            "target": 1,
+            "value": 0.0001
+          },
+          "as": "lk"
+        },
+        {
+          "mark": "leak"
+        }
+      ]
+    },
+    {
+      "id": "rep-h2",
+      "when": {
+        "all": [
+          {
+            "mark": "leak"
+          },
+          {
+            "sig": "sg.h2Max",
+            "op": ">",
+            "value": 0.3,
+            "for": 3
+          }
+        ]
+      },
+      "do": [
+        {
+          "mark": "h2"
+        },
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "ループ 2 SG 水素 高。",
+              "en": "Loop 2 SG hydrogen high.",
+              "ru": "Водород в ПГ-2 высокий."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "grow",
+      "when": {
+        "all": [
+          {
+            "mark": "h2"
+          },
+          {
+            "since": "h2",
+            "op": ">",
+            "value": 180
+          },
+          {
+            "not": {
+              "mark": "iso"
+            }
+          }
+        ]
+      },
+      "do": [
+        {
+          "fault": {
+            "type": "sg.leak",
+            "target": 1,
+            "value": 0.002
+          },
+          "as": "lk2"
+        },
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "ループ 2 SG 水素 急上昇。",
+              "en": "Loop 2 SG hydrogen rising fast.",
+              "ru": "Водород в ПГ-2 быстро растёт."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "isolate",
+      "when": {
+        "all": [
+          {
+            "mark": "leak"
+          },
+          {
+            "sig": "sg.isolated.2",
+            "op": "==",
+            "value": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "mark": "iso"
+        },
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "ループ 2 SG 隔離 完了。",
+              "en": "Loop 2 SG isolated.",
+              "ru": "ПГ-2 отключён."
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "limits": [
+    {
+      "id": "scram",
+      "severity": "fail",
+      "when": {
+        "sig": "core.scram",
+        "op": "==",
+        "value": 1
+      },
+      "text": {
+        "ja": "АЗ (原子炉停止)",
+        "en": "AZ (reactor scram)",
+        "ru": "Срабатывание АЗ"
+      }
+    },
+    {
+      "id": "wrong",
+      "severity": "warn",
+      "when": {
+        "any": [
+          {
+            "sig": "sg.isolated.1",
+            "op": "==",
+            "value": 1
+          },
+          {
+            "sig": "sg.isolated.3",
+            "op": "==",
+            "value": 1
+          }
+        ]
+      },
+      "text": {
+        "ja": "漏れていない SG を隔離した",
+        "en": "Isolated a healthy SG",
+        "ru": "Отключён исправный ПГ"
+      }
+    }
+  ],
+  "objectives": [
+    {
+      "id": "iso",
+      "when": {
+        "mark": "iso"
+      },
+      "text": {
+        "ja": "ループ 2 の SG を隔離した",
+        "en": "Loop 2 SG isolated",
+        "ru": "ПГ петли 2 отключён"
+      }
+    },
+    {
+      "id": "stable",
+      "when": {
+        "all": [
+          {
+            "mark": "iso"
+          },
+          {
+            "since": "iso",
+            "op": ">",
+            "value": 300
+          },
+          {
+            "sig": "core.power",
+            "op": "<=",
+            "value": 0.7,
+            "for": 120
+          }
+        ]
+      },
+      "text": {
+        "ja": "АЗ なしで 2 ループ運転 (出力 70% 以下) を 2 分保つ",
+        "en": "Hold two-loop operation (≤70%) for 2 min without AZ",
+        "ru": "Удержать работу на двух петлях (≤70%) 2 мин без АЗ"
+      }
+    }
+  ],
+  "debrief": {
+    "ja": "SG の水漏えいは Na と水の反応で水素が出るので、水素計が最初の手がかりになる。小さな漏れのうちに隔離すれば АЗ に至らない。1 ループの除熱が無くなるので、出力を 2 ループで取れる分まで下げる。",
+    "en": "A water leak reacts with sodium and makes hydrogen, so the hydrogen meter is the first clue. Isolating while the leak is small avoids AZ. One loop's heat removal is lost, so reduce power to what two loops can carry.",
+    "ru": "Вода реагирует с натрием с выделением водорода, поэтому водородомер — первый признак. Отключение ПГ при малой течи предотвращает АЗ. Теплоотвод одной петли потерян — снизьте мощность до возможностей двух петель."
+  }
+}

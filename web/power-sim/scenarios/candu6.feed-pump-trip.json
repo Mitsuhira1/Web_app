@@ -1,0 +1,141 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "candu6.feed-pump-trip",
+  "status": "ready",
+  "plants": [
+    "candu6"
+  ],
+  "category": "transient",
+  "priority": "P1",
+  "difficulty": 3,
+  "title": {
+    "ja": "主給水ポンプ 1 台トリップ",
+    "en": "One main feed pump trip",
+    "ru": "Отключение одного питательного насоса"
+  },
+  "brief": {
+    "ja": "定格運転中。運転中の主給水ポンプ 2 台のうち 1 台が止まる。予備の給水ポンプを起動する (同じ母線で同時に起動しない) か出力を下げ、SG 水位を守る。",
+    "en": "Rated operation. One of the two running main feed pumps trips. Start the standby feed pump (not together with another large motor on the same bus) or reduce power, and protect SG level.",
+    "ru": "Номинальная мощность. Отключается один из двух работающих питательных насосов. Запустите резервный насос (не одновременно с другим крупным двигателем на той же секции) или снизьте мощность, сохраните уровни ПГ."
+  },
+  "requires": [
+    "fault:pump.trip",
+    "signal:sg.levelMinM",
+    "signal:core.power"
+  ],
+  "initial": {
+    "ic": "rated"
+  },
+  "maxSimSec": 1500,
+  "timeline": [
+    {
+      "id": "trip",
+      "at": 40,
+      "do": [
+        {
+          "fault": {
+            "type": "pump.trip",
+            "target": "feed"
+          },
+          "as": "fp"
+        },
+        {
+          "mark": "tripped"
+        },
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "主給水ポンプ トリップ。給水流量 低下。",
+              "en": "Main feed pump tripped. Feed flow decreasing.",
+              "ru": "Питательный насос отключился. Расход питательной воды снижается."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rep",
+      "when": {
+        "all": [
+          {
+            "mark": "tripped"
+          },
+          {
+            "sig": "sg.levelMinM",
+            "op": "<",
+            "value": -0.5,
+            "for": 3
+          }
+        ]
+      },
+      "do": [
+        {
+          "say": {
+            "role": "RO",
+            "text": {
+              "ja": "SG 水位 低下中。",
+              "en": "SG level decreasing.",
+              "ru": "Уровень в ПГ снижается."
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "limits": [
+    {
+      "id": "scram",
+      "severity": "fail",
+      "when": {
+        "sig": "core.scram",
+        "op": "==",
+        "value": 1
+      },
+      "text": {
+        "ja": "SDS 作動 (原子炉停止)",
+        "en": "SDS trip",
+        "ru": "Срабатывание SDS"
+      }
+    }
+  ],
+  "objectives": [
+    {
+      "id": "stable",
+      "when": {
+        "all": [
+          {
+            "mark": "tripped"
+          },
+          {
+            "since": "tripped",
+            "op": ">",
+            "value": 300
+          },
+          {
+            "sig": "sg.levelMinM",
+            "op": ">",
+            "value": -0.4,
+            "for": 120
+          },
+          {
+            "rate": "sg.levelMinM",
+            "op": ">",
+            "value": -0.001,
+            "window": 60
+          }
+        ]
+      },
+      "text": {
+        "ja": "SDS なしで SG 水位を戻して 2 分保つ",
+        "en": "SG level restored and held 2 min without SDS",
+        "ru": "Уровень в ПГ восстановлен и удержан 2 мин без SDS"
+      }
+    }
+  ],
+  "debrief": {
+    "ja": "給水が 1 台分になると定格の蒸気量を送れず、SG 水位が下がり続けて SDS に至る。予備ポンプの起動は 6.6 kV 母線に大きな起動電流を流すので、ほかの大型機と重ねない。間に合わない時は出力を 1 台分まで下げる。",
+    "en": "With one feed pump the rated steam flow cannot be matched and SG level falls to the SDS setpoint. Starting the standby pump draws a large inrush on the 6.6 kV bus, so do not overlap it with another large motor. If it cannot be done in time, reduce power to one pump's capacity.",
+    "ru": "С одним насосом номинальный расход не обеспечивается, уровень в ПГ падает до уставки SDS. Пуск резервного насоса даёт большой пусковой ток на секции 6,6 кВ — не совмещайте его с другим крупным двигателем. Если не успеваете — снизьте мощность."
+  }
+}

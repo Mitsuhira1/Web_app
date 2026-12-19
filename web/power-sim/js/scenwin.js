@@ -11,7 +11,7 @@
   var SCRIPT = document.currentScript && document.currentScript.src;
   var ROOT = SCRIPT ? SCRIPT.replace(/js\/scenwin\.js.*$/, "") : "./";   // power-sim/ の URL
   var PLANT = (function () {
-    var m = /\/(pwr|bwr|steam|gtcc|hydro)\//.exec(location.pathname);
+    var m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.exec(location.pathname);
     return m ? m[1] : "rbmk";
   })();
   function lang() {
@@ -48,7 +48,7 @@
     });
   }
   function wrapAll() {
-    var A = [window.PowerPlantSim, window.PowerPlantSimPWR, window.PowerPlantSimBWR, window.PowerPlantSimSteam, window.PowerPlantSimGTCC, window.PowerPlantSimHydro];
+    var A = [window.PowerPlantSim, window.PowerPlantSimPWR, window.PowerPlantSimBWR, window.PowerPlantSimSteam, window.PowerPlantSimGTCC, window.PowerPlantSimHydro, window.PowerPlantSimBN800, window.PowerPlantSimCANDU6, window.PowerPlantSimVVER1200, window.PowerPlantSimGTHTR];
     A.forEach(function (a) { if (a) wrapClass(a.Simulator || a.SteamSim || a.HydroSim); });
   }
   wrapAll();

@@ -7,6 +7,13 @@
   "steam.bfp-trip-runback-fail.json",
   "gtcc.exhaust-tc-low.json",
   "pwr.porv-stuck-open.json",
-  "rbmk.mcp-trip.json"
+  "rbmk.mcp-trip.json",
+  "bn800.gcn1-trip.json",
+  "bn800.sg-leak.json",
+  "candu6.feed-pump-trip.json",
+  "candu6.htp-trip.json",
+  "gthtr300.precool-fan-loss.json",
+  "vver1200.boron-dilution.json",
+  "vver1200.gcn-trip.json"
  ]
 }
