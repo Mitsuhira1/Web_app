@@ -30,3 +30,8 @@ c.cp.forEach(function (x) { x.run = false; }); var l0 = c.condLeakT; for (i = 0;
 ok(c.condLeakT - l0 < 1, '復水ポンプを止めると流出が止まる');
 var d = mk(); for (i = 0; i < 1200; i++) d.step(1, 1);
 ok(!d.sim.scramActive, '破断なしでは止まらない');
+var e = mk(); for (i = 0; i < 60; i++) e.step(1, 1);
+e.sim.valveCmd('afwD1', false); e.sim.valveCmd('afwD3', false); for (i = 0; i < 30; i++) e.step(1, 1);
+e.sim.injectFault({ type: 'afw.valveStuck' }); e.sim.valveCmd('afwD1', true); e.sim.valveCmd('afwD3', true);
+e.sim.afwOn = true; for (i = 0; i < 60; i++) e.step(1, 1);
+ok(e.sim._afwStuckPos && e.sim._afwStuckPos[0] < 0.05, '出口弁 固着: A・C は閉のまま (指令は開)');

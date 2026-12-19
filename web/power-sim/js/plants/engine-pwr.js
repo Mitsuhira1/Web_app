@@ -564,7 +564,13 @@
     var afwP = (afwElecRun[0] ? 0.25 : 0) + (afwElecRun[1] ? 0.25 : 0)
       + (this.afwOn ? 0.5 * this.pvF('afwTs') * clamp(this.sgPressureMPa / 1.0, 0, 1) : 0);
     if (afwP > 0) {
-      mdotFeed += 0.06 * d.mdotSteamRatedKgS * afwP * (this.pvF('afwD1') + this.pvF('afwD2') + this.pvF('afwD3') + this.pvF('afwD4')) / 4;
+      // 故障 afw.valveStuck: 補助給水 出口弁 A・C が今の開度より開かない (美浜 3号 2004: 3 台中 2 台が開かなかった)
+      var stuckAfw = this._fhas && this._fhas('afw.valveStuck');
+      if (stuckAfw && !this._afwStuckPos) this._afwStuckPos = [this.pvF('afwD1'), this.pvF('afwD3')];
+      if (!stuckAfw) this._afwStuckPos = null;
+      var aD1 = this.pvF('afwD1'), aD3 = this.pvF('afwD3');
+      if (this._afwStuckPos) { aD1 = Math.min(aD1, this._afwStuckPos[0]); aD3 = Math.min(aD3, this._afwStuckPos[1]); }
+      mdotFeed += 0.06 * d.mdotSteamRatedKgS * afwP * (aD1 + this.pvF('afwD2') + aD3 + this.pvF('afwD4')) / 4;
     }
     this.sgMassKg += (mdotFeed - mdotSteam) * h;
     this.sgMassKg = clamp(this.sgMassKg, 0.3 * d.sgInventoryRatedKg, 1.5 * d.sgInventoryRatedKg);
@@ -765,7 +771,7 @@
       this._event('RCP_TRIP', 'RCP-' + (k + 1) + ' トリップ');
     },
     onClear: function (e) { if (e._idx != null && this.rcpTrip) this.rcpTrip[e._idx] = false; },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture']
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck']
   });
 
   function createPWRSimulator(a, b) {
