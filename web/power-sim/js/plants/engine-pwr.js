@@ -610,6 +610,10 @@
       this._event('AUTO_SCRAM', '一次冷却材流量低による自動スクラム');
       this.az5();
     }
+    // SG 給水<蒸気流量 不一致 + SG 水位低: 自動スクラム (美浜 3号 2004 年はこの信号で原子炉が自動停止。設定値は推定)
+    if (!this.scramActive && this.n > 0.10 && this.steamFlowFrac - this.feedFlowFrac > 0.25 && this.sgMassKg < 0.75 * d.sgInventoryRatedKg) {
+      this._event('AUTO_SCRAM', 'SG 給水<蒸気流量 不一致 + SG 水位低による自動スクラム'); this.az5();
+    }
     // SG 水位異常低: 自動スクラムと補助給水の起動
     if (this.sgMassKg < 0.62 * d.sgInventoryRatedKg && this.ic.id !== 'cold_shutdown') {
       if (!this.scramActive) { this._event('AUTO_SCRAM', 'SG 水位異常低による自動スクラム'); this.az5(); }
@@ -759,7 +763,7 @@
       this._event('RCP_TRIP', 'RCP-' + (k + 1) + ' トリップ');
     },
     onClear: function (e) { if (e._idx != null && this.rcpTrip) this.rcpTrip[e._idx] = false; },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity']
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture']
   });
 
   function createPWRSimulator(a, b) {

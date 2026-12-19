@@ -785,6 +785,15 @@
       this.cst[1] = Math.min(1, this.cst[1] + muFlow / 1800);
       if (this.cvcs.rmwstLevel < 95) this.cvcs.rmwstLevel = Math.min(98, this.cvcs.rmwstLevel + muFlow * 0.03);
     }
+    // 復水配管 破断 (美浜 3号 2004 型: 第4低圧給水加熱器 → 脱気器の A 系復水配管、外径 558.8 mm、約 140 ℃・0.93 MPa・約 1,700 m3/h)
+    // 破口から約 1,700 t/h が出て蒸気になり建屋に充満する。補給 (最大 450 t/h) では追いつかずホットウェル水位が下がる。
+    // 復水ポンプを止めるか、脱気器水位調節弁を閉めるまで続く。
+    var rupt = this.sim._fhas && this.sim._fhas('cond.rupture');
+    var cpRunR = this.cp.some(function (c, i) { return c.run && this.xv['cp' + (i + 1)] > 0.1; }, this);
+    var leakTph = rupt && cpRunR ? 1700 * clamp(this.da.lvValve / 0.45, 0, 1) : 0;
+    if (rupt && !this._ruptSeen) { this._ruptSeen = true; this.condLeakT = 0; this._msg('火災報知器 動作 (タービン建屋 2 階: 蒸気 充満)'); }
+    if (leakTph > 1) this.condLeakT = (this.condLeakT || 0) + leakTph * h / 3600;
+    this.condLeakTph = leakTph;
     // ホットウェル水位制御 (補給弁 + 復水還流 - 復水ポンプ吸込)
     var steamTph = (st.steamFlowFrac + (st.steamDumpFrac || 0)) * F_STEAM_TPH;
     var feedTph = st.feedFlowFrac * F_STEAM_TPH;
@@ -793,9 +802,9 @@
     var makeupTph = (this.cst[0] + this.cst[1] > 0.08) ? this.hw.valve * 450 : 0;
     var cpFlowTph = cpRun > 0 ? Math.min(cpRun * 3600, Math.max(feedTph, 300) * (this.da.level < 2.6 ? 1.05 : 0.7)) : 0;
     if (this.hw.level < -360) cpFlowTph = 0;
-    var hwRateMmS = (steamTph + makeupTph - cpFlowTph) / 3600 * 1.8;
+    var hwRateMmS = (steamTph + makeupTph - cpFlowTph - leakTph) / 3600 * 1.8;
     // 定常域は自然なレベル制御平衡
-    if (cpRun > 0 && Math.abs(steamTph - feedTph) < 200 && this.hw.auto) {
+    if (cpRun > 0 && Math.abs(steamTph - feedTph) < 200 && this.hw.auto && !rupt) {
       this.hw.level = relax(this.hw.level, 0, h, 35);
     } else {
       this.hw.level = clamp(this.hw.level + hwRateMmS * h, -400, 400);
@@ -813,8 +822,9 @@
     if (this.da.level >= 2.9) this.da._hiClose = true; else if (this.da.level < 2.85) this.da._hiClose = false;
     if (this.da._hiClose) this.da.lvValve = 0;
     var daInTph = cpFlowTph * this.da.lvValve * 1.4;
+    daInTph -= this.condLeakTph || 0;
     var daRateMS = (daInTph - feedTph) / 3600 * 0.015;
-    if (cpRun > 0 && this.da.lvAuto) this.da.level = clamp(relax(this.da.level, 2.1, h, 50), 0.1, 3.1);
+    if (cpRun > 0 && this.da.lvAuto && !rupt) this.da.level = clamp(relax(this.da.level, 2.1, h, 50), 0.1, 3.1);
     else this.da.level = clamp(this.da.level + daRateMS * h, 0.1, 3.1);
     if (this.da.stAuto) this.da.stValve = clamp((0.72 - this.da.press) * 2.5 + 0.45, 0, 1);
     var daPTarget = (this.tb.auxSt || st.sgPressureMPa > 1.0) ? (0.10 + 0.62 * this.da.stValve) : 0.10;
@@ -1414,6 +1424,7 @@
       alarmHist: this.alarmHist,
       malfunctions: this.malfunctions,
       snapshots: this.snapshots.map(function (x, i) { return { idx: i, t: x.t }; }),
+      condLeakTph: this.condLeakTph || 0, condLeakT: this.condLeakT || 0,
       msgs: this.msgs.slice(-8)
     };
   };
