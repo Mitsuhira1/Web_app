@@ -459,8 +459,34 @@
     // ===== 水収支: 池体積は流量の積分そのもの (残差監視つき) =====
     var dV = -qSigned * dt; // 発電で上池は減る
     var upPrev = this.upperVolumeM3, lowPrev = this.lowerVolumeM3;
-    this.upperVolumeM3 = clamp(this.upperVolumeM3 + dV, 0, P.usableVolumeM3);
+    this.upperVolumeM3 = clamp(this.upperVolumeM3 + dV, 0, P.usableVolumeM3 * 1.1);
     this.lowerVolumeM3 = clamp(this.lowerVolumeM3 - dV, 0, P.usableVolumeM3);
+    // ===== 上池の越流と堤体の決壊 (タウムソーク 2005 型) =====
+    // 満水位 (有効容量の上端) の上に余裕高 約 0.5 m (水面積から 2% の容量) をとり、それを越えた水は堤体を越えて流れ出る (池には戻らない)。
+    // タウムソークでは水位計の指示が低く出て揚水が止まらず、越流が続いて約 6 分で堤体が崩れ、上池の水は約 25 分で流れ出た。
+    var crestV = P.usableVolumeM3 * 1.02;
+    if (this.overtopS == null) { this.overtopS = 0; this.spillM3 = 0; this.damBreach = false; }
+    if (this.upperVolumeM3 > crestV) {
+      var sp = this.upperVolumeM3 - crestV;
+      this.upperVolumeM3 = crestV; this.totalVolumeM3 -= sp; this.spillM3 += sp;
+      if (this.overtopS === 0) this._event('OVERTOP', '上池 越流 (堤体を越えて水が流れ出ている)');
+      this.overtopS += dt;
+    }
+    if (!this.damBreach && this.overtopS > 360) {
+      this.damBreach = true;
+      this._event('DAM_BREACH', '上池 堤体決壊 (越流の継続による侵食)');
+      if (this.mode !== 'standby' && !this.isolated) this.commandTrip();
+    }
+    if (this.damBreach && this.upperVolumeM3 > 0) {
+      var out = Math.min(this.upperVolumeM3, P.usableVolumeM3 / 1500 * dt);
+      this.upperVolumeM3 -= out; this.totalVolumeM3 -= out; this.spillM3 += out;
+    }
+    // 上池水位 高高: 揚水を自動で止める。止めるのは水位計の指示 (計器故障で低く出ると止まらない)
+    if (this.mode === 'pump' && !this.isolated && this.synchronized && !this.damBreach &&
+        this._fInd('upperLevel', this.upperVolumeM3 / P.usableVolumeM3) > 0.99) {
+      this._event('UPPER_HH', '上池水位 高高: 揚水 自動停止');
+      this.commandTrip();
+    }
     this.volumeResidualM3 = (this.upperVolumeM3 + this.lowerVolumeM3) - this.totalVolumeM3;
     // エネルギー積算 (往復効率はこの積算の比として出る)
     if (genMW > 0) this.energyGenMWh += genMW * dt / 3600;
@@ -505,6 +531,7 @@
     var upperFrac = this.upperVolumeM3 / P.usableVolumeM3;
     this._alarm('UPPER_LOW', upperFrac < 0.03, '上池水位低 (空転域)');
     this._alarm('UPPER_HIGH', upperFrac > 0.97, '上池水位高 (越流域)');
+    this._alarm('OVERTOP', upperFrac > 1.019 || !!this.damBreach, this.damBreach ? '上池 堤体決壊' : '上池 越流');
     this._alarm('SURGE_HIGH', this.surgeHeadM > 0.35 * Hgross, '水撃圧力上昇大');
     var stC = this._hydraulics(this.gv, Hgross);
     var qNowAbs = Math.abs(this.flowM3s);
@@ -559,7 +586,7 @@
       headLossM: this.currentHead ? this.currentHead.loss : 0,
       netHeadM: this.currentHead ? this.currentHead.net : 0,
       surgeHeadM: this.surgeHeadM, surgePeakM: this.surgePeakM,
-      upperVolumeM3: this.upperVolumeM3, lowerVolumeM3: this.lowerVolumeM3,
+      upperVolumeM3: this.upperVolumeM3, lowerVolumeM3: this.lowerVolumeM3, damBreach: !!this.damBreach, spillM3: this.spillM3 || 0,
       upperLevelFrac: this.upperVolumeM3 / P.usableVolumeM3,
       lowerLevelFrac: this.lowerVolumeM3 / P.usableVolumeM3,
       volumeResidualM3: this.volumeResidualM3,

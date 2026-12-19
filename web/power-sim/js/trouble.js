@@ -356,7 +356,13 @@
       faults: [{ type: 'unit.trip', target: 3 }],
       detection: '1台が止まり、出力が下がって水圧管に水撃が出る。',
       mitigateWhen: quietFor(300),
-      debrief: '水車発電機1台のトリップでした。水撃が収まるのを見て、残りの台数で運転を続けるのが正解です。' }
+      debrief: '水車発電機1台のトリップでした。水撃が収まるのを見て、残りの台数で運転を続けるのが正解です。' },
+    // タウムソーク 2005: 水位計の指示が実際より低く出て揚水が止まらず、上池が越流して決壊した
+    { id: 'H-M2', name: '上池水位計 低め指示', level: 'medium', plants: ['hydro'],
+      faults: [{ type: 'sensor', channel: 'upperLevel', mode: 'bias', value: -0.08 }],
+      detection: '上池の水位の指示が実際より 8% 低い。落差・揚水量の積算と合わない。満水近くまで揚水すると、高高の自動停止が働かない。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 600 && !s.damBreach && notTripped(s); },
+      debrief: '上池水位計の低め指示でした。落差や揚水量の積算との食い違いで見抜き、満水の手前で手動で揚水を止めるのが正解です。止めずに越流させると約 6 分で堤体が崩れます (タウムソーク 2005 年の事故と同じ経過)。' }
   );
   // ---- 7〜10号機 (計算の状態の名前が 1〜6号機と違うので、停止の判定は号機ごとに見る)
   function up710(s) { var a = s.alarms || {}; return !s.tgTripped && !a.AZ && !a.SCRAM && !a.RSS && !a.SDS1 && !a.SDS2 && !s.sds1Tripped && !s.sds2Tripped && !s.scram && !s.rssTripped; }
