@@ -81,9 +81,10 @@
     ['PUMP_TRIP', 'ГЦН 停止'], ['NA_LVL_LO', 'Na液位 低'], ['NA_LVL_HI', 'Na液位 高'], ['COVER_HI', 'カバーガス 高'],
     ['SG_H2', 'SG水素 高'], ['SG_H2_HIHI', 'SG水素 高高'], ['STEAM_P_HI', '主蒸気圧 高'], ['STEAM_P_LO', '主蒸気圧 低'],
     ['SV', '安全弁 吹出'], ['TG_TRIP', 'TG トリップ'], ['VAC_LO', '真空 低'], ['FEED_LO', '給水 不足'],
-    ['NA_FREEZE', 'Na凍結 注意'], ['PAZ', '浮遊棒 落下'], ['AZ', 'АЗ 作動'], ['AP', 'АП 出力降下']
+    ['NA_FREEZE', 'Na凍結 注意'], ['PAZ', '浮遊棒 落下'], ['AZ', 'АЗ 作動'], ['AP', 'АП 出力降下'],
+    ['NA_FIRE', 'Na 火災'], ['NA_LEAK2', '2次Na 漏えい']
   ];
-  var HEAVY = { N_HIHI: 1, PERIOD_HIHI: 1, T_OUT_HIHI: 1, SG_H2_HIHI: 1, AZ: 1, PAZ: 1, NA_LVL_LO: 1 };
+  var HEAVY = { N_HIHI: 1, PERIOD_HIHI: 1, T_OUT_HIHI: 1, SG_H2_HIHI: 1, AZ: 1, PAZ: 1, NA_LVL_LO: 1, NA_FIRE: 1, NA_LEAK2: 1 };
   var almEls = {}, acked = {}, testUntil = 0;
   ALARMS.forEach(function (a) {
     var d = document.createElement('div'); d.className = 'atile'; d.textContent = a[1]; $('alarms').appendChild(d); almEls[a[0]] = d;

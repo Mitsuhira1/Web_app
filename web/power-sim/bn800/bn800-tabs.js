@@ -125,7 +125,9 @@
   sg += '</div>' +
     '<div class="pps-cells winb" style="margin-top:4px">';
   for (i = 0; i < 3; i++) sg += cell('SG-' + (i + 1) + ' 隔離', 'sg-iso-' + i, '隔離', 'sgiso' + i, 'sg-noop-' + i, '通常', 'sgok' + i);
-  sg += '</div></div>' + MOT('ГЦН-2 電動機・ドレン', '32-61', 'ГЦН-2', 'm2', 1) + '</div>';
+  var mot2 = MOT('ГЦН-2 電動機・ドレン', '32-61', 'ГЦН-2', 'm2', 1), dcells = '<div class="pps-cells winb" style="margin-top:4px">';
+  for (i = 0; i < 3; i++) dcells += cell('ループ ' + (i + 1) + ' Na', 'sec-drain-' + i, 'ドレン', 'sdr' + i, 'sec-fill-' + i, '充填', 'sfl' + i);
+  sg += '</div></div>' + mot2.replace(/<\/div><\/div>$/, '</div>' + dcells + '</div></div>') + '</div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('2 次 Na 純化・予熱', '32-21') + strip('32-22', '酸素 濃度 (最大)', 'o2s', 0, 20, 'ppm', rzH(50)) + '<div class="pps-cells winb">';
   for (i = 1; i <= 3; i++) sg += cell('トラップ ' + i, 'ct-on-' + i, '運転', 'cton' + i, 'ct-off-' + i, '停止', 'ctoff' + i, 'ctf' + i, 't/h', 1);
   sg += cell('2 次 予熱', 'heat-sec-on', '入', 'hsOn', 'heat-sec-off', '切', 'hsOff') + '</div></div>';
@@ -275,6 +277,8 @@
     if ((m = /^ct-(on|off)-(\d)$/.exec(a))) { M.ct[+m[2]].on = m[1] === 'on'; return true; }
     if ((m = /^sg-iso-(\d)$/.exec(a))) { if (!g.sgIsolated[+m[1]]) sim.sgIsolate(+m[1]); return true; }
     if (/^sg-noop/.test(a)) return true;
+    if ((m = /^sec-drain-(\d)$/.exec(a))) { sim.loop2Drain(+m[1]); return true; }
+    if (/^sec-fill-/.test(a)) return true;   // 充填 (ドレンしたループに Na を戻す) は停止中の作業。この盤では扱わない
     if (a === 'heat-pri-on') { M.heat.pri = true; return true; } if (a === 'heat-pri-off') { M.heat.pri = false; return true; }
     if (a === 'heat-sec-on') { M.heat.sec = true; return true; } if (a === 'heat-sec-off') { M.heat.sec = false; return true; }
     if (a === 'ar-sup-open') { M.ar.sup = true; return true; } if (a === 'ar-sup-close') { M.ar.sup = false; return true; }
@@ -395,7 +399,7 @@
       V['sH' + j] = fmt(g.secHot[j]); V['sC' + j] = fmt(g.secCold[j]); V['qL' + j] = fmt(g.qLoop[j]); V['h2' + j] = fmt(g.h2Sg[j], 2); V['qS' + j] = fmt(g.qSgLoop[j]);
       var r1 = g.pumpRpm[j] / 970, r2 = g.pump2Rpm[j] / 1000;
       V['m1A' + j] = fmt(g.pumpOn[j] ? 120 + 380 * r1 * r1 * r1 : 0); V['m1B' + j] = fmt(30 + (g.pumpOn[j] ? 25 * r1 : 0));
-      V['m2A' + j] = fmt(g.pump2On[j] ? 90 + 260 * r2 * r2 * r2 : 0); V['m2B' + j] = fmt(30 + (g.pump2On[j] ? 22 * r2 : 0)); V['m2D' + j] = fmt(M.drain.sec[j]); V['sw' + j] = fmt(g.sgWater[j] * 100);
+      V['m2A' + j] = fmt(g.pump2On[j] ? 90 + 260 * r2 * r2 * r2 : 0); V['m2B' + j] = fmt(30 + (g.pump2On[j] ? 22 * r2 : 0)); V['m2D' + j] = fmt(M.drain.sec[j] + 84 * (g.loop2Drain ? g.loop2Drain[j] : 0)); V['sw' + j] = fmt(g.sgWater[j] * 100);
       V['cw' + (j + 1) + 'f'] = f.cond.cw[j].run ? '58' : '0';
     }
     var NUM = {
@@ -426,7 +430,7 @@
     for (j = 0; j < 4; j++) { O['cton' + j] = M.ct[j].on; O['ctoff' + j] = !M.ct[j].on; }
     for (j = 0; j < 3; j++) {
       O['p1on' + j] = g.pumpOn[j]; O['p1off' + j] = !g.pumpOn[j]; O['pnon' + j] = !!sim.ponyOn[j]; O['pnoff' + j] = !sim.ponyOn[j];
-      O['p2on' + j] = g.pump2On[j]; O['p2off' + j] = !g.pump2On[j]; O['sgiso' + j] = g.sgIsolated[j]; O['sgok' + j] = !g.sgIsolated[j];
+      O['p2on' + j] = g.pump2On[j]; O['p2off' + j] = !g.pump2On[j]; O['sgiso' + j] = g.sgIsolated[j]; O['sgok' + j] = !g.sgIsolated[j]; var dj = g.loop2Drain ? g.loop2Drain[j] : 0; O['sdr' + j] = dj > 0; O['sfl' + j] = !(dj > 0);
       O['cw' + (j + 1) + 'On'] = f.cond.cw[j].run; O['cw' + (j + 1) + 'Off'] = !f.cond.cw[j].run; O['cp' + (j + 1) + 'On'] = f.cp[j].run; O['cp' + (j + 1) + 'Off'] = !f.cp[j].run;
     }
     for (j = 0; j < 2; j++) { O['ahxon' + j] = g.ahx[j]; O['ahxoff' + j] = !g.ahx[j]; }

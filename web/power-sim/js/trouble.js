@@ -396,6 +396,12 @@
       detection: 'SG-2 の水素計だけが上がり、ほかの 2 ループは変わらない。',
       mitigateWhen: function (s) { return s.sgIsolated && s.sgIsolated[1]; },
       debrief: 'SG-2 の伝熱管からの水漏えいでした。水素計の上昇で見抜き、そのループの SG を隔離して出力を 2/3 以下にするのが正解です。放置すると水素 高高で АЗ になります。' },
+    // もんじゅ 1995: 2 次系 C ループの温度計さやが折れて Na が漏れた (火災警報 → 約 1 分後に漏えい警報 → 手動停止 → ループの Na を抜き取り)
+    { id: 'N7-M3', name: '2次系 Na 漏えい', level: 'medium', plants: ['bn800'],
+      faults: [{ type: 'na.leak', target: 2, value: 0.05 }],
+      detection: '「Na 火災」が鳴り、約 1 分後に「2次Na 漏えい」。ループ 3 の Na が漏れて燃えている。',
+      mitigateWhen: function (s) { return s.loop2Drain && s.loop2Drain[2] > 0; },
+      debrief: '2 次系ループ 3 の Na 漏えいでした (もんじゅ 1995 年と同じ型)。出力を下げて原子炉を止め、ГЦН-2-3 を止めてから 32-61 でループ 3 の Na をドレンし、漏れを止めるのが正解です。もんじゅでは手動停止まで約 1 時間半かかり、その間も漏れ続けました。' },
     { id: 'N7-L1', name: '1次主循環ポンプ 1 台トリップ', level: 'large', plants: ['bn800'],
       faults: [{ type: 'pump.trip', target: 0, value: 1 }],
       detection: '1次流量が急に下がり、АП で出力が 60% へ自動で下がる。',

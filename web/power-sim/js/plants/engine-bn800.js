@@ -152,7 +152,7 @@
     // 崩壊熱除去 (空気熱交換器 AHX: 2 系統)
     this.ahx = [false, false]; this.ahxDamper = [0, 0];
     // 漏えい・故障
-    this.naLeak2 = [0, 0, 0]; this.sgLeak = [0, 0, 0]; this.h2Sg = [0.02, 0.02, 0.02];   // 2 次系 Na 漏えい [kg/s], SG 水漏えい, 水素計 [ppm]
+    this.naLeak2 = [0, 0, 0]; this.naLeaked2 = [0, 0, 0]; this.naLeakT = [0, 0, 0]; this.loop2Drain_ = [0, 0, 0]; this.sgLeak = [0, 0, 0]; this.h2Sg = [0.02, 0.02, 0.02];   // 2 次系 Na 漏えい [kg/s], SG 水漏えい, 水素計 [ppm]
     this.sgIsolated = [false, false, false];
     this.rho = { rod: 0, doppler: 0, na: 0, axial: 0, radial: 0, total: 0 };
     this.rhoBias = 0;
@@ -220,8 +220,18 @@
   Simulator.prototype.pony = function (i, on) { this.ponyOn[i] = !!on; };
   Simulator.prototype.pump2Start = function (i) {
     if (this.pump2On[i]) return;
+    if (this.loop2Drain_[i] > 0) { this._event('PUMP_BLOCK', 'ГЦН-2-' + (i + 1) + ' 起動阻止 (ループ ドレン済み)'); return; }
     if (this.secCold[i] < 200) { this._event('PUMP_BLOCK', 'ГЦН-2-' + (i + 1) + ' 起動阻止 (Na < 200 ℃)'); return; }
     this.pump2On[i] = true; this.pump2RpmSet[i] = Math.max(this.pump2RpmSet[i], 0.3 * DEF.pump2RpmRated); this._event('PUMP_ON', 'ГЦН-2-' + (i + 1) + ' 起動');
+  };
+  /* 2 次系 Na 漏えい (もんじゅ 1995 型): 2 次系 C ループの温度計さやが流力振動で折れて Na が漏れた。
+   * 経過 (原子力安全委員会・旧動燃の報告の要約): 温度高と火災警報 → 約 1 分後に Na 漏えい警報 → 運転員が煙を確認 →
+   * 出力を下げて約 1 時間半後に手動停止 → ループの Na をタンクへ抜き取り (ドレン) して漏えいが止まった。
+   * ここでは漏れる量はループに Na が残っている割合に比例し、ドレンで減る。ドレンは ГЦН-2 停止中だけ。抜き取りの時間 20 分は推定。 */
+  Simulator.prototype.loop2Drain = function (i) {
+    if (this.loop2Drain_[i] > 0) return false;
+    if (this.pump2On[i] || this.pump2Rpm[i] > 0.1 * DEF.pump2RpmRated) { this._event('IL_FAIL', '2 次ループ ' + (i + 1) + ' ドレン阻止 (ГЦН-2-' + (i + 1) + ' 運転中)'); return false; }
+    this.loop2Drain_[i] = 1e-6; this._event('NA_DRAIN', '2 次ループ ' + (i + 1) + ' Na ドレン開始 (ダンプタンクへ)'); return true;
   };
   Simulator.prototype.pump2Stop = function (i) { if (!this.pump2On[i]) return; this.pump2On[i] = false; this._event('PUMP_OFF', 'ГЦН-2-' + (i + 1) + ' 停止'); };
   Simulator.prototype.pump2Speed = function (i, rpm) { this.pump2RpmSet[i] = clamp(rpm, 0.3 * DEF.pump2RpmRated, DEF.pump2RpmRated); };
@@ -273,6 +283,7 @@
       var t2 = this.pump2On[i] ? this.pump2RpmSet[i] : 0;
       this.pump2Rpm[i] += (t2 - this.pump2Rpm[i]) * Math.min(1, h / (this.pump2On[i] ? 15 : 35));
       flow2[i] = Math.max(this.pump2Rpm[i] / d.pump2RpmRated, this.ahx[i % 2] && i < 2 ? 0.02 : 0);
+      if (this.loop2Drain_ && this.loop2Drain_[i] > 0) flow2[i] *= 1 - this.loop2Drain_[i];   // 抜き取ったループは熱を運ばない
     }
     this.flow2 = flow2;
     // --- 制御棒の動き
@@ -414,6 +425,14 @@
     for (i = 0; i < 3; i++) {
       if (this.sgLeak[i] > 0 && !this.sgIsolated[i]) this.h2Sg[i] += (this.sgLeak[i] * 50 - this.h2Sg[i] * 0.01) * h; else this.h2Sg[i] += (0.02 - this.h2Sg[i]) * 0.01 * h;
     }
+    for (var li = 0; li < 3; li++) {   // 2 次系 Na 漏えいとドレン
+      if (this.loop2Drain_[li] > 0 && this.loop2Drain_[li] < 1) {
+        this.loop2Drain_[li] = Math.min(1, this.loop2Drain_[li] + h / 1200);
+        if (this.loop2Drain_[li] >= 1) this._event('NA_DRAIN', '2 次ループ ' + (li + 1) + ' Na ドレン完了');
+      }
+      var lr = this.naLeak2[li] * (1 - this.loop2Drain_[li]);
+      if (lr > 0) { this.naLeaked2[li] += lr * h; this.naLeakT[li] += h; }
+    }
     this._protect(h);
   };
   Simulator.prototype.feedT = function () { return this.feedOn ? 210 : 150; };
@@ -436,6 +455,8 @@
     a.TG_TRIP = this.tgTripped; a.AZ = this.azActive; a.PAZ = this.paz > 0.05;
     a.VAC_LO = this.vacuum < 80 && this.steamFlow > 10;
     a.FEED_LO = this.feedFlow < this.steamFlow * 0.8 && this.n > 0.1;
+    a.NA_FIRE = this.naLeak2.some(function (x, k) { return x * (1 - this.loop2Drain_[k]) > 0; }, this);   // 煙・火災感知器
+    a.NA_LEAK2 = this.naLeakT.some(function (x, k) { return x > 60 && this.naLeak2[k] * (1 - this.loop2Drain_[k]) > 0; }, this);   // 漏えい検出器 (約 1 分後)
     a.NA_FREEZE = this.tCold < 150 || this.secCold.some(function (x) { return x < 150; });
     if (this.azActive) return;
     var trip = null;
@@ -470,6 +491,7 @@
       sgWater: this.sgWater.slice(), h2Sg: this.h2Sg.slice(), sgIsolated: this.sgIsolated.slice(),
       tv: this.tv, rpm: this.rpm, brk: this.brk, tgTripped: this.tgTripped, vacuum: this.vacuum, bypass: this.bypass,
       ahx: this.ahx.slice(), ahxDamper: this.ahxDamper.slice(),
+      naLeaked2: this.naLeaked2.slice(), loop2Drain: this.loop2Drain_.slice(),
       alarms: Object.assign({}, this.alarms), events: this.events.slice(-30)
     };
   };
@@ -478,9 +500,9 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { tout: ['tOut'], level: ['naLevelMm'], pressure: ['steamP'] },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'sg.leak'],
-    onInject: function (e) { if (e.type === 'pump.trip') { if (e.target === 'feed') this.feedPumps(this.feedOn - 1); else this.pumpStop(e.target || 0); } if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = e.value || 0; },
-    onClear: function (e) { if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = 0; }
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'sg.leak', 'na.leak'],
+    onInject: function (e) { if (e.type === 'na.leak') { var L = e.target || 0; this.naLeak2[L] = e.value || 0.05; this.naLeakT[L] = 0; } if (e.type === 'pump.trip') { if (e.target === 'feed') this.feedPumps(this.feedOn - 1); else this.pumpStop(e.target || 0); } if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = e.value || 0; },
+    onClear: function (e) { if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = 0; if (e.type === 'na.leak') this.naLeak2[e.target || 0] = 0; }
   });
 
   function createSimulator(icId) {
