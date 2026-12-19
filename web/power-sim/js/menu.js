@@ -234,6 +234,7 @@
       mfDia: '系', mfTrb: '故', mfMp: '通',
       lampDia: '系統図', lampTrb: 'トラブル対応', lampMp: 'マルチプレイ対応', lampMpOff: 'マルチプレイ非対応',
       mpRbmOnly: '※ この号機はマルチプレイ・トラブル発生に対応していません',
+      mpScnOff: '※ この号機はマルチプレイとトラブルのシナリオに対応していません',
       cardMpNa: '単独のみ',
       ratedOut: '定格電気出力',
       schCap: '構造図（断面概略）',
@@ -273,6 +274,7 @@
       mfDia: 'D', mfTrb: 'T', mfMp: 'M',
       lampDia: 'DIAGRAM', lampTrb: 'TROUBLE', lampMp: 'MULTIPLAYER OK', lampMpOff: 'MULTIPLAYER N/A',
       mpRbmOnly: 'Multiplayer and Trouble mode are not supported on this unit.',
+      mpScnOff: 'Multiplayer and trouble scenarios are not supported on this unit.',
       cardMpNa: 'SOLO ONLY',
       ratedOut: 'RATED ELECTRIC OUTPUT',
       schCap: 'STRUCTURE (SECTION)',
@@ -789,7 +791,7 @@
                 return '<button type="button" class="btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-diff="' + lv + '" data-fkey="diff:' + lv + '">' + esc(t['diff' + lv]) + '</button>';
               }).join('') +
             '</div></div>' +
-            '<div class="cfg-note">' + esc(!p.features.multi ? t.mpRbmOnly : (trb === 'scenario' ? (p.id === 'rbmk' ? t.trbScenNote : t.trbScenNotePlant) : '')) + '</div>' +
+            '<div class="cfg-note">' + esc(!p.features.multi ? (p.features.trouble ? t.mpScnOff : t.mpRbmOnly) : (trb === 'scenario' ? (p.id === 'rbmk' ? t.trbScenNote : t.trbScenNotePlant) : '')) + '</div>' +
           '</div>' +
           '<div class="launch-bar">' +
             '<button type="button" class="btn-go" id="btnLaunchMain" data-fkey="launchMain"><span class="go-led"></span>' + esc(t.btnGo) + '</button>' +
