@@ -101,7 +101,7 @@
   tb += '<div class="panel fix">' + ttl('軸振動・軸受', '52-21') + strip('52-22', '軸振動', 'vib', 0, 10, 'mm/s', rzH(70)) + strip('52-23', '軸受温度', 'brgT', 0, 120, '℃', rzH(75)) + '</div>' + ann('52-31', [['軸振動 高', 'anC1'], ['軸受 温度 高', 'anC2'], ['過速度', 'anC3'], ['危険速度 域', 'anC4'], ['軸振動 高高', 'anC5'], ['軸受 温度 高高', 'anC6'], ['低速', 'anC7'], ['圧縮機 出口 温度 高', 'anC8'], ['圧縮機 仕事 過大', 'anC9'], ['タービン 入口 温度 高', 'anCA'], ['タービン 仕事 低', 'anCB'], ['サージ 余裕 低', 'anCC']]) + '</div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('起動・負荷制御 (3600 rpm)', '53-01') + '<div class="fz">' + kv('回転数', 'rpm', 'rpm') + kv('負荷 指令', 'ldRef', 'MW') + '</div>' +
     '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells">' + cell('起動装置 SFC', 'sfc-off', '切', 'sfcOff', 'sfc-on', '入', 'sfcOn') +
-    '<div><span class="lab">ガスタービン</span><span class="brow b2"><button data-bact="tg-trip" data-lens="rd" data-bo="tgTr">GT トリップ</button><button data-bact="tg-reset">GT 復帰</button></span></div>' +
+    '<div><span class="lab">ガスタービン</span><span class="brow b2"><button data-bact="tg-trip" data-lens="rd" data-bo="tgTr">トリップ</button><button data-bact="tg-reset">GT 復帰</button></span></div>' +
     '</div></div><div class="ma-bank"><div class="ma" data-ma="g10ld"></div><div class="ma" data-ma="g10lr"></div></div></div></div>';
   tb += '<div class="panel grow" style="flex:0 0 352px">' + ttl('発電機', '54-01') + '<div class="gdials"><div><svg viewBox="0 0 100 100" id="c8dHz"></svg><span class="lab">周波数</span></div>' +
     '<div><svg viewBox="0 0 100 100" id="c8dKv"></svg><span class="lab">電圧</span></div><div><svg viewBox="0 0 100 100" id="c8dMW"></svg><span class="lab">電力</span></div></div>' +

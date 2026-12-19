@@ -131,7 +131,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/sizes.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="./gthtr300-tabs.css">
-<style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}
+<style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}#cols>div:nth-child(3) .marow .ma{height:166px}
 .c8top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px}
 .c8rrs{display:flex;gap:8px;align-items:flex-start}.c8rrs .c8knobs{flex:1;min-width:0}.c8rrs .marow{margin-top:0;flex:none}
 .c8tg{gap:10px;align-items:flex-end;flex-wrap:nowrap}
@@ -180,7 +180,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  <div>
   <div class="c8top" style="margin-bottom:6px">
   <div class="panel">
-   <div class="phead"><span class="t">炉心 (六角ブロック 燃料 90 カラム)</span><span class="tagno">11-11</span></div>
+   <div class="phead"><span class="t">炉心 (燃料 90 カラム)</span><span class="tagno">11-11</span></div>
    <canvas id="coreMap" width="300" height="180"></canvas>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:5px">
     <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
@@ -239,7 +239,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">ガスタービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3600 rpm</span></div>
-   <div class="row c8tg" style="margin-bottom:3px"><span class="lamp" id="tgLamp" hidden></span><button data-a="tgReset" id="tgReset" class="grn">GT 復帰</button><button data-a="tgTrip" id="tgTrip" class="drk">GT トリップ</button>
+   <div class="row c8tg" style="margin-bottom:3px"><span class="lamp" id="tgLamp" hidden></span><button data-a="tgReset" id="tgReset" class="grn">GT 復帰</button><button data-a="tgTrip" id="tgTrip" class="drk">トリップ</button>
     <span class="lbl">SFC</span><button data-a="sfcOff" id="sfcOff">切</button><button data-a="sfcOn" id="sfcOn">入</button><span class="lamp" id="sfcLamp" hidden></span>
     <span class="lamp" id="cbLamp" hidden></span><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">遮断器 入</button></div>
    <div class="row marow"><div class="ma" data-ma="g10ld"></div><div class="ma" data-ma="g10lr"></div></div>
@@ -249,7 +249,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <div id="desk">
  <div id="tripBox" style="min-width:0">
   <div class="cvttl"><span class="lbl" style="color:#fff">原子炉 スクラム・後備停止</span><span class="tagno">63-1</span></div>
-  <div class="tripops"><div id="azGuard"><div id="azCover" title="カバーを開く">カバー</div><button id="azBtn" hidden>停止</button></div><button data-a="rss" id="rssBtn" class="drk">RSS</button><button data-a="scRst">スクラム 復帰</button></div>
+  <div class="tripops"><div id="azGuard"><div id="azCover" title="カバーを開く">カバー</div><button id="azBtn" hidden>停止</button></div><button data-a="rss" id="rssBtn" class="drk">RSS</button><button data-a="scRst">復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">ヘリウム 圧力・流量</span><span class="tagno">22-11</span></div>

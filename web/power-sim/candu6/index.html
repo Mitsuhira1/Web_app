@@ -36,7 +36,8 @@ body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meir
 .tstat{color:#111;font-size:11px;font-weight:700}
 /* ===== mainTab ===== */
 #mainTab{padding:6px;height:724px}
-#cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:614px}
+#cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:617px}
+#tripBox .pps-guard:is(#_,*){flex-direction:row;gap:6px}
 #desk{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:86px;margin-top:6px}
 .almkeys:is(#_,*){display:grid;grid-template-columns:40px 40px;gap:5px 4px}
 .almwrap:is(#_,*){gap:4px}
@@ -178,7 +179,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  <div>
   <div class="c8top" style="margin-bottom:6px">
   <div class="panel">
-   <div class="phead"><span class="t">炉心 (横置き カランドリア)</span><span class="tagno">11-11</span></div>
+   <div class="phead"><span class="t">炉心 (カランドリア)</span><span class="tagno">11-11</span></div>
    <canvas id="coreMap" width="300" height="180"></canvas>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:5px">
     <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
