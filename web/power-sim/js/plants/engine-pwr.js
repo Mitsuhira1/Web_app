@@ -613,6 +613,8 @@
     // SG 給水<蒸気流量 不一致 + SG 水位低: 自動スクラム (美浜 3号 2004 年はこの信号で原子炉が自動停止。設定値は推定)
     if (!this.scramActive && this.n > 0.10 && this.steamFlowFrac - this.feedFlowFrac > 0.25 && this.sgMassKg < 0.75 * d.sgInventoryRatedKg) {
       this._event('AUTO_SCRAM', 'SG 給水<蒸気流量 不一致 + SG 水位低による自動スクラム'); this.az5();
+      // 美浜 3号でもこの停止と同時に電動補助給水ポンプが自動起動した
+      if (!this.afwOn) { this.afwOn = true; this.valveCmd('afwTs', true); this._event('AFW_START', '補助給水ポンプ 自動起動'); }
     }
     // SG 水位異常低: 自動スクラムと補助給水の起動
     if (this.sgMassKg < 0.62 * d.sgInventoryRatedKg && this.ic.id !== 'cold_shutdown') {

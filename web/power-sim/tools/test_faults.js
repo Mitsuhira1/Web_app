@@ -20,7 +20,7 @@ function run(sim, sec, each) { var st; for (var t = 1; t <= sec; t++) { if (each
   s = PWR.createSimulator('rated'); s.injectFault({ type: 'boron.dilution', value: 3 }); var b0 = s.getState().boronPpm; st = run(s, 600);
   check('PWR 希釈でホウ素が下がり出力が上がる', st.boronPpm < b0 - 15 && st.maxPowerFrac > 1.005, 'B ' + st.boronPpm.toFixed(0));
   s = PWR.createSimulator('rated'); s.injectFault({ type: 'pump.trip', target: 'feed' }); st = run(s, 150);
-  check('PWR 主給水ポンプ 1 台停止を放置すると SG 水位異常低でスクラムし補助給水が起動', st.scramActive && st.afwOn);
+  check('PWR 主給水ポンプ 1 台停止を放置すると SG 水位低 (給水<蒸気流量 不一致) でスクラムし補助給水が起動', st.scramActive && st.afwOn);
   s = PWR.createSimulator('rated'); s.injectFault({ type: 'pump.trip', target: 'feed' }); var x0 = s.getState().rodInsertion;
   st = run(s, 300, function (sm, t) { if (t === 5) { sm.setTurbineValve(0.5); sm.commandRods(x0 + 0.07); } });
   check('PWR 給水ポンプ停止でもタービンを 50% に下げ、棒を入れて出力を合わせればスクラムしない', !st.scramActive, 'SG ' + st.sgLevelFrac.toFixed(2));
