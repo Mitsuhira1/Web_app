@@ -307,6 +307,7 @@
     // --- 1 次系
     var flow = 0;
     for (i = 0; i < 4; i++) { this.pumpRpm[i] += ((this.pumpOn[i] ? d.pumpRpmRated : 0) - this.pumpRpm[i]) * Math.min(1, h / (this.pumpOn[i] ? 10 : 40)); flow += this.pumpRpm[i] / d.pumpRpmRated / 4; }
+    flow *= 1 - (this._fsum ? this._fsum('pump.degrade') : 0);   // 故障: HTP の性能低下
     var nat = 0.04 * Math.sqrt(clamp((this.tOut - this.tIn) / 44, 0, 4)) * (this.sgCoolable ? 1 : 1);   // 熱サイフォン (推定)
     this.flowFrac = Math.max(flow, this.sdcOn ? 0.03 : 0, nat);
     var mdot = this.flowFrac * d.htFlow, cp = 5.4;           // 重水 10 MPa 290 ℃ 付近 kJ/kgK (推定)
@@ -358,11 +359,11 @@
     var qModHx = this.modHxOn && this.modPumps >= 1 ? Math.max(0, Pmod + (this.tMod - DEF.modT) * 4) : 0;   // 温度調節弁で 69 ℃ に保つ
     this.tMod += (Pmod - qModHx) / (DEF.modMass * 4.2 / 1e3) * h;
     // --- 給水・蒸気
-    var feedCap = [0, 0.55, 1.05, 1.4][this.feedPumps];
+    var feedCap = [0, 0.55, 1.05, 1.4][this.feedPumps] * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1);
     var lvlProg = 0; this.sgLevelSet = lvlProg;
     var steamGen = 0; var hfg = 1680;                         // 4.8 MPa の蒸発潜熱 kJ/kg
     for (i = 0; i < 4; i++) {
-      if (this.feedAuto) {                                    // 3 要素制御: 蒸気流量 + 水位
+      if (this.feedAuto && !(this._fhas && this._fhas('valve.feedStuck'))) {                                    // 3 要素制御: 蒸気流量 + 水位
         var want = (this.steamFlow / 4 / (d.steamFlowRated / 4)) + (lvlProg - this.sgLevel[i]) * 0.5;
         this.feedValve[i] = clamp(this.feedValve[i] + clamp(want / Math.max(feedCap, 0.01) - this.feedValve[i], -0.1 * h, 0.1 * h), 0, 1);
       }
@@ -481,6 +482,13 @@
       alarms: Object.assign({}, this.alarms), events: this.events.slice(-30)
     };
   };
+  // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
+  if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
+    channels: { pressure: ['htP'], tout: ['tOut'], pzr: ['pzrLevel'] },
+    onInject: function (e) { if (e.type === 'pump.trip') this.pumpStop(e.target || 0); },
+    onClear: function (e) {  }
+  });
+
   function createSimulator(icId) { var ic = INITIAL_CONDITIONS[icId || 'rated']; if (!ic) throw new Error('unknown ic: ' + icId); return new Simulator(ic); }
   var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimCANDU6 = api;

@@ -264,6 +264,7 @@
       this.pumpRpm[i] += (tgt - this.pumpRpm[i]) * Math.min(1, h / tau);
       flow += this.pumpRpm[i] / d.pumpRpmRated / 3;
     }
+    flow *= 1 - (this._fsum ? this._fsum('pump.degrade') : 0);   // 故障: 1次ポンプの性能低下
     var natural = 0.05 * Math.sqrt(clamp(((this.tCoreNaOut || this.tHot) - this.tCold) / 193, 0, 4));   // 自然循環 (炉心の温度差 193 ℃ で約 5%, 推定)
     this.flowFrac = Math.max(flow, natural);
     var mdot = this.flowFrac * d.primaryFlowRated;
@@ -353,8 +354,8 @@
     this.tCoreNaOut = tCoreOut;
     // --- SG (2 次 Na → 水・蒸気) と AHX
     var qSG = 0; this.qSgLoop = [0, 0, 0];
-    var feedCap = [0, 0.55, 1.08, 1.4][this.feedOn];
-    if (this.feedAuto) {
+    var feedCap = [0, 0.55, 1.08, 1.4][this.feedOn] * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1);
+    if (this.feedAuto && !(this._fhas && this._fhas('valve.feedStuck'))) {
       var sgOn = 0; for (i = 0; i < 3; i++) if (!this.sgIsolated[i] && this.pump2On[i]) sgOn++;
       var want = clamp(Math.max(this.steamFlow / d.steamFlowRated, Math.min(this.n, sgOn / 3) * 0.97) + (1 - (this.sgWater[0] + this.sgWater[1] + this.sgWater[2]) / 3) * 0.05, 0, 1.2);   // 出力・給水比 (炉出力に給水を合わせる) + 蒸気流量
       this.feedValve += clamp(want / Math.max(feedCap, 0.01) - this.feedValve, -0.05 * h, 0.05 * h);
@@ -472,6 +473,14 @@
       alarms: Object.assign({}, this.alarms), events: this.events.slice(-30)
     };
   };
+
+
+  // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
+  if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
+    channels: { tout: ['tOut'], level: ['naLevelMm'], pressure: ['steamP'] },
+    onInject: function (e) { if (e.type === 'pump.trip') this.pumpStop(e.target || 0); if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = e.value || 0; },
+    onClear: function (e) { if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = 0; }
+  });
 
   function createSimulator(icId) {
     var ic = INITIAL_CONDITIONS[icId || 'rated'];

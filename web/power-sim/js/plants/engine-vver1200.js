@@ -272,6 +272,7 @@
     // --- ホウ素 (補給水系 ТК)
     if (this.makeup === 'dilute') this.boron = Math.max(0, this.boron - this.boronRate * h * clamp(this.boron / 2, 0.05, 1));
     else if (this.makeup === 'borate') this.boron = Math.min(40, this.boron + this.boronRate * h);
+    if (this._fhas && this._fhas('boron.dilution')) this.boron = Math.max(0, this.boron - this._fsum('boron.dilution') / 3600 * h);   // 故障: 補給系からの希釈 [g/kg/h]
     if (this.geInj) this.boron += (16 - this.boron) * this.geInj * 0.02 * h;            // ГЕ の水は 16 g/kg
     // --- 反応度
     var rR = this._rodRho(), rB = this._boronRho(), rX = this._xeRho(), rF = this._fbRho();
@@ -290,7 +291,8 @@
     // --- 1 次系
     var flow = 0, nOn = 0;
     for (i = 0; i < 4; i++) { this.pumpRpm[i] += ((this.pumpOn[i] ? d.pumpRpmRated : 0) - this.pumpRpm[i]) * Math.min(1, h / (this.pumpOn[i] ? 8 : 25)); flow += this.pumpRpm[i] / d.pumpRpmRated / 4; if (this.pumpOn[i]) nOn++; }
-    if (nOn === 3) flow = Math.min(flow, 0.78);                                          // 停止ループは逆流防止 (推定)
+    if (nOn === 3) flow = Math.min(flow, 0.78);
+    flow *= 1 - (this._fsum ? this._fsum('pump.degrade') : 0);   // 故障: ГЦН の性能低下                                          // 停止ループは逆流防止 (推定)
     var nat = 0.05 * Math.sqrt(clamp((this.tOut - this.tIn) / 30, 0, 4));
     this.flowFrac = Math.max(flow, this.rhrOn ? 0.03 : 0, nat);
     var cp = 5.7, mdot = this.flowFrac * d.flow;                                         // 15.7 MPa 310 ℃ 付近 kJ/kgK
@@ -346,11 +348,11 @@
     }
     this._prv = this.p1 > 18.0; if (this._prv) this.p1 -= 1.0 * h;                     // 加圧器 安全弁 (ИПУ КД) 18.0 MPa (推定)
     // --- 給水・蒸気
-    var feedCap = [0, 0.55, 1.05, 1.4][this.feedPumps] + (this.auxFeed ? 0.06 : 0);
+    var feedCap = [0, 0.55, 1.05, 1.4][this.feedPumps] * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1) + (this.auxFeed ? 0.06 : 0);
     var hfg = 1505, steamGen = 0;
     this._ff = this._ff || [0, 0, 0, 0];
     for (i = 0; i < 4; i++) {
-      if (this.feedAuto) {
+      if (this.feedAuto && !(this._fhas && this._fhas('valve.feedStuck'))) {
         var want = (this.steamFlow / d.steamFlowRated) - this.sgLevel[i] * 0.6;
         this.feedValve[i] = clamp(this.feedValve[i] + clamp(want / Math.max(feedCap, 0.01) - this.feedValve[i], -0.1 * h, 0.1 * h), 0, 1);
       }
@@ -460,6 +462,13 @@
       alarms: Object.assign({}, this.alarms), events: this.events.slice(-30)
     };
   };
+  // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
+  if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
+    channels: { pressure: ['p1'], tout: ['tOut'], pzr: ['pzrLevel'] },
+    onInject: function (e) { if (e.type === 'pump.trip') this.pumpStop(e.target || 0); },
+    onClear: function (e) {  }
+  });
+
   function createSimulator(icId) { var ic = INITIAL_CONDITIONS[icId || 'rated']; if (!ic) throw new Error('unknown ic: ' + icId); return new Simulator(ic); }
   var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL, GROUP_WORTH: GROUP_WORTH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimVVER1200 = api;

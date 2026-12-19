@@ -206,6 +206,7 @@
     if (this.invAuto && this.brk) this.invTarget = clamp(0.12 + 0.88 * this.loadRef / d.electricMW, 0.3, 1.0);
     var dInv = clamp(this.invTarget - this.inv, -h / 6000, h / 6000);
     if (dInv > 0) dInv = Math.min(dInv, this.tank * h / 600); this.inv += dInv; this.tank -= dInv;
+    if (this._fhas && this._fhas('he.leak')) this.inv = Math.max(0.05, this.inv - this._fsum('he.leak') / 3600 * h);   // 故障: 1次系からのヘリウム漏えい [在庫量/h]
     // --- 流量: 回転数と圧力 (インベントリ) に比例
     var spdFrac = this.rpm / d.rpmRated;
     this.flow = d.flow * this.inv * spdFrac * (1 - 0.0 * this.bypass) + (this.scs ? 15 : 0);
@@ -239,7 +240,8 @@
     this.tCoreIn += (tRecOut - this.tCoreIn) * Math.min(1, h / 20);  // 再生器の金属で遅れる (推定)
     // 前置冷却器: 送風機台数で圧縮機入口温度が決まる
     var qPc = mdot * CP * (tPcIn - this.tCompIn) / 1e3;
-    var tCiTarget = 20 + (this.precoolFans > 0 ? 8 * 4 / this.precoolFans : 300) * Math.max(0.05, mdot / d.flow);
+    var fansEff = Math.max(0, this.precoolFans - (this._fsum ? this._fsum('fan.loss') : 0));   // 故障: 送風機の停止
+    var tCiTarget = 20 + (fansEff > 0 ? 8 * 4 / fansEff : 300) * Math.max(0.05, mdot / d.flow);
     this.tCompIn += (Math.min(tCiTarget, 400) - this.tCompIn) * Math.min(1, h / 30);
     this.qPrecool = Math.max(0, qPc);
     this.netW = (this.wT - this.wC) * 0.882 - 4 * spdFrac * spdFrac;     // 機械・発電機損失 (推定, 定格 ≈ 275 MWe)
@@ -312,6 +314,13 @@
       alarms: Object.assign({}, this.alarms), events: this.events.slice(-30)
     };
   };
+  // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
+  if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
+    channels: { tout: ['tCoreOut'], pressure: ['p'], tcomp: ['tCompIn'] },
+    onInject: function (e) {  },
+    onClear: function (e) {  }
+  });
+
   function createSimulator(icId) { var ic = INITIAL_CONDITIONS[icId || 'rated']; if (!ic) throw new Error('unknown ic: ' + icId); return new Simulator(ic); }
   var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimGTHTR = api;
