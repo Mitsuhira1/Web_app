@@ -1,5 +1,6 @@
 /* 所内母線 (高圧 6.6 kV 級) の電圧と、高圧電動機の直入れ起動 (全号機共通)
  *
+ * 2026-12-19 7〜10号機 (BN-800 / CANDU 6 / VVER-1200 / GTHTR300) も対象に加えた。
  * 2026-12-14 ユーザーの指示「ポンプなどをすべて同時に始動できてしまうが、リアルではない」
  * 「系統電圧が低下してしまうとか」「画面に出すものは作りたくない」「ポンプは全号機に対応させて」。
  * 画面には何も足さず、各号機の BOP の内部の動きとしてだけ扱う (結果は各号機の警報・メッセージ欄に出る)。
@@ -181,8 +182,68 @@
     }
   };
 
-  function startCurrent(s) {   // 起動中の電流 (定格比)
-    return s < 0.85 ? K_LR : K_LR - (K_LR - 1) * (s - 0.85) / 0.15;
+
+  // ---- 7〜10号機 (別ページの単独エンジン。運転台数を数で持つ機器は「k 台目」を 1 台の電動機として扱う) ----
+  // 定格・起動時間は同規模の発電所の一般的な値からの概算 (実機の設計値ではない)
+  function cnt(prefix, nm, n, kW, t0, get, set, secs) {
+    var L = [], S = secs || ['A', 'B'];
+    for (var k = 0; k < n; k++) (function (k) {
+      L.push({ id: prefix + (k + 1), name: nm + (k + 1), kW: kW, t0: t0, sec: S[k % S.length],
+        on: function (b) { return (get(b) | 0) > k; },
+        stop: function (b) { var c = get(b) | 0; if (c > k) { set(b, c - 1); return prefix + c; } } });   // 台数を 1 減らす (止まるのは数の上で最後の 1 台として数える)
+    })(k);
+    return L;
+  }
+  function flag(id, nm, kW, t0, sec, get, stop) { return { id: id, name: nm, kW: kW, t0: t0, sec: sec, on: function (b) { return !!get(b); }, stop: stop }; }
+  function ev(inst, t) { inst._event('BUS', t); }
+  function brk(inst) { return !!inst.brk; }
+  var P710 = {
+    // 7号機 BN-800: ГЦН-1/ГЦН-2 は可変速 (周波数変換器) なので起動電流は小さい (klr)。主給水ポンプ ПЭН は電動
+    bn800: { ssc: 300, online: brk, msg: ev, motors: function () {
+      var L = [];
+      for (var i = 0; i < 3; i++) (function (i) {
+        L.push({ id: 'p1' + i, name: 'ГЦН-1-' + (i + 1), kW: 4000, t0: 20, klr: 1.6, sec: 'ABA'[i], on: function (b) { return !!b.pumpOn[i]; }, stop: function (b) { b.pumpStop(i); } });
+        L.push({ id: 'p2' + i, name: 'ГЦН-2-' + (i + 1), kW: 2000, t0: 15, klr: 1.6, sec: 'BAB'[i], on: function (b) { return !!b.pump2On[i]; }, stop: function (b) { b.pump2Stop(i); } });
+      })(i);
+      L = L.concat(cnt('fw', '主給水ポンプ ПЭН-', 3, 8000, 12, function (b) { return b.feedOn; }, function (b, k) { b.feedPumps(k); }));
+      L.push(flag('cw', '循環水ポンプ', 3000, 12, 'B', function (b) { return b.cwOn; }, function (b) { b.setCW(false); }));
+      return L;
+    } },
+    // 8号機 CANDU 6: 1 次冷却材ポンプ HTP 4 台 (約 6.7 MW、直入れ)。主給水ポンプは電動
+    candu6: { ssc: 320, online: brk, msg: ev, motors: function () {
+      var L = [];
+      for (var i = 0; i < 4; i++) (function (i) {
+        L.push({ id: 'htp' + i, name: 'HTP-' + (i + 1), kW: 6700, t0: 20, sec: 'AB'[i % 2], on: function (b) { return !!b.pumpOn[i]; }, stop: function (b) { b.pumpStop(i); } });
+      })(i);
+      L = L.concat(cnt('fw', '主給水ポンプ ', 3, 6000, 12, function (b) { return b.feedPumps; }, function (b, k) { b.setFeedPumps(k); }));
+      L.push(flag('cw', '循環水ポンプ', 3000, 12, 'B', function (b) { return b.cwOn; }, function (b) { b.setCW(false); }));
+      L.push(flag('sdc', '停止時冷却ポンプ', 500, 4, 'A', function (b) { return b.sdcOn; }, function (b) { b.sdcOn = false; }));
+      return L;
+    } },
+    // 9号機 VVER-1200: ГЦН-1391 4 台 (約 6.8 MW、直入れ)、主給水ポンプ ПЭН (電動)、補助給水
+    vver1200: { ssc: 350, online: brk, msg: ev, motors: function () {
+      var L = [];
+      for (var i = 0; i < 4; i++) (function (i) {
+        L.push({ id: 'gcn' + i, name: 'ГЦН-' + (i + 1), kW: 6800, t0: 20, sec: 'AB'[i % 2], on: function (b) { return !!b.pumpOn[i]; }, stop: function (b) { b.pumpStop(i); } });
+      })(i);
+      L = L.concat(cnt('fw', '主給水ポンプ ПЭН-', 3, 8000, 12, function (b) { return b.feedPumps; }, function (b, k) { b.setFeedPumps(k); }));
+      L.push(flag('afw', '補助給水ポンプ', 800, 5, 'SA', function (b) { return b.auxFeed; }, function (b) { b.setAuxFeed(false); }));
+      L.push(flag('cw', '循環水ポンプ', 3000, 12, 'B', function (b) { return b.cwOn; }, function (b) { b.setCW(false); }));
+      L.push(flag('rhr', '余熱除去ポンプ', 800, 5, 'SB', function (b) { return b.rhrOn; }, function (b) { b.rhrOn = false; }));
+      return L;
+    } },
+    // 10号機 GTHTR300: 主系統はガスタービン直結 (起動は SFC) なので母線の電動機は前置冷却器 (乾式空冷) の送風機・停止時冷却系の循環機のみ
+    gthtr300: { ssc: 250, online: brk, msg: ev, motors: function () {
+      var L = cnt('fan', '前置冷却器 送風機 ', 4, 1200, 15, function (b) { return b.precoolFans; }, function (b, k) { b.setFans(k); });
+      L.push(flag('scs', '停止時冷却系 循環機', 2000, 10, 'B', function (b) { return b.scs; }, function (b) { b.scs = false; }));
+      return L;
+    } }
+  };
+  for (var k710 in P710) PLANTS[k710] = P710[k710];
+
+  function startCurrent(s, klr) {   // 起動中の電流 (定格比)
+    var K = klr || K_LR;
+    return s < 0.85 ? K : K - (K - 1) * (s - 0.85) / 0.15;
   }
 
   function stateOf(inst, cfg) {
@@ -196,6 +257,17 @@
       Object.defineProperty(inst, '_mb', { value: st, enumerable: false, writable: true, configurable: true });
     }
     return st;
+  }
+
+  // 止める。台数で持つ機器は止めた後の台数に合わせて、止まったものとして扱う電動機を入れ替える
+  function offMotor(st, mo, m, inst, pumps) {
+    var r; try { r = mo.stop(inst, pumps); } catch (e) {}
+    if (typeof r === 'string' && r !== mo.id && st.m[r]) {
+      var o = st.m[r];
+      m.on = o.on; m.s = o.s; m.starting = o.starting; m.tStart = o.tStart;
+      return o;
+    }
+    return m;
   }
 
   function update(inst, cfg, dt, pumps) {
@@ -217,7 +289,7 @@
         m.on = on;
         var sec = mo.sec || 'A';
         if (!(sec in sumS)) sumS[sec] = 0;
-        if (m.starting) sumS[sec] += startCurrent(m.s) * mo.kW / 1000 / ETA_PF;
+        if (m.starting) sumS[sec] += startCurrent(m.s, mo.klr) * mo.kW / 1000 / ETA_PF;
       });
       // 母線区分ごとの電圧 (区分ごとに所内変圧器が別なので、電圧降下は区分の中だけで足し合わさる)
       var maxDrop = 0;
@@ -240,8 +312,8 @@
         if (m.s >= 0.995) { m.s = 1; m.starting = false; return; }
         if (m.tStart > Math.max(2.5 * mo.t0, mo.t0 + 15)) {
           m.starting = false;
-          try { mo.stop(inst, pumps); } catch (e) {}
-          m.on = false; m.held = true;
+          var mm = offMotor(st, mo, m, inst, pumps);
+          mm.on = false; mm.held = true;
           say(mo.name + ' 過電流トリップ (51): 起動渋滞 (所内母線 ' + (mo.sec || 'A') + ' 電圧 ' + Math.round(vs * 100) + '%)');
         }
       });
@@ -254,8 +326,8 @@
         list.forEach(function (mo) {
           var m = st.m[mo.id];
           if ((mo.sec || 'A') !== sk || !m.on || mo.kW < 300) return;   // 低圧の小型補機は別の母線として止めない
-          try { mo.stop(inst, pumps); } catch (e) {}
-          m.on = false; m.starting = false; m.held = true; tripped.push(mo.name);
+          var mm = offMotor(st, mo, m, inst, pumps);
+          mm.on = false; mm.starting = false; mm.held = true; tripped.push(mo.name);
         });
         if (tripped.length) say('所内母線 ' + sk + ' 不足電圧 (27) 動作: ' + tripped.join('・') + ' 停止');
       }
@@ -282,6 +354,10 @@
     pairs.forEach(function (p) {
       var api = global[p[0]];
       if (api && api[p[1]]) hookProto(api[p[1]].prototype, PLANTS[p[2]], false);
+    });
+    [['PowerPlantSimBN800', 'bn800'], ['PowerPlantSimCANDU6', 'candu6'], ['PowerPlantSimVVER1200', 'vver1200'], ['PowerPlantSimGTHTR', 'gthtr300']].forEach(function (p) {
+      var e = global[p[0]];
+      if (e && e.Simulator) hookProto(e.Simulator.prototype, PLANTS[p[1]], false);
     });
     var R = global.RbmkBOP;
     if (R && !R.__mbHooked) {
