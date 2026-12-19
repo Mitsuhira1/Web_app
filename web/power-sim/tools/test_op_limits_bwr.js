@@ -39,4 +39,16 @@ check('炉心の平均ボイド率が小さいまま (< 0.06)', r.s.voidFrac < 0
 var b = mk();
 heat(b, 0.015, 0.03, function (s) { return s.coolantTempC > 140; }, 3 * 3600);
 check('出力 1.5〜3% の速い昇温は 55 ℃/h 逸脱', /昇温率 制限 \(55/.test(msgs(b.b)), (b.b._ol && b.b._ol.rateCount) + ' 回');
+// 運転モードで再循環ポンプ 2 台停止 [NRC Bulletin 88-07 Supp.1]
+var c = (function () {
+  var sim = sb.PowerPlantSimBWR.createSimulator('rated'), b = new sb.BwrBOP.BwrBOP(sim, 'rated');
+  for (var i = 0; i < 20; i++) b.step(1, 1);
+  return { sim: sim, b: b };
+})();
+check('定格では 2 台停止の警告なし', !/2 台停止/.test(msgs(c.b)), c.b.nis.mode);
+c.sim.stopRecircPump(0); c.sim.stopRecircPump(1);
+for (var i = 0; i < 5; i++) c.b.step(1, 1);
+check('運転モードで 2 台停止 → 手動スクラムの指示', /再循環ポンプ 2 台停止 \(運転モード\)/.test(msgs(c.b)), c.sim.getState().scramActive ? 'スクラム済み' : '運転中');
+for (var i = 0; i < 70 && !c.sim.getState().scramActive; i++) c.b.step(1, 1);
+check('スクラムせずに 1 分で未実施の記録', c.sim.getState().scramActive || /手動スクラムをしていない/.test(msgs(c.b)));
 console.log(ng ? 'NG ' + ng : 'すべて ok'); process.exit(ng ? 1 : 0);

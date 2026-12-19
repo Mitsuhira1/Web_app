@@ -14,6 +14,8 @@
  *  [GE] GE 運転手順書 LOP-2「昇温・昇圧」(NRC ML20066C809): BWR の昇温率は「どの 1 時間をとっても 55 ℃/h 以下」。
  *       昇温中は加熱出力で、圧力調整器 (バイパス弁) で圧力を段階的に上げ、モードスイッチを運転へ移すのは主蒸気圧 60 kg/cm² 超・APRM 5〜12%。
  *       3号機は負荷変化率・臨界の最低温度 (PWR の制限) は見ない。昇温・降温率だけを炉水温度で見る。
+ *  [B88] NRC Bulletin 88-07 Supplement 1 (LaSalle 2号 1988 の出力振動を受けて): 自動スクラムで領域振動を防げない炉では、
+ *       運転モードで再循環ポンプが 2 台とも止まったら手動スクラム。3号機は運転モードで 2 台停止を見張り、メッセージと回数を残す。
  *
  * 負荷変化: 「ステップ 10% + ランプ 5%/分」をそのまま枠にする (枠は 5%/分で増え、10% で頭打ち。
  *   出力が変わった分だけ枠を使う)。枠を使い切っても変えた分を「超過」として積算する。
@@ -46,6 +48,19 @@
     var sim = bop.sim; if (!sim || !(dt > 0)) return;
     var st = bop._ol || (bop._ol = fresh());
     var s = sim.getState ? sim.getState() : sim, t = sim.t || 0;
+    // ---- 運転モードで再循環ポンプ 2 台停止 → 手動スクラム [B88] ----
+    var on = s.recircPumpOn || [true, true];
+    var bothOff = !s.scramActive && bop.nis && bop.nis.mode === 'run' && (sim.pumpTripped || (!on[0] && !on[1]));
+    if (bothOff && !st.rcOff) {
+      st.rcOff = true; st.rcSince = t; st.rcCount = (st.rcCount || 0) + 1; st.rcLate = false;
+      msg(bop, '再循環ポンプ 2 台停止 (運転モード): 直ちに手動スクラム');
+    } else if (bothOff && !st.rcLate && t - st.rcSince > 60) {
+      st.rcLate = true; st.rcLateCount = (st.rcLateCount || 0) + 1;
+      msg(bop, '再循環ポンプ 2 台停止のまま 1 分: 手動スクラムをしていない');
+    } else if (!bothOff && st.rcOff) {
+      st.rcOff = false;
+    }
+
     st.acc += dt;
     if (st.acc < 10 || typeof s.coolantTempC !== 'number') return;
     st.acc = 0;
