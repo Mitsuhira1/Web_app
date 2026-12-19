@@ -466,7 +466,12 @@
     var cpC = coolantCpKJkgK(this.tAvgC);
     var mcCoolMJperK = d.coolantMassKg * cpC / 1000;
     var tAvgPrev = this.tAvgC;
-    this.tAvgC += (qFC - qSG) / mcCoolMJperK * h;
+    // 1 次冷却材ポンプの発熱 (2026-12-19)。NRC Westinghouse Technology Manual 19 章: 冷態からの昇温は崩壊熱と RCP の熱で行い、
+    // RCP 4 台で「約 50°F/h」(60→292 ℃ で約 8 時間)。この計算は 1 次系の金属の熱容量を持たず、SG 2 次側の熱容量は高温ほど大きいので、
+    // 一定の値では速さが揃わない。60→288 ℃ の所要時間が実機に近い約 10 時間になる実効値 3.5 MW/台 とした
+    // (このため昇温の初めは約 49 ℃/h と資料の値より速い。上限の 100°F/h = 55.6 ℃/h 以内)。
+    var qPump = 3.5 * (this.pumpsRunningEff || 0);
+    this.tAvgC += (qFC + qPump - qSG) / mcCoolMJperK * h;
     // 低温停止からの昇温時: 一次温度に応じた P-T 曲線に沿って加圧器設定圧を 2.5 → 15.51 MPa へ昇圧する
     // (60℃のまま待機する cold_shutdown 時は tAvg <= 70℃ なので 2.5 MPa 保持が維持される)
     if (this.ic.id === 'cold_shutdown' && this.tAvgC > 70) {
@@ -518,7 +523,7 @@
     if (this.breakerClosed) this.tgSpeedFrac = 1;
     else if (!this.turbineTripped && this.tgRoll && rollAvail > 0) this.tgSpeedFrac = Math.min(1, this.tgSpeedFrac + rollAvail * h / 180);
     else this.tgSpeedFrac = Math.max(0, this.tgSpeedFrac - h * (0.0004 + 0.0016 * this.tgSpeedFrac));
-    var mdotTurbine = this.turbineTripped ? 0.002 * d.mdotSteamRatedKgS
+    var mdotTurbine = this.turbineTripped ? 0.002 * d.mdotSteamRatedKgS * clamp(pRatio, 0, 1.25)   // 閉じた弁からの漏れ (圧力に比例。2026-12-19: 低圧で一定量抜けて昇温が止まっていた)
       : this.breakerClosed ? this.turbineValve * d.mdotSteamRatedKgS * clamp(pRatio, 0, 1.25)
       : this.tgRoll ? ((this.tgSpeedFrac < 0.999 ? 0.02 : 0) + 0.03 * this.tgSpeedFrac) * d.mdotSteamRatedKgS * clamp(pRatio, 0, 1.25) * (rollAvail > 0 ? 1 : 0)   // 無負荷で回す蒸気
       : 0;

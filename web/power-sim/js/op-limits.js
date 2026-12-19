@@ -6,10 +6,11 @@
  * 根拠 (どちらも中身を確かめた資料):
  *  [W]  Westinghouse PWR 安全解析書 第 15 章 15.0.2.1 (NRC ML20094D351):
  *       通常運転の負荷変化は「ランプ 5%/分まで」「ステップ ±10% まで」。
- *  [WF] Waterford 3 技術仕様 3/4.4.8 (NRC ML020100298):
- *       1 次系 (低温側) の昇温率 30°F/h (200°F 未満)・50°F/h (200〜345°F)・60°F/h (345°F 超)、
- *       降温率 100°F/h (110°F 以上)・30°F/h (110°F 未満)。どの 1 時間をとってもこの値以内。
+ *  [WM] NRC Westinghouse Technology Manual 19 章 (NRC ML11223A342): 冷態からの昇温は崩壊熱と RCP の熱で、4 台で約 50°F/h。
+ *       昇温・降温とも 100°F/h を超えない。臨界は無負荷温度 557°F で行い、技術仕様は臨界に 551°F 以上を求める。
+ *  [WF] Waterford 3 技術仕様 3/4.4.8 (NRC ML020100298): 昇温・降温率は「どの 1 時間をとっても」の値。
  *       逸脱したら 30 分以内に制限内へ戻す。戻らなければ 6 時間以内に高温待機。
+ *  [PB] Point Beach 技術仕様 LCO 3.4.2 (NRC ML993490424): 臨界の最低温度を割ったら 30 分以内に未臨界にする。
  *
  * 負荷変化: 「ステップ 10% + ランプ 5%/分」をそのまま枠にする (枠は 5%/分で増え、10% で頭打ち。
  *   出力が変わった分だけ枠を使う)。枠を使い切っても変えた分を「超過」として積算する。
@@ -21,18 +22,15 @@
   'use strict';
 
   var F2C = 5 / 9;
-  function heatLimC(tC) {              // 昇温率の許容量 [℃/h]
-    var tF = tC * 9 / 5 + 32;
-    return (tF < 200 ? 30 : tF <= 345 ? 50 : 60) * F2C;
-  }
-  function coolLimC(tC) {              // 降温率の許容量 [℃/h]
-    var tF = tC * 9 / 5 + 32;
-    return (tF >= 110 ? 100 : 30) * F2C;
-  }
+  // 2号機は Westinghouse 型 4 ループ。NRC Westinghouse Technology Manual 19 章の注意 (付録 19-1):
+  // 「加圧器・1 次系とも 100°F/h を超えない」。温度帯で値を分けているのは Waterford 3 (CE 型) の技術仕様なので使わない。
+  function heatLimC(tC) { return 100 * F2C; }   // 昇温率の許容量 [℃/h]
+  function coolLimC(tC) { return 100 * F2C; }   // 降温率の許容量 [℃/h]
 
   function fresh() {
     return { bucket: 10, lastPct: null, hold: 0, ldOver: false, ldExcess: 0, ldCount: 0,
-      tq: [], acc: 0, rateOver: false, rateSince: 0, rateCount: 0, rate6h: false };
+      tq: [], acc: 0, rateOver: false, rateSince: 0, rateCount: 0, rate6h: false,
+      critLo: false, critSince: 0, critCount: 0, crit30: false };
   }
 
   function update(bop, dt) {
@@ -63,7 +61,21 @@
       }
     }
 
-    // ---- 1 次系 昇温・降温率 [WF] ----
+    // ---- 臨界の最低温度 [WM][PB]: 551°F (288.3 ℃) 未満で臨界にしない。割ったら 30 分以内に未臨界 ----
+    var crit = !s.scramActive && s.reactivity && s.reactivity.totalPcm > -30 && s.powerFrac > 1e-7;
+    var lowT = crit && typeof s.tAvgC === 'number' && s.tAvgC < 288.3;
+    if (lowT && !st.critLo) {
+      st.critLo = true; st.critSince = t; st.critCount++; st.crit30 = false;
+      bop._msg('臨界の最低温度 (288 ℃) 未満で臨界 (平均温度 ' + s.tAvgC.toFixed(0) + ' ℃): 30 分以内に未臨界へ');
+    } else if (!lowT && st.critLo) {
+      st.critLo = false;
+      bop._msg('臨界の最低温度の制限 解除' + (crit ? ' (平均温度 ' + s.tAvgC.toFixed(0) + ' ℃)' : ' (未臨界)'));
+    } else if (lowT && !st.crit30 && t - st.critSince > 1800) {
+      st.crit30 = true;
+      bop._msg('臨界の最低温度 未満が 30 分継続: 保安規定の完了時間を超過');
+    }
+
+    // ---- 1 次系 昇温・降温率 [WM][WF] ----
     st.acc += dt;
     if (st.acc >= 10 && typeof s.tColdC === 'number') {
       st.acc = 0;
