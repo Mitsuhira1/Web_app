@@ -358,6 +358,123 @@
       mitigateWhen: quietFor(300),
       debrief: '水車発電機1台のトリップでした。水撃が収まるのを見て、残りの台数で運転を続けるのが正解です。' }
   );
+  // ---- 7〜10号機 (計算の状態の名前が 1〜6号機と違うので、停止の判定は号機ごとに見る)
+  function up710(s) { var a = s.alarms || {}; return !s.tgTripped && !a.AZ && !a.SCRAM && !a.RSS && !a.SDS1 && !a.SDS2 && !s.sds1Tripped && !s.sds2Tripped && !s.scram && !s.rssTripped; }
+  function quiet710(sec) { return function (s, ctx) { return ctx.tSinceMain > sec && up710(s); }; }
+  TROUBLES.push(
+    // ---- 7号機 BN-800
+    { id: 'N7-S1', name: '炉出口 Na 温度計ドリフト', level: 'small', plants: ['bn800'],
+      faults: [{ type: 'sensor', channel: 'tout', mode: 'drift', value: 0.01 }],
+      detection: '炉出口 Na の指示だけが上がり続け、出力・1次流量・炉入口 Na・主蒸気は変わらない。',
+      mitigateWhen: quiet710(600),
+      debrief: '炉出口 Na 温度計のドリフトでした。プラントは正常です。出力と流量、2次側の温度との食い違いで見抜き、運転を続けるのが正解です。' },
+    { id: 'N7-S2', name: '1次主循環ポンプ性能低下', level: 'small', plants: ['bn800'],
+      faults: [{ type: 'pump.degrade', value: 0.12, rampSec: 600 }],
+      detection: '1次流量がゆっくり下がり、炉出口 Na と出力／流量比が上がっていく。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 600 && up710(s) && s.powerFrac < 0.92; },
+      debrief: '1次主循環ポンプの性能低下でした。流量に見合う所まで出力を下げ、炉出口 Na を保つのが正解です。' },
+    { id: 'N7-S3', name: '給水弁固着', level: 'small', plants: ['bn800'],
+      faults: [{ type: 'valve.feedStuck' }],
+      detection: '給水を自動にしても給水流量が変わらず、負荷を変えると主蒸気の圧力・温度がずれていく。',
+      mitigateWhen: quiet710(600),
+      debrief: '給水弁の固着でした。弁が動かないので、給水量に見合う出力・負荷で運転するのが正解です。' },
+    { id: 'N7-M1', name: '給水ポンプ能力低下', level: 'medium', plants: ['bn800'],
+      faults: [{ type: 'feed.capacity', value: 0.75 }],
+      detection: '給水流量が蒸気流量に追いつかず、主蒸気の圧力と温度が崩れる。',
+      mitigateWhen: function (s) { return up710(s) && s.powerFrac < 0.8; },
+      debrief: '給水ポンプの能力低下でした。予備の給水ポンプを足すか、給水が追いつく所まで出力を下げるのが正解です。' },
+    { id: 'N7-M2', name: 'SG 伝熱管の水漏えい', level: 'medium', plants: ['bn800'],
+      precursor: { leadSec: 240, note: '1 ループの SG 水素計だけが少しずつ上がる', faults: [{ type: 'sg.leak', target: 1, value: 0.00004 }] },
+      faults: [{ type: 'sg.leak', target: 1, value: 0.00012 }],
+      escalation: { afterSec: 900, note: '漏えいが広がる', faults: [{ type: 'sg.leak', target: 1, value: 0.0004 }] },
+      detection: 'SG-2 の水素計だけが上がり、ほかの 2 ループは変わらない。',
+      mitigateWhen: function (s) { return s.sgIsolated && s.sgIsolated[1]; },
+      debrief: 'SG-2 の伝熱管からの水漏えいでした。水素計の上昇で見抜き、そのループの SG を隔離して出力を 2/3 以下にするのが正解です。放置すると水素 高高で АЗ になります。' },
+    { id: 'N7-L1', name: '1次主循環ポンプ 1 台トリップ', level: 'large', plants: ['bn800'],
+      faults: [{ type: 'pump.trip', target: 0, value: 1 }],
+      detection: '1次流量が急に下がり、АП で出力が 60% へ自動で下がる。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 300 && !s.tgTripped; },
+      debrief: '1次主循環ポンプ 1 台のトリップでした。АП の動作を確かめ、残り 2 台で負荷を合わせるのが正解です。' },
+    // ---- 8号機 CANDU 6
+    { id: 'N8-S1', name: '1次系圧力計ドリフト', level: 'small', plants: ['candu6'],
+      faults: [{ type: 'sensor', channel: 'pressure', mode: 'drift', value: 0.0004 }],
+      detection: '1次系圧力の指示だけが動き、加圧器水位・ヒータ・ブリードの動きと合わない。',
+      mitigateWhen: quiet710(600),
+      debrief: '1次系圧力計のドリフトでした。プラントは正常です。加圧器の状態との食い違いで見抜き、運転を続けるのが正解です。' },
+    { id: 'N8-S2', name: '1次冷却材ポンプ性能低下', level: 'small', plants: ['candu6'],
+      faults: [{ type: 'pump.degrade', value: 0.15, rampSec: 600 }],
+      detection: '1次流量がゆっくり下がり、出口ヘッダ温度が上がる。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 600 && up710(s) && s.powerFrac < 0.9; },
+      debrief: '1次冷却材ポンプの性能低下でした。流量に見合う出力へ下げるのが正解です。' },
+    { id: 'N8-S3', name: '給水弁固着', level: 'small', plants: ['candu6'],
+      faults: [{ type: 'valve.feedStuck' }],
+      detection: 'SG 水位の制御が効かず、負荷を変えると SG 水位がずれていく。',
+      mitigateWhen: quiet710(600),
+      debrief: '給水弁の固着でした。弁が動かないので、給水量に見合う出力で運転するのが正解です。' },
+    { id: 'N8-M1', name: '給水ポンプ能力低下', level: 'medium', plants: ['candu6'],
+      faults: [{ type: 'feed.capacity', value: 0.75 }],
+      detection: '給水流量が蒸気流量に追いつかず、4 基の SG 水位がそろって下がる。',
+      mitigateWhen: function (s) { return up710(s) && s.powerFrac < 0.8; },
+      debrief: '給水ポンプの能力低下でした。予備の給水ポンプを足すか、出力目標を下げるのが正解です。SG 水位 −1.2 m で SDS1 が働きます。' },
+    { id: 'N8-L1', name: '1次冷却材ポンプ 1 台トリップ', level: 'large', plants: ['candu6'],
+      faults: [{ type: 'pump.trip', target: 0, value: 1 }],
+      detection: '1次流量が急に下がり、ステップバックで出力が下がる。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 300; },
+      debrief: '1次冷却材ポンプ 1 台のトリップでした。ステップバックの動作と、SDS が必要な状態かを確かめるのが正解です。' },
+    // ---- 9号機 VVER-1200
+    { id: 'N9-S1', name: '1次系圧力計ドリフト', level: 'small', plants: ['vver1200'],
+      faults: [{ type: 'sensor', channel: 'pressure', mode: 'drift', value: 0.0005 }],
+      detection: '1次系圧力の指示だけが動き、加圧器水位・ヒータ・スプレイの動きと合わない。',
+      mitigateWhen: quiet710(600),
+      debrief: '1次系圧力計のドリフトでした。プラントは正常です。加圧器の状態との食い違いで見抜き、運転を続けるのが正解です。' },
+    { id: 'N9-S2', name: 'ГЦН 性能低下', level: 'small', plants: ['vver1200'],
+      faults: [{ type: 'pump.degrade', value: 0.15, rampSec: 600 }],
+      detection: '1次流量がゆっくり下がり、炉出口温度とサブクールの減りが進む。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 600 && up710(s) && s.powerFrac < 0.9; },
+      debrief: 'ГЦН の性能低下でした。流量に見合う出力へ下げ、サブクールを保つのが正解です。' },
+    { id: 'N9-S3', name: '給水弁固着', level: 'small', plants: ['vver1200'],
+      faults: [{ type: 'valve.feedStuck' }],
+      detection: 'SG 水位の制御が効かず、負荷を変えると SG 水位がずれていく。',
+      mitigateWhen: quiet710(600),
+      debrief: '給水弁の固着でした。弁が動かないので、給水量に見合う出力で運転するのが正解です。' },
+    { id: 'N9-M1', name: '給水ポンプ能力低下', level: 'medium', plants: ['vver1200'],
+      faults: [{ type: 'feed.capacity', value: 0.75 }],
+      detection: '給水流量が蒸気流量に追いつかず、4 基の SG 水位がそろって下がる。',
+      mitigateWhen: function (s) { return up710(s) && s.powerFrac < 0.8; },
+      debrief: '給水ポンプの能力低下でした。予備の給水ポンプを足すか、出力を下げるのが正解です。SG 水位 −0.8 m で АЗ になります。' },
+    { id: 'N9-M2', name: 'ほう酸の希釈', level: 'medium', plants: ['vver1200'],
+      faults: [{ type: 'boron.dilution', value: 0.4 }],
+      detection: 'ホウ酸濃度が下がり、АРМ が第 10 群を挿入していく。手動なら出力と炉出口温度が上がる。',
+      mitigateWhen: quiet710(900),
+      debrief: '補給系からの希釈でした。第 10 群の位置とホウ酸濃度の変化で見抜き、ホウ酸を注入して戻すのが正解です。' },
+    { id: 'N9-L1', name: 'ГЦН 1 台トリップ', level: 'large', plants: ['vver1200'],
+      faults: [{ type: 'pump.trip', target: 0, value: 1 }],
+      detection: '1次流量が急に下がり、УПЗ で第 7 群が落ちて出力が約 50% になる。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 300; },
+      debrief: 'ГЦН 1 台のトリップでした。УПЗ の動作を確かめ、負荷を残りの ГЦН に見合う所まで下げるのが正解です。' },
+    // ---- 10号機 GTHTR300
+    { id: 'N10-S1', name: '炉出口温度計ドリフト', level: 'small', plants: ['gthtr300'],
+      faults: [{ type: 'sensor', channel: 'tout', mode: 'drift', value: 0.01 }],
+      detection: '炉出口の指示だけが上がり、出力・He 流量・タービン出口温度は変わらない。',
+      mitigateWhen: quiet710(600),
+      debrief: '炉出口温度計のドリフトでした。プラントは正常です。ほかの温度との食い違いで見抜くのが正解です。' },
+    { id: 'N10-S2', name: '前置冷却器 送風機 2 台停止', level: 'small', plants: ['gthtr300'],
+      faults: [{ type: 'fan.loss', value: 2 }],
+      detection: '送風機の台数表示は変わらないのに、圧縮機入口温度が約 28 ℃ から 36 ℃ へ上がり、電気出力が少し下がる。',
+      mitigateWhen: quiet710(600),
+      debrief: '前置冷却器の送風機 2 台の停止でした。圧縮機入口温度の上がり方で見抜き、負荷を下げるか送風機の状態を確かめるのが正解です。' },
+    { id: 'N10-M1', name: 'ヘリウムの小漏えい', level: 'medium', plants: ['gthtr300'],
+      faults: [{ type: 'he.leak', value: 0.08 }],
+      escalation: { afterSec: 1200, note: '漏えいが広がる', faults: [{ type: 'he.leak', value: 0.2 }] },
+      detection: '在庫量が少しずつ下がり、自動の在庫量調整が貯蔵タンクからヘリウムを足し続ける。タンクが減っていく。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 600 && up710(s) && s.powerFrac < 0.7; },
+      debrief: '1次系からのヘリウムの小漏えいでした。タンクの減り方で見抜き、タンクが空になる前に負荷を下げて計画停止へ向かうのが正解です。' },
+    { id: 'N10-L1', name: 'ヘリウムの大漏えい', level: 'large', plants: ['gthtr300'],
+      faults: [{ type: 'he.leak', value: 6.0 }],
+      detection: '在庫量・He 圧力・流量が急に下がり、出力が落ちて約 10 分でスクラムになる。',
+      mitigateWhen: function (s) { return !!s.scram; },
+      debrief: 'ヘリウムの大漏えいでした。スクラム後は VCS と SCS で除熱できているかを確かめるのが正解です。' }
+  );
   // 号機ごとの「安定している」(ランダムの故障は安定した運転中だけ入れる)
   var STABLE = {
     rbmk1000: function (s) {
@@ -369,6 +486,10 @@
     bwr: function (s) { return !s.damaged && notTripped(s) && !s.alarms.length && s.powerFrac > 0.2 && Math.abs(s.electricMW - s.gridDemandMW) < 0.08 * 1100; },
     steam: function (s) { return notTripped(s) && !s.alarms.length && s.grossMW > 120 && Math.abs(s.grossMW - s.loadDemandMW) < 0.08 * 600; },
     gtcc: function (s) { return notTripped(s) && !s.stTripped && !s.alarms.length && s.grossMW > 170 && Math.abs(s.grossMW - s.loadDemandMW) < 0.08 * 840; },
+    bn800: function (s) { return up710(s) && s.powerFrac > 0.3 && Math.abs(s.elecMW - (s.loadSet != null ? s.loadSet : s.elecMW)) < 0.08 * 880; },
+    candu6: function (s) { return up710(s) && s.powerFrac > 0.3; },
+    vver1200: function (s) { return up710(s) && s.powerFrac > 0.3; },
+    gthtr300: function (s) { return up710(s) && s.powerFrac > 0.3 && s.brk; },
     hydro: function (s, sim) { return s.mode === 'generate' && s.unitsOnline > 0 && !s.alarms.length && s.grossMW > 300 && (sim.powerDemandMW == null || Math.abs(s.grossMW - sim.powerDemandMW) < 0.08 * 1950); }
   };
 
@@ -548,8 +669,10 @@
     // 新規警報の検出 (検知時刻の材料)
     var newAlarm = false;
     if (prev) {
-      var prevIds = {}; prev.alarms.forEach(function (a) { prevIds[a.id] = 1; });
-      s.alarms.forEach(function (a) { if (!prevIds[a.id]) newAlarm = true; });
+      // 7〜10号機の alarms は { 名前: true/false } の形なので、点いている名前の並びにそろえる
+      var almL = function (x) { return Array.isArray(x) ? x : Object.keys(x || {}).filter(function (k) { return x[k]; }).map(function (k) { return { id: k }; }); };
+      var prevIds = {}; almL(prev.alarms).forEach(function (a) { prevIds[a.id] = 1; });
+      almL(s.alarms).forEach(function (a) { if (!prevIds[a.id]) newAlarm = true; });
     }
 
     // シナリオ

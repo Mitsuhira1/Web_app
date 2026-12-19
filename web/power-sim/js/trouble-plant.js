@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   if (!window.TroubleSys) return;
-  var m = /\/(pwr|bwr|steam|gtcc|hydro)\//.exec(location.pathname);
+  var m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.exec(location.pathname);
   if (!m) return;
   var PLANT = m[1];
   var qs = new URLSearchParams(location.search);
@@ -41,7 +41,8 @@
   }
 
   if (mode === 'random') {
-    [window.PowerPlantSimPWR, window.PowerPlantSimBWR, window.PowerPlantSimSteam, window.PowerPlantSimGTCC, window.PowerPlantSimHydro]
+    [window.PowerPlantSimPWR, window.PowerPlantSimBWR, window.PowerPlantSimSteam, window.PowerPlantSimGTCC, window.PowerPlantSimHydro,
+     window.PowerPlantSimBN800, window.PowerPlantSimCANDU6, window.PowerPlantSimVVER1200, window.PowerPlantSimGTHTR]
       .forEach(function (a) { if (a) wrapClass(a.Simulator || a.SteamSim || a.HydroSim); });
   } else {
     // シナリオ: 盤ができてから設定のウィンドウを開き、シナリオの欄へ

@@ -155,7 +155,7 @@
         { id: 'cold', tag: 'IC-03', ja: '停止 (Na 250 ℃ 保温)', en: 'Shutdown (Na 250 ℃)', out: '0 MWe', stJa: '停止', stEn: 'STOP' }
       ],
       skins: ['c'],
-      features: { diagram: false, trouble: false, scenario: false, multi: false }
+      features: { diagram: false, trouble: true, scenario: false, multi: false }
     },
     {
       unitNo: 8,
@@ -175,7 +175,7 @@
         { id: 'cold', tag: 'IC-03', ja: '停止 (GSS)', en: 'Shutdown (GSS)', out: '0 MWe', stJa: '停止', stEn: 'STOP' }
       ],
       skins: ['c'],
-      features: { diagram: false, trouble: false, scenario: false, multi: false }
+      features: { diagram: false, trouble: true, scenario: false, multi: false }
     },
     {
       unitNo: 9,
@@ -195,7 +195,7 @@
         { id: 'cold', tag: 'IC-03', ja: '冷態停止', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
-      features: { diagram: false, trouble: false, scenario: false, multi: false }
+      features: { diagram: false, trouble: true, scenario: false, multi: false }
     },
     {
       unitNo: 10,
@@ -215,7 +215,7 @@
         { id: 'cold', tag: 'IC-03', ja: '冷態停止', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
-      features: { diagram: false, trouble: false, scenario: false, multi: false }
+      features: { diagram: false, trouble: true, scenario: false, multi: false }
     }
   ];
 
