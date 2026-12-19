@@ -288,6 +288,7 @@
     if (['generate', 'pump', 'standby'].indexOf(mode) < 0) return false;
     if (mode === this.mode) return false;
     var P = PLANT, turning = this.speedRpm > P.ratedSpeedRpm * 0.05;
+    if (this.coverFail && mode !== 'standby') { this._event('IL_FAIL', '起動不可: 水車 上蓋 破損・発電所内 浸水'); return false; }
     if (mode === 'pump' && turning) { this._event('IL_FAIL', '揚水起動不可: 回転中 (止まるのを待つ)'); return false; }
     if (mode === 'generate' && (this.mode === 'pump' || (this.rotDir < 0 && turning))) { this._event('IL_FAIL', '発電起動不可: 揚水の向きに回転中 (止まるのを待つ)'); return false; }
     this.mode = mode;
@@ -481,6 +482,29 @@
       var out = Math.min(this.upperVolumeM3, P.usableVolumeM3 / 1500 * dt);
       this.upperVolumeM3 -= out; this.totalVolumeM3 -= out; this.spillM3 += out;
     }
+    // ===== 推奨外の運転帯 (ラフ領域) の積み重ねによる上蓋ボルトの疲労と破損 (サヤノ・シュシェンスカヤ 2009 型) =====
+    // サヤノ 2号機は推奨外の帯 (265〜570 MW) を出力調整で何度も通り、振動が他号機の 4 倍超 (0.84 mm) に増え、
+    // 上蓋のボルト 49 本中 41 本に疲労き裂が入っていた。帯に入った直後にボルトが切れ、上蓋と回転体が水圧で持ち上がり、
+    // 発電所内が浸水。電源を失って取水ゲートの自動閉は働かず、手動で約 25 分かけて閉めた。
+    // 疲労の進み方 (ラフ指標 1.0 で約 1 時間で破損) は、実機の数年分を縮めた推定。
+    if (this.coverFatigue == null) { this.coverFatigue = 0; this.coverFail = false; this.floodM3 = 0; this._fatMsg = 0; }
+    var rz = this.currentRough || 0;
+    if (!this.coverFail && this.mode === 'generate' && this.synchronized && rz > 0.5) {
+      this.coverFatigue = Math.min(1, this.coverFatigue + dt * (rz - 0.5) * 2 / 3600);
+      if (this._fatMsg < 1 && this.coverFatigue >= 0.3) { this._fatMsg = 1; this._event('VIB', '水車 振動 増大 (推奨外の運転帯での運転が続いている)'); }
+      if (this._fatMsg < 2 && this.coverFatigue >= 0.6) { this._fatMsg = 2; this._event('VIB', '水車 振動 規定値超過 (上蓋の取付ボルトに疲労のおそれ。推奨外の帯を避けること)'); }
+      if (this.coverFatigue >= 1) {
+        this.coverFail = true;
+        this._event('COVER_FAIL', '水車 上蓋 破損 (取付ボルト 疲労破断): 発電所内 浸水、所内電源喪失。入口弁の自動閉が働かない。入口弁を手動で閉めること');
+        if (!this.isolated) this.commandTrip();
+        for (var vi = 0; vi < 3; vi++) if (this.valveOpenAt(vi)) this.valveMan[vi] = true;
+      }
+    }
+    if (this.coverFail) {
+      var nOpen = 0; for (var vj = 0; vj < 3; vj++) if (this.valveOpenAt(vj)) nOpen++;
+      var qf = Math.min(this.upperVolumeM3, 256 * nOpen / 3 * dt);
+      this.upperVolumeM3 -= qf; this.totalVolumeM3 -= qf; this.floodM3 += qf;
+    }
     // 上池水位 高高: 揚水を自動で止める。止めるのは水位計の指示 (計器故障で低く出ると止まらない)
     if (this.mode === 'pump' && !this.isolated && this.synchronized && !this.damBreach &&
         this._fInd('upperLevel', this.upperVolumeM3 / P.usableVolumeM3) > 0.99) {
@@ -540,6 +564,7 @@
     var qUnitNow = qNowAbs / Math.max(this.unitsOnline, 1);
     var cav = cavitationMargin(qUnitNow, Math.max(stC.hNet, 1), this.speedRpm / P.ratedSpeedRpm);
     this._alarm('CAVITATION', this.mode === 'generate' && qNowAbs > 10 && cav.margin < 1.0, 'キャビテーション指標 余裕なし');
+    this._alarm('VIB_HI', (this.coverFatigue || 0) >= 0.6 && (this.currentRough || 0) > 0.3 || !!this.coverFail, this.coverFail ? '水車 上蓋 破損・浸水' : '水車 振動高');
     this._alarm('OVERSPEED', this.speedRpm > P.ratedSpeedRpm * 1.12, '過速度');
     this.currentCavitation = cav;
     this.currentEta = this.mode === 'generate' && stC.q > 0.5
@@ -587,6 +612,8 @@
       netHeadM: this.currentHead ? this.currentHead.net : 0,
       surgeHeadM: this.surgeHeadM, surgePeakM: this.surgePeakM,
       upperVolumeM3: this.upperVolumeM3, lowerVolumeM3: this.lowerVolumeM3, damBreach: !!this.damBreach, spillM3: this.spillM3 || 0,
+      coverFatigue: this.coverFatigue || 0, coverFail: !!this.coverFail, floodM3: this.floodM3 || 0,
+      turbineVibMm: this.mode === 'generate' ? 0.15 * (1 + 3 * (this.coverFatigue || 0)) * (0.4 + (this.currentRough || 0)) : 0,
       upperLevelFrac: this.upperVolumeM3 / P.usableVolumeM3,
       lowerLevelFrac: this.lowerVolumeM3 / P.usableVolumeM3,
       volumeResidualM3: this.volumeResidualM3,
