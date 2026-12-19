@@ -1,4 +1,4 @@
-/* 運転上の制限の監視 (2号機 PWR)
+/* 運転上の制限の監視 (2号機 PWR・3号機 BWR)
  *
  * 2026-12-19 ユーザーの指示「速く・雑に動かしても失敗にならない」の対策の第 1 段。
  * 画面には何も足さない。逸脱は 2号機のメッセージ欄 (BOP の _msg) に出し、回数と量を記録する。
@@ -11,6 +11,9 @@
  *  [WF] Waterford 3 技術仕様 3/4.4.8 (NRC ML020100298): 昇温・降温率は「どの 1 時間をとっても」の値。
  *       逸脱したら 30 分以内に制限内へ戻す。戻らなければ 6 時間以内に高温待機。
  *  [PB] Point Beach 技術仕様 LCO 3.4.2 (NRC ML993490424): 臨界の最低温度を割ったら 30 分以内に未臨界にする。
+ *  [GE] GE 運転手順書 LOP-2「昇温・昇圧」(NRC ML20066C809): BWR の昇温率は「どの 1 時間をとっても 55 ℃/h 以下」。
+ *       昇温中は加熱出力で、圧力調整器 (バイパス弁) で圧力を段階的に上げ、モードスイッチを運転へ移すのは主蒸気圧 60 kg/cm² 超・APRM 5〜12%。
+ *       3号機は負荷変化率・臨界の最低温度 (PWR の制限) は見ない。昇温・降温率だけを炉水温度で見る。
  *
  * 負荷変化: 「ステップ 10% + ランプ 5%/分」をそのまま枠にする (枠は 5%/分で増え、10% で頭打ち。
  *   出力が変わった分だけ枠を使う)。枠を使い切っても変えた分を「超過」として積算する。
@@ -33,6 +36,38 @@
       critLo: false, critSince: 0, critCount: 0, crit30: false };
   }
 
+  function msg(bop, txt) {
+    if (typeof bop._msg === 'function') bop._msg(txt);
+    else if (bop._maint && bop._maint.pushMsg) bop._maint.pushMsg(txt, bop.t);
+  }
+
+  // 3号機 BWR: 炉水温度の昇温・降温率 [GE] 55 ℃/h (どの 1 時間でも)
+  function updateBwr(bop, dt) {
+    var sim = bop.sim; if (!sim || !(dt > 0)) return;
+    var st = bop._ol || (bop._ol = fresh());
+    var s = sim.getState ? sim.getState() : sim, t = sim.t || 0;
+    st.acc += dt;
+    if (st.acc < 10 || typeof s.coolantTempC !== 'number') return;
+    st.acc = 0;
+    var T = s.coolantTempC;
+    st.tq.push({ t: t, T: T });
+    while (st.tq.length && t - st.tq[0].t > 3600) st.tq.shift();
+    var over = null;
+    for (var i = 0; i < st.tq.length - 1; i++) {
+      var dT = T - st.tq[i].T;
+      if (dT > BWR_LIM_C) { over = '昇温'; break; }
+      if (-dT > BWR_LIM_C) { over = '降温'; break; }
+    }
+    if (over && !st.rateOver) {
+      st.rateOver = true; st.rateSince = t; st.rateCount++;
+      msg(bop, '原子炉 ' + over + '率 制限 (55 ℃/h) 逸脱 (炉水 ' + T.toFixed(0) + ' ℃)');
+    } else if (!over && st.rateOver) {
+      st.rateOver = false;
+      msg(bop, '原子炉 昇温・降温率 制限内に復帰');
+    }
+  }
+  var BWR_LIM_C = 55;
+
   function update(bop, dt) {
     var sim = bop.sim; if (!sim || !(dt > 0)) return;
     var st = bop._ol || (bop._ol = fresh());
@@ -53,11 +88,11 @@
         st.ldExcess += -st.bucket; st.bucket = 0;
         if (!st.ldOver) {
           st.ldOver = true; st.ldCount++;
-          bop._msg('負荷変化率 超過: 通常運転の限度 (ランプ 5%/分・ステップ 10%) を超えて出力を変えています');
+          msg(bop, '負荷変化率 超過: 通常運転の限度 (ランプ 5%/分・ステップ 10%) を超えて出力を変えています');
         }
       } else if (st.ldOver && st.bucket >= 9.5) {
         st.ldOver = false;
-        bop._msg('負荷変化率 制限内に復帰 (超過の積算 ' + st.ldExcess.toFixed(1) + '%)');
+        msg(bop, '負荷変化率 制限内に復帰 (超過の積算 ' + st.ldExcess.toFixed(1) + '%)');
       }
     }
 
@@ -66,13 +101,13 @@
     var lowT = crit && typeof s.tAvgC === 'number' && s.tAvgC < 288.3;
     if (lowT && !st.critLo) {
       st.critLo = true; st.critSince = t; st.critCount++; st.crit30 = false;
-      bop._msg('臨界の最低温度 (288 ℃) 未満で臨界 (平均温度 ' + s.tAvgC.toFixed(0) + ' ℃): 30 分以内に未臨界へ');
+      msg(bop, '臨界の最低温度 (288 ℃) 未満で臨界 (平均温度 ' + s.tAvgC.toFixed(0) + ' ℃): 30 分以内に未臨界へ');
     } else if (!lowT && st.critLo) {
       st.critLo = false;
-      bop._msg('臨界の最低温度の制限 解除' + (crit ? ' (平均温度 ' + s.tAvgC.toFixed(0) + ' ℃)' : ' (未臨界)'));
+      msg(bop, '臨界の最低温度の制限 解除' + (crit ? ' (平均温度 ' + s.tAvgC.toFixed(0) + ' ℃)' : ' (未臨界)'));
     } else if (lowT && !st.crit30 && t - st.critSince > 1800) {
       st.crit30 = true;
-      bop._msg('臨界の最低温度 未満が 30 分継続: 保安規定の完了時間を超過');
+      msg(bop, '臨界の最低温度 未満が 30 分継続: 保安規定の完了時間を超過');
     }
 
     // ---- 1 次系 昇温・降温率 [WM][WF] ----
@@ -90,18 +125,18 @@
       }
       if (over && !st.rateOver) {
         st.rateOver = true; st.rateSince = t; st.rateCount++; st.rate6h = false;
-        bop._msg('1次系 ' + over + '率 制限逸脱 (低温側 ' + s.tColdC.toFixed(0) + ' ℃): 30 分以内に制限内へ戻す');
+        msg(bop, '1次系 ' + over + '率 制限逸脱 (低温側 ' + s.tColdC.toFixed(0) + ' ℃): 30 分以内に制限内へ戻す');
       } else if (!over && st.rateOver) {
         st.rateOver = false;
-        bop._msg('1次系 昇温・降温率 制限内に復帰');
+        msg(bop, '1次系 昇温・降温率 制限内に復帰');
       } else if (over && st.rateOver && !st.rate6h && t - st.rateSince > 1800) {
         st.rate6h = true;
-        bop._msg('1次系 昇温・降温率 逸脱が 30 分継続: 6 時間以内に高温待機へ');
+        msg(bop, '1次系 昇温・降温率 逸脱が 30 分継続: 6 時間以内に高温待機へ');
       }
     }
   }
 
-  function hookProto(proto) {
+  function hookProto(proto, fn) {
     if (!proto || proto.__olHooked) return;
     var orig = proto.step; if (typeof orig !== 'function') return;
     Object.defineProperty(proto, '__olHooked', { value: true });
@@ -109,14 +144,16 @@
       var t0 = this.sim ? this.sim.t || 0 : 0;
       var r = orig.apply(this, arguments);
       var dt = (this.sim ? this.sim.t || 0 : 0) - t0;
-      try { update(this, dt); } catch (e) { if (global.console) console.warn('op-limits', e); }
+      try { fn(this, dt); } catch (e) { if (global.console) console.warn('op-limits', e); }
       return r;
     };
   }
 
   function install() {
     var P = global.PwrBOP;
-    if (P && P.PwrBOP) hookProto(P.PwrBOP.prototype);
+    if (P && P.PwrBOP) hookProto(P.PwrBOP.prototype, update);
+    var Q = global.BwrBOP;
+    if (Q && Q.BwrBOP) hookProto(Q.BwrBOP.prototype, updateBwr);
   }
   install();
 

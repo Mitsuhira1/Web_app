@@ -253,7 +253,7 @@
     this.steamFlowKgS = this.feedFlowKgS;
     this.massResidualKgS = 0; this.energyResidualFrac = 0;
     this._pvInit(); this.rcicRun = false;   // 配管操作の盤の弁 (pipe-valves.js) と RCIC
-    this._satCacheP = NaN;
+    this._satCacheP = NaN; this._satCache = null;   // 2026-12-19: 先に入っていた定格圧力の値が NaN 比較で更新されず、全圧力で飽和温度が定格のままだった
 
     this.alarms = []; this.events = [];
     this.damaged = false;
@@ -276,7 +276,10 @@
     // 給水温度での圧縮液エンタルピ (定格216℃→928 kJ/kg。低圧・冷態起動時は飽和液以下に制限して負のサブクールを防ぐ)
     var hFeed = Math.min(4.18 * this._feedTemp() + 25, Math.max(150, sat.hf - 150));
     var frac = clamp(feedKgS / Math.max(coreKgS, 1), 0, 0.6);
-    return { dhSub: frac * (sat.hf - hFeed), hFeed: hFeed };
+    // 炉心位置の水頭による飽和温度の上昇 (炉心中央から水位まで約 7.5 m)。定格圧力ではわずか (約 0.3 K) だが、
+    // 大気圧付近では飽和温度が約 15 K 上がり、昇温中の炉心は沸騰しない (気泡は上部プレナム・セパレータの減圧沸騰で出る)
+    if (sat._dhHead == null) sat._dhHead = Math.max(0, saturation(sat.pMPa + sat.rhoF * 9.81 * 7.5 / 1e6).hf - sat.hf);
+    return { dhSub: frac * (sat.hf - hFeed) + sat._dhHead, hFeed: hFeed };
   };
 
   // 流量つり合い: ポンプ揚程 (回転数^2) + 自然循環揚程 (出力に比例する浮力) vs 系統抵抗 (流量^2)
@@ -308,7 +311,9 @@
       var xz = clamp((hz - sat.hf) / sat.hfg, 0, 0.6);
       aSum += driftFluxAlpha(xz, sat.rhoF, sat.rhoG, G, 0.018);
     }
-    return { alpha: aSum / N, xExit: xExit, steamKgS: W * xExit, hIn: hIn, hOut: hOut,
+    // 発生蒸気: 水頭分のサブクールは熱を失うわけではなく、炉心を出た水が上部プレナム・セパレータで減圧沸騰して蒸気になる
+    var xSteam = clamp((hOut + (sat._dhHead || 0) - sat.hf) / sat.hfg, 0, 0.6);
+    return { alpha: aSum / N, xExit: xExit, steamKgS: W * xSteam, hIn: hIn, hOut: hOut,
              dhSub: sub.dhSub, sat: sat, W: W };
   };
   Simulator.prototype._voidTarget = function () {

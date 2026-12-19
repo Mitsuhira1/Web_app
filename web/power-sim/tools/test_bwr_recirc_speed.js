@@ -19,7 +19,7 @@ function last(sim) { var e = sim.events || []; return e.length ? e[e.length - 1]
   check('給水流量 20% 未満では高速にできない', s.setRecircPumpFast(0, true) === false && /給水流量/.test(last(s)), last(s));
   // 臨界 → 昇温昇圧 → タービン → 並列 → 給水流量 20% まで(低速のまま)
   while (s.getState().powerFrac < 0.001) { s.moveRods(-1 / 48); run(s, 120); }
-  while (s.getState().pressureMPa < 6.8) { st = s.getState(); if (st.powerFrac < 0.03) s.moveRods(-1 / 48); else if (st.powerFrac > 0.10) s.moveRods(1 / 48); run(s, 30); }
+  while (s.getState().pressureMPa < 6.8) { st = s.getState(); if (st.powerFrac < 0.003) s.moveRods(-1 / 48); else if (st.powerFrac > 0.008) s.moveRods(1 / 48); run(s, 30); }   // 加熱出力 約 0.5% で昇温 (55 ℃/h 以内、約 4 時間)
   s.resetTurbine(); run(s, 240); s.closeBreaker(); s.startFeedPump(1); s.setGridDemandMW(1100); run(s, 30);
   for (var k = 0; k < 400 && s.getState().feedFlowFrac < 0.21; k++) { if (!s.getState().rodBlock) s.moveRods(-1 / 48); run(s, 60); }
   st = s.getState();
