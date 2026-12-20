@@ -73,7 +73,7 @@
     ann('22-21', [['He 圧力 高', 'anZ1'], ['He 圧力 低', 'anZ2'], ['He 流量 低', 'anZ3'], ['インベントリ 手動', 'anZ4'], ['貯蔵タンク 低', 'anZ5'], ['貯蔵タンク 高', 'anZ6'], ['在庫量 偏差 大', 'anZ7'], ['炉出口 温度 高', 'anZ8']]) + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('停止時冷却系 SCS', '34-11') + strip('34-12', '崩壊熱', 'dH', 0, 45, 'MW') + strip('34-13', '黒鉛 (平均)', 'tG', 0, 1100, '℃') +
     '<div class="pps-cells">' + cell('SCS', 'scs-off', '停止', 'scsOff', 'scs-on', '起動', 'scsOn', null, null, 1) + '</div></div>';
-  pri += '<div class="panel fix">' + ttl('炉容器冷却系 VCS (受動)', '34-21') + strip('34-22', 'VCS 除熱', 'vcs', 0, 1.5, 'MW') +
+  pri += '<div class="panel fix">' + ttl('炉容器冷却系 VCS (受動)', '34-21') + strip('34-22', 'VCS 除熱', 'vcs', 0, 6, 'MW') +
     '<div class="pps-cells"><div><span class="lab">VCS</span><span class="grow">' + ind('常時運転', 'vcsOn', 'gn') + '</span></div></div></div>' +
     ann('34-31', [['SCS 運転', 'anQ1'], ['VCS 運転', 'anQ2'], ['黒鉛 温度 高', 'anQ3'], ['燃料 温度 高', 'anQ4'], ['崩壊熱 除去 中', 'anQ5'], ['炉心 ΔT 大', 'anQ6'], ['炉入口 温度 高', 'anQ7'], ['炉出口 温度 低', 'anQ8']]) + '</div>';
   pri += '</div></div>';
@@ -132,7 +132,7 @@
     '<div class="pps-cells"><div><span class="lab">RSS</span><span class="grow">' + ind('作動', 'rssOn', 'rd') + ind('待機', 'rssRdy', 'gn') + '</span></div>' +
     '<div><span class="lab">RSS 手動</span><span class="brow b2"><button data-bact="rss">作動</button></span></div></div></div>';
   saf += '<div class="panel fix">' + ttl('制御棒 30 対 (挿入)', '63-31') + strip('63-32', '炉心側', 'ri', 0, 100, '%') + strip('63-33', '反射体側', 'ro', 0, 100, '%') + '</div>';
-  saf += '<div class="panel grow">' + ttl('崩壊熱 除去', '63-41') + strip('63-42', '崩壊熱', 'dH', 0, 45, 'MW') + strip('63-43', 'VCS 除熱', 'vcs', 0, 1.5, 'MW') +
+  saf += '<div class="panel grow">' + ttl('崩壊熱 除去', '63-41') + strip('63-42', '崩壊熱', 'dH', 0, 45, 'MW') + strip('63-43', 'VCS 除熱', 'vcs', 0, 6, 'MW') +
     '<div class="pps-cells">' + cell('SCS', 'scs-off', '停止', 'scsOff', 'scs-on', '起動', 'scsOn', null, null, 1) +
     '<div><span class="lab">VCS</span><span class="grow">' + ind('常時運転', 'vcsOn', 'gn') + '</span></div></div></div></div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(91)) + strip('62-33', '炉出口 温度', 'tOut', 0, 950, '℃', rzH(94)) +
@@ -255,7 +255,7 @@
     c8trN: [P(-8, 1, 'lg', '#b8321f', G('lgN')), P(0, 120, '%', '#27407e', G('nP')), P(0, 2.5, '比', '#2d7a36', G('xe'), 1), P(0, 100, '%', '#8a5a14', G('ri'))],
     c8trP: [P(0, 950, '℃', '#b8321f', G('tOut')), P(0, 700, '℃', '#27407e', G('tIn')), P(0, 1500, '℃', '#2d7a36', G('tF')), P(0, 1100, '℃', '#8a5a14', G('tG'))],
     c8trZ: [P(0, 8, 'MPa', '#b8321f', G('p'), 1), P(0, 500, 'kg/s', '#27407e', G('flow')), P(0, 110, '%', '#2d7a36', G('inv')), P(0, 100, '%', '#8a5a14', G('tank'))],
-    c8trQ: [P(0, 45, 'MW', '#b8321f', G('dH')), P(0, 1.5, 'MW', '#27407e', G('vcs'), 1), P(0, 1100, '℃', '#2d7a36', G('tG'))],
+    c8trQ: [P(0, 45, 'MW', '#b8321f', G('dH')), P(0, 6, 'MW', '#27407e', G('vcs'), 1), P(0, 1100, '℃', '#2d7a36', G('tG'))],
     c8trS: [P(0, 700, '℃', '#b8321f', G('tTo')), P(0, 700, '℃', '#27407e', G('tRo')), P(0, 700, '℃', '#2d7a36', G('tCo')), P(0, 700, '℃', '#8a5a14', G('tIn'))],
     c8trF: [P(0, 400, 'MW', '#b8321f', G('qPc')), P(0, 60, '℃', '#27407e', G('tCi')), P(0, 4, '台', '#2d7a36', G('fanN'))],
     c8trB: [P(0, 100, '%', '#b8321f', G('by')), P(0, 4000, 'rpm', '#27407e', G('rpm')), P(0, 700, '℃', '#2d7a36', G('tTo'))],
@@ -272,7 +272,7 @@
     return {
       nP: g.powerFrac * 100, lgN: Math.log10(Math.max(g.powerFrac, 1e-10)), xe: g.xeRel, iR: g.iRel, ri: g.rodIn * 100, ro: g.rodOut * 100, rss: g.rss * 100,
       th: g.thermalMW, dH: g.decayFrac * MWT, lr: g.logRate, tF: g.tFuel, tG: g.tGraph, tIn: g.tCoreIn, tOut: g.tCoreOut, dT: g.tCoreOut - g.tCoreIn,
-      p: g.p, flow: g.flow, inv: g.inv * 100, invT: g.invTarget * 100, tank: g.tank / 1.5 * 100, vcs: 0.6 * clamp((g.tGraph - 40) / 700, 0, 2),
+      p: g.p, flow: g.flow, inv: g.inv * 100, invT: g.invTarget * 100, tank: g.tank / 1.5 * 100, vcs: g.vcsMW || 0,
       tTo: g.tTurbOut, tRo: tRo, tCo: g.tCompOut, tCi: g.tCompIn, qPc: g.qPrecool, fanN: g.precoolFans, by: g.bypass * 100,
       wT: g.wT, wC: g.wC, netW: g.netW, mw: g.elecMW, rpm: g.rpm, vib: M.vib, brgT: M.brgT
     };

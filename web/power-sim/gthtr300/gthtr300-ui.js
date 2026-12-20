@@ -133,7 +133,7 @@
     $('tgLamp').className = 'lamp ' + (g.tgTripped ? 'g' : 'r'); $('sfcLamp').className = 'lamp ' + (g.sfc ? 'r' : 'g'); $('cbLamp').className = 'lamp ' + (g.brk ? 'r' : 'g');
     $('wRpm').textContent = fmt(g.rpm) + ' rpm'; $('wLd').textContent = fmt(g.loadSet);
     $('wP').firstChild.nodeValue = fmt(g.p, 2); $('wW').firstChild.nodeValue = fmt(g.flow); $('wTank').firstChild.nodeValue = fmt(g.tank / 1.5 * 100);
-    $('wVcs').firstChild.nodeValue = fmt(0.6 * Math.max(0, Math.min(2, (g.tGraph - 40) / 700)), 2);
+    $('wVcs').firstChild.nodeValue = fmt(g.vcsMW || 0, 2);
     $('evlog').innerHTML = g.events.slice(-5).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>');
     if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
   }

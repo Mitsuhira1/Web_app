@@ -229,7 +229,7 @@
     var tOutCalc = this.tGraph - (this.tGraph - this.tCoreIn) * Math.exp(-ntu);
     var qGH = mCore * CP * (tOutCalc - this.tCoreIn) / 1e3;
     // 炉容器冷却系 (受動): 炉容器から冷却パネルへのふく射 ∝ T⁴ (推定: 1500 ℃ で 5 MW。減圧事故で燃料を 1600 ℃ 以下に保つ設計 [JAEA])
-    var tk = this.tGraph + 273.15, vcs = 5.0 * (Math.pow(tk, 4) - Math.pow(313, 4)) / (Math.pow(1773, 4) - Math.pow(313, 4));
+    var tk = this.tGraph + 273.15, vcs = this.qVcs = 5.0 * (Math.pow(tk, 4) - Math.pow(313, 4)) / (Math.pow(1773, 4) - Math.pow(313, 4));
     this.tGraph += (qFG - qGH - vcs + (this.qOx || 0)) / 900 * h;          // 空気侵入時は黒鉛の酸化熱が加わる                      // 黒鉛 約 1500 t × 0.6 kJ/kgK ≈ 900 MJ/K (推定)
     this.tCoreOut += (tOutCalc - this.tCoreOut) * Math.min(1, h / 5);
     // --- ブレイトンサイクル (準定常)
@@ -348,7 +348,7 @@
       inv: this.inv, invTarget: this.invTarget, invAuto: this.invAuto, tank: this.tank, bypass: this.bypass, bypassAuto: this.bypassAuto,
       invRate: this.invRate || 0, airFrac: this.airFrac || 0, qOx: this.qOx || 0, cOxKg: this.cOx || 0, o2Left: this.o2Left == null ? 8000 : this.o2Left, depressT: this.depT || 0,
       tTurbOut: this.tTurbOut || 0, tCompOut: this.tCompOut || 0, tCompIn: this.tCompIn, tRecHotIn: this.tRecHotIn || 0, qPrecool: this.qPrecool || 0, precoolFans: this.precoolFans,
-      wT: this.wT, wC: this.wC, netW: this.netW || 0, scs: this.scs, vcs: this.vcs,
+      wT: this.wT, wC: this.wC, netW: this.netW || 0, scs: this.scs, vcs: this.vcs, vcsMW: this.qVcs || 0,
       rpm: this.rpm, sfc: this.sfc, brk: this.brk, tgTripped: this.tgTripped, loadSet: this.loadSet, loadRef: this.loadRef, loadRate: this.loadRate,
       alarms: Object.assign({}, this.alarms), events: this.events.slice(-30)
     };
