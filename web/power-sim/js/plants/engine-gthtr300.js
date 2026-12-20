@@ -206,7 +206,13 @@
     if (this.invAuto && this.brk) this.invTarget = clamp(0.12 + 0.88 * this.loadRef / d.electricMW, 0.3, 1.0);
     var dInv = clamp(this.invTarget - this.inv, -h / 6000, h / 6000);
     if (dInv > 0) dInv = Math.min(dInv, this.tank * h / 600); this.inv += dInv; this.tank -= dInv;
-    if (this._fhas && this._fhas('he.leak')) this.inv = Math.max(0.05, this.inv - this._fsum('he.leak') / 3600 * h);   // 故障: 1次系からのヘリウム漏えい [在庫量/h]
+    // 故障: 1次系からのヘリウム漏えい [在庫量/h]。破断口の流量は内外の圧力差に比例し、最後は大気圧 (在庫量 0.0145) まで抜ける
+    var INV_ATM = 0.1013 / 7.0, leak = this._fhas && this._fhas('he.leak') ? this._fsum('he.leak') : 0;
+    if (leak > 0) this.inv = Math.max(INV_ATM, this.inv - leak / 3600 * h * Math.min(1, (this.inv - INV_ATM) / 0.05 + 0.02));
+    // 在庫量の減り方 (時定数 10 s でろ過, 定格在庫量に対する割合/分)。調整系の抜き取りは最大 1%/分
+    var dInvMin = (this.inv - (this._invPrev != null ? this._invPrev : this.inv)) / h * 60; this._invPrev = this.inv;
+    this.invRate = (this.invRate || 0) + (dInvMin - (this.invRate || 0)) * Math.min(1, h / 10);
+    this._airIngress(h, leak > 0, dInv > 0 && this.tank > 0.001, INV_ATM);
     // --- 流量: 回転数と圧力 (インベントリ) に比例
     var spdFrac = this.rpm / d.rpmRated;
     this.flow = d.flow * this.inv * spdFrac * (1 - 0.0 * this.bypass) + (this.scs ? 15 : 0);
@@ -222,8 +228,9 @@
     var ntu = ntu0 * Math.pow(mCore / d.flow, -0.4);
     var tOutCalc = this.tGraph - (this.tGraph - this.tCoreIn) * Math.exp(-ntu);
     var qGH = mCore * CP * (tOutCalc - this.tCoreIn) / 1e3;
-    var vcs = 0.6 * clamp((this.tGraph - 40) / 700, 0, 2);          // 炉容器冷却系 (受動, 推定 0.6 MW)
-    this.tGraph += (qFG - qGH - vcs) / 900 * h;                      // 黒鉛 約 1500 t × 0.6 kJ/kgK ≈ 900 MJ/K (推定)
+    // 炉容器冷却系 (受動): 炉容器から冷却パネルへのふく射 ∝ T⁴ (推定: 1500 ℃ で 5 MW。減圧事故で燃料を 1600 ℃ 以下に保つ設計 [JAEA])
+    var tk = this.tGraph + 273.15, vcs = 5.0 * (Math.pow(tk, 4) - Math.pow(313, 4)) / (Math.pow(1773, 4) - Math.pow(313, 4));
+    this.tGraph += (qFG - qGH - vcs + (this.qOx || 0)) / 900 * h;          // 空気侵入時は黒鉛の酸化熱が加わる                      // 黒鉛 約 1500 t × 0.6 kJ/kgK ≈ 900 MJ/K (推定)
     this.tCoreOut += (tOutCalc - this.tCoreOut) * Math.min(1, h / 5);
     // --- ブレイトンサイクル (準定常)
     var pr = 1 + (d.pr - 1) * spdFrac * spdFrac;                     // 圧力比は回転数の 2 乗 (推定)
@@ -269,12 +276,42 @@
     this._protect(h);
   };
 
+  // ---------------------------------------------------------- 減圧事故後の空気侵入と黒鉛の酸化
+  // 根拠: INL/EXT-08-14840 (Oh ほか 2008, VHTR 空気侵入): 減圧後の空気は密度差の成層流で入り、自然循環の開始は約 160 s
+  //       (分子拡散だけの見積もりでは約 150 時間)。入れる空気の量は格納容器内の空気で決まる。ヘリウム注入による抑制も検討されている。
+  //       JAEA (GTHTR300): 減圧事故では受動的な炉容器冷却で燃料温度を 1600 ℃ 以下に保つ設計。
+  //       反応熱は C+O2→CO2 393.5 kJ/mol、2C+O2→2CO 221 kJ/mol (O2 1 mol あたり)。
+  //       以下の流量・酸素量・温度の依存は推定: 自然循環の空気 0.26 kg/s (O2 0.06 kg/s) が上限、格納容器の O2 8,000 kg、
+  //       下部反射体の黒鉛 50 t (減肉率の分母)。
+  Simulator.prototype._airIngress = function (h, broken, purging, invAtm) {
+    var depress = broken && this.inv < invAtm * 1.3;
+    if (this.o2Left == null) { this.o2Left = 8000; this.cOx = 0; this.airFrac = 0; this.depT = 0; this.qOx = 0; this._oxMsg = 0; }
+    if (!depress) { this.depT = 0; this.airFrac = Math.max(0, this.airFrac - h / 600); this.qOx = 0; return; }
+    if (this.depT === 0) this._event('DEPRESS', '1次系 減圧 (大気圧まで低下)');
+    this.depT += h;
+    var tgt = purging ? 0 : (this.depT > 160 ? 1 : 0);                   // 成層流で約 160 s 後から空気が入る。He を注入している間は押し出す
+    if (tgt > 0 && this.airFrac === 0) this._event('AIR_IN', '炉内へ空気 侵入 (下部プレナム)');
+    this.airFrac = clamp(this.airFrac + (tgt - this.airFrac) * Math.min(1, h / 600), 0, 1);
+    var tg = this.tGraph, circ = clamp((tg - 150) / 400, 0, 1);         // 炉心が熱いほど自然循環が強い
+    var kin = clamp((tg - 400) / 300, 0, 1);                             // 400 ℃ 未満はほとんど反応しない (推定)
+    var o2 = Math.min(this.o2Left, 0.06 * this.airFrac * circ * kin * h);
+    var coFrac = clamp((tg - 600) / 500, 0, 0.8);                        // 高温ほど CO が多い
+    var cKg = o2 * (12 / 32) * (1 + coFrac);                              // CO2: 12/32, CO: 24/32 kg C / kg O2
+    var eMJ = o2 / 0.032 * (393.5 * (1 - coFrac) + 221 * coFrac) / 1000; // MJ
+    this.o2Left -= o2; this.cOx += cKg; this.qOx = eMJ / h;              // MW
+    var burn = this.cOx / 50000;
+    if (this.qOx > 0.02 && !(this._oxMsg & 1)) { this._oxMsg |= 1; this._event('GRAPH_OX', '黒鉛 酸化 (空気侵入)'); }
+    if (burn > 0.1 && !(this._oxMsg & 2)) { this._oxMsg |= 2; this._event('GRAPH_OX', '下部反射体 黒鉛 減肉 10%'); }
+    if (burn > 0.2 && !(this._oxMsg & 4)) { this._oxMsg |= 4; this._event('GRAPH_OX', '下部反射体 黒鉛 減肉 20%'); }
+    if (this.o2Left <= 0 && !(this._oxMsg & 8)) { this._oxMsg |= 8; this._event('GRAPH_OX', '格納容器内の酸素 消費 終わり (酸化 停止)'); }
+  };
+
   // ---------------------------------------------------------- 保護 (設定値は推定)
   Simulator.prototype._protect = function () {
     var a = this.alarms = {};
     a.N_HI = this.n > 1.05; a.PERIOD = this.logRate > 3 && this.n < 0.1;
     a.T_OUT_HI = this.tCoreOut > 870; a.T_OUT_LO = this.tCoreOut < 800 && this.brk;
-    a.P_HI = this.p > 7.3; a.P_LO = this.p < 0.86 * 7.0 * this.inv && this.brk;   // 在庫量に合わせた設定 (定格 6.0 MPa)
+    a.P_HI = this.p > 7.3; a.P_LO = (this.p < 0.86 * 7.0 * this.inv && this.brk) || (this.invRate || 0) < -0.015 || this.inv < 0.05;   // 在庫量に合わせた設定 (定格 6.0 MPa)
     a.FLOW_LO = this.flow < 0.6 * DEF.flow * this.inv && this.n > 0.1;
     a.FUEL_HI = this.tFuel > 1250; a.GRAPH_HI = this.tGraph > 1000;
     a.COMP_IN_HI = this.tCompIn > 40; a.REC_HI = this.tRecHotIn > 640;
@@ -289,6 +326,7 @@
     else if (this.tCoreOut > 900) t = '原子炉出口温度 高 (900 ℃)';
     else if (this.p < 0.65 * 7.0 * this.inv * (0.55 + 0.45 * this.rpm / DEF.rpmRated) && this.n > 0.05) t = 'He 圧力 低 (在庫量比 65%)';
     else if (this.p > 7.6) t = 'He 圧力 高 (7.6 MPa)';
+    else if ((this.invRate || 0) < -0.03 && this.n > 0.05) t = 'He 圧力 急減 (在庫量 3%/分 超)';   // 調整系の抜き取りは最大 1%/分 (推定の設定)
     else if (this.flow < 0.3 * DEF.flow * Math.max(this.inv, 0.3) && this.n > 0.05) t = 'He 流量 低';
     else if (this.tFuel > 1400) t = '燃料温度 高';
     if (t) this.scramTrip(t);
@@ -308,6 +346,7 @@
       rodIn: this.rodIn, rodOut: this.rodOut, rodAuto: this.rodAuto, nDem: this.nDem, rodBlock: !!this.rodWithdrawBlock, rss: this.rss, rssTripped: this.rssTripped, scram: this.scram, scramReason: this.scramReason, tOutSet: this.tOutSet,
       tFuel: this.tFuel, tGraph: this.tGraph, tCoreIn: this.tCoreIn, tCoreOut: this.tCoreOut, flow: this.flow, flowCore: this.flowCore || 0, p: this.p,
       inv: this.inv, invTarget: this.invTarget, invAuto: this.invAuto, tank: this.tank, bypass: this.bypass, bypassAuto: this.bypassAuto,
+      invRate: this.invRate || 0, airFrac: this.airFrac || 0, qOx: this.qOx || 0, cOxKg: this.cOx || 0, o2Left: this.o2Left == null ? 8000 : this.o2Left, depressT: this.depT || 0,
       tTurbOut: this.tTurbOut || 0, tCompOut: this.tCompOut || 0, tCompIn: this.tCompIn, tRecHotIn: this.tRecHotIn || 0, qPrecool: this.qPrecool || 0, precoolFans: this.precoolFans,
       wT: this.wT, wC: this.wC, netW: this.netW || 0, scs: this.scs, vcs: this.vcs,
       rpm: this.rpm, sfc: this.sfc, brk: this.brk, tgTripped: this.tgTripped, loadSet: this.loadSet, loadRef: this.loadRef, loadRate: this.loadRate,
@@ -325,4 +364,4 @@
   function createSimulator(icId) { var ic = INITIAL_CONDITIONS[icId || 'rated']; if (!ic) throw new Error('unknown ic: ' + icId); return new Simulator(ic); }
   var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimGTHTR = api;
-})(typeof window !== 'undefined' ? window : this);
+})(typeof window !== 'undefined' ? window : globalThis);
