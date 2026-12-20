@@ -267,6 +267,46 @@
     return true;
   };
 
+  /* 外部電源喪失 (LOOP) と全交流電源喪失 (SBO)。2 号機 (pwr-bop.js) と同じ考え方:
+   *  - 外部電源を失うと常用母線の電動機 (再循環ポンプ・復水・循環水など) が止まる (js/motor-bus.js)。
+   *    RPS 母線も無電圧になりスクラム、MSIV が閉じる。EDG-A/B/H は母線の不足電圧で自動起動する。
+   *  - EDG-A/B がどちらも並列しないと蓄電池の充電ができず、8 時間 (推定。米国 10 CFR 50.63 は 4〜8 時間の対処を求める) で尽きる。
+   *    尽きると RCIC は制御できず止まる (福島第一 2011 年の教訓)。HPCS は専用の EDG-H が並列していないと使えない。 */
+  BwrBOP.prototype._acPower = function (dt) {
+    var sf = this.safe, sim = this.sim, self = this, say = function (t) { self._maint.pushMsg(t, self.t); };
+    var gl = !!(sim._fhas && sim._fhas('grid.loss'));
+    if (gl && !this._gridF) { this._gridF = true; if (!sf.loopLost) this.act('loop-lost'); }
+    if (!gl && this._gridF) { this._gridF = false; if (sf.loopLost) this.act('loop-ok'); }
+    var nFail = sim._fhas && sim._fhas('edg.fail') ? Math.min(3, Math.round(sim._fsum('edg.fail'))) : 0;
+    sf.edg.forEach(function (g, i) { if (i < nFail && g.run) { g.run = false; say('非常用ディーゼル ' + g.id + ' 起動失敗'); } });
+    sim.rpsLost = !!sf.loopLost;
+    if (sf.loopLost) {
+      if (!this._edgAuto) {
+        this._edgAuto = true;
+        sf.edg.forEach(function (g, i) { if (i >= nFail) g.run = true; });
+        say('非常用ディーゼル 自動起動 (非常用母線 不足電圧)');
+        if (!sim.scramActive && typeof sim.scram === 'function') { sim.scram(); say('スクラム・MSIV 閉 (RPS 母線 不足電圧)'); }
+      }
+    } else this._edgAuto = false;
+    if (sf.loopLost && sim.feedPumpOn) {   // タービン駆動の給水ポンプは MSIV 閉で駆動蒸気を失い、復水ポンプも止まって吸込みもない
+      var fwStop = false;
+      for (var fi = 0; fi < 2; fi++) if (sim.feedPumpOn[fi]) { sim.stopFeedPump(fi); fwStop = true; }
+      if (fwStop) say('給水ポンプ FWP-A/B 停止 (駆動蒸気・復水の喪失)');
+    }
+    sim.eccsBus = [!sf.loopLost || sf.edg[0].brk, !sf.loopLost || sf.edg[2].brk];   // 無電圧の間は HPCS・LPCS は回らない
+    var sboNow = sf.loopLost && !sf.edg[0].brk && !sf.edg[1].brk;
+    this._sboT = sboNow ? (this._sboT || 0) + dt : 0;   // ディーゼルの並列 (約 10 秒) を待ってから宣言
+    if (sboNow && this._sboT > 30 && !this._sboMsg) { this._sboMsg = true; say('全交流電源喪失 (SBO): 直流電源 (蓄電池) で対応中。RCIC で注水を続けてください'); }
+    if (!sboNow) this._sboMsg = false;
+    if (sf.battPct == null) sf.battPct = 100;
+    var b0 = sf.battPct;
+    if (sboNow) sf.battPct = Math.max(0, sf.battPct - 100 / (8 * 3600) * dt);
+    else sf.battPct = Math.min(100, sf.battPct + 100 / (4 * 3600) * dt);
+    [50, 25].forEach(function (lv) { if (b0 > lv && sf.battPct <= lv) say('直流電源 (蓄電池) 残量 ' + lv + '%'); });
+    if (b0 > 0 && sf.battPct <= 0) say('直流電源 枯渇: RCIC 制御不能 (停止)');
+    sim.dcLost = sf.battPct <= 0;
+  };
+
   BwrBOP.prototype.step = function (dtReal, timeScale) {
     var dt = Math.max(0, dtReal * (timeScale || 1));
     if (dt <= 0) return this.getState();
@@ -282,6 +322,7 @@
     var pcv = this.pcv;
     var rhr = this.rhr;
     var sf = this.safe;
+    this._acPower(dt);
 
     // 1. 事前インターロック・物理連動 (エンジン step 前)
     if (this._bypFlag('rcfast') && sim.pumpOn) {
@@ -744,7 +785,7 @@
     if (name === 'loop-lost') {
       sf.loopLost = true;
       if (this._tb.state.brk) { this._tb.state.brk = false; sim.openBreaker(); }
-      pushMsg('外部電源喪失 (LOOP): EDG-A/B および HPCS専用 EDG-H を起動してください');
+      pushMsg('外部電源喪失 (LOOP)');
       return true;
     }
     if (name === 'loop-ok') { sf.loopLost = false; pushMsg('外部電源 復旧'); return true; }

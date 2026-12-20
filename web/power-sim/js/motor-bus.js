@@ -270,6 +270,15 @@
     return m;
   }
 
+  // 無電圧の区分 { A: true, … } (無ければ null)。EDG-A → SA、EDG-B → SB、EDG-H (3 台目) → SC
+  function deadSecs(inst) {
+    var sf = inst && inst.safe;
+    if (!sf || !sf.loopLost || !sf.edg) return null;
+    var d = { A: true, B: true, C: true, D: true };
+    ['SA', 'SB', 'SC'].forEach(function (k, i) { d[k] = !(sf.edg[i] && sf.edg[i].brk); });
+    return d;
+  }
+
   function update(inst, cfg, dt, pumps) {
     if (!(dt > 0)) return;
     var st = stateOf(inst, cfg), list = st.list, ssc = cfg.ssc, sk;
@@ -291,6 +300,19 @@
         if (!(sec in sumS)) sumS[sec] = 0;
         if (m.starting) sumS[sec] += startCurrent(m.s, mo.klr) * mo.kW / 1000 / ETA_PF;
       });
+      // 外部電源喪失 (LOOP): 常用の区分は無電圧、非常用の区分 (S で始まる) は非常用ディーゼルが並列するまで無電圧。
+      // 無電圧の区分の電動機は止まり、起動もできない (号機の BOP に safe.loopLost と safe.edg[].brk がある号機だけ)
+      var dead = deadSecs(inst);
+      if (dead) list.forEach(function (mo) {
+        var m = st.m[mo.id], sec = mo.sec || 'A';
+        if (!dead[sec] || !m.on) return;
+        var mm = offMotor(st, mo, m, inst, pumps);
+        mm.on = false; mm.starting = false; mm.held = true;
+        if (!st.deadSaid) st.deadSaid = {};
+        if (!st.deadSaid[sec]) { st.deadSaid[sec] = 1; say('所内母線 ' + sec + ' 無電圧: ' + mo.name + ' ほか 停止'); }
+      });
+      if (!dead && st.deadSaid) st.deadSaid = null;
+      if (dead && st.deadSaid) for (var ds in st.deadSaid) if (!dead[ds]) delete st.deadSaid[ds];
       // 母線区分ごとの電圧 (区分ごとに所内変圧器が別なので、電圧降下は区分の中だけで足し合わさる)
       var maxDrop = 0;
       for (var sk in sumS) maxDrop = Math.max(maxDrop, sumS[sk] / ssc);

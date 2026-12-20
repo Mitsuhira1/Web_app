@@ -461,7 +461,9 @@
     if (dd1 > 0.5 && dd2 > 0.5) lmtdSG = (dd1 - dd2) / Math.log(dd1 / dd2);
     else lmtdSG = this.tAvgC - tSatSG;
     // 低温停止中 (一次温度 <= SG飽和温度) のみ逆伝熱を遮断し、昇温して tAvg > tSatSG になれば自然にSGを加熱・昇圧する
-    var qSG = (this.ic.id === 'cold_shutdown' && lmtdSG <= 0) ? 0 : d.uaSGMWperK * lmtdSG;
+    // SG の 2 次側の水が尽きると伝熱管が乾き、除熱できなくなる (水量が定格の 15% 未満で比例して下げる。推定)
+    var sgWet = clamp(this.sgMassKg / (0.15 * d.sgInventoryRatedKg), 0, 1);
+    var qSG = (this.ic.id === 'cold_shutdown' && lmtdSG <= 0) ? 0 : d.uaSGMWperK * lmtdSG * (lmtdSG > 0 ? sgWet : 1);
     // 一次冷却材: MC dTavg/dt = Qfc - Qsg
     var cpC = coolantCpKJkgK(this.tAvgC);
     var mcCoolMJperK = d.coolantMassKg * cpC / 1000;
@@ -559,10 +561,11 @@
     // 補助給水 (SG 水位異常低で自動起動。定格蒸気量の約 6%)
     // 電動 2 台 (各 25%) とタービン動 1 台 (50%。蒸気入口弁が開いている間だけ回る)。SG ごとの出口弁 (電動) を通る
     // 電動 AFW は手動指令、または自動要求が立っていてラッチが残っている台が回る。タービン動は自動要求に連動
-    var afwElecRun = [!!(this.afwCmd[0] || (this.afwOn && this.afwLatch[0])), !!(this.afwCmd[1] || (this.afwOn && this.afwLatch[1]))];
+    var afwBus = this.afwBus || [true, true];   // 電動 AFW-A/B は非常用母線 SA/SB から受電 (pwr-bop が設定)
+    var afwElecRun = [!!(afwBus[0] && (this.afwCmd[0] || (this.afwOn && this.afwLatch[0]))), !!(afwBus[1] && (this.afwCmd[1] || (this.afwOn && this.afwLatch[1])))];
     this.afwElecRun = afwElecRun;
     var afwP = (afwElecRun[0] ? 0.25 : 0) + (afwElecRun[1] ? 0.25 : 0)
-      + (this.afwOn ? 0.5 * this.pvF('afwTs') * clamp(this.sgPressureMPa / 1.0, 0, 1) : 0);
+      + (this.afwOn && !this.dcLost ? 0.5 * this.pvF('afwTs') * clamp(this.sgPressureMPa / 1.0, 0, 1) : 0);   // タービン動は直流電源が尽きると制御できない
     if (afwP > 0) {
       // 故障 afw.valveStuck: 補助給水 出口弁 A・C が今の開度より開かない (美浜 3号 2004: 3 台中 2 台が開かなかった)
       var stuckAfw = this._fhas && this._fhas('afw.valveStuck');
@@ -573,7 +576,7 @@
       mdotFeed += 0.06 * d.mdotSteamRatedKgS * afwP * (aD1 + this.pvF('afwD2') + aD3 + this.pvF('afwD4')) / 4;
     }
     this.sgMassKg += (mdotFeed - mdotSteam) * h;
-    this.sgMassKg = clamp(this.sgMassKg, 0.3 * d.sgInventoryRatedKg, 1.5 * d.sgInventoryRatedKg);
+    this.sgMassKg = clamp(this.sgMassKg, 0, 1.5 * d.sgInventoryRatedKg);
     // 圧力変化: (入熱 - 蒸気が持ち出す正味エンタルピー) / (二次側 dU/dP)
     // 収支残差は定義上この式の分子そのものであり、検証では別途インベントリ変化と照合する
     this.massEnergyResidual = 0; // _substep内では収支式をそのまま積分するため残差は数値誤差のみ (testで外部照合)
@@ -771,7 +774,7 @@
       this._event('RCP_TRIP', 'RCP-' + (k + 1) + ' トリップ');
     },
     onClear: function (e) { if (e._idx != null && this.rcpTrip) this.rcpTrip[e._idx] = false; },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck']
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail']
   });
 
   function createPWRSimulator(a, b) {

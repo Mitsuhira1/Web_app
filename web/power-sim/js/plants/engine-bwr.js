@@ -205,11 +205,11 @@
     var self = this;
     this.C = BETA_GROUPS.map(function (g) { return g.beta / (d.generationTime * g.lambda) * n0; });
     this.thermalFrac = n0;
-    // 崩壊熱プール (3群指数近似, 定常で合計 6.5%)
-    this.decayPools = [
-      { a: 0.025, tau: 15, v: 0.025 * n0 }, { a: 0.025, tau: 300, v: 0.025 * n0 }, { a: 0.015, tau: 10000, v: 0.015 * n0 }
-    ];
-    this.decayHeatFrac = 0.065 * n0;
+    // 崩壊熱プール (5 群の指数近似, 定常で合計 6.9%)。2026-12-20: 長時間側を ANS-5.1 の値 (1 時間 約 1.0〜1.4%、8 時間 約 0.6〜0.75%、
+    // 1 日 約 0.5%、3 日 約 0.3〜0.4%) に合わせた。以前の 3 群は 8 時間で約 0.1% と 1 桁小さく、全交流電源喪失の長い経過を表せなかった
+    var DP = [[0.026, 15], [0.025, 300], [0.010, 2500], [0.0045, 50000], [0.0035, 1e6]];
+    this.decayPools = DP.map(function (g) { return { a: g[0], tau: g[1], v: g[0] * n0 }; });
+    this.decayHeatFrac = 0.069 * n0;
     this.iodine = ic.iodine; this.xenon = ic.xenon;
     this.promethium = ic.promethium; this.samarium = ic.samarium;
 
@@ -591,7 +591,7 @@
     // 故障: 弁の固着
     var tvS = this._fv('valve.turbineStuck'); if (tvS != null) { this.turbineValve = tvS; }
     // 故障: 主蒸気隔離弁 (4 系列) の誤閉。value の系列数が約 4 秒で閉じる
-    var msivN = Math.min(this._fsum('msiv.spuriousClose'), 4);
+    var msivN = this.rpsLost ? 4 : Math.min(this._fsum('msiv.spuriousClose'), 4);   // 外部電源喪失で RPS 母線が無電圧になると MSIV が閉じる
     if (this.msivOpen == null) this.msivOpen = 1;
     this.msivOpen = clamp(this.msivOpen + clamp((1 - msivN / 4) - this.msivOpen, -dt / 4, dt / 4), 0, 1);
     // 主蒸気隔離弁 (4 系列 × 内側・外側。手で閉めると約 4 秒で閉じる)。1 系列の流れ = 内側 × 外側
@@ -653,7 +653,17 @@
 
     // 燃料温度: (冷却材温度 + 定格温度上昇 x 熱出力) へ fuelTau で追随
     var fuelTarget = this.coolantTempC + d.fuelTempRiseRatedK * this.thermalFrac;
-    this.fuelTempC += (fuelTarget - this.fuelTempC) * (1 - Math.exp(-dt / d.fuelTauS));
+    // 炉心の露出: 水位が燃料上端 (TAF、通常水位の約 4.5 m 下。推定) を下回ると、露出した分は蒸気でしか冷えず昇温する。
+    // 燃料と被覆管の熱容量 約 60 MJ/K (推定)。被覆管 1204 ℃ (10 CFR 50.46 の上限 2200°F) を超えると炉心損傷とする
+    var unc = clamp((-4.5 - this.levelTrueM) / 3.7, 0, 1);
+    if (this.coreExcessK == null) this.coreExcessK = 0;
+    this.coreExcessK = Math.max(0, this.coreExcessK + (unc * this.thermalFrac * d.ratedThermalMW / 60 - (1 - unc) * this.coreExcessK / 120) * dt);
+    this.coreExcessK = Math.min(this.coreExcessK, 2850 - this.coolantTempC);   // UO2 の融点 約 2850 ℃ で頭打ち
+    fuelTarget += this.coreExcessK;
+    if (unc > 0 && !this._uncMsg) { this._uncMsg = true; this._event('CORE_UNCOVER', '炉心 露出 (水位 燃料上端 以下)'); }
+    if (unc === 0) this._uncMsg = false;
+    this.fuelTempC += (fuelTarget - this.fuelTempC) * (1 - Math.exp(-dt / (this.coreExcessK > 1 ? 5 : d.fuelTauS)));
+    if (this.fuelTempC > 1204 && !this.damaged) { this.damaged = true; this._event('CORE_DAMAGE', '炉心損傷 (燃料被覆管 1204 ℃ 超)'); }
 
     // 給水の冷たさが炉心入口に届くまでの遅れ (ダウンカマを下る時間 約 8 秒)
     if (!isFinite(this.feedLagKgS)) this.feedLagKgS = this.feedFlowKgS;
@@ -701,7 +711,7 @@
     this.srvManKgS = srvMan * 0.06 * steamRated * clamp(pRatio, 0, 1.2);
     this.reliefKgS = relief;
     // RCIC (原子炉隔離時冷却系): 蒸気入口弁を開けるとタービン動のポンプが回り、注入弁を通して約 2.5% を注水する。圧力 0.5 MPa 未満では回らない
-    var rcicOk = this.pressureMPa > 0.5 ? this.pvF('rcicSt') : 0;
+    var rcicOk = this.pressureMPa > 0.5 && !this.dcLost ? this.pvF('rcicSt') : 0;   // 直流電源が尽きると RCIC は制御できず止まる
     this.rcicRun = rcicOk > 0.3;
     this.rcicKgS = 0.025 * steamRated * rcicOk * this.pvF('rcicInj');
     var rcicSteam = 0.004 * steamRated * rcicOk;
@@ -754,8 +764,9 @@
       }
     } else if (levelInd < 1.0) this.l8Trip = false;
     if (levelInd < -2.0) this.hpcsL8 = false;
-    this.hpcsKgS = this.hpcsOn && !this.hpcsL8 ? 315 : 0;
-    this.lpcsKgS = this.lpcsOn ? 900 * clamp((3.0 - this.pressureMPa) / 3.0, 0, 1) : 0;
+    var eb = this.eccsBus || [true, true];   // 非常用母線 [Div-I (SA: LPCS), Div-III (HPCS 専用 EDG-H)]。bwr-bop が設定
+    this.hpcsKgS = this.hpcsOn && !this.hpcsL8 && eb[1] ? 315 : 0;
+    this.lpcsKgS = this.lpcsOn && eb[0] ? 900 * clamp((3.0 - this.pressureMPa) / 3.0, 0, 1) : 0;
     // SLC: ホウ酸タンク (約 30 分で空) から注入。ホウ素の効きは約 25 分で最大に達し、止めても残る
     this.slcKgS = (this.slcOn && this.slcTank > 0) ? 12 : 0;
     if (this.slcKgS > 0) {
@@ -769,7 +780,7 @@
     this.massResidualKgS = dMdt - dMdt; // 収支式そのもので更新するため残差は定義上 0 (検証用に導出経路を残す)
     this.inventoryKg += dMdt * dt;
     this.levelTrueM = (this.inventoryKg - this.inventory0Kg) / (sat.rhoF * d.levelAreaM2);
-    this.levelTrueM = clamp(this.levelTrueM, -3, 3);
+    this.levelTrueM = clamp(this.levelTrueM, -8.2, 3);   // 下限は炉心の下端付近 (燃料上端 -4.5 m、有効長 3.7 m。推定)
     // エネルギー収支残差: 炉心通過エンタルピ上昇 x 流量 と熱出力の比 (構成上一致するはずの量)
     this.energyResidualFrac = Math.abs(ct.W * (ct.hOut - ct.hIn) - this.thermalFrac * d.ratedThermalMW * 1000)
                             / Math.max(this.thermalFrac * d.ratedThermalMW * 1000, 1);
@@ -923,7 +934,7 @@
     },
     onClear: function (e) { if (e._idx != null && this.loopTrip) this.loopTrip[e._idx] = false; },
     types: ['sensor', 'pump.trip', 'pump.degrade', 'recirc.trip', 'feed.heaterLoss', 'msiv.spuriousClose',
-      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity']
+      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'grid.loss', 'edg.fail']
   });
 
   function createBWRSimulator(icId, opts) {

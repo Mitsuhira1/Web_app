@@ -284,7 +284,8 @@
         { run: false, rpm: 0, brk: false, loadPct: 0 },
         { run: false, rpm: 0, brk: false, loadPct: 0 }
       ],
-      loopLost: false       // 外部電源喪失フラグ (テスト/トラブル用)
+      loopLost: false,      // 外部電源喪失フラグ (テスト/トラブル用)
+      battPct: 100          // 直流電源 (蓄電池) 残量 [%]。充電器は非常用母線から受電
     };
     // 加圧器逃がしタンク PRT・逃がし弁 PORV (Westinghouse R-304P Ch.3.2)
     this.prt = {
@@ -372,6 +373,60 @@
   };
 
   // ---- 外部ラッパー step: sim.step の前後で物理とインターロックを完全統合 ----
+  /* 外部電源喪失 (LOOP) と全交流電源喪失 (SBO)。根拠と推定:
+   *  - 外部電源を失うと常用母線 (A/B) の電動機 (RCP・復水・循環水など) が止まり、非常用ディーゼルが母線の不足電圧で自動起動して
+   *    非常用母線 (SA/SB) に約 10 秒で並列する。母線の電動機の停止は js/motor-bus.js が受け持つ。
+   *  - 非常用ディーゼルも起動しないと全交流電源喪失。米国の SBO 規則 (10 CFR 50.63) は 4 時間または 8 時間の対処能力を求めており、
+   *    ここでは蓄電池を 8 時間で使い切るとした (推定)。蓄電池が尽きるとタービン動補助給水ポンプの制御ができなくなる (福島第一 2006 年以降の教訓)。
+   *  - 電動の補助給水ポンプ A/B はそれぞれ非常用母線 SA/SB、充てんポンプはどちらかの非常用母線から受電する。 */
+  PwrBOP.prototype._acPower = function (h) {
+    var sf = this.safe, sim = this.sim, self = this;
+    var gl = !!(sim._fhas && sim._fhas('grid.loss'));
+    if (gl && !this._gridF) { this._gridF = true; if (!sf.loopLost) this.act('loop-lost'); }
+    if (!gl && this._gridF) { this._gridF = false; if (sf.loopLost) this.act('loop-ok'); }
+    var nFail = sim._fhas && sim._fhas('edg.fail') ? Math.min(2, Math.round(sim._fsum('edg.fail'))) : 0;
+    sf.edg.forEach(function (g, i) {
+      if (i < nFail && g.run) { g.run = false; self._msg('非常用ディーゼル EDG-' + 'AB'[i] + ' 起動失敗'); }
+    });
+    if (sf.loopLost) {
+      if (!this._edgAuto) {
+        this._edgAuto = true;
+        sf.edg.forEach(function (g, i) { if (i >= nFail && !g.run) g.run = true; });
+        this._msg('非常用ディーゼル 自動起動 (非常用母線 不足電圧)');
+        // 負荷投入の順序 (シーケンサ): 喪失時に回っていた非常用母線の補機を、ディーゼルが並列したら入れ直す
+        this._seq = { ccw: sf.ccw.map(function (p) { return !!p.run; }), sw: sf.sw.map(function (p) { return !!p.run; }), chg: !!sim.chgPumpOn, done: [false, false] };
+        if (!sim.scramActive && typeof sim.az5 === 'function') { sim.az5(); this._msg('原子炉トリップ (RCP 母線 不足電圧)'); }
+        // 補助給水は外部電源喪失 (母線 不足電圧) でも自動起動する (Westinghouse 4 ループの標準)
+        if (!sim.afwOn) { sim.afwOn = true; if (typeof sim.valveCmd === 'function') sim.valveCmd('afwTs', true); sim._event('AFW_START', '補助給水ポンプ 自動起動 (母線 不足電圧)'); }
+      }
+    } else this._edgAuto = false;
+    var sa = !sf.loopLost || sf.edg[0].brk, sb = !sf.loopLost || sf.edg[1].brk;
+    if (sf.loopLost && this._seq) [sa, sb].forEach(function (on, i) {
+      var q = self._seq; if (!on || q.done[i]) return; q.done[i] = true;
+      if (q.ccw[i]) sf.ccw[i].run = true; if (q.sw[i]) sf.sw[i].run = true;
+      if (q.chg && !sim.chgPumpOn) sim.setChgPump(true);
+      self._msg('非常用母線 S' + 'AB'[i] + ' 負荷投入 (EDG-' + 'AB'[i] + ')');
+    });
+    if (!sf.loopLost) this._seq = null;
+    this.busSA = sa; this.busSB = sb;
+    sim.afwBus = [sa, sb];
+    if (!sa && !sb && sim.chgPumpOn) { sim.setChgPump(false); this._msg('充てんポンプ 停止 (非常用母線 無電圧)'); }
+    var sboNow = sf.loopLost && !sa && !sb;
+    this._sboT = sboNow ? (this._sboT || 0) + h : 0;   // ディーゼルの並列 (約 10 秒) を待ってから宣言
+    if (sboNow && this._sboT > 30 && !this._sboMsg) { this._sboMsg = true; this._msg('全交流電源喪失 (SBO): 直流電源 (蓄電池) で対応中。タービン動補助給水で SG から除熱してください'); }
+    if (!sboNow) this._sboMsg = false;
+    if (sf.battPct == null) sf.battPct = 100;
+    var b0 = sf.battPct;
+    if (sboNow) sf.battPct = Math.max(0, sf.battPct - 100 / (8 * 3600) * h);
+    else sf.battPct = Math.min(100, sf.battPct + 100 / (4 * 3600) * h);
+    [50, 25].forEach(function (lv) { if (b0 > lv && sf.battPct <= lv) self._msg('直流電源 (蓄電池) 残量 ' + lv + '%'); });
+    if (b0 > 0 && sf.battPct <= 0) this._msg('直流電源 枯渇: タービン動補助給水ポンプの制御不能 (停止)');
+    sim.dcLost = sf.battPct <= 0;
+    var sgF = sim.sgMassKg / sim.def.sgInventoryRatedKg;
+    if (sgF < 0.05 && !this._sgDryMsg) { this._sgDryMsg = true; this._msg('SG ドライアウト: 2次側からの除熱 喪失 (1次系 昇温)'); }
+    if (sgF > 0.2) this._sgDryMsg = false;
+  };
+
   PwrBOP.prototype.step = function (dtReal, timeScale) {
     var scale = (timeScale == null) ? 1 : timeScale;
     var dt = Math.max(0, dtReal) * scale;
@@ -390,6 +445,7 @@
   PwrBOP.prototype._stepOnce = function (h) {
     var sim = this.sim;
     var d = sim.def;
+    this._acPower(h);
 
     // 1) インターロック「自動トリップ除外」時、sim 内部トリップを抑止するための退避
     var prevScram = sim.scramActive;
@@ -1270,7 +1326,7 @@
     if (name === 'loop-lost') {
       this.safe.loopLost = true;
       if (this.tb.brk) { this.tb.brk = false; sim.openBreaker(); }
-      this._msg('外部電源喪失 (LOOP): 非常用ディーゼル EDG-A/B を起動し 6.9kV 非常用母線を確保してください');
+      this._msg('外部電源喪失 (LOOP)');
       return true;
     }
     if (name === 'loop-ok') { this.safe.loopLost = false; this._msg('外部電源 復旧'); return true; }
