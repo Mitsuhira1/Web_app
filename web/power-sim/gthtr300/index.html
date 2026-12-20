@@ -230,19 +230,20 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  <div>
   <div class="panel opsec">
    <div class="phead"><span class="t">インベントリ・バイパス</span><span class="tagno">22-01</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">在庫量</span><button data-a="ivOff" id="bIvM">手動</button><button data-a="ivOn" id="bIvA">自動</button><div class="dwin num" style="width:52px" id="wInv">100</div><span class="lbl">%</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">バイパス弁</span><button data-a="byOff" id="bByM">手動</button><button data-a="byOn" id="bByA">自動</button><div class="dwin num" style="width:52px" id="wBy">0</div><span class="lbl">%</span></div>
-   <div class="row marow"><div class="ma" data-ma="g10iv"></div><div class="ma" data-ma="g10by"></div></div>
+   <div style="display:flex;gap:6px;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:6px;width:186px">
+    <div><div class="row"><span class="lbl">在庫量</span><div class="dwin num" style="width:52px;margin-left:auto" id="wInv">100</div><span class="lbl">%</span></div><div class="row"><button data-a="ivOff" id="bIvM">手動</button><button data-a="ivOn" id="bIvA">自動</button></div></div>
+    <div><div class="row"><span class="lbl">バイパス弁</span><div class="dwin num" style="width:52px;margin-left:auto" id="wBy">0</div><span class="lbl">%</span></div><div class="row"><button data-a="byOff" id="bByM">手動</button><button data-a="byOn" id="bByA">自動</button></div></div></div>
+   <div class="row marow"><div class="ma" data-ma="g10iv"></div><div class="ma" data-ma="g10by"></div></div></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">前置冷却器・停止時冷却</span><span class="tagno">25-01</span></div>
-   <div class="row"><span class="lbl" style="width:64px">送風機</span><button data-a="fnDn">減</button><div class="dwin num" style="width:40px" id="wFan">4</div><button data-a="fnUp">増</button><span class="lbl">台</span><span class="lbl" style="margin-left:8px">SCS</span><button data-a="scsOff" id="scsOff">切</button><button data-a="scsOn" id="scsOn" class="grn">入</button><span class="lamp" id="scsLamp" hidden></span></div>
+   <div class="row"><span class="lbl" style="width:64px">送風機</span><button data-a="fnUp" class="grn">起動</button><button data-a="fnDn">停止</button><span class="lbl">運転</span><div class="dwin num" style="width:40px" id="wFan">4</div><span class="lbl">台</span><span class="lbl" style="margin-left:8px">SCS</span><button data-a="scsOff" id="scsOff">切</button><button data-a="scsOn" id="scsOn" class="grn">入</button><span class="lamp" id="scsLamp" hidden style="display:none"></span></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">ガスタービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3600 rpm</span></div>
-   <div class="row c8tg" style="margin-bottom:3px"><span class="lamp" id="tgLamp" hidden></span><button data-a="tgReset" id="tgReset" class="grn">GT 復帰</button><button data-a="tgTrip" id="tgTrip" class="drk">トリップ</button>
-    <span class="lbl">SFC</span><button data-a="sfcOff" id="sfcOff">切</button><button data-a="sfcOn" id="sfcOn">入</button><span class="lamp" id="sfcLamp" hidden></span>
-    <span class="lamp" id="cbLamp" hidden></span><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">遮断器 入</button></div>
+   <div class="row c8tg" style="margin-bottom:3px;align-items:flex-end"><span class="lamp" id="tgLamp" hidden style="display:none"></span><button data-a="tgReset" id="tgReset" class="grn">GT 復帰</button><button data-a="tgTrip" id="tgTrip" class="drk">トリップ</button>
+    <div style="display:flex;gap:6px"><div class="row" style="flex-direction:column;gap:0"><span class="lbl">SFC</span><div class="row"><button data-a="sfcOff" id="sfcOff">切</button><button data-a="sfcOn" id="sfcOn">入</button><span class="lamp" id="sfcLamp" hidden style="display:none"></span></div></div>
+    <div class="row" style="flex-direction:column;gap:0"><span class="lbl">遮断器</span><div class="row"><span class="lamp" id="cbLamp" hidden style="display:none"></span><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">入</button></div></div></div></div>
    <div class="row marow"><div class="ma" data-ma="g10ld"></div><div class="ma" data-ma="g10lr"></div></div>
   </div>
  </div>

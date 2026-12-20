@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   if (!window.PPCtl) return;
-  var m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200)\//.exec(location.pathname), PLANT = m ? m[1] : "rbmk";
+  var m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.exec(location.pathname), PLANT = m ? m[1] : "rbmk";
   var A = function (a) { return '[data-act="' + a + '"]'; };
   var CFG = {
     rbmk: {
@@ -66,9 +66,16 @@
         ['[data-bact="arm-off"]', '[data-bact="arm-on"]'], ['[data-bact="pz-m"]', '[data-bact="pz-a"]'], ['[data-bact="lv-m"]', '[data-bact="lv-a"]']],
       pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampOn("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
+    // 10号機 GTHTR300: GT トリップ・RSS はカバー付き、在庫量・バイパス弁の手動/自動は切替スイッチ、遮断器・SCS・SFC は開閉器
+    gthtr300: { guard: [["#tgTrip", { label: "GT トリップ" }], ['[data-bact="tg-trip"]', { label: "GT トリップ" }], ["#rssBtn", { label: "RSS 手動" }], ['[data-bact="rss"]', { label: "RSS 手動" }]],
+      mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
+      sel: [["#bIvM", "#bIvA"], ["#bByM", "#bByA"]],
+      pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampR("#cbLamp"); } }], ["#scsOff", "#scsOn", { isOn: function () { return lampR("#scsLamp"); } }], ["#sfcOff", "#sfcOn", { isOn: function () { return lampR("#sfcLamp"); } }],
+        ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     hydro: { sel: [{ b: ['[data-rate="8.333"]', '[data-rate="16.667"]', '[data-rate="28"]'], span: 160 }],
       pistol: [["#rejBtn", "#resyncBtn", { offLabel: "開放", onLabel: "投入", isOn: function () { var b = document.querySelector("#resyncBtn"); return !!b && b.classList.contains("nogo"); } }]] }
   };
+  function lampR(s) { var e = document.querySelector(s); return !!e && e.classList.contains("r"); }   // 10号機: 入 = 赤ランプ
   // ランプが点いているか(号機の lamp の className に g/on/r などが付く)
   function lampOn(s) { var e = document.querySelector(s); return !!e && e.className.split(/\s+/).some(function (c) { return c && c !== "lamp"; }); }
   // 正方形の押ボタンの字: 元の日本語に空白がある名前(「パージ 開始」など)は、空白の所でだけ折り返す(単語の途中で折れない)。空白の無い名前は今までどおり
