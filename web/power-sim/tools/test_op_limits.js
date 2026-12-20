@@ -50,3 +50,12 @@ var lc = new sb.PwrBOP.PwrBOP(sb.PowerPlantSimPWR.createSimulator('cold_shutdown
 lc.sim.getState = function () { var s = rs(); s.reactivity = { totalPcm: 10 }; s.powerFrac = 0.03; s.scramActive = false; return s; };
 for (i = 0; i < 30; i++) lc.step(1, 1);
 ok(/臨界の最低温度 \(288 ℃\) 未満で臨界/.test(msgs(lc)), '60 ℃ で臨界にすると臨界の最低温度の逸脱');
+// 6) 1次系から2次系への漏えい (STS 3.4.13): 150 gpd 超で 6 時間/36 時間の完了時間
+var pl = mk(), rp = pl.sim.getState.bind(pl.sim), leak = 0.02;
+pl.sim.getState = function () { var s = rp(); s.sgtrKgS = leak; return s; };
+for (i = 0; i < 30; i++) pl.step(1, 1);
+ok(/1次系から2次系への漏えい 制限/.test(msgs(pl)), '0.02 kg/s (約 450 gpd) で 1次系から2次系への漏えい 制限');
+for (i = 0; i < 6 * 360 + 10; i++) pl.step(10, 1);
+ok(/6 時間以内に高温待機にしていない/.test(msgs(pl)), '定格のまま 6 時間で完了時間 超過');
+leak = 0; for (i = 0; i < 5; i++) pl.step(1, 1);
+ok(/漏えい 制限 解除/.test(msgs(pl)), '漏えいが止まると解除');

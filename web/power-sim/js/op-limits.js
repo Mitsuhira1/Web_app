@@ -10,6 +10,8 @@
  *       昇温・降温とも 100°F/h を超えない。臨界は無負荷温度 557°F で行い、技術仕様は臨界に 551°F 以上を求める。
  *  [WF] Waterford 3 技術仕様 3/4.4.8 (NRC ML020100298): 昇温・降温率は「どの 1 時間をとっても」の値。
  *       逸脱したら 30 分以内に制限内へ戻す。戻らなければ 6 時間以内に高温待機。
+ *  [STS] NUREG-1431 Rev.4 (Westinghouse 標準技術仕様) LCO 3.4.13 1次系の漏えい: 1次系から2次系への漏えいは 1 SG あたり 150 gpd 以下。
+ *       超えたら 6 時間以内にモード 3 (高温待機: 未臨界・177 ℃ 以上)、36 時間以内にモード 5 (冷態停止: 93 ℃ 以下)。
  *  [PB] Point Beach 技術仕様 LCO 3.4.2 (NRC ML993490424): 臨界の最低温度を割ったら 30 分以内に未臨界にする。
  *  [GE] GE 運転手順書 LOP-2「昇温・昇圧」(NRC ML20066C809): BWR の昇温率は「どの 1 時間をとっても 55 ℃/h 以下」。
  *       昇温中は加熱出力で、圧力調整器 (バイパス弁) で圧力を段階的に上げ、モードスイッチを運転へ移すのは主蒸気圧 60 kg/cm² 超・APRM 5〜12%。
@@ -35,7 +37,8 @@
   function fresh() {
     return { bucket: 10, lastPct: null, hold: 0, ldOver: false, ldExcess: 0, ldCount: 0,
       tq: [], acc: 0, rateOver: false, rateSince: 0, rateCount: 0, rate6h: false,
-      critLo: false, critSince: 0, critCount: 0, crit30: false };
+      critLo: false, critSince: 0, critCount: 0, crit30: false,
+      p2s: false, p2sSince: 0, p2sCount: 0, p2s6: false, p2s36: false };
   }
 
   function msg(bop, txt) {
@@ -123,6 +126,18 @@
     } else if (lowT && !st.crit30 && t - st.critSince > 1800) {
       st.crit30 = true;
       msg(bop, '臨界の最低温度 未満が 30 分継続: 保安規定の完了時間を超過');
+    }
+
+    // ---- 1次系から2次系への漏えい [STS] 3.4.13: 150 gpd (約 0.0066 kg/s) / SG ----
+    var p2s = (s.sgtrKgS || 0) > 0.0066;
+    if (p2s && !st.p2s) {
+      st.p2s = true; st.p2sSince = t; st.p2sCount++; st.p2s6 = false; st.p2s36 = false;
+      msg(bop, '1次系から2次系への漏えい 制限 (1 SG 150 gpd) 超過: 6 時間以内に高温待機、36 時間以内に冷態停止');
+    } else if (st.p2s) {
+      var hsb = !crit && typeof s.tAvgC === 'number', csd = hsb && s.tAvgC <= 93.3;
+      if (!st.p2s6 && t - st.p2sSince > 6 * 3600 && !hsb) { st.p2s6 = true; msg(bop, '1次系から2次系への漏えい: 6 時間以内に高温待機にしていない (保安規定の完了時間を超過)'); }
+      if (!st.p2s36 && t - st.p2sSince > 36 * 3600 && !csd) { st.p2s36 = true; msg(bop, '1次系から2次系への漏えい: 36 時間以内に冷態停止にしていない (保安規定の完了時間を超過)'); }
+      if (!p2s || csd) { st.p2s = false; msg(bop, '1次系から2次系への漏えい 制限 解除' + (csd ? ' (冷態停止 ' + s.tAvgC.toFixed(0) + ' ℃)' : ' (漏えい 制限内)')); }
     }
 
     // ---- 1 次系 昇温・降温率 [WM][WF] ----
