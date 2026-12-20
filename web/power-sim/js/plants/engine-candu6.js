@@ -288,8 +288,23 @@
     }
     // --- 反応度
     var rDev = this._devRho(), rXe = this._xeRho(), rFb = this._fbRho();
-    var rho = rDev + rXe + rFb + this.rhoBias;
-    this.rho = { device: rDev, xe: rXe, fuel: A_FUEL * (this.tFuel - this.tFuel0), cool: A_COOL * (this.tCool - this.tCool0), void: VOID_FULL * Math.max(0, this.void - 0.03) / 0.97, mod: A_MOD * (this.tMod - DEF.modT), total: rho };
+    // --- 燃焼と運転中燃料交換: 定格で約 0.4 mk/全出力日 失われ、燃料交換機が 1 日 2 チャネル (8 本ずつ) を入れ替えて取り戻す
+    // (CANDU 6 の代表値。1 チャネルで約 0.2 mk、作業 約 1 時間。燃料交換機は出力 30% 以上・停止系 未作動のときだけ動かす)
+    if (this.burnMk == null) { this.burnMk = 0; this.fmT = 0; this.fmLeft = 0; this.fmN = 0; }
+    this.burnMk += 0.4 / 86400 * this.n * h;
+    if (this.fmLeft > 0) { var fq = Math.min(this.fmLeft, h); this.burnMk -= 0.2 / 3600 * fq; this.fmLeft -= fq; if (this.fmLeft <= 0) this._event('FM_END', '燃料交換機: チャネル ' + this._fmCh + ' 燃料交換 終了 (新燃料 8 本)'); }
+    else if (this.n > 0.3 && !this.sds1Tripped && !this.sds2Tripped) {
+      this.fmT += h;
+      if (this.fmT >= 43200) {
+        this.fmT = 0; this.fmLeft = 3600;
+        var rows = 'ABCDEFGHJKLMNOPQRSTUVW', k = (this.fmN++ * 151) % 380;
+        this._fmCh = rows[Math.floor(k / 22) % 22] + ('0' + (1 + k % 22)).slice(-2);
+        this._event('FM_START', '燃料交換機: チャネル ' + this._fmCh + ' 燃料交換 開始');
+      }
+    }
+    var rBurn = -this.burnMk * MK;
+    var rho = rDev + rXe + rFb + this.rhoBias + rBurn;
+    this.rho = { device: rDev, xe: rXe, fuel: A_FUEL * (this.tFuel - this.tFuel0), cool: A_COOL * (this.tCool - this.tCool0), void: VOID_FULL * Math.max(0, this.void - 0.03) / 0.97, mod: A_MOD * (this.tMod - DEF.modT), burn: rBurn, total: rho };
     // --- 動特性
     var y = [this.n].concat(this.C), m = Math.max(1, Math.ceil(h / 0.05)), hh = h / m;
     for (var k = 0; k < m; k++) y = solveKineticsBE(y, rho, hh, this.source / LAMBDA_PROMPT * 1e-3);
