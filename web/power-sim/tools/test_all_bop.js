@@ -154,11 +154,13 @@ console.log('\n=== 3号機 BWR-5 Mark-II (js/bwr-bop.js) ===');
     bop.act('ads-act');
     for (var i = 0; i < 20; i++) bop.step(1, 2);
     var hotSp = bop.getState().pcv.spTempC;
-    assert.ok(hotSp > 45, 'S/P heated to ' + hotSp);
+    // 3,000 t のプールに 40 秒のブローダウンで数℃ (実機相当の昇温速度)
+    assert.ok(hotSp > 30 && hotSp < 45, 'S/P heated to ' + hotSp);
     bop.act('ads-reset');
+    bop.pcv.spTempC = 80; hotSp = 80;
     bop.act('rhr-mode-spc'); bop.act('rhr-start-1'); bop.act('rhr-start-2');
-    for (var j = 0; j < 40; j++) bop.step(1, 5);
-    assert.ok(bop.getState().pcv.spTempC < hotSp - 15, 'RHR SPC cooled S/P');
+    for (var j = 0; j < 60; j++) bop.step(60, 1);
+    assert.ok(bop.getState().pcv.spTempC < hotSp - 10, 'RHR SPC cooled S/P to ' + bop.getState().pcv.spTempC);
   });
 
   test('BWR-5 冷態停止初期は全インターロック除外・IRM レンジ操作・Div-III EDG-H', function () {

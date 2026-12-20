@@ -571,22 +571,33 @@
     rhr.flowTph = rhrRun > 0 && rhr.mode !== 'off' ? rhrRun * 420 : 0;
     rhr.hxOutTempC = clamp(relax(rhr.hxOutTempC, rhrCooling ? (sf.rcwTempC + 6) : pcv.spTempC, dt, 25), 20, 120);
 
-    // サプレッションプール S/P 熱収支 (SRV 逃がし・RCIC 排気で昇温、RHR SPC モードで冷却)
+    // サプレッションプール S/P 熱収支 (Mark-II: プール水 約 3,000 t、水面積 約 280 m2)
+    // SRV 逃がし・RCIC 排気の蒸気が凝縮して昇温・水位上昇 (蒸気 1 kg で約 2.6 MJ)。RHR SPC は熱交 1 台あたり UA 約 0.67 MW/K
     var spHeatKgS = (st.reliefKgS || 0) + (st.srvManKgS || 0) + (st.rcicRun ? 14 : 0);
-    var spHeatRateC = spHeatKgS * 0.018; // SRV 100 kg/s で約 1.8℃/s 昇温 (ゲーム時間加速込み)
-    var spCoolRateC = (rhrCooling && rhr.mode === 'spc') ? (0.08 * rhrRun * Math.max(0, pcv.spTempC - sf.rcwTempC) / 20) : 0.002;
-    pcv.spTempC = clamp(pcv.spTempC + (spHeatRateC - spCoolRateC) * dt, 18, 108);
-    pcv.spLevelM = clamp(pcv.spLevelM + spHeatKgS * (dt / 3600) * 0.12 - (rhr.mode === 'lpci' && rhrRun > 0 ? 0.04 * (dt / 3600) : 0), 5.5, 9.0);
+    var spMassKg = 3.0e6 + (pcv.spLevelM - 7.05) * 280 * 1000;
+    var spInMW = spHeatKgS * (2.68 - 0.004186 * pcv.spTempC);
+    var spOutMW = ((rhrCooling && rhr.mode === 'spc') ? 0.67 * rhrRun * Math.max(0, pcv.spTempC - sf.rcwTempC) : 0)
+      + 0.02 * Math.max(0, pcv.spTempC - 26);   // 壁・空調への放熱
+    pcv.spTempC = clamp(pcv.spTempC + (spInMW - spOutMW) * 1e6 * dt / (spMassKg * 4186), 18, 140);
+    pcv.spLevelM = clamp(pcv.spLevelM + (spHeatKgS - (rhr.mode === 'lpci' && rhrRun > 0 ? rhrRun * 120 : 0)) * dt / (1000 * 280), 5.5, 9.0);
 
-    // ドライウェル圧力・温度・窒素イナーティング O2%
-    var dwHeat = (spHeatKgS > 5 ? 25 : 0) + (st.damaged ? 180 : 0) + (pcv.spTempC > 60 ? (pcv.spTempC - 60) * 1.4 : 0);
-    var dwSprayCool = (rhrCooling && rhr.mode === 'spray') ? 95 : 0;
-    var dwPTgt = clamp(102.5 + dwHeat - dwSprayCool - (pcv.ventOpen ? 60 : 0), 100.5, 450);
-    pcv.dwPressKPa = clamp(relax(pcv.dwPressKPa, dwPTgt, dt, 18), 100, 480);
-    pcv.dwTempC = clamp(relax(pcv.dwTempC, 32 + st.thermalFrac * 20 + dwHeat * 0.4 - dwSprayCool * 0.35, dt, 30), 25, 180);
+    // ドライウェル・ウェットウェル圧力: 窒素 (温度で膨張) + プール水温の飽和蒸気圧 + 水素
+    var tK = pcv.spTempC + 273.15;
+    var psatSp = 0.61094 * Math.exp(17.625 * pcv.spTempC / (pcv.spTempC + 243.04));   // kPa
+    var dwSprayCool = (rhrCooling && rhr.mode === 'spray') ? 1 : 0;
+    var steamKPa = Math.max(0, psatSp - 3.5) * (dwSprayCool ? 0.3 : 1);
+    var h2KPa = pcv.h2Pct * 1.2;
+    if (!pcv.n2Kpa) pcv.n2Kpa = 101.8;
+    if (pcv.ventOpen) pcv.n2Kpa = relax(pcv.n2Kpa, 101.3 - steamKPa * 0.5, dt, 120);
+    var dwPTgt = clamp(pcv.n2Kpa * tK / 299.7 + steamKPa + h2KPa + (st.damaged && !pcv.ventOpen ? 25 : 0) - (dwSprayCool ? 4 : 0), 100.5, 620);
+    pcv.dwPressKPa = clamp(relax(pcv.dwPressKPa, dwPTgt, dt, 20), 100, 650);
+    var dwHeat = Math.max(0, pcv.spTempC - 35) * 0.5 + (st.damaged ? 60 : 0);
+    pcv.dwTempC = clamp(relax(pcv.dwTempC, 32 + st.thermalFrac * 20 + dwHeat - (dwSprayCool ? 25 : 0), dt, 60), 25, 200);
     if (pcv.n2Makeup) pcv.o2Pct = clamp(pcv.o2Pct - dt * 0.12, 0.8, 20.9);
     else if (pcv.ventOpen) pcv.o2Pct = clamp(pcv.o2Pct + dt * 0.08, 0.8, 20.9);
-    pcv.h2Pct = clamp(relax(pcv.h2Pct, st.damaged ? 3.2 : 0.02, dt, 40), 0, 12);
+    // 水素: 燃料被覆管 (ジルカロイ) と水蒸気の反応。1,000 ℃ を超えると温度とともに急に増える。窒素封入中は燃えない
+    var zrH2 = st.fuelTempC > 1000 ? 0.004 * Math.exp(Math.min(6, (st.fuelTempC - 1200) / 150)) : 0;
+    pcv.h2Pct = clamp(pcv.h2Pct + zrH2 * dt - (pcv.ventOpen ? pcv.h2Pct * dt / 600 : 0), 0, 30);
 
     // SGTS 建屋負圧・HEPA 差圧
     if (this.sgts.run && !broken.sgts) {
