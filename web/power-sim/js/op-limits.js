@@ -1,4 +1,4 @@
-/* 運転上の制限の監視 (2号機 PWR・3号機 BWR)
+/* 運転上の制限の監視 (2号機 PWR・3号機 BWR、4〜6号機は負荷変化率の目安)
  *
  * 2026-12-19 ユーザーの指示「速く・雑に動かしても失敗にならない」の対策の第 1 段。
  * 画面には何も足さない。逸脱は 2号機のメッセージ欄 (BOP の _msg) に出し、回数と量を記録する。
@@ -151,6 +151,44 @@
     }
   }
 
+  // ---- 4〜6号機: 負荷変化率の目安 [NREL] ----
+  // [NREL] NREL/USAID「Ramping Up the Ramping Capability: India's Power System Transition」(2020) 4.1 節:
+  //   石炭火力の負荷変化率は世界で 1〜4%/分、コンバインドサイクルは 2〜4%/分 (最新鋭で 8〜10%/分)、水力は 10〜30%/分。
+  //   規則の値ではなく設備の能力の範囲なので、その上限 (4号機 4%/分、5号機 最新鋭の 8%/分、6号機 30%/分) を超えた時だけ
+  //   「機器に無理な変化」としてメッセージと回数を残す。数秒の揺れで出ないよう、2% 分の余裕を持たせる (推定)。
+  var RATE_CFG = {
+    steam: { rated: 600, pctMin: 4, what: '石炭火力の能力の上限 (4%/分)' },
+    gtcc: { rated: 840, pctMin: 8, what: 'コンバインドサイクルの能力の上限 (最新鋭で 8%/分)' },
+    hydro: { rated: 1950, pctMin: 30, what: '水力の能力の上限 (30%/分)' }
+  };
+  function updateRate(kind) {
+    var c = RATE_CFG[kind];
+    return function (bop, dt) {
+      var sim = bop.sim; if (!sim || !(dt > 0)) return;
+      var st = bop._olr || (bop._olr = { bucket: 2, lastPct: null, hold: 0, over: false, excess: 0, count: 0 });
+      var s = sim.getState ? sim.getState() : sim;
+      var gross = typeof s.grossMW === 'number' ? s.grossMW : 0;
+      var online = gross > 0.05 * c.rated && s.synchronized !== false && !s.turbineTripped && !s.gtTripped && !s.stTripped && s.burning !== false
+        && (s.mode == null || s.mode === 'generate');
+      // トリップ・負荷遮断・ランバックなど保護の動作 (1 秒で 15% を超える変化) と、水力の並列台数の変化は運転員の操作ではないので数えない
+      var unitsChanged = s.unitsOnline != null && st.units != null && s.unitsOnline !== st.units; st.units = s.unitsOnline;
+      var pct = gross / c.rated * 100;
+      var jump = st.lastPct != null && Math.abs(pct - st.lastPct) > 15 * Math.max(dt, 1);
+      if (!online || unitsChanged || jump) { st.hold = 60; st.lastPct = online ? pct : null; st.bucket = 2; return; }
+      if (st.hold > 0) { st.hold -= dt; st.lastPct = pct; return; }
+      if (st.lastPct == null) st.lastPct = pct;
+      var d = Math.abs(pct - st.lastPct); st.lastPct = pct;
+      st.bucket = Math.min(2, st.bucket + c.pctMin * dt / 60) - d;
+      if (st.bucket < 0) {
+        st.excess += -st.bucket; st.bucket = 0;
+        if (!st.over) { st.over = true; st.count++; msg(bop, '負荷変化率 超過: ' + c.what + ' を超えて出力を変えています'); }
+      } else if (st.over && st.bucket >= 1.9) {
+        st.over = false;
+        msg(bop, '負荷変化率 目安内に復帰 (超過の積算 ' + st.excess.toFixed(1) + '%)');
+      }
+    };
+  }
+
   function hookProto(proto, fn) {
     if (!proto || proto.__olHooked) return;
     var orig = proto.step; if (typeof orig !== 'function') return;
@@ -169,10 +207,13 @@
     if (P && P.PwrBOP) hookProto(P.PwrBOP.prototype, update);
     var Q = global.BwrBOP;
     if (Q && Q.BwrBOP) hookProto(Q.BwrBOP.prototype, updateBwr);
+    [['SteamBOP', 'steam'], ['GtccBOP', 'gtcc'], ['HydroBOP', 'hydro']].forEach(function (p) {
+      var A = global[p[0]]; if (A && A[p[0]]) hookProto(A[p[0]].prototype, updateRate(p[1]));
+    });
   }
   install();
 
-  var api = { install: install, state: function (bop) { return bop && bop._ol; }, heatLimC: heatLimC, coolLimC: coolLimC };
+  var api = { install: install, state: function (bop) { return bop && (bop._ol || bop._olr); }, RATE_CFG: RATE_CFG, heatLimC: heatLimC, coolLimC: coolLimC };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.PPOpLimits = api;
 })(typeof window !== 'undefined' ? window : globalThis);

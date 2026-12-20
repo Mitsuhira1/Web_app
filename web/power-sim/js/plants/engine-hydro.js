@@ -372,9 +372,10 @@
 
     // ===== ガバナ (発電モード, 系統接続時): 出力指令 + 速度調定率 (ドループ) =====
     if (this.mode === 'generate' && this.govAuto && this.synchronized) {
-      // 負荷上げ・下げ率の制限: 出力指令は 定格の 1 %/s (約 19 MW/s) で目標へ近づける
+      // 負荷上げ・下げ率の制限: 出力指令は 定格の 0.5 %/s (30%/分、約 10 MW/s) で目標へ近づける。
+      // 2026-12-20: 1%/s (60%/分) から変更。NREL/USAID (2020) 4.1 節: 水力の負荷変化率は 10〜30%/分
       if (this._loadRef == null) this._loadRef = this.grossMW;
-      var dRef = P.ratedGrossMW * 0.01 * dt;
+      var dRef = P.ratedGrossMW * 0.005 * dt;
       this._loadRef += clamp(this.powerDemandMW - this._loadRef, -dRef, dRef);
       var err = this._loadRef - this.grossMW;
       this.gvTarget = clamp(this.gvTarget + err * 0.00004 * dt * 10, 0, 1);
