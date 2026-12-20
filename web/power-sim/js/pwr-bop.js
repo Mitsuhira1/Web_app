@@ -588,6 +588,7 @@
       lp.tColdC = st.tAvgC - loopDt * 0.5;
       lp.dT = loopDt;
       var sgBias = (fiv - msiv) * 6.0 + (li - 1.5) * 0.6;
+      if (li === (st.sgtrSG || 1) - 1) sgBias += (st.sgtrBias || 0) * 100;   // SG 伝熱管破断: 破損 SG の水位が上がる
       lp.sgLevelPct = clamp(st.sgLevelFrac * 100 + sgBias, 10, 140);
       // 二次系導電率が高いと SG 汚れ進行
       if (this.secCond > 0.5 && st.thermalFrac > 0.1) lp.sgFouling = clamp(lp.sgFouling + (this.secCond - 0.5) * 2e-5 * h, 0, 0.3);
@@ -716,7 +717,9 @@
       var dust = 2.5e-5 + (st.cvPressureKPa > 115 ? 4e-4 : 0) + (this.cvcs.sealLeakKgS > 0 ? 3e-4 : 0);
       vt.hepaDpKPa = clamp(vt.hepaDpKPa + dust * h, 0.25, 2.5);
     }
-    var radTgt = 0.08 + st.thermalFrac * 0.14 + (this.broken.tube ? 2.6 : 0) + (this.cvcs.sealLeakKgS > 0 ? 0.8 : 0) + (vt.damperOpen ? 0 : 0.35);
+    // SG 伝熱管破断: 一次冷却材の N-16 (半減期 7 秒) が主蒸気に乗る。出力運転中だけ見え、トリップや破損 SG の MSIV 閉で消える
+    var n16Tube = (st.sgtrKgS || 0) * 0.065 * Math.min(1, st.thermalFrac / 0.3) * sim.pvF('msiv' + (st.sgtrSG || 1));
+    var radTgt = 0.08 + st.thermalFrac * 0.14 + (this.broken.tube ? 2.6 : 0) + n16Tube + (this.cvcs.sealLeakKgS > 0 ? 0.8 : 0) + (vt.damperOpen ? 0 : 0.35);
     vt.n16Rad = clamp(relax(vt.n16Rad, radTgt, h, 25), 0.05, 4.0);
 
     // ---- 11) 二次系 (純水・補給・ホットウェル・復水・脱塩・脱気器・SGBD) ----

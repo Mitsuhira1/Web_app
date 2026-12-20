@@ -216,7 +216,7 @@
     "recirc.trip": ["再循環ポンプ停止", "Recirculation pump trip", "Отключение ГЦН рециркуляции"], "feed.heaterLoss": ["給水加熱の喪失", "Loss of feedwater heating", "Потеря подогрева питательной воды"],
     "msiv.spuriousClose": ["主蒸気隔離弁の誤閉", "Spurious MSIV closure", "Ложное закрытие БЗОК"], "rod.scramFail": ["スクラム失敗", "Scram failure (ATWS)", "Отказ АЗ"],
     "mill.trip": ["ミル停止", "Coal mill trip", "Отключение мельницы"], "fan.trip": ["押込送風機停止", "FD fan trip", "Отключение дутьевого вентилятора"],
-    "leak.tube": ["水壁管の漏れ", "Boiler tube leak", "Течь экранной трубы"], "runback.fail": ["ランバック不作動", "Runback failure", "Отказ разгрузки"],
+    "sgtr": ["SG 伝熱管破断", "SG tube rupture", "Разрыв трубки ПГ"], "leak.tube": ["水壁管の漏れ", "Boiler tube leak", "Течь экранной трубы"], "runback.fail": ["ランバック不作動", "Runback failure", "Отказ разгрузки"],
     "st.trip": ["蒸気タービントリップ", "Steam turbine trip", "Отключение паровой турбины"], "gt.trip": ["ガスタービントリップ", "Gas turbine trip", "Отключение ГТ"],
     "igv.stuck": ["IGV の固着", "IGV stuck", "Заедание ВНА"], "inlet.clog": ["吸気フィルタの詰まり", "Inlet filter clogging", "Засорение входного фильтра"],
     "unit.trip": ["号機のトリップ", "Unit trip", "Отключение агрегата"], "gv.stuck": ["ガイドベーンの固着", "Guide vane stuck", "Заедание НА"]

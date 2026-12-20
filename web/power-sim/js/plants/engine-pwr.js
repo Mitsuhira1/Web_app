@@ -490,6 +490,36 @@
       cvcsLetdownM3 = (this.pressurizerLevelFrac - 0.55) * d.pressurizerVolumeM3 * (1 - Math.exp(-h / 45));
     }
     var netSurgeM3 = surgeM3 - cvcsLetdownM3;
+    // SG 伝熱管破断 (SGTR, 故障 sgtr: 値 = 定格の差圧での漏えい量 kg/s。既定 SG-1)。
+    //   細管 1 本の両端破断で定格差圧 8.6 MPa のとき約 40 kg/s (NUREG-0909 ギネイ 1982: 約 630 gpm、NUREG/CR-6365)。
+    //   漏えいは一次系圧力と破損 SG の圧力の差の平方根に比例。破損 SG を主蒸気隔離弁 MSIV で隔離すると、その SG の圧力は
+    //   一次系の温度の飽和圧力へ向かって上がり (主蒸気逃がし弁 7.6〜7.9 MPa で頭打ち)、一次系を減圧すると漏えいが止まる。
+    var tubeV = this._fsum ? this._fsum('sgtr') : 0;
+    // 安全注入 (高圧注入ポンプ): 締切圧力 約 17.6 MPa、低圧ほど多く入る (最大 約 45 kg/s)。注入した水は加圧器の蒸気を圧縮する
+    this.siKgS = this.siCmd ? 45 * Math.sqrt(clamp((17.6 - this.primaryPressureMPa) / 17.6, 0, 1)) : 0;
+    netSurgeM3 += this.siKgS / coolantDensityKgM3(this.tAvgC - 10) * h;
+    this.sgtrKgS = 0;
+    if (tubeV > 0) {
+      var rIdx = this.sgtrSG || 1;
+      var isoR = this.pvF('msiv' + rIdx) < 0.1;
+      var pSatAvg = saturationPressureMPa(this.tAvgC + 273.15);
+      if (this.sgtrPsg == null) this.sgtrPsg = this.sgPressureMPa;
+      if (!isoR) this.sgtrPsg = this.sgPressureMPa;
+      else {   // 隔離した破損 SG: 一次系に温められて上がる (時定数 5 分)。一次系を冷やしても保有水が多いのでゆっくりしか下がらない (時定数 3 時間)
+        var tgtR = Math.max(pSatAvg, this.sgPressureMPa), dR = tgtR - this.sgtrPsg;
+        this.sgtrPsg = Math.min(7.75, this.sgtrPsg + dR * (1 - Math.exp(-h / (dR > 0 ? 300 : 10800))) + (this._sgtrPrev || 0) * 1.5e-5 * h);
+      }
+      this.sgtrKgS = tubeV * Math.sqrt(Math.max(0, this.primaryPressureMPa - this.sgtrPsg) / 8.62);
+      this._sgtrPrev = this.sgtrKgS;
+      netSurgeM3 -= this.sgtrKgS / coolantDensityKgM3(this.tAvgC) * h;
+      this.sgMassKg += this.sgtrKgS * h;
+      this.sgtrKg = (this.sgtrKg || 0) + this.sgtrKgS * h;
+      // 破損 SG の水位の上がり分 (他の SG との差)。隔離していなければ給水制御が絞って少しずつ戻る
+      var isoF = isoR && this.pvF('fiv' + rIdx) < 0.1;
+      this.sgtrBias = (this.sgtrBias || 0) + this.sgtrKgS * 0.75 * h / (d.sgInventoryRatedKg / 4);
+      if (!isoF) this.sgtrBias *= Math.exp(-h / 900);
+      this.sgtrBias = clamp(this.sgtrBias, 0, 0.6);
+    } else { this.sgtrPsg = null; this._sgtrPrev = 0; this.sgtrBias = (this.sgtrBias || 0) * Math.exp(-h / 900); }
     var vSteam = d.pressurizerVolumeM3 * (1 - this.pressurizerLevelFrac);
     var pSet = this.primaryPressureSetMPa;
     var pCtl = this._fInd('pressure', this.primaryPressureMPa); // 圧力制御は制御用の圧力計の指示で動く
@@ -497,6 +527,7 @@
     this.pzrSprayFrac = clamp((pCtl - (pSet + 0.07)) * 3.0, 0, 1);
     if (this.htrMan >= 0) this.pzrHeaterFrac = this.htrMan;   // 主操作盤の手動指定が自動制御に優先する
     if (this.sprMan >= 0) this.pzrSprayFrac = this.sprMan;
+    if (this.pressurizerLevelFrac < 0.17) this.pzrHeaterFrac = 0;   // 加圧器水位低 17%: ヒータ遮断 (ヒータの露出・焼損防止。Westinghouse 標準)
     var hfgPzr = Math.max(hgSatKJkg(saturationTempC(this.primaryPressureMPa)) - hfSatKJkg(saturationTempC(this.primaryPressureMPa)), 800);
     // ヒータ (最大1.8MW) による蒸発で生じる蒸気体積 [m3]: mdot=Q/hfg, 蒸気密度は約65kg/m3 (15.5MPa飽和)
     var evapM3 = (this.pzrHeaterFrac * 1800 / hfgPzr) / 65 * h;
@@ -515,6 +546,7 @@
     this.porvFlow = porvFlow;
     if (porvFlow > 0) this.primaryPressureMPa -= 0.06 * porvFlow * clamp(this.primaryPressureMPa / 15.5, 0, 1.2) * h;
     this.primaryPressureMPa = clamp(this.primaryPressureMPa, 0.1, 19.0);
+    if (this.sgtrKgS > 0 && this.pressurizerLevelFrac <= 0.06) this.primaryPressureMPa = Math.max(this.primaryPressureMPa, saturationPressureMPa(this.tAvgC + 8 + 273.15));   // 加圧器が空になると高温側の飽和圧力で止まる (減圧沸騰)
     // 充てん・抽出の釣り合い (片方を隔離すると、加圧器の水位が少しずつ動く。どちらも全開なら水位制御で釣り合う)
     var cvImb = ((this.chgPumpOn ? this.pvF('chg') : 0) - (this.ltdOpen ? this.pvF('ltd') : 0)) * 3e-5 - porvFlow * 1.5e-4;
     this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + netSurgeM3 / d.pressurizerVolumeM3 + cvImb * h, 0.05, 0.95);
@@ -613,6 +645,18 @@
       this._event('AUTO_SCRAM', '保護系による自動スクラム');
       this.az5();
     }
+    // 加圧器圧力低 (P-7 以上): 原子炉トリップ 13.2 MPa (1,865 psig)。安全注入: 12.6 MPa 以下で自動起動 (1,807 psig 相当)。
+    //   手で止めた安全注入は P-11 (13.8 MPa) を超えて戻るまで自動では入り直さない (Westinghouse 標準の設定値、推定を含む)
+    if (!this.scramActive && this.n > 0.10 && this.primaryPressureMPa < 13.2) { this._event('AUTO_SCRAM', '加圧器圧力低による自動スクラム (<13.2 MPa)'); this.az5(); }
+    var siArmed = this.ic.id !== 'cold_shutdown' || this.tAvgC > 280;
+    if (this.primaryPressureMPa > 13.8) this.siAutoDone = false;
+    if (siArmed && this.primaryPressureMPa < 12.6 && !this.siAutoDone) {
+      this.siAutoDone = true;
+      if (!this.scramActive) { this._event('AUTO_SCRAM', '安全注入信号による自動スクラム'); this.az5(); }
+      if (!this.siCmd) { this.siCmd = true; this._event('SI_START', '安全注入 自動起動 (加圧器圧力低 <12.6 MPa)'); }
+      if (!this.afwOn) { this.afwOn = true; this.valveCmd('afwTs', true); this._event('AFW_START', '補助給水ポンプ 自動起動 (安全注入信号)'); }
+      if (this.mfwCmd[0] || this.mfwCmd[1]) { this.mfwCmd = [false, false]; this._event('FW_ISOL', '主給水隔離 (安全注入信号): 主給水ポンプ 停止'); }
+    }
     // 一次冷却材流量低 (P-8 以上は 1 ループ、P-7 以上は 2 ループの流量低でトリップ)
     this._alarm('RCS_FLOW_LOW', this.flowFrac < 0.90 && this.n > 0.10, '一次冷却材流量低');
     if (!this.scramActive && ((this.flowFrac < 0.90 && this.n > 0.48) || (this.flowFrac < 0.65 && this.n > 0.10))) {
@@ -649,7 +693,6 @@
     // 安全注入 (手動起動): 加圧器水位を押し上げ、ホウ素濃度を上げる
     this.siFlowTh = this.siCmd ? 900 : 0;
     if (this.siCmd) {
-      this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + 0.0015 * h, 0.05, 0.95);
       this.boronPpm = Math.min(2600, this.boronPpm + 6 * h);
     }
     // 余熱除去 (手動起動): 一次系平均温度を 45℃ へ引き下げる
@@ -725,6 +768,7 @@
       chgPumpOn: this.chgPumpOn, ltdOpen: this.ltdOpen, htrMan: this.htrMan, sprMan: this.sprMan, rodAuto: this.rodAuto, tRefC: this.tRefC,
       msvOpen: this.msvOpen, bpvMan: this.bpvMan,
       siCmd: this.siCmd, rhrCmd: this.rhrCmd, cvsCmd: this.cvsCmd,
+      sgtrKgS: this.sgtrKgS || 0, sgtrKg: this.sgtrKg || 0, sgtrSG: this.sgtrSG || 1, sgtrBias: this.sgtrBias || 0, sgtrPsg: this.sgtrPsg == null ? this.sgPressureMPa : this.sgtrPsg,
       cvTempC: this.cvTempC, cvPressureKPa: this.cvPressureKPa, siFlowTh: this.siFlowTh, rhrOutletC: this.rhrOutletC,
       boronPpm: this.boronPpm, boronMode: this.boronMode,
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,
@@ -774,7 +818,7 @@
       this._event('RCP_TRIP', 'RCP-' + (k + 1) + ' トリップ');
     },
     onClear: function (e) { if (e._idx != null && this.rcpTrip) this.rcpTrip[e._idx] = false; },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail']
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail', 'sgtr']
   });
 
   function createPWRSimulator(a, b) {

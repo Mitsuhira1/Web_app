@@ -232,6 +232,11 @@
       detection: '外部電源を失ったうえ、非常用ディーゼル A・B が起動しない。電動の補助給水・充てん・補機冷却水が止まり、RCP シールから漏えいが始まる。蓄電池の残量が減っていく。',
       mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 3600 && s.sgLevelFrac > 0.5; },
       debrief: '全交流電源喪失でした。蓄電池が残っているあいだに、タービン動補助給水で SG 水位を保って除熱を続けるのが正解です。蓄電池が尽きるとタービン動補助給水も制御できなくなり、SG が乾くと 1 次系の温度が上がり始めます (福島第一 2011 年の教訓。米国の規則 10 CFR 50.63 は 4〜8 時間の対処能力を求める)。' },
+    { id: 'P-L3', name: 'SG 伝熱管破断 (SGTR)', level: 'large', plants: ['pwr'],
+      faults: [{ type: 'sgtr', value: 40 }],
+      detection: '加圧器の水位と圧力が下がり続け、充てんでは追いつかない。SG-1 の水位だけが上がる。加圧器圧力低で原子炉トリップと安全注入が入る。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 1200 && (s.sgtrKgS || 0) < 3 && s.fuelTempC < 1100; },
+      debrief: 'SG 伝熱管の破断でした。水位の上がる SG-1 を破損 SG と見極め、主蒸気隔離弁と給水・補助給水を閉じて隔離し、健全な SG で一次系を冷やしてから加圧器の逃がし弁やスプレイで一次系を破損 SG の圧力より下げると漏えいが止まります (美浜 2号 1991 年、ギネイ 1982 年)。破損 SG を満水にすると蒸気配管に水が入り、主蒸気逃がし弁から放射性物質が出ます。' },
     // ---- 3号機 BWR
     { id: 'B-S1', name: '原子炉圧力計ドリフト', level: 'small', plants: ['bwr'],
       faults: [{ type: 'sensor', channel: 'pressure', mode: 'drift', value: 0.001 }],
