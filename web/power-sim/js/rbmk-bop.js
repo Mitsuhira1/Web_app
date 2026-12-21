@@ -77,7 +77,7 @@
   function BOP(sim, icId, opts) {
     opts = opts || {};
     this.sim = sim;
-    sim._bop = this;   // シナリオ (scenario.js) が主循環ポンプの台数・流量を読む
+    Object.defineProperty(sim, '_bop', { value: this, enumerable: false, configurable: true, writable: true });   // (保存に入れない) シナリオ (scenario.js) が主循環ポンプの台数・流量を読む
     var hot = icId === 'hot_standby', cold = icId === 'cold_shutdown', low = icId === 'low_power_test';
     this.role = ROLES[opts.role] ? opts.role : 'op';
     this.malfunctions = opts.malfunctions !== false;
