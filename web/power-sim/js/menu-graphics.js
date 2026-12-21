@@ -8,6 +8,8 @@
  *  - 配管は g.tube で、機器が返す接続口(g.port)から接続口へ引く。途中の枝はほかの配管の上から出す。
  *    端が接続口にも配管にも乗っていない時は、PPSMenuGraphic.check(id) が知らせる(tools/test_menu_graphics.js)。
  *  - 機器は床・架台・支持脚・吊り棒のどれかで支える(浮かせない)。
+ *  - クレーンは craneX / craneZ / fuelBridge(走行レール・サドルと車輪・ガーダ・トロリ・ロープとフック・運転室)で描き、必ず名前の札を付ける
+ *    (2026-12-21 ユーザーの指示「クレーンは説明がなく、見た目もリアルじゃない」)。桁だけの箱で描かない。復水器の描き方は今のまま変えない(同日の指示)。
  *  - 名前の札は g.call。札どうし・枠の外へのはみ出しも同じ試験で調べる。
  * 使い方: PPSMenuGraphic(id, lang) → <svg> の文字列 */
 (function () {
@@ -273,16 +275,6 @@
     return { t: g.port(name + ".t", x + w * .4, y - r - 4 - r * .55), l: g.port(name + ".l", x - r * .7, y), r: g.port(name + ".r", x + w + r * .7, y), b: g.port(name + ".b", x + w * .5, y + r), top: g.port(name + ".top", x + w * .72 + r * .4, y - r - 4) };
   }
   // 天井クレーン(桁が奥行き方向に渡る。走行レールは奥の壁)。r = 部屋
-  function craneZ(g, r, x, y, opt) {
-    opt = opt || {}; var D = r.d;
-    g.clip(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, function () {
-      g.at(D, function () { g.rect(r.x0 - 40, y + 1, r.x1 - r.x0 + 40, 4, "#8a929a", .6); g.line("M" + (r.x0 - 40) + " " + (y + .4) + " H" + r.x1, "#333", 1); });
-      g.at(D - 5, function () { g.rect(x - 3, y - 2, 42, 4, "#b08a18", .5); });
-      g.at(6, function () { g.box(x + 22, y, 9, 7, D - 8, YEL, .7); g.box(x, y, 9, 7, D - 8, YEL, .7); });
-      g.at(D * .42, function () { g.box(x + 1, y - 7, 30, 6, 12, "#c89818", .6); var hy = opt.hook || y + 26; g.line("M" + (x + 15) + " " + (y - 1) + " V" + hy, "#333", .9); g.rect(x + 12.5, hy, 5, 5, "#555", .5); });
-      g.at(1, function () { g.rect(x - 3, y - 1, 38, 4, "#b08a18", .5); });
-    });
-  }
   // 変圧器(屋外)。lv = 発電機側、hv = 送電側のブッシング
   function trafo(g, name, x, yb, s, noline) {
     s = s || 1;
@@ -365,11 +357,12 @@
    *    ms:[z=0 の入口 y]、fw:[z=0 の出口 y]、ax(軸心の高さ) */
   function turbineHall(g, o) {
     var t = g.t, x0 = o.x0, x1 = o.x1, F = o.F || 214, B = o.base || 302, wt = 8, D = o.D || 54, sl = 7, y = F - RLP - 1, i, R = {};
-    var roof = o.roof || 112, IL = x0 + wt, IR = x1 - wt;
+    var roof = o.roof || 96, IL = x0 + wt, IR = x1 - wt;
     g.path("M" + x0 + " 320 V" + (roof - 9) + " H" + x1 + " V320 Z", g.C, 1.3);
     var up = g.room(IL, F, IR - IL, F - roof, D), lo = g.room(IL, B, IR - IL, B - F - sl, D * .8);
     g.pilasters(up, 58); g.pilasters(lo, 58, "#b7bfc6");
-    craneZ(g, up, o.crane || (x1 - 150), roof + 28, { hook: roof + 44 });
+    var cs = o.craneS || (o.roof ? 1 : .95), rx0 = o.da ? IL + (o.daW || 84) + 21 : 0, cxr = o.crane || (IR - 17 * cs - 27), cyr = roof + 33 * cs, cols = []; for (i = rx0 ? rx0 + 9 : IL + 58; i < IR - 20; i += 116) if (Math.abs(i - cxr) > 22) cols.push(i);
+    craneZ(g, up, cxr, cyr, { s: cs, hook: cyr + 8 * cs, cols: cols, rx0: rx0 });
     // ---- 車室の並び ----
     var cx = IL + (o.left || 126), gap = 9, pos = [], sd = [];
     o.parts.forEach(function (p) { pos.push({ k: p[0], x: cx, w: p[1], n: p[2], single: p[3] }); cx += p[1] + gap; });
@@ -492,7 +485,7 @@
     } else g.tube([lh.tl, [lh.tl[0], F + 26, z1], [lh.tl[0] - 11, F + 26, z1], [lh.tl[0] - 11, F + 58, z1], [fp.s[0] - 4, F + 58, z1], [fp.s[0] - 4, fp.s[1], z1], fp.s], COND, 3, { n: "lh-fp" });
     g.tube([fp.d, [fp.d[0], F + 63, z1], [hh.br[0], F + 63, z1], hh.br], FEED, 3, { n: "fp-hh" });
     if (o.fw != null) { g.hole(x0, o.fw - 4, wt, 8); if (o.fw < F) g.hole(hh.tl[0] + z1 * OX - 3, F, 6, sl); g.tube([hh.tl, [hh.tl[0], o.fw - z1 * OY, z1], [IL - 6, o.fw - z1 * OY, z1], [x0, o.fw, 0]].concat(o.fwTo || []), FEED, 3.4, { b: 1, n: "fw" }); }
-    R.y = y; R.F = F; R.B = B; R.hp = hp; R.ip = ip; R.lps = lps; R.gx = gx; R.gw = gw; R.gen = gen; R.ex = gx + gw + 21; R.msr = msr; R.IL = IL; R.IR = IR; R.up = up; R.lo = lo; R.x1 = x1; R.sl = sl; R.hot = hot; R.z1 = z1; R.yx = yx; R.yms = yms;
+    R.crane = [cxr + 11 * cs, cyr - 9 * cs, cs]; R.y = y; R.F = F; R.B = B; R.hp = hp; R.ip = ip; R.lps = lps; R.gx = gx; R.gw = gw; R.gen = gen; R.ex = gx + gw + 21; R.msr = msr; R.IL = IL; R.IR = IR; R.up = up; R.lo = lo; R.x1 = x1; R.sl = sl; R.hot = hot; R.z1 = z1; R.yx = yx; R.yms = yms;
     return R;
   }
   // タービン建屋の札。上の列(高さ y1)= 運転床の機器、下の列 = 地下の機器。x0〜x1 の間に並べる
@@ -504,13 +497,111 @@
     up.push([T.hp.x + T.hp.w * .72, T.y - 10, t("高圧タービン", "HP TURBINE")]);
     up.push([q.x + q.w * .74, T.y - 16, t("低圧タービン ×", "LP TURBINE ×") + T.lps.length]);
     up.sort(function (a, b) { return a[0] - b[0]; });
-    up.push([T.gx + T.gw * .5, T.y - 12, t("発電機", "GENERATOR")]);
+    up.push([T.gx + T.gw * (o.kGen == null ? .4 : o.kGen), T.y - 12, t("発電機", "GENERATOR")]);
+    up.push([T.crane[0], T.crane[1], t("天井クレーン", "OVERHEAD CRANE")]);
     g.row(o.y1, o.x0, o.x1, up);
     dn.push([T.fp.d[0] + zx + 14, T.fp.d[1] + zy + 9, t("給水ポンプ", "FW PUMP")]);
     dn.push([T.hh.b[0] + zx + 6, T.hh.b[1] + zy - 7, t("給水加熱器", "FW HEATERS")]);
     dn.push([T.cp.b[0] + zx, T.cp.b[1] + zy - 8, t("復水ポンプ", "COND PUMP")]);
     q = T.lps[1]; dn.push([q.x + q.w * .3, T.B - 30, t("復水器", "CONDENSER")]);
     g.row(321.5, o.x0, o.x1, dn);
+  }
+  /* ---------- クレーン ----------
+   * 天井クレーン = 走行レール(壁の受け金物の上)+ サドル(車輪)+ ガーダ 2 本 + 歩廊の手すり + トロリ(巻上ドラム・電動機)+ ワイヤロープ + フック + 運転室。
+   * craneX = ガーダが左右に延びる向き、craneZ = ガーダが奥へ延びる向き(タービン建屋)。yr = レールの上面の高さ */
+  var CY = "#e6b41e", CYd = "#a87e10", RAILC = "#7d868e";
+  // フック(x = 中心、y = 滑車の上端)。ropes = 上端の y からロープを引く
+  function hookBlock(g, x, y, s, ytop, n) {
+    n = n || 4; range(n, function (k) { var u = (k - (n - 1) / 2) * 1.7 * s; g.line("M" + f1(x + u * .8) + " " + f1(ytop) + " L" + f1(x + u) + " " + f1(y + 1.5 * s), "#22262a", .45); });
+    g.line("M" + f1(x) + " " + f1(y + 8 * s) + " v" + f1(1.6 * s) + " a" + f1(2.3 * s) + " " + f1(2.3 * s) + " 0 1 1 " + f1(-2.5 * s) + " " + f1(2.6 * s), "#000", 2.5 * s); g.line("M" + f1(x) + " " + f1(y + 8 * s) + " v" + f1(1.6 * s) + " a" + f1(2.3 * s) + " " + f1(2.3 * s) + " 0 1 1 " + f1(-2.5 * s) + " " + f1(2.6 * s), "#8a939b", 1.5 * s);
+    g.ell(x, y + 2 * s, 3.2 * s, 2.4 * s, "#9aa4ac", .5);                                                      // 滑車
+    g.path("M" + f1(x - 3.4 * s) + " " + f1(y + 1.6 * s) + " h" + f1(6.8 * s) + " v" + f1(4 * s) + " l" + f1(-2 * s) + " " + f1(2.6 * s) + " h" + f1(-2.8 * s) + " l" + f1(-2 * s) + " " + f1(-2.6 * s) + " Z", CY, .6);
+    [-2.2, .4].forEach(function (u) { g.poly([[x + u * s, y + 1.9 * s], [x + (u + 1.2) * s, y + 1.9 * s], [x + (u + 2.2) * s, y + 5.2 * s], [x + (u + 1) * s, y + 5.2 * s]], "#1c1e20", 0, "none"); });
+  }
+  function handrail(g, x0, x1, y, s, st) { // 歩廊の手すり(左右の向き)
+    var d = "M" + f1(x0) + " " + f1(y - 5 * s) + " H" + f1(x1) + " M" + f1(x0) + " " + f1(y - 2.6 * s) + " H" + f1(x1); for (var x = x0; x <= x1 + .1; x += (x1 - x0) / Math.max(1, Math.round((x1 - x0) / (st || 8)))) d += " M" + f1(x) + " " + f1(y) + " v" + f1(-5 * s); g.line(d, "#6e5208", .45);
+  }
+  // 走行レールの受け(壁から出た金物と、H 形鋼の断面 + レール)。d = 壁の向き(-1 = 左の壁)
+  function runwayEnd(g, x, yr, d, wall, s) {
+    g.poly([[wall, yr + 6 * s], [x - d * 3.6 * s, yr + 6 * s], [x - d * 3.6 * s, yr + 7.6 * s], [wall, yr + 14 * s]], "#6a737c", .5);
+    g.rect(x - .9 * s, yr + 1.4 * s, 1.8 * s, 4.6 * s, RAILC, .4); g.rect(x - 3 * s, yr + 1 * s, 6 * s, 1.1 * s, RAILC, .4); g.rect(x - 3 * s, yr + 5 * s, 6 * s, 1.1 * s, RAILC, .4); g.rect(x - .8 * s, yr - .2 * s, 1.6 * s, 1.3 * s, "#33383d", .3);
+  }
+  // ガーダが左右に延びる天井クレーン。o: s, tx(トロリの中心), hook(フックの上端の y), wl/wr(壁の面), cab(運転室の x), gz(ガーダの間隔)
+  function craneX(g, xa, xb, yr, o) {
+    var s = o.s || 1, gz = o.gz || 13, yt = yr - 10.4 * s, tx = o.tx, L = 15 * s;
+    function girder(c) { // 端は低く、中央は深い箱形
+      g.poly([[xa - 1, yt], [xb + 1, yt], [xb + 1 + 4 * OX, yt + 4 * OY], [xa - 1 + 4 * OX, yt + 4 * OY]], sh(c, .45), .5);
+      g.poly([[xb + 1, yt], [xb + 1 + 4 * OX, yt + 4 * OY], [xb + 1 + 4 * OX, yr - 4.6 * s + 4 * OY], [xb + 1, yr - 4.6 * s]], sh(c, -.3), .5);
+      g.poly([[xa - 1, yt], [xb + 1, yt], [xb + 1, yr - 4.6 * s], [xb - 4 * s, yr - 4.6 * s], [xb - 4 * s - L, yr], [xa + 4 * s + L, yr], [xa + 4 * s, yr - 4.6 * s], [xa - 1, yr - 4.6 * s]], c, .8);
+      g.line("M" + f1(xa) + " " + f1(yt + 1.3 * s) + " H" + f1(xb), sh(c, .6), .5); g.line("M" + f1(xa + 5 * s + L) + " " + f1(yr - 1.2 * s) + " H" + f1(xb - 5 * s - L), sh(c, -.4), .6);
+      var d = ""; for (var x = xa + 12 * s; x < xb - 8 * s; x += 13 * s) d += "M" + f1(x) + " " + f1(yt + 1.4 * s) + " V" + f1(x > xa + 4 * s + L && x < xb - 4 * s - L ? yr - 1.2 * s : yr - 5.2 * s) + " "; g.line(d, sh(c, -.28), .4);
+    }
+    if (o.wl != null) runwayEnd(g, xa, yr, -1, o.wl, s); if (o.wr != null) runwayEnd(g, xb, yr, 1, o.wr, s);
+    [xa, xb].forEach(function (x) { g.at(-2, function () { g.box(x - 2.4 * s, yr - 3 * s, 4.8 * s, 3.4 * s, gz + 9, CYd, .6); }); g.rect(x - 1.5 * s, yr - 3.4 * s, 3 * s, 3.4 * s, "#3c444c", .5, .5); });   // サドルと車輪
+    g.at(gz, function () { girder(sh(CY, -.14)); });
+    g.at(gz * .55, function () { hookBlock(g, tx, o.hook, s, yt - 1, 4); if (o.aux !== false) { var ax = tx + 13 * s, ay = Math.min(o.hook, yr + 1.6 * s); hookBlock(g, ax, ay, s * .55, yt - 1, 2); } });
+    girder(CY);
+    // トロリ: 枠・車輪・巻上ドラム(ガーダに直角 = 手前に丸い端)・減速機・電動機
+    [-9, 9].forEach(function (u) { g.ell(tx + 3 + u * s, yt - 1.1 * s, 1.2 * s, 1.2 * s, "#3c444c", .5); });
+    g.box(tx + 3 - 12.5 * s, yt - 1.7 * s, 25 * s, 2.3 * s, gz + 2, "#8d969e", .6);
+    g.at(gz * .55, function () { g.rect(tx - 9.5 * s, yt - 8.6 * s, 4.6 * s, 5 * s, "#5d7a94", .5, 1); });
+    g.at(2, function () { g.dcyl(tx + .2 * s, yt - 6.9 * s, 3 * s, gz - 4, { w: .6 }); g.ell(tx + .2 * s, yt - 6.9 * s, 1.1 * s, 1.1 * s, "#59626a", .4); g.dcyl(tx + 8.6 * s, yt - 5.9 * s, 2 * s, gz - 5, { w: .5 }); g.rect(tx - 7.6 * s, yt - 6.4 * s, 4.4 * s, 2.6 * s, "#4d7ea8", .5, .8); });
+    g.at(-1.5, function () { handrail(g, xa + 5 * s, xb - 5 * s, yt + .6 * s, s, 9 * s); g.line("M" + f1(xa + 5 * s) + " " + f1(yt + .8 * s) + " H" + f1(xb - 5 * s), "#6e5208", .9); });
+    if (o.cab != null) { var cx = o.cab, cy = yr + .2 * s; // 運転室
+      g.box(cx, cy + 9.4 * s, 11 * s, 9.4 * s, 6, "#d8d2b8", .7); g.rect(cx + 1.1 * s, cy + 1.6 * s, 8.8 * s, 4.6 * s, "#7fb4d8", .5); g.line("M" + f1(cx + 5.5 * s) + " " + f1(cy + 1.6 * s) + " v" + f1(4.6 * s), "#000", .4); }
+  }
+  // ガーダが奥へ延びる天井クレーン。r = 部屋。手前の柱は、レールの下で切って見せる。o: s, hook, z(トロリの奥行き), cols(手前の柱の x), rx0(走行レールの左の端。無ければ部屋の端まで)
+  function craneZ(g, r, cx, yr, o) {
+    o = o || {}; var s = o.s || 1, D = r.d, zb = D - 5, zt = o.z || 7, W0 = 11 * s, w = 5 * s, h = 9.4 * s, yb = yr - 4.4 * s, step = o.step || 58, x;
+    function rail(z, back) { // 走行レール: H 形鋼 + レール
+      g.at(z, function () { var a = o.rx0 ? o.rx0 : back ? r.x0 - 60 : r.x0, b = r.x1; if (o.rx0) g.rect(a, yr - 4.4 * s, 2.2 * s, 5.4 * s, "#c0392b", .5);
+        g.rect(a, yr + 1.2 * s, b - a, 4.6 * s, "#99a2aa", .5); g.rect(a, yr + .8 * s, b - a, 1.1 * s, "#c3cad0", .3); g.rect(a, yr + 5 * s, b - a, 1.1 * s, "#7d868e", .3); g.rect(a, yr - .3 * s, b - a, 1.2 * s, "#33383d", 0, 0, "none"); });
+    }
+    function saddle(z) { // サドル(走行の枠)・車輪・緩衝器
+      g.at(z, function () { g.box(cx - 16.5 * s, yr - 2.2 * s, 33 * s, 5.4 * s, 4, CYd, .7);
+        [-12, 12].forEach(function (u) { g.ell(cx + u * s, yr - 2.2 * s, 2.3 * s, 2.3 * s, "#4a5158", .6); g.ell(cx + u * s, yr - 2.2 * s, .8 * s, .8 * s, "#c3cad0", .3); });
+        [-1, 1].forEach(function (d) { g.rect(cx + d * 16.5 * s - (d < 0 ? 2 * s : 0), yr - 6 * s, 2 * s, 2.6 * s, "#1c1e20", .3); }); });
+    }
+    g.clip(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, function () {
+      g.at(D, function () { for (x = r.x0 + step; x < r.x1; x += step) if (!o.rx0 || x > o.rx0) g.poly([[x - 3, yr + 6 * s], [x + 3, yr + 6 * s], [x + 3, yr + 9 * s], [x, yr + 14 * s], [x - 3, yr + 14 * s]], "#7d868e", .4); });
+      rail(D - 3, true); saddle(zb);
+      // ガーダ 2 本(箱形)。右の側面に補強の筋、右の外側に歩廊と手すり
+      function girder(x0, c) { g.at(3, function () { var d = zb - 1; g.box(x0, yb, w, h, d, c, .7); var q = ""; for (var z = 5; z < d; z += 7) q += "M" + f1(x0 + w + z * OX) + " " + f1(yb - h + z * OY) + " v" + f1(h) + " "; g.line(q, sh(c, -.45), .4); }); }
+      function lift() { g.at(zt + 6, function () { hookBlock(g, cx, o.hook || yr + 9 * s, s, yb - h - 1, 4); }); }
+      girder(cx - W0, CY); lift(); girder(cx + W0 - w, CY);
+      g.at(3, function () { var d = zb - 1, a = cx + W0 + .4, y0 = yb - h + 1.4 * s, q = "M" + f1(a) + " " + f1(y0 - 5 * s) + " l" + f1(d * OX) + " " + f1(d * OY) + " M" + f1(a) + " " + f1(y0 - 2.6 * s) + " l" + f1(d * OX) + " " + f1(d * OY); for (var z = 0; z <= d; z += 6) q += " M" + f1(a + z * OX) + " " + f1(y0 + z * OY) + " v" + f1(-5 * s); g.line(q, "#6e5208", .45); g.line("M" + f1(a) + " " + f1(y0) + " l" + f1(d * OX) + " " + f1(d * OY), "#6e5208", 1); });
+      // トロリ(ガーダの上): 巻上ドラムはガーダに直角
+      var yt = yb - h;
+      g.at(zt, function () {
+        g.box(cx - 12.5 * s, yt - 1.6 * s, 25 * s, 2.2 * s, 13, "#8d969e", .6); [-W0 + w / 2, W0 - w / 2].forEach(function (u) { g.rect(cx + u - 1 * s, yt - 1.8 * s, 2 * s, 1.8 * s, "#3c444c", .4); });
+        g.at(8, function () { g.hcyl(cx - 8.5 * s, cx + 1 * s, yt - 5.6 * s, 1.7 * s, { w: .5, f: "#5d7a94", endf: "#7e9ab2" }); });
+        g.at(3, function () { g.hcyl(cx - 7.6 * s, cx + 7 * s, yt - 6.6 * s, 2.8 * s, { w: .6 }); var q = ""; range(8, function (k) { q += "M" + f1(cx + (-6 + k * 1.6) * s) + " " + f1(yt - 9.3 * s) + " v" + f1(5.4 * s) + " "; }); g.line(q, "#59626a", .4); g.rect(cx - 10.6 * s, yt - 9 * s, 3 * s, 5.2 * s, "#4d7ea8", .5, .5); });
+      });
+      saddle(1);
+      // 手前の走行レールと、それを受ける柱(下は切ってある)
+      (o.cols || []).forEach(function (q) { g.rect(q - 2.6, r.y0, 5.2, yr + 7 * s - r.y0, "#aab2ba", .6); g.line("M" + (q - .9) + " " + r.y0 + " V" + f1(yr + 6 * s) + " M" + (q + .9) + " " + r.y0 + " V" + f1(yr + 6 * s), "#7d868e", .4); g.path("M" + (q - 3.4) + " " + f1(yr + 6 * s) + " h6.8 l-.9 3.4 l-1.5 -1 l-1.2 2 l-1.2 -1.6 l-1.1 .6 Z", "#8d969e", .5); });
+      rail(0, false);
+    });
+  }
+  // 燃料を扱う橋形クレーン: 床のレールの上の脚 2 組 + 橋げた + 手すり + 台車(操作盤)+ 伸縮マスト。x0,x1 = 脚の中心、yf = 床、tx = マストの x、yb = マストの下端
+  function fuelBridge(g, x0, x1, yf, h, tx, yb, s) {
+    s = s || 1; var yt = yf - h, dz = 10;
+    function leg(x) { g.rect(x - 1.5 * s, yt, 3 * s, h - 2.4 * s, CY, .6); g.box(x - 3 * s, yf - 1.6 * s, 6 * s, 2 * s, 3, CYd, .5); [-1.7, 1.7].forEach(function (u) { g.ell(x + u * s, yf - 1.2 * s, 1.1 * s, 1.1 * s, "#3c444c", .4); }); }
+    [x0, x1].forEach(function (x) { g.line("M" + f1(x - .2) + " " + yf + " l" + f1(dz * OX) + " " + f1(dz * OY), "#33383d", 1); });
+    g.at(dz, function () { leg(x0); leg(x1); g.rect(x0 - 2 * s, yt, x1 - x0 + 4 * s, 3 * s, sh(CY, -.14), .5); });
+    var m0 = yt - 9 * s, L = yb - m0;                                                                          // 伸縮マスト(3 段)
+    [[2.6, .5], [2, .78], [1.3, 1]].reverse().forEach(function (q, k) { g.rect(tx - q[0] * s, m0, q[0] * 2 * s, L * q[1], ["#b9c1c8", "#9aa4ae", "#d3d9de"][k], .5); }); g.rect(tx - 2.2 * s, yb - 1, 4.4 * s, 2.4 * s, "#59626a", .5);
+    leg(x0); leg(x1); g.box(x0 - 2 * s, yt + 3 * s, x1 - x0 + 4 * s, 3 * s, dz + 2, CY, .6);
+    g.box(tx - 7 * s, yt - .4 * s, 14 * s, 2 * s, dz, "#8d969e", .5); g.box(tx + 3.2 * s, yt - 2.4 * s, 3.6 * s, 4.6 * s, 5, "#5d7a94", .5); g.rect(tx - 2.6 * s, m0, 5.2 * s, 9 * s, "#d3d9de", .5); g.line("M" + f1(tx - 2.6 * s) + " " + f1(m0 + 3 * s) + " h" + f1(5.2 * s) + " M" + f1(tx - 2.6 * s) + " " + f1(m0 + 6 * s) + " h" + f1(5.2 * s), "#59626a", .4);
+    handrail(g, x0 - 1 * s, tx - 8 * s, yt + .4 * s, s * .8, 6); handrail(g, tx + 8 * s, x1 + 1 * s, yt + .4 * s, s * .8, 6);
+  }
+  // 床の口から見えるプールの水面と奥の壁(切断面の奥)。dl = 床から水面までの深さ
+  function poolTop(g, x, w, yf, dl, d) {
+    var dx = d * OX, dy = d * OY, top = [[x, yf], [x + dx, yf + dy], [x + w + dx, yf + dy], [x + w, yf]];
+    g.clipd("M" + f1(x) + " " + f1(yf + dl) + " V" + f1(yf) + " L" + f1(x + dx) + " " + f1(yf + dy) + " H" + f1(x + w + dx) + " L" + f1(x + w) + " " + f1(yf) + " V" + f1(yf + dl) + " Z", function () {
+      g.rect(x, yf + dy, w + dx, dl - dy, "#a8a698", 0, 0, "none"); g.poly([[x, yf], [x + dx, yf + dy], [x + dx, yf + dl + dy], [x, yf + dl]], "#8f8b7e", .4);
+      g.poly([[x, yf + dl], [x + dx, yf + dl + dy], [x + w + dx, yf + dl + dy], [x + w, yf + dl]], "#8cbbe8", .4); });
+    g.path("M" + f1(top[0][0]) + " " + yf + " L" + f1(top[1][0]) + " " + f1(top[1][1]) + " H" + f1(top[2][0]) + " L" + f1(top[3][0]) + " " + yf, "none", .6);
   }
   /* ---------- 1号機 RBMK-1000 ----------
    * 炉心の中心を通る横断面。左右の 2 ループが同じ形: 気水分離器 → 降水管 → 吸込集合管 → 主循環ポンプ 4 台(下から吸込み)→
@@ -525,11 +616,14 @@
     var hall = g.room(184, 100, 172, 66, 44); g.pilasters(hall, 34);
     g.clip(184, 34, 172, 66, function () {
       range(7, function (k) { g.line("M" + (206 + k * 22) + " 100 l24.2 -13.2", "#7f7a6d", .5); }); g.line("M192 95.6 H356 M200 91.2 H356", "#7f7a6d", .5);
-      // 燃料交換機 РЗМ: 橋形クレーン・台車・遮へい容器(床のチャネルの上につないでいる)
-      g.at(24, function () { g.rect(150, 56, 220, 3, "#8a929a", .5); });
-      g.at(6, function () {
-        g.box(180, 58, 176, 7, 12, YEL, .8); g.box(X + 6, 51, 32, 6, 10, "#c89818", .7);
-        g.vcyl(X + 22, 44, 84, 7.4, {}); g.line("M" + (X + 14.6) + " 58 q7.4 4 14.8 0 M" + (X + 14.6) + " 74 q7.4 4 14.8 0", "#59626a", .6); g.rect(X + 19, 85, 6, 13, "#8d969e", .6); g.rect(X + 17, 97, 10, 4, "#59626a", .4);
+      // 上 = ホールの天井クレーン、下 = 燃料交換機 РЗМ(橋げた・台車・遮へい容器。床のチャネルの上につないでいる)
+      g.at(14, function () { craneX(g, 184, 341, 57, { s: .74, tx: 208, hook: 61, wl: 184 - 14 * OX, wr: 356 - 14 * OX, cab: 236 }); });
+      g.at(4, function () {
+        [187, 349].forEach(function (x, k) { g.poly([[k ? 354 : 182, 81], [k ? x - 4 : x + 4, 81], [k ? x - 4 : x + 4, 82.6], [k ? 354 : 182, 90]], "#6a737c", .5); g.rect(x - 3, 77.6, 6, 3.4, "#99a2aa", .4); });
+        g.box(183, 77.6, 172, 6.4, 12, CY, .7); g.line("M190 72.6 V76.4 M204 72.6 V76.4 M218 72.6 V76.4 M232 72.6 V76.4 M246 72.6 V76.4 M260 72.6 V76.4 M324 72.6 V76.4 M338 72.6 V76.4", sh(CY, -.28), .5);
+        handrail(g, 186, X + 2, 71.4, .8, 8); handrail(g, X + 44, 352, 71.4, .8, 8);
+        g.box(X + 5, 71.2, 36, 3, 11, "#8d969e", .6); [X + 9, X + 37].forEach(function (x) { g.ell(x, 71.4, 1.4, 1.4, "#3c444c", .5); }); g.rect(X + 6.6, 63.4, 6, 4.8, "#4d7ea8", .5, .8); g.rect(X + 32.4, 61.6, 6.6, 6.6, "#d8d2b8", .5); g.rect(X + 33.4, 62.8, 4.6, 2.8, "#7fb4d8", .3);
+        g.vcyl(X + 22, 58, 86, 7.4, {}); g.line("M" + (X + 14.6) + " 65 q7.4 4 14.8 0 M" + (X + 14.6) + " 82 q7.4 4 14.8 0", "#59626a", .6); g.rect(X + 19, 87.6, 6, 11, "#8d969e", .6); g.rect(X + 17, 97.6, 10, 3.6, "#59626a", .4);
       });
     });
     // ---- 左右の気水分離器室・ポンプ室 ----
@@ -630,7 +724,7 @@ g.clip(108, 84, 324, 52, function () {
     });
     [[202, 243], [251, 296]].forEach(function (y, m) { g.clip(448, y[0], 44, y[1] - y[0], function () { g.at(8, function () { range(3, function (k) { g.box(450 + k * 11, y[1], 10, 27, 8, "#a8b0a4", .5); g.rect(452 + k * 11, y[1] - 24, 6, 5, "#33393f", .3); g.ell(455 + k * 11, y[1] - 15, 1.2, 1.2, "#30a040", .3); }); }); }); });
     // ---- タービン棟 ----
-    var T = turbineHall(g, { t: t, x0: 500, x1: 930, parts: [["LP", 42, "LP"], ["LP", 42, "LP"], ["HP", 36, "HP"], ["LP", 42, "LP"], ["LP", 42, "LP"]], gen: 46, left: 96, msrV: true, msrX: 54, daExt: { in: DAi, out: DAo }, ms: 131.4, msFrom: hdO, fw: 122.4, roof: 80, msY: 131.4, xo: 127, sv: 562, fwTo: [[420, 122.4, 0], [420, SPy, 0], g.port("bsR.fw", 416, SPy)], crane: 850 });
+    var T = turbineHall(g, { t: t, x0: 500, x1: 930, parts: [["LP", 42, "LP"], ["LP", 42, "LP"], ["HP", 36, "HP"], ["LP", 42, "LP"], ["LP", 42, "LP"]], gen: 46, left: 96, msrV: true, msrX: 54, daExt: { in: DAi, out: DAo }, ms: 131.4, msFrom: hdO, fw: 122.4, roof: 80, msY: 131.4, xo: 127, sv: 562, fwTo: [[420, 122.4, 0], [420, SPy, 0], g.port("bsR.fw", 416, SPy)] });
     g.tube([[436, 131.4, 0], hdI], STEAM, 3.4, { a: 1, n: "ms-hdr" });
     var tr = trafo(g, "mt", 942, 300, .96);
     g.hole(922, 236, 8, 8); g.hole(T.gen.o[0] - 4, T.F, 8, T.sl);
@@ -638,10 +732,10 @@ g.clip(108, 84, 324, 52, function () {
     // ---- 札 ----
     g.col(4, 62, 19, [[128, 96 + 6, t("気水分離器 ×4", "DRUM SEP ×4")], [178, 126, t("汽水混合物管 PVK", "RISERS PVK")], [X - 52, 144, t("上部遮へい Е", "UPPER SHIELD E")], [118, 172, t("吸込集合管", "SUCTION HDR")], [X - 54, 178, t("側面水タンク", "WATER TANK")], [158, 208, t("主循環ポンプ ×8", "MCP ×8")], [184, 247, t("圧力集合管", "PRESS. HDR")], [X - 40, 221, t("下部遮へい ОР", "LOWER SHIELD OR")]]);
     g.row(321.5, 60, 498, [[150, 288, t("圧力抑制プール", "SUPPRESSION POOL")], [226, 247, t("分配群集合管 RGK", "GROUP HDR RGK")], [X + 9, 200, t("燃料チャネル 1661", "1661 CHANNELS")], [cx(12), 178, t("制御棒 211", "211 RODS")], [X + 43, 206, t("黒鉛積層", "GRAPHITE")]]);
-    g.call(X + 26, 62, 372, 34, t("燃料交換機 РЗМ", "REFUELLING M/C"), "start");
+    g.call(330, 44.6, 372, 14, t("中央ホール クレーン", "HALL CRANE"), "start"); g.call(X + 27, 70, 372, 31, t("燃料交換機 РЗМ", "REFUELLING M/C"), "start");
     g.call(474, 176, 452, 306, t("中央制御室", "CONTROL ROOM"), "start");
     g.call(472, 90, 452, 48, t("脱気器", "DEAERATOR"), "start");
-    hallLabels(g, T, { y1: 62, x0: 506, x1: 932, kLp: 2, msr: t("湿分分離過熱器 СПП", "SEP. REHEATER") });
+    hallLabels(g, T, { kGen: .06, y1: 62, x0: 506, x1: 932, kLp: 2, msr: t("湿分分離過熱器 СПП", "SEP. REHEATER") });
     g.call(958, 268, 994, 224, t("主変圧器", "TRANSFORMER"), "end");
     g.dvs(590, 32, 96, [[t("主蒸気圧力", "MS PRESS"), "7.0", "MPa"], [t("原子炉熱出力", "THERMAL"), "3200", "MWt"], [t("電気出力", "OUTPUT"), "500×2", "MWe"]]);
     return g;
@@ -656,10 +750,9 @@ g.clip(108, 84, 324, 52, function () {
     // ---- 燃料取扱建屋(使用済燃料ピット) ----
     g.path("M14 318 V126 H112 V318 Z", g.C, 1.3);
     var fr = g.room(22, 176, 82, 42, 30);
-    g.clip(22, 134, 82, 42, function () { g.at(30, function () { g.rect(0, 143, 120, 3, "#8a929a", .5); }); g.at(8, function () { g.box(26, 176, 3, 20, 14, YEL, .5); g.box(64, 176, 3, 20, 14, YEL, .5); g.box(23, 156, 48, 5, 14, YEL, .6); g.line("M44 156 V196", "#444", 1.6); }); });
-    g.rect(26, 176, 66, 56, "#4a78ac", .8); g.rect(26, 181, 66, 51, g.WT, 0, 0, "none"); g.line("M26 181 H92", "#e4f0fc", .8);
+    g.rect(26, 176, 66, 56, "#4a78ac", .8); g.rect(26, 181, 66, 51, g.WT, 0, 0, "none"); poolTop(g, 26, 66, 176, 5, 20); g.line("M26 181 H92", "#e4f0fc", .8);
     range(8, function (k) { g.rect(29 + k * 7.6, 208, 6, 22, "#8e98a2", .4); g.rect(30.4 + k * 7.6, 210, 3.2, 18, "#e8b050", .2); });
-    g.line("M47 170 V206", "#444", 1.4);
+    fuelBridge(g, 24.4, 95, 176, 15, 47, 205, .75);
     var ar = g.room(22, 296, 82, 50, 30);
     g.clip(22, 246, 82, 50, function () { g.at(10, function () { var p = vpump(g, "sfpp", 40, 296, .8), h = heater(g, "sfph", 56, 276, 26, 6, 296, "#2a90c8"); g.tube([p.r, [52, p.r[1], 10], [52, 288, 10], [h.bl[0], 288, 10], h.bl], CW, 2.4); }); });
     // ---- 格納容器 ----
@@ -744,7 +837,7 @@ g.clip(108, 84, 324, 52, function () {
     // ---- 運転床(切断面) ----
     [[X - R, X - 118 + 6], [X - 74, X - 44], [X + 44, X + 74], [X + 112, X + R]].forEach(function (c) { g.cut(c[0], FL, c[1] - c[0], 6); });
     // ---- ポーラクレーン ----
-    g.clipd(cv, function () { g.box(X - R + 6, 119, 2 * R - 24, 8, 16, YEL, .8); g.box(X + 26, 111, 30, 7, 12, "#c89818", .7); g.rect(X + 37, 119, 6, 3.4, "#555", .5); g.rect(X - R + 2, 118, 10, 4, "#59626a", .5); g.rect(X + R - 14, 118, 10, 4, "#59626a", .5); });
+    g.clipd(cv, function () { craneX(g, X - R + 7, X + R - 7, 121, { tx: X + 36, hook: 126, wl: X - R, wr: X + R, cab: X - 34 }); });
     // ---- 主蒸気管室(格納容器とタービン建屋の間) ----
     g.path("M374 318 V126 H432 V318 Z", g.C, 1.2);
     g.room(378, 206, 46, 72, 26); g.room(378, 296, 46, 82, 26);
@@ -761,15 +854,14 @@ g.clip(108, 84, 324, 52, function () {
     g.hole(918, 236, 8, 8); g.hole(T.gen.o[0] - 4, T.F, 8, T.sl);
     g.tube([T.gen.o, [T.gen.o[0], 240, 0], [933, 240, 0], [933, tr.lv[1], 3], tr.lv], IPB, 4.4, { n: "ipb" });
     // ---- 札 ----
-    g.call(X - 80, 116, 20, 40, t("ポーラクレーン", "POLAR CRANE"), "start");
-    g.call(sgL, 160, 20, 60, t("蒸気発生器 ×4", "STEAM GEN ×4"), "start");
-    g.call(pz, 184, 20, 80, t("加圧器", "PRESSURIZER"), "start");
-    g.call(56, 190, 20, 100, t("使用済燃料ピット", "SPENT FUEL PIT"), "start");
+    g.call(X - 80, 116.5, 20, 34, t("ポーラクレーン", "POLAR CRANE"), "start");
+    g.call(sgL, 160, 20, 52, t("蒸気発生器 ×4", "STEAM GEN ×4"), "start");
+    g.call(93, 162, 4, 74, t("ピットクレーン", "PIT CRANE"), "start"); g.call(62, 192, 4, 100, t("使用済燃料ピット", "FUEL PIT"), "start");
     g.call(X + 92, 62, 372, 40, t("格納容器 PCCV", "CONTAINMENT (PCCV)"), "start");
     g.call(X + 8, 180, 372, 60, t("制御棒駆動装置 CRDM", "CRDM"), "start");
-    g.call(394, 154, 372, 80, t("主蒸気隔離弁 MSIV", "MSIV"), "start");
-    g.row(321.5, 60, 428, [[rL + RZ * OX, 230, t("一次冷却材ポンプ ×4", "RCP ×4")], [X - 17, 262, t("原子炉容器", "REACTOR VESSEL")], [X + 6, 256, t("炉心 燃料集合体 193体", "CORE 193 FA")]]);
-    hallLabels(g, T, { y1: 92, x0: 436, x1: 930 });
+    g.call(394, 154, 372, 77, t("主蒸気隔離弁 MSIV", "MSIV"), "start");
+    g.row(321.5, 60, 428, [[pz, 226, t("加圧器", "PRESSURIZER")], [rL + RZ * OX, 230, t("一次冷却材ポンプ ×4", "RCP ×4")], [X - 17, 262, t("原子炉容器", "REACTOR VESSEL")], [X + 6, 256, t("炉心 燃料集合体 193体", "CORE 193 FA")]]);
+    hallLabels(g, T, { y1: 77, x0: 468, x1: 930 });
     g.call(958, 268, 994, 224, t("主変圧器", "TRANSFORMER"), "end");
     g.dvs(560, 44, 96, [[t("一次冷却材圧力", "RCS PRESS"), "15.5", "MPa"], [t("主蒸気圧力", "SG PRESS"), "6.9", "MPa"], [t("原子炉熱出力", "THERMAL"), "3411", "MWt"], [t("電気出力", "OUTPUT"), "1150", "MWe"]]);
     return g;
@@ -786,14 +878,13 @@ g.clip(108, 84, 324, 52, function () {
     // ---- 運転階(天井クレーン・燃料取替機) ----
     var up = g.room(104, 86, 320, 37, 34); g.pilasters(up, 60);
     g.clip(104, 49, 320, 37, function () {
-      g.at(30, function () { g.rect(60, 62, 400, 3, "#8a929a", .5); });
-      g.at(10, function () { g.box(98, 61, 330, 6, 14, YEL, .7); g.box(196, 55, 26, 6, 10, "#c89818", .6); g.line("M208 61 V70", "#333", 1); g.rect(205.5, 70, 5, 4, "#555", .5); });
-      g.at(6, function () { g.box(304, 86, 3, 14, 12, "#c89818", .5); g.box(360, 86, 3, 14, 12, "#c89818", .5); g.box(300, 72, 67, 4, 12, YEL, .6); g.rect(330, 66, 10, 6, "#c89818", .5); });
+      g.at(6, function () { craneX(g, 107, 416, 68, { s: .64, tx: 208, hook: 71, wl: 104 - 6 * OX, wr: 424 - 6 * OX, cab: 126 }); });
     });
     // ---- 使用済燃料プール(右)・機器仮置プール(左) ----
     [[308, 58, 144], [140, 50, 122]].forEach(function (q) { g.rect(q[0], 86, q[1], q[2] - 86, "#5f88b4", .9); g.rect(q[0], 91, q[1], q[2] - 91, g.WT, 0, 0, "none"); g.line("M" + q[0] + " 91 h" + q[1], "#e4f0fc", .9); });
     range(7, function (k) { g.rect(311 + k * 7.6, 122, 6, 20, "#8e98a2", .4); g.rect(312.4 + k * 7.6, 124, 3.2, 16, "#e8b050", .2); });
-    g.line("M338 72 V120", "#444", 1.6);
+    poolTop(g, 308, 58, 86, 5, 20); poolTop(g, 140, 50, 86, 5, 20); g.line("M308 91 h58 M140 91 h50", "#e4f0fc", .9);
+    fuelBridge(g, 304, 371, 86, 11, 338, 120, .66);
     // ---- 原子炉ウェル(遮へいプラグでふた) ----
     g.rect(X - 30, 86, 60, 22, "#8d8778", .8);
     g.box(X - 33, 86, 66, 4, 14, "#b8b2a2", .6); g.rect(X - 30, 86, 60, 5, "#c4beb0", .6); g.line("M" + X + " 82 V91 M" + (X - 16) + " 86 V91 M" + (X + 16) + " 86 V91", "#6b6557", .5);
@@ -881,10 +972,10 @@ g.clip(108, 84, 324, 52, function () {
     g.tube([T.gen.o, [T.gen.o[0], 240, 0], [934, 240, 0], [934, tr.lv[1], 3], tr.lv], IPB, 4.4, { n: "ipb" });
     // ---- 札 ----
     g.col(4, 56, 19, [[X - 16, 114, t("原子炉圧力容器", "RPV")], [X - 9, 129, t("蒸気乾燥器", "STEAM DRYER")], [X - 8, 144, t("気水分離器", "SEPARATORS")], [X - 6, 178, t("炉心 764体", "CORE 764 FA")], [X - 13.6, 190, t("ジェットポンプ ×20", "JET PUMP ×20")], [X - 40, 200, t("再循環ポンプ ×2", "RECIRC ×2")], [122, 210, t("水圧制御 HCU", "HCU")], [X - 9, 221, t("制御棒駆動 CRD", "CRD ×185")], [150, 266, t("RHR 熱交換器", "RHR HX")], [X - 52, 256, t("ベント管", "VENT PIPES")], [X - 40, 282, t("サプレッションプール", "SUPPR. POOL")]]);
-    g.row(30, 150, 520, [[212, 57, t("天井クレーン", "CRANE")], [X + 8, 87, t("遮へいプラグ", "SHIELD PLUG")], [338, 74, t("燃料取替機", "REFUELING M/C")], [352, 104, t("使用済燃料プール", "SPENT FUEL POOL")]]);
+    g.row(30, 150, 520, [[176, 63, t("天井クレーン", "CRANE")], [X + 8, 87, t("遮へいプラグ", "SHIELD PLUG")], [352, 74, t("燃料取替機", "REFUELING M/C")], [358, 104, t("使用済燃料プール", "SPENT FUEL POOL")]]);
     g.row(321.5, 200, 430, [[X + 40, 228, t("ダイヤフラムフロア", "DIAPHRAGM FL.")], [384, 270, t("ECCS ポンプ", "ECCS PUMPS")]]);
     g.call(346, 165, 440, 58, t("主蒸気隔離弁 MSIV", "MSIV"), "start");
-    hallLabels(g, T, { y1: 92, x0: 436, x1: 930 });
+    hallLabels(g, T, { y1: 77, x0: 436, x1: 930 });
     g.call(958, 268, 994, 224, t("主変圧器", "TRANSFORMER"), "end");
     g.dvs(620, 44, 104, [[t("原子炉圧力", "RPV PRESS"), "7.07", "MPa"], [t("原子炉熱出力", "THERMAL"), "3293", "MWt"], [t("電気出力", "OUTPUT"), "1098", "MWe"]]);
     return g;
@@ -1007,7 +1098,7 @@ g.clip(108, 84, 324, 52, function () {
     // 蒸気・給水の貫通
     [HRH, MS, CRH, FW].forEach(function (y) { g.hole(518, y - 3.4, 8, 6.8); g.hole(582, y - 3.4, 8, 6.8); });
     // ---- タービン建屋 ----
-    var T = turbineHall(g, { t: t, x0: 590, x1: 930, roof: 80, parts: [["HP", 34, "HP", -1], ["IP", 36, "IP", 1], ["LP", 46, "LP"], ["LP", 46, "LP"]], gen: 46, left: 54, daExt: { in: DAi, out: DAo }, ms: MS, msY: MS, sv: 640, msFrom: [517, MS, 0], fw: FW, fwTo: [[517, FW, 0]], rh: { hot: HRH, cold: CRH, hotFrom: [[517, HRH, 0]], coldTo: [[517, CRH, 0]] }, crane: 800 });
+    var T = turbineHall(g, { t: t, x0: 590, x1: 930, roof: 80, parts: [["HP", 34, "HP", -1], ["IP", 36, "IP", 1], ["LP", 46, "LP"], ["LP", 46, "LP"]], gen: 46, left: 54, daExt: { in: DAi, out: DAo }, ms: MS, msY: MS, sv: 640, msFrom: [517, MS, 0], fw: FW, fwTo: [[517, FW, 0]], rh: { hot: HRH, cold: CRH, hotFrom: [[517, HRH, 0]], coldTo: [[517, CRH, 0]] } });
     var tr = trafo(g, "mt", 942, 300, .96);
     g.hole(922, 236, 8, 8); g.hole(T.gen.o[0] - 4, T.F, 8, T.sl);
     g.tube([T.gen.o, [T.gen.o[0], 240, 0], [936, 240, 0], [936, tr.lv[1], 3], tr.lv], IPB, 4.4, { n: "ipb" });
@@ -1016,7 +1107,7 @@ g.clip(108, 84, 324, 52, function () {
     g.call(286, 134, 238, 77, t("脱硝装置 SCR", "SCR"), "end"); g.call(322, 170, 238, 60, t("節炭器", "ECONOMIZER"), "end"); g.call(330, 122, 238, 43, t("一次過熱器", "PRIMARY SH"), "end");
     g.row(13, 318, 590, [[398, 104, t("最終再熱器", "FINAL RH")], [430, 104, t("最終過熱器", "FINAL SH")], [474, 58, t("蒸気ドラム", "DRUM")], [554, 90, t("脱気器", "DEAERATOR")]]);
     g.row(321.5, 6, 584, [[59, 270, t("脱硫装置 FGD", "FGD")], [92, 284, t("誘引通風機", "ID FAN")], [170, 210, t("電気集じん装置 ESP", "ESP")], [262, 232, t("空気予熱器", "AIR HEATER")], [332, 280, t("押込通風機", "FD FAN")], [442, 214, t("火炉・水壁", "FURNACE")], [492, 216, t("バーナ 5段", "BURNERS")], [554, 284, t("ミル ×5", "MILLS ×5")]]);
-    hallLabels(g, T, { y1: 62, x0: 598, x1: 932 });
+    hallLabels(g, T, { kGen: .06, y1: 62, x0: 598, x1: 932 });
     g.call(958, 268, 994, 224, t("主変圧器", "TRANSFORMER"), "end");
     g.dvs(606, 32, 96, [[t("主蒸気圧力", "MS PRESS"), "17.2", "MPa"], [t("主蒸気温度", "MS TEMP"), "538", "℃"], [t("再熱温度", "RH TEMP"), "538", "℃"], [t("発電機出力", "OUTPUT"), "600", "MW"]]);
     return g;
@@ -1033,7 +1124,7 @@ g.clip(108, 84, 324, 52, function () {
     // ---- 建屋 ----
     g.path("M58 320 V71 H508 V320 Z", g.C, 1.3);
     var up = g.room(66, F, 434, 150, 54), lo = g.room(66, B, 234, B - F - 7, 44); g.pilasters(up, 58); g.pilasters(lo, 58, "#b7bfc6");
-    craneZ(g, up, 226, 100, { hook: 107 });
+    craneZ(g, up, 440, 106.4, { s: .8, hook: 141, cols: [124, 240, 372] });
     // ---- 発電機の出力(復水器の後ろを通って主変圧器へ) ----
     var tr = trafo(g, "mt", 6, 300, .88, true); g.line("M31.5 253.8 Q14 257 0 246", "#222", 1);
     var trR = g.port("mt.r", 38.6, 280); g.hole(58, 240, 8, 8);
@@ -1135,7 +1226,7 @@ g.clip(108, 84, 324, 52, function () {
     g.vcyl(890, 28, 300, 17, { k: .22, top: "#4a4640" }); [60, 120, 180, 240].forEach(function (yy) { g.line("M873 " + yy + " q17 7 34 0", "#6a737c", .6); });
     // ---- 札 ----
     g.row(61, 58, 294, [[c + 14, y - 11, t("高中圧タービン", "HP-IP ST")], [xL + 38, y - 16, t("低圧タービン", "LP ST")], [220, y - 5, t("SSSクラッチ", "SSS CLUTCH")], [xG + 34, y - 13, t("発電機", "GENERATOR")]]);
-    g.call(364, 46, 402, 46, t("吸気フィルタ室", "INLET FILTER"), "start");
+    g.call(364, 46, 402, 46, t("吸気フィルタ室", "INLET FILTER"), "start"); g.call(465, 88.5, 475, 25, t("天井クレーン", "OVHD CRANE"), "start");
     g.row(321.5, 48, 996, [[178, 270, t("復水器", "CONDENSER")], [233, 292, t("復水ポンプ", "COND PUMP")], [350, y + 20, t("圧縮機 15段", "COMPRESSOR 15 STG")], [402, y + 25, t("燃焼器 22缶", "22 COMBUSTORS")], [436, y + 20, t("タービン 4段", "TURBINE 4 STG")], [484, y + 22, t("排気ディフューザ", "DIFFUSER")], [604, 240, t("排熱回収ボイラ HRSG", "HRSG")], [784, 292, t("給水ポンプ", "FEED PUMP")], [890, 262, t("煙突 80 m", "STACK 80 m")]]);
     g.row(18, 600, 870, [[643, 60, t("高圧ドラム", "HP DRUM")], [722, 65, t("中圧ドラム", "IP DRUM")], [799, 62, t("低圧ドラム", "LP DRUM")]]);
     g.call(24, 262, 6, 214, t("主変圧器", "XFMR"), "start");
@@ -1185,8 +1276,8 @@ g.clip(108, 84, 324, 52, function () {
       g.path("M" + (x0 + dx) + " " + (F + dy) + " V" + (SPR + dy) + " H" + (x1 + 4) + " V" + (F + dy) + " Z", "#bcb7aa", .5); g.poly([[x0, F], [x0 + dx, F + dy], [x1, F + dy], [x1, F]], "#a9a597", .5); g.poly([[x0, F], [x0 + dx, F + dy], [x0 + dx, 150], [x0, 150]], "#9d9888", .5);
       range(5, function (k) { var z = 18 + k * 24; g.line("M" + f1(x0 + z * OX) + " " + f1(F + z * OY) + " V" + f1(150), "#7f7a6d", .5); });
       // 天井クレーン(両側の壁の走行レールに載る)
-      g.poly([[x0, 209], [x0 + 5, 209], [x0 + 5 + dx, 209 + dy], [x0 + dx, 209 + dy]], "#8a929a", .5); g.rect(x0, 209, 5, 6, "#8a949c", .6);
-      g.at(44, function () { g.box(x0 - 2, 208, 172, 7, 12, YEL, .8); g.box(x0 + 66, 201, 26, 6, 10, "#c89818", .7); g.line("M" + (x0 + 79) + " 208 V215", "#333", .9); });
+      g.poly([[x0, 205], [x0 + 5, 205], [x0 + 5 + dx, 205 + dy], [x0 + dx, 205 + dy]], "#99a2aa", .5); g.rect(x0, 205, 5, 5, "#99a2aa", .6); g.poly([[x0, 210], [x0 + 5, 210], [x0, 216]], "#6a737c", .5);
+      g.at(24, function () { craneX(g, x0 + 3, x1 - 3, 205, { s: .8, tx: 616, hook: 208, cab: 581 }); });
       // 奥の 5 台(発電機の上部)と奥の主変圧器
       range(5, function (k) { g.at((5 - k) * 21, function () { g.vcyl(X, F - 11, F, 21, { k: .3 }); g.vcyl(X, F - 16, F - 11.5, 10, { k: .3 }); }); });
       [84, 42].forEach(function (z) { g.at(z, function () { trafo(g, "mtr" + z, 704, F, .62, true); }); });
@@ -1232,7 +1323,7 @@ g.clip(108, 84, 324, 52, function () {
     g.row(29, 60, 470, [[89, 52, t("上池 黒川ダム(ロックフィル)", "UPPER: KUROKAWA DAM")], [242, 44, t("取水口", "INTAKE")], [362, 48, t("サージタンク", "SURGE TANK"), 52]]);
     g.call(306, 101, 262, 134, t("導水路", "HEADRACE"), "start"); g.call(452, 197, 336, 226, t("水圧鉄管 3条 650 m", "PENSTOCKS ×3 650 m"), "start");
     g.call(620, 181, 474, 158, t("地下発電所(拡大して表示)", "UNDERGROUND PH (ENLARGED)"), "start");
-    g.call(591, RY - 4, 500, 301, t("入口弁", "INLET VALVE"), "start");
+    g.call(x0 + 43, 194, 500, 186, t("天井クレーン", "OVHD CRANE"), "start"); g.call(591, RY - 4, 500, 301, t("入口弁", "INLET VALVE"), "start");
     g.row(321.5, 560, 990, [[X, 281, t("ポンプ水車 ×6", "PUMP-TURBINES ×6")], [X + 34, 304, t("吸出し管", "DRAFT TUBE")], [846, 280, t("放水路", "TAILRACE")]]);
     g.call(X + 22, 238, 800, 192, t("発電電動機 ×6", "GEN-MOTORS ×6"), "start"); g.call(718, 224, 800, 210, t("主変圧器", "TRANSFORMERS"), "start");
     g.call(790, 138, 862, 160, t("500 kV 開閉所", "500 kV YARD"), "start"); g.call(745, 168, 800, 174, t("ケーブル立坑", "CABLE SHAFT"), "start");
@@ -1251,7 +1342,7 @@ g.clip(108, 84, 324, 52, function () {
     g.path("M54 318 V50 H300 V318 Z", g.C, 1.4); g.path("M300 318 V56 H450 V318 Z", g.C, 1.4);
     // ---- 中央ホール ----
     var hall = g.room(62, 152, 230, 94, 44); g.pilasters(hall, 50);
-    craneZ(g, hall, 138, 79, { hook: 100 });
+    craneZ(g, hall, 150, 85, { s: .82, hook: 92, cols: [206] });
     // ---- 蒸気発生器室 ----
     var sr = g.room(308, 296, 134, 232, 40); g.pilasters(sr, 44, "#b7bfc6");
     // ---- 原子炉ピット(コンクリートの円筒) ----
@@ -1335,11 +1426,11 @@ g.clip(108, 84, 324, 52, function () {
     g.hole(920, 236, 8, 8); g.hole(T.gen.o[0] - 4, T.F, 8, T.sl);
     g.tube([T.gen.o, [T.gen.o[0], 240, 0], [934, 240, 0], [934, tr.lv[1], 3], tr.lv], IPB, 4.4, { n: "ipb" });
     // ---- 札 ----
-    g.row(34, 60, 326, [[PX, 104, t("1次ポンプ ×3", "PRIMARY PUMPS ×3")], [X - 20, 139, t("回転プラグ", "ROTATING PLUGS")], [HXX, 150, t("中間熱交換器 IHX ×6", "IHX ×6")]]);
+    g.row(34, 4, 326, [[PX, 104, t("1次ポンプ ×3", "PRIMARY PUMPS ×3")], [152, 76, t("天井クレーン", "CRANE")], [X - 20, 139, t("回転プラグ", "ROTATING PLUGS")], [HXX, 150, t("中間熱交換器 IHX ×6", "IHX ×6")]]);
     g.row(321.5, 20, 300, [[X - 88, 246, t("原子炉容器", "REACTOR VESSEL")], [X - 4, 226, t("炉心 565体", "CORE 565 FA")], [X + 92, 262, t("ガードベッセル", "GUARD VESSEL")]]);
     g.row(321.5, 304, 446, [[326, 262, t("2次ポンプ ×3", "SEC PUMPS ×3")], [md[0][2] + 10, 222, t("蒸気発生器", "STEAM GEN")]]);
     g.call(366, 30, 400, 30, t("空気冷却器 AHX(崩壊熱除去)", "AIR COOLER AHX (DECAY HEAT)"), "start");
-    hallLabels(g, T, { y1: 92, x0: 456, x1: 930, msr: t("湿分分離加熱器", "SEP. REHEATER") });
+    hallLabels(g, T, { y1: 77, x0: 456, x1: 930, msr: t("湿分分離加熱器", "SEP. REHEATER") });
     g.call(958, 268, 994, 224, t("主変圧器", "TRANSFORMER"), "end");
     g.dvs(590, 44, 96, [[t("1次Na出口", "PRI Na OUT"), "547", "℃"], [t("主蒸気圧力", "MS PRESS"), "13.7", "MPa"], [t("原子炉熱出力", "THERMAL"), "2100", "MWt"], [t("電気出力", "OUTPUT"), "880", "MWe"]]);
     return g;
@@ -1450,7 +1541,7 @@ g.clip(108, 84, 324, 52, function () {
     // ---- 札 ----
     g.col(4, 42, 20, [[X - 90, 57, t("散水タンク", "DOUSING TANK")], [X - SX, 104, t("蒸気発生器 ×4", "STEAM GEN ×4")], [X - PX, 134, t("1次冷却材ポンプ ×4", "PHT PUMPS ×4")], [zx - 4, 130, t("加圧器", "PRESSURIZER")], [X - 104 - 3, 192, t("出口・入口ヘッダ", "HEADERS")], [X - 74, 212, t("フィーダ管", "FEEDERS")], [X - 16, 190, t("反応度装置", "REACTIVITY MECH.")], [X - 100, 258, t("燃料交換機 ×2", "FUELLING M/C ×2")]]);
     g.row(321.5, 120, 420, [[X - 12, CY + 14.4, t("燃料チャネル 380本", "380 FUEL CHANNELS")], [X + 18, CY + 26, t("カランドリア", "CALANDRIA")], [X + 30, 286, t("軽水ボールト", "VAULT")]]);
-    hallLabels(g, T, { y1: 92, x0: 432, x1: 930 });
+    hallLabels(g, T, { y1: 77, x0: 432, x1: 930 });
     g.call(958, 268, 994, 224, t("主変圧器", "TRANSFORMER"), "end");
     g.dvs(560, 44, 100, [[t("出口ヘッダ圧力", "ROH PRESS"), "9.9", "MPa"], [t("主蒸気圧力", "SG PRESS"), "4.7", "MPa"], [t("原子炉熱出力", "THERMAL"), "2064", "MWt"], [t("電気出力", "OUTPUT"), "728", "MWe"]]);
     return g;
@@ -1479,7 +1570,7 @@ g.clip(108, 84, 324, 52, function () {
       g.path("M" + (X - 128) + " 272 A128 28 0 0 1 " + (X + 128) + " 272 Z", "#a9a597", .5);
       g.line("M" + (X - 128) + " " + SP + " A128 34 0 0 1 " + (X + 128) + " " + SP, "#8f897b", .7);
       [-.72, -.38, 0, .38, .72].forEach(function (u) { g.line("M" + (X + 128 * u) + " " + (SP - 34 * Math.sqrt(1 - u * u)) + " Q" + (X + 118 * u) + " 66 " + X + " 41", "#b3ad9f", .6); });
-      g.line("M" + (X - 126) + " 117 A126 32 0 0 1 " + (X + 126) + " 117", "#4a5158", 3.2); g.line("M" + (X - 126) + " 116 A126 32 0 0 1 " + (X + 126) + " 116", "#9aa4ac", 1.2);
+      g.line("M" + (X - 126) + " 111 A126 32 0 0 1 " + (X + 126) + " 111", "#4a5158", 3.2); g.line("M" + (X - 126) + " 110 A126 32 0 0 1 " + (X + 126) + " 110", "#9aa4ac", 1.2);
     });
     var LF = 272, HN = 222, CN = 234, SY = 202, SR = 12, sR = X + 56, sL = X - 56 - 50, RZ = 26;
     var stR = g.port("sgR.st", sR + 16, SY - SR), stL = g.port("sgL.st", sL + 34, SY - SR), fwR = g.port("sgR.fw", sR + 42, SY - SR), fwL = g.port("sgL.fw", sL + 8, SY - SR);
@@ -1534,12 +1625,12 @@ g.clip(108, 84, 324, 52, function () {
     g.rect(X - 10.2, 238.6, 20.4, 18, "#e8b050", .5); range(6, function (k) { g.line("M" + (X - 7.4 + k * 3) + " 238.6 V256.6", "#a87020", .5); });
     [-1, 1].forEach(function (d) { g.rect(X + (d < 0 ? -17.6 : 11), HN - 2.2, 6.6, 4.4, HOT, .4); });
     // ---- ポーラクレーン ----
-    g.clipd(CV, function () { g.box(X - 122, 115, 232, 7, 16, YEL, .8); g.box(X + 24, 108, 28, 6, 12, "#c89818", .7); g.line("M" + (X + 37) + " 115 V124", "#333", 1); g.rect(X + 34, 124, 6, 4, "#555", .5); g.rect(X - 126, 114, 10, 4, "#59626a", .5); g.rect(X + 114, 114, 10, 4, "#59626a", .5); });
+    g.clipd(CV, function () { craneX(g, X - 119, X + 119, 113, { s: .95, tx: X + 40, hook: 118, wl: X - 128, wr: X + 128, cab: X - 60 }); });
     // ---- 主蒸気隔離弁室・タービン建屋 ----
     g.path("M435 318 V136 H458 V318 Z", g.C, 1.1); g.room(438, 200, 18, 58, 14); g.room(438, 296, 18, 88, 14);
     [[X + 128, 145, 9], [X + 128, 171.4, 8], [X + 128, 178, 7]].forEach(function (h) { g.hole(h[0], h[1], 22, h[2]); });
     g.hole(434, 145, 5, 9); g.hole(434, 171.4, 5, 8); g.hole(434, 178, 5, 7);
-    var T = turbineHall(g, { t: t, x0: 456, x1: 930, parts: [["LP", 48, "LP"], ["LP", 48, "LP"], ["HP", 38, "HP"], ["LP", 48, "LP"], ["LP", 48, "LP"]], gen: 54, left: 105, msr: true, msrW: 48, msrX: 20, da: true, daW: 68, daRx: 547 - 8 * OX, ms: 175.4, msFrom: [447, 175.4, 0], fw: 233, fwTo: [[449, 233, 0], [449, 182, 0], [sR + 42, 182, 0], fwR], crane: 846 });
+    var T = turbineHall(g, { t: t, x0: 456, x1: 930, parts: [["LP", 48, "LP"], ["LP", 48, "LP"], ["HP", 38, "HP"], ["LP", 48, "LP"], ["LP", 48, "LP"]], gen: 54, left: 105, msr: true, msrW: 48, msrX: 20, da: true, daW: 68, daRx: 547 - 8 * OX, ms: 175.4, msFrom: [447, 175.4, 0], fw: 233, fwTo: [[449, 233, 0], [449, 182, 0], [sR + 42, 182, 0], fwR], roof: 92, craneS: .9 });
     g.tube([stR, [sR + 16, 175.4, 0], [449, 175.4, 0]], STEAM, 4.4, { b: 1, r: 4, n: "msR" });
     g.tube([g.j(X + 124, 149.4, 0), [443, 149.4, 0], [443, 175.4, 0]], STEAM, 3, { a: 1, b: 1, r: 4 }); g.valve(446.5, 175.4, .7);
     // ---- 受動的熱除去 СПОТ(空気冷却) ----
@@ -1558,11 +1649,11 @@ g.clip(108, 84, 324, 52, function () {
     g.hole(922, 236, 8, 8); g.hole(T.gen.o[0] - 4, T.F, 8, T.sl);
     g.tube([T.gen.o, [T.gen.o[0], 240, 0], [936, 240, 0], [936, tr.lv[1], 3], tr.lv], IPB, 4.4, { n: "ipb" });
     // ---- 札 ----
-    g.col(4, 42, 19, [[X - 84, 44, t("二重格納容器", "DOUBLE CONTAINMENT")], [X - 60, 111.5, t("ポーラクレーン", "POLAR CRANE")], [X - 166, 134, t("СПОТ 空冷熱交換器", "SPOT AIR HX")], [X - 108, 150, t("ハイドロアキュムレータ ГЕ", "HYDROACCUMULATOR")], [sL + 20, 200, t("横置き蒸気発生器 ×4", "HORIZONTAL SG ×4")], [X - 47, 230, t("主循環ポンプ ГЦН ×4", "RCP ×4")]].map(function (d) { return d; }));
+    g.col(4, 42, 19, [[X - 84, 44, t("二重格納容器", "DOUBLE CONTAINMENT")], [X - 60, 108.5, t("ポーラクレーン", "POLAR CRANE")], [X - 166, 134, t("СПОТ 空冷熱交換器", "SPOT AIR HX")], [X - 108, 150, t("ハイドロアキュムレータ ГЕ", "HYDROACCUMULATOR")], [sL + 20, 200, t("横置き蒸気発生器 ×4", "HORIZONTAL SG ×4")], [X - 47, 230, t("主循環ポンプ ГЦН ×4", "RCP ×4")]].map(function (d) { return d; }));
     g.row(321.5, 130, 452, [[X - 16, 250, t("原子炉容器", "REACTOR VESSEL")], [X + 2, 248, t("炉心 163体", "CORE 163 FA")], [X + 18, 291, t("コアキャッチャ", "CORE CATCHER")]]);
     g.row(30, 340, 540, [[X + 8, 13, t("СПОТ 排気筒", "SPOT DEFLECTOR")]]);
     g.call(X + 108 + 5, 142, 446, 60, t("加圧器", "PRESSURIZER"), "start");
-    hallLabels(g, T, { y1: 92, x0: 446, x1: 932, kLp: 2 });
+    hallLabels(g, T, { kGen: .08, y1: 73, x0: 446, x1: 932, kLp: 2 });
     g.call(958, 268, 994, 224, t("主変圧器", "TRANSFORMER"), "end");
     g.dvs(590, 44, 96, [[t("1次冷却材圧力", "RCS PRESS"), "16.2", "MPa"], [t("主蒸気圧力", "SG PRESS"), "7.0", "MPa"], [t("原子炉熱出力", "THERMAL"), "3200", "MWt"], [t("電気出力", "OUTPUT"), "1200", "MWe"]]);
     return g;
@@ -1575,19 +1666,19 @@ g.clip(108, 84, 324, 52, function () {
     var g = G("b10", en), t = g.t, GL = 146, B = 306, X = 184, AX = 250, i;
     g.title(t("原子炉建屋 断面(GTHTR300 ガスタービン直接サイクル)", "REACTOR BUILDING SECTION (GTHTR300 DIRECT GT CYCLE)"));
     g.ground(GL);
-    g.path("M104 322 V84 H900 V322 Z", g.C, 1.4);
-    var hall = g.room(114, 136, 776, 42, 54); g.pilasters(hall, 60);
+    g.path("M104 322 V72 H900 V322 Z", g.C, 1.4);
+    var hall = g.room(114, 136, 776, 54, 54); g.pilasters(hall, 60);
     var c1 = g.room(114, B, 140, 162, 40, "#c2bcae", "#9d9888"), c2 = g.room(264, B, 626, 162, 90, "#c6c2b6", "#a39f90", "#b0aa9c"); g.pilasters(c2, 84, "#b8b3a6");
     var HOTc = "#d03010", MID = "#e0903a", CLD = "#2a90c8", CWM = "#2a9a7a";
     // ---- 上の階: 天井クレーン・燃料交換機 ----
-    g.clip(114, 94, 776, 42, function () { g.at(36, function () { g.rect(80, 112, 840, 3, "#8a929a", .5); }); g.at(4, function () { g.box(600, 113, 9, 7, 30, YEL, .7); g.box(622, 113, 9, 7, 30, YEL, .7); g.at(12, function () { g.box(601, 106, 28, 5, 8, "#c89818", .6); g.line("M615 107 V120", "#333", .9); g.rect(612, 120, 6, 4, "#555", .5); }); });
-      g.box(X - 34, 116, 68, 5, 14, YEL, .7); [-30, 26].forEach(function (u) { g.rect(X + u, 116, 4, 20, YEL, .6); }); g.vcyl(X - 6, 101, 126, 6.4, {}); g.rect(X - 9, 127, 6, 9, "#59626a", .5); });
+    craneZ(g, hall, 616, 107.6, { s: .76, hook: 113, cols: [250, 366, 482, 714, 830] });
     // 床(切断面)の口: 原子炉の真上の遮へいふた
-    g.cut(114, 136, 776, 8); g.rect(X - 38, 135, 76, 9, "#8d969e", .8); g.line("M" + (X - 14) + " 135 V144 M" + (X + 14) + " 135 V144", "#59626a", .7);
+    function fhm() { g.at(6, function () { fuelBridge(g, X - 34, X + 28, 136, 14, X - 6, 128, .8); g.vcyl(X - 6, 111, 128, 5.6, {}); g.line("M" + (X - 11.6) + " 115 q5.6 3 11.2 0 M" + (X - 11.6) + " 125 q5.6 3 11.2 0", "#59626a", .5); g.rect(X - 9, 129, 6, 7, "#59626a", .5); }); }
+    g.cut(114, 136, 776, 8); g.rect(X - 38, 135, 76, 9, "#8d969e", .8); g.line("M" + (X - 14) + " 135 V144 M" + (X + 14) + " 135 V144", "#59626a", .7); fhm();
     // ---- 炉容器冷却設備(自然循環の空気): 冷却パネル → 立ち上がり管 → 屋上の排気筒 ----
-    g.vcyl(122, 58, 84, 5, {}); g.vcyl(122, 54, 57, 7, {});
-    var pT = g.port("vcs.t", 122, 84);
-    g.tube([g.port("panel2", 238, 163), [238, 154, 0], [122, 154, 0], [122, 90, 0], pT], AIR, 3, { r: 4, nofl: 1, n: "vcs-up" });
+    g.vcyl(122, 46, 72, 5, {}); g.vcyl(122, 42, 45, 7, {});
+    var pT = g.port("vcs.t", 122, 72);
+    g.tube([g.port("panel2", 238, 163), [238, 154, 0], [122, 154, 0], [122, 80, 0], pT], AIR, 3, { r: 4, nofl: 1, n: "vcs-up" });
     [130, 238].forEach(function (x) { range(3, function (k) { var a = x - 3 + k * 3; g.line("M" + a + " 166 V288", "#222", 2.4); g.line("M" + a + " 166 V288", AIR, 1.4); }); g.rect(x - 5.4, 163, 10.8, 4, AIR, .5); g.rect(x - 5.4, 287, 10.8, 4, AIR, .5); g.ports.push(Object.assign([x, 163, 0], { n: "panel" })); });
     g.tube([[130, 163, 0], [130, 154, 0]], AIR, 2.6, { b: 1 });
     [130, 238].forEach(function (x) { g.rect(x - 1, 291, 2, 15, "#59626a", .4); });
@@ -1652,11 +1743,11 @@ g.clip(108, 84, 324, 52, function () {
     g.tube([go, [636, 298, 0], [956, 298, 0], [956, 122, 3], g.port("mt.b", 958.4, 122, 3)], IPB, 4, { r: 5, n: "ipb" });
     trafo(g, "mt", 956, GL, .8);
     // ---- 札 ----
-    g.col(4, 166, 19, [[X - 6, 112, t("燃料交換機", "FUEL HANDLING")], [X - 26.6, 176, t("制御棒 (反射体内)", "CONTROL RODS")], [X - 16, 206, t("環状炉心 黒鉛ブロック", "ANNULAR CORE")], [130, 226, t("炉容器冷却パネル", "VESSEL COOLING")], [X - 37, 262, t("原子炉圧力容器", "REACTOR VESSEL")]]);
+    g.col(4, 166, 19, [[X - 6, 119, t("燃料交換機", "FUEL HANDLING")], [X - 26.6, 176, t("制御棒 (反射体内)", "CONTROL RODS")], [X - 16, 206, t("環状炉心 黒鉛ブロック", "ANNULAR CORE")], [130, 226, t("炉容器冷却パネル", "VESSEL COOLING")], [X - 37, 262, t("原子炉圧力容器", "REACTOR VESSEL")]]);
     g.row(321.5, 200, 890, [[278, AX + 5, t("同軸二重管", "COAXIAL DUCT")], [344, AX + 13, t("タービン 6段", "TURBINE 6 STG")], [480, AX + 13, t("圧縮機 20段", "COMPRESSOR 20 STG")], [560, AX + 31, t("動力変換容器 3600 rpm", "POWER CONV. VESSEL")], [650, AX + 14, t("発電機", "GENERATOR")]]);
-    g.row(77, 560, 996, [[HX + Z * OX + 6, 200 + Z * OY, t("再生熱交換器", "RECUPERATOR")], [HX + Z * OX + 18, 258 + Z * OY, t("前置冷却器", "PRECOOLER")], [932, 122, t("冷却水設備", "COOLING WATER")]]);
+    g.row(64.5, 560, 996, [[628, 98, t("天井クレーン", "OVERHEAD CRANE")], [HX + Z * OX + 6, 200 + Z * OY, t("再生熱交換器", "RECUPERATOR")], [HX + Z * OX + 18, 258 + Z * OY, t("前置冷却器", "PRECOOLER")], [932, 122, t("冷却水設備", "COOLING WATER")]]);
     g.call(968, 118, 996, 98, t("主変圧器", "TRANSFORMER"), "end");
-    g.dvs(400, 44, 110, [[t("原子炉熱出力", "THERMAL"), "600", "MWt"], [t("炉出口ヘリウム", "OUTLET He"), "850", "℃"], [t("ヘリウム圧力", "He PRESS"), "7.0", "MPa"], [t("電気出力", "OUTPUT"), "275", "MWe"]]);
+    g.dvs(400, 36, 110, [[t("原子炉熱出力", "THERMAL"), "600", "MWt"], [t("炉出口ヘリウム", "OUTLET He"), "850", "℃"], [t("ヘリウム圧力", "He PRESS"), "7.0", "MPa"], [t("電気出力", "OUTPUT"), "275", "MWe"]]);
     return g;
   }
   var B = { rbmk: rbmk, pwr: pwr, bwr: bwr, steam: steam, gtcc: gtcc, hydro: hydro, bn800: bn800, candu6: candu6, vver1200: vver1200, gthtr300: gthtr300 };
