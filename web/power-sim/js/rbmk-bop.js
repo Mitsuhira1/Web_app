@@ -418,6 +418,7 @@
     // ループごとの流量の分け方: 並べたポンプの特性(揚程 = H0(1-(q/1.6)^2))と、ループの配管・チャンネルの抵抗(流量の 2 乗)の釣り合い。
     // 定格(1 ループ 3 台)で 1 台 = 1。台数が多いループほど 1 台あたりは減る(2 台 0.82・4 台 1.10 倍のループ流量)。
     this.loopFlow = [loopQ(loopEff[0]), loopQ(loopEff[1])];
+    this._mcpProtect(dt, loopEff);
     // 全体の流量(engine.js へ): 定格(6 台)までは、この 2 ループの流量の和。定格より多い台数では、1 台分ずつ今までどおり台数に寄せる
     // (初期条件の低出力試験は 8 台・流量 133% で釣り合わせてあり、ここを和(110%)にすると、ボイドが増えて出力が暴走した)
     var E = this.loopFlow[0] + this.loopFlow[1];
@@ -837,6 +838,52 @@
   };
 
   // 制御棒の自動 (出力設定へ)。急な出力上昇を防ぐため、反応度を見て引抜の速さを抑える
+  /* 主循環ポンプの停止・流量低下による保護 (チェルノブイリ原子力発電所 КМПЦ 運転規程 p.54-55)。台数は遮断器で数える。
+   *  АЗ-5 (スクラム): 1 つのポンプ室で 4 台中 3 台・3 台中 2 台・2 台中 1 台が止まった時 (= 残りが 1 台以下)。
+   *                   流量が 5000 m3/h (定格 8000 の 0.625) まで下がったポンプが 4 台中 3 台・3 台中 2 台・2 台中 1 台。
+   *  АЗ-1 (出力 60% へ): 4 台中 2 台・3 台中 1 台が止まった時 (= 残り 2 台)。流量低が 4 台中 2 台・3 台中 1 台。
+   *  流量低は、起動後に出口弁が一度全開になったポンプだけを数える (起動中の弁の開き途中では出さない。推定)。
+   *  運転規程 p.11: 出力 60% 超はループあたり 3 台運転 (1 台予備)。60% 超で 2 台以下のループがあれば記録に出す。 */
+  BOP.prototype._mcpProtect = function (dt, loopEff) {
+    var sim = this.sim, self = this;
+    if (!this._mcpCnt) this._mcpCnt = [-1, -1];
+    if (!this._lowAz1) this._lowAz1 = [false, false];
+    for (var L = 0; L < 2; L++) {
+      var cnt = 0, low = 0, armed = 0;
+      for (var j = 0; j < 4; j++) {
+        var i = L * 4 + j, m = this.mcp[i];
+        if (!m.prev) { m.flowArmed = false; m.lowT = 0; continue; }
+        cnt++;
+        if (VF(m.outP) > 0.99) m.flowArmed = true;
+        if (!m.flowArmed) continue;
+        armed++;
+        // 1 台の流量 (定格 1 台分 = 8000 m3/h が 1)。弁で絞られた分は loopEff の内訳で配る
+        var e1 = (m.inl && m.out && !this.broken['mcp' + (i + 1)]) ? VF(m.inP) * VF(m.outP) : 0;
+        var q1 = loopEff[L] > 0 ? this.loopFlow[L] * e1 / loopEff[L] : 0;
+        m.lowT = q1 < 0.625 ? (m.lowT || 0) + dt : 0;
+        if (m.lowT > 1) low++;
+      }
+      var prev = this._mcpCnt[L];
+      this._mcpCnt[L] = cnt;
+      if (!this.rx.ascram || sim.azActive) continue;
+      var room = 'ループ ' + (L + 1);
+      if (prev >= 2 && cnt <= 1) {
+        sim._event('AUTO_AZ', '保護系による自動AZ (' + room + ' 主循環ポンプ 停止 ' + (prev - cnt) + '/' + prev + ')'); sim.az5(); return;
+      }
+      if (armed >= 2 && low >= armed - 1) {
+        sim._event('AUTO_AZ', '保護系による自動AZ (' + room + ' 主循環ポンプ 流量低 ' + low + '/' + armed + ')'); sim.az5(); return;
+      }
+      if (prev >= 3 && cnt === 2) { this.rx.pset = Math.min(this.rx.pset, 60); sim.az1(room + ' 主循環ポンプ 停止 ' + (prev - cnt) + '/' + prev); }
+      else if (armed >= 3 && low >= armed - 2 && low > 0 && !this._lowAz1[L]) { this._lowAz1[L] = true; this.rx.pset = Math.min(this.rx.pset, 60); sim.az1(room + ' 主循環ポンプ 流量低 ' + low + '/' + armed); }
+      if (low === 0) this._lowAz1[L] = false;
+    }
+    // 運転規程 p.11: 60% 超はループあたり 3 台
+    var few = this._mcpCnt[0] < 3 || this._mcpCnt[1] < 3;
+    if (sim.thermalFrac > 0.62 && few && !sim.azActive) {
+      if (!this._fewMsg) { this._fewMsg = true; this._event('出力 60% 超で主循環ポンプが 3 台に満たないループがある (運転規程: 60% 超は各ループ 3 台)'); }
+    } else if (sim.thermalFrac < 0.58 || !few) this._fewMsg = false;
+  };
+
   BOP.prototype.rodAuto = function (dt) {
     var sim = this.sim;
     if (sim.azActive) { this._autoRun = false; return; }
