@@ -90,7 +90,7 @@ function runRbmkBop(def, op, opts = {}) {
   ok(run.marks.disagree > 60 && run.marks.disagree < 80, '圧力計のドリフトを、本当の値との食い違い 0.1 MPa が 5 秒続いた所で捉える (t=' + Math.round(run.marks.disagree) + ')');
 }
 
-// ---- 2〜6号機のシナリオ: 何もしない運転員は物理の限界で失敗し、正しい運転員は成功する
+// ---- 2・3・8〜10号機のシナリオ: 何もしない運転員は物理の限界で失敗し、正しい運転員は成功する
 const MK = { pwr: () => PWR.createSimulator('rated'), bwr: () => require('../js/plants/engine-bwr.js').createSimulator('rated'),
   steam: () => require('../js/plants/engine-steam.js').createSteamSimulator('rated'), gtcc: () => require('../js/plants/engine-gtcc.js').createSimulator('rated') };
 function runPlant(plant, file, op) {

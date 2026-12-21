@@ -1,5 +1,5 @@
-/* 8号機 CANDU 6 サブタブ (核計装・反応度 / 1次系 / SG・給水 / タービン・復水器 / 停止系 / 記録・保守) を 7号機と同じ密度の盤にする。
- * 盤部品は 7号機 (bn800-tabs.js) と同じ: 銘板・目盛付き帯指示計 (edgemeter.js)・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
+/* 5号機 CANDU 6 サブタブ (核計装・反応度 / 1次系 / SG・給水 / タービン・復水器 / 停止系 / 記録・保守) を 4号機と同じ密度の盤にする。
+ * 盤部品は 4号機 (bn800-tabs.js) と同じ: 銘板・目盛付き帯指示計 (edgemeter.js)・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
  * 復水・純水・脱気器・循環水は全号機共通の PPBopCommon.createFeedCond を CANDU 6 の蒸気・給水流量で動かす。タービン補機はこのファイルのモデル。 */
 (function () {
   'use strict';
@@ -40,7 +40,7 @@
     return r;
   }
 
-  /* ---------------- 盤の部品 (7号機と同じ) ---------------- */
+  /* ---------------- 盤の部品 (4号機と同じ) ---------------- */
   function strip(tno, name, k, lo, hi, unit, rz) {
     return '<div class="strip"><span class="nm"><span class="tno">' + tno + '</span>' + name + '</span><div class="bar" data-range="' + lo + ',' + hi + '">' + (rz || '') +
       '<div class="mk" data-bm="' + k + '" data-lo="' + lo + '" data-hi="' + hi + '"></div></div><span class="dig val"><span data-bv="' + k + '">0</span><span class="unit">' + unit + '</span></span></div>';
@@ -304,7 +304,7 @@
     render();
   });
 
-  /* ---------------- 記録計 (7号機と同じ多軸目盛) ---------------- */
+  /* ---------------- 記録計 (4号機と同じ多軸目盛) ---------------- */
   var SPAN = 600, hist = [];
   function tlab(v, d) { var a = Math.abs(v); var t = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(d || 0); return (v < 0 ? '−' : '') + t; }
   function drawTrend(cv, series) {

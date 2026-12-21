@@ -1,4 +1,4 @@
-// 2〜6号機のトラブル (ランダム故障) の試験 (node tools/test_trouble_plants.js)
+// 2・3・8〜10号機のトラブル (ランダム故障) の試験 (node tools/test_trouble_plants.js)
 // 号機ごとの定義が全部入れられ、ランダムではその号機の物だけが、安定した運転中に出ることを確かめる。
 'use strict';
 var path = require('path');

@@ -1,4 +1,4 @@
-/* 7号機 BN-800 サブタブ (1次系・IHX / 2次系・SG / タービン・復水器) を 2号機 PWR と同じ密度の盤にする。
+/* 4号機 BN-800 サブタブ (1次系・IHX / 2次系・SG / タービン・復水器) を 2号機 PWR と同じ密度の盤にする。
  * 盤部品は 2号機と同じ: 銘板 (.pttl .mp + .tagplate)・目盛付き帯指示計 (.strip .bar[data-range], edgemeter.js)・
  * 銘板付き 40×40 照光押ボタン (.pps-cells)・7セグ窓 (.dig)・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
  * 復水・純水・脱気器・循環水は全号機共通の PPBopCommon.createFeedCond を BN-800 の蒸気・給水流量で動かす。

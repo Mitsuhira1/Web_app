@@ -1,5 +1,5 @@
 /*
- * power-sim / 4号機 汽力火力 N600-16.7/538/538 (600MW級 ドラム型石炭火力)
+ * power-sim / 8号機 汽力火力 N600-16.7/538/538 (600MW級 ドラム型石炭火力)
  * 拡張 BOP・微粉炭ミル5基/通風/GAH・過熱/再熱減温/スートブロワ/水質・給復水/脱気器・
  * タービン/高低圧バイパス・排煙処理 AQCS (脱硝SCR/電気集塵ESP/湿式脱硫FGD/CEMS) エンジン (js/steam-bop.js)
  * 既存の js/plants/engine-steam.js (PowerPlantSimSteam) を変更せず外側から連動させる本番バックエンド。

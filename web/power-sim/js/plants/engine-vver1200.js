@@ -1,8 +1,8 @@
 /*
- * power-plant-sim / VVER-1200 engine (9号機)
+ * power-plant-sim / VVER-1200 engine (6号機)
  * 加圧水型炉 VVER-1200 (AES-2006, V-392M) 3212 MWt / 1200 MWe グロスの計算エンジン。
  * 純 JavaScript・依存なし。ブラウザ (window.PowerPlantSimVVER1200) と Node (module.exports) の両対応。
- * API は 7・8号機と同じ: createSimulator(ic) / command* / step(dt, timeScale) / getState()。
+ * API は 4・5号機と同じ: createSimulator(ic) / command* / step(dt, timeScale) / getState()。
  *
  * 実機の数値 (出典: aemtech.ru WWER-1200, Wikipedia "VVER" V-392M 欄):
  *  - 熱出力 3212 MWt, 1200 MWe, 燃料集合体 163 体, 4 ループ, 横置き SG (ПГВ)

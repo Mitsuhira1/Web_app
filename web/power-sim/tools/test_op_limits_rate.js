@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// 4〜6号機の負荷変化率の目安 (NREL/USAID 2020: 石炭 1〜4%/分、コンバインドサイクル 2〜4% (最新鋭 8〜10%)/分、水力 10〜30%/分)
+// 8〜10号機の負荷変化率の目安 (NREL/USAID 2020: 石炭 1〜4%/分、コンバインドサイクル 2〜4% (最新鋭 8〜10%)/分、水力 10〜30%/分)
 // 号機の BOP の代わりに、出力だけを動かす小さな模型で op-limits.js の監視を確かめる
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var BASE = path.resolve(__dirname, '..');
@@ -18,11 +18,11 @@ function ramp(K, rated, pctPerMin, minutes) {
   for (i = 0; i < minutes * 60; i++) { b.sim.gross = Math.max(0.1 * rated, b.sim.gross - rated * pctPerMin / 100 / 60); b.step(1); }
   return b;
 }
-ok(ramp('SteamBOP', 600, 3, 5).msgs.length === 0, '4号機 3%/分は目安内');
-ok(/石炭火力/.test(ramp('SteamBOP', 600, 6, 3).msgs.join()), '4号機 6%/分で超過');
-ok(ramp('GtccBOP', 840, 7, 3).msgs.length === 0, '5号機 7%/分は目安内');
-ok(/コンバインドサイクル/.test(ramp('GtccBOP', 840, 12, 3).msgs.join()), '5号機 12%/分で超過');
-ok(ramp('HydroBOP', 1950, 25, 2).msgs.length === 0, '6号機 25%/分は目安内');
-ok(/水力/.test(ramp('HydroBOP', 1950, 40, 1.5).msgs.join()), '6号機 40%/分で超過');
+ok(ramp('SteamBOP', 600, 3, 5).msgs.length === 0, '8号機 3%/分は目安内');
+ok(/石炭火力/.test(ramp('SteamBOP', 600, 6, 3).msgs.join()), '8号機 6%/分で超過');
+ok(ramp('GtccBOP', 840, 7, 3).msgs.length === 0, '9号機 7%/分は目安内');
+ok(/コンバインドサイクル/.test(ramp('GtccBOP', 840, 12, 3).msgs.join()), '9号機 12%/分で超過');
+ok(ramp('HydroBOP', 1950, 25, 2).msgs.length === 0, '10号機 25%/分は目安内');
+ok(/水力/.test(ramp('HydroBOP', 1950, 40, 1.5).msgs.join()), '10号機 40%/分で超過');
 var h = new sb.HydroBOP.HydroBOP(); h.sim.mode = 'pump'; h.sim.gross = 1000; for (var i = 0; i < 200; i++) { h.sim.gross = 1000 - i * 5; h.step(1); }
-ok(h.msgs.length === 0, '6号機 揚水中は数えない');
+ok(h.msgs.length === 0, '10号機 揚水中は数えない');

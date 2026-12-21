@@ -2,7 +2,7 @@
  *   node tools/test_snap_delta.js
  * - 前の状態に差分を当てると、次の状態と同じになる(Firebase と同じ規則: 空・null は消える)
  * - 要約(hash)は、配列がオブジェクトに化けても、キーの順が変わっても同じ。1 か所でも違えば違う
- * - 2〜6号機の sim(JSON の文字列)は分けて戻すと元と同じ
+ * - 2・3・8〜10号機の sim(JSON の文字列)は分けて戻すと元と同じ
  * - 変わった所が少ない時、差分は全量よりずっと小さい */
 "use strict";
 const D = require("../js/snap-delta.js");
@@ -71,7 +71,7 @@ const altered2 = JSON.parse(JSON.stringify(base)); delete altered2.s.q;
 ok(D.hash(base) !== D.hash(altered) && D.hash(base) !== D.hash(altered2), "要約は値が 1 つ違う・項目が 1 つ無いと違う");
 ok(D.hash(Object.assign({ seq: 1, at: 2, epoch: 3, chk: { h: "x" } }, base)) === D.hash(base), "要約は seq・at・epoch・chk を含めない");
 
-/* 4. 2〜6号機の sim の分割と復元 */
+/* 4. 2・3・8〜10号機の sim の分割と復元 */
 const sim = { t: 1234.5678912345, pv: { "a.b": 1.5, "c/d": [1, 2, null], "": 3 }, big: {}, events: [{ m: "x" }], _ppfl: {} };
 for (let i = 0; i < 40; i++) sim._ppfl["v" + i] = { x: rnd(), y: rnd() * 1e-9, z: null };
 for (let i = 0; i < 30; i++) sim.big["k" + i] = i;

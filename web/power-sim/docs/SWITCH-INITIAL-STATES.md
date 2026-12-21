@@ -4,10 +4,10 @@
 
 - 作り方: `python3 -m http.server -d web 8400` を動かしてから `node web/power-sim/tools/inventory_switches.js`(JSON)→ `node web/power-sim/tools/inventory_switches_md.js`(この文書)。ボタン・IC を足したら作り直す。
 - **押ボタン**の欄は「光っている(点灯している)ボタンの名前」。機器は B 案(運転中は「起動」、停止中は「停止」が光る)。何も光っていない組は「—」。選択スイッチ(つまみ)の位置も、光っているボタンの名前で示す。
-- `[ ]` の中はボタンの要素の `id`(2〜6号機・1号機の一部)か `data-act`(1号機)。1号機の主循環ポンプは `[data-pump="n"][data-pumact="on|off"]`(n = 0〜7)。
+- `[ ]` の中はボタンの要素の `id`(2・3・8〜10号機・1号機の一部)か `data-act`(1号機)。1号機の主循環ポンプは `[data-pump="n"][data-pumact="on|off"]`(n = 0〜7)。
 - **調節計**(縦形の調節計 `PPSMA`)は開度か設定値と、自動/手動。**配管操作の弁**は「系統盤/全体監視 → 配管操作 → 区画」で開け閉めする電動弁の開度(%)。調節弁(◇ の傘付き)は調節計の欄を見る。
 - 1号機の冷態停止は、インターロック(局所出力タブ 65-01)が全部「除外」、自動 AZ も除外で始まる(2026-12-12 ユーザーの指示)。
-- 6号機の「給気」(入 `uair-N`・切 `uairx-N`)「入口弁」(開 `uvalve-N`・閉 `uvalvex-N`)「給気 全台」(入 `airAll`・切 `airAllOff`)は 2 つずつの押ボタンで、今の状態の方が光る。
+- 10号機の「給気」(入 `uair-N`・切 `uairx-N`)「入口弁」(開 `uvalve-N`・閉 `uvalvex-N`)「給気 全台」(入 `airAll`・切 `airAllOff`)は 2 つずつの押ボタンで、今の状態の方が光る。
 - 起動の手順は [`STARTUP-PROCEDURES-AI.md`](STARTUP-PROCEDURES-AI.md)。
 
 ## 1号機 RBMK-1000(`rbmk.html`)
@@ -306,7 +306,7 @@
 | RCIC | 蒸気入口弁 | `rcicSt` | 0% | 0% | 0% | 0% |
 | RCIC | 注入弁 | `rcicInj` | 0% | 0% | 0% | 0% |
 
-## 4号機 汽力 N600-16.7/538/538(`steam/index.html`)
+## 8号機 汽力 N600-16.7/538/538(`steam/index.html`)
 
 初期条件: `cold` 冷態停止 / `load80` 80%負荷 / `rated` 定格
 
@@ -359,7 +359,7 @@
 | 循環水 | 吐出弁 1 | `cwD1` | 100% | 100% | 100% |
 | 循環水 | 吐出弁 2 | `cwD2` | 100% | 100% | 100% |
 
-## 5号機 GTCC M701JAC(`gtcc/index.html`)
+## 9号機 GTCC M701JAC(`gtcc/index.html`)
 
 初期条件: `cold` 冷態停止 / `load50` 50%負荷 / `load70` 70%負荷 / `rated` 定格
 
@@ -408,7 +408,7 @@
 | 循環水 | 吐出弁 1 | `cwD1` | 100% | 100% | 100% | 100% |
 | 循環水 | 吐出弁 2 | `cwD2` | 100% | 100% | 100% | 100% |
 
-## 6号機 揚水 奥多々良木型(`hydro/index.html`)
+## 10号機 揚水 奥多々良木型(`hydro/index.html`)
 
 初期条件: `standby` 待機 / `load50` 50%負荷 / `pumping` 揚水運転 / `rated` 定格
 

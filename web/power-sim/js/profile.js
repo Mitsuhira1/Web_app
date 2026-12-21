@@ -337,7 +337,7 @@
     draw(); cv.focus();
   }
 
-  /* ---------- 設定のウィンドウの「プロフィール」の行(2〜6号機・1号機) ---------- */
+  /* ---------- 設定のウィンドウの「プロフィール」の行(2・3・8〜10号機・1号機) ---------- */
   function hookSettings() {
     if (!window.PPSWin || !PPSWin.addSettingsRow || hookSettings.done) return;
     hookSettings.done = true;

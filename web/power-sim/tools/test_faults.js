@@ -1,4 +1,4 @@
-// 2〜6号機の故障の仕組みの試験 (node tools/test_faults.js)
+// 2・3・8〜10号機の故障の仕組みの試験 (node tools/test_faults.js)
 // 故障を入れると「式から」起きるはずのことが起き、計器故障では指示値と真値が分かれることを確かめる。
 'use strict';
 var path = require('path');
@@ -54,7 +54,7 @@ function run(sim, sec, each) { var st; for (var t = 1; t <= sec; t++) { if (each
   check('BWR 水位計ドリフト: 給水制御が指示に従い真の水位が下がる', st.waterLevelTrueM < -0.4 && Math.abs(st.waterLevelM) < 0.1);
 })();
 
-// ---- 4号機 汽力
+// ---- 8号機 汽力
 (function () {
   var s = STM.createSteamSimulator('rated'), st = run(s, 120);
   check('汽力 故障なしで定格を保つ', Math.abs(st.grossMW - 600) < 5 && st.burning);
@@ -73,7 +73,7 @@ function run(sim, sec, each) { var st; for (var t = 1; t <= sec; t++) { if (each
   check('汽力 水壁管の漏れ: 給水が蒸気より多くなる (漏れの分)', st.feedFlowKgS - st.steamFlowKgS > 12, (st.feedFlowKgS - st.steamFlowKgS).toFixed(0) + ' kg/s');
 })();
 
-// ---- 5号機 GTCC
+// ---- 9号機 GTCC
 (function () {
   var s = GT.createSimulator('rated'), st = run(s, 120);
   check('GTCC 故障なしで定格を保つ', Math.abs(st.grossMW - 840) < 5);
@@ -87,7 +87,7 @@ function run(sim, sec, each) { var st; for (var t = 1; t <= sec; t++) { if (each
   check('GTCC IGV 固着: 部分負荷でも IGV が開いたまま', st.igvFrac > 0.99);
 })();
 
-// ---- 6号機 揚水
+// ---- 10号機 揚水
 (function () {
   var s = HY.createHydroSimulator('rated'), st = run(s, 30);
   check('揚水 故障なしで定格を保つ', st.grossMW > 1900 && st.unitsOnline === 6);

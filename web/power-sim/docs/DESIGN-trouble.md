@@ -142,9 +142,9 @@
 電源喪失、計器故障) で定義してある。各プラントのエンジンが同じ
 `injectFault` の形を実装すれば、`TROUBLES` の定義に
 `plants: ['pwr','bwr',...]` と固有パラメータを持たせるだけで広げられる。
-2026-12-07: 2〜6号機にも同じ API を入れた(`js/plants/faults.js` の共通の仕組みを各エンジンが読む。
+2026-12-07: 2・3・8〜10号機にも同じ API を入れた(`js/plants/faults.js` の共通の仕組みを各エンジンが読む。
 号機ごとの故障の種類は DESIGN-scenarios.md §8、試験は `tools/test_faults.js`)。
-2026-12-11: 2〜6号機のトラブル定義 (P-/B-/T-/G-/H- で始まる 36 件) を `TROUBLES` に入れ、
+2026-12-11: 2・3・8〜10号機のトラブル定義 (P-/B-/T-/G-/H- で始まる 36 件) を `TROUBLES` に入れ、
 ランダム発生を全号機で使えるようにした。`createManager(sim, {plant})` の号機でランダムの候補を絞り、
 「安定した運転」の決め方は号機ごとの `STABLE` で持つ。画面側の起動は `js/trouble-plant.js`
 (1号機の trouble-ui.js と同じ URL パラメータ)。試験は `tools/test_trouble_plants.js`。

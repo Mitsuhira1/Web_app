@@ -94,7 +94,7 @@
       clear: function (sim, id) { sim.clearFault(id); },
       demand: function (sim, mw) { sim.setGridDemandMW(mw); }
     },
-    // 2〜6 号機: 故障は js/plants/faults.js の共通の仕組み(engine.js と同じ API)。主の名前は本当の値、ind.* は盤の指示
+    // 2・3・8〜10 号機: 故障は js/plants/faults.js の共通の仕組み(engine.js と同じ API)。主の名前は本当の値、ind.* は盤の指示
     pwr: gen({ demand: function (sim, mw) { sim.setGridDemandMW(mw); } }, function (s, T, o) {
       o['core.power'] = T('powerFrac'); o['ind.core.power'] = s.powerFrac; o['core.thermalMW'] = s.thermalMW;
       o['core.scram'] = !!(s.scramActive || s.azActive); o['core.damaged'] = !!(s.damaged || s.exploded);
@@ -144,7 +144,7 @@
       o['turb.rpm'] = T('speedRpm'); o['ind.turb.rpm'] = s.speedRpm; o['gen.mw'] = T('netMW'); o['hyd.mode'] = s.mode;
     })
     ,
-    // 7〜10 号機 (単独のエンジン。故障は faults.js の共通の仕組み)
+    // 4〜7 号機 (単独のエンジン。故障は faults.js の共通の仕組み)
     bn800: gen({ demand: function (sim, mw) { sim.setLoad(mw); } }, function (s, T, o) {
       o['core.power'] = T('powerFrac'); o['core.thermalMW'] = s.thermalMW; o['core.scram'] = !!s.azActive;
       o['rcs.flowFrac'] = s.flowFrac; o['rcs.toutC'] = T('tOut'); o['ind.rcs.toutC'] = s.tOut; o['na.levelMm'] = T('naLevelMm');
@@ -177,7 +177,7 @@
       o['gen.mw'] = s.elecMW; o['grid.demandMW'] = s.loadSet; o['turb.tripped'] = !!s.tgTripped;
     })
   };
-  // 2〜6 号機のつなぎを作る(故障の種類は号機の faultTypes() から、信号は fill で埋める)
+  // 2・3・8〜10 号機のつなぎを作る(故障の種類は号機の faultTypes() から、信号は fill で埋める)
   function gen(base, fill) {
     var ad = {
       caps: function (sim) {

@@ -10,7 +10,7 @@
  *   - 値が null / undefined の所と、空の {} [] は「無い」(Firebase が消すため)
  *   - 配列は 0,1,2… のキーのオブジェクトと同じ(Firebase が化けさせるため)
  *   - 整数でない数は 8 桁に丸めて送る(表示には十分。送る量が半分ほどになる)
- *   2〜6号機の sim(JSON の文字列)は、送る時だけ項目ごとに分ける(wire)。
+ *   2・3・8〜10号機の sim(JSON の文字列)は、送る時だけ項目ごとに分ける(wire)。
  *   ブラウザと Node(試験)の両方で使える。
  * ===================================================================== */
 (function (root) {
@@ -103,7 +103,7 @@ function body(snap) {
 }
 function hash(snap) { return hashStr(canon(body(snap))); }
 
-/* ---- 2〜6号機の sim(JSON の文字列)を送る時だけ分ける ---- */
+/* ---- 2・3・8〜10号機の sim(JSON の文字列)を送る時だけ分ける ---- */
 function escKey(k) { return String(k).replace(/[%.#$\[\]\/]/g, function (c) { return "%" + c.charCodeAt(0).toString(16).toUpperCase(); }) || "%00"; }
 function unescKey(k) { return k === "%00" ? "" : k.replace(/%([0-9A-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); }); }
 function jsonNum(k, v) { return typeof v === "number" ? num(v) : v; }

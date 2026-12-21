@@ -1,5 +1,5 @@
-/* 10号機 GTHTR300 サブタブ (核計装・反応度 / 炉心・ヘリウム / 再生器・前置冷却器 / ガスタービン・発電機 / 停止系・保護 / 記録・保守) を 7〜9号機と同じ密度の盤にする。
- * 盤部品は 7〜9号機と同じ: 銘板・目盛付き帯指示計・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
+/* 7号機 GTHTR300 サブタブ (核計装・反応度 / 炉心・ヘリウム / 再生器・前置冷却器 / ガスタービン・発電機 / 停止系・保護 / 記録・保守) を 4〜6号機と同じ密度の盤にする。
+ * 盤部品は 4〜6号機と同じ: 銘板・目盛付き帯指示計・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
  * 値はすべて engine-gthtr300.js から。軸振動・軸受温度だけはこのファイルの簡易モデル。 */
 (function () {
   'use strict';
@@ -17,7 +17,7 @@
     M.phase = (M.phase + (g.brk ? 0 : (g.rpm / RPM * 60 - 60) * 360 * dt)) % 360;
   }
 
-  /* ---------------- 盤の部品 (7〜9号機と同じ) ---------------- */
+  /* ---------------- 盤の部品 (4〜6号機と同じ) ---------------- */
   function strip(tno, name, k, lo, hi, unit, rz) {
     return '<div class="strip"><span class="nm"><span class="tno">' + tno + '</span>' + name + '</span><div class="bar" data-range="' + lo + ',' + hi + '">' + (rz || '') +
       '<div class="mk" data-bm="' + k + '" data-lo="' + lo + '" data-hi="' + hi + '"></div></div><span class="dig val"><span data-bv="' + k + '">0</span><span class="unit">' + unit + '</span></span></div>';
@@ -212,7 +212,7 @@
     render();
   });
 
-  /* ---------------- 記録計 (7号機と同じ多軸目盛) ---------------- */
+  /* ---------------- 記録計 (4号機と同じ多軸目盛) ---------------- */
   var SPAN = 600, hist = [];
   function tlab(v, d) { var a = Math.abs(v); var t = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(d || 0); return (v < 0 ? '−' : '') + t; }
   function drawTrend(cv, series) {
