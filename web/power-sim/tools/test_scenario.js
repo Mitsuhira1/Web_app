@@ -27,27 +27,42 @@ function runRbmk(def, op, opts = {}) {
   });
   ok(!bad.length, 'シナリオの声に了解・復唱・当直長が無い ' + bad.join(' '));
 }
-// 1) 何もしない運転員: ポンプが止まると正のボイド係数で出力が上がり、物理の限界で失敗
+// 1号機の盤 (rbmk-bop.js) と一緒に回す (主循環ポンプの遮断器・АЗ-1/АЗ-5・流量低下の故障は盤の側)
+function runRbmkBop(def, op, opts = {}) {
+  const B = require('../js/rbmk-bop.js');
+  const sim = E.createSimulator('rbmk1000', def.initial.ic), bop = B.create(sim, def.initial.ic, { malfunctions: false });
+  const pumps = [1, 1, 1, 0, 1, 1, 1, 0]; bop.act('sc-auto');
+  const ev = [];
+  const run = SC.create(def, { plant: 'rbmk', sim, seed: opts.seed, onEvent: (e) => ev.push(e) });
+  for (let t = 0; t < (opts.sec || def.maxSimSec) && run.status === 'running'; t++) {
+    if (op) op(t, sim, run, bop, pumps);
+    bop.step(1, pumps); bop.rodAuto(1); sim.step(1, 1); run.tick(1);
+  }
+  return { run, ev, sim, bop };
+}
+// 1) 何もしない運転員: 1 台目は АЗ-1 が受け止めるが、同じループの 2 台目の流量が下がって АЗ-5 になり失敗
 {
-  const { run, ev } = runRbmk(load('rbmk.mcp-trip.json'), null);
-  ok(run.status === 'fail', 'MCP トリップを放置すると失敗 (' + run.status + ' ' + JSON.stringify(run.result && run.result.reason && run.result.reason.limit) + ' t=' + Math.round(run.t) + ')');
+  const { run, ev } = runRbmkBop(load('rbmk.mcp-trip.json'), null);
+  ok(run.status === 'fail' && run.result.reason && run.result.reason.limit === 'az5', 'MCP トリップ後に流量低下を放置すると АЗ-5 で失敗 (' + run.status + ' ' + JSON.stringify(run.result && run.result.reason && run.result.reason.limit) + ' t=' + Math.round(run.t) + ')');
   ok(ev.some(e => e.type === 'say' && /トリップ/.test(e.text.ja)), '中央制御室の報告が出る');
+  ok(ev.some(e => e.type === 'say' && /流量 低下中/.test(e.text.ja)), '2 台目の流量低下を読み上げる');
   ok(ev.some(e => e.type === 'annunciate' && e.id === 'FLOW_LOW'), '警報窓の点灯が出る');
 }
-// 2) 正しい運転員: トリップの 5 秒後から棒を少しずつ入れて出力を 100% 以下に保つ
+// 2) 正しい運転員: 流量の下がり始めに予備ポンプ (P-4) を起動し、出口弁を開ける
 {
-  const { run, ev } = runRbmk(load('rbmk.mcp-trip.json'), (t, sim, run) => {
-    if (t >= 35 && t % 5 === 0) {
-      const p = sim.getState().trueValues.powerFrac;
-      if (p > 0.97) { sim.moveRods(0.01); run.action('act:rod-in'); }
-    }
+  let seen = -1;
+  const { run, ev } = runRbmkBop(load('rbmk.mcp-trip.json'), (t, sim, run, bop, pumps) => {
+    const g = run.ad.signals(sim, {});
+    if (seen < 0 && g['mcp.flowMin'] < 0.9) seen = t;
+    if (seen >= 0 && t === seen + 10) { pumps[3] = 1; run.action('pump:on:4'); }
+    if (seen >= 0 && t === seen + 15) { bop.act('mcp-out-open-4'); run.action('act:mcp-out-open-4'); }
   });
-  ok(run.status === 'success', '棒を入れて出力を抑えると成功 (' + run.status + ' t=' + Math.round(run.t) + ')');
+  ok(run.status === 'success', '予備ポンプを起動すると成功 (' + run.status + ' t=' + Math.round(run.t) + ')');
   ok(ev.filter(e => e.type === 'say').every(e => e.role === 'RO' && !/了解/.test(e.text.ja)), '声は運転員の読み上げだけ(操作への返事・了解は無い)');
 }
 // 2b) AZ-5 を押すと、押した事への返事でなく炉の状態(全制御棒 挿入中)を読み上げる
 {
-  const { ev } = runRbmk(load('rbmk.mcp-trip.json'), (t, sim, run) => { if (t === 40) { sim.az5(); run.action('act:az5'); } }, { sec: 60 });
+  const { ev } = runRbmkBop(load('rbmk.mcp-trip.json'), (t, sim, run) => { if (t === 40) { sim.az5(); run.action('act:az5'); } }, { sec: 60 });
   ok(ev.filter(e => e.type === 'say' && /AZ-5/.test(e.text.ja)).length === 1, 'AZ-5 の作動を 1 回読み上げる');
 }
 // 3) 必要な物が無い号機では始めない(足りない物を返す)

@@ -77,6 +77,7 @@
   function BOP(sim, icId, opts) {
     opts = opts || {};
     this.sim = sim;
+    sim._bop = this;   // シナリオ (scenario.js) が主循環ポンプの台数・流量を読む
     var hot = icId === 'hot_standby', cold = icId === 'cold_shutdown', low = icId === 'low_power_test';
     this.role = ROLES[opts.role] ? opts.role : 'op';
     this.malfunctions = opts.malfunctions !== false;
@@ -394,6 +395,15 @@
     // -- 主循環ポンプの弁
     var eff = 0, loopEff = [0, 0];
     this._mcpTrip = [];
+    // 故障「主循環ポンプ 流量低下」(mcp.degrade): 故障の pump.trip で止まったループ (無ければループ 1) の、運転中で壊れていない最初の 1 台の流量を下げる。
+    // 一度決めた 1 台は、故障が消えるまで変えない
+    var dg = (sim.faultState && sim.faultState.mcpDegrade) || 0;
+    if (dg <= 0) this._degIdx = null;
+    else if (this._degIdx == null) {
+      var LD = this._fTripLoop != null ? this._fTripLoop : 0;
+      for (var qd = LD * 4; qd < LD * 4 + 4; qd++) if (pumps[qd] && this.mcp[qd].prev && !this.broken['mcp' + (qd + 1)]) { this._degIdx = qd; break; }
+    }
+    this._degF = dg;
     var sepLv = sim.drumLevel + sim.swell;
     for (var i = 0; i < 8; i++) {
       var m = this.mcp[i], run = !!pumps[i];
@@ -410,7 +420,7 @@
       if (run && VF(m.outP) < 0.1) { m.outClosedRun += dt; if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)'); }
       else m.outClosedRun = 0;
       m.prev = run;
-      if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) { var e1 = VF(m.inP) * VF(m.outP); eff += e1; loopEff[i >> 2] += e1; }
+      if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) { var e1 = VF(m.inP) * VF(m.outP) * this._degMul(i); eff += e1; loopEff[i >> 2] += e1; }
     }
     // 故障の「主循環ポンプ トリップ」(engine の pump.trip / 全交流電源喪失) は、運転中のポンプの遮断器を開いて表す
     // (ランプが消え、保護 АЗ-1/АЗ-5 も台数で働く)。台数の多いループから 1 台ずつ。修理は 記録・保守 で
@@ -425,7 +435,8 @@
       var LL = cntL[1] > cntL[0] ? 1 : 0, pick = -1;
       for (q = LL * 4; q < LL * 4 + 4; q++) if (pumps[q] && this.mcp[q].prev && tripped.indexOf(q) < 0) { pick = q; break; }
       if (pick < 0) break;
-      eff -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP); loopEff[LL] -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP);
+      this._fTripLoop = LL;
+      eff -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP) * this._degMul(pick); loopEff[LL] -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP) * this._degMul(pick);
       this.breakEq('mcp' + (pick + 1), 'トリップ');
     }
     eff = Math.max(0, eff); loopEff[0] = Math.max(0, loopEff[0]); loopEff[1] = Math.max(0, loopEff[1]);
@@ -861,6 +872,7 @@
    *  АЗ-1 (出力 60% へ): 4 台中 2 台・3 台中 1 台が止まった時 (= 残り 2 台)。流量低が 4 台中 2 台・3 台中 1 台。
    *  流量低は、起動後に出口弁が一度全開になったポンプだけを数える (起動中の弁の開き途中では出さない。推定)。
    *  運転規程 p.11: 出力 60% 超はループあたり 3 台運転 (1 台予備)。60% 超で 2 台以下のループがあれば記録に出す。 */
+  BOP.prototype._degMul = function (i) { return this._degIdx === i ? 1 - (this._degF || 0) : 1; };
   BOP.prototype._mcpProtect = function (dt, loopEff) {
     var sim = this.sim, self = this;
     if (!this._mcpCnt) this._mcpCnt = [-1, -1];
@@ -869,14 +881,15 @@
       var cnt = 0, low = 0, armed = 0;
       for (var j = 0; j < 4; j++) {
         var i = L * 4 + j, m = this.mcp[i];
-        if (!m.prev) { m.flowArmed = false; m.lowT = 0; continue; }
+        if (!m.prev) { m.flowArmed = false; m.lowT = 0; m.q1 = 0; continue; }
         cnt++;
         if (VF(m.outP) > 0.99) m.flowArmed = true;
         if (!m.flowArmed) continue;
         armed++;
         // 1 台の流量 (定格 1 台分 = 8000 m3/h が 1)。弁で絞られた分は loopEff の内訳で配る
-        var e1 = (m.inl && m.out && !this.broken['mcp' + (i + 1)]) ? VF(m.inP) * VF(m.outP) : 0;
+        var e1 = (m.inl && m.out && !this.broken['mcp' + (i + 1)]) ? VF(m.inP) * VF(m.outP) * this._degMul(i) : 0;
         var q1 = loopEff[L] > 0 ? this.loopFlow[L] * e1 / loopEff[L] : 0;
+        m.q1 = q1;
         m.lowT = q1 < 0.625 ? (m.lowT || 0) + dt : 0;
         if (m.lowT > 1) low++;
       }

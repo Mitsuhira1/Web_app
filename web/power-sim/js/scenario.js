@@ -44,7 +44,7 @@
   function rawOf(s, out) {   // 名前を決めていない値も raw.<名前> で使えるようにする(シナリオを先に書けるように)
     Object.keys(s || {}).forEach(function (k) { var v = s[k]; if (typeof v === 'number' || typeof v === 'boolean') out['raw.' + k] = v; });
   }
-  var RBMK_FAULTS = ['pump.degrade', 'pump.trip', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'rod.stuck', 'rod.driveFailure', 'leak.steam', 'leak.coolant', 'power.loss', 'sensor'];
+  var RBMK_FAULTS = ['pump.degrade', 'pump.trip', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'rod.stuck', 'rod.driveFailure', 'leak.steam', 'leak.coolant', 'power.loss', 'sensor', 'mcp.degrade'];
   var ADAPTERS = {
     rbmk: {
       caps: RBMK_FAULTS.map(function (t) { return 'fault:' + t; }).concat(['demand']),
@@ -65,6 +65,18 @@
         o['feed.flowFrac'] = s.feedFlowFrac;
         o['gen.mw'] = s.electricMW; o['grid.demandMW'] = s.gridDemandMW; o['turb.tripped'] = !!s.turbineTripped;
         o['pumps.running'] = s.pumpsRunning;
+        // 主循環ポンプ (1号機の盤 rbmk-bop.js): ループごとの運転台数と、流量の足りている (定格 1 台分の 0.625 以上) 台数
+        var bp = sim._bop;
+        if (bp && bp.mcp) {
+          var good = [0, 0], runL = [0, 0], qmin = 9;
+          bp.mcp.forEach(function (m, i) {
+            if (!m.prev) return; runL[i >> 2]++;
+            var q = m.q1 != null ? m.q1 : 1; if (m.flowArmed) qmin = Math.min(qmin, q);
+            if (m.flowArmed && q >= 0.625) good[i >> 2]++;
+          });
+          o['mcp.loop1'] = runL[0]; o['mcp.loop2'] = runL[1]; o['mcp.goodMin'] = Math.min(good[0], good[1]); o['mcp.flowMin'] = qmin > 8 ? 1 : qmin;
+          o['core.az1'] = !!sim.az1Active;
+        }
         if (bs) {
           if (bs.drums) for (var k = 0; k < 4; k++) o['drum.levelMm.' + k] = o['drum.levelMm'] + bs.drums.lv[k] * 100;
           if (bs.tb) { o['turb.rpm'] = bs.tb.rpm; o['turb.vibMm'] = bs.tb.vib; o['turb.diffExpMm'] = bs.tb.dexp; }
