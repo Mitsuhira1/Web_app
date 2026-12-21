@@ -842,8 +842,23 @@
     this.swell = clamp((this.voidFrac - prevVoid) * 8, -0.4, 0.4) * 0.7 + this.swell * 0.3;
 
     var ext = this.ext;
+    // 限界出力 (バーンアウト): 最大出力チャネル 定格運転 2.8 MW (GRS-121 表 1-3、設計 3.0 MW)、限界出力は流量 29.4 t/h で
+    // 3.0 MW × 最小余裕 1.04 = 3.12 MW (ソ連報告の炉の特性表)。流量への依存は (G/G0)^0.4 (RBMK の限界出力の式の形からの推定)。
+    // 余裕 (CPR) が 1 を割ると被覆が乾き、燃料温度が上がる (上げ幅は推定)
+    var dryAdd = 0;
+    if (d.id === 'rbmk1000') {
+      var nMax = 2.8 * Math.max(this.thermalFrac, 0), nCr = 3.12 * Math.pow(Math.max(this.flowFrac, 0.02), 0.4);
+      this.cpr = nMax > 0.05 ? nCr / nMax : 9.99;
+      if (this.cpr < 1) dryAdd = Math.min(1500, 3000 * (1 - this.cpr));
+      if (this.cpr < 1.05 && !this._cprWarn) { this._cprWarn = true; this._event('CPR_LOW', '限界出力までの余裕が小さい (最大チャネル ' + nMax.toFixed(2) + ' MW / 限界 ' + nCr.toFixed(2) + ' MW)'); }
+      else if (this.cpr > 1.1) this._cprWarn = false;
+      if (this.cpr < 1 && !this._cprDry) { this._cprDry = true; this._event('DRYOUT', '限界出力を超えた: 燃料被覆の乾き (バーンアウト)'); }
+      else if (this.cpr > 1.02) this._cprDry = false;
+    }
     var fuelTarget = this.coolantTempC + (d.fuelRatedC - d.coolantRatedC + ext.fuelTempAdd) * this.thermalFrac;
     this.fuelTempC += (fuelTarget - this.fuelTempC) * (1 - Math.exp(-dt / 6));
+    // 乾いたのは最大出力のチャネルだけなので、炉全体の燃料温度(反応度)には入れず、保護と損傷の判定にだけ使う
+    this.dryAddC = (this.dryAddC || 0) + (dryAdd - (this.dryAddC || 0)) * (1 - Math.exp(-dt / 6));
     if (subcooledCold) {
       // 冷態サブクール域: 沸騰開始までは保有水を顕熱昇温する (熱容量 ≈ 900 MJ/K)
       this.coolantTempC = Math.min(tSatDrum, this.coolantTempC + (this.thermalFrac * d.ratedThermalMW / 900) * dt);
@@ -915,7 +930,7 @@
     // アラームとトリップ
     this._alarm('ORM_LOW', this.orm() < 15, 'ORM低下: 運転反応度余裕が15本相当未満');
     this._alarm('POWER_HIGH', this.n > 1.10, '原子炉出力高 (>110%)');
-    this._alarm('FUEL_TEMP_HIGH', this.fuelTempC > 1050, '燃料温度高');
+    this._alarm('FUEL_TEMP_HIGH', this.fuelTempC + (this.dryAddC || 0) > 1050, '燃料温度高');
     this._alarm('PRESS_HIGH', this.drumPressureMPa > 7.5, '気水分離器圧力高');
     this._alarm('LEVEL_LOW', this.drumLevel + this.swell < -0.55, '気水分離器水位低 (見かけ)');
     var flowInd = this._indicated('flow', this.flowFrac);
@@ -951,11 +966,11 @@
         if (!wasBlock) this._event('ROD_BLOCK', '制御棒引抜阻止 (' + il.why.join(' ') + ')');
       }
     }
-    if (ext.autoScram && !this.azActive && (this.drumPressureMPa > 7.9 || this.n > 1.25 || this.fuelTempC > 1150)) {
+    if (ext.autoScram && !this.azActive && (this.drumPressureMPa > 7.9 || this.n > 1.25 || this.fuelTempC + (this.dryAddC || 0) > 1150)) {
       this._event('AUTO_AZ', '保護系による自動AZ (スクラム)');
       this.az5();
     }
-    if (this.fuelTempC > 1200 || this.thermalFrac > 2.6) this._coreDamage('燃料温度/出力が損傷域に到達');
+    if (this.fuelTempC + (this.dryAddC || 0) > 1200 || this.thermalFrac > 2.6) this._coreDamage('燃料温度/出力が損傷域に到達');
   };
 
   Simulator.prototype._coreDamage = function (reason) {

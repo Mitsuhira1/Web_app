@@ -31,3 +31,8 @@ const ev = o => (o.sim.events || []).map(e => e.msg || e.text || JSON.stringify(
   ok(o.pumps.filter(x => x).length === 5 && o.bop.broken.mcp1 && !o.sim.azActive && o.sim.n < 0.75, 'pump.trip 1 台: P-1 の遮断器が開き АЗ-1 (' + (o.sim.n * 100).toFixed(0) + '%)'); }
 { const o = mk(); run(o, 30); o.sim.injectFault({ type: 'pump.trip', value: 4, id: 'T4' }); run(o, 3);
   ok(o.pumps.filter(x => x).length === 2 && o.sim.azActive, 'pump.trip 4 台: 各ループ 2 台ずつ止まり АЗ-5'); }
+// 限界出力 (バーンアウト): 定格の余裕 約 1.11。自動 AZ を除外して各ループ 1 台で定格を続けると乾いて燃料温度が上がる
+{ const o = mk(); run(o, 60); ok(o.sim.cpr > 1.08 && o.sim.cpr < 1.15, '定格の限界出力余裕 ' + o.sim.cpr.toFixed(3)); }
+{ const o = mk(); o.bop.act('byp-ascram-on'); o.bop.act('sc-auto'); o.pumps = [1, 0, 0, 0, 1, 0, 0, 0]; let mx = 0;
+  for (let i = 0; i < 300; i++) { o.bop.step(1, o.pumps); o.bop.rodAuto(1); o.sim.step(1, 1); mx = Math.max(mx, o.sim.fuelTempC + o.sim.dryAddC); }
+  ok(mx > 1150 && /バーンアウト/.test(ev(o)), '流量不足のまま定格を続けるとバーンアウトで燃料温度 ' + mx.toFixed(0) + ' ℃'); }
