@@ -412,6 +412,23 @@
       m.prev = run;
       if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) { var e1 = VF(m.inP) * VF(m.outP); eff += e1; loopEff[i >> 2] += e1; }
     }
+    // 故障の「主循環ポンプ トリップ」(engine の pump.trip / 全交流電源喪失) は、運転中のポンプの遮断器を開いて表す
+    // (ランプが消え、保護 АЗ-1/АЗ-5 も台数で働く)。台数の多いループから 1 台ずつ。修理は 記録・保守 で
+    sim.pumpTripByBop = true;
+    var nTr = (sim.faultState && sim.faultState.pumpsTripped) || 0;
+    if (this._fTrip == null) this._fTrip = 0;
+    if (nTr < this._fTrip) this._fTrip = nTr;
+    while (this._fTrip < nTr) {
+      this._fTrip++;
+      var cntL = [0, 0], tripped = this._mcpTrip;
+      for (var q = 0; q < 8; q++) if (pumps[q] && this.mcp[q].prev && tripped.indexOf(q) < 0) cntL[q >> 2]++;
+      var LL = cntL[1] > cntL[0] ? 1 : 0, pick = -1;
+      for (q = LL * 4; q < LL * 4 + 4; q++) if (pumps[q] && this.mcp[q].prev && tripped.indexOf(q) < 0) { pick = q; break; }
+      if (pick < 0) break;
+      eff -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP); loopEff[LL] -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP);
+      this.breakEq('mcp' + (pick + 1), 'トリップ');
+    }
+    eff = Math.max(0, eff); loopEff[0] = Math.max(0, loopEff[0]); loopEff[1] = Math.max(0, loopEff[1]);
     this._mcpTrip.forEach(function (k) { pumps[k] = 0; self.mcp[k].prev = false; });
     this.mcpEff = eff;
     sim.setPumpsRunning(eff);

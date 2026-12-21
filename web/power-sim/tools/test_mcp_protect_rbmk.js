@@ -26,3 +26,8 @@ const ev = o => (o.sim.events || []).map(e => e.msg || e.text || JSON.stringify(
 // 60% 超で 2 台のループ → 記録
 { const o = mk(); o.pumps = [1, 1, 0, 0, 1, 1, 0, 0]; const m = []; run(o, 3);
   ok(o.bop.msgs.some(x => /各ループ 3 台/.test(x.msg)) || /各ループ 3 台/.test(o.bop.msgs.map(x=>x.msg).join()), '60% 超で 2 台のループがあると運転規程の記録'); }
+// 故障の pump.trip は遮断器を開く (トラブル M1: 1 台 → АЗ-1、L1: 4 台 → 2 台ずつ止まり АЗ-5)
+{ const o = mk(); o.bop.act('sc-auto'); run(o, 30, true); o.sim.injectFault({ type: 'pump.trip', value: 1, id: 'T1' }); run(o, 60, true);
+  ok(o.pumps.filter(x => x).length === 5 && o.bop.broken.mcp1 && !o.sim.azActive && o.sim.n < 0.75, 'pump.trip 1 台: P-1 の遮断器が開き АЗ-1 (' + (o.sim.n * 100).toFixed(0) + '%)'); }
+{ const o = mk(); run(o, 30); o.sim.injectFault({ type: 'pump.trip', value: 4, id: 'T4' }); run(o, 3);
+  ok(o.pumps.filter(x => x).length === 2 && o.sim.azActive, 'pump.trip 4 台: 各ループ 2 台ずつ止まり АЗ-5'); }

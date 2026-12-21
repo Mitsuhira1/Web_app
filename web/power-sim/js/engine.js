@@ -792,7 +792,7 @@
     // ポンプ: 指令台数へ向けて回転数が一次遅れで変化 (停止時はコーストダウン)
     // 流量で数えた台数(rbmk-bop.js がポンプの特性と配管の抵抗から出す。無ければ台数のまま)
     var pumpBase = this.pumpFlowEquiv != null ? this.pumpFlowEquiv : this.pumpsCommanded;
-    var pumpTarget = Math.max(0, pumpBase - this.faultState.pumpsTripped) / d.pumpsRatedRunning;
+    var pumpTarget = Math.max(0, pumpBase - (this.pumpTripByBop ? 0 : this.faultState.pumpsTripped)) / d.pumpsRatedRunning;   // 1号機の盤 (rbmk-bop.js) があればポンプの遮断器で止める
     pumpTarget *= (1 - this.faultState.pumpDegradation);
     // 上昇側: 起動音のピッチ実測 (rbmk-bop.js の PITCH_RUNUP、約 4.3 秒で定格回転) にほぼ一致する時定数。
     // 停止側: フライホイール付き主循環ポンプのコーストダウン (意図的に長い выбег)。
