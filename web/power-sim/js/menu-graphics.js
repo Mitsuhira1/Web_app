@@ -1558,7 +1558,7 @@ g.clip(108, 84, 324, 52, function () {
     g.hole(922, 236, 8, 8); g.hole(T.gen.o[0] - 4, T.F, 8, T.sl);
     g.tube([T.gen.o, [T.gen.o[0], 240, 0], [936, 240, 0], [936, tr.lv[1], 3], tr.lv], IPB, 4.4, { n: "ipb" });
     // ---- 札 ----
-    g.col(4, 42, 19, [[X - 84, 44, t("二重格納容器", "DOUBLE CONTAINMENT")], [X - 60, 118, t("ポーラクレーン", "POLAR CRANE")], [X - 166, 134, t("СПОТ 空冷熱交換器", "SPOT AIR HX")], [X - 108, 150, t("ハイドロアキュムレータ ГЕ", "HYDROACCUMULATOR")], [sL + 20, 200, t("横置き蒸気発生器 ×4", "HORIZONTAL SG ×4")], [X - 47, 230, t("主循環ポンプ ГЦН ×4", "RCP ×4")]].map(function (d) { return d; }));
+    g.col(4, 42, 19, [[X - 84, 44, t("二重格納容器", "DOUBLE CONTAINMENT")], [X - 60, 111.5, t("ポーラクレーン", "POLAR CRANE")], [X - 166, 134, t("СПОТ 空冷熱交換器", "SPOT AIR HX")], [X - 108, 150, t("ハイドロアキュムレータ ГЕ", "HYDROACCUMULATOR")], [sL + 20, 200, t("横置き蒸気発生器 ×4", "HORIZONTAL SG ×4")], [X - 47, 230, t("主循環ポンプ ГЦН ×4", "RCP ×4")]].map(function (d) { return d; }));
     g.row(321.5, 130, 452, [[X - 16, 250, t("原子炉容器", "REACTOR VESSEL")], [X + 2, 248, t("炉心 163体", "CORE 163 FA")], [X + 18, 291, t("コアキャッチャ", "CORE CATCHER")]]);
     g.row(30, 340, 540, [[X + 8, 13, t("СПОТ 排気筒", "SPOT DEFLECTOR")]]);
     g.call(X + 108 + 5, 142, 446, 60, t("加圧器", "PRESSURIZER"), "start");
