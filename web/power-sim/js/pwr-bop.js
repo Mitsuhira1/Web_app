@@ -983,7 +983,7 @@
     var prevMetal = tb.metalT;
     tb.metalT = relax(tb.metalT, metalTgt, h, heatInTurb > 0 ? 480 : 3600);
     var dMetalRate = (tb.metalT - prevMetal) / h * 60; // ℃/min
-    tb.dexp = clamp(relax(tb.dexp, 0.4 * st.steamFlowFrac + clamp(dMetalRate * 0.45, -2.5, 3.2), h, 40), -3.8, 3.8);
+    tb.dexp = clamp(relax(tb.dexp, 0.4 * st.steamFlowFrac + clamp(dMetalRate * 0.14, -2.5, 3.2), h, 40), -3.8, 3.8);
     var brgTgt = tb.lube ? (34 + 34 * (tb.rpm / RATED_RPM) + (this.safe.ccwTempC - 32) * 0.5) : (34 + 100 * (tb.rpm / RATED_RPM));
     tb.bearingT = clamp(relax(tb.bearingT, brgTgt, h, 35), 25, 130);
     // MSR (湿分分離加熱器)
