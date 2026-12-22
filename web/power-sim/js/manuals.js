@@ -999,6 +999,7 @@
       thCtrl: '操作項目', thDesc: '役割・操作方法',
       thAlarm: '警報 / 保護', thThresh: '作動基準', thAction: '挙動・対処',
       doc_overview: '概要', doc_manual: '運転マニュアル', doc_quickstart: 'クイックスタート', doc_emergency: '緊急時対応手順書',
+      proc_emergency: '非常時運転手順書', proc_alarm: '警報処置手順書', proc_quickstart: '起動・停止手順書', proc_manual: '運転技術規程', proc_guide: '操作説明',
       btnPdf: '運転技術規程 PDF（全12頁・図解版）',
       pdfTitle: '図版・断面図・実波形入りの完全版 PDF（全12頁）を新しいタブで開く',
       btnQs: 'クイックスタート PDF（2頁）',
@@ -1024,6 +1025,7 @@
       thCtrl: 'Control', thDesc: 'Function & Usage',
       thAlarm: 'Alarm / Protection', thThresh: 'Threshold', thAction: 'Action / Response',
       doc_overview: 'Overview', doc_manual: 'Operating Manual', doc_quickstart: 'Quick Start', doc_emergency: 'Emergency Procedures',
+      proc_emergency: 'Emergency Procedures', proc_alarm: 'Alarm Response', proc_quickstart: 'Startup / Shutdown', proc_manual: 'Operating Standards', proc_guide: 'Simulator Guide',
       btnPdf: 'FULL PDF MANUAL (12p Illustrated)',
       pdfTitle: 'Open full 12-page illustrated PDF technical regulation in a new tab',
       btnQs: 'QUICK START PDF (2p)',
@@ -1078,9 +1080,9 @@
     var pdfKey = u.pdf ? /manual-([a-z0-9]+)\.pdf$/.exec(u.pdf) : null;
     var docSel = opts.doc || 'overview';
     var pdfBtn = pdfKey
-      ? ['overview', 'manual', 'quickstart', 'emergency'].map(function (k) {
+      ? docKinds(pdfKey[1]).map(function (k) {
           var on = k === docSel;
-          return '<button type="button" class="man-docbtn' + (on ? ' on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-man-doc="' + k + '" data-man-key="' + esc(pdfKey[1]) + '">' + esc(t['doc_' + k]) + '</button>';
+          return '<button type="button" class="man-docbtn' + (on ? ' on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-man-doc="' + k + '" data-man-key="' + esc(pdfKey[1]) + '">' + esc(t[(PROC_KEYS[pdfKey[1]] && t['proc_' + k]) ? 'proc_' + k : 'doc_' + k]) + '</button>';
         }).join('')
       : '';
     var launchBtn = opts.showLaunch
@@ -1106,6 +1108,12 @@
         '</header>' +
         '<div class="man-body">' + (docSel !== 'overview' && pdfKey ? docFrame(pdfKey[1], docSel) : overviewHTML(d, c, t)) + '</div>' +
       '</article>';
+  }
+
+  // 新しい書式の手順書(tools/manual/)がある号機は 5 冊
+  var PROC_KEYS = { pwr: true };
+  function docKinds(key) {
+    return PROC_KEYS[key] ? ['overview', 'emergency', 'alarm', 'quickstart', 'manual', 'guide'] : ['overview', 'manual', 'quickstart', 'emergency'];
   }
 
   function docFrame(key, doc) {
