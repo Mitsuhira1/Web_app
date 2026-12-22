@@ -45,21 +45,22 @@ function fitNine(wrap) {
   s.style.setProperty('--ns', r);
 }
 const nineObserver = new ResizeObserver((es) => { for (const e of es) fitNine(e.target); });
+// 札・駒の場所(中心)を、場面の中の座標で覚える。画面の座標で覚えると、縮める割合が変わった時(最初の 1 手・画面の回転)に、
+// 動いていない札まで外から滑ってきた。測るのは動きを始める前(始めた後に測ると、動く前の場所を覚えて、次の手でもまた同じ動きをした 2026-12-22)
+function pieceSpot(node, scene) {
+  const s = scene.getBoundingClientRect(), k = s.width / (+scene.dataset.w || 900), r = node.getBoundingClientRect();
+  return k ? { x: (r.left + r.width / 2 - s.left) / k, y: (r.top + r.height / 2 - s.top) / k, w: r.width, h: r.height } : null;
+}
 function readBoxes(wrap) {
-  const m = new Map();
-  wrap.querySelectorAll('[data-piece]').forEach((n) => m.set(n.dataset.piece, n.getBoundingClientRect()));
+  const m = new Map(), scene = wrap.querySelector('.nine-scene');
+  if (scene) wrap.querySelectorAll('[data-piece]').forEach((n) => { const at = pieceSpot(n, scene); if (at) m.set(n.dataset.piece, at); });
   return m;
 }
 // スマホの縦向きだけ、縦長の場面(560×880)で描く。横向きは PC と同じ横長の場面(縦長の場面では盤が小さすぎる)
 const mobV = () => isMob() && innerWidth <= innerHeight * 1.1;
-function animateFrom(node, from, A, flip = false) {
-  const to = node.getBoundingClientRect();
-  const scene = node.closest('.nine-scene');
-  if (!scene || !to.width || !to.height) return;
-  const scale = scene.getBoundingClientRect().width / (+scene.dataset.w || 900);
-  if (!scale) return;
-  const dx = (from.left + from.width / 2 - to.left - to.width / 2) / scale;
-  const dy = (from.top + from.height / 2 - to.top - to.height / 2) / scale;
+function animateFrom(node, from, to, A, flip = false) {
+  if (!to || !to.w || !to.h) return;
+  const dx = from.x - to.x, dy = from.y - to.y;
   if (!flip && Math.abs(dx) + Math.abs(dy) < 3) return;
   if (flip) A.flipCard(node, 380, node.dataset.flipcls || 'pc');
   node.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }],
@@ -73,6 +74,21 @@ function prep(A) {
   A.legal = new Set(A.canPlay ? A.view.legal : []);
 }
 // 描画の共通処理。inner は場面の中身、onTap は A.board のクリック処理、anim は (wrap, prev) => {} の追加演出。
+// 結果の札(公開・バーストなど)を見せている間は、後ろの盤を動く前のままにし、見せ終えてから新しい盤にする
+// (前は、札の後ろに次のラウンドの札や、片付いた盤が先に見えた 2026-12-22)。show = 結果の札の HTML(無ければ普通に描く)
+function stageReveal(A, b, base, show, onTap, keep = true) {
+  const mob = mobV(), old = show && keep && ninePrev && ninePrev.handle === A.handle && ninePrev.base && ninePrev.mob === mob && ninePrev.baseMe === b.me ? ninePrev.base : null;
+  const r = stage(A, b, (old != null ? `<div class="nine-was" inert>${old}</div>` : base) + (show || ''), onTap);
+  if (ninePrev) {
+    ninePrev.base = base; ninePrev.mob = mob; ninePrev.baseMe = b.me; // 交代で遊ぶ時に、前の人の手札が入った盤を見せない
+    // moves を 1 つ戻しておくと、描き直した時に、前の盤の札の場所から新しい場所へ動く
+    if (old != null) { ninePrev.moves -= 1; A.after(() => A.redraw()); }
+    // 結果の札は、速さの設定に合わせた動きの長さだけ見せる(速い時に途中で切れない・ゆっくりの時に先に消えない)
+    const el = show && !A.reduce && document.querySelector('#boardwrap .cy-reveal'), len = animUntil - performance.now();
+    if (el && len > 300) { const late = el.classList.contains('late') ? 450 * (A.speed || 1) : 0; el.style.animationDelay = late + 'ms'; el.style.animationDuration = (len - late) + 'ms'; }
+  }
+  return r;
+}
 function stage(A, b, inner, onTap, anim) {
   prep(A);
   const mob = mobV();
@@ -87,16 +103,16 @@ function stage(A, b, inner, onTap, anim) {
     nineObserved = wrap;
   }
   requestAnimationFrame(() => fitNine(wrap));
-  const prev = ninePrev;
+  const prev = ninePrev, boxes = readBoxes(wrap);
   if (prev && prev.handle === A.handle && prev.moves + 1 === A.view.moves && !A.reduce) {
     // 前の画面と同じ data-piece が新しい場所にあれば、そこから滑らかに動かす
     wrap.querySelectorAll('[data-piece]').forEach((node) => {
       const from = prev.boxes.get(node.dataset.piece);
-      if (from) animateFrom(node, from, A, node.dataset.flip === '1');
+      if (from) animateFrom(node, from, boxes.get(node.dataset.piece), A, node.dataset.flip === '1');
     });
     if (anim) anim(wrap, prev);
   }
-  ninePrev = { handle: A.handle, moves: A.view.moves, boxes: readBoxes(wrap), board: b };
+  ninePrev = { handle: A.handle, moves: A.view.moves, boxes, board: b };
   return { mob, W, H };
 }
 // スマホ/PC の切り替わりで描き直す
@@ -117,22 +133,9 @@ const moveBtn = (A, m, html, label, cls = '') => control(html, `data-m="${m}"`, 
 const tapMove = (A) => (d) => { if (d.m != null && A.legal.has(Number(d.m))) A.play(Number(d.m)); };
 
 // ================================================================ コヨーテ
-const PAW = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff"><ellipse cx="50" cy="62" rx="17" ry="13"/><ellipse cx="24" cy="42" rx="8" ry="11" transform="rotate(-18 24 42)"/><ellipse cx="41" cy="32" rx="8.5" ry="12"/><ellipse cx="59" cy="32" rx="8.5" ry="12"/><ellipse cx="76" cy="42" rx="8" ry="11" transform="rotate(18 76 42)"/></g></svg>`;
-const cyCard = (c, w, cls = '', key = '') => {
-  const st = `style="--cw:${w}px"`, kp = key ? ` data-piece="${key}"` : '';
-  if (!c) return `<span class="cy-card slot" ${st}></span>`;
-  if (c.hidden) return `<span class="cy-card back ${cls}" ${st}${kp}>${PAW}</span>`;
-  const k = c.kind === 'num' ? (c.value < 0 ? 'neg' : 'num') : 'sp ' + c.kind;
-  // 「MAX→0」は札の幅に入らないので、矢印の前で 2 行に分ける
-  const two = c.short.includes('→');
-  return `<span class="cy-card ${k} ${two ? 'two' : ''} ${cls}" ${st}${kp}><b>${esc(c.short).replace('→', '<br>→')}</b></span>`;
-};
-const hearts = (b, i) => {
-  let s = '';
-  for (let k = 0; k < b.maxLives; k++) s += `<i class="${k < b.lives[i] ? 'on' : ''}">♥</i>`;
-  return `<em class="cy-hearts">${s}</em>`;
-};
-// ---- コヨーテ(緑の楕円卓と見本のレイアウトで描く。中央は数字だけ) ----
+// 織物の上に、印刷した札を並べた形(2026-12-22 作り直し。前は緑の楕円の台・黒い板に金の縁・♥で、「AI 臭い」と言われた)。
+// 札・吹き出しの絵は js/boards/coyote-cards.js、見た目は css/twelve.css の .cy3-。盤の中の名前は、横の欄と同じ字を使う
+const cyCard = (c, w, key = '') => `<span class="cy3-card" style="--cw:${w}px"${key ? ` data-piece="${key}"` : ''}>${!c ? '' : c.hidden ? CoyoteArt.back : CoyoteArt.face(c)}</span>`;
 function renderCoyote(b, A) {
   const mob = mobV();
   const me = Math.max(0, b.me);
@@ -141,121 +144,59 @@ function renderCoyote(b, A) {
   strip(A, b, (i) => b.alive[i] ? `ライフ ${b.lives[i]}` : '脱落');
   A.round(`ラウンド ${b.roundNo}`);
   A.side(`<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>ラウンド</span><b class="num">${b.roundNo}</b></div>`);
-  const slots = mob ? {
-    1: [[280, 120]],
-    2: [[140, 128], [420, 128]],
-    3: [[95, 128], [280, 112], [465, 128]],
-    4: [[88, 120], [204, 106], [356, 106], [472, 120]],
-    5: [[92, 104], [280, 92], [468, 104], [146, 300], [414, 300]],
-  } : {
-    1: [[450, 108]],
-    2: [[215, 120], [685, 120]],
-    3: [[140, 262], [450, 108], [760, 262]],
-    4: [[132, 318], [228, 116], [672, 116], [768, 318]],
-    5: [[128, 330], [176, 120], [450, 104], [724, 120], [772, 330]],
-  };
   const opps = [];
   for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
-  const slotList = slots[opps.length] || slots[3];
-  const seatHtml = (seat, x, y, cardW, withAva) => {
-    const dead = !b.alive[seat];
-    const c = dead ? null : b.cards[seat];
-    return at(x, y, `<div class="cy2-seat${dead ? ' dead' : ''}">${withAva ? `<span class="cy2-ava" style="background:${SEAT_COLORS[seat % 6]}">${esc(A.name(seat).slice(0, 1))}</span>` : ''}<div class="cy2-cardwrap">${cyCard(c, cardW, seat === b.turn && !b.done ? 'turn' : '', 'cy-card-' + seat)}<div class="cy2-ground"></div></div><div class="cy2-namerow"><span class="cy2-name">${esc(A.name(seat))}</span>${hearts(b, seat)}</div></div>`);
-  };
   const many = opps.length >= 5;
-  const plateY = mob ? (many ? 478 : 448) : 248;
-  let html = `<div class="cy2-table"></div>`;
-  opps.forEach((seat, idx) => { const [x, y] = slotList[idx]; html += seatHtml(seat, x, y, mob ? (many ? 62 : 72) : 78, true); });
+  // 札の真ん中の場所
+  const slotList = (mob ? {
+    1: [[280, 150]],
+    2: [[150, 160], [410, 160]],
+    3: [[104, 160], [280, 160], [456, 160]],
+    4: [[82, 160], [214, 160], [346, 160], [478, 160]],
+    5: [[104, 156], [280, 156], [456, 156], [104, 342], [456, 342]],
+  } : {
+    1: [[450, 98]],
+    2: [[240, 120], [660, 120]],
+    3: [[166, 250], [450, 98], [734, 250]],
+    4: [[160, 320], [262, 108], [638, 108], [740, 320]],
+    5: [[160, 340], [190, 120], [450, 98], [710, 120], [740, 340]],
+  })[opps.length] || [];
+  const oppW = mob ? (many ? 78 : opps.length === 4 ? 88 : 96) : 88, myW = mob ? 122 : 104;
+  const lives = (i) => `<span class="cy3-lives">${Array.from({ length: b.maxLives }, (_, k) => `<i${k < b.lives[i] ? '' : ' class="off"'}></i>`).join('')}</span>`;
+  const seat = (i, x, y, w) => {
+    const dead = !b.alive[i], turn = i === b.turn && !b.done;
+    return at(x, y, `<div class="cy3-seat${dead ? ' dead' : ''}">${cyCard(dead ? null : b.cards[i], w, 'cy-card-' + i)}</div>`) +
+      at(x, y + w * .7 + (mob ? 20 : 17), `<div class="cy3-name${turn ? ' turn' : ''}${dead ? ' dead' : ''}"><b>${esc(A.name(i))}</b>${lives(i)}</div>`);
+  };
+  const [cx, cy] = mob ? [280, many ? 492 : 410] : [450, 268], [mx, my] = mob ? [280, 664] : [450, 432];
+  let html = `<div class="cy3-rug${mob ? ' v' : ''}"></div>`;
+  opps.forEach((i, k) => { html += seat(i, slotList[k][0], slotList[k][1], oppW); });
+  html += at(mob ? 440 : 588, cy, `<div class="cy3-deck">${[2, 1, 0].map((k) => `<span style="left:${k * 2}px;top:${k * 2}px">${cyCard({ hidden: true }, mob ? 62 : 52)}</span>`).join('')}</div>`);
   if (b.currentBid > 0) {
-    html += at(mob ? 280 : 450, plateY, `<div class="cy2-plate"><span class="by">${esc(A.name(b.lastBidder))}</span><div class="cy2-bid">${b.currentBid}</div></div>`);
-    const hist = b.bidHistory.slice(-5);
-    if (hist.length) {
-      html += at(mob ? 280 : 450, plateY + 67, `<div class="cy2-hists">${hist.map((h, i) => `${i ? '<span class="cy2-harr">→</span>' : ''}<span class="cy2-hchip${i === hist.length - 1 ? ' now' : ''}">${h.bid}</span>`).join('')}</div>`);
-    }
+    const k = opps.indexOf(b.lastBidder), [tx, ty] = k < 0 ? [mx, my] : slotList[k] || [cx, 0];
+    const W = mob ? 150 : 124, H = mob ? 104 : 84;
+    html += at(cx, cy, `<div class="cy3-say">${CoyoteArt.balloon(W, H, tx - cx, ty - cy)}<b>${b.currentBid}</b></div>`);
+    const before = b.bidHistory.slice(-5, -1).map((h) => h.bid);
+    if (before.length) html += at(mob ? 98 : 292, cy, `<div class="cy3-before">${before.map((v) => `<s>${v}</s>`).join('')}</div>`);
   }
-  html += at(mob ? 452 : 584, mob ? plateY - 28 : 216, `<div class="cy2-deck">${cyCard({ hidden: true }, 50, 'd3')}${cyCard({ hidden: true }, 50, 'd2')}${cyCard({ hidden: true }, 50, 'd1')}</div>`);
-  html += seatHtml(b.me, mob ? 280 : 450, mob ? 700 : 431, mob ? 100 : 106, false);
-  if (b.me < 0) html += at(mob ? 280 : 450, mob ? 560 : 348, note('観戦中(全員のカードは見えません)'));
-  const lr = b.lastRound;
+  if (b.me >= 0) html += seat(b.me, mx, my, myW);
+  else html += at(mx, my, note('観戦中(全員のカードは見えません)'));
+  const lr = b.lastRound; let show = '';
   if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
-    const cards = lr.cards.map((c, i) => c ? `<div class="cy-rev-cell">${cyCard(c, 54, i === lr.loser ? 'loser' : '')}<span>${esc(A.name(i))}</span></div>` : '').join('');
+    const cards = lr.cards.map((c, i) => c ? `<div class="cy3-rcell${i === lr.loser ? ' lose' : ''}">${cyCard(c, mob ? 72 : 76)}<span>${esc(A.name(i))}</span></div>` : '').join('');
     const calc = [];
     if (lr.mysteryCard) calc.push(`「?」で ${esc(lr.mysteryCard.short)} を追加`);
     if (lr.maxZeroedId != null) calc.push(`最大の ${lr.maxZeroedValue} を 0 に`);
-    calc.push(`合計 ${lr.baseSum}`);
-    if (lr.doubled) calc.push('×2');
-    html += `<div class="cy-reveal"><div class="cy-rev-cards">${cards}</div>` +
-      `<div class="cy-rev-calc">${calc.join(' → ')} = <b>${lr.finalTotal}</b></div>` +
-      `<div class="cy-rev-result">宣言 ${lr.bid} は${lr.over ? 'オーバー' : '以内'}。<b>${esc(A.name(lr.loser))}</b> の負け${lr.eliminated ? '(脱落)' : ''}</div></div>`;
+    calc.push(lr.doubled ? `合計 ${lr.baseSum} → ×2` : '合計');
+    show = `<div class="cy-reveal cy3-reveal"><div class="cy3-rcards">${cards}</div>` +
+      `<div class="cy3-calc"><span>${calc.join(' → ')}</span><b>${lr.finalTotal}</b></div>` +
+      `<div class="cy3-verdict">宣言 ${lr.bid} は${lr.over ? 'オーバー' : '以内'}。<b>${esc(A.name(lr.loser))}</b> の負け${lr.eliminated ? '(脱落)' : ''}</div></div>`;
     A.anim(1750); nineStillReveal(A);
     A.sfx('CARD_FLIP', 60);
     if (lr.reshuffled) A.sfx('SHUFFLE', 500);
   }
-  const { mob: _m } = stage(A, b, html, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A));
   if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
-  // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
-  const setBid = (v) => { A.sel = { kind: 'coyote', moves: A.view.moves, bid: clamp(v, b.minBid, b.maxBid) }; A.redraw(); };
-  A.acts([
-    { label: '−', cls: 'step', fn: () => setBid(bid - 1), enabled: A.canPlay && bid > b.minBid },
-    // 上限(160)まで宣言された後は、上限を超える数を出さない(QA B2-COYOTE-161)
-    { label: b.minBid > b.maxBid ? '宣言' : `${bid} と宣言`, move: bid, cls: 'gold', enabled: b.minBid <= b.maxBid && A.legal.has(bid) },
-    { label: '＋', cls: 'step', fn: () => setBid(bid + 1), enabled: A.canPlay && bid < b.maxBid },
-    { label: 'コヨーテ!', move: 0, cls: 'danger', enabled: !!(b.canCoyote && A.legal.has(0)) },
-  ]);
-}
-function cyLegacyRender(b, A) {
-  const me = Math.max(0, b.me);
-  const selOk = A.sel && A.sel.kind === 'coyote' && A.sel.moves === A.view.moves;
-  const bid = clamp(selOk ? A.sel.bid : b.minBid, b.minBid, b.maxBid);
-  strip(A, b, (i) => b.alive[i] ? `ライフ ${b.lives[i]}` : '脱落');
-  A.round(`ラウンド ${b.roundNo}`);
-  A.side(`<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>ラウンド</span><b class="num">${b.roundNo}</b></div>`);
-  const mob = mobV();
-  const slots = mob
-    ? { 1: [[280, 128]], 2: [[105, 138], [455, 138]], 3: [[92, 158], [280, 118], [468, 158]], 4: [[80, 310], [115, 128], [445, 128], [480, 310]], 5: [[76, 340], [100, 130], [280, 102], [460, 130], [484, 340]] }
-    : { 1: [[450, 112]], 2: [[215, 118], [685, 118]], 3: [[148, 228], [450, 106], [752, 228]], 4: [[138, 302], [232, 112], [668, 112], [762, 302]], 5: [[132, 322], [178, 122], [450, 96], [722, 122], [768, 322]] };
-  const opps = [];
-  for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
-  const slotList = slots[opps.length] || slots[3];
-  let html = `<div class="nine-table cy-table"></div>`;
-  opps.forEach((seat, idx) => {
-    const [x, y] = slotList[idx];
-    const c = b.cards[seat];
-    const dead = !b.alive[seat];
-    html += at(x, y - 8, `<div class="cy-seat${dead ? ' dead' : ''}">${cyCard(dead ? null : c, mob ? 62 : 68, seat === b.turn && !b.done ? 'turn' : '', 'cy-card-' + seat)}</div>`);
-    html += at(x, y + (mob ? 52 : 56), seatChip(A, b, seat, hearts(b, seat)));
-  });
-  // 中央: 現在の宣言と履歴、山札
-  const cx = mob ? 280 : 450, cy = mob ? 400 : 268;
-  const hist = b.bidHistory.slice(-5).map((h) =>
-    `<span class="cy-hist"><i style="background:${SEAT_COLORS[h.seat % 6]}"></i>${h.bid}</span>`).join('');
-  html += at(cx, cy - 30, `<div class="cy-plate">${b.currentBid > 0 ? `<b>${b.currentBid}</b><span>${esc(A.name(b.lastBidder))} の宣言</span>` : `<span class="cy-none">まだ宣言なし</span>`}</div>`);
-  if (hist) html += at(cx, cy + 32, `<div class="cy-hists">${hist}</div>`);
-  html += at(mob ? 472 : 782, mob ? 548 : 430, `<div class="cy-deck">${cyCard({ hidden: true }, mob ? 44 : 50)}<span>山札 ${b.deckCount}</span></div>`);
-  // 自分: 裏向きのカードを大きく
-  const myY = mob ? 668 : 442;
-  html += at(cx, myY - 16, `<div class="cy-seat mine">${cyCard(b.me >= 0 && b.alive[b.me] ? b.cards[b.me] : null, mob ? 104 : 96, b.turn === b.me && !b.done ? 'turn' : '', 'cy-card-' + b.me)}</div>`);
-  html += at(cx, myY + (mob ? 82 : 76), seatChip(A, b, me, hearts(b, me)));
-  if (b.me < 0) html += at(cx, mob ? 520 : 356, note('観戦中(全員のカードは見えません)'));
-  // 直前のラウンドの公開演出
-  const lr = b.lastRound;
-  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
-    const cards = lr.cards.map((c, i) => c ? `<div class="cy-rev-cell">${cyCard(c, mob ? 46 : 54, i === lr.loser ? 'loser' : '')}<span>${esc(A.name(i))}</span></div>` : '').join('');
-    const calc = [];
-    if (lr.mysteryCard) calc.push(`「?」で ${esc(lr.mysteryCard.short)} を追加`);
-    if (lr.maxZeroedId != null) calc.push(`最大の ${lr.maxZeroedValue} を 0 に`);
-    calc.push(`合計 ${lr.baseSum}`);
-    if (lr.doubled) calc.push('×2');
-    html += `<div class="cy-reveal"><div class="cy-rev-cards">${cards}</div>` +
-      `<div class="cy-rev-calc">${calc.join(' → ')} = <b>${lr.finalTotal}</b></div>` +
-      `<div class="cy-rev-result">宣言 ${lr.bid} は${lr.over ? 'オーバー' : '以内'}。<b>${esc(A.name(lr.loser))}</b> の負け${lr.eliminated ? '(脱落)' : ''}</div></div>`;
-    A.anim(1750); nineStillReveal(A);
-    A.sfx('CARD_FLIP', 60);
-    if (lr.reshuffled) A.sfx('SHUFFLE', 500);
-  }
-  const { mob: _m } = stage(A, b, html, tapMove(A));
-  if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
-  // 操作: ステッパー+宣言+コヨーテ
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   const setBid = (v) => { A.sel = { kind: 'coyote', moves: A.view.moves, bid: clamp(v, b.minBid, b.maxBid) }; A.redraw(); };
   A.acts([
@@ -364,18 +305,18 @@ function renderSkull(b, A) {
     }
   }
   if (b.mustRevealOwn && b.phase === 'reveal' && A.view.toMove === b.me) html += at(450, 268, note('まず自分の山からめくります'));
-  const lr = b.lastRound;
+  const lr = b.lastRound; let show = '';
   if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
     const seq = (lr.revealedSeq || []).map((r) => sk2Card(r.card, 42)).join('');
     const lost = lr.lostCard == null ? '' : `、${esc(A.name(lr.challenger))} は${lr.lostCard === 1 ? 'ドクロ' : '花'}を1枚失いました${lr.eliminated ? '(脱落)' : ''}`;
-    html += `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
+    show = `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
       `<div class="cy-rev-result">${lr.success
         ? `<b>${esc(A.name(lr.challenger))}</b> チャレンジ成功! +1点`
         : `<b>${esc(A.name(lr.skullOwner))}</b> のドクロ! 宣言 ${lr.bid} 枚は失敗${lost}`}</div></div>`;
     A.anim(1750); nineStillReveal(A);
     A.sfx(lr.success ? 'TAKE' : 'CARD_FLIP', 60);
   }
-  stage(A, b, html, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A));
   if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   const acts = [];
@@ -465,18 +406,18 @@ function skMobileRender(b, A) {
     }
   }
   if (b.mustRevealOwn && b.phase === 'reveal' && A.view.toMove === b.me) html += at(280, plateY + 14, note('まず自分の山からめくります'));
-  const lr = b.lastRound;
+  const lr = b.lastRound; let show = '';
   if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
     const seq = (lr.revealedSeq || []).map((r) => sk2Card(r.card, 42)).join('');
     const lost = lr.lostCard == null ? '' : `、${esc(A.name(lr.challenger))} は${lr.lostCard === 1 ? 'ドクロ' : '花'}を1枚失いました${lr.eliminated ? '(脱落)' : ''}`;
-    html += `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
+    show = `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
       `<div class="cy-rev-result">${lr.success
         ? `<b>${esc(A.name(lr.challenger))}</b> チャレンジ成功! +1点`
         : `<b>${esc(A.name(lr.skullOwner))}</b> のドクロ! 宣言 ${lr.bid} 枚は失敗${lost}`}</div></div>`;
     A.anim(1750); nineStillReveal(A);
     A.sfx(lr.success ? 'TAKE' : 'CARD_FLIP', 60);
   }
-  stage(A, b, html, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A));
   if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   const acts = [];
@@ -559,18 +500,18 @@ function skLegacyRender(b, A) {
   }
   if (b.mustRevealOwn && b.phase === 'reveal' && A.view.toMove === b.me) html += at(cx, myY - (mob ? 92 : 96), note('まず自分の山からめくります'));
   // 直前ラウンドの結果演出
-  const lr = b.lastRound;
+  const lr = b.lastRound; let show = '';
   if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
     const seq = (lr.revealedSeq || []).map((r) => skCard(r.card, mob ? 36 : 42)).join('');
     const lost = lr.lostCard == null ? '' : `、${esc(A.name(lr.challenger))} は${lr.lostCard === 1 ? 'ドクロ' : '花'}を1枚失いました${lr.eliminated ? '(脱落)' : ''}`;
-    html += `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
+    show = `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
       `<div class="cy-rev-result">${lr.success
         ? `<b>${esc(A.name(lr.challenger))}</b> チャレンジ成功! +1点`
         : `<b>${esc(A.name(lr.skullOwner))}</b> のドクロ! 宣言 ${lr.bid} 枚は失敗${lost}`}</div></div>`;
     A.anim(1750); nineStillReveal(A);
     A.sfx(lr.success ? 'TAKE' : 'CARD_FLIP', 60);
   }
-  stage(A, b, html, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A));
   if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
   // 操作ボタン
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
@@ -697,7 +638,7 @@ function renderLiarsdice(b, A) {
     A.sfx('CARD_FLIP', 60);
     const mv = A.view.moves, hd = A.handle;
     clearTimeout(ldRevealTimer);
-    ldRevealTimer = setTimeout(() => { if (A.view && A.view.moves === mv && A.handle === hd && document.querySelector('.ld3-count')) A.redraw(); }, 4300);
+    ldRevealTimer = setTimeout(() => { if (A.view && A.view.moves === mv && A.handle === hd && document.querySelector('.ld3-count')) A.redraw(); }, 4300 * (A.speed || 1));
   }
   // 次の宣言(目と個数を 1 本の欄に)。自分の番でない時も消さずに薄く
   const qtys = legalBids.filter((m) => (m - 100) % 10 === face).map((m) => Math.floor((m - 100) / 10));
@@ -877,6 +818,7 @@ function renderIncangold(b, A) {
   }
   b.inCave.map((v, i) => !v ? i : -1).filter((i) => i >= 0).forEach((seat, j) => { tokens += igToken(54 + j * 54, 520, seat, b.tentGems[seat], false, -1); });
   let html = `<svg class="ig-svg" viewBox="0 0 900 560" width="900" height="560" role="img" aria-label="インカの黄金の盤面">${IG_DEFS}${IG_BG}${tiles}${nextTile}${pathPile}${IG_CAMP}${tokens}${IG_LEAVES}</svg>`;
+  let show = '', clear = false;
   const stepKey = b.lastStep ? JSON.stringify(b.lastStep) : '';
   if (b.lastStep && ninePrev && ninePrev.handle === A.handle && ninePrev.stepKey !== undefined && ninePrev.stepKey !== stepKey && !A.reduce) {
     const s = b.lastStep;
@@ -886,12 +828,14 @@ function renderIncangold(b, A) {
     if (s.returners && s.returners.length) parts.push(`帰還: ${s.returners.map((seat) => `${esc(A.name(seat))} +${(s.bankedBySeat || {})[seat] ?? ''}`).join('、')}`);
     if (s.claimedArtifactPts) parts.push(`遺物 ${s.claimedArtifactPts} 点を獲得`);
     if (parts.length) {
-      html += `<div class="cy-reveal ig-banner">${parts.map((t) => `<div>${t}</div>`).join('')}</div>`;
-      A.anim(1750);
+      // 道が片付く時(バースト・全員が帰った時)は、見せ終えるまで前の道のまま。タイルが出た時は、タイルがめくれてから知らせる
+      clear = s.busted || b.pathCards.length < (ninePrev.pathLen || 0);
+      show = `<div class="cy-reveal ig-banner${!clear && s.drawnCard ? ' late' : ''}">${parts.map((t) => `<div>${t}</div>`).join('')}</div>`;
+      A.anim(!clear && s.drawnCard ? 2200 : 1750);
       if (s.busted) A.sfx('TAKE', 60); else if (s.drawnCard) A.sfx('CARD_FLIP', 60);
     }
   }
-  stage(A, b, html, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A), clear);
   if (ninePrev) { ninePrev.pathLen = b.pathCards.length; ninePrev.stepKey = stepKey; }
   // ボタンは消さずに常時表示し、使えない時はグレーアウトする
   A.acts([
@@ -969,6 +913,7 @@ function igMobileRender(b, A) {
   const camp = `<g transform="translate(4.5 289.9) scale(1.05)">${IG_CAMP}</g>`;
   const leaves = `<g transform="translate(16 20) rotate(18) scale(1.05)" opacity=".45"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(500 420) rotate(155) scale(.95)" opacity=".35"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(24 470) rotate(95) scale(.75)" opacity=".3"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g>`;
   let html = `<svg class="ig-svg" viewBox="0 0 560 880" width="560" height="880" role="img" aria-label="インカの黄金の盤面">${IG_DEFS}${bg}${tiles}${nextTile}${pathPile}${camp}${tokens}${leaves}</svg>`;
+  let show = '', clear = false;
   const stepKey = b.lastStep ? JSON.stringify(b.lastStep) : '';
   if (b.lastStep && ninePrev && ninePrev.handle === A.handle && ninePrev.stepKey !== undefined && ninePrev.stepKey !== stepKey && !A.reduce) {
     const s = b.lastStep;
@@ -978,12 +923,14 @@ function igMobileRender(b, A) {
     if (s.returners && s.returners.length) parts.push(`帰還: ${s.returners.map((seat) => `${esc(A.name(seat))} +${(s.bankedBySeat || {})[seat] ?? ''}`).join('、')}`);
     if (s.claimedArtifactPts) parts.push(`遺物 ${s.claimedArtifactPts} 点を獲得`);
     if (parts.length) {
-      html += `<div class="cy-reveal ig-banner">${parts.map((t) => `<div>${t}</div>`).join('')}</div>`;
-      A.anim(1750);
+      // 道が片付く時(バースト・全員が帰った時)は、見せ終えるまで前の道のまま。タイルが出た時は、タイルがめくれてから知らせる
+      clear = s.busted || b.pathCards.length < (ninePrev.pathLen || 0);
+      show = `<div class="cy-reveal ig-banner${!clear && s.drawnCard ? ' late' : ''}">${parts.map((t) => `<div>${t}</div>`).join('')}</div>`;
+      A.anim(!clear && s.drawnCard ? 2200 : 1750);
       if (s.busted) A.sfx('TAKE', 60); else if (s.drawnCard) A.sfx('CARD_FLIP', 60);
     }
   }
-  stage(A, b, html, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A), clear);
   if (ninePrev) { ninePrev.pathLen = b.pathCards.length; ninePrev.stepKey = stepKey; }
   // ボタンは消さずに常時表示し、使えない時はグレーアウトする
   A.acts([
@@ -1053,6 +1000,7 @@ function igLegacyRender(b, A) {
   }
   if (b.me >= 0 && b.myChoice >= 0) html += at(mob ? 280 : 450, mob ? 620 : 452, note(b.myChoice === 1 ? 'あなたは「進む」を選びました' : 'あなたは「帰る」を選びました'));
   // 直前の解決バナー
+  let show = '', clear = false;
   const stepKey = b.lastStep ? JSON.stringify(b.lastStep) : '';
   if (b.lastStep && ninePrev && ninePrev.handle === A.handle && ninePrev.stepKey !== undefined && ninePrev.stepKey !== stepKey && !A.reduce) {
     const s = b.lastStep;
@@ -1062,12 +1010,14 @@ function igLegacyRender(b, A) {
     if (s.returners && s.returners.length) parts.push(`帰還: ${s.returners.map((seat) => `${esc(A.name(seat))} +${(s.bankedBySeat || {})[seat] ?? ''}`).join('、')}`);
     if (s.claimedArtifactPts) parts.push(`遺物 ${s.claimedArtifactPts} 点を獲得`);
     if (parts.length) {
-      html += `<div class="cy-reveal ig-banner">${parts.map((t) => `<div>${t}</div>`).join('')}</div>`;
-      A.anim(1750);
+      // 道が片付く時(バースト・全員が帰った時)は、見せ終えるまで前の道のまま。タイルが出た時は、タイルがめくれてから知らせる
+      clear = s.busted || b.pathCards.length < (ninePrev.pathLen || 0);
+      show = `<div class="cy-reveal ig-banner${!clear && s.drawnCard ? ' late' : ''}">${parts.map((t) => `<div>${t}</div>`).join('')}</div>`;
+      A.anim(!clear && s.drawnCard ? 2200 : 1750);
       if (s.busted) A.sfx('TAKE', 60); else if (s.drawnCard) A.sfx('CARD_FLIP', 60);
     }
   }
-  stage(A, b, html, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A), clear);
   if (ninePrev) { ninePrev.pathLen = b.pathCards.length; ninePrev.stepKey = stepKey; }
   // ボタンは消さずに常時表示し、使えない時はグレーアウトする
   A.acts([
@@ -1089,7 +1039,7 @@ const t6card = (n, w, cls = '', key = '') => {
 const t62bull = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 8.5C3.8 7 3.2 4.4 4.4 2.8c1.6.4 2.8 1.8 3.2 3.6z" fill="#eadfc6"/><path d="M17.8 8.5c2.4-1.5 3-4.1 1.8-5.7-1.6.4-2.8 1.8-3.2 3.6z" fill="#eadfc6"/><ellipse cx="4.6" cy="11" rx="2.2" ry="1.5" fill="#9c6636" transform="rotate(24 4.6 11)"/><ellipse cx="19.4" cy="11" rx="2.2" ry="1.5" fill="#9c6636" transform="rotate(-24 19.4 11)"/><ellipse cx="12" cy="13.2" rx="7.4" ry="8" fill="#b57e46"/><ellipse cx="12" cy="18.2" rx="4.4" ry="3" fill="#e8c491"/><circle cx="10.3" cy="18.2" r=".95" fill="#7a4a22"/><circle cx="13.7" cy="18.2" r=".95" fill="#7a4a22"/><circle cx="8.9" cy="11.6" r="1.15" fill="#2e1c10"/><circle cx="15.1" cy="11.6" r="1.15" fill="#2e1c10"/></svg>`;
 const t62card = (n, w, cls = '', key = '') => {
   const heads = Array.from({ length: bullHeads(n) }, () => t62bull(Math.round(w * .18))).join('');
-  return `<span class="t62-card ${cls}" style="width:${w}px;height:${Math.round(w * 1.41)}px"${key ? ` data-piece="${key}"` : ''}><span class="t62-heads">${heads}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:${Math.round(w * .44)}px">${n}</b></span></span>`;
+  return `<span class="t62-card ${cls}" style="width:${w}px;height:${Math.round(w * 1.41)}px"${key ? ` data-piece="${key}"` : ''}><span class="t62-heads">${heads}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:${Math.round(w * .56)}px">${n}</b></span></span>`;
 };
 function renderTake6(b, A) {
   if (mobV()) return t6MobileRender(b, A);
@@ -1130,7 +1080,7 @@ function renderTake6(b, A) {
       const chosen = b.myChoice === n;
       const d = i - (hand.length - 1) / 2;
       const t = chosen ? 'rotate(0deg) translateY(-16px)' : `rotate(${(d * 1.9).toFixed(1)}deg) translateY(${(Math.abs(d) * 1.7).toFixed(1)}px)`;
-      const card = `<span class="t62-card hand${chosen ? ' sel' : ''}" style="width:68px;height:96px;transform:${t}" data-piece="t6-card-${n}"><span class="t62-heads">${Array.from({ length: bullHeads(n) }, () => t62bull(12)).join('')}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:31px">${n}</b></span></span>`;
+      const card = `<span class="t62-card hand${chosen ? ' sel' : ''}" style="width:68px;height:96px;transform:${t}" data-piece="t6-card-${n}"><span class="t62-heads">${Array.from({ length: bullHeads(n) }, () => t62bull(12)).join('')}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:39px">${n}</b></span></span>`;
       return b.phase === 'choose' ? moveBtn(A, n, card, `${n} を出す`, 't62-hand-btn') : card;
     }).join('');
     html += at(450, 506, `<div class="t62-hand">${items}</div>`);
@@ -1140,6 +1090,7 @@ function renderTake6(b, A) {
   // 列を選んで引き取った時も、その失点を同じ公開の絵で出す(QA B2-NIM-LOSS: 1 と 100 の公開だけで、列選びの牛 2 頭が出なかった)
   const rpN = lr && lr.placements ? lr.placements.filter((p) => p.rowPick).length : 0;
   const lrBase = lr ? `${lr.roundNo}-${lr.turnNo}` : '', lrKey = lr ? `${lrBase}-${rpN}` : '';
+  let show = '';
   if (lr && lr.placements && ninePrev && ninePrev.handle === A.handle && ninePrev.lrKey !== undefined && ninePrev.lrKey !== lrKey) {
     const onlyPick = rpN > 0 && String(ninePrev.lrKey).startsWith(lrBase + '-');
     const shown = onlyPick ? lr.placements.filter((p) => p.rowPick).slice(-1).map((p) => ({ seat: p.seat, card: p.card })) : lr.cards.slice().sort((a, z) => a.card - z.card);
@@ -1147,11 +1098,11 @@ function renderTake6(b, A) {
       const pl = lr.placements.find((p) => p.seat === seat);
       return `<div class="t6-rev-cell">${t62card(card, 50)}<span>${esc(A.name(seat))}</span><em>${pl && pl.tookBulls ? `+${pl.tookBulls} 失点` : ''}</em></div>`;
     }).join('');
-    html += `<div class="cy-reveal t6-reveal"><div class="cy-rev-cards">${cards}</div></div>`;
+    show = `<div class="cy-reveal t6-reveal"><div class="cy-rev-cards">${cards}</div></div>`;
     A.anim(1500); nineStillReveal(A);
     A.sfx('CARD', 60);
   }
-  stage(A, b, html, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A));
   if (ninePrev) ninePrev.lrKey = lrKey;
   A.acts([]);
 }
@@ -1203,16 +1154,17 @@ function t6LegacyRender(b, A) {
   // 直前の公開フラッシュ
   const lr = b.lastReveal;
   const lrKey = lr ? `${lr.roundNo}-${lr.turnNo}` : '';
+  let show = '';
   if (lr && lr.placements && ninePrev && ninePrev.handle === A.handle && ninePrev.lrKey !== undefined && ninePrev.lrKey !== lrKey && !A.reduce) {
     const cards = lr.cards.slice().sort((a, z) => a.card - z.card).map(({ seat, card }) => {
       const pl = lr.placements.find((p) => p.seat === seat);
       return `<div class="t6-rev-cell">${t6card(card, mob ? 44 : 50)}<span>${esc(A.name(seat))}</span>${pl && pl.tookBulls ? `<em>+${pl.tookBulls} 失点</em>` : ''}</div>`;
     }).join('');
-    html += `<div class="cy-reveal t6-reveal"><div class="cy-rev-cards">${cards}</div></div>`;
+    show = `<div class="cy-reveal t6-reveal"><div class="cy-rev-cards">${cards}</div></div>`;
     A.anim(1500);
     A.sfx('CARD', 60);
   }
-  stage(A, b, html, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A));
   if (ninePrev) ninePrev.lrKey = lrKey;
   A.acts([]);
 }
@@ -1251,7 +1203,7 @@ function t6MobileRender(b, A) {
     const items = hand.map((n, i) => {
       const chosen = b.myChoice === n;
       const t = chosen ? 'translateY(-10px)' : 'none';
-      const card = `<span class="t62-card hand${chosen ? ' sel' : ''}" style="width:78px;height:106px;transform:${t}" data-piece="t6-card-${n}"><span class="t62-heads">${Array.from({ length: bullHeads(n) }, () => t62bull(12)).join('')}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:31px">${n}</b></span></span>`;
+      const card = `<span class="t62-card hand${chosen ? ' sel' : ''}" style="width:78px;height:106px;transform:${t}" data-piece="t6-card-${n}"><span class="t62-heads">${Array.from({ length: bullHeads(n) }, () => t62bull(12)).join('')}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:39px">${n}</b></span></span>`;
       return b.phase === 'choose' ? moveBtn(A, n, card, `${n} を出す`, 't62-hand-btn') : card;
     });
     const half = items.length > 5 ? Math.ceil(items.length / 2) : items.length;
@@ -1260,16 +1212,17 @@ function t6MobileRender(b, A) {
   if (b.phase === 'rowPick' && A.view.toMove === b.me) html += at(280, 116, `<div class="board-label">どの列も置けません。引き取る列を選んでください</div>`);
   const lr = b.lastReveal;
   const lrKey = lr ? `${lr.roundNo}-${lr.turnNo}` : '';
+  let show = '';
   if (lr && lr.placements && ninePrev && ninePrev.handle === A.handle && ninePrev.lrKey !== undefined && ninePrev.lrKey !== lrKey && !A.reduce) {
     const cards = lr.cards.slice().sort((a, z) => a.card - z.card).map(({ seat, card }) => {
       const pl = lr.placements.find((p) => p.seat === seat);
       return `<div class="t6-rev-cell">${t62card(card, 50)}<span>${esc(A.name(seat))}</span><em>${pl && pl.tookBulls ? `+${pl.tookBulls} 失点` : ''}</em></div>`;
     }).join('');
-    html += `<div class="cy-reveal t6-reveal"><div class="cy-rev-cards">${cards}</div></div>`;
+    show = `<div class="cy-reveal t6-reveal"><div class="cy-rev-cards">${cards}</div></div>`;
     A.anim(1500);
     A.sfx('CARD', 60);
   }
-  stage(A, b, html, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A));
   if (ninePrev) ninePrev.lrKey = lrKey;
   A.acts([]);
 }
@@ -2549,14 +2502,20 @@ function renderChinchiro(b, A) {
   const POS = mob
     ? { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[106, 116], [280, 80], [454, 116]], 5: [[106, 166], [106, 74], [454, 74], [454, 166]], 6: [[103, 166], [103, 74], [280, 74], [457, 74], [457, 166]] }
     : { 2: [[450, 64]], 3: [[150, 110], [750, 110]], 4: [[140, 120], [450, 64], [760, 120]], 5: [[140, 130], [252, 64], [648, 64], [760, 130]], 6: [[136, 140], [228, 64], [450, 64], [672, 64], [764, 140]] };
+  // ラウンドの最後の一振り: 精算の札を見せ終えるまで、席のチップ・役・親は振る前のままにし、止まったら最後の人の役だけ足す
+  // (前は、サイコロが転がっている間にチップ数と親が次のラウンドの物に変わり、勝ち負けが先に分かった 2026-12-22)
+  const was = lrJust && willAnim && ninePrev.board && ninePrev.board.kind === b.kind ? ninePrev.board : null;
+  const sb = was ? { ...was, results: was.results.map((r, i) => i === la.seat ? lr.results[i] : r) } : b;
+  // 席の光る枠も、サイコロが止まるまでは振っている人のまま(先に次の人へ移ると、役が決まったと分かってしまう)
+  const turnSeat = rolling && la ? la.seat : sb.turn;
   const seatPanel = (seat) => {
-    const res = b.results[seat];
+    const res = sb.results[seat];
     const resDelay = rolling && la && seat === la.seat;
     // 結果ラベルはサイコロが完全に止まってから1拍置いて出す(目を見る間を取る)
     const resHtml = `<div class="cc-seat-res${resDelay ? ' delay' : ''}"${resDelay ? ` style="animation-delay:${Math.round(resultDelay)}ms"` : ''}>${res ? `${res.dice.map((v) => dieFace(v, mob ? 21 : 23)).join('')}<b class="cc-res-lab ${res.kind}">${esc(res.label)}</b>` : ''}</div>`;
     const avBg = seat === b.me ? '#FFC65C' : SEAT_COLORS[seat % SEAT_COLORS.length];
     const avFg = seat === b.me ? '#3A2616' : '#fff';
-    return `<div class="cc3-seat${mob ? ' mob' : ''}${seat === b.turn && !b.reason ? ' turn' : ''}${b.chips[seat] <= 0 ? ' dead' : ''}"><span class="cc3-av" style="background:${avBg};color:${avFg}">${esc(A.name(seat).slice(0, 1))}</span><div class="cc3-main"><div class="cc3-nm"><span class="cc3-nmt">${esc(A.name(seat))}</span><span class="cc2-oya${seat === b.banker ? '' : ' off'}">親</span></div><div class="cc3-chips">チップ <b>${b.chips[seat]}</b> 枚</div></div><div class="cc3-res">${resHtml}</div></div>`;
+    return `<div class="cc3-seat${mob ? ' mob' : ''}${seat === turnSeat && !sb.reason ? ' turn' : ''}${sb.chips[seat] <= 0 ? ' dead' : ''}"><span class="cc3-av" style="background:${avBg};color:${avFg}">${esc(A.name(seat).slice(0, 1))}</span><div class="cc3-main"><div class="cc3-nm"><span class="cc3-nmt">${esc(A.name(seat))}</span><span class="cc2-oya${seat === sb.banker ? '' : ' off'}">親</span></div><div class="cc3-chips">チップ <b>${sb.chips[seat]}</b> 枚</div></div><div class="cc3-res">${resHtml}</div></div>`;
   };
   const positions = POS[b.n] || POS[4];
   for (let k = 1; k < b.n; k++) {
