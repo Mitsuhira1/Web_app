@@ -447,7 +447,7 @@
       if (disc) {
         const t = b.rivers[p][b.rivers[p].length - 1], river = seat && seat.querySelectorAll('.river > .mjt'), el = river && river[river.length - 1];
         const src = k === 0 ? old.mine.get(t) : old.oh[k - 1] && old.oh[k - 1][gone >= 0 ? gone : old.oh[k - 1].length - 1];
-        if (el && src) { const w = R(el); from(el, k, src, 300, 0, { arc: 10, s0: Math.max(src.width, src.height) / Math.max(1, w.width, w.height) }); A.land(260); end = Math.max(end, 320); }
+        if (el && src) { if (k === 0 && A.mob) A.mob.lift(320 * A.speed); const w = R(el); from(el, k, src, 300, 0, { arc: 10, s0: Math.max(src.width, src.height) / Math.max(1, w.width, w.height) }); A.land(260); end = Math.max(end, 320); }
       }
     }
     // 自分の手: 切った後に寄る・ツモった牌は山から(新しい牌は前の画面に無い牌)
@@ -471,22 +471,26 @@
       const p = (me + k) % 4;
       const decl = b.riichi[p];
       const side = decl != null ? b.rivers[p].slice(b.rivers[p].indexOf(decl)).find((t) => !b.claimed.includes(t)) : null;
-      const river = b.rivers[p].map((t) => tileSvg(t, red, `${b.claimed.includes(t) ? 'gone' : ''} ${t === side ? 'side' : ''} ${t === b.lastDiscard && b.phase === 1 ? 'hot' : ''}`)).join('');
+      const river = b.rivers[p].map((t) => tileSvg(t, red, `${b.claimed.includes(t) ? 'gone' : ''} ${t === side ? 'yoko' : ''} ${t === b.lastDiscard && b.phase === 1 ? 'hot' : ''}`)).join('');
       const melds = b.melds[p].map((m) => `<span class="meld">${m.tiles.map((t) => tileSvg(t, red, 'sm')).join('')}</span>`).join('');
       const hand = k === 0 ? '' : `<div class="ohand">${Array.from({ length: b.counts[p] }, () => backTile('sm')).join('')}${melds}</div>`;
       return `<div class="mjseat s${k}"><div class="river">${river}</div>${hand}${decl != null ? '<span class="stick"></span>' : ''}</div>`;
     };
-    const center = `<div class="mjcenter"><b>${b.round < 4 ? '東' : '南'}${b.round % 4 + 1}局</b><span>${b.honba}本場・供託${b.sticks}</span><span>残り ${b.left}</span><div class="dora"><small>ドラ</small>${[0, 1, 2, 3, 4].map((i) => b.dora[i] != null ? tileSvg(b.dora[i], red, 'xs') : backTile('xs')).join('')}</div></div>`;
-    const hand = b.hand.map((t) => {
+    const center = `<div class="mjcenter"><b>${b.round < 4 ? '東' : '南'}${b.round % 4 + 1}局</b>${A.mob && !b.honba && !b.sticks ? '' : `<span>${b.honba}本場・供託${b.sticks}</span>`}<span>残り ${b.left}</span><div class="dora"><small>ドラ</small>${[0, 1, 2, 3, 4].map((i) => b.dora[i] != null ? tileSvg(b.dora[i], red, 'xs') : backTile('xs')).join('')}</div></div>`;
+    // スマホは、ツモった牌を手牌の右端に少し離して置く(2 段に分かれるので、並びの途中を空けると段がずれる)
+    const order = A.mob && b.turn === me && b.hand.includes(b.drawn) ? [...b.hand.filter((t) => t !== b.drawn), b.drawn] : b.hand;
+    const hand = order.map((t) => {
       const ok = myTurn && legal.has(t + (st.riichi ? RIICHI : 0));
       return tileSvg(t, red, `big ${myTurn && !ok ? 'dim' : ''} ${st.tile === t ? 'pick' : ''} ${t === b.drawn && b.turn === me ? 'drawn' : ''}`, `data-t="${t}"`);
     }).join('');
-    const myMelds = b.melds[me].map((m) => `<span class="meld">${m.tiles.map((t) => tileSvg(t, red, 'mid')).join('')}</span>`).join('');
+    const myMelds = b.melds[me].map((m) => `<span class="meld" style="--mn:${m.tiles.length}">${m.tiles.map((t) => tileSvg(t, red, 'mid')).join('')}</span>`).join('');
     // 終局の後は手番の席が無い(-1)ので、名前は和了した人にする(QA5: 見返すと人の和了が「CPU: ツモ和了」になっていた)
     const actor = b.turn >= 0 && b.turn < 4 ? b.turn : (b.result && b.result.winners && b.result.winners.length ? b.result.winners[0] : -1);
     const info = b.phase === 1 ? `${E(A.name(b.discarder))} の捨て牌に応答` : b.phase === 2 ? '局の結果' : actor >= 0 ? `${E(A.name(actor))}: ${E(b.action)}` : E(b.action);
     const mjOld = mjSnap();
-    A.board(`<div class="mjwrap"><div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div><div class="mjinfo">${info}${b.furiten ? '<em>フリテン</em>' : ''}</div><div class="mjhand">${hand}<span class="grow"></span>${myMelds}</div></div>`, (d) => {
+    const pl = (p) => ({ seat: p, sub: `<i class="mp-wind">${wind(p)}</i>${b.points[p].toLocaleString()}`, tag: b.riichi[p] != null ? 'リーチ' : p === me && b.furiten ? 'フリテン' : '' });
+    // スマホ: 手牌は 7 枚 × 2 段(横向きは 1 列)。鳴いた牌は手牌の右に小さく並べ、足した幅が 14 枚分を超えないようにする
+    A.board(A.mob ? A.mob.layout({ opps: [3, 2, 1].map((k) => pl((me + k) % 4)), me: pl(me), cls: 'mjwrap', board: `<div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div>`, hand: `<div class="mp-hand mjhand m${b.melds[me].length}">${hand}${myMelds}</div>` }) : `<div class="mjwrap"><div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div><div class="mjinfo">${info}${b.furiten ? '<em>フリテン</em>' : ''}</div><div class="mjhand">${hand}<span class="grow"></span>${myMelds}</div></div>`, (d) => {
       if (d.t != null && myTurn) {
         const t = +d.t;
         if (st.tile === t && legal.has(t + (st.riichi ? RIICHI : 0))) { A.sel = null; return A.play(t + (st.riichi ? RIICHI : 0)); }
@@ -499,6 +503,9 @@
     const discard = st.tile >= 0 ? st.tile + (st.riichi ? RIICHI : 0) : -1;
     const canRiichi = [...legal].some((m) => m >= RIICHI && m < RIICHI + 136);
     const choose = (list, label) => {
+      // 見た目が同じ組(同じ牌の別の 1 枚)は、選んでも同じなので 1 つにする
+      const look = (t) => (isRedTile(t, red) ? 'r' : '') + (t >> 2), seen = new Set();
+      if (A.mob) list = list.filter((c) => { if (c >= OPEN_KAN) return true; const o = c - (c >= PON ? PON : CHI), k = [Math.floor(o / 136), o % 136].sort((x, y) => x - y).map(look).join(); return !seen.has(k) && seen.add(k); });
       if (list.length === 1) return A.play(list[0]);
       A.sheet(`<h2>${label}: 使う牌を選ぶ</h2><div class="mjchoices">${list.map((code) => {
         const tiles = code >= ADDED_KAN ? [code - ADDED_KAN] : code >= ANKAN ? b.hand.filter((x) => x >> 2 === code - ANKAN) : code >= OPEN_KAN ? b.hand.filter((x) => x >> 2 === code - OPEN_KAN).concat([b.lastDiscard]) : (() => { const base = code >= PON ? PON : CHI; return [Math.floor((code - base) / 136), (code - base) % 136, b.lastDiscard].sort((x, y) => x - y); })();
@@ -506,7 +513,7 @@
         box.querySelectorAll('[data-code]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.play(+x.dataset.code); }));
       });
     };
-    A.acts([
+    const acts = [
       { label: st.riichi ? 'リーチ取り消し' : 'リーチ', move: -1, enabled: canRiichi && myTurn, fn: () => { A.sel = Object.assign({}, st, { riichi: !st.riichi, tile: -1 }); A.redraw(); } },
       { label: 'チー', move: -1, enabled: chi.length > 0, fn: () => choose(chi, 'チー') },
       { label: 'ポン', move: -1, enabled: pon.length > 0, fn: () => choose(pon, 'ポン') },
@@ -518,7 +525,9 @@
       // 局の結果の窓を閉じても(Esc・外を押す)、次へ進むボタンを盤の下に残す(QA MJ-02)
       { label: b.result && b.result.end ? '試合結果へ' : '次の局', move: NEXT, enabled: b.phase === 2 && legal.has(NEXT) },
       { label: '打牌', move: discard, enabled: myTurn && discard >= 0 && legal.has(discard) },
-    ].filter((x, i, l) => x.enabled || i === l.length - 1));
+    ];
+    // スマホは、選んだ牌をもう一度押すと切れるので、「打牌」のボタンは出さない。ほかの人の番の間は、その人が鳴けるかどうかが見えないように何も出さない
+    A.acts(A.mob ? acts.slice(0, -1).filter((x) => x.enabled && A.view.human).map((x) => ({ ...x, cls: x.label === 'パス' ? '' : 'gold' })) : acts.filter((x, i, l) => x.enabled || i === l.length - 1));
     // 手番ごとに交代で次の人に渡す時は、受け取ってから結果の窓を出す(QA MJ-01: 先に出た「試合結果へ」は押しても進まず、受け取った後にもう一度押す必要があった)
     const handing = (typeof passWait !== 'undefined' && passWait) || (typeof passAhead !== 'undefined' && passAhead) || (typeof passGateOn === 'function' && passGateOn());
     if (b.phase === 2 && b.result && A.view.human && !A.sheetOpen() && !handing && legal.has(NEXT)) {

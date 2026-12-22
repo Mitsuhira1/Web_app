@@ -815,7 +815,7 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .mjt.drawn{margin-left:14px}
 .mjt.dim{opacity:.5}
 .mjt.gone{opacity:.35}
-.mjt.side{transform:rotate(90deg);margin:0 .6cqmin}
+.mjt.yoko{transform:rotate(90deg);margin:0 .6cqmin}
 .mjt.hot{outline:2px solid var(--mark);border-radius:3px}
 .mjseat{position:absolute;left:50%;top:50%;width:62cqmin;height:50cqmin;margin:-25cqmin 0 0 -31cqmin;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .mjseat .river{position:absolute;top:39.5cqmin;left:50%;transform:translateX(-50%);width:23.4cqmin;display:flex;flex-wrap:wrap;gap:.3cqmin}
