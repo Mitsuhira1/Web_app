@@ -45,7 +45,7 @@ for(const k in I18N){const m=/^\d\d-\d\d (.+)$/.exec(k),v=/^\d\d-\d\d (.+)$/.exe
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
 Object.assign(I18N_REV,{"OVERVIEW":"主操作盤","SCHEMATIC":"系統図","REACTOR":"原子炉","POWER":"出力","CORE":"炉心","PUMPS":"ポンプ","GRID":"系統","ALARM LIST":"警報リスト","EVENT LOG":"イベントログ","NO ALARM":"警報なし","NO ALARMS":"警報なし","MAN":"手動","LEVEL":"水位","TEMP":"温度","FLOW":"流量","SPEED":"回転数","VALVE":"弁","ON":"入","OFF":"切",
 "PULL":"引抜","RETURN":"復帰","TRIP":"トリップ","DISCH":"吐出","SUCT":"吸込","MODE":"モード","GEN":"発電",
-"MAIN CONSOLE — UNIT 4":"主盤 — 4号機","TURBINE CONTROL":"タービン制御","ELECTRICAL":"電気系","ALARMS":"警報",
+"MAIN CONSOLE — UNIT 8":"主盤 — 8号機","TURBINE CONTROL":"タービン制御","ELECTRICAL":"電気系","ALARMS":"警報",
 "FEEDWATER PUMPS":"給水ポンプ","LOOP 1 — RECIRCULATION PUMPS":"ループ1 — 再循環ポンプ","LOOP 2 — RECIRCULATION PUMPS":"ループ2 — 再循環ポンプ",
 "OVERVIEW SCHEMATIC":"概要図","STEAM DRUM FLOWS":"蒸気ドラム流量","ABSORBER ROD CONTROL":"制御棒操作",
 "NEUTRON FLUX %FP":"中性子束 %FP","THERMAL POWER MWt":"熱出力 MWt","REACTIVITY pcm":"反応度 pcm","ROD POS %":"棒位置 %",

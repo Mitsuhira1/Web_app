@@ -1,4 +1,4 @@
-// 8号機 CANDU 6: 燃焼 (約 0.4 mk/全出力日) と運転中燃料交換 (1 日 2 チャネル) の釣り合い
+// 5号機 CANDU 6: 燃焼 (約 0.4 mk/全出力日) と運転中燃料交換 (1 日 2 チャネル) の釣り合い
 globalThis.window = globalThis;
 const P = __dirname + '/../js/';
 globalThis.PPSFaults = require(P + 'plants/faults.js');

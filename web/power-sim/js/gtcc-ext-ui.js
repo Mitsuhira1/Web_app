@@ -1,5 +1,5 @@
 /*
- * power-sim / 5号機 GTCC M701JAC 拡張6画面 UI ドライバ (本番 gtcc/index.html 組込み)
+ * power-sim / 9号機 GTCC M701JAC 拡張6画面 UI ドライバ (本番 gtcc/index.html 組込み)
  * 主操作盤と同じ simulator を GtccBOP で包み、主操作盤のループから step / render を受ける。
  * 2号機見本 (preview/pwr/pwr-ui.js) と同じ部品・同じ描画: 多軸目盛付き記録紙・現場報告/修理・インターロック盤・PPCtl
  * 中身は本番 js/gtcc-bop.js (GtccBOP) をそのまま動かして表示する。
@@ -449,7 +449,7 @@
     if (bs && bs.core && bs.core.t - lastHistT >= 2) { lastHistT = bs.core.t; pushHist(bs); }
     return sim.getState();
   }
-  // ---- 保存・読込 (2〜4号機・6号機と同形式: #simbar ボタン → 5 枠, 主操作盤と拡張6画面の状態をまとめて保存) ----
+  // ---- 保存・読込 (2・3・8号機・10号機と同形式: #simbar ボタン → 5 枠, 主操作盤と拡張6画面の状態をまとめて保存) ----
   var SAVE_KEY = 'pps_gtcc_slot_';
   function refreshSaveSlots() {
     var box = $('#saveSlots'); if (!box) return;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// 4号機 汽力: 復水器の真空・EHC 制御油とタービンの関係。真空を作らないとロールできず、作れば冷態から 600 MW まで上がり、定格と同じ状態に落ち着く。
+// 8号機 汽力: 復水器の真空・EHC 制御油とタービンの関係。真空を作らないとロールできず、作れば冷態から 600 MW まで上がり、定格と同じ状態に落ち着く。
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var BASE = path.resolve(__dirname, '..');
 function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else console.log('ok', m); }

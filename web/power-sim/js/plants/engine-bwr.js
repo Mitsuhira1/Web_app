@@ -754,9 +754,9 @@
     }
     var fvS = this._fv('valve.feedStuck'); if (fvS != null) this.feedValve = fvS;
     var fCapB = this._fv('feed.capacity');
-    // 給水ポンプ 3 台 (各 50%) の吸込弁・吐出弁と、給水の A・B 系の出口弁 (電動)
+    // 給水ポンプ 3 台 (定格の各 55%。BWR-5 のタービン駆動給水ポンプ。50% だと 2 台で余裕がなく、出力がわずかに 100% を超えると水位が下がり続ける) の吸込弁・吐出弁と、給水の A・B 系の出口弁 (電動)
     var fwE = 0; for (var fp = 1; fp <= 3; fp++) fwE += (this.feedPumpOn && !this.feedPumpOn[fp - 1] ? 0 : 1) * this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);   // 停止中のポンプは弁が開いていても送らない
-    var fwCapV = Math.min(1, 0.5 * fwE / 1.15) * (this.pvF('fwL1') + this.pvF('fwL2')) / 2;
+    var fwCapV = Math.min(1, 0.55 * fwE / 1.15) * (this.pvF('fwL1') + this.pvF('fwL2')) / 2;
     // 復水ポンプが送れる量より多くは給水できない (bwr-bop がホットウェルと復水ポンプから計算)。復水が来なければ吸込圧力低で止まる
     var condAv = this.condAvailKgS == null ? Infinity : this.condAvailKgS;
     this.fwSuctT = condAv < 0.03 * steamRated ? (this.fwSuctT || 0) + dt : 0;
@@ -766,12 +766,14 @@
     this.feedFlowKgS = Math.min(Math.min(this.feedValve, fCapB != null ? fCapB : 1, fwCapV) * steamRated * 1.15, condAv) + (this.rcicKgS || 0);
 
     // ECCS (手動起動分。水位 L1 では HPCS/LPCS が自動起動する。LPCS の注入は揚程の限界で圧力が高いと入らない)
-    if (!this.ic.cold && levelInd < -2.2 && !this.eccsLost) {
+    // 冷態停止から始めた時も、出力が出たら (1%) 水位の保護を効かせる
+    if (!this.ic.cold || this.n > 0.01) this.levelProt = true;
+    if (this.levelProt && levelInd < -2.2 && !this.eccsLost) {
       if (!this.hpcsOn) { this.hpcsOn = true; this._event('HPCS_START', 'HPCS 自動起動 (水位低 L1)'); }
       if (!this.lpcsOn) { this.lpcsOn = true; this._event('LPCS_START', 'LPCS 自動起動 (水位低 L1)'); }
     }
     // 水位高 L8: タービントリップ・給水ポンプ停止・RCIC の蒸気入口弁 閉・HPCS の注入弁 閉 (水位低 L2 で HPCS の注入弁は自動で開き直す)
-    if (!this.ic.cold && levelInd > 1.5) {
+    if (this.levelProt && levelInd > 1.5) {
       if (!this.l8Trip) {
         this.l8Trip = true; this._event('LEVEL_L8', '原子炉水位高 (L8): タービントリップ・給水ポンプ停止・RCIC/HPCS 注水停止');
         if (!this.turbineTripped) this.tripTurbine();
@@ -827,8 +829,8 @@
     this._alarm('PRESS_HIGH', this.pressureMPa > 7.50, '原子炉圧力高');
     this._alarm('LEVEL_LOW', levelInd < -0.8, '原子炉水位低 (見かけ)');
     // 水位低 L3 で自動スクラム、L2 で RCIC が自動で起動する (BWR の原子炉保護系・ECCS の起動信号)
-    if (!this.scramActive && levelInd < -1.0 && !this.ic.cold) { this._event('AUTO_SCRAM', '原子炉水位低 (L3) による自動スクラム'); this.scram(); }
-    if (levelInd < -2.0 && !this.ic.cold && this.pvPos('rcicSt') < 0.5 && this.pvGo('rcicSt') == null) { this.valveCmd('rcicSt', true); this.valveCmd('rcicInj', true); this._event('RCIC_START', 'RCIC 自動起動 (水位低 L2)'); }
+    if (!this.scramActive && levelInd < -1.0 && this.levelProt) { this._event('AUTO_SCRAM', '原子炉水位低 (L3) による自動スクラム'); this.scram(); }
+    if (levelInd < -2.0 && this.levelProt && this.pvPos('rcicSt') < 0.5 && this.pvGo('rcicSt') == null) { this.valveCmd('rcicSt', true); this.valveCmd('rcicInj', true); this._event('RCIC_START', 'RCIC 自動起動 (水位低 L2)'); }
     this._alarm('LEVEL_HIGH', levelInd > 0.8, '原子炉水位高 (見かけ)');
     this._alarm('FLOW_LOW', this.flowFrac < 0.45 && this.thermalFrac > 0.25, '炉心流量低');
     this._alarm('XE_HIGH', this.xenon > 1.6, 'キセノン蓄積高');

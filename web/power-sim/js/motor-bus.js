@@ -1,6 +1,6 @@
 /* 所内母線 (高圧 6.6 kV 級) の電圧と、高圧電動機の直入れ起動 (全号機共通)
  *
- * 2026-12-19 7〜10号機 (BN-800 / CANDU 6 / VVER-1200 / GTHTR300) も対象に加えた。
+ * 2026-12-19 4〜7号機 (BN-800 / CANDU 6 / VVER-1200 / GTHTR300) も対象に加えた。
  * 2026-12-14 ユーザーの指示「ポンプなどをすべて同時に始動できてしまうが、リアルではない」
  * 「系統電圧が低下してしまうとか」「画面に出すものは作りたくない」「ポンプは全号機に対応させて」。
  * 画面には何も足さず、各号機の BOP の内部の動きとしてだけ扱う (結果は各号機の警報・メッセージ欄に出る)。
@@ -129,7 +129,7 @@
       online: function (inst) { return !!(inst._tb && inst._tb.state.brk); },
       msg: function (inst, t) { inst._maint.pushMsg(t, inst.t); }
     },
-    // 4号機 石炭 600 MW: 誘引・押込・一次通風機 (大慣性で起動が長い)、ミル、起動用電動給水ポンプ。主給水ポンプはタービン駆動
+    // 8号機 石炭 600 MW: 誘引・押込・一次通風機 (大慣性で起動が長い)、ミル、起動用電動給水ポンプ。主給水ポンプはタービン駆動
     steam: {
       ssc: 300,
       motors: function (inst) {
@@ -151,7 +151,7 @@
       online: function (inst) { return !!(inst._tb && inst._tb.state.brk); },
       msg: function (inst, t) { inst._maint.pushMsg(t, inst.t); }
     },
-    // 5号機 GTCC M701JAC 1 軸: HRSG 給水ポンプ (電動 約 4.5 MW)
+    // 9号機 GTCC M701JAC 1 軸: HRSG 給水ポンプ (電動 約 4.5 MW)
     gtcc: {
       ssc: 250,
       motors: function (inst) {
@@ -166,7 +166,7 @@
       online: function (inst) { return !!(inst._tb && inst._tb.state.brk); },
       msg: function (inst, t) { inst._maint.pushMsg(t, inst.t); }
     },
-    // 6号機 揚水: 所内の電動機は小さい (主機の揚水起動は SFC/同期始動で直入れではないので含めない)
+    // 10号機 揚水: 所内の電動機は小さい (主機の揚水起動は SFC/同期始動で直入れではないので含めない)
     hydro: {
       ssc: 120,
       motors: function (inst) {
@@ -183,7 +183,7 @@
   };
 
 
-  // ---- 7〜10号機 (別ページの単独エンジン。運転台数を数で持つ機器は「k 台目」を 1 台の電動機として扱う) ----
+  // ---- 4〜7号機 (別ページの単独エンジン。運転台数を数で持つ機器は「k 台目」を 1 台の電動機として扱う) ----
   // 定格・起動時間は同規模の発電所の一般的な値からの概算 (実機の設計値ではない)
   function cnt(prefix, nm, n, kW, t0, get, set, secs) {
     var L = [], S = secs || ['A', 'B'];
@@ -198,7 +198,7 @@
   function ev(inst, t) { inst._event('BUS', t); }
   function brk(inst) { return !!inst.brk; }
   var P710 = {
-    // 7号機 BN-800: ГЦН-1/ГЦН-2 は可変速 (周波数変換器) なので起動電流は小さい (klr)。主給水ポンプ ПЭН は電動
+    // 4号機 BN-800: ГЦН-1/ГЦН-2 は可変速 (周波数変換器) なので起動電流は小さい (klr)。主給水ポンプ ПЭН は電動
     bn800: { ssc: 300, online: brk, msg: ev, motors: function () {
       var L = [];
       for (var i = 0; i < 3; i++) (function (i) {
@@ -209,7 +209,7 @@
       L.push(flag('cw', '循環水ポンプ', 3000, 12, 'B', function (b) { return b.cwOn; }, function (b) { b.setCW(false); }));
       return L;
     } },
-    // 8号機 CANDU 6: 1 次冷却材ポンプ HTP 4 台 (約 6.7 MW、直入れ)。主給水ポンプは電動
+    // 5号機 CANDU 6: 1 次冷却材ポンプ HTP 4 台 (約 6.7 MW、直入れ)。主給水ポンプは電動
     candu6: { ssc: 320, online: brk, msg: ev, motors: function () {
       var L = [];
       for (var i = 0; i < 4; i++) (function (i) {
@@ -220,7 +220,7 @@
       L.push(flag('sdc', '停止時冷却ポンプ', 500, 4, 'A', function (b) { return b.sdcOn; }, function (b) { b.sdcOn = false; }));
       return L;
     } },
-    // 9号機 VVER-1200: ГЦН-1391 4 台 (約 6.8 MW、直入れ)、主給水ポンプ ПЭН (電動)、補助給水
+    // 6号機 VVER-1200: ГЦН-1391 4 台 (約 6.8 MW、直入れ)、主給水ポンプ ПЭН (電動)、補助給水
     vver1200: { ssc: 350, online: brk, msg: ev, motors: function () {
       var L = [];
       for (var i = 0; i < 4; i++) (function (i) {
@@ -232,7 +232,7 @@
       L.push(flag('rhr', '余熱除去ポンプ', 800, 5, 'SB', function (b) { return b.rhrOn; }, function (b) { b.rhrOn = false; }));
       return L;
     } },
-    // 10号機 GTHTR300: 主系統はガスタービン直結 (起動は SFC) なので母線の電動機は前置冷却器 (乾式空冷) の送風機・停止時冷却系の循環機のみ
+    // 7号機 GTHTR300: 主系統はガスタービン直結 (起動は SFC) なので母線の電動機は前置冷却器 (乾式空冷) の送風機・停止時冷却系の循環機のみ
     gthtr300: { ssc: 250, online: brk, msg: ev, motors: function () {
       var L = cnt('fan', '前置冷却器 送風機 ', 4, 1200, 15, function (b) { return b.precoolFans; }, function (b, k) { b.setFans(k); });
       L.push(flag('scs', '停止時冷却系 循環機', 2000, 10, 'B', function (b) { return b.scs; }, function (b) { b.scs = false; }));

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// 10号機 GTHTR300: 前置冷却器の送風機と圧縮機入口温度。送風機が全部止まると熱を捨てられないので、圧縮機入口温度 高でガスタービンと原子炉が止まる。
+// 7号機 GTHTR300: 前置冷却器の送風機と圧縮機入口温度。送風機が全部止まると熱を捨てられないので、圧縮機入口温度 高でガスタービンと原子炉が止まる。
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var BASE = path.resolve(__dirname, '..');
 function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else console.log('ok', m); }

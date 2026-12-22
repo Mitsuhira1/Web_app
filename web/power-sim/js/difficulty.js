@@ -55,7 +55,7 @@
   window.PPSDiff = api;
 
   /* ================================================================ 手助け
-   * 警報の窓: 1号機は .tile[data-tile]、2〜6号機は #alarms・#annunGrid・#almGrid の子。
+   * 警報の窓: 1号機は .tile[data-tile]、2・3・8〜10号機は #alarms・#annunGrid・#almGrid の子。
    * 号機の画面は毎回 className を書き直すので、印は data-fo(属性)で付ける。 */
   var LIT = /(^|\s)(act|r|y|trip|caution|warn|on-amber|on-red)(\s|$)/, UNACK = /(^|\s)(blink|unack)(\s|$)/;
   function tiles() { return [].slice.call(document.querySelectorAll(".tile[data-tile], #alarms > *, #annunGrid > *, #almGrid > *")); }

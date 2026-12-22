@@ -1,5 +1,5 @@
 /*
- * power-plant-sim / BN-800 engine (7号機)
+ * power-plant-sim / BN-800 engine (4号機)
  * ナトリウム冷却高速増殖炉 BN-800 (ベロヤルスク 4 号機, 2100 MWt / 880 MWe) の計算エンジン。
  * 純 JavaScript・依存なし。ブラウザ (window.PowerPlantSimBN800) と Node (module.exports) の両対応。
  * API は他号機のエンジン (engine-pwr.js) と同じ考え方: createSimulator(ic) / command* / step(dt, timeScale) / getState()。
@@ -414,7 +414,7 @@
     }
     else { this.elec = 0; this.rpm = clamp(this.rpm + (Pmech * 6 - this.rpm * 0.002 * (this.rpm > 0 ? 1 : 0) - (Pmech < 1 ? 2 : 0)) * h * 0.5, 0, 3300); }
     if (this.rpm > 3300 && !this.tgTripped) this.tgTrip('過速度');
-    this.vacuum += ((this.cwOn ? 95 : 0) - this.vacuum) * Math.min(1, h / 60) - (this.steamFlow > 0 && !this.cwOn ? 0.5 * h : 0);
+    this.vacuum = Math.max(0, this.vacuum + ((this.cwOn ? 95 : 0) - this.vacuum) * Math.min(1, h / 60) - (this.steamFlow > 0 && !this.cwOn ? 0.5 * h : 0));
     if (this.vacuum < 60 && !this.tgTripped) this.tgTrip('真空 低');
     // --- 炉容器 Na 液位 (熱膨張) とカバーガス
     var rhoAvg = naRho((this.tHot + this.tCold) / 2);

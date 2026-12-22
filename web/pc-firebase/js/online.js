@@ -2102,6 +2102,15 @@ function showAsk(ask) {
 // 受信側は requestAnimationFrame による補間アニメーションで滑らかに動かし、active: false 時は半透明(待機表示)にする。
 const CUR_FLIP = new Set(['shogi', 'gogo', 'mancala', 'checkers', 'chess']);
 const curFlip = (seat) => !!(cur && CUR_FLIP.has(cur.id) && seat === 1);
+// 立体(斜めから見た)の盤は、奥が小さく手前が大きいので、1 から引くだけでは同じマスの上に来ない。盤の座標に直してから反対にする
+function flipPoint(x, y) {
+  const B = typeof window !== 'undefined' && window.BOARDART, id = cur?.id, cam = !B ? null : id === 'chess' || id === 'checkers' ? B.CAMS.chess : shogiCursorBoard() ? B.CAMS.kaya : null;
+  if (!cam) return [1 - x, 1 - y];
+  const q = cam.inv(x * cam.w, y * cam.h), p = cam.p(-q.x, -q.y);
+  return [p.x / cam.w, p.y / cam.h];
+}
+// 将棋は盤を基準にする(駒台は窓の形で場所が変わる)。盤の外の駒台の上にいる時も出す
+function shogiCursorBoard() { return S.screen === 'play' && (cur?.id === 'shogi' || cur?.id === 'gogo') ? $('#boardwrap .s3board') : null; }
 const isMobileCursorOff = () => (typeof isMob === 'function' && isMob()) || (typeof isTouchDevice === 'function' && isTouchDevice()) || (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
 const POINTER_INTERVAL_MS = 100;
 let lastPointerSentAt = 0;
@@ -2132,7 +2141,7 @@ function rouletteCursorTable() {
 }
 function getViewportBox() {
   // 胸毛絶体絶命は盤(縦横比が決まっている)を基準にする。窓の大きさが違っても同じボタンの上に出る
-  const bw = maidCursorScene() || rouletteCursorTable() || $('#boardwrap') || (S.screen === 'extraPlay' && $('#mnTable .mn-board')) || $('.stage') || app || (typeof document !== 'undefined' ? document.body : null);
+  const bw = maidCursorScene() || rouletteCursorTable() || shogiCursorBoard() || $('#boardwrap') || (S.screen === 'extraPlay' && $('#mnTable .mn-board')) || $('.stage') || app || (typeof document !== 'undefined' ? document.body : null);
   if (!bw) return null;
   // 盤の欄(#boardwrap)の大きさは窓の縦横比で変わり、盤そのもの(縦横比が決まっている)は欄の真ん中に置かれる。
   // 欄を基準にすると、窓の形が違う相手とはカーソルがずれる。欄の中の盤そのもの(拡大縮小された場面・盤の絵)を基準にする
@@ -2149,16 +2158,15 @@ function computeNormalizedPointer(clientX, clientY, active, forceOut = false) {
   if (!r || r.width <= 0 || r.height <= 0) return null;
   const rawX = (clientX - r.left) / r.width;
   const rawY = (clientY - r.top) / r.height;
-  // ルーレット: 台の外(盤の中)にいる時も出す。外かどうかは盤(#boardwrap)で決める
-  const tbl = rouletteCursorTable(), wb = tbl && $('#boardwrap')?.getBoundingClientRect();
+  // ルーレット・将棋: 台(盤)の外にいる時も出す。外かどうかは盤(#boardwrap)で決める
+  const tbl = rouletteCursorTable() || shogiCursorBoard(), wb = tbl && $('#boardwrap')?.getBoundingClientRect();
   const outside = wb ? clientX < wb.left || clientX > wb.right || clientY < wb.top || clientY > wb.bottom : rawX < 0 || rawX > 1 || rawY < 0 || rawY > 1;
   const out = !!forceOut || outside || (typeof document !== 'undefined' && !!document.hidden);
   const lo = tbl ? -1 : 0, hi = tbl ? 2 : 1;
   let x = Math.max(lo, Math.min(hi, rawX));
   let y = Math.max(lo, Math.min(hi, rawY));
   if (online && S.screen === 'play' && curFlip(mySeat)) {
-    x = 1 - x;
-    y = 1 - y;
+    [x, y] = flipPoint(x, y);
   }
   const pointer = {
     x: Math.round(x * 1000) / 1000,
@@ -2461,8 +2469,7 @@ function startCursorLoop() {
       c.curY = c.fromY + (c.ty - c.fromY) * progress;
       let rx = c.curX, ry = c.curY;
       if (online && S.screen === 'play' && curFlip(mySeat)) {
-        rx = 1 - rx;
-        ry = 1 - ry;
+        [rx, ry] = flipPoint(rx, ry);
       }
       const id = 'rc_' + uid;
       seenIds.add(id);

@@ -1,8 +1,8 @@
 /*
- * power-plant-sim / CANDU 6 engine (8号機)
+ * power-plant-sim / CANDU 6 engine (5号機)
  * 加圧重水炉 CANDU 6 (2064 MWt / 728 MWe グロス) の計算エンジン。
  * 純 JavaScript・依存なし。ブラウザ (window.PowerPlantSimCANDU6) と Node (module.exports) の両対応。
- * API は 7号機 (engine-bn800.js) と同じ: createSimulator(ic) / command* / step(dt, timeScale) / getState()。
+ * API は 4号機 (engine-bn800.js) と同じ: createSimulator(ic) / command* / step(dt, timeScale) / getState()。
  *
  * 実機の数値 (出典: CANTEACH 20054402 "CANDU 6 Technical Summary" / 20054403 "Reactivity control"):
  *  - タービンへの熱 2064 MWt, 発電端 728 MWe, 燃料チャネル 380 本 × 12 バンドル (37 本燃料, 天然ウラン)

@@ -5,20 +5,13 @@
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const GOLD = '#E0AD4A', LINE = '#22180c';
   // 最新の手の印(石の色によらず見える赤)
-  const lastMark = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#E2553A" stroke="#fff" stroke-width="${r * .35}"/>`;
+  const lastMark = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#c9543c" stroke="#f6efe0" stroke-width="${r * .35}"/>`;
   // カーソルを合わせたマスに、薄く石を出す
-  const tapG = (x, y, G, i, can, ghost) => can ? `<g class="tapg"><g class="gh">${ghost}</g><rect x="${x - G / 2}" y="${y - G / 2}" width="${G}" height="${G}" fill="transparent" data-i="${i}" class="tapc"/></g>` : `<rect x="${x - G / 2}" y="${y - G / 2}" width="${G}" height="${G}" fill="transparent" data-i="${i}"/>`;
-  const DEFS = `<radialGradient id="kB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#6b6b72"/><stop offset=".35" stop-color="#2a2a30"/><stop offset="1" stop-color="#0c0c10"/></radialGradient>
-<radialGradient id="kW" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#ece7d9"/><stop offset="1" stop-color="#bdb59f"/></radialGradient>
-<radialGradient id="kR" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#FFC2B4"/><stop offset=".3" stop-color="#E25A42"/><stop offset=".85" stop-color="#9A2414"/><stop offset="1" stop-color="#6E180C"/></radialGradient>
+  const tapQ = (pts, i, can, ghost) => can ? `<g class="tapg"><g class="gh">${ghost}</g><polygon points="${pts}" fill="transparent" data-i="${i}" class="tapc"/></g>` : `<polygon points="${pts}" fill="transparent" data-i="${i}"/>`;
+  const DEFS = `<radialGradient id="kR" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#FFC2B4"/><stop offset=".3" stop-color="#E25A42"/><stop offset=".85" stop-color="#9A2414"/><stop offset="1" stop-color="#6E180C"/></radialGradient>
 <radialGradient id="kU" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#CFE2FF"/><stop offset=".3" stop-color="#4F86D6"/><stop offset=".85" stop-color="#1E4789"/><stop offset="1" stop-color="#132F5E"/></radialGradient>
 <radialGradient id="kG" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#C9F0D2"/><stop offset=".3" stop-color="#43A86B"/><stop offset=".85" stop-color="#1B5E37"/><stop offset="1" stop-color="#103C23"/></radialGradient>
-<radialGradient id="kY" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".3" stop-color="#EDBE2E"/><stop offset=".85" stop-color="#A47A06"/><stop offset="1" stop-color="#6E5203"/></radialGradient>
-<radialGradient id="kP" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#E8D9FF"/><stop offset=".3" stop-color="#8E63D6"/><stop offset=".85" stop-color="#4B2C8A"/><stop offset="1" stop-color="#2F1A5A"/></radialGradient>
-<radialGradient id="kK" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#A9A9B2"/><stop offset=".3" stop-color="#4A4A52"/><stop offset=".85" stop-color="#1C1C22"/><stop offset="1" stop-color="#0A0A0E"/></radialGradient>
-<radialGradient id="kHole" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#3a2414"/><stop offset=".75" stop-color="#5a3a20"/><stop offset="1" stop-color="#8a6034"/></radialGradient>
-<linearGradient id="kWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C79A5E"/><stop offset=".5" stop-color="#B4844A"/><stop offset="1" stop-color="#9C6E3A"/></linearGradient>`;
-  const stoneG = (x, y, r, g, extra = '') => `<circle cx="${x + r * .1}" cy="${y + r * .2}" r="${r}" fill="#000" opacity=".3"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${g})"${extra}/>`;
+<radialGradient id="kY" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".3" stop-color="#EDBE2E"/><stop offset=".85" stop-color="#A47A06"/><stop offset="1" stop-color="#6E5203"/></radialGradient>`;
   const prev = {};
   const tr = (el) => el.style.transformBox = 'fill-box';
 
@@ -36,11 +29,12 @@
   }
   // 置く(上から)・滑らせる・消える
   function animPlace(el, ms, delay = 0) { if (!el) return; el.style.transformOrigin = 'center'; tr(el); el.animate([{ transform: 'translateY(-40%) scale(1.35)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], { duration: ms, delay, easing: 'cubic-bezier(.3,.9,.4,1)', fill: 'backwards' }); }
-  function animSlide(el, pts, ms, lift = 0, delay = 0) {
+  function animSlide(el, pts, ms, lift = 0, delay = 0, up = 0, origin = 'center') {
     if (!el || pts.length < 2) return; const [ex, ey] = pts[pts.length - 1];
     const fr = []; const n = pts.length - 1;
-    pts.forEach(([x, y], k) => { fr.push({ transform: `translate(${x - ex}px,${y - ey}px) scale(${k > 0 && k < n ? 1 + lift : k === 0 ? 1 + lift * .6 : 1})`, offset: k / n }); if (k < n && lift) { const [x2, y2] = pts[k + 1]; fr.push({ transform: `translate(${(x + x2) / 2 - ex}px,${(y + y2) / 2 - ey}px) scale(${1 + lift * 1.6})`, offset: (k + .5) / n }); } });
-    fr.sort((a, b) => a.offset - b.offset); el.style.transformOrigin = 'center'; tr(el);
+    // 立体の盤では、点の 3 つ目に遠近の倍率(着く所を 1 とする)、up に持ち上げる高さを入れる
+    pts.forEach(([x, y, z = 1], k) => { fr.push({ transform: `translate(${x - ex}px,${y - ey - (k > 0 && k < n ? up * .4 : 0)}px) scale(${z * (k > 0 && k < n ? 1 + lift : k === 0 ? 1 + lift * .6 : 1)})`, offset: k / n }); if (k < n && (lift || up)) { const [x2, y2, z2 = 1] = pts[k + 1]; fr.push({ transform: `translate(${(x + x2) / 2 - ex}px,${(y + y2) / 2 - ey - up}px) scale(${(z + z2) / 2 * (1 + lift * 1.6)})`, offset: (k + .5) / n }); } });
+    fr.sort((a, b) => a.offset - b.offset); el.style.transformOrigin = origin; tr(el);
     el.animate(fr, { duration: ms, delay, fill: delay ? 'backwards' : 'none', easing: 'cubic-bezier(.45,.05,.3,1)' });
   }
   function animHop(el, pts, ms, h) {
@@ -56,6 +50,20 @@
   function animGone(el, ms, delay) { if (!el) return; el.style.transformOrigin = 'center'; tr(el); el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: ms, delay, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => el.remove(), ms + (delay || 0) + 400); }
   // ↑ 消える駒の絵(data-gh)は、動きが止まっても(画面が隠れていた等)盤に残さない(QA 第2ラウンド: モリスで取られた駒が残り、同じ点に CPU が置いたように見えた)
   const q = (sel) => document.querySelector('#boardwrap ' + sel);
+  // 立体の盤(絵は assets/board、位置の計算は board-art.js)。座標は 1 マス = 1、画面の SVG では 1 マス = 10
+  const B3 = window.BOARDART, CHB = B3.stage(B3.CAMS.chess), KAYA = B3.stage(B3.CAMS.kaya);
+  // 絵の、盤に置く点(拡大・回転の中心)
+  const ORG = Object.fromEntries(Object.entries(B3.SPR).map(([k, o]) => [k, `${(o.ax / o.w * 100).toFixed(1)}% ${(o.ay / o.h * 100).toFixed(1)}%`]));
+  // 線を引いた榧の盤(五目ならべ・碁)。N = 線の数、turned = 向こう側から見る。at(i) = 交点、sq(i) = 押せる四角、lines = 線と星
+  function kayaGrid(N, stars, turned) {
+    const S = N === 9 ? 8.1 : N === 13 ? 8.6 : 9, V = S * 1.087, g = S / (N - 1), gy = V / (N - 1), hx = S / 2, hy = V / 2; // 端の石が盤からはみ出さない広さ
+    const C = (i) => { const c = i % N, r = Math.floor(i / N), k = turned ? N - 1 - c : c, m = turned ? N - 1 - r : r; return [k * g - hx, hy - m * gy]; };
+    let d = ''; for (let i = 0; i < N; i++) d += KAYA.line(i * g - hx, hy, i * g - hx, -hy) + KAYA.line(-hx, hy - i * gy, hx, hy - i * gy);
+    const lines = `<path d="${d}" fill="none" stroke="#35261a" stroke-width=".18" stroke-linecap="square"/>` + stars.map((i) => KAYA.disc(...C(i), .062 + g * .035, 'fill="#35261a"')).join('');
+    return { g, lines, at: (i) => KAYA.at(...C(i)), sq: (i) => { const [x, y] = C(i); return KAYA.quad(x - g / 2, y + gy / 2, x + g / 2, y - gy / 2); },
+      stone: (black, i, attr = '') => KAYA.img('go', black ? 'go-b' : 'go-w', KAYA.at(...C(i)), g, attr), top: (i) => KAYA.at(...C(i), .36 * g) };
+  }
+  const path3 = (ids, C) => { const e = C(ids[ids.length - 1]); return ids.map((i) => { const p = C(i); return [p.x, p.y, p.s / e.s]; }); };
 
   // ---------------------------------------------------------------- 五目ならべ
   const lineSeen = {};
@@ -79,23 +87,22 @@
   function gomoku(b, A) {
     pair(A, '黒', '#15151A', '白', '#F6F2E8;border:1px solid #B9AC8C');
     const legal = new Set(A.view.human ? A.view.legal : []), win = new Set(b.win);
-    const N = 15, G = 5.6, M = 6, size = M * 2 + G * (N - 1);
+    const N = 15, K = kayaGrid(N, [48, 52, 56, 108, 112, 116, 168, 172, 176], A.turned);
+    B3.preload(['kaya', 'go-b', 'go-w']);
     const d = diff(A, 'gomoku', b.cells);
-    let s = `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="五目ならべの盤"><defs>${DEFS}</defs><rect width="${size}" height="${size}" rx="2" fill="#E3C48A"/>`;
-    for (let i = 0; i < N; i++) s += `<path d="M${M + i * G} ${M}V${M + (N - 1) * G}M${M} ${M + i * G}H${M + (N - 1) * G}" stroke="${LINE}" stroke-width=".3"/>`;
-    for (const r of [3, 7, 11]) for (const c of [3, 7, 11]) s += `<circle cx="${M + c * G}" cy="${M + r * G}" r=".75" fill="${LINE}"/>`;
+    const s = KAYA.open('kaya', '五目ならべの盤') + K.lines;
     let st = '', taps = '';
-    for (let i = 0; i < N * N; i++) {
-      const x = M + (i % N) * G, y = M + Math.floor(i / N) * G, v = b.cells[i];
-      if (v) st += `<g data-pc="${i}">${stoneG(x, y, 2.5, v === 1 ? 'kB' : 'kW')}${b.last === i ? lastMark(x, y, .85) : ''}</g>`;
-      taps += tapG(x, y, G, i, legal.has(i), stoneG(x, y, 2.5, A.view.toMove === 0 ? 'kB' : 'kW'));
+    for (let k = 0; k < N * N; k++) { // 奥の石から順に(手前の石の影が、後ろの石にかからないように)
+      const i = A.turned ? N * N - 1 - k : k, v = b.cells[i], t = K.top(i);
+      if (v) st += `<g data-pc="${i}">${K.stone(v === 1, i)}${b.last === i ? lastMark(t.x, t.y, .85) : ''}</g>`;
+      taps += tapQ(K.sq(i), i, legal.has(i), K.stone(A.view.toMove === 0, i));
     }
     // そろった 5 つ: 脈打つ光の輪 + 白い縁 + 結ぶ線(Android 版と同じ。盤の状態から描くので、描き直しても消えない)
     let wl = '';
     if (b.win && b.win.length >= 2) {
-      const P = (i) => [M + (i % N) * G, M + Math.floor(i / N) * G], pts = b.win.map(P).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+      const P = (i) => { const t = K.top(i); return [t.x, t.y]; }, pts = b.win.map(P).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
       const k = A.handle + ':' + b.win.join(','), fresh = lineSeen.gomoku !== k; lineSeen.gomoku = k;
-      wl = winFx(pts, G, fresh, 260 * A.speed, 'run');
+      wl = winFx(pts, 5.6, fresh, 260 * A.speed, 'run');
       if (fresh) { A.anim(260 * A.speed + 900); winBounce((i) => `[data-pc="${i}"]`, b.win.slice().sort((x, y) => P(x)[0] - P(y)[0] || P(x)[1] - P(y)[1]), 'run', 260 * A.speed); }
     }
     A.board(s + st + wl + taps + '</svg>', (e) => { if (e.i != null && legal.has(+e.i)) A.play(+e.i); });
@@ -107,22 +114,19 @@
   function go(b, A) {
     pair(A, '黒', '#15151A', '白', '#F6F2E8;border:1px solid #B9AC8C', b.captures);
     const legal = new Set(A.view.human ? A.view.legal : []);
-    const n = b.n, G = n === 19 ? 4.3 : n === 13 ? 6 : 8.6, M = 6, size = M * 2 + G * (n - 1);
+    const n = b.n, sp = n === 19 ? [3, 9, 15] : n === 13 ? [3, 6, 9] : [2, 4, 6], K = kayaGrid(n, sp.flatMap((r) => sp.map((c) => r * n + c)), A.turned), G = K.g * 9.6;
+    B3.preload(['kaya', 'go-b', 'go-w']);
     const d = diff(A, 'go' + n, b.board);
-    const P = (i) => [M + (i % n) * G, M + Math.floor(i / n) * G];
-    let s = `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="碁盤"><defs>${DEFS}</defs><rect width="${size}" height="${size}" rx="2" fill="#E3C48A"/>`;
-    for (let i = 0; i < n; i++) s += `<path d="M${M + i * G} ${M}V${M + (n - 1) * G}M${M} ${M + i * G}H${M + (n - 1) * G}" stroke="${LINE}" stroke-width=".3"/>`;
-    const stars = n === 19 ? [3, 9, 15] : n === 13 ? [3, 6, 9] : [2, 4, 6];
-    for (const r of stars) for (const c of stars) s += `<circle cx="${M + c * G}" cy="${M + r * G}" r=".75" fill="${LINE}"/>`;
+    const s = KAYA.open('kaya', '碁盤') + K.lines;
     let st = '', taps = '';
-    for (let i = 0; i < n * n; i++) {
-      const [x, y] = P(i), v = b.board[i], dead = b.dead && b.dead[i];
-      if (v) st += `<g data-pc="${i}"${dead ? ' opacity=".4"' : ''}>${stoneG(x, y, G * .47, v === 1 ? 'kB' : 'kW')}${b.last === i ? lastMark(x, y, G * .15) : ''}</g>`;
-      if (b.owner && b.owner[i] > 0 && (!v || dead)) st += `<rect x="${x - G * .17}" y="${y - G * .17}" width="${G * .34}" height="${G * .34}" fill="${b.owner[i] === 1 ? '#15151A' : '#FFFDF5'}" stroke="#7a5a2a" stroke-width=".2"/>`;
-      taps += tapG(x, y, G, i, legal.has(i) && !v, stoneG(x, y, G * .47, A.view.toMove === 0 ? 'kB' : 'kW'));
+    for (let k = 0; k < n * n; k++) { // 奥の石から順に
+      const i = A.turned ? n * n - 1 - k : k, v = b.board[i], dead = b.dead && b.dead[i], t = v ? K.top(i) : K.at(i);
+      if (v) st += `<g data-pc="${i}"${dead ? ' opacity=".4"' : ''}>${K.stone(v === 1, i)}${b.last === i ? lastMark(t.x, t.y, G * .15) : ''}</g>`;
+      if (b.owner && b.owner[i] > 0 && (!v || dead)) st += `<rect x="${t.x - G * .17}" y="${t.y - G * .17}" width="${G * .34}" height="${G * .34}" fill="${b.owner[i] === 1 ? '#232529' : '#f3efe3'}" stroke="#7a5a2a" stroke-width=".2"/>`;
+      taps += tapQ(K.sq(i), i, legal.has(i) && !v, K.stone(A.view.toMove === 0, i));
     }
     // 取られた石は、少しの間うすく残して消す
-    const ghosts = d.gone.map(([j, v]) => { const [x, y] = P(j); return `<g data-gh="${j}">${stoneG(x, y, G * .47, v === 1 ? 'kB' : 'kW')}</g>`; }).join('');
+    const ghosts = d.gone.map(([j, v]) => `<g data-gh="${j}">${K.stone(v === 1, j)}</g>`).join('');
     A.board(s + st + ghosts + taps + '</svg>', (e) => { if (e.i != null && legal.has(+e.i)) A.play(+e.i); });
     // 降参は右の共通の「降参」(確認あり)だけにする。前は盤の下の金色の「降参」が確認なしで負けになった(QA 2026-12-04)
     A.acts([{ label: 'パス', move: n * n, enabled: legal.has(n * n) }]);
@@ -137,24 +141,26 @@
   function morris(b, A) {
     pair(A, '白', '#F6F2E8;border:1px solid #B9AC8C', '黒', '#15151A', [b.inHand[0] + b.board.filter((v) => v === 1).length, b.inHand[1] + b.board.filter((v) => v === 2).length]);
     const legal = new Set(A.view.human ? A.view.legal : []);
-    const K = 14, M = 7, X = (i) => M + MP[i][0] * K, Y = (i) => M + MP[i][1] * K, size = M * 2 + 6 * K;
+    const K = 13.4, SZ = 1.06, T = A.turned ? -1 : 1, C = (i) => [(MP[i][0] - 3) * 1.4 * T, (3 - MP[i][1]) * 1.52 * T], at = (i) => KAYA.at(...C(i)), top = (i) => KAYA.at(...C(i), b.board[i] ? .36 * SZ : 0), X = (i) => top(i).x, Y = (i) => top(i).y;
+    B3.preload(['kaya', 'go-b', 'go-w']);
+    const stone = (i, v) => KAYA.img('go', v === 1 ? 'go-w' : 'go-b', at(i), SZ), ring = (i, attr) => KAYA.disc(...C(i), .58, `fill="none" ${attr}`);
     const d = diff(A, 'morris', b.board);
-    let s = `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="ナインメンズモリスの盤"><defs>${DEFS}</defs><rect width="${size}" height="${size}" rx="3" fill="#E3C48A"/>`;
-    for (const [a, , c] of ML) s += `<path d="M${X(a)} ${Y(a)}L${X(c)} ${Y(c)}" stroke="#6b4e25" stroke-width=".7"/>`;
+    let s = KAYA.open('kaya', 'ナインメンズモリスの盤');
+    s += `<path d="${ML.map(([a, , c]) => KAYA.line(...C(a), ...C(c))).join('')}" fill="none" stroke="#4a3522" stroke-width=".55" stroke-linecap="round"/>`;
     const selFrom = A.sel != null ? A.sel : -1, targets = new Set();
     if (selFrom >= 0) for (let t = 0; t < 24; t++) if (legal.has(100 + selFrom * 24 + t)) targets.add(t);
     let st = '', taps = '';
-    for (let i = 0; i < 24; i++) {
-      s += `<circle cx="${X(i)}" cy="${Y(i)}" r="1.3" fill="#6b4e25"/>`;
-      const v = b.board[i];
-      if (v) st += `<g data-pc="${i}">${stoneG(X(i), Y(i), 4.6, v === 1 ? 'kW' : 'kB')}</g>`;
-      if (v && b.last >= 0 && (b.last === i || (b.last >= 100 && b.last < 1000 && (b.last - 100) % 24 === i))) st += lastMark(X(i), Y(i), 1.25);
-      if (selFrom === i) st += `<circle cx="${X(i)}" cy="${Y(i)}" r="5.4" fill="none" stroke="#B98318" stroke-width="1.1"/>`;
-      if (targets.has(i) || (legal.has(i) && !v)) st += `<circle cx="${X(i)}" cy="${Y(i)}" r="1.9" fill="#B98318"/>`;
-      if (legal.has(1000 + i)) st += `<circle cx="${X(i)}" cy="${Y(i)}" r="5.4" fill="none" stroke="#C8463C" stroke-width="1.1" stroke-dasharray="1.6 1.2"/>`;
-      taps += `<circle cx="${X(i)}" cy="${Y(i)}" r="6" fill="transparent" data-i="${i}"/>`;
+    for (let k = 0; k < 24; k++) { // 奥の駒から順に
+      const i = A.turned ? 23 - k : k, v = b.board[i];
+      s += KAYA.disc(...C(i), .13, 'fill="#4a3522"');
+      if (v) st += `<g data-pc="${i}">${stone(i, v)}</g>`;
+      if (v && b.last >= 0 && (b.last === i || (b.last >= 100 && b.last < 1000 && (b.last - 100) % 24 === i))) st += lastMark(X(i), Y(i), 1.15);
+      if (selFrom === i) s += ring(i, 'stroke="#B98318" stroke-width="1.1"');
+      if (targets.has(i) || (legal.has(i) && !v)) st += KAYA.disc(...C(i), .19, 'fill="#B98318"');
+      if (legal.has(1000 + i)) st += ring(i, 'stroke="#b5503f" stroke-width="1" stroke-dasharray="1.6 1.2"');
+      taps += KAYA.disc(...C(i), .66, `fill="transparent" data-i="${i}"`);
     }
-    const ghosts = d.gone.map(([j, v]) => `<g data-gh="${j}">${stoneG(X(j), Y(j), 4.6, v === 1 ? 'kW' : 'kB')}</g>`).join('');
+    const ghosts = d.gone.map(([j, v]) => `<g data-gh="${j}">${stone(j, v)}</g>`).join('');
     // 3 つそろった(ミル): 最後に置いた・動かした駒を含む列を、光と線で見せる(盤の状態から描くので、通信対戦の描き直しでも消えない)
     let ml = '';
     const dest = b.last >= 0 && b.last < 24 ? b.last : b.last >= 100 && b.last < 1000 ? (b.last - 100) % 24 : -1;
@@ -180,7 +186,7 @@
       const has = [...legal].some((m) => m >= 100 && m < 1000 && Math.floor((m - 100) / 24) === i);
       A.sel = b.board[i] === A.mySeat + 1 && has && selFrom !== i ? i : null; A.redraw();
     });
-    d.moves.forEach(([f, t]) => animSlide(q(`[data-pc="${t}"]`), [[X(f), Y(f)], [X(t), Y(t)]], 340 * A.speed, .1));
+    d.moves.forEach(([f, t]) => animSlide(q(`[data-pc="${t}"]`), path3([f, t], at), 340 * A.speed, .06, 0, 2.4, ORG.go));
     d.adds.forEach((i) => animPlace(q(`[data-pc="${i}"]`), 240 * A.speed));
     d.gone.forEach(([j]) => animGone(q(`[data-gh="${j}"]`), 260 * A.speed, 0));
     if (d.moves.length) { A.land(330); A.anim(380); } else if (d.adds.length) { A.land(210); A.anim(260); } else if (d.gone.length) { A.land(0); A.anim(260); }
@@ -191,7 +197,8 @@
     pair(A, '黒', '#15151A', '白', '#F6F2E8;border:1px solid #B9AC8C');
     const flip = A.mySeat === 1;
     const D = (i) => { const r = Math.floor(i / 8), c = i % 8; return flip ? [7 - r, 7 - c] : [r, c]; };
-    const C = (i) => { const [r, c] = D(i); return [2 + c * 10 + 5, 2 + r * 10 + 5]; };
+    B3.preload(['chess', 'man-w', 'man-b', 'man-wk', 'man-bk']);
+    const C = (i) => { const [r, c] = D(i); return CHB.at(c - 3.5, 3.5 - r); }, Q = (i, e = 0) => { const [r, c] = D(i); return CHB.quad(c - 4 + e, 4 - r - e, c - 3 - e, 3 - r + e); };
     const paths = A.view.human ? b.paths : [];
     // 選んだ道が今の合法手に無い(相手の手・時間切れの手の後)なら、選択を捨てる
     const prefix = Array.isArray(A.sel) && paths.some((p) => A.sel.every((v, j) => p[j] === v)) ? A.sel : null;
@@ -199,21 +206,20 @@
     const next = new Set(cand.filter(([p]) => p.length > prefix.length).map(([p]) => p[prefix.length]));
     const starts = new Set(paths.map((p) => p[0]));
     const d = diff(A, 'checkers', b.cells, (a, c) => (a >= 3) === (c >= 3));
-    let s = `<svg viewBox="0 0 84 84" role="img" aria-label="チェッカーの盤"><defs>${DEFS}</defs><rect width="84" height="84" rx="3" fill="#2F2A24"/>`;
-    const lastSet = new Set(b.lastPath);
-    for (let i = 0; i < 64; i++) { const [r, c] = D(i), x = 2 + c * 10, y = 2 + r * 10, dark = (Math.floor(i / 8) + (i % 8)) % 2 === 1; s += `<rect x="${x}" y="${y}" width="10" height="10" fill="${dark ? '#769656' : '#EEEED2'}"/>`; if (lastSet.has(i)) s += `<rect x="${x}" y="${y}" width="10" height="10" fill="${GOLD}" opacity=".35"/>`; }
+    let s = CHB.open('chess', 'チェッカーの盤');
+    new Set(b.lastPath).forEach((i) => { s += `<polygon class="q-last" points="${Q(i, .03)}"/>`; });
+    const man = (v) => CHB.img('man', `man-${v >= 3 ? 'w' : 'b'}${v === 2 || v === 4 ? 'k' : ''}`, C.cur);
     let st = '', taps = '';
-    for (let i = 0; i < 64; i++) {
-      const [x, y] = C(i), v = b.cells[i];
+    for (let k = 0; k < 64; k++) { // 奥の段から順に
+      const i = flip ? 63 - k : k, v = b.cells[i];
       if (v) {
-        const white = v >= 3, king = v === 2 || v === 4;
-        st += `<g data-pc="${i}">${stoneG(x, y, 3.9, white ? 'kW' : 'kB')}<circle cx="${x}" cy="${y}" r="2.6" fill="none" stroke="${white ? '#B9AC8C' : '#55555c'}" stroke-width=".35"/>${king ? crown(x, y + .3, 4.6) : ''}</g>`;
-        if ((prefix && prefix[0] === i) || (!prefix && starts.has(i))) st += `<circle cx="${x}" cy="${y}" r="4.6" fill="none" stroke="${prefix ? '#B98318' : GOLD}" stroke-width="${prefix ? 1 : .5}" ${prefix ? '' : 'opacity=".55"'}/>`;
+        if ((prefix && prefix[0] === i) || (!prefix && starts.has(i))) s += `<polygon class="${prefix ? 'q-from' : 'q-able'}" points="${Q(i, .05)}"/>`;
+        C.cur = C(i); st += `<g data-pc="${i}">${man(v)}</g>`;
       }
-      if (next.has(i)) st += `<circle cx="${x}" cy="${y}" r="1.7" fill="#B98318"/>`;
-      taps += `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="transparent" data-i="${i}"/>`;
+      if (next.has(i)) { const [r, c] = D(i); s += `<polygon class="q-to" points="${Q(i, .03)}"/>`; st += CHB.disc(c - 3.5, 3.5 - r, .15, 'class="q-dot"'); }
+      taps += `<polygon points="${Q(i)}" fill="transparent" data-i="${i}"/>`;
     }
-    const ghosts = d.gone.map(([j, v]) => { const [x, y] = C(j); return `<g data-gh="${j}">${stoneG(x, y, 3.9, v >= 3 ? 'kW' : 'kB')}</g>`; }).join('');
+    const ghosts = d.gone.map(([j, v]) => { C.cur = C(j); return `<g data-gh="${j}">${man(v)}</g>`; }).join('');
     A.board(s + st + ghosts + taps + '</svg>', (e) => {
       if (e.i == null || !A.view.human) return; const i = +e.i;
       if (prefix && next.has(i)) {
@@ -226,8 +232,8 @@
     const lp = b.lastPath || [];
     if (d.moves.length && lp.length >= 2) {
       const to = lp[lp.length - 1], hops = lp.length - 1, ms = (300 + (hops - 1) * 230) * A.speed;
-      animSlide(q(`[data-pc="${to}"]`), lp.map(C), ms, hops > 1 || Math.abs(lp[1] - lp[0]) > 9 ? .18 : .08);
-      d.gone.forEach(([j], k) => { const [gx, gy] = C(j), [px0, py0] = C(lp[Math.min(k, lp.length - 1)]); animKnock(q(`[data-gh="${j}"]`), gx - px0, gy - py0, ms * (k + .55) / hops, A); A.sfx('WOOD', (ms * (k + .55) / hops) / A.speed + 60, { volume: .7, rate: 1.15 }); });
+      { const jump = hops > 1 || Math.abs(lp[1] - lp[0]) > 9; animSlide(q(`[data-pc="${to}"]`), path3(lp, C), ms, jump ? .08 : .03, 0, jump ? 4.5 : 1.2, ORG.man); }
+      d.gone.forEach(([j], k) => { const g0 = C(j), p0 = C(lp[Math.min(k, lp.length - 1)]); animKnock(q(`[data-gh="${j}"]`), g0.x - p0.x, g0.y - p0.y, ms * (k + .55) / hops, A); A.sfx('WOOD', (ms * (k + .55) / hops) / A.speed + 60, { volume: .7, rate: 1.15 }); });
       A.land(ms / A.speed - 20); A.anim(ms / A.speed + 60);
     }
   }
@@ -243,25 +249,28 @@
     if (sel != null && A.view.human) for (const m of A.view.legal) if (cFrom(m) === sel) { const t = cTo(m); (targets.get(t) || targets.set(t, []).get(t)).push(m); }
     const movable = new Set(A.view.human ? A.view.legal.map(cFrom) : []);
     const d = diff(A, 'chess', b.board, (a, c) => (a > 0) === (c > 0) && (Math.abs(a) === Math.abs(c) || Math.abs(a) === 1));
-    let s = `<svg viewBox="0 0 84 84" role="img" aria-label="チェスの盤"><rect width="84" height="84" rx="3" fill="#2F2A24"/>`;
+    B3.preload(['chess', ...[...'PNBRQK'].flatMap((k) => ['chess-w' + k, 'chess-b' + k])]);
+    const C = (i) => { const [r, c] = D(i); return CHB.at(c - 3.5, 3.5 - r); }, Q = (i, e = 0) => { const [r, c] = D(i); return CHB.quad(c - 4 + e, 4 - r - e, c - 3 - e, 3 - r + e); };
+    let s = CHB.open('chess', 'チェスの盤');
     const lastF = b.last >= 0 ? cFrom(b.last) : -1, lastT = b.last >= 0 ? cTo(b.last) : -1;
-    for (let i = 0; i < 64; i++) {
-      const [r, c] = D(i), x = 2 + c * 10, y = 2 + r * 10, dark = (Math.floor(i / 8) + (i % 8)) % 2 === 1;
-      s += `<rect x="${x}" y="${y}" width="10" height="10" fill="${dark ? '#769656' : '#EEEED2'}"/>`;
-      if (i === lastF || i === lastT) s += `<rect x="${x}" y="${y}" width="10" height="10" fill="#F7D046" opacity=".62"/>`;
-      if (b.board[i] === 6 * (b.turn === 0 ? 1 : -1) && b.check) s += `<rect x="${x}" y="${y}" width="10" height="10" fill="#C8463C" opacity=".5"/>`;
+    const piece = (v, i) => CHB.img('chess', `chess-${v > 0 ? 'w' : 'b'}${CHK[Math.abs(v)]}`, C(i));
+    // 駒の胴も押せるように、マスの四角に駒の胴の四角を足す(手前の駒が上。行き先に選べるマスは、マスの四角を一番上に置く)
+    const TALL = { 1: 5, 2: 6.6, 3: 6.6, 4: 5.6, 5: 7.4, 6: 9 };
+    let st = '', taps = '', tapsTo = '';
+    for (let k = 0; k < 64; k++) { // 奥の段から順に(手前の駒が、奥の駒の前に重なる)
+      const i = flip ? 63 - k : k, v = b.board[i], [r, c] = D(i), at = C(i);
+      if (i === lastF || i === lastT) s += `<polygon class="q-last" points="${Q(i, .03)}"/>`;
+      if (b.check && v === 6 * (b.turn === 0 ? 1 : -1)) s += `<polygon class="q-chk" points="${Q(i)}"/>`;
+      if (v && sel === i) s += `<polygon class="q-from" points="${Q(i, .03)}"/>`;
+      if (targets.has(i)) { const cap = v && (v > 0) !== (A.mySeat === 0) && A.caps; s += `<polygon class="${cap ? 'q-cap' : 'q-to'}" points="${Q(i, cap ? .05 : .03)}"/>`; if (!cap) s += CHB.disc(c - 3.5, 3.5 - r, .15, 'class="q-dot"'); }
+      if (v) st += `<g data-pc="${i}">${piece(v, i)}</g>`;
+      const quad = 'M' + Q(i).split(' ').join('L') + 'Z', h = v ? TALL[Math.abs(v)] * at.s / 10 : 0, w = 2.7 * at.s / 10;
+      if (targets.has(i)) tapsTo += `<path d="${quad}" fill="transparent" data-i="${i}"/>`;
+      else taps += `<path d="${quad}${v ? `M${at.x - w} ${at.y - h}h${2 * w}v${h}h${-2 * w}Z` : ''}" fill="transparent" data-i="${i}"/>`;
     }
-    const piece = (v, x, y) => { const white = v > 0, p = window.CHESS_PATHS[CHK[Math.abs(v)]]; return `<ellipse cx="${x + 5.3}" cy="${y + 9}" rx="3.4" ry="1" fill="#000" opacity=".3"/><g transform="translate(${x + 5},${y + 5.3}) scale(.235)" filter="url(#xSh)"><path d="${p}" fill-rule="evenodd" fill="url(#${white ? 'xPw' : 'xPb'})" stroke="${white ? '#8d7c58' : '#0c0806'}" stroke-width="1.2" stroke-linejoin="round"/><path d="M-11.5 13.5H11.5" stroke="${white ? '#6b5a3c' : '#000'}" stroke-opacity=".45" stroke-width="1.2"/><path d="${p}" fill-rule="evenodd" fill="url(#xPh)" opacity="${white ? .55 : .3}"/>${window.CHESS_SLIT[CHK[Math.abs(v)]] ? `<path d="${window.CHESS_SLIT[CHK[Math.abs(v)]]}" fill="none" stroke="${white ? '#8d7c58' : '#6a5a48'}" stroke-width="1.5" stroke-linecap="round"/>` : ''}</g>`; };
-    let st = '', taps = '';
-    for (let i = 0; i < 64; i++) {
-      const [r, c] = D(i), x = 2 + c * 10, y = 2 + r * 10, v = b.board[i];
-      if (v) st += `<g data-pc="${i}">${piece(v, x, y)}</g>`;
-      if (v && sel === i) st += `<rect x="${x + .4}" y="${y + .4}" width="9.2" height="9.2" fill="none" stroke="#B98318" stroke-width=".9"/>`;
-      if (targets.has(i)) st += v && (v > 0) !== (A.mySeat === 0) && A.caps ? `<rect x="${x + .6}" y="${y + .6}" width="8.8" height="8.8" rx="1" fill="none" stroke="#E2553A" stroke-width=".9"/>` : `<circle cx="${x + 5}" cy="${y + 5}" r="1.7" fill="#B98318" opacity=".85"/>`;
-      taps += `<rect x="${x}" y="${y}" width="10" height="10" fill="transparent" data-i="${i}"/>`;
-    }
-    const XY = (i) => { const [r, c] = D(i); return [2 + c * 10, 2 + r * 10]; };
-    const ghosts = d.gone.map(([j, v]) => `<g data-gh="${j}">${piece(v, ...XY(j))}</g>`).join('');
+    taps += tapsTo;
+    const XY = (i) => { const p = C(i); return [p.x, p.y]; };
+    const ghosts = d.gone.map(([j, v]) => `<g data-gh="${j}">${piece(v, j)}</g>`).join('');
     // from の駒を i へ動かす(1 つなら打つ。昇格の候補が複数なら選ぶ)。動かせなければ false
     const moveTo = (from, i) => {
       const ms = from != null ? A.view.legal.filter((m) => cFrom(m) === from && cTo(m) === i) : [];
@@ -286,6 +295,7 @@
         if (ev.pointerId !== e.pointerId) return;
         const dx = ev.clientX - sx, dy = ev.clientY - sy;
         if (!moved && Math.hypot(dx, dy) < 6) return;
+        if (!moved) pc.parentNode.insertBefore(pc, svgEl.querySelector('path[data-i]')); // 動かす間は、ほかの駒より手前に出す
         moved = true; pc.setAttribute('transform', `translate(${dx / ctm.a},${dy / ctm.d})`); pc.style.pointerEvents = 'none';
       };
       const up = (ev) => {
@@ -294,22 +304,25 @@
         if (!moved) return;
         if (typeof dragJust !== 'undefined') { dragJust = true; setTimeout(() => { dragJust = false; }, 0); }
         pc.removeAttribute('transform'); pc.style.pointerEvents = '';
-        if (ev.type === 'pointercancel') return;
-        const hit = document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x.dataset && x.dataset.i != null && svgEl.contains(x));
-        if (!hit || !moveTo(from, +hit.dataset.i)) { A.sel = null; A.redraw(); }
+        if (ev.type === 'pointercancel') return A.redraw();
+        // 放した所は、駒の足元のマスで決める(駒の頭をつかんで動かした時も、見た目どおりに置ける)。そこへ行けない時は、指した所のマス
+        const base = C(from), g = CHB.cam.inv((base.x + (ev.clientX - sx) / ctm.a) / B3.U, (base.y + (ev.clientY - sy) / ctm.d) / B3.U), c1 = Math.floor(g.x + 4), r1 = Math.floor(4 - g.y);
+        const under = c1 >= 0 && c1 < 8 && r1 >= 0 && r1 < 8 ? (flip ? (7 - r1) * 8 + 7 - c1 : r1 * 8 + c1) : -1;
+        const hit = under === from ? null : document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x.dataset && x.dataset.i != null && svgEl.contains(x));
+        if (!(under >= 0 && under !== from && moveTo(from, under)) && !(hit && moveTo(from, +hit.dataset.i))) { A.sel = null; A.redraw(); }
       };
       addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     };
     // 取った駒は、動いた駒が着く時に消える
     const ms = 360 * A.speed;
-    d.moves.forEach(([f, t]) => animSlide(q(`[data-pc="${t}"]`), [XY(f), XY(t)], ms, Math.abs(b.board[t]) === 2 ? .12 : .04));
+    d.moves.forEach(([f, t]) => { const n = Math.abs(b.board[t]) === 2; animSlide(q(`[data-pc="${t}"]`), path3([f, t], C), ms, n ? .05 : .02, 0, n ? 7 : 1.6, ORG.chess); });
     d.gone.forEach(([j]) => { const mvd = d.moves.find(([, t]) => t === j); const [fx, fy] = mvd ? XY(mvd[0]) : XY(j), [tx, ty] = XY(j);
       animKnock(q(`[data-gh="${j}"]`), tx - fx, ty - fy, ms * .82, A); A.sfx('WOOD', 340 + 120, { volume: .7, rate: 1.15 }); });
     if (d.moves.length) { A.land(340); A.anim(d.gone.length ? 760 : 400); }
   }
 
   // ---------------------------------------------------------------- チャイニーズチェッカー(木の盤・くぼみ・ガラス玉)
-  const CC_G = ['kR', 'kU', 'kG', 'kY', 'kP', 'kK'], CC_COL = ['#C8463C', '#3F78C4', '#3E9B63', '#E0AD4A', '#7A5AC0', '#2A2A30'];
+  const CC_COL = ['#b5463a', '#3f6fa9', '#46905f', '#cf9f3a', '#7a60a8', '#3a3a40'];
   function chinese(b, A) {
     const me = A.mySeat, players = b.camps.length;
     A.strip(Array.from({ length: players }, (_, k) => `<div class="pl${A.view.toMove === k ? ' turn' : ''}"><span class="dot" style="background:${CC_COL[k]}"></span><span class="who"><span class="nm">${esc(A.name(k))}</span><span class="nt">${A.note(k) || ''}</span></span></div>`).join(''));
@@ -319,7 +332,8 @@
     const Dd = 5.2, X0 = 52, Y0 = 50;
     const P = (i) => { const [qq, r] = b.pts[i]; return [X0 + (qq + r / 2) * Dd, Y0 + r * Dd * 0.866]; };
     const d = diff(A, 'cc', b.board);
-    let s = `<svg viewBox="0 0 104 100" role="img" aria-label="チャイニーズチェッカーの盤"><defs>${DEFS}</defs><circle cx="52.4" cy="51" r="49" fill="#000" opacity=".3"/><circle cx="52" cy="50" r="49" fill="url(#kWood)"/><circle cx="52" cy="50" r="46.6" fill="none" stroke="rgba(255,255,255,.18)" stroke-width=".6"/><circle cx="52" cy="50" r="45" fill="none" stroke="rgba(0,0,0,.18)" stroke-width=".5"/>`;
+    B3.preload(['chinese', ...'rugypk'].map((k) => (k.length === 1 ? 'marble-' + k : k)));
+    let s = `<svg class="b3d" viewBox="0 0 104 100" role="img" aria-label="チャイニーズチェッカーの盤">${B3.flat('chinese', 104, 100, 4.875)}`;
     // 陣地の色(うすく)
     const triOf = (i) => { const [qq, r] = b.pts[i], ss = -qq - r; return r < -4 ? 'a' : r > 4 ? 'b' : qq > 4 ? 'c' : qq < -4 ? 'd' : ss > 4 ? 'e' : ss < -4 ? 'f' : ''; };
     if (!prev.ccTri || prev.ccTri.h !== A.handle) { const m = {}; b.board.forEach((v, i) => { const t = triOf(i); if (v && t) m[t] = v - 1; }); prev.ccTri = { h: A.handle, m }; }
@@ -327,8 +341,7 @@
     let st = '', taps = '';
     for (let i = 0; i < b.pts.length; i++) {
       const [x, y] = P(i), v = b.board[i];
-      s += `<circle cx="${x}" cy="${y}" r="1.3" fill="url(#kHole)"/><circle cx="${x}" cy="${y + .25}" r="1.3" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".18"/>`;
-      if (v) st += `<g data-pc="${i}"><circle cx="${x + .25}" cy="${y + .55}" r="1.95" fill="#000" opacity=".32"/><circle cx="${x}" cy="${y}" r="1.95" fill="url(#${CC_G[v - 1]})"/><ellipse cx="${x - .6}" cy="${y - .75}" rx=".7" ry=".42" fill="#fff" opacity=".75" transform="rotate(-30 ${x - .6} ${y - .75})"/></g>`;
+      if (v) st += `<g data-pc="${i}">${B3.top('marble-' + 'rugypk'[v - 1], x, y, 1.95)}</g>`;
       if (sel === i) st += `<circle cx="${x}" cy="${y}" r="2.6" fill="none" stroke="#FFF6D8" stroke-width=".55"/>`;
       else if (!sel && A.view.human && movable.has(i) && A.hints) st += `<circle cx="${x}" cy="${y}" r="2.45" fill="none" stroke="rgba(255,246,216,.55)" stroke-width=".3"/>`;
       if (tg.has(i)) st += `<circle cx="${x}" cy="${y}" r=".85" fill="#FFF6D8"/>`;
@@ -405,27 +418,22 @@
     const cnt = (pts, bar, off) => [...pts.map((v) => v), bar[0], -bar[1], off[0], -off[1]];
     const now = cnt(b.points, b.bar, b.off);
     prev[key] = { h: A.handle, c: now, dice: b.dice.join(','), shown: b.shown.join(',') };
-    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="バックギャモンの盤"><defs>${DEFS}<radialGradient id="bgGlowB"><stop offset=".5" stop-color="#2E86FF" stop-opacity="0"/><stop offset=".74" stop-color="#4C9BFF" stop-opacity=".95"/><stop offset="1" stop-color="#4C9BFF" stop-opacity="0"/></radialGradient><radialGradient id="bgGlowR"><stop offset=".5" stop-color="#FF3B30" stop-opacity="0"/><stop offset=".74" stop-color="#FF4A3D" stop-opacity=".95"/><stop offset="1" stop-color="#FF4A3D" stop-opacity="0"/></radialGradient><linearGradient id="bgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EBDDBE"/><stop offset="1" stop-color="#DCCBA4"/></linearGradient></defs>
-      <rect width="${W}" height="${H}" rx="6" fill="#5A3A22"/><rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="5" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1"/>
-      <rect x="${left0}" y="${F}" width="${6 * TW}" height="${H - 2 * F}" fill="url(#bgF)"/><rect x="${right0}" y="${F}" width="${6 * TW}" height="${H - 2 * F}" fill="url(#bgF)"/>
-      <rect x="${F + 6 * TW}" y="${F - 2}" width="${BAR}" height="${H - 2 * F + 4}" fill="#4A2F1B"/><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" rx="2" fill="#3E2716"/><rect x="${field + 2}" y="${H / 2 - .6}" width="${OFFW}" height="1.2" fill="#5A3A22"/>`;
-    for (let i = 0; i < 24; i++) {
-      const x = X(i), t = top(i), dark = (i % 2 === 0) === t;
-      s += `<polygon points="${x - TW / 2 + .5},${t ? F : H - F} ${x + TW / 2 - .5},${t ? F : H - F} ${x},${t ? F + 52 : H - F - 52}" fill="${dark ? '#9E2B25' : '#2C4A3E'}"/>`;
-      if (tg.has(i)) s += `<polygon points="${x - TW / 2 + .5},${t ? F : H - F} ${x + TW / 2 - .5},${t ? F : H - F} ${x},${t ? F + 52 : H - F - 52}" fill="#FFC65C" opacity=".35"/>`;
-    }
+    B3.preload(['backgammon', 'disc-w', 'disc-b']);
+    let s = `<svg class="b3d" viewBox="0 0 ${W} ${H}" role="img" aria-label="バックギャモンの盤"><defs><radialGradient id="bgGlowB"><stop offset=".5" stop-color="#2E86FF" stop-opacity="0"/><stop offset=".74" stop-color="#5b93cf" stop-opacity=".95"/><stop offset="1" stop-color="#5b93cf" stop-opacity="0"/></radialGradient><radialGradient id="bgGlowR"><stop offset=".5" stop-color="#d9573f" stop-opacity="0"/><stop offset=".74" stop-color="#d9573f" stop-opacity=".95"/><stop offset="1" stop-color="#d9573f" stop-opacity="0"/></radialGradient></defs>${B3.flat('backgammon', W, H, 14)}`;
+    const pt = (x, t, len, attr) => `<polygon points="${x - TW / 2 + .5},${t ? F : H - F} ${x + TW / 2 - .5},${t ? F : H - F} ${x},${t ? F + len : H - F - len}" ${attr}/>`;
+    for (let i = 0; i < 24; i++) if (tg.has(i)) s += pt(X(i), top(i), 52, 'fill="#e3b85c" opacity=".5"');
     let st = '';
-    const chk = (x, y, side, attr = '') => `<g ${attr}>${stoneG(x, y, R, side === 0 ? 'kW' : 'kK')}<circle cx="${x}" cy="${y}" r="${R * .62}" fill="none" stroke="${side === 0 ? '#C9BFA6' : '#55555c'}" stroke-width=".5"/></g>`;
+    const chk = (x, y, side, attr = '') => `<g ${attr}>${B3.top(side === 0 ? 'disc-w' : 'disc-b', x, y, R)}</g>`;
     for (let i = 0; i < 24; i++) {
       const n = Math.abs(b.points[i]), side = b.points[i] > 0 ? 0 : 1, x = X(i);
       for (let k = 0; k < n; k++) st += chk(x, SY(i, k, n), side, k === n - 1 ? `data-top="${i}"` : '');
-      if (sel === i && n) { const t = top(i); st = `<polygon points="${x - TW / 2 + .5},${t ? F : H - F} ${x + TW / 2 - .5},${t ? F : H - F} ${x},${t ? F + 58 : H - F - 58}" fill="#E5322B" opacity=".25"/>` + st; st += `<circle cx="${x}" cy="${SY(i, n - 1, n)}" r="${R + 4.2}" fill="url(#bgGlowR)" class="bgpulse"/>`; }
+      if (sel === i && n) { const t = top(i); st = pt(x, t, 58, 'fill="#d9573f" opacity=".25"') + st; st += `<circle cx="${x}" cy="${SY(i, n - 1, n)}" r="${R + 4.2}" fill="url(#bgGlowR)" class="bgpulse"/>`; }
       else if (sel == null && A.view.human && fromSet.has(i) && n && A.hints) st += `<circle cx="${x}" cy="${SY(i, n - 1, n)}" r="${R + 4}" fill="url(#bgGlowB)" class="bgpulse"/>`;
     }
     for (const side of [0, 1]) for (let k = 0; k < b.bar[side]; k++) st += chk(BX, side === 0 ? H / 2 + 14 + k * 2 * R * .8 : H / 2 - 14 - k * 2 * R * .8, side, k === b.bar[side] - 1 ? `data-top="bar${side}"` : '');
     if (sel === 24) st += `<rect x="${F + 6 * TW}" y="${F}" width="${BAR}" height="${H - 2 * F}" fill="none" stroke="#FFC65C" stroke-width="1.2"/>`;
     // 上がった駒(横から見た薄い板)
-    for (const side of [0, 1]) for (let k = 0; k < b.off[side]; k++) { const y = side === 0 ? H - F - 3 - k * 3.6 : F + 3 + k * 3.6; st += `<rect x="${field + 3.5}" y="${y - 1.5}" width="${OFFW - 3}" height="3" rx="1.2" fill="${side === 0 ? '#F3EEE0' : '#2A2A30'}" stroke="${side === 0 ? '#B9AC8C' : '#000'}" stroke-width=".4"/>`; }
+    for (const side of [0, 1]) for (let k = 0; k < b.off[side]; k++) { const y = side === 0 ? H - F - 3 - k * 3.6 : F + 3 + k * 3.6; st += `<rect x="${field + 3.5}" y="${y - 1.5}" width="${OFFW - 3}" height="3" rx="1.2" fill="${side === 0 ? '#e6d8b8' : '#4a3a31'}" stroke="${side === 0 ? '#a8946a' : '#1f1712'}" stroke-width=".4"/>`; }
     // サイコロ(自分の側の盤の真ん中)
     const dv = b.dice.length ? b.dice : b.shown, rolledNow = o && b.dice.length && (o.dice !== b.dice.join(',') || o.shown !== b.shown.join(',')) && b.dice.length >= 2 && (o.dice === '' || b.dice.length >= (o.dice.split(',').length));
     const canRoll = legal.includes(0);
@@ -437,7 +445,7 @@
     const ghostAt = (i) => { const n = b.points[i] === 0 || (b.points[i] > 0) === (mySide === 0) ? Math.abs(b.points[i]) : 0; return chk(X(i), SY(i, n, n + 1), mySide); };
     const taps = Array.from({ length: 24 }, (_, i) => { const r = `<rect x="${X(i) - TW / 2}" y="${top(i) ? F : H / 2}" width="${TW}" height="${H / 2 - F}" fill="transparent" data-p="${i}"/>`; return tg.has(i) ? `<g class="tapg"><g class="gh">${ghostAt(i)}</g>${r}</g>` : r; }).join('')
       + `<rect x="${F + 6 * TW}" y="${F}" width="${BAR}" height="${H - 2 * F}" fill="transparent" data-p="24"/>`
-      + (tg.has(-1) ? `<g class="tapg"><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="rgba(255,217,79,.25)"/><g class="gh"><rect x="${field + 3.5}" y="${mySide === 0 ? H - F - 3 - b.off[0] * 3.6 - 1.5 : F + 3 + b.off[1] * 3.6 - 1.5}" width="${OFFW - 3}" height="3" rx="1.2" fill="${mySide === 0 ? '#F3EEE0' : '#2A2A30'}"/></g><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="transparent" data-off="1"/></g>` : `<rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="transparent" data-off="1"/>`);
+      + (tg.has(-1) ? `<g class="tapg"><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="rgba(255,217,79,.25)"/><g class="gh"><rect x="${field + 3.5}" y="${mySide === 0 ? H - F - 3 - b.off[0] * 3.6 - 1.5 : F + 3 + b.off[1] * 3.6 - 1.5}" width="${OFFW - 3}" height="3" rx="1.2" fill="${mySide === 0 ? '#e6d8b8' : '#4a3a31'}"/></g><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="transparent" data-off="1"/></g>` : `<rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="transparent" data-off="1"/>`);
     A.board(s + st + taps + dice + '</svg>', (e) => {
       if (!A.view.human) return;
       if (e.roll != null && canRoll) return A.play(0);

@@ -77,6 +77,7 @@
   function BOP(sim, icId, opts) {
     opts = opts || {};
     this.sim = sim;
+    Object.defineProperty(sim, '_bop', { value: this, enumerable: false, configurable: true, writable: true });   // (保存に入れない) シナリオ (scenario.js) が主循環ポンプの台数・流量を読む
     var hot = icId === 'hot_standby', cold = icId === 'cold_shutdown', low = icId === 'low_power_test';
     this.role = ROLES[opts.role] ? opts.role : 'op';
     this.malfunctions = opts.malfunctions !== false;
@@ -394,6 +395,15 @@
     // -- 主循環ポンプの弁
     var eff = 0, loopEff = [0, 0];
     this._mcpTrip = [];
+    // 故障「主循環ポンプ 流量低下」(mcp.degrade): 故障の pump.trip で止まったループ (無ければループ 1) の、運転中で壊れていない最初の 1 台の流量を下げる。
+    // 一度決めた 1 台は、故障が消えるまで変えない
+    var dg = (sim.faultState && sim.faultState.mcpDegrade) || 0;
+    if (dg <= 0) this._degIdx = null;
+    else if (this._degIdx == null) {
+      var LD = this._fTripLoop != null ? this._fTripLoop : 0;
+      for (var qd = LD * 4; qd < LD * 4 + 4; qd++) if (pumps[qd] && this.mcp[qd].prev && !this.broken['mcp' + (qd + 1)]) { this._degIdx = qd; break; }
+    }
+    this._degF = dg;
     var sepLv = sim.drumLevel + sim.swell;
     for (var i = 0; i < 8; i++) {
       var m = this.mcp[i], run = !!pumps[i];
@@ -410,7 +420,7 @@
       if (run && VF(m.outP) < 0.1) { m.outClosedRun += dt; if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)'); }
       else m.outClosedRun = 0;
       m.prev = run;
-      if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) { var e1 = VF(m.inP) * VF(m.outP); eff += e1; loopEff[i >> 2] += e1; }
+      if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) { var e1 = VF(m.inP) * VF(m.outP) * this._degMul(i); eff += e1; loopEff[i >> 2] += e1; }
     }
     // 故障の「主循環ポンプ トリップ」(engine の pump.trip / 全交流電源喪失) は、運転中のポンプの遮断器を開いて表す
     // (ランプが消え、保護 АЗ-1/АЗ-5 も台数で働く)。台数の多いループから 1 台ずつ。修理は 記録・保守 で
@@ -425,7 +435,8 @@
       var LL = cntL[1] > cntL[0] ? 1 : 0, pick = -1;
       for (q = LL * 4; q < LL * 4 + 4; q++) if (pumps[q] && this.mcp[q].prev && tripped.indexOf(q) < 0) { pick = q; break; }
       if (pick < 0) break;
-      eff -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP); loopEff[LL] -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP);
+      this._fTripLoop = LL;
+      eff -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP) * this._degMul(pick); loopEff[LL] -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP) * this._degMul(pick);
       this.breakEq('mcp' + (pick + 1), 'トリップ');
     }
     eff = Math.max(0, eff); loopEff[0] = Math.max(0, loopEff[0]); loopEff[1] = Math.max(0, loopEff[1]);
@@ -861,6 +872,7 @@
    *  АЗ-1 (出力 60% へ): 4 台中 2 台・3 台中 1 台が止まった時 (= 残り 2 台)。流量低が 4 台中 2 台・3 台中 1 台。
    *  流量低は、起動後に出口弁が一度全開になったポンプだけを数える (起動中の弁の開き途中では出さない。推定)。
    *  運転規程 p.11: 出力 60% 超はループあたり 3 台運転 (1 台予備)。60% 超で 2 台以下のループがあれば記録に出す。 */
+  BOP.prototype._degMul = function (i) { return this._degIdx === i ? 1 - (this._degF || 0) : 1; };
   BOP.prototype._mcpProtect = function (dt, loopEff) {
     var sim = this.sim, self = this;
     if (!this._mcpCnt) this._mcpCnt = [-1, -1];
@@ -869,14 +881,15 @@
       var cnt = 0, low = 0, armed = 0;
       for (var j = 0; j < 4; j++) {
         var i = L * 4 + j, m = this.mcp[i];
-        if (!m.prev) { m.flowArmed = false; m.lowT = 0; continue; }
+        if (!m.prev) { m.flowArmed = false; m.lowT = 0; m.q1 = 0; continue; }
         cnt++;
         if (VF(m.outP) > 0.99) m.flowArmed = true;
         if (!m.flowArmed) continue;
         armed++;
         // 1 台の流量 (定格 1 台分 = 8000 m3/h が 1)。弁で絞られた分は loopEff の内訳で配る
-        var e1 = (m.inl && m.out && !this.broken['mcp' + (i + 1)]) ? VF(m.inP) * VF(m.outP) : 0;
+        var e1 = (m.inl && m.out && !this.broken['mcp' + (i + 1)]) ? VF(m.inP) * VF(m.outP) * this._degMul(i) : 0;
         var q1 = loopEff[L] > 0 ? this.loopFlow[L] * e1 / loopEff[L] : 0;
+        m.q1 = q1;
         m.lowT = q1 < 0.625 ? (m.lowT || 0) + dt : 0;
         if (m.lowT > 1) low++;
       }
@@ -1069,8 +1082,8 @@
       case 'sc-man': tb.auto = false; return true;
       case 'tvsel-startup': if (tb.main && sim.thermalFrac > 0.2) return '熱出力 20% 超ではタービン起動弁へ戻せない'; tb.main = false; return true;
       case 'tvsel-main': if (!tb.main && (g80 = this._gate80())) return g80; tb.main = true; return true;   // 原作: 80 MW で主弁へ (圧力の条件なし。並列時の圧力が設定になるため 2026-12-16)
-      case 'tpset-plus': tb.pset = clamp(Math.round((tb.pset + 0.05) * 100) / 100, 5, 8); return true;
-      case 'tpset-minus': tb.pset = clamp(Math.round((tb.pset - 0.05) * 100) / 100, 5, 8); return true;
+      case 'tpset-plus': tb.pset = clamp(Math.round((tb.pset + 0.05) * 100) / 100, 4, 8); return true;
+      case 'tpset-minus': tb.pset = clamp(Math.round((tb.pset - 0.05) * 100) / 100, 4, 8); return true;
       case 'sync-on': if (tb.syncOn) return false; tb.syncOn = true; return true;
       case 'sync-off': if (!tb.syncOn) return false; tb.syncOn = false; return true;
       case 'avr-auto': if (tb.avr !== false) return false; tb.avr = true; return true;
@@ -1091,7 +1104,7 @@
         if (Math.abs(slip) > 0.15 || Math.abs(tb.phase) > 25) {
           tb.vib += 5; this.breakEq('gen', '非同期 投入'); sim.tripTurbine(); return true;
         }
-        tb.brk = true; tb.pset = clamp(Math.round(sim.drumPressureMPa * 20) / 20, 5, 8); tb.pInt = 0;   // 原作: 投入した時の主蒸気圧力をそのまま圧力設定にする
+        tb.brk = true; tb.pset = clamp(Math.round(sim.drumPressureMPa * 20) / 20, 4, 8); tb.pInt = 0;   // 原作: 投入した時の主蒸気圧力をそのまま圧力設定にする
         this._event('発電機 遮断器 投入'); return true;
       case 'brk-open':
         if (!tb.brk) return false;   // 既にその状態の操作は無効(計算側ガード)

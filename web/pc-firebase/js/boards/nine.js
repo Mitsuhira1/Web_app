@@ -119,7 +119,9 @@ const cyCard = (c, w, cls = '', key = '') => {
   if (!c) return `<span class="cy-card slot" ${st}></span>`;
   if (c.hidden) return `<span class="cy-card back ${cls}" ${st}${kp}>${PAW}</span>`;
   const k = c.kind === 'num' ? (c.value < 0 ? 'neg' : 'num') : 'sp ' + c.kind;
-  return `<span class="cy-card ${k} ${cls}" ${st}${kp}><b>${esc(c.short)}</b></span>`;
+  // 「MAX→0」は札の幅に入らないので、矢印の前で 2 行に分ける
+  const two = c.short.includes('→');
+  return `<span class="cy-card ${k} ${two ? 'two' : ''} ${cls}" ${st}${kp}><b>${esc(c.short).replace('→', '<br>→')}</b></span>`;
 };
 const hearts = (b, i) => {
   let s = '';

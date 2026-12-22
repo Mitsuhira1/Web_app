@@ -1,4 +1,4 @@
-/* 7号機 タブの指示計: 主操作盤 21-01 と同じ横長の指示計(札・名前・目盛・数字の窓)。範囲が無い物(状態・台数)は数字の窓だけ */
+/* 4号機 タブの指示計: 主操作盤 21-01 と同じ横長の指示計(札・名前・目盛・数字の窓)。範囲が無い物(状態・台数)は数字の窓だけ */
 (function () {
   'use strict';
   var RANGE = [[/回転数 rpm/, 0, 1100], [/タービン.*回転数|^回転数 rpm$/, 0, 1100], [/IHX 出口|2 次 出口|炉出口/, 300, 650], [/SG 出口|2 次 入口|炉入口/, 250, 450],
@@ -43,7 +43,7 @@
     }, 1000);
   };
 })();
-/* 7号機 BN-800 主操作盤 (engine-bn800.js を駆動する) */
+/* 4号機 BN-800 主操作盤 (engine-bn800.js を駆動する) */
 (function () {
   'use strict';
   var B = window.PowerPlantSimBN800;
@@ -623,7 +623,7 @@
     get: function (s) { return s.feedValve; }, set: function (s, v) { s.feedValve = Math.max(0, Math.min(1, v)); },
     isAuto: function (s) { return s.feedAuto; }, setAuto: function (s, on) { s.feedAuto = !!on; } });
   PPSMA.add({ id: 'b7tv', name: '蒸気加減弁', tag: '51-11', stroke: 10, ramp: 60,
-    get: function (s) { return s.tvTarget; }, set: function (s, v) { s.setTV(v); }, blocked: function (s) { return s.tgTripped; } });
+    get: function (s) { return s.tvTarget; }, set: function (s, v) { s.setTV(v); }, blocked: function (s) { return s.tgTripped || s.brk; } });   // 並列中は負荷設定 (出力調節) が弁を動かす。手動の指令が残って弁を引き戻さないようにする
   PPSMA.add({ id: 'b7ld', kind: 'sp', name: '負荷設定', tag: '51-21', lo: 0, hi: 900, labels: [0, 450, 900], unit: 'MW', dec: 0, cells: 4,
     sp: function (s) { return s.loadSet; }, pv: function (s) { return s.getState().elecMW; },
     dn: function (s) { s.setLoad(s.loadSet - 10); }, up: function (s) { s.setLoad(s.loadSet + 10); } });

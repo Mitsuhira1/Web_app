@@ -1,4 +1,4 @@
-/* 7号機 BN-800 サブタブ 高密度盤 (2号機 pwr-bop.css の共通部と同じ寸法・部品) */
+/* 4号機 BN-800 サブタブ 高密度盤 (2号機 pwr-bop.css の共通部と同じ寸法・部品) */
 /* サブタブ共通コンテナ (#board 1280x800, .dcs-top 76px → 724px) */
 .b7v{height:724px;padding:6px;overflow:hidden;background:#4c5154;box-sizing:border-box}
 .b7v .panel{background:#c6c3b4;border:1.5px solid #33373a;padding:5px 7px;display:flex;flex-direction:column;min-height:0;min-width:0}

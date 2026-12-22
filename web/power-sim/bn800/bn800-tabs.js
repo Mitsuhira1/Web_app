@@ -1,4 +1,4 @@
-/* 7号機 BN-800 サブタブ (1次系・IHX / 2次系・SG / タービン・復水器) を 2号機 PWR と同じ密度の盤にする。
+/* 4号機 BN-800 サブタブ (1次系・IHX / 2次系・SG / タービン・復水器) を 2号機 PWR と同じ密度の盤にする。
  * 盤部品は 2号機と同じ: 銘板 (.pttl .mp + .tagplate)・目盛付き帯指示計 (.strip .bar[data-range], edgemeter.js)・
  * 銘板付き 40×40 照光押ボタン (.pps-cells)・7セグ窓 (.dig)・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
  * 復水・純水・脱気器・循環水は全号機共通の PPBopCommon.createFeedCond を BN-800 の蒸気・給水流量で動かす。
@@ -29,12 +29,18 @@
   var msg = '';
   function note(t) { msg = t; var el = $('b7note'); if (el) el.textContent = t; }
 
+  var cwSim = null, cwLast = false;
   function step(dt) {
     var sim = S(), g = sim.getState();
     var stTph = g.steamFlow * 3.6, fwTph = g.feedFlow * 3.6;
     // 循環水ポンプの台数 → エンジンの循環水 (0 台で停止)
     var cwN = fc.state.cond.cw.filter(function (c) { return c.run; }).length;
-    if ((cwN > 0) !== !!sim.cwOn) sim.setCW(cwN > 0);
+    if ((cwN > 0) !== !!sim.cwOn) {
+      // 主操作盤の 循環水 入/切 や母線の電圧低下で変わった時はポンプ側を合わせ、復水器の盤のポンプで変わった時はエンジン側を合わせる
+      if (sim === cwSim && !!sim.cwOn !== cwLast) fc.state.cond.cw.forEach(function (c) { c.run = !!sim.cwOn; });
+      else sim.setCW(cwN > 0);
+    }
+    cwSim = sim; cwLast = !!sim.cwOn;
     var r = fc.step(dt, { steamFlowTph: stTph, feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
     // Na 純化 (コールドトラップ): 運転で O2 は 1 ppm へ、止めると上がる。閉塞温度は O2 から
     M.ct.forEach(function (c, i) {
@@ -224,7 +230,7 @@
   saf += '<div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(92)) + strip('62-33', '1 次 Na 流量', 'priF', 0, 120, '%', rzL(25)) +
     strip('62-34', '炉出口 Na', 'tOut', 300, 650, '℃', rzH(83)) + strip('62-35', '炉入口 Na', 'tIn', 250, 450, '℃', rzH(80)) + '</div></div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('崩壊熱除去 AHX', '62-01') + strip('62-02', '崩壊熱', 'dH', 0, 150, 'MW') + strip('62-03', 'AHX-1 ダンパ', 'ahxD0', 0, 100, '%') + strip('62-04', 'AHX-2 ダンパ', 'ahxD1', 0, 100, '%') +
-    strip('62-05', '2 次 ループ 1 温度', 'sH0', 250, 600, '℃') + strip('62-06', '2 次 ループ 2 温度', 'sH1', 250, 600, '℃') +
+    strip('62-05', '2次 ループ1 温度', 'sH0', 250, 600, '℃') + strip('62-06', '2次 ループ2 温度', 'sH1', 250, 600, '℃') +
     '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells winb">' +
     cell('AHX-1', 'ahx-on-0', '起動', 'ahxon0', 'ahx-off-0', '停止', 'ahxoff0', null, null, 1) + cell('AHX-2', 'ahx-on-1', '起動', 'ahxon1', 'ahx-off-1', '停止', 'ahxoff1', null, null, 1) +
     '</div></div><div class="ma-bank"><div class="ma" data-ma="b7ahx0"></div><div class="ma" data-ma="b7ahx1"></div></div></div></div>';

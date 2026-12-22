@@ -226,13 +226,15 @@
     // 外れの印が付いた札・まためくれる札は取った札ではない。消した印が残っていたら戻す
     up.forEach((i) => { if (z.cards[i].hi || legal.has(i)) memSt.hidden.delete(i); });
     const missBack = memSt.missDone === moves;
-    const rows = Math.ceil(z.cards.length / z.cols);
+    // パソコンの横長の卓では、列を増やして札を大きくする(8 列 7 段だと札が小さく、左右が大きく空いていた)。並びは対局の間は変えない
+    if (memSt.cols == null) { const n = z.cards.length, bw = document.getElementById('boardwrap'), W = bw ? bw.clientWidth : 0, H = bw ? bw.clientHeight : 0, wide = innerWidth > innerHeight * 1.2 && innerHeight > 540 && H > 0, room = Math.min(150, 100 * W / H) * .86, size = (c) => Math.min(86 / Math.ceil(n / c) * 5 / 7, room / c); memSt.cols = z.cols; if (wide) for (let c = z.cols + 1; c <= 13; c++) if (size(c) > size(memSt.cols) + .2) memSt.cols = c; }
+    const cols = memSt.cols, rows = Math.ceil(z.cards.length / cols);
     const cells = z.cards.map((c, i) => {
       if (!c.back && memSt.hidden.has(i)) return `<span class="pc mem-empty" data-pos="${i}"></span>`;
       if (!c.back && c.hi && missBack) { const can = human && legal.has(i); return pc(-1, can ? 'tap' : '', `data-pos="${i}" ${can ? `data-k="${i}" data-mm="${i}"` : ''}`); }
       return c.back ? pc(-1, c.m != null && human ? 'tap' : '', `data-pos="${i}" ${c.m != null ? `data-k="${i}"` : ''}`) : pc(c.id, `${nf.includes(i) ? 'flipin' : ''} ${c.hi ? 'miss' : ''}`, `data-pos="${i}"`);
     }).join('');
-    A.board(wrap('rect mem', `<div class="mgrid" style="--cols:${z.cols};--rows:${rows}">${cells}</div>`, null), (d) => {
+    A.board(wrap('rect mem', `<div class="mgrid" style="--cols:${cols};--rows:${rows}">${cells}</div>`, null), (d) => {
       if (d.k == null || !human) return;
       const c = z.cards[+d.k];
       if (c && c.m != null) return A.play(c.m);
@@ -433,13 +435,14 @@
       if (same.length === 3 && ms.length === 1) same.forEach((c) => tgt.set(c.id, ms[0]));
     }
     if (human && t.phase === 1) for (const m of A.view.legal) { const f = m - t.mTake - 1; if (f >= 0) tgt.set(f, m); }
-    const caps = (p, cls) => { const g = [[], [], [], []]; t.cap[p].forEach((c) => g[kindOf(c)].push(c)); return `<div class="hcap ${cls}">${['光', 'タネ', '短冊', 'カス'].map((n, k) => `<div class="hgrp"><small>${n} ${g[k].length}</small><div>${g[k].map((c) => `<span class="pc svgc hana mini">${window.HANA(c)}</span>`).join('')}</div></div>`).join('')}</div>`; };
+    const caps = (p, cls) => { const g = [[], [], [], []]; t.cap[p].forEach((c) => g[kindOf(c)].push(c)); return `<div class="hcap ${cls}">${['光', 'タネ', '短冊', 'カス'].map((n, k) => `<div class="hgrp"><small>${n} ${g[k].length}</small><div style="--n:${g[k].length || 1}">${g[k].map((c) => `<span class="pc svgc hana mini">${window.HANA(c)}</span>`).join('')}</div></div>`).join('')}</div>`; };
+    const hinfo = String(b.info || '').replace(/^\d+局目[・\s]*/, ''); // 何局目かは左上の札に出ている
     const nfF = fresh(A, 'hf', field.map((c) => c.id)), nfC = fresh(A, 'hc' + me, t.cap[me]), nfO = fresh(A, 'ho', t.cap[opp]);
     const table = `<div class="hopp"><span class="face">${esc(A.name(opp)[0])}</span><b>${esc(A.name(opp))}</b><span class="hbacks">${Array.from({ length: t.opp }, () => '<span class="pc hback mini"></span>').join('')}</span></div>
       ${caps(opp, 'top')}
       <div class="hmid"><div class="hstock"><span class="pc hback"></span><small>山札 ${t.stock}</small>${t.drawn >= 0 ? `<span class="pc svgc hana drawn">${window.HANA(t.drawn)}</span>` : ''}</div>
        <div class="hfield">${field.map((c) => face('hanafuda', c, `${tgt.has(c.id) ? 'can tap' : ''} ${nfF.includes(c.id) ? 'new' : ''}`, `data-tgt="${c.id}"`)).join('')}</div></div>
-      ${caps(me, 'bottom')}<div class="pinfo hinfo">${esc(b.info || '')}</div>`;
+      ${caps(me, 'bottom')}${hinfo ? `<div class="pinfo hinfo">${esc(hinfo)}</div>` : ''}`;
     const handHtml = handRow(hand, hand.map((c, k) => face('hanafuda', c, `${k === sel ? 'on' : ''} ${human && t.phase === 0 && movesOf(c).length ? 'tap' : ''}`, `data-k="${k}"`)).join(''), 'hanah');
     A.board(wrap('rect hanat', table, handHtml), (d) => {
       if (!human) return;

@@ -1,8 +1,8 @@
 /*
- * power-plant-sim / GTHTR300 engine (10号機)
+ * power-plant-sim / GTHTR300 engine (7号機)
  * 高温ガス炉ガスタービン発電 GTHTR300 (600 MWt, 原子炉出口 850 ℃ 型, 約 275 MWe) の計算エンジン。
  * 純 JavaScript・依存なし。ブラウザ (window.PowerPlantSimGTHTR) と Node (module.exports) の両対応。
- * API は 7〜9号機と同じ: createSimulator(ic) / command* / step(dt, timeScale) / getState()。
+ * API は 4〜6号機と同じ: createSimulator(ic) / command* / step(dt, timeScale) / getState()。
  *
  * 実機の数値 (出典: Yan, MIT 講演資料 "HTGR Brayton Cycle"; JAEA ガスタービン発電システム):
  *  - 600 MWt, 冷却材ヘリウム 7 MPa, 原子炉出口 850〜950 ℃ (本機は 850 ℃ 型)

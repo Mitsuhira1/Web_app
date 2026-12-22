@@ -6,7 +6,7 @@
  * - 制御棒が動いている間の音。止まったらすぐ止まる音にする(止まった後に動く音を残さない)。
  * - ポンプ・ファンの起動・停止(遮断器の音 + 回り始め・止まる音)、発電機の遮断器、ディーゼル発電機(起動・運転・停止)。
  * - 警報: 確認していない警報があり、ブザーを止めていない間。背景: 機械室・ポンプ・発電機・変圧器。
- * - 1号機は app.js の render() から update() に状態を渡す。2〜6号機は計算の step を包んで、今の計算の状態と盤(警報窓・運転の窓)を見る。
+ * - 1号機は app.js の render() から update() に状態を渡す。2・3・8〜10号機は計算の step を包んで、今の計算の状態と盤(警報窓・運転の窓)を見る。
  * - ?sndlog=1 の時は、鳴らした物を window.__sndLog に残す(音付きの動画を作る時に、同じ時刻に音を重ねるため)。
  */
 (function () {
@@ -321,8 +321,8 @@
     DET_FAIL: { s: 'pc_beep_03', every: 4, g: 0.3 }, ROD_BLOCK: { s: 'pc_beep_04', every: 4, g: 0.3 }, PERIOD_SHORT: { s: 'pc_beep_05', every: 5, g: 0.3 }
   };
   var ALM_EQ = { s: 'bell_01', every: 8, g: 0.28, r: 0.79 }, ALM_OTHER = { s: 'warning_beep_03', every: 6, g: 0.28, r: 0.71 };
-  // 2〜6号機の警報窓: 赤(トリップ・スクラムなど)は重い警報、黄は火災報知の音を窓ごとに変えて鳴らす
-  // 2〜6号機の警報窓の音。窓ごとに決まった音を割り当て、同じ号機の違う警報が同じ音にならないようにする(2026-12-13 ユーザーの指示
+  // 2・3・8〜10号機の警報窓: 赤(トリップ・スクラムなど)は重い警報、黄は火災報知の音を窓ごとに変えて鳴らす
+  // 2・3・8〜10号機の警報窓の音。窓ごとに決まった音を割り当て、同じ号機の違う警報が同じ音にならないようにする(2026-12-13 ユーザーの指示
   // 「まったく違う警報に同じ音が使われてるのは問題」)。[赤(トリップ等)の時の音, 黄の時の音]。その色にならない窓は null。
   // リングハルス原発の録音(npp_alarm_*)は原子力の号機(1〜3号機)だけ。汽力・GTCC・揚水は使わない(2026-12-13 ユーザーの指示)。
   // キーは盤の窓の id
@@ -356,7 +356,7 @@
       'alm-over': ['pp_alarm_03', null], 'alm-tmpH': [null, FA(7)], 'alm-upEmpty': [null, WB(1)], 'alm-pumpNG': [null, WB(2)]
     }
   }[PLANT] || {};
-  // 7〜10号機: 警報窓は計算の alarms から作る(盤の窓は点滅をクラスでなく消灯で表すため)。窓ごとに違う音を割り当てる。
+  // 4〜7号機: 警報窓は計算の alarms から作る(盤の窓は点滅をクラスでなく消灯で表すため)。窓ごとに違う音を割り当てる。
   // 重い警報(盤で赤)は原子力の録音 npp_alarm → pp_alarm、軽い警報は火災報知・警告音・ベル・ビープの順。足りない分は同じ音の高さ違い。
   var ALM710 = {
     bn800: { list: 'N_HI N_HIHI PERIOD PERIOD_HIHI T_OUT_HI T_OUT_HIHI T_IN_HI FLOW_LO PUMP_TRIP NA_LVL_LO NA_LVL_HI COVER_HI SG_H2 SG_H2_HIHI STEAM_P_HI STEAM_P_LO SV TG_TRIP VAC_LO FEED_LO NA_FREEZE PAZ AZ AP NA_FIRE NA_LEAK2',
@@ -530,9 +530,9 @@
     prev = cur;
   }
 
-  /* ---------- 2〜6号機: 計算の状態と盤を見て鳴らす ---------- */
+  /* ---------- 2・3・8〜10号機: 計算の状態と盤を見て鳴らす ---------- */
   var gsim = null, gprev = null, gT = 0, silenced = false, blinkSeen = {};
-  var ack710 = {};   // 7〜10号機: 確認した警報(盤の「確認」と同じ扱い。消えたら戻す)
+  var ack710 = {};   // 4〜7号機: 確認した警報(盤の「確認」と同じ扱い。消えたら戻す)
   var gPendStart = null, gPendStop = null;   // 数値キー(台数)で数えた最後の始動・停止の模擬時刻。.stat(運転の窓)の遅れた変化を同じ機器の二重数えにしないため
   function wrapStep() {
     if (SIM710) { try { if (typeof window[SIM710] === 'function') gsim = window[SIM710](); } catch (e) {} return; }
@@ -560,7 +560,7 @@
     o.rcFast = s.recircPumpFast && s.recircPumpOn ? [0, 1].map(function (i) { return !!(s.recircPumpFast[i] && s.recircPumpOn[i]); }) : null;   // 3号機 再循環ポンプの高速
     o.mdbfp = !!s.mdbfpRunning; o.hasRpm = s.speedRpm != null || s.turbineRpm != null || s.rpm != null; o.tripped = !!(s.turbineTripped || s.tgTripped);
     if (ALM710) {
-      // 7〜10号機: ポンプ類の運転(配列)と台数、制御棒、警報は計算の値から
+      // 4〜7号機: ポンプ類の運転(配列)と台数、制御棒、警報は計算の値から
       ['pumpOn', 'pump2On', 'cwOn', 'ahx', 'sdcOn', 'rhrOn'].forEach(function (k) {
         if (Array.isArray(s[k])) s[k].forEach(function (v, i) { o.run[k + i] = !!v; if (v) o.nRun++; });
         else if (typeof s[k] === 'boolean') { o.run[k] = s[k]; if (s[k]) o.nRun++; }
@@ -674,7 +674,7 @@
     }
   }
   log({ ev: 'vol', g: LEVELS[level] });
-  // 2〜6号機の設定のウィンドウに音量の行を足す(1号機は #settings の行がそのまま出る)
+  // 2・3・8〜10号機の設定のウィンドウに音量の行を足す(1号機は #settings の行がそのまま出る)
   function addVolumeRow() {
     if (!window.PPSWin || !PPSWin.addSettingsRow || document.querySelector('[data-snd]')) return;
     PPSWin.addSettingsRow(function (T) {

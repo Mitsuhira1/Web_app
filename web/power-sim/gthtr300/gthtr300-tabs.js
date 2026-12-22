@@ -1,5 +1,5 @@
-/* 10号機 GTHTR300 サブタブ (核計装・反応度 / 炉心・ヘリウム / 再生器・前置冷却器 / ガスタービン・発電機 / 停止系・保護 / 記録・保守) を 7〜9号機と同じ密度の盤にする。
- * 盤部品は 7〜9号機と同じ: 銘板・目盛付き帯指示計・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
+/* 7号機 GTHTR300 サブタブ (核計装・反応度 / 炉心・ヘリウム / 再生器・前置冷却器 / ガスタービン・発電機 / 停止系・保護 / 記録・保守) を 4〜6号機と同じ密度の盤にする。
+ * 盤部品は 4〜6号機と同じ: 銘板・目盛付き帯指示計・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
  * 値はすべて engine-gthtr300.js から。軸振動・軸受温度だけはこのファイルの簡易モデル。 */
 (function () {
   'use strict';
@@ -17,7 +17,7 @@
     M.phase = (M.phase + (g.brk ? 0 : (g.rpm / RPM * 60 - 60) * 360 * dt)) % 360;
   }
 
-  /* ---------------- 盤の部品 (7〜9号機と同じ) ---------------- */
+  /* ---------------- 盤の部品 (4〜6号機と同じ) ---------------- */
   function strip(tno, name, k, lo, hi, unit, rz) {
     return '<div class="strip"><span class="nm"><span class="tno">' + tno + '</span>' + name + '</span><div class="bar" data-range="' + lo + ',' + hi + '">' + (rz || '') +
       '<div class="mk" data-bm="' + k + '" data-lo="' + lo + '" data-hi="' + hi + '"></div></div><span class="dig val"><span data-bv="' + k + '">0</span><span class="unit">' + unit + '</span></span></div>';
@@ -51,10 +51,10 @@
   nis += '<div class="panel fix">' + ttl('熱出力・崩壊熱', '13-41') + strip('13-42', '熱出力', 'th', 0, 700, 'MW', rzH(87)) + strip('13-43', '崩壊熱', 'dH', 0, 45, 'MW') + '</div>' +
     ann('13-82', [['中性子出力 高', 'anN1'], ['周期 短', 'anN2'], ['対数率 高', 'anN3'], ['計数率 高', 'anN4'], ['制御棒 手動', 'anN5'], ['引抜阻止', 'anN6'], ['RSS 作動', 'anN7'], ['スクラム', 'anN8']]) + '</div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('反応度 内訳', '13-51') + strip('13-52', '制御棒', 'rRod', -15000, 0, 'pcm') + strip('13-53', 'Xe', 'rXe', -3000, 0, 'pcm') +
-    strip('13-54', '燃料 (ドップラー)', 'rFu', -3000, 500, 'pcm') + strip('13-55', '黒鉛 (減速材)', 'rMo', -3000, 500, 'pcm') + strip('13-56', '合計', 'rTot', -300, 300, 'pcm') + '</div>';
+    strip('13-54', '燃料 ドップラー', 'rFu', -3000, 500, 'pcm') + strip('13-55', '黒鉛 (減速材)', 'rMo', -3000, 500, 'pcm') + strip('13-56', '合計', 'rTot', -300, 300, 'pcm') + '</div>';
   nis += '<div class="panel fix">' + ttl('キセノン・ヨウ素', '13-61') + strip('13-62', 'Xe 相対', 'xe', 0, 2.5, '比') + strip('13-63', 'I 相対', 'iR', 0, 2.5, '比') + '</div>';
   nis += rec('c8trN', '13-81', [['中性子出力 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['Xe', '#2d7a36'], ['炉心側 挿入', '#8a5a14']]) + '</div>';
-  nis += '<div class="col"><div class="panel fix">' + ttl('制御棒 30 対・後備停止系 (挿入)', '13-71') + strip('13-72', '炉心側 (内側反射体)', 'ri', 0, 100, '%') + strip('13-73', '反射体側 (外側反射体)', 'ro', 0, 100, '%') +
+  nis += '<div class="col"><div class="panel fix">' + ttl('制御棒 30 対・後備停止系 (挿入)', '13-71') + strip('13-72', '炉心側', 'ri', 0, 100, '%') + strip('13-73', '反射体側', 'ro', 0, 100, '%') +
     strip('13-74', '後備停止系 RSS', 'rss', 0, 100, '%') + '<div class="pps-cells">' + cell('炉心側', 'ri-in', '挿入', 'riI', 'ri-out', '引抜', 'riO') + cell('反射体側', 'ro-in', '挿入', 'roI', 'ro-out', '引抜', 'roO') +
     cell('停止', 'r-stop', '炉心側', 'rsI', 'ro-stop', '反射体', 'rsO') + '</div></div>';
   nis += '<div class="panel grow">' + ttl('炉出口温度 制御', '13-11') + '<div class="pps-cells">' + cell('制御棒', 'r-man', '手動', 'rM', 'r-auto', '自動', 'rA') +
@@ -80,8 +80,8 @@
 
   /* ---- 再生器・前置冷却器 ---- */
   var sg = '<div class="c8v"><div class="vgrid g3p">';
-  sg += '<div class="col"><div class="panel fix">' + ttl('再生熱交換器 (温度効率 95%)', '23-01') + strip('23-02', '高温側 入口 (タービン出口)', 'tTo', 0, 700, '℃', rzH(91)) + strip('23-03', '高温側 出口', 'tRo', 0, 700, '℃') +
-    strip('23-04', '低温側 入口 (圧縮機出口)', 'tCo', 0, 700, '℃') + strip('23-05', '低温側 出口 (炉入口)', 'tIn', 0, 700, '℃') + '<div class="fz">' + kv('交換熱量', 'qRec', 'MW') + kv('温度効率', 'eRec', '%') + '</div></div>' +
+  sg += '<div class="col"><div class="panel fix">' + ttl('再生熱交換器 (温度効率 95%)', '23-01') + strip('23-02', '高温側 入口', 'tTo', 0, 700, '℃', rzH(91)) + strip('23-03', '高温側 出口', 'tRo', 0, 700, '℃') +
+    strip('23-04', '低温側 入口', 'tCo', 0, 700, '℃') + strip('23-05', '低温側 出口', 'tIn', 0, 700, '℃') + '<div class="fz">' + kv('交換熱量', 'qRec', 'MW') + kv('温度効率', 'eRec', '%') + '</div></div>' +
     rec('c8trS', '23-21', [['高温側 入口', '#b8321f'], ['高温側 出口', '#27407e'], ['低温側 入口', '#2d7a36'], ['低温側 出口', '#8a5a14']]) + '</div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('前置冷却器 (乾式空冷)', '24-01') + strip('24-02', '除熱', 'qPc', 0, 400, 'MW') + strip('24-03', '入口 He', 'tRo', 0, 300, '℃') +
     strip('24-04', '圧縮機 入口', 'tCi', 0, 60, '℃', rzH(67)) + '<div class="pps-cells winb c4">';
@@ -212,7 +212,7 @@
     render();
   });
 
-  /* ---------------- 記録計 (7号機と同じ多軸目盛) ---------------- */
+  /* ---------------- 記録計 (4号機と同じ多軸目盛) ---------------- */
   var SPAN = 600, hist = [];
   function tlab(v, d) { var a = Math.abs(v); var t = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(d || 0); return (v < 0 ? '−' : '') + t; }
   function drawTrend(cv, series) {

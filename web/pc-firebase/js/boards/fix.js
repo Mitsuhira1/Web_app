@@ -3,11 +3,7 @@
   const { pair } = window.BOARDKIT;
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const prev = {};
-  const GRAD = `<radialGradient id="fR" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#F59A86"/><stop offset=".45" stop-color="#D8452E"/><stop offset="1" stop-color="#8E2415"/></radialGradient>
-   <radialGradient id="fU" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9CC1F0"/><stop offset=".45" stop-color="#3F78C4"/><stop offset="1" stop-color="#1F4577"/></radialGradient>
-   <radialGradient id="fG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#A9E0B6"/><stop offset=".45" stop-color="#3E9B63"/><stop offset="1" stop-color="#1D5A37"/></radialGradient>
-   <radialGradient id="fY" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFF0A8"/><stop offset=".45" stop-color="#E6B21F"/><stop offset="1" stop-color="#9A7208"/></radialGradient>
-   <radialGradient id="fP" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#D9C2F5"/><stop offset=".45" stop-color="#8A5FD0"/><stop offset="1" stop-color="#4B2F86"/></radialGradient>`;
+  const B3 = window.BOARDART; // 盤・駒の絵(assets/board)
 
   // ---------------------------------------------------------------- ヘックス(線をくっきり。影の重ね描きをしない)
   function hex(b, A) {
@@ -19,17 +15,14 @@
     const width = X(n - 1, n - 1) + W / 2 + M, height = Y(n - 1) + R + M;
     const pts = (cx, cy, k) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - 30); return `${(cx + k * Math.cos(a)).toFixed(1)},${(cy + k * Math.sin(a)).toFixed(1)}`; }).join(' ');
     const old = prev.hex && prev.hex.h === A.handle ? prev.hex.cells : null;
-    // 4 つの辺の帯(赤 = 上と下、青 = 左と右)。盤のひし形を少し広げた形を、対角線で 4 つに分ける
-    const P = [[X(0, 0) - W / 2 - 14, Y(0) - R - 9], [X(0, n - 1) + W / 2 + 5, Y(0) - R - 9], [X(n - 1, n - 1) + W / 2 + 14, Y(n - 1) + R + 9], [X(n - 1, 0) - W / 2 - 5, Y(n - 1) + R + 9]];
-    const C = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2];
-    const tri = (a, b2, col) => `<polygon points="${P[a]} ${P[b2]} ${C}" fill="${col}"/>`;
-    let s = `<svg viewBox="0 0 ${width.toFixed(0)} ${height.toFixed(0)}" role="img" aria-label="ヘックスの盤" shape-rendering="geometricPrecision"><defs>${GRAD}</defs><rect width="${width}" height="${height}" rx="10" fill="#8A5E33"/>`;
-    s += tri(0, 1, '#C8463C') + tri(2, 3, '#C8463C') + tri(1, 2, '#3F78C4') + tri(3, 0, '#3F78C4');
+    // 盤・六角のマス・4 つの辺の帯(赤 = 上と下、青 = 左と右)は画像に入っている(tools/board_art/items.mjs)
+    B3.preload(['hex-' + n, 'dome-r', 'dome-u']);
+    const s = `<svg class="b3d" viewBox="0 0 ${width.toFixed(0)} ${height.toFixed(0)}" role="img" aria-label="ヘックスの盤">${B3.flat('hex-' + n, Math.round(width), Math.round(height), 31)}`;
     let cells = '', stones = '';
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
       const i = r * n + c, cx = X(r, c), cy = Y(r), v = b.cells[i];
-      cells += `<polygon points="${pts(cx, cy, R)}" fill="${win.has(i) ? '#FFE9A8' : '#EBD3A0'}" stroke="#6E4E24" stroke-width="1.6" stroke-linejoin="round" class="${legal.has(i) ? 'hx can' : 'hx'}" data-i="${i}"/>`;
-      if (v) stones += `<g class="${old && !old[i] ? 'hxnew' : ''}" style="transform-origin:${cx}px ${cy}px" pointer-events="none"><circle cx="${cx + 1.5}" cy="${cy + 3}" r="${R * .62}" fill="#000" opacity=".3"/><circle cx="${cx}" cy="${cy}" r="${R * .62}" fill="url(#${v === 1 ? 'fR' : 'fU'})"/><ellipse cx="${cx - 4}" cy="${cy - 6}" rx="4.5" ry="2.4" fill="#fff" opacity=".5" transform="rotate(-28 ${cx - 4} ${cy - 6})"/>${b.last === i ? `<circle cx="${cx}" cy="${cy}" r="3" fill="#FFFDF5"/>` : ''}</g>`;
+      cells += `<polygon points="${pts(cx, cy, R)}" class="hx ${legal.has(i) ? 'can' : ''} ${win.has(i) ? 'won' : ''}" data-i="${i}"/>`;
+      if (v) stones += `<g class="${old && !old[i] ? 'hxnew' : ''}" style="transform-origin:${cx}px ${cy}px" pointer-events="none">${B3.top(v === 1 ? 'dome-r' : 'dome-u', cx, cy, R * .66)}${b.last === i ? `<circle cx="${cx}" cy="${cy}" r="3" fill="#f6efe0"/>` : ''}</g>`;
     }
     prev.hex = { h: A.handle, cells: b.cells.slice() };
     A.board(s + cells + stones + '</svg>', (d) => { if (d.i != null && legal.has(+d.i)) A.play(+d.i); });
@@ -85,16 +78,16 @@
     const tg = new Set(sel != null ? legal.filter((m) => Math.floor(m / 11) === sel).map((m) => m % 11) : []);
     const movable = new Set(legal.map((m) => Math.floor(m / 11)));
     const old = prev.hare && prev.hare.h === A.handle ? prev.hare : null;
-    let s = `<svg viewBox="0 0 800 440" role="img" aria-label="ウサギと猟犬の盤">${HDEF('hg')}<rect width="800" height="440" rx="18" fill="#E3C48A"/><rect x="10" y="10" width="780" height="420" rx="12" fill="none" stroke="#C9AB74" stroke-width="2"/>`;
-    b.adj.forEach((l, a) => l.forEach((c) => { if (c > a) s += `<path d="M${px(a)} ${py(a)}L${px(c)} ${py(c)}" stroke="#7a5a2a" stroke-width="5" stroke-linecap="round"/>`; }));
+    B3.preload(['hare', 'dome-b', 'dome-hare']);
+    let s = `<svg class="b3d" viewBox="0 0 800 440" role="img" aria-label="ウサギと猟犬の盤">${B3.flat('hare', 800, 440, 75)}`; // 盤・線・くぼみは画像
+    const hp = (v, x, y) => (v === 1 ? B3.top('dome-b', x, y, 32) : B3.top('dome-hare', x, y, 32, '', 'hare'));
     let pieces = '';
     for (let i = 0; i < 11; i++) {
       const v = b.board[i], x = px(i), y = py(i);
-      s += `<circle cx="${x}" cy="${y}" r="26" fill="#D2B078" stroke="#7a5a2a" stroke-width="3"/>`;
       // 置ける所: 黒い小さな点と、うすい輪(ユーザーが見本から選んだ B)
-      if (tg.has(i)) s += `<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="rgba(26,20,14,.35)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6.5" fill="#1A140E"/>`;
+      if (tg.has(i)) s += `<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="rgba(43,30,18,.45)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6.5" fill="#2b1e12"/>`;
       if (sel === i) s += `<circle cx="${x}" cy="${y}" r="46" fill="rgba(255,198,92,.3)" stroke="#B98318" stroke-width="4"/>`;
-      if (v) { const from = old && b.last >= 0 && b.last % 11 === i && b.last !== old.last ? Math.floor(b.last / 11) : -1; pieces += `<g class="hpiece" data-hp="${i}" ${from >= 0 ? `data-dx="${px(from) - x}" data-dy="${py(from) - y}"` : ''}>${v === 1 ? hHound(x, y, 30) : hHare(x, y + 2, 30)}${b.last >= 0 && b.last % 11 === i ? `<circle cx="${x + 23}" cy="${y + (v === 1 ? -23 : -17)}" r="8" fill="#E2553A" stroke="#fff" stroke-width="2.8" pointer-events="none"/>` : ''}</g>`; }
+      if (v) { const from = old && b.last >= 0 && b.last % 11 === i && b.last !== old.last ? Math.floor(b.last / 11) : -1; pieces += `<g class="hpiece" data-hp="${i}" ${from >= 0 ? `data-dx="${px(from) - x}" data-dy="${py(from) - y}"` : ''}>${hp(v, x, y)}${b.last >= 0 && b.last % 11 === i ? `<circle cx="${x + 23}" cy="${y + (v === 1 ? -23 : -17)}" r="8" fill="#c9543c" stroke="#f6efe0" stroke-width="2.8" pointer-events="none"/>` : ''}</g>`; }
     }
     for (let i = 0; i < 11; i++) s += `<circle cx="${px(i)}" cy="${py(i)}" r="52" fill="transparent" data-i="${i}" class="${movable.has(i) || tg.has(i) ? 'mtap' : ''}"/>`;
     prev.hare = { h: A.handle, last: b.last };

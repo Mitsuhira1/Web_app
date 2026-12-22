@@ -1,4 +1,4 @@
-/* 6号機 揚水: 上池水位 高高で揚水の自動停止、水位計の指示が低いと止まらず越流→約 6 分で決壊 (タウムソーク 2005 型)
+/* 10号機 揚水: 上池水位 高高で揚水の自動停止、水位計の指示が低いと止まらず越流→約 6 分で決壊 (タウムソーク 2005 型)
  * 根拠: Taum Sauk 上池の決壊 (FERC 独立委員会報告の要約 damfailures.org、Missouri PSC 報告) */
 var path = require('path');
 var H = require(path.join(__dirname, '../js/plants/engine-hydro.js'));

@@ -1,4 +1,4 @@
-/* 7号機 BN-800: 2 次系 Na 漏えい (もんじゅ 1995 型) — 火災警報 → 約 1 分後に漏えい警報、ГЦН-2 停止後のドレンで漏えいが止まる */
+/* 4号機 BN-800: 2 次系 Na 漏えい (もんじゅ 1995 型) — 火災警報 → 約 1 分後に漏えい警報、ГЦН-2 停止後のドレンで漏えいが止まる */
 const P = __dirname + '/../js/';
 globalThis.PPSFaults = require(P + 'plants/faults.js');
 const B = require(P + 'plants/engine-bn800.js');

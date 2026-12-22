@@ -243,7 +243,7 @@
     this.sgPressureMPa = ic.id === 'hot_zero_power' ? saturationPressureMPa(291.7 + 273.15)
       : ic.id === 'cold_shutdown' ? 0.5 : d.sgPressureRatedMPa;
     // 低温停止からの起動時は定格SG圧力を目標圧力とし、昇温に伴って自然昇圧できるようにする
-    this.sgSetMPa = ic.id === 'cold_shutdown' ? d.sgPressureRatedMPa : this.sgPressureMPa;
+    this.sgSetMPa = ic.id === 'cold_shutdown' ? 7.4 : this.sgPressureMPa;   // 冷態からの起動も無負荷の圧力 (高温零出力と同じ約 7.4 MPa) で保つ。定格圧力のままだと 287 ℃ で昇温が止まり、臨界の最低温度 288 ℃ に届かない
     this.sgMassKg = d.sgInventoryRatedKg;
     this.steamFlowFrac = heatFrac; this.feedFlowFrac = heatFrac; this.feedAuto = true;
     this.turbineValve = ic.turbineValve; this.turbineTripped = false;
@@ -579,8 +579,10 @@
       : this.tgRoll ? ((this.tgSpeedFrac < 0.999 ? 0.02 : 0) + 0.03 * this.tgSpeedFrac) * d.mdotSteamRatedKgS * clamp(pRatio, 0, 1.25) * (rollAvail > 0 ? 1 : 0)   // 無負荷で回す蒸気
       : 0;
     // 蒸気ダンプ: 運転圧力 (IC依存) の+3%で開, 容量は定格蒸気量の60% (タービンを通らない)
-    var dump = this.sgPressureMPa > this.sgSetMPa * 1.03
-      ? Math.min((this.sgPressureMPa - this.sgSetMPa * 1.03) * 1500, 0.60 * d.mdotSteamRatedKgS) : 0;
+    // 無負荷 (7.4 MPa 付近) では逃がし弁 (ARV 7.6 MPa) より先に開かせる。先に ARV が開くと、蒸気が大気へ逃げて復水が減り続ける
+    var dumpSet = Math.min(this.sgSetMPa * 1.03, 7.48);
+    var dump = this.sgPressureMPa > dumpSet
+      ? Math.min((this.sgPressureMPa - dumpSet) * (dumpSet < 7.48 ? 1500 : 3000), 0.60 * d.mdotSteamRatedKgS) : 0;
     if (this.bpvMan >= 0) dump = this.bpvMan * 0.60 * d.mdotSteamRatedKgS;   // 主操作盤の手動開度 (ダンプ容量比) が自動に優先する
     // 主蒸気隔離弁 (MSIV、SG ごとに 1 つ)。タービンと復水器ダンプは MSIV の下流、逃がし弁 (ARV) は上流
     var msF = (this.pvF('msiv1') + this.pvF('msiv2') + this.pvF('msiv3') + this.pvF('msiv4')) / 4 * (this.msvOpen ? 1 : 0);   // 主操作盤の主蒸気弁も直列に入る
@@ -706,7 +708,8 @@
       if (!this.afwOn) { this.afwOn = true; this.valveCmd('afwTs', true); this._event('AFW_START', '補助給水ポンプ 自動起動'); }
     }
     // SG 水位異常低: 自動スクラムと補助給水の起動
-    if (this.sgMassKg < 0.62 * d.sgInventoryRatedKg && this.ic.id !== 'cold_shutdown') {
+    if (this.ic.id !== 'cold_shutdown' || this.n > 1e-3) this.sgLevelProt = true;   // 冷態停止から始めた時は、出力が 0.1% を超えたら効かせる
+    if (this.sgMassKg < 0.62 * d.sgInventoryRatedKg && this.sgLevelProt) {
       if (!this.scramActive) { this._event('AUTO_SCRAM', 'SG 水位異常低による自動スクラム'); this.az5(); }
       if (!this.afwOn) { this.afwOn = true; this.valveCmd('afwTs', true); this._event('AFW_START', '補助給水ポンプ 自動起動'); }
     }

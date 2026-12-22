@@ -1,4 +1,4 @@
-/* 9号機 VVER-1200 操作盤 (engine-vver1200.js を駆動する) */
+/* 6号機 VVER-1200 操作盤 (engine-vver1200.js を駆動する) */
 (function () {
   'use strict';
   var E = window.PowerPlantSimVVER1200;

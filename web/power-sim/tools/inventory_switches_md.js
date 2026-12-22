@@ -1,6 +1,6 @@
 // switch-inventory.json(tools/inventory_switches.js の出力)→ docs/SWITCH-INITIAL-STATES.md
 const fs=require('fs');const o=JSON.parse(fs.readFileSync(process.argv[2]||'switch-inventory.json','utf8'));
-const PN={rbmk:['1号機 RBMK-1000','rbmk.html'],pwr:['2号機 PWR 412型','pwr/index.html'],bwr:['3号機 BWR-5','bwr/index.html'],steam:['4号機 汽力 N600-16.7/538/538','steam/index.html'],gtcc:['5号機 GTCC M701JAC','gtcc/index.html'],hydro:['6号機 揚水 奥多々良木型','hydro/index.html']};
+const PN={rbmk:['1号機 RBMK-1000','rbmk.html'],pwr:['2号機 PWR 412型','pwr/index.html'],bwr:['3号機 BWR-5','bwr/index.html'],steam:['8号機 汽力 N600-16.7/538/538','steam/index.html'],gtcc:['9号機 GTCC M701JAC','gtcc/index.html'],hydro:['10号機 揚水 奥多々良木型','hydro/index.html']};
 const ICN={cold_shutdown:'冷態停止',hot_standby:'高温待機',low_power_test:'低出力試験',rated:'定格',hot_zero_power:'高温零出力',hot_zero:'高温零出力',low_power:'低出力',cold:'冷態停止',load80:'80%負荷',load50:'50%負荷',load70:'70%負荷',standby:'待機',pumping:'揚水運転'};
 const TAB={'main-c':'主操作盤','view-fuel':'炉心・燃料','view-feed':'給水・復水','view-turb':'タービン・復水器','view-nis':'核計装','view-lfd':'局所出力','aux-c':'記録・保守',mainTab:'主盤',mainView:'主盤',viewMain:'主盤',main:'主盤',deskRow:'主盤 下段(操作卓)',desk:'主盤 下段(操作卓)'};
 const FIX={rcStart0:'再循環ポンプ A',rcStart1:'再循環ポンプ B',rcSlow0:'再循環ポンプ A 速度',rcSlow1:'再循環ポンプ B 速度',rcFcvDn0:'流量制御弁 A',rcFcvDn1:'流量制御弁 B',crdStart0:'CRD ポンプ A',crdStart1:'CRD ポンプ B',fwStart0:'給水ポンプ A',fwStart1:'給水ポンプ B',fwStart2:'給水ポンプ C',tgStart:'タービン',brIn:'遮断器',bpvOpenBtn:'バイパス弁',rcicBtn:'非常系 起動',lpcsBtn:'非常系 起動',scramBtnA:'手動スクラム',scramResetBtn:'スクラム 復帰',rodHoldBtn:'制御棒',tripBtn:'トリップ',tripReset:'トリップ 復帰',azBtnC:'AZ-5',azResetBtnC:'AZ-5 復帰','ugen-0':'No.1-2','ugen-1':'No.3-4','ugen-2':'No.5-6'};
@@ -12,10 +12,10 @@ md.push('# 全号機 スイッチ・調節計・弁の初期状態(初期条件�
 'マニュアルを作る AI 向けの一覧。各号機のページで初期条件(IC)を選んだ直後の状態を、画面から自動で読み取った物です(手で書いた物ではありません)。',
 '','- 作り方: `python3 -m http.server -d web 8400` を動かしてから `node web/power-sim/tools/inventory_switches.js`(JSON)→ `node web/power-sim/tools/inventory_switches_md.js`(この文書)。ボタン・IC を足したら作り直す。',
 '- **押ボタン**の欄は「光っている(点灯している)ボタンの名前」。機器は B 案(運転中は「起動」、停止中は「停止」が光る)。何も光っていない組は「—」。選択スイッチ(つまみ)の位置も、光っているボタンの名前で示す。',
-'- `[ ]` の中はボタンの要素の `id`(2〜6号機・1号機の一部)か `data-act`(1号機)。1号機の主循環ポンプは `[data-pump="n"][data-pumact="on|off"]`(n = 0〜7)。',
+'- `[ ]` の中はボタンの要素の `id`(2・3・8〜10号機・1号機の一部)か `data-act`(1号機)。1号機の主循環ポンプは `[data-pump="n"][data-pumact="on|off"]`(n = 0〜7)。',
 '- **調節計**(縦形の調節計 `PPSMA`)は開度か設定値と、自動/手動。**配管操作の弁**は「系統盤/全体監視 → 配管操作 → 区画」で開け閉めする電動弁の開度(%)。調節弁(◇ の傘付き)は調節計の欄を見る。',
 '- 1号機の冷態停止は、インターロック(局所出力タブ 65-01)が全部「除外」、自動 AZ も除外で始まる(2026-12-12 ユーザーの指示)。',
-'- 6号機の「給気」(入 `uair-N`・切 `uairx-N`)「入口弁」(開 `uvalve-N`・閉 `uvalvex-N`)「給気 全台」(入 `airAll`・切 `airAllOff`)は 2 つずつの押ボタンで、今の状態の方が光る。',
+'- 10号機の「給気」(入 `uair-N`・切 `uairx-N`)「入口弁」(開 `uvalve-N`・閉 `uvalvex-N`)「給気 全台」(入 `airAll`・切 `airAllOff`)は 2 つずつの押ボタンで、今の状態の方が光る。',
 '- 起動の手順は [`STARTUP-PROCEDURES-AI.md`](STARTUP-PROCEDURES-AI.md)。','');
 for(const [p,ics] of Object.entries(o)){const icl=Object.keys(ics);const [nm,url]=PN[p];
  md.push('## '+nm+'(`'+url+'`)','','初期条件: '+icl.map(i=>'`'+i+'` '+ICN[i]).join(' / '),'');

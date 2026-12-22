@@ -1,4 +1,4 @@
-/* 5号機 GTCC 拡張6画面 (吸気・圧縮機/燃焼器・冷却/HRSG・排ガス/ST・復水器/補機・電源/記録・保守) 専用CSS。
+/* 9号機 GTCC 拡張6画面 (吸気・圧縮機/燃焼器・冷却/HRSG・排ガス/ST・復水器/補機・電源/記録・保守) 専用CSS。
  * 見本 preview/gtcc の盤面をそのまま本番 gtcc/index.html の #extView に入れる。全セレクタを :where(#extView) で囲い、主操作盤・系統図に影響させない。 */
 :where(#extView){flex:1 1 auto;min-height:0;margin:-6px -7px -7px;display:none;background:#4c5154;position:relative}
 :where(#extView).act{display:block}
@@ -266,7 +266,7 @@ body.ppstd :where(#extView) #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !im
 :where(#extView) #view-safe .ilkp{flex:1 1 auto !important;display:flex;flex-direction:column;min-height:0}
 :where(#extView) #view-safe .ilkp>.ilkg{flex:1 1 auto;align-content:space-evenly}
 
-/* 保存・読込モーダル (2〜4号機・6号機と同形式) */
+/* 保存・読込モーダル (2・3・8号機・10号機と同形式) */
 #saveModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200}
 #saveModal.act{display:flex}
 #saveModal .sbox{background:#c8c5b5;border:2px solid #2b2d2c;padding:12px 14px;width:540px;color:#141614;box-shadow:0 8px 28px rgba(0,0,0,.55)}

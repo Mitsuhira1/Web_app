@@ -1,10 +1,12 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261213-yacht-1";
+const CACHE = "asobipcfb-20261221-board3d-1";
 const FILES = [
 "./js/boot.js",
 "./js/nine-core-loader.mjs",
 "./js/diag.js",
-"./assets/connect4/board.webp","./assets/connect4/red.webp","./assets/connect4/blue.webp",
+"./assets/board/backgammon.webp","./assets/board/c4-back.webp","./assets/board/c4-blue.webp","./assets/board/c4-front.webp","./assets/board/c4-red.webp","./assets/board/chess-bB.webp","./assets/board/chess-bK.webp","./assets/board/chess-bN.webp","./assets/board/chess-bP.webp","./assets/board/chess-bQ.webp","./assets/board/chess-bR.webp","./assets/board/chess-wB.webp","./assets/board/chess-wK.webp","./assets/board/chess-wN.webp","./assets/board/chess-wP.webp","./assets/board/chess-wQ.webp","./assets/board/chess-wR.webp","./assets/board/chess.webp","./assets/board/chinese.webp","./assets/board/disc-b.webp","./assets/board/disc-w.webp","./assets/board/dome-b.webp","./assets/board/dome-hare.webp","./assets/board/dome-r.webp","./assets/board/dome-u.webp","./assets/board/dome-w.webp","./assets/board/go-b.webp","./assets/board/go-w.webp","./assets/board/hare.webp","./assets/board/hex-11.webp","./assets/board/hex-7.webp","./assets/board/hex-9.webp","./assets/board/kaya.webp","./assets/board/koma-1.webp","./assets/board/koma-10.webp","./assets/board/koma-10r.webp","./assets/board/koma-11.webp","./assets/board/koma-11r.webp","./assets/board/koma-12.webp","./assets/board/koma-12r.webp","./assets/board/koma-13.webp","./assets/board/koma-13r.webp","./assets/board/koma-14.webp","./assets/board/koma-14r.webp","./assets/board/koma-15.webp","./assets/board/koma-15r.webp","./assets/board/koma-1r.webp","./assets/board/koma-2.webp","./assets/board/koma-2r.webp","./assets/board/koma-3.webp","./assets/board/koma-3r.webp","./assets/board/koma-4.webp","./assets/board/koma-4r.webp","./assets/board/koma-5.webp","./assets/board/koma-5r.webp","./assets/board/koma-6.webp","./assets/board/koma-6r.webp","./assets/board/koma-7.webp","./assets/board/koma-7r.webp","./assets/board/koma-8.webp","./assets/board/koma-8r.webp","./assets/board/koma-9.webp","./assets/board/koma-9r.webp","./assets/board/komadai-h.webp","./assets/board/komadai.webp","./assets/board/man-b.webp","./assets/board/man-bk.webp","./assets/board/man-w.webp","./assets/board/man-wk.webp","./assets/board/marble-g.webp","./assets/board/marble-k.webp","./assets/board/marble-p.webp","./assets/board/marble-r.webp","./assets/board/marble-u.webp","./assets/board/marble-y.webp","./assets/board/rev-b.webp","./assets/board/rev-w.webp","./assets/board/reversi.webp",
+"./css/board3d.css",
+"./js/boards/board-art.js",
 "./css/twelve.css",
 "./css/falling.css",
 "./css/munage.css",

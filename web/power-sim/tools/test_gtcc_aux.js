@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// 5号機 GTCC: 蒸気側の補機 (給水・復水・循環水・真空・グランド蒸気・制御油) を準備しないと、蒸気タービンの出力は出ない。
+// 9号機 GTCC: 蒸気側の補機 (給水・復水・循環水・真空・グランド蒸気・制御油) を準備しないと、蒸気タービンの出力は出ない。
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var BASE = path.resolve(__dirname, '..');
 function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else console.log('ok', m); }
