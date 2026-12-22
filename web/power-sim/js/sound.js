@@ -324,8 +324,9 @@
     CST_LO: { s: 'alm_05', every: 5, g: 0.3 }, BURN_LIM: { s: 'alm_06', every: 4, g: 0.3 }, TB_DEXP: { s: 'alm_07', every: 4, g: 0.3 }, TB_BRG: { s: 'alm_08', every: 5, g: 0.3 },
     DET_DEV: { s: 'alm_09', every: 4, g: 0.3 }, ECP_DEV: { s: 'alm_10', every: 4, g: 0.3 }, DW_LO: { s: 'alm_11', every: 3.5, g: 0.3 }, DW_COND: { s: 'alm_12', every: 5, g: 0.3 },
     GR_TEMP: { s: 'alm_13', every: 4, g: 0.3 }, CG_MOIST: { s: 'alm_14', every: 5, g: 0.3 },
+    // alm_16〜18 は計算で作った音(tools/gen_alarm.py。2026-12-22 ユーザーの指示)
     GEN_EXC_HI: { s: 'alm_16', every: 4, g: 0.3 }, GEN_EXC_LO: { s: 'alm_16', every: 4, g: 0.3, r: 0.79 },
-    DG_OVSP: { s: 'alm_17', every: 3, g: 0.3 }, MU_FAIL: { s: 'alm_18', every: 5, g: 0.3 }, PH_LO: { s: 'alm_19', every: 4, g: 0.3 }
+    DG_OVSP: { s: 'alm_17', every: 4, g: 0.3 }, MU_FAIL: { s: 'alm_18', every: 5, g: 0.3 }, PH_LO: { s: 'alm_19', every: 4, g: 0.3 }
   };
   var ALM_EQ = { s: 'alm_15', every: 6, g: 0.28 }, ALM_OTHER = { s: 'warning_beep_03', every: 6, g: 0.28, r: 0.71 };
   // 2・3・8〜10号機の警報窓: 赤(トリップ・スクラムなど)は重い警報、黄は火災報知の音を窓ごとに変えて鳴らす

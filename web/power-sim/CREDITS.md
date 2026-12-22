@@ -37,9 +37,6 @@ All sounds have been trimmed, noise-reduced and level-adjusted.
 | 1号機の軽い警報(`alm_13`) / Caution sounds (unit 1) | "Alarm clock – ringing" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/alarm-clock-ringing/ — CC BY 4.0 |
 | 1号機の軽い警報(`alm_14`) / Caution sounds (unit 1) | "The Coal mining Museum of Slovenia, Signaling methods - Driving signal- slow ride" by barbara.grilc, Sounds of Changes — https://www.soundsofchanges.eu/sound/the-coal-mining-museum-of-slovenia-signaling-methods-driving-signal-slow-ride/ — CC BY 4.0 |
 | 1号機の軽い警報(`alm_15`) / Caution sounds (unit 1) | "Alarm clock – ringing" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/alarm-clock-ringing-2/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_16`) / Caution sounds (unit 1) | "Telephone - ringing" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/telephone-ringing/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_17`) / Caution sounds (unit 1) | "Magneto wall telephone – ringing" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/magneto-wall-telephone-ringing/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_18`) / Caution sounds (unit 1) | "Automatic telephone Siemens & Halske - ringing" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/automatic-telephone-siemens-halske-ringing/ — CC BY 4.0 |
 | 重い警報(`pp_alarm_04`) / Major alarms | "Gas detector" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/gas-detector/ — CC BY 4.0 |
 | 重い警報(`pp_alarm_05`) / Major alarms | "Fire alarm" by Torsten Nilsson, Sounds of Changes — https://www.soundsofchanges.eu/sound/fire-alarm/ — CC BY 4.0 |
 | 重い警報(`pp_alarm_06`) / Major alarms | "Quartz clock – ringing" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/quartz-clock-ringing-2/ — CC BY 4.0 |
@@ -49,6 +46,8 @@ All sounds have been trimmed, noise-reduced and level-adjusted.
 | 背景の音(機械) / Background (machinery) | "Industrial Machine Cycle.wav" by iccleste — https://freesound.org/people/iccleste/sounds/260815/ — CC0 1.0 |
 | ボイラの点火・燃焼(汽力) / Boiler ignition and combustion (steam) | "20061105Furnace.wav" by daveincamas — https://freesound.org/people/daveincamas/sounds/25034/ — CC BY 4.0 |
 | ディーゼル発電機 / Diesel generator(元の WAV 48kHz から切り出し) | "Generator StartUp, Run, Shutdown.wav" by JeffWojo — https://freesound.org/people/JeffWojo/sounds/169940/ — CC0 1.0 |
+
+1号機の `alm_16`〜`alm_18` は録音でなく、`tools/gen_alarm.py` で計算して作った音 / `alm_16`–`alm_18` are synthesized by `tools/gen_alarm.py`.
 
 使用条件 / Licenses:
 - CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
