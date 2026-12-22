@@ -606,7 +606,9 @@
     // ---- 8) 補機冷却水 CCW / 海水 SW / 非常用ディーゼル EDG ----
     var swRun = this.safe.sw.filter(function (p) { return p.run; }).length * (this.xv.swV > 0.2 ? 1 : 0);
     var ccwRun = this.safe.ccw.filter(function (p) { return p.run; }).length * (this.xv.ccwV > 0.2 ? 1 : 0) * (this.broken.ccw ? 0.5 : 1);
-    var ccwHeat = 1.0 + st.thermalFrac * 2.5 + (st.rhrCmd ? 3.5 : 0);
+    if (sim.rhrCmd && sim.primaryPressureMPa > 4.7) { sim.stopSafety('rhr'); this._msg('余熱除去 自動停止 (一次圧力 4.7 MPa 超: 入口弁 閉)'); }   // 実機の入口弁の自動閉 (約 680 psig)。余熱除去の配管は低圧用
+    var ccwHeat = 1.0 + st.thermalFrac * 2.5 + (st.rhrMW || 0) * 0.07;   // 余熱除去 50 MW で 3.5
+    sim.rhrSinkC = ccwRun > 0 ? this.safe.ccwTempC : 200;   // 補機冷却水が止まると余熱除去の冷却器は冷やせない
     var ccwCool = swRun * 2.4 * Math.max(0, this.safe.ccwTempC - 20) / 14;
     var ccwTgt = swRun > 0 && ccwRun > 0 ? (22 + ccwHeat * 3.0 / Math.max(swRun * 0.7, 0.5)) : 75;
     this.safe.ccwTempC = clamp(relax(this.safe.ccwTempC, ccwTgt, h, swRun > 0 ? 40 : 120), 18, 90);
@@ -1327,7 +1329,7 @@
     if ((m = /^edg-(start|stop)-(1|2)$/.exec(name))) { sf.edg[+m[2] - 1].run = m[1] === 'start'; return true; }
     if ((m = /^(si|rhr|cvs)-(start|stop)$/.exec(name))) {
       var ok = m[2] === 'start' ? sim.startSafety(m[1]) : sim.stopSafety(m[1]);
-      if (!ok && m[1] === 'rhr' && m[2] === 'start') return '余熱除去起動不可: 一次系平均温度 <= 200℃ 必要';
+      if (!ok && m[1] === 'rhr' && m[2] === 'start' && !sim.rhrCmd) return sim.tAvgC > 200 ? '余熱除去起動不可: 一次系平均温度 <= 200℃ 必要' : '余熱除去起動不可: 一次圧力 <= 2.8 MPa 必要';
       return true;
     }
     if ((m = /^mfw-(start|stop)-(1|2)$/.exec(name))) {
@@ -1422,6 +1424,11 @@
     // 反応度・中性子源・平均温度の基準は初期条件にあるので、保存した時の初期条件に合わせる (開いた時の物のままだと、出力が跳ねてトリップする)
     var ic = global.PowerPlantSimPWR && global.PowerPlantSimPWR.INITIAL_CONDITIONS[c.icId];
     if (ic) { sim.ic = ic; this.icId = c.icId; }
+    if (!('sgLinked' in c)) {   // 余熱除去・SG の低温・崩壊熱の計算を直す前 (2026-12-22) の保存
+      sim.sgLinked = c.icId !== 'cold_shutdown'; sim.sgSubK = 0; sim.rhrV = 0; sim.rhrRate = 0;
+      var oldFrac = [0.022, 0.020, 0.010, 0.010, 0.008], nowFrac = [0.03049, 0.01896, 0.01205, 0.00427, 0.00423];   // 崩壊熱の群の割合を今の値に合わせる
+      if (sim.decay && sim.decay.length === 5) sim.decay = sim.decay.map(function (v, i) { return v * nowFrac[i] / oldFrac[i]; });
+    }
     if (b.rodX0 == null) {   // 2026-12-22 より前の保存: 無い値は、保存した時の初期条件の値で補う
       var ref = new PwrBOP(global.PowerPlantSimPWR.createSimulator(c.icId), c.icId), rc = captureSim(ref.sim);
       Object.keys(rc).forEach(function (k) { if (!(k in c)) sim[k] = rc[k]; });

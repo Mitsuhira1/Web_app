@@ -44,12 +44,14 @@
   var SM_BURN_RATED = SIGMA_SM_CM2 * PHI_RATED; // ≈ 1.26e-6 /s
 
   // 崩壊熱: ANS-5.1 曲線を3指数で近似した群 (定格長時間運転後の停止直後 合計≈7%)
-  var DECAY_GROUPS = [ // 合計0.070。長時間側の裾は ANS-5.1 の1日〜数日域に合わせた遅い群を含む
-    { frac: 0.022, lambda: 0.08 },
-    { frac: 0.020, lambda: 0.004 },
-    { frac: 0.010, lambda: 0.0003 },
-    { frac: 0.010, lambda: 0.00001 },
-    { frac: 0.008, lambda: 0.000001 }
+  // 崩壊熱: 合計 0.070。ANS-5.1 (長く運転した後の公称値) に、10 秒後〜10 日後で ±4 % に合わせた 5 群 (2026-12-22)。
+  // 前の値は遅い群が大きく、停止の 1 時間後で 1.5 倍、1 日後で 2 倍あって、余熱除去で低温停止まで冷えなかった
+  var DECAY_GROUPS = [
+    { frac: 0.03049, lambda: 0.1274 },
+    { frac: 0.01896, lambda: 0.002995 },
+    { frac: 0.01205, lambda: 0.0001938 },
+    { frac: 0.00427, lambda: 0.00001549 },
+    { frac: 0.00423, lambda: 0.000000806 }
   ];
 
   // ---------------------------------------------------------- IAPWS IF97 飽和物性
@@ -150,7 +152,14 @@
   DEF.hFeed = 4.25 * DEF.feedTempC; // 給水エンタルピー近似 (圧縮水, 227℃で ≈ 970 kJ/kg)
   DEF.mdotSteamRatedKgS = DEF.ratedThermalMW * 1000 / (DEF.hgSG - DEF.hFeed);
   DEF.sgInventoryRatedKg = 1.9e5;   // 4基合計の二次側水インベントリ代表値
-  DEF.sgEnergyCapMJperMPa = 1.2e4;  // 二次側 dU/dP (水+金属の蓄熱, SPEC §4)
+  DEF.sgEnergyCapMJperMPa = 1.2e4;  // 二次側 dU/dP (水+金属の蓄熱, SPEC §4)。定格の圧力での値
+  function satSlopeMPaPerK(tC) { return saturationPressureMPa(tC + 273.65) - saturationPressureMPa(tC + 272.65); }   // 飽和曲線の傾き dP/dT
+  // 二次側の熱容量 (水と金属、約 1,200 MJ/K)。温度あたりでは圧力によらずほぼ一定なので、dU/dP は低い圧力ほど大きい (2026-12-22)
+  DEF.sgHeatCapMJperK = DEF.sgEnergyCapMJperMPa * satSlopeMPaPerK(DEF.sgTsRatedC);
+  var SG_P_MIN = 0.2;               // SG の圧力の下限 [MPa]。蒸気が無くなると窒素で保つ。その先は二次側の水が飽和温度より冷える
+  // 余熱除去 (2 系統分): 冷却器の除熱は一次系と補機冷却水の温度差に比例する。
+  // Westinghouse 4 ループの冷却器は 1 基 約 10.3 MW (一次系 60 ℃・補機冷却水 40.6 ℃) なので 0.53 MW/K × 2。流量は 1 系統 約 3,000 gpm
+  var RHR_UA = 1.06, RHR_WCP = 1.63, RHR_RATE = 50 / 3600, RHR_PMAX = 2.8;
 
   var INITIAL_CONDITIONS = {
     rated: { id: 'rated', name: '定格運転中', powerFrac: 1.0, rodInsertion: 0.55, boronPpm: 1000, pumpsRunning: 4, turbineValve: 1.0, gridDemandMW: 1150 },
@@ -238,6 +247,9 @@
     this.cvWallC = ic.id === 'cold_shutdown' ? 35 : 44;   // 格納容器構造物 (壁) 温度 [℃]
     this.siFlowTh = 0;                     // 安全注入流量 [t/h]
     this.rhrOutletC = null;                // 余熱除去出口温度 (停止時は無効)
+    this.rhrV = 0; this.rhrMW = 0; this.rhrRate = 0;   // 余熱除去の冷却器を通す割合・除熱 [MW]・一次系の降温の速さ [℃/s]
+    this.sgSubK = 0;                       // SG 二次側の水が、下限の圧力の飽和温度より冷えている分 [K]
+    this.sgLinked = ic.id !== 'cold_shutdown';   // 低温停止から始めた時は、一次系が SG の飽和温度を超えるまで SG と熱をやり取りしない
     // SG圧力初期値: 定格は定格値、高温零出力では二次側飽和温度がノーロードTavgと一致する圧力
     // (そうでないと零出力でもSGが一次系から大量の熱を奪い、見かけの正反応度になる)
     this.sgPressureMPa = ic.id === 'hot_zero_power' ? saturationPressureMPa(291.7 + 273.15)
@@ -392,6 +404,7 @@
     if (sys === 'rhr') {
       if (this.rhrCmd) return false;
       if (this.tAvgC > 200) { this._event('IL_FAIL', '余熱除去起動不可: 一次系温度高 (切替条件は 200℃ 以下)'); return false; }
+      if (this.primaryPressureMPa > RHR_PMAX) { this._event('IL_FAIL', '余熱除去起動不可: 一次系圧力高 (入口弁の条件は 2.8 MPa 以下)'); return false; }   // 実機の入口弁のインターロック 425 psig
       this.rhrCmd = true; this._event('RHR_START', '余熱除去ポンプ 手動起動'); return true;
     }
     if (sys === 'cvs') { if (this.cvsCmd) return false; this.cvsCmd = true; this._event('CVS_START', '格納容器スプレイポンプ 手動起動'); return true; }
@@ -471,16 +484,17 @@
     var qFC = d.uaFuelCoolantMWperK * (this.fuelTempC - this.tAvgC);
     this.fuelTempC += (powerMW - qFC) / d.fuelHeatCapMJperK * h;
     // SG伝熱: Q = UA × 対数平均温度差 (一次入口/出口は現在の発熱と流量から推定)
-    var tSatSG = saturationTempC(this.sgPressureMPa);
+    var tSatSG = saturationTempC(this.sgPressureMPa), tSecSG = tSatSG - this.sgSubK;
     var dTcore = (d.tHotRatedC - d.tColdRatedC) * heatFrac / Math.max(this.flowFrac, 0.15);
     var thotSG = this.tAvgC + dTcore / 2, tcoldSG = this.tAvgC - dTcore / 2;
-    var dd1 = thotSG - tSatSG, dd2 = tcoldSG - tSatSG, lmtdSG;
+    var dd1 = thotSG - tSecSG, dd2 = tcoldSG - tSecSG, lmtdSG;
     if (dd1 > 0.5 && dd2 > 0.5) lmtdSG = (dd1 - dd2) / Math.log(dd1 / dd2);
-    else lmtdSG = this.tAvgC - tSatSG;
+    else lmtdSG = this.tAvgC - tSecSG;
+    if (lmtdSG > 0) this.sgLinked = true;
     // 低温停止中 (一次温度 <= SG飽和温度) のみ逆伝熱を遮断し、昇温して tAvg > tSatSG になれば自然にSGを加熱・昇圧する
     // SG の 2 次側の水が尽きると伝熱管が乾き、除熱できなくなる (水量が定格の 15% 未満で比例して下げる。推定)
     var sgWet = clamp(this.sgMassKg / (0.15 * d.sgInventoryRatedKg), 0, 1);
-    var qSG = (this.ic.id === 'cold_shutdown' && lmtdSG <= 0) ? 0 : d.uaSGMWperK * lmtdSG * (lmtdSG > 0 ? sgWet : 1);
+    var qSG = !this.sgLinked ? 0 : d.uaSGMWperK * lmtdSG * (lmtdSG > 0 ? sgWet : 1);
     // 一次冷却材: MC dTavg/dt = Qfc - Qsg
     var cpC = coolantCpKJkgK(this.tAvgC);
     var mcCoolMJperK = d.coolantMassKg * cpC / 1000;
@@ -490,7 +504,17 @@
     // 一定の値では速さが揃わない。60→288 ℃ の所要時間が実機に近い約 10 時間になる実効値 3.5 MW/台 とした
     // (このため昇温の初めは約 49 ℃/h と資料の値より速い。上限の 100°F/h = 55.6 ℃/h 以内)。
     var qPump = 3.5 * (this.pumpsRunningEff || 0);
-    this.tAvgC += (qFC + qPump - qSG) / mcCoolMJperK * h;
+    // 余熱除去 (2026-12-22 直した)。前は一次系の温度を 45 ℃ へ直接引き下げていて、熱の収支にも加圧器の水位にも入っていなかった。
+    // 冷却器の出口弁は、降温が 1 時間 50 ℃ を超えないように絞る。温度が下がると弁は全開になり、降温は除熱の限りで遅くなる
+    this.rhrMW = 0;
+    if (this.rhrCmd) {
+      this.rhrV = clamp(this.rhrV + clamp((RHR_RATE - this.rhrRate) / RHR_RATE * 0.01, -1 / 60, 1 / 60) * h, 0.02, 1);
+      this.rhrMW = Math.max(0, this.rhrV * RHR_UA * (this.tAvgC - (this.rhrSinkC == null ? 35 : this.rhrSinkC)));
+    } else this.rhrV = 0;
+    this.rhrOutletC = this.rhrCmd ? this.tAvgC - this.rhrMW / RHR_WCP : null;
+    var dTavg = (qFC + qPump - qSG - this.rhrMW) / mcCoolMJperK * h;
+    this.tAvgC += dTavg;
+    this.rhrRate += (-dTavg / h - this.rhrRate) * (1 - Math.exp(-h / 60));
     // 低温停止からの昇温時: 一次温度に応じた P-T 曲線に沿って加圧器設定圧を 2.5 → 15.51 MPa へ昇圧する
     // (60℃のまま待機する cold_shutdown 時は tAvg <= 70℃ なので 2.5 MPa 保持が維持される)
     if (this.ic.id === 'cold_shutdown' && this.tAvgC > 70) {
@@ -507,6 +531,10 @@
       cvcsLetdownM3 = (this.pressurizerLevelFrac - 0.55) * d.pressurizerVolumeM3 * (1 - Math.exp(-h / 45));
     }
     var netSurgeM3 = surgeM3 - cvcsLetdownM3;
+    // 加圧器の水位制御 (2026-12-22): 水位が 55% より低いと充てん流量を増やす。冷却で一次系の水が縮んだ分は、ここから補われる。
+    // 充てんポンプ 1 台 約 150 gpm から、ふだんの充てんとシール注入を引いた余り 約 4 L/s まで
+    this.chgExtraLps = (this.chgPumpOn ? this.pvF('chg') : 0) * clamp((0.55 - this.pressurizerLevelFrac) / 0.05, 0, 1) * 4;
+    netSurgeM3 += this.chgExtraLps / 1000 * h;
     // SG 伝熱管破断 (SGTR, 故障 sgtr: 値 = 定格の差圧での漏えい量 kg/s。既定 SG-1)。
     //   細管 1 本の両端破断で定格差圧 8.6 MPa のとき約 40 kg/s (NUREG-0909 ギネイ 1982: 約 630 gpm、NUREG/CR-6365)。
     //   漏えいは一次系圧力と破損 SG の圧力の差の平方根に比例。破損 SG を主蒸気隔離弁 MSIV で隔離すると、その SG の圧力は
@@ -586,10 +614,11 @@
     if (this.bpvMan >= 0) dump = this.bpvMan * 0.60 * d.mdotSteamRatedKgS;   // 主操作盤の手動開度 (ダンプ容量比) が自動に優先する
     // 主蒸気隔離弁 (MSIV、SG ごとに 1 つ)。タービンと復水器ダンプは MSIV の下流、逃がし弁 (ARV) は上流
     var msF = (this.pvF('msiv1') + this.pvF('msiv2') + this.pvF('msiv3') + this.pvF('msiv4')) / 4 * (this.msvOpen ? 1 : 0);   // 主操作盤の主蒸気弁も直列に入る
+    if (this.sgSubK > 0) msF = 0;   // 二次側が飽和温度より冷えていれば蒸気は出ない
     mdotTurbine *= msF; dump *= msF;
     // 主蒸気逃がし弁 (ARV ×4。1 台の調節計でまとめて動かす。容量は 1 弁で定格蒸気量の 10%)。自動は 7.6 MPa から 0.3 MPa で全開
     if (this.arvAuto) this.arvPos = clamp((this.sgPressureMPa - 7.6) / 0.3, 0, 1);
-    var arv = this.arvPos * 0.40 * d.mdotSteamRatedKgS * clamp(this.sgPressureMPa / d.sgPressureRatedMPa, 0, 1.4);
+    var arv = (this.sgSubK > 0 ? 0 : this.arvPos) * 0.40 * d.mdotSteamRatedKgS * clamp(this.sgPressureMPa / d.sgPressureRatedMPa, 0, 1.4);
     this.arvFlowFrac = arv / d.mdotSteamRatedKgS;
     var mdotSteam = mdotTurbine + dump + arv; // SGから出る全蒸気 (収支はこちら)
     this.dumpFrac = dump / d.mdotSteamRatedKgS;
@@ -637,8 +666,11 @@
     // 出ていく蒸気は蒸発熱 (hg − hf) を、入ってくる給水は飽和水になるまでの熱 (hf − 給水のエンタルピー) を奪う。
     // 補助給水は復水貯蔵タンクの冷たい水 (約 30 ℃) なので、入れすぎると一次系まで冷える (2026-12-22。前は補助給水で冷えなかった)
     var hfS = hfSatKJkg(tSatSG);
-    this.sgPressureMPa += (qSG - (mdotSteam * (hgSatKJkg(tSatSG) - hfS) + mMfw * Math.max(0, hfS - d.hFeed) + mAfw * Math.max(0, hfS - 126)) / 1000) / d.sgEnergyCapMJperMPa * h;
-    this.sgPressureMPa = clamp(this.sgPressureMPa, 0.2, 12.0);
+    var dTsg = (qSG - (mdotSteam * (hgSatKJkg(tSatSG) - hfS) + mMfw * Math.max(0, hfS - d.hFeed) + mAfw * Math.max(0, hfS - 126)) / 1000) / d.sgHeatCapMJperK * h;   // 二次側の温度の変わり分 [K]
+    if (this.sgSubK > 0) { this.sgSubK -= dTsg; dTsg = 0; if (this.sgSubK < 0) { dTsg = -this.sgSubK; this.sgSubK = 0; } }
+    this.sgPressureMPa += dTsg * satSlopeMPaPerK(tSatSG);
+    if (this.sgPressureMPa < SG_P_MIN) { this.sgSubK += (SG_P_MIN - this.sgPressureMPa) / satSlopeMPaPerK(tSatSG); this.sgPressureMPa = SG_P_MIN; }
+    this.sgPressureMPa = Math.min(this.sgPressureMPa, 12.0);
     this.steamFlowFrac = mdotTurbine / d.mdotSteamRatedKgS; // タービンへ行く蒸気 (表示・発電用)
     this.feedFlowFrac = mdotFeed / d.mdotSteamRatedKgS;
     // タービン: 電気出力 = タービン蒸気流量比 × 定格 × 部分負荷効率補正 (定格で補正=1, 低負荷で最大-10%)
@@ -734,9 +766,6 @@
     if (this.siCmd) {
       this.boronPpm = Math.min(2600, this.boronPpm + 6 * h);
     }
-    // 余熱除去 (手動起動): 一次系平均温度を 45℃ へ引き下げる
-    if (this.rhrCmd) this.tAvgC += (45 - this.tAvgC) * (1 - Math.exp(-h / 900));
-    this.rhrOutletC = this.rhrCmd ? this.tAvgC - 12 : null;
     // 格納容器 (質量・エネルギー収支モデル): 大型ドライ格納容器, 自由体積 V=51000 m3, 空気質量は一定 58400 kg
     // 雰囲気の熱収支 [MW]: 発熱 (機器・配管からの放熱) - ファンクーラ除熱 - スプレイ除熱 - 壁への放熱
     var cvQin = 2.5 + 8.0 * heatFrac;                                    // 発熱 [MW]
@@ -809,7 +838,7 @@
       msvOpen: this.msvOpen, bpvMan: this.bpvMan,
       siCmd: this.siCmd, rhrCmd: this.rhrCmd, cvsCmd: this.cvsCmd,
       sgtrKgS: this.sgtrKgS || 0, sgtrKg: this.sgtrKg || 0, sgtrSG: this.sgtrSG || 1, sgtrBias: this.sgtrBias || 0, sgtrPsg: this.sgtrPsg == null ? this.sgPressureMPa : this.sgtrPsg,
-      cvTempC: this.cvTempC, cvPressureKPa: this.cvPressureKPa, siFlowTh: this.siFlowTh, rhrOutletC: this.rhrOutletC,
+      cvTempC: this.cvTempC, cvPressureKPa: this.cvPressureKPa, siFlowTh: this.siFlowTh, rhrOutletC: this.rhrOutletC, rhrMW: this.rhrMW, sgWaterC: saturationTempC(this.sgPressureMPa) - this.sgSubK,
       boronPpm: this.boronPpm, boronMode: this.boronMode,
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,
       decayHeatFrac: heatFrac - 0.93 * this.n, maxPowerFrac: this.maxPowerFrac,

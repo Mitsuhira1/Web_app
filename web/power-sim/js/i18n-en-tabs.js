@@ -525,6 +525,8 @@ window.PPS_EN_TABS = {
   "低落差・部分負荷保護": "LOW HEAD / PART LOAD",
   "余熱除去 RHR": "RHR",
   "余熱除去起動不可: 一次系平均温度 <= 200℃ 必要": "RHR NEEDS RCS AVG TEMP <= 200℃",
+  "余熱除去起動不可: 一次圧力 <= 2.8 MPa 必要": "RHR NEEDS RCS PRESS <= 2.8 MPa",
+  "余熱除去 自動停止 (一次圧力 4.7 MPa 超: 入口弁 閉)": "RHR AUTO STOP (RCS PRESS > 4.7 MPa: SUCTION VLV SHUT)",
   "作": "ON",
   "作動": "ACTIVE",
   "作業 依頼": "WORK REQ",
