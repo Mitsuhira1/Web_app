@@ -351,6 +351,7 @@
       onTrip: function (msg) { sim.tripGT(); sim.tripST(); self._maint.pushMsg(msg, self.t); }
     });
     if (st.synchronized) { tb.brk = true; tb.rolling = true; tb.rpm = st.speedRpm; }
+    else { tb.brk = false; tb.rolling = false; }   // 解列後は蒸気タービンも惰行して止まる (ターニングは 20 rpm 以下で投入)
 
     // ブラックスタート EDG
     if (aux.edg.run) {

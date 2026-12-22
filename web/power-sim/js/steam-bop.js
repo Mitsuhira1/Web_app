@@ -374,6 +374,9 @@
       this.bypass.hpbPct = clamp(relax(this.bypass.hpbPct, bpTgt, dt, 6), 0, 100);
       this.bypass.lpbPct = clamp(relax(this.bypass.lpbPct, bpTgt * 0.9, dt, 6), 0, 100);
     }
+    // 主操作盤の「昇速」から始めた時は、保持を定格にして追従させる (タービン画面の TG 復帰から始めた時は 53-01 の保持の設定のまま)
+    if (sim.rolling && !st.synchronized && !st.turbineTripped && !tb.rolling) { tb.rolling = true; tb.hold = RATED_RPM; }
+    else if (!sim.rolling && !st.synchronized) { tb.rolling = false; tb.brk = false; }
     this._tb.step(dt, {
       tripped: st.turbineTripped,
       steamTempC: st.mainSteamTempC,
@@ -384,7 +387,13 @@
       onTrip: function (msg) { sim.tripTurbine(); self._maint.pushMsg(msg, self.t); },
       onFault: function (eq, msg) { self._maint.reportFault(eq, msg, self.t); }
     });
-    if (st.synchronized) { tb.brk = true; tb.rolling = true; tb.rpm = RATED_RPM; }
+    if (st.synchronized) { tb.brk = true; tb.rolling = true; tb.rpm = RATED_RPM; tb.hold = RATED_RPM; }
+    else {
+      // 回転数は 1 本の軸として 1 つだけ: 計算の本体 (engine-steam) の回転数に合わせる。ターニングの低速域だけこちらで計算する
+      sim.rollHoldRpm = tb.hold; sim.rollRateRpmMin = this._tb.rates[tb.rate] || this._tb.rates[2];
+      tb.brk = false;
+      if (sim.rolling || sim.speedRpm > 5) { tb.rpm = sim.speedRpm; tb.rpmRef = sim.soakActive ? Math.min(1500, tb.hold) : (sim.rolling ? tb.hold : 0); }
+    }
 
     // 6. 排煙環境対策 AQCS (SCR / ESP / FGD / CEMS)
     // 6a. SCR 脱硝 (触媒活性温度域 310..420℃)
@@ -567,6 +576,7 @@
     if (name === 'stator-off') { this.statorCoolOn = false; return true; }
     if (name === 'soak-release') { sim.releaseSoak(); return true; }
 
+    if (name === 'brk-close' && !sim.synchronized && !this._bypFlag('sync') && Math.abs(sim.speedRpm - RATED_RPM) > 30) return '回転数が定格 ' + RATED_RPM + ' rpm ±1% に未達';
     var tbr = this._tb.act(name, {
       canReset: sim.burning, resetBlockMsg: 'ボイラ点火・昇圧が必要',
       minSteamOk: sim.drumPressureMPa >= 3.0, steamMsg: 'ドラム圧力 >= 3.0 MPa 必要',
@@ -579,6 +589,8 @@
       onAsyncDamage: function () { self.injectMalfunction('gen', '非同期投入による発電機損傷'); sim.tripTurbine(); },
       pushMsg: pushMsg, simT: this.t
     });
+    if (tbr === true && name === 'tg-reset' && !sim.rolling) { this._tb.state.rolling = false; return callEng(function () { return sim.commandRollTurbine(); }); }   // 蒸気の条件がそろわず昇速できない
+    if (tbr === true && name === 'brk-close' && !sim.synchronized) { this._tb.state.brk = false; return '回転数が定格 ±1% に入っていない'; }
     if (tbr !== null) return tbr;
 
     // 排煙環境対策 AQCS (SCR / ESP / FGD)

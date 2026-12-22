@@ -243,7 +243,7 @@
     this.sgPressureMPa = ic.id === 'hot_zero_power' ? saturationPressureMPa(291.7 + 273.15)
       : ic.id === 'cold_shutdown' ? 0.5 : d.sgPressureRatedMPa;
     // 低温停止からの起動時は定格SG圧力を目標圧力とし、昇温に伴って自然昇圧できるようにする
-    this.sgSetMPa = ic.id === 'cold_shutdown' ? d.sgPressureRatedMPa : this.sgPressureMPa;
+    this.sgSetMPa = ic.id === 'cold_shutdown' ? 7.4 : this.sgPressureMPa;   // 冷態からの起動も無負荷の圧力 (高温零出力と同じ約 7.4 MPa) で保つ。定格圧力のままだと 287 ℃ で昇温が止まり、臨界の最低温度 288 ℃ に届かない
     this.sgMassKg = d.sgInventoryRatedKg;
     this.steamFlowFrac = heatFrac; this.feedFlowFrac = heatFrac; this.feedAuto = true;
     this.turbineValve = ic.turbineValve; this.turbineTripped = false;

@@ -704,6 +704,10 @@
       this.soakActive = !!(this.msvOpen && !this.soakReleased && this.hpMetalTempC < 380 && this.speedRpm >= 1400);
       if (!this.msvOpen) this.speedRpm = Math.max(0, this.speedRpm - P.ratedSpeedRpm * (0.0004 + 0.0016 * this.speedRpm / P.ratedSpeedRpm) * dt);   // 止め弁が閉じている間は蒸気が無いので惰性で下がる
       else if (this.soakActive) this.speedRpm += (1500 - this.speedRpm) * (1 - Math.exp(-dt / 10));
+      else if (this.rollHoldRpm && this.rollRateRpmMin) {   // 53-01 昇速制御 (steam-bop.js) の保持回転数と昇速率に従う
+        var rTgt = this.rollHoldRpm, rStep = this.rollRateRpmMin / 60 * dt;
+        if (this.speedRpm < rTgt) this.speedRpm = Math.min(rTgt, this.speedRpm + rStep); else this.speedRpm = Math.max(rTgt, this.speedRpm - rStep * 1.5);
+      }
       else this.speedRpm += (P.ratedSpeedRpm - this.speedRpm) * (1 - Math.exp(-dt / 90));
     } else if (this.synchronized) {
       this.soakActive = false;
