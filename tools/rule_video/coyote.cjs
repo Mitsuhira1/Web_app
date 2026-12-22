@@ -40,7 +40,7 @@ const step2 = async () => {
   await T.sleep(2800);
   await D.cpu(1, 1600);
   await D.cpu(1, 1000);
-  await T.cap('こうして、数がだんだん<em>合計に近づいて</em>いきます');
+  await T.cap('数は、だんだん<em>合計に近づき</em>ます');
   await T.sleep(4800);
   await D.end();
 };
@@ -57,7 +57,7 @@ const step3 = async () => {
   await D.press('コヨーテ!');
   await D.calm(); await T.sleep(500);
   T.ring('l', { el: D.name(3), pad: 4, rr: 8 });
-  await T.cap('合計は14でした。超えていたので、<em>言いすぎた人</em>のライフが減ります');
+  await T.cap('合計は14。超えたので、<em>言いすぎた人</em>のライフが減ります');
   await T.sleep(5800);
   await D.end();
 };
@@ -69,7 +69,7 @@ const step4 = async () => {
   await T.sleep(4600);
   T.clear('b');
   await T.cap('「コヨーテ！」と言ってみますが…');
-  await T.sleep(3000);
+  await T.sleep(4100);
   await T.cap(null);
   await D.press('コヨーテ!');
   await D.calm(); await T.sleep(500);
@@ -89,14 +89,16 @@ const step5 = async () => {
   await T.sleep(5000);
   T.clear('d');
   await T.cap('コヨーテと言って、確かめてみます');
-  await T.sleep(3000);
+  await T.sleep(4100);
   await T.cap(null);
   await D.press('コヨーテ!');
   await D.calm(); await T.sleep(500);
-  await T.cap('11の2倍で、合計は<em>22</em>でした');
+  await T.cap('11の2倍で<em>22</em>。25は、合計を超えていました');
   await T.sleep(4400);
-  await T.cap('ほかに、いちばん大きい札を0にする<em>MAX→0</em>、もう1枚めくる<em>?</em>などがあります');
-  await T.sleep(5800);
+  await T.cap('<em>MAX→0</em>は、いちばん大きい札を0にします');
+  await T.sleep(4800);
+  await T.cap('<em>?</em>は、最後に山札から1枚めくって足します');
+  await T.sleep(4800);
   await D.end();
 };
 

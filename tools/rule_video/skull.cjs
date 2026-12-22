@@ -43,9 +43,10 @@ const step2 = async () => {
   await D.cpu(1, 900);
   await T.sleep(1800);
   await T.cap('宣言が出たら、もっと<em>多い枚数</em>を言うか、<em>パス</em>します');
-  await T.sleep(2600);
+  await T.sleep(5000);
+  await T.cap(null);
   await D.cpu(1, 600);
-  await D.myTurn(); await T.sleep(1200);
+  await D.myTurn(); await T.sleep(500);
   await D.press('3枚で宣言');
   await D.cpu(2, 600);
   await D.myTurn();
@@ -60,7 +61,7 @@ const step3 = async () => {
   await T.sleep(3400);
   await D.tap(() => D.turnBtn(0)); await D.calm(); await D.myTurn(); await T.sleep(700);
   await D.tap(() => D.turnBtn(0)); await D.calm(); await D.myTurn(); await T.sleep(500);
-  await T.cap('自分の山は2枚とも花でした。あと<em>1枚</em>は、<em>好きな人</em>の山からめくります');
+  await T.cap('どちらも花。あと<em>1枚</em>は、<em>好きな人</em>の山からめくります');
   await T.sleep(5200);
   await T.cap(null);
   await D.tap(() => D.turnBtn(1));
@@ -77,7 +78,7 @@ const step4 = async () => {
   await T.sleep(3000);
   await D.tap(() => D.turnBtn(0)); await D.calm(); await D.myTurn(); await T.sleep(500);
   await T.cap('次は、右の人の山。もし<em>ドクロ</em>だったら…');
-  await T.sleep(3600);
+  await T.sleep(4200);
   await T.cap(null);
   await D.tap(() => D.turnBtn(3));
   await D.calm(); await T.sleep(600);
@@ -85,9 +86,11 @@ const step4 = async () => {
   await T.cap('失敗です。<em>札を1枚失い</em>、残り3枚で続けます');
   await T.sleep(5000);
   T.clear('h');
-  await T.cap('人のドクロなら、失う札は<em>くじ引き</em>。自分のドクロなら、<em>自分で選べます</em>');
-  await T.sleep(5600);
-  await T.cap('札が全部なくなると<em>脱落</em>です');
+  await T.cap('人のドクロなら、失う札は<em>くじ引き</em>で決まります');
+  await T.sleep(4600);
+  await T.cap('自分のドクロなら、失う札を<em>自分で選べます</em>');
+  await T.sleep(4600);
+  await T.cap('札が全部なくなった人は、<em>脱落</em>です');
   await T.sleep(4400);
   await D.end();
 };

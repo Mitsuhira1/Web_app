@@ -7,7 +7,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 
-const R = 0.25; // ページの時計の速さ(実時間に対して)
+const R = +process.env.RV_R || 0.25; // ページの時計の速さ(実時間に対して)。ほかの作業で CPU が混んでいる時は RV_R=0.12 などにすると、動きがなめらかに録れる(時間は倍かかる)
 const URL = process.env.RV_URL || 'http://localhost:8400/pc-firebase/';
 
 const TIMEWARP = (R) => `(() => {
@@ -76,10 +76,10 @@ async function replay(env, moves, who, o = {}) {
   await page.waitForFunction(() => !document.querySelector('#cutlayer .cutin'));
   for (let k = 0; k < moves.length; k++) {
     if (!who[k]) continue;
-    await page.waitForFunction((k) => view && view.moves === k && view.human && !busy, k, { timeout: 60000 });
+    await page.waitForFunction((k) => view && view.moves === k && view.human && !busy, k, { timeout: 300000 });
     await page.evaluate((m) => humanMove(m), moves[k]);
   }
-  await page.waitForFunction((n) => view && view.moves === n && !busy, moves.length, { timeout: 60000 });
+  await page.waitForFunction((n) => view && view.moves === n && !busy, moves.length, { timeout: 300000 });
   if (!o.queued && await page.evaluate(() => window.__cpuQ.length)) throw new Error('台本の CPU の手が残った');
   await page.evaluate(() => { window.__hold = true; S.set.reduce = false; render(); });
   await wait(600);
@@ -91,12 +91,16 @@ async function record(env, out, scenario, args, K) {
   const overlay = fs.readFileSync(path.join(__dirname, 'overlay.js'), 'utf8');
   await page.evaluate(({ src, K }) => { window.__TUT_K = K; document.querySelector('#tut')?.remove(); (0, eval)(src); }, { src: overlay, K });
   await page.evaluate(() => document.fonts.ready);
-  // コマは、届いたらすぐファイルに書く(ためておくと 1 本で 1GB を超え、2 本同時に録るとブラウザが落ちる)
+  // 下見(RV_DRY=1): 録らずに台本だけ通し、途中の絵を数枚残す。RV_R=1 と合わせると早い
+  if (process.env.RV_DRY) { let k = 0, on = true; const snap = (async () => { while (on) { await page.screenshot({ path: `${out}.${String(k++).padStart(2, '0')}.jpg`, type: 'jpeg' }).catch(() => {}); await page.waitForTimeout(1600 / R); } })(); try { await page.evaluate(`(${scenario})(${JSON.stringify(args || {})})`); } finally { on = false; await snap; } console.log(path.basename(out), '下見 OK', k); return 0; }
+  // コマは jpeg(png は書き出しが重く、ほかの作業と同時だと 1 秒 3 コマまで落ちた)。届いたらすぐファイルに書く(ためておくと 1 本で 1GB を超え、2 本同時に録るとブラウザが落ちる)
   const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'rv-')), frames = [], writes = [];
-  const onFrame = (f) => { const fn = path.join(dir, `${String(frames.length).padStart(6, '0')}.png`); frames.push({ t: f.metadata.timestamp, fn }); writes.push(fs.promises.writeFile(fn, Buffer.from(f.data, 'base64'))); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); };
+  const onFrame = (f) => { const fn = path.join(dir, `${String(frames.length).padStart(6, '0')}.jpg`); frames.push({ t: f.metadata.timestamp, fn }); writes.push(fs.promises.writeFile(fn, Buffer.from(f.data, 'base64'))); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); };
   cdp.on('Page.screencastFrame', onFrame);
-  await cdp.send('Page.startScreencast', { format: 'png', maxWidth: 1280, maxHeight: 720, everyNthFrame: 1 });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 96, maxWidth: 1280, maxHeight: 720, everyNthFrame: 1 });
   await page.waitForTimeout(300);
+  // 画面が止まっている間も 0.5 秒に 1 コマは届くように、角の 1 点を見えない濃さで変え続ける(届かなければ、録画が抜けたと分かる)
+  await page.evaluate((K) => { const d = document.createElement('i'); d.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;z-index:2147483647;background:rgba(0,0,0,.004)'; document.body.appendChild(d); let k = 0; setInterval(() => { d.style.background = (k ^= 1) ? 'rgba(0,0,0,.008)' : 'rgba(0,0,0,.004)'; }, 500 * K); }, K);
   const t0 = Date.now() / 1000;
   await page.evaluate(`(${scenario})(${JSON.stringify(args || {})})`);
   const t1 = Date.now() / 1000;
@@ -111,6 +115,7 @@ function encode(dir, frames, t0, t1, out, K) {
   let s = 0; for (let i = 0; i < frames.length; i++) if (frames[i].t <= t0) s = i;
   const use = frames.slice(s);
   const toV = (t) => Math.max(0, (t - t0) * R / K); // 動画の上の秒
+  const gap = Math.max(...use.map((f, i) => (i + 1 < use.length ? use[i + 1].t : t1) - Math.max(t0, f.t))) * R / K;
   let list = '';
   use.forEach((f, i) => {
     const next = i + 1 < use.length ? toV(use[i + 1].t) : toV(t1);
@@ -119,10 +124,11 @@ function encode(dir, frames, t0, t1, out, K) {
   });
   list += `file '${use[use.length - 1].fn}'\n`;
   fs.writeFileSync(path.join(dir, 'list.txt'), list);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(dir, 'list.txt'), '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-tune', 'animation', '-movflags', '+faststart', '-an', out]);
+  execFileSync('nice', ['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(dir, 'list.txt'), '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-tune', 'animation', '-movflags', '+faststart', '-an', out]);
   fs.rmSync(dir, { recursive: true, force: true });
   const dur = toV(t1);
-  console.log(path.basename(out), dur.toFixed(1) + 's', Math.round(fs.statSync(out).size / 1024) + 'KB', use.length + ' frames');
+  console.log(path.basename(out), dur.toFixed(1) + 's', Math.round(fs.statSync(out).size / 1024) + 'KB', use.length + ' frames', '最長の間 ' + gap.toFixed(1) + 's');
+  if (gap > 1.6) { console.log('コマが抜けた。録り直す'); process.exitCode = 2; }
   return dur;
 }
 

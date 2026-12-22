@@ -7,18 +7,18 @@ const { run } = require('./nine.cjs');
 const HELP = () => {
   D.card = (i) => D.q(`[data-ig="${i}"]`);
   D.man = (s) => D.piece('ig-token-' + s);
-  // 席 s の、テント・手元の宝石・名前をまとめて囲む形
-  D.area = (s, part) => { const x = 450 + (s - 1.5) * 190, q = { all: [x - 74, 398, 162, 142], tent: [x - 72, 398, 90, 112], held: [x + 14, 478, 58, 32] }[part || 'all']; return D.box(...q); };
+  // 席 s の、テント・手元の宝石・名前をまとめて囲む形(テントだけだと、囲みが数や名札にかかる)。held は手元の宝石だけ
+  D.area = (s, part) => { const x = 450 + (s - 1.5) * 190, q = { all: [x - 74, 398, 162, 142], held: [x + 14, 478, 58, 32] }[part || 'all']; return D.box(...q); };
   D.setup = () => { D.capAt(116, 266, 768, 128); T.avoid(['#boardwrap .ig3-card', '#boardwrap .ig3-tent', '#boardwrap .cy3-name', '#boardwrap .ig3-num', '#acts button', '#strip .pl', '.stagehead']); };
 };
 
 // ---- 1. 何をするゲーム?
 const step1 = async () => {
   D.setup(); await T.sleep(600);
-  T.ring('me', D.area(0)); T.ring('man', { el: D.man(0), pad: 3, rr: 20 });
+  T.ring('g', { el: D.card(0), pad: 3, rr: 8 });
   await T.cap('みんなで遺跡を探検し、<em>宝石</em>を集めるゲームです');
   await T.sleep(4600);
-  T.clear('me', 'man'); T.ring('t', D.area(0, 'tent'));
+  T.clear('g'); T.ring('t', D.area(0));
   await T.cap('<em>自分のテント</em>に、いちばん多く持ち帰った人が勝ちです');
   await T.sleep(5000);
   T.clear('t');
@@ -44,15 +44,15 @@ const step2 = async () => {
   await D.cpu(2); await T.cap(null); await D.cpu(1);
   await D.calm(); await D.myTurn(); await T.sleep(400);
   T.ring('c', { el: D.card(1), pad: 3, rr: 8 });
-  await T.cap('宝石が<em>15個</em>出ました。遺跡にいる4人で、同じ数ずつ分けます');
+  await T.cap('宝石が<em>15個</em>出ました。遺跡にいる4人で、<em>同じ数ずつ</em>分けます');
   await T.sleep(5400);
   T.clear('c');
   for (let s = 0; s < 4; s++) T.ring('h' + s, D.area(s, 'held'));
   await T.cap('1人<em>3個</em>ずつ。前の1個と合わせて、手元は<em>4個</em>です');
   await T.sleep(5400);
   T.clearPrefix('h');
-  { const r = D.card(1).querySelector('.ig3-left').getBoundingClientRect(); T.ring('l', { page: { x: r.left - 4, y: r.top - 5, w: r.width + 8, h: r.height + 10, rr: 16 } }); }
-  await T.cap('分けきれない<em>3個</em>は、札の上に残ります');
+  T.ring('l', { el: D.card(1), pad: 3, rr: 8 }); // 3 個だけを囲むと、囲みが札の数にかかる
+  await T.cap('分けきれない<em>3個</em>は、<em>札の上のはし</em>に残ります');
   await T.sleep(4800);
   await T.cap(null); T.clearAll(); await T.sleep(500);
 };
@@ -69,7 +69,7 @@ const step3 = async () => {
   await D.press('帰る');
   await D.cpu(2); await T.cap(null); await D.cpu(1);
   await D.calm(); await T.sleep(500);
-  T.ring('t', D.area(0, 'tent'));
+  T.ring('t', D.area(0));
   await T.cap('手元の<em>6個</em>と、道に残っていた<em>5個</em>が、テントに入りました');
   await T.sleep(5600);
   T.clear('t');
@@ -80,10 +80,10 @@ const step3 = async () => {
   await T.cap(null); T.clearAll(); await T.sleep(500);
 };
 
-// ---- 4. 同じ障害が 2 枚でバースト(炎)
+// ---- 4. 同じ障害が 2 枚でバースト(毒蛇)
 const step4 = async () => {
   D.setup(); await T.sleep(500);
-  const fire = [...document.querySelectorAll('#boardwrap [data-ig]')].find((e) => /炎/.test(e.textContent));
+  const fire = D.card(view.board.pathCards.findIndex((c) => c.kind === 'hazard'));
   T.ring('f', { el: fire, pad: 3, rr: 8 });
   await T.cap('赤いふちの札は<em>障害</em>です。1枚目は、出ても何も起きません');
   await T.sleep(5200);
@@ -93,13 +93,13 @@ const step4 = async () => {
   await D.press('進む');
   await D.cpu(2); await T.cap(null); await D.cpu(1);
   await D.calm(); await D.myTurn(); await T.sleep(500);
-  await T.cap('<em>バースト</em>です。遺跡にいた人は、手元の宝石を全部なくします');
+  await T.cap('<em>バースト</em>です。遺跡にいた人は、手元の宝石<em>8個</em>を全部なくしました');
   await T.sleep(5400);
-  T.ring('t', D.area(0, 'tent'));
-  await T.cap('先にテントへ入れた宝石は、なくなりません');
+  T.ring('t', D.area(0));
+  await T.cap('先にテントへ入れた<em>5個</em>は、なくなりません');
   await T.sleep(4600);
   T.clear('t');
-  await T.cap('バーストで出た障害は<em>1枚だけ</em>山札から外れ、次のラウンドが始まります');
+  await T.cap('バーストした障害を<em>1枚だけ</em>山札から外して、次のラウンドに進みます');
   await T.sleep(5400);
   await T.cap(null); T.clearAll(); await T.sleep(500);
 };
@@ -117,7 +117,7 @@ const step5 = async () => {
   await D.press('帰る');
   await D.cpu(2); await T.cap(null); await D.cpu(1);
   await D.calm(); await T.sleep(500);
-  T.ring('t', D.area(0, 'tent'));
+  T.ring('t', D.area(0));
   await T.cap('宝石 5＋4個に、遺物の<em>5点</em>を足して、テントは<em>14</em>です');
   await T.sleep(5600);
   T.clear('t');
@@ -140,7 +140,7 @@ const step6 = async () => {
   await D.press('帰る');
   await T.cap(null);
   await D.calm(); await T.sleep(500);
-  T.ring('t', D.area(0, 'tent'));
+  T.ring('t', D.area(0));
   await T.cap('テントの宝石がいちばん多い<em>あなたの勝ち</em>です');
   await T.sleep(4800);
   await T.cap(null); T.clearAll(); await T.sleep(400);
