@@ -167,7 +167,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     [p("スクラムすると、信号の表（停止系 63-11）の右の灯は 8 つとも点灯する。最初の原因は「原因」の窓で見る。")]);
 
   let map = "<table class=\"t am\"><tr><th></th>" + COL.map(c => `<th>${c + 1} 列</th>`).join("") + "</tr>";
-  for (let r = 0; r < 4; r++) map += `<tr><th>${r + 1} 段</th>` + COL.map(c => `<td class="m">${names[r * 5 + c][1]}<br>${names[r * 5 + c][0]}</td>`).join("") + "</tr>";
+  for (let r = 0; r < 4; r++) map += `<tr><th>${r + 1} 段</th>` + COL.map(c => `<td class="m">${names[r * 5 + c][1]}<br><span style="font-size:.82em;white-space:nowrap">${names[r * 5 + c][0]}</span></td>`).join("") + "</tr>";
   map += "</table>";
   return {
     key: "alarm", kind: "alarm", no: "ARP-GTHTR300", rev: 0, name: "警報処置手順書", docs, noList: true,
