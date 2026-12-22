@@ -311,24 +311,24 @@
     DA_HI1: { s: 'warning_beep_03', every: 4, g: 0.3, r: 1.12 }, DA_HI2: { s: 'warning_beep_03', every: 3.2, g: 0.3, r: 1.26 }, DA_HI3: { s: 'warning_beep_03', every: 2.6, g: 0.3, r: 1.41 },
     RAD_HH: { s: 'pp_alarm_03', loop: 1, g: 0.22, r: 1.12 }, RAD_HHH: { s: 'pp_alarm_03', loop: 1, g: 0.24, r: 1.26 },
     ECCS_MAN: { s: 'firealarm_06', every: 4, g: 0.3, r: 0.84 },
-    XE_HIGH: { s: 'warning_beep_01', every: 4, g: 0.3 }, HW_LO: { s: 'warning_beep_02', every: 4, g: 0.3 },
-    DA_LO: { s: 'warning_beep_03', every: 4, g: 0.3 },
-    TB_VIB: { s: 'bell_01', every: 6, g: 0.3 },
+    XE_HIGH: { s: 'warning_beep_01', every: 4, g: 0.3 }, HW_LO: { s: 'warning_beep_02', every: 4, g: 0.3 }, HW_HI: { s: 'warning_beep_02', every: 4, g: 0.3, r: 1.19 },
+    DA_LO: { s: 'warning_beep_03', every: 4, g: 0.3 }, CST_LO: { s: 'warning_beep_03', every: 4, g: 0.3, r: 1.19 },
+    COND_HI: { s: 'warning_beep_01', every: 5, g: 0.3, r: 0.84 }, HEPA_DP: { s: 'warning_beep_01', every: 5, g: 0.3, r: 1.19 },
+    FUEL_PEAK: { s: 'warning_beep_02', every: 6, g: 0.3, r: 0.84 }, BURN_LIM: { s: 'warning_beep_03', every: 6, g: 0.3, r: 0.84 },
+    TB_VIB: { s: 'bell_01', every: 6, g: 0.3 }, TB_DEXP: { s: 'bell_01', every: 6, g: 0.3, r: 0.89 }, TB_BRG: { s: 'bell_01', every: 6, g: 0.3, r: 1.12 },
     // 核計装の軽い警報(前は ALM_OTHER で同じ音だった。2026-12-13 ユーザーが選んだ freesound の 2 つを切り分けた音)
     FLUX_HIGH: { s: 'beep_alarm_01', every: 4, g: 0.3 }, SUR_HIGH: { s: 'pc_beep_01', every: 5, g: 0.3 }, LOCAL_HIGH: { s: 'pc_beep_02', every: 4, g: 0.3 },
     DET_FAIL: { s: 'pc_beep_03', every: 4, g: 0.3 }, ROD_BLOCK: { s: 'pc_beep_04', every: 4, g: 0.3 }, PERIOD_SHORT: { s: 'pc_beep_05', every: 5, g: 0.3 },
-    // 2026-12-22: 違う警報が同じ音の高さ違い・ALM_OTHER を使い回していた物に、1 つずつ別の録音(Sounds of Changes)を割り当てた。
-    // 高さ違いを使うのは、同じ系統の段・高低・同じ設備(上の段階警報、励磁の高/低、HEPA の差圧/バイパス)だけ
-    HW_HI: { s: 'alm_01', every: 4, g: 0.3 }, COND_HI: { s: 'alm_02', every: 4, g: 0.3 }, FUEL_PEAK: { s: 'alm_04', every: 4, g: 0.3 },
-    HEPA_DP: { s: 'alm_03', every: 3, g: 0.3 }, HEPA_BYP: { s: 'alm_03', every: 3, g: 0.3, r: 0.79 },
-    CST_LO: { s: 'alm_05', every: 5, g: 0.3 }, BURN_LIM: { s: 'alm_06', every: 4, g: 0.3 }, TB_DEXP: { s: 'alm_07', every: 4, g: 0.3 }, TB_BRG: { s: 'alm_08', every: 5, g: 0.3 },
-    DET_DEV: { s: 'alm_09', every: 4, g: 0.3 }, ECP_DEV: { s: 'alm_10', every: 4, g: 0.3 }, DW_LO: { s: 'alm_11', every: 3.5, g: 0.3 }, DW_COND: { s: 'alm_12', every: 5, g: 0.3 },
-    GR_TEMP: { s: 'alm_13', every: 4, g: 0.3 }, CG_MOIST: { s: 'alm_14', every: 5, g: 0.3 },
-    // alm_16〜18 は計算で作った音(tools/gen_alarm.py。2026-12-22 ユーザーの指示)
-    GEN_EXC_HI: { s: 'alm_16', every: 4, g: 0.3 }, GEN_EXC_LO: { s: 'alm_16', every: 4, g: 0.3, r: 0.79 },
-    DG_OVSP: { s: 'alm_17', every: 4, g: 0.3 }, MU_FAIL: { s: 'alm_18', every: 5, g: 0.3 }, PH_LO: { s: 'alm_19', every: 4, g: 0.3 }
+    // 2026-12-22: ALM_OTHER で全部同じ音だった警報に、計算で作った警報音(tone_1〜9。番号は sound/更新予定警報音/ と同じ。tools/gen_alarm.py)を当てた。
+    // 似た音(4 と 5、1 と 2)は同じ設備の警報どうしに。録音(電子レンジなど)は使わない(ユーザーの指示)
+    CG_MOIST: { s: 'tone_1', every: 4, g: 0.3 }, GR_TEMP: { s: 'tone_2', every: 4, g: 0.3 }, DET_DEV: { s: 'tone_3', every: 4, g: 0.3 },
+    DW_LO: { s: 'tone_4', every: 5, g: 0.3 }, DW_COND: { s: 'tone_5', every: 5, g: 0.3 }, ECP_DEV: { s: 'tone_6', every: 4, g: 0.3 },
+    DG_OVSP: { s: 'tone_7', every: 4, g: 0.3 }, MU_FAIL: { s: 'tone_8', every: 5, g: 0.3 },
+    GEN_EXC_HI: { s: 'tone_9', every: 4, g: 0.3 }, GEN_EXC_LO: { s: 'tone_9', every: 4, g: 0.3, r: 0.79 },
+    // 同じ系統・同じ設備の警報の高さ違い(pH は導電率、バイパスは HEPA 差圧の音)
+    PH_LO: { s: 'warning_beep_01', every: 5, g: 0.3, r: 0.71 }, HEPA_BYP: { s: 'warning_beep_01', every: 5, g: 0.3, r: 1.33 }
   };
-  var ALM_EQ = { s: 'alm_15', every: 6, g: 0.28 }, ALM_OTHER = { s: 'warning_beep_03', every: 6, g: 0.28, r: 0.71 };
+  var ALM_EQ = { s: 'bell_01', every: 8, g: 0.28, r: 0.79 }, ALM_OTHER = { s: 'warning_beep_03', every: 6, g: 0.28, r: 0.71 };
   // 2・3・8〜10号機の警報窓: 赤(トリップ・スクラムなど)は重い警報、黄は火災報知の音を窓ごとに変えて鳴らす
   // 2・3・8〜10号機の警報窓の音。窓ごとに決まった音を割り当て、同じ号機の違う警報が同じ音にならないようにする(2026-12-13 ユーザーの指示
   // 「まったく違う警報に同じ音が使われてるのは問題」)。[赤(トリップ等)の時の音, 黄の時の音]。その色にならない窓は null。
@@ -339,7 +339,7 @@
     // 2号機は窓が 12 → 16 → 20 枚に変わったので、並び順でなく窓の id で決める (2026-12-22。並び順のままで、トリップの音が真空低などに付き、トリップの窓は無音だった)
     pwr: {
       'pa-PRESS_HI': ['npp_alarm_03', FA(1)], 'pa-PRESS_LO': [null, FA(2)], 'pa-PZR_HI': [null, FA(3)], 'pa-PZR_LO': [null, FA(4)], 'pa-SG_LVL_LO': ['pp_alarm_01', FA(5)],
-      'pa-SG_P_HI': ['pp_alarm_02', FA(6)], 'pa-RCS_FLOW_LO': [null, FA(7)], 'pa-PWR_HI': ['pp_alarm_03', WB(1)], 'pa-SG_LVL_HI': ['pp_alarm_06', WB(2)], 'pa-VAC_LO': [null, WB(3)],
+      'pa-SG_P_HI': ['pp_alarm_02', FA(6)], 'pa-RCS_FLOW_LO': [null, FA(7)], 'pa-PWR_HI': ['pp_alarm_03', WB(1)], 'pa-SG_LVL_HI': ['tone_3_loop', WB(2)], 'pa-VAC_LO': [null, WB(3)],
       'pa-TG_TRIP': ['npp_alarm_04', null], 'pa-RX_TRIP': ['npp_alarm_01', null], 'pa-SI_ACT': ['npp_alarm_02', null], 'pa-MSR_MOIST': [null, 'bell_01'], 'pa-AFD_DEV': [null, 'beep_alarm_01'],
       'pa-BUS_LO': [null, 'pc_beep_01'], 'pa-CST_LO': [null, 'pc_beep_02'], 'pa-RWST_CCW': [null, 'pc_beep_03'], 'pa-NIS_BLK': [null, 'pc_beep_04'], 'pa-SEAL_HI': [null, 'pc_beep_05']
     },
@@ -350,7 +350,7 @@
     },
     steam: {
       'al-lvlHH': ['pp_alarm_01', FA(1)], 'al-lvlLL': ['pp_alarm_02', FA(2)], 'al-dpH': ['pp_alarm_03', FA(3)], 'al-mtH': [null, FA(4)],
-      'al-rtH': [null, FA(5)], 'al-furnH': [null, FA(6)], 'al-flame': ['pp_alarm_04', null], 'al-fwL': [null, FA(7)],
+      'al-rtH': [null, FA(5)], 'al-furnH': [null, FA(6)], 'al-flame': ['tone_3_loop', null], 'al-fwL': [null, FA(7)],
       'al-shmH': [null, WB(1)], 'al-vibH': [null, WB(2)], 'al-vacL': [null, WB(3)], 'al-o2H': [null, 'bell_01']
     },
     gtcc: {
@@ -379,7 +379,7 @@
   var SIM710 = { bn800: 'bn800Sim', candu6: 'candu6Sim', vver1200: 'vverSim', gthtr300: 'gthtrSim' }[PLANT];
   var HEAVY710 = {}, SND710 = {};
   if (ALM710) (function () {
-    var HS = ['npp_alarm_01', 'npp_alarm_02', 'npp_alarm_03', 'npp_alarm_04', 'pp_alarm_01', 'pp_alarm_02', 'pp_alarm_03', 'pp_alarm_04', 'pp_alarm_05'];
+    var HS = ['npp_alarm_01', 'npp_alarm_02', 'npp_alarm_03', 'npp_alarm_04', 'pp_alarm_01', 'pp_alarm_02', 'pp_alarm_03', 'tone_3_loop', 'tone_6_loop'];
     var LS = ['firealarm_01', 'firealarm_02', 'firealarm_03', 'firealarm_04', 'firealarm_05', 'firealarm_06', 'firealarm_07',
       'warning_beep_01', 'warning_beep_02', 'warning_beep_03', 'bell_01', 'beep_alarm_01', 'pc_beep_01', 'pc_beep_02', 'pc_beep_03', 'pc_beep_04', 'pc_beep_05'];
     var hv = ALM710.heavy.split(' '), hi = 0, li = 0;

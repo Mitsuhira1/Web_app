@@ -24,22 +24,6 @@ All sounds have been trimmed, noise-reduced and level-adjusted.
 | 注意の音 / Caution beeps | "Warning Beep" by Qvantor — https://freesound.org/people/Qvantor/sounds/882941/ — CC0 1.0 |
 | 注意の音(1号機の核計装の警報。`beep_alarm_01`) / Caution beeps (unit 1 nuclear instrumentation) | "Alarm 04.wav" by michael_kur95 — https://freesound.org/people/michael_kur95/sounds/255192/ — CC BY 3.0 |
 | 注意の音(1号機の核計装の警報。`pc_beep_01〜05`) / Caution beeps (unit 1 nuclear instrumentation) | "Computer Beeps and Signals" by Kinoton — https://freesound.org/people/Kinoton/sounds/351257/ — CC0 1.0 |
-| 1号機の軽い警報(`alm_01`) / Caution sounds (unit 1) | "Signal and gate, train crossing" by Torsten Nilsson, Sounds of Changes — https://www.soundsofchanges.eu/sound/signal-and-gate-train-crossing/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_02`) / Caution sounds (unit 1) | "Microwave oven" by Erik Pålsson, Sounds of Changes — https://www.soundsofchanges.eu/sound/microwave-oven/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_03`) / Caution sounds (unit 1) | "MoBIB-ticket validation - Underground station" by La Fonderie, Sounds of Changes — https://www.soundsofchanges.eu/sound/mobib-ticket-validation/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_04`) / Caution sounds (unit 1) | "Automatic telephone Iskra Eta 80 – ringing" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/automatic-telephone-iskra-eta-80-ringing/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_05`) / Caution sounds (unit 1) | "Washing Machine Siemens IQ 300 II: Finishing" by Kathinka Engels, Sounds of Changes — https://www.soundsofchanges.eu/sound/washing-machine-siemens-iq-300-ii-finishing/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_06`・`alm_11`・`alm_12`) / Caution sounds (unit 1) | "Laser fax" by Werstas, Sounds of Changes — https://www.soundsofchanges.eu/sound/laser-fax/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_07`) / Caution sounds (unit 1) | "The 105N/Na tramcar- external bell" by Museum of Municipal Engineering, Sounds of Changes — https://www.soundsofchanges.eu/sound/the-105n-na-tramcar-external-bell/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_08`) / Caution sounds (unit 1) | "Icebreaker “Kuna” – alarm bell" by Museum of Municipal Engineering, Sounds of Changes — https://www.soundsofchanges.eu/sound/icebreaker-kuna-alarm-bell/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_09`) / Caution sounds (unit 1) | "Proportional counter- nuclear power plant" by Fredrik Johansson, Sounds of Changes — https://www.soundsofchanges.eu/sound/proportional-counter/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_10`・`alm_19`) / Caution sounds (unit 1) | "The Swedish Defense Recruitment Agency - Hearing Test" by Fredrik Johansson, Sounds of Changes — https://www.soundsofchanges.eu/sound/the-swedish-defense-recruitment-agency-hearing-test/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_13`) / Caution sounds (unit 1) | "Alarm clock – ringing" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/alarm-clock-ringing/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_14`) / Caution sounds (unit 1) | "The Coal mining Museum of Slovenia, Signaling methods - Driving signal- slow ride" by barbara.grilc, Sounds of Changes — https://www.soundsofchanges.eu/sound/the-coal-mining-museum-of-slovenia-signaling-methods-driving-signal-slow-ride/ — CC BY 4.0 |
-| 1号機の軽い警報(`alm_15`) / Caution sounds (unit 1) | "Alarm clock – ringing" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/alarm-clock-ringing-2/ — CC BY 4.0 |
-| 重い警報(`pp_alarm_04`) / Major alarms | "Gas detector" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/gas-detector/ — CC BY 4.0 |
-| 重い警報(`pp_alarm_05`) / Major alarms | "Fire alarm" by Torsten Nilsson, Sounds of Changes — https://www.soundsofchanges.eu/sound/fire-alarm/ — CC BY 4.0 |
-| 重い警報(`pp_alarm_06`) / Major alarms | "Quartz clock – ringing" by Technical Museum of Slovenia, Sounds of Changes — https://www.soundsofchanges.eu/sound/quartz-clock-ringing-2/ — CC BY 4.0 |
 | 背景の音(変圧器) / Background (transformer) | "Combined heat and power plant (6): transformer" by Museum of Municipal Engineering, Sounds of Changes — https://www.soundsofchanges.eu/sound/combined-heat-and-power-plant-6-transformer/ — CC BY 4.0 |
 | 背景の音(給水・浄化) / Background (water treatment) | "Treatment and cleaning water system- Nuclear power plant" by Fredrik Johansson, Sounds of Changes — https://www.soundsofchanges.eu/sound/treatment-and-cleaning-water-system-nuclear-power-plant/ — CC BY 4.0 |
 | 背景の音(発電機) / Background (generator) | "Electricity_generator_loop.wav" by beerbelly38 — https://freesound.org/people/beerbelly38/sounds/162146/ — CC BY 4.0 |
@@ -47,7 +31,7 @@ All sounds have been trimmed, noise-reduced and level-adjusted.
 | ボイラの点火・燃焼(汽力) / Boiler ignition and combustion (steam) | "20061105Furnace.wav" by daveincamas — https://freesound.org/people/daveincamas/sounds/25034/ — CC BY 4.0 |
 | ディーゼル発電機 / Diesel generator(元の WAV 48kHz から切り出し) | "Generator StartUp, Run, Shutdown.wav" by JeffWojo — https://freesound.org/people/JeffWojo/sounds/169940/ — CC0 1.0 |
 
-1号機の `alm_16`〜`alm_18` は録音でなく、`tools/gen_alarm.py` で計算して作った音 / `alm_16`–`alm_18` are synthesized by `tools/gen_alarm.py`.
+`tone_*`(警報)は録音でなく計算で作った音(`tools/gen_alarm.py`、元は `sound/更新予定警報音/`) / `tone_*` (alarms) are synthesized, not recorded.
 
 使用条件 / Licenses:
 - CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/

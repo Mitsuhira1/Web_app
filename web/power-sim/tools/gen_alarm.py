@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""1号機の警報音 3 種(sound/alm_16〜18.mp3)を計算で作る。録音は使わない(2026-12-22 ユーザーの指示)。
+"""1号機の警報音 3 種(sound/tone_7〜9.mp3)を計算で作る。録音は使わない(2026-12-22 ユーザーの指示)。
 
 使い方: python3 tools/gen_alarm.py [出力先(既定は sound/)]   (numpy・ffmpeg・`pip install pyroomacoustics pedalboard` が要る)
 1 打ごとに 立ち上がり → 一定の割合で減る音 を、決まった間隔で繰り返す。倍音ごとに大きさと減り方を変える。
@@ -9,8 +9,8 @@ import numpy as np
 SR = 48000
 # 名前: 基本の高さ[Hz], 打つ間隔[s], 打つ回数, [(倍音, 大きさ[dB], 最大のまま保つ時間[s], 減り方[dB/s])]
 TONES = {
-    'alm_17': (798, 0.300, 6, [(1, 0, .10, 32), (2, -14, .09, 72), (3, -33, .05, 25), (4, -40, .05, 30)]),
-    'alm_18': (1000, 0.412, 5, [(1, 0, .03, 52), (2, -19, .10, 42), (3, -23, .05, 65), (4, -40, .05, 40)]),
+    'tone_7': (798, 0.300, 6, [(1, 0, .10, 32), (2, -14, .09, 72), (3, -33, .05, 25), (4, -40, .05, 30)]),
+    'tone_8': (1000, 0.412, 5, [(1, 0, .03, 52), (2, -19, .10, 42), (3, -23, .05, 65), (4, -40, .05, 40)]),
 }
 ATTACK = 0.012
 
@@ -32,7 +32,7 @@ def tone(name, strikes=None, ring=True):
     return x
 
 
-# alm_16(励磁 高/低)だけは、単純な減り方では作り物らしく聞こえた(2026-12-22 ユーザーの指摘)ので、
+# tone_9(励磁 高/低)だけは、単純な減り方では作り物らしく聞こえた(2026-12-22 ユーザーの指摘)ので、
 # 倍音ごとの動きを実測の形(時刻[s], 大きさ[dB])でなぞり、スピーカーの癖(pedalboard)と部屋の響き(pyroomacoustics)を付ける
 C_F0, C_PERIOD, C_STRIKES = 550.0, 0.5494, 4
 C_PARTS = {
@@ -94,7 +94,7 @@ def chime(style='room', strikes=C_STRIKES, loop=False):
 def planned(out):
     """sound/更新予定警報音/ に置く、約 6 秒の繰り返し用の WAV(48 kHz・16 bit・モノラル、最大 -6 dB)"""
     import wave
-    for f, x in (('7_798Hz_毎秒3.3回', tone('alm_17', 20, ring=False)), ('8_1000Hz_毎秒2.4回', tone('alm_18', 15, ring=False)),
+    for f, x in (('7_798Hz_毎秒3.3回', tone('tone_7', 20, ring=False)), ('8_1000Hz_毎秒2.4回', tone('tone_8', 15, ring=False)),
                  ('9_550Hz_毎秒1.8回', chime('room', 11, loop=True))):
         x = x / abs(x).max() * 10 ** (-6 / 20)
         with wave.open(os.path.join(out, f + '.wav'), 'wb') as w:
@@ -102,10 +102,28 @@ def planned(out):
         s = np.r_[x[-3:], x[:3]]; print(f, round(len(x) / SR, 3), 's つなぎ目の段差', round(float(abs(np.diff(s)).max()), 4), '全体の最大', round(float(abs(np.diff(x)).max()), 4))
 
 
+def from_planned(folder, out):
+    """更新予定警報音の 1〜6 番(約 6 秒の WAV)から、盤で使う短い物を作る: 軽い警報は数打ぶんの mp3、重い警報は繰り返しの WAV"""
+    import glob, wave
+    rate = {1: (2.648, 6), 2: (3.063, 7), 3: (3.463, 8), 4: (1.121, 3), 5: (.964, 3), 6: (2.054, 5)}      # 毎秒の回数, 鳴らす打数
+    for i, (r, n) in rate.items():
+        w = wave.open(glob.glob(os.path.join(folder, '%d_*.wav' % i))[0])
+        x = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768.
+        y = x[:int(n / r * SR)].copy(); m = int(min(.25, .6 / r) * SR); y[-m:] *= np.linspace(1, 0, m) ** 1.5; y[:96] *= np.linspace(0, 1, 96)
+        y *= 10 ** (-11.4 / 20) / np.sqrt((y[:int(.3 * SR)] ** 2).mean()); y *= min(1, .9 / abs(y).max())
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '160k', '-map_metadata', '-1',
+                        os.path.join(out, 'tone_%d.mp3' % i)], input=(y * 32767).astype('<i2').tobytes(), check=True)
+        if i in (3, 6):
+            z = np.fft.irfft(np.fft.rfft(x)[:len(x) // 4 + 1], len(x) // 2) / 2                # 24 kHz へ(1 周ぶんのまま)
+            z = z * 10 ** (-21.5 / 20) / np.sqrt((z[:int(.3 * 24000)] ** 2).mean())
+            with wave.open(os.path.join(out, 'tone_%d_loop.wav' % i), 'wb') as v:
+                v.setnchannels(1); v.setsampwidth(2); v.setframerate(24000); v.writeframes((z * 32767).astype('<i2').tobytes())
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sound')
-    for name in list(TONES) + ['alm_16']:
-        x = chime() if name == 'alm_16' else tone(name)
+    for name in list(TONES) + ['tone_9']:
+        x = chime() if name == 'tone_9' else tone(name)
         x *= 10 ** (-11.4 / 20) / np.sqrt((x[:int(.3 * SR)] ** 2).mean())      # ほかの軽い警報と同じ大きさ
         x *= min(1, .9 / abs(x).max())
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '160k', '-map_metadata', '-1',
@@ -115,4 +133,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+    from_planned(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sound', '更新予定警報音'), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sound'))
     planned(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sound', '更新予定警報音'))
