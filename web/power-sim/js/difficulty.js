@@ -133,10 +133,10 @@
   var TILE_ROW = { PUMP_LOW: ["再循環流量低", "flow lo"] };   // 1号機の「ポンプ 停止」は主循環ポンプ(行は再循環流量低)
   function openManualFor(el) {
     if (!window.PPSManWin) return;
-    // 警報処置手順書がある号機(2号機)は、その窓の頁を開く。番号は窓の並び順(js の ALM_ORD)
-    if (PPSManWin.proc && el.id.indexOf("pa-") === 0 && el.style.order !== "") {
-      var no = +el.style.order + 1;
-      PPSManWin.openAt("alarm", "ARP-PWR-" + (no < 10 ? "0" : "") + no); return;
+    // 警報処置手順書(ARP-<号機>-NN)がある号機は、その窓の頁を開く。NN は盤の窓の並び順(style.order があればその順、無ければ置いた順)
+    if (PPSManWin.proc) {
+      var no = (el.style.order !== "" ? +el.style.order : tiles().indexOf(el)) + 1;
+      PPSManWin.openAt("alarm", "ARP-" + PPSManWin.code + "-" + (no < 10 ? "0" : "") + no); return;
     }
     var me = PPSManWin.open("emerg"); if (!me) return;
     // 緊急マニュアルは改訂版の手順書(docs/html)をウィンドウ内に表示している。読み込み後に表の行を探す
