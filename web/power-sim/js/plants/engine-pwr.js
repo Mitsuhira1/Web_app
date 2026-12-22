@@ -670,7 +670,8 @@
       if (!this.afwOn) { this.afwOn = true; this.valveCmd('afwTs', true); this._event('AFW_START', '補助給水ポンプ 自動起動'); }
     }
     // SG 水位異常低: 自動スクラムと補助給水の起動
-    if (this.sgMassKg < 0.62 * d.sgInventoryRatedKg && this.ic.id !== 'cold_shutdown') {
+    if (this.ic.id !== 'cold_shutdown' || this.n > 1e-3) this.sgLevelProt = true;   // 冷態停止から始めた時は、出力が 0.1% を超えたら効かせる
+    if (this.sgMassKg < 0.62 * d.sgInventoryRatedKg && this.sgLevelProt) {
       if (!this.scramActive) { this._event('AUTO_SCRAM', 'SG 水位異常低による自動スクラム'); this.az5(); }
       if (!this.afwOn) { this.afwOn = true; this.valveCmd('afwTs', true); this._event('AFW_START', '補助給水ポンプ 自動起動'); }
     }
