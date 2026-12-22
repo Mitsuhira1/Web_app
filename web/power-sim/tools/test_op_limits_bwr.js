@@ -13,7 +13,7 @@ function mk() {
   var sim = sb.PowerPlantSimBWR.createSimulator('cold_shutdown'), b = new sb.BwrBOP.BwrBOP(sim, 'cold_shutdown');
   sim.setRecircSpeed(0.45); sim.startRecircPump(0); sim.startRecircPump(1);
   for (var i = 0; i < 60; i++) b.step(1, 1);
-  sim.startFeedPump(0);
+  sim.startFeedPump(2);
   return { sim: sim, b: b };
 }
 function msgs(b) { return b._maint.state.msgs.map(function (m) { return m.msg || m.text || String(m); }).join(' / '); }

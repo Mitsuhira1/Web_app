@@ -356,10 +356,27 @@
     return true;
   };
   Simulator.prototype.setGridDemandMW = function (mw) { this.gridDemandMW = Math.max(0, mw); };
-  Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
-  Simulator.prototype.setFeedFlow = function (frac) { this.feedFlowFrac = clamp(frac, 0, 1.3); this.feedAuto = false; };
+  /* SG の満水 (2026-12-22)。水位計の上の端 (定格保有水量の 150%) まで来ると、水は湿分分離器を越えて主蒸気管へ入る。
+     主蒸気管 (隔離弁まで 4 本、内径 約 0.7 m × 約 60 m) に入る水は約 70 t (推定)。それも一杯になると、入れた分だけ逃がし弁・安全弁から水のまま吹き出す。
+     主蒸気管に水があると、そこから蒸気を取るタービン動補助給水ポンプは止まる。水位が下がれば水は SG へ戻る。前は 150% で水が消えていた */
+  var MSL_WATER_MAX = 70000;
+  Simulator.prototype._sgOverfill = function (h, mdotSteam) {
+    var cap = 1.5 * this.def.sgInventoryRatedKg, w0 = this.mslWaterKg || 0, w = w0, over = this.sgMassKg - cap;
+    this.sgSpillKgS = 0;
+    if (over > 0) { w += over; this.sgMassKg = cap; }
+    else if (w > 0) { var back = Math.min(w, -over); w -= back; this.sgMassKg += back; }
+    if (w > MSL_WATER_MAX) { this.sgSpillKgS = (w - MSL_WATER_MAX) / h; this.sgSpillKg = (this.sgSpillKg || 0) + w - MSL_WATER_MAX; w = MSL_WATER_MAX; }
+    this.sgMassKg = Math.max(0, this.sgMassKg); this.mslWaterKg = w;
+    if (w > 500 && !this._mslMsg) { this._mslMsg = true; this._event('SG_OVERFILL', 'SG 満水: 主蒸気管に水が流入'); }
+    if (this.sgSpillKgS > 0 && !this._spillMsg) { this._spillMsg = true; this._event('SG_SPILL', '主蒸気管 満水: 主蒸気逃がし弁・安全弁から水が噴出'); }
+    if (w === 0) { this._mslMsg = false; this._spillMsg = false; }
+    if (w > 0.2 * MSL_WATER_MAX && !this.afwTsWet && this.pvF('afwTs') > 0.05) { this.afwTsWet = true; this._event('AFW_TD_WET', 'タービン動補助給水ポンプ 停止 (駆動蒸気に水が混入)'); }
+    if (this.afwTsWet && w === 0 && this.pvF('afwTs') < 0.05) this.afwTsWet = false;   // 水が抜けて、蒸気入口弁を閉めて掛け直すと使える
+  };
+  Simulator.prototype.setFeedAuto = function (on) { if (this.feedAuto && !on) this.mfwSetFrac = this.mfwFlowFrac != null ? this.mfwFlowFrac : this.feedFlowFrac; this.feedAuto = !!on; };
+  Simulator.prototype.setFeedFlow = function (frac) { this.mfwSetFrac = this.feedFlowFrac = clamp(frac, 0, 1.3); this.feedAuto = false; };
   /* 主操作盤の機器操作 (2026-12-09 監査で表示だけだったボタンを実働化) */
-  Simulator.prototype.startMfw = function (i) { if (this.mfwCmd[i]) return false; this.mfwCmd[i] = true; this._event('MFW_START', '主給水ポンプ MFP-' + 'AB'[i] + ' 起動'); return true; };
+  Simulator.prototype.startMfw = function (i) { if (this.mfwCmd[i]) return false; if (this.p14) { this._event('IL_FAIL', '主給水ポンプ 起動不可: SG 水位異常高 (P-14)'); return false; } this.mfwCmd[i] = true; this._event('MFW_START', '主給水ポンプ MFP-' + 'AB'[i] + ' 起動'); return true; };
   Simulator.prototype.stopMfw = function (i) { if (!this.mfwCmd[i]) return false; this.mfwCmd[i] = false; this._event('MFW_STOP', '主給水ポンプ MFP-' + 'AB'[i] + ' 停止'); return true; };
   Simulator.prototype.startAfw = function (i) { this.afwLatch[i] = true; if (this.afwCmd[i]) return false; this.afwCmd[i] = true; this._event('AFW_MAN_START', '補助給水ポンプ AFW-' + 'AB'[i] + ' 手動起動'); return true; };
   Simulator.prototype.stopAfw = function (i) { this.afwLatch[i] = false; if (!this.afwCmd[i]) return false; this.afwCmd[i] = false; this._event('AFW_MAN_STOP', '補助給水ポンプ AFW-' + 'AB'[i] + ' 手動停止'); return true; };
@@ -580,7 +597,7 @@
     if (this.feedAuto) {
       var lvlErr = 1 - this._fInd('sgLevel', this.sgMassKg / d.sgInventoryRatedKg); // 給水制御は SG 水位計の指示で動く
       mdotFeed = clamp(mdotSteam + lvlErr * 0.25 * d.mdotSteamRatedKgS, 0, 1.3 * d.mdotSteamRatedKgS);
-    } else mdotFeed = this.feedFlowFrac * d.mdotSteamRatedKgS;
+    } else mdotFeed = (this.mfwSetFrac != null ? this.mfwSetFrac : this.feedFlowFrac) * d.mdotSteamRatedKgS;   // 手動の弁の位置 (補助給水の分は入れない)
     // 故障: 給水弁の固着 (流量比で固定)・主給水ポンプ停止 (2台×55%)・能力低下
     var fvStuck = this._fv('valve.feedStuck');
     if (fvStuck != null) mdotFeed = fvStuck * d.mdotSteamRatedKgS;
@@ -592,6 +609,7 @@
     var fCap = this._fv('feed.capacity');
     if (fCap != null) mfwCap = Math.min(mfwCap, fCap * 1.1 * d.mdotSteamRatedKgS);
     mdotFeed = Math.min(mdotFeed, mfwCap);
+    var mMfw = mdotFeed; this.mfwFlowFrac = mMfw / d.mdotSteamRatedKgS;
     // 補助給水 (SG 水位異常低で自動起動。定格蒸気量の約 6%)
     // 電動 2 台 (各 25%) とタービン動 1 台 (50%。蒸気入口弁が開いている間だけ回る)。SG ごとの出口弁 (電動) を通る
     // 電動 AFW は手動指令、または自動要求が立っていてラッチが残っている台が回る。タービン動は自動要求に連動
@@ -599,7 +617,8 @@
     var afwElecRun = [!!(afwBus[0] && (this.afwCmd[0] || (this.afwOn && this.afwLatch[0]))), !!(afwBus[1] && (this.afwCmd[1] || (this.afwOn && this.afwLatch[1])))];
     this.afwElecRun = afwElecRun;
     var afwP = (afwElecRun[0] ? 0.25 : 0) + (afwElecRun[1] ? 0.25 : 0)
-      + (this.afwOn && !this.dcLost ? 0.5 * this.pvF('afwTs') * clamp(this.sgPressureMPa / 1.0, 0, 1) : 0);   // タービン動は直流電源が尽きると制御できない
+      + (this.afwOn && !this.dcLost && !this.afwTsWet ? 0.5 * this.pvF('afwTs') * clamp(this.sgPressureMPa / 1.0, 0, 1) : 0);   // タービン動は直流電源が尽きると制御できない。駆動蒸気に水が混じると止まる
+    if (this.cstEmpty) afwP = 0;   // 復水貯蔵タンクが空 (pwr-bop が設定)
     if (afwP > 0) {
       // 故障 afw.valveStuck: 補助給水 出口弁 A・C が今の開度より開かない (美浜 3号 2004: 3 台中 2 台が開かなかった)
       var stuckAfw = this._fhas && this._fhas('afw.valveStuck');
@@ -609,12 +628,16 @@
       if (this._afwStuckPos) { aD1 = Math.min(aD1, this._afwStuckPos[0]); aD3 = Math.min(aD3, this._afwStuckPos[1]); }
       mdotFeed += 0.06 * d.mdotSteamRatedKgS * afwP * (aD1 + this.pvF('afwD2') + aD3 + this.pvF('afwD4')) / 4;
     }
+    var mAfw = mdotFeed - mMfw; this.afwFlowFrac = mAfw / d.mdotSteamRatedKgS;
     this.sgMassKg += (mdotFeed - mdotSteam) * h;
-    this.sgMassKg = clamp(this.sgMassKg, 0, 1.5 * d.sgInventoryRatedKg);
+    this._sgOverfill(h, mdotSteam);
     // 圧力変化: (入熱 - 蒸気が持ち出す正味エンタルピー) / (二次側 dU/dP)
     // 収支残差は定義上この式の分子そのものであり、検証では別途インベントリ変化と照合する
     this.massEnergyResidual = 0; // _substep内では収支式をそのまま積分するため残差は数値誤差のみ (testで外部照合)
-    this.sgPressureMPa += (qSG - mdotSteam * (hgSatKJkg(tSatSG) - d.hFeed) / 1000) / d.sgEnergyCapMJperMPa * h;
+    // 出ていく蒸気は蒸発熱 (hg − hf) を、入ってくる給水は飽和水になるまでの熱 (hf − 給水のエンタルピー) を奪う。
+    // 補助給水は復水貯蔵タンクの冷たい水 (約 30 ℃) なので、入れすぎると一次系まで冷える (2026-12-22。前は補助給水で冷えなかった)
+    var hfS = hfSatKJkg(tSatSG);
+    this.sgPressureMPa += (qSG - (mdotSteam * (hgSatKJkg(tSatSG) - hfS) + mMfw * Math.max(0, hfS - d.hFeed) + mAfw * Math.max(0, hfS - 126)) / 1000) / d.sgEnergyCapMJperMPa * h;
     this.sgPressureMPa = clamp(this.sgPressureMPa, 0.2, 12.0);
     this.steamFlowFrac = mdotTurbine / d.mdotSteamRatedKgS; // タービンへ行く蒸気 (表示・発電用)
     this.feedFlowFrac = mdotFeed / d.mdotSteamRatedKgS;
@@ -640,6 +663,19 @@
     this._alarm('PRESS_LOW', this.primaryPressureMPa < 14.8 && (this.ic.id !== 'cold_shutdown' || this.tAvgC > 270), '一次系圧力低 (<14.8MPa)');
     this._alarm('SG_PRESS_HIGH', this.sgPressureMPa > Math.max(7.6, this.sgSetMPa + 0.25), '蒸気発生器圧力高');
     this._alarm('SG_LEVEL_LOW', this.sgMassKg < 0.75 * d.sgInventoryRatedKg, '蒸気発生器水位低');
+    // SG 水位高 (120%) の警報と、水位異常高 P-14 (135%): タービントリップ・主給水ポンプ停止・主給水隔離。タービンへ水を送らないため。
+    // Westinghouse 標準は狭域水位 78% で、3 チャンネル中 2 (NRC Westinghouse Technology Manual)。狭域 50% を定格 (100%)、
+    // 水位異常低 (狭域 約 17%) を 62% とした目盛りに直して 135% (推定)。補助給水は止めない
+    var lvMax = this.sgMassKg / d.sgInventoryRatedKg + (this.sgtrKgS > 0 ? this.sgtrBias || 0 : 0);
+    this.sgLevelMaxFrac = lvMax;
+    this._alarm('SG_LEVEL_HIGH', lvMax > 1.20, '蒸気発生器水位高');
+    if (lvMax > 1.35 && !this.p14 && !this.p14Byp) {
+      this.p14 = true;
+      this._event('P14', 'SG 水位異常高 (P-14): タービントリップ・主給水隔離');
+      if (!this.turbineTripped) this.tripTurbine();
+      this.mfwCmd = [false, false];
+      for (var fi = 1; fi <= 4; fi++) this.valveCmd('fiv' + fi, false);
+    } else if (this.p14 && lvMax < 1.30) this.p14 = false;
     this._alarm('POWER_HIGH', this.n > 1.10, '原子炉出力高 (>110%)');
     this._alarm('FUEL_TEMP_HIGH', this.fuelTempC > 1100, '燃料温度高');
     this._alarm('XE_HIGH', this.xenon > 1.6, 'キセノン蓄積高');
@@ -765,7 +801,8 @@
       sgPressureMPa: this.sgPressureMPa, sgTempC: saturationTempC(this.sgPressureMPa),
       sgLevelFrac: this.sgMassKg / d.sgInventoryRatedKg,
       pv: JSON.parse(JSON.stringify(this.pv || {})), arvAuto: this.arvAuto, arvPos: this.arvPos, arvFlowFrac: this.arvFlowFrac || 0, porvFlow: this.porvFlow || 0, porvAutoOpen: !!this.porvAutoOpen, mfwRun: (this.mfwRun || [true, true]).slice(),
-      steamFlowFrac: this.steamFlowFrac, feedFlowFrac: this.feedFlowFrac, feedAuto: this.feedAuto,
+      steamFlowFrac: this.steamFlowFrac, feedFlowFrac: this.feedFlowFrac, afwFlowFrac: this.afwFlowFrac || 0, feedAuto: this.feedAuto,
+      sgLevelMaxFrac: this.sgLevelMaxFrac != null ? this.sgLevelMaxFrac : this.sgMassKg / d.sgInventoryRatedKg, p14: !!this.p14, mslWaterKg: this.mslWaterKg || 0, sgSpillKgS: this.sgSpillKgS || 0, afwTsWet: !!this.afwTsWet,
       turbineValve: this.turbineValve, turbineTripped: this.turbineTripped, breakerClosed: this.breakerClosed, tgSpeedFrac: this.tgSpeedFrac, tgRoll: this.tgRoll, steamDumpFrac: this.dumpFrac || 0,
       mfwCmd: this.mfwCmd.slice(), afwCmd: this.afwCmd.slice(), afwElecRun: (this.afwElecRun || [false, false]).slice(),
       chgPumpOn: this.chgPumpOn, ltdOpen: this.ltdOpen, htrMan: this.htrMan, sprMan: this.sprMan, rodAuto: this.rodAuto, tRefC: this.tRefC,

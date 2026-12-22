@@ -52,7 +52,8 @@ button:disabled{cursor:default}
 button.on{background:#d8d2bd}
 button.grn{background:#4d7a48;color:#eef2e6}
 button.drk{background:#5a3f3c;color:#e8ddd8}
-.lamp{display:inline-block;width:9px;height:9px;background:#3a3d40;border:1px solid #222;margin-right:3px;vertical-align:-1px;--lamp-off:#3a3d40}
+.lamp[hidden]{display:none}.lamp:not([hidden]){display:inline-block}
+.lamp{width:9px;height:9px;background:#3a3d40;border:1px solid #222;margin-right:3px;vertical-align:-1px;--lamp-off:#3a3d40}
 .lamp.g{background:#69a84f}.lamp.r{background:#e02818}.lamp.w{background:#e8e6da}.lamp.y{background:#e8b81c}
 .dwin{background:#0b0e0b;color:#dce8c8;text-align:right;padding:1px 6px;font-size:14px;display:flex;align-items:baseline;justify-content:flex-end}
 .dwin small{font-size:9px;color:#9aa48f;margin-left:2px;flex:none;text-align:left;width:29px}
@@ -180,7 +181,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  <div>
   <div class="c8top" style="margin-bottom:6px">
   <div class="panel">
-   <div class="phead"><span class="t">炉心 (燃料集合体 163 体)</span><span class="tagno">11-11</span></div>
+   <div class="phead"><span class="t">炉心 (燃料 163 体)</span><span class="tagno">11-11</span></div>
    <canvas id="coreMap" width="300" height="180"></canvas>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:5px">
     <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>

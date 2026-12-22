@@ -18,6 +18,12 @@
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function relax(v, tgt, dt, tau) { return v + (tgt - v) * (1 - Math.exp(-dt / Math.max(tau, 1e-6))); }
 
+  function captureSim(sim) {   // 炉心の側の値を全部写す (設計値・初期条件・関数は除く。bop-common.js の captureSimProps と同じ)
+    var o = {};
+    Object.keys(sim).forEach(function (k) { if (k !== 'def' && k !== 'ic' && typeof sim[k] !== 'function') o[k] = sim[k]; });
+    return JSON.parse(JSON.stringify(o));
+  }
+
   var F_STEAM_TPH = 6812; // 定格蒸気・給水流量 [t/h] (3411 MWt, 6.89 MPa, 給水227℃)
   var MAX_STEP = 228;     // Westinghouse 4ループ 制御棒全行程 [step]
   var RATED_RPM = 1800;   // 4極同期機 60 Hz 定格回転数 [rpm]
@@ -504,6 +510,8 @@
       usedStartPumpHack = true;
     }
 
+    sim.p14Byp = this._byp('atrip');
+    sim.cstEmpty = this.cst[0] + this.cst[1] < 0.04;
     // ---- 3) コア物理ステップ実行 (engine-pwr.js) ----
     sim.step(h, 1);
 
@@ -589,7 +597,7 @@
       lp.dT = loopDt;
       var sgBias = (fiv - msiv) * 6.0 + (li - 1.5) * 0.6;
       if (li === (st.sgtrSG || 1) - 1) sgBias += (st.sgtrBias || 0) * 100;   // SG 伝熱管破断: 破損 SG の水位が上がる
-      lp.sgLevelPct = clamp(st.sgLevelFrac * 100 + sgBias, 10, 140);
+      lp.sgLevelPct = clamp(st.sgLevelFrac * 100 + sgBias, 10, 150);
       // 二次系導電率が高いと SG 汚れ進行
       if (this.secCond > 0.5 && st.thermalFrac > 0.1) lp.sgFouling = clamp(lp.sgFouling + (this.secCond - 0.5) * 2e-5 * h, 0, 0.3);
       else if (this.sgbd.open && this.sgbd.flowPct > 30) lp.sgFouling = Math.max(0, lp.sgFouling - 1e-5 * h);
@@ -855,7 +863,10 @@
     this.condLeakTph = leakTph;
     // ホットウェル水位制御 (補給弁 + 復水還流 - 復水ポンプ吸込)
     var steamTph = (st.steamFlowFrac + (st.steamDumpFrac || 0)) * F_STEAM_TPH;
-    var feedTph = st.feedFlowFrac * F_STEAM_TPH;
+    var feedTph = (st.feedFlowFrac - st.afwFlowFrac) * F_STEAM_TPH;   // 補助給水は復水器でなく復水貯蔵タンクから (A・B 各 約 900 m³)
+    if (st.afwFlowFrac > 0) for (var ci = 0; ci < 2; ci++) this.cst[ci] = Math.max(0, this.cst[ci] - st.afwFlowFrac * F_STEAM_TPH / 3600 * h / 1800);
+    if (this.cst[0] + this.cst[1] < 0.04 && !this._cstMsg) { this._cstMsg = true; this._msg('復水貯蔵タンク 空: 補助給水 停止'); }
+    if (this.cst[0] + this.cst[1] > 0.1) this._cstMsg = false;
     var cpRun = this.cp.filter(function (c, i) { return c.run && this.xv['cp' + (i + 1)] > 0.1; }, this).length;
     if (this.hw.auto) this.hw.valve = clamp((-this.hw.level) / 300 + 0.15, 0, 1);
     var makeupTph = (this.cst[0] + this.cst[1] > 0.08) ? this.hw.valve * 450 : 0;
@@ -991,6 +1002,7 @@
     tb.msrTempC = relax(tb.msrTempC, msrActive ? (steamTemp - 15) : Math.min(steamTemp - 75, 160), h, 45);
     tb.moisturePct = (st.steamFlowFrac > 0.05) ? (msrActive ? 0.8 : 8.5 * clamp(st.steamFlowFrac, 0.2, 1)) : 0;
     var vibTgt = (tb.rpm < 20) ? 0.1 : (0.9 + 0.6 * (tb.rpm / RATED_RPM) + tb.bowed + (tb.moisturePct > 4 ? 1.8 : 0) + (Math.abs(tb.dexp) > 2.2 ? 1.5 : 0));
+    if (st.mslWaterKg > 500 && !sim.turbineTripped && st.steamFlowFrac > 0.02 && tb.rpm > 300) vibTgt += 6.5;   // 主蒸気管の水がタービンへ入る (P-14 を除外した時)
     tb.vib = clamp(relax(tb.vib, vibTgt, h, 15), 0, 10);
 
     // 振動・伸び差・軸受温度トリップ保護
@@ -1103,7 +1115,11 @@
       { id: 'MSR_MOIST',   tag: '52-15', ja: 'MSR・振動高',    lv: tb.vib > 6.5 ? 2 : ((tb.moisturePct > 4 && s.powerFrac > 0.25) || tb.vib > 4.0 ? 1 : 0) },
       { id: 'RWST_CCW',    tag: '62-11', ja: 'RWST/CCW 異常',  lv: sf.rwstPct < 25 || sf.ccwTempC > 50 ? 1 : 0 },
       { id: 'TG_TRIP',     tag: '51-01', ja: 'TG トリップ',    lv: s.turbineTripped && (s.powerFrac > 0.05 || tb.rpm > 100) ? 2 : 0 },
-      { id: 'RX_TRIP',     tag: 'A3-1',  ja: '原子炉トリップ', lv: s.scramActive ? 2 : 0 }
+      { id: 'RX_TRIP',     tag: 'A3-1',  ja: '原子炉トリップ', lv: s.scramActive ? 2 : 0 },
+      { id: 'SG_LVL_HI',   tag: '28-03', ja: 'SG水位 高',       lv: s.p14 ? 2 : (has('SG_LEVEL_HIGH') ? 1 : 0) },
+      { id: 'CST_LO',      tag: '41-02', ja: 'CST水位 低',      lv: Math.min(this.cst[0], this.cst[1]) < 0.20 ? 1 : 0 },
+      { id: 'BUS_LO',      tag: '63-05', ja: '母線電圧 低',     lv: sf.loopLost ? 1 : 0 },
+      { id: 'SI_ACT',      tag: '62-01', ja: '安全注入 作動',   lv: s.siCmd ? 2 : 0 }
     ];
     return list;
   };
@@ -1375,35 +1391,13 @@
   };
 
   // ---- 保存 / 読込 (JSON シリアライズ) ----
+  // 炉心の側はほかの号機と同じく全部保存する (前は値を 1 つずつ書いた一覧で、制御棒の基準位置・充てん/給水の状態などが抜けていた)
   PwrBOP.prototype.serialize = function () {
-    var sim = this.sim;
-    var core = {
-      icId: this.icId, t: sim.t, n: sim.n, C: sim.C.slice(), decay: sim.decay.slice(),
-      iodine: sim.iodine, xenon: sim.xenon, promethium: sim.promethium, samarium: sim.samarium,
-      rodX: sim.rodX, rodTarget: sim.rodTarget, sbX: sim.sbX, sbTarget: sim.sbTarget, rodSel: sim.rodSel,
-      scramActive: sim.scramActive, scramLatched: sim.scramLatched,
-      boronPpm: sim.boronPpm, boronMode: sim.boronMode,
-      pumpsCommanded: sim.pumpsCommanded, flowFrac: sim.flowFrac,
-      tAvgC: sim.tAvgC, fuelTempC: sim.fuelTempC,
-      primaryPressureMPa: sim.primaryPressureMPa, primaryPressureSetMPa: sim.primaryPressureSetMPa,
-      pressurizerLevelFrac: sim.pressurizerLevelFrac,
-      sgPressureMPa: sim.sgPressureMPa, sgSetMPa: sim.sgSetMPa, sgMassKg: sim.sgMassKg,
-      steamFlowFrac: sim.steamFlowFrac, feedFlowFrac: sim.feedFlowFrac, feedAuto: sim.feedAuto,
-      turbineValve: sim.turbineValve, turbineTripped: sim.turbineTripped,
-      breakerClosed: sim.breakerClosed, tgSpeedFrac: sim.tgSpeedFrac, tgRoll: sim.tgRoll,
-      electricMW: sim.electricMW, gridDemandMW: sim.gridDemandMW,
-      mfwCmd: sim.mfwCmd.slice(), afwCmd: sim.afwCmd.slice(),
-      chgPumpOn: sim.chgPumpOn, ltdOpen: sim.ltdOpen, htrMan: sim.htrMan, sprMan: sim.sprMan,
-      rodAuto: sim.rodAuto, msvOpen: sim.msvOpen, bpvMan: sim.bpvMan,
-      siCmd: sim.siCmd, rhrCmd: sim.rhrCmd, cvsCmd: sim.cvsCmd,
-      cvTempC: sim.cvTempC, cvPressureKPa: sim.cvPressureKPa, cvSteamKg: sim.cvSteamKg, cvWallC: sim.cvWallC,
-      reactivityOffsetPcm: sim.reactivityOffsetPcm, damaged: sim.damaged,
-      pv: JSON.parse(JSON.stringify(sim.pv || {}))
-    };
+    var core = captureSim(this.sim); core.icId = this.icId;
     return JSON.stringify({
       ver: 1, core: core,
       bop: {
-        nis: this.nis, banks: this.banks, selBank: this.selBank,
+        nis: this.nis, banks: this.banks, selBank: this.selBank, bankBaseTotal: this.bankBaseTotal, rodX0: this.rodX0, condLeakTph: this.condLeakTph,
         afdPct: this.afdPct, afdTarget: this.afdTarget, xeTop: this.xeTop, xeBot: this.xeBot, dnbr: this.dnbr,
         loopRcpOn: this.loopRcpOn, loops: this.loops,
         cvcs: this.cvcs, dw: this.dw, cst: this.cst, mu: this.mu, hw: this.hw, cp: this.cp, pol: this.pol,
@@ -1425,6 +1419,15 @@
     });
     var b = obj.bop;
     Object.keys(b).forEach(function (k) { this[k] = JSON.parse(JSON.stringify(b[k])); }, this);
+    // 反応度・中性子源・平均温度の基準は初期条件にあるので、保存した時の初期条件に合わせる (開いた時の物のままだと、出力が跳ねてトリップする)
+    var ic = global.PowerPlantSimPWR && global.PowerPlantSimPWR.INITIAL_CONDITIONS[c.icId];
+    if (ic) { sim.ic = ic; this.icId = c.icId; }
+    if (b.rodX0 == null) {   // 2026-12-22 より前の保存: 無い値は、保存した時の初期条件の値で補う
+      var ref = new PwrBOP(global.PowerPlantSimPWR.createSimulator(c.icId), c.icId), rc = captureSim(ref.sim);
+      Object.keys(rc).forEach(function (k) { if (!(k in c)) sim[k] = rc[k]; });
+      this.rodX0 = ref.rodX0; this.bankBaseTotal = ref.bankBaseTotal;
+    }
+    this._prevRodX = sim.rodX;
     this.t = sim.t;
     return true;
   };

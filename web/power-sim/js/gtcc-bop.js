@@ -35,12 +35,13 @@
     sss:    'SSS クラッチ',
     vp:     '復水器 真空ポンプ',
     ccw:    '閉回路冷却水 CCW',
-    gen:    '発電機'
+    gen:    '発電機',
+    brg:    '蒸気タービン 軸受・低圧翼'
   };
-  var REPAIR_LIST = ['inletf', 'tca', 'fgh', 'dln', 'sfc', 'bfp', 'cep', 'scr', 'sss', 'vp', 'ccw', 'gen'];
+  var REPAIR_LIST = ['inletf', 'tca', 'fgh', 'dln', 'sfc', 'bfp', 'cep', 'scr', 'sss', 'vp', 'ccw', 'gen', 'brg'];
   var REPAIR_T = {
     inletf: 1800, tca: 3000, fgh: 2400, dln: 4200, sfc: 2400, bfp: 2400,
-    cep: 1800, scr: 2400, sss: 3600, vp: 1800, ccw: 1800, gen: 6000
+    cep: 1800, scr: 2400, sss: 3600, vp: 1800, ccw: 1800, gen: 6000, brg: 7200
   };
   var FAULT_POOL = [
     { eq: 'inletf', msg: '吸気フィルタ パルス清掃弁不良 (差圧上昇)' },
@@ -313,10 +314,14 @@
 
     // 5. 復水・復水器真空 (コアエンジン setCoolingWater へ連動)
     var stmTph = (st.hpSteamFlowKgS + st.ipSteamFlowKgS + st.lpSteamFlowKgS) * 3.6;
+    var bypF = st.stTripped || !st.synchronized || !tb.ehc ? 1 : (st.stBypFrac || 0);   // ST に入らない蒸気は全部バイパスで復水器へ
+    var cwRun = fc.cond.cw.some(function (c) { return c.run; });
     var fcOut = this._fc.step(dt, {
-      steamFlowTph: stmTph,
+      steamFlowTph: stmTph * (1 - bypF),
       feedFlowTph: stmTph,
-      bypassFlowTph: (st.stBypFrac || 0) * stmTph,
+      bypassFlowTph: stmTph * bypF,
+      condFrac: cwRun ? 1 : 0,   // 冷却水が無いと凝縮せず、大気放出板から逃げて復水に戻らない
+      gland: !!tb.gland,
       auxSt: tb.auxSt || st.lpSteamPressureMPa > 0.25,
       cpBroken: !!broken.cep,
       vpBroken: !!broken.vp,
@@ -330,6 +335,25 @@
       }
     });
     sim.setCoolingWater(fcOut.cwFrac, st.cwTempC || 20);
+    sim.condAirExtKPa = fcOut.airKPa;
+    sim.hrsgFeedCapKgS = bfpOn > 0 ? fcOut.cpCapTph / 3.6 : 0;   // 給水ポンプは 1 台で全量を送れる (100% × 2 台)。復水ポンプが送れる量より多くは送れない
+
+    // 蒸気タービンの制御油・低真空の運転・ドラムの空焚き
+    sim.stOilOk = !!tb.ehc;
+    if (!tb.ehc && st.synchronized && !st.stTripped) {
+      sim.tripST(); sss.engaged = false;
+      this._maint.pushMsg('EHC 制御油圧 なし: ST トリップ', this.t);
+    }
+    // 真空が低いまま負荷を持つと、低圧最終段の翼が過熱・振動で傷む (65 kPa 未満で 5 分。推定)
+    this.lowVacS = !st.stTripped && st.stPowerMW > 30 && fc.cond.vac < 65 ? (this.lowVacS || 0) + dt : Math.max(0, (this.lowVacS || 0) - dt / 10);
+    if (this.lowVacS > 300 && !broken.brg) this._maint.reportFault('brg', '低圧最終段 翼 損傷 (真空低のまま運転)', this.t);
+    if (broken.brg && !st.stTripped) { sim.tripST(); sss.engaged = false; }
+    if (sim.hrsgDry && !this._dryMsg) { this._dryMsg = true; this._maint.pushMsg('HRSG HP ドラム 空焚き (給水なし)', this.t); }
+    if (!sim.hrsgDry) this._dryMsg = false;
+    if (st.ignited && sim.hpInvKg < -450 * 14 && !this._bypFlag('hrsglvl') && !this._bypFlag('gttrip')) {
+      sim.tripGT();
+      this._maint.pushMsg('HRSG HP ドラム水位 低低: GT 保護トリップ', this.t);
+    }
 
     // 6. 一軸 ST & SSS クラッチ & 非常用ブラックスタート DG
     if (sss.auto) {
@@ -348,7 +372,8 @@
       loadFrac: loadF,
       vac: fc.cond.vac,
       bypLube: this._bypFlag('lube'),
-      onTrip: function (msg) { sim.tripGT(); sim.tripST(); self._maint.pushMsg(msg, self.t); }
+      onTrip: function (msg) { sim.tripGT(); sim.tripST(); self._maint.pushMsg(msg, self.t); },
+      onFault: function (eq, msg) { if (sss.engaged && !broken.brg) self._maint.reportFault(eq, msg, self.t); }
     });
     if (st.synchronized) { tb.brk = true; tb.rolling = true; tb.rpm = st.speedRpm; }
     else { tb.brk = false; tb.rolling = false; }   // 解列後は蒸気タービンも惰行して止まる (ターニングは 20 rpm 以下で投入)

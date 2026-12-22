@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="../css/font.css">
 <link rel="stylesheet" href="../css/kaisho.css">
 <script src="../js/i18n-ru.js"></script>
+<script src="../js/i18n-en-tabs.js"></script>
+<script src="../js/i18n-en-mp.js"></script>
+<script src="../js/i18n-canvas.js"></script>
 <link rel="stylesheet" href="../css/simshell.css">
 <link rel="stylesheet" href="../css/ind.css">
 <link rel="stylesheet" href="../css/manual.css">
@@ -1007,7 +1010,7 @@ for (let i = 0; i < 2; i++) {
   $("crdStart" + i).onclick = () => { sim.startCrdPump(i); refresh(); }; $("crdStop" + i).onclick = () => { sim.stopCrdPump(i); refresh(); };
   $("rcFcvUp" + i).onclick = () => { sim.fcvStep(i, 1); refresh(); }; $("rcFcvDn" + i).onclick = () => { sim.fcvStep(i, -1); refresh(); };
 }
-for (let i = 0; i < 3; i++) { $("fwStart" + i).onclick = () => { sim.startFeedPump(i); refresh(); }; $("fwStop" + i).onclick = () => { sim.stopFeedPump(i); refresh(); }; }
+for (let i = 0; i < 3; i++) { $("fwStart" + i).onclick = () => { const r = bop.act("rfp-start-" + (i + 1)); if (typeof r === "string" && window.BwrPreviewUI) BwrPreviewUI.showNotice(r); refresh(); }; $("fwStop" + i).onclick = () => { sim.stopFeedPump(i); refresh(); }; }
 $("flowAutoBtn").onclick = () => { sim.setFlowAuto(true); refresh(); }; $("flowManBtn").onclick = () => { sim.setFlowAuto(false); refresh(); };
 $("bpvOpenBtn").onclick = () => { sim.bpvStep(1); refresh(); }; $("bpvCloseBtn").onclick = () => { sim.bpvStep(-1); refresh(); };
 $("hpcsBtn").onclick = () => { sim.toggleHpcs(); refresh(); }; $("lpcsBtn").onclick = () => { sim.toggleLpcs(); refresh(); }; $("slcBtn").onclick = () => { sim.toggleSlc(); refresh(); }; $("rcicBtn").onclick = () => { sim.rcicStart(); refresh(); };
@@ -1089,7 +1092,7 @@ const I18N={"流量弁 A":"FCV-A","流量弁 B":"FCV-B","速度切替 A":"SPD SE
 "流量 低":"FLOW LO","APRM 高":"APRM HI","周期 短":"PERIOD SHORT","DW圧力 高":"DW PRESS HI","S/P温度 高":"S/P TEMP HI","CRD圧 低":"CRD PRESS LO",
 "確認":"ACK","ブザー止":"MUTE","試験":"TEST","指示":"INDICATION","記録計":"RECORDER",
 "原子炉圧力":"REACTOR PRESS","原子炉水位":"REACTOR LEVEL","炉心流量":"CORE FLOW","給水流量":"FW FLOW","冷却材温度":"COOLANT T",
-"再循環":"RECIRCULATION","再循環速度":"RCP SPEED","負荷設定":"LOAD SET","給電指令":"GRID DEMAND","下げ":"LOWER","上げ":"RAISE","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","流量制御":"FLOW CTRL","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
+"再循環":"RECIRCULATION","再循環速度":"RCP SPEED","負荷設定":"LOAD SET","給電指令":"GRID DEMAND","下げ":"DOWN","上げ":"UP","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","流量制御":"FLOW CTRL","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
 "制御棒":"CONTROL RODS","全棒":"ALL","保持":"HOLD","引抜":"OUT","挿入":"IN",
 "起動":"START","停止":"STOP","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF","全開":"FULL OPEN","全閉":"SHUT",
 "給水":"FEEDWATER","タービン":"TURBINE","遮断器":"BRKR","圧力設定":"PRESS SET","圧力":"PRESS","負荷":"LOAD",
@@ -1102,6 +1105,8 @@ const I18N_RE=[[/^熱出力 ([\d.,]+) %$/,"THERMAL OUTPUT $1 %"],[/^定格 ([\d.
 [/^自動 ([\d.,]+) %$/,"AUTO $1 %"],[/^手動 ([\d.,]+) %$/,"MANUAL $1 %"],[/^倍率 ×(\d+)$/,"RATE ×$1"]];
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
+for(const T of [window.PPS_EN_TABS,window.PPS_EN_MP]) for(const k in T||{}) if(!(k in I18N)) I18N[k]=T[k];   /* ほかのタブ・マルチプレイの窓の英語 (js/i18n-en-tabs.js・i18n-en-mp.js) */
+I18N_RE.push(...(window.PPS_EN_TABS_RE||[]),...(window.PPS_EN_MP_RE||[]));
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
 const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}

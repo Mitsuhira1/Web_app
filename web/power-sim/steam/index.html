@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="../css/font.css">
 <link rel="stylesheet" href="../css/kaisho.css">
 <script src="../js/i18n-ru.js"></script>
+<script src="../js/i18n-en-tabs.js"></script>
+<script src="../js/i18n-en-mp.js"></script>
+<script src="../js/i18n-canvas.js"></script>
 <link rel="stylesheet" href="../css/simshell.css">
 <link rel="stylesheet" href="../css/ind.css">
 <link rel="stylesheet" href="../css/manual.css">
@@ -1337,7 +1340,7 @@ const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWE
 "金属温度":"METAL TEMP","過熱器管壁温":"SH TUBE TEMP","再熱器管壁温":"RH TUBE TEMP","第1段金属温":"1ST STAGE METAL",
 "ドラム上下温度差":"DRUM ΔT U/L","内外温度差":"ΔT IN/OUT",
 "評価":"PERFORMANCE","主蒸気温度逸脱":"STM TEMP DEV","ドラム水位逸脱":"DRUM LVL DEV","燃料流量":"FUEL FLOW",
-"負荷変化率 許容":"ALLOWABLE RAMP","タービン熱応力":"TB THERMAL STRESS",
+"負荷変化率 許容":"ALLOW RAMP","タービン熱応力":"TB THERMAL STRESS",
 "起動":"START","起動操作":"STARTUP","起動可":"READY","起動中":"RUN UP","負荷 運転":"ON LOAD","並列可":"SYNC OK","並列":"SYNC","解列":"OPEN",
 "暖機":"SOAK","暖機 解除":"WARM OFF","昇温 昇圧":"HEAT UP","パージ":"PURGE","パージ 開始":"PURGE START",
 "主止め弁 開":"MSV OPEN","MSV 開":"MSV OPEN","バイパス 開":"BYPASS OPEN","BPV 開":"BPV OPEN","停止":"STOP","復帰":"RESET",
@@ -1355,6 +1358,8 @@ const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWE
 const I18N_RE=[[/^(\d+) \/ 20 点火$/,"$1 / 20 LIT"],[/^(\d+) 件$/,"$1 ACTIVE"],[/^指令 (\d+)→(\d+)$/,"CMD $1→$2"]];
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
+for(const T of [window.PPS_EN_TABS,window.PPS_EN_MP]) for(const k in T||{}) if(!(k in I18N)) I18N[k]=T[k];   /* ほかのタブ・マルチプレイの窓の英語 (js/i18n-en-tabs.js・i18n-en-mp.js) */
+I18N_RE.push(...(window.PPS_EN_TABS_RE||[]),...(window.PPS_EN_MP_RE||[]));
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
 const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}

@@ -243,7 +243,7 @@
     this.loadSlewMW = this.loadDemandMW;          // 変化率で制限された内部の負荷指令
     this.soakReleased = false; this.soakActive = false;   // タービン暖機 (1500rpm 保持)
     // --- 復水・給水 ---
-    this.condPressureKPa = PLANT.condenserPressureRatedKPa;
+    this.condPressureKPa = L > 0 ? PLANT.condenserPressureRatedKPa : 101.3;   // 冷態は真空破壊弁が開いていて大気圧
     this.cwTempC = 20; this.cwFlowFrac = 1.0;               // 冷却水
     this.feedFlowKgS = this.steamFlowKgS;
     this.feedValve = L > 0 ? clamp(0.69 * L, 0, 1) : 0; this.feedAuto = true; this.feedMode = '3element';
@@ -255,7 +255,10 @@
     this._pvInit();   // 配管操作の盤の弁 (pipe-valves.js)
     // 定格で釣り合うよう同定した係数 (IC非依存, SPEC の「同定不能係数」参照)
     this.turbineCal = 1.0;
+    var pc0 = this.condPressureKPa;
+    this.condPressureKPa = PLANT.condenserPressureRatedKPa;   // 係数は定格の真空で決める (冷態の大気圧で決めると出力が大きく出すぎる)
     var pRated0 = this._turbinePowerMW(PLANT.mainSteamFlowRatedKgS, PLANT.mainSteamTempC, PLANT.reheatTempC);
+    this.condPressureKPa = pc0;
     if (pRated0 > 1) this.turbineCal = PLANT.ratedGrossMW / pRated0;
     // 初期化直後の getState() が整合するよう初期出力・効率・水位を算出
     this.grossMW = this.synchronized ? this._turbinePowerMW(this.steamFlowKgS, this.mainSteamTempC, this.rhSteamTempC) : 0;
@@ -404,6 +407,7 @@
     if (!this.msvOpen) { this._event('IL_FAIL', 'タービン起動不可: 主蒸気止め弁 閉'); return false; }
     if (this.mainSteamTempC < 420) { this._event('IL_FAIL', 'タービン起動不可: 主蒸気温度 ' + this.mainSteamTempC.toFixed(0) + '℃ < 420℃'); return false; }
     if (this.drumPressureMPa < 8.0) { this._event('IL_FAIL', 'タービン起動不可: ドラム圧力不足'); return false; }
+    if (this.stOilOk === false) { this._event('IL_FAIL', 'タービン起動不可: EHC 制御油圧なし (止め弁が開かない)'); return false; }
     if (this.condPressureKPa > 12) { this._event('IL_FAIL', 'タービン起動不可: 復水器真空不良'); return false; }
     this.rolling = true; this.turbineTripped = false; this.soakReleased = false; this._event('ROLL', 'タービン起動 (昇速開始)');
     return true;
@@ -741,7 +745,8 @@
     var cwOutC = this.cwTempC + (exhaustKgS * 2100 / 1000) / Math.max(cwHeatCap, 1.0);
     var condSatC = cwOutC + 4.5 / Math.max(cwEff, 0.15);
     var condTargetKPa = psatMPa(condSatC) * 1000;
-    this.condPressureKPa += (clamp(condTargetKPa, 1.5, 60) - this.condPressureKPa) * (1 - Math.exp(-dt / 60));
+    // 溜まった空気の分 (condAirExtKPa) は steam-bop の復水器 (真空ポンプ・グランド蒸気・真空破壊弁) から来る。上限は大気圧
+    this.condPressureKPa += (clamp(condTargetKPa + (this.condAirExtKPa || 0), 1.5, 101.3) - this.condPressureKPa) * (1 - Math.exp(-dt / 60));
 
     // ===== 給水加熱 (再生系の集約: 抽気量は負荷に比例, 給水温度は脱気器→高圧加熱器) =====
     this.deaeratorTempC += (((this.lpHeaterOn ? 30 + 135 * clamp(loadFracNow, 0, 1) : 30 + 25 * clamp(loadFracNow, 0, 1))) - this.deaeratorTempC) * (1 - Math.exp(-dt / 300));

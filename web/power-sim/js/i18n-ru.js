@@ -13,12 +13,12 @@
     "AUX STEAM": "ПАР С.Н.", "NO AUX STEAM": "НЕТ ПАРА С.Н.", "BACKTRACK": "ОТКАТ", "GO BACK": "НАЗАД",
     "COVER GAS CIRCULATOR": "ГАЗОДУВКА АЗОТНО-ГЕЛ.", "COVER GAS MOISTURE HIGH": "ВЛАЖН. ГАЗА ВЫСОКАЯ", "GRAPHITE TEMP HIGH": "Т ГРАФИТА ВЫСОКАЯ", "BREACH (GRAPHITE OVERHEAT)": "РАЗРЫВ (ПЕРЕГРЕВ ГРАФИТА)",
     "COVER GAS": "АЗОТНО-ГЕЛ. СМЕСЬ", "HE FRACTION": "ДОЛЯ He", "He FRACTION": "ДОЛЯ He", "HE ADJUST": "РЕГ. He",
-    "DM WATER PLANT STOPPED (RESIN EXHAUSTED)": "ХВО ОСТАНОВ (СМОЛА ИСТОЩЕНА)", "DM WATER RESIN REGENERATED": "ХВО СМОЛА РЕГЕНЕРИРОВАНА", "DM WATER CONDUCTIVITY HIGH": "ЭЛ.ПРОВ. ОБЕССОЛ. ВОДЫ ВЫС.", "DM WATER TANK LOW": "БАК ОБЕССОЛ. ВОДЫ НИЗК.", "DEMINERALIZED WATER": "ХВО", "DM WATER TANK": "БАК ОБЕССОЛ. ВОДЫ", "RESIN EXHAUSTED": "СМОЛА ИСТОЩЕНА", "RESIN LEFT": "РЕСУРС СМОЛЫ", "PRODUCE": "ВЫРАБОТКА", "GRAPHITE TEMP": "Т ГРАФИТА", "MOISTURE": "ВЛАЖНОСТЬ", "CIRCULATOR": "ГАЗОДУВКА",
+    "DM WATER PLANT STOPPED (RESIN EXHAUSTED)": "ХВО ОСТАНОВ (СМОЛА ИСТОЩЕНА)", "DM WATER RESIN REGENERATED": "ХВО СМОЛА РЕГЕНЕРИРОВАНА", "DM WATER CONDUCTIVITY HIGH": "ЭЛ.ПРОВ. ОБЕССОЛ. ВОДЫ ВЫС.", "DM WATER TANK LOW": "БАК ОБЕССОЛ. ВОДЫ НИЗК.", "DEMINERALIZED WATER": "ХВО", "DM WATER TANK": "БАК ОБЕССОЛ. ВОДЫ", "RESIN EXHAUSTED": "СМОЛА ИСТОЩЕНА", "RESIN LEFT": "РЕС.СМОЛЫ", "PRODUCE": "ВЫРАБОТКА", "GRAPHITE TEMP": "Т ГРАФИТА", "MOISTURE": "ВЛАЖНОСТЬ", "CIRCULATOR": "ГАЗОДУВКА",
     "UPR RES": "ВБ", "LWR RES": "НБ", "UPPER RES": "ВБ", "LOWER RES": "НБ", "UPPER RESERVOIR": "ВЕРХН. БАССЕЙН", "LOWER RESERVOIR": "НИЖН. БАССЕЙН",
     "PUMP STOP": "НАСОС СТОП", "PUMP START": "ПУСК НАС.", "PUMP INHIBITED": "НАСОС ЗАПРЕТ",
     "ISOL": "ОТКЛ", "PUMP": "НАС.", "STBY": "РЕЗ.", "NEW FUEL": "СВЕЖ. ТВС", "LOAD FUEL": "ЗАГР. ТВС", "DECAY HEAT": "ОСТ. ТЕПЛО", "DRIVE TEMP": "Т ПРИВОДА",
     "REACTIVITY": "РЕАКТИВН.", "ROD POSITION": "ПОЛОЖ. РО", "ROD POSITION (SELSYN)": "ПОЛОЖ. РО (СЕЛЬСИН)", "CPS COOLANT": "ВОДА СУЗ", "REGEN": "РЕГЕН",
-    "SPEED CONTROL": "РЕГ. ОБОР.", "WORK REQ": "НАРЯД", "RENEW": "СМЕНА", "DETACH": "ОТЦЕП", "CRD HYDRAULICS": "ГИДРОПРИВОД", "POWER OP": "НА МОЩН.",
+    "SPEED CONTROL": "РЕГ. ОБОР.", "WORK REQ": "НАРЯД", "RENEW": "СМЕНА", "SWAP": "СМЕНА", "DETACH": "ОТЦЕП", "CRD HYDRAULICS": "ГИДРОПРИВОД", "POWER OP": "НА МОЩН.",
     "AVAIL OUTPUT": "ДОСТ. МОЩН.", "LOAD SETPOINT": "ЗАДАН. НАГР.", "AMBIENT SET": "Т НАР. ЗАД.", "AMBIENT TEMP": "Т НАРУЖН.",
     "LUBE OIL": "МАСЛО СМ.", "LUBE OIL P-A": "МН-А", "LUBE OIL P-B": "МН-Б", "LUBE OIL PRESS": "Р МАСЛА", "LUBE OIL PRESS LO": "Р МАСЛА НИЗК.",
     "FUEL GAS": "ТОПЛ. ГАЗ", "FUEL GAS VLV": "ГАЗ. КЛАПАН", "FUEL GAS PRESS": "Р ГАЗА", "FUEL GAS PRESS LO": "Р ГАЗА НИЗК.",
@@ -32,6 +32,7 @@
     "SIM RATE": "СКОРОСТЬ", "SIM SPEED": "СКОРОСТЬ", "LANGUAGE": "ЯЗЫК", "MENU": "МЕНЮ", "MANUAL": "РУЧН.", "MANUAL TRIP": "РУЧН. ОТКЛ.",
     "CIRC WATER": "ЦИРК. ВОДА", "CW FLOW": "РАСХ. ЦВ", "CIRC FLOW": "РАСХОД КМПЦ", "FEED PUMPS": "ПЭН", "FEED PUMP": "ПЭН", "CONDENSATE PUMPS": "КОНД. НАСОСЫ", "CONDENSATE PUMP": "КОНД. НАСОС",
     "FEED REG V": "РПК", "FEED CTRL VLV": "РПК", "FEED CONTROL": "РЕГ. ПИТАНИЯ", "FEED CTRL": "РЕГ. ПИТ.", "FEED VALVE": "ПИТ. КЛАПАН", "FEED VLV": "ПИТ. КЛАП.", "FW VLV": "РПК", "GOV VLV": "РК ТУРБ.", "GUIDE VANE": "НАПР. АППАРАТ",
+    "BUS VOLT LO": "НАПР. ШИН НИЗ.", "SI ACTUATED": "АВАР. ВПРЫСК", "AFD DEV": "АКС. ОФСЕТ", "ROD BLK / PERMIT": "ЗАПРЕТ ИЗВЛ.", "COND VAC LO": "ВАК. КОНД. НИЗ.", "RCP SEAL ABN": "УПЛОТН. ГЦН", "MSR / VIB HI": "СПП / ВИБР. ВЫС.", "RWST/CCW ABN": "RWST / CCW", "CST LEVEL LO": "УР. CST НИЗ.", "ST BEARING / LP BLADES": "ПОДШИПН. ПТ / ЛОП. ЦНД",
     "TURBINE TRIP": "ОТКЛ. ТУРБИНЫ", "TG TRIP": "ОТКЛ. ТГ", "TG STOP": "ОТКЛ. ТГ", "TG RESET": "ТГ СБР.", "GT TRIP": "ОТКЛ. ГТ",
     "AZ RESET": "СБРОС АЗ", "AZ-5 ACTUATE": "АЗ-5 СРАБ.", "AZ-5 PROTECTION": "ЗАЩИТА АЗ-5", "AUTO SCRAM": "АВТ. АЗ",
     "SHUTDOWN COOLING": "РАСХОЛАЖИВАНИЕ", "WON'T": "НЕ", "IN MACHINE": "В РЗМ",
@@ -159,7 +160,9 @@
     var out = hit ? s : null;
     cache[t] = out; return out;
   }
-  window.PPS_RU = { _tr: tr };
+  // 決まった訳だけ(単語ごとの置き換えをしない)。js/i18n-en-tabs.js が使う
+  function exact(t) { var up = String(t).toUpperCase(), s = String(t); if (s !== up) return null; var r = EX[up] != null ? EX[up] : PH[up] != null ? PH[up] : /^[A-Z]+$/.test(s) ? wordRu(s) : null; if (r != null) rev[r] = t; return r; }
+  window.PPS_RU = { _tr: tr, exact: exact };
   window.PPS_ru = function (t) { return t == null ? null : tr(t); };
   // ロシア語 → 英語(js/lang-lock.js がボタンの幅を日本語・英語で測るため)。置き換えた時に覚える
   var rev = Object.create(null);

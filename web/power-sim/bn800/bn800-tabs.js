@@ -128,9 +128,6 @@
     sg += '<span class="lab">' + r[2] + '</span>';
     for (var j = 0; j < 3; j++) sg += '<span class="dig"><span data-bv="' + r[0] + j + '">0</span><span class="unit">' + r[1] + '</span></span>';
   });
-  sg += '</div>' +
-    '<div class="pps-cells winb" style="margin-top:4px">';
-  for (i = 0; i < 3; i++) sg += cell('SG-' + (i + 1) + ' 隔離', 'sg-iso-' + i, '隔離', 'sgiso' + i, 'sg-noop-' + i, '通常', 'sgok' + i);
   var mot2 = MOT('ГЦН-2 電動機・ドレン', '32-61', 'ГЦН-2', 'm2', 1), dcells = '<div class="pps-cells winb" style="margin-top:4px">';
   for (i = 0; i < 3; i++) dcells += cell('ループ ' + (i + 1) + ' Na', 'sec-drain-' + i, 'ドレン', 'sdr' + i, 'sec-fill-' + i, '充填', 'sfl' + i);
   sg += '</div></div>' + mot2.replace(/<\/div><\/div>$/, '</div>' + dcells + '</div></div>') + '</div>';
@@ -141,7 +138,9 @@
   sg += '<div class="panel grow">' + ttl('主給水', '37-01', '<span style="margin-left:auto" class="lab"><span class="num" data-bv="fpN">3</span> 台 運転</span>') +
     '<div class="pps-cells winb">' + cell('給水ポンプ', 'fp-up', '起動', 'fpUpO', 'fp-dn', '停止', 'fpDnO', 'fwT', 't/h', 1) + cell('給水制御', 'fw-auto', '自動', 'fwA', 'fw-man', '手動', 'fwM') + '</div>' +
     strip('37-05', '給水 流量', 'fwF', 0, 3600, 't/h') + strip('37-06', '給水調節弁', 'fwV', 0, 100, '%') + strip('37-02', '給水 温度', 'fwTemp', 0, 300, '℃') + strip('37-03', '主蒸気 圧力', 'stP', 0, 18, 'MPa', rzH(85)) + strip('37-04', '主蒸気 温度', 'stT', 0, 550, '℃', rzH(93)) +
-    '<div class="marow3" style="justify-content:flex-start"><div class="ma" data-ma="b7fw"></div></div></div></div>';
+    '<div class="marow3" style="justify-content:flex-start;gap:12px"><div class="ma" data-ma="b7fw"></div><div class="pps-cells winb" style="flex:1">';
+  for (i = 0; i < 3; i++) sg += cell('SG-' + (i + 1) + ' 隔離', 'sg-iso-' + i, '隔離', 'sgiso' + i, 'sg-noop-' + i, '通常', 'sgok' + i);   // 給水・蒸気の隔離。左の列に置くと一番下のドレンのボタンが画面の外に出る
+  sg += '</div></div></div></div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('2 次系 模式図', '32-40') + '<div class="tsmimic"></div></div>' + rec('b7trS', '32-41', [['IHX 出口 (2 次)', '#b8321f'], ['主蒸気 圧力', '#2d7a36'], ['給水 流量', '#8a5a14'], ['脱気器 水位', '#27407e']]) + '</div>';
   sg += '</div></div>';
 

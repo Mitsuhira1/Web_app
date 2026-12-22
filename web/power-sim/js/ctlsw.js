@@ -371,7 +371,7 @@
       host.classList.toggle("closed", r); host.classList.toggle("open", g);
       host.classList.toggle("rbl", r && on.classList.contains("blink")); host.classList.toggle("gbl", g && off.classList.contains("blink"));
     } : function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); };
-    sync(); watch([off, on], sync);
+    sync(); watch([off, on].concat(opt.lamp && document.querySelector(opt.lamp) || []), sync);   // opt.lamp: 状態を持つ灯。変わったらすぐ写す
     if (opt.poll) setInterval(sync, 500);
     return host;
   }
