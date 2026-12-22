@@ -581,8 +581,8 @@ boards.geister = (b,A) =>{
     const own=b.me>=0 && b.owners[i]===b.me;
     const dest=(swap||target)&&A.hints
       ? '<i class="dest-dot"></i>':'';
-    const arrow={0:'↖',5:'↗',30:'↙',35:'↘'}[j];
-    const contents=(arrow?`<b class="exit">${arrow}</b>`:'')+(p?ghost(p):'')+dest;
+    const arrow={0:45,5:135,30:-45,35:-135}[j];  // 斜めの矢印は書体に無いので、← を回す
+    const contents=(arrow?`<b class="exit" style="rotate:${arrow}deg">←</b>`:'')+(p?ghost(p):'')+dest;
     return control(contents,`data-src="${i}" data-piece="ghost-${i}"`,'マス '+(j+1),
       A.canPlay&&(own||target),`ghost-cell parity${(Math.floor(j/6)+j%6)%2} ${i===selected?'picked':''}`);
   }).join('');

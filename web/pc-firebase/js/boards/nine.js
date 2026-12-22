@@ -133,22 +133,9 @@ const moveBtn = (A, m, html, label, cls = '') => control(html, `data-m="${m}"`, 
 const tapMove = (A) => (d) => { if (d.m != null && A.legal.has(Number(d.m))) A.play(Number(d.m)); };
 
 // ================================================================ コヨーテ
-const PAW = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff"><ellipse cx="50" cy="62" rx="17" ry="13"/><ellipse cx="24" cy="42" rx="8" ry="11" transform="rotate(-18 24 42)"/><ellipse cx="41" cy="32" rx="8.5" ry="12"/><ellipse cx="59" cy="32" rx="8.5" ry="12"/><ellipse cx="76" cy="42" rx="8" ry="11" transform="rotate(18 76 42)"/></g></svg>`;
-const cyCard = (c, w, cls = '', key = '') => {
-  const st = `style="--cw:${w}px"`, kp = key ? ` data-piece="${key}"` : '';
-  if (!c) return `<span class="cy-card slot" ${st}></span>`;
-  if (c.hidden) return `<span class="cy-card back ${cls}" ${st}${kp}>${PAW}</span>`;
-  const k = c.kind === 'num' ? (c.value < 0 ? 'neg' : 'num') : 'sp ' + c.kind;
-  // 「MAX→0」は札の幅に入らないので、矢印の前で 2 行に分ける
-  const two = c.short.includes('→');
-  return `<span class="cy-card ${k} ${two ? 'two' : ''} ${cls}" ${st}${kp}><b>${esc(c.short).replace('→', '<br>→')}</b></span>`;
-};
-const hearts = (b, i) => {
-  let s = '';
-  for (let k = 0; k < b.maxLives; k++) s += `<i class="${k < b.lives[i] ? 'on' : ''}">♥</i>`;
-  return `<em class="cy-hearts">${s}</em>`;
-};
-// ---- コヨーテ(緑の楕円卓と見本のレイアウトで描く。中央は数字だけ) ----
+// 織物の上に、印刷した札を並べた形(2026-12-22 作り直し。前は緑の楕円の台・黒い板に金の縁・♥で、「AI 臭い」と言われた)。
+// 札・吹き出しの絵は js/boards/coyote-cards.js、見た目は css/twelve.css の .cy3-。盤の中の名前は、横の欄と同じ字を使う
+const cyCard = (c, w, key = '') => `<span class="cy3-card" style="--cw:${w}px"${key ? ` data-piece="${key}"` : ''}>${!c ? '' : c.hidden ? CoyoteArt.back : CoyoteArt.face(c)}</span>`;
 function renderCoyote(b, A) {
   const mob = mobV();
   const me = Math.max(0, b.me);
@@ -157,121 +144,59 @@ function renderCoyote(b, A) {
   strip(A, b, (i) => b.alive[i] ? `ライフ ${b.lives[i]}` : '脱落');
   A.round(`ラウンド ${b.roundNo}`);
   A.side(`<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>ラウンド</span><b class="num">${b.roundNo}</b></div>`);
-  const slots = mob ? {
-    1: [[280, 120]],
-    2: [[140, 128], [420, 128]],
-    3: [[95, 128], [280, 112], [465, 128]],
-    4: [[88, 120], [204, 106], [356, 106], [472, 120]],
-    5: [[92, 104], [280, 92], [468, 104], [146, 300], [414, 300]],
-  } : {
-    1: [[450, 108]],
-    2: [[215, 120], [685, 120]],
-    3: [[140, 262], [450, 108], [760, 262]],
-    4: [[132, 318], [228, 116], [672, 116], [768, 318]],
-    5: [[128, 330], [176, 120], [450, 104], [724, 120], [772, 330]],
-  };
   const opps = [];
   for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
-  const slotList = slots[opps.length] || slots[3];
-  const seatHtml = (seat, x, y, cardW, withAva) => {
-    const dead = !b.alive[seat];
-    const c = dead ? null : b.cards[seat];
-    return at(x, y, `<div class="cy2-seat${dead ? ' dead' : ''}">${withAva ? `<span class="cy2-ava" style="background:${SEAT_COLORS[seat % 6]}">${esc(A.name(seat).slice(0, 1))}</span>` : ''}<div class="cy2-cardwrap">${cyCard(c, cardW, seat === b.turn && !b.done ? 'turn' : '', 'cy-card-' + seat)}<div class="cy2-ground"></div></div><div class="cy2-namerow"><span class="cy2-name">${esc(A.name(seat))}</span>${hearts(b, seat)}</div></div>`);
-  };
   const many = opps.length >= 5;
-  const plateY = mob ? (many ? 478 : 448) : 248;
-  let html = `<div class="cy2-table"></div>`;
-  opps.forEach((seat, idx) => { const [x, y] = slotList[idx]; html += seatHtml(seat, x, y, mob ? (many ? 62 : 72) : 78, true); });
+  // 札の真ん中の場所
+  const slotList = (mob ? {
+    1: [[280, 150]],
+    2: [[150, 160], [410, 160]],
+    3: [[104, 160], [280, 160], [456, 160]],
+    4: [[82, 160], [214, 160], [346, 160], [478, 160]],
+    5: [[104, 156], [280, 156], [456, 156], [104, 342], [456, 342]],
+  } : {
+    1: [[450, 98]],
+    2: [[240, 120], [660, 120]],
+    3: [[166, 250], [450, 98], [734, 250]],
+    4: [[160, 320], [262, 108], [638, 108], [740, 320]],
+    5: [[160, 340], [190, 120], [450, 98], [710, 120], [740, 340]],
+  })[opps.length] || [];
+  const oppW = mob ? (many ? 78 : opps.length === 4 ? 88 : 96) : 88, myW = mob ? 122 : 104;
+  const lives = (i) => `<span class="cy3-lives">${Array.from({ length: b.maxLives }, (_, k) => `<i${k < b.lives[i] ? '' : ' class="off"'}></i>`).join('')}</span>`;
+  const seat = (i, x, y, w) => {
+    const dead = !b.alive[i], turn = i === b.turn && !b.done;
+    return at(x, y, `<div class="cy3-seat${dead ? ' dead' : ''}">${cyCard(dead ? null : b.cards[i], w, 'cy-card-' + i)}</div>`) +
+      at(x, y + w * .7 + (mob ? 20 : 17), `<div class="cy3-name${turn ? ' turn' : ''}${dead ? ' dead' : ''}"><b>${esc(A.name(i))}</b>${lives(i)}</div>`);
+  };
+  const [cx, cy] = mob ? [280, many ? 492 : 410] : [450, 268], [mx, my] = mob ? [280, 664] : [450, 432];
+  let html = `<div class="cy3-rug${mob ? ' v' : ''}"></div>`;
+  opps.forEach((i, k) => { html += seat(i, slotList[k][0], slotList[k][1], oppW); });
+  html += at(mob ? 440 : 588, cy, `<div class="cy3-deck">${[2, 1, 0].map((k) => `<span style="left:${k * 2}px;top:${k * 2}px">${cyCard({ hidden: true }, mob ? 62 : 52)}</span>`).join('')}</div>`);
   if (b.currentBid > 0) {
-    html += at(mob ? 280 : 450, plateY, `<div class="cy2-plate"><span class="by">${esc(A.name(b.lastBidder))}</span><div class="cy2-bid">${b.currentBid}</div></div>`);
-    const hist = b.bidHistory.slice(-5);
-    if (hist.length) {
-      html += at(mob ? 280 : 450, plateY + 67, `<div class="cy2-hists">${hist.map((h, i) => `${i ? '<span class="cy2-harr">→</span>' : ''}<span class="cy2-hchip${i === hist.length - 1 ? ' now' : ''}">${h.bid}</span>`).join('')}</div>`);
-    }
+    const k = opps.indexOf(b.lastBidder), [tx, ty] = k < 0 ? [mx, my] : slotList[k] || [cx, 0];
+    const W = mob ? 150 : 124, H = mob ? 104 : 84;
+    html += at(cx, cy, `<div class="cy3-say">${CoyoteArt.balloon(W, H, tx - cx, ty - cy)}<b>${b.currentBid}</b></div>`);
+    const before = b.bidHistory.slice(-5, -1).map((h) => h.bid);
+    if (before.length) html += at(mob ? 98 : 292, cy, `<div class="cy3-before">${before.map((v) => `<s>${v}</s>`).join('')}</div>`);
   }
-  html += at(mob ? 452 : 584, mob ? plateY - 28 : 216, `<div class="cy2-deck">${cyCard({ hidden: true }, 50, 'd3')}${cyCard({ hidden: true }, 50, 'd2')}${cyCard({ hidden: true }, 50, 'd1')}</div>`);
-  html += seatHtml(b.me, mob ? 280 : 450, mob ? 700 : 431, mob ? 100 : 106, false);
-  if (b.me < 0) html += at(mob ? 280 : 450, mob ? 560 : 348, note('観戦中(全員のカードは見えません)'));
+  if (b.me >= 0) html += seat(b.me, mx, my, myW);
+  else html += at(mx, my, note('観戦中(全員のカードは見えません)'));
   const lr = b.lastRound; let show = '';
   if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
-    const cards = lr.cards.map((c, i) => c ? `<div class="cy-rev-cell">${cyCard(c, 54, i === lr.loser ? 'loser' : '')}<span>${esc(A.name(i))}</span></div>` : '').join('');
+    const cards = lr.cards.map((c, i) => c ? `<div class="cy3-rcell${i === lr.loser ? ' lose' : ''}">${cyCard(c, mob ? 72 : 76)}<span>${esc(A.name(i))}</span></div>` : '').join('');
     const calc = [];
     if (lr.mysteryCard) calc.push(`「?」で ${esc(lr.mysteryCard.short)} を追加`);
     if (lr.maxZeroedId != null) calc.push(`最大の ${lr.maxZeroedValue} を 0 に`);
-    calc.push(`合計 ${lr.baseSum}`);
-    if (lr.doubled) calc.push('×2');
-    show = `<div class="cy-reveal"><div class="cy-rev-cards">${cards}</div>` +
-      `<div class="cy-rev-calc">${calc.join(' → ')} = <b>${lr.finalTotal}</b></div>` +
-      `<div class="cy-rev-result">宣言 ${lr.bid} は${lr.over ? 'オーバー' : '以内'}。<b>${esc(A.name(lr.loser))}</b> の負け${lr.eliminated ? '(脱落)' : ''}</div></div>`;
+    calc.push(lr.doubled ? `合計 ${lr.baseSum} → ×2` : '合計');
+    show = `<div class="cy-reveal cy3-reveal"><div class="cy3-rcards">${cards}</div>` +
+      `<div class="cy3-calc"><span>${calc.join(' → ')}</span><b>${lr.finalTotal}</b></div>` +
+      `<div class="cy3-verdict">宣言 ${lr.bid} は${lr.over ? 'オーバー' : '以内'}。<b>${esc(A.name(lr.loser))}</b> の負け${lr.eliminated ? '(脱落)' : ''}</div></div>`;
     A.anim(1750); nineStillReveal(A);
     A.sfx('CARD_FLIP', 60);
     if (lr.reshuffled) A.sfx('SHUFFLE', 500);
   }
-  const { mob: _m } = stageReveal(A, b, html, show, tapMove(A));
+  stageReveal(A, b, html, show, tapMove(A));
   if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
-  // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
-  const setBid = (v) => { A.sel = { kind: 'coyote', moves: A.view.moves, bid: clamp(v, b.minBid, b.maxBid) }; A.redraw(); };
-  A.acts([
-    { label: '−', cls: 'step', fn: () => setBid(bid - 1), enabled: A.canPlay && bid > b.minBid },
-    // 上限(160)まで宣言された後は、上限を超える数を出さない(QA B2-COYOTE-161)
-    { label: b.minBid > b.maxBid ? '宣言' : `${bid} と宣言`, move: bid, cls: 'gold', enabled: b.minBid <= b.maxBid && A.legal.has(bid) },
-    { label: '＋', cls: 'step', fn: () => setBid(bid + 1), enabled: A.canPlay && bid < b.maxBid },
-    { label: 'コヨーテ!', move: 0, cls: 'danger', enabled: !!(b.canCoyote && A.legal.has(0)) },
-  ]);
-}
-function cyLegacyRender(b, A) {
-  const me = Math.max(0, b.me);
-  const selOk = A.sel && A.sel.kind === 'coyote' && A.sel.moves === A.view.moves;
-  const bid = clamp(selOk ? A.sel.bid : b.minBid, b.minBid, b.maxBid);
-  strip(A, b, (i) => b.alive[i] ? `ライフ ${b.lives[i]}` : '脱落');
-  A.round(`ラウンド ${b.roundNo}`);
-  A.side(`<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>ラウンド</span><b class="num">${b.roundNo}</b></div>`);
-  const mob = mobV();
-  const slots = mob
-    ? { 1: [[280, 128]], 2: [[105, 138], [455, 138]], 3: [[92, 158], [280, 118], [468, 158]], 4: [[80, 310], [115, 128], [445, 128], [480, 310]], 5: [[76, 340], [100, 130], [280, 102], [460, 130], [484, 340]] }
-    : { 1: [[450, 112]], 2: [[215, 118], [685, 118]], 3: [[148, 228], [450, 106], [752, 228]], 4: [[138, 302], [232, 112], [668, 112], [762, 302]], 5: [[132, 322], [178, 122], [450, 96], [722, 122], [768, 322]] };
-  const opps = [];
-  for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
-  const slotList = slots[opps.length] || slots[3];
-  let html = `<div class="nine-table cy-table"></div>`;
-  opps.forEach((seat, idx) => {
-    const [x, y] = slotList[idx];
-    const c = b.cards[seat];
-    const dead = !b.alive[seat];
-    html += at(x, y - 8, `<div class="cy-seat${dead ? ' dead' : ''}">${cyCard(dead ? null : c, mob ? 62 : 68, seat === b.turn && !b.done ? 'turn' : '', 'cy-card-' + seat)}</div>`);
-    html += at(x, y + (mob ? 52 : 56), seatChip(A, b, seat, hearts(b, seat)));
-  });
-  // 中央: 現在の宣言と履歴、山札
-  const cx = mob ? 280 : 450, cy = mob ? 400 : 268;
-  const hist = b.bidHistory.slice(-5).map((h) =>
-    `<span class="cy-hist"><i style="background:${SEAT_COLORS[h.seat % 6]}"></i>${h.bid}</span>`).join('');
-  html += at(cx, cy - 30, `<div class="cy-plate">${b.currentBid > 0 ? `<b>${b.currentBid}</b><span>${esc(A.name(b.lastBidder))} の宣言</span>` : `<span class="cy-none">まだ宣言なし</span>`}</div>`);
-  if (hist) html += at(cx, cy + 32, `<div class="cy-hists">${hist}</div>`);
-  html += at(mob ? 472 : 782, mob ? 548 : 430, `<div class="cy-deck">${cyCard({ hidden: true }, mob ? 44 : 50)}<span>山札 ${b.deckCount}</span></div>`);
-  // 自分: 裏向きのカードを大きく
-  const myY = mob ? 668 : 442;
-  html += at(cx, myY - 16, `<div class="cy-seat mine">${cyCard(b.me >= 0 && b.alive[b.me] ? b.cards[b.me] : null, mob ? 104 : 96, b.turn === b.me && !b.done ? 'turn' : '', 'cy-card-' + b.me)}</div>`);
-  html += at(cx, myY + (mob ? 82 : 76), seatChip(A, b, me, hearts(b, me)));
-  if (b.me < 0) html += at(cx, mob ? 520 : 356, note('観戦中(全員のカードは見えません)'));
-  // 直前のラウンドの公開演出
-  const lr = b.lastRound; let show = '';
-  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
-    const cards = lr.cards.map((c, i) => c ? `<div class="cy-rev-cell">${cyCard(c, mob ? 46 : 54, i === lr.loser ? 'loser' : '')}<span>${esc(A.name(i))}</span></div>` : '').join('');
-    const calc = [];
-    if (lr.mysteryCard) calc.push(`「?」で ${esc(lr.mysteryCard.short)} を追加`);
-    if (lr.maxZeroedId != null) calc.push(`最大の ${lr.maxZeroedValue} を 0 に`);
-    calc.push(`合計 ${lr.baseSum}`);
-    if (lr.doubled) calc.push('×2');
-    show = `<div class="cy-reveal"><div class="cy-rev-cards">${cards}</div>` +
-      `<div class="cy-rev-calc">${calc.join(' → ')} = <b>${lr.finalTotal}</b></div>` +
-      `<div class="cy-rev-result">宣言 ${lr.bid} は${lr.over ? 'オーバー' : '以内'}。<b>${esc(A.name(lr.loser))}</b> の負け${lr.eliminated ? '(脱落)' : ''}</div></div>`;
-    A.anim(1750); nineStillReveal(A);
-    A.sfx('CARD_FLIP', 60);
-    if (lr.reshuffled) A.sfx('SHUFFLE', 500);
-  }
-  const { mob: _m } = stageReveal(A, b, html, show, tapMove(A));
-  if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
-  // 操作: ステッパー+宣言+コヨーテ
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   const setBid = (v) => { A.sel = { kind: 'coyote', moves: A.view.moves, bid: clamp(v, b.minBid, b.maxBid) }; A.redraw(); };
   A.acts([
@@ -1114,7 +1039,7 @@ const t6card = (n, w, cls = '', key = '') => {
 const t62bull = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 8.5C3.8 7 3.2 4.4 4.4 2.8c1.6.4 2.8 1.8 3.2 3.6z" fill="#eadfc6"/><path d="M17.8 8.5c2.4-1.5 3-4.1 1.8-5.7-1.6.4-2.8 1.8-3.2 3.6z" fill="#eadfc6"/><ellipse cx="4.6" cy="11" rx="2.2" ry="1.5" fill="#9c6636" transform="rotate(24 4.6 11)"/><ellipse cx="19.4" cy="11" rx="2.2" ry="1.5" fill="#9c6636" transform="rotate(-24 19.4 11)"/><ellipse cx="12" cy="13.2" rx="7.4" ry="8" fill="#b57e46"/><ellipse cx="12" cy="18.2" rx="4.4" ry="3" fill="#e8c491"/><circle cx="10.3" cy="18.2" r=".95" fill="#7a4a22"/><circle cx="13.7" cy="18.2" r=".95" fill="#7a4a22"/><circle cx="8.9" cy="11.6" r="1.15" fill="#2e1c10"/><circle cx="15.1" cy="11.6" r="1.15" fill="#2e1c10"/></svg>`;
 const t62card = (n, w, cls = '', key = '') => {
   const heads = Array.from({ length: bullHeads(n) }, () => t62bull(Math.round(w * .18))).join('');
-  return `<span class="t62-card ${cls}" style="width:${w}px;height:${Math.round(w * 1.41)}px"${key ? ` data-piece="${key}"` : ''}><span class="t62-heads">${heads}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:${Math.round(w * .44)}px">${n}</b></span></span>`;
+  return `<span class="t62-card ${cls}" style="width:${w}px;height:${Math.round(w * 1.41)}px"${key ? ` data-piece="${key}"` : ''}><span class="t62-heads">${heads}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:${Math.round(w * .56)}px">${n}</b></span></span>`;
 };
 function renderTake6(b, A) {
   if (mobV()) return t6MobileRender(b, A);
@@ -1155,7 +1080,7 @@ function renderTake6(b, A) {
       const chosen = b.myChoice === n;
       const d = i - (hand.length - 1) / 2;
       const t = chosen ? 'rotate(0deg) translateY(-16px)' : `rotate(${(d * 1.9).toFixed(1)}deg) translateY(${(Math.abs(d) * 1.7).toFixed(1)}px)`;
-      const card = `<span class="t62-card hand${chosen ? ' sel' : ''}" style="width:68px;height:96px;transform:${t}" data-piece="t6-card-${n}"><span class="t62-heads">${Array.from({ length: bullHeads(n) }, () => t62bull(12)).join('')}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:31px">${n}</b></span></span>`;
+      const card = `<span class="t62-card hand${chosen ? ' sel' : ''}" style="width:68px;height:96px;transform:${t}" data-piece="t6-card-${n}"><span class="t62-heads">${Array.from({ length: bullHeads(n) }, () => t62bull(12)).join('')}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:39px">${n}</b></span></span>`;
       return b.phase === 'choose' ? moveBtn(A, n, card, `${n} を出す`, 't62-hand-btn') : card;
     }).join('');
     html += at(450, 506, `<div class="t62-hand">${items}</div>`);
@@ -1278,7 +1203,7 @@ function t6MobileRender(b, A) {
     const items = hand.map((n, i) => {
       const chosen = b.myChoice === n;
       const t = chosen ? 'translateY(-10px)' : 'none';
-      const card = `<span class="t62-card hand${chosen ? ' sel' : ''}" style="width:78px;height:106px;transform:${t}" data-piece="t6-card-${n}"><span class="t62-heads">${Array.from({ length: bullHeads(n) }, () => t62bull(12)).join('')}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:31px">${n}</b></span></span>`;
+      const card = `<span class="t62-card hand${chosen ? ' sel' : ''}" style="width:78px;height:106px;transform:${t}" data-piece="t6-card-${n}"><span class="t62-heads">${Array.from({ length: bullHeads(n) }, () => t62bull(12)).join('')}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:39px">${n}</b></span></span>`;
       return b.phase === 'choose' ? moveBtn(A, n, card, `${n} を出す`, 't62-hand-btn') : card;
     });
     const half = items.length > 5 ? Math.ceil(items.length / 2) : items.length;

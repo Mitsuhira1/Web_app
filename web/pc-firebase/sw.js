@@ -1,5 +1,5 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261222-mobplay-3";
+const CACHE = "asobipcfb-20261222-coyote-1";
 const FILES = [
 "./js/boot.js",
 "./js/nine-core-loader.mjs",
@@ -139,6 +139,21 @@ const FILES = [
 "./assets/wolf-night.mp4",
 "./js/wolf.js",
 "./fonts/Cinzel.woff2",
+"./fonts/Bevan-Num.woff2",
+"./fonts/YujiBoku-Koma-Extra.woff2",
+"./fonts/ZenKakuGothicNew-Bold-Extra.woff2",
+"./fonts/ZenKakuGothicNew-Medium-Extra.woff2",
+"./fonts/ZenMaruGothic-Black-Extra.woff2",
+"./fonts/ZenMaruGothic-Black-Sign.woff2",
+"./fonts/ZenMaruGothic-Bold-Extra.woff2",
+"./fonts/ZenMaruGothic-Bold-Sign.woff2",
+"./fonts/ZenMaruGothic-Medium-Extra.woff2",
+"./fonts/ZenMaruGothic-Medium-Sign.woff2",
+"./css/fonts-extra.css",
+"./assets/coyote/rug.webp",
+"./assets/coyote/rug-v.webp",
+"./js/boards/coyote-cards.js",
+"./licenses/bevan-OFL.txt",
 "./fonts/DelaGothicOne.woff2",
 "./fonts/BarlowCondensed-SemiBold.woff2",
 "./fonts/BarlowCondensed-Bold.woff2",
