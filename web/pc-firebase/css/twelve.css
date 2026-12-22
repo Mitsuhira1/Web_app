@@ -192,6 +192,31 @@
 .sk3-pips i{display:block;border-radius:50%}
 .sk3-pips i.off{box-shadow:inset 0 0 0 1.5px #2B2420;opacity:.4}
 .sk3-rcards{flex-wrap:wrap;max-width:580px}
+/* 6ニムト(2026-12-22 作り直し): 木のテーブルに藍の綾織りの布(assets/take6/。tools/build_denim.py)を敷き、牛の札を置いた形 */
+.nine-scene[data-game="take6"]{font-family:var(--font);color:#F3EAD6}
+.t63-mat{position:absolute;left:90px;top:10px;width:720px;height:442px;background:url(../assets/take6/mat.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 1px 1px #0006) drop-shadow(0 3px 4px #0003)}
+.t63-mat.v{left:12px;top:8px;width:536px;height:624px;background-image:url(../assets/take6/mat-v.webp)}
+.t63-slots{position:absolute;left:0;top:0;pointer-events:none}
+.t63-slots path{fill:none;stroke-width:1.5;stroke-dasharray:6 2.6;stroke-linecap:butt}
+.t63-card{position:relative;display:block;border-radius:5px;background:#F3EAD6;box-shadow:0 0 0 .6px #0005,0 1px 1px #0006,0 2px 4px #0004}
+.t63-card svg{display:block;width:100%;height:100%;border-radius:5px}
+.t63-turning{position:absolute;inset:0}
+.t63-handbtn,.t63-rowbtn{border-radius:5px}
+.t63-handbtn .t63-card{transition:transform .12s}
+.t63-handbtn:hover .t63-card{transform:translateY(-8px)}
+.t63-name{display:block;color:#F3EAD6;font-weight:700;overflow:hidden;text-overflow:ellipsis;padding:1px 6px 2px}
+.nine-scene.mob .t63-name{padding-inline:2px}
+.t63-pick{display:block;border-radius:8px}
+.t63-rowbtn .t63-pick{box-shadow:0 0 0 3px #F3EAD6}
+.t63-rowbtn:hover .t63-pick{box-shadow:0 0 0 5px #F3EAD6;background:#F3EAD62E}
+.t63-ask{font-size:max(17px,var(--f12,17px));font-weight:700;color:#33281F;background:#F3EAD6;padding:9px 16px 10px;border-radius:4px;box-shadow:0 0 0 1.5px #33281F,0 2px 5px #0006}
+.nine-scene .t63-lossat{z-index:8}
+.t63-loss{font:400 27px/1 "Bevan",serif;color:#A93F2C;background:#F3EAD6;padding:5px 9px 6px;border-radius:3px;box-shadow:0 0 0 1.5px #A93F2C,0 2px 3px #0005}
+.t63-log{display:grid;grid-template-columns:minmax(0,1fr) auto 46px;gap:7px 10px;align-items:baseline;font-size:14px}
+.t63-logh{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--sub,#7A6E60)}
+.t63-log span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t63-log b{font:400 18px/1 "Bevan",serif;text-align:right}
+.t63-log em{font:700 15px/1 var(--font);color:#A93F2C;text-align:right}
 .cy-reveal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;display:grid;place-items:center;gap:12px;padding:22px 26px;border-radius:18px;background:#2A1C10EE;color:#FFF3D6;box-shadow:0 18px 44px #00000070;pointer-events:none;animation:nineFade 1.75s ease forwards}
 .cy-rev-cards{display:flex;gap:12px}
 .cy-rev-cell{display:grid;place-items:center;gap:5px;font-size:13px;font-weight:700}
@@ -257,67 +282,6 @@
 .nine-was{display:contents;pointer-events:none}
 .ig-bust{color:#FF8A75}
 /* 6ニムト */
-.t6-card{position:relative;display:inline-grid;place-items:center;width:var(--cw);aspect-ratio:5/7.1;border-radius:8%/11%;background:linear-gradient(160deg,#FFFDF6,#F1E7CE);box-shadow:0 3px 7px #00000038,inset 0 0 0 1px #D8C9A3;color:#33302A;flex:none}
-.t6-card b{font-size:calc(var(--cw)*.40);line-height:1}
-.t6-card .t6-bulls{position:absolute;top:4%;left:0;right:0;display:flex;justify-content:center;gap:0}
-.t6-bull{width:calc(var(--cw)*.17)}
-.t6-bull svg{width:100%;display:block}
-.t6-card.back{background:linear-gradient(150deg,#A33327,#7E231B);box-shadow:0 3px 7px #00000040,inset 0 0 0 2px #E8C9A0}
-.t6-back-bull{width:56%;opacity:.9}
-.t6-back-bull svg{width:100%}
-.t6-card.slot{background:#00000016;box-shadow:inset 0 0 0 2px #FFFFFF30}
-.t6-card.next{background:transparent;box-shadow:inset 0 0 0 2px #FFC93C99;border-radius:8%/11%}
-.t6-card.chosen{outline:3px solid #FFC93C;outline-offset:1px}
-.t6-row{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:12px}
-.t6-row.danger{background:#C0272D2E;box-shadow:inset 0 0 0 2px #C0272D88}
-.t6-rowbull{display:inline-flex;align-items:center;gap:3px;margin-left:5px;color:#FFE9B8;font-weight:900;font-size:17px}
-.t6-rowbull svg{width:24px}
-.t6-row-btn{border-radius:12px}
-.t6-row-btn:hover .t6-row{background:#FFC93C30}
-.t6-opps{display:grid;gap:12px;justify-items:center}
-.t6-opps.row{display:flex;gap:16px}
-.t6-opp{display:grid;justify-items:center;gap:3px;color:#FFF3D6;font-size:13px;font-weight:800}
-.t6-opp em{font-style:normal;color:#FFC93C;font-size:12px}
-.t6-opp em.wait{visibility:hidden}
-.t62-bg{position:absolute;inset:0;border-radius:16px;background:radial-gradient(900px 480px at 50% -8%,rgba(255,222,160,.38),rgba(255,222,160,0) 60%),repeating-linear-gradient(90deg,rgba(62,36,10,.055) 0 2px,rgba(62,36,10,0) 2px 148px),linear-gradient(168deg,#bb8552,#a06a38 55%,#8a5527);box-shadow:inset 0 0 110px rgba(43,22,4,.38)}
-.t62-lane{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:rgba(66,38,12,.20);box-shadow:inset 0 1px 4px rgba(43,22,4,.35),inset 0 -1px 0 rgba(255,226,170,.14);width:392px;box-sizing:border-box}
-.t62-lane.danger{background:rgba(122,40,22,.26)}
-.t62-card{flex:none;border-radius:9px;box-sizing:border-box;padding:5px 4px 4px;background:linear-gradient(172deg,#fffdf6,#f6ecd7);border:1px solid #d9c9a8;box-shadow:0 2px 5px rgba(50,28,8,.35),inset 0 1px 0 #fff;display:flex;flex-direction:column;align-items:center;position:relative}
-.t62-card.tail{box-shadow:0 2px 5px rgba(50,28,8,.35),0 0 15px rgba(255,238,185,.65),inset 0 1px 0 #fff}
-.t62-card.hot{background:linear-gradient(172deg,#fff8f1,#ffe7da);border-color:#d9906f;box-shadow:0 2px 5px rgba(50,28,8,.35),0 0 13px rgba(255,120,80,.40),inset 0 1px 0 #fff}
-.t62-heads{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:1px;width:88%;min-height:25px}
-.t62-numwrap{flex:1;display:grid;place-items:center;width:100%}
-.t62-num{font-family:"Barlow Condensed",var(--font);font-weight:700;color:#37312a;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.t62-slot{width:68px;height:96px;flex:none;border-radius:9px;box-sizing:border-box;border:1.5px dashed rgba(74,45,16,.38);background:rgba(255,246,224,.13)}
-.t62-slot.next{border-color:rgba(255,196,64,.85);background:rgba(255,205,80,.13);box-shadow:0 0 12px rgba(255,190,60,.35)}
-.t62-picks{display:flex;align-items:flex-start;gap:10px}
-.t62-picks.many{gap:0}
-.t62-picks.many .t62-back{margin-left:-14px}
-.t62-picks.many .t62-back:first-child{margin-left:0}
-.t62-back{width:46px;height:66px;flex:none;border-radius:7px;box-sizing:border-box;position:relative;background:linear-gradient(158deg,#83332a,#5d2019);border:1px solid #47150f;box-shadow:0 2px 5px rgba(50,28,8,.4),inset 0 0 0 3px #5d2019,inset 0 0 0 4.5px rgba(232,185,60,.45);display:grid;place-items:center}
-.t62-dotp{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;border:1.5px solid rgba(255,244,214,.85)}
-.t62-dec{position:absolute;right:-6px;bottom:-6px;width:17px;height:17px;border-radius:50%;background:#2F9E44;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;border:1.5px solid #fff3d6;z-index:2}
-.t62-deck{position:relative;width:52px;height:72px;flex:none;margin-left:4px}
-.t62-deck .t62-back{position:absolute;left:0;top:6px}
-.t62-deck .d3{transform:translate(6px,-6px);background:linear-gradient(158deg,#662720,#471812)}
-.t62-deck .d2{transform:translate(3px,-3px);background:linear-gradient(158deg,#732b21,#521c14)}
-.t62-hand{display:flex;justify-content:center;align-items:flex-end}
-.t62-hand>.t62-card{margin-left:-13px;transform-origin:50% 92%}
-.t62-hand>.t62-card:first-child{margin-left:0}
-.t62-hand-btn{margin-left:-13px}
-.t62-hand-btn:first-child{margin-left:0}
-.t62-hand-btn .t62-card{transform-origin:50% 92%}
-.t62-hands{display:grid;gap:12px}
-.t62-hand.mob{gap:10px}.t62-hand.mob>*{margin-left:0!important}
-.t62-card.hand.sel{border:2.5px solid #e8b93c;z-index:5;box-shadow:0 0 0 3px rgba(232,185,60,.35),0 12px 20px rgba(50,28,8,.45),inset 0 1px 0 #fff}
-.t6-rev-cell em{display:block;min-height:15px}
-.t6-hand{position:relative;width:0;height:0}
-.t6-hand-card{position:absolute;bottom:0;transform:translateX(-50%)}
-.t6-hand-card.chosen{transform:translateX(-50%) translateY(-16px)}
-.t6-hand-btn{border-radius:8%/11%}
-.t6-hand-btn:hover{transform:translateY(-8px)}
-.t6-reveal .t6-rev-cell{display:grid;place-items:center;gap:4px;font-size:13px;font-weight:700;color:#FFF3D6}
-.t6-rev-cell em{font-style:normal;color:#FF8A75;font-weight:900}
 /* ブロックス(2026-11-30 作り直し): 色はアプリのテーマ(ライト/ダーク)に合わせる。字は Zen Kaku Gothic New、数字は Barlow Condensed */
 .nine-scene[data-game="blokus"]{
   --bk-table:#FBF9F4; --bk-table-line:#E5DFD2; --bk-frame:#E7E3DA; --bk-cell:#FFFFFF; --bk-grid:#DEDAD1;
