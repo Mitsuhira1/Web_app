@@ -21,6 +21,8 @@
   const inPlay = () => S.screen === 'play' && !!cur && !!GAMES[cur.id];
   const on = () => inPlay() && isMob();
   const land = () => innerWidth > innerHeight * 1.1;
+  // 縦持ち。横長の盤(ヘックス・バックギャモン)は、この時だけ縦長に組み直す
+  const upright = () => on() && !land();
   // 描き直しが要るか(縦・横・PC の幅が変わったか)を見る印
   const key = () => (on() ? (land() ? 'h' : 'v') : '');
   const drawerOpen = () => S.modal === 'rules' || S.modal === 'list';
@@ -234,7 +236,7 @@
   const SAY = { mahjong: [['「打牌」を押すと', 'もう一度押すと'], ['固定の「打牌」で確定します', 'もう一度押すと切れます']], shogi: [['右の「駒の一覧」', '「駒の一覧」']] };
   const say = (id, s) => (isMob() && SAY[id] ? SAY[id].reduce((t, [a, b]) => t.replace(a, b), s) : s);
 
-  window.MOBUI = {
+  window.MOBUI = { upright,
     games: GAMES, on, land, key, html, drawer, drawerOpen: () => on() && drawerOpen(), menu, dock, clock: clockTo, syncBadge, snap, settle, list, say, strip, place, note, side,
     // ゲームの描き方(js/boards/*.js)に渡す物
     api: () => (on() ? { land: land(), auto: auto(), plate, layout, lift } : null),

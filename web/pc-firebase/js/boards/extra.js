@@ -47,7 +47,8 @@
     const cardH = cardW * 1.4;
     const topH = topEl ? topEl.offsetHeight : cardH + 6;
     const tabH = Math.max(110, (tabEl && tabEl.clientHeight ? tabEl.clientHeight : solH - topH - 36) - 6);
-    const defClose = cardW * 0.16, defOpen = cardW * 0.37;
+    // 縦持ちのスマホは下が大きく空くので、重なりを浅くして数字を見やすく(入りきらない時は下の計算で詰まる)
+    const up = MOBUI.upright(), defClose = cardW * (up ? 0.24 : 0.16), defOpen = cardW * (up ? 0.52 : 0.37);
     sol.querySelectorAll('.spile').forEach((pile) => {
       const cards = [...pile.querySelectorAll('.pcard.pil')];
       if (cards.length <= 1) {

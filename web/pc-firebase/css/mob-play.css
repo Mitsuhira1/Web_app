@@ -214,8 +214,11 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .play-screen.mp .mp-auto>.boardwrap{flex:0 1 calc((100cqw - 16px)*var(--ar,9));width:100%;display:grid;place-items:center;overflow:visible}
 .mp-opps:empty,.mp-me:empty,.mp-info:empty{display:none}
 .mp-dock>.btn[hidden],.mp-dock #acts .btn[hidden]{display:none!important}
-.k-chess{--ar:.84}.k-checkers{--ar:.84}.k-c4{--ar:.9}.k-reversi,.k-dots,.k-ludo{--ar:1}.k-gomoku,.k-morris,.k-go{--ar:.985}.k-hex{--ar:.665}.k-hare{--ar:.56}.k-chinese{--ar:.97}.k-backgammon{--ar:.71}.k-geister{--ar:1.02}.k-pegsolitaire{--ar:1.02}
+.k-chess{--ar:.84}.k-checkers{--ar:.84}.k-c4{--ar:.9}.k-reversi,.k-dots,.k-ludo{--ar:1}.k-gomoku,.k-morris,.k-go{--ar:.985}.k-hex{--ar:1.5}.k-hare{--ar:.56}.k-chinese{--ar:.97}.k-backgammon{--ar:1.43}.k-geister{--ar:1.02}.k-pegsolitaire{--ar:1.02}
 .boardwrap:is(.k-coyote,.k-skull,.k-liarsdice,.k-incangold,.k-take6,.k-blokus,.k-quoridor,.k-battleship,.k-chinchiro){--ar:1.58}
+/* 縦持ちだけ縦長に組み直した盤(js/boards/fix.js の hex・js/boards/fix2.js の backgammon) */
+.play-screen.mp-v .boardwrap.k-hex>.plate{width:min(100cqw,calc(100cqh/1.36))}
+.play-screen.mp-v .boardwrap.k-backgammon>.plate{width:min(100cqw,calc(100cqh/1.43))}
 /* 札: 側板用の名札(.pl)を同じ見た目にする */
 .mp .pl.mp-pl{height:54px;min-height:0;padding:0 10px;gap:9px;border-width:1px;border-radius:13px}
 .mp .pl.mp-pl .who{flex:1 1 0;min-width:0}
@@ -427,6 +430,118 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp .cc3-seat{grid-template-rows:38px 26px}.mp .cc3-seat .cc3-chips{display:none}
 .mp .cc3-seat .cc3-nmt{font-size:var(--f12)}.mp .cc3-res .cc-res-lab{font-size:var(--f12)}.mp .cc3-seat .cc3-av{font-size:var(--f12)}.mp .cc2-oya{font-size:var(--f11);width:26px;height:26px}
 .mp-v .cc3-seat.mob{width:164px;height:88px;grid-template-rows:36px 28px}.mp-v .cc3-seat.mob .cc3-nmt{max-width:88px}
+
+/* ================================================================
+ * 決まった所だけ直すゲーム */
+/* ウサギと猟犬: 札の丸の中の駒の絵(四角く切れて見えないように、丸の地を消す) */
+.mp-dot:has(.pic){background:none;box-shadow:none;border:0}.mp .pl.mp-pl .mp-dot .dot.pic{border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+.mp-dot .pic svg{width:100%;height:100%;overflow:visible}
+/* ルドー: 名前の下に、家の駒・ゴールした駒の数 */
+.mpg-ludo .pl.mp-pl .lbadge{min-width:0;margin:0;padding:0 7px 0 4px;font-size:13px;line-height:18px}
+.mpg-ludo .mp-opps:not(.n1) .pl.mp-pl{display:grid;grid-template-columns:28px auto 1fr;grid-template-rows:1fr 1fr;gap:1px 6px;align-items:center;padding:4px 8px}
+.mpg-ludo .mp-opps:not(.n1) .pl.mp-pl>.mp-dot{grid-row:1/3}.mpg-ludo .mp-opps:not(.n1) .pl.mp-pl>.who{grid-column:2/4;align-self:end}
+.mpg-ludo .mp-opps:not(.n1) .pl.mp-pl>.lbadge{justify-self:start;align-self:start}
+.mpg-ludo.mp-h .mp-me .pl.mp-pl{display:grid;grid-template-columns:28px auto 1fr;grid-template-rows:1fr 1fr;gap:1px 6px;align-items:center;padding:4px 8px}.mpg-ludo.mp-h .mp-me .pl.mp-pl>.mp-dot{grid-row:1/3}.mpg-ludo.mp-h .mp-me .pl.mp-pl>.who{grid-column:2/4;align-self:end}.mpg-ludo.mp-h .mp-me .pl.mp-pl>.lbadge{justify-self:start;align-self:start}
+.mpg-ludo.mp-v .mp-opps.n3 .pl.mp-pl{grid-template-columns:22px auto 1fr;padding:4px 6px}.mpg-ludo.mp-v .mp-opps.n3 .mp-dot{width:22px;height:22px}
+/* ヒット&ブロー: 上に 2 人の答え、下に数字のボタン */
+.play-screen.mp .boardwrap.k-hitblow .hb2{width:100cqw;height:100cqh;max-width:none;display:flex;flex-direction:column;gap:8px;padding:0}
+.play-screen.mp .boardwrap.k-hitblow .hbleft{flex:1 1 0;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:8px}
+.play-screen.mp .boardwrap.k-hitblow .hbcol{padding:8px;border-radius:13px}
+.play-screen.mp .boardwrap.k-hitblow .hbcol h4{margin:0 0 6px;font-size:13px}
+.play-screen.mp .boardwrap.k-hitblow .hbrows{max-height:none;gap:6px}
+.play-screen.mp .boardwrap.k-hitblow .hbrow{gap:5px;flex-wrap:nowrap}
+.play-screen.mp .boardwrap.k-hitblow .hbn{width:15px;font-size:12px}
+.play-screen.mp .boardwrap.k-hitblow .hbrow .hbt{gap:2px}.play-screen.mp .boardwrap.k-hitblow .hbrow .hbt i{width:18px;height:25px;font-size:15px;border-radius:4px}
+.play-screen.mp .boardwrap.k-hitblow .hbr{gap:3px}.play-screen.mp .boardwrap.k-hitblow .hbr b{min-width:0;padding:2px 6px;font-size:14px;line-height:1.25;gap:1px}
+.play-screen.mp .boardwrap.k-hitblow .hbr small{font-size:0}.play-screen.mp .boardwrap.k-hitblow .hbr small::first-letter{font-size:11.5px}
+.play-screen.mp .boardwrap.k-hitblow .hbright{flex:none;gap:10px;padding:12px;border-radius:13px}
+.play-screen.mp .boardwrap.k-hitblow .hbl{font-size:14.5px}
+.play-screen.mp .boardwrap.k-hitblow .hbs{gap:10px}.play-screen.mp .boardwrap.k-hitblow .hbs small{font-size:13px}.play-screen.mp .boardwrap.k-hitblow .hbs .hbt i{width:24px;height:32px;font-size:18px;border-radius:5px}
+.play-screen.mp .boardwrap.k-hitblow .hbentry{gap:9px}.play-screen.mp .boardwrap.k-hitblow .hbentry span{width:46px;height:54px;font-size:30px;border-radius:9px}
+.play-screen.mp .boardwrap.k-hitblow .hbpad{width:100%;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.play-screen.mp .boardwrap.k-hitblow .hbpad button{height:46px;font-size:21px;border-radius:11px}
+.play-screen.mp .boardwrap.k-hitblow .hbpad :is(.clr,.ok){font-size:16px}
+.play-screen.mp-h .boardwrap.k-hitblow .hb2{flex-direction:row}.play-screen.mp-h .boardwrap.k-hitblow .hbright{flex:0 0 250px;gap:8px;padding:8px;justify-content:center}
+.play-screen.mp-h .boardwrap.k-hitblow .hbleft{grid-auto-flow:row;grid-auto-rows:minmax(0,1fr);grid-auto-columns:auto}
+.play-screen.mp-h .boardwrap.k-hitblow .hbpad button{height:min(46px,12.5cqh)}.play-screen.mp-h .boardwrap.k-hitblow .hbentry span{width:40px;height:min(50px,13cqh);font-size:26px}
+/* ヒット・ブローの字は、列の見出しに 1 回だけ */
+.play-screen.mp .boardwrap.k-hitblow .hbcol h4{display:flex;align-items:baseline}
+.play-screen.mp .boardwrap.k-hitblow .hbcol h4::after{content:"ヒット　ブロー";margin-left:auto;font-size:11.5px;font-weight:700;white-space:pre;letter-spacing:-.04em}
+.play-screen.mp .boardwrap.k-hitblow .hbr small{display:none}.play-screen.mp .boardwrap.k-hitblow .hbr b{width:34px;justify-content:center;font-size:15px}
+/* ヨットの横向き: サイコロを大きく(3 個 + 2 個) */
+.play-screen.mp-h .boardwrap.k-yacht .ydice{flex-wrap:wrap;justify-content:center;gap:14px 12px}
+.play-screen.mp-h .boardwrap.k-yacht .yd{width:min(27%,18cqh);--ds:min(27cqw,18cqh)}
+/* ルーレット */
+.mp .rq-wallet{display:none}
+.mp .rq-player-money small{font-size:11.5px}
+.mp .pl.rq-player .who{flex:1 1 auto}
+.mp-v .mp-opps:is(.n3,.n4,.n5) .rq-player{height:auto;flex-wrap:wrap;padding:6px 8px;gap:2px 6px}
+.mp-v .mp-opps:is(.n3,.n4,.n5) .rq-player .nt{display:none}
+.mp-v .mp-opps:is(.n3,.n4,.n5) .rq-player .rq-player-money{flex:1 0 100%;margin:0;text-align:left}
+.mp-v .mp-opps:is(.n2,.n3,.n4,.n5) .rq-player-money small{white-space:normal}
+.play-screen.mp-v.mpg-roulette .mp-dock{flex-wrap:wrap}
+.play-screen.mp-v.mpg-roulette .mp-dock #acts{flex:1 0 100%;order:-1;display:flex;flex-direction:column;gap:7px;padding:0;height:auto}
+.play-screen.mp.mpg-roulette .mp-dock>[data-rule]{display:none}
+.play-screen.mp-v.mpg-roulette .rq-tools{width:100%;gap:8px}
+.play-screen.mp.mpg-roulette .rq-denoms{flex:1;justify-content:space-between;gap:6px;padding:0}
+.play-screen.mp.mpg-roulette .rq-denom{width:46px;height:46px;font-size:14px;flex:none}
+.play-screen.mp.mpg-roulette .rq-denom[aria-pressed="true"]::after{display:none}
+.play-screen.mp-v.mpg-roulette #acts .rq-tools .btn{flex:none;width:62px;height:44px;font-size:15px;padding:0}
+.play-screen.mp-v.mpg-roulette .rq-actions{display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0}
+.play-screen.mp-v.mpg-roulette #acts .rq-actions .btn{width:auto;height:44px;font-size:14px;padding:0}
+.play-screen.mp-v.mpg-roulette #acts .rq-actions .btn:last-child{grid-column:1/-1;height:50px;font-size:17px}
+/* ルーレットの横向き: 賭ける表を横長に(PC と同じ並び)、札は上に 1 列、チップとボタンは下に 1 列 */
+.mp-h.mpt-felt.mpg-roulette .mp-lay{display:block}
+.mp-h.mpt-felt.mpg-roulette .mp-opps{display:flex;position:absolute;z-index:3;left:62px;right:62px;top:6px;gap:6px;justify-content:center}
+.mp-h.mpt-felt.mpg-roulette .mp-opps::after{content:"";flex:0 1 150px}
+.mp-h.mpt-felt.mpg-roulette .rq-player{position:static;translate:none;flex:0 1 178px;max-width:178px;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 6px;padding:0 12px 0 6px}
+.mp-h.mpt-felt.mpg-roulette .rq-player .nt{display:none}
+.mp-h.mpt-felt.mpg-roulette .rq-player{grid-template-rows:20px 16px;align-content:center;font-size:16px;font-weight:800}.mp-h.mpt-felt.mpg-roulette .rq-player>.mp-dot{grid-row:1/3}
+.mp-h.mpt-felt.mpg-roulette .rq-player-money{display:contents}.mp-h.mpt-felt.mpg-roulette .rq-player-money small{grid-column:2/4;text-align:right;font-weight:400;color:#d9decd}
+.mp-h.mpt-felt.mpg-roulette .rq-player.self{position:absolute;right:62px;top:6px;left:auto;bottom:auto;width:150px}
+.play-screen.mp-h.mpg-roulette .rq-layout{position:absolute;inset:56px 0 58px;max-width:none;width:auto;display:grid;place-items:center;margin:0}
+.play-screen.mp-h.mpg-roulette .rq-bets{width:min(100cqw - 24px,(100cqh - 122px)*2.5);margin:0}
+.play-screen.mp-h.mpg-roulette .rq-felt{padding:0;border:0;background:none;box-shadow:none;border-radius:0}
+.play-screen.mp-h.mpg-roulette .rq-table{width:100%;height:auto;aspect-ratio:14/5.6;--cx:calc(100%/14);--cy:calc(100%/5.6)}
+.play-screen.mp-h.mpg-roulette .rq-spot{left:calc(var(--x)*var(--cx));top:calc(var(--y)*var(--cy))}
+.play-screen.mp-h.mpg-roulette .rq-cell{width:calc(var(--w)*var(--cx));height:calc(var(--h)*var(--cy));font-size:min(20px,5.4cqh)}
+.play-screen.mp-h.mpg-roulette .rq-pin{width:min(30px,3.6cqw);height:min(26px,7cqh)}
+.play-screen.mp-h.mpg-roulette .rq-legend{display:none}
+.mp-h.mpt-felt.mpg-roulette .mp-dock{left:10px;right:10px;bottom:8px;max-width:none;width:auto;justify-content:center}
+.play-screen.mp-h.mpg-roulette .mp-dock #acts{display:flex;flex-direction:row;flex-wrap:nowrap;gap:12px;justify-content:center;width:100%}
+.play-screen.mp-h.mpg-roulette :is(.rq-tools,.rq-actions){flex-wrap:nowrap;gap:6px;margin:0}
+.play-screen.mp-h.mpg-roulette .rq-denom{width:min(42px,5.6cqw);height:min(42px,5.6cqw);font-size:13px}
+.play-screen.mp-h.mpt-felt.mpg-roulette .mp-dock #acts .btn{height:42px;padding:0 min(12px,1.2cqw);font-size:min(14.5px,2cqw)}
+/* スピード: 札を幅いっぱいまで大きく。山札の枚数は札(名札)に出ているので、盤には書かない */
+.play-screen.mp .boardwrap.k-speed .srow .cnt{display:none}
+.play-screen.mp .boardwrap.k-speed .felt-table.speed{width:100%;height:100%;aspect-ratio:auto;max-width:none}
+.play-screen.mp-v .boardwrap.k-speed .srow{gap:1.6cqw}.play-screen.mp-v .boardwrap.k-speed .srow.mid{gap:7cqw}
+.play-screen.mp-v .boardwrap.k-speed .pcard{--w:min(16.6cqw,15cqh)}.play-screen.mp-v .boardwrap.k-speed .pcard.sm{--w:min(12.5cqw,11cqh)}.play-screen.mp-v .boardwrap.k-speed .pcard.big{--w:min(25cqw,20cqh)}
+.play-screen.mp .boardwrap.k-speed .srow>.pback:first-child{margin-right:1.6cqw}
+.play-screen.mp-h.mpg-speed .felt-table.speed{position:absolute;inset:0;border:0;border-radius:0;background:none;box-shadow:none;padding:10px 180px 10px}
+.play-screen.mp-h.mpg-speed .felt-table.speed::before{display:none}
+.play-screen.mp-h .boardwrap.k-speed .srow{gap:10px}.play-screen.mp-h .boardwrap.k-speed .srow.mid{gap:34px;padding:0}
+.play-screen.mp-h .boardwrap.k-speed .pcard{--w:min(19cqh,8.6cqw)}.play-screen.mp-h .boardwrap.k-speed .pcard.sm{--w:min(13.5cqh,6.4cqw)}.play-screen.mp-h .boardwrap.k-speed .pcard.big{--w:min(20.5cqh,9.6cqw)}
+.mp-h.mpg-speed .mp-pl.t{left:10px;top:60px;translate:none}
+/* ソリティアの横向き: 上の列は、戻る・••• のボタンをよける */
+.play-screen.mp-h.mpg-solitaire .felt-table.sol{position:absolute;inset:0;width:auto;height:auto;max-width:none;border:0;border-radius:0;background:none;box-shadow:none;padding:8px 64px 4px;gap:8px}
+.play-screen.mp-h.mpg-solitaire .felt-table.sol::before{display:none}
+.mp-h.mpt-felt.mpg-solitaire .mp-pl{left:8px;right:auto;bottom:8px}
+/* 人生すごろく */
+.mp .pl.mp-pl.lpl{height:auto;min-height:0;padding:6px 8px;align-items:flex-start;flex-wrap:wrap;gap:2px 7px}
+.lpl .who{display:grid}.mp .lpl .lm{font-size:14.5px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.mp .lpl .lj{font-size:12px;line-height:1.3;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lpl .lj i{font-style:normal;margin-left:8px}
+.lpl .lch{display:flex;gap:9px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}.lpl .lch span{display:inline-flex;align-items:center;gap:3px}.lpl .lch u{text-decoration:none;font-weight:400;color:var(--sub)}
+.lpl .lch i{width:12px;height:12px;flex:none}.lpl .lch .warn{color:#c2402f}
+.mp-opps .lpl .lch{flex:1 0 100%}.mp-opps .lpl :is(.lch u,.lj i){display:none}
+.mp-opps .lpl .mp-dot{width:20px;height:20px}
+.mp-opps:is(.n4,.n5) .lpl .lj{display:none}
+.mp-me .pl.mp-pl.lpl{align-items:center}.mp-me .lpl .who{grid-template-columns:auto auto;gap:0 12px;align-items:baseline;justify-content:start}.mp-me .lpl .lj{grid-column:1/-1}
+.mp-me .lpl .lm{font-size:17px}.mp-me .lpl .lch{flex-direction:column;gap:1px}
+.mp-h .mp-me .lpl .who{grid-template-columns:minmax(0,1fr)}.mp-h .mp-me .lpl .lch{flex:1 0 100%;flex-direction:row;gap:7px}
+.lspin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,82cqw,88cqh);z-index:5;pointer-events:none}.lspin svg{position:relative;display:block;width:100%;height:auto}.lspin::before{content:"";position:absolute;inset:7% 4% 3.5%;border-radius:50%;box-shadow:0 8px 20px #0007}
+.mp :is(.lcard,.lstopcard){width:min(560px,92%);border-width:3px;border-radius:15px}
+.mp .lcard-h{font-size:17px;padding:8px 12px;border-bottom-width:3px}.mp :is(.lcard,.lstopcard) p{margin:10px 14px;font-size:15.5px;line-height:1.6}
 
 /* ================================================================
  * 札・駒の卓(js/boards/twelve.js の mobBoards)。戦争・たこやき・ぶたのしっぽ・ババ抜き・ジンラミー・ハゲタカ・ごいた・ラミィキューブ */
