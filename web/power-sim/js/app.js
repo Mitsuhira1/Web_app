@@ -134,7 +134,7 @@ if(mtp){
 // 制御棒の位置の指示計(セルシン): 盤に埋め込んだ角形の計器。0〜7(×100 cm)を 240° に。中心・A群・B群・全棒の 4 連。
 // 丸い計器は全号機で js/dial.js(PPDial)だけで描く(2026-12-06 ユーザーの指示。ケース・ねじ・縁・目盛り・針・ガラスの細かさは dial.js)
 function dialSVG(id,label,tag){
-  return '<div class="sy"><svg id="'+id+'" role="img" aria-label="'+label+'"></svg><div class="lab">'+label+'</div><div><span class="tagplate dialtag" style="background:var(--tag);font-weight:700">'+tag+'</span></div></div>'}
+  return '<div class="sy"><svg id="'+id+'" role="img" aria-label="'+label+'"></svg><div class="lab">'+label+'</div><div><span class="tagplate dialtag" style="background:var(--tag)">'+tag+'</span></div></div>'}
 $('#selsynC').innerHTML=dialSVG('syNeedleC','中心','34-60')+dialSVG('syNeedleA','A群','34-61')+dialSVG('syNeedleB','B群','34-63')+dialSVG('syNeedleAll','全棒','34-65');
 ['syNeedleC','syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){PPDial.fill(id,{max:7,major:1,minor:10,unit:'×100 cm'})});
 // pumps rows
