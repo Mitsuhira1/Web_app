@@ -264,7 +264,7 @@
     };
     this.dump = {
       mode: rated ? 'tavg' : 'press', // 'tavg' | 'press' | 'man'
-      pSetMPa: 7.15,
+      pSetMPa: rated ? 7.15 : 7.5,   // 無負荷では 1 次系を約 291 ℃ に保つ圧力 (7.15 MPa だと 288 ℃ まで冷え、零出力が 5% まで上がる)
       manFrac: 0
     };
 
