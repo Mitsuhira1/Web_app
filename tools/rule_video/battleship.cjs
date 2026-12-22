@@ -7,9 +7,9 @@ const HELP = () => {
   D.sea = (own) => { const [x, y, c] = own ? O : E; return D.box(x, y, c * 10, c * 10, 3); };
   D.cell = (k) => D.q(`[data-bscell="${k}"]`);
   // マスを押す(手はまだ進まない) → 発射
-  D.aim = async (k, ms = 1100) => { await D.point(D.cell(k), ms); await T.press(D.cell(k)); await T.sleep(700); };
+  D.aim = async (k, ms = 1100, gap = 700) => { await D.point(D.cell(k), ms); await T.press(D.cell(k)); await T.sleep(gap); };
   D.fire = async () => { await T.cap(null); await D.press('発射'); await D.calm(); await T.sleep(500); };
-  D.put = async (k, turn, ms = 900) => { await D.aim(k, ms); if (turn) { await D.nudge(() => D.btn('向きを変える'), 1); await T.sleep(500); } await D.point(D.btn('ここに置く'), ms); await T.press(D.btn('ここに置く')); await T.sleep(500); };
+  D.put = async (k, turn, ms = 900, gap = 500) => { await D.aim(k, ms, gap + 200); if (turn) { await D.point(D.btn('向きを変える'), ms); await T.press(D.btn('向きを変える')); await T.sleep(gap + 260); } await D.point(D.btn('ここに置く'), ms); await T.press(D.btn('ここに置く')); await T.sleep(gap); };
   D.setup = (top = 478) => { const r = document.querySelector('#strip .pl').getBoundingClientRect(); T.capBox = { left: r.left + 8, top, width: r.width - 16, maxH: 704 - top }; T.avoid(['.bs-logrow', '#acts button', '#strip .pl', '.stagehead', '#boardwrap .bs-svg', '#boardwrap .bs-mylist', '#boardwrap .bs-roster']); };
 };
 
@@ -42,10 +42,8 @@ const step2 = async () => {
   await T.sleep(4200);
   await D.put(28, true);
   await T.cap(null);
-  await D.put(82, false, 700); await D.put(40, true, 700); await D.put(65, false, 700);
+  await D.put(82, false, 420, 150); await D.put(40, true, 420, 150); await D.put(65, false, 420, 150); // 残りは手早く
   T.cursorHide(); await T.sleep(400);
-  await T.cap('船の<em>重なり</em>と、海からの<em>はみ出し</em>はできません');
-  await T.sleep(4800);
   await T.cap('5隻とも置いたら「<em>OK</em>」を押します');
   await T.sleep(4200);
   await T.cap(null);

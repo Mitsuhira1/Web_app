@@ -51,7 +51,7 @@ const step3 = async () => {
   await T.cap('前の人は<em>18</em>。見えている札は、合わせて10です');
   await T.sleep(5000);
   T.clear('b');
-  await T.cap('<em>言いすぎ</em>だと思ったら、「コヨーテ！」と言います');
+  await T.cap('<em>言いすぎ</em>なら、「コヨーテ！」と言います');
   await T.sleep(4200);
   await T.cap(null);
   await D.press('コヨーテ!');
