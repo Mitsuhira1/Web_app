@@ -55,10 +55,13 @@ async function openGame(env, id, setupFn, o = {}) {
     const pm = worker.postMessage.bind(worker);
     worker.postMessage = (msg) => {
       if (msg && msg.fn === 'newMatchNamed' && window.__seed) msg = { ...msg, args: [msg.args[0], msg.args[1], window.__seed, ...msg.args.slice(3)] };
-      if (msg && msg.fn === 'cpuChoose' && window.__cpuQ.length) { const r = window.__cpuQ.shift(); setTimeout(() => worker.onmessage({ data: { id: msg.id, r, ms: 1 } }), 0); return; }
+      if (msg && msg.fn === 'cpuChoose' && (window.__cpuQ.length || window.__hold)) { // 止めている間は返事をしない。__one = 1 手だけ進めて、また止める
+        const give = () => { if (window.__hold) return setTimeout(give, 30); if (window.__one) { window.__one = false; window.__hold = true; } if (!window.__cpuQ.length) return pm(msg); const r = window.__cpuQ.shift(); worker.onmessage({ data: { id: msg.id, r, ms: 1 } }); };
+        setTimeout(give, 0); return;
+      }
       pm(msg);
     };
-    const mp = modalPause; window.modalPause = () => window.__hold || mp();
+    // CPU を止めるのに modalPause は使わない(js/modal-pause.js が、設定を開いている間のように画面の動きと時計まで止める。2026-12-22)
     const sr = showResult; window.showResult = function () { if (window.__holdResult) { window.__resultPending = () => sr(); return; } return sr(); };
   }, { seed: o.seed || null, q: o.cpuQ || [], hold: !!o.hold });
   await page.click('[data-start]');
@@ -88,8 +91,9 @@ async function record(env, out, scenario, args, K) {
   const overlay = fs.readFileSync(path.join(__dirname, 'overlay.js'), 'utf8');
   await page.evaluate(({ src, K }) => { window.__TUT_K = K; document.querySelector('#tut')?.remove(); (0, eval)(src); }, { src: overlay, K });
   await page.evaluate(() => document.fonts.ready);
-  const frames = [];
-  const onFrame = (f) => { frames.push({ t: f.metadata.timestamp, d: f.data }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); };
+  // コマは、届いたらすぐファイルに書く(ためておくと 1 本で 1GB を超え、2 本同時に録るとブラウザが落ちる)
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'rv-')), frames = [], writes = [];
+  const onFrame = (f) => { const fn = path.join(dir, `${String(frames.length).padStart(6, '0')}.png`); frames.push({ t: f.metadata.timestamp, fn }); writes.push(fs.promises.writeFile(fn, Buffer.from(f.data, 'base64'))); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); };
   cdp.on('Page.screencastFrame', onFrame);
   await cdp.send('Page.startScreencast', { format: 'png', maxWidth: 1280, maxHeight: 720, everyNthFrame: 1 });
   await page.waitForTimeout(300);
@@ -98,23 +102,22 @@ async function record(env, out, scenario, args, K) {
   const t1 = Date.now() / 1000;
   await cdp.send('Page.stopScreencast');
   cdp.off('Page.screencastFrame', onFrame);
-  return encode(frames, t0, t1, out, K);
+  await Promise.all(writes);
+  return encode(dir, frames, t0, t1, out, K);
 }
 
-function encode(frames, t0, t1, out, K) {
-  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'rv-'));
+function encode(dir, frames, t0, t1, out, K) {
   // 録画の始まり(t0)より前の最後のコマから使う
   let s = 0; for (let i = 0; i < frames.length; i++) if (frames[i].t <= t0) s = i;
   const use = frames.slice(s);
   const toV = (t) => Math.max(0, (t - t0) * R / K); // 動画の上の秒
   let list = '';
   use.forEach((f, i) => {
-    const fn = path.join(dir, `${String(i).padStart(6, '0')}.png`); fs.writeFileSync(fn, Buffer.from(f.d, 'base64'));
     const next = i + 1 < use.length ? toV(use[i + 1].t) : toV(t1);
     const dur = Math.max(0, next - toV(f.t));
-    list += `file '${fn}'\nduration ${dur.toFixed(5)}\n`;
+    list += `file '${f.fn}'\nduration ${dur.toFixed(5)}\n`;
   });
-  list += `file '${path.join(dir, String(use.length - 1).padStart(6, '0') + '.png')}'\n`;
+  list += `file '${use[use.length - 1].fn}'\n`;
   fs.writeFileSync(path.join(dir, 'list.txt'), list);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(dir, 'list.txt'), '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-tune', 'animation', '-movflags', '+faststart', '-an', out]);
   fs.rmSync(dir, { recursive: true, force: true });
