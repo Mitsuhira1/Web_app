@@ -858,6 +858,9 @@
     var obj = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
     if (!obj || !obj.core || !obj.bop) return false;
     C.restoreSimProps(this.sim, obj.core, ['def', 'ic', 'sat', '_satCache']);
+    var ic = global.PowerPlantSimBWR && global.PowerPlantSimBWR.INITIAL_CONDITIONS[obj.icId];
+    if (ic) { this.sim.ic = ic; this.icId = obj.icId; }   // 起動用の中性子源などは初期条件で決まるので、保存した時の物に合わせる
+    this.sim._satCache = null; this.sim.sat = this.sim._satAt(this.sim.pressureMPa);   // 飽和の値は圧力から作り直す (残すと読込の前の圧力の値のままになり、出力が下がる)
     var b = obj.bop;
     this.nis = deepClone(b.nis); this.coreMap = deepClone(b.coreMap); this.rwcu = deepClone(b.rwcu);
     this._fc.restore(b.fc); this.lphOn = b.lphOn; this.hphOn = b.hphOn; this.lvlMode = deepClone(b.lvlMode);

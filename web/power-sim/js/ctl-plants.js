@@ -48,7 +48,7 @@
     bn800: { guard: [["#tgTrip", { label: "TG トリップ" }], ['[data-bact="tg-trip"]', { label: "TG トリップ" }]], mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
       sel: [['[data-bact="hold-1000"]', '[data-bact="hold-2000"]', '[data-bact="hold-3000"]'], ['[data-bact="rate-1"]', '[data-bact="rate-2"]', '[data-bact="rate-3"]'],
         ['[data-bact="by-man"]', '[data-bact="by-auto"]'], ['[data-bact="fw-man"]', '[data-bact="fw-auto"]']],
-      pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampOn("#cbLamp"); } }],
+      pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     // 5号機 CANDU 6: TG トリップ・SDS2 手動はカバー付き、運転モード・RRS・変化率・昇速は切替スイッチ、遮断器は開閉器
     candu6: { guard: [["#tgTrip", { label: "TG トリップ" }], ['[data-bact="tg-trip"]', { label: "TG トリップ" }], ["#sds2Btn", { label: "SDS2 手動" }], ['[data-bact="sds2"]', { label: "SDS2 手動" }]],
@@ -56,7 +56,7 @@
       sel: [["#bModeA", "#bModeN"], ["#bRrsM", "#bRrsA"], ['#mainTab [data-a="rr"][data-v="0.001"]', '#mainTab [data-a="rr"][data-v="0.005"]', '#mainTab [data-a="rr"][data-v="0.01"]'],
         ["#bSpd0", "#bSpd900", "#bSpd1800"], ['[data-bact="spd-0"]', '[data-bact="spd-900"]', '[data-bact="spd-1800"]'], ['[data-bact="acc-1"]', '[data-bact="acc-3"]', '[data-bact="acc-6"]'],
         ['[data-bact="mode-a"]', '[data-bact="mode-n"]'], ['[data-bact="rrs-m"]', '[data-bact="rrs-a"]'], ['[data-bact="pz-m"]', '[data-bact="pz-a"]']],
-      pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampOn("#cbLamp"); } }],
+      pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     // 6号機 VVER-1200: TG トリップ・УПЗ はカバー付き、АРМ・モード・変化率・昇速は切替スイッチ、遮断器は開閉器
     vver1200: { guard: [["#tgTrip", { label: "TG トリップ" }], ['[data-bact="tg-trip"]', { label: "TG トリップ" }], ["#upzBtn", { label: "УПЗ 手動" }], ['[data-bact="upz"]', { label: "УПЗ 手動" }]],
@@ -64,18 +64,18 @@
       sel: [["#bArmOff", "#bArmOn"], ["#bArmN", "#bArmT"], ['#mainTab [data-a="rr"][data-v="0.0002"]', '#mainTab [data-a="rr"][data-v="0.0005"]', '#mainTab [data-a="rr"][data-v="0.001"]'],
         ["#bSpd0", "#bSpd1500", "#bSpd3000"], ['[data-bact="spd-0"]', '[data-bact="spd-1500"]', '[data-bact="spd-3000"]'], ['[data-bact="acc-2"]', '[data-bact="acc-5"]', '[data-bact="acc-10"]'],
         ['[data-bact="arm-off"]', '[data-bact="arm-on"]'], ['[data-bact="pz-m"]', '[data-bact="pz-a"]'], ['[data-bact="lv-m"]', '[data-bact="lv-a"]']],
-      pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampOn("#cbLamp"); } }],
+      pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     // 7号機 GTHTR300: GT トリップ・RSS はカバー付き、在庫量・バイパス弁の手動/自動は切替スイッチ、遮断器・SCS・SFC は開閉器
     gthtr300: { guard: [["#tgTrip", { label: "GT トリップ" }], ['[data-bact="tg-trip"]', { label: "GT トリップ" }], ["#rssBtn", { label: "RSS 手動" }], ['[data-bact="rss"]', { label: "RSS 手動" }]],
       mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
       sel: [["#bIvM", "#bIvA"], ["#bByM", "#bByA"]],
-      pistol: [["#cbOff", "#cbOn", { isOn: function () { return lampR("#cbLamp"); } }], ["#scsOff", "#scsOn", { isOn: function () { return lampR("#scsLamp"); } }], ["#sfcOff", "#sfcOn", { isOn: function () { return lampR("#sfcLamp"); } }],
+      pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }], ["#scsOff", "#scsOn", { lamp: "#scsLamp", isOn: function () { return lampR("#scsLamp"); } }], ["#sfcOff", "#sfcOn", { lamp: "#sfcLamp", isOn: function () { return lampR("#sfcLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     hydro: { sel: [{ b: ['[data-rate="8.333"]', '[data-rate="16.667"]', '[data-rate="28"]'], span: 160 }],
       pistol: [["#rejBtn", "#resyncBtn", { offLabel: "開放", onLabel: "投入", isOn: function () { var b = document.querySelector("#resyncBtn"); return !!b && b.classList.contains("nogo"); } }]] }
   };
-  function lampR(s) { var e = document.querySelector(s); return !!e && e.classList.contains("r"); }   // 7号機: 入 = 赤ランプ
+  function lampR(s) { var e = document.querySelector(s); return !!e && e.classList.contains("r"); }   // 4〜7号機: 入 = 赤ランプ(切 = 緑なので lampOn では読めない)
   // ランプが点いているか(号機の lamp の className に g/on/r などが付く)
   function lampOn(s) { var e = document.querySelector(s); return !!e && e.className.split(/\s+/).some(function (c) { return c && c !== "lamp"; }); }
   // 正方形の押ボタンの字: 元の日本語に空白がある名前(「パージ 開始」など)は、空白の所でだけ折り返す(単語の途中で折れない)。空白の無い名前は今までどおり

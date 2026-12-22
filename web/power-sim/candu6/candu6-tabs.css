@@ -27,6 +27,7 @@
 
 /* サブタブ 帯指示計 (.strip: edgemeter.js 自動目盛) */
 .c8v .strip{display:flex;align-items:center;gap:6px;margin:2px 0;min-height:24px}
+#tbTab .c8v .col:nth-child(1) .strip{margin:1px 0}   /* 一番下の脱塩器の窓が盤の外に出ないように詰める(2026-12-22) */
 .c8v .strip .nm{width:118px;flex:none;display:flex;align-items:center;gap:4px;overflow:hidden}
 .c8v .strip .tno{display:inline-block;background:#d9a91f;color:#141614;border:1px solid #352d14;
   font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-size:9px;line-height:11px;padding:0 3px;flex:none}

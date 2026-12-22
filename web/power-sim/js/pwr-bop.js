@@ -18,6 +18,12 @@
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function relax(v, tgt, dt, tau) { return v + (tgt - v) * (1 - Math.exp(-dt / Math.max(tau, 1e-6))); }
 
+  function captureSim(sim) {   // 炉心の側の値を全部写す (設計値・初期条件・関数は除く。bop-common.js の captureSimProps と同じ)
+    var o = {};
+    Object.keys(sim).forEach(function (k) { if (k !== 'def' && k !== 'ic' && typeof sim[k] !== 'function') o[k] = sim[k]; });
+    return JSON.parse(JSON.stringify(o));
+  }
+
   var F_STEAM_TPH = 6812; // 定格蒸気・給水流量 [t/h] (3411 MWt, 6.89 MPa, 給水227℃)
   var MAX_STEP = 228;     // Westinghouse 4ループ 制御棒全行程 [step]
   var RATED_RPM = 1800;   // 4極同期機 60 Hz 定格回転数 [rpm]
@@ -1385,35 +1391,13 @@
   };
 
   // ---- 保存 / 読込 (JSON シリアライズ) ----
+  // 炉心の側はほかの号機と同じく全部保存する (前は値を 1 つずつ書いた一覧で、制御棒の基準位置・充てん/給水の状態などが抜けていた)
   PwrBOP.prototype.serialize = function () {
-    var sim = this.sim;
-    var core = {
-      icId: this.icId, t: sim.t, n: sim.n, C: sim.C.slice(), decay: sim.decay.slice(),
-      iodine: sim.iodine, xenon: sim.xenon, promethium: sim.promethium, samarium: sim.samarium,
-      rodX: sim.rodX, rodTarget: sim.rodTarget, sbX: sim.sbX, sbTarget: sim.sbTarget, rodSel: sim.rodSel,
-      scramActive: sim.scramActive, scramLatched: sim.scramLatched,
-      boronPpm: sim.boronPpm, boronMode: sim.boronMode,
-      pumpsCommanded: sim.pumpsCommanded, flowFrac: sim.flowFrac,
-      tAvgC: sim.tAvgC, fuelTempC: sim.fuelTempC,
-      primaryPressureMPa: sim.primaryPressureMPa, primaryPressureSetMPa: sim.primaryPressureSetMPa,
-      pressurizerLevelFrac: sim.pressurizerLevelFrac,
-      sgPressureMPa: sim.sgPressureMPa, sgSetMPa: sim.sgSetMPa, sgMassKg: sim.sgMassKg,
-      steamFlowFrac: sim.steamFlowFrac, feedFlowFrac: sim.feedFlowFrac, feedAuto: sim.feedAuto,
-      turbineValve: sim.turbineValve, turbineTripped: sim.turbineTripped,
-      breakerClosed: sim.breakerClosed, tgSpeedFrac: sim.tgSpeedFrac, tgRoll: sim.tgRoll,
-      electricMW: sim.electricMW, gridDemandMW: sim.gridDemandMW,
-      mfwCmd: sim.mfwCmd.slice(), afwCmd: sim.afwCmd.slice(),
-      chgPumpOn: sim.chgPumpOn, ltdOpen: sim.ltdOpen, htrMan: sim.htrMan, sprMan: sim.sprMan,
-      rodAuto: sim.rodAuto, msvOpen: sim.msvOpen, bpvMan: sim.bpvMan,
-      siCmd: sim.siCmd, rhrCmd: sim.rhrCmd, cvsCmd: sim.cvsCmd,
-      cvTempC: sim.cvTempC, cvPressureKPa: sim.cvPressureKPa, cvSteamKg: sim.cvSteamKg, cvWallC: sim.cvWallC,
-      reactivityOffsetPcm: sim.reactivityOffsetPcm, damaged: sim.damaged,
-      pv: JSON.parse(JSON.stringify(sim.pv || {}))
-    };
+    var core = captureSim(this.sim); core.icId = this.icId;
     return JSON.stringify({
       ver: 1, core: core,
       bop: {
-        nis: this.nis, banks: this.banks, selBank: this.selBank,
+        nis: this.nis, banks: this.banks, selBank: this.selBank, bankBaseTotal: this.bankBaseTotal, rodX0: this.rodX0, condLeakTph: this.condLeakTph,
         afdPct: this.afdPct, afdTarget: this.afdTarget, xeTop: this.xeTop, xeBot: this.xeBot, dnbr: this.dnbr,
         loopRcpOn: this.loopRcpOn, loops: this.loops,
         cvcs: this.cvcs, dw: this.dw, cst: this.cst, mu: this.mu, hw: this.hw, cp: this.cp, pol: this.pol,
@@ -1435,6 +1419,15 @@
     });
     var b = obj.bop;
     Object.keys(b).forEach(function (k) { this[k] = JSON.parse(JSON.stringify(b[k])); }, this);
+    // 反応度・中性子源・平均温度の基準は初期条件にあるので、保存した時の初期条件に合わせる (開いた時の物のままだと、出力が跳ねてトリップする)
+    var ic = global.PowerPlantSimPWR && global.PowerPlantSimPWR.INITIAL_CONDITIONS[c.icId];
+    if (ic) { sim.ic = ic; this.icId = c.icId; }
+    if (b.rodX0 == null) {   // 2026-12-22 より前の保存: 無い値は、保存した時の初期条件の値で補う
+      var ref = new PwrBOP(global.PowerPlantSimPWR.createSimulator(c.icId), c.icId), rc = captureSim(ref.sim);
+      Object.keys(rc).forEach(function (k) { if (!(k in c)) sim[k] = rc[k]; });
+      this.rodX0 = ref.rodX0; this.bankBaseTotal = ref.bankBaseTotal;
+    }
+    this._prevRodX = sim.rodX;
     this.t = sim.t;
     return true;
   };

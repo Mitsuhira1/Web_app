@@ -52,7 +52,8 @@ button:disabled{cursor:default}
 button.on{background:#d8d2bd}
 button.grn{background:#4d7a48;color:#eef2e6}
 button.drk{background:#5a3f3c;color:#e8ddd8}
-.lamp{display:inline-block;width:9px;height:9px;background:#3a3d40;border:1px solid #222;margin-right:3px;vertical-align:-1px;--lamp-off:#3a3d40}
+.lamp[hidden]{display:none}.lamp:not([hidden]){display:inline-block}
+.lamp{width:9px;height:9px;background:#3a3d40;border:1px solid #222;margin-right:3px;vertical-align:-1px;--lamp-off:#3a3d40}
 .lamp.g{background:#69a84f}.lamp.r{background:#e02818}.lamp.w{background:#e8e6da}.lamp.y{background:#e8b81c}
 .dwin{background:#0b0e0b;color:#dce8c8;text-align:right;padding:1px 6px;font-size:14px;display:flex;align-items:baseline;justify-content:flex-end}
 .dwin small{font-size:9px;color:#9aa48f;margin-left:2px;flex:none;text-align:left;width:29px}

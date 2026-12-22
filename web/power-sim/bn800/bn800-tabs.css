@@ -125,3 +125,5 @@
 .b7v .anng>span.on:is(#_,*){background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%);color:#111;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,55,0,.30)}
 .b7v .anng>span.on.rd:is(#_,*){background:radial-gradient(130% 170% at 50% 45%,#ff9a86 50%,#e0412b 100%);color:#111}
 .b7v .panel.grow:has(>.anng):is(#_,*){flex:1 1 0 !important;display:flex !important;flex-direction:column !important;min-height:0}
+#tbTab .b7v .tsmimic{width:100%;max-width:418px;margin:2px auto 5px}   /* 横長の画面で図が大きくなりすぎ、下の復水ポンプの窓が盤の外に出ないように(2026-12-22) */
+#tbTab .b7v .col:nth-child(1) .strip{margin:1px 0}

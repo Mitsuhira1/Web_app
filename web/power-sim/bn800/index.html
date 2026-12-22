@@ -36,7 +36,7 @@ body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meir
 .tstat{color:#111;font-size:11px;font-weight:700}
 /* ===== mainTab ===== */
 #mainTab{padding:6px;height:724px}
-#cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:614px}
+#cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:617px}
 #desk{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:86px;margin-top:6px}
 .almkeys:is(#_,*){display:grid;grid-template-columns:40px 40px;gap:5px 4px}
 .almwrap:is(#_,*){gap:4px}
@@ -51,7 +51,8 @@ button:disabled{cursor:default}
 button.on{background:#d8d2bd}
 button.grn{background:#4d7a48;color:#eef2e6}
 button.drk{background:#5a3f3c;color:#e8ddd8}
-.lamp{display:inline-block;width:9px;height:9px;background:#3a3d40;border:1px solid #222;margin-right:3px;vertical-align:-1px;--lamp-off:#3a3d40}
+.lamp[hidden]{display:none}.lamp:not([hidden]){display:inline-block}
+.lamp{width:9px;height:9px;background:#3a3d40;border:1px solid #222;margin-right:3px;vertical-align:-1px;--lamp-off:#3a3d40}
 .lamp.g{background:#69a84f}.lamp.r{background:#e02818}.lamp.w{background:#e8e6da}.lamp.y{background:#e8b81c}
 .dwin{background:#0b0e0b;color:#dce8c8;text-align:right;padding:1px 6px;font-size:14px;display:flex;align-items:baseline;justify-content:flex-end}
 .dwin small{font-size:9px;color:#9aa48f;margin-left:2px;flex:none;text-align:left;width:29px}
@@ -140,7 +141,10 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 .b7rec{flex:1;min-height:0;display:flex;flex-direction:column}.b7rec canvas{flex:1;min-height:0;width:100%;height:100%}
 .b7leg{display:flex;gap:14px;font-size:10px;margin-top:2px;font-weight:700}
 
-#alarms .atile:is(#_,*):is(#_,*){height:40px !important;min-height:0 !important;padding:2px !important;font-size:11px !important;line-height:1.15 !important}</style>
+/* 記録計が下の段に隠れないよう、警報は 6 列×5 段(5・6号機と同じ段数)に並べる(2026-12-22) */
+body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr)) !important}body.ppstd .almwrap>#alarms#alarms:is(#_,*){flex:1 1 0 !important;min-width:0 !important;width:auto !important}
+#alarms .atile:is(#_,*):is(#_,*){height:40px !important;min-height:0 !important;padding:2px !important;font-size:11px !important;line-height:1.15 !important;letter-spacing:0 !important}
+#priTab .col:nth-child(2) .strip:is(#_,*){margin:1px 0}</style>
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -225,7 +229,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
    <div class="phead"><span class="t">記録計</span><span class="tagno">42-11</span></div>
-   <canvas id="rec" width="440" height="96" style="height:96px"></canvas>
+   <canvas id="rec" width="440" height="62" style="height:62px"></canvas>
    <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 Na ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
   </div>
  </div>

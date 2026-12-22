@@ -4,7 +4,7 @@
 "use strict";
 const { chromium } = require("playwright");
 const BASE = "http://localhost:8400/power-sim/";
-const IC = { rbmk: [""], pwr: ["rated", "cold_shutdown"], bwr: ["rated", "cold_shutdown"], steam: ["rated", "cold_shutdown"], gtcc: ["rated", "cold_shutdown"], hydro: ["rated", "standby"] };
+const IC = { rbmk: [""], pwr: ["rated", "cold_shutdown"], bwr: ["rated", "cold_shutdown"], steam: ["rated", "cold"], gtcc: ["rated", "cold"], hydro: ["rated", "standby"] };
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(IC);
 let fails = 0;
 

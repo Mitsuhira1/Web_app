@@ -369,6 +369,14 @@
       try { update(this, cfg, dt, pumps); } catch (e) { if (global.console) console.warn('motor-bus', e); }
       return r;
     };
+    // 保存を読み込んだら、電動機の状態も読み込んだ後の運転状態から作り直す。前の状態を残すと、冷態の画面へ運転中の保存を
+    // 読み込んだ時に、回っている電動機を全部「いま起動した」と数え、始動電流で不足電圧 (27) が働いて止まる(1号機は読込で作り直すので不要)
+    var r0 = proto.restore;
+    if (typeof r0 === 'function') proto.restore = function () {
+      var ok = r0.apply(this, arguments);
+      if (ok) delete this._mb;
+      return ok;
+    };
   }
 
   function install() {
