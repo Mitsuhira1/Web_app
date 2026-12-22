@@ -21,6 +21,6 @@ function xe(n) {
 }
 const out = { heat: heat(), load: load(), xe: { trip: xe(0), half: xe(0.5) } };
 const mx = a => a.reduce((p, q) => q[1] > p[1] ? q : p);
-out.xe.N = [[mx(out.xe.trip)[0] + 5, mx(out.xe.trip)[1] - .05, "定格から АЗ"], [15, +(out.xe.half[30][1] - .28).toFixed(2), "定格から 50 % へ"]];
+out.xe.N = [[mx(out.xe.trip)[0] + 5, mx(out.xe.trip)[1] - .05, "定格から АЗ"], [33, 1.0, "定格から 50 % へ"]];
 console.log("xe max", mx(out.xe.trip), mx(out.xe.half), "0h", out.xe.trip[48], "heat", out.heat.filter((a, i) => i % 6 === 0).join(" | "), "load", out.load.filter((a, i) => i % 12 === 0).join(" | "));
 fs.writeFileSync(path.join(__dirname, "figdata.json"), JSON.stringify(out).replace(/\],\[/g, "],\n["));
