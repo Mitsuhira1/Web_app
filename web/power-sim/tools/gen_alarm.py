@@ -45,28 +45,33 @@ C_PARTS = {
 }
 
 
-def chime(style='room'):
+def chime(style='room', strikes=C_STRIKES, loop=False):
     """style: near=スピーカーのそば / room=部屋の中(2026-12-22 ユーザーが採用) / old=古い小さいスピーカー"""
     import pedalboard as pb
     import pyroomacoustics as pra
     rng = np.random.default_rng(16)
-    t = np.arange(int((C_STRIKES * C_PERIOD + .9) * SR)) / SR
-    on = np.arange(C_STRIKES) * C_PERIOD + np.r_[0, rng.normal(0, .0015, C_STRIKES - 1)]
-    k = np.clip(np.searchsorted(on, t, 'right') - 1, 0, C_STRIKES - 1)
+    t = np.arange(int(round((strikes * C_PERIOD + (0 if loop else .9)) * SR))) / SR
+    on = np.arange(strikes) * C_PERIOD + np.r_[0, rng.normal(0, .0015, strikes - 1)]
+    k = np.clip(np.searchsorted(on, t, 'right') - 1, 0, strikes - 1)
     u = t - on[k]
     drift = np.interp(t, np.arange(0, t[-1] + .2, .08), rng.normal(0, .7, len(np.arange(0, t[-1] + .2, .08))))   # 発振のわずかなふらつき[Hz]
     ph = 2 * np.pi * np.cumsum(C_F0 + drift + 3.0 * np.exp(-u / .02)) / SR
-    x = np.zeros_like(t)
+    rep = 3 if loop else 1                                                # 繰り返し用は 3 回並べて響きを付け、まん中を取る
+    if loop:
+        cyc = (ph[-1] + 2 * np.pi * C_F0 / SR) / (2 * np.pi)
+        ph = np.concatenate([ph * round(cyc) / cyc] * 3)                  # つなぎ目で波の位置が合うように
+    x = np.zeros(len(t) * rep)
     for h, pts in C_PARTS.items():
-        gain = rng.normal(0, .5 + .25 * h, C_STRIKES)                    # 打つたびの少しの違い[dB]
+        gain = rng.normal(0, .5 + .25 * h, strikes)                    # 打つたびの少しの違い[dB]
         a, d = np.array(pts).T
         db = np.interp(u, a, d) + gain[k]
         env = 10 ** (db / 20)
         w = int(.008 * SR) | 1
+        env = np.tile(env, rep)
         env = np.convolve(env, np.hanning(w) / np.hanning(w).sum(), 'same')
-        env *= np.clip(t / .006, 0, 1)
+        env[:len(t)] *= np.clip(t / .006, 0, 1)
         x += env * np.sin(h * ph + rng.uniform(0, 6.28))
-    x += rng.normal(0, 1, len(t)) * 10 ** (-34 / 20) * np.exp(-u / .006) * np.clip(u / .0005, 0, 1)      # 鳴り始めの小さなプツッ
+    x += np.tile(rng.normal(0, 1, len(t)) * 10 ** (-34 / 20) * np.exp(-u / .006) * np.clip(u / .0005, 0, 1), rep)      # 鳴り始めの小さなプツッ
     x = x / abs(x).max() * .5
     fx = {'near': [pb.HighpassFilter(220), pb.PeakFilter(1700, 3, 1.2), pb.Distortion(3), pb.LowpassFilter(6500)],
           'room': [pb.HighpassFilter(260), pb.PeakFilter(1700, 4, 1.2), pb.Distortion(5), pb.LowpassFilter(5000)],
@@ -79,9 +84,22 @@ def chime(style='room'):
     room = pra.ShoeBox(size, fs=SR, materials=pra.Material(ab), max_order=min(order, 25), air_absorption=True)
     room.add_source([2.4, 2.2, 2.3], signal=x); room.add_microphone(mic); room.simulate()
     y = room.mic_array.signals[0]
+    if loop:
+        return y[len(t) + int(.012 * SR):][:len(t)]
     st = np.argmax(abs(y) > abs(y).max() * .03); y = y[max(0, st - 48):][:int(2.75 * SR)]
     m = int(.2 * SR); y[-m:] *= np.linspace(1, 0, m) ** 2
     return y
+
+
+def planned(out):
+    """sound/更新予定警報音/ に置く、約 6 秒の繰り返し用の WAV(48 kHz・16 bit・モノラル、最大 -6 dB)"""
+    import wave
+    for f, x in (('7_798Hz_毎秒3.3回', tone('alm_17', 20, ring=False)), ('8_1000Hz_毎秒2.4回', tone('alm_18', 15, ring=False)),
+                 ('9_550Hz_毎秒1.8回', chime('room', 11, loop=True))):
+        x = x / abs(x).max() * 10 ** (-6 / 20)
+        with wave.open(os.path.join(out, f + '.wav'), 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype('<i2').tobytes())
+        s = np.r_[x[-3:], x[:3]]; print(f, round(len(x) / SR, 3), 's つなぎ目の段差', round(float(abs(np.diff(s)).max()), 4), '全体の最大', round(float(abs(np.diff(x)).max()), 4))
 
 
 def main():
@@ -97,3 +115,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+    planned(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sound', '更新予定警報音'))
