@@ -526,8 +526,8 @@
       { label: b.result && b.result.end ? '試合結果へ' : '次の局', move: NEXT, enabled: b.phase === 2 && legal.has(NEXT) },
       { label: '打牌', move: discard, enabled: myTurn && discard >= 0 && legal.has(discard) },
     ];
-    // スマホは、選んだ牌をもう一度押すと切れるので、「打牌」のボタンは出さない。ほかの人の番の間は、その人が鳴けるかどうかが見えないように何も出さない
-    A.acts(A.mob ? acts.slice(0, -1).filter((x) => x.enabled && A.view.human).map((x) => ({ ...x, cls: x.label === 'パス' ? '' : 'gold' })) : acts.filter((x, i, l) => x.enabled || i === l.length - 1));
+    // ほかの人の番の間は、その人が鳴ける・リーチできることが見えないように、その人の操作のボタンを出さない(PC もスマホも)。スマホは、選んだ牌をもう一度押すと切れるので「打牌」も出さない
+    A.acts(A.mob ? acts.slice(0, -1).filter((x) => x.enabled && A.view.human).map((x) => ({ ...x, cls: x.label === 'パス' ? '' : 'gold' })) : acts.filter((x, i, l) => (x.enabled && (A.view.human || x.move === NEXT)) || i === l.length - 1));
     // 手番ごとに交代で次の人に渡す時は、受け取ってから結果の窓を出す(QA MJ-01: 先に出た「試合結果へ」は押しても進まず、受け取った後にもう一度押す必要があった)
     const handing = (typeof passWait !== 'undefined' && passWait) || (typeof passAhead !== 'undefined' && passAhead) || (typeof passGateOn === 'function' && passGateOn());
     if (b.phase === 2 && b.result && A.view.human && !A.sheetOpen() && !handing && legal.has(NEXT)) {
