@@ -7,6 +7,7 @@
  *   unit:"MPa"(文字板に印刷する単位), div:1(数字を割る数。例: 1000 なら「×1000 rpm」と印刷), digits:0(数字の小数の桁) }
  * PPDial.set(svg, v): 針を値 v に回す(範囲の外は端で止まる。実物の止めピンと同じ)。
  * PPDial.syncFill(svg, needleId): 同期検定器(1 周の目盛り。針の g の id を needleId にする)。
+ * 文字板の字は全号機とも盤面フォント Power Panel Maru(2026-12-22 ユーザーが決めた)。
  * 2026-12-06 ユーザーの指示「アナログメータが安っぽい。ディテールこだわって」 */
 (function(){
 "use strict";
@@ -28,7 +29,7 @@ function body(o){
     ticks+='<line x1="'+f(p1[0])+'" y1="'+f(p1[1])+'" x2="'+f(p2[0])+'" y2="'+f(p2[1])+'" stroke="#141414" stroke-width="'+(mj?1.15:(md?.8:.45))+'"/>';
     if(mj){
       var s=(v/(o.div||1)).toFixed(o.digits||0), fs=s.length<=2?8.2:(s.length===3?7:6), q=pt(a,R-11.8);
-      nums+='<text x="'+f(q[0])+'" y="'+f(q[1]+fs*.36)+'" font-size="'+fs+'" font-weight="600" text-anchor="middle" fill="#141414" font-family="DIN Alternate,Arial Narrow,Arial,sans-serif">'+s+'</text>';
+      nums+='<text x="'+f(q[0])+'" y="'+f(q[1]+fs*.36)+'" font-size="'+fs+'" font-weight="600" text-anchor="middle" fill="#141414" font-family="Power Panel Maru,Arial,sans-serif">'+s+'</text>';
     }
   }
   var e1=pt(A0,R), e2=pt(A0+SPAN,R);
@@ -43,10 +44,10 @@ function body(o){
     +'<circle cx="50" cy="50" r="42.2" fill="#121312"/>'
     +'<circle cx="50" cy="50" r="41.4" fill="url(#'+k+'f)"/>'
     +bands+arc+ticks+nums
-    +'<text x="50" y="66" font-size="5.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif" letter-spacing=".3">'+unit+'</text>'
-    +'<text x="38" y="80.5" font-size="4.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif">1.5</text>'
+    +'<text x="50" y="66" font-size="5.2" text-anchor="middle" fill="#2a2a28" font-family="Power Panel Maru,Arial,sans-serif" letter-spacing=".3">'+unit+'</text>'
+    +'<text x="38" y="80.5" font-size="4.2" text-anchor="middle" fill="#2a2a28" font-family="Power Panel Maru,Arial,sans-serif">1.5</text>'
     +'<circle cx="38" cy="79.1" r="2.9" fill="none" stroke="#2a2a28" stroke-width=".35"/>'
-    +'<text x="62" y="81" font-size="5.2" text-anchor="middle" fill="#2a2a28" font-family="Arial,sans-serif">⊥</text>'
+    +'<text x="62" y="81" font-size="5.2" text-anchor="middle" fill="#2a2a28" font-family="Power Panel Maru,Arial,sans-serif">⊥</text>'
     +'<circle cx="50" cy="50" r="41.4" fill="url(#'+k+'d)"/>'
     +'<g class="ppd-ndl" transform="rotate('+A0+' 50 50)">'
     +'<path d="M49.35 58.5 L49.55 50 L49.82 15.2 L50 14.2 L50.18 15.2 L50.45 50 L50.65 58.5 Z" fill="#111"/>'
@@ -73,8 +74,8 @@ function syncBody(needleId){
     +'<circle cx="50" cy="50" r="42.2" fill="#121312"/>'
     +'<circle cx="50" cy="50" r="41.4" fill="url(#'+k+'f)"/>'
     +zone+'<circle cx="50" cy="50" r="'+R0+'" fill="none" stroke="#141414" stroke-width=".5"/>'+ticks
-    +'<text x="31" y="53" font-size="6.4" text-anchor="middle" fill="#2a2a28">遅</text>'
-    +'<text x="69" y="53" font-size="6.4" text-anchor="middle" fill="#2a2a28">速</text>'
+    +'<text x="31" y="53" font-size="6.4" text-anchor="middle" fill="#2a2a28" font-family="Power Panel Maru,Arial,sans-serif">遅</text>'
+    +'<text x="69" y="53" font-size="6.4" text-anchor="middle" fill="#2a2a28" font-family="Power Panel Maru,Arial,sans-serif">速</text>'
     +'<path d="M27 59 A24 24 0 0 0 35 66" fill="none" stroke="#2a2a28" stroke-width=".6"/><path d="M27 59 l.2 2.6 l1.8 -1.4 Z" fill="#2a2a28"/>'
     +'<path d="M73 59 A24 24 0 0 1 65 66" fill="none" stroke="#2a2a28" stroke-width=".6"/><path d="M73 59 l-.2 2.6 l-1.8 -1.4 Z" fill="#2a2a28"/>'
     +'<circle cx="50" cy="50" r="41.4" fill="url(#'+k+'d)"/>'

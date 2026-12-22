@@ -311,7 +311,7 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #main-c .nuc-panel .logbar-wrap .bar::before{content:"";position:absolute;left:0;right:0;top:4px;height:10px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 45%,rgba(0,0,0,.25)),linear-gradient(90deg,#e2c98d 0 var(--z2,100%),#d84a3a var(--z2,100%));-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 3px);mask-image:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 3px);clip-path:inset(0 calc((100 - var(--v,0))*1%) 0 0)}
 #main-c .nuc-panel .logbar-wrap .rz{position:absolute;top:0;bottom:auto;height:2px;background:#c03a2c;z-index:2}
 #main-c .nuc-panel .logbar-wrap .mk{display:none}
-#main-c .nuc-panel .logsc{display:flex;justify-content:space-between;font-size:8px;line-height:10px;color:#1b1e1b;padding:0;font-family:monospace}
+#main-c .nuc-panel .logsc{display:flex;justify-content:space-between;font-size:8px;line-height:10px;color:#1b1e1b;padding:0;font-family:"Power Panel Maru",sans-serif}
 #main-c .nuc-panel .logstrip .dig.val{width:92px;flex:none;box-sizing:border-box}
 #main-c .kvg.nucg{grid-template-columns:64px minmax(0,1fr) 66px minmax(0,1fr);gap:3px 6px;margin:0}
 #main-c .kvg.nucg .lab{font-size:10px;line-height:12px}
