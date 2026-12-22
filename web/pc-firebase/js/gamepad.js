@@ -263,7 +263,7 @@
     }
     const areas = [scope.querySelector('#boardwrap [data-src], #boardwrap [data-i], #boardwrap [data-sq], #boardwrap [data-card], #boardwrap [data-k], #boardwrap [data-die], #boardwrap [data-pit], #boardwrap [data-col]'),
       scope.querySelector('#acts button:not([disabled]):not(.waiting)'),
-      scope.querySelector('.side .ops button:not([disabled])')].filter((x) => x && !dead(x));
+      scope.querySelector('.side .ops button:not([disabled]), .mp-dock>button:not([disabled])')].filter((x) => x && !dead(x));
     if (areas.length) {
       const curArea = curFocus && curFocus.closest('#boardwrap') ? 0 : curFocus && curFocus.closest('#acts') ? 1 : 2;
       setFocus(areas[(curArea + delta + areas.length) % areas.length]);
@@ -438,7 +438,7 @@
       // ルールなどの窓を開いている時は、その窓を閉じるだけ。対局中に全体の設定へ移って対局が消えないように(QA PC-KEY-05)
       if (S.modal) { if (typeof goBack === 'function') goBack(); return; }
       const scope = getScope();
-      const playSet = scope.querySelector('[data-playsettings], [data-slide-settings], [data-bunyo-settings], [data-pakuris-settings], [data-mine-settings]');
+      const playSet = scope.querySelector('[data-playsettings], [data-slide-settings], [data-bunyo-settings], [data-pakuris-settings], [data-mine-settings], [data-mpmenu]');
       if (playSet && !$('.modal')) { triggerClick(playSet); return; }
       if (PLAY_SCREENS.includes(S.screen)) return; // 対局中は対局の設定だけ(歯車が無い画面では何もしない)
       if (S.screen === 'settings') { go('menu'); return; }

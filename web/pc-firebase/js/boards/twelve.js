@@ -5,14 +5,14 @@ const lab = (s) => `<span class="board-label">${s}</span>`;
 const note = (s) => `<span class="board-note">${s}</span>`;
 const labelAt=(x,y,s)=>at(x,y,lab(s));
 const card = (c,w=74,cls='',key='') => {
-  const style=`style="--cw:${w}px" ${key ? `data-piece="${key}"` : ''}`;
+  const style=`style="--cw:${typeof w==='number'?w+'px':w}" ${key ? `data-piece="${key}"` : ''}`;
   if(!c) return `<span class="pc back ${cls}" ${style}></span>`;
   if(c.t==='JOKER')return `<span class="pc joker ${cls}" ${style}><i class="ix">JO<br>KER</i><b>★</b></span>`;
   const [s,...r]=c.t; return `<span class="pc ${'♥♦'.includes(s)?'r':''} ${cls}" ${style}><i class="ix">${r.join('')}<br>${s}</i><b>${s}</b></span>`;
 };
 const row=(html,gap=7)=>`<div class="piece-row" style="gap:${gap}px">${html.join('')}</div>`;
 const deck=(n,w=76,key='')=>n>0?`<div class="card-stack" ${key ? `data-piece="${key}"` : ''}>${card(null,w)}</div>`:slot(w);
-const slot=(w=70)=>`<span class="pc slot" style="--cw:${w}px"></span>`;
+const slot=(w=70)=>`<span class="pc slot" style="--cw:${typeof w==='number'?w+'px':w}"></span>`;
 const table=(body,cls='')=>`<div class="twelve-table table ${cls}"><div class="feltin"></div></div>${body}`;
 const own=(text)=>lab(text || 'あなた');
 const seatAt = (A,x,y,i,count) => at(x,y,`<div class="seat-name" data-public-seat="${i}"><i>${esc(A.name(i)[0])}</i>${esc(A.name(i))}${count!=null?`<em>${count}枚</em>`:''}</div>`);
@@ -119,8 +119,7 @@ boards.oldmaid = (b,A) => {
 };
 
 let heartsPrev=null;
-boards.hearts = (b,A) => {
-  const coords=[[450,323],[345,236],[450,158],[555,236]];
+function heartsMoon(b,A) {
   // シュート・ザ・ムーンの精算は「今回」の点(取った点)からは分からないので、局が終わった時にカットインで知らせる(QA PC-HEARTS-02)
   const hp=heartsPrev&&heartsPrev.h===A.handle?heartsPrev:null;
   if(hp&&A.view.moves>hp.moves&&b.totalScores.some((v,i)=>v!==hp.total[i])){
@@ -131,6 +130,10 @@ boards.hearts = (b,A) => {
     }
   }
   heartsPrev={h:A.handle,moves:A.view.moves,total:b.totalScores.slice()};
+}
+boards.hearts = (b,A) => {
+  const coords=[[450,323],[345,236],[450,158],[555,236]];
+  heartsMoon(b,A);
   let html='';
   [[160,229],[450,69],[740,229]].forEach(([x,y],i)=>{
     const s=relSeat(b,A,i+1);
@@ -158,6 +161,34 @@ boards.hearts = (b,A) => {
     return off?control(face,'',c.t,false):move(A,c.id,face,c.t+(passing?(picked?'を外す':'を選ぶ'):'を出す'));
   }),5));
   return table(html,'handtable');
+};
+
+// スマホの新しい形(js/mob-play.js)で描く盤。札の大きさ・置き場所は css/mob-play.css
+const mobBoards = {};
+const heartsSide = ['s','w','n','e']; // 自分・左・向かい・右
+mobBoards.hearts = (b,A) => {
+  heartsMoon(b,A);
+  // 合計の点。今回取った点は、その横に赤で足して見せる
+  const pl=seat=>({seat,sub:`${b.totalScores[seat]}点${b.roundPts[seat]?`<i class="mp-plus">+${b.roundPts[seat]}</i>`:''}`});
+  const passing=b.phase==='pass', full=passing&&b.myPassPicks.length>=3;
+  let mid='';
+  if (b.phase==='play') for (let i=0;i<4;i++) {
+    const seat=relSeat(b,A,i), t=b.trick.find(t=>t.seat===seat);
+    mid+=`<div class="mp-tk ${heartsSide[i]}">${t?card(t.card,'var(--tw)','','hearts-trick-'+seat):slot('var(--tw)')}</div>`;
+  }
+  if (passing && b.me>=0) {
+    const label=b.passDir>0?A.name(relSeat(b,A,b.passDir))+' に渡す札':'手札交換';
+    mid+=`<div class="mp-pass"><span class="board-label">${esc(label)}</span><div>${Array.from({length:3},(_,i)=>{ const c=b.myHand.find(c=>c.id===b.myPassPicks[i]); return c?card(c,'var(--tw)'):slot('var(--tw)'); }).join('')}</div></div>`;
+  }
+  const cards=b.myHand.map(c=>{
+    const picked=b.myPassPicks.includes(c.id),off=full&&!picked;
+    const face=card(c,'var(--hw)',picked?'hi':(A.canPlay&&!A.legal.has(c.id))||off?'muted':'','hearts-hand-'+c.id);
+    return off?control(face,'',c.t,false):move(A,c.id,face,c.t+(passing?(picked?'を外す':'を選ぶ'):'を出す'),picked?'up':'');
+  });
+  // 縦は 2 段(7 枚以下になったら 1 段)、横は 1 列
+  const half=A.mob.land||cards.length<=7?cards.length:Math.ceil(cards.length/2);
+  const hand=`<div class="mp-hand">${[cards.slice(0,half),cards.slice(half)].filter(r=>r.length).map(r=>`<div class="mp-row">${r.join('')}</div>`).join('')}</div>`;
+  return A.mob.layout({opps:[1,2,3].map(i=>pl(relSeat(b,A,i))),me:pl(ownSeat(b)),board:`<div class="mp-trick">${mid}</div>`,hand,cls:'mp-scene',attr:`data-ready="${A.canPlay}"`});
 };
 
 let ginPrev=null;
@@ -574,10 +605,16 @@ function readPositions(wrap) {
   });
   return boxes;
 }
+function slideFrom(node,from,A) {
+  const to=node.getBoundingClientRect(), z=to.width/(node.offsetWidth||to.width)||1;
+  const dx=(from.left-to.left)/z, dy=(from.top-to.top)/z;
+  if (Math.abs(dx)+Math.abs(dy)>3) node.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:getComputedStyle(node).transform}],{duration:220*A.speed,easing:'cubic-bezier(.3,.7,.3,1)'});
+}
 function animateFrom(node,from,A,flip=false) {
   const to=node.getBoundingClientRect();
-  const scene=node.closest('.twelve-scene');
-  const scale=scene.getBoundingClientRect().width/900;
+  const scene=node.closest('.twelve-scene, .mp-scene');
+  // 縮めて見せている場面の倍率(スマホの新しい形は縮めないので、文字の拡大の分だけ)
+  const scale=scene.getBoundingClientRect().width/(parseFloat(getComputedStyle(scene).width)||900);
   if (!scale || !to.width || !to.height) return;
   const dx=(from.left+from.width/2-to.left-to.width/2)/scale;
   const dy=(from.top+from.height/2-to.top-to.height/2)/scale;
@@ -634,8 +671,11 @@ function animateMove(wrap,b,A,last) {
       }
       break;
     case 'hearts':
+      // スマホの手札は 2 段なので、出した後に詰まる札を前の位置から滑らせる
+      if(A.mob&&!A.reduce) for(const el of wrap.querySelectorAll('.mp-hand [data-piece]')) { const was=boxes.get(el.dataset.piece); if(was) slideFrom(el,was,A); }
       if(b.phase==='play'){
-        const from=boxes.get('hearts-hand-'+m)||point(.5,actor===b.me?.85:.27);
+        const from=boxes.get('hearts-hand-'+m)||(A.mob&&wrap.querySelector(`[data-mpseat="${actor}"]`)?.getBoundingClientRect())||point(.5,actor===b.me?.85:.27);
+        if(A.mob&&actor===b.me) A.mob.lift(420*A.speed);
         if(b.trick.some(t=>t.seat===actor)) place('hearts-trick-'+actor,from,actor!==b.me);
         else if(old.trick.length===3) {
           const cards=b.lastTrick?.cards || [...old.trick,{seat:actor,card:old.myHand.find(c=>c.id===m)}];
@@ -685,12 +725,12 @@ function flyMaid(wrap,A,from,targetY) {
   el.animate([{opacity:1},{opacity:1,offset:.65},{opacity:0}],{duration:370*A.speed,fill:'forwards'}).finished.then(()=>el.parentElement.remove(),()=>{});
 }
 function flashHearts(wrap,b,A,cards,actor,from) {
-  const scene=wrap.querySelector('.twelve-scene');
+  const scene=wrap.querySelector(A.mob?'.mp-trick':'.twelve-scene');
   const coords=[[450,323],[345,236],[450,158],[555,236]];
   for(const {seat,card:c} of cards) {
     if(!c) continue;
     const i=(seat-ownSeat(b)+4)%4;
-    scene.insertAdjacentHTML('beforeend',at(...coords[i],card(c,67,'','heart-flash-'+seat)));
+    scene.insertAdjacentHTML('beforeend',A.mob?`<div class="mp-tk ${heartsSide[i]}">${card(c,'var(--tw)','','heart-flash-'+seat)}</div>`:at(...coords[i],card(c,67,'','heart-flash-'+seat)));
     const el=scene.querySelector(`[data-piece="heart-flash-${seat}"]`);
     if(seat===actor) animateFrom(el,from,A,true);
     removeAfter(el,A,590);
@@ -735,7 +775,7 @@ function renderTwelve(b,base) {
   const scrollPositions=b.kind==='rummikub'
     ? ['.tile-melds','.tile-rack'].map(selector=>[selector,wrap.querySelector(selector)?.scrollTop||0])
     : [];
-  A.board(`<div class="twelve-scene" data-game="${b.kind}" data-ready="${A.canPlay}">${boards[b.kind](b,A)}</div>`,d=>{
+  A.board(A.mob&&mobBoards[b.kind]?mobBoards[b.kind](b,A):`<div class="twelve-scene" data-game="${b.kind}" data-ready="${A.canPlay}">${boards[b.kind](b,A)}</div>`,d=>{
     if(!A.canPlay) return;
     if(d.src!=null) return select(b,A,Number(d.src));
     if(d.m!=null&&A.legal.has(Number(d.m))) A.play(Number(d.m));

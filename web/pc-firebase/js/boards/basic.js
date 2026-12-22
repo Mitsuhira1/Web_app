@@ -124,7 +124,13 @@
     if (!old || b.last !== old.last) document.querySelectorAll('.kfly').forEach((e) => e.remove());
     if (old && b.last !== old.last) { A.anim(capFly ? 900 : 420); A.land(lastFrom < N ? 340 : 280); if (capFly) A.sfx('KOMA', 760, { volume: .55, rate: .9 }); }
     prevSh = { h: A.handle, last: b.last, cells: b.cells.slice(), hands: b.hands.slice() };
-    A.board(`<div class="shwrap s3d">${hand(1 - me)}<div class="s3board"><svg class="smarks" viewBox="0 0 ${KAYA.W} ${KAYA.H}" aria-hidden="true">${marks}${lines}${stars}</svg>${cells}${pieces}</div>${hand(me)}</div>`, (d) => {
+    const s3 = (inner) => {
+      if (!A.mob) return `<div class="shwrap s3d">${hand(1 - me)}${inner}${hand(me)}</div>`;
+      // スマホ: 相手の札 → 盤 → 自分の札。持ち駒は札の中(js/mob-play.js)
+      const pl = (seat) => { const note = A.note(seat); return { seat, sub: (seat === 0 ? '先手' : '後手') + (note && !/先手|後手|考えて/.test(note) ? '・' + escH(note) : ''), tag: b.check && A.view.toMove === seat && !A.view.outcome ? '王手' : '', body: hand(seat) }; };
+      return A.mob.layout({ opps: [pl(1 - me)], me: pl(me), board: inner });
+    };
+    A.board(s3(`<div class="s3board"><svg class="smarks" viewBox="0 0 ${KAYA.W} ${KAYA.H}" aria-hidden="true">${marks}${lines}${stars}</svg>${cells}${pieces}</div>`), (d) => {
       if (!A.view.human) return;
       if (d.hand != null) {
         const k = +d.hand;

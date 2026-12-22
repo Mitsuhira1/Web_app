@@ -34,7 +34,7 @@
     let list = [];
     try { list = document.getAnimations(); } catch (e) { return; }
     for (const a of list) {
-      if (a.playState !== 'running' || held.has(a) || inOverlay(a)) continue;
+      if (a.playState !== 'running' || held.has(a) || inOverlay(a) || a.id === 'mp-flip') continue;
       try { a.pause(); held.add(a); } catch (e) {}
     }
   }

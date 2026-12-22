@@ -440,6 +440,7 @@ function playChatPopHtml() {
     </div>`;
 }
 function syncChatFab() {
+  if (window.MOBUI?.on()) MOBUI.syncBadge();
   const fab = document.querySelector('[data-chatfab]');
   if (!fab) return;
   const chatOn = online && typeof isChatEnabled === 'function' ? isChatEnabled() : true;
@@ -516,6 +517,7 @@ function play() {
   const chatCnt = chatOn ? (S.chatUnread || 0) : 0;
   const chatBtn = online && mob ? `<button type="button" class="btn chatfab${chatOn ? '' : ' is-off'}${S.chatOpen ? ' is-open' : ''}${chatCnt ? ' has-unread' : ''}" data-chatfab aria-label="${S.chatOpen ? 'チャットを閉じる' : 'チャットを開く'}" aria-expanded="${!!S.chatOpen}" title="チャット">${ic('chat')}${chatCnt ? `<span class="chatfab-badge">${chatCnt > 99 ? '99+' : chatCnt}</span>` : ''}</button>` : '';
   const chatPop = online && mob && S.chatOpen ? playChatPopHtml() : '';
+  if (MOBUI.on()) return MOBUI.html({ canUndo, chatPop }); // スマホの新しい形(js/mob-play.js)のゲーム
   const actions = `<button class="btn" data-undo ${canUndo ? '' : 'disabled'}>${ic('undo')}待った</button>${ruleButton(g.id)}
     <button class="btn ${hasList(g.id) ? 'listbtn' : ''}" data-list ${hasList(g.id) ? '' : 'disabled'}>${ic('list')}${listLabel}</button><button class="btn" data-resign ${view && (view.canResign && view.human || solQuitMove() != null) && !view.outcome && !busy && !autoMe ? '' : 'disabled'}>${ic('flag')}降参</button>`;
   const cpuButton = online && !soloMatch && view?.mine >= 0 ? `<button class="btn ${myAutoCpuOn() ? 'gold' : ''}" data-autocpu ${view.outcome ? 'disabled' : ''}>${myAutoCpuOn() ? 'CPU操作を解除' : 'CPUに操作を任せる'}</button>` : '';
@@ -854,6 +856,7 @@ function api() {
       // free: 相手の番でも押せるボタン(バトルシップの同時配置など)
       box.innerHTML = list.map((a, i) => `<button class="btn ${a.cls != null ? a.cls : i === list.length - 1 ? 'gold' : ''} ${waitT && !a.free ? 'waiting' : ''}" data-act="${i}" ${a.free ? (!a.enabled || busy || autoMe ? 'disabled' : '') : waitT ? 'tabindex="-1"' : !a.enabled || dimT ? 'disabled' : ''}>${esc(a.label)}</button>`).join('');
       box.onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b || b.disabled || b.classList.contains('waiting') || cutOn() || (online && isMySeatAutoCpu())) return; const a = list[+b.dataset.act]; if (a.fn) a.fn(); else humanMove(a.move); };
+      MOBUI.dock();
     },
     play: humanMove,
     // カットインや演出の途中で押された時も捨てずに、受け付けられるまで待って送る(麻雀の「次の局」が、押しても進まず止まっていた 2026-12-03)。
@@ -863,7 +866,7 @@ function api() {
     land: (ms) => { landMs = ms; }, sfx: (name, ms = 0, o) => transientAudio.later(() => sfx.play(name, o || {}), ms * SPEED()),
     key: (fn) => { boardKey = fn; }, round: (t) => { const e = $('#hround'); if (e) e.innerHTML = t ? String(t).split('・').map((x) => `<span class="hchip">${esc(x)}</span>`).join('') : ''; },
     side: (html, onTap) => { const n = $('#sidenote'); if (!n) return; sideCustom = true; n.classList.add('custom'); n.innerHTML = html; n.onclick = (e) => { const t = e.target.closest('[data-lm],[data-spin],[data-repay],[data-act]'); if (!t || t.disabled || t.classList.contains('waiting') || cutOn()) return; onTap(t.dataset, t); }; },
-    get isOnline() { return online; },
+    get isOnline() { return online; }, mob: MOBUI.api(),
     get remoteTurn() { return online && view && ((!view.human && view.remote) || isMySeatAutoCpu()); }, cut: (c) => cut(Object.assign({ _tok: token }, c)), animClear: () => { animUntil = performance.now(); },
     drag: (o) => setupDrag(o),
     takeDrop: () => { const d = dragDrop; dragDrop = null; return d && performance.now() - d.at < 1500 ? d : null; },
@@ -901,11 +904,12 @@ function drawPlay(force) {
   { const mine = !!(view.human && !view.outcome && !autoMe), st = $('.stage'), mt = $('#myturn');
     if (st) st.classList.toggle('notmine', online && !mine);
     if (mt) mt.hidden = !(online && mine); }
-  const ops = $('.side .ops');
+  const ops = $('.side .ops, .mp-dock');
   if (ops) {
     const canUndo = online ? !!(ost && ost.undoOk) && !busy && !autoMe && view.moves > 0 && !(ost && ost.undoAsk) && endUndoOk() : view.undoAllowed !== false && !busy && view.moves > 0 && (view.board?.kind==='pegsolitaire' || view.seats.some((s) => !s.human)) && endUndoOk();
     ops.querySelector('[data-undo]').disabled = !canUndo;
-    ops.querySelector('[data-resign]').disabled = !((view.canResign && view.human || solQuitMove() != null) && !view.outcome && !busy && !autoMe);
+    const rs = ops.querySelector('[data-resign]'); // スマホの新しい形では、降参は「•••」の一覧の中
+    if (rs) rs.disabled = !((view.canResign && view.human || solQuitMove() != null) && !view.outcome && !busy && !autoMe);
   }
   const acBtn = $('.side [data-autocpu]');
   if (acBtn) {
@@ -916,10 +920,10 @@ function drawPlay(force) {
   }
   const omBtn = $('.side [data-oomembers]');
   if (omBtn && ost && ost.members) omBtn.textContent = `メンバー (${ost.members.length})`;
-  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .rq-layout, #boardwrap .quarto-live, #boardwrap .mancala-live')?.dataset.ready;
-  if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { updateStatus(); drawClock(); return; }
+  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .mp-lay[data-ready], #boardwrap .rq-layout, #boardwrap .quarto-live, #boardwrap .mancala-live')?.dataset.ready;
+  if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { updateStatus(); drawClock(); MOBUI.dock(); return; }
   drawnView = view;
-  $('#acts').innerHTML = ''; $('#strip').innerHTML = '';
+  $('#acts').innerHTML = ''; { const st = $('#strip'); if (st) st.innerHTML = ''; }
   landMs = 0; boardKey = null; sideCustom = false; { const n = $('#sidenote'); if (n) { n.classList.remove('custom'); n.onclick = null; } }
   if (selRestore && typeof lastRecord === 'string' && lastRecord) { if (selRestore.r === lastRecord && selRestore.seat === mySeat && view.human && sel == null) sel = selRestore.sel; selRestore = null; }
   if (b) {
@@ -933,6 +937,7 @@ function drawPlay(force) {
   // 自分の手の動き(ルーレット・コマの移動など)が終わる前に「○○ が考えています」に変えない(人生すごろくで結果が先に見えた 2026-12-03)
   updateStatus();
   drawClock();
+  MOBUI.dock();
   const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = `<div class="kv"><span>手数</span><b class="num">${view.moves - (view.outcome && /降参しました$|の時間切れ$/.test(view.outcome.reason || '') && view.moves > 0 ? 1 : 0)}</b></div>`; // 本体は降参・時間切れも 1 手に数えるので、表示だけ引く
 }
 
@@ -1297,6 +1302,7 @@ function countBig(n) {
   setTimeout(() => el.remove(), 950);
 }
 function drawClock() {
+  if (MOBUI.on()) { countBig(clock ? clock.left : 0); return MOBUI.clock(clock); }
   const bar = $('#countbar'), line = $('#cline'), track = line && line.parentElement; if (!bar) return;
   bar.classList.toggle('no-limit', !clock);
   if (track) track.classList.toggle('no-limit', !clock);
@@ -1622,8 +1628,8 @@ function dealIntro() {
   let rowTop = null;
   list.forEach((e, i) => {
     const r = e.getBoundingClientRect();
-    const scene = e.closest('.twelve-scene');
-    const scale = scene ? scene.getBoundingClientRect().width / 900 : 1;
+    const scene = e.closest('.twelve-scene, .mp-scene');
+    const scale = scene ? scene.getBoundingClientRect().width / (parseFloat(getComputedStyle(scene).width) || 900) : 1;
     const dx = (cx - (r.left + r.width / 2)) / scale, dy = (cy - (r.top + r.height / 2)) / scale;
     e.animate([{ transform: `translate(${dx}px,${dy}px) rotate(${(i % 2 ? 1 : -1) * 25}deg) scale(.7)`, opacity: 0 }, { transform: `translate(${dx}px,${dy}px) scale(.7)`, opacity: 1, offset: 0.05 }, { transform: 'none', opacity: 1 }],
       { duration: 300, delay: start + i * step, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
@@ -1848,6 +1854,7 @@ async function fillLicenses() {
   try { const t = await (await fetch('licenses.html')).text(); b.innerHTML = t; } catch (e) { b.textContent = 'ライセンスを読み込めませんでした'; }
 }
 function rulesModal() {
+  if (MOBUI.on()) return MOBUI.drawer(gInfo(S.rulesId).name + 'のルール', 'rulesbody');
   return `<div class="modal"><button class="mback" data-mback aria-label="閉じる"></button><div class="mbox wide" role="dialog" aria-label="ルール"><div class="mhd"><h3>${esc(gInfo(S.rulesId).name)}のルール</h3><button class="btn gold" data-mclose style="height:38px;width:110px">完了</button></div><div class="mbody rules" id="rulesbody">読み込んでいます…</div></div></div>`;
 }
 async function fillRules() {
@@ -1870,9 +1877,9 @@ async function fillRules() {
 const RULE_VARIANTS = { solitaire: [['solitaire', 'クロンダイク'], ['spider', 'スパイダー']], mine: [['mine', 'ふつう'], ['mineVersus', '対戦']] };
 function fillRuleSteps(b, vs, tabsHtml = '', gid = '') {
   const reduce = document.documentElement.classList.contains('reduce');
-  b.innerHTML = `${tabsHtml}<div class="rs-top"><div class="rs-steps">${vs.steps.map((s, i) => `<button type="button" class="rs-step" data-rstep="${i}" aria-pressed="${i === 0}"><b>${esc(s.t)}</b><span>${esc(s.d)}</span></button>`).join('')}</div>
+  b.innerHTML = `${tabsHtml}<div class="rs-top"><div class="rs-steps">${vs.steps.map((s, i) => `<button type="button" class="rs-step" data-rstep="${i}" aria-pressed="${i === 0}"><b>${esc(s.t)}</b><span>${esc(MOBUI.say(gid, s.d))}</span></button>`).join('')}</div>
     <div class="rs-stage"><video class="rs-vid" muted playsinline controls preload="auto"></video></div></div>
-    ${vs.secs.map((c) => `<section class="rs-sec${c.h === 'コツ' ? ' tip' : ''}"><h4>${esc(c.h)}</h4><div class="rs-body">${c.html}</div></section>`).join('')}`;
+    ${vs.secs.map((c) => `<section class="rs-sec${c.h === 'コツ' ? ' tip' : ''}"><h4>${esc(c.h)}</h4><div class="rs-body">${MOBUI.say(gid, c.html)}</div></section>`).join('')}`;
   const v = b.querySelector('.rs-vid'), btns = [...b.querySelectorAll('[data-rstep]')];
   const play = (i, auto = true) => {
     btns.forEach((x, k) => x.setAttribute('aria-pressed', String(k === i)));
@@ -1889,10 +1896,12 @@ function fillRuleSteps(b, vs, tabsHtml = '', gid = '') {
   play(0);
 }
 function listModal() {
+  if (MOBUI.on()) return MOBUI.drawer(/shogi|gogo|chess/.test(cur.id) ? '駒の一覧' : '役の一覧', 'listbody');
   return `<div class="modal"><button class="mback" data-mback aria-label="閉じる"></button><div class="mbox" role="dialog"><div class="mhd"><h3>${/shogi|gogo|chess/.test(cur.id) ? '駒の一覧' : '役の一覧'}</h3><button class="btn gold" data-mclose style="height:38px;width:110px">完了</button></div><div class="mbody rules" id="listbody">読み込んでいます…</div></div></div>`;
 }
 async function fillList() {
   const b = $('#listbody'); if (!b) return;
+  const ml = MOBUI.on() && MOBUI.list(cur.id); if (ml) { b.innerHTML = ml; return; }
   const secs = JSON.parse(await callW('rulesJson', cur.id));
   b.innerHTML = RULES.list(cur.id, secs); RULES.start(b);
 }
@@ -1900,7 +1909,7 @@ async function fillList() {
 // ---------------------------------------------------------------- 画面を描く
 let lastScreen = null, lastScreenFocus = null;
 try { ['Kaisei Tokumin', 'Shippori Mincho B1', 'Cinzel', 'Zen Antique', 'Dela Gothic One', 'Yuji Boku', 'Zen Maru Gothic'].forEach((f) => document.fonts.load(`900 40px "${f}"`, 'あ王手A')); } catch (e) {}
-let lastModal = null;
+let lastModal = null, mpKey = '';
 // 自作のプルダウン(角の丸い選択肢)。開いている項目の名前
 let ddOpen = null;
 function ddClose(focusBtn) { const k = ddOpen; if (!k) return; ddOpen = null; const w = $(`.dd.open`); if (w) { w.classList.remove('open'); const l = w.querySelector('.ddlist'); if (l) l.remove(); const b = w.querySelector('.ddbtn'); b.setAttribute('aria-expanded', 'false'); if (focusBtn) b.focus({ preventScroll: true }); } }
@@ -1931,6 +1940,7 @@ function render() {
   const oldBody = $('.setupbody'), keepBody = oldBody && lastScreen === S.screen ? oldBody.scrollTop : null;
   // 出ているカットインは、描き直しで消さない(クリックで飛ばされないように)
   const keepCut = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && $('#cutlayer') && $('#cutlayer').firstChild ? $('#cutlayer').firstChild : null;
+  const mpSnap = MOBUI.snap();
   app.innerHTML = (screens[S.screen] || menu)();
   if (keepCut && $('#cutlayer')) $('#cutlayer').appendChild(keepCut);
   if (typeof keepStampScroll === 'function') keepStampScroll();
@@ -1965,6 +1975,7 @@ function render() {
   if (!S.modal && lastModal === 'rules' && S.ruleOpener) { const f = $(S.ruleOpener); S.ruleOpener = null; if (f) f.focus({ preventScroll: true }); }
   lastModal = S.modal;
   if (S.screen === 'play') { if (view) drawPlay(true); if (view && view.outcome) showResult(); }
+  MOBUI.settle(mpSnap); mpKey = MOBUI.key();
   if (S.screen === 'slidePlay') slideGame.side();
   if (S.screen === 'minePlay') minesGame.mounted();
   if (S.screen === 'wolfPlay') wolfGame.update();
@@ -2081,6 +2092,7 @@ app.addEventListener('click', async (e) => {
   if (d.padsetup != null) return PADCFG.open(d.padsetup);
   if (d.padcfg != null) return PADCFG.open(PADCFG.currentGame());
   if (d.playsettings != null) return openPlaySettings();
+  if (d.mpmenu != null) return MOBUI.menu();
   if (d.playsettingsclose != null) { closeSheet(); return; }
   if (d.chatfab != null) return togglePlayChat();
   if (d.minechat != null) { S.mineChat = !S.mineChat; const sc = document.querySelector('.screen.fit'); if (sc) sc.classList.toggle('mine-chat-open', S.mineChat); b.setAttribute('aria-pressed', String(S.mineChat)); return; }
@@ -2480,6 +2492,8 @@ window.addEventListener('resize', () => {
   if (mob) { hideCursor(); document.querySelectorAll('.rcur.live').forEach((e) => e.remove()); }
   if (!mob && S.chatOpen) S.chatOpen = false;
   if (!mob && S.mobDetail) { S.mobDetail = false; if (S.screen === 'menu') return render(); }
+  // スマホの新しい形のゲームは、縦と横で置き方が違うので、向きが変わったら描き直す(文字を打っている間は待つ)
+  if (mpKey !== MOBUI.key() && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) { lastResizeMob = mob; return render(); }
   if (mob !== lastResizeMob) { lastResizeMob = mob; if (S.screen !== 'play' || online) render(); }
 }, { passive: true });
 window.addEventListener('mousedown', (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
