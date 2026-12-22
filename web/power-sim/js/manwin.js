@@ -15,7 +15,7 @@
   function board() { return $("#simStage > #app, #simStage > #panel, #simStage > #board") || $("#app,#panel,#board"); }
   function scale() { var V = window.PPSViewport; if (V && V.uiScale) return V.uiScale(); var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }   // ウィンドウ・メニューは盤の拡大に付いていかない(viewport.js)
   function plantId() {
-    var p = (location.pathname || "").toLowerCase(), m = /\/(pwr|bwr|steam|gtcc|hydro)\//.exec(p);
+    var p = (location.pathname || "").toLowerCase(), m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.exec(p);
     return m ? m[1] : "rbmk";
   }
   function M() { return window.PPSManuals; }
@@ -34,7 +34,7 @@
     detail: { ja: "運転技術規程", en: "Operating Standards", ru: "Регламент эксплуатации", w: 700, h: 620, x: 90, y: 46 },
     guide: { ja: "シミュレータの操作説明", en: "Simulator Guide", ru: "Описание тренажёра", w: 700, h: 620, x: 160, y: 60 }
   };
-  var PROC_UNITS = ["pwr", "bwr", "rbmk"], isProc = PROC_UNITS.indexOf(plantId()) >= 0;
+  var PROC_UNITS = ["pwr", "bwr", "rbmk", "bn800"], isProc = PROC_UNITS.indexOf(plantId()) >= 0;
   if (isProc) KINDS = PROC;
   var open = {};   // 種類 → ウィンドウ
   var detailUnit = null;
@@ -92,7 +92,7 @@
   var DOCF = { detail: "manual", quick: "quickstart", emerg: "emergency", alarm: "alarm", guide: "guide" };
   function bodyDoc(k) {
     return function (me, no) {
-      var base = (window.PPS_BASE_PREFIX != null) ? window.PPS_BASE_PREFIX : (/\/(pwr|bwr|steam|gtcc|hydro)\//.test(location.pathname) ? "../" : "");
+      var base = (window.PPS_BASE_PREFIX != null) ? window.PPS_BASE_PREFIX : (/\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.test(location.pathname) ? "../" : "");
       me.client.innerHTML = '<iframe class="mw-frame" src="' + base + "docs/html/" + DOCF[k] + "-" + plantId() + '.html' + (no ? "#" + no : "") + '" title="' + esc(kname(k)) + '"></iframe>';
     };
   }
