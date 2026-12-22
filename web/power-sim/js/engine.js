@@ -603,7 +603,7 @@
   Simulator.prototype._recomputeFaults = function () {
     var f = { pumpDegradation: 0, pumpsTripped: 0, turbineValveStuck: null, feedValveStuck: null,
               feedCapacity: 1, rodStuckMaxInsertion: null, rodDriveFailure: false,
-              steamLeakFrac: 0, coolantLeakRate: 0, powerLoss: false };
+              steamLeakFrac: 0, coolantLeakRate: 0, powerLoss: false, mcpDegrade: 0 };
     this.faultList.forEach(function (e) {
       switch (e.type) {
         case 'pump.degrade': f.pumpDegradation = Math.max(f.pumpDegradation, clamp(e.value || 0, 0, 1)); break;
@@ -616,6 +616,7 @@
         case 'leak.steam': f.steamLeakFrac = Math.min(0.6, f.steamLeakFrac + (e.value || 0)); break;
         case 'leak.coolant': f.coolantLeakRate += (e.value || 0); break;
         case 'power.loss': f.powerLoss = true; break;
+        case 'mcp.degrade': f.mcpDegrade = Math.max(f.mcpDegrade, clamp(e.value || 0, 0, 1)); break;   // 1 台の主循環ポンプの流量低下 (どの 1 台かは rbmk-bop.js が決める)
       }
     });
     if (f.powerLoss) { f.pumpsTripped = this.def.pumpsTotal; f.feedCapacity = 0; }

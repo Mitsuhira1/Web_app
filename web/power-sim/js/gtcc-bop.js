@@ -1,5 +1,5 @@
 /*
- * power-sim / 5号機 GTCC M701JAC 1650℃級 1×1 一軸型コンバインドサイクル (840MW級)
+ * power-sim / 9号機 GTCC M701JAC 1650℃級 1×1 一軸型コンバインドサイクル (840MW級)
  * 拡張 BOP・吸気フィルタ/フォギング/着氷防止/圧縮機洗浄・燃料ガス加熱/DLN予混合燃焼/TCA動翼冷却/EOH・
  * 3圧再熱HRSG(HP/IP/LP)/SCR脱硝/煙突ダンパ・SSSクラッチ/ST/復水器・SFC/CCW/ブラックスタートDG エンジン (js/gtcc-bop.js)
  * 既存の js/plants/engine-gtcc.js (PowerPlantSimGTCC) を変更せず外側から連動させる本番バックエンド。

@@ -39,7 +39,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const avg = hs.stat.bytes / Math.max(1, hs.stat.sent);
     console.log(`  [${plant}] 送った回数 ${hs.stat.sent}(全量 ${hs.stat.full})・1 回の平均 ${avg.toFixed(0)} 字・全量は ${full} 字・落ち着いた後 ${avgSteady.toFixed(0)} 字・ゲストの立場 ${gs.role}・チェック ${gs.stat.checks}`);
     ok(gs.stat.checks >= 1 && gs.stat.mismatch === 0, `[${plant}] ゲストの正誤チェックが合う (${gs.stat.checks} 回・違い ${gs.stat.mismatch})`);
-    ok(avgSteady < full * 0.5,   /* 1号機は運転中、核計装の雑音などで物理の値の多くが毎回変わるので 4 割ほど。2〜6号機は 1〜2 割 */
+    ok(avgSteady < full * 0.5,   /* 1号機は運転中、核計装の雑音などで物理の値の多くが毎回変わるので 4 割ほど。2・3・8〜10号機は 1〜2 割 */
        `[${plant}] 差分は全量より小さい (落ち着いた後の平均 ${avgSteady.toFixed(0)} / 全量 ${full} 字)`);
     ok(gs.lastSeq >= hs.seq - 3, `[${plant}] ゲストが最新を受け取っている (ゲスト ${gs.lastSeq} / ホスト ${hs.seq})`);
     /* 書き込みが失われた時 */

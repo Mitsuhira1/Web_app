@@ -1,5 +1,5 @@
 /*
- * power-plant-sim / BN-800 engine (7号機)
+ * power-plant-sim / BN-800 engine (4号機)
  * ナトリウム冷却高速増殖炉 BN-800 (ベロヤルスク 4 号機, 2100 MWt / 880 MWe) の計算エンジン。
  * 純 JavaScript・依存なし。ブラウザ (window.PowerPlantSimBN800) と Node (module.exports) の両対応。
  * API は他号機のエンジン (engine-pwr.js) と同じ考え方: createSimulator(ic) / command* / step(dt, timeScale) / getState()。

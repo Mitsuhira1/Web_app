@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * power-sim / 2〜6号機 BOP バックエンド統合自動検証スイート (tools/test_all_bop.js)
+ * power-sim / 2・3・8〜10号機 BOP バックエンド統合自動検証スイート (tools/test_all_bop.js)
  * 対象:
  *   - js/bop-common.js (PPBopCommon)
  *   - 2号機 js/pwr-bop.js   (PwrBOP)
  *   - 3号機 js/bwr-bop.js   (BwrBOP)
- *   - 4号機 js/steam-bop.js (SteamBOP)
- *   - 5号機 js/gtcc-bop.js  (GtccBOP)
- *   - 6号機 js/hydro-bop.js (HydroBOP)
+ *   - 8号機 js/steam-bop.js (SteamBOP)
+ *   - 9号機 js/gtcc-bop.js  (GtccBOP)
+ *   - 10号機 js/hydro-bop.js (HydroBOP)
  */
 var fs = require('fs');
 var path = require('path');
@@ -180,8 +180,8 @@ console.log('\n=== 3号機 BWR-5 Mark-II (js/bwr-bop.js) ===');
   runMaintAndSaveChecks('BWR-5', new sb.BwrBOP.BwrBOP(sb.PowerPlantSimBWR.createSimulator('rated'), 'rated'), 'ogrec');
 })();
 
-/* ================= 4号機 汽力火力 N600 ================= */
-console.log('\n=== 4号機 汽力火力 600MW (js/steam-bop.js) ===');
+/* ================= 8号機 汽力火力 N600 ================= */
+console.log('\n=== 8号機 汽力火力 600MW (js/steam-bop.js) ===');
 (function () {
   var sb = loadContext(['js/plants/faults.js', 'js/plants/pipe-valves.js', 'js/bop-common.js', 'js/plants/engine-steam.js', 'js/steam-bop.js']);
   var sim = sb.PowerPlantSimSteam.createSteamSimulator('rated');
@@ -228,8 +228,8 @@ console.log('\n=== 4号機 汽力火力 600MW (js/steam-bop.js) ===');
   runMaintAndSaveChecks('STEAM', new sb.SteamBOP.SteamBOP(sb.PowerPlantSimSteam.createSteamSimulator('rated'), 'rated'), 'scr');
 })();
 
-/* ================= 5号機 GTCC M701JAC ================= */
-console.log('\n=== 5号機 GTCC M701JAC 840MW (js/gtcc-bop.js) ===');
+/* ================= 9号機 GTCC M701JAC ================= */
+console.log('\n=== 9号機 GTCC M701JAC 840MW (js/gtcc-bop.js) ===');
 (function () {
   var sb = loadContext(['js/plants/faults.js', 'js/plants/pipe-valves.js', 'js/bop-common.js', 'js/plants/engine-gtcc.js', 'js/gtcc-bop.js']);
   var sim = sb.PowerPlantSimGTCC.createSimulator('rated');
@@ -278,8 +278,8 @@ console.log('\n=== 5号機 GTCC M701JAC 840MW (js/gtcc-bop.js) ===');
   runMaintAndSaveChecks('GTCC', new sb.GtccBOP.GtccBOP(sb.PowerPlantSimGTCC.createSimulator('rated'), 'rated'), 'tca');
 })();
 
-/* ================= 6号機 揚水式水力 奥多々良木型 ================= */
-console.log('\n=== 6号機 揚水式水力 奥多々良木型 1,932MW (js/hydro-bop.js) ===');
+/* ================= 10号機 揚水式水力 奥多々良木型 ================= */
+console.log('\n=== 10号機 揚水式水力 奥多々良木型 1,932MW (js/hydro-bop.js) ===');
 (function () {
   var sb = loadContext(['js/plants/faults.js', 'js/plants/pipe-valves.js', 'js/bop-common.js', 'js/plants/engine-hydro.js', 'js/hydro-bop.js']);
   var sim = sb.PowerPlantSimHydro.createHydroSimulator('rated');

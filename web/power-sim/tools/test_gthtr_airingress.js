@@ -1,4 +1,4 @@
-/* 10号機 GTHTR300: 1次系破断の減圧事故と空気侵入 (INL/EXT-08-14840 の成層流、JAEA の燃料 1600 ℃ 以下) */
+/* 7号機 GTHTR300: 1次系破断の減圧事故と空気侵入 (INL/EXT-08-14840 の成層流、JAEA の燃料 1600 ℃ 以下) */
 const P = __dirname + '/../js/';
 globalThis.PPSFaults = require(P + 'plants/faults.js');
 const E = require(P + 'plants/engine-gthtr300.js');

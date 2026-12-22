@@ -1,4 +1,4 @@
-/* 10号機 GTHTR300 高温ガス炉 — 操作画面 (8 タブ) */
+/* 7号機 GTHTR300 高温ガス炉 — 操作画面 (8 タブ) */
 (function () {
   var E = window.PowerPlantSimGTHTR;
   var DUM = document.createElement('div'); DUM.appendChild(document.createTextNode(''));

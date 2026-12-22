@@ -1,8 +1,8 @@
-# 発電所シミュレータ 2〜6号機 拡張バックエンド仕様・他AI引継ぎ書
+# 発電所シミュレータ 2・3・8〜10号機 拡張バックエンド仕様・他AI引継ぎ書
 
-> **対象**: `web/power-sim/` における 2〜6号機（PWR / BWR-5 / 汽力火力 / GTCC / 揚水式水力）の中身の仕組み（BOP・核計装・補機・環境対策・安全系・現場報告/修理・収支・インターロック・保存/復元）。  
+> **対象**: `web/power-sim/` における 2・3・8〜10号機（PWR / BWR-5 / 汽力火力 / GTCC / 揚水式水力）の中身の仕組み（BOP・核計装・補機・環境対策・安全系・現場報告/修理・収支・インターロック・保存/復元）。  
 > **作成日**: 2026-12-13  
-> **ステータス**: **2〜6号機すべてのバックエンド実装および Node 自動物理検証が完了済み**。UI 画面（見本・本番組込）はこの仕様書と承認済み 2号機見本（`web/power-sim/preview/pwr/`）を基準に、担当 AI が各号機へ展開可能。
+> **ステータス**: **2・3・8〜10号機すべてのバックエンド実装および Node 自動物理検証が完了済み**。UI 画面（見本・本番組込）はこの仕様書と承認済み 2号機見本（`web/power-sim/preview/pwr/`）を基準に、担当 AI が各号機へ展開可能。
 
 ---
 
@@ -14,10 +14,10 @@
 | `js/bop-common.js` | **全号機共通** BOP 基盤（`window.PPBopCommon`）: 現場報告/修理・収支・警報履歴/5分自動巻戻し・インターロック除外盤・蒸気系復水/純水/脱気器/復水器・蒸気タービン昇速/同期・シリアライズ補助 | なし |
 | `js/pwr-bop.js` | **2号機 PWR 412型**（3,411 MWt / 1,150 MWe, 1800 rpm）拡張バックエンド（`window.PwrBOP`） | `engine-pwr.js`, `nuke-inst.js` |
 | `js/bwr-bop.js` | **3号機 BWR-5 Mark-II**（3,293 MWt / 1,100 MWe, 1800 rpm）拡張バックエンド（`window.BwrBOP`） | `engine-bwr.js`, `bop-common.js`, `nuke-inst.js` |
-| `js/steam-bop.js` | **4号機 汽力火力 N600**（600 MW ドラム石炭火力, 3000 rpm）拡張バックエンド（`window.SteamBOP`） | `engine-steam.js`, `bop-common.js` |
-| `js/gtcc-bop.js` | **5号機 GTCC M701JAC**（840 MW 1650℃級 1×1一軸, 3000 rpm）拡張バックエンド（`window.GtccBOP`） | `engine-gtcc.js`, `bop-common.js` |
-| `js/hydro-bop.js` | **6号機 揚水式水力 奥多々良木型**（1,932 MW 定速4台+可変速DFIM 2台, 360 rpm）拡張バックエンド（`window.HydroBOP`） | `engine-hydro.js`, `bop-common.js` |
-| `tools/test_all_bop.js` | 2〜6号機すべての物理・保護・故障修理・保存復元を検証する統合 Node テスト | Node.js のみ |
+| `js/steam-bop.js` | **8号機 汽力火力 N600**（600 MW ドラム石炭火力, 3000 rpm）拡張バックエンド（`window.SteamBOP`） | `engine-steam.js`, `bop-common.js` |
+| `js/gtcc-bop.js` | **9号機 GTCC M701JAC**（840 MW 1650℃級 1×1一軸, 3000 rpm）拡張バックエンド（`window.GtccBOP`） | `engine-gtcc.js`, `bop-common.js` |
+| `js/hydro-bop.js` | **10号機 揚水式水力 奥多々良木型**（1,932 MW 定速4台+可変速DFIM 2台, 360 rpm）拡張バックエンド（`window.HydroBOP`） | `engine-hydro.js`, `bop-common.js` |
+| `tools/test_all_bop.js` | 2・3・8〜10号機すべての物理・保護・故障修理・保存復元を検証する統合 Node テスト | Node.js のみ |
 | `preview/pwr/` | **ユーザー承認済みの 2号機 UI 見本**（全8タブ・標準部品統一・空白ゼロの参照実装） | `js/pwr-bop.js` と同仕様 |
 
 ---
@@ -32,7 +32,7 @@
 - **状態取得**: `const bs = bop.getState()`
   - 共通フィールド: `t`, `icId`, `core`（元エンジンの `getState()`）, `alarms`（16窓 `{id,ja,en,lv}`）, `alarmHist`（最大80件）, `byp`（除外マップ）, `broken`, `reports`（最大12行・`st: 'new'|'fixing'|'done'`）, `money`（千円単位: `sales/fuel/chem/repair/bal`）, `malfunctions`, `snapshots`（5分間隔・最大12件）, `msgs`
 - **操作実行**: `const res = bop.act(actionStr)` → 成功 `true`、インターロック等による拒否時は日本語メッセージ文字列を返す（そのまま `dcs-r3` 通知欄へ表示可）。
-  - 全号機共通アクション: `byp-<k>-on` / `byp-<k>-off`、`work-req-<id>`、`rep-open-<eq>`、`mal-toggle`、`loop-lost` / `loop-ok`（6/5/3/2号機）。
+  - 全号機共通アクション: `byp-<k>-on` / `byp-<k>-off`、`work-req-<id>`、`rep-open-<eq>`、`mal-toggle`、`loop-lost` / `loop-ok`（2・3・9・10号機）。
 - **保存・復元**: `const json = bop.serialize()` / `bop.restore(json)`
 - **決定論的故障注入**: `bop.injectMalfunction(eqId, msg)`
 
@@ -56,7 +56,7 @@
 - **インターロック（12）**: `ascram`, `rodblk`, `irmblk`, `rcfast`, `l8trip`, `msivsc`, `cp`, `vactrip`, `hold`, `sync`, `lube`, `ogiso`
 - **修理対象（12）**: `sjae`, `ogrec`, `msr`, `rwcu`, `rfp`, `cp`, `rcw`, `edg`, `crd`, `hpcsp`, `sgts`, `gen`
 
-### 4号機 汽力火力 N600 600MW（`js/steam-bop.js` / `window.SteamBOP` / 推奨8タブ）
+### 8号機 汽力火力 N600 600MW（`js/steam-bop.js` / `window.SteamBOP` / 推奨8タブ）
 - **推奨タブ**: `主操作盤` / `運炭・燃焼` / `ボイラ・水質` / `給水・復水` / `タービン・復水器` / `排煙処理 AQCS` / `系統盤` / `記録・保守`
 - **独自系統**:
   - `coal`: 運炭コンベア（`conv-on|off`）、微粉炭ミル5基＋バンカ（`mill-start|stop-1..5`, 出口温 >85℃ 発火保護）、PAF/FDF/IDF（`paf-start|stop-1|2`, `fdf|idf-start|stop-A|B`）、バランスドラフト炉内圧（`-50 Pa`、正圧パフ/負圧インプロージョン MFT）、ユングストローム GAH（`gah-start|stop-1|2`, `gah-soot`、NH3 スリップ過多で酸性硫安閉塞）、油点火バーナ（`oil-on|off`）、CO 監視。
@@ -67,7 +67,7 @@
 - **インターロック（12）**: `mft`, `purge`, `flame`, `draft`, `bfp`, `cp`, `vactrip`, `hold`, `sync`, `lube`, `millt`, `aqcs`
 - **修理対象（12）**: `mill`, `gah`, `idf`, `fdf`, `bfp`, `cp`, `scr`, `esp`, `fgd`, `soot`, `vp`, `gen`
 
-### 5号機 GTCC M701JAC 840MW（`js/gtcc-bop.js` / `window.GtccBOP` / 推奨8タブ）
+### 9号機 GTCC M701JAC 840MW（`js/gtcc-bop.js` / `window.GtccBOP` / 推奨8タブ）
 - **推奨タブ**: `主操作盤` / `吸気・圧縮機` / `燃焼器・冷却` / `HRSG・排ガス` / `ST・復水器` / `補機・電源` / `系統盤` / `記録・保守`
 - **独自系統**:
   - `gt`: 吸気フィルタ差圧＋パルス逆洗（`pulse-clean`）、吸気フォギング（`fog-on|off` → コア `setAmbient` へ連動し夏季出力回復）、着氷防止抽気（`anti-ice-on|off`）、圧縮機水洗浄（`comp-wash-on|off`）、抽気弁（`bleed-auto|open|closed`）とサージ余裕、燃料ガス加熱器 FGH（`fgh-on|off`）、DLN 燃焼モード遷移（`dln-auto|diffusion|pilot_main|premix`、低負荷予混合強制で燃焼振動/LBO トリップ）、M701JAC 固有 TCA 冷却空気冷却器（`tca-on|off`）＋1段動翼メタル温度（>945℃ トリップ）＋等価運転時間 EOH。
@@ -76,7 +76,7 @@
 - **インターロック（12）**: `gttrip`, `sttrip`, `purge`, `titlim`, `surge`, `dln`, `hrsglvl`, `vactrip`, `sss`, `sync`, `lube`, `scr`
 - **修理対象（12）**: `inletf`, `tca`, `fgh`, `dln`, `sfc`, `bfp`, `cep`, `scr`, `sss`, `vp`, `ccw`, `gen`
 
-### 6号機 揚水式水力 奥多々良木型 1,932MW（`js/hydro-bop.js` / `window.HydroBOP` / 推奨6タブ）
+### 10号機 揚水式水力 奥多々良木型 1,932MW（`js/hydro-bop.js` / `window.HydroBOP` / 推奨6タブ）
 - **推奨タブ（実機構造に即した6タブ構成・無駄詰め禁止）**: `主操作盤` / `水路・調整池` / `ポンプ水車 (6台)` / `地下補機・500kV GIS` / `系統盤` / `記録・保守`
 - **独自系統**:
   - `waterway`: 上下調整池（自然流入 `inflow-<N>`・自動/手動洪水吐 `spill-auto|up|dn`）・取水口ゲート（`intake-open|close`）・除塵スクリーン差圧（`rack-clean`）・3条水圧鉄管流速/水圧・上部サージタンク2次質量振動（`surgeLevelM`, 負荷遮断に連動）。
@@ -93,4 +93,4 @@
 2. **現場報告 (`61-01`)・修理交換 (`61-11`) は全号機共通スタイル**: `css/field-report.css` + `css/kaisho.css` を読み込み、1号機と完全同一の DOM/見た目にする。
 3. **空白・無駄を排除する**: 短尺パネルを `flex:1` で引き伸ばさない（`flex:none` で中身詰め、記録計・模式図・帯域図・連絡票のみ `flex:1` で残り高さを活かす）。
 4. **Edge 対策・フォント制約**: SVG `<g>` に CSS `drop-shadow` を付けない。銘板フォントに `font-weight:700` を掛けない（`400` + `font-synthesis:none`）。
-5. **見本先出し原則**: 3〜6号機の UI を本番反映する前に、必ず隔離見本で確認を取る（2号機は `preview/pwr/` で承認済み）。
+5. **見本先出し原則**: 3・8〜10号機の UI を本番反映する前に、必ず隔離見本で確認を取る（2号機は `preview/pwr/` で承認済み）。

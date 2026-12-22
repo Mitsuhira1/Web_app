@@ -755,14 +755,14 @@ function plantUrl(p) { return MP_ROOT + (p === "rbmk" ? "rbmk.html" : p + "/"); 
 function menuUrl() { return MP_ROOT + "?tab=mp"; }
 function isEnLang() { var l = (document.documentElement.getAttribute("data-plang") || document.documentElement.lang || "ja").toLowerCase(); return l.indexOf("ja") !== 0; }
 function L(ja, en) { return isEnLang() ? en : ja; }
-var PLANT_NAME_EN = { rbmk: "UNIT 1 RBMK-1000", pwr: "UNIT 2 PWR 412", bwr: "UNIT 3 BWR-5", steam: "UNIT 4 STEAM", gtcc: "UNIT 5 GTCC", hydro: "UNIT 6 PUMPED HYDRO" };
+var PLANT_NAME_EN = { rbmk: "UNIT 1 RBMK-1000", pwr: "UNIT 2 PWR 412", bwr: "UNIT 3 BWR-5", steam: "UNIT 8 STEAM", gtcc: "UNIT 9 GTCC", hydro: "UNIT 10 PUMPED HYDRO" };
 function plantLabel(p) { return isEnLang() ? (PLANT_NAME_EN[p] || p) : (PLANT_NAME[p] || p); }
 function hooks() { return window.PPSHooks || null; }
-// 2〜6号機(js/mp-plant.js)は盤のボタンをそのまま送る。1号機(app.js)は data-act などの決まった操作を送る
+// 2・3・8〜10号機(js/mp-plant.js)は盤のボタンをそのまま送る。1号機(app.js)は data-act などの決まった操作を送る
 function plantHooks() { var h = hooks(); return h && h.control ? h : null; }
 var MP_ROOT = (function () { var c = MP_SCRIPT && MP_SCRIPT.src; return c ? c.replace(/js\/multiplayer\.js.*$/, "") : ""; })();   // power-sim/ の URL
 function myPlant() { var h = hooks(); return (h && h.plant) || "rbmk"; }
-var PLANT_NAME = { rbmk: "1号機 RBMK-1000", pwr: "2号機 PWR 412型", bwr: "3号機 BWR-5", steam: "4号機 汽力", gtcc: "5号機 GTCC", hydro: "6号機 揚水" };
+var PLANT_NAME = { rbmk: "1号機 RBMK-1000", pwr: "2号機 PWR 412型", bwr: "3号機 BWR-5", steam: "8号機 汽力", gtcc: "9号機 GTCC", hydro: "10号機 揚水" };
 function roleName(r, short) {
   var h = hooks(), n = h && h.roleName ? h.roleName(r, short) : null;
   if (n) return n;
@@ -918,11 +918,11 @@ function buildUI() {
   $("#mpPlantSel").innerHTML = Object.keys(PLANT_NAME).map(function (k) { return '<option value="' + k + '">' + esc(PLANT_NAME[k]) + "</option>"; }).join("");
   var app = MENU ? null : boardEl();
   if (app) { if (getComputedStyle(app).position === "static") app.style.position = "relative"; var cl = document.createElement("div"); cl.id = "mpCursors"; app.appendChild(cl); }
-  // 初期条件の選び方は号機ごと(2〜6号機は画面の初期条件のボタンから)
+  // 初期条件の選び方は号機ごと(2・3・8〜10号機は画面の初期条件のボタンから)
   var ph = hooks();
   if (ph && ph.icList) { var icl = ph.icList(); if (icl.length) $("#mpIc").innerHTML = icl.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + "</option>"; }).join(""); }
   var info = $("#mpEntryInfo"); if (info) info.textContent = MENU ? "" : (PLANT_NAME[myPlant()] || "");
-  // header button(1号機は歯車の左、2〜6号機は「設定」の左)
+  // header button(1号機は歯車の左、2・3・8〜10号機は「設定」の左)
   var gear = MENU ? null : ($("#gearBtn") || ($("#setBtn") && ($("#setBtn").closest(".setwrap") || $("#setBtn"))));
   if (gear && gear.parentNode) {
     var b = document.createElement("button"); b.id = "mpBtn"; b.textContent = "マルチ"; b.title = "マルチプレイ";
@@ -1698,7 +1698,7 @@ function lockEl(el, allowed) { if (el) el.classList.toggle("mp-lock", !allowed);
 function clearLocks() { $$(".mp-lock").forEach(function (el) { el.classList.remove("mp-lock"); }); }
 function applyRoleLocks() {
   if (!MP.active || MP.phase !== "playing") return;
-  if (plantHooks()) return;   // 2〜6号機は薄くしない(押すと「権限外」の帯を出し、何も起こさない)
+  if (plantHooks()) return;   // 2・3・8〜10号機は薄くしない(押すと「権限外」の帯を出し、何も起こさない)
   $$("[data-act]").forEach(function (el) { lockEl(el, canIDo({ kind: "act", act: el.dataset.act })); });
   $$("[data-pump]").forEach(function (el) { lockEl(el, canIDo({ kind: "pump" })); });
   $$("[data-ackone]").forEach(function (el) { lockEl(el, canIDo({ kind: "ack" })); });
@@ -1716,7 +1716,7 @@ function denyNote() {
   b.textContent = "その操作は " + roleName(MP.role) + " の権限外です";
   b.classList.add("act"); setTimeout(function () { if (!MP.hostOfflineShow) b.classList.remove("act"); }, 1400);
 }
-/* 2〜6号機: 盤のボタンの押す・離す・クリックをホストへ送る。ホストは自分の操作の記録と、役割の確かめだけ */
+/* 2・3・8〜10号機: 盤のボタンの押す・離す・クリックをホストへ送る。ホストは自分の操作の記録と、役割の確かめだけ */
 function setupPlantIntercept(ph) {
   var down = null;
   var MAP = { pointerdown: "pd", pointerup: "pu", pointercancel: "pc", pointerleave: "pl", click: "click" };

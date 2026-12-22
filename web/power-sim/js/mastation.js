@@ -68,7 +68,7 @@
     P.step.__ma = true; wrapped.push(P);
   }
   [window.PowerPlantSim, window.PowerPlantSimPWR, window.PowerPlantSimBWR, window.PowerPlantSimSteam, window.PowerPlantSimGTCC, window.PowerPlantSimHydro,
-   window.PowerPlantSimBN800, window.PowerPlantSimCANDU6, window.PowerPlantSimVVER1200, window.PowerPlantSimGTHTR]   // 7〜10号機も弁を動かす
+   window.PowerPlantSimBN800, window.PowerPlantSimCANDU6, window.PowerPlantSimVVER1200, window.PowerPlantSimGTHTR]   // 4〜7号機も弁を動かす
     .forEach(function (a) { if (a) wrap(a.Simulator && a.Simulator.prototype || a.SteamSim && a.SteamSim.prototype || a.GTCCSim && a.GTCCSim.prototype || a.HydroSim && a.HydroSim.prototype); });
 
   /* ---------- 見た目 ---------- */
@@ -296,7 +296,7 @@
 
   /* 設定器の下げ・上げの長押し: 押した瞬間に 1 目、0.45 秒押し続けたら以後 0.1 秒ごとに 1 目ずつ続ける
    * (キーボードのリピートと同じ初回ディレイ+一定レート)。離す・外れる・画面が隠れると即止まる。
-   * 1号機(acts)は元のボタン(data-act)をプログラムから押して号機の処理に任せ、2〜6号機は dn/up を直接呼ぶ。
+   * 1号機(acts)は元のボタン(data-act)をプログラムから押して号機の処理に任せ、2・3・8〜10号機は dn/up を直接呼ぶ。
    * 離した時の本物の click では二重に動かさない(押し始めの 1 目で消費済みにする)。 */
   function installSpHold(el, d) {
     var timer = null, iv = null, curBtn = null, consumedAt = 0, inStep = false;

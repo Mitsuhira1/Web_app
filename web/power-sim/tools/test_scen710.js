@@ -1,4 +1,4 @@
-// 7〜10号機の訓練シナリオ: 何もしないと目標に届かない (または自動で済む基本の物) こと、適切な操作で成功することを確かめる
+// 4〜7号機の訓練シナリオ: 何もしないと目標に届かない (または自動で済む基本の物) こと、適切な操作で成功することを確かめる
 globalThis.window = globalThis;
 const P = __dirname + '/../js/';
 globalThis.PPSFaults = require(P + 'plants/faults.js');

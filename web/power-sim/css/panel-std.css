@@ -1,4 +1,4 @@
-/* 2〜6号機の主操作盤を、1号機の主操作盤(css/panel-c.css)と同じ仕様にする(2026-12-06 ユーザーの指示
+/* 2・3・8〜10号機の主操作盤を、1号機の主操作盤(css/panel-c.css)と同じ仕様にする(2026-12-06 ユーザーの指示
  * 「他の号機のボタン、メータも変えて」「今後追加する場合も同様(ボタン、文字、メータ全て)」)。
  * 盤の範囲: 各号機のページで class="pps-scope" を付けた所(body.ppstd の時だけ)。
  *   :is(.pps-scope,#pps-id) の #pps-id は、どこにも無い id。各号機の id 付きの指定(#tripBtn など)に負けないよう、強さを id と同じにするため
@@ -129,7 +129,7 @@ body.ppstd :is(#mainView,#deskRow,#pps-id) :is(.tag,.slab){font-family:"Power Pa
 /* 「運転」の窓の無い行(弁・遮断器)は、窓の分だけ右から始めてボタンの位置を上の行とそろえる */
 body.ppstd .pps-nest:not(.pps-pump)>.pps-box{margin-left:48px}
 
-/* ---------- 4号機 汽力 ---------- */
+/* ---------- 8号機 汽力 ---------- */
 body.ppstd :is(#main,#pps-id) .row>button{flex:0 0 auto !important;min-width:44px}
 body.ppstd :is(#main,#pps-id) .ptitle .nm{background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;padding:0 7px;font-size:12.5px;font-weight:400;line-height:17px;letter-spacing:.04em;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
@@ -137,7 +137,7 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 body.ppstd :is(#main,#pps-id) :is(.tagplate,.tagplate.g){background:#d9a91f;color:#141614;border-color:#7a5f10}
 body.ppstd :is(#main,#pps-id) :is(.ptitle .nm,.tagplate,.lb2,.strip .lb,.strip .tg){font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-synthesis:none}
 
-/* ---------- 5号機 GTCC(BWR と同じ作りの所は BWR の指定と同じ) ---------- */
+/* ---------- 9号機 GTCC(BWR と同じ作りの所は BWR の指定と同じ) ---------- */
 body.ppstd :is(#mainView,#pps-id) .brow button{flex:0 0 auto !important;min-width:44px}
 body.ppstd :is(#mainView,#pps-id) .secthead>.tag:first-child{background:#e9e8e0;color:#121412;border:1px solid #2c2e2b;border-radius:2px;padding:0 7px;font-size:12.5px;font-weight:400;line-height:17px;letter-spacing:.04em;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 0 rgba(0,0,0,.25)}
@@ -158,7 +158,7 @@ body.ppstd :is(#mainView,#pps-id) #tripBox>div{flex:none !important}
 body.ppstd :is(#mainView,#pps-id) #tripBox>div>button{width:88px}
 body.ppstd :is(.pps-scope,#pps-id) #tripBtn{height:32px;min-width:64px;font-size:14px !important;letter-spacing:.12em}
 
-/* ---------- 6号機 揚水 ---------- */
+/* ---------- 10号機 揚水 ---------- */
 /* 揚水の .zone は「ラフ運転の領域」(赤い帯とは別の意味)なので、元の斜線のまま */
 body.ppstd :is(#viewMain,#pps-id) :is(.ubtns,.ubtns2)>button{justify-self:center;width:88px;padding-left:0 !important;padding-right:0 !important}
 body.ppstd :is(#desk,#pps-id) .drow>button{flex:0 0 auto !important;min-width:44px}

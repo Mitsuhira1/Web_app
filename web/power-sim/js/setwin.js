@@ -2,7 +2,7 @@
  * - 時間倍率(模擬速度)・故障・言語などは、すべて設定のウィンドウの中だけに出す(上の帯の模擬速度は外す)。
  * - 設定・マニュアルは Windows 7 のような浮いたウィンドウ。タイトルの帯で動かし、縁・角のドラッグで大きさを変える。
  *   枠を押した時はボタンの音ではなくマウスのクリック音。最小化したウィンドウはタブの列の右の空き場所に並ぶ。同時に複数開ける。
- * 作り: 各号機の今の設定のボタン(上の帯の模擬速度、RBMK の #settings、2〜6号機の #setPop)は消さずに隠して残し、
+ * 作り: 各号機の今の設定のボタン(上の帯の模擬速度、RBMK の #settings、2・3・8〜10号機の #setPop)は消さずに隠して残し、
  *   ウィンドウのラジオボタン・選択欄を押すと、その元のボタンを押す(各号機の処理はそのまま動く)。元のボタンの on/sel を見て表示をそろえる。 */
 (function () {
   "use strict";
@@ -278,7 +278,7 @@
         rows.push({ key: jaName(h), btns: $$("button", r) });
       });
     }
-    var pop = $("#setPop");   // 2〜6号機
+    var pop = $("#setPop");   // 2・3・8〜10号機
     if (pop) {
       $$(".setrow", pop).forEach(function (r) {
         var l = $(".setlab", r); if (!l) return;
@@ -290,7 +290,7 @@
 
   // 号機の選択欄は、号機の名前(もとにした型)で出す
   var UNIT = { rbmk: ["1号機 RBMK-1000", "Unit 1 RBMK-1000"], pwr: ["2号機 PWR 412型", "Unit 2 PWR Model 412"], bwr: ["3号機 BWR-5", "Unit 3 BWR-5"],
-    steam: ["4号機 N600-16.7/538/538", "Unit 4 N600-16.7/538/538"], gtcc: ["5号機 M701JAC", "Unit 5 M701JAC"], hydro: ["6号機 奥多々良木型", "Unit 6 Okutataragi Type"] };
+    steam: ["8号機 N600-16.7/538/538", "Unit 8 N600-16.7/538/538"], gtcc: ["9号機 M701JAC", "Unit 9 M701JAC"], hydro: ["10号機 奥多々良木型", "Unit 10 Okutataragi Type"] };
   function optName(b) { var m = /(rbmk|pwr|bwr|steam|gtcc|hydro)/.exec((b.dataset && (b.dataset.plant || b.dataset.href)) || ""), u = m && UNIT[m[1]]; return u ? T(u[0], u[1]) : txt(b); }
   var setW = null, rows = [], sync = null;
   function syncSetBtnAria() {

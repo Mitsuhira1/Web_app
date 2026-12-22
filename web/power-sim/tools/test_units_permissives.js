@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// 2〜5号機: 1号機と同じ現実の運転条件(2026-12-16)
+// 2・3・8・9号機: 1号機と同じ現実の運転条件(2026-12-16)
 //  グランド蒸気はターニング中だけ / タービン復帰にグランド蒸気 / 補給水ポンプは純水タンクが空だと起動しない /
 //  空気抽出器は復水ポンプ運転中だけ / 復水ポンプはホットウェル水位が低いと起動しない /
 //  ホットウェル水位 高で真空が下がる / 脱気器 水位 高で水位調整弁を自動で閉める
@@ -17,8 +17,8 @@ function load(files) {
 var F = ['js/plants/faults.js', 'js/plants/pipe-valves.js'];
 var units = [
   { name: '3号機 BWR', files: F.concat(['js/nuke-inst.js', 'js/bop-common.js', 'js/plants/engine-bwr.js', 'js/bwr-bop.js']), mk: function (sb, ic) { return new sb.BwrBOP.BwrBOP(sb.PowerPlantSimBWR.createSimulator(ic), ic); } },
-  { name: '4号機 火力', files: F.concat(['js/bop-common.js', 'js/plants/engine-steam.js', 'js/steam-bop.js']), mk: function (sb, ic) { return new sb.SteamBOP.SteamBOP(sb.PowerPlantSimSteam.createSteamSimulator(ic), ic); } },
-  { name: '5号機 GTCC', files: F.concat(['js/bop-common.js', 'js/plants/engine-gtcc.js', 'js/gtcc-bop.js']), mk: function (sb, ic) { return new sb.GtccBOP.GtccBOP(sb.PowerPlantSimGTCC.createSimulator(ic), ic); } }
+  { name: '8号機 火力', files: F.concat(['js/bop-common.js', 'js/plants/engine-steam.js', 'js/steam-bop.js']), mk: function (sb, ic) { return new sb.SteamBOP.SteamBOP(sb.PowerPlantSimSteam.createSteamSimulator(ic), ic); } },
+  { name: '9号機 GTCC', files: F.concat(['js/bop-common.js', 'js/plants/engine-gtcc.js', 'js/gtcc-bop.js']), mk: function (sb, ic) { return new sb.GtccBOP.GtccBOP(sb.PowerPlantSimGTCC.createSimulator(ic), ic); } }
 ];
 units.forEach(function (u) {
   var sb = load(u.files);

@@ -1,7 +1,7 @@
 /* =====================================================================
  * power-sim 号機別 運転マニュアルデータ＆ビューア (manuals.js)
- * - 全10機（1号機 RBMK-1000 〜 10号機 GTHTR300）を配列 LIST で管理。
- * - 将来 7号機・8号機を追加する場合は LIST 末尾に 1 エントリ追加するだけで、
+ * - 全10機（1号機 RBMK-1000 〜 7号機 GTHTR300）を配列 LIST で管理。
+ * - 将来 号機を追加する場合は LIST 末尾に 1 エントリ追加するだけで、
  *   メニューの「運転マニュアル」タブと全プラント #simbar モーダルへ自動反映される。
  * - 表示言語 (ja / en) に即時追従、Escape閉鎖・Tabトラップ・フォーカス復帰に対応。
  * ===================================================================== */
@@ -394,7 +394,7 @@
       }
     },
     {
-      unitNo: 4,
+      unitNo: 8,
       id: 'steam',
       code: 'THM-01',
       url: 'steam/',
@@ -501,7 +501,7 @@
       }
     },
     {
-      unitNo: 5,
+      unitNo: 9,
       id: 'gtcc',
       code: 'THM-02',
       url: 'gtcc/',
@@ -606,7 +606,7 @@
       }
     },
     {
-      unitNo: 6,
+      unitNo: 10,
       id: 'hydro',
       code: 'HYD-01',
       url: 'hydro/',
@@ -709,7 +709,7 @@
     }
     ,
     {
-      unitNo: 7, id: 'bn800', code: 'NUC-07', url: 'bn800/', pdf: 'docs/manual-bn800.pdf',
+      unitNo: 4, id: 'bn800', code: 'NUC-04', url: 'bn800/', pdf: 'docs/manual-bn800.pdf',
       catJa: '原子力発電', catEn: 'NUCLEAR', shortJa: 'BN-800', shortEn: 'BN-800',
       subJa: 'ナトリウム冷却高速増殖炉 タンク型 3ループ 880MWe', subEn: 'Sodium-Cooled Fast Breeder Reactor, Pool Type (880 MWe)',
       ja: {
@@ -772,7 +772,7 @@
       }
     },
     {
-      unitNo: 8, id: 'candu6', code: 'NUC-08', url: 'candu6/', pdf: 'docs/manual-candu6.pdf',
+      unitNo: 5, id: 'candu6', code: 'NUC-05', url: 'candu6/', pdf: 'docs/manual-candu6.pdf',
       catJa: '原子力発電', catEn: 'NUCLEAR', shortJa: 'CANDU 6', shortEn: 'CANDU 6',
       subJa: '加圧重水炉 横置きカランドリア 728MWe', subEn: 'Pressurized Heavy Water Reactor (728 MWe)',
       ja: {
@@ -834,7 +834,7 @@
       }
     },
     {
-      unitNo: 9, id: 'vver1200', code: 'NUC-09', url: 'vver1200/', pdf: 'docs/manual-vver1200.pdf',
+      unitNo: 6, id: 'vver1200', code: 'NUC-06', url: 'vver1200/', pdf: 'docs/manual-vver1200.pdf',
       catJa: '原子力発電', catEn: 'NUCLEAR', shortJa: 'VVER-1200', shortEn: 'VVER-1200',
       subJa: '加圧水型原子炉 AES-2006 4ループ 1200MWe', subEn: 'Pressurized Water Reactor AES-2006 (1200 MWe)',
       ja: {
@@ -896,7 +896,7 @@
       }
     },
     {
-      unitNo: 10, id: 'gthtr300', code: 'NUC-10', url: 'gthtr300/', pdf: 'docs/manual-gthtr300.pdf',
+      unitNo: 7, id: 'gthtr300', code: 'NUC-07', url: 'gthtr300/', pdf: 'docs/manual-gthtr300.pdf',
       catJa: '原子力発電', catEn: 'NUCLEAR', shortJa: 'GTHTR300', shortEn: 'GTHTR300',
       subJa: '高温ガス炉 ガスタービン直接サイクル 275MWe', subEn: 'HTGR with Direct Gas Turbine Cycle (275 MWe)',
       ja: {
@@ -959,6 +959,7 @@
     }
 
   ];
+  LIST.sort(function (a, b) { return a.unitNo - b.unitNo; });   // 号機の番号順 (一覧・タブ・矢印キー)
 
   var COMMON = {
     ja: {

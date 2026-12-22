@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>5号機 GTCC M701JAC</title>
+<title>9号機 GTCC M701JAC</title>
 <meta name="theme-color" content="#313d36">
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -223,7 +223,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
     <button id="saveOpenBtn" data-ui="1">保存・読込</button>
     <span class="sb-badge">THM-02</span>
-    <span class="sb-unit">5号機 M701JAC</span>
+    <span class="sb-unit">9号機 M701JAC</span>
   </div>
   <div class="sb-center">
     <span class="sb-lab">模擬速度</span>
@@ -265,7 +265,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   <div class="dcs-top dcs-tall">
   <div id="topbar" class="dcs-r1">
     <span class="dcs-badge">THM-02</span>
-    <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="wClock">00:00:00</span><span class="dcs-m">5号機 GTCC-1&nbsp;&nbsp;M701JAC型 1軸 1-on-1 三重圧 再熱&nbsp;&nbsp;<span class="dcs-view" id="dcsView">主操作盤</span></span></div>
+    <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="wClock">00:00:00</span><span class="dcs-m">9号機 GTCC-1&nbsp;&nbsp;M701JAC型 1軸 1-on-1 三重圧 再熱&nbsp;&nbsp;<span class="dcs-view" id="dcsView">主操作盤</span></span></div>
     <span class="dcs-lab">合計出力</span><span class="win num dcs-val" id="wTotal">0 <small>MW</small></span>
     <span class="dcs-lab">指令</span><span class="win num dcs-val" id="wDemand">840 <small>MW</small></span>
     <span class="dcs-lab">気温</span><span class="win num dcs-val" id="wAmb" data-cells="3">15 <small>℃</small></span>
@@ -528,7 +528,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="logholder"><div class="logsheet">
     <div class="loghead">
      <div class="logtitle"><span>現場機器異常連絡票（運転日誌）</span><span class="logform">様式 保-61-01</span></div>
-     <div class="logmeta"><span>号機:<b>5号機 GTCC M701JAC</b></span><span>担当直:<b>第2直 保修班</b></span><span>件数:<b id="repCnt">0/12</b></span></div>
+     <div class="logmeta"><span>号機:<b>9号機 GTCC M701JAC</b></span><span>担当直:<b>第2直 保修班</b></span><span>件数:<b id="repCnt">0/12</b></span></div>
     </div>
     <div class="logth"><span class="c-no">No.</span><span class="c-tm">時刻</span><span class="c-eq">機器</span><span class="c-st">状態・故障内容</span><span class="c-se">検印</span></div>
     <div class="logrows" id="repBody"></div>
@@ -568,9 +568,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 </div>
 </main>
 
-<!-- 保存・読込モーダル (2〜4号機・6号機と同形式) -->
+<!-- 保存・読込モーダル (2・3・8号機・10号機と同形式) -->
 <div id="saveModal"><div class="sbox">
- <div class="shd"><span>保存・読込 (5号機 GTCC)</span><button class="nosq" id="saveCloseBtn">×</button></div>
+ <div class="shd"><span>保存・読込 (9号機 GTCC)</span><button class="nosq" id="saveCloseBtn">×</button></div>
  <div class="savelist" id="saveSlots"></div>
 </div></div>
 <script src="../js/manuals.js"></script>
@@ -974,7 +974,7 @@ let xAcc=0;
 const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手動":"MAN","HP水位":"HP LEVEL","下げ":"LOWER","上げ":"RAISE","運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格":"RATED","70%負荷":"70% LOAD","50%負荷":"50% LOAD","冷態停止":"COLD STOP",
-"5号機 GTCC M701JAC":"UNIT 5 GTCC M701JAC","5号機 M701JAC":"UNIT 5 M701JAC","5号機 GTCC-1":"UNIT 5 GTCC-1","GTCC No.1軸 — M701JAC":"GTCC UNIT 1 — M701JAC",
+"9号機 GTCC M701JAC":"UNIT 9 GTCC M701JAC","9号機 M701JAC":"UNIT 9 M701JAC","9号機 GTCC-1":"UNIT 9 GTCC-1","GTCC No.1軸 — M701JAC":"GTCC UNIT 1 — M701JAC",
 "M701JAC型":"M701JAC","M501JAC型":"M501JAC","1軸 1-on-1":"SINGLE SHAFT 1-on-1","三重圧 再熱":"TRIPLE PRESS / REHEAT",
 "合計出力":"TOTAL OUTPUT","指令":"DEMAND","気温":"AMBIENT TEMP","模擬時刻":"SIM TIME",
 "主操作盤":"MAIN CONTROL","系統図":"SYSTEM DIAGRAM","状態":"STATUS","効率":"EFFICIENCY",
@@ -998,7 +998,7 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "圧縮機":"COMPRESSOR","燃焼器":"COMBUSTOR","発電機":"GENERATOR","復水器":"CONDENSER","吸気フィルタ":"INLET FILTER",
 "煙突":"STACK","燃料ガス":"FUEL GAS","C-101 15段":"C-101 15-STG","CC-101 22缶":"CC-101 22 CANS","CC-101 16缶":"CC-101 16 CANS","GT-101 4段":"GT-101 4-STG",
 "送電系統":"GRID","HRSG準備":"HRSG READY","開":"OPEN","閉":"CLOSE","復水器真空":"COND VAC",
-/* 5号機 拡張6画面・保存読込 (2026-12-14) */
+/* 9号機 拡張6画面・保存読込 (2026-12-14) */
 "1段動翼":"1ST BLADE","1段動翼メタル":"1ST BLD MTL","CCW 温度":"CCW TEMP","CST-A 水位":"CST-A LEVEL",
 "CST-B 水位":"CST-B LEVEL","DG 負荷":"DG LOAD","DLN 燃焼制御":"DLN COMBUSTION CTRL","EHC 制御油":"EHC OIL",
 "GT 効率":"GT EFF","GT 回転数":"GT SPEED","HP 圧力":"HP PRESS","HP 水位":"HP LEVEL",
@@ -1011,7 +1011,7 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "フォギング":"FOGGING","ブラックスタート DG":"BLACK START DG","ホットウェル":"HOTWELL","並列状態":"SYNC STATUS",
 "中":"MED","中圧 IP ドラム・再熱":"IP DRUM / REHEAT","予混合":"PREMIX","件数:":"COUNT:",
 "伸び差":"DIFF EXP","低圧 LP ドラム":"LP DRUM","作業 依頼":"WORK REQ","使用":"IN SVC",
-"供給圧力":"SUPPLY PRESS","保存・読込 (5号機 GTCC)":"SAVE / LOAD (UNIT 5 GTCC)","保守管理":"MAINTENANCE","保持回転数":"HOLD SPEED",
+"供給圧力":"SUPPLY PRESS","保存・読込 (9号機 GTCC)":"SAVE / LOAD (UNIT 9 GTCC)","保守管理":"MAINTENANCE","保持回転数":"HOLD SPEED",
 "保温ダンパ":"STACK DAMPER","修理":"REPAIR","修理・交換":"REPAIR / REPLACE","修理中":"REPAIRING",
 "偶発故障":"RANDOM FLT","入口 NOx":"INLET NOx","入口案内翼・抽気・洗浄":"IGV / BLEED / WASH","入熱":"HEAT INPUT",
 "再熱温度":"REHEAT TEMP","再生":"REGEN","冷却空気冷却器 TCA":"COOLING AIR COOLER TCA","冷却空気温度":"CLG AIR TEMP",

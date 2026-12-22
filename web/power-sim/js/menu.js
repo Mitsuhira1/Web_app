@@ -76,7 +76,7 @@
       features: { diagram: true, trouble: true, multi: true }
     },
     {
-      unitNo: 4,
+      unitNo: 8,
       id: 'steam', url: 'steam/', tag: 'THM-01', cat: 'thm',
       nameJa: 'N600-16.7/538/538', nameEn: 'N600-16.7/538/538',
       subJa: '汽力 600MW ドラム型ボイラ＋再熱', subEn: 'Steam 600MW Drum Boiler & Reheat',
@@ -96,7 +96,7 @@
       features: { diagram: true, trouble: true, multi: true }
     },
     {
-      unitNo: 5,
+      unitNo: 9,
       id: 'gtcc', url: 'gtcc/', tag: 'THM-02', cat: 'thm',
       nameJa: 'GTCC M701JAC', nameEn: 'GTCC M701JAC',
       subJa: '1×1 三圧再熱コンバインドサイクル', subEn: '1x1 Triple-Pressure Reheat CC',
@@ -117,7 +117,7 @@
       features: { diagram: true, trouble: true, multi: true }
     },
     {
-      unitNo: 6,
+      unitNo: 10,
       id: 'hydro', url: 'hydro/', tag: 'HYD-01', cat: 'hyd',
       nameJa: '奥多々良木型 1932MW', nameEn: 'Okutataragi Type 1932MW',
       subJa: '揚水式 フランシス形ポンプ水車 6台', subEn: 'Pumped Storage 6-Unit Francis P-T',
@@ -138,8 +138,8 @@
       features: { diagram: true, trouble: true, scenario: false, multi: true }
     },
     {
-      unitNo: 7,
-      id: 'bn800', url: 'bn800/', tag: 'NUC-07', cat: 'nuc',
+      unitNo: 4,
+      id: 'bn800', url: 'bn800/', tag: 'NUC-04', cat: 'nuc',
       nameJa: 'BN-800', nameEn: 'BN-800',
       subJa: 'ナトリウム冷却高速増殖炉 タンク型', subEn: 'Sodium-Cooled Fast Breeder (Pool Type)',
       ratedNum: '880', ratedUnit: 'MWe',
@@ -158,8 +158,8 @@
       features: { diagram: false, trouble: true, scenario: true, multi: false }
     },
     {
-      unitNo: 8,
-      id: 'candu6', url: 'candu6/', tag: 'NUC-08', cat: 'nuc',
+      unitNo: 5,
+      id: 'candu6', url: 'candu6/', tag: 'NUC-05', cat: 'nuc',
       nameJa: 'CANDU 6', nameEn: 'CANDU 6',
       subJa: '加圧重水炉 横置きカランドリア', subEn: 'Pressurized Heavy Water Reactor',
       ratedNum: '728', ratedUnit: 'MWe',
@@ -178,8 +178,8 @@
       features: { diagram: false, trouble: true, scenario: true, multi: false }
     },
     {
-      unitNo: 9,
-      id: 'vver1200', url: 'vver1200/', tag: 'NUC-09', cat: 'nuc',
+      unitNo: 6,
+      id: 'vver1200', url: 'vver1200/', tag: 'NUC-06', cat: 'nuc',
       nameJa: 'VVER-1200', nameEn: 'VVER-1200',
       subJa: '加圧水型原子炉 AES-2006', subEn: 'Pressurized Water Reactor AES-2006',
       ratedNum: '1200', ratedUnit: 'MWe',
@@ -198,8 +198,8 @@
       features: { diagram: false, trouble: true, scenario: true, multi: false }
     },
     {
-      unitNo: 10,
-      id: 'gthtr300', url: 'gthtr300/', tag: 'NUC-10', cat: 'nuc',
+      unitNo: 7,
+      id: 'gthtr300', url: 'gthtr300/', tag: 'NUC-07', cat: 'nuc',
       nameJa: 'GTHTR300', nameEn: 'GTHTR300',
       subJa: '高温ガス炉 ガスタービン直接サイクル', subEn: 'HTGR Direct Gas Turbine Cycle',
       ratedNum: '275', ratedUnit: 'MWe',
@@ -218,6 +218,7 @@
       features: { diagram: false, trouble: true, scenario: true, multi: false }
     }
   ];
+  PLANTS.sort(function (a, b) { return a.unitNo - b.unitNo; });   // 号機の番号順 (一覧・タブ・矢印キー)
 
   var TXT = {
     ja: {

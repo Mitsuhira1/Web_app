@@ -1,4 +1,4 @@
-/* 8号機 CANDU 6 操作盤 (engine-candu6.js を駆動する) */
+/* 5号機 CANDU 6 操作盤 (engine-candu6.js を駆動する) */
 (function () {
   'use strict';
   var E = window.PowerPlantSimCANDU6;

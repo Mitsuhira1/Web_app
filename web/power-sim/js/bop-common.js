@@ -1,6 +1,6 @@
 /*
  * power-sim / 全号機共通 BOP 基盤ライブラリ (js/bop-common.js)
- * 1号機 (js/rbmk-bop.js) の契約を 2〜6号機 (PWR / BWR / 汽力 / GTCC / 揚水) へ
+ * 1号機 (js/rbmk-bop.js) の契約を 2・3・8〜10号機 (PWR / BWR / 汽力 / GTCC / 揚水) へ
  * 統一展開するための依存なし共通ヘルパ群。
  *
  * 提供機能:

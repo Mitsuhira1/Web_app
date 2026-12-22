@@ -1,5 +1,5 @@
-/* 9号機 VVER-1200 サブタブ (核計装・反応度 / 1次系・加圧器 / SG・給水 / タービン・復水器 / 保護 АЗ・ПЗ / 記録・保守) を 7・8号機と同じ密度の盤にする。
- * 盤部品は 7・8号機と同じ: 銘板・目盛付き帯指示計 (edgemeter.js)・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
+/* 6号機 VVER-1200 サブタブ (核計装・反応度 / 1次系・加圧器 / SG・給水 / タービン・復水器 / 保護 АЗ・ПЗ / 記録・保守) を 4・5号機と同じ密度の盤にする。
+ * 盤部品は 4・5号機と同じ: 銘板・目盛付き帯指示計 (edgemeter.js)・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
  * 復水・純水・脱気器・循環水は全号機共通の PPBopCommon.createFeedCond を VVER-1200 の蒸気・給水流量で動かす。タービン補機はこのファイルのモデル。 */
 (function () {
   'use strict';
@@ -40,7 +40,7 @@
     return r;
   }
 
-  /* ---------------- 盤の部品 (7号機と同じ) ---------------- */
+  /* ---------------- 盤の部品 (4号機と同じ) ---------------- */
   function strip(tno, name, k, lo, hi, unit, rz) {
     return '<div class="strip"><span class="nm"><span class="tno">' + tno + '</span>' + name + '</span><div class="bar" data-range="' + lo + ',' + hi + '">' + (rz || '') +
       '<div class="mk" data-bm="' + k + '" data-lo="' + lo + '" data-hi="' + hi + '"></div></div><span class="dig val"><span data-bv="' + k + '">0</span><span class="unit">' + unit + '</span></span></div>';
@@ -104,7 +104,7 @@
   });
   pri += '</div></div>';
   pri += '<div class="panel grow">' + ttl('1 次冷却材', '31-11') + strip('31-12', '炉入口', 'tIn', 260, 340, '℃', rzH(85)) + strip('31-13', '炉出口', 'tOut', 260, 340, '℃', rzH(88)) +
-    strip('31-14', '冷却材 平均', 'tCool', 260, 340, '℃', rzH(86)) + strip('31-15', '炉出口 サブクール', 'sub', 0, 50, '℃', rzL(10)) + strip('31-16', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) +
+    strip('31-14', '冷却材 平均', 'tCool', 260, 340, '℃', rzH(86)) + strip('31-15', 'サブクール', 'sub', 0, 50, '℃', rzL(10)) + strip('31-16', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) +
     '<div class="fz">' + kv('SG 伝熱 計', 'qSgT', 'MW') + kv('熱出力', 'thMW', 'MW') + '</div></div>' + ann('31-52', [['ГЦН 停止', 'anP1'], ['炉出口 温度 高', 'anP2'], ['サブクール 低', 'anP3'], ['1 次 流量 低', 'anP4'], ['余熱除去 運転', 'anP5'], ['崩壊熱 除去 中', 'anP6'], ['冷却材 温度 高', 'anP7'], ['燃料 温度 高', 'anP8']]) + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('加圧器 (1 次圧・水位制御)', '33-01') + strip('33-02', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) + strip('33-03', '加圧器 水位', 'pzL', 0, 100, '%', rzL(20) + rzH(80)) +
     strip('33-04', 'ヒータ 出力', 'pzH', 0, 100, '%') + strip('33-05', 'スプレイ弁', 'pzS', 0, 100, '%') + strip('33-06', '充てん', 'chg', 0, 100, '%') +
@@ -217,7 +217,7 @@
   saf += '<div class="pps-cells">' + cell('ГЕ 隔離', 'ge-iso', '隔離', 'geI', 'ge-norm', '待機', 'geN') +
     '<div><span class="lab">高圧注入</span><span class="grow">' + ind('注入中', 'hpiOn', 'rd') + '</span></div></div></div></div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(89)) + strip('62-33', '1 次 流量', 'flow', 0, 120, '%', rzL(25)) +
-    strip('62-34', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) + strip('62-35', '炉出口 サブクール', 'sub', 0, 50, '℃', rzL(10)) + strip('62-36', 'ПГ 水位 最低', 'sgMin', -1.5, 1.5, 'm', rzL(23)) + '</div>' +
+    strip('62-34', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) + strip('62-35', 'サブクール', 'sub', 0, 50, '℃', rzL(10)) + strip('62-36', 'ПГ 水位 最低', 'sgMin', -1.5, 1.5, 'm', rzL(23)) + '</div>' +
     rec('c8trY', '63-41', [['中性子出力', '#b8321f'], ['1 次 圧力', '#27407e'], ['主蒸気 圧力', '#2d7a36'], ['加圧器 水位', '#8a5a14']]) + '</div>';
   saf += '</div></div>';
 
@@ -311,7 +311,7 @@
     render();
   });
 
-  /* ---------------- 記録計 (7号機と同じ多軸目盛) ---------------- */
+  /* ---------------- 記録計 (4号機と同じ多軸目盛) ---------------- */
   var SPAN = 600, hist = [];
   function tlab(v, d) { var a = Math.abs(v); var t = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(d || 0); return (v < 0 ? '−' : '') + t; }
   function drawTrend(cv, series) {

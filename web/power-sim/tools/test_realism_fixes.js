@@ -1,7 +1,7 @@
 // 「リアルじゃない不具合は全部直して」(2026-12-12)で直した物の試験 (node tools/test_realism_fixes.js)
 // - 2号機 PWR: 制御棒の自動は平均温度を基準温度 Tref(タービン負荷から)に合わせる。系統の需要が 0 でも出力を下げない
-// - 5号機 GTCC: 並列の前は ST・発電機の出力が 0
-// - 6号機 揚水: 発電は水で昇速して自動並列。揚水は止まっている時だけ起動でき、SFC で昇速 → 並列 → 呼び水 → 揚水
+// - 9号機 GTCC: 並列の前は ST・発電機の出力が 0
+// - 10号機 揚水: 発電は水で昇速して自動並列。揚水は止まっている時だけ起動でき、SFC で昇速 → 並列 → 呼び水 → 揚水
 'use strict';
 var path = require('path');
 var J = function (f) { return require(path.join(__dirname, '../js/plants', f)); };
@@ -91,13 +91,13 @@ function maxOf(sim, sec, f) { var m = -Infinity; for (var i = 0; i < sec; i++) {
   b = B.createSimulator('bwr1100', 'rated'); b.stopFeedPump(0); b.stopFeedPump(1); b.stopFeedPump(2);
   var lmax = 0; for (var i = 0; i < 1500; i++) { b.step(1, 1); lmax = Math.max(lmax, b.getState().waterLevelM); }
   check('BWR 水位高 L8 で注水が止まり、水位は上がり続けない', lmax < 2.0, '最高 ' + lmax.toFixed(2) + ' m');
-  // 4号機 汽力
+  // 8号機 汽力
   var st = J('engine-steam.js').createSteamSimulator('rated'); st.tripTurbine(); s = run(st, 5);
   check('汽力 タービントリップでボイラトリップ (MFT)', !s.burning);
   check('汽力 MFT 後 5 秒で燃料はほぼ 0', s.fuelFlowKgS < 61 * 0.1, s.fuelFlowKgS.toFixed(1) + ' kg/s');
   for (var tt = 0; tt < 3600 && st.getState().speedRpm > 0; tt++) st.step(1, 1);
   check('汽力 タービンの惰性 10〜30 分', tt > 600 && tt < 1800, (tt / 60).toFixed(0) + ' 分');
-  // 5号機 GTCC
+  // 9号機 GTCC
   var G = J('engine-gtcc.js'), g = G.createSimulator('rated'); g.tripGT();
   var titMax = maxOf(g, 10, function (x) { return x.titC; }); s = g.getState();
   check('GTCC GT トリップ: 燃料はすぐ 0、入口温度は上がらない', s.fuelFlowKgS === 0 && titMax < 1650, 'TIT 最高 ' + titMax.toFixed(0));
@@ -110,7 +110,7 @@ function maxOf(sim, sec, f) { var m = -Infinity; for (var i = 0; i < sec; i++) {
   check('GTCC HP 蒸気圧力は 1 秒で 0.5 MPa 以上飛ばない', dpMax < 0.5, dpMax.toFixed(2) + ' MPa/s');
   g = G.createSimulator('rated'); g.openBreaker(); var ovs = maxOf(g, 30, function (x) { return x.speedRpm; }); s = g.getState();
   check('GTCC 負荷遮断: 一時的に行き過ぎて回り(+3〜+9%)、無負荷へ戻る', ovs > 3090 && ovs < 3270 && Math.abs(s.speedRpm - 3000) < 5 && s.fuelFlowKgS < 6, ovs.toFixed(0) + ' rpm');
-  // 6号機 揚水
+  // 10号機 揚水
   var hy = J('engine-hydro.js').createHydroSimulator('pumping'); hy.commandTrip(); s = run(hy, 60);
   check('揚水 揚水中の遮断: 電力は入らず、水も上げない', s.pumpInputMW === 0 && Math.abs(s.flowM3s) < 1 && s.mode === 'standby', s.mode + ' Q ' + s.flowM3s.toFixed(1));
 })();
