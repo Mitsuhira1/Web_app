@@ -884,3 +884,17 @@ body:has(.mp-h) #sheet .mjhand.small .mjt.mid{--w:min(25px,3.2vw)}
 .mp-h .mp-takob.n4{--ow:26px}.mp-h .mp-takob{grid-template-columns:136px auto minmax(0,1fr);padding-inline:8px;--hw:min(46px,13cqh)}.mp-h .mp-takob>.mp-tako{justify-self:start}.mp-h .mp-takom{gap:10px;padding-right:0}
 .play-screen.mp-h.mpg-takoyaki .mp-dock #acts .btn{padding:0 8px;font-size:13.5px}
 }
+.mp-v .mp-opps.n3 .lpl .lj{margin-left:-27px;letter-spacing:-.06em}
+.mp .bjd small{font-size:13px}
+.mp-h.mpt-col.mpg-quarto{--sw:clamp(112px,15.6vw,146px)}
+@media (max-width:700px) and (orientation:landscape){.mp-h.mpt-col.mpg-geister .mp-pl .mp-av{display:none}.mp-h.mpt-col.mpg-geister{--sw:122px}}
+:root[data-theme="dark"] .mp-note{color:#e8bd6c}:root[data-theme="dark"] .mp-pl .mp-dot{box-shadow:0 0 0 1px #ffffff38;border-radius:50%}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mp-note{color:#e8bd6c}:root:not([data-theme="light"]) .mp-pl .mp-dot{box-shadow:0 0 0 1px #ffffff38;border-radius:50%}}
+/* CPU に任せている時の「解除」は、ほかのボタンと別の段に */
+.play-screen.mp-v .mp-dock:has(>#mpAuto):has(#acts .btn){flex-wrap:wrap}
+.play-screen.mp-v .mp-dock:has(#acts .btn)>#mpAuto{flex:1 0 100%;order:-1;height:44px;font-size:15px}
+.play-screen.mp-h.mpt-col .mp-dock>#mpAuto{flex:1 0 100%;order:0;height:44px;padding:0 4px;font-size:14px;white-space:nowrap}
+/* ルーレット: 「確定済み」は札の小さい字で分かる。横向きで回っている間は、画面全体を暗くする */
+.mpg-roulette .mp-note{display:none}
+.play-screen.mp-h.mpg-roulette .rq-layout:is(.is-spinning,.is-settling,.is-leaving) .rq-wheel-panel{inset:-56px 0 -58px;border-radius:0}
+.play-screen.mp-h.mpg-roulette .rq-layout:is(.is-spinning,.is-settling,.is-leaving) .rq-wheel{width:min(92cqw,90cqh)}

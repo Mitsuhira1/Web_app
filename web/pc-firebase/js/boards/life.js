@@ -271,9 +271,10 @@
     if (view.h !== A.handle) { view.h = A.handle; view.z = Math.max(el.clientWidth / W, Math.min(el.clientWidth / W, el.clientHeight / H)); view.follow = -1; }
     if (mob && view.first !== A.handle) { view.first = A.handle; const [x, y] = P(b.players[A.mySeat >= 0 ? A.mySeat : b.turn].pos); centerOn(el, inner, W, H, x, y); } // スマホで開いた時だけ、自分のコマの所を見せる
     apply(el, inner, W, H);
+    const uz = () => parseFloat(document.body.style.zoom) || 1; // 「文字と部品の大きさ」などの倍率。指の位置(画面の px)を地図の px に直す
     // 拡大・縮小はピンチ(スマホ)とホイール(PC)のみ。ボタンは置かない(ユーザー決定 2026-11-30)
     // ホイールで拡大・縮小(カーソルの所が中心)
-    el.onwheel = (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, z0 = view.z; const zmin = Math.min(el.clientWidth / W, el.clientHeight / H);
+    el.onwheel = (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), mx = (e.clientX - r.left) / uz(), my = (e.clientY - r.top) / uz(), z0 = view.z; const zmin = Math.min(el.clientWidth / W, el.clientHeight / H);
       view.z = Math.min(2.2, Math.max(zmin, z0 * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); view.tx = mx - (mx - view.tx) * view.z / z0; view.ty = my - (my - view.ty) * view.z / z0; inner.style.transition = '';
       view.live = true; if (!view.raf) view.raf = requestAnimationFrame(() => { view.raf = 0; apply(el, inner, W, H); });
       clearTimeout(view.idle); view.idle = setTimeout(() => { view.live = false; apply(el, inner, W, H); }, 180); };
@@ -286,7 +287,7 @@
       try { el.setPointerCapture(e.pointerId); } catch (er) {}
       if (pts.size === 2) {
         const [p1, p2] = [...pts.values()], r = el.getBoundingClientRect();
-        pinch0 = { d: Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y)), z: view.z, tx: view.tx, ty: view.ty, mx: (p1.x + p2.x) / 2 - r.left, my: (p1.y + p2.y) / 2 - r.top };
+        pinch0 = { d: Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y)), z: view.z, tx: view.tx, ty: view.ty, mx: ((p1.x + p2.x) / 2 - r.left) / uz(), my: ((p1.y + p2.y) / 2 - r.top) / uz() };
         el.onpointermove = (ev) => {
           pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
           if (pts.size < 2 || !pinch0) return;
@@ -300,7 +301,7 @@
         return;
       }
       const sx = e.clientX, sy = e.clientY, tx0 = view.tx, ty0 = view.ty; let moved = false;
-      el.onpointermove = (ev) => { if (pts.size > 1) return; const dx = ev.clientX - sx, dy = ev.clientY - sy; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; el.classList.add('drag'); const uz = parseFloat(document.body.style.zoom) || 1; view.tx = tx0 + dx / uz; view.ty = ty0 + dy / uz; inner.style.transition = ''; apply(el, inner, W, H); };
+      el.onpointermove = (ev) => { if (pts.size > 1) return; const dx = ev.clientX - sx, dy = ev.clientY - sy; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; el.classList.add('drag'); view.tx = tx0 + dx / uz(); view.ty = ty0 + dy / uz(); inner.style.transition = ''; apply(el, inner, W, H); };
       el.onpointerup = el.onpointercancel = (ev) => { pts.delete(ev.pointerId); if (pts.size) return; el.onpointermove = null; el.classList.remove('drag'); if (ev.type === 'pointercancel' || moved) return;
         // 説明が出ている時は、盤のどこを押しても(ほかのマスでも)閉じるだけ
         const open = document.getElementById('lsq'); if (open && !open.hidden) { open.hidden = true; A.sfx('BACK'); return; }
