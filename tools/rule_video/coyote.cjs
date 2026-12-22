@@ -9,16 +9,16 @@ const HELP = () => {
 
 const step1 = async () => {
   D.setup(); await T.sleep(600);
-  T.ring('o', { el: D.card(0), pad: 5, rr: 8 });
+  T.ring('o', { el: D.card(0), pad: 1, rr: 8 });
   await T.cap('札は1人1枚。<em>自分の札だけ</em>、自分には見えません');
   await T.sleep(4800);
   T.clear('o');
-  for (const i of [1, 2, 3]) T.ring('c' + i, { el: D.card(i), pad: 4, rr: 8 });
+  for (const i of [1, 2, 3]) T.ring('c' + i, { el: D.card(i), pad: 1, rr: 8 });
   await T.cap('ほかの人の札は、全部見えます');
   await T.sleep(4200);
   T.clearPrefix('c');
-  for (const i of [0, 1, 2, 3]) T.ring('c' + i, { el: D.card(i), pad: 4, rr: 8 });
-  await T.cap('全員の札の<em>合計</em>がいくつかを、読み合うゲームです');
+  for (const i of [0, 1, 2, 3]) T.ring('c' + i, { el: D.card(i), pad: 1, rr: 8 });
+  await T.cap('全員の札の<em>合計</em>を、読み合うゲームです');
   await T.sleep(4800);
   T.clearPrefix('c');
   T.ring('l', { el: D.name(0), pad: 4, rr: 8 });
@@ -31,7 +31,7 @@ const step2 = async () => {
   D.setup(); await T.sleep(500);
   await T.cap('自分の番には、合計を<em>超えないと思う数</em>を言います');
   await T.sleep(4400);
-  await T.cap('見えている札は 4＋1＋3 で8。5なら、まず超えません');
+  await T.cap('見えている札は、合わせて8。5なら、まず超えません');
   await T.sleep(3400);
   await D.nudge(() => D.btn('＋'), 4); await T.sleep(500);
   await D.press('5 と宣言');
@@ -40,7 +40,7 @@ const step2 = async () => {
   await T.sleep(2800);
   await D.cpu(1, 1600);
   await D.cpu(1, 1000);
-  await T.cap('数は、だんだん<em>合計に近づき</em>ます');
+  await T.cap('数が、だんだん<em>合計</em>に近づきます');
   await T.sleep(4800);
   await D.end();
 };
@@ -48,16 +48,16 @@ const step2 = async () => {
 const step3 = async () => {
   D.setup(); await T.sleep(500);
   T.ring('b', { el: D.q('.cy3-bal'), pad: 2, rr: 14 });
-  await T.cap('前の人が<em>18</em>と言いました。見えている札は、合わせて10です');
+  await T.cap('前の人は<em>18</em>。見えている札は、合わせて10です');
   await T.sleep(5000);
   T.clear('b');
-  await T.cap('合計を<em>超えている</em>と思ったら、「コヨーテ！」と言います');
+  await T.cap('<em>言いすぎ</em>だと思ったら、「コヨーテ！」と言います');
   await T.sleep(4200);
   await T.cap(null);
   await D.press('コヨーテ!');
   await D.calm(); await T.sleep(500);
   T.ring('l', { el: D.name(3), pad: 4, rr: 8 });
-  await T.cap('合計は14。超えたので、<em>言いすぎた人</em>のライフが減ります');
+  await T.cap('合計は14。<em>言いすぎた人</em>のライフが減ります');
   await T.sleep(5800);
   await D.end();
 };

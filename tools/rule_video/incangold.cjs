@@ -129,16 +129,16 @@ const step5 = async () => {
 // ---- 6. 5 ラウンドで終わり
 const step6 = async () => {
   D.setup(); window.__holdResult = true; await T.sleep(500);
-  { const r = document.querySelector('#roundtag, .roundtag') || [...document.querySelectorAll('.stagehead *')].find((e) => /^ラウンド/.test(e.textContent.trim()) && !e.children.length); if (r) T.ring('r', { el: r, pad: 4, rr: 20 }); }
+  { const r = document.querySelector('#roundtag, .roundtag') || [...document.querySelectorAll('.stagehead *')].find((e) => /^ラウンド/.test(e.textContent.trim()) && !e.children.length); if (r) T.ring('r', { el: r, pad: 1, rr: 20 }); }
   await T.cap('全員が帰るか、バーストすると、1ラウンドが終わります');
   await T.sleep(4800);
   await T.cap('これを<em>5ラウンド</em>くり返します。いまは最後のラウンドです');
   await T.sleep(5000);
   T.clear('r');
   await T.cap('残っているのは<em>あなただけ</em>。欲ばらずに帰ると…');
-  await T.sleep(3600);
+  await T.sleep(4200);
+  await T.cap(null); // 残りは自分だけなので、押すとすぐ「帰還」の札が出る
   await D.press('帰る');
-  await T.cap(null);
   await D.calm(); await T.sleep(500);
   T.ring('t', D.area(0));
   await T.cap('テントの宝石がいちばん多い<em>あなたの勝ち</em>です');

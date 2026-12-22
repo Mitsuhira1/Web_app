@@ -4,7 +4,7 @@ const { run } = require('./nine.cjs');
 const HELP = () => {
   const E = [66, 74, 38], O = [584, 74, 25]; // renderBattleship の盤の場所(PC): 敵の海(配置中は自分の海)・自分の海
   D.cells = (ks, own) => { const [x, y, c] = own ? O : E, cs = ks.map((k) => k % 10), rs = ks.map((k) => Math.floor(k / 10)), a = Math.min(...cs), b = Math.min(...rs), p = own ? 1 : 0; return D.box(x + a * c - p, y + b * c - p, (Math.max(...cs) - a + 1) * c + p * 2, (Math.max(...rs) - b + 1) * c + p * 2, 6); };
-  D.sea = (own) => { const [x, y, c] = own ? O : E; return D.box(x - 3, y - 3, c * 10 + 6, c * 10 + 6, 4); };
+  D.sea = (own) => { const [x, y, c] = own ? O : E; return D.box(x, y, c * 10, c * 10, 3); };
   D.cell = (k) => D.q(`[data-bscell="${k}"]`);
   // マスを押す(手はまだ進まない) → 発射
   D.aim = async (k, ms = 1100) => { await D.point(D.cell(k), ms); await T.press(D.cell(k)); await T.sleep(700); };
@@ -19,7 +19,7 @@ const step1 = async () => {
   await T.cap('おたがいに船をかくして、<em>撃ち合う</em>ゲームです');
   await T.sleep(4600);
   T.ring('e', D.sea());
-  await T.cap('左は<em>敵の海</em>。船がどこにいるかは、見えません');
+  await T.cap('左は<em>敵の海</em>。船がどこにいるかは、沈めるまで見えません');
   await T.sleep(4800);
   T.clear('e'); T.ring('o', D.sea(true));
   await T.cap('右は<em>自分の海</em>。自分の船が5隻います');
