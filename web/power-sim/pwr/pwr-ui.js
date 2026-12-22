@@ -498,7 +498,7 @@
     if (!tgt && selEq) reps.forEach(function (r) { if (r.eq === selEq && !tgt) tgt = r; });
     if (!tgt) reps.forEach(function (r) { if (r.st === 'new' && !tgt) tgt = r; });
     setTxt($('#repTgtNo'), tgt ? '#' + String(tgt.id).padStart(2, '0') : '');
-    setTxt($('#repTgtNm'), tgt ? (tgt.name + ' / ' + tgt.msg) : '未対応報告なし');
+    setTxt($('#repTgtNm'), tgt ? (tgt.name + ' / ' + (tgt.msg || tgt.what)) : '未対応報告なし');
     var reqBtn = $('#repReq');
     if (reqBtn) {
       var canReq = !!(tgt && tgt.st === 'new');

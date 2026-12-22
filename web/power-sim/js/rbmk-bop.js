@@ -1082,8 +1082,8 @@
       case 'sc-man': tb.auto = false; return true;
       case 'tvsel-startup': if (tb.main && sim.thermalFrac > 0.2) return '熱出力 20% 超ではタービン起動弁へ戻せない'; tb.main = false; return true;
       case 'tvsel-main': if (!tb.main && (g80 = this._gate80())) return g80; tb.main = true; return true;   // 原作: 80 MW で主弁へ (圧力の条件なし。並列時の圧力が設定になるため 2026-12-16)
-      case 'tpset-plus': tb.pset = clamp(Math.round((tb.pset + 0.05) * 100) / 100, 5, 8); return true;
-      case 'tpset-minus': tb.pset = clamp(Math.round((tb.pset - 0.05) * 100) / 100, 5, 8); return true;
+      case 'tpset-plus': tb.pset = clamp(Math.round((tb.pset + 0.05) * 100) / 100, 4, 8); return true;
+      case 'tpset-minus': tb.pset = clamp(Math.round((tb.pset - 0.05) * 100) / 100, 4, 8); return true;
       case 'sync-on': if (tb.syncOn) return false; tb.syncOn = true; return true;
       case 'sync-off': if (!tb.syncOn) return false; tb.syncOn = false; return true;
       case 'avr-auto': if (tb.avr !== false) return false; tb.avr = true; return true;
@@ -1104,7 +1104,7 @@
         if (Math.abs(slip) > 0.15 || Math.abs(tb.phase) > 25) {
           tb.vib += 5; this.breakEq('gen', '非同期 投入'); sim.tripTurbine(); return true;
         }
-        tb.brk = true; tb.pset = clamp(Math.round(sim.drumPressureMPa * 20) / 20, 5, 8); tb.pInt = 0;   // 原作: 投入した時の主蒸気圧力をそのまま圧力設定にする
+        tb.brk = true; tb.pset = clamp(Math.round(sim.drumPressureMPa * 20) / 20, 4, 8); tb.pInt = 0;   // 原作: 投入した時の主蒸気圧力をそのまま圧力設定にする
         this._event('発電機 遮断器 投入'); return true;
       case 'brk-open':
         if (!tb.brk) return false;   // 既にその状態の操作は無効(計算側ガード)

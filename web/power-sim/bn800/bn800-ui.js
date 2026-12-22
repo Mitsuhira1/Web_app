@@ -623,7 +623,7 @@
     get: function (s) { return s.feedValve; }, set: function (s, v) { s.feedValve = Math.max(0, Math.min(1, v)); },
     isAuto: function (s) { return s.feedAuto; }, setAuto: function (s, on) { s.feedAuto = !!on; } });
   PPSMA.add({ id: 'b7tv', name: '蒸気加減弁', tag: '51-11', stroke: 10, ramp: 60,
-    get: function (s) { return s.tvTarget; }, set: function (s, v) { s.setTV(v); }, blocked: function (s) { return s.tgTripped; } });
+    get: function (s) { return s.tvTarget; }, set: function (s, v) { s.setTV(v); }, blocked: function (s) { return s.tgTripped || s.brk; } });   // 並列中は負荷設定 (出力調節) が弁を動かす。手動の指令が残って弁を引き戻さないようにする
   PPSMA.add({ id: 'b7ld', kind: 'sp', name: '負荷設定', tag: '51-21', lo: 0, hi: 900, labels: [0, 450, 900], unit: 'MW', dec: 0, cells: 4,
     sp: function (s) { return s.loadSet; }, pv: function (s) { return s.getState().elecMW; },
     dn: function (s) { s.setLoad(s.loadSet - 10); }, up: function (s) { s.setLoad(s.loadSet + 10); } });

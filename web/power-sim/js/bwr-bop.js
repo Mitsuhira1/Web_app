@@ -524,6 +524,10 @@
     if (!st.turbineTripped && tb.rolling) {
       sim.tgRoll = true;
       sim.tgSpeedFrac = clamp(tb.rpm / RATED_RPM, 0, 1.2);
+    } else if (st.turbineTripped) {
+      // 惰行は計算の本体 (engine-bwr) の回転数に合わせる。ターニングの低速域は復水器側の値を主操作盤へ渡す
+      if (sim.tgSpeedFrac * RATED_RPM > 5) tb.rpm = sim.tgSpeedFrac * RATED_RPM;
+      else sim.tgSpeedFrac = tb.rpm / RATED_RPM;
     }
 
     // オフガス(OG) & 水素水化学(HWC)

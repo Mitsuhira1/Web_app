@@ -414,7 +414,7 @@
     }
     else { this.elec = 0; this.rpm = clamp(this.rpm + (Pmech * 6 - this.rpm * 0.002 * (this.rpm > 0 ? 1 : 0) - (Pmech < 1 ? 2 : 0)) * h * 0.5, 0, 3300); }
     if (this.rpm > 3300 && !this.tgTripped) this.tgTrip('過速度');
-    this.vacuum += ((this.cwOn ? 95 : 0) - this.vacuum) * Math.min(1, h / 60) - (this.steamFlow > 0 && !this.cwOn ? 0.5 * h : 0);
+    this.vacuum = Math.max(0, this.vacuum + ((this.cwOn ? 95 : 0) - this.vacuum) * Math.min(1, h / 60) - (this.steamFlow > 0 && !this.cwOn ? 0.5 * h : 0));
     if (this.vacuum < 60 && !this.tgTripped) this.tgTrip('真空 低');
     // --- 炉容器 Na 液位 (熱膨張) とカバーガス
     var rhoAvg = naRho((this.tHot + this.tCold) / 2);

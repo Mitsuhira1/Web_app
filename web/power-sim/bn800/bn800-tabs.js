@@ -29,12 +29,18 @@
   var msg = '';
   function note(t) { msg = t; var el = $('b7note'); if (el) el.textContent = t; }
 
+  var cwSim = null, cwLast = false;
   function step(dt) {
     var sim = S(), g = sim.getState();
     var stTph = g.steamFlow * 3.6, fwTph = g.feedFlow * 3.6;
     // 循環水ポンプの台数 → エンジンの循環水 (0 台で停止)
     var cwN = fc.state.cond.cw.filter(function (c) { return c.run; }).length;
-    if ((cwN > 0) !== !!sim.cwOn) sim.setCW(cwN > 0);
+    if ((cwN > 0) !== !!sim.cwOn) {
+      // 主操作盤の 循環水 入/切 や母線の電圧低下で変わった時はポンプ側を合わせ、復水器の盤のポンプで変わった時はエンジン側を合わせる
+      if (sim === cwSim && !!sim.cwOn !== cwLast) fc.state.cond.cw.forEach(function (c) { c.run = !!sim.cwOn; });
+      else sim.setCW(cwN > 0);
+    }
+    cwSim = sim; cwLast = !!sim.cwOn;
     var r = fc.step(dt, { steamFlowTph: stTph, feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
     // Na 純化 (コールドトラップ): 運転で O2 は 1 ppm へ、止めると上がる。閉塞温度は O2 から
     M.ct.forEach(function (c, i) {

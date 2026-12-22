@@ -20,11 +20,17 @@
     tgear: cold, tgRpm: 0, avr: !cold,
     vib: 1.2, dexp: 0.4, brgT: cold ? 25 : 64, metT: cold ? 30 : 270, phase: 0
   };
+  var cwSim = null, cwLast = false;
   function step(dt) {
     var sim = S(), g = sim.getState();
     var stTph = g.steamFlow * 3.6, fwTph = g.feedFlow * 3.6;
     var cwN = fc.state.cond.cw.filter(function (c) { return c.run; }).length;
-    if ((cwN > 0) !== !!g.cwOn) sim.setCW(cwN > 0);
+    if ((cwN > 0) !== !!sim.cwOn) {
+      // 主操作盤の 循環水 入/切 や母線の電圧低下で変わった時はポンプ側を合わせ、復水器の盤のポンプで変わった時はエンジン側を合わせる
+      if (sim === cwSim && !!sim.cwOn !== cwLast) fc.state.cond.cw.forEach(function (c) { c.run = !!sim.cwOn; });
+      else sim.setCW(cwN > 0);
+    }
+    cwSim = sim; cwLast = !!sim.cwOn;
     var r = fc.step(dt, { steamFlowTph: stTph, feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: g.bruK * 0.6 * RATED_TPH });
     M.lube.p = relax(M.lube.p, M.lube.run ? 0.15 : 0, dt, 4);
     M.ehc.p = relax(M.ehc.p, M.ehc.run ? 4.5 : 0, dt, 6);
