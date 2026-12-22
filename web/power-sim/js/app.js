@@ -238,7 +238,7 @@ function drawLfMap(cv,lf){
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   ctx.setTransform(k,0,0,k,0,0);var w=W/k,h=H/k;ctx.clearRect(0,0,w,h);ctx.fillStyle='#f3efdf';ctx.fillRect(0,0,w,h);
   var r=Math.min(w/4.6,h/2.5),cy=h/2+4,cx=[w/4,3*w/4],lg=document.documentElement.getAttribute('data-plang')||'ja',tit=lg==='en'?['UPPER','LOWER']:lg==='ru'?['ВЕРХ','НИЗ']:['上部','下部'];
-  ctx.font='12px "Power Panel Meiban",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='12px "Power Panel Maru",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   var col=function(v){if(v==null)return '#d9d3bd';var d=Math.max(-1,Math.min(1,(v-100)/20));return d>=0?'rgb('+Math.round(243-d*60)+','+Math.round(239-d*150)+','+Math.round(223-d*170)+')':'rgb('+Math.round(243+d*170)+','+Math.round(239+d*110)+','+Math.round(223+d*40)+')'};
   var ang=[[-Math.PI/2,0],[Math.PI,1.5*Math.PI],[Math.PI/2,Math.PI],[0,Math.PI/2]],lab=['I','II','III','IV'];
   for(var L=0;L<2;L++){

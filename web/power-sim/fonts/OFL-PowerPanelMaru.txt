@@ -4,7 +4,7 @@ Original font copyright: © 2014–2021 Adobe (http://www.adobe.com/).
 Debian source distribution notice: Copyright 2010–2012, Google Corporation.
 Upstream: https://github.com/notofonts/noto-cjk
 Modified by redrawing convex and concave outline corners and stroke
-terminals, adding U+207B and U+2699, subsetting, renaming, and converting
+terminals, adding U+207B and U+2699 (v2: and Russian letters), subsetting, renaming, and converting
 to WOFF2. The modified font is distributed under the SIL OFL 1.1.
 
 -----------------------------------------------------------
