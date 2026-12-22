@@ -456,7 +456,7 @@
     var qSteamSide = (hpFlow * (hHP - hFeedLPin) + ipFlow * (hIP - hFeedLPin) + lpFlow * (hLP - hFeedLPin)) / 1000;
     result.qSteamNoReheatMW = qSteamSide;
     // --- 蒸気タービン: HP (主蒸気→再熱圧) / IP (再熱+IP蒸気→LP圧) / LP (→復水器)
-    var pCond = d.condenserPressureRatedKPa / 1000;
+    var pCond = clamp(exh.condKPa || d.condenserPressureRatedKPa, 1.5, 101.3) / 1000;   // 真空が悪いと低圧段の落差が減り、出力が下がる
     var h1 = hHP, s1 = sSuperKJkgK(pHP, d.hpTempC);
     var h2s = hIsentropicToKJkg(pHP, h1, s1, pIP);
     var h2 = h1 - d.etaST_HP * (h1 - h2s); // HP出口 = 低温再熱
@@ -517,7 +517,7 @@
     this.hpFlow = 0; this.ipFlow = 0; this.lpFlow = 0; this.stPowerMW = 0;
     this.hrsg = null;
     this.cwTempC = 20; this.cwFlowFrac = 1.0;
-    this.condPressureKPa = d.condenserPressureRatedKPa;
+    this.condPressureKPa = ic.started ? d.condenserPressureRatedKPa : 101.3;   // 起動前は真空破壊弁が開いていて大気圧
     this.gtTripped = false; this.stTripped = false;
     // 主操作盤の機器 (2026-12-09 監査: 未実装 (unimpl) だったボタンを全て実働化)
     this.coolIn = false;               // 吸気冷却 (蒸発式): 入口温度が下がり出力が上がる
@@ -837,17 +837,22 @@
     this._hrsgAge = (this._hrsgAge || 0) + h;
     var hrTarget = this._hrsgTarget;
     if (!hrTarget || this._hrsgAge >= 2.0) {
-      hrTarget = solveHRSG({ mGas: this.cycle.mGas, exhaustTempC: this.exhaustTempStateC, loadFrac: loadFracNow });
+      hrTarget = solveHRSG({ mGas: this.cycle.mGas, exhaustTempC: this.exhaustTempStateC, loadFrac: loadFracNow, condKPa: this.condPressureKPa });
       this._hrsgTarget = hrTarget; this._hrsgAge = 0;
     }
     this.hrsg = hrTarget;
     // 蒸気流量は熱容量から算定した時定数で遅れる
-    this.hpFlow += (hrTarget.hpFlow - this.hpFlow) * (1 - Math.exp(-h / d.tauHRSG_HP));
+    // 給水が来ないと、ドラムと蒸発管に残った水 (ドラムの水位計の下端より下に約 15 t。推定) を使い切った所で蒸気が出なくなる
+    var fwCapHP = this.hrsgFeedCapKgS == null ? Infinity : this.hrsgFeedCapKgS * 0.72;   // HP の分 (HP 129 / IP 29 / LP 24 kg/s)。gtcc-bop が給水ポンプ・復水から計算
+    var dryKg = -(450 * 14 + 15000), wet = clamp((this.hpInvKg - dryKg) / 1500, 0, 1);
+    var hpTgt = hrTarget.hpFlow * wet + Math.min(this.fwValveFrac * 160, fwCapHP, hrTarget.hpFlow) * (1 - wet);
+    this.hpFlow += (hpTgt - this.hpFlow) * (1 - Math.exp(-h / (wet < 1 ? 20 : d.tauHRSG_HP)));
     // HRSG HP ドラム水位 (在庫＋ライザボイド＋三要素制御のモデル)
     var hpRatedKgS = 128; // HP 蒸気の定格流量 [kg/s]
     // 在庫収支: 給水流量 fwKgS [kg/s] = 弁開度 × 160 (弁全開時の容量)。連続ブローダウンは HP 流量の 1%
-    var fwKgS = this.fwValveFrac * 160;
-    this.hpInvKg += (fwKgS - this.hpFlow - 0.01 * this.hpFlow) * h;   // dInv/dt = 給水 − 蒸気 − ブローダウン
+    var fwKgS = Math.min(this.fwValveFrac * 160, fwCapHP);
+    this.hpInvKg = Math.max(dryKg, this.hpInvKg + (fwKgS - this.hpFlow - 0.01 * this.hpFlow) * h);
+    this.hrsgDry = this.hpInvKg <= dryKg + 750 && this.ignited;   // dInv/dt = 給水 − 蒸気 − ブローダウン
     // 真水位 [mm]: 在庫偏差 [kg] をドラム断面の換算 (14 kg/mm) で水位に直したもの
     var trueLevelMm = clamp(this.hpInvKg / 14, -450, 450);
     // ライザボイド率: 定常値は HP 流量比で決まる。圧力が下がると飽和水のフラッシングで
@@ -877,13 +882,15 @@
     }
     this._alarm('HRSG_LVL_HIGH', this.hpLevelMm > 250, 'HRSG HPドラム水位高');
     this._alarm('HRSG_LVL_LOW', this.hpLevelMm < -250, 'HRSG HPドラム水位低');
-    this.ipFlow += (hrTarget.ipFlow - this.ipFlow) * (1 - Math.exp(-h / d.tauHRSG_IP));
-    this.lpFlow += (hrTarget.lpFlow - this.lpFlow) * (1 - Math.exp(-h / d.tauHRSG_LP));
+    var lowWet = hrTarget.hpFlow > 1 ? clamp(hpTgt / hrTarget.hpFlow, 0, 1) : 1;   // IP・LP も同じ給水ポンプから給水する
+    this.ipFlow += (hrTarget.ipFlow * lowWet - this.ipFlow) * (1 - Math.exp(-h / d.tauHRSG_IP));
+    this.lpFlow += (hrTarget.lpFlow * lowWet - this.lpFlow) * (1 - Math.exp(-h / d.tauHRSG_LP));
     // ST 出力: 遅れた流量でタービン計算をやり直す (流量だけ差し替えた近似計算)
     if (this._fhas('st.trip') && !this.stTripped) this.tripST(); // 故障: 蒸気タービンのトリップ (故障中は戻せない)
     if (this._fhas('gt.trip') && !this.gtTripped) this.tripGT();
     var stTarget = 0;
-    if (!this.stTripped && (this.hpFlow + this.ipFlow + this.lpFlow) > 0.5) {
+    // 蒸気タービンの止め弁・加減弁は制御油 (EHC) の圧力で開く。油圧が無いと蒸気は入らず、すべてバイパスへ流れる
+    if (!this.stTripped && this.stOilOk !== false && (this.hpFlow + this.ipFlow + this.lpFlow) > 0.5) {
       // 遅れた実流量と目標流量の比で ST 目標出力を補正する (段落計算自体は hrTarget の解を使う)
       stTarget = hrTarget.stMW * clamp((this.hpFlow + this.ipFlow + this.lpFlow) / Math.max(hrTarget.hpFlow + hrTarget.ipFlow + hrTarget.lpFlow, 0.01), 0, 1.3);
       stTarget = Math.min(stTarget, hrTarget.stMW * 1.05 + 5);
@@ -909,7 +916,8 @@
     var condTarget = saturationPressureMPa(condSatC + 273.15) * 1000;
     var airTgtKPa = this.vacIn ? 0 : 5; // 真空エゼクタ 切: 空気漏入で真空が悪化する
     this.condAirKPa += (airTgtKPa - this.condAirKPa) * (1 - Math.exp(-h / 300));
-    this.condPressureKPa += (clamp(condTarget + this.condAirKPa, 1.5, 60) - this.condPressureKPa) * (1 - Math.exp(-h / 60));
+    // 溜まった空気の分 (condAirExtKPa) は gtcc-bop の復水器 (真空ポンプ・グランド蒸気・真空破壊弁) から来る。上限は大気圧 (大気放出板が開く)
+    this.condPressureKPa += (clamp(condTarget + this.condAirKPa + (this.condAirExtKPa || 0), 1.5, 101.3) - this.condPressureKPa) * (1 - Math.exp(-h / 60));
     // 潤滑油ポンプ全停: 回転中・点火中に油圧なしが 10 秒続けば軸受保護でトリップ
     var oilNone = !this.oilPumpOn[0] && !this.oilPumpOn[1];
     if (oilNone && (this.ignited || this.speedFrac > 0.2)) {

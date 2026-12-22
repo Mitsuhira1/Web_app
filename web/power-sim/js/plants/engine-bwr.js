@@ -421,6 +421,7 @@
   /* 給水ポンプは 3 台とも運転員が台別に起動/停止する(各 50% 相当。系統図の吸込・吐出弁と直列) */
   Simulator.prototype.startFeedPump = function (i) {
     if (!this.feedPumpOn || this.feedPumpOn[i]) return false;
+    if (i < 2 && (this.msivNowF == null ? 1 : this.msivNowF) < 0.05) { this._event('IL_FAIL', '給水ポンプ FWP-' + 'AB'[i] + ' 起動不可: 駆動蒸気なし (主蒸気隔離弁 閉)'); return false; }
     this.feedPumpOn[i] = true; this._event('FWP_START', '給水ポンプ FWP-' + 'ABC'[i] + ' 起動'); return true;
   };
   Simulator.prototype.stopFeedPump = function (i) {
@@ -466,11 +467,13 @@
   };
   /* ECCS の手動起動 (押すたび起動/停止)。HPCS は高圧でも注水できる。LPCS はポンプは回るが揚程の限界で高圧では入らない。SLC はホウ酸注入 */
   Simulator.prototype.toggleHpcs = function () {
+    if (this.eccsLost && !this.hpcsOn) { this._event('IL_FAIL', 'HPCS 起動不可: ポンプ室に蒸気 (格納容器 破損)'); return false; }
     this.hpcsOn = !this.hpcsOn;
     this._event(this.hpcsOn ? 'HPCS_START' : 'HPCS_STOP', 'HPCS ' + (this.hpcsOn ? '起動 (手動)' : '停止'));
     return this.hpcsOn;
   };
   Simulator.prototype.toggleLpcs = function () {
+    if (this.eccsLost && !this.lpcsOn) { this._event('IL_FAIL', 'LPCS 起動不可: ポンプ室に蒸気 (格納容器 破損)'); return false; }
     this.lpcsOn = !this.lpcsOn;
     this._event(this.lpcsOn ? 'LPCS_START' : 'LPCS_STOP', 'LPCS ' + (this.lpcsOn ? '起動 (手動)' : '停止'));
     return this.lpcsOn;
@@ -583,6 +586,8 @@
       if (this.flowAuto) this.fcvPos[fv] += (clamp(this.pumpCmd, 0, 1) - this.fcvPos[fv]) * (1 - Math.exp(-dt / 5));
     }
     this.spMean = (this.pumpSpd[0] * this.loopV[0] * (this.fcvPos ? this.fcvPos[0] : 1) + this.pumpSpd[1] * this.loopV[1] * (this.fcvPos ? this.fcvPos[1] : 1)) / 2;   // ループ別の実効回転 (弁開度・FCV 込み) の平均
+    // 水位が燃料上端 (−4.5 m) より下がると、ジェットポンプの吸込口 (炉心の高さの約 2/3) に水が届かなくなり、強制循環が失われる (範囲は推定)
+    if (this.levelTrueM < -4.5) this.spMean *= clamp((this.levelTrueM + 6.2) / 1.7, 0, 1);
     // 故障: 給水加熱器の喪失。value = 給水温度の低下 [K]。加熱器の熱容量で数分かけて下がる
     var fhl = this._fsum('feed.heaterLoss');
     var ftTarget = d.feedTempC - fhl;
@@ -687,6 +692,11 @@
       if (tvS != null) this.turbineValve = tvS;
     }
     var msivOpen = (this.msivOpen == null ? 1 : this.msivOpen) * (this.msivManF == null ? 1 : this.msivManF);
+    this.msivNowF = msivOpen;
+    // 給水ポンプ A・B はタービン駆動 (TDRFP)。駆動蒸気は主蒸気管と抽気で、どちらも隔離弁の下流にある。隔離弁が閉じると止まる
+    if (msivOpen < 0.05 && this.feedPumpOn) for (var td = 0; td < 2; td++) if (this.feedPumpOn[td]) {
+      this.feedPumpOn[td] = false; this._event('FWP_STOP', '給水ポンプ FWP-' + 'AB'[td] + ' 停止 (駆動蒸気 喪失)');
+    }
     var msivK = Math.min(msivOpen * 1.25, 1); // 隔離弁の下流 (タービン・バイパス) へ流せる量。1 系列あたり定格の 1.25 倍まで流せる。逃し安全弁は上流
     // タービンの回転数: 並列中は系統に合わせて定格。解列中は速度制御で昇速 (約 3 分で定格。圧力が定格の 40% 未満では昇速できない)。
     // トリップ・止めた後は惰性で回り下がる (定格から約 17 分)。解列中のタービンは無負荷で回す分の蒸気だけを通す (残りはバイパスへ)
@@ -711,11 +721,12 @@
     this.srvManKgS = srvMan * 0.06 * steamRated * clamp(pRatio, 0, 1.2);
     this.reliefKgS = relief;
     // RCIC (原子炉隔離時冷却系): 蒸気入口弁を開けるとタービン動のポンプが回り、注入弁を通して約 2.5% を注水する。圧力 0.5 MPa 未満では回らない
-    var rcicOk = this.pressureMPa > 0.5 && !this.dcLost ? this.pvF('rcicSt') : 0;   // 直流電源が尽きると RCIC は制御できず止まる
+    var rcicOk = this.pressureMPa > 0.5 && !this.dcLost && !this.eccsLost ? this.pvF('rcicSt') : 0;   // 直流電源が尽きると RCIC は制御できず止まる
     this.rcicRun = rcicOk > 0.3;
     this.rcicKgS = 0.025 * steamRated * rcicOk * this.pvF('rcicInj');
     var rcicSteam = 0.004 * steamRated * rcicOk;
     this.steamFlowKgS = steamTurb + bypass + relief + rcicSteam;
+    this.condSteamKgS = steamTurb + bypass;   // 復水器へ戻る蒸気。逃し安全弁・RCIC の蒸気は S/P へ行き、復水にはならない
     this.bypassKgS = bypass;   // 盤の BPV のランプ用(開いている間 開)
 
     // 圧力: 蒸気収支 x 潜熱 / 圧力キャパシタンス
@@ -746,10 +757,16 @@
     // 給水ポンプ 3 台 (各 50%) の吸込弁・吐出弁と、給水の A・B 系の出口弁 (電動)
     var fwE = 0; for (var fp = 1; fp <= 3; fp++) fwE += (this.feedPumpOn && !this.feedPumpOn[fp - 1] ? 0 : 1) * this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);   // 停止中のポンプは弁が開いていても送らない
     var fwCapV = Math.min(1, 0.5 * fwE / 1.15) * (this.pvF('fwL1') + this.pvF('fwL2')) / 2;
-    this.feedFlowKgS = Math.min(this.feedValve, fCapB != null ? fCapB : 1, fwCapV) * steamRated * 1.15 + (this.rcicKgS || 0);
+    // 復水ポンプが送れる量より多くは給水できない (bwr-bop がホットウェルと復水ポンプから計算)。復水が来なければ吸込圧力低で止まる
+    var condAv = this.condAvailKgS == null ? Infinity : this.condAvailKgS;
+    this.fwSuctT = condAv < 0.03 * steamRated ? (this.fwSuctT || 0) + dt : 0;
+    if (this.fwSuctT > 5 && this.feedPumpOn) for (var fs = 0; fs < 3; fs++) if (this.feedPumpOn[fs]) {
+      this.feedPumpOn[fs] = false; this._event('FWP_STOP', '給水ポンプ FWP-' + 'ABC'[fs] + ' 停止 (吸込圧力 低)');
+    }
+    this.feedFlowKgS = Math.min(Math.min(this.feedValve, fCapB != null ? fCapB : 1, fwCapV) * steamRated * 1.15, condAv) + (this.rcicKgS || 0);
 
     // ECCS (手動起動分。水位 L1 では HPCS/LPCS が自動起動する。LPCS の注入は揚程の限界で圧力が高いと入らない)
-    if (!this.ic.cold && levelInd < -2.2) {
+    if (!this.ic.cold && levelInd < -2.2 && !this.eccsLost) {
       if (!this.hpcsOn) { this.hpcsOn = true; this._event('HPCS_START', 'HPCS 自動起動 (水位低 L1)'); }
       if (!this.lpcsOn) { this.lpcsOn = true; this._event('LPCS_START', 'LPCS 自動起動 (水位低 L1)'); }
     }
@@ -765,8 +782,8 @@
     } else if (levelInd < 1.0) this.l8Trip = false;
     if (levelInd < -2.0) this.hpcsL8 = false;
     var eb = this.eccsBus || [true, true];   // 非常用母線 [Div-I (SA: LPCS), Div-III (HPCS 専用 EDG-H)]。bwr-bop が設定
-    this.hpcsKgS = this.hpcsOn && !this.hpcsL8 && eb[1] ? 315 : 0;
-    this.lpcsKgS = this.lpcsOn && eb[0] ? 900 * clamp((3.0 - this.pressureMPa) / 3.0, 0, 1) : 0;
+    this.hpcsKgS = this.hpcsOn && !this.hpcsL8 && eb[1] && !this.eccsLost ? 315 : 0;
+    this.lpcsKgS = this.lpcsOn && eb[0] && !this.eccsLost ? 900 * clamp((3.0 - this.pressureMPa) / 3.0, 0, 1) : 0;
     // SLC: ホウ酸タンク (約 30 分で空) から注入。ホウ素の効きは約 25 分で最大に達し、止めても残る
     this.slcKgS = (this.slcOn && this.slcTank > 0) ? 12 : 0;
     if (this.slcKgS > 0) {
@@ -893,6 +910,7 @@
       feedAuto: this.feedAuto, feedPumpOn: this.feedPumpOn ? this.feedPumpOn.slice() : [true, true, true],
       crdPumpOn: this.crdPumpOn ? this.crdPumpOn.slice() : [true, false], fcvPos: this.fcvPos ? this.fcvPos.slice() : [1, 1], flowAuto: !!this.flowAuto,
       bpvMan: this.bpvMan == null ? -1 : this.bpvMan, bypassFrac: (this.bypassKgS || 0) / this._steamRatedKgS(sat),
+      condSteamKgS: this.condSteamKgS == null ? this.steamFlowKgS : this.condSteamKgS, pcvFailed: !!this.pcvFailed,
       hpcsOn: !!this.hpcsOn, lpcsOn: !!this.lpcsOn, slcOn: !!this.slcOn,
       hpcsKgS: this.hpcsKgS || 0, lpcsKgS: this.lpcsKgS || 0, slcKgS: this.slcKgS || 0, slcTank: this.slcTank == null ? 1 : this.slcTank,
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,

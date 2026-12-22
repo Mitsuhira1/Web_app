@@ -325,12 +325,15 @@
   // 2〜6号機の警報窓の音。窓ごとに決まった音を割り当て、同じ号機の違う警報が同じ音にならないようにする(2026-12-13 ユーザーの指示
   // 「まったく違う警報に同じ音が使われてるのは問題」)。[赤(トリップ等)の時の音, 黄の時の音]。その色にならない窓は null。
   // リングハルス原発の録音(npp_alarm_*)は原子力の号機(1〜3号機)だけ。汽力・GTCC・揚水は使わない(2026-12-13 ユーザーの指示)。
-  // キーは盤の窓の id(id の無い 2号機は並び順 a0〜a11)
+  // キーは盤の窓の id
   var FA = function (n) { return 'firealarm_0' + n; }, WB = function (n) { return 'warning_beep_0' + n; };
   var WIN_SND = {
-    pwr: {   // 一次圧力高, 一次圧力低, 加圧器水位高, 加圧器水位低, SG水位低, SG圧力高, 一次流量低, 出力高, 燃料温度高, Xe蓄積, TGトリップ, 原子炉トリップ
-      a0: ['npp_alarm_03', FA(1)], a1: [null, FA(2)], a2: [null, FA(3)], a3: [null, FA(4)], a4: ['pp_alarm_01', FA(5)], a5: ['pp_alarm_02', FA(6)],
-      a6: [null, FA(7)], a7: ['pp_alarm_03', WB(1)], a8: ['npp_alarm_02', WB(2)], a9: [null, WB(3)], a10: ['npp_alarm_04', null], a11: ['npp_alarm_01', null]
+    // 2号機は窓が 12 → 16 → 20 枚に変わったので、並び順でなく窓の id で決める (2026-12-22。並び順のままで、トリップの音が真空低などに付き、トリップの窓は無音だった)
+    pwr: {
+      'pa-PRESS_HI': ['npp_alarm_03', FA(1)], 'pa-PRESS_LO': [null, FA(2)], 'pa-PZR_HI': [null, FA(3)], 'pa-PZR_LO': [null, FA(4)], 'pa-SG_LVL_LO': ['pp_alarm_01', FA(5)],
+      'pa-SG_P_HI': ['pp_alarm_02', FA(6)], 'pa-RCS_FLOW_LO': [null, FA(7)], 'pa-PWR_HI': ['pp_alarm_03', WB(1)], 'pa-SG_LVL_HI': ['alarm_clock_loop', WB(2)], 'pa-VAC_LO': [null, WB(3)],
+      'pa-TG_TRIP': ['npp_alarm_04', null], 'pa-RX_TRIP': ['npp_alarm_01', null], 'pa-SI_ACT': ['npp_alarm_02', null], 'pa-MSR_MOIST': [null, 'bell_01'], 'pa-AFD_DEV': [null, 'beep_alarm_01'],
+      'pa-BUS_LO': [null, 'pc_beep_01'], 'pa-CST_LO': [null, 'pc_beep_02'], 'pa-RWST_CCW': [null, 'pc_beep_03'], 'pa-NIS_BLK': [null, 'pc_beep_04'], 'pa-SEAL_HI': [null, 'pc_beep_05']
     },
     bwr: {
       ann_pressHi: [null, FA(1)], ann_pressHiHi: ['npp_alarm_03', null], ann_lvlLo: [null, FA(2)], ann_lvlLoLo: ['npp_alarm_04', null],

@@ -504,6 +504,8 @@
       usedStartPumpHack = true;
     }
 
+    sim.p14Byp = this._byp('atrip');
+    sim.cstEmpty = this.cst[0] + this.cst[1] < 0.04;
     // ---- 3) コア物理ステップ実行 (engine-pwr.js) ----
     sim.step(h, 1);
 
@@ -589,7 +591,7 @@
       lp.dT = loopDt;
       var sgBias = (fiv - msiv) * 6.0 + (li - 1.5) * 0.6;
       if (li === (st.sgtrSG || 1) - 1) sgBias += (st.sgtrBias || 0) * 100;   // SG 伝熱管破断: 破損 SG の水位が上がる
-      lp.sgLevelPct = clamp(st.sgLevelFrac * 100 + sgBias, 10, 140);
+      lp.sgLevelPct = clamp(st.sgLevelFrac * 100 + sgBias, 10, 150);
       // 二次系導電率が高いと SG 汚れ進行
       if (this.secCond > 0.5 && st.thermalFrac > 0.1) lp.sgFouling = clamp(lp.sgFouling + (this.secCond - 0.5) * 2e-5 * h, 0, 0.3);
       else if (this.sgbd.open && this.sgbd.flowPct > 30) lp.sgFouling = Math.max(0, lp.sgFouling - 1e-5 * h);
@@ -855,7 +857,10 @@
     this.condLeakTph = leakTph;
     // ホットウェル水位制御 (補給弁 + 復水還流 - 復水ポンプ吸込)
     var steamTph = (st.steamFlowFrac + (st.steamDumpFrac || 0)) * F_STEAM_TPH;
-    var feedTph = st.feedFlowFrac * F_STEAM_TPH;
+    var feedTph = (st.feedFlowFrac - st.afwFlowFrac) * F_STEAM_TPH;   // 補助給水は復水器でなく復水貯蔵タンクから (A・B 各 約 900 m³)
+    if (st.afwFlowFrac > 0) for (var ci = 0; ci < 2; ci++) this.cst[ci] = Math.max(0, this.cst[ci] - st.afwFlowFrac * F_STEAM_TPH / 3600 * h / 1800);
+    if (this.cst[0] + this.cst[1] < 0.04 && !this._cstMsg) { this._cstMsg = true; this._msg('復水貯蔵タンク 空: 補助給水 停止'); }
+    if (this.cst[0] + this.cst[1] > 0.1) this._cstMsg = false;
     var cpRun = this.cp.filter(function (c, i) { return c.run && this.xv['cp' + (i + 1)] > 0.1; }, this).length;
     if (this.hw.auto) this.hw.valve = clamp((-this.hw.level) / 300 + 0.15, 0, 1);
     var makeupTph = (this.cst[0] + this.cst[1] > 0.08) ? this.hw.valve * 450 : 0;
@@ -991,6 +996,7 @@
     tb.msrTempC = relax(tb.msrTempC, msrActive ? (steamTemp - 15) : Math.min(steamTemp - 75, 160), h, 45);
     tb.moisturePct = (st.steamFlowFrac > 0.05) ? (msrActive ? 0.8 : 8.5 * clamp(st.steamFlowFrac, 0.2, 1)) : 0;
     var vibTgt = (tb.rpm < 20) ? 0.1 : (0.9 + 0.6 * (tb.rpm / RATED_RPM) + tb.bowed + (tb.moisturePct > 4 ? 1.8 : 0) + (Math.abs(tb.dexp) > 2.2 ? 1.5 : 0));
+    if (st.mslWaterKg > 500 && !sim.turbineTripped && st.steamFlowFrac > 0.02 && tb.rpm > 300) vibTgt += 6.5;   // 主蒸気管の水がタービンへ入る (P-14 を除外した時)
     tb.vib = clamp(relax(tb.vib, vibTgt, h, 15), 0, 10);
 
     // 振動・伸び差・軸受温度トリップ保護
@@ -1103,7 +1109,11 @@
       { id: 'MSR_MOIST',   tag: '52-15', ja: 'MSR・振動高',    lv: tb.vib > 6.5 ? 2 : ((tb.moisturePct > 4 && s.powerFrac > 0.25) || tb.vib > 4.0 ? 1 : 0) },
       { id: 'RWST_CCW',    tag: '62-11', ja: 'RWST/CCW 異常',  lv: sf.rwstPct < 25 || sf.ccwTempC > 50 ? 1 : 0 },
       { id: 'TG_TRIP',     tag: '51-01', ja: 'TG トリップ',    lv: s.turbineTripped && (s.powerFrac > 0.05 || tb.rpm > 100) ? 2 : 0 },
-      { id: 'RX_TRIP',     tag: 'A3-1',  ja: '原子炉トリップ', lv: s.scramActive ? 2 : 0 }
+      { id: 'RX_TRIP',     tag: 'A3-1',  ja: '原子炉トリップ', lv: s.scramActive ? 2 : 0 },
+      { id: 'SG_LVL_HI',   tag: '28-03', ja: 'SG水位 高',       lv: s.p14 ? 2 : (has('SG_LEVEL_HIGH') ? 1 : 0) },
+      { id: 'CST_LO',      tag: '41-02', ja: 'CST水位 低',      lv: Math.min(this.cst[0], this.cst[1]) < 0.20 ? 1 : 0 },
+      { id: 'BUS_LO',      tag: '63-05', ja: '母線電圧 低',     lv: sf.loopLost ? 1 : 0 },
+      { id: 'SI_ACT',      tag: '62-01', ja: '安全注入 作動',   lv: s.siCmd ? 2 : 0 }
     ];
     return list;
   };

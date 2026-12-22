@@ -349,6 +349,7 @@
       feedFlowTph: feedTph + sootSteamTph,
       bypassFlowTph: bypTph,
       auxSt: tb.auxSt || st.drumPressureMPa > 1.0,
+      gland: !!tb.gland,
       cpBroken: !!broken.cp,
       vpBroken: !!broken.vp,
       bypCp: this._bypFlag('cp'),
@@ -362,6 +363,12 @@
       }
     });
     sim.setCoolingWater(fcOut.cwFrac, st.cwTempC || 20);
+    sim.condAirExtKPa = fcOut.airKPa;
+    sim.stOilOk = !!tb.ehc;
+    if (!tb.ehc && (st.synchronized || st.rolling) && !st.turbineTripped) {   // 止め弁・加減弁は制御油の圧力で開いている
+      sim.tripTurbine();
+      this._maint.pushMsg('EHC 制御油圧 なし: タービントリップ', this.t);
+    }
     // 脱気器水位/圧力低による BFP 保護
     if (fc.da && (fc.da.level < 0.35 || fc.da.press < 0.14) && !this._bypFlag('bfp') && st.feedPumpsRunning > 0) {
       sim.stopBfp(0); sim.stopBfp(1); this.mbfpRun = false;

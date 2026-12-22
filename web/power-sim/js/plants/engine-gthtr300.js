@@ -245,11 +245,15 @@
     var tPcIn = (mT * tRecLpOut + (mdot - mT) * (tCo - 273.15)) / mdot;   // 前置冷却器 入口 (バイパスと合流)
     this.tTurbOut = tTout - 273.15; this.tCompOut = tCo - 273.15; this.tRecHotIn = tHotIn;
     this.tCoreIn += (tRecOut - this.tCoreIn) * Math.min(1, h / 20);  // 再生器の金属で遅れる (推定)
-    // 前置冷却器: 送風機台数で圧縮機入口温度が決まる
+    // 前置冷却器 (乾式空冷): 出口 (圧縮機入口) と外気 20 ℃ との差は、流量に比例し送風機の台数に反比例する (4 台・定格流量で 8 ℃)。
+    // 送風機が 0 台だと自然通風だけ (0.1 台分。推定) なので、ヘリウムはほとんど冷えずに出てくる。入口より冷えない・入口より熱くならない範囲に収める。
+    // 捨てられなかった熱は系統に残り、圧縮機入口 → 圧縮機出口 → 再生器 → 前置冷却器入口と回って温度が上がり続ける (2026-12-21。前は 320 ℃ で止まり、熱が消えていた)
     var qPc = mdot * CP * (tPcIn - this.tCompIn) / 1e3;
     var fansEff = Math.max(0, this.precoolFans - (this._fsum ? this._fsum('fan.loss') : 0));   // 故障: 送風機の停止
-    var tCiTarget = 20 + (fansEff > 0 ? 8 * 4 / fansEff : 300) * Math.max(0.05, mdot / d.flow);
-    this.tCompIn += (Math.min(tCiTarget, 400) - this.tCompIn) * Math.min(1, h / 30);
+    var dPc = Math.max(1, tPcIn - 20), app = 8 * 4 / Math.max(fansEff, 0.1) * Math.max(0.05, mdot / d.flow);
+    if (this.scs) app = Math.min(app, 300 * Math.max(0.05, mdot / d.flow));   // 停止時冷却系は自分の冷却器を持つ
+    var tCiTarget = 20 + app / Math.pow(1 + Math.pow(app / dPc, 3), 1 / 3);
+    this.tCompIn += (tCiTarget - this.tCompIn) * Math.min(1, h / 30);
     this.qPrecool = Math.max(0, qPc);
     this.netW = (this.wT - this.wC) * 0.882 - 4 * spdFrac * spdFrac;     // 機械・発電機損失 (推定, 定格 ≈ 275 MWe)
     this.p = 7.0 * this.inv * (0.55 + 0.45 * spdFrac);
@@ -273,6 +277,8 @@
       this.rpm = clamp(this.rpm + Pnet * 0.9 * h - (this.rpm > 1 ? 0.3 * h : 0), 0, 4300);
     }
     if (this.rpm > R * 1.1 && !this.tgTripped) this.tgTrip('過速度');
+    // 圧縮機入口温度 高高: 圧縮機出口のヘリウム (定格 約 140 ℃) は炉容器などの圧力バウンダリも冷やすので、熱くなる前に止める (設定 60 ℃ は推定)
+    if (this.tCompIn > 60 && !this.tgTripped && this.rpm > R * 0.2) this.tgTrip('圧縮機入口温度 高 60 ℃');
     this._protect(h);
   };
 

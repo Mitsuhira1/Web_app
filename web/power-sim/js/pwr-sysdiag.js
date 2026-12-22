@@ -382,7 +382,7 @@
     S.cw0 = true; S.cw1 = true;
     S.cep0 = fwRun || !st.turbineTripped; S.cep1 = fwRun;
     var afw = !!st.afwOn;
-    S.afw0 = afw; S.afw1 = afw; V.afwv = afw;
+    S.afw0 = !!(st.afwElecRun && st.afwElecRun[0]); S.afw1 = !!(st.afwElecRun && st.afwElecRun[1]); V.afwv = afw;
 
     M.set({ d: D, m: Mm, s: S, v: V, p: P });
   }

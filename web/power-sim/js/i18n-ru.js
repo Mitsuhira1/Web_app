@@ -32,6 +32,7 @@
     "SIM RATE": "СКОРОСТЬ", "SIM SPEED": "СКОРОСТЬ", "LANGUAGE": "ЯЗЫК", "MENU": "МЕНЮ", "MANUAL": "РУЧН.", "MANUAL TRIP": "РУЧН. ОТКЛ.",
     "CIRC WATER": "ЦИРК. ВОДА", "CW FLOW": "РАСХ. ЦВ", "CIRC FLOW": "РАСХОД КМПЦ", "FEED PUMPS": "ПЭН", "FEED PUMP": "ПЭН", "CONDENSATE PUMPS": "КОНД. НАСОСЫ", "CONDENSATE PUMP": "КОНД. НАСОС",
     "FEED REG V": "РПК", "FEED CTRL VLV": "РПК", "FEED CONTROL": "РЕГ. ПИТАНИЯ", "FEED CTRL": "РЕГ. ПИТ.", "FEED VALVE": "ПИТ. КЛАПАН", "FEED VLV": "ПИТ. КЛАП.", "FW VLV": "РПК", "GOV VLV": "РК ТУРБ.", "GUIDE VANE": "НАПР. АППАРАТ",
+    "BUS VOLT LO": "НАПР. ШИН НИЗ.", "SI ACTUATED": "АВАР. ВПРЫСК", "AFD DEV": "АКС. ОФСЕТ", "ROD BLK / PERMIT": "ЗАПРЕТ ИЗВЛ.", "COND VAC LO": "ВАК. КОНД. НИЗ.", "RCP SEAL ABN": "УПЛОТН. ГЦН", "MSR / VIB HI": "СПП / ВИБР. ВЫС.", "RWST/CCW ABN": "RWST / CCW", "CST LEVEL LO": "УР. CST НИЗ.", "ST BEARING / LP BLADES": "ПОДШИПН. ПТ / ЛОП. ЦНД",
     "TURBINE TRIP": "ОТКЛ. ТУРБИНЫ", "TG TRIP": "ОТКЛ. ТГ", "TG STOP": "ОТКЛ. ТГ", "TG RESET": "ТГ СБР.", "GT TRIP": "ОТКЛ. ГТ",
     "AZ RESET": "СБРОС АЗ", "AZ-5 ACTUATE": "АЗ-5 СРАБ.", "AZ-5 PROTECTION": "ЗАЩИТА АЗ-5", "AUTO SCRAM": "АВТ. АЗ",
     "SHUTDOWN COOLING": "РАСХОЛАЖИВАНИЕ", "WON'T": "НЕ", "IN MACHINE": "В РЗМ",

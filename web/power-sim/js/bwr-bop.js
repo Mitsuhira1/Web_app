@@ -468,9 +468,9 @@
     rw.silicaPpb = clamp(relax(rw.silicaPpb, rwRun > 0 ? 110 : 480, dt, 80), 40, 1200);
 
     // 5. 復水・給水・復水器真空 (直接サイクル)
-    var steamTph = st.steamFlowKgS * 3.6;
-    var feedTph = st.feedFlowKgS * 3.6;
     var bypassTph = (st.bypassKgS || 0) * 3.6;
+    var steamTph = Math.max(0, st.condSteamKgS * 3.6 - bypassTph);   // タービンの排気。逃し安全弁・RCIC の蒸気は S/P へ行くので復水器には戻らない
+    var feedTph = Math.max(0, st.feedFlowKgS - (st.rcicKgS || 0)) * 3.6;
     var sjaeRun = og.sjae.filter(function (s) { return s.run; }).length;
     if (broken.sjae && sjaeRun > 0) sjaeRun = 0;
     fc.cond.vp = sjaeRun > 0; // BWR は SJAE が復水器空気抽出を担う
@@ -481,6 +481,7 @@
       feedFlowTph: feedTph,
       bypassFlowTph: bypassTph,
       auxSt: tb.auxSt || st.pressureMPa > 1.2,
+      gland: !!tb.gland,
       cwBroken: false,
       cpBroken: !!broken.cp,
       vpBroken: !!broken.sjae,
@@ -496,6 +497,8 @@
         }
       }
     });
+
+    sim.condAvailKgS = fcOut.cpCapTph / 3.6;   // 復水ポンプが送れる量が、給水できる量の上限になる
 
     // L8 水位高トリップ (+0.85m 相当)
     if (st.waterLevelM > 0.85 && !this._bypFlag('l8trip') && !st.turbineTripped) {
@@ -538,7 +541,7 @@
     }
     og.hwcPpm = og.hwcOn ? 0.8 : 0.0;
     og.n16Rad = clamp(relax(og.n16Rad, st.thermalFrac * (og.hwcOn ? 1.85 : 0.48), dt, 12), 0.02, 10);
-    og.stackRad = clamp(relax(og.stackRad, 0.05 + st.thermalFrac * 0.30 + (st.damaged ? 45.0 : 0) - (this.sgts.run ? 0.15 : 0), dt, 25), 0.02, 100);
+    og.stackRad = clamp(relax(og.stackRad, 0.05 + st.thermalFrac * 0.30 + (st.damaged ? (pcv.failed ? 100 : 45.0) : (pcv.failed ? 3.0 : 0)) - (this.sgts.run ? 0.15 : 0), dt, 25), 0.02, 100);
 
     // 7. Mark-II 格納容器(PCV)・サプレッションプール(S/P)・RHR・RCW/RSW・EDG(A/B/H)・SGTS
     var rcwOn = sf.rcw.filter(function (c) { return c.run; }).length;
@@ -571,26 +574,45 @@
     rhr.flowTph = rhrRun > 0 && rhr.mode !== 'off' ? rhrRun * 420 : 0;
     rhr.hxOutTempC = clamp(relax(rhr.hxOutTempC, rhrCooling ? (sf.rcwTempC + 6) : pcv.spTempC, dt, 25), 20, 120);
 
+    // 格納容器の限界: 最高使用圧力 310 kPa[gage] (1Pd)、限界圧力はその 2 倍 (2Pd = 620 kPa[gage]、200 ℃)。
+    //   根拠: 国内 BWR の重大事故対策の審査資料 (柏崎刈羽 6/7・東海第二) が 2Pd・200 ℃ を限界とする。ここでは 2Pd を超えると漏えい口が開くとする。
+    // 流れ出す量は絶対圧に比例 (臨界流)、大気圧に近づくと減る。ベントは 1Pd で定格熱出力の約 1% の蒸気 (15 kg/s)、破損口は約 0.3 m2 (推定)
+    var pOut = pcv.dwPressKPa, pSub = Math.sqrt(Math.max(0, 1 - Math.pow(101.3 / Math.max(pOut, 101.3), 2)));
+    var outKgS = ((pcv.ventOpen ? 0.0365 : 0) + (pcv.failed ? 0.44 : 0)) * pOut * pSub;
+    var psatSp = 0.61094 * Math.exp(17.625 * pcv.spTempC / (pcv.spTempC + 243.04));   // プール水温の飽和蒸気圧 kPa
+    var outSteamKgS = outKgS * clamp(psatSp / Math.max(pOut, 1), 0, 1);   // 出ていく気体のうち蒸気の分。プールが蒸発して補い、蒸発熱を奪う
+
     // サプレッションプール S/P 熱収支 (Mark-II: プール水 約 3,000 t、水面積 約 280 m2)
     // SRV 逃がし・RCIC 排気の蒸気が凝縮して昇温・水位上昇 (蒸気 1 kg で約 2.6 MJ)。RHR SPC は熱交 1 台あたり UA 約 0.67 MW/K
-    var spHeatKgS = (st.reliefKgS || 0) + (st.srvManKgS || 0) + (st.rcicRun ? 14 : 0);
+    var spHeatKgS = (st.reliefKgS || 0) + (st.rcicRun ? 14 : 0);   // reliefKgS には手動で開けた SRV の分も入っている
     var spMassKg = 3.0e6 + (pcv.spLevelM - 7.05) * 280 * 1000;
     var spInMW = spHeatKgS * (2.68 - 0.004186 * pcv.spTempC);
     var spOutMW = ((rhrCooling && rhr.mode === 'spc') ? 0.67 * rhrRun * Math.max(0, pcv.spTempC - sf.rcwTempC) : 0)
-      + 0.02 * Math.max(0, pcv.spTempC - 26);   // 壁・空調への放熱
-    pcv.spTempC = clamp(pcv.spTempC + (spInMW - spOutMW) * 1e6 * dt / (spMassKg * 4186), 18, 140);
-    pcv.spLevelM = clamp(pcv.spLevelM + (spHeatKgS - (rhr.mode === 'lpci' && rhrRun > 0 ? rhrRun * 120 : 0)) * dt / (1000 * 280), 5.5, 9.0);
+      + 0.02 * Math.max(0, pcv.spTempC - 26)   // 壁・空調への放熱
+      + outSteamKgS * 2.2;                     // ベント・破損口から出る蒸気の蒸発熱
+    pcv.spTempC = clamp(pcv.spTempC + (spInMW - spOutMW) * 1e6 * dt / (spMassKg * 4186), 18, 200);
+    // HPCS・LPCS は S/P から吸い込む
+    pcv.spLevelM = clamp(pcv.spLevelM + (spHeatKgS - outSteamKgS - (st.hpcsKgS || 0) - (st.lpcsKgS || 0) - (rhr.mode === 'lpci' && rhrRun > 0 ? rhrRun * 120 : 0)) * dt / (1000 * 280), 5.5, 9.99);
 
     // ドライウェル・ウェットウェル圧力: 窒素 (温度で膨張) + プール水温の飽和蒸気圧 + 水素
     var tK = pcv.spTempC + 273.15;
-    var psatSp = 0.61094 * Math.exp(17.625 * pcv.spTempC / (pcv.spTempC + 243.04));   // kPa
     var dwSprayCool = (rhrCooling && rhr.mode === 'spray') ? 1 : 0;
     var steamKPa = Math.max(0, psatSp - 3.5) * (dwSprayCool ? 0.3 : 1);
     var h2KPa = pcv.h2Pct * 1.2;
     if (!pcv.n2Kpa) pcv.n2Kpa = 101.8;
-    if (pcv.ventOpen) pcv.n2Kpa = relax(pcv.n2Kpa, 101.3 - steamKPa * 0.5, dt, 120);
-    var dwPTgt = clamp(pcv.n2Kpa * tK / 299.7 + steamKPa + h2KPa + (st.damaged && !pcv.ventOpen ? 25 : 0) - (dwSprayCool ? 4 : 0), 100.5, 620);
-    pcv.dwPressKPa = clamp(relax(pcv.dwPressKPa, dwPTgt, dt, 20), 100, 650);
+    // 窒素は出ていく気体と一緒に減る。圧力が高い時は空間 約 9,800 m3 が入れ替わる時間で決まる
+    if (pcv.ventOpen || pcv.failed) pcv.n2Kpa = relax(pcv.n2Kpa, Math.max(0, 101.3 - steamKPa), dt, pcv.failed ? 120 : (pOut > 130 ? 1400 : 120));
+    var dwPTgt = Math.max(100.5, pcv.n2Kpa * tK / 299.7 + steamKPa + h2KPa + (st.damaged && !pcv.ventOpen && !pcv.failed ? 25 : 0) - (dwSprayCool ? 4 : 0));
+    pcv.dwPressKPa = clamp(relax(pcv.dwPressKPa, dwPTgt, dt, 20), 100, 990);
+    if (!pcv.failed && pcv.dwPressKPa > 721) {
+      pcv.failed = true;
+      this._maint.pushMsg('格納容器 過圧破損 (限界圧力 620 kPa[gage] 超): 原子炉建屋へ蒸気 漏えい', this.t);
+      // 減圧でプール水が沸騰し、漏れた蒸気がポンプ室に回るので、S/P から吸い込むポンプと RCIC は使えなくなる
+      var lost = sim.hpcsOn || sim.lpcsOn || st.rcicRun || rhrRun > 0;
+      sim.hpcsOn = false; sim.lpcsOn = false; rhr.pumps.forEach(function (p) { p.run = false; });
+      if (lost) this._maint.pushMsg('ECCS ポンプ・RCIC 停止 (プール水 減圧沸騰・ポンプ室 蒸気)', this.t);
+    }
+    sim.pcvFailed = !!pcv.failed; sim.eccsLost = !!pcv.failed;
     var dwHeat = Math.max(0, pcv.spTempC - 35) * 0.5 + (st.damaged ? 60 : 0);
     pcv.dwTempC = clamp(relax(pcv.dwTempC, 32 + st.thermalFrac * 20 + dwHeat - (dwSprayCool ? 25 : 0), dt, 60), 25, 200);
     if (pcv.n2Makeup) pcv.o2Pct = clamp(pcv.o2Pct - dt * 0.12, 0.8, 20.9);
@@ -601,10 +623,10 @@
 
     // SGTS 建屋負圧・HEPA 差圧
     if (this.sgts.run && !broken.sgts) {
-      this.sgts.rbDpPa = clamp(relax(this.sgts.rbDpPa, -120, dt, 12), -200, 0);
+      this.sgts.rbDpPa = clamp(relax(this.sgts.rbDpPa, pcv.failed && outKgS > 1 ? 5 : -120, dt, 12), -200, 5);
       this.sgts.hepaDpKPa = clamp(this.sgts.hepaDpKPa + (dt / 3600) * (0.04 + (st.damaged ? 0.6 : 0)), 0.3, 3.0);
     } else {
-      this.sgts.rbDpPa = clamp(relax(this.sgts.rbDpPa, -25, dt, 20), -200, 5);
+      this.sgts.rbDpPa = clamp(relax(this.sgts.rbDpPa, pcv.failed && outKgS > 1 ? 5 : -25, dt, 20), -200, 5);
     }
 
     // 8. 収支・保守・警報履歴・自動スナップショット

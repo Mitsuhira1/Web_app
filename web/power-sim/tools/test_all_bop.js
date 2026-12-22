@@ -154,8 +154,8 @@ console.log('\n=== 3号機 BWR-5 Mark-II (js/bwr-bop.js) ===');
     bop.act('ads-act');
     for (var i = 0; i < 20; i++) bop.step(1, 2);
     var hotSp = bop.getState().pcv.spTempC;
-    // 3,000 t のプールに 40 秒のブローダウンで数℃ (実機相当の昇温速度)
-    assert.ok(hotSp > 30 && hotSp < 45, 'S/P heated to ' + hotSp);
+    // 3,000 t のプールに 40 秒のブローダウンで約 3℃ (4 弁 × 定格の 6% ≒ 420 kg/s、蒸気 1 kg で約 2.6 MJ)
+    assert.ok(hotSp > 29 && hotSp < 45, 'S/P heated to ' + hotSp);
     bop.act('ads-reset');
     bop.pcv.spTempC = 80; hotSp = 80;
     bop.act('rhr-mode-spc'); bop.act('rhr-start-1'); bop.act('rhr-start-2');

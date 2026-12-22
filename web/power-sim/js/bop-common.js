@@ -344,7 +344,7 @@
     }
 
     function step(dt, inp) {
-      // inp: { steamFlowTph, feedFlowTph, auxSt, bypassFlowTph, cwBroken, cpBroken, vpBroken, diskBroken, tubeLeak, bypCp, bypVac, onTripCp, onTripVac, money }
+      // inp: { steamFlowTph (タービンの排気), feedFlowTph, auxSt, bypassFlowTph (バイパスで復水器へ入る蒸気), condFrac (復水になって戻る割合), gland (false = グランド蒸気なし), cwBroken, cpBroken, vpBroken, diskBroken, tubeLeak, bypCp, bypVac, onTripCp, onTripVac, money }
       var hr = dt / 3600;
       var steamTph = inp.steamFlowTph || 0;
       var feedTph = inp.feedFlowTph || 0;
@@ -388,6 +388,9 @@
         vacTgt = Math.max(0, fc.cond.vac - 12);
       }
       // ホットウェル水位が高すぎると細管が水に浸かり、凝縮できる面積が減って真空が下がる (1号機と同じ 2026-12-16)
+      var vacGood = cwOn > 0 ? clamp(97.2 - clamp((steamTph + (inp.bypassFlowTph || 0)) / Math.max(flowRatedTph, 1), 0, 1.3) * 2.2 / Math.max(cwOn / Math.max(cwRated, 1), 0.35), 72, 97.5) : 97.2;   // 空気が溜まっていない時の真空
+      // グランド蒸気が無いと、軸の隙間から空気が入り続けて真空ポンプが引き切れない (55 kPa 前後で釣り合う。推定)
+      if (inp.gland === false && vacTgt > 55) vacTgt = 55;
       if (fc.hw.level > 250 && vacTgt > 0) vacTgt = Math.max(0, vacTgt - (fc.hw.level - 250) * 0.25);
       var tauVac = (fc.cond.vbOpen || inp.diskBroken) ? 8 : (vacTgt > fc.cond.vac ? 32 : 22);
       fc.cond.vac = clamp(relax(fc.cond.vac, vacTgt, dt, tauVac), 0, 98.5);
@@ -416,8 +419,9 @@
       }
       var cpCapTph = cpOn * (flowRatedTph / Math.max(cpRated, 1)) * 1.15;
       var daDemand = hasDA ? (fc.da.lvValve * flowRatedTph * 1.35) : feedTph;
+      var hwIn = (steamTph + (inp.bypassFlowTph || 0)) * (inp.condFrac == null ? 1 : inp.condFrac) + muInTph;
+      if (fc.hw.level <= -395) cpCapTph = Math.min(cpCapTph, hwIn);   // ホットウェルが空なら、入ってくる分しか送れない
       fc.cpFlowTph = cpOn > 0 ? Math.min(cpCapTph, Math.max(feedTph * 0.98, daDemand)) : 0;
-      var hwIn = steamTph + (inp.bypassFlowTph || 0) + muInTph;
       fc.hw.level = clamp(fc.hw.level + (hwIn - fc.cpFlowTph) * hr * 1.4, -400, 400);
 
       // 復水脱塩器 (Polisher A/B)
@@ -453,6 +457,8 @@
       return {
         cwOn: cwOn,
         cpOn: cpOn,
+        airKPa: clamp(vacGood - fc.cond.vac - 0.3, 0, 101),   // 溜まった空気の分だけ高い復水器の圧力 (エンジンの復水器の計算に足す)
+        cpCapTph: cpCapTph,   // 復水ポンプが送れる最大の量 (t/h)
         cwFrac: clamp(cwOn / Math.max(cwRated, 1), 0, 1.25),
         condPressKPa: clamp(101.325 - fc.cond.vac, 3.2, 101.3)
       };

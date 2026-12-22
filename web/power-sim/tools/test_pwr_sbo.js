@@ -28,10 +28,13 @@ s = run(b, 60);
 ok(!b.safe.edg[0].brk && !b.safe.edg[1].brk && /全交流電源喪失/.test(msgs(b)), 'EDG が起動せず全交流電源喪失');
 ok(s.afwOn && !s.afwElecRun[0] && !s.afwElecRun[1], '電動補助給水は止まり、タービン動だけ');
 ok(!s.chgPumpOn && b.safe.ccw.every(function (p) { return !p.run; }), '充てん・補機冷却水が止まる');
-s = run(b, 4 * 3600);
+// 運転員: タービン動補助給水の出口弁を、SG 水位 115% で閉め、90% で開ける (入れっぱなしだと満水になり、主蒸気管に水が入ってポンプが止まる)
+function hold(b, sec) { for (var i = 0; i < sec; i++) { b.step(1, 1); var L = b.sim.sgMassKg / b.sim.def.sgInventoryRatedKg, o = L > 1.15 ? false : L < 0.90 ? true : null; if (o != null && b._hold !== o) { b._hold = o; for (var k = 1; k <= 4; k++) b.sim.valveCmd('afwD' + k, o); } } return b.sim.getState(); }
+s = hold(b, 4 * 3600);
 ok(Math.abs(b.safe.battPct - 50) < 3, '4 時間で蓄電池 約 50% (' + b.safe.battPct.toFixed(0) + '%)');
-ok(s.sgLevelFrac > 0.5 && s.tAvgC < 300, '蓄電池が残るあいだはタービン動補助給水で除熱');
-s = run(b, 4 * 3600 + 60);
+ok(s.sgLevelFrac > 0.5 && s.tAvgC < 300, '蓄電池が残るあいだはタービン動補助給水で除熱 (SG 水位 ' + (s.sgLevelFrac * 100).toFixed(0) + '%)');
+ok(b.cst[0] > 0.2, '復水貯蔵タンクは残っている (' + (b.cst[0] * 100).toFixed(0) + '%)');
+s = hold(b, 4 * 3600 + 60);
 ok(b.safe.battPct === 0 && s.dcLost !== false && /直流電源 枯渇/.test(msgs(b)), '8 時間で直流電源 枯渇');
 var t0 = s.tAvgC; s = run(b, 6 * 3600);
 ok(/SG ドライアウト/.test(msgs(b)) && s.tAvgC > t0 + 50, 'SG が乾いて 1 次系が昇温 (' + t0.toFixed(0) + ' → ' + s.tAvgC.toFixed(0) + ' ℃)');

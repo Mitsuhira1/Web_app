@@ -144,14 +144,14 @@
       dial.tf = fl(tf, 0.005, "tf"); dial.df = fl(df, 0.01, "df"); dial.arv = fl(arv, 0.01, "arv"); dial.sgp = Math.max(0, st.sgPressureMPa + n("sgp", 0.004, 3));
       D.tf = f0(cl(dial.tf, 0, 9999)); D.df = f0(cl(dial.df, 0, 9999)); D.sgp = dial.sgp.toFixed(2);
       V.tcv = { pos: st.turbineTripped ? 0 : st.turbineValve }; V.dump = { pos: cl((st.steamDumpFrac || 0) / 0.6, 0, 1) };
-      // 補助給水の流量(engine-pwr.js と同じ式)
-      var afwP = 0.25 + 0.25 + 0.5 * F("afwTs") * cl(st.sgPressureMPa / 1.0, 0, 1), dsum = 0;
+      // 補助給水の流量(engine-pwr.js の実際の流量。止めた台の分は入らない)
+      var dsum = 0, er = st.afwElecRun || [false, false];
       for (k = 1; k <= 4; k++) dsum += F("afwD" + k);
-      var afw = st.afwOn ? 0.06 * Rt * afwP * dsum / 4 : 0;
+      var afw = Math.max(0, (st.afwFlowFrac || 0) * Rt);
       dial.afw = fl(afw, 0.01, "afw");
-      for (k = 0; k < 4; k++) { V["afwD" + (k + 1)] = v("afwD" + (k + 1)); D["af" + k] = f0(cl(st.afwOn ? afw * F("afwD" + (k + 1)) / Math.max(dsum, 1e-6) : 0, 0, 999)); }
+      for (k = 0; k < 4; k++) { V["afwD" + (k + 1)] = v("afwD" + (k + 1)); D["af" + k] = f0(cl(afw * F("afwD" + (k + 1)) / Math.max(dsum, 1e-6), 0, 999)); }
       V.afwTs = v("afwTs");
-      S.afp1 = { on: !!st.afwOn && afw > 0 }; S.afp2 = { on: !!st.afwOn && afw > 0 };   /* 補助給水表示は実流量(afw)に連動 */ S.tdp = { on: !!st.afwOn && F("afwTs") > 0.3 && st.sgPressureMPa > 0.5, blink: !!st.afwOn && sim.pvGo("afwTs") != null };
+      S.afp1 = { on: !!er[0] && afw > 0 }; S.afp2 = { on: !!er[1] && afw > 0 };   /* 補助給水表示は実流量(afw)に連動 */ S.tdp = { on: !!st.afwOn && !st.afwTsWet && F("afwTs") > 0.3 && st.sgPressureMPa > 0.5, blink: !!st.afwOn && sim.pvGo("afwTs") != null };
       // 主給水
       var fwt = Math.max(0, st.feedFlowFrac * Rt), mfw = Math.max(0, fwt - afw), run = st.mfwRun || [true, true], e = [0, 0], es;
       for (k = 0; k < 2; k++) { e[k] = run[k] ? F("fwpS" + (k + 1)) * F("fwpD" + (k + 1)) : 0; V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1)); }

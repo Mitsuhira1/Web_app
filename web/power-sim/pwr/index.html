@@ -69,6 +69,7 @@ button.drk{background:#5a3f3c;color:#e8ddd8}
 .tile.hot1{background:#c9b458}.tile.hot2{background:#cf8433}.tile.hot3{background:#c25e1e}
 .tile.out{background:transparent}
 #alarms{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+body.ppstd #mainTab .almwrap>#alarms:is(#_a,#_b,*):is(#_c,*){grid-template-columns:repeat(5,minmax(0,1fr)) !important}   /* 20 枚 (5 列 × 4 段)。盤の大きさは変えない */
 .atile{background:#a9a58f;color:#3a3a30;font-size:10px;font-weight:700;text-align:center;padding:4px 1px;border:1px solid #55543f;white-space:nowrap;overflow:hidden}
 .atile.y{background:#e8b81c;color:#222}.atile.r{background:#d42a1e;color:#fff}
 .atile.blink{animation:pwrBlink 1s steps(1) infinite}
@@ -931,10 +932,12 @@ function syncPumps(){
 const cm=$("coreMap"),tiles=[];
 for(let y=0;y<15;y++)for(let x=0;x<15;x++){const d=document.createElement("div");const r=Math.hypot(x-7,y-7);d.className="tile"+(r>7.4?" out":"");d.dataset.r=r;cm.appendChild(d);tiles.push(d);}
 
-/* 16 alarm tiles */
+/* 20 alarm tiles */
 const almBox=$("alarms");
 const almInit=bop.collectAlarms(sim.getState());
-const almEls=almInit.map(a=>{const d=document.createElement("div");d.className="atile";d.textContent=a.ja;almBox.appendChild(d);return d;});
+/* 窓の並び (5 列 × 4 段): 一次系の圧力・水位・流量 / SG・出力 / 制御棒・補機 / 水源・電源・トリップ */
+const ALM_ORD="PRESS_HI PRESS_LO PZR_HI PZR_LO RCS_FLOW_LO SG_LVL_HI SG_LVL_LO SG_P_HI PWR_HI AFD_DEV NIS_BLK SEAL_HI VAC_LO MSR_MOIST RWST_CCW CST_LO BUS_LO SI_ACT TG_TRIP RX_TRIP".split(" ");
+const almEls=almInit.map(a=>{const d=document.createElement("div");d.className="atile";d.id="pa-"+a.id;d.style.order=ALM_ORD.indexOf(a.id);d.textContent=a.ja;almBox.appendChild(d);return d;});
 
 /* strips */
 const STRIPS=[
@@ -1198,7 +1201,7 @@ const I18N={"マルチ":"MULTI","データ":"DATA",
 "炉心損傷":"CORE DMG","タービントリップ":"TURBINE TRIP","高温零出力":"HOT ZERO","低温停止":"COLD SD","低温 停止":"COLD SD","高温 零出力":"HOT ZERO","出力 運転":"PWR OP","炉心 損傷":"CORE DMG",
 "主操作盤":"MAIN CONTROL","系統図":"SYSTEM DIAGRAM",
 "警報":"ALARMS","一次圧力 高":"RCS PRESS HI","一次圧力 低":"RCS PRESS LO","加圧器水位 高":"PZR LEVEL HI","加圧器水位 低":"PZR LEVEL LO",
-"SG水位 低":"SG LEVEL LO","SG水位 低低":"SG LEVEL LO-LO","SG圧力 高":"SG PRESS HI","一次流量 低":"RCS FLOW LO","Tavg 高":"TAVG HI",
+"SG水位 低":"SG LEVEL LO","SG水位 高":"SG LEVEL HI","CST水位 低":"CST LEVEL LO","母線電圧 低":"BUS VOLT LO","安全注入 作動":"SI ACTUATED","AFD 逸脱":"AFD DEV","引抜阻止/許諾":"ROD BLK / PERMIT","RCPシール 異常":"RCP SEAL ABN","復水器真空 低":"COND VAC LO","MSR・振動高":"MSR / VIB HI","RWST/CCW 異常":"RWST/CCW ABN","TG トリップ":"TG TRIP","SG水位 低低":"SG LEVEL LO-LO","SG圧力 高":"SG PRESS HI","一次流量 低":"RCS FLOW LO","Tavg 高":"TAVG HI",
 "出力 高":"POWER HI","燃料温度 高":"FUEL TEMP HI","Xe 蓄積":"XE BUILDUP","TGトリップ":"TG TRIP",
 "高温側温度 高":"HOT LEG TEMP HI","給水流量 低":"FEED FLOW LO","ホウ酸 低":"BORIC ACID LO","原子炉トリップ":"REACTOR TRIP",
 "確認":"ACK","試験":"TEST","指示":"INDICATION","記録計":"RECORDER","■ 熱出力":"■ THERMAL PWR","■ 一次圧力":"■ RCS PRESS",
