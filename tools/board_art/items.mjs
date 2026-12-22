@@ -199,3 +199,71 @@ for (const v of [0, 1]) ITEMS['backgammon' + (v ? '-v' : '')] = flat(v ? 140 : 2
   const c = (x0, y0, x1, y1) => { const X0 = ((x0 + x1) / 2 - W / 2) / u, Y0 = -((y0 + y1) / 2 - H / 2) / u, a = (x1 - x0) / 2 / u, b = (y1 - y0) / 2 / u; return v ? [Y0, -X0, b, a] : [X0, Y0, a, b]; };
   return add(G(), fl, rim(w, h, [c(left0, F, left0 + 6 * TW, H - F), c(right0, F, right0 + 6 * TW, H - F), c(field + 2, F, field + 2 + OFFW, H / 2 - .8), c(field + 2, H / 2 + .8, field + 2 + OFFW, H - F)], .5, woodMat('darkframe', { ...DARK, seed: 6 })));
 });
+
+// 木のテーブルの天板(スカルなど、卓の上に札を置くゲームの下地)。板を並べただけの面で、影の余白は無い。画面では角を少し丸く切る
+// v = 縦長版(スマホの縦持ち用)。木目は長い方へ流れる
+for (const v of [0, 1]) ITEMS['table' + (v ? '-v' : '')] = (q) => {
+  const u = 75, L = (v ? 880 : 900) / u, S0 = (v ? 560 : 560) / u, n = 5, t = S0 / n, g = G();
+  // 板ごとに、木の芯までの距離(浅い = 山形の木目、深い・横 = まっすぐな木目)と色を少しずつ変える
+  const tone = [['#a08060', '#78593f'], ['#987859', '#70533b'], ['#a48464', '#7b5c42'], ['#9b7b5b', '#73553c'], ['#a18161', '#77583e']], pith = [[3.4, -4.6], [4.6, -4.2], [.9, -6.4], [-5.2, -3.6], [-3.6, -4.8]];
+  for (let i = 0; i < n; i++) {
+    const [A, B] = tone[i], k = 2.1, m = woodMat('oak', { map: v ? `vP*${k}` : `vP.yxz*${k}`, A, B, seed: 21 + i * 3.7, pith: pith[i], taper: .045, freq: 6.2, ringK: .5, fibK: .15, poreK: .34, rough: .62, coat: .12, env: .3 });
+    const w = t - .012, X = L + .4, s = v ? slab(w, X, .4, .03, .028, m) : slab(X, w, .4, .03, .028, m), c = (i + .5) * t - S0 / 2; // 長い方は画面の外まで伸ばす
+    s.position.set(v ? c : 0, v ? 0 : c, 0); g.add(s);
+  }
+  const W = v ? S0 : L, H = v ? L : S0;
+  return shoot(g, { phi: 90, d: 60, l: -W / 2, r: W / 2, b: -H / 2, t: H / 2 }, 150, { samples: q.board, floor: -.42, span: 8.5, map: 4096, shadow: 1, soft: .2, blur: .02, key: [-.62, .62, 1.05], fillI: .2 });
+};
+
+// ------------------------------------------------------------------ バトルシップの船(ship-0〜4 = 戦艦・巡洋艦・駆逐艦・駆逐艦・潜水艦。v = 縦向き。艦首は右/下)と、海図に刺すピン
+// 1 マス = 1。船体の形は js/boards/nine.js の bsHullPath と同じ式。画像の余白は左上 .12・右下 .3(影の分)
+{
+  const LEN = [5, 4, 3, 3, 2], BEAM = [.33, .30, .265, .265, .18];
+  const M = { side: '#87939a', top: '#a9b3b7', dark: '#5d6970', deck: '#b59d78', steel: '#75828a', black: '#2f3539', boat: '#d9d2c0' }, mats = {};
+  const mt = (k) => mats[k] || (mats[k] = plain(M[k], { roughness: .55, clearcoat: .12, envMapIntensity: .45 }));
+  const hullShape = (L, B, k = 1, dx = 0) => { const b = B * k, s = new THREE.Shape(), e = .04 + dx, a = .06 + dx; s.moveTo(a, 0); s.quadraticCurveTo(a, b * .8, .3 + dx * .5, b * .93); s.lineTo(L * .35, b); s.lineTo(L - 1.25, b * .98); s.quadraticCurveTo(L - .46, b * .84, L - e - .01, 0); s.quadraticCurveTo(L - .46, -b * .84, L - 1.25, -b * .98); s.lineTo(L * .35, -b); s.lineTo(.3 + dx * .5, -b * .93); s.quadraticCurveTo(a, -b * .8, a, 0); return s; };
+  const ext = (sh, d, z, m, bev = .02) => { const x = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: d - bev, bevelEnabled: true, bevelSize: 0, bevelThickness: bev, bevelSegments: 3, curveSegments: 20 }), mt(m)); x.position.z = z; return x; };
+  const box = (x, y, w, h, t, z, m, r = .04) => { const o = slab(w, h, t, Math.min(r, w / 2 - .002, h / 2 - .002), Math.min(.015, t / 3), mt(m)); o.position.set(x, y, z + t); return o; };
+  const cyl = (x, y, r, t, z, m, sx = 1) => { const g = new THREE.CylinderGeometry(r, r, t, 28); g.rotateX(Math.PI / 2); g.scale(sx, 1, 1); const o = new THREE.Mesh(g, mt(m)); o.position.set(x, y, z + t / 2); return o; };
+  const bar = (x, y, z, L, dir, r = .02, m = 'dark') => { const g = new THREE.CylinderGeometry(r * .85, r, L, 14); g.rotateZ(-Math.PI / 2 * dir); const o = new THREE.Mesh(g, mt(m)); o.position.set(x + dir * L / 2, y, z); return o; };
+  const turret = (g, x, dir, z, k = 1, n = 3) => { g.add(cyl(x, 0, .125 * k, z - .1, .1, 'side')); const s = new THREE.Shape(), a = .15 * k, b = .135 * k; s.moveTo(-a * dir, -b * .72); s.lineTo(a * .55 * dir, -b); s.lineTo(a * dir, -b * .62); s.lineTo(a * dir, b * .62); s.lineTo(a * .55 * dir, b); s.lineTo(-a * dir, b * .72); s.closePath(); const o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .07 * k, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 3 }), mt('top')); o.position.set(x, 0, z); g.add(o); for (let i = 0; i < n; i++) g.add(bar(x + a * dir * .9, (i - (n - 1) / 2) * .075 * k, z + .05 * k, .3 * k, dir, .017 * k)); };
+  const funnel = (g, x, z, r = .1, h = .26) => { g.add(cyl(x, 0, r, h, z, 'side', 1.25), cyl(x, 0, r * .72, .012, z + h, 'black', 1.25)); };
+  const make = (i) => {
+    const g = G(), L = LEN[i], B = BEAM[i];
+    if (i === 4) { // 潜水艦: 葉巻の形の船体、細い甲板、司令塔
+      const b = ball(1, 0); b.scale(L / 2 - .05, B, .15); const h = new THREE.Mesh(b, mt('steel')); h.position.set(L / 2, 0, .07); g.add(h);
+      g.add(box(L / 2 - .02, 0, 1.36, .13, .05, .185, 'side', .06), box(.94, 0, .44, .17, .16, .22, 'top', .08), cyl(.86, 0, .03, .12, .38, 'dark'), cyl(1.0, 0, .022, .16, .38, 'dark'), box(.17, 0, .1, .44, .03, .1, 'dark', .03), cyl(1.42, 0, .035, .05, .235, 'dark'), bar(1.42, 0, .28, .17, 1, .014));
+      return g;
+    }
+    g.add(ext(hullShape(L, B), .17, 0, 'side'), ext(hullShape(L, B, .86, .06), .02, .165, i < 2 ? 'deck' : 'steel', .008));
+    const Z = .185;
+    if (i === 0) {
+      turret(g, .72, -1, .24); turret(g, 3.98, 1, .23); turret(g, 3.42, 1, .32);
+      g.add(box(2.12, 0, 1.75, .36, .09, Z, 'side', .1), box(2.86, 0, .42, .32, .16, Z + .09, 'top', .08), box(2.84, 0, .28, .24, .16, Z + .25, 'side', .06), cyl(2.84, 0, .07, .1, Z + .41, 'top'), box(2.86, 0, .08, .34, .04, Z + .44, 'dark', .02), box(1.32, 0, .24, .22, .16, Z + .09, 'top', .06), cyl(1.32, 0, .03, .22, Z + .25, 'dark'));
+      funnel(g, 2.38, Z + .09, .11, .24); funnel(g, 1.86, Z + .09, .1, .2);
+      for (const y of [-1, 1]) { for (const x of [1.55, 2.12, 2.62]) g.add(cyl(x, y * .235, .045, .07, Z, 'top'), bar(x, y * .235, Z + .06, .11, x < 2 ? -1 : 1, .013)); for (const x of [1.72, 2.05]) g.add(box(x, y * .15, .2, .055, .05, Z + .09, 'boat', .025)); }
+      g.add(cyl(4.42, .06, .02, .03, Z, 'dark'), cyl(4.42, -.06, .02, .03, Z, 'dark'), box(.3, 0, .1, .1, .04, Z, 'dark', .02));
+    } else if (i === 1) {
+      turret(g, .62, -1, .235, .88, 2); turret(g, 3.0, 1, .23, .88, 2); turret(g, 2.52, 1, .31, .88, 2);
+      g.add(box(1.52, 0, 1.2, .3, .08, Z, 'side', .08), box(2.02, 0, .32, .27, .15, Z + .08, 'top', .07), box(2.0, 0, .2, .19, .13, Z + .23, 'side', .05), cyl(2.0, 0, .03, .16, Z + .36, 'dark'), box(1.0, 0, .2, .18, .1, Z + .08, 'top', .05), cyl(1.0, 0, .024, .2, Z + .18, 'dark'));
+      funnel(g, 1.66, Z + .08, .09, .2); funnel(g, 1.32, Z + .08, .085, .18);
+      for (const y of [-1, 1]) { for (const x of [1.15, 1.85]) g.add(cyl(x, y * .215, .038, .06, Z, 'top'), bar(x, y * .215, Z + .05, .1, x < 1.5 ? -1 : 1, .012)); g.add(box(1.5, y * .2, .2, .05, .05, Z, 'boat', .02)); }
+    } else {
+      turret(g, .5, -1, .23, .72, 2); turret(g, 2.12, 1, .23, .72, 2);
+      g.add(box(1.66, 0, .3, .26, .13, Z, 'top', .06), box(1.65, 0, .18, .17, .11, Z + .13, 'side', .04), cyl(1.62, 0, .022, .2, Z + .24, 'dark'), box(1.12, 0, .56, .2, .05, Z, 'side', .06));
+      funnel(g, 1.32, Z + .05, .08, .18); if (i === 2) funnel(g, .98, Z + .05, .075, .16); else g.add(box(.98, 0, .22, .16, .08, Z + .05, 'top', .04));
+      for (const y of [-.05, .05]) g.add(bar(.7, y, Z + .05, .26, 1, .02, 'dark'));
+      for (const y of [-1, 1]) g.add(box(1.36, y * .17, .17, .045, .045, Z, 'boat', .02));
+    }
+    return g;
+  };
+  for (let i = 0; i < 5; i++) for (const v of [0, 1]) ITEMS[`ship-${i}${v ? 'v' : ''}`] = (q) => {
+    const g = G(), s = make(i), L = LEN[i], w = v ? 1 : L, h = v ? L : 1; s.position.x = -L / 2; g.add(s); if (v) g.rotation.z = -Math.PI / 2; const root = add(G(), g);
+    return shoot(root, { phi: 90, d: 40, l: -w / 2 - .12, r: w / 2 + .3, b: -h / 2 - .3, t: h / 2 + .12 }, 100, { samples: q.spr, span: L * .62 + .6, map: 2048, shadow: .5, soft: .2, key: [-.62, .62, 1.05], fillI: .25 });
+  };
+  // ピン: 玉の頭が少し左上へ傾き、針の先がマスの真ん中の少し右下に刺さる
+  for (const [k, c] of [['w', '#f0ece0'], ['r', '#b23a2e']]) ITEMS['pin-' + k] = topShot(() => {
+    const g = G(), hd = new THREE.Vector3(-.045, .05, .46), pt = new THREE.Vector3(.13, -.15, 0), d = hd.clone().sub(pt), n = new THREE.CylinderGeometry(.018, .012, d.length(), 12), m = new THREE.Mesh(n, plain('#8d9296', { roughness: .3 })); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); m.position.copy(pt).addScaledVector(d, .5);
+    const b = new THREE.Mesh(ball(.215, 0), plain(c, { roughness: .32, clearcoat: .6, clearcoatRoughness: .15, envMapIntensity: .8 })); b.position.copy(hd); return add(g, m, b);
+  }, { shadow: .34 });
+}

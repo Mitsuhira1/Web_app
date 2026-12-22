@@ -211,119 +211,97 @@ window.RENDER = window.RENDER || {};
 window.RENDER.coyote = renderCoyote;
 
 // ================================================================ スカル
-const ROSE = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 78c-8 2-14-2-16-8 6-4 14-4 19 1 6-3 10-1 13 2-4 5-10 7-16 5Z" fill="#2E7D46"/><path d="M78 78c8 2 14-2 16-8-6-4-14-4-19 1-6-3-10-1-13 2 4 5 10 7 16 5Z" fill="#2E7D46"/><path d="M50 14c17 0 29 12 29 27S67 68 50 68 21 56 21 41s12-27 29-27Z" fill="#B3242F"/><path d="M50 14c6 8 5 15-1 20 8 1 13 6 15 13 7-3 10-9 10-16" fill="none" stroke="#8E1B26" stroke-width="3" stroke-linecap="round"/><path d="M50 24c11 0 19 7 19 16s-8 16-19 16-19-7-19-16 8-16 19-16Z" fill="#D93A4B"/><path d="M50 32c7 0 12 4 12 9s-5 9-12 9-12-4-12-9 5-9 12-9Z" fill="#EE7080"/><path d="M50 38c3.4 0 6 2 6 4.4S53.4 47 50 47s-6-2-6-4.6S46.6 38 50 38Z" fill="#F7A8B5"/></svg>`;
-const ROSE_GOLD = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14c17 0 29 12 29 27S67 68 50 68 21 56 21 41s12-27 29-27Z" fill="none" stroke="#C9A227" stroke-width="4"/><path d="M50 28c9 0 15 6 15 13s-6 13-15 13-15-6-15-13 6-13 15-13Z" fill="none" stroke="#C9A227" stroke-width="4"/><circle cx="50" cy="41" r="4.5" fill="#C9A227"/></svg>`;
-const SKULLF = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8c21 0 34 15 34 35 0 12-5 19-12 24v13c0 4-3 6-6 6H34c-3 0-6-2-6-6V67C21 62 16 55 16 43 16 23 29 8 50 8Z" fill="#F2EDE2" stroke="#B9B0A0" stroke-width="2"/><ellipse cx="36" cy="46" rx="8" ry="10" fill="#241E18"/><ellipse cx="64" cy="46" rx="8" ry="10" fill="#241E18"/><path d="M50 56l5 10H45Z" fill="#241E18"/><path d="M38 78v10M50 80v10M62 78v10" stroke="#B9B0A0" stroke-width="3"/></svg>`;
-const skCard = (card, d, cls = '', key = '') => {
-  // card: 0=花 1=ドクロ null=裏向き
-  const inner = card === 0 ? ROSE : card === 1 ? SKULLF : `<span class="sk-back-art">${ROSE_GOLD}</span>`;
-  return `<span class="sk-card ${card === null ? 'back' : card === 1 ? 'skull' : 'flower'} ${cls}" style="--cd:${d}px"${key ? ` data-piece="${key}"` : ''}>${inner}</span>`;
-};
-// ---- スカル(見本の暗い盤面と円形マットで描く) ----
-const skRoseArt = (mode) => {
-  const pa = mode === 'red'
-    ? (inner) => `fill="${inner ? '#d43d4d' : '#a31621'}" stroke="#e8b64c" stroke-width="${inner ? 1.1 : 1.6}" stroke-linejoin="round"`
-    : (inner) => `fill="none" stroke="#d4af37" stroke-width="${inner ? 2.1 : 2.6}" stroke-linejoin="round"`;
-  const outer = [0, 72, 144, 216, 288].map((r) => `<path d="M50 6 C64 20 65 35 50 46 C35 35 36 20 50 6 Z" transform="rotate(${r} 50 50)" ${pa(false)}/>`).join('');
-  const inner = [36, 108, 180, 252, 324].map((r) => `<path d="M50 25 C58.5 33 59 42 50 48 C41 42 41.5 33 50 25 Z" transform="rotate(${r} 50 50)" ${pa(true)}/>`).join('');
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47.5" fill="none" stroke="${mode === 'red' ? '#e8b64c' : '#d4af37'}" stroke-width="1.5" opacity=".85"/>${outer}${inner}<circle cx="50" cy="49.5" r="4.6" fill="${mode === 'red' ? '#e8b64c' : '#d4af37'}"/></svg>`;
-};
-const sk2Card = (face, d, cls = '', key = '') => {
-  const inner = face === 0 ? skRoseArt('red') : face === 1 ? SKULLF : face === null ? skRoseArt('line') : '';
-  const kind = face === null ? 'back' : face === 1 ? 'skull' : face === 0 ? 'flower' : 'empty';
-  return `<span class="sk2-card ${kind} ${cls}" style="width:${d}px;height:${d}px"${key ? ` data-piece="${key}"` : ''}>${inner}</span>`;
-};
+// 木のテーブルに、席の色の布を敷いて、丸い札を伏せて置いた形(2026-12-22 作り直し。前は紺の台に金の光る枠)。
+// 札の絵は js/boards/skull-cards.js、布は assets/skull/、テーブルは assets/board/table.webp、見た目は css/twelve.css の .sk3-
+// PC 900×560・スマホ縦 560×880。札の大きさは 1 枚でも 4 枚でも同じ(枚数で変えると、置くたびに大きさが変わって不自然)
+const skDisc = (seat, face, d, cls = '', key = '', extra = '') => `<span class="sk3-disc ${cls}" style="width:${d}px;height:${d}px"${key ? ` data-piece="${key}"` : ''}>${face == null ? SkullArt.back[seat % 6] : SkullArt.face[face]}${extra}</span>`;
 function renderSkull(b, A) {
-  if (mobV()) return skMobileRender(b, A);
   prep(A);
-  const me = Math.max(0, b.me);
+  const mob = mobV(), me = Math.max(0, b.me);
   const placing = b.phase === 'initial_place' || b.phase === 'play_or_bid';
   const minBid = b.phase === 'bidding' ? b.currentBid + 1 : 1;
   const selOk = A.sel && A.sel.kind === 'skull' && A.sel.moves === A.view.moves;
   const bid = clamp(selOk ? A.sel.bid : minBid, minBid, Math.max(minBid, b.totalPlaced));
   strip(A, b, (i) => !b.alive[i] ? '脱落' : isMob() ? `${b.points[i]}点・${b.totalCards[i]}枚` : `${b.points[i]} 点 ・ 持ち札 ${b.totalCards[i]} 枚`);
   A.round(`ラウンド ${b.roundNo}`);
+  const revealing = b.phase === 'reveal' || b.phase === 'discard_own';
   let side = `<div class="kv"><span>場の札</span><b class="num">${b.totalPlaced} 枚</b></div>`;
   if (b.currentBid > 0) side += `<div class="kv"><span>宣言</span><b class="num">${b.currentBid} 枚</b></div>`;
-  if (b.phase === 'reveal' || b.phase === 'discard_own') side += `<div class="kv"><span>めくった数</span><b class="num">${b.revealedSeq ? b.revealedSeq.length : b.revealedCount} 枚</b></div>`;
+  if (revealing) side += `<div class="kv"><span>めくった数</span><b class="num">${b.revealedSeq ? b.revealedSeq.length : b.revealedCount} 枚</b></div>`;
   side += `<div class="kv"><span>目標</span><b class="num">${b.targetPoints} 点</b></div>`;
   A.side(side);
-  const slots = {
+  const opps = [];
+  for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
+  const n = opps.length;
+  // 布の真ん中の場所と大きさ
+  const slots = (mob ? {
+    2: [[150, 122], [410, 122]],
+    3: [[98, 112], [280, 112], [462, 112]],
+    4: [[74, 104], [211, 104], [349, 104], [486, 104]],
+    5: [[98, 96], [280, 96], [462, 96], [98, 286], [462, 286]],
+  } : {
     2: [[222, 140], [678, 140]],
-    3: [[124, 258], [450, 96], [776, 258]],
-    4: [[140, 318], [238, 118], [662, 118], [760, 318]],
-    5: [[136, 330], [182, 124], [450, 100], [718, 124], [764, 330]],
-  };
-  const matD = { 2: 176, 3: 168, 4: 158, 5: 148 };
-  const opps = [];
-  for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
-  const slotList = slots[opps.length] || slots[3];
-  const stackHtml = (seat, mine, interactive) => {
-    const st = b.stacks[seat] || [];
-    if (!st.length) return `<span class="sk2-stack">${sk2Card(undefined, mine ? 64 : 60, 'empty')}</span>`;
-    const len = st.length;
-    const d = mine ? (len === 1 ? 92 : len === 2 ? 84 : len === 3 ? 68 : 58) : (len === 1 ? 72 : len === 2 ? 64 : len === 3 ? 56 : 50);
-    const step = mine ? (len === 2 ? 56 : len === 3 ? 44 : len >= 4 ? 38 : 0) : (len === 2 ? 40 : len === 3 ? 30 : len >= 4 ? 24 : 0);
+    3: [[132, 262], [450, 98], [768, 262]],
+    4: [[122, 326], [248, 104], [652, 104], [778, 326]],
+    5: [[112, 336], [186, 104], [450, 92], [714, 104], [788, 336]],
+  })[n] || [];
+  const oppS = (mob ? { 2: 190, 3: 166, 4: 128, 5: 148 } : { 2: 176, 3: 160, 4: 150, 5: 138 })[n] || 150;
+  const [mx, my, myS] = mob ? [280, 556, 290] : [450, 420, 204];
+  const [cx, cy] = mob ? [280, n === 5 ? 286 : 318] : [450, 254];
+  const dOf = (s) => Math.round(s * .46);
+  const seatHtml = (i, x, y, s) => {
+    const st = b.stacks[i] || [], len = st.length, d = dOf(s), step = [0, 0, .4, .22, .147][len] * s || 0, mine = i === b.me;
+    const canTurn = b.phase === 'reveal' && A.legal.has(200 + i);
     const cards = st.map((c, j) => {
-      const face = c.revealed ? c.card : (c.hidden ? null : c.card);
-      const known = seat === b.me && !c.revealed && !c.hidden;
-      const cls = `${j === len - 1 && interactive ? 'next' : ''}${known ? ' known' : ''}`;
-      return `<span class="sk2-stackcard" style="left:${j * step}px;z-index:${j}">${sk2Card(face, d, cls, `sk-${seat}-${j}`)}</span>`;
+      const known = mine && !c.revealed && !c.hidden, key = `sk-${i}-${j}`;
+      return `<span class="sk3-at" style="left:${j * step}px">${skDisc(i, c.revealed ? c.card : null, d, (canTurn && j === len - 1 ? 'next' : '') + (c.revealed ? ' up' : ''), key, known ? `<i class="sk3-peek">${SkullArt.face[c.card]}</i>` : '')}</span>`;
     }).join('');
-    const inner = `<span class="sk2-stack" style="width:${d + step * (len - 1)}px;height:${d}px">${cards}</span>`;
-    return interactive ? moveBtn(A, 200 + seat, inner, `${A.name(seat)} の山をめくる`, 'sk2-stack-btn') : inner;
+    const pile = len ? `<span class="sk3-pile" style="width:${d + step * (len - 1)}px;height:${d}px">${cards}</span>` : '';
+    const pts = Array.from({ length: b.targetPoints }, (_, k) => `<i${k < b.points[i] ? '' : ' class="off"'}>${k < b.points[i] ? SkullArt.face[0] : ''}</i>`).join('');
+    const turn = A.view.toMove === i && !b.done;
+    return at(x, y, `<div class="sk3-cloth${b.alive[i] ? '' : ' dead'}" style="width:${s}px;height:${s}px;background-image:url(assets/skull/cloth-${i % 6}.webp)">${canTurn ? moveBtn(A, 200 + i, pile, `${A.name(i)} の山をめくる`, 'sk3-turnbtn') : pile}</div>`) +
+      (b.passed[i] && b.phase === 'bidding' ? at(x, y - s / 2 + 6, '<span class="sk3-pass">パス</span>') : '') +
+      at(x, y + s / 2 + (mob ? 18 : 15), `<div class="cy3-name sk3-name${turn ? ' turn' : ''}${b.alive[i] ? '' : ' dead'}${mine ? ' mine' : ''}"><b>${esc(A.name(i))}</b><span class="sk3-pts">${pts}</span></div>`);
   };
-  const seatHtml = (seat, x, y, D, mine) => {
-    const canReveal = b.phase === 'reveal' && A.legal.has(200 + seat);
-    const coins = b.points[seat] > 0 ? `<span class="sk2-coins">${Array.from({ length: b.points[seat] }, () => `<span class="sk2-coin">${skRoseArt('line')}</span>`).join('')}</span>` : '';
-    const pass = b.passed[seat] && b.phase === 'bidding' ? '<span class="sk2-pass">パス</span>' : '';
-    const mat = `<div class="sk2-mat${b.alive[seat] ? '' : ' dead'}${b.challenger === seat && b.currentBid > 0 ? ' turn' : ''}" style="width:${D}px;height:${D}px">${pass}${coins}<div class="sk2-cards">${stackHtml(seat, mine, canReveal)}</div></div>`;
-    return at(x, y, mat) + at(x, y + D / 2 + 16, `<span class="sk2-name${mine ? ' mine' : ''}">${esc(A.name(seat))}</span>`);
-  };
-  let html = `<div class="sk2-bg"></div>` + at(450, 254, `<div class="sk2-emblem">${skRoseArt('line')}</div>`);
-  opps.forEach((seat, idx) => { const [x, y] = slotList[idx]; html += seatHtml(seat, x, y, matD[opps.length] || 168, false); });
+  let html = `<div class="sk3-table${mob ? ' v' : ''}"></div>`;
+  opps.forEach((i, k) => { html += seatHtml(i, slots[k][0], slots[k][1], oppS); });
+  html += seatHtml(me, mx, my, myS);
+  // 宣言: 言った人の方を向いた吹き出し。めくっている間は、めくれた花の数だけ花が並ぶ
   if (b.currentBid > 0) {
-    let pips = '';
-    if (b.phase === 'reveal' || b.phase === 'discard_own') {
-      pips = `<div class="sk2-prog">${Array.from({ length: b.currentBid }, (_, i) => `<span class="sk2-pip${i < b.revealedCount ? ' on' : ''}">${i < b.revealedCount ? skRoseArt('red') : ''}</span>`).join('')}</div>`;
-    }
-    html += at(450, 254, `<div class="sk2-plate"><div class="sk2-bidnum">${b.currentBid}<span>枚</span></div>${pips}</div>`);
+    const k = opps.indexOf(b.challenger), [tx, ty] = k < 0 ? [mx, my] : slots[k] || [cx, 0], c = b.currentBid;
+    const big = mob ? 1.3 : 1, cols = c <= 6 ? c : c <= 16 ? 8 : 12, ps = (c <= 6 ? 21 : c <= 16 ? 15 : 12) * big, rows = Math.ceil(c / cols);
+    const W = Math.max(116 * big, revealing ? cols * (ps + 3) + 22 * big : 0), H = (mob ? 104 : 80) + (revealing ? Math.max(0, rows - 1) * (ps + 3) : 0);
+    const pips = revealing ? `<span class="sk3-pips" style="grid-template-columns:repeat(${cols},${ps}px)">${Array.from({ length: c }, (_, i) => `<i style="height:${ps}px"${i < b.revealedCount ? '' : ' class="off"'}>${i < b.revealedCount ? SkullArt.face[0] : ''}</i>`).join('')}</span>` : '';
+    html += at(cx, cy, `<div class="cy3-say sk3-say${revealing ? ' small' : ''}">${CoyoteArt.balloon(W, H, tx - cx, ty - cy)}<span><b>${c}<u>枚</u></b>${pips}</span></div>`);
   }
-  html += seatHtml(b.me, 450, 418, 224, true);
+  // 手札
   if (b.me >= 0 && b.myHand) {
-    const hand = [];
-    for (let i = 0; i < b.myHand.flowers; i++) hand.push(0);
-    for (let i = 0; i < b.myHand.skulls; i++) hand.push(1);
-    if (hand.length) {
-      const w = 57 + (hand.length - 1) * 40;
-      const minis = hand.map((c, hi) => {
-        const rot = hand.length === 1 ? 0 : (hi / (hand.length - 1) - .5) * 28;
-        const mini = `<span class="sk2-mini ${c === 0 ? 'flower' : 'skull'}" style="transform:rotate(${rot.toFixed(0)}deg)">${c === 0 ? skRoseArt('red') : SKULLF}</span>`;
-        return placing && A.view.toMove === b.me ? moveBtn(A, c === 0 ? 100 : 101, mini, c === 0 ? '花を置く' : 'ドクロを置く', 'sk2-fan-btn') : mini;
-      }).join('');
-      html += at(30 + w / 2, 514, `<div class="sk2-fan">${minis}</div>`);
-    }
+    const hand = [...Array(b.myHand.flowers).fill(0), ...Array(b.myHand.skulls).fill(1)], d = dOf(myS), step = mob ? 126 : 67, hy = mob ? 804 : 495;
+    const x0 = mob ? 280 - step * (hand.length - 1) / 2 : 26 + d / 2, seen = [0, 0];
+    hand.forEach((c, k) => {
+      const one = skDisc(b.me, c, d, '', `sk-hand-${c}-${seen[c]++}`);
+      html += at(x0 + k * step, hy, placing && A.view.toMove === b.me ? moveBtn(A, 100 + c, one, c === 0 ? '花を置く' : 'ドクロを置く', 'sk3-handbtn') : one);
+    });
   }
-  if (b.mustRevealOwn && b.phase === 'reveal' && A.view.toMove === b.me) html += at(450, 268, note('まず自分の山からめくります'));
   const lr = b.lastRound; let show = '';
   if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
-    const seq = (lr.revealedSeq || []).map((r) => sk2Card(r.card, 42)).join('');
-    const lost = lr.lostCard == null ? '' : `、${esc(A.name(lr.challenger))} は${lr.lostCard === 1 ? 'ドクロ' : '花'}を1枚失いました${lr.eliminated ? '(脱落)' : ''}`;
-    show = `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
-      `<div class="cy-rev-result">${lr.success
-        ? `<b>${esc(A.name(lr.challenger))}</b> チャレンジ成功! +1点`
-        : `<b>${esc(A.name(lr.skullOwner))}</b> のドクロ! 宣言 ${lr.bid} 枚は失敗${lost}`}</div></div>`;
+    const seq = lr.revealedSeq || [], d = seq.length <= 6 ? 78 : seq.length <= 12 ? 62 : 44;
+    show = `<div class="cy-reveal cy3-reveal sk3-reveal"><div class="cy3-rcards sk3-rcards">${seq.map((r) => skDisc(0, r.card, d)).join('')}</div>` +
+      `<div class="cy3-verdict">${lr.success ? `<b>${esc(A.name(lr.challenger))}</b> +1点`
+        : `<b>${esc(A.name(lr.skullOwner))}</b> のドクロ。${esc(A.name(lr.challenger))} は${lr.lostCard == null ? '' : lr.lostCard === 1 ? 'ドクロを' : '花を'}1枚失いました${lr.eliminated ? '(脱落)' : ''}`}</div></div>`;
     A.anim(1750); nineStillReveal(A);
     A.sfx(lr.success ? 'TAKE' : 'CARD_FLIP', 60);
   }
+  const prev = ninePrev && ninePrev.handle === A.handle && ninePrev.moves + 1 === A.view.moves && !A.reduce && !show ? ninePrev : null;
   stageReveal(A, b, html, show, tapMove(A));
+  if (prev) skMotion(A, b, prev, [cx, cy]);
   if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   const acts = [];
   if ((b.phase === 'play_or_bid' || b.phase === 'bidding') && b.totalPlaced > 0) {
     const setBid = (v) => { A.sel = { kind: 'skull', moves: A.view.moves, bid: clamp(v, minBid, b.totalPlaced) }; A.redraw(); };
     acts.push({ label: '−', fn: () => setBid(bid - 1), enabled: A.canPlay && bid > minBid });
-    acts.push({ label: `${bid} 枚で宣言`, move: bid, cls: 'gold', enabled: A.legal.has(bid) });
+    acts.push({ label: `${bid}枚で宣言`, move: bid, cls: 'gold', enabled: A.legal.has(bid) });
     acts.push({ label: '＋', fn: () => setBid(bid + 1), enabled: A.canPlay && bid < b.totalPlaced });
     acts.push({ label: 'パス', move: 0, enabled: b.phase === 'bidding' && A.legal.has(0) });
   }
@@ -333,201 +311,29 @@ function renderSkull(b, A) {
   }
   A.acts(acts);
 }
-function skMobileRender(b, A) {
-  prep(A);
-  const me = Math.max(0, b.me);
-  const placing = b.phase === 'initial_place' || b.phase === 'play_or_bid';
-  const minBid = b.phase === 'bidding' ? b.currentBid + 1 : 1;
-  const selOk = A.sel && A.sel.kind === 'skull' && A.sel.moves === A.view.moves;
-  const bid = clamp(selOk ? A.sel.bid : minBid, minBid, Math.max(minBid, b.totalPlaced));
-  strip(A, b, (i) => !b.alive[i] ? '脱落' : isMob() ? `${b.points[i]}点・${b.totalCards[i]}枚` : `${b.points[i]} 点 ・ 持ち札 ${b.totalCards[i]} 枚`);
-  A.round(`ラウンド ${b.roundNo}`);
-  let side = `<div class="kv"><span>場の札</span><b class="num">${b.totalPlaced} 枚</b></div>`;
-  if (b.currentBid > 0) side += `<div class="kv"><span>宣言</span><b class="num">${b.currentBid} 枚</b></div>`;
-  if (b.phase === 'reveal' || b.phase === 'discard_own') side += `<div class="kv"><span>めくった数</span><b class="num">${b.revealedSeq ? b.revealedSeq.length : b.revealedCount} 枚</b></div>`;
-  side += `<div class="kv"><span>目標</span><b class="num">${b.targetPoints} 点</b></div>`;
-  A.side(side);
-  const slots = {
-    1: [[280, 140]],
-    2: [[138, 140], [422, 140]],
-    3: [[96, 142], [280, 122], [464, 142]],
-    4: [[78, 128], [202, 114], [358, 114], [482, 128]],
-    5: [[96, 112], [280, 100], [464, 112], [150, 272], [410, 272]],
-  };
-  const matD = { 1: 176, 2: 164, 3: 148, 4: 132, 5: 130 };
-  const opps = [];
-  for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
-  const slotList = slots[opps.length] || slots[3];
-  const stackHtml = (seat, mine, interactive) => {
-    const st = b.stacks[seat] || [];
-    if (!st.length) return `<span class="sk2-stack">${sk2Card(undefined, mine ? 64 : 60, 'empty')}</span>`;
-    const len = st.length;
-    const d = mine ? (len === 1 ? 92 : len === 2 ? 84 : len === 3 ? 68 : 58) : (len === 1 ? 72 : len === 2 ? 64 : len === 3 ? 56 : 50);
-    const step = mine ? (len === 2 ? 56 : len === 3 ? 44 : len >= 4 ? 38 : 0) : (len === 2 ? 40 : len === 3 ? 30 : len >= 4 ? 24 : 0);
-    const cards = st.map((c, j) => {
-      const face = c.revealed ? c.card : (c.hidden ? null : c.card);
-      const known = seat === b.me && !c.revealed && !c.hidden;
-      const cls = `${j === len - 1 && interactive ? 'next' : ''}${known ? ' known' : ''}`;
-      return `<span class="sk2-stackcard" style="left:${j * step}px;z-index:${j}">${sk2Card(face, d, cls, `sk-${seat}-${j}`)}</span>`;
-    }).join('');
-    const inner = `<span class="sk2-stack" style="width:${d + step * (len - 1)}px;height:${d}px">${cards}</span>`;
-    return interactive ? moveBtn(A, 200 + seat, inner, `${A.name(seat)} の山をめくる`, 'sk2-stack-btn') : inner;
-  };
-  const seatHtml = (seat, x, y, D, mine) => {
-    const canReveal = b.phase === 'reveal' && A.legal.has(200 + seat);
-    const coins = b.points[seat] > 0 ? `<span class="sk2-coins">${Array.from({ length: b.points[seat] }, () => `<span class="sk2-coin">${skRoseArt('line')}</span>`).join('')}</span>` : '';
-    const pass = b.passed[seat] && b.phase === 'bidding' ? '<span class="sk2-pass">パス</span>' : '';
-    const mat = `<div class="sk2-mat${b.alive[seat] ? '' : ' dead'}${b.challenger === seat && b.currentBid > 0 ? ' turn' : ''}" style="width:${D}px;height:${D}px">${pass}${coins}<div class="sk2-cards">${stackHtml(seat, mine, canReveal)}</div></div>`;
-    return at(x, y, mat) + at(x, y + D / 2 + 16, `<span class="sk2-name${mine ? ' mine' : ''}">${esc(A.name(seat))}</span>`);
-  };
-  const many = opps.length >= 5;
-  const plateY = many ? 478 : 448, myY = many ? 692 : 668, myD = many ? 216 : 238;
-  let html = `<div class="sk2-bg"></div>` + at(280, plateY, `<div class="sk2-emblem">${skRoseArt('line')}</div>`);
-  opps.forEach((seat, idx) => { const [x, y] = slotList[idx]; html += seatHtml(seat, x, y, matD[opps.length] || 148, false); });
-  if (b.currentBid > 0) {
-    let pips = '';
-    if (b.phase === 'reveal' || b.phase === 'discard_own') {
-      pips = `<div class="sk2-prog">${Array.from({ length: b.currentBid }, (_, i) => `<span class="sk2-pip${i < b.revealedCount ? ' on' : ''}">${i < b.revealedCount ? skRoseArt('red') : ''}</span>`).join('')}</div>`;
+// 置いた札は手もとから滑ってきて、めくった札は裏から表へ返る
+function skMotion(A, b, prev, [cx, cy]) {
+  const wrap = document.getElementById('boardwrap'), scene = wrap && wrap.querySelector('.nine-scene');
+  if (!scene) return;
+  wrap.querySelectorAll('[data-piece^="sk-"]').forEach((node) => {
+    const [, seat, j] = node.dataset.piece.split('-');
+    if (seat === 'hand') return;
+    const was = prev.board.stacks[seat] || [], now = b.stacks[seat][j];
+    if (!was[j]) { // 今置いた札
+      const to = pieceSpot(node, scene); if (!to) return;
+      let from = null;
+      if (+seat === b.me) { const c = now.card, k = prev.board.myHand ? (c === 0 ? prev.board.myHand.flowers : prev.board.myHand.skulls) - 1 : 0; from = prev.boxes.get(`sk-hand-${c}-${k}`); }
+      if (!from) { const L = Math.hypot(to.x - cx, to.y - cy) || 1; from = { x: to.x + (to.x - cx) / L * 130, y: to.y + (to.y - cy) / L * 130 }; node.animate([{ opacity: 0 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: 380 * A.speed }); }
+      animateFrom(node, from, to, A);
+    } else if (now.revealed && !was[j].revealed) { // 今めくった札
+      const back = document.createElement('span'); back.className = 'sk3-turning'; back.innerHTML = SkullArt.back[seat % 6]; node.append(back);
+      const ms = 420 * A.speed;
+      node.animate([{ transform: 'none' }, { transform: 'translateY(-10px) scaleX(0)', offset: .5 }, { transform: 'none' }], { duration: ms, easing: 'linear' });
+      const a = back.animate([{ opacity: 1 }, { opacity: 1, offset: .499 }, { opacity: 0, offset: .5 }, { opacity: 0 }], { duration: ms, fill: 'forwards' });
+      a.finished.then(() => back.remove(), () => back.remove());
+      A.anim(440);
     }
-    html += at(280, plateY, `<div class="sk2-plate"><div class="sk2-bidnum">${b.currentBid}<span>枚</span></div>${pips}</div>`);
-  }
-  html += seatHtml(b.me, 280, myY, myD, true);
-  if (b.me >= 0 && b.myHand) {
-    const hand = [];
-    for (let i = 0; i < b.myHand.flowers; i++) hand.push(0);
-    for (let i = 0; i < b.myHand.skulls; i++) hand.push(1);
-    if (hand.length) {
-      const minis = hand.map((c, hi) => {
-        const rot = hand.length === 1 ? 0 : (hi / (hand.length - 1) - .5) * 28;
-        const mini = `<span class="sk2-mini ${c === 0 ? 'flower' : 'skull'}" style="transform:rotate(${rot.toFixed(0)}deg)">${c === 0 ? skRoseArt('red') : SKULLF}</span>`;
-        return placing && A.view.toMove === b.me ? moveBtn(A, c === 0 ? 100 : 101, mini, c === 0 ? '花を置く' : 'ドクロを置く', 'sk2-fan-btn') : mini;
-      }).join('');
-      html += at(280, 842, `<div class="sk2-fan">${minis}</div>`);
-    }
-  }
-  if (b.mustRevealOwn && b.phase === 'reveal' && A.view.toMove === b.me) html += at(280, plateY + 14, note('まず自分の山からめくります'));
-  const lr = b.lastRound; let show = '';
-  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
-    const seq = (lr.revealedSeq || []).map((r) => sk2Card(r.card, 42)).join('');
-    const lost = lr.lostCard == null ? '' : `、${esc(A.name(lr.challenger))} は${lr.lostCard === 1 ? 'ドクロ' : '花'}を1枚失いました${lr.eliminated ? '(脱落)' : ''}`;
-    show = `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
-      `<div class="cy-rev-result">${lr.success
-        ? `<b>${esc(A.name(lr.challenger))}</b> チャレンジ成功! +1点`
-        : `<b>${esc(A.name(lr.skullOwner))}</b> のドクロ! 宣言 ${lr.bid} 枚は失敗${lost}`}</div></div>`;
-    A.anim(1750); nineStillReveal(A);
-    A.sfx(lr.success ? 'TAKE' : 'CARD_FLIP', 60);
-  }
-  stageReveal(A, b, html, show, tapMove(A));
-  if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
-  // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
-  const acts = [];
-  if ((b.phase === 'play_or_bid' || b.phase === 'bidding') && b.totalPlaced > 0) {
-    const setBid = (v) => { A.sel = { kind: 'skull', moves: A.view.moves, bid: clamp(v, minBid, b.totalPlaced) }; A.redraw(); };
-    acts.push({ label: '−', fn: () => setBid(bid - 1), enabled: A.canPlay && bid > minBid });
-    acts.push({ label: `${bid} 枚で宣言`, move: bid, cls: 'gold', enabled: A.legal.has(bid) });
-    acts.push({ label: '＋', fn: () => setBid(bid + 1), enabled: A.canPlay && bid < b.totalPlaced });
-    acts.push({ label: 'パス', move: 0, enabled: b.phase === 'bidding' && A.legal.has(0) });
-  }
-  if (b.phase === 'discard_own') {
-    acts.push({ label: '花を捨てる', move: 300, cls: 'gold', enabled: A.legal.has(300) });
-    acts.push({ label: 'ドクロを捨てる', move: 301, cls: 'danger', enabled: A.legal.has(301) });
-  }
-  A.acts(acts);
-}
-function skLegacyRender(b, A) {
-  prep(A);
-  const me = Math.max(0, b.me);
-  const placing = b.phase === 'initial_place' || b.phase === 'play_or_bid';
-  const minBid = b.phase === 'bidding' ? b.currentBid + 1 : 1;
-  const selOk = A.sel && A.sel.kind === 'skull' && A.sel.moves === A.view.moves;
-  const bid = clamp(selOk ? A.sel.bid : minBid, minBid, Math.max(minBid, b.totalPlaced));
-  strip(A, b, (i) => !b.alive[i] ? '脱落' : isMob() ? `${b.points[i]}点・${b.totalCards[i]}枚` : `${b.points[i]} 点 ・ 持ち札 ${b.totalCards[i]} 枚`);
-  A.round(`ラウンド ${b.roundNo}`);
-  A.side(`<div class="kv"><span>場の札</span><b class="num">${b.totalPlaced} 枚</b></div><div class="kv"><span>目標</span><b class="num">${b.targetPoints} 点</b></div>`);
-  const mob = mobV();
-  const slots = mob
-    ? { 2: [[105, 150], [455, 150]], 3: [[92, 168], [280, 128], [468, 168]], 4: [[80, 320], [115, 138], [445, 138], [480, 320]], 5: [[76, 350], [100, 140], [280, 112], [460, 140], [484, 350]] }
-    : { 2: [[215, 128], [685, 128]], 3: [[148, 238], [450, 116], [752, 238]], 4: [[138, 312], [232, 122], [668, 122], [762, 312]], 5: [[132, 332], [178, 132], [450, 106], [722, 132], [768, 332]] };
-  const opps = [];
-  for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
-  const slotList = slots[opps.length] || slots[3];
-  const stackHtml = (seat, d, interactive) => {
-    const st = b.stacks[seat] || [];
-    const cards = st.map((c, j) => {
-      const top = j === st.length - 1;
-      const face = c.revealed ? c.card : (c.hidden ? null : c.card);
-      const cls = `${top ? 'top' : 'under'}${c.revealed ? ' rev' : ''}${seat === b.me && !c.revealed && !c.hidden ? ' mine-known' : ''}`;
-      return `<span class="sk-stack-card" style="--j:${j}">${skCard(face, d, cls, `sk-${seat}-${j}`)}</span>`;
-    }).join('');
-    const empty = `<span class="sk-stack-card" style="--j:0">${skCard(null, d, 'empty')}</span>`;
-    const inner = `<span class="sk-stack">${st.length ? cards : empty}</span>`;
-    const mv = 200 + seat;
-    return interactive ? moveBtn(A, mv, inner, `${A.name(seat)} の山をめくる`, 'sk-stack-btn') : inner;
-  };
-  let html = `<div class="nine-table sk-table"></div>`;
-  opps.forEach((seat, idx) => {
-    const [x, y] = slotList[idx];
-    const canReveal = b.phase === 'reveal' && A.legal.has(200 + seat);
-    html += at(x, y, `<div class="sk-mat${b.alive[seat] ? '' : ' dead'}${b.challenger === seat ? ' challenger' : ''}">${stackHtml(seat, mob ? 54 : 58, canReveal)}</div>`);
-    html += at(x, y + (mob ? 56 : 60), seatChip(A, b, seat, `<em class="sk-pts"><span class="sk-dots">${'●'.repeat(b.points[seat])}</span><span class="sk-pass">${b.passed[seat] && b.phase === 'bidding' ? 'パス' : ''}</span></em>`));
   });
-  // 中央: 宣言プレートと進行
-  const cx = mob ? 280 : 450, cy = mob ? 415 : 272;
-  let plate = '';
-  if (b.phase === 'reveal' || b.phase === 'discard_own') {
-    const flowers = Array.from({ length: b.currentBid }, (_, i) => `<span class="sk-prog ${i < b.revealedCount ? 'lit' : ''}">${ROSE}</span>`).join('');
-    plate = `<div class="cy-plate sk-plate"><b>${b.currentBid} 枚</b><span>${esc(A.name(b.challenger))} がめくっています</span><span class="sk-progs">${flowers}</span></div>`;
-  } else if (b.currentBid > 0) {
-    plate = `<div class="cy-plate sk-plate"><b>${b.currentBid} 枚</b><span>${esc(A.name(b.challenger))} の宣言</span></div>`;
-  } else {
-    plate = `<div class="sk-emblem">${ROSE}</div>`;
-  }
-  html += at(cx, cy, plate);
-  // 自分: 大きなマット+手札
-  const myY = mob ? 640 : 428;
-  const myCanReveal = b.phase === 'reveal' && A.legal.has(200 + b.me);
-  html += at(cx, myY - 8, `<div class="sk-mat mine${b.challenger === b.me ? ' challenger' : ''}">${stackHtml(b.me, mob ? 84 : 88, myCanReveal)}</div>`);
-  html += at(cx, myY + (mob ? 66 : 68), seatChip(A, b, me, `<em class="sk-pts"><span class="sk-dots">${'●'.repeat(b.points[b.me])}</span><span class="sk-pass"></span></em>`));
-  if (b.me >= 0 && b.myHand) {
-    const hand = [];
-    for (let i = 0; i < b.myHand.flowers; i++) hand.push(0);
-    for (let i = 0; i < b.myHand.skulls; i++) hand.push(1);
-    const hx = mob ? 128 : 172, hy = mob ? 792 : 492;
-    html += at(hx, hy, `<div class="sk-hand">${hand.map((c) => placing && A.view.toMove === b.me
-      ? moveBtn(A, c === 0 ? 100 : 101, skCard(c, mob ? 52 : 56), c === 0 ? '花を置く' : 'ドクロを置く', 'sk-hand-btn')
-      : skCard(c, mob ? 52 : 56)).join('')}</div>`);
-    html += at(hx, hy - (mob ? 52 : 56), note('あなたの手札'));
-  }
-  if (b.mustRevealOwn && b.phase === 'reveal' && A.view.toMove === b.me) html += at(cx, myY - (mob ? 92 : 96), note('まず自分の山からめくります'));
-  // 直前ラウンドの結果演出
-  const lr = b.lastRound; let show = '';
-  if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
-    const seq = (lr.revealedSeq || []).map((r) => skCard(r.card, mob ? 36 : 42)).join('');
-    const lost = lr.lostCard == null ? '' : `、${esc(A.name(lr.challenger))} は${lr.lostCard === 1 ? 'ドクロ' : '花'}を1枚失いました${lr.eliminated ? '(脱落)' : ''}`;
-    show = `<div class="cy-reveal"><div class="cy-rev-cards">${seq}</div>` +
-      `<div class="cy-rev-result">${lr.success
-        ? `<b>${esc(A.name(lr.challenger))}</b> チャレンジ成功! +1点`
-        : `<b>${esc(A.name(lr.skullOwner))}</b> のドクロ! 宣言 ${lr.bid} 枚は失敗${lost}`}</div></div>`;
-    A.anim(1750); nineStillReveal(A);
-    A.sfx(lr.success ? 'TAKE' : 'CARD_FLIP', 60);
-  }
-  stageReveal(A, b, html, show, tapMove(A));
-  if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
-  // 操作ボタン
-  // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
-  const acts = [];
-  if ((b.phase === 'play_or_bid' || b.phase === 'bidding') && b.totalPlaced > 0) {
-    const setBid = (v) => { A.sel = { kind: 'skull', moves: A.view.moves, bid: clamp(v, minBid, b.totalPlaced) }; A.redraw(); };
-    acts.push({ label: '−', fn: () => setBid(bid - 1), enabled: A.canPlay && bid > minBid });
-    acts.push({ label: `${bid} 枚で宣言`, move: bid, cls: 'gold', enabled: A.legal.has(bid) });
-    acts.push({ label: '＋', fn: () => setBid(bid + 1), enabled: A.canPlay && bid < b.totalPlaced });
-    acts.push({ label: 'パス', move: 0, enabled: b.phase === 'bidding' && A.legal.has(0) });
-  }
-  if (b.phase === 'discard_own') {
-    acts.push({ label: '花を捨てる', move: 300, cls: 'gold', enabled: A.legal.has(300) });
-    acts.push({ label: 'ドクロを捨てる', move: 301, cls: 'danger', enabled: A.legal.has(301) });
-  }
-  A.acts(acts);
 }
 window.RENDER.skull = renderSkull;
 
@@ -1692,116 +1498,71 @@ function bsCellsLocal(shipIdx, dir, x, y) {
   }
   return cells;
 }
-// ---- 艦の絵(真上から見たシルエット)。ローカル座標: x=0..len*cell(艦尾→艦首), y=0..cell。
-// detail=true の時は砲身や艦橋の上段まで描く(マスが大きい盤用)。
-function bsShipArt(len, idx, c, sunk, detail, fillRef) {
-  const T = len * c, cy = c / 2;
-  const slim = idx === 4; // 潜水艦は細い
-  const ht = slim ? c * 0.28 : c * 0.17, hb = c - ht;
-  const xs = c * 0.05, xb = T - c * 0.05;
-  const hull = `M ${xs} ${ht + c * 0.05} L ${xb - c * 0.60} ${ht} Q ${xb - c * 0.04} ${ht + c * 0.02} ${xb} ${cy} Q ${xb - c * 0.04} ${hb - c * 0.02} ${xb - c * 0.60} ${hb} L ${xs} ${hb - c * 0.05} Q ${xs - c * 0.045} ${cy} ${xs} ${ht + c * 0.05} Z`;
-  const ink = sunk ? '#2a1a16' : '#16283A';
-  const struct = sunk ? '#3b2924' : '#2E4356';
-  let s = `<path d="${hull}" fill="${fillRef}" stroke="${sunk ? '#22140f' : '#22384C'}" stroke-width="1.3"/>`;
-  if (!sunk) s += `<path d="${hull}" fill="#D7E3EE" opacity=".26" transform="translate(${T / 2} ${cy}) scale(.88 .60) translate(${-T / 2} ${-cy})"/>`;
-  const sw = Math.max(0.8, c * 0.045);
-  const turret = (kx, dir) => {
-    const x = kx * c, r = Math.max(1.7, c * 0.155);
-    let t = '';
-    if (detail) { const bl = c * 0.30, off = c * 0.05; t += `<g stroke="${ink}" stroke-width="${sw}" stroke-linecap="round"><line x1="${x}" y1="${cy - off}" x2="${x + dir * bl}" y2="${cy - off}"/><line x1="${x}" y1="${cy + off}" x2="${x + dir * bl}" y2="${cy + off}"/></g>`; }
-    return t + `<circle cx="${x}" cy="${cy}" r="${r}" fill="${struct}" stroke="${ink}" stroke-width="${Math.max(0.7, c * 0.028)}"/>`;
-  };
-  const bridge = (kx, w, h) => { const x = kx * c; let t = `<rect x="${x - w * c / 2}" y="${cy - h * c / 2}" width="${w * c}" height="${h * c}" rx="${c * 0.07}" fill="${struct}" stroke="${ink}" stroke-width="${Math.max(0.7, c * 0.028)}"/>`; if (detail) t += `<rect x="${x - w * c * 0.28}" y="${cy - h * c * 0.30}" width="${w * c * 0.56}" height="${h * c * 0.60}" rx="${c * 0.05}" fill="${struct}" stroke="${ink}" stroke-width="${Math.max(0.6, c * 0.02)}"/>`; return t; };
-  const funnel = (kx) => `<ellipse cx="${kx * c}" cy="${cy}" rx="${c * 0.085}" ry="${c * 0.125}" fill="${struct}" stroke="${ink}" stroke-width="${Math.max(0.6, c * 0.022)}"/>`;
-  if (detail && !slim) s += `<line x1="${c * 0.35}" y1="${cy}" x2="${xb - c * 0.85}" y2="${cy}" stroke="${ink}" stroke-width="${Math.max(0.6, c * 0.022)}" opacity=".30"/>`;
-  if (idx === 0) s += turret(0.85, 1) + turret(1.75, 1) + bridge(3.02, 0.52, 0.40) + funnel(3.55) + turret(4.18, -1);
-  else if (idx === 1) s += turret(0.80, 1) + turret(1.58, 1) + bridge(2.52, 0.46, 0.38) + turret(3.38, -1);
-  else if (idx === 4) { s += `<rect x="${c * 0.78}" y="${cy - c * 0.17}" width="${c * 0.55}" height="${c * 0.34}" rx="${c * 0.10}" fill="${struct}" stroke="${ink}" stroke-width="${Math.max(0.7, c * 0.028)}"/>`; s += `<circle cx="${c * 0.42}" cy="${cy}" r="${Math.max(1.4, c * 0.075)}" fill="${struct}"/>`; }
-  else s += turret(0.75, 1) + bridge(1.68, 0.40, 0.34) + funnel(2.32);
-  return s;
-}
-const bsHullPath = (len, idx, c) => bsShipArt(len, idx, c, false, false, 'none').match(/<path d="([^"]*)"/)[1];
-const BS_DEFS = (id) => `
-<linearGradient id="bsHull${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9BFD2"/><stop offset=".5" stop-color="#5F7A90"/><stop offset="1" stop-color="#3D5A72"/></linearGradient>
-<linearGradient id="bsWreck${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d5552"/><stop offset=".5" stop-color="#3e3734"/><stop offset="1" stop-color="#2a2422"/></linearGradient>
-<linearGradient id="bsSea${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f5d86"/><stop offset=".55" stop-color="#174a70"/><stop offset="1" stop-color="#0f3555"/></linearGradient>
-<radialGradient id="bsSeaL${id}" cx=".3" cy=".15" r=".9"><stop offset="0" stop-color="#7fc4ea" stop-opacity=".22"/><stop offset="1" stop-color="#7fc4ea" stop-opacity="0"/></radialGradient>
-<pattern id="bsWave${id}" width="64" height="26" patternUnits="userSpaceOnUse"><path d="M0 13 Q8 8 16 13 T32 13 T48 13 T64 13" fill="none" stroke="#bfe3ff" stroke-opacity=".07" stroke-width="1.2"/><path d="M-16 0 Q-8 -5 0 0 T16 0 T32 0 T48 0 T64 0" fill="none" stroke="#bfe3ff" stroke-opacity=".05" stroke-width="1"/></pattern>
-<radialGradient id="bsScorch${id}"><stop offset="0" stop-color="#120a06" stop-opacity=".75"/><stop offset="1" stop-color="#120a06" stop-opacity="0"/></radialGradient>
-<radialGradient id="bsPeg${id}" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e3eaef"/><stop offset="1" stop-color="#a9b8c3"/></radialGradient>
-<radialGradient id="bsRPeg${id}" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#ff8c7a"/><stop offset=".55" stop-color="#d8342c"/><stop offset="1" stop-color="#8e1914"/></radialGradient>`;
-// 盤に残る火(平らな 3 色。演出の火の 1 コマ目と同じ形)
-function bsFlame(x, y, c) {
-  const k = c / 38;
-  const fl = (w, h, col, dx) => { const t = -h * k, l = -w * k / 2, rr = w * k / 2; return `<path d="M${x + l + dx} ${y + 2 * k} Q${x + l - 2 * k + dx} ${y + t * .45} ${x + dx} ${y + t} Q${x + rr * .3 + dx} ${y + t * .55} ${x + rr * .55 + dx} ${y + t * .6} Q${x + rr + 2 * k + dx} ${y + t * .3} ${x + rr + dx} ${y + 2 * k}Z" fill="${col}"/>`; };
-  return `<ellipse cx="${x}" cy="${y + 3 * k}" rx="${11 * k}" ry="${5 * k}" fill="#1a0f0a" opacity=".55"/>` + fl(18, 24, '#d9431a', 0) + fl(13, 17, '#ff8a1e', .6 * k) + fl(7, 10, '#ffd23f', -.4 * k) +
-    `<ellipse cx="${x + 5 * k}" cy="${y - 28 * k}" rx="${6 * k}" ry="${4.5 * k}" fill="#4a4440" opacity=".8"/>`;
-}
-// 印: 外れ=白いピン+波紋、命中=焦げ跡+赤いピン+火
-function bsMark(st, cx, cy, c, id) {
-  if (st === 'miss') return `<circle cx="${cx}" cy="${cy}" r="${c * 0.34}" fill="none" stroke="#e8f6ff" stroke-opacity=".22" stroke-width="1.2"/><circle cx="${cx + 1}" cy="${cy + 1.5}" r="${c * 0.15}" fill="#06223a" opacity=".45"/><circle cx="${cx}" cy="${cy}" r="${c * 0.15}" fill="url(#bsPeg${id})"/>`;
-  return `<circle cx="${cx}" cy="${cy}" r="${c * 0.48}" fill="url(#bsScorch${id})"/>` + bsFlame(cx, cy, c) +
-    `<circle cx="${cx + 1}" cy="${cy + 1.5}" r="${c * 0.15}" fill="#1a0705" opacity=".5"/><circle cx="${cx}" cy="${cy}" r="${c * 0.15}" fill="url(#bsRPeg${id})"/>`;
-}
-// 沈んだ艦: 黒ずんだ船体が少し傾き、海の色をかぶり、まわりに油が浮く(演出の最後と同じ姿)
-function bsWreck(len, idx, c, id, horiz) {
-  const w = horiz ? len * c : c, h = horiz ? c : len * c;
-  const art = bsShipArt(len, idx, c, true, c >= 26, `url(#bsWreck${id})`);
-  const inner = horiz ? art : `<g transform="translate(${c} 0) rotate(90)">${art}</g>`;
-  const hull = bsHullPath(len, idx, c);
-  const hullT = horiz ? '' : `translate(${c} 0) rotate(90)`;
-  return `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w * .56}" ry="${h * .56}" fill="#08141c" opacity=".38"/>` +
-    `<g transform="rotate(${horiz ? 4 : -4} ${w / 2} ${h / 2})">${inner}<g transform="${hullT}"><path d="${hull}" fill="#164466" opacity=".55"/></g></g>`;
+// ---- 艦の絵(真上から見た模型。2026-12-22 作り直し)。画像は assets/board/ship-<番号>(v = 縦向き).webp。
+// 形・材質は tools/board_art/items.mjs、船体の形(bsHullPath)は画像と同じ式。ローカル座標: x=0..len*cell(艦尾→艦首), y=0..cell
+const BS_BEAM = [.33, .30, .265, .265, .18], BS_INK = '#34485A', BS_RED = '#B23A2E';
+const bsHullPath = (len, idx, c) => {
+  const f = (x, y) => `${+(x * c).toFixed(2)} ${+((.5 + y) * c).toFixed(2)}`, b = BS_BEAM[idx], L = len;
+  if (idx === 4) return `M${f(.08, 0)}C${f(.1, -b * .9)} ${f(L * .3, -b)} ${f(L / 2, -b)}S${f(L - .1, -b * .8)} ${f(L - .05, 0)}C${f(L - .1, b * .8)} ${f(L * .7, b)} ${f(L / 2, b)}S${f(.1, b * .9)} ${f(.08, 0)}Z`;
+  return `M${f(.06, 0)}Q${f(.06, -b * .8)} ${f(.3, -b * .93)}L${f(L * .35, -b)} ${f(L - 1.25, -b * .98)}Q${f(L - .46, -b * .84)} ${f(L - .05, 0)}Q${f(L - .46, b * .84)} ${f(L - 1.25, b * .98)}L${f(L * .35, b)} ${f(.3, b * .93)}Q${f(.06, b * .8)} ${f(.06, 0)}Z`;
+};
+const bsShipImg = (len, idx, c, v, attr = '') => `<image href="assets/board/ship-${idx}${v ? 'v' : ''}.webp" x="${-.12 * c}" y="${-.12 * c}" width="${((v ? 1 : len) + .42) * c}" height="${((v ? len : 1) + .42) * c}" ${attr}/>`;
+// 盤の向きで描く(影の向きを変えないため、縦の艦は縦の画像を使う)。tint = 船体に重ねる色
+const bsShipAt = (len, idx, c, horiz, tint = '', attr = '') => bsShipImg(len, idx, c, !horiz, attr) + (tint ? `<path d="${bsHullPath(len, idx, c)}" fill="${tint}"${horiz ? '' : ` transform="translate(${c} 0) rotate(90)"`}/>` : '');
+// 印: 外れ=白いピン、命中=赤いピン
+const bsMark = (st, cx, cy, c) => BOARDART.top(st === 'miss' ? 'pin-w' : 'pin-r', cx, cy, c * .4);
+// 沈んだ艦: 海の色の下に沈んだ姿を、海図の「沈没船」の印(点線の囲み)で囲む(演出の最後と同じ姿)
+function bsWreck(len, idx, c, horiz) {
+  const w = horiz ? len * c : c, h = horiz ? c : len * c, m = c * .07;
+  return bsShipAt(len, idx, c, horiz, '#3E5E6E', 'opacity=".9"').replace('<path ', '<path opacity=".66" ') +
+    `<rect x="${m}" y="${m}" width="${w - 2 * m}" height="${h - 2 * m}" rx="${c * .43}" fill="none" stroke="${BS_RED}" stroke-width="${Math.max(1.4, c * .06)}" stroke-linecap="round" stroke-dasharray="${c * .001} ${c * .16}"/>`;
 }
 const bsShipGeom = (cells) => {
   const xs = cells.map((k) => k % 10), ys = cells.map((k) => Math.floor(k / 10));
   return { horiz: ys[0] === ys[ys.length - 1], x0: Math.min(...xs), y0: Math.min(...ys), len: cells.length };
 };
-// 盤(10×10)。o: { id, x, y, cell, labels, ships:[{index,cells,sunk}], board(状態の配列), target, ghost, tap, hide:Set(描かないマス), hideShip }
+// 盤(10×10)。o: { id, x, y, cell, labels, ships:[{index,cells,sunk}], board(状態の配列), target, ghost, tap, hide:Set(描かないマス), hideShip, sea(海の絵の番号) }
 function bsBoardSvg(o) {
   const c = o.cell, X = (k) => (k % 10) * c, Y = (k) => Math.floor(k / 10) * c, S = c * 10;
   const lp = o.labels ? Math.round(c * 0.6) : 0;
-  let s = `<svg class="bs-svg" style="position:absolute;left:${o.x - lp}px;top:${o.y - lp}px;overflow:visible" width="${S + lp}" height="${S + lp}" viewBox="${-lp} ${-lp} ${S + lp} ${S + lp}"><defs>${BS_DEFS(o.id)}</defs>`;
-  s += `<rect x="-5" y="-5" width="${S + 10}" height="${S + 10}" rx="7" fill="#11171c" stroke="#ffffff14"/>`;
-  s += `<rect width="${S}" height="${S}" rx="3" fill="url(#bsSea${o.id})"/><rect width="${S}" height="${S}" rx="3" fill="url(#bsWave${o.id})"/><rect width="${S}" height="${S}" rx="3" fill="url(#bsSeaL${o.id})"/>`;
+  let s = `<svg class="bs-svg" style="position:absolute;left:${o.x - lp}px;top:${o.y - lp}px;overflow:visible" width="${S + lp}" height="${S + lp}" viewBox="${-lp} ${-lp} ${S + lp} ${S + lp}">`;
+  s += `<rect width="${S}" height="${S}" fill="#A9C2C9"/><image href="assets/battleship/sea-${o.sea || 1}.webp" width="${S}" height="${S}" preserveAspectRatio="none"/>`;
   if (o.labels) {
     const fs = Math.round(c * 0.42);
     for (let i = 0; i < 10; i++) {
-      s += `<text class="bs-coord" x="${i * c + c / 2}" y="${-lp * 0.32}" text-anchor="middle" font-size="${fs}">${'ABCDEFGHIJ'[i]}</text>`;
-      s += `<text class="bs-coord" x="${-lp * 0.42}" y="${i * c + c * 0.66}" text-anchor="middle" font-size="${fs}">${i + 1}</text>`;
+      s += `<text class="bs-coord" x="${i * c + c / 2}" y="${-lp * 0.36}" text-anchor="middle" font-size="${fs}">${'ABCDEFGHIJ'[i]}</text>`;
+      s += `<text class="bs-coord" x="${-lp * 0.5}" y="${i * c + c * 0.66}" text-anchor="middle" font-size="${fs}">${i + 1}</text>`;
     }
   }
   let gl = '';
   for (let i = 1; i < 10; i++) gl += `M${i * c} 0V${S}M0 ${i * c}H${S}`;
-  s += `<path d="${gl}" stroke="#d6efff" stroke-opacity=".11" stroke-width="1"/>`;
-  if (o.target != null && o.target >= 0) s += `<rect y="${Y(o.target)}" width="${S}" height="${c}" fill="#ffd37a" opacity=".07"/><rect x="${X(o.target)}" width="${c}" height="${S}" fill="#ffd37a" opacity=".07"/>`;
+  s += `<path d="${gl}" stroke="${BS_INK}" stroke-opacity=".34" stroke-width="1"/><rect x="-.75" y="-.75" width="${S + 1.5}" height="${S + 1.5}" fill="none" stroke="${BS_INK}" stroke-width="1.5"/>`;
+  if (o.target != null && o.target >= 0) s += `<path d="M0 ${Y(o.target)}h${S}v${c}H0zM${X(o.target)} 0h${c}v${S}h${-c}z" fill="#F4EBD3" opacity=".34"/>`;
   const sunkCells = new Set(), hide = new Set(o.hide || []);
   for (const sh of o.ships || []) {
     if (!sh.cells || !sh.cells.length) continue;
     if (sh.index === o.hideShip) { sh.cells.forEach((k) => hide.add(k)); continue; }
     const g = bsShipGeom(sh.cells);
     const idx = (typeof sh.index === 'number') ? sh.index : Math.max(0, BS_FLEET.indexOf(g.len));
-    if (sh.sunk) { sh.cells.forEach((k) => sunkCells.add(k)); s += `<g transform="translate(${g.x0 * c} ${g.y0 * c})">${bsWreck(g.len, idx, c, o.id, g.horiz)}</g>`; continue; }
-    const art = bsShipArt(g.len, idx, c, false, c >= 26, `url(#bsHull${o.id})`);
-    s += `<g ${sh.revealed ? 'opacity=".55" ' : ''}transform="${g.horiz ? `translate(${g.x0 * c} ${g.y0 * c})` : `translate(${g.x0 * c + c} ${g.y0 * c}) rotate(90)`}">${art}</g>`;
+    if (sh.sunk) sh.cells.forEach((k) => sunkCells.add(k));
+    s += `<g ${sh.revealed && !sh.sunk ? 'opacity=".6" ' : ''}transform="translate(${g.x0 * c} ${g.y0 * c})">${sh.sunk ? bsWreck(g.len, idx, c, g.horiz) : bsShipAt(g.len, idx, c, g.horiz)}</g>`;
   }
   for (let k = 0; k < 100; k++) {
     const st = o.board ? o.board[k] : 'unknown';
     if ((st !== 'miss' && st !== 'hit') || hide.has(k) || sunkCells.has(k)) continue;
-    s += bsMark(st, X(k) + c / 2, Y(k) + c / 2, c, o.id);
+    s += bsMark(st, X(k) + c / 2, Y(k) + c / 2, c);
   }
   if (o.ghost) {
-    const col = o.ghost.ok ? '#5fe08d' : '#ff6b6b';
+    const col = o.ghost.ok ? '#2F6B4F' : BS_RED;
     const g = bsShipGeom(o.ghost.cells.length ? o.ghost.cells : [o.ghost.anchor]);
     const len = BS_FLEET[o.ghost.ship], horiz = o.ghost.dir === 0;
     const w = horiz ? len * c : c, h = horiz ? c : len * c;
-    s += `<g class="bs-ghostg"><rect x="${g.x0 * c + 1.5}" y="${g.y0 * c + 1.5}" width="${w - 3}" height="${h - 3}" rx="6" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="2" stroke-dasharray="6 4"/>`;
-    s += `<g opacity=".72" transform="${horiz ? `translate(${g.x0 * c} ${g.y0 * c})` : `translate(${g.x0 * c + c} ${g.y0 * c}) rotate(90)`}">${bsShipArt(len, o.ghost.ship, c, false, true, `url(#bsHull${o.id})`)}</g></g>`;
+    s += `<g class="bs-ghostg"><rect x="${g.x0 * c + 1.5}" y="${g.y0 * c + 1.5}" width="${w - 3}" height="${h - 3}" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-width="2" stroke-dasharray="6 4"/>`;
+    s += `<g opacity=".8" transform="translate(${g.x0 * c} ${g.y0 * c})">${bsShipAt(len, o.ghost.ship, c, horiz, o.ghost.ok ? '' : '#B23A2E77')}</g></g>`;
   }
-  if (o.target != null && o.target >= 0) {
-    const x = X(o.target), y = Y(o.target), k = c * 0.28, p = -2;
-    const br = (ax, ay, dx, dy) => `M${ax + dx * k} ${ay}H${ax}V${ay + dy * k}`;
-    s += `<path class="bs-aim" d="${br(x - p, y - p, 1, 1)}${br(x + c + p, y - p, -1, 1)}${br(x - p, y + c + p, 1, -1)}${br(x + c + p, y + c + p, -1, -1)}" fill="none" stroke="#ffcf4a" stroke-width="3" stroke-linecap="round"/><circle cx="${x + c / 2}" cy="${y + c / 2}" r="2.6" fill="#ffcf4a"/>`;
+  if (o.target != null && o.target >= 0) { // 照準: 赤鉛筆の丸と十字
+    const x = X(o.target) + c / 2, y = Y(o.target) + c / 2, r = c * .36, q = c * .62, i = c * .16;
+    s += `<g class="bs-aim" fill="none" stroke="${BS_RED}" stroke-width="${Math.max(2, c * .065)}" stroke-linecap="round"><circle cx="${x}" cy="${y}" r="${r}"/><path d="M${x - q} ${y}H${x - i}M${x + i} ${y}H${x + q}M${x} ${y - q}V${y - i}M${x} ${y + i}V${y + q}"/></g>`;
   }
   if (o.tap) {
     for (let k = 0; k < 100; k++) {
@@ -1811,21 +1572,19 @@ function bsBoardSvg(o) {
   }
   return s + '</svg>';
 }
-// 艦隊の小さな絵(状態を形で見せる): unknown=点線の輪郭 / ok / dmg(被弾マス) / sunk
+// 艦隊の小さな絵(状態を形で見せる): unknown=輪郭だけ / ok / dmg(被弾したマスに赤いピン) / sunk(海の色に沈み、赤鉛筆で消した線)
 function bsShipIcon(i, c, state, hits = [], cls = '') {
-  const len = BS_FLEET[i], w = len * c, id = `i${i}${state}${c}`;
-  let s = `<svg class="bs-shipicon ${cls}" width="${w}" height="${c}" viewBox="0 0 ${w} ${c}" style="overflow:visible"><defs>${BS_DEFS(id)}</defs>`;
-  if (state === 'unknown') s += `<path d="${bsHullPath(len, i, c)}" fill="#ffffff08" stroke="#8ea2b2" stroke-width="1.2" stroke-dasharray="3 2.5"/>`;
+  const len = BS_FLEET[i], w = len * c;
+  let s = `<svg class="bs-shipicon ${cls}" width="${w}" height="${c}" viewBox="0 0 ${w} ${c}" style="overflow:visible">`;
+  if (state === 'unknown') s += `<path d="${bsHullPath(len, i, c)}" fill="none" stroke="${BS_INK}" stroke-width="1.3"/>`;
   else {
-    s += bsShipArt(len, i, c, state === 'sunk', c >= 26, `url(#${state === 'sunk' ? 'bsWreck' : 'bsHull'}${id})`);
-    for (const h of hits) s += `<circle cx="${h * c + c / 2}" cy="${c / 2}" r="${c * 0.24}" fill="#d8342c" stroke="#ffd9cf" stroke-width="1"/>`;
-    if (state === 'sunk') s += `<path d="M${c * 0.2} ${c * 0.85} L${w - c * 0.2} ${c * 0.15}" stroke="#d8342c" stroke-width="2.2" stroke-linecap="round"/>`;
+    s += state === 'sunk' ? `<g opacity=".55">${bsShipAt(len, i, c, true, '#3E5E6E99')}</g>` : bsShipAt(len, i, c, true);
+    for (const h of hits) s += bsMark('hit', h * c + c / 2, c / 2, c * 1.25);
+    if (state === 'sunk') s += `<path d="M${c * 0.1} ${c * .78}C${w * .3} ${c * .5} ${w * .6} ${c * .62} ${w - c * 0.1} ${c * .2}" fill="none" stroke="${BS_RED}" stroke-width="2.4" stroke-linecap="round"/>`;
   }
   return s + '</svg>';
 }
-const BS_ICO_SCOPE = `<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" fill="none" stroke="#c3cfd8" stroke-width="1.6"/><path d="M9 0.5V5M9 13V17.5M0.5 9H5M13 9H17.5" stroke="#c3cfd8" stroke-width="1.6"/></svg>`;
-const BS_ICO_ANCHOR = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#c3cfd8" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="3.4" r="1.9"/><path d="M9 5.3V16M5 8.2H13M2.6 11.2C3.4 14.2 6 16 9 16C12 16 14.6 14.2 15.4 11.2"/></svg>`;
-const bsMouse = (btn) => `<svg width="16" height="22" viewBox="0 0 16 22"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#9fb0bd" stroke-width="1.5"/><path d="M8 1V9" stroke="#9fb0bd" stroke-width="1.5"/>${btn === 'L' ? '<path d="M1.8 8 V7 A6.2 6.2 0 0 1 7.3 1.8 V9 H1.8Z" fill="#ffcf4a"/>' : '<path d="M14.2 8 V7 A6.2 6.2 0 0 0 8.7 1.8 V9 H14.2Z" fill="#ffcf4a"/>'}</svg>`;
+const bsMouse = (btn) => `<svg width="16" height="22" viewBox="0 0 16 22"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#34485A" stroke-width="1.5"/><path d="M8 1V9" stroke="#34485A" stroke-width="1.5"/>${btn === 'L' ? '<path d="M1.8 8 V7 A6.2 6.2 0 0 1 7.3 1.8 V9 H1.8Z" fill="#B23A2E"/>' : '<path d="M14.2 8 V7 A6.2 6.2 0 0 0 8.7 1.8 V9 H14.2Z" fill="#B23A2E"/>'}</svg>`;
 
 // ================================================================ バトルシップの演出(手描き風のコマ送り)
 // 手描きエフェクトの定石に合わせる: 単純な形+平らな 2〜3 色、1 秒 12 コマのコマ送り、水は「上と外へ」、
@@ -1945,7 +1704,7 @@ function bsWater(box, seed, delay, pegId) {
     d.style.opacity = '0';
     bsStepMove(d, pts, delay + t0 * BS_FR);
   }
-  const peg = bsEl(box, 'left:-19px;top:-19px;width:38px;height:38px', `<svg width="38" height="38" viewBox="0 0 38 38"><defs>${BS_DEFS(pegId)}</defs>${bsMark('miss', 19, 19, 38, pegId)}</svg>`);
+  const peg = bsEl(box, 'left:-19px;top:-19px;width:38px;height:38px', `<svg width="38" height="38" viewBox="0 0 38 38" style="overflow:visible">${bsMark('miss', 19, 19, 38)}</svg>`);
   peg.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: 1, offset: 1 }], { duration: 10, delay: delay + T - 3 * BS_FR, fill: 'forwards' });
   return delay + T;
 }
@@ -2003,7 +1762,7 @@ function bsFireLoop(box, x, y, from, until, seed) {
 // 命中: 影 → 爆発 → 残る火(盤の印と同じ)
 function bsHitFx(box, seed, delay, id) {
   const t = bsBoom(box, 0, 0, delay, seed, 1);
-  const f = bsEl(box, 'left:-19px;top:-19px;width:38px;height:38px', `<svg width="38" height="38" viewBox="0 0 38 38" style="overflow:visible"><defs>${BS_DEFS(id)}</defs>${bsMark('hit', 19, 19, 38, id)}</svg>`);
+  const f = bsEl(box, 'left:-19px;top:-19px;width:38px;height:38px', `<svg width="38" height="38" viewBox="0 0 38 38" style="overflow:visible">${bsMark('hit', 19, 19, 38)}</svg>`);
   f.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: 1, offset: 1 }], { duration: 10, delay: delay + 5 * BS_FR, fill: 'forwards' });
   return t;
 }
@@ -2020,15 +1779,15 @@ function bsSinkFx(box, cells, idx, lastK, delay, id) {
   order.forEach((k, i) => { const [x, y] = at(i); bsBoom(box, x, y, delay + Math.abs(i - li) * 2 * BS_FR, k * 13 + i, i === li ? 1.15 : .9); });
   const tReveal = delay + 3 * BS_FR, tSink = delay + (len * 2 + 10) * BS_FR, sinkFrames = len * 5 + 6, tUnder = tSink + sinkFrames * BS_FR;
   const hullPath = bsHullPath(len, idx, BSC);
-  const art = bsShipArt(len, idx, BSC, false, true, `url(#bsHull${id})`);
+  const art = bsShipImg(len, idx, BSC, false);
   const r = bsRng(idx * 71 + cells[0]);
   const frames = [];
   for (let f = 0; f <= sinkFrames; f++) {
     const p = Math.min(1, f / (sinkFrames - 2)), w = L * Math.pow(p, 1.25) - 6;
     const lift = p > .55 ? Math.min(1, (p - .55) / .35) : 0, beam = f === 0 ? 1 : .8;
-    let gg = `<g transform="translate(0 ${BSC / 2}) scale(1 ${beam}) translate(0 ${-BSC / 2})"><path d="${hullPath}" fill="#0d3350" opacity="${(.55 * (1 - p * .4)).toFixed(2)}"/>`;
+    let gg = `<g transform="translate(0 ${BSC / 2}) scale(1 ${beam}) translate(0 ${-BSC / 2})"><path d="${hullPath}" fill="#3E5E6E" opacity="${(.5 * (1 - p * .4)).toFixed(2)}"/>`;
     gg += `<clipPath id="bscl${id}_${f}"><rect x="${Math.max(0, w).toFixed(1)}" y="-20" width="${L + 40}" height="${BSC + 40}"/></clipPath>`;
-    gg += `<g clip-path="url(#bscl${id}_${f})" transform="translate(${L} ${BSC / 2}) scale(${1 + lift * .1}) translate(${-L} ${-BSC / 2})">${art}<path d="${hullPath}" fill="#0b1c28" opacity="${(.18 + p * .3).toFixed(2)}"/></g>`;
+    gg += `<g clip-path="url(#bscl${id}_${f})" transform="translate(${L} ${BSC / 2}) scale(${1 + lift * .1}) translate(${-L} ${-BSC / 2})">${art}<path d="${hullPath}" fill="#24353F" opacity="${(.12 + p * .3).toFixed(2)}"/></g>`;
     if (f > 0 && w < L - 4) {
       const bx = Math.max(4, w + 2);
       gg += `<path d="${bsBlob(bx, BSC / 2, 8 + r() * 3, BSC * .62, .55, 12, r)}" fill="${BW1}" stroke="${BWL}" stroke-width="1" stroke-opacity=".5"/><path d="${bsBlob(bx - 6, BSC / 2 + (r() - .5) * 8, 5, BSC * .3, .5, 9, r)}" fill="${BW2}"/>`;
@@ -2036,8 +1795,6 @@ function bsSinkFx(box, cells, idx, lastK, delay, id) {
     }
     frames.push(`<g transform="translate(${-ww / 2} ${-wh / 2})${horiz ? '' : ` translate(${BSC} 0) rotate(90)`}">${gg}</g></g>`);
   }
-  const defs = bsEl(box, 'left:0;top:0;width:0;height:0', `<svg width="0" height="0"><defs>${BS_DEFS(id)}</defs></svg>`);
-  defs.style.opacity = '1';
   const S = Math.max(ww, wh) + 80;
   [frames[0], ...frames].forEach((f, i) => {
     const d = bsEl(box, `left:${-S / 2}px;top:${-S / 2}px;width:${S}px;height:${S}px`, `<svg width="${S}" height="${S}" viewBox="${-S / 2} ${-S / 2} ${S} ${S}" style="overflow:visible">${f}</svg>`);
@@ -2077,7 +1834,7 @@ function bsSinkFx(box, cells, idx, lastK, delay, id) {
     d.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: 1, offset: 1 }], { duration: 10, delay: tUnder + 2 * BS_FR, fill: 'forwards' });
   }
   const tEnd = tUnder + 22 * BS_FR;
-  const wreckEl = bsEl(box, `left:${-ww / 2}px;top:${-wh / 2}px;width:${ww}px;height:${wh}px`, `<svg width="${ww}" height="${wh}" viewBox="0 0 ${ww} ${wh}" style="overflow:visible"><defs>${BS_DEFS(id + 'w')}</defs>${bsWreck(len, idx, BSC, id + 'w', horiz)}</svg>`);
+  const wreckEl = bsEl(box, `left:${-ww / 2}px;top:${-wh / 2}px;width:${ww}px;height:${wh}px`, `<svg width="${ww}" height="${wh}" viewBox="0 0 ${ww} ${wh}" style="overflow:visible">${bsWreck(len, idx, BSC, horiz)}</svg>`);
   wreckEl.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: .5, offset: .5, easing: 'step-end' }, { opacity: 1, offset: 1 }], { duration: 2 * BS_FR, delay: tEnd - 6 * BS_FR, fill: 'forwards' });
   return tEnd;
 }
@@ -2181,9 +1938,7 @@ function bsAttachPlaceTools(A, b, sel0, geo, P) {
       if (!d.el) { d.el = document.createElement('div'); d.el.className = 'bs-dragghost'; scene.appendChild(d.el); }
       const len = BS_FLEET[d.ship];
       const w = (d.dir === 0 ? len : 1) * c, h = (d.dir === 0 ? 1 : len) * c;
-      const fill = d.cell == null ? 'rgba(126,151,172,.88)' : d.ok ? 'rgba(61,220,116,.55)' : 'rgba(229,72,77,.55)';
-      const art = bsShipArt(len, d.ship, c, false, c >= 26, fill);
-      d.el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${d.dir === 0 ? art : `<g transform="translate(${c} 0) rotate(90)">${art}</g>`}</svg>`;
+      d.el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="overflow:visible">${bsShipAt(len, d.ship, c, d.dir === 0, d.cell == null || d.ok ? '' : '#B23A2E77')}</svg>`;
       if (d.cell != null) {
         d.el.style.left = (geo.x + (d.cell % 10) * c) + 'px';
         d.el.style.top = (geo.y + Math.floor(d.cell / 10) * c) + 'px';
@@ -2249,6 +2004,7 @@ function bsAttachPlaceTools(A, b, sel0, geo, P) {
 let bsLog = { handle: null, list: [] };
 function renderBattleship(b, A) {
   prep(A);
+  BOARDART.preload([...[0, 1, 2, 3, 4].flatMap((i) => [`ship-${i}`, `ship-${i}v`]), 'pin-w', 'pin-r', '../battleship/sea-1', '../battleship/sea-2']);
   const me = b.me, foe = me >= 0 ? 1 - me : -1;
   const mob = mobV();
   const alive = (ships) => ships ? ships.filter((s) => !s.sunk).length : 5;
@@ -2292,7 +2048,7 @@ function renderBattleship(b, A) {
   const selOk = A.sel && A.sel.kind === 'battleship' && A.sel.moves === A.view.moves;
   let html = `<div class="bs-table${mob ? ' mob' : ''}"></div>`;
   const acts = [];
-  const plate = (x, y, ico, t, sub = '') => at(x, y, `<div class="bs-plate">${ico}${t}${sub ? `<span class="sub">${sub}</span>` : ''}</div>`).replace('class="anchor"', 'class="anchor bs-left"');
+  const plate = (x, y, t, sub = '') => at(x, y, `<div class="bs-plate">${t}${sub ? `<span class="sub">${sub}</span>` : ''}</div>`).replace('class="anchor"', 'class="anchor bs-left"');
   // 盤の位置(PC 900×560 / スマホ 560×880)
   const G = mob
     ? { big: { x: 52, y: 66, cell: 44 }, small: { x: 40, y: 606, cell: 23 } }
@@ -2333,21 +2089,21 @@ function renderBattleship(b, A) {
     };
     const geo = G.big;
     const dShips = draft.ships.map((d, i) => (d ? { index: i, cells: bsDraftCells(i, d), sunk: false } : null)).filter(Boolean);
-    html += plate(mob ? 30 : 44, mob ? 18 : 30, BS_ICO_ANCHOR, '自分の海域');
-    html += bsBoardSvg({ id: 'p', x: geo.x, y: geo.y, cell: geo.cell, labels: true, board: b.ownBoard, ships: dShips, tap: draft.ok ? null : 'all', ghost });
+    html += plate(mob ? 30 : 44, mob ? 23 : 35, '自分の海域');
+    html += bsBoardSvg({ id: 'p', sea: 2, x: geo.x, y: geo.y, cell: geo.cell, labels: true, board: b.ownBoard, ships: dShips, tap: draft.ok ? null : 'all', ghost });
     // ドック: 艦を盤と同じ縮尺で並べる。置いた艦を押すと、盤から取り上げて置き直せる
     const dc = mob ? 30 : 34;
     const rows = b.myShips.map((sh) => {
       const placed = !!draft.ships[sh.index];
       const cls = placed ? 'placed' : sel && sel.ship === sh.index ? 'sel' : '';
-      return `<div class="bs-dockrow ${cls}" data-bsship="${sh.index}">${bsShipIcon(sh.index, dc, 'ok', [], 'dock')}<span class="nm">${placed ? '✓ ' : ''}${BS_NAMES[sh.index]}</span></div>`;
+      return `<div class="bs-dockrow ${cls}" data-bsship="${sh.index}">${bsShipIcon(sh.index, dc, 'ok', [], 'dock')}<span class="nm">${BS_NAMES[sh.index]}</span></div>`;
     }).join('');
     const foeReady = b.placedCounts[foe] >= 5;
     const wait = draft.ok && !foeReady ? `<div class="bs-dockwait"><div class="bs-wait">相手を待っています</div></div>` : '';
     if (mob) {
       html += `<div class="bs-dock mob${draft.ok ? ' done' : ''}" style="left:40px;top:560px;width:480px">${rows}${wait}</div>`;
     } else {
-      html += plate(520, 30, '', 'ドック', unplaced.length ? `残り ${unplaced.length} 隻` : '');
+      html += plate(520, 35, 'ドック', unplaced.length ? `残り ${unplaced.length} 隻` : '');
       html += `<div class="bs-dock${draft.ok ? ' done' : ''}" style="left:520px;top:74px;width:340px">${rows}${wait}</div>`;
       if (!draft.ok) html += `<div class="bs-hints" style="left:522px;top:432px"><div>${bsMouse('L')}ドラッグして海域に置く</div><div>${bsMouse('R')}右クリックで縦・横を変える</div></div>`;
     }
@@ -2404,8 +2160,8 @@ function renderBattleship(b, A) {
     // ===== 観戦(または CPU に任せている間) =====
     if (me >= 0) {
       const geo = G.big;
-      html += plate(mob ? 30 : 44, mob ? 18 : 30, BS_ICO_ANCHOR, '自分の海域');
-      html += bsBoardSvg({ id: 'p', x: geo.x, y: geo.y, cell: geo.cell, labels: true, board: b.ownBoard, ships: b.myShips });
+      html += plate(mob ? 30 : 44, mob ? 23 : 35, '自分の海域');
+      html += bsBoardSvg({ id: 'p', sea: 2, x: geo.x, y: geo.y, cell: geo.cell, labels: true, board: b.ownBoard, ships: b.myShips });
     } else html += at(mob ? 280 : 450, mob ? 400 : 282, `<div class="bs-wait">配置中(観戦)</div>`);
     html += `<div class="bs-fx"></div>`;
     stage(A, b, html, tapMove(A));
@@ -2419,13 +2175,13 @@ function renderBattleship(b, A) {
     const onEnemy = fxOn && la.seat === me, onOwn = fxOn && la.seat !== me;
     const fxHide = (on) => on ? new Set([la.cell]) : null;
     const eGeo = G.big, oGeo = G.small;
-    html += plate(mob ? 30 : 44, mob ? 18 : 30, BS_ICO_SCOPE, '敵の海域');
+    html += plate(mob ? 30 : 44, mob ? 23 : 35, '敵の海域');
     html += bsBoardSvg({ id: 'e', x: eGeo.x, y: eGeo.y, cell: eGeo.cell, labels: true, board: b.enemyBoard, ships: b.enemyShips, tap: myTurn ? 'unknown' : null, target, hide: fxHide(onEnemy), hideShip: onEnemy && la.sunk ? la.shipIdx : undefined });
     // 敵の艦隊(見つかっていない艦は点線の輪郭)
     const ec = mob ? 15 : 15;
     html += `<div class="bs-roster" style="left:${eGeo.x}px;top:${mob ? 528 : 478}px"><span class="bs-ftag foe">敵の艦隊<b>${alive(b.enemyShips)}</b></span>${b.enemyShips.map((sh, i) => `<div class="bs-rship${sh.sunk ? ' sunk' : ''}">${bsShipIcon(i, ec, sh.sunk ? 'sunk' : 'unknown')}<span>${BS_NAMES[i]}</span></div>`).join('')}</div>`;
-    html += mob ? plate(30, 574, BS_ICO_ANCHOR, '自分の海域') : plate(560, 30, BS_ICO_ANCHOR, '自分の海域');
-    html += bsBoardSvg({ id: 'o', x: oGeo.x, y: oGeo.y, cell: oGeo.cell, labels: !isMob(), board: b.ownBoard, ships: b.myShips, hide: fxHide(onOwn), hideShip: onOwn && la.sunk ? la.shipIdx : undefined });
+    html += mob ? plate(30, 574, '自分の海域') : plate(560, 35, '自分の海域');
+    html += bsBoardSvg({ id: 'o', sea: 2, x: oGeo.x, y: oGeo.y, cell: oGeo.cell, labels: !isMob(), board: b.ownBoard, ships: b.myShips, hide: fxHide(onOwn), hideShip: onOwn && la.sunk ? la.shipIdx : undefined });
     // 自分の艦隊(被弾したマスに赤い点、沈んだ艦は黒ずんだ絵と赤い斜線)
     const mc = mob ? 18 : 22;
     html += `<div class="bs-mylist${mob ? ' mob' : ''}" style="left:${mob ? 316 : 584}px;top:${mob ? 600 : 356}px"><span class="bs-ftag mine">自分の艦隊<b>${alive(b.myShips)}</b></span>${b.myShips.map((sh, i) => {
@@ -2459,7 +2215,7 @@ function renderBattleship(b, A) {
     // 観戦: 両海域に撃沈艦のみ
     const cell = mob ? 24 : 30;
     html += bsBoardSvg({ id: 's0', x: mob ? 40 : 66, y: mob ? 80 : 90, cell, labels: true, board: null, ships: b.publicShips ? b.publicShips[0] : [] });
-    html += bsBoardSvg({ id: 's1', x: mob ? 300 : 500, y: mob ? 80 : 90, cell, labels: true, board: null, ships: b.publicShips ? b.publicShips[1] : [] });
+    html += bsBoardSvg({ id: 's1', sea: 2, x: mob ? 300 : 500, y: mob ? 80 : 90, cell, labels: true, board: null, ships: b.publicShips ? b.publicShips[1] : [] });
     html += at(mob ? 280 : 450, mob ? 420 : 470, `<div class="bs-wait">観戦中（撃沈した艦だけが見えます）</div>`);
     stage(A, b, html, tapMove(A));
   }
