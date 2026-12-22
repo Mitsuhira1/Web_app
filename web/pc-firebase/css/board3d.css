@@ -1,0 +1,139 @@
+/* 立体の盤(2026-12-21): 将棋・5五将棋・チェス・チェッカー・五目ならべ・碁・モリス・コネクトフォーなど。
+ * 盤と駒は前もって描いた画像(assets/board)。並べる位置の計算は js/boards/board-art.js。
+ * 色は「目に優しい色合い」: 真っ白・真っ黒・どぎつい赤や青を使わない。 */
+.b3d{overflow:visible}
+.q-last{fill:#c98a3a;fill-opacity:.34;stroke:#9a5a24;stroke-opacity:.7;stroke-width:.32}
+.q-from{fill:#e3b85c;fill-opacity:.5}
+.q-cap{fill:#b9503c;fill-opacity:.16;stroke:#b04a36;stroke-width:.55}
+.q-can{fill:#4a3216;fill-opacity:.42}
+.q-chk{fill:#b9503c;fill-opacity:.42}
+
+/* ---- 将棋・5五将棋 */
+.s3board{position:relative;aspect-ratio:1068/1044;align-self:center;justify-self:center}
+.s3board::before{content:"";position:absolute;inset:-5.747% -5.618%;background:url("../assets/board/kaya.webp") center/100% 100% no-repeat;pointer-events:none}
+.s3board .smarks{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.s3board .scell{position:absolute;padding:0;border:0;background:none;border-radius:0;box-shadow:none}
+.s3board .scell:not(:disabled){cursor:pointer}
+@media (hover:hover){.s3board .scell:not(:disabled):hover{background:rgba(227,184,92,.38)}}
+.kimg{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.s3board .koma{display:block;filter:none;transition:none}
+.s3board .koma.sel{filter:drop-shadow(0 .5cqh .5cqh rgba(40,22,8,.35));transform:translateY(-5%) scale(1.07)}
+.s3board .koma.mv{filter:drop-shadow(0 .5cqh .5cqh rgba(40,22,8,.3))}
+.kfly{filter:none}
+.kfly .kimg,.hk .kimg,.pgrid .km .kimg{position:absolute;left:50%;top:50%;height:auto;aspect-ratio:130/134;transform:translate(-44.6%,-49.25%)}
+.kfly .kimg{width:130%}
+.kfly .kback{position:absolute;inset:0;transform:rotate(180deg)}
+.pgrid .km{position:relative}
+.pgrid .km .kimg{width:186%}
+.play-screen .s3d .hk{filter:none}
+.play-screen .s3d .hk .kimg{width:148%}
+.play-screen .s3d .hk.sel{transform:translateY(-8%) scale(1.06)}
+.play-screen .s3d .hk.sel .kimg{filter:drop-shadow(0 0 2px #fff3cf) drop-shadow(0 0 5px #d99a2e)}
+.play-screen .s3d .hk b{z-index:1;background:#3a2a1e;color:#f3ead6;border-color:#cfae78}
+/* 駒台: 横に置いた台(パソコン・横向きのスマホ)は盤と同じ榧の台の絵、縦向きのスマホは横長の板 */
+.play-screen .s3d .komadai{background:none;box-shadow:none;border-radius:0;isolation:isolate}
+.play-screen .s3d .komadai::before{content:"";position:absolute;z-index:-1;inset:-6.6% -16.7% -5.6% -13.2%;background:url("../assets/board/komadai.webp") center/100% 100% no-repeat;pointer-events:none}
+.play-screen .boardwrap.k-shogi .s3d{--bh:min(97cqh,calc((100cqw - 47cqh)/1.023));gap:2.6cqh}
+.play-screen .boardwrap.k-shogi .s3d .s3board{height:var(--bh);width:auto}
+.play-screen .boardwrap.k-shogi .s3d .komadai{width:19cqh;height:40cqh;padding:1.6cqh 1cqh;gap:1.1cqh .6cqh;margin:0}
+.play-screen .boardwrap.k-shogi .s3d .komadai.top{margin-top:calc((100cqh - var(--bh))/2)}
+.play-screen .boardwrap.k-shogi .s3d .komadai.bottom{margin-bottom:calc((100cqh - var(--bh))/2)}
+/* 縦向き(スマホ・タブレット): 駒台は盤の上と下に、榧の横長の板 */
+@media (max-width:680px) and (min-height:541px), (min-width:681px) and (max-width:960px) and (orientation:portrait) and (min-height:541px){
+  .play-screen .boardwrap.k-shogi .s3d{gap:14px;grid-template-rows:auto auto auto;align-content:center;justify-items:center}
+  .play-screen .boardwrap.k-shogi .s3d .s3board{width:min(94cqw,620px,calc((100cqh - 124px)*1.023));height:auto}
+  .play-screen .boardwrap.k-shogi .s3d .komadai,.play-screen .boardwrap.k-shogi .s3d .komadai:is(.top,.bottom){width:min(94cqw,620px);height:auto;min-height:46px;margin:0!important;padding:5px 10px;gap:4px 6px;align-self:center;justify-self:center;border-radius:5px;background:url("../assets/board/komadai-h.webp") center/cover;box-shadow:inset 0 1px 0 rgba(255,244,218,.6),0 5px 0 #a87d4a,0 9px 12px rgba(70,44,20,.28)}
+  .play-screen .s3d .komadai::before{display:none}
+  .play-screen .boardwrap.k-shogi .s3d .hk{width:clamp(28px,8cqw,46px);height:clamp(31px,8.8cqw,51px)}
+}
+@media (min-width:681px) and (max-width:960px) and (orientation:portrait) and (min-height:541px){.play-screen .boardwrap.k-shogi .s3d .s3board{width:min(94cqw,620px)}}
+
+/* ---- チェス・チェッカー・五目ならべ・碁・モリス(盤の絵に枠と厚みが入っているので、外側の板は出さない。高さは前と同じ) */
+.play-screen .boardwrap:is(.k-chess,.k-checkers,.k-gomoku,.k-go,.k-morris)>.plate{padding:0;background:none;box-shadow:none;filter:none}
+.boardwrap:is(.k-chess,.k-checkers,.k-gomoku,.k-go,.k-morris)>.plate::before{display:none}
+.boardwrap:is(.k-chess,.k-checkers,.k-gomoku,.k-go,.k-morris)>.plate>svg{max-height:none}
+.play-screen .boardwrap:is(.k-chess,.k-checkers)>.plate{width:min(98cqw,calc(97cqh*1.1956));max-height:none}
+.play-screen .boardwrap:is(.k-gomoku,.k-go,.k-morris)>.plate{width:min(98cqw,calc(97cqh*1.023));max-height:none}
+.q-to{fill:#e3b85c;fill-opacity:.36}
+.q-dot{fill:#4a3216;fill-opacity:.55}
+.q-able{fill:#e3b85c;fill-opacity:.2;stroke:#e3b85c;stroke-opacity:.75;stroke-width:.4}
+
+/* ---- 真上から見る盤(ヘックス・ウサギと猟犬・チャイニーズチェッカー・バックギャモン): 枠と影も画像に入っている */
+.play-screen .boardwrap:is(.k-hex,.k-hare,.k-chinese,.k-backgammon)>.plate{padding:0;background:none;box-shadow:none;filter:none}
+.boardwrap:is(.k-hex,.k-hare,.k-chinese,.k-backgammon)>.plate::before{display:none}
+.boardwrap:is(.k-hex,.k-hare,.k-chinese,.k-backgammon)>.plate>svg{max-height:none}
+.play-screen .boardwrap.k-hex>.plate>svg{max-height:98cqh} /* 盤の大きさ(7〜11 路)で縦横比が違うので、高さで止める */
+.play-screen .boardwrap.k-hare>.plate{width:min(96cqw,calc(98cqh*1.9))}
+.hx{fill:transparent}
+.hx.won{fill:rgba(240,205,110,.55)}
+@media (hover:hover){.hx.can:hover{fill:rgba(240,214,140,.55)}}
+
+/* ---- リバーシ: 木の枠と緑のフェルト(画像)。石は両面が見える円盤 */
+.boardwrap.k-reversi>.board{background:none;box-shadow:none;border-radius:0;padding:3.488cqmin}
+.boardwrap.k-reversi>.board::before{inset:-5.8140%;border-radius:0;background:url("../assets/board/reversi.webp") center/100% 100% no-repeat;opacity:1;mix-blend-mode:normal}
+html.lite .boardwrap.k-reversi>.board::before{display:block}
+.k-reversi .cells{background:none;border:0;gap:0;box-shadow:none}
+.k-reversi .cell,html.lite .k-reversi .cell{background:none}
+.k-reversi .cell.last{box-shadow:inset 0 0 0 .28cqmin #d9a94e}
+.k-reversi .cell.can::after{background:#e3b85c}
+.k-reversi .stone{--stB:url("../assets/board/rev-b.webp") center/100% 100% no-repeat;--stW:url("../assets/board/rev-w.webp") center/100% 100% no-repeat;width:134%;height:134%;margin:-11.9% -22.1% -22.1% -11.9%;border-radius:0;box-shadow:none}
+.k-reversi .stone::after{display:none}
+
+/* ---- コネクトフォー: 後ろの板 → コマ → 前の板 の順に重ねる(実物と同じ作り) */
+/* 穴の向こうは少し陰にする(背景のままだと、白いコマが入っているように見える) */
+.c4 .c4board{background:url("../assets/board/c4-back.webp") center/100% 100% no-repeat,linear-gradient(rgba(96,72,46,.24),rgba(96,72,46,.24)) 50% 24%/80% 88% no-repeat}
+.c4 .c4wood{background:url("../assets/board/c4-front.webp") center/100% 100% no-repeat}
+.c4 .c4d.r{background:url("../assets/board/c4-red.webp") center/100% 100% no-repeat}
+.c4 .c4d.u{background:url("../assets/board/c4-blue.webp") center/100% 100% no-repeat}
+.c4 .c4discs .c4d{width:calc(95% / 7);height:calc(95% / 6);margin:calc(2.5% / 7)}
+
+/* ==== 小さくて見にくかった所(2026-12-21) ==== */
+/* コヨーテの「MAX→0」: 札の幅に入るように 2 行 */
+.cy-card.two b{font-size:calc(var(--cw)*.3);line-height:1.15;text-align:center}
+/* 麻雀: 卓の大きさはそのままで、捨て牌・ほかの人の牌・真ん中の表示を大きく(卓の余っていた所を使う) */
+.mjseat .river{--rw:4.85cqmin;top:40.5cqmin;width:32cqmin;padding-left:.7cqmin}
+.mjseat .river .mjt{--w:var(--rw)}
+.mjseat .ohand{top:68.2cqmin}
+.mjseat .ohand .mjt.sm{--w:3.4cqmin}
+.mjseat .stick{top:38.9cqmin}
+.mjcenter{width:30cqmin;height:30cqmin;margin:-15cqmin;font-size:2.6cqmin;gap:.5cqmin}
+.mjcenter b{font-size:4.2cqmin}
+.mjcenter .dora .mjt.xs{--w:3.9cqmin}
+@media (min-width:961px) and (min-height:541px) and (min-aspect-ratio:3/2){
+  /* ヒット&ブロー: 答えの行を大きく */
+  .play-screen .boardwrap.k-hitblow .hb2{width:min(100cqw,172cqh);grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:2.4cqh}
+  .play-screen .boardwrap.k-hitblow .hbrows{gap:1.3cqh}
+  .play-screen .boardwrap.k-hitblow .hbt i{width:4.1cqh;height:5.4cqh;font-size:3.3cqh}
+  .play-screen .boardwrap.k-hitblow .hbn{font-size:2.3cqh}
+  .play-screen .boardwrap.k-hitblow .hbr b{min-width:9.6cqh;font-size:2.6cqh;padding:.5cqh .7cqh}
+  .play-screen .boardwrap.k-hitblow .hbr small{font-size:1.8cqh}
+}
+/* ヒット&ブロー: 4:3・5:4 の画面では、高さに合わせた大きさのままだと「ブロー」の札が欄の外へ切れ、数字のボタンも欄からはみ出していた。幅に合わせる */
+@media (min-width:961px) and (min-height:541px) and (max-aspect-ratio:1499/1000){
+  .play-screen .boardwrap.k-hitblow .hb2{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:1.6cqw}
+  .play-screen .boardwrap.k-hitblow .hbleft{gap:1.2cqw}
+  .play-screen .boardwrap.k-hitblow .hbcol{padding:1cqw}
+  .play-screen .boardwrap.k-hitblow .hbrow{gap:.7cqw}
+  .play-screen .boardwrap.k-hitblow .hbn{width:1.5cqw;font-size:1.6cqw}
+  .play-screen .boardwrap.k-hitblow .hbt{gap:.35cqw}
+  .play-screen .boardwrap.k-hitblow .hbt i{width:2.5cqw;height:3.4cqw;font-size:2.1cqw}
+  .play-screen .boardwrap.k-hitblow .hbr{gap:.35cqw}
+  .play-screen .boardwrap.k-hitblow .hbr b{min-width:5.6cqw;font-size:1.7cqw;padding:.35cqw .3cqw;gap:.2cqw}
+  .play-screen .boardwrap.k-hitblow .hbr small{font-size:1.15cqw}
+  .play-screen .boardwrap.k-hitblow .hbl{font-size:min(3cqh,2.3cqw)}
+  .play-screen .boardwrap.k-hitblow .hbentry span{width:min(9cqh,6.4cqw);height:min(11cqh,7.8cqw)}
+  .play-screen .boardwrap.k-hitblow .hbpad{grid-template-columns:repeat(5,min(8cqh,5.7cqw));gap:min(1.2cqh,.85cqw)}
+}
+@media (min-width:961px), (min-width:681px) and (min-height:541px){
+  /* 花札: 取った札・山札を大きく */
+  .play-screen .boardwrap.k-cards .hgrp .pc.mini{--cw:5.6cqh;width:var(--cw);height:auto;aspect-ratio:40/66;border-radius:calc(var(--cw)*.08);display:block;margin-left:calc(min(2.8cqh,20cqh/var(--n)) - var(--cw))}
+  .play-screen .boardwrap.k-cards .hgrp .pc.mini svg{width:100%;height:100%}
+  .play-screen .boardwrap.k-cards .hgrp .pc.mini:first-child{margin-left:0}
+  .play-screen .boardwrap.k-cards .hgrp>div{min-width:6.4cqh;min-height:10.04cqh}
+  .play-screen .boardwrap.k-cards .hgrp small{font-size:2cqh}
+  .play-screen .boardwrap.k-cards .hcap{gap:1.4cqh}
+}
+@media (max-width:680px){.boardwrap.k-cards .hcap.top{top:calc(2.4cqh + 46px)}} /* 花札(スマホ): 相手の手札と、相手が取った札が重なっていた */
+/* ルールの「駒の一覧」の図も、盤と同じ木の色に */
+.pgrid.chess .lt{background:#e2cda3}.pgrid.chess .dk{background:#9b7657}
+.pgrid span.ok i{background:#b9503c}

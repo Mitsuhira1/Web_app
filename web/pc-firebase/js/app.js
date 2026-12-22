@@ -374,6 +374,9 @@ const PASS_MOVES = { reversi: 64, ludo: 99, backgammon: 999 };
 // 手番ごとに交代で「上下反対に表示」が効くゲーム(2 人目の番は盤を 180° 回す)。将棋・チェス・チェッカーはいつも手番の人の向きに回るので出さない。
 // 重さで落ちる盤(コネクトフォー)・向きのある盤は回さない(QA PC-VIEW-02: スイッチがどのゲームにも効いていなかった)
 const ROTATE_GAMES = new Set(['reversi', 'go', 'gomoku', 'hex', 'dots', 'morris']);
+// 手前の厚みまで見える立体の盤は、盤の絵ごと回すと上下が逆さになるので、駒の並べ方だけを反対にする(盤の描画が A.turned を見る)
+const SOLID_BOARDS = new Set(['go', 'gomoku', 'morris']);
+const turnedBoard = () => mode === 'pass' && !!(pcfg && pcfg.rotate) && ROTATE_GAMES.has(cur.id) && mySeat % 2 === 1;
 // again: 「もう一度」。終えた対局と同じ条件で始める(新しい対局の設定で選んだだけの物は使わない。QA PC-SAVE-03)
 async function startMatch(forceSeat, again = false) {
   passResume = false;
@@ -827,7 +830,7 @@ function flipCard(node, duration, cardClass) {
 }
 function api() {
   return {
-    mySeat, view, handle: h, speed: SPEED(), game: cur ? cur.id : '',
+    mySeat, view, handle: h, turned: turnedBoard(), speed: SPEED(), game: cur ? cur.id : '',
     name: (seat) => seatName(seat),
     note: (seat) => { const s = view.seats[seat]; if (!s) return ''; if (online && isSeatAutoCpu(seat)) return 'CPUが操作中…'; if (seat === view.toMove && busy) return '考えています'; if (!s.human && !s.remote) return LV[s.level] || ''; return (cur.seatNames && cur.seatNames[seat]) || ''; },
     strip: (html) => { const e = $('#strip'); if (e) e.innerHTML = html; },
@@ -835,7 +838,7 @@ function api() {
       const wrap = $('#boardwrap'); if (!wrap) return;
       if (passGateOn()) { wrap.innerHTML = ''; const ac = $('#acts'); if (ac) ac.innerHTML = ''; return; } // 交代の幕の間は盤を作らない(次の人の秘密を残さない)
       if (dragHold) { const f = dragHold; dragHold = null; f(); }
-      wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (mode === 'pass' && pcfg && pcfg.rotate && ROTATE_GAMES.has(cur.id) && mySeat % 2 === 1 ? ' rot180' : '');
+      wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (turnedBoard() && !SOLID_BOARDS.has(cur.id) ? ' rot180' : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
       wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html;
       // 表になった札(.flipin)は、裏から表へ本当にめくる(前は表の札を裏返しのまま回していたので、字・マークが左右反対に見えた)

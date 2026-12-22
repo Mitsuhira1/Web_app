@@ -46,19 +46,17 @@
   const KN = { 1: '歩兵', 2: '香車', 3: '桂馬', 4: '銀将', 5: '金将', 6: '角行', 7: '飛車', 8: '王将', 9: 'と', 10: '成香', 11: '成桂', 12: '成銀', 13: '竜馬', 14: '竜王' };
   const HAND_ORDER = [7, 6, 5, 4, 3, 2, 1];
   const mFrom = (m) => (m >> 1) >> 7, mTo = (m) => (m >> 1) & 127, mPromo = (m) => m & 1;
-  const KP = 'M0 -21L12 -15L16 19H-16L-12 -15Z';
-  const komaSvg = (kind, owner) => {
-    const n = kind === 8 && owner === 1 ? '玉将' : KN[kind];
-    const red = kind >= 9 ? '#B3261C' : '#1c140c';
-    const txt = n.length === 1 ? `<text x="0" y="7" font-family="Yuji Boku,serif" font-size="22" text-anchor="middle" fill="${red}">${n}</text>`
-      : `<text x="0" y="-3" font-family="Yuji Boku,serif" font-size="14" text-anchor="middle" fill="${red}">${n[0]}</text><text x="0" y="12" font-family="Yuji Boku,serif" font-size="14" text-anchor="middle" fill="${red}">${n[1]}</text>`;
-    return `<svg viewBox="-19 -24 38 48" aria-hidden="true"><path d="${KP}" fill="#b98f4c"/><path d="${KP}" transform="translate(0,-1.6)" fill="url(#xKm)" stroke="#8a6a35" stroke-width=".8"/>${txt}</svg>`;
-  };
+  // 駒は、前もって 3D で描いた画像(assets/board/koma-*.webp。相手の駒は末尾 r = 向こう向き)。盤と同じ角度から見た形なので、180° 回して使わない
+  const B3 = window.BOARDART, KAYA = B3.stage(B3.CAMS.kaya);
+  const komaName = (kind, owner, away) => `koma-${kind === 8 && owner === 1 ? 15 : kind}${away ? 'r' : ''}`;
+  const komaImg = (kind, owner, away) => `<img class="kimg" src="${B3.DIR}${komaName(kind, owner, away)}.webp" alt="" decoding="sync" draggable="false">`;
+  const KU = 1.14; // 駒台の 1 枚の枠の幅に対する、1 マス分の大きさ(css/board3d.css の .hk .kimg と同じ)
+  const komaSvg = (kind, owner) => komaImg(kind, owner, false);
   window.KOMA_SVG = komaSvg; // ルールの「駒の一覧」(js/rules.js)でも、盤と同じ駒の絵を使う
   let prevSh = null;
   const escH = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function shogi(b, A) {
-    const W = b.w, N = W * W, pct = 100 / W;
+    const W = b.w, N = W * W;
     const me = A.mySeat, flip = me === 1;
     const disp = (i) => { const r = Math.floor(i / W), c = i % W; return flip ? [W - 1 - r, W - 1 - c] : [r, c]; };
     const tag = (seat) => { const note = A.note(seat); return `<div class="pl${A.view.toMove === seat && !A.view.outcome ? ' turn' : ''}"><span class="dot koma-dot"></span><span class="who"><span class="nm">${escH(A.name(seat))}</span><span class="nt">${seat === 0 ? '先手' : '後手'}${note && !/先手|後手/.test(note) ? '・' + escH(note) : ''}</span></span></div>`; };
@@ -68,9 +66,15 @@
     if (sel && A.view.human) for (const m of A.view.legal) if (mFrom(m) === sel.from) { const t = mTo(m); (targets.get(t) || targets.set(t, []).get(t)).push(m); }
     const movable = new Set(A.view.human ? A.view.legal.map(mFrom) : []);
     const lastTo = b.last >= 0 ? mTo(b.last) : -1, lastFrom = b.last >= 0 ? mFrom(b.last) : -1;
-    // 盤の線(彫った線)と星
-    const lines = [['translate(.25,.25)', '#fff', '.3'], ['', '#1c130a', '.95']].map(([t, c, o]) => `<path transform="${t}" d="${Array.from({ length: W + 1 }, (_, i) => `M${i * 10} 0V${W * 10}M0 ${i * 10}H${W * 10}`).join('')}" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`).join('');
-    const stars = W === 9 ? [[30, 30], [60, 30], [30, 60], [60, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9" fill="#1c130a"/>`).join('') : '';
+    // 盤は榧の厚い板を手前から見た絵。線・マス・駒は、絵と同じカメラの計算で台形に並べる
+    B3.preload(['kaya', 'komadai', ...Array.from({ length: 15 }, (_, k) => [`koma-${k + 1}`, `koma-${k + 1}r`]).flat()]);
+    const CW = 9 / W, CH = 1.09 * CW, X = (c) => (c - W / 2) * CW, Y = (r) => (W / 2 - r) * CH; // c・r = 画面での列・段(マスの左上)
+    const px = (x) => (x / KAYA.W * 100).toFixed(3) + '%', py = (y) => (y / KAYA.H * 100).toFixed(3) + '%';
+    const quad = (r, c, e = 0) => KAYA.quad(X(c) + e, Y(r) - e, X(c + 1) - e, Y(r + 1) + e);
+    // 盤の線と星
+    const lines = `<path d="${Array.from({ length: W + 1 }, (_, i) => KAYA.line(X(i), Y(0), X(i), Y(W)) + KAYA.line(X(0), Y(i), X(W), Y(i))).join('')}" fill="none" stroke="#35261a" stroke-width=".2" stroke-linecap="square"/><path d="M${KAYA.quad(X(0), Y(0), X(W), Y(W)).split(' ').join('L')}Z" fill="none" stroke="#35261a" stroke-width=".34"/>`;
+    const stars = W === 9 ? [[3, 3], [6, 3], [3, 6], [6, 6]].map(([c, r]) => KAYA.disc(X(c), Y(r), .075, 'fill="#35261a"')).join('') : '';
+    let marks = '';
     let cells = '';
     for (let r = 0; r < W; r++) for (let c = 0; c < W; c++) {
       const i = flip ? (W - 1 - r) * W + (W - 1 - c) : r * W + c;
@@ -79,20 +83,28 @@
       const cap = ok && v && (v > 0 ? 0 : 1) !== me && A.caps;
       const own = v && (v > 0 ? 0 : 1) === me;
       const tap = ok || (own && movable.has(i));
-      cells += `<button class="scell ${ok ? 'can' : ''} ${cap ? 'cap' : ''} ${sel && sel.from === i ? 'from' : ''} ${i === lastTo ? 'lastto' : ''}" data-i="${i}" ${tap && A.view.human ? '' : 'disabled'} aria-label="${W - (i % W)}${'一二三四五六七八九'[Math.floor(i / W)]}"></button>`;
+      const cs = [KAYA.at(X(c), Y(r)), KAYA.at(X(c + 1), Y(r)), KAYA.at(X(c + 1), Y(r + 1)), KAYA.at(X(c), Y(r + 1))], x0 = Math.min(cs[0].x, cs[3].x), x1 = Math.max(cs[1].x, cs[2].x), y0 = cs[0].y, y1 = cs[2].y;
+      const clip = cs.map((p) => `${((p.x - x0) / (x1 - x0) * 100).toFixed(1)}% ${((p.y - y0) / (y1 - y0) * 100).toFixed(1)}%`).join(',');
+      cells += `<button class="scell" style="left:${px(x0)};top:${py(y0)};width:${px(x1 - x0)};height:${py(y1 - y0)};clip-path:polygon(${clip})" data-i="${i}" ${tap && A.view.human ? '' : 'disabled'} aria-label="${W - (i % W)}${'一二三四五六七八九'[Math.floor(i / W)]}"></button>`;
+      if (i === lastTo) marks += `<polygon class="q-last" points="${quad(r, c, .02)}"/>`;
+      if (sel && sel.from === i) marks += `<polygon class="q-from" points="${quad(r, c, .02)}"/>`;
+      if (cap) marks += `<polygon class="q-cap" points="${quad(r, c, .06 * CW)}"/>`;
+      else if (ok) marks += KAYA.disc(X(c + .5), Y(r + .5), .15 * CW, 'class="q-can"');
     }
     let pieces = '';
     const old = prevSh && prevSh.h === A.handle ? prevSh : null;
-    for (let i = 0; i < N; i++) {
-      const v = b.cells[i]; if (!v) continue;
+    const mid = (r, c, away) => KAYA.at(X(c + .5), Y(r + .5) - (away ? .07 : 0) * CW), KS = B3.SPR.koma;
+    // 奥の段から順に置く(手前の駒が、奥の駒の影の上に来る)
+    for (let k = 0; k < N; k++) {
+      const i = flip ? N - 1 - k : k, v = b.cells[i]; if (!v) continue;
       const kind = Math.abs(v), owner = v > 0 ? 0 : 1;
-      const [r, c] = disp(i);
+      const [r, c] = disp(i), away = owner !== me, q = mid(r, c, away), u = q.s * CW;
       let from = '';
       if (old && i === lastTo && b.last !== old.last) {
-        if (lastFrom < N) { const [r0, c0] = disp(lastFrom); from = ` data-fx="${(c0 - c) * 100}" data-fy="${(r0 - r) * 100}"`; }
+        if (lastFrom < N) { const q0 = mid(...disp(lastFrom), away); from = ` data-fx="${((q0.x - q.x) / (KS.w * u) * 100).toFixed(2)}" data-fy="${((q0.y - q.y) / (KS.h * u) * 100).toFixed(2)}" data-fs="${(q0.s / q.s).toFixed(4)}"`; }
         else from = ' data-drop="1"';
       }
-      pieces += `<span class="koma ${owner !== me ? 'op' : ''} ${sel && sel.from === i ? 'sel' : ''}"${from} style="left:${c * pct}%;top:${r * pct}%;width:${pct}%;height:${pct}%"><span class="kb">${komaSvg(kind, owner)}</span></span>`;
+      pieces += `<span class="koma ${sel && sel.from === i ? 'sel' : ''}"${from} style="left:${px(q.x - KS.ax * u)};top:${py(q.y - KS.ay * u)};width:${px(KS.w * u)};height:${py(KS.h * u)}">${komaImg(kind, owner, away)}</span>`;
     }
     const hand = (side) => {
       let out = '';
@@ -100,9 +112,9 @@
         const n = b.hands[side * 8 + k]; if (!n) continue;
         const mine = side === me, isSel = sel && sel.from === N + k && mine;
         const can = mine && A.view.human && movable.has(N + k);
-        out += `<button class="hk ${side !== me ? 'op' : ''} ${isSel ? 'sel' : ''}" data-hand="${k}" ${can ? '' : 'disabled'} aria-label="${KN[k]} ${n}枚">${komaSvg(k, side)}${n > 1 ? `<b>${n}</b>` : ''}</button>`;
+        out += `<button class="hk ${side !== me ? 'op' : ''} ${isSel ? 'sel' : ''}" data-hand="${k}" ${can ? '' : 'disabled'} aria-label="${KN[k]} ${n}枚">${komaImg(k, side, side !== me)}${n > 1 ? `<b>${n}</b>` : ''}</button>`;
       }
-      return `<div class="komadai ${side !== me ? 'top' : 'bottom'}">${out || '<span class="none">持ち駒なし</span>'}</div>`;
+      return `<div class="komadai ${side !== me ? 'top' : 'bottom'}">${out}</div>`;
     };
     let capFly = null;
     if (old && b.last !== old.last && lastFrom < N && old.cells && old.cells[lastTo]) {
@@ -112,7 +124,7 @@
     if (!old || b.last !== old.last) document.querySelectorAll('.kfly').forEach((e) => e.remove());
     if (old && b.last !== old.last) { A.anim(capFly ? 900 : 420); A.land(lastFrom < N ? 340 : 280); if (capFly) A.sfx('KOMA', 760, { volume: .55, rate: .9 }); }
     prevSh = { h: A.handle, last: b.last, cells: b.cells.slice(), hands: b.hands.slice() };
-    A.board(`<div class="shwrap ${W === 5 ? 'small' : ''}">${hand(1 - me)}<div class="sboard"><div class="sgrid" style="grid-template-columns:repeat(${W},1fr);grid-template-rows:repeat(${W},1fr)"><svg class="slines" viewBox="0 0 ${W * 10} ${W * 10}" preserveAspectRatio="none" aria-hidden="true">${lines}${stars}</svg>${cells}${pieces}</div></div>${hand(me)}</div>`, (d) => {
+    A.board(`<div class="shwrap s3d">${hand(1 - me)}<div class="s3board"><svg class="smarks" viewBox="0 0 ${KAYA.W} ${KAYA.H}" aria-hidden="true">${marks}${lines}${stars}</svg>${cells}${pieces}</div>${hand(me)}</div>`, (d) => {
       if (!A.view.human) return;
       if (d.hand != null) {
         const k = +d.hand;
@@ -136,24 +148,27 @@
       A.sel = own && movable.has(i) && !(sel && sel.from === i) ? { from: i } : null;
       A.redraw();
     });
-    // 動いた駒: 元の場所から滑らせる(FLIP)。打った駒は上から置く
+    // 動いた駒: 元の場所から、少し持ち上げて運ぶ。打った駒は上から置く
     requestAnimationFrame(() => {
       document.querySelectorAll('.koma[data-fx]').forEach((e) => {
-        const fx = +e.dataset.fx, fy = +e.dataset.fy;
+        const fx = +e.dataset.fx, fy = +e.dataset.fy, fs = +e.dataset.fs;
         e.classList.add('mv');
-        e.animate([{ transform: `translate(${fx}%,${fy}%)` }, { transform: 'none' }], { duration: 360 * A.speed, easing: 'cubic-bezier(.22,.9,.3,1)' }).onfinish = () => e.classList.remove('mv');
+        e.animate([{ transform: `translate(${fx}%,${fy}%) scale(${fs})` }, { transform: `translate(${fx * .5}%,${fy * .5 - 7}%) scale(${(1 + fs) / 2 * 1.07})`, offset: .45 }, { transform: 'none' }], { duration: 360 * A.speed, easing: 'cubic-bezier(.3,.6,.35,1)' }).onfinish = () => e.classList.remove('mv');
       });
       document.querySelectorAll('.koma[data-drop]').forEach((e) => e.animate([{ transform: 'translateY(-30%) scale(1.25)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300 * A.speed, easing: 'cubic-bezier(.3,1.4,.5,1)' }));
       if (capFly) {
         const cell = document.querySelector(`.scell[data-i="${lastTo}"]`), hk = document.querySelector(`.komadai.${capFly.side === me ? 'bottom' : 'top'} [data-hand="${capFly.k}"]`);
         if (cell && hk) {
-          const a = cell.getBoundingClientRect(), z = hk.getBoundingClientRect(), owner = capFly.v > 0 ? 0 : 1;
-          const g = document.createElement('div'); g.className = 'kfly'; g.innerHTML = komaSvg(Math.abs(capFly.v), owner);
-          Object.assign(g.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' }); if (owner !== me) g.classList.add('op');
+          // 取った駒は、飛ぶ間に向きが入れ替わる(向こう向きの絵とこちら向きの絵を、回しながら入れ替える)
+          const a = cell.getBoundingClientRect(), z = hk.getBoundingClientRect(), owner = capFly.v > 0 ? 0 : 1, away = owner !== me;
+          const g = document.createElement('div'); g.className = 'kfly'; g.innerHTML = komaImg(Math.abs(capFly.v), owner, away) + `<span class="kback">${komaImg(capFly.k, capFly.side, !away)}</span>`;
+          Object.assign(g.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
           document.body.appendChild(g);
           hk.animate([{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 760 * A.speed });
-          const dx = z.left + z.width / 2 - (a.left + a.width / 2), dy = z.top + z.height / 2 - (a.top + a.height / 2), sc = z.height / a.height;
-          const ga = g.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .42 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(180deg) scale(1.15)`, opacity: 1, offset: .7 }, { transform: `translate(${dx}px,${dy}px) rotate(180deg) scale(${sc})`, opacity: 1 }], { duration: 780 * A.speed, easing: 'cubic-bezier(.4,0,.3,1)' }); ga.oncancel = () => g.remove(); setTimeout(() => g.remove(), 780 * A.speed + 500); // 動きが止められた時(画面が隠れていた等)も、取った駒の絵を盤に残さない ga.onfinish = () => { g.remove(); hk.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 180 }); };
+          const dx = z.left + z.width / 2 - (a.left + a.width / 2), dy = z.top + z.height / 2 - (a.top + a.height / 2), sc = z.width * KU / a.width, dur = 780 * A.speed;
+          const [f0, f1] = g.children; f0.animate([{ opacity: 1 }, { opacity: 1, offset: .52 }, { opacity: 0, offset: .66 }, { opacity: 0 }], { duration: dur, fill: 'both' }); f1.animate([{ opacity: 0 }, { opacity: 0, offset: .52 }, { opacity: 1, offset: .66 }, { opacity: 1 }], { duration: dur, fill: 'both' });
+          const ga = g.animate([{ transform: 'none' }, { transform: 'none', offset: .42 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(110deg) scale(1.15)`, offset: .66 }, { transform: `translate(${dx}px,${dy}px) rotate(180deg) scale(${sc})` }], { duration: dur, easing: 'cubic-bezier(.4,0,.3,1)' });
+          ga.oncancel = ga.onfinish = () => g.remove(); setTimeout(() => g.remove(), dur + 500); // 動きが止められた時(画面が隠れていた等)も、取った駒の絵を盤に残さない
         }
       }
     });

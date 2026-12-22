@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-22 盤面の見直し(Claude、pc-firebase。規則は不変)
+- 画面: 立体の盤と駒の画像(`assets/board/`・`js/boards/board-art.js`・`css/board3d.css`)、麻雀・神経衰弱・ヒット&ブロー・花札・コヨーテの大きさ。
+- 通信: 相手のカーソルの上下反対を、盤の座標に直してから行う(`online.js` の `flipPoint`)。将棋のカーソルは盤を基準にする。
+
 ## 2026-12-12 監査「あそび箱59 第2ラウンド」(Claude、pc-firebase)
 - **規則**: ジンラミー: ジンの形になる札をふつうに捨てても、ジンで上がる(`core/games/ginrummy.mjs` の `play`)。
 - **規則(CPU・時間切れ)**: テキサスポーカー: 初級の CPU は払う額がある時だけ降りる。時間切れはチェックできなければ降りる。`core/asobi-pc-core.mjs` を直接直し、Kotlin `games/Holdem.kt`・`TimeoutPolicy.kt` も同じに直した(作り直して確かめてはいない)。
