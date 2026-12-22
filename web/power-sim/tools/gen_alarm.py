@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """1号機の警報音 3 種(sound/alm_16〜18.mp3)を計算で作る。録音は使わない(2026-12-22 ユーザーの指示)。
 
-使い方: python3 tools/gen_alarm.py [出力先(既定は sound/)]   (numpy と ffmpeg が要る)
+使い方: python3 tools/gen_alarm.py [出力先(既定は sound/)]   (numpy・ffmpeg・`pip install pyroomacoustics pedalboard` が要る)
 1 打ごとに 立ち上がり → 一定の割合で減る音 を、決まった間隔で繰り返す。倍音ごとに大きさと減り方を変える。
 """
 import os, subprocess, sys
@@ -11,7 +11,6 @@ SR = 48000
 TONES = {
     'alm_17': (798, 0.300, 6, [(1, 0, .10, 32), (2, -14, .09, 72), (3, -33, .05, 25), (4, -40, .05, 30)]),
     'alm_18': (1000, 0.412, 5, [(1, 0, .03, 52), (2, -19, .10, 42), (3, -23, .05, 65), (4, -40, .05, 40)]),
-    'alm_16': (550, 0.550, 4, [(1, 0, .06, 48), (2, -16, .10, 72), (3, -20, .12, 36), (4, -26, .16, 40), (5, -35, .12, 25)]),
 }
 ATTACK = 0.012
 
@@ -33,10 +32,62 @@ def tone(name, strikes=None, ring=True):
     return x
 
 
+# alm_16(励磁 高/低)だけは、単純な減り方では作り物らしく聞こえた(2026-12-22 ユーザーの指摘)ので、
+# 倍音ごとの動きを実測の形(時刻[s], 大きさ[dB])でなぞり、スピーカーの癖(pedalboard)と部屋の響き(pyroomacoustics)を付ける
+C_F0, C_PERIOD, C_STRIKES = 550.0, 0.5494, 4
+C_PARTS = {
+    1: [(0, -9), (.02, -2), (.04, 0), (.09, 0), (.13, -2.5), (.17, -5), (.23, -9), (.33, -13), (.45, -18), (.55, -22), (1.1, -48)],
+    2: [(0, -20), (.015, -12), (.03, -12), (.06, -19), (.09, -19), (.13, -13), (.18, -14), (.25, -18), (.33, -24), (.42, -31), (.55, -36), (1.1, -64)],
+    3: [(0, -26), (.02, -18), (.06, -20), (.16, -22), (.27, -25), (.37, -28), (.55, -33), (1.1, -58)],
+    4: [(0, -40), (.05, -34), (.12, -28), (.19, -24), (.25, -28), (.35, -34), (.55, -38), (1.1, -64)],
+    5: [(0, -42), (.06, -38), (.12, -35), (.2, -36), (.3, -40), (.55, -44), (1.1, -66)],
+    7: [(0, -44), (.03, -40), (.15, -46), (.55, -56), (1.1, -70)],
+}
+
+
+def chime(style='near'):
+    """style: near=スピーカーのそば / room=部屋の中 / old=古い小さいスピーカー"""
+    import pedalboard as pb
+    import pyroomacoustics as pra
+    rng = np.random.default_rng(16)
+    t = np.arange(int((C_STRIKES * C_PERIOD + .9) * SR)) / SR
+    on = np.arange(C_STRIKES) * C_PERIOD + np.r_[0, rng.normal(0, .0015, C_STRIKES - 1)]
+    k = np.clip(np.searchsorted(on, t, 'right') - 1, 0, C_STRIKES - 1)
+    u = t - on[k]
+    drift = np.interp(t, np.arange(0, t[-1] + .2, .08), rng.normal(0, .7, len(np.arange(0, t[-1] + .2, .08))))   # 発振のわずかなふらつき[Hz]
+    ph = 2 * np.pi * np.cumsum(C_F0 + drift + 3.0 * np.exp(-u / .02)) / SR
+    x = np.zeros_like(t)
+    for h, pts in C_PARTS.items():
+        gain = rng.normal(0, .5 + .25 * h, C_STRIKES)                    # 打つたびの少しの違い[dB]
+        a, d = np.array(pts).T
+        db = np.interp(u, a, d) + gain[k]
+        env = 10 ** (db / 20)
+        w = int(.008 * SR) | 1
+        env = np.convolve(env, np.hanning(w) / np.hanning(w).sum(), 'same')
+        env *= np.clip(t / .006, 0, 1)
+        x += env * np.sin(h * ph + rng.uniform(0, 6.28))
+    x += rng.normal(0, 1, len(t)) * 10 ** (-34 / 20) * np.exp(-u / .006) * np.clip(u / .0005, 0, 1)      # 鳴り始めの小さなプツッ
+    x = x / abs(x).max() * .5
+    fx = {'near': [pb.HighpassFilter(220), pb.PeakFilter(1700, 3, 1.2), pb.Distortion(3), pb.LowpassFilter(6500)],
+          'room': [pb.HighpassFilter(260), pb.PeakFilter(1700, 4, 1.2), pb.Distortion(5), pb.LowpassFilter(5000)],
+          'old': [pb.HighpassFilter(420), pb.HighpassFilter(420), pb.PeakFilter(1650, 8, 1.5), pb.Distortion(13), pb.LowpassFilter(3600)]}[style]
+    x = pb.Pedalboard(fx)(x.astype(np.float32), SR).astype(float)
+    rt, mic = {'near': (.35, [3.2, 3.1, 1.5]), 'room': (.6, [7.6, 5.2, 1.5]), 'old': (.45, [5.2, 4.2, 1.5])}[style]
+    size = [11, 8, 3.2]                                                   # 中央制御室くらいの部屋[m]
+    ab, order = pra.inverse_sabine(rt, size)
+    np.random.seed(16)
+    room = pra.ShoeBox(size, fs=SR, materials=pra.Material(ab), max_order=min(order, 25), air_absorption=True)
+    room.add_source([2.4, 2.2, 2.3], signal=x); room.add_microphone(mic); room.simulate()
+    y = room.mic_array.signals[0]
+    st = np.argmax(abs(y) > abs(y).max() * .03); y = y[max(0, st - 48):][:int(2.75 * SR)]
+    m = int(.2 * SR); y[-m:] *= np.linspace(1, 0, m) ** 2
+    return y
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sound')
-    for name in TONES:
-        x = tone(name)
+    for name in list(TONES) + ['alm_16']:
+        x = chime() if name == 'alm_16' else tone(name)
         x *= 10 ** (-11.4 / 20) / np.sqrt((x[:int(.3 * SR)] ** 2).mean())      # ほかの軽い警報と同じ大きさ
         x *= min(1, .9 / abs(x).max())
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '160k', '-map_metadata', '-1',
