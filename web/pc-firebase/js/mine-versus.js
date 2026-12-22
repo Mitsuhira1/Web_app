@@ -223,6 +223,11 @@ const mineVersus = (() => {
     boardMatch.start('mineVersus',true,options);
   }
   function html(state) {
+    if (MOBUI.onPage()) return MOBUI.page({id:'mine',title:'マインスイーパー',exit:'data-extra-exit',tops:mineTops(true),dock:false,stage:'mine-duel',
+      raw:`<div class="mp-mine"><div class="mine-foot" id="duelInfo"></div><div class="mvs-bars" id="duelBars"></div><div class="mvs-notice" id="duelNotice"></div>
+        <div class="mine-boardwrap" style="--mine-cols:${level(state.level).w};--mine-rows:${level(state.level).h}"><div class="mine-board" id="duelBoard"></div><button class="mine-zoom" data-mine-zoomreset hidden aria-label="拡大を戻す">${minesGame.ZOOM_RESET_SVG}</button></div>
+        <div class="mvs-attacks" id="duelAttacks"></div></div>`,
+      result:extraResultLayer(resultFor===state.id&&state.finish?resultBox(state):null)});
     const side = playSide({seats:'<div class="seats" id="duelSeats"></div>',
       status:'<div class="status" id="duelStatus"></div>',
       actions:ruleButton('mine'),on:true,content:'<div id="duelTools"></div>'});
@@ -261,17 +266,17 @@ const mineVersus = (() => {
     if(state.finish&&resultFor!==state.id){resultFor=state.id;setExtraResult(resultBox(state),1200);}
     if(state.finish)$('#duelInfo').dataset.markup='',$('#duelInfo').textContent=state.ranking.map((id,i)=>`${i+1}位 ${state.seats.find(q=>q.id===id)?.name}`).join(' ／ ');
     // 画面で分かること(対戦終了・クリア・凍結中・安全なマスを…)は書かない(2026-11-30 ユーザー指示)。観戦中とお知らせだけ
-    $('#duelStatus').textContent=state.finish?'':!p?'観戦中':state.notice||'';
+    const ds=$('#duelStatus');if(ds)ds.textContent=state.finish?'':!p?'観戦中':state.notice||'';
     // スマホ: 盤の上に 全員の進み具合(棒)とお知らせの帯(側板の代わり)
     const nt=state.finish?'':!p?'観戦中':state.notice||'',ne=$('#duelNotice');if(ne&&ne.textContent!==nt)ne.textContent=nt;
     const bars=state.seats.map((q,i)=>{const pct=safePct(q.percent);return `<div class="mvs-bar${q===p?' you':''}"><span class="nm">${esc(q.name)}</span><i><b style="width:${pct}%;background:${SEAT_COLORS[i%SEAT_COLORS.length]}"></b></i><em>${q.done?'完了':pct+'%'}</em></div>`;}).join(''),be=$('#duelBars');
     if(be&&be.dataset.markup!==bars){be.dataset.markup=bars;be.innerHTML=bars;}
-    const side=$('#duelSeats');if(side.dataset.version!==String(state.version)){
+    const side=$('#duelSeats');if(side&&side.dataset.version!==String(state.version)){
       side.dataset.version=state.version;
       side.innerHTML=state.seats.map((q,i)=>`<div class="seat"><i class="dot" style="background:${SEAT_COLORS[i%SEAT_COLORS.length]}"></i><span class="nm">${esc(q.name)}</span><b>${safePct(q.percent)}%</b><small>地雷 ${safeInt(q.hits,0)}</small></div>`).join('');
     }
     const tools=$('#duelTools'),strip=$('#duelAttacks');
-    if(!p||state.finish||p.done){tools.replaceChildren();tools.dataset.markup='';strip.replaceChildren();strip.dataset.markup='';return;}
+    if(!p||state.finish||p.done){if(tools){tools.replaceChildren();tools.dataset.markup='';}strip.replaceChildren();strip.dataset.markup='';return;}
     const offAttack=(key,i)=>!state.config.enabled[i]||p.points<state.config.cost[i]||(key==='shield'?(!state.config.stock&&p.shields)||seconds(p.shieldTo):!target||seconds(p.cooldowns?.[target]));
     const tgtSel=`<select data-mine-vs-target aria-label="妨害の対象">${other.map(q=>`<option value="${esc(q.id)}" ${q.id===target?'selected':''}>${esc(q.name)}</option>`).join('')}</select>`;
     // スマホ: 盤の下に 対象+妨害の札(横に送れる)。PC は側板のまま(CSS で出し分け)
@@ -281,7 +286,7 @@ const mineVersus = (() => {
       ${state.config.sabotage?`<div class="mvs-side"><div class="row">妨害の対象 ${tgtSel}</div>
       <div class="ops">${attacks.map(([key,label],i)=>`<button class="btn" data-extra-mine-attack="${i}" ${offAttack(key,i)?'disabled':''}>${label} ${safeInt(state.config.cost[i],0)}pt</button>`).join('')}</div></div>`:''}</div>`;
     const opt=state.config.sabotage?options:'';
-    if(tools.dataset.markup!==opt){tools.dataset.markup=opt;tools.innerHTML=opt;}
+    if(tools&&tools.dataset.markup!==opt){tools.dataset.markup=opt;tools.innerHTML=opt;}
     drawnVersion=state.version;
   }
   function button(d){

@@ -199,6 +199,37 @@ const fallingMatch = (() => {
     const c1=fit(c=>{ const c2=Math.floor(c*.5); return playerWidth(id,c)+k*playerWidth(id,c2)+14*(k-1)+22<=aw&&H*c+90<=ah&&H*c2+70+16+winH<=ah; });
     return {mode:'multi',sizes:[same(c1),...Array.from({length:k},()=>same(Math.floor(c1*.5)))]};
   }
+  /* スマホ: 縦 = 上に相手の盤と勝ち星、下に自分の盤 / 横 = 左に相手、真ん中に自分の盤、右に札とボタン。外枠(見出し・札・下のボタン)は js/mob-play.js の page() */
+  const mobNextW = (id,c) => id==='bunyo' ? nextWidth(id,c) : Math.max(52,Math.min(76,Math.round(c*2.5)));
+  function mobSizes(id, n) {
+    const g=games[id], h=MOBUI.land(), k=n-1, H=g.H, key=h?'h':'v';
+    if (ses.shrinkKey!==key) { ses.shrinkKey=key; ses.shrink=0; }
+    const uz=parseFloat(getComputedStyle(document.body).zoom)||1, iw=innerWidth/uz, ih=innerHeight/uz, less=(ses.shrink||0)*12;
+    const fit=(cap,test,min=8)=>{ for (let c=cap;c>min;c--) if (test(c)) return c; return min; };
+    const gw=id==='pakuris'?11:0, note=c=>id==='bunyo'?Math.max(9,Math.round(c*.5))+4:0, small=c=>g.W*c+4+gw;
+    const nc=c=>h?Math.max(c,Math.min(24,Math.round(ih/17))):c;
+    const mine=(aw,ah)=>{ const c=fit(56,c=>small(c)+8+mobNextW(id,nc(c))<=aw&&H*c+4+note(c)<=ah); return {c,nc:nc(c)}; };
+    if (h) {
+      const ah=ih-14-less, right=id==='pakuris'?172:150;
+      const c2=k?fit(30,c=>k*small(c)+8*(k-1)<=Math.min(iw*.3,250)&&H*c+4+note(c)+44<=ah-60,4):0;
+      return {mode:'h',sizes:[mine(iw-right-24-(k?k*small(c2)+8*(k-1)+12:0),ah),...Array.from({length:k},()=>({c:c2,nc:c2}))]};
+    }
+    const ah=ih-(ih<700?160:182)-less;
+    const c2=k?fit(30,c=>k*small(c)+14*k<=iw-16&&H*c+4+note(c)<=ah*.26,4):0, oh=k?H*c2+4+note(c2)+38+8:0;
+    return {mode:'v',sizes:[mine(iw-16,ah-oh),...Array.from({length:k},()=>({c:c2,nc:c2}))]};
+  }
+  const ROT = {rotateL:['左に回す','<path d="M9 4H4v5"/><path d="M4.5 8.5A8 8 0 1 1 6 17"/>'],rotate:['右に回す','<path d="M15 4h5v5"/><path d="M19.5 8.5A8 8 0 1 0 18 17"/>']};
+  function mobPage(id, on) {
+    const n=ses.players.length, L=ses.layout=mobSizes(id,n), me=ses.players[0], others=ses.players.slice(1), can=me.me&&!!me.board;
+    const w=currentWins(), t=Math.max(1,Math.min(20,Math.floor(Number(currentTarget())||2))), stars=pl=>others.length?`<span class="fm-win" aria-label="${t}本先取 ${w[pl.pid]||0}勝">${Array.from({length:t},(_,i)=>star(i<(w[pl.pid]||0))).join('')}</span>`:'';
+    const score=(pl,i)=>{ const v=Number(pl.board?.score??pl.remote?.score??0), s=Number.isFinite(v)?Math.max(0,Math.floor(v)):0; return `<span class="fscore" id="fbs${i}" data-v="${s}">${scoreHtml(s)}</span>`; };
+    const opps=others.length?`<div class="fm-opps"><div class="fm-row">${others.map((p,k)=>boardCol(p,k+1,L.sizes[k+1],{mob:`<div class="fm-name"><i style="background:${p.color}"></i><b>${esc(p.name)}</b></div>${stars(p)}`})).join('')}</div></div>`:'';
+    const plate=`<div class="mp-me"><div class="mp-pl self"><span class="mp-av">${me.av}</span><span class="mp-nm"><b>${esc(me.name)}</b>${on&&!me.board?'<small>観戦中</small>':stars(me)}</span><span class="ftags" id="fbt0"></span>${score(me,0)}</div></div>`;
+    return MOBUI.page({id,title:games[id].name,exit:on?'data-extra-exit':`data-${id}-exit`,stage:`fstage f-${id}`,attr:'id="fallStage"',fixed:true,
+      raw:`<div class="fm ${others.length?'vs':'solo'}">${opps}<div class="fm-main" id="fmMain">${boardCol(me,0,L.sizes[0],{mob:' '})}</div>${plate}</div>`,
+      acts:id==='pakuris'&&can?Object.entries(ROT).map(([a,[t,p]])=>`<button class="btn frb" data-pakuris="${a}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg></button>`).join(''):'',
+      extra:'<canvas class="ffx" id="fallFx"></canvas>',result:resultHtml()});
+  }
   const star = on => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.2 5.6.8-4.1 3.9 1 5.6L10 14.6 5 17.3l1-5.6L1.9 7.8l5.6-.8z" fill="${on?'#F2C14E':'none'}" stroke="${on?'#FFF3C4':'#8C7652'}" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
   function winHtml(players, wins, target, duel) {
     const safeTarget = Math.max(1, Math.min(20, Math.floor(Number(target) || 2)));
@@ -218,15 +249,15 @@ const fallingMatch = (() => {
     const rawScore=pl.board?.score??pl.remote?.score??0;
     const safeScore=Number.isFinite(Number(rawScore))?Math.max(0,Math.floor(Number(rawScore))):0;
     const under=`<div class="funder" style="width:${bw}px"><div class="fscore" id="fbs${i}" data-v="${safeScore}" style="font-size:${Math.max(10,Math.min(30,bw*.11)).toFixed(1)}px">${scoreHtml(safeScore)}</div>${plateHtml(pl,small)}</div>`;
-    const nextW=nextWidth(ses.id,c);
+    const nextW=opts.mob?mobNextW(ses.id,sz.nc):nextWidth(ses.id,c);
     const next=`<div class="fnext" id="fbn${i}" style="width:${nextW}px;${ses.id==='bunyo'?`margin-top:${Math.max(9,Math.round(c*.5))+4}px`:''}"></div>`;
     const tags=opts.tags?`<div class="ftags" id="fbt${i}"></div>`:'';
     /* ホールド(パクリス・自分の盤だけ)。押してもホールドできる(スマホ) */
     const hold=pl.me&&pl.board&&games[ses.id].holdHtml?`<button class="fnext fhold" id="fbh${i}" data-${ses.id}="hold" style="width:${nextW}px" aria-label="ホールド"></button>`:'';
     /* スマホ(指で操作する端末)のパクリス: つぎの下に、左回し・右回しのボタン(盤を軽くたたいて回すのも残す) */
-    const rot=pl.me&&pl.board&&ses.id==='pakuris'&&(isMob()||isTouchDevice())?`<div class="frot" style="width:${nextW}px"><button class="btn" data-pakuris="rotateL" aria-label="左に回す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5"/><path d="M4.5 8.5A8 8 0 1 1 6 17"/></svg></button><button class="btn" data-pakuris="rotate" aria-label="右に回す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h5v5"/><path d="M19.5 8.5A8 8 0 1 0 18 17"/></svg></button></div>`:'';
-    const side=`<div class="fside">${hold}${next}${rot}${tags}</div>`;
-    const col=`<div class="fcol">${notice}<div class="frow">${gauge}${board}</div>${under}</div>`;
+    const rot=!opts.mob&&pl.me&&pl.board&&ses.id==='pakuris'&&(isMob()||isTouchDevice())?`<div class="frot" style="width:${nextW}px"><button class="btn" data-pakuris="rotateL" aria-label="左に回す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5"/><path d="M4.5 8.5A8 8 0 1 1 6 17"/></svg></button><button class="btn" data-pakuris="rotate" aria-label="右に回す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h5v5"/><path d="M19.5 8.5A8 8 0 1 0 18 17"/></svg></button></div>`:'';
+    const side=opts.mob&&!pl.me&&i?'':`<div class="fside">${hold}${next}${rot}${tags}</div>`;
+    const col=`<div class="fcol">${notice}<div class="frow">${gauge}${board}</div>${opts.mob||under}</div>`;
     return `<div class="fplayer ${pl.me?'fme':''}">${opts.nextLeft?side+col:col+side}</div>`;
   }
   function arenaHtml() {
@@ -266,6 +297,7 @@ const fallingMatch = (() => {
     if (!ses) return '<div class="screen"></div>';
     const label=ses.mode==='online'?playMode(true):ses.mode==='cpu'?'CPU と対戦':playMode(false);
     queueMicrotask(()=>mountViews());
+    if (MOBUI.onPage()) return mobPage(id,on);
     return `<div class="screen fit"><div class="stage fstage f-${id}" id="fallStage">
       ${playHeader(games[id].name,label,on?'data-extra-exit':`data-${id}-exit`)}
       ${arenaHtml()}${resultHtml()}
@@ -288,7 +320,10 @@ const fallingMatch = (() => {
       else view.innerHTML=g.boardSvg(pl.remote?.board,sz.c,'fm'+i);
       paintNext(pl,i); paintNotice(pl,i); paintHold(pl,i);
     });
-    bindTouch($('#fbf0'));
+    bindTouch($('#fmMain')||$('#fbf0'));
+    const fm=stage.querySelector('.fm');
+    const fp=fm&&fm.querySelector('.fme'), fr=fp&&$('#fmMain').getBoundingClientRect(), pr=fp&&fp.getBoundingClientRect();
+    if (fm && (ses.shrink||0)<14 && (fm.scrollHeight>fm.clientHeight+1 || pr.height>fr.height+1 || pr.width>fr.width+1)) { ses.shrink=(ses.shrink||0)+1; return refresh(); }
     /* スマホで盤がはみ出したら(機種で見出し・側板の高さが違う)、小さくして描き直す */
     if (isMob() && (ses.shrink||0)<14 && stage.scrollHeight>stage.clientHeight+1) { ses.shrink=(ses.shrink||0)+1; refresh(); }
   }
@@ -334,7 +369,7 @@ const fallingMatch = (() => {
     if (!el || el._touch) return; el._touch=true; let s=null;
     /* 長押し(動かさずに 0.25 秒): 押している間は早送りで落とす。上へはらう: ホールド(パクリス) */
     const endFast=()=>{ clearTimeout(s?.timer); const b=ses&&myBoard(ses.id); if (b) b.fast=false; };
-    el.addEventListener('pointerdown',e=>{ if (e.pointerType==='mouse') return; s={x:e.clientX,y:e.clientY,t:performance.now(),mx:0,moved:false,long:false}; el.setPointerCapture?.(e.pointerId);
+    el.addEventListener('pointerdown',e=>{ if (e.pointerType==='mouse'||e.target.closest('button')) return; s={x:e.clientX,y:e.clientY,t:performance.now(),mx:0,moved:false,long:false}; el.setPointerCapture?.(e.pointerId);
       const st=s; st.timer=setTimeout(()=>{ if (s!==st||st.moved||!ses) return; const b=myBoard(ses.id); if (!b||b.over) return; st.long=true; b.fast=true; b.nextAt=performance.now(); },250); });
     el.addEventListener('pointermove',e=>{ if (!s||!ses) return; const b=myBoard(ses.id), c=ses.layout?.sizes[0]?.c||20; if (!b) return;
       // 縦に動き始めたら長押し(早送り)にしない。はらう途中で 0.25 秒をまたぐと早送りになっていた(QA5)
@@ -344,7 +379,7 @@ const fallingMatch = (() => {
       if (steps) { s.mx+=steps; s.moved=true; } });
     el.addEventListener('pointerup',e=>{ if (!s||!ses) return; endFast(); const b=myBoard(ses.id), dy=e.clientY-s.y, dt=performance.now()-s.t, c=ses.layout?.sizes[0]?.c||20;
       if (b&&!s.long) { if (dy>c*2.5&&dt<450) games[ses.id].act(b,'drop'); else if (dy<-c*2.5&&dt<450&&games[ses.id].holdHtml) games[ses.id].act(b,'hold');
-        else if (!s.moved&&Math.abs(dy)<c*.6&&dt<300) { const r=el.getBoundingClientRect(); games[ses.id].act(b,e.clientX<r.left+r.width*.35?'rotateL':'rotate'); } }
+        else if (!s.moved&&Math.abs(dy)<c*.6&&dt<300) { const r=($('#fbf0')||el).getBoundingClientRect(); games[ses.id].act(b,e.clientX<r.left+r.width*.35?'rotateL':'rotate'); } }
       s=null; });
     el.addEventListener('pointercancel',()=>{ endFast(); s=null; });
   }

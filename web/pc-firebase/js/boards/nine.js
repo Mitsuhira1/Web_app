@@ -34,7 +34,9 @@ let nineObserved = null, ninePrev = null, nineScale = null, nineSizeOverride = n
 function fitNine(wrap) {
   const s = wrap && wrap.querySelector('.nine-scene');
   if (!s || !wrap.clientWidth || !wrap.clientHeight) return;
-  const r = Math.max(.1, Math.min((wrap.clientWidth - 10) / (+s.dataset.w || 900), (wrap.clientHeight - 10) / (+s.dataset.h || 560)));
+  // 横向きのスマホ: 左右がただの余白の場面(コリドール・6 ニムト)は、余白を画面の外へ出して盤を大きくする
+  const core = isMob() && !mobV() && { quoridor: 540, take6: 640 }[s.dataset.game];
+  const r = Math.max(.1, Math.min((wrap.clientWidth - 10) / (core || +s.dataset.w || 900), (wrap.clientHeight - 10) / (+s.dataset.h || 560)));
   // 操作ボタン欄の出入りで高さだけが増えた場合は盤の大きさを変えない(ボタン欄が出ると高さが減る=縮小方向だけ合わせる)。
   // 幅や場面サイズやゲームが変わった時は合わせ直す。
   const key = `${wrap.clientWidth}|${s.dataset.w}|${s.dataset.h}|${s.dataset.game}`;
@@ -48,6 +50,8 @@ function readBoxes(wrap) {
   wrap.querySelectorAll('[data-piece]').forEach((n) => m.set(n.dataset.piece, n.getBoundingClientRect()));
   return m;
 }
+// スマホの縦向きだけ、縦長の場面(560×880)で描く。横向きは PC と同じ横長の場面(縦長の場面では盤が小さすぎる)
+const mobV = () => isMob() && innerWidth <= innerHeight * 1.1;
 function animateFrom(node, from, A, flip = false) {
   const to = node.getBoundingClientRect();
   const scene = node.closest('.nine-scene');
@@ -71,7 +75,7 @@ function prep(A) {
 // 描画の共通処理。inner は場面の中身、onTap は A.board のクリック処理、anim は (wrap, prev) => {} の追加演出。
 function stage(A, b, inner, onTap, anim) {
   prep(A);
-  const mob = isMob();
+  const mob = mobV();
   const W = nineSizeOverride ? nineSizeOverride.w : (mob ? 560 : 900), H = nineSizeOverride ? nineSizeOverride.h : (mob ? 880 : 560);
   // 前回の拡縮率を引き継ぎ、確定は次のフレーム(レイアウトが落ち着いてから)に行う。
   // 再描画の最中に測ると一瞬だけ大きい値が固定され、タップのたびに盤が拡大して見えるため。
@@ -100,7 +104,7 @@ let lastMob = null;
 window.addEventListener('resize', () => {
   // isMob は app.js(最後に読み込まれる)で定義されるため、読み込み途中の resize では未定義になり得る。その場合は何もしない
   let m;
-  try { m = isMob(); } catch { return; }
+  try { m = mobV() ? 'v' : isMob() ? 'h' : ''; } catch { return; }
   if (lastMob !== null && m !== lastMob && document.querySelector('.nine-scene') && typeof drawPlay === 'function') drawPlay(true);
   lastMob = m;
 });
@@ -130,7 +134,7 @@ const hearts = (b, i) => {
 };
 // ---- コヨーテ(緑の楕円卓と見本のレイアウトで描く。中央は数字だけ) ----
 function renderCoyote(b, A) {
-  const mob = isMob();
+  const mob = mobV();
   const me = Math.max(0, b.me);
   const selOk = A.sel && A.sel.kind === 'coyote' && A.sel.moves === A.view.moves;
   const bid = clamp(selOk ? A.sel.bid : b.minBid, b.minBid, b.maxBid);
@@ -142,7 +146,7 @@ function renderCoyote(b, A) {
     2: [[140, 128], [420, 128]],
     3: [[95, 128], [280, 112], [465, 128]],
     4: [[88, 120], [204, 106], [356, 106], [472, 120]],
-    5: [[95, 112], [280, 100], [465, 112], [150, 268], [410, 268]],
+    5: [[92, 104], [280, 92], [468, 104], [146, 300], [414, 300]],
   } : {
     1: [[450, 108]],
     2: [[215, 120], [685, 120]],
@@ -161,7 +165,7 @@ function renderCoyote(b, A) {
   const many = opps.length >= 5;
   const plateY = mob ? (many ? 478 : 448) : 248;
   let html = `<div class="cy2-table"></div>`;
-  opps.forEach((seat, idx) => { const [x, y] = slotList[idx]; html += seatHtml(seat, x, y, mob ? 72 : 78, true); });
+  opps.forEach((seat, idx) => { const [x, y] = slotList[idx]; html += seatHtml(seat, x, y, mob ? (many ? 62 : 72) : 78, true); });
   if (b.currentBid > 0) {
     html += at(mob ? 280 : 450, plateY, `<div class="cy2-plate"><span class="by">${esc(A.name(b.lastBidder))}</span><div class="cy2-bid">${b.currentBid}</div></div>`);
     const hist = b.bidHistory.slice(-5);
@@ -206,7 +210,7 @@ function cyLegacyRender(b, A) {
   strip(A, b, (i) => b.alive[i] ? `ライフ ${b.lives[i]}` : '脱落');
   A.round(`ラウンド ${b.roundNo}`);
   A.side(`<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>ラウンド</span><b class="num">${b.roundNo}</b></div>`);
-  const mob = isMob();
+  const mob = mobV();
   const slots = mob
     ? { 1: [[280, 128]], 2: [[105, 138], [455, 138]], 3: [[92, 158], [280, 118], [468, 158]], 4: [[80, 310], [115, 128], [445, 128], [480, 310]], 5: [[76, 340], [100, 130], [280, 102], [460, 130], [484, 340]] }
     : { 1: [[450, 112]], 2: [[215, 118], [685, 118]], 3: [[148, 228], [450, 106], [752, 228]], 4: [[138, 302], [232, 112], [668, 112], [762, 302]], 5: [[132, 322], [178, 122], [450, 96], [722, 122], [768, 322]] };
@@ -289,14 +293,14 @@ const sk2Card = (face, d, cls = '', key = '') => {
   return `<span class="sk2-card ${kind} ${cls}" style="width:${d}px;height:${d}px"${key ? ` data-piece="${key}"` : ''}>${inner}</span>`;
 };
 function renderSkull(b, A) {
-  if (isMob()) return skMobileRender(b, A);
+  if (mobV()) return skMobileRender(b, A);
   prep(A);
   const me = Math.max(0, b.me);
   const placing = b.phase === 'initial_place' || b.phase === 'play_or_bid';
   const minBid = b.phase === 'bidding' ? b.currentBid + 1 : 1;
   const selOk = A.sel && A.sel.kind === 'skull' && A.sel.moves === A.view.moves;
   const bid = clamp(selOk ? A.sel.bid : minBid, minBid, Math.max(minBid, b.totalPlaced));
-  strip(A, b, (i) => !b.alive[i] ? '脱落' : `${b.points[i]} 点 ・ 持ち札 ${b.totalCards[i]} 枚`);
+  strip(A, b, (i) => !b.alive[i] ? '脱落' : isMob() ? `${b.points[i]}点・${b.totalCards[i]}枚` : `${b.points[i]} 点 ・ 持ち札 ${b.totalCards[i]} 枚`);
   A.round(`ラウンド ${b.roundNo}`);
   let side = `<div class="kv"><span>場の札</span><b class="num">${b.totalPlaced} 枚</b></div>`;
   if (b.currentBid > 0) side += `<div class="kv"><span>宣言</span><b class="num">${b.currentBid} 枚</b></div>`;
@@ -333,7 +337,7 @@ function renderSkull(b, A) {
     const coins = b.points[seat] > 0 ? `<span class="sk2-coins">${Array.from({ length: b.points[seat] }, () => `<span class="sk2-coin">${skRoseArt('line')}</span>`).join('')}</span>` : '';
     const pass = b.passed[seat] && b.phase === 'bidding' ? '<span class="sk2-pass">パス</span>' : '';
     const mat = `<div class="sk2-mat${b.alive[seat] ? '' : ' dead'}${b.challenger === seat && b.currentBid > 0 ? ' turn' : ''}" style="width:${D}px;height:${D}px">${pass}${coins}<div class="sk2-cards">${stackHtml(seat, mine, canReveal)}</div></div>`;
-    return at(x, y, mat) + at(x, y + D / 2 + 16, `<span class="sk2-name">${esc(A.name(seat))}</span>`);
+    return at(x, y, mat) + at(x, y + D / 2 + 16, `<span class="sk2-name${mine ? ' mine' : ''}">${esc(A.name(seat))}</span>`);
   };
   let html = `<div class="sk2-bg"></div>` + at(450, 254, `<div class="sk2-emblem">${skRoseArt('line')}</div>`);
   opps.forEach((seat, idx) => { const [x, y] = slotList[idx]; html += seatHtml(seat, x, y, matD[opps.length] || 168, false); });
@@ -395,7 +399,7 @@ function skMobileRender(b, A) {
   const minBid = b.phase === 'bidding' ? b.currentBid + 1 : 1;
   const selOk = A.sel && A.sel.kind === 'skull' && A.sel.moves === A.view.moves;
   const bid = clamp(selOk ? A.sel.bid : minBid, minBid, Math.max(minBid, b.totalPlaced));
-  strip(A, b, (i) => !b.alive[i] ? '脱落' : `${b.points[i]} 点 ・ 持ち札 ${b.totalCards[i]} 枚`);
+  strip(A, b, (i) => !b.alive[i] ? '脱落' : isMob() ? `${b.points[i]}点・${b.totalCards[i]}枚` : `${b.points[i]} 点 ・ 持ち札 ${b.totalCards[i]} 枚`);
   A.round(`ラウンド ${b.roundNo}`);
   let side = `<div class="kv"><span>場の札</span><b class="num">${b.totalPlaced} 枚</b></div>`;
   if (b.currentBid > 0) side += `<div class="kv"><span>宣言</span><b class="num">${b.currentBid} 枚</b></div>`;
@@ -433,7 +437,7 @@ function skMobileRender(b, A) {
     const coins = b.points[seat] > 0 ? `<span class="sk2-coins">${Array.from({ length: b.points[seat] }, () => `<span class="sk2-coin">${skRoseArt('line')}</span>`).join('')}</span>` : '';
     const pass = b.passed[seat] && b.phase === 'bidding' ? '<span class="sk2-pass">パス</span>' : '';
     const mat = `<div class="sk2-mat${b.alive[seat] ? '' : ' dead'}${b.challenger === seat && b.currentBid > 0 ? ' turn' : ''}" style="width:${D}px;height:${D}px">${pass}${coins}<div class="sk2-cards">${stackHtml(seat, mine, canReveal)}</div></div>`;
-    return at(x, y, mat) + at(x, y + D / 2 + 16, `<span class="sk2-name">${esc(A.name(seat))}</span>`);
+    return at(x, y, mat) + at(x, y + D / 2 + 16, `<span class="sk2-name${mine ? ' mine' : ''}">${esc(A.name(seat))}</span>`);
   };
   const many = opps.length >= 5;
   const plateY = many ? 478 : 448, myY = many ? 692 : 668, myD = many ? 216 : 238;
@@ -496,10 +500,10 @@ function skLegacyRender(b, A) {
   const minBid = b.phase === 'bidding' ? b.currentBid + 1 : 1;
   const selOk = A.sel && A.sel.kind === 'skull' && A.sel.moves === A.view.moves;
   const bid = clamp(selOk ? A.sel.bid : minBid, minBid, Math.max(minBid, b.totalPlaced));
-  strip(A, b, (i) => !b.alive[i] ? '脱落' : `${b.points[i]} 点 ・ 持ち札 ${b.totalCards[i]} 枚`);
+  strip(A, b, (i) => !b.alive[i] ? '脱落' : isMob() ? `${b.points[i]}点・${b.totalCards[i]}枚` : `${b.points[i]} 点 ・ 持ち札 ${b.totalCards[i]} 枚`);
   A.round(`ラウンド ${b.roundNo}`);
   A.side(`<div class="kv"><span>場の札</span><b class="num">${b.totalPlaced} 枚</b></div><div class="kv"><span>目標</span><b class="num">${b.targetPoints} 点</b></div>`);
-  const mob = isMob();
+  const mob = mobV();
   const slots = mob
     ? { 2: [[105, 150], [455, 150]], 3: [[92, 168], [280, 128], [468, 168]], 4: [[80, 320], [115, 138], [445, 138], [480, 320]], 5: [[76, 350], [100, 140], [280, 112], [460, 140], [484, 350]] }
     : { 2: [[215, 128], [685, 128]], 3: [[148, 238], [450, 116], [752, 238]], 4: [[138, 312], [232, 122], [668, 122], [762, 312]], 5: [[132, 332], [178, 132], [450, 106], [722, 132], [768, 332]] };
@@ -619,7 +623,7 @@ const ldSlots = (n, cls = 'ld3-slots') => `<span class="${cls}">${Array.from({ l
 let ldRevealTimer = 0;
 function renderLiarsdice(b, A) {
   prep(A);
-  const mob = isMob();
+  const mob = mobV();
   const me = Math.max(0, b.me);
   const legalBids = [...new Set(A.view.legal || [])].filter((m) => m >= 100);
   const minBidMove = legalBids.length ? Math.min(...legalBids) : 0;
@@ -639,11 +643,11 @@ function renderLiarsdice(b, A) {
     qty = b.currentBid ? b.currentBid.qty + 1 : 1;
   }
   // 側板: 全員同じ形(「ダイス」+残りの数の四角 5 つ)
-  A.strip(A.view.seats.map((s, i) => `<div class="pl${A.view.toMove === i && !A.view.outcome ? ' turn' : ''}">${avFor(A, b, i)}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${b.alive[i] ? `ダイス${ldSlots(b.diceCounts[i], 'ld3-sslots')}` : '脱落'}</span></span></div>`).join(''));
+  A.strip(A.view.seats.map((s, i) => `<div class="pl${A.view.toMove === i && !A.view.outcome ? ' turn' : ''}">${avFor(A, b, i)}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${!b.alive[i] ? '脱落' : isMob() ? `ダイス <span class="snum">${b.diceCounts[i]}</span>` : `ダイス${ldSlots(b.diceCounts[i], 'ld3-sslots')}`}</span></span></div>`).join(''));
   A.round(`ラウンド ${b.roundNo}`);
   const sd = (v) => `<span class="ld3-sdie">${ldDie(v, 18, { shadow: false })}</span>`;
   const hist = (b.bidHistory || []).slice(-6).map((h, i, arr) => `<div class="${i === arr.length - 1 ? 'now' : ''}"><span>${esc(A.name(h.seat))}</span>${sd(h.face)}<b>× ${h.qty}</b></div>`).join('');
-  A.side(`<div class="ld3-side"><div class="kv"><span>場のダイス</span><b class="num">${b.totalDice} 個</b></div><div class="kv"><span>1 の目</span><b>${b.wildOnes ? 'ワイルド' : '通常'}</b></div>${hist && !mob ? `<h4>このラウンドの宣言</h4><div class="hist">${hist}</div>` : ''}</div>`);
+  A.side(`<div class="ld3-side"><div class="kv"><span>場のダイス</span><b class="num">${b.totalDice} 個</b></div><div class="kv"><span>1 の目</span><b>${b.wildOnes ? 'ワイルド' : '通常'}</b></div>${hist && !isMob() ? `<h4>このラウンドの宣言</h4><div class="hist">${hist}</div>` : ''}</div>`);
   // 直前のラウンドの公開(ダウト/ジャストの直後だけ、約 4 秒)
   const lr = b.lastRound;
   const revealing = !!(lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo);
@@ -675,7 +679,8 @@ function renderLiarsdice(b, A) {
     }
   });
   // 自分: 革の受け皿に 5 個。開けたカップは左に倒しておく
-  const T = mob ? { x: 280, y: opps.length >= 4 ? 370 : 330, w: 480, d: 70 } : { x: 450, y: 322, w: 440, d: 62 };
+  const wrapEl = document.getElementById('boardwrap'), room = mob && wrapEl && wrapEl.clientWidth > 40 ? clamp(560 * (wrapEl.clientHeight - 10) / (wrapEl.clientWidth - 10) - (opps.length >= 4 ? 660 : 620), 0, 260) : 0;
+  const T = mob ? { x: 280, y: Math.round((opps.length >= 4 ? 370 : 330) + room * .5), w: 480, d: 70 } : { x: 450, y: 322, w: 440, d: 62 };
   const myDice = revealing ? (lr.allDice[me] || []) : (b.myDice || []);
   const bidNow = revealing ? lr.bid : b.currentBid;
   html += `<div class="ld3-tray" style="left:${T.x - T.w / 2}px;top:${T.y - 56}px;width:${T.w}px"></div>`;
@@ -703,9 +708,9 @@ function renderLiarsdice(b, A) {
   }).join('');
   const minus = control('−', 'data-a="ldq-"', '個数を減らす', canPick && qty > Math.min(...qtys), 'ld3-step');
   const plus = control('＋', 'data-a="ldq+"', '個数を増やす', canPick && qty < Math.max(...qtys), 'ld3-step');
-  const P = mob ? { x: 280, y: T.y + 196 } : { x: 450, y: 470 };
+  const P = mob ? { x: 280, y: Math.round(T.y + 196 + room * .34) } : { x: 450, y: 470 };
   html += `<div class="ld3-pick${mob ? ' mob' : ''}${canPick ? '' : ' off'}" style="left:${P.x}px;top:${P.y}px"><span class="lb">次の宣言</span><div class="faces">${faces}</div><span class="sep"></span><div class="qty">${minus}<b>${qty}</b><span class="u">個</span>${plus}</div></div>`;
-  if (mob) nineSizeOverride = { w: 560, h: T.y + 290 };
+  if (mob) nineSizeOverride = { w: 560, h: P.y + 94 + Math.round(room * .16) };
   stage(A, b, html, (d) => {
     if (!canPick) return;
     if (d.ldface != null) {
@@ -732,7 +737,7 @@ function renderLiarsdice(b, A) {
   A.acts([
     { label: 'ダウト!', move: 0, cls: 'danger', enabled: !revealing && !!(b.canDoubt && A.legal.has(0)) },
     { label: 'ジャスト!', move: 1, enabled: !revealing && !!(b.canExact && A.legal.has(1)) },
-    { label: `${face} が ${qty} 個と宣言`, move: 100 + qty * 10 + face, cls: 'gold', enabled: canPick && A.legal.has(100 + qty * 10 + face) },
+    { label: isMob() ? '宣言' : `${face} が ${qty} 個と宣言`, move: 100 + qty * 10 + face, cls: 'gold', enabled: canPick && A.legal.has(100 + qty * 10 + face) },
   ]);
 }
 window.RENDER.liarsdice = renderLiarsdice;
@@ -828,10 +833,10 @@ const IG_BG = `<rect x="0" y="0" width="900" height="560" fill="url(#igGround)"/
 const IG_CAMP = `<g><ellipse cx="118" cy="525" rx="122" ry="18" fill="#57432a" opacity=".5"/><ellipse cx="112" cy="524" rx="90" ry="9" fill="#000" opacity=".35"/><path d="M 48 522 L 110 448 L 172 522 Z" fill="#b4552d"/><path d="M 110 448 L 172 522 L 110 522 Z" fill="#96431f"/><path d="M 110 478 L 136 522 L 84 522 Z" fill="#5d3418"/><path d="M 110 478 L 136 522 L 110 522 Z" fill="#472708"/><rect x="107.5" y="428" width="5" height="24" fill="#6d4a26"/><path d="M 112 430 L 136 436 L 112 443 Z" fill="#d8b13a"/><ellipse cx="188" cy="539" rx="25" ry="5" fill="#000" opacity=".32"/><path d="M 178 540 C 162 516 166 498 180 492 C 176 484 182 478 188 480 C 194 478 200 484 196 492 C 210 498 214 516 198 540 Z" fill="#8a6a38" stroke="#5f451f" stroke-width="2"/><ellipse cx="188" cy="493" rx="10" ry="4" fill="#5f451f"/>${igGemStone(173, 512, 6.5, 2)}${igGemStone(188, 522, 7.5, 4)}${igGemStone(202, 511, 6, 1)}${igGemStone(196, 533, 6, 3)}</g>`;
 const IG_LEAVES = `<g transform="translate(28 26) rotate(18) scale(1.15)" opacity=".5"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(80 8) rotate(-12) scale(.9)" opacity=".45"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(856 300) rotate(155) scale(1.05)" opacity=".4"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(816 540) rotate(190) scale(1.2)" opacity=".45"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(40 300) rotate(95) scale(.8)" opacity=".32"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(570 18) rotate(30) scale(.85)" opacity=".3"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><circle cx="340" cy="90" r="3.2" fill="#aeb49e" opacity=".5"/><circle cx="530" cy="470" r="3.6" fill="#aeb49e" opacity=".45"/><circle cx="100" cy="180" r="2.8" fill="#aeb49e" opacity=".4"/><circle cx="710" cy="420" r="3" fill="#aeb49e" opacity=".4"/>`;
 function renderIncangold(b, A) {
-  if (isMob()) return igMobileRender(b, A);
+  if (mobV()) return igMobileRender(b, A);
   prep(A);
   const me = Math.max(0, b.me);
-  strip(A, b, (i) => `テント ${b.tentGems[i]} 個 ・ ${b.inCave[i] ? `保持 ${b.roundGems[i]} 個` : '帰還済み'}${b.useArtifacts ? ` ・ 遺物 ${(b.artifactsBySeat || [])[i] || 0} 枚` : ''}`);
+  strip(A, b, (i) => isMob() ? `テント ${b.tentGems[i]}\n${b.inCave[i] ? `手元 ${b.roundGems[i]}` : '帰還'}${b.useArtifacts && (b.artifactsBySeat || [])[i] ? `・遺物 ${b.artifactsBySeat[i]}` : ''}` : `テント ${b.tentGems[i]} 個 ・ ${b.inCave[i] ? `保持 ${b.roundGems[i]} 個` : '帰還済み'}${b.useArtifacts ? ` ・ 遺物 ${(b.artifactsBySeat || [])[i] || 0} 枚` : ''}`);
   A.round(`ラウンド ${b.roundNo} / ${b.totalRounds}`);
   let side = `<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>道の宝石</span><b class="num">${b.pathGems} 個</b></div>`;
   if (b.pathArtifactsCount > 0) side += `<div class="kv"><span>道の遺物</span><b class="num">${b.pathArtifactsCount} 個</b></div><div class="kv"><span>遺物の点数</span><b class="num">1人帰還で ${b.nextArtifactValue} 点</b></div>`;
@@ -920,7 +925,7 @@ const IG_MOB_PATH_D = IG_MOB_PATH.pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFi
 function igMobileRender(b, A) {
   prep(A);
   const me = Math.max(0, b.me);
-  strip(A, b, (i) => `テント ${b.tentGems[i]} 個 ・ ${b.inCave[i] ? `保持 ${b.roundGems[i]} 個` : '帰還済み'}${b.useArtifacts ? ` ・ 遺物 ${(b.artifactsBySeat || [])[i] || 0} 枚` : ''}`);
+  strip(A, b, (i) => isMob() ? `テント ${b.tentGems[i]}\n${b.inCave[i] ? `手元 ${b.roundGems[i]}` : '帰還'}${b.useArtifacts && (b.artifactsBySeat || [])[i] ? `・遺物 ${b.artifactsBySeat[i]}` : ''}` : `テント ${b.tentGems[i]} 個 ・ ${b.inCave[i] ? `保持 ${b.roundGems[i]} 個` : '帰還済み'}${b.useArtifacts ? ` ・ 遺物 ${(b.artifactsBySeat || [])[i] || 0} 枚` : ''}`);
   A.round(`ラウンド ${b.roundNo} / ${b.totalRounds}`);
   let side = `<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>道の宝石</span><b class="num">${b.pathGems} 個</b></div>`;
   if (b.pathArtifactsCount > 0) side += `<div class="kv"><span>道の遺物</span><b class="num">${b.pathArtifactsCount} 個</b></div>`;
@@ -989,10 +994,10 @@ function igMobileRender(b, A) {
 function igLegacyRender(b, A) {
   prep(A);
   const me = Math.max(0, b.me);
-  strip(A, b, (i) => `テント ${b.tentGems[i]} 個 ・ ${b.inCave[i] ? `保持 ${b.roundGems[i]} 個` : '帰還済み'}${b.useArtifacts ? ` ・ 遺物 ${(b.artifactsBySeat || [])[i] || 0} 枚` : ''}`);
+  strip(A, b, (i) => isMob() ? `テント ${b.tentGems[i]}\n${b.inCave[i] ? `手元 ${b.roundGems[i]}` : '帰還'}${b.useArtifacts && (b.artifactsBySeat || [])[i] ? `・遺物 ${b.artifactsBySeat[i]}` : ''}` : `テント ${b.tentGems[i]} 個 ・ ${b.inCave[i] ? `保持 ${b.roundGems[i]} 個` : '帰還済み'}${b.useArtifacts ? ` ・ 遺物 ${(b.artifactsBySeat || [])[i] || 0} 枚` : ''}`);
   A.round(`ラウンド ${b.roundNo} / ${b.totalRounds}`);
   A.side(`<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>道の宝石</span><b class="num">${b.pathGems} 個</b></div>`);
-  const mob = isMob();
+  const mob = mobV();
   const tileSize = mob ? 92 : 86;
   const pathPos = (i) => {
     const cols = mob ? 4 : 8, tw = mob ? 118 : 102, th = mob ? 112 : 118;
@@ -1087,10 +1092,10 @@ const t62card = (n, w, cls = '', key = '') => {
   return `<span class="t62-card ${cls}" style="width:${w}px;height:${Math.round(w * 1.41)}px"${key ? ` data-piece="${key}"` : ''}><span class="t62-heads">${heads}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:${Math.round(w * .44)}px">${n}</b></span></span>`;
 };
 function renderTake6(b, A) {
-  if (isMob()) return t6MobileRender(b, A);
+  if (mobV()) return t6MobileRender(b, A);
   prep(A);
   const me = Math.max(0, b.me);
-  strip(A, b, (i) => `失点 ${b.totalScores[i]}(今回 ${b.roundScores[i]})`);
+  strip(A, b, (i) => isMob() ? `失点 ${b.totalScores[i]}\n今回 ${b.roundScores[i]}` : `失点 ${b.totalScores[i]}(今回 ${b.roundScores[i]})`);
   A.round(b.endMode === 'to66' ? `ラウンド ${b.roundNo} ・ ${b.turnNo} ターン目` : `${b.turnNo} ターン目`);
   A.side(`<div class="kv"><span>失点</span><b class="num">${b.me >= 0 ? b.totalScores[b.me] : 0}</b></div>`);
   let html = `<div class="t62-bg"></div>`;
@@ -1153,10 +1158,10 @@ function renderTake6(b, A) {
 function t6LegacyRender(b, A) {
   prep(A);
   const me = Math.max(0, b.me);
-  strip(A, b, (i) => `失点 ${b.totalScores[i]}(今回 ${b.roundScores[i]})`);
+  strip(A, b, (i) => isMob() ? `失点 ${b.totalScores[i]}\n今回 ${b.roundScores[i]}` : `失点 ${b.totalScores[i]}(今回 ${b.roundScores[i]})`);
   A.round(b.endMode === 'to66' ? `ラウンド ${b.roundNo} ・ ${b.turnNo} ターン目` : `${b.turnNo} ターン目`);
   A.side(`<div class="kv"><span>失点</span><b class="num">${b.me >= 0 ? b.totalScores[b.me] : 0}</b></div>`);
-  const mob = isMob();
+  const mob = mobV();
   const cw = mob ? 56 : 58, ch = cw * 1.42;
   const rowY = (r) => mob ? 116 + r * 112 : 48 + r * 98;
   const rowX = mob ? 26 : 42;
@@ -1214,7 +1219,7 @@ function t6LegacyRender(b, A) {
 function t6MobileRender(b, A) {
   prep(A);
   const me = Math.max(0, b.me);
-  strip(A, b, (i) => `失点 ${b.totalScores[i]}(今回 ${b.roundScores[i]})`);
+  strip(A, b, (i) => isMob() ? `失点 ${b.totalScores[i]}\n今回 ${b.roundScores[i]}` : `失点 ${b.totalScores[i]}(今回 ${b.roundScores[i]})`);
   A.round(b.endMode === 'to66' ? `ラウンド ${b.roundNo} ・ ${b.turnNo} ターン目` : `${b.turnNo} ターン目`);
   A.side(`<div class="kv"><span>失点</span><b class="num">${b.me >= 0 ? b.totalScores[b.me] : 0}</b></div>`);
   let html = `<div class="t62-bg"></div>`;
@@ -1245,12 +1250,12 @@ function t6MobileRender(b, A) {
   if (hand.length) {
     const items = hand.map((n, i) => {
       const chosen = b.myChoice === n;
-      const d = i - (hand.length - 1) / 2;
-      const t = chosen ? 'rotate(0deg) translateY(-16px)' : `rotate(${(d * 1.9).toFixed(1)}deg) translateY(${(Math.abs(d) * 1.7).toFixed(1)}px)`;
-      const card = `<span class="t62-card hand${chosen ? ' sel' : ''}" style="width:68px;height:96px;transform:${t}" data-piece="t6-card-${n}"><span class="t62-heads">${Array.from({ length: bullHeads(n) }, () => t62bull(12)).join('')}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:31px">${n}</b></span></span>`;
+      const t = chosen ? 'translateY(-10px)' : 'none';
+      const card = `<span class="t62-card hand${chosen ? ' sel' : ''}" style="width:78px;height:106px;transform:${t}" data-piece="t6-card-${n}"><span class="t62-heads">${Array.from({ length: bullHeads(n) }, () => t62bull(12)).join('')}</span><span class="t62-numwrap"><b class="t62-num" style="font-size:31px">${n}</b></span></span>`;
       return b.phase === 'choose' ? moveBtn(A, n, card, `${n} を出す`, 't62-hand-btn') : card;
-    }).join('');
-    html += at(280, 778, `<div class="t62-hand mob">${items}</div>`);
+    });
+    const half = items.length > 5 ? Math.ceil(items.length / 2) : items.length;
+    html += at(280, 750, `<div class="t62-hands">${[items.slice(0, half), items.slice(half)].filter((v) => v.length).map((v) => `<div class="t62-hand mob">${v.join('')}</div>`).join('')}</div>`);
   }
   if (b.phase === 'rowPick' && A.view.toMove === b.me) html += at(280, 116, `<div class="board-label">どの列も置けません。引き取る列を選んでください</div>`);
   const lr = b.lastReveal;
@@ -1328,7 +1333,7 @@ function renderBlokus(b, A) {
   A.round('');
   // 手番は上のプレイヤーの札と盤の中の残りマスの札で分かるので、側板の下には何も出さない(空の枠も CSS で隠す)
   A.side('');
-  const mob = isMob();
+  const mob = mobV();
   const G = mob ? bkMobGeo() : BK_GEO.pc;
   const size = b.boardSize;
   if (bkZoom.handle !== A.handle) bkZoom = { z: 1, x: 0, y: 0, handle: A.handle };
@@ -1572,10 +1577,10 @@ function renderQuoridor(b, A) {
   const rot = me;
   const tf = (x, y) => rot === 1 ? [8 - x, 8 - y] : rot === 2 ? [y, 8 - x] : rot === 3 ? [8 - y, x] : [x, y];
   const tfC = (x, y) => rot === 1 ? [9 - x, 9 - y] : rot === 2 ? [y, 9 - x] : rot === 3 ? [9 - y, x] : [x, y];
-  strip(A, b, (i) => `壁 あと ${b.wallsLeft[i]} 枚`);
+  strip(A, b, (i) => isMob() ? `壁 ${b.wallsLeft[i]}枚` : `壁 あと ${b.wallsLeft[i]} 枚`);
   A.round('');
   A.side(`<div class="kv"><span>手番</span><b>${esc(A.name(b.turn))}</b></div>`);
-  const mob = isMob();
+  const mob = mobV();
   const cell = mob ? 46 : 42, groove = mob ? 11 : 10;
   const step = cell + groove;
   const boardPx = 9 * cell + 8 * groove;
@@ -2292,7 +2297,7 @@ let bsLog = { handle: null, list: [] };
 function renderBattleship(b, A) {
   prep(A);
   const me = b.me, foe = me >= 0 ? 1 - me : -1;
-  const mob = isMob();
+  const mob = mobV();
   const alive = (ships) => ships ? ships.filter((s) => !s.sunk).length : 5;
   // 側板: 両者とも同じ形(「残り 4 隻」+艦の形の印 5 つ)。数が変わっても位置が動かない
   const pips = (n) => `<span class="bs-pips">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? '' : 'off'}"></i>`).join('')}</span>`;
@@ -2327,7 +2332,7 @@ function renderBattleship(b, A) {
     else A.sfx('MARBLE', 120, { volume: .55, rate: .55 });
   }
   const coord = (k) => `${'ABCDEFGHIJ'[k % 10]}${Math.floor(k / 10) + 1}`;
-  if (!mob && (b.phase === 'battle' || b.phase === 'done')) {
+  if (!isMob() && (b.phase === 'battle' || b.phase === 'done')) {
     const rows = bsLog.list.slice(0, 4).map((e) => `<div class="bs-logrow"><span class="bs-who">${esc(A.name(e.seat))}</span><span class="bs-cd">${coord(e.cell)}</span><span class="bs-res"><i class="${e.sunk ? 'sunk' : e.hit ? 'hit' : ''}"></i>${e.sunk ? `撃沈 ${BS_NAMES[e.ship]}` : e.hit ? '命中' : '外れ'}</span></div>`).join('');
     A.side(`${b.shotsLeft > 1 ? `<div class="kv"><span>この手番</span><b>あと ${b.shotsLeft} 発</b></div>` : ''}<div class="bs-log">${rows ? `<h4>最近の砲撃</h4>${rows}` : ''}</div>`);
   } else A.side('');
@@ -2467,7 +2472,7 @@ function renderBattleship(b, A) {
     const ec = mob ? 15 : 15;
     html += `<div class="bs-roster" style="left:${eGeo.x}px;top:${mob ? 528 : 478}px"><span class="bs-ftag foe">敵の艦隊<b>${alive(b.enemyShips)}</b></span>${b.enemyShips.map((sh, i) => `<div class="bs-rship${sh.sunk ? ' sunk' : ''}">${bsShipIcon(i, ec, sh.sunk ? 'sunk' : 'unknown')}<span>${BS_NAMES[i]}</span></div>`).join('')}</div>`;
     html += mob ? plate(30, 574, BS_ICO_ANCHOR, '自分の海域') : plate(560, 30, BS_ICO_ANCHOR, '自分の海域');
-    html += bsBoardSvg({ id: 'o', x: oGeo.x, y: oGeo.y, cell: oGeo.cell, labels: true, board: b.ownBoard, ships: b.myShips, hide: fxHide(onOwn), hideShip: onOwn && la.sunk ? la.shipIdx : undefined });
+    html += bsBoardSvg({ id: 'o', x: oGeo.x, y: oGeo.y, cell: oGeo.cell, labels: !isMob(), board: b.ownBoard, ships: b.myShips, hide: fxHide(onOwn), hideShip: onOwn && la.sunk ? la.shipIdx : undefined });
     // 自分の艦隊(被弾したマスに赤い点、沈んだ艦は黒ずんだ絵と赤い斜線)
     const mc = mob ? 18 : 22;
     html += `<div class="bs-mylist${mob ? ' mob' : ''}" style="left:${mob ? 316 : 584}px;top:${mob ? 600 : 356}px"><span class="bs-ftag mine">自分の艦隊<b>${alive(b.myShips)}</b></span>${b.myShips.map((sh, i) => {
@@ -2514,8 +2519,8 @@ window.RENDER.battleship = renderBattleship;
 function renderChinchiro(b, A) {
   prep(A);
   const me = Math.max(0, b.me);
-  const mob = isMob();
-  strip(A, b, (i) => `チップ ${b.chips[i]} 枚${i === b.banker ? ' ・ 親' : ''}`);
+  const mob = mobV();
+  strip(A, b, (i) => isMob() ? `${b.chips[i]}枚${i === b.banker ? '・親' : ''}` : `チップ ${b.chips[i]} 枚${i === b.banker ? ' ・ 親' : ''}`);
   A.round(`第 ${b.roundNo} / ${b.totalRounds} ラウンド`);
   A.side(`<div class="kv"><span>親</span><b>${esc(A.name(b.banker))}</b></div><div class="kv"><span>賭け金</span><b>${b.bet} 枚</b></div><div class="kv"><span>手番</span><b>${b.turn >= 0 ? esc(A.name(b.turn)) : '―'}</b></div>`);
   const la = b.lastAction && b.lastAction.type === 'roll' ? b.lastAction : null;
@@ -2542,7 +2547,7 @@ function renderChinchiro(b, A) {
   html += at(bowlCx, bowlCy, `<div class="cc-bowlwrap" role="img" aria-label="どんぶり${diceShow.length ? '、サイコロの出目 ' + diceShow.join('・') : ''}" style="width:${D}px;height:${D}px" ${canRoll ? 'data-m="0"' : ''}>${ChinchiroTable.markup()}</div>`);
   // 席のパネル(自分以外は周囲、自分は下)
   const POS = mob
-    ? { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[106, 116], [280, 80], [454, 116]], 5: [[102, 124], [188, 76], [372, 76], [458, 124]], 6: [[100, 132], [174, 72], [280, 64], [386, 72], [460, 132]] }
+    ? { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[106, 116], [280, 80], [454, 116]], 5: [[106, 166], [106, 74], [454, 74], [454, 166]], 6: [[103, 166], [103, 74], [280, 74], [457, 74], [457, 166]] }
     : { 2: [[450, 64]], 3: [[150, 110], [750, 110]], 4: [[140, 120], [450, 64], [760, 120]], 5: [[140, 130], [252, 64], [648, 64], [760, 130]], 6: [[136, 140], [228, 64], [450, 64], [672, 64], [764, 140]] };
   const seatPanel = (seat) => {
     const res = b.results[seat];

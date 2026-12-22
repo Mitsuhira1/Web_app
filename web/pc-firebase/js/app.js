@@ -440,7 +440,7 @@ function playChatPopHtml() {
     </div>`;
 }
 function syncChatFab() {
-  if (window.MOBUI?.on()) MOBUI.syncBadge();
+  if (window.MOBUI?.sheetOn()) MOBUI.syncBadge();
   const fab = document.querySelector('[data-chatfab]');
   if (!fab) return;
   const chatOn = online && typeof isChatEnabled === 'function' ? isChatEnabled() : true;
@@ -460,7 +460,7 @@ function syncChatFab() {
   }
 }
 function togglePlayChat(open) {
-  if (S.screen !== 'play' || !online) return;
+  if (!(S.screen === 'play' ? online : MOBUI.onPage() && roomActive())) return;
   const next = open != null ? !!open : !S.chatOpen;
   S.chatOpen = next;
   if (!next) {
@@ -483,6 +483,8 @@ const matchTitle = (g,b) => g.id==='oldmaid' && b?.variant==='jiji' ? 'ジジ抜
 const playHeader = (title, label, back, extra = '', tail = '') => `<div class="stagehead"><button class="btn" ${back} aria-label="戻る">${ic('back')}</button><h2>${esc(title)}</h2><span>${esc(label)}${extra}</span>${tail}</div>`;
 // マインスイーパー(ひとり・協力・対戦)のスマホ: 下の側板を出さないので、ルール(と通信中はチャット)を上に置く(2026-11-30 ユーザー指示)
 const mineTopButtons = (rule, on) => `<span class="mine-topbtns"><button class="btn" data-rule="${rule}" aria-label="ルール">${ic('book')}</button>${on ? `<button class="btn" data-minechat aria-label="チャット" aria-pressed="${!!S.mineChat}">${ic('chat')}</button>` : ''}</span>`;
+// 同じ物の、スマホの新しい見出し(js/mob-play.js)に入れる形
+const mineTops=(on) => `<button type="button" class="btn mp-ib" data-rule="mine" aria-label="ルール">${ic('book')}</button>${on?`<button type="button" class="btn mp-ib" data-chatfab aria-label="チャット">${ic('chat')}</button>`:''}`;
 const playGear = () => `<button class="btn play-settings" data-playsettings aria-label="設定">${ic('set')}</button>`;
 const playMembers = () => `<button class="btn" data-oomembers>メンバー (${ost?.members?.length || 0})</button>`;
 const playMode = on => on ? 'みんなで遊ぶ' : 'ひとりで遊ぶ';
@@ -746,7 +748,7 @@ function playMoveSound(m) {
   if (cur.id === 'solitaire' && Math.floor(m / 1000000) !== (view && view.board ? view.board.me : mySeat)) return;
   const r = moveSound(cur.id === 'solitaire' && view?.board?.variant === 'spider' ? 'spider' : cur.id, m); if (r) sfx.play(r[0], r[1] || {});
 }
-const setStatus = (t) => { const e = $('#status'); if (e) e.textContent = t || ''; };
+const setStatus = (t) => { const e = $('#status'); if (e) e.textContent = t || ''; else if (MOBUI.on()) MOBUI.note(t); };
 // 自分の手の動き(ルーレット・コマの移動など)が終わる前に「○○ が考えています」に変えない(人生すごろくで結果が先に見えた 2026-12-03)
 let statusTimer = 0;
 function updateStatus() {
@@ -835,7 +837,7 @@ function api() {
     mySeat, view, handle: h, turned: turnedBoard(), speed: SPEED(), game: cur ? cur.id : '',
     name: (seat) => seatName(seat),
     note: (seat) => { const s = view.seats[seat]; if (!s) return ''; if (online && isSeatAutoCpu(seat)) return 'CPUが操作中…'; if (seat === view.toMove && busy) return '考えています'; if (!s.human && !s.remote) return LV[s.level] || ''; return (cur.seatNames && cur.seatNames[seat]) || ''; },
-    strip: (html) => { const e = $('#strip'); if (e) e.innerHTML = html; },
+    strip: (html) => { const e = $('#strip'); if (e) e.innerHTML = html; else if (MOBUI.on()) MOBUI.strip(html); },
     board: (html, onTap) => {
       const wrap = $('#boardwrap'); if (!wrap) return;
       if (passGateOn()) { wrap.innerHTML = ''; const ac = $('#acts'); if (ac) ac.innerHTML = ''; return; } // 交代の幕の間は盤を作らない(次の人の秘密を残さない)
@@ -843,6 +845,7 @@ function api() {
       wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (turnedBoard() && !SOLID_BOARDS.has(cur.id) ? ' rot180' : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
       wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html;
+      if (MOBUI.on()) MOBUI.place();
       // 表になった札(.flipin)は、裏から表へ本当にめくる(前は表の札を裏返しのまま回していたので、字・マークが左右反対に見えた)
       wrap.querySelectorAll('.pc.flipin').forEach((e) => { e.classList.remove('flipin'); if (!S.set.reduce) flipCard(e, 420 * SPEED(), 'pc'); });
       // キーボード・パッドで盤の部品を選んでいたら、描き直した盤でも同じ部品に枠を戻す(QA B2-KEY-01)
@@ -865,7 +868,7 @@ function api() {
     redraw: () => drawPlay(true), anim: (ms) => { animUntil = Math.max(animUntil, performance.now() + ms * SPEED()); },
     land: (ms) => { landMs = ms; }, sfx: (name, ms = 0, o) => transientAudio.later(() => sfx.play(name, o || {}), ms * SPEED()),
     key: (fn) => { boardKey = fn; }, round: (t) => { const e = $('#hround'); if (e) e.innerHTML = t ? String(t).split('・').map((x) => `<span class="hchip">${esc(x)}</span>`).join('') : ''; },
-    side: (html, onTap) => { const n = $('#sidenote'); if (!n) return; sideCustom = true; n.classList.add('custom'); n.innerHTML = html; n.onclick = (e) => { const t = e.target.closest('[data-lm],[data-spin],[data-repay],[data-act]'); if (!t || t.disabled || t.classList.contains('waiting') || cutOn()) return; onTap(t.dataset, t); }; },
+    side: (html, onTap) => { const n = $('#sidenote'); if (!n) return; sideCustom = true; n.classList.add('custom'); n.innerHTML = html; if (MOBUI.on()) MOBUI.side(n); n.onclick = (e) => { const t = e.target.closest('[data-lm],[data-spin],[data-repay],[data-act]'); if (!t || t.disabled || t.classList.contains('waiting') || cutOn()) return; onTap(t.dataset, t); }; },
     get isOnline() { return online; }, mob: MOBUI.api(),
     get remoteTurn() { return online && view && ((!view.human && view.remote) || isMySeatAutoCpu()); }, cut: (c) => cut(Object.assign({ _tok: token }, c)), animClear: () => { animUntil = performance.now(); },
     drag: (o) => setupDrag(o),
@@ -938,7 +941,7 @@ function drawPlay(force) {
   updateStatus();
   drawClock();
   MOBUI.dock();
-  const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = `<div class="kv"><span>手数</span><b class="num">${view.moves - (view.outcome && /降参しました$|の時間切れ$/.test(view.outcome.reason || '') && view.moves > 0 ? 1 : 0)}</b></div>`; // 本体は降参・時間切れも 1 手に数えるので、表示だけ引く
+  const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = MOBUI.on() ? '' : `<div class="kv"><span>手数</span><b class="num">${view.moves - (view.outcome && /降参しました$|の時間切れ$/.test(view.outcome.reason || '') && view.moves > 0 ? 1 : 0)}</b></div>`; // 本体は降参・時間切れも 1 手に数えるので、表示だけ引く
 }
 
 // 札をドラッグで出す(設定「駒の動かし方」がクリックの時は使わない)
@@ -1854,7 +1857,7 @@ async function fillLicenses() {
   try { const t = await (await fetch('licenses.html')).text(); b.innerHTML = t; } catch (e) { b.textContent = 'ライセンスを読み込めませんでした'; }
 }
 function rulesModal() {
-  if (MOBUI.on()) return MOBUI.drawer(gInfo(S.rulesId).name + 'のルール', 'rulesbody');
+  if (MOBUI.sheetOn()) return MOBUI.drawer(gInfo(S.rulesId).name + 'のルール', 'rulesbody');
   return `<div class="modal"><button class="mback" data-mback aria-label="閉じる"></button><div class="mbox wide" role="dialog" aria-label="ルール"><div class="mhd"><h3>${esc(gInfo(S.rulesId).name)}のルール</h3><button class="btn gold" data-mclose style="height:38px;width:110px">完了</button></div><div class="mbody rules" id="rulesbody">読み込んでいます…</div></div></div>`;
 }
 async function fillRules() {
@@ -1925,7 +1928,7 @@ function render() {
   const keepPlaySettings = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && !!$('#playsettings') && { scroll: ($('#playsettings .setpanel') || {}).scrollTop || 0 };
   document.documentElement.classList.toggle('lite', S.set.look === '軽量');
   document.documentElement.classList.toggle('reduce', !!S.set.reduce);
-  { const z = S.set.scale === '100%' ? 1 : parseInt(S.set.scale, 10) / 100; document.body.style.zoom = z === 1 ? '' : z; document.documentElement.classList.toggle('zoomed', z > 1); document.documentElement.style.setProperty('--dvh', z === 1 ? '1dvh' : `calc(1dvh / ${z})`); document.documentElement.style.setProperty('--dvw', z === 1 ? '1vw' : `calc(1vw / ${z})`);
+  { const z = (S.set.scale === '100%' ? 1 : parseInt(S.set.scale, 10) / 100) * MOBUI.fit(); document.body.style.zoom = z === 1 ? '' : z; document.documentElement.classList.toggle('zoomed', z > 1); document.documentElement.style.setProperty('--dvh', z === 1 ? '1dvh' : `calc(1dvh / ${z})`); document.documentElement.style.setProperty('--dvw', z === 1 ? '1vw' : `calc(1vw / ${z})`);
     // 拡大した時も、画面からはみ出さないように(モバイル幅ではスクロールを妨げない)
     const mob = isMob();
     document.body.style.height = (z === 1 || mob) ? '' : (100 / z) + 'vh'; document.body.style.width = (z === 1 || mob) ? '' : (100 / z) + 'vw';
@@ -1976,6 +1979,7 @@ function render() {
   lastModal = S.modal;
   if (S.screen === 'play') { if (view) drawPlay(true); if (view && view.outcome) showResult(); }
   MOBUI.settle(mpSnap); mpKey = MOBUI.key();
+  if (MOBUI.onPage()) MOBUI.dock();
   if (S.screen === 'slidePlay') slideGame.side();
   if (S.screen === 'minePlay') minesGame.mounted();
   if (S.screen === 'wolfPlay') wolfGame.update();
@@ -2410,7 +2414,7 @@ let pendingGuardPop = 0;
 function canGoBackInApp() {
   if ($('#sheetwrap')) return true;
   if (S.stOpen) return true;
-  if (S.screen === 'play' && S.chatOpen) return true;
+  if ((S.screen === 'play' || MOBUI.onPage()) && S.chatOpen) return true;
   if (S.modal) return true;
   if (S.screen === 'menu' && S.mobDetail) return true;
   return !!(S.screen && S.screen !== 'menu' && S.screen !== 'first');
@@ -2434,7 +2438,7 @@ function goBack() {
   const topWin = [...document.querySelectorAll('.modal')].pop();
   if ($('#sheetwrap') && !(S.modal && topWin && topWin.id !== 'sheetwrap')) { snd(); return closeSheet(); }
   if (S.stOpen) { snd(); S.stOpen = false; if ($('.side #chatf, #chatpop #chatf')) return refreshChat(); return render(); }
-  if (S.screen === 'play' && S.chatOpen) { snd(); return togglePlayChat(false); }
+  if ((S.screen === 'play' || MOBUI.onPage()) && S.chatOpen) { snd(); return togglePlayChat(false); }
   if (S.modal === 'crop') { snd(); S.modal = (S.crop && S.crop.back) || null; S.crop = null; return render(); }
   if (S.modal) { snd(); S.modal = null; if (PV) { PV = null; bgmStop(); if (S.set.bgm) bgmPick(); } return render(); }
   if (S.screen === 'menu' && S.mobDetail) { snd(); S.mobDetail = false; return render(); }

@@ -309,6 +309,12 @@ const minesGame=(()=>{
   // 側板の案内の文(安全なマスを…/地雷を踏みました/クリア！)と、地雷の数・進捗は出さない。画面(上の枠・盤・カットイン・結果)で分かる(2026-11-30 ユーザー指示)
   const content = setupPanel('操作',setupRow('マスの操作',tap));
   const actions = ruleButton('mine')+`<button class="btn" data-mine-undo ${board.status==='lost'?'':'hidden'}>${ic('undo')}待った</button>`;
+  if (MOBUI.onPage()) return MOBUI.page({id:'mine',title:'マインスイーパー',exit:'data-mine-exit',tops:mineTops(onlineMode),dock:false,stage:'mine-stage',
+    raw:`<div class="mp-mine"><div class="mine-foot"><span>${FLAG_SVG('var(--ml-teal,'+SEAT_COLORS[0]+')').replace('<svg','<svg class="mine-foot-flag"')} <b id="mineFlags">${board.mines-board.flags.filter(Boolean).length}</b></span><span id="mineTime"></span></div>
+      ${onlineMode?`<div class="mine-chips">${members.map(p=>`<span><i style="background:${SEAT_COLORS[p.slot]}"></i>${esc(p.name)}</span>`).join('')}</div>`:''}
+      <div class="mine-boardwrap" style="--mine-cols:${board.w};--mine-rows:${board.h}"><div id="boardwrap" class="mine-board">${codes().map((c,i)=>cellHtml(c,i,paintOpts())).join('')}</div><button class="mine-zoom" data-mine-zoomreset hidden aria-label="拡大を戻す">${ZOOM_RESET_SVG}</button><div class="mine-gen" id="mineGen" hidden>運任せのない盤面を作っています…</div></div>
+      <div class="mine-tapseg">${tap}</div></div>`,
+    result:extraResultLayer(res&&performance.now()>=resAt?res:null)});
   const side = playSide({seats,status:'',actions,on:onlineMode,content});
   return `<div class="screen fit${S.mineChat?' mine-chat-open':''}"><div class="stage mine-stage">
     ${playHeader('マインスイーパー',onlineMode?'みんなで遊ぶ・協力':'ひとりで遊ぶ','data-mine-exit','',mineTopButtons('mine',onlineMode))}
@@ -319,7 +325,7 @@ const minesGame=(()=>{
     ${legendHtml()}
     ${playGear()}<div class="cutlayer" id="cutlayer"></div>${extraResultLayer(res&&performance.now()>=resAt?res:null)}</div>${side}</div>`;
  }
- function mounted(){if(S.screen!=='minePlay'||!board)return;mlLoad();const el=$('#boardwrap.mine-board');if(el){el._codes=codes();el._fog=false;el._dis=false;}mountZoom(cell=>move(+cell.dataset.mineCell,true),cell=>move(+cell.dataset.mineCell,false));}
+ function mounted(){if(S.screen!=='minePlay'||!board)return;tick();mlLoad();const el=$('#boardwrap.mine-board');if(el){el._codes=codes();el._fog=false;el._dis=false;}mountZoom(cell=>move(+cell.dataset.mineCell,true),cell=>move(+cell.dataset.mineCell,false));}
  function redraw(){
   if(S.screen!=='minePlay'||!board)return;
   paint($('#boardwrap.mine-board'),codes(),paintOpts());

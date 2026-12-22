@@ -11,18 +11,21 @@
     const legal = new Set(A.view.human ? A.view.legal : []);
     const win = new Set(b.win);
     const n = b.n, R = 20, W = Math.sqrt(3) * R, H = 1.5 * R, M = 22;
-    const X = (r, c) => M + W / 2 + c * W + r * W / 2, Y = (r) => M + R + r * H;
-    const width = X(n - 1, n - 1) + W / 2 + M, height = Y(n - 1) + R + M;
-    const pts = (cx, cy, k) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - 30); return `${(cx + k * Math.cos(a)).toFixed(1)},${(cy + k * Math.sin(a)).toFixed(1)}`; }).join(' ');
+    // 縦持ちのスマホは、縦長の盤(x と y を入れ替えた形)にして、マスを大きくする。赤 = 上と下、青 = 左と右 は同じ
+    const v = MOBUI.upright(), nm = 'hex-' + n + (v ? '-v' : '');
+    const X0 = (r, c) => M + W / 2 + c * W + r * W / 2, Y0 = (r) => M + R + r * H, w0 = X0(n - 1, n - 1) + W / 2 + M, h0 = Y0(n - 1) + R + M;
+    const X = (r, c) => v ? Y0(c) : X0(r, c), Y = (r, c) => v ? X0(c, r) : Y0(r);
+    const width = v ? h0 : w0, height = v ? w0 : h0;
+    const pts = (cx, cy, k) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - (v ? 0 : 30)); return `${(cx + k * Math.cos(a)).toFixed(1)},${(cy + k * Math.sin(a)).toFixed(1)}`; }).join(' ');
     const old = prev.hex && prev.hex.h === A.handle ? prev.hex.cells : null;
     // 盤・六角のマス・4 つの辺の帯(赤 = 上と下、青 = 左と右)は画像に入っている(tools/board_art/items.mjs)
-    B3.preload(['hex-' + n, 'dome-r', 'dome-u']);
-    const s = `<svg class="b3d" viewBox="0 0 ${width.toFixed(0)} ${height.toFixed(0)}" role="img" aria-label="ヘックスの盤">${B3.flat('hex-' + n, Math.round(width), Math.round(height), 31)}`;
+    B3.preload([nm, 'dome-r', 'dome-u']);
+    const s = `<svg class="b3d" viewBox="0 0 ${width.toFixed(0)} ${height.toFixed(0)}" role="img" aria-label="ヘックスの盤">${B3.flat(nm, Math.round(width), Math.round(height), 31)}`;
     let cells = '', stones = '';
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      const i = r * n + c, cx = X(r, c), cy = Y(r), v = b.cells[i];
+      const i = r * n + c, cx = X(r, c), cy = Y(r, c), who = b.cells[i];
       cells += `<polygon points="${pts(cx, cy, R)}" class="hx ${legal.has(i) ? 'can' : ''} ${win.has(i) ? 'won' : ''}" data-i="${i}"/>`;
-      if (v) stones += `<g class="${old && !old[i] ? 'hxnew' : ''}" style="transform-origin:${cx}px ${cy}px" pointer-events="none">${B3.top(v === 1 ? 'dome-r' : 'dome-u', cx, cy, R * .66)}${b.last === i ? `<circle cx="${cx}" cy="${cy}" r="3" fill="#f6efe0"/>` : ''}</g>`;
+      if (who) stones += `<g class="${old && !old[i] ? 'hxnew' : ''}" style="transform-origin:${cx}px ${cy}px" pointer-events="none">${B3.top(who === 1 ? 'dome-r' : 'dome-u', cx, cy, R * .66)}${b.last === i ? `<circle cx="${cx}" cy="${cy}" r="3" fill="#f6efe0"/>` : ''}</g>`;
     }
     prev.hex = { h: A.handle, cells: b.cells.slice() };
     A.board(s + cells + stones + '</svg>', (d) => { if (d.i != null && legal.has(+d.i)) A.play(+d.i); });
@@ -115,7 +118,7 @@
       return `<div class="hbcol"><h4>${title}</h4><div class="hbrows">${g.map(([code, h, bl], i) => `<div class="hbrow ${isNew && i === g.length - 1 ? 'new' : ''}"><span class="hbn">${i + 1}</span>${tiles(pad0(code))}<span class="hbr"><b class="hit">${h}<small>ヒット</small></b><b class="blow">${bl}<small>ブロー</small></b></span></div>`).join('') || '<div class="hbe">まだありません</div>'}</div></div>`; };
     const entered = typeof A.sel === 'string' ? A.sel : '';
     const used = new Set(entered.split(''));
-    const label = b.setting && !human && !b.solo && b.secrets[me] >= 0 ? '相手の数を当ててください' : b.setting ? 'あなたの秘密の数を決めてください' : b.solo ? 'CPU が決めた数を当ててください' : human ? '相手の数を当ててください' : `${esc(A.name(turn >= 0 ? turn : 0))} が考えています`;
+    const label = MOBUI.on() && !b.setting ? '' : b.setting && !human && !b.solo && b.secrets[me] >= 0 ? '相手の数を当ててください' : b.setting ? 'あなたの秘密の数を決めてください' : b.solo ? 'CPU が決めた数を当ててください' : human ? '相手の数を当ててください' : `${esc(A.name(turn >= 0 ? turn : 0))} が考えています`;
     const secret = !b.solo && b.secrets[me] >= 0 ? `<div class="hbs"><small>あなたの数</small>${tiles(pad0(b.secrets[me]), 'mine')}</div>` : '';
     // 決着した後は、両方の秘密の数を見せ、「考えています」と押せない数字のボタンは出さない(QA5)
     const over = !!A.view.outcome;
@@ -128,7 +131,7 @@
     A.key((e) => { if (/^[0-9]$/.test(e.key)) return input(e.key); if (e.key === 'Backspace') return input('del'); if (e.key === 'Enter' && entered.length === b.digits) return input('ok'); if (e.key === 'Delete') return input('clr'); return false; });
     prev.hb = { h: A.handle, n: b.solo ? [(b.guesses[0] || []).length, 0] : [(b.guesses[me] || []).length, (b.guesses[1 - me] || []).length] };
     A.board(`<div class="hb2"><div class="hbleft">${b.solo ? list(0, 'あなたの答え', 0) : list(me, 'あなたの答え', 0) + list(1 - me, '相手の答え', 1)}</div>
-      <div class="hbright">${over ? reveal : `${secret}<div class="hbl">${label}</div><div class="hbentry">${Array.from({ length: b.digits }, (_, i) => `<span class="${entered[i] != null ? 'f' : ''} ${i === entered.length && human ? 'cur' : ''}">${entered[i] ?? ''}</span>`).join('')}</div>${padHtml}`}</div></div>`, (d) => { if (d.d != null) input(d.d); });
+      <div class="hbright">${over ? reveal : `${secret}${label ? `<div class="hbl">${label}</div>` : ''}<div class="hbentry">${Array.from({ length: b.digits }, (_, i) => `<span class="${entered[i] != null ? 'f' : ''} ${i === entered.length && human ? 'cur' : ''}">${entered[i] ?? ''}</span>`).join('')}</div>${padHtml}`}</div></div>`, (d) => { if (d.d != null) input(d.d); });
     requestAnimationFrame(() => document.querySelectorAll('.hbrows').forEach((e) => (e.scrollTop = e.scrollHeight)));
   }
 
@@ -168,7 +171,7 @@
     // 振っている間(サイコロが止まるまで)は、もう一度押せず、点数の候補も出さない(ネタバレ防止)
     if (rolledNow) yRollUntil = performance.now() + 1000 * A.speed;
     const shaking = performance.now() < yRollUntil;
-    if (shaking) setTimeout(() => { if (document.querySelector('.yroll')) A.redraw(); }, yRollUntil - performance.now() + 20);
+    if (shaking) setTimeout(() => { if (document.querySelector('.yacht2')) A.redraw(); }, yRollUntil - performance.now() + 20);
     const dice = b.dice.map((v, i) => {
       const held = (mask >> i) & 1;
       const cls = ['yd', held ? 'held' : '', rolledNow && (old.turn !== b.turn || !held) ? 'roll' : ''].filter(Boolean).join(' ');
@@ -212,17 +215,19 @@
       : b.rollsLeft === 2 ? `${esc(turnName)}が振りました`
       : heldCount === 0 ? `${esc(turnName)}が全部を振り直しました`
       : `${esc(turnName)}が${heldCount}個残して振り直しました(黄の枠)`;
+    const roll = () => { if (!canRoll || yRolling) return; yRolling = true; document.querySelectorAll('.yroll,#acts .btn').forEach((e) => { e.disabled = true; }); prev.yaSent = rolled ? mask : 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, mask); A.play(rollMove); };
     A.board(`<div class="yacht2"><div class="ytray"><div class="ytray-in">
         <div class="ydice">${dice}</div>
         <div class="yturn-line">${turnText}</div>
         <div class="yguide">${guideText}</div>
-        <button class="yroll ${A.remoteTurn && b.rollsLeft > 0 ? 'waiting' : ''}" data-roll="1" ${canRoll || (A.remoteTurn && b.rollsLeft > 0) ? '' : 'disabled'} ${!mine ? 'tabindex="-1"' : ''}>振る／振り直す</button>
+        ${MOBUI.on() ? '' : `<button class="yroll ${A.remoteTurn && b.rollsLeft > 0 ? 'waiting' : ''}" data-roll="1" ${canRoll || (A.remoteTurn && b.rollsLeft > 0) ? '' : 'disabled'} ${!mine ? 'tabindex="-1"' : ''}>振る／振り直す</button>`}
       </div></div>
       <div class="ysheet"><table><thead><tr><th>役</th>${head}</tr></thead><tbody>${rows}<tr class="total"><th>合計</th>${Array.from({ length: b.players }, (_, k) => `<td class="ys">${tot(k)}</td>`).join('')}</tr></tbody></table></div></div>`, (d) => {
-      if (d.roll != null) { if (canRoll) { yRolling = true; const rb = document.querySelector('.yroll'); if (rb) rb.disabled = true; prev.yaSent = rolled ? mask : 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, mask); A.play(rollMove); } return; }
+      if (d.roll != null) return roll();
       if (d.die != null && mine && rolled && b.rollsLeft > 0) { yKeep = mask ^ (1 << +d.die); try { if (rec && !A.isOnline) localStorage.setItem('asobi-ykeep', JSON.stringify({ r: rec, k: yKeep })); } catch (e) {} if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
       if (d.cat != null && mine && rolled && legal.has(100 + +d.cat) && performance.now() >= yRollUntil && !yRolling) { yKeep = 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, 0); A.play(100 + +d.cat); }
     });
+    if (MOBUI.on()) A.acts([{ label: rolled ? '振り直す' : '振る', fn: roll, enabled: canRoll }]);
     if (rolledNow) {
       // ふるふる: 左右に振ってから、目が決まる
       document.querySelectorAll('.yd.roll').forEach((e, i) => {

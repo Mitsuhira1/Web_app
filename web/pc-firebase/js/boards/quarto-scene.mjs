@@ -271,17 +271,23 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
     canvas.remove();
   }
 
+  // スマホの横向き: 盤と駒を押しやすい大きさにするため、縦向きと同じく上から見て、枠いっぱいに寄せる
+  const phone = () => !!host.closest('.mp');
+
   function arrange() {
+    // 横向きのスマホは、置き場の横の間を広げて、隣の駒と押し間違えないようにする
+    const kx = !compact && phone() ? 1.28 : 1, rx = 3.8 + 1.73*(kx-1);
+    world.rack.scale.x = kx;
     world.board.position.set(compact ? 0 : -1.65, 0, compact ? -1.85 : 0);
-    world.rack.position.set(compact ? -.8 : 3.8, 0, compact ? 4.05 : -.3);
-    world.stand.position.set(compact ? 2.4 : 3.8, 0, compact ? 4 : 3.5);
-    focusTarget.set(compact ? 0 : .25, .25, compact ? 1.2 : .2);
+    world.rack.position.set(compact ? -.8 : rx, 0, compact ? 4.05 : -.3);
+    world.stand.position.set(compact ? 2.4 : rx, 0, compact ? 4 : 3.5);
+    focusTarget.set(compact ? 0 : .25 + (kx-1)*1.73, .25, compact ? 1.2 : phone() ? .5 : .2);
     world.cellCenters.forEach((p, i) => cells[i] = p.clone().add(world.board.position));
-    world.rackCenters.forEach((p, i) => rack[i] = p.clone().add(world.rack.position));
+    world.rackCenters.forEach((p, i) => rack[i] = p.clone().setX(p.x*kx).add(world.rack.position));
     chosen.copy(world.stand.position).y = .31;
     // Physical bounding corners including the tallest pieces, used to fit every camera angle.
     deckBounds = [];
-    for (const [base, x, z] of [[world.board.position, 3.46, 3.46], [world.rack.position, 1.73, 2.38], [world.stand.position, .85, .85]]) {
+    for (const [base, x, z] of [[world.board.position, 3.46, 3.46], [world.rack.position, 1.73*kx, 2.38], [world.stand.position, .85, .85]]) {
       for (const i of [-1, 1]) for (const j of [-1, 1]) for (const y of [0, 1.55]) {
         deckBounds.push(new THREE.Vector3(base.x + i*x, y, base.z + j*z).sub(focusTarget));
       }
@@ -315,8 +321,8 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
     // At narrow widths group the rack below the board to keep each piece tappable.
     if (first || compact !== nextCompact) {
       compact = nextCompact;
-      yaw = compact ? .07 : DEFAULT_YAW;
-      pitch = compact ? .92 : DEFAULT_PITCH;
+      yaw = compact || phone() ? .07 : DEFAULT_YAW;
+      pitch = compact || phone() ? .92 : DEFAULT_PITCH;
       arrange();
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 650 ? 1.35 : 1.6));
@@ -362,7 +368,7 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
     const right = new THREE.Vector3().crossVectors(UP, direction).normalize();
     const up = new THREE.Vector3().crossVectors(direction, right);
     const slope = Math.tan(camera.fov * Math.PI/360);
-    let distance = compact ? 0 : 16.4;
+    let distance = compact || phone() ? 0 : 16.4;
     for (const p of deckBounds) {
       distance = Math.max(distance, p.dot(direction) + Math.max(
         Math.abs(p.dot(right)) / (camera.aspect*slope*.95),
@@ -376,7 +382,7 @@ export function createQuartoScene(host, {onLayout, onOrbit, onContextLost, onPic
       rack: rack.map((p, id) => {
         const center = p.clone();
         center.y += world.pieces[id].userData.height * .58;
-        return hitRect(center, .28, .15);
+        return !compact && phone() ? hitRect(center, .46, .1) : hitRect(center, .28, .15);
       }),
       chosen: hitRect(chosen, .56),
     };

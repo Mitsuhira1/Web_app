@@ -418,12 +418,14 @@
     const cnt = (pts, bar, off) => [...pts.map((v) => v), bar[0], -bar[1], off[0], -off[1]];
     const now = cnt(b.points, b.bar, b.off);
     prev[key] = { h: A.handle, c: now, dice: b.dice.join(','), shown: b.shown.join(',') };
-    B3.preload(['backgammon', 'disc-w', 'disc-b']);
-    let s = `<svg class="b3d" viewBox="0 0 ${W} ${H}" role="img" aria-label="バックギャモンの盤"><defs><radialGradient id="bgGlowB"><stop offset=".5" stop-color="#2E86FF" stop-opacity="0"/><stop offset=".74" stop-color="#5b93cf" stop-opacity=".95"/><stop offset="1" stop-color="#5b93cf" stop-opacity="0"/></radialGradient><radialGradient id="bgGlowR"><stop offset=".5" stop-color="#d9573f" stop-opacity="0"/><stop offset=".74" stop-color="#d9573f" stop-opacity=".95"/><stop offset="1" stop-color="#d9573f" stop-opacity="0"/></radialGradient></defs>${B3.flat('backgammon', W, H, 14)}`;
+    B3.preload([MOBUI.upright() ? 'backgammon-v' : 'backgammon', 'disc-w', 'disc-b']);
+    let s = `<svg class="b3d" viewBox="${MOBUI.upright() ? `0 0 ${H} ${W}` : `0 0 ${W} ${H}`}" role="img" aria-label="バックギャモンの盤"><defs><radialGradient id="bgGlowB"><stop offset=".5" stop-color="#2E86FF" stop-opacity="0"/><stop offset=".74" stop-color="#5b93cf" stop-opacity=".95"/><stop offset="1" stop-color="#5b93cf" stop-opacity="0"/></radialGradient><radialGradient id="bgGlowR"><stop offset=".5" stop-color="#d9573f" stop-opacity="0"/><stop offset=".74" stop-color="#d9573f" stop-opacity=".95"/><stop offset="1" stop-color="#d9573f" stop-opacity="0"/></radialGradient></defs>${MOBUI.upright() ? `${B3.flat('backgammon-v', H, W, 14)}<g transform="translate(${H} 0) rotate(90)">` : `${B3.flat('backgammon', W, H, 14)}<g>`}`;
     const pt = (x, t, len, attr) => `<polygon points="${x - TW / 2 + .5},${t ? F : H - F} ${x + TW / 2 - .5},${t ? F : H - F} ${x},${t ? F + len : H - F - len}" ${attr}/>`;
     for (let i = 0; i < 24; i++) if (tg.has(i)) s += pt(X(i), top(i), 52, 'fill="#e3b85c" opacity=".5"');
     let st = '';
-    const chk = (x, y, side, attr = '') => `<g ${attr}>${B3.top(side === 0 ? 'disc-w' : 'disc-b', x, y, R)}</g>`;
+    // 縦持ちのスマホは、盤を時計回りに 90 度回して縦長に置く(マスが 1.4 倍)。駒とサイコロは、光の向きが変わらないよう元の向きに戻す
+    const up = MOBUI.upright(), keep = (x, y, t) => (up ? `<g transform="rotate(-90 ${x} ${y})">${t}</g>` : t);
+    const chk = (x, y, side, attr = '') => `<g ${attr}>${keep(x, y, B3.top(side === 0 ? 'disc-w' : 'disc-b', x, y, R))}</g>`;
     for (let i = 0; i < 24; i++) {
       const n = Math.abs(b.points[i]), side = b.points[i] > 0 ? 0 : 1, x = X(i);
       for (let k = 0; k < n; k++) st += chk(x, SY(i, k, n), side, k === n - 1 ? `data-top="${i}"` : '');
@@ -439,14 +441,14 @@
     const canRoll = legal.includes(0);
     const dxc = (turnSeat === me ? right0 + 3 * TW : left0 + 3 * TW), dyc = H / 2;
     let dice = '';
-    if (canRoll) dice = `<g data-roll="1" class="bgroll">${dieSvg(dxc - 9, dyc, 14, 0)}${dieSvg(dxc + 9, dyc, 14, 0)}<rect x="${dxc - 22}" y="${dyc - 12}" width="44" height="24" fill="transparent"/></g>`;
-    else if (dv.length) dice = dv.slice(0, 4).map((v, k, l) => dieSvg(dxc + (k - (l.length - 1) / 2) * 17, dyc, 14, v, { cls: 'bgd', dim: !b.dice.length })).join('');
+    if (canRoll) dice = `<g data-roll="1" class="bgroll">${keep(dxc - 9, dyc, dieSvg(dxc - 9, dyc, 14, 0))}${keep(dxc + 9, dyc, dieSvg(dxc + 9, dyc, 14, 0))}<rect x="${dxc - 22}" y="${dyc - 12}" width="44" height="24" fill="transparent"/></g>`;
+    else if (dv.length) dice = dv.slice(0, 4).map((v, k, l) => keep(dxc + (k - (l.length - 1) / 2) * 17, dyc, dieSvg(dxc + (k - (l.length - 1) / 2) * 17, dyc, 14, v, { cls: 'bgd', dim: !b.dice.length }))).join('');
     const mySide = white ? 0 : 1;
     const ghostAt = (i) => { const n = b.points[i] === 0 || (b.points[i] > 0) === (mySide === 0) ? Math.abs(b.points[i]) : 0; return chk(X(i), SY(i, n, n + 1), mySide); };
     const taps = Array.from({ length: 24 }, (_, i) => { const r = `<rect x="${X(i) - TW / 2}" y="${top(i) ? F : H / 2}" width="${TW}" height="${H / 2 - F}" fill="transparent" data-p="${i}"/>`; return tg.has(i) ? `<g class="tapg"><g class="gh">${ghostAt(i)}</g>${r}</g>` : r; }).join('')
       + `<rect x="${F + 6 * TW}" y="${F}" width="${BAR}" height="${H - 2 * F}" fill="transparent" data-p="24"/>`
       + (tg.has(-1) ? `<g class="tapg"><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="rgba(255,217,79,.25)"/><g class="gh"><rect x="${field + 3.5}" y="${mySide === 0 ? H - F - 3 - b.off[0] * 3.6 - 1.5 : F + 3 + b.off[1] * 3.6 - 1.5}" width="${OFFW - 3}" height="3" rx="1.2" fill="${mySide === 0 ? '#e6d8b8' : '#4a3a31'}"/></g><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="transparent" data-off="1"/></g>` : `<rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="transparent" data-off="1"/>`);
-    A.board(s + st + taps + dice + '</svg>', (e) => {
+    A.board(s + st + taps + dice + '</g></svg>', (e) => {
       if (!A.view.human) return;
       if (e.roll != null && canRoll) return A.play(0);
       let to = null; if (e.off != null) to = -1; else if (e.p != null) to = +e.p;

@@ -6,8 +6,8 @@
 
 ---
 
-## 2026-12-22 スマホの対局画面の新しい形(Claude、pc-firebase。規則は不変。将棋・ハーツ・麻雀だけ)
-- 画面: 共通の部品 `js/mob-play.js`・`css/mob-play.css`、麻雀の役の一覧 `js/mahjong-yaku.js`。
+## 2026-12-22 スマホの対局画面の新しい形(Claude、pc-firebase。規則は不変。全ゲーム)
+- 画面: 共通の部品 `js/mob-play.js`・`css/mob-play.css`、麻雀の役の一覧 `js/mahjong-yaku.js`、縦長の盤の絵(ヘックス・バックギャモンの `-v.webp`)。
 
 ## 2026-12-22 盤面の見直し(Claude、pc-firebase。規則は不変)
 - 画面: 立体の盤と駒の画像(`assets/board/`・`js/boards/board-art.js`・`css/board3d.css`)、麻雀・神経衰弱・ヒット&ブロー・花札・コヨーテの大きさ。

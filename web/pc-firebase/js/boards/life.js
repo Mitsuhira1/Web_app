@@ -190,13 +190,17 @@
 
   // ---------------------------------------------------------------- 本体
   let board = null, bh = -1, guess = 0, bet = [], seen = null, anim = null, sc = null, stopState = null;
+  const me0Of = (b, A) => (A.view.human ? b.turn : A.mySeat);
   function life(b, A) {
     if (bh !== A.handle) { bh = A.handle; board = null; guess = 0; bet = []; seen = null; sc = null; view.h = -1; A.call('lifeBoardJson', A.handle).then((t) => { board = JSON.parse(t); A.redraw(); }); }
     const fmt = (v) => '$' + Number(v).toLocaleString();
     const nm = (t) => E(String(t).replace(/\[(\d)]/g, (_, i) => A.name(+i)));
     // 席の一覧: 持ち物はいつも同じ並び・枠つき
     // 席の札の所持金などは、ルーレットとコマの動きが終わってから変える(前は回した瞬間に新しい額が出て、結果が先に見えた 2026-12-03 レビュー)
-    const stripOf = (PL, TURN, PHASE) => PL.map((p, i) => `<div class="pl lpl ${i === TURN && PHASE !== 9 ? 'turn' : ''}"><span class="dot" style="background:${COLS[i]}"></span><span class="who"><span class="nm">${E(A.name(i))}${p.finish ? `<i class="lfin">${p.finish}着</i>` : ''}</span>
+    const mob = MOBUI.on();
+    // スマホの札: 名前・所持金・仕事・持ち物(券・子・手形)だけの短い形
+    const mobPl = (p, i, on) => `<div class="pl lpl ${on ? 'turn' : ''}"><span class="dot" style="background:${COLS[i]}"></span><span class="who"><span class="nm">${E(A.name(i))}${p.finish ? `<i class="lfin">${p.finish}着</i>` : ''}</span><span class="lm">${fmt(p.money)}</span><span class="lj">${E(p.job)}${p.salary ? `<i>給料 ${fmt(p.salary)}</i>` : ''}</span></span><span class="lch"><span title="ゆめチケット"><i class="ic-t"></i><u>券</u>${p.tickets}</span><span title="子ども"><i class="ic-c"></i><u>子</u>${Math.max(0, p.children)}</span><span class="${p.loans ? 'warn' : ''}" title="約束手形"><i class="ic-l"></i><u>手形</u>${p.loans}</span></span></div>`;
+    const stripOf = (PL, TURN, PHASE) => mob ? PL.map((p, i) => mobPl(p, i, i === TURN && PHASE !== 9)).join('') : PL.map((p, i) => `<div class="pl lpl ${i === TURN && PHASE !== 9 ? 'turn' : ''}"><span class="dot" style="background:${COLS[i]}"></span><span class="who"><span class="nm">${E(A.name(i))}${p.finish ? `<i class="lfin">${p.finish}着</i>` : ''}</span>
       <span class="ljob2"><i>職業</i><b>${E(p.job)}</b></span><span class="lchips"><span class="lc"><i class="ic-t"></i>券<b>${p.tickets}</b></span><span class="lc"><i class="ic-c"></i>子<b>${Math.max(0, p.children)}</b></span><span class="lc ${p.loans ? 'warn' : ''}"><i class="ic-l"></i>手形<b>${p.loans}</b></span></span></span><span class="num lmoney">${fmt(p.money)}${p.salary ? `<small>給料 ${fmt(p.salary)}</small>` : ''}</span></div>`).join('');
     const spinNow = !!(seen && b.spins !== seen.spins && b.lastSpin > 0 && seen.players);
     clearTimeout(life.stripT);
@@ -204,7 +208,9 @@
     const spinMove = b.guessing ? (guess ? 200 + guess : -1) : 0, canSpin = A.view.human && spinMove >= 0 && A.view.legal.includes(spinMove);
     const cpuSpin = !A.view.human && b.canSpin;
     // 右の欄: ボタン 2 つと、大きなルーレット
-    A.side(`<div class="lside"><div class="lbtns"><button class="btn gold ${cpuSpin && A.remoteTurn ? 'waiting' : ''}" data-spin="1" ${canSpin || (cpuSpin && A.remoteTurn) ? '' : 'disabled'}>ルーレット</button><button class="btn" data-repay="1" ${b.canRepay && A.view.human ? '' : 'disabled'}>手形を返す</button></div>
+    // スマホ: ルーレットは回す時だけ盤の真ん中に大きく出し、回すのは下のボタンで
+    if (mob) { A.side(''); A.acts([...(b.players[me0Of(b, A)]?.loans || b.canRepay ? [{ label: '手形を返す', move: 3, enabled: b.canRepay && A.view.human }] : []), { label: 'ルーレット', move: spinMove, enabled: canSpin }]); }
+    else A.side(`<div class="lside"><div class="lbtns"><button class="btn gold ${cpuSpin && A.remoteTurn ? 'waiting' : ''}" data-spin="1" ${canSpin || (cpuSpin && A.remoteTurn) ? '' : 'disabled'}>ルーレット</button><button class="btn" data-repay="1" ${b.canRepay && A.view.human ? '' : 'disabled'}>手形を返す</button></div>
       <button class="lwheel ${canSpin ? 'can' : 'off'}" data-spin="1" aria-label="ルーレット">${wheelSvg(b.lastSpin)}</button></div>`, (d) => {
       if (!A.view.human) return;
       if (d.spin != null) { if (anim) { anim.finish(); return; } if (canSpin) A.play(spinMove); return; }
@@ -230,7 +236,7 @@
       ${b.bet && A.view.human ? `<div class="lgrid">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button class="btn ${bet.includes(n) ? 'gold' : ''}" data-bet="${n}">${n}</button>`).join('')}</div><div class="lchoices"><button class="btn gold" data-betgo="1" ${bet.length === 2 ? '' : 'disabled'}>この 2 つで回す</button></div>` : ''}</div>` : '';
     const gcard = b.guessing && A.view.human ? `<div class="lcard"><div class="lcard-h" style="background:${YEL}">夢の山の頂上</div><p>数を 1 つ決めて、ルーレットを回します。当たれば <b>$20,000</b>。</p><div class="lgrid">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button class="btn ${guess === n ? 'gold' : ''}" data-guess="${n}">${n}</button>`).join('')}</div></div>` : '';
     const log = b.log.length ? `<div class="llog">${b.log.slice(-3).map((l, k, a) => `<div class="${k === a.length - 1 ? 'new' : ''}">${money(nm(l)).replace(/&amp;/g, '&')}</div>`).join('')}</div>` : '';
-    A.board(`<div class="lifewrap2"><div class="lview" id="lview"><div class="linner">${svg}</div></div>${card}${gcard}<div class="lstopcard" id="lstop" hidden></div><div class="lstopcard lsqcard" id="lsq" hidden></div></div>`, (d) => {
+    A.board(`<div class="lifewrap2"><div class="lview" id="lview"><div class="linner">${svg}</div></div>${card}${gcard}<div class="lstopcard" id="lstop" hidden></div><div class="lstopcard lsqcard" id="lsq" hidden></div>${mob ? `<div class="lspin" id="lspin" hidden>${wheelSvg(b.lastSpin)}</div>` : ''}</div>`, (d) => {
       if (d.sqclose != null) { const e = document.getElementById('lsq'); if (e && !e.hidden) { e.hidden = true; A.sfx('BACK'); } return; }
       if (d.stopok != null) { const sEl = document.getElementById('lstop'); if (sEl) sEl.classList.add('out'); stopState = null; A.animClear(); return; }
       if (!A.view.human) return;
@@ -263,10 +269,12 @@
     const W = sc.W, H = sc.H;
     // 初めて: 幅に合わせて、番の人の所へ
     if (view.h !== A.handle) { view.h = A.handle; view.z = Math.max(el.clientWidth / W, Math.min(el.clientWidth / W, el.clientHeight / H)); view.follow = -1; }
+    if (mob && view.first !== A.handle) { view.first = A.handle; const [x, y] = P(b.players[A.mySeat >= 0 ? A.mySeat : b.turn].pos); centerOn(el, inner, W, H, x, y); } // スマホで開いた時だけ、自分のコマの所を見せる
     apply(el, inner, W, H);
+    const uz = () => parseFloat(document.body.style.zoom) || 1; // 「文字と部品の大きさ」などの倍率。指の位置(画面の px)を地図の px に直す
     // 拡大・縮小はピンチ(スマホ)とホイール(PC)のみ。ボタンは置かない(ユーザー決定 2026-11-30)
     // ホイールで拡大・縮小(カーソルの所が中心)
-    el.onwheel = (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, z0 = view.z; const zmin = Math.min(el.clientWidth / W, el.clientHeight / H);
+    el.onwheel = (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), mx = (e.clientX - r.left) / uz(), my = (e.clientY - r.top) / uz(), z0 = view.z; const zmin = Math.min(el.clientWidth / W, el.clientHeight / H);
       view.z = Math.min(2.2, Math.max(zmin, z0 * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); view.tx = mx - (mx - view.tx) * view.z / z0; view.ty = my - (my - view.ty) * view.z / z0; inner.style.transition = '';
       view.live = true; if (!view.raf) view.raf = requestAnimationFrame(() => { view.raf = 0; apply(el, inner, W, H); });
       clearTimeout(view.idle); view.idle = setTimeout(() => { view.live = false; apply(el, inner, W, H); }, 180); };
@@ -279,7 +287,7 @@
       try { el.setPointerCapture(e.pointerId); } catch (er) {}
       if (pts.size === 2) {
         const [p1, p2] = [...pts.values()], r = el.getBoundingClientRect();
-        pinch0 = { d: Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y)), z: view.z, tx: view.tx, ty: view.ty, mx: (p1.x + p2.x) / 2 - r.left, my: (p1.y + p2.y) / 2 - r.top };
+        pinch0 = { d: Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y)), z: view.z, tx: view.tx, ty: view.ty, mx: ((p1.x + p2.x) / 2 - r.left) / uz(), my: ((p1.y + p2.y) / 2 - r.top) / uz() };
         el.onpointermove = (ev) => {
           pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
           if (pts.size < 2 || !pinch0) return;
@@ -293,7 +301,7 @@
         return;
       }
       const sx = e.clientX, sy = e.clientY, tx0 = view.tx, ty0 = view.ty; let moved = false;
-      el.onpointermove = (ev) => { if (pts.size > 1) return; const dx = ev.clientX - sx, dy = ev.clientY - sy; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; el.classList.add('drag'); view.tx = tx0 + dx; view.ty = ty0 + dy; inner.style.transition = ''; apply(el, inner, W, H); };
+      el.onpointermove = (ev) => { if (pts.size > 1) return; const dx = ev.clientX - sx, dy = ev.clientY - sy; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; el.classList.add('drag'); view.tx = tx0 + dx / uz(); view.ty = ty0 + dy / uz(); inner.style.transition = ''; apply(el, inner, W, H); };
       el.onpointerup = el.onpointercancel = (ev) => { pts.delete(ev.pointerId); if (pts.size) return; el.onpointermove = null; el.classList.remove('drag'); if (ev.type === 'pointercancel' || moved) return;
         // 説明が出ている時は、盤のどこを押しても(ほかのマスでも)閉じるだけ
         const open = document.getElementById('lsq'); if (open && !open.hidden) { open.hidden = true; A.sfx('BACK'); return; }
@@ -310,9 +318,11 @@
     if (s0 && s0.players) { const pr = s0.players; b.players.forEach((p, i) => { const j = pr.findIndex((q, k) => k !== i && q && pr[i] && (q.house || '') !== (pr[i].house || '') && (q.house || '') === (p.house || '') && (pr[i].house || '') === (b.players[k]?.house || '')); if (j > i) sw.push([i, j]); }); }
     const houseNote = (list, ms) => { if (!list.length || typeof toast !== 'function') return; const hd = A.handle; setTimeout(() => { if (A.handle !== hd) return; for (const [i, j] of list) toast({ w: 'お知らせ', t: `${A.name(i)}と${A.name(j)}が家を取りかえました` }); }, ms); };
     if (s0 && b.spins !== s0.spins && b.lastSpin > 0) {
-      const wr = document.querySelector('#sidenote .wr'), dur = 1500 * A.speed;
+      const wr = document.querySelector(mob ? '#lspin .wr' : '#sidenote .wr'), spinMs = 1500 * A.speed, dur = spinMs + (mob ? 600 * A.speed : 0);
+      // スマホ: 真ん中のルーレットは、目が止まって少し見せてから消え、その後でコマが進む
+      if (mob) { const w = document.getElementById('lspin'); w.hidden = false; w.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.7)' }, { opacity: 1, transform: 'translate(-50%,-50%)' }], { duration: 180 }); setTimeout(() => w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(() => { w.hidden = true; }, () => {}), dur - 170); }
       const lc = document.getElementById('lcard'); if (lc) { lc.hidden = true; }
-      if (wr) { wr.style.transformOrigin = '0 0'; anim = wr.animate([{ transform: `rotate(${wheelAngle(b.lastSpin) - 360 * 4 - 17}deg)` }, { transform: `rotate(${wheelAngle(b.lastSpin)}deg)` }], { duration: dur, easing: 'cubic-bezier(.15,.6,.25,1)' }); anim.onfinish = () => { anim = null; }; A.sfx('SPIN'); }
+      if (wr) { wr.style.transformOrigin = '0 0'; anim = wr.animate([{ transform: `rotate(${wheelAngle(b.lastSpin) - 360 * 4 - 17}deg)` }, { transform: `rotate(${wheelAngle(b.lastSpin)}deg)` }], { duration: spinMs, easing: 'cubic-bezier(.15,.6,.25,1)' }); anim.onfinish = () => { anim = null; }; A.sfx('SPIN'); }
       const who = b.players.findIndex((p, i) => p.pos !== s0.pos[i]);
       let walk = 0, stopMs = 0;
       if (who >= 0) {
@@ -335,7 +345,7 @@
       }
       { const lc = document.getElementById('lcard'); if (lc) setTimeout(() => { if (lc.isConnected) lc.hidden = false; }, dur + walk + 100); }
       houseNote(sw, (dur + walk) / A.speed + 200);
-      { const hd = A.handle, html = stripOf(b.players, b.turn, b.phase); life.stripT = setTimeout(() => { if (A.handle === hd && document.querySelector('#strip .lpl')) A.strip(html); }, (dur + walk) / A.speed + 100); }
+      { const hd = A.handle, html = stripOf(b.players, b.turn, b.phase); life.stripT = setTimeout(() => { if (A.handle === hd && document.querySelector('#strip .lpl,.mp-pl.lpl')) A.strip(html); }, (dur + walk) / A.speed + 100); }
       A.anim(dur / A.speed + walk / A.speed + 300 + stopMs); A.land(-1);
     } else { A.land(-1); houseNote(sw, 0); }
   }

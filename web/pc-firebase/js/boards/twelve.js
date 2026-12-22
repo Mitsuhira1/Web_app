@@ -165,6 +165,17 @@ boards.hearts = (b,A) => {
 
 // スマホの新しい形(js/mob-play.js)で描く盤。札の大きさ・置き場所は css/mob-play.css
 const mobBoards = {};
+// 手札: 縦は 2 段(7 枚以下になったら 1 段)、横は 1 列。1 段に入りきらない枚数は重ねる
+const mpHand = (A,cards,cls='',per=7) => {
+  const half=A.mob.land||cards.length<=per?cards.length:Math.ceil(cards.length/2);
+  return `<div class="mp-hand ${cls}">${[cards.slice(0,half),cards.slice(half)].filter(r=>r.length).map(r=>`<div class="mp-row" style="--n:${r.length}">${r.join('')}</div>`).join('')}</div>`;
+};
+// 相手(番の順)と自分の札。sub = 札の 2 行目、extra = 札に足す物
+const mpSeats = (b,A,sub,extra=()=>({})) => {
+  const pl=seat=>({seat,sub:sub(seat),...extra(seat)}), n=countSeats(A);
+  return {opps:Array.from({length:n-1},(_,i)=>pl(relSeat(b,A,i+1))),me:pl(ownSeat(b))};
+};
+const mpScene = (A,o) => A.mob.layout({...o,cls:'mp-scene '+(o.cls||''),attr:`data-ready="${A.canPlay}"`});
 const heartsSide = ['s','w','n','e']; // 自分・左・向かい・右
 mobBoards.hearts = (b,A) => {
   heartsMoon(b,A);
@@ -185,27 +196,135 @@ mobBoards.hearts = (b,A) => {
     const face=card(c,'var(--hw)',picked?'hi':(A.canPlay&&!A.legal.has(c.id))||off?'muted':'','hearts-hand-'+c.id);
     return off?control(face,'',c.t,false):move(A,c.id,face,c.t+(passing?(picked?'を外す':'を選ぶ'):'を出す'),picked?'up':'');
   });
-  // 縦は 2 段(7 枚以下になったら 1 段)、横は 1 列
-  const half=A.mob.land||cards.length<=7?cards.length:Math.ceil(cards.length/2);
-  const hand=`<div class="mp-hand">${[cards.slice(0,half),cards.slice(half)].filter(r=>r.length).map(r=>`<div class="mp-row">${r.join('')}</div>`).join('')}</div>`;
-  return A.mob.layout({opps:[1,2,3].map(i=>pl(relSeat(b,A,i))),me:pl(ownSeat(b)),board:`<div class="mp-trick">${mid}</div>`,hand,cls:'mp-scene',attr:`data-ready="${A.canPlay}"`});
+  return A.mob.layout({opps:[1,2,3].map(i=>pl(relSeat(b,A,i))),me:pl(ownSeat(b)),board:`<div class="mp-trick">${mid}</div>`,hand:mpHand(A,cards),cls:'mp-scene',attr:`data-ready="${A.canPlay}"`});
+};
+
+// ---- 戦争: 上が相手、下が自分。山札・出した札・取った札を横に並べる
+mobBoards.war = (b,A) => {
+  const rowOf=(offset)=>{
+    const i=relSeat(b,A,offset);
+    const face=b.faceUp[i] || (b.war && !b.faceUp[0] && !b.faceUp[1] ? b.lastRevealed[i] : null);
+    const stack=b.totalCounts[i] ? deck(b.deckCounts[i],'var(--dw)','war-deck-'+i) : slot('var(--dw)');
+    return `<div class="mp-war ${offset?'t':'s'}"><div>${i===b.turn?move(A,0,stack,'札を出す'):stack}${note('山札 '+b.deckCounts[i]+'枚')}</div>`+
+      `<div>${face?card(face,'var(--tw)',i===b.lastWinner?'hi':'','war-face-'+i):slot('var(--tw)')}</div>`+
+      `<div>${b.wonCounts[i]?`<div class="mp-won">${card(null,'var(--dw)')}</div>`:slot('var(--dw)')}${note('獲得 '+b.wonCounts[i]+'枚')}${b.war?note('伏せ札 あと'+b.warBlindLeft[i]+'枚'):''}</div></div>`;
+  };
+  const n=Math.max(1,b.battles+(b.war||(!!b.faceUp[0])!==(!!b.faceUp[1])?1:0));
+  const board=`<div class="mp-warb">${rowOf(1)}<div class="mp-warm">${lab(b.war?'戦争　場札 '+b.potCount+'枚':'第'+n+'戦')}</div>${rowOf(0)}</div>`;
+  return mpScene(A,{...mpSeats(b,A,i=>seatDetail(b,i)),board,cls:'nohand'});
+};
+
+// ---- たこやき: 上に相手の台、真ん中に山札・捨て札・引いた札、下に自分の台
+mobBoards.takoyaki = (b,A) => {
+  const me=ownSeat(b), n=countSeats(A);
+  const tray=(seat,w,interactive)=>`<div class="mp-tako" style="--cw:${w}">${b.boards[seat].slice(0,b.targets[seat]).map((c,j)=>{
+    const m=(b.phase==='bomb'?30:10)+j;
+    const contents=card(c,w,interactive&&A.legal.has(m)?'selectable':'','tako-'+seat+'-'+j)+(!c&&interactive?`<b class="slot-num">${j+1}</b>`:'');
+    return interactive?move(A,m,contents,(j+1)+'番の札'):`<span class="twelve-static">${contents}</span>`;
+  }).join('')}</div>`;
+  const opps=Array.from({length:n-1},(_,i)=>`<div class="mp-takoo">${tray(relSeat(b,A,i+1),'var(--ow)',false)}</div>`).join('');
+  const board=`<div class="mp-takob n${n}"><div class="mp-takos">${opps}</div>`+
+    `<div class="mp-takom"><div>${move(A,0,deck(b.stockCount,'var(--sw2)','tako-stock'),'山札から引く')}${note('山札 '+b.stockCount+'枚')}</div>`+
+    `<div>${move(A,1,b.discardTop?card(b.discardTop,'var(--sw2)','','tako-discard'):slot('var(--sw2)'),'捨て札を引く')}${note('捨て札')}</div>`+
+    `<div>${b.held?card(b.held,'var(--sw2)','hi','tako-held'):slot('var(--sw2)')}${note('引いた札')}</div></div>`+
+    `${tray(me,'var(--hw)',b.me===me)}</div>`;
+  return mpScene(A,{...mpSeats(b,A,i=>'表向き '+b.open[i].filter(Boolean).length+' / '+b.targets[i]+(b.wins[i]?'　'+b.wins[i]+'勝':'')),board,cls:'nohand tops'});
+};
+
+// ---- ぶたのしっぽ: 卓の形いっぱいに札の輪
+mobBoards.butanoshippo = (b,A) => {
+  const handPlay=A.canPlay && A.view.legal.some(m=>m>=100);
+  let ring='';
+  const N=b.ring.length;
+  // 輪の上に同じ間隔で並べる(だ円は角度を等分すると、横長・縦長の時に札の間が開いたり詰まったりする)
+  const [rx,ry]=A.mob.land?[1.75,1]:[1,1.28], P=720, pts=[[Math.PI*-.5,0]];
+  for(let k=1;k<=P;k++){ const a=-Math.PI/2+2*Math.PI*k/P,q=pts[k-1]; pts.push([a,q[1]+Math.hypot(rx*(Math.cos(a)-Math.cos(q[0])),ry*(Math.sin(a)-Math.sin(q[0])))]); }
+  let k=0;
+  for(let i=0;i<N;i++){
+    const want=pts[P][1]*i/N; while(pts[k+1]&&pts[k+1][1]<=want) k++;
+    if(!b.ring[i]) continue;
+    const a=pts[k][0], rot=Math.atan2(ry*Math.cos(a),-rx*Math.sin(a))*180/Math.PI;
+    ring+=`<div class="mp-ring" style="--x:${Math.cos(a).toFixed(4)};--y:${Math.sin(a).toFixed(4)};rotate:${rot.toFixed(1)}deg">${move(A,i,card(null,'var(--rw)','','ring-'+i),(i+1)+'番の札をめくる')}</div>`;
+  }
+  const took=!b.pileTop&&b.lastAction&&b.lastAction.type==='take'&&b.lastAction.card?b.lastAction:null;
+  const mid=`<div class="mp-pig">${b.pileTop?card(b.pileTop,'var(--tw)','','pig-pile'):took?`<div class="pig-took">${card(took.card,'var(--tw)','','pig-pile')}</div>`:slot('var(--tw)')}${lab(took?`${esc(A.name(took.seat))} が ${took.took}枚 引き取り`:'場札 '+b.pileCount+'枚')}${note('残り '+b.ringRemain+'枚')}</div>`;
+  const hp=(typeof pcfg!=='undefined'&&pcfg&&pcfg.opts&&pcfg.opts.handPlay==='on')||handPlay;
+  const hand=hp?mpHand(A,b.me<0?[]:b.myHand.map((c,i)=>handPlay&&A.legal.has(100+i)?move(A,100+i,card(c,'var(--hw)','','pig-hand-'+i),c.t+'を出す'):`<span class="twelve-static">${card(c,'var(--hw)',A.canPlay?'muted':'','pig-hand-'+i)}</span>`)):'';
+  return mpScene(A,{...mpSeats(b,A,i=>b.handCounts[i]+'枚'),board:`<div class="mp-pigb" style="--rx:${rx};--ry:${ry}">${ring}${mid}</div>`,hand,cls:hp?'':'nohand'});
+};
+
+// ---- ババ抜き: 引く相手の札を大きな扇で
+mobBoards.oldmaid = (b,A) => {
+  const seats=mpSeats(b,A,i=>b.outOrder.includes(i)?(b.outOrder.indexOf(i)+1)+'位':b.handCounts[i]+'枚');
+  if (b.target < 0) {
+    const remaining=b.loserHand&&b.loserHand.length?b.loserHand:b.myHand.length?b.myHand:[b.removedCard].filter(Boolean);
+    const side=b.removedCard&&remaining[0]!==b.removedCard?`<div class="mp-rm">${card(b.removedCard,'calc(var(--tw)*.7)')}${lab('抜いた札')}</div>`:'';
+    return mpScene(A,{...seats,board:`<div class="mp-maid"><div class="mp-fan">${remaining.map(c=>card(c,'var(--tw)')).join('')}</div>${side}</div>`,hand:mpHand(A,[])});
+  }
+  const n=b.handCounts[b.target], per=A.mob.land?16:9, rows=n>per?2:1, k0=Math.ceil(n/rows);
+  let fans='',i=0;
+  for(let q=0;q<rows;q++){
+    const m=q?n-k0:k0, spread=Math.min(7,54/Math.max(1,m-1));
+    fans+=`<div class="mp-fan" style="--n:${m}">${Array.from({length:m},(_,j)=>{ const t=(j-(m-1)/2)*spread; const h=`<span class="maid-fan-card" data-maid-index="${i}" style="transform:translateY(${(t*t*.052).toFixed(1)}px) rotate(${t.toFixed(2)}deg)">${move(A,i,card(null,'var(--tw)','','maid-fan-'+i),(i+1)+'番目の札を引く')}</span>`; i++; return h; }).join('')}</div>`;
+  }
+  const board=`<div class="mp-maid">${lab(`${esc(A.name(b.target))}　${n}枚`)}${fans}</div>`;
+  const hand=mpHand(A,b.me<0?[]:b.myHand.map((c,j)=>`<span class="twelve-static" data-maid-own="${j}">${card(c,'var(--hw)','','maid-own-'+j)}</span>`));
+  return mpScene(A,{...seats,board,hand});
+};
+
+// ---- ジンラミー: 山札と捨て札を大きく。そろった組は手札の下に線を引く
+mobBoards.ginrummy = (b,A) => {
+  ginResult(b,A);
+  const board=`<div class="mp-gin"><div>${move(A,0,deck(b.stockCount,'var(--tw)'),'山札から引く')}${note('山札 '+b.stockCount+'枚')}</div><div>${move(A,1,b.discardTop?card(b.discardTop,'var(--tw)','','gin-discard'):slot('var(--tw)'),'捨て札を引く')}${note('捨て札')}</div></div>`;
+  const melded=new Set(b.myMelds.flat().map(c=>c.id)), items=[];
+  [...b.myMelds,b.myHand.filter(c=>!melded.has(c.id))].forEach((set,i,all)=>set.forEach((c,j)=>{
+    const face=card(c,'var(--hw)',A.selected===c.id?'hi':'','gin-hand-'+c.id), on=A.selected===c.id?'up':'';
+    const inner=b.phase==='discard'?control(face,`data-src="${c.id}"`,c.t+'を選ぶ',A.canPlay&&(A.legal.has(10+c.id)||A.legal.has(100+c.id)),on):`<span class="twelve-static">${face}</span>`;
+    items.push(`<span class="mp-gm ${i<all.length-1?'m':''} ${j===0&&i?'g':''} ${j===set.length-1?'e':''}">${inner}</span>`);
+  }));
+  const seats=mpSeats(b,A,i=>b.scores[i]+'点',i=>i===ownSeat(b)&&b.me>=0?{body:`<span class="mp-side">デッドウッド <b>${b.myDeadwood}</b>点</span>`}:{});
+  return mpScene(A,{...seats,board,hand:mpHand(A,b.me>=0?items:[],'gin')});
+};
+
+// ---- ハゲタカのえじき: 真ん中に得点札、相手の札のすぐ下にその人の出した札
+mobBoards.vulture = (b,A) => {
+  const n=countSeats(A), me=ownSeat(b);
+  const spot=(seat,html)=>`<div class="mp-bid" data-bseat="${seat}">${html}</div>`;
+  const opps=Array.from({length:n-1},(_,i)=>{ const seat=relSeat(b,A,i+1); return spot(seat,b.pickedFlags[seat]?card(null,'var(--bw)','','bid-'+seat):slot('var(--bw)')); }).join('');
+  let txt='得点札';
+  if(b.carryPot.length){ const tot=b.currentTarget+b.carryPot.reduce((a,v)=>a+v,0); txt=tot===0?'合計 0':`合計 ${tot>0?'+':''}${tot}・${tot<0?'いちばん小さい数':'いちばん大きい数'}が取る`; }
+  const round='第'+b.roundNo+'戦'+(b.carryPot.length?'　持ち越し '+b.carryPot.join('・'):'');
+  const board=`<div class="mp-vult"><div class="mp-bids n${n-1}">${opps}</div><div class="mp-prize">${lab(round)}<div class="prize">${bird}<b>${b.currentTarget>0?'+':''}${b.currentTarget}</b></div>${lab(txt)}</div>${spot(me,b.myPick?bid(b.myPick):slot('var(--bw)'))}</div>`;
+  return mpScene(A,{...mpSeats(b,A,i=>b.scores[i]+'点'),board,hand:mpHand(A,b.myHand.map(v=>move(A,v,bid(v),v+'を出す')),'bids',8),cls:'tops'});
+};
+
+// ---- ごいた: 4 人の出した駒を、それぞれの手前に置く
+mobBoards.goita = (b,A) => {
+  goitaResult(b,A);
+  const role=(seat,j)=>(b.playedRoles&&b.playedRoles[seat]&&b.playedRoles[seat][j])||'attack';
+  const area=['s','w','n','e'].map((side,i)=>{ const seat=relSeat(b,A,i); return `<div class="mp-goi ${side}">${b.played[seat].map((p,j)=>`<div class="goita-play${role(seat,j)==='hide'?' hid':''}" data-piece="goita-${seat}-${j}">${piece(p,b,'var(--gp)')}<small>${{hide:'伏せ',block:'受け',attack:'攻め'}[role(seat,j)]}</small></div>`).join('')}</div>`; }).join('');
+  let mid='';
+  if(b.activeAttack>=0) mid=`<span class="attack-name">攻め <strong>${b.activeAttackName}</strong></span>`;
+  else if(b.dealNotes&&b.dealNotes.length&&b.played.every(p=>!p.length)) mid=lab(b.dealNotes.map(n=>n.bonus?`${esc(A.name(n.seat))} の「し」${n.shi}枚で ${['先手組','後手組'][n.seat%2]} +${n.bonus}点`:`${esc(A.name(n.seat))} の「し」${n.shi}枚で配り直し`).join('<br>'));
+  const hand=b.me<0?mpHand(A,[],'goi'):mpHand(A,b.myHand.map(p=>move(A,p,piece(p,b,'var(--hp)'),b.pieceNames[p]+(b.phase==='hide'?'を伏せる':'を出す'))),'goi',8);
+  // 組は色で分ける(先手組 = 緑、後手組 = 茶)。点は組の点
+  const seats=mpSeats(b,A,i=>`<i class="mp-team t${i%2}">${['先手','後手'][i%2]}</i>${b.teamScores[i%2]}点`,i=>({num:`<small>残</small>${b.handCounts[i]}`}));
+  return mpScene(A,{...seats,board:`<div class="mp-goit">${area}<div class="mp-goim">${mid}</div></div>`,hand,cls:'wood'});
+};
+
+// ---- ラミィキューブ: 場の組は折り返して並べ、多ければ縦に送る。手牌は下の木の台
+mobBoards.rummikub = (b,A) => {
+  const groups=b.table.map((set,si)=>{
+    const tiles=set.map((t,i)=>move(A,2000+si*32+i,tile(t),'場の'+t.t,b.selected?.src==='table'&&b.selected.setIdx===si&&b.selected.tileIdx===i?'tile-picked':''));
+    return `<div class="tile-set" data-rummi-set="${si}">${row(tiles,2)}${A.legal.has(500+si)?move(A,500+si,'＋','この組に置く','tile-add'):''}</div>`;
+  }).join('');
+  const hand=(b.racks[b.me]||[]).map((t,i)=>move(A,100+i,tile(t),t.t+'を選ぶ',b.selected?.src==='rack'&&b.selected.idx===i?'tile-picked':''));
+  const board=`<div class="mp-rum"><div class="tile-melds">${groups}</div></div><span class="mp-pool">${lab('山 '+b.poolCount+'枚')}</span>`;
+  return mpScene(A,{...mpSeats(b,A,i=>'手牌 '+b.rackCounts[i]+'枚'),board,hand:mpHand(A,b.me<0?[]:hand,'rack',8)});
 };
 
 let ginPrev=null;
-boards.ginrummy = (b,A) => {
-  let html=seatAt(A,450,83,relSeat(b,A,1),b.oppCount);
-  html+=at(356,237,move(A,0,deck(b.stockCount,91),'山札から引く'));
-  html+=at(536,237,move(A,1,b.discardTop?card(b.discardTop,91,'','gin-discard'):slot(91),'捨て札を引く'));
-  html+=at(356,326,lab('山札 '+b.stockCount+'枚'))+at(536,326,lab('捨て札'));
-  const melded=new Set(b.myMelds.flat().map(c=>c.id));
-  const sets=[...b.myMelds,b.myHand.filter(c=>!melded.has(c.id))];
-  const w=handWidth(64,b.myHand.length,Math.max(1,sets.length*2));
-  const hand=sets.map((set,i)=>`<div class="meld ${i===sets.length-1?'loose':''}">${row(set.map(c=>{
-    const selected=A.selected===c.id;
-    const face=card(c,w,selected?'hi':'','gin-hand-'+c.id);
-    return b.phase==='discard'?control(face,`data-src="${c.id}"`,c.t+'を選ぶ',A.canPlay&&(A.legal.has(10+c.id)||A.legal.has(100+c.id))):face;
-  }),1)}</div>`);
-  if (b.me>=0) html+=at(450,402,lab('デッドウッド '+b.myDeadwood+'点'))+at(450,489,row(hand,12));
+function ginResult(b,A) {
   // GN3: ラウンドが終わった直後は、結果(ジン/ノック/アンダーカット)をカットインとパネルで見せる
   const lr=b.lastRoundResult;
   const lrKey=lr?`${b.roundNo}:${lr.type}:${lr.roundWinner}:${lr.pts}`:null;
@@ -222,6 +341,22 @@ boards.ginrummy = (b,A) => {
     A.sfx('CARD_FLIP', 60);
   }
   ginPrev={handle:A.handle,key:lrKey};
+}
+boards.ginrummy = (b,A) => {
+  let html=seatAt(A,450,83,relSeat(b,A,1),b.oppCount);
+  html+=at(356,237,move(A,0,deck(b.stockCount,91),'山札から引く'));
+  html+=at(536,237,move(A,1,b.discardTop?card(b.discardTop,91,'','gin-discard'):slot(91),'捨て札を引く'));
+  html+=at(356,326,lab('山札 '+b.stockCount+'枚'))+at(536,326,lab('捨て札'));
+  const melded=new Set(b.myMelds.flat().map(c=>c.id));
+  const sets=[...b.myMelds,b.myHand.filter(c=>!melded.has(c.id))];
+  const w=handWidth(64,b.myHand.length,Math.max(1,sets.length*2));
+  const hand=sets.map((set,i)=>`<div class="meld ${i===sets.length-1?'loose':''}">${row(set.map(c=>{
+    const selected=A.selected===c.id;
+    const face=card(c,w,selected?'hi':'','gin-hand-'+c.id);
+    return b.phase==='discard'?control(face,`data-src="${c.id}"`,c.t+'を選ぶ',A.canPlay&&(A.legal.has(10+c.id)||A.legal.has(100+c.id))):face;
+  }),1)}</div>`);
+  if (b.me>=0) html+=at(450,402,lab('デッドウッド '+b.myDeadwood+'点'))+at(450,489,row(hand,12));
+  ginResult(b,A);
   return table(html,'handtable');
 };
 const bird=`<svg viewBox="0 0 120 96" width="104" height="83" aria-hidden="true"><g fill="none" stroke="#e1ae65" stroke-width="1" opacity=".45"><circle cx="61" cy="44" r="31"/><circle cx="61" cy="44" r="26"/></g><path d="M8 28Q25 31 42 38L50 43Q59 41 66 47Q72 33 103 16L116 12 107 23 112 21 99 32 104 30 91 42 96 39 82 53Q73 61 67 64L60 81 56 74 52 78 52 64Q45 60 43 54L29 50 32 48 18 43 24 44 12 35 19 37Z" fill="#f0c37d"/><path d="M46 52Q44 44 48 39Q52 32 58 36L63 38 62 43 58 40Q54 39 55 45L58 50 63 54 57 59Z" fill="#fff5d9"/><path d="M59 37l7 3-4 4-1-3z" fill="#ad5a40"/><circle cx="56" cy="37.5" r="1.3" fill="#322532"/></svg>`;
@@ -240,7 +375,7 @@ boards.vulture = (b,A) => {
   html+=at(450,87,lab(round))+at(450,490,row(b.myHand.map(n=>move(A,n,bid(n),n+'を出す')),5));
   return table(html,'handtable');
 };
-const piece=(v,b,size=56)=>`<svg class="goita-piece" style="--p:${size}px" viewBox="-23 -34 46 71" aria-hidden="true">${goitaStone(0,0,0,v<0?'':esc(b.pieceNames[v]))}</svg>`;
+const piece=(v,b,size=56)=>`<svg class="goita-piece" style="--p:${typeof size==='number'?size+'px':size}" viewBox="-23 -34 46 71" aria-hidden="true">${goitaStone(0,0,0,v<0?'':esc(b.pieceNames[v]))}</svg>`;
 boards.goita = (b,A) => {
   let html='<div class="goita-table"></div>';
   const places=[[450,342],[201,223],[450,104],[699,223]];
@@ -257,6 +392,11 @@ boards.goita = (b,A) => {
   // 配った時の「し」の特別処理(配り直し・6枚以上の加点)は、だれもまだ出していない間、真ん中に理由を出す(QA PC-GOITA-01: 0 手で 50 点から始まった理由が出なかった)
   else if(b.dealNotes&&b.dealNotes.length&&b.played.every(p=>!p.length)) html+=at(450,241,lab(b.dealNotes.map(n=>n.bonus?`${esc(A.name(n.seat))} の「し」${n.shi}枚で ${['先手組','後手組'][n.seat%2]} +${n.bonus}点`:`${esc(A.name(n.seat))} の「し」${n.shi}枚で配り直し`).join('／')));
   if(b.me>=0) html+=at(450,489,`<div class="wood-rack">${row(b.myHand.map(p=>move(A,p,piece(p,b,63),b.pieceNames[p]+(b.phase==='hide'?'を伏せる':'を出す'))),12)}</div>`);
+  goitaResult(b,A);
+  return html;
+};
+const goitaSeen=new Set();
+function goitaResult(b,A) {
   // ラウンドの結果: 押すまで次のラウンドを始めない(QA 2026-12-04: 内訳を見る前に次へ進んでいた)
   const lr=b.lastRoundResult;
   if(lr&&lr.played&&!A.view.outcome){
@@ -270,9 +410,7 @@ boards.goita = (b,A) => {
     }
   }
   goitaSeen.add(A.handle+':?');
-  return html;
-};
-const goitaSeen=new Set();
+}
 const svg=(w,h,body)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${body}</svg>`;
 const qName=p=>[p&1?'濃色':'淡色',p&2?'高':'低',p&4?'四角':'丸',p&8?'穴あり':'穴なし'].join('・');
 // クアルト: 盤・穴・駒を 3 次元の座標で作り、遠近法で写して描く(奥から順に塗る)。
@@ -538,6 +676,8 @@ function actionList(b,A) {
     case 'rummikub':
       {
         // 山が無い時は引けずにパスになる(QA PC-RUMMI-01)。場に出しかけの牌がある時は、戻すことを名前で示し、押したら確かめる(QA PC-RUMMI-03)
+        // スマホ: 牌を選んでいる間は、その牌の行き先のボタンだけを出す(下のボタンが 5 つになって欄の高さが変わらないように)
+        if(A.mob&&b.selected){ actions=[...(A.legal.has(600)?[[600,'手牌に戻す']]:[]),[599,'新しい組']]; break; }
         const editing=(b.newlyPlayed||[]).length>0, draw=b.poolCount>0?'山から引く':'パス';
         actions=[[2,'戻す'],[0,editing?'戻して'+draw:draw]];
         if(editing) return actions.map(([m,label])=>({label,move:m,enabled:A.canPlay&&A.legal.has(m),fn:m!==0?null:()=>A.sheet(`<h2>出した牌を手牌に戻して、${b.poolCount>0?'山から1枚引きますか':'パスしますか'}</h2><div class="btns"><button class="btn" id="rmNo">やめる</button><button class="btn gold" id="rmYes">${draw}</button></div>`,(box)=>{box.querySelector('#rmNo').onclick=()=>A.closeSheet();box.querySelector('#rmYes').onclick=()=>{A.closeSheet();(A.playSoon||A.play)(0);};setTimeout(()=>box.querySelector('#rmNo').focus(),0);})})).concat(rmRest(b,A));
@@ -592,8 +732,10 @@ function fitScene(wrap) {
   let ratio=Math.max(.1,Math.min((wrap.clientWidth-22)/900,(wrap.clientHeight-12)/560));
   // ペグ・ソリティアは場面(900×560)の中に丸い盤(498px)だけを描く。スマホでは場面の幅で縮めると盤が小さすぎるので、
   // 盤(影を含めて約 520×530)が横幅いっぱいになるように拡大する(PC の大きさは変えない)
-  if (scene.dataset.game==='pegsolitaire' && wrap.clientWidth<600)
+  if (scene.dataset.game==='pegsolitaire' && (wrap.clientWidth<600 || MOBUI.on()))
     ratio=Math.max(ratio,Math.min((wrap.clientWidth-12)/520,(wrap.clientHeight-12)/530));
+  // ガイスターも、スマホの新しい形では盤(482px)が欄いっぱいになるようにする
+  if (scene.dataset.game==='geister' && MOBUI.on()) ratio=Math.min(wrap.clientWidth/492,wrap.clientHeight/492);
   scene.style.setProperty('--scene-scale',ratio);
 }
 
@@ -639,13 +781,15 @@ function animateMove(wrap,b,A,last) {
   };
   const boxes=last.boxes;
   const pile=(side)=>point(side,.37);
+  // スマホの新しい形: 動かした人の札(名前の所)
+  const seatBox=A.mob&&wrap.querySelector(`[data-mpseat="${actor}"]`)?.getBoundingClientRect();
   switch(b.kind) {
     case 'war':
       for(const i of [0,1]) if(b.faceUp[i]?.id!==old.faceUp[i]?.id) place('war-face-'+i,boxes.get('war-deck-'+i)||pile(i===ownSeat(b)?.17:.82),true);
       break;
     case 'takoyaki':
       if(m>=10&&m<20) place('tako-'+actor+'-'+(m-10),boxes.get('tako-held'));
-      if(b.held?.id!==old.held?.id) place('tako-held',m===1?boxes.get('tako-discard'):m>=10&&m<20?boxes.get('tako-'+actor+'-'+(m-10)):pile(.8),m===0);
+      if(b.held?.id!==old.held?.id) place('tako-held',m===1?boxes.get('tako-discard'):m>=10&&m<20?boxes.get('tako-'+actor+'-'+(m-10)):boxes.get('tako-stock')||pile(.8),m===0);
       if(old.phase==='bomb'&&m>=30) place('tako-'+actor+'-'+(m-30),boxes.get('tako-'+actor+'-'+(m-30)),true);
       break;
     case 'butanoshippo':
@@ -667,14 +811,14 @@ function animateMove(wrap,b,A,last) {
             addedToHand=true;
           }
         }
-        if (from && !addedToHand) flyMaid(wrap,A,from,actor===b.me?.78:.24);
+        if (from && !addedToHand) flyMaid(wrap,A,from,actor===b.me?.78:.24,seatBox);
       }
       break;
     case 'hearts':
       // スマホの手札は 2 段なので、出した後に詰まる札を前の位置から滑らせる
       if(A.mob&&!A.reduce) for(const el of wrap.querySelectorAll('.mp-hand [data-piece]')) { const was=boxes.get(el.dataset.piece); if(was) slideFrom(el,was,A); }
       if(b.phase==='play'){
-        const from=boxes.get('hearts-hand-'+m)||(A.mob&&wrap.querySelector(`[data-mpseat="${actor}"]`)?.getBoundingClientRect())||point(.5,actor===b.me?.85:.27);
+        const from=boxes.get('hearts-hand-'+m)||seatBox||point(.5,actor===b.me?.85:.27);
         if(A.mob&&actor===b.me) A.mob.lift(420*A.speed);
         if(b.trick.some(t=>t.seat===actor)) place('hearts-trick-'+actor,from,actor!==b.me);
         else if(old.trick.length===3) {
@@ -684,14 +828,14 @@ function animateMove(wrap,b,A,last) {
       }
       break;
     case 'ginrummy':
-      if(b.discardTop?.id!==old.discardTop?.id && old.phase==='discard') place('gin-discard',boxes.get('gin-hand-'+(m-(m>=100?100:10)))||point(.5,.24),actor!==b.me);
+      if(b.discardTop?.id!==old.discardTop?.id && old.phase==='discard') place('gin-discard',boxes.get('gin-hand-'+(m-(m>=100?100:10)))||seatBox||point(.5,.24),actor!==b.me);
       break;
     case 'vulture':
       if(b.roundNo!==old.roundNo || A.view.outcome) flashVulture(wrap,b,A);
-      else if(b.pickedFlags[actor]) place('bid-'+actor,point(.5,.83),true);
+      else if(b.pickedFlags[actor]) place('bid-'+actor,seatBox||point(.5,.83),true);
       break;
     case 'goita':
-      if(b.played[actor]?.length>old.played[actor]?.length) place('goita-'+actor+'-'+(b.played[actor].length-1),point(.5,actor===b.me?.85:.30));
+      if(b.played[actor]?.length>old.played[actor]?.length) place('goita-'+actor+'-'+(b.played[actor].length-1),A.mob&&actor!==b.me&&seatBox||point(.5,actor===b.me?.85:.30));
       break;
     case 'quarto':
       if(old.phase==='place' && b.lastCell>=0) {
@@ -717,7 +861,14 @@ function animateMove(wrap,b,A,last) {
     }
   }
 }
-function flyMaid(wrap,A,from,targetY) {
+function flyMaid(wrap,A,from,targetY,seatBox) {
+  if(A.mob){ // 引いた人の札へ飛んで消える
+    if(!seatBox) return;
+    const box=wrap.getBoundingClientRect(), el=document.createElement('div'); el.className='mp-flight'; el.innerHTML=card(null,Math.round(from.width)+'px');
+    el.style.cssText=`left:${from.left-box.left}px;top:${from.top-box.top}px`; wrap.append(el); A.anim(400);
+    el.animate([{transform:'none',opacity:1},{opacity:1,offset:.7},{transform:`translate(${seatBox.left+seatBox.width/2-from.left-from.width/2}px,${seatBox.top+seatBox.height/2-from.top-from.height/2}px) scale(.5)`,opacity:0}],{duration:380*A.speed,easing:'cubic-bezier(.3,.6,.3,1)',fill:'forwards'}).finished.then(()=>el.remove(),()=>{});
+    return;
+  }
   const scene=wrap.querySelector('.twelve-scene');
   scene.insertAdjacentHTML('beforeend',at(450,560*targetY,card(null,76,'','maid-flight')));
   const el=scene.querySelector('[data-piece="maid-flight"]');
@@ -738,6 +889,7 @@ function flashHearts(wrap,b,A,cards,actor,from) {
 }
 function flashVulture(wrap,b,A) {
   if(!b.lastRound) return;
+  if(A.mob) return flashVultureMob(wrap,b,A);
   const scene=wrap.querySelector('.twelve-scene');
   const pos=[[297,348],[200,234],[608,161],[700,258],[321,147]];
   const points=b.lastRound.potSum;
@@ -750,6 +902,18 @@ function flashVulture(wrap,b,A) {
     const el=scene.lastElementChild.firstElementChild;
     if(!A.reduce) el.animate([{transform:'rotateY(85deg)'},{transform:'none'}],{duration:260*A.speed});
     removeAfter(el,A,A.reduce?1200:680);
+  });
+}
+// スマホの新しい形: 全員の出した札を、それぞれの置き場の上で同時にめくって見せる
+function flashVultureMob(wrap,b,A) {
+  const box=wrap.querySelector('.mp-prize .prize'), points=b.lastRound.potSum;
+  if(box){ box.insertAdjacentHTML('afterend',`<div class="mp-flash"><div class="prize">${bird}<b>${points>0?'+':''}${points}</b></div></div>`); removeAfter(box.nextElementSibling.firstElementChild,A,900); }
+  b.lastRound.picks.forEach((n,seat)=>{
+    const spot=wrap.querySelector(`[data-bseat="${seat}"]`); if(n<1||!spot) return;
+    spot.insertAdjacentHTML('beforeend',`<div class="mp-flash"><div class="bid-reveal ${b.lastRound.winner===seat?'won':''}">${bid(n)}</div></div>`);
+    const el=spot.lastElementChild.firstElementChild;
+    if(!A.reduce) el.animate([{transform:'rotateY(85deg)'},{transform:'none'}],{duration:260*A.speed});
+    removeAfter(el,A,A.reduce?1200:900);
   });
 }
 function removeAfter(el,A,wait) {

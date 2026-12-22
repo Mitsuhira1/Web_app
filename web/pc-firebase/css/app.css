@@ -1719,6 +1719,7 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
 
 @media (max-width:680px), (max-width:960px) and (max-height:540px){
   html,body{height:auto;min-height:calc(100 * var(--dvh,1dvh));overflow-x:clip;overflow-y:visible;-webkit-overflow-scrolling:touch}
+  html{min-height:100dvh} /* 倍率(zoom)がかかるのは body だけ。html は画面そのものの高さ */
   body{overscroll-behavior-y:contain}
   .app{flex:1 0 auto;min-height:0}
   .screen{flex:1 0 auto;flex-direction:column;min-height:0;overflow:visible}
@@ -2220,6 +2221,7 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
 
 @media (max-width:680px) and (min-height:541px){
   html:has(.play-screen),body:has(.play-screen){height:calc(100 * var(--dvh,1dvh));min-height:calc(100 * var(--dvh,1dvh));overflow:hidden}
+  html:has(.play-screen){height:100dvh;min-height:100dvh}
   body:has(.play-screen) .app{flex:1 1 0;min-height:0;overflow:hidden}
   .screen.play-screen{
     position:relative;
@@ -3219,6 +3221,7 @@ body.gpnav .tile[aria-pressed="true"]:not(:focus-visible):not(.gp-focus) { outli
    画面の高さに収め、盤が残りいっぱいに広がる。右の側板(共通)は下に小さくまとめる(札・案内・ボタン)。 */
 @media (max-width:680px), (max-width:960px) and (max-height:540px){
   html:has(.screen.fit),body:has(.screen.fit){height:calc(100 * var(--dvh,1dvh));min-height:calc(100 * var(--dvh,1dvh));overflow:hidden;overscroll-behavior:none}
+  html:has(.screen.fit){height:100dvh;min-height:100dvh}
   body:has(.screen.fit) .app{flex:1 1 0;min-height:0;overflow:hidden}
   .screen.fit{flex:1 1 0;min-height:0;height:100%;overflow:hidden;flex-direction:column}
   .screen.fit>.stage{flex:1 1 0;min-height:0;overflow:hidden;padding-bottom:4px}

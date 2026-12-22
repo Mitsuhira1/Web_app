@@ -9,33 +9,33 @@
 .twelve-scene .twelve-table.rect,.twelve-scene .twelve-table.rect .feltin{border-radius:30px}
 .twelve-scene .twelve-table.rect .feltin{border-radius:19px}
 .twelve-scene .twelve-table.handtable{bottom:164px}
-.twelve-scene .piece-row{display:flex;align-items:center;justify-content:center}
-.twelve-scene .board-label,.twelve-scene .seat-name{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#173c2c;color:#fff5df;border:1px solid #efe6c126;border-radius:20px;padding:5px 14px;font:700 16px/1.35 "Noto Sans CJK JP",sans-serif}
-.twelve-scene .board-note{color:#f0e9cf;font:600 16px/1.35 "Noto Sans CJK JP",sans-serif;text-shadow:0 1px 3px #183c29}
+:is(.twelve-scene,.mp-scene) .piece-row{display:flex;align-items:center;justify-content:center}
+:is(.twelve-scene,.mp-scene) .board-label,.twelve-scene .seat-name{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#173c2c;color:#fff5df;border:1px solid #efe6c126;border-radius:20px;padding:5px 14px;font:700 16px/1.35 "Noto Sans CJK JP",sans-serif}
+:is(.twelve-scene,.mp-scene) .board-note{color:#f0e9cf;font:600 16px/1.35 "Noto Sans CJK JP",sans-serif;text-shadow:0 1px 3px #183c29}
 .twelve-scene .seat-name{padding:4px 12px 4px 5px}
 .twelve-scene .seat-name i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#f5e4bd;color:#55412a;font-style:normal}
 .twelve-scene .seat-name em{font-size:13px;color:#dadac4;font-style:normal}
 .twelve-scene .pc{display:block}
 .twelve-scene .pc.muted{filter:brightness(.73) saturate(.72)}
 .twelve-scene .pc.selectable{outline:2px solid #ffd674;outline-offset:2px}
-.twelve-scene .card-stack{border-radius:8px;box-shadow:1px 2px #c6bba5,2px 4px #6e6554,3px 6px #ece0c9,4px 8px #696052,5px 10px #d4c8b2,6px 12px 7px #123826a1}
-.twelve-scene .versus{display:grid;place-items:center;border-block:1px solid #b8bc8770;color:#e6d7a0;font:600 31px/1.8 "Noto Serif CJK JP",serif}
-.twelve-scene .slot-num{position:absolute;color:#fff4dc;background:#6b201bdc;border:1px solid #ffeacf6b;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:15px}
+:is(.twelve-scene,.mp-scene) .card-stack{border-radius:8px;box-shadow:1px 2px #c6bba5,2px 4px #6e6554,3px 6px #ece0c9,4px 8px #696052,5px 10px #d4c8b2,6px 12px 7px #123826a1}
+:is(.twelve-scene,.mp-scene) .versus{display:grid;place-items:center;border-block:1px solid #b8bc8770;color:#e6d7a0;font:600 31px/1.8 "Noto Serif CJK JP",serif}
+:is(.twelve-scene,.mp-scene) .slot-num{position:absolute;color:#fff4dc;background:#6b201bdc;border:1px solid #ffeacf6b;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:15px}
 .twelve-scene .meld{padding-bottom:7px;border-bottom:4px solid #64ad89}
 .twelve-scene .meld.loose{border-color:transparent}
-.twelve-scene .bid{width:53px;height:77px;border-radius:8px;background:linear-gradient(145deg,#fdf7de,#e8d5a6);box-shadow:var(--sh-piece);border:3px solid #fff3d2;outline:1px solid #b38c56;outline-offset:-7px;color:#75462c;display:grid;align-content:center;justify-items:center}
-.twelve-scene .bid b{font:700 30px/1.1 Georgia,serif}
-.twelve-scene .bid i{font-size:11px;color:#bc8750}
-.twelve-scene .prize{width:110px;height:154px;display:grid;align-content:center;justify-items:center;color:#f9d79b;border-radius:11px;background:radial-gradient(ellipse at 40% 25%,#70524d,#392c38 75%);box-shadow:var(--sh-piece),inset 0 0 0 3px #f2d8a3,inset 0 0 0 6px #49363a,inset 0 0 0 7px #b98c5a}
-.twelve-scene .prize b{font:700 43px/.95 Georgia,serif}
-.twelve-scene .wood-rack,.twelve-scene .tile-rack{padding:12px 22px 14px;border-radius:10px;background:var(--grain),linear-gradient(0deg,#a5764d 0 5%,#593a28 8%,#866345 69%,#725038);box-shadow:inset 0 2px 0 #d6aa79,0 6px 0 #4b3426,0 12px 18px #271e1855}
-.twelve-scene .goita-table{position:absolute;inset:18px 59px 122px;border-radius:20px;background:repeating-linear-gradient(0deg,#d2ba823b 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,#9d89513d 0 1px,transparent 1px 3px),radial-gradient(ellipse at 40% 36%,#e9d9af,#c7b885);border:12px solid #705035;outline:2px solid #473827;box-shadow:inset 0 0 0 5px #526653,inset 0 0 0 7px #d4c694,inset 0 0 22px #796f4b,var(--sh-board)}
-.twelve-scene .goita-name{display:block;border-radius:4px;background:#344d41;color:#fff3d5;padding:4px 14px;font-weight:700}
-.twelve-scene .goita-name.team1{background:#70462e}
-.twelve-scene .goita-piece { display:block; width:var(--p); height:calc(var(--p)*1.29); overflow:visible; }
-.twelve-scene .goita-play{display:grid;justify-items:center;gap:5px;color:#5b513e;font-weight:700}
-.twelve-scene .attack-name{display:inline-flex;align-items:center;gap:15px;color:#6f523a;border-block:1px solid #aa9067;padding:5px 16px;font-weight:700}
-.twelve-scene .attack-name strong{font:800 36px/1.25 "Noto Serif CJK JP",serif;color:#3d2c1d}
+:is(.twelve-scene,.mp-scene) .bid{width:53px;height:77px;border-radius:8px;background:linear-gradient(145deg,#fdf7de,#e8d5a6);box-shadow:var(--sh-piece);border:3px solid #fff3d2;outline:1px solid #b38c56;outline-offset:-7px;color:#75462c;display:grid;align-content:center;justify-items:center}
+:is(.twelve-scene,.mp-scene) .bid b{font:700 30px/1.1 Georgia,serif}
+:is(.twelve-scene,.mp-scene) .bid i{font-size:11px;color:#bc8750}
+:is(.twelve-scene,.mp-scene) .prize{width:110px;height:154px;display:grid;align-content:center;justify-items:center;color:#f9d79b;border-radius:11px;background:radial-gradient(ellipse at 40% 25%,#70524d,#392c38 75%);box-shadow:var(--sh-piece),inset 0 0 0 3px #f2d8a3,inset 0 0 0 6px #49363a,inset 0 0 0 7px #b98c5a}
+:is(.twelve-scene,.mp-scene) .prize b{font:700 43px/.95 Georgia,serif}
+:is(.twelve-scene,.mp-scene) .wood-rack,:is(.twelve-scene,.mp-scene) .tile-rack{padding:12px 22px 14px;border-radius:10px;background:var(--grain),linear-gradient(0deg,#a5764d 0 5%,#593a28 8%,#866345 69%,#725038);box-shadow:inset 0 2px 0 #d6aa79,0 6px 0 #4b3426,0 12px 18px #271e1855}
+:is(.twelve-scene,.mp-scene) .goita-table{position:absolute;inset:18px 59px 122px;border-radius:20px;background:repeating-linear-gradient(0deg,#d2ba823b 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,#9d89513d 0 1px,transparent 1px 3px),radial-gradient(ellipse at 40% 36%,#e9d9af,#c7b885);border:12px solid #705035;outline:2px solid #473827;box-shadow:inset 0 0 0 5px #526653,inset 0 0 0 7px #d4c694,inset 0 0 22px #796f4b,var(--sh-board)}
+:is(.twelve-scene,.mp-scene) .goita-name{display:block;border-radius:4px;background:#344d41;color:#fff3d5;padding:4px 14px;font-weight:700}
+:is(.twelve-scene,.mp-scene) .goita-name.team1{background:#70462e}
+:is(.twelve-scene,.mp-scene) .goita-piece { display:block; width:var(--p); height:calc(var(--p)*1.29); overflow:visible; }
+:is(.twelve-scene,.mp-scene) .goita-play{display:grid;justify-items:center;gap:5px;color:#5b513e;font-weight:700}
+:is(.twelve-scene,.mp-scene) .attack-name{display:inline-flex;align-items:center;gap:15px;color:#6f523a;border-block:1px solid #aa9067;padding:5px 16px;font-weight:700}
+:is(.twelve-scene,.mp-scene) .attack-name strong{font:800 36px/1.25 "Noto Serif CJK JP",serif;color:#3d2c1d}
 .twelve-scene .qtray{width:244px;text-align:center;padding:13px 10px 14px;border-radius:19px;background:var(--grain),linear-gradient(110deg,#9e744e,#62432f);border:5px solid #674832;box-shadow:inset 0 1px 1px #e1bc90,var(--sh-board);color:#fff1cd}
 .twelve-scene .tray-title{font-size:15px;font-weight:700}
 .twelve-scene .qpool{display:grid;grid-template-columns:repeat(4,50px);grid-auto-rows:58px;justify-content:center;background:#4b382d;border-radius:11px;padding:5px 3px;box-shadow:inset 0 3px 5px #2b1e18;margin-top:8px}
@@ -49,13 +49,13 @@
 .twelve-scene .ghost-cell.picked{box-shadow:inset 0 0 0 3px #99712f;background:#efd599}
 .twelve-scene .ghost-cell .exit{position:absolute;font:800 33px/1 sans-serif;color:#846c49;opacity:.8}
 .twelve-scene .dest-dot{position:absolute;bottom:6px;right:6px;border:2px solid #7c5f30;background:#ffe2a3;border-radius:50%;width:13px;height:13px}
-.twelve-scene .tile-melds{display:grid;grid-template-columns:repeat(3,max-content);gap:22px 36px;align-items:start;justify-items:start}
+:is(.twelve-scene,.mp-scene) .tile-melds{display:grid;grid-template-columns:repeat(3,max-content);gap:22px 36px;align-items:start;justify-items:start}
 .twelve-scene .tile-table{bottom:168px}
-.twelve-scene .rummi-tile{position:relative;display:grid;align-items:start;justify-items:center;padding-top:6px;width:43px;height:61px;border:1px solid #bba782;border-radius:6px;background:linear-gradient(130deg,#fff9e5,#ede0bc);box-shadow:inset 0 2px #fff9e9,1px 3px 0 #ad9b78,1px 5px 3px #1a221f75;color:#aa3930;font:700 34px/1 Georgia,serif}
-.twelve-scene .rummi-tile i{position:absolute;bottom:6px;width:11px;height:2px;border-radius:2px;background:currentColor}
-.twelve-scene .rummi-tile.t1{color:#2a5e9d}.twelve-scene .rummi-tile.t2{color:#302d28}.twelve-scene .rummi-tile.t3{color:#a36712}.twelve-scene .rummi-tile.t4{color:#a73d60}
-.twelve-scene .tile-rack{min-width:568px;display:grid;justify-items:start;gap:11px;padding:12px 25px 15px}
-.twelve-scene .tile-rack .rummi-tile{width:42px;height:54px;padding-top:5px;font-size:31px}
+:is(.twelve-scene,.mp-scene) .rummi-tile{position:relative;display:grid;align-items:start;justify-items:center;padding-top:6px;width:43px;height:61px;border:1px solid #bba782;border-radius:6px;background:linear-gradient(130deg,#fff9e5,#ede0bc);box-shadow:inset 0 2px #fff9e9,1px 3px 0 #ad9b78,1px 5px 3px #1a221f75;color:#aa3930;font:700 34px/1 Georgia,serif}
+:is(.twelve-scene,.mp-scene) .rummi-tile i{position:absolute;bottom:6px;width:11px;height:2px;border-radius:2px;background:currentColor}
+:is(.twelve-scene,.mp-scene) .rummi-tile.t1{color:#2a5e9d}:is(.twelve-scene,.mp-scene) .rummi-tile.t2{color:#302d28}:is(.twelve-scene,.mp-scene) .rummi-tile.t3{color:#a36712}:is(.twelve-scene,.mp-scene) .rummi-tile.t4{color:#a73d60}
+:is(.twelve-scene,.mp-scene) .tile-rack{min-width:568px;display:grid;justify-items:start;gap:11px;padding:12px 25px 15px}
+:is(.twelve-scene,.mp-scene) .tile-rack .rummi-tile{width:42px;height:54px;padding-top:5px;font-size:31px}
 .twelve-scene .peg-board {
   width:498px; height:498px; border-radius:50%; position:relative;
   background:linear-gradient(112deg,#fff0cf88,#efcf96aa 58%,#dab47799),var(--grain),#f4d699;
@@ -102,19 +102,19 @@
 .twelve-scene .twelve-control.ghost-cell.picked{background:#efd599}
 .twelve-scene .twelve-control.peg-socket,.twelve-scene .twelve-static.peg-socket{position:absolute;background:var(--socket)}
 .twelve-scene .maid-pointer-aim .pc{outline:3px solid var(--mark);outline-offset:2px}
-.twelve-scene .tile-set{display:flex;align-items:center;gap:4px}
-.twelve-scene .tile-set .piece-row{max-width:228px;flex-wrap:wrap}
-.twelve-scene .tile-add{border:1px dashed #ffdd91;color:#ffebb8;border-radius:5px;width:26px;height:40px}
-.twelve-scene .tile-picked { z-index:1; }
-.twelve-scene .tile-picked .rummi-tile {
+:is(.twelve-scene,.mp-scene) .tile-set{display:flex;align-items:center;gap:4px}
+:is(.twelve-scene,.mp-scene) .tile-set .piece-row{max-width:228px;flex-wrap:wrap}
+:is(.twelve-scene,.mp-scene) .tile-add{border:1px dashed #ffdd91;color:#ffebb8;border-radius:5px;width:26px;height:40px}
+:is(.twelve-scene,.mp-scene) .tile-picked { z-index:1; }
+:is(.twelve-scene,.mp-scene) .tile-picked .rummi-tile {
   border-color:#6e4017; outline:2px solid #ffe184; outline-offset:1px;
   background:linear-gradient(145deg,#fff3c9,#f3d58e);
   box-shadow:inset 0 0 0 2px #a16628, inset 0 3px #fff6d0, 0 4px 6px #1b17179c;
 }
-.twelve-scene .tile-melds.scroll-table{width:740px;max-height:256px;overflow:auto;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px;column-gap:20px;justify-items:center;padding:6px}
-.twelve-scene .tile-rack{max-width:814px;max-height:156px;overflow:auto;min-height:70px}
-.twelve-scene .tile-rack .piece-row{justify-content:flex-start;flex-wrap:wrap}
-.twelve-scene .bid-reveal.won{outline:3px solid var(--mark);outline-offset:3px;border-radius:8px}
+:is(.twelve-scene,.mp-scene) .tile-melds.scroll-table{width:740px;max-height:256px;overflow:auto;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px;column-gap:20px;justify-items:center;padding:6px}
+:is(.twelve-scene,.mp-scene) .tile-rack{max-width:814px;max-height:156px;overflow:auto;min-height:70px}
+:is(.twelve-scene,.mp-scene) .tile-rack .piece-row{justify-content:flex-start;flex-wrap:wrap}
+:is(.twelve-scene,.mp-scene) .bid-reveal.won{outline:3px solid var(--mark);outline-offset:3px;border-radius:8px}
 
 /* ================= 新規9ゲーム(js/boards/nine.js) ================= */
 .nine-scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--ns,1));isolation:isolate;line-height:1.2;font-family:"Noto Sans CJK JP",sans-serif}
@@ -359,13 +359,13 @@
 .t62-deck .d3{transform:translate(6px,-6px);background:linear-gradient(158deg,#662720,#471812)}
 .t62-deck .d2{transform:translate(3px,-3px);background:linear-gradient(158deg,#732b21,#521c14)}
 .t62-hand{display:flex;justify-content:center;align-items:flex-end}
-.t62-hand.mob>.t62-card,.t62-hand.mob>.t62-hand-btn{margin-left:-32px}
-.t62-hand.mob>.t62-card:first-child,.t62-hand.mob>.t62-hand-btn:first-child{margin-left:0}
 .t62-hand>.t62-card{margin-left:-13px;transform-origin:50% 92%}
 .t62-hand>.t62-card:first-child{margin-left:0}
 .t62-hand-btn{margin-left:-13px}
 .t62-hand-btn:first-child{margin-left:0}
 .t62-hand-btn .t62-card{transform-origin:50% 92%}
+.t62-hands{display:grid;gap:12px}
+.t62-hand.mob{gap:10px}.t62-hand.mob>*{margin-left:0!important}
 .t62-card.hand.sel{border:2.5px solid #e8b93c;z-index:5;box-shadow:0 0 0 3px rgba(232,185,60,.35),0 12px 20px rgba(50,28,8,.45),inset 0 1px 0 #fff}
 .t6-rev-cell em{display:block;min-height:15px}
 .t6-hand{position:relative;width:0;height:0}
@@ -666,10 +666,10 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .quarto-hit:disabled,.quarto-chosen{pointer-events:none}
 .quarto-hit:focus-visible,.quarto-hit.gp-focus{outline:2px solid var(--mark,#efb34b);outline-offset:2px;box-shadow:0 0 0 1px #3a261a}
 /* ごいた: 伏せた駒(自分の物は表で見えるが、伏せていると分かるよう薄く)。手駒の台は 8 枚分の幅で固定し、出すたびに縮まないように(2026-12-05) */
-.twelve-scene .goita-play.hid .goita-piece,.goires-pc.hid .goita-piece{opacity:.55}
-.twelve-scene .goita-play.hid small,.goires-pc.hid small{color:#7a6a8a}
-.twelve-scene .wood-rack{min-width:calc(8 * 63px + 7 * 12px + 44px);box-sizing:border-box;display:flex;justify-content:center}
-.twelve-scene .goita-grid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 6px;justify-content:center}
+:is(.twelve-scene,.mp-scene) .goita-play.hid .goita-piece,.goires-pc.hid .goita-piece{opacity:.55}
+:is(.twelve-scene,.mp-scene) .goita-play.hid small,.goires-pc.hid small{color:#7a6a8a}
+:is(.twelve-scene,.mp-scene) .wood-rack{min-width:calc(8 * 63px + 7 * 12px + 44px);box-sizing:border-box;display:flex;justify-content:center}
+:is(.twelve-scene,.mp-scene) .goita-grid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 6px;justify-content:center}
 html.reduce .cy-reveal{animation:none!important;opacity:1}
 .pig-took{opacity:.75}
 .ig-taken{opacity:.35}

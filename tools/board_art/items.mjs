@@ -152,14 +152,16 @@ ITEMS.reversi = flat(RV, RV, 1, 170, () => {
   return add(G(), f, rim(RV, RV, [[0, 0, 4.03, 4.03]], .5, woodMat('darkframe', { ...DARK, expr: `wc=abs(q.y)>abs(q.x)?${woodExpr('darkframe', 3, 'q.yxz', DARK)}:${woodExpr('darkframe', 5, 'q', DARK)};` })));
 });
 // ヘックス(js/boards/fix.js の hex と同じ寸法)
-for (const n of [7, 9, 11]) {
-  const R = 20, W = Math.sqrt(3) * R, M = 22, X = (r, c) => M + W / 2 + c * W + r * W / 2, Y = (r) => M + R + r * 1.5 * R, w = Math.round(X(n - 1, n - 1) + W / 2 + M), h = Math.round(Y(n - 1) + R + M), u = 31;
-  ITEMS['hex-' + n] = flat(w, h, u, 1500 / (w / u), () => {
-    const m = maps(w, h, u, 2000 / w, (x, rx) => {
+// v = 縦長版(スマホの縦持ち用。hex-<路>-v)。x と y を入れ替えて描く。赤 = 上と下、青 = 左と右 は同じ(色も入れ替える)
+for (const v of [0, 1]) for (const n of [7, 9, 11]) {
+  const R = 20, W = Math.sqrt(3) * R, M = 22, X = (r, c) => M + W / 2 + c * W + r * W / 2, Y = (r) => M + R + r * 1.5 * R, w0 = Math.round(X(n - 1, n - 1) + W / 2 + M), h0 = Math.round(Y(n - 1) + R + M), u = 31, w = v ? h0 : w0, h = v ? w0 : h0, red = v ? '#3f6798' : '#a9493d', blue = v ? '#a9493d' : '#3f6798';
+  ITEMS['hex-' + n + (v ? '-v' : '')] = flat(w, h, u, 1500 / (w0 / u), () => {
+    const m = maps(w, h, u, 2000 / w0, (x, rx) => {
+      if (v) for (const c of [x, rx]) c.transform(0, 1, 1, 0, 0, 0);
       const P = [[X(0, 0) - W / 2 - 14, Y(0) - R - 9], [X(0, n - 1) + W / 2 + 5, Y(0) - R - 9], [X(n - 1, n - 1) + W / 2 + 14, Y(n - 1) + R + 9], [X(n - 1, 0) - W / 2 - 5, Y(n - 1) + R + 9]], C = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2];
       const poly = (c, pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.closePath(); c.fill(); };
-      x.fillStyle = '#8a6748'; x.fillRect(0, 0, w, h);
-      for (const [a, b, col] of [[0, 1, '#a9493d'], [2, 3, '#a9493d'], [1, 2, '#3f6798'], [3, 0, '#3f6798']]) poly(x, [P[a], P[b], C], col);
+      x.fillStyle = '#8a6748'; x.fillRect(0, 0, w0, h0);
+      for (const [a, b, col] of [[0, 1, red], [2, 3, red], [1, 2, blue], [3, 0, blue]]) poly(x, [P[a], P[b], C], col);
       rx.fillStyle = '#fff'; poly(rx, P, '#c8c8c8');
       const hexP = (cx, cy, k) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - 30); return [cx + k * Math.cos(a), cy + k * Math.sin(a)]; });
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const cx = X(r, c), cy = Y(r); poly(x, hexP(cx, cy, R + .6), '#5b432b'); poly(rx, hexP(cx, cy, R + .4), '#505050'); }
@@ -189,10 +191,11 @@ ITEMS.chinese = flat(104, 100, 4.875, 72, (w, h, u) => {
   const g = add(G(), new THREE.Mesh(g0, woodMat('oak', { ...o, paint: m }))), b = woodMat('oak', { ...o, A: '#a07c52', B: '#7d5c39', rough: .95, coat: 0, env: 0 }); at.forEach(([x, y]) => g.add(bowl(x, y, .275, .27, b))); return g;
 }, { span: 12.5 });
 // バックギャモン: 木の箱の中に、象嵌の三角(js/boards/fix2.js の backgammon と同じ寸法)
-ITEMS.backgammon = flat(200, 140, 14, 110, (w, h, u) => {
+// v = 縦長版(スマホの縦持ち用。backgammon-v)。時計回りに 90 度回した形(自分の上がりの置き場が手前)
+for (const v of [0, 1]) ITEMS['backgammon' + (v ? '-v' : '')] = flat(v ? 140 : 200, v ? 200 : 140, 14, 110, (w, h, u) => {
   const W = 200, H = 140, F = 6, TW = 13, BAR = 12, OFFW = 16, left0 = F, right0 = F + 6 * TW + BAR, field = F + 12 * TW + BAR, X = (i) => { const c = i >= 12 ? i - 12 : 11 - i; return (c < 6 ? left0 + c * TW : right0 + (c - 6) * TW) + TW / 2; };
-  const m = maps(W, H, u, 10, (x, rx) => { x.fillStyle = '#d9cba9'; x.fillRect(0, 0, W, H); for (let i = 0; i < 24; i++) { const t = i >= 12, y0 = t ? F : H - F, y1 = t ? F + 52 : H - F - 52, dark = (i % 2 === 0) === t; for (const [c, e, col] of [[rx, .1, '#b0b0b0'], [x, .5, dark ? '#97503f' : '#54705f'], [rx, .9, '#fff']]) { c.fillStyle = col; c.beginPath(); c.moveTo(X(i) - TW / 2 + e, y0); c.lineTo(X(i) + TW / 2 - e, y0); c.lineTo(X(i), y1 - e * 3); c.closePath(); c.fill(); } } x.fillStyle = '#4c3525'; x.fillRect(field + 1, 0, OFFW + 4, H); }, { grain: .55, depth: .5, blur: 2 });
+  const m = maps(v ? H : W, v ? W : H, u, 10, (x, rx) => { if (v) for (const c of [x, rx]) c.transform(0, 1, -1, 0, H, 0); x.fillStyle = '#d9cba9'; x.fillRect(0, 0, W, H); for (let i = 0; i < 24; i++) { const t = i >= 12, y0 = t ? F : H - F, y1 = t ? F + 52 : H - F - 52, dark = (i % 2 === 0) === t; for (const [c, e, col] of [[rx, .1, '#b0b0b0'], [x, .5, dark ? '#97503f' : '#54705f'], [rx, .9, '#fff']]) { c.fillStyle = col; c.beginPath(); c.moveTo(X(i) - TW / 2 + e, y0); c.lineTo(X(i) + TW / 2 - e, y0); c.lineTo(X(i), y1 - e * 3); c.closePath(); c.fill(); } } x.fillStyle = '#4c3525'; x.fillRect(field + 1, 0, OFFW + 4, H); }, { grain: .55, depth: .5, blur: 2 });
   const fl = slab(w - .1, h - .1, .2, .05, .01, woodMat('maple', { paint: m, rough: .6, coat: .15, seed: 3 })); fl.position.z = -.2;
-  const c = (x0, y0, x1, y1) => [((x0 + x1) / 2 - W / 2) / u, -((y0 + y1) / 2 - H / 2) / u, (x1 - x0) / 2 / u, (y1 - y0) / 2 / u];
+  const c = (x0, y0, x1, y1) => { const X0 = ((x0 + x1) / 2 - W / 2) / u, Y0 = -((y0 + y1) / 2 - H / 2) / u, a = (x1 - x0) / 2 / u, b = (y1 - y0) / 2 / u; return v ? [Y0, -X0, b, a] : [X0, Y0, a, b]; };
   return add(G(), fl, rim(w, h, [c(left0, F, left0 + 6 * TW, H - F), c(right0, F, right0 + 6 * TW, H - F), c(field + 2, F, field + 2 + OFFW, H / 2 - .8), c(field + 2, H / 2 + .8, field + 2 + OFFW, H - F)], .5, woodMat('darkframe', { ...DARK, seed: 6 })));
 });
