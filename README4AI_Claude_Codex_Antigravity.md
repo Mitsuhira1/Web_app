@@ -56,6 +56,12 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-22 / Claude / 発電所シミュレータ: 3号機の手順書を 2号機と同じ書式で作り直した(未公開)
+- 5 冊: EOP-BWR-00〜10・ARP-BWR-01〜22(01〜12 は警報窓、13〜22 は警報履歴だけに出る警報)・OP-BWR-01〜05・OM-BWR-01〜07・SIM-BWR-01〜03。原稿は `tools/manual/bwr/*.js`、組版は `node tools/manual/build.js bwr`、試験は `node tools/test_manual_bwr.js`。
+- 3号機は同じ盤の番号が 2 つの盤にある(61-21 など)。主操作盤に無い重なる番号には「安全系 61-21」のように盤の名を付けた。試験で見ている。
+- `js/difficulty.js` の警報窓からのつなぎを、2号機だけの固定から「ARP-<号機>-<窓の並び順>」に直した(`PPSManWin.code`)。手順書のある号機はどれも同じ仕組みで開く。
+- 起動・停止は画面のボタンで、異常は計算と画面で通して値を取った。見つけた計算・盤のおかしい所は直さず `docs/CHECKLIST_PENDING.md` に書いた。手順書は今の動きに合わせてあるので、直した時は手順書も直す。
+
 ### 2026-12-22 / Claude / 発電所シミュレータ: 2号機の手順書を実物の書式で作り直した(公開)
 - ユーザーの指示「この書き方で2号機を1基分仕上げて」。5 冊: 非常時運転手順書(EOP-PWR-00〜10)・警報処置手順書(ARP-PWR-01〜20、警報窓 1 枚に 1 文書)・起動・停止手順書(OP-PWR-01〜05)・運転技術規程(OM-PWR-01〜07)・シミュレータの操作説明(SIM-PWR-01〜03)。
 - **HTML と PDF は手で直さない**。原稿 `tools/manual/pwr/*.js` を直して、`cd web/power-sim && NODE_PATH=$(npm root -g) node tools/manual/build.js pwr` で組み直す(和文フォントが要る: `apt-get install fonts-noto-cjk`)。図の値は `figdata.js` がエンジンで計算する。直したら `node tools/test_manual_pwr.js`(警報窓の題と並び・盤の番号・文書番号のつなぎ)。

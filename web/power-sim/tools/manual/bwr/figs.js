@@ -78,7 +78,7 @@ function map() {
   o.push(L(P(D.down), 2.4)); const d = D.down, m = (i, s, dx, dy, a) => { const q = P([d[i]])[0]; o.push(`<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="#000" stroke="none"/>`, T(q[0] + dx, q[1] + dy, s, { a: a || "start", s: 15 })); };
   const near = (W, Q) => d.reduce((k, q, i) => Math.abs(q[0] - W) + Math.abs(q[1] - Q) < Math.abs(d[k][0] - W) + Math.abs(d[k][1] - Q) ? i : k, 0);
   m(0, "定格", 10, 20); m(near(59.8, 77), "速度 75 %", 12, 18); m(near(57.3, 44.8), "制御棒 3 ノッチ挿入", 12, 6); m(near(24.7, 25.9), "速度 45 %", 12, 16); m(d.length - 1, "低速・5 %", 12, 4);
-  o.push(T(X(33), Y(60) + 6, "振動除外", { s: 16 }), T(X(20), Y(75), "スクラム", { s: 15 }), T(X(82), Y(81), "ロードライン 100 %", { s: 15 }));
+  o.push(T(X(33), Y(60) + 6, "振動除外", { s: 16 }), T(X(20), Y(75), "スクラム", { s: 15 }), T(X(80), Y(73), "ロードライン 100 %", { s: 15 }));
   o.push(`<rect x="${l}" y="${t}" width="${w - l - r}" height="${h - t - b}" stroke-width="1"/>`, T((l + w - r) / 2, h - 12, "炉心流量（%）", { s: 15 }), `<g transform="translate(18 ${(t + h - b) / 2})rotate(-90)">${T(0, 0, "熱出力（%）", { s: 15 })}</g>`);
   return svg(w, h, 0, 0, o.join(""), 140);
 }
