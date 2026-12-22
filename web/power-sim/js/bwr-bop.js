@@ -500,11 +500,11 @@
 
     sim.condAvailKgS = fcOut.cpCapTph / 3.6;   // 復水ポンプが送れる量が、給水できる量の上限になる
 
-    // L8 水位高トリップ (+0.85m 相当)
-    if (st.waterLevelM > 0.85 && !this._bypFlag('l8trip') && !st.turbineTripped) {
-      sim.tripTurbine();
-      this._maint.pushMsg('原子炉水位高 L8: タービン・給水ポンプ保護トリップ', this.t);
-    }
+    // L8 水位高トリップ (+0.85m)。動作 (タービントリップ・給水ポンプ停止・RCIC/HPCS の注水停止) は engine-bwr.js の 1 か所で行う。
+    // 前はここではタービンだけを止め、給水ポンプは +1.5m まで回り続けていた (2026-12-22)
+    sim.l8SetM = this._bypFlag('l8trip') ? Infinity : 0.85;
+    if (sim.l8Trip && !this._l8Msg) this._maint.pushMsg('原子炉水位高 L8: タービン・給水ポンプ保護トリップ', this.t);
+    this._l8Msg = !!sim.l8Trip;
 
     // 6. タービン・MSR・オフガス・HWC
     var msrEff = (this.msr.on && !broken.msr) ? 1.0 : 0.0;
@@ -557,7 +557,7 @@
       if (!busA && !busB) { rcwOn = 0; rswOn = 0; }
     }
     var rcwCool = (rcwOn > 0 && rswOn > 0) ? Math.min(rcwOn, rswOn) : 0;
-    sf.rcwTempC = clamp(relax(sf.rcwTempC, rcwCool > 0 ? (24 + (st.thermalFrac * 8) / rcwCool) : 68, dt, 45), 18, 85);
+    sf.rcwTempC = clamp(relax(sf.rcwTempC, rcwCool > 0 ? (24 + (st.thermalFrac * 8 + (st.sdcMW || 0) * 0.07) / rcwCool) : 68, dt, 45), 18, 85);
 
     // 非常用ディーゼル EDG-A / EDG-B / EDG-H (HPCS専用)
     sf.edg.forEach(function (e, idx) {
@@ -575,6 +575,14 @@
     // RHR 5モード運転
     var rhrRun = rhr.pumps.filter(function (p) { return p.run; }).length;
     var rhrCooling = (rhrRun > 0 && rcwCool > 0 && rhr.mode !== 'off');
+    // 停止時冷却の配管は低圧用なので、原子炉圧力が 0.95 MPa を超えると入口弁が閉じてポンプも止まる。水位低 L3 でも閉じる
+    if (rhr.mode === 'sdc' && rhrRun > 0 && (st.pressureMPa > 0.95 || (st.waterLevelM < -1.0 && sim.levelProt))) {
+      rhr.pumps.forEach(function (p) { p.run = false; }); rhr.mode = 'off'; rhrRun = 0; rhrCooling = false;
+      this._maint.pushMsg('停止時冷却 SDC 自動隔離 (' + (st.pressureMPa > 0.95 ? '原子炉圧力 0.95 MPa 超' : '原子炉水位低 L3') + ')', this.t);
+    }
+    sim.sdcPumps = rhr.mode === 'sdc' && !pcv.failed ? rhrRun : 0;   // 炉水の除熱は engine-bwr.js の熱収支に入る
+    sim.sdcSinkC = rcwCool > 0 ? sf.rcwTempC : 200;                   // 補機冷却水が止まると冷やせない
+    sim.lpciPumps = rhr.mode === 'lpci' ? rhrRun : 0;
     rhr.flowTph = rhrRun > 0 && rhr.mode !== 'off' ? rhrRun * 420 : 0;
     rhr.hxOutTempC = clamp(relax(rhr.hxOutTempC, rhrCooling ? (sf.rcwTempC + 6) : pcv.spTempC, dt, 25), 20, 120);
 
@@ -596,7 +604,7 @@
       + outSteamKgS * 2.2;                     // ベント・破損口から出る蒸気の蒸発熱
     pcv.spTempC = clamp(pcv.spTempC + (spInMW - spOutMW) * 1e6 * dt / (spMassKg * 4186), 18, 200);
     // HPCS・LPCS は S/P から吸い込む
-    pcv.spLevelM = clamp(pcv.spLevelM + (spHeatKgS - outSteamKgS - (st.hpcsKgS || 0) - (st.lpcsKgS || 0) - (rhr.mode === 'lpci' && rhrRun > 0 ? rhrRun * 120 : 0)) * dt / (1000 * 280), 5.5, 9.99);
+    pcv.spLevelM = clamp(pcv.spLevelM + (spHeatKgS - outSteamKgS - (st.hpcsKgS || 0) - (st.lpcsKgS || 0) - (st.lpciKgS || 0)) * dt / (1000 * 280), 5.5, 9.99);
 
     // ドライウェル・ウェットウェル圧力: 窒素 (温度で膨張) + プール水温の飽和蒸気圧 + 水素
     var tK = pcv.spTempC + 273.15;
@@ -770,10 +778,10 @@
     if (name === 'og-rec-off') { og.recombOn = false; return true; }
     if (name === 'hwc-on') { og.hwcOn = true; pushMsg('水素水化学 HWC 注入開始'); return true; }
     if (name === 'hwc-off') { og.hwcOn = false; return true; }
-    if (name === 'ehc-p-up') { sim.setPressureSetpoint(clamp((sim.pressureSetMPa || 7.07) + 0.05, 6.2, 7.6)); return true; }
-    if (name === 'ehc-p-dn') { sim.setPressureSetpoint(clamp((sim.pressureSetMPa || 7.07) - 0.05, 6.2, 7.6)); return true; }
-    if (name === 'bpv-up') { sim.bpvStep(1); return true; }
-    if (name === 'bpv-dn') { sim.bpvStep(-1); return true; }
+    if (name === 'ehc-p-up') { sim.setPressureSetpoint((sim.pressureSetMPa || 7.07) + 0.05); return true; }
+    if (name === 'ehc-p-dn') { sim.setPressureSetpoint((sim.pressureSetMPa || 7.07) - 0.05); return true; }
+    if (name === 'bpv-up') { sim.bpvStep(1, 0.01); return true; }
+    if (name === 'bpv-dn') { sim.bpvStep(-1, 0.01); return true; }
 
     var tbr = this._tb.act(name, {
       canReset: !sim.scramActive, resetBlockMsg: '原子炉スクラム中',

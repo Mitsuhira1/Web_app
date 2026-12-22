@@ -974,7 +974,7 @@ function refresh() {
   $("flowAutoBtn").classList.toggle("on", !!st.flowAuto); $("flowManBtn").classList.toggle("on", !st.flowAuto);
   setLamp("tgLamp", !st.turbineTripped && bs.tb.rolling); setHTML("tgRpm", Math.round(bs.tb.rpm) + " <small>rpm</small>");
   setLamp("brLamp", !!bs.tb.brk); setLamp("rcicLamp", !!st.rcicRun); setLamp("bpvLamp", st.bypassKgS > 1);
-  setHTML("bpvWin", fmt((st.bypassFrac || 0) * 100, 0) + " <small>%</small>");
+  setHTML("bpvWin", fmt(st.bpvPos * 100, 0) + " <small>%</small>");
   setLamp("hpcsLamp", !!st.hpcsOn); setLamp("lpcsLamp", !!st.lpcsOn); setLamp("slcLamp", !!st.slcOn);
   const fpOn = st.feedPumpOn || [true, true, true], nFp = fpOn.filter(Boolean).length;
   for (let i = 0; i < 3; i++) {
@@ -999,10 +999,10 @@ window.__bwrRenderNow = refresh;
 PPSMA.sim(() => sim);
 PPSMA.add({ id: "fw", name: "給水弁", tag: "FCV-101", grp: "T", auto: true, stroke: 15, ramp: 40, get: s => s.feedValve, set: (s, v) => s.setFeedValve(v), isAuto: s => s.feedAuto, setAuto: (s, on) => { s.setFeedAuto(on); refresh(); } });
 PPSMA.add({ id: "rcp", kind: "sp", name: "再循環速度", tag: "66-11", grp: "R", lo: 0, hi: 120, labels: [0, 60, 120], unit: "%", dec: 0, cells: 3, sp: s => s.getState().recircPumpCmd * 100, pv: s => s.getState().recircPumpSpeed * 100, dn: s => s.setRecircSpeed(Math.max(0, s.getState().recircPumpCmd - 0.05)), up: s => s.setRecircSpeed(Math.min(1.15, s.getState().recircPumpCmd + 0.05)), after: () => refresh() });
-PPSMA.add({ id: "pset", kind: "sp", name: "圧力設定", tag: "68-11", grp: "T", lo: 5, hi: 8, labels: [5, 6.5, 8], unit: "MPa", dec: 2, cells: 3, sp: s => s.getState().pressureSetMPa, pv: s => s.getState().pressureMPa, dn: s => s.setPressureSetpoint(Math.max(5.5, s.getState().pressureSetMPa - 0.05)), up: s => s.setPressureSetpoint(Math.min(7.6, s.getState().pressureSetMPa + 0.05)), after: () => refresh() });
+PPSMA.add({ id: "pset", kind: "sp", name: "圧力設定", tag: "68-11", grp: "T", lo: 0, hi: 8, labels: [0, 4, 8], unit: "MPa", dec: 2, cells: 3, sp: s => s.getState().pressureSetMPa, pv: s => s.getState().pressureMPa, dn: s => s.setPressureSetpoint(s.getState().pressureSetMPa - 0.05), up: s => s.setPressureSetpoint(s.getState().pressureSetMPa + 0.05), after: () => refresh() });
 PPSMA.add({ id: "load", kind: "sp", name: "給電指令", tag: "68-12", grp: "T", lo: 0, hi: 1200, labels: [0, 600, 1200], unit: "MW", dec: 0, cells: 4, sp: s => s.getState().gridDemandMW, pv: s => s.getState().electricMW, dn: s => s.setGridDemandMW(Math.max(0, s.getState().gridDemandMW - 25)), up: s => s.setGridDemandMW(Math.min(1100, s.getState().gridDemandMW + 25)), after: () => refresh() });
-PPSMA.add({ id: "ehcp", kind: "sp", name: "EHC 圧力", tag: "53-11", lo: 5, hi: 8, labels: [5, 6.5, 8], unit: "MPa", dec: 2, sp: s => s.getState().pressureSetMPa, pv: s => s.getState().pressureMPa, dn: () => bop.act("ehc-p-dn"), up: () => bop.act("ehc-p-up"), after: () => refresh() });
-PPSMA.add({ id: "bpv2", kind: "sp", name: "バイパス弁", tag: "53-12", lo: 0, hi: 100, labels: [0, 50, 100], unit: "%", dec: 0, sp: s => (s.getState().bypassFrac || 0) * 100, pv: s => (s.getState().bypassFrac || 0) * 100, dn: () => bop.act("bpv-dn"), up: () => bop.act("bpv-up"), after: () => refresh() });
+PPSMA.add({ id: "ehcp", kind: "sp", name: "EHC 圧力", tag: "53-11", lo: 0, hi: 8, labels: [0, 4, 8], unit: "MPa", dec: 2, sp: s => s.getState().pressureSetMPa, pv: s => s.getState().pressureMPa, dn: () => bop.act("ehc-p-dn"), up: () => bop.act("ehc-p-up"), after: () => refresh() });
+PPSMA.add({ id: "bpv2", kind: "sp", name: "バイパス弁", tag: "53-12", lo: 0, hi: 100, labels: [0, 50, 100], unit: "%", dec: 0, sp: s => { const g = s.getState(); return (g.bpvMan >= 0 ? g.bpvMan : g.bpvPos) * 100; }, pv: s => s.getState().bpvPos * 100, dn: () => bop.act("bpv-dn"), up: () => bop.act("bpv-up"), after: () => refresh() });
 
 for (let i = 0; i < 2; i++) {
   $("rcStart" + i).onclick = () => { sim.startRecircPump(i); refresh(); }; $("rcStop" + i).onclick = () => { sim.stopRecircPump(i); refresh(); };

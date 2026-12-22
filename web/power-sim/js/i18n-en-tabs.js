@@ -553,6 +553,8 @@ window.PPS_EN_TABS = {
   "停": "S",
   "停止": "STOP",
   "停止時冷却 SDC は原子炉圧力 <= 0.95 MPa で投入可": "SDC NEEDS REACTOR PRESS <= 0.95 MPa",
+  "停止時冷却 SDC 自動隔離 (原子炉圧力 0.95 MPa 超)": "SDC AUTO ISOLATED (REACTOR PRESS > 0.95 MPa)",
+  "停止時冷却 SDC 自動隔離 (原子炉水位低 L3)": "SDC AUTO ISOLATED (REACTOR LEVEL LOW L3)",
   "偶発故障": "FAULTS",
   "偶発故障・巻戻し": "FAULTS / BACKTRACK",
   "元弁": "ROOT V",

@@ -11,6 +11,7 @@ var ng = 0;
 function check(name, ok, info) { console.log((ok ? 'ok ' : 'NG ') + name + (info ? ' (' + info + ')' : '')); if (!ok) ng++; }
 function mk() {
   var sim = sb.PowerPlantSimBWR.createSimulator('cold_shutdown'), b = new sb.BwrBOP.BwrBOP(sim, 'cold_shutdown');
+  b.act('rhr-stop-1'); b.act('rhr-mode-off');   // 冷態停止は RHR-A が停止時冷却で運転中。昇温の前に止める (2026-12-22 から SDC が炉水を冷やす)
   sim.setRecircSpeed(0.45); sim.startRecircPump(0); sim.startRecircPump(1);
   for (var i = 0; i < 60; i++) b.step(1, 1);
   sim.startFeedPump(2);
