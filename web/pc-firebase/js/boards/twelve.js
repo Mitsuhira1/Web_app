@@ -335,7 +335,7 @@ function ginResult(b,A) {
     if (!A.reduce) A.cut({ who: { name: A.name(lr.roundWinner) }, text: typeName+'!', tone: 'gold', font: 'mo', ms: 1700 });
     // 結果は「次のラウンドへ」を押すまで残す(QA 2026-12-04: 数秒で次のラウンドが始まり、CPU の手札も見えず検算できなかった)
     const hands=(lr.hands||[]).map((h,p)=>`<div class="ginres-row"><b>${esc(A.name(p))}${p===lr.knocker?'<small>ノック</small>':''}</b><span class="ginres-cards">${h.melds.map(m=>`<span class="ginres-meld">${m.map(c=>card(c,34)).join('')}</span>`).join('')}${h.dead.length?`<span class="ginres-dead">${h.dead.map(c=>card(c,34)).join('')}</span>`:''}</span><em>${p===lr.knocker?lr.kDw:lr.dDw}点</em></div>`).join('');
-    const ginSheet=()=>A.sheet(`<h2>${lr.roundNo?lr.roundNo+'ラウンド目・':''}${typeName}　${esc(A.name(lr.roundWinner))} +${lr.pts}点</h2>${lr.type!=='knock'?`<p>${typeName}のボーナス 25点を含む</p>`:''}<div class="ginres">${hands}</div><div class="btns"><button class="btn gold" id="ginNext">${last?'試合の結果へ':'次のラウンドへ'}</button></div>`,(box)=>{const ok=box.querySelector('#ginNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>{ok.focus({preventScroll:true}); for(let e=box;e&&e!==document.body;e=e.parentElement) e.scrollTop=0;},0);}});
+    const ginSheet=()=>A.result(`<h2>${lr.roundNo?lr.roundNo+'ラウンド目・':''}${typeName}　${esc(A.name(lr.roundWinner))} +${lr.pts}点</h2>${lr.type!=='knock'?`<p>${typeName}のボーナス 25点を含む</p>`:''}<div class="ginres">${hands}</div><div class="btns"><button class="btn gold" id="ginNext">${last?'試合の結果へ':'次のラウンドへ'}</button></div>`,(box)=>{const ok=box.querySelector('#ginNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>{ok.focus({preventScroll:true}); for(let e=box;e&&e!==document.body;e=e.parentElement) e.scrollTop=0;},0);}});
     setTimeout(ginSheet,A.reduce?0:1400*A.speed);
     A.anim(1500);
     A.sfx('CARD_FLIP', 60);
@@ -406,7 +406,7 @@ function goitaResult(b,A) {
       const me=ownSeat(b);
       const rows=[0,1,2,3].map(seat=>`<div class="goires-row ${seat===lr.winnerSeat?'win':''}"><b class="team${seat%2}">${esc(A.name(seat))}</b><span>${lr.played[seat].map(x=>`<span class="goires-pc${x.h?' hid':''}">${piece(x.p,b,30)}<small>${x.r==='block'?'受け':x.h||x.r==='hide'?'伏せ':'攻め'}</small></span>`).join('')}</span><span class="goires-left">${lr.left[seat].length?`残り${lr.left[seat].length}枚`:''}</span></div>`).join('');
       const teamName=(t)=>[0,1,2,3].filter(i=>i%2===t).map(i=>esc(A.name(i))).join('・');
-      setTimeout(()=>A.sheet(`<h2>${lr.roundNo}ラウンド目・${esc(A.name(lr.winnerSeat))} が上がり　+${lr.pts}点</h2><div class="goires">${rows}</div><div class="rscore num">${[0,1].map(t=>`<span>${teamName(t)} <b>${(lr.teamScores||b.teamScores)[t]}点</b></span>`).join('')}</div><div class="btns"><button class="btn gold" id="goNext">次のラウンドへ</button></div>`,(box)=>{const ok=box.querySelector('#goNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>ok.focus(),0);}}),A.reduce?0:900*A.speed);
+      setTimeout(()=>A.result(`<h2>${lr.roundNo}ラウンド目・${esc(A.name(lr.winnerSeat))} が上がり　+${lr.pts}点</h2><div class="goires">${rows}</div><div class="rscore num">${[0,1].map(t=>`<span>${teamName(t)} <b>${(lr.teamScores||b.teamScores)[t]}点</b></span>`).join('')}</div><div class="btns"><button class="btn gold" id="goNext">次のラウンドへ</button></div>`,(box)=>{const ok=box.querySelector('#goNext'); if(ok){ok.onclick=()=>A.closeSheet(); setTimeout(()=>ok.focus(),0);}}),A.reduce?0:900*A.speed);
     }
   }
   goitaSeen.add(A.handle+':?');
@@ -916,6 +916,24 @@ function flashVultureMob(wrap,b,A) {
     removeAfter(el,A,A.reduce?1200:900);
   });
 }
+// 札・駒の動きが終わるまで、盤の中の字(獲得の枚数・第n戦・引き取りの知らせなど)と勝った札の枠を、動く前のままにする
+// (前は、札がめくれる前に「獲得 2枚」や「引き取り」と出て、結果が先に分かった 2026-12-22)
+const labelKey=(el,root)=>{ const p=[]; for(let e=el;e&&e!==root;e=e.parentElement) p.push(e.style.left?e.style.left+','+e.style.top:e.classList[0]+':'+[...e.parentElement.children].filter(x=>x.classList[0]===e.classList[0]).indexOf(e)); return p.join('/'); };
+const labelsOf=(wrap)=>[...wrap.querySelectorAll('.board-label, .board-note')];
+const readLabels=(wrap)=>new Map(labelsOf(wrap).map(e=>[labelKey(e,wrap),e.innerHTML]));
+function holdLabels(wrap,A,old,b) {
+  const wait=(animUntil-performance.now())/(A.speed||1);
+  if(A.reduce||!old||wait<120) return;
+  const back=[];
+  for(const e of labelsOf(wrap)) {
+    const was=old.get(labelKey(e,wrap)), now=e.innerHTML;
+    if(was===now) continue;
+    if(was!=null) { e.innerHTML=was; back.push(()=>{ e.innerHTML=now; }); }
+    else { e.style.visibility='hidden'; back.push(()=>{ e.style.visibility=''; }); }
+  }
+  if(b.kind==='war') wrap.querySelectorAll('.pc.hi').forEach(e=>{ e.classList.remove('hi'); back.push(()=>e.classList.add('hi')); });
+  if(back.length) A.later(wait-20,()=>back.forEach(f=>f()));
+}
 function removeAfter(el,A,wait) {
   el.animate([{opacity:1},{opacity:0}],{duration:160*A.speed,delay:wait*A.speed,fill:'forwards'}).finished.then(()=>el.parentElement.remove(),()=>{});
   A.anim(wait+160);
@@ -957,8 +975,10 @@ function renderTwelve(b,base) {
   fitScene(wrap);
   if (!previous||previous.handle!==A.handle||previous.moves!==A.view.moves) {
     const boxes=readPositions(wrap);
+    const labels=readLabels(wrap);
     animateMove(wrap,b,A,previous);
-    previous={handle:A.handle,moves:A.view.moves,board:b,boxes};
+    if(previous&&previous.handle===A.handle&&previous.moves+1===A.view.moves&&previous.board.me===b.me) holdLabels(wrap,A,previous.labels,b);
+    previous={handle:A.handle,moves:A.view.moves,board:b,boxes,labels};
   }
 }
 

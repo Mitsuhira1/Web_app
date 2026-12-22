@@ -312,6 +312,10 @@
 .ig-hz svg{width:20px;height:20px}
 .ig-hz.removed{opacity:.45;text-decoration:line-through}
 .ig-banner{font-size:17px;font-weight:700;text-align:center}
+/* タイルがめくれてから知らせる */
+.cy-reveal.ig-banner.late{animation-delay:.45s;animation-fill-mode:both}
+/* 結果の札を見せている間の、動く前の盤 */
+.nine-was{display:contents;pointer-events:none}
 .ig-bust{color:#FF8A75}
 /* 6ニムト */
 .t6-card{position:relative;display:inline-grid;place-items:center;width:var(--cw);aspect-ratio:5/7.1;border-radius:8%/11%;background:linear-gradient(160deg,#FFFDF6,#F1E7CE);box-shadow:0 3px 7px #00000038,inset 0 0 0 1px #D8C9A3;color:#33302A;flex:none}

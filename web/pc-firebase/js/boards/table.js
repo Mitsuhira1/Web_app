@@ -53,10 +53,11 @@
         if (src) { const q = src.getBoundingClientRect(); dx = q.left + q.width / 2 - (r.left + r.width / 2); dy = q.top + q.height / 2 - (r.top + r.height / 2); }
         // 札の大きさは変えない(縮めて飛ばすと、着く時に札がふくらんで見える)。自分の手札から出す札は最初から見えている
         const mine = fromSeat === A.mySeat || fromSeat < 0;
-        e.animate([{ transform: `translate(${dx}px,${dy}px) rotate(${dx > 0 ? 14 : -14}deg)`, opacity: mine ? 1 : .2 }, { transform: 'none', opacity: 1 }], { duration: ms * A.speed, delay: i * 70 * A.speed, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' });
+        e.animate([{ transform: `translate(${dx}px,${dy}px) rotate(${dx > 0 ? 14 : -14}deg)`, opacity: mine ? 1 : fromSeat === 99 ? 0 : .2 }, { transform: 'none', opacity: 1 }], { duration: ms * A.speed, delay: i * 70 * A.speed, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' });
       });
     });
-    A.anim(ms + 150);
+    const cnt = document.querySelectorAll('#boardwrap .tw ' + sel.split(',').join(', #boardwrap .tw ')).length;
+    A.anim(ms + 150 + Math.max(0, cnt - 1) * 70);
   }
   // 山札から引いた札を飛ばす。自分の手札の新しい札は山札から手札の位置へ、ほかの人の分は裏の札を山札から席へ
   function flyFromStock(A, mineSel, others, ms = 360) {
@@ -104,7 +105,7 @@
       const order = t.prev.map((pl, i) => [pl, i]).filter(([pl]) => pl >= 0).sort((x, y) => x[0] - y[0]);
       const list = `<ol class="rrank">${order.map(([pl, i]) => `<li class="${i === me ? 'me' : ''}"><b>${esc(names[pl] || `${pl + 1}位`)}</b><span>${esc(A.name(i))}</span></li>`).join('')}</ol>`;
       if (A.isOnline) A.cut({ text: `${pr + 1}回戦 終了`, tone: 'dark', ms: 1800 });
-      else A.sheet(`<h2>${pr + 1}回戦の結果</h2>${list}<div class="btns"><button class="btn gold" id="dfNext">次の回へ</button></div>`, (box) => { const bt = box.querySelector('#dfNext'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
+      else A.result(`<h2>${pr + 1}回戦の結果</h2>${list}<div class="btns"><button class="btn gold" id="dfNext">次の回へ</button></div>`, (box) => { const bt = box.querySelector('#dfNext'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
     }
     // 札の交換(2 回戦から): だれがだれに何を渡したか。前は画面に何も出ず「交換されていない」ように見えた(2026-12-04 QA)。
     // 自分が渡した・もらった札だけ名前を出す(ほかの人どうしは枚数だけ)
@@ -118,7 +119,7 @@
       prev[exKey] = 1;
       const rows = exPairs.map(([f, to]) => `<li class="${f === me || to === me ? 'mine' : ''}"><span>${esc(A.name(f))} → ${esc(A.name(to))}</span><em>${esc(exLine(f, to))}</em></li>`).join('');
       if (A.isOnline) { const mine = exPairs.filter(([f, to]) => f === me || to === me).map(([f, to]) => `${A.name(f)}→${A.name(to)} ${exLine(f, to)}`).join(' / '); if (mine) A.cut({ text: '札の交換', sub: mine, tone: 'dark', ms: 2200 }); }
-      else A.sheet(`<h2>札の交換</h2><ul class="dfex">${rows}</ul><div class="btns"><button class="btn gold" id="dfExOk">OK</button></div>`, (box) => { const bt = box.querySelector('#dfExOk'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
+      else A.result(`<h2>札の交換</h2><ul class="dfex">${rows}</ul><div class="btns"><button class="btn gold" id="dfExOk">OK</button></div>`, (box) => { const bt = box.querySelector('#dfExOk'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
     }
     const rankOf = (p) => t.place[p] >= 0 ? `${t.place[p] + 1}位で上がり` : t.prev[p] >= 0 ? titlesFor(total)[t.prev[p]] || '' : '';
     A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === me ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(rankOf(i) || (mb(A) && t.passed[i] ? 'パス' : t.pts[i] + '点'))}</span></span>${cnt(A, t.n[i])}</div>`).join(''));
@@ -253,6 +254,7 @@
   }
 
   // ------------------------------------------------------------ Oh, No!
+  let prevUc = null;
   function uno(b, A) {
     const t = b.tbl, me = A.mySeat, human = A.view.human, total = t.n.length;
     const next = A.view.toMove >= 0 ? (A.view.toMove + t.dir + total) % total : -1;
@@ -399,8 +401,13 @@
         const ms = ohAnimate(document.querySelector('#boardwrap .udisc .pc.new svg'), info.kind, info.color, info.chosen, 380 * sp, 1 / sp,
           () => typeof cutOn === 'function' && cutOn(), (w) => A.anim(w / sp));
         if (ms) A.anim(ms / sp + 120);
+        // ワイルドで選んだ色は、札が燃え広がって色が付いてから「いまの色」に出す
+        const disc = ms && (info.kind === 'wild' || info.kind === '+4') && prevUc && prevUc.h === A.handle && document.querySelector('#boardwrap .udisc');
+        const tag = disc && disc.querySelector('small');
+        if (tag) { const now = tag.innerHTML; tag.innerHTML = prevUc.tag; disc.style.setProperty('--uc', prevUc.uc); A.after(() => { tag.innerHTML = now; disc.style.setProperty('--uc', col); }); }
       }
     }
+    prevUc = { h: A.handle, uc: col, tag: `<i style="background:${col}"></i>いまの色: ${OCN[t.color] || ''}` };
     if (drawnMine || drew.length) flyFromStock(A, drawnMine ? '.hand2 .pc.udrawn' : '', drew);
     if (t.swapping && human && t.swap.length && !A.sheetOpen()) sheetBtns(A, '手札を取りかえる相手を選ぶ', t.swap.map((p) => [`${A.name(p)}(${t.n[p]}枚)`, t.mSwap + p]));
     const acts = [];
@@ -476,7 +483,7 @@
         hanaSeen.add(key);
         const txt = String(t.result).replace(/(\d+)番/g, (m, k) => (A.view.seats[+k - 1] ? A.name(+k - 1) : m));
         const canNext = human && A.view.legal.includes(2);
-        setTimeout(() => A.sheet(`<h2>${t.round + 1}局目の結果</h2><p>${esc(txt)}</p><div class="rscore num">${[me, opp].map((i) => `<span>${esc(A.name(i))} <b>${t.pts[i]}文</b></span>`).join('')}</div><div class="btns"><button class="btn gold" id="hanaNext">次の局へ</button></div>`, (box) => {
+        setTimeout(() => A.result(`<h2>${t.round + 1}局目の結果</h2><p>${esc(txt)}</p><div class="rscore num">${[me, opp].map((i) => `<span>${esc(A.name(i))} <b>${t.pts[i]}文</b></span>`).join('')}</div><div class="btns"><button class="btn gold" id="hanaNext">次の局へ</button></div>`, (box) => {
           const ok = box.querySelector('#hanaNext'); if (!ok) return; setTimeout(() => ok.focus(), 0);
           ok.onclick = () => { A.closeSheet(); const v = typeof view !== 'undefined' ? view : null; if (v && v.human && v.board && v.board.tbl && v.board.tbl.phase === 3 && v.board.tbl.round === t.round && v.legal.includes(2)) A.play(2); };
         }), 0);
@@ -486,6 +493,7 @@
   const hanaSeen = new Set();
 
   // ------------------------------------------------------------ ポーカー・テキサスポーカー
+  let prevPk = null;
   function poker(b, A) {
     const t = b.tbl, me = A.mySeat, human = A.view.human, total = t.chips.length, hold = t.g === 'holdem';
     // 終了直後は状態が次の手に進んでいるため、終わった手までの数を出す(結果ダイアログ表示中の「N+1」対策)
@@ -504,8 +512,17 @@
     const mybet = `<div class="mybet">${t.bets[me] ? chip(t.bets[me]) : ''}${t.dealer === me && !mb(A) ? dlr(A) : ''}</div>`;
     const handHtml = handRow(mine, mine.map((c, k) => pc(c.id, `${c.tog >= 0 && (mask >> c.tog) & 1 ? 'on swap' : ''} ${c.tog >= 0 && human ? 'tap' : ''} ${nf.includes(me * 100 + c.id) ? 'new' : ''}`, `data-k="${k}"`)).join(''), 'few' + (fold(me) ? ' folded' : ''));
     pokerResult(t, A); holdemResult(t, A);
+    const pkInfo = (center.match(/<div class="pinfo">[\s\S]*?<\/div>/) || [''])[0], pkOld = prevPk && prevPk.h === A.handle ? prevPk.info : '';
     A.board(wrap('oval pk', seats + center + mybet, handHtml), (d) => { if (d.k == null || !human) return; const c = mine[+d.k]; if (c && c.tog >= 0) { A.sel = mask ^ (1 << c.tog); A.sfx('TAP'); A.redraw(); } });
-    if (nf.length && nf.length <= 5) { fly(A, '.comm .pc.new, .hand2 .pc.new', 99, 340); }
+    const newComm = nf.filter((k) => k >= 9000).length, turned = /flipin/.test(seats); // 場に出た札・見せ合いでめくれた札
+    if (nf.length && (nf.length <= 5 || newComm)) fly(A, '.comm .pc.new, .hand2 .pc.new', 99, 340);
+    if (hold && (newComm || turned)) {
+      // 場札が着く・手札がめくれるまでは、配当などの行を前のままにし、結果の窓は少し見せてから出す
+      const ms = Math.max(newComm ? 340 + (newComm - 1) * 70 : 0, turned ? 420 : 0);
+      if (pkOld) A.swap(document.querySelector('#boardwrap .pinfo'), pkOld, ms);
+      A.anim(ms + (t.payouts.length ? 450 : 60));
+    }
+    prevPk = { h: A.handle, info: pkInfo };
     A.acts(b.buttons.map((x) => ({ label: x.base && x.en ? (mask ? `${[0, 1, 2, 3, 4].filter((k) => (mask >> k) & 1).length}枚 替える` : '替えない') : x.label, move: x.base ? x.m + mask : x.m, enabled: human && x.en !== false, cls: /コール|チェック|替え|次の手/.test(x.label) || (x.base && x.en) ? 'gold' : '' })));
   }
 
@@ -533,7 +550,7 @@
       const name = open && !folded && t.board.length === 5 ? HR[best5(cs.concat(t.board))] : '';
       return `<li class="${win ? 'win' : ''} ${folded ? 'fold' : ''}"><b>${esc(A.name(p))}</b><span class="pkr">${cs.map((c) => pc(folded ? -1 : c, 'mini')).join('')}</span><span>${folded ? '降り' : esc(name)}</span><i>${win ? '+' + t.payouts[p] : ''}</i></li>`;
     }).join('');
-    setTimeout(() => A.sheet(`<h2>${t.round + 1}手目の結果</h2><div class="pkr hdboard">${t.board.map((c) => pc(c, 'mini')).join('')}</div><ul class="pkres hd">${rows}</ul><div class="btns"><button class="btn gold" id="hdNext">次の手へ</button></div>`, (box) => {
+    setTimeout(() => A.result(`<h2>${t.round + 1}手目の結果</h2><div class="pkr hdboard">${t.board.map((c) => pc(c, 'mini')).join('')}</div><ul class="pkres hd">${rows}</ul><div class="btns"><button class="btn gold" id="hdNext">次の手へ</button></div>`, (box) => {
       const ok = box.querySelector('#hdNext'); if (!ok) return; setTimeout(() => ok.focus(), 0);
       ok.onclick = () => { A.closeSheet(); const v = typeof view !== 'undefined' ? view : null; if (v && v.human && v.board && v.board.tbl && v.board.tbl.street >= 4 && v.board.tbl.round === t.round && v.legal.includes(3)) A.play(3); };
     }), 0);
@@ -549,7 +566,7 @@
     const rows = t.prev.map((cs, p) => `<li class="${win.has(p) ? 'win' : ''} ${t.prevFold && t.prevFold[p] ? 'fold' : ''}"><b>${esc(A.name(p))}</b><span class="pkr">${cs.map((c) => pc(t.prevFold && t.prevFold[p] && p !== A.mySeat ? -1 : c, 'mini')).join('')}</span>${win.has(p) ? '<i>勝ち</i>' : t.prevFold && t.prevFold[p] ? '<i class="f">降り</i>' : ''}</li>`).join('');
     setTimeout(() => A.sheet(`<h2>${t.hand}ゲーム目の結果${t.result ? '・' + esc(t.result) : ''}</h2><ul class="pkres">${rows}</ul><div class="btns"><button class="btn gold" id="pkResOk">次のゲームへ</button></div>`, (box) => {
       const ok = box.querySelector('#pkResOk'); if (ok) { ok.onclick = () => A.closeSheet(); setTimeout(() => ok.focus(), 0); }
-    }), 300);
+    }), 0);
   }
 
   // ------------------------------------------------------------ ブラックジャック
@@ -580,14 +597,31 @@
     const tableAll = `${table}
       ${seats}<div class="bjme ${A.view.toMove === me && !A.view.outcome ? 'turn' : ''}"><span class="bjwho">${A.face ? A.face(24) : ''}${esc(A.name(me))}</span>${t.hands[me].length ? `<div class="bjrow">${handsHtml(me, '')}</div>` : ''}</div>`;
     A.board(wrap('oval bjt2', tableAll, null), () => {});
-    if (nf.length && nf.length < 12) { requestAnimationFrame(() => document.querySelectorAll('#boardwrap .pc.new').forEach((e, i) => e.animate([{ transform: 'translate(30cqw,-40cqh) rotate(40deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340 * A.speed, delay: i * 110 * A.speed, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }))); A.anim(340 + nf.length * 110); }
+    // 札はプレイヤー → ディーラーの順に着く。合計・勝ち負けの札と所持金は、その札が着いてから替える(前は、札が飛んでいる間に「勝ち」と出た 2026-12-22)
+    let landed = 0;
+    if (nf.length && nf.length < 12 && !A.reduce) {
+      const news = [...document.querySelectorAll('#boardwrap .pc.new')], order = news.filter((e) => !e.closest('.bjd')).concat(news.filter((e) => e.closest('.bjd')));
+      const at = (e) => order.indexOf(e) * 110 + 340; landed = 340 + (order.length - 1) * 110;
+      const sum = (cs) => { let v = cs.reduce((a, c) => a + val(c), 0), ace = cs.filter((c) => val(c) === 11).length; while (v > 21 && ace-- > 0) v -= 10; return v; };
+      const was = (box, cs, isNew) => { // その組の合計の札を、着くまで前の合計にしておく
+        const pcs = [...box.querySelectorAll('.bjc .pc')], late = pcs.filter((e) => order.includes(e)), tag = box.querySelector('.bjt'); if (!late.length || !tag) return;
+        const old = cs.filter((c, i) => c >= 0 && !isNew(c, i)), v = sum(old);
+        A.swap(tag, old.length ? `<span class="bjt ${v === 21 ? 'bjack' : ''}">${v}</span>` : `<span class="bjt" style="visibility:hidden">${tag.textContent}</span>`, Math.max(...late.map(at)));
+      };
+      const boxes = (p, el) => el && [...el.querySelectorAll('.bjh')].forEach((box, k) => { const h = t.hands[p][k]; if (!h) return;
+        was(box, h.c, (c, i) => nf.includes(p * 1000 + k * 300 + i * 53 + c));
+        if (t.delta) A.swap(box.querySelector('.res'), chip(h.bet), landed + 120); });
+      const seatsEl = [...document.querySelectorAll('#boardwrap .bjo')]; others.forEach((p, i) => boxes(p, seatsEl[i])); boxes(me, document.querySelector('#boardwrap .bjme'));
+      const dEl = document.querySelector('#boardwrap .bjd'); if (dEl) was(dEl, t.dealer, (c, i) => nf.includes(8000 + i * 60 + c));
+      requestAnimationFrame(() => order.forEach((e, i) => e.animate([{ transform: 'translate(30cqw,-40cqh) rotate(40deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340 * A.speed, delay: i * 110 * A.speed, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }))); A.anim(340 + nf.length * 110);
+    }
     // 回の結果: 数が決まったらすぐに自分の勝ち負けをカットインで表示。終わったら札を引き上げて、次に賭ける
     const newRes = t.delta && (!prevBj || prevBj.h !== A.handle || prevBj.r !== t.round);
     if (newRes) {
-      if (t.dealer.length === 2 && t.dealerTotal === 21) setTimeout(() => A.cut({ who: { name: 'ディーラー' }, text: 'ブラックジャック', tone: 'dark', font: 'yo', ms: 1300 }), 100);
-      const dm = t.delta[me]; setTimeout(() => A.cut({ text: dm > 0 ? '勝ち' : dm < 0 ? '負け' : '引き分け', sub: dm ? `${dm > 0 ? '+' : ''}${dm}` : '', tone: dm > 0 ? 'gold' : 'dark', font: 'yo', ms: 1200 }), 220);
-      const r0 = t.round; setTimeout(() => { bjCleared[A.handle + ':' + r0] = true; document.querySelectorAll('#boardwrap .bjc .pc').forEach((e, i) => e.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(0,-40cqh) rotate(-20deg)', opacity: 0 }], { duration: 320, delay: i * 25, fill: 'forwards' })); setTimeout(() => A.redraw(), 400); }, 2100 * A.speed);
-      A.anim(2500);
+      if (t.dealer.length === 2 && t.dealerTotal === 21) A.later(landed + 100, () => A.cut({ who: { name: 'ディーラー' }, text: 'ブラックジャック', tone: 'dark', font: 'yo', ms: 1300 }));
+      const dm = t.delta[me]; A.later(landed + 220, () => A.cut({ text: dm > 0 ? '勝ち' : dm < 0 ? '負け' : '引き分け', sub: dm ? `${dm > 0 ? '+' : ''}${dm}` : '', tone: dm > 0 ? 'gold' : 'dark', font: 'yo', ms: 1200 }));
+      const r0 = t.round; A.later(landed + 2100, () => { bjCleared[A.handle + ':' + r0] = true; document.querySelectorAll('#boardwrap .bjc .pc').forEach((e, i) => e.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(0,-40cqh) rotate(-20deg)', opacity: 0 }], { duration: 320, delay: i * 25, fill: 'forwards' })); setTimeout(() => A.redraw(), 400); });
+      A.anim(landed + 2500); A.info(landed + 120);
     }
     prevBj = { h: A.handle, r: t.round };
     A.acts(b.buttons.map((x) => ({ label: x.label, move: x.m, enabled: human && x.en !== false, cls: /ヒット|50賭/.test(x.label) ? 'gold' : '' })));
