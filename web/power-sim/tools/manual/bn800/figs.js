@@ -48,7 +48,7 @@ function panels({ w, h, x0, x1, xt, xl, P, wmm, gap = 36 }) {
   P.forEach((p, pi) => {
     const Y = v => y + h - (v - p.y0) / (p.y1 - p.y0) * h, end = pi === P.length - 1;
     o.push(T(lx, y - 8, p.t, { a: "start", s: 16 }));
-    p.yt.forEach(v => { if (v > p.y0 && v < p.y1) o.push(L([[lx, Y(v)], [w - rx, Y(v)]], .4)); o.push(L([[lx - 5, Y(v)], [lx, Y(v)]], 1), T(lx - 9, Y(v) + 5.5, v.toFixed(p.f || 0), { a: "end", s: 15 })); });
+    p.yt.forEach(v => { if (v > p.y0 && v < p.y1) o.push(L([[lx, Y(v)], [w - rx, Y(v)]], .4)); o.push(L([[lx - 5, Y(v)], [lx, Y(v)]], 1), T(lx - 9, Y(v) + 5.5, v.toFixed(p.f || 0).replace("-", "−"), { a: "end", s: 15 })); });
     xt.forEach(v => { o.push(L([[X(v), y + h], [X(v), y + h + 5]], 1)); if (end) o.push(T(X(v), y + h + 21, String(v), { s: 15 })); });
     o.push(`<rect x="${lx}" y="${y}" width="${w - lx - rx}" height="${h}" stroke-width="1"/>`);
     p.S.forEach(s => { o.push(L(s.d.filter(a => a[0] >= x0 && a[0] <= x1).map(a => [X(a[0]).toFixed(1), Y(a[1]).toFixed(1)]), 2, s.dash)); });
@@ -60,9 +60,9 @@ function panels({ w, h, x0, x1, xt, xl, P, wmm, gap = 36 }) {
 }
 const az = () => panels({ w: 900, h: 260, x0: 0, x1: 4, xt: [0, 1, 2, 3, 4], xl: "АЗ からの時間（時間）", wmm: 140, P: [
   { t: "炉入口 Na（℃）", y0: 200, y1: 600, yt: [200, 250, 300, 350, 400, 450, 500, 550, 600], S: [{ d: D.az.auto.filter(a => a[1] <= 600) }, { d: D.az.f3, dash: "9 5" }, { d: D.az.f5, dash: "3 4" }, { d: D.az.f8 }],
-    N: [[1.2, 540, "給水調節弁 自動のまま", "end"], [2.55, 392, "手動 3 %"], [2.55, 324, "手動 5 %"], [1.0, 270, "手動 8 %", "end"]] }] });
+    N: [[1.2, 512, "給水調節弁 自動のまま", "end"], [2.55, 411, "手動 3 %"], [2.55, 326, "手動 5 %"], [0.95, 264, "手動 8 %", "end"]] }] });
 const p2 = () => panels({ w: 900, h: 220, x0: 0, x1: 10, xt: [0, 2, 4, 6, 8, 10], xl: "ГЦН-2 が 1 台止まってからの時間（分）", wmm: 140, P: [
-  { t: "炉出口 Na（℃）", y0: 480, y1: 600, yt: [480, 500, 520, 540, 560, 580, 600], S: [{ d: D.p2.none }, { d: D.p2.ks, dash: "9 5" }], N: [[2.1, 580, "何もしない（575 ℃ で АЗ）"], [3, 520, "20 秒後に КС「高」で 60 % まで下げる"]] }] });
+  { t: "炉出口 Na（℃）", y0: 480, y1: 600, yt: [480, 500, 520, 540, 560, 580, 600], S: [{ d: D.p2.none }, { d: D.p2.ks, dash: "9 5" }], N: [[2.1, 585, "何もしない（575 ℃ で АЗ）"], [3, 525, "20 秒後に КС「高」で 60 % まで下げる"]] }] });
 const ks = () => panels({ w: 900, h: 220, x0: 0, x1: 100, xt: [0, 20, 40, 60, 80, 100], xl: "КС 挿入（%）", wmm: 140, P: [
   { t: "КС の反応度（pcm）", y0: -6000, y1: 0, yt: [-6000, -5000, -4000, -3000, -2000, -1000, 0], S: [{ d: D.ks }] }] });
 module.exports = { system, az, p2, ks };
