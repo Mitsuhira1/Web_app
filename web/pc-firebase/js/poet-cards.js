@@ -201,7 +201,7 @@ const poetCards = (() => {
       <div class="poet-reveal poet-own" data-count="${score}" data-score="${score}" style="--k:${Math.min(1,Math.sqrt(score)/10).toFixed(3)}"
         aria-label="持ち札${score}枚">${top>=0 && score>0 ? face(top) : ''}</div>
       <div class="poet-tally"><span class="poet-identity">${seatIcon(state,player,index)}<span class="poet-name">${esc(player.name)}</span></span>
-      <span class="poet-role">${role || '&nbsp;'}</span></div>
+      <span class="poet-role${role ? '' : ' none'}">${role || '&nbsp;'}</span></div>
     </div>`;
   }
   function pileRow(state, canDraw) {

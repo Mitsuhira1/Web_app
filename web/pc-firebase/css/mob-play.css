@@ -264,7 +264,9 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .play-screen.mp .hand2 .pc.on,.play-screen.mp .hand2 .pc.on:hover{transform:translateY(-7px)}
 /* 枚数の多い手札は 2 段。枚数が減っても高さは変えない(卓の大きさが動かないように) */
 .play-screen.mp-v .boardwrap.k-cards .tw:is(.m2,.uno)>.hand2{height:calc(var(--cw)*2.8 + 18px);flex-direction:column;align-items:center;justify-content:center;gap:5px}
-.play-screen.mp-v .boardwrap.k-cards .tw:is(.m2,.uno)>.hand2:not(.rows){flex-direction:row}
+.play-screen.mp-v .boardwrap.k-cards .tw:is(.m2,.uno)>.hand2:not(.rows){flex-direction:row;height:calc(min(72px,(100cqw - 34px)/7,9.2cqh)*2.8 + 18px)}
+/* 7 枚までの 1 段の時は、2 段分の高さがあるので 1 枚を大きく(7 枚の時だけ少し重なる) */
+.play-screen.mp-v .boardwrap.k-cards .tw:is(.m2,.uno)>.hand2:not(.rows):not(.few){--cw:min(62px,calc((100cqw - 34px)/5.6),13cqh)}
 .play-screen.mp-v .boardwrap.k-cards .hand2 .mp-row{gap:0;width:100%}
 .play-screen.mp-v .boardwrap.k-cards .hand2.few{--cw:min(72px,calc((100cqw - 34px)/5.4),11cqh)}
 .play-screen.mp-v .boardwrap.k-cards .hand2.hanah{--cw:min(52px,calc((100cqw - 40px)/8),10cqh);height:calc(var(--cw)*1.65 + 12px)}
@@ -404,7 +406,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-h .tw .tseat.ms-l,.mp-h .tw .tseat.ms-r{top:calc(36cqh + 50px)!important}
 .mp-h .tw .tseat.ms-l{left:87px!important}.mp-h .tw .tseat.ms-r{left:calc(100cqw - 87px)!important}
 .mp-h .tw .tseat.ms-tl{left:27%!important}.mp-h .tw .tseat.ms-tr{left:73%!important}
-.mp-h .tw .tseat .scards .pc,.mp-h .tw .tseat .scards .pc.mini{--cw:min(30px,11cqh)}.mp-h .tw .tseat>.chips{display:none}
+.mp-h .tw .tseat .scards .pc,.mp-h .tw .tseat .scards .pc.mini{--cw:min(30px,11cqh)}.mp-h .tw .tseat>.chips{display:none}.mp-h.mpg-holdem .tw .tseat .scards .pc,.mp-h.mpg-holdem .tw .tseat .scards .pc.mini{--cw:min(27px,10cqh)}
 .play-screen.mp-h .boardwrap.k-cards .comm{--cw:min(66px,26cqh);gap:6px;top:50%}
 .mp-h .tw .pot{top:calc(50% + min(46px,18.2cqh) + 26px);flex-direction:row;gap:8px}.mp-h .tw .pot.mid{top:58%;flex-direction:column;gap:0}
 .mp-h .mybet{bottom:10px}
@@ -696,7 +698,12 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .play-screen.mpx .boardwrap.k-bozu{display:block}
 .mpx .poet-table{position:absolute;inset:0;height:auto;min-height:0;border-radius:24px}
 .mpx .poet-name{display:none}.mpx .poet-identity .avatar{width:26px;height:26px;font-size:13px}.mpx .poet-tally{display:flex;align-items:center;gap:7px;padding:3px 8px;max-width:none}.mpx .poet-identity{flex:none}.mpx .poet-role{white-space:nowrap}.mpx .poet-place.front .poet-name{max-width:none}
-.mpx .poet-role{font-size:13px}
+.mpx .poet-role{font-size:13px;min-width:0}.mpx .poet-tally{width:max-content;flex:none}.mpx .poet-role.none{display:none}
+/* 4 人からは席の間がせまいので、相手の役の字は持ち札が無い時(坊主で 0 枚)だけ、札の場所に出す。札がある時は絵で分かる */
+.mpx .poet-table:has(.poet-place~.poet-place~.poet-place~.poet-place) .poet-place:not(.front) .poet-role{position:absolute;left:50%;bottom:calc(100% + 3px);translate:-50% 0;color:var(--on-felt);font-size:12px}
+.mpx .poet-table:has(.poet-place~.poet-place~.poet-place~.poet-place) .poet-place:not(.front):has(.poet-own:not([data-count="0"])) .poet-role{display:none}
+.mp-h.mpg-bozu .poet-table:has(.poet-place~.poet-place~.poet-place~.poet-place~.poet-place) .poet-piles{top:46%;scale:.94}
+@media (max-width:350px){.mp-v.mpg-bozu .poet-piles{scale:.84;left:48.5%}.mp-v.mpg-bozu .poet-place.front .poet-reveal{width:min(28cqw,21cqh)}.mp-v.mpg-bozu .poet-table:not(:has(.poet-place~.poet-place~.poet-place~.poet-place)) .poet-piles{top:42.5%}}
 .mpx .poet-piles b,.mpx .poet-caption{font-size:13px}
 .play-screen.mp-h.mpg-bozu{background:var(--felt)}
 .mp-h.mpg-bozu .poet-piles{top:41%}.mp-h.mpg-bozu .poet-place.front .poet-reveal{width:min(24cqw,22cqh)}.mp-h.mpg-bozu .poet-place.front .poet-own{--depth:calc(var(--k,0)*20px)}
@@ -727,7 +734,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-h .mp-mine .mvs-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible}.mp-h .mp-mine .mvs-card{width:auto;min-width:0;height:50px;padding:0;font-size:12.5px;letter-spacing:-.03em}
 .mp-h .mp-mine .mvs-tgt{flex-wrap:wrap}.mp-h .mp-mine .mvs-tgt select{max-width:100%}
 .mpx.mpg-mine .mp-top .mp-ib{color:var(--ml-ink)}.mp-h.mpx .mp-top h2{flex:1}
-@media (max-height:350px){.mp-h.mpg-bozu .poet-piles{scale:.84;top:46%}.mpx .poet-place:not(.front) .poet-role{display:none}.mpx .poet-place:not(.front) .poet-tally{padding:2px 5px}
+@media (max-height:350px){.mp-h.mpg-bozu .poet-piles{scale:.84;top:46%}.mpx .poet-place:not(.front) .poet-tally{padding:2px 5px}
 .mp-h .mp-mine{gap:5px 8px}.mp-h .mp-mine .mvs-bar{width:118px;grid-template-columns:48px 1fr;font-size:12px}.mp-h .mp-mine .mvs-bar i{grid-column:2;grid-row:1}.mp-h .mp-mine .mvs-bar em{display:none}.mp-h .mp-mine .mine-foot>span:not(:empty){padding:3px 12px!important}}
 .mp-drawn .mp-mine :is(.mine-foot,.mine-tapseg,.mine-chips,.mvs-bars,.mvs-notice,.mvs-attacks){display:none!important}
 /* 落ち物 */
@@ -898,3 +905,10 @@ body:has(.mp-h) #sheet .mjhand.small .mjt.mid{--w:min(25px,3.2vw)}
 .mpg-roulette .mp-note{display:none}
 .play-screen.mp-h.mpg-roulette .rq-layout:is(.is-spinning,.is-settling,.is-leaving) .rq-wheel-panel{inset:-56px 0 -58px;border-radius:0}
 .play-screen.mp-h.mpg-roulette .rq-layout:is(.is-spinning,.is-settling,.is-leaving) .rq-wheel{width:min(92cqw,90cqh)}
+/* 横長の盤は、左右の列を細くして盤を大きくする */
+.mp-h.mpt-col:is(.mpg-hare,.mpg-mancala){--sw:clamp(104px,14.7vw,128px)}
+.mp-h.mpt-col:is(.mpg-hare,.mpg-mancala) .pl.mp-pl{padding:5px 8px;gap:1px 6px}.mp-h.mpt-col:is(.mpg-hare,.mpg-mancala) .mp-av{width:26px;height:26px}
+.mp-h.mpt-col.mpg-hare .nt{white-space:nowrap;letter-spacing:-.04em}
+@media (max-height:350px){.mp-h.mpt-col.mpg-hare .nt{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;overflow:visible;line-height:1.15}}
+/* 小さい画面の坊主めくり: 何人でも、相手の役の字は持ち札が無い時だけ札の場所に */
+@media (max-height:350px),(max-width:350px){.mpx .poet-place:not(.front) .poet-role{position:absolute;left:50%;bottom:calc(100% + 3px);translate:-50% 0;color:var(--on-felt);font-size:12px}.mpx .poet-place:not(.front):has(.poet-own:not([data-count="0"])) .poet-role{display:none}}
