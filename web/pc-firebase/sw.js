@@ -1,5 +1,5 @@
 // PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261222-nine-1";
+const CACHE = "asobipcfb-20261222-incan-1";
 const FILES = [
 "./js/boot.js",
 "./js/nine-core-loader.mjs",
@@ -152,6 +152,16 @@ const FILES = [
 "./css/fonts-extra.css",
 "./assets/coyote/rug.webp",
 "./assets/coyote/rug-v.webp",
+"./assets/board/explorer-0.webp",
+"./assets/board/explorer-1.webp",
+"./assets/board/explorer-2.webp",
+"./assets/board/explorer-3.webp",
+"./assets/board/explorer-4.webp",
+"./assets/board/explorer-5.webp",
+"./assets/board/stone-1.webp",
+"./assets/board/stone-10.webp",
+"./assets/board/stone-1b.webp",
+"./assets/board/stone-5.webp",
 "./assets/board/table.webp",
 "./assets/board/table-v.webp",
 "./assets/board/ship-0.webp",
@@ -177,6 +187,7 @@ const FILES = [
 "./assets/skull/cloth-4.webp",
 "./assets/skull/cloth-5.webp",
 "./js/boards/coyote-cards.js",
+"./js/boards/incan-cards.js",
 "./js/boards/skull-cards.js",
 "./licenses/bevan-OFL.txt",
 "./fonts/DelaGothicOne.woff2",

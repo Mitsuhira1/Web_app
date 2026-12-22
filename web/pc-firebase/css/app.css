@@ -16,8 +16,8 @@
 /* コヨーテの札の数字(数字と ×?MAX だけ) */
 @font-face{font-family:"Bevan";src:url(../fonts/Bevan-Num.woff2) format("woff2")}
 @font-face{font-family:"Zen Antique";src:url(../fonts/ZenAntique.woff2) format("woff2")}
-/* Zen Antique に無い字(百人一首の札で使う 6 字)だけを足す */
-@font-face{font-family:"Zen Antique";src:url(../fonts/ZenAntique-Extra.woff2) format("woff2");unicode-range:U+7BC1,U+8EAC,U+5C91,U+66B9,U+6BB7,U+6763}
+/* Zen Antique に無い字(百人一首の札で使う 6 字と、インカの黄金の「蛛」)だけを足す */
+@font-face{font-family:"Zen Antique";src:url(../fonts/ZenAntique-Extra.woff2) format("woff2");unicode-range:U+7BC1,U+8EAC,U+5C91,U+66B9,U+6BB7,U+6763,U+86DB}
 /* 並べ方: 左に細い柱(タブと人数)、中央に広い棚か盤、右に側板。机の上の実物(生成り・くるみ・フェルト・金) */
 :root{
   --bg:#F3EFE6; --bg2:#EFEADF; --surface:#FFFDF8; --surface2:#F1EBDF; --line:#E2D9C8;

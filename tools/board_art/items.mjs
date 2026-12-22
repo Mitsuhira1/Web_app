@@ -267,3 +267,25 @@ for (const v of [0, 1]) ITEMS['table' + (v ? '-v' : '')] = (q) => {
     const b = new THREE.Mesh(ball(.215, 0), plain(c, { roughness: .32, clearcoat: .6, clearcoatRoughness: .15, envMapIntensity: .8 })); b.position.copy(hd); return add(g, m, b);
   }, { shadow: .34 });
 }
+
+// ------------------------------------------------------------------ インカの黄金: 帽子をかぶった探検家の木の駒(席の色 0〜5)と、宝石(トルコ石 = 1・黒曜石 = 5・金 = 10)
+const EXPLORER = ['#a4582f', '#456088', '#6c5382', '#8e4257', '#4b7060', '#98773a']; // incan-cards.js の COLORS と同じ
+const explorer = () => {
+  const s = new THREE.Shape(), k = .0082, X = (x) => x * k, Y = (y) => (50 - y) * k, half = [['L', 9, 6], ['Q', 14, 6, 15.5, 11], ['L', 18, 20], ['L', 28, 21.5], ['Q', 32, 22.5, 31.5, 25.5], ['Q', 31, 28.5, 27, 28.5], ['L', 15.5, 29], ['Q', 16, 37, 11, 42], ['L', 14, 43.5], ['Q', 29, 46, 37, 54], ['Q', 41, 58.5, 37.5, 63], ['Q', 34, 66.5, 29, 64], ['L', 19.5, 60.5], ['Q', 21, 72, 28, 86], ['Q', 30.5, 91.5, 25, 92.5], ['L', 9, 92.5], ['Q', 5.5, 92.5, 4.5, 88], ['L', 0, 77]];
+  s.moveTo(0, Y(7.5)); let c = [0, 7.5]; const back = [];
+  for (const q of half) { back.push([q, c]); if (q[0] === 'L') s.lineTo(X(q[1]), Y(q[2])); else s.quadraticCurveTo(X(q[1]), Y(q[2]), X(q[3]), Y(q[4])); c = q.slice(-2); }
+  for (const [q, p] of back.reverse()) { if (q[0] === 'L') s.lineTo(X(-p[0]), Y(p[1])); else s.quadraticCurveTo(X(-q[1]), Y(q[2]), X(-p[0]), Y(p[1])); }
+  const g = new THREE.ExtrudeGeometry(s, { depth: .12, bevelEnabled: true, bevelSize: .02, bevelThickness: .026, bevelSegments: 6, curveSegments: 40 }); g.translate(0, 0, .026); return g;
+};
+const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
+EXPLORER.forEach((c, i) => { ITEMS['explorer-' + i] = topShot(one(explorer, () => woodMat('boxwood', { A: shade(c, 1.12), B: shade(c, .9), seed: 3 + i, rough: .42, coat: .35 }))); });
+// 割った石: 面を平らに見せる
+const rough3 = (seed, sx, sy, h) => () => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, m = new Map(); let n = seed; const rnd = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  for (let i = 0; i < p.count; i++) { const q = [p.getX(i), p.getY(i), p.getZ(i)], key = q.map((v) => v.toFixed(3)).join(); if (!m.has(key)) m.set(key, .82 + rnd() * .3); const f = m.get(key); p.setXYZ(i, q[0] * f * sx, q[1] * f * sy, Math.max(0, (q[2] * f * .62 + .5) * h)); }
+  g.computeVertexNormals(); return g; };
+Object.assign(ITEMS, {
+  'stone-1': topShot(one(rough3(7, .33, .31, .42), () => plain('#3f9a90', { roughness: .38, clearcoat: .5, flatShading: true }))),
+  'stone-1b': topShot(one(rough3(41, .31, .34, .4), () => plain('#379085', { roughness: .38, clearcoat: .5, flatShading: true }))),
+  'stone-5': topShot(one(rough3(23, .38, .34, .46), () => plain('#35323a', { roughness: .16, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.3, flatShading: true }))),
+  'stone-10': topShot(one(rough3(97, .4, .36, .5), () => plain('#d09a35', { metalness: .75, roughness: .34, envMapIntensity: 1.2, flatShading: true }))),
+});

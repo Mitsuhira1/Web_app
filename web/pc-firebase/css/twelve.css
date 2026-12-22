@@ -217,45 +217,31 @@
 #acts .btn.step:disabled{opacity:.5}
 @keyframes ldShake{0%,100%{transform:rotate(-8deg)}25%{transform:rotate(6deg) translateY(-7px)}55%{transform:rotate(-14deg) translateY(-3px)}80%{transform:rotate(-2deg) translateY(-6px)}}
 @keyframes ldRoll{0%{transform:translateY(-16px) rotate(-38deg);opacity:.4}55%{transform:translateY(3px) rotate(10deg);opacity:1}100%{transform:none}}
-/* インカの黄金 */
-.nine-scene .ig-table{border-radius:30px;background:radial-gradient(ellipse 130% 100% at 50% 30%,#3E5A3A 0%,#2A4228 55%,#18291A 100%);box-shadow:inset 0 0 0 10px #241A10,inset 0 0 60px #00000050,0 10px 24px #0003}
-.ig-tile{position:relative;display:inline-grid;place-items:center;width:var(--ts);height:var(--ts);border-radius:12px;background:linear-gradient(155deg,#CFC4A8,#A99B78);box-shadow:0 4px 9px #00000055,inset 0 0 0 2px #7A6C4C;color:#33302A}
-.ig-tile b{position:absolute;right:7px;bottom:3px;font-size:calc(var(--ts)*.30);font-family:var(--font)}
-.ig-tile .ig-gem{width:62%}
-.ig-tile .ig-gem svg{width:100%}
-.ig-tile.hazard{background:linear-gradient(155deg,#D8CDB2,#B3A37F)}
-.ig-tile.hazard svg{width:64%}
-.ig-tile .ig-hname{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:calc(var(--ts)*.15);font-weight:900}
-.ig-tile.back{background:linear-gradient(155deg,#8A7B58,#66582F);display:inline-grid}
-.ig-tile.back svg{width:56%;opacity:.8}
-.ig-tile.ig-new{animation:igFlip .5s cubic-bezier(.2,.8,.3,1)}
-@keyframes igFlip{0%{transform:rotateY(-88deg) scale(.92)}100%{transform:none}}
-.ig-tokens{display:flex;gap:4px}
-.ig-token{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;color:#fff;font-weight:900;font-size:14px;box-shadow:0 2px 5px #0007,inset 0 0 0 2px #FFFFFF55}
-.ig-camp{display:grid;place-items:center;gap:2px;width:64px;color:#E8D9A8;font-weight:900;font-size:13px}
-.ig-camp svg{width:44px}
-.ig-campbox{display:grid;gap:4px;justify-items:start}
-.ig-camp-lab{color:#E8D9A8;font-weight:900;font-size:14px;text-shadow:0 1px 3px #000}
-.ig-none{color:#B9AC8C}
-.ig-tags{display:flex;gap:8px}
-.ig-tag{padding:5px 13px;border-radius:999px;font-weight:900;font-size:15px;box-shadow:0 3px 7px #0005}
-.ig-tag.gem{background:#0E5A50;color:#B9F2E8}
-.ig-tag.art{background:#6E5410;color:#FFE9A8}
-.ig-svg{display:block}
-.ig-new{transform-box:fill-box;transform-origin:center;animation:igNew .5s cubic-bezier(.2,1.35,.4,1)}
-@keyframes igNew{0%{transform:scale(.3) rotate(-16deg);opacity:0}100%{transform:scale(1) rotate(0deg);opacity:1}}
-.nine-scene .ig-pchip em{min-width:47px;text-align:left;font-variant-numeric:tabular-nums}
-.nine-scene .ig-dec{display:inline-block;width:14px;text-align:center;color:#7BE495;font-weight:900;font-size:14px}
-.ig-hazards{display:flex;gap:6px}
-.ig-hz{display:inline-flex;align-items:center;gap:2px;background:#00000038;border-radius:999px;padding:3px 9px;color:#FFF3D6;font-weight:900;font-size:14px}
-.ig-hz svg{width:20px;height:20px}
-.ig-hz.removed{opacity:.45;text-decoration:line-through}
-.ig-banner{font-size:17px;font-weight:700;text-align:center}
-/* タイルがめくれてから知らせる */
-.cy-reveal.ig-banner.late{animation-delay:.45s;animation-fill-mode:both}
+/* インカの黄金(2026-12-22 作り直し): 木のテーブルに刷った札を並べ、木の駒が進む。テーブル・名前・結果の紙はスカル・コヨーテと同じ部品 */
+.ig3-card{position:relative;display:block;width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.06);font-family:"Bevan","Zen Antique",serif;box-shadow:0 1px 1px #0007,0 2px 4px #0004}
+.ig3-card>svg,.ig3-turning>svg{display:block;width:100%;height:100%}
+.ig3-card.taken>svg{opacity:.35}
+.ig3-lab{font-family:"Zen Antique",serif}
+.ig3-turning{position:absolute;inset:0}
+.ig3-deck{position:relative;display:block;width:var(--cw);aspect-ratio:5/7}
+.ig3-deck>span{position:absolute}
+.ig3-spr{position:relative;display:block;width:var(--d);height:var(--d)}
+.ig3-spr::before{content:"";position:absolute;left:-25%;top:-25%;width:162.500%;height:162.500%;background:var(--im) 0 0/100% 100% no-repeat}
+.ig3-left{position:absolute;left:8%;right:8%;top:5%;display:flex;justify-content:center;flex-wrap:wrap}
+.ig3-tent{display:block}
+.ig3-tent svg{display:block;width:100%}
+.ig3-arts{display:flex}
+.ig3-num,.ig3-held b{font:400 25px/1 "Bevan",serif;color:#FFF6E3}
+.ig3-held{display:flex;align-items:center;gap:4px}
+.ig3-held b{font-size:19px}
+.ig3-reveal.late{animation-delay:.6s;animation-fill-mode:both}
+.ig3-reveal.cy-reveal{width:max-content;max-width:500px}
+.ig3-reveal .cy3-verdict{white-space:normal;text-align:center;max-width:400px;line-height:1.5}
+.ig3-home{display:grid;gap:4px}
+.ig3-home span{display:flex;align-items:center;gap:6px}
+.ig3-home b{font:400 24px/1 "Bevan",serif;margin-left:10px}
 /* 結果の札を見せている間の、動く前の盤 */
 .nine-was{display:contents;pointer-events:none}
-.ig-bust{color:#FF8A75}
 /* 6ニムト */
 .t6-card{position:relative;display:inline-grid;place-items:center;width:var(--cw);aspect-ratio:5/7.1;border-radius:8%/11%;background:linear-gradient(160deg,#FFFDF6,#F1E7CE);box-shadow:0 3px 7px #00000038,inset 0 0 0 1px #D8C9A3;color:#33302A;flex:none}
 .t6-card b{font-size:calc(var(--cw)*.40);line-height:1}
@@ -616,4 +602,3 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 :is(.twelve-scene,.mp-scene) .goita-grid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 6px;justify-content:center}
 html.reduce .cy-reveal{animation:none!important;opacity:1}
 .pig-took{opacity:.75}
-.ig-taken{opacity:.35}
