@@ -746,7 +746,7 @@ function playMoveSound(m) {
   if (cur.id === 'solitaire' && Math.floor(m / 1000000) !== (view && view.board ? view.board.me : mySeat)) return;
   const r = moveSound(cur.id === 'solitaire' && view?.board?.variant === 'spider' ? 'spider' : cur.id, m); if (r) sfx.play(r[0], r[1] || {});
 }
-const setStatus = (t) => { const e = $('#status'); if (e) e.textContent = t || ''; };
+const setStatus = (t) => { const e = $('#status'); if (e) e.textContent = t || ''; else if (MOBUI.on()) MOBUI.note(t); };
 // 自分の手の動き(ルーレット・コマの移動など)が終わる前に「○○ が考えています」に変えない(人生すごろくで結果が先に見えた 2026-12-03)
 let statusTimer = 0;
 function updateStatus() {
@@ -835,7 +835,7 @@ function api() {
     mySeat, view, handle: h, turned: turnedBoard(), speed: SPEED(), game: cur ? cur.id : '',
     name: (seat) => seatName(seat),
     note: (seat) => { const s = view.seats[seat]; if (!s) return ''; if (online && isSeatAutoCpu(seat)) return 'CPUが操作中…'; if (seat === view.toMove && busy) return '考えています'; if (!s.human && !s.remote) return LV[s.level] || ''; return (cur.seatNames && cur.seatNames[seat]) || ''; },
-    strip: (html) => { const e = $('#strip'); if (e) e.innerHTML = html; },
+    strip: (html) => { const e = $('#strip'); if (e) e.innerHTML = html; else if (MOBUI.on()) MOBUI.strip(html); },
     board: (html, onTap) => {
       const wrap = $('#boardwrap'); if (!wrap) return;
       if (passGateOn()) { wrap.innerHTML = ''; const ac = $('#acts'); if (ac) ac.innerHTML = ''; return; } // 交代の幕の間は盤を作らない(次の人の秘密を残さない)
@@ -843,6 +843,7 @@ function api() {
       wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (turnedBoard() && !SOLID_BOARDS.has(cur.id) ? ' rot180' : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
       wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html;
+      if (MOBUI.on()) MOBUI.place();
       // 表になった札(.flipin)は、裏から表へ本当にめくる(前は表の札を裏返しのまま回していたので、字・マークが左右反対に見えた)
       wrap.querySelectorAll('.pc.flipin').forEach((e) => { e.classList.remove('flipin'); if (!S.set.reduce) flipCard(e, 420 * SPEED(), 'pc'); });
       // キーボード・パッドで盤の部品を選んでいたら、描き直した盤でも同じ部品に枠を戻す(QA B2-KEY-01)
@@ -865,7 +866,7 @@ function api() {
     redraw: () => drawPlay(true), anim: (ms) => { animUntil = Math.max(animUntil, performance.now() + ms * SPEED()); },
     land: (ms) => { landMs = ms; }, sfx: (name, ms = 0, o) => transientAudio.later(() => sfx.play(name, o || {}), ms * SPEED()),
     key: (fn) => { boardKey = fn; }, round: (t) => { const e = $('#hround'); if (e) e.innerHTML = t ? String(t).split('・').map((x) => `<span class="hchip">${esc(x)}</span>`).join('') : ''; },
-    side: (html, onTap) => { const n = $('#sidenote'); if (!n) return; sideCustom = true; n.classList.add('custom'); n.innerHTML = html; n.onclick = (e) => { const t = e.target.closest('[data-lm],[data-spin],[data-repay],[data-act]'); if (!t || t.disabled || t.classList.contains('waiting') || cutOn()) return; onTap(t.dataset, t); }; },
+    side: (html, onTap) => { const n = $('#sidenote'); if (!n) return; sideCustom = true; n.classList.add('custom'); n.innerHTML = html; if (MOBUI.on()) MOBUI.side(n); n.onclick = (e) => { const t = e.target.closest('[data-lm],[data-spin],[data-repay],[data-act]'); if (!t || t.disabled || t.classList.contains('waiting') || cutOn()) return; onTap(t.dataset, t); }; },
     get isOnline() { return online; }, mob: MOBUI.api(),
     get remoteTurn() { return online && view && ((!view.human && view.remote) || isMySeatAutoCpu()); }, cut: (c) => cut(Object.assign({ _tok: token }, c)), animClear: () => { animUntil = performance.now(); },
     drag: (o) => setupDrag(o),
@@ -938,7 +939,7 @@ function drawPlay(force) {
   updateStatus();
   drawClock();
   MOBUI.dock();
-  const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = `<div class="kv"><span>手数</span><b class="num">${view.moves - (view.outcome && /降参しました$|の時間切れ$/.test(view.outcome.reason || '') && view.moves > 0 ? 1 : 0)}</b></div>`; // 本体は降参・時間切れも 1 手に数えるので、表示だけ引く
+  const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = MOBUI.on() ? '' : `<div class="kv"><span>手数</span><b class="num">${view.moves - (view.outcome && /降参しました$|の時間切れ$/.test(view.outcome.reason || '') && view.moves > 0 ? 1 : 0)}</b></div>`; // 本体は降参・時間切れも 1 手に数えるので、表示だけ引く
 }
 
 // 札をドラッグで出す(設定「駒の動かし方」がクリックの時は使わない)
