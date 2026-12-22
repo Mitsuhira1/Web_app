@@ -37,6 +37,7 @@
   var BETA_TOTAL = 0;
   for (var bi = 0; bi < 6; bi++) BETA_TOTAL += BETA_GROUPS[bi].beta;
 
+  var TDRFP_START_MPA = 1.0, TDRFP_RUN_MPA = 0.7;   // タービン駆動給水ポンプ A・B を起動できる／回り続けられる原子炉圧力 [MPa]（推定。startFeedPump の所）
   var LN2 = Math.log(2);
   var LAMBDA_I = LN2 / (6.57 * 3600);        // I-135 半減期 6.57 h [1/s]
   var LAMBDA_XE = LN2 / (9.14 * 3600);       // Xe-135 半減期 9.14 h [1/s]
@@ -419,9 +420,17 @@
     return true;
   };
   /* 給水ポンプは 3 台とも運転員が台別に起動/停止する(各 50% 相当。系統図の吸込・吐出弁と直列) */
+  // A・B は蒸気タービン駆動(TDRFP)、C は電動(MDRFP)。蒸気が無い冷態では A・B は回せないので、起動は C で始める(2026-12-22)。
+  // 起動できる圧力 1.0 MPa・回り続けられる圧力 0.7 MPa は推定(資料に数値が見つからなかった)。同じ蒸気タービン駆動の RCIC が使える下限(約 1 MPa)、8号機のタービン駆動給水ポンプの起動条件(1.0 MPa)に合わせた
+  Simulator.prototype.feedPumpBlock = function (i) {
+    if (i > 1) return '';
+    if ((this.msivNowF == null ? 1 : this.msivNowF) < 0.05) return '主蒸気隔離弁 閉';
+    return this.pressureMPa < TDRFP_START_MPA ? '原子炉圧力 ' + TDRFP_START_MPA.toFixed(1) + ' MPa 未満' : '';
+  };
   Simulator.prototype.startFeedPump = function (i) {
     if (!this.feedPumpOn || this.feedPumpOn[i]) return false;
-    if (i < 2 && (this.msivNowF == null ? 1 : this.msivNowF) < 0.05) { this._event('IL_FAIL', '給水ポンプ FWP-' + 'AB'[i] + ' 起動不可: 駆動蒸気なし (主蒸気隔離弁 閉)'); return false; }
+    var no = this.feedPumpBlock(i);
+    if (no) { this._event('IL_FAIL', '給水ポンプ FWP-' + 'AB'[i] + ' 起動不可: 駆動蒸気なし (' + no + ')'); return false; }
     this.feedPumpOn[i] = true; this._event('FWP_START', '給水ポンプ FWP-' + 'ABC'[i] + ' 起動'); return true;
   };
   Simulator.prototype.stopFeedPump = function (i) {
@@ -693,8 +702,8 @@
     }
     var msivOpen = (this.msivOpen == null ? 1 : this.msivOpen) * (this.msivManF == null ? 1 : this.msivManF);
     this.msivNowF = msivOpen;
-    // 給水ポンプ A・B はタービン駆動 (TDRFP)。駆動蒸気は主蒸気管と抽気で、どちらも隔離弁の下流にある。隔離弁が閉じると止まる
-    if (msivOpen < 0.05 && this.feedPumpOn) for (var td = 0; td < 2; td++) if (this.feedPumpOn[td]) {
+    // 給水ポンプ A・B はタービン駆動 (TDRFP)。駆動蒸気は主蒸気管と抽気で、どちらも隔離弁の下流にある。隔離弁が閉じるか、原子炉圧力が下がりすぎると止まる
+    if ((msivOpen < 0.05 || this.pressureMPa < TDRFP_RUN_MPA) && this.feedPumpOn) for (var td = 0; td < 2; td++) if (this.feedPumpOn[td]) {
       this.feedPumpOn[td] = false; this._event('FWP_STOP', '給水ポンプ FWP-' + 'AB'[td] + ' 停止 (駆動蒸気 喪失)');
     }
     var msivK = Math.min(msivOpen * 1.25, 1); // 隔離弁の下流 (タービン・バイパス) へ流せる量。1 系列あたり定格の 1.25 倍まで流せる。逃し安全弁は上流

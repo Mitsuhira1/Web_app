@@ -11,6 +11,9 @@
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../css/font.css">
 <script src="../js/i18n-ru.js"></script>
+<script src="../js/i18n-en-tabs.js"></script>
+<script src="../js/i18n-en-mp.js"></script>
+<script src="../js/i18n-canvas.js"></script>
 <link rel="stylesheet" href="../css/simshell.css">
 <link rel="stylesheet" href="../css/ind.css">
 <link rel="stylesheet" href="../css/manual.css">
@@ -1232,6 +1235,8 @@ const I18N_RE=[[/^制御棒 ([\d,]+) step$/,"RODS $1 STEP"],[/^ホウ素 ([\d,]+
 [/^真空 ([\d.]+) kPa$/,"VACUUM $1 kPa"],[/^手動 (\d+) %$/,"MANUAL $1 %"]];
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
+for(const T of [window.PPS_EN_TABS,window.PPS_EN_MP]) for(const k in T||{}) if(!(k in I18N)) I18N[k]=T[k];   /* ほかのタブ・マルチプレイの窓の英語 (js/i18n-en-tabs.js・i18n-en-mp.js) */
+I18N_RE.push(...(window.PPS_EN_TABS_RE||[]),...(window.PPS_EN_MP_RE||[]));
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
 const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}

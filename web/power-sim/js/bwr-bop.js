@@ -750,7 +750,11 @@
     if (name === 'lvl-3e') { this.lvlMode.oneElem = false; return true; }
     if ((m = /^rfp-(start|stop)-(1|2|3)$/.exec(name))) {
       var fi = +m[2] - 1;
-      if (m[1] === 'start') sim.startFeedPump(fi); else sim.stopFeedPump(fi);
+      if (m[1] === 'start') {
+        var noSt = sim.feedPumpOn && !sim.feedPumpOn[fi] && sim.feedPumpBlock(fi);
+        sim.startFeedPump(fi);
+        if (noSt) return '給水ポンプ FWP-' + 'ABC'[fi] + ' 起動不可: 駆動蒸気なし (' + noSt + ')';
+      } else sim.stopFeedPump(fi);
       return true;
     }
 
