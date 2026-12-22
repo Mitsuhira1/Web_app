@@ -45,8 +45,8 @@ C_PARTS = {
 }
 
 
-def chime(style='near'):
-    """style: near=スピーカーのそば / room=部屋の中 / old=古い小さいスピーカー"""
+def chime(style='room'):
+    """style: near=スピーカーのそば / room=部屋の中(2026-12-22 ユーザーが採用) / old=古い小さいスピーカー"""
     import pedalboard as pb
     import pyroomacoustics as pra
     rng = np.random.default_rng(16)
