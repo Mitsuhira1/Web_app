@@ -270,6 +270,7 @@ const munageGame = (() => {
     return `<span class="avatar">${esc([...player.name][0] || '？')}</span>`;
   }
   function html(state) {
+    if (MOBUI.onPage()) return MOBUI.page({id: 'munage', title: '胸毛絶体絶命', exit: 'data-extra-exit', board: '<div class="boardwrap k-munage mn-wrap" id="mnTable"></div>'});
     const actions = `<button class="btn" disabled>${ic('undo')}待った</button>${ruleButton('munage')}
       <button class="btn" disabled>${ic('list')}役の一覧</button><button class="btn" data-extra-mn-again ${state.finish && (!state.online || netApi?.role === 'host') ? '' : 'disabled'}>もう一度</button>`;
     const side = playSide({seats: '<div class="seats" id="strip"></div>', status: '<div class="status" id="mnStatus"></div>', actions, on: state.online,
@@ -314,6 +315,9 @@ const munageGame = (() => {
     board.classList.toggle('my-turn', myTurn);
     // 側板
     const loserName = state.loser >= 0 ? state.seats[state.loser].name : '';
+    if (MOBUI.onPage()) {
+      MOBUI.seats(state.seats.map((p, i) => ({name: p.name, av: seatIcon(state, p, i), on: !state.finish && i === state.turn, sub: state.finish && i === state.loser ? (state.rule === 'win' ? '勝ち' : '負け') : ''})), state.pass ? (state.finish ? 0 : state.turn) : mine);
+    } else {
     $('#strip').innerHTML = state.seats.map((p, i) => `<div class="pl ${!state.finish && i === state.turn ? 'turn' : ''}${state.finish && i === state.loser ? ' mn-out' : ''}">${seatIcon(state, p, i)}
       <span class="who"><span class="nm">${esc(p.name)}</span><span class="nt">${state.finish ? (i === state.loser ? (state.rule === 'win' ? '飛ばした!勝ち' : '飛ばした…負け') : '') : i === state.turn ? (i === mine || (state.pass && isLocal(p)) ? 'ボタンを選ぶ' : '選んでいます…') : p.id.startsWith('cpu') ? 'CPU' : ''}</span></span></div>`).join('');
     $('#mnStatus').textContent = state.finish
@@ -325,6 +329,7 @@ const munageGame = (() => {
       <div class="kv mn-more"><span>飛ばした人</span><b>${state.rule === 'win' ? '勝ち' : '負け'}</b></div>`;
     $('#mnRound').innerHTML = `<span class="hchip">ボタン ${n} 個</span>`;
     const again = $('[data-extra-mn-again]'); if (again) again.disabled = !(state.finish && (!state.online || netApi?.role === 'host'));
+    }
     if (!state.finish) { const r = $('#result'); if (r) r.hidden = true; }
     if (!animating || document.hidden) { if (state.finish) { board.classList.add('fired'); if (!anime) showResult(state); } return; }
     // 安全なボタン: まず押し込み、その後ほっと息をつく。次の緊張顔へは急がない。

@@ -2003,7 +2003,7 @@ function onlineChanged() {
         }
       }
     }
-    if (unreadAdd > 0 && S.screen === 'play' && typeof isMob === 'function' && isMob() && !S.chatOpen) {
+    if (unreadAdd > 0 && (S.screen === 'play' || MOBUI.onPage()) && typeof isMob === 'function' && isMob() && !S.chatOpen) {
       S.chatUnread = (S.chatUnread || 0) + unreadAdd;
       if (typeof syncChatFab === 'function') syncChatFab();
     }

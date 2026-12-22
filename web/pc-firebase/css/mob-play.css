@@ -656,6 +656,104 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-h .mp-rum{inset:50px 160px 4px;--t:min(36px,14cqh)}.mp-h .mp-scene .mp-rum .tile-melds{padding:4px 0}
 .mp-h .mp-pool{right:auto;left:66px;top:13px}
 
+/* ================================================================
+ * 自分のページを持つゲーム(js/mob-play.js の page()。スライドパズル・マインスイーパー・落ち物・胸毛・坊主めくり・人狼) */
+.k-slide,.k-munage{--ar:1}
+.mpx .boardwrap .slide-board{width:min(100cqw,100cqh)}
+.mpx .mp-num small{font-size:12px;font-weight:700;margin-left:2px}
+.mpx .mp-num{font-size:19px}.play-screen.mpx .mp-num small{color:var(--sub)}
+.mp-h.mpx .mp-dock>[data-rule]{display:flex}
+.mp-h.mpx .mp-lay .mp-pl{height:auto;min-height:48px;flex-wrap:wrap;padding:6px 10px;gap:2px 8px}.mp-h.mpx .mp-lay .mp-nm{flex:1 0 auto;max-width:100%}.mp-h.mpx .mp-lay .mp-opps:is(.n3,.n4,.n5) .mp-pl{min-height:42px;padding:4px 9px}
+/* 胸毛 */
+.play-screen.mp .boardwrap.k-munage{margin-bottom:0}
+/* 坊主めくり: 名前は札に出ているので、卓の上の名札には絵を付けない */
+.play-screen.mpx .boardwrap.k-bozu{display:block}
+.mpx .poet-table{position:absolute;inset:0;height:auto;min-height:0;border-radius:24px}
+.mpx .poet-name{display:none}.mpx .poet-identity .avatar{width:26px;height:26px;font-size:13px}.mpx .poet-tally{display:flex;align-items:center;gap:7px;padding:3px 8px;max-width:none}.mpx .poet-identity{flex:none}.mpx .poet-role{white-space:nowrap}.mpx .poet-place.front .poet-name{max-width:none}
+.mpx .poet-role{font-size:13px}
+.mpx .poet-piles b,.mpx .poet-caption{font-size:13px}
+.play-screen.mp-h.mpg-bozu{background:var(--felt)}
+.mp-h.mpg-bozu .poet-piles{top:41%}.mp-h.mpg-bozu .poet-place.front .poet-reveal{width:min(24cqw,22cqh)}.mp-h.mpg-bozu .poet-place.front .poet-own{--depth:calc(var(--k,0)*20px)}
+.mp-h.mpg-bozu .poet-table{border:0;border-radius:0;background:none;box-shadow:none}
+/* マインスイーパー */
+.play-screen.mpx:has(.mine-stage,.mine-duel){background:var(--ml-bg)}
+.mpx .stage:is(.mine-stage,.mine-duel){background:var(--ml-bg);padding:var(--st) var(--sr) var(--sb) var(--sl)}
+.mp-mine{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:8px;padding:0 8px 10px}
+.mp-mine>*{order:0!important;margin:0!important}
+.play-screen.mpx .mp-mine .mine-board{--cell:calc(min(calc((100cqw - 14px)/var(--mine-cols)),calc((100cqh - 12px)/var(--mine-rows)))*var(--zs,1))}
+.mp-mine .mine-foot{padding:0!important;gap:10px!important}
+.mp-mine .mine-foot>span:not(:empty){padding:6px 16px!important}
+.mp-mine .mine-tapseg{display:block;padding:0}
+.mp-mine :is(.mine-chips,.mvs-bars){padding:0}
+.mp-mine .mvs-bar{grid-template-columns:72px 1fr 44px;font-size:13px}
+.mp-mine .mvs-notice{align-self:center;font-size:13px}
+.mp-mine .mvs-cards .mvs-card small{font-size:12.5px}
+.mp-h .mp-mine{display:grid;grid-template-columns:132px minmax(0,1fr) 132px;grid-template-rows:auto minmax(0,auto) auto minmax(0,1fr);gap:8px 10px;padding:8px 10px}
+.mp-h .mp-mine .mine-boardwrap{grid-column:2;grid-row:1/-1;height:100%}
+.mp-h .mp-mine .mine-foot{grid-column:1;grid-row:1;margin-top:52px!important;flex-direction:column;align-items:flex-start}
+.mp-h .mp-mine :is(.mine-chips,.mvs-bars){grid-column:1;grid-row:2;align-content:start;justify-content:flex-start}
+.mp-h .mp-mine .mvs-bar{grid-template-columns:minmax(0,1fr) auto;gap:1px 6px}.mp-h .mp-mine .mvs-bar i{grid-column:1/-1;grid-row:2}
+.mp-h .mine-duel .mp-mine .mine-foot{flex-direction:row!important;flex-wrap:wrap;gap:2px 6px!important}.mp-h .mine-duel .mp-mine .mine-foot>span:not(:empty){padding:2px 4px!important}.mp-h .mine-duel .mine-foot .dv-pt{flex:1 0 100%}
+.mp-h .mp-mine .mvs-notice{grid-column:1;grid-row:3;border-radius:12px;justify-self:start}
+.mp-h .mp-mine .mine-tapseg{grid-column:3;grid-row:1/-1;align-self:end}
+.mp-h .mine-tapseg .seg{flex-direction:column;border-radius:24px}.mp-h .mine-tapseg .seg button{flex:none;height:54px;width:100%;border-radius:20px}
+.mp-h .mp-mine .mvs-attacks{grid-column:3;grid-row:1/-1;margin-top:52px!important;min-height:0;overflow-y:auto;padding:8px}
+.mp-h .mp-mine .mvs-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible}.mp-h .mp-mine .mvs-card{width:auto;min-width:0;height:50px;padding:0;font-size:12.5px;letter-spacing:-.03em}
+.mp-h .mp-mine .mvs-tgt{flex-wrap:wrap}.mp-h .mp-mine .mvs-tgt select{max-width:100%}
+.mpx.mpg-mine .mp-top .mp-ib{color:var(--ml-ink)}.mp-h.mpx .mp-top h2{flex:1}
+@media (max-height:350px){.mp-h.mpg-bozu .poet-piles{scale:.84;top:46%}.mpx .poet-place:not(.front) .poet-role{display:none}.mpx .poet-place:not(.front) .poet-tally{padding:2px 5px}
+.mp-h .mp-mine{gap:5px 8px}.mp-h .mp-mine .mvs-bar{width:118px;grid-template-columns:48px 1fr;font-size:12px}.mp-h .mp-mine .mvs-bar i{grid-column:2;grid-row:1}.mp-h .mp-mine .mvs-bar em{display:none}.mp-h .mp-mine .mine-foot>span:not(:empty){padding:3px 12px!important}}
+.mp-drawn .mp-mine :is(.mine-foot,.mine-tapseg,.mine-chips,.mvs-bars,.mvs-notice,.mvs-attacks){display:none!important}
+/* 落ち物 */
+.fm{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:8px;padding:0 8px 6px;overflow:hidden}
+.fm-main{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;touch-action:none}
+.fm .fplayer{display:flex;align-items:flex-start;gap:8px}
+.fm .fside{gap:12px}.fm .fhold{margin:0}
+.fm .fnext .lbl{font-size:13px}
+.fm .f-pakuris .funder{margin:0}
+.fm-opps{flex:none;display:flex;align-items:center;justify-content:center;gap:10px}
+.fm-row{display:flex;gap:8px}
+.fm-name{display:flex;align-items:center;gap:5px;max-width:100%;height:20px;font-size:12.5px}.fm-name i{width:10px;height:10px;border-radius:50%;flex:none}.fm-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm .fcol{width:min-content;max-width:100%}
+.fm-win{display:flex;gap:1px;height:15px;align-items:center}.fm-win svg{width:14px;height:14px;flex:0 1 14px;min-width:0}
+.fm .fcol{gap:1px}.fm-opps .fcol .fm-win{margin-top:2px}
+.fm .mp-pl .fscore{margin-left:auto;font-size:20px}
+.fm .mp-pl .ftags{flex:1 1 0;min-width:0!important;min-height:0;height:100%;display:flex;flex-direction:row;align-items:center;justify-content:center;overflow:hidden;gap:5px}
+.f-bunyo .fm .mp-pl .ftags{display:none}
+.fm .mp-pl .ftag{flex:none}
+.play-screen.mp .mp-dock #acts .btn.frb{display:grid;place-items:center;touch-action:manipulation}
+.frb svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mpx .ffx{z-index:5}
+.mp-h .fm{display:grid;grid-template-columns:auto minmax(0,1fr) 150px;gap:0 12px;padding:6px 10px}
+.mp-h.mpg-pakuris .fm{grid-template-columns:auto minmax(0,1fr) 172px}
+.mp-h .fm.solo{grid-template-columns:0 minmax(0,1fr) 150px}.mp-h.mpg-pakuris .fm.solo{grid-template-columns:0 minmax(0,1fr) 172px}
+.mp-h .fm-main{grid-column:2;grid-row:1}.mp-h .fm-opps{grid-column:1;grid-row:1;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding-top:54px}
+.mp-h.mpt-col .fm .mp-me{grid-column:3;grid-row:1;align-self:end;padding-bottom:calc(var(--dkh,48px) + 10px)}
+.mp-h.mpg-bunyo{--sw:150px}.mp-h.mpg-pakuris{--sw:172px}
+.mp-h .fm{grid-template-rows:minmax(0,1fr)}
+.mp-h .fm .mp-pl{height:auto;flex-wrap:wrap;padding:8px 10px;gap:4px 8px;overflow:visible}
+.mp-h .fm .mp-pl .fscore{flex:1 0 100%;text-align:right;font-size:min(17px,2.2cqw)}
+.mp-h .fm .mp-pl .ftags{position:absolute;right:0;bottom:calc(100% + 8px);height:auto;flex-direction:column;align-items:flex-end;overflow:visible}
+.play-screen.mp-h.mpt-col.mpg-pakuris .mp-dock #acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;flex:none}
+.play-screen.mp-h.mpt-col.mpg-pakuris .mp-dock #acts .btn.frb{width:100%;height:64px}
+
+/* 人狼 */
+.wf{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:8px;padding:0 8px 6px}
+.wf [hidden]{display:none!important}
+.wf-bar{flex:none;display:flex;align-items:baseline;justify-content:center;gap:12px;font-size:14px;color:var(--sub)}.wf-bar strong{font-size:15px;color:var(--ink)}.wf-bar b{font-size:17px;color:var(--ink)}.wf-bar .num{font-size:19px;font-weight:700;color:var(--ink);min-width:44px}
+.wf .wolf-village{flex:1 1 0;min-height:0;display:flex;flex-direction:column;border-radius:14px}
+.wf #wolfLog{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto}
+.wf .wolf-village .msg{font-size:15.5px;padding:7px 12px}.wf .wolf-village .msg small{font-size:12px}
+.wf .wolf-village .stamps{flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:7px}.wf .wolf-village .stamps button{height:38px;font-size:14px;white-space:nowrap}
+.wf #wolfForm{flex:none}.wf #wolfForm :is(input,button){height:44px;font-size:16px}
+.wf-me{flex:none;display:flex;flex-direction:column;gap:8px}
+.wf #wolfPrivate{margin:0;font-size:14px;font-weight:700;color:#8a5a10}.wf #wolfHint{font-size:14px;font-weight:700}.wf #wolfHint:empty{display:none}
+.wf #wolfTargets .btn{flex:1 1 30%;height:46px;font-size:15px;border-radius:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mp-h .wf{display:grid;grid-template-columns:132px minmax(0,1fr) var(--sw);gap:0 10px;padding:8px 10px}
+.mp-h .wf-bar{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;padding-top:56px}
+.mp-h .wf-me{padding-top:52px;padding-bottom:calc(var(--dkh,48px) + 10px);min-height:0;overflow-y:auto;justify-content:flex-end}
+.mp-h.mpg-wolf .mp-pl .mp-num{font-size:18px}.mp-h.mpg-wolf{--sw:clamp(150px,24vw,210px)}.mp-h .wf-me #wolfTargets .btn{flex:1 1 40%;height:42px}
+
 /* ---- 引き出し(ルール・一覧)を開いている間: 盤は残りの所に小さく見せる */
 .mp-v.mp-drawn .stage{padding-bottom:calc(52 * var(--dvh,1dvh))}
 .mp-v.mp-drawn .mp-dock,.mp-drawn .mp-opps,.mp-drawn .mp-me,.mp-drawn .mp-hand,.mp-drawn .mp-dock{display:none!important}

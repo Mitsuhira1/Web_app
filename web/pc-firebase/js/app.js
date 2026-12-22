@@ -440,7 +440,7 @@ function playChatPopHtml() {
     </div>`;
 }
 function syncChatFab() {
-  if (window.MOBUI?.on()) MOBUI.syncBadge();
+  if (window.MOBUI?.sheetOn()) MOBUI.syncBadge();
   const fab = document.querySelector('[data-chatfab]');
   if (!fab) return;
   const chatOn = online && typeof isChatEnabled === 'function' ? isChatEnabled() : true;
@@ -460,7 +460,7 @@ function syncChatFab() {
   }
 }
 function togglePlayChat(open) {
-  if (S.screen !== 'play' || !online) return;
+  if (!(S.screen === 'play' ? online : MOBUI.onPage() && roomActive())) return;
   const next = open != null ? !!open : !S.chatOpen;
   S.chatOpen = next;
   if (!next) {
@@ -483,6 +483,8 @@ const matchTitle = (g,b) => g.id==='oldmaid' && b?.variant==='jiji' ? 'ジジ抜
 const playHeader = (title, label, back, extra = '', tail = '') => `<div class="stagehead"><button class="btn" ${back} aria-label="戻る">${ic('back')}</button><h2>${esc(title)}</h2><span>${esc(label)}${extra}</span>${tail}</div>`;
 // マインスイーパー(ひとり・協力・対戦)のスマホ: 下の側板を出さないので、ルール(と通信中はチャット)を上に置く(2026-11-30 ユーザー指示)
 const mineTopButtons = (rule, on) => `<span class="mine-topbtns"><button class="btn" data-rule="${rule}" aria-label="ルール">${ic('book')}</button>${on ? `<button class="btn" data-minechat aria-label="チャット" aria-pressed="${!!S.mineChat}">${ic('chat')}</button>` : ''}</span>`;
+// 同じ物の、スマホの新しい見出し(js/mob-play.js)に入れる形
+const mineTops=(on) => `<button type="button" class="btn mp-ib" data-rule="mine" aria-label="ルール">${ic('book')}</button>${on?`<button type="button" class="btn mp-ib" data-chatfab aria-label="チャット">${ic('chat')}</button>`:''}`;
 const playGear = () => `<button class="btn play-settings" data-playsettings aria-label="設定">${ic('set')}</button>`;
 const playMembers = () => `<button class="btn" data-oomembers>メンバー (${ost?.members?.length || 0})</button>`;
 const playMode = on => on ? 'みんなで遊ぶ' : 'ひとりで遊ぶ';
@@ -1855,7 +1857,7 @@ async function fillLicenses() {
   try { const t = await (await fetch('licenses.html')).text(); b.innerHTML = t; } catch (e) { b.textContent = 'ライセンスを読み込めませんでした'; }
 }
 function rulesModal() {
-  if (MOBUI.on()) return MOBUI.drawer(gInfo(S.rulesId).name + 'のルール', 'rulesbody');
+  if (MOBUI.sheetOn()) return MOBUI.drawer(gInfo(S.rulesId).name + 'のルール', 'rulesbody');
   return `<div class="modal"><button class="mback" data-mback aria-label="閉じる"></button><div class="mbox wide" role="dialog" aria-label="ルール"><div class="mhd"><h3>${esc(gInfo(S.rulesId).name)}のルール</h3><button class="btn gold" data-mclose style="height:38px;width:110px">完了</button></div><div class="mbody rules" id="rulesbody">読み込んでいます…</div></div></div>`;
 }
 async function fillRules() {
@@ -1977,6 +1979,7 @@ function render() {
   lastModal = S.modal;
   if (S.screen === 'play') { if (view) drawPlay(true); if (view && view.outcome) showResult(); }
   MOBUI.settle(mpSnap); mpKey = MOBUI.key();
+  if (MOBUI.onPage()) MOBUI.dock();
   if (S.screen === 'slidePlay') slideGame.side();
   if (S.screen === 'minePlay') minesGame.mounted();
   if (S.screen === 'wolfPlay') wolfGame.update();
@@ -2411,7 +2414,7 @@ let pendingGuardPop = 0;
 function canGoBackInApp() {
   if ($('#sheetwrap')) return true;
   if (S.stOpen) return true;
-  if (S.screen === 'play' && S.chatOpen) return true;
+  if ((S.screen === 'play' || MOBUI.onPage()) && S.chatOpen) return true;
   if (S.modal) return true;
   if (S.screen === 'menu' && S.mobDetail) return true;
   return !!(S.screen && S.screen !== 'menu' && S.screen !== 'first');
@@ -2435,7 +2438,7 @@ function goBack() {
   const topWin = [...document.querySelectorAll('.modal')].pop();
   if ($('#sheetwrap') && !(S.modal && topWin && topWin.id !== 'sheetwrap')) { snd(); return closeSheet(); }
   if (S.stOpen) { snd(); S.stOpen = false; if ($('.side #chatf, #chatpop #chatf')) return refreshChat(); return render(); }
-  if (S.screen === 'play' && S.chatOpen) { snd(); return togglePlayChat(false); }
+  if ((S.screen === 'play' || MOBUI.onPage()) && S.chatOpen) { snd(); return togglePlayChat(false); }
   if (S.modal === 'crop') { snd(); S.modal = (S.crop && S.crop.back) || null; S.crop = null; return render(); }
   if (S.modal) { snd(); S.modal = null; if (PV) { PV = null; bgmStop(); if (S.set.bgm) bgmPick(); } return render(); }
   if (S.screen === 'menu' && S.mobDetail) { snd(); S.mobDetail = false; return render(); }

@@ -20,14 +20,19 @@
   const q = (s) => document.querySelector(s);
   const inPlay = () => S.screen === 'play' && !!cur && !!GAMES[cur.id];
   const on = () => inPlay() && isMob();
+  // 自分のページを持つゲーム(スライドパズル・マインスイーパー・落ち物・坊主めくり・胸毛・人狼)。外枠は下の page() で同じ形にする
+  const PAGES = /^(slidePlay|minePlay|bunyoPlay|pakurisPlay|wolfPlay|extraPlay)$/;
+  const onPage = () => PAGES.test(S.screen) && isMob();
+  const sheetOn = () => on() || onPage();
   const land = () => innerWidth > innerHeight * 1.1;
   // 縦持ち。横長の盤(ヘックス・バックギャモン)は、この時だけ縦長に組み直す
-  const upright = () => on() && !land();
+  const upright = () => sheetOn() && !land();
   // 描き直しが要るか(縦・横・PC の幅が変わったか)を見る印
-  const key = () => (on() ? (land() ? 'h' : 'v') : '');
+  const key = () => (sheetOn() ? (land() ? 'h' : 'v') : '');
   const drawerOpen = () => S.modal === 'rules' || S.modal === 'list';
   const listName = () => (/shogi|gogo|chess/.test(cur.id) ? '駒' : '役');
-  const unread = () => (online && typeof isChatEnabled === 'function' && isChatEnabled() ? S.chatUnread || 0 : 0);
+  const inRoom = () => (onPage() ? typeof roomActive === 'function' && roomActive() : online);
+  const unread = () => (inRoom() && typeof isChatEnabled === 'function' && isChatEnabled() ? S.chatUnread || 0 : 0);
   const badge = (n) => (n > 0 ? `<em class="mp-badge">${n > 99 ? '99+' : n}</em>` : '');
   const resignOk = () => !!view && ((view.canResign && view.human) || solQuitMove() != null) && !view.outcome && !busy && !(online && isMySeatAutoCpu());
 
@@ -41,6 +46,28 @@
       <div class="cutlayer" id="cutlayer"></div>
       <div class="resultlayer" id="result" hidden></div>
     </div>${chatPop}</div>`;
+  }
+
+  // ---------------------------------------------------------------- 自分のページを持つゲームの外枠
+  // o: { id, title, exit(戻るボタンの属性), board(盤の HTML), acts(下の大きいボタン), list(ルールの横の小さいボタン), tops(見出しの右の小さいボタン), raw(盤と札の並びを自分で組む時), dock(false = 下のボタンを出さない), result, extra, cls, stage・attr(.stage に足すクラス・属性), fixed(引き出しを開いても盤を小さくしない) }
+  function page(o) {
+    const n = (o.acts || '').split('<button').length - 1;
+    return `<div class="screen play-screen mp mpx ${land() ? 'mp-h' : 'mp-v'} mpt-col mpg-${o.id} ${o.cls || ''}${drawerOpen() && !o.fixed ? ' mp-drawn' : ''}"><div class="stage ${o.stage || ''}" ${o.attr || ''}>
+      <div class="mp-top"><button type="button" class="btn mp-ib" ${o.exit} aria-label="戻る">${ic('back')}</button><h2>${esc(o.title)}</h2>${o.tops || ''}<button type="button" class="btn mp-ib" data-mpmenu aria-label="メニュー">${DOTS}<span id="mpBadge">${badge(S.chatOpen ? 0 : unread())}</span></button></div>
+      ${o.raw || `<div class="mp-lay mp-auto"><div class="mp-opps" id="mpOpps"></div>${o.board}<div class="mp-me" id="mpMe"></div></div>`}
+      ${o.dock === false ? '' : `<div class="mp-dock" id="mpDock" data-acts="${n === 0 ? '0' : n <= 2 ? 'few' : 'three'}" data-n="${n}"><button type="button" class="btn" data-rule="${o.rule || o.id}" aria-label="ルール">${ic('book')}<span>ルール</span></button>${o.list || ''}<div class="acts" id="acts">${o.acts || ''}</div></div>`}
+      <div class="cutlayer" id="cutlayer"></div>${o.result || '<div class="resultlayer" id="result" hidden></div>'}${o.extra || ''}
+    </div>${inRoom() && S.chatOpen ? playChatPopHtml() : ''}</div>`;
+  }
+  // list: { name, av(HTML) か color, sub, num, on(手番), attr }。me = 自分の番号(-1 = 観戦)。自分の次の人から順に、相手の札へ並べる
+  const pageAv = (p) => (p.av ? `<span class="mp-av">${p.av}</span>` : `<span class="mp-av mp-dot"><i class="dot" style="background:${p.color}"></i></span>`);
+  const pagePlate = (p, cls) => `<div class="mp-pl ${cls}${p.on ? ' on' : ''}${p.cls ? ' ' + p.cls : ''}" ${p.attr || ''}>${pageAv(p)}<span class="mp-nm"><b>${esc(p.name)}</b>${p.sub ? `<small>${p.sub}</small>` : ''}</span>${p.body || ''}${p.num != null ? `<span class="mp-num">${p.num}</span>` : ''}</div>`;
+  function seats(list, me) {
+    const o = q('#mpOpps'), m = q('#mpMe'); if (!o || !m) return;
+    const n = list.length, order = me < 0 ? list : Array.from({ length: n - 1 }, (_, k) => list[(me + k + 1) % n]);
+    const h = order.map((p) => pagePlate(p, 'opp')).join(''), h2 = me < 0 ? '' : pagePlate(list[me], 'self');
+    o.className = 'mp-opps n' + order.length;
+    if (o._h !== h) { o._h = h; o.innerHTML = h; } if (m._h !== h2) { m._h = h2; m.innerHTML = h2; }
   }
 
   // ---------------------------------------------------------------- プレイヤーの札
@@ -135,6 +162,7 @@
   const PHASED = /^(poker|holdem|blackjack)$/; let lastActs = [];
   function dock() {
     const d = q('#mpDock'); if (!d) return;
+    if (onPage()) { if (land()) d.closest('.stage').style.setProperty('--dkh', d.offsetHeight + 'px'); return; }
     const rel = d.querySelector('#mpAuto');
     const on = online && view && !view.outcome && typeof myAutoCpuOn === 'function' && myAutoCpuOn();
     if (on && !rel) d.insertAdjacentHTML('beforeend', '<button type="button" class="btn gold" id="mpAuto" data-autocpu>CPU操作を解除</button>');
@@ -156,21 +184,21 @@
   // ---------------------------------------------------------------- 「•••」の一覧(縦 = 右上から下りる / 横 = 右から出る)
   function menu() {
     const h = land(), it = (attr, icon, label, extra = '', dis = false, cls = '') => `<button type="button" class="${cls}" ${attr} ${dis ? 'disabled' : ''}>${ic(icon)}<span>${label}</span>${extra}</button>`;
-    const solo = online && isSoloIdleMatch();
+    const pg = onPage(), room = inRoom(), v = pg ? null : view, solo = !pg && online && isSoloIdleMatch();
     const l = [];
     // 操作のボタンが多くて下のボタンを隠している時は、ルール・一覧・待ったをここに出す
     const hid = (s) => { const b = q('.mp-dock>' + s); return !!b && !b.hidden && !b.offsetWidth; };
     if (hid('[data-undo]')) l.push(it('data-undo', 'undo', '待った', '', q('.mp-dock>[data-undo]').disabled));
-    if (hid('[data-rule]')) l.push(it(`data-rule="${cur.id}"`, 'book', 'ルール'));
+    if (hid('[data-rule]')) l.push(it(`data-rule="${q('.mp-dock>[data-rule]').dataset.rule}"`, 'book', 'ルール'));
     if (hid('[data-list]')) l.push(it('data-list', 'list', listName() + 'の一覧'));
-    if (online) {
+    if (room) {
       l.push(it('data-chatfab', 'chat', 'チャット', badge(unread())));
       l.push(it('data-oomembers', 'room', `メンバー (${ost?.members?.length || 0})`));
-      if (!solo && view && view.mine >= 0) l.push(it('data-autocpu', 'play', myAutoCpuOn() ? 'CPU操作を解除' : 'CPUに操作を任せる', '', !!view.outcome));
+      if (!solo && v && v.mine >= 0) l.push(it('data-autocpu', 'play', myAutoCpuOn() ? 'CPU操作を解除' : 'CPUに操作を任せる', '', !!v.outcome));
     }
     l.push(it('data-playsettings', 'set', '設定'));
     // 降参が無いゲーム(3 人以上など)では出さない。自分の番でない間は薄く出す
-    if (view && (view.canResign || solQuitMove() != null) && !view.outcome) l.push(it('data-resign', 'flag', '降参', '', !resignOk(), 'red'));
+    if (v && (v.canResign || solQuitMove() != null) && !v.outcome) l.push(it('data-resign', 'flag', '降参', '', !resignOk(), 'red'));
     if (l.length === 1) return openPlaySettings(); // 設定しか無い時は、一覧をはさまずに開く
     openSheet(`<div class="mp-ml">${l.join('')}</div>`);
     const w = q('#sheetwrap'); w.classList.add('mp-menu', h ? 'h' : 'v'); q('#sheet').setAttribute('aria-label', 'メニュー');
@@ -207,9 +235,9 @@
     return { rect: b && b.getBoundingClientRect(), drawer: d, key: q('.mp').classList.contains('mp-h') ? 'h' : 'v' };
   }
   function settle(s) {
-    const was = drawn; drawn = on() && drawerOpen();
+    const was = drawn; drawn = sheetOn() && drawerOpen();
     const from = closeFrom; closeFrom = 0;
-    if (!s || !on() || s.key !== key() || S.set.reduce || was === drawn) return;
+    if (!s || !sheetOn() || s.key !== key() || S.set.reduce || was === drawn) return;
     const b = boardEl();
     if (b && s.rect && s.rect.width) {
       const r = b.getBoundingClientRect(), z = r.width / (parseFloat(getComputedStyle(b).width) || r.width) || 1;
@@ -236,7 +264,7 @@
   const SAY = { mahjong: [['「打牌」を押すと', 'もう一度押すと'], ['固定の「打牌」で確定します', 'もう一度押すと切れます']], shogi: [['右の「駒の一覧」', '「駒の一覧」']] };
   const say = (id, s) => (isMob() && SAY[id] ? SAY[id].reduce((t, [a, b]) => t.replace(a, b), s) : s);
 
-  window.MOBUI = { upright,
+  window.MOBUI = { upright, onPage, sheetOn, page, seats,
     games: GAMES, on, land, key, html, drawer, drawerOpen: () => on() && drawerOpen(), menu, dock, clock: clockTo, syncBadge, snap, settle, list, say, strip, place, note, side,
     // ゲームの描き方(js/boards/*.js)に渡す物
     api: () => (on() ? { land: land(), auto: auto(), plate, layout, lift } : null),

@@ -461,6 +461,15 @@ const wolfGame = (() => {
   }
   function playHtml() {
     if (!snapshot) return '';
+    if (MOBUI.onPage()) return MOBUI.page({id:'wolf',title:'人狼',exit:'data-wolf-exit',
+      raw:`<div class="wf"><div class="wf-bar"><strong id="wolfDay"></strong><b id="wolfPhase"></b><span id="wolfLiving"></span><time id="wolfTime" class="num"></time></div>
+        <section class="chat wolf-village"><div class="log" id="wolfLog" role="log"></div>
+          <div class="stamps">${stamps.map((text,i)=>`<button data-wolf-stamp="${i}">${text}</button>`).join('')}</div>
+          <form id="wolfForm"><input id="wolfInput" maxlength="80" placeholder="村に発言する" aria-label="村への発言"><button>送る</button></form></section>
+        <div class="wf-me"><div class="mp-pl self" id="wolfRoleCard"><span class="mp-av">${meAv()}</span><span class="mp-nm"><b>${esc(me()?.name || meName())}</b><small id="wolfMyStatus"></small></span><b class="mp-num" id="wolfRole"></b></div><p id="wolfPrivate" hidden></p>
+          <div id="wolfHint" aria-live="polite"></div><div id="wolfTargets"></div></div></div>`,
+      list:`<button type="button" class="btn" data-wolf-help="roles" aria-label="役職の一覧">${ic('list')}<span>役職</span></button>`,
+      acts:'<button class="btn gold" id="wolfAct" data-wolf-act></button>',extra:'<div class="wolf-attack" id="wolfAttack" hidden></div>'});
     const seats = `<div class="seats"><div class="seat"><i class="dot" style="background:${SEAT_COLORS[ost?.mySlot]||SEAT_COLORS[0]}"></i>
       <span class="nm">${esc(me()?.name || meName())}</span><b id="wolfMyStatus"></b></div></div>`;
     const side = playSide({seats,status:`<div class="status">${snapshot.online&&!me()?'みんなで遊ぶ・観戦中':playMode(snapshot.online)}</div>`,

@@ -157,12 +157,14 @@ const poetCards = (() => {
     return {title:winners.join('・')+'の勝ち',rank,exit:'data-extra-exit',again:host?'data-poet-start':'',wait:host?'':'ホストが次を始めるのを待っています',online:state.online};
   }
   function html(state) {
+    const over = extraResultLayer(state.finish&&resultFor===state.id?resultBox(state,state.seats.filter(p=>p.score===Math.max(...state.seats.map(q=>q.score))).map(p=>p.name)):null);
+    if (MOBUI.onPage()) return MOBUI.page({id:'bozu',title:'坊主めくり',exit:'data-extra-exit',board:'<div class="boardwrap k-bozu" id="boardwrap"><div class="poet-table"><div class="poet-layout" id="poetTable"></div></div></div>',result:over});
     const side = playSide({seats:'<div class="seats" id="poetScores"></div>',
       status:'<div class="status" id="poetStatus"></div>', actions:ruleButton('bozu'), on:state.online});
     return `<div class="screen fit"><main class="stage poet-stage">
       ${playHeader('坊主めくり', playMode(state.online), 'data-extra-exit')}
       <div class="poet-table"><div class="poet-layout" id="poetTable"></div>${playGear()}</div><div class="cutlayer" id="cutlayer"></div>
-      ${extraResultLayer(state.finish&&resultFor===state.id?resultBox(state,state.seats.filter(p=>p.score===Math.max(...state.seats.map(q=>q.score))).map(p=>p.name)):null)}</main>${side}</div>`;
+      ${over}</main>${side}</div>`;
   }
   const roleName = {hime:'姫',bozu:'坊主',tono:'殿'};
   const cpuIcons = ['ねこ','きつね','うさぎ','ふくろう','だるま'];
@@ -339,7 +341,7 @@ const poetCards = (() => {
     const winners=state.seats.filter(p=>p.score===best).map(p=>p.name);
     table.innerHTML=state.seats.map((_,i)=>place(state,i,front,mine)).join('')
       +pileRow(state,!state.finish && state.turn===mine);
-    $('#poetStatus').textContent=state.finish?winners.join('・')+'の勝ち':active.name+(state.extra?'がもう1枚':'の番');
+    const st=$('#poetStatus'); if (st) st.textContent=state.finish?winners.join('・')+'の勝ち':active.name+(state.extra?'がもう1枚':'の番');
     if (state.finish&&resultFor!==state.id) {
       resultFor=state.id;
       // 勝った人のカットイン(最後の札の動きが終わってから)。そのあと結果の画面
@@ -350,7 +352,8 @@ const poetCards = (() => {
         setExtraResult(resultBox(state,winners),wait+2000);
       },0);
     }
-    $('#poetScores').innerHTML=state.seats.map((p,i)=>`<div class="seat ${!state.finish && i===state.turn?'turn':''}">${seatIcon(state,p,i)}<span class="nm">${esc(p.name)}</span><b>${nonNegInt(p.score)}枚</b></div>`).join('');
+    if (MOBUI.onPage()) MOBUI.seats(state.seats.map((p,i)=>({name:p.name,av:seatIcon(state,p,i),on:!state.finish&&i===state.turn,num:`${nonNegInt(p.score)}<small>枚</small>`})),mine);
+    else $('#poetScores').innerHTML=state.seats.map((p,i)=>`<div class="seat ${!state.finish && i===state.turn?'turn':''}">${seatIcon(state,p,i)}<span class="nm">${esc(p.name)}</span><b>${nonNegInt(p.score)}枚</b></div>`).join('');
     if(pile<0 || state.last<0 || document.hidden || !consecutive || !prev)return;
     const reduced=S.set.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const role=cardRole(state.last);
