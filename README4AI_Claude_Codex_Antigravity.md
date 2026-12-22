@@ -56,6 +56,12 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-22 / Claude / あそび箱(pc-firebase): 作り直した盤面のルール動画 21 本(作業ブランチだけ。公開はまだ)
+- 盤面を作り直した 4 つのゲームのルール動画を、`docs/RULE_VIDEO_GUIDE_FOR_AI.md` の決まりで録り直した: インカの黄金 `ig-v3-step1〜6`、スカル `sk-v3-step1〜5`、コヨーテ `cy-v3-step1〜5`、バトルシップ `bs-v4-step1〜5`。前の動画は消した。ユーザーが見てから公開する。
+- 文面は `js/rules-steps.js` の 4 ゲームの `steps`(題・文・動画の名前)だけを直した。同じ物を見本 `docs/mockups/rules-video/<id>-rules.html` の `STEPS` にも入れた。**見本の補足・コツは古いので、`tools/build_rule_steps.cjs --text-only` は使わない**(js の新しい文が消える)。スカルの補足は、もう無い「金色のコイン」を今の点の印に直した。
+- 台本: `tools/rule_video/{incangold,skull,coyote,battleship}.cjs`、共通 `nine.cjs`、局面 `*-plan.mjs` → `*-steps.json`(規則どおりか core で確かめてある)。道具 `engine.cjs` に、下見(`RV_DRY=1`)・時計の速さ(`RV_R`)・コマ抜けの検知を足した。
+- 確かめた(手元の Chromium): 全部の動画を 1.5 秒ごとのコマで見た。ルール画面(1280×800・390×844)で全部の動画が読み込めて、終わりまで自動で進む・横はみ出しなし。**確かめていない**: Edge・Safari・実機。
+
 ### 2026-12-22 / Claude / あそび箱(pc-firebase): インカの黄金を作り直した(作業ブランチだけ。公開はまだ)
 - ユーザーの了承「全部OK、公開して、スカルから順に作り直して」の続き。規則(core)は変えていない。公開は、ユーザーが画面を見て決める。
 - 木のテーブル(スカルと同じ絵)に、版木で刷った札を入口から順に並べ、木の探検家の駒が進む形。札・裏・入口・テント・メニューの絵 = `js/boards/incan-cards.js`(`IncanArt`、`AR.incangold`)、駒 `explorer-0〜5` と石 `stone-1・1b・5・10` = `tools/board_art/items.mjs`(真上から見た 3D の絵)、見た目 = `css/twelve.css` の `.ig3-`。
