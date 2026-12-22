@@ -300,7 +300,7 @@
         return;
       }
       const sx = e.clientX, sy = e.clientY, tx0 = view.tx, ty0 = view.ty; let moved = false;
-      el.onpointermove = (ev) => { if (pts.size > 1) return; const dx = ev.clientX - sx, dy = ev.clientY - sy; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; el.classList.add('drag'); view.tx = tx0 + dx; view.ty = ty0 + dy; inner.style.transition = ''; apply(el, inner, W, H); };
+      el.onpointermove = (ev) => { if (pts.size > 1) return; const dx = ev.clientX - sx, dy = ev.clientY - sy; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; el.classList.add('drag'); const uz = parseFloat(document.body.style.zoom) || 1; view.tx = tx0 + dx / uz; view.ty = ty0 + dy / uz; inner.style.transition = ''; apply(el, inner, W, H); };
       el.onpointerup = el.onpointercancel = (ev) => { pts.delete(ev.pointerId); if (pts.size) return; el.onpointermove = null; el.classList.remove('drag'); if (ev.type === 'pointercancel' || moved) return;
         // 説明が出ている時は、盤のどこを押しても(ほかのマスでも)閉じるだけ
         const open = document.getElementById('lsq'); if (open && !open.hidden) { open.hidden = true; A.sfx('BACK'); return; }

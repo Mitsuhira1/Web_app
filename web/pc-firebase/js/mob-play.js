@@ -25,10 +25,12 @@
   const onPage = () => PAGES.test(S.screen) && isMob();
   const sheetOn = () => on() || onPage();
   const land = () => innerWidth > innerHeight * 1.1;
+  /* 小さい画面(iPhone SE など)は、対局の画面全体を少し縮めて、札どうしが重ならない広さを取る。基準は 横向き=高さ 372・縦=360×640 */
+  const fit = () => { if (!sheetOn()) return 1; const f = land() ? innerHeight / 372 : Math.min(innerWidth / 360, innerHeight / 640); return f >= 1 ? 1 : Math.max(.84, Math.round(f * 50) / 50); };
   // 縦持ち。横長の盤(ヘックス・バックギャモン)は、この時だけ縦長に組み直す
   const upright = () => sheetOn() && !land();
   // 描き直しが要るか(縦・横・PC の幅が変わったか)を見る印
-  const key = () => (sheetOn() ? (land() ? 'h' : 'v') : '');
+  const key = () => (sheetOn() ? (land() ? 'h' : 'v') + fit() : '');
   const drawerOpen = () => S.modal === 'rules' || S.modal === 'list';
   const listName = () => (/shogi|gogo|chess/.test(cur.id) ? '駒' : '役');
   const inRoom = () => (onPage() ? typeof roomActive === 'function' && roomActive() : online);
@@ -264,7 +266,7 @@
   const SAY = { mahjong: [['「打牌」を押すと', 'もう一度押すと'], ['固定の「打牌」で確定します', 'もう一度押すと切れます']], shogi: [['右の「駒の一覧」', '「駒の一覧」']] };
   const say = (id, s) => (isMob() && SAY[id] ? SAY[id].reduce((t, [a, b]) => t.replace(a, b), s) : s);
 
-  window.MOBUI = { upright, onPage, sheetOn, page, seats,
+  window.MOBUI = { upright, fit, onPage, sheetOn, page, seats,
     games: GAMES, on, land, key, html, drawer, drawerOpen: () => on() && drawerOpen(), menu, dock, clock: clockTo, syncBadge, snap, settle, list, say, strip, place, note, side,
     // ゲームの描き方(js/boards/*.js)に渡す物
     api: () => (on() ? { land: land(), auto: auto(), plate, layout, lift } : null),

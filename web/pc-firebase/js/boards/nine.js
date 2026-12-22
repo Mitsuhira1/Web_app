@@ -146,7 +146,7 @@ function renderCoyote(b, A) {
     2: [[140, 128], [420, 128]],
     3: [[95, 128], [280, 112], [465, 128]],
     4: [[88, 120], [204, 106], [356, 106], [472, 120]],
-    5: [[95, 112], [280, 100], [465, 112], [150, 268], [410, 268]],
+    5: [[92, 104], [280, 92], [468, 104], [146, 300], [414, 300]],
   } : {
     1: [[450, 108]],
     2: [[215, 120], [685, 120]],
@@ -165,7 +165,7 @@ function renderCoyote(b, A) {
   const many = opps.length >= 5;
   const plateY = mob ? (many ? 478 : 448) : 248;
   let html = `<div class="cy2-table"></div>`;
-  opps.forEach((seat, idx) => { const [x, y] = slotList[idx]; html += seatHtml(seat, x, y, mob ? 72 : 78, true); });
+  opps.forEach((seat, idx) => { const [x, y] = slotList[idx]; html += seatHtml(seat, x, y, mob ? (many ? 62 : 72) : 78, true); });
   if (b.currentBid > 0) {
     html += at(mob ? 280 : 450, plateY, `<div class="cy2-plate"><span class="by">${esc(A.name(b.lastBidder))}</span><div class="cy2-bid">${b.currentBid}</div></div>`);
     const hist = b.bidHistory.slice(-5);
@@ -2547,7 +2547,7 @@ function renderChinchiro(b, A) {
   html += at(bowlCx, bowlCy, `<div class="cc-bowlwrap" role="img" aria-label="どんぶり${diceShow.length ? '、サイコロの出目 ' + diceShow.join('・') : ''}" style="width:${D}px;height:${D}px" ${canRoll ? 'data-m="0"' : ''}>${ChinchiroTable.markup()}</div>`);
   // 席のパネル(自分以外は周囲、自分は下)
   const POS = mob
-    ? { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[106, 116], [280, 80], [454, 116]], 5: [[102, 124], [188, 76], [372, 76], [458, 124]], 6: [[100, 132], [174, 72], [280, 64], [386, 72], [460, 132]] }
+    ? { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[106, 116], [280, 80], [454, 116]], 5: [[106, 166], [106, 74], [454, 74], [454, 166]], 6: [[103, 166], [103, 74], [280, 74], [457, 74], [457, 166]] }
     : { 2: [[450, 64]], 3: [[150, 110], [750, 110]], 4: [[140, 120], [450, 64], [760, 120]], 5: [[140, 130], [252, 64], [648, 64], [760, 130]], 6: [[136, 140], [228, 64], [450, 64], [672, 64], [764, 140]] };
   const seatPanel = (seat) => {
     const res = b.results[seat];

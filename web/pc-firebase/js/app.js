@@ -1928,7 +1928,7 @@ function render() {
   const keepPlaySettings = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && !!$('#playsettings') && { scroll: ($('#playsettings .setpanel') || {}).scrollTop || 0 };
   document.documentElement.classList.toggle('lite', S.set.look === '軽量');
   document.documentElement.classList.toggle('reduce', !!S.set.reduce);
-  { const z = S.set.scale === '100%' ? 1 : parseInt(S.set.scale, 10) / 100; document.body.style.zoom = z === 1 ? '' : z; document.documentElement.classList.toggle('zoomed', z > 1); document.documentElement.style.setProperty('--dvh', z === 1 ? '1dvh' : `calc(1dvh / ${z})`); document.documentElement.style.setProperty('--dvw', z === 1 ? '1vw' : `calc(1vw / ${z})`);
+  { const z = (S.set.scale === '100%' ? 1 : parseInt(S.set.scale, 10) / 100) * MOBUI.fit(); document.body.style.zoom = z === 1 ? '' : z; document.documentElement.classList.toggle('zoomed', z > 1); document.documentElement.style.setProperty('--dvh', z === 1 ? '1dvh' : `calc(1dvh / ${z})`); document.documentElement.style.setProperty('--dvw', z === 1 ? '1vw' : `calc(1vw / ${z})`);
     // 拡大した時も、画面からはみ出さないように(モバイル幅ではスクロールを妨げない)
     const mob = isMob();
     document.body.style.height = (z === 1 || mob) ? '' : (100 / z) + 'vh'; document.body.style.width = (z === 1 || mob) ? '' : (100 / z) + 'vw';
