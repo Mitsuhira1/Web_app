@@ -490,346 +490,181 @@ function renderLiarsdice(b, A) {
 window.RENDER.liarsdice = renderLiarsdice;
 
 // ================================================================ インカの黄金
-const HAZARDS = {
-  snake: { name: '毒蛇', color: '#3F9E4D', icon: '<path d="M14 70 Q30 30 50 52 Q70 74 86 30" fill="none" stroke="#3F9E4D" stroke-width="9" stroke-linecap="round"/><circle cx="86" cy="28" r="8" fill="#3F9E4D"/><circle cx="89" cy="26" r="2" fill="#fff"/>' },
-  spider: { name: '毒蜘蛛', color: '#5B4A8A', icon: '<g stroke="#3A2E5E" stroke-width="5" stroke-linecap="round" fill="none"><path d="M30 38 L12 26M32 56 L12 58M34 72 L18 86M70 38 L88 26M68 56 L88 58M66 72 L82 86"/></g><ellipse cx="50" cy="52" rx="17" ry="21" fill="#5B4A8A"/><circle cx="44" cy="46" r="3" fill="#FF5A4E"/><circle cx="56" cy="46" r="3" fill="#FF5A4E"/>' },
-  mummy: { name: 'ミイラ', color: '#8A6D1F', icon: '<path d="M36 88 V34 Q36 14 50 14 Q64 14 64 34 V88Z" fill="#B8A678"/><path d="M36 30 H64 M36 46 H64 M36 62 H64 M36 78 H64" stroke="#7A6535" stroke-width="4"/><circle cx="43" cy="24" r="3" fill="#33302A"/><circle cx="57" cy="24" r="3" fill="#33302A"/>' },
-  fire: { name: '炎', color: '#E8641E', icon: '<path d="M50 6 Q66 26 62 44 Q58 60 50 66 Q42 60 38 44 Q34 26 50 6Z" fill="#E8641E"/><path d="M50 30 Q60 42 57 54 Q54 64 50 67 Q46 64 43 54 Q40 42 50 30Z" fill="#F5A623"/><path d="M50 48 Q55 54 53 60 Q51 64 50 65 Q49 64 47 60 Q45 54 50 48Z" fill="#F8E08A"/>' },
-  rock: { name: '落石', color: '#8A8D91', icon: '<path d="M18 66 L30 30 L58 16 L84 34 L80 70 L52 86 L26 80Z" fill="#8A8D91"/><path d="M30 30 L52 48 L80 70 M52 48 L58 16 M52 48 L26 80" stroke="#5F6265" stroke-width="4" fill="none"/>' },
+// (2026-12-22 作り直し) タイルの絵は js/boards/inca-tiles.js、石積みの盤は tools/build_ruin.py、探検家・テント・宝石は tools/board_art/items.mjs。
+// 道は左下の入り口から折れながら奥へ 21 マス(1 ラウンドで出る一番多い枚数)。探検家は次に進むマスに立つ。下(スマホも下)が野営地。
+const HAZARDS = { snake: '毒蛇', spider: '毒蜘蛛', mummy: 'ミイラ', fire: '炎', rock: '落石' };
+const IG_SPR = { meeple: [.62, .98, 1.54, 1.6], tent: [1.12, 1.24, 2.42, 2.02], gem: [.56, .72, 1.38, 1.34] }; // 置く点(絵の左上から)と大きさ
+const igImg = (kind, k, x, y, u, attr = '') => { const [ax, ay, w, h] = IG_SPR[kind]; return `<img class="ig3-i" src="assets/board/${kind}-${k}.webp" alt="" draggable="false" style="left:${+(x - ax * u).toFixed(1)}px;top:${+(y - ay * u).toFixed(1)}px;width:${+(w * u).toFixed(1)}px;height:${+(h * u).toFixed(1)}px" ${attr}>`; };
+function igGeo(n) {
+  const mob = mobV(), cols = mob ? 5 : 7;
+  const cell = (i) => { const k = Math.min(i, 20), r = Math.floor(k / cols), c = r % 2 ? cols - 1 - k % cols : k % cols; return mob ? [64 + c * 108, 578 - r * 128] : [102 + c * 116, 322 - r * 126]; };
+  // 野営地: k 番目の人。スマホで 5・6 人の時は 2 段(横に並べる形)
+  const two = mob && n > 4, per = two ? 3 : n, W = mob ? 544 : 756, x0 = mob ? 8 : 12;
+  const camp = (k) => { const r = two ? Math.floor(k / 3) : 0, m = two ? Math.min(3, n - r * 3) : n; return [x0 + W * ((k - r * per) + .5 + (per - m) / 2) / per, two ? 706 + r * 108 : mob ? 752 : 468]; };
+  return { mob, two, cell, camp, deck: mob ? [496, 66] : [836, 478],
+    // 探検家が立つ所(m 人のうち j 番目)
+    stand: (i, j, m) => { const [x, y] = cell(i), rows = m > 3 ? 2 : 1, top = Math.ceil(m / rows), r = j < top ? 0 : 1, w = r ? m - top : top; return [x + (j - r * top - (w - 1) / 2) * 35, y + (rows > 1 ? r * 46 - 6 : 22)]; } };
+}
+const igCampSpot = (G, k) => { const [x, y] = G.camp(k); return G.two ? { tent: [x - 48, y + 14, 38], tag: [x + 24, y + 2], pile: [x + 24, y + 36], num: [x + 70, y + 35], man: [x + 34, y + 48], card: [x + 72, y + 2], name: [x + 40, y - 26], plus: [x - 48, y + 4] }
+  : { tent: [x - 22, y, 46], tag: [x + 42, y - 32], pile: [x - 24, y + 45], num: [x + 38, y + 44], man: [x + 42, y + 44], card: [x + 42, y + 4], name: [x, y + 74], plus: [x - 22, y - 8] }; };
+// 手もとの宝石: 金 = 10、黒 = 5、青緑 = 1
+const igPile = (v, [x, y], s) => {
+  const L = [...Array(Math.floor(v / 10)).fill(10), ...Array(Math.floor(v % 10 / 5)).fill(5), ...Array(v % 5).fill(1)], per = L.length > 5 ? Math.ceil(L.length / 2) : L.length;
+  return L.map((k, i) => { const r = i < per ? 0 : 1, m = r ? L.length - per : per; return igImg('gem', k, x + (i - r * per - (m - 1) / 2) * (per > 5 ? 10.5 : 14.5) + r * 3, y + (L.length > per ? r * 11 - 7 : 0) + (i % 2) * 2, 17, `data-hand="${s}"`); }).join('');
 };
-const GEM_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M28 18 H72 L88 40 L50 86 L12 40Z" fill="#2BB3A3"/><path d="M12 40 H88 M28 18 L38 40 L50 86 L62 40 L72 18 M38 40 H62" stroke="#157A6E" stroke-width="3" fill="none"/><path d="M28 18 L38 40 H62 L72 18Z" fill="#5ED0C2"/></svg>`;
-const MASK_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M26 12 H74 V52 Q74 78 50 90 Q26 78 26 52Z" fill="#D9A41C"/><path d="M26 12 H74 V26 H26Z" fill="#B3242F"/><ellipse cx="39" cy="44" rx="6" ry="8" fill="#4A2F05"/><ellipse cx="61" cy="44" rx="6" ry="8" fill="#4A2F05"/><path d="M38 68 Q50 60 62 68" stroke="#4A2F05" stroke-width="4" fill="none"/></svg>`;
-const igTile = (c, size, cls = '', key = '') => {
-  let inner = '';
-  if (c.kind === 'gem') inner = `<span class="ig-gem">${GEM_SVG}</span><b>${c.value}</b>`;
-  else if (c.kind === 'hazard') { const h = HAZARDS[c.hazard]; inner = `<svg viewBox="0 0 100 100" aria-hidden="true">${h ? h.icon : ''}</svg><span class="ig-hname" style="color:${h ? h.color : '#333'}">${esc(c.label || '')}</span>`; }
-  else if (c.kind === 'artifact') inner = `<span class="ig-gem">${MASK_SVG}</span><span class="ig-hname">遺物</span>`;
-  return `<span class="ig-tile ${c.kind} ${cls}" style="--ts:${size}px"${key ? ` data-piece="${key}"` : ''}>${inner}</span>`;
-};
-// ---- インカの黄金(見本の石畳の道を実データで描く) ----
-const IG_PATH_ANCHORS = [[150, 505], [265, 462], [378, 388], [458, 338], [582, 248], [708, 198], [792, 124]];
-const IG_PATH_PTS = (() => {
-  const P = IG_PATH_ANCHORS, ext = [P[0], ...P, P[P.length - 1]], pts = [];
-  for (let i = 0; i < ext.length - 3; i++) {
-    const [p0, p1, p2, p3] = [ext[i], ext[i + 1], ext[i + 2], ext[i + 3]];
-    for (let j = 0; j < 20; j++) {
-      const t = j / 20, t2 = t * t, t3 = t2 * t;
-      pts.push([.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
-        .5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]);
-    }
-  }
-  pts.push(P[P.length - 1]);
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  return { pts, cum, total: cum[cum.length - 1] };
-})();
-function igPathAt(f) {
-  const { pts, cum, total } = IG_PATH_PTS, d = Math.max(0, Math.min(1, f)) * total;
-  let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
-  const seg = (cum[i] - cum[i - 1]) || 1, t = (d - cum[i - 1]) / seg;
-  return {
-    x: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t,
-    y: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t,
-    ang: Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]) * 180 / Math.PI,
+const igTag = (v) => `<span class="ig3-tag">${v}</span>`;
+const igSpread = (i, j, m, G) => { const [x, y] = G.cell(i); return [x + (j - (m - 1) / 2) * 15, y + 38 + (j % 2) * 2]; };
+// 場面。q = { me, n, path, rest(タイルごとの残りの宝石), taken(持ち帰った遺物の数), cave, hand, bank, art, decided, done }
+function igScene(A, q) {
+  const G = igGeo(q.n), seats = Array.from({ length: q.n }, (_, k) => (q.me + k) % q.n), W = G.mob ? 560 : 900, H = G.mob ? 880 : 560;
+  let html = `<div class="ig3-board${G.mob ? ' v' : ''}"></div>`, gone = q.taken;
+  q.path.forEach((c, i) => {
+    const out = c.kind === 'artifact' && gone > 0 && gone-- > 0;
+    html += at(...G.cell(i), `<span class="ig3-tile${out ? ' out' : ''}${q.hit && c.hazard === q.hit ? ' hit' : ''}" data-t="${i}">${IncaArt.tile(c)}</span>`);
+    for (let j = 0; j < q.rest[i]; j++) html += igImg('gem', 1, ...igSpread(i, j, q.rest[i], G), 15, `data-rest="${i}"`);
+  });
+  if (G.mob) Object.entries(q.out).filter(([, c]) => c).forEach(([k, c], i) => { html += at(158 + i * 76, 66, `<span class="ig3-out">${IncaArt.hazard[k]}<b>残り ${3 - c}</b></span>`); });
+  if (q.deck > 0) html += at(...G.deck, `<span class="ig3-tile ig3-deck" data-deck>${IncaArt.back}</span>`);
+  seats.forEach((s, k) => {
+    const c = igCampSpot(G, k), [tx, ty, u] = c.tent;
+    html += igImg('tent', s % 6, tx, ty, u) + at(...c.tag, `<span data-bank="${s}">${igTag(q.bank[s])}</span>`);
+    if (q.art[s]) html += at(tx, ty + (G.two ? 22 : 33), `<span class="ig3-idols">${IncaArt.idol.repeat(q.art[s])}</span>`);
+    html += at(...c.name, `<span class="ig3-name" data-public-seat="${s}" style="max-width:${G.two ? 104 : 124}px">${esc(A.name(s))}</span>`);
+    if (q.cave[s]) {
+      html += igPile(q.hand[s], c.pile, s) + at(...c.num, `<b class="ig3-num" data-num="${s}">${q.hand[s] || ''}</b>`);
+      if (q.decided[s]) html += at(...c.card, `<span class="ig3-vote" data-piece="ig-vote-${s}">${IncaArt.back}</span>`);
+    } else html += igImg('meeple', s % 6, ...c.man, 34, `data-man="${s}" data-piece="ig-token-${s}"`);
+  });
+  const inn = seats.filter((s) => q.cave[s]);
+  inn.forEach((s, j) => { html += igImg('meeple', s % 6, ...G.stand(q.path.length, j, inn.length), 34, `data-man="${s}" data-piece="ig-token-${s}"`); });
+  return html;
+}
+// 道に残った宝石を、残ったタイルの上に置く。前の盤が分かる時は、その場所のまま増やす・減らす
+function igRest(b, was) {
+  const n = b.pathCards.length, rest = Array(n).fill(0), sum = () => rest.reduce((a, c) => a + c, 0);
+  if (was && was.round === b.roundNo && was.path.length <= n) {
+    was.rest.forEach((v, i) => { rest[i] = v; });
+    const ret = b.lastStep && was.path.length < n ? (b.lastStep.returners || []).length : 0; let keep = ret ? was.gems % ret : Math.min(was.gems, b.pathGems);
+    for (let i = 0; i < n && sum() > keep; i++) rest[i] -= Math.min(rest[i], sum() - keep);
+  } else for (let i = n - 1; i >= 0; i--) if (b.pathCards[i].kind === 'gem') rest[i] = Math.min(b.pathCards[i].value, b.n - 1, b.pathGems - sum());
+  if (n) rest[n - 1] += Math.max(0, b.pathGems - sum());
+  return rest;
+}
+// 動き: 帰る人が道の宝石を分けてテントへ → 残った人が 1 マス進み、山札からタイルがめくれる → 宝石を分ける(同じ障害の 2 枚目なら、手もとの宝石を失って戻る)
+function igPlay(A, b, was, s) {
+  const wrap = document.getElementById('boardwrap'), scene = wrap && wrap.querySelector('.nine-was'), sp = A.speed || 1; if (!scene) return;
+  const G = igGeo(b.n), q = (x) => scene.querySelector(x), all = (x) => [...scene.querySelectorAll(x)], kOf = (seat) => (seat - was.me + b.n) % b.n, spot = (seat) => igCampSpot(G, kOf(seat));
+  const pos = new Map(), base = (e) => { const p = e.parentNode.classList.contains('anchor') ? e.parentNode : e, l = parseFloat(p.style.left), y = parseFloat(p.style.top); if (p !== e) return [l, y]; const [ax, ay, w] = IG_SPR[/(meeple|tent|gem)-/.exec(e.src)[1]], u = parseFloat(e.style.width) / w; return [l + ax * u, y + ay * u]; };
+  const go = (e, to, t, ms, o = {}) => { // 置く点を to へ。o.fade = 着いたら消す、o.k = 大きさ
+    if (!e) return; const h = base(e), p = pos.get(e) || h, k = o.k || 1, a = `translate(${p[0] - h[0]}px,${p[1] - h[1]}px)`, z = `translate(${to[0] - h[0]}px,${to[1] - h[1]}px) scale(${k})`;
+    e.animate(o.fade ? [{ transform: a, opacity: 1 }, { transform: z, opacity: 1, offset: .8 }, { transform: z, opacity: 0 }] : [{ transform: a }, { transform: z }], { delay: t * sp, duration: ms * sp, fill: 'forwards', easing: 'cubic-bezier(.35,.05,.25,1)' }); pos.set(e, to);
   };
-}
-const igGemStone = (cx, cy, r, seed = 0) => {
-  const pts = [];
-  for (let i = 0; i < 6; i++) {
-    const a = Math.PI * 2 * i / 6 + seed * .7 + (i % 2) * .18, rr = r * (i % 2 ? .82 : 1);
-    pts.push(`${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr * .86).toFixed(1)}`);
+  const walk = (e, to, t, ms) => { go(e, to, t, ms); }, put = (html) => { const d = document.createElement('div'); d.innerHTML = html; const e = d.firstElementChild; scene.append(e); return e; };
+  const show = (e, t, ms = 120) => e.animate([{ opacity: 0 }, { opacity: 1 }], { delay: t * sp, duration: ms * sp, fill: 'both' });
+  const text = (sel, html, t) => A.later(t, () => { const e = q(sel); if (e) e.innerHTML = html; });
+  const ret = s.returners || [], stay = s.stayers || [], n = was.path.length; let t = 120;
+  all('.ig3-vote').forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], { delay: t * sp, duration: 200 * sp, fill: 'forwards' }));
+  if (ret.length) {
+    ret.forEach((seat) => walk(q(`[data-man="${seat}"]`), spot(seat).man, t, 720));
+    all('[data-rest]').slice(0, (s.sharedPathGems || 0) * ret.length).forEach((e, i) => { const c = spot(ret[i % ret.length]); go(e, c.pile, t + 200 + i * 18, 480); });
+    if (s.sharedPathGems) A.sfx('CHIP', t + 420);
+    if (s.claimedArtifactPts) all('.ig3-tile').forEach((e) => { if (was.path[e.dataset.t] && was.path[e.dataset.t].kind === 'artifact' && !e.classList.contains('out')) { const [x, y] = spot(ret[0]).tent, c = e.parentNode.cloneNode(true); scene.append(c); c.firstElementChild.removeAttribute('data-t'); e.classList.add('out'); go(c.firstElementChild, [x, y], t + 260, 620, { k: .3, fade: true }); } });
+    t += 200 + 480 + Math.min(30, (s.sharedPathGems || 0) * ret.length) * 18 + 160;
+    ret.forEach((seat) => { // 手もとの宝石をテントの中へ
+      const c = spot(seat), [x, y] = c.tent; all(`[data-hand="${seat}"]`).forEach((e) => go(e, [x, y + 18], t, 320, { fade: true, k: .6 }));
+      const num = q(`[data-num="${seat}"]`); if (num) num.animate([{ opacity: 1 }, { opacity: 0 }], { delay: (t - 200) * sp, duration: 160 * sp, fill: 'forwards' });
+      text(`[data-bank="${seat}"]`, igTag(b.tentGems[seat]), t + 320);
+      const g = (s.bankedBySeat || {})[seat]; if (g) show(put(at(...c.plus, `<span class="ig3-plus">+${g}</span>`)), t + 300);
+    });
+    all('[data-rest]').slice(0, (s.sharedPathGems || 0) * ret.length).forEach((e, i) => { const [x, y] = spot(ret[i % ret.length]).tent; go(e, [x, y + 18], t, 320, { fade: true, k: .6 }); });
+    A.sfx('CHIP', t + 280); t += 620;
   }
-  return `<polygon points="${pts.join(' ')}" fill="url(#igGemGrad)" stroke="#0b5a51" stroke-width="1.4"/><polygon points="${pts[0]} ${pts[1]} ${cx.toFixed(1)},${cy.toFixed(1)}" fill="#b8fff4" opacity=".55"/>`;
-};
-const igGemPile = (cx, cy, count, s = 1) => {
-  const offs = [[0, 0, 8], [-11, 3, 6.5], [11, 3, 6.5], [-5, -6, 6], [6, -5, 5.5], [0, 6, 6], [-14, -3, 5], [15, -2, 5]];
-  let out = '';
-  for (let i = 0; i < Math.min(count, offs.length); i++) { const [dx, dy, r] = offs[i]; out += igGemStone(cx + dx * s, cy + dy * s, r * s, i * 1.3 + cx * .01); }
-  return out;
-};
-function igToken(x, y, seat, gems, decided, choice) {
-  const col = SEAT_COLORS[seat % SEAT_COLORS.length];
-  const stones = gems > 0 ? Math.max(2, Math.min(8, Math.round(gems / 2.5))) : 0;
-  let badge = '';
-  if (decided) {
-    const bg = choice === 1 ? '#E07F13' : '#2F9E44';
-    const mark = choice === 1 ? '↑' : choice === 0 ? '↩' : '✓';
-    badge = `<circle cx="${x + 13}" cy="${y - 13}" r="9" fill="${bg}" stroke="#fff6e3" stroke-width="2"/><text x="${x + 13}" y="${y - 9.2}" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">${mark}</text>`;
+  if (s.drawnCard) {
+    // 残った人は 1 マス先へ。空いたマスに、山札のタイルが来てめくれる
+    const [x, y] = G.cell(n), from = G.deck, c = s.drawnCard;
+    stay.forEach((seat, i) => { const o = was.order.filter((z) => stay.includes(z)); walk(q(`[data-man="${seat}"]`), G.stand(n + 1, o.indexOf(seat), stay.length), t, 420); });
+    const w = put(at(x, y, `<span class="ig3-tile" data-t="${n}">${IncaArt.tile(c)}</span>`)), e = w.firstElementChild, first = q('[data-man]'); scene.insertBefore(w, first);
+    const bk = document.createElement('span'); bk.className = 'ig3-turning'; bk.innerHTML = IncaArt.back; e.append(bk);
+    w.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: Math.max(1, t * sp) });
+    e.animate([{ transform: `translate(${from[0] - x}px,${from[1] - y}px)` }, { transform: 'none' }], { delay: t * sp, duration: 420 * sp, easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'backwards' }); A.sfx('CARD', t); t += 420 + 60;
+    e.animate([{ transform: 'none' }, { transform: 'scaleX(0)', offset: .5 }, { transform: 'none' }], { delay: t * sp, duration: 360 * sp }); A.sfx('CARD_FLIP', t);
+    bk.animate([{ opacity: 1 }, { opacity: 1, offset: .499 }, { opacity: 0, offset: .5 }, { opacity: 0 }], { delay: t * sp, duration: 360 * sp, fill: 'both' }); t += 360 + 180;
+    if (c.kind === 'gem') {
+      const each = Math.floor(c.value / stay.length), rem = c.value % stay.length; let k = 0;
+      const fly = (to, u) => { const g = put(igImg('gem', 1, x + (k % 5 - 2) * 9, y - 22 + Math.floor(k / 5) * 7, u)); show(g, t, 60); go(g, to, t + 60 + k * 16, 460); k++; };
+      for (let j = 0; j < rem; j++) fly(igSpread(n, j, rem, G), 15);
+      for (let r = 0; r < each; r++) stay.forEach((seat, i) => { const p = spot(seat).pile; fly([p[0] + (r % 5 - 2) * 9, p[1] + (r % 2) * 4], 17); });
+      t += 60 + k * 16 + 460; A.sfx('CHIP', t - 200);
+      stay.forEach((seat) => text(`[data-num="${seat}"]`, String((was.hand[seat] || 0) + each || ''), t - 60)); t += 160;
+    } else if (s.busted) {
+      const two = was.path.map((z, i) => z.kind === 'hazard' && z.hazard === s.bustHazard ? i : -1).filter((i) => i >= 0).slice(0, 1).concat(n);
+      A.later(t, () => two.forEach((i) => { const z = q(`[data-t="${i}"]`); if (z) { z.classList.add('hit'); z.animate([0, -3, 3, -2.4, 2.4, -1.2, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 460 * sp }); } }));
+      A.sfx('TAKE', t); t += 700;
+      stay.forEach((seat) => { // 手もとの宝石を失い、テントへ戻る
+        all(`[data-hand="${seat}"]`).forEach((z, i) => z.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(i % 2 ? 1 : -1) * 8}px,26px)`, opacity: 0 }], { delay: (t + i * 20) * sp, duration: 380 * sp, fill: 'forwards', easing: 'ease-in' }));
+        const num = q(`[data-num="${seat}"]`); if (num) num.animate([{ opacity: 1 }, { opacity: 0 }], { delay: t * sp, duration: 200 * sp, fill: 'forwards' });
+        walk(q(`[data-man="${seat}"]`), spot(seat).man, t + 180, 720);
+      });
+      t += 1000;
+    } else t += 260;
   }
-  return `<g data-piece="ig-token-${seat}">${stones ? igGemPile(x + 27, y + 13, stones, .58) : ''}<ellipse cx="${x}" cy="${y + 17}" rx="17" ry="4.5" fill="#000" opacity=".28"/><circle cx="${x}" cy="${y}" r="17" fill="${col}" stroke="#fff6e3" stroke-width="3.2"/><circle cx="${x}" cy="${y}" r="13.5" fill="none" stroke="#00000055" stroke-width="1.6"/><circle cx="${x}" cy="${y - 4.5}" r="4.6" fill="#fff6e3"/><path d="M ${x - 7.5} ${y + 9.5} Q ${x} ${y + .5} ${x + 7.5} ${y + 9.5} L ${x + 7.5} ${y + 11} L ${x - 7.5} ${y + 11} Z" fill="#fff6e3"/>${badge}</g>`;
+  if (s.busted || !stay.length || !s.drawnCard) { // ラウンドの終わり: 道のタイルを山札へ片付ける
+    t += 260;
+    if (!b.done) { const L = all('.ig3-tile[data-t]'); all('[data-rest]').forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], { delay: t * sp, duration: 160 * sp, fill: 'forwards' })); L.reverse().forEach((e, i) => { e.parentNode.style.zIndex = 6; go(e, G.deck, t + 120 + i * 28, 340, { fade: true }); }); t += 120 + L.length * 28 + 340; A.sfx('SHUFFLE', t - 260); }
+  }
+  A.anim(t + 80);
 }
-const IG_IDOL = `<g><circle cx="0" cy="-8" r="37" fill="url(#igGlow)"/><rect x="-19" y="16" width="38" height="11" rx="2.5" fill="url(#igGold)" stroke="#7a5210" stroke-width="1.6"/><rect x="-14" y="7" width="28" height="10" rx="2" fill="url(#igGold)" stroke="#7a5210" stroke-width="1.6"/><path d="M -10 8 L -7.5 -12 Q 0 -17 7.5 -12 L 10 8 Z" fill="url(#igGold)" stroke="#7a5210" stroke-width="1.6"/><rect x="-15.5" y="-9" width="5.5" height="14" rx="2.6" fill="url(#igGold)" stroke="#7a5210" stroke-width="1.3"/><rect x="10" y="-9" width="5.5" height="14" rx="2.6" fill="url(#igGold)" stroke="#7a5210" stroke-width="1.3"/><circle cx="0" cy="-21" r="7.6" fill="url(#igGold)" stroke="#7a5210" stroke-width="1.6"/><rect x="-10" y="-32" width="20" height="6" rx="3" fill="url(#igGold)" stroke="#7a5210" stroke-width="1.4"/><circle cx="-2.8" cy="-21" r="1.3" fill="#5d3c08"/><circle cx="2.8" cy="-21" r="1.3" fill="#5d3c08"/></g>`;
-const IG_SPIDER = (() => {
-  let legs = '';
-  for (const s of [-1, 1]) legs += `<path d="M ${s * 8} -14 Q ${s * 30} -30 ${s * 42} -40"/><path d="M ${s * 12} -4 Q ${s * 34} -12 ${s * 46} -14"/><path d="M ${s * 12} 6 Q ${s * 34} 8 ${s * 45} 18"/><path d="M ${s * 8} 15 Q ${s * 26} 28 ${s * 34} 40"/>`;
-  return `<g stroke="#221612" stroke-width="5.5" fill="none" stroke-linecap="round">${legs}</g><ellipse cx="0" cy="-6" rx="15.5" ry="18" fill="#2a1c16"/><path d="M 0 -20 L 5 -6 L 0 2 L -5 -6 Z" fill="#c8352a"/><circle cx="0" cy="13" r="9" fill="#20140f"/><circle cx="-3.4" cy="11" r="1.9" fill="#ff5347"/><circle cx="3.4" cy="11" r="1.9" fill="#ff5347"/>`;
-})();
-const igTileBase = (fill) => `<rect x="-55" y="-51" width="106" height="106" rx="15" fill="#20261f"/><rect x="-53" y="-53" width="106" height="106" rx="15" fill="${fill}" stroke="#333a31" stroke-width="2.5"/><rect x="-46" y="-46" width="92" height="92" rx="11" fill="none" stroke="#e8e2cc" stroke-width="1.4" opacity=".16"/><ellipse cx="-30" cy="-34" rx="17" ry="8" fill="#4d7c43" opacity=".4"/><ellipse cx="36" cy="38" rx="13" ry="6" fill="#3c6334" opacity=".35"/>`;
-function igTileSvg(c, x, y, rot, s, isNew, taken) {
-  let inner = '';
-  if (c.kind === 'gem') inner = `${igTileBase('url(#igStone)')}${igGemStone(-16, -18, 15, 1)}${igGemStone(13, -24, 12, 2)}${igGemStone(2, -4, 11, 3)}<text x="0" y="42" text-anchor="middle" font-size="34" font-weight="800" fill="#ffedb5" stroke="rgba(50,32,4,.5)" stroke-width="1.2">${c.value}</text>`;
-  else if (c.kind === 'artifact') inner = `${igTileBase('url(#igStone)')}<g transform="translate(0 2)">${IG_IDOL}</g>`;
-  else { const h = HAZARDS[c.hazard]; inner = `${igTileBase('url(#igHaz)')}${c.hazard === 'spider' ? IG_SPIDER : `<g transform="translate(-33 -34) scale(.66)">${h ? h.icon : ''}</g>`}`; }
-  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(2)})"><g${isNew ? ' class="ig-new"' : ''}${taken ? ' opacity=".35"' : ''}>${inner}</g></g>`;
+// ラウンドの始まり: 探検家が入り口から入り、1 枚目がめくれる
+function igEnter(A, b, was) {
+  const scene = document.querySelector('#boardwrap .nine-scene'), G = igGeo(b.n), sp = A.speed || 1, w = scene && scene.querySelector('[data-t="0"]'); if (!w) return;
+  const [x, y] = G.cell(0);
+  [w.parentNode, ...scene.querySelectorAll('[data-rest]')].forEach((e) => { e.style.zIndex = 6; });
+  scene.querySelectorAll('[data-man]').forEach((e) => { const seat = +e.dataset.man, to = G.stand(1, (seat - Math.max(0, b.me) + b.n) % b.n, b.n), c = igCampSpot(G, (seat - Math.max(0, b.me) + b.n) % b.n).man; e.animate([{ transform: `translate(${c[0] - to[0]}px,${c[1] - to[1]}px)` }, { transform: 'none' }], { duration: 720 * sp, easing: 'cubic-bezier(.35,.05,.25,1)' }); });
+  const bk = document.createElement('span'); bk.className = 'ig3-turning'; bk.innerHTML = IncaArt.back; w.append(bk);
+  w.animate([{ transform: `translate(${G.deck[0] - x}px,${G.deck[1] - y}px)` }, { transform: 'none', offset: .55 }, { transform: 'none', offset: .6 }, { transform: 'scaleX(0)', offset: .8 }, { transform: 'none' }], { duration: 900 * sp, easing: 'linear' });
+  bk.animate([{ opacity: 1 }, { opacity: 1, offset: .799 }, { opacity: 0, offset: .8 }, { opacity: 0 }], { duration: 900 * sp, fill: 'forwards' });
+  scene.querySelectorAll('[data-hand],[data-num],[data-rest]').forEach((e) => e.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 880 * sp, duration: 180 * sp, fill: 'backwards' }));
+  A.sfx('CARD', 0); A.sfx('CARD_FLIP', 560); A.anim(1080);
 }
-const IG_PATH_D = 'M' + IG_PATH_PTS.pts.filter((p, i) => i % 3 === 0 && IG_PATH_PTS.cum[i] <= IG_PATH_PTS.total * .94).map((p) => `${p[0].toFixed(0)} ${p[1].toFixed(0)}`).join(' L ');
-const IG_SPECKLES = [.3, .45, .6, .75].map((f) => { const p = igPathAt(f); return `<ellipse cx="${(p.x + 6).toFixed(0)}" cy="${(p.y + 10).toFixed(0)}" rx="19" ry="12" fill="#83887a" transform="rotate(${p.ang.toFixed(0)} ${(p.x + 6).toFixed(0)} ${(p.y + 10).toFixed(0)})"/>`; }).join('');
-const IG_DEFS = `<defs><radialGradient id="igGround" cx="42%" cy="30%" r="90%"><stop offset="0%" stop-color="#33513a"/><stop offset="55%" stop-color="#22392a"/><stop offset="100%" stop-color="#14231a"/></radialGradient><linearGradient id="igStone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9aa08f"/><stop offset="55%" stop-color="#7c8272"/><stop offset="100%" stop-color="#5f6455"/></linearGradient><linearGradient id="igHaz" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#96604f"/><stop offset="100%" stop-color="#6d3a30"/></linearGradient><linearGradient id="igGemGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5fe8d4"/><stop offset="55%" stop-color="#23b8a4"/><stop offset="100%" stop-color="#0e7d70"/></linearGradient><linearGradient id="igGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe98a"/><stop offset="55%" stop-color="#f2b63c"/><stop offset="100%" stop-color="#c07f16"/></linearGradient><radialGradient id="igGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffd968" stop-opacity=".55"/><stop offset="100%" stop-color="#ffd968" stop-opacity="0"/></radialGradient><linearGradient id="igDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#05080a"/><stop offset="100%" stop-color="#0d130d"/></linearGradient></defs>`;
-const IG_TEMPLE = `<g><path d="M 790 170 L 790 72 Q 836 30 890 64 L 890 170 Z" fill="url(#igDark)"/><rect x="782" y="58" width="13" height="114" rx="4" fill="#585d4f"/><path d="M 788 64 Q 836 26 892 56 L 892 72 Q 836 42 788 78 Z" fill="#6a6f5e"/><rect x="802" y="96" width="58" height="7" rx="3" fill="#000" opacity=".5"/><rect x="802" y="122" width="58" height="7" rx="3" fill="#000" opacity=".4"/></g>`;
-const IG_BG = `<rect x="0" y="0" width="900" height="560" fill="url(#igGround)"/><ellipse cx="160" cy="90" rx="180" ry="60" fill="#0c2013" opacity=".35"/><ellipse cx="770" cy="500" rx="220" ry="70" fill="#0c2013" opacity=".3"/><ellipse cx="440" cy="540" rx="200" ry="46" fill="#0a1c10" opacity=".3"/>${IG_TEMPLE}<path d="${IG_PATH_D}" fill="none" stroke="#565a4d" stroke-width="98" stroke-linecap="round" stroke-linejoin="round"/><path d="${IG_PATH_D}" fill="none" stroke="#757a68" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/>${IG_SPECKLES}`;
-const IG_CAMP = `<g><ellipse cx="118" cy="525" rx="122" ry="18" fill="#57432a" opacity=".5"/><ellipse cx="112" cy="524" rx="90" ry="9" fill="#000" opacity=".35"/><path d="M 48 522 L 110 448 L 172 522 Z" fill="#b4552d"/><path d="M 110 448 L 172 522 L 110 522 Z" fill="#96431f"/><path d="M 110 478 L 136 522 L 84 522 Z" fill="#5d3418"/><path d="M 110 478 L 136 522 L 110 522 Z" fill="#472708"/><rect x="107.5" y="428" width="5" height="24" fill="#6d4a26"/><path d="M 112 430 L 136 436 L 112 443 Z" fill="#d8b13a"/><ellipse cx="188" cy="539" rx="25" ry="5" fill="#000" opacity=".32"/><path d="M 178 540 C 162 516 166 498 180 492 C 176 484 182 478 188 480 C 194 478 200 484 196 492 C 210 498 214 516 198 540 Z" fill="#8a6a38" stroke="#5f451f" stroke-width="2"/><ellipse cx="188" cy="493" rx="10" ry="4" fill="#5f451f"/>${igGemStone(173, 512, 6.5, 2)}${igGemStone(188, 522, 7.5, 4)}${igGemStone(202, 511, 6, 1)}${igGemStone(196, 533, 6, 3)}</g>`;
-const IG_LEAVES = `<g transform="translate(28 26) rotate(18) scale(1.15)" opacity=".5"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(80 8) rotate(-12) scale(.9)" opacity=".45"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(856 300) rotate(155) scale(1.05)" opacity=".4"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(816 540) rotate(190) scale(1.2)" opacity=".45"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(40 300) rotate(95) scale(.8)" opacity=".32"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(570 18) rotate(30) scale(.85)" opacity=".3"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><circle cx="340" cy="90" r="3.2" fill="#aeb49e" opacity=".5"/><circle cx="530" cy="470" r="3.6" fill="#aeb49e" opacity=".45"/><circle cx="100" cy="180" r="2.8" fill="#aeb49e" opacity=".4"/><circle cx="710" cy="420" r="3" fill="#aeb49e" opacity=".4"/>`;
 function renderIncangold(b, A) {
-  if (mobV()) return igMobileRender(b, A);
   prep(A);
-  const me = Math.max(0, b.me);
-  strip(A, b, (i) => isMob() ? `テント ${b.tentGems[i]}\n${b.inCave[i] ? `手元 ${b.roundGems[i]}` : '帰還'}${b.useArtifacts && (b.artifactsBySeat || [])[i] ? `・遺物 ${b.artifactsBySeat[i]}` : ''}` : `テント ${b.tentGems[i]} 個 ・ ${b.inCave[i] ? `保持 ${b.roundGems[i]} 個` : '帰還済み'}${b.useArtifacts ? ` ・ 遺物 ${(b.artifactsBySeat || [])[i] || 0} 枚` : ''}`);
+  const me = Math.max(0, b.me), arts = b.artifactsBySeat || Array(b.n).fill(0), prev = ninePrev && ninePrev.handle === A.handle ? ninePrev : null, was = prev && prev.ig;
+  strip(A, b, (i) => isMob() ? `テント ${b.tentGems[i]}\n${b.inCave[i] ? `手元 ${b.roundGems[i]}` : '帰還'}${b.useArtifacts && arts[i] ? `・遺物 ${arts[i]}` : ''}` : `テント ${b.tentGems[i]} 個 ・ ${b.inCave[i] ? `手元 ${b.roundGems[i]} 個` : '帰還済み'}${b.useArtifacts ? ` ・ 遺物 ${arts[i]} 枚` : ''}`);
   A.round(`ラウンド ${b.roundNo} / ${b.totalRounds}`);
   let side = `<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>道の宝石</span><b class="num">${b.pathGems} 個</b></div>`;
-  if (b.pathArtifactsCount > 0) side += `<div class="kv"><span>道の遺物</span><b class="num">${b.pathArtifactsCount} 個</b></div><div class="kv"><span>遺物の点数</span><b class="num">1人帰還で ${b.nextArtifactValue} 点</b></div>`;
-  for (const [k, cnt] of Object.entries(b.hazardCounts || {})) {
-    if (!cnt) continue;
-    const h = HAZARDS[k];
-    side += `<div class="kv"><span style="color:${h ? h.color : '#fff'}">● ${h ? h.name : k}${(b.removedHazards || {})[k] ? `（${b.removedHazards[k]}枚は除外）` : ''}</span><b class="num">× ${cnt}</b></div>`;
-  }
+  if (b.pathArtifactsCount > 0) side += `<div class="kv"><span>道の遺物</span><b class="num">${isMob() ? '' : '1人で帰ると '}${b.nextArtifactValue} 点</b></div>`;
+  // 失敗の原因で除いた障害(スマホの縦は、盤の上の石壁に置く)
+  if (!mobV()) for (const [k, cnt] of Object.entries(b.removedHazards || {})) if (cnt) side += `<div class="kv ig3-kv"><span><i>${IncaArt.hazard[k]}</i>${isMob() ? '' : HAZARDS[k]}</span><b class="num">残り ${3 - cnt} 枚</b></div>`;
   A.side(side);
-  const newTile = ninePrev && ninePrev.handle === A.handle && ninePrev.pathLen != null && b.pathCards.length > ninePrev.pathLen;
-  const n = b.pathCards.length;
-  const tScale = n <= 6 ? 1 : Math.max(.6, 6.5 / n);
-  const stepF = n > 1 ? Math.min(.135, .72 / (n - 1)) : 0;
-  const fOf = (i) => .2 + i * stepF;
-  let tiles = '';
-  // 1 人で帰った人が持ち帰った遺物は薄くする(QA B2-INCA-ART)。持ち帰りはその時に道にあった遺物を全部取るので、前から順に数える
-  let artTaken = Math.max(0, b.pathCards.filter((c) => c.kind === 'artifact').length - (b.pathArtifactsCount || 0));
-  b.pathCards.forEach((c, i) => {
-    const p = igPathAt(fOf(i));
-    const rot = Math.max(-10, Math.min(10, p.ang * .18)) + (i % 2 ? 1.6 : -1.6);
-    const taken = c.kind === 'artifact' && artTaken > 0 && artTaken-- > 0;
-    tiles += igTileSvg(c, p.x, p.y, rot, tScale, i === n - 1 && !!newTile && !A.reduce, taken);
-  });
-  let nextTile = '';
-  if (!b.done) {
-    const spacing = n > 1 ? stepF : .135;
-    const fp = igPathAt(Math.min(.95, (n ? fOf(n - 1) : .2) + spacing));
-    nextTile = `<g transform="translate(${fp.x.toFixed(1)} ${fp.y.toFixed(1)}) rotate(7) scale(${tScale.toFixed(2)})"><rect x="-40" y="-40" width="80" height="80" rx="12" fill="#4c5044" stroke="#2c3028" stroke-width="2.5"/><circle cx="0" cy="0" r="17" fill="none" stroke="#c9c2a4" stroke-width="2.4" opacity=".5"/><circle cx="0" cy="0" r="6" fill="#c9c2a4" opacity=".5"/></g>`;
-  }
-  const lastP = n ? igPathAt(fOf(n - 1)) : igPathAt(.12);
-  const pathPile = b.pathGems > 0 && n ? igGemPile(lastP.x - 58 * tScale, lastP.y + 52 * tScale, Math.min(8, Math.max(2, Math.round(b.pathGems / 2))), .72) : '';
-  const inCave = b.inCave.map((v, i) => v ? i : -1).filter((i) => i >= 0);
-  let tokens = '';
-  if (inCave.length) {
-    const cols = Math.min(4, inCave.length), rows = Math.ceil(inCave.length / cols);
-    const bx = Math.min(lastP.x + 64, 872 - (cols - 1) * 44), by = Math.min(lastP.y + 66, 536 - (rows - 1) * 44);
-    inCave.forEach((seat, j) => { tokens += igToken(bx + (j % cols) * 44, by + Math.floor(j / cols) * 44, seat, b.roundGems[seat], b.decided[seat], seat === b.me ? b.myChoice : -1); });
-  }
-  b.inCave.map((v, i) => !v ? i : -1).filter((i) => i >= 0).forEach((seat, j) => { tokens += igToken(54 + j * 54, 520, seat, b.tentGems[seat], false, -1); });
-  let html = `<svg class="ig-svg" viewBox="0 0 900 560" width="900" height="560" role="img" aria-label="インカの黄金の盤面">${IG_DEFS}${IG_BG}${tiles}${nextTile}${pathPile}${IG_CAMP}${tokens}${IG_LEAVES}</svg>`;
-  let show = '', clear = false;
-  const stepKey = b.lastStep ? JSON.stringify(b.lastStep) : '';
-  if (b.lastStep && ninePrev && ninePrev.handle === A.handle && ninePrev.stepKey !== undefined && ninePrev.stepKey !== stepKey && !A.reduce) {
-    const s = b.lastStep;
-    const parts = [];
-    if (s.busted) parts.push(`<b class="ig-bust">${HAZARDS[s.bustHazard] ? HAZARDS[s.bustHazard].name : '障害'}が2枚目! バースト</b>`);
-    if (s.drawnCard) parts.push(`新しいタイル: ${s.drawnCard.kind === 'gem' ? `宝石 ${s.drawnCard.value}` : s.drawnCard.kind === 'artifact' ? '遺物' : esc(s.drawnCard.label || '')}`);
-    if (s.returners && s.returners.length) parts.push(`帰還: ${s.returners.map((seat) => `${esc(A.name(seat))} +${(s.bankedBySeat || {})[seat] ?? ''}`).join('、')}`);
-    if (s.claimedArtifactPts) parts.push(`遺物 ${s.claimedArtifactPts} 点を獲得`);
-    if (parts.length) {
-      // 道が片付く時(バースト・全員が帰った時)は、見せ終えるまで前の道のまま。タイルが出た時は、タイルがめくれてから知らせる
-      clear = s.busted || b.pathCards.length < (ninePrev.pathLen || 0);
-      show = `<div class="cy-reveal ig-banner${!clear && s.drawnCard ? ' late' : ''}">${parts.map((t) => `<div>${t}</div>`).join('')}</div>`;
-      A.anim(!clear && s.drawnCard ? 2200 : 1750);
-      if (s.busted) A.sfx('TAKE', 60); else if (s.drawnCard) A.sfx('CARD_FLIP', 60);
-    }
-  }
-  stageReveal(A, b, html, show, tapMove(A), clear);
-  if (ninePrev) { ninePrev.pathLen = b.pathCards.length; ninePrev.stepKey = stepKey; }
+  const now = { me, n: b.n, round: b.roundNo, path: b.done && b.lastStep && b.lastStep.busted ? [...b.pathCards, b.lastStep.drawnCard] : b.pathCards, hit: b.done && b.lastStep && b.lastStep.busted ? b.lastStep.bustHazard : '', gems: b.pathGems, taken: Math.max(0, b.pathCards.filter((c) => c.kind === 'artifact').length - (b.pathArtifactsCount || 0)),
+    cave: b.inCave.slice(), hand: b.roundGems.slice(), bank: b.tentGems.slice(), art: arts, out: b.removedHazards || {}, decided: b.decided, deck: b.deckCount, step: b.lastStep ? JSON.stringify(b.lastStep) : '', done: b.done };
+  now.order = Array.from({ length: b.n }, (_, k) => (me + k) % b.n).filter((s) => b.inCave[s]); now.rest = igRest(b, was);
+  const s = b.lastStep, fresh = s && was && was.step !== now.step;
   // ボタンは消さずに常時表示し、使えない時はグレーアウトする
   A.acts([
     { label: '進む', move: 1, cls: 'gold', enabled: A.canPlay && !!b.inCave[b.me] && A.legal.has(1) },
     { label: '帰る', move: 0, enabled: A.canPlay && !!b.inCave[b.me] && A.legal.has(0) },
   ]);
-}
-const igSpline = (anchors) => {
-  const ext = [anchors[0], ...anchors, anchors[anchors.length - 1]], pts = [];
-  for (let i = 0; i < ext.length - 3; i++) {
-    const [p0, p1, p2, p3] = [ext[i], ext[i + 1], ext[i + 2], ext[i + 3]];
-    for (let j = 0; j < 20; j++) {
-      const t = j / 20, t2 = t * t, t3 = t2 * t;
-      pts.push([.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
-        .5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]);
-    }
+  if (fresh && !A.reduce && s.roundNo === was.round) {
+    stage(A, b, `<div class="nine-was" inert>${igScene(A, was)}</div>`, () => {});
+    igPlay(A, b, was, s);
+    ninePrev.ig = now; ninePrev.igNew = was.round !== b.roundNo; A.after(() => A.redraw());
+    return;
   }
-  pts.push(anchors[anchors.length - 1].slice());
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  return { pts, cum, total: cum[cum.length - 1] };
-};
-const igSplineAt = (sp, f) => {
-  const { pts, cum, total } = sp, d = Math.max(0, Math.min(1, f)) * total;
-  let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
-  const seg = (cum[i] - cum[i - 1]) || 1, t = (d - cum[i - 1]) / seg;
-  return { x: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, y: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t, ang: Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]) * 180 / Math.PI };
-};
-const IG_MOB_PATH = igSpline([[218, 778], [332, 692], [186, 568], [356, 452], [202, 330], [398, 226], [458, 132]]);
-const IG_MOB_PATH_D = IG_MOB_PATH.pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
-function igMobileRender(b, A) {
-  prep(A);
-  const me = Math.max(0, b.me);
-  strip(A, b, (i) => isMob() ? `テント ${b.tentGems[i]}\n${b.inCave[i] ? `手元 ${b.roundGems[i]}` : '帰還'}${b.useArtifacts && (b.artifactsBySeat || [])[i] ? `・遺物 ${b.artifactsBySeat[i]}` : ''}` : `テント ${b.tentGems[i]} 個 ・ ${b.inCave[i] ? `保持 ${b.roundGems[i]} 個` : '帰還済み'}${b.useArtifacts ? ` ・ 遺物 ${(b.artifactsBySeat || [])[i] || 0} 枚` : ''}`);
-  A.round(`ラウンド ${b.roundNo} / ${b.totalRounds}`);
-  let side = `<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>道の宝石</span><b class="num">${b.pathGems} 個</b></div>`;
-  if (b.pathArtifactsCount > 0) side += `<div class="kv"><span>道の遺物</span><b class="num">${b.pathArtifactsCount} 個</b></div>`;
-  for (const [k, cnt] of Object.entries(b.hazardCounts || {})) {
-    if (!cnt) continue;
-    const h = HAZARDS[k];
-    side += `<div class="kv"><span style="color:${h ? h.color : '#fff'}">● ${h ? h.name : k}${(b.removedHazards || {})[k] ? `（${b.removedHazards[k]}枚は除外）` : ''}</span><b class="num">× ${cnt}</b></div>`;
-  }
-  A.side(side);
-  const newTile = ninePrev && ninePrev.handle === A.handle && ninePrev.pathLen != null && b.pathCards.length > ninePrev.pathLen;
-  const n = b.pathCards.length;
-  const tScale = n <= 6 ? 1.02 : Math.max(.6, 6.6 / n);
-  const stepF = n > 1 ? Math.min(.105, .66 / (n - 1)) : 0;
-  const fOf = (i) => .14 + i * stepF;
-  let tiles = '';
-  let artTaken = Math.max(0, b.pathCards.filter((c) => c.kind === 'artifact').length - (b.pathArtifactsCount || 0));
-  b.pathCards.forEach((c, i) => {
-    const p = igSplineAt(IG_MOB_PATH, fOf(i));
-    const rot = Math.max(-10, Math.min(10, p.ang * .18)) + (i % 2 ? 1.6 : -1.6);
-    const taken = c.kind === 'artifact' && artTaken > 0 && artTaken-- > 0;
-    tiles += igTileSvg(c, p.x, p.y, rot, tScale, i === n - 1 && !!newTile && !A.reduce, taken);
-  });
-  let nextTile = '';
-  if (!b.done) {
-    const spacing = n > 1 ? stepF : .105;
-    const fp = igSplineAt(IG_MOB_PATH, Math.min(.96, (n ? fOf(n - 1) : .14) + spacing));
-    nextTile = `<g transform="translate(${fp.x.toFixed(1)} ${fp.y.toFixed(1)}) rotate(7) scale(${tScale.toFixed(2)})\"><rect x="-40" y="-40" width="80" height="80" rx="12" fill="#4c5044" stroke="#2c3028" stroke-width="2.5"/><circle cx="0" cy="0" r="17" fill="none" stroke="#c9c2a4" stroke-width="2.4" opacity=".5"/><circle cx="0" cy="0" r="6" fill="#c9c2a4" opacity=".5"/></g>`;
-  }
-  const lastP = n ? igSplineAt(IG_MOB_PATH, fOf(n - 1)) : igSplineAt(IG_MOB_PATH, .08);
-  const pathPile = b.pathGems > 0 && n ? igGemPile(lastP.x - 58 * tScale, lastP.y + 52 * tScale, Math.min(8, Math.max(2, Math.round(b.pathGems / 2))), .72) : '';
-  const inCave = b.inCave.map((v, i) => v ? i : -1).filter((i) => i >= 0);
-  let tokens = '';
-  if (inCave.length) {
-    const cols = Math.min(4, inCave.length), rows = Math.ceil(inCave.length / cols);
-    const bx = lastP.x > 280 ? lastP.x - 64 - (cols - 1) * 44 : lastP.x + 64;
-    const by = Math.min(lastP.y + 62, 830 - (rows - 1) * 44);
-    inCave.forEach((seat, j) => { tokens += igToken(bx + (j % cols) * 44, by + Math.floor(j / cols) * 44, seat, b.roundGems[seat], b.decided[seat], seat === b.me ? b.myChoice : -1); });
-  }
-  b.inCave.map((v, i) => !v ? i : -1).filter((i) => i >= 0).forEach((seat, j) => { tokens += igToken(282 + j * 54, 838, seat, b.tentGems[seat], false, -1); });
-  const bg = `<rect x="0" y="0" width="560" height="880" fill="url(#igGround)"/><ellipse cx="110" cy="120" rx="150" ry="70" fill="#0c2013" opacity=".35"/><ellipse cx="480" cy="640" rx="150" ry="90" fill="#0c2013" opacity=".3"/><ellipse cx="280" cy="866" rx="240" ry="40" fill="#0a1c10" opacity=".3"/><g transform="translate(-200.8 14) scale(.8)">${IG_TEMPLE}</g><path d="${IG_MOB_PATH_D}" fill="none" stroke="#565a4d" stroke-width="98" stroke-linecap="round" stroke-linejoin="round"/><path d="${IG_MOB_PATH_D}" fill="none" stroke="#757a68" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const camp = `<g transform="translate(4.5 289.9) scale(1.05)">${IG_CAMP}</g>`;
-  const leaves = `<g transform="translate(16 20) rotate(18) scale(1.05)" opacity=".45"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(500 420) rotate(155) scale(.95)" opacity=".35"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g><g transform="translate(24 470) rotate(95) scale(.75)" opacity=".3"><path d="M 0 0 Q 26 -20 58 -16 Q 30 8 0 0 Z" fill="#081a0e"/><path d="M 2 -1 L 54 -14" stroke="#0e2c17" stroke-width="2.4" fill="none"/></g>`;
-  let html = `<svg class="ig-svg" viewBox="0 0 560 880" width="560" height="880" role="img" aria-label="インカの黄金の盤面">${IG_DEFS}${bg}${tiles}${nextTile}${pathPile}${camp}${tokens}${leaves}</svg>`;
-  let show = '', clear = false;
-  const stepKey = b.lastStep ? JSON.stringify(b.lastStep) : '';
-  if (b.lastStep && ninePrev && ninePrev.handle === A.handle && ninePrev.stepKey !== undefined && ninePrev.stepKey !== stepKey && !A.reduce) {
-    const s = b.lastStep;
+  let show = '';
+  if (fresh && A.reduce) { // 動きの省略: 出たタイル・帰った人・失敗を、文で少しの間出す
     const parts = [];
-    if (s.busted) parts.push(`<b class="ig-bust">${HAZARDS[s.bustHazard] ? HAZARDS[s.bustHazard].name : '障害'}が2枚目! バースト</b>`);
-    if (s.drawnCard) parts.push(`新しいタイル: ${s.drawnCard.kind === 'gem' ? `宝石 ${s.drawnCard.value}` : s.drawnCard.kind === 'artifact' ? '遺物' : esc(s.drawnCard.label || '')}`);
-    if (s.returners && s.returners.length) parts.push(`帰還: ${s.returners.map((seat) => `${esc(A.name(seat))} +${(s.bankedBySeat || {})[seat] ?? ''}`).join('、')}`);
-    if (s.claimedArtifactPts) parts.push(`遺物 ${s.claimedArtifactPts} 点を獲得`);
-    if (parts.length) {
-      // 道が片付く時(バースト・全員が帰った時)は、見せ終えるまで前の道のまま。タイルが出た時は、タイルがめくれてから知らせる
-      clear = s.busted || b.pathCards.length < (ninePrev.pathLen || 0);
-      show = `<div class="cy-reveal ig-banner${!clear && s.drawnCard ? ' late' : ''}">${parts.map((t) => `<div>${t}</div>`).join('')}</div>`;
-      A.anim(!clear && s.drawnCard ? 2200 : 1750);
-      if (s.busted) A.sfx('TAKE', 60); else if (s.drawnCard) A.sfx('CARD_FLIP', 60);
-    }
+    if (s.busted) parts.push(`<b>${HAZARDS[s.bustHazard] || '障害'}が2枚目！</b>`);
+    else if (s.drawnCard) parts.push(`<span class="ig3-tile">${IncaArt.tile(s.drawnCard)}</span>`);
+    if (s.returners && s.returners.length) parts.push(`<span>帰還: ${s.returners.map((seat) => `${esc(A.name(seat))} +${(s.bankedBySeat || {})[seat] ?? 0}`).join('、')}</span>`);
+    if (parts.length) { show = `<div class="cy-reveal cy3-reveal ig3-note">${parts.join('')}</div>`; nineStillReveal(A); }
   }
-  stageReveal(A, b, html, show, tapMove(A), clear);
-  if (ninePrev) { ninePrev.pathLen = b.pathCards.length; ninePrev.stepKey = stepKey; }
-  // ボタンは消さずに常時表示し、使えない時はグレーアウトする
-  A.acts([
-    { label: '進む', move: 1, cls: 'gold', enabled: A.canPlay && !!b.inCave[b.me] && A.legal.has(1) },
-    { label: '帰る', move: 0, enabled: A.canPlay && !!b.inCave[b.me] && A.legal.has(0) },
-  ]);
-}
-function igLegacyRender(b, A) {
-  prep(A);
-  const me = Math.max(0, b.me);
-  strip(A, b, (i) => isMob() ? `テント ${b.tentGems[i]}\n${b.inCave[i] ? `手元 ${b.roundGems[i]}` : '帰還'}${b.useArtifacts && (b.artifactsBySeat || [])[i] ? `・遺物 ${b.artifactsBySeat[i]}` : ''}` : `テント ${b.tentGems[i]} 個 ・ ${b.inCave[i] ? `保持 ${b.roundGems[i]} 個` : '帰還済み'}${b.useArtifacts ? ` ・ 遺物 ${(b.artifactsBySeat || [])[i] || 0} 枚` : ''}`);
-  A.round(`ラウンド ${b.roundNo} / ${b.totalRounds}`);
-  A.side(`<div class="kv"><span>山札</span><b class="num">${b.deckCount} 枚</b></div><div class="kv"><span>道の宝石</span><b class="num">${b.pathGems} 個</b></div>`);
-  const mob = mobV();
-  const tileSize = mob ? 92 : 86;
-  const pathPos = (i) => {
-    const cols = mob ? 4 : 8, tw = mob ? 118 : 102, th = mob ? 112 : 118;
-    const row = Math.floor(i / cols), cr = i % cols;
-    const col = row % 2 ? cols - 1 - cr : cr;
-    return [mob ? 66 + col * tw : 78 + col * tw, mob ? 716 - row * th : 116 + row * th];
-  };
-  let html = `<div class="nine-table ig-table"></div>`;
-  const [campX, campY] = mob ? [462, 800] : [78, 442];
-  // 道のタイル
-  const newTile = ninePrev && ninePrev.handle === A.handle && ninePrev.pathLen != null && b.pathCards.length > ninePrev.pathLen;
-  // 1 人で帰った人が持ち帰った遺物は、道に残っている遺物と見分けがつくように薄くする(QA B2-INCA-ART)。持ち帰りは、その時に道にあった遺物を全部取るので、前から順に数える
-  let artTaken = Math.max(0, b.pathCards.filter((c) => c.kind === 'artifact').length - (b.pathArtifactsCount || 0));
-  b.pathCards.forEach((c, i) => {
-    const [x, y] = pathPos(i);
-    const taken = c.kind === 'artifact' && artTaken > 0 && artTaken-- > 0;
-    html += at(x, y, igTile(c, tileSize, `${i === b.pathCards.length - 1 && newTile && !A.reduce ? 'ig-new' : ''}${taken ? ' ig-taken' : ''}`, 'ig-tile-' + i));
+  const enter = prev && prev.igNew && !A.reduce;
+  stage(A, b, igScene(A, now) + show, tapMove(A), (wrap) => {
+    wrap.querySelectorAll('.ig3-vote').forEach((e) => { if (was && !was.decided[+e.dataset.piece.slice(8)]) e.animate([{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220 * A.speed }); });
   });
-  // 次のタイル(裏向き)と山札
-  if (!b.done && b.pathCards.length) {
-    const [nx, ny] = pathPos(b.pathCards.length);
-    html += at(nx, ny, `<span class="ig-tile back" style="--ts:${tileSize}px">${MASK_SVG}</span>`);
-  }
-  // 探検者トークン: 探検中は最後のタイル、帰還者はキャンプ
-  const token = (seat) => `<span class="ig-token" data-piece="ig-token-${seat}" style="background:${SEAT_COLORS[seat % 6]}">${esc(A.name(seat)[0] || '?')}</span>`;
-  const inCave = b.pathCards.length ? b.inCave.map((v, i) => v ? i : -1).filter((i) => i >= 0) : [];
-  if (inCave.length) {
-    const [lx, ly] = pathPos(b.pathCards.length - 1);
-    html += at(lx, ly + tileSize / 2 + 16, `<div class="ig-tokens">${inCave.map(token).join('')}</div>`);
-  }
-  const returned = b.inCave.map((v, i) => !v ? i : -1).filter((i) => i >= 0);
-  html += at(campX, campY, `<div class="ig-campbox"><span class="ig-camp-lab">キャンプ</span><div class="ig-tokens">${returned.map(token).join('') || '<span class="ig-none">―</span>'}</div></div>`);
-  // 道の宝石・遺物タグ
-  const tags = [];
-  if (b.pathGems > 0) tags.push(`<span class="ig-tag gem">道の宝石 ${b.pathGems}</span>`);
-  if (b.pathArtifactsCount > 0) tags.push(`<span class="ig-tag art">道の遺物 ${b.pathArtifactsCount}(1人帰還で ${b.nextArtifactValue} 点)</span>`);
-  if (tags.length) html += at(mob ? 280 : 450, mob ? 84 : 44, `<div class="ig-tags">${tags.join('')}</div>`);
-  // 出た障害の記録
-  const hz = Object.entries(b.hazardCounts || {}).filter(([, n]) => n > 0);
-  if (hz.length) {
-    html += at(mob ? 470 : 806, mob ? 84 : 44, `<div class="ig-hazards">${hz.map(([k, n]) => {
-      const h = HAZARDS[k];
-      const removed = (b.removedHazards || {})[k];
-      return `<span class="ig-hz${removed ? ' removed' : ''}" title="${h ? h.name : k}"><svg viewBox="0 0 100 100">${h ? h.icon : ''}</svg>×${n}</span>`;
-    }).join('')}</div>`);
-  }
-  // プレイヤーチップ(下部・PC のみ。スマホは上のプレイヤー表示で足りるので盤を空ける)
-  if (!mob) {
-    for (let k = 0; k < b.n; k++) {
-      const seat = (me + k) % b.n;
-      html += at(268 + k * 128, 500, `<div class="seat-name ig-pchip">${avFor(A, b, seat)}<em>${b.inCave[seat] ? `保持 ${b.roundGems[seat]}` : `テント ${b.tentGems[seat]}`}</em><span class="ig-dec">${b.decided[seat] ? '✓' : ''}</span></div>`);
-    }
-  }
-  if (b.me >= 0 && b.myChoice >= 0) html += at(mob ? 280 : 450, mob ? 620 : 452, note(b.myChoice === 1 ? 'あなたは「進む」を選びました' : 'あなたは「帰る」を選びました'));
-  // 直前の解決バナー
-  let show = '', clear = false;
-  const stepKey = b.lastStep ? JSON.stringify(b.lastStep) : '';
-  if (b.lastStep && ninePrev && ninePrev.handle === A.handle && ninePrev.stepKey !== undefined && ninePrev.stepKey !== stepKey && !A.reduce) {
-    const s = b.lastStep;
-    const parts = [];
-    if (s.busted) parts.push(`<b class="ig-bust">${HAZARDS[s.bustHazard] ? HAZARDS[s.bustHazard].name : '障害'}が2枚目! バースト</b>`);
-    if (s.drawnCard) parts.push(`新しいタイル: ${s.drawnCard.kind === 'gem' ? `宝石 ${s.drawnCard.value}` : s.drawnCard.kind === 'artifact' ? '遺物' : esc(s.drawnCard.label || '')}`);
-    if (s.returners && s.returners.length) parts.push(`帰還: ${s.returners.map((seat) => `${esc(A.name(seat))} +${(s.bankedBySeat || {})[seat] ?? ''}`).join('、')}`);
-    if (s.claimedArtifactPts) parts.push(`遺物 ${s.claimedArtifactPts} 点を獲得`);
-    if (parts.length) {
-      // 道が片付く時(バースト・全員が帰った時)は、見せ終えるまで前の道のまま。タイルが出た時は、タイルがめくれてから知らせる
-      clear = s.busted || b.pathCards.length < (ninePrev.pathLen || 0);
-      show = `<div class="cy-reveal ig-banner${!clear && s.drawnCard ? ' late' : ''}">${parts.map((t) => `<div>${t}</div>`).join('')}</div>`;
-      A.anim(!clear && s.drawnCard ? 2200 : 1750);
-      if (s.busted) A.sfx('TAKE', 60); else if (s.drawnCard) A.sfx('CARD_FLIP', 60);
-    }
-  }
-  stageReveal(A, b, html, show, tapMove(A), clear);
-  if (ninePrev) { ninePrev.pathLen = b.pathCards.length; ninePrev.stepKey = stepKey; }
-  // ボタンは消さずに常時表示し、使えない時はグレーアウトする
-  A.acts([
-    { label: '進む', move: 1, cls: 'gold', enabled: A.canPlay && !!b.inCave[b.me] && A.legal.has(1) },
-    { label: '帰る', move: 0, enabled: A.canPlay && !!b.inCave[b.me] && A.legal.has(0) },
-  ]);
+  if (enter) igEnter(A, b, was);
+  if (ninePrev) ninePrev.ig = now;
 }
 window.RENDER.incangold = renderIncangold;
 

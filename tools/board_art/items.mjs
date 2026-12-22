@@ -267,3 +267,35 @@ for (const v of [0, 1]) ITEMS['table' + (v ? '-v' : '')] = (q) => {
     const b = new THREE.Mesh(ball(.215, 0), plain(c, { roughness: .32, clearcoat: .6, clearcoatRoughness: .15, envMapIntensity: .8 })); b.position.copy(hd); return add(g, m, b);
   }, { shadow: .34 });
 }
+
+// ------------------------------------------------------------------ インカの黄金の駒: 木の探検家(meeple-0〜5)・帆布のテント(tent-0〜5)・宝石(gem-1 青緑、gem-5 黒曜石、gem-10 金)
+// 席の色は js/boards/skull-cards.js の COLORS と同じ並び。斜め上(42 度)から見る。画面での置き方は js/boards/nine.js の IG_SPR
+{
+  const SEAT = ['#a4582f', '#456088', '#6c5382', '#8e4257', '#4b7060', '#98773a'], PHI = 42;
+  const look = (root, box, px, q, o = {}) => shoot(root, { phi: PHI, d: 30, ...box }, px, { samples: q.spr, span: 1.7, map: 1024, shadow: .42, soft: .2, key: [-.6, -.42, 1.0], fillI: .5, ...o });
+  const up = (shape, dep, mat, bev = .022) => { const g = new THREE.ExtrudeGeometry(shape, { depth: dep - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 4, curveSegments: 14 }); g.translate(0, 0, -(dep - 2 * bev) / 2); g.rotateX(Math.PI / 2); return new THREE.Mesh(g, mat); };
+  // つば広の帽子の人形。左半分の点を裏返してつなぐ
+  const man = () => { const s = new THREE.Shape(); s.moveTo(-.08, .02); s.lineTo(-.34, .02); s.quadraticCurveTo(-.37, .03, -.35, .08); s.lineTo(-.2, .36); s.quadraticCurveTo(-.2, .4, -.25, .41); s.lineTo(-.4, .42); s.quadraticCurveTo(-.47, .45, -.45, .52); s.quadraticCurveTo(-.4, .62, -.27, .64); s.lineTo(-.12, .66); s.lineTo(-.13, .71); s.lineTo(-.3, .73); s.quadraticCurveTo(-.35, .77, -.29, .8); s.lineTo(-.16, .83); s.quadraticCurveTo(-.17, .99, -.08, 1.02); s.quadraticCurveTo(0, .985, .08, 1.02); s.quadraticCurveTo(.17, .99, .16, .83); s.lineTo(.29, .8); s.quadraticCurveTo(.35, .77, .3, .73); s.lineTo(.13, .71); s.lineTo(.12, .66); s.lineTo(.27, .64); s.quadraticCurveTo(.4, .62, .45, .52); s.quadraticCurveTo(.47, .45, .4, .42); s.lineTo(.25, .41); s.quadraticCurveTo(.2, .4, .2, .36); s.lineTo(.35, .08); s.quadraticCurveTo(.37, .03, .34, .02); s.lineTo(.08, .02); s.quadraticCurveTo(0, .24, -.08, .02); return s; };
+  SEAT.forEach((c, i) => {
+    ITEMS['meeple-' + i] = (q) => look(add(G(), up(man(), .22, plain(c, { roughness: .5, clearcoat: .25, envMapIntensity: .65 }))), { l: -.62, r: .92, b: -.62, t: .98 }, 130, q);
+    ITEMS['tent-' + i] = (q) => {
+      const g = G(), H = .92, W = .74, D = .62, cv = (k) => plain(new THREE.Color(c).lerp(new THREE.Color('#d8c39a'), k), { roughness: .95, clearcoat: 0, envMapIntensity: .35, side: THREE.DoubleSide });
+      const tri = (pts, m) => { const b = new THREE.BufferGeometry(), v = []; for (const t of pts) v.push(...t); b.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); b.computeVertexNormals(); return new THREE.Mesh(b, m); };
+      const quad = (a, b, c2, d, m) => tri([a, b, c2, a, c2, d], m), main = cv(.08), pale = plain('#dccaa2', { roughness: .95, clearcoat: 0, envMapIntensity: .35, side: THREE.DoubleSide });
+      for (const s of [-1, 1]) {
+        g.add(quad([0, -D, H], [s * W, -D, 0], [s * W, D, 0], [0, D, H], main));                         // 屋根
+        const e = .016; g.add(quad([s * e, -D - .004, H + e], [s * (W + e), -D - .004, e], [s * (W + e), -D + .1, e], [s * e, -D + .1, H + e], pale));   // 手前のふちの帯
+        g.add(tri([[0, -D + .02, H - .03], [s * W * .98, -D + .02, 0], [s * W * .44, -D + .02, 0]], cv(.3)));       // 開いた入口の布
+        g.add(tri([[s * W * .2, -D + .01, H * .52], [s * W * .46, -D + .01, 0], [s * W * .62, -D - .1, .02]], pale)); // めくれた裏
+        for (const y of [-D * .5, D * .7]) { const a = new THREE.Vector3(s * W * .98, y, .02), b = new THREE.Vector3(s * (W + .26), y, 0), m = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, a.distanceTo(b), 6), plain('#cbb88f', { roughness: 1 })); m.position.copy(a).lerp(b, .5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.add(m); const pg = new THREE.Mesh(new THREE.CylinderGeometry(.018, .012, .09, 8), plain('#6d5237')); pg.rotation.x = Math.PI / 2; pg.position.set(s * (W + .26), y, .04); g.add(pg); }
+      }
+      g.add(tri([[0, D - .03, H], [-W, D - .03, 0], [W, D - .03, 0]], plain('#3a2c20', { roughness: 1, clearcoat: 0, side: THREE.DoubleSide })), quad([-W, -D, .006], [W, -D, .006], [W, D, .006], [-W, D, .006], plain('#33271c', { roughness: 1, clearcoat: 0 })));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, 1.02, 10), plain('#7a5a3a')); pole.rotation.x = Math.PI / 2; pole.position.set(0, -D + .03, .5); g.add(pole);
+      return look(g, { l: -1.12, r: 1.3, b: -.78, t: 1.24 }, 100, q, { span: 2.4 });
+    };
+  });
+  const rock = (geo, sx, sy, sz, rz, m) => { const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + .13 * Math.sin(p.getX(i) * 9.1 + p.getY(i) * 5.3 + p.getZ(i) * 7.7); p.setXYZ(i, p.getX(i) * sx * k, p.getY(i) * sy * k, p.getZ(i) * sz * k); } g.rotateZ(rz); g.computeVertexNormals(); g.computeBoundingBox(); g.translate(0, 0, -g.boundingBox.min.z); return add(G(), new THREE.Mesh(g, m)); };
+  const gm = (c, o) => plain(c, { flatShading: true, roughness: .16, clearcoat: .9, clearcoatRoughness: .08, envMapIntensity: .9, ...o });
+  for (const [n, f] of [['1', () => rock(new THREE.IcosahedronGeometry(.36, 0), 1.05, .82, .74, .5, gm('#2f9a90'))], ['5', () => rock(new THREE.OctahedronGeometry(.42, 1), 1.12, .86, .62, .9, gm('#45414f', { roughness: .1, envMapIntensity: 1.5 }))], ['10', () => rock(new THREE.DodecahedronGeometry(.4, 0), 1.15, .9, .66, .2, gm('#c8942c', { metalness: .55, roughness: .3 }))]])
+    ITEMS['gem-' + n] = (q) => look(f(), { l: -.56, r: .82, b: -.62, t: .72 }, 90, q, { span: 1.2 });
+}
