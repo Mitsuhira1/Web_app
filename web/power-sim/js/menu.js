@@ -1091,7 +1091,7 @@
   var LIC_SOUNDS = [
     ['CC0 1.0', 'xkeril, clgood, SoundsofTheMachine, reg7783, Engineer_815, dnewtonjr, Qvantor, iccleste, JeffWojo, Kinoton'],
     ['CC BY 3.0', 'michael_kur95'],
-    ['CC BY 4.0', 'FreqMan, beerbelly38, Fredrik Johansson (Sounds of Changes), Museum of Municipal Engineering (Sounds of Changes), daveincamas'],
+    ['CC BY 4.0', 'FreqMan, beerbelly38, daveincamas, Fredrik Johansson / Museum of Municipal Engineering / Technical Museum of Slovenia / Torsten Nilsson / Erik Pålsson / Kathinka Engels / barbara.grilc / Werstas / La Fonderie (Sounds of Changes)'],
     ['Sampling+ 1.0', 'Rfriend, jackstrebor']
   ];
   function renderLicense() {
