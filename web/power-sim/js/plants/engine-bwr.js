@@ -743,9 +743,9 @@
     }
     var fvS = this._fv('valve.feedStuck'); if (fvS != null) this.feedValve = fvS;
     var fCapB = this._fv('feed.capacity');
-    // 給水ポンプ 3 台 (各 50%) の吸込弁・吐出弁と、給水の A・B 系の出口弁 (電動)
+    // 給水ポンプ 3 台 (定格の各 55%。BWR-5 のタービン駆動給水ポンプ。50% だと 2 台で余裕がなく、出力がわずかに 100% を超えると水位が下がり続ける) の吸込弁・吐出弁と、給水の A・B 系の出口弁 (電動)
     var fwE = 0; for (var fp = 1; fp <= 3; fp++) fwE += (this.feedPumpOn && !this.feedPumpOn[fp - 1] ? 0 : 1) * this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);   // 停止中のポンプは弁が開いていても送らない
-    var fwCapV = Math.min(1, 0.5 * fwE / 1.15) * (this.pvF('fwL1') + this.pvF('fwL2')) / 2;
+    var fwCapV = Math.min(1, 0.55 * fwE / 1.15) * (this.pvF('fwL1') + this.pvF('fwL2')) / 2;
     this.feedFlowKgS = Math.min(this.feedValve, fCapB != null ? fCapB : 1, fwCapV) * steamRated * 1.15 + (this.rcicKgS || 0);
 
     // ECCS (手動起動分。水位 L1 では HPCS/LPCS が自動起動する。LPCS の注入は揚程の限界で圧力が高いと入らない)
