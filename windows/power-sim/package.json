@@ -1,0 +1,15 @@
+{
+  "name": "power-sim-windows",
+  "productName": "発電所運転シミュレータ",
+  "version": "1.0.0",
+  "private": true,
+  "description": "発電所運転シミュレータ Windows アプリ版",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}
