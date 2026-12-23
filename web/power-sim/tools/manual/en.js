@@ -39,7 +39,7 @@ function load(D, unit) {   // 号機の原稿を英語で読む
   return { U, missing: m.missing, all: m.all };
 }
 // 数字(1〜4 は once・each・both などの語で書くので、2 桁以上・小数・5 以上だけを比べる)
-const num = s => (s.normalize("NFKC").replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) || []).filter(x => x.length > 1 || +x > 4).sort().join(" ");
+const num = s => (s.normalize("NFKC").replace(/([\d,]+) ?万/g, (m, x) => String(x.replace(/,/g, "") * 1e4)).replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) || []).filter(x => x.length > 1 || +x > 4).sort().join(" ");
 module.exports = { load, num };
 if (require.main === module) {
   const [unit, file] = process.argv.slice(2), h = t => t, D = { h, h3: h, p: h, L: h, tbl: h, raw: h, draw: h, fig: h, S: (s, acts) => ({ s, acts }), N: n => ({ n }), C: c => ({ c }), proc: h };

@@ -144,7 +144,7 @@ const shell = (title, body) => `<!doctype html><html lang="${EN ? "en" : "ja"}">
 // 盤の番号・文書番号・機器の番号(PCV-21 など)・数値と単位を行の途中で切らない
 function nobr(html) {
   return html.replace(/(<svg[^]*?<\/svg>|<[^>]*>)|((?<![\w-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+(?![\w-])|(?<![\d-])\d\d-\d\d(?![\d-]))|(\d) (?=(?:%|℃|MPa|kPa|MWe|MWt|MW|ppm|step|基|台|分|秒|時間|mm|m³|m\/|m |t\/h|kV|rpm|頁|kg|L\/|dpm|cps|Hz|pcm|系統|時間|日|°C|hours?\b|minutes?\b|seconds?\b|steps?\b|pumps?\b|km³))/g,
-    (m, tag, no, d) => tag ? tag : no ? `<span class="q">${no}</span>` : d + "\u00a0");
+    (m, tag, no, d) => tag ? tag : no ? `<span class="q">${no}</span>` : d + "\u00a0").replace(/(class="wd">)([^]*?<\/div>)/g, (m, h, t) => h + t.replace(/<span class="q">([^<]*)<\/span>/g, "$1"));   // 警報窓の題は並べて置く箱なので、中を分けない(空白が消える)
 }
 // 文中の文書番号(EOP-PWR-03 など)に、その頁へのつなぎを付ける(見た目は変えない)
 function link(html, book) {
