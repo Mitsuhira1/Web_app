@@ -33,9 +33,9 @@
   ];
 
   // 手順書(tools/manual/)がある号機
-  var PROC_KEYS = { pwr: true, bwr: true, rbmk: true, vver1200: true, gthtr300: true, candu6: true, bn800: true, steam: true, gtcc: true, hydro: true };
+  var PROC_KEYS = { pwr: true, bwr: true, rbmk: true, vver1200: true, gthtr300: true, candu6: true, bn800: true, steam: true, gtcc: true, hydro: true, hydro: true };
   // 英語版(tools/manual/build.js --en)がある号機。英語・ロシア語の画面では英語版を開く
-  var EN_KEYS = { pwr: true, bwr: true, vver1200: true, candu6: true, gthtr300: true, bn800: true, rbmk: true, steam: true, gtcc: true };
+  var EN_KEYS = { pwr: true, bwr: true, vver1200: true, candu6: true, gthtr300: true, bn800: true, rbmk: true, steam: true, gtcc: true, hydro: true };
   var DOCS = [
     ['overview', '概要|OVERVIEW'], ['emergency', '非常時運転手順書|EMERGENCY'], ['alarm', '警報処置手順書|ALARM RESPONSE'],
     ['quickstart', '起動・停止手順書|START / STOP'], ['manual', '運転技術規程|TECH STANDARDS'], ['guide', '操作説明|SIM GUIDE']
