@@ -6,7 +6,7 @@
 "fig:脱気器": "DA",
 "fig:加熱器": "heater",
 "fig:充填ポンプ": "Charging",
-"fig:ホウ酸水": "Boric acid",
+"fig:ホウ酸水": "Boron",
 "fig:原子炉容器": "RPV",
 "fig:ガバナ弁": "GOV V",
 "fig:原子炉": "Reactor",
@@ -31,5 +31,6 @@
 "fig:循環水": "CW",
 "fig:余熱除去": "RHR",
 "fig:調速弁": "GOV V",
-"fig:БРУ-А・安全弁": "БРУ-А, SV"
+"fig:БРУ-А・安全弁": "БРУ-А, SV",
+"fig:純水": "DW"
 }
