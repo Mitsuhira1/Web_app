@@ -405,6 +405,12 @@
         fc.hw.valve = clamp(0.15 + (-fc.hw.level) / 400, 0, 1);
       }
       var cstTot = fc.cst[0] + fc.cst[1];
+      // cfg.hwCtl: ホットウェルの水位が高い時は復水貯蔵タンクへ戻し、低い時は脱気器へ送る量を絞る (復水ポンプが空引きで止まらないように)
+      var hwGuard = cfg.hwCtl ? clamp((fc.hw.level + 330) / 60, 0, 1) : 1;
+      if (cfg.hwCtl && fc.hw.auto && fc.hw.level > 60 && fc.cp.some(function (c) { return c.run; }) && cstTot < 1.98) {
+        var rejTph = clamp((fc.hw.level - 60) / 150, 0, 1) * 0.35 * flowRatedTph;
+        fc.hw.level -= rejTph * hr * 1.4; fc.cst[0] = clamp(fc.cst[0] + rejTph * 0.5 * hr / 1500, 0, 1); fc.cst[1] = clamp(fc.cst[1] + rejTph * 0.5 * hr / 1500, 0, 1);
+      }
       var muInTph = (cstTot > 0.05) ? fc.hw.valve * 400 : 0;
       if (muInTph > 0) {
         fc.cst[0] = clamp(fc.cst[0] - muInTph * 0.5 * hr / 1500, 0, 1);
@@ -423,7 +429,7 @@
       var daDemand = hasDA ? (fc.da.lvValve * flowRatedTph * 1.35) : feedTph;
       var hwIn = (steamTph + (inp.bypassFlowTph || 0)) * (inp.condFrac == null ? 1 : inp.condFrac) + muInTph;
       if (fc.hw.level <= -395) cpCapTph = Math.min(cpCapTph, hwIn);   // ホットウェルが空なら、入ってくる分しか送れない
-      fc.cpFlowTph = cpOn > 0 ? Math.min(cpCapTph, Math.max(feedTph * 0.98, daDemand)) : 0;
+      fc.cpFlowTph = cpOn > 0 ? Math.min(cpCapTph, Math.max(feedTph * 0.98, daDemand)) * hwGuard : 0;
       fc.hw.level = clamp(fc.hw.level + (hwIn - fc.cpFlowTph) * hr * 1.4, -400, 400);
 
       // 復水脱塩器 (Polisher A/B)

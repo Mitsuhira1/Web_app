@@ -17,9 +17,9 @@
     ['21-11', '炉入口 温度', '℃', 260, 340, function (g) { return g.tIn; }, null, 1],
     ['21-12', '炉出口 温度', '℃', 260, 340, function (g) { return g.tOut; }, 330, 1],
     ['33-11', '1 次 圧力', 'MPa', 12, 18, function (g) { return g.p1; }, 16.8, 2],
-    ['33-12', '加圧器 水位', '%', 0, 100, function (g) { return g.pzrLevel * 100; }, 80, 0],
-    ['41-11', '主蒸気 圧力', 'MPa', 4, 8, function (g) { return g.steamP; }, 7.3, 2],
-    ['36-11', 'SG 水位 (平均)', 'm', -1.5, 1.5, function (g) { return avg(g.sgLevel); }, 0.5, 2],
+    ['33-15', '加圧器 水位', '%', 0, 100, function (g) { return g.pzrLevel * 100; }, 80, 0],
+    ['41-10', '主蒸気 圧力', 'MPa', 4, 8, function (g) { return g.steamP; }, 7.3, 2],
+    ['36-10', 'SG 水位 (平均)', 'm', -1.5, 1.5, function (g) { return avg(g.sgLevel); }, 0.5, 2],
     ['51-11', '電気出力', 'MW', 0, 1300, function (g) { return g.elecMW; }, null, 0]
   ];
   var stripEls = [];
@@ -37,7 +37,8 @@
     ['SG_LVL_LO', 'SG 水位 低'], ['SG_LVL_HI', 'SG 水位 高'], ['STEAM_P_HI', '主蒸気圧 高'], ['STEAM_P_LO', '主蒸気圧 低'],
     ['PRV', '加圧器 安全弁'], ['SV', 'SG 安全弁'], ['BRU_A', 'БРУ-А 開'], ['BRU_K', 'БРУ-К 開'],
     ['GR10_LO', '第10群 下限'], ['BORON_LO', 'ホウ酸 低'], ['PZ2', 'ПЗ-2 引抜阻止'], ['PZ1', 'ПЗ-1'],
-    ['UPZ', 'УПЗ 作動'], ['TG_TRIP', 'TG トリップ'], ['HPI', '高圧注入'], ['AZ', 'АЗ 作動']
+    ['UPZ', 'УПЗ 作動'], ['TG_TRIP', 'TG トリップ'], ['HPI', '高圧注入'], ['AZ', 'АЗ 作動'],
+    ['VAC_LO', '復水器真空 低']
   ];
   var HEAVY = { AZ: 1, PZ1: 1, UPZ: 1, PERIOD: 1, P1_LO: 1, PRV: 1, HPI: 1, SUBCOOL_LO: 1 };
   var almEls = {}, acked = {}, testUntil = 0;

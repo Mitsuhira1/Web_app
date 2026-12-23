@@ -188,7 +188,7 @@
       for (i = 0; i < 4; i++) { D["l" + i] = fd(g.sgLevel[i], 2); D["q" + i] = f0(g.qSg[i]); S["p" + i] = g.pumpOn[i]; V["ms" + i] = g.msiv[i]; V["ba" + i] = { pos: g.bruA[i] }; fv += g.feedValve[i] / 4; ge += g.ge[i] / 4; }
       D.pp = fd(g.p1, 2); D.pl = f0(g.pzrLevel * 100); o.p.ht = g.pzrHeater > 0.01; o.p.sp = g.pzrSpray > 0.01; D.pw = fd(g.powerFrac * 100, 1); D.mwt = f0(g.thermalMW); D.to = fd(g.tOut, 1); D.ti = fd(g.tIn, 1); D.bo = fd(g.boron, 2);
       S.spot = g.spot; V.ge = !g.geIso; D.ge = f0(ge * 100); S.rhr = g.rhrOn;
-      bopSet(o, g, fc, { cv: g.gv, bp: g.bruK, ft: 225, fv: fv, fp: g.feedPumps });
+      bopSet(o, g, fc, { cv: g.gv, bp: g.bruK, ft: g.feedT == null ? 225 : g.feedT, fv: fv, fp: g.feedPumps });
     }
   };
   // ==================== 7号機 GTHTR300 ====================
