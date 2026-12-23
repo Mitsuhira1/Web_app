@@ -153,6 +153,17 @@
     $('sgOps').appendChild(w); sgEls.push({ lamp: w.querySelector('.lamp'), val: w.querySelector('.dwin span') });
   });
 
+  // マルチプレイ (js/mp-plant.js) が、ホストの画面の変数をそろえるための出し入れ
+  window.bn800Mp = {
+    sim: function () { return sim; }, ic: function () { return icId; }, init: function (id) { var b = document.querySelector('.icbtn[data-ic="' + id + '"]'); if (b) b.click(); },
+    get: function (k) { return k === 'rate' ? rate : k === 'acked' ? Object.keys(acked) : azOpen; },
+    set: function (k, v) {
+      if (k === 'rate' && isFinite(v)) { rate = +v; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', +x.dataset.r === rate); }); }
+      if (k === 'acked' && Array.isArray(v)) { acked = {}; v.forEach(function (x) { if (almEls[x]) acked[x] = 1; }); }
+      if (k === 'azOpen' && typeof v === 'boolean' && v !== azOpen) { azOpen = v; azCover.set(v); $('azBtn').disabled = !v; }
+    }
+  };
+
   // ---------------- 設定 (初期条件)・模擬速度
   $('setBtn').onclick = function () { $('setPop').hidden = !$('setPop').hidden; };
   Array.prototype.forEach.call(document.querySelectorAll('.icbtn'), function (b) {

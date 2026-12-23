@@ -95,7 +95,7 @@
                 ".validate": "newData.isNumber()"
               },
               "pg": {
-                ".validate": "newData.isString() && newData.val().matches(/^(menu|rbmk|pwr|bwr|steam|gtcc|hydro|gthtr300)$/)"
+                ".validate": "newData.isString() && newData.val().matches(/^(menu|rbmk|pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)$/)"
               },
               "$other": {
                 ".validate": false

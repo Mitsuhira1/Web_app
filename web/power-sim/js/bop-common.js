@@ -755,6 +755,28 @@
     });
   }
 
+  /* 4〜6号機の補機 (盤の状態 M と 復水・給水 fc) を、js/mp-plant.js が送る・そろえるための入れ物。
+   * 計算 (step) はここを通して進めるので、ゲストの間は mp-plant.js が止める。
+   * 受け取った値は、自分に元からある名前で、型と個数が同じ物だけを入れる */
+  function mpAux(M, fc, stepFn, sync) {   // sync: 受け取った値を入れる前に、初期条件の選び直しを済ませる(後から初めの状態に戻さない)
+    function merge(to, from) {
+      if (!from || typeof from !== 'object' || Array.isArray(to) !== Array.isArray(from) || (Array.isArray(to) && to.length !== from.length)) return;
+      Object.keys(to).forEach(function (k) {
+        if (!Object.prototype.hasOwnProperty.call(from, k)) return;
+        var a = to[k], b = from[k];
+        if (a && typeof a === 'object') merge(a, b);
+        else if (typeof a === typeof b && (typeof b !== 'number' || isFinite(b))) to[k] = b;
+      });
+    }
+    function Aux() {}
+    Aux.prototype = {
+      step: function (dt) { stepFn(dt); }, getState: function () { return M; },
+      serialize: function () { return JSON.stringify({ bop: { M: M, fc: fc.state } }); },
+      restore: function (j) { var d = JSON.parse(j).bop || {}; sync(); merge(M, d.M); merge(fc.state, d.fc); }
+    };
+    return new Aux();
+  }
+
   var api = {
     clamp: clamp,
     relax: relax,
@@ -766,6 +788,7 @@
     createBypass: createBypass,
     createFeedCond: createFeedCond,
     createTurbineAux: createTurbineAux,
+    mpAux: mpAux,
     captureSimProps: captureSimProps,
     restoreSimProps: restoreSimProps
   };

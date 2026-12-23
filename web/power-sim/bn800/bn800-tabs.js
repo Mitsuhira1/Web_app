@@ -467,11 +467,13 @@
   }
 
   var last = performance.now(), lastSimT = null, auxSim = null;
+  function syncAux(sim) { if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = sim.t; } auxSim = sim; } }   // 初期条件を選び直した時
+  var aux = window.__bn800Bop = window.PPBopCommon.mpAux(M, fc, step, function () { syncAux(S()); });   // マルチプレイ (js/mp-plant.js) が補機の状態を送る
   setInterval(function () {
     var sim = S(); if (!sim) return; var g = sim.getState();
-    if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = g.t; } auxSim = sim; }
+    syncAux(sim);
     var dt = lastSimT == null ? 0 : clamp(g.t - lastSimT, 0, 30); lastSimT = g.t;
-    if (dt > 0) step(dt);
+    if (dt > 0) aux.step(dt);
     if (sim._rod0 == null) sim._rod0 = (g.rhoPcm || {}).rod || 0;
     if (!hist.length || g.t - hist[hist.length - 1].t >= 1) {
       hist.push({ t: g.t, tOut: g.tOut, tIn: g.tIn, flow: g.flowFrac * 100, naL: g.naLevelMm, sH: Math.max.apply(null, g.secHot), stP: g.steamP, fw: g.feedFlow * 3.6,

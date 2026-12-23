@@ -478,11 +478,13 @@
   }
 
   var lastSimT = null, auxSim = null;
+  function syncAux(sim) { if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = sim.t; } auxSim = sim; feedEngine(sim); } }   // 初期条件を選び直した時
+  var aux = window.__vver1200Bop = window.PPBopCommon.mpAux(M, fc, step, function () { syncAux(S()); });   // マルチプレイ (js/mp-plant.js) が補機の状態を送る
   setInterval(function () {
     var sim = S(); if (!sim) return; var g = sim.getState();
-    if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = g.t; } auxSim = sim; feedEngine(sim); }
+    syncAux(sim);
     var dt = lastSimT == null ? 0 : clamp(g.t - lastSimT, 0, 30); lastSimT = g.t;
-    if (dt > 0) step(dt);
+    if (dt > 0) aux.step(dt);
     if (!hist.length || g.t - hist[hist.length - 1].t >= 1 || g.t < hist[hist.length - 1].t) {
       if (hist.length && g.t < hist[hist.length - 1].t) hist = [];
       hist.push({ t: g.t, nP: g.powerFrac * 100, lgN: Math.log10(Math.max(g.powerFrac, 1e-10)), xe: g.xeRel, g9: g.rod[9] * 100, tOut: g.tOut, tIn: g.tIn, p1: g.p1, pzL: g.pzrLevel * 100,
