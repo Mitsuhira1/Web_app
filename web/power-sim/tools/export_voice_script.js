@@ -1,6 +1,7 @@
 // 声の台本を書き出す(Google AI Studio で声を作るため)と、置いた声の一覧を作り直す。
 //   node tools/export_voice_script.js
 // 1) scenarios/*.json の読み上げ(say)の文を全部集め、docs/VOICE-script.md(読む用)と sound/voice/lines.tsv(表)に書く。
+//    まだ鳴らさず台本にだけ入れる文は sound/voice/extra-lines.json に書く。
 //    ファイル名は js/scenario.js の voiceId と同じ決め方(役と日本語の文から。同じ文は 1 つのファイルを使い回す)。
 // 2) sound/voice/<ja|en|ru>/ に置いた声のファイル(.wav .mp3 .ogg .m4a)を調べ、sound/voice/index.json を作る。
 //    画面(js/scenwin.js)は index.json にある声だけを鳴らす。無い文は字幕だけ。
@@ -34,6 +35,9 @@ fs.readdirSync(dir).filter((f) => /\.json$/.test(f) && f !== 'index.json' && f !
   const d = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   walk(d, d.id || f);
 });
+// 台本にだけ入れる文(まだどのシナリオ・画面からも鳴らさない。sound/voice/extra-lines.json)
+const extra = JSON.parse(fs.readFileSync(path.join(ROOT, 'sound/voice/extra-lines.json'), 'utf8'));
+extra.forEach((x) => { add(x.say, 'extra'); const L = lines.get(SC.voiceId(x.say)); L.for = x.for; L.note = x.note; });
 const all = [...lines.values()].sort((a, b) => (a.role || '').localeCompare(b.role || '') || a.id.localeCompare(b.id));
 
 // ---- 置いた声の一覧
@@ -64,6 +68,8 @@ let md = '# 訓練シナリオの声の台本(自動で作った物。手で直�
   + '- 話し方の指示の例: 「発電所の中央制御室。計器の値と異常を読み上げる。落ち着いて、はっきり、少し速めに。感情は込めない。」\n'
   + '- 無い声は字幕だけで進む(全部そろっていなくてもよい)。\n\n'
   + '## そろっている数\n\n' + LANGS.map((lg) => '- ' + LGN[lg] + ': ' + have[lg] + ' / ' + all.length).join('\n') + '\n';
+md += '\n## 台本だけの文(まだ画面では鳴らない)\n\n| ファイル名 | 文 | 使う場面 | 読み方 |\n|---|---|---|---|\n'
+  + all.filter((L) => L.for).map((L) => '| ' + [L.id, L.text.ja, L.for, L.note || ''].join(' | ') + ' |\n').join('');
 LANGS.forEach((lg) => {
   md += '\n## ' + LGN[lg] + '(`sound/voice/' + lg + '/`)\n\n| ファイル名 | 役 | 文 | 有無 |\n|---|---|---|---|\n';
   all.forEach((L) => { md += '| ' + L.id + ' | ' + L.role + ' | ' + (L.text[lg] || '(訳なし)').replace(/\|/g, '/') + ' | ' + (index[lg][L.id] ? '○' : '') + ' |\n'; });
