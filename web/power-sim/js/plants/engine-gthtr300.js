@@ -15,6 +15,7 @@
  */
 (function (global) {
   'use strict';
+  var HP = typeof module !== 'undefined' && module.exports ? require('./holdpoint.js') : global.PPSHold;   // 起動の保持点
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
 
@@ -69,6 +70,7 @@
   function Simulator(ic) {
     var d = DEF, n0 = ic.powerFrac, hot = ic.id !== 'cold', rated = ic.id === 'rated';
     this.def = d; this.ic = ic; this.t = 0; this.events = []; this.alarms = {};
+    HP.init(this, [0.5, 0.75], ic.id === 'rated');   // 保持する出力は推定
     this.n = n0; this.period = 1e9; this.logRate = 0;
     this.C = BETA_GROUPS.map(function (g) { return g.beta / (g.lambda * LAMBDA_PROMPT) * n0; });
     this.decay = DECAY_GROUPS.map(function (g) { return g.frac * n0; });
@@ -184,13 +186,14 @@
   // ---------------------------------------------------------- 計算
   Simulator.prototype._sub = function (h) {
     var d = DEF, i;
+    HP.step(this, h, this.tCoreOut, 'loadRef');
     // --- 制御棒: 自動は原子炉出口温度を保つ (推定の利得)
     if (this.rodAuto && !this.scram) {
       // 外側: 出口温度を保つ熱出力の要求 = 先行 (炉心流量 × 設定温度までの昇温) + 偏差の比例・積分。0.5%/s で変化を制限
       // 内側: 熱出力 (崩壊熱を含む) を要求に合わせる。周期で減衰させる
       var eT = this.tOutSet - this.tCoreOut, pT = this._pT(), nFF = this._nFF();
       this.nDemI = clamp(this.nDemI + eT * h / 150000, -0.1, 0.1);
-      var dem = clamp(nFF + this.nDemI + eT * 0.002, 0.02, 1.0);
+      var dem = clamp(nFF + this.nDemI + eT * 0.002, 0.02, Math.min(1, HP.limit(this) + 0.1));   // 保持点では負荷(在庫量)の方を止める。ここは設定を合わせ損ねた時の上限
       this.nDem += clamp(dem - this.nDem, -0.005 * h, 0.005 * h);
       var ip = this.period > -1e8 && this.period < 1e8 ? 1 / this.period : 0;
       this.ipF = (this.ipF || 0) + (ip - (this.ipF || 0)) * Math.min(1, h / 5);   // 周期はろ過して使う (制御棒の刻みで出る即発跳躍を拾わない)
@@ -299,7 +302,7 @@
     if (this.brk) {
       this.rpm = R; this.elec = Math.max(0, this.netW);
       if (!this.tgTripped) {
-        this.loadRef += clamp(this.loadSet - this.loadRef, -this.loadRate * h, this.loadRate * h);
+        this.loadRef += HP.up(this, clamp(this.loadSet - this.loadRef, -this.loadRate * h, this.loadRate * h), h, 275, 0.001);
         if (this.bypassAuto) this.bypass = clamp(this.bypass + clamp((this.elec - this.loadRef) / 275 * 0.5, -0.02, 0.02) * h, 0, 1);   // 速い負荷変化はバイパスで受け、インベントリが追う
       }
       if (this.elec > 1.8 * d.electricMW * this._gridV()) { this.stepOut = true; this._event('STEP_OUT', '発電機 同期外れ (系統電圧 ' + Math.round(this._gridV() * 100) + '%)'); this.breaker(false); }
@@ -394,6 +397,7 @@
     for (var i = 0; i < m; i++) { this._sub(h); this.t += h; }
     return this.getState();
   };
+  Simulator.prototype.holdRelease = function () { HP.release(this); };
   Simulator.prototype.getState = function () {
     var r = this.rho, pc = function (x) { return (x || 0) / PCM; };
     return {

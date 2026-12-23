@@ -8,7 +8,7 @@ const fs = require("fs"), path = require("path"), B = path.join(__dirname, "..")
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
 const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-bn800.html`));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/\u00a0/g, " "), sq = s => s.replace(/\s/g, "");
-const ui = rd("bn800/bn800-ui.js"), tabs = rd("bn800/bn800-tabs.js"), html = rd("bn800/index.html"), nam = rd("bn800/bn800-turbmimic.js") + rd("bn800/bn800-namimic.js");
+const ui = rd("bn800/bn800-ui.js"), tabs = rd("bn800/bn800-tabs.js").replace(/PPSHold\.panel\(/g, "/*>13-91<*/ PPSHold.panel("), html = rd("bn800/index.html"), nam = rd("bn800/bn800-turbmimic.js") + rd("bn800/bn800-namimic.js");
 // 警報窓
 const ann = [...ui.match(/var ALARMS = \[([^]*?)\n {2}\];/)[1].matchAll(/\['(\w+)', '([^']+)'\]/g)].map(m => [m[1], sq(m[2])]);
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1]))), heavy = ui.match(/var HEAVY = \{([^}]*)\}/)[1];

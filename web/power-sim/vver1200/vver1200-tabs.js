@@ -107,7 +107,7 @@
   nis += '<div class="panel grow">' + ttl('出力自動調整器 АРМ', '13-10') + '<div class="pps-cells">' +
     '<div><span class="lab">АРМ</span><button data-bact="arm-off" data-bo="armOff">切</button><button data-bact="arm-on" data-bo="armOn">入</button></div>' +
     '<div><span class="lab">モード</span><button data-bact="arm-n" data-bo="armN">N</button><button data-bact="arm-t" data-bo="armT">T</button></div></div>' +
-    strip('13-14', '出力目標', 'pSet', 0, 110, '%') + '</div></div>';
+    strip('13-14', '出力目標', 'pSet', 0, 110, '%') + '</div>' + PPSHold.panel() + '</div>';
   nis += '</div></div>';
 
   /* ---- 1次系・加圧器 ---- */
@@ -269,6 +269,7 @@
   var msg = '';
   function act(a) {
     var sim = S(), m, g = sim.getState();
+    if (a === 'hold-rel') { sim.holdRelease(); return true; }
     var r = fc.act(a); if (r !== null && r !== undefined) return r;
     if ((m = /^gcn-(start|stop)-(\d)$/.exec(a))) { m[1] === 'start' ? sim.pumpStart(+m[2]) : sim.pumpStop(+m[2]); return true; }
     if (a === 'g10-in') { sim.rodMove(9, -1); return true; } if (a === 'g10-out') { sim.rodMove(9, 1); return true; }
@@ -429,6 +430,7 @@
     SD1.forEach(function (row, k) { V[row[2]] = (k === 1 && !per) ? '∞ s' : fmt(t1[k], d1[k]) + ' ' + u1[k]; });
     var t2 = [npc, g.p1, spMax, npc], u2 = ['%', 'MPa', 'MPa', '%'], d2 = [1, 2, 2, 1];
     SD2.forEach(function (row, k) { V[row[2]] = fmt(t2[k], d2[k]) + ' ' + u2[k]; });
+    PPSHold.nums(sim, V);
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
     [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) el.style.left = clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100).toFixed(1) + '%'; });
     var br = sim.__mkr || 0.0003;
@@ -465,6 +467,7 @@
       gd.dataset.fill = '1'; var n = gd.children.length;
       while (n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
     });
+    PPSHold.lamps(sim, O);
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (tab === 'tbTab' && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 50 : g.rpm / 60); PPDial.set('c8dKv', M.avr && g.rpm > 2850 ? 24 : 0); PPDial.set('c8dMW', g.elecMW);

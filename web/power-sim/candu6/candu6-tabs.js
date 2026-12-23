@@ -92,7 +92,7 @@
     strip('12-24', 'IC-F 対数出力', 'icF', -7, 1, 'lg', rzH(92)) + '<div class="fz">' + kv('対数率', 'lr', '%/s') + kv('周期', 'per', 's') + '</div></div>';
   nis += '<div class="panel grow">' + ttl('炉内検出器 (RRS 出力)', '12-31');
   ['1–4', '5–7', '8–11', '12–14'].forEach(function (z, j) { nis += strip('12-3' + (j + 2), '区画 ' + z, 'zp' + j, 0, 125, '%', rzH(86)); });
-  nis += '<div class="fz">' + kv('熱出力', 'thMW', 'MW') + kv('崩壊熱', 'dH', 'MW') + '</div></div></div>';
+  nis += '<div class="fz">' + kv('熱出力', 'thMW', 'MW') + kv('崩壊熱', 'dH', 'MW') + '</div></div>' + PPSHold.panel() + '</div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('反応度 内訳', '13-41') + strip('13-42', '反応度装置', 'rDev', -60, 20, 'mk') + strip('13-43', 'Xe', 'rXe', -40, 10, 'mk') +
     strip('13-44', '燃料温度', 'rFu', -10, 10, 'mk') + strip('13-45', '冷却材温度', 'rCo', -10, 10, 'mk') + strip('13-46', 'ボイド', 'rVo', -5, 15, 'mk') + strip('13-47', '減速材温度', 'rMo', -10, 10, 'mk') +
     strip('13-48', '合計', 'rTot', -5, 5, 'mk') + '</div>';
@@ -276,6 +276,7 @@
   var msg = '';
   function act(a) {
     var sim = S(), m, g = sim.getState();
+    if (a === 'hold-rel') { sim.holdRelease(); return true; }
     var r = fc.act(a); if (r !== null && r !== undefined) return r;
     if ((m = /^htp-(start|stop)-(\d)$/.exec(a))) { m[1] === 'start' ? sim.pumpStart(+m[2]) : sim.pumpStop(+m[2]); return true; }
     if (a === 'adj-in' || a === 'adj-out') { for (var b = 0; b < 7; b++) sim.adjust(b, a === 'adj-in'); return true; }
@@ -427,6 +428,7 @@
     SD1.forEach(function (row, k) { V[row[2]] = fmt(t1[k], d1[k]) + ' ' + u1[k]; });
     var t2 = [g.powerFrac * 100, g.logRate, g.htP, g.htP, sgMin], u2 = ['%', '%/s', 'MPa', 'MPa', 'm'], d2 = [1, 2, 2, 2, 2];
     SD2.forEach(function (row, k) { V[row[2]] = fmt(t2[k], d2[k]) + ' ' + u2[k]; });
+    PPSHold.nums(sim, V);
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
     [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) el.style.left = clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100).toFixed(1) + '%'; });
     var O = {
@@ -456,6 +458,7 @@
       while (n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
     });
     var BL = { gssS: g.gssIn, gssR: !g.gss && sim._gssTo != null };
+    PPSHold.lamps(sim, O);
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); if (k in BL) el.classList.toggle('blink', !!BL[k]); });
     if (tab === 'tbTab' && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 60 : g.rpm / 30); PPDial.set('c8dKv', M.avr && g.rpm > 1700 ? 24 : 0); PPDial.set('c8dMW', g.elecMW);

@@ -61,7 +61,7 @@
     cell('停止', 'r-stop', '炉心側', 'rsI', 'ro-stop', '反射体', 'rsO') + '</div></div>';
   nis += '<div class="panel grow">' + ttl('炉出口温度 制御', '13-15') + '<div class="pps-cells">' + cell('制御棒', 'r-man', '手動', 'rM', 'r-auto', '自動', 'rA') +
     '<div><span class="lab">引抜阻止</span><span class="grow">' + ind('阻止', 'blk', 'am') + '</span></div></div>' + strip('13-14', '炉出口 温度', 'tOut', 400, 950, '℃', rzH(85)) +
-    '<div class="ma-bank"><div class="ma" data-ma="g10to"></div></div></div></div>';
+    '<div class="ma-bank"><div class="ma" data-ma="g10to"></div></div></div>' + PPSHold.panel() + '</div>';
   nis += '</div></div>';
 
   /* ---- 炉心・ヘリウム ---- */
@@ -172,6 +172,7 @@
   var msg = '';
   function act(a) {
     var sim = S(), m;
+    if (a === 'hold-rel') { sim.holdRelease(); return true; }
     if (a === 'ri-in') { sim.rodMove(0, 1); return true; } if (a === 'ri-out') { sim.rodMove(0, -1); return true; } if (a === 'r-stop') { sim.rodMove(0, 0); return true; }
     if (a === 'ro-in') { sim.rodMove(1, 1); return true; } if (a === 'ro-out') { sim.rodMove(1, -1); return true; } if (a === 'ro-stop') { sim.rodMove(1, 0); return true; }
     if (a === 'r-auto') { sim.setRodAuto(true); return true; } if (a === 'r-man') { sim.setRodAuto(false); return true; }
@@ -296,6 +297,7 @@
     V.eta = fmt(g.thermalMW > 1 ? g.elecMW / g.thermalMW * 100 : 0, 1);
     var t1 = [NUM.nP, per || 0, g.tCoreOut, g.tFuel, g.p, g.p, g.flow], u1 = ['%', 's', '℃', '℃', 'MPa', 'MPa', 'kg/s'], d1 = [1, 0, 0, 0, 2, 2, 0];
     SD1.forEach(function (row, k) { V[row[2]] = k === 7 ? (g.tgTripped ? 'トリップ' : '運転') : (k === 1 && !per) ? '∞ s' : fmt(t1[k], d1[k]) + ' ' + u1[k]; });
+    PPSHold.nums(sim, V);
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
     [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) el.style.left = clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100) + '%'; });
     var rt = sim.rodTarget || [g.rodIn, g.rodOut], A = g.alarms;
@@ -322,6 +324,7 @@
       gd.dataset.fill = '1'; var n = gd.children.length;
       while (n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
     });
+    PPSHold.lamps(sim, O);
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (tab === 'tbTab' && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 60 : g.rpm / 60); PPDial.set('c8dKv', g.rpm > 3400 ? 21 : 0); PPDial.set('c8dMW', g.elecMW);

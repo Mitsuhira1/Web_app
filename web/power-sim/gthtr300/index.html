@@ -263,11 +263,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">ヘリウム 圧力・流量</span><span class="tagno">22-10</span></div>
-  <div class="row"><span class="lbl">圧力</span><div class="dwin num" style="width:70px" id="wP">7.00<small>MPa</small></div><span class="lbl">流量</span><div class="dwin num" style="width:80px" id="wW">444<small>kg/s</small></div><span class="lbl">タンク</span><div class="dwin num" style="width:60px" id="wTank">50<small>%</small></div></div>
+  <div class="row"><span class="lbl">圧力</span><div class="dwin num" style="width:70px" id="wP"><span id="wPN">7.00</span><small>MPa</small></div><span class="lbl">流量</span><div class="dwin num" style="width:80px" id="wW"><span id="wWN">444</span><small>kg/s</small></div><span class="lbl">タンク</span><div class="dwin num" style="width:60px" id="wTank"><span id="wTankN">50</span><small>%</small></div></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">炉容器冷却系 VCS (受動)</span><span class="tagno">34-01</span></div>
-  <div class="row"><span class="lamp r"></span><span class="lbl">常時運転</span><span class="lbl">除熱</span><div class="dwin num" style="width:70px" id="wVcs">0.6<small>MW</small></div></div>
+  <div class="row"><span class="lamp r"></span><span class="lbl">常時運転</span><span class="lbl">除熱</span><div class="dwin num" style="width:70px" id="wVcs"><span id="wVcsN">0.6</span><small>MW</small></div></div>
  </div>
 </div>
 </div>
@@ -288,6 +288,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="../js/manwin.js"></script>
 <script src="../js/difficulty.js"></script>
 <script src="../js/plants/faults.js"></script>
+<script src="../js/plants/holdpoint.js"></script>
 <script src="../js/plants/engine-gthtr300.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>

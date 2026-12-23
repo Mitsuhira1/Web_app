@@ -22,6 +22,7 @@
  */
 (function (global) {
   'use strict';
+  var HP = typeof module !== 'undefined' && module.exports ? require('./holdpoint.js') : global.PPSHold;   // 起動の保持点
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
@@ -127,6 +128,7 @@
   function Simulator(ic) {
     var d = DEF, n0 = ic.powerFrac, hot = ic.id !== 'cold';
     this.def = d; this.ic = ic; this.t = 0; this.events = []; this.alarms = {};
+    HP.init(this, [0.4, 0.7], ic.id === 'rated');   // 保持する出力は推定
     this.n = n0;
     this.C = BETA_GROUPS.map(function (g) { return g.beta / (g.lambda * LAMBDA_PROMPT) * n0; });
     this.decay = DECAY_GROUPS.map(function (g) { return g.frac * n0; });
@@ -340,6 +342,7 @@
       if (this.loop2Drain_ && this.loop2Drain_[i] > 0) flow2[i] *= 1 - this.loop2Drain_[i];   // 抜き取ったループは熱を運ばない
     }
     this.flow2 = flow2;
+    HP.step(this, h, this.tHot);
     // --- 制御棒の動き
     var vKS = { slow: 0.0002, mid: 0.0005, fast: 0.001 }[this.rodSpeed] || 0.0005;   // 全ストローク ≈ 33 分 (中速, 推定)
     if (this.azActive) { this.ksTarget = 1; this.rsTarget = 1; this.rsAuto = false; this.az = Math.min(1, this.az + h / 1.2); this.ks = Math.min(1, this.ks + h / 40); this.rs = Math.min(1, this.rs + h / 40); }
@@ -354,8 +357,10 @@
       if (this.rsAuto && this.n < ARM_OUT) { this.rsAuto = false; this.rsTarget = this.rs; this._event('RS_AUTO_OUT', 'АРМ 切 (出力 17 % 未満)。РС 手動'); }
       if (this.rsAuto) {
         // 負荷設定に合わせ、主蒸気圧が 13.5 MPa に落ち着くまで出力をゆっくり足し引きする
-        this.nTrim = clamp((this.nTrim || 0) + (this.brk ? (13.5 - this.steamP) * 0.00005 * h : 0), -0.1, 0.1);
-        var err = this.n - clamp(this.loadSet / 880 + this.nTrim + clamp((13.5 - this.steamP) * 0.01, -0.02, 0.02), ARM_MIN, 1);
+        var dT = this.brk ? (13.5 - this.steamP) * 0.00005 * h : 0;
+        if (dT > 0 && Math.min(this.loadSet / 880, HP.limit(this)) + (this.nTrim || 0) >= HP.limit(this)) dT = 0;   // 保持点で頭打ちの間は、足す方をためない
+        this.nTrim = clamp((this.nTrim || 0) + dT, -0.1, 0.1);
+        var err = this.n - clamp(this.loadSet / 880 + this.nTrim + clamp((13.5 - this.steamP) * 0.01, -0.02, 0.02), ARM_MIN, Math.min(1, HP.limit(this)));
         if (this.brk) this.rsTarget = clamp(this.rs + err * 0.02, 0, 1);
       }
       this.rs += clamp(this.rsTarget - this.rs, -0.01 * h, 0.01 * h);
@@ -468,7 +473,7 @@
     if (this.brk) {
       this.rpm = 3000; this.elec = Math.max(0, Pmech * 0.985);
       if (!this.tgTripped) {                                    // 出力調節。主蒸気圧が 13.2 MPa を切ると、圧力を守って弁の上限を下げる (前圧調整。12.0 MPa で全閉)
-        var e = this.loadSet - this.elec, tvMax = clamp((this.steamP - 12.0) / 1.2, 0, 1);
+        var e = Math.min(this.loadSet, 880 * (HP.limit(this) - 0.045)) - this.elec, tvMax = clamp((this.steamP - 12.0) / 1.2, 0, 1);
         this.tvTarget = clamp(Math.min(this.tvTarget + e / 880 * 0.02 * h, tvMax), 0, 1);
       }
     }
@@ -548,6 +553,7 @@
     return this.getState();
   };
 
+  Simulator.prototype.holdRelease = function () { HP.release(this); };
   Simulator.prototype.getState = function () {
     var self = this;
     return {

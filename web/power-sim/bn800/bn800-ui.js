@@ -236,7 +236,7 @@
     g.pumpOn.forEach(function (o, i) { pumpBtns(p1[i].b, o, g.pumpRpm[i] - (!o && sim.ponyOn[i] ? 250 : 0), sim.pumpRpmSet[i]); PPPut.T(p1[i].val, fmt(g.pumpRpm[i])); });
     g.pump2On.forEach(function (o, i) { pumpBtns(p2[i].b, o, g.pump2Rpm[i], sim.pump2RpmSet[i]); PPPut.T(p2[i].val, fmt(g.pump2Rpm[i])); });
     PPPut.T($('wFp'), g.feedOn); $('fpUp').classList.toggle('on', g.feedOn > 0); $('fpDn').classList.toggle('on', !g.feedOn); $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn); $('fwAuto').classList.toggle('on', sim.feedAuto); $('fwMan').classList.toggle('on', !sim.feedAuto);
-    $('byAuto').classList.toggle('on', sim.bypassAuto); $('byMan').classList.toggle('on', !sim.bypassAuto); $('wBy').firstChild.nodeValue = fmt(g.bypass * 100);
+    $('byAuto').classList.toggle('on', sim.bypassAuto); $('byMan').classList.toggle('on', !sim.bypassAuto); PPPut.T($('wByN'), fmt(g.bypass * 100));
     $('rsAuto').classList.toggle('on', g.rsAuto); $('rsMan').classList.toggle('on', !g.rsAuto);
     PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
     PPPut.T($('wRpm'), fmt(g.rpm) + ' rpm'); PPPut.T($('wTv'), fmt(g.tv * 100, 1)); PPPut.T($('wVac'), fmt(g.vacuum));

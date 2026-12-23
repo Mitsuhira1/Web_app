@@ -246,7 +246,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
   <div class="panel opsec">
    <div class="phead"><span class="t">給水・蒸気</span><span class="tagno">37-01</span></div>
    <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">給水ポンプ</span><button id="fpUp" class="grn">起動</button><button id="fpDn">停止</button><span class="lbl">運転</span><div class="dwin num" style="width:40px" id="wFp">2</div><span class="lbl">台</span><span id="fwAuto" hidden></span><span id="fwMan" hidden></span></div>
-   <div class="row"><span class="lbl" style="width:64px">БРУ-К</span><button id="byAuto" class="on">自動</button><button id="byMan">手動</button><div class="dwin num" style="flex:1" id="wBy">0<small>%</small></div><span class="lbl">循環水</span><button id="cwOn" class="grn">入</button><button id="cwOff">切</button></div>
+   <div class="row"><span class="lbl" style="width:64px">БРУ-К</span><button id="byAuto" class="on">自動</button><button id="byMan">手動</button><div class="dwin num" style="flex:1" id="wBy"><span id="wByN">0</span><small>%</small></div><span class="lbl">循環水</span><button id="cwOn" class="grn">入</button><button id="cwOff">切</button></div>
    <div class="row marow"><div class="ma" data-ma="b7fw"></div><div class="ma" data-ma="b7tv"></div><div class="ma" data-ma="b7ld"></div></div>
   </div>
   <div class="panel opsec">
@@ -310,6 +310,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
 <script src="../js/difficulty.js"></script>
 
 <script src="../js/plants/faults.js"></script>
+<script src="../js/plants/holdpoint.js"></script>
 <script src="../js/plants/engine-bn800.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>

@@ -14,6 +14,7 @@
  */
 (function (global) {
   'use strict';
+  var HP = typeof module !== 'undefined' && module.exports ? require('./holdpoint.js') : global.PPSHold;   // 起動の保持点
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
 
@@ -98,6 +99,7 @@
   function Simulator(ic) {
     var d = DEF, n0 = ic.powerFrac, hot = ic.id !== 'cold', rated = ic.id === 'rated';
     this.def = d; this.ic = ic; this.t = 0; this.events = []; this.alarms = {};
+    HP.init(this, [0.4, 0.75], ic.id === 'rated');   // 保持する出力は推定
     this.n = n0; this.period = 1e9; this.logRate = 0;
     this.C = BETA_GROUPS.map(function (g) { return g.beta / (g.lambda * LAMBDA_PROMPT) * n0; });
     this.decay = DECAY_GROUPS.map(function (g) { return g.frac * n0; });
@@ -271,7 +273,7 @@
     // --- 出力目標
     if (this.powerSet > this.powerTarget) this.powerTarget = Math.min(this.powerSet, this.powerTarget + Math.min(Math.max(this.powerTarget, 1e-7) * h / 60, this.rampRate * h));
     else this.powerTarget = Math.max(this.powerSet, this.powerTarget - Math.max(this.powerTarget * h / 60, 0.003 * h));
-    this.powerTarget = Math.min(this.powerTarget, this.romLimit);
+    this.powerTarget = Math.min(this.powerTarget, this.romLimit); HP.step(this, h, this.tOut, 'loadRef'); if (this.armMode !== 'T') this.powerTarget = Math.min(this.powerTarget, HP.limit(this));
     // --- 制御棒: 起動の順送り (1〜9 群, 前の群 50% で次の群が動き出す)
     if (this._seq && !this.scram) {
       var SEQ = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11];          // 第 10 群 (作動群) 以外を順に (推定)
@@ -470,7 +472,7 @@
       this.rpm = R; this.elec = Math.max(0, Pmech);
       if (!this.tgTripped) {
         if (this.armOn && this.armMode === 'T') {                   // 原子炉が主蒸気圧を保つので、タービンは負荷設定に従う
-          this.loadRef += clamp(this.loadSet - this.loadRef, -this.loadRate * h, this.loadRate * h);
+          this.loadRef += HP.up(this, clamp(this.loadSet - this.loadRef, -this.loadRate * h, this.loadRate * h), h, 1200, 0.002);
           var pg = this.steamP - (d.steamP - 0.4);
           this.gvTarget = clamp(this.gvTarget + (pg < 0 ? pg * 0.05 : (this.loadRef - this.elec) / 1200 * 0.03) * h, 0, 1);
           if (pg < 0) this.loadRef = Math.min(this.loadRef, this.elec);
@@ -550,6 +552,7 @@
     for (var i = 0; i < m; i++) { this._sub(h); this.t += h; }
     return this.getState();
   };
+  Simulator.prototype.holdRelease = function () { HP.release(this); };
   Simulator.prototype.getState = function () {
     var r = this.rho, pc = function (x) { return (x || 0) / PCM; };
     return {

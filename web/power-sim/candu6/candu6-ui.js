@@ -169,7 +169,7 @@
     PPPut.T($('wFp'), g.feedPumps); $('fpUp').classList.toggle('on', g.feedPumps > 0); $('fpDn').classList.toggle('on', g.feedPumps === 0);
     $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn);
     [0, 900, 1800].forEach(function (r) { $('bSpd' + r).classList.toggle('on', g.speedTarget === r || (r === 900 && g.speedTarget > 0 && g.speedTarget < 1800)); });
-    $('wCd').firstChild.nodeValue = fmt(g.csdv * 100);
+    PPPut.T($('wCdN'), fmt(g.csdv * 100));
     PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
     PPPut.T($('wRpm'), fmt(g.rpm) + ' rpm');
     $('bPzA').classList.toggle('on', sim.htPAuto); $('bPzM').classList.toggle('on', !sim.htPAuto); PPPut.T($('wHtP'), fmt(g.htP, 2));

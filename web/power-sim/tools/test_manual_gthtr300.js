@@ -8,7 +8,7 @@ const fs = require("fs"), path = require("path"), B = path.join(__dirname, "..")
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
 const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-gthtr300.html`));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/&nbsp;|\u00a0/g, " "), sq = s => s.replace(/\s/g, "");
-const html = rd("gthtr300/index.html"), ui = rd("gthtr300/gthtr300-ui.js"), tabs = rd("gthtr300/gthtr300-tabs.js");
+const html = rd("gthtr300/index.html"), ui = rd("gthtr300/gthtr300-ui.js"), tabs = rd("gthtr300/gthtr300-tabs.js").replace(/PPSHold\.panel\(/g, "/*>13-91<*/ PPSHold.panel(");
 // 主操作盤の警報窓
 const alm = [...ui.match(/var ALARMS = \[([^]*?)\n {2}\];/)[1].matchAll(/\['(\w+)', '([^']+)'\]/g)].map(m => sq(m[2]));
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1])));

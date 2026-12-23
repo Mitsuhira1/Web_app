@@ -177,7 +177,7 @@
     $('bArmN').classList.toggle('on', g.armMode === 'N'); $('bArmT').classList.toggle('on', g.armMode === 'T');
     $('bDil').classList.toggle('on', g.makeup === 'dilute'); $('bBor').classList.toggle('on', g.makeup === 'borate'); $('bMkOff').classList.toggle('on', g.makeup === 'off');
     PPPut.T($('wFp'), g.feedPumps); $('fpUp').classList.toggle('on', g.feedPumps > 0); $('fpDn').classList.toggle('on', g.feedPumps === 0); $('cwOn').classList.toggle('on', !!g.cwOn); $('cwOff').classList.toggle('on', !g.cwOn); [0, 1500, 3000].forEach(function (r) { $('bSpd' + r).classList.toggle('on', g.speedTarget === r || (r === 1500 && g.speedTarget > 0 && g.speedTarget < 3000)); }); $('bFwA').classList.toggle('on', g.feedAuto); $('bFwM').classList.toggle('on', !g.feedAuto);
-    $('bBkA').classList.toggle('on', g.bruKAuto); $('bBkM').classList.toggle('on', !g.bruKAuto); $('wBk').firstChild.nodeValue = fmt(g.bruK * 100);
+    $('bBkA').classList.toggle('on', g.bruKAuto); $('bBkM').classList.toggle('on', !g.bruKAuto); PPPut.T($('wBkN'), fmt(g.bruK * 100));
     PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
     PPPut.T($('wRpm'), fmt(g.rpm) + ' rpm'); PPPut.T($('wLd'), fmt(g.loadSet));
     $('bPzA').classList.toggle('on', g.pzrAuto); $('bPzM').classList.toggle('on', !g.pzrAuto); PPPut.T($('wP1'), fmt(g.p1, 2));

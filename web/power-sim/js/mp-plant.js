@@ -67,16 +67,16 @@
     gthtr300: { ns: "PowerPlantSimGTHTR", sim: "gthtrMp.sim()", ic: "gthtrMp.ic()", init: "gthtrMp.init",
       vars: ["rate", "acked", "azOpen"].map(function (k) { return { n: k, get: "return gthtrMp.get('" + k + "')", set: "gthtrMp.set('" + k + "',v)" }; }),
       local: ["almTest"],
-      R: /炉心|制御棒|RSS|炉出口温度|スクラム|停止時冷却|炉容器冷却|崩壊熱|前置冷却器/, T: /インベントリ|バイパス|ヘリウム 1 次系|ガスタービン|起動・負荷|発電機|圧縮機/, A: /警報/,
+      R: /起動 保持点|炉心|制御棒|RSS|炉出口温度|スクラム|停止時冷却|炉容器冷却|崩壊熱|前置冷却器/, T: /インベントリ|バイパス|ヘリウム 1 次系|ガスタービン|起動・負荷|発電機|圧縮機/, A: /警報/,
       ids: { azBtn: "X", azCover: "X", rssBtn: "X" },
       views: {},
       roles: { reactor: ["原子炉操作員", "原子炉"], turbine: ["ガスタービン操作員", "GT"] } }
   };
   // 4〜6号機も同じ形(<号機>-ui.js の window.<号機>Mp)。2 人目は 2 次系とタービン。
   // 最後の列: 運転の途中で初めてできる計算の名前(読み込んだ直後のゲストにはまだ無いので、ここに書いた物だけ足して入れる)
-  [["bn800", "BN800", /制御棒|1 次|崩壊熱除去|カバーガス|АЗ/, /2 次|ГЦН-2|SG|給水|タービン|ホットウェル|昇速|発電機|復水|漏えい監視/, ["_rod0"]],
-   ["candu6", "CANDU6", /RRS|1 次ポンプ|加圧器|停止時冷却|調整棒|MCA|減速材|SDS/, /給水|蒸気|タービン|ホットウェル|昇速|発電機|復水/, ["lzcManual", "purifyOn", "_gssIn", "_gssTo", "_adjBusy", "daP"]],
-   ["vver1200", "VVER1200", /АРМ|制御棒|冷却材ポンプ|加圧器|余熱除去|ホウ酸|АЗ|УПЗ|蓄圧注入/, /給水|蒸気|БЗОК|БРУ|タービン|ホットウェル|昇速|発電機|復水/, ["_seq", "_armI", "_gcnT", "sgtrKg", "sgtrSG", "_sgtrAtm", "_sgtrFull", "_hpiHold", "_hpiSig", "_locaOn", "aux", "__mkr"]]].forEach(function (p) {
+  [["bn800", "BN800", /起動 保持点|制御棒|1 次|崩壊熱除去|カバーガス|АЗ/, /2 次|ГЦН-2|SG|給水|タービン|ホットウェル|昇速|発電機|復水|漏えい監視/, ["_rod0"]],
+   ["candu6", "CANDU6", /起動 保持点|RRS|1 次ポンプ|加圧器|停止時冷却|調整棒|MCA|減速材|SDS/, /給水|蒸気|タービン|ホットウェル|昇速|発電機|復水/, ["lzcManual", "purifyOn", "_gssIn", "_gssTo", "_adjBusy", "daP"]],
+   ["vver1200", "VVER1200", /起動 保持点|АРМ|制御棒|冷却材ポンプ|加圧器|余熱除去|ホウ酸|АЗ|УПЗ|蓄圧注入/, /給水|蒸気|БЗОК|БРУ|タービン|ホットウェル|昇速|発電機|復水/, ["_seq", "_armI", "_gcnT", "sgtrKg", "sgtrSG", "_sgtrAtm", "_sgtrFull", "_hpiHold", "_hpiSig", "_locaOn", "aux", "__mkr"]]].forEach(function (p) {
     var v = p[0] + "Mp";
     CFG[p[0]] = { ns: "PowerPlantSim" + p[1], sim: v + ".sim()", ic: v + ".ic()", init: v + ".init",
       vars: ["rate", "acked", "azOpen"].map(function (k) { return { n: k, get: "return " + v + ".get('" + k + "')", set: v + ".set('" + k + "',v)" }; }),

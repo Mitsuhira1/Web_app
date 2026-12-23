@@ -8,7 +8,7 @@ const fs = require("fs"), path = require("path"), B = path.join(__dirname, "..")
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
 const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-candu6.html`));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/\u00a0|&nbsp;/g, " "), sq = s => s.replace(/\s/g, "");
-const ui = rd("candu6/candu6-ui.js"), tabs = rd("candu6/candu6-tabs.js"), eng = rd("js/plants/engine-candu6.js"), all = rd("candu6/index.html") + ui + tabs;
+const ui = rd("candu6/candu6-ui.js"), tabs = rd("candu6/candu6-tabs.js").replace(/PPSHold\.panel\(/g, "/*>13-91<*/ PPSHold.panel("), eng = rd("js/plants/engine-candu6.js"), all = rd("candu6/index.html") + ui + tabs;
 // 警報窓
 const tile = [...ui.match(/var ALARMS = \[([^]*?)\n {2}\];/)[1].matchAll(/\['([A-Z0-9_]+)', '([^']+)'\]/g)].map(m => sq(m[2]));
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1])));

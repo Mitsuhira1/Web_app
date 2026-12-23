@@ -16,6 +16,7 @@
  */
 (function (global) {
   'use strict';
+  var HP = typeof module !== 'undefined' && module.exports ? require('./holdpoint.js') : global.PPSHold;   // 起動の保持点
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
 
@@ -100,6 +101,7 @@
   function Simulator(ic) {
     var d = DEF, n0 = ic.powerFrac, hot = ic.id !== 'cold';
     this.def = d; this.ic = ic; this.t = 0; this.events = []; this.alarms = {};
+    HP.init(this, [0.6, 0.8], ic.id === 'rated');   // 保持する出力は推定
     this.n = n0; this.period = 1e9;
     this.C = BETA_GROUPS.map(function (g) { return g.beta / (g.lambda * LAMBDA_PROMPT) * n0; });
     this.decay = DECAY_GROUPS.map(function (g) { return g.frac * n0; });
@@ -295,9 +297,11 @@
       var pe = d.steamP - this.steamP; this._bpcI = clamp((this._bpcI || 0) + pe * 0.004 * h, -0.2, 0.2);
       this.powerSet = clamp((this.steamFlow - (this._svFlow || 0)) / d.steamFlowRated + pe * 0.3 + this._bpcI, 0.02, this._nMax());   // 蒸気流量の先行 + 主蒸気圧の PI
     }
+    HP.step(this, h, this.tOut, 'loadRef');
     // 出力目標の動き: 低出力では一定周期 (約 60 s) の指数で、上では rampRate [/s] で上げる (推定)
     if (this.powerSet > this.powerTarget) this.powerTarget = Math.min(this.powerSet, this.powerTarget + Math.min(this.powerTarget * h / 60, this.rampRate * h));
     else this.powerTarget = Math.max(this.powerSet, this.powerTarget - Math.max(this.powerTarget * h / 60, 0.02 * h));
+    if (!(this.mode === 'normal' && this.brk)) this.powerTarget = Math.min(this.powerTarget, HP.limit(this));   // 通常モードでは負荷の方を止める
     if (this.n < 0.05) this.powerTarget = Math.min(this.powerTarget, Math.max(this.n * 1.3, 1e-9));   // 未臨界で出力が付いてこない間は、目標を先に進めない (臨界になった時に急に上がらないように。推定)
     var lzcWant = this.lzc;
     if (this.rrsAuto && !this.sds1Tripped && !this.sds2Tripped) {
@@ -473,7 +477,7 @@
         if (this.mode === 'alternate') this.loadSet = this.loadRef = this.elec;                           // 代替モードの間、負荷設定は今の出力に追従する
         if (this.mode === 'alternate') this.gvTarget = clamp(this.gvTarget + (this.steamP - d.steamP) * 0.2 * h, 0, 1);
         else {
-          this.loadRef += clamp(this.loadSet - this.loadRef, -this.loadRate * h, this.loadRate * h);   // 負荷変化率の制限
+          this.loadRef += HP.up(this, clamp(this.loadSet - this.loadRef, -this.loadRate * h, this.loadRate * h), h, 728, 0.002);   // 負荷変化率の制限
           var pg = this.steamP - (d.steamP - 0.35);                                                       // 主蒸気圧が 0.35 MPa 以上下がると負荷を戻す (アンロード, 推定)
           this.gvTarget = clamp(this.gvTarget + (pg < 0 ? pg * 0.05 : (this.loadRef - this.elec) / 728 * 0.02) * h, 0, 1);
           if (pg < 0) this.loadRef = Math.min(this.loadRef, this.elec);
@@ -591,6 +595,7 @@
     for (var i = 0; i < m; i++) { this._sub(h); this.t += h; }
     return this.getState();
   };
+  Simulator.prototype.holdRelease = function () { HP.release(this); };
   Simulator.prototype.getState = function () {
     var r = this.rho, mk = function (x) { return (x || 0) / MK; };
     return {

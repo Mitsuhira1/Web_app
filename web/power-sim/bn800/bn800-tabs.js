@@ -207,7 +207,7 @@
     strip('13-44', 'Na 密度', 'rNa', -2000, 2000, 'pcm') + strip('13-45', '軸方向膨張', 'rAx', -2000, 2000, 'pcm') + strip('13-46', '径方向膨張', 'rRad', -2000, 2000, 'pcm') + strip('13-47', '合計', 'rTot', -500, 500, 'pcm') + '</div>';
   nis += '<div class="panel fix">' + ttl('制御棒 位置', '13-51') + strip('13-52', 'КС 挿入', 'ksP', 0, 100, '%') + strip('13-53', 'РС 挿入', 'rsP', 0, 100, '%') +
     strip('13-54', 'АЗ 挿入', 'azP', 0, 100, '%') + strip('13-55', '浮遊棒 挿入', 'pazP', 0, 100, '%') + '</div>';
-  nis += ann('13-48', [['出力 高', 'anN1'], ['周期 短', 'anN2'], ['炉出口 Na 温度 高', 'anN3'], ['1 次 Na 流量 低', 'anN4'], ['1 次 ポンプ 停止', 'anN5'], ['Na 液位 低', 'anN6'], ['SG 水漏洩 (H2)', 'anN7'], ['浮遊棒 作動', 'anN8'], ['АЗ 作動', 'anN9'], ['制御棒 手動', 'anNA'], ['出力 抑制', 'anNB'], ['引抜阻止', 'anNC']]) + '</div>';
+  nis += ann('13-48', [['出力 高', 'anN1'], ['周期 短', 'anN2'], ['炉出口 Na 温度 高', 'anN3'], ['1 次 Na 流量 低', 'anN4'], ['1 次 ポンプ 停止', 'anN5'], ['Na 液位 低', 'anN6'], ['SG 水漏洩 (H2)', 'anN7'], ['浮遊棒 作動', 'anN8'], ['АЗ 作動', 'anN9'], ['制御棒 手動', 'anNA'], ['出力 抑制', 'anNB'], ['引抜阻止', 'anNC']]) + '<div class="cntrow" style="display:flex;gap:8px">' + PPSHold.panel('flex:1;min-width:0') + '</div></div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('運転許可・引抜阻止', '13-71') + '<div class="pps-cells">' +
     '<div><span class="lab">КС 引抜</span><span class="grow">' + ind('出力 105%', 'blkP') + ind('周期 短', 'blkT') + ind('АЗ 作動', 'blkA') + '</span></div>' +
     '<div><span class="lab">АРМ (РС)</span><span class="grow">' + ind('投入 許可', 'armOk', 'gn') + ind('自動', 'armA', 'wh') + '</span></div>' +
@@ -273,6 +273,7 @@
   /* ---------------- 操作 ---------------- */
   function act(a) {
     var sim = S(), m, g = sim.getState();
+    if (a === 'hold-rel') { sim.holdRelease(); return true; }
     var r = fc.act(a); if (r !== null && r !== undefined) return r;
     if ((m = /^p1-(start|stop)-(\d)$/.exec(a))) { m[1] === 'start' ? sim.pumpStart(+m[2]) : sim.pumpStop(+m[2]); return true; }
     if ((m = /^p2-(start|stop)-(\d)$/.exec(a))) { m[1] === 'start' ? sim.pump2Start(+m[2]) : sim.pump2Stop(+m[2]); return true; }
@@ -423,6 +424,7 @@
     V.srC = n < 1e-4 ? fmt(n * 1e9) : '------'; V.sur = g.period > 0 && g.period < 9999 ? fmt(26 / g.period, 2) : '0.00'; V.per = g.period > 0 && g.period < 9999 ? fmt(g.period) : '∞';
     V.thMW = fmt(g.thermalMW || g.powerFrac * 2100); V.dH2 = V.dH;
     V.z0 = fmt(azq[0], 1) + ' %'; V.z1 = V.per + ' s'; V.z2 = fmt(azq[2]) + ' ℃'; V.z3 = fmt(azq[3]) + ' %'; V.z4 = azq[4] + ' 台'; V.z5 = fmt(azq[5]) + ' mm'; V.z6 = fmt(azq[6], 2) + ' ppm'; V.z7 = fmt(azq[7]) + ' %';
+    PPSHold.nums(sim, V);
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
     [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) el.style.left = clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100).toFixed(1) + '%'; });
     var O = {
@@ -453,6 +455,7 @@
       gd.dataset.fill = '1'; var n = gd.children.length;
       while (n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
     });
+    PPSHold.lamps(sim, O);
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); if (k in BL) el.classList.toggle('blink', !!BL[k]); });
     if (tab === 'tbTab' && window.PPDial) {
       PPDial.set('b7dHz', g.brk ? 50 : g.rpm / 60); PPDial.set('b7dKv', M.avr && g.rpm > 2800 ? 24 : 0); PPDial.set('b7dMW', g.elecMW);

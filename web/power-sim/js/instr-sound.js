@@ -51,7 +51,8 @@
     } else {   // 4〜7号機: この枠の下(4号機は左の列に空きが無いので、まん中の列)
       var after = { bn800: '13-48', candu6: '12-31', vver1200: '13-82', gthtr300: '13-82' }[PLANT];
       var el = [].filter.call(document.querySelectorAll('.tagplate'), function (e) { return e.textContent.trim() === after; })[0], p = el && el.closest('.panel');
-      if (p) p.insertAdjacentHTML('afterend', html);
+      var row = p && PLANT === 'bn800' && p.parentNode.querySelector('.cntrow');   // 4号機は「起動 保持点」の左に並べる
+      if (row) { row.insertAdjacentHTML('afterbegin', html); row.firstChild.style.flex = 'none'; } else if (p) p.insertAdjacentHTML('afterend', html);
     }
     function mark() {
       [].forEach.call(document.querySelectorAll('[data-cntch]'), function (e) { e.classList.toggle('on', +e.dataset.cntch === ch); });
