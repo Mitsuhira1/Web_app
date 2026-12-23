@@ -291,7 +291,7 @@
     D.eff = fd(cl((st.ccEta || 0) * 100, 0, 99.9), 1);
     S.brk = !!st.synchronized;
 
-    var stActive = !st.stTripped && (st.stPowerMW || 0) > 0.5;
+    var stActive = !st.stTripped && !!(st.stRolling || st.stCoupled);
     S.sss = stActive;
     D.stMW = f0(cl(st.stPowerMW || 0, 0, 999));
     V.hpv = { pos: stActive ? cl((st.hpSteamFlowKgS || 0) / 120, 0, 1) : 0 };

@@ -122,6 +122,7 @@
       }
       L.over += s;
     };
+    m.under = function (s) { L.under = (L.under || "") + s; };   // 配管より下に描く物 (中を配管が通る容器など)
     m.raw = function (s, top) { if (top) L.top += s; else L.over += s; };
     // 他の系統へ(配管の端の三角)
     m.arrow = function (x, y, dir, c) {
@@ -161,7 +162,7 @@
         }).join("");
       }).join("");
       return '<svg class="mm-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><rect width="' + W + '" height="' + H + '" fill="' + BG + '"/>' + sv + screws
-        + L.base + L.overPipe + L.gaps + L.over + L.arrows + L.tiles + L.top + "</svg>" + ov.join("");
+        + (L.under || "") + L.base + L.overPipe + L.gaps + L.over + L.arrows + L.tiles + L.top + "</svg>" + ov.join("");
     };
     // 動く物をつかむ
     var E = null;
@@ -201,5 +202,72 @@
       n: function (k, sd, tau) { var x = X[k] || 0; if (dt > 0) { var a = Math.exp(-dt / tau); x = x * a + Math.sqrt(1 - a * a) * gauss(); } X[k] = x; return x * sd; }
     };
   }
-  window.PPMimic = Mimic; window.PPMimic.C = C; window.PPMimic.Noise = Noise;
+  // 帯記録紙トレンド記録計(配管操作タブの下段コンソール用。模擬時間で最大 20 分間を保持し、クリーム紙に 4 色ペンで描く)
+  function Recorder(series) {
+    var SPAN = 1200, buf = [], lastT = null;
+    function reset() { buf = []; lastT = null; }
+    function push(t, vals) {
+      if (t == null || isNaN(t)) return;
+      if (lastT != null && (t < lastT - 1 || t - lastT > 3600)) reset();
+      var v = series.map(function (s) {
+        var x = vals && vals[s[0]];
+        return typeof x === "number" && isFinite(x) ? x : s[2];
+      });
+      if (!buf.length || t - buf[buf.length - 1].t >= 2) {
+        buf.push({ t: t, v: v });
+        while (buf.length > 2 && t - buf[0].t > SPAN + 30) buf.shift();
+      } else {
+        buf[buf.length - 1] = { t: t, v: v };
+      }
+      lastT = t;
+    }
+    function draw(cv) {
+      if (!cv || !cv.clientWidth || !cv.clientHeight) return;
+      var dpr = 2, W = cv.clientWidth * dpr, H = cv.clientHeight * dpr;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      var ctx = cv.getContext("2d");
+      ctx.fillStyle = "#f3eedc";
+      ctx.fillRect(0, 0, W, H);
+      var padL = 7 * dpr, padR = 7 * dpr, padT = 6 * dpr, padB = 15 * dpr;
+      var gw = W - padL - padR, gh = H - padT - padB;
+      if (gw <= 8 || gh <= 8) return;
+      var i, j, x, y;
+      ctx.strokeStyle = "rgba(130,120,95,.24)"; ctx.lineWidth = 1;
+      for (i = 0; i <= 10; i++) { x = padL + gw * i / 10; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gh); ctx.stroke(); }
+      for (j = 0; j <= 8; j++) { y = padT + gh * j / 8; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + gw, y); ctx.stroke(); }
+      ctx.strokeStyle = "rgba(110,95,70,.42)"; ctx.lineWidth = 1.2;
+      for (i = 0; i <= 5; i++) { x = padL + gw * i / 5; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gh); ctx.stroke(); }
+      for (j = 0; j <= 4; j++) { y = padT + gh * j / 4; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + gw, y); ctx.stroke(); }
+      ctx.strokeStyle = "#3b3a33"; ctx.lineWidth = 1.5; ctx.strokeRect(padL, padT, gw, gh);
+      ctx.fillStyle = "#2d2d28"; ctx.font = (8.5 * dpr) + 'px "Power Panel Maru",sans-serif';
+      var tl = ["-20m", "-15m", "-10m", "-5m", "0"];
+      for (i = 0; i < tl.length; i++) {
+        ctx.textAlign = i === 0 ? "left" : (i === tl.length - 1 ? "right" : "center");
+        ctx.fillText(tl[i], padL + gw * i / (tl.length - 1), padT + gh + 11 * dpr);
+      }
+      if (!buf.length) return;
+      var tEnd = buf[buf.length - 1].t, tStart = tEnd - SPAN;
+      var clamp01 = function (u) { return u < 0.02 ? 0.02 : (u > 0.98 ? 0.98 : u); };
+      series.forEach(function (s, si) {
+        var lo = s[2], hi = s[3], span = hi - lo || 1;
+        var yOf = function (val) { return padT + gh * (1 - clamp01((val - lo) / span)); };
+        ctx.strokeStyle = s[4]; ctx.lineWidth = 1.8 * dpr; ctx.lineJoin = "round";
+        ctx.beginPath();
+        // 記録開始前の左端は最初の値で水平に伸ばす(開いた直後も記録紙の線が自然に見える)
+        var y0 = yOf(buf[0].v[si]);
+        ctx.moveTo(padL, y0);
+        for (var k = 0; k < buf.length; k++) {
+          var u = (buf[k].t - tStart) / SPAN;
+          if (u < 0) continue;
+          ctx.lineTo(padL + gw * Math.min(1, u), yOf(buf[k].v[si]));
+        }
+        var yEnd = yOf(buf[buf.length - 1].v[si]);
+        ctx.lineTo(padL + gw, yEnd);
+        ctx.stroke();
+        ctx.fillStyle = s[4]; ctx.beginPath(); ctx.arc(padL + gw, yEnd, 2.6 * dpr, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    return { push: push, draw: draw, reset: reset };
+  }
+  window.PPMimic = Mimic; window.PPMimic.C = C; window.PPMimic.Noise = Noise; window.PPMimic.Recorder = Recorder;
 })();

@@ -106,10 +106,10 @@
 @media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on.blink::before{animation:none}}
 
 /* ---------- 警報窓(アナンシエータ) ----------
- * 盤に埋め込んだ四角い乳白の板を、黒い細い桟で区切って 6 列 × 2 段に並べる(1 枚 約 3:2。盤の幅いっぱいに伸ばさない)。押せない。
+ * 盤に埋め込んだ四角い乳白の板を、黒い細い桟で区切って 7 列 × 3 段に並べる(1 枚 約 3:2。盤の幅いっぱいに伸ばさない)。押せない。
  * 消えている時: 灰色の板に彫った黒い字。出た時: 中から光る。重い警報(AZ-5 作動・炉心損傷・出力高)は赤、ほかは橙。
  * 確認するまでは速く点滅、確認したら点きっぱなし。字は空白で 2 行に分ける(「出力 高」→「出力」「高」。英語も同じ) */
-:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) #tilesC{display:grid;grid-template-columns:repeat(6,66px);grid-auto-rows:44px;gap:2px;width:max-content;margin:2px auto 0;
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) #tilesC{display:grid;grid-template-columns:repeat(7,66px);grid-auto-rows:44px;gap:2px;width:max-content;margin:2px auto 0;
   background:#0c0d0c;padding:3px;border:1px solid #000;border-radius:1px;box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.12)}
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px;
   word-spacing:100px;line-height:15px;font-size:11.5px;letter-spacing:.03em;
@@ -119,6 +119,9 @@
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="AZ5"],:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="CORE_DAMAGE"],:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act[data-tile="POWER_HIGH"]{
   background:radial-gradient(130% 170% at 50% 45%,#ff9580 55%,#ec5c45 100%)}
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act.unack{animation:annFlash 1s steps(1,end) infinite}
+/* 7 列目の 3 枚(局所出力 高・ポンプ振動 高・所内電源 喪失。2026-12-23)。前の 18 枚の場所は変えない */
+body:not(.sim-mobile) #tilesC>.tile:nth-child(6n+1){grid-column:1}body:not(.sim-mobile) #tilesC>.tile:nth-child(6n+2){grid-column:2}body:not(.sim-mobile) #tilesC>.tile:nth-child(6n+3){grid-column:3}body:not(.sim-mobile) #tilesC>.tile:nth-child(6n+4){grid-column:4}body:not(.sim-mobile) #tilesC>.tile:nth-child(6n+5){grid-column:5}body:not(.sim-mobile) #tilesC>.tile:nth-child(6n+6){grid-column:6}
+body:not(.sim-mobile) #tilesC>.tile:nth-child(19){grid-area:1/7}body:not(.sim-mobile) #tilesC>.tile:nth-child(20){grid-area:2/7}body:not(.sim-mobile) #tilesC>.tile:nth-child(21){grid-area:3/7}
 @keyframes annFlash{50%{background:#a2a39b;color:#2b2d2b}}
 @media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile.act.unack{animation:annFlash 1s steps(1,end) infinite}}
 html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .tile{font-size:10.5px;letter-spacing:0}
@@ -311,7 +314,7 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #main-c .nuc-panel .logbar-wrap .bar::before{content:"";position:absolute;left:0;right:0;top:4px;height:10px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 45%,rgba(0,0,0,.25)),linear-gradient(90deg,#e2c98d 0 var(--z2,100%),#d84a3a var(--z2,100%));-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 3px);mask-image:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 3px);clip-path:inset(0 calc((100 - var(--v,0))*1%) 0 0)}
 #main-c .nuc-panel .logbar-wrap .rz{position:absolute;top:0;bottom:auto;height:2px;background:#c03a2c;z-index:2}
 #main-c .nuc-panel .logbar-wrap .mk{display:none}
-#main-c .nuc-panel .logsc{display:flex;justify-content:space-between;font-size:8px;line-height:10px;color:#1b1e1b;padding:0;font-family:monospace}
+#main-c .nuc-panel .logsc{display:flex;justify-content:space-between;font-size:8px;line-height:10px;color:#1b1e1b;padding:0;font-family:"Power Panel Maru",sans-serif}
 #main-c .nuc-panel .logstrip .dig.val{width:92px;flex:none;box-sizing:border-box}
 #main-c .kvg.nucg{grid-template-columns:64px minmax(0,1fr) 66px minmax(0,1fr);gap:3px 6px;margin:0}
 #main-c .kvg.nucg .lab{font-size:10px;line-height:12px}
@@ -336,7 +339,7 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #main-c #stripsC .strip .nm{width:116px;flex:none;font-size:10.5px;white-space:nowrap}
 #main-c #stripsC .strip .val{width:92px;flex:none;height:19px;font-size:12.5px;padding:1px 4px}
 #main-c #stripsC .strip .val .unit{font-size:9px}
-/* 主操作盤の記録計チャンネル切替(42-11) */
+/* 主操作盤の記録計チャンネル切替(21-11) */
 #main-c .mtpick{display:flex;flex-wrap:nowrap;justify-content:space-between;overflow:hidden;gap:2px 3px;align-items:center;margin:0 0 3px;font-size:9.5px;line-height:12px}
 #main-c .mtpick label{display:inline-flex;align-items:center;gap:2px;cursor:pointer;white-space:nowrap;user-select:none}
 #main-c .mtpick input{margin:0;width:11px;height:11px;accent-color:#2c302b}
@@ -481,7 +484,12 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #view-nis .g3n>.col:nth-child(2)>.panel:nth-child(2){grid-area:2/2}
 #view-nis .g3n>.col:nth-child(3)>.panel:nth-child(1){grid-area:1/3}
 #view-nis .g3n>.col:nth-child(3)>.panel:nth-child(2){grid-area:2/3}
-#view-nis .g3n>.col:nth-child(3)>.panel:nth-child(3){grid-area:3/3}
+#view-nis .g3n>.col:nth-child(3)>.panel:nth-child(3){grid-area:3/3/5/4}
+/* 3 列目は 1/M の図と記録計で残りの高さを分ける (記録計がつぶれないように) */
+#view-nis .g3n{grid-template-rows:auto minmax(150px,200px) auto minmax(0,1fr) !important}
+#view-nis .g3n>.col:nth-child(-n+2)>.panel:nth-child(2){grid-area:auto;grid-row:2/4}
+#view-nis .g3n>.col:nth-child(1)>.panel:nth-child(2){grid-column:1}
+#view-nis .g3n>.col:nth-child(2)>.panel:nth-child(2){grid-column:2}
 #view-nis .g3n>.col>.panel{min-height:0}
 #view-nis .g3n>.col>.panel:not(.nrec) .nz{flex:none !important;justify-content:flex-start !important;gap:10px !important;padding-bottom:4px}
 /* 窓は名札のすぐ右。左・中の列は 2 つずつ横に、右の列は 1 つずつ */
@@ -495,12 +503,15 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 /* 狭い盤(1280 の幅など)では、左・中の列の窓も 1 つずつ(2 つ並べると隣の欄へはみ出す) */
 #view-nis .g3n>.col:not(:last-child)>.panel{container-type:inline-size}
 @container (max-width:500px){#view-nis .g3n .fz:is(#_,*){grid-template-columns:minmax(0,1fr) 140px !important}}
-/* 9 点の記録計(記録・保守 42-11。2026-12-15) */
+/* 9 点の記録計(記録・保守 66-11。2026-12-15) */
 #trend9{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:5px}
 #trend9 .t9c{display:flex;flex-direction:column;min-height:0;min-width:0;gap:2px}
 #trend9 .t9h{display:flex;align-items:center;gap:4px;flex:none}
 #trend9 .t9n{font-size:10px;width:12px;text-align:center}
 #trend9 select{flex:1;min-width:0;font-size:10.5px;height:20px;padding:0 1px}
-#trend9 .dig{flex:none;width:62px;height:20px;font-size:12px}
-#trend9 .dig .unit{font-size:8px}
+#trend9 .dig{flex:none;width:66px;height:20px;font-size:12px}
+#trend9 .dig.bz>.unit{font-size:8px !important;width:20px;margin-left:0}
 #trend9 canvas{flex:1;min-height:0;width:100%}
+
+/* 主循環ポンプ(31-01)の見出しの振動の窓。2026-12-23 */
+#main-c .mcpvib{display:inline-flex;align-items:center;gap:4px;margin-left:4px}

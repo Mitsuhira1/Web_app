@@ -13,6 +13,8 @@
 @font-face{font-family:"Zen Kaku Gothic New";font-weight:700;src:url(../fonts/ZenKakuGothicNew-Bold.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Condensed";font-weight:600;src:url(../fonts/BarlowCondensed-SemiBold.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(../fonts/BarlowCondensed-Bold.woff2) format("woff2");font-display:swap}
+/* コヨーテの札の数字(数字と ×?MAX だけ) */
+@font-face{font-family:"Bevan";src:url(../fonts/Bevan-Num.woff2) format("woff2")}
 @font-face{font-family:"Zen Antique";src:url(../fonts/ZenAntique.woff2) format("woff2")}
 /* Zen Antique に無い字(百人一首の札で使う 6 字)だけを足す */
 @font-face{font-family:"Zen Antique";src:url(../fonts/ZenAntique-Extra.woff2) format("woff2");unicode-range:U+7BC1,U+8EAC,U+5C91,U+66B9,U+6BB7,U+6763}
@@ -2628,8 +2630,8 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
 .poet-name { max-width:11cqw; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
   font-size:clamp(11px,1.5cqw,16px); font-weight:700; }
 .poet-place.front .poet-name { max-width:26cqw; }
-.poet-tally b { font:700 clamp(19px,min(3.4cqw,4.2cqh),34px)/1.12 Georgia,serif; font-variant-numeric:tabular-nums; }
-.poet-tally small,.poet-role { font:600 clamp(10px,1.3cqw,13px)/1.3 sans-serif; }
+.poet-tally b { font:700 clamp(19px,min(3.4cqw,4.2cqh),34px)/1.12 "Zen Antique",serif; font-variant-numeric:tabular-nums; }
+.poet-tally small,.poet-role { font:500 clamp(10px,1.3cqw,13px)/1.3 var(--font); }
 .poet-tally small { margin-left:2px; } .poet-role { color:var(--on-felt-sub); }
 /* 名札の 2 行目(殿・姫・坊主)は、空の時も一番長い「坊主」の分の幅と高さを取る(引くたびに名札の大きさが変わらないように) */
 .poet-role { display:block; min-width:2.2em; white-space:nowrap; }
@@ -2732,7 +2734,7 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
   display:block; width:min(100%, calc(100cqh - 18px)); height:auto; aspect-ratio:1;
   filter:drop-shadow(0 4px 3px #26130e45);
 }
-.rq-wheel text { fill:#fff9e5; font:700 11px system-ui,sans-serif; text-anchor:middle; }
+.rq-wheel text { fill:#fff9e5; font:700 12.500px "Barlow Condensed",var(--font); text-anchor:middle; }
 .rq-rotor, .rq-orbit { transform-origin:0 0; }
 .rq-layout.is-spinning :is(.rq-rotor, .rq-orbit) { will-change:transform; }
 .rq-pocket { stroke:#c6a270; stroke-width:1; }
@@ -3381,6 +3383,8 @@ html,body{overscroll-behavior-y:none}
 .rs-body table{border-collapse:collapse;width:100%}
 .rs-body th{text-align:left;white-space:nowrap;padding:4px 12px 4px 0;vertical-align:top}
 .rs-body td{padding:4px 0}
+/* スマホの幅: 長い見出しは折り返す(折り返さないと、細い画面で右の説明がはみ出す) */
+@media (max-width:480px){.rs-body th{white-space:normal;max-width:10.4em}.rs-body td{overflow-wrap:anywhere;vertical-align:top}}
 @media (max-width:760px){
   .mbody.rules .rs-top{flex-direction:column}
   .rs-stage{order:-1;width:100%}

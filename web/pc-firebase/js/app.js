@@ -619,6 +619,9 @@ async function refresh() {
     }
     const pm = PASS_MOVES[cur.id];
     if (pm != null && view.legal.length === 1 && view.legal[0] === pm) {
+      // サイコロなどの動きが終わってから知らせる(前は、目が出る前に「パスします」と出た)
+      while (my === token && revision === refreshRevision && performance.now() < animUntil) await new Promise((r) => setTimeout(r, 60));
+      if (my !== token || revision !== refreshRevision) return;
       setStatus('動かせないので、パスします');
       await new Promise((r) => setTimeout(r, 1100));
       if (my !== token || revision !== refreshRevision) return;
@@ -719,6 +722,7 @@ let passResume = false;
 let passAhead = false;
 async function humanMove(m) {
   if (passWait) return;
+  if (boardResult && boardResult.tok === token) return; // 局の結果の窓がこれから出る所(窓のボタンで進む)
   if (cut._soft) { const f = cut._soft; cut._soft = null; f(); }
   // カットイン中の盤のクリックは捨てる。ただし、ダイアログのボタン(押すと閉じてから手を打つ)の手は、
   // カットインが終わるのを待って打つ(捨てるとダイアログだけ消えて進まなくなった。麻雀の流局の「次の局」2026-12-04 QA)
@@ -753,6 +757,7 @@ const setStatus = (t) => { const e = $('#status'); if (e) e.textContent = t || '
 let statusTimer = 0;
 function updateStatus() {
   clearTimeout(statusTimer);
+  if (infoHold) return; // 盤の動きが終わってから出す
   const st = statusText(), wait = animUntil - performance.now();
   if (wait > 0 && /考えています$/.test(st)) { const my = token; statusTimer = setTimeout(() => { if (my === token && S.screen === 'play' && view) setStatus(statusText()); }, wait); }
   else setStatus(st);
@@ -871,6 +876,13 @@ function api() {
     side: (html, onTap) => { const n = $('#sidenote'); if (!n) return; sideCustom = true; n.classList.add('custom'); n.innerHTML = html; if (MOBUI.on()) MOBUI.side(n); n.onclick = (e) => { const t = e.target.closest('[data-lm],[data-spin],[data-repay],[data-act]'); if (!t || t.disabled || t.classList.contains('waiting') || cutOn()) return; onTap(t.dataset, t); }; },
     get isOnline() { return online; }, mob: MOBUI.api(),
     get remoteTurn() { return online && view && ((!view.human && view.remote) || isMySeatAutoCpu()); }, cut: (c) => cut(Object.assign({ _tok: token }, c)), animClear: () => { animUntil = performance.now(); },
+    // info: まわりの名札・横の欄は、動き全体が終わる前のこの時刻に替える(結果を見せてから片付けるゲーム用)
+    info: (ms) => { infoAt = performance.now() + ms * SPEED(); },
+    later: (ms, fn) => laterClock(ms * SPEED(), fn),
+    // after: 今の手の動きが全部終わったら呼ぶ(次の手が来ていたら呼ばない)
+    after: (fn) => { const mv = view && view.moves; const t = () => { if (!view || view.moves !== mv) return; const w = animUntil - performance.now(); if (w > 4) laterClock(w, t); else fn(); }; laterClock(0, t); },
+    // swap: 盤の中の物(合計・勝ち負けの札など)を、ms の間だけ前の物(html)にしておく
+    swap: (el, html, ms) => { if (!el || S.set.reduce) return; const o = document.createElement('div'); o.innerHTML = html; const n = o.firstElementChild; if (!n || n.outerHTML === el.outerHTML) return; el.replaceWith(n); laterClock(ms * SPEED(), () => { if (n.isConnected) n.replaceWith(el); }); },
     drag: (o) => setupDrag(o),
     takeDrop: () => { const d = dragDrop; dragDrop = null; return d && performance.now() - d.at < 1500 ? d : null; },
     get cfg() { return pcfg || {}; }, get lastMove() { return lastPlayed; }, get reduce() { return !!S.set.reduce; },
@@ -883,6 +895,7 @@ function api() {
       if (S.modal || passWait || passAhead || passGateOn() || (cur0 && !cur0.dataset.board)) return setTimeout(() => show(html, init), 150);
       openSheet(html); const w = $('#sheetwrap'); if (w) w.dataset.board = '1'; if (init) init($('#sheet'));
     }; return show; })(), closeSheet,
+    result: (html, init) => { const show = api().sheet; resultSheet(show, html, init); },
     get sel() { return sel; }, set sel(v) { sel = v; },
     get hints() { return S.set.hints; }, get caps() { return S.set.caps; }, get pre() { return S.set.pre; },
     flipCard: (node, ms, cardClass) => { if (!S.set.reduce) flipCard(node, ms * SPEED(), cardClass); },
@@ -894,6 +907,78 @@ let sideCustom = false, lastPlayed = -1, drawnView = null, animUntil = 0, pendSn
 // 確定前の選び(ドローポーカーの替える札・ジンラミーの捨てる札・ソリティアの選んだ札)は、続きから・読み込み直しでも残す(QA B2-DRAFT-01)
 const DRAFT_SEL = new Set(['poker', 'ginrummy', 'solitaire']);
 let selRestore = null;
+// ---- 盤の動き(サイコロ・札・弾など)が終わるまで、まわりの札・横の欄・見出し・案内・ボタンを、動く前のまま見せる
+// (前は、サイコロが止まる前に「目なし」「6が出ました」、弾が着く前に「命中」と出て、結果が先に分かった 2026-12-22)
+// 盤の描き方の方で、点や所持金を動きに合わせて少しずつ変えるゲームは、名札(OWN_STRIP)か全部(OWN_INFO)を任せる
+const OWN_INFO = new Set(['life', 'roulette', 'solitaire', 'speed']), OWN_STRIP = new Set(['reversi', 'mancala']);
+let infoHold = null, infoAt = 0, infoMoves = { t: null, m: -1 };
+const infoParts = () => ['#strip', '#sidenote', '#hround', '#acts'];
+function infoSnap() {
+  const o = { parts: {}, plates: new Map() };
+  for (const s of infoParts()) { const e = $(s); if (e) o.parts[s] = { cls: e.className, nodes: [...e.childNodes].map((n) => n.cloneNode(true)) }; }
+  document.querySelectorAll('.stage .mp-pl[data-mpseat]').forEach((e) => o.plates.set(e.dataset.mpseat, e.cloneNode(true)));
+  const d = $('#mpDock'); if (d) o.dock = { acts: d.dataset.acts, n: d.dataset.n };
+  return o;
+}
+// 動きが終わった・次の手が来た: 新しい中身に替える
+function infoRelease(show = true) {
+  const g = infoHold; if (!g) return;
+  infoHold = null; clearTimeout(g.timer);
+  infoShow(g); g.acts.forEach((f) => f());
+  if (!show || S.screen !== 'play' || !view) return;
+  setStatus(statusText()); drawClock(); MOBUI.dock();
+}
+function infoShow(g) { g.shown = true; g.back.splice(0).forEach((f) => f()); }
+// 盤を描いた直後に呼ぶ。old = 動く前の中身
+function infoWait(old) {
+  const wait = animUntil - performance.now();
+  if (!old || wait < 120 || S.set.reduce) return false;
+  const g = infoHold = { old, tok: token, back: [], acts: [], timer: 0, at: infoAt, shown: false };
+  for (const s of infoParts()) {
+    const e = $(s), o = old.parts[s]; if (!e || !o) continue;
+    if (s === '#strip' && OWN_STRIP.has(cur.id)) continue;
+    // 短い動き(札 1 枚など)の間は、ボタンはすぐ使えるようにしておく
+    if (s === '#acts' && wait < 600) continue;
+    const now = [...e.childNodes], cls = e.className, tap = e.onclick, nodes = o.nodes.map((n) => n.cloneNode(true));
+    if (nodes.length === now.length && nodes.every((n, i) => n.isEqualNode(now[i]))) continue;
+    e.replaceChildren(...nodes); e.className = o.cls; e.onclick = null;
+    const undo = s === '#acts' ? g.acts : g.back;
+    if (s === '#acts') { e.querySelectorAll('button').forEach((x) => { x.disabled = true; }); const d = $('#mpDock'); if (d && old.dock) { const { acts, n } = d.dataset; d.dataset.acts = old.dock.acts; d.dataset.n = old.dock.n; undo.push(() => { d.dataset.acts = acts; d.dataset.n = n; }); } }
+    undo.push(() => { e.replaceChildren(...now); e.className = cls; e.onclick = tap; });
+  }
+  if (!OWN_STRIP.has(cur.id)) document.querySelectorAll('.stage .mp-pl[data-mpseat]').forEach((e) => {
+    const o = old.plates.get(e.dataset.mpseat); if (!o || o.isEqualNode(e)) return;
+    const c = o.cloneNode(true); e.replaceWith(c); g.back.push(() => { if (c.isConnected) c.replaceWith(e); });
+  });
+  const tick = () => {
+    if (infoHold !== g) return;
+    const t = performance.now(), w = animUntil - t;
+    if (w <= 8 || token !== g.tok) return infoRelease(token === g.tok);
+    if (g.at && !g.shown && t >= g.at - 4) infoShow(g);
+    g.timer = setTimeout(tick, Math.min(g.at && !g.shown ? Math.max(4, g.at - t) : w, w, 200));
+  };
+  g.timer = setTimeout(tick, Math.min(wait, g.at ? Math.max(4, g.at - performance.now()) : wait, 200));
+  return true;
+}
+// 設定などを開いて動きを止めている間は進まない時計で待つ(ms は速さを掛けた後)。その対局の中だけで動く
+function laterClock(ms, fn) {
+  const my = token, at = performance.now() + ms;
+  const t = () => { if (my !== token || S.screen !== 'play') return; const w = at - performance.now(); if (w > 4) setTimeout(t, Math.min(w, 200)); else fn(); };
+  setTimeout(t, Math.max(0, Math.min(ms, 200)));
+}
+// 局・回の結果の窓: 最後の札などの動きとカットインが終わってから出す
+let boardResult = null;
+function resultSheet(show, html, init) {
+  if (boardResult && boardResult.html === html && boardResult.tok === token) return;
+  const g = boardResult = { html, tok: token };
+  const t = () => {
+    if (boardResult !== g) return;
+    if (g.tok !== token || S.screen !== 'play') { boardResult = null; return; }
+    if (performance.now() < Math.max(animUntil, cutBusy) || cutQ.length || cutOn()) return setTimeout(t, 40);
+    boardResult = null; show(html, init);
+  };
+  setTimeout(t, 0);
+}
 function drawPlay(force) {
   if (S.screen !== 'play' || !view) return;
   if (!$('#boardwrap')) render();
@@ -924,8 +1009,12 @@ function drawPlay(force) {
   const omBtn = $('.side [data-oomembers]');
   if (omBtn && ost && ost.members) omBtn.textContent = `メンバー (${ost.members.length})`;
   const manualReady = $('#boardwrap .twelve-scene, #boardwrap .mp-lay[data-ready], #boardwrap .rq-layout, #boardwrap .quarto-live, #boardwrap .mancala-live')?.dataset.ready;
-  if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { updateStatus(); drawClock(); MOBUI.dock(); return; }
+  if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { updateStatus(); drawClock(); if (!infoHold) MOBUI.dock(); return; }
   drawnView = view;
+  // 同じ手の描き直しなら待たせたまま、新しい手なら前の手の分を出してから覚える
+  let old = null;
+  if (infoMoves.t === token && infoMoves.m === view.moves) { if (infoHold) { old = infoHold.old; infoRelease(false); } }
+  else { infoRelease(false); if (infoMoves.t === token && infoMoves.s === mySeat && view.moves > infoMoves.m && !OWN_INFO.has(cur.id) && !concurrent && !dealPending) old = infoSnap(); infoMoves = { t: token, m: view.moves, s: mySeat }; infoAt = 0; }
   $('#acts').innerHTML = ''; { const st = $('#strip'); if (st) st.innerHTML = ''; }
   landMs = 0; boardKey = null; sideCustom = false; { const n = $('#sidenote'); if (n) { n.classList.remove('custom'); n.onclick = null; } }
   if (selRestore && typeof lastRecord === 'string' && lastRecord) { if (selRestore.r === lastRecord && selRestore.seat === mySeat && view.human && sel == null) sel = selRestore.sel; selRestore = null; }
@@ -937,11 +1026,11 @@ function drawPlay(force) {
   if (!online && cur && DRAFT_SEL.has(cur.id) && typeof lastRecord === 'string' && lastRecord) { try { localStorage.setItem('asobi-sel', JSON.stringify({ id: cur.id, r: lastRecord, seat: mySeat, sel: sel ?? null })); } catch (e) {} }
   if (pendSnd != null) { const m = pendSnd; pendSnd = null; if (landMs >= 0) { if (landMs > 0) transientAudio.later(() => playMoveSound(m), landMs * SPEED()); else playMoveSound(m); } }
   if (dealPending) { dealPending = 0; dealIntro(); }
-  // 自分の手の動き(ルーレット・コマの移動など)が終わる前に「○○ が考えています」に変えない(人生すごろくで結果が先に見えた 2026-12-03)
-  updateStatus();
   drawClock();
   MOBUI.dock();
   const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = MOBUI.on() ? '' : `<div class="kv"><span>手数</span><b class="num">${view.moves - (view.outcome && /降参しました$|の時間切れ$/.test(view.outcome.reason || '') && view.moves > 0 ? 1 : 0)}</b></div>`; // 本体は降参・時間切れも 1 手に数えるので、表示だけ引く
+  if (!infoWait(old)) updateStatus();
+  else if (cur.id === 'chinchiro') setStatus(''); // 振っている間は空に(1 回目の「目なし…」が残ると、2 回目の結果が先に出たように見える)
 }
 
 // 札をドラッグで出す(設定「駒の動かし方」がクリックの時は使わない)
@@ -1305,6 +1394,7 @@ function countBig(n) {
   setTimeout(() => el.remove(), 950);
 }
 function drawClock() {
+  if (infoHold && MOBUI.on()) return; // 名札は動く前の物を見せているので、終わってから書く
   if (MOBUI.on()) { countBig(clock ? clock.left : 0); return MOBUI.clock(clock); }
   const bar = $('#countbar'), line = $('#cline'), track = line && line.parentElement; if (!bar) return;
   bar.classList.toggle('no-limit', !clock);
@@ -1384,7 +1474,7 @@ function showResult() {
     // ラウンドの結果の窓(ジンラミーの最後のノックなど)を開いている間は、勝ち負けのカットインを待たせる
     const winCut = () => {
       if (key !== resultShown || !view || !view.outcome) return;
-      if (document.getElementById('sheetwrap') || performance.now() < animUntil + 150) return setTimeout(winCut, 120);
+      if (boardResult || document.getElementById('sheetwrap') || performance.now() < animUntil + 150) return setTimeout(winCut, 120);
       const onShow = S.set.cutin && !S.set.reduce ? endSound : undefined;
       if (resultGate && resultGate.key === key) resultGate.cutPending = false;
       if (o.winner < 0) cut({ text: solo ? '終了' : '引き分け', tone: 'dark', ms: 1800, _tok: token, afterAnim: true, onShow });
@@ -1469,7 +1559,7 @@ function revealResult(key) {
     if (!resultGate || resultGate.key !== key || key !== resultShown || !view || !view.outcome) return;
     const now = performance.now();
     // 勝ち負けのカットインが出る前に結果の欄を出さない(QA5: 欄が一瞬出てから帯に覆われた)
-    if (resultGate.cutPending || now < resultGate.at || now < animUntil || now < cutBusy || cutQ.length || passGateOn() || document.getElementById('sheetwrap')) return setTimeout(tick, 80);
+    if (boardResult || resultGate.cutPending || now < resultGate.at || now < animUntil || now < cutBusy || cutQ.length || passGateOn() || document.getElementById('sheetwrap')) return setTimeout(tick, 80);
     resultGate.done = true; const p = $('#result'); if (p) p.hidden = false;
   };
   tick();
@@ -1483,12 +1573,12 @@ function resultReview(on) { reviewKey = on ? resultShown : null; const p = $('#r
 function detectEvents(a, b) {
   if (!a || !b || !b.board || !a.board) return;
   const k = b.board.kind;
-  if ((k === 'shogi') && b.board.check && !a.board.check && !b.outcome) cut({ text: '王手', tone: 'red', font: 'wa', ms: 1200 });
-  if (k === 'chess' && b.board.check && !a.board.check && !b.outcome) cut({ text: 'Check', tone: 'noir', font: 'yo', ms: 1200 });
+  if ((k === 'shogi') && b.board.check && !a.board.check && !b.outcome) cut({ afterAnim: true, late: true, text: '王手', tone: 'red', font: 'wa', ms: 1200 });
+  if (k === 'chess' && b.board.check && !a.board.check && !b.outcome) cut({ afterAnim: true, late: true, text: 'Check', tone: 'noir', font: 'yo', ms: 1200 });
   const info = (x) => (x.board && (x.board.info || '')) + '';
   // 革命: 卓の「革命中」の札と同じ印(tbl.rev)を見る。core は「革命」の字を info ではなく場の名前に入れるので、info では出なかった(2026-11-28 修正)
-  if (cur.id === 'daifugo' && b.board.tbl && a.board.tbl && b.board.tbl.rev && !a.board.tbl.rev) cut({ text: '革命', tone: 'red', font: 'dela', ms: 1600 });
-  if (cur.id === 'hanafuda' && /こいこい/.test(info(b)) && !/こいこい/.test(info(a))) cut({ text: 'こいこい', tone: 'felt', font: 'wa', ms: 1400 });
+  if (cur.id === 'daifugo' && b.board.tbl && a.board.tbl && b.board.tbl.rev && !a.board.tbl.rev) cut({ afterAnim: true, late: true, text: '革命', tone: 'red', font: 'dela', ms: 1600 });
+  if (cur.id === 'hanafuda' && /こいこい/.test(info(b)) && !/こいこい/.test(info(a))) cut({ afterAnim: true, late: true, text: 'こいこい', tone: 'felt', font: 'wa', ms: 1400 });
   if (k === 'yacht' && Array.isArray(b.board.sheets) && Array.isArray(a.board.sheets)) {
     for (let p = 0; p < b.board.sheets.length; p++) {
       const prevY = a.board.sheets[p] ? a.board.sheets[p][11] : -1;
@@ -1560,6 +1650,8 @@ function cut(c) {
   if (!S.set.cutin || S.set.reduce) { drop(); if (c.onEnd) c.onEnd(); return; }
   const o = $('#cutlayer'); if (!o) { drop(); return; }
   if (c._tok != null && c._tok !== token) { drop(); if (c.onEnd) c.onEnd(); return; }
+  // late: 盤を描く前に決まる物(王手など)。駒の動きが始まるのを待ってから、その終わりを待つ
+  if (c.late) { c.late = false; cutQ.push(c); setTimeout(() => { if (cutQ.includes(c)) cut(c); }, 40); return; }
   // 前のカットインや、駒・札の動きが終わってから出す
   const wait = Math.max(cutBusy - performance.now(), c.afterAnim ? animUntil - performance.now() + 60 : 0);
   if (wait > 0 || (cutQ.length && cutQ[0] !== c)) { if (!cutQ.includes(c)) cutQ.push(c); setTimeout(() => { if (cutQ.includes(c)) cut(c); }, Math.max(40, Math.min(wait, 120))); return; }
@@ -1614,11 +1706,15 @@ function turnCut(a, b) {
   if (mode === 'pass' && PASS_GATE.has(cur.id)) { if (isSelfTurn) transientAudio.later(() => { if (view && view.toMove === b.toMove && view.human && !view.outcome) sfxYourTurn(); }, a ? 800 : 1450); return; }
   const text = mode === 'pass' ? `${b.seats[b.toMove].name} の番です` : 'あなたの番です';
   turnPending = performance.now() + 6000;
-  transientAudio.later(() => {
-    if (view && view.toMove === b.toMove && view.moves === b.moves && view.human && !view.outcome) {
+  // 局の結果の窓が出る時は、窓を閉じてから出す。「次の局へ」を押すだけの番(麻雀・花札・テキサスポーカー)では出さない
+  const bd = b.board || {}, nextOnly = (bd.kind === 'mahjong' && bd.phase === 2) || !!(bd.tbl && ((bd.tbl.g === 'holdem' && bd.tbl.street >= 4) || (bd.tbl.g === 'hana' && bd.tbl.phase === 3)));
+  const later = () => {
+    if (!nextOnly && view && view.moves === b.moves && !view.outcome && S.screen === 'play' && (boardResult || document.getElementById('sheetwrap'))) { turnPending = performance.now() + 6000; return void transientAudio.later(later, 150); }
+    if (!nextOnly && view && view.toMove === b.toMove && view.moves === b.moves && view.human && !view.outcome) {
       cut({ text, tone: 'gold', ms: 900, soft: true, afterAnim: true, _tok: token, onShow: isSelfTurn ? sfxYourTurn : undefined, onEnd: () => { turnPending = 0; } });
     } else turnPending = 0;
-  }, a ? 800 : 1450);
+  };
+  transientAudio.later(later, a ? 800 : 1450);
 }
 // カードを切る音のあとに、札を配る(卓の真ん中から順に)
 function dealIntro() {

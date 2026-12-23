@@ -68,7 +68,7 @@ const cases = [
   ['butanoshippo', ''],
   ['butanoshippo', 'players=4;matchRule=suit_only;joker=take_all;handPlay=on'],
   ['oldmaid', ''],
-  ['oldmaid', 'players=4;variant=jiji;drawDir=right;shuffleHand=off'],
+  ['oldmaid', 'players=4;variant=jiji;drawDir=right;mixHand=off'],
   ['oldmaid', 'players=4;variant=queen'],
   ['hearts', ''],
   ['hearts', 'target=100;passRule=none;jd=minus10;shootMoon=sub26'],
@@ -140,6 +140,31 @@ console.log('4. Checking Old Maid shuffle and the Hearts variant...');
   const allCards = [0, 1, 2, 3].flatMap(hand);
   assert.ok(allCards.includes(11));
   assert.ok(allCards.every(c => c < 52 && ![24, 37, 50].includes(c)));
+}
+{
+  // ババの場所: 前は引くたびに並べ直して、必ず左端に来ていた(2026-12-23)
+  let seen = 0, left = 0, right = 0, expect = 0;
+  const hands = (h) => [0, 1, 2, 3].map((i) => JSON.parse(core.viewJson(h, i)).board.myHand.map((c) => c.id));
+  for (let seed = 1; seed <= 400; seed++) {
+    const h = core.newMatch('oldmaid', '', String(seed), '0,1,2,3', 'normal');
+    for (let step = 0; step < 25; step++) {
+      const v = JSON.parse(core.viewJson(h, 0)), p = v.toMove;
+      if (p < 0) break;
+      const before = hands(h), t = v.board.target, j = before[t].indexOf(52);
+      if (before[t].length > 1 && j >= 0) { seen++; left += j === 0; right += j === before[t].length - 1; expect += 1 / before[t].length; }
+      assert.ok(core.playMove(h, (seed + step * 7) % before[t].length));
+      const after = hands(h)[p];
+      assert.deepEqual(after.filter((c) => before[p].includes(c)), before[p].filter((c) => after.includes(c)), '引いた後も、残りの札の並びは変わらない');
+    }
+    const again = core.restoreMatch(core.matchRecord(h));
+    assert.deepEqual(hands(again), hands(h), '記録から再開しても同じ並びになる');
+    core.dropMatch(again); core.dropMatch(h);
+  }
+  // どの場所にも同じ割合で来るなら、左端・右端に来る回数は「1 / 枚数」の合計に近い
+  for (const n of [left, right]) assert.ok(seen > 1000 && Math.abs(n - expect) < expect * 0.25, `ババの場所が片寄っている 左端 ${left}・右端 ${right}・見込み ${expect.toFixed(0)}(${seen} 回)`);
+  // 前の版の記録(shuffleHand が書いてある)は、前の並べ方のまま再開する
+  const old = core.newMatch('oldmaid', 'shuffleHand=on', '12', '0,1,2,3', 'normal');
+  assert.equal(hands(old).find((x) => x.includes(52))[0], 52);
 }
 {
   let checked = false;

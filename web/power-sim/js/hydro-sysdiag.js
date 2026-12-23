@@ -239,15 +239,15 @@
     var activeMode = s.mode !== "standby";
     var coasting = s.mode === "standby" && s.speedRpm > (plant.ratedSpeedRpm || 360) * 0.05;
     for (var i = 0; i < 3; i++) {
-      var ni = cl(s.unitsOnline - i * 2, 0, 2);
+      var ni = (s.unitRun[i * 2] ? 1 : 0) + (s.unitRun[i * 2 + 1] ? 1 : 0);
       var run = activeMode && ni > 0;
-      var share = (run && s.unitsOnline > 0) ? (ni / s.unitsOnline) : 0;
+      var share = run ? s.unitShare[i * 2] + s.unitShare[i * 2 + 1] : 0;
       var Pi = pTot * share;
       var Qi = s.flowM3s * share;
       var gvi = run ? (s.guideVane * 100) : 0;
       var qShow = run && Math.abs(Qi) > 1 ? Qi * (1 + n("q" + i, 0.005, 3)) : 0;
       var pShow = run && Math.abs(Pi) > 1 ? Pi * (1 + n("p" + i, 0.004, 3)) : 0;
-      V["iv" + i] = run;
+      V["iv" + i] = s.valvePos[i] > 0.5;
       V["gv" + i] = { pos: run ? cl(s.guideVane, 0, 1) : 0 };
       S["pt" + i] = { on: run, blink: coasting };
       P["isol" + i] = !!(s.isolated && ni > 0);

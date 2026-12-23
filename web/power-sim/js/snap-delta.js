@@ -10,7 +10,7 @@
  *   - 値が null / undefined の所と、空の {} [] は「無い」(Firebase が消すため)
  *   - 配列は 0,1,2… のキーのオブジェクトと同じ(Firebase が化けさせるため)
  *   - 整数でない数は 8 桁に丸めて送る(表示には十分。送る量が半分ほどになる)
- *   2・3・8〜10号機の sim(JSON の文字列)は、送る時だけ項目ごとに分ける(wire)。
+ *   2・3・8〜10号機の sim・bop(JSON の文字列)は、送る時だけ項目ごとに分ける(wire)。
  *   ブラウザと Node(試験)の両方で使える。
  * ===================================================================== */
 (function (root) {
@@ -136,6 +136,7 @@ function toWire(snap) {
   var s = {};
   Object.keys(snap || {}).forEach(function (k) { s[k] = snap[k]; });
   if (typeof s.sim === "string") s.sim = splitJson(s.sim);
+  if (typeof s.bop === "string") s.bop = splitJson(s.bop);
   return norm(s) || {};
 }
 /* 受け取った形 → applySnapshot に渡す形 */
@@ -144,6 +145,7 @@ function fromWire(w) {
   var s = {};
   Object.keys(w).forEach(function (k) { s[k] = w[k]; });
   if (isObj(s.sim) && s.sim["~"]) s.sim = joinJson(s.sim);
+  if (isObj(s.bop) && s.bop["~"]) s.bop = joinJson(s.bop);
   return s;
 }
 

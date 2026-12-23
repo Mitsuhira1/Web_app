@@ -33,6 +33,7 @@ function syncSysBar(){
   var bar=document.getElementById('sysBar'); if(!bar)return;
   bar.hidden=view!=='sys';
   bar.querySelectorAll('[data-sysmode]').forEach(function(b){var on=b.dataset.sysmode===sysMode;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false')});
+  bar.querySelectorAll('[data-sec]').forEach(function(b){var on=sysMode==='op'&&+b.dataset.sec===sysSec;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
   var sel=document.getElementById('sysSec'); sel.disabled=false; sel.value=String(sysSec);
 }
 function setSysMode(m){
@@ -43,7 +44,10 @@ function setSysSec(i){
   sysSec=i; sysMode='op'; if(i>=0&&window.RbmkPipe)RbmkPipe.show(i); applyView();
 }
 (function(){var bar=document.getElementById('sysBar'); if(!bar)return;
-  bar.addEventListener('click',function(e){var b=e.target.closest('[data-sysmode]'); if(b)setSysMode(b.dataset.sysmode)});
+  bar.addEventListener('click',function(e){
+    var sb=e.target.closest('[data-sec]'); if(sb){setSysSec(+sb.dataset.sec);return}
+    var b=e.target.closest('[data-sysmode]'); if(b)setSysMode(b.dataset.sysmode);
+  });
   document.getElementById('sysSec').addEventListener('change',function(e){setSysSec(+e.target.value)});
 })();
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'cold_shutdown';   // 既定は止まっている状態(2026-12-07)
@@ -109,7 +113,7 @@ newBop(); seedHist();
 
 // ---------- static construction ----------
 // C alarm tiles
-var TILEDEF=[['ORM_LOW','ORM 低'],['POWER_HIGH','出力 高'],['PRESS_HIGH','圧力 高'],['LEVEL_LOW','水位 低低'],['FLOW_LOW','流量 低'],['FUEL_TEMP_HIGH','温度 高'],['XE_HIGH','Xe 蓄積'],['AZ5','AZ-5 作動'],['TG_TRIP','TG 停止'],['PUMP_LOW','ポンプ 停止'],['CORE_DAMAGE','炉心 損傷'],['VOID_HIGH','ボイド 高'],['PERIOD_SHORT','周期 短'],['SUR_HIGH','起動率 高'],['FLUX_HIGH','中性子束 高'],['DET_FAIL','検出器 故障'],['DET_DEV','検出器 偏差'],['ROD_BLOCK','引抜 阻止']];
+var TILEDEF=[['ORM_LOW','ORM 低'],['POWER_HIGH','出力 高'],['PRESS_HIGH','圧力 高'],['LEVEL_LOW','水位 低低'],['FLOW_LOW','流量 低'],['FUEL_TEMP_HIGH','温度 高'],['XE_HIGH','Xe 蓄積'],['AZ5','AZ-5 作動'],['TG_TRIP','TG 停止'],['PUMP_LOW','ポンプ 停止'],['CORE_DAMAGE','炉心 損傷'],['VOID_HIGH','ボイド 高'],['PERIOD_SHORT','周期 短'],['SUR_HIGH','起動率 高'],['FLUX_HIGH','中性子束 高'],['DET_FAIL','検出器 故障'],['DET_DEV','検出器 偏差'],['ROD_BLOCK','引抜 阻止'],['LOCAL_HIGH','局所出力 高'],['MCP_VIB','ポンプ振動 高'],['AC_LOSS','所内電源 喪失']];
 function tileHTML(){return TILEDEF.map(function(d){return '<div class="tile" data-tile="'+d[0]+'">'+d[1]+'</div>'}).join('')}
 $('#tilesC').innerHTML=tileHTML();
 // C strips
@@ -134,7 +138,7 @@ if(mtp){
 // 制御棒の位置の指示計(セルシン): 盤に埋め込んだ角形の計器。0〜7(×100 cm)を 240° に。中心・A群・B群・全棒の 4 連。
 // 丸い計器は全号機で js/dial.js(PPDial)だけで描く(2026-12-06 ユーザーの指示。ケース・ねじ・縁・目盛り・針・ガラスの細かさは dial.js)
 function dialSVG(id,label,tag){
-  return '<div class="sy"><svg id="'+id+'" role="img" aria-label="'+label+'"></svg><div class="lab">'+label+'</div><div><span class="tagplate dialtag" style="background:var(--tag);font-weight:700">'+tag+'</span></div></div>'}
+  return '<div class="sy"><svg id="'+id+'" role="img" aria-label="'+label+'"></svg><div class="lab">'+label+'</div><div><span class="tagplate dialtag" style="background:var(--tag)">'+tag+'</span></div></div>'}
 $('#selsynC').innerHTML=dialSVG('syNeedleC','中心','34-60')+dialSVG('syNeedleA','A群','34-61')+dialSVG('syNeedleB','B群','34-63')+dialSVG('syNeedleAll','全棒','34-65');
 ['syNeedleC','syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){PPDial.fill(id,{max:7,major:1,minor:10,unit:'×100 cm'})});
 // pumps rows
@@ -231,14 +235,14 @@ function drawInvM(cv,su){
   ctx.fillStyle='#6b6b18';pts.forEach(function(p){ctx.beginPath();ctx.arc(xs(p.xCm),ys(Math.min(p.invM,1.2)),3,0,Math.PI*2);ctx.fill()});
   ctx.restore();
 }
-/* 局所出力の図(12-01): 左 = 上部、右 = 下部。円を 4 象限(I 右上・II 左上・III 左下・IV 右下)に分け、炉の平均を 100 として色を塗る
+/* 局所出力の図(12-10): 左 = 上部、右 = 下部。円を 4 象限(I 右上・II 左上・III 左下・IV 右下)に分け、炉の平均を 100 として色を塗る
  * (低い = 青、平均 = 紙の色、高い = 赤)。検出器に信号が無い時は塗らない */
 function drawLfMap(cv,lf){
   if(!cv)return;var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   ctx.setTransform(k,0,0,k,0,0);var w=W/k,h=H/k;ctx.clearRect(0,0,w,h);ctx.fillStyle='#f3efdf';ctx.fillRect(0,0,w,h);
   var r=Math.min(w/4.6,h/2.5),cy=h/2+4,cx=[w/4,3*w/4],lg=document.documentElement.getAttribute('data-plang')||'ja',tit=lg==='en'?['UPPER','LOWER']:lg==='ru'?['ВЕРХ','НИЗ']:['上部','下部'];
-  ctx.font='12px "Power Panel Meiban",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='12px "Power Panel Maru",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   var col=function(v){if(v==null)return '#d9d3bd';var d=Math.max(-1,Math.min(1,(v-100)/20));return d>=0?'rgb('+Math.round(243-d*60)+','+Math.round(239-d*150)+','+Math.round(223-d*170)+')':'rgb('+Math.round(243+d*170)+','+Math.round(239+d*110)+','+Math.round(223+d*40)+')'};
   var ang=[[-Math.PI/2,0],[Math.PI,1.5*Math.PI],[Math.PI/2,Math.PI],[0,Math.PI/2]],lab=['I','II','III','IV'];
   for(var L=0;L<2;L++){
@@ -545,7 +549,7 @@ if(window.PPSMA){
   var cvDef=function(id,name,tag,a,m,c,o,get,auto,demand){PPSMA.add({id:id,name:name,tag:tag,auto:true,acts:{a:a,m:m,c:c,o:o},
     get:function(){var b=B();return b?get(b):0},isAuto:function(){var b=B();return !!(b&&auto(b))},demand:demand&&function(){var b=B();return b?demand(b):0}})};
   cvDef('hw','補給弁','42-05','hw-auto','hw-man','hw-minus','hw-plus',function(b){return b.hw.valve},function(b){return b.hw.auto});
-  cvDef('dalv','水位調整弁','44-05','da-lv-auto','da-lv-man','da-lv-minus','da-lv-plus',function(b){return b.da.lvValve},function(b){return b.da.lvAuto});
+  cvDef('dalv','水位調整弁','44-10','da-lv-auto','da-lv-man','da-lv-minus','da-lv-plus',function(b){return b.da.lvValve},function(b){return b.da.lvAuto});
   cvDef('dast','加熱蒸気弁','44-06','da-st-auto','da-st-man','da-st-minus','da-st-plus',function(b){return b.da.stValve},function(b){return b.da.stAuto});
   // ダンプ弁: 赤い針 = 実際の開度(ダンプ流量から)、黒い三角 = 手動の時の指令
   cvDef('dump','ダンプ弁','БРУ-К','dump-auto','dump-man','dump-minus','dump-plus',function(b){return (mpGuest?b.dumpFrac:sim.dumpFrac||0)/0.3},function(b){return b.dump.auto},
@@ -555,9 +559,9 @@ if(window.PPSMA){
   var spDef=function(o){var g=o.sp;o.kind='sp';o.sp=function(){var b=B();return b?g(b):0};PPSMA.add(o)};
   spDef({id:'pset',name:'出力設定',tag:'33-01',lo:0,hi:120,labels:[0,60,120],unit:'%',dec:1,cells:4,acts:{dn:'pset-minus',up:'pset-plus',dn2:'pset-minus5',up2:'pset-plus5'},btn:['下げ 0.5','上げ 0.5'],btn2:['下げ 5','上げ 5'],
     sp:function(b){return b.rx.pset},pv:function(){var s=S();return s?s.powerFrac*100:NaN}});
-  spDef({id:'lvlset',name:'水位設定',tag:'35-01',lo:-200,hi:200,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'lvlset-minus',up:'lvlset-plus'},
+  spDef({id:'lvlset',name:'水位設定',tag:'35-02',lo:-200,hi:200,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'lvlset-minus',up:'lvlset-plus'},
     sp:function(b){return b.lvl.set},pv:function(){var s=S();return s?s.drumLevelIndicated*100:NaN}});
-  spDef({id:'tpset',name:'圧力設定',tag:'53-01',lo:6,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'tpset-minus',up:'tpset-plus'},
+  spDef({id:'tpset',name:'圧力設定',tag:'53-02',lo:6,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'tpset-minus',up:'tpset-plus'},
     sp:function(b){return b.tb.pset},pv:function(){var s=S();return s?s.drumPressureMPa:NaN}});
   // カバーガスの He 割合(前の －/＋。2026-12-11 設定器に): 設定がそのまま割合になるので針と三角は同じ所
   spDef({id:'cghe',name:'He 割合',tag:'63-04',lo:30,hi:90,labels:[30,60,90],unit:'%',dec:0,cells:3,acts:{dn:'cg-he-minus',up:'cg-he-plus'},
@@ -565,14 +569,14 @@ if(window.PPSMA){
   // 配管操作の設定器(2026-12-15 原作の部品): 炉ドレン・復水器 水位・脱気器 水位・脱気器 圧力。脱気器 ベント弁は手動だけの弁
   spDef({id:'drset',name:'炉ドレン設定',tag:'23-21',lo:-100,hi:100,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'drset-minus',up:'drset-plus'},
     sp:function(b){return b.drain.set==null?50:b.drain.set},pv:function(){var b=B();return b?b.lvlInd*100:NaN}});
-  spDef({id:'hwset',name:'復水器 水位設定',tag:'42-03',lo:-200,hi:200,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'hwset-minus',up:'hwset-plus'},
+  spDef({id:'hwset',name:'復水器 水位設定',tag:'42-04',lo:-200,hi:200,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'hwset-minus',up:'hwset-plus'},
     sp:function(b){return b.hw.set||0},pv:function(){var b=B();return b?b.hw.level:NaN}});
-  spDef({id:'daset',name:'脱気器 水位設定',tag:'44-03',lo:1.5,hi:2.7,unit:'m',dec:2,cells:3,acts:{dn:'daset-minus',up:'daset-plus'},
+  spDef({id:'daset',name:'脱気器 水位設定',tag:'44-08',lo:1.5,hi:2.7,unit:'m',dec:2,cells:3,acts:{dn:'daset-minus',up:'daset-plus'},
     sp:function(b){return b.da.set==null?2.1:b.da.set},pv:function(){var b=B();return b?b.da.level:NaN}});
-  spDef({id:'dapset',name:'脱気器 圧力設定',tag:'44-04',lo:0.4,hi:0.9,unit:'MPa',dec:2,cells:3,acts:{dn:'dapset-minus',up:'dapset-plus'},
+  spDef({id:'dapset',name:'脱気器 圧力設定',tag:'44-09',lo:0.4,hi:0.9,unit:'MPa',dec:2,cells:3,acts:{dn:'dapset-minus',up:'dapset-plus'},
     sp:function(b){return b.da.pset==null?0.69:b.da.pset},pv:function(){var b=B();return b?b.da.press:NaN}});
   PPSMA.add({id:'davent',name:'ベント弁',tag:'44-07',acts:{c:'davent-minus',o:'davent-plus'},get:function(){var b=B();return b?(b.da.vent||0):0}});
-  spDef({id:'dumpset',name:'ダンプ圧力設定',tag:'БРУ-К',lo:2,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'dumpset-minus',up:'dumpset-plus'},
+  spDef({id:'dumpset',name:'ダンプ圧力設定',tag:'55-14',lo:2,hi:8,unit:'MPa',dec:2,cells:3,acts:{dn:'dumpset-minus',up:'dumpset-plus'},
     sp:function(b){return b.dump.set},pv:function(){var s=S();return s?s.drumPressureMPa:NaN}});
 }
 var menuBtn=$('#menuBtn'); if(menuBtn)menuBtn.addEventListener('click',function(){location.href='./'});
@@ -745,13 +749,13 @@ $$('[data-snd]').forEach(function(b){b.addEventListener('click',function(){if(wi
 $$('[data-malf]').forEach(function(b){b.addEventListener('click',function(){malfOn=b.dataset.malf==='on';if(bop)bop.malfunctions=malfOn;try{localStorage.setItem('pps-rbmk-malf',malfOn?'on':'off')}catch(e){}syncSettingBtns()})});
 syncSettingBtns();
 
-// R1-08: RBMK の記録計(主操作盤 42-11・記録保守 42-11・タービン 55-21)にも「データ」表を付ける
+// R1-08: RBMK の記録計(主操作盤 21-11・記録保守 66-11・タービン 55-21)にも「データ」表を付ける
 if(window.PPSShell&&PPSShell.attachRecData){
   var fmtRecVal=function(v,dec){if(v==null||!isFinite(v))return ''; return v.toFixed(dec!=null?dec:1);};
   var trendHdr=function(id){var cv=$('#'+id);var p=cv&&cv.closest('.panel');return p?p.querySelector('.pttl'):null};
   recMainC=PPSShell.attachRecData({
     canvasId:'trendC', headerEl:trendHdr('trendC'),
-    titleJa:'1号機 RBMK 主操作盤 記録計 42-11', titleEn:'UNIT 1 RBMK MAIN RECORDER 42-11', titleRu:'БЛОК 1 РБМК РЕГИСТРАТОР 42-11',
+    titleJa:'1号機 RBMK 主操作盤 記録計 21-11', titleEn:'UNIT 1 RBMK MAIN RECORDER 21-11', titleRu:'БЛОК 1 РБМК РЕГИСТРАТОР 21-11',
     getCols:function(){return mainTrendSeries().map(function(s){return {labelJa:s.label,labelEn:s.k.toUpperCase(),unit:s.unit||''}})},
     getRows:function(){
       var sers=mainTrendSeries();
@@ -764,7 +768,7 @@ if(window.PPSShell&&PPSShell.attachRecData){
   });
   recAuxC=PPSShell.attachRecData({
     canvasId:'trendAuxC', headerEl:trendHdr('trendAuxC'),
-    titleJa:'1号機 RBMK 記録・保守 記録計 42-11', titleEn:'UNIT 1 RBMK AUX RECORDER 42-11', titleRu:'БЛОК 1 РБМК РЕГИСТРАТОР 42-11',
+    titleJa:'1号機 RBMK 記録・保守 記録計 66-11', titleEn:'UNIT 1 RBMK AUX RECORDER 66-11', titleRu:'БЛОК 1 РБМК РЕГИСТРАТОР 66-11',
     getCols:function(){var sers=(window.RbmkUI&&RbmkUI.trendSeries)?RbmkUI.trendSeries():[];return sers.map(function(s){return {labelJa:s.label||s.k||'',labelEn:(s.label||s.k||'').toUpperCase(),unit:s.unit||''}})},
     getRows:function(){
       var sers=(window.RbmkUI&&RbmkUI.trendSeries)?RbmkUI.trendSeries():[];

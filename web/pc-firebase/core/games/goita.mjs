@@ -7,7 +7,7 @@ import { shuffle, brainLevel, rngInt, withView } from './_utils.mjs';
  * ローカルルール:
  * - target: '100' / '150' (150点先取・標準)
  * - kingDouble: 'on' (7枚目と8枚目が両方王なら100点・標準) / 'off' (倍付けなし)
- * - fiveShi: 'redeal' (し5枚は配り直し・6枚以上即勝ち) / 'ignore' (なし)
+ * - fiveShi: 'redeal' (し5枚は配り直し・6枚と7枚は 50 点、8枚は 100 点が入って配り直し) / 'ignore' (なし)
  */
 export const GOITA_SPEC = {
   id: 'goita',
@@ -22,7 +22,7 @@ export const GOITA_SPEC = {
   options: [
     { key: 'target', label: '勝利点', default: '150', group: 'rule', values: [['100', '100点'], ['150', '150点(標準)']] },
     { key: 'kingDouble', label: '王の倍付け(100点)', default: 'on', group: 'local', hint: '最後2枚が連続で王(7枚目受け・8枚目攻め等)のとき倍の100点', values: [['on', 'あり(標準)'], ['off', 'なし']] },
-    { key: 'fiveShi', label: 'し(歩)5枚以上の扱い', default: 'redeal', group: 'local', values: [['redeal', '5枚は配り直し/6枚以上勝ち'], ['ignore', '特別処理なし']] },
+    { key: 'fiveShi', label: 'し(歩)5枚以上の扱い', default: 'redeal', group: 'local', values: [['redeal', '5枚は配り直し/6枚以上は加点'], ['ignore', '特別処理なし']] },
   ],
   sections: [
     ['概要と目的', '4人が向かい合う2チーム(1・3番 vs 2・4番)に分かれ、各8枚配られた竹駒を早く出し切ることを目指します。上がった時の最後の「攻め駒」の点数がチームに入り、先に150点に達したチームが勝ちです。'],

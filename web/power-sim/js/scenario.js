@@ -44,7 +44,7 @@
   function rawOf(s, out) {   // 名前を決めていない値も raw.<名前> で使えるようにする(シナリオを先に書けるように)
     Object.keys(s || {}).forEach(function (k) { var v = s[k]; if (typeof v === 'number' || typeof v === 'boolean') out['raw.' + k] = v; });
   }
-  var RBMK_FAULTS = ['pump.degrade', 'pump.trip', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'rod.stuck', 'rod.driveFailure', 'leak.steam', 'leak.coolant', 'power.loss', 'sensor', 'mcp.degrade'];
+  var RBMK_FAULTS = ['pump.degrade', 'pump.trip', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'rod.stuck', 'rod.driveFailure', 'leak.steam', 'leak.coolant', 'power.loss', 'sensor', 'mcp.degrade', 'mcp.vib'];
   var ADAPTERS = {
     rbmk: {
       caps: RBMK_FAULTS.map(function (t) { return 'fault:' + t; }).concat(['demand']),

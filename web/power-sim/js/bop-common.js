@@ -377,6 +377,7 @@
       // 循環水・復水器真空
       var cwOn = fc.cond.cw.filter(function (c) { return c.run; }).length;
       if (inp.cwBroken && cwOn > 0) cwOn = Math.max(0, cwOn - 1);
+      var cwReal = cwOn; if (inp.airOnly) cwOn = cwRated;   // airOnly: 溜まった空気だけを計算する (冷却水が減った分の圧力は号機の復水器が計算する)
       var vacTgt = 0;
       if (fc.cond.vbOpen || inp.diskBroken) {
         vacTgt = 0;
@@ -385,7 +386,7 @@
         var cwCap = cwOn / Math.max(cwRated, 1);
         vacTgt = clamp(97.2 - heatLoad * 2.2 / Math.max(cwCap, 0.35), 72, 97.5);
       } else if (cwOn > 0) {
-        vacTgt = Math.max(0, fc.cond.vac - 12);
+        vacTgt = Math.max(0, fc.cond.vac - 22 / 60 * (cfg.airLeakKPaMin || 0.8));   // 真空ポンプ停止: 漏れ込む空気がたまり、1 分に約 0.8 kPa ずつ悪くなる
       }
       // ホットウェル水位が高すぎると細管が水に浸かり、凝縮できる面積が減って真空が下がる (1号機と同じ 2026-12-16)
       var vacGood = cwOn > 0 ? clamp(97.2 - clamp((steamTph + (inp.bypassFlowTph || 0)) / Math.max(flowRatedTph, 1), 0, 1.3) * 2.2 / Math.max(cwOn / Math.max(cwRated, 1), 0.35), 72, 97.5) : 97.2;   // 空気が溜まっていない時の真空
@@ -397,12 +398,19 @@
       if (fc.cond.vac < 65 && !inp.bypVac && typeof inp.onTripVac === 'function') {
         inp.onTripVac();
       }
+      cwOn = cwReal;
 
       // ホットウェル水位 (-400 .. +400 mm)
       if (fc.hw.auto) {
         fc.hw.valve = clamp(0.15 + (-fc.hw.level) / 400, 0, 1);
       }
       var cstTot = fc.cst[0] + fc.cst[1];
+      // cfg.hwCtl: ホットウェルの水位が高い時は復水貯蔵タンクへ戻し、低い時は脱気器へ送る量を絞る (復水ポンプが空引きで止まらないように)
+      var hwGuard = cfg.hwCtl ? clamp((fc.hw.level + 330) / 60, 0, 1) : 1;
+      if (cfg.hwCtl && fc.hw.auto && fc.hw.level > 60 && fc.cp.some(function (c) { return c.run; }) && cstTot < 1.98) {
+        var rejTph = clamp((fc.hw.level - 60) / 150, 0, 1) * 0.35 * flowRatedTph;
+        fc.hw.level -= rejTph * hr * 1.4; fc.cst[0] = clamp(fc.cst[0] + rejTph * 0.5 * hr / 1500, 0, 1); fc.cst[1] = clamp(fc.cst[1] + rejTph * 0.5 * hr / 1500, 0, 1);
+      }
       var muInTph = (cstTot > 0.05) ? fc.hw.valve * 400 : 0;
       if (muInTph > 0) {
         fc.cst[0] = clamp(fc.cst[0] - muInTph * 0.5 * hr / 1500, 0, 1);
@@ -421,7 +429,7 @@
       var daDemand = hasDA ? (fc.da.lvValve * flowRatedTph * 1.35) : feedTph;
       var hwIn = (steamTph + (inp.bypassFlowTph || 0)) * (inp.condFrac == null ? 1 : inp.condFrac) + muInTph;
       if (fc.hw.level <= -395) cpCapTph = Math.min(cpCapTph, hwIn);   // ホットウェルが空なら、入ってくる分しか送れない
-      fc.cpFlowTph = cpOn > 0 ? Math.min(cpCapTph, Math.max(feedTph * 0.98, daDemand)) : 0;
+      fc.cpFlowTph = cpOn > 0 ? Math.min(cpCapTph, Math.max(feedTph * 0.98, daDemand)) * hwGuard : 0;
       fc.hw.level = clamp(fc.hw.level + (hwIn - fc.cpFlowTph) * hr * 1.4, -400, 400);
 
       // 復水脱塩器 (Polisher A/B)
@@ -604,6 +612,13 @@
       if (tb.lube) {
         var brgTgt = 32 + spdF * (bearingRatedC - 32) + (inp.loadFrac || 0) * 6;
         tb.bearingT = clamp(relax(tb.bearingT, brgTgt, dt, 45), 24, 130);
+      }
+
+      // 保護: 振動・伸び差・軸受温度が限界を超えると止め弁を閉じる。伸び差の限界は号機ごと (dexpTrip。冷えた軸に熱い蒸気を入れる号機は付けない)。制御油 (EHC) の圧力が無くなると止め弁・加減弁は自分で閉じる
+      if (!tripped && typeof inp.onTrip === 'function') {
+        var why = tb.rpm > 300 && (tb.vib > 7.1 ? '振動 高' : inp.dexpTrip && Math.abs(tb.dexp) > inp.dexpTrip ? '伸び差 大' : tb.bearingT > 110 && !inp.bypLube ? '軸受温度 高' : '');
+        if (!why && inp.ehcTrip && !tb.ehc && (tb.rolling || tb.brk)) why = 'EHC 制御油圧 なし';
+        if (why) { tb.rolling = false; tb.brk = false; inp.onTrip('タービントリップ: ' + why); }
       }
 
       // 発電機周波数・電圧・同期位相

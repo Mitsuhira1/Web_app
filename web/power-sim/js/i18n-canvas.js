@@ -2,7 +2,7 @@
  * canvas の字は、ページの言葉の置き換え(_render)が届かないため。短い字だけなので、置き場所は変わらない。 */
 (function () {
   'use strict';
-  var EN = { '分': 'min', '上%': 'UP%', '下%': 'LO%', '撃m': 'HAMm', '落差': 'HEAD', 'ラフ領域': 'ROUGH', 'ス℃': 'TH℃', 'ガ℃': 'GD℃', '揚MW': 'P.MW', '効%': 'EFF%', '脈%': 'PLS%',
+  var EN = { '分': 'min', '比': '-', '台': '', '上%': 'UP%', '下%': 'LO%', '撃m': 'HAMm', '落差': 'HEAD', 'ラフ領域': 'ROUGH', 'ス℃': 'TH℃', 'ガ℃': 'GD℃', '揚MW': 'P.MW', '効%': 'EFF%', '脈%': 'PLS%',
     '空気': 'AIR', '排水': 'SUMP', '炭%': 'COAL', '汚%': 'FOUL', '排℃': 'EXH℃', '管℃': 'MET℃', '振動除外': 'OSC EXCL' };
   var RU = { '分': 'мин' };
   var P = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype; if (!P) return;

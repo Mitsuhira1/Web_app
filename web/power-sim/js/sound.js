@@ -297,103 +297,47 @@
   document.addEventListener('pointerdown', press, true);
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) press(e); }, true);
 
-  /* ---------- 警報の音 ---------- */
-  var ALM = {
-    AZ5: { s: 'npp_alarm_01', loop: 1, g: 0.3 }, CORE_DAMAGE: { s: 'npp_alarm_02', loop: 1, g: 0.3 },
-    PRESS_HIGH: { s: 'npp_alarm_03', loop: 1, g: 0.28 }, ORM_LOW: { s: 'npp_alarm_04', loop: 1, g: 0.28 },
-    POWER_HIGH: { s: 'pp_alarm_01', loop: 1, g: 0.2 }, FUEL_TEMP_HIGH: { s: 'pp_alarm_02', loop: 1, g: 0.2 }, RAD_HI: { s: 'pp_alarm_03', loop: 1, g: 0.2 },
-    LEVEL_LOW: { s: 'firealarm_01', every: 3.12, g: 0.3 }, FLOW_LOW: { s: 'firealarm_02', every: 3.12, g: 0.3 }, VOID_HIGH: { s: 'firealarm_03', every: 3.12, g: 0.3 },
-    TG_TRIP: { s: 'firealarm_04', every: 3.12, g: 0.3 }, PUMP_LOW: { s: 'firealarm_05', every: 3.12, g: 0.3 }, ECCS_INJ: { s: 'firealarm_06', every: 3.12, g: 0.3 },
-    VAC_LO: { s: 'firealarm_07', every: 3.12, g: 0.3 },
-    // 段階警報(2026-12-15 原作の段階警報): 同じ系統の段は同じ音の高さ違い
-    LVL_HI1: { s: 'firealarm_01', every: 3.12, g: 0.3, r: 1.12 }, LVL_HI2: { s: 'firealarm_01', every: 2.6, g: 0.3, r: 1.26 }, LVL_HI3: { s: 'firealarm_01', every: 2.2, g: 0.3, r: 1.41 },
-    LVL_LO1: { s: 'firealarm_01', every: 3.12, g: 0.3, r: 0.89 }, LVL_LO3: { s: 'firealarm_01', every: 2.2, g: 0.3, r: 0.79 },
-    DA_HI1: { s: 'warning_beep_03', every: 4, g: 0.3, r: 1.12 }, DA_HI2: { s: 'warning_beep_03', every: 3.2, g: 0.3, r: 1.26 }, DA_HI3: { s: 'warning_beep_03', every: 2.6, g: 0.3, r: 1.41 },
-    RAD_HH: { s: 'pp_alarm_03', loop: 1, g: 0.22, r: 1.12 }, RAD_HHH: { s: 'pp_alarm_03', loop: 1, g: 0.24, r: 1.26 },
-    ECCS_MAN: { s: 'firealarm_06', every: 4, g: 0.3, r: 0.84 },
-    XE_HIGH: { s: 'warning_beep_01', every: 4, g: 0.3 }, HW_LO: { s: 'warning_beep_02', every: 4, g: 0.3 }, HW_HI: { s: 'warning_beep_02', every: 4, g: 0.3, r: 1.19 },
-    DA_LO: { s: 'warning_beep_03', every: 4, g: 0.3 }, CST_LO: { s: 'warning_beep_03', every: 4, g: 0.3, r: 1.19 },
-    COND_HI: { s: 'warning_beep_01', every: 5, g: 0.3, r: 0.84 }, HEPA_DP: { s: 'warning_beep_01', every: 5, g: 0.3, r: 1.19 },
-    FUEL_PEAK: { s: 'warning_beep_02', every: 6, g: 0.3, r: 0.84 }, BURN_LIM: { s: 'warning_beep_03', every: 6, g: 0.3, r: 0.84 },
-    TB_VIB: { s: 'bell_01', every: 6, g: 0.3 }, TB_DEXP: { s: 'bell_01', every: 6, g: 0.3, r: 0.89 }, TB_BRG: { s: 'bell_01', every: 6, g: 0.3, r: 1.12 },
-    // 核計装の軽い警報(前は ALM_OTHER で同じ音だった。2026-12-13 ユーザーが選んだ freesound の 2 つを切り分けた音)
-    FLUX_HIGH: { s: 'beep_alarm_01', every: 4, g: 0.3 }, SUR_HIGH: { s: 'pc_beep_01', every: 5, g: 0.3 }, LOCAL_HIGH: { s: 'pc_beep_02', every: 4, g: 0.3 },
-    DET_FAIL: { s: 'pc_beep_03', every: 4, g: 0.3 }, ROD_BLOCK: { s: 'pc_beep_04', every: 4, g: 0.3 }, PERIOD_SHORT: { s: 'pc_beep_05', every: 5, g: 0.3 },
-    // 2026-12-22: ALM_OTHER で全部同じ音だった警報に、計算で作った警報音(tone_1〜9。番号は sound/更新予定警報音/ と同じ。tools/gen_alarm.py)を当てた。
-    // 似た音(4 と 5、1 と 2)は同じ設備の警報どうしに。録音(電子レンジなど)は使わない(ユーザーの指示)
-    CG_MOIST: { s: 'tone_1', every: 4, g: 0.3 }, GR_TEMP: { s: 'tone_2', every: 4, g: 0.3 }, DET_DEV: { s: 'tone_3', every: 4, g: 0.3 },
-    DW_LO: { s: 'tone_4', every: 5, g: 0.3 }, DW_COND: { s: 'tone_5', every: 5, g: 0.3 }, ECP_DEV: { s: 'tone_6', every: 4, g: 0.3 },
-    DG_OVSP: { s: 'tone_7', every: 4, g: 0.3 }, MU_FAIL: { s: 'tone_8', every: 5, g: 0.3 },
-    GEN_EXC_HI: { s: 'tone_9', every: 4, g: 0.3 }, GEN_EXC_LO: { s: 'tone_9', every: 4, g: 0.3, r: 0.79 },
-    // 同じ系統・同じ設備の警報の高さ違い(pH は導電率、バイパスは HEPA 差圧の音)
-    PH_LO: { s: 'warning_beep_01', every: 5, g: 0.3, r: 0.71 }, HEPA_BYP: { s: 'warning_beep_01', every: 5, g: 0.3, r: 1.33 }
+  /* ---------- 警報の音 ----------
+     音は sound/alarm/ の 20 個(2026-12-22。参考の録音から高さ・間隔・減衰を測り、計算だけで生成した物)。前の警報音は sound/旧警報音/ に残してある。
+     割り振りの考え方(全号機で共通):
+     - 重い警報(赤。トリップ・スクラム・安全系の作動)は、高く速い音 01・02・06・07・08・16・19・29。08 が緊急停止、07 が安全系の作動・事故、19 がタービントリップ。
+     - 軽い警報(黄)は、低く遅い音。系統ごとに決める: 10 蒸気・主蒸気圧力、11・28 核計装・制御棒、12 タンク・ピット、13 原子炉(一次系)の圧力、14 原子炉(一次系)の水位・温度、
+       15 ゆっくり進む注意、17 電気・運転の移行、22 真空・復水器、23 タービンの機械・振動、25 流量・ポンプ、26 給水・蒸気発生器の水位。
+     - 同じ号機の違う警報は、同じ音にしない(2026-12-13 ユーザーの指示)。音が足りない所と段階警報は、同じ系統の音の速さ違い(@ の後の数)にする。
+     書き方: 警報の id:音の番号[@速さ]。先頭が * の物は重い警報で、並び順が重い順。 */
+  var ALM_TABLE = {
+    rbmk: '*CORE_DAMAGE:08@0.84 *AZ5:08 *PRESS_HIGH:16 *ORM_LOW:02 *POWER_HIGH:29 *FUEL_TEMP_HIGH:01 *RAD_HHH:07@1.12 *RAD_HH:07 *RAD_HI:07@0.89 *ECCS_INJ:06 *TG_TRIP:19 ' +
+      'ECCS_MAN:06@0.84 DG_OVSP:17@1.19 LEVEL_LOW:14 LVL_HI1:14@1.12 LVL_HI2:14@1.26 LVL_HI3:14@1.41 LVL_LO1:14@0.89 LVL_LO3:14@0.79 FLOW_LOW:25 PUMP_LOW:25@0.84 VOID_HIGH:13 PRESS_LOW:13@0.84 ' +
+      'VAC_LO:22 DA_LO:26 DA_HI1:26@1.12 DA_HI2:26@1.26 DA_HI3:26@1.41 MU_FAIL:26@0.84 CST_LO:12 DW_LO:12@1.12 HW_LO:12@0.84 HW_HI:12@1.26 ' +
+      'XE_HIGH:15 COND_HI:15@0.84 PH_LO:15@0.71 DW_COND:15@1.12 HEPA_DP:15@1.26 HEPA_BYP:15@1.41 CG_MOIST:15@1.58 FUEL_PEAK:10 BURN_LIM:10@0.84 GR_TEMP:10@1.19 ' +
+      'TB_VIB:23 TB_DEXP:23@0.89 TB_BRG:23@1.12 GEN_EXC_HI:17@1.41 GEN_EXC_LO:17@0.84 FLUX_HIGH:28 SUR_HIGH:28@0.84 LOCAL_HIGH:28@1.19 ROD_BLOCK:11 PERIOD_SHORT:11@1.19 DET_FAIL:11@0.84 ' +
+      'MCP_VIB:25@1.19 AC_LOSS:17@1.58 DET_DEV:28@1.41 EQ:17 OTHER:17@0.71',
+    pwr: 'pa-RX_TRIP:08 pa-SI_ACT:07 pa-PRESS_HI:16 pa-PWR_HI:29 pa-SG_LVL_LO:06 pa-TG_TRIP:19 pa-PRESS_LO:01 pa-RCS_FLOW_LO:02 pa-PZR_HI:13 pa-PZR_LO:14 pa-SG_P_HI:10 pa-SG_LVL_HI:26 ' +
+      'pa-VAC_LO:22 pa-MSR_MOIST:23 pa-AFD_DEV:28 pa-NIS_BLK:11 pa-SEAL_HI:25 pa-BUS_LO:17 pa-CST_LO:12 pa-RWST_CCW:15',
+    bwr: 'ann_scramA:08 ann_dwHi:07 ann_pressHiHi:16 ann_lvlLoLo:06 ann_aprmHi:29 ann_pressHi:13 ann_lvlLo:14 ann_lvlHi:26 ann_flowLo:25 ann_perShort:28 ann_spHi:12 ann_crdLo:11',
+    steam: 'al-flame:08 al-furnH:07 al-lvlLL:06 al-dpH:16 al-lvlHH:01 al-mtH:02 al-rtH:10 al-shmH:14 al-fwL:26 al-vibH:23 al-vacL:22 al-o2H:15',
+    gtcc: 'alGtTrip:08 alStTrip:19 alEgtHihi:01 alTitHi:29 alPrsHi:16 alLvlLo:06 alEgtHi:14 alLvlHi:26 alStmLo:10 alVacLo:22 alOilLo:23 alFuelLo:25',
+    hydro: 'alm-over:08 alm-pressHH:16 alm-vibH:01 alm-upEmpty:06 alm-pressH:13 alm-rough:23 alm-cav:10 alm-upLow:14 alm-upHigh:26 alm-lowHigh:12 alm-tmpH:22 alm-pumpNG:25',
+    bn800: '*AZ:08 *PAZ:07 *NA_FIRE:07@1.19 *N_HIHI:29 *PERIOD_HIHI:16 *T_OUT_HIHI:01 *SG_H2_HIHI:02 *NA_LEAK2:06@0.84 *NA_LVL_LO:06 TG_TRIP:19 N_HI:28 PERIOD:11 AP:28@0.84 T_OUT_HI:14 T_IN_HI:14@0.84 ' +
+      'FLOW_LO:25 PUMP_TRIP:25@0.84 NA_LVL_HI:12 COVER_HI:13 SG_H2:23 STEAM_P_HI:10 STEAM_P_LO:10@0.84 SV:10@1.19 VAC_LO:22 FEED_LO:26 NA_FREEZE:15',
+    candu6: '*SDS1:08 *SDS2:08@0.84 *STEPBACK:07 *ROP:29 *LOGRATE:16 *HT_P_LO:01 *LRV:02 TG_TRIP:19 SETBACK:17 N_HI:28 HT_P_HI:13 PZR_LVL_LO:14 PZR_LVL_HI:14@1.19 HT_FLOW_LO:25 SG_LVL_LO:26@0.84 SG_LVL_HI:26 ' +
+      'STEAM_P_HI:10 STEAM_P_LO:10@0.84 SV:10@1.19 MOD_T_HI:12 VOID:23 LZC_HI:11@1.19 LZC_LO:11 XE_OVR:15',
+    vver1200: '*AZ:08 *HPI:07 *UPZ:07@0.84 *PZ1:29 *PERIOD:16 *P1_LO:01 *PRV:02 *SUBCOOL_LO:06 TG_TRIP:19 PZ2:17 N_HI:28 P1_HI:13 PZR_LVL_LO:14 PZR_LVL_HI:14@1.19 FLOW_LO:25 SG_LVL_LO:26@0.84 SG_LVL_HI:26 ' +
+      'STEAM_P_HI:10 STEAM_P_LO:10@0.84 SV:10@1.19 BRU_A:23 BRU_K:22 GR10_LO:11 BORON_LO:12 VAC_LO:22@0.84',
+    gthtr300: '*SCRAM:08 *RSS:07 *N_HI:29 *PERIOD:16 *FUEL_HI:01 *T_OUT_HI:02 *P_LO:06 *OVSP:19@1.19 TG_TRIP:19 T_OUT_LO:14 GRAPH_HI:10 P_HI:13 FLOW_LO:25 COMP_IN_HI:26 REC_HI:22 BYPASS:17 INV_MOVE:12 TANK_LO:15 ROD_BLOCK:11 SCS:23'
   };
-  var ALM_EQ = { s: 'bell_01', every: 8, g: 0.28, r: 0.79 }, ALM_OTHER = { s: 'warning_beep_03', every: 6, g: 0.28, r: 0.71 };
-  // 2・3・8〜10号機の警報窓: 赤(トリップ・スクラムなど)は重い警報、黄は火災報知の音を窓ごとに変えて鳴らす
-  // 2・3・8〜10号機の警報窓の音。窓ごとに決まった音を割り当て、同じ号機の違う警報が同じ音にならないようにする(2026-12-13 ユーザーの指示
-  // 「まったく違う警報に同じ音が使われてるのは問題」)。[赤(トリップ等)の時の音, 黄の時の音]。その色にならない窓は null。
-  // リングハルス原発の録音(npp_alarm_*)は原子力の号機(1〜3号機)だけ。汽力・GTCC・揚水は使わない(2026-12-13 ユーザーの指示)。
-  // キーは盤の窓の id
-  var FA = function (n) { return 'firealarm_0' + n; }, WB = function (n) { return 'warning_beep_0' + n; };
-  var WIN_SND = {
-    // 2号機は窓が 12 → 16 → 20 枚に変わったので、並び順でなく窓の id で決める (2026-12-22。並び順のままで、トリップの音が真空低などに付き、トリップの窓は無音だった)
-    pwr: {
-      'pa-PRESS_HI': ['npp_alarm_03', FA(1)], 'pa-PRESS_LO': [null, FA(2)], 'pa-PZR_HI': [null, FA(3)], 'pa-PZR_LO': [null, FA(4)], 'pa-SG_LVL_LO': ['pp_alarm_01', FA(5)],
-      'pa-SG_P_HI': ['pp_alarm_02', FA(6)], 'pa-RCS_FLOW_LO': [null, FA(7)], 'pa-PWR_HI': ['pp_alarm_03', WB(1)], 'pa-SG_LVL_HI': ['tone_3_loop', WB(2)], 'pa-VAC_LO': [null, WB(3)],
-      'pa-TG_TRIP': ['npp_alarm_04', null], 'pa-RX_TRIP': ['npp_alarm_01', null], 'pa-SI_ACT': ['npp_alarm_02', null], 'pa-MSR_MOIST': [null, 'bell_01'], 'pa-AFD_DEV': [null, 'beep_alarm_01'],
-      'pa-BUS_LO': [null, 'pc_beep_01'], 'pa-CST_LO': [null, 'pc_beep_02'], 'pa-RWST_CCW': [null, 'pc_beep_03'], 'pa-NIS_BLK': [null, 'pc_beep_04'], 'pa-SEAL_HI': [null, 'pc_beep_05']
-    },
-    bwr: {
-      ann_pressHi: [null, FA(1)], ann_pressHiHi: ['npp_alarm_03', null], ann_lvlLo: [null, FA(2)], ann_lvlLoLo: ['npp_alarm_04', null],
-      ann_lvlHi: [null, FA(3)], ann_flowLo: [null, FA(4)], ann_aprmHi: [null, FA(5)], ann_perShort: [null, FA(6)],
-      ann_dwHi: ['npp_alarm_02', null], ann_spHi: [null, FA(7)], ann_crdLo: [null, WB(1)], ann_scramA: ['npp_alarm_01', null]
-    },
-    steam: {
-      'al-lvlHH': ['pp_alarm_01', FA(1)], 'al-lvlLL': ['pp_alarm_02', FA(2)], 'al-dpH': ['pp_alarm_03', FA(3)], 'al-mtH': [null, FA(4)],
-      'al-rtH': [null, FA(5)], 'al-furnH': [null, FA(6)], 'al-flame': ['tone_3_loop', null], 'al-fwL': [null, FA(7)],
-      'al-shmH': [null, WB(1)], 'al-vibH': [null, WB(2)], 'al-vacL': [null, WB(3)], 'al-o2H': [null, 'bell_01']
-    },
-    gtcc: {
-      alEgtHi: [null, FA(1)], alEgtHihi: ['pp_alarm_01', null], alGtTrip: ['pp_alarm_02', null], alTitHi: [null, FA(2)],
-      alLvlLo: [null, FA(3)], alLvlHi: [null, FA(4)], alPrsHi: [null, FA(5)], alStmLo: [null, FA(6)],
-      alVacLo: [null, FA(7)], alOilLo: [null, WB(1)], alFuelLo: [null, WB(2)], alStTrip: ['pp_alarm_03', null]
-    },
-    hydro: {
-      'alm-pressH': [null, FA(1)], 'alm-pressHH': ['pp_alarm_01', null], 'alm-vibH': ['pp_alarm_02', null], 'alm-rough': [null, FA(2)],
-      'alm-cav': [null, FA(3)], 'alm-upLow': [null, FA(4)], 'alm-upHigh': [null, FA(5)], 'alm-lowHigh': [null, FA(6)],
-      'alm-over': ['pp_alarm_03', null], 'alm-tmpH': [null, FA(7)], 'alm-upEmpty': [null, WB(1)], 'alm-pumpNG': [null, WB(2)]
-    }
-  }[PLANT] || {};
-  // 4〜7号機: 警報窓は計算の alarms から作る(盤の窓は点滅をクラスでなく消灯で表すため)。窓ごとに違う音を割り当てる。
-  // 重い警報(盤で赤)は原子力の録音 npp_alarm → pp_alarm、軽い警報は火災報知・警告音・ベル・ビープの順。足りない分は同じ音の高さ違い。
-  var ALM710 = {
-    bn800: { list: 'N_HI N_HIHI PERIOD PERIOD_HIHI T_OUT_HI T_OUT_HIHI T_IN_HI FLOW_LO PUMP_TRIP NA_LVL_LO NA_LVL_HI COVER_HI SG_H2 SG_H2_HIHI STEAM_P_HI STEAM_P_LO SV TG_TRIP VAC_LO FEED_LO NA_FREEZE PAZ AZ AP NA_FIRE NA_LEAK2',
-      heavy: 'AZ PAZ N_HIHI PERIOD_HIHI T_OUT_HIHI SG_H2_HIHI NA_LVL_LO NA_FIRE NA_LEAK2' },
-    candu6: { list: 'N_HI ROP LOGRATE HT_P_HI HT_P_LO PZR_LVL_LO PZR_LVL_HI HT_FLOW_LO SG_LVL_LO SG_LVL_HI STEAM_P_HI STEAM_P_LO MOD_T_HI LRV SV VOID LZC_HI LZC_LO XE_OVR SETBACK STEPBACK TG_TRIP SDS1 SDS2',
-      heavy: 'SDS1 SDS2 ROP LOGRATE HT_P_LO STEPBACK LRV' },
-    vver1200: { list: 'N_HI PERIOD P1_HI P1_LO PZR_LVL_HI PZR_LVL_LO SUBCOOL_LO FLOW_LO SG_LVL_LO SG_LVL_HI STEAM_P_HI STEAM_P_LO PRV SV BRU_A BRU_K GR10_LO BORON_LO PZ2 PZ1 UPZ TG_TRIP HPI AZ',
-      heavy: 'AZ PZ1 UPZ PERIOD P1_LO PRV HPI SUBCOOL_LO' },
-    gthtr300: { list: 'N_HI PERIOD T_OUT_HI T_OUT_LO FUEL_HI GRAPH_HI P_HI P_LO FLOW_LO COMP_IN_HI REC_HI OVSP BYPASS INV_MOVE TANK_LO ROD_BLOCK SCS RSS TG_TRIP SCRAM',
-      heavy: 'SCRAM RSS N_HI PERIOD FUEL_HI T_OUT_HI P_LO OVSP' }
-  }[PLANT];
+  // 音ごとの大きさ(どの音も同じくらいの大きさに聞こえるようにそろえる)
+  var ALM_RMS = { '01': 0.245, '02': 0.225, '06': 0.156, '07': 0.25, '08': 0.222, '10': 0.183, '11': 0.149, '12': 0.216, '13': 0.209, '14': 0.242, '15': 0.161, '16': 0.219, '17': 0.167, '19': 0.196, '22': 0.248, '23': 0.249, '25': 0.179, '26': 0.29, '28': 0.182, '29': 0.181 };
+  var ALM = {};
+  ALM_TABLE[PLANT].split(' ').forEach(function (w, i) {
+    var m = /^(\*?)([^:]+):(\d\d)(?:@([\d.]+))?$/.exec(w); if (!m) return;
+    ALM[m[2]] = { s: 'alarm/alarm_' + m[3], loop: 1, heavy: !!m[1], pri: i, g: Math.round((m[1] ? 0.028 : 0.022) / ALM_RMS[m[3]] * 100) / 100, r: +(m[4] || 1) };
+  });
   var SIM710 = { bn800: 'bn800Sim', candu6: 'candu6Sim', vver1200: 'vverSim', gthtr300: 'gthtrSim' }[PLANT];
-  var HEAVY710 = {}, SND710 = {};
-  if (ALM710) (function () {
-    var HS = ['npp_alarm_01', 'npp_alarm_02', 'npp_alarm_03', 'npp_alarm_04', 'pp_alarm_01', 'pp_alarm_02', 'pp_alarm_03', 'tone_3_loop', 'tone_6_loop'];
-    var LS = ['firealarm_01', 'firealarm_02', 'firealarm_03', 'firealarm_04', 'firealarm_05', 'firealarm_06', 'firealarm_07',
-      'warning_beep_01', 'warning_beep_02', 'warning_beep_03', 'bell_01', 'beep_alarm_01', 'pc_beep_01', 'pc_beep_02', 'pc_beep_03', 'pc_beep_04', 'pc_beep_05'];
-    var hv = ALM710.heavy.split(' '), hi = 0, li = 0;
-    hv.forEach(function (k) { HEAVY710[k] = 1; });
-    hv.concat(ALM710.list.split(' ').filter(function (k) { return !HEAVY710[k]; })).forEach(function (k) {
-      if (HEAVY710[k]) { var n = hi++; SND710[k] = { s: HS[n % HS.length], loop: 1, g: /^pp_alarm/.test(HS[n % HS.length]) ? 0.2 : 0.26, r: n < HS.length ? 1 : 1.19 }; }
-      else { var m = li++; SND710[k] = { s: LS[m % LS.length], every: /^pc_beep|^beep/.test(LS[m % LS.length]) ? 4 : 3.12, g: 0.28, r: m < LS.length ? 1 : 1.19 }; }
-    });
-  })();
+  // 警報窓の音。盤で赤く光っている間は重い警報として扱う
   function winSound(id, red) {
-    if (SND710[id]) return SND710[id];
-    var e = WIN_SND[id], f = e && (red ? (e[0] || e[1]) : (e[1] || e[0]));
-    if (!f) return null;
-    return /_loop$|^npp_alarm|^pp_alarm/.test(f) ? { s: f, loop: 1, g: /^pp_alarm/.test(f) ? 0.2 : 0.26 } : { s: f, every: 3.12, g: 0.28 };
+    var a = ALM[id]; if (!a) return null;
+    return red && !a.heavy ? { s: a.s, loop: 1, heavy: true, pri: a.pri, g: Math.round(a.g * 1.27 * 100) / 100, r: a.r } : a;
   }
   var almNext = {};
   var almActive = {};   // id -> [{ src, g }] 再生中の断続警報
@@ -416,35 +360,21 @@
     }
     delete almActive[id];
   }
-  // 重い警報(npp_alarm_*。リングハルス原発の録音を切った物)は、同時に 1 つだけ鳴らす。
-  // メルトダウンでは AZ-5・炉心損傷・圧力高などが一度に出て、同じサイレンがずれて重なり二重に聞こえた(2026-12-07 ユーザーの指摘)
-  var SIREN = /^npp_alarm/, SIREN_PRI = ['CORE_DAMAGE', 'AZ5', 'PRESS_HIGH', 'ORM_LOW'];
-  function oneSiren(want) {
-    var ids = Object.keys(want).filter(function (id) { return SIREN.test(want[id].s); });
-    if (ids.length >= 2) {
-      // 今鳴っている物を続ける(鳴り直さない)。無ければ重い順、同じなら名前順
-      var keep = ids.filter(function (id) { return loops['alm:' + id]; })[0] ||
-        SIREN_PRI.filter(function (id) { return ids.indexOf(id) >= 0; })[0] || ids.sort()[0];
-      ids.forEach(function (id) { if (id !== keep) delete want[id]; });
-    }
-    // R1-16: 同一音源ファイルへの同時重複予約を優先順で抑止する
-    var bySound = {};
-    Object.keys(want).sort().forEach(function (id) {
-      var a = want[id], key = a.s + '|' + (a.r || 1);
-      if (!bySound[key]) bySound[key] = [id];
-      else bySound[key].push(id);
-    });
-    Object.keys(bySound).forEach(function (key) {
-      var list = bySound[key];
-      if (list.length < 2) return;
-      var keep = list.filter(function (id) { return loops['alm:' + id] || almActive[id]; })[0] ||
-        list.slice().sort(function (a, b) { return (want[b].g || 0) - (want[a].g || 0) || (a < b ? -1 : 1); })[0];
-      list.forEach(function (id) { if (id !== keep) delete want[id]; });
-    });
+  // 一度に鳴らす数を抑える: 重い警報は一番重い 1 つ、軽い警報は新しい順に 2 つまで(メルトダウンなどで何十も重なって聞き分けられなくなるのを防ぐ)。
+  // 確認すると、その警報が抜けて、残っている未確認の警報の音に替わる
+  var almSeq = {}, almNo = 0;
+  function limitAlarms(want) {
+    Object.keys(almSeq).forEach(function (id) { if (!want[id]) delete almSeq[id]; });
+    Object.keys(want).forEach(function (id) { if (!almSeq[id]) almSeq[id] = ++almNo; });
+    var hv = Object.keys(want).filter(function (id) { return want[id].heavy; }).sort(function (a, b) { return want[a].pri - want[b].pri; });
+    var lt = Object.keys(want).filter(function (id) { return !want[id].heavy; }).sort(function (a, b) { return almSeq[b] - almSeq[a]; });
+    var on = {}, seen = {}, n = 0;
+    if (hv.length) { on[hv[0]] = want[hv[0]]; seen[want[hv[0]].s + want[hv[0]].r] = 1; }
+    lt.forEach(function (id) { var k = want[id].s + want[id].r; if (n < 2 && !seen[k]) { seen[k] = 1; on[id] = want[id]; n++; } });
+    return on;
   }
   function alarms(want) {
-    var w = Object.assign({}, want || {});
-    oneSiren(w);
+    var w = limitAlarms(want || {});
     lastWant = w;
     var now = performance.now();
     // 消音・解除された警報は連続・断続ともに即停止し、取得待ちもキャンセル(R1-12/A-01)
@@ -523,7 +453,7 @@
     if (!cur.sv && cur.p > 8.3) { cur.sv = true; one('safety_valve_01', 0.7); } else if (cur.sv && cur.p < 8.0) cur.sv = false;
     rods(cur.ins, dt, prev.ins);
     var want = {};
-    if (info.buzzer) (info.unackIds || []).forEach(function (id) { want[id] = ALM[id] || (id.indexOf('EQ_') === 0 ? ALM_EQ : ALM_OTHER); });
+    if (info.buzzer) (info.unackIds || []).forEach(function (id) { want[id] = ALM[id] || (id.indexOf('EQ_') === 0 ? ALM.EQ : ALM.OTHER); });
     alarms(want);
     var nM = 0; for (var i = 0; i < 8; i++) if (cur.run['mcp' + i]) nM++;
     var rpm = bs && bs.tb ? bs.tb.rpm || 0 : 0, mw = s.electricMW || 0;
@@ -567,7 +497,7 @@
     });
     o.rcFast = s.recircPumpFast && s.recircPumpOn ? [0, 1].map(function (i) { return !!(s.recircPumpFast[i] && s.recircPumpOn[i]); }) : null;   // 3号機 再循環ポンプの高速
     o.mdbfp = !!s.mdbfpRunning; o.hasRpm = s.speedRpm != null || s.turbineRpm != null || s.rpm != null; o.tripped = !!(s.turbineTripped || s.tgTripped);
-    if (ALM710) {
+    if (SIM710) {
       // 4〜7号機: ポンプ類の運転(配列)と台数、制御棒、警報は計算の値から
       ['pumpOn', 'pump2On', 'cwOn', 'ahx', 'sdcOn', 'rhrOn'].forEach(function (k) {
         if (Array.isArray(s[k])) s[k].forEach(function (v, i) { o.run[k + i] = !!v; if (v) o.nRun++; });
@@ -578,12 +508,12 @@
       o.rod = typeof rv === 'number' && isFinite(rv) ? rv : null;
       var al = s.alarms || {};
       Object.keys(al).forEach(function (k) {
-        if (!al[k] || !SND710[k]) { delete ack710[k]; return; }
-        if (!ack710[k]) o.alm[k] = !!HEAVY710[k];
+        if (!al[k] || !ALM[k]) { delete ack710[k]; return; }
+        if (!ack710[k]) o.alm[k] = ALM[k].heavy;
       });
     }
     // 警報窓: 点滅している(確認していない)窓
-    if (bd && !ALM710) [].forEach.call(bd.querySelectorAll('#alarms > *, #annunGrid > *, #almGrid > *'), function (e, i) {
+    if (bd && !SIM710) [].forEach.call(bd.querySelectorAll('#alarms > *, #annunGrid > *, #almGrid > *'), function (e, i) {
       if (!e.classList.contains('blink')) return;
       var red = /(^|\s)(r|trip|on-red)(\s|$)/.test(e.className);
       o.alm[e.id || ('a' + i)] = red;
@@ -715,7 +645,7 @@
   var api = {
     update: update,
     caution: function () { one(pick('beep', BEEP), 0.5); },          // 押した操作ができない時
-    test: function () { one('alarm_clock_loop', 0.4, true); },        // 警報の試験
+    test: function () { one('alarm/alarm_01', 0.12, true, 1, null, function (h) { h.g.gain.setTargetAtTime(0, ctx.currentTime + 1.4, 0.03); h.src.stop(ctx.currentTime + 1.6); }); },        // 警報の試験
     beep: function () {                                                // 配管操作の盤の弁の四角を押した時の「ピッ」
       var c = audio(); if (!c || !ready()) return;
       var o = c.createOscillator(), g = c.createGain(), t = c.currentTime;

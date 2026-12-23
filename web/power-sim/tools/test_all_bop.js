@@ -95,12 +95,12 @@ console.log('\n=== 2号機 PWR 412型 (js/pwr-bop.js) ===');
 
   test('PWR PORV開で加圧器逃がしタンク PRT 昇温・昇圧', function () {
     var t0 = bop.getState().prt.tempC, p0 = bop.getState().prt.pressKPa;
-    bop.act('porv-open');
+    bop.sim.valveCmd('porv1', true);
     for (var i = 0; i < 20; i++) bop.step(1, 2);
     var s = bop.getState();
     assert.ok(s.prt.tempC > t0 + 5, 'PRT heated: ' + t0 + '->' + s.prt.tempC);
     assert.ok(s.prt.pressKPa > p0 + 40, 'PRT pressurized: ' + p0 + '->' + s.prt.pressKPa);
-    bop.act('porv-close');
+    bop.sim.valveCmd('porv1', false);
   });
 
   test('PWR SG伝熱管リークで主蒸気 N-16 上昇 & HEPA取替で差圧回復', function () {
@@ -305,9 +305,10 @@ console.log('\n=== 10号機 揚水式水力 奥多々良木型 1,932MW (js/hydro
     var simS = sb.PowerPlantSimHydro.createHydroSimulator('standby');
     var bopS = new sb.HydroBOP.HydroBOP(simS, 'standby');
     bopS.act('byp-presseq-off');
-    var blk = bopS.act('unit-1-iv-open');
-    assert.strictEqual(typeof blk, 'string', 'IV blocked before BYP equalization');
-    bopS.act('unit-1-byp-open');
+    var blk;
+    bopS.act('unit-1-iv-close'); for (var w = 0; w < 50; w++) bopS.step(1, 1);
+    blk = bopS.act('unit-1-iv-open'); assert.strictEqual(typeof blk, 'string', 'IV blocked before BYP equalization');
+    bopS.act('unit-1-byp-open'); for (w = 0; w < 25; w++) bopS.step(1, 1);   // バイパス弁は 20 秒で全開
     assert.strictEqual(bopS.act('unit-1-iv-open'), true, 'IV opened after BYP equalization');
 
     // 可変速5号機 揚水入力設定変更ですべり角が変化

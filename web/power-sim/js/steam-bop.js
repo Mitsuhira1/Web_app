@@ -36,12 +36,13 @@
     fgd:  '脱硫循環ポンプ',
     soot: 'スートブロワ',
     vp:   '復水器 真空ポンプ',
-    gen:  '発電機'
+    gen:  '発電機',
+    brg:  'タービン 軸受'
   };
-  var REPAIR_LIST = ['mill', 'gah', 'idf', 'fdf', 'bfp', 'cp', 'scr', 'esp', 'fgd', 'soot', 'vp', 'gen'];
+  var REPAIR_LIST = ['mill', 'gah', 'idf', 'fdf', 'bfp', 'cp', 'scr', 'esp', 'fgd', 'soot', 'vp', 'gen', 'brg'];
   var REPAIR_T = {
     mill: 2400, gah: 3000, idf: 3000, fdf: 2400, bfp: 3000, cp: 1800,
-    scr: 2400, esp: 2400, fgd: 2400, soot: 1800, vp: 1800, gen: 6000
+    scr: 2400, esp: 2400, fgd: 2400, soot: 1800, vp: 1800, gen: 6000, brg: 7200
   };
   var FAULT_POOL = [
     { eq: 'mill', msg: '微粉炭機 ローラ摩耗・過電流トリップ' },
@@ -86,6 +87,7 @@
     { id: 'SOX_HI',    ja: '出口 SOx 高',       en: 'STACK SOX HI' },
     { id: 'DUST_HI',   ja: 'ばいじん/灰ホッパ高', en: 'DUST / ASH HI' },
     { id: 'ROTOR_STR', ja: 'ロータ熱応力 高',   en: 'ROTOR STRESS' },
+    { id: 'STATOR_HI', ja: '固定子冷却 異常',   en: 'STATOR COOLING' },
     { id: 'TG_TRIP',   ja: 'タービントリップ',  en: 'TURBINE TRIP' },
     { id: 'MFT_TRIP',  ja: 'MFT 主燃料遮断',    en: 'BOILER MFT' }
   ];
@@ -139,7 +141,7 @@
     this.boiler = {
       sprayAuto: true,
       shSprayTph: cold ? 0 : 42,
-      rhSprayTph: cold ? 0 : 12,
+      rhSprayTph: cold ? 0 : 17,
       sootWallTimer: 0,
       sootConvTimer: 0,
       po4PumpOn: !cold,
@@ -155,7 +157,6 @@
       cold: cold, hot: false, flowRatedTph: F_STEAM_TPH,
       cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, hasDeaerator: true, daRatedP: 0.78
     });
-    this.mbfpRun = false; // 起動用電動給水ポンプ M-BFP C
 
     // 4. タービン・高低圧バイパス・発電機
     this._tb = C.createTurbineAux({
@@ -164,7 +165,7 @@
       rates: [0, 100, 300, 600], metalRatedC: 510, bearingRatedC: 68, genRatedKv: 20.0
     });
     this.bypass = { auto: true, hpbPct: 0, lpbPct: 0 };
-    this.statorCoolOn = !cold;
+    this.statorCoolOn = !cold; this.statorT = cold ? 28 : 40 + 30 * (st0.grossMW || 0) / 600; this.syncAuto = false;
 
     // 5. 排煙環境対策 AQCS (SCR 脱硝 / ESP 電気集塵 / FGD 湿式脱硫 / CEMS)
     this.aqcs = {
@@ -207,17 +208,35 @@
 
   SteamBOP.prototype._bypFlag = function (k) { return this._byp.isBypassed(k); };
 
+  // 起動用・予備の電動給水ポンプ M-BFP は 1 台だけ (計算の本体が持つ)
+  Object.defineProperty(SteamBOP.prototype, 'mbfpRun', { get: function () { return !!this.sim.mdbfpRunning; },
+    set: function (v) { if (v) this.sim.startMdbfp(); else this.sim.stopMdbfp(); } });
+
+  // 故障した機器を実際に止める・弱らせる (修理が終わるまで効き続ける)
+  SteamBOP.prototype._applyBroken = function (e) {
+    var on, self = this, sim = this.sim, coal = this.coal, aq = this.aqcs;
+    var last = function (l) { for (var i = l.length - 1; i >= 0; i--) if (l[i].run) return l[i]; return l[l.length - 1]; };
+    if (e === 'mill') { on = last(coal.mills); on.bad = true; if (on.run) { on.run = false; on.trip = true; } }
+    if (e === 'idf' || e === 'fdf') { on = sim.fans && sim.fans[e + 'B'] ? e + 'B' : e + 'A'; sim.fanBroken = sim.fanBroken || {}; sim.fanBroken[on] = true; sim.stopFan(on); }
+    if (e === 'esp') { aq.esp.bad = 3; aq.esp.fields[3] = false; }
+    if (e === 'fgd') { on = last(aq.fgd.circPumps); on.bad = true; on.run = false; }
+    if (e === 'bfp' && !this._bfpFault) this._bfpFault = sim.injectFault({ type: 'pump.degrade', value: 0.5 });   // 軸封の漏えい: 1 台の送れる量が半分になる
+    if (e === 'gen') sim.tripTurbine();
+    if (e === 'brg') sim.tripTurbine();
+  };
+  SteamBOP.prototype._healBroken = function (e) {
+    var sim = this.sim;
+    if (e === 'mill') this.coal.mills.forEach(function (m) { m.bad = false; m.trip = false; });
+    if ((e === 'idf' || e === 'fdf') && sim.fanBroken) { delete sim.fanBroken[e + 'A']; delete sim.fanBroken[e + 'B']; }
+    if (e === 'esp') this.aqcs.esp.bad = null;
+    if (e === 'fgd') this.aqcs.fgd.circPumps.forEach(function (p) { p.bad = false; });
+    if (e === 'bfp' && this._bfpFault) { sim.clearFault(this._bfpFault); this._bfpFault = null; }
+    if (e === 'gah') this.coal.gah.foulingPct = Math.min(this.coal.gah.foulingPct, 8);
+    if (e === 'brg') this._tb.state.bearingT = Math.min(this._tb.state.bearingT, 45);
+  };
   SteamBOP.prototype.injectMalfunction = function (eq, msg) {
     var self = this;
-    this._maint.reportFault(eq, msg || '機器故障', this.t, function (e) {
-      if (e === 'mill') {
-        var onM = self.coal.mills.find(function (m) { return m.run; });
-        if (onM) onM.run = false;
-      }
-      if (e === 'esp') self.aqcs.esp.fields[3] = false;
-      if (e === 'fgd') self.aqcs.fgd.circPumps[1].run = false;
-      if (e === 'bfp' && self.sim.injectFault) self.sim.injectFault('feed.capacity', { scale: 0.72 });
-    });
+    this._maint.reportFault(eq, msg || '機器故障', this.t, function (e) { self._applyBroken(e); });
     return true;
   };
 
@@ -244,22 +263,41 @@
       this._wasBurning = true;
       var curOn = coal.mills.filter(function (ml) { return ml.run; }).length;
       if (curOn === 0) {
-        var tgtN = Math.max(2, sim.millsRunning || 2);
-        for (var k = 0; k < Math.min(tgtN, coal.mills.length); k++) coal.mills[k].run = true;
+        for (var k = 0, nOn = 0; k < coal.mills.length && nOn < 2; k++) if (!coal.mills[k].bad) { coal.mills[k].run = true; coal.mills[k].man = coal.mills[k].trip = false; nOn++; }
       }
     }
+    // 訓練の故障 (ミル停止) は、動いているミルのうち最後の 1 台を止める
+    var nTr = sim._fcount ? sim._fcount('mill.trip') : 0;
+    if (nTr > (this._millTr || 0)) for (var q = coal.mills.length - 1; q >= 0; q--) if (coal.mills[q].run) { coal.mills[q].run = false; coal.mills[q].trip = coal.mills[q].bad = true; coal.mills[q].tr = true; break; }
+    if (nTr < (this._millTr || 0)) coal.mills.forEach(function (ml) { if (ml.tr) ml.tr = ml.trip = ml.bad = false; });
+    this._millTr = nTr;
     var pafOn = coal.paf.filter(function (p) { return p.run; }).length;
     var activeMills = 0;
     coal.mills.forEach(function (ml) {
       if (coal.conveyorOn) ml.bunkerPct = clamp(ml.bunkerPct + 14 * hr, 0, 100);
-      if (ml.run && ml.bunkerPct <= 0.5) { ml.run = false; self._maint.pushMsg(ml.id + ' 石炭バンカ空トリップ', self.t); }
-      if (ml.run && pafOn === 0 && !self._bypFlag('mft')) { ml.run = false; }
+      if (ml.run && ml.bunkerPct <= 0.5) { ml.run = false; ml.trip = true; self._maint.pushMsg(ml.id + ' 石炭バンカ空トリップ', self.t); }
+      if (ml.run && pafOn === 0) { ml.run = false; ml.trip = true; }   // 粉炭を運ぶ空気が無い
       if (ml.run) activeMills++;
     });
-    if (broken.mill && activeMills > 0) activeMills = Math.max(0, activeMills - 1);
-    if (sim.burning && sim.millsRunning !== activeMills) {
-      sim.setMillsRunning(activeMills);
-    }
+    // ミルの台数: 給炭が残りのミルで足りなくなる前に 1 台ずつ自動で起動し、1 台あたりの給炭が少なくなりすぎたら 1 台ずつ止める。
+    // 運転員が止めたミル・故障のミルは、自動では起動しない
+    if (sim.burning && pafOn > 0) {
+      var perMill = Math.max(0, sim.fuelCmdKgS - (sim.oilKgS || 0)) / Math.max(activeMills * 16, 1);
+      this._millT = perMill > 0.88 ? Math.max(0, this._millT || 0) + dt : (perMill < 0.42 && activeMills > 2 ? Math.min(0, this._millT || 0) - dt : 0);
+      if (this._millT > 15) {
+        this._millT = 0;
+        for (var u = 0; u < coal.mills.length; u++) { var mu = coal.mills[u]; if (!mu.run && !mu.bad && !mu.man && !mu.trip && mu.bunkerPct > 5) { mu.run = true; activeMills++; this._maint.pushMsg(mu.id + ' 自動起動', this.t); break; } }
+      } else if (this._millT < -60) {
+        this._millT = 0;
+        for (var w = coal.mills.length - 1; w >= 0; w--) if (coal.mills[w].run) { coal.mills[w].run = false; activeMills--; this._maint.pushMsg(coal.mills[w].id + ' 自動停止', this.t); break; }
+      }
+    } else this._millT = 0;
+    sim.millTripN = coal.mills.filter(function (ml) { return ml.trip && !ml.run; }).length;
+    if (sim.burning && sim.millsRunning !== activeMills + nTr) sim.setMillsRunning(activeMills + nTr);
+    sim.flameByp = this._bypFlag('flame') || this._bypFlag('mft');
+    sim.drainOpen = !!tb.drainOpen;
+    // 固定子冷却が止まったまま大きな出力を続けられない: 25% までランバックし、間に合わなければタービントリップ
+    sim.extCapMW = !this.statorCoolOn && sim.synchronized ? 150 : null;
 
     // 減温スプレイ自動制御 (主蒸気 538℃ 目標)
     if (blr.sprayAuto && sim.burning) {
@@ -268,7 +306,8 @@
       blr.shSprayTph = clamp(relax(blr.shSprayTph, clamp(42 + shErr * 4.5, 0, 140), dt, 10), 0, 140);
       blr.rhSprayTph = clamp(relax(blr.rhSprayTph, clamp(12 + rhErr * 2.5, 0, 60), dt, 12), 0, 60);
     }
-    sim.setSprayFlow(blr.shSprayTph / 3.6);
+    if (blr.sprayAuto && !sim.burning) { blr.shSprayTph = relax(blr.shSprayTph, 0, dt, 5); blr.rhSprayTph = relax(blr.rhSprayTph, 0, dt, 5); }   // 消火すると減温水の弁は閉じる
+    sim.setSprayFlow(blr.shSprayTph / 3.6); sim.rhSprayKgS = blr.rhSprayTph / 3.6;
 
     // スートブロワ運転による炉壁/過熱器汚れ除去 (engine-steam.js の sim.fouling を直接低減!)
     var sootSteamTph = 0;
@@ -291,14 +330,14 @@
     var loadF = clamp(st.fuelFlowKgS / 61, 0, 1.2);
     coal.mills.forEach(function (ml) {
       if (ml.run) {
-        var burnTph = (st.fuelFlowKgS * 3.6) / Math.max(activeMills, 1);
+        var burnTph = ((st.coalKgS == null ? st.fuelFlowKgS : st.coalKgS) * 3.6) / Math.max(activeMills, 1);
         ml.bunkerPct = clamp(ml.bunkerPct - burnTph * hr / 12, 0, 100);
         ml.feederPct = clamp(burnTph / 50 * 100, 0, 100);
-        var mTempTgt = 66 + (pafOn < 2 ? 12 : 0) + (coal.gah.airOutTempC - 300) * 0.15 + (broken.mill ? 18 : 0);
+        var mTempTgt = 66 + (pafOn < 2 ? 12 : 0) + (coal.gah.airOutTempC - 300) * 0.15;
         ml.outTempC = clamp(relax(ml.outTempC, mTempTgt, dt, 25), 25, 110);
         ml.flamePct = st.burning ? clamp(85 + loadF * 12, 30, 100) : 0;
         if (ml.outTempC > 85 && !self._bypFlag('millt')) {
-          ml.run = false;
+          ml.run = false; ml.trip = true;
           self._maint.pushMsg(ml.id + ' 出口高温 (>85℃): 炭じん発火防止トリップ', self.t);
         }
       } else {
@@ -308,9 +347,8 @@
     });
 
     // バランスドラフト炉内圧 (FDF vs IDF)
-    var fdfN = (st.fans.fdfA ? 1 : 0) + (st.fans.fdfB ? 1 : 0) - (broken.fdf ? 1 : 0);
-    var idfN = (st.fans.idfA ? 1 : 0) + (st.fans.idfB ? 1 : 0) - (broken.idf ? 1 : 0);
-    fdfN = Math.max(0, fdfN); idfN = Math.max(0, idfN);
+    var fdfN = (st.fans.fdfA ? 1 : 0) + (st.fans.fdfB ? 1 : 0);
+    var idfN = (st.fans.idfA ? 1 : 0) + (st.fans.idfB ? 1 : 0);
     var draftTgt = 0;
     if (fdfN === 0 && idfN === 0) draftTgt = 0;
     else if (idfN === 0 && fdfN > 0) draftTgt = 280 * fdfN;
@@ -343,7 +381,7 @@
     // 4. 復水・給水・脱気器・復水器真空 (コアエンジン cwFlowFrac へ反映)
     var steamTph = st.steamFlowKgS * 3.6;
     var feedTph = st.feedFlowKgS * 3.6;
-    var bypTph = (st.bypassKgS || 0) * 3.6 + (this.bypass.hpbPct + this.bypass.lpbPct) * 3.5;
+    var bypTph = (st.condBypKgS || 0) * 3.6;
     var fcOut = this._fc.step(dt, {
       steamFlowTph: steamTph,
       feedFlowTph: feedTph + sootSteamTph,
@@ -371,16 +409,15 @@
     }
     // 脱気器水位/圧力低による BFP 保護
     if (fc.da && (fc.da.level < 0.35 || fc.da.press < 0.14) && !this._bypFlag('bfp') && st.feedPumpsRunning > 0) {
-      sim.stopBfp(0); sim.stopBfp(1); this.mbfpRun = false;
+      sim.stopBfp(0); sim.stopBfp(1); sim.stopMdbfp();
       this._maint.pushMsg('脱気器水位/圧力低: 給水ポンプ保護トリップ', this.t);
     }
 
     // 5. タービン・高低圧バイパス・発電機
-    if (this.bypass.auto) {
-      var bpTgt = (st.burning && !st.synchronized) ? clamp((st.drumPressureMPa - 4.0) * 12, 0, 80) : (st.turbineTripped && st.burning ? 65 : 0);
-      this.bypass.hpbPct = clamp(relax(this.bypass.hpbPct, bpTgt, dt, 6), 0, 100);
-      this.bypass.lpbPct = clamp(relax(this.bypass.lpbPct, bpTgt * 0.9, dt, 6), 0, 100);
-    }
+    this.bypass.auto = sim.bpvMan < 0 && sim.lpbMan < 0; this.bypass.hpbPct = sim.bpvPos * 100; this.bypass.lpbPct = sim.lpbPos * 100;
+    // 固定子の冷却水
+    this.statorT = relax(this.statorT, 40 + (this.statorCoolOn ? 30 : 160) * st.grossMW / 600, dt, this.statorCoolOn ? 60 : 120);
+    if (this.statorT > 120 && st.synchronized && !st.turbineTripped) { sim.tripTurbine(); this._maint.pushMsg('固定子 温度高 (>120℃): タービントリップ', this.t); }
     // 主操作盤の「昇速」から始めた時は、保持を定格にして追従させる (タービン画面の TG 復帰から始めた時は 53-01 の保持の設定のまま)
     if (sim.rolling && !st.synchronized && !st.turbineTripped && !tb.rolling) { tb.rolling = true; tb.hold = RATED_RPM; }
     else if (!sim.rolling && !st.synchronized) { tb.rolling = false; tb.brk = false; }
@@ -392,7 +429,8 @@
       vac: fc.cond.vac,
       bypLube: this._bypFlag('lube'),
       onTrip: function (msg) { sim.tripTurbine(); self._maint.pushMsg(msg, self.t); },
-      onFault: function (eq, msg) { self._maint.reportFault(eq, msg, self.t); }
+      onFault: function (eq, msg) { self._maint.reportFault(eq, msg, self.t, function (e) { self._applyBroken(e); }); },
+      extraVib: (broken.brg ? 3 : 0) + (!tb.drainOpen && tb.rpm > 50 && tb.rpm < 1500 && sim.hpMetalTempC < 200 ? 2.5 : 0)   // 冷えたタービンでドレンを閉じたまま昇速すると、たまった水で振動が出る
     });
     if (st.synchronized) { tb.brk = true; tb.rolling = true; tb.rpm = RATED_RPM; tb.hold = RATED_RPM; }
     else {
@@ -402,6 +440,13 @@
       if (sim.rolling || sim.speedRpm > 5) { tb.rpm = sim.speedRpm; tb.rpmRef = sim.soakActive ? Math.min(1500, tb.hold) : (sim.rolling ? tb.hold : 0); }
     }
 
+    // 自動同期 (主操作盤の「並列」): 押した後、位相が合った時に遮断器が入る
+    if (this.syncAuto) {
+      var ph0 = this._syncPh; this._syncPh = tb.phase;
+      if (st.synchronized || st.turbineTripped || !sim.rolling) this.syncAuto = false;
+      else if (Math.abs(tb.phase) < 8 || (ph0 != null && ph0 < 0 && tb.phase >= 0 && tb.phase - ph0 < 180)) { tb.phase = 0; this.syncAuto = false; var sr = this.act('brk-close'); if (typeof sr === 'string') this._maint.pushMsg(sr, this.t); }
+    } else this._syncPh = null;
+
     // 6. 排煙環境対策 AQCS (SCR / ESP / FGD / CEMS)
     // 6a. SCR 脱硝 (触媒活性温度域 310..420℃)
     aq.scr.catTempC = clamp(relax(aq.scr.catTempC, st.burning ? (320 + loadF * 50) : 30, dt, 35), 25, 450);
@@ -409,7 +454,8 @@
     if (aq.scr.nh3Auto) {
       aq.scr.nh3ValvePct = st.burning && aq.scr.catTempC > 290 ? clamp(aq.scr.noxInPpm / 3.45, 0, 100) : 0;
     }
-    var scrEffBase = (aq.scr.catTempC >= 300 && aq.scr.catTempC <= 425 && !broken.scr) ? 0.92 : (aq.scr.catTempC >= 250 ? 0.45 : 0.05);
+    if (broken.scr) aq.scr.nh3ValvePct = Math.min(aq.scr.nh3ValvePct, 50);   // 注入制御弁の不調: 半分までしか開かない (負荷を下げれば規制の内に戻る)
+    var scrEffBase = (aq.scr.catTempC >= 300 && aq.scr.catTempC <= 425) ? 0.92 : (aq.scr.catTempC >= 250 ? 0.45 : 0.05);
     var nh3Ratio = aq.scr.noxInPpm > 1 ? (aq.scr.nh3ValvePct * 3.45 / aq.scr.noxInPpm) : 0;
     var deNoxFrac = clamp(Math.min(nh3Ratio, 1.05) * scrEffBase, 0, 0.96);
     aq.scr.noxOutPpm = clamp(relax(aq.scr.noxOutPpm, aq.scr.noxInPpm * (1 - deNoxFrac), dt, 10), 0, 450);
@@ -419,7 +465,7 @@
     // 6b. ESP 電気集塵機 (4区画)
     var espOn = 0;
     for (var fi = 0; fi < 4; fi++) {
-      var on = aq.esp.fields[fi] && !(broken.esp && fi === 3);
+      var on = aq.esp.fields[fi];
       if (on) espOn++;
       aq.esp.kv[fi] = on ? (58 - fi * 1.5 - (aq.esp.hopperPct > 85 ? 12 : 0)) : 0;
     }
@@ -433,7 +479,6 @@
 
     // 6c. 湿式石灰石-石膏 FGD 脱硫
     var fgdPumps = aq.fgd.circPumps.filter(function (p) { return p.run; }).length;
-    if (broken.fgd && fgdPumps > 0) fgdPumps = Math.max(0, fgdPumps - 1);
     aq.fgd.soxInPpm = st.burning ? clamp(180 + loadF * 440, 0, 900) : 0;
     if (aq.fgd.limeAuto) {
       aq.fgd.limeFeedPct = st.burning ? clamp(70 + (5.45 - aq.fgd.slurryPh) * 55, 0, 100) : 0;
@@ -452,9 +497,8 @@
     var chemRate = (aq.scr.nh3ValvePct * 0.8) + (aq.fgd.limeFeedPct * 0.9) + (aq.envPenaltyActive ? 450 : 0);
     this._money.step(dt, st.synchronized ? st.netMW : 0, st.heatInputMW, chemRate);
     this._maint.step(dt, this.t, function (eq) {
-      if (eq === 'bfp' && sim.clearFaultByType) sim.clearFaultByType('feed.capacity');
-      if (eq === 'gah') coal.gah.foulingPct = Math.min(coal.gah.foulingPct, 8);
-    });
+      self._healBroken(eq);
+    }, function (eq) { self._applyBroken(eq); });
     var alms = this.collectAlarms(st);
     this._hist.recordAlarms(this.t, alms);
     this._hist.maybeSnapshot(this.t, function () { return self.serialize(); });
@@ -479,7 +523,8 @@
       aq.scr.noxOutPpm > 65 ? 2 : (aq.scr.noxOutPpm > 45 ? 1 : 0),
       aq.fgd.soxOutPpm > 45 ? 2 : (aq.fgd.soxOutPpm > 25 ? 1 : 0),
       (aq.esp.dustOutMgM3 > 15 || aq.esp.hopperPct > 88) ? 2 : ((aq.esp.dustOutMgM3 > 10 || aq.esp.hopperPct > 75) ? 1 : 0),
-      st.lifeConsumption > 0.05 ? 1 : 0,
+      st.synchronized && st.loadRateMWmin > st.allowableLoadRateMWmin * 1.5 ? 1 : 0,
+      this.statorT > 80 ? 2 : (!this.statorCoolOn && st.synchronized ? 1 : 0),
       st.turbineTripped ? 2 : 0,
       (!st.burning && st.drumPressureMPa > 3.0) ? 2 : 0
     ];
@@ -512,7 +557,8 @@
       if (on && !sim.burning) return 'MFT 作動中／未点火 (パージ・点火が必要)';
       if (on && coal.mills[mi].bunkerPct < 5) return 'バンカ残量不足';
       if (on && !coal.paf.some(function (p) { return p.run; })) return '一次通風機 PAF 運転が必要';
-      coal.mills[mi].run = on;
+      if (on && coal.mills[mi].bad) return coal.mills[mi].id + ' は故障中';
+      coal.mills[mi].run = on; coal.mills[mi].man = !on; coal.mills[mi].trip = false;
       return true;
     }
     if ((m = /^paf-(start|stop)-(1|2)$/.exec(name))) { coal.paf[+m[2] - 1].run = m[1] === 'start'; return true; }
@@ -522,8 +568,8 @@
       sim.stopFan(fid);
       return true;
     }
-    if (name === 'oil-on') { coal.oilGunOn = true; return true; }
-    if (name === 'oil-off') { coal.oilGunOn = false; return true; }
+    if (name === 'oil-on') { if (!sim.burning) return '未点火 (点火すると自動で入る)'; sim.setOilGun(true); return true; }
+    if (name === 'oil-off') { sim.setOilGun(false); return true; }
     if ((m = /^gah-(start|stop)-(1|2)$/.exec(name))) { coal.gah.run[+m[2] - 1] = m[1] === 'start'; return true; }
     if (name === 'gah-soot') {
       coal.gah.foulingPct = clamp(coal.gah.foulingPct - 18, 2, 80);
@@ -560,8 +606,8 @@
       sim.stopBfp(bi);
       return true;
     }
-    if (name === 'mbfp-start') { this.mbfpRun = true; return true; }
-    if (name === 'mbfp-stop') { this.mbfpRun = false; return true; }
+    if (name === 'mbfp-start') return callEng(function () { return sim.mdbfpRunning || sim.startMdbfp(); });
+    if (name === 'mbfp-stop') { sim.stopMdbfp(); return true; }
     if (name === 'lph-on') { sim.setLpHeater(true); return true; }
     if (name === 'lph-off') { sim.setLpHeater(false); return true; }
     if (name === 'hph-on') { sim.setHpHeater(true); return true; }
@@ -573,17 +619,29 @@
     if (fcr !== null) return fcr;
 
     // タービン・バイパス・発電機
-    if (name === 'byp-auto') { this.bypass.auto = true; return true; }
-    if (name === 'byp-man') { this.bypass.auto = false; return true; }
-    if (name === 'hpb-up') { this.bypass.auto = false; this.bypass.hpbPct = clamp(this.bypass.hpbPct + 10, 0, 100); return true; }
-    if (name === 'hpb-dn') { this.bypass.auto = false; this.bypass.hpbPct = clamp(this.bypass.hpbPct - 10, 0, 100); return true; }
-    if (name === 'lpb-up') { this.bypass.auto = false; this.bypass.lpbPct = clamp(this.bypass.lpbPct + 10, 0, 100); return true; }
-    if (name === 'lpb-dn') { this.bypass.auto = false; this.bypass.lpbPct = clamp(this.bypass.lpbPct - 10, 0, 100); return true; }
+    if (name === 'byp-auto') { sim.setBpv(-1); sim.setLpb(-1); return true; }
+    if (name === 'byp-man') { sim.setBpv(sim.bpvPos); sim.setLpb(sim.lpbPos); return true; }
+    if ((m = /^(hpb|lpb)-(up|dn)$/.exec(name))) {
+      if (sim.bpvMan < 0) sim.setBpv(sim.bpvPos); if (sim.lpbMan < 0) sim.setLpb(sim.lpbPos);
+      var bs10 = m[2] === 'up' ? 1 : -1, stp = function (v) { return bs10 > 0 ? Math.floor(v * 10 + 1.001) / 10 : Math.ceil(v * 10 - 1.001) / 10; };
+      if (m[1] === 'hpb') sim.setBpv(clamp(stp(sim.bpvMan), 0, 1)); else sim.setLpb(clamp(stp(sim.lpbMan), 0, 1));
+      return true;
+    }
     if (name === 'stator-on') { this.statorCoolOn = true; return true; }
     if (name === 'stator-off') { this.statorCoolOn = false; return true; }
     if (name === 'soak-release') { sim.releaseSoak(); return true; }
 
+    if (name === 'sync-auto') {
+      if (sim.synchronized) return true;
+      if (this.syncAuto) { this.syncAuto = false; return true; }
+      if (!sim.rolling || sim.turbineTripped) return 'タービン未昇速';
+      if (!this._tb.state.avrOn) return '励磁 AVR 入 が必要';
+      if (Math.abs(sim.speedRpm - RATED_RPM) > 30) return '回転数が定格 ' + RATED_RPM + ' rpm ±1% に未達';
+      this.syncAuto = true; this._syncPh = null; return true;
+    }
     if (name === 'brk-close' && !sim.synchronized && !this._bypFlag('sync') && Math.abs(sim.speedRpm - RATED_RPM) > 30) return '回転数が定格 ' + RATED_RPM + ' rpm ±1% に未達';
+    if (name === 'tg-reset' && this._maint.state.broken.brg) return 'タービン 軸受は故障中';
+    if (name === 'tg-reset' && this._maint.state.broken.gen) return '発電機は故障中';
     var tbr = this._tb.act(name, {
       canReset: sim.burning, resetBlockMsg: 'ボイラ点火・昇圧が必要',
       minSteamOk: sim.drumPressureMPa >= 3.0, steamMsg: 'ドラム圧力 >= 3.0 MPa 必要',
@@ -605,10 +663,10 @@
     if (name === 'scr-man') { aq.scr.nh3Auto = false; return true; }
     if (name === 'scr-nh3-up') { aq.scr.nh3Auto = false; aq.scr.nh3ValvePct = clamp(aq.scr.nh3ValvePct + 5, 0, 100); return true; }
     if (name === 'scr-nh3-dn') { aq.scr.nh3Auto = false; aq.scr.nh3ValvePct = clamp(aq.scr.nh3ValvePct - 5, 0, 100); return true; }
-    if ((m = /^esp-field-(1|2|3|4)-(on|off)$/.exec(name))) { aq.esp.fields[+m[1] - 1] = m[2] === 'on'; return true; }
+    if ((m = /^esp-field-(1|2|3|4)-(on|off)$/.exec(name))) { if (m[2] === 'on' && aq.esp.bad === +m[1] - 1) return '電気集塵機 ' + m[1] + ' 区画は故障中'; aq.esp.fields[+m[1] - 1] = m[2] === 'on'; return true; }
     if (name === 'ash-evac-on') { aq.esp.ashEvacOn = true; return true; }
     if (name === 'ash-evac-off') { aq.esp.ashEvacOn = false; return true; }
-    if ((m = /^fgd-cp-(start|stop)-(1|2|3)$/.exec(name))) { aq.fgd.circPumps[+m[2] - 1].run = m[1] === 'start'; return true; }
+    if ((m = /^fgd-cp-(start|stop)-(1|2|3)$/.exec(name))) { if (m[1] === 'start' && aq.fgd.circPumps[+m[2] - 1].bad) return '循環ポンプ ' + m[2] + ' は故障中'; aq.fgd.circPumps[+m[2] - 1].run = m[1] === 'start'; return true; }
     if (name === 'fgd-lime-auto') { aq.fgd.limeAuto = true; return true; }
     if (name === 'fgd-lime-man') { aq.fgd.limeAuto = false; return true; }
     if (name === 'fgd-lime-up') { aq.fgd.limeAuto = false; aq.fgd.limeFeedPct = clamp(aq.fgd.limeFeedPct + 5, 0, 100); return true; }
@@ -630,7 +688,7 @@
       core: C.captureSimProps(this.sim, ['def', 'ic']),
       bop: {
         coal: deepClone(this.coal), boiler: deepClone(this.boiler),
-        fc: this._fc.serialize(), mbfpRun: this.mbfpRun,
+        fc: this._fc.serialize(), statorT: this.statorT, bfpFault: this._bfpFault, millTr: this._millTr,
         tb: this._tb.serialize(), bypass: deepClone(this.bypass), statorCoolOn: this.statorCoolOn,
         aqcs: deepClone(this.aqcs), byp: deepClone(this.byp),
         maint: this._maint.serialize(), money: this._money.serialize(),
@@ -645,7 +703,7 @@
     C.restoreSimProps(this.sim, obj.core, ['def', 'ic']);
     var b = obj.bop;
     this.coal = deepClone(b.coal); this.boiler = deepClone(b.boiler);
-    this._fc.restore(b.fc); this.mbfpRun = b.mbfpRun;
+    this._fc.restore(b.fc); this.statorT = b.statorT == null ? 60 : b.statorT; this._bfpFault = b.bfpFault || null; this._millTr = b.millTr || 0; this.syncAuto = false; this._wasBurning = this.sim.burning;
     this._tb.restore(b.tb); this.bypass = deepClone(b.bypass); this.statorCoolOn = b.statorCoolOn;
     this.aqcs = deepClone(b.aqcs);
     Object.assign(this.byp, deepClone(b.byp));
@@ -660,6 +718,7 @@
 
   SteamBOP.prototype.getState = function () {
     var st = this.sim.getState();
+    this.coal.oilGunOn = !!st.oilGunOn;
     var alms = this.collectAlarms(st);
     var fc = this._fc.state;
     return {
@@ -667,7 +726,7 @@
       coal: this.coal, boiler: this.boiler,
       dw: fc.dw, cst: fc.cst, mu: fc.mu, hw: fc.hw, cp: fc.cp, cpFlowTph: fc.cpFlowTph,
       pol: fc.pol, secCond: fc.secCond, da: fc.da, mbfpRun: this.mbfpRun,
-      tb: this._tb.state, gridHz: GRID_HZ, cond: fc.cond, bypass: this.bypass, statorCoolOn: this.statorCoolOn,
+      tb: this._tb.state, gridHz: GRID_HZ, cond: fc.cond, bypass: this.bypass, statorCoolOn: this.statorCoolOn, statorT: this.statorT, syncAuto: this.syncAuto,
       aqcs: this.aqcs,
       byp: this.byp, broken: this._maint.state.broken, reports: this._maint.state.reports,
       money: this._money.state, alarms: alms, alarmHist: this._hist.alarmHist,

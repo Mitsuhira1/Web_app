@@ -36,7 +36,7 @@
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="t6-step1-v3.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="t6-v3-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -71,10 +71,13 @@
 </div>
 <script>
   const STEPS = [
-    { t: "1. カードを1枚出す", d: "自分の番になったら、手札から出すカードを1枚選びます。全員が伏せて同時に出します。", src: "t6-step1-v3.mp4" },
-    { t: "2. いっせいに公開して配置", d: "全員のカードをいっせいに公開し、小さい順に、末尾が自分より小さい一番近い列の末尾へ置かれます。", src: "t6-step2.mp4" },
-    { t: "3. 6枚目は引き取り", d: "列の6枚目を置いた人は、その列の5枚を全部引き取り、カードの牛の数が失点になります。", src: "t6-step3-v2.mp4" },
-  ];
+  {"t": "1. 何をするゲーム？", "d": "数字のカードを4つの列に並べていくゲームです。カードの上の小さい牛の数が失点で、列のカードを引き取ると増えます。10ターンで、失点がいちばん少ない人の勝ちです。", "src": "t6-v3-step1.mp4"},
+  {"t": "2. カードを1枚出す", "d": "手札から1枚選んで出します。ほかの人も同時に選び、そろうまでは見えません。そろったら公開して、小さい数から順に列へ置きます。", "src": "t6-v3-step2.mp4"},
+  {"t": "3. 置く列の決まり", "d": "カードは、列の最後のカードが自分より小さくて、いちばん近い列に置かれます。68なら、最後が64の、3列目です。", "src": "t6-v3-step3.mp4"},
+  {"t": "4. 6枚目は引き取り", "d": "1列に置けるのは5枚までです。6枚目を置いた人は、前の5枚を引き取り、牛の数が失点になります。", "src": "t6-v3-step4.mp4"},
+  {"t": "5. どの列にも置けない時", "d": "どの列の最後のカードよりも小さいカードは、置ける列がありません。好きな列を1つ選んで引き取り、出したカードがその列の1枚目になります。", "src": "t6-v3-step5.mp4"},
+  {"t": "6. おしまいと勝ち負け", "d": "10ターン目に最後の1枚を出したら、おしまいです。失点がいちばん少ない人の勝ちです。", "src": "t6-v3-step6.mp4"}
+];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');
   const cap = document.getElementById('cap');

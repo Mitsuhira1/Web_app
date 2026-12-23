@@ -117,20 +117,20 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 #coreMap{height:120px !important;width:auto !important;display:block;margin:0 auto}
 .evlog{height:66px;overflow:hidden;background:#0b0e0b;color:#dce8c8;font-size:10.5px;line-height:13px;padding:2px 5px;font-family:Consolas,monospace}
 .sbtn{min-width:26px}
-#azGuard{display:flex;align-items:center;gap:10px}
-#azCover{width:86px;height:40px;background:rgba(200,40,30,.35);border:2px solid #7a1d14;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;cursor:pointer}
-#azCover.open{display:none}
-#azBtn{width:86px;height:40px;background:#a31f14;color:#fff;font-size:16px;font-weight:700;letter-spacing:2px}
 </style>
+<link rel="stylesheet" href="../css/manual.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/ctlsw.css">
+<link rel="stylesheet" href="../css/azcover.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/sizes.css">
+<link rel="stylesheet" href="../css/dcstop.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="./bn800-tabs.css">
+<link rel="stylesheet" href="../css/np-main.css">
 <style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}
 .pps-scope .b7s{display:grid;grid-template-columns:minmax(0,1fr) 96px 78px;gap:5px;align-items:center;margin-bottom:2px}
 .pps-scope .b7s .lb{font-size:11px;font-weight:700;color:#141614;white-space:nowrap;overflow:hidden}
@@ -175,14 +175,15 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
  </div>
 </header>
 <main id="simStage"><div id="board">
-<div id="hdr">
- <span class="plate">4号機 BN-800 ナトリウム冷却 高速炉</span>
- <span class="lbl">電気出力</span><div class="hwin num"><span id="hMWe">880</span><small>MWe</small></div>
- <span class="lbl">熱出力</span><div class="hwin num"><span id="hMWt">2,100</span><small>MWt</small></div>
- <span class="lbl">負荷設定</span><div class="hwin num"><span id="hLoad">880</span><small>MWe</small></div>
- <span class="lbl">時刻</span><div class="hwin num" id="hClock">00:00:00</div>
+<div class="dcs-top dcs-tall"><div id="hdr" class="dcs-r1">
+ <span class="dcs-badge">NUC-04</span>
+ <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="hClock">00:00:00</span><span class="dcs-m">4号機 BN-800&nbsp;&nbsp;高速増殖炉&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no">11-01</span></div>
+ <span class="dcs-lab">電気出力</span><div class="hwin num dcs-val"><span id="hMWe">880</span><small>MWe</small></div>
+ <span class="dcs-lab">熱出力</span><div class="hwin num dcs-val"><span id="hMWt">2,100</span><small>MWt</small></div>
+ <span class="dcs-lab">負荷設定</span><div class="hwin num dcs-val"><span id="hLoad">880</span><small>MWe</small></div>
+ <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs"><button class="tabbtn on" data-view="main">主操作盤</button><button class="tabbtn" data-view="nis">核計装・炉心</button><button class="tabbtn" data-view="pri">1次系・IHX</button><button class="tabbtn" data-view="sg">2次系・SG</button><button class="tabbtn" data-view="tb">タービン・復水器</button><button class="tabbtn" data-view="saf">安全系・保護</button><button class="tabbtn" data-view="rec">記録・保守</button><button class="tabbtn" data-view="sys">系統盤</button><span class="tstat num" id="tabStat" style="margin-left:auto;color:#e8e6da"></span></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / CORE">核計装・炉心</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="PRIMARY SODIUM / IHX">1次系・IHX</button><button class="tabbtn dcs-tab" data-view="sg" data-dcs-en="SECONDARY SODIUM / SG">2次系・SG</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="SAFETY / PROTECTION">安全系・保護</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
@@ -246,14 +247,14 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3000 rpm</span></div>
-   <div class="row" style="gap:10px;align-items:flex-end"><span class="lamp" id="tgLamp" hidden></span><button id="tgReset" class="grn">TG 復帰</button><button id="tgTrip" class="drk">TG トリップ</button><div class="dwin num" style="display:none" id="wTv">100</div><span class="lamp" id="cbLamp" hidden></span><button id="cbOn" class="grn">遮断器 入</button><button id="cbOff">切</button><span class="lbl">真空</span><div class="dwin num" style="width:46px" id="wVac">95</div></div>
+   <div class="row" style="gap:10px;align-items:flex-end"><span class="lamp" id="tgLamp" hidden></span><button id="tgReset" class="grn">TG 復帰</button><button id="tgTrip" class="drk">TG トリップ</button><div class="dwin num" style="display:none" id="wTv">100</div><span class="lamp" id="cbLamp" hidden></span><div class="row" style="flex-direction:column;gap:0"><span class="lbl">遮断器</span><div class="row"><button id="cbOff">切</button><button id="cbOn" class="grn">入</button></div></div><span class="lbl">真空</span><div class="dwin num" style="width:46px" id="wVac">95</div></div>
   </div>
  </div>
 </div>
 <div id="desk">
  <div id="tripBox" style="min-width:0">
   <div class="cvttl"><span class="lbl" style="color:#fff">緊急停止 АЗ</span><span class="tagno">A3-1</span></div>
-  <div class="tripops"><div id="azGuard"><div id="azCover" title="カバーを開く">カバー</div><button id="azBtn" hidden>АЗ</button></div><button id="azReset">АЗ 復帰</button></div>
+  <div class="tripops"><div class="azguard" id="azGuard"><div class="azwell"><button id="azBtn">АЗ</button></div><div class="azcover" id="azCover" role="button" tabindex="0" aria-label="カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button id="azReset">АЗ 復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">崩壊熱除去 (空気冷却器 AHX)</span><span class="tagno">62-01</span></div>
@@ -293,14 +294,17 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
   <div class="lbl" style="white-space:normal;line-height:15px;margin-top:8px">設定値は BN-800 の公開値が無いため BN-600 の公表例にならった推定。АП (出力降下) は ГЦН-1 1 台停止で 60%、タービントリップで 30%。</div></div>
  <div class="panel"><div class="phead"><span class="t">受動的安全・崩壊熱除去</span><span class="tagno">62-11</span></div><div id="safOps"></div></div>
 </div></div>
-<div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" style="height:100%;padding:0;background:#3f4448"><svg id="sysSvg" viewBox="0 0 1268 712" style="width:100%;height:100%"></svg></div></div>
+<div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" style="height:100%;padding:0;background:#3f4448"></div></div>
 </div></main>
+<script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
+<script src="../js/manwin.js"></script>
 <script src="../js/difficulty.js"></script>
 
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/engine-bn800.js"></script>
+<script src="../js/plants/sbo.js"></script>
 <script src="../js/motor-bus.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
@@ -311,11 +315,14 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
 <script src="../js/dial.js"></script>
 <script src="../js/ctlsw.js"></script>
 <script src="../js/bop-common.js"></script>
+<script src="../js/azcover.js"></script>
 <script src="./bn800-ui.js"></script>
 <script src="../js/mimic.js"></script>
 <script src="./bn800-namimic.js"></script>
 <script src="./bn800-tabs.js"></script>
 <script src="./bn800-turbmimic.js"></script>
+<script src="../js/np-sysdiag.js"></script>
+<script src="../js/dcstop.js"></script>
 <script src="../js/seg.js"></script>
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>

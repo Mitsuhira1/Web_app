@@ -76,6 +76,8 @@ body.ppstd .stat.on.blink::before{animation:statBlink 1s steps(1,end) infinite}
 @keyframes statBlink{0%{background:var(--lit)}62%{background:var(--lens)}}
 html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) body.ppstd .stat{font-size:10px}
 /* 状態をボタンの光で出すので、行の横の小さいランプ(弁・遮断器など)は見せない */
+body.ppstd #azBtn[hidden]{display:none !important}   /* 4〜7号機の停止ボタン: カバーを開けるまで出さない・押せない */
+body.ppstd #azGuard:has(>#azCover){min-width:86px;display:flex;justify-content:center}
 body.ppstd .lamp.vh{display:none !important}
 
 /* ---------- 銘板(見出し)とタグ番号の札 ---------- */
@@ -224,3 +226,6 @@ body.ppstd .tstat{color:#111312}
 :is(.safe-layout,.aqcs-layout,.grid-layout):is(#_,*)>:is(.safe-top,.aqcs-top,.grid-top){flex:0 1 auto !important}
 .grid-layout:is(#_,*)>.grid-top{flex:0 0 auto !important}
 #view-grid .panel.grow>.gis-low:is(#_,*){flex:none !important}
+/* 現場報告 (61-01): 盤を伸ばさない決まり (.panel.grow) で用紙の 12 行がつぶれて見えなくなっていた。行の高さを決めて全部見せる (2026-12-23) */
+.rep-panel .logrow:is(#_,*){flex:0 0 21px}
+.rep-panel .logrow:is(#_,*):last-child{flex-basis:20px}

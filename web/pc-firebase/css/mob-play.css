@@ -435,12 +435,10 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 /* ================================================================
  * 縮めて表示する場面(js/boards/nine.js。--ns = 縮める割合)の字と押す所を、縮めた後でも読める・押せる大きさにする */
 .mp .nine-scene{--f11:calc(11px/var(--ns,1));--f12:calc(12px/var(--ns,1))}
-.mp .cy2-name,.mp .sk2-name,.mp .cy2-plate .by{font-size:var(--f12);letter-spacing:0}
-.mp .cy2-namerow>:not(.cy2-name),.mp .sk2-name.mine{display:none}
-.mp .cy2-plate .by{left:calc(100% - 12px);right:auto;bottom:-8px;padding:1px 9px;max-width:calc(62px/var(--ns,1));box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
+.mp .cy3-name,.mp .cy3-rcell{font-size:var(--f12);letter-spacing:0}
+.mp .cy3-lives{display:none}.mp .cy3-reveal{font-size:calc(13px/var(--ns,1))}.mp-v .cy3-say b{font-size:66px}.mp-v .cy3-before{width:170px;font-size:27px}
+.mp .sk3-name.mine{display:none}.mp .sk3-pts i{width:calc(14px/var(--ns,1));height:calc(14px/var(--ns,1))}.mp .sk3-pass{font-size:var(--f12)}.mp-v .sk3-say b{font-size:60px}.mp-v .sk3-say.small b{font-size:46px}.mp-v .sk3-say b u{font-size:23px}.mp-v .sk3-rcards{max-width:440px}
 .mp .ld3-side{display:contents}
-.mp .cy2-hchip{font-size:calc(13px/var(--ns,1))}.mp .cy2-harr{font-size:var(--f12)}
-.mp .sk2-seal small,.mp .nine-scene [class^="sk2-"] .u{font-size:var(--f12)}
 .mp .ld3-nm,.mp .ld3-pick .lb,.mp .ld3-pick .qty .u,.mp .ld3-bubble .u{font-size:var(--f12)}
 .mp-h .ld3-pick{transform:translate(-50%,-50%) scale(1.36)}.mp-h .ld3-pick .lb,.mp-h .ld3-pick .qty .u{font-size:calc(8.8px/var(--ns,1))}
 .mp-v .ld3-pick.mob{width:490px;padding:12px 8px;row-gap:14px}.mp-v .ld3-pick.mob .faces{gap:4px}.mp-v .ld3-pick.mob .ld3-face{width:70px;height:70px}.mp-v .ld3-pick.mob .ld3-face svg{width:46px;height:46px}

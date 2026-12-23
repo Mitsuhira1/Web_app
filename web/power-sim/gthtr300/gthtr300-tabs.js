@@ -9,7 +9,9 @@
   function relax(v, t, dt, tau) { return v + (t - v) * (1 - Math.exp(-dt / tau)); }
   function fmt(v, d) { return (isFinite(v) ? v : 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
   var RPM = 3600, MWT = 600, FLOW = 443.7;
-  var M = { vib: 1.0, brgT: 60, phase: 0 };
+  function initM(cold) { return { vib: 1.0, brgT: 60, phase: 0 }; }
+  var M = initM(false);
+  function resetAux() { Object.assign(M, initM()); }
   function step(dt) {
     var g = S().getState();
     M.vib = relax(M.vib, 0.3 + g.rpm / RPM * 0.9 + (Math.abs(g.rpm - 2200) < 150 ? 1.4 : 0), dt, 5);
@@ -57,46 +59,46 @@
   nis += '<div class="col"><div class="panel fix">' + ttl('制御棒 30 対・後備停止系 (挿入)', '13-71') + strip('13-72', '炉心側', 'ri', 0, 100, '%') + strip('13-73', '反射体側', 'ro', 0, 100, '%') +
     strip('13-74', '後備停止系 RSS', 'rss', 0, 100, '%') + '<div class="pps-cells">' + cell('炉心側', 'ri-in', '挿入', 'riI', 'ri-out', '引抜', 'riO') + cell('反射体側', 'ro-in', '挿入', 'roI', 'ro-out', '引抜', 'roO') +
     cell('停止', 'r-stop', '炉心側', 'rsI', 'ro-stop', '反射体', 'rsO') + '</div></div>';
-  nis += '<div class="panel grow">' + ttl('炉出口温度 制御', '13-11') + '<div class="pps-cells">' + cell('制御棒', 'r-man', '手動', 'rM', 'r-auto', '自動', 'rA') +
+  nis += '<div class="panel grow">' + ttl('炉出口温度 制御', '13-15') + '<div class="pps-cells">' + cell('制御棒', 'r-man', '手動', 'rM', 'r-auto', '自動', 'rA') +
     '<div><span class="lab">引抜阻止</span><span class="grow">' + ind('阻止', 'blk', 'am') + '</span></div></div>' + strip('13-14', '炉出口 温度', 'tOut', 400, 950, '℃', rzH(85)) +
     '<div class="ma-bank"><div class="ma" data-ma="g10to"></div></div></div></div>';
   nis += '</div></div>';
 
   /* ---- 炉心・ヘリウム ---- */
   var pri = '<div class="c8v"><div class="vgrid g3p">';
-  pri += '<div class="col"><div class="panel fix">' + ttl('炉心温度', '21-01') + strip('21-02', '燃料 (最高)', 'tF', 0, 1500, '℃', rzH(83)) + strip('21-03', '黒鉛 (平均)', 'tG', 0, 1100, '℃', rzH(91)) +
+  pri += '<div class="col"><div class="panel fix">' + ttl('炉心温度', '21-40') + strip('21-02', '燃料 (最高)', 'tF', 0, 1500, '℃', rzH(83)) + strip('21-03', '黒鉛 (平均)', 'tG', 0, 1100, '℃', rzH(91)) +
     strip('21-04', '炉入口 He', 'tIn', 0, 700, '℃') + strip('21-05', '炉出口 He', 'tOut', 0, 950, '℃', rzH(92)) + strip('21-06', '炉内 温度上昇', 'dT', 0, 400, '℃') +
     '<div class="fz">' + kv('出口設定', 'toSet', '℃') + kv('中性子出力', 'nP', '%') + '</div></div>' + rec('c8trP', '21-21', [['炉出口', '#b8321f'], ['炉入口', '#27407e'], ['燃料', '#2d7a36'], ['黒鉛', '#8a5a14']]) + '</div>';
-  pri += '<div class="col"><div class="panel fix">' + ttl('ヘリウム 1 次系', '22-01') + strip('22-02', 'He 圧力', 'p', 0, 8, 'MPa', rzH(91)) + strip('22-03', 'He 流量', 'flow', 0, 500, 'kg/s') +
+  pri += '<div class="col"><div class="panel fix">' + ttl('ヘリウム 1 次系', '22-40') + strip('22-07', 'He 圧力', 'p', 0, 8, 'MPa', rzH(91)) + strip('22-03', 'He 流量', 'flow', 0, 500, 'kg/s') +
     strip('22-04', '在庫量', 'inv', 0, 110, '%') + strip('22-05', '在庫量 目標', 'invT', 0, 110, '%') + strip('22-06', 'He 貯蔵タンク', 'tank', 0, 100, '%', rzL(10)) +
     '<div class="pps-cells">' + cell('在庫量 制御', 'iv-man', '手動', 'ivM', 'iv-auto', '自動', 'ivA') + '</div><div class="ma-bank"><div class="ma" data-ma="g10iv"></div></div></div>' +
-    ann('22-21', [['He 圧力 高', 'anZ1'], ['He 圧力 低', 'anZ2'], ['He 流量 低', 'anZ3'], ['インベントリ 手動', 'anZ4'], ['貯蔵タンク 低', 'anZ5'], ['貯蔵タンク 高', 'anZ6'], ['在庫量 偏差 大', 'anZ7'], ['炉出口 温度 高', 'anZ8']]) + '</div>';
+    ann('22-41', [['He 圧力 高', 'anZ1'], ['He 圧力 低', 'anZ2'], ['He 流量 低', 'anZ3'], ['インベントリ 手動', 'anZ4'], ['貯蔵タンク 低', 'anZ5'], ['貯蔵タンク 高', 'anZ6'], ['在庫量 偏差 大', 'anZ7'], ['炉出口 温度 高', 'anZ8']]) + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('停止時冷却系 SCS', '34-11') + strip('34-12', '崩壊熱', 'dH', 0, 45, 'MW') + strip('34-13', '黒鉛 (平均)', 'tG', 0, 1100, '℃') +
-    '<div class="pps-cells">' + cell('SCS', 'scs-off', '停止', 'scsOff', 'scs-on', '起動', 'scsOn', null, null, 1) + '</div></div>';
+    '<div class="pps-cells">' + cell('SCS', 'scs-on', '起動', 'scsOn', 'scs-off', '停止', 'scsOff', null, null, 1) + '</div></div>';
   pri += '<div class="panel fix">' + ttl('炉容器冷却系 VCS (受動)', '34-21') + strip('34-22', 'VCS 除熱', 'vcs', 0, 6, 'MW') +
-    '<div class="pps-cells"><div><span class="lab">VCS</span><span class="grow">' + ind('常時運転', 'vcsOn', 'gn') + '</span></div></div></div>' +
+    '<div class="pps-cells"><div><span class="lab">VCS</span><span class="grow">' + ind('常時 運転', 'vcsOn', 'gn') + '</span></div></div></div>' +
     ann('34-31', [['SCS 運転', 'anQ1'], ['VCS 運転', 'anQ2'], ['黒鉛 温度 高', 'anQ3'], ['燃料 温度 高', 'anQ4'], ['崩壊熱 除去 中', 'anQ5'], ['炉心 ΔT 大', 'anQ6'], ['炉入口 温度 高', 'anQ7'], ['炉出口 温度 低', 'anQ8']]) + '</div>';
   pri += '</div></div>';
 
   /* ---- 再生器・前置冷却器 ---- */
   var sg = '<div class="c8v"><div class="vgrid g3p">';
   sg += '<div class="col"><div class="panel fix">' + ttl('再生熱交換器 (温度効率 95%)', '23-01') + strip('23-02', '高温側 入口', 'tTo', 0, 700, '℃', rzH(91)) + strip('23-03', '高温側 出口', 'tRo', 0, 700, '℃') +
-    strip('23-04', '低温側 入口', 'tCo', 0, 700, '℃') + strip('23-05', '低温側 出口', 'tIn', 0, 700, '℃') + '<div class="fz">' + kv('交換熱量', 'qRec', 'MW') + kv('温度効率', 'eRec', '%') + '</div></div>' +
+    strip('23-04', '低温側 入口', 'tCo', 0, 700, '℃') + strip('23-05', '低温側 出口', 'tRh', 0, 700, '℃') + '<div class="fz">' + kv('交換熱量', 'qRec', 'MW') + kv('温度効率', 'eRec', '%') + '</div></div>' +
     rec('c8trS', '23-21', [['高温側 入口', '#b8321f'], ['高温側 出口', '#27407e'], ['低温側 入口', '#2d7a36'], ['低温側 出口', '#8a5a14']]) + '</div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('前置冷却器 (乾式空冷)', '24-01') + strip('24-02', '除熱', 'qPc', 0, 400, 'MW') + strip('24-03', '入口 He', 'tRo', 0, 300, '℃') +
     strip('24-04', '圧縮機 入口', 'tCi', 0, 60, '℃', rzH(67)) + '<div class="pps-cells winb c4">';
-  for (i = 1; i <= 4; i++) sg += cell('送風機 ' + i, 'fan-stop-' + i, '停止', 'fn' + i + 'Off', 'fan-start-' + i, '起動', 'fn' + i + 'On', null, null, 1);
+  for (i = 1; i <= 4; i++) sg += cell('送風機 ' + i, 'fan-start-' + i, '起動', 'fn' + i + 'On', 'fan-stop-' + i, '停止', 'fn' + i + 'Off', null, null, 1);
   sg += '</div><div class="fz">' + kv('運転台数', 'fanN', '台') + kv('外気', 'amb', '℃') + '</div></div>' + ann('25-21', [['ファン 停止 あり', 'anF1'], ['ファン 全停', 'anF2'], ['圧縮機 入口 温度 高', 'anF3'], ['前置冷却 除熱 低', 'anF4'], ['送風機 1 停止', 'anF5'], ['送風機 2 停止', 'anF6'], ['送風機 3 停止', 'anF7'], ['送風機 4 停止', 'anF8'], ['圧縮機 入口 温度 低', 'anF9'], ['前置冷却器 入口 温度 高', 'anFA'], ['除熱 過大', 'anFB'], ['外気 温度 高', 'anFC']]) + '</div>';
-  sg += '<div class="col"><div class="panel fix">' + ttl('バイパス弁 (圧縮機出口 → 前置冷却器)', '22-21') + strip('22-22', '開度', 'by', 0, 100, '%', rzH(5)) + strip('22-23', '回転数', 'rpm', 0, 4000, 'rpm', rzH(95)) +
+  sg += '<div class="col"><div class="panel fix">' + ttl('バイパス弁 (圧縮機出口 → 前置冷却器)', '22-21') + strip('22-24', '開度', 'by', 0, 100, '%', rzH(5)) + strip('22-23', '回転数', 'rpm', 0, 4000, 'rpm', rzH(95)) +
     '<div class="pps-cells">' + cell('制御', 'by-man', '手動', 'byM', 'by-auto', '自動', 'byA') + '</div><div class="ma-bank"><div class="ma" data-ma="g10by"></div></div></div>' +
     ann('22-31', [['バイパス弁 開', 'anB1'], ['バイパス 手動', 'anB2'], ['再生器 入口 温度 高', 'anB3'], ['タービン 出口 温度 高', 'anB4'], ['バイパス弁 全開', 'anB5'], ['再生器 温度効率 低', 'anB6'], ['再生器 出口 温度 高', 'anB7'], ['炉入口 温度 低', 'anB8'], ['過速度 防止 動作', 'anB9']]) + '</div>';
   sg += '</div></div>';
 
   /* ---- ガスタービン・発電機 ---- */
   var tb = '<div class="c8v"><div class="vgrid g3c">';
-  tb += '<div class="col"><div class="panel fix">' + ttl('ガスタービン (6 段)', '51-11') + strip('51-12', '入口 (炉出口)', 'tOut', 0, 950, '℃', rzH(92)) + strip('51-13', '出口', 'tTo', 0, 700, '℃') +
+  tb += '<div class="col"><div class="panel fix">' + ttl('ガスタービン (6 段)', '51-10') + strip('51-12', '入口 (炉出口)', 'tOut', 0, 950, '℃', rzH(92)) + strip('51-13', '出口', 'tTo', 0, 700, '℃') +
     strip('51-14', 'タービン 仕事', 'wT', 0, 700, 'MW') + '</div>';
-  tb += '<div class="panel fix">' + ttl('圧縮機 (20 段)', '51-21') + strip('51-22', '入口', 'tCi', 0, 60, '℃', rzH(67)) + strip('51-23', '出口', 'tCo', 0, 300, '℃') +
+  tb += '<div class="panel fix">' + ttl('圧縮機 (20 段)', '51-20') + strip('51-25', '入口', 'tCi', 0, 60, '℃', rzH(67)) + strip('51-23', '出口', 'tCo', 0, 300, '℃') +
     strip('51-24', '圧縮機 仕事', 'wC', 0, 500, 'MW') + '<div class="fz">' + kv('正味', 'netW', 'MW') + kv('サイクル効率', 'eta', '%') + '</div></div>';
   tb += '<div class="panel fix">' + ttl('軸振動・軸受', '52-21') + strip('52-22', '軸振動', 'vib', 0, 10, 'mm/s', rzH(70)) + strip('52-23', '軸受温度', 'brgT', 0, 120, '℃', rzH(75)) + '</div>' + ann('52-31', [['軸振動 高', 'anC1'], ['軸受 温度 高', 'anC2'], ['過速度', 'anC3'], ['危険速度 域', 'anC4'], ['軸振動 高高', 'anC5'], ['軸受 温度 高高', 'anC6'], ['低速', 'anC7'], ['圧縮機 出口 温度 高', 'anC8'], ['圧縮機 仕事 過大', 'anC9'], ['タービン 入口 温度 高', 'anCA'], ['タービン 仕事 低', 'anCB'], ['サージ 余裕 低', 'anCC']]) + '</div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('起動・負荷制御 (3600 rpm)', '53-01') + '<div class="fz">' + kv('回転数', 'rpm', 'rpm') + kv('負荷 指令', 'ldRef', 'MW') + '</div>' +
@@ -130,11 +132,12 @@
     '<div class="fz">' + kv('原因', 'why', '') + '</div></div>' + ann('63-12', [['スクラム', 'anA1'], ['RSS 作動', 'anA2'], ['中性子出力 高', 'anA3'], ['周期 短', 'anA4'], ['He 圧力 高', 'anA5'], ['He 圧力 低', 'anA6'], ['He 流量 低', 'anA7'], ['GT トリップ', 'anA8']]) + '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('後備停止系 RSS (B4C ペレット)', '63-21') + strip('63-22', 'RSS 落下', 'rss', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">RSS</span><span class="grow">' + ind('作動', 'rssOn', 'rd') + ind('待機', 'rssRdy', 'gn') + '</span></div>' +
-    '<div><span class="lab">RSS 手動</span><span class="brow b2"><button data-bact="rss">作動</button></span></div></div></div>';
+    '<div><span class="lab">RSS 手動</span><span class="brow b2"><button data-bact="rss">作動</button></span></div>' +
+    '<div><span class="lab">RSS 復旧</span><span class="brow b2"><button data-bact="rss-rst" data-bo="rssLf">復旧</button></span></div></div></div>';
   saf += '<div class="panel fix">' + ttl('制御棒 30 対 (挿入)', '63-31') + strip('63-32', '炉心側', 'ri', 0, 100, '%') + strip('63-33', '反射体側', 'ro', 0, 100, '%') + '</div>';
   saf += '<div class="panel grow">' + ttl('崩壊熱 除去', '63-41') + strip('63-42', '崩壊熱', 'dH', 0, 45, 'MW') + strip('63-43', 'VCS 除熱', 'vcs', 0, 6, 'MW') +
-    '<div class="pps-cells">' + cell('SCS', 'scs-off', '停止', 'scsOff', 'scs-on', '起動', 'scsOn', null, null, 1) +
-    '<div><span class="lab">VCS</span><span class="grow">' + ind('常時運転', 'vcsOn', 'gn') + '</span></div></div></div></div>';
+    '<div class="pps-cells">' + cell('SCS', 'scs-on', '起動', 'scsOn', 'scs-off', '停止', 'scsOff', null, null, 1) +
+    '<div><span class="lab">VCS</span><span class="grow">' + ind('常時 運転', 'vcsOn', 'gn') + '</span></div></div></div></div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(91)) + strip('62-33', '炉出口 温度', 'tOut', 0, 950, '℃', rzH(94)) +
     strip('62-34', '燃料 温度', 'tF', 0, 1500, '℃', rzH(93)) + strip('62-35', 'He 圧力', 'p', 0, 8, 'MPa', rzH(95)) + strip('62-36', 'He 流量', 'flow', 0, 500, 'kg/s') + '</div>' +
     rec('c8trY', '63-51', [['中性子出力', '#b8321f'], ['燃料', '#27407e'], ['RSS', '#2d7a36'], ['制御棒 炉心側', '#8a5a14']]) + '</div>';
@@ -174,12 +177,12 @@
     if (a === 'r-auto') { sim.setRodAuto(true); return true; } if (a === 'r-man') { sim.setRodAuto(false); return true; }
     if (a === 'iv-auto') { sim.setInvAuto(true); return true; } if (a === 'iv-man') { sim.setInv(sim.invTarget); return true; }
     if (a === 'by-auto') { sim.setBypassAuto(true); return true; } if (a === 'by-man') { sim.setBypass(sim.bypass); return true; }
-    if ((m = /^fan-(start|stop)-(\d)$/.exec(a))) { var k = +m[2]; sim.setFans(m[1] === 'start' ? Math.max(sim.precoolFans, k) : Math.min(sim.precoolFans, k - 1)); return true; }
+    if ((m = /^fan-(start|stop)-(\d)$/.exec(a))) { sim.setFan(+m[2] - 1, m[1] === 'start'); return true; }
     if (a === 'scs-on') { sim.setScs(true); return true; } if (a === 'scs-off') { sim.setScs(false); return true; }
     if (a === 'sfc-on') { sim.setSfc(true); return true; } if (a === 'sfc-off') { sim.setSfc(false); return true; }
     if (a === 'tg-trip') { sim.tgTrip('手動'); return true; } if (a === 'tg-reset') { sim.tgReset(); return true; }
     if (a === 'brk-open') { sim.breaker(false); return true; } if (a === 'brk-close') { sim.breaker(true); return true; }
-    if (a === 'sc-rst') { sim.resetScram(); return true; } if (a === 'rss') { sim.rssTrip(); return true; }
+    if (a === 'sc-rst') { sim.resetScram(); return true; } if (a === 'rss') { sim.rssTrip(); return true; } if (a === 'rss-rst') { sim.rssReset(); return true; }
     if ((m = /^slot-(save|load)-(\d)$/.exec(a))) { slot(m[1], +m[2]); return true; }
     return null;
   }
@@ -188,10 +191,12 @@
     var s = S();
     if (op === 'save') {
       var o = {}; Object.keys(s).forEach(function (k) { var v = s[k]; if (typeof v !== 'function' && k !== 'ic' && k !== 'def' && k !== '__ma') o[k] = v; });
-      var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', st: o }));
+      var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', st: o, aux: { M: M } }));
     } else {
       var d = null; try { d = JSON.parse(localStorage.getItem(SLOTKEY + n) || 'null'); } catch (e) { d = null; }
       if (!d || !d.st) return; Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
+      if (d.aux) { Object.assign(M, d.aux.M); }   // 補機 (この盤の状態)。前の版の保存には入っていない
+      hist.length = 0;
     }
     slotInfo();
   }
@@ -256,7 +261,7 @@
     c8trP: [P(0, 950, '℃', '#b8321f', G('tOut')), P(0, 700, '℃', '#27407e', G('tIn')), P(0, 1500, '℃', '#2d7a36', G('tF')), P(0, 1100, '℃', '#8a5a14', G('tG'))],
     c8trZ: [P(0, 8, 'MPa', '#b8321f', G('p'), 1), P(0, 500, 'kg/s', '#27407e', G('flow')), P(0, 110, '%', '#2d7a36', G('inv')), P(0, 100, '%', '#8a5a14', G('tank'))],
     c8trQ: [P(0, 45, 'MW', '#b8321f', G('dH')), P(0, 6, 'MW', '#27407e', G('vcs'), 1), P(0, 1100, '℃', '#2d7a36', G('tG'))],
-    c8trS: [P(0, 700, '℃', '#b8321f', G('tTo')), P(0, 700, '℃', '#27407e', G('tRo')), P(0, 700, '℃', '#2d7a36', G('tCo')), P(0, 700, '℃', '#8a5a14', G('tIn'))],
+    c8trS: [P(0, 700, '℃', '#b8321f', G('tTo')), P(0, 700, '℃', '#27407e', G('tRo')), P(0, 700, '℃', '#2d7a36', G('tCo')), P(0, 700, '℃', '#8a5a14', G('tRh'))],
     c8trF: [P(0, 400, 'MW', '#b8321f', G('qPc')), P(0, 60, '℃', '#27407e', G('tCi')), P(0, 4, '台', '#2d7a36', G('fanN'))],
     c8trB: [P(0, 100, '%', '#b8321f', G('by')), P(0, 4000, 'rpm', '#27407e', G('rpm')), P(0, 700, '℃', '#2d7a36', G('tTo'))],
     c8trG: [P(0, 300, 'MW', '#b8321f', G('mw')), P(0, 4000, 'rpm', '#27407e', G('rpm')), P(0, 700, 'MWt', '#2d7a36', G('th'))],
@@ -268,27 +273,26 @@
   /* ---------------- 表示 ---------------- */
   function vis(id) { var e = $(id); return e && e.style.display !== 'none'; }
   function cur(g) {
-    var tRo = g.tTurbOut - (g.tCoreIn - g.tCompOut);   // 再生器 高温側出口 (熱収支)
     return {
       nP: g.powerFrac * 100, lgN: Math.log10(Math.max(g.powerFrac, 1e-10)), xe: g.xeRel, iR: g.iRel, ri: g.rodIn * 100, ro: g.rodOut * 100, rss: g.rss * 100,
       th: g.thermalMW, dH: g.decayFrac * MWT, lr: g.logRate, tF: g.tFuel, tG: g.tGraph, tIn: g.tCoreIn, tOut: g.tCoreOut, dT: g.tCoreOut - g.tCoreIn,
       p: g.p, flow: g.flow, inv: g.inv * 100, invT: g.invTarget * 100, tank: g.tank / 1.5 * 100, vcs: g.vcsMW || 0,
-      tTo: g.tTurbOut, tRo: tRo, tCo: g.tCompOut, tCi: g.tCompIn, qPc: g.qPrecool, fanN: g.precoolFans, by: g.bypass * 100,
+      tTo: g.tTurbOut, tRo: g.tRecOut, tRh: g.tRecHp, tCo: g.tCompOut, tCi: g.tCompIn, qPc: g.qPrecool, fanN: g.precoolFans, by: g.bypass * 100,
       wT: g.wT, wC: g.wC, netW: g.netW, mw: g.elecMW, rpm: g.rpm, vib: M.vib, brgT: M.brgT
     };
   }
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState();
     var tab = ['nisTab', 'priTab', 'sgTab', 'tbTab', 'safTab', 'recTab'].filter(vis)[0]; if (!tab) return;
-    var root = $(tab), n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e6), 0, 6), per = g.period > 0 && g.period < 9999 ? g.period : null;
+    var root = $(tab), n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e9), 0, 6), per = g.period > 0 && g.period < 9999 ? g.period : null;
     var NUM = cur(g);
     NUM.su1 = lgS; NUM.su2 = clamp(lgS - 0.03, 0, 6); NUM.pa = NUM.nP * 1.01; NUM.pb = NUM.nP; NUM.pc = NUM.nP * 0.99;
     var rp = g.rhoPcm; NUM.rRod = rp.rods; NUM.rXe = rp.xe; NUM.rFu = rp.fuel; NUM.rMo = rp.mod; NUM.rTot = rp.total;
     var V = {};
     Object.keys(NUM).forEach(function (k) { V[k] = fmt(NUM[k], /^(su|xe|iR|p|vcs|lr)$/.test(k) ? 2 : /^(nP|pa|pb|pc|tCi|rTot|vib)$/.test(k) ? 1 : 0); });
-    V.suC = n < 1e-3 ? fmt(n * 1e6) : '------'; V.sur = per ? fmt(26 / per, 2) : '0.00'; V.per = per ? fmt(per) : '∞';
-    V.toSet = fmt(g.tOutSet); V.ldRef = fmt(g.loadRef || 0); V.grid = '60.00'; V.amb = '20'; V.why = g.scramReason || '—';
-    V.qRec = fmt(Math.max(0, g.flow * 5.193 * (g.tCoreIn - g.tCompOut) / 1000)); V.eRec = fmt(g.tTurbOut > g.tCompOut + 1 ? (g.tCoreIn - g.tCompOut) / (g.tTurbOut - g.tCompOut) * 100 : 0, 1);
+    V.suC = n < 1e-3 ? fmt(n * 1e9) : '------'; V.sur = per ? fmt(26 / per, 2) : '0.00'; V.per = per ? fmt(per) : '∞';
+    V.toSet = fmt(g.tOutSet); V.ldRef = fmt(g.loadRef || 0); V.grid = '60.00'; V.amb = fmt(g.tAmb); V.why = g.scramReason || '—';
+    V.qRec = fmt(Math.max(0, g.flowMain * 5.193 * (g.tRecHp - g.tCompOut) / 1000)); V.eRec = fmt(g.tTurbOut > g.tCompOut + 1 ? (g.tRecHp - g.tCompOut) / (g.tTurbOut - g.tCompOut) * 100 : 0, 1);
     V.eta = fmt(g.thermalMW > 1 ? g.elecMW / g.thermalMW * 100 : 0, 1);
     var t1 = [NUM.nP, per || 0, g.tCoreOut, g.tFuel, g.p, g.p, g.flow], u1 = ['%', 's', '℃', '℃', 'MPa', 'MPa', 'kg/s'], d1 = [1, 0, 0, 0, 2, 2, 0];
     SD1.forEach(function (row, k) { V[row[2]] = k === 7 ? (g.tgTripped ? 'トリップ' : '運転') : (k === 1 && !per) ? '∞ s' : fmt(t1[k], d1[k]) + ' ' + u1[k]; });
@@ -299,26 +303,23 @@
       riI: rt[0] > g.rodIn + 0.001, riO: rt[0] < g.rodIn - 0.001, roI: rt[1] > g.rodOut + 0.001, roO: rt[1] < g.rodOut - 0.001, rsI: false, rsO: false,
       rA: g.rodAuto, rM: !g.rodAuto, blk: g.rodBlock, ivA: g.invAuto, ivM: !g.invAuto, byA: g.bypassAuto, byM: !g.bypassAuto,
       scsOn: g.scs, scsOff: !g.scs, vcsOn: true, sfcOn: g.sfc, sfcOff: !g.sfc, tgTr: g.tgTripped, brkOn: g.brk, brkOff: !g.brk,
-      scOn: g.scram, scRdy: !g.scram, rssOn: g.rssTripped, rssRdy: !g.rssTripped,
-      a0L: A.N_HI, a1L: A.PERIOD, a2L: A.T_OUT_HI, a3L: A.FUEL_HI, a4L: A.P_HI, a5L: A.P_LO, a6L: A.FLOW_LO, a7L: A.TG_TRIP
+      scOn: g.scram, scRdy: !g.scram, rssOn: g.rssTripped, rssRdy: !g.rssTripped, rssLf: g.rssLift
     };
     Object.assign(O, {
       anN1: A.N_HI, anN2: A.PERIOD, anN3: g.logRate > 1, anN4: lgS > 5.4 && n < 1e-3, anN5: !g.rodAuto, anN6: g.rodBlock, anN7: g.rssTripped, anN8: g.scram,
-      anZ1: A.P_HI, anZ2: A.P_LO, anZ3: A.FLOW_LO, anZ4: !g.invAuto, anZ5: g.tank < 0.15, anZ6: g.tank > 1.35, anZ7: Math.abs(g.inv - g.invTarget) > 0.05, anZ8: A.T_OUT_HI,
+      anZ1: A.P_HI, anZ2: A.P_LO, anZ3: A.FLOW_LO, anZ4: !g.invAuto, anZ5: A.TANK_LO, anZ6: g.tank > 1.35, anZ7: Math.abs(g.inv - g.invTarget) > 0.05, anZ8: A.T_OUT_HI,
       anQ1: g.scs, anQ2: true, anQ3: g.tGraph > 1000, anQ4: A.FUEL_HI, anQ5: g.scs && g.decayFrac > 0.002, anQ6: g.tCoreOut - g.tCoreIn > 330, anQ7: g.tCoreIn > 620, anQ8: g.tCoreOut < 800 && g.powerFrac > 0.5,
-      anF1: g.precoolFans < 4 && g.precoolFans > 0, anF2: g.precoolFans === 0, anF3: g.tCompIn > 40, anF4: g.thermalMW > 50 && g.precoolFans < 2, anF5: g.precoolFans < 1, anF6: g.precoolFans < 2, anF7: g.precoolFans < 3, anF8: g.precoolFans < 4, anF9: g.tCompIn < 15 && g.flow > 10, anFA: (g.tCompOut || 0) > 160 && g.precoolFans < 4, anFB: (g.qPrecool || 0) > 340, anFC: false,
-      anB1: g.bypass > 0.02, anB2: !g.bypassAuto, anB3: (g.tTurbOut || 0) > 620, anB4: (g.tTurbOut || 0) > 640, anB5: g.bypass > 0.95, anB6: g.tTurbOut > g.tCompOut + 1 && (g.tCoreIn - g.tCompOut) / (g.tTurbOut - g.tCompOut) < 0.9 && g.flow > 50, anB7: g.tCoreIn > 610, anB8: g.tCoreIn < 560 && g.powerFrac > 0.5, anB9: g.rpm > 3780,
+      anF1: g.precoolFans < 4 && g.precoolFans > 0, anF2: g.precoolFans === 0, anF3: g.tCompIn > 40, anF4: g.thermalMW > 50 && g.precoolFans < 2, anF5: !g.fanOn[0], anF6: !g.fanOn[1], anF7: !g.fanOn[2], anF8: !g.fanOn[3], anF9: g.tCompIn < 15 && g.flow > 10, anFA: (g.tCompOut || 0) > 160 && g.precoolFans < 4, anFB: (g.qPrecool || 0) > 340, anFC: A.AMB_HI,
+      anB1: g.bypass > 0.02, anB2: !g.bypassAuto, anB3: (g.tTurbOut || 0) > 620, anB4: (g.tTurbOut || 0) > 640, anB5: g.bypass > 0.95, anB6: g.tTurbOut > g.tCompOut + 1 && (g.tRecHp - g.tCompOut) / (g.tTurbOut - g.tCompOut) < 0.9 && g.flowMain > 50, anB7: g.tCoreIn > 610, anB8: g.tCoreIn < 560 && g.powerFrac > 0.5, anB9: g.rpm > 3780,
       anC1: M.vib > 7, anC2: M.brgT > 90, anC3: g.rpm > 3960, anC4: g.rpm > 1200 && g.rpm < 2400, anC5: M.vib > 9, anC6: M.brgT > 110, anC7: g.rpm < 300 && g.rpm > 1, anC8: (g.tCompOut || 0) > 160, anC9: g.wC > 260, anCA: g.tCoreOut > 870, anCB: g.wT < 50 && g.rpm > 3000, anCC: g.bypass > 0.3 && g.rpm > 3000,
-      anG1: !g.brk, anG2: g.tgTripped, anG3: g.sfc, anG4: g.brk && g.elecMW < -1, anG5: g.elecMW > 290, anG6: false,
+      anG1: !g.brk, anG2: g.tgTripped, anG3: g.sfc, anG4: g.brk && g.elecMW < -1, anG5: g.elecMW > 290, anG6: A.STEP_OUT,
       anA1: g.scram, anA2: g.rssTripped, anA3: A.N_HI, anA4: A.PERIOD, anA5: A.P_HI, anA6: A.P_LO, anA7: A.FLOW_LO, anA8: g.tgTripped
     });
-    if (g.scram) SD1.forEach(function (row) { O[row[2] + 'L'] = true; });
-    for (var j = 1; j <= 4; j++) { O['fn' + j + 'On'] = g.precoolFans >= j; O['fn' + j + 'Off'] = g.precoolFans < j; }
-    [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 盤の残りは予備窓で埋める
-      var h = gd.clientHeight; if (h < 40) return; gd.dataset.fill = '1';
-      var rows = Math.max(1, Math.floor((h - 8 + 2) / (38 + 2))), n = gd.children.length;
-      while (n < rows * 4 || n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
-      while (n > rows * 4 && gd.lastChild && gd.lastChild.className === 'spare') { gd.removeChild(gd.lastChild); n--; }
+    SD1.forEach(function (row, k) { O[row[2] + 'L'] = !!g.trips[k]; });   // スクラムの設定値を超えた信号。スクラムの後は、働いた信号だけが復帰まで残る
+    for (var j = 1; j <= 4; j++) { O['fn' + j + 'On'] = g.fanOn[j - 1]; O['fn' + j + 'Off'] = !g.fanOn[j - 1]; }
+    [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 最後の段の端数だけ予備窓で埋める (空の段は作らない)
+      gd.dataset.fill = '1'; var n = gd.children.length;
+      while (n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
     });
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (tab === 'tbTab' && window.PPDial) {
@@ -332,9 +333,10 @@
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });
   }
 
-  var lastSimT = null;
+  var lastSimT = null, auxSim = null;
   setInterval(function () {
     var sim = S(); if (!sim) return; var g = sim.getState();
+    if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = g.t; } auxSim = sim; }
     var dt = lastSimT == null ? 0 : clamp(g.t - lastSimT, 0, 30); lastSimT = g.t;
     if (dt > 0) step(dt);
     if (!hist.length || g.t - hist[hist.length - 1].t >= 1 || g.t < hist[hist.length - 1].t) {

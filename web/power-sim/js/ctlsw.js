@@ -53,7 +53,7 @@
     var hits = labels.map(function (t, i) {
       var hb = el("button", "pps-hit pl"); hb.type = "button";
       hb.appendChild(el("span", "", t));
-      hb.addEventListener("click", function () { goNext(); });   // 名前を押しても、つまみを押しても、同じく次へ巡回する
+      hb.addEventListener("click", function () { if (opt.step) go(i); else goNext(); });   // 名前を押しても、つまみを押しても、同じく次へ巡回する(step の時は、押した名前の位置へ回す)
       host.appendChild(hb); return hb;
     });
     var CY = 42, RING = 24;
@@ -112,12 +112,13 @@
     if (window.ResizeObserver) new ResizeObserver(relayout).observe(host);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
     new MutationObserver(function () { layout(); }).observe(host, { subtree: true, characterData: true, childList: true });
-    // つまみ: 押すと次の位置へ巡回する(端まで行ったら反対の端へ回る)。名前を押しても同じ
+    // つまみ: 押すと次の位置へ巡回する(端まで行ったら反対の端へ回る)。名前を押しても同じ。
+    // opt.step: 巡回しない(左半分=左へ 1 つ、右半分=右へ 1 つ。端で止まる)。原子炉モードスイッチなど、反対の端へ回ると困る物
     var swTitle = opt.label || (btns[0] && btns[0].parentElement && btns[0].parentElement.previousElementSibling && btns[0].parentElement.previousElementSibling.textContent ? btns[0].parentElement.previousElementSibling.textContent.trim() : labels.join("/"));
     var kl = el("button", "pps-hit kl"), kr = el("button", "pps-hit kr"); kl.type = kr.type = "button";
-    kl.setAttribute("aria-label", swTitle + " 次へ"); kr.setAttribute("aria-label", swTitle + " 次へ");
-    kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } goNext(); });
-    kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } goNext(); });
+    kl.setAttribute("aria-label", swTitle + (opt.step ? " 左へ" : " 次へ")); kr.setAttribute("aria-label", swTitle + (opt.step ? " 右へ" : " 次へ"));
+    kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } if (opt.step) { if (pos > 0) go(pos - 1); } else goNext(); });
+    kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } if (opt.step) { if (pos < n - 1) go(pos + 1); } else goNext(); });
     // つまみをつかんで左右にドラッグしても回る(1 目 = 44px)。実物の切替スイッチと同じく、ドラッグ中も
     // つまみは目盛の位置にピタッと留まり続け、隣の目盛へ移るのは目盛間の 85% まで明確に引いた時だけ
     // (戻る時も同じだけ引かないと戻らない)。離した時は、目に見えている目盛そのものに止まる。
@@ -370,7 +371,7 @@
       var r = on.classList.contains("on"), g = off.classList.contains("on") || (!r && !on.classList.contains("blink"));
       host.classList.toggle("closed", r); host.classList.toggle("open", g);
       host.classList.toggle("rbl", r && on.classList.contains("blink")); host.classList.toggle("gbl", g && off.classList.contains("blink"));
-    } : function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); };
+    } : function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); host.classList.toggle("gbl", !c && on.classList.contains("blink")); };   // 投入を待つ間(自動同期)は、緑が点滅
     sync(); watch([off, on].concat(opt.lamp && document.querySelector(opt.lamp) || []), sync);   // opt.lamp: 状態を持つ灯。変わったらすぐ写す
     if (opt.poll) setInterval(sync, 500);
     return host;

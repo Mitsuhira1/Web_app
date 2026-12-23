@@ -377,7 +377,7 @@
       var A = function (a) { return '[data-bact="' + a + '"]'; };
       var sels = [
         [A('ctime-1'), A('ctime-10'), A('ctime-100')],
-        { b: [A('mode-shutdown'), A('mode-refuel'), A('mode-startup'), A('mode-run')], span: 150 },
+        { b: [A('mode-shutdown'), A('mode-refuel'), A('mode-startup'), A('mode-run')], span: 150, step: true },
         [A('hw-auto'), A('hw-man')],
         [A('lvl-1e'), A('lvl-3e')],
         [A('hold-600'), A('hold-1200'), A('hold-1800')],

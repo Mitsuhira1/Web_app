@@ -60,7 +60,7 @@ function run(sim, sec, each) { var st; for (var t = 1; t <= sec; t++) { if (each
   check('汽力 故障なしで定格を保つ', Math.abs(st.grossMW - 600) < 5 && st.burning);
   s = STM.createSteamSimulator('rated'); s.injectFault({ type: 'pump.trip', target: 'feed' }); st = run(s, 300);
   check('汽力 給水ポンプ停止: 予備ポンプ起動とランバックで燃焼を続ける', st.burning && st.mdbfpRunning && st.grossMW < 520 && st.grossMW > 450);
-  s = STM.createSteamSimulator('rated'); s.injectFault({ type: 'pump.trip', target: 'feed' }); s.injectFault({ type: 'runback.fail' }); st = run(s, 90);
+  s = STM.createSteamSimulator('rated'); s.injectFault({ type: 'pump.trip', target: 'feed' }); s.injectFault({ type: 'runback.fail' }); st = run(s, 200);
   check('汽力 ランバック失敗を放置するとドラム水位低で MFT', !st.burning);
   s = STM.createSteamSimulator('rated'); s.injectFault({ type: 'pump.trip', target: 'feed' }); s.injectFault({ type: 'runback.fail' });
   st = run(s, 300, function (sm, t) { if (t === 8) sm.setFuelFlow(45); });

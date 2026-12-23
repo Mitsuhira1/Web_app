@@ -6,10 +6,13 @@
 (function () {
   "use strict";
   var PH = {
+    "HRSG HP DRUM LEVEL HI-HI: FEED ISOLATED": "УРОВЕНЬ БАР. ВД КУ ОЧЕНЬ ВЫСОК.: ПИТАНИЕ ОТКЛ.", "HRSG HP DRUM LEVEL HI-HI: ST TRIP": "УРОВЕНЬ БАР. ВД КУ ОЧЕНЬ ВЫСОК.: ОТКЛ. ПТ",
+    "TURB BEARING": "ПОДШ. ТУРБИНЫ", "TURB BEARING FAILED": "ПОДШ. ТУРБИНЫ НЕИСПР.", "GENERATOR FAILED": "ГЕНЕРАТОР НЕИСПР.", "TURBINE NOT AT SPEED": "ТУРБИНА НЕ НА НОМИН. ОБОРОТАХ", "EXCITATION AVR ON REQUIRED": "НУЖНО ВКЛ. АРВ", "STATOR TEMP HIGH (>120℃): TURBINE TRIP": "ТЕМП. СТАТОРА ВЫСОК. (>120℃): ОТКЛ. ТУРБ.", "STATOR CW FAULT": "ОХЛ. СТАТОРА НЕИСПР.", "NO FIRE (GOES IN AT IGNITION)": "НЕТ ФАКЕЛА (ВКЛ. ПРИ РОЗЖИГЕ)", "MFT: FLAME LOSS (LOW COAL, NO OIL SUPPORT)": "ОСТАНОВ КОТЛА: ПОГАС ФАКЕЛ", "LOAD REJECTION: FUEL CUT TO 25 %": "СБРОС НАГРУЗКИ: ТОПЛИВО ДО 25 %", "OIL SUPPORT ON": "ПОДСВЕТКА МАЗУТОМ ВКЛ.", "OIL SUPPORT OFF": "ПОДСВЕТКА МАЗУТОМ ОТКЛ.", "REVERSE POWER RELAY OPERATED": "СРАБ. РЕЛЕ ОБРАТНОЙ МОЩН.", "MOTOR BFP STARTED": "ЭПН ПУЩЕН", "MOTOR BFP STOPPED": "ЭПН ОСТАНОВЛЕН", "MOTOR BFP START FAILED": "ЭПН: ОТКАЗ ПУСКА", "MOTOR BFP AUTO START": "ЭПН: АВТОПУСК", "TURBINE BYPASS MANUAL OPEN": "БРОУ ОТКР. ВРУЧНУЮ", "TURBINE BYPASS BACK TO AUTO": "БРОУ НА АВТОМАТЕ", "HOTWELL LEVEL LOW": "НИЗК. УРОВЕНЬ КОНДЕНСАТА", "CONDENSATE PUMP IS STOPPED": "КЭН СТОИТ", "OVER LIMIT": "ВЫШЕ НОРМЫ", "MFT / NO FIRE (PURGE & IGNITION REQUIRED)": "НЕТ ФАКЕЛА (НУЖНЫ ПРОДУВКА И РОЗЖИГ)", "BUNKER LEVEL LOW": "НИЗК. УРОВЕНЬ БУНКЕРА", "PAF REQUIRED": "НУЖЕН ВПВ", "MAIN STEAM TEMP LOW": "ТЕМП. СВЕЖ. ПАРА НИЗК.", "SPEED NOT WITHIN RATED ±1%": "ОБОРОТЫ ВНЕ НОМИН. ±1%",
+    "TEMP LIMIT, OUTPUT SHORT 90 s: RUNBACK (LOAD SET LOWERED)": "ОГРАНИЧ. ТЕМП. 90 с: РАЗГРУЗКА (ЗАДАНИЕ СНИЖЕНО)", "ST AT REST (SSS CLUTCH CANNOT ENGAGE)": "ПТ СТОИТ (МУФТА SSS НЕ ВКЛЮЧИТСЯ)", "HP DRUM WATER CARRIED INTO ST: BLADE / BEARING DAMAGE": "ЗАБРОС ВОДЫ В ПТ: ПОВРЕЖД. ЛОПАТОК И ПОДШ.",
     "GLAND STEAM IS OFF": "НЕТ ПАРА НА УПЛОТНЕНИЯ", "SEPARATOR / MAIN STEAM SAFETY VALVES": "ПРЕДОХР. КЛАПАНЫ БС / ОСТР. ПАРА", "DAMAGED BY WATER (ECCS OVERFILL)": "ПОВРЕЖДЁН ВОДОЙ (ПЕРЕЛИВ САОР)", "OVERSPEED": "РАЗНОС", "FLOODED (DEAERATOR LEVEL EMERG. HIGH)": "ЗАЛИТ (АВАР. УРОВЕНЬ ДЕАЭРАТОРА)", "CONDENSATE pH LOW": "pH КОНДЕНСАТА НИЗК.", "MAKEUP PUMP START FAILURE": "ОТКАЗ ПУСКА ПОДПИТ. НАСОСА", "DM WATER TANK LEVEL TOO LOW": "НИЗК. УРОВЕНЬ БАКА ОБЕССОЛ. ВОДЫ", "ECCS DIESEL SPEED HIGH": "ОБОРОТЫ ДГ САОР ВЫСОК.",
     "FIELD CURRENT": "ТОК ВОЗБ.", "EXCITATION HIGH": "ВОЗБУЖД. ВЫСОК.", "EXCITATION LOW": "ВОЗБУЖД. НИЗК.", "EXCITATION": "ВОЗБУЖД.", "STATOR COOLING": "ОХЛ. СТАТОРА", "H2 PRESS": "ДАВЛ. H2",
     "DG SPEED SET": "УСТ. ОБОР. ДГ", "HEPA BYPASS OPEN": "БАЙПАС HEPA ОТКР.", "SYNCHROSCOPE OFF": "СИНХРОНОСКОП ОТКЛ.", "EXHAUST TEMP": "Т ВЫХЛОПА", "BYPASS VLV": "БАЙПАС",
-    "IN SVC": "ВВЕД.", "IN SERVICE": "ВВЕДЕНА", "MULTI": "СЕТЬ", "MAIN STEAM VLV": "ГПЗ", "FIRE": "ЗАЖ.", "LOAD UP": "НАГР.", "COND VAC": "ВАК. КОНД.", "EGT LIMIT": "ОГР. Т", "OIL PRESS": "Р МАСЛА", "GAS PRESS": "Р ГАЗА", "PWR OP": "РАБ.", "USE": "РАБ.", "SPENT": "ОТРАБ", "HEAT UP": "НАГР.", "RUN UP": "РАЗГ.", "SOAK": "ПРОГ.", "SYNC OK": "СИНХ.", "ON LOAD": "ПОД НАГР.", "REACTOR LEVEL": "УР. РЕАКТ.", "REACTOR PRESS": "Р РЕАКТ.", "PRESS SET": "Р ЗАД.", "LOWER": "НИЖЕ", "RAISE": "ВЫШЕ", "LEVEL SET": "УР. ЗАД.", "DUMP P SET": "Р ЗАД. БРУ", "VALVE POS": "ПОЛ. КЛ.", "RAMP RATE": "ТЕМП", "COOLANT TEMP": "Т ВОДЫ", "FUEL MAX": "ТВЭЛ МАКС", "SHUT": "ЗАКР", "TH CORR": "КОРР. Т", "DRIVE": "ПРИВОД", "GROUP": "ГРУППА", "HP": "ЦВД", "LP1": "ЦНД-1", "LP2": "ЦНД-2", "LP3": "ЦНД-3", "LP4": "ЦНД-4", "MOISTURE SEP REHEATER": "СПП", "MAIN STEAM": "ОСТРЫЙ ПАР", "IV":"ЗАСЛ. ЦНД","TO COND PUMPS":"К КОНД. НАСОСАМ","MUTE":"ЗВУК ОТКЛ","LINK":"СТЫК","PULL":"ИЗВЛ","TG RESET":"ТГ СБР.","GEN OUTPUT": "МОЩН. ГЕН.", "MOTOR P-1": "ЭПН-1", "MOTOR P-2": "ЭПН-2", "INJ VALVE": "ВПРЫСК", "INJ V": "ВПРЫСК", "TURNING GEAR": "ВПУ", "CONTROL OIL": "МАСЛО РЕГ.", "AIR ADM": "ВОЗДУХ", "BREAKER": "ВЫКЛЮЧ.", "DISPATCH": "ДИСП.", "AIR EJECTOR": "ЭЖЕКТОР", "DEMAND SET": "ЗАДАНИЕ",
+    "IN SVC": "ВВЕД.", "LOG": "ЗАП.", "INJ": "ВПР.", "IN SERVICE": "ВВЕДЕНА", "MULTI": "СЕТЬ", "MAIN STEAM VLV": "ГПЗ", "FIRE": "ЗАЖ.", "LOAD UP": "НАГР.", "COND VAC": "ВАК. КОНД.", "EGT LIMIT": "ОГР. Т", "OIL PRESS": "Р МАСЛА", "GAS PRESS": "Р ГАЗА", "PWR OP": "РАБ.", "USE": "РАБ.", "SPENT": "ОТРАБ", "HEAT UP": "НАГР.", "RUN UP": "РАЗГ.", "SOAK": "ПРОГ.", "SYNC OK": "СИНХ.", "ON LOAD": "ПОД НАГР.", "REACTOR LEVEL": "УР. РЕАКТ.", "REACTOR PRESS": "Р РЕАКТ.", "PRESS SET": "Р ЗАД.", "LOWER": "НИЖЕ", "RAISE": "ВЫШЕ", "LEVEL SET": "УР. ЗАД.", "DUMP P SET": "Р ЗАД. БРУ", "VALVE POS": "ПОЛ. КЛ.", "RAMP RATE": "ТЕМП", "COOLANT TEMP": "Т ВОДЫ", "FUEL MAX": "ТВЭЛ МАКС", "SHUT": "ЗАКР", "TH CORR": "КОРР. Т", "DRIVE": "ПРИВОД", "GROUP": "ГРУППА", "HP": "ЦВД", "LP1": "ЦНД-1", "LP2": "ЦНД-2", "LP3": "ЦНД-3", "LP4": "ЦНД-4", "MOISTURE SEP REHEATER": "СПП", "MAIN STEAM": "ОСТРЫЙ ПАР", "IV":"ЗАСЛ. ЦНД","TO COND PUMPS":"К КОНД. НАСОСАМ","MUTE":"ЗВУК ОТКЛ","LINK":"СТЫК","PULL":"ИЗВЛ","TG RESET":"ТГ СБР.","GEN OUTPUT": "МОЩН. ГЕН.", "MOTOR P-1": "ЭПН-1", "MOTOR P-2": "ЭПН-2", "INJ VALVE": "ВПРЫСК", "INJ V": "ВПРЫСК", "TURNING GEAR": "ВПУ", "CONTROL OIL": "МАСЛО РЕГ.", "AIR ADM": "ВОЗДУХ", "BREAKER": "ВЫКЛЮЧ.", "DISPATCH": "ДИСП.", "AIR EJECTOR": "ЭЖЕКТОР", "DEMAND SET": "ЗАДАНИЕ",
     "AUX STEAM": "ПАР С.Н.", "NO AUX STEAM": "НЕТ ПАРА С.Н.", "BACKTRACK": "ОТКАТ", "GO BACK": "НАЗАД",
     "COVER GAS CIRCULATOR": "ГАЗОДУВКА АЗОТНО-ГЕЛ.", "COVER GAS MOISTURE HIGH": "ВЛАЖН. ГАЗА ВЫСОКАЯ", "GRAPHITE TEMP HIGH": "Т ГРАФИТА ВЫСОКАЯ", "BREACH (GRAPHITE OVERHEAT)": "РАЗРЫВ (ПЕРЕГРЕВ ГРАФИТА)",
     "COVER GAS": "АЗОТНО-ГЕЛ. СМЕСЬ", "HE FRACTION": "ДОЛЯ He", "He FRACTION": "ДОЛЯ He", "HE ADJUST": "РЕГ. He",
@@ -37,7 +40,7 @@
     "AZ RESET": "СБРОС АЗ", "AZ-5 ACTUATE": "АЗ-5 СРАБ.", "AZ-5 PROTECTION": "ЗАЩИТА АЗ-5", "AUTO SCRAM": "АВТ. АЗ",
     "SHUTDOWN COOLING": "РАСХОЛАЖИВАНИЕ", "WON'T": "НЕ", "IN MACHINE": "В РЗМ",
     "VACUUM BREAKER": "СРЫВ ВАКУУМА", "HOT LEG": "ГОР. НИТКА", "COLD LEG": "ХОЛ. НИТКА", "EMERGENCY SYSTEMS": "АВАРИЙН. СИСТЕМЫ",
-    "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "FIELD EQUIPMENT TROUBLE LOG": "ЖУРНАЛ НЕИСПРАВНОСТЕЙ ОБОРУДОВАНИЯ", "NO OPEN REPORT": "НЕТ ОТКР. СООБЩ.", "SELF REPAIR": "СВОИМИ СИЛАМИ", "CONTR. REPAIR": "ПОДРЯДЧИК", "REPLACEABLE ANYTIME": "ЗАМЕНА В ЛЮБОЕ ВРЕМЯ", "STATUS / FAULT": "СОСТОЯНИЕ / НЕИСПРАВНОСТЬ", "SHIFT 2 MAINT.": "СМЕНА 2, РЕМ. БРИГАДА", "FORM M-61-01": "ФОРМА ТО-61-01", "SEAL": "ОТМЕТКА", "NORMAL": "НОРМА", "BYPASS": "ВЫВЕД.", "INTERLOCK": "БЛОКИРОВКА", "BYPASSED": "ВЫВЕДЕНА", "TURBINE BEARING": "ПОДШИПНИК ТУРБИНЫ", "BURNT (BEARING TEMP HIGH)": "ВЫПЛАВКА (Т ПОДШ. ВЫС.)", "DAMAGED (ENGAGED WHILE ROTATING)": "ПОЛОМКА (ВКЛ. НА ХОДУ)", "RUPTURED (EXHAUST PRESS HIGH)": "РАЗРЫВ (Р ВЫХЛОПА ВЫС.)", "CAVITATION (SEP. LEVEL LOW)": "КАВИТАЦИЯ (УР. БС НИЗК.)", "START BLOCKED (SEP. LEVEL LOW)": "ПУСК ЗАПРЕЩЁН (УР. БС НИЗК.)", "TARGET": "ЗАДАНИЕ", "HOLD SPEED": "УДЕРЖ. ОБОР.", "DIFF PRESS": "ПЕРЕПАД", "COUNT": "КОЛ-ВО", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
+    "FIELD REPORTS": "ДОКЛАДЫ С МЕСТА", "FIELD EQUIPMENT TROUBLE LOG": "ЖУРНАЛ НЕИСПРАВНОСТЕЙ ОБОРУДОВАНИЯ", "NO OPEN REPORT": "НЕТ ОТКР. СООБЩ.", "SELF REPAIR": "СВОИМИ СИЛАМИ", "CONTR. REPAIR": "ПОДРЯДЧИК", "REPLACEABLE ANYTIME": "ЗАМЕНА В ЛЮБОЕ ВРЕМЯ", "STATUS / FAULT": "СОСТОЯНИЕ / НЕИСПРАВНОСТЬ", "SHIFT 2 MAINT.": "СМЕНА 2, РЕМ. БРИГАДА", "FORM M-64-01": "ФОРМА ТО-64-01", "SEAL": "ОТМЕТКА", "NORMAL": "НОРМА", "BYPASS": "ВЫВЕД.", "INTERLOCK": "БЛОКИРОВКА", "BYPASSED": "ВЫВЕДЕНА", "TURBINE BEARING": "ПОДШИПНИК ТУРБИНЫ", "BURNT (BEARING TEMP HIGH)": "ВЫПЛАВКА (Т ПОДШ. ВЫС.)", "DAMAGED (ENGAGED WHILE ROTATING)": "ПОЛОМКА (ВКЛ. НА ХОДУ)", "RUPTURED (EXHAUST PRESS HIGH)": "РАЗРЫВ (Р ВЫХЛОПА ВЫС.)", "CAVITATION (SEP. LEVEL LOW)": "КАВИТАЦИЯ (УР. БС НИЗК.)", "START BLOCKED (SEP. LEVEL LOW)": "ПУСК ЗАПРЕЩЁН (УР. БС НИЗК.)", "TARGET": "ЗАДАНИЕ", "HOLD SPEED": "УДЕРЖ. ОБОР.", "DIFF PRESS": "ПЕРЕПАД", "COUNT": "КОЛ-ВО", "EXPORT FILE": "В ФАЙЛ", "IMPORT FILE": "ИЗ ФАЙЛА",
     "RUN": "РАБ.", "START": "ПУСК", "STOP": "СТОП", "OPEN": "ОТКР", "CLOSE": "ЗАКР", "AUTO": "АВТ", "MAN": "РУЧ", "ON": "ВКЛ", "OFF": "ОТКЛ", "RESET": "СБР.", "ALL": "ВСЕ",
     "STANDBY": "РЕЗЕРВ", "HI-HI": "ВВ", "LO-LO": "НН", "THERMAL PWR": "ТЕПЛ. МОЩН.", "LOW PWR": "НИЗК. МОЩН.", "1-ELEMENT": "1-ИМП.", "3-ELEMENT": "3-ИМП.", "1-ELEM": "1-ИМП.", "1 ELEM": "1 ИМП.", "3 ELEM": "3 ИМП.", "3-ELEM": "3-ИМП.", "STEAM-WATER": "ПАРОВОД.", "LOAD SET": "ЗАДАН. НАГР.",
     "ACK": "КВИТ", "ALARM ACK": "КВИТ", "AIR ALL OFF": "ВОЗД. ВСЕ ОТКЛ", "AIR ALL ON": "ВОЗД. ВСЕ ВКЛ", "AIR AUTO": "ВОЗД. АВТ", "ALL GROUPS": "ВСЕ", "ALL RODS": "ВСЕ", "BORATION": "БОРИР.", "DILUTION": "РАЗБАВ.",
@@ -118,15 +121,40 @@
     "PHYS STARTUP": "ФИЗ. ПУСК", "REF": "БАЗА", "MONITOR": "КОНТРОЛЬ", "HOLD PT": "ПАУЗА", "ECP DEV": "ОТКЛ. ECP",
     "AUTO PERMIT": "АР РАЗР.", "ECP REF": "ECP БАЗА", "ECP NOW": "ECP ТЕКУЩ.", "1/M PREDICTED CRIT": "1/M ПРОГНОЗ КРИТ.", "HOLD STABLE": "ВЫДЕРЖ. СТАБ.",
     // 局所出力(ЛАР = локальный автоматический регулятор)
-    "LOCAL FLUX": "ЛОК. ПОТОК", "LOCAL NEUTRON FLUX": "ЛОКАЛЬНЫЙ ПОТОК", "LOCAL AUTO CONTROL": "ЛАР", "LOCAL AUTO": "ЛАР", "ACTIVE": "РАБОТА", "LIMIT": "ПРЕДЕЛ",
+    "LOCAL FLUX": "ЛОК. ПОТОК", "LOCAL NEUTRON FLUX": "ЛОКАЛЬНЫЙ ПОТОК", "LOCAL AUTO CONTROL": "ЛАР", "LOCAL AUTO": "ЛАР", "ACTIVE": "РАБ.", "LIMIT": "ПРЕДЕЛ",
     "LOCAL HIGH": "ЛОК. ВЫС.", "RADIAL TILT": "РАДИАЛ. ПЕРЕКОС", "AXIAL OFFSET": "АКС. ОФСЕТ", "LOCAL MAX": "ЛОК. МАКС.", "LOCAL ROD POS": "ПОЛОЖ. ЛАР", "LOCAL ROD I": "ЛАР I", "LOCAL ROD II": "ЛАР II",
     "LOCAL ROD III": "ЛАР III", "LOCAL ROD IV": "ЛАР IV", "UPPER": "ВЕРХ", "LOWER": "НИЗ", "XE UPPER": "XE ВЕРХ", "XE LOWER": "XE НИЗ", "LOCAL_HIGH": "ЛОК_ВЫС",
+    "PUMP VIBR": "ВИБР. ГЦН", "STN PWR LOSS": "ОБЕСТ. СН", "STATION PWR": "ПИТ. СН", "LIVE": "ПОД НАПР.", "CORE INLET": "ВХОД АЗ", "MCP VIBRATION HIGH": "ВИБРАЦИЯ ГЦН ВЫСОКАЯ", "LOSS OF ALL AC": "ПОЛНОЕ ОБЕСТОЧИВАНИЕ", "STATION POWER RESTORED": "ПИТАНИЕ СН ВОССТАНОВЛЕНО", "NO STATION POWER": "НЕТ ПИТАНИЯ СН", "COOLANT / STEAM PIPING": "ТРУБОПРОВОДЫ КМПЦ / ПАРА", "ROD DRIVE": "ПРИВОД СУЗ", "LEAKING": "ТЕЧЬ", "JAMMED": "ЗАКЛИНЕН",
     "ECP_DEV": "ECP_ОТКЛ"
   });
   /* 記録・保守タブの現場報告の欄(2026-12-11。英語が混じって欄の外まで続いていた。欄に入る長さに) */
   Object.assign(PH, {
-    "SHIFT:": "СМЕНА:", "RESTORED": "ВОССТАНОВЛЕНО"
+    "SHIFT:": "СМЕНА:", "RESTORED": "ВОССТАНОВЛЕНО",
+    /* 配管操作タブ(案B+C 2026-12-23) */
+    "LOOP 1 CIRCULATION": "КМПЦ ПЕТЛЯ 1", "CORE / SEPARATORS": "АЗ / БС 1–4", "LOOP 2 CIRCULATION": "КМПЦ ПЕТЛЯ 2",
+    "MAIN STEAM / BYPASS": "ОСТР. ПАР / БРУ", "TURBINE / GEN": "ТУРБИНА / ГЕН.", "CONDENSER / CW": "КОНДЕНС. / ЦВ",
+    "COND / POL / MAKEUP": "КОНД. / БОУ / ПОДП.", "FEED PUMPS FWP 1-5": "ПЭН 1–5",
+    "EMERG POWER / TANK": "АВАР. ПИТ. / БАК", "ECCS INJECTION": "ВПРЫСК САОР", "EMERG BUS": "АВАР. ШИНА",
+    "CORE OUT": "ВЫХ. АЗ", "CST STORAGE": "ЗАПАС КОНД.",
+    "CIRC RECORDER": "РЕГ. КМПЦ", "TURB RECORDER": "РЕГ. ТУРБ.", "ECCS / SDC REC": "РЕГ. САОР / РАСХ.",
+    "ECCS / SDC": "САОР / РАСХ.", "VALVES / COND": "КЛАП. / УСЛОВ.",
+    "SUCT OPEN": "ВСАС ОТКР", "DISCH SHUT": "НАП. ЗАКР", "PRESS LOW": "ДАВЛ. НИЗ.",
+    "ECCS RUN": "САОР РАБ.", "SDC RUN": "РАСХ. РАБ.", "DG READY": "ДГ ГОТОВ", "SDC FLOW": "РАСХ. ОХЛ.",
+    "SDC 1": "ОХЛ. 1", "SDC 2": "ОХЛ. 2",
+    "COND / SAFE": "КОНД. / БЕЗ.", "RECIRC / RCIC": "РЕЦ. / RCIC", "STEAM / CW": "ПАР / ЦВ", "FEED / BOILER": "ПИТ. / КОТЕЛ",
+    "FUEL / GT": "ТОПЛ. / ГТ", "HRSG / CW": "КУ / ЦВ",
+    "MS INST": "ПРИБ. ПАР", "MS REC": "РЕГ. ПАР", "MFW INST": "ПРИБ. ПВ", "MFW REC": "РЕГ. ПВ",
+    "AFW INST": "ПРИБ. АПВ", "AFW REC": "РЕГ. АПВ", "FW INST": "ПРИБ. ПВ", "FW REC": "РЕГ. ПВ",
+    "PZR / CVCS INST": "КД / CVCS", "PZR / CVCS REC": "РЕГ. КД", "AUX / SAFE REC": "РЕГ. БЕЗ.",
+    "VALVE / ISOL": "КЛАП. / ОТС.", "VALVE / FEED": "КЛАП. / ПВ", "VALVES / CTRL": "КЛАП. / РЕГ.",
+    "VALVES / AUX": "КЛАП. / ВСПОМ.", "VALVES / IGN": "КЛАП. / ЗАЖ.", "MSIV / SRV COND": "БЗОК / ПК",
+    "CORE / RCIC REC": "РЕГ. АЗ / RCIC", "MS / COND INST": "ПАР / КОНД.", "MS / COND REC": "РЕГ. ПАР",
+    "FW / DRUM INST": "ПВ / БАР.", "FW / DRUM REC": "РЕГ. ПВ", "GT FUEL / INST": "ТОПЛ. ГТ", "FUEL / EXH REC": "РЕГ. ГТ",
+    "HRSG / COND INST": "КУ / КОНД.", "HRSG / COND REC": "РЕГ. КУ", "WATERWAY INST": "ВОДОВОД", "WATERWAY REC": "РЕГ. ВОД.", "INLET V / COND": "ЗАТВ. / УСЛ.",
+    "HOTWELL LVL SET": "УР. КОНД. ЗАД.", "DRAIN LVL SET": "УР. ДРЕН. ЗАД.", "DA LVL SET": "УР. ДЕАЭР. ЗАД.", "DA PRESS SET": "Р ДЕАЭР. ЗАД.", "HEATING STM V": "ГРЕЮЩ. ПАР",
+    "CONDENSER VACUUM": "ВАК. КОНД.", "OVERFLOW V": "ПЕРЕЛИВ"
   });
+  Object.assign(W, { EMERG: "АВАР.", SUCT: "ВСАС.", REC: "РЕГ.", INST: "ПРИБ.", OK: "НОРМ.", RDY: "ГОТОВ", PENET: "ПРОХ." });
   var KEYS = Object.keys(PH).sort(function (a, b) { return b.length - a.length; });
   var cache = Object.create(null);
   function wordRu(w) {

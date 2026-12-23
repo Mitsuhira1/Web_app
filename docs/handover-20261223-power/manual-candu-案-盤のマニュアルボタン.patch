@@ -1,0 +1,36 @@
+diff --git a/web/power-sim/candu6/index.html b/web/power-sim/candu6/index.html
+index 72fee34..0a17041 100644
+--- a/web/power-sim/candu6/index.html
++++ b/web/power-sim/candu6/index.html
+@@ -271,7 +271,9 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
+ <div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" style="height:100%;padding:0;background:#3f4448"><svg id="sysSvg" viewBox="0 0 1268 712" style="width:100%;height:100%"></svg></div></div>
+ </div></main>
+ <script src="../js/viewport.js"></script>
++<script src="../js/manuals.js"></script>
+ <script src="../js/setwin.js"></script>
++<script src="../js/manwin.js"></script>
+ <script src="../js/difficulty.js"></script>
+ <script src="../js/plants/faults.js"></script>
+ <script src="../js/plants/engine-candu6.js"></script>
+diff --git a/web/power-sim/js/manwin.js b/web/power-sim/js/manwin.js
+index 7beec26..c4c04a2 100644
+--- a/web/power-sim/js/manwin.js
++++ b/web/power-sim/js/manwin.js
+@@ -15,7 +15,7 @@
+   function board() { return $("#simStage > #app, #simStage > #panel, #simStage > #board") || $("#app,#panel,#board"); }
+   function scale() { var V = window.PPSViewport; if (V && V.uiScale) return V.uiScale(); var b = board(); if (!b || !b.offsetWidth) return 1; return b.getBoundingClientRect().width / b.offsetWidth || 1; }   // ウィンドウ・メニューは盤の拡大に付いていかない(viewport.js)
+   function plantId() {
+-    var p = (location.pathname || "").toLowerCase(), m = /\/(pwr|bwr|steam|gtcc|hydro)\//.exec(p);
++    var p = (location.pathname || "").toLowerCase(), m = /\/(pwr|bwr|steam|gtcc|hydro|candu6)\//.exec(p);
+     return m ? m[1] : "rbmk";
+   }
+   function M() { return window.PPSManuals; }
+@@ -92,7 +92,7 @@
+   var DOCF = { detail: "manual", quick: "quickstart", emerg: "emergency", alarm: "alarm", guide: "guide" };
+   function bodyDoc(k) {
+     return function (me, no) {
+-      var base = (window.PPS_BASE_PREFIX != null) ? window.PPS_BASE_PREFIX : (/\/(pwr|bwr|steam|gtcc|hydro)\//.test(location.pathname) ? "../" : "");
++      var base = (window.PPS_BASE_PREFIX != null) ? window.PPS_BASE_PREFIX : (/\/(pwr|bwr|steam|gtcc|hydro|candu6)\//.test(location.pathname) ? "../" : "");
+       me.client.innerHTML = '<iframe class="mw-frame" src="' + base + "docs/html/" + DOCF[k] + "-" + plantId() + '.html' + (no ? "#" + no : "") + '" title="' + esc(kname(k)) + '"></iframe>';
+     };
+   }

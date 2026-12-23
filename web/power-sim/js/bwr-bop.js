@@ -191,7 +191,7 @@
     this.lphOn = !cold;
     this.hphOn = !cold && !hzp;
     this.lvlMode = { oneElem: cold || hzp };
-    this.feedTempC = st0.feedTempC || (cold ? 38 : (hzp ? 145 : 216));
+    this.feedTempC = st0.feedTempC;
 
     // 4. タービン・MSR・SJAE・オフガス(OG)・水素水化学(HWC)
     this._tb = C.createTurbineAux({
@@ -260,11 +260,19 @@
 
   BwrBOP.prototype.injectMalfunction = function (eq, msg) {
     var self = this;
-    this._maint.reportFault(eq, msg || '機器故障', this.t, function (e) {
-      if (e === 'rfp' && self.sim.injectFault) self.sim.injectFault('feed.capacity', { scale: 0.72 });
-      if (e === 'hpcsp' && self.sim.hpcsOn) self.sim.hpcsOn = false;
-    });
+    this._maint.reportFault(eq, msg || '機器故障', this.t, function (e) { self._applyBroken(e); });
     return true;
+  };
+  // 故障した機器を実際に止める・弱らせる (修理が終わるまで効き続ける)
+  BwrBOP.prototype._applyBroken = function (e) {
+    var sim = this.sim;
+    if (e === 'rfp' && !this._rfpFault) this._rfpFault = sim.injectFault({ type: 'feed.capacity', value: 0.8 });
+    if (e === 'hpcsp' && sim.hpcsOn) sim.hpcsOn = false;
+    if (e === 'crd') sim.crdPumpOn[0] = false;
+    if (e === 'gen' || e === 'brg') sim.tripTurbine();
+  };
+  BwrBOP.prototype._healBroken = function (e) {
+    if (e === 'rfp' && this._rfpFault) { this.sim.clearFault(this._rfpFault); this._rfpFault = null; }
   };
 
   /* 外部電源喪失 (LOOP) と全交流電源喪失 (SBO)。2 号機 (pwr-bop.js) と同じ考え方:
@@ -329,8 +337,8 @@
       // 除外時はエンジン制約前の強制許可は act 側で処理
     }
     // 給水加熱器(LPH/HPH)喪失による給水温度低下 (BWRは給水低温でボイド減少→正の反応度)
-    var targetFwT = (this.lphOn ? 148 : 42) + (this.hphOn ? 68 : 0);
-    this.feedTempC = clamp(relax(this.feedTempC, targetFwT, dt, 45), 35, 220);
+    sim.fwLpOn = !!this.lphOn; sim.fwHpOn = !!this.hphOn;   // 給水温度は engine-bwr.js の 1 か所で計算し、炉へ入る水と指示を同じ値にする
+    this.feedTempC = sim.feedTempNowC;
 
     // 出力流量マップ不安定領域 (MELLLA+ 高出力・低流量) の密度波振動
     var pPctPre = sim.thermalFrac * 100;
@@ -500,11 +508,11 @@
 
     sim.condAvailKgS = fcOut.cpCapTph / 3.6;   // 復水ポンプが送れる量が、給水できる量の上限になる
 
-    // L8 水位高トリップ (+0.85m 相当)
-    if (st.waterLevelM > 0.85 && !this._bypFlag('l8trip') && !st.turbineTripped) {
-      sim.tripTurbine();
-      this._maint.pushMsg('原子炉水位高 L8: タービン・給水ポンプ保護トリップ', this.t);
-    }
+    // L8 水位高トリップ (+0.85m)。動作 (タービントリップ・給水ポンプ停止・RCIC/HPCS の注水停止) は engine-bwr.js の 1 か所で行う。
+    // 前はここではタービンだけを止め、給水ポンプは +1.5m まで回り続けていた (2026-12-22)
+    sim.l8SetM = this._bypFlag('l8trip') ? Infinity : 0.85;
+    if (sim.l8Trip && !this._l8Msg) this._maint.pushMsg('原子炉水位高 L8: タービン・給水ポンプ保護トリップ', this.t);
+    this._l8Msg = !!sim.l8Trip;
 
     // 6. タービン・MSR・オフガス・HWC
     var msrEff = (this.msr.on && !broken.msr) ? 1.0 : 0.0;
@@ -520,8 +528,9 @@
       vac: fc.cond.vac,
       bypLube: this._bypFlag('lube'),
       extraVib: broken.msr ? 1.2 : 0,
-      onTrip: function (msg) { sim.tripTurbine(); self._maint.pushMsg(msg, self.t); },
-      onFault: function (eq, msg) { self._maint.reportFault(eq, msg, self.t); }
+      ehcTrip: true, dexpTrip: 3.0,
+      onTrip: function (msg) { if (sim.turbineTripped) return; sim.tripTurbine(); self._maint.pushMsg(msg, self.t); },
+      onFault: function (eq, msg) { self._maint.reportFault(eq, msg, self.t, function (e) { self._applyBroken(e); }); }
     });
     // エンジン側の回転数と並列を同期
     if (!st.turbineTripped && tb.rolling) {
@@ -557,7 +566,7 @@
       if (!busA && !busB) { rcwOn = 0; rswOn = 0; }
     }
     var rcwCool = (rcwOn > 0 && rswOn > 0) ? Math.min(rcwOn, rswOn) : 0;
-    sf.rcwTempC = clamp(relax(sf.rcwTempC, rcwCool > 0 ? (24 + (st.thermalFrac * 8) / rcwCool) : 68, dt, 45), 18, 85);
+    sf.rcwTempC = clamp(relax(sf.rcwTempC, rcwCool > 0 ? (24 + (st.thermalFrac * 8 + (st.sdcMW || 0) * 0.07) / rcwCool) : 68, dt, 45), 18, 85);
 
     // 非常用ディーゼル EDG-A / EDG-B / EDG-H (HPCS専用)
     sf.edg.forEach(function (e, idx) {
@@ -575,6 +584,14 @@
     // RHR 5モード運転
     var rhrRun = rhr.pumps.filter(function (p) { return p.run; }).length;
     var rhrCooling = (rhrRun > 0 && rcwCool > 0 && rhr.mode !== 'off');
+    // 停止時冷却の配管は低圧用なので、原子炉圧力が 0.95 MPa を超えると入口弁が閉じてポンプも止まる。水位低 L3 でも閉じる
+    if (rhr.mode === 'sdc' && rhrRun > 0 && (st.pressureMPa > 0.95 || (st.waterLevelM < -1.0 && sim.levelProt))) {
+      rhr.pumps.forEach(function (p) { p.run = false; }); rhr.mode = 'off'; rhrRun = 0; rhrCooling = false;
+      this._maint.pushMsg('停止時冷却 SDC 自動隔離 (' + (st.pressureMPa > 0.95 ? '原子炉圧力 0.95 MPa 超' : '原子炉水位低 L3') + ')', this.t);
+    }
+    sim.sdcPumps = rhr.mode === 'sdc' && !pcv.failed ? rhrRun : 0;   // 炉水の除熱は engine-bwr.js の熱収支に入る
+    sim.sdcSinkC = rcwCool > 0 ? sf.rcwTempC : 200;                   // 補機冷却水が止まると冷やせない
+    sim.lpciPumps = rhr.mode === 'lpci' ? rhrRun : 0;
     rhr.flowTph = rhrRun > 0 && rhr.mode !== 'off' ? rhrRun * 420 : 0;
     rhr.hxOutTempC = clamp(relax(rhr.hxOutTempC, rhrCooling ? (sf.rcwTempC + 6) : pcv.spTempC, dt, 25), 20, 120);
 
@@ -596,7 +613,7 @@
       + outSteamKgS * 2.2;                     // ベント・破損口から出る蒸気の蒸発熱
     pcv.spTempC = clamp(pcv.spTempC + (spInMW - spOutMW) * 1e6 * dt / (spMassKg * 4186), 18, 200);
     // HPCS・LPCS は S/P から吸い込む
-    pcv.spLevelM = clamp(pcv.spLevelM + (spHeatKgS - outSteamKgS - (st.hpcsKgS || 0) - (st.lpcsKgS || 0) - (rhr.mode === 'lpci' && rhrRun > 0 ? rhrRun * 120 : 0)) * dt / (1000 * 280), 5.5, 9.99);
+    pcv.spLevelM = clamp(pcv.spLevelM + (spHeatKgS - outSteamKgS - (st.hpcsKgS || 0) - (st.lpcsKgS || 0) - (st.lpciKgS || 0)) * dt / (1000 * 280), 5.5, 9.99);
 
     // ドライウェル・ウェットウェル圧力: 窒素 (温度で膨張) + プール水温の飽和蒸気圧 + 水素
     var tK = pcv.spTempC + 273.15;
@@ -637,8 +654,8 @@
     var netMW = st.breakerClosed && !st.turbineTripped ? st.electricMW * this.effFactor : 0;
     this._money.step(dt, netMW, st.thermalMW, (og.hwcOn ? 45 : 0) + (rwRun > 0 ? 15 : 0));
     this._maint.step(dt, this.t, function (eq) {
-      if (eq === 'rfp' && sim.clearFaultByType) sim.clearFaultByType('feed.capacity');
-    });
+      self._healBroken(eq);
+    }, function (eq) { self._applyBroken(eq); });
     var alms = this.collectAlarms(st);
     this._hist.recordAlarms(this.t, alms);
     this._hist.maybeSnapshot(this.t, function () { return self.serialize(); });
@@ -682,6 +699,8 @@
 
     // 核計装 (モードスイッチ / SRM / IRM レンジ / SDV / 1/M)
     if ((m = /^mode-(shutdown|refuel|startup|run)$/.exec(name))) {
+      // 「停止」の位置はスクラム信号を出す (実機の原子炉保護系と同じ)
+      if (m[1] === 'shutdown' && nis.mode !== 'shutdown' && !sim.scramActive) { sim.scram(); pushMsg('原子炉モードスイッチ 停止: スクラム'); }
       nis.mode = m[1];
       if (nis.mode === 'run') nis.irmAutoRange = true;
       pushMsg('原子炉モードスイッチ: ' + nis.mode.toUpperCase());
@@ -745,7 +764,7 @@
     if (name === 'lph-on') { this.lphOn = true; return true; }
     if (name === 'lph-off') { this.lphOn = false; return true; }
     if (name === 'hph-on') { this.hphOn = true; if (sim.clearFaultByType) sim.clearFaultByType('feed.heaterLoss'); return true; }
-    if (name === 'hph-off') { this.hphOn = false; if (sim.injectFault) sim.injectFault({ type: 'feed.heaterLoss', value: 55 }); return true; }
+    if (name === 'hph-off') { if (!this.hphOn) return true; this.hphOn = false; if (sim.injectFault) sim.injectFault({ type: 'feed.heaterLoss', value: 55 }); return true; }
     if (name === 'lvl-1e') { this.lvlMode.oneElem = true; return true; }
     if (name === 'lvl-3e') { this.lvlMode.oneElem = false; return true; }
     if ((m = /^rfp-(start|stop)-(1|2|3)$/.exec(name))) {
@@ -770,10 +789,10 @@
     if (name === 'og-rec-off') { og.recombOn = false; return true; }
     if (name === 'hwc-on') { og.hwcOn = true; pushMsg('水素水化学 HWC 注入開始'); return true; }
     if (name === 'hwc-off') { og.hwcOn = false; return true; }
-    if (name === 'ehc-p-up') { sim.setPressureSetpoint(clamp((sim.pressureSetMPa || 7.07) + 0.05, 6.2, 7.6)); return true; }
-    if (name === 'ehc-p-dn') { sim.setPressureSetpoint(clamp((sim.pressureSetMPa || 7.07) - 0.05, 6.2, 7.6)); return true; }
-    if (name === 'bpv-up') { sim.bpvStep(1); return true; }
-    if (name === 'bpv-dn') { sim.bpvStep(-1); return true; }
+    if (name === 'ehc-p-up') { sim.setPressureSetpoint((sim.pressureSetMPa || 7.07) + 0.05); return true; }
+    if (name === 'ehc-p-dn') { sim.setPressureSetpoint((sim.pressureSetMPa || 7.07) - 0.05); return true; }
+    if (name === 'bpv-up') { sim.bpvStep(1, 0.01); return true; }
+    if (name === 'bpv-dn') { sim.bpvStep(-1, 0.01); return true; }
 
     var tbr = this._tb.act(name, {
       canReset: !sim.scramActive, resetBlockMsg: '原子炉スクラム中',
@@ -846,7 +865,7 @@
       bop: {
         nis: deepClone(this.nis), coreMap: deepClone(this.coreMap), rwcu: deepClone(this.rwcu),
         fc: this._fc.serialize(), lphOn: this.lphOn, hphOn: this.hphOn, lvlMode: deepClone(this.lvlMode),
-        feedTempC: this.feedTempC, tb: this._tb.serialize(), msr: deepClone(this.msr), og: deepClone(this.og),
+        feedTempC: this.feedTempC, rfpFault: this._rfpFault, tb: this._tb.serialize(), msr: deepClone(this.msr), og: deepClone(this.og),
         pcv: deepClone(this.pcv), rhr: deepClone(this.rhr), safe: deepClone(this.safe), sgts: deepClone(this.sgts),
         byp: deepClone(this.byp), maint: this._maint.serialize(), money: this._money.serialize(),
         alarmHist: this._hist.serialize()
@@ -864,7 +883,7 @@
     var b = obj.bop;
     this.nis = deepClone(b.nis); this.coreMap = deepClone(b.coreMap); this.rwcu = deepClone(b.rwcu);
     this._fc.restore(b.fc); this.lphOn = b.lphOn; this.hphOn = b.hphOn; this.lvlMode = deepClone(b.lvlMode);
-    this.feedTempC = b.feedTempC; this._tb.restore(b.tb); this.msr = deepClone(b.msr); this.og = deepClone(b.og);
+    this.feedTempC = b.feedTempC; this._rfpFault = b.rfpFault || null; this._tb.restore(b.tb); this.msr = deepClone(b.msr); this.og = deepClone(b.og);
     this.pcv = deepClone(b.pcv); this.rhr = deepClone(b.rhr); this.safe = deepClone(b.safe); this.sgts = deepClone(b.sgts);
     Object.assign(this.byp, deepClone(b.byp));
     this._maint.restore(b.maint);

@@ -486,7 +486,7 @@
       // Turbine / Cond
       lubeP: fmt(tb.lube ? 0.15 : 0, 2), ehcP: fmt(tb.ehc ? 11.0 : 0, 1),
       auxP: fmt(tb.auxSt ? 1.20 : 0, 2), glP: fmt(tb.gland ? 0.03 : 0, 2),
-      tgRpm: fmt(tb.rpm, 0),
+      tgRpm: fmt(tb.rpm, 0), statorT: fmt(bs.statorT, 0),
       vib: fmt(tb.vib, 1), dexp: sgn(tb.dexp, 1), brgT: fmt(tb.bearingT, 0), metT: fmt(tb.metalT, 0),
       tbRpm: fmt(tb.rpm, 0), tbRef: fmt(tb.rpmRef, 0), gridHz: fmt(bs.gridHz || 50, 2), h2P: fmt(tb.h2PressMPa, 2),
       vac: fmt(cd.vac, 1),
@@ -582,7 +582,7 @@
       bpA: bp.auto, bpM: !bp.auto,
       tgTrip: !!st.turbineTripped, avrOn: tb.avrOn, avrOff: !tb.avrOn, brkOn: tb.brk, brkOff: !tb.brk,
       cw1On: cd.cw[0].run, cw1Off: !cd.cw[0].run, cw2On: cd.cw[1].run, cw2Off: !cd.cw[1].run, cw3On: cd.cw[2].run, cw3Off: !cd.cw[2].run,
-      vpOn: cd.vp.run, vpOff: !cd.vp.run, vbO: cd.vbOpen, vbC: !cd.vbOpen,
+      vpOn: !!cd.vp, vpOff: !cd.vp, vbO: cd.vbOpen, vbC: !cd.vbOpen,
       scrA: aq.scr.nh3Auto, scrM: !aq.scr.nh3Auto,
       esp1On: !!aq.esp.fields[0], esp1Off: !aq.esp.fields[0], esp2On: !!aq.esp.fields[1], esp2Off: !aq.esp.fields[1],
       esp3On: !!aq.esp.fields[2], esp3Off: !aq.esp.fields[2], esp4On: !!aq.esp.fields[3], esp4Off: !aq.esp.fields[3],

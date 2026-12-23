@@ -72,6 +72,27 @@
     return rise * fall;
   }
 
+  // 棒が静かに動く時の反応度 (2026-12-23)。棒は 1 本ずつ動かすので、引き抜けば必ず増え、入れれば必ず減る。
+  // 前は、挿入 45% より引いた所で黒鉛の項が勝ち、引くほど反応度が減っていた (自動制御が逆に効き、出力が落ちた)。
+  // 45% より入った所は前と同じ値。45% より引いた所は、炉心の端なので 1 本の効きが小さくなる
+  var ROD_LOW_X = 0.45, ROD_LOW_GAIN = 800;
+  function rodStaticPcm(d, xEff, x) {
+    var t = d.graphiteTipPcm;
+    if (!t) return -d.rodWorthPcm * rodWorthFrac(xEff);
+    if (xEff < ROD_LOW_X) {
+      var u = xEff / ROD_LOW_X, top = -d.rodWorthPcm * rodWorthFrac(ROD_LOW_X) + t + ROD_LOW_GAIN * (1 - u * u);
+      return top - t * (1 - Math.min(1, graphiteTipFrac(Math.max(x, ROD_LOW_X))));   // 急に入れた棒は、黒鉛が抜ける分が先に効く
+    }
+    return -d.rodWorthPcm * rodWorthFrac(xEff) + t * graphiteTipFrac(Math.max(x, ROD_LOW_X));
+  }
+  // 全制御棒を一度に入れた時 (AZ-5・AZ-1) の黒鉛先端の効果: 引き抜いた棒の下の水柱 (約 1.25 m) に黒鉛が入り、入り始めの約 2 秒だけ反応度が増える。
+  // 深く引き抜いた棒が多い (ORM が少ない) ほど大きい。x0 = 入り始めた位置
+  function tipScramFrac(x0, x) {
+    var y = x - x0, b = y <= 0 ? 0 : y < 0.10 ? y / 0.10 : Math.max(0, 1 - (y - 0.10) / 0.20);
+    return clamp((TIP_SCRAM_X - x0) / TIP_SCRAM_X, 0, 1) * b;
+  }
+  var TIP_SCRAM_X = 0.50;
+
   // ---------------------------------------------------------------- プラント定義
   // 将来プラントはこの定義オブジェクトを差し替えて同じインターフェースで扱う。
   // 熱水力モジュールの差異が大きいプラント (汽力/GTCC/水力) は thermalModule を差し替える想定。
@@ -81,7 +102,8 @@
       ratedThermalMW: 3200, ratedElectricMW: 1000,
       beta: BETA_TOTAL, generationTime: 0.001, // 中性子世代時間 [s]
       rodWorthPcm: 5500,          // 制御棒 (ホウ素) の全価値
-      graphiteTipPcm: 3500,       // 黒鉛先端効果の最大寄与 (簡略モデル上の値)
+      graphiteTipPcm: 3500,       // 棒の下の黒鉛が水を押しのける分 (静かな位置の反応度に入っている)
+      tipScramPcm: 1800,          // 全制御棒を一度に入れた時の黒鉛先端の効果 (全引抜から。ORM が少ないほど大きい)
       boronLagTau: 4.0,           // ホウ素の有効挿入遅れ [s] (軸方向歪みの簡略表現)
       voidCoeffPcm: 1800,         // ボイド係数: ボイド率 +1.0 あたり [pcm] (RBMKは正)
       fuelTempCoeffPcmPerK: -1.1, // 燃料温度係数 (ドップラー等)
@@ -168,6 +190,7 @@
   function Simulator(def, ic) {
     this.def = def;
     this.ic = ic;
+    this.rodModel = 2;   // 棒の反応度の表し方の版 (保存の読込で使う)
     this.t = 0; // シミュレーション内経過時間 [s]
 
     var n0 = ic.powerFrac, isCold = !!ic.cold;
@@ -376,7 +399,7 @@
   // 全棒を同じ挿入 x にした時の総反応度 [pcm](今の Xe・温度・ボイドなどのまま)
   Simulator.prototype._rhoUniform = function (x) {
     var rb = this._reactivityBreakdown();
-    return rb.totalPcm - rb.rodPcm - rb.graphiteTipPcm + this._rodNetPcm(x);
+    return rb.totalPcm - rb.rodPcm + this._rodNetPcm(x) - rodStaticPcm(this.def, 0, 0);
   };
   Simulator.prototype._rodsMoving = function () {
     var self = this;
@@ -447,7 +470,8 @@
              autoOk: this.autoPermit() };
   };
   Simulator.prototype._coolantTarget = function () {
-    return 222 + 45 * this.thermalFrac - 18 * (this.flowFrac - 1) + 8 * this.voidFrac; // 定格で 270℃ になるよう校正
+    // 炉心の入口: 分離器の飽和水に給水 (定格 165 ℃) が混ざった温度。定格で飽和より 16 ℃ 低い 270 ℃、給水が少なければ飽和に近い (2026-12-23)
+    return rbmkSatTempC(this.drumPressureMPa) - 15.8 * clamp(this.thermalFrac / Math.max(this.flowFrac, 0.02), 0, 2.5);
   };
 
   Simulator.prototype._voidTarget = function () {
@@ -463,18 +487,18 @@
 
   Simulator.prototype._rodNetPcm = function (x) {
     var d = this.def;
-    return -d.rodWorthPcm * rodWorthFrac(x) + d.graphiteTipPcm * graphiteTipFrac(x);
+    return rodStaticPcm(d, x, x);
   };
 
   Simulator.prototype._reactivityBreakdown = function () {
     var d = this.def;
     var g = this.rodGroups, ge = this.rodGroupsEff;
     var rod = g && ge
-      ? -d.rodWorthPcm * (ROD_WEIGHTS.C * rodWorthFrac(ge.C) + ROD_WEIGHTS.A * rodWorthFrac(ge.A) + ROD_WEIGHTS.B * rodWorthFrac(ge.B))
-      : -d.rodWorthPcm * rodWorthFrac(this.rodXeff);
-    var tip = g
-      ? d.graphiteTipPcm * (ROD_WEIGHTS.C * graphiteTipFrac(g.C) + ROD_WEIGHTS.A * graphiteTipFrac(g.A) + ROD_WEIGHTS.B * graphiteTipFrac(g.B))
-      : d.graphiteTipPcm * graphiteTipFrac(this.rodX);
+      ? ROD_WEIGHTS.C * rodStaticPcm(d, ge.C, g.C) + ROD_WEIGHTS.A * rodStaticPcm(d, ge.A, g.A) + ROD_WEIGHTS.B * rodStaticPcm(d, ge.B, g.B)
+      : rodStaticPcm(d, this.rodXeff, this.rodX);
+    rod -= rodStaticPcm(d, 0, 0);   // 全引抜を 0 として示す
+    var x0 = this.azX0, tip = 0;
+    if (x0 && g && d.tipScramPcm) for (var gi = 0; gi < ROD_GROUPS.length; gi++) tip += d.tipScramPcm * ROD_WEIGHTS[ROD_GROUPS[gi]] * tipScramFrac(x0[ROD_GROUPS[gi]], g[ROD_GROUPS[gi]]);
     var voidR = d.voidCoeffPcm * (this.voidFrac - 0.40);
     var fuel = d.fuelTempCoeffPcmPerK * (this.fuelTempC - d.fuelRatedC);
     var cool = d.coolantTempCoeffPcmPerK * (this.coolantTempC - d.coolantRatedC);
@@ -603,7 +627,7 @@
   Simulator.prototype._recomputeFaults = function () {
     var f = { pumpDegradation: 0, pumpsTripped: 0, turbineValveStuck: null, feedValveStuck: null,
               feedCapacity: 1, rodStuckMaxInsertion: null, rodDriveFailure: false,
-              steamLeakFrac: 0, coolantLeakRate: 0, powerLoss: false, mcpDegrade: 0 };
+              steamLeakFrac: 0, coolantLeakRate: 0, powerLoss: false, mcpDegrade: 0, mcpVib: 0 };
     this.faultList.forEach(function (e) {
       switch (e.type) {
         case 'pump.degrade': f.pumpDegradation = Math.max(f.pumpDegradation, clamp(e.value || 0, 0, 1)); break;
@@ -616,6 +640,7 @@
         case 'leak.steam': f.steamLeakFrac = Math.min(0.6, f.steamLeakFrac + (e.value || 0)); break;
         case 'leak.coolant': f.coolantLeakRate += (e.value || 0); break;
         case 'power.loss': f.powerLoss = true; break;
+        case 'mcp.vib': f.mcpVib = Math.max(f.mcpVib, clamp(e.value || 0, 0, 20)); break;   // 主循環ポンプの振動の上乗せ [mm/s]
         case 'mcp.degrade': f.mcpDegrade = Math.max(f.mcpDegrade, clamp(e.value || 0, 0, 1)); break;   // 1 台の主循環ポンプの流量低下 (どの 1 台かは rbmk-bop.js が決める)
       }
     });
@@ -636,6 +661,10 @@
   Simulator.prototype._indicated = function (channel, trueVal) {
     var s = this.sensorState[channel];
     if (!s) return trueVal;
+    var iv = this._indRaw(s, trueVal);
+    return channel === 'power' || channel === 'flow' || channel === 'pressure' ? Math.max(0, iv) : iv;   // 出力・流量・圧力の計器は 0 より下を示さない
+  };
+  Simulator.prototype._indRaw = function (s, trueVal) {
     if (s.mode === 'drift' || s.mode === 'bias') return trueVal + s.offset;
     if (s.mode === 'freeze') return s.frozenValue;
     if (s.mode === 'noise') return trueVal + s.noiseAmp * (Math.sin(this.t * 7.3 + s.phase) * 0.6 + Math.sin(this.t * 13.7 + s.phase * 2.7) * 0.4);
@@ -770,6 +799,7 @@
       if (!this.azActive) { this.holdRods(); this._event('AZ1_END', 'AZ-1 完了: 出力 ' + Math.round(this.n * 100) + '%'); }
     }
     var azIns = this.azActive || this.az1Active;
+    if (azIns) { if (!this.azX0) this.azX0 = { C: this.rodGroups.C, A: this.rodGroups.A, B: this.rodGroups.B }; } else this.azX0 = null;   // 一度に入れ始めた位置 (黒鉛先端の効果)
     var speed = azIns ? (1 / d.azInsertionSeconds) : spDef.rate; // 割合/秒
     var lagAlpha = 1 - Math.exp(-dt / d.boronLagTau);
     var rxSum = 0, rxeSum = 0, rtSum = 0;
@@ -833,9 +863,11 @@
     // 熱水力
     var tSatDrum = rbmkSatTempC(this.drumPressureMPa);
     var ext0 = this.ext, sdcCool = ext0.sdcFrac > 0 ? ext0.sdcFrac : 0;
-    var heatNet = this.thermalFrac - sdcCool;   // 保有水への正味の入熱 (定格熱出力比)
+    // ECCS の冷たい水 (30 ℃) を飽和まで温めるのに使う熱。その分だけ蒸気が湧かず、圧力が下がる (2026-12-23)
+    var eccsCool = ext0.eccsFrac > 0 ? ext0.eccsFrac * clamp(this.coolantTempC - 30, 0, 300) * 4.4 / 2070 : 0;
+    var heatNet = this.thermalFrac - sdcCool - eccsCool;   // 保有水への正味の入熱 (定格熱出力比)
     if (this.subcool && this.coolantTempC >= tSatDrum - 0.5 && heatNet > 0) this.subcool = false;   // 沸騰開始
-    else if (!this.subcool && this.drumPressureMPa <= 0.12 && sdcCool > 0 && heatNet < 0) this.subcool = true;   // 減圧後、停止時冷却で未飽和へ
+    else if (!this.subcool && this.drumPressureMPa <= 0.12 && (sdcCool > 0 || eccsCool > 0) && heatNet < 0) this.subcool = true;   // 減圧後、停止時冷却で未飽和へ
     var subcooledCold = this.subcool;
     var voidTau = 3.0;
     var prevVoid = this.voidFrac;
@@ -875,7 +907,7 @@
     if (ext.sdcFrac > 0 && subcooledCold) this.coolantTempC = Math.max(30, this.coolantTempC - ext.sdcFrac * d.ratedThermalMW / 900 * dt);
 
     // 気水分離器: 圧力 (蒸気発生 - 蒸気消費) と水位 (給水 - 蒸気)
-    var steamGen = subcooledCold ? 0 : this.thermalFrac; // 定格比
+    var steamGen = subcooledCold ? 0 : Math.max(0, this.thermalFrac - eccsCool); // 定格比
     var tvEff = (this.faultState.turbineValveStuck != null) ? this.faultState.turbineValveStuck : this.turbineValve;
     tvEff = Math.min(tvEff, ext.turbineValveMax);
     this.turbineValveEff = tvEff;
@@ -885,13 +917,20 @@
     var bypass = ext.dumpManual != null ? ext.dumpManual * dumpCap
       : clamp((this.drumPressureMPa - this.pressureSetMPa) * 0.8, 0, dumpCap)
       + (this.turbineTripped && this.drumPressureMPa > d.drumPressureRatedMPa * 1.02 ? 0.35 : 0); // 圧力調整用バイパス/ダンプ
+    bypass *= clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.2);   // 弁を通る量は蒸気の圧力に比例する
     if (!ext.dumpAvail) bypass = 0;
     this.dumpFrac = bypass;
     if (ext.sdcFrac > 0 && !subcooledCold) steamUse += ext.sdcFrac;
     var relief = this.drumPressureMPa > 7.6 ? (this.drumPressureMPa - 7.6) * 1.5 : 0;
     this.reliefFrac = relief;
     this.steamUseFrac = steamUse;
-    this.drumPressureMPa += (steamGen - steamUse - bypass - relief - this.faultState.steamLeakFrac) * dt * 0.012;
+    var leakP = clamp((this.drumPressureMPa - 0.1013) / (d.drumPressureRatedMPa - 0.1013), 0, 1.3), stLeak = (this.faultState.steamLeakFrac + 30 * this.faultState.coolantLeakRate * clamp((-0.8 - this.drumLevel) / 0.3, 0, 1)) * leakP;   // 水面が破れ口まで下がると、水でなく蒸気が出て減圧が速まる
+      // 漏れる蒸気も圧力に比例
+    // 飽和より冷えた水からは蒸気が出ない。大気圧まで下がったら、出て行く蒸気は湧いた分だけ (2026-12-23 前は 100 ℃ を下回ってもダンプへ流れ続け、水が増えていた)
+    if (subcooledCold) { steamUse = 0; bypass = 0; stLeak = 0; }
+    else if (this.drumPressureMPa <= 0.1015 && steamUse + bypass + stLeak > steamGen) { var kOut = steamGen / (steamUse + bypass + stLeak); steamUse *= kOut; bypass *= kOut; stLeak *= kOut; }
+    this.dumpFrac = bypass; this.steamUseFrac = steamUse; this.steamLeakNow = stLeak;
+    this.drumPressureMPa += (steamGen - steamUse - bypass - relief - stLeak) * dt * 0.012;
     this.drumPressureMPa = clamp(this.drumPressureMPa, 0.1, 9.5);
 
     if (this.feedAuto) {
@@ -906,7 +945,7 @@
     // 分離器の水位が -120 mm (下限) まで下がっていた(保護が無かったので気づかれなかった。2026-12-15 水位の保護を入れて分かった)
     this.feedFlowFrac = Math.min(this.feedValve * 1.25 * clamp(this.drumPressureMPa / 5, 0.3, 1.2), ext.feedCap) * this.faultState.feedCapacity;
     this.drumLevel += (this.feedFlowFrac + ext.eccsFrac - ext.drainFrac - steamGen) * dt * 0.01;
-    this.drumLevel -= this.faultState.coolantLeakRate * dt;
+    this.drumLevel -= this.faultState.coolantLeakRate * Math.sqrt(leakP) * dt;   // 破れ口から出る水は圧力差で決まる。減圧が終わると止まる
     this.drumLevel = clamp(this.drumLevel, -1.2, 1.2);
 
     // タービン/発電機
@@ -1070,6 +1109,11 @@
     for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k)) sim[k] = s[k];
     var base = createSimulator(saved.plant, saved.ic).ext;
     sim.ext = Object.assign(base, s.ext || {});
+    if (!s.rodModel) {   // 2026-12-23 より前の保存: 棒の反応度の表し方が変わった分を相殺に入れ、総反応度を保つ
+      var d0 = sim.def, G0 = sim.rodGroups || { C: sim.rodX, A: sim.rodX, B: sim.rodX }, E0 = sim.rodGroupsEff || { C: sim.rodXeff, A: sim.rodXeff, B: sim.rodXeff };
+      ROD_GROUPS.forEach(function (k) { sim.reactivityOffsetPcm += ROD_WEIGHTS[k] * ((-d0.rodWorthPcm * rodWorthFrac(E0[k]) + d0.graphiteTipPcm * graphiteTipFrac(G0[k])) - (rodStaticPcm(d0, E0[k], G0[k]) - rodStaticPcm(d0, 0, 0))); });
+      sim.rodModel = 2; sim.azX0 = null;
+    }
     if (!sim.rodGroups) sim.rodGroups = { C: sim.rodX, A: sim.rodX, B: sim.rodX };
     if (!sim.rodGroupsEff) sim.rodGroupsEff = { C: sim.rodXeff, A: sim.rodXeff, B: sim.rodXeff };
     if (!sim.rodTargets) sim.rodTargets = { C: sim.rodTarget, A: sim.rodTarget, B: sim.rodTarget };

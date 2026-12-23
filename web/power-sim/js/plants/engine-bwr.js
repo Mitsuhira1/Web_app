@@ -37,6 +37,7 @@
   var BETA_TOTAL = 0;
   for (var bi = 0; bi < 6; bi++) BETA_TOTAL += BETA_GROUPS[bi].beta;
 
+  var SDC_UA = 0.67, SDC_RATE = 50 / 3600;   // 停止時冷却: 熱交換器 1 台の除熱 [MW/K]、降温の速さの目標 [℃/s]
   var TDRFP_START_MPA = 1.0, TDRFP_RUN_MPA = 0.7;   // タービン駆動給水ポンプ A・B を起動できる／回り続けられる原子炉圧力 [MPa]（推定。startFeedPump の所）
   var LN2 = Math.log(2);
   var LAMBDA_I = LN2 / (6.57 * 3600);        // I-135 半減期 6.57 h [1/s]
@@ -222,6 +223,8 @@
     this.pumpSpeed = ic.recircSpeed; this.pumpCmd = ic.recircSpeed; this.pumpTripped = false;
     this.pumpOn = [ic.recircSpeed > 0.01, ic.recircSpeed > 0.01]; this.pumpSpd = [ic.recircSpeed, ic.recircSpeed];   // 再循環ポンプは A/B 個別 (速度指令は共通)
     this.pumpFast = [ic.recircSpeed > 0.01, ic.recircSpeed > 0.01];   // 高速運転中か(false = 低速。止まっている間も false: 起動は低速から)
+    this.fcvPos = [ic.recircSpeed, ic.recircSpeed];   // 流量調節弁 FCV-A/B の開度 (0..1)。自動では速度指令へ追随する
+    this.spMean = ic.recircSpeed * ic.recircSpeed;     // 回転と FCV を合わせた実効の回転 (初めから落ち着いた流量にする)
     this.flowFrac = this._flowTarget();
     this.voidRated = this._voidTargetAt(1, 1, d.ratedPressureMPa); // 定格平衡ボイド (反応度の基準)
     this.coolantTempC = isCold ? 35 : this.sat.tsatC;
@@ -237,7 +240,6 @@
     this.feedPumpOn = [!isCold, !isCold, !isCold];   // 給水ポンプ FWP-A/B/C の運転指令(台別。容量は運転台数で決まる)
     // 主操作盤の機器 (2026-12-09 監査で表示だけだったボタンを実働化)
     this.crdPumpOn = [true, false];        // CRD ポンプ: A 運転 / B 待機が通常。全停では通常の棒駆動が止まる (スクラムはアキュムレータの蓄圧で可能)
-    this.fcvPos = [1, 1];                  // 流量調節弁 FCV-A/B の開度 (0..1)。自動では速度指令へ追随する
     this.flowAuto = true;                  // 流量制御 自動/手動
     this.bpvMan = -1;                      // タービンバイパス弁: -1=自動 (圧力制御), 0..1=手動開度 (容量比)
     this.hpcsOn = false; this.lpcsOn = false; this.slcOn = false;   // ECCS の手動起動
@@ -259,6 +261,9 @@
     this.alarms = []; this.events = [];
     this.damaged = false;
     this.maxPowerFrac = n0;
+    this.fwLpOn = this.fwHpOn = !isCold; this.feedTempNowC = this._feedTempEq(tgRun ? n0 : 0);
+    if (!isCold) { this.feedFlowKgS = this.feedLagKgS = this._steamRatedKgS(this.sat) * n0; this.steamFlowKgS = this.feedFlowKgS; }
+    this.voidFrac = isCold ? 0 : this._voidTarget();
 
     this.reactivityOffsetPcm = 0;
     this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm - (isCold ? 2500 : 0);
@@ -266,6 +271,12 @@
 
   Simulator.prototype._feedTemp = function () { // 給水温度 (給水加熱器の喪失で下がる。既定は定格値)
     return this.feedTempNowC != null ? this.feedTempNowC : this.def.feedTempC;
+  };
+  // 給水加熱器はタービンの抽気で温める。抽気の圧力はタービンの蒸気量で決まるので、低い出力ほど給水は冷たい (定格 216 ℃、50% 約 180 ℃、25% 約 150 ℃。推定)
+  // タービンが止まっている時・加熱器を切った時は、復水の温度のまま炉へ入る
+  Simulator.prototype._feedTempEq = function (turbFrac) {
+    var rise = (this.fwLpOn === false ? 0 : 106) + (this.fwHpOn === false ? 0 : 68);
+    return this.def.feedTempC - 174 + rise * Math.pow(clamp(turbFrac, 0, 1.1), 0.33);
   };
   Simulator.prototype._satAt = function (p) {
     if (Math.abs(p - this._satCacheP) > 0.01 || !this._satCache) { this._satCache = saturation(p); this._satCacheP = p; }
@@ -352,7 +363,11 @@
     if (this.rodBlock && target < this.rodX) target = Math.max(target, this.rodX);   // 引抜阻止の間は引けない(挿入はできる)
     this.rodTarget = clamp(target, 0, 1);
   };
-  Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta / (this.rodSel ? 2 : 1)); };   // 選んだ群が delta だけ動く
+  Simulator.prototype.moveRods = function (delta) {
+    // スクラム失敗の時は、入り残った棒を今の位置から 1 ノッチずつ入れる (前は運転中の位置から数えていて、盤の「挿入」では動かなかった。2026-12-22)
+    if (this.scramActive && delta > 0 && this._fhas && this._fhas('rod.scramFail')) { this.commandRods(Math.max(this.rodX, this.altRodTarget || 0) + delta); return; }
+    this.commandRods(this.rodTarget + delta / (this.rodSel ? 2 : 1));   // 選んだ群が delta だけ動く
+  };
   Simulator.prototype.selectRodGroup = function (i) {   // 制御棒の群の切替スイッチ(0=全棒・1=A群・2=B群)。切り替えると動いている棒は止まる
     this.rodSel = (i === 1 || i === 2) ? i : 0; this.rodTarget = this.rodX;
   };
@@ -458,20 +473,22 @@
     on = !!on; if (this.flowAuto === on) return false;
     this.flowAuto = on; this._event(on ? 'FLOW_AUTO' : 'FLOW_MAN', '流量制御 ' + (on ? '自動' : '手動')); return true;
   };
-  /* タービンバイパス弁の手動: 容量の 25% 刻み。自動からの最初の「開」は今の開度から始め、手動 0 で「閉」を押すと自動へ戻る */
-  Simulator.prototype.bpvStep = function (dir) {
+  /* タービンバイパス弁の手動: 主操作盤の 開/閉 は 5%、設定器 53-12 は 1% 刻み (2026-12-22。前の 25% 刻みでは、1 回で降温が 1 時間 800 ℃ を超え、冷却に使えなかった)。
+   * 自動からの最初の「開」は今の開度から始め、手動 0 で「閉」を押すと自動へ戻る */
+  Simulator.prototype.bpvStep = function (dir, step) {
+    step = step || 0.05; var wasAuto = this.bpvMan < 0;
     if (dir > 0) {
-      if (this.bpvMan < 0) this.bpvMan = clamp((this.bypassKgS || 0) / this._steamRatedKgS(this._satAt(this.pressureMPa)), 0, 1);
-      var up = clamp(Math.round(this.bpvMan / 0.25) * 0.25 + 0.25, 0, 1);
+      if (this.bpvMan < 0) this.bpvMan = this.bpvPos || 0;
+      var up = clamp(Math.round(this.bpvMan / step) * step + step, 0, 1);
       if (up === this.bpvMan) return false;
       this.bpvMan = up;
     } else {
       if (this.bpvMan < 0) return false;
-      var dn = clamp(Math.round(this.bpvMan / 0.25) * 0.25 - 0.25, 0, 1);
+      var dn = clamp(Math.round(this.bpvMan / step) * step - step, 0, 1); if (dn < 1e-9) dn = 0;
       if (dn <= 0) { this.bpvMan = -1; this._event('BPV', 'タービンバイパス弁 自動 (圧力制御)'); return true; }
       this.bpvMan = dn;
     }
-    this._event('BPV', 'タービンバイパス弁 手動 ' + Math.round(this.bpvMan * 100) + '%');
+    if (wasAuto) this._event('BPV', 'タービンバイパス弁 手動');
     return true;
   };
   /* ECCS の手動起動 (押すたび起動/停止)。HPCS は高圧でも注水できる。LPCS はポンプは回るが揚程の限界で高圧では入らない。SLC はホウ酸注入 */
@@ -495,7 +512,8 @@
   Simulator.prototype.tripRecircPumps = function () { this.pumpTripped = true; this.pumpOn = [false, false]; this.pumpFast = [false, false]; this._event('RECIRC_TRIP', '再循環ポンプ トリップ (コーストダウン)'); };
   Simulator.prototype.setTurbineValve = function (v) { this.turbineValve = clamp(v, 0, 1); this.turbineAuto = false; };
   Simulator.prototype.setTurbineAuto = function (on) { this.turbineAuto = !!on; };
-  Simulator.prototype.setPressureSetpoint = function (mpa) { this.pressureSetMPa = clamp(mpa, 5.5, 7.6); };
+  // 圧力設定: 冷却の時はここを下げていく。下限 1.0 MPa は GE BWR の圧力設定器の下限 150 psig (約 1.03 MPa) にならう
+  Simulator.prototype.setPressureSetpoint = function (mpa) { this.pressureSetMPa = clamp(mpa, 1.0, 7.6); };
   Simulator.prototype.setGridDemandMW = function (mw) { this.gridDemandMW = Math.max(0, mw); };
   Simulator.prototype.setLoadDemandMW = Simulator.prototype.setGridDemandMW;
   Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
@@ -599,19 +617,22 @@
     if (this.levelTrueM < -4.5) this.spMean *= clamp((this.levelTrueM + 6.2) / 1.7, 0, 1);
     // 故障: 給水加熱器の喪失。value = 給水温度の低下 [K]。加熱器の熱容量で数分かけて下がる
     var fhl = this._fsum('feed.heaterLoss');
-    var ftTarget = d.feedTempC - fhl;
+    var ftTarget = Math.max(d.feedTempC - 174, this._feedTempEq(this.turbSteamFrac == null ? this.thermalFrac : this.turbSteamFrac) - (this.fwHpOn === false ? 0 : fhl));
     if (this.feedTempNowC == null) this.feedTempNowC = d.feedTempC;
     this.feedTempNowC += (ftTarget - this.feedTempNowC) * (1 - Math.exp(-dt / 90));
     // 故障: 弁の固着
     var tvS = this._fv('valve.turbineStuck'); if (tvS != null) { this.turbineValve = tvS; }
     // 故障: 主蒸気隔離弁 (4 系列) の誤閉。value の系列数が約 4 秒で閉じる
     var msivN = this.rpsLost ? 4 : Math.min(this._fsum('msiv.spuriousClose'), 4);   // 外部電源喪失で RPS 母線が無電圧になると MSIV が閉じる
-    if (this.msivOpen == null) this.msivOpen = 1;
-    this.msivOpen = clamp(this.msivOpen + clamp((1 - msivN / 4) - this.msivOpen, -dt / 4, dt / 4), 0, 1);
+    this.msivTripN = Math.round(msivN);
+    if (this.msivTripN > 0) {   // 隔離の信号がある系列は、弁そのものが閉じる。信号が消えても、運転員が開けるまで閉じたまま
+      if (!this.pv) this._pvInit();
+      for (var mt = 1; mt <= this.msivTripN; mt++) ['msivI', 'msivO'].forEach(function (n) { var q = this.pv[n + mt]; q.t = q.p > 0 ? 0 : null; }, this);
+    }
     // 主蒸気隔離弁 (4 系列 × 内側・外側。手で閉めると約 4 秒で閉じる)。1 系列の流れ = 内側 × 外側
     var msLine = 0, msShut = 0;
     for (var ml = 1; ml <= 4; ml++) { var lpos = Math.min(this.pvPos('msivI' + ml), this.pvPos('msivO' + ml)); msLine += this.pvF('msivI' + ml) * this.pvF('msivO' + ml); if (lpos < 0.9) msShut++; }
-    this.msivManF = msLine / 4; this.msivManShut = msShut;
+    this.msivOpen = msLine / 4; this.msivShut = msShut;
     // 流量: 揚程つり合いの目標へ流体慣性 (tau 1.2s) で追随
     this.flowFrac += (this._flowTarget() - this.flowFrac) * (1 - Math.exp(-dt / 1.2));
     this.flowFrac = clamp(this.flowFrac, 0.02, 1.3);
@@ -656,11 +677,21 @@
     this.thermalFrac += (Math.max(this.n, this.decayHeatFrac) - this.thermalFrac) * (1 - Math.exp(-dt / 2.5));
 
     // 冷態サブクール域 (coolantTempC < Tsat): 沸騰開始までは炉心熱で保有水を顕熱昇温する
-    var subcooledCold = this.coolantTempC < sat.tsatC - 0.5;
+    var qCoreMW = this.thermalFrac * d.ratedThermalMW, heatCapMJperK = d.vesselLiquidMassKg * 4.2 / 1000; // ≈ 840 MJ/K
+    // 停止時冷却 (RHR の SDC。2026-12-22): 炉水を RHR の熱交換器へ回して冷やす。除熱は 1 台 約 0.67 MW/K × (炉水 - 補機冷却水) が上限 (S/P 冷却と同じ熱交換器)。
+    // 熱交換器の出口弁は、降温が 1 時間 50 ℃ を超えないように絞る。前は SDC にしても炉水は冷えなかった
+    var sdcN = this.sdcPumps || 0, tRx0 = this.coolantTempC;
+    if (sdcN > 0) {
+      var sdcGoal = clamp((this.coolantTempC - 35) / 600, 0, SDC_RATE);   // 35 ℃ に近づいたら緩め、そこで保つ
+      this.sdcV = clamp((this.sdcV || 0) + clamp((sdcGoal - (this.sdcRate || 0)) / SDC_RATE * 0.01, -1 / 60, 1 / 60) * dt, 0, 1);
+      this.sdcMW = Math.max(0, this.sdcV * SDC_UA * sdcN * (this.coolantTempC - (this.sdcSinkC == null ? 30 : this.sdcSinkC)));
+    } else { this.sdcV = 0; this.sdcMW = 0; }
+    // 大気圧まで下がった炉水は、除熱が発熱より大きければ飽和温度より下へ冷える
+    if (!(this.coolantTempC < sat.tsatC - 0.5) && this.pressureMPa <= 0.102 && this.sdcMW > qCoreMW) this.coolantTempC = Math.min(this.coolantTempC, sat.tsatC - 0.51);
+    // 圧力が大気圧より高い間は、上部の蒸気が凝縮して圧力が水温とともに下がるので、冷やしていても飽和のまま
+    var subcooledCold = this.coolantTempC < sat.tsatC - 0.5 && !(this.sdcMW > qCoreMW && this.pressureMPa > 0.102);
     if (subcooledCold) {
-      var qCoreMW = this.thermalFrac * d.ratedThermalMW;
-      var heatCapMJperK = d.vesselLiquidMassKg * 4.2 / 1000; // ≈ 840 MJ/K
-      this.coolantTempC = Math.min(sat.tsatC, this.coolantTempC + (qCoreMW / heatCapMJperK) * dt);
+      this.coolantTempC = Math.min(sat.tsatC, this.coolantTempC + ((qCoreMW - this.sdcMW) / heatCapMJperK) * dt);
     } else {
       this.coolantTempC = sat.tsatC;
     }
@@ -700,7 +731,7 @@
       this.turbineValve = clamp(this.thermalFrac + perr * 1.6 + this.turbValveInt, 0, 1);
       if (tvS != null) this.turbineValve = tvS;
     }
-    var msivOpen = (this.msivOpen == null ? 1 : this.msivOpen) * (this.msivManF == null ? 1 : this.msivManF);
+    var msivOpen = this.msivOpen == null ? 1 : this.msivOpen;
     this.msivNowF = msivOpen;
     // 給水ポンプ A・B はタービン駆動 (TDRFP)。駆動蒸気は主蒸気管と抽気で、どちらも隔離弁の下流にある。隔離弁が閉じるか、原子炉圧力が下がりすぎると止まる
     if ((msivOpen < 0.05 || this.pressureMPa < TDRFP_RUN_MPA) && this.feedPumpOn) for (var td = 0; td < 2; td++) if (this.feedPumpOn[td]) {
@@ -716,13 +747,19 @@
     var tvEff = this.turbineTripped ? 0 : this.breakerClosed ? this.turbineValve
       : this.tgRoll && rollAvail > 0 ? (this.tgSpeedFrac < 0.999 ? 0.02 : 0) + 0.03 * this.tgSpeedFrac : 0;
     var steamTurb = Math.min(tvEff, msivK) * steamRated * clamp(pRatio, 0, 1.25);
-    var bypassAuto = clamp((this.pressureMPa - this.pressureSetMPa) * 2.2, 0, 1) * d.bypassFracMax * steamRated
-               + (this.turbineTripped && this.pressureMPa > this.pressureSetMPa ? 0.18 * steamRated : 0);
-    var bypass = Math.min(this.bpvMan != null && this.bpvMan >= 0 ? this.bpvMan * d.bypassFracMax * steamRated : bypassAuto,
+    this.turbSteamFrac = steamTurb / steamRated;
+    // バイパス弁の開度: 自動は圧力設定からのずれに比例。タービン停止中は弁がすぐ開くように利得を上げる
+    // (前は停止中に圧力が設定を超えると 18% ぶんが一度に開き、下回ると全閉する動きで、弁が開け閉めを繰り返していた。2026-12-22)。流量は蒸気の圧力に比例
+    var bpDem = this.bpvMan != null && this.bpvMan >= 0 ? this.bpvMan
+      : clamp((this.pressureMPa - this.pressureSetMPa) * 2.2 + (this.turbineTripped ? 0.6 * clamp((this.pressureMPa - this.pressureSetMPa) / 0.02, 0, 1) : 0), 0, 1);
+    this.bpvPos = (this.bpvPos || 0) + (bpDem - (this.bpvPos || 0)) * (1 - Math.exp(-dt / 0.3));
+    if (this.bpvPos < 5e-4 && bpDem === 0) this.bpvPos = 0;
+    var bypass = Math.min(this.bpvPos * d.bypassFracMax * steamRated * clamp(pRatio, 0, 1.25),
                Math.max(msivK * 1.25 - Math.min(tvEff, msivK), 0) * steamRated);   // 上限は配管容量 (定格の1.25倍) からタービン分を引いた残り
     var relief = 0;
     if (this.pressureMPa > d.reliefStartMPa) {
-      relief = clamp((this.pressureMPa - d.reliefStartMPa) / (d.reliefFullMPa - d.reliefStartMPa), 0, 1) * 0.9 * steamRated;
+      // 容量は 18 弁の合計で定格蒸気量の約 110% (1 弁 約 6%)。弁の流量は蒸気の圧力に比例する
+      relief = clamp((this.pressureMPa - d.reliefStartMPa) / (d.reliefFullMPa - d.reliefStartMPa), 0, 1) * 1.1 * steamRated * this.pressureMPa / d.reliefFullMPa;
     }
     // 逃し安全弁 (SRV) の手動の開 (逃し弁の働き。1 弁で定格蒸気量の約 6%)
     var srvMan = 0; for (var sv = 1; sv <= 4; sv++) srvMan += this.pvPos('srv' + sv);
@@ -743,9 +780,12 @@
     var dTdP = sat.dTdP; // K/MPa (飽和線の勾配、キャッシュ済み)
     var cpF = 5.2; // kJ/kg/K (286℃ 飽和液の代表値)
     var capMJperMPa = d.vesselLiquidMassKg * cpF * dTdP / 1000 + 900; // MJ/MPa
-    var netSteam = steamGen - this.steamFlowKgS;
+    var netSteam = steamGen - this.steamFlowKgS - (subcooledCold ? 0 : (this.sdcMW || 0) * 1000 / sat.hfg);   // 停止時冷却で取った熱の分だけ蒸気が凝縮する
+    var pRx0 = this.pressureMPa;
     this.pressureMPa += (netSteam * sat.hfg / 1000) / capMJperMPa * dt;
     this.pressureMPa = clamp(this.pressureMPa, 0.10, 10.5);
+    var dTrx = subcooledCold ? this.coolantTempC - tRx0 : (this.pressureMPa - pRx0) * dTdP;
+    this.sdcRate = (this.sdcRate || 0) + (-dTrx / dt - (this.sdcRate || 0)) * (1 - Math.exp(-dt / 60));   // 降温の速さ [℃/s]
 
     // 給水 (自動: 蒸気量フィードフォワード + 水位 PI、手動: 弁開度)
     var levelInd = this._levelIndicated();
@@ -782,7 +822,8 @@
       if (!this.lpcsOn) { this.lpcsOn = true; this._event('LPCS_START', 'LPCS 自動起動 (水位低 L1)'); }
     }
     // 水位高 L8: タービントリップ・給水ポンプ停止・RCIC の蒸気入口弁 閉・HPCS の注入弁 閉 (水位低 L2 で HPCS の注入弁は自動で開き直す)
-    if (this.levelProt && levelInd > 1.5) {
+    var l8 = this.l8SetM == null ? 0.85 : this.l8SetM;
+    if (this.levelProt && levelInd > l8) {
       if (!this.l8Trip) {
         this.l8Trip = true; this._event('LEVEL_L8', '原子炉水位高 (L8): タービントリップ・給水ポンプ停止・RCIC/HPCS 注水停止');
         if (!this.turbineTripped) this.tripTurbine();
@@ -790,10 +831,12 @@
         if (this.pvPos('rcicSt') > 0) this.valveCmd('rcicSt', false);
         this.hpcsL8 = true;
       }
-    } else if (levelInd < 1.0) this.l8Trip = false;
+    } else if (levelInd < l8 - 0.2) this.l8Trip = false;
     if (levelInd < -2.0) this.hpcsL8 = false;
     var eb = this.eccsBus || [true, true];   // 非常用母線 [Div-I (SA: LPCS), Div-III (HPCS 専用 EDG-H)]。bwr-bop が設定
     this.hpcsKgS = this.hpcsOn && !this.hpcsL8 && eb[1] && !this.eccsLost ? 315 : 0;
+    // LPCI (RHR の低圧注水): S/P の水を炉へ入れる。揚程の限界で約 2 MPa 未満でしか入らない
+    this.lpciKgS = this.eccsLost ? 0 : 117 * (this.lpciPumps || 0) * clamp((2.0 - this.pressureMPa) / 1.0, 0, 1);
     this.lpcsKgS = this.lpcsOn && eb[0] && !this.eccsLost ? 900 * clamp((3.0 - this.pressureMPa) / 3.0, 0, 1) : 0;
     // SLC: ホウ酸タンク (約 30 分で空) から注入。ホウ素の効きは約 25 分で最大に達し、止めても残る
     this.slcKgS = (this.slcOn && this.slcTank > 0) ? 12 : 0;
@@ -804,7 +847,7 @@
     }
 
     // 水位・在庫 (質量収支)
-    var dMdt = this.feedFlowKgS - this.steamFlowKgS + this.hpcsKgS + this.lpcsKgS + this.slcKgS;
+    var dMdt = this.feedFlowKgS - this.steamFlowKgS + this.hpcsKgS + this.lpcsKgS + this.lpciKgS + this.slcKgS;
     this.massResidualKgS = dMdt - dMdt; // 収支式そのもので更新するため残差は定義上 0 (検証用に導出経路を残す)
     this.inventoryKg += dMdt * dt;
     this.levelTrueM = (this.inventoryKg - this.inventory0Kg) / (sat.rhoF * d.levelAreaM2);
@@ -814,8 +857,13 @@
                             / Math.max(this.thermalFrac * d.ratedThermalMW * 1000, 1);
 
     // 発電出力
+    // 定格回転で空回しするだけでも定格の約 3% の蒸気が要る (無負荷損失。推定)。蒸気がこれより少ないと、発電機は系統から電気をもらって回る (逆電力)。
+    // 10 秒続くと保護継電器が発電機の遮断器を開き、タービンを止める (スクラムの後、崩壊熱の蒸気だけになった時がこれに当たる)
+    var netLoad = 1.03 * steamTurb / steamRated - 0.03;
+    this.revPowerS = this.breakerClosed && netLoad < 0 ? (this.revPowerS || 0) + dt : 0;
+    if (this.revPowerS > 10) { this.revPowerS = 0; this._event('REV_POWER', '発電機 逆電力: 遮断器 開・タービントリップ'); this.tripTurbine(); }
     var elecTarget = this.turbineTripped || !this.breakerClosed ? 0
-      : d.ratedElectricMW * (steamTurb / steamRated) * clamp(this.pressureMPa / d.ratedPressureMPa, 0.85, 1.1);
+      : d.ratedElectricMW * netLoad * clamp(this.pressureMPa / d.ratedPressureMPa, 0.85, 1.1);
     this.electricMW += (clamp(elecTarget, 0, d.ratedElectricMW * 1.15) - this.electricMW) * (1 - Math.exp(-dt / (this.turbineTripped ? 0.7 : 3)));   // トリップは止め弁が 0.2 秒で閉じ、車室の蒸気だけが残る
     if (!this.breakerClosed) this.electricMW = 0;   // 遮断器が開いていれば系統へは送れない
 
@@ -850,7 +898,7 @@
     this._alarm('FEED_TEMP_LOW', this._feedTemp() < d.feedTempC - 15 && this.thermalFrac > 0.2, '給水温度低');
     this._alarm('CRD_PRESS_LOW', !!(this.crdPumpOn && !this.crdPumpOn[0] && !this.crdPumpOn[1]), 'CRD 駆動水圧低 (ポンプ全停)');
     this._alarm('MSIV_CLOSED', msivOpen < 0.99, '主蒸気隔離弁 閉');
-    if (!this.scramActive && (msivN >= 3 || (this.msivManShut || 0) >= 3) && msivOpen < 1 - 0.1 * 3 / 4 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
+    if (!this.scramActive && this.msivShut >= 3 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
       this._event('AUTO_SCRAM', '主蒸気隔離弁閉による自動スクラム');
       this.scram();
     }
@@ -876,6 +924,7 @@
     else if (this.n < 0.02 && !this.scramActive && rhoAbs < 600 && rhoPcm <= 20) maxDt = 5.0; // 停止後の緩慢な Xe/Pm 過程
     else if (this.n < 0.02 && rhoPcm <= 20) maxDt = 0.5;
     else maxDt = 0.1;
+    if (this.turbineTripped && this.pressureMPa > this.pressureSetMPa - 0.15) maxDt = Math.min(maxDt, 0.2);   // バイパス弁が圧力を保っている間は細かく刻む
     var steps = Math.ceil(dtSim / maxDt);
     if (steps > 2000000) steps = 2000000;
     var h = dtSim / steps;
@@ -905,7 +954,7 @@
       recircPumpFast: this.pumpFast ? this.pumpFast.slice() : [true, true], recircLowSpeed: d.recircLowSpeed,
       pv: JSON.parse(JSON.stringify(this.pv || {})), rcicRun: !!this.rcicRun, rcicKgS: this.rcicKgS || 0, srvManKgS: this.srvManKgS || 0, reliefKgS: this.reliefKgS || 0, loopV: (this.loopV || [1, 1]).slice(),
       feedTempC: this._feedTemp(), msivOpenFrac: this.msivOpen == null ? 1 : this.msivOpen,
-      msivLinesOpen: 4 - Math.min(Math.round(this._fsum('msiv.spuriousClose')), 4),
+      msivLinesOpen: 4 - (this.msivShut || 0),
       flowFrac: this.flowFrac, coreFlowKgS: ct.W,
       voidFrac: this.voidFrac, voidTarget: ct.alpha,
       fuelTempC: this.fuelTempC, coolantTempC: this.coolantTempC, inletTempC: Math.min(this.coolantTempC, sat.tsatC - ct.dhSub / 5.3),
@@ -920,10 +969,10 @@
       turbineValve: this.turbineValve, turbineAuto: this.turbineAuto, turbineTripped: this.turbineTripped, breakerClosed: this.breakerClosed, tgSpeedFrac: this.tgSpeedFrac, tgRoll: this.tgRoll,
       feedAuto: this.feedAuto, feedPumpOn: this.feedPumpOn ? this.feedPumpOn.slice() : [true, true, true],
       crdPumpOn: this.crdPumpOn ? this.crdPumpOn.slice() : [true, false], fcvPos: this.fcvPos ? this.fcvPos.slice() : [1, 1], flowAuto: !!this.flowAuto,
-      bpvMan: this.bpvMan == null ? -1 : this.bpvMan, bypassFrac: (this.bypassKgS || 0) / this._steamRatedKgS(sat),
+      bpvMan: this.bpvMan == null ? -1 : this.bpvMan, bpvPos: this.bpvPos || 0, bypassFrac: (this.bypassKgS || 0) / this._steamRatedKgS(sat),
       condSteamKgS: this.condSteamKgS == null ? this.steamFlowKgS : this.condSteamKgS, pcvFailed: !!this.pcvFailed,
       hpcsOn: !!this.hpcsOn, lpcsOn: !!this.lpcsOn, slcOn: !!this.slcOn,
-      hpcsKgS: this.hpcsKgS || 0, lpcsKgS: this.lpcsKgS || 0, slcKgS: this.slcKgS || 0, slcTank: this.slcTank == null ? 1 : this.slcTank,
+      hpcsKgS: this.hpcsKgS || 0, lpcsKgS: this.lpcsKgS || 0, lpciKgS: this.lpciKgS || 0, sdcMW: this.sdcMW || 0, slcKgS: this.slcKgS || 0, slcTank: this.slcTank == null ? 1 : this.slcTank,
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,
       decayHeatFrac: this.decayHeatFrac, maxPowerFrac: this.maxPowerFrac,
       massResidualKgS: this.massResidualKgS, energyResidualFrac: this.energyResidualFrac,
@@ -935,7 +984,7 @@
   var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
   // 配管操作の盤の弁 (GE BWR/5 にならう。US NRC GE BWR/4 Technology Manual 2.5 主蒸気・2.6 給水・2.4 再循環・2.7 RCIC)。秒は全開 ⇔ 全閉の時間
   var PV = {};
-  [1, 2, 3, 4].forEach(function (k) { PV['msivI' + k] = { open: 30, close: 4 }; PV['msivO' + k] = { open: 30, close: 4 }; PV['srv' + k] = { open: 1, close: 1, def: 0 }; });
+  [1, 2, 3, 4].forEach(function (k) { var iso = function (open) { return open && k <= (this.msivTripN || 0) ? 'MSIV 隔離信号 継続中' : null; }; PV['msivI' + k] = { open: 30, close: 4, lock: iso }; PV['msivO' + k] = { open: 30, close: 4, lock: iso }; PV['srv' + k] = { open: 1, close: 1, def: 0 }; });
   [1, 2, 3].forEach(function (k) { PV['fwpS' + k] = { open: 30, close: 30 }; PV['fwpD' + k] = { open: 20, close: 20 }; });
   PV.fwL1 = { open: 30, close: 30 }; PV.fwL2 = { open: 30, close: 30 };
   [1, 2].forEach(function (k) { PV['rcS' + k] = { open: 60, close: 60 }; PV['rcD' + k] = { open: 60, close: 60 }; });

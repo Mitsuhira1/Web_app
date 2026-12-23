@@ -242,7 +242,7 @@
   <div id="viewMain" class="pps-scope">
     <div class="col">
       <div class="sect" style="height:308px">
-        <div class="secthead"><span class="tag">池・水路</span><span class="tag y">61-01</span></div>
+        <div class="secthead"><span class="tag">池・水路</span><span class="tag y">23-01</span></div>
         <div id="stripsLeft"></div>
       </div>
       <div class="sect" style="height:178px">
@@ -251,7 +251,7 @@
         <div id="recWrap"><canvas id="rec" width="368" height="128"></canvas></div>
       </div>
       <div class="sect" style="flex:1">
-        <div class="secthead"><span class="tag">ランナ負荷・脈動</span><span class="tag y">71-01</span></div>
+        <div class="secthead"><span class="tag">ランナ負荷・脈動</span><span class="tag y">24-01</span></div>
         <div id="dmgRows"></div>
       </div>
     </div>
@@ -270,7 +270,7 @@
       </div>
       <div class="sect" style="flex:1;display:flex;flex-direction:column">
         <div class="secthead"><span class="tag">負荷配分</span><span class="tag y">22-01</span>
-          <span class="sp"></span><span class="tag">斜線帯 290–420 MW</span></div>
+          <span class="sp"></span><span class="tag">斜線帯 235–390 MW</span></div>
         <div style="display:flex;gap:8px;align-items:stretch;flex:1;min-height:0">
           <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between">
             <div id="loadRows"></div>
@@ -729,7 +729,7 @@
   <!-- 下部デスク (主操作盤のみ表示) -->
   <div id="desk" class="pps-scope" data-btnstep="88">
     <div class="sect dgroup">
-      <div class="secthead"><span class="tag">指令</span><span class="tag y">01-21</span></div>
+      <div class="secthead"><span class="tag">指令</span><span class="tag y">01-22</span></div>
       <div class="drow"><button id="afcBtn">AFC</button><button id="resyncBtn"><span class="lamp" id="resyncLamp"></span>再並列</button><button id="rejBtn" class="redb">負荷 遮断</button></div>
     </div>
     <div class="sect dgroup">
@@ -805,7 +805,7 @@ const SERIES_LABELS=["No.1-2","No.3-4","No.5-6"];
 const LOAD_MAX_MW=720;
 function loadRowHTML(i){
   return `<div class="lrow"><div class="ltag"><span class="tag">${SERIES_LABELS[i]}</span></div>
-    <div class="lbar"><div class="rough" style="left:${290/LOAD_MAX_MW*100}%;width:${130/LOAD_MAX_MW*100}%"></div><div class="fill" id="lf-${i}"></div></div>
+    <div class="lbar"><div class="rough" style="left:${235/LOAD_MAX_MW*100}%;width:${155/LOAD_MAX_MW*100}%"></div><div class="fill" id="lf-${i}"></div></div>
     <div class="lval"><div class="win num" id="lv-${i}" data-cells="5">0<small> MW</small></div></div></div>`;
 }
 
@@ -877,6 +877,8 @@ $("unitCol").innerHTML = [0,1,2].map(i=>`
   </div>`).join("");
 
 /* ---------- 調節計・設定器 (js/mastation.js) ---------- */
+// 5・6号の今の揚水入力 [MW](設定器の赤い針)
+function unitPumpMW(k){ const s=lastState; return s && s.mode==="pump" ? s.pumpInputMW*(s.unitShare[k]||0) : 0; }
 PPSMA.sim(()=>sim);
 PPSMA.add({id:"gv",name:"ガイドベーン",tag:"GV",grp:"R",auto:true,ramp:20,
   stroke:s=>1/Math.max(s.gvRatePerS,1e-3),
@@ -889,16 +891,16 @@ PPSMA.add({id:"dem",kind:"sp",name:"出力指令",tag:"01-21",grp:"R",lo:0,hi:20
   up:s=>s.setPowerDemandMW(clamp(s.powerDemandMW+50,0,Math.round(PLANT.ratedGrossMW*1.02)))});
 PPSMA.add({id:"units",kind:"sp",name:"運転台数",tag:"22-02",grp:"R",lo:0,hi:6,labels:[0,3,6],unit:"台",dec:0,cells:1,
   sp:s=>s.getState().unitsOnline,pv:s=>s.getState().unitsOnline,
-  dn:s=>{const n=s.getState().unitsOnline;if(n>1){s.setUnitsOnline(n-1);syncBopUnitsFromSim();}},
-  up:s=>{const n=s.getState().unitsOnline;if(n<PLANT.units){s.setUnitsOnline(n+1);syncBopUnitsFromSim();}}});
+  dn:s=>{const n=s.getState().unitsOnline;if(n>1){s.setUnitsOnline(n-1);syncBopUnits();}},
+  up:s=>{const n=s.getState().unitsOnline;if(n<PLANT.units){s.setUnitsOnline(n+1);syncBopUnits();}}});
 PPSMA.add({id:"dfim5",kind:"sp",name:"5号 揚水",tag:"32-05",grp:"T",lo:240,hi:360,labels:[240,300,360],unit:"MW",dec:0,cells:3,
   sp:()=>bop?bop.units[4].dfimPumpSetMW:310,
-  pv:()=>bop?bop.units[4].dfimPumpSetMW:310,
+  pv:()=>unitPumpMW(4),
   dn:()=>{if(bop){bop.act("dfim-5-dn");draw(lastState);}},
   up:()=>{if(bop){bop.act("dfim-5-up");draw(lastState);}}});
 PPSMA.add({id:"dfim6",kind:"sp",name:"6号 揚水",tag:"32-06",grp:"T",lo:240,hi:360,labels:[240,300,360],unit:"MW",dec:0,cells:3,
   sp:()=>bop?bop.units[5].dfimPumpSetMW:310,
-  pv:()=>bop?bop.units[5].dfimPumpSetMW:310,
+  pv:()=>unitPumpMW(5),
   dn:()=>{if(bop){bop.act("dfim-6-dn");draw(lastState);}},
   up:()=>{if(bop){bop.act("dfim-6-up");draw(lastState);}}});
 
@@ -912,16 +914,7 @@ function syncUrl(){
   window.PPSShell.replaceURL({ ic: currentIcId, scale: ui.speed, view: activeView === "dia" ? "diagram" : (activeView === "main" ? null : activeView) });
 }
 
-function syncBopUnitsFromSim(){
-  if(!sim || !bop) return;
-  const s = sim.getState();
-  const m = s.mode==="generate" ? "gen" : (s.mode==="pump" ? "pump" : "stop");
-  bop.units.forEach((u, idx)=>{
-    const on = idx < s.unitsOnline && m !== "stop";
-    u.mode = on ? m : "stop";
-    if(on){ u.ivOpen = true; u.equalized = true; u.phaseRev = m==="pump"?"pump":"gen"; u.depressAir = m==="pump"; }
-  });
-}
+function syncBopUnits(){ if(bop) bop.syncUnits(); }
 
 function almStates(s, bs){
   const has=id=>(s.alarms||[]).some(a=>a.id===id);
@@ -930,9 +923,9 @@ function almStates(s, bs){
   const srgL = bs ? Math.abs(bs.waterway.surgeLevelM) : 0;
   const pumpNG = bs ? (!!bs.broken.sfc || !!bs.broken.dfim || bs.aux.air.pressMPa < 0.50) : false;
   return {
-    pressH:  (has("SURGE_HIGH") || press > 5.0 || srgL > 10) ? "y" : 0,
-    pressHH: (press > 5.8 || srgL > 18) ? "r" : 0,
-    vibH:    (s.mode==="generate" && s.roughZoneIndex >= 0.72) ? "y" : 0,
+    pressH:  (has("SURGE_HIGH") || press > 5.0) ? "y" : 0,
+    pressHH: press > 5.8 ? "r" : 0,
+    vibH:    has("VIB_HI") ? "r" : ((s.mode==="generate" && (s.roughZoneIndex >= 0.72 || (s.coverFatigue >= 0.3 && s.roughZoneIndex >= 0.3))) ? "y" : 0),
     rough:   (s.mode==="generate" && s.roughZoneIndex >= 0.50) ? "y" : 0,
     cav:     has("CAVITATION") ? "y" : 0,
     upLow:   has("UPPER_LOW")  ? "y" : 0,
@@ -1014,8 +1007,8 @@ function draw(s){
     const activeMode = s.mode!=="standby";
     const cavPen = s.cavitation && s.cavitation.margin < 1.2 ? (1.2 - s.cavitation.margin) * 40 : 0;
     for(let i=0;i<3;i++){
-      const ni = clamp(s.unitsOnline - i*2, 0, 2);
-      const share = (activeMode && ni>0 && s.unitsOnline>0) ? (ni / s.unitsOnline) : 0;
+      const ni = (s.unitRun[i*2]?1:0) + (s.unitRun[i*2+1]?1:0);
+      const share = activeMode ? s.unitShare[i*2] + s.unitShare[i*2+1] : 0;
       const Pi = pTot * share, Qi = s.flowM3s * share;
       const gvi = (activeMode && ni>0) ? (s.guideVane * 100) : 0;
 
@@ -1038,16 +1031,22 @@ function draw(s){
       $("umi-"+i).classList.toggle("on", !!s.isolated && ni>0);
       setHTML($("un-"+i), `${ni}<small>台</small>`);
 
+      const vClosed=s.pv["iv"+(i*2+1)].p<=0.99||s.pv["iv"+(i*2+2)].p<=0.99;
       const turning=s.speedRpm>PLANT.ratedSpeedRpm*0.05;
-      $("ugen-"+i).classList.toggle("nogo", s.isolated || !s.airOn[i] || !s.valveOpen[i] || (s.mode==="generate" && ni===2) || s.mode==="pump" || (s.mode==="standby" && s.rotDir<0 && turning));
-      $("upump-"+i).classList.toggle("nogo", s.isolated || !s.airOn[i] || !s.valveOpen[i] || (s.mode==="pump" && ni===2) || (s.mode!=="pump" && turning));
+      $("ugen-"+i).classList.toggle("nogo", s.isolated || !s.airOn[i] || vClosed || (s.mode==="generate" && ni===2) || s.mode==="pump" || (s.mode==="standby" && s.rotDir<0 && turning));
+      $("upump-"+i).classList.toggle("nogo", s.isolated || !s.airOn[i] || vClosed || (s.mode==="pump" && ni===2) || (s.mode!=="pump" && turning) || !!(bop && bop.pumpBlock()));
       $("uairx-"+i).classList.toggle("nogo", !s.airOn[i]); $("uair-"+i).classList.toggle("nogo", !!s.airOn[i]);
-      $("uvalvex-"+i).classList.toggle("nogo", !s.valveOpen[i]); $("uvalve-"+i).classList.toggle("nogo", !!s.valveOpen[i]);
-      $("ustop-"+i).classList.toggle("nogo", s.mode==="standby" || (!s.isolated && !(ni>0 && s.unitsOnline===i*2+ni)));
+      $("ustop-"+i).classList.toggle("nogo", s.mode==="standby" || (!s.isolated && ni<=0));
       $("ugen-"+i).classList.toggle("on", ni>0 && s.mode==="generate");
       $("upump-"+i).classList.toggle("on", ni>0 && s.mode==="pump");
       $("ustop-"+i).classList.toggle("on", !(ni>0 && activeMode));
-      $("uvalve-"+i).classList.toggle("on", !!s.valveOpen[i]); $("uvalvex-"+i).classList.toggle("on", !s.valveOpen[i]);
+      // 入口弁: 動いている間は、向かっている方が点滅する
+      const vp=s.valvePos[i], q1=s.pv["iv"+(i*2+1)], q2=s.pv["iv"+(i*2+2)], seq=(sim.ivSeq[i*2]||sim.ivSeq[i*2+1])?1:null;
+      const goTo=seq!=null?1:(q1&&q1.t!=null?q1.t:(q2&&q2.t!=null?q2.t:null)), vOpen=goTo!=null?goTo===1:vp>0.5;
+      const vo=$("uvalve-"+i), vc=$("uvalvex-"+i);
+      vo.classList.toggle("on", vOpen); vc.classList.toggle("on", !vOpen);
+      vo.classList.toggle("blink", vOpen&&goTo!=null); vc.classList.toggle("blink", !vOpen&&goTo!=null);
+      vo.classList.toggle("nogo", vp>0.999||(vOpen&&goTo!=null)); vc.classList.toggle("nogo", vp<0.001||(!vOpen&&goTo!=null));
       $("uair-"+i).classList.toggle("on", !!s.airOn[i]); $("uairx-"+i).classList.toggle("on", !s.airOn[i]);
     }
 
@@ -1096,47 +1095,21 @@ function draw(s){
 window.__hydroRenderNow = () => { if(bop){ lastBopState = bop.getState(); lastState = lastBopState.core; draw(lastState); } };
 
 /* ---------- 主操作盤結線 ---------- */
+function doAct(a){ const r=bop.act(a); if(typeof r==="string" && window.HydroPreviewUI) window.HydroPreviewUI.showNotice(r); window.__hydroRenderNow(); }
 for(let i=0;i<3;i++){
-  $("ugen-"+i).onclick=()=>{
-    const s=sim.getState(); if(s.isolated||!s.airOn[i]||!s.valveOpen[i]) return;
-    if(s.mode!=="generate"){
-      if(!sim.setMode("generate")) return;
-      if(sim.powerDemandMW<=0) sim.setPowerDemandMW(Math.round(PLANT.ratedGrossMW*0.5/50)*50);
-    }
-    const ni=clamp(s.unitsOnline-i*2,0,2);
-    if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, Math.max(s.unitsOnline, i*2)+1));
-    syncBopUnitsFromSim();
-  };
-  $("upump-"+i).onclick=()=>{
-    const s=sim.getState(); if(s.isolated||!s.airOn[i]||!s.valveOpen[i]) return;
-    if(s.mode!=="pump" && !sim.setMode("pump")) return;
-    const ni=clamp(s.unitsOnline-i*2,0,2);
-    if(ni<2) sim.setUnitsOnline(Math.min(PLANT.units, Math.max(s.unitsOnline, i*2)+1));
-    syncBopUnitsFromSim();
-  };
-  $("ustop-"+i).onclick=()=>{
-    const s=sim.getState(); if(s.mode==="standby") return;
-    if(s.isolated){ sim.setMode("standby"); syncBopUnitsFromSim(); return; }
-    const ni=clamp(s.unitsOnline-i*2,0,2);
-    if(ni<=0 || s.unitsOnline!==i*2+ni) return;
-    if(s.unitsOnline<=1) sim.setMode("standby"); else sim.setUnitsOnline(s.unitsOnline-1);
-    syncBopUnitsFromSim();
-  };
-  $("uair-"+i).onclick=()=>{ sim.setAir(i, true); };
-  $("uairx-"+i).onclick=()=>{ sim.setAir(i, false); };
-  $("uvalve-"+i).onclick=()=>{ if(!sim.getState().valveOpen[i]) sim.toggleValve(i); };
-  $("uvalvex-"+i).onclick=()=>{ if(sim.getState().valveOpen[i]) sim.toggleValve(i); };
+  [["ugen-","gen"],["upump-","pump"],["ustop-","stop"],["uair-","air-on"],["uairx-","air-off"],["uvalve-","iv-open"],["uvalvex-","iv-close"]].forEach(([id,op])=>{
+    $(id+i).onclick=()=>{ if($(id+i).classList.contains("nogo")) return; doAct("grp-"+(i+1)+"-"+op); };
+  });
 }
 $("afcBtn").onclick=()=>{ const s=sim.getState(); if(s.isolated) return; sim.setGovernorAuto(!sim.govAuto); if(bop) bop.grid.afcOn=sim.govAuto; };
-$("resyncBtn").onclick=()=>{ if($("resyncBtn").classList.contains("nogo")) return; sim.commandResync(); };
+$("resyncBtn").onclick=()=>{ if($("resyncBtn").classList.contains("nogo")) return; doAct("resync"); };
 $("rejBtn").onclick=()=>{
   const s=sim.getState(); if(s.isolated||s.mode==="standby") return;
-  if(Math.abs(ui.gvRatePct - 16.667) < 0.2) sim.commandTrip();
-  else sim.commandLoadRejection(100 / ui.gvRatePct);
+  sim.commandLoadRejection(100 / ui.gvRatePct);
 };
 $("lampBtn").onclick=()=>{$("panel").classList.toggle("dim");};
 $("ackBtn").onclick=()=>{ui.almAck=true; ui.buzzerSilenced=true;};
-$("airAll").onclick=()=>{ sim.setAirAll(true); };
+$("airAll").onclick=()=>{ for(let i=1;i<4;i++) doAct("grp-"+i+"-air-on"); };
 $("airAllOff").onclick=()=>{ sim.setAirAll(false); };
 $("almReset").onclick=()=>{ if(Object.keys(ui.almLatched).length===0) return; ui.almLatched={}; ui.almAck=true; };
 $("almTest").onclick=()=>{ui.almTestT=3;};
@@ -1280,7 +1253,7 @@ const I18N={"マルチ":"MULTI","出力指令":"MW DEMAND","下げ":"LOWER","上
 "下池 高水位":"LWR RES LVL HI","過速度":"OVERSPEED","軸受温 高":"BRG TEMP HI","上池 空":"UPR RES EMPTY","揚水 不可":"PUMP INHIBITED",
 "指示":"INDICATION","全流量":"TOTAL FLOW","回転速度":"SPEED","周波数":"FREQUENCY","総合効率":"OVERALL EFF","軸受温度 最大":"BRG TEMP MAX",
 "記録計":"RECORDER","― 出力 MW":"― OUTPUT MW","― 鉄管圧 MPa":"― PENSTK MPa",
-"ランナ損傷":"RUNNER DAMAGE","負荷配分":"LOAD SHARING","斜線帯 290–420 MW":"ROUGH ZONE 290–420 MW","指令差":"DEMAND DEV","運転台数":"UNITS",
+"ランナ損傷":"RUNNER DAMAGE","負荷配分":"LOAD SHARING","斜線帯 235–390 MW":"ROUGH ZONE 235–390 MW","指令差":"DEMAND DEV","運転台数":"UNITS",
 "発電 起動":"GEN START","揚水 起動":"PUMP START","停止":"STOP","手動":"MAN","自動":"AUTO","開":"OPEN","閉":"CLOSE","ガイドベーン":"GUIDE VANE",
 "給気 切":"AIR ADM OFF","給気 入":"AIR ADM ON","入口弁 開":"INLET OPEN","入口弁 閉":"INLET CLOSE",
 "孤立":"ISOL",

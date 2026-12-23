@@ -28,13 +28,16 @@ acts(b, ['cp-start-1', 'cw-start-1']); run(b, 20); acts(b, ['cw-start-2', 'lube-
 acts(b, ['auxst-open', 'gland-start', 'vb-close', 'vp-start', 'avr-on']); s = run(b, 420);
 ok(s.condPressureKPa < 12, '真空を引くと 12 kPa 以下 (' + s.condPressureKPa.toFixed(1) + ' kPa)');
 acts(b, ['bfp-start-1', 'bfp-start-2', 'cbd-open', 'stack-open', 'fgh-on', 'tca-on']); b.sim.setFwAuto(true); run(b, 60);
-gtStart(b); s = run(b, 1500);
+gtStart(b); b.sim.setLoadDemandMW(420); s = run(b, 1500);
+ok(s.stPowerMW < 1 && Math.abs(s.stRpm - 1000) < 5, '冷えた ST は 1,000 rpm で暖機 (' + s.stRpm.toFixed(0) + ' rpm)');
+for (i = 0; i < 3600 && b.sim.getState().stMetalC < 150; i++) b.step(1, 1); acts(b, ['hold-2100']);
+for (i = 0; i < 3600 && b.sim.getState().stMetalC < 240; i++) b.step(1, 1); acts(b, ['hold-3000']); run(b, 2700); for (i = 440; i <= 840; i += 20) { b.sim.setLoadDemandMW(i); run(b, 40); } s = run(b, 900);
 ok(Math.abs(s.grossMW - 840) < 10 && s.stPowerMW > 275, '正しい手順なら 840 MW (ST ' + s.stPowerMW.toFixed(0) + ' MW)');
 
 // 3) 定格で真空ポンプが止まる: 保護が使用ならトリップ、除外なら出力が下がって翼が傷む
-var c = mk('rated'); run(c, 120); c.act('vp-stop'); s = run(c, 300);
+var c = mk('rated'); run(c, 120); c.act('vp-stop'); s = run(c, 2600);   // 1 分に 約 0.8 kPa ずつ悪くなる (2026-12-23)
 ok(s.stTripped && !s.gtTripped, '真空低 (65 kPa 未満) で ST トリップ、GT は続く');
-var d = mk('rated'); run(d, 120); var p0 = d.sim.getState().stPowerMW; d.byp.vactrip = true; d.act('vp-stop'); s = run(d, 260);
+var d = mk('rated'); run(d, 120); var p0 = d.sim.getState().stPowerMW; d.byp.vactrip = true; d.act('vp-stop'); s = run(d, 2550);
 ok(!s.stTripped && s.stPowerMW < p0 - 30, '保護を除外すると止まらないが、背圧で ST 出力が下がる (' + p0.toFixed(0) + ' → ' + s.stPowerMW.toFixed(0) + ' MW)');
 s = run(d, 400); ok(s.stTripped && d.broken.brg, 'そのまま続けると低圧最終段の翼が傷んで止まる');
 d.sim.resetST(); s = run(d, 5); ok(s.stTripped, '直すまで ST は回せない');

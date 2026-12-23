@@ -70,37 +70,6 @@
     { k: 'seal',    ja: 'RCP シール・油 保護', sub: 'シール水・潤滑油 喪失', en: 'SEAL/LUBE PROT',   subEn: 'SEAL·OIL LOSS' }
   ];
 
-  // バンク重なり (A→B→C→D, 各0..228 step, 重なり開始 128 step → 総ストローク 128*3 + 228 = 612)
-  // 総引抜割合 u (0=全挿入, 1=全引抜) から各バンクの引抜 step を算出
-  function banksFromTotal(u) {
-    u = clamp(u, 0, 1);
-    var total = u * 612;
-    return {
-      A: clamp(total, 0, MAX_STEP),
-      B: clamp(total - 128, 0, MAX_STEP),
-      C: clamp(total - 256, 0, MAX_STEP),
-      D: clamp(total - 384, 0, MAX_STEP)
-    };
-  }
-  function totalFromBanks(b) {
-    // 各バンクの価値重み (D群が大きめ、合計1.0)
-    return clamp((b.A * 0.22 + b.B * 0.24 + b.C * 0.26 + b.D * 0.28) / MAX_STEP, 0, 1);
-  }
-  // 既存の engine-pwr.js の rodInsertion (0=全引抜, 1=全挿入) に対応する初期バンク位置
-  function initBanksForRodX(rodX) {
-    // rated: rodX=0.55 → 運転中は A/B/C 全引抜, D は約 190 step (炉心上部微調整域) に近い形へ写像
-    // ただし totalFromBanks と整合させるため、総引抜 u = 1 - rodX を基本としつつ表示上のバンク重なりを計算
-    // rodX = 0.55 の時は実機定格に近く A=228, B=228, C=228, D=185 のようなリアルな位置から動かし、差分 Δu を engine-pwr に渡す
-    if (rodX <= 0.60) {
-      // 出力運転・臨界待機域: A/B/C は全引抜 (228), D 群を 0..228 で操作する実機標準状態
-      var dStep = clamp(Math.round((1 - rodX) / 0.60 * MAX_STEP), 0, MAX_STEP);
-      return { A: 228, B: 228, C: 228, D: dStep };
-    }
-    // 深い挿入域 (0.60..1.0): A/B/C も段階挿入
-    var u = clamp((1 - rodX) / 0.40, 0, 1) * (384 / 612);
-    return banksFromTotal(u);
-  }
-
   // PR 4ch + IR 2ch + SR 2ch の Westinghouse Excore NIS 生成
   function makePwrNis(n0) {
     var sr = [
@@ -164,8 +133,7 @@
     if (NI && NI.holdCreate) this.nis.hold = NI.holdCreate(st0.powerFrac);
 
     // ---- 2. 炉心・制御棒多群バンク・AFD(ΔI)・4ループ ----
-    this.banks = initBanksForRodX(st0.rodInsertion);
-    this.bankBaseTotal = totalFromBanks(this.banks);
+    this.banks = st0.rodBanks;   // 制御群 A〜D の位置 [step]。計算は engine-pwr.js
     this.rodX0 = st0.rodInsertion;
     this.selBank = 'D'; // 'S' | 'A' | 'B' | 'C' | 'D'
     // 軸方向出力分布 (ΔI = P_top - P_bot [%定格]) と上部/下部 Xe
@@ -295,7 +263,6 @@
     };
     // 加圧器逃がしタンク PRT・逃がし弁 PORV (Westinghouse R-304P Ch.3.2)
     this.prt = {
-      porvOpen: false,
       levelPct: 72.0,       // 通常 70〜75%
       tempC: cold ? 32 : 39,
       pressKPa: 120.0       // 窒素カバー圧 (破裂板 ~700 kPa)
@@ -533,31 +500,8 @@
     this.t = sim.t;
     var st = sim.getState();
 
-    // ---- 4) 制御棒 4バンク (A/B/C/D) の同期 ----
-    if (sim.scramActive) {
-      var dropRate = MAX_STEP / d.scramSeconds;
-      ['A', 'B', 'C', 'D'].forEach(function (k) { this.banks[k] = Math.max(0, this.banks[k] - dropRate * h); }, this);
-    } else {
-      // engine-pwr の rodX の変化に合わせてバンク重なりを更新
-      var uFromSim = clamp(1 - sim.rodX, 0, 1);
-      if (sim.rodAuto) {
-        // 自動運転中は D 群を優先駆動 (D が端に達したら C へ連動)
-        var targetD = clamp(this.banks.D + (this._prevRodX != null ? (this._prevRodX - sim.rodX) * MAX_STEP * 1.6 : 0), 0, MAX_STEP);
-        this.banks.D = targetD;
-      }
-      // 手動で rodX が直接動かされた場合 (主盤の引抜/挿入ボタン)
-      if (this._prevRodX != null && Math.abs(sim.rodX - this._prevRodX) > 1e-6 && !sim.rodAuto) {
-        var deltaSteps = (this._prevRodX - sim.rodX) * MAX_STEP;
-        var bk = this.selBank;
-        if (bk !== 'S') {
-          this.banks[bk] = clamp(this.banks[bk] + deltaSteps, 0, MAX_STEP);
-          // バンク重なり自動追従 (D を 100 step 以下へ入れたら C が動き始める等)
-          if (bk === 'D' && this.banks.D < 100 && deltaSteps < 0) this.banks.C = clamp(this.banks.C + deltaSteps * 0.8, 0, MAX_STEP);
-          if (bk === 'C' && this.banks.C > 128 && deltaSteps > 0) this.banks.D = clamp(this.banks.D + deltaSteps * 0.8, 0, MAX_STEP);
-        }
-      }
-    }
-    this._prevRodX = sim.rodX;
+    // ---- 4) 制御棒 4 群の位置 (engine-pwr.js の計算を写す) ----
+    this.banks = st.rodBanks;
 
     // ---- 5) 軸方向出力偏差 (AFD / ΔI) & Xe 軸方向振動 ----
     // D群挿入は上部出力を押し下げる (ΔI を負へ)。温度差は上部が高温で負の MTC によりわずかに下部偏り。
@@ -606,7 +550,9 @@
     // ---- 8) 補機冷却水 CCW / 海水 SW / 非常用ディーゼル EDG ----
     var swRun = this.safe.sw.filter(function (p) { return p.run; }).length * (this.xv.swV > 0.2 ? 1 : 0);
     var ccwRun = this.safe.ccw.filter(function (p) { return p.run; }).length * (this.xv.ccwV > 0.2 ? 1 : 0) * (this.broken.ccw ? 0.5 : 1);
-    var ccwHeat = 1.0 + st.thermalFrac * 2.5 + (st.rhrCmd ? 3.5 : 0);
+    if (sim.rhrCmd && sim.primaryPressureMPa > 4.7) { sim.stopSafety('rhr'); this._msg('余熱除去 自動停止 (一次圧力 4.7 MPa 超: 入口弁 閉)'); }   // 実機の入口弁の自動閉 (約 680 psig)。余熱除去の配管は低圧用
+    var ccwHeat = 1.0 + st.thermalFrac * 2.5 + (st.rhrMW || 0) * 0.07;   // 余熱除去 50 MW で 3.5
+    sim.rhrSinkC = ccwRun > 0 ? this.safe.ccwTempC : 200;   // 補機冷却水が止まると余熱除去の冷却器は冷やせない
     var ccwCool = swRun * 2.4 * Math.max(0, this.safe.ccwTempC - 20) / 14;
     var ccwTgt = swRun > 0 && ccwRun > 0 ? (22 + ccwHeat * 3.0 / Math.max(swRun * 0.7, 0.5)) : 75;
     this.safe.ccwTempC = clamp(relax(this.safe.ccwTempC, ccwTgt, h, swRun > 0 ? 40 : 120), 18, 90);
@@ -638,10 +584,11 @@
     cv.rcsCond = clamp(relax(cv.rcsCond, deminOk ? 0.12 : 1.8, h, 180), 0.05, 5.0);
     // VCT・BAT・RMWST 水位収支
     if (st.boronMode === 'borate' && chgActive) {
-      cv.batLevel = Math.max(0, cv.batLevel - 0.015 * h);
+      // 一次系 約 230 t を 7,000 ppm のほう酸水で濃くする。タンクは 180 m³ (満水)
+      cv.batLevel = Math.max(0, cv.batLevel - sim.boronRatePpmPerMin / 60 * 230 / (7000 - st.boronPpm) / 180 * 100 * h);
       if (cv.batLevel <= 0.1) { sim.setBoronMode('none'); this._msg('ホウ酸タンク空 (濃縮停止)'); }
     } else if (st.boronMode === 'dilute' && chgActive) {
-      cv.rmwstLevel = Math.max(0, cv.rmwstLevel - 0.025 * h);
+      cv.rmwstLevel = Math.max(0, cv.rmwstLevel - sim.boronRatePpmPerMin / 60 * 230 / Math.max(st.boronPpm, 200) / 750 * 100 * h);   // 一次純水タンク 750 m³
       if (cv.rmwstLevel <= 0.1) { sim.setBoronMode('none'); this._msg('一次純水タンク空 (希釈停止)'); }
     }
     var vctDelta = ((ltdActive ? cv.orifice / 75 : 0) - (chgActive ? 1.0 : 0)) * 0.06;
@@ -705,15 +652,13 @@
 
     // ---- 10b) 加圧器逃がしタンク PRT・PORV & アニュラス排気/N-16 放射線 ----
     var prt = this.prt;
-    var porvFlow = (prt.porvOpen || st.primaryPressureMPa > 16.35) && st.primaryPressureMPa > 0.5;
-    if (porvFlow) {
-      sim.primaryPressureMPa = Math.max(0.1, sim.primaryPressureMPa - 0.045 * h);
-      sim.pressurizerLevelFrac = clamp(sim.pressurizerLevelFrac - 0.0005 * h, 0.05, 0.95);
-      prt.levelPct = clamp(prt.levelPct + 0.08 * h, 0, 100);
-      prt.tempC = clamp(prt.tempC + 0.45 * h, 25, 160);
-      prt.pressKPa = clamp(prt.pressKPa + 5.5 * h, 101, 780);
+    var porvFlow = (st.porvFlow || 0) * clamp(st.primaryPressureMPa / 15.5, 0, 1.2);   // 逃がし弁と元弁 (配管操作の盤) を通った流れ。1 弁全開 = 1
+    if (porvFlow > 0.001) {
+      prt.levelPct = clamp(prt.levelPct + 0.08 * porvFlow * h, 0, 100);
+      prt.tempC = clamp(prt.tempC + 0.45 * porvFlow * h, 25, 160);
+      prt.pressKPa = clamp(prt.pressKPa + 5.5 * porvFlow * h, 101, 780);
       if (prt.pressKPa > 700) {
-        sim.cvSteamKg = (sim.cvSteamKg || 0) + 1.2 * h;
+        sim.cvSteamKg = (sim.cvSteamKg || 0) + 1.2 * porvFlow * h;
         prt.pressKPa = 520;
       }
     } else {
@@ -1170,7 +1115,7 @@
     // --- 炉心・バンク選択・CVCS 詳細 ---
     if ((m = /^bank-([SABCD])$/.exec(name))) {
       this.selBank = m[1];
-      sim.selectRodGroup(m[1] === 'S' ? 'S' : 'D');
+      sim.selectRodGroup(m[1]);
       return true;
     }
     if ((m = /^orif-(45|75|120)$/.exec(name))) { cv.orifice = +m[1]; return true; }
@@ -1327,7 +1272,7 @@
     if ((m = /^edg-(start|stop)-(1|2)$/.exec(name))) { sf.edg[+m[2] - 1].run = m[1] === 'start'; return true; }
     if ((m = /^(si|rhr|cvs)-(start|stop)$/.exec(name))) {
       var ok = m[2] === 'start' ? sim.startSafety(m[1]) : sim.stopSafety(m[1]);
-      if (!ok && m[1] === 'rhr' && m[2] === 'start') return '余熱除去起動不可: 一次系平均温度 <= 200℃ 必要';
+      if (!ok && m[1] === 'rhr' && m[2] === 'start' && !sim.rhrCmd) return sim.tAvgC > 200 ? '余熱除去起動不可: 一次系平均温度 <= 200℃ 必要' : '余熱除去起動不可: 一次圧力 <= 2.8 MPa 必要';
       return true;
     }
     if ((m = /^mfw-(start|stop)-(1|2)$/.exec(name))) {
@@ -1335,8 +1280,8 @@
       if (m[1] === 'start') sim.startMfw(mi); else sim.stopMfw(mi);
       return true;
     }
-    if (name === 'porv-open') { this.prt.porvOpen = true; this._msg('加圧器 逃がし弁 PORV 手動開'); return true; }
-    if (name === 'porv-close') { this.prt.porvOpen = false; return true; }
+    if (name === 'si-blk') { if (!sim.setSiBlock(true)) return '一次圧力 <= 13.8 MPa 必要 (P-11)'; return true; }
+    if (name === 'si-unblk') { sim.setSiBlock(false); return true; }
     if (name === 'hepa-open') { this.vent.damperOpen = true; return true; }
     if (name === 'hepa-close') { this.vent.damperOpen = false; return true; }
     if (name === 'hepa-replace') { this.vent.hepaDpKPa = 0.35; this.money.chem += 80; this.money.bal -= 80; this._msg('アニュラス HEPA フィルタ取替完了'); return true; }
@@ -1397,7 +1342,7 @@
     return JSON.stringify({
       ver: 1, core: core,
       bop: {
-        nis: this.nis, banks: this.banks, selBank: this.selBank, bankBaseTotal: this.bankBaseTotal, rodX0: this.rodX0, condLeakTph: this.condLeakTph,
+        nis: this.nis, banks: this.banks, selBank: this.selBank, rodX0: this.rodX0, condLeakTph: this.condLeakTph,
         afdPct: this.afdPct, afdTarget: this.afdTarget, xeTop: this.xeTop, xeBot: this.xeBot, dnbr: this.dnbr,
         loopRcpOn: this.loopRcpOn, loops: this.loops,
         cvcs: this.cvcs, dw: this.dw, cst: this.cst, mu: this.mu, hw: this.hw, cp: this.cp, pol: this.pol,
@@ -1422,12 +1367,21 @@
     // 反応度・中性子源・平均温度の基準は初期条件にあるので、保存した時の初期条件に合わせる (開いた時の物のままだと、出力が跳ねてトリップする)
     var ic = global.PowerPlantSimPWR && global.PowerPlantSimPWR.INITIAL_CONDITIONS[c.icId];
     if (ic) { sim.ic = ic; this.icId = c.icId; }
+    if (!('sgLinked' in c)) {   // 余熱除去・SG の低温・崩壊熱の計算を直す前 (2026-12-22) の保存
+      sim.sgLinked = c.icId !== 'cold_shutdown'; sim.sgSubK = 0; sim.rhrV = 0; sim.rhrRate = 0;
+      var oldFrac = [0.022, 0.020, 0.010, 0.010, 0.008], nowFrac = [0.03049, 0.01896, 0.01205, 0.00427, 0.00423];   // 崩壊熱の群の割合を今の値に合わせる
+      if (sim.decay && sim.decay.length === 5) sim.decay = sim.decay.map(function (v, i) { return v * nowFrac[i] / oldFrac[i]; });
+    }
     if (b.rodX0 == null) {   // 2026-12-22 より前の保存: 無い値は、保存した時の初期条件の値で補う
       var ref = new PwrBOP(global.PowerPlantSimPWR.createSimulator(c.icId), c.icId), rc = captureSim(ref.sim);
       Object.keys(rc).forEach(function (k) { if (!(k in c)) sim[k] = rc[k]; });
-      this.rodX0 = ref.rodX0; this.bankBaseTotal = ref.bankBaseTotal;
+      this.rodX0 = ref.rodX0;
     }
-    this._prevRodX = sim.rodX;
+    // 2026-12-23 より前の保存: 制御群の位置・SG ごとの圧力・足した弁を補う
+    if (!c.banks) sim.syncBanks();
+    if (!c.sgP4) { var sp = sim.sgPressureMPa; sim.sgP4 = [sp, sp, sp, sp]; sim.siBlock = false; }
+    if (sim.pv && sim.PV_SPEC) Object.keys(sim.PV_SPEC).forEach(function (k) { if (!sim.pv[k]) sim.pv[k] = { p: sim.PV_SPEC[k].def != null ? sim.PV_SPEC[k].def : 1, t: null }; });
+    this.banks = sim.getState().rodBanks;
     this.t = sim.t;
     return true;
   };

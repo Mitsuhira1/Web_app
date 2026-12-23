@@ -44,6 +44,12 @@ var lv = 0; for (i = 0; i < 90 * 60; i++) { b.step(1, 1); lv = Math.min(lv, b.si
 s = b.sim.getState();
 ok(!s.damaged && !b.pcv.failed && s.powerFrac < 0.01, '正しい操作で炉心も格納容器も守れる (S/P ' + b.pcv.spTempC.toFixed(0) + ' ℃、水位の最低 ' + lv.toFixed(1) + ' m)');
 
+// 盤の「挿入」で、入り残った制御棒を 1 ノッチずつ入れられる
+var e = mk(); atws(e); run(e, 20); var x0 = e.sim.rodX; e.sim.moveRods(1 / 48); run(e, 30);
+ok(e.sim.rodX > x0 + 0.015 && e.sim.rodX < x0 + 0.03, '「挿入」1 回で 1 ノッチ入る (' + (48 * x0).toFixed(1) + ' → ' + (48 * e.sim.rodX).toFixed(1) + ')');
+for (i = 0; i < 40; i++) e.sim.moveRods(1 / 48); run(e, 300);
+ok(e.sim.rodX > 0.99 && e.sim.getState().powerFrac < 0.02, '続けて押すと全部入り、出力が下がる');
+
 // 手動で開けた逃し安全弁の熱を二重に数えない: プールの昇温が、入った蒸気の熱と合う
 var c = mk(), T0 = c.pcv.spTempC, m = 0; c.act('ads-act');
 for (i = 0; i < 120; i++) { c.step(1, 1); m += c.sim.getState().reliefKgS; }

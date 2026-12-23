@@ -1,0 +1,31 @@
+/* 発電所シミュレータの手順書の紙面(案)。白黒・罫線だけ。色・影・角丸は使わない */
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","IPAexMincho",serif;color:#000;font-size:9.6pt;line-height:1.5;font-feature-settings:"palt" 0,"halt" 0}
+.page{width:210mm;height:297mm;background:#fff;position:relative;page-break-after:always;overflow:hidden}
+.in{position:absolute;left:22mm;right:15mm;top:13mm;bottom:12mm;display:flex;flex-direction:column}
+.num{font-variant-numeric:tabular-nums}
+/* 見出しの枠(全頁共通) */
+.hd{width:100%;border-collapse:collapse;border:1pt solid #000;font-size:9pt}
+.hd td{border:.5pt solid #000;padding:1mm 2.4mm;vertical-align:middle}
+.hd .ttl{font-size:13pt;text-align:center;letter-spacing:.06em}
+.hd .k{width:17mm;text-align:center}.hd .v{width:34mm;text-align:center}
+h2{font-size:10.4pt;font-weight:700;margin:4.2mm 0 1mm}
+.p{margin:0 0 0 6mm}
+ol.k{margin:0 0 0 6mm;padding:0;list-style:none}
+ol.k li{padding-left:7mm;text-indent:-7mm}
+/* 手順の 2 列 */
+.st{width:100%;border-collapse:collapse;border:1pt solid #000;margin-top:1mm;table-layout:fixed}
+.st th{border:.5pt solid #000;font-weight:700;padding:1mm 2mm;text-align:center;font-size:9pt}
+.st td{border-left:.5pt solid #000;padding:.7mm 2.2mm;vertical-align:top}
+.st .n{width:11mm;text-align:center;padding-left:0;padding-right:0}
+.st tr.s td{border-top:.5pt solid #000;padding-top:1.5mm;font-weight:700}
+.st tr.e td{padding-bottom:1.6mm}
+.st .a{display:block;padding-left:6mm;text-indent:-6mm}
+.st .x{display:inline-block;margin-left:1em;text-indent:0}
+.st td.w{border-top:.5pt solid #000;padding:1.5mm 8mm 1.7mm}
+.w b{display:block;text-align:center;letter-spacing:.9em;text-indent:.9em}
+.w.c{outline:1.3pt solid #000;outline-offset:-1.6mm;padding:2.8mm 8mm 3mm !important}
+.go{text-align:right;margin-top:1.6mm;font-size:9pt}
+.ft{margin-top:auto;display:flex;justify-content:space-between;font-size:7.6pt;border-top:.5pt solid #000;padding-top:1mm}

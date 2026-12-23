@@ -16,7 +16,7 @@ var SPEC={
         ["feedFlowFrac","r",.006,.8,.004,10],["drumPressureMPa","a",.004,1.5,.008,20],["drumLevelIndicated","a",.015,1.5,.025,10,"powerFrac"],
         ["coolantTempC","a",.12,3,.2,25],["fuelTempC","a",.8,4,1.5,25]],
   bop:[["cpFlow","r",.006,.8,.004,12],["mkFlow","r",.01,.8,.006,12],["da.level","a",.004,1.2,.006,15],["da.press","a",.002,1.5,.003,20],
-       ["hw.level","a",.004,1,.006,15],["cond.vac","a",.03,2,.05,25],["tb.rpm","r",.00033,3,.00057,30],["tb.vib","r",.04,.8,.05,15],
+       ["hw.level","a",.004,1,.006,15],["cond.vac","a",.03,2,.05,25],["tb.rpm","r",.00033,3,.00057,30],["tb.vib","r",.04,.8,.05,15],["mcpVib","r",.04,.8,.05,15],
        ["tb.bearingT","a",.1,4,.2,30],["gridHz","r",.00021,3,.00036,30]],
   pwr:[["powerFrac|thermalFrac|thermalMW","r",.003,.4,.003,20],["electricMW","r",.0015,1,.002,15],["flowFrac","r",.004,.6,.003,12],
        ["primaryPressureMPa|drumPressureMPa","a",.006,1.5,.01,20],["pressurizerLevelFrac","a",.002,1.5,.003,15],

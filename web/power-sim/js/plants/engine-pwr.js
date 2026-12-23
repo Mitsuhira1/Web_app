@@ -44,12 +44,14 @@
   var SM_BURN_RATED = SIGMA_SM_CM2 * PHI_RATED; // ≈ 1.26e-6 /s
 
   // 崩壊熱: ANS-5.1 曲線を3指数で近似した群 (定格長時間運転後の停止直後 合計≈7%)
-  var DECAY_GROUPS = [ // 合計0.070。長時間側の裾は ANS-5.1 の1日〜数日域に合わせた遅い群を含む
-    { frac: 0.022, lambda: 0.08 },
-    { frac: 0.020, lambda: 0.004 },
-    { frac: 0.010, lambda: 0.0003 },
-    { frac: 0.010, lambda: 0.00001 },
-    { frac: 0.008, lambda: 0.000001 }
+  // 崩壊熱: 合計 0.070。ANS-5.1 (長く運転した後の公称値) に、10 秒後〜10 日後で ±4 % に合わせた 5 群 (2026-12-22)。
+  // 前の値は遅い群が大きく、停止の 1 時間後で 1.5 倍、1 日後で 2 倍あって、余熱除去で低温停止まで冷えなかった
+  var DECAY_GROUPS = [
+    { frac: 0.03049, lambda: 0.1274 },
+    { frac: 0.01896, lambda: 0.002995 },
+    { frac: 0.01205, lambda: 0.0001938 },
+    { frac: 0.00427, lambda: 0.00001549 },
+    { frac: 0.00423, lambda: 0.000000806 }
   ];
 
   // ---------------------------------------------------------- IAPWS IF97 飽和物性
@@ -150,7 +152,14 @@
   DEF.hFeed = 4.25 * DEF.feedTempC; // 給水エンタルピー近似 (圧縮水, 227℃で ≈ 970 kJ/kg)
   DEF.mdotSteamRatedKgS = DEF.ratedThermalMW * 1000 / (DEF.hgSG - DEF.hFeed);
   DEF.sgInventoryRatedKg = 1.9e5;   // 4基合計の二次側水インベントリ代表値
-  DEF.sgEnergyCapMJperMPa = 1.2e4;  // 二次側 dU/dP (水+金属の蓄熱, SPEC §4)
+  DEF.sgEnergyCapMJperMPa = 1.2e4;  // 二次側 dU/dP (水+金属の蓄熱, SPEC §4)。定格の圧力での値
+  function satSlopeMPaPerK(tC) { return saturationPressureMPa(tC + 273.65) - saturationPressureMPa(tC + 272.65); }   // 飽和曲線の傾き dP/dT
+  // 二次側の熱容量 (水と金属、約 1,200 MJ/K)。温度あたりでは圧力によらずほぼ一定なので、dU/dP は低い圧力ほど大きい (2026-12-22)
+  DEF.sgHeatCapMJperK = DEF.sgEnergyCapMJperMPa * satSlopeMPaPerK(DEF.sgTsRatedC);
+  var SG_P_MIN = 0.2;               // SG の圧力の下限 [MPa]。蒸気が無くなると窒素で保つ。その先は二次側の水が飽和温度より冷える
+  // 余熱除去 (2 系統分): 冷却器の除熱は一次系と補機冷却水の温度差に比例する。
+  // Westinghouse 4 ループの冷却器は 1 基 約 10.3 MW (一次系 60 ℃・補機冷却水 40.6 ℃) なので 0.53 MW/K × 2。流量は 1 系統 約 3,000 gpm
+  var RHR_UA = 1.06, RHR_WCP = 1.63, RHR_RATE = 50 / 3600, RHR_PMAX = 2.8;
 
   var INITIAL_CONDITIONS = {
     rated: { id: 'rated', name: '定格運転中', powerFrac: 1.0, rodInsertion: 0.55, boronPpm: 1000, pumpsRunning: 4, turbineValve: 1.0, gridDemandMW: 1150 },
@@ -193,6 +202,28 @@
 
   function rodWorthFrac(x) { var s = smoothstep(x); return s * s; }
 
+  // 制御群 A〜D の位置 [step] (0=全挿入, 228=全引抜) と、反応度の計算に使う挿入の割合 rodX (0〜1) の対応 (2026-12-23)。
+  //   引き抜きは A→B→C→D の順。前の群が 128 step を過ぎると次の群が一緒に動く (重なり 100 step)。挿入はその逆。
+  //   rodX は 4 群の合計で決まる。運転する付近 (基準の位置) では D 群 1 step = 1/228 で、深く入れるほど 1 step の効きが小さくなる
+  var RSTEP = 228, RBK = ['A', 'B', 'C', 'D'];
+  var ROD_REF = { rated: { x: 0.55, s: 855 }, hot_zero_power: { x: 0.35, s: 855 }, cold_shutdown: { x: 0.342, s: 834 } };
+  function rodXOf(icId, s) {
+    var r = ROD_REF[icId] || ROD_REF.rated, L = 1 - r.x;
+    if (s >= r.s) return r.x - (s - r.s) / RSTEP;
+    return clamp(r.x + L * (1 - Math.exp(-(r.s - s) / RSTEP / L)) / (1 - Math.exp(-r.s / RSTEP / L)), 0, 1);
+  }
+  function rodSOf(icId, x) {   // rodX → 4 群の合計 step
+    var r = ROD_REF[icId] || ROD_REF.rated, L = 1 - r.x;
+    if (x <= r.x) return clamp(r.s + (r.x - x) * RSTEP, 0, 4 * RSTEP);
+    return clamp(r.s + L * RSTEP * Math.log(Math.max(1 - (x - r.x) / L * (1 - Math.exp(-r.s / RSTEP / L)), 1e-9)), 0, 4 * RSTEP);
+  }
+  function progBanks(p) { var b = {}; RBK.forEach(function (k, i) { b[k] = clamp(p - 128 * i, 0, RSTEP); }); return b; }   // 重なり運転で p step 引いた時
+  function banksOf(s) {   // 重なり運転で、合計が s step になる 4 群の位置
+    var lo = 0, hi = 612, b, q;
+    for (q = 0; q < 45; q++) { var md = (lo + hi) / 2; b = progBanks(md); if (b.A + b.B + b.C + b.D < s) lo = md; else hi = md; }
+    return progBanks(hi);
+  }
+
   // ---------------------------------------------------------- シミュレータ
   function Simulator(ic) {
     this.def = DEF; this.ic = ic; this.t = 0;
@@ -203,7 +234,7 @@
     this.iodine = n0 > 0.01 ? 1.0 : 0.0; this.xenon = n0 > 0.01 ? 1.0 : 0.0;
     this.promethium = n0 > 0.01 ? 1.0 : 0.0; this.samarium = n0 > 0.01 ? 1.0 : 0.0;
     if (ic.id === 'cold_shutdown') { this.samarium = 1.0; }
-    this.rodX = ic.rodInsertion; this.rodTarget = ic.rodInsertion;
+    this.rodX = ic.rodInsertion; this.rodTarget = ic.rodInsertion; this.banks = banksOf(rodSOf(ic.id, ic.rodInsertion));
     // 停止群: 低温停止では全挿入、ほかの初期条件では全引抜。群の切替スイッチ(rodSel)で選んだ群だけを動かす
     this.sbX = ic.id === 'cold_shutdown' ? 1 : 0; this.sbTarget = this.sbX; this.sbX0 = this.sbX; this.rodSel = 'D';
     this.scramActive = false; this.scramLatched = false;
@@ -238,6 +269,9 @@
     this.cvWallC = ic.id === 'cold_shutdown' ? 35 : 44;   // 格納容器構造物 (壁) 温度 [℃]
     this.siFlowTh = 0;                     // 安全注入流量 [t/h]
     this.rhrOutletC = null;                // 余熱除去出口温度 (停止時は無効)
+    this.rhrV = 0; this.rhrMW = 0; this.rhrRate = 0;   // 余熱除去の冷却器を通す割合・除熱 [MW]・一次系の降温の速さ [℃/s]
+    this.sgSubK = 0;                       // SG 二次側の水が、下限の圧力の飽和温度より冷えている分 [K]
+    this.sgLinked = ic.id !== 'cold_shutdown';   // 低温停止から始めた時は、一次系が SG の飽和温度を超えるまで SG と熱をやり取りしない
     // SG圧力初期値: 定格は定格値、高温零出力では二次側飽和温度がノーロードTavgと一致する圧力
     // (そうでないと零出力でもSGが一次系から大量の熱を奪い、見かけの正反応度になる)
     this.sgPressureMPa = ic.id === 'hot_zero_power' ? saturationPressureMPa(291.7 + 273.15)
@@ -257,7 +291,8 @@
     this._prevTAvg = this.tAvgC;
     this.massEnergyResidual = 0; // 直近ステップの収支残差 (検証用に保持)
     // 配管操作の盤の弁 (pipe-valves.js) と主蒸気逃がし弁 (ARV、調節計)
-    this._pvInit(); this.arvAuto = true; this.arvPos = 0; this.porvAutoOpen = false;
+    this._pvInit(); this.arvAuto = true; this.arvPos = 0; this.porvAutoOpen = false; this.siBlock = false;
+    var p0 = this.sgPressureMPa; this.sgP4 = [p0, p0, p0, p0]; this.arvP4 = [0, 0, 0, 0];
     // 初期状態で総反応度 = 0 となるよう未モデル化分 (燃焼度等) を相殺
     // ただし低温停止 (cold_shutdown) では未臨界余裕 (-5150 pcm) を持たせ、棒引抜+ホウ素希釈で臨界→定格到達できるようにする
     this.reactivityOffsetPcm = 0;
@@ -304,9 +339,32 @@
   // ---- 操作API (RBMK版と同名を基本とする) ----
   // 棒の操作は、群の切替スイッチで選んだ群(D=制御群 D・S=停止群)に効く
   Simulator.prototype.commandRods = function (target) { if (this.scramActive) return; if (this.n >= 1.03 && this.rodSel !== 'S' && target < this.rodX) { this._event('ROD_BLOCK', '制御棒引抜阻止 (中性子束 高 C-2)'); return; } if (this.rodAuto) { this.rodAuto = false; this._event('ROD_MAN', '制御棒 手動操作 (自動を解除)'); } if (this.rodSel === 'S') this.sbTarget = clamp(target, 0, 1); else this.rodTarget = clamp(target, 0, 1); };
-  Simulator.prototype.moveRods = function (delta) { this.commandRods((this.rodSel === 'S' ? this.sbTarget : this.rodTarget) + delta); };
+  // delta は step / 228。引抜が負
+  Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodSel === 'S' ? this.sbTarget + delta : this._rodStep(this.rodTarget, delta)); };
+  // 今の位置から delta×228 step だけ動かした時の rodX (選んだ群だけ、または重なり運転で動く 1〜2 群の分)
+  Simulator.prototype._rodStep = function (x, delta) { var id = this.ic.id; return rodXOf(id, clamp(rodSOf(id, x) - delta * RSTEP * Math.max(1, this._rodMovers(delta > 0).length), 0, 4 * RSTEP)); };
+  // 動く群。D 群 (= 制御群) を選んだ時と自動の時は重なり運転、A・B・C を選んだ時はその群だけ
+  Simulator.prototype._rodMovers = function (ins) {
+    var b = this.banks, one = !this.rodAuto && /^[ABC]$/.test(this.rodSel) ? this.rodSel : null, r = [], i;
+    if (one) return (ins ? b[one] > 0 : b[one] < RSTEP) ? [one] : [];
+    if (ins) { for (i = 3; i >= 0; i--) { if (i < 3 && b[RBK[i + 1]] > 100) break; if (b[RBK[i]] > 0) r.push(RBK[i]); } }
+    else for (i = 0; i < 4; i++) { if (i > 0 && b[RBK[i - 1]] < 128) break; if (b[RBK[i]] < RSTEP) r.push(RBK[i]); }
+    return r;
+  };
+  Simulator.prototype._rodMove = function (h) {
+    var d = this.def, b = this.banks, id = this.ic.id;
+    if (this.scramActive) RBK.forEach(function (k) { b[k] = Math.max(0, b[k] - RSTEP / d.scramSeconds * h); });
+    else {
+      var ds = rodSOf(id, this.rodTarget) - (b.A + b.B + b.C + b.D);   // 残り [step]。正 = 引抜
+      if (Math.abs(ds) < 1e-3) { this.rodX = rodXOf(id, b.A + b.B + b.C + b.D); return; }
+      var mv = this._rodMovers(ds < 0); if (!mv.length) { this.rodTarget = this.rodX; return; }
+      var st = Math.min(Math.abs(ds) / mv.length, d.rodSpeedPerSec * RSTEP * h) * (ds > 0 ? 1 : -1);
+      mv.forEach(function (k) { b[k] = clamp(b[k] + st, 0, RSTEP); });
+    }
+    this.rodX = rodXOf(id, b.A + b.B + b.C + b.D);
+  };
   Simulator.prototype.stopRods = function () { this.rodTarget = this.rodX; this.sbTarget = this.sbX; };
-  Simulator.prototype.selectRodGroup = function (g) { this.rodSel = g === 'S' ? 'S' : 'D'; this.stopRods(); };   // 切り替えると動いている棒は止まる
+  Simulator.prototype.selectRodGroup = function (g) { this.rodSel = /^[SABC]$/.test(g) ? g : 'D'; this.stopRods(); };   // 切り替えると動いている棒は止まる
   Simulator.prototype.az5 = function () { // PWRではスクラム (制御棒重力落下)
     if (!this.scramActive) this._event('SCRAM', 'スクラム: 全制御棒落下挿入');
     this.scramActive = true; this.scramLatched = true;
@@ -392,10 +450,16 @@
     if (sys === 'rhr') {
       if (this.rhrCmd) return false;
       if (this.tAvgC > 200) { this._event('IL_FAIL', '余熱除去起動不可: 一次系温度高 (切替条件は 200℃ 以下)'); return false; }
+      if (this.primaryPressureMPa > RHR_PMAX) { this._event('IL_FAIL', '余熱除去起動不可: 一次系圧力高 (入口弁の条件は 2.8 MPa 以下)'); return false; }   // 実機の入口弁のインターロック 425 psig
       this.rhrCmd = true; this._event('RHR_START', '余熱除去ポンプ 手動起動'); return true;
     }
     if (sys === 'cvs') { if (this.cvsCmd) return false; this.cvsCmd = true; this._event('CVS_START', '格納容器スプレイポンプ 手動起動'); return true; }
     return false;
+  };
+  Simulator.prototype.setSiBlock = function (on) {
+    if (on && this.primaryPressureMPa > 13.8) return false;
+    if (this.siBlock !== !!on) { this.siBlock = !!on; this._event(on ? 'SI_BLOCK' : 'SI_UNBLOCK', '圧力低 安全注入 ' + (on ? '阻止' : '阻止 解除')); }
+    return true;
   };
   Simulator.prototype.stopSafety = function (sys) {
     if (sys === 'si') { if (!this.siCmd) return false; this.siCmd = false; this._event('SI_STOP', '安全注入ポンプ 停止'); return true; }
@@ -415,6 +479,25 @@
     if (!active && has) this.alarms = this.alarms.filter(function (a) { return a.id !== id; });
   };
 
+  // ---- SG ごとの圧力 [MPa] ----
+  //   主蒸気隔離弁 MSIV が開いている SG は、母管でつながっていて同じ圧力。閉じた SG は、一次系に温められて上がり (時定数 5 分)、
+  //   一次系を冷やしても保有水が多いのでゆっくりしか下がらない (時定数 3 時間)。逃がし弁が開いていれば、出た蒸気の分だけ下がる。
+  Simulator.prototype._sgP4Step = function (h, brk) {
+    var d = this.def, P = this.sgP4, s = this, op = 0, k, pHead = this.sgPressureMPa;
+    if (!P) P = this.sgP4 = [pHead, pHead, pHead, pHead];
+    for (k = 1; k <= 4; k++) if (this.pvF('msiv' + k) >= 0.1) op++;
+    var pSat = saturationPressureMPa(this.tAvgC + 273.15);
+    for (k = 0; k < 4; k++) {
+      var iso = s.pvF('msiv' + (k + 1)) < 0.1 && (op > 0 || brk === k + 1);
+      if (!iso) { P[k] = pHead; continue; }
+      var dR = Math.max(pSat, pHead) - P[k];
+      P[k] += dR * (1 - Math.exp(-h / (dR > 0 ? 300 : 10800))) + (brk === k + 1 ? (this._sgtrPrev || 0) * 1.5e-5 * h : 0);
+      var a = (this.arvAuto ? clamp((P[k] - 7.6) / 0.3, 0, 1) : this.arvPos) * this.pvF('arvB' + (k + 1)), ts = saturationTempC(Math.max(P[k], 0.1));
+      P[k] -= a * 0.10 * d.mdotSteamRatedKgS * clamp(P[k] / d.sgPressureRatedMPa, 0, 1.4) * (hgSatKJkg(ts) - hfSatKJkg(ts)) / 1000 / (d.sgHeatCapMJperK / 4) * satSlopeMPaPerK(ts) * h;
+      P[k] = clamp(P[k], 0.1, 8.5);
+    }
+  };
+
   // ---- 1サブステップ ----
   Simulator.prototype._substep = function (h) {
     var d = this.def;
@@ -422,8 +505,7 @@
     this._pvStep(h);
     // 制御棒移動
     var speed = this.scramActive ? (1 / d.scramSeconds) : d.rodSpeedPerSec;
-    var goal = this.scramActive ? 1 : this.rodTarget;
-    this.rodX = clamp(this.rodX + clamp(goal - this.rodX, -speed * h, speed * h), 0, 1);
+    this._rodMove(h);
     var sg = this.scramActive ? 1 : this.sbTarget;   // 停止群もトリップで落ちる
     this.sbX = clamp(this.sbX + clamp(sg - this.sbX, -speed * h, speed * h), 0, 1);
     // 故障: 弁の固着 (指令は効かず、その開度のまま)
@@ -471,16 +553,17 @@
     var qFC = d.uaFuelCoolantMWperK * (this.fuelTempC - this.tAvgC);
     this.fuelTempC += (powerMW - qFC) / d.fuelHeatCapMJperK * h;
     // SG伝熱: Q = UA × 対数平均温度差 (一次入口/出口は現在の発熱と流量から推定)
-    var tSatSG = saturationTempC(this.sgPressureMPa);
+    var tSatSG = saturationTempC(this.sgPressureMPa), tSecSG = tSatSG - this.sgSubK;
     var dTcore = (d.tHotRatedC - d.tColdRatedC) * heatFrac / Math.max(this.flowFrac, 0.15);
     var thotSG = this.tAvgC + dTcore / 2, tcoldSG = this.tAvgC - dTcore / 2;
-    var dd1 = thotSG - tSatSG, dd2 = tcoldSG - tSatSG, lmtdSG;
+    var dd1 = thotSG - tSecSG, dd2 = tcoldSG - tSecSG, lmtdSG;
     if (dd1 > 0.5 && dd2 > 0.5) lmtdSG = (dd1 - dd2) / Math.log(dd1 / dd2);
-    else lmtdSG = this.tAvgC - tSatSG;
+    else lmtdSG = this.tAvgC - tSecSG;
+    if (lmtdSG > 0) this.sgLinked = true;
     // 低温停止中 (一次温度 <= SG飽和温度) のみ逆伝熱を遮断し、昇温して tAvg > tSatSG になれば自然にSGを加熱・昇圧する
     // SG の 2 次側の水が尽きると伝熱管が乾き、除熱できなくなる (水量が定格の 15% 未満で比例して下げる。推定)
     var sgWet = clamp(this.sgMassKg / (0.15 * d.sgInventoryRatedKg), 0, 1);
-    var qSG = (this.ic.id === 'cold_shutdown' && lmtdSG <= 0) ? 0 : d.uaSGMWperK * lmtdSG * (lmtdSG > 0 ? sgWet : 1);
+    var qSG = !this.sgLinked ? 0 : d.uaSGMWperK * lmtdSG * (lmtdSG > 0 ? sgWet : 1);
     // 一次冷却材: MC dTavg/dt = Qfc - Qsg
     var cpC = coolantCpKJkgK(this.tAvgC);
     var mcCoolMJperK = d.coolantMassKg * cpC / 1000;
@@ -490,7 +573,17 @@
     // 一定の値では速さが揃わない。60→288 ℃ の所要時間が実機に近い約 10 時間になる実効値 3.5 MW/台 とした
     // (このため昇温の初めは約 49 ℃/h と資料の値より速い。上限の 100°F/h = 55.6 ℃/h 以内)。
     var qPump = 3.5 * (this.pumpsRunningEff || 0);
-    this.tAvgC += (qFC + qPump - qSG) / mcCoolMJperK * h;
+    // 余熱除去 (2026-12-22 直した)。前は一次系の温度を 45 ℃ へ直接引き下げていて、熱の収支にも加圧器の水位にも入っていなかった。
+    // 冷却器の出口弁は、降温が 1 時間 50 ℃ を超えないように絞る。温度が下がると弁は全開になり、降温は除熱の限りで遅くなる
+    this.rhrMW = 0;
+    if (this.rhrCmd) {
+      this.rhrV = clamp(this.rhrV + clamp((RHR_RATE - this.rhrRate) / RHR_RATE * 0.01, -1 / 60, 1 / 60) * h, 0.02, 1);
+      this.rhrMW = Math.max(0, this.rhrV * RHR_UA * (this.tAvgC - (this.rhrSinkC == null ? 35 : this.rhrSinkC)));
+    } else this.rhrV = 0;
+    this.rhrOutletC = this.rhrCmd ? this.tAvgC - this.rhrMW / RHR_WCP : null;
+    var dTavg = (qFC + qPump - qSG - this.rhrMW) / mcCoolMJperK * h;
+    this.tAvgC += dTavg;
+    this.rhrRate += (-dTavg / h - this.rhrRate) * (1 - Math.exp(-h / 60));
     // 低温停止からの昇温時: 一次温度に応じた P-T 曲線に沿って加圧器設定圧を 2.5 → 15.51 MPa へ昇圧する
     // (60℃のまま待機する cold_shutdown 時は tAvg <= 70℃ なので 2.5 MPa 保持が維持される)
     if (this.ic.id === 'cold_shutdown' && this.tAvgC > 70) {
@@ -507,11 +600,16 @@
       cvcsLetdownM3 = (this.pressurizerLevelFrac - 0.55) * d.pressurizerVolumeM3 * (1 - Math.exp(-h / 45));
     }
     var netSurgeM3 = surgeM3 - cvcsLetdownM3;
+    // 加圧器の水位制御 (2026-12-22): 水位が 55% より低いと充てん流量を増やす。冷却で一次系の水が縮んだ分は、ここから補われる。
+    // 充てんポンプ 1 台 約 150 gpm から、ふだんの充てんとシール注入を引いた余り 約 4 L/s まで
+    this.chgExtraLps = (this.chgPumpOn ? this.pvF('chg') : 0) * clamp((0.55 - this.pressurizerLevelFrac) / 0.05, 0, 1) * 4;
+    netSurgeM3 += this.chgExtraLps / 1000 * h;
     // SG 伝熱管破断 (SGTR, 故障 sgtr: 値 = 定格の差圧での漏えい量 kg/s。既定 SG-1)。
     //   細管 1 本の両端破断で定格差圧 8.6 MPa のとき約 40 kg/s (NUREG-0909 ギネイ 1982: 約 630 gpm、NUREG/CR-6365)。
     //   漏えいは一次系圧力と破損 SG の圧力の差の平方根に比例。破損 SG を主蒸気隔離弁 MSIV で隔離すると、その SG の圧力は
     //   一次系の温度の飽和圧力へ向かって上がり (主蒸気逃がし弁 7.6〜7.9 MPa で頭打ち)、一次系を減圧すると漏えいが止まる。
     var tubeV = this._fsum ? this._fsum('sgtr') : 0;
+    this._sgP4Step(h, tubeV > 0 ? (this.sgtrSG || 1) : 0);
     // 安全注入 (高圧注入ポンプ): 締切圧力 約 17.6 MPa、低圧ほど多く入る (最大 約 45 kg/s)。注入した水は加圧器の蒸気を圧縮する
     this.siKgS = this.siCmd ? 45 * Math.sqrt(clamp((17.6 - this.primaryPressureMPa) / 17.6, 0, 1)) : 0;
     netSurgeM3 += this.siKgS / coolantDensityKgM3(this.tAvgC - 10) * h;
@@ -519,13 +617,7 @@
     if (tubeV > 0) {
       var rIdx = this.sgtrSG || 1;
       var isoR = this.pvF('msiv' + rIdx) < 0.1;
-      var pSatAvg = saturationPressureMPa(this.tAvgC + 273.15);
-      if (this.sgtrPsg == null) this.sgtrPsg = this.sgPressureMPa;
-      if (!isoR) this.sgtrPsg = this.sgPressureMPa;
-      else {   // 隔離した破損 SG: 一次系に温められて上がる (時定数 5 分)。一次系を冷やしても保有水が多いのでゆっくりしか下がらない (時定数 3 時間)
-        var tgtR = Math.max(pSatAvg, this.sgPressureMPa), dR = tgtR - this.sgtrPsg;
-        this.sgtrPsg = Math.min(7.75, this.sgtrPsg + dR * (1 - Math.exp(-h / (dR > 0 ? 300 : 10800))) + (this._sgtrPrev || 0) * 1.5e-5 * h);
-      }
+      this.sgtrPsg = this.sgP4[rIdx - 1];
       this.sgtrKgS = tubeV * Math.sqrt(Math.max(0, this.primaryPressureMPa - this.sgtrPsg) / 8.62);
       this._sgtrPrev = this.sgtrKgS;
       netSurgeM3 -= this.sgtrKgS / coolantDensityKgM3(this.tAvgC) * h;
@@ -586,10 +678,18 @@
     if (this.bpvMan >= 0) dump = this.bpvMan * 0.60 * d.mdotSteamRatedKgS;   // 主操作盤の手動開度 (ダンプ容量比) が自動に優先する
     // 主蒸気隔離弁 (MSIV、SG ごとに 1 つ)。タービンと復水器ダンプは MSIV の下流、逃がし弁 (ARV) は上流
     var msF = (this.pvF('msiv1') + this.pvF('msiv2') + this.pvF('msiv3') + this.pvF('msiv4')) / 4 * (this.msvOpen ? 1 : 0);   // 主操作盤の主蒸気弁も直列に入る
+    if (this.sgSubK > 0) msF = 0;   // 二次側が飽和温度より冷えていれば蒸気は出ない
     mdotTurbine *= msF; dump *= msF;
     // 主蒸気逃がし弁 (ARV ×4。1 台の調節計でまとめて動かす。容量は 1 弁で定格蒸気量の 10%)。自動は 7.6 MPa から 0.3 MPa で全開
     if (this.arvAuto) this.arvPos = clamp((this.sgPressureMPa - 7.6) / 0.3, 0, 1);
-    var arv = this.arvPos * 0.40 * d.mdotSteamRatedKgS * clamp(this.sgPressureMPa / d.sgPressureRatedMPa, 0, 1.4);
+    //   元弁 (SG ごと、電動) を閉じると、その SG の逃がし弁からは出ない。主蒸気安全弁 (SG ごと) は 8.4 MPa から開く
+    var arv = 0; this.arvP4 = [0, 0, 0, 0];
+    for (var ak = 0; ak < 4; ak++) {
+      var pk4 = this.sgP4[ak], aPos = this.arvAuto ? clamp((pk4 - 7.6) / 0.3, 0, 1) : this.arvPos;
+      this.arvP4[ak] = aPos;
+      arv += (this.sgSubK > 0 ? 0 : aPos) * this.pvF('arvB' + (ak + 1)) * 0.10 * d.mdotSteamRatedKgS * clamp(pk4 / d.sgPressureRatedMPa, 0, 1.4);
+    }
+    if (this.sgPressureMPa > 8.4) arv += clamp((this.sgPressureMPa - 8.4) / 0.4, 0, 1) * d.mdotSteamRatedKgS;
     this.arvFlowFrac = arv / d.mdotSteamRatedKgS;
     var mdotSteam = mdotTurbine + dump + arv; // SGから出る全蒸気 (収支はこちら)
     this.dumpFrac = dump / d.mdotSteamRatedKgS;
@@ -637,8 +737,11 @@
     // 出ていく蒸気は蒸発熱 (hg − hf) を、入ってくる給水は飽和水になるまでの熱 (hf − 給水のエンタルピー) を奪う。
     // 補助給水は復水貯蔵タンクの冷たい水 (約 30 ℃) なので、入れすぎると一次系まで冷える (2026-12-22。前は補助給水で冷えなかった)
     var hfS = hfSatKJkg(tSatSG);
-    this.sgPressureMPa += (qSG - (mdotSteam * (hgSatKJkg(tSatSG) - hfS) + mMfw * Math.max(0, hfS - d.hFeed) + mAfw * Math.max(0, hfS - 126)) / 1000) / d.sgEnergyCapMJperMPa * h;
-    this.sgPressureMPa = clamp(this.sgPressureMPa, 0.2, 12.0);
+    var dTsg = (qSG - (mdotSteam * (hgSatKJkg(tSatSG) - hfS) + mMfw * Math.max(0, hfS - d.hFeed) + mAfw * Math.max(0, hfS - 126)) / 1000) / d.sgHeatCapMJperK * h;   // 二次側の温度の変わり分 [K]
+    if (this.sgSubK > 0) { this.sgSubK -= dTsg; dTsg = 0; if (this.sgSubK < 0) { dTsg = -this.sgSubK; this.sgSubK = 0; } }
+    this.sgPressureMPa += dTsg * satSlopeMPaPerK(tSatSG);
+    if (this.sgPressureMPa < SG_P_MIN) { this.sgSubK += (SG_P_MIN - this.sgPressureMPa) / satSlopeMPaPerK(tSatSG); this.sgPressureMPa = SG_P_MIN; }
+    this.sgPressureMPa = Math.min(this.sgPressureMPa, 12.0);
     this.steamFlowFrac = mdotTurbine / d.mdotSteamRatedKgS; // タービンへ行く蒸気 (表示・発電用)
     this.feedFlowFrac = mdotFeed / d.mdotSteamRatedKgS;
     // タービン: 電気出力 = タービン蒸気流量比 × 定格 × 部分負荷効率補正 (定格で補正=1, 低負荷で最大-10%)
@@ -687,8 +790,9 @@
     //   手で止めた安全注入は P-11 (13.8 MPa) を超えて戻るまで自動では入り直さない (Westinghouse 標準の設定値、推定を含む)
     if (!this.scramActive && this.n > 0.10 && this.primaryPressureMPa < 13.2) { this._event('AUTO_SCRAM', '加圧器圧力低による自動スクラム (<13.2 MPa)'); this.az5(); }
     var siArmed = this.ic.id !== 'cold_shutdown' || this.tAvgC > 280;
-    if (this.primaryPressureMPa > 13.8) this.siAutoDone = false;
-    if (siArmed && this.primaryPressureMPa < 12.6 && !this.siAutoDone) {
+    // 圧力低の安全注入の阻止 (P-11: 13.8 MPa 以下で、計画した減圧の前に手で阻止できる。13.8 MPa を超えると自動で解除)
+    if (this.primaryPressureMPa > 13.8) { this.siAutoDone = false; if (this.siBlock) { this.siBlock = false; this._event('SI_UNBLOCK', '圧力低 安全注入の阻止 自動解除 (P-11)'); } }
+    if (siArmed && !this.siBlock && this.primaryPressureMPa < 12.6 && !this.siAutoDone) {
       this.siAutoDone = true;
       if (!this.scramActive) { this._event('AUTO_SCRAM', '安全注入信号による自動スクラム'); this.az5(); }
       if (!this.siCmd) { this.siCmd = true; this._event('SI_START', '安全注入 自動起動 (加圧器圧力低 <12.6 MPa)'); }
@@ -726,7 +830,7 @@
       if (eT < 0 && (this.n >= 1.03 || this.tLoadF < 0.15)) eT = 0;
       if (Math.abs(eT) > 0.8) {
         var stepsMin = 8 + 64 * clamp((Math.abs(eT) - 0.8) / 2.5, 0, 1);
-        this.rodTarget = clamp(this.rodTarget + (eT > 0 ? 1 : -1) * stepsMin / 228 / 60 * h, 0, 1);
+        this.rodTarget = this._rodStep(this.rodTarget, (eT > 0 ? 1 : -1) * stepsMin / RSTEP / 60 * h);
       } else this.rodTarget = this.rodX;
     }
     // 安全注入 (手動起動): 加圧器水位を押し上げ、ホウ素濃度を上げる
@@ -734,9 +838,6 @@
     if (this.siCmd) {
       this.boronPpm = Math.min(2600, this.boronPpm + 6 * h);
     }
-    // 余熱除去 (手動起動): 一次系平均温度を 45℃ へ引き下げる
-    if (this.rhrCmd) this.tAvgC += (45 - this.tAvgC) * (1 - Math.exp(-h / 900));
-    this.rhrOutletC = this.rhrCmd ? this.tAvgC - 12 : null;
     // 格納容器 (質量・エネルギー収支モデル): 大型ドライ格納容器, 自由体積 V=51000 m3, 空気質量は一定 58400 kg
     // 雰囲気の熱収支 [MW]: 発熱 (機器・配管からの放熱) - ファンクーラ除熱 - スプレイ除熱 - 壁への放熱
     var cvQin = 2.5 + 8.0 * heatFrac;                                    // 発熱 [MW]
@@ -793,6 +894,7 @@
       powerFrac: this.n, thermalFrac: heatFrac, thermalMW: heatFrac * d.ratedThermalMW,
       electricMW: this.electricMW, gridDemandMW: this.gridDemandMW,
       reactivity: rb,
+      rodBanks: { A: this.banks.A, B: this.banks.B, C: this.banks.C, D: this.banks.D },
       rodInsertion: this.rodX, rodTarget: this.rodTarget, shutdownBankInsertion: this.sbX, shutdownBankTarget: this.sbTarget, rodSel: this.rodSel || 'D', azActive: this.scramActive, scramActive: this.scramActive,
       pumpsRunning: this._rcpRunning(), pumpsCommanded: this.pumpsCommanded, rcpTripped: (this.rcpTrip || [false, false, false, false]).slice(), flowFrac: this.flowFrac, afwOn: !!this.afwOn,
       fuelTempC: this.fuelTempC, coolantTempC: this.tAvgC, tAvgC: this.tAvgC, tHotC: tHot, tColdC: tCold,
@@ -808,8 +910,8 @@
       chgPumpOn: this.chgPumpOn, ltdOpen: this.ltdOpen, htrMan: this.htrMan, sprMan: this.sprMan, rodAuto: this.rodAuto, tRefC: this.tRefC,
       msvOpen: this.msvOpen, bpvMan: this.bpvMan,
       siCmd: this.siCmd, rhrCmd: this.rhrCmd, cvsCmd: this.cvsCmd,
-      sgtrKgS: this.sgtrKgS || 0, sgtrKg: this.sgtrKg || 0, sgtrSG: this.sgtrSG || 1, sgtrBias: this.sgtrBias || 0, sgtrPsg: this.sgtrPsg == null ? this.sgPressureMPa : this.sgtrPsg,
-      cvTempC: this.cvTempC, cvPressureKPa: this.cvPressureKPa, siFlowTh: this.siFlowTh, rhrOutletC: this.rhrOutletC,
+      sgtrKgS: this.sgtrKgS || 0, sgtrKg: this.sgtrKg || 0, sgtrSG: this.sgtrSG || 1, sgtrBias: this.sgtrBias || 0, sgtrPsg: this.sgtrPsg == null ? this.sgPressureMPa : this.sgtrPsg, sgP4: this.sgP4.slice(), arvP4: this.arvP4.slice(), siBlock: !!this.siBlock,
+      cvTempC: this.cvTempC, cvPressureKPa: this.cvPressureKPa, siFlowTh: this.siFlowTh, rhrOutletC: this.rhrOutletC, rhrMW: this.rhrMW, sgWaterC: saturationTempC(this.sgPressureMPa) - this.sgSubK,
       boronPpm: this.boronPpm, boronMode: this.boronMode,
       iodine: this.iodine, xenon: this.xenon, promethium: this.promethium, samarium: this.samarium,
       decayHeatFrac: heatFrac - 0.93 * this.n, maxPowerFrac: this.maxPowerFrac,
@@ -817,6 +919,8 @@
       alarms: this.alarms.slice(), damaged: this.damaged, exploded: false
     };
   };
+
+  Simulator.prototype.syncBanks = function () { this.banks = banksOf(rodSOf(this.ic.id, this.rodX)); };   // 群の位置が入っていない古い保存に使う
 
   function createSimulator(icId) {
     var ic = INITIAL_CONDITIONS[icId || 'rated'];
@@ -828,7 +932,7 @@
   // 配管操作の盤の弁 (Westinghouse 4 ループ型にならう。NRC Westinghouse Technology Manual 3.2・7.1・7.2・5.8)。秒は全開 ⇔ 全閉の時間
   var V4 = function (o) { var r = {}; [1, 2, 3, 4].forEach(function (k) { Object.keys(o).forEach(function (n) { r[n + k] = o[n]; }); }); return r; };
   var PV = Object.assign({},
-    V4({ msiv: { open: 40, close: 5 }, fiv: { open: 20, close: 8 }, afwD: { open: 15, close: 15 } }),
+    V4({ arvB: { open: 20, close: 20 }, msiv: { open: 40, close: 5 }, fiv: { open: 20, close: 8 }, afwD: { open: 15, close: 15 } }),
     { fwpS1: { open: 30, close: 30 }, fwpS2: { open: 30, close: 30 }, fwpD1: { open: 20, close: 20 }, fwpD2: { open: 20, close: 20 },
       afwTs: { open: 10, close: 10, def: 0 },
       porvB1: { open: 10, close: 10 }, porvB2: { open: 10, close: 10 },

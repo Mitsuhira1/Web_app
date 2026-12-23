@@ -542,6 +542,7 @@
     buildOnce();
     lastBs = bs;
     var st = bs.core, nis = bs.nis, cv = bs.cvcs, tb = bs.tb, cd = bs.cond, sf = bs.safe, prt = bs.prt || {}, vt = bs.vent || {};
+    var porvP = st.porvAutoOpen ? 1 : Math.max(st.pv.porv1 ? st.pv.porv1.p : 0, st.pv.porv2 ? st.pv.porv2.p : 0);
 
     // 履歴サンプリング (2秒間隔・20分保持)
     if (hist.length === 0 || st.t - lastHistT >= 2) {
@@ -779,7 +780,7 @@
       dem0u: cv.demin[0].use, dem0r: cv.demin[0].regen > 0,
       dem1u: cv.demin[1].use, dem1r: cv.demin[1].regen > 0,
       sealBad: !!bs.broken.seal, sealHot: cv.sealTempC > 90,
-      porvO: !!prt.porvOpen, porvC: !prt.porvOpen,
+      porvO: porvP > 0.99, porvC: porvP < 0.01, siBlk: !!st.siBlock, siUnblk: !st.siBlock,
       // Feed
       dwOn: bs.dw.run, dwOff: !bs.dw.run, dwRg: bs.dw.regen > 0,
       mu1On: bs.mu[0].run, mu1Off: !bs.mu[0].run, mu2On: bs.mu[1].run, mu2Off: !bs.mu[1].run,
