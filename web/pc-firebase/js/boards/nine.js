@@ -1992,7 +1992,7 @@ function renderBattleship(b, A) {
         A.anim(ms / (A.speed || 1));
         // 演出が終わったら、確定した盤(最後の印・沈んだ船を含む)を描き直す。演出の層だけに残さない
         const mv = A.view.moves, hd = A.handle;
-        setTimeout(() => { if (typeof view !== 'undefined' && view && view.moves === mv && typeof h !== 'undefined' && h === hd && document.querySelector('#boardwrap .bs-fx')) A.redraw(); }, ms / (A.speed || 1) + 80);
+        setTimeout(() => { if (typeof view !== 'undefined' && view && view.moves === mv && typeof h !== 'undefined' && h === hd && document.querySelector('#boardwrap .bs-fx')) A.redraw(); }, ms + 80); // 演出の長さは速さの設定で変わらない(前は「ゆっくり」で、演出の途中で切れた)
       }
     }
     acts.push(target >= 0 ? { label: '発射', move: target, cls: 'gold', enabled: true } : { label: '発射', cls: 'gold', enabled: false, fn: () => {} });
