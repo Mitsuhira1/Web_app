@@ -376,6 +376,11 @@
       detection: 'ガスタービンが止まり、出力が急になくなる。',
       mitigateWhen: function (s) { return !!s.gtTripped; },
       debrief: 'ガスタービンのトリップでした。トリップ後の手順でユニットを安全に止めるのが正解です。' },
+    { id: 'G-L3', name: '燃料ガスの供給圧力の低下', level: 'large', plants: ['gtcc'],
+      faults: [{ type: 'fuel.press', value: 0.98, rampSec: 240 }],
+      detection: '燃料ガスの供給圧力が下がり続け、出力が負荷設定に届かなくなる。圧力が足りなくなると火炎が消え、GT トリップになる。',
+      mitigateWhen: function (s) { return !!s.gtTripped || (!s.ignited && s.seq === 'stopped'); },
+      debrief: '燃料ガスの供給圧力の低下でした。圧力が下がり切る前に負荷を下げ、解列して止めるのが正解です。失火した後は、燃料弁を閉じ、パージからやり直さないと点火できません。' },
     // ---- 10号機 揚水
     { id: 'H-S1', name: '上池水位計ドリフト', level: 'small', plants: ['hydro'],
       faults: [{ type: 'sensor', channel: 'upperLevel', mode: 'drift', value: 0.00005 }],
