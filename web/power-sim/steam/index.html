@@ -999,7 +999,7 @@ function render() {
   const testing = performance.now() < lampTestUntil, nowIds = new Set();
   ALM.forEach(a => {
     const el = $("al-" + a.id), lv = a.lv();
-    if (lv) { nowIds.add(a.id); if (!prevAlarmIds.has(a.id)) { unacked.add(a.id); buzzerSilenced = false; } } else unacked.delete(a.id);
+    if (lv) { nowIds.add(a.id); if (!prevAlarmIds.has(a.id) && !(currentIcId === "cold" && st.t < 2)) { unacked.add(a.id); buzzerSilenced = false; } } else unacked.delete(a.id);
     el.className = testing ? "alm warn" : ("alm" + (lv ? " " + lv : "") + (lv && unacked.has(a.id) ? " blink" : ""));
   });
   prevAlarmIds = nowIds;
@@ -1441,7 +1441,7 @@ new MutationObserver(ms=>{
 </script>
 <script src="../js/snap-delta.js"></script>
 <script src="../js/multiplayer.js"></script>
-<script src="../js/instr-sound.js"></script><script src="../js/ctl-plants.js"></script>
+<script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
 <script src="../js/dcstop.js"></script>
 <script src="../js/panel-align.js"></script>
