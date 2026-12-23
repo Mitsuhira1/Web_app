@@ -430,8 +430,7 @@
     var rate = dt > 0 ? Math.abs(ins - wasIns) / dt : 0;
     if (rate > 0.0004) { rodStill = 0; driveStart(); } else if (drv && (rodStill += dt) >= 0.12) driveStop();
   }
-  var rbState = null, rbSeen = {};   // 計器の音(js/instr-sound.js)に渡す 1号機の状態と、印字した警報
-  function ev(n) { if (n > 0 && api.event) api.event(n); }
+  var rbState = null;   // 計器の音(js/instr-sound.js)に渡す 1号機の状態
   function update(s, bs, info) {
     rbState = s;
     var now = performance.now(), dt = lastT ? Math.min(0.5, (now - lastT) / 1000) : 0; lastT = now;
@@ -447,8 +446,6 @@
       if (cur.run[k]) started++; else stopped++;
     });
     pumpSounds(started, stopped);
-    var nw = 0, ids = info.unackIds || []; ids.forEach(function (id) { if (!rbSeen[id]) nw++; }); rbSeen = {}; ids.forEach(function (id) { rbSeen[id] = 1; });
-    ev(started + stopped + (cur.brk !== prev.brk ? 1 : 0) + nw);
     // DG: 起動指令から 0.5 秒(始動空気弁が開いて回り始める時)に起動の音、約 10 秒で発電機の遮断器が入る音。止める時は遮断器が切れる音
     if (cur.run.dslBrk !== prev.run.dslBrk && prev.run.dslBrk !== undefined) one(pick('brk', BRK), 0.6);
     if (cur.run.dsl !== prev.run.dsl) dgSet(cur.run.dsl);
@@ -553,7 +550,6 @@
     var ignited = PLANT === 'steam' && cur.burning && !gprev.burning;
     if (ignited) one('boiler_ignite', 0.5);
     if (!ignited) pumpSounds(started, stopped);
-    ev(started + stopped + (cur.brk !== gprev.brk ? 1 : 0) + Object.keys(cur.alm).filter(function (id) { return !blinkSeen[id]; }).length);
     if (cur.mdbfp && !gprev.mdbfp) one('machine_start', 0.4);
     // 3号機 再循環ポンプの低速 → 高速: 低周波 MG の遮断器が開き、主の遮断器が入って回り上がる音。高速 → 低速は遮断器の音だけ(2026-12-12)
     if (cur.rcFast && gprev.rcFast) for (var ri = 0; ri < 2; ri++) {
@@ -649,8 +645,8 @@
     s.connect(f); f.connect(g); g.connect(master); s.start(t);
   }
   var api = {
-    // js/instr-sound.js(計数音・記録計・プリンタ)が使う: 音を出せる時だけ返す。simState は今の計算の状態
-    bus: function () { return ready() ? { ctx: ctx, out: master } : null; }, simState: function () { return PLANT === 'rbmk' ? rbState : gsim && gsim.getState(); }, log: log, event: null,
+    // js/instr-sound.js(計数音・記録計)が使う: 音を出せる時だけ返す。simState は今の計算の状態
+    bus: function () { return ready() ? { ctx: ctx, out: master } : null; }, simState: function () { return PLANT === 'rbmk' ? rbState : gsim && gsim.getState(); }, log: log,
     update: update,
     caution: function () { one(pick('beep', BEEP), 0.5); },          // 押した操作ができない時
     test: function () { one('alarm/alarm_01', 0.12, true, 1, null, function (h) { h.g.gain.setTargetAtTime(0, ctx.currentTime + 1.4, 0.03); h.src.stop(ctx.currentTime + 1.6); }); },        // 警報の試験
