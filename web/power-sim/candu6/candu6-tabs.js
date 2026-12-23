@@ -220,18 +220,26 @@
     rows.forEach(function (r) { h += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('', r[2] + 'L', 'rd'); });
     return h + '</div>';
   }
+  function chTest(sys, ch) {   // 運転中のチャネル試験 (SDS1 = D・E・F、SDS2 = G・H・J)
+    var b = '', l = ''; ch.split('').forEach(function (c, k) { b += '<button data-bact="ch' + sys + '-' + k + '" data-bo="ct' + sys + k + '">' + c + '</button>'; l += ind(c, 'cl' + sys + k, 'rd'); });
+    return '<div><span class="lab">SDS' + sys + ' チャネル 試験</span><span class="brow b3">' + b + '</span></div><div><span class="lab">チャネル 作動</span><span class="grow">' + l + '</span></div>';
+  }
   var saf = '<div class="c8v"><div class="vgrid g3c">';
   saf += '<div class="col"><div class="panel fix">' + ttl('SDS1 (停止棒 28 本) 信号', '63-11') + aztbl(SD1) + '</div>';
   saf += '<div class="panel fix">' + ttl('SDS1 停止棒', '63-12') + strip('63-13', '停止棒 挿入', 'sds1', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">SDS1</span><span class="grow">' + ind('作動', 's1On', 'rd') + ind('待機', 's1Rdy', 'gn') + '</span></div>' +
-    '<div><span class="lab">SDS1 復帰</span><span class="brow b2"><button data-bact="rst1">復帰</button></span></div></div></div>';
+    chTest(1, 'DEF') + '</div>' + strip('63-14', '選択棒 挿入', 'rodP', 0, 100, '%') +
+    '<div style="display:flex;justify-content:space-between;align-items:center"><div class="pps-cells"><div><span class="lab">停止棒 選択</span><span class="brow b2"><button data-bact="rod-prev">前</button><button data-bact="rod-next">次</button></span></div>' +
+    '<div><span class="lab">部分 落下</span><span class="brow b2"><button data-bact="rod-test" data-bo="rodT">試験</button></span></div>' +
+    '<div><span class="lab">SDS1 復帰</span><span class="brow b2"><button data-bact="rst1">復帰</button></span></div></div>' +
+    '<div style="display:flex;align-items:center;gap:10px"><span class="lab">停止棒 番号</span><span class="dig"><span data-bv="rodN">1</span><span class="unit"></span></span></div></div></div>';
   saf += ann('62-41', [['SDS1 作動', 'anA1'], ['SDS2 作動', 'anA2'], ['出力 高', 'anA3'], ['対数率 高', 'anA4'], ['1 次 圧力 高', 'anA5'], ['1 次 圧力 低', 'anA6'], ['1 次 流量 低', 'anA7'], ['SG 水位 低', 'anA8'], ['加圧器 水位 低', 'anA9'], ['ステップバック', 'anAA'], ['セットバック', 'anAB'], ['停止時冷却 運転', 'anAC']]) + '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('SDS2 (ガドリニウム注入 6 ノズル) 信号', '63-21') + aztbl(SD2) + '</div>';
   saf += '<div class="panel fix">' + ttl('SDS2 毒物注入', '63-22') + strip('63-23', '減速材の毒物', 'sds2', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">SDS2</span><span class="grow">' + ind('作動', 's2On', 'rd') + ind('待機', 's2Rdy', 'gn') + '</span></div>' +
     '<div><span class="lab">SDS2 手動</span><span class="brow b2"><button data-bact="sds2">SDS2 手動</button></span></div>' +
     '<div><span class="lab">SDS2 復帰</span><span class="brow b2"><button data-bact="rst2">復帰</button></span></div>' +
-    cell('減速材 浄化', 'pur-on', '入', 'purOn', 'pur-off', '切', 'purOff') + '</div></div>';
+    cell('減速材 浄化', 'pur-on', '入', 'purOn', 'pur-off', '切', 'purOff') + '</div><div class="pps-cells">' + chTest(2, 'GHJ') + '</div></div>';
   saf += '<div class="panel grow">' + ttl('出力降下 (RRS)', '63-31') + '<div class="pps-cells"><div><span class="lab">状態</span><span class="grow">' + ind('セット バック', 'sbOn') + ind('ステップ バック', 'stbOn', 'rd') + '</span></div></div>' +
     strip('63-32', '出力目標', 'pSet', 0, 100, '%') + '</div></div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(92)) + strip('62-33', '1 次 流量', 'flow', 0, 120, '%', rzL(25)) +
@@ -281,6 +289,8 @@
     if (a === 'poi-on') { sim.addPoison(true); return true; } if (a === 'poi-off') { sim.addPoison(false); return true; }
     if (a === 'ms-open') { sim.setMssv(true); return true; } if (a === 'ms-close') { sim.setMssv(false); return true; }
     if (a === 'sds2') { sim.tripSDS2('手動'); return true; } if (a === 'rst1') { sim.resetSDS1(); return true; } if (a === 'rst2') { sim.resetSDS2(); return true; }
+    if ((m = /^ch(1|2)-([012])$/.exec(a))) { sim.testChannel(+m[1], +m[2]); return true; }
+    if (a === 'rod-prev') { sim.selectRod(-1); return true; } if (a === 'rod-next') { sim.selectRod(1); return true; } if (a === 'rod-test') { sim.testRod(); return true; }
     if (a === 'fp-up') { sim.setFeedPumps(sim.feedPumps + 1); return true; } if (a === 'fp-dn') { sim.setFeedPumps(sim.feedPumps - 1); return true; }
     if (a === 'fw-auto') { sim.setFeedAuto(true); return true; } if (a === 'fw-man') { sim.feedAuto = false; return true; }
     if ((m = /^spd-(\d+)$/.exec(a))) { sim.setSpeedTarget(+m[1]); return true; }
@@ -389,7 +399,7 @@
       zp0: zoneAvg(g, 0, 3), zp1: zoneAvg(g, 4, 6), zp2: zoneAvg(g, 7, 10), zp3: zoneAvg(g, 11, 13),
       rDev: rk.device, rXe: rk.xe, rFu: rk.fuel, rCo: rk.cool, rVo: rk.void, rMo: rk.mod, rTot: rk.total, lzc: g.lzc * 100,
       flow: g.flowFrac * 100, tIn: g.tIn, tOut: g.tOut, tCool: g.tCool, tCool2: g.tCool, void: g.void * 100, htP: g.htP, pzL: g.pzrLevel * 100, pzH: g.pzrHeater * 100, pzB: g.pzrBleed * 100,
-      tMod: g.tMod, modP: g.modPoison * 100, sds2: g.sds2 * 100, sds1: g.sds1 * 100, nP: g.powerFrac * 100, tF: g.tFuel, dH: dH,
+      tMod: g.tMod, modP: g.modPoison * 100, sds2: g.sds2 * 100, sds1: g.sds1 * 100, rodP: g.rodPos * 100, nP: g.powerFrac * 100, tF: g.tFuel, dH: dH,
       stP: g.steamP, stT: g.steamT, stF: g.steamFlow * 3.6, daL: f.da.level, daP: f.da.press, daLv: f.da.lvValve * 100, fwF: g.feedFlow * 3.6, fwV: fvA, fwTemp: g.feedT,
       cdP: g.csdv * 100, asP: g.asdv * 100, cdF: g.csdvFlow * 3.6,
       vib: M.vib, dexp: M.dexp, brgT: M.brgT, metT: M.metT, vac: g.vacuum, hwL: f.hw.level, cst: (f.cst[0] + f.cst[1]) * 50, dwTank: f.dw.tank * 100, secCond: f.secCond,
@@ -404,7 +414,7 @@
     V.thMW = fmt(g.thermalMW); V.qSgT = fmt(qT); V.pN = g.pumpOn.filter(Boolean).length; V.fpN = g.feedPumps; V.fwT = fmt(g.feedFlow * 3.6);
     V.rpm = fmt(g.rpm); V.rpmRef = fmt(g.rpmRef); V.gvP = fmt(g.gv * 100, 1); V.grid = '60.00';
     V.lubeP = fmt(M.lube.p, 2); V.ehcP = fmt(M.ehc.p, 1); V.glP = fmt(M.gland.p, 2); V.tgRpm = fmt(M.tgRpm, 1); V.cpF = fmt(f.cpFlowTph);
-    V.pol0 = fmt(f.pol[0].cap * 100); V.pol1 = fmt(f.pol[1].cap * 100);
+    V.rodN = g.rodSel; V.pol0 = fmt(f.pol[0].cap * 100); V.pol1 = fmt(f.pol[1].cap * 100);
     for (j = 0; j < 14; j++) V['z' + j] = fmt(g.lzcZone[j] * 100);
     for (j = 0; j < 4; j++) {
       var r = g.pumpRpm[j] / 1790;
@@ -436,6 +446,7 @@
     // 停止系を作動させた信号だけを、復帰するまで点けておく (ほかの信号は、今その値を超えている時だけ点く)
     var cause = function (rows, why) { if (why) rows.forEach(function (row) { if (why.indexOf(row[0].replace(' (ROP)', '')) === 0) O[row[2] + 'L'] = true; }); };
     cause(SD1, g.sds1Cause); cause(SD2, g.sds2Cause);
+    for (j = 0; j < 3; j++) { O['ct1' + j] = g.chTest1 === j; O['ct2' + j] = g.chTest2 === j; O['cl1' + j] = g.ch1[j]; O['cl2' + j] = g.ch2[j]; } O.rodT = !g.sds1Tripped && g.rodPos > g.sds1;
     for (j = 0; j < 4; j++) { O['pon' + j] = g.pumpOn[j]; O['poff' + j] = !g.pumpOn[j]; }
     for (j = 0; j < 3; j++) { O['cw' + (j + 1) + 'On'] = f.cond.cw[j].run; O['cw' + (j + 1) + 'Off'] = !f.cond.cw[j].run; O['cp' + (j + 1) + 'On'] = f.cp[j].run; O['cp' + (j + 1) + 'Off'] = !f.cp[j].run; }
     PPPrLamps.set(O, [100.3, 100, 99.7].map(function (k) { return g.powerFrac * k; }), 104 * sim._nMax(), 122, g.sds1Tripped || g.sds2Tripped, /過出力/.test((sim.sds1Tripped && sim.sds1Cause || '') + (sim.sds2Tripped && sim.sds2Cause || '')));   // 104 % = セットバック(熱出力で較正)、122 % = SDS1

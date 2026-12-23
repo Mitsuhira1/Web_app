@@ -115,6 +115,8 @@
     this.mca = [0, 0, 0, 0]; this.mcaTarget = [0, 0, 0, 0];
     this.sds1 = hot ? 0 : 1; this.sds1Tripped = !hot; this.sds1Armed = hot;
     this.sds2 = 0; this.sds2Tripped = false; this.sds2Armed = hot;
+    this.ch1 = [!hot, !hot, !hot]; this.ch2 = [false, false, false]; this.chTest1 = -1; this.chTest2 = -1;   // チャネルの作動と、試験中のチャネル (-1 = なし)
+    this.rodSel = 1; this.rodPos = 0; this.rodDrop = false;  // 部分落下の試験をする停止棒 (1〜28)
     this.gss = ic.id === 'cold';                             // 保証停止状態 (減速材にガドリニウム・ホウ素)
     this.modPoison = this.gss ? 1 : 0;
     // RRS (原子炉出力調整系)
@@ -160,7 +162,7 @@
   Simulator.prototype._devRho = function () {
     var d = DEF, adj = 0; for (var i = 0; i < 7; i++) adj += smoothstep(this.adjBank[i]) / 7;
     var mca = 0; for (i = 0; i < 4; i++) mca += smoothstep(this.mca[i]) / 4;
-    return -(this.lzc * d.worthLZC + adj * d.worthADJ + mca * d.worthMCA + smoothstep(this.sds1) * d.worthSDS1 + this.sds2 * d.worthSDS2 + this.modPoison * 60) * MK;
+    return -(this.lzc * d.worthLZC + adj * d.worthADJ + mca * d.worthMCA + (smoothstep(this.sds1) * 27 + smoothstep(Math.max(this.sds1, this.rodPos))) / 28 * d.worthSDS1 + this.sds2 * d.worthSDS2 + this.modPoison * 60) * MK;
   };
   Simulator.prototype._xeRho = function () { return -XE_EQ_MK * MK * this.Xe / this.xeNorm; };
   Simulator.prototype._fbRho = function () {
@@ -194,11 +196,11 @@
   Simulator.prototype.adjust = function (bank, inOut) { if (this.rrsAuto) return; this.adjTarget[bank] = inOut ? 1 : 0; };
   Simulator.prototype.mcaMove = function (inOut) { if (this.rrsAuto && !inOut) return; for (var i = 0; i < 4; i++) this.mcaTarget[i] = inOut ? 1 : 0; };
   Simulator.prototype.tripSDS1 = function (why) {
-    if (this.sds1Tripped) return; this.sds1Tripped = true; this.sds1Armed = false; this.sds1Cause = why || null;
+    if (this.sds1Tripped) return; this.sds1Tripped = true; this.sds1Armed = false; this.sds1Cause = why || null; this.chTest1 = -1; if (why === '手動') this.ch1 = [true, true, true];
     this._event('SDS1', 'SDS1 作動: 停止棒 28 本 落下' + (why ? ' (' + why + ')' : '')); this._afterTrip();
   };
   Simulator.prototype.tripSDS2 = function (why) {
-    if (this.sds2Tripped) return; this.sds2Tripped = true; this.sds2Armed = false; this.sds2Cause = why || null;
+    if (this.sds2Tripped) return; this.sds2Tripped = true; this.sds2Armed = false; this.sds2Cause = why || null; this.chTest2 = -1; if (why === '手動') this.ch2 = [true, true, true];
     this._event('SDS2', 'SDS2 作動: 減速材へ毒物注入' + (why ? ' (' + why + ')' : '')); this._afterTrip();
   };
   Simulator.prototype._afterTrip = function () { this.powerSet = 1e-7; this.setback = null; this.sbHold = {}; if (!this.tgTripped) this.tgTrip('原子炉停止'); };
@@ -323,6 +325,9 @@
       for (i = 0; i < 4; i++) this.mcaTarget[i] = this.mca[i]; this._event('STEPBACK_END', 'ステップバック 終了 (MCA ' + Math.round(this.mca[0] * 100) + '%)'); this.stepback = false; this._lzcI = 0.2; }
     // 停止系
     if (this.sds1Tripped) this.sds1 = Math.min(1, this.sds1 + h / 1.5); else if (this.sds1Armed) this.sds1 = Math.max(0, this.sds1 - h / 120);
+    if (this.sds1Tripped) { this.rodDrop = false; this.rodPos = 0; }
+    else if (this.rodDrop) { this.rodPos = Math.min(0.1, this.rodPos + h / 1.5); if (this.rodPos >= 0.1) this.rodDrop = false; }
+    else if (this.rodPos > 0) { this.rodPos = Math.max(0, this.rodPos - h / 120); if (!this.rodPos) this._event('ROD_TEST', '停止棒 ' + this.rodSel + ' 番 引抜 完了'); }
     if (this.sds2Tripped) this.sds2 = Math.min(1, this.sds2 + h / 1.0); else if (this.purifyOn) this.sds2 = Math.max(0, this.sds2 - h / 3600);
     if (this.purifyOn && !this.gss) {                         // 減速材浄化 (イオン交換)。全量で約 2 時間 (推定)
       this.modPoison = Math.max(0, this.modPoison - h / 7200);
@@ -499,6 +504,44 @@
     this._protect(h);
   };
 
+  // チャネルごとの検出器のずれ (推定 ±0.3 %)。まん中のチャネルはずれ無しなので、ふだん (2 out of 3) の作動の値は設定値のまま
+  var CH_OFF = [-0.003, 0, 0.003];
+  Simulator.prototype._chan1 = function (f) {
+    if (this.n * f > 1.22) return '中性子 過出力 (ROP)';
+    if (this.logRate * f > 10 && this.n > 1e-5) return '対数率 高 (10%/s)';
+    if (this.htP * f > 10.7) return '1 次圧 高';
+    if (this.htP / f < 8.6 && this.tCool > 200) return '1 次圧 低';
+    if (this.flowFrac / f < 0.7 && this.n > 0.1) return '1 次流量 低';
+    if (this.sgLevel.some(function (x) { return x * f < -1.2; }) && this.n > 0.05) return 'SG 水位 低';
+    if (this.pzrLevel / f < 0.08 && this.tCool > 200) return '加圧器 水位 低';
+    if (this.tMod * f > 87) return '減速材 温度 高';
+    return null;
+  };
+  Simulator.prototype._chan2 = function (f) {
+    if (this.n * f > 1.25) return '中性子 過出力';
+    if (this.logRate * f > 15 && this.n > 1e-5) return '対数率 高 (15%/s)';
+    if (this.htP * f > 11.0) return '1 次圧 高';
+    if (this.htP / f < 7.0 && this.tCool > 200) return '1 次圧 低';
+    if (this.sgLevel.some(function (x) { return x * f < -1.6; }) && this.n > 0.05) return 'SG 水位 低低';
+    return null;
+  };
+  // 運転中の定期試験。チャネル: 1 つを作動の状態にし、もう一度押すと戻る。2 つ目を押すと 2 out of 3 がそろい、停止系が働く
+  Simulator.prototype.testChannel = function (sys, k) {
+    if (this['sds' + sys + 'Tripped']) { this._event('TEST_BLOCK', '停止系作動中'); return; }
+    var key = 'chTest' + sys, nm = 'SDS' + sys + ' チャネル ' + (sys === 1 ? 'DEF' : 'GHJ')[k];
+    if (this[key] === k) { this[key] = -1; this._event('CH_TEST', nm + ' 試験 終了'); return; }
+    this._event('CH_TEST', nm + ' 試験 開始');
+    if (this[key] >= 0) { this['ch' + sys][k] = true; this[sys === 1 ? 'tripSDS1' : 'tripSDS2']('チャネル 試験'); return; }
+    this[key] = k;
+  };
+  // 停止棒の部分落下: 選んだ 1 本のクラッチを切って約 10 % 落とし、つなぎ直して引き戻す (落とす長さは推定)
+  Simulator.prototype.selectRod = function (d) { if (this.rodDrop || this.rodPos > 0) return; this.rodSel = (this.rodSel - 1 + d + 28) % 28 + 1; };
+  Simulator.prototype.testRod = function () {
+    if (this.rodDrop || this.rodPos > 0) return;
+    if (this.sds1Tripped || this.sds1 > 0) { this._event('TEST_BLOCK', '停止棒が全引抜でない'); return; }
+    this.rodDrop = true; this._event('ROD_TEST', '停止棒 ' + this.rodSel + ' 番 部分落下 試験');
+  };
+
   // ---------------------------------------------------------- 保護 (SDS1 と SDS2 はそれぞれ独立の 3 チャネル 2 out of 3。設定値は推定)
   Simulator.prototype._protect = function (h) {
     var a = this.alarms = {};
@@ -530,27 +573,16 @@
       var nCal = this._nMax();                              // 熱較正した 100% に対する比で見る
       if (this.n > 1.08 * nCal) this.doStepback('中性子 過出力', 0.9); else if (this.n > 1.04 * nCal) this.doSetback(0.95, '中性子 過出力', 0.005);
     }
+    // 停止系: 3 つのチャネルがそれぞれ別の検出器で見て、2 つ以上が作動した時に落とす。運転中の試験で 1 つを作動させると、残りは 1 つで落ちる
+    var k, c, why, cnt;
     if (!this.sds1Tripped) {
-      var t1 = null;
-      if (this.n > 1.22) t1 = '中性子 過出力 (ROP)';
-      else if (this.logRate > 10 && this.n > 1e-5) t1 = '対数率 高 (10%/s)';
-      else if (this.htP > 10.7) t1 = '1 次圧 高';
-      else if (this.htP < 8.6 && this.tCool > 200) t1 = '1 次圧 低';
-      else if (this.flowFrac < 0.7 && this.n > 0.1) t1 = '1 次流量 低';
-      else if (this.sgLevel.some(function (x) { return x < -1.2; }) && this.n > 0.05) t1 = 'SG 水位 低';
-      else if (this.pzrLevel < 0.08 && this.tCool > 200) t1 = '加圧器 水位 低';
-      else if (this.tMod > 87) t1 = '減速材 温度 高';
-      if (t1) this.tripSDS1(t1);
-    }
+      for (cnt = 0, why = null, k = 0; k < 3; k++) { c = this._chan1(1 + CH_OFF[k]); this.ch1[k] = !!c || this.chTest1 === k; if (this.ch1[k]) cnt++; if (c) why = c; }
+      if (cnt >= 2) this.tripSDS1(why || 'チャネル 試験');
+    } else for (k = 0; k < 3; k++) this.ch1[k] = this.ch1[k] || !!this._chan1(1 + CH_OFF[k]);   // 作動の後は、復帰するまで点いたまま
     if (!this.sds2Tripped) {
-      var t2 = null;
-      if (this.n > 1.25) t2 = '中性子 過出力';
-      else if (this.logRate > 15 && this.n > 1e-5) t2 = '対数率 高 (15%/s)';
-      else if (this.htP > 11.0) t2 = '1 次圧 高';
-      else if (this.htP < 7.0 && this.tCool > 200) t2 = '1 次圧 低';
-      else if (this.sgLevel.some(function (x) { return x < -1.6; }) && this.n > 0.05) t2 = 'SG 水位 低低';
-      if (t2) this.tripSDS2(t2);
-    }
+      for (cnt = 0, why = null, k = 0; k < 3; k++) { c = this._chan2(1 + CH_OFF[k]); this.ch2[k] = !!c || this.chTest2 === k; if (this.ch2[k]) cnt++; if (c) why = c; }
+      if (cnt >= 2) this.tripSDS2(why || 'チャネル 試験');
+    } else for (k = 0; k < 3; k++) this.ch2[k] = this.ch2[k] || !!this._chan2(1 + CH_OFF[k]);
   };
 
   Simulator.prototype.step = function (dtReal, timeScale) {
@@ -566,7 +598,7 @@
       rhoMk: { device: mk(r.device), xe: mk(r.xe), fuel: mk(r.fuel), cool: mk(r.cool), void: mk(r.void), mod: mk(r.mod), total: mk(r.total) },
       xeRel: this.Xe / this.xeNorm, iRel: this.I / (Y_I / L_I),
       powerSet: this.powerSet, powerTarget: this.powerTarget, mode: this.mode, rrsAuto: this.rrsAuto, setback: this.setback ? this.setback.to : null, stepback: !!this.stepback,
-      lzc: this.lzc, lzcZone: this.lzcZone.slice(), adjBank: this.adjBank.slice(), mca: this.mca.slice(), sds1: this.sds1, sds2: this.sds2,
+      lzc: this.lzc, lzcZone: this.lzcZone.slice(), adjBank: this.adjBank.slice(), mca: this.mca.slice(), sds1: this.sds1, sds2: this.sds2, ch1: this.ch1.slice(), ch2: this.ch2.slice(), chTest1: this.chTest1, chTest2: this.chTest2, rodSel: this.rodSel, rodPos: Math.max(this.sds1, this.rodPos),
       sds1Tripped: this.sds1Tripped, sds2Tripped: this.sds2Tripped, gss: this.gss, modPoison: this.modPoison, poisonOn: this.poisonOn, purifyOn: !!this.purifyOn, gssIn: !!this._gssIn, sds1Cause: this.sds1Cause, sds2Cause: this.sds2Cause, leakKgS: this.leakKgS || 0, feedT: this.feedT, csdvFlow: this.csdvFlow || 0, asdvFlow: this.asdvFlow || 0, condFlow: this.condFlow || 0, qSdc: this.qSdc || 0,
       flowFrac: this.flowFrac || 0, pumpOn: this.pumpOn.slice(), pumpRpm: this.pumpRpm.slice(), sdcOn: this.sdcOn,
       tIn: this.tIn, tOut: this.tOut, tCool: this.tCool, tFuel: this.tFuel, void: this.void, htP: this.htP, pzrLevel: this.pzrLevel, pzrHeater: this.pzrHeater, pzrBleed: this.pzrBleed, tMod: this.tMod,
