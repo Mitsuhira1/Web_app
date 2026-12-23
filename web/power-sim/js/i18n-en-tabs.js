@@ -1095,6 +1095,8 @@ window.PPS_EN_TABS = {
   "監視": "MON",
   "目標": "TGT",
   "目標 ΔI": "TGT ΔI",
+  "ΔI 逸脱 連続": "ΔI DEV CONT",
+  "ΔI 逸脱 24h": "ΔI DEV 24 h",
   "目標帯域 (±5%)": "TARGET BAND (±5%)",
   "直流電源 枯渇: RCIC 制御不能 (停止)": "DC POWER EXHAUSTED: RCIC CONTROL LOST (STOPPED)",
   "直流電源 枯渇: タービン動補助給水ポンプの制御不能 (停止)": "DC POWER EXHAUSTED: TURBINE-DRIVEN AFW CONTROL LOST (STOPPED)",

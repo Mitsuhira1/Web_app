@@ -628,6 +628,7 @@
       bkS: fmt((1 - (st.shutdownBankInsertion || 0)) * 228, 0),
       bkA: fmt(bs.banks.A, 0), bkB: fmt(bs.banks.B, 0), bkC: fmt(bs.banks.C, 0), bkD: fmt(bs.banks.D, 0),
       afdPct: sgn(bs.afdPct, 1), afdTgt: sgn(bs.afdTarget, 1),
+      afdOut: fmt(Math.floor(bs.afdOutMin), 0), afdPen: fmt(Math.floor(bs.afdPenMin), 0),
       dnbr: fmt(bs.dnbr, 2),
       xeTop: fmt(bs.xeTop * 100, 0), xeBot: fmt(bs.xeBot * 100, 0),
       rhoPcm: sgn(st.reactivity ? st.reactivity.totalPcm : 0, 0),
