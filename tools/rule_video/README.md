@@ -10,6 +10,9 @@ node tools/rule_video/mancala.cjs              # 6 本すべて(1 本 3〜4 分)
 node tools/rule_video/mancala.cjs /tmp/out 2 5 # 出力先と、録るステップを選ぶ
 node tools/rule_video/daifugo-plan.mjs         # 大富豪: 札の名前で書いた手順を確かめて daifugo-steps.json に
 node tools/rule_video/daifugo.cjs              # 大富豪 8 本
+node tools/rule_video/incangold.cjs /tmp/out 3  # インカの黄金(skull・coyote・battleship も同じ形。共通部分は nine.cjs、局面は <id>-plan.mjs → <id>-steps.json)
+RV_DRY=1 RV_R=1 node tools/rule_video/skull.cjs /tmp/dry  # 下見: 録らずに台本だけ通す(文がはみ出す所・かぶり・止まる所を先に見つける)
+RV_R=0.13 node tools/rule_video/skull.cjs /tmp/out 2       # CPU が混んでいる時: 時計をもっと遅くして、コマ抜けを防ぐ
 node tools/build_rule_steps.cjs --text-only    # docs/mockups/rules-video/<id>-rules.html の文面を js/rules-steps.js に入れ直す
 ```
 - 録り直したゲームは `tools/build_rule_steps.cjs` の `REMADE` に入れる(全体を取り込み直しても、その動画を消さない)。
