@@ -9,7 +9,9 @@
   function relax(v, t, dt, tau) { return v + (t - v) * (1 - Math.exp(-dt / tau)); }
   function fmt(v, d) { return (isFinite(v) ? v : 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
   var RPM = 3600, MWT = 600, FLOW = 443.7;
-  var M = { vib: 1.0, brgT: 60, phase: 0 };
+  function initM(cold) { return { vib: 1.0, brgT: 60, phase: 0 }; }
+  var M = initM(false);
+  function resetAux() { Object.assign(M, initM()); }
   function step(dt) {
     var g = S().getState();
     M.vib = relax(M.vib, 0.3 + g.rpm / RPM * 0.9 + (Math.abs(g.rpm - 2200) < 150 ? 1.4 : 0), dt, 5);
@@ -188,10 +190,12 @@
     var s = S();
     if (op === 'save') {
       var o = {}; Object.keys(s).forEach(function (k) { var v = s[k]; if (typeof v !== 'function' && k !== 'ic' && k !== 'def' && k !== '__ma') o[k] = v; });
-      var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', st: o }));
+      var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', st: o, aux: { M: M } }));
     } else {
       var d = null; try { d = JSON.parse(localStorage.getItem(SLOTKEY + n) || 'null'); } catch (e) { d = null; }
       if (!d || !d.st) return; Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
+      if (d.aux) { Object.assign(M, d.aux.M); }   // 補機 (この盤の状態)。前の版の保存には入っていない
+      hist.length = 0;
     }
     slotInfo();
   }
@@ -332,9 +336,10 @@
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });
   }
 
-  var lastSimT = null;
+  var lastSimT = null, auxSim = null;
   setInterval(function () {
     var sim = S(); if (!sim) return; var g = sim.getState();
+    if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = g.t; } auxSim = sim; }
     var dt = lastSimT == null ? 0 : clamp(g.t - lastSimT, 0, 30); lastSimT = g.t;
     if (dt > 0) step(dt);
     if (!hist.length || g.t - hist[hist.length - 1].t >= 1 || g.t < hist[hist.length - 1].t) {

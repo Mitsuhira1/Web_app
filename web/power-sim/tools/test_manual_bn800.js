@@ -35,9 +35,12 @@ const chk = (id, set, lo, hi, say) => { const f = v => { const s = E.createSimul
   ["NA_LVL_LO", (s, v) => s.naLevel = s.naLevelProg - v, 149, 151, "Na 液位 150 mm"], ["SCRAM", (s, v) => s.naLevel = s.naLevelProg - v, 299, 301, "АЗ Na 液位 300 mm"], ["NA_LVL_HI", (s, v) => s.naLevel = v, 199, 201, "Na 液位 ＋200 mm"], ["COVER_HI", (s, v) => s.coverGas = v, .0899, .0901, "カバーガス 90 kPa"],
   ["SG_H2", (s, v) => s.h2Sg[1] = v, .29, .31, "SG 水素 0.3 ppm"], ["SCRAM", (s, v) => s.h2Sg[1] = v, 1.49, 1.51, "АЗ SG 水素 1.5 ppm"], ["STEAM_P_HI", (s, v) => s.steamP = v, 14.9, 15.1, "主蒸気 15 MPa"], ["STEAM_P_LO", (s, v) => s.steamP = v, 10.9, 11.1, "主蒸気 11 MPa"],
   ["VAC_LO", (s, v) => s.vacuum = v, 79.9, 80.1, "真空 80"], ["NA_FREEZE", (s, v) => s.tCold = v, 149.9, 150.1, "Na 150 ℃"]].forEach(a => chk(...a));
-{ const s = E.createSimulator("rated"); s.step(60, 1); s.scram("手動"); s.step(600, 1); const a = s.feedValve; const t = s.tCold; s.step(1800, 1); ok(a === 0 && s.tCold > t + 20, "АЗ の後、給水調節弁が自動のままだとナトリウムが温まる");
-  const q = E.createSimulator("rated"); q.step(60, 1); q.scram("手動"); q.step(60, 1); q.setFeedValve(.05); q.step(600, 1); const u = q.tCold; q.step(1800, 1); ok(q.tCold < u - 10, "手動 5 % なら下がる"); }
-{ const s = E.createSimulator("rated"); s.step(60, 1); s.pump2Stop(0); s.step(125, 1); ok(s.azActive, "ГЦН-2 1 台停止は、何もしないと約 2 分で АЗ"); }
+{ const mk = () => { const s = E.createSimulator("rated"); s.step(60, 1); return s; }, go = (s, t, f) => { for (let i = 0; i < t; i += 30) { s.step(30, 1); if (f) f(); } };
+  let s = mk(), m = 0, mp = 0; s.scram("手動"); go(s, 3600, () => { m = Math.max(m, s.tCold); mp = Math.max(mp, s.steamP); }); ok(m > 410 && m < 425 && s.tCold > 367 && s.tCold < 375 && mp < 16, `АЗ の後、自動のままで炉入口は最高約 420 ℃・1 時間で約 370 ℃ (${m.toFixed(0)}・${s.tCold.toFixed(0)})、安全弁は開かない`);
+  s.setFeedAuto(false); s.setFeedValve(.03); const u = s.tCold; go(s, 3600); ok(u - s.tCold > 40 && u - s.tCold < 70, `2 台 3 % で 1 時間に 40〜70 ℃ 下がる (${(u - s.tCold).toFixed(0)})`);
+  s = mk(); m = 0; s.pump2Stop(0); go(s, 1800, () => m = Math.max(m, s.tHot)); ok(!s.azActive && m < 560 && s.tCold < 375 && Math.round(s.loadSet) === 484, "ГЦН-2 1 台停止は АП 55 %・484 MW で、АЗ にならない");
+  s = mk(); s.feedPumps(1); s.setLoad(420); go(s, 1800); ok(!s.azActive && s.feedValve < 1 && s.tCold < 375, "給水ポンプ 1 台・420 MW で落ち着く");
+  s = mk(); s.tgTrip("x"); go(s, 5400); ok(!s.azActive && s.n > .22 && s.n < .3 && s.tCold < 375, "タービントリップの後、並列しなくても 約 27 % で落ち着く"); }
 // 文書番号のつなぎ
 let n = 0; const bad = []; for (const k of books) for (const m of H[k].matchAll(/href="(?:([a-z]+)-bn800\.html)?#([A-Z]+-BN800-\d\d)"/g)) { n++; if (!H[m[1] || k].includes(`id="${m[2]}"`)) bad.push(k + ":" + m[2]); }
 ok(n > 50 && !bad.length, `文書番号のつなぎ ${n} か所 ${bad.join(" ")}`);

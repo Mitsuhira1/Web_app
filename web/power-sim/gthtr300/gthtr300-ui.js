@@ -120,8 +120,8 @@
     $('barIn').style.width = (g.rodIn * 100) + '%'; $('barOut').style.width = (g.rodOut * 100) + '%';
     $('barRss').style.width = (g.rss * 100) + '%'; $('barXe').style.width = Math.min(100, g.xeRel / 2.5 * 100) + '%';
     STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; stripEls[i].val.textContent = fmt(v, s[7]); });
-    var test = Date.now() < testUntil, blink = (Date.now() / 500 | 0) % 2;
-    for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; var e = almEls[k]; e.className = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') : ''); if (on && !acked[k] && !test && blink) e.className = 'atile'; }
+    var test = Date.now() < testUntil;
+    for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
     $('bRAuto').classList.toggle('on', g.rodAuto); $('blkLamp').className = 'lamp ' + (g.rodBlock ? 'y' : '');
     $('wToSet').textContent = fmt(g.tOutSet);
     $('bIvA').classList.toggle('on', g.invAuto); $('wInv').textContent = fmt(g.invTarget * 100);
@@ -140,7 +140,7 @@
   var acc = 0, last = performance.now();
   function loop(now) {
     var dt = Math.min(0.5, (now - last) / 1000); last = now;
-    if (rate > 0) { sim.step(dt, rate); simT += dt * rate; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ n: g.powerFrac * 100, t: g.tCoreOut, e: g.elecMW }); if (hist.length > 300) hist.shift(); } }
+    if (rate > 0) { sim.step(dt, rate); simT = sim.t; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ n: g.powerFrac * 100, t: g.tCoreOut, e: g.elecMW }); if (hist.length > 300) hist.shift(); } }
     render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

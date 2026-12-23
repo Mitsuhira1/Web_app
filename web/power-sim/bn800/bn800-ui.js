@@ -197,6 +197,9 @@
     });
   }
 
+  // 押ボタンの光り方 (panel-std.js・pump-am.js がこの class を読む): 運転 = r、回り上がり = r blink、惰性で回り下がり = r blink dn、停止 = 印なし
+  function pumpLamp(on, rpm, rated) { return 'lamp' + (on ? (rpm < rated * 0.9 ? ' r blink' : ' r') : (rpm > rated * 0.03 ? ' r blink dn' : '')); }
+
   // ---------------- 表示更新
   function render() {
     var g = sim.getState();
@@ -209,21 +212,21 @@
     $('wDop').textContent = fmt(g.rhoPcm.doppler, 0); $('wNaR').textContent = fmt(g.rhoPcm.na, 0); $('wExp').textContent = fmt(g.rhoPcm.axial + g.rhoPcm.radial, 0);
     $('barKS').style.width = (g.ks * 100) + '%'; $('barRS').style.width = (g.rs * 100) + '%'; $('barAZ').style.width = (g.az * 100) + '%'; $('barPAZ').style.width = (g.paz * 100) + '%';
     STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; stripEls[i].val.textContent = fmt(v, s[7]); });
-    var test = Date.now() < testUntil, blink = (Date.now() / 500 | 0) % 2;
+    var test = Date.now() < testUntil;
     var al = Object.assign({}, g.alarms, { AP: !!sim.setback });
     for (var k in almEls) {
       var on = test || al[k]; if (!al[k]) delete acked[k];
-      var e = almEls[k]; e.className = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') : '');
-      if (on && !acked[k] && !test && blink) e.className = 'atile';
+      var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : '');   // 点滅は CSS (panel-std.css)。印は消さない (最初の警報・手順書を開く仕組みが読む)
+      if (e.className !== ac) e.className = ac;
     }
-    g.pumpOn.forEach(function (o, i) { p1[i].lamp.className = 'lamp ' + (o ? 'r' : 'g'); p1[i].val.textContent = fmt(g.pumpRpm[i]); });
-    g.pump2On.forEach(function (o, i) { p2[i].lamp.className = 'lamp ' + (o ? 'r' : 'g'); p2[i].val.textContent = fmt(g.pump2Rpm[i]); });
+    g.pumpOn.forEach(function (o, i) { p1[i].lamp.className = pumpLamp(o, g.pumpRpm[i] - (!o && sim.ponyOn[i] ? 250 : 0), sim.pumpRpmSet[i]); p1[i].val.textContent = fmt(g.pumpRpm[i]); });
+    g.pump2On.forEach(function (o, i) { p2[i].lamp.className = pumpLamp(o, g.pump2Rpm[i], sim.pump2RpmSet[i]); p2[i].val.textContent = fmt(g.pump2Rpm[i]); });
     $('wFp').textContent = g.feedOn; $('fwAuto').classList.toggle('on', sim.feedAuto); $('fwMan').classList.toggle('on', !sim.feedAuto);
     $('byAuto').classList.toggle('on', sim.bypassAuto); $('byMan').classList.toggle('on', !sim.bypassAuto); $('wBy').firstChild.nodeValue = fmt(g.bypass * 100);
     $('rsAuto').classList.toggle('on', g.rsAuto); $('rsMan').classList.toggle('on', !g.rsAuto);
     $('tgLamp').className = 'lamp ' + (g.tgTripped ? 'g' : 'r'); $('cbLamp').className = 'lamp ' + (g.brk ? 'r' : 'g');
     $('wRpm').textContent = fmt(g.rpm) + ' rpm'; $('wTv').textContent = fmt(g.tv * 100, 1); $('wVac').textContent = fmt(g.vacuum);
-    ahxEls.forEach(function (e, i) { e.lamp.className = 'lamp ' + (g.ahx[i] ? 'r' : 'g'); e.val.textContent = fmt(g.ahxDamper[i] * 100); });
+    ahxEls.forEach(function (e, i) { e.lamp.className = 'lamp' + (g.ahx[i] ? ' r' : ''); e.val.textContent = fmt(g.ahxDamper[i] * 100); });
     sgEls.forEach(function (e, i) { e.lamp.className = 'lamp ' + (g.sgIsolated[i] ? 'y' : 'g'); e.val.textContent = fmt(g.h2Sg[i], 2); });
     $('evlog').innerHTML = g.events.slice(-5).reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>');
     drawCore(g); drawRec();
@@ -233,7 +236,7 @@
   function loop(now) {
     var dt = Math.min(0.5, (now - last) / 1000); last = now;
     if (rate > 0) {
-      sim.step(dt, rate); simT += dt * rate; acc += dt * rate;
+      sim.step(dt, rate); simT = sim.t; acc += dt * rate;
       if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ n: g.powerFrac * 100, t: g.tOut, p: g.steamP }); if (hist.length > 300) hist.shift(); }
     }
     render(); requestAnimationFrame(loop);
