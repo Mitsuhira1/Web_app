@@ -370,7 +370,7 @@
       var r = on.classList.contains("on"), g = off.classList.contains("on") || (!r && !on.classList.contains("blink"));
       host.classList.toggle("closed", r); host.classList.toggle("open", g);
       host.classList.toggle("rbl", r && on.classList.contains("blink")); host.classList.toggle("gbl", g && off.classList.contains("blink"));
-    } : function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); };
+    } : function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); host.classList.toggle("gbl", !c && on.classList.contains("blink")); };   // 投入を待つ間(自動同期)は、緑が点滅
     sync(); watch([off, on].concat(opt.lamp && document.querySelector(opt.lamp) || []), sync);   // opt.lamp: 状態を持つ灯。変わったらすぐ写す
     if (opt.poll) setInterval(sync, 500);
     return host;

@@ -167,7 +167,9 @@
     fuelLHV_MJkg: 25.0,                            // 石炭低位発熱量 (6000 kcal/kg級)
     boilerEffRated: 0.905,                         // ボイラー効率 (LHV基準, 定格)
     drumWaterMassRatedKg: 42000,                   // ドラム+ライザ系の保有水量 (定格水位)
-    drumAreaM2: 14.0,                              // ドラム水面面積 (φ1.8m×L約17m級)
+    drumAreaM2: 42.0,                              // ドラム水面面積 (内径 1.78 m × 胴長 約 25 m)
+    hpBypassKgS: 212, lpBypassKgS: 240,            // 高圧・低圧タービンバイパス弁の容量 (定格蒸気量の約 40%)
+    oilGunKgS: 4.5,                                // 軽油助燃の入熱 (石炭に直した量)
     riserVolumeM3: 95,                             // ライザ/水壁の二相容積
     drumLevelSpanMm: 600,                          // 水位計スパン ±300mm相当の正規化に使用
     feedTempRatedC: 275,                           // 最終給水温度 (高圧加熱器出口)
@@ -238,7 +240,11 @@
     this.o2Auto = true; this.o2Bias = 0;          // O2トリム: 自動では排ガスO2が 3.5% に保たれるよう過剰空気率を補正
     this.hpHeaterOn = true; this.lpHeaterOn = true;   // 給水加熱器 (高圧/低圧)
     this.msvOpen = true;                          // 主蒸気止め弁 (主操作盤)
-    this.bpvMan = -1;                             // タービンバイパス弁: -1=自動, 1=手動開
+    this.bpvMan = -1;                             // 高圧タービンバイパス弁: -1=自動, 0〜1=手動の開度
+    this.lpbMan = -1; this.bpvPos = 0; this.lpbPos = 0;
+    this.oilGunOn = false; this.oilKgS = 0; this.rhSprayKgS = L > 0 ? 17 / 3.6 : 0; this.flameT = 0; this.fcb = false; this.fuelBias = 0;
+    this.drainOpen = false; this.svOpen = false; this.lvTripT = 0;
+    this.mdbfpArmed = L > 0; this.mdbfpRunning = false;
     this.rampRateMWmin = 5;                       // 負荷変化率 [MW/min] (3/5/10 の選択)
     this.loadSlewMW = this.loadDemandMW;          // 変化率で制限された内部の負荷指令
     this.soakReleased = false; this.soakActive = false;   // タービン暖機 (1500rpm 保持)
@@ -268,6 +274,12 @@
     var ratedLiqVol0 = PLANT.drumWaterMassRatedKg * vfSat(PLANT.drumPressureRatedMPa);
     this.levelTrueMm = (liqVol0 - ratedLiqVol0) / PLANT.drumAreaM2 * 1000;
     this.levelIndicatedMm = this.levelTrueMm + (this.bubbleVolumeM3 - 22.5) / PLANT.drumAreaM2 * 1000 * 0.55;
+    this.bubbleRefM3 = this.bubbleVolumeM3; this.levelHoldMm = this.levelIndicatedMm;
+    this.feedRefC = this.feedTempC; this.daRefC = this.deaeratorTempC;
+    if (L > 0) {   // 運転中の初期条件は、その負荷で落ち着いた状態から始める
+      for (var i = 0; i < 9000; i++) this._substep(0.5);
+      this.t = 0; this.events = []; this.alarms = []; this.lifeConsumption = 0; this.fouling = 0;
+    }
   }
 
   // ---- 熱交換の伝熱相関 (SPEC に採用式を明記) ----
@@ -289,7 +301,11 @@
     var rhFlow = msKgS * 0.82;                               // 再熱流量 (HP抽気・漏れを差引)
     var lpFlow = rhFlow * 0.78;                              // IP/LP途中の抽気 (給水加熱) を差引いた等価流量
     var workKJkg = (h1 - h2) + (rhFlow / msKgS) * (h3 - h4) * (lpFlow / rhFlow + (1 - lpFlow / rhFlow) * 0.45);
-    return msKgS * workKJkg / 1000 * PLANT.generatorEta * this.turbineCal;
+    // 給水加熱器を切ると、抽気が最後まで膨張して出力が増える。低圧バイパスへ抜けた蒸気は中圧・低圧タービンで仕事をしない
+    var lf = clamp(msKgS / PLANT.mainSteamFlowRatedKgS, 0, 1);
+    var ext = 1 + (this.hpHeaterOn === false ? 0.10 * lf : 0) + (this.lpHeaterOn === false ? 0.08 * lf : 0);
+    var steal = 1 - 0.7 * clamp((this.lpStealKgS || 0) / Math.max(msKgS, 1), 0, 1);
+    return msKgS * workKJkg / 1000 * PLANT.generatorEta * this.turbineCal * ext * steal;
   };
 
   // ---- 操作API ----
@@ -304,7 +320,10 @@
   };
   SteamSim.prototype.setLoadDemandMW = function (mw) { this.loadDemandMW = clamp(mw, 0, PLANT.ratedGrossMW * 1.05); };
   SteamSim.prototype.setFuelFlow = function (kgS) { if (this.govAuto) this.tfTrim = 0; this.fuelCmdKgS = clamp(kgS, 0, 75); this.govAuto = false; };
-  SteamSim.prototype.setGovernorAuto = function (on) { this.govAuto = !!on; this.tfTrim = 0; if (on) this.govManual = false; };
+  SteamSim.prototype.setGovernorAuto = function (on) { if (on && !this.govAuto) this._bumpless(); this.govAuto = !!on; this.tfTrim = 0; if (on) this.govManual = false; };
+  // 手動→自動・並列の時に、燃料の指令を今の値から続けて動かす (差は 5 分ほどで消す)
+  SteamSim.prototype._fuelFF = function () { return 61 * (this.loadSlewMW / PLANT.ratedGrossMW) + (PLANT.drumPressureRatedMPa - this._fInd('pressure', this.drumPressureMPa)) * 10.0; };
+  SteamSim.prototype._bumpless = function () { this.fuelBias = this.fuelCmdKgS - this._fuelFF(); };
   SteamSim.prototype.setGovValve = function (v) { this.govValveCmd = clamp(v, 0, 1); this.govManual = true; this.govAuto = false; };
   SteamSim.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
   SteamSim.prototype.setFeedMode = function (m) {
@@ -322,13 +341,24 @@
   SteamSim.prototype.setMillsRunning = function (n) { this.millsRunning = clamp(Math.round(n), 0, 6); this.millsManual = true; };
   SteamSim.prototype.tripTurbine = function () {
     if (!this.turbineTripped) {
+      this._bypassQuick();
       this.turbineTripped = true; this.synchronized = false; this.rolling = false; this._event('TURBINE_TRIP', 'タービントリップ');
       // タービントリップ → ボイラトリップ (バイパスの容量を超える燃焼中は、蒸気の行き場が無いので MFT)
       if (this.burning && this.fuelFlowKgS > 61 * 0.3) { this._event('BOILER_TRIP', 'タービントリップによるボイラトリップ (MFT)'); this.mft(); }
     }
   };
+  // タービンが止まった・解列した時は、行き場の無くなった蒸気の分だけバイパス弁を急いで開く
+  SteamSim.prototype._bypassQuick = function () {
+    if (this.bpvMan < 0 && this.burning && this.condPressureKPa < 30) this.bpvPos = this.lpbPos = Math.max(this.bpvPos, clamp(this.steamFlowKgS / PLANT.hpBypassKgS, 0, 1));
+  };
+  SteamSim.prototype.setOilGun = function (on) { on = !!on; if (this.oilGunOn === on) return false; this.oilGunOn = on; this._event(on ? 'OIL_ON' : 'OIL_OFF', '軽油助燃 ' + (on ? '入' : '切')); return true; };
+  SteamSim.prototype.startMdbfp = function () { this.mdbfpArmed = true; if (this.mdbfpRunning) return false; if (this._fhas('pump.failStart')) { this._event('IL_FAIL', '電動給水ポンプ 起動失敗'); return false; } this.mdbfpRunning = true; this._event('MDBFP_START', '電動給水ポンプ 起動'); return true; };
+  // 止めた時、タービン駆動の 2 台が動いていれば予備 (自動起動) に戻る。足りないまま止めた時は、手で起動するまで動かない
+  SteamSim.prototype.stopMdbfp = function () { this.mdbfpArmed = false; this.mdbfpTimer = 0; if (!this.mdbfpRunning) return false; this.mdbfpRunning = false; this._event('MDBFP_STOP', '電動給水ポンプ 停止'); return true; };
+  SteamSim.prototype.setBpv = function (f) { this.bpvMan = f == null || f < 0 ? -1 : clamp(f, 0, 1); };
+  SteamSim.prototype.setLpb = function (f) { this.lpbMan = f == null || f < 0 ? -1 : clamp(f, 0, 1); };
   SteamSim.prototype.mft = function () { // Master Fuel Trip
-    this.burning = false; this.fuelCmdKgS = 0; this.purgeDone = false; this.tripTurbine();
+    this.burning = false; this.oilGunOn = false; this.fcb = false; this.fuelCmdKgS = 0; this.purgeDone = false; this.tripTurbine();
     this._event('MFT', 'MFT: 燃料遮断');
   };
   SteamSim.prototype.resetMFT = function () {
@@ -357,6 +387,7 @@
     if (!this.fans) this.fans = { fdfA: false, fdfB: false, idfA: false, idfB: false };
     if (!(id in this.fans)) id = 'fdfA';
     if (this.fans[id]) return false;
+    if (this.fanBroken && this.fanBroken[id]) { this._event('IL_FAIL', this._fname(id) + ' は故障中'); return false; }
     // 押込送風機は誘引通風機が回っていないと起動できない (炉内を負圧に保つためのインターロック)
     if (id.indexOf('fdf') === 0 && !this.fans.idfA && !this.fans.idfB) { this._event('IL_FAIL', '押込送風機起動不可: 誘引通風機停止'); return false; }
     this.fans[id] = true; this._syncFan();
@@ -388,7 +419,7 @@
   SteamSim.prototype.setHpHeater = function (on) { on = !!on; if (this.hpHeaterOn === on) return false; this.hpHeaterOn = on; this._event(on ? 'HTR_IN' : 'HTR_OUT', '高圧給水加熱器 ' + (on ? '入' : '切')); return true; };
   SteamSim.prototype.setLpHeater = function (on) { on = !!on; if (this.lpHeaterOn === on) return false; this.lpHeaterOn = on; this._event(on ? 'HTR_IN' : 'HTR_OUT', '低圧給水加熱器 ' + (on ? '入' : '切')); return true; };
   SteamSim.prototype.toggleMsv = function () { this.msvOpen = !this.msvOpen; this._event(this.msvOpen ? 'MSV_OPEN' : 'MSV_CLOSE', '主蒸気止め弁 ' + (this.msvOpen ? '開' : '閉')); return this.msvOpen; };
-  SteamSim.prototype.toggleBpv = function () { this.bpvMan = this.bpvMan >= 0 ? -1 : 1; this._event(this.bpvMan >= 0 ? 'BPV_MAN' : 'BPV_AUTO', 'タービンバイパス弁 ' + (this.bpvMan >= 0 ? '手動 開' : '自動へ復帰')); return this.bpvMan; };
+  SteamSim.prototype.toggleBpv = function () { this.bpvMan = this.bpvMan >= 0 ? -1 : 1; this.lpbMan = this.bpvMan; this._event(this.bpvMan >= 0 ? 'BPV_MAN' : 'BPV_AUTO', 'タービンバイパス弁 ' + (this.bpvMan >= 0 ? '手動 開' : '自動へ復帰')); return this.bpvMan; };
   SteamSim.prototype.releaseSoak = function () { if (!this.soakActive) return false; this.soakReleased = true; this._event('SOAK_RELEASE', 'タービン暖機 解除 (運転員操作)'); return true; };
   SteamSim.prototype.setRampRate = function (r) { r = +r; if (r !== 3 && r !== 5 && r !== 10) return false; if (this.rampRateMWmin === r) return false; this.rampRateMWmin = r; this._event('RAMP_RATE', '負荷変化率 ' + r + ' MW/min'); return true; };
   SteamSim.prototype.commandPurge = function () {
@@ -398,8 +429,8 @@
   };
   SteamSim.prototype.commandIgnite = function () {
     if (!this.purgeDone) { this._event('IL_FAIL', '点火不可: パージ未完了'); return false; }
-    if (this.drumPressureMPa > 1.0) { this._event('IL_FAIL', '点火不可: 圧力条件'); return false; }
-    this.burning = true; if (this.millsRunning < 2) this.millsRunning = 2;
+    if (Math.abs(this.levelIndicatedMm) > 250) { this._event('IL_FAIL', '点火不可: ドラム水位 ' + this.levelIndicatedMm.toFixed(0) + ' mm (±250 mm 以内が必要)'); return false; }
+    this.burning = true; this.oilGunOn = true; this.fcb = false; this.flameT = 0; this.lvTripT = 0; if (this.millsRunning < 2) this.millsRunning = 2;
     if (this.fuelCmdKgS < 12) this.fuelCmdKgS = 12;
     this._event('IGNITE', '点火'); return true;
   };
@@ -414,16 +445,19 @@
   };
   SteamSim.prototype.commandSynchronize = function () {
     if (this.speedRpm < 2970 || this.speedRpm > 3030) { this._event('IL_FAIL', '並列不可: 回転数 ' + this.speedRpm.toFixed(0) + ' rpm が定格±1%外'); return false; }
-    this.synchronized = true; this.govAuto = true;
-    if (this.loadDemandMW < 60) this.loadDemandMW = 60; // 並列時最小負荷 (逆電力防止)
-    if (this.govValve < 0.09) this.govValve = 0.09;     // バイパス→タービンへの連続蒸気引継ぎ
+    // 並列した時の負荷: 昇速に使っていた蒸気 (約 5%) から始め、負荷設定 60 MW へ変化率どおりに上げる (前の運転の負荷は引き継がない)
+    this.synchronized = true; this.fcb = false; this.govManual = false; this.loadDemandMW = 60;
+    this.govValve = clamp(0.88 * 25 / PLANT.mainSteamFlowRatedKgS / clamp((this.drumPressureMPa - 1.4) / PLANT.mainSteamPressureMPa, 0.2, 1.15), 0.03, 0.2);
+    this.loadSlewMW = Math.max(25, this._turbinePowerMW(Math.min(this.steamFlowKgS, 25), this.mainSteamTempC, this.rhSteamTempC));
+    this._bumpless(); this.govAuto = true; this.tfTrim = 0;
     this._event('SYNC', '発電機並列');
     return true;
   };
   // 解列(発電機の遮断器を開く。2026-12-12 ピストル形の開閉器で追加)。タービンは調速機で定格回転を保ち、蒸気はバイパスへ逃がす
   SteamSim.prototype.commandOpenBreaker = function () {
     if (!this.synchronized) return false;
-    this.synchronized = false;
+    this._bypassQuick(); this.synchronized = false;
+    if (this.burning && this.fuelFlowKgS > 15) { this.fcb = true; this.oilGunOn = true; this.govAuto = true; this.govManual = false; this._event('FCB', '負荷遮断: 燃料を 25 % まで絞る'); }
     if (!this.turbineTripped) { this.rolling = true; this.soakReleased = true; }   // 暖機の保持はしない(すでに温まっている)
     this._event('UNSYNC', '発電機解列');
     return true;
@@ -447,12 +481,20 @@
     // ミル台数が燃料上限を決める (1台あたり定格燃料の約25%)
     // 故障: ミルの停止 (止まったミルは数に入らない。予備のミルは運転員が起動する)
     var millsEff = this._millsEff();
-    var fuelMax = millsEff * 16;
+    var fuelMax = millsEff * 16 + (this.oilGunOn ? P.oilGunKgS : 0);
     if (this.burning && millsEff < 1) { this.mft(); this._event('BOILER_TRIP', '全ミル停止 (燃料喪失) により MFT'); }
     var fuelTarget = this.burning ? Math.min(this.fuelCmdKgS, fuelMax) : 0;
     // 燃焼制御のクロスリミット: 燃料は今の空気量で燃やせる分まで (送風機の故障の時に燃料過多にしない)
-    if (this.burning && this._fcount('fan.trip') > 0) fuelTarget = Math.min(fuelTarget, this.airFlowKgS / (9.6 * 1.05));
-    this.fuelFlowKgS += (fuelTarget - this.fuelFlowKgS) * (1 - Math.exp(-dt / (this.burning ? 20 : 1.5))); // ミル応答の遅れ。MFT では給炭機・ミルが止まり、燃料は数秒で切れる
+    if (this.burning) fuelTarget = Math.min(fuelTarget, this.airFlowKgS / (9.6 * 1.05));
+    this.fuelFlowKgS += (fuelTarget - this.fuelFlowKgS) * (1 - Math.exp(-dt / (this.burning ? (this.fcb ? 6 : 20) : 1.5))); // ミル応答の遅れ。MFT では給炭機・ミルが止まり、燃料は数秒で切れる
+    // 軽油助燃: 入熱の一部を軽油が受け持ち、その分だけ石炭が減る。炎を支えるので、低い負荷でも火が消えない
+    this.oilKgS += ((this.oilGunOn && this.burning ? P.oilGunKgS : 0) - this.oilKgS) * (1 - Math.exp(-dt / (this.burning ? 8 : 1.5)));
+    this.coalKgS = Math.max(0, this.fuelFlowKgS - this.oilKgS);
+    // 火炎消失: 石炭だけで、動いているミルの給炭が少なすぎる (約 28% 未満) と炎が保てない
+    if (this.burning && this.oilKgS < P.oilGunKgS * 0.5 && this.coalKgS < millsEff * 16 * 0.28) {
+      this.flameT += dt;
+      if (this.flameT > 20 && !this.flameByp) { this.mft(); this._event('BOILER_TRIP', '火炎消失 (給炭量 低・軽油助燃なし) により MFT'); }
+    } else this.flameT = 0;
     var stoichAir = 9.6; // 石炭1kgあたり理論空気量 [kg/kg] (代表的瀝青炭の元素組成から)
     var lambdaTarget = 1.20 + 0.25 * Math.max(0, 0.4 - this.fuelFlowKgS / 61) + this.o2Bias; // 低負荷で過剰空気率は上がる。o2Bias は O2トリムの補正
     var ef = this._syncFan();
@@ -486,9 +528,14 @@
     // ===== 蒸発部 (水壁) の熱吸収と蒸気発生 =====
     // 熱配分 (定格熱収支から): 蒸発部 約30% / 過熱器 約35% / 再熱器 約13% / 節炭器 約22%
     // 蒸発部の30%は m_s×hfg (530kg/s×約750kJ/kg≈400MW) と対応する。
-    var qEvapMW = heatToSteamMW * 0.265;
+    // 給水が冷たい (加熱器を切った) 時は、同じ燃料で作れる蒸気が減る
+    var coldFeed = clamp((this.feedRefC - this.feedTempC) / 110, 0, 2.2);
+    var qEvapMW = heatToSteamMW * 0.265 * (1 - 0.14 * coldFeed);
+    // 消火の後: 炉と配管からの放熱と、送風機が通す冷たい空気で、ゆっくり冷える
+    var qLossMW = (2.0 + (ef.path ? 3.0 : 0) + 3.0 * clamp(this.airFlowKgS / 260, 0, 1)) * clamp((Tsat - 30) / 330, 0, 1);
     // 蒸気発生量: 節炭器出口水はほぼ飽和水でドラムに入るため、蒸発量 = 熱吸収 / 潜熱
     var evapKgS = qEvapMW * 1000 / Math.max(hfg, 100);
+    var lossKgS = this.burning ? 0 : qLossMW * 1000 / Math.max(hfg, 100);   // 冷えて水に戻る蒸気
     // 自然循環: 循環流量は駆動力 (密度差×高さ) と圧損の釣合いで決まる。簡略に蒸発量と圧力から。
     this.circulationKgS += ((evapKgS * (9 + 3 * (1 - pDrum / 20))) - this.circulationKgS) * (1 - Math.exp(-dt / 10));
 
@@ -496,17 +543,20 @@
     var loadFracNow = this.steamFlowKgS / P.mainSteamFlowRatedKgS;
     // ランバック: 補機 (給水ポンプ・送風機・ミル) が止まった時、ユニットの負荷指令を残った補機で出せる所まで自動で下げる (50%/分)
     // (故障 runback.fail ではこれが働かず、運転員が手で下げる)
-    var nFanRB = 2 - Math.min(ef.nFdf, ef.nIdf), nMillRB = this._fcount('mill.trip');
+    var nFanRB = 2 - Math.min(ef.nFdf, ef.nIdf), nMillRB = this._fcount('mill.trip') + (this.millTripN || 0) > 0 || millsEff * 16 + (this.oilGunOn ? P.oilGunKgS : 0) < 61 * 0.98 * this.loadSlewMW / P.ratedGrossMW ? 1 : 0, nExt = this.extCapMW != null ? 1 : 0;
+    if (nExt && this.synchronized && this.burning && this.loadDemandMW > this.extCapMW) this.oilGunOn = true;   // 25% まで下げるので、助燃を入れて炎を支える
     // 給水ポンプで送れる量 (前の 1 歩。弁を閉めた・ポンプが止まった) が定格に足りない時もランバック
-    var bfpNow = this.bfpCapNow == null ? 1e9 : this.bfpCapNow, nBfpRB = bfpNow < P.mainSteamFlowRatedKgS * 1.02 ? 1 : 0;
-    if ((nFanRB + nBfpRB + nMillRB) > 0 && this.govAuto && this.synchronized && !this._fhas('runback.fail')) {
+    var bfpNow = this.bfpCapNow == null ? 1e9 : this.bfpCapNow, nBfpRB = bfpNow < Math.max(P.mainSteamFlowRatedKgS * 1.02, 0) ? 1 : 0;
+    if (nBfpRB) { if (this.bfpLowT == null) this.bfpLowT = this.t; } else this.bfpLowT = null;   // 予備が 8 秒たっても起動しない時は、予備を数に入れない
+    if ((nFanRB + nBfpRB + nMillRB + nExt) > 0 && this.govAuto && this.synchronized && !this._fhas('runback.fail')) {
       var capMW = P.ratedGrossMW;
       if (nFanRB) capMW = Math.min(capMW, (2 - nFanRB) * 0.55 * P.ratedGrossMW);
-      if (nBfpRB) capMW = Math.min(capMW, (bfpNow + (this.mdbfpRunning ? 0 : 160)) / P.mainSteamFlowRatedKgS * 0.9 * P.ratedGrossMW);
+      if (nBfpRB) capMW = Math.min(capMW, (bfpNow + (this.mdbfpRunning || !this.mdbfpDue || (this._fhas('pump.failStart') && this.t - (this.bfpLowT || this.t) > 8) ? 0 : 160)) / P.mainSteamFlowRatedKgS * 0.9 * P.ratedGrossMW);
       if (nMillRB) capMW = Math.min(capMW, this._millsEff() * 16 / 61 * 0.9 * P.ratedGrossMW);
+      if (nExt) capMW = Math.min(capMW, this.extCapMW);
       if (this.loadDemandMW > capMW + 0.5) {
         if (!this.runbackActive) { this.runbackActive = true; this._event('RUNBACK', 'ランバック: 負荷指令を ' + capMW.toFixed(0) + ' MW へ'); }
-        this.loadDemandMW = Math.max(capMW, this.loadDemandMW - P.ratedGrossMW * 0.5 / 60 * dt);
+        this.loadDemandMW = Math.max(capMW, this.loadDemandMW - P.ratedGrossMW * (nBfpRB ? 1.0 : 0.5) / 60 * dt);   // 給水ポンプは水位に余裕が無いので 2 倍の速さ
       } else this.runbackActive = false;
     } else this.runbackActive = false;
     // 負荷指令のスルー: 盤で選んだ変化率 [MW/min] で内部指令を負荷指令へ寄せる
@@ -515,7 +565,11 @@
     this.loadSlewMW +=clamp(this.loadDemandMW - this.loadSlewMW, -this.rampRateMWmin / 60 * dt, this.rampRateMWmin / 60 * dt);
     if (this.govAuto && this.synchronized && this.burning) {
       // 協調制御 (ボイラーフォロー側): 燃料指令 = 負荷FF + ドラム圧力トリムで圧力を保持する
-      this.fuelCmdKgS = clamp(61 * (this.loadSlewMW / P.ratedGrossMW) + (P.drumPressureRatedMPa - pDrum) * 10.0, 0, 75);
+      this.fuelBias *= Math.exp(-dt / 300);
+      this.fuelCmdKgS = clamp(this._fuelFF() + this.fuelBias, 12, 75);   // 16% より下げない (最低の燃焼量。余った蒸気はバイパスへ)
+        // 圧力は圧力計の指示を使う
+    } else if (this.fcb && this.govAuto && this.burning) {
+      this.fuelCmdKgS = Math.max(15, this.fuelCmdKgS - 6 * dt);   // 負荷遮断: 燃料を 25% まで一気に絞り、残りの蒸気はバイパスで逃がす
     }
     if (this.govAuto && this.synchronized && !this.turbineTripped) {
       // 負荷制御: 目標出力へ弁を動かす (比例+上限レート)
@@ -540,24 +594,38 @@
       if (this.rolling && !this.synchronized) valveFlowKgS = Math.min(valveFlowKgS, 25); // 昇速中は少量
     }
     if (!this.msvOpen) valveFlowKgS = 0;   // 主蒸気止め弁 (主操作盤) が閉じればタービンへは流れない
-    var bypassKgS = 0; // タービンバイパス (起動時・トリップ時の圧力調整・過熱器暖管)
-    if (pDrum > P.drumPressureRatedMPa * 1.03) {
-      bypassKgS = clamp((pDrum - P.drumPressureRatedMPa) * 30, 0, 160);
-    }
-    if (this.burning && !this.synchronized && !this.turbineTripped && pDrum > 0.5) {
-      // 起動昇圧中の過熱器冷却・主蒸気暖管バイパス流量 (0.5→2.0MPaで滑らかに開度上昇させ急減圧フラッシュを防ぐ)
+    // 高圧タービンバイパス弁: 自動は圧力の逃がし (並列中は 19.16 MPa から、解列中は 18.3 MPa から) と、昇圧中の過熱器の冷却・主蒸気管の暖め
+    // 並列中でも負荷が低い間 (180 MW まで) は、最低の燃焼量で余る蒸気を 18.65 MPa から逃がす
+    var bpvSet = lerp(18.65, P.drumPressureRatedMPa * 1.03, clamp((this.loadSlewMW - 180) / 60, 0, 1));
+    var bpvTgt = this.synchronized ? clamp((pDrum - bpvSet) / 1.0, 0, 1) : clamp((pDrum - 18.3) / 0.6, 0, 1);
+    if (this.burning && !this.synchronized && pDrum > 0.5) {
       var warmRamp = clamp((pDrum - 0.5) / 1.5, 0, 1);
-      bypassKgS = Math.max(bypassKgS, clamp(evapKgS * 0.35 * warmRamp, 0, 55));
+      bpvTgt = Math.max(bpvTgt, clamp(evapKgS * 0.35 * warmRamp, 0, 55) / (P.hpBypassKgS * clamp(pDrum / P.drumPressureRatedMPa, 0.05, 1)));
     }
+    if (this.bpvMan >= 0) bpvTgt = this.bpvMan;
+    var lpTgt = this.lpbMan >= 0 ? this.lpbMan : bpvTgt;
+    if (this.condPressureKPa > 30) { bpvTgt = 0; lpTgt = 0; }   // 復水器の真空が悪いと蒸気を受けられない
+    this.bpvPos += clamp(clamp(bpvTgt, 0, 1) - this.bpvPos, -dt / 8, dt / 4);
+    this.lpbPos += clamp(clamp(lpTgt, 0, 1) - this.lpbPos, -dt / 8, dt / 4);
+    var bypassKgS = P.hpBypassKgS * this.bpvPos * clamp(pDrum / P.drumPressureRatedMPa, 0, 1.15);
     // 主蒸気元弁 (ボイラ出口の 2 系列、電動)。タービンとバイパスはこの下流
     var bsvF = (this.pvF('bsv1') + this.pvF('bsv2')) / 2;
-    if (this.bpvMan >= 0) bypassKgS = 140 * clamp(pDrum / P.drumPressureRatedMPa, 0, 1.2);   // BPV 手動開 (盤操作が自動調整を上書き)
     valveFlowKgS *= bsvF; bypassKgS *= bsvF;
     // ドラムの電磁逃がし弁 (ERV ×2。手で開ける、または 19.6 MPa で自動で開く。1 弁で定格蒸気量の約 6%)
     var erv = 0; for (var ek = 1; ek <= 2; ek++) erv += Math.max(this.pvPos('erv' + ek), pDrum > 19.6 ? 1 : 0);
     this.ervKgS = erv * 0.06 * P.mainSteamFlowRatedKgS * clamp(pDrum / P.drumPressureRatedMPa, 0, 1.2);
+    // ドラムの安全弁 (ばね式): 19.9 MPa で吹き、19.2 MPa まで下がると閉じる
+    if (pDrum > 19.9) this.svOpen = true; else if (pDrum < 19.2) this.svOpen = false;
+    this.svKgS = this.svOpen ? 0.55 * P.mainSteamFlowRatedKgS * clamp(pDrum / P.drumPressureRatedMPa, 0, 1.2) : 0;
+    // タービンのドレン弁: 開いている間は主蒸気の一部が復水器へ抜ける
+    this.drainKgS = this.drainOpen ? 10 * clamp((pDrum - 0.3) / P.drumPressureRatedMPa, 0, 1.1) * bsvF : 0;
+    // 低圧バイパス弁: 高圧バイパスを通った蒸気を再熱器から復水器へ流す。足りなければ再熱器の安全弁から大気へ出る (その分の水は戻らない)
+    var lpCap = P.lpBypassKgS * this.lpbPos;
+    this.rhsvKgS = this.synchronized ? 0 : Math.max(0, bypassKgS - lpCap);
+    this.lpStealKgS = this.synchronized ? Math.min(Math.max(0, lpCap - bypassKgS) * clamp(this.steamFlowKgS / P.mainSteamFlowRatedKgS, 0, 1), this.steamFlowKgS * 0.7) : 0;
     this.bypassNowKgS = bypassKgS;
-    var steamOutKgS = valveFlowKgS + bypassKgS + this.ervKgS;
+    this.condBypKgS = bypassKgS - this.rhsvKgS + this.drainKgS;   // 復水器に入る分
+    var steamOutKgS = valveFlowKgS + bypassKgS + this.ervKgS + this.svKgS + this.drainKgS;
     this.steamFlowKgS += (valveFlowKgS - this.steamFlowKgS) * (1 - Math.exp(-dt / 2));
 
     // ===== ドラム収支 (本モデルの核) =====
@@ -568,7 +636,7 @@
     //                    + 圧力変化による膨張/収縮・フラッシング (エネルギー収支由来)
     // 圧力: 気相在庫と飽和関係から決まる。等価気相容積 VgEq で圧縮性を表す。
     var VgEq = 260; // ドラム気相+主蒸気管+過熱器の等価容積 [m3] (同定係数, SPEC参照)
-    var dMs = (evapKgS - steamOutKgS);
+    var dMs = (evapKgS - steamOutKgS - lossKgS);
     this.steamMassDrumKg = Math.max(50, this.steamMassDrumKg + dMs * dt);
     // 飽和蒸気密度 rho_g = 1/vg(p)。在庫と容積から圧力を陰的に更新する (陽解法の一次近似):
     var rhoG = 1 / vg;
@@ -600,7 +668,7 @@
       ? clamp((this.levelIndicatedMm - 30) * 4.5, 0, 500) : 0;
     var blowKgS = 0.005 * evapKgS + startupDrainKgS; // 連続ブロー 約0.5% + 起動水位逃し
     var leakKgS = this._fsum('leak.tube'); // 故障: 水壁管の漏れ (炉内へ吹き出す)
-    var dMw = this.feedFlowKgS - evapKgS - blowKgS - leakKgS;
+    var dMw = this.feedFlowKgS - evapKgS - blowKgS - leakKgS + lossKgS;
     // フラッシュは液相を減らし気相を増やす内部相変化として両収支に入れる:
     dMw -= flashKgS;
     this.steamMassDrumKg += flashKgS * dt;
@@ -618,11 +686,14 @@
     // 基準は定格平衡の気泡体積 (22.5 m3)。気泡体積そのものは上の気泡体積収支で決まるため、
     // 減圧時のフラッシングと気泡膨張がそのまま指示水位の上昇 (スウェル) になる。
     this.levelIndicatedMm = this.levelTrueMm + (this.bubbleVolumeM3 - 22.5) / P.drumAreaM2 * 1000 * 0.55;
+    // 保有水位: 泡の一時的な増減 (スウェル・シュリンク) を除いた水位。泡の量が落ち着けば指示と同じになる
+    this.bubbleRefM3 += (this.bubbleVolumeM3 - this.bubbleRefM3) * (1 - Math.exp(-dt / 60));
+    this.levelHoldMm = this.levelTrueMm + (this.bubbleRefM3 - 22.5) / P.drumAreaM2 * 1000 * 0.55;
 
     // ===== 給水制御 (3要素: 水位 + 蒸気流量FF + 給水流量カスケード / 1要素: 水位のみ) =====
     if (this.feedAuto) {
       var lvl = this._fInd('level', this.levelIndicatedMm); // 給水制御は水位計の指示で動く
-      var trim = clamp(-lvl * 0.0006, -0.15, 0.15);
+      var trim = clamp(-lvl * 0.0012, -0.15, 0.15);
       if (this.feedMode === '3element') {
         var ff = steamOutKgS / P.mainSteamFlowRatedKgS;
         // 定格 (ff=1, 水位0) で弁開度 0.69 となり、下のポンプ特性と合わせて 530 kg/s で釣り合う
@@ -648,14 +719,16 @@
     var bfpCap = ((this.bfpRun[0] ? this.pvF('bfpS1') * this.pvF('bfpD1') : 0) + (this.bfpRun[1] ? this.pvF('bfpS2') * this.pvF('bfpD2') : 0)) * 330 * (1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2);
     // 予備の電動給水ポンプ (約 30%): タービン駆動の給水ポンプが止まると 5 秒で自動起動する (起動失敗の故障もある)
     var tdCap = bfpCap;
-    if ((nBfpTrip > 0 || tdCap < 2 * 330 * 0.6) && !this.mdbfpRunning && !this._fhas('pump.failStart')) {
+    if (this.bfpRun[0] && this.bfpRun[1]) this.mdbfpArmed = true;
+    this.mdbfpDue = this.mdbfpArmed && (nBfpTrip > 0 || tdCap < 2 * 330 * 0.6);
+    if (this.mdbfpArmed && (nBfpTrip > 0 || tdCap < 2 * 330 * 0.6) && !this.mdbfpRunning && !this._fhas('pump.failStart')) {
       this.mdbfpTimer = (this.mdbfpTimer || 0) + dt;
       if (this.mdbfpTimer >= 5) { this.mdbfpRunning = true; this._event('MDBFP_START', '電動給水ポンプ 自動起動'); }
     }
     if (this.mdbfpRunning) bfpCap += 160 * this.pvF('bfpS3') * this.pvF('bfpD3');
     bfpCap *= this.pvF('fwStop');   // 給水元弁 (節炭器の入口)
-    this.bfpCapNow = bfpCap;
     var fCapS = this._fv('feed.capacity'); if (fCapS != null) bfpCap = Math.min(bfpCap, fCapS * 640);
+    this.bfpCapNow = bfpCap;
     this.feedFlowKgS += (clamp(Math.min(feedCapKgS, bfpCap), 0, 640) - this.feedFlowKgS) * (1 - Math.exp(-dt / 3));
 
     // ===== 過熱器・再熱器 (金属熱容量つき熱交換, UAモデル) =====
@@ -666,13 +739,17 @@
     var flowFracSH = clamp(shFlowKgS / P.mainSteamFlowRatedKgS, 0.03, 1.2);
     // --- 過熱器 ---
     var fireRamp = clamp(fuelFrac / 0.05, 0, 1);             // 非燃焼時 (fuelFrac=0) にガス温度 320℃ で加熱されないよう連続接続
-    var gasTempSH = 25 + 295 * fireRamp + 730 * fuelFrac;    // 定格で約1050℃、消火時は25℃
+    // 低い負荷では炎の位置が上がり、過熱器・再熱器の受ける熱の割合が増える (バーナの傾き・上段バーナの働き)
+    this.tiltPos = (this.tiltPos == null ? (this.synchronized ? 1 : 0.7) : this.tiltPos) + ((this.synchronized ? 1 : 0.7) - (this.tiltPos == null ? (this.synchronized ? 1 : 0.7) : this.tiltPos)) * (1 - Math.exp(-dt / 180));   // 昇圧中は下段のバーナだけ
+    var tilt = 400 * this.tiltPos * fireRamp * clamp(1 - fuelFrac, 0, 1) * clamp(fuelFrac * 2.5, 0, 1);
+    var gasTempSH = 25 + 295 * fireRamp + 730 * fuelFrac + tilt;    // 定格で約1050℃、消火時は25℃
     var uaGasSH = (fuelFrac > 1e-4 ? 1.03 * Math.pow(Math.max(fuelFrac, 0.03), 0.6) : 0) * this._htcFoulingFactor();
     var uaStmSH = 4.5 * Math.pow(flowFracSH, 0.8);
     var steamAvgSH = (Tsat + this.mainSteamTempC) / 2;
     var qGasSH = uaGasSH * (gasTempSH - this.shMetalTempC);
     var qStmSH = shFlowKgS > 0.5 ? uaStmSH * (this.shMetalTempC - steamAvgSH) : 0;
     this.shMetalTempC += (qGasSH - qStmSH) / 260 * dt;       // 金属熱容量 260 MJ/K (同定値)
+    if (!this.burning) this.shMetalTempC -= Math.max(0, this.shMetalTempC - 60) * dt / 28800;   // 消火の後の自然な放熱
     this.shMetalTempC = clamp(this.shMetalTempC, 25, 720);
     var mSH = Math.max(shFlowKgS, 20);
     var hOutSH = hg + qStmSH * 1000 / mSH;
@@ -680,23 +757,27 @@
     var cpEffSH = Math.max((hSuper(P.mainSteamPressureMPa, Math.max(this.mainSteamTempC, Tsat + 20)) - hg) / Math.max(this.mainSteamTempC - Tsat, 20), 2.2);
     var shTarget = shFlowKgS > 0.5 || this.burning ? (Tsat + (hAfterSpray - hg) / cpEffSH) : this.shMetalTempC;
     var tauSH = 25 + 55 * (1 - clamp(shFlowKgS / P.mainSteamFlowRatedKgS, 0.05, 1)); // 低流量ほど遅い
+    if (shFlowKgS > 0.5) shTarget = Math.max(shTarget, Tsat);   // 流れている間は飽和温度より下がらない
     this.mainSteamTempC += (clamp(shTarget, 25, 640) - this.mainSteamTempC) * (1 - Math.exp(-dt / tauSH));
     this.mainSteamTempC = clamp(this.mainSteamTempC, 25, 640);
     // --- 再熱器 ---
-    var rhFlowKgS = Math.max(this.steamFlowKgS * 0.82, 15);
-    var coldRhTempC = this.mainSteamTempC - 210;             // HP排気 (低温再熱) 温度の近似
-    var gasTempRH = 25 + 275 * fireRamp + 600 * fuelFrac;    // 定格で約900℃、消火時は25℃
+    var rhStmKgS = this.steamFlowKgS * 0.82 + this.bypassNowKgS;   // 高圧バイパスを通った蒸気も再熱器を通って冷やす
+    var rhFlowKgS = Math.max(rhStmKgS, 15);
+    var coldRhTempC = Math.max(this.mainSteamTempC - 210, 60);             // HP排気 (低温再熱) 温度の近似
+    var gasTempRH = 25 + 275 * fireRamp + 600 * fuelFrac + tilt;    // 定格で約900℃、消火時は25℃
     var uaGasRH = (fuelFrac > 1e-4 ? 0.66 * Math.pow(Math.max(fuelFrac, 0.03), 0.6) : 0) * this._htcFoulingFactor();
     var uaStmRH = 1.75 * Math.pow(clamp(rhFlowKgS / 435, 0.03, 1.2), 0.8);
     var steamAvgRH = (coldRhTempC + this.rhSteamTempC) / 2;
     var qGasRH = uaGasRH * (gasTempRH - this.rhMetalTempC);
-    var qStmRH = this.steamFlowKgS > 0.5 ? uaStmRH * (this.rhMetalTempC - steamAvgRH) : 0;
+    var qStmRH = rhStmKgS > 0.5 ? uaStmRH * (this.rhMetalTempC - steamAvgRH) : 0;
     this.rhMetalTempC += (qGasRH - qStmRH) / 200 * dt;       // 金属熱容量 200 MJ/K (同定値)
+    if (!this.burning) this.rhMetalTempC -= Math.max(0, this.rhMetalTempC - 60) * dt / 28800;
     this.rhMetalTempC = clamp(this.rhMetalTempC, 25, 720);
     var hColdRh = hSuper(P.reheatPressureMPa, Math.max(coldRhTempC, tsatC(P.reheatPressureMPa) + 10));
     var hOutRH = hColdRh + qStmRH * 1000 / rhFlowKgS;
+    var rhSp = Math.min(this.rhSprayKgS || 0, rhFlowKgS * 0.1); hOutRH = (rhFlowKgS * hOutRH + rhSp * hWater(150, 5)) / (rhFlowKgS + rhSp);   // 再熱器の減温水
     var cpEffRH = Math.max((hSuper(P.reheatPressureMPa, Math.max(this.rhSteamTempC, 400)) - hColdRh) / Math.max(this.rhSteamTempC - coldRhTempC, 40), 2.2);
-    var rhTarget = this.steamFlowKgS > 0.5 || this.burning ? (coldRhTempC + (hOutRH - hColdRh) / cpEffRH) : this.rhMetalTempC;
+    var rhTarget = rhStmKgS > 0.5 || this.burning ? (coldRhTempC + (hOutRH - hColdRh) / cpEffRH) : this.rhMetalTempC;
     this.rhSteamTempC += (clamp(rhTarget, 25, 640) - this.rhSteamTempC) * (1 - Math.exp(-dt / 55));
     this.rhSteamTempC = clamp(this.rhSteamTempC, 25, 640);
 
@@ -725,11 +806,13 @@
     this.hpMetalTempC += (Math.max(this.mainSteamTempC - 35, 25) - this.hpMetalTempC) * (1 - Math.exp(-dt / 1500));
     this.ipMetalTempC += (Math.max(this.rhSteamTempC - 38, 25) - this.ipMetalTempC) * (1 - Math.exp(-dt / 1800));
     // 熱応力一次モデル: 蒸気-金属温度差に比例する応力 → 許容負荷変化率を制限し、超過分を寿命消費に積算
-    var dTMetal = Math.abs(Math.max(this.mainSteamTempC - 35, 25) - this.hpMetalTempC);
+    var dTMetal = Math.abs(Math.max(this.mainSteamTempC - 35, 25) - this.hpMetalTempC); this.dTMetalC = dTMetal;
     this.allowableLoadRateMWmin = clamp(9 - dTMetal * 0.055, 1.0, 9.0); // 定格金属温度差小で 約9 MW/min級まで
-    var loadRate = Math.abs((grossMW - (this.prevGrossMW || grossMW))) / Math.max(dt, 1e-9) * 60;
-    if (this.prevGrossMW !== undefined && loadRate > this.allowableLoadRateMWmin && this.synchronized) {
-      this.lifeConsumption += (loadRate - this.allowableLoadRateMWmin) * dt / 3600 * 0.02;
+    // 負荷の変化は 1 分のならしで見る。並列の直後 (60 MW まで) は初めの負荷なので数えない
+    var rateRaw = this.prevGrossMW !== undefined && this.synchronized && grossMW > 60 ? Math.abs(grossMW - this.prevGrossMW) / Math.max(dt, 1e-9) * 60 : 0;
+    this.loadRateMWmin = (this.loadRateMWmin || 0) + (rateRaw - (this.loadRateMWmin || 0)) * (1 - Math.exp(-dt / 60));
+    if (this.loadRateMWmin > this.allowableLoadRateMWmin && this.synchronized) {
+      this.lifeConsumption += (this.loadRateMWmin - this.allowableLoadRateMWmin) * dt / 3600 * 0.004;
     }
     this.prevGrossMW = grossMW;
     // 伝熱汚れの緩慢な進行 (負荷運転時間に比例, 水洗浄等の回復は対象外)
@@ -742,7 +825,7 @@
     // 循環水ポンプ 2 台 (各 50%) の吐出弁
     var cwEff = Math.max(this.cwFlowFrac * (this.pvF('cwD1') + this.pvF('cwD2')) / 2, 0.02); this.cwEffFrac = cwEff;
     var cwHeatCap = 83.7 * cwEff; // MW/K
-    var cwOutC = this.cwTempC + (exhaustKgS * 2100 / 1000) / Math.max(cwHeatCap, 1.0);
+    var cwOutC = this.cwTempC + (exhaustKgS * 2100 / 1000 + (this.condBypKgS || 0) * 2.7) / Math.max(cwHeatCap, 1.0);
     var condSatC = cwOutC + 4.5 / Math.max(cwEff, 0.15);
     var condTargetKPa = psatMPa(condSatC) * 1000;
     // 溜まった空気の分 (condAirExtKPa) は steam-bop の復水器 (真空ポンプ・グランド蒸気・真空破壊弁) から来る。上限は大気圧
@@ -752,6 +835,9 @@
     this.deaeratorTempC += (((this.lpHeaterOn ? 30 + 135 * clamp(loadFracNow, 0, 1) : 30 + 25 * clamp(loadFracNow, 0, 1))) - this.deaeratorTempC) * (1 - Math.exp(-dt / 300));
     var feedTargetC = this.deaeratorTempC + (this.hpHeaterOn ? 110 * clamp(loadFracNow, 0, 1) * (1 - 0.15 * this.fouling) : 0);
     this.feedTempC += (feedTargetC - this.feedTempC) * (1 - Math.exp(-dt / 420));
+    // 加熱器が全部入っている時の給水温度 (蒸気の量の計算の基準)
+    this.daRefC += (30 + 135 * clamp(loadFracNow, 0, 1) - this.daRefC) * (1 - Math.exp(-dt / 300));
+    this.feedRefC += (this.daRefC + 110 * clamp(loadFracNow, 0, 1) * (1 - 0.15 * this.fouling) - this.feedRefC) * (1 - Math.exp(-dt / 420));
 
     // ===== アラーム・保護 =====
     this._alarm('LEVEL_HIGH', this.levelIndicatedMm > 200, 'ドラム水位高 (+200mm)');
@@ -762,7 +848,11 @@
     this._alarm('COND_VAC_LOW', this.condPressureKPa > 12, '復水器真空低');
     this._alarm('O2_HIGH', this.burning && this.excessO2Pct > 6, '排ガスO2高');
     this._alarm('O2_LOW', this.burning && this.excessO2Pct < 2, '排ガスO2低');
-    if (this.levelIndicatedMm < -280 || this.levelIndicatedMm > 280) {
+    this.lvTripT = this.levelIndicatedMm < -280 || this.levelIndicatedMm > 280 ? this.lvTripT + dt : 0;   // 3 秒続いた時に働く
+    // 逆電力: 並列したまま蒸気が無くなると、発電機が電動機になってタービンを回す。10 秒続くと遮断器を開いてトリップする
+    this.revT = this.synchronized && this.grossMW < 3 ? (this.revT || 0) + dt : 0;
+    if (this.revT > 10) { this.revT = 0; this._event('REVERSE_POWER', '逆電力 継電器 動作'); this.tripTurbine(); }
+    if (this.lvTripT > 3) {
       if (this.burning) { this.mft(); this._event('BOILER_TRIP', 'ドラム水位異常によりボイラートリップ (MFT)'); }
     }
     if (pDrum > 20.6 && this.burning) { this.mft(); this._event('BOILER_TRIP', 'ドラム過圧によりMFT'); }
@@ -795,7 +885,7 @@
       fansRunning: efS.nFdf + efS.nIdf, fans: { fdfA: efS.fdfA, fdfB: efS.fdfB, idfA: efS.idfA, idfB: efS.idfB }, airPath: efS.path,
       runbackActive: !!this.runbackActive, feedPumpsRunning: this.bfpRun ? (this.bfpRun[0] ? 1 : 0) + (this.bfpRun[1] ? 1 : 0) : 2, mdbfpRunning: !!this.mdbfpRunning,
       drumPressureMPa: this.drumPressureMPa, drumTsatC: tsatC(Math.max(this.drumPressureMPa, 0.02)),
-      drumLevelIndicatedMm: this.levelIndicatedMm || 0, drumLevelTrueMm: this.levelTrueMm || 0,
+      drumLevelIndicatedMm: this.levelIndicatedMm || 0, drumLevelTrueMm: this.levelHoldMm || 0,
       bubbleVolumeM3: this.bubbleVolumeM3, waterMassKg: this.waterMassKg,
       circulationKgS: this.circulationKgS, evaporationKgS: this.steamFlowKgS,
       mainSteamPressureMPa: Math.max(this.drumPressureMPa - 1.4, 0.05),
@@ -816,7 +906,8 @@
       purgeDone: this.purgeDone, purging: !!this.purging, fanRunning: efS.any,
       fouling: this.fouling,
       o2Auto: this.o2Auto, hpHeaterOn: this.hpHeaterOn, lpHeaterOn: this.lpHeaterOn, msvOpen: this.msvOpen,
-      bpvMan: this.bpvMan, rampRateMWmin: this.rampRateMWmin, soakActive: !!this.soakActive,
+      bpvMan: this.bpvMan, bpvPos: this.bpvPos, lpbPos: this.lpbPos, condBypKgS: this.condBypKgS || 0, svKgS: this.svKgS || 0, rhsvKgS: this.rhsvKgS || 0,
+      oilGunOn: this.oilGunOn, oilKgS: this.oilKgS || 0, coalKgS: this.coalKgS || 0, dTMetalC: this.dTMetalC || 0, loadRateMWmin: this.loadRateMWmin || 0, rampRateMWmin: this.rampRateMWmin, soakActive: !!this.soakActive,
       massResidualKg: this.massResidualKg, energyResidualMW: this.energyResidualMW,
       alarms: this.alarms.slice(), events: this.events.slice(-50)
     };

@@ -386,7 +386,7 @@
         var cwCap = cwOn / Math.max(cwRated, 1);
         vacTgt = clamp(97.2 - heatLoad * 2.2 / Math.max(cwCap, 0.35), 72, 97.5);
       } else if (cwOn > 0) {
-        vacTgt = Math.max(0, fc.cond.vac - 12);
+        vacTgt = Math.max(0, fc.cond.vac - 22 / 60 * (cfg.airLeakKPaMin || 0.8));   // 真空ポンプ停止: 漏れ込む空気がたまり、1 分に約 0.8 kPa ずつ悪くなる
       }
       // ホットウェル水位が高すぎると細管が水に浸かり、凝縮できる面積が減って真空が下がる (1号機と同じ 2026-12-16)
       var vacGood = cwOn > 0 ? clamp(97.2 - clamp((steamTph + (inp.bypassFlowTph || 0)) / Math.max(flowRatedTph, 1), 0, 1.3) * 2.2 / Math.max(cwOn / Math.max(cwRated, 1), 0.35), 72, 97.5) : 97.2;   // 空気が溜まっていない時の真空

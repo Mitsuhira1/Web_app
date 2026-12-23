@@ -2,6 +2,25 @@
  * 各ページの I18N に無い言葉だけを足す(ページの中の訳が先)。ロシア語はこの英語を js/i18n-ru.js が置き換える。
  * ボタン・札の幅は日本語と英語の広い方に決まる(js/lang-lock.js)ので、日本語より長くしない。入らなければ英語を短くする。 */
 window.PPS_EN_TABS = {
+  "タービン 軸受": "TURB BEARING",
+  "タービン 軸受は故障中": "TURB BEARING FAILED",
+  "発電機は故障中": "GENERATOR FAILED",
+  "固定子 温度高 (>120℃): タービントリップ": "STATOR TEMP HIGH (>120℃): TURBINE TRIP",
+  "固定子冷却 異常": "STATOR CW FAULT",
+  "未点火 (点火すると自動で入る)": "NO FIRE (GOES IN AT IGNITION)",
+  "火炎消失 (給炭量 低・軽油助燃なし) により MFT": "MFT: FLAME LOSS (LOW COAL, NO OIL SUPPORT)",
+  "負荷遮断: 燃料を 25 % まで絞る": "LOAD REJECTION: FUEL CUT TO 25 %",
+  "軽油助燃 入": "OIL SUPPORT ON",
+  "軽油助燃 切": "OIL SUPPORT OFF",
+  "逆電力 継電器 動作": "REVERSE POWER RELAY OPERATED",
+  "電動給水ポンプ 起動": "MOTOR BFP STARTED",
+  "電動給水ポンプ 停止": "MOTOR BFP STOPPED",
+  "電動給水ポンプ 起動失敗": "MOTOR BFP START FAILED",
+  "電動給水ポンプ 自動起動": "MOTOR BFP AUTO START",
+  "タービンバイパス弁 手動 開": "TURBINE BYPASS MANUAL OPEN",
+  "タービンバイパス弁 自動へ復帰": "TURBINE BYPASS BACK TO AUTO",
+  "ホットウェルの水位が低い": "HOTWELL LEVEL LOW",
+  "主蒸気温度低": "MAIN STEAM TEMP LOW",
   "/4区": "/4",
   "/5 運転": "/5 RUN",
   "1 要素": "1-ELEM",
@@ -908,7 +927,7 @@ window.PPS_EN_TABS = {
   "時刻": "TIME",
   "時間帯別 揚水裁定単価": "PRICE BY TIME",
   "時間帯単価": "PRICE",
-  "暖機保持": "WARM-UP",
+  "暖機保持": "SOAK",
   "有効落差 m": "NET HEAD m",
   "有効貯水": "STORAGE",
   "有効電力": "ACTIVE P",
@@ -1200,6 +1219,7 @@ window.PPS_EN_TABS = {
   "製造": "MAKE",
   "規制監視": "LIMITS",
   "規制超過": "OVER LIMIT",
+  "規制 超過": "OVER LIMIT",
   "解": "OFF",
   "解列": "OPEN",
   "解除": "RESET",
@@ -1340,6 +1360,8 @@ window.PPS_EN_TABS = {
   "黒川 流入": "INFLOW"
 };
 window.PPS_EN_TABS_RE = [
+  [/^(押込送風機|誘引通風機) (\S+) は故障中$/, "$2 FAILED"], [/^(?:ミル )?([A-E]) は故障中$/, "MILL $1 FAILED"], [/^(?:ミル )?([A-E]) 自動起動$/, "MILL $1 AUTO START"], [/^(?:ミル )?([A-E]) 自動停止$/, "MILL $1 AUTO STOP"],
+  [/^電気集塵機 (\d) 区画は故障中$/, "ESP FIELD $1 FAILED"], [/^循環ポンプ (\d) は故障中$/, "RECIRC PUMP $1 FAILED"], [/^点火不可: ドラム水位 (-?\d+) mm .*$/, "CANNOT IGNITE: DRUM LEVEL $1 mm (WITHIN ±250 mm REQUIRED)"], [/^ランバック: 負荷指令を (\d+) MW へ$/, "RUNBACK: LOAD SET TO $1 MW"],
   [/^主蒸気 ([\d.]+) MPa 炉内圧 (-?[\d.]+) Pa NOx (\S+) \/ SOx (\S+)$/, "MS $1 MPa  FURN $2 Pa  NOx $3 / SOx $4"],
   [/^枠 (\d)$/, "SLOT $1"], [/^枠 (\d) へ保存しました$/, "SAVED TO SLOT $1"], [/^枠 (\d) は空きです$/, "SLOT $1 IS EMPTY"], [/^枠 (\d) を読込完了$/, "SLOT $1 LOADED"],
   [/^(.+) 時点へ巻き戻しました$/, "RETURNED TO $1"], [/^(\d.*) 時点$/, "$1"],

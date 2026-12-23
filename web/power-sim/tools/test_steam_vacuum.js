@@ -30,9 +30,9 @@ acts(b, ['auxst-open', 'gland-start', 'vb-close', 'vp-start']); ok(until(b, func
 until(b, function () { return b._fc.state.da.level > 1.5; }, 4000);
 ok(boiler(b), 'ロールの条件 (425 ℃・8.3 MPa) まで上がる'); b.sim.commandRollTurbine(); ok(b.sim.rolling, '真空があればロールできる');
 until(b, function (s) { return s.speedRpm > 1490; }, 900); run(b, 300); b.sim.releaseSoak(); until(b, function (s) { return s.speedRpm > 2990; }, 1500);
-acts(b, ['avr-on']); b.sim.commandSynchronize(); run(b, 10); b.sim.setLoadDemandMW(600);
+acts(b, ['avr-on', 'tdrain-close']); b.sim.commandSynchronize(); run(b, 10); b.sim.setLoadDemandMW(600);
 var m = 2, cp2 = false; ok(until(b, function (s) { if (!cp2 && b._fc.state.hw.level > -300) { cp2 = true; acts(b, ['cp-start-2']); } if (m < 5 && s.fuelFlowKgS > m * 16 - 2.5) acts(b, ['mill-start-' + (++m)]); return s.grossMW > 598; }, 14400), '600 MW に着く');
-var s = run(b, 3600), z = run(mk('rated'), 3600);
+acts(b, ['oil-off']); var s = run(b, 3600), z = run(mk('rated'), 3600);
 ok(Math.abs(s.mainSteamTempC - z.mainSteamTempC) < 3 && Math.abs(s.fuelFlowKgS / z.fuelFlowKgS - 1) < 0.02, '起動後の主蒸気温度・燃料が定格と同じ (' + s.mainSteamTempC.toFixed(0) + ' ℃・' + s.fuelFlowKgS.toFixed(1) + ' kg/s)');
 // 3) 運転中に EHC 制御油を失う
 acts(b, ['ehc-stop']); s = run(b, 30); ok(s.turbineTripped && s.grossMW < 5, 'EHC 制御油を失うとタービントリップして出力 0');
