@@ -204,7 +204,10 @@
     this.ksTarget = clamp(target, 0, 1);
   };
   Simulator.prototype.commandRS = function (target) { if (this.azActive) return; this.rsAuto = false; this.rsTarget = clamp(target, 0, 1); };
-  Simulator.prototype.setRsAuto = function (on) { if (on && this.n < 0.17) { this._event('RS_AUTO_BLOCK', 'АРМ は 17% 以上で入る'); return; } this.rsAuto = !!on; };
+  // АРМ の下限 17 %。自動の目標はこれより下がらない (余った蒸気は БРУ-К へ)。КС の挿入などで 16 % を切ると手動に切り替わる
+  // (下限があることは出力領域の自動調整器の作り。17 % と、ばたつき防止の 1 % は推定)
+  var ARM_MIN = 0.17, ARM_OUT = 0.16;
+  Simulator.prototype.setRsAuto = function (on) { if (on && this.n < ARM_MIN) { this._event('RS_AUTO_BLOCK', 'АРМ は 17% 以上で入る'); return; } this.rsAuto = !!on; };
   Simulator.prototype.setRodSpeed = function (s) { this.rodSpeed = s; };
   Simulator.prototype.scram = function (reason) {
     if (this.azActive && this.az > 0.99) return;
@@ -348,10 +351,11 @@
       }
       if (this.ksTarget < this.ks && ((this.period > 0 && this.period < 20) || this.n > 1.05)) { this.ksTarget = this.ks; this._event('ROD_BLOCK', '引抜阻止 (' + (this.n > 1.05 ? '出力 105%' : '周期 < 20 s') + ')'); }
       this.ks += clamp(this.ksTarget - this.ks, -vKS * h, vKS * h);
+      if (this.rsAuto && this.n < ARM_OUT) { this.rsAuto = false; this.rsTarget = this.rs; this._event('RS_AUTO_OUT', 'АРМ 切 (出力 17 % 未満)。РС 手動'); }
       if (this.rsAuto) {
         // 負荷設定に合わせ、主蒸気圧が 13.5 MPa に落ち着くまで出力をゆっくり足し引きする
         this.nTrim = clamp((this.nTrim || 0) + (this.brk ? (13.5 - this.steamP) * 0.00005 * h : 0), -0.1, 0.1);
-        var err = this.n - clamp(this.loadSet / 880 + this.nTrim + clamp((13.5 - this.steamP) * 0.01, -0.02, 0.02), 0, 1);
+        var err = this.n - clamp(this.loadSet / 880 + this.nTrim + clamp((13.5 - this.steamP) * 0.01, -0.02, 0.02), ARM_MIN, 1);
         if (this.brk) this.rsTarget = clamp(this.rs + err * 0.02, 0, 1);
       }
       this.rs += clamp(this.rsTarget - this.rs, -0.01 * h, 0.01 * h);
