@@ -140,7 +140,7 @@
           ["mt", "主蒸気温度", 0, 600, "#2f7a3e"], ["cp", "復水器圧力", 0, 20, "#8a5a14"]
         ] },
         valves: [["bsv1", "元弁 A"], ["bsv2", "元弁 B"], ["erv1", "ERV-1"], ["erv2", "ERV-2"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"]],
-        lamps: [["bsvAll", "元弁 全開", "rd"], ["ervShut", "ERV 閉", "gn"], ["cwOn", "CW 通水", "gn"], ["vacOk", "真空 正常", "gn"], ["tgRun", "TG 運転", "gn"], ["bypOp", "バイパス 開", "am"]],
+        lamps: [["bsvAll", "元弁 全開", "rd"], ["ervShut", "ERV 閉", "gn"], ["cwOn", "CW 通水", "rd"], ["vacOk", "真空 正常", "gn"], ["tgRun", "TG 運転", "rd"], ["bypOp", "バイパス 開", "rd"]],
         rightTitle: "弁 状態・運転条件", rightPlate: "43-21",
         secValves: ["bsv1", "bsv2", "erv1", "erv2", "cwD1", "cwD2"] },
       { name: "給水・ボイラ", short: "給水・ボイラ", plate: "42-21", grp: "T", dialTitle: "給水・ボイラ 計器", build: pFeed, ma: ["fw"],
@@ -153,7 +153,7 @@
           ["bp0", "BFP-A", 0, 1600, "#2f7a3e"], ["bp1", "BFP-B", 0, 1600, "#8a5a14"]
         ] },
         valves: [["fwStop", "給水元弁"], ["bfpD1", "BFP-A 吐出"], ["bfpD2", "BFP-B 吐出"], ["bfpD3", "BFP-C 吐出"]],
-        lamps: [["fwStopOp", "元弁 全開", "rd"], ["bfpRun", "BFP 運転", "gn"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],
+        lamps: [["fwStopOp", "元弁 全開", "rd"], ["bfpRun", "BFP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],
         rightTitle: "調節弁・給水状態", rightPlate: "42-25",
         secValves: ["bfpS1", "bfpD1", "bfpS2", "bfpD2", "bfpS3", "bfpD3", "fwStop"] }
     ],

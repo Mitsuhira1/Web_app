@@ -92,7 +92,7 @@
         + '<span class="' + dCls + ' vdig" data-nolang data-cells="3"><span data-ppvp="' + v[0] + '">0</span><small>%</small></span></div>';
     }).join("") + "</div>" : "";
     var lHtml = lps.length ? '<div class="pp-indrow indp' + (!vs.length && !ma.length ? " no-top" : "") + '">' + lps.map(function (l) {
-      return '<span class="ind sq" data-lens="' + (l[2] || "gn") + '" data-ppi="' + l[0] + '">' + esc(l[1]) + "</span>";
+      return '<span class="ind sq' + (/[^ -~]{4}/.test(l[1]) ? " lw" : "") + '" data-lens="' + (l[2] || "gn") + '" data-ppi="' + l[0] + '">' + esc(l[1]) + "</span>";
     }).join("") + "</div>" : "";
     var bodyHtml = "";
     if (ma.length && (vs.length || lps.length)) {

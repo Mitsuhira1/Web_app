@@ -91,7 +91,7 @@
       ['xacc', 'ACC 圧力', 0, 6, '#2f7a3e'], ['xccw', 'CCW 温度', 0, 80, '#8a5a14']
     ] },
     valves: [['vb', '真空破壊弁'], ['rwstV', 'RWST 吸込弁'], ['sumpV', 'サンプ再循環弁'], ['accV', 'ACC 隔離弁'], ['ccwV', 'CCW 隔離弁'], ['swV', 'SW 海水弁']],
-    lamps: [['vacOk', '真空 正常', 'gn'], ['rwstOk', 'RWST 正常', 'gn'], ['accRdy', 'ACC 待機', 'gn'], ['ccwOn', 'CCW 通水', 'gn'], ['swOn', 'SW 通水', 'gn'], ['msrOn', 'MSR 加熱', 'am']],
+    lamps: [['vacOk', '真空 正常', 'gn'], ['rwstOk', 'RWST 正常', 'gn'], ['accRdy', 'ACC 待機', 'gn'], ['ccwOn', 'CCW 通水', 'rd'], ['swOn', 'SW 通水', 'rd'], ['msrOn', 'MSR 加熱', 'am']],
     rightTitle: '弁 状態・補機条件', rightPlate: '25-25',
     secValves: ['vb', 'cp1', 'cp2', 'cp3', 'cw1', 'cw2', 'msrV', 'sgbdV', 'rwstV', 'sumpV', 'accV', 'ccwV', 'swV']
   });

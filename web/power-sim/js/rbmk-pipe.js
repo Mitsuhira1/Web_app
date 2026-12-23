@@ -51,7 +51,7 @@
     // 上昇管(R-401 炉心 → DS-1〜4)
     p([[590, 224], [590, 128], [DR[0] + 108, 128], [DR[0] + 108, 88]], C.mix, 6, false, [[0, 0.5], [1, 0.45]]);
     p([[DR[1] + 108, 128], [DR[1] + 108, 88]], C.mix, 6);
-    p([[674, 224], [674, 128], [DR[3] + 108, 128], [DR[3] + 108, 88]], C.mix, 6, false, [[0, 0.5], [1, 0.45]]);
+    p([[674, 224], [674, 128], [DR[3] + 108, 128], [DR[3] + 108, 88]], C.mix, 6, false, [[0, 0.5], [1, 0.25]]);
     p([[DR[2] + 108, 128], [DR[2] + 108, 88]], C.mix, 6);
     DR.forEach(function (x) { hop(x + 108, 108, "v", 6); });
     // 降水管(DS → 吸込母管)
@@ -59,7 +59,7 @@
       p([[x + 48, 88], [x + 48, 150]], C.cool, 6, true, [[0, 0.85]]);
       hop(x + 48, 108, "v", 6); hop(x + 48, 128, "v", 6);
     });
-    p([[MX[0], 150], [MX[3], 150]], C.cool, 7); p([[MX[4], 150], [MX[7], 150]], C.cool, 7);
+    p([[MX[0], 150], [DR[1] + 48, 150]], C.cool, 7); p([[DR[2] + 48, 150], [MX[7], 150]], C.cool, 7);
     tag("ループ 1", 200, 134, "ca"); tag("ループ 2", 1036, 134, "ca");
     // 主循環ポンプ 8 台(吸込弁・ポンプ・ランプ・逆止弁・吐出弁・流量 7 セグ＋指示計)
     MX.forEach(function (x, k) {
@@ -134,7 +134,7 @@
     // ホットウェル・オーバーフロー・復水出口
     m.box(556, 324, 190, 34, "#c8c5b5", 2); tag("ホットウェル", 472, 334); dig("hw", "mm", 614, 330, 78, 3);
     p([[746, 340], [834, 340], [834, 376]], C.cond, 5, false, [[0, 0.5]]); m.arrow(834, 384, "d", C.cond);
-    m.valve("hwovf", 784, 340, "h", true, 8); tag("オーバーフロー弁", 784, 356, "ca"); tag("タンクへ", 846, 374);
+    m.valve("hwovf", 784, 340, "h", true, 8); tag("オーバーフロー弁", 792, 356, "ca"); tag("タンクへ", 846, 374);
     p([[650, 358], [650, 384]], C.cond, 6); m.arrow(650, 392, "d", C.cond); tag("復水ポンプへ", 664, 378);
     // 循環水系(右ブロック)
     p([[1240, 240], [1160, 240]], C.cw, 7, false, [[0, 0.45]]); m.arrow(1248, 240, "l", C.cw); tag("取水", 1244, 218, "ra");
@@ -145,7 +145,7 @@
       dig("cwf" + k, "m³/h", 960, y - 12, 92, 5);
     });
     p([[940, 196], [940, 304]], C.cw, 8); p([[940, 272], [880, 272]], C.cw, 8, false, [[0, 0.5]]);
-    p([[880, 308], [940, 308], [940, 378], [1234, 378]], C.cw, 7, false, [[2, 0.6]]);
+    p([[880, 308], [912, 308], [912, 378], [1234, 378]], C.cw, 7, false, [[2, 0.6]]);
     m.arrow(1244, 378, "r", C.cw); tag("放水", 1244, 358, "ra");
   }
 
@@ -188,9 +188,9 @@
     p([[598, 96], [598, 152]], C.steam, 5); m.arrow(598, 90, "d", C.steam);
     m.valve("dast", 598, 122, "v", true, 8); tag("加熱蒸気", 612, 114);
     p([[536, 152], [536, 96]], C.steam, 4); m.arrow(536, 88, "u", C.steam);
-    m.valve("davent", 536, 122, "v", true, 8); tag("ベント弁", 520, 114, "ra");
+    m.valve("davent", 536, 122, "v", true, 8); tag("ベント弁", 512, 114, "ra");
     p([[480, 174], [430, 174], [430, 206]], C.cond, 4); m.arrow(430, 214, "d", C.cond);
-    m.valve("daovf", 456, 174, "h", true, 8); tag("オーバーフロー弁", 452, 146, "ca");
+    m.valve("daovf", 456, 174, "h", true, 8); tag("オーバーフロー弁", 452, 136, "ca");
     m.drum(480, 152, 196, 44); tag("脱気器", 494, 166, "eq");
     dig("dal", "m", 574, 163, 76, 3, 2);
     dig("dap", "MPa", 500, 204, 80, 3, 2);
@@ -229,7 +229,6 @@
     m.lamp("dg", 252, 64);
     note("回転数", 42, 86); dig("dg", "rpm", 42, 100, 96, 4);
     m.strip("dg", 150, 102, 122, "0", "2000", "rpm");
-    note("非常用母線", 42, 134);
     m.box(28, 190, 260, 168, null, 2.5);
     m.raw('<rect x="30" y="232" width="256" height="124" fill="#b7d3e2" opacity=".55"/>');
     m.raw('<path d="M30 232 H286" stroke="#2672a0" stroke-width="2" stroke-dasharray="4 3"/>');
@@ -319,8 +318,8 @@
       ] },
       cv: ["eccs"],
       lamps: [
-        ["suctOk", "吸込弁 全開", "gn"], ["dischCl", "吐出弁 閉", "gn"], ["pLow", "圧力 低", "am"],
-        ["eccsOn", "ECCS 起動", "rd"], ["sdcOn", "SDC 運転", "am"], ["dgRdy", "DG 待機", "gn"]
+        ["suctOk", "吸込弁 全開", "rd"], ["dischCl", "吐出弁 閉", "gn"], ["pLow", "圧力 低", "am"],
+        ["eccsOn", "ECCS 起動", "rd"], ["sdcOn", "SDC 運転", "rd"], ["dgRdy", "DG 待機", "gn"]
       ],
       secValves: ["ei0", "eo0", "ei1", "eo1", "einj", "si0", "so0", "si1", "so1"] }
   ];
@@ -496,7 +495,7 @@
     var dr = bs.drums || { lv: [0, 0, 0, 0], dp: [0, 0, 0, 0] };
     for (var k = 0; k < 4; k++) { D["li" + k] = f0(cl((s.drumLevelIndicated + dr.lv[k]) * 100 + n("li" + k, 2, 4), -999, 999)); D["pi" + k] = fd(Math.max(0, s.drumPressureMPa + dr.dp[k] + n("pi" + k, 0.004, 3)), 2); }
     D.mwt = f0(cl(s.thermalMW, 0, 9999));
-    D.tcore = f0(cl(s.coolantTempC || 284, 0, 999));
+    D.tcore = f0(cl(s.coolantTempC + 14 * s.thermalFrac, 0, 999));   // 炉心出口(系統図の outT と同じ式)
     D.pdr = fd(Math.max(0, s.drumPressureMPa), 2);
     D.ldr = f0(cl(s.drumLevelIndicated * 100, -999, 999));
     dialVal.pdr = Math.max(0, s.drumPressureMPa);

@@ -10,7 +10,7 @@
     "循環水": "CIRC WATER", "ガス供給": "GAS SUPPLY", "LNG 気化ガス供給": "LNG FUEL SUPPLY",
     "燃料ガス元弁": "FUEL GAS ISOL V", "燃料調節弁": "FUEL CONTROL V", "燃焼器": "COMBUSTOR", "圧縮機": "COMPRESSOR", "タービン": "TURBINE", "ガスタービン": "GAS TURBINE",
     "燃料流量": "FUEL FLOW", "上限": "LIMIT", "流量上限": "FLOW LIMIT", "吸気": "INLET AIR", "吸気フィルタ": "INLET FILTER", "吸気温度": "INLET TEMP",
-    "排ガス": "EXHAUST", "排熱回収ボイラ": "HRSG", "高圧": "HP", "中圧": "IP", "低圧": "LP", "主蒸気止め弁": "STEAM STOP V",
+    "排ガス": "EXHAUST", "排熱回収ボイラ": "HRSG", "高圧": "HP", "中圧": "IP", "中・低圧": "IP/LP", "低圧": "LP", "主蒸気止め弁": "STEAM STOP V",
     "バイパス弁": "BYPASS V", "蒸気タービン": "STEAM TURBINE", "復水器へ": "TO CONDENSER", "高圧蒸気": "HP STEAM", "中圧蒸気": "IP STEAM", "低圧蒸気": "LP STEAM",
     "ST 出力": "ST OUTPUT", "取水": "INTAKE", "放水": "OUTFALL", "復水器": "CONDENSER", "ホットウェル": "HOTWELL", "吐出弁": "DISCH V", "復水器圧力": "COND PRESS",
     "循環水温度": "CW TEMP", "計器": "INSTRUMENTS", "排ガス温度": "EXHAUST TEMP", "排ガス流量": "EXH FLOW", "GT 出力": "GT OUTPUT",
@@ -41,7 +41,7 @@
     note("流量上限", 458, 40); dig("fcap", "kg/s", 458, 54, 86, 3, 1);
     note("燃料流量", 554, 40); dig("ff", "kg/s", 554, 54, 86, 3, 1); m.strip("ff", 554, 96, 86, "0", "40", "kg/s");
 
-    p([[26, 274], [280, 274]], C.air, 12, false, [[0, 0.3]]);
+    p([[26, 274], [280, 274]], C.air, 12, false, [[0, 0.5]]);
     m.box(46, 238, 80, 72, null, 2); tag("吸気フィルタ", 86, 244, "ca"); tag("AF-101", 86, 264, "ca");
     note("吸気温度", 46, 322); dig("at", "℃", 46, 336, 76, 3, 1);
     m.valve("igv", 196, 274, "h", true, 9); tag("IGV", 196, 232, "ca"); dig("igvp", "%", 162, 298, 68, 3);
@@ -55,7 +55,7 @@
     note("入熱", 734, 108); dig("qin", "MW", 734, 122, 84, 4);
     note("TIT 入口温度", 734, 152); dig("tit", "℃", 734, 166, 84, 4);
 
-    p([[710, 196], [790, 196], [790, 250], [850, 250]], C.flue, 10, false, [[0, 0.5]]);
+    p([[710, 196], [790, 196], [790, 250], [850, 250]], C.flue, 10, false, [[1, 0.6]]);
     m.raw('<rect x="430" y="278" width="420" height="8" fill="#707578" stroke="' + m.INK + '" stroke-width="1.5"/>');
     note("主軸 3000 rpm", 640, 294, "ca");
 
@@ -87,22 +87,23 @@
     dig("hpp", "MPa", 38, 330, 96, 3, 1);
 
     // 中: 高圧・中圧・低圧 主蒸気止め弁 + バイパス弁 → 蒸気タービン
-    var R = [["hp", "高圧", 112, C.steam], ["ip", "中圧", 214, C.reheat], ["lp", "低圧", 316, C.mix]];
+    // 圧力が違う 3 つの蒸気は混ぜない: 高圧は高圧車室へ、中圧と低圧は中・低圧車室のそれぞれの段へ入る
+    var R = [["hp", "高圧", 112, C.steam, [[196, 112], [612, 112], [612, 148], [656, 148]], 0.78], ["ip", "中圧", 214, C.reheat, [[196, 214], [744, 214], [744, 182]], 0.6],
+      ["lp", "低圧", 316, C.mix, [[196, 316], [636, 316], [636, 236], [762, 236], [762, 187]], 0.75]];
     R.forEach(function (r) {
       var y = r[2], id = r[0];
-      p([[196, y], [612, y]], r[3], id === "lp" ? 6 : 7, false, [[0, 0.78]]);
+      p(r[4], r[3], id === "lp" ? 6 : 7, false, [[0, r[5]]]);
       tag(r[1], 208, y - 24); dig(id + "f", "t/h", 208, y + 10, 82, 4);
       m.valve(id + "SV", 342, y, "h", false, 9); tag("主蒸気止め弁", 342, y - 28, "ca");
       p([[420, y], [420, y + 40], [546, y + 40]], r[3], 4);
-      m.valve(id + "BP", 476, y + 40, "h", true, 7); tag("バイパス弁", 476, y + 12, "ca");
+      m.valve(id + "BP", 476, y + 40, "h", true, 7); tag("バイパス弁", 476, y + 7, "ca");
       m.arrow(556, y + 40, "r", r[3]);
     });
-    p([[612, 112], [612, 316]], C.steam, 8); p([[612, 148], [656, 148]], C.steam, 8);
     // ST (HP + IP/LP 台形)
     m.raw('<path d="M646 148 H844" stroke="' + m.INK + '" stroke-width="2.5"/>');
     m.raw('<path d="M656 126 L716 112 V184 L656 170 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>'); tag("高圧", 686, 142, "ca");
-    m.raw('<path d="M730 118 L830 92 V204 L730 178 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>'); tag("低圧", 780, 142, "ca");
-    tag("蒸気タービン", 744, 62, "eq ca"); dig("st", "MW", 698, 214, 88, 3);
+    m.raw('<path d="M730 118 L830 92 V204 L730 178 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>'); tag("中・低圧", 780, 142, "ca");
+    tag("蒸気タービン", 744, 62, "eq ca"); dig("st", "MW", 800, 216, 88, 3);
     p([[780, 192], [780, 260]], C.steam, 14);
 
     // 右: 復水器 CD-101 + 循環水 CWP 1/2
@@ -144,7 +145,7 @@
           ["ff", "燃料流量", 0, 40, "#2f7a3e"], ["igvp", "IGV 開度", 0, 100, "#8a5a14"]
         ] },
         valves: [["fgIso", "燃料ガス元弁"], ["fcv", "燃料調節弁"], ["igv", "IGV 開度"]],
-        lamps: [["fgOpen", "元弁 全開", "gn"], ["purgeOk", "パージ 完了", "gn"], ["flame", "火炎 検出", "am"], ["ignPerm", "点火 許可", "gn"], ["gtTrip", "GT トリップ", "rd"], ["exhHi", "排ガス 過温", "rd"]],
+        lamps: [["fgOpen", "元弁 全開", "rd"], ["purgeOk", "パージ 完了", "gn"], ["flame", "火炎 検出", "am"], ["ignPerm", "点火 許可", "gn"], ["gtTrip", "GT トリップ", "rd"], ["exhHi", "排ガス 過温", "rd"]],
         rightTitle: "弁 状態・着火条件", rightPlate: "51-25",
         secValves: ["fgIso"] },
       { name: "HRSG 蒸気・復水器・循環水", short: "HRSG・循環水", plate: "52-21", grp: "T", dialTitle: "HRSG・復水器 計器", build: pSteamCw, ma: [],
@@ -159,7 +160,7 @@
           ["lpf", "低圧蒸気", 0, 200, "#2f7a3e"], ["cp", "復水器圧力", 0, 20, "#8a5a14"]
         ] },
         valves: [["hpSV", "HP 止め弁"], ["ipSV", "IP 止め弁"], ["lpSV", "LP 止め弁"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"]],
-        lamps: [["hpOp", "HP弁 開", "rd"], ["ipOp", "IP弁 開", "rd"], ["lpOp", "LP弁 開", "rd"], ["cwOn", "CW 通水", "gn"], ["vacOk", "真空 正常", "gn"], ["stRun", "ST 運転", "gn"]],
+        lamps: [["hpOp", "HP弁 開", "rd"], ["ipOp", "IP弁 開", "rd"], ["lpOp", "LP弁 開", "rd"], ["cwOn", "CW 通水", "rd"], ["vacOk", "真空 正常", "gn"], ["stRun", "ST 運転", "rd"]],
         rightTitle: "弁 状態・運転条件", rightPlate: "53-21",
         secValves: ["hpSV", "ipSV", "lpSV", "cwD1", "cwD2"] }
     ],

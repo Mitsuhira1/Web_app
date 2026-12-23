@@ -58,13 +58,14 @@
     });
     // SRV 排気ヘッダ → 圧力抑制室
     p([[234, 336], [234, 348]], C.steam, 4);
-    p([[234, 114], [192, 114], [192, 348]], C.steam, 4);
+    p([[234, 114], [192, 114], [192, 348]], C.steam, 4, true);
+    SY.slice(1).forEach(function (y) { m.hop(192, y, "v", 4); });
     [188, 262].forEach(function (yy) { p([[234, yy], [192, yy]], C.steam, 4); });
     m.box(160, 348, 200, 32, "#bfd0dc", 2); tag("圧力抑制室", 260, 356, "eq ca");
 
     // 集合母管 → 主塞止弁 → タービン・発電機・バイパス・復水器
     p([[760, SY[0]], [760, SY[3]]], C.steam, 8);
-    p([[760, 152], [872, 152], [872, 122]], C.steam, 7, false, [[0, 0.35]]);
+    p([[760, 152], [862, 152]], C.steam, 7, false, [[0, 0.3]]);
     m.valve("tsv", 814, 152, "h", true, 9); tag("主塞止弁", 814, 118, "ca");
     m.raw('<path d="M852 146 H1238" stroke="' + m.INK + '" stroke-width="2.5"/>');
     m.raw('<path d="M862 124 L944 108 V184 L862 168 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
@@ -159,7 +160,7 @@
     m.raw('<path d="M882 138 L982 122 V190 L882 174 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2.2"/>');
     tag("タービン", 932, 148, "eq ca");
     // 排気 → 圧力抑制室 S/P
-    p([[982, 156], [1072, 156], [1072, 336]], C.steam, 5, false, [[1, 0.55]]); tag("排気", 1082, 236);
+    p([[982, 156], [1072, 156], [1072, 336]], C.steam, 5, true, [[1, 0.65]]); m.hop(1072, 206, "v", 5); tag("排気", 1082, 236);
     m.box(982, 336, 250, 44, "#bfd0dc", 2.2); tag("圧力抑制室", 1044, 348, "eq ca"); dig("spt", "℃", 1134, 346, 84, 3, 1);
     // CST 復水貯蔵タンク → RCIC ポンプ → 注入弁 → RPV
     m.box(1126, 118, 114, 112, null, 2.5);
@@ -190,7 +191,7 @@
           ["bf", "バイパス", 0, 4000, "#2f7a3e"], ["rl", "逃し安全弁", 0, 4000, "#8a5a14"]
         ] },
         valves: [["msivI1", "MSIV-1 内"], ["msivO1", "MSIV-1 外"], ["msivI2", "MSIV-2 内"], ["msivO2", "MSIV-2 外"], ["srv1", "SRV-1"], ["srv2", "SRV-2"]],
-        lamps: [["msivIn", "内側 全開", "rd"], ["msivOut", "外側 全開", "rd"], ["srvShut", "SRV 閉", "gn"], ["pOk", "圧力 正常", "gn"], ["tgRun", "TG 運転", "gn"], ["bypOp", "バイパス 開", "am"]],
+        lamps: [["msivIn", "内側 全開", "rd"], ["msivOut", "外側 全開", "rd"], ["srvShut", "SRV 閉", "gn"], ["pOk", "圧力 正常", "gn"], ["tgRun", "TG 運転", "rd"], ["bypOp", "バイパス 開", "rd"]],
         rightTitle: "MSIV・SRV 状態", rightPlate: "61-25",
         secValves: ["msivI1", "msivO1", "msivI2", "msivO2", "msivI3", "msivO3", "msivI4", "msivO4", "srv1", "srv2", "srv3", "srv4"] },
       { name: "給水", short: "給水", plate: "62-21", grp: "T", dialTitle: "給水 計器", build: pFeed, ma: ["fw"],
@@ -203,7 +204,7 @@
           ["fp0", "FWP-A", 0, 5000, "#2f7a3e"], ["fp1", "FWP-B", 0, 5000, "#8a5a14"]
         ] },
         valves: [["fwL1", "A 系 出口弁"], ["fwL2", "B 系 出口弁"], ["fwpD1", "FWP-A 吐出"], ["fwpD2", "FWP-B 吐出"]],
-        lamps: [["fwOut", "出口弁 全開", "rd"], ["fwpRun", "FWP 運転", "gn"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],
+        lamps: [["fwOut", "出口弁 全開", "rd"], ["fwpRun", "FWP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],
         rightTitle: "調節弁・給水状態", rightPlate: "62-25",
         secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "fwL1", "fwL2"] },
       { name: "再循環・RCIC", short: "再循環・RCIC", plate: "63-21", grp: "R", dialTitle: "再循環・RCIC 計器", build: pRecircRcic, ma: [],
@@ -218,7 +219,7 @@
           ["lv", "原子炉水位", -2000, 2000, "#2f7a3e"], ["rf", "RCIC 流量", 0, 200, "#8a5a14"]
         ] },
         valves: [["rcS1", "A系 吸込弁"], ["rcD1", "A系 吐出弁"], ["rcS2", "B系 吸込弁"], ["rcD2", "B系 吐出弁"], ["rcicSt", "蒸気入口弁"], ["rcicInj", "注入弁"]],
-        lamps: [["lpA", "ループ A", "gn"], ["lpB", "ループ B", "gn"], ["rcicRdy", "RCIC 待機", "gn"], ["rcicRun", "RCIC 運転", "rd"], ["lvlL2", "水位 低 L2", "am"], ["stmOk", "蒸気圧 可", "gn"]],
+        lamps: [["lpA", "ループ A", "rd"], ["lpB", "ループ B", "rd"], ["rcicRdy", "RCIC 待機", "gn"], ["rcicRun", "RCIC 運転", "rd"], ["lvlL2", "水位 低 L2", "am"], ["stmOk", "蒸気圧 可", "gn"]],
         rightTitle: "弁 状態・運転条件", rightPlate: "63-25",
         secValves: ["rcS1", "rcD1", "rcS2", "rcD2", "rcicSt", "rcicInj"] }
     ],

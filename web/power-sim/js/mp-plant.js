@@ -117,7 +117,7 @@
   // 押した物から、送る相手のボタンを探す(各自の画面だけの物・盤の外の物は null)
   function control(t) {
     if (!t || !t.closest) return null;
-    if (t.closest("#mpRoot,.w7,#w7host,.setwin,#sysBar")) return null;   // 系統盤の表示の切替は人ごと(送らない)
+    if (t.closest("#mpRoot,.w7,#w7host,.setwin,#sysBar,.cntpan")) return null;   // 系統盤の表示の切替と計数音(検出器・分周)は人ごと(送らない)
     var el = t.closest("button,[role=button]");
     if (!el) return null;
     if (el.hasAttribute("data-ic") && !el.closest("#mpRoot")) return el;

@@ -11,7 +11,7 @@
     "SG 圧力": "SG PRESS", "逃がし弁": "RELIEF V", "ダンプ": "DUMP", "脱気器": "DEAERATOR", "給水調節弁": "FEED REG V", "高圧加熱器": "HP HEATER",
     "給水": "FEED", "主給水隔離弁": "FEED ISOL V", "吸込弁": "SUCTION V", "吐出弁": "DISCH V", "復水タンク": "COND STORAGE", "蒸気入口弁": "STEAM ADMIT V",
     "主蒸気から": "FROM MAIN STEAM", "主蒸気母管から": "FROM MS HEADER", "出口弁": "OUTLET V", "SG 水位": "SG LEVEL", "加圧器": "PRESSURIZER", "逃がしタンク": "RELIEF TANK",
-    "元弁": "BLOCK V", "計器": "INSTRUMENTS", "スプレイ弁": "SPRAY V", "一次冷却材 低温側": "RCS COLD LEG", "一次冷却材 高温側": "RCS HOT LEG", "抽出": "LETDOWN",
+    "元弁": "BLOCK V", "SG へ": "TO SG", "低温側から": "FROM COLD LEG", "低温側へ": "TO COLD LEG", "計器": "INSTRUMENTS", "スプレイ弁": "SPRAY V", "一次冷却材 低温側": "RCS COLD LEG", "一次冷却材 高温側": "RCS HOT LEG", "抽出": "LETDOWN",
     "充てん": "CHARGING", "体積制御タンク": "VCT", "充てんポンプ": "CHARGING PUMP", "補給": "MAKEUP", "一次圧力": "RCS PRESS", "加圧器水位": "PZR LEVEL",
     "ホウ素": "BORON", "平均温度": "T AVG", "再生熱交換器": "REGEN HX", "隔離弁": "ISOL V", "タービン動": "TURBINE-DRIVEN", "電動": "MOTOR",
     "蒸気発生器 SG 1〜4": "STEAM GEN SG 1-4", "格納容器貫通・MSIV": "CV PENET / MSIV", "タービン・復水器": "TURBINE / COND",
@@ -149,7 +149,6 @@
 
     p([[744, PY[0]], [744, PY[2]]], C.feed, 8);
     p([[744, 198], [896, 198]], C.feed, 8, false, [[0, 0.55]]);
-    note("吐出母管", 754, 134); dig("sgl", "%", 754, 148, 76, 3);
 
     p([[896, SY[0]], [896, SY[3]]], C.feed, 8);
     SY.forEach(function (y, k) {
@@ -180,7 +179,7 @@
     note("加圧器水位", 156, 186); dig("pzl", "%", 156, 200, 86, 3); m.strip("pzl", 156, 226, 86, "0", "100", "%", 0.85, 0.17);
     // サージ管 → 高温側母管
     p([[308, 274], [308, 326]], C.cool, 8);
-    p([[28, 326], [800, 326]], C.hot, 9, false, [[0, 0.14], [0, 0.65]]);
+    p([[28, 326], [778, 326]], C.hot, 9, false, [[0, 0.14], [0, 0.65]]); m.arrow(792, 326, "r", C.hot); tag("SG へ", 772, 338, "ca");
     tag("一次冷却材 高温側", 24, 338); dig("thot", "℃", 28, 356, 84, 4, 1);
     note("平均温度", 360, 338); dig("tav", "℃", 360, 352, 84, 4, 1);
 
@@ -196,7 +195,7 @@
     dig("porvf", "t/h", 688, 138, 86, 3);
 
     // 右ブロック: CVCS 抽出 → 再生熱交換器 → VCT → 充てんポンプ → 充てん隔離弁
-    p([[780, 326], [910, 326], [910, 140], [1050, 140]], C.boron, 5, false, [[1, 0.5]]);
+    p([[866, 326], [910, 326], [910, 140], [1050, 140]], C.boron, 5, false, [[1, 0.5]]); m.arrow(858, 326, "r", C.boron); tag("低温側から", 848, 296);
     m.valve("ltd", 910, 250, "v", false, 9); tag("抽出", 926, 236); tag("隔離弁", 926, 252);
     m.box(880, 166, 60, 44, null, 2);
     m.raw('<path d="M890 176 H930 L890 188 H930 L890 200 H930" fill="none" stroke="#6c4f8a" stroke-width="1.3" opacity=".6"/>');
@@ -205,10 +204,10 @@
     m.raw('<rect x="1052" y="138" width="162" height="38" fill="#cfc2dc" opacity=".5"/>');
     tag("体積制御タンク", 1133, 110, "eq ca"); tag("VCT", 1133, 132, "ca");
     p([[1133, 62], [1133, 102]], C.boron, 4); m.arrow(1133, 56, "d", C.boron); tag("補給", 1150, 56);
-    p([[1133, 178], [1133, 326], [800, 326]], C.boron, 5, false, [[0, 0.35], [1, 0.45]]);
+    p([[1133, 178], [1133, 366], [866, 366]], C.boron, 5, false, [[1, 0.6]]); m.arrow(856, 366, "l", C.boron); tag("低温側へ", 848, 376);
     m.pump(1133, 240, 14, "d"); tag("充てんポンプ", 1154, 224); m.lamp("chp", 1154, 244);
-    m.valve("chg", 1020, 326, "h", false, 9); tag("充てん", 1020, 294, "ca"); tag("隔離弁", 1020, 342, "ca");
-    note("ホウ素", 974, 212); dig("bor", "ppm", 974, 226, 92, 4); m.strip("bor", 974, 254, 92, "0", "2500", "ppm");
+    m.valve("chg", 1020, 366, "h", false, 9); tag("充てん隔離弁", 1020, 334, "ca");
+    note("ホウ素", 992, 212); dig("bor", "ppm", 992, 226, 92, 4); m.strip("bor", 992, 254, 92, "0", "2500", "ppm");
   }
 
   function R(sim) { return (sim.def && sim.def.mdotSteamRatedKgS ? sim.def.mdotSteamRatedKgS : 1885) * 3.6; }
@@ -230,7 +229,7 @@
           ["df", "ダンプ", 0, 4000, "#2f7a3e"], ["arv", "逃がし弁", 0, 4000, "#8a5a14"]
         ] },
         valves: [["msiv1", "MSIV-1"], ["msiv2", "MSIV-2"], ["msiv3", "MSIV-3"], ["msiv4", "MSIV-4"]],
-        lamps: [["msivAll", "MSIV 全開", "rd"], ["arvAuto", "逃がし 自動", "gn"], ["p14", "P-14 隔離", "rd"], ["tgRun", "TG 運転", "gn"]],
+        lamps: [["msivAll", "MSIV 全開", "rd"], ["arvAuto", "逃がし 自動", "gn"], ["p14", "P-14 隔離", "rd"], ["tgRun", "TG 運転", "rd"]],
         rightTitle: "調節弁・隔離状態", rightPlate: "21-25", secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "arvB1", "arvB2", "arvB3", "arvB4"] },
       { name: "主給水", short: "主給水", plate: "22-21", grp: "T", dialTitle: "主給水 計器", build: pFeed, ma: ["fw"],
         dials: [
@@ -244,7 +243,7 @@
           ["fp0", "MFP-1", 0, 5000, "#2f7a3e"], ["fp1", "MFP-2", 0, 5000, "#8a5a14"]
         ] },
         valves: [["fiv1", "FIV-1"], ["fiv2", "FIV-2"], ["fiv3", "FIV-3"], ["fiv4", "FIV-4"]],
-        lamps: [["fivAll", "FIV 全開", "rd"], ["mfpRun", "MFP 運転", "gn"], ["fwAuto", "給水 自動", "gn"], ["p14", "P-14 隔離", "rd"]],
+        lamps: [["fivAll", "FIV 全開", "rd"], ["mfpRun", "MFP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["p14", "P-14 隔離", "rd"]],
         rightTitle: "調節弁・給水状態", rightPlate: "22-25", secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "fiv1", "fiv2", "fiv3", "fiv4"] },
       { name: "補助給水", short: "補助給水", plate: "23-21", grp: "T", dialTitle: "補助給水 計器", build: pAfw, ma: [],
         dials: [
@@ -258,7 +257,7 @@
           ["afw", "補助給水", 0, 500, "#2f7a3e"], ["fwt", "給水", 0, 8000, "#8a5a14"]
         ] },
         valves: [["afwTs", "蒸気入口弁"], ["afwD1", "SG-1 出口弁"], ["afwD2", "SG-2 出口弁"], ["afwD3", "SG-3 出口弁"], ["afwD4", "SG-4 出口弁"]],
-        lamps: [["afwOut", "出口弁 全開", "gn"], ["cstOk", "CST 正常", "gn"], ["sgLo", "SG水位 低", "am"], ["mfwLost", "主給水 喪失", "rd"], ["tdOpen", "TD弁 開", "am"], ["afwRun", "AFW 運転", "rd"]],
+        lamps: [["afwOut", "出口弁 全開", "rd"], ["cstOk", "CST 正常", "gn"], ["sgLo", "SG水位 低", "am"], ["mfwLost", "主給水 喪失", "rd"], ["tdOpen", "TD弁 開", "rd"], ["afwRun", "AFW 運転", "rd"]],
         rightTitle: "弁 状態・起動条件", rightPlate: "23-25", secValves: ["afwTs", "afwD1", "afwD2", "afwD3", "afwD4"] },
       { name: "加圧器・CVCS", short: "加圧器・CVCS", plate: "24-21", grp: "R", dialTitle: "加圧器・CVCS 計器", build: pPzr, ma: [],
         dials: [
@@ -272,7 +271,7 @@
           ["tav", "平均温度", 0, 400, "#2f7a3e"], ["bor", "ホウ素", 0, 2500, "#8a5a14"]
         ] },
         valves: [["porvB1", "PORV 元弁 1"], ["porv1", "PORV-1"], ["porvB2", "PORV 元弁 2"], ["porv2", "PORV-2"], ["ltd", "抽出隔離弁"], ["chg", "充てん隔離弁"]],
-        lamps: [["blkOpen", "元弁 全開", "gn"], ["porvShut", "PORV 閉", "gn"], ["ltdOpen", "抽出 開", "rd"], ["chgOpen", "充てん 開", "rd"], ["htrOn", "ヒータ 入", "am"], ["sprOn", "スプレイ 作動", "am"]],
+        lamps: [["blkOpen", "元弁 全開", "rd"], ["porvShut", "PORV 閉", "gn"], ["ltdOpen", "抽出 開", "rd"], ["chgOpen", "充てん 開", "rd"], ["htrOn", "ヒータ 入", "am"], ["sprOn", "スプレイ 作動", "am"]],
         rightTitle: "弁 状態・制御条件", rightPlate: "24-25", secValves: ["porvB1", "porv1", "porvB2", "porv2", "ltd", "chg"] }
     ],
     values: function (st, sim, n) {
@@ -290,7 +289,7 @@
         V["msiv" + (k + 1)] = v("msiv" + (k + 1));
         V["arv" + (k + 1)] = { pos: st.arvP4 ? st.arvP4[k] : st.arvPos || 0 };
         V["arvB" + (k + 1)] = v("arvB" + (k + 1));
-        D["sgl" + k] = f0(cl(st.sgLevelFrac * 100 + n("sgl" + k, 0.5, 4), 0, 150));
+        D["sgl" + k] = f0(cl((st.sgLevelFrac + ((st.sgtrSG || 1) === k + 1 ? st.sgtrBias || 0 : 0)) * 100 + n("sgl" + k, 0.5, 4), 0, 150));
         D["sgp" + k] = Math.max(0, (st.sgP4 ? st.sgP4[k] : st.sgPressureMPa) + n("sgp" + k, 0.004, 3)).toFixed(2);
       }
       dial.tf = fl(tf, 0.005, "tf"); dial.df = fl(df, 0.01, "df"); dial.arv = fl(arv, 0.01, "arv");
@@ -333,7 +332,7 @@
       dial.bor = Math.max(0, st.boronPpm); D.bor = f0(cl(dial.bor, 0, 9999)); Mm.bor = cl(dial.bor / 2500, 0, 1);
       dial.tav = st.tAvgC + n("tav", 0.1, 4); D.tav = dial.tav.toFixed(1);
       D.thot = (st.tHotC || st.tAvgC || 0).toFixed(1); D.tcold = (st.tColdC || st.tAvgC || 0).toFixed(1);
-      D.porvf = f0(cl((st.porvFlow || 0) * 3.6, 0, 999));
+      D.porvf = f0(cl((st.porvFlow || 0) * 95 * st.primaryPressureMPa / 15.5, 0, 999));   // 1 弁 全開で 210,000 lb/h = 約 95 t/h(NRC Westinghouse Technology Manual)
       P.htr = (st.pressurizerHeaterFrac || 0) > 0.05;
       for (k = 1; k <= 2; k++) { V["porvB" + k] = v("porvB" + k); var pv = v("porv" + k); V["porv" + k] = st.porvAutoOpen ? { pos: 1, go: null } : pv; }
       V.ltd = v("ltd"); V.chg = v("chg"); V.spray = { pos: st.pressurizerSprayFrac || 0 };
