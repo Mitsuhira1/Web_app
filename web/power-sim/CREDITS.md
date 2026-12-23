@@ -8,8 +8,8 @@ Record of the sources of the sounds and fonts (for maintainers). The menu's LICE
 警報音(`sound/alarm/`)は計算だけで生成した物で、他の作者の録音は使っていない。「旧」の警報音は `sound/旧警報音/` に残してあり、今は使っていない。
 The alarm sounds in `sound/alarm/` are synthesized for this project. "Former" alarm sounds are kept in `sound/旧警報音/` and are no longer used.
 
-計器の音(計数音・記録計の打点。`js/instr-sound.js`)も計算だけで作った物。
-Instrument sounds (count audio, chart recorder; `js/instr-sound.js`) are synthesized as well.
+中性子の計数音(`js/instr-sound.js`)も計算だけで作った物。
+The neutron count audio (`js/instr-sound.js`) is synthesized as well.
 
 どの音も、切り出し・雑音の除去・音量の調整をして使っている。
 All sounds have been trimmed, noise-reduced and level-adjusted.
