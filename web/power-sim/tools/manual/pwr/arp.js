@@ -1,22 +1,11 @@
 /* 2号機 警報処置手順書。設定値は js/pwr-bop.js の collectAlarms と js/plants/engine-pwr.js の値 */
 "use strict";
-module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
+module.exports = (D) => {
+  const { h, p, L, raw, S, N, C } = D;
   // 警報窓 12-01 の並び(5 列 × 4 段)
   const ORD = ["PRESS_HI", "PRESS_LO", "PZR_HI", "PZR_LO", "RCS_FLOW_LO", "SG_LVL_HI", "SG_LVL_LO", "SG_P_HI", "PWR_HI", "AFD_DEV", "NIS_BLK", "SEAL_HI", "VAC_LO", "MSR_MOIST", "RWST_CCW", "CST_LO", "BUS_LO", "SI_ACT", "TG_TRIP", "RX_TRIP"];
+  const { A, docs, map } = require("../arplib.js")(D, { unit: "PWR", panel: "主操作盤 12-01", cols: 5, rows: 4, ord: ORD });
   const TRIP = "カバーを開け、原子炉トリップ（A3-1）を押す。";
-  const docs = [], names = [];
-  const A = (id, win, det, sets, auto, cause, acts, ref) => {
-    const i = ORD.indexOf(id), no = "ARP-PWR-" + String(i + 1).padStart(2, "0");
-    let g = "";
-    for (let r = 0; r < 4; r++) g += "<tr>" + [0, 1, 2, 3, 4].map(c => `<td${r * 5 + c === i ? ' class="on"' : ""}></td>`).join("") + "</tr>";
-    names[i] = [no, win.replace(/<br>/g, " ")];
-    docs[i] = { no, title: win.replace(/<br>/g, " "), rev: 0, alarm: id, blocks: [
-      raw(`<div class="al"><div class="wd">${win}</div><table class="wg">${g}</table><table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>主操作盤 12-01　${Math.floor(i / 5) + 1} 段 ${i % 5 + 1} 列</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map(([c, v], k) => `<tr><th>${k ? "" : "設定値"}</th><td>${c}　${v}</td></tr>`).join("")}</table></div>`),
-      h("自動動作"), auto.length ? L(auto) : p("なし"),
-      h("考えられる原因"), L(cause),
-      h("処置"), proc(acts),
-      ...(ref ? [h("参照"), p(ref)] : [])] };
-  };
 
   A("PRESS_HI", "一次圧力<br>高", "一次圧力（23-11）", [["黄", "16.2 MPa 超"], ["赤", "16.9 MPa 超"]],
     ["15.58 MPa … スプレイ弁が開き始める。", "16.1 MPa … 逃がし弁 PORV が開く。15.9 MPa で閉じる。", "16.9 MPa … 原子炉トリップ。"],
@@ -134,9 +123,6 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     [S("停止を確かめる", [["全制御棒（34-11）", "0 step", TRIP], ["中性子束（11-51）", "5 % 未満で低下", "EOP-PWR-00 の手順 1 へ。"], ["EOP-PWR-00 へ。"]])],
     "EOP-PWR-00");
 
-  let map = "<table class=\"t am\"><tr><th></th>" + [1, 2, 3, 4, 5].map(c => `<th>${c} 列</th>`).join("") + "</tr>";
-  for (let r = 0; r < 4; r++) map += `<tr><th>${r + 1} 段</th>` + [0, 1, 2, 3, 4].map(c => `<td class="m">${names[r * 5 + c][1]}<br>${names[r * 5 + c][0]}</td>`).join("") + "</tr>";
-  map += "</table>";
   return {
     key: "alarm", kind: "alarm", no: "ARP-PWR", rev: 0, name: "警報処置手順書", docs, noList: true,
     front: [
@@ -145,7 +131,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
         "同時に複数点灯した時は、「原子炉トリップ」「安全注入 作動」を先に行い、次に赤、黄の順に行う。",
         "左の欄の状態にならない時だけ、右の欄を行う。",
         "警報の原因が分かっている操作（起動・停止の途中など）でも、設定値と自動動作を確かめる。"]),
-      h("警報窓（12-01）と文書"), raw(map),
+      h("警報窓（12-01）と文書"), map(),
     ],
     history: [["0", "2026-12-22", "新規制定"]],
   };

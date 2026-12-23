@@ -353,7 +353,11 @@
     if (this.rodBlock && target < this.rodX) target = Math.max(target, this.rodX);   // 引抜阻止の間は引けない(挿入はできる)
     this.rodTarget = clamp(target, 0, 1);
   };
-  Simulator.prototype.moveRods = function (delta) { this.commandRods(this.rodTarget + delta / (this.rodSel ? 2 : 1)); };   // 選んだ群が delta だけ動く
+  Simulator.prototype.moveRods = function (delta) {
+    // スクラム失敗の時は、入り残った棒を今の位置から 1 ノッチずつ入れる (前は運転中の位置から数えていて、盤の「挿入」では動かなかった。2026-12-22)
+    if (this.scramActive && delta > 0 && this._fhas && this._fhas('rod.scramFail')) { this.commandRods(Math.max(this.rodX, this.altRodTarget || 0) + delta); return; }
+    this.commandRods(this.rodTarget + delta / (this.rodSel ? 2 : 1));   // 選んだ群が delta だけ動く
+  };
   Simulator.prototype.selectRodGroup = function (i) {   // 制御棒の群の切替スイッチ(0=全棒・1=A群・2=B群)。切り替えると動いている棒は止まる
     this.rodSel = (i === 1 || i === 2) ? i : 0; this.rodTarget = this.rodX;
   };
