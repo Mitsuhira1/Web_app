@@ -52,7 +52,7 @@
   var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return q && /^(rated|hotStandby|hotZero|cold)$/.test(q) ? q : 'rated'; })(), sim = B.createSimulator(icId), rate = 1, simT = 0;
   var hist = [];
 
-  function fmt(v, d) { return (isFinite(v) ? v : 0).toLocaleString('ja-JP', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function fmt(v, d) { return PPPut.F(d || 0).format(isFinite(v) ? v : 0); }
 
   // ---------------- 指示 (帯指示計)
   var STRIPS = [
@@ -187,6 +187,7 @@
   var rc = $('rec'), rx = rc.getContext('2d');
   function drawRec() {
     var rh = rc.clientHeight, rw = rc.clientWidth; if (rh > 20 && (rc.height !== rh || rc.width !== rw)) { rc.height = rh; rc.width = rw; }
+    if (PPPut.same(rc, [hist.length, hist[hist.length - 1], hist[0]])) return;
     var w = rc.width, h = rc.height; rx.fillStyle = '#ddd6bd'; rx.fillRect(0, 0, w, h);
     rx.strokeStyle = '#b9b29a'; rx.lineWidth = 1;
     for (var k = 1; k < 5; k++) { rx.beginPath(); rx.moveTo(0, h * k / 5); rx.lineTo(w, h * k / 5); rx.stroke(); }
@@ -204,15 +205,15 @@
   // ---------------- 表示更新
   function render() {
     var g = sim.getState();
-    $('hMWe').textContent = fmt(g.elecMW); $('hMWt').textContent = fmt(g.powerFrac * 2100); $('hLoad').textContent = fmt(sim.loadSet);
-    var tt = Math.floor(simT); $('hClock').textContent = [tt / 3600 | 0, (tt / 60 | 0) % 60, tt % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':');
-    $('tabStat').textContent = '一次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃  主蒸気 ' + fmt(g.steamP, 2) + ' MPa';
-    $('wPow').textContent = fmt(g.powerFrac * 100, 1);
-    $('wPer').textContent = g.period > 0 && g.period < 9999 ? fmt(g.period, 0) : '∞';
-    $('wRho').textContent = fmt(g.rhoPcm.total, 0); $('wLvl').textContent = fmt(g.naLevelMm, 0);
-    $('wDop').textContent = fmt(g.rhoPcm.doppler, 0); $('wNaR').textContent = fmt(g.rhoPcm.na, 0); $('wExp').textContent = fmt(g.rhoPcm.axial + g.rhoPcm.radial, 0);
+    PPPut.T($('hMWe'), fmt(g.elecMW)); PPPut.T($('hMWt'), fmt(g.powerFrac * 2100)); PPPut.T($('hLoad'), fmt(sim.loadSet));
+    var tt = Math.floor(simT); PPPut.T($('hClock'), [tt / 3600 | 0, (tt / 60 | 0) % 60, tt % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':'));
+    PPPut.T($('tabStat'), '一次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃  主蒸気 ' + fmt(g.steamP, 2) + ' MPa');
+    PPPut.T($('wPow'), fmt(g.powerFrac * 100, 1));
+    PPPut.T($('wPer'), g.period > 0 && g.period < 9999 ? fmt(g.period, 0) : '∞');
+    PPPut.T($('wRho'), fmt(g.rhoPcm.total, 0)); PPPut.T($('wLvl'), fmt(g.naLevelMm, 0));
+    PPPut.T($('wDop'), fmt(g.rhoPcm.doppler, 0)); PPPut.T($('wNaR'), fmt(g.rhoPcm.na, 0)); PPPut.T($('wExp'), fmt(g.rhoPcm.axial + g.rhoPcm.radial, 0));
     $('barKS').style.width = (g.ks * 100) + '%'; $('barRS').style.width = (g.rs * 100) + '%'; $('barAZ').style.width = (g.az * 100) + '%'; $('barPAZ').style.width = (g.paz * 100) + '%';
-    STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; stripEls[i].val.textContent = fmt(v, s[7]); });
+    STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     var al = Object.assign({}, g.alarms, { AP: !!sim.setback });
     for (var k in almEls) {
@@ -220,16 +221,16 @@
       var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : '');   // 点滅は CSS (panel-std.css)。印は消さない (最初の警報・手順書を開く仕組みが読む)
       if (e.className !== ac) e.className = ac;
     }
-    g.pumpOn.forEach(function (o, i) { pumpBtns(p1[i].b, o, g.pumpRpm[i] - (!o && sim.ponyOn[i] ? 250 : 0), sim.pumpRpmSet[i]); p1[i].val.textContent = fmt(g.pumpRpm[i]); });
-    g.pump2On.forEach(function (o, i) { pumpBtns(p2[i].b, o, g.pump2Rpm[i], sim.pump2RpmSet[i]); p2[i].val.textContent = fmt(g.pump2Rpm[i]); });
-    $('wFp').textContent = g.feedOn; $('fpUp').classList.toggle('on', g.feedOn > 0); $('fpDn').classList.toggle('on', !g.feedOn); $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn); $('fwAuto').classList.toggle('on', sim.feedAuto); $('fwMan').classList.toggle('on', !sim.feedAuto);
+    g.pumpOn.forEach(function (o, i) { pumpBtns(p1[i].b, o, g.pumpRpm[i] - (!o && sim.ponyOn[i] ? 250 : 0), sim.pumpRpmSet[i]); PPPut.T(p1[i].val, fmt(g.pumpRpm[i])); });
+    g.pump2On.forEach(function (o, i) { pumpBtns(p2[i].b, o, g.pump2Rpm[i], sim.pump2RpmSet[i]); PPPut.T(p2[i].val, fmt(g.pump2Rpm[i])); });
+    PPPut.T($('wFp'), g.feedOn); $('fpUp').classList.toggle('on', g.feedOn > 0); $('fpDn').classList.toggle('on', !g.feedOn); $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn); $('fwAuto').classList.toggle('on', sim.feedAuto); $('fwMan').classList.toggle('on', !sim.feedAuto);
     $('byAuto').classList.toggle('on', sim.bypassAuto); $('byMan').classList.toggle('on', !sim.bypassAuto); $('wBy').firstChild.nodeValue = fmt(g.bypass * 100);
     $('rsAuto').classList.toggle('on', g.rsAuto); $('rsMan').classList.toggle('on', !g.rsAuto);
-    $('tgLamp').className = 'lamp ' + (g.tgTripped ? 'g' : 'r'); $('cbLamp').className = 'lamp ' + (g.brk ? 'r' : 'g');
-    $('wRpm').textContent = fmt(g.rpm) + ' rpm'; $('wTv').textContent = fmt(g.tv * 100, 1); $('wVac').textContent = fmt(g.vacuum);
-    ahxEls.forEach(function (e, i) { e.lamp.className = 'lamp' + (g.ahx[i] ? ' r' : ''); e.val.textContent = fmt(g.ahxDamper[i] * 100); });
-    sgEls.forEach(function (e, i) { e.lamp.className = 'lamp ' + (g.sgIsolated[i] ? 'y' : 'g'); e.val.textContent = fmt(g.h2Sg[i], 2); });
-    $('evlog').innerHTML = g.events.slice(-14).reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>');
+    PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
+    PPPut.T($('wRpm'), fmt(g.rpm) + ' rpm'); PPPut.T($('wTv'), fmt(g.tv * 100, 1)); PPPut.T($('wVac'), fmt(g.vacuum));
+    ahxEls.forEach(function (e, i) { PPPut.C(e.lamp, 'lamp' + (g.ahx[i] ? ' r' : '')); PPPut.T(e.val, fmt(g.ahxDamper[i] * 100)); });
+    sgEls.forEach(function (e, i) { PPPut.C(e.lamp, 'lamp ' + (g.sgIsolated[i] ? 'y' : 'g')); PPPut.T(e.val, fmt(g.h2Sg[i], 2)); });
+    PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>'));
     drawCore(g); drawRec();
   }
 
@@ -304,12 +305,12 @@
     var sim = window.bn800Sim && window.bn800Sim(); if (!sim) return; var g = sim.getState();
     if (++acc % 4 === 0) { hist.push(g.powerFrac); if (hist.length > 240) hist.shift(); }
     if ($('nisTab').style.display === 'none' || !$('nSr')) return;
-    $('nSr').textContent = g.powerFrac < 1e-4 ? Math.round(g.powerFrac * 1e9).toLocaleString() : '---';
-    $('nIr').textContent = g.powerFrac < 0.1 && g.powerFrac > 1e-7 ? (g.powerFrac * 100).toExponential(1) : '---';
-    $('nPr').textContent = g.powerFrac > 0.01 ? (g.powerFrac * 100).toFixed(1) : '---';
-    $('nPer').textContent = g.period > 0 && g.period < 9999 ? g.period.toFixed(0) : '∞';
-    $('nDec').textContent = ((g.decayFrac || 0) * 2100).toFixed(1); $('nTh').textContent = (g.thermalMW || g.powerFrac * 2100).toFixed(0);
-    rows.forEach(function (r, i) { cells[i].textContent = r[1](g); });
+    PPPut.T($('nSr'), g.powerFrac < 1e-4 ? Math.round(g.powerFrac * 1e9).toLocaleString() : '---');
+    PPPut.T($('nIr'), g.powerFrac < 0.1 && g.powerFrac > 1e-7 ? (g.powerFrac * 100).toExponential(1) : '---');
+    PPPut.T($('nPr'), g.powerFrac > 0.01 ? (g.powerFrac * 100).toFixed(1) : '---');
+    PPPut.T($('nPer'), g.period > 0 && g.period < 9999 ? g.period.toFixed(0) : '∞');
+    PPPut.T($('nDec'), ((g.decayFrac || 0) * 2100).toFixed(1)); PPPut.T($('nTh'), (g.thermalMW || g.powerFrac * 2100).toFixed(0));
+    rows.forEach(function (r, i) { PPPut.T(cells[i], r[1](g)); });
     drawLog(g); drawRho(g);
   }, 250);
 })();
@@ -357,11 +358,11 @@
     if (!$('sgTab') || $('sgTab').style.display === 'none') return;
     var g = S().getState();
     cols.forEach(function (c, i) {
-      ROWS.forEach(function (r, k) { c.v[k].textContent = r[1](g, i); });
-      c.l[0].className = 'lamp ' + (g.pump2On[i] ? 'r' : 'g'); c.l[1].className = 'lamp ' + (g.sgIsolated[i] ? 'y' : 'g');
-      if (c.l[2]) c.l[2].className = 'lamp ' + (g.ahx[i] ? 'r' : 'g');
+      ROWS.forEach(function (r, k) { PPPut.T(c.v[k], r[1](g, i)); });
+      PPPut.C(c.l[0], 'lamp ' + (g.pump2On[i] ? 'r' : 'g')); PPPut.C(c.l[1], 'lamp ' + (g.sgIsolated[i] ? 'y' : 'g'));
+      if (c.l[2]) PPPut.C(c.l[2], 'lamp ' + (g.ahx[i] ? 'r' : 'g'));
     });
-    FW.forEach(function (r, k) { fv[k].textContent = r[1](g); });
+    FW.forEach(function (r, k) { PPPut.T(fv[k], r[1](g)); });
   }, 250);
 })();
 
@@ -442,10 +443,10 @@
   setInterval(function () {
     var s = S(), g = s.getState();
     if (Math.floor(g.t / 10) !== lastT) { lastT = Math.floor(g.t / 10); hist.push(PENS.map(function (p) { return p[4](g); })); if (hist.length > 360) hist.shift(); }
-    if ($('tbTab').style.display !== 'none') P.forEach(function (p) { p.rows.forEach(function (r, k) { p.v[k].textContent = r[1](g); }); });
+    if ($('tbTab').style.display !== 'none') P.forEach(function (p) { p.rows.forEach(function (r, k) { PPPut.T(p.v[k], r[1](g)); }); });
     if ($('recTab').style.display !== 'none' && $('evlogBig')) {
       drawBig();
-      $('evlogBig').innerHTML = g.events.slice().reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>');
+      PPPut.H($('evlogBig'), g.events.slice().reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>'));
     }
   }, 250);
 })();
@@ -505,13 +506,13 @@
   setInterval(function () {
     var s = S(), g = s.getState();
     if ($('priTab').style.display !== 'none') {
-      pri.forEach(function (p) { p.rows.forEach(function (r, k) { p.v[k].textContent = r[1](g); }); p.l[0].className = 'lamp ' + (g.pumpOn[p.i] ? 'r' : 'g'); p.l[1].className = 'lamp ' + (s.ponyOn[p.i] ? 'r' : 'g'); });
-      poolRows.forEach(function (r, k) { pv[k].textContent = r[1](g); });
+      pri.forEach(function (p) { p.rows.forEach(function (r, k) { PPPut.T(p.v[k], r[1](g)); }); PPPut.C(p.l[0], 'lamp ' + (g.pumpOn[p.i] ? 'r' : 'g')); PPPut.C(p.l[1], 'lamp ' + (s.ponyOn[p.i] ? 'r' : 'g')); });
+      poolRows.forEach(function (r, k) { PPPut.T(pv[k], r[1](g)); });
     }
     if ($('safTab').style.display !== 'none') {
-      PROT.forEach(function (p, k) { protV[k].textContent = p[2](g); protL[k].className = 'lamp ' + (p[3](g) ? 'y' : 'g'); });
-      safRows.forEach(function (r, k) { safV[k].textContent = r[1](g); });
-      safL[0].className = 'lamp ' + (g.ahx[0] ? 'r' : 'g'); safL[1].className = 'lamp ' + (g.ahx[1] ? 'r' : 'g');
+      PROT.forEach(function (p, k) { PPPut.T(protV[k], p[2](g)); PPPut.C(protL[k], 'lamp ' + (p[3](g) ? 'y' : 'g')); });
+      safRows.forEach(function (r, k) { PPPut.T(safV[k], r[1](g)); });
+      PPPut.C(safL[0], 'lamp ' + (g.ahx[0] ? 'r' : 'g')); PPPut.C(safL[1], 'lamp ' + (g.ahx[1] ? 'r' : 'g'));
     }
   }, 250);
 })();

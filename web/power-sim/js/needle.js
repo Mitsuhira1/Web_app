@@ -99,8 +99,7 @@ function snap(root){
   }
 }
 function start(){
-  scan(); var q=0;
-  new MutationObserver(function(){if(!q)q=setTimeout(function(){q=0;scan()},120)}).observe(document.body,{childList:true,subtree:true});
+  scan(); PPPut.watch(SEL,120,function(){scan()});
   document.addEventListener("visibilitychange",function(){if(document.hidden)return;live.forEach(function(el){var s=el._pn;s.x=s.t;s.v=0;show(el)});live=[]});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();

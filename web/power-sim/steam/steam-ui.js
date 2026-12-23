@@ -77,6 +77,7 @@
     var k = 2, W = cw * k, H = ch * k;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var ctx = cv.getContext('2d');
+    if (PPPut.sameTrend(cv, hist, series)) return;   // 記録が増えた時・大きさや言葉が変わった時だけ描き直す(軽量化)
     ctx.clearRect(0, 0, W, H);
     var FONT = "'Power Panel Meiban','Power Panel Maru',sans-serif";
     var fs = 10 * k;
@@ -602,12 +603,12 @@
     if (activeView === 'coal') {
       var mtb = $('#millTblBody');
       if (mtb) {
-        mtb.innerHTML = mills.map(function (m) {
+        PPPut.H(mtb, mills.map(function (m) {
           return '<tr><td>' + m.id + '</td><td class="numv">' + (m.run ? '運転' : '停止') + '</td>'
             + '<td class="numv">' + fmt(m.feederPct, 0) + '</td>'
             + '<td class="numv">' + fmt(m.outTempC, 0) + '</td>'
             + '<td class="numv">' + fmt(m.flamePct, 0) + '</td></tr>';
-        }).join('');
+        }).join(''));
       }
       drawTrend($('#trendMillC'), [
         { get: function (p) { return p.fuelTph; },  lo: 0, hi: 280, dec: 0, unit: 't/h', color: '#b8321f' },
@@ -683,9 +684,9 @@
       var ab = $('#almHistBody');
       if (ab) {
         var ah = bs.alarmHist || [];
-        ab.innerHTML = ah.length ? ah.map(function (a) {
+        PPPut.H(ab, ah.length ? ah.map(function (a) {
           return '<tr class="lv' + a.lv + '"><td class="num">' + fmtClock(a.t) + '</td><td>' + a.tag + '</td><td>' + a.msg + '</td></tr>';
-        }).join('') : '<tr><td colspan="3" style="text-align:center;color:#666">履歴なし</td></tr>';
+        }).join('') : '<tr><td colspan="3" style="text-align:center;color:#666">履歴なし</td></tr>');
       }
       var rws = $('#rewSel');
       if (rws && rws._cnt !== bs.snapshots.length) {

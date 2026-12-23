@@ -804,6 +804,7 @@
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/mastation.js"></script>
 <script src="../js/sound.js"></script>
+<script src="../js/put.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/mimic.js"></script>
@@ -889,6 +890,7 @@ const coreTiles = Array.from(document.querySelectorAll("#coreMap .tile"));
 
 function drawRec() {
   const cv = $("recChart"); if (!cv || !cv.clientWidth || !cv.clientHeight) return;
+  if (PPPut.same(cv, [hist.length, hist[0], hist[hist.length - 1]])) return;   // 記録が増えた時だけ描き直す(軽量化)
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
   ctx.fillStyle = "#e9e4d0"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "rgba(120,110,80,.35)"; ctx.lineWidth = 1;

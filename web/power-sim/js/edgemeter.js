@@ -83,8 +83,7 @@ function scan(root){
   });
 }
 function start(){
-  scan(); var q=0;
-  new MutationObserver(function(){if(!q)q=setTimeout(function(){q=0;scan()},120)}).observe(document.body,{childList:true,subtree:true});
+  scan(); PPPut.watch(SEL,120,function(){scan()});
   if(!ro)window.addEventListener('resize',function(){document.querySelectorAll('.em').forEach(draw)});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

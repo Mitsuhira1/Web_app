@@ -381,6 +381,8 @@
   function frame(t) {
     var dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016; lastT = t;
     var s = getSim();
+    // 見えているかは、針を動かす前に全部まとめて読む(読む・書くを交互にすると、そのたびに画面の配置を計算し直させて重い。軽量化。読む値は同じ)
+    Object.keys(DEFS).forEach(function (id) { (DEFS[id].inst || []).forEach(function (q) { q.seen = q.el.offsetParent !== null; }); });
     Object.keys(DEFS).forEach(function (id) {
       var d = DEFS[id]; if (!s || !d.inst) return;
       var vis = d.inst.filter(function (q) { return q.el.isConnected; });
@@ -398,7 +400,7 @@
       vis.forEach(function (q) {
         if (!q.g || !q.needle) return;
         // 見えていない所(ほかのタブ)の調節計は、針を今の値に置くだけ(見せた時に針が飛んでこない)
-        if (q.el.offsetParent === null || document.hidden) { q.nx = pos; q.nv = 0; q.cx = cmd; q.cv = 0; }
+        if (!q.seen || document.hidden) { q.nx = pos; q.nv = 0; q.cx = cmd; q.cv = 0; }
         else {
           if (q.nx == null) { q.nx = pos; q.nv = 0; }
           if (q.cx == null) { q.cx = cmd; q.cv = 0; }

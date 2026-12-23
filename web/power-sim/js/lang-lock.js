@@ -281,8 +281,6 @@
   } catch (e) { begin(); }
   setTimeout(begin, 2500);
   document.addEventListener('click', function () { soon(60); }, true);   // 画面・窓を開いた時に、出てきたボタンを測る
-  new MutationObserver(function (ms) {
-    for (var i = 0; i < ms.length; i++) if (ms[i].addedNodes.length) { soon(200); return; }
-  }).observe(document.body, { childList: true, subtree: true });
+  PPPut.watch('*:not(br)', 200, function () { scan(); });   // 数字の書き換えだけの時は 1 秒に 1 回(js/put.js)
   window.PPSLangLock = { scan: function () { scan(); } };
 })();
