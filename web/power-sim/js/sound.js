@@ -430,7 +430,9 @@
     var rate = dt > 0 ? Math.abs(ins - wasIns) / dt : 0;
     if (rate > 0.0004) { rodStill = 0; driveStart(); } else if (drv && (rodStill += dt) >= 0.12) driveStop();
   }
+  var rbState = null;   // 計器の音(js/instr-sound.js)に渡す 1号機の状態
   function update(s, bs, info) {
+    rbState = s;
     var now = performance.now(), dt = lastT ? Math.min(0.5, (now - lastT) / 1000) : 0; lastT = now;
     var cur = { brk: !!(bs && bs.tb && bs.tb.brk), run: runList(bs), ins: s.rodInsertion, eccsV: bs && bs.eccs ? bs.eccs.vPos || 0 : 0,
       dump: bs ? bs.dumpFrac || 0 : 0, msiv: !!info.msiv, p: s.drumPressureMPa, sv: prev ? prev.sv : s.drumPressureMPa > 8.3, simT: s.t };
@@ -643,6 +645,8 @@
     s.connect(f); f.connect(g); g.connect(master); s.start(t);
   }
   var api = {
+    // js/instr-sound.js(計数音・記録計)が使う: 音を出せる時だけ返す。simState は今の計算の状態
+    bus: function () { return ready() ? { ctx: ctx, out: master } : null; }, simState: function () { return PLANT === 'rbmk' ? rbState : gsim && gsim.getState(); }, log: log,
     update: update,
     caution: function () { one(pick('beep', BEEP), 0.5); },          // 押した操作ができない時
     test: function () { one('alarm/alarm_01', 0.12, true, 1, null, function (h) { h.g.gain.setTargetAtTime(0, ctx.currentTime + 1.4, 0.03); h.src.stop(ctx.currentTime + 1.6); }); },        // 警報の試験
