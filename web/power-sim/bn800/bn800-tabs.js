@@ -77,9 +77,9 @@
       (dig ? '<span class="dig"><span data-bv="' + dig + '">0</span><span class="unit">' + unit + '</span></span>' : '') + '</div>';
   }
   function ttl(t, tag, extra) { return '<div class="pttl"><span class="mp">' + t + '</span><span class="tagplate">' + tag + '</span>' + (extra || '') + '</div>'; }
-  function rec(id, tag, pens) {
+  function rec(id, tag, pens, below) {
     return '<div class="panel grow">' + ttl('記録計', tag) + '<div class="tleg">' + pens.map(function (p) { return '<span class="lab"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }).join('') +
-      '</div><div class="tbox"><canvas id="' + id + '"></canvas></div></div>';
+      '</div><div class="tbox"><canvas id="' + id + '"></canvas></div>' + (below || '') + '</div>';
   }
 
   function MOT(t, tag, nm, k, drain) {
@@ -212,7 +212,7 @@
     '<div><span class="lab">КС 引抜</span><span class="grow">' + ind('出力 105%', 'blkP') + ind('周期 短', 'blkT') + ind('АЗ 作動', 'blkA') + '</span></div>' +
     '<div><span class="lab">АРМ (РС)</span><span class="grow">' + ind('投入 許可', 'armOk', 'gn') + ind('自動', 'armA', 'wh') + '</span></div>' +
     '<div><span class="lab">出力降下</span><span class="grow">' + ind('АП 作動', 'apOn') + '</span></div></div></div>';
-  nis += rec('b7trN', '13-81', [['中性子束 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['周期', '#2d7a36'], ['燃料 温度', '#8a5a14']]) + '</div>';
+  nis += rec('b7trN', '13-81', [['中性子束 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['周期', '#2d7a36'], ['燃料 温度', '#8a5a14']], PPPrLamps.html(['PR-1', 'PR-2', 'PR-3', 'PR-4'])) + '</div>';
   nis += '</div></div>';
 
   /* ---- 安全系・保護 ---- */
@@ -446,6 +446,7 @@
     O.azOn = g.azActive; O.azRdy = !g.azActive;
     O.z0L = g.powerFrac > 1.07; O.z1L = g.period > 0 && g.period < 20; O.z2L = g.tOut > 560; O.z3L = g.powerFrac > 0.05 && g.flowFrac < 0.7 * Math.max(g.powerFrac, 0.4);
     O.z4L = g.pumpOn.filter(Boolean).length < 2; O.z5L = !!al.NA_LVL_LO; O.z6L = !!al.SG_H2; O.z7L = g.paz > 0.05;
+    PPPrLamps.set(O, [100.4, 99.7, 100.2, 99.5].map(function (k) { return g.powerFrac * k; }), 105, 110, g.azActive, sim.azReason === '出力 110%');   // 105 % = КС 引抜阻止、110 % = АЗ
     Object.assign(O, { anN1: g.powerFrac > 1.05, anN2: g.period > 0 && g.period < 20, anN3: g.tOut > 560, anN4: O.z3L, anN5: O.z4L, anN6: !!al.NA_LVL_LO, anN7: !!al.SG_H2, anN8: g.paz > 0.05,
       anN9: g.azActive, anNA: !g.rsAuto, anNB: (sim.setback || 0) > 0, anNC: O.blkP || O.blkT });
     [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 最後の段の端数だけ予備窓で埋める (空の段は作らない)
