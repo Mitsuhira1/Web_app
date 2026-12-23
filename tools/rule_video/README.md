@@ -17,7 +17,7 @@ node tools/build_rule_steps.cjs --text-only    # docs/mockups/rules-video/<id>-r
 
 ## 仕組み
 - `engine.cjs`: ページの時計(setTimeout・rAF・performance.now・CSS の動き)を 0.25 倍で流してコマ落ちを防ぎ、コマの時刻から動画の時間に直す。
-  CPU の手は台本どおりにする(worker への `cpuChoose` を横取り)。`__hold` で CPU を止め、`__holdResult` で結果の画面を止める(説明の間だけ)。規則・盤の描き方はアプリのまま。
+  CPU の手は台本どおりにする(worker への `cpuChoose` を横取り)。`__hold` の間は CPU の返事を待たせ、`__holdResult` で結果の画面を止める(説明の間だけ)。規則・盤の描き方はアプリのまま。
 - `overlay.js`: 注釈(説明の文・囲み・名札・番号・矢印・カーソル)。時間は「動画の上の時間」で書く。
 - `mancala.cjs`: 台本。見せない手(`prefix`)は `mancala-sim.cjs` で探した。
 - `daifugo.cjs`: 台本。配り方(seed)を決め、CPU の手は始める前に全部入れておく(CPU が考え始めた後に入れると、CPU が自分の手を打ってしまう)。

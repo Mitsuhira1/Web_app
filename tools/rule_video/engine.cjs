@@ -7,7 +7,8 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 
-const R = 0.25; // ページの時計の速さ(実時間に対して)
+const DRY = !!process.env.RV_DRY; // 台本の試し(録らずに速く流して、かぶり・文の入り・手順の誤りだけを見つける)
+const R = DRY ? 1 : 0.25; // ページの時計の速さ(実時間に対して)
 const URL = process.env.RV_URL || 'http://localhost:8400/pc-firebase/';
 
 const TIMEWARP = (R) => `(() => {
@@ -27,6 +28,7 @@ async function launch() {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(TIMEWARP(R));
   const page = await ctx.newPage();
+  await page.route(/gstatic/, (r) => r.abort()); // 通信の部品は使わない(手元で配る時)
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Animation.enable');
@@ -42,7 +44,7 @@ async function openGame(env, id, setupFn, o = {}) {
   const { page, wait } = env;
   if (await page.getByText('スキップ').count()) await page.getByText('スキップ').click();
   await wait(400);
-  await page.evaluate(() => { Object.assign(S.set, { speed: 'ゆっくり', cutin: true, reduce: false, cursor: '手番のみ', cpuLen: 'ふつう', sound: false, bgm: false }); });
+  await page.evaluate((o) => { Object.assign(S.set, { speed: 'ゆっくり', cutin: true, reduce: false, cursor: '手番のみ', cpuLen: 'ふつう', sound: false, bgm: false }, o); }, { ...(o.set || {}), ...(DRY ? { speed: '速い' } : {}) });
   await page.click(`[data-tile="${id}"]`);
   await page.getByText('進む', { exact: true }).click();
   await wait(400);
@@ -55,10 +57,11 @@ async function openGame(env, id, setupFn, o = {}) {
     const pm = worker.postMessage.bind(worker);
     worker.postMessage = (msg) => {
       if (msg && msg.fn === 'newMatchNamed' && window.__seed) msg = { ...msg, args: [msg.args[0], msg.args[1], window.__seed, ...msg.args.slice(3)] };
-      if (msg && msg.fn === 'cpuChoose' && window.__cpuQ.length) { const r = window.__cpuQ.shift(); setTimeout(() => worker.onmessage({ data: { id: msg.id, r, ms: 1 } }), 0); return; }
+      // CPU の手: __hold の間は返事を待たせ、__cpuAllow に入れた数だけ返す(前は modalPause を使ったが、js/modal-pause.js が時計ごと止めるようになった)
+      if (msg && msg.fn === 'cpuChoose') { const give = () => { if (window.__cpuAllow > 0) window.__cpuAllow--; else if (window.__hold) { setTimeout(give, 40); return; }
+        if (window.__cpuQ.length) worker.onmessage({ data: { id: msg.id, r: window.__cpuQ.shift(), ms: 1 } }); else pm(msg); }; setTimeout(give, 0); return; }
       pm(msg);
     };
-    const mp = modalPause; window.modalPause = () => window.__hold || mp();
     const sr = showResult; window.showResult = function () { if (window.__holdResult) { window.__resultPending = () => sr(); return; } return sr(); };
   }, { seed: o.seed || null, q: o.cpuQ || [], hold: !!o.hold });
   await page.click('[data-start]');
@@ -69,14 +72,14 @@ async function openGame(env, id, setupFn, o = {}) {
 // who[k] は k 手目が人の手か(CPU の手は、CPU が考え始める前に台本へまとめて入れておく)
 async function replay(env, moves, who, o = {}) {
   const { page, wait } = env;
-  await page.evaluate(({ q, queued }) => { if (!queued) window.__cpuQ.push(...q); window.__hold = false; S.set.reduce = true; render(); }, { q: moves.filter((_, k) => !who[k]), queued: !!o.queued });
+  await page.evaluate(({ q, queued }) => { if (!queued) window.__cpuQ.push(...q); window.__hold = true; window.__cpuAllow = q.length; S.set.reduce = true; render(); }, { q: moves.filter((_, k) => !who[k]), queued: !!o.queued });
   await page.waitForFunction(() => !document.querySelector('#cutlayer .cutin'));
   for (let k = 0; k < moves.length; k++) {
     if (!who[k]) continue;
     await page.waitForFunction((k) => view && view.moves === k && view.human && !busy, k, { timeout: 60000 });
     await page.evaluate((m) => humanMove(m), moves[k]);
   }
-  await page.waitForFunction((n) => view && view.moves === n && !busy, moves.length, { timeout: 60000 });
+  await page.waitForFunction((n) => view && view.moves === n && (!busy || !view.human), moves.length, { timeout: 60000 }); // 次が CPU の番の時は、返事を待たせている間ずっと busy
   if (!o.queued && await page.evaluate(() => window.__cpuQ.length)) throw new Error('台本の CPU の手が残った');
   await page.evaluate(() => { window.__hold = true; S.set.reduce = false; render(); });
   await wait(600);
@@ -85,9 +88,12 @@ async function replay(env, moves, who, o = {}) {
 // 1 本録る。scenario はページの中で動く async 関数(overlay.js の T を使う)
 async function record(env, out, scenario, args, K) {
   const { page, cdp } = env;
+  if (DRY) { K *= 0.3; page.on('console', (m) => { if (process.env.RV_DRY > 1) console.log('  ', m.text().slice(0, 200)); }); }
   const overlay = fs.readFileSync(path.join(__dirname, 'overlay.js'), 'utf8');
   await page.evaluate(({ src, K }) => { window.__TUT_K = K; document.querySelector('#tut')?.remove(); (0, eval)(src); }, { src: overlay, K });
   await page.evaluate(() => document.fonts.ready);
+  if (DRY && process.env.RV_SHOT) { let i = 0; const nm = path.join(process.env.RV_SHOT, path.basename(out, '.mp4')); await page.exposeFunction('__shot', () => page.screenshot({ path: `${nm}-${i++}.png` }).then(() => 0)); }
+  if (DRY) { const t = Date.now(); await page.evaluate(`(${scenario})(${JSON.stringify(args || {})})`); console.log('試し ○', path.basename(out), ((Date.now() - t) / 1000).toFixed(1) + 's'); return 0; }
   const frames = [];
   const onFrame = (f) => { frames.push({ t: f.metadata.timestamp, d: f.data }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); };
   cdp.on('Page.screencastFrame', onFrame);
@@ -123,4 +129,4 @@ function encode(frames, t0, t1, out, K) {
   return dur;
 }
 
-module.exports = { launch, openGame, replay, record, R };
+module.exports = { launch, openGame, replay, record, R, DRY };

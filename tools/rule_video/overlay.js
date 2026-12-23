@@ -13,7 +13,7 @@
   const T = (window.T = {});
   T.K = K;
   T.sleep = (ms) => new Promise((r) => setTimeout(r, ms * K));
-  T.until = async (fn, maxMs = 60000) => { const t0 = performance.now(); while (!fn()) { if (performance.now() - t0 > maxMs * K) throw new Error('until: ' + fn); await T.sleep(40); } };
+  T.until = async (fn, maxMs = 60000) => { const t0 = performance.now(); while (!fn()) { if (performance.now() - t0 > Math.max(12000, maxMs * K)) throw new Error('until: ' + fn); await T.sleep(40); } };
   const css = `
   #tut{position:fixed;inset:0;pointer-events:none;z-index:2147483000;font-family:"Zen Maru Gothic",sans-serif;transition:opacity ${300 * K}ms ease}
   #tut.hide{opacity:0}
@@ -30,6 +30,8 @@
   .tut-cap.on{transform:translate(-50%,0)}
   .tut-cap.tut-side{left:auto;bottom:auto;transform:translateY(8px);white-space:normal;word-break:auto-phrase;line-break:strict;font-size:25px;line-height:1.55;padding:14px 18px 15px 18px;max-width:none}
   .tut-cap.tut-side.on{transform:none}
+  .tut-cap.tut-bar{bottom:auto;transform:translate(-50%,8px);font-size:27px;line-height:1.4;padding:7px 24px 9px 20px;border-radius:14px;max-width:none}
+  .tut-cap.tut-bar.on{transform:translate(-50%,0)}
   .tut-cap em{font-style:normal;color:#D9541A;font-weight:900;display:inline;font-size:inherit;margin:0;padding:0}
   .tut-lab{position:absolute;transform:translate(-50%,-50%) scale(.9);background:#fff;color:${AC_DARK};border:3px solid ${AC};border-radius:999px;
     padding:3px 16px 4px;font-size:23px;font-weight:900;white-space:nowrap;box-shadow:0 5px 14px rgba(0,0,0,.3)}
@@ -61,7 +63,8 @@
   const fadeOut = (el) => { el.classList.remove('on'); setTimeout(() => el.remove(), 500 * K); };
 
   // カットイン・結果の画面が出ている間は、注釈を全部隠す
-  const blocked = () => !!document.querySelector('#cutlayer .cutin') || (document.querySelector('#result') && !document.querySelector('#result').hidden);
+  // T.blockSel: ほかにも隠したい盤の演出(判定の札など)があれば、セレクタを入れておく
+  const blocked = () => !!document.querySelector('#cutlayer .cutin') || !!(T.blockSel && document.querySelector(T.blockSel)) || (document.querySelector('#result') && !document.querySelector('#result').hidden);
   T.blocked = blocked;
   (function watch() { root.classList.toggle('hide', blocked()); requestAnimationFrame(watch); })();
   T.noCut = () => T.until(() => !document.querySelector('#cutlayer .cutin'));
@@ -109,6 +112,7 @@
     const cs = getComputedStyle(el), w = el.offsetWidth, h = el.offsetHeight, l = parseFloat(el.style.left), t = parseFloat(el.style.top);
     if (el.classList.contains('tut-lab') || el.classList.contains('tut-badge')) return { l: l - w / 2, t: t - h / 2, r: l + w / 2, b: t + h / 2 };
     if (el.classList.contains('tut-side')) return { l, t, r: l + w, b: t + h };
+    if (el.classList.contains('tut-bar')) return { l: l - w / 2, t, r: l + w / 2, b: t + h };
     const r = el.getBoundingClientRect(); return { l: r.left, t: r.top - (parseFloat(cs.transform.split(',')[5]) || 0), r: r.right, b: r.bottom };
   };
   const hit = (a, b, m = 2) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > m && Math.min(a.b, b.b) - Math.max(a.t, b.t) > m;
@@ -138,6 +142,7 @@
   // ---- 説明の文(盤の下の空いた所。1 つだけ。新しい文に入れ替える時は、いったん消してから出す)
   let capEl = null;
   T.cap = async (html) => {
+    if (html) console.log('文', (performance.now() / 1000).toFixed(1), html);
     if (capEl) { fadeOut(capEl); capEl = null; await T.sleep(380); }
     if (!html) return;
     const d = document.createElement('div'); d.className = 'tut-fade tut-cap'; d.innerHTML = html;
@@ -145,6 +150,10 @@
       const b = T.capBox; d.classList.add('tut-side'); d.innerHTML = html.replace(/<br\s*\/?>/g, ''); Object.assign(d.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px' });
       root.appendChild(d); on(d); capEl = d;
       if (b.maxH && d.offsetHeight > b.maxH) throw new Error(`説明の文が欄に入らない(${d.offsetHeight}>${b.maxH} 幅${b.width}): ` + d.textContent);
+    } else if (T.capBar) { // 盤のすぐ下の空いた所に、1 行で出す(盤の下にボタンが無いゲーム)
+      const b = T.capBar; d.classList.add('tut-bar'); d.innerHTML = html.replace(/<br\s*\/?>/g, ''); d.style.left = b.x + 'px'; d.style.top = b.top + 'px';
+      root.appendChild(d); on(d); capEl = d;
+      if (d.offsetWidth > b.maxW || d.offsetHeight > b.maxH) throw new Error(`説明の文が欄に入らない(${d.offsetWidth}×${d.offsetHeight}): ` + d.textContent);
     } else {
       const wrap = document.querySelector('#boardwrap').getBoundingClientRect();
       d.style.left = (wrap.left + wrap.width / 2) + 'px';
@@ -152,6 +161,7 @@
       if (d.getBoundingClientRect().width > 860) throw new Error('説明の文が長すぎる: ' + d.textContent);
     }
     T.check(d, b4rect(d));
+    if (window.__shot) { await new Promise((r) => setTimeout(r, 500)); await window.__shot(); } // 台本の試しの時だけ: 文が出た画面を撮る
   };
   // ---- 番号(石をまいた順)
   T.badge = (id, n, at) => {
@@ -193,6 +203,7 @@
     cur.classList.add('down');
     const r = document.createElement('div'); r.className = 'tut-rip'; r.style.left = cx + 'px'; r.style.top = cy + 'px'; root.appendChild(r); setTimeout(() => r.remove(), 700 * K);
     await T.sleep(130);
+    if (typeof el === 'function') el = el(); // 押す間に描き直されても、今ある物を押す
     if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await T.sleep(120); cur.classList.remove('down');
   };
