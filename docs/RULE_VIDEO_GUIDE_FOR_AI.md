@@ -196,10 +196,11 @@ ffmpeg -v error -y -ss 12 -i out.mp4 -frames:v 1 -vf scale=960:-1 one.png
 | バトルシップ(battleship) | 公開済み(2026-12-23) | bs-v4-step1〜5(5 本) | `tools/rule_video/battleship.cjs`(共通 `nine.cjs`) |
 | 6ニムト(take6) | 公開済み(2026-12-23) | t6-v3-step1〜6(6 本) | `tools/rule_video/five.cjs` |
 | インカの黄金(incangold) | 公開済み(2026-12-23) | ig-v3-step1〜5(5 本) | `tools/rule_video/five.cjs` |
-| 神経衰弱(memory) | 録り直した・公開待ち(2026-12-23) | mm-v3-step1〜6(6 本) | `tools/rule_video/memory.cjs`(共通 `nine.cjs`) |
-| ほかの 51(下の一覧) | まだ(以前の作り方の動画 3 本ずつ。2 章の問題がある) | `<略号>-step1〜3.mp4` | なし |
+| 神経衰弱(memory) | 公開済み(2026-12-23) | mm-v3-step1〜6(6 本) | `tools/rule_video/memory.cjs`(共通 `nine.cjs`) |
+| ヨット(yacht) | 作成済み・公開待ち(2026-12-23) | ya-v2-step1〜7(7 本) | `tools/rule_video/yacht.cjs`(共通 `nine.cjs`) |
+| ほか | `docs/RULE_VIDEO_STATUS.md` を見る(旧版のままは 5 ゲーム) | | |
 
-まだのゲーム(`js/rules-steps.js` の ID): gogo・reversi・connect4・gomoku・hex・morris・checkers・chess・dots・hitblow・hare・chinese・ludo・backgammon・go・yacht・mahjong・life・hanafuda・sevens・speed・poker・holdem・blackjack・uno・solitaire・spider・slide・bunyo・pakuris・mine・mineVersus・bozu・wolf・roulette・war・takoyaki・butanoshippo・oldmaid・hearts・ginrummy・vulture・goita・quarto・geister・rummikub・pegsolitaire・munage・liarsdice・blokus・quoridor・chinchiro
+まだのゲーム(`js/rules-steps.js` の ID): chinese・ludo・backgammon・go・mahjong
 - 作り直したら `tools/build_rule_steps.cjs` の `REMADE` に足し、この表を直す。
 - 盤の種類で、見本にする台本が違う: 盤のマスを押すゲーム(将棋・5五将棋・チェスなど)は `shogi.cjs`(駒を押す → 点 → 行き先、成るかの確認、アプリの「駒の一覧」を開いて見せる形)、盤が SVG(マンカラ・リバーシ・碁など)は `mancala.cjs`、札・HTML の卓(トランプ・花札など)は `daifugo.cjs`。落ち物(ぶにょぶにょ・パクリス)・リアルタイム(スピード)・1 人用(ソリティア・スライド)は時計の扱いに注意(ページの時計を遅くしているので、操作のタイミングもページの時間で考える)。
 

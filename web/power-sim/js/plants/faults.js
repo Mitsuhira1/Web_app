@@ -135,6 +135,8 @@
           if (s) st[key] = (s.mode === 'freeze' && s.frozenKeys && typeof s.frozenKeys[key] === 'number') ? s.frozenKeys[key] : this._fInd(ch, st[key]);
         }
       }
+      // 盤の事象記録には故障の種明かしを出さない (教官用の記録 this.events には残る)
+      if (Array.isArray(st.events)) st.events = st.events.filter(function (ev) { return ev.code !== 'FAULT_INJECT' && ev.code !== 'FAULT_CLEAR'; });
       st.trueValues = tv; st.instruments = inst; st.faults = this.getFaults();
       if (opt.post) opt.post.call(this, st);   // 号機ごとの計算値 (計器から計算して出す表示) のやり直し
       return st;

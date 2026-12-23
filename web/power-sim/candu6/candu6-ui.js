@@ -24,7 +24,7 @@
   STRIPS.forEach(function (s) {
     var row = document.createElement('div'); row.className = 'strip';
     var rz = s[6] != null ? '<div class="rz" style="left:' + ((s[6] - s[3]) / (s[4] - s[3]) * 100) + '%;right:0"></div>' : '';
-    row.innerHTML = '<span class="tg">' + s[0] + '</span><span class="lb">' + s[1] + '</span><div class="scale">' + rz + '<div class="ptr"></div></div><div class="dwin num"><span>0</span><small>' + s[2] + '</small></div>';
+    row.innerHTML = '<span class="tg">' + s[0] + '</span><span class="lb">' + s[1] + '</span><div class="scale" data-range="' + s[3] + ',' + s[4] + '">' + rz + '<div class="ptr"></div></div><div class="dwin num"><span>0</span><small>' + s[2] + '</small></div>';
     $('strips').appendChild(row); stripEls.push({ ptr: row.querySelector('.ptr'), val: row.querySelector('.dwin span') });
   });
 
@@ -46,10 +46,10 @@
   // ---------------- ポンプ
   var pEls = [];
   for (var i = 0; i < 4; i++) (function (i) {
-    var r = document.createElement('div'); r.className = 'pumprow'; r.style.gridTemplateColumns = '54px 12px 40px 40px 1fr';
-    r.innerHTML = '<span class="nm">HTP-' + (i + 1) + '</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
+    var r = document.createElement('div');
+    r.innerHTML = '<span class="lbl">HTP-' + (i + 1) + '</span><button class="grn">起動</button><button>停止</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
     var b = r.querySelectorAll('button'); b[0].onclick = function () { sim.pumpStart(i); }; b[1].onclick = function () { sim.pumpStop(i); };
-    $('pOps').appendChild(r); pEls.push({ lamp: r.querySelector('.lamp'), val: r.querySelector('.dwin span') });
+    $('pOps').appendChild(r); pEls.push({ b: b, val: r.querySelector('.dwin span') });
   })(i);
 
   // ---------------- 操作 (data-a)
@@ -86,7 +86,7 @@
   };
   window.candu6Act = ACT;
   document.getElementById('board').addEventListener('click', function (e) { var b = e.target.closest('button[data-a]'); if (b && ACT[b.dataset.a]) ACT[b.dataset.a](sim, b); });
-  $('azCover').onclick = function () { $('azCover').classList.add('open'); $('azBtn').hidden = false; setTimeout(function () { $('azCover').classList.remove('open'); $('azBtn').hidden = true; }, 8000); };
+  var azOpen = false, azCover = PPCover($('azGuard'), function () { azOpen = !azOpen; azCover.set(azOpen); $('azBtn').disabled = !azOpen; }); azCover.set(false); $('azBtn').disabled = true;
   $('azBtn').onclick = function () { sim.tripSDS1('手動'); };
 
   // ---------------- 設定・模擬速度
@@ -126,6 +126,7 @@
   }
   var rc = $('rec'), rx = rc.getContext('2d');
   function drawRec() {
+    var rh = rc.clientHeight, rw = rc.clientWidth; if (rh > 20 && (rc.height !== rh || rc.width !== rw)) { rc.height = rh; rc.width = rw; }
     var w = rc.width, h = rc.height; rx.fillStyle = '#ddd6bd'; rx.fillRect(0, 0, w, h); rx.strokeStyle = '#b9b29a'; rx.lineWidth = 1;
     for (var k = 1; k < 5; k++) { rx.beginPath(); rx.moveTo(0, h * k / 5); rx.lineTo(w, h * k / 5); rx.stroke(); }
     [['#c22e1f', function (p) { return p.n / 120; }], ['#2456a8', function (p) { return (p.t - 200) / 130; }], ['#2e7d32', function (p) { return p.p / 6; }]].forEach(function (pen) {
@@ -134,10 +135,12 @@
     });
   }
 
+  // 押ボタンの光り方 (css/panel-std.css): 運転中は「起動」、停止中は「停止」。回り上がり・惰性で回り下がりの間は、光っている方が点滅
+  function pumpBtns(b, on, rpm, rated) { var up = on && rpm < rated * 0.9, dn = !on && rpm > rated * 0.03; b[0].classList.toggle('on', !!on); b[0].classList.toggle('blink', !!up); b[1].classList.toggle('on', !on); b[1].classList.toggle('blink', !!dn); }
   function render() {
     var g = sim.getState();
     $('hMWe').textContent = fmt(g.elecMW); $('hMWt').textContent = fmt(g.thermalMW); $('hSet').textContent = fmt(g.powerSet * 100, 1); $('hClock').textContent = hms(simT);
-    $('tabStat').textContent = '1次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃ ' + fmt(g.htP, 2) + ' MPa  主蒸気 ' + fmt(g.steamP, 2) + ' MPa  ' + (g.mode === 'normal' ? '通常モード' : '代替モード');
+    $('tabStat').textContent = '一次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃ ' + fmt(g.htP, 2) + ' MPa  主蒸気 ' + fmt(g.steamP, 2) + ' MPa  ' + (g.mode === 'normal' ? '通常モード' : '代替モード');
     $('wPow').textContent = fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 4 : 1); $('wLr').textContent = fmt(g.logRate, 2);
     $('wRho').textContent = fmt(g.rhoMk.total, 2); $('wXe').textContent = fmt(g.xeRel, 2);
     var adj = g.adjBank.reduce(function (a, b) { return a + b; }, 0) / 7, mca = g.mca.reduce(function (a, b) { return a + b; }, 0) / 4;
@@ -146,7 +149,7 @@
     STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; stripEls[i].val.textContent = fmt(v, s[7]); });
     var test = Date.now() < testUntil;
     for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
-    g.pumpOn.forEach(function (o, i) { pEls[i].lamp.className = 'lamp ' + (o ? 'r' : 'g'); pEls[i].val.textContent = fmt(g.pumpRpm[i]); });
+    g.pumpOn.forEach(function (o, i) { pumpBtns(pEls[i].b, o, g.pumpRpm[i], sim.def.pumpRpmRated); pEls[i].val.textContent = fmt(g.pumpRpm[i]); });
     $('bModeN').classList.toggle('on', g.mode === 'normal'); $('bModeA').classList.toggle('on', g.mode !== 'normal');
     $('bRrsA').classList.toggle('on', g.rrsAuto); $('bRrsM').classList.toggle('on', !g.rrsAuto);
     $('wFp').textContent = g.feedPumps; $('fpUp').classList.toggle('on', g.feedPumps > 0); $('fpDn').classList.toggle('on', g.feedPumps === 0);
@@ -157,7 +160,7 @@
     $('wRpm').textContent = fmt(g.rpm) + ' rpm';
     $('bPzA').classList.toggle('on', sim.htPAuto); $('bPzM').classList.toggle('on', !sim.htPAuto); $('wHtP').textContent = fmt(g.htP, 2);
     $('sdcLamp').className = 'lamp ' + (g.sdcOn ? 'r' : 'g');
-    $('evlog').innerHTML = g.events.slice(-5).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>');
+    $('evlog').innerHTML = g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>');
     if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
   }
   var acc = 0, last = performance.now();
@@ -169,53 +172,7 @@
   requestAnimationFrame(loop);
 })();
 
-/* ---------------- 系統盤 */
-(function () {
-  'use strict';
-  var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('sysSvg'), fmt = window.candu6Fmt;
-  function el(tag, a, txt) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; }
-  function pipe(d, c) { return el('path', { d: d, fill: 'none', stroke: c || '#9aa0a4', 'stroke-width': 6, 'stroke-linejoin': 'round' }); }
-  function label(x, y, t) { return el('text', { x: x, y: y, fill: '#e8e6da', 'font-size': 12, 'font-weight': 700 }, t); }
-  var V = [];
-  function val(x, y, unit, fn) { el('rect', { x: x, y: y - 14, width: 76, height: 18, fill: '#0b0e0b', stroke: '#555' }); var t = el('text', { x: x + 72, y: y, fill: '#9fe870', 'font-size': 12, 'text-anchor': 'end', 'font-family': 'Consolas,monospace' }, ''); V.push([t, fn, unit]); }
-  // カランドリア (横置き)
-  el('rect', { x: 60, y: 260, width: 300, height: 190, fill: '#5a6470', stroke: '#c8ccd0', 'stroke-width': 2, rx: 0 });
-  for (var i = 0; i < 9; i++) el('line', { x1: 70, y1: 278 + i * 20, x2: 350, y2: 278 + i * 20, stroke: '#d0a060', 'stroke-width': 3 });
-  label(70, 250, 'カランドリア (減速材 D2O) / 燃料チャネル 380 本');
-  val(220, 505, '%', function (g) { return fmt(g.powerFrac * 100, 1) + ' %'; }); label(130, 505, '中性子出力');
-  // ヘッダ・SG・ポンプ (2 ループ)
-  [0, 1].forEach(function (L) {
-    var x = 470 + L * 250;
-    el('rect', { x: x, y: 90, width: 70, height: 200, fill: '#4b5f6e', stroke: '#c8ccd0', 'stroke-width': 2 }); label(x + 6, 80, 'SG-' + (L * 2 + 1) + '/' + (L * 2 + 2));
-    el('circle', { cx: x + 35, cy: 390, r: 24, fill: '#46505a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(x + 4, 434, 'HTP-' + (L * 2 + 1) + '/' + (L * 2 + 2));
-    pipe('M360 ' + (300 + L * 60) + ' H' + (x - 30) + ' V110 H' + x, '#d9803a');
-    pipe('M' + (x + 70) + ' 270 H' + (x + 90) + ' V390 H' + (x + 59));
-    pipe('M' + (x + 11) + ' 390 H' + (x - 50) + ' V' + (420 + L * 20) + ' H360', '#6a9fd0');
-    val(x - 20, 150, '℃', function (g) { return fmt(g.tOut) + ' ℃'; });
-    val(x + 20, 482, '℃', function (g) { return fmt(g.tIn) + ' ℃'; }); label(x + 20, 500, '入口ヘッダ');
-  });
-  label(726, 655, '8 の字 2 ループ (出口→SG→HTP→入口)');
-  // 加圧器
-  el('rect', { x: 400, y: 60, width: 40, height: 110, fill: '#4b5f6e', stroke: '#c8ccd0', 'stroke-width': 2 }); label(380, 50, '加圧器');
-  val(380, 195, '', function (g) { return fmt(g.htP, 2) + ' MPa'; }); val(380, 215, '', function (g) { return fmt(g.pzrLevel * 100) + ' %'; });
-  // 蒸気・タービン
-  pipe('M540 100 V40 H960', '#e0e0e0'); pipe('M790 100 V40');
-  el('polygon', { points: '960,20 1080,0 1080,120 960,100', fill: '#56606a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(900, 128, 'タービン');
-  el('circle', { cx: 1160, cy: 60, r: 40, fill: '#56606a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(1130, 120, '発電機');
-  el('line', { x1: 1080, y1: 60, x2: 1120, y2: 60, stroke: '#c8ccd0', 'stroke-width': 6 });
-  val(630, 70, '', function (g) { return fmt(g.steamP, 2) + ' MPa'; }); label(630, 92, '主蒸気'); val(1120, 150, '', function (g) { return fmt(g.elecMW) + ' MW'; }); val(1120, 170, '', function (g) { return fmt(g.rpm) + ' rpm'; });
-  el('rect', { x: 960, y: 220, width: 160, height: 80, fill: '#46505a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(1050, 214, '復水器');
-  pipe('M1020 110 V220', '#e0e0e0'); pipe('M900 40 V180 H990 V220', '#e0e0e0'); label(860, 198, 'CSDV'); val(830, 230, '', function (g) { return fmt(g.csdv * 100) + ' %'; });
-  pipe('M1040 300 V700 H458 V250 H470', '#6ab04c'); pipe('M708 700 V250 H720', '#6ab04c'); label(1060, 640, '給水 (187 ℃, 推定)'); val(1060, 665, '', function (g) { return fmt(g.feedFlow) + ' kg/s'; });
-  val(970, 270, '', function (g) { return fmt(g.vacuum) + ' kPa'; });
-  // 減速材系
-  pipe('M100 450 V600 H330 V450', '#7fb3d5'); el('rect', { x: 180, y: 580, width: 70, height: 40, fill: '#46505a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(160, 640, '減速材 熱交換器');
-  val(260, 560, '', function (g) { return fmt(g.tMod, 1) + ' ℃'; });
-  setInterval(function () {
-    if (document.getElementById('sysTab').style.display === 'none') return;
-    var g = window.candu6Sim().getState(); V.forEach(function (v) { v[0].textContent = v[1](g); });
-  }, 300);
-})();
+/* 系統盤の絵は js/np-sysdiag.js */
 (function () { var q = new URLSearchParams(location.search).get('ic'); if (!q) return; document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x.dataset.ic === q); }); })();
 
 (function () {

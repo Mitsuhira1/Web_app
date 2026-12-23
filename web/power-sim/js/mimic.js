@@ -122,6 +122,7 @@
       }
       L.over += s;
     };
+    m.under = function (s) { L.under = (L.under || "") + s; };   // 配管より下に描く物 (中を配管が通る容器など)
     m.raw = function (s, top) { if (top) L.top += s; else L.over += s; };
     // 他の系統へ(配管の端の三角)
     m.arrow = function (x, y, dir, c) {
@@ -161,7 +162,7 @@
         }).join("");
       }).join("");
       return '<svg class="mm-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><rect width="' + W + '" height="' + H + '" fill="' + BG + '"/>' + sv + screws
-        + L.base + L.overPipe + L.gaps + L.over + L.arrows + L.tiles + L.top + "</svg>" + ov.join("");
+        + (L.under || "") + L.base + L.overPipe + L.gaps + L.over + L.arrows + L.tiles + L.top + "</svg>" + ov.join("");
     };
     // 動く物をつかむ
     var E = null;

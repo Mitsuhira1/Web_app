@@ -118,10 +118,6 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 #coreMap{height:110px !important;width:auto !important;max-width:100%;display:block;margin:0 auto}
 .evlog{height:66px;overflow:hidden;background:#0b0e0b;color:#dce8c8;font-size:10.5px;line-height:13px;padding:2px 5px;font-family:Consolas,monospace}
 .sbtn{min-width:26px}
-#azGuard{display:flex;align-items:center;gap:10px}
-#azCover{width:86px;height:40px;background:rgba(200,40,30,.35);border:2px solid #7a1d14;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;cursor:pointer}
-#azCover.open{display:none}
-#azBtn{width:86px;height:40px;background:#a31f14;color:#fff;font-size:16px;font-weight:700;letter-spacing:2px}
 .panel .lbl,.panel .t{color:#141614 !important}
 .sysw text{font-size:12px;fill:#e8e6da}
 .sysw .pv{fill:#dce8c8;font-family:Consolas,monospace;font-size:12px}
@@ -130,10 +126,14 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/ctlsw.css">
+<link rel="stylesheet" href="../css/azcover.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/sizes.css">
+<link rel="stylesheet" href="../css/dcstop.css">
+<link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="./gthtr300-tabs.css">
+<link rel="stylesheet" href="../css/np-main.css">
 <style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}#cols>div:nth-child(3) .marow .ma{height:166px}
 .c8top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px}
 .c8rrs{display:flex;gap:8px;align-items:flex-start}.c8rrs .c8knobs{flex:1;min-width:0}.c8rrs .marow{margin-top:0;flex:none}
@@ -170,14 +170,15 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
 </header>
 <main id="simStage"><div id="board">
-<div id="hdr">
- <span class="plate">7号機 GTHTR300 高温ガス炉</span>
- <span class="lbl">電気出力</span><div class="hwin num"><span id="hMWe">1,200</span><small>MWe</small></div>
- <span class="lbl">熱出力</span><div class="hwin num"><span id="hMWt">3,212</span><small>MWt</small></div>
- <span class="lbl">炉出口</span><div class="hwin num"><span id="hTo">850</span><small>℃</small></div>
- <span class="lbl">時刻</span><div class="hwin num" id="hClock">00:00:00</div>
+<div class="dcs-top dcs-tall"><div id="hdr" class="dcs-r1">
+ <span class="dcs-badge">NUC-07</span>
+ <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="hClock">00:00:00</span><span class="dcs-m">7号機 GTHTR300&nbsp;&nbsp;高温ガス炉&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no">11-01</span></div>
+ <span class="dcs-lab">電気出力</span><div class="hwin num dcs-val"><span id="hMWe">1,200</span><small>MWe</small></div>
+ <span class="dcs-lab">熱出力</span><div class="hwin num dcs-val"><span id="hMWt">3,212</span><small>MWt</small></div>
+ <span class="dcs-lab">炉出口</span><div class="hwin num dcs-val"><span id="hTo">850</span><small>℃</small></div>
+ <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs"><button class="tabbtn on" data-view="main">主操作盤</button><button class="tabbtn" data-view="nis">核計装・反応度</button><button class="tabbtn" data-view="pri">炉心・ヘリウム</button><button class="tabbtn" data-view="sg">再生器・前置冷却器</button><button class="tabbtn" data-view="tb">ガスタービン・発電機</button><button class="tabbtn" data-view="saf">停止系・保護</button><button class="tabbtn" data-view="rec">記録・保守</button><button class="tabbtn" data-view="sys">系統盤</button><span class="tstat" id="tabStat" style="margin-left:auto"></span></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / REACTIVITY">核計装・反応度</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="CORE / HELIUM">炉心・ヘリウム</button><button class="tabbtn dcs-tab" data-view="sg" data-dcs-en="RECUPERATOR / PRECOOLER">再生器・前置冷却器</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="GAS TURBINE / GENERATOR">ガスタービン・発電機</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="SHUTDOWN / PROTECTION">停止系・保護</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
@@ -239,7 +240,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">前置冷却器・停止時冷却</span><span class="tagno">25-01</span></div>
-   <div class="row"><span class="lbl" style="width:64px">送風機</span><button data-a="fnUp" class="grn">起動</button><button data-a="fnDn">停止</button><span class="lbl">運転</span><div class="dwin num" style="width:40px" id="wFan">4</div><span class="lbl">台</span><span class="lbl" style="margin-left:8px">SCS</span><button data-a="scsOff" id="scsOff">切</button><button data-a="scsOn" id="scsOn" class="grn">入</button><span class="lamp" id="scsLamp" hidden style="display:none"></span></div>
+   <div class="row"><span class="lbl" style="width:64px">送風機</span><button data-a="fnUp" id="fnUp" class="grn">起動</button><button data-a="fnDn" id="fnDn">停止</button><span class="lbl">運転</span><div class="dwin num" style="width:40px" id="wFan">4</div><span class="lbl">台</span><span class="lbl" style="margin-left:8px">SCS</span><button data-a="scsOff" id="scsOff">切</button><button data-a="scsOn" id="scsOn" class="grn">入</button><span class="lamp" id="scsLamp" hidden style="display:none"></span></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">ガスタービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3600 rpm</span></div>
@@ -253,7 +254,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <div id="desk">
  <div id="tripBox" style="min-width:0">
   <div class="cvttl"><span class="lbl" style="color:#fff">原子炉 スクラム・後備停止</span><span class="tagno">63-1</span></div>
-  <div class="tripops"><div id="azGuard"><div id="azCover" title="カバーを開く">カバー</div><button id="azBtn" hidden>停止</button></div><button data-a="rss" id="rssBtn" class="drk">RSS</button><button data-a="scRst">復帰</button></div>
+  <div class="tripops"><div class="azguard" id="azGuard"><div class="azwell"><button id="azBtn">停止</button></div><div class="azcover" id="azCover" role="button" tabindex="0" aria-label="カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button data-a="rss" id="rssBtn" class="drk">RSS</button><button data-a="scRst">復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">ヘリウム 圧力・流量</span><span class="tagno">22-11</span></div>
@@ -271,7 +272,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <div id="tbTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="safTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="recTab" class="pps-scope" style="display:none;height:724px"></div>
-<div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" id="diaWrap" style="height:100%;padding:0;background:#3f4448"><svg class="sysw" id="sysSvg" viewBox="0 0 1260 700" style="width:100%;height:100%"></svg></div></div>
+<div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" id="diaWrap" style="height:100%;padding:0;background:#3f4448"></div></div>
 </div></main>
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
@@ -280,6 +281,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="../js/difficulty.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/engine-gthtr300.js"></script>
+<script src="../js/plants/sbo.js"></script>
 <script src="../js/motor-bus.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
@@ -290,8 +292,12 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="../js/dial.js"></script>
 <script src="../js/ctlsw.js"></script>
 <script src="../js/bop-common.js"></script>
+<script src="../js/azcover.js"></script>
 <script src="./gthtr300-ui.js"></script>
 <script src="./gthtr300-tabs.js"></script>
+<script src="../js/mimic.js"></script>
+<script src="../js/np-sysdiag.js"></script>
+<script src="../js/dcstop.js"></script>
 <script src="../js/seg.js"></script>
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>

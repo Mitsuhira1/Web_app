@@ -294,3 +294,7 @@ body.ppstd :where(#extView) #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !im
 
 :where(#extView) #view-safe .ilkp:is(#_,*){align-self:flex-start;width:max-content !important}
 :where(#extView) #view-safe .ilkp>.ilkg:is(#_,*){grid-template-columns:repeat(6,150px) !important;justify-content:start !important;gap:6px 8px !important}
+/* HRSG: 欄は中身の高さ、残りの高さは記録計に使う。HP・LP の下端だけそろえる */
+:where(#extView) #view-hrsg .g3b .col:nth-child(2)>.panel:first-child:is(#_,*){min-height:157px}
+/* 記録・保守: 修理・交換が 13 個で 5 段になるので、現場報告の行を少し低くして下が切れないようにする */
+.rep-panel .logrow:is(#_,*):is(#_,*){flex:0 0 17.5px !important}

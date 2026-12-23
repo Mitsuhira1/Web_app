@@ -52,14 +52,14 @@ async function ui() {
   const act = a => p.evaluate(a => window.__b7bop.act(a), a);
   const tab = v => p.evaluate(v => { const e = [...document.querySelectorAll('#tabs [data-view],.dcs-tab,[data-tab]')].find(e => (e.dataset.view || e.dataset.tab) === v || e.textContent.trim() === v); e.click(); }, v);
   await open('rated');
-  const lit = sel => p.evaluate(s => [...document.querySelectorAll(s + ' .pps-row')].map(r => [...r.querySelectorAll('button')].map(b => b.classList.contains('on') ? (b.classList.contains('blink') ? 'B' : '1') : '0').join('')).join(), sel);
+  const lit = sel => p.evaluate(s => [...document.querySelectorAll(s + ' :is(.pps-row,.npr)')].map(r => [...r.querySelectorAll('button')].map(b => b.classList.contains('on') ? (b.classList.contains('blink') ? 'B' : '1') : '0').join('')).join(), sel);
   ok(await lit('#ahxOps') === '01,01', '停止中の AHX は「停止」が光る', await lit('#ahxOps'));
   await p.click('#ahxOps button'); await p.waitForTimeout(400); ok(/^1/.test(await lit('#ahxOps')), '起動すると「起動」が光る', await lit('#ahxOps'));
   await p.evaluate(() => bn800Sim().pumpStop(0)); await p.waitForTimeout(700); ok(/^0B/.test(await lit('#p1Ops')), '惰性で回っている間は「停止」が点滅', await lit('#p1Ops'));
   await p.evaluate(() => { for (let i = 0; i < 1500; i++) bn800Sim().step(1, 1); }); await p.waitForTimeout(500); ok(/^01,1/.test(await lit('#p1Ops')), '止まりきると「停止」が光る', await lit('#p1Ops'));
-  ok(await p.evaluate(() => { const e = document.querySelector('#azBtn'); return !e.offsetParent; }), 'カバーを開ける前は АЗ のボタンが出ない');
+  ok(await p.evaluate(() => { const e = document.querySelector('#azBtn'), r = e.getBoundingClientRect(); e.click(); return e.disabled && !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) && !bn800Sim().azActive; }), 'カバーを開ける前は АЗ のボタンが押せない');
   const y0 = await p.evaluate(() => document.querySelector('#azReset').getBoundingClientRect().left);
-  await p.click('#azCover'); await p.waitForTimeout(200); ok(await p.isVisible('#azBtn'), 'カバーを開けると出る'); ok(Math.abs(await p.evaluate(() => document.querySelector('#azReset').getBoundingClientRect().left) - y0) < 1, '「АЗ 復帰」の位置は動かない');
+  await p.click('#azCover'); await p.waitForTimeout(200); ok(await p.isEnabled('#azBtn'), 'カバーを開けると押せる'); ok(Math.abs(await p.evaluate(() => document.querySelector('#azReset').getBoundingClientRect().left) - y0) < 1, '「АЗ 復帰」の位置は動かない');
   // 点滅の間も印が残る
   const seen = await p.evaluate(async () => { const s = new Set(); for (let i = 0; i < 30; i++) { s.add([...document.querySelectorAll('#alarms>.atile')].find(e => /ГЦН/.test(e.textContent)).className); await new Promise(r => setTimeout(r, 50)); } return [...s]; });
   ok(seen.length === 1 && /blink/.test(seen[0]), '確認前の警報の印は消えない', seen.join('/')); await p.click('#almAck'); await p.waitForTimeout(200);
