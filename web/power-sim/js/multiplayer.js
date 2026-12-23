@@ -755,14 +755,14 @@ function plantUrl(p) { return MP_ROOT + (p === "rbmk" ? "rbmk.html" : p + "/"); 
 function menuUrl() { return MP_ROOT + "?tab=mp"; }
 function isEnLang() { var l = (document.documentElement.getAttribute("data-plang") || document.documentElement.lang || "ja").toLowerCase(); return l.indexOf("ja") !== 0; }
 function L(ja, en) { return isEnLang() ? en : ja; }
-var PLANT_NAME_EN = { rbmk: "UNIT 1 RBMK-1000", pwr: "UNIT 2 PWR 412", bwr: "UNIT 3 BWR-5", steam: "UNIT 8 STEAM", gtcc: "UNIT 9 GTCC", hydro: "UNIT 10 PUMPED HYDRO", gthtr300: "UNIT 7 GTHTR300" };
+var PLANT_NAME_EN = { rbmk: "UNIT 1 RBMK-1000", pwr: "UNIT 2 PWR 412", bwr: "UNIT 3 BWR-5", bn800: "UNIT 4 BN-800", candu6: "UNIT 5 CANDU 6", vver1200: "UNIT 6 VVER-1200", gthtr300: "UNIT 7 GTHTR300", steam: "UNIT 8 STEAM", gtcc: "UNIT 9 GTCC", hydro: "UNIT 10 PUMPED HYDRO" };
 function plantLabel(p) { return isEnLang() ? (PLANT_NAME_EN[p] || p) : (PLANT_NAME[p] || p); }
 function hooks() { return window.PPSHooks || null; }
 // 2・3・8〜10号機(js/mp-plant.js)は盤のボタンをそのまま送る。1号機(app.js)は data-act などの決まった操作を送る
 function plantHooks() { var h = hooks(); return h && h.control ? h : null; }
 var MP_ROOT = (function () { var c = MP_SCRIPT && MP_SCRIPT.src; return c ? c.replace(/js\/multiplayer\.js.*$/, "") : ""; })();   // power-sim/ の URL
 function myPlant() { var h = hooks(); return (h && h.plant) || "rbmk"; }
-var PLANT_NAME = { rbmk: "1号機 RBMK-1000", pwr: "2号機 PWR 412型", bwr: "3号機 BWR-5", steam: "8号機 汽力", gtcc: "9号機 GTCC", hydro: "10号機 揚水", gthtr300: "7号機 GTHTR300" };
+var PLANT_NAME = { rbmk: "1号機 RBMK-1000", pwr: "2号機 PWR 412型", bwr: "3号機 BWR-5", bn800: "4号機 BN-800", candu6: "5号機 CANDU 6", vver1200: "6号機 VVER-1200", gthtr300: "7号機 GTHTR300", steam: "8号機 汽力", gtcc: "9号機 GTCC", hydro: "10号機 揚水" };
 function roleName(r, short) {
   var h = hooks(), n = h && h.roleName ? h.roleName(r, short) : null;
   if (n) return n;
@@ -1949,7 +1949,11 @@ function init() {
     },
     info: function () { return { active: MP.active, code: MP.code, isHost: MP.isHost, hostUid: MP.hostUid, uid: MP.uid, phase: MP.roomPhase, plant: MP.active ? roomPlant() : null, players: clone(MP.players) }; }
   };
-  var resuming = !!sessGet();
+  // メニューが裏で先読みしている枠(js/play-host.js)は、ルームへ戻らない。タブの覚え(sessionStorage)はメニューと同じ物なので、
+  // 戻ると同じ人が 2 つになり、「運転開始」で移る時に、枠の古い「ロビー」の中身が部屋を上書きして運転が始まらなかった(2026-12-23)
+  var held = false;
+  try { held = window.parent !== window && !!window.parent.PPSPlayHost && window.parent.PPSPlayHost.isHeld(window); } catch (e) {}
+  var resuming = !held && !!sessGet();
   if (resuming) resumeSession();
   purgeLocalRooms();
   // ルームに入っていない時: メニューで、前に入った部屋の後片付け(覚えている部屋がある時だけ Firebase を読む)

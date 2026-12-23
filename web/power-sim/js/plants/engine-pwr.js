@@ -262,6 +262,7 @@
     this.rodAuto = false;                  // 制御棒自動 (平均温度を基準温度 Tref に合わせる)
     this.msvOpen = true;                   // 主蒸気弁 (主操作盤)
     this.bpvMan = -1;                      // 蒸気ダンプ弁手動: -1=自動, 0..1=手動開度 (容量比)
+    this.rcsVoidM3 = 0; this.rvLevelPct = 100; this.fuelDryC = null; this.coreCover = 1; this.subcoolK = null; this.porvKgS = 0; this.porvSteamKgS = 0;   // 一次系の沸騰
     this.siCmd = false; this.rhrCmd = false; this.cvsCmd = false;   // 安全系の手動起動指令
     this.cvTempC = ic.id === 'cold_shutdown' ? 35 : 44;   // 格納容器雰囲気温度 [℃] (質量・エネルギー収支モデル)。高温の初期条件では構造物まで暖まっている
     this.cvPressureKPa = 101.3;            // 格納容器圧力 [kPa] (空気分圧+蒸気分圧)
@@ -552,6 +553,10 @@
     // 燃料温度: MC dTf/dt = P - UA(Tf - Tavg)
     var qFC = d.uaFuelCoolantMWperK * (this.fuelTempC - this.tAvgC);
     this.fuelTempC += (powerMW - qFC) / d.fuelHeatCapMJperK * h;
+    // 炉心が露出した所の燃料 (coreCover は下の沸騰の計算で決める。ふだんは 1): 崩壊熱で温まり、蒸気でわずかに冷える (水の 0.3%。推定)。
+    // 水に浸かれば約 1 分で元の温度へ冷える
+    if (this.coreCover < 1) this.fuelDryC = Math.max(this.fuelDryC || 0, this.fuelTempC) + (powerMW - 0.003 * d.uaFuelCoolantMWperK * Math.max((this.fuelDryC || this.fuelTempC) - this.tAvgC, 0)) / d.fuelHeatCapMJperK * h;
+    else if (this.fuelDryC != null) { this.fuelDryC += (this.fuelTempC - this.fuelDryC) * (1 - Math.exp(-h / 60)); if (this.fuelDryC - this.fuelTempC < 1) this.fuelDryC = null; }
     // SG伝熱: Q = UA × 対数平均温度差 (一次入口/出口は現在の発熱と流量から推定)
     var tSatSG = saturationTempC(this.sgPressureMPa), tSecSG = tSatSG - this.sgSubK;
     var dTcore = (d.tHotRatedC - d.tColdRatedC) * heatFrac / Math.max(this.flowFrac, 0.15);
@@ -581,7 +586,13 @@
       this.rhrMW = Math.max(0, this.rhrV * RHR_UA * (this.tAvgC - (this.rhrSinkC == null ? 35 : this.rhrSinkC)));
     } else this.rhrV = 0;
     this.rhrOutletC = this.rhrCmd ? this.tAvgC - this.rhrMW / RHR_WCP : null;
-    var dTavg = (qFC + qPump - qSG - this.rhrMW) / mcCoolMJperK * h;
+    // 一次系が沸騰している間: 逃がし弁から出る蒸気が持ち去る熱と、冷たい安全注入の水を温める熱
+    this.boilMW = 0;
+    if (this.rcsVoidM3 > 0) {
+      var hfR = hfSatKJkg(this.tAvgC);
+      this.boilMW = ((this.porvSteamKgS || 0) * Math.max(hgSatKJkg(this.tAvgC) - hfR, 0) + (this.siKgS || 0) * Math.max(hfR - 150, 0)) / 1000;
+    }
+    var dTavg = (qFC + qPump - qSG - this.rhrMW - this.boilMW) / mcCoolMJperK * h;
     this.tAvgC += dTavg;
     this.rhrRate += (-dTavg / h - this.rhrRate) * (1 - Math.exp(-h / 60));
     // 低温停止からの昇温時: 一次温度に応じた P-T 曲線に沿って加圧器設定圧を 2.5 → 15.51 MPa へ昇圧する
@@ -651,14 +662,35 @@
     // 1 弁 (元弁 全開) で約 0.06 MPa/s 下げる。流れ出た分 (逃がしタンクへ) だけ加圧器の水位も下がる
     if (this.primaryPressureMPa > 16.1) this.porvAutoOpen = true; else if (this.primaryPressureMPa < 15.9) this.porvAutoOpen = false;
     var porvFlow = 0;
-    for (var pk = 1; pk <= 2; pk++) porvFlow += Math.max(this.porvAutoOpen ? 1 : 0, this.pvPos('porv' + pk)) * this.pvF('porvB' + pk);
+    for (var pk = 1; pk <= 2; pk++) porvFlow += Math.max(this.porvAutoOpen ? 1 : 0, this.pvPos('porv' + pk), this._porvStuck(pk) ? 1 : 0) * this.pvF('porvB' + pk);
     this.porvFlow = porvFlow;
     if (porvFlow > 0) this.primaryPressureMPa -= 0.06 * porvFlow * clamp(this.primaryPressureMPa / 15.5, 0, 1.2) * h;
     this.primaryPressureMPa = clamp(this.primaryPressureMPa, 0.1, 19.0);
+    // 一次系の沸騰 (TMI 型の小破断。2026-12-23)。圧力が高温側の飽和圧力まで下がると、ループの中で水が蒸気になり、圧力はそこで止まる。
+    // 蒸気が押しのけた水は加圧器へ入るので、一次系の水が減っているのに加圧器の水位は上がる (NUREG-0600・Kemeny 報告の TMI-2 と同じ動き)。
+    // 圧力が飽和より高くなろうとする間は、逆に蒸気がつぶれて加圧器の水位が下がる。
+    //   逃がし弁 1 弁 全開: 蒸気 210,000 lb/h = 26.5 kg/s (15.5 MPa。NRC Westinghouse Technology Manual)、圧力に比例。
+    //   加圧器が満水になると水が出る。その質量流量は蒸気の 1.8 倍とした (推定)
+    var pSatHot = saturationPressureMPa(this.tAvgC + dTcore / 2 + 273.15), solid = this.pressurizerLevelFrac >= 0.949;
+    var porvKgS = porvFlow * 26.5 * this.primaryPressureMPa / 15.5 * (solid ? 1.8 : 1), rhoL = coolantDensityKgM3(this.tAvgC), dVoid = 0;
+    this.porvKgS = porvKgS; this.porvSteamKgS = solid ? 0 : porvKgS;
+    if (this.rcsVoidM3 > 0 || (this.primaryPressureMPa < pSatHot && this.tAvgC > 100)) {
+      if (solid) dVoid = porvKgS / rhoL * h - netSurgeM3;   // 満水: 出た水と入った水の差が、そのまま蒸気の量になる
+      else dVoid = (pSatHot - this.primaryPressureMPa) / (1.25 * pSatHot) * Math.max(vSteam, 5);
+      dVoid = clamp(dVoid, -this.rcsVoidM3, 0.5 * h);
+      this.rcsVoidM3 = Math.min(this.rcsVoidM3 + dVoid, d.rcsVolumeM3);
+      if (this.rcsVoidM3 > 0) this.primaryPressureMPa = pSatHot;
+    }
+    // 原子炉容器の水位: 蒸気は高い所 (SG の伝熱管・上部ヘッド) から順にたまる。蒸気の割合と水位の対応は推定。炉心の上端 60%・下端 25%
+    var vf = this.rcsVoidM3 / d.rcsVolumeM3;
+    this.rvLevelPct = vf < 0.05 ? 100 : vf < 0.45 ? 100 - (vf - 0.05) / 0.40 * 25 : vf < 0.55 ? 75 - (vf - 0.45) / 0.10 * 15 : Math.max(0, 60 - (vf - 0.55) / 0.25 * 35);
+    // 冷却材ポンプが回っている間は蒸気と水が混ざって流れるので、炉心は冷える (TMI-2 は、ポンプを全部止めた後に露出した)
+    this.coreCover = (this.pumpsRunningEff || 0) > 0 && vf < 0.7 ? 1 : clamp((this.rvLevelPct - 25) / 35 * 1.3, 0, 1);
+    this.subcoolK = saturationTempC(this.primaryPressureMPa) - (this.tAvgC + dTcore / 2);
     if (this.sgtrKgS > 0 && this.pressurizerLevelFrac <= 0.06) this.primaryPressureMPa = Math.max(this.primaryPressureMPa, saturationPressureMPa(this.tAvgC + 8 + 273.15));   // 加圧器が空になると高温側の飽和圧力で止まる (減圧沸騰)
     // 充てん・抽出の釣り合い (片方を隔離すると、加圧器の水位が少しずつ動く。どちらも全開なら水位制御で釣り合う)
-    var cvImb = ((this.chgPumpOn ? this.pvF('chg') : 0) - (this.ltdOpen ? this.pvF('ltd') : 0)) * 3e-5 - porvFlow * 1.5e-4;
-    this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + netSurgeM3 / d.pressurizerVolumeM3 + cvImb * h, 0.05, 0.95);
+    var cvImb = ((this.chgPumpOn ? this.pvF('chg') : 0) - (this.ltdOpen ? this.pvF('ltd') : 0)) * 3e-5 - porvKgS / rhoL / d.pressurizerVolumeM3;
+    this.pressurizerLevelFrac = clamp(this.pressurizerLevelFrac + (netSurgeM3 + dVoid) / d.pressurizerVolumeM3 + cvImb * h, 0.05, 0.95);
     // ---- SG二次側: 質量・エネルギー収支
     // タービンの回転数: 並列中は系統に合わせて定格。解列中は速度制御で昇速 (約 3 分で定格。蒸気圧が定格の 40% 未満では昇速できない)。
     // トリップ・止めた後は惰性で回り下がる (定格から約 17 分)
@@ -817,7 +849,7 @@
       if (!this.scramActive) { this._event('AUTO_SCRAM', 'SG 水位異常低による自動スクラム'); this.az5(); }
       if (!this.afwOn) { this.afwOn = true; this.valveCmd('afwTs', true); this._event('AFW_START', '補助給水ポンプ 自動起動'); }
     }
-    if (this.fuelTempC > 1600) this.damaged = true;
+    if (Math.max(this.fuelTempC, this.fuelDryC || 0) > 1600) this.damaged = true;
     // 制御棒自動 (ウェスチングハウス型の Tavg 制御): 平均温度を、タービン負荷で決まる基準温度 Tref に合わせる。
     // Tref = 無負荷 291.7℃ + (定格 304.5 − 291.7) × タービン負荷 (第 1 段圧力の代わりに発電機出力。解列中は 0)。
     // 不感帯 ±0.8℃、速度は温度差に比例して 8〜72 ステップ/分 (228 ステップ = 全ストローク)。系統の需要 (gridDemandMW) は使わない
@@ -897,7 +929,7 @@
       rodBanks: { A: this.banks.A, B: this.banks.B, C: this.banks.C, D: this.banks.D },
       rodInsertion: this.rodX, rodTarget: this.rodTarget, shutdownBankInsertion: this.sbX, shutdownBankTarget: this.sbTarget, rodSel: this.rodSel || 'D', azActive: this.scramActive, scramActive: this.scramActive,
       pumpsRunning: this._rcpRunning(), pumpsCommanded: this.pumpsCommanded, rcpTripped: (this.rcpTrip || [false, false, false, false]).slice(), flowFrac: this.flowFrac, afwOn: !!this.afwOn,
-      fuelTempC: this.fuelTempC, coolantTempC: this.tAvgC, tAvgC: this.tAvgC, tHotC: tHot, tColdC: tCold,
+      fuelTempC: Math.max(this.fuelTempC, this.fuelDryC || 0), coolantTempC: this.tAvgC, tAvgC: this.tAvgC, tHotC: tHot, tColdC: tCold,
       primaryPressureMPa: this.primaryPressureMPa, drumPressureMPa: this.primaryPressureMPa,
       pressurizerLevelFrac: this.pressurizerLevelFrac, pressurizerHeaterFrac: this.pzrHeaterFrac, pressurizerSprayFrac: this.pzrSprayFrac,
       sgPressureMPa: this.sgPressureMPa, sgTempC: saturationTempC(this.sgPressureMPa),
@@ -909,6 +941,7 @@
       mfwCmd: this.mfwCmd.slice(), afwCmd: this.afwCmd.slice(), afwElecRun: (this.afwElecRun || [false, false]).slice(),
       chgPumpOn: this.chgPumpOn, ltdOpen: this.ltdOpen, htrMan: this.htrMan, sprMan: this.sprMan, rodAuto: this.rodAuto, tRefC: this.tRefC,
       msvOpen: this.msvOpen, bpvMan: this.bpvMan,
+      rcsVoidM3: this.rcsVoidM3, rvLevelPct: this.rvLevelPct, coreCover: this.coreCover, subcoolK: this.subcoolK, porvKgS: this.porvKgS, porvStuck: this._porvStuck(1) || this._porvStuck(2),
       siCmd: this.siCmd, rhrCmd: this.rhrCmd, cvsCmd: this.cvsCmd,
       sgtrKgS: this.sgtrKgS || 0, sgtrKg: this.sgtrKg || 0, sgtrSG: this.sgtrSG || 1, sgtrBias: this.sgtrBias || 0, sgtrPsg: this.sgtrPsg == null ? this.sgPressureMPa : this.sgtrPsg, sgP4: this.sgP4.slice(), arvP4: this.arvP4.slice(), siBlock: !!this.siBlock,
       cvTempC: this.cvTempC, cvPressureKPa: this.cvPressureKPa, siFlowTh: this.siFlowTh, rhrOutletC: this.rhrOutletC, rhrMW: this.rhrMW, sgWaterC: saturationTempC(this.sgPressureMPa) - this.sgSubK,
@@ -939,6 +972,8 @@
       porv1: { open: 2, close: 2, def: 0 }, porv2: { open: 2, close: 2, def: 0 },
       chg: { open: 10, close: 10 }, ltd: { open: 10, close: 10 } });
   PPV.install(Simulator.prototype, PV);
+  // 加圧器逃がし弁の開固着: 弁は開いたままだが、盤の灯・開度は指令 (電磁弁の励磁) で点くので「閉」を示す (TMI-2 と同じ食い違い)
+  Simulator.prototype._porvStuck = function (k) { var v = this._fv ? this._fv('valve.porvStuck') : null; return v != null && (+v || 1) === k; };
   Simulator.prototype.setArvAuto = function (on) { this.arvAuto = !!on; };
   Simulator.prototype.setArv = function (v) { this.arvPos = clamp(v, 0, 1); };
   var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
@@ -962,7 +997,7 @@
       this._event('RCP_TRIP', 'RCP-' + (k + 1) + ' トリップ');
     },
     onClear: function (e) { if (e._idx != null && this.rcpTrip) this.rcpTrip[e._idx] = false; },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail', 'sgtr']
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail', 'sgtr', 'valve.porvStuck']
   });
 
   function createPWRSimulator(a, b) {

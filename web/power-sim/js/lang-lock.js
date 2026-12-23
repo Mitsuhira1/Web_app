@@ -221,7 +221,7 @@
     bs.forEach(lock);
     ts.forEach(function (el) { if (!done.has(el)) lockText(el); });
     eqLabels();
-    fzCols();
+    fzCols(); npCols();
     check();
   }
   /* 炉心・燃料・局所出力の「名札|窓」の格子(.fz)は、名札の列の幅を日英露の一番広い名札に決める(2026-12-12)。
@@ -244,6 +244,35 @@
       var dig = fz.querySelector(':scope>.dig'), dw = dig ? dig.offsetWidth : 140, gap = parseFloat(getComputedStyle(fz).columnGap) || 0;
       var cw = fz.clientWidth, w = fz.__fzW[0] + dw + 3 * gap <= cw ? fz.__fzW[0] : fz.__fzW[1];
       fz.style.setProperty('grid-template-columns', 'minmax(0,1fr) ' + w + 'px ' + dw + 'px minmax(0,1fr)', 'important');
+    });
+  }
+  /* 4〜7号機の「名札|窓」の格子(.fz)と、ループごとの表(.lp3・.lp4)も同じ(2026-12-23)。名札の列ごとに、日英露の一番広い名札の幅に決める。
+   * 窓(96px 以上)が入らなくなる格子は、日英の広い方にする */
+  function npCols() {
+    var root = document.querySelector(ROOT) || document.body;
+    root.querySelectorAll('.b7v .fz,.b7v .lp3,.c8v .fz,.c8v .lp3,.c8v .lp4').forEach(function (g) {
+      if (!g.getClientRects().length) return;
+      var fz = g.classList.contains('fz'), n = fz ? 4 : g.classList.contains('lp4') ? 5 : 4;
+      if (!g.__npW) {
+        var all = [], je = [];
+        [].forEach.call(g.children, function (l, i) {
+          var c = i % n; if (!l.classList.contains('lab') || !(fz ? c % 2 === 0 : c === 0)) return;
+          var src = texts(l).map(srcOf), a = Math.max(widthIn(l, src, 'ja'), widthIn(l, src, 'en'));
+          je[c] = Math.max(je[c] || 0, a); all[c] = Math.max(all[c] || 0, a, widthIn(l, src, 'ru'));
+        });
+        if (!(je[0] > 0)) return;
+        g.__npW = [all, je];
+      }
+      var gap = parseFloat(getComputedStyle(g).columnGap) || 0;
+      function tot(w) { return (w[0] || 0) + (w[2] || 0) + (fz ? 2 * 96 : (n - 1) * 60) + (n - 1) * gap; }
+      var w = tot(g.__npW[0]) <= g.clientWidth ? g.__npW[0] : g.__npW[1];
+      g.style.gridTemplateColumns = fz ? Math.ceil(w[0]) + 'px minmax(0,1fr) ' + (w[2] ? Math.ceil(w[2]) + 'px' : 'auto') + ' minmax(0,1fr)' : Math.ceil(w[0]) + 'px repeat(' + (n - 1) + ',minmax(0,1fr))';
+    });
+    // 横に並ぶ 名札+窓・名札+灯・名札+ボタン の名札も、日英露の一番広い幅を空けておく
+    root.querySelectorAll('.b7v .kv4>.lab,.b7v .kvc .kv>.lab,.b7v .grow,.c8v .kv4>.lab,.c8v .kvc .kv>.lab,.c8v .lab:has(+.brow.b3)').forEach(function (l) {
+      if (l.__npW || !l.getClientRects().length) return; l.__npW = 1;
+      if (l.classList.contains('grow')) { l = l.previousElementSibling; if (!l || !l.classList.contains('lab')) return; }
+      var src = texts(l).map(srcOf); if (src.length) l.style.minWidth = Math.ceil(Math.max(widthIn(l, src, 'ja'), widthIn(l, src, 'en'), widthIn(l, src, 'ru'))) + 'px';
     });
   }
   // 行の頭の名札は、同じ欄の中で同じ幅にそろえる(名札の字の長さでボタン・窓の列がずれないように。2026-12-08 ユーザーの指示「ズレてる」)

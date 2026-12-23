@@ -87,12 +87,14 @@
     var rTitle = P.rightTitle || (ma.length ? (lps.length || vs.length ? "調節弁・条件" : "調節弁") : "弁 状態・条件");
     var rPlate = P.rightPlate || P.plate.replace(/1$/, "5");
     var dCls = DEF.digCls || "dwin num";
-    var vHtml = vs.length ? '<div class="pp-vlist' + (ma.length ? " col1" : "") + '">' + vs.map(function (v) {
-      return '<div class="pp-vitem"><span class="vdot is-c" data-ppvd="' + v[0] + '"></span><span class="vnm">' + esc(v[1]) + '</span>'
+    var col1 = !!(ma.length || P.vlistCol1);
+    var vHtml = vs.length ? '<div class="pp-vlist' + (col1 ? " col1" : "") + '">' + vs.map(function (v, idx) {
+      var sp = !col1 && (v[2] === "span2" || (vs.length % 2 === 1 && idx === 0)) ? " span2" : "";
+      return '<div class="pp-vitem' + sp + '"><span class="vdot is-c" data-ppvd="' + v[0] + '"></span><span class="vnm">' + esc(v[1]) + '</span>'
         + '<span class="' + dCls + ' vdig" data-nolang data-cells="3"><span data-ppvp="' + v[0] + '">0</span><small>%</small></span></div>';
     }).join("") + "</div>" : "";
     var lHtml = lps.length ? '<div class="pp-indrow indp' + (!vs.length && !ma.length ? " no-top" : "") + '">' + lps.map(function (l) {
-      return '<span class="ind sq" data-lens="' + (l[2] || "gn") + '" data-ppi="' + l[0] + '">' + esc(l[1]) + "</span>";
+      return '<span class="ind sq' + (/[^ -~]{4}/.test(l[1]) ? " lw" : "") + '" data-lens="' + (l[2] || "gn") + '" data-ppi="' + l[0] + '">' + esc(l[1]) + "</span>";
     }).join("") + "</div>" : "";
     var bodyHtml = "";
     if (ma.length && (vs.length || lps.length)) {
@@ -112,9 +114,10 @@
     M = PPMimic(pw, ph, { seams: seams }); P.build(M); inner.innerHTML = M.html(); M.bind(inner);
     inner.style.width = pw + "px"; inner.style.height = ph + "px";
     [].forEach.call(inner.querySelectorAll(".vt"), function (g) {
+      g.id = "pv-" + g.dataset.vt;
+      if (g.hasAttribute("data-ctl")) return;
       g.setAttribute("role", "button"); g.setAttribute("tabindex", "0");
       g.setAttribute("aria-label", g.dataset.vt);
-      g.id = "pv-" + g.dataset.vt;
     });
     view.setAttribute("data-mp-grp", P.grp || "T");
     var ids = [], dCls = DEF.digCls || "dwin num";
@@ -157,7 +160,7 @@
   }
   addEventListener("resize", fit);
 
-  function tap(t) { if (t) tapId(t.dataset.vt); }
+  function tap(t) { if (t && !t.hasAttribute("data-ctl")) tapId(t.dataset.vt); }
   function tapId(id) {
     var sim = getSim(); if (!sim || !id) return;
     if (window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
@@ -165,10 +168,10 @@
     if (sim.pv && sim.pv[id] && sim.valveToggle) sim.valveToggle(id);
     tick();
   }
-  inner.addEventListener("click", function (e) { var t = e.target.closest(".vt"); if (t) tap(t); });
+  inner.addEventListener("click", function (e) { var t = e.target.closest(".vt"); if (t && !t.hasAttribute("data-ctl")) tap(t); });
   inner.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" && e.key !== " ") return;
-    var t = e.target.closest && e.target.closest(".vt"); if (!t) return;
+    var t = e.target.closest && e.target.closest(".vt"); if (!t || t.hasAttribute("data-ctl")) return;
     e.preventDefault(); t.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
 
@@ -234,7 +237,7 @@
     if (tab.style.display !== "none" && tab.offsetParent !== null) tick();
     else {
       var st = sim.getState ? sim.getState() : null;
-      if (st && (st.t || 0) !== (tick._bgT || -1)) {
+      if (st && (st.t || 0) !== (tick._bgT == null ? -1 : tick._bgT)) {
         tick._bgT = st.t || 0;
         N.step(st.t || 0);
         var o = DEF.values(st, sim, N.n);

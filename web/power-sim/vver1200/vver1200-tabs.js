@@ -71,9 +71,9 @@
       (dig ? '<span class="dig"><span data-bv="' + dig + '">0</span><span class="unit">' + unit + '</span></span>' : '') + '</div>';
   }
   function ttl(t, tag, extra) { return '<div class="pttl"><span class="mp">' + t + '</span><span class="tagplate">' + tag + '</span>' + (extra || '') + '</div>'; }
-  function rec(id, tag, pens) {
+  function rec(id, tag, pens, below) {
     return '<div class="panel grow">' + ttl('記録計', tag) + '<div class="tleg">' + pens.map(function (p) { return '<span class="lab"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }).join('') +
-      '</div><div class="tbox"><canvas id="' + id + '"></canvas></div></div>';
+      '</div><div class="tbox"><canvas id="' + id + '"></canvas></div>' + (below || '') + '</div>';
   }
   function ann(tag, it) {
     return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/АЗ 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^ПЗ|УПЗ/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
@@ -100,7 +100,7 @@
     '<div class="pps-cells winb">' + cell('補給', 'mk-dil', '希釈', 'mkD', 'mk-bor', 'ホウ酸', 'mkB', 'bRate', 'g/kg/h') +
     '<div><span class="lab">補給 停止</span><span class="brow b2"><button data-bact="mk-off" data-bo="mkO">停止</button></span></div>' +
     '<div><span class="lab">補給 流量</span><span class="brow b3"><button data-bact="mkr-1" data-bo="mr1">小</button><button data-bact="mkr-2" data-bo="mr2">中</button><button data-bact="mkr-3" data-bo="mr3">大</button></span></div></div></div>';
-  nis += rec('c8trN', '13-81', [['中性子出力 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['Xe', '#2d7a36'], ['第 10 群', '#8a5a14']]) + '</div>';
+  nis += rec('c8trN', '13-81', [['中性子出力 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['Xe', '#2d7a36'], ['第 10 群', '#8a5a14']], PPPrLamps.html(['АКНП-1', 'АКНП-2', 'АКНП-3'])) + '</div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('制御棒 СУЗ 12 群 (引抜)', '13-71');
   for (i = 0; i < 12; i++) nis += strip('13-7' + String.fromCharCode(65 + i), '第 ' + (i + 1) + ' 群', 'g' + i, 0, 100, '%', i === 9 ? rzL(10) : '');
   nis += '<div class="pps-cells">' + rod3('第 10 群', 'g10') + rod3('順送り', 'seq') + '</div></div>';
@@ -447,6 +447,7 @@
       b0L: g.powerFrac > 1.04, b1L: g.p1 > 17.2, b2L: spMax > 7.6, b3L: g.powerFrac > 1.02
     };
     var sgMax = Math.max.apply(null, g.sgLevel), bruA = g.bruA.some(function (b) { return b > 0.02; }), hot = g.tCool > 260;
+    PPPrLamps.set(O, [100.2, 100, 99.8].map(function (k) { return g.powerFrac * k; }), 104, 107, g.scram, /中性子出力 高/.test(g.azReason || ''));   // 104 % = ПЗ-1、107 % = АЗ
     Object.assign(O, {
       anN1: g.powerFrac > 1.04, anN2: !!g.alarms.PERIOD, anN3: g.logRate > 1, anN4: lgS > 5.4 && n < 1e-5, anN5: !g.armOn, anN6: g.makeup === 'borate', anN7: g.makeup === 'dilute', anN8: g.scram,
       anP1: nOn < 4, anP2: g.tOut > 330, anP3: g.subcool < 10, anP4: g.flowFrac < 0.9 && g.powerFrac > 0.02, anP5: g.rhrOn, anP6: g.rhrOn && g.decayFrac > 0.002, anP7: g.tCool > 320, anP8: g.tFuel > 1600,
@@ -477,11 +478,13 @@
   }
 
   var lastSimT = null, auxSim = null;
+  function syncAux(sim) { if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = sim.t; } auxSim = sim; feedEngine(sim); } }   // 初期条件を選び直した時
+  var aux = window.__vver1200Bop = window.PPBopCommon.mpAux(M, fc, step, function () { syncAux(S()); });   // マルチプレイ (js/mp-plant.js) が補機の状態を送る
   setInterval(function () {
     var sim = S(); if (!sim) return; var g = sim.getState();
-    if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = g.t; } auxSim = sim; feedEngine(sim); }
+    syncAux(sim);
     var dt = lastSimT == null ? 0 : clamp(g.t - lastSimT, 0, 30); lastSimT = g.t;
-    if (dt > 0) step(dt);
+    if (dt > 0) aux.step(dt);
     if (!hist.length || g.t - hist[hist.length - 1].t >= 1 || g.t < hist[hist.length - 1].t) {
       if (hist.length && g.t < hist[hist.length - 1].t) hist = [];
       hist.push({ t: g.t, nP: g.powerFrac * 100, lgN: Math.log10(Math.max(g.powerFrac, 1e-10)), xe: g.xeRel, g9: g.rod[9] * 100, tOut: g.tOut, tIn: g.tIn, p1: g.p1, pzL: g.pzrLevel * 100,

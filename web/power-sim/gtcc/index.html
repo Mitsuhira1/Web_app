@@ -15,7 +15,6 @@
 <script src="../js/i18n-en-mp.js"></script>
 <link rel="stylesheet" href="../css/simshell.css">
 <link rel="stylesheet" href="../css/ind.css">
-<link rel="stylesheet" href="../css/manual.css">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;
@@ -768,7 +767,7 @@ function render(){
     alStTrip:st.stTripped
   };
   const nextSet=new Set();
-  Object.keys(al).forEach(k=>{if(al[k]){nextSet.add(k);if(!prevAlarms.has(k)){acked=false;buzzerSilenced=false;}}});
+  Object.keys(al).forEach(k=>{if(al[k]){nextSet.add(k);if(!prevAlarms.has(k)&&!(currentIc==="cold"&&st.t<2)){acked=false;buzzerSilenced=false;}}});
   prevAlarms=nextSet;
   const testing=performance.now()<lampTestUntil;
   Object.keys(al).forEach(k=>{
@@ -1572,7 +1571,7 @@ window.PPSeg={mode:"svg-segments",apply:function(root){scan();}};
 <script src="../js/pump-am.js"></script>
 <script src="../js/snap-delta.js"></script>
 <script src="../js/multiplayer.js"></script>
-<script src="../js/azcover.js"></script><script src="../js/ctlsw.js"></script><script src="../js/instr-sound.js"></script><script src="../js/ctl-plants.js"></script>
+<script src="../js/azcover.js"></script><script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="../js/lang-lock.js"></script>
 <script src="../js/dcstop.js"></script>
 <script src="../js/panel-align.js"></script>

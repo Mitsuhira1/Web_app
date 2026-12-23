@@ -118,7 +118,6 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 .evlog{height:66px;overflow:hidden;background:#0b0e0b;color:#dce8c8;font-size:10.5px;line-height:13px;padding:2px 5px;font-family:Consolas,monospace}
 .sbtn{min-width:26px}
 </style>
-<link rel="stylesheet" href="../css/manual.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/panel-std.css">
@@ -169,6 +168,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
      <button class="setopt icbtn on" data-ic="rated">IC-01 定格</button>
      <button class="setopt icbtn" data-ic="hotStandby">IC-02 高温待機</button>
      <button class="setopt icbtn" data-ic="cold">IC-03 低温停止</button>
+    </span>
+    <span class="setrow"><span class="setlab">表示言語</span>
+     <button class="setopt langbtn" data-lang="ja">日本語</button>
+     <button class="setopt langbtn" data-lang="en">English</button>
+     <button class="setopt langbtn" data-lang="ru">Русский</button>
     </span>
    </span>
   </span>
@@ -296,6 +300,9 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
 </div></div>
 <div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" style="height:100%;padding:0;background:#3f4448"></div></div>
 </div></main>
+<script src="../js/i18n-ru.js"></script>
+<script src="../js/i18n-canvas.js"></script>
+<script src="../js/i18n-en-mp.js"></script>
 <script src="../js/manuals.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
@@ -304,6 +311,8 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
 
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/engine-bn800.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/mp-plant.js"></script>
 <script src="../js/plants/sbo.js"></script>
 <script src="../js/motor-bus.js"></script>
 <script src="../js/scenario.js"></script>
@@ -316,12 +325,16 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
 <script src="../js/ctlsw.js"></script>
 <script src="../js/bop-common.js"></script>
 <script src="../js/azcover.js"></script>
+<script src="../js/snap-delta.js"></script>
+<script src="../js/multiplayer.js"></script>
+<script src="./bn800-i18n.js"></script>
 <script src="./bn800-ui.js"></script>
 <script src="../js/mimic.js"></script>
 <script src="./bn800-namimic.js"></script>
-<script src="./bn800-tabs.js"></script>
+<script src="../js/pr-lamps.js"></script><script src="./bn800-tabs.js"></script>
 <script src="./bn800-turbmimic.js"></script>
 <script src="../js/np-sysdiag.js"></script>
+<script src="../js/i18n-page.js"></script>
 <script src="../js/dcstop.js"></script>
 <script src="../js/seg.js"></script>
 <script src="../js/panel-std.js"></script>

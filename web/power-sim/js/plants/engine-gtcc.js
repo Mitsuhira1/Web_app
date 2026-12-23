@@ -665,10 +665,23 @@
     if (this.pvF('fgIso') < 0.95) { this._event('IL_FAIL', '点火不可: 燃料ガス元弁が全開でない'); return false; }
     if (!this.purgeDone) { this._event('IL_FAIL', '点火不可: パージ未完了'); return false; }
     if (this.speedFrac < 0.12 || this.speedFrac > 0.35) { this._event('IL_FAIL', '点火不可: 回転数 ' + (this.speedFrac * 100).toFixed(0) + '% が点火帯 (12〜35%) 外'); return false; }
-    this.ignited = true; this.seq = 'accel'; this.gtTripped = false; this.shuttingDown = false;
-    this._event('IGNITE', '点火 (昇速開始)');
+    if (this.ignT != null) return true;   // もう点火の途中
+    this.ignT = 0; this.gtTripped = false; this.shuttingDown = false;
+    this._event('IGN_START', '点火器 入・点火の燃料 投入');
     return true;
   };
+  // 点火: 点火器で火花を飛ばし、少量の燃料を入れる。炎が見えるまで約 3 秒。10 秒で火炎を検出しなければ燃料を止めてトリップし、
+  // 燃えなかった燃料が GT と HRSG に残るので、パージからやり直す (秒数と点火の燃料 2 kg/s は推定。やり直しは NFPA 85 の考え方)
+  GTCCSim.prototype._stepIgnite = function (h) {
+    if (this.ignT == null) return;
+    if (this.seq !== 'crank' || !this.fuelValveOpen) { this.ignT = null; this.purgeDone = false; return; }
+    this.ignT += h;
+    var gas = this._fgCap() >= 1.2, bad = this._fsum && this._fsum('ign.fail') > (this.ignFails || 0);
+    if (gas && !bad && this.ignT >= 3) { this.ignT = null; this.ignited = true; this.seq = 'accel'; this._event('IGNITE', '火炎検出 (昇速開始)'); }
+    else if (this.ignT >= 10) { this.ignT = null; this.ignFails = (this.ignFails || 0) + 1; this._event('IGN_FAIL', '点火失敗: 10 秒で火炎を検出しない'); this.tripGT(); }
+  };
+  // 燃料ガスの供給で流せる燃料の上限 [kg/s] (元弁の開度と、供給圧の低下の故障)
+  GTCCSim.prototype._fgCap = function () { return 40 * this.pvF('fgIso') * Math.max(0, 1 - (this._fsum ? this._fsum('fuel.press') : 0)); };
   GTCCSim.prototype.commandSynchronize = function () {
     if (this.seq !== 'fsnl') { this._event('IL_FAIL', '並列不可: 無負荷定格回転に未到達 (状態 ' + this.seq + ')'); return false; }
     if (this.speedFrac < 0.99 || this.speedFrac > 1.01) { this._event('IL_FAIL', '並列不可: 回転数が定格±1%外'); return false; }
@@ -693,7 +706,7 @@
     return true;
   };
   GTCCSim.prototype.tripGT = function () {
-    if (!this.gtTripped) { this.gtTripped = true; this.ignited = false; this.synchronized = false; this.purging = false; this.shuttingDown = false; this.seq = 'tripped'; this.fuelCmdKgS = 0; this.fuelFlowKgS = 0; this._event('GT_TRIP', 'ガスタービントリップ: 燃料遮断'); this.tripST(); }   // 一軸形: 発電機が解列し軸が減速するので ST もトリップ
+    if (!this.gtTripped) { this.gtTripped = true; this.ignited = false; this.purgeDone = false; this.ignT = null; this.synchronized = false; this.purging = false; this.shuttingDown = false; this.seq = 'tripped'; this.fuelCmdKgS = 0; this.fuelFlowKgS = 0; this._event('GT_TRIP', 'ガスタービントリップ: 燃料遮断'); this.tripST(); }   // 一軸形: 発電機が解列し軸が減速するので ST もトリップ
   };
   GTCCSim.prototype.tripTurbine = function () { this.tripGT(); }; // 互換名
   GTCCSim.prototype.resetGT = function () {
@@ -714,7 +727,7 @@
   GTCCSim.prototype.shutdown = function () {
     this.loadDemandMW = 0; this.govAuto = true;
     if (this.seq !== 'loaded') {
-      this.ignited = false; this.synchronized = false; this.purging = false; this.shuttingDown = false;
+      this.ignited = false; this.synchronized = false; this.purging = false; this.shuttingDown = false; this.purgeDone = false; this.ignT = null;
       this.fuelCmdKgS = 0; this.seq = 'stopped';
       this._event('SHUTDOWN_COMPLETE', '通常停止: 燃料遮断');
       return;
@@ -774,6 +787,7 @@
       if (volFrac > 0.15) this.purgeTimer += h;
       if (this.purgeTimer > 60) { this.purging = false; this.purgeDone = true; this.seq = 'crank'; this._event('PURGE_DONE', 'パージ完了 (点火待機クランク保持)'); }
     } else if (this.seq === 'crank') {
+      this._stepIgnite(h);
       // パージ完了後は点火操作までスタータでクランク回転 (22% = 660rpm) を保持する
       starterMW = 6;
       var keC = d.rotorKE_GJ * 1000 * this.speedFrac * this.speedFrac;
@@ -845,7 +859,7 @@
         else this.loadDemandMW = Math.max(this.loadDemandMW - h, d.gtRatedMW * 0.15);
       }
       if (this.shuttingDown && this.loadDemandMW <= 0 && (this.cycle.gtMW < 30 || (this.cycle.gtMW + this.stPowerMW) < 60)) {
-        this.ignited = false; this.synchronized = false; this.seq = 'stopped';
+        this.ignited = false; this.synchronized = false; this.seq = 'stopped'; this.purgeDone = false;
         this.fuelCmdKgS = 0; this.shuttingDown = false;
         this._event('SHUTDOWN_COMPLETE', '通常停止完了: 解列・燃料遮断');
       }
@@ -858,7 +872,7 @@
     // 燃料ガス元弁: 絞るとガスの供給圧が下がり、流せる燃料に上限がつく (定格 約 27 kg/s の 1.5 倍まで)。
     // 燃焼が保てない量 (1.2 kg/s) まで下がると失火 → 火炎検出でトリップ
     if (this.gtTripped || this.seq === 'stopped') fuelTrial = 0;   // 燃料遮断弁は 1 秒以内に閉じる (トリップ・停止で燃料はすぐ止まる)
-    var fgCap = 40 * this.pvF('fgIso');
+    var fgCap = this._fgCap();
     fuelTrial = Math.min(fuelTrial, fgCap);
     if (!this.fuelValveOpen) { // 主操作盤の燃料弁 閉: 燃料は流れない (点火中なら燃料遮断でトリップ)
       if (this.ignited) this.tripGT();
@@ -1050,7 +1064,7 @@
       speedRpm: this.speedFrac * d.ratedSpeedRpm, speedFrac: this.speedFrac,
       purgeDone: this.purgeDone, ignited: this.ignited, synchronized: this.synchronized,
       igvFrac: this.igvFrac, airFlowKgS: this.airFlowKgS,
-      fuelFlowKgS: this.fuelFlowKgS, fuelInputMW: fuelMW,
+      fuelFlowKgS: this.ignT != null ? Math.min(2, this._fgCap()) : this.fuelFlowKgS, fuelInputMW: fuelMW,
       pressureRatio: this._pressureRatioNow(),
       compressorExitC: c.compressorExitC, compressorExitKPa: c.p2KPa,
       titC: c.titC, exhaustTempC: c.exhaustTempC, exhaustFlowKgS: c.mGas,
@@ -1067,7 +1081,7 @@
       ccEta: fuelMW > 1 ? grossMW / fuelMW : 0, ccEtaNet: fuelMW > 1 ? netMW / fuelMW : 0,
       loadDemandMW: this.loadDemandMW,
       condPressureKPa: this.condPressureKPa, cwTempC: this.cwTempC, cwFlowFrac: this.cwFlowFrac,
-      cwEffFrac: this.cwEffFrac == null ? this.cwFlowFrac : this.cwEffFrac, fuelCapKgS: 40 * this.pvF('fgIso'),
+      cwEffFrac: this.cwEffFrac == null ? this.cwFlowFrac : this.cwEffFrac, fuelCapKgS: this._fgCap(),
       pv: JSON.parse(JSON.stringify(this.pv || {})),
       massEnergyResidualMW: this.massEnergyResidualMW,
       gtTripped: this.gtTripped, stTripped: this.stTripped,
@@ -1098,7 +1112,7 @@
       var e = st.trueValues.exhaustTempC != null ? st.exhaustTempC - st.trueValues.exhaustTempC : 0;
       if (e) { if (st.trueValues.titC == null) st.trueValues.titC = st.titC; st.titC += 1.6 * e; }
     },
-    types: ['sensor', 'st.trip', 'gt.trip', 'igv.stuck', 'inlet.clog']
+    types: ['sensor', 'st.trip', 'gt.trip', 'igv.stuck', 'inlet.clog', 'fuel.press', 'ign.fail']   // fuel.press 0〜1 = 供給圧の低下、ign.fail = 点火に失敗する回数
   });
 
   function createSimulator(icId) {

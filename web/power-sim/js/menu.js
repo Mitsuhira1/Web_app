@@ -911,7 +911,7 @@
       });
     });
 
-    if (window.PPSManuals && window.PPSManuals.renderUnitHTML) {
+    if (window.PPSManuals && window.PPSManuals.renderUnitHTML && !window.PPSManuals.setLang(reader, state.manualPlantId, state.lang)) {
       reader.innerHTML = window.PPSManuals.renderUnitHTML(state.manualPlantId, state.lang, { showLaunch: true });
       var launchBtn = reader.querySelector('[data-man-launch]');
       if (launchBtn) {

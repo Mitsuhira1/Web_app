@@ -103,6 +103,7 @@
       o['rcs.tavgC'] = T('tAvgC'); o['ind.rcs.tavgC'] = s.tAvgC; o['rcs.thotC'] = s.tHotC; o['rcs.tcoldC'] = s.tColdC;
       o['rcs.flowFrac'] = T('flowFrac'); o['rcs.pumpsRunning'] = s.pumpsRunning; o['pumps.running'] = s.pumpsRunning;
       o['prz.levelPct'] = T('pressurizerLevelFrac') * 100; o['ind.prz.levelPct'] = s.pressurizerLevelFrac * 100;
+      o['rcs.subcoolK'] = num(s.subcoolK); o['rv.levelPct'] = num(s.rvLevelPct); o['prz.porvKgS'] = num(s.porvKgS);
       o['sg.levelPct'] = T('sgLevelFrac') * 100; o['ind.sg.levelPct'] = s.sgLevelFrac * 100;
       o['sg.pressureMPa'] = T('sgPressureMPa'); o['feed.flowFrac'] = s.feedFlowFrac; o['feed.afw'] = !!s.afwOn;
       o['gen.mw'] = s.electricMW; o['grid.demandMW'] = s.gridDemandMW; o['turb.tripped'] = !!s.turbineTripped;

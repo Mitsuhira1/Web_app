@@ -237,6 +237,11 @@
       detection: '加圧器の水位と圧力が下がり続け、充てんでは追いつかない。SG-1 の水位だけが上がる。加圧器圧力低で原子炉トリップと安全注入が入る。',
       mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 1200 && (s.sgtrKgS || 0) < 3 && s.fuelTempC < 1100; },
       debrief: 'SG 伝熱管の破断でした。水位の上がる SG-1 を破損 SG と見極め、主蒸気隔離弁と給水・補助給水を閉じて隔離し、健全な SG で一次系を冷やしてから加圧器の逃がし弁やスプレイで一次系を破損 SG の圧力より下げると漏えいが止まります (美浜 2号 1991 年、ギネイ 1982 年)。破損 SG を満水にすると蒸気配管に水が入り、主蒸気逃がし弁から放射性物質が出ます。' },
+    { id: 'P-L4', name: '加圧器逃がし弁 開固着', level: 'large', plants: ['pwr'],
+      faults: [{ type: 'valve.porvStuck', value: 1 }],
+      detection: '一次圧力が下がり続け、原子炉トリップと安全注入が入る。逃がし弁の灯は「閉」のままだが、逃がしタンク PRT の圧力・温度・水位が上がる。圧力が飽和まで下がると、一次系の水が減っているのに加圧器の水位は上がる。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 600 && (s.porvKgS || 0) < 0.5 && (s.subcoolK || 0) > 20 && s.fuelTempC < 1100; },
+      debrief: '加圧器逃がし弁の開固着でした。灯は弁の位置でなく指令で点くので「閉」を示します。逃がしタンクの圧力・温度で漏れを見抜き、元弁を閉じ、安全注入を続けるのが正解です。加圧器の水位が上がったことだけを見て安全注入を止めると、一次系が沸騰し、炉心の水が減ります (スリーマイル島 2号 1979 年)。' },
     // ---- 3号機 BWR
     { id: 'B-S1', name: '原子炉圧力計ドリフト', level: 'small', plants: ['bwr'],
       faults: [{ type: 'sensor', channel: 'pressure', mode: 'drift', value: 0.001 }],
@@ -371,6 +376,11 @@
       detection: 'ガスタービンが止まり、出力が急になくなる。',
       mitigateWhen: function (s) { return !!s.gtTripped; },
       debrief: 'ガスタービンのトリップでした。トリップ後の手順でユニットを安全に止めるのが正解です。' },
+    { id: 'G-L3', name: '燃料ガスの供給圧力の低下', level: 'large', plants: ['gtcc'],
+      faults: [{ type: 'fuel.press', value: 0.98, rampSec: 240 }],
+      detection: '燃料ガスの供給圧力が下がり続け、出力が負荷設定に届かなくなる。圧力が足りなくなると火炎が消え、GT トリップになる。',
+      mitigateWhen: function (s) { return !!s.gtTripped || (!s.ignited && s.seq === 'stopped'); },
+      debrief: '燃料ガスの供給圧力の低下でした。圧力が下がり切る前に負荷を下げ、解列して止めるのが正解です。失火した後は、燃料弁を閉じ、パージからやり直さないと点火できません。' },
     // ---- 10号機 揚水
     { id: 'H-S1', name: '上池水位計ドリフト', level: 'small', plants: ['hydro'],
       faults: [{ type: 'sensor', channel: 'upperLevel', mode: 'drift', value: 0.00005 }],
