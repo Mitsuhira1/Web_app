@@ -7,7 +7,8 @@
  *   same(canvas, 鍵の配列) … 記録計用。前に描いた時と鍵が全部同じなら true(描き直さなくてよい)。字の形が読み込まれた時は false に戻す */
 (function () {
   'use strict';
-  var nf = {}, epoch = 0;
+  var nf = {}, epoch = 0, lang = 0;   // lang: 言葉を替えた回数。替えた後は、同じ字でも 1 回書き直す(値の変わらない窓が前の言葉のまま残らないように)
+  new MutationObserver(function () { lang++; }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-plang'] });
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { epoch++; });
   /* 盤に部品が足された時の見回り(目盛りを描く・針を動かす・幅を測るなど)を間引く。
    * 前は、数字の窓の書き換えだけでも(毎秒何十回も)盤全体を探し直していた。見つけたい部品が足された時は今までどおり ms 後に、
@@ -32,8 +33,8 @@
   }
   window.PPPut = {
     watch: watch,
-    T: function (el, s) { s = String(s); if (el._ppT !== s) { el._ppT = s; el.textContent = s; } },
-    H: function (el, s) { if (el._ppH !== s) { el._ppH = s; el.innerHTML = s; } },
+    T: function (el, s) { s = String(s); if (el._ppT !== s || el._ppL !== lang) { el._ppT = s; el._ppL = lang; el.textContent = s; } },
+    H: function (el, s) { if (el._ppH !== s || el._ppL !== lang) { el._ppH = s; el._ppL = lang; el.innerHTML = s; } },
     C: function (el, s) { if (el.className !== s) el.className = s; },
     F: function (d) { return nf[d] || (nf[d] = new Intl.NumberFormat('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d })); },
     same: function (cv, key) {

@@ -474,5 +474,7 @@
     }
     render();
   }, 250);
+  // タブを開いたらすぐ中身を書く(次の 0.25 秒を待つと、空の表示が一瞬見え、窓の数字の位置合わせ js/bezel.js も空のまま測ってずれる)
+  document.addEventListener('click', function () { setTimeout(function () { if (S()) render(); }, 0); }, true);
   window.__c8bop = { fc: fc, M: M, act: act };
 })();
