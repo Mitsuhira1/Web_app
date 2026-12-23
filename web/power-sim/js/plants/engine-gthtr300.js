@@ -87,7 +87,7 @@
     // ヘリウム インベントリ (定格を 1)。貯蔵タンクと出し入れ
     this.inv = hot ? 1 : 0.15; this.invTarget = rated ? 1 : (hot ? 0.4 : 0.15); this.tank = 1.5 - this.inv; this.invAuto = true;
     if (ic.id === 'hotStandby') { this.inv = 0.4; this.tank = 1.1; }
-    this.bypass = 0; this.bypassAuto = true;          // 圧縮機出口 → 前置冷却器入口
+    this.bypass = rated ? 0.0097 : 0; this.bypassAuto = true;          // 圧縮機出口 → 前置冷却器入口
     this.fanOn = [hot, hot, hot, hot]; this.tAmb = 20; this.tCompIn = hot ? d.tCompIn : 30;
     this.scs = !hot; this.vcs = true;                 // 停止時冷却系, 炉容器冷却系 (受動, 常時)
     // ガスタービン発電機
