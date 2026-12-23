@@ -548,9 +548,6 @@
     var is1e = st.feedMode === '1element' || st.feedMode === '1e';
     var O = {
       convOn: coal.conveyorOn, convOff: !coal.conveyorOn,
-      m0On: mills[0].run, m0Off: !mills[0].run, m1On: mills[1].run, m1Off: !mills[1].run,
-      m2On: mills[2].run, m2Off: !mills[2].run, m3On: mills[3].run, m3Off: !mills[3].run,
-      m4On: mills[4].run, m4Off: !mills[4].run,
       paf1On: coal.paf[0].run, paf1Off: !coal.paf[0].run, paf2On: coal.paf[1].run, paf2Off: !coal.paf[1].run,
       fdfAOn: !!ff.fdfA, fdfAOff: !ff.fdfA, fdfBOn: !!ff.fdfB, fdfBOff: !ff.fdfB,
       idfAOn: !!ff.idfA, idfAOff: !ff.idfA, idfBOn: !!ff.idfB, idfBOff: !ff.idfB,
@@ -597,7 +594,9 @@
       malOn: bs.malfunctions, malOff: !bs.malfunctions
     };
     Object.keys(bs.byp).forEach(function (k) { O['byp_' + k + '_on'] = !!bs.byp[k]; O['byp_' + k + '_off'] = !bs.byp[k]; });
-    $$('[data-bo]', viewEl).forEach(function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
+    // ミル: 暖機中は「起動」、払い出し中は「停止」が点滅
+    var BL = {}; mills.forEach(function (m, i) { O['m' + i + 'On'] = m.run || m.warm; O['m' + i + 'Off'] = !m.run && !m.warm; BL['m' + i + 'On'] = !!m.warm; BL['m' + i + 'Off'] = !m.warm && m.sweepT > 0; });
+    $$('[data-bo]', viewEl).forEach(function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); if (k in BL) el.classList.toggle('blink', BL[k]); });
 
     if (activeView === 'coal') {
       var mtb = $('#millTblBody');

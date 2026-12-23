@@ -39,6 +39,7 @@
     gen:  '発電機',
     brg:  'タービン 軸受'
   };
+  var MILL_FEED_C = 60, MILL_SWEEP_S = 120;   // 給炭を始めるミル出口温度 [℃]・停止の時の払い出し [秒] (推定)
   var REPAIR_LIST = ['mill', 'gah', 'idf', 'fdf', 'bfp', 'cp', 'scr', 'esp', 'fgd', 'soot', 'vp', 'gen', 'brg'];
   var REPAIR_T = {
     mill: 2400, gah: 3000, idf: 3000, fdf: 2400, bfp: 3000, cp: 1800,
@@ -216,7 +217,7 @@
   SteamBOP.prototype._applyBroken = function (e) {
     var on, self = this, sim = this.sim, coal = this.coal, aq = this.aqcs;
     var last = function (l) { for (var i = l.length - 1; i >= 0; i--) if (l[i].run) return l[i]; return l[l.length - 1]; };
-    if (e === 'mill') { on = last(coal.mills); on.bad = true; if (on.run) { on.run = false; on.trip = true; } }
+    if (e === 'mill') { on = last(coal.mills); on.bad = true; if (on.run || on.warm) { on.run = on.warm = false; on.trip = true; } }
     if (e === 'idf' || e === 'fdf') { on = sim.fans && sim.fans[e + 'B'] ? e + 'B' : e + 'A'; sim.fanBroken = sim.fanBroken || {}; sim.fanBroken[on] = true; sim.stopFan(on); }
     if (e === 'esp') { aq.esp.bad = 3; aq.esp.fields[3] = false; }
     if (e === 'fgd') { on = last(aq.fgd.circPumps); on.bad = true; on.run = false; }
@@ -257,7 +258,7 @@
     // 1. ミル台数・バンカ残量・給炭連動 (コアエンジンへ同期)
     // MFT/消火時は全ミル停止、再点火時は2ミル自動同期 (実機MFT保護と画面表示の整合)
     if (!sim.burning) {
-      coal.mills.forEach(function (ml) { ml.run = false; ml.feederPct = 0; ml.flamePct = 0; });
+      coal.mills.forEach(function (ml) { ml.run = ml.warm = false; ml.sweepT = 0; ml.feederPct = 0; ml.flamePct = 0; });
       this._wasBurning = false;
     } else if (!this._wasBurning) {
       this._wasBurning = true;
@@ -275,21 +276,25 @@
     var activeMills = 0;
     coal.mills.forEach(function (ml) {
       if (coal.conveyorOn) ml.bunkerPct = clamp(ml.bunkerPct + 14 * hr, 0, 100);
-      if (ml.run && ml.bunkerPct <= 0.5) { ml.run = false; ml.trip = true; self._maint.pushMsg(ml.id + ' 石炭バンカ空トリップ', self.t); }
-      if (ml.run && pafOn === 0) { ml.run = false; ml.trip = true; }   // 粉炭を運ぶ空気が無い
+      if ((ml.run || ml.warm) && ml.bunkerPct <= 0.5) { ml.run = ml.warm = false; ml.trip = true; self._maint.pushMsg(ml.id + ' 石炭バンカ空トリップ', self.t); }
+      if ((ml.run || ml.warm) && pafOn === 0) { ml.run = ml.warm = false; ml.trip = true; }   // 粉炭を運ぶ空気が無い
+      // ミルの切り替え: 起動すると、熱い一次空気で出口が 60 ℃ になるまで温め (冷えたミルで約 3 分)、それから給炭を始める。
+      // 停止は、給炭を止めた後、中に残った石炭を約 2 分 空気で払い出してからミルを止める (温度と時間は推定。残った石炭は自然発火の元になる)
+      if (ml.warm && ml.outTempC >= MILL_FEED_C) { ml.warm = false; ml.run = true; self._maint.pushMsg(ml.id + ' 給炭 開始', self.t); }
+      if (ml.sweepT > 0) ml.sweepT = Math.max(0, ml.sweepT - dt);
       if (ml.run) activeMills++;
     });
     // ミルの台数: 給炭が残りのミルで足りなくなる前に 1 台ずつ自動で起動し、1 台あたりの給炭が少なくなりすぎたら 1 台ずつ止める。
     // 運転員が止めたミル・故障のミルは、自動では起動しない
     if (sim.burning && pafOn > 0) {
-      var perMill = Math.max(0, sim.fuelCmdKgS - (sim.oilKgS || 0)) / Math.max(activeMills * 16, 1);
+      var perMill = Math.max(0, sim.fuelCmdKgS - (sim.oilKgS || 0)) / Math.max((activeMills + coal.mills.filter(function (ml) { return ml.warm; }).length) * 16, 1);   // 暖機中のミルも数に入れる
       this._millT = perMill > 0.88 ? Math.max(0, this._millT || 0) + dt : (perMill < 0.42 && activeMills > 2 ? Math.min(0, this._millT || 0) - dt : 0);
       if (this._millT > 15) {
         this._millT = 0;
-        for (var u = 0; u < coal.mills.length; u++) { var mu = coal.mills[u]; if (!mu.run && !mu.bad && !mu.man && !mu.trip && mu.bunkerPct > 5) { mu.run = true; activeMills++; this._maint.pushMsg(mu.id + ' 自動起動', this.t); break; } }
+        for (var u = 0; u < coal.mills.length; u++) { var mu = coal.mills[u]; if (!mu.run && !mu.warm && !mu.bad && !mu.man && !mu.trip && mu.bunkerPct > 5) { mu.warm = true; mu.sweepT = 0; this._maint.pushMsg(mu.id + ' 自動起動', this.t); break; } }
       } else if (this._millT < -60) {
         this._millT = 0;
-        for (var w = coal.mills.length - 1; w >= 0; w--) if (coal.mills[w].run) { coal.mills[w].run = false; activeMills--; this._maint.pushMsg(coal.mills[w].id + ' 自動停止', this.t); break; }
+        for (var w = coal.mills.length - 1; w >= 0; w--) if (coal.mills[w].run) { coal.mills[w].run = false; coal.mills[w].sweepT = MILL_SWEEP_S; activeMills--; this._maint.pushMsg(coal.mills[w].id + ' 自動停止', this.t); break; }
       }
     } else this._millT = 0;
     sim.millTripN = coal.mills.filter(function (ml) { return ml.trip && !ml.run; }).length;
@@ -342,7 +347,8 @@
         }
       } else {
         ml.feederPct = 0; ml.flamePct = 0;
-        ml.outTempC = clamp(relax(ml.outTempC, 28, dt, 40), 20, 110);
+        if (ml.warm || ml.sweepT > 0) ml.outTempC = clamp(relax(ml.outTempC, ml.warm ? 72 : 66, dt, ml.warm ? 140 : 25), 20, 110);
+        else ml.outTempC = clamp(relax(ml.outTempC, 28, dt, 1200), 20, 110);   // 止めたミルはゆっくり冷える
       }
     });
 
@@ -558,7 +564,10 @@
       if (on && coal.mills[mi].bunkerPct < 5) return 'バンカ残量不足';
       if (on && !coal.paf.some(function (p) { return p.run; })) return '一次通風機 PAF 運転が必要';
       if (on && coal.mills[mi].bad) return coal.mills[mi].id + ' は故障中';
-      coal.mills[mi].run = on; coal.mills[mi].man = !on; coal.mills[mi].trip = false;
+      var mc = coal.mills[mi];
+      if (on && !mc.run) { mc.warm = true; mc.sweepT = 0; }
+      if (!on) { if (mc.run) mc.sweepT = MILL_SWEEP_S; mc.run = mc.warm = false; }
+      mc.man = !on; mc.trip = false;
       return true;
     }
     if ((m = /^paf-(start|stop)-(1|2)$/.exec(name))) { coal.paf[+m[2] - 1].run = m[1] === 'start'; return true; }
