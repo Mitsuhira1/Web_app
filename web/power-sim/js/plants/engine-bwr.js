@@ -614,12 +614,15 @@
     var tvS = this._fv('valve.turbineStuck'); if (tvS != null) { this.turbineValve = tvS; }
     // 故障: 主蒸気隔離弁 (4 系列) の誤閉。value の系列数が約 4 秒で閉じる
     var msivN = this.rpsLost ? 4 : Math.min(this._fsum('msiv.spuriousClose'), 4);   // 外部電源喪失で RPS 母線が無電圧になると MSIV が閉じる
-    if (this.msivOpen == null) this.msivOpen = 1;
-    this.msivOpen = clamp(this.msivOpen + clamp((1 - msivN / 4) - this.msivOpen, -dt / 4, dt / 4), 0, 1);
+    this.msivTripN = Math.round(msivN);
+    if (this.msivTripN > 0) {   // 隔離の信号がある系列は、弁そのものが閉じる。信号が消えても、運転員が開けるまで閉じたまま
+      if (!this.pv) this._pvInit();
+      for (var mt = 1; mt <= this.msivTripN; mt++) ['msivI', 'msivO'].forEach(function (n) { var q = this.pv[n + mt]; q.t = q.p > 0 ? 0 : null; }, this);
+    }
     // 主蒸気隔離弁 (4 系列 × 内側・外側。手で閉めると約 4 秒で閉じる)。1 系列の流れ = 内側 × 外側
     var msLine = 0, msShut = 0;
     for (var ml = 1; ml <= 4; ml++) { var lpos = Math.min(this.pvPos('msivI' + ml), this.pvPos('msivO' + ml)); msLine += this.pvF('msivI' + ml) * this.pvF('msivO' + ml); if (lpos < 0.9) msShut++; }
-    this.msivManF = msLine / 4; this.msivManShut = msShut;
+    this.msivOpen = msLine / 4; this.msivShut = msShut;
     // 流量: 揚程つり合いの目標へ流体慣性 (tau 1.2s) で追随
     this.flowFrac += (this._flowTarget() - this.flowFrac) * (1 - Math.exp(-dt / 1.2));
     this.flowFrac = clamp(this.flowFrac, 0.02, 1.3);
@@ -718,7 +721,7 @@
       this.turbineValve = clamp(this.thermalFrac + perr * 1.6 + this.turbValveInt, 0, 1);
       if (tvS != null) this.turbineValve = tvS;
     }
-    var msivOpen = (this.msivOpen == null ? 1 : this.msivOpen) * (this.msivManF == null ? 1 : this.msivManF);
+    var msivOpen = this.msivOpen == null ? 1 : this.msivOpen;
     this.msivNowF = msivOpen;
     // 給水ポンプ A・B はタービン駆動 (TDRFP)。駆動蒸気は主蒸気管と抽気で、どちらも隔離弁の下流にある。隔離弁が閉じるか、原子炉圧力が下がりすぎると止まる
     if ((msivOpen < 0.05 || this.pressureMPa < TDRFP_RUN_MPA) && this.feedPumpOn) for (var td = 0; td < 2; td++) if (this.feedPumpOn[td]) {
@@ -878,7 +881,7 @@
     this._alarm('FEED_TEMP_LOW', this._feedTemp() < d.feedTempC - 15 && this.thermalFrac > 0.2, '給水温度低');
     this._alarm('CRD_PRESS_LOW', !!(this.crdPumpOn && !this.crdPumpOn[0] && !this.crdPumpOn[1]), 'CRD 駆動水圧低 (ポンプ全停)');
     this._alarm('MSIV_CLOSED', msivOpen < 0.99, '主蒸気隔離弁 閉');
-    if (!this.scramActive && (msivN >= 3 || (this.msivManShut || 0) >= 3) && msivOpen < 1 - 0.1 * 3 / 4 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
+    if (!this.scramActive && this.msivShut >= 3 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
       this._event('AUTO_SCRAM', '主蒸気隔離弁閉による自動スクラム');
       this.scram();
     }
@@ -934,7 +937,7 @@
       recircPumpFast: this.pumpFast ? this.pumpFast.slice() : [true, true], recircLowSpeed: d.recircLowSpeed,
       pv: JSON.parse(JSON.stringify(this.pv || {})), rcicRun: !!this.rcicRun, rcicKgS: this.rcicKgS || 0, srvManKgS: this.srvManKgS || 0, reliefKgS: this.reliefKgS || 0, loopV: (this.loopV || [1, 1]).slice(),
       feedTempC: this._feedTemp(), msivOpenFrac: this.msivOpen == null ? 1 : this.msivOpen,
-      msivLinesOpen: 4 - Math.min(Math.round(this._fsum('msiv.spuriousClose')), 4),
+      msivLinesOpen: 4 - (this.msivShut || 0),
       flowFrac: this.flowFrac, coreFlowKgS: ct.W,
       voidFrac: this.voidFrac, voidTarget: ct.alpha,
       fuelTempC: this.fuelTempC, coolantTempC: this.coolantTempC, inletTempC: Math.min(this.coolantTempC, sat.tsatC - ct.dhSub / 5.3),
@@ -964,7 +967,7 @@
   var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
   // 配管操作の盤の弁 (GE BWR/5 にならう。US NRC GE BWR/4 Technology Manual 2.5 主蒸気・2.6 給水・2.4 再循環・2.7 RCIC)。秒は全開 ⇔ 全閉の時間
   var PV = {};
-  [1, 2, 3, 4].forEach(function (k) { PV['msivI' + k] = { open: 30, close: 4 }; PV['msivO' + k] = { open: 30, close: 4 }; PV['srv' + k] = { open: 1, close: 1, def: 0 }; });
+  [1, 2, 3, 4].forEach(function (k) { var iso = function (open) { return open && k <= (this.msivTripN || 0) ? 'MSIV 隔離信号 継続中' : null; }; PV['msivI' + k] = { open: 30, close: 4, lock: iso }; PV['msivO' + k] = { open: 30, close: 4, lock: iso }; PV['srv' + k] = { open: 1, close: 1, def: 0 }; });
   [1, 2, 3].forEach(function (k) { PV['fwpS' + k] = { open: 30, close: 30 }; PV['fwpD' + k] = { open: 20, close: 20 }; });
   PV.fwL1 = { open: 30, close: 30 }; PV.fwL2 = { open: 30, close: 30 };
   [1, 2].forEach(function (k) { PV['rcS' + k] = { open: 60, close: 60 }; PV['rcD' + k] = { open: 60, close: 60 }; });

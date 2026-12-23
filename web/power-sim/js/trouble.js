@@ -262,7 +262,7 @@
       faults: [{ type: 'feed.heaterLoss', value: 30 }],
       detection: '給水温度が下がり、炉心入口が冷えて出力が上がる。',
       mitigateWhen: function (s) { return notTripped(s) && s.powerFrac < 1.02; },
-      debrief: '給水加熱器の喪失でした。冷たい給水で出力が上がるので、再循環流量を下げて出力を戻すのが正解です。' },
+      debrief: '給水加熱器の喪失でした。冷たい給水で出力が上がるので、制御棒を入れて出力を戻し、加熱器を入れ直すのが正解です。' },
     { id: 'B-M2', name: '主蒸気隔離弁1系列の誤閉', level: 'medium', plants: ['bwr'],
       faults: [{ type: 'msiv.spuriousClose', value: 1 }],
       detection: '主蒸気の1系列が閉じ、原子炉圧力が上がる。',

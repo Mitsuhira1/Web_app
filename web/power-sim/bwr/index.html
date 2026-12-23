@@ -982,7 +982,7 @@ function refresh() {
     setHTML("fwShare" + i, (fpOn[i] && nFp > 0 ? fmt(st.feedFlowKgS * 3.6 / nFp) : "---") + " <small>t/h</small>");
     $("fwStart" + i).classList.toggle("nogo", fpOn[i]); $("fwStop" + i).classList.toggle("nogo", !fpOn[i]);
   }
-  ["A", "B"].forEach(c => { const b = $("scramBtn" + c); b.disabled = !coverOpen || st.scramActive; b.classList.toggle("on", !!st["rpsHalf" + c] || st.scramActive); });
+  ["A", "B"].forEach(c => { const b = $("scramBtn" + c); b.disabled = !coverOpen; b.classList.toggle("on", !!st["rpsHalf" + c] || st.scramActive); });
   scramCover.set(coverOpen);
   PPDial.set("gAll", wAvg * 48); PPDial.set("gA", (1 - (st.rodGroupA ?? st.rodInsertion)) * 48); PPDial.set("gB", (1 - (st.rodGroupB ?? st.rodInsertion)) * 48);
   coreTiles.forEach(tl => {

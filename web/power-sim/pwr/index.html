@@ -1156,7 +1156,7 @@ function render(bs){
  nogo($("tgOn"),!(st.turbineTripped||!bs.tb.rolling)||st.scramActive);
  nogo($("tgOff"),st.turbineTripped);
  nogo($("cbOff"),!bs.tb.brk);nogo($("cbOn"),bs.tb.brk||st.turbineTripped||!bs.tb.rolling);
- $("tripBtn").disabled=!coverOpen||st.scramActive;tripCover.set(coverOpen);
+ $("tripBtn").disabled=!coverOpen;tripCover.set(coverOpen);
  nogo($("tripReset"),!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3));
 
  if(st.t-lastHist>=2||(hist.length<2&&st.t>0.2)){lastHist=st.t;hist.push({t:st.t,p:st.thermalFrac*100,pr:st.primaryPressureMPa});if(hist.length>240)hist.shift();drawRec();}

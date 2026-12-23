@@ -200,39 +200,6 @@
           ['IC-01 定格', '定格運転中', '3,411 MWt / 1,150 MWe・一次圧 15.51 MPa・RCP 4台運転'],
           ['IC-02 高温零出力', '臨界待機状態', '0 MWe・高温加圧状態（約 291 ℃ / 15.51 MPa）・制御棒引抜で出力上昇可'],
           ['IC-03 低温停止', '冷態起動前', '0 MWe・約 60 ℃ / 2.5 MPa・未臨界・RCP 停止・TG トリップ']
-        ],
-        controls: [
-          ['一次冷却材ポンプ (RCP-1〜4 起動/停止)', '一次系の循環流量を制御。起動前に 4 台起動して除熱を確保します。'],
-          ['制御棒 (引抜/挿入・長押し連続移動)', '短押しで 1 step ずつ、長押しで連続移動します。出力と周期 T を調整します。'],
-          ['化学体積制御 CVCS (濃縮 / 希釈 / 停止)', '「希釈」でホウ素濃度を下げ正反応度を投入（起動・Xe補償）、「濃縮」でホウ素濃度を上げ反応度を下げます。'],
-          ['給水 (給水弁 自動 / 手動・＋/－)', '通常は「給水弁 自動」で SG 水位（100%）を維持します。'],
-          ['タービン発電機 (TG-1 起動/停止・遮断器・ガバナ弁)', 'SG 昇圧後に TG-1「起動」でタービンを定格 1,800 rpm まで昇速します（約 3 分）。定格回転に達したら遮断器の開閉器を右（入）へ回して並列し、ガバナ弁開度（0〜100%）で負荷を取ります。負荷を持ったまま遮断器を左（切）へ回すと、発電機の保護でタービンがトリップします。'],
-          ['原子炉トリップ (カバー開 → トリップ → 復帰)', '緊急停止と安全域回復後のトリップ復帰を行います。トリップのボタンには赤い透明なカバーがかぶさっていて、カバーを押して開けた時だけ押せます。（灰色の安全系・補助弁ボタンは表示専用です）']
-        ],
-        startup: [
-          '初期条件で「IC-03 低温停止」を選び、模擬速度を ×5 または ×20 にします。',
-          'RCP-1〜4 をすべて「起動」して一次系循環流量 100% を確立します。',
-          'CVCS の「希釈」または制御棒「引抜」（長押し可）で臨界点へ近づけ、出力 2〜10% で一次系をゆっくり昇温します（温度上昇に連動して一次圧力は 2.5 MPa → 15.51 MPa へ自動昇圧されます）。',
-          'ホウ素希釈を止めたいときは CVCS「停止」を押します。Tavg が 290 ℃付近に達し SG 圧力が立ち上がったら、TG-1「起動」を押して昇速し、回転数が 1,800 rpm になったら遮断器を「入」へ回して並列、ガバナ弁を開けて負荷を取ります。',
-          '制御棒引抜とガバナ弁「＋」を交互に段階上昇させ、Tavg 304 ℃前後・一次圧 15.5 MPa・SG 水位 100% を保ちながら定格出力へ到達します。'
-        ],
-        protections: [
-          ['一次圧力高（警報 / 自動トリップ）', '> 16.2 MPa / > 16.9 MPa', '16.9 MPa 超で自動原子炉トリップ'],
-          ['一次圧力低（警報）', '< 14.8 MPa（高温域）', '低温停止・昇温初期（Tavg ≤ 270 ℃）は自動バイパス'],
-          ['SG 圧力高（警報 / 自動トリップ）', '> 7.6 MPa / > 8.3 MPa', '8.3 MPa 超で自動原子炉トリップ'],
-          ['SG 水位低（警報 / 危険）', '< 75% / < 50%', '給水自動の確認、手動時は「＋」で補給'],
-          ['出力高（警報 / 自動トリップ）', '> 110% / > 118%', '118% 超で自動原子炉トリップ'],
-          ['燃料温度高（警報 / 損傷）', '> 1,100 ℃ / > 1,600 ℃', '1,600 ℃超で炉心損傷'],
-          ['タービントリップ連動', '出力 > 10% で TG トリップ', '自動的に原子炉トリップが作動']
-        ],
-        emergency: [
-          '緊急時は左下の赤いカバーを押して開け →「トリップ」で全制御棒を挿入します。',
-          '「ブザー止」は消音のみ、「確認」で警報点滅および「警報発生」表示を解除します。',
-          '「復帰」ボタンは 一次圧 < 16.9 MPa・出力 < 118%・SG 圧力 < 8.3 MPa の条件が揃うと押せるようになります。'
-        ],
-        tips: [
-          'PWR は負の減速材温度係数を持つため、ガバナ弁を開けて二次側の熱消費を増やすと Tavg が下がり、自然に原子炉出力も追従します。',
-          '長時間の出力変更では CVCS の「希釈 / 濃縮」でホウ素濃度を調整し、制御棒を極端に引き抜きすぎない位置に保つのが実機流です。'
         ]
       },
       en: {
@@ -250,28 +217,29 @@
           ['IC-03 COLD SD', 'Cold Shutdown', '0 MWe, ~60 °C / 2.5 MPa, subcritical, RCPs stopped, TG tripped']
         ],
         controls: [
-          ['RCP-1..4 (START / STOP)', 'Primary loop circulation. Start all 4 pumps before heating up.'],
-          ['Control Rods (WITHDRAW / INSERT)', 'Click for 1-step jog, hold for continuous rod motion.'],
-          ['CVCS (BORATION / DILUTION / STOP)', 'DILUTION lowers boron (adds positive reactivity); BORATION increases boron.'],
-          ['Feedwater (FEED VLV AUTO / MANUAL, +/-)', 'Keep AUTO to hold SG level at 100%.'],
-          ['Turbine Generator (TG-1 START/STOP, BREAKER, GOV VLV)', 'Once SG pressure builds, TG-1 START rolls the turbine up to 1,800 rpm (about 3 min). At rated speed turn the breaker switch right (CLOSE) to synchronize, then open GOV VLV to take load. Opening the breaker (left) while loaded trips the turbine by generator protection.'],
-          ['Reactor Trip (COVER OPEN → TRIP → RESET)', 'Emergency scram and reset. The TRIP button sits under a red cover: click the cover to open it first. (Grayed safety/aux buttons are display-only.)']
+          ['RCP-1..4 (31-01)', 'Primary loop circulation. Start them one at a time; their heat warms the primary system.'],
+          ['Control Rods (34-01)', 'Click for 1 step, hold for continuous motion. AUTO keeps Tavg on its program above 15% load.'],
+          ['CVCS (BORATE / DILUTE / STOP)', 'DILUTE lowers boron and adds reactivity; BORATE does the opposite.'],
+          ['Feedwater', 'Keep AUTO to hold SG level at 100%.'],
+          ['Turbine Generator (53-01 / 54-01)', 'TG RESET rolls the turbine to the selected hold speed (600 / 1200 / 1800 rpm). Synchronize at 1,800 rpm with AVR on, then open the governor valve to take load.'],
+          ['Reactor Trip (A3-1)', 'Open the cover, then press TRIP.']
         ],
         startup: [
-          'Select IC-03 COLD SD and set SIM RATE to ×5 or ×20.',
-          'START all 4 RCPs (RCP-1..4) for 100% RCS flow.',
-          'Use CVCS DILUTION and/or WITHDRAW rods to reach criticality and warm up at 2–10% power (primary pressure tracks P-T schedule from 2.5 to 15.51 MPa).',
-          'Set CVCS to STOP once target boron is reached. Near Tavg 290 °C with SG pressure established, click TG-1 START; at 1,800 rpm turn the breaker switch to CLOSE and open GOV VLV to take load.',
-          'Raise rods and GOV VLV stepwise toward rated power while maintaining ~304 °C Tavg, 15.5 MPa RCS, and 100% SG level.'
+          'Select IC-03 COLD SD. Fill the condensate system, feed the SGs, and draw condenser vacuum.',
+          'Start the RCPs and heat up on pump heat to 291 °C at no more than 55 °C in any hour (about 11.5 hours).',
+          'Withdraw the shutdown banks, then bank D. Dilute and watch the 1/M plot until the reactor is critical.',
+          'Hold 2–5% power, roll the turbine and synchronize.',
+          'Raise the governor valve and dilute in turn, no faster than 5% per minute, to 1,150 MWe.'
         ],
         protections: [
-          ['RCS PRESS HI (Alarm / Auto Trip)', '> 16.2 MPa / > 16.9 MPa', 'Auto reactor trip above 16.9 MPa'],
-          ['RCS PRESS LO (Alarm)', '< 14.8 MPa (at hot temp)', 'Bypassed during cold heat-up (Tavg ≤ 270 °C)'],
-          ['SG PRESS HI (Alarm / Auto Trip)', '> 7.6 MPa / > 8.3 MPa', 'Auto reactor trip above 8.3 MPa'],
-          ['SG LEVEL LO (Alarm / Crit)', '< 75% / < 50%', 'Verify feedwater AUTO or increase manual feed'],
-          ['POWER HI (Alarm / Auto Trip)', '> 110% / > 118%', 'Auto reactor trip above 118%'],
-          ['FUEL TEMP HI (Alarm / Damage)', '> 1,100 °C / > 1,600 °C', 'Core damage above 1,600 °C'],
-          ['Turbine Trip Interlock', 'TG trip at > 10% power', 'Triggers automatic reactor trip']
+          ['RCS PRESS HI (Alarm / Auto Trip)', '> 16.2 MPa / > 16.9 MPa', 'PORVs open at 16.1 MPa'],
+          ['RCS PRESS LO (Alarm / Auto Trip)', '< 14.8 MPa / < 13.2 MPa', 'Safety injection at 12.6 MPa'],
+          ['SG PRESS HI (Alarm / Auto Trip)', '> 7.6 MPa / > 8.3 MPa', 'Relief valves start to open at 7.6 MPa'],
+          ['SG LEVEL LO (Alarm / Auto Trip)', '< 75% / < 62%', 'Auxiliary feedwater starts at 62%'],
+          ['SG LEVEL HI (Alarm / Trip)', '> 120% / > 135%', 'Turbine and main feed pumps trip'],
+          ['POWER HI (Alarm / Auto Trip)', '> 110% / > 118%', 'Rod withdrawal stops at 103%'],
+          ['RCS FLOW LO (Alarm / Auto Trip)', '< 80% / < 90%', 'Trip above 48% power'],
+          ['Turbine Trip', 'above 10% power', 'Reactor trips']
         ],
         emergency: [
           'Click the red cover (bottom left) to open it → TRIP to scram the reactor.',
@@ -279,8 +247,8 @@
           'RESET activates once RCS < 16.9 MPa, power < 118%, and SG press < 8.3 MPa.'
         ],
         tips: [
-          'Thanks to negative moderator temperature feedback, opening GOV VLV cools Tavg slightly and naturally draws reactor power up.',
-          'Use CVCS boron adjustment for slow reactivity trimming while keeping control rods near their normal operating band.'
+          'Opening the governor valve cools Tavg slightly and draws reactor power up.',
+          'Trim slow reactivity changes with boron and keep bank D near its normal band.'
         ]
       }
     },
@@ -310,38 +278,6 @@
           ['IC-02 低出力 (25%)', '25% 運転', '約 275 MWe・流量制御や出力上昇練習に最適'],
           ['IC-03 高温ゼロ出力', '臨界待機', '0 MWe・高温加圧済み・制御棒引抜で出力上昇'],
           ['IC-04 冷態停止 (起動前)', '完全冷態停止', '0 MWe・35 ℃ / 0.101 MPa・全棒挿入・RCP 停止・TG トリップ']
-        ],
-        controls: [
-          ['再循環 (RCP-A/B 起動/停止・速度 ＋/－)', '炉心流量を変えるとボイド率が変化し、制御棒を動かさずに迅速に出力調整できます（上限 115%）。'],
-          ['再循環の速度切替 A/B (低速 / 高速)', 'ポンプは起動するといつも低速（低周波 MG・25%。速度指令によらず一定）で回ります。給水流量が 20% を超えたら「高速」を押すと、速度指令の回転まで回り上がります。'],
-          ['制御棒 (引抜 / 挿入 / 保持)', '1回クリックで 5% 刻みの目標指令。「保持」で現在位置に停止します。'],
-          ['給水 (自動 / 手動・＋/－)', '通常は「自動」で原子炉水位を 0 mm 付近に維持します。'],
-          ['タービン (TG-1 起動/停止・遮断器・圧力設定・負荷設定)', 'TG-1「起動」でタービンを定格 1,500 rpm まで昇速し（約 3 分。その間の蒸気はバイパスへ）、定格回転で遮断器の開閉器を右（入）へ回して並列します。並列すると圧力制御がバイパスの蒸気をタービンへ移します。圧力設定（5.50〜7.60 MPa）と負荷指令を調整します。圧力設定を下げると一時的に蒸気流量が増えます。負荷を持ったまま遮断器を左（切）へ回すと、発電機の保護でタービンがトリップします。'],
-          ['スクラム (カバー開 → スクラム → リセット)', '緊急停止と安全域回復後のスクラムリセットを行います。スクラムのボタンには赤い透明なカバーがかぶさっていて、カバーを押して開けた時だけ押せます。（灰色の非常系・FCV等は表示専用です）']
-        ],
-        startup: [
-          '初期条件で「IC-04 冷態停止」を選び、模擬速度を ×5 または ×20 にします。',
-          '再循環の「RCP-A」または「RCP-B」の「起動」を押し、炉心循環流量を確保します（起動は低速 25%）。',
-          '制御棒「引抜」を数回押して臨界・出力上昇（APRM 5〜15%）へ導き、冷却材を昇温・沸騰加圧させます。',
-          '原子炉圧力が 6.5〜7.0 MPa に達したら、下部タービン枠の「TG-1 起動」を押してタービンを昇速し、1,500 rpm になったら遮断器を「入」へ回して並列します。',
-          '制御棒を引いて給水流量が 20% を超えたら、速度切替 A・B の「高速」を押して再循環ポンプを高速に切り替えます。そのあと制御棒の引抜と再循環ポンプ速度「＋」（45% → 100%）を組み合わせ、圧力 7.07 MPa・水位 0 mm 付近を保ちながら定格 1,098 MWe へ到達します。'
-        ],
-        protections: [
-          ['APRM 高（警報 / 自動スクラム）', '> 110% / > 118%', '118% 超で自動スクラム'],
-          ['圧力 高 / 高高（警報 / 自動スクラム）', '> 7.50 MPa / > 7.85 MPa', '7.85 MPa 超で自動スクラム（逃し弁はそれより先に開作動）'],
-          ['水位 低 / 高（警報）', '< -800 mm / > +800 mm', '見かけ水位（ボイド膨脹込み）を監視'],
-          ['流量 低（警報）', '炉心流量 < 45%（熱出力 > 25%時）', 'RCP の速度・運転を確認'],
-          ['周期 短（警報）', '0 < T < 60 s（APRM > 1%）', '制御棒「保持」または「挿入」で抑制'],
-          ['Xe 蓄積（注意）', 'Xe > 1.6', '出力低下後の再上昇時に反応度不足へ注意']
-        ],
-        emergency: [
-          '異常時は右下の赤いカバーを押して開け →「スクラム」で全制御棒を急速挿入します。',
-          '「ブザー止」は消音のみ。警報タイルの確認済み（減光）切替は「確認」を押します。',
-          'スクラム後の「リセット」は APRM < 20% かつ 原子炉圧力 ≤ 7.85 MPa で有効になります。'
-        ],
-        tips: [
-          'BWR は負のボイド係数が強いため、再循環ポンプ速度「＋/－」だけで 50〜100% 帯の負荷追従を滑らかに行えます。',
-          '圧力設定を急激に下げるとボイドが増えて出力が下がり、見かけ水位が膨脹（スウェル）します。設定変更は 0.05 MPa ずつ丁寧に行うのがコツです。'
         ]
       },
       en: {
@@ -360,36 +296,38 @@
           ['IC-04 COLD SHUTDOWN', 'Cold Shutdown', '0 MWe, 35 °C / 0.101 MPa, all rods in, RCPs off, TG tripped']
         ],
         controls: [
-          ['Recirculation (RCP START/STOP, +/-)', 'Changing core flow sweeps voids and rapidly adjusts reactor power (up to 115%).'],
-          ['Recirc SPD SEL A/B (SLOW / FAST)', 'A pump always starts at slow speed (low-frequency MG set, 25%, regardless of the speed demand). Once feed flow exceeds 20%, press FAST to accelerate it to the demanded speed.'],
-          ['Control Rods (WITHDRAW / INSERT / HOLD)', 'Moves target by 5% per click; HOLD stops at current position.'],
-          ['Feedwater (AUTO / MANUAL, +/-)', 'Keep AUTO to hold indicated reactor water level near 0 mm.'],
-          ['Turbine (TG-1 START/STOP, BREAKER, PRESS SETPOINT, LOAD)', 'TG-1 START rolls the turbine up to 1,500 rpm (about 3 min; steam goes to the bypass meanwhile). At rated speed turn the breaker switch right (CLOSE) to synchronize; pressure control then moves the bypass steam to the turbine. Adjust pressure setpoint (5.50–7.60 MPa) and grid demand. Opening the breaker while loaded trips the turbine.'],
-          ['SCRAM (COVER OPEN → SCRAM → RESET)', 'Emergency scram and reset. The SCRAM button sits under a red cover: click the cover to open it first. (Grayed ECCS/FCV buttons are display-only.)']
+          ['Recirculation (66-01 / 66-11)', 'Pumps start at slow speed (25%). Press FAST once feed flow exceeds 20%. The speed setter moves 5% per press; changing flow moves power without touching the rods.'],
+          ['Control Rods (62-01)', 'One press moves one notch in about 4 s. The selector picks all rods, group A or group B.'],
+          ['Feedwater (67-01 / 45-21)', 'Level control holds 0 mm in AUTO. FWP-A/B are steam driven (1.0 MPa to start); FWP-C is electric.'],
+          ['Turbine (68-01 / 53-01 / 54-01)', 'TG RESET rolls the turbine to the selected hold speed (600 / 1200 / 1800 rpm). Synchronize at 1,800 rpm with AVR on. Steam above the pressure setpoint goes to the bypass valve (30% max).'],
+          ['SCRAM (70-01)', 'Open the cover and press both A and B. One channel alone does not insert the rods.']
         ],
         startup: [
-          'Select IC-04 COLD SHUTDOWN and set SIM RATE to ×5 or ×20.',
-          'START RCP-A or RCP-B to establish core recirculation flow (pumps start at 25% slow speed).',
-          'WITHDRAW control rods stepwise to reach criticality and heat up at 5–15% APRM.',
-          'Once reactor pressure reaches 6.5–7.0 MPa, click TG-1 START to roll the turbine; at 1,500 rpm turn the breaker switch to CLOSE to synchronize.',
-          'When feed flow exceeds 20% after rod withdrawal, press FAST on SPD SEL A and B to shift the recirc pumps to fast speed. Then combine rod withdrawal and RCP speed + (45% → 100%) to reach 1,098 MWe while holding 7.07 MPa and ~0 mm level.'
+          'Select IC-04 COLD SHUTDOWN. Put the interlocks (65-01) in service, start the condensate and circulating water pumps and draw condenser vacuum.',
+          'Start RCP-A and RCP-B at slow speed and set the mode switch to STARTUP.',
+          'Withdraw groups A and B alternately, one notch at a time, and watch the 1/M plot. The reactor goes critical at about 10 notches.',
+          'Heat up at no more than 55 °C in any hour, up to 6.8 MPa (about 7 hours).',
+          'Raise power to 6% and set the mode switch to RUN. At 10%, roll the turbine and synchronize.',
+          'Withdraw rods until feed flow exceeds 20%, shift both pumps to FAST, then raise rods and recirculation speed in turn to 1,098 MWe.'
         ],
         protections: [
-          ['APRM HI (Alarm / Auto SCRAM)', '> 110% / > 118%', 'Auto SCRAM above 118%'],
-          ['PRESS HI / HI-HI (Alarm / Auto SCRAM)', '> 7.50 MPa / > 7.85 MPa', 'Auto SCRAM above 7.85 MPa (SRVs open earlier)'],
-          ['LEVEL LO / HI (Alarm)', '< -800 mm / > +800 mm', 'Monitors swell-affected indicated water level'],
-          ['FLOW LO (Alarm)', '< 45% (at > 25% thermal)', 'Check RCP running state & speed'],
-          ['PERIOD SHORT (Alarm)', '0 < T < 60 s (APRM > 1%)', 'HOLD or INSERT control rods'],
-          ['XE BUILDUP', 'Xe > 1.6', 'Watch reactivity margin after power reductions']
+          ['APRM HI (Alarm / Auto SCRAM)', '> 105% / > 118%', 'Rod block at 108%. Both setpoints drop with core flow'],
+          ['PRESS HI / HI-HI (Alarm / Auto SCRAM)', '> 7.35 MPa / > 7.85 MPa', 'SRVs open at 7.90 MPa'],
+          ['LEVEL LO / LO-LO (Alarm)', '< -450 mm / < -1,100 mm', 'SCRAM at -1,000 mm, RCIC at -2,000 mm, HPCS and LPCS at -2,200 mm'],
+          ['LEVEL HI (Alarm / Trip)', '> +450 mm / > +850 mm', 'Turbine and feed pumps trip'],
+          ['FLOW LO (Alarm)', '< 45% (above 20% thermal)', 'Check the RCPs; stay out of the instability region'],
+          ['PERIOD SHORT (Alarm)', '< 60 s (above 1%)', 'Stop withdrawing. Rod block below 30 s'],
+          ['S/P TEMP HI (Alarm / Auto SCRAM)', '> 35 °C / > 49 °C', 'Close the SRVs and start RHR in SPC mode']
         ],
         emergency: [
-          'Click the red cover (bottom right) to open it → SCRAM for rapid full rod insertion.',
-          'BUZZER STOP silences sound only; ACK acknowledges and dims active tiles.',
-          'RESET unlocks when APRM < 20% and reactor pressure ≤ 7.85 MPa.'
+          'Open the red cover and press SCRAM A and SCRAM B. Check that all rods are at 0 notches.',
+          'A scram does not stop the turbine: press TG-1 STOP.',
+          'If the rods do not insert, stop both RCPs, start SLC and insert the rods notch by notch.',
+          'If both RCPs stop, scram within 1 minute.'
         ],
         tips: [
-          'Use RCP speed +/- for smooth load changes across 50–100% power without touching control rods.',
-          'Adjust pressure setpoint gradually (0.05 MPa steps) to avoid large void/level swell transients.'
+          'Above 50% power, change load with recirculation speed (100% to 80% flow takes power to 81%).',
+          'On loss of feedwater heating, insert rods first; cutting flow alone moves you toward the flow-biased scram line.'
         ]
       }
     },
@@ -1111,7 +1049,7 @@
   }
 
   // 新しい書式の手順書(tools/manual/)がある号機は 5 冊
-  var PROC_KEYS = { pwr: true };
+  var PROC_KEYS = { pwr: true, bwr: true };
   function docKinds(key) {
     return PROC_KEYS[key] ? ['overview', 'emergency', 'alarm', 'quickstart', 'manual', 'guide'] : ['overview', 'manual', 'quickstart', 'emergency'];
   }
@@ -1137,40 +1075,40 @@
           '</tbody></table>' +
         '</section>' +
 
-        '<section class="man-sec">' +
+        (!d.controls ? '' : '<section class="man-sec">' +
           '<h3>' + esc(t.secControls) + '</h3>' +
           '<table class="man-tbl"><thead><tr><th>' + esc(t.thCtrl) + '</th><th>' + esc(t.thDesc) + '</th></tr></thead><tbody>' +
             d.controls.map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') +
           '</tbody></table>' +
-        '</section>' +
+        '</section>') +
 
-        '<section class="man-sec">' +
+        (!d.startup ? '' : '<section class="man-sec">' +
           '<h3>' + esc(t.secStartup) + '</h3>' +
           '<ol class="man-steps">' +
             d.startup.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
           '</ol>' +
-        '</section>' +
+        '</section>') +
 
-        '<section class="man-sec">' +
+        (!d.protections ? '' : '<section class="man-sec">' +
           '<h3>' + esc(t.secProt) + '</h3>' +
           '<table class="man-tbl"><thead><tr><th>' + esc(t.thAlarm) + '</th><th>' + esc(t.thThresh) + '</th><th>' + esc(t.thAction) + '</th></tr></thead><tbody>' +
             d.protections.map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + '</td><td class="man-mono">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') +
           '</tbody></table>' +
-        '</section>' +
+        '</section>') +
 
-        '<section class="man-sec">' +
+        (!d.emergency ? '' : '<section class="man-sec">' +
           '<h3>' + esc(t.secEmerg) + '</h3>' +
           '<ul class="man-list">' +
             d.emergency.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
           '</ul>' +
-        '</section>' +
+        '</section>') +
 
-        '<section class="man-sec">' +
+        (!d.tips ? '' : '<section class="man-sec">' +
           '<h3>' + esc(t.secTips) + '</h3>' +
           '<ul class="man-list man-tips">' +
             d.tips.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
           '</ul>' +
-        '</section>' +
+        '</section>') +
 
         '<section class="man-sec man-common">' +
           '<h3>' + esc(c.title) + '</h3>' +

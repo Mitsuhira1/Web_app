@@ -155,7 +155,7 @@ function link(html, book) {
     // 組む時は手元の Noto Serif CJK JP(同梱の書体と同じ字)で測る
     fs.writeFileSync(tmp, shell("x", "").replace("</head>", '<style>body{font-family:"Noto Serif CJK JP",serif!important;padding:0!important}</style></head>').replace('<script src="proc.js"></script>', ""));
     await pg.goto("file://" + tmp); await pg.evaluate(() => document.fonts.ready);
-    const sup = (x) => x.replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (m, e) => "10<sup>" + [...e].map(c => c === "⁻" ? "−" : "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)).join("") + "</sup>");   // 指数の字の大きさをそろえる
+    const sup = (x) => x.replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (m, e) => "10<sup>" + [...e].map(c => c === "⁻" ? "−" : "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)).join("") + "</sup>").replace(/[₀-₉]/g, (c) => "<sub>" + "₀₁₂₃₄₅₆₇₈₉".indexOf(c) + "</sub>");   // 指数・下付きの字の大きさをそろえる(書体に小さい数字が無い)
     const nb = (x) => typeof x === "string" ? nobr(sup(x)) : Array.isArray(x) ? x.map(nb) : x && x.g ? { ...x, g: nobr(x.g) } : x;
     const one = (x) => x.k === "proc" ? { ...x, groups: procGroups(x).map(g => ({ ...g, pre: nb(g.pre), head: nb(g.head), cont: nb(g.cont), rows: nb(g.rows), title: nb(g.title) })) }
       : x.k === "t" ? { ...x, head: nb(x.head), rows: x.rows.map(r => Array.isArray(r) ? Object.assign(nb(r), r.id ? { id: r.id } : {}) : nb(r)) } : x.k === "h" ? { ...x, t: nb(x.t) } : { ...x, html: nb(x.html) };

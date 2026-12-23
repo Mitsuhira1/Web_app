@@ -329,8 +329,10 @@
       // 除外時はエンジン制約前の強制許可は act 側で処理
     }
     // 給水加熱器(LPH/HPH)喪失による給水温度低下 (BWRは給水低温でボイド減少→正の反応度)
-    var targetFwT = (this.lphOn ? 148 : 42) + (this.hphOn ? 68 : 0);
-    this.feedTempC = clamp(relax(this.feedTempC, targetFwT, dt, 45), 35, 220);
+    // 加熱器が外れる故障では、指示も炉へ入る水と同じだけ下がる (「切」にした時は高圧加熱の分が下がる)
+    var fwLost = this.hphOn && sim._fsum ? sim._fsum('feed.heaterLoss') : 0;
+    var targetFwT = (this.lphOn ? 148 : 42) + (this.hphOn ? 68 : 0) - fwLost;
+    this.feedTempC = clamp(relax(this.feedTempC, targetFwT, dt, fwLost ? 90 : 45), 35, 220);
 
     // 出力流量マップ不安定領域 (MELLLA+ 高出力・低流量) の密度波振動
     var pPctPre = sim.thermalFrac * 100;
@@ -753,7 +755,7 @@
     if (name === 'lph-on') { this.lphOn = true; return true; }
     if (name === 'lph-off') { this.lphOn = false; return true; }
     if (name === 'hph-on') { this.hphOn = true; if (sim.clearFaultByType) sim.clearFaultByType('feed.heaterLoss'); return true; }
-    if (name === 'hph-off') { this.hphOn = false; if (sim.injectFault) sim.injectFault({ type: 'feed.heaterLoss', value: 55 }); return true; }
+    if (name === 'hph-off') { if (!this.hphOn) return true; this.hphOn = false; if (sim.injectFault) sim.injectFault({ type: 'feed.heaterLoss', value: 55 }); return true; }
     if (name === 'lvl-1e') { this.lvlMode.oneElem = true; return true; }
     if (name === 'lvl-3e') { this.lvlMode.oneElem = false; return true; }
     if ((m = /^rfp-(start|stop)-(1|2|3)$/.exec(name))) {
