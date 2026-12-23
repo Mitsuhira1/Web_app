@@ -65,11 +65,10 @@ const step2 = async () => {
 
 const step3 = async () => { // 4 が出て、相手の駒のマスにぴったり止まる
   D.setup(); await T.sleep(700);
-  const foe = D.tok(2, 2);
   await D.roll();
   await T.cap('4が出ました。外の駒から<em>1つ選んで</em>進めます');
   await T.sleep(4600);
-  T.ring('f', D.around(foe));
+  T.ring('f', D.around(D.tok(2, 2))); // 盤は手ごとに描き直されるので、差す直前に取り直す
   await T.cap('4つ先に、<em>相手の駒</em>がいます');
   await T.sleep(4200);
   T.clear('f');
