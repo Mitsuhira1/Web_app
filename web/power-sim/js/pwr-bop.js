@@ -515,11 +515,23 @@
     var pTop = clamp(st.powerFrac * (1 + this.afdPct / 100), 0, 2);
     var pBot = clamp(st.powerFrac * (1 - this.afdPct / 100), 0, 2);
     var lamXe = Math.LN2 / (9.14 * 3600), burn = 8.2e-5;
-    this.xeTop = clamp(this.xeTop + ((lamXe + burn) * st.iodine * (1 + this.afdPct / 220) - (lamXe + burn * pTop) * this.xeTop) * h * 8, 0, 5);
-    this.xeBot = clamp(this.xeBot + ((lamXe + burn) * st.iodine * (1 - this.afdPct / 220) - (lamXe + burn * pBot) * this.xeBot) * h * 8, 0, 5);
+    this.xeTop = clamp(this.xeTop + ((lamXe + burn) * st.iodine * (1 + this.afdPct / 220) - (lamXe + burn * pTop) * this.xeTop) * h, 0, 5);
+    this.xeBot = clamp(this.xeBot + ((lamXe + burn) * st.iodine * (1 - this.afdPct / 220) - (lamXe + burn * pBot) * this.xeBot) * h, 0, 5);
     // 定常運転の目標 AFD 帯域 (±5% 幅) と DNBR (限界熱流束比)
     this.afdTarget = -2.0 * st.thermalFrac;
     var afdDev = Math.abs(this.afdPct - this.afdTarget);
+    // AFD の時間制限 (Westinghouse の許認可文書の技術仕様書 3/4.2.1。目標帯域 ±5 %):
+    //   帯の外にいる時間を、出力 50 % 以上は 1 分につき 1 分、15〜50 % は 0.5 分と数え、24 時間の合計が 1 時間を超えたら 50 % 未満へ下げる。
+    //   90 % 以上では 15 分以内に帯へ戻すか、90 % 未満へ下げる。10 分ごとの箱 144 個で 24 時間を数える
+    var bin = Math.floor(sim.t / 600), pf = st.powerFrac;
+    this.afdPen = (this.afdPen || []).filter(function (x) { return x[0] > bin - 144; });
+    if (afdDev > 5 && pf >= 0.15) {
+      var lastPen = this.afdPen[this.afdPen.length - 1];
+      if (!lastPen || lastPen[0] !== bin) this.afdPen.push(lastPen = [bin, 0]);
+      lastPen[1] += (pf >= 0.5 ? 1 : 0.5) * h / 60;
+    }
+    this.afdPenMin = this.afdPen.reduce(function (a, x) { return a + x[1]; }, 0);
+    this.afdOutMin = afdDev > 5 && pf >= 0.9 ? (this.afdOutMin || 0) + h / 60 : 0;   // 90 % 以上で続けて外れている時間
     var dnbrRaw = 2.25 / Math.max(st.thermalFrac, 0.15) * clamp(st.flowFrac, 0.25, 1.1) * (1 - clamp(afdDev / 55, 0, 0.45)) * clamp(st.primaryPressureMPa / 15.51, 0.5, 1.15);
     this.dnbr = clamp(dnbrRaw, 0.8, 9.99);
 
@@ -767,12 +779,6 @@
     if (NI && nis.hold) {
       var irRate = 0.5 * (nis.ir[0].rate + nis.ir[1].rate);
       NI.holdStep(nis.hold, st.powerFrac, irRate, h);
-    }
-    // 現在の温度・棒位置で臨界 (ρ=0) となるホウ素濃度を直接計算
-    var rb = st.reactivity;
-    if (rb) {
-      var boronDiff = rb.totalPcm / (-sim.def.boronWorthPcmPerPpm); // 必要な Δppm (正なら濃縮、負なら希釈)
-      nis.ecpBoron = clamp(st.boronPpm + boronDiff, 0, 3000);
     }
   };
 
@@ -1054,7 +1060,7 @@
       { id: 'SG_P_HI',     tag: '28-01', ja: 'SG圧力 高',       lv: s.sgPressureMPa > 8.3 ? 2 : (has('SG_PRESS_HIGH') ? 1 : 0) },
       { id: 'RCS_FLOW_LO', tag: '27-08', ja: '一次流量 低',     lv: (s.flowFrac < 0.80 && s.powerFrac > 0.05) ? 1 : 0 },
       { id: 'PWR_HI',      tag: '21-03', ja: '出力 高',         lv: s.powerFrac > 1.18 ? 2 : (has('POWER_HIGH') ? 1 : 0) },
-      { id: 'AFD_DEV',     tag: '12-12', ja: 'AFD 逸脱',       lv: (s.powerFrac > 0.20 && afdDev > 5.5) ? 1 : 0 },
+      { id: 'AFD_DEV',     tag: '12-12', ja: 'AFD 逸脱',       lv: (this.afdOutMin > 15 || (this.afdPenMin > 60 && s.powerFrac >= 0.5)) ? 2 : (s.powerFrac > 0.20 && afdDev > 5) ? 1 : 0 },
       { id: 'NIS_BLK',     tag: '11-51', ja: '引抜阻止/許諾',  lv: (nis.rodBlock || (nis.p6 && !nis.srBlocked && s.powerFrac > 3e-4) || (nis.p10 && !nis.irPrLowBlocked && s.powerFrac > 0.16)) ? 1 : 0 },
       { id: 'SEAL_HI',     tag: '35-21', ja: 'RCPシール 異常', lv: this.broken.seal ? 2 : (cv.sealTempC > 90 ? 1 : 0) },
       { id: 'VAC_LO',      tag: '55-02', ja: '復水器真空 低',  lv: (this.broken.disk || (cd.vac < 60 && tb.rpm > 300)) ? 2 : (cd.vac < 85 && tb.rpm > 300 ? 1 : 0) },
@@ -1100,6 +1106,9 @@
     if (name === 'su-ref') {
       var cps = Math.max(0.5 * (nis.sr[0].cps + nis.sr[1].cps), 1);
       nis.refCps = cps; nis.invMPoints = [{ x: sim.boronPpm, invM: 1.0 }]; nis.predBoron = null;
+      // 推定臨界点 ECP: 基準を取った時の温度・棒の位置・キセノンで臨界になるホウ素濃度。ここで控え、後は動かさない。
+      // 実際の臨界との差が ±500 pcm (= ±50 ppm) を超えたら、手順書で希釈を止めて原因を調べる
+      nis.ecpBoron = clamp(sim.boronPpm + sim.getState().reactivity.totalPcm / (-sim.def.boronWorthPcmPerPpm), 0, 3000);
       this._msg('1/M 基準計数率設定: ' + cps.toFixed(1) + ' cps'); return true;
     }
     if (name === 'su-rec') {
@@ -1344,6 +1353,7 @@
       ver: 1, core: core,
       bop: {
         nis: this.nis, banks: this.banks, selBank: this.selBank, rodX0: this.rodX0, condLeakTph: this.condLeakTph,
+        afdPen: this.afdPen, afdPenMin: this.afdPenMin, afdOutMin: this.afdOutMin,
         afdPct: this.afdPct, afdTarget: this.afdTarget, xeTop: this.xeTop, xeBot: this.xeBot, dnbr: this.dnbr,
         loopRcpOn: this.loopRcpOn, loops: this.loops,
         cvcs: this.cvcs, dw: this.dw, cst: this.cst, mu: this.mu, hw: this.hw, cp: this.cp, pol: this.pol,
@@ -1380,6 +1390,7 @@
     }
     // 2026-12-23 より前の保存: 制御群の位置・SG ごとの圧力・足した弁を補う
     if (!c.banks) sim.syncBanks();
+    if (!b.afdPen) { this.afdPen = []; this.afdPenMin = 0; this.afdOutMin = 0; }
     if (!c.sgP4) { var sp = sim.sgPressureMPa; sim.sgP4 = [sp, sp, sp, sp]; sim.siBlock = false; }
     if (sim.pv && sim.PV_SPEC) Object.keys(sim.PV_SPEC).forEach(function (k) { if (!sim.pv[k]) sim.pv[k] = { p: sim.PV_SPEC[k].def != null ? sim.PV_SPEC[k].def : 1, t: null }; });
     this.banks = sim.getState().rodBanks;
@@ -1402,7 +1413,7 @@
       kin: kin,
       banks: this.banks,
       selBank: this.selBank,
-      afdPct: this.afdPct,
+      afdPct: this.afdPct, afdPenMin: this.afdPenMin || 0, afdOutMin: this.afdOutMin || 0,
       afdTarget: this.afdTarget,
       xeTop: this.xeTop,
       xeBot: this.xeBot,

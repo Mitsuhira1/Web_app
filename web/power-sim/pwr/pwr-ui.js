@@ -226,7 +226,7 @@
     var afd = clamp(bs.afdPct, -30, 30);
     var px = xOf(afd), py = yOf(pwrPct);
     var dev = Math.abs(bs.afdPct - bs.afdTarget);
-    ctx.fillStyle = (pwrPct > 20 && dev > 5.5) ? '#d42a1e' : '#141614';
+    ctx.fillStyle = (pwrPct > 20 && dev > 5) ? '#d42a1e' : '#141614';
     ctx.beginPath(); ctx.arc(px, py, 4.2 * k, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4 * k; ctx.stroke();
     ctx.strokeStyle = '#5d574a'; ctx.lineWidth = k; ctx.strokeRect(pl, pt, pw, ph);
@@ -757,7 +757,7 @@
 
     // 点灯・選択状態フラグ (data-bo)
     var why = nis.rodBlockWhy || [];
-    var prDev = function (i) { return Math.abs(nis.pr[i].top - nis.pr[i].bot - bs.afdTarget) > 5.5 && st.powerFrac > 0.2; };
+    var prDev = function (i) { return Math.abs(nis.pr[i].top - nis.pr[i].bot - bs.afdTarget) > 5 && st.powerFrac > 0.2; };
     var O = {
       // NIS
       p6: nis.p6, p10: nis.p10, p7: nis.p7,
