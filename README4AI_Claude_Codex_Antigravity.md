@@ -56,6 +56,12 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-23 / Claude / 発電所シミュレータ: 3号機の手順書 5 冊を実物の書式で作り直した(未公開)
+- 2号機と同じ形: EOP-BWR-00〜11・ARP-BWR-01〜12(警報窓 1 枚に 1 文書)・OP-BWR-01〜05・OM-BWR-01〜07・SIM-BWR-01〜03。原稿は `tools/manual/bwr/`、組むのは `node tools/manual/build.js bwr`。EOP・OP は盤のボタンで最後まで通し、数字はその結果。
+- **次の号機を足す時**: `js/manwin.js` の `PROC_UNITS`、`js/manuals.js` の `PROC_KEYS`(日本語の概要は `controls` から `tips` までを消す。英語は残す)、`tools/test_manual_proc.js` の `UNITS`。警報窓 → ARP の番号は、窓の並び順(`js/difficulty.js`)。2号機の文を写さず、その号機のコードで値とトリップの有無を確かめる。
+- 通して見つけ、直した物: 信号で閉じた MSIV が盤(69-01・系統盤)では開のままだった → 弁そのものが閉じ、信号が消えても運転員が開けるまで閉じたまま(`engine-bwr.js`、試験 `tools/test_bwr_msiv.js`)/給水加熱器を失っても給水温度の指示が 216 ℃ のままだった/2・3号機は止まった後にスクラム(トリップ)のボタンを押せなかった/2・3号機の概要(英語)の古い設定値/2号機の操作説明のマルチの役割の表。
+- `tools/test_manual_pwr.js` は `tools/test_manual_proc.js` に名前を変えて号機共通にした。
+
 ### 2026-12-22 / Claude / 発電所シミュレータ: 3号機の停止時冷却・低圧注水・バイパス弁・水位高 L8 の計算を直した(未公開)
 - 停止時冷却(RHR の SDC)にしても炉水が冷えなかった → 除熱 = 弁 × 1 台 0.67 MW/K × (炉水 − 補機冷却水) を `js/plants/engine-bwr.js` の熱と圧力の収支に入れた。降温 50 ℃/h までに自動で絞る。0.95 MPa 超・水位低 L3 で自動隔離(`js/bwr-bop.js`)。
 - 低圧注水(LPCI)は S/P の水が減るだけで炉に入っていなかった → 1 台 117 kg/s が 2 MPa 未満で入る。
@@ -87,9 +93,9 @@
 
 ### 2026-12-22 / Claude / 発電所シミュレータ: 2号機の手順書を実物の書式で作り直した(公開)
 - ユーザーの指示「この書き方で2号機を1基分仕上げて」。5 冊: 非常時運転手順書(EOP-PWR-00〜10)・警報処置手順書(ARP-PWR-01〜20、警報窓 1 枚に 1 文書)・起動・停止手順書(OP-PWR-01〜05)・運転技術規程(OM-PWR-01〜07)・シミュレータの操作説明(SIM-PWR-01〜03)。
-- **HTML と PDF は手で直さない**。原稿 `tools/manual/pwr/*.js` を直して、`cd web/power-sim && NODE_PATH=$(npm root -g) node tools/manual/build.js pwr` で組み直す(和文フォントが要る: `apt-get install fonts-noto-cjk`)。図の値は `figdata.js` がエンジンで計算する。直したら `node tools/test_manual_pwr.js`(警報窓の題と並び・盤の番号・文書番号のつなぎ)。
+- **HTML と PDF は手で直さない**。原稿 `tools/manual/pwr/*.js` を直して、`cd web/power-sim && NODE_PATH=$(npm root -g) node tools/manual/build.js pwr` で組み直す(和文フォントが要る: `apt-get install fonts-noto-cjk`)。図の値は `figdata.js` がエンジンで計算する。直したら `node tools/test_manual_proc.js`(警報窓の題と並び・盤の番号・文書番号のつなぎ)。
 - 画面: `js/manwin.js` の `PROC_UNITS`、`js/manuals.js` の `PROC_KEYS` に入れた号機だけが 5 冊になる(ほかは今までの 3 冊)。文書番号を押すとその文書へ移る。見習いで警報窓を押すと、その窓の ARP が開く。
-- 起動・停止・200 ℃までの冷却と、停電の復旧後の手順は、盤のボタンか計算で最後まで通して確かめた。余熱除去から先は計算が乱れる(CHECKLIST_PENDING の QP75 の節)ので、手順書は 200 ℃まで。
+- 起動・停止・200 ℃までの冷却と、停電の復旧後の手順は、盤のボタンか計算で最後まで通して確かめた。余熱除去から先は計算が乱れる(CHECKLIST_PENDING の QP80 の節)ので、手順書は 200 ℃まで。
 
 ### 2026-12-22 / Claude / 発電所シミュレータ: マニュアルの書式の見直し(見本 1 頁だけ。公開中の文書は変えていない)
 - ユーザーの指示「マニュアルのスタイルがリアルかどうか、見直して」→ 評価を報告 → 「君がやって」。**この書き直しは Claude の担当**(CLAUDE.md の「マニュアルの PDF は別の AI が作る」の、今回だけの例外)。
