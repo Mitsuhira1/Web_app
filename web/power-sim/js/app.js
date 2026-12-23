@@ -366,8 +366,8 @@ function render(){
   PPDial.set('syNeedleC',rg.C*7); PPDial.set('syNeedleA',rg.A*7); PPDial.set('syNeedleB',rg.B*7); PPDial.set('syNeedleAll',s.rodInsertion*7);
   // alarms (A05: buzzerOff は音声消音のみで、未確認タイル .unack の点滅表示は維持する)
   var als=alarmsNow(s);var ids=als.map(function(a){return a.id}).join(',');
-  // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけで、点滅せず鳴らない。2026-12-23 ユーザーの指示)
-  if(s.t<2&&/^(cold|hot)/.test(currentIc))als.forEach(function(a){acked[a.id]=1});
+  // 停止・待機・低出力の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけで、点滅せず鳴らない。2026-12-23 ユーザーの指示)
+  if(s.t<2&&/^(cold|hot|low)/.test(currentIc))als.forEach(function(a){acked[a.id]=1});
   if(ids!==lastAlmIds){
     var added=false;
     als.forEach(function(a){if(lastAlmIds.indexOf(a.id)<0&&a.id){added=true;almLog.push({t:s.t,id:a.id,tag:a.tag||a.id,st:'ACT'});if(almLog.length>14)almLog.shift()}});
