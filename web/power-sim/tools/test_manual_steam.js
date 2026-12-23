@@ -17,7 +17,7 @@ ok(alm.length === 12 && wd.length === 12 && alm.every((n, i) => n === wd[i]), "�
 const docOf = no => { const i = H.alarm.indexOf(`id="ARP-STEAM-${no}"`), j = H.alarm.indexOf(`id="ARP-STEAM-${no + 1}"`); return i < 0 ? "" : sq(txt(H.alarm.slice(i, j < 0 ? undefined : j))); };
 const defs = [...bop.match(/ALARM_DEF = \[([^]*?)\n {2}\];/)[1].matchAll(/id: '(\w+)', *ja: '([^']+)'/g)].map(m => [m[1], sq(m[2])]), WIN = ["DRUM_L_HI", "DRUM_L_LO", "DRUM_P_HI", "MS_T_HI", "DRAFT_ABN", "VAC_LO"];
 const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => { const t = docOf(13 + i); return !t.includes(d[0]) || !t.replace(/／/g, "/").includes(d[1]); });
-ok(defs.length === 17 && own.length === 11 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
+ok(defs.length === 18 && own.length === 12 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
 // 盤の番号
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('class="bop-view', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
 const ids = [...html.matchAll(/id="view-(\w+)"/g)].map(m => m[1]), firstBop = html.search(/<section class="bop-view/);

@@ -217,6 +217,7 @@
     }
     // ドラム気相+主蒸気系の等価在庫は、初期圧力の飽和蒸気密度×等価容積で釣り合わせる
     this.steamMassDrumKg = (1 / vgSat(Math.max(this.drumPressureMPa, 0.05))) * 260;
+    this.drumTopC = this.drumBotC = tsatC(Math.max(this.drumPressureMPa, 0.1013));   // ドラムの上と下の壁の温度
     this.circulationKgS = 4870 * Math.max(L, 0.001);        // 自然循環流量 (蒸発量の約9倍)
     // --- 過熱器・再熱器 (金属温度 = 熱容量の状態) ---
     this.mainSteamTempC = L > 0 ? PLANT.mainSteamTempC : 25;
@@ -656,6 +657,13 @@
     var pNew = clamp(pDrum + dpInventory + dpEnergy, 0.02, 21.5);
     var dpdt = (pNew - pDrum) / dt;
     this.drumPressureMPa = pNew;
+    // ドラムの上と下の壁の温度: 上 (蒸気に触れる) は、蒸気が凝縮する時はすぐ熱くなるが、圧力が下がる時は蒸気が過熱されて冷めにくい。
+    // 下 (水に触れる) は水の温度について行く。循環が弱い点火の初めは水がよどみ、遅れる。時定数は推定。上下の差の制限は 50 ℃
+    var tsW = tsatC(Math.max(pNew, 0.1013)), circ = clamp(this.circulationKgS / 1200, 0, 1);
+    if (pNew > 0.12 || this.burning) {
+      this.drumTopC += (tsW - this.drumTopC) * (1 - Math.exp(-dt / (tsW > this.drumTopC ? 180 : 3600)));
+      this.drumBotC += (tsW - this.drumBotC) * (1 - Math.exp(-dt / (1500 - 1100 * circ)));
+    } else { this.drumTopC += (30 - this.drumTopC) * dt / 90000; this.drumBotC += (30 - this.drumBotC) * dt / 90000; }
 
     // フラッシング/凝縮: 圧力変化で飽和温度が変わり、保有水の顕熱が蒸発/凝縮に回る
     // dTs/dp は飽和表から数値微分。発生蒸気量 = Mw * cp_l * (-dTsat/dt) / hfg (減圧で正=フラッシング)
@@ -892,7 +900,7 @@
       millsRunning: this._millsEff(), millsCommanded: this.millsRunning, burning: this.burning,
       fansRunning: efS.nFdf + efS.nIdf, fans: { fdfA: efS.fdfA, fdfB: efS.fdfB, idfA: efS.idfA, idfB: efS.idfB }, airPath: efS.path,
       runbackActive: !!this.runbackActive, feedPumpsRunning: this.bfpRun ? (this.bfpRun[0] ? 1 : 0) + (this.bfpRun[1] ? 1 : 0) : 2, mdbfpRunning: !!this.mdbfpRunning,
-      drumPressureMPa: this.drumPressureMPa, drumTsatC: tsatC(Math.max(this.drumPressureMPa, 0.02)),
+      drumPressureMPa: this.drumPressureMPa, drumTopC: this.drumTopC, drumBotC: this.drumBotC, drumTsatC: tsatC(Math.max(this.drumPressureMPa, 0.02)),
       drumLevelIndicatedMm: this.levelIndicatedMm || 0, drumLevelTrueMm: this.levelHoldMm || 0,
       bubbleVolumeM3: this.bubbleVolumeM3, waterMassKg: this.waterMassKg,
       circulationKgS: this.circulationKgS, evaporationKgS: this.steamFlowKgS,

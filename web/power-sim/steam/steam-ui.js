@@ -464,6 +464,7 @@
       shMet: fmt(st.shMetalTempC, 0), rhMet: fmt(st.reheatMetalTempC, 0),
       shSp: fmt(blr.shSprayTph, 0), rhSp: fmt(blr.rhSprayTph, 0),
       drumP: fmt(st.drumPressureMPa, 2), msP: fmt(st.mainSteamPressureMPa, 2),
+      drTop: fmt(st.drumTopC, 0), drBot: fmt(st.drumBotC, 0), drDt: fmt(Math.round(st.drumTopC) - Math.round(st.drumBotC), 0),
       tsatC: fmt(st.drumTsatC, 1), shDeg: fmt(Math.max(0, st.mainSteamTempC - st.drumTsatC), 0),
       foulPct: fmt((st.fouling || 0) * 100, 1),
       sootW: blr.sootWallTimer > 0 ? fmt(blr.sootWallTimer, 0) : '0',

@@ -90,7 +90,8 @@
     { id: 'ROTOR_STR', ja: 'ロータ熱応力 高',   en: 'ROTOR STRESS' },
     { id: 'STATOR_HI', ja: '固定子冷却 異常',   en: 'STATOR COOLING' },
     { id: 'TG_TRIP',   ja: 'タービントリップ',  en: 'TURBINE TRIP' },
-    { id: 'MFT_TRIP',  ja: 'MFT 主燃料遮断',    en: 'BOILER MFT' }
+    { id: 'MFT_TRIP',  ja: 'MFT 主燃料遮断',    en: 'BOILER MFT' },
+    { id: 'DRUM_DT',   ja: 'ドラム 上下温度差 大', en: 'DRUM WALL DT HI' }
   ];
 
   function SteamBOP(sim, icId, opts) {
@@ -532,7 +533,8 @@
       st.synchronized && st.loadRateMWmin > st.allowableLoadRateMWmin * 1.5 ? 1 : 0,
       this.statorT > 80 ? 2 : (!this.statorCoolOn && st.synchronized ? 1 : 0),
       st.turbineTripped ? 2 : 0,
-      (!st.burning && st.drumPressureMPa > 3.0) ? 2 : 0
+      (!st.burning && st.drumPressureMPa > 3.0) ? 2 : 0,
+      Math.abs(st.drumTopC - st.drumBotC) > 50 ? 1 : 0
     ];
     return ALARM_DEF.map(function (d, i) { return { id: d.id, ja: d.ja, en: d.en, lv: lvs[i] }; });
   };
