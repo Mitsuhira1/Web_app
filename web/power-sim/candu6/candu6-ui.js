@@ -137,7 +137,7 @@
   function render() {
     var g = sim.getState();
     $('hMWe').textContent = fmt(g.elecMW); $('hMWt').textContent = fmt(g.thermalMW); $('hSet').textContent = fmt(g.powerSet * 100, 1); $('hClock').textContent = hms(simT);
-    $('tabStat').textContent = '1次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃ ' + fmt(g.htP, 2) + ' MPa  主蒸気 ' + fmt(g.steamP, 2) + ' MPa  ' + (g.mode === 'normal' ? '通常モード' : '代替モード');
+    $('tabStat').textContent = '一次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃ ' + fmt(g.htP, 2) + ' MPa  主蒸気 ' + fmt(g.steamP, 2) + ' MPa  ' + (g.mode === 'normal' ? '通常モード' : '代替モード');
     $('wPow').textContent = fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 4 : 1); $('wLr').textContent = fmt(g.logRate, 2);
     $('wRho').textContent = fmt(g.rhoMk.total, 2); $('wXe').textContent = fmt(g.xeRel, 2);
     var adj = g.adjBank.reduce(function (a, b) { return a + b; }, 0) / 7, mca = g.mca.reduce(function (a, b) { return a + b; }, 0) / 4;

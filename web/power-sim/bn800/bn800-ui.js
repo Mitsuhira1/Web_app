@@ -202,7 +202,7 @@
     var g = sim.getState();
     $('hMWe').textContent = fmt(g.elecMW); $('hMWt').textContent = fmt(g.powerFrac * 2100); $('hLoad').textContent = fmt(sim.loadSet);
     var tt = Math.floor(simT); $('hClock').textContent = [tt / 3600 | 0, (tt / 60 | 0) % 60, tt % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':');
-    $('tabStat').textContent = '1次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃  主蒸気 ' + fmt(g.steamP, 2) + ' MPa';
+    $('tabStat').textContent = '一次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃  主蒸気 ' + fmt(g.steamP, 2) + ' MPa';
     $('wPow').textContent = fmt(g.powerFrac * 100, 1);
     $('wPer').textContent = g.period > 0 && g.period < 9999 ? fmt(g.period, 0) : '∞';
     $('wRho').textContent = fmt(g.rhoPcm.total, 0); $('wLvl').textContent = fmt(g.naLevelMm, 0);

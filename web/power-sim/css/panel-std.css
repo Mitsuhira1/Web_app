@@ -224,3 +224,6 @@ body.ppstd .tstat{color:#111312}
 :is(.safe-layout,.aqcs-layout,.grid-layout):is(#_,*)>:is(.safe-top,.aqcs-top,.grid-top){flex:0 1 auto !important}
 .grid-layout:is(#_,*)>.grid-top{flex:0 0 auto !important}
 #view-grid .panel.grow>.gis-low:is(#_,*){flex:none !important}
+/* 現場報告 (61-01): 盤を伸ばさない決まり (.panel.grow) で用紙の 12 行がつぶれて見えなくなっていた。行の高さを決めて全部見せる (2026-12-23) */
+.rep-panel .logrow:is(#_,*){flex:0 0 21px}
+.rep-panel .logrow:is(#_,*):last-child{flex-basis:20px}

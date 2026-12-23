@@ -446,11 +446,9 @@
     O.z4L = g.pumpOn.filter(Boolean).length < 2; O.z5L = !!al.NA_LVL_LO; O.z6L = !!al.SG_H2; O.z7L = g.paz > 0.05;
     Object.assign(O, { anN1: g.powerFrac > 1.05, anN2: g.period > 0 && g.period < 20, anN3: g.tOut > 560, anN4: O.z3L, anN5: O.z4L, anN6: !!al.NA_LVL_LO, anN7: !!al.SG_H2, anN8: g.paz > 0.05,
       anN9: g.azActive, anNA: !g.rsAuto, anNB: (sim.setback || 0) > 0, anNC: O.blkP || O.blkT });
-    [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 盤の残りは予備窓で埋める
-      var h = gd.clientHeight; if (h < 40) return; gd.dataset.fill = '1';
-      var rows = Math.max(1, Math.floor((h - 8 + 2) / (38 + 2))), n = gd.children.length;
-      while (n < rows * 4 || n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
-      while (n > rows * 4 && gd.lastChild && gd.lastChild.className === 'spare') { gd.removeChild(gd.lastChild); n--; }
+    [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 最後の段の端数だけ予備窓で埋める (空の段は作らない)
+      gd.dataset.fill = '1'; var n = gd.children.length;
+      while (n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
     });
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (tab === 'tbTab' && window.PPDial) {

@@ -145,7 +145,7 @@
   function render() {
     var g = sim.getState();
     $('hMWe').textContent = fmt(g.elecMW); $('hMWt').textContent = fmt(g.thermalMW); $('hSet').textContent = fmt(g.powerSet * 100, 1); $('hClock').textContent = hms(simT);
-    $('tabStat').textContent = '1次 ' + fmt(g.tIn, 1) + '/' + fmt(g.tOut, 1) + ' ℃ ' + fmt(g.p1, 2) + ' MPa  主蒸気 ' + fmt(g.steamP, 2) + ' MPa  АРМ ' + (g.armOn ? g.armMode : '切');
+    $('tabStat').textContent = '一次 ' + fmt(g.tIn, 1) + '/' + fmt(g.tOut, 1) + ' ℃ ' + fmt(g.p1, 2) + ' MPa  主蒸気 ' + fmt(g.steamP, 2) + ' MPa  АРМ ' + (g.armOn ? g.armMode : '切');
     $('wPow').textContent = fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 5 : 1);
     $('wPer').textContent = Math.abs(g.period) > 9999 ? '∞' : fmt(g.period, 0);
     $('wRho').textContent = fmt(g.rhoPcm.total, 1); $('wB').textContent = fmt(g.boron, 2);

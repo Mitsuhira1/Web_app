@@ -147,40 +147,8 @@
 })();
 
 /* ---------------- 他の画面 */
-(function () {
-  var $ = function (id) { return document.getElementById(id); }, S = function () { return window.gthtrSim(); }, fmt = window.gthtrFmt, hms = window.gthtrHms;
-  window.gthtrReset = function () {};
-  // 系統盤
-  var svg = $('sysSvg'), V = {};
-  function el(t, a, txt) { var e = document.createElementNS('http://www.w3.org/2000/svg', t); for (var k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; }
-  function box(x, y, w, h, name, fill) { el('rect', { x: x, y: y, width: w, height: h, fill: fill || '#5b6063', stroke: '#c8c4b0', 'stroke-width': 2 }); el('text', { x: x + w / 2, y: y + 18, 'text-anchor': 'middle' }, name); }
-  function pipe(pts, col) { el('polyline', { points: pts, fill: 'none', stroke: col, 'stroke-width': 5 }); }
-  function val(id, x, y) { V[id] = el('text', { x: x, y: y, class: 'pv', 'text-anchor': 'middle' }, '0'); }
-  pipe('260,170 420,170', '#d0503c'); pipe('560,250 560,330', '#c87a3c'); pipe('640,430 780,430 780,500', '#b89a3c'); pipe('700,560 380,560', '#5a8ac0');
-  pipe('300,500 300,450 460,450', '#7aa0d0'); pipe('460,360 180,360 180,300', '#a0b8d8');
-  pipe('400,450 400,312 880,312 880,330', '#888'); pipe('880,400 880,480 840,480 840,500', '#888');
-  box(100, 100, 160, 200, '原子炉 (600 MWt)', '#6b5a4a');
-  box(420, 120, 280, 130, 'ガスタービン (6 段)', '#5b6063');
-  box(940, 140, 200, 110, '発電機', '#4a5a6a');
-  box(460, 330, 180, 140, '再生器', '#5b6063');
-  box(700, 500, 160, 100, '前置冷却器', '#4a6a6a');
-  box(220, 500, 160, 100, '圧縮機 (20 段)', '#5b6063');
-  box(820, 330, 120, 70, 'バイパス弁', '#6a6a4a');
-  box(1000, 420, 180, 90, 'He 貯蔵タンク', '#5a5a6a');
-  el('line', { x1: 700, y1: 185, x2: 940, y2: 185, stroke: '#c8c4b0', 'stroke-width': 6 });
-  el('text', { x: 820, y: 178, 'text-anchor': 'middle' }, '一軸 3600 rpm');
-  val('tOut', 340, 160); val('tIn', 320, 350); val('tTo', 600, 300); val('tRec', 720, 420); val('tCi', 540, 585); val('tCo', 340, 440);
-  val('mw', 1040, 230); val('rpm', 820, 205); val('by', 880, 390); val('inv', 1090, 475); val('pw', 180, 210); val('p', 180, 240);
-  el('text', { x: 760, y: 302, 'text-anchor': 'middle' }, 'バイパス'); el('polyline', { points: '1090,510 1090,640 540,640 540,560', fill: 'none', stroke: '#9a8ab8', 'stroke-width': 3, 'stroke-dasharray': '8 5' });
-  setInterval(function () {
-    var g = S().getState(), vis = function (id) { return $(id).style.display !== 'none'; };
-    if (vis('sysTab')) {
-      V.tOut.textContent = fmt(g.tCoreOut) + ' ℃'; V.tIn.textContent = fmt(g.tCoreIn) + ' ℃'; V.tTo.textContent = fmt(g.tTurbOut) + ' ℃'; V.tRec.textContent = fmt(g.tRecHotIn) + ' ℃';
-      V.tCi.textContent = fmt(g.tCompIn, 1) + ' ℃'; V.tCo.textContent = fmt(g.tCompOut) + ' ℃'; V.mw.textContent = fmt(g.elecMW) + ' MWe'; V.rpm.textContent = fmt(g.rpm) + ' rpm';
-      V.by.textContent = fmt(g.bypass * 100) + ' %'; V.inv.textContent = '在庫 ' + fmt(g.inv * 100) + ' %'; V.pw.textContent = fmt(g.powerFrac * 100, 1) + ' %'; V.p.textContent = fmt(g.p, 2) + ' MPa';
-    }
-  }, 500);
-})();
+window.gthtrReset = function () {};
+/* 系統盤の絵は js/np-sysdiag.js */
 (function () { var q = new URLSearchParams(location.search).get('ic'); if (!q) return; document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x.dataset.ic === q); }); })();
 
 /* 調節計 (PPSMA) */

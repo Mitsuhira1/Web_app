@@ -420,11 +420,9 @@
     for (j = 0; j < 4; j++) { O['pon' + j] = g.pumpOn[j]; O['poff' + j] = !g.pumpOn[j]; }
     for (j = 0; j < 3; j++) { O['cw' + (j + 1) + 'On'] = f.cond.cw[j].run; O['cw' + (j + 1) + 'Off'] = !f.cond.cw[j].run; O['cp' + (j + 1) + 'On'] = f.cp[j].run; O['cp' + (j + 1) + 'Off'] = !f.cp[j].run; }
     Object.assign(O, { anA1: g.sds1Tripped, anA2: g.sds2Tripped, anA3: O.a0L, anA4: O.a1L, anA5: O.a2L, anA6: O.a3L, anA7: O.a4L, anA8: O.a5L, anA9: O.a6L, anAA: g.stepback, anAB: g.setback != null, anAC: g.sdcOn });
-    [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 盤の残りは予備窓で埋める
-      var h = gd.clientHeight; if (h < 40) return; gd.dataset.fill = '1';
-      var rows = Math.max(1, Math.floor((h - 8 + 2) / (38 + 2))), n = gd.children.length;
-      while (n < rows * 4 || n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
-      while (n > rows * 4 && gd.lastChild && gd.lastChild.className === 'spare') { gd.removeChild(gd.lastChild); n--; }
+    [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 最後の段の端数だけ予備窓で埋める (空の段は作らない)
+      gd.dataset.fill = '1'; var n = gd.children.length;
+      while (n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
     });
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (tab === 'tbTab' && window.PPDial) {
