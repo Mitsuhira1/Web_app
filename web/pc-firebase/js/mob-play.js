@@ -141,8 +141,6 @@
     let e = me.querySelector('.mp-note'); if (!show) { if (e) e.remove(); return; }
     if (!e) { e = document.createElement('em'); e.className = 'mp-note'; me.querySelector('.mp-clk').before(e); }
     e.textContent = show;
-    // チンチロリン: サイコロが止まって役が出るまでは、結果の分かる文を出さない
-    const wait = q('#boardwrap .cc-seat-res.delay'); e.style.animation = wait ? `ccFadeIn .35s ease ${wait.style.animationDelay} backwards` : '';
   }
 
   // 横に出す数(js の A.side)のうち、見出し・札・盤にもう出ている物は出さない

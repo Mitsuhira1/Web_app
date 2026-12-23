@@ -314,6 +314,7 @@ const poetCards = (() => {
     };
   }
   let busyUntil = 0; // 札を動かしている間は、CPU も自分も次を引かない
+  let panelHold = null; // 札の動きが終わるまで待たせている横の欄
   let shown = null;  // 前に描いた時の札の並び(持ち札・場札)
   const snapshot = state => ({id:state.id, version:state.version, discard:state.discard,
     field:state.field ? state.field.slice() : null,
@@ -339,9 +340,9 @@ const poetCards = (() => {
     const active=state.seats[state.turn];
     const best=Math.max(...state.seats.map(p=>p.score));
     const winners=state.seats.filter(p=>p.score===best).map(p=>p.name);
+    const roleWas=drawer>=0 ? table.querySelector(`[data-poet-seat="${drawer}"] .poet-role`) : null; // 引いた人の、前の札の役の字
     table.innerHTML=state.seats.map((_,i)=>place(state,i,front,mine)).join('')
       +pileRow(state,!state.finish && state.turn===mine);
-    const st=$('#poetStatus'); if (st) st.textContent=state.finish?winners.join('・')+'の勝ち':active.name+(state.extra?'がもう1枚':'の番');
     if (state.finish&&resultFor!==state.id) {
       resultFor=state.id;
       // 勝った人のカットイン(最後の札の動きが終わってから)。そのあと結果の画面
@@ -352,14 +353,21 @@ const poetCards = (() => {
         setExtraResult(resultBox(state,winners),wait+2000);
       },0);
     }
-    if (MOBUI.onPage()) MOBUI.seats(state.seats.map((p,i)=>({name:p.name,av:seatIcon(state,p,i),on:!state.finish&&i===state.turn,num:`${nonNegInt(p.score)}<small>枚</small>`})),mine);
-    else $('#poetScores').innerHTML=state.seats.map((p,i)=>`<div class="seat ${!state.finish && i===state.turn?'turn':''}">${seatIcon(state,p,i)}<span class="nm">${esc(p.name)}</span><b>${nonNegInt(p.score)}枚</b></div>`).join('');
-    if(pile<0 || state.last<0 || document.hidden || !consecutive || !prev)return;
+    // 横の欄(枚数・だれの番か・勝ち)。札がめくれて動き終わってから替える(前は、めくれる前に枚数が変わった 2026-12-22)
+    if (panelHold) { const f=panelHold; panelHold=null; f(); }
+    const panel=()=>{
+      if(!table.isConnected)return;
+      const st=$('#poetStatus'); if (st) st.textContent=state.finish?winners.join('・')+'の勝ち':active.name+(state.extra?'がもう1枚':'の番');
+      if (MOBUI.onPage()) MOBUI.seats(state.seats.map((p,i)=>({name:p.name,av:seatIcon(state,p,i),on:!state.finish&&i===state.turn,num:`${nonNegInt(p.score)}<small>枚</small>`})),mine);
+      else $('#poetScores').innerHTML=state.seats.map((p,i)=>`<div class="seat ${!state.finish && i===state.turn?'turn':''}">${seatIcon(state,p,i)}<span class="nm">${esc(p.name)}</span><b>${nonNegInt(p.score)}枚</b></div>`).join('');
+    };
+    if(pile<0 || state.last<0 || document.hidden || !consecutive || !prev)return panel();
     const reduced=S.set.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const role=cardRole(state.last);
     const semiAll=state.last===SEMIMARU && state.semi==='all';
     sfx.play('CARD_FLIP');
-    if(reduced)return;
+    if(reduced)return panel();
+    panelHold=panel;
     const reveal=i=>table.querySelector(`[data-poet-seat="${i}"] .poet-reveal`);
     const live=()=>table.isConnected && table.dataset.frame===key;
     // 札が着くまでは、前の一番上の札と枚数のまま見せる(厚みが先に変わらないように)
@@ -367,9 +375,13 @@ const poetCards = (() => {
     const affected=state.seats.map((_,i)=>i===drawer || (role==='bozu' && semiAll && before[i].score>0));
     affected.forEach((on,i)=>{ if(on) showOwn(reveal(i),before[i].top,before[i].score); });
     showPot(table,prev.discard);
+    // 役の字(坊主・姫など)は、札が着いてから替える(前は、めくれる前に字で分かった)
+    const roleNow=table.querySelector(`[data-poet-seat="${drawer}"] .poet-role`);
+    if(roleWas&&roleNow) roleNow.replaceWith(roleWas);
     table.classList.add('poet-busy');
     const duration=fly(table,state,pile,drawer,drawer===mine,()=>{
       if(!live())return;
+      if(roleWas&&roleNow) roleWas.replaceWith(roleNow);
       // 引いた札が一番上に乗る(坊主もいったん乗せる)
       showOwn(reveal(drawer),state.last,before[drawer].score+1);
     });
@@ -421,7 +433,8 @@ const poetCards = (() => {
     }
     end=streamMs?startAt+streamMs:duration+cutMs;
     busyUntil=performance.now()+end;
-    setTimeout(()=>{ if(!live())return; table.classList.remove('poet-busy');
+    setTimeout(()=>{ if(panelHold===panel){ panelHold=null; panel(); } if(!live())return; table.classList.remove('poet-busy');
+      if(roleWas&&roleNow&&roleWas.isConnected) roleWas.replaceWith(roleNow);
       reveal(drawer)?.closest('.poet-place')?.classList.remove('taking');
       // 最後は状態どおりの見た目にそろえる
       state.seats.forEach((p,i)=>{ if(affected[i]) showOwn(reveal(i),p.pile?.length?p.pile[p.pile.length-1]:(p.score>0?p.lastCard:-1),p.score); });

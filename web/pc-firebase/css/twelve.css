@@ -10,8 +10,8 @@
 .twelve-scene .twelve-table.rect .feltin{border-radius:19px}
 .twelve-scene .twelve-table.handtable{bottom:164px}
 :is(.twelve-scene,.mp-scene) .piece-row{display:flex;align-items:center;justify-content:center}
-:is(.twelve-scene,.mp-scene) .board-label,.twelve-scene .seat-name{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#173c2c;color:#fff5df;border:1px solid #efe6c126;border-radius:20px;padding:5px 14px;font:700 16px/1.35 "Noto Sans CJK JP",sans-serif}
-:is(.twelve-scene,.mp-scene) .board-note{color:#f0e9cf;font:600 16px/1.35 "Noto Sans CJK JP",sans-serif;text-shadow:0 1px 3px #183c29}
+:is(.twelve-scene,.mp-scene) .board-label,.twelve-scene .seat-name{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#173c2c;color:#fff5df;border:1px solid #efe6c126;border-radius:20px;padding:5px 14px;font:700 16px/1.35 var(--font)}
+:is(.twelve-scene,.mp-scene) .board-note{color:#f0e9cf;font:600 16px/1.35 var(--font);text-shadow:0 1px 3px #183c29}
 .twelve-scene .seat-name{padding:4px 12px 4px 5px}
 .twelve-scene .seat-name i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#f5e4bd;color:#55412a;font-style:normal}
 .twelve-scene .seat-name em{font-size:13px;color:#dadac4;font-style:normal}
@@ -19,15 +19,15 @@
 .twelve-scene .pc.muted{filter:brightness(.73) saturate(.72)}
 .twelve-scene .pc.selectable{outline:2px solid #ffd674;outline-offset:2px}
 :is(.twelve-scene,.mp-scene) .card-stack{border-radius:8px;box-shadow:1px 2px #c6bba5,2px 4px #6e6554,3px 6px #ece0c9,4px 8px #696052,5px 10px #d4c8b2,6px 12px 7px #123826a1}
-:is(.twelve-scene,.mp-scene) .versus{display:grid;place-items:center;border-block:1px solid #b8bc8770;color:#e6d7a0;font:600 31px/1.8 "Noto Serif CJK JP",serif}
+:is(.twelve-scene,.mp-scene) .versus{display:grid;place-items:center;border-block:1px solid #b8bc8770;color:#e6d7a0;font:600 31px/1.8 "Zen Antique",serif}
 :is(.twelve-scene,.mp-scene) .slot-num{position:absolute;color:#fff4dc;background:#6b201bdc;border:1px solid #ffeacf6b;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:15px}
 .twelve-scene .meld{padding-bottom:7px;border-bottom:4px solid #64ad89}
 .twelve-scene .meld.loose{border-color:transparent}
 :is(.twelve-scene,.mp-scene) .bid{width:53px;height:77px;border-radius:8px;background:linear-gradient(145deg,#fdf7de,#e8d5a6);box-shadow:var(--sh-piece);border:3px solid #fff3d2;outline:1px solid #b38c56;outline-offset:-7px;color:#75462c;display:grid;align-content:center;justify-items:center}
-:is(.twelve-scene,.mp-scene) .bid b{font:700 30px/1.1 Georgia,serif}
+:is(.twelve-scene,.mp-scene) .bid b{font:400 31px/1.1 "Zen Antique",serif}
 :is(.twelve-scene,.mp-scene) .bid i{font-size:11px;color:#bc8750}
 :is(.twelve-scene,.mp-scene) .prize{width:110px;height:154px;display:grid;align-content:center;justify-items:center;color:#f9d79b;border-radius:11px;background:radial-gradient(ellipse at 40% 25%,#70524d,#392c38 75%);box-shadow:var(--sh-piece),inset 0 0 0 3px #f2d8a3,inset 0 0 0 6px #49363a,inset 0 0 0 7px #b98c5a}
-:is(.twelve-scene,.mp-scene) .prize b{font:700 43px/.95 Georgia,serif}
+:is(.twelve-scene,.mp-scene) .prize b{font:400 45px/.95 "Zen Antique",serif}
 :is(.twelve-scene,.mp-scene) .wood-rack,:is(.twelve-scene,.mp-scene) .tile-rack{padding:12px 22px 14px;border-radius:10px;background:var(--grain),linear-gradient(0deg,#a5764d 0 5%,#593a28 8%,#866345 69%,#725038);box-shadow:inset 0 2px 0 #d6aa79,0 6px 0 #4b3426,0 12px 18px #271e1855}
 :is(.twelve-scene,.mp-scene) .goita-table{position:absolute;inset:18px 59px 122px;border-radius:20px;background:repeating-linear-gradient(0deg,#d2ba823b 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,#9d89513d 0 1px,transparent 1px 3px),radial-gradient(ellipse at 40% 36%,#e9d9af,#c7b885);border:12px solid #705035;outline:2px solid #473827;box-shadow:inset 0 0 0 5px #526653,inset 0 0 0 7px #d4c694,inset 0 0 22px #796f4b,var(--sh-board)}
 :is(.twelve-scene,.mp-scene) .goita-name{display:block;border-radius:4px;background:#344d41;color:#fff3d5;padding:4px 14px;font-weight:700}
@@ -35,7 +35,7 @@
 :is(.twelve-scene,.mp-scene) .goita-piece { display:block; width:var(--p); height:calc(var(--p)*1.29); overflow:visible; }
 :is(.twelve-scene,.mp-scene) .goita-play{display:grid;justify-items:center;gap:5px;color:#5b513e;font-weight:700}
 :is(.twelve-scene,.mp-scene) .attack-name{display:inline-flex;align-items:center;gap:15px;color:#6f523a;border-block:1px solid #aa9067;padding:5px 16px;font-weight:700}
-:is(.twelve-scene,.mp-scene) .attack-name strong{font:800 36px/1.25 "Noto Serif CJK JP",serif;color:#3d2c1d}
+:is(.twelve-scene,.mp-scene) .attack-name strong{font:800 36px/1.25 "Zen Antique",serif;color:#3d2c1d}
 .twelve-scene .qtray{width:244px;text-align:center;padding:13px 10px 14px;border-radius:19px;background:var(--grain),linear-gradient(110deg,#9e744e,#62432f);border:5px solid #674832;box-shadow:inset 0 1px 1px #e1bc90,var(--sh-board);color:#fff1cd}
 .twelve-scene .tray-title{font-size:15px;font-weight:700}
 .twelve-scene .qpool{display:grid;grid-template-columns:repeat(4,50px);grid-auto-rows:58px;justify-content:center;background:#4b382d;border-radius:11px;padding:5px 3px;box-shadow:inset 0 3px 5px #2b1e18;margin-top:8px}
@@ -47,11 +47,11 @@
 .twelve-scene .ghost-cell{position:relative;display:grid;place-items:center;border:1px solid #654f333e;background:-webkit-image-set(url("../assets/tex/noise@2x.webp") 1x,url("../assets/tex/noise@3x.webp") 2x) 0 0/160px 160px,linear-gradient(130deg,#e2ceb2,#d4bd9b)}
 .twelve-scene .ghost-cell.parity1{background:-webkit-image-set(url("../assets/tex/noise@2x.webp") 1x,url("../assets/tex/noise@3x.webp") 2x) 0 0/160px 160px,linear-gradient(130deg,#b8ac92,#aa9d82)}
 .twelve-scene .ghost-cell.picked{box-shadow:inset 0 0 0 3px #99712f;background:#efd599}
-.twelve-scene .ghost-cell .exit{position:absolute;font:800 33px/1 sans-serif;color:#846c49;opacity:.8}
+.twelve-scene .ghost-cell .exit{position:absolute;font:900 31px/1 var(--font);color:#846c49;opacity:.8}
 .twelve-scene .dest-dot{position:absolute;bottom:6px;right:6px;border:2px solid #7c5f30;background:#ffe2a3;border-radius:50%;width:13px;height:13px}
 :is(.twelve-scene,.mp-scene) .tile-melds{display:grid;grid-template-columns:repeat(3,max-content);gap:22px 36px;align-items:start;justify-items:start}
 .twelve-scene .tile-table{bottom:168px}
-:is(.twelve-scene,.mp-scene) .rummi-tile{position:relative;display:grid;align-items:start;justify-items:center;padding-top:6px;width:43px;height:61px;border:1px solid #bba782;border-radius:6px;background:linear-gradient(130deg,#fff9e5,#ede0bc);box-shadow:inset 0 2px #fff9e9,1px 3px 0 #ad9b78,1px 5px 3px #1a221f75;color:#aa3930;font:700 34px/1 Georgia,serif}
+:is(.twelve-scene,.mp-scene) .rummi-tile{position:relative;display:grid;align-items:start;justify-items:center;padding-top:6px;width:43px;height:61px;border:1px solid #bba782;border-radius:6px;background:linear-gradient(130deg,#fff9e5,#ede0bc);box-shadow:inset 0 2px #fff9e9,1px 3px 0 #ad9b78,1px 5px 3px #1a221f75;color:#aa3930;font:900 32px/1 var(--font)}
 :is(.twelve-scene,.mp-scene) .rummi-tile i{position:absolute;bottom:6px;width:11px;height:2px;border-radius:2px;background:currentColor}
 :is(.twelve-scene,.mp-scene) .rummi-tile.t1{color:#2a5e9d}:is(.twelve-scene,.mp-scene) .rummi-tile.t2{color:#302d28}:is(.twelve-scene,.mp-scene) .rummi-tile.t3{color:#a36712}:is(.twelve-scene,.mp-scene) .rummi-tile.t4{color:#a73d60}
 :is(.twelve-scene,.mp-scene) .tile-rack{min-width:568px;display:grid;justify-items:start;gap:11px;padding:12px 25px 15px}
@@ -117,70 +117,59 @@
 :is(.twelve-scene,.mp-scene) .bid-reveal.won{outline:3px solid var(--mark);outline-offset:3px;border-radius:8px}
 
 /* ================= 新規9ゲーム(js/boards/nine.js) ================= */
-.nine-scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--ns,1));isolation:isolate;line-height:1.2;font-family:"Noto Sans CJK JP",sans-serif}
+.nine-scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--ns,1));isolation:isolate;line-height:1.2;font-family:var(--font)}
 .nine-scene.mob{top:4px;transform:translate(-50%,0) scale(var(--ns,1));transform-origin:50% 0}
 .nine-scene .anchor{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;white-space:nowrap}
-.nine-scene .board-label,.nine-scene .seat-name{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#173c2c;color:#fff5df;border:1px solid #efe6c126;border-radius:20px;padding:5px 14px;font:700 16px/1.35 "Noto Sans CJK JP",sans-serif}
+.nine-scene .board-label,.nine-scene .seat-name{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#173c2c;color:#fff5df;border:1px solid #efe6c126;border-radius:20px;padding:5px 14px;font:700 16px/1.35 var(--font)}
 .nine-scene .seat-name{padding:4px 12px 4px 5px}
 .nine-scene .seat-name .dot,.nine-scene .seat-name .avatar{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;flex:none}
 .nine-scene .seat-name .avatar svg{width:100%;height:100%}
 .nine-scene .seat-name em{font-size:13px;color:#dadac4;font-style:normal}
-.nine-scene .board-note{color:#f0e9cf;font:600 16px/1.35 "Noto Sans CJK JP",sans-serif;text-shadow:0 1px 3px #183c29}
+.nine-scene .board-note{color:#f0e9cf;font:600 16px/1.35 var(--font);text-shadow:0 1px 3px #183c29}
 .nine-scene .nine-table{position:absolute;inset:14px 12px;border-radius:28px}
 .nine-control{font:inherit;background:none;border:0;padding:0;cursor:pointer;border-radius:10px}
 .nine-control:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
 .nine-static{display:inline-block}
 /* コヨーテ */
-.nine-scene .cy-table{background:radial-gradient(ellipse 120% 90% at 50% 38%,#E8B06A 0%,#D99A4E 55%,#B97A34 100%);box-shadow:inset 0 0 0 10px #8A5A26,inset 0 0 60px #00000030,0 10px 24px #0003}
-.cy-card{position:relative;display:inline-grid;place-items:center;width:var(--cw);aspect-ratio:5/7;border-radius:9%/12%;background:linear-gradient(160deg,#FFFDF6,#F1E7CE);box-shadow:0 3px 8px #00000038,inset 0 0 0 1px #D8C9A3;font-family:"Yuji Boku",serif;color:#33302A}
-.cy-card b{font-size:calc(var(--cw)*.36);line-height:1}
-.cy-card.neg b{color:#31517F}
-.cy-card.sp{color:#fff}
-.cy-card.sp.double{background:linear-gradient(160deg,#F6C445,#DE9A16)}
-.cy-card.sp.max0{background:linear-gradient(160deg,#9A7BD0,#6E4FA8)}
-.cy-card.sp.mystery{background:linear-gradient(160deg,#F08A3C,#D95F16)}
-.cy-card.sp.zero_reshuffle{background:linear-gradient(160deg,#33507E,#1D3257)}
-.cy-card.back{background:linear-gradient(150deg,#A33327,#7E231B);box-shadow:0 3px 8px #00000040,inset 0 0 0 2px #E8C9A0}
-.cy-card.back svg{width:62%;opacity:.92}
-.cy-card.slot{background:#00000014;box-shadow:inset 0 0 0 2px #00000022}
-.cy-card.turn{outline:4px solid #FFC93C;outline-offset:2px}
-.cy-card.loser{outline:4px solid #C8362E;outline-offset:2px}
-.cy-seat.dead{opacity:.38;filter:grayscale(.7)}
-.cy-hearts i{font-style:normal;color:#5a4632;margin-left:1px}
-.cy-hearts i.on{color:#FF5A4E}
 .cy-plate{display:grid;place-items:center;min-width:170px;padding:10px 22px 12px;border-radius:14px;background:linear-gradient(180deg,#6B4226,#54331D);color:#FFE9B8;box-shadow:0 6px 14px #00000045,inset 0 0 0 2px #8A5A2B}
-.cy2-table{position:absolute;left:14px;right:14px;top:10px;bottom:10px;border-radius:50%;background:radial-gradient(ellipse at 50% 38%,#35875c,#1e5c39 58%,#12402a);box-shadow:0 0 0 12px #7a4a28,0 0 0 16px #4e2e15,0 14px 24px rgba(0,0,0,.30),inset 0 0 70px rgba(0,0,0,.48)}
-.cy2-seat{display:flex;flex-direction:column;align-items:center}
-.cy2-seat.dead{opacity:.38;filter:grayscale(.7)}
-.cy2-ava{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:19px;border:2.5px solid rgba(255,248,230,.9);box-shadow:0 4px 10px rgba(0,0,0,.4);z-index:2;margin-bottom:-9px}
-.cy2-cardwrap{display:flex;flex-direction:column;align-items:center;z-index:1}
-.cy2-ground{width:84%;height:12px;margin-top:5px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.35),rgba(0,0,0,0) 68%)}
-.cy2-name{margin-top:7px;background:rgba(6,18,12,.74);color:#e9f4ea;font-size:12.5px;font-weight:700;letter-spacing:.06em;padding:2.5px 10px;border-radius:999px;box-shadow:0 2px 5px rgba(0,0,0,.35);white-space:nowrap}
-.cy2-namerow{display:flex;align-items:center;gap:8px;margin-top:7px}
-.cy2-namerow .cy2-name{margin-top:0}
-.cy2-seat .cy-hearts{font-style:normal;font-size:13.5px;letter-spacing:.14em}
-.cy2-seat .cy-hearts i{font-style:normal;color:rgba(255,255,255,.25);margin-left:1px}
-.cy2-seat .cy-hearts i.on{color:#FF5A4E}
-.cy2-plate{position:relative;background:linear-gradient(180deg,#2c2c31,#16161a);border:2px solid #c9a227;border-radius:14px;padding:10px 34px 12px;box-shadow:0 9px 19px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.16);text-align:center}
-.cy2-plate .by{position:absolute;bottom:-9px;right:14px;background:linear-gradient(180deg,#ffd968,#dfa92c);color:#3a2703;font-size:12px;font-weight:800;letter-spacing:.05em;padding:2.5px 10px;border-radius:999px;box-shadow:0 2px 5px rgba(0,0,0,.4);white-space:nowrap}
-.cy2-bid{color:#f6efdb;font-size:56px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
-.cy2-hists{display:flex;align-items:center;gap:6px}
-.cy2-hchip{background:linear-gradient(180deg,#8a5a2e,#6f421d);color:#ffe9c4;font-weight:800;font-size:15.5px;min-width:37px;text-align:center;padding:3.5px 8px;border-radius:8px;border:1.5px solid #4e2a0e;box-shadow:0 4px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,220,160,.35);box-sizing:border-box;font-variant-numeric:tabular-nums}
-.cy2-hchip.now{background:linear-gradient(180deg,#a52338,#7e1626);border-color:#4d0a14;color:#ffe9c4}
-.cy2-harr{color:rgba(255,233,196,.75);font-weight:900;font-size:13px}
-.cy2-deck{position:relative;width:56px;height:78px}
-.cy2-deck .cy-card{position:absolute}
-.cy2-deck .d3{left:5px;top:4px;transform:rotate(3deg)}
-.cy2-deck .d2{left:2px;top:2px;transform:rotate(-2deg)}
-.cy2-deck .d1{left:0;top:0}
-.cy-plate b{font-size:52px;line-height:1.05;font-family:"Yuji Boku",serif}
+.cy-plate b{font-size:52px;line-height:1.05;font-family:"Zen Antique",serif}
 .cy-plate span{font-size:14px;font-weight:700}
 .cy-plate .cy-none{font-size:17px;padding:8px 0}
 .cy-hists{display:flex;gap:7px}
 .cy-hist{display:inline-flex;align-items:center;gap:5px;background:#5A3A1E;color:#FFE9B8;border-radius:999px;padding:3px 11px;font-weight:800;font-size:15px}
 .cy-hist i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .cy-hist:last-child{background:#8A2F23}
-.cy-deck{display:grid;place-items:center;gap:5px;color:#4A2F16;font-weight:800;font-size:14px}
+/* コヨーテ(2026-12-22 作り直し): 織物の上の印刷した札。光・金の縁・色のぼかし変わりは使わない。札の数字の字は --cy-num */
+.nine-scene[data-game="coyote"]{--cy-num:"Bevan";font-family:var(--font);color:#F1E7D2}
+.cy3-rug{position:absolute;left:14px;top:10px;width:872px;height:540px;background:url(../assets/coyote/rug.webp) 0 0/100% 100% no-repeat,linear-gradient(#77644F,#77644F) 50% 50%/96.900% 100% no-repeat;filter:drop-shadow(0 1px 1px #0005) drop-shadow(0 3px 4px #0003)}
+.cy3-rug.v{left:14px;top:8px;width:532px;height:860px;background:url(../assets/coyote/rug-v.webp) 0 0/100% 100% no-repeat,linear-gradient(#77644F,#77644F) 50% 50%/100% 96.900% no-repeat}
+.cy3-card{display:block;width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.06);font-family:var(--cy-num),"Zen Antique",serif;box-shadow:0 1px 1px #0007,0 2px 4px #0004}
+.cy3-card:empty{box-shadow:none}
+.cy3-card svg{display:block;width:100%;height:100%}
+.cy3-name{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.3;white-space:nowrap;padding:1px 8px 2px;color:#F1E7D2}
+.cy3-name b{font-weight:700;max-width:128px;overflow:hidden;text-overflow:ellipsis}
+.cy3-name.turn{background:#F1E7D2;color:#2B2420}
+.cy3-name.dead{opacity:.5}
+.cy3-lives{display:flex;gap:4px}
+.cy3-lives i{width:8px;height:8px;border-radius:50%;background:#D9A046;border:1px solid #2B2420}
+.cy3-lives i.off{background:none;border-color:currentColor;opacity:.55}
+.cy3-deck{position:relative;width:56px;height:77px}
+.cy3-deck>span{position:absolute}
+.cy3-say{position:relative;display:grid;place-items:center}
+.cy3-say>*{grid-area:1/1}
+.cy3-bal{display:block;overflow:visible}
+.cy3-say b{font:400 54px/1 var(--cy-num),"Zen Antique",serif;color:#2B2420}
+.cy3-before{display:flex;gap:12px;font:400 21px/1 var(--cy-num),"Zen Antique",serif;color:#F1E7D2;justify-content:flex-end;width:120px}
+.cy3-before s{text-decoration:none;opacity:.72}
+.cy3-reveal.cy-reveal{background:#F1E7D2;color:#2B2420;border-radius:4px;padding:18px 24px 16px;gap:10px;box-shadow:0 0 0 1px #2B2420,0 3px 8px #0006;font-size:15px}
+.cy3-rcards{display:flex;gap:12px;justify-content:center}
+.cy3-rcell{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:700}
+.cy3-rcell>span:last-child{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
+.cy3-rcell.lose>span:last-child{background:#8C4332;color:#F1E7D2}
+.cy3-calc{display:flex;align-items:baseline;gap:14px;font-weight:700}
+.cy3-calc b{font:400 38px/1 var(--cy-num),"Zen Antique",serif}
+.cy3-verdict{font-weight:500}
+.cy3-verdict b{color:#8C4332}
 .cy-reveal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;display:grid;place-items:center;gap:12px;padding:22px 26px;border-radius:18px;background:#2A1C10EE;color:#FFF3D6;box-shadow:0 18px 44px #00000070;pointer-events:none;animation:nineFade 1.75s ease forwards}
 .cy-rev-cards{display:flex;gap:12px}
 .cy-rev-cell{display:grid;place-items:center;gap:5px;font-size:13px;font-weight:700}
@@ -235,7 +224,7 @@
 /* インカの黄金 */
 .nine-scene .ig-table{border-radius:30px;background:radial-gradient(ellipse 130% 100% at 50% 30%,#3E5A3A 0%,#2A4228 55%,#18291A 100%);box-shadow:inset 0 0 0 10px #241A10,inset 0 0 60px #00000050,0 10px 24px #0003}
 .ig-tile{position:relative;display:inline-grid;place-items:center;width:var(--ts);height:var(--ts);border-radius:12px;background:linear-gradient(155deg,#CFC4A8,#A99B78);box-shadow:0 4px 9px #00000055,inset 0 0 0 2px #7A6C4C;color:#33302A}
-.ig-tile b{position:absolute;right:7px;bottom:3px;font-size:calc(var(--ts)*.30);font-family:"Yuji Boku",serif}
+.ig-tile b{position:absolute;right:7px;bottom:3px;font-size:calc(var(--ts)*.30);font-family:var(--font)}
 .ig-tile .ig-gem{width:62%}
 .ig-tile .ig-gem svg{width:100%}
 .ig-tile.hazard{background:linear-gradient(155deg,#D8CDB2,#B3A37F)}
@@ -291,7 +280,7 @@
 .sk2-coin svg{width:74%;height:74%}
 .sk2-pass{position:absolute;left:-2px;top:4px;z-index:3;background:rgba(8,9,14,.8);color:#b9b3a4;border:1px solid rgba(255,255,255,.25);font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
 .sk2-plate{display:flex;flex-direction:column;align-items:center;gap:7px;background:linear-gradient(160deg,#1c1c24,#0c0c11);border:1.5px solid rgba(212,175,55,.75);border-radius:14px;padding:12px 26px 13px;box-shadow:0 10px 24px rgba(0,0,0,.6),inset 0 0 0 3px #0c0c11,inset 0 0 0 4.5px rgba(212,175,55,.3)}
-.sk2-bidnum{color:#f3d67b;font-weight:800;font-size:37px;line-height:1;font-family:Georgia,'Times New Roman',serif;font-variant-numeric:tabular-nums}
+.sk2-bidnum{color:#f3d67b;font-weight:400;font-size:38px;line-height:1;font-family:"Zen Antique",serif;font-variant-numeric:tabular-nums}
 .sk2-bidnum span{font-size:16px;margin-left:3px;letter-spacing:.06em}
 .sk2-prog{display:flex;gap:7px}
 .sk2-pip{width:27px;height:27px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;border:1.5px solid rgba(212,175,55,.4);background:rgba(212,175,55,.05)}
@@ -312,6 +301,10 @@
 .ig-hz svg{width:20px;height:20px}
 .ig-hz.removed{opacity:.45;text-decoration:line-through}
 .ig-banner{font-size:17px;font-weight:700;text-align:center}
+/* タイルがめくれてから知らせる */
+.cy-reveal.ig-banner.late{animation-delay:.45s;animation-fill-mode:both}
+/* 結果の札を見せている間の、動く前の盤 */
+.nine-was{display:contents;pointer-events:none}
 .ig-bust{color:#FF8A75}
 /* 6ニムト */
 .t6-card{position:relative;display:inline-grid;place-items:center;width:var(--cw);aspect-ratio:5/7.1;border-radius:8%/11%;background:linear-gradient(160deg,#FFFDF6,#F1E7CE);box-shadow:0 3px 7px #00000038,inset 0 0 0 1px #D8C9A3;color:#33302A;flex:none}
@@ -344,7 +337,7 @@
 .t62-card.hot{background:linear-gradient(172deg,#fff8f1,#ffe7da);border-color:#d9906f;box-shadow:0 2px 5px rgba(50,28,8,.35),0 0 13px rgba(255,120,80,.40),inset 0 1px 0 #fff}
 .t62-heads{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:1px;width:88%;min-height:25px}
 .t62-numwrap{flex:1;display:grid;place-items:center;width:100%}
-.t62-num{font-weight:800;color:#37312a;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.t62-num{font-family:"Barlow Condensed",var(--font);font-weight:700;color:#37312a;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .t62-slot{width:68px;height:96px;flex:none;border-radius:9px;box-sizing:border-box;border:1.5px dashed rgba(74,45,16,.38);background:rgba(255,246,224,.13)}
 .t62-slot.next{border-color:rgba(255,196,64,.85);background:rgba(255,205,80,.13);box-shadow:0 0 12px rgba(255,190,60,.35)}
 .t62-picks{display:flex;align-items:flex-start;gap:10px}

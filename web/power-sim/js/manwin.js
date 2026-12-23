@@ -1,7 +1,8 @@
 /* 運転マニュアルを Windows 7 風のウィンドウで開く(全号機共通。js/setwin.js の PPSWin と js/manuals.js の中身を使う)。
  * 2026-12-07 ユーザーの指示: マニュアルは設定と同じ見た目の浮いたウィンドウ。同時に複数開ける。最小化はタブの列の右の空き場所へ。
  * マニュアルは 3 種類: 詳細説明(号機と章を左の木で選ぶ)・クイックスタート(まず読む所)・緊急マニュアル(緊急時の操作と警報の基準)。
- * 上の帯の「マニュアル」を押すと、この 3 つを選ぶメニューが出る。同じ種類は 1 つだけ(もう一度選ぶと前に出す)。 */
+ * 上の帯の「マニュアル」を押すと、この 3 つを選ぶメニューが出る。同じ種類は 1 つだけ(もう一度選ぶと前に出す)。
+ * 2026-12-22 新しい書式の手順書(tools/manual/ で作る)がある号機は、下の PROC の 5 冊になる。文書番号を押すとその文書の窓が開く。 */
 (function () {
   "use strict";
   var $ = function (q, r) { return (r || document).querySelector(q); };
@@ -25,10 +26,20 @@
     quick: { ja: "クイックスタート", en: "Quick Start", ru: "Быстрый старт", w: 520, h: 440, x: 260, y: 90 },
     emerg: { ja: "緊急マニュアル", en: "Emergency Manual", ru: "Аварийная инструкция", w: 540, h: 460, x: 420, y: 70 }
   };
+  // 新しい書式の手順書(A4 の紙面なので縦に長い窓)
+  var PROC = {
+    emerg: { ja: "非常時運転手順書", en: "Emergency Operating Procedures", ru: "Аварийные инструкции", w: 700, h: 620, x: 420, y: 70 },
+    alarm: { ja: "警報処置手順書", en: "Alarm Response Procedures", ru: "Действия по сигнализации", w: 700, h: 620, x: 360, y: 60 },
+    quick: { ja: "起動・停止手順書", en: "Startup and Shutdown Procedures", ru: "Пуск и останов", w: 700, h: 620, x: 260, y: 90 },
+    detail: { ja: "運転技術規程", en: "Operating Standards", ru: "Регламент эксплуатации", w: 700, h: 620, x: 90, y: 46 },
+    guide: { ja: "シミュレータの操作説明", en: "Simulator Guide", ru: "Описание тренажёра", w: 700, h: 620, x: 160, y: 60 }
+  };
+  var PROC_UNITS = ["pwr"], isProc = PROC_UNITS.indexOf(plantId()) >= 0;
+  if (isProc) KINDS = PROC;
   var open = {};   // 種類 → ウィンドウ
   var detailUnit = null;
 
-  function title(k) { return ((document.documentElement.getAttribute("data-plang") || document.documentElement.lang) === "ru" ? "Справка — " : T("運転マニュアル — ", "Manual — ")) + kname(k); }
+  function title(k) { if (isProc) return kname(k); return ((document.documentElement.getAttribute("data-plang") || document.documentElement.lang) === "ru" ? "Справка — " : T("運転マニュアル — ", "Manual — ")) + kname(k); }
 
   /* ---------- 中身 ---------- */
   function bodyDetail(me) {
@@ -78,16 +89,24 @@
       + "</tbody></table></div></div>";
   }
   // 改訂版マニュアル(docs/html/*.html)を、PDF を開かずにウィンドウの中で表示する
-  var DOCF = { detail: "manual", quick: "quickstart", emerg: "emergency" };
+  var DOCF = { detail: "manual", quick: "quickstart", emerg: "emergency", alarm: "alarm", guide: "guide" };
   function bodyDoc(k) {
-    return function (me) {
+    return function (me, no) {
       var base = (window.PPS_BASE_PREFIX != null) ? window.PPS_BASE_PREFIX : (/\/(pwr|bwr|steam|gtcc|hydro)\//.test(location.pathname) ? "../" : "");
-      me.client.innerHTML = '<iframe class="mw-frame" src="' + base + "docs/html/" + DOCF[k] + "-" + plantId() + '.html" title="' + esc(kname(k)) + '"></iframe>';
+      me.client.innerHTML = '<iframe class="mw-frame" src="' + base + "docs/html/" + DOCF[k] + "-" + plantId() + '.html' + (no ? "#" + no : "") + '" title="' + esc(kname(k)) + '"></iframe>';
     };
   }
-  var BODY = { detail: bodyDoc("detail"), quick: bodyDoc("quick"), emerg: bodyDoc("emerg") };
+  var BODY = {}; Object.keys(KINDS).forEach(function (k) { BODY[k] = bodyDoc(k); });
 
-  function openKind(k) {
+  // 文書番号(EOP-PWR-03 など)の頁を開く。もう開いている窓なら、その頁へ送る
+  function openAt(k, no) {
+    if (!KINDS[k] || !/^[A-Z]+-[A-Z0-9]+-\d\d$/.test(no || "")) return KINDS[k] ? openKind(k) : null;
+    var was = open[k] && open[k].el.isConnected, me = openKind(k, no); if (!me || !was) return me;
+    var fr = $("iframe", me.client), d = null; try { d = fr.contentDocument; } catch (e) {}
+    var pg = d && d.getElementById(no); if (pg) pg.scrollIntoView(); else BODY[k](me, no);
+    return me;
+  }
+  function openKind(k, no) {
     var me = open[k];
     if (me && me.el.isConnected) { me.show(); return me; }
     var K = KINDS[k];
@@ -101,7 +120,10 @@
     });
     if (!me) return null;
     me.el.classList.add("mw-" + k);
-    open[k] = me; BODY[k](me);
+    // 画面が低い時(スマホの横向きなど)は、窓の下が画面の外へ出ない高さにする
+    var R = me.el.getBoundingClientRect(), over = R.bottom - (window.innerHeight - 6);
+    if (over > 0 && R.height > 0) me.el.style.height = Math.max(220, Math.floor((R.height - over) * me.el.offsetHeight / R.height)) + "px";
+    open[k] = me; BODY[k](me, no);
     if (me.focus) me.focus();
     return me;
   }
@@ -160,5 +182,5 @@
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-plang"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  window.PPSManWin = { open: openKind, menu: function () { var b = $("#manualBtn"); if (b) showMenu(b); } };
+  window.PPSManWin = { open: function (k) { return openKind(k); }, openAt: openAt, proc: isProc, menu: function () { var b = $("#manualBtn"); if (b) showMenu(b); } };
 })();

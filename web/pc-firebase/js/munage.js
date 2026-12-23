@@ -104,7 +104,7 @@ const munageGame = (() => {
 
   // ---- 規則と進行(坊主めくりと同じく boardMatch の上で動く) ----
   const shuffleIdx = n => { const r = crypto.getRandomValues(new Uint32Array(1))[0]; return r % n; };
-  let online = false, timer, secret = null, scoredId = null, anime = null, busyUntil = 0;
+  let online = false, timer, secret = null, scoredId = null, anime = null, busyUntil = 0, panelHold = null;
   let effects = [], effectsFrame = 0;
   // performance.now は共通の設定/確認モーダルを開いている間止まる。
   // 表情の余韻も同じ時計で進め、閉じた瞬間に演出を飛ばさない。
@@ -294,6 +294,7 @@ const munageGame = (() => {
     const rebuilt = table.dataset.build !== build;
     if (rebuilt) { table.innerHTML = boardHtml(n, cols); table.dataset.build = build; }
     if (!rebuilt && prev === state.version) return;
+    if (panelHold) { const f = panelHold; panelHold = null; f(); } // 前の手で待たせていた側板を先に出す
     cancelEffects(); snd.stop();
     if (!state.finish) snd.prepare();
     table.dataset.version = state.version;
@@ -313,7 +314,9 @@ const munageGame = (() => {
     setMood(board, state);
     board.classList.toggle('fired', state.finish && !(animating && state.finish));
     board.classList.toggle('my-turn', myTurn);
-    // 側板
+    // 側板(勝ち負け・番・押した数)。押した結果(セーフ・発射)が見えてから替える(前は、外れを押した瞬間に「飛ばした…負け」と出た 2026-12-22)
+    const panel = () => {
+    if (!table.isConnected) return;
     const loserName = state.loser >= 0 ? state.seats[state.loser].name : '';
     if (MOBUI.onPage()) {
       MOBUI.seats(state.seats.map((p, i) => ({name: p.name, av: seatIcon(state, p, i), on: !state.finish && i === state.turn, sub: state.finish && i === state.loser ? (state.rule === 'win' ? '勝ち' : '負け') : ''})), state.pass ? (state.finish ? 0 : state.turn) : mine);
@@ -330,6 +333,9 @@ const munageGame = (() => {
     $('#mnRound').innerHTML = `<span class="hchip">ボタン ${n} 個</span>`;
     const again = $('[data-extra-mn-again]'); if (again) again.disabled = !(state.finish && (!state.online || netApi?.role === 'host'));
     }
+    };
+    if (animating && !document.hidden) panelHold = panel; else panel();
+    const showPanel = () => { if (panelHold === panel) { panelHold = null; panel(); } };
     if (!state.finish) { const r = $('#result'); if (r) r.hidden = true; }
     if (!animating || document.hidden) { if (state.finish) { board.classList.add('fired'); if (!anime) showResult(state); } return; }
     // 安全なボタン: まず押し込み、その後ほっと息をつく。次の緊張顔へは急がない。
@@ -342,7 +348,7 @@ const munageGame = (() => {
       busyUntil = performance.now() + 1320;
       after(200, () => {
         if (!current()) return;
-        setMood(board, state, 'relief'); snd.play('safe');
+        setMood(board, state, 'relief'); snd.play('safe'); showPanel();
         pop(board, 'セーフ!');
       });
       after(1250, () => {
@@ -356,7 +362,7 @@ const munageGame = (() => {
       });
       return;
     }
-    fire(state, board);
+    fire(state, board, showPanel);
   }
   // ---- 結果の画面(ほかのゲームと同じ形: 勝敗・メニュー・もう一度) ----
   function showResult(state) {
@@ -383,14 +389,14 @@ const munageGame = (() => {
   }
 
   // ---- 外れ: 承認済みの2Dキャラクターを使う全画面の寸劇 ----
-  function fire(state, board) {
+  function fire(state, board, showPanel) {
     stopAnime();
     const ownId = state.id;
     const done = reason => {
       anime = null; busyUntil = 0;
       if (boardMatch.state?.id !== ownId || S.screen !== 'extraPlay') return;
       $('#mnTable .mn-board')?.classList.add('fired');
-      showResult(state);
+      showPanel(); showResult(state);
     };
     setMood(board, state, 'shock');
     if (S.set.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches) {
