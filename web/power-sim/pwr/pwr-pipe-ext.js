@@ -24,20 +24,21 @@
     // 左: 復水器・真空破壊弁・CP 1〜3
     m.box(24, 48, 152, 82, null, 2.5);
     m.raw('<path d="M38 66 H162 M38 78 H162 M38 90 H162" stroke="#2a8a86" stroke-width="1.2" opacity=".36"/>');
-    tag('復水器', 100, 56, 'eq ca'); dig('xvac', 'kPa', 56, 86, 88, 4, 1);
+    tag('復水器', 100, 54, 'eq ca'); note('真空', 56, 74); dig('xvac', 'kPa', 56, 88, 88, 4, 1);
     p([[176, 68], [362, 68]], C.steam, 5);
     m.valve('vb', 268, 68, 'h', false, 9); tag('真空破壊弁', 268, 38, 'ca'); tag('大気', 374, 62);
-    p([[176, 108], [344, 108]], C.cond, 5, false, [[0, 0.5]]);
+    // CST 補給: 復水器へ向かう左向き流れ(中間矢印と入口矢印の向きを統一)
+    p([[344, 108], [176, 108]], C.cond, 5, false, [[0, 0.5]]);
     m.arrow(182, 108, 'l', C.cond); tag('CST 補給', 352, 102);
 
     [0, 1, 2].forEach(function (i) {
       var y = 186 + i * 74;
-      p([[92, 130], [92, y], [356, y]], C.cond, 5, false, [[1, 0.72]]);
-      m.pump(166, y, 13, 'r'); tag('CP-' + (i + 1), 152, y + 18); m.lamp('xcp' + (i + 1), 198, y + 20);
-      m.valve('cp' + (i + 1), 278, y, 'h', false, 9); tag('出口弁', 278, y - 28, 'ca');
+      p([[92, 130], [92, y], [326, y]], C.cond, 5, false, [[1, 0.72]]);
+      m.pump(162, y, 13, 'r'); tag('CP-' + (i + 1), 148, y + 18); m.lamp('xcp' + (i + 1), 194, y + 20);
+      m.valve('cp' + (i + 1), 260, y, 'h', false, 9); tag('出口弁', 260, y - 28, 'ca');
     });
-    p([[356, 186], [356, 334]], C.cond, 6);
-    p([[356, 260], [398, 260]], C.cond, 6); m.arrow(408, 260, 'r', C.cond); tag('脱気器へ', 398, 274, 'ra');
+    p([[326, 186], [326, 334]], C.cond, 6);
+    p([[326, 260], [398, 260]], C.cond, 6); m.arrow(408, 260, 'r', C.cond); tag('脱気器へ', 334, 274);
 
     // 中: 循環水 CWP 1〜2 + MSR + SGBD
     [0, 1].forEach(function (i) {
@@ -72,14 +73,14 @@
 
     p([[864, 316], [1234, 316]], C.cool, 6, false, [[0, 0.2]]);
     m.valve('ccwV', 1030, 316, 'h', false, 8); tag('CCW 隔離弁', 1030, 288, 'ca');
-    dig('xccw', '℃', 1138, 304, 78, 3, 1);
+    note('CCW 温度', 1138, 288); dig('xccw', '℃', 1138, 304, 78, 3, 1);
 
     p([[864, 370], [1234, 370]], C.cw, 6, false, [[0, 0.2]]);
     m.valve('swV', 1030, 370, 'h', false, 8); tag('SW 海水弁', 1030, 342, 'ca');
   }
 
   DEF.pages.push({
-    name: '復水・補機・安全系', short: '復水・安全系', plate: '25-21', grp: 'R', dialTitle: '補機・安全系', build: pAuxSys, ma: [],
+    name: '復水・補機・安全系', short: '復水・安全系', plate: '25-21', grp: 'R', dialTitle: '補機・安全系', build: pAuxSys, ma: [], seams: [424, 846],
     dials: [
       ['xvac', '復水器真空', { max: 100, major: 20, minor: 4, div: 1, unit: 'kPa' }, 'kPa', 4, 1],
       ['xrwst', 'RWST 水位', { max: 100, major: 20, minor: 4, div: 1, unit: '%' }, '%', 3, 1],

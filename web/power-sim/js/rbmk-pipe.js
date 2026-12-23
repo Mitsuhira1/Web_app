@@ -25,12 +25,16 @@
     "炉ドレン設定": "DRAIN LVL SET", "復水器 水位設定": "HOTWELL LVL SET", "脱気器 水位設定": "DA LVL SET", "脱気器 圧力設定": "DA PRESS SET",
     "ループ 1 循環系": "LOOP 1 CIRCULATION", "炉心・汽水分離器": "CORE / SEPARATORS", "ループ 2 循環系": "LOOP 2 CIRCULATION",
     "主蒸気・バイパス": "MAIN STEAM / BYPASS", "タービン・発電機": "TURBINE / GEN", "復水器・循環水": "CONDENSER / CW",
-    "復水・脱塩・補給": "COND / POL / MAKEUP", "給水ポンプ FWP 1〜5": "FEED PUMPS FWP 1-5",
+    "復水・脱塩・補給": "COND / POL / MAKEUP", "給水ポンプ ПЭН 1〜5": "FEED PUMPS ПЭН 1-5", "給水ポンプ FWP 1〜5": "FEED PUMPS FWP 1-5",
     "非常用電源・水源": "EMERG POWER / TANK", "ECCS 非常用炉心冷却": "ECCS INJECTION", "停止時冷却系 SDC": "SHUTDOWN COOLING",
+    "主循環 計器": "CIRC INST", "主蒸気・タービン 計器": "STEAM / TURB INST", "復水・給水 計器": "COND / FEED INST", "ECCS・冷却 計器": "ECCS / SDC INST",
     "主循環 記録計": "CIRC RECORDER", "タービン 記録計": "TURB RECORDER", "ECCS・冷却 記録計": "ECCS / SDC REC",
-    "分離器水位": "DRUM LVL", "ドラム圧力": "DRUM PRESS", "停止時冷却": "SDC FLOW",
+    "分離器水位": "DRUM LVL", "ドラム圧力": "DRUM PRESS", "停止時冷却": "SDC FLOW", "発生蒸気": "STEAM GEN", "タービン蒸気": "TURB STEAM",
     "吸込弁 全開": "SUCT OPEN", "吐出弁 閉": "DISCH SHUT", "圧力 低": "PRESS LOW", "ECCS 起動": "ECCS RUN", "SDC 運転": "SDC RUN", "DG 待機": "DG READY",
-    "復水貯蔵": "CST STORAGE", "非常用母線": "EMERG BUS", "脱塩器": "POLISHERS", "炉心出口": "CORE OUT", "復水器 真空": "COND VAC"
+    "復水貯蔵": "CST STORAGE", "非常用母線": "EMERG BUS", "脱塩器": "POLISHERS", "炉心出口": "CORE OUT", "復水器 真空": "COND VAC",
+    "主蒸気・タービン監視": "STEAM / TURB MON", "主蒸気温度": "STEAM TEMP", "軸受温度": "BRG TEMP", "振動": "VIBRATION", "発電機電圧": "GEN VOLT", "ダンプ設定": "DUMP SET",
+    "脱気器圧力": "DA PRESS", "脱気器水位": "DA LEVEL", "脱気器設定": "DA SETPOINTS", "水位設定": "LVL SET", "圧力設定": "PRESS SET",
+    "起動インターロック条件": "ECCS INTERLOCK COND", "ECCS-1 吸込": "ECCS-1 SUCT", "ECCS-2 吸込": "ECCS-2 SUCT", "ECCS-1 吐出": "ECCS-1 DISCH", "ECCS-2 吐出": "ECCS-2 DISCH"
   };
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
@@ -38,7 +42,7 @@
   function pMcc(m) {
     var p = m.pipe, hop = m.hop, tag = m.tag, note = m.note, dig = m.dig;
     tag("ループ 1 循環系", 12, 6, "sec"); tag("炉心・汽水分離器", 436, 6, "sec"); tag("ループ 2 循環系", 862, 6, "sec");
-    var DR = [108, 304, 830, 1026]; // 4 基の汽水分離器(左2・右2)
+    var DR = [104, 284, 852, 1032]; // 4 基の汽水分離器(左2・右2、継ぎ目線 422/844 をまたがない配置)
     var MX = [56, 152, 248, 344, 892, 988, 1084, 1180];
     // 主蒸気母管(DS-1〜4 → タービンへ)
     p([[DR[0] + 64, 58], [DR[0] + 64, 24], [1240, 24]], C.steam, 6, false, [[1, 0.45]]);
@@ -63,17 +67,17 @@
     tag("ループ 1", 200, 134, "ca"); tag("ループ 2", 1036, 134, "ca");
     // 主循環ポンプ 8 台(吸込弁・ポンプ・ランプ・逆止弁・吐出弁・流量 7 セグ＋指示計)
     MX.forEach(function (x, k) {
-      p([[x, 150], [x, 306]], C.cool, 5);
+      p([[x, 150], [x, 308]], C.cool, 5);
       m.valve("sv" + k, x, 170, "v", false, 8);
-      m.pump(x, 202, 11, "d"); tag("P-" + (k + 1), x + 14, 184); m.lamp("mcp" + k, x + 14, 200);
-      m.check(x, 228, "v");
-      m.valve("dv" + k, x, 250, "v", false, 8);
-      dig("mf" + k, "", x + 11, 254, 62, 5); m.strip("mf" + k, x + 11, 280, 62, "0", "15", "×10³");
+      m.pump(x, 200, 11, "d"); tag("P-" + (k + 1), x + 14, 182); m.lamp("mcp" + k, x + 14, 198);
+      m.check(x, 224, "v");
+      m.valve("dv" + k, x, 244, "v", false, 8);
+      dig("mf" + k, "", x + 11, 258, 62, 5); m.strip("mf" + k, x + 11, 282, 62, "0", "15", "×10³");
     });
     // 吐出母管 → RGK
-    p([[MX[0], 306], [MX[3], 306]], C.cool, 7); p([[MX[4], 306], [MX[7], 306]], C.cool, 7);
-    p([[200, 306], [200, 336]], C.cool, 6); m.check(200, 320, "v");
-    p([[1036, 306], [1036, 336]], C.cool, 6); m.check(1036, 320, "v");
+    p([[MX[0], 308], [MX[3], 308]], C.cool, 7); p([[MX[4], 308], [MX[7], 308]], C.cool, 7);
+    p([[200, 308], [200, 336]], C.cool, 6); m.check(200, 321, "v");
+    p([[1036, 308], [1036, 336]], C.cool, 6); m.check(1036, 321, "v");
     m.box(56, 336, 344, 22, null, 2); tag("RGK ×22", 228, 340, "eq ca");
     m.box(864, 336, 344, 22, null, 2); tag("RGK ×22", 1036, 340, "eq ca");
     // RGK → 炉心(下部連絡管)
@@ -83,7 +87,7 @@
     p([[20, 380], [1180, 380], [1180, 358]], C.eccs, 5, true, [[0, 0.14], [0, 0.86]]);
     m.arrow(18, 380, "r", C.eccs); tag("ECCS から", 12, 362);
     p([[100, 380], [100, 358]], C.eccs, 5, true); m.check(100, 368, "u"); m.check(1180, 368, "u");
-    m.valve("einj", 460, 380, "h", false, 8); tag("注入弁", 460, 356, "ca");
+    m.valve("einj", 460, 380, "h", false, 8); tag("注入弁", 460, 352, "ca");
     // 炉心 R-401(中央・燃料チャンネル線＋熱出力＋炉心出口温度)
     m.box(562, 214, 140, 122, null, 2.5);
     var g = '<g stroke="' + m.INK + '" stroke-width=".8" stroke-opacity=".45">';
@@ -102,26 +106,36 @@
   // ---------- 盤 2: 主蒸気・タービン (1264×400 ワイド高密度) ----------
   function pSteam(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
-    tag("主蒸気・バイパス", 12, 6, "sec"); tag("タービン・発電機", 436, 6, "sec"); tag("復水器・循環水", 862, 6, "sec");
+    tag("主蒸気・バイパス", 12, 6, "sec"); tag("タービン・発電機", 314, 6, "sec"); tag("復水器・循環水", 936, 6, "sec");
     // 主蒸気本管
-    p([[24, 72], [546, 72], [546, 134]], C.steam, 8, false, [[0, 0.12], [0, 0.62]]);
+    p([[24, 72], [540, 72], [540, 134]], C.steam, 8, false, [[0, 0.12], [0, 0.62]]);
     m.arrow(18, 72, "r", C.steam); tag("分離器から", 12, 84);
-    note("主蒸気", 76, 30); dig("stm", "t/h", 76, 44, 86, 4);
+    note("発生蒸気", 76, 30); dig("stm", "t/h", 76, 44, 86, 4);
     m.valve("msiv", 220, 72, "h"); tag("主蒸気隔離弁", 220, 44, "ca");
+    // 左下の主蒸気・タービン監視枠(空きスペース活用・実測値のみ表示)
+    m.raw('<rect x="18" y="138" width="256" height="234" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="6 4"/>');
+    tag("主蒸気・タービン監視", 30, 146);
+    note("ドラム圧力", 32, 174); dig("pdr", "MPa", 32, 188, 106, 3, 2);
+    note("主蒸気温度", 152, 174); dig("tcore", "℃", 152, 188, 106, 3);
+    note("ダンプ設定", 32, 228); dig("dset", "MPa", 32, 242, 106, 3, 2);
+    note("発電機電圧", 152, 228); dig("gkv", "kV", 152, 242, 106, 3, 1);
+    note("軸受温度", 32, 282); dig("brgt", "℃", 32, 296, 106, 3);
+    note("振動", 152, 282); dig("tvib", "mm/s", 152, 296, 106, 3, 1);
+    m.strip("tvib", 32, 336, 226, "0", "10", "mm/s", 0.71);
     // バイパスダンプ
-    p([[320, 72], [320, 272], [470, 272]], C.steam, 6, false, [[0, 0.72]]);
-    m.valve("dump", 320, 174, "v", true); tag("ダンプ弁", 336, 152);
-    dig("dumpf", "t/h", 336, 168, 82, 4); m.strip("dumpf", 336, 194, 82, "0", "4", "×10³");
-    // 加減弁・HP/LP タービン・発電機
-    m.valve("tcv", 546, 100, "v", true); tag("加減弁", 562, 92);
-    note("蒸気流量", 608, 42); dig("tf", "t/h", 608, 56, 86, 4);
-    p([[594, 128], [594, 96], [668, 96], [668, 128]], C.reheat, 6);
-    m.drum(604, 86, 54, 20); note("MSR", 631, 91, "ca");
-    m.raw('<path d="M510 156 H924" stroke="' + m.INK + '" stroke-width="2.5"/>');
-    m.raw('<path d="M524 134 L608 118 V194 L524 178 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
+    p([[324, 72], [324, 272], [470, 272]], C.steam, 6, false, [[0, 0.72]]);
+    m.valve("dump", 324, 174, "v", true); tag("ダンプ弁", 340, 152);
+    dig("dumpf", "t/h", 340, 168, 82, 4); m.strip("dumpf", 340, 194, 82, "0", "4", "×10³");
+    // 加減弁・HP/LP タービン・発電機(MSR 縦管を右へ逃がし「加減弁」とかぶらせない)
+    m.valve("tcv", 540, 100, "v", true); tag("加減弁", 554, 92);
+    note("タービン蒸気", 618, 40); dig("tf", "t/h", 618, 54, 86, 4);
+    p([[608, 128], [608, 96], [678, 96], [678, 128]], C.reheat, 6);
+    m.drum(616, 86, 54, 20); note("MSR", 643, 91, "ca");
+    m.raw('<path d="M510 156 H916" stroke="' + m.INK + '" stroke-width="2.5"/>');
+    m.raw('<path d="M524 134 L612 118 V194 L524 178 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
     m.raw('<path d="M648 128 L776 96 V216 L648 184 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
-    tag("高圧", 566, 148, "ca"); tag("低圧", 712, 148, "ca");
-    m.box(804, 124, 114, 64, null, 2.5); tag("発電機", 861, 132, "eq ca"); dig("mw", "MWe", 814, 156, 94, 4);
+    tag("高圧", 568, 148, "ca"); tag("低圧", 712, 148, "ca");
+    m.box(798, 124, 114, 64, null, 2.5); tag("発電機", 855, 132, "eq ca"); dig("mw", "MWe", 808, 156, 94, 4);
     note("回転数", 464, 198); dig("rpm", "rpm", 464, 212, 86, 4);
     // 排気 → 復水器(冷却管束入り)
     p([[712, 202], [712, 250]], C.steam, 16);
@@ -152,11 +166,11 @@
   // ---------- 盤 3: 復水・給水 (1264×400 ワイド高密度) ----------
   function pFeed(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
-    tag("復水・脱塩・補給", 12, 6, "sec"); tag("脱気器", 436, 6, "sec"); tag("給水ポンプ FWP 1〜5", 716, 6, "sec");
-    // 復水ポンプ 3 台
-    p([[22, 60], [220, 60]], C.cond, 6, false, [[0, 0.2]]); m.arrow(16, 60, "r", C.cond); tag("ホットウェルから", 14, 70);
+    tag("復水・脱塩・補給", 12, 6, "sec"); tag("脱気器", 424, 6, "sec"); tag("給水ポンプ ПЭН 1〜5", 718, 6, "sec");
+    // 復水ポンプ 3 台(「ホットウェルから」を配管上側へ移し縦管とのかぶりを解消)
+    p([[22, 64], [220, 64]], C.cond, 6, false, [[0, 0.2]]); m.arrow(16, 64, "r", C.cond); tag("ホットウェルから", 14, 40);
     [80, 150, 220].forEach(function (x, k) {
-      p([[x, 60], [x, 146]], C.cond, 5);
+      p([[x, 64], [x, 146]], C.cond, 5);
       m.pump(x, 102, 11, "d"); tag("КЭН-" + (k + 1), x + 14, 86); m.lamp("cp" + k, x + 14, 102);
     });
     p([[80, 146], [370, 146]], C.cond, 6, false, [[0, 0.68]]);
@@ -169,8 +183,8 @@
     });
     tag("脱塩器", 335, 128, "ca");
     note("導電率", 200, 188); dig("cond", "µS/cm", 200, 202, 86, 3, 2);
-    p([[300, 240], [496, 240], [496, 196]], C.cond, 6, false, [[0, 0.35]]);
-    m.valve("dalv", 436, 240, "h", true, 8); tag("水位調整弁", 436, 256, "ca");
+    p([[300, 240], [500, 240], [500, 196]], C.cond, 6, false, [[0, 0.35]]);
+    m.valve("dalv", 448, 240, "h", true, 8); tag("水位調整弁", 448, 256, "ca");
     // 復水貯蔵タンク A/B → 補給弁
     m.box(22, 294, 84, 74, null, 2);
     m.raw('<rect x="24" y="318" width="80" height="48" fill="#bfd0dc" opacity=".5"/>');
@@ -179,65 +193,77 @@
     m.raw('<rect x="118" y="322" width="80" height="44" fill="#bfd0dc" opacity=".5"/>');
     tag("タンク B", 158, 300, "ca"); dig("cstB", "%", 126, 328, 64, 3);
     tag("復水貯蔵", 110, 276, "ca");
-    p([[64, 368], [64, 386], [386, 386]], C.cond, 5, false, [[1, 0.72]]);
+    p([[64, 368], [64, 386], [332, 386]], C.cond, 5, false, [[1, 0.72]]);
     p([[158, 368], [158, 386]], C.cond, 5);
-    m.valve("hw", 272, 386, "h", true, 8); tag("補給弁", 272, 350, "ca");
-    m.arrow(394, 386, "r", C.cond); tag("ホットウェルへ", 402, 378); dig("muf", "t/h", 402, 350, 78, 3);
+    m.valve("hw", 252, 386, "h", true, 8); tag("補給弁", 252, 350, "ca");
+    m.arrow(340, 386, "r", C.cond); tag("ホットウェルへ", 308, 364); dig("muf", "t/h", 308, 336, 78, 3);
 
-    // 脱気器(中央)
-    p([[598, 96], [598, 152]], C.steam, 5); m.arrow(598, 90, "d", C.steam);
-    m.valve("dast", 598, 122, "v", true, 8); tag("加熱蒸気", 612, 114);
+    // 脱気器(中央。ベント弁・オーバーフロー弁・加熱蒸気・脱気器名札の余白を確保)
+    p([[594, 96], [594, 152]], C.steam, 5); m.arrow(594, 90, "d", C.steam);
+    m.valve("dast", 594, 122, "v", true, 8); tag("加熱蒸気", 608, 114);
     p([[536, 152], [536, 96]], C.steam, 4); m.arrow(536, 88, "u", C.steam);
-    m.valve("davent", 536, 122, "v", true, 8); tag("ベント弁", 512, 114, "ra");
-    p([[480, 174], [430, 174], [430, 206]], C.cond, 4); m.arrow(430, 214, "d", C.cond);
-    m.valve("daovf", 456, 174, "h", true, 8); tag("オーバーフロー弁", 452, 136, "ca");
-    m.drum(480, 152, 196, 44); tag("脱気器", 494, 166, "eq");
-    dig("dal", "m", 574, 163, 76, 3, 2);
-    dig("dap", "MPa", 500, 204, 80, 3, 2);
-    m.strip("dal", 590, 204, 80, "0", "3.5", "m");
+    m.valve("davent", 536, 122, "v", true, 8); tag("ベント弁", 506, 114, "ra");
+    p([[474, 174], [430, 174], [430, 206]], C.cond, 4); m.arrow(430, 214, "d", C.cond);
+    m.valve("daovf", 452, 174, "h", true, 8); tag("オーバーフロー弁", 458, 134, "ca");
+    m.drum(474, 152, 214, 44); tag("脱気器", 486, 166, "eq");
+    dig("dal", "m", 598, 163, 76, 3, 2);
+    note("脱気器圧力", 510, 202); dig("dap", "MPa", 510, 216, 80, 3, 2);
+    note("脱気器水位", 600, 202); m.strip("dal", 600, 218, 84, "0", "3.5", "m");
+    // 下中央の脱気器設定枠(空きスペース活用)
+    m.raw('<rect x="498" y="280" width="194" height="96" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="6 4"/>');
+    tag("脱気器設定", 510, 288);
+    note("水位設定", 510, 314); dig("dalset", "m", 510, 328, 78, 3, 2);
+    note("圧力設定", 600, 314); dig("dapset", "MPa", 600, 328, 80, 3, 2);
 
-    // 給水ポンプ 5 台(右ブロック)
-    var FX = [722, 804, 886, 968, 1050];
+    // 給水ポンプ 5 台(右ブロック。ПЭН-5 と給水隔離弁の露語銘板が干渉しないピッチ 74px)
+    var FX = [722, 796, 870, 944, 1018];
     p([[FX[0], 78], [FX[4], 78]], C.feed, 7);
-    p([[676, 174], [696, 174], [696, 78], [FX[0], 78]], C.feed, 7, false, [[1, 0.5]]);
+    p([[688, 174], [704, 174], [704, 78], [FX[0], 78]], C.feed, 7, false, [[1, 0.5]]);
     FX.forEach(function (x, k) {
       p([[x, 78], [x, 304]], C.feed, 5);
       m.valve("fi" + k, x, 102, "v", false, 8);
       m.pump(x, 140, 11, "d"); tag("ПЭН-" + (k + 1), x + 13, 120); m.lamp("fw" + k, x + 13, 138);
       m.check(x, 172, "v");
       m.valve("fo" + k, x, 202, "v", false, 8);
-      dig("ff" + k, "", x + 9, 224, 64, 4); m.strip("ff" + k, x + 9, 250, 64, "0", "4", "×10³");
+      dig("ff" + k, "", x + 9, 224, 60, 4); m.strip("ff" + k, x + 9, 250, 60, "0", "4", "×10³");
     });
     p([[FX[0], 304], [1230, 304], [1230, 66]], C.feed, 7, false, [[0, 0.85], [1, 0.55]]);
     m.arrow(1230, 58, "u", C.feed); tag("分離器へ", 1220, 40, "ra");
     m.valve("fv", 1230, 214, "v", true, 8); tag("給水調節弁", 1202, 206, "ra");
     m.valve("fwiso", 1230, 276, "v", false, 8); tag("給水隔離弁", 1212, 268, "ra");
-    note("給水流量", 920, 326); dig("fwt", "t/h", 920, 342, 92, 4);
-    m.strip("fwt", 1024, 344, 120, "0", "8", "×10³ t/h");
+    note("給水流量", 780, 326); dig("fwt", "t/h", 780, 342, 92, 4);
+    m.strip("fwt", 884, 344, 160, "0", "8", "×10³ t/h");
   }
 
   // ---------- 盤 4: ECCS・停止時冷却 (1264×400 ワイド高密度) ----------
   function pEccs(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
-    tag("非常用電源・水源", 12, 6, "sec"); tag("ECCS 非常用炉心冷却", 436, 6, "sec"); tag("停止時冷却系 SDC", 862, 6, "sec");
+    tag("非常用電源・水源", 12, 6, "sec"); tag("ECCS 非常用炉心冷却", 424, 6, "sec"); tag("停止時冷却系 SDC", 862, 6, "sec");
     m.raw('<rect x="424" y="28" width="420" height="356" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="7 5"/>');
     m.raw('<rect x="858" y="28" width="390" height="356" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="7 5"/>');
 
-    // 左: 非常用ディーゼル DG + ECCS 水源タンク
-    m.box(28, 50, 260, 108, "#c8c5b5", 2.2);
+    // 左: 非常用ディーゼル DG(母線パイロット灯・電圧表示付き) + ECCS 水源タンク(大気圧貯蔵タンクのみ)
+    m.box(28, 50, 286, 118, "#c8c5b5", 2.2);
     tag("DG", 42, 58, "eq"); tag("ディーゼル", 78, 60);
-    m.lamp("dg", 252, 64);
+    m.lamp("dg", 276, 64);
     note("回転数", 42, 86); dig("dg", "rpm", 42, 100, 96, 4);
-    m.strip("dg", 150, 102, 122, "0", "2000", "rpm");
-    m.box(28, 190, 260, 168, null, 2.5);
-    m.raw('<rect x="30" y="232" width="256" height="124" fill="#b7d3e2" opacity=".55"/>');
-    m.raw('<path d="M30 232 H286" stroke="#2672a0" stroke-width="2" stroke-dasharray="4 3"/>');
-    tag("ECCS 水源", 158, 198, "eq ca");
-    note("ドラム圧力", 44, 248); dig("pdr", "MPa", 44, 262, 92, 3, 2);
-    note("分離器水位", 160, 248); dig("ldr", "mm", 160, 262, 96, 4);
+    m.strip("dg", 150, 102, 146, "0", "2000", "rpm");
+    note("非常用母線", 42, 140); m.pilot("dgBus", 112, 140, "g"); dig("dgKv", "kV", 150, 134, 82, 2, 1);
 
-    // 中: ECCS P-1/P-2 + 注入弁 → RGK へ
-    p([[288, 304], [610, 304]], C.eccs, 7, false, [[0, 0.35]]);
+    m.box(28, 194, 286, 164, null, 2.5);
+    m.raw('<rect x="30" y="236" width="282" height="120" fill="#b7d3e2" opacity=".55"/>');
+    m.raw('<path d="M30 236 H312" stroke="#2672a0" stroke-width="2" stroke-dasharray="4 3"/>');
+    tag("ECCS 水源", 171, 202, "eq ca");
+    note("タンク A", 48, 258); dig("cstA", "%", 48, 272, 92, 3); m.strip("cstA", 48, 300, 92, "0", "100", "%", null, 0.2);
+    note("タンク B", 180, 258); dig("cstB", "%", 180, 272, 92, 3); m.strip("cstB", 180, 300, 92, "0", "100", "%", null, 0.2);
+
+    // 中: 起動インターロック条件(ドラム圧力・分離器水位を水源タンク外・ECCS 上部空きへ移動) + ECCS P-1/P-2 + 注入弁 → RGK へ
+    m.raw('<rect x="442" y="42" width="232" height="84" fill="none" stroke="#767a70" stroke-width="1.3" stroke-dasharray="5 3"/>');
+    tag("起動インターロック条件", 454, 48);
+    note("ドラム圧力", 454, 76); dig("pdr", "MPa", 454, 90, 96, 3, 2);
+    note("分離器水位", 564, 76); dig("ldr", "mm", 564, 90, 96, 4);
+
+    p([[314, 304], [610, 304]], C.eccs, 7, false, [[0, 0.35]]);
     [490, 610].forEach(function (x, k) {
       p([[x, 304], [x, 152]], C.eccs, 6);
       m.valve("ei" + k, x, 272, "v", false, 9);
@@ -252,7 +278,7 @@
     note("注入流量", 688, 220); dig("ef", "t/h", 688, 234, 92, 4);
     m.strip("ef", 688, 262, 112, "0", "1000", "t/h");
 
-    // 右: 停止時冷却 SDC-1/2 + 熱交換器
+    // 右: 停止時冷却 SDC-1/2 + 熱交換器(「熱交換器」銘板を箱の下側へ移し縦配管とかぶらせない)
     p([[900, 58], [900, 102], [1086, 102]], C.cool, 6, false, [[0, 0.5]]);
     m.arrow(900, 50, "d", C.cool); tag("RGK から", 914, 44);
     [956, 1086].forEach(function (x, k) {
@@ -264,13 +290,13 @@
     });
     p([[956, 248], [1192, 248], [1192, 344], [892, 344]], C.cool, 6, false, [[1, 0.8], [2, 0.5]]);
     m.arrow(884, 344, "l", C.cool); tag("分離器へ", 892, 354);
-    m.box(1148, 274, 88, 52, "#c8c5b5", 2);
-    m.raw('<path d="M1160 286 H1224 L1160 300 H1224 L1160 314 H1224" fill="none" stroke="#2c7a45" stroke-width="1.5" opacity=".6"/>');
-    tag("熱交換器", 1192, 256, "ca");
+    m.box(1148, 266, 88, 52, "#c8c5b5", 2);
+    m.raw('<path d="M1160 278 H1224 L1160 292 H1224 L1160 306 H1224" fill="none" stroke="#2c7a45" stroke-width="1.5" opacity=".6"/>');
+    tag("熱交換器", 1138, 284, "ra");
   }
 
   var PAGES = [
-    { id: "mcc", name: "主循環", short: "主循環", build: pMcc, plate: "31-21",
+    { id: "mcc", name: "主循環", short: "主循環", build: pMcc, plate: "31-21", dialTitle: "主循環 計器", seams: [422, 844],
       dials: [
         ["l1", "ループ 1", { max: 40000, major: 10000, minor: 5, div: 1000, unit: "m³/h" }, "m³/h", 5],
         ["l2", "ループ 2", { max: 40000, major: 10000, minor: 5, div: 1000, unit: "m³/h" }, "m³/h", 5],
@@ -283,29 +309,29 @@
       ] },
       cv: ["fv", "lvlset", "drset"],
       secValves: ["sv0", "dv0", "sv1", "dv1", "sv2", "dv2", "sv3", "dv3", "sv4", "dv4", "sv5", "dv5", "sv6", "dv6", "sv7", "dv7"] },
-    { id: "steam", name: "主蒸気・タービン", short: "主蒸気", build: pSteam, plate: "51-21",
+    { id: "steam", name: "主蒸気・タービン", short: "主蒸気", build: pSteam, plate: "51-21", dialTitle: "主蒸気・タービン 計器", seams: [302, 924],
       dials: [
-        ["tf", "主蒸気", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
+        ["tf", "タービン蒸気", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
         ["dumpf", "ダンプ", { max: 4000, major: 1000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
         ["vac", "真空", { max: 100, major: 20, minor: 4, unit: "kPa" }, "kPa", 3, 1],
         ["cwt", "循環水", { max: 100000, major: 20000, minor: 4, div: 1000, unit: "m³/h" }, "m³/h", 5]
       ],
       rec: { title: "タービン 記録計", plate: "51-29", series: [
-        ["tf", "主蒸気", 0, 8000, "#b8321f"], ["dumpf", "ダンプ", 0, 4000, "#27407e"],
+        ["tf", "タービン蒸気", 0, 8000, "#b8321f"], ["dumpf", "ダンプ", 0, 4000, "#27407e"],
         ["vac", "真空", 0, 100, "#2f7a3e"], ["rpm", "回転数", 0, 3600, "#8a5a14"]
       ] },
       cv: ["dumpset", "dump", "hwset"],
       secValves: ["msiv", "vb", "dump"] },
-    { id: "feed", name: "復水・給水", short: "復水・給水", build: pFeed, plate: "41-21",
+    { id: "feed", name: "復水・給水", short: "復水・給水", build: pFeed, plate: "41-21", dialTitle: "復水・給水 計器", seams: [414, 704],
       dials: [
         ["cpf", "復水流量", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
         ["fwt", "給水流量", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
-        ["dal", "脱気器 水位", { max: 3.5, major: 0.5, minor: 5, unit: "m", digits: 1 }, "m", 3, 2],
+        ["dal", "脱気器 水位", { max: 4, major: 1, minor: 5, unit: "m" }, "m", 3, 2],
         ["muf", "補給", { max: 800, major: 200, minor: 4, unit: "t/h" }, "t/h", 3]
       ],
       cv: ["fv", "dalv", "dast", "hw", "davent", "daset", "dapset"],
       secValves: ["fi0", "fo0", "fi1", "fo1", "fi2", "fo2", "fi3", "fo3", "fi4", "fo4", "fwiso", "pol0", "pol1"] },
-    { id: "eccs", name: "ECCS・停止時冷却", short: "ECCS・冷却", build: pEccs, plate: "61-21",
+    { id: "eccs", name: "ECCS・停止時冷却", short: "ECCS・冷却", build: pEccs, plate: "61-21", dialTitle: "ECCS・冷却 計器", seams: [412, 850],
       dials: [
         ["ef", "ECCS 注入", { max: 1000, major: 200, minor: 4, unit: "t/h" }, "t/h", 4],
         ["dg", "ディーゼル", { max: 2000, major: 500, minor: 5, unit: "rpm" }, "rpm", 4],
@@ -317,6 +343,7 @@
         ["ef", "ECCS 注入", 0, 1000, "#2f7a3e"], ["sft", "停止時冷却", 0, 1200, "#8a5a14"]
       ] },
       cv: ["eccs"],
+      valves: [["ei0", "ECCS-1 吸込"], ["ei1", "ECCS-2 吸込"], ["eo0", "ECCS-1 吐出"], ["eo1", "ECCS-2 吐出"]],
       lamps: [
         ["suctOk", "吸込弁 全開", "rd"], ["dischCl", "吐出弁 閉", "gn"], ["pLow", "圧力 低", "am"],
         ["eccsOn", "ECCS 起動", "rd"], ["sdcOn", "SDC 運転", "rd"], ["dgRdy", "DG 待機", "gn"]
@@ -333,8 +360,11 @@
   };
   function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
   function cvRow(k) {
-    if (k === "eccs") return '<div class="pp-cv"><div class="r1"><span class="pn">ECCS 注入弁</span><button data-act="eccs-v-auto" data-o="eccsVauto" aria-label="ECCS 注入弁 自動">自動</button></div>'
-      + '<div class="r2"><button data-act="eccs-v-close" data-o="eccsVclose" aria-label="ECCS 注入弁 閉">閉</button><span class="dig" data-cells="3"><span data-v="eccsV">0</span> <span class="unit">%</span></span><button data-act="eccs-v-open" data-o="eccsVopen" aria-label="ECCS 注入弁 開">開</button></div></div>';
+    if (k === "eccs") return '<div class="pp-cv inline"><span class="pn">ECCS 注入弁</span>'
+      + '<button data-act="eccs-v-auto" data-o="eccsVauto" aria-label="ECCS 注入弁 自動">自動</button>'
+      + '<button data-act="eccs-v-close" data-o="eccsVclose" aria-label="ECCS 注入弁 閉">閉</button>'
+      + '<span class="dig" data-nolang data-cells="3"><span data-v="eccsV">0</span> <span class="unit">%</span></span>'
+      + '<button data-act="eccs-v-open" data-o="eccsVopen" aria-label="ECCS 注入弁 開">開</button></div>';
     if (window.PPSMA) return '<div class="ma" data-ma="' + (k === "fv" ? "fw" : k) + '"></div>';
     var c = CV[k];
     return '<div class="pp-cv"><div class="r1"><span class="pn">' + esc(c[0]) + '</span><button data-act="' + c[1] + '" data-o="' + c[3] + '" aria-label="' + esc(c[0]) + ' 自動">自動</button><button data-act="' + c[2] + '" data-o="' + c[4] + '" aria-label="' + esc(c[0]) + ' 手動">手動</button></div>'
@@ -382,15 +412,26 @@
     return "停止時冷却 ループ " + n + io;
   }
 
+  function vClass(v) {
+    if (typeof v !== "object" || v == null) v = { pos: v ? 1 : 0 };
+    return v.go != null ? (v.go ? "go-o" : "go-c") : (v.pos > 0.98 ? "is-o" : (v.pos < 0.02 ? "is-c" : "is-m"));
+  }
+  function vPct(v) {
+    if (typeof v !== "object" || v == null) return v ? 100 : 0;
+    return Math.round(Math.max(0, Math.min(1, v.pos || 0)) * 100);
+  }
+
   function show(i) {
     page = i; try { sessionStorage.setItem("pps-rbmk-pipe", String(i)); } catch (e) {}
     var bar = document.getElementById("sysBar");
-    if (bar) [].forEach.call(bar.querySelectorAll("[data-sec]"), function (b) { var on = +b.dataset.sec === i; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    if (bar && view && view.classList.contains("act")) {
+      [].forEach.call(bar.querySelectorAll("[data-sec]"), function (b) { var on = +b.dataset.sec === i; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    }
     var P = PAGES[i];
-    M = PPMimic(W, H, { seams: [422, 844] }); P.build(M); inner.innerHTML = M.html(); M.bind(inner);
+    M = PPMimic(W, H, { seams: P.seams || [422, 844] }); P.build(M); inner.innerHTML = M.html(); M.bind(inner);
     inner.style.width = W + "px"; inner.style.height = H + "px";
     [].forEach.call(inner.querySelectorAll(".vt, [data-vt], [data-key]"), function (el) {
-      if (el.tagName === "BUTTON") return;
+      if (el.tagName === "BUTTON" || el.hasAttribute("data-ctl")) return;
       el.setAttribute("role", "button"); el.setAttribute("tabindex", "0");
       var nm = vtName(el.getAttribute("data-vt")) || el.getAttribute("data-key") || el.getAttribute("title") || (el.textContent || "").trim() || "弁操作";
       if (!el.getAttribute("aria-label")) el.setAttribute("aria-label", nm);
@@ -398,7 +439,7 @@
     var ids = [], maList = P.cv.filter(function (c) { return c !== "eccs"; }), nMa = window.PPSMA ? maList.length : 0;
     cons.className = "pp-console" + (nMa >= 5 ? " has-ma7" : nMa === 3 ? " has-ma3" : nMa > 0 ? " has-ma1" : "");
 
-    var dialPanel = '<div class="panel"><div class="pttl"><span class="mp">流量</span> <span class="tagplate">' + P.plate + '</span></div><div class="pp-dials">'
+    var dialPanel = '<div class="panel"><div class="pttl"><span class="mp">' + esc(P.dialTitle || "流量") + '</span> <span class="tagplate">' + P.plate + '</span></div><div class="pp-dials">'
       + P.dials.map(function (d) {
         var id = "ppD" + (++seq); ids.push([id, d[2]]); d.dom = id;
         return '<div class="pp-dl"><span class="lab">' + esc(d[1]) + '</span><svg id="' + id + '"></svg><span class="dig" data-nolang data-cells="' + d[4] + '"><span data-ppv="' + d[0] + '">' + (0).toFixed(d[5] || 0) + '</span> <span class="unit">' + esc(d[3]) + "</span></span></div>";
@@ -415,10 +456,14 @@
     if (nMa > 0) {
       rightInner = '<div class="ma-bank">' + maList.map(cvRow).join("") + "</div>";
     } else {
+      var vHtml = (P.valves || []).length ? '<div class="pp-vlist">' + P.valves.map(function (vr) {
+        return '<div class="pp-vitem"><span class="vdot is-c" data-ppvd="' + vr[0] + '"></span><span class="vnm">' + esc(vr[1]) + '</span>'
+          + '<span class="dig vdig" data-nolang data-cells="3"><span data-ppvp="' + vr[0] + '">0</span> <span class="unit">%</span></span></div>';
+      }).join("") + "</div>" : "";
       var lHtml = (P.lamps || []).length ? '<div class="pp-indrow indp">' + P.lamps.map(function (l) {
         return '<span class="ind sq" data-lens="' + l[2] + '" data-ppi="' + l[0] + '">' + esc(l[1]) + "</span>";
       }).join("") + "</div>" : "";
-      rightInner = '<div class="pp-rbody">' + P.cv.map(cvRow).join("") + lHtml + "</div>";
+      rightInner = '<div class="pp-rbody">' + P.cv.map(cvRow).join("") + vHtml + lHtml + "</div>";
     }
     var rTitle = P.lamps ? "調節弁・条件" : "調節弁";
     var rightPanel = '<div class="panel"><div class="pttl"><span class="mp">' + rTitle + '</span> <span class="tagplate">' + P.plate.replace(/1$/, "5") + "</span></div>" + rightInner + "</div>";
@@ -451,8 +496,7 @@
   function mv(q, side) { var P = q[side + "P"], T = q[side + "T"]; if (P == null) P = (side === "in" ? q.inl : q.out) ? 1 : 0; return { pos: P, go: T == null ? null : T }; }
   function toggleAct(group, k, side, q) { var v = mv(q, side), cur = v.go != null ? v.go : v.pos; return group + "-" + side + "-" + (cur >= 0.5 ? "close" : "open") + "-" + (k + 1); }
   function tap(e) {
-    var t = e.target.closest(".vt"); if (!t || !last) return;
-    if (window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
+    var t = e.target.closest(".vt"); if (!t || t.hasAttribute("data-ctl") || !last) return;
     var id = t.dataset.vt, bs = last[1], ui = last[2], m, a = null;
     if ((m = /^(sv|dv)(\d)$/.exec(id))) a = toggleAct("mcp", +m[2], m[1] === "sv" ? "in" : "out", bs.mcp[+m[2]]);
     else if ((m = /^(fi|fo)(\d)$/.exec(id))) a = toggleAct("fw", +m[2], m[1] === "fi" ? "in" : "out", bs.fw[+m[2]]);
@@ -463,7 +507,9 @@
     else if ((m = /^pol(\d)$/.exec(id))) a = "pol-use-" + (m[1] === "0" ? "A" : "B");
     else if (id === "fwiso") { var fq = bs.fwiso || { open: true }; a = fq.open ? "fwiso-close" : "fwiso-open"; }
     else if (id === "einj") { var e2 = bs.eccs; a = (e2.vMode === "open" || (e2.vMode === "auto" && e2.vPos >= 0.5)) ? "eccs-v-close" : "eccs-v-open"; }
-    if (a && window.RbmkAct) RbmkAct(a);
+    if (!a) return;
+    if (window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
+    if (window.RbmkAct) RbmkAct(a);
   }
 
   function f0(v) { return String(Math.round(v)); }
@@ -475,7 +521,7 @@
     last = [s, bs, ui];
     if (!M || !s || !bs) return;
     N.step(s.t || 0);
-    var n = N.n, D = {}, Mm = {}, S = {}, V = {}, sp = bs.spd || {}, VF = (window.RbmkBOP && RbmkBOP.VF) || function (x) { return x; };
+    var n = N.n, D = {}, Mm = {}, S = {}, V = {}, P = {}, sp = bs.spd || {}, VF = (window.RbmkBOP && RbmkBOP.VF) || function (x) { return x; };
     function lamp(id, on) { var v = sp[id], tr = v != null && (on ? v < 0.95 : v > 0.05); return { on: !!on, blink: tr }; }
     function fl(v, rel, key) { return v > 0.5 ? Math.max(0, v * (1 + n(key, rel, 1.5))) : 0; }
     function vf(q) { return VF(mv(q, "in").pos) * VF(mv(q, "out").pos); }
@@ -507,6 +553,10 @@
     var toTurb = (ui.msivOpen && !s.turbineTripped) ? Math.max(0, gen - dump) * cl((s.turbineValve || 0) * 1.6, 0, 1) : 0;
     dialVal.stm = fl(gen, 0.004, "stm"); dialVal.tf = fl(toTurb, 0.005, "tf"); dialVal.dumpf = fl(dump, 0.01, "dmp");
     D.stm = f0(cl(dialVal.stm, 0, 9999)); D.tf = f0(cl(dialVal.tf, 0, 9999)); D.dumpf = f0(cl(dialVal.dumpf, 0, 9999)); Mm.dumpf = cl(dialVal.dumpf / 4000, 0, 1);
+    D.dset = fd(cl(bs.dump.set || 7.2, 0, 9.99), 2);
+    D.gkv = fd(cl(bs.tb.kv || 0, 0, 30), 1);
+    D.brgt = f0(cl(bs.tb.bearingT || 30, 0, 250));
+    var tvib = cl(bs.tb.vib || 0, 0, 15); D.tvib = fd(tvib, 1); Mm.tvib = cl(tvib / 10, 0, 1);
     V.msiv = !!ui.msivOpen; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 };
     V.dump = cvv("dump", bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.3, 0, 1) : bs.dump.man);
     D.rpm = f0(cl(bs.tb.rpm, 0, 9999)); dialVal.rpm = bs.tb.rpm;
@@ -526,6 +576,8 @@
     var fq = bs.fwiso || { open: true, p: 1 }, fT = fq.open ? 1 : 0; V.fwiso = { pos: fq.p, go: fq.p !== fT ? fT : null };
     dialVal.dal = cl(bs.da.level + n("dal", 0.01, 4), 0, 9.99); D.dal = fd(dialVal.dal, 2); Mm.dal = cl(dialVal.dal / 3.5, 0, 1);
     D.dap = fd(cl(bs.da.press + n("dap", 0.003, 3), 0, 9.99), 2);
+    D.dalset = fd(cl(bs.da.lvSet == null ? 2.1 : bs.da.lvSet, 0, 9.99), 2);
+    D.dapset = fd(cl(bs.da.pSet == null ? 0.69 : bs.da.pSet, 0, 9.99), 2);
     var fwRun = 0, ft = s.feedFlowFrac * F, fsum = 0;
     bs.fw.forEach(function (f) { if (f.run && f.inl && f.out) fwRun += vf(f); });
     bs.fw.forEach(function (f, k) {
@@ -533,13 +585,15 @@
       D["ff" + k] = f0(cl(sh, 0, 9999)); Mm["ff" + k] = sh / 4000; V["fi" + k] = mv(f, "in"); V["fo" + k] = mv(f, "out"); S["fw" + k] = lamp("fw" + (k + 1), f.run);
     });
     dialVal.fwt = fsum; D.fwt = f0(cl(fsum, 0, 9999)); Mm.fwt = cl(fsum / 8000, 0, 1);
-    D.cstA = f0(cl(bs.cst[0] * 100, 0, 100)); D.cstB = f0(cl(bs.cst[1] * 100, 0, 100));
+    var cA = cl(bs.cst[0] * 100, 0, 100), cB = cl(bs.cst[1] * 100, 0, 100);
+    D.cstA = f0(cA); D.cstB = f0(cB); Mm.cstA = cA / 100; Mm.cstB = cB / 100;
     dialVal.muf = fl(bs.mkFlow || 0, 0.01, "muf"); D.muf = f0(cl(dialVal.muf, 0, 999));
 
     e.p.forEach(function (r, k) { S["ep" + k] = lamp("eccsP" + (k + 1), r); });
     (bs.eccsV || []).forEach(function (q, k) { V["ei" + k] = mv(q, "in"); V["eo" + k] = mv(q, "out"); });
     var dset = e.d.set || 1500, dtr = e.d.run ? !(e.d.brk || e.d.brk === undefined && e.d.rpm >= 0.95 * dset) : e.d.rpm > 0.05 * dset;
     S.dg = { on: !!e.d.run, blink: dtr }; dialVal.dg = e.d.rpm; D.dg = f0(cl(e.d.rpm, 0, 9999)); Mm.dg = cl(e.d.rpm / 2000, 0, 1);
+    P.dgBus = !!e.d.brk; D.dgKv = (e.d.brk ? 6.0 : (e.d.run ? 6.0 * cl(e.d.rpm / dset, 0, 1) : 0)).toFixed(1);
     dialVal.ef = fl(e.flow * F, 0.01, "ef"); D.ef = f0(cl(dialVal.ef, 0, 9999)); Mm.ef = cl(dialVal.ef / 1000, 0, 1); D.einjp = f0(cl(e.vPos * 100, 0, 100));
     var sft = 0;
     bs.sdc.forEach(function (q, k) { V["si" + k] = mv(q, "in"); V["so" + k] = mv(q, "out"); S["sdc" + k] = lamp("sdc" + (k + 1), q.run); dialVal["sf" + k] = fl(bs.sdcFlow[k] || 0, 0.01, "sf" + k); sft += dialVal["sf" + k]; D["sf" + k] = f0(cl(dialVal["sf" + k], 0, 9999)); });
@@ -547,10 +601,10 @@
 
     for (var ri = 0; ri < recs.length; ri++) if (recs[ri]) recs[ri].push(s.t || 0, dialVal);
     var bar = document.getElementById("sysBar");
-    if (bar) PAGES.forEach(function (P, pi) {
+    if (bar) PAGES.forEach(function (Pg, pi) {
       var dot = bar.querySelector('[data-sdot="' + pi + '"]'); if (!dot) return;
       var mvFlag = false, opFlag = false;
-      (P.secValves || []).forEach(function (id) {
+      (Pg.secValves || []).forEach(function (id) {
         var q = V[id]; if (q == null) return;
         if (typeof q === "object") { if (q.go != null) mvFlag = true; if ((q.pos || 0) > 0.05) opFlag = true; } else if (q) opFlag = true;
       });
@@ -559,21 +613,28 @@
     });
 
     if (!view || !view.classList.contains("act")) return;
-    M.set({ d: D, m: Mm, s: S, v: V });
+    M.set({ d: D, m: Mm, s: S, v: V, p: P });
     PAGES[page].dials.forEach(function (d) {
       var v = dialVal[d[0]] || 0; PPDial.set(d.dom, v);
       var el = cons.querySelector('[data-ppv="' + d[0] + '"]'), t = d[5] ? fd(v, d[5]) : f0(v);
       if (el && el.textContent !== t) el.textContent = t;
     });
+    (PAGES[page].valves || []).forEach(function (vr) {
+      var q = V[vr[0]];
+      var dot = cons.querySelector('[data-ppvd="' + vr[0] + '"]');
+      if (dot) { var c = "vdot " + vClass(q); if (dot.className !== c) dot.className = c; }
+      var el = cons.querySelector('[data-ppvp="' + vr[0] + '"]');
+      if (el) { var t = String(vPct(q)); if (el.textContent !== t) el.textContent = t; }
+    });
     if (PAGES[page].lamps) {
       var ev = bs.eccsV || [];
       var ind = {
-        suctOk: ev.some(function (q) { return mv(q, "in").pos > 0.95; }),
-        dischCl: ev.some(function (q) { return mv(q, "out").pos < 0.05; }),
+        suctOk: ev.length > 0 && ev.every(function (q) { return mv(q, "in").pos > 0.95; }),
+        dischCl: ev.length > 0 && ev.every(function (q) { return mv(q, "out").pos < 0.05; }),
         pLow: s.drumPressureMPa < 3.4,
         eccsOn: !!(e.p[0] || e.p[1]),
         sdcOn: !!(bs.sdc[0].run || bs.sdc[1].run),
-        dgRdy: !!(e.d.run || !bs.broken.dg)
+        dgRdy: !!(e.d.run || !bs.broken.eccsd)
       };
       PAGES[page].lamps.forEach(function (lr) {
         var el = cons.querySelector('[data-ppi="' + lr[0] + '"]');
