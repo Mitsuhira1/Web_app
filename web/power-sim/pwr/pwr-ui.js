@@ -757,7 +757,6 @@
 
     // 点灯・選択状態フラグ (data-bo)
     var why = nis.rodBlockWhy || [];
-    var prHi = function (i) { return nis.pr[i].pct > 103; };
     var prDev = function (i) { return Math.abs(nis.pr[i].top - nis.pr[i].bot - bs.afdTarget) > 5.5 && st.powerFrac > 0.2; };
     var O = {
       // NIS
@@ -766,7 +765,6 @@
       p10blk: nis.irPrLowBlocked, p10unblk: !nis.irPrLowBlocked,
       sr1hv: sr0.hv, sr2hv: sr1.hv, sr1hi: sr0.hv && sr0.cps >= 1e5, sr2hi: sr1.hv && sr1.cps >= 1e5,
       ir1hi: ir0.amp >= 2.5e-4, ir2hi: ir1.amp >= 2.5e-4,
-      pr1hi: prHi(0), pr2hi: prHi(1), pr3hi: prHi(2), pr4hi: prHi(3),
       pr1dev: prDev(0), pr2dev: prDev(1), pr3dev: prDev(2), pr4dev: prDev(3),
       ct1: nis.countTime === 1, ct10: nis.countTime === 10, ct100: nis.countTime === 100,
       suOn: nis.suOn, suOff: !nis.suOn, suHold: !!(nis.hold && nis.hold.active),
@@ -822,6 +820,9 @@
       h2On: !!vt.h2Recomb, h2Off: !vt.h2Recomb,
       malOn: !!bs.malfunctions, malOff: !bs.malfunctions
     };
+    // 高高=原子炉トリップ(P-10 で低設定を阻止するまでは 25 %)、高=C-2 引抜阻止(103 %)
+    PPPrLamps.set(O, nis.pr.map(function (c) { return c.pct; }), 103, nis.irPrLowBlocked ? 118 : 25, st.scramActive);
+    nis.pr.forEach(function (c, i) { O['pl' + i + 'h'] = !!c.hh; });
     Object.keys(bs.byp).forEach(function (k) {
       O['byp_' + k + '_on'] = !!bs.byp[k];
       O['byp_' + k + '_off'] = !bs.byp[k];

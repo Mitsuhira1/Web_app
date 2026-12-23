@@ -194,6 +194,7 @@
   Simulator.prototype.setRodSpeed = function (s) { this.rodSpeed = s; };
   Simulator.prototype.scram = function (reason) {
     if (this.azActive && this.az > 0.99) return;
+    if (!this.azActive) this.azReason = reason || null;
     this.azActive = true; this.azCocked = false;
     this._event('AZ', 'АЗ 作動' + (reason ? ' (' + reason + ')' : ''));
     if (!this.tgTripped) this.tgTrip('АЗ');

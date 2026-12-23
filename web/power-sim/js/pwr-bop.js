@@ -721,6 +721,7 @@
       c.pct = p;
       c.top = p * topFrac;
       c.bot = p * botFrac;
+      c.hh = p >= (nis.irPrLowBlocked ? 118 : 25) || (!!c.hh && !!sim.scramActive);   // 出力領域 高中性子束(P-10 で低設定を阻止するまでは 25 %)。トリップしたら復帰まで残す
     });
 
     // Westinghouse 許諾 P-6 / P-10 / P-7

@@ -193,6 +193,8 @@ function viewMap(s,bs){
       else if(c.range==='IR'){var lg=Math.log10(Math.max(c.n,1e-12));V[k]=ni.fmtLogDec(lg);M[k]=(lg+8)/8*100;V[k+'per']=ni.fmtPeriod(c.periodS==null?Infinity:c.periodS)}   // 通信で Infinity は null になる
       else{V[k]=fmt(Math.min(c.n*100,999.9),1);M[k]=c.n*100/125*100}
     });
+    // 出力レンジの灯: 高=引抜阻止の「中性子束 高」(105 %)、高高=警報「原子炉出力 高」(110 %)
+    if(window.PPPrLamps)PPPrLamps.set(O,nis.channels.filter(function(c){return c.range==='PR'}).map(function(c){return c.n*100}),105,110,s.azActive);
     [1,10,100].forEach(function(t){O['ct'+t]=nis.countTime===t});
     O.useSR=nis.ranges.SR.inUse; O.useIR=nis.ranges.IR.inUse; O.usePR=nis.ranges.PR.inUse;
     var why=s.rodBlockWhy||[];
