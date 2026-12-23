@@ -1,8 +1,10 @@
 // コヨーテ・スカル・バトルシップ・6ニムト・インカの黄金のルール動画(26 本。2026-12-22 に作り直した見た目)。使い方:
 //   python3 -m http.server -d web 8400 &            (リポジトリの一番上で)
 //   node tools/rule_video/five-plan.mjs             (手順を変えた時だけ。five-steps.json を作り直す)
-//   RV_DRY=1 node tools/rule_video/five.cjs all     (録らずに速く流して、かぶり・文の入り・手順の誤りを見つける)
-//   node tools/rule_video/five.cjs [出力フォルダ] coyote:1 skull:2 …   (何も書かなければ 26 本すべて)
+//   RV_DRY=1 node tools/rule_video/five.cjs         (録らずに速く流して、かぶり・文の入り・手順の誤りを見つける)
+//   node tools/rule_video/five.cjs [出力フォルダ] coyote:1 skull:2 …   (何も書かなければ 6ニムト・インカの黄金の 11 本)
+// コヨーテ・スカル・バトルシップは、公開用の動画(cy-v3・sk-v3・bs-v4)を coyote.cjs・skull.cjs・battleship.cjs で録った。ここの台本は予備で、
+// 録ると同じ名前で上書きするので、名前を書いた時だけ録る(出力フォルダを別にする)
 // 出力の名前は下の FILE(既定は web/pc-firebase/assets/rule-steps/)。CPU の手は台本どおり(規則・盤の描き方はアプリのまま)。
 const path = require('path');
 const { launch, openGame, replay, record } = require('./engine.cjs');
@@ -40,7 +42,7 @@ const HELP = () => {
   D.sc = (x, y) => { const s = q('#boardwrap .nine-scene').getBoundingClientRect(), k = s.width / 900; return [s.left + x * k, s.top + y * k, k]; };
   D.rect = (x, y, w, h, rr = 10) => { const [l, t, k] = D.sc(x, y); return { page: { x: l, y: t, w: w * k, h: h * k, rr } }; };
   // インカ: 物をまとめて囲む。下の線が名札(.ig3-name)にかからないよう、名札の手前で止める
-  D.igRing = (els, pad, rr) => { const rs = els.map((e) => e.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)) - pad, t = Math.min(...rs.map((r) => r.top)) - pad, r2 = Math.max(...rs.map((r) => r.right)) + pad; const b = Math.min(Math.max(...rs.map((r) => r.bottom)) + pad, D.q('.ig3-name').getBoundingClientRect().top - 7); return { page: { x: l, y: t, w: r2 - l, h: b - t, rr } }; };
+  D.igRing = (els, pad, rr) => { const rs = els.map((e) => e.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)) - pad, t = Math.min(...rs.map((r) => r.top)) - pad, r2 = Math.max(...rs.map((r) => r.right)) + pad; const b = Math.min(Math.max(...rs.map((r) => r.bottom)) + pad, D.q('.ig3-name').getBoundingClientRect().top - 4); return { page: { x: l, y: t, w: r2 - l, h: b - t, rr } }; };
   // 説明の文の場所: 横の欄の、数の行(rows 行ぶん)の下。盤の下にボタンが無い 6ニムトは、盤のすぐ下に 1 行で
   D.setup = (rows, sel) => {
     const nr = q('#sidenote').getBoundingClientRect(), top = nr.top + 11 + rows * 30 + 12;
@@ -235,7 +237,7 @@ const RUN = {
     },
     2: async () => {
       D.setupBar(D.T6); await T.sleep(700);
-      await T.cap('手札から<em>1枚</em>選んで、伏せて出します'); await T.sleep(3000);
+      await T.cap('手札から<em>1枚</em>出します。ほかの人には見えません'); await T.sleep(3000);
       await D.tap('[data-m="49"]'); await D.calm(); await T.sleep(600);
       await T.cap('ほかの人も、<em>同時に</em>1枚ずつ選びます'); await T.sleep(1800);
       await D.cpu(2, 500); await T.sleep(1500);
@@ -318,7 +320,7 @@ const RUN = {
       T.ring('t', { el: D.q('[data-t="3"]'), pad: 3, rr: 8 });
       await T.cap('15個を4人で分けると、1人<em>3個</em>ずつです'); await T.sleep(5000);
       T.clear('t'); await T.sleep(200);
-      T.ring('r', D.rect(450 - 34, 322 + 27, 68, 22, 9));
+      T.ring('r', D.rect(450 - 34, 322 + 26, 68, 23, 9), { thin: 1 });
       await T.cap('あまった<em>3個</em>は、道に残ります'); await T.sleep(4600);
       await T.cap('道の宝石は、<em>帰る人</em>がもらえます'); await T.sleep(4600);
       await D.end();
@@ -438,7 +440,7 @@ const RUN = {
 };
 
 (async () => {
-  const jobs = argv.length ? argv.map((a) => a.split(':')) : Object.entries(RUN).flatMap(([id, L]) => Object.keys(L).map((n) => [id, n]));
+  const jobs = argv.length ? argv.map((a) => a.split(':')) : Object.entries(RUN).filter(([id]) => /^(take6|incangold)$/.test(id)).flatMap(([id, L]) => Object.keys(L).map((n) => [id, n]));
   for (const [id, n] of jobs) {
     const P = PLAN[id][n], env = await launch();
     try {
@@ -450,7 +452,8 @@ const RUN = {
       const got = await env.page.evaluate(() => ({ b: JSON.stringify(view.board), q: window.__cpuQ.length }));
       if (got.b !== P.at || got.q !== P.cpu.length) throw new Error(`盤が台本と違う 残りの CPU の手 ${got.q}/${P.cpu.length}\n${got.b.slice(0, 600)}\n${P.at.slice(0, 600)}`);
       if (!P.prefix.length) { await env.wait(1200); await env.page.waitForFunction(() => !document.querySelector('#cutlayer .cutin') && performance.now() > turnPending && performance.now() > animUntil); } // 始めの「あなたの番です」が出終わってから
-      await env.page.evaluate(() => document.fonts.ready);
+      // 説明の文の字を先に読み込む(足りない字は別ファイルなので、出た瞬間だけ別の書体になる)
+      await env.page.evaluate((t) => Promise.all([700, 900].map((w) => document.fonts.load(`${w} 28px "Zen Maru Gothic"`, t))), [...new Set(RUN[id][n].toString())].join(''));
       await env.page.evaluate(`(${HELP})()`);
       await record(env, path.join(OUT, FILE(id, n)), RUN[id][n].toString(), {}, K);
       const end = await env.page.evaluate(() => window.__cpuQ.length); if (end) throw new Error('台本の CPU の手が残った ' + end);

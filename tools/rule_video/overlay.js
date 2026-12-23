@@ -97,11 +97,12 @@
   T.center = (sh) => { const p = toPage(sh); return p.r != null || p.rx != null ? [p.cx, p.cy] : [p.x + p.w / 2, p.y + p.h / 2]; };
 
   // ---- 囲み(差す物と同じ形・ほぼ同じ大きさ)
+  // o.thin: まわりとのすき間が 10px ほどしか無い、小さい物を囲む時の細い線
   T.ring = (id, sh, o = {}) => {
     T.clear(id);
     const p = toPage(sh), col = o.ng ? NG : AC;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'tut-fade tut-ring');
-    g.innerHTML = shapeSvg(p, `fill="none" stroke="#fff" stroke-width="11" filter="url(#tutGlow)"`) + `<g class="tut-pulse">${shapeSvg(p, `fill="none" stroke="${col}" stroke-width="6" ${o.dash ? 'stroke-dasharray="14 9"' : ''}`)}</g>`;
+    g.innerHTML = shapeSvg(p, `fill="none" stroke="#fff" stroke-width="${o.thin ? 7.5 : 11}" filter="url(#tutGlow)"`) + `<g class="tut-pulse">${shapeSvg(p, `fill="none" stroke="${col}" stroke-width="${o.thin ? 4 : 6}" ${o.dash ? 'stroke-dasharray="14 9"' : ''}`)}</g>`;
     G.appendChild(g); on(g); items.set(id, g);
   };
   // ---- かぶりを調べる(ユーザーの指示 2026-11-28: 名札・説明の札・番号を、ほかの物にかぶせない)。
@@ -195,6 +196,7 @@
   root.appendChild(cur);
   let cx = 640, cy = 640;
   const place = (x, y, instant) => { if (instant) { cur.style.transition = 'none'; } cur.style.transform = `translate(${x - 6}px,${y - 4}px)`; if (instant) { cur.getBoundingClientRect(); cur.style.transition = ''; } cx = x; cy = y; };
+  place(560, 650, true); // cursorShow を呼ばずに出した時も、左上の隅からでなく盤の下から動き始める
   T.cursorShow = (at) => { const [x, y] = at.page || T.pt(...at); place(x, y, true); on(cur); };
   T.cursorTo = async (at, ms = 900) => { const [x, y] = at.page || T.pt(...at); cur.style.transitionDuration = `${ms * K}ms, ${300 * K}ms`; place(x, y); await T.sleep(ms + 60); };
   T.cursorHide = () => cur.classList.remove('on');
