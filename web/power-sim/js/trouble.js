@@ -300,8 +300,8 @@
       mitigateWhen: quietFor(600),
       debrief: '主蒸気圧力計のドリフトでした。ボイラマスタが指示に従って燃料を動かします。手動にして関連量で保つのが正解です。' },
     { id: 'T-S3', name: '給水ポンプ性能低下', level: 'small', plants: ['steam'],
-      faults: [{ type: 'pump.degrade', value: 0.3, rampSec: 600 }],
-      detection: '給水弁が開いていくのに給水流量が伸びない。',
+      faults: [{ type: 'pump.degrade', value: 0.5, rampSec: 600 }],   // 0.3 では定格でも余裕の中に収まり、何も起きなかった
+      detection: '送れる量が定格に足りなくなり、機器は止まっていないのにランバックが動く。',
       mitigateWhen: quietFor(900),
       debrief: '給水ポンプの性能低下でした。給水が追いつく出力で運転を続けるのが正解です。' },
     { id: 'T-S4', name: '給水弁固着', level: 'medium', plants: ['steam'],   // 汽力は放っておくと数分でドラム水位の異常で止まるので中

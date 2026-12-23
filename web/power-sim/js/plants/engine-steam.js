@@ -534,7 +534,11 @@
     // 消火の後: 炉と配管からの放熱と、送風機が通す冷たい空気で、ゆっくり冷える
     var qLossMW = (2.0 + (ef.path ? 3.0 : 0) + 3.0 * clamp(this.airFlowKgS / 260, 0, 1)) * clamp((Tsat - 30) / 330, 0, 1);
     // 蒸気発生量: 節炭器出口水はほぼ飽和水でドラムに入るため、蒸発量 = 熱吸収 / 潜熱
-    var evapKgS = qEvapMW * 1000 / Math.max(hfg, 100);
+    // 圧力が下がると潜熱は増えるが、節炭器で飽和水まで温める熱はその分減る。負荷運転中 (給水が十分に流れている間) は、
+    // 給水から飽和蒸気までの熱の比で数える (潜熱だけで数えると、圧力の低下が自分で加速して熱が消えていた)
+    var hR = P.drumPressureRatedMPa, hfwR = hWater(P.feedTempRatedC, hR), ecoW = clamp((this.steamFlowKgS / P.mainSteamFlowRatedKgS - 0.15) / 0.15, 0, 1);
+    var hEvap = hfg + (hfgSat(hR) * (hgSat(pDrum) - hfwR) / (hgSat(hR) - hfwR) - hfg) * ecoW;
+    var evapKgS = qEvapMW * 1000 / Math.max(hEvap, 100);
     var lossKgS = this.burning ? 0 : qLossMW * 1000 / Math.max(hfg, 100);   // 冷えて水に戻る蒸気
     // 自然循環: 循環流量は駆動力 (密度差×高さ) と圧損の釣合いで決まる。簡略に蒸発量と圧力から。
     this.circulationKgS += ((evapKgS * (9 + 3 * (1 - pDrum / 20))) - this.circulationKgS) * (1 - Math.exp(-dt / 10));
@@ -543,7 +547,11 @@
     var loadFracNow = this.steamFlowKgS / P.mainSteamFlowRatedKgS;
     // ランバック: 補機 (給水ポンプ・送風機・ミル) が止まった時、ユニットの負荷指令を残った補機で出せる所まで自動で下げる (50%/分)
     // (故障 runback.fail ではこれが働かず、運転員が手で下げる)
-    var nFanRB = 2 - Math.min(ef.nFdf, ef.nIdf), nMillRB = this._fcount('mill.trip') + (this.millTripN || 0) > 0 || millsEff * 16 + (this.oilGunOn ? P.oilGunKgS : 0) < 61 * 0.98 * this.loadSlewMW / P.ratedGrossMW ? 1 : 0, nExt = this.extCapMW != null ? 1 : 0;
+    var nFanRB = 2 - Math.min(ef.nFdf, ef.nIdf);
+    // ミルが足りない: 燃やせる量に見合う所まで下げ終わるまで続ける (途中で止めると、圧力が下がり続ける)
+    this.millRB = this._fcount('mill.trip') + (this.millTripN || 0) > 0 || millsEff * 16 + (this.oilGunOn ? P.oilGunKgS : 0) < 61 * 0.98 * this.loadSlewMW / P.ratedGrossMW || (!!this.millRB && this.loadDemandMW > this._millsEff() * 16 / 61 * 0.9 * P.ratedGrossMW + 0.5);
+    var nMillRB = this.millRB ? 1 : 0, nExt = this.extCapMW != null ? 1 : 0;
+    if (nMillRB && this.synchronized && this.burning && millsEff <= 2) this.oilGunOn = true;   // ミルが 2 台以下になったら、助燃で炎と熱を補う
     if (nExt && this.synchronized && this.burning && this.loadDemandMW > this.extCapMW) this.oilGunOn = true;   // 25% まで下げるので、助燃を入れて炎を支える
     // 給水ポンプで送れる量 (前の 1 歩。弁を閉めた・ポンプが止まった) が定格に足りない時もランバック
     var bfpNow = this.bfpCapNow == null ? 1e9 : this.bfpCapNow, nBfpRB = bfpNow < Math.max(P.mainSteamFlowRatedKgS * 1.02, 0) ? 1 : 0;
@@ -580,9 +588,9 @@
       this.govValve += clamp(this.govValveCmd - this.govValve, -dt / 30, dt / 30);
     } else if (this.synchronized && !this.turbineTripped && this.burning) {
       // ボイラマスタ手動 (タービン追従): ガバナ弁が主蒸気圧力を保つ。燃料を手で下げれば、圧力を保ったまま出力が下がる
-      // 弁 = 燃料に見合う開度 (先行) + 圧力偏差のゆっくりした補正
-      this.tfTrim = clamp((this.tfTrim || 0) + (pDrum - P.drumPressureRatedMPa) * 0.0005 * dt, -0.15, 0.15);
-      var tfTgt = clamp(0.88 * this.fuelCmdKgS / 61 + this.tfTrim, 0, 1);
+      // 弁 = 燃料に見合う開度 (先行) + 圧力偏差の比例と、ゆっくりした補正 (比例が無いと、圧力と出力がいつまでも揺れる)
+      this.tfTrim = clamp((this.tfTrim || 0) + (pDrum - P.drumPressureRatedMPa) * 0.0003 * dt, -0.15, 0.15);
+      var tfTgt = clamp(0.88 * this.fuelCmdKgS / 61 + this.tfTrim + (pDrum - P.drumPressureRatedMPa) * 0.2, 0, 1);
       this.govValve = clamp(this.govValve + clamp(tfTgt - this.govValve, -0.008 * dt, 0.008 * dt), 0, 1);
     }
     var tvS = this._fv('valve.turbineStuck'); if (tvS != null) this.govValve = tvS;
@@ -643,7 +651,7 @@
     var pFromInventory = pDrum * (this.steamMassDrumKg / (rhoG * VgEq));
     var dpInventory = (pFromInventory - pDrum) * clamp(dt / 3, 0, 1);
     // エネルギー収支由来の圧力変化: 蒸発部熱入力と蒸気持出しエンタルピーの差が飽和系の内部エネルギーを変える
-    var dU_MW = qEvapMW - evapKgS * hfg / 1000; // 蒸発に使われた分を除く余剰/不足
+    var dU_MW = qEvapMW - evapKgS * hEvap / 1000; // 蒸発に使われた分を除く余剰/不足
     var dpEnergy = dU_MW * dt * 0.0016 * (pDrum / 18.6);
     var pNew = clamp(pDrum + dpInventory + dpEnergy, 0.02, 21.5);
     var dpdt = (pNew - pDrum) / dt;

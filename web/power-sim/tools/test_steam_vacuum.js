@@ -25,7 +25,8 @@ ok(Math.abs(a.sim.turbineCal - mk('rated').sim.turbineCal) < 1e-6, 'タービン
 boiler(a); a.sim.commandRollTurbine(); ok(!a.sim.rolling, '真空が無いとタービンはロールできない');
 // 2) 真空を作って 600 MW まで
 var b = mk('cold'); acts(b, ['mu-start-1']); until(b, function () { return b._fc.state.hw.level > -240; }, 3000);
-acts(b, ['cp-start-1', 'pol-0-use', 'cw-start-1']); run(b, 30); acts(b, ['cw-start-2', 'lube-start', 'ehc-start', 'tdrain-open', 'stator-on']); run(b, 30); acts(b, ['tgear-on']); run(b, 60);
+acts(b, ['cp-start-1', 'po4-on', 'avt-on', 'cw-start-1']);   // 脱塩装置は初めから使用。薬注を入れないと、伝熱管が汚れて主蒸気温度が下がる
+  run(b, 30); acts(b, ['cw-start-2', 'lube-start', 'ehc-start', 'tdrain-open', 'stator-on']); run(b, 30); acts(b, ['tgear-on']); run(b, 60);
 acts(b, ['auxst-open', 'gland-start', 'vb-close', 'vp-start']); ok(until(b, function (s) { return s.condPressureKPa < 12; }, 600), '真空を引くと 10 分以内に 12 kPa 未満');
 until(b, function () { return b._fc.state.da.level > 1.5; }, 4000);
 ok(boiler(b), 'ロールの条件 (425 ℃・8.3 MPa) まで上がる'); b.sim.commandRollTurbine(); ok(b.sim.rolling, '真空があればロールできる');

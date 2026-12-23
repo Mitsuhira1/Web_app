@@ -35,9 +35,9 @@ for (i = 0; i < 3600 && b.sim.getState().stMetalC < 240; i++) b.step(1, 1); acts
 ok(Math.abs(s.grossMW - 840) < 10 && s.stPowerMW > 275, '正しい手順なら 840 MW (ST ' + s.stPowerMW.toFixed(0) + ' MW)');
 
 // 3) 定格で真空ポンプが止まる: 保護が使用ならトリップ、除外なら出力が下がって翼が傷む
-var c = mk('rated'); run(c, 120); c.act('vp-stop'); s = run(c, 300);
+var c = mk('rated'); run(c, 120); c.act('vp-stop'); s = run(c, 2600);   // 1 分に 約 0.8 kPa ずつ悪くなる (2026-12-23)
 ok(s.stTripped && !s.gtTripped, '真空低 (65 kPa 未満) で ST トリップ、GT は続く');
-var d = mk('rated'); run(d, 120); var p0 = d.sim.getState().stPowerMW; d.byp.vactrip = true; d.act('vp-stop'); s = run(d, 260);
+var d = mk('rated'); run(d, 120); var p0 = d.sim.getState().stPowerMW; d.byp.vactrip = true; d.act('vp-stop'); s = run(d, 2550);
 ok(!s.stTripped && s.stPowerMW < p0 - 30, '保護を除外すると止まらないが、背圧で ST 出力が下がる (' + p0.toFixed(0) + ' → ' + s.stPowerMW.toFixed(0) + ' MW)');
 s = run(d, 400); ok(s.stTripped && d.broken.brg, 'そのまま続けると低圧最終段の翼が傷んで止まる');
 d.sim.resetST(); s = run(d, 5); ok(s.stTripped, '直すまで ST は回せない');

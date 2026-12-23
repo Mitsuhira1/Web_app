@@ -1,5 +1,5 @@
 /* 8号機の手順書(docs/html/*-steam.html)が盤と合っているか。node tools/test_manual_steam.js
- *  - 警報処置手順書 01〜12 の題・並びが主操作盤の警報窓(steam/index.html の ALM)と、13〜22 の題・タグが警報履歴(js/steam-bop.js の ALARM_DEF)と同じ
+ *  - 警報処置手順書 01〜12 の題・並びが主操作盤の警報窓(steam/index.html の ALM)と、13〜23 の題・タグが警報履歴(js/steam-bop.js の ALARM_DEF)と同じ
  *  - 文中の盤の番号: 番号だけの物は主操作盤に、盤の名(燃焼・ボイラ・給水・タービン・排煙・系統・記録)が付いた物はその盤にある
  *  - 文中の「 」のボタンの名が画面にある
  *  - 警報・保護の設定値が js/plants/engine-steam.js・js/steam-bop.js・js/bop-common.js の値と同じ。定格を動かした値が仕様の表と合う
@@ -17,7 +17,7 @@ ok(alm.length === 12 && wd.length === 12 && alm.every((n, i) => n === wd[i]), "�
 const docOf = no => { const i = H.alarm.indexOf(`id="ARP-STEAM-${no}"`), j = H.alarm.indexOf(`id="ARP-STEAM-${no + 1}"`); return i < 0 ? "" : sq(txt(H.alarm.slice(i, j < 0 ? undefined : j))); };
 const defs = [...bop.match(/ALARM_DEF = \[([^]*?)\n {2}\];/)[1].matchAll(/id: '(\w+)', *ja: '([^']+)'/g)].map(m => [m[1], sq(m[2])]), WIN = ["DRUM_L_HI", "DRUM_L_LO", "DRUM_P_HI", "MS_T_HI", "DRAFT_ABN", "VAC_LO"];
 const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => { const t = docOf(13 + i); return !t.includes(d[0]) || !t.replace(/／/g, "/").includes(d[1]); });
-ok(defs.length === 16 && own.length === 10 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
+ok(defs.length === 17 && own.length === 11 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
 // 盤の番号
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('class="bop-view', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
 const ids = [...html.matchAll(/id="view-(\w+)"/g)].map(m => m[1]), firstBop = html.search(/<section class="bop-view/);
@@ -52,7 +52,7 @@ ok(sn > 60 && !wrong.length, `手順の番号の指し先 ${sn} か所 ${wrong.j
 // 設定値(盤と同じ計算の中の数)
 const om = sq(txt(H.manual)), src = html + eng + bop + com;
 const V = [["水位高高", "＋200・＋280mm", /LEVEL_HIGH', this\.levelIndicatedMm > 200/], ["水位低低", "−200・−280mm", /LEVEL_LOW', this\.levelIndicatedMm < -200/], ["ドラム水位（21-01）", "＋280mm、−280mm", /levelIndicatedMm < -280 \|\| this\.levelIndicatedMm > 280/],
-  ["ドラム圧高", "19.6・20.6MPa", /drumPressureMPa > 20\.6 \? "trip"/], ["電磁逃がし弁開", "ドラム圧力19.6MPa", /pDrum > 19\.6 \? 1/], ["タービンバイパス弁開", "ドラム圧力19.2MPa", /drumPressureRatedMPa \* 1\.03/], ["過熱器管温高", "600℃", /shMetalTempC > 600/], ["再熱温度高", "552℃", /reheatSteamTempC > 552/],
+  ["ドラム圧高", "19.6・20.6MPa", /drumPressureMPa > 20\.6 \? "trip"/], ["電磁逃がし弁開", "ドラム圧力19.6MPa", /pDrum > 19\.6 \? 1/], ["バイパス開（負荷運転中）", "ドラム圧力19.2MPa", /lerp\(18\.65, P\.drumPressureRatedMPa \* 1\.03/], ["過熱器管温高", "600℃", /shMetalTempC > 600/], ["再熱温度高", "552℃", /reheatSteamTempC > 552/],
   ["炉内圧高", "＋60・−140、＋180・−220Pa", /furnaceDraftPa > 180 \|\| bs\.coal\.furnaceDraftPa < -220/], ["炉内圧異常（燃焼32-12）", "＋220Pa、−280Pa", /furnaceDraftPa > 220 \|\| coal\.furnaceDraftPa < -280/], ["給水流量低", "蒸気流量の75%", /steamFlowKgS \* 0\.75/], ["タービン振動高", "4.5・7.1mm/s", /vib > 7\.1[^\n]*vib > 4\.5/],
   ["給水調節弁閉", "ドラム水位＋300mm", /levelIndicatedMm > 300\) this\.feedTripped = true/], ["ミル停止", "ミル出口85℃", /outTempC > 85/], ["BFP-A・BFP-B停止", "脱気器水位0.35m、圧力0.14MPa", /da\.level < 0\.35 \|\| fc\.da\.press < 0\.14/]];
 const vb = V.filter(([a, b, r]) => !om.includes(a + b) || !r.test(src)); ok(!vb.length, `設定値 ${V.length} 種 ${vb.map(v => v[0]).join(" ")}`);
@@ -61,10 +61,14 @@ globalThis.window = globalThis; globalThis.PPBopCommon = require("../js/bop-comm
 const E = globalThis.PowerPlantSimSteam = require("../js/plants/engine-steam.js"), SB = require("../js/steam-bop.js");
 const mk = () => { const s = E.createSteamSimulator("rated"); s.step(1e-4, 1); const b = new SB.SteamBOP(s, "rated"); return { s, b, run: t => { for (let i = 0; i < t * 2; i++) b.step(.5, 1); return b.getState().core; } }; };
 const lim = (v, a, b) => v >= a && v <= b, r = mk().run(600);
-ok(lim(r.grossMW, 595, 605) && lim(r.fuelFlowKgS * 3.6, 215, 227) && lim(r.steamFlowKgS * 3.6, 1870, 1930) && lim(r.reheatSteamTempC, 544, 552), `定格 ${r.grossMW.toFixed(0)} MW、石炭 ${(r.fuelFlowKgS * 3.6).toFixed(0)} t/h、蒸気 ${(r.steamFlowKgS * 3.6).toFixed(0)} t/h、再熱 ${r.reheatSteamTempC.toFixed(0)} ℃`);
-const tm = f => { const x = mk(); x.run(60); f(x.s); let t = 0; while (t < 200 && x.run(1).burning) t++; return t; };
-const T = [["主蒸気止め弁 閉", 9, s => s.toggleMsv()], ["給水ポンプ 1 台 停止、予備が起動しない", 13, s => { s.injectFault({ type: "pump.failStart" }); s.injectFault({ type: "pump.trip", target: "feed" }); }], ["給水ポンプ 1 台 停止、ランバック 不動作", 31, s => { s.injectFault({ type: "runback.fail" }); s.injectFault({ type: "pump.trip", target: "feed" }); }], ["主蒸気元弁 1 台 閉", 73, s => s.valveCmd("bsv1", false)]];
-const tr = T.map(([a, sec, f]) => [a, sec, tm(f)]), tb = tr.filter(([a, sec, t]) => Math.abs(t - sec) > 3 || !om.includes(sq(a) + `約${sec}秒`)); ok(!tb.length, "MFT までの時間 " + tr.map(x => `${x[2]} 秒`).join("、") + tb.map(x => " " + x[0]).join(""));
+ok(lim(r.grossMW, 595, 605) && lim(r.fuelFlowKgS * 3.6, 215, 227) && lim(r.steamFlowKgS * 3.6, 1870, 1930) && lim(r.reheatSteamTempC, 536, 544), `定格 ${r.grossMW.toFixed(0)} MW、石炭 ${(r.fuelFlowKgS * 3.6).toFixed(0)} t/h、蒸気 ${(r.steamFlowKgS * 3.6).toFixed(0)} t/h、再熱 ${r.reheatSteamTempC.toFixed(0)} ℃`);
+const tm = (f, max) => { const x = mk(); x.run(60); f(x.s, x.b); let t = 0; while (t < max && x.run(1).burning) t++; return t; };
+const T = [["給水ポンプ 2 台 停止", 21, (s, b) => { b.act("bfp-stop-1"); b.act("bfp-stop-2"); }], ["主蒸気止め弁 閉", 21, s => s.toggleMsv()], ["グランド蒸気 停止", 31, (s, b) => b.act("gland-stop")], ["給水ポンプ 1 台 停止、ランバック 不動作", 120, s => { s.injectFault({ type: "runback.fail" }); s.injectFault({ type: "pump.trip", target: "feed" }); }], ["「BPV 開」を押した", 170, s => s.toggleBpv()],
+  ["ドラム水位計のずれ（1 分に 18 mm）", 16 * 60, s => s.injectFault({ type: "sensor", channel: "level", mode: "drift", value: 0.3 })], ["復水ポンプ 1 台 停止", 19 * 60, (s, b) => b.act("cp-stop-1")], ["真空ポンプ 停止", 38 * 60, (s, b) => b.act("vp-stop")]];
+const word = s => s < 600 ? `約${s}秒` : `約${s / 60}分`, tr = T.map(([a, sec, f]) => [a, sec, tm(f, sec * 1.3)]), tb = tr.filter(([a, sec, t]) => Math.abs(t - sec) > Math.max(3, sec * .05) || !om.includes(sq(a) + word(sec))); ok(!tb.length, "MFT までの時間 " + tr.map(x => `${x[2]} 秒`).join("、") + tb.map(x => " " + x[0]).join(""));
+// 予備が起動しない時・元弁 1 台の閉は MFT にならず、書いてある出力で落ち着く
+const lv = f => { const x = mk(); x.run(60); f(x.s, x.b); return x.run(600); }, K = [["予備が起動しない", 336, s => { s.injectFault({ type: "pump.failStart" }); s.injectFault({ type: "pump.trip", target: "feed" }); }], ["予備あり", 499, s => s.injectFault({ type: "pump.trip", target: "feed" })], ["元弁 1 台 閉", 330, s => s.valveCmd("bsv1", false)], ["送風機 1 台", 330, s => s.injectFault({ type: "fan.trip" })], ["ミル 1 台", 567, s => s.injectFault({ type: "mill.trip" })], ["固定子冷却", 150, (s, b) => b.act("stator-off")]].map(([a, mw, f]) => [a, mw, lv(f)]), kb = K.filter(([a, mw, g]) => !g.burning || Math.abs(g.grossMW - mw) > 4);
+ok(!kb.length, "落ち着く出力 " + K.map(k => `${k[0]} ${k[2].grossMW.toFixed(0)} MW`).join("、"));
 // 画面とのつなぎ
 ok(/PROC_UNITS = \[[^\]]*"steam"/.test(rd("js/manwin.js") + rd("js/ctl-plants.js")) && /PROC_KEYS = \{[^}]*steam: true/.test(rd("js/manuals.js")) && /manuals\.js/.test(html) && /manwin\.js/.test(html), "手順書の窓に 8号機が入っている");
 ok(books.every(k => fs.existsSync(path.join(B, `docs/${k}-steam.pdf`))), "PDF 5 冊");
