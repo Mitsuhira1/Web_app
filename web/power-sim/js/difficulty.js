@@ -58,7 +58,13 @@
    * 警報の窓: 1号機は .tile[data-tile]、2・3・8〜10号機は #alarms・#annunGrid・#almGrid の子。
    * 号機の画面は毎回 className を書き直すので、印は data-fo(属性)で付ける。 */
   var LIT = /(^|\s)(act|r|y|trip|caution|warn|on-amber|on-red)(\s|$)/, UNACK = /(^|\s)(blink|unack)(\s|$)/;
-  function tiles() { return [].slice.call(document.querySelectorAll(".tile[data-tile], #alarms > *, #annunGrid > *, #almGrid > *")); }
+  // 窓は作り直されないので、探した結果を 1 秒だけ覚えておく(0.12 秒ごとに盤全体を探し直さない。軽量化)
+  var tileMemo = null, tileAt = -1e9;
+  function tiles() {
+    var now = performance.now();
+    if (!tileMemo || !tileMemo.length || now - tileAt > 1000 || !tileMemo[0].isConnected) { tileMemo = [].slice.call(document.querySelectorAll(".tile[data-tile], #alarms > *, #annunGrid > *, #almGrid > *")); tileAt = now; }
+    return tileMemo;
+  }
   function keyOf(el, i) { return el.dataset.tile || el.id || ("t" + i); }
 
   /* ---- 最初に出た警報(ファーストアウト) ----

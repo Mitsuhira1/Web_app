@@ -78,6 +78,7 @@
     var k = 2, W = cw * k, H = ch * k;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var ctx = cv.getContext('2d');
+    if (PPPut.sameTrend(cv, hist, series)) return;   // 記録が増えた時・大きさや言葉が変わった時だけ描き直す(軽量化)
     ctx.clearRect(0, 0, W, H);
     var FONT = "'Power Panel Meiban','Power Panel Maru',sans-serif";
     var fs = 10 * k;
@@ -661,14 +662,14 @@
       if (global.HydroWaterMimic) HydroWaterMimic.update(bs);
       var pstb = $('#psTblBody');
       if (pstb) {
-        pstb.innerHTML = ww.penstocks.map(function (ps, idx) {
+        PPPut.H(pstb, ww.penstocks.map(function (ps, idx) {
           var uPair = us.filter(function (u) { return u.penstock === idx + 1 && (u.mode === 'gen' || u.mode === 'pump'); }).length;
           return '<tr><td>' + ps.id + ' (U' + (idx * 2 + 1) + '-' + (idx * 2 + 2) + ')</td>'
             + '<td class="ctr">' + (idx === 2 ? '可変速' : '定速') + '</td>'
             + '<td class="numv">' + uPair + '/2</td>'
             + '<td class="numv">' + fmt(ps.velMs, 2) + '</td>'
             + '<td class="numv">' + fmt(ps.pressMPa, 2) + '</td></tr>';
-        }).join('');
+        }).join(''));
       }
       drawTrend($('#trendResC'), [
         { get: function (p) { return p.upPct; },  lo: 0,    hi: 100, dec: 0, unit: '上%', color: '#27407e' },
@@ -688,7 +689,7 @@
     if (activeView === 'units') {
       var utb = $('#unitSpecBody');
       if (utb) {
-        utb.innerHTML = us.map(function (u) {
+        PPPut.H(utb, us.map(function (u) {
           return '<tr><td>' + u.id + '号</td><td class="numv">' + u.ratedMW + '</td>'
             + '<td class="ctr">' + (modeMap[u.mode] || u.mode) + '</td>'
             + '<td class="ctr">' + (u.phaseRev === 'pump' ? '揚水' : '発電') + '</td>'
@@ -697,7 +698,7 @@
             + '<td class="numv">' + fmt(u.guideBrgC, 0) + '</td>'
             + '<td class="numv">' + fmt(u.sealWaterLpm, 0) + '</td>'
             + '<td class="ctr">' + (u.brakeOn ? '作' : '解') + '</td></tr>';
-        }).join('');
+        }).join(''));
       }
       drawTrend($('#trendUnitC'), [
         { get: function (p) { return p.maxBrg; },  lo: 0, hi: 110, dec: 0, unit: 'ス℃', color: '#b8321f' },
@@ -742,9 +743,9 @@
       var ab = $('#almHistBody');
       if (ab) {
         var ah = bs.alarmHist || [];
-        ab.innerHTML = ah.length ? ah.map(function (a) {
+        PPPut.H(ab, ah.length ? ah.map(function (a) {
           return '<tr class="lv' + a.lv + '"><td class="num">' + fmtClock(a.t) + '</td><td>' + a.tag + '</td><td>' + a.msg + '</td></tr>';
-        }).join('') : '<tr><td colspan="3" style="text-align:center;color:#666">履歴なし</td></tr>';
+        }).join('') : '<tr><td colspan="3" style="text-align:center;color:#666">履歴なし</td></tr>');
       }
       var rws = $('#rewSel');
       if (rws && rws._cnt !== bs.snapshots.length) {

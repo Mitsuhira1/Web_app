@@ -44,7 +44,7 @@
   // ほかのタブを見ている間も鳴らし続ける。止められていたら戻った時に鳴らし直す
   document.addEventListener('visibilitychange', function () { if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {}); });
 
-  function file(name, kind) { return BASE + name + (kind ? '.wav' : '.mp3'); }
+  function file(name, kind) { return BASE + name + (kind ? '.flac' : '.mp3'); }   // 繰り返す音・押した音・警報は FLAC(WAV と中身がまったく同じで、大きさが約 1/3。2026-12-24)
   var failInfo = {};   // url -> { count, until }
   var MAX_RETRIES = 6;
   function buf(url) {

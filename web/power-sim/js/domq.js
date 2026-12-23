@@ -20,7 +20,9 @@ function attrsOf(sel){
 function touches(node,sel){return node.matches(sel)||!!node.querySelector(sel)}
 function nodes(list){
   for(var i=0;i<list.length;i++){var n=list[i];if(n.nodeType!==1)continue;
-    cache.forEach(function(e,sel){if(touches(n,sel))cache.delete(sel)});
+    // 7 セグの絵と読み上げ用の字(js/seg.js)は値が変わるたびに作り直される。当てはまり得ない探し方は確かめない
+    var c=n.getAttribute('class'),seg=c==='seg7'||c==='seg7sr'||c==='seg7layer';
+    cache.forEach(function(e,sel){if(seg&&!e.seg)return;if(touches(n,sel))cache.delete(sel)});
     if(!cache.size)return;
   }
 }
@@ -51,7 +53,7 @@ function all(sel){
   var e=cache.get(sel);
   if(!e){
     var a=Array.prototype.slice.call(document.querySelectorAll(sel));
-    e={a:a,s:new Set(a),attrs:attrsOf(sel),comb:/[\s>+~]/.test(sel.replace(/\s*,\s*/g,','))};
+    e={a:a,s:new Set(a),attrs:attrsOf(sel),seg:!/^[^,]*[.#\[][^,]*$/.test(sel)||/seg7|\*|(^|[\s>+~,])(svg|span|g|use|path|text)\b|\[(?!data-(?!nolang)|id\b)|[\s>+~](?![.#\[])/.test(sel),comb:/[\s>+~]/.test(sel.replace(/\s*,\s*/g,','))};
     cache.set(sel,e);
   }
   return e.a;

@@ -4,7 +4,7 @@
   var E = window.PowerPlantSimCANDU6;
   var $ = function (id) { return document.getElementById(id); };
   var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return q && /^(rated|hotStandby|hotZero|cold)$/.test(q) ? q : 'rated'; })(), sim = E.createSimulator(icId), rate = 1, simT = 0, hist = [];
-  function fmt(v, d) { return (isFinite(v) ? v : 0).toLocaleString('ja-JP', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function fmt(v, d) { return PPPut.F(d || 0).format(isFinite(v) ? v : 0); }
   function hms(t) { t = Math.floor(t || 0); return [t / 3600 | 0, (t / 60 | 0) % 60, t % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':'); }
   window.candu6Sim = function () { return sim; };
   window.candu6Fmt = fmt; window.candu6Hms = hms;
@@ -140,6 +140,7 @@
   var rc = $('rec'), rx = rc.getContext('2d');
   function drawRec() {
     var rh = rc.clientHeight, rw = rc.clientWidth; if (rh > 20 && (rc.height !== rh || rc.width !== rw)) { rc.height = rh; rc.width = rw; }
+    if (PPPut.same(rc, [hist.length, hist[hist.length - 1], hist[0]])) return;
     var w = rc.width, h = rc.height; rx.fillStyle = '#ddd6bd'; rx.fillRect(0, 0, w, h); rx.strokeStyle = '#b9b29a'; rx.lineWidth = 1;
     for (var k = 1; k < 5; k++) { rx.beginPath(); rx.moveTo(0, h * k / 5); rx.lineTo(w, h * k / 5); rx.stroke(); }
     [['#c22e1f', function (p) { return p.n / 120; }], ['#2456a8', function (p) { return (p.t - 200) / 130; }], ['#2e7d32', function (p) { return p.p / 6; }]].forEach(function (pen) {
@@ -152,29 +153,29 @@
   function pumpBtns(b, on, rpm, rated) { var up = on && rpm < rated * 0.9, dn = !on && rpm > rated * 0.03; b[0].classList.toggle('on', !!on); b[0].classList.toggle('blink', !!up); b[1].classList.toggle('on', !on); b[1].classList.toggle('blink', !!dn); }
   function render() {
     var g = sim.getState();
-    $('hMWe').textContent = fmt(g.elecMW); $('hMWt').textContent = fmt(g.thermalMW); $('hSet').textContent = fmt(g.powerSet * 100, 1); $('hClock').textContent = hms(simT);
-    $('tabStat').textContent = '一次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃ ' + fmt(g.htP, 2) + ' MPa  主蒸気 ' + fmt(g.steamP, 2) + ' MPa  ' + (g.mode === 'normal' ? '通常モード' : '代替モード');
-    $('wPow').textContent = fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 4 : 1); $('wLr').textContent = fmt(g.logRate, 2);
-    $('wRho').textContent = fmt(g.rhoMk.total, 2); $('wXe').textContent = fmt(g.xeRel, 2);
+    PPPut.T($('hMWe'), fmt(g.elecMW)); PPPut.T($('hMWt'), fmt(g.thermalMW)); PPPut.T($('hSet'), fmt(g.powerSet * 100, 1)); PPPut.T($('hClock'), hms(simT));
+    PPPut.T($('tabStat'), '一次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃ ' + fmt(g.htP, 2) + ' MPa  主蒸気 ' + fmt(g.steamP, 2) + ' MPa  ' + (g.mode === 'normal' ? '通常モード' : '代替モード'));
+    PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 4 : 1)); PPPut.T($('wLr'), fmt(g.logRate, 2));
+    PPPut.T($('wRho'), fmt(g.rhoMk.total, 2)); PPPut.T($('wXe'), fmt(g.xeRel, 2));
     var adj = g.adjBank.reduce(function (a, b) { return a + b; }, 0) / 7, mca = g.mca.reduce(function (a, b) { return a + b; }, 0) / 4;
     $('barLZC').style.width = (g.lzc * 100) + '%'; $('barADJ').style.width = (adj * 100) + '%'; $('barMCA').style.width = (mca * 100) + '%';
     $('barS1').style.width = (g.sds1 * 100) + '%'; $('barS2').style.width = (g.sds2 * 100) + '%';
-    STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; stripEls[i].val.textContent = fmt(v, s[7]); });
+    STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
-    g.pumpOn.forEach(function (o, i) { pumpBtns(pEls[i].b, o, g.pumpRpm[i], sim.def.pumpRpmRated); pEls[i].val.textContent = fmt(g.pumpRpm[i]); });
+    g.pumpOn.forEach(function (o, i) { pumpBtns(pEls[i].b, o, g.pumpRpm[i], sim.def.pumpRpmRated); PPPut.T(pEls[i].val, fmt(g.pumpRpm[i])); });
     $('bModeN').classList.toggle('on', g.mode === 'normal'); $('bModeA').classList.toggle('on', g.mode !== 'normal');
     $('bRrsA').classList.toggle('on', g.rrsAuto); $('bRrsM').classList.toggle('on', !g.rrsAuto);
-    $('wFp').textContent = g.feedPumps; $('fpUp').classList.toggle('on', g.feedPumps > 0); $('fpDn').classList.toggle('on', g.feedPumps === 0);
+    PPPut.T($('wFp'), g.feedPumps); $('fpUp').classList.toggle('on', g.feedPumps > 0); $('fpDn').classList.toggle('on', g.feedPumps === 0);
     $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn);
     [0, 900, 1800].forEach(function (r) { $('bSpd' + r).classList.toggle('on', g.speedTarget === r || (r === 900 && g.speedTarget > 0 && g.speedTarget < 1800)); });
     $('wCd').firstChild.nodeValue = fmt(g.csdv * 100);
-    $('tgLamp').className = 'lamp ' + (g.tgTripped ? 'g' : 'r'); $('cbLamp').className = 'lamp ' + (g.brk ? 'r' : 'g');
-    $('wRpm').textContent = fmt(g.rpm) + ' rpm';
-    $('bPzA').classList.toggle('on', sim.htPAuto); $('bPzM').classList.toggle('on', !sim.htPAuto); $('wHtP').textContent = fmt(g.htP, 2);
+    PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
+    PPPut.T($('wRpm'), fmt(g.rpm) + ' rpm');
+    $('bPzA').classList.toggle('on', sim.htPAuto); $('bPzM').classList.toggle('on', !sim.htPAuto); PPPut.T($('wHtP'), fmt(g.htP, 2));
     $('gssSet').classList.toggle('on', g.gss || g.gssIn); $('gssSet').classList.toggle('blink', !!g.gssIn); $('gssRel').classList.toggle('on', !g.gss && !g.gssIn); $('gssRel').classList.toggle('blink', !g.gss && sim._gssTo != null);
-    $('sdcLamp').className = 'lamp ' + (g.sdcOn ? 'r' : 'g');
-    $('evlog').innerHTML = g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>');
+    PPPut.C($('sdcLamp'), 'lamp ' + (g.sdcOn ? 'r' : 'g'));
+    PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>'));
     if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
   }
   var acc = 0, last = performance.now();

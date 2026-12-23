@@ -13,7 +13,7 @@ const TYPES = {
   html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8',
   json: 'application/json; charset=utf-8', txt: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8',
   svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2',
-  mp3: 'audio/mpeg', wav: 'audio/wav', pdf: 'application/pdf'
+  mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac', pdf: 'application/pdf'
 };
 
 /* URL → { file } / { redirect } / { status }。root の外は決して返さない */
@@ -71,4 +71,4 @@ function createHandler(root) {
   };
 }
 
-module.exports = { SCHEME, HOST, ORIGIN, resolve, parseRange, createHandler };
+module.exports = { TYPES, SCHEME, HOST, ORIGIN, resolve, parseRange, createHandler };

@@ -56,7 +56,7 @@ function start(){
   addEventListener("resize",soon);
   new MutationObserver(soon).observe(document.documentElement,{attributes:true,attributeFilter:["lang","class"]});
   // タブ・画面の切り替えで見えるようになった窓も測る
-  document.addEventListener("click",function(){setTimeout(all,60)},true);
+  document.addEventListener("click",function(){setTimeout(all,60);setTimeout(all,400)},true);   // 2 回目は、中身が少し遅れて書かれた窓のため
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 window.PPBezel={run:all};

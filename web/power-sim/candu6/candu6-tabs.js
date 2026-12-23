@@ -451,7 +451,7 @@
       var nd = $('c8syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
     }
     if (tab === 'recTab') {
-      var ev = $('c8ev'); if (ev) ev.innerHTML = g.events.slice().reverse().map(function (e) { return window.candu6Hms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : '');
+      var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.candu6Hms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));
       TR.c8trR = PENS.filter(function (p, k) { return penOn[k]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], G(p[5]), p[1] === 'MPa' || p[1] === '比' ? 1 : 0); });
     }
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });
@@ -474,5 +474,7 @@
     }
     render();
   }, 250);
+  // タブを開いたらすぐ中身を書く(次の 0.25 秒を待つと、空の表示が一瞬見え、窓の数字の位置合わせ js/bezel.js も空のまま測ってずれる)
+  document.addEventListener('click', function () { setTimeout(function () { if (S()) render(); }, 0); }, true);
   window.__c8bop = { fc: fc, M: M, act: act };
 })();

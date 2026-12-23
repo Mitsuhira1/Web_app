@@ -769,6 +769,7 @@
 <script src="../js/trouble.js"></script>
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/sound.js"></script>
+<script src="../js/put.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script>
@@ -1012,7 +1013,7 @@ function draw(s){
       const gvi = (activeMode && ni>0) ? (s.guideVane * 100) : 0;
 
       $("lf-"+i).style.width = clamp(Math.abs(Pi)/LOAD_MAX_MW*100, 0, 100) + "%";
-      $("lf-"+i).className = "fill" + (Pi<0 ? " neg" : (s.mode==="generate" && s.roughZoneIndex>=0.5 && Pi>0 ? " roughf" : ""));
+      PPPut.C($("lf-"+i), "fill" + (Pi<0 ? " neg" : (s.mode==="generate" && s.roughZoneIndex>=0.5 && Pi>0 ? " roughf" : "")));
       setHTML($("lv-"+i), `${fmt(Math.round(Pi))}<small> MW</small>`);
       setHTML($("up-"+i), `${fmt(Math.round(Pi))}<small> MW</small>`);
       setHTML($("ug-"+i), `GV ${fmt(gvi,0)}<small> %</small>`);
@@ -1056,7 +1057,7 @@ function draw(s){
     const rsb=$("resyncBtn"), canResync = s.isolated || !s.synchronized;
     const inSyncBand = Math.abs(s.speedRpm - PLANT.ratedSpeedRpm) <= PLANT.ratedSpeedRpm * 0.02;
     rsb.classList.toggle("nogo", !canResync);
-    $("resyncLamp").className = "lamp" + ((canResync && inSyncBand) ? " grn" : "");
+    PPPut.C($("resyncLamp"), "lamp" + ((canResync && inSyncBand) ? " grn" : ""));
     $("rejBtn").classList.toggle("nogo", s.isolated || s.mode==="standby");
 
     const st = almStates(s, bs);
@@ -1066,7 +1067,7 @@ function draw(s){
       if(v) ui.almLatched[k] = v;
       const lat = (!v && ui.almLatched[k]) ? " " + ui.almLatched[k] + " lat" : "";
       const unackBlk = (ui.almTestT===0 && !ui.almAck) ? " blink" : "";
-      e.className = "alm" + (v==="y" ? " y" + unackBlk : v==="r" ? " r" + unackBlk : lat);
+      PPPut.C(e, "alm" + (v==="y" ? " y" + unackBlk : v==="r" ? " r" + unackBlk : lat));
     }
     $("almReset").classList.toggle("nogo", Object.keys(ui.almLatched).length===0);
     $("buzBtn").classList.toggle("on", ui.buzzerSilenced);

@@ -255,6 +255,7 @@ function trendLabel(v,dec){var a=Math.abs(v),t=a>=1000?Math.round(a).toLocaleStr
 function drawTrend(cv,series){
   var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  if(PPPut.sameTrend(cv,hist,series))return;   // 記録が増えた時・大きさや言葉が変わった時だけ描き直す(軽量化)
   ctx.clearRect(0,0,W,H);
   var FONT="'Power Panel Meiban','Power Panel Maru',sans-serif", fs=10*k;
   ctx.font=fs+'px '+FONT;
@@ -377,7 +378,7 @@ function render(){
     lastAlmIds=ids;
   }
   var testOn=performance.now()<almTestUntil;
-  $$('.tile').forEach(function(t){var on=als.some(function(a){return a.id===t.dataset.tile});t.className='tile'+((on||testOn)?' act':'')+(on&&!testOn&&!acked[t.dataset.tile]?' unack':'')});
+  $$('.tile').forEach(function(t){var on=als.some(function(a){return a.id===t.dataset.tile});PPPut.C(t,'tile'+((on||testOn)?' act':'')+(on&&!testOn&&!acked[t.dataset.tile]?' unack':''))});
   $$('[data-act="buzzer"]').forEach(function(b){b.classList.toggle('on',buzzerOff);b.setAttribute('aria-pressed',buzzerOff?'true':'false')});
   $$('[data-act="alm-test"]').forEach(function(b){b.classList.toggle('on',testOn);b.setAttribute('aria-pressed',testOn?'true':'false')});
   panelLamps(s,bs,als);

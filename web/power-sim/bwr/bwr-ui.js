@@ -77,6 +77,7 @@
     var k = 2, W = cw * k, H = ch * k;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var ctx = cv.getContext('2d');
+    if (PPPut.sameTrend(cv, hist, series)) return;   // 記録が増えた時・大きさや言葉が変わった時だけ描き直す(軽量化)
     ctx.clearRect(0, 0, W, H);
     var FONT = "'Power Panel Meiban','Power Panel Maru',sans-serif";
     var fs = 10 * k;
@@ -724,13 +725,13 @@
       var ltb = $('#loopTblBody');
       if (ltb) {
         var rOn = st.recircPumpOn || [false, false], rFs = st.recircPumpFast || [false, false];
-        ltb.innerHTML = [0, 1].map(function (i) {
+        PPPut.H(ltb, [0, 1].map(function (i) {
           return '<tr><td>Loop ' + (i ? 'B' : 'A') + '</td><td class="numv">' + (rOn[i] ? '運転' : '停止') + '</td>'
             + '<td class="numv">' + (rOn[i] ? (rFs[i] ? '高速' : '低速') : '---') + '</td>'
             + '<td class="numv">' + fmt(rcSpd[i] * 100, 0) + '</td>'
             + '<td class="numv">' + fmt(rcFcv[i] * 100, 0) + '</td>'
             + '<td class="numv">' + fmt(cm.jetDpKPa, 0) + '</td></tr>';
-        }).join('');
+        }).join(''));
       }
       drawTrend($('#trendCoreC'), [
         { get: function (p) { return p.aprm; },  lo: 0,   hi: 120, dec: 0, unit: 'AP%', color: '#b8321f' },
@@ -780,9 +781,9 @@
       var ab = $('#almHistBody');
       if (ab) {
         var ah = bs.alarmHist || [];
-        ab.innerHTML = ah.length ? ah.map(function (a) {
+        PPPut.H(ab, ah.length ? ah.map(function (a) {
           return '<tr class="lv' + a.lv + '"><td class="num">' + fmtClock(a.t) + '</td><td>' + a.tag + '</td><td>' + a.msg + '</td></tr>';
-        }).join('') : '<tr><td colspan="3" style="text-align:center;color:#666">履歴なし</td></tr>';
+        }).join('') : '<tr><td colspan="3" style="text-align:center;color:#666">履歴なし</td></tr>');
       }
       var rws = $('#rewSel');
       if (rws && rws._cnt !== bs.snapshots.length) {

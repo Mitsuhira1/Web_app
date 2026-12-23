@@ -3,7 +3,7 @@
   var E = window.PowerPlantSimGTHTR;
   var DUM = document.createElement('div'); DUM.appendChild(document.createTextNode(''));
   var $ = function (id) { return document.getElementById(id) || DUM; };
-  function fmt(v, d) { return (isFinite(v) ? v : 0).toLocaleString('ja-JP', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function fmt(v, d) { return PPPut.F(d || 0).format(isFinite(v) ? v : 0); }
   function hms(t) { t = Math.floor(t || 0); return [t / 3600 | 0, (t / 60 | 0) % 60, t % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':'); }
   var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return q && /^(rated|hotStandby|hotZero|cold)$/.test(q) ? q : 'rated'; })(), sim = E.createSimulator(icId), rate = 1, hist = [], simT = 0;
   window.gthtrSim = function () { return sim; };
@@ -115,6 +115,7 @@
   var rc = $('rec'), rx = rc.getContext('2d');
   function drawRec() {
     var rh = rc.clientHeight, rw = rc.clientWidth; if (rh > 20 && (rc.height !== rh || rc.width !== rw)) { rc.height = rh; rc.width = rw; }
+    if (PPPut.same(rc, [hist.length, hist[hist.length - 1], hist[0]])) return;
     var w = rc.width, h = rc.height; rx.fillStyle = '#ddd6bd'; rx.fillRect(0, 0, w, h); rx.strokeStyle = '#b9b29a'; rx.lineWidth = 1;
     for (var k = 1; k < 5; k++) { rx.beginPath(); rx.moveTo(0, h * k / 5); rx.lineTo(w, h * k / 5); rx.stroke(); }
     [['#c22e1f', function (p) { return p.n / 120; }], ['#2456a8', function (p) { return (p.t - 100) / 850; }], ['#2e7d32', function (p) { return p.e / 300; }]].forEach(function (pen) {
@@ -125,29 +126,29 @@
 
   function render() {
     var g = sim.getState();
-    $('hMWe').textContent = fmt(g.elecMW); $('hMWt').textContent = fmt(g.thermalMW); $('hTo').textContent = fmt(g.tCoreOut); $('hClock').textContent = hms(simT);
-    $('tabStat').textContent = 'He ' + fmt(g.tCoreIn) + '/' + fmt(g.tCoreOut) + ' ℃ ' + fmt(g.p, 2) + ' MPa  在庫 ' + fmt(g.inv * 100) + '%  ' + fmt(g.rpm) + ' rpm';
-    $('wPow').textContent = fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 5 : 1);
-    $('wPer').textContent = Math.abs(g.period) > 9999 ? '∞' : fmt(g.period, 0);
-    $('wRho').textContent = fmt(g.rhoPcm.total, 1); $('wTg').textContent = fmt(g.tGraph);
+    PPPut.T($('hMWe'), fmt(g.elecMW)); PPPut.T($('hMWt'), fmt(g.thermalMW)); PPPut.T($('hTo'), fmt(g.tCoreOut)); PPPut.T($('hClock'), hms(simT));
+    PPPut.T($('tabStat'), 'He ' + fmt(g.tCoreIn) + '/' + fmt(g.tCoreOut) + ' ℃ ' + fmt(g.p, 2) + ' MPa  在庫 ' + fmt(g.inv * 100) + '%  ' + fmt(g.rpm) + ' rpm');
+    PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 5 : 1));
+    PPPut.T($('wPer'), Math.abs(g.period) > 9999 ? '∞' : fmt(g.period, 0));
+    PPPut.T($('wRho'), fmt(g.rhoPcm.total, 1)); PPPut.T($('wTg'), fmt(g.tGraph));
     $('barIn').style.width = (g.rodIn * 100) + '%'; $('barOut').style.width = (g.rodOut * 100) + '%';
     $('barRss').style.width = (g.rss * 100) + '%'; $('barXe').style.width = Math.min(100, g.xeRel / 2.5 * 100) + '%';
-    STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; stripEls[i].val.textContent = fmt(v, s[7]); });
+    STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
-    $('bRAuto').classList.toggle('on', g.rodAuto); $('blkLamp').className = 'lamp ' + (g.rodBlock ? 'y' : '');
-    $('wToSet').textContent = fmt(g.tOutSet);
-    $('bIvA').classList.toggle('on', g.invAuto); $('wInv').textContent = fmt(g.inv * 100);
-    $('bByA').classList.toggle('on', g.bypassAuto); $('wBy').textContent = fmt(g.bypass * 100);
+    $('bRAuto').classList.toggle('on', g.rodAuto); PPPut.C($('blkLamp'), 'lamp ' + (g.rodBlock ? 'y' : ''));
+    PPPut.T($('wToSet'), fmt(g.tOutSet));
+    $('bIvA').classList.toggle('on', g.invAuto); PPPut.T($('wInv'), fmt(g.inv * 100));
+    $('bByA').classList.toggle('on', g.bypassAuto); PPPut.T($('wBy'), fmt(g.bypass * 100));
     ['bRMan','bIvM','bByM'].forEach(function (id, k) { $(id).classList.toggle('on', ![g.rodAuto, g.invAuto, g.bypassAuto][k]); });
     $('sfcOn').classList.toggle('on', g.sfc); $('sfcOff').classList.toggle('on', !g.sfc); $('cbOn').classList.toggle('on', g.brk); $('cbOff').classList.toggle('on', !g.brk);
     $('scsOn').classList.toggle('on', g.scs); $('scsOff').classList.toggle('on', !g.scs);
-    $('wFan').textContent = g.precoolFans; $('fnUp').classList.toggle('on', g.precoolFans > 0); $('fnDn').classList.toggle('on', !g.precoolFans); $('scsLamp').className = 'lamp ' + (g.scs ? 'r' : 'g');
-    $('tgLamp').className = 'lamp ' + (g.tgTripped ? 'g' : 'r'); $('sfcLamp').className = 'lamp ' + (g.sfc ? 'r' : 'g'); $('cbLamp').className = 'lamp ' + (g.brk ? 'r' : 'g');
-    $('wRpm').textContent = fmt(g.rpm) + ' rpm'; $('wLd').textContent = fmt(g.loadSet);
+    PPPut.T($('wFan'), g.precoolFans); $('fnUp').classList.toggle('on', g.precoolFans > 0); $('fnDn').classList.toggle('on', !g.precoolFans); PPPut.C($('scsLamp'), 'lamp ' + (g.scs ? 'r' : 'g'));
+    PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('sfcLamp'), 'lamp ' + (g.sfc ? 'r' : 'g')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
+    PPPut.T($('wRpm'), fmt(g.rpm) + ' rpm'); PPPut.T($('wLd'), fmt(g.loadSet));
     $('wP').firstChild.nodeValue = fmt(g.p, 2); $('wW').firstChild.nodeValue = fmt(g.flow); $('wTank').firstChild.nodeValue = fmt(g.tank / 1.5 * 100);
     $('wVcs').firstChild.nodeValue = fmt(g.vcsMW || 0, 2);
-    $('evlog').innerHTML = g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>');
+    PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>'));
     if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
   }
   var acc = 0, last = performance.now();

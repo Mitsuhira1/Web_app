@@ -818,6 +818,7 @@
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/mastation.js"></script>
 <script src="../js/sound.js"></script>
+<script src="../js/put.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/mimic.js"></script>
@@ -833,7 +834,7 @@ const fmt = (v, d = 0) => _nf(d).format(Number(v));
 const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
 function setHTML(id, h) { const e = $(id); if (e && e._lh !== h) { e._lh = h; e.innerHTML = h; } }
 function setText(id, t) { const e = $(id); if (e && e._lt !== t) { e._lt = t; e.textContent = t; } }
-function setLamp(id, on, cls) { const e = $(id); if (e) e.className = "lamp" + (on ? (" " + (cls || "on")) : ""); }
+function setLamp(id, on, cls) { const e = $(id); if (e) PPPut.C(e, "lamp" + (on ? (" " + (cls || "on")) : "")); }
 function fmtClock(sec) { const s = Math.max(0, Math.floor(sec)); return [s / 3600, s % 3600 / 60, s % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":"); }
 
 let sim = null, bop = null, currentIc = "rated", rate = 1, coverOpen = false, ack = true, buzzerSilenced = false;
@@ -903,6 +904,7 @@ const coreTiles = Array.from(document.querySelectorAll("#coreMap .tile"));
 
 function drawRec() {
   const cv = $("recChart"); if (!cv || !cv.clientWidth || !cv.clientHeight) return;
+  if (PPPut.same(cv, [hist.length, hist[0], hist[hist.length - 1]])) return;   // 記録が増えた時だけ描き直す(軽量化)
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
   ctx.fillStyle = "#e9e4d0"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "rgba(120,110,80,.35)"; ctx.lineWidth = 1;
@@ -973,7 +975,7 @@ function refresh() {
   const lampTestOn = performance.now() < lampTestUntil;
   ANN.forEach(([k, , sev]) => {
     const on = annNow[k] || lampTestOn;
-    $("ann_" + k).className = "atile" + (on ? (sev === "t" ? " trip" : " caution") : "") + ((on && !ack && !lampTestOn) ? " blink" : "");
+    PPPut.C($("ann_" + k), "atile" + (on ? (sev === "t" ? " trip" : " caution") : "") + ((on && !ack && !lampTestOn) ? " blink" : ""));
   });
   for (let i = 0; i < 2; i++) {
     const on = st.recircPumpOn ? !!st.recircPumpOn[i] : false, ls = st.recircLoopSpeed ? st.recircLoopSpeed[i] : 0, fast = !!(st.recircPumpFast && st.recircPumpFast[i]);

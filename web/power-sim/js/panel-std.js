@@ -81,8 +81,7 @@ function run(){
 }
 function start(){
   run();
-  var t=0; new MutationObserver(function(){if(!t)t=setTimeout(function(){t=0;run()},50)})
-    .observe(document.body,{childList:true,subtree:true});
+  PPPut.watch('button,.lamp,.rz,.rzone,.redz,.rzl,'+ROOT,50,run);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 window.PPStd={run:run};

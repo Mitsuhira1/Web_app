@@ -37,7 +37,13 @@ const launch = async () => { const a = await _electron.launch({ executablePath: 
   ok(await until(() => p.evaluate(() => PPSPlayHost.isShown()) && play().isVisible('#menuBtn')), '「この条件で運転開始」で盤が開く');
   const simT = () => play().evaluate(() => PPSHooks.getSnapshot().state.t);
   const t0 = await simT(); ok(await until(async () => (await simT()) > t0), '模擬が進む');
-  ok(await play().evaluate(async () => { const c = new AudioContext(); await new Promise((r) => setTimeout(r, 300)); const s = c.state; const b = await c.decodeAudioData(await (await fetch('sound/switch_01.wav')).arrayBuffer()); c.close(); return s === 'running' && b.duration > 0; }), '音が鳴らせる状態になり、音のファイルが読める');
+  const sounds = ['sound', 'sound/alarm'].flatMap((d) => fs.readdirSync(path.join(APP, '../../web/power-sim', d)).filter((f) => /\.(flac|wav|mp3)$/.test(f)).map((f) => d + '/' + f));
+  const snd = await play().evaluate(async (list) => {
+    const c = new AudioContext(); await new Promise((r) => setTimeout(r, 300)); const bad = [];
+    for (const u of list) { try { const b = await c.decodeAudioData(await (await fetch(u)).arrayBuffer()); if (!(b.duration > 0)) bad.push(u); } catch (e) { bad.push(u); } }
+    const s = c.state; c.close(); return { s, bad };
+  }, sounds);
+  ok(snd.s === 'running' && !snd.bad.length, '音が鳴らせる状態になり、音のファイル ' + sounds.length + ' 個が全部読める ' + snd.bad.join(' '));
   ok(await play().evaluate(async () => { const i = await (await fetch('scenarios/index.json')).json(); return JSON.stringify(i).length > 10; }), 'シナリオが読める');
 
   // 保存(1号機)・書き出し・読み込み
