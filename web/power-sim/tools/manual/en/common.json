@@ -21,5 +21,15 @@
 "fig:ほう酸水": "Boron",
 "fig:制御棒": "Rods",
 "fig:定格から 50 % へ": "To 50 %",
-"th:略号": "Abbr."
+"th:略号": "Abbr.",
+"fig:スプレイ弁": "Spray V",
+"fig:高圧注入": "HPI",
+"fig:補給 ТК": "ТК",
+"fig:給水ポンプ": "FWP",
+"fig:給水弁": "FCV",
+"fig:補助給水": "AFW",
+"fig:循環水": "CW",
+"fig:余熱除去": "RHR",
+"fig:調速弁": "GOV V",
+"fig:БРУ-А・安全弁": "БРУ-А, SV"
 }

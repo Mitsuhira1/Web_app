@@ -12,7 +12,7 @@ function make(D, unit) {
   const has = k => Object.prototype.hasOwnProperty.call(dict, k);   // "th:〇〇" は表の見出しだけの訳(幅が狭い所)
   // 盤の英語の画面と同じにする字: "win:〇〇"=警報窓、"fig:〇〇"=系統図の中の短い字。無ければふつうの訳
   let ctx = "";
-  const fix = s => s.replace(/℃/g, "°C").replace(/ … /g, ": ").replace(/(\d) step(?![\w])/g, (m, d, i, a) => (/(?:^|[^\d.])1$/.test(a.slice(0, i + 1)) ? m : d + " steps"));
+  const fix = s => s.replace(/℃/g, "°C").replace(/ … /g, ": ").replace(/\s*／\s*/g, ", ").replace(/(\d) step(?![\w])/g, (m, d, i, a) => (/(?:^|[^\d.])1$/.test(a.slice(0, i + 1)) ? m : d + " steps"));
   const one = s => (seen(s), fix(ctx && has(ctx + s) ? dict[ctx + s] : has(s) ? dict[s] : miss(s)));
   const inCtx = (c, f) => { ctx = c; try { return f(); } finally { ctx = ""; } };
   const T = s => {
@@ -23,10 +23,10 @@ function make(D, unit) {
     if (!/</.test(s) || has(s)) return one(s);
     return s.replace(/(<style[^]*?<\/style>|<[^>]*>)|([^<]+)/g, (m, tag, t) => { if (tag || !JA.test(t)) return m; const a = t.match(/^\s*/)[0], z = t.match(/\s*$/)[0]; return a + one(t.trim()) + z; });
   };
-  const deep = x => typeof x === "string" ? T(x) : Array.isArray(x) ? Object.assign(x.map(deep), x.id ? { id: x.id } : {}) : x && x.g ? { ...x, g: T(x.g) } : x;
+  const deep = x => typeof x === "string" ? (/^\d\d<br>/.test(x) ? inCtx("win:", () => T(x)) : T(x)) : Array.isArray(x) ? Object.assign(x.map(deep), x.id ? { id: x.id } : {}) : x && x.g ? { ...x, g: T(x.g) } : x;
   const E = {
     h: t => D.h(T(t)), h3: t => D.h3(T(t)), p: t => D.p(T(t)), L: a => ({ k: "b", html: `<ol class="k">${a.map((x, i) => `<li>(${i + 1})&ensp;${T(x)}</li>`).join("")}</ol>` }),
-    tbl: (c, h, r, o) => D.tbl(c, h && h.map(x => has("th:" + x) ? dict["th:" + x] : T(x)), deep(r), o), raw: h => D.raw(/class="t am"/.test(h) ? inCtx("win:", () => T(h)) : T(h)), draw: (s, c) => D.draw(inCtx("fig:", () => T(s)), T(c)),
+    tbl: (c, h, r, o) => D.tbl(c, h && h.map(x => has("th:" + x) ? dict["th:" + x] : T(x)), deep(r), o), raw: h => D.raw((/class="t am"/.test(h) || /[>"]01<br>/.test(h)) ? inCtx("win:", () => T(h)) : T(h)), draw: (s, c) => D.draw(inCtx("fig:", () => T(s)), T(c)),
     fig: (s, c) => { const e = s.replace(/\.webp$/, "-en.webp"); return D.fig(fs.existsSync(path.join(__dirname, "../../docs/html/img", e)) ? e : s, T(c)); },
     S: (t, a) => D.S(T(t), deep(a)), N: t => D.N(T(t)), C: t => D.C(T(t)), proc: D.proc,
   };
