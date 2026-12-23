@@ -174,6 +174,12 @@ ffmpeg -v error -y -ss 12 -i out.mp4 -frames:v 1 -vf scale=960:-1 one.png
 
 ---
 
+- **先に下見をする**: `RV_DRY=1 RV_R=1 node tools/rule_video/<id>.cjs /tmp/dry` で、録らずに台本だけ通せる(1 本 30〜40 秒。文が欄に入らない・かぶり・止まる所が先に分かる。途中の絵も残る)。全部通ってから録る。
+- **CPU が混んでいる時**: 画面の取り込みが遅れてコマが抜け、後ろの文が映らない事がある。道具がコマの間を調べ、抜けたら「コマが抜けた。録り直す」と出して終わる(終了コード 2)。`RV_R=0.13` で時計をさらに遅くして録り直す。
+- **盤に残る見えない札**: `.cy-reveal`(結果の札)は、消えた後も次の手まで DOM に残る事がある。待つ時は見えているか(opacity)で決める(`nine.cjs` の `D.calm`)。
+
+---
+
 ## 10. リポジトリと、済んだゲーム
 - **全ゲームの進み具合は `docs/RULE_VIDEO_STATUS.md`(チェックリスト)**。作業を始める前に見て、ほかの AI が作業中でないか確かめる。
 - 主開発: `web/pc-firebase/`(公開: https://mitsuhira1.github.io/Web_app/pc-firebase/)。公開用ブランチ `ccr-efc07031-6exjqs`。作業ブランチは AI ごとに別(`README4AI…` 1 章)。
@@ -185,9 +191,12 @@ ffmpeg -v error -y -ss 12 -i out.mp4 -frames:v 1 -vf scale=960:-1 one.png
 | マンカラ(mancala) | **済**(2026-11-28 公開) | mc-v3-step1・mc-v2-step2〜6(6 本) | `tools/rule_video/mancala.cjs` |
 | 大富豪(daifugo) | **済**(2026-11-28 公開) | df-v2-step1〜5,7,8・df-v3-step6(8 本) | `tools/rule_video/daifugo.cjs` |
 | 将棋(shogi) | **済**(2026-11-28 公開) | sh-v2-step1〜7(7 本) | `tools/rule_video/shogi.cjs` |
-| ほかの 58(下の一覧) | まだ(以前の作り方の動画 3 本ずつ。2 章の問題がある) | `<略号>-step1〜3.mp4` | なし |
+| スカル(skull) | 作成済み・公開待ち(2026-12-22) | sk-v3-step1〜5(5 本) | `tools/rule_video/skull.cjs`(共通 `nine.cjs`) |
+| コヨーテ(coyote) | 作成済み・公開待ち(2026-12-22) | cy-v3-step1〜5(5 本) | `tools/rule_video/coyote.cjs`(共通 `nine.cjs`) |
+| バトルシップ(battleship) | 作成済み・公開待ち(2026-12-22) | bs-v4-step1〜5(5 本) | `tools/rule_video/battleship.cjs`(共通 `nine.cjs`) |
+| ほかの 54(下の一覧) | まだ(以前の作り方の動画 3 本ずつ。2 章の問題がある) | `<略号>-step1〜3.mp4` | なし |
 
-まだのゲーム(`js/rules-steps.js` の ID): gogo・reversi・connect4・gomoku・hex・morris・checkers・chess・dots・hitblow・hare・chinese・ludo・backgammon・go・yacht・mahjong・life・hanafuda・sevens・memory・speed・poker・holdem・blackjack・uno・solitaire・spider・slide・bunyo・pakuris・mine・mineVersus・bozu・wolf・roulette・war・takoyaki・butanoshippo・oldmaid・hearts・ginrummy・vulture・goita・quarto・geister・rummikub・pegsolitaire・munage・coyote・skull・liarsdice・incangold・take6・blokus・quoridor・battleship・chinchiro
+まだのゲーム(`js/rules-steps.js` の ID): gogo・reversi・connect4・gomoku・hex・morris・checkers・chess・dots・hitblow・hare・chinese・ludo・backgammon・go・yacht・mahjong・life・hanafuda・sevens・memory・speed・poker・holdem・blackjack・uno・solitaire・spider・slide・bunyo・pakuris・mine・mineVersus・bozu・wolf・roulette・war・takoyaki・butanoshippo・oldmaid・hearts・ginrummy・vulture・goita・quarto・geister・rummikub・pegsolitaire・munage・liarsdice・take6・blokus・quoridor・chinchiro
 - 作り直したら `tools/build_rule_steps.cjs` の `REMADE` に足し、この表を直す。
 - 盤の種類で、見本にする台本が違う: 盤のマスを押すゲーム(将棋・5五将棋・チェスなど)は `shogi.cjs`(駒を押す → 点 → 行き先、成るかの確認、アプリの「駒の一覧」を開いて見せる形)、盤が SVG(マンカラ・リバーシ・碁など)は `mancala.cjs`、札・HTML の卓(トランプ・花札など)は `daifugo.cjs`。落ち物(ぶにょぶにょ・パクリス)・リアルタイム(スピード)・1 人用(ソリティア・スライド)は時計の扱いに注意(ページの時計を遅くしているので、操作のタイミングもページの時間で考える)。
 

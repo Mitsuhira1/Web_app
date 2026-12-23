@@ -30,7 +30,7 @@
   .tut-cap.on{transform:translate(-50%,0)}
   .tut-cap.tut-side{left:auto;bottom:auto;transform:translateY(8px);white-space:normal;word-break:auto-phrase;line-break:strict;font-size:25px;line-height:1.55;padding:14px 18px 15px 18px;max-width:none}
   .tut-cap.tut-side.on{transform:none}
-  .tut-cap em{font-style:normal;color:#D9541A;font-weight:900;display:inline;font-size:inherit;margin:0;padding:0}
+  .tut-cap em{font-style:normal;color:#D9541A;font-weight:900;display:inline;white-space:nowrap;font-size:inherit;margin:0;padding:0}
   .tut-lab{position:absolute;transform:translate(-50%,-50%) scale(.9);background:#fff;color:${AC_DARK};border:3px solid ${AC};border-radius:999px;
     padding:3px 16px 4px;font-size:23px;font-weight:900;white-space:nowrap;box-shadow:0 5px 14px rgba(0,0,0,.3)}
   .tut-lab.on{transform:translate(-50%,-50%) scale(1)}
