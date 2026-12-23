@@ -64,3 +64,7 @@ ol.k li{padding-left:7mm;text-indent:-7mm}
  .hit .hd,.hit.page .wd{outline:none}}
 sup{font-size:.68em;line-height:0;vertical-align:.45em}
 sub{font-size:.68em;line-height:0;vertical-align:-.18em}
+/* 英語版(build.js --en) */
+html[lang=en] .hd .ttl{letter-spacing:0;font-size:12pt}
+html[lang=en] .hd .ttl.l{font-size:10.6pt}
+html[lang=en] .w b.h{letter-spacing:.12em;text-indent:.12em}

@@ -44,7 +44,7 @@
   function bodyDoc(k) {
     return function (me, no) {
       var base = (window.PPS_BASE_PREFIX != null) ? window.PPS_BASE_PREFIX : (/\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.test(location.pathname) ? "../" : "");
-      me.client.innerHTML = '<iframe class="mw-frame" src="' + base + "docs/html/" + DOCF[k] + "-" + plantId() + '.html' + (no ? "#" + no : "") + '" title="' + esc(kname(k)) + '"></iframe>';
+      me.client.innerHTML = '<iframe class="mw-frame" src="' + base + PPSManuals.docFile(plantId(), DOCF[k], en() ? "en" : "ja") + (no ? "#" + no : "") + '" title="' + esc(kname(k)) + '"></iframe>';
     };
   }
   var BODY = {}; Object.keys(KINDS).forEach(function (k) { BODY[k] = bodyDoc(k); });
@@ -129,7 +129,7 @@
     // 言語を変えたら、開いているマニュアルの文字を作り直す
     new MutationObserver(function () {
       closeMenu();
-      Object.keys(open).forEach(function (k) { var me = open[k]; if (!me || !me.el.isConnected) return; me.setTitle(title(k)); BODY[k](me); });
+      Object.keys(open).forEach(function (k) { var me = open[k]; if (!me || !me.el.isConnected) return; me.setTitle(title(k)); BODY[k](me, PPSManuals.docSpot($("iframe", me.client)).slice(1)); });
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-plang"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

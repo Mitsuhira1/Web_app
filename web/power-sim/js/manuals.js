@@ -34,6 +34,8 @@
 
   // 手順書(tools/manual/)がある号機
   var PROC_KEYS = { pwr: true, bwr: true, rbmk: true, vver1200: true, gthtr300: true, candu6: true, bn800: true, steam: true, gtcc: true, hydro: true };
+  // 英語版(tools/manual/build.js --en)がある号機。英語・ロシア語の画面では英語版を開く
+  var EN_KEYS = { pwr: true, bwr: true };
   var DOCS = [
     ['overview', '概要|OVERVIEW'], ['emergency', '非常時運転手順書|EMERGENCY'], ['alarm', '警報処置手順書|ALARM RESPONSE'],
     ['quickstart', '起動・停止手順書|START / STOP'], ['manual', '運転技術規程|TECH STANDARDS'], ['guide', '操作説明|SIM GUIDE']
@@ -93,10 +95,17 @@
       table('初期条件|INITIAL CONDITIONS', ['番号|NO.', '運転状態|STATE', '出力|OUTPUT', '圧力・温度など|PRESS. / TEMP.', '主な機器|EQUIPMENT'], [7, 22, 12, 19, 40], o.ic, 'full');
   }
 
-  function docFrame(id, doc) {
-    return '<iframe class="man-frame" src="docs/html/' + esc(doc) + '-' + esc(id) + '.html" title="' + esc(doc) + '"></iframe>';
+  function docFile(id, doc, lang) { return 'docs/html/' + doc + '-' + id + (curLang(lang) === 'en' && EN_KEYS[id] ? '-en' : '') + '.html'; }
+  // 今見ている文書の番号(言語を替えても同じ文書の初めを開くため)
+  function docSpot(fr) {
+    var d = null, id = ''; try { d = fr && fr.contentDocument; } catch (e) {}
+    if (d) [].forEach.call(d.querySelectorAll('.page[id]'), function (p) { if (p.getBoundingClientRect().top < 40) id = p.id; });
+    return id && id !== 'top' ? '#' + id : '';
   }
-  function bodyHTML(id, doc) { return doc === 'overview' ? overviewHTML(id) : docFrame(id, doc); }
+  function docFrame(id, doc, lang, spot) {
+    return '<iframe class="man-frame" src="' + esc(docFile(id, doc, lang) + (spot || '')) + '" title="' + esc(doc) + '"></iframe>';
+  }
+  function bodyHTML(id, doc, lang) { return doc === 'overview' ? overviewHTML(id) : docFrame(id, doc, lang); }
 
   function renderUnitHTML(plantId, lang, opts) {
     var u = findUnit(plantId);
@@ -116,7 +125,9 @@
   function setLang(root, plantId, lang) {
     var art = root.querySelector('.man-doc');
     if (!art || art.getAttribute('data-unit') !== findUnit(plantId).id) return false;
-    art.setAttribute('data-l', curLang(lang));
+    var l = curLang(lang), was = art.getAttribute('data-l'), on = art.querySelector('[data-man-doc].on'), doc = on && on.getAttribute('data-man-doc'), id = art.getAttribute('data-unit');
+    art.setAttribute('data-l', l);
+    if (was !== l && doc && doc !== 'overview' && EN_KEYS[id]) { var body = art.querySelector('.man-body'); body.innerHTML = docFrame(id, doc, l, docSpot(body.querySelector('iframe'))); }
     return true;
   }
 
@@ -127,7 +138,7 @@
     if (!art) return;
     var doc = b.getAttribute('data-man-doc'), body = art.querySelector('.man-body');
     body.classList.toggle('doc', doc !== 'overview');
-    body.innerHTML = bodyHTML(art.getAttribute('data-unit'), doc);
+    body.innerHTML = bodyHTML(art.getAttribute('data-unit'), doc, art.getAttribute('data-l'));
     body.scrollTop = 0;
     art.querySelectorAll('[data-man-doc]').forEach(function (x) {
       x.classList.toggle('on', x === b);
@@ -137,7 +148,7 @@
 
   // openModal: 号機の画面の「マニュアル」ボタン(viewport.js)から。中身は js/manwin.js の窓
   window.PPSManuals = {
-    LIST: LIST, findUnit: findUnit, renderUnitHTML: renderUnitHTML, setLang: setLang,
+    LIST: LIST, findUnit: findUnit, renderUnitHTML: renderUnitHTML, setLang: setLang, docFile: docFile, docSpot: docSpot,
     openModal: function () { if (window.PPSManWin) window.PPSManWin.menu(); }
   };
 })();
