@@ -1,6 +1,6 @@
 /* 図の値を計算で作る → figdata.json(約 1 分)。node tools/manual/gthtr300/figdata.js
  * load : 定格から負荷設定を 10 MW ずつ 3 分ごとに 150 MW まで下げる(slow)、一度に下げる(fast)。[分, 電気出力 MW, 在庫量 %, バイパス弁 %, 炉出口 ℃]
- * cool : 定格からスクラムした後の燃料温度。gt = 4 分後に GT 復帰(60 ℃ で止める)、scs = SCS とバイパス弁 全閉、vcs = 何もしない、loca = 1 次系の破断で何もしない。[時間, ℃]
+ * cool : 定格からスクラムした後の燃料温度。gt = 4 分後に GT 復帰(60 ℃ で止め、SCS と在庫量 100 % で保つ)、scs = 2 分後から SCS、vcs = 何もしない、loca = 1 次系の破断で何もしない。[時間, ℃]
  * xe   : 定格の平衡から、スクラムした後(trip)と 50% にした後(half)のキセノン。[時間, 比] */
 "use strict";
 globalThis.window = globalThis;
@@ -16,10 +16,8 @@ function cool(m) {
   const s = mk(), A = [[0, Math.round(s.tFuel)]], t0 = s.t; if (m === "loca") s.injectFault({ type: "he.leak", value: 6 }); else s.scramTrip("手動");
   for (let t = 1; t <= 72 * 3600; t++) {
     if (m === "gt" && t === 240) { s.tgReset(); s.setSfc(true); s.setInv(.4); }
-    if (m === "gt" && !s.tgTripped && t > 240 && s.tGraph <= 60) { s.tgTrip("手動"); s.setScs(true); s._st = t; }
-    if (m === "gt" && s._st && t > s._st && s.rpm < 100 && s.bypass > 0) s.setBypass(0);
-    if (m === "gt" && s._st && t > s._st + 3600 && s.tGraph >= 200) { s.setBypassAuto(true); s.tgReset(); s.setSfc(true); }
-    if (m === "scs") { if (t === 120) s.setScs(true); if (t > 600 && s.rpm < 100 && s.bypass > 0) s.setBypass(0); }
+    if (m === "gt" && !s._st && t > 240 && s.tGraph <= 60) { s.tgTrip("手動"); s.setScs(true); s.setInv(1); s._st = t; }
+    if (m === "scs" && t === 120) s.setScs(true);
     s.step(1, 1); if (t % 600 === 0) A.push([+(t / 3600).toFixed(3), Math.round(s.tFuel)]);
   }
   return A;

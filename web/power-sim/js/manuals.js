@@ -856,15 +856,15 @@
           ['インベントリ・バイパス 22-01', '在庫量とバイパス弁の手動／自動。'],
           ['ガスタービン発電機 51-01', 'GT 復帰・SFC・遮断器・負荷設定 51-21・負荷変化率 51-22。'],
           ['前置冷却器・停止時冷却 25-01', '送風機・SCS。'],
-          ['スクラム・後備停止 63-1', '停止・RSS・スクラム復帰。']
+          ['スクラム・後備停止 63-01', '停止・RSS・スクラム復帰。']
         ],
         startup: [
-          '初期条件で「IC-02 高温待機」を選びます（模擬約 3 時間）。冷態（IC-03）からは約 8.8 時間です。',
+          '初期条件で「IC-02 高温待機」を選びます（模擬約 3 時間）。冷態（IC-03）からは約 9.9 時間です。',
           'GT 停止のままスクラム復帰します。',
           '制御棒を引き抜きます。周期は 100 s 程度にします。',
           '臨界にして SFC を入れます（約 40〜50 分）。',
           '自動にして炉出口 850 ℃ まで温めます。',
-          '正味出力が 0 以上になったら並列し、在庫量 100% で約 274 MWe にします。'
+          '正味出力が 0 以上になったら並列し、在庫量 100% で約 272 MWe にします。'
         ],
         protections: [
           ['中性子出力', '105% 警報・引抜阻止 / > 110% スクラム', '挿入する'],
@@ -888,8 +888,8 @@
         overview: 'Helium-cooled, graphite-moderated HTGR driving a gas turbine directly with 850 °C helium. Models 90 hexagonal block fuel columns, recuperator and precooler, inventory and bypass-valve control of power and speed, scram and reserve shutdown system RSS.',
         specs: [['Thermal / Electric', '600 MWt / 275 MWe'], ['Core In / Out', '590 °C / 850 °C'], ['Helium', '7.0 MPa / 444 kg/s'], ['Speed', '3,600 rpm'], ['Fuel', '90 hexagonal block columns']],
         ics: [['IC-01', 'Rated Power', '275 MWe'], ['IC-02', 'Hot Standby', 'Subcritical, GT stopped'], ['IC-03', 'Cold Shutdown', 'All rods in']],
-        controls: [['Rods 13-11', 'Manual/auto, core/reflector rods, outlet temperature set 13-12 (400–860 °C).'], ['Inventory / Bypass 22-01', 'Inventory and bypass valve manual/auto.'], ['GT Generator 51-01', 'Reset, SFC, breaker, load set 51-21, rate 51-22.'], ['Precooler / SCS 25-01', 'Fans and shutdown cooling.'], ['Scram / RSS 63-1', 'Trip, RSS, reset.']],
-        startup: ['Select IC-02 Hot Standby (about 3 h). From IC-03 cold, about 8.8 h.', 'Reset scram with GT stopped.', 'Withdraw rods, period about 100 s.', 'Reach criticality and start SFC (about 40–50 min).', 'Switch to auto and heat to 850 °C outlet.', 'Sync once net output ≥0, inventory 100%, about 274 MWe.'],
+        controls: [['Rods 13-11', 'Manual/auto, core/reflector rods, outlet temperature set 13-12 (400–860 °C).'], ['Inventory / Bypass 22-01', 'Inventory and bypass valve manual/auto.'], ['GT Generator 51-01', 'Reset, SFC, breaker, load set 51-21, rate 51-22.'], ['Precooler / SCS 25-01', 'Fans and shutdown cooling.'], ['Scram / RSS 63-01', 'Trip, RSS, reset.']],
+        startup: ['Select IC-02 Hot Standby (about 3 h). From IC-03 cold, about 9.9 h.', 'Reset scram with GT stopped.', 'Withdraw rods, period about 100 s.', 'Reach criticality and start SFC (about 40–50 min).', 'Switch to auto and heat to 850 °C outlet.', 'Sync once net output ≥0, inventory 100%, about 272 MWe.'],
         protections: [['Neutron Power', '105% rod block / > 110% scram', 'Insert rods'], ['Period (< 10%)', '< 33 s rod block / < 10 s scram', 'Stop withdrawal'], ['Core Outlet', '> 870 °C rod block / > 900 °C scram', 'Check setback'], ['Fuel Max', '> 1,400 °C scram', 'Reduce power'], ['He Flow', '< 30% scram', 'Check GT / SFC'], ['Speed', '> 3,780 rpm alarm / > 3,960 rpm GT trip', 'Check bypass valve']],
         emergency: ['Manual trip: cover → trip. 30 rod pairs drop in about 8 s, GT trips, bypass opens fully. Use RSS if not shut down.', 'Start SCS if helium pressure falls.', 'Load rejection gives a setback, not a scram.'],
         tips: ['The He low-pressure setpoint follows inventory and speed.', 'Cooling the core adds reactivity; approach criticality slowly from hot standby.']

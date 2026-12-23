@@ -15,7 +15,7 @@ const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(
 ok(alm.length === 20 && wd.length === 20 && alm.every((n, i) => n === wd[i]), "主操作盤の警報窓 20 枚の題と並び " + alm.filter((n, i) => n !== wd[i]).join(" "));
 // ほかの盤の警報窓
 const docOf = no => { const i = H.alarm.indexOf(`id="ARP-GTHTR300-${no}"`), j = H.alarm.indexOf(`id="ARP-GTHTR300-${+no + 1}"`); return i < 0 ? "" : sq(txt(H.alarm.slice(i, j < 0 ? undefined : j))); };
-const anns = [...tabs.matchAll(/ann\('(\d\d-\d\d)', (\[\[[^]*?\]\])\)/g)].map(m => [m[1], eval(m[2]).map(a => sq(a[0]))]), order = ["13-82", "22-21", "34-31", "25-21", "22-31", "52-31", "54-21", "63-12"];
+const anns = [...tabs.matchAll(/ann\('(\d\d-\d\d)', (\[\[[^]*?\]\])\)/g)].map(m => [m[1], eval(m[2]).map(a => sq(a[0]))]), order = ["13-82", "22-41", "34-31", "25-21", "22-31", "52-31", "54-21", "63-12"];
 const lost = []; let na = 0;
 anns.forEach(([t, w]) => { const d = docOf(21 + order.indexOf(t)); if (!d.includes(t)) lost.push(t); w.forEach(n => { na++;
   const p = n.replace(/高高$/, ""); if (!d.includes(n) && !(/^送風機[1-4]停止$/.test(n) && d.includes("送風機1〜4停止")) && !(p !== n && d.includes(p + "高・高高")) && !d.includes(n.replace(/高$/, "高・高高"))) lost.push(t + n); }); });
@@ -44,7 +44,7 @@ docs.forEach(d => { const t = JSON.stringify(d.blocks).replace(/<[^>]*>/g, "");
 ok(sn > 40 && !wrong.length, `手順の番号の指し先 ${sn} か所 ${wrong.join(" / ")}`);
 // 設定値(盤と同じ計算の中の数)
 const eng = rd("js/plants/engine-gthtr300.js"), om = sq(txt(H.manual));
-const V = [["出力高", "105%", /N_HI = this\.n > 1\.05/], ["炉出口高", "870℃", /T_OUT_HI = [^;]*> 870/], ["燃料温度高", "1,250℃", /FUEL_HI = [^;]*> 1250/], ["黒鉛温度高", "1,000℃", /GRAPH_HI = [^;]*> 1000/], ["He圧力高", "7.3MPa", /P_HI = this\.p > 7\.3/], ["圧縮機入口高", "40℃", /COMP_IN_HI = [^;]*> 40/], ["再生器入口高", "640℃", /REC_HI = [^;]*> 640/], ["過速度", "3,780rpm", /OVSP = this\.rpm > DEF\.rpmRated \* 1\.05/],
+const V = [["出力高", "105%", /N_HI = this\.n > 1\.05/], ["炉出口高", "870℃", /T_OUT_HI = [^;]*> 870/], ["燃料温度高", "1,250℃", /FUEL_HI = [^;]*> 1250/], ["黒鉛温度高", "1,000℃", /GRAPH_HI = [^;]*> 1000/], ["He圧力高", "7.3MPa", /P_HI = pI > 7\.3/], ["圧縮機入口高", "40℃", /COMP_IN_HI = [^;]*> 40/], ["再生器入口高", "640℃", /REC_HI = [^;]*> 640/], ["過速度", "3,780rpm", /OVSP = this\.rpm > DEF\.rpmRated \* 1\.05/],
   ["炉出口温度高（21-12）", "900℃", /this\.tCoreOut > 900/], ["燃料温度高（21-13）", "1,400℃", /this\.tFuel > 1400/], ["He圧力高（22-11）", "7.6MPa", /this\.p > 7\.6/], ["過速度（51-01）", "3,960rpm", /this\.rpm > R \* 1\.1 /]];
 const vb = V.filter(([a, b, r]) => !om.includes(a + b) || !r.test(eng)); ok(!vb.length, `設定値 ${V.length} 種 ${vb.map(v => v[0]).join(" ")}`);
 // 画面とのつなぎ
