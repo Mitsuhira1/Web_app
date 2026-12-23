@@ -165,6 +165,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
      <button class="setopt icbtn" data-ic="hotStandby">IC-02 高温待機</button>
      <button class="setopt icbtn" data-ic="cold">IC-03 冷態停止</button>
     </span>
+    <span class="setrow"><span class="setlab">表示言語</span>
+     <button class="setopt langbtn" data-lang="ja">日本語</button>
+     <button class="setopt langbtn" data-lang="en">English</button>
+     <button class="setopt langbtn" data-lang="ru">Русский</button>
+    </span>
    </span>
   </span>
  </div>
@@ -274,13 +279,18 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <div id="recTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" id="diaWrap" style="height:100%;padding:0;background:#3f4448"></div></div>
 </div></main>
+<script src="../js/i18n-ru.js"></script>
+<script src="../js/i18n-en-mp.js"></script>
 <script src="../js/manuals.js"></script>
+<script src="../js/i18n-canvas.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/manwin.js"></script>
 <script src="../js/difficulty.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/engine-gthtr300.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/mp-plant.js"></script>
 <script src="../js/plants/sbo.js"></script>
 <script src="../js/motor-bus.js"></script>
 <script src="../js/op-limits.js"></script>
@@ -291,13 +301,17 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="../js/mastation.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/dial.js"></script>
+<script src="../js/snap-delta.js"></script>
+<script src="../js/multiplayer.js"></script>
 <script src="../js/ctlsw.js"></script>
 <script src="../js/bop-common.js"></script>
 <script src="../js/azcover.js"></script>
+<script src="./gthtr300-i18n.js"></script>
 <script src="./gthtr300-ui.js"></script>
 <script src="./gthtr300-tabs.js"></script>
 <script src="../js/mimic.js"></script>
 <script src="../js/np-sysdiag.js"></script>
+<script src="../js/i18n-page.js"></script>
 <script src="../js/dcstop.js"></script>
 <script src="../js/seg.js"></script>
 <script src="../js/panel-std.js"></script>
