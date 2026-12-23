@@ -95,12 +95,12 @@ console.log('\n=== 2号機 PWR 412型 (js/pwr-bop.js) ===');
 
   test('PWR PORV開で加圧器逃がしタンク PRT 昇温・昇圧', function () {
     var t0 = bop.getState().prt.tempC, p0 = bop.getState().prt.pressKPa;
-    bop.act('porv-open');
+    bop.sim.valveCmd('porv1', true);
     for (var i = 0; i < 20; i++) bop.step(1, 2);
     var s = bop.getState();
     assert.ok(s.prt.tempC > t0 + 5, 'PRT heated: ' + t0 + '->' + s.prt.tempC);
     assert.ok(s.prt.pressKPa > p0 + 40, 'PRT pressurized: ' + p0 + '->' + s.prt.pressKPa);
-    bop.act('porv-close');
+    bop.sim.valveCmd('porv1', false);
   });
 
   test('PWR SG伝熱管リークで主蒸気 N-16 上昇 & HEPA取替で差圧回復', function () {

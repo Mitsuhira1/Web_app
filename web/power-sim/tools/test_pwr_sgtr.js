@@ -14,7 +14,7 @@ ok(tSi > 0 && tSi < 600, '安全注入が自動起動 (' + tSi + ' 秒)');
 ok(!g.mfwCmd[0] && !g.mfwCmd[1], '安全注入信号で主給水隔離');
 ok(g.sgtrBias > 0.1, '破損 SG の水位が他より上がる (+' + (g.sgtrBias * 100).toFixed(0) + '%)');
 // 隔離・冷却・減圧
-s.valveCmd('msiv1', false); s.valveCmd('fiv1', false); s.valveCmd('afwD1', false); s.arvAuto = false; s.setArv(0.6);
+s.valveCmd('arvB1', false); s.valveCmd('msiv1', false); s.valveCmd('fiv1', false); s.valveCmd('afwD1', false); s.arvAuto = false; s.setArv(0.6);
 for (let t = 601; t <= 1500; t++) s.step(1);
 s.setArv(0.15);
 for (let t = 1501; t <= 1800; t++) s.step(1);

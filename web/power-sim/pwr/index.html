@@ -504,7 +504,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="strip"><span class="nm"><span class="tno">36-14</span>PRT 圧力</span><div class="bar" data-range="0,800"><div class="rz" style="left:85%;right:0"></div><div class="mk" data-bm="prtP"></div></div><span class="dig val"><span data-bv="prtP">120</span><span class="unit">kPa</span></span></div>
    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px">
     <div class="pps-cells">
-     <div><span class="lab">逃がし弁 PORV</span><button data-bact="porv-open" data-bo="porvO" data-lens="am">開</button><button data-bact="porv-close" data-bo="porvC">閉</button></div>
+     <div><span class="lab">逃がし弁 PORV</span><span class="grow"><span class="ind sq" data-lens="rd" data-bo="porvO">開</span><span class="ind sq" data-lens="gn" data-bo="porvC">閉</span></span></div>
     </div>
     <div class="kvc" style="flex:1;min-width:0;margin:0">
      <div class="kv"><span class="lab">加圧器 ヒータ</span><span class="dig w104"><span data-bv="htrPct">0</span><span class="unit">%</span></span></div>
@@ -733,7 +733,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <div class="strip"><span class="nm"><span class="tno">62-22</span>窒素圧力</span><div class="bar" data-range="0,6"><div class="rz lft" style="left:0;width:55%"></div><div class="mk" data-bm="accP"></div></div><span class="dig val"><span data-bv="accP">4.25</span><span class="unit">MPa</span></span></div>
     <div class="strip"><span class="nm"><span class="tno">62-23</span>タンク水位</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:30%"></div><div class="mk" data-bm="accL"></div></div><span class="dig val"><span data-bv="accL">68</span><span class="unit">%</span></span></div>
     <div style="display:flex;align-items:flex-end;justify-content:space-between">
-     <div class="pps-cells"><div><span class="lab">電動隔離弁</span><button data-bact="acc-open" data-bo="accO">開</button><button data-bact="acc-close" data-bo="accC">閉</button></div></div>
+     <div class="pps-cells"><div><span class="lab">電動隔離弁</span><button data-bact="acc-open" data-bo="accO">開</button><button data-bact="acc-close" data-bo="accC">閉</button></div><div><span class="lab">圧力低 SI</span><span class="brow b2"><button data-bact="si-blk" data-bo="siBlk">阻止</button><button data-bact="si-unblk" data-bo="siUnblk">解除</button></span></div></div>
      <div class="kvc" style="margin:0"><div class="kv"><span class="lab">ACC 注入流量</span><span class="dig w104"><span data-bv="accF">0</span><span class="unit">t/h</span></span></div></div>
     </div>
    </div>

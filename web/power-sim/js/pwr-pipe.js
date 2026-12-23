@@ -25,12 +25,12 @@
   // ---------- 主蒸気 ----------
   function pSteam(m) {
     var p = m.pipe, tag = m.tag, dig = m.dig;
-    tag("SG 圧力", 30, 14); dig("sgp", "MPa", 30, 30, 84, 3, 2);
+    tag("SG 圧力 MPa", 30, 14);
     Y.forEach(function (y, k) {
-      sg(m, 30, y, k + 1);
+      sg(m, 30, y, k + 1); dig("sgp" + k, "", 36, y - 2, 62, 3, 2);
       p([[104, y], [600, y]], C.steam, 7, false, [[0, 0.62]]);
-      p([[210, y], [210, y - 52]], C.steam, 5); m.arrow(210, y - 60, "u", C.steam); m.valve("arv" + (k + 1), 210, y - 26, "v", true);
-      tag("ARV-" + (k + 1), 224, y - 40); if (k === 0) tag("大気へ", 222, y - 68);
+      p([[150, y], [150, y - 40], [286, y - 40]], C.steam, 5); m.arrow(294, y - 40, "r", C.steam);
+      m.valve("arvB" + (k + 1), 190, y - 40, "h"); tag("元弁", 190, y - 70, "ca"); m.valve("arv" + (k + 1), 246, y - 40, "h", true); tag("ARV-" + (k + 1), 246, y - 78, "ca"); if (k === 0) tag("大気へ", 308, y - 48);
       m.valve("msiv" + (k + 1), 380, y, "h"); tag("MSIV-" + (k + 1), 380, y - 30, "ca");
       dig("sf" + k, "t/h", 448, y + 9, 84, 4);
     });
@@ -140,9 +140,9 @@
       // 主蒸気
       var tf = Math.max(0, st.steamFlowFrac * Rt), df = Math.max(0, (st.steamDumpFrac || 0) * Rt), arv = Math.max(0, (st.arvFlowFrac || 0) * Rt);
       var msum = 0, k; for (k = 1; k <= 4; k++) msum += F("msiv" + k);
-      for (k = 0; k < 4; k++) { var lf = msum > 0 ? (tf + df) * F("msiv" + (k + 1)) / msum : 0; D["sf" + k] = f0(cl(fl(lf, 0.006, "sf" + k), 0, 9999)); V["msiv" + (k + 1)] = v("msiv" + (k + 1)); V["arv" + (k + 1)] = { pos: st.arvPos || 0 }; }
+      for (k = 0; k < 4; k++) { var lf = msum > 0 ? (tf + df) * F("msiv" + (k + 1)) / msum : 0; D["sf" + k] = f0(cl(fl(lf, 0.006, "sf" + k), 0, 9999)); V["msiv" + (k + 1)] = v("msiv" + (k + 1)); V["arv" + (k + 1)] = { pos: st.arvP4 ? st.arvP4[k] : st.arvPos || 0 }; V["arvB" + (k + 1)] = v("arvB" + (k + 1)); D["sgp" + k] = Math.max(0, (st.sgP4 ? st.sgP4[k] : st.sgPressureMPa) + n("sgp" + k, 0.004, 3)).toFixed(2); }
       dial.tf = fl(tf, 0.005, "tf"); dial.df = fl(df, 0.01, "df"); dial.arv = fl(arv, 0.01, "arv"); dial.sgp = Math.max(0, st.sgPressureMPa + n("sgp", 0.004, 3));
-      D.tf = f0(cl(dial.tf, 0, 9999)); D.df = f0(cl(dial.df, 0, 9999)); D.sgp = dial.sgp.toFixed(2);
+      D.tf = f0(cl(dial.tf, 0, 9999)); D.df = f0(cl(dial.df, 0, 9999));
       V.tcv = { pos: st.turbineTripped ? 0 : st.turbineValve }; V.dump = { pos: cl((st.steamDumpFrac || 0) / 0.6, 0, 1) };
       // 補助給水の流量(engine-pwr.js の実際の流量。止めた台の分は入らない)
       var dsum = 0, er = st.afwElecRun || [false, false];

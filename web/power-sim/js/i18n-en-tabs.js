@@ -2,6 +2,12 @@
  * 各ページの I18N に無い言葉だけを足す(ページの中の訳が先)。ロシア語はこの英語を js/i18n-ru.js が置き換える。
  * ボタン・札の幅は日本語と英語の広い方に決まる(js/lang-lock.js)ので、日本語より長くしない。入らなければ英語を短くする。 */
 window.PPS_EN_TABS = {
+  "圧力低 SI": "LOW PRESS SI",
+  "SG 圧力 MPa": "SG PRESS MPa",
+  "圧力低 安全注入 阻止": "LOW PRESSURE SI BLOCKED",
+  "圧力低 安全注入 阻止 解除": "LOW PRESSURE SI UNBLOCKED",
+  "圧力低 安全注入の阻止 自動解除 (P-11)": "LOW PRESSURE SI AUTO-UNBLOCKED (P-11)",
+  "一次圧力 <= 13.8 MPa 必要 (P-11)": "NEEDS RCS PRESS <= 13.8 MPa (P-11)",
   "タービン 軸受": "TURB BEARING",
   "タービン 軸受は故障中": "TURB BEARING FAILED",
   "発電機は故障中": "GENERATOR FAILED",
