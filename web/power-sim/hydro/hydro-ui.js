@@ -40,7 +40,7 @@
   var selRep = null, selEq = null;
   var repRows = null, repWins = {};
   var noticeTimer = null, built = false, lastBs = null;
-  var syncPhase = 0, lastPhaseT = 0;
+  var lastMsgT = -1;
 
   var AUX_TRENDS = [
     { k: 'mw',     label: '合計出力',   color: '#b8321f', get: function (p) { return p.mw; },     lo: -2000, hi: 2000, dec: 0, unit: 'MW' },
@@ -230,7 +230,7 @@
     }
     var st = bs.core, P = global.PowerPlantSimHydro && global.PowerPlantSimHydro.PLANT;
     var qBase = st.mode === 'pump' ? ((P ? P.qPumpRatedTotalM3s : 485) / 6) : ((P ? P.qGenRatedTotalM3s : 594) / 6);
-    var qNow = st.unitsOnline > 0 ? (Math.abs(st.flowM3s) / st.unitsOnline / qBase) : 0;
+    var qNow = st.unitsWater > 0.05 ? (Math.abs(st.flowM3s) / st.unitsWater / qBase) : 0;
     var eNow = (st.turbineEta || 0) * 100;
     if (eNow >= 28 && qNow > 0.02) {
       ctx.fillStyle = st.roughZoneIndex >= 0.5 ? '#c22e14' : '#141614';
@@ -504,10 +504,9 @@
     var cav = st.cavitation || { sigmaReq: 0, sigmaPlant: 0, margin: 2.5 };
     var rtPct = st.roundTripEfficiency != null ? (st.roundTripEfficiency * 100) : 0;
     var genHz = st.synchronized ? gr.gridHz : (st.speedRpm / 360 * 60);
-    var dtPh = Math.max(0, st.t - lastPhaseT);
-    lastPhaseT = st.t;
-    if (!st.synchronized) syncPhase = (syncPhase + (genHz - gr.gridHz) * 360 * Math.min(dtPh, 0.25)) % 360;
-    else syncPhase = 0;
+    // 計算の中から出た知らせ(保護停止・振動の増大など)
+    var ms = bs.msgs || [], mL = ms[ms.length - 1];
+    if (mL && mL.t > lastMsgT) { if (lastMsgT >= 0 && !/^インターロック /.test(mL.text)) showNotice(mL.text); lastMsgT = mL.t; }
 
     if (hist.length === 0 || st.t - lastHistT >= 2) {
       lastHistT = st.t;
@@ -524,7 +523,7 @@
       });
       if (hist.length > 620) hist.shift();
       var qBase = st.mode === 'pump' ? ((P ? P.qPumpRatedTotalM3s : 485) / 6) : ((P ? P.qGenRatedTotalM3s : 594) / 6);
-      var qNow = st.unitsOnline > 0 ? (Math.abs(st.flowM3s) / st.unitsOnline / qBase) : 0;
+      var qNow = st.unitsWater > 0.05 ? (Math.abs(st.flowM3s) / st.unitsWater / qBase) : 0;
       if (qNow > 0.02 && st.turbineEta > 0.25) {
         hillTrail.push({ q: qNow, e: st.turbineEta * 100 });
         if (hillTrail.length > 120) hillTrail.shift();
@@ -538,7 +537,7 @@
     var B = global.HydroBOP;
     var rateK = (B && B.TARIFF_KYEN && B.TARIFF_KYEN[gr.tariff]) || 13.0;
     var linesN = (gr.line1Closed ? 1 : 0) + (gr.line2Closed ? 1 : 0);
-    var busKv = (gr.loopLost || linesN === 0) ? (st.mode !== 'standby' && st.speedRpm > 300 ? 485 : 0) : 500;
+    var busKv = (gr.loopLost || linesN === 0) ? 0 : 500;   // 500kV 母線。負荷遮断の後は主機からも切れている
     var modeMap = { gen: '発電', pump: '揚水', condenser: '調相', stop: '停止' };
 
     var V = {
@@ -630,6 +629,12 @@
       tPeak: gr.tariff === 'peak', tMid: gr.tariff === 'mid', tOff: gr.tariff === 'offpeak',
       malOn: bs.malfunctions, malOff: !bs.malfunctions
     };
+    var pw2 = bs.auxPower !== false;   // 補機の電気が無い間は、運転にしてあっても回っていない
+    [['opu', aux.opu.pumps], ['cmp', aux.air.cmp], ['cw', aux.cw.pumps], ['sump', aux.sump.pumps]].forEach(function (q) {
+      q[1].forEach(function (p, i) { var r = p.run && !p.bad && pw2; O[q[0] + (i + 1) + 'On'] = r; O[q[0] + (i + 1) + 'Off'] = !r; });
+    });
+    var BL = { igO: ww.intakeOpen && st.gatePos < 0.999, igC: !ww.intakeOpen && st.gatePos > 0.001 };   // 動いている途中は点滅
+    us.forEach(function (u) { var k = 'u' + u.id; BL[k + (u.ivOpen ? '_ivO' : '_ivC')] = u.ivMove; BL[k + (u.bypOpen ? '_bypO' : '_bypC')] = u.bypMove; });
     us.forEach(function (u) {
       var k = 'u' + u.id;
       O[k + '_bypO'] = u.bypOpen; O[k + '_bypC'] = !u.bypOpen;
@@ -643,6 +648,7 @@
       var k = el.dataset.bo;
       if (!(k in O)) return;
       el.classList.toggle('on', !!O[k]);
+      el.classList.toggle('blink', !!BL[k] && !!O[k]);
       if (el.classList.contains('nosq')) {
         el.classList.toggle('gn', /_gen$|_ivO$|_bypO$/.test(k) && !!O[k]);
         el.classList.toggle('bl', /_pmp$|_airO$/.test(k) && !!O[k]);
@@ -720,7 +726,7 @@
         PPDial.set('dHydMW', Math.abs(pw));
       }
       var nd = $('#syncNeedle');
-      if (nd) nd.setAttribute('transform', 'rotate(' + syncPhase.toFixed(1) + ' 50 50)');
+      if (nd) nd.setAttribute('transform', 'rotate(' + (st.syncPhaseDeg || 0).toFixed(1) + ' 50 50)');
       drawTrend($('#trendAuxGridC'), [
         { get: function (p) { return p.opuP; },  lo: 1.0, hi: 4.5,  dec: 1, unit: 'OPU', color: '#b8321f' },
         { get: function (p) { return p.airP; },  lo: 0.1, hi: 0.85, dec: 2, unit: '空気', color: '#27407e' },
@@ -751,7 +757,7 @@
   }
 
   function reset() {
-    hist = []; hillTrail = []; lastHistT = -99;
+    hist = []; hillTrail = []; lastHistT = -99; lastMsgT = -1;
     selRep = null; selEq = null;
     var rws = $('#rewSel'); if (rws) rws._cnt = -1;
   }

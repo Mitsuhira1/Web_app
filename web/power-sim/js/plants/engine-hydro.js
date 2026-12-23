@@ -90,7 +90,7 @@
 
   var INITIAL_CONDITIONS = {
     rated:   { id: 'rated',   name: '定格発電中',     mode: 'generate', loadFrac: 1.0, upperFrac: 0.75 },
-    load50:  { id: 'load50',  name: '50%発電中',      mode: 'generate', loadFrac: 0.5, upperFrac: 0.60 },
+    load50:  { id: 'load50',  name: '50%発電中',      mode: 'generate', loadFrac: 0.5, upperFrac: 0.60, units: 4 },
     pumping: { id: 'pumping', name: '定格揚水中',     mode: 'pump',     loadFrac: 1.0, upperFrac: 0.35 },
     standby: { id: 'standby', name: '待機 (両池中位)', mode: 'standby', loadFrac: 0,   upperFrac: 0.50 }
   };
@@ -144,11 +144,19 @@
     var P = PLANT;
     this.ic = ic; this.def = P; this.t = 0;
     this.mode = ic.mode;                                   // 'generate' | 'pump' | 'standby'
-    this.unitsOnline = P.units;
+    this.unitsOnline = ic.units || P.units;                // 運転台数(待機中は、次に起動する台数)
+    this.uRun = []; for (var ui = 0; ui < P.units; ui++) this.uRun.push(ui < this.unitsOnline);   // どの台か(1〜6号)
+    this.noWaterS = [0, 0, 0, 0, 0, 0];
+    this.ivSeq = ['', '', '', '', '', ''];                 // 主操作盤の「入口弁 開」: バイパス弁 → 入口弁 → バイパス弁 閉 の途中
+    this.gatePos = 1; this.gateCmd = 1;                    // 取水ゲート(全開 ⇔ 全閉 120 秒)
+    this.dfimSet = [310, 310]; this.dfimMW = [310, 310];   // 5・6号の揚水入力 [MW] 指令・今の値
+    this.prot = null;                                      // 保護の「使用」(hydro-bop.js のインターロック盤が毎回入れる)
+    this.loadHold = false;                                 // サージ水位が大きい間の 起動・負荷変更 阻止
+    this.stopAfter = false; this.tripCause = '';           // 保護で止める途中(ガイドベーン全閉で停止)・その原因
+    this.syncPhase = 0; this.syncReq = false; this.cavS = 0; // 同期検定器の位相 [度]・遮断器の投入待ち・キャビテーションの続いた時間
     // 主操作盤の機器 (2026-12-09 監査: 表示だけだったボタンを実働化)。系統は 3 つ、各 2 台までの集約モデル
     this.airOn = [true, true, true];        // 給気 (圧縮空気): 切ったまま運転を続けると約 2 分で調速機圧が落ち、その系統は停止
     this.airTimer = [0, 0, 0];
-    this.valveMan = [null, null, null];     // 入口弁: null=自動 (台数に追随), true=手動 開, false=手動 閉
     this._pvInit(); // 配管操作の盤の弁 (入口弁・バイパス弁・吸出し管ゲート。js/plants/pipe-valves.js)
     this.upperVolumeM3 = P.usableVolumeM3 * ic.upperFrac;
     this.lowerVolumeM3 = P.usableVolumeM3 * (1 - ic.upperFrac) + (P.lowerTotalM3 - P.usableVolumeM3) * 0;
@@ -176,9 +184,11 @@
     this.alarms = []; this.events = [];
     this.hydroCal = 1.0;
     // 定格点で釣り合うよう同定: 定格流量・定格落差での計算出力が公表出力に一致する係数 (IC非依存)
+    var run0 = this.uRun, mode0 = this.mode; this.uRun = [true, true, true, true, true, true]; this.mode = 'generate';   // 係数は 6 台・発電で決める
     var stRated = this._hydraulics(1.0, P.grossHeadRatedM);
     var pRatedCalc = this._genPowerMW(stRated);
     if (pRatedCalc > 1) this.hydroCal = P.ratedGrossMW / pRatedCalc;
+    this.uRun = run0; this.mode = mode0;
     if (ic.mode === 'standby') this.speedRpm = 0;
     // 部分負荷発電 IC では目標出力に釣り合う初期ガイドベーン開度を二分探索で求める
     if (ic.mode === 'generate' && ic.loadFrac > 0 && ic.loadFrac < 0.99) {
@@ -199,6 +209,7 @@
       this.currentEta = s0.q > 0.5 ? turbineEta((s0.q / this.unitsOnline) / (P.qGenRatedTotalM3s / P.units), s0.hNet / P.designHeadM, 1) : 0;
       this.currentRough = s0.q > 0.5 ? roughZoneIndex((s0.q / this.unitsOnline) / (P.qGenRatedTotalM3s / P.units), s0.hNet / P.designHeadM, 1) : 0;
     } else if (ic.mode === 'pump') {
+      this._pbMW = this._pumpBaseMW(HgInit);
       var qP0 = this._pumpFlow(this.gv, HgInit);
       var hLossP0 = P.lossK * qP0 * qP0;
       this.flowM3s = -qP0;
@@ -214,11 +225,19 @@
     this.currentCavitation = cavitationMargin(Math.abs(this.flowM3s) / Math.max(this.unitsOnline, 1), Math.max(this.currentHead.net, 1), 1);
   }
 
-  // 水が通れる台数: 運転中の台数 × (入口弁と吸出し管ゲートが開いている台の割合)。弁は 1 台ずつ (6 台)
+  var LOWER_DEAD = PLANT.lowerTotalM3 - PLANT.usableVolumeM3;   // 下池の有効水位より下の水 [m3](約 206 万 m³。有効容量の 12 %)
+  // 水が通れる台数: 運転中の台ごとの (入口弁 × 吸出し管ゲート) の合計 × 取水ゲート × 池に水があるか。
+  // 揚水では、5・6号(可変速)を回転で決まる入力の割合で数える(定速機 1 台の入力 = 1)
+  var VF = function (p) { p = clamp(p, 0, 1); return 1 - Math.pow(1 - p, 3); };
+  HydroSim.prototype._uWater = function (k) { return this.pvF('iv' + (k + 1)) * this.pvF('dg' + (k + 1)); };
+  HydroSim.prototype._uWeight = function (k) { return this.mode === 'pump' && k >= 4 ? clamp(this.dfimMW[k - 4] / (this._pbMW || 312), 0.6, 1.3) : 1; };
+  HydroSim.prototype._srcF = function () {
+    var P = PLANT, src = this.mode === 'pump' ? this.lowerVolumeM3 + LOWER_DEAD : this.upperVolumeM3;
+    return VF(this.gatePos) * clamp(src / P.usableVolumeM3 / 0.004, 0, 1);
+  };
   HydroSim.prototype._uOn = function () {
-    var P = PLANT, s = 0;
-    for (var k = 1; k <= P.units; k++) s += this.pvF('iv' + k) * this.pvF('dg' + k);
-    return this.unitsOnline * s / P.units;
+    var s = 0; for (var k = 0; k < PLANT.units; k++) if (this.uRun[k]) s += this._uWater(k) * this._uWeight(k);
+    return s * this._srcF();
   };
   HydroSim.prototype._grossHead = function () {
     var P = PLANT;
@@ -259,6 +278,12 @@
     var q = gv * qBEPtotal * Math.sqrt((P.grossHeadRatedM + P.lossK * qBEPtotal * qBEPtotal) / Math.max(Hgross + P.lossK * qBEPtotal * qBEPtotal, 1));
     return clamp(q, 0, qBEPtotal * 1.15);
   };
+  // 今の落差で、定速機 1 台が揚水する時の入力 [MW](5・6号の入力の割合を決める基準)
+  HydroSim.prototype._pumpBaseMW = function (Hgross) {
+    var P = PLANT, Qt = P.qPumpRatedTotalM3s, h = P.lossK * Qt * Qt, q = 0.9 * Qt / P.units * Math.sqrt((P.grossHeadRatedM + h) / Math.max(Hgross + h, 1));
+    var ht = Hgross + P.lossK * Math.pow(q * P.units, 2);
+    return RHO * G * q * ht / pumpEta(q / (Qt / P.units)) / P.etaMotor / 1e6;
+  };
   HydroSim.prototype._pumpInputMW = function (qPump, Hgross) {
     var P = PLANT;
     if (qPump <= 0.01) return 0;
@@ -291,12 +316,16 @@
     if (this.coverFail && mode !== 'standby') { this._event('IL_FAIL', '起動不可: 水車 上蓋 破損・発電所内 浸水'); return false; }
     if (mode === 'pump' && turning) { this._event('IL_FAIL', '揚水起動不可: 回転中 (止まるのを待つ)'); return false; }
     if (mode === 'generate' && (this.mode === 'pump' || (this.rotDir < 0 && turning))) { this._event('IL_FAIL', '発電起動不可: 揚水の向きに回転中 (止まるのを待つ)'); return false; }
-    this.mode = mode;
-    this.synchronized = false; this.isolated = false;
-    if (mode === 'standby') { this.gvTarget = 0; this.startSeq = null; this._event('MODE', '停止 (解列・ガイドベーン 閉)'); return true; }
+    if (mode !== 'standby' && this.loadHold) { this._event('IL_FAIL', '起動阻止: サージ水位 高 (収まるのを待つ)'); return false; }
+    var unload = mode === 'standby' && this.mode === 'generate' && this.synchronized;
+    this.mode = mode; this.syncReq = false; this.stopAfter = false;
+    if (mode !== 'standby') this.tripCause = '';
+    // 発電の停止: ガイドベーンを閉じて出力を絞り切ってから解列する(出力を持ったまま切り離すと回転が上がるため)
+    this.synchronized = unload; this.isolated = false;
+    if (mode === 'standby') { this.gvTarget = 0; this.startSeq = null; this._event('MODE', unload ? '停止 (ガイドベーン 閉)' : '停止 (解列・ガイドベーン 閉)'); return true; }
+    this.gvRatePerS = 1 / 12; this.govAuto = true;
     if (mode === 'generate') {
       this.rotDir = 1; this.startSeq = { kind: 'gen', t: 0, ok: 0 };
-      if (this.govAuto && this.powerDemandMW <= 0) this.powerDemandMW = P.ratedGrossMW * 0.5;
       this._event('MODE', '発電起動 (昇速中)');
     }
     if (mode === 'pump') {
@@ -314,41 +343,75 @@
     if (ratePerS) this.gvRatePerS = clamp(ratePerS, 0.02, 20);
     this.govAuto = false;
   };
-  HydroSim.prototype._sysUnits = function (i) { return clamp(this.unitsOnline - i * 2, 0, 2); };
-  HydroSim.prototype.valveOpenAt = function (i) { return this.valveMan[i] != null ? this.valveMan[i] : this._sysUnits(i) > 0; };
+  HydroSim.prototype._sysUnits = function (i) { return (this.uRun[i * 2] ? 1 : 0) + (this.uRun[i * 2 + 1] ? 1 : 0); };
+  HydroSim.prototype._uBad = function (k) { return !!(this._fl && this._fl.some(function (e) { return e.type === 'unit.trip' && (e.target || 1) - 1 === k; })); };
+  HydroSim.prototype._uCount = function () { var n = 0; for (var k = 0; k < PLANT.units; k++) if (this.uRun[k]) n++; this.unitsOnline = n; return n; };
+  // 1 台ずつの入り切り(k = 0〜5)。最後の 1 台を止めると待機になる(待機中の印は「次に起動する台」)
+  HydroSim.prototype.setUnit = function (k, on) {
+    if (on && this._uBad(k)) { this._event('IL_FAIL', (k + 1) + '号 起動不可: 保護トリップ中'); return false; }
+    if (!on && this.uRun[k] && this.unitsOnline <= 1 && this.mode !== 'standby') { this.setMode('standby'); return true; }
+    this.uRun[k] = !!on; this.noWaterS[k] = 0; this._uCount(); return true;
+  };
+  HydroSim.prototype.valveOpenAt = function (i) { return this.pvPos('iv' + (i * 2 + 1)) > 0.5 || this.pvPos('iv' + (i * 2 + 2)) > 0.5; };
   HydroSim.prototype.setAir = function (i, on) { on = !!on; if (this.airOn[i] === on) return false; this.airOn[i] = on; this._event(on ? 'AIR_ON' : 'AIR_OFF', (i + 1) + ' 系統 給気 ' + (on ? '入' : '切')); return true; };
   HydroSim.prototype.setAirAll = function (on) { var ch = false; for (var i = 0; i < 3; i++) ch = this.setAir(i, on) || ch; return ch; };
-  HydroSim.prototype.toggleValve = function (i) {
-    if (this.valveOpenAt(i)) {
-      this.valveMan[i] = false;
-      var ni = this._sysUnits(i);
-      if (ni > 0) { this.setUnitsOnline(this.unitsOnline - ni); this._event('VALVE_CLOSE', (i + 1) + ' 系統 入口弁 閉 (号機停止)'); }
-      else this._event('VALVE_CLOSE', (i + 1) + ' 系統 入口弁 閉');
-    } else {
-      this.valveMan[i] = true; this._event('VALVE_OPEN', (i + 1) + ' 系統 入口弁 開');
+  // 主操作盤の「入口弁 開・閉」(2 台ずつ)。開は、バイパス弁で均圧 → 入口弁 → バイパス弁 閉 を順に行う(約 80 秒)。系統盤の弁と同じ物を動かす
+  HydroSim.prototype.sysValve = function (i, open) {
+    for (var k = i * 2; k < i * 2 + 2; k++) {
+      if (open) { if (this.pvPos('iv' + (k + 1)) < 0.999) { this.ivSeq[k] = 'byp'; this.valveCmd('byp' + (k + 1), true); } }
+      else { this.ivSeq[k] = ''; this.valveCmd('byp' + (k + 1), false); this.valveCmd('iv' + (k + 1), false); }
     }
-    return this.valveOpenAt(i);
+    this._event(open ? 'VALVE_OPEN' : 'VALVE_CLOSE', (i + 1) + ' 系統 入口弁 ' + (open ? '開' : '閉'));
+    return true;
   };
-  HydroSim.prototype.setUnitsOnline = function (n) { // 故障で止まった台は数に入れられない
-    var avail = PLANT.units - (this._fcount ? this._fcount('unit.trip') : 0);
-    this.unitsOnline = clamp(Math.round(n), Math.min(1, Math.max(avail, 0)), Math.max(avail, 0));
+  HydroSim.prototype.toggleValve = function (i) { var to = !this.valveOpenAt(i); this.sysValve(i, to); return to; };
+  HydroSim.prototype._valveSeqStep = function () {
+    for (var k = 0; k < PLANT.units; k++) {
+      var q = this.ivSeq[k], n = k + 1; if (!q) continue;
+      if (q === 'byp' && this.pvPos('byp' + n) >= 0.99) { if (this.valveCmd('iv' + n, true)) this.ivSeq[k] = ''; else this.ivSeq[k] = 'iv'; }
+      else if (q === 'iv' && this.pvPos('iv' + n) >= 0.999) { this.valveCmd('byp' + n, false); this.ivSeq[k] = ''; }
+    }
+  };
+  HydroSim.prototype.closeAllInlet = function () { for (var i = 0; i < 3; i++) this.sysValve(i, false); };
+  HydroSim.prototype.setUnitsOnline = function (n) { // 増やす時は番号の小さい台から、減らす時は大きい台から。故障で止まった台は数に入れられない
+    var self = this, avail = 0, k; for (k = 0; k < PLANT.units; k++) if (!this._uBad(k)) avail++;
+    n = clamp(Math.round(n), Math.min(1, avail), avail);
+    for (k = 0; k < PLANT.units; k++) if (this.uRun[k] && this._uBad(k)) this.uRun[k] = false;
+    this._uCount();
+    for (k = 0; k < PLANT.units && this.unitsOnline < n; k++) if (!this.uRun[k] && !this._uBad(k)) { this.uRun[k] = true; this.noWaterS[k] = 0; self._uCount(); }
+    for (k = PLANT.units - 1; k >= 0 && this.unitsOnline > n; k--) if (this.uRun[k]) { this.uRun[k] = false; self._uCount(); }
   };
   HydroSim.prototype.setGovernorAuto = function (on) { this.govAuto = !!on; };
   // 負荷遮断: 電気的負荷が消え、ガイドベーンが closureTimeS で閉じる。圧力上昇と回転数上昇が連成する。
   HydroSim.prototype.commandLoadRejection = function (closureTimeS) {
     var Tc = clamp(closureTimeS || 12, 0.05, 120);
+    this.syncReq = false;
+    if (this.mode === 'standby') { this.synchronized = false; this.gvTarget = 0; return true; }   // 停止の途中・待機中は、解列するだけ
     this.isolated = true; this.synchronized = false;
-    this._startSurge(Tc);
+    if (this._fv('gv.stuck') == null) this._startSurge(Tc);   // 固着して閉じなければ水撃も出ない
     this.gvTarget = 0; this.gvRatePerS = 1 / Tc; this.govAuto = false;
     this._event('LOAD_REJECTION', '負荷遮断 (ガイドベーン閉鎖時間 ' + Tc + 's)');
     return true;
   };
-  HydroSim.prototype.commandTrip = function () { return this.commandLoadRejection(6); };
+  // 保護停止・緊急停止: 遮断器を開き、ガイドベーンを 6 秒で閉じて、そのまま止める(無負荷の回転には残らない)。
+  // closeInlet: 入口弁も閉じる(過速度・緊急停止・浸水)
+  HydroSim.prototype.commandTrip = function (cause, closeInlet) {
+    this.tripCause = cause || '保護停止'; this.syncReq = false;
+    if (closeInlet && !this.coverFail) this.closeAllInlet();
+    if (this.mode === 'standby') { this.gvTarget = 0; this.synchronized = false; return true; }
+    this.commandLoadRejection(6); this.startSeq = null; this.stopAfter = true;
+    return true;
+  };
+  // 遮断器の投入。同期検定(prot.sync)が「使用」なら、周波数と位相が合った時に入る。「除外」で位相がずれたまま入れると、電気の衝撃で保護トリップになる
   HydroSim.prototype.commandResync = function () {
+    if (this.stopAfter) { this._event('IL_FAIL', '並列不可: 停止中'); return false; }
+    if (this.loadHold) { this._event('IL_FAIL', '並列阻止: サージ水位 高 (収まるのを待つ)'); return false; }
     if (Math.abs(this.speedRpm - PLANT.ratedSpeedRpm) > PLANT.ratedSpeedRpm * 0.02) {
       this._event('IL_FAIL', '並列不可: 回転数が定格±2%外'); return false;
     }
-    this.isolated = false; this.synchronized = true; this.govAuto = true;
+    if (this.prot && this.prot.sync) { this.syncReq = true; this._event('SYNC_WAIT', '同期検定 投入待ち'); return true; }
+    if (this.prot && Math.abs(this.syncPhase) > 30) { this._event('SYNC_NG', '非同期投入: 位相差 ' + Math.abs(this.syncPhase).toFixed(0) + ' 度、保護トリップ'); this.commandTrip('非同期投入'); return false; }
+    this.isolated = false; this.synchronized = true; this.govAuto = true; this.gvRatePerS = 1 / 12;
     this._event('SYNC', '再並列'); return true;
   };
   // 水撃イベント開始: 現在の管内流速と閉鎖時間から Allievi/Michaud 包絡でピークを決める
@@ -364,10 +427,15 @@
   };
 
   // ---- 1サブステップ ----
+  var SYNC_RPM = PLANT.ratedSpeedRpm * 1.0008;   // 並列前の目標回転: 系統よりわずかに速くし、位相がゆっくり回って合う所を作る(60.05 Hz)
   HydroSim.prototype._substep = function (dt) {
     this.t += dt;
-    this._pvStep(dt);
-    var P = PLANT;
+    this._pvStep(dt); this._valveSeqStep();
+    var P = PLANT, k;
+    if (this.uRun.filter(Boolean).length !== this.unitsOnline) for (k = 0; k < P.units; k++) this.uRun[k] = k < this.unitsOnline;   // 古い保存
+    this.gatePos += clamp(this.gateCmd - this.gatePos, -dt / 120, dt / 120);
+    // 5・6号の可変速: 揚水の入力は回転の約 3 乗。回転のすべり(励磁の周波数)が指令へ約 6 秒で動く
+    for (k = 0; k < 2; k++) this.dfimMW[k] += (this.dfimSet[k] - this.dfimMW[k]) * (1 - Math.exp(-dt / 6));
     var Hgross = this._grossHead();
 
     // ===== ガバナ (発電モード, 系統接続時): 出力指令 + 速度調定率 (ドループ) =====
@@ -375,7 +443,7 @@
       // 負荷上げ・下げ率の制限: 出力指令は 定格の 0.5 %/s (30%/分、約 10 MW/s) で目標へ近づける。
       // 2026-12-20: 1%/s (60%/分) から変更。NREL/USAID (2020) 4.1 節: 水力の負荷変化率は 10〜30%/分
       if (this._loadRef == null) this._loadRef = this.grossMW;
-      var dRef = P.ratedGrossMW * 0.005 * dt;
+      var dRef = this.loadHold ? 0 : P.ratedGrossMW * 0.005 * dt;
       this._loadRef += clamp(this.powerDemandMW - this._loadRef, -dRef, dRef);
       var err = this._loadRef - this.grossMW;
       this.gvTarget = clamp(this.gvTarget + err * 0.00004 * dt * 10, 0, 1);
@@ -385,21 +453,37 @@
     }
     // 孤立時 (負荷遮断後) は速度ガバナ: 定格速度へ戻すよう開度を絞る (一次モデル, PI の P 項 + 調定率)
     if (this.startSeq && this.startSeq.kind === 'gen') {   // 起動中: 速度調定で定格回転へ(起動開度 約 20% から)
-      var se = (P.ratedSpeedRpm - this.speedRpm) / P.ratedSpeedRpm, sq0 = this.startSeq;
+      var se = (SYNC_RPM - this.speedRpm) / P.ratedSpeedRpm, sq0 = this.startSeq;
       if (sq0.i == null) sq0.i = 0.02;
       if (Math.abs(se) < 0.05) sq0.i = clamp(sq0.i + se * 0.01 * dt, 0, 0.2);   // 積分: 定格の近くでだけ無負荷の開度を探す(行き過ぎ防止)
       this.gvTarget = clamp(sq0.i + se * 0.4, 0, 0.22);
       if (Math.abs(se) < 0.005) this.startSeq.ok += dt; else this.startSeq.ok = 0;
-      if (this.startSeq.ok > 5) { this.synchronized = true; this.startSeq = null; this._event('SYNC', '発電 自動並列'); }
+      if (this.startSeq.ok > 5 && Math.abs(this.syncPhase) < 12) { this.synchronized = true; this.startSeq = null; this._event('SYNC', '発電 自動並列'); }
     }
     if (!(this.mode === 'generate' && this.govAuto && this.synchronized)) this._loadRef = null;
     if (this.isolated && this.mode === 'pump') this.gvTarget = 0;   // 揚水中の遮断: 電動機が切れるのでガイドベーンを全閉して止める (無負荷で回り続けることはできない)
     if (this.isolated && this.mode === 'generate') {
-      var speedErr = (P.ratedSpeedRpm - this.speedRpm) / P.ratedSpeedRpm;
-      this.gvTarget = clamp(this.gvTarget + (speedErr / P.droop) * 0.02 * dt, 0, 0.6);
+      // 無負荷の開度(積分)+ 回転のずれに比例した分で、定格の回転に落ち着かせる。保護停止の時は全閉のまま
+      var speedErr = (SYNC_RPM - this.speedRpm) / P.ratedSpeedRpm;
+      if (this.noLoadI == null) this.noLoadI = 0.02;
+      if (Math.abs(speedErr) < 0.05) this.noLoadI = clamp(this.noLoadI + speedErr * 0.01 * dt, 0, 0.2);
+      this.gvTarget = this.stopAfter ? 0 : clamp(this.noLoadI + speedErr * 0.4, 0, 0.22);
+      if (this.stopAfter && (this.gv <= 0.001 || this._uOn() < 0.01) && Math.abs(this.flowM3s) < 1) {
+        this.mode = 'standby'; this.isolated = false; this.stopAfter = false; this._event('STOP', '停止 (' + this.tripCause + ')');
+      }
     }
     // ===== ガイドベーン駆動 (レート制限) =====
     var gvPrev = this.gv;
+    // 同期検定器: 発電機と系統の位相差 [度](−180〜180)
+    if (this.synchronized) this.syncPhase = 0;
+    else { this.syncPhase += (this.speedRpm / P.ratedSpeedRpm - 1) * P.gridFreqHz * 360 * dt; this.syncPhase -= 360 * Math.round(this.syncPhase / 360); }
+    if (this.syncReq) {
+      if (this.mode !== 'generate' || !this.isolated) this.syncReq = false;
+      else if (Math.abs(this.syncPhase) < 12 && Math.abs(this.speedRpm / P.ratedSpeedRpm - 1) * P.gridFreqHz < 0.3) {
+        this.syncReq = false; this.isolated = false; this.synchronized = true; this.govAuto = true; this.gvRatePerS = 1 / 12;
+        this._event('SYNC', '再並列');
+      }
+    }
     var dgvMax = this.gvRatePerS * dt;
     this.gv += clamp(this.gvTarget - this.gv, -dgvMax, dgvMax);
     var gvS = this._fv('gv.stuck'); if (gvS != null) this.gv = gvS; // 故障: ガイドベーンの固着
@@ -429,6 +513,7 @@
       if (this.isolated || !this.synchronized) genMW = 0;   // 並列前・孤立時は系統へ送らない
     } else if (this.mode === 'pump') {
       var sq = this.startSeq && this.startSeq.kind === 'pump' ? this.startSeq : null;
+      this._pbMW = this._pumpBaseMW(Hgross);
       var qP = sq ? 0 : this._pumpFlow(this.gv, Hgross);   // 起動中は水を押し下げているので流れない
       // 電動機が切れた後: 揚程は回転数の 2 乗。落差に勝てなくなる (定格の約 92% 未満) と水を上げられない
       if (this.isolated) { var nr = this.speedRpm / P.ratedSpeedRpm; qP *= clamp((nr * nr - 0.85) / 0.15, 0, 1); }
@@ -452,9 +537,16 @@
       }
       this.mechMW = -pumpMW;
     } else {
-      this.flowM3s += (0 - this.flowM3s) * (1 - Math.exp(-dt / 2.0));
+      // 停止: ガイドベーンが閉じ切るまでは水が流れ、出力も残る(固着や入口弁の開きっ放しでは止まらない)
+      var hs = this.rotDir > 0 && this.gv > 0.001 ? this._hydraulics(this.gv, Hgross) : { q: 0, hNet: 0 };
+      this.flowM3s += (hs.q - this.flowM3s) * (1 - Math.exp(-dt / 2.0));
       qSigned = this.flowM3s;
       this.mechMW = 0;
+      if (this.synchronized) {
+        hs.q = Math.max(this.flowM3s, 0); hs.hLoss = P.lossK * hs.q * hs.q; hs.hNet = Math.max(Hgross - hs.hLoss, 0);
+        genMW = this.mechMW = this._genPowerMW(hs);
+        if (genMW < 0.01 * P.ratedGrossMW) { this.synchronized = false; genMW = 0; this._event('MODE', '解列'); }
+      }
     }
     this.grossMW = genMW; this.pumpInputMW = pumpMW;
 
@@ -462,7 +554,7 @@
     var dV = -qSigned * dt; // 発電で上池は減る
     var upPrev = this.upperVolumeM3, lowPrev = this.lowerVolumeM3;
     this.upperVolumeM3 = clamp(this.upperVolumeM3 + dV, 0, P.usableVolumeM3 * 1.1);
-    this.lowerVolumeM3 = clamp(this.lowerVolumeM3 - dV, 0, P.usableVolumeM3);
+    this.lowerVolumeM3 = clamp(this.lowerVolumeM3 - dV, -LOWER_DEAD, P.usableVolumeM3 * 1.05);
     // ===== 上池の越流と堤体の決壊 (タウムソーク 2005 型) =====
     // 満水位 (有効容量の上端) の上に余裕高 約 0.5 m (水面積から 2% の容量) をとり、それを越えた水は堤体を越えて流れ出る (池には戻らない)。
     // タウムソークでは水位計の指示が低く出て揚水が止まらず、越流が続いて約 6 分で堤体が崩れ、上池の水は約 25 分で流れ出た。
@@ -477,7 +569,7 @@
     if (!this.damBreach && this.overtopS > 360) {
       this.damBreach = true;
       this._event('DAM_BREACH', '上池 堤体決壊 (越流の継続による侵食)');
-      if (this.mode !== 'standby' && !this.isolated) this.commandTrip();
+      if (this.mode !== 'standby' && !this.isolated) this.commandTrip('上池 堤体決壊');
     }
     if (this.damBreach && this.upperVolumeM3 > 0) {
       var out = Math.min(this.upperVolumeM3, P.usableVolumeM3 / 1500 * dt);
@@ -497,20 +589,44 @@
       if (this.coverFatigue >= 1) {
         this.coverFail = true;
         this._event('COVER_FAIL', '水車 上蓋 破損 (取付ボルト 疲労破断): 発電所内 浸水、所内電源喪失。入口弁の自動閉が働かない。入口弁を手動で閉めること');
-        if (!this.isolated) this.commandTrip();
-        for (var vi = 0; vi < 3; vi++) if (this.valveOpenAt(vi)) this.valveMan[vi] = true;
+        if (!this.isolated) this.commandTrip('上蓋 破損');
       }
     }
     if (this.coverFail) {
-      var nOpen = 0; for (var vj = 0; vj < 3; vj++) if (this.valveOpenAt(vj)) nOpen++;
-      var qf = Math.min(this.upperVolumeM3, 256 * nOpen / 3 * dt);
+      var nOpen = 0; for (k = 1; k <= P.units; k++) nOpen += this.pvF('iv' + k);   // 開いている入口弁から噴き出す
+      var qf = Math.min(this.upperVolumeM3, 256 * nOpen / P.units * VF(this.gatePos) * dt);
       this.upperVolumeM3 -= qf; this.totalVolumeM3 -= qf; this.floodM3 += qf;
     }
     // 上池水位 高高: 揚水を自動で止める。止めるのは水位計の指示 (計器故障で低く出ると止まらない)
     if (this.mode === 'pump' && !this.isolated && this.synchronized && !this.damBreach &&
         this._fInd('upperLevel', this.upperVolumeM3 / P.usableVolumeM3) > 0.99) {
       this._event('UPPER_HH', '上池水位 高高: 揚水 自動停止');
-      this.commandTrip();
+      this.commandTrip('上池水位 高高');
+    }
+    // 池の水が無くなる前に止める(上池は水位計の指示)。水位計の誤りで止まらなくても、水が無ければ下の「水が来ない」で止まる
+    if (this.mode === 'generate' && this.synchronized && !this.damBreach && this._fInd('upperLevel', this.upperVolumeM3 / P.usableVolumeM3) < 0.01) {
+      this._event('UPPER_LL', '上池水位 低低: 発電 自動停止'); this.commandTrip('上池水位 低低');
+    }
+    // 下池は、有効水位の下端より 5 %(約 1.3 m)下で止める。取水口が水面に近づき、空気を吸い込むため
+    if (this.mode === 'pump' && !this.isolated && this.synchronized && this.lowerVolumeM3 / P.usableVolumeM3 < -0.05) {
+      this._event('LOWER_LL', '下池水位 低低: 揚水 自動停止'); this.commandTrip('下池水位 低低');
+    }
+    // 水が来ない台(入口弁・吸出し管ゲート・取水ゲートが閉、または池が空): 並列したままでは電動機になって空回りするので、逆電力の保護で 5 秒後に止める
+    if (this.mode !== 'standby' && this.synchronized && !(this.startSeq && this.startSeq.kind === 'pump')) {
+      var srcF = this._srcF();
+      for (k = 0; k < P.units && this.mode !== 'standby'; k++) {
+        this.noWaterS[k] = this.uRun[k] && this._uWater(k) * srcF < 0.05 ? this.noWaterS[k] + dt : 0;
+        if (this.noWaterS[k] > 5) { this._event('NO_WATER', (k + 1) + '号 停止 (水が来ない: 逆電力)'); this.setUnit(k, false); }
+      }
+    }
+    // 保護(インターロック盤で「使用」の時だけ)
+    if (this.prot && this.prot.overspd && this.rotDir > 0 && this.tripCause !== '過速度' && this.speedRpm > P.ratedSpeedRpm * 1.35) {
+      this._event('OVERSPD_TRIP', '過速度 (486 rpm): 緊急停止・入口弁 閉'); this.commandTrip('過速度', true);
+    }
+    var cvM = this.currentCavitation ? this.currentCavitation.margin : 9;
+    this.cavS = this.mode === 'generate' && this.synchronized && Math.abs(this.flowM3s) > 10 && cvM < 1.0 ? this.cavS + dt : 0;
+    if (this.prot && this.prot.cav && this.mode === 'generate' && this.synchronized && (this.coverFatigue >= 0.6 || this.cavS > 60)) {
+      this._event('VIB_TRIP', this.cavS > 60 ? 'キャビテーション 継続: 保護停止' : '水車 振動 規定値超過: 保護停止'); this.commandTrip(this.cavS > 60 ? 'キャビテーション' : '振動 高');
     }
     this.volumeResidualM3 = (this.upperVolumeM3 + this.lowerVolumeM3) - this.totalVolumeM3;
     // エネルギー積算 (往復効率はこの積算の比として出る)
@@ -533,19 +649,21 @@
     } else if (this.startSeq && this.startSeq.kind === 'pump') {
       /* SFC が回している (上で昇速済み) */
     } else if (this.mode !== 'standby' || Math.abs(this.flowM3s) > 0.5) {
+      // トルク・慣性とも 1 台あたりで考える(流量は運転中の台で割る)
       // 単位系 (pu): 2H dω/dt = Pm - Pe - Ploss。Pm は流量比と速度特性 (暴走でトルク消滅) から。
       var omegaPu = this.speedRpm / P.ratedSpeedRpm;
-      var flowPu = clamp(Math.abs(this.flowM3s) / P.qGenRatedTotalM3s, 0, 1.2);
-      var pmPu = this.mode === 'generate' ? flowPu * clamp(1 - (omegaPu - 1) / 0.45, 0, 1.3) : -0.8 * flowPu;
+      var flowPu = clamp(Math.abs(this.flowM3s) / (P.qGenRatedTotalM3s * Math.max(this.unitsOnline, 1) / P.units), 0, 1.2);
+      var fwd = this.mode === 'generate' || (this.mode === 'standby' && this.rotDir > 0);
+      var pmPu = fwd ? flowPu * clamp(1 - (omegaPu - 1) / 0.45, 0, 1.3) : -0.8 * flowPu;
       // サージ圧力はトルクを一時的に押し上げる (連成項)
-      if (this.mode === 'generate') pmPu *= (1 + this.surgeHeadM / Math.max(Hgross, 1) * 0.5);
+      if (fwd) pmPu *= (1 + this.surgeHeadM / Math.max(Hgross, 1) * 0.5);
       var pePu = this.isolated ? 0 : (this.mode === 'pump' ? 0.85 * flowPu : 0);
       // 風損・軸受摩擦損 (定格回転数で 約2.5%): 負荷遮断後にガイドベーン全閉すると緩やかに減速する
       var lossPu = 0.025 * omegaPu * omegaPu;
       var domega = (pmPu - pePu - lossPu) / (2 * P.inertiaHSec) * dt;
       this.speedRpm = clamp(P.ratedSpeedRpm * (omegaPu + domega), 0, P.ratedSpeedRpm * 1.6);
     }
-    if (this.mode === 'standby' && !this.synchronized) {
+    if (this.mode === 'standby' && !this.synchronized && Math.abs(this.flowM3s) <= 0.5) {
       // 惰性で回り下がり (風損)、定格の 25% 以下でブレーキ (約 1 分で停止)
       var tauStop = this.speedRpm > P.ratedSpeedRpm * 0.25 ? 150 : 20;
       this.speedRpm += (0 - this.speedRpm) * (1 - Math.exp(-dt / tauStop));
@@ -562,17 +680,17 @@
     var qNowAbs = Math.abs(this.flowM3s);
     var hLossNow = P.lossK * qNowAbs * qNowAbs;
     var hHeadNow = this.mode === 'pump' ? (Hgross + hLossNow) : Math.max(Hgross - hLossNow, 0);
-    var qUnitNow = qNowAbs / Math.max(this.unitsOnline, 1);
+    var qUnitNow = qNowAbs / Math.max(this._uOn(), 0.05);
     var cav = cavitationMargin(qUnitNow, Math.max(stC.hNet, 1), this.speedRpm / P.ratedSpeedRpm);
     this._alarm('CAVITATION', this.mode === 'generate' && qNowAbs > 10 && cav.margin < 1.0, 'キャビテーション指標 余裕なし');
     this._alarm('VIB_HI', (this.coverFatigue || 0) >= 0.6 && (this.currentRough || 0) > 0.3 || !!this.coverFail, this.coverFail ? '水車 上蓋 破損・浸水' : '水車 振動高');
     this._alarm('OVERSPEED', this.speedRpm > P.ratedSpeedRpm * 1.12, '過速度');
     this.currentCavitation = cav;
     this.currentEta = this.mode === 'generate' && stC.q > 0.5
-      ? turbineEta((stC.q / this.unitsOnline) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm)
-      : (this.mode === 'pump' ? pumpEta((qNowAbs / this.unitsOnline) / (P.qPumpRatedTotalM3s / P.units)) : 0);
+      ? turbineEta((stC.q / Math.max(this._uOn(), 0.05)) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm)
+      : (this.mode === 'pump' ? pumpEta((qNowAbs / Math.max(this._uOn(), 0.05)) / (P.qPumpRatedTotalM3s / P.units)) : 0);
     this.currentRough = this.mode === 'generate' && stC.q > 0.5
-      ? roughZoneIndex((stC.q / this.unitsOnline) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm) : 0;
+      ? roughZoneIndex((stC.q / Math.max(this._uOn(), 0.05)) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm) : 0;
     this.currentHead = { gross: Hgross, loss: hLossNow, net: hHeadNow };
   };
 
@@ -590,8 +708,8 @@
       if (!this.airOn[j] && this._sysUnits(j) > 0 && this.mode !== 'standby') {
         this.airTimer[j] += dtSim;
         if (this.airTimer[j] > 120) {
-          this.setUnitsOnline(this.unitsOnline - this._sysUnits(j));
           this._event('AIR_TRIP', (j + 1) + ' 系統 給気なし運転の限界 (調速機圧低下) で停止');
+          for (var ju = j * 2 + 1; ju >= j * 2; ju--) if (this.uRun[ju] && this.mode !== 'standby') this.setUnit(ju, false);
           this.airTimer[j] = 0;
         }
       } else this.airTimer[j] = 0;
@@ -599,6 +717,11 @@
     return this.getState();
   };
 
+  // 流量・出力の 1 台ずつの分け前(合計 1)
+  HydroSim.prototype._shares = function () {
+    var a = [], s = 0, k; for (k = 0; k < PLANT.units; k++) { a[k] = this.uRun[k] ? this._uWater(k) * this._uWeight(k) : 0; s += a[k]; }
+    return a.map(function (v) { return s > 1e-6 ? v / s : 0; });
+  };
   HydroSim.prototype.getState = function () {
     var P = PLANT;
     var aux = this.grossMW * P.auxRateRated;
@@ -606,6 +729,9 @@
     return {
       t: this.t, plantId: P.id, icId: this.ic.id, mode: this.mode,
       unitsOnline: this.unitsOnline, guideVane: this.gv, guideVaneTarget: this.gvTarget,
+      unitRun: this.uRun.map(function (b) { return !!b; }), unitShare: this._shares(),
+      gatePos: this.gatePos, dfimMW: this.dfimMW.slice(), syncPhaseDeg: this.syncPhase, syncReq: !!this.syncReq, tripCause: this.tripCause || '', stopping: !!this.stopAfter, loadHold: !!this.loadHold,
+      valvePos: [0, 1, 2].map(function (i) { return (this.pvPos('iv' + (i * 2 + 1)) + this.pvPos('iv' + (i * 2 + 2))) / 2; }, this),
       airOn: this.airOn.slice(), valveOpen: [this.valveOpenAt(0), this.valveOpenAt(1), this.valveOpenAt(2)],
       flowM3s: this.flowM3s,
       grossHeadM: this.currentHead ? this.currentHead.gross : this._grossHead(),
@@ -616,7 +742,7 @@
       coverFatigue: this.coverFatigue || 0, coverFail: !!this.coverFail, floodM3: this.floodM3 || 0,
       turbineVibMm: this.mode === 'generate' ? 0.15 * (1 + 3 * (this.coverFatigue || 0)) * (0.4 + (this.currentRough || 0)) : 0,
       upperLevelFrac: this.upperVolumeM3 / P.usableVolumeM3,
-      lowerLevelFrac: this.lowerVolumeM3 / P.usableVolumeM3,
+      lowerLevelFrac: Math.max(0, this.lowerVolumeM3 / P.usableVolumeM3),
       volumeResidualM3: this.volumeResidualM3,
       speedRpm: this.speedRpm, synchronized: this.synchronized, isolated: this.isolated, rotDir: this.rotDir, starting: this.startSeq ? (this.startSeq.kind === 'pump' ? 'pump-' + this.startSeq.phase : 'gen') : '',
       grossMW: this.grossMW, netMW: Math.max(0, this.grossMW - aux), auxMW: aux,
@@ -655,14 +781,15 @@
     onInject: function (e) {
       if (e.type !== 'unit.trip') return;
       // 1 台の遮断器が開き、その台のガイドベーンが 6 秒で閉じる。同じ水圧管のもう 1 台との分だけ水撃が出る
-      var P = PLANT, before = this.unitsOnline;
-      this._event('UNIT_TRIP', '発電電動機 ' + (e.target || '') + ' 号 トリップ');
-      if (before <= 1) { this.commandTrip(); this.unitsOnline = 0; return; }
+      var P = PLANT, tk = (e.target || 1) - 1, was = this.uRun[tk], before = this.unitsOnline;
+      this._event('UNIT_TRIP', '発電電動機 ' + (tk + 1) + ' 号 トリップ');
+      if (!was) return;
+      if (before <= 1 && this.mode !== 'standby') { this.commandTrip('号機 保護トリップ'); return; }
       if (this.mode === 'generate' && Math.abs(this.flowM3s) > 1) {
         this._startSurge(6);
         this.surgeAmpM *= Math.min(1 / (P.units / P.penstockCount), 1); this.surgePeakM = this.surgeAmpM;
       }
-      this.unitsOnline = before - 1;
+      this.uRun[tk] = false; this._uCount();
     },
     types: ['sensor', 'unit.trip', 'gv.stuck']
   });

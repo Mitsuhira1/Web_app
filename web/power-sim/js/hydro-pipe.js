@@ -47,11 +47,11 @@
     values: function (st, sim, n) {
       var D = {}, S = {}, V = {}, dial = {}, v = function (id) { return PPPipe.v(sim, id); }, F = function (id) { return sim.pvF(id); }, k, u = [], su = 0;
       var q = Math.abs(st.flowM3s || 0), run = st.mode !== "standby";
-      for (k = 1; k <= N; k++) { u[k] = k <= st.unitsOnline ? F("iv" + k) * F("dg" + k) : 0; su += u[k]; }
+      for (k = 1; k <= N; k++) { u[k] = st.unitShare[k - 1]; su += u[k]; }
       for (k = 1; k <= N; k++) {
         V["byp" + k] = v("byp" + k); V["iv" + k] = v("iv" + k); V["dg" + k] = v("dg" + k);
         var qk = su > 0 && q > 0.5 ? q * u[k] / su * (1 + n("q" + k, 0.004, 1.5)) : 0;
-        D["q" + k] = f0(cl(qk, 0, 999)); S["u" + k] = { on: run && k <= st.unitsOnline };
+        D["q" + k] = f0(cl(qk, 0, 999)); S["u" + k] = { on: run && st.unitRun[k - 1] };
       }
       dial.qt = q > 0.5 ? q * (1 + n("qt", 0.003, 1.5)) : 0;
       dial.hn = Math.max(0, (st.netHeadM || 0) + (st.surgeHeadM || 0) + n("hn", 0.3, 3));

@@ -305,9 +305,10 @@ console.log('\n=== 10号機 揚水式水力 奥多々良木型 1,932MW (js/hydro
     var simS = sb.PowerPlantSimHydro.createHydroSimulator('standby');
     var bopS = new sb.HydroBOP.HydroBOP(simS, 'standby');
     bopS.act('byp-presseq-off');
-    var blk = bopS.act('unit-1-iv-open');
-    assert.strictEqual(typeof blk, 'string', 'IV blocked before BYP equalization');
-    bopS.act('unit-1-byp-open');
+    var blk;
+    bopS.act('unit-1-iv-close'); for (var w = 0; w < 50; w++) bopS.step(1, 1);
+    blk = bopS.act('unit-1-iv-open'); assert.strictEqual(typeof blk, 'string', 'IV blocked before BYP equalization');
+    bopS.act('unit-1-byp-open'); for (w = 0; w < 25; w++) bopS.step(1, 1);   // バイパス弁は 20 秒で全開
     assert.strictEqual(bopS.act('unit-1-iv-open'), true, 'IV opened after BYP equalization');
 
     // 可変速5号機 揚水入力設定変更ですべり角が変化

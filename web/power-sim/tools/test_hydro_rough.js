@@ -30,6 +30,7 @@ var up0 = b.upperVolumeM3;
 for (t = 0; t < 60; t++) b.step(1, 1);
 check('入口弁を閉めるまで浸水が続く', b.upperVolumeM3 < up0 - 5000 && b.floodM3 > 5000, Math.round(b.floodM3) + ' m3');
 for (var i = 0; i < 3; i++) if (b.valveOpenAt(i)) b.toggleValve(i);
+for (t = 0; t < 60; t++) b.step(1, 1);   // 全閉まで 45 秒
 var fl = b.floodM3; for (t = 0; t < 60; t++) b.step(1, 1);
 check('入口弁を全部閉めると浸水が止まる', b.floodM3 === fl);
 check('破損後は再起動できない', b.setMode('generate') === false || b.mode !== 'generate');
