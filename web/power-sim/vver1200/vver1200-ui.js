@@ -177,57 +177,7 @@
   requestAnimationFrame(loop);
 })();
 
-/* ---------------- 系統盤 */
-(function () {
-  'use strict';
-  var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('sysSvg'), fmt = window.vverFmt;
-  function el(tag, a, txt) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; }
-  function pipe(d, c) { return el('path', { d: d, fill: 'none', stroke: c || '#9aa0a4', 'stroke-width': 6, 'stroke-linejoin': 'round' }); }
-  function label(x, y, t) { return el('text', { x: x, y: y, fill: '#e8e6da', 'font-size': 12, 'font-weight': 700 }, t); }
-  var V = [];
-  function val(x, y, fn) { el('rect', { x: x, y: y - 14, width: 80, height: 18, fill: '#0b0e0b', stroke: '#555' }); var t = el('text', { x: x + 76, y: y, fill: '#9fe870', 'font-size': 12, 'text-anchor': 'end', 'font-family': 'Consolas,monospace' }, ''); V.push([t, fn]); }
-  // 原子炉容器
-  el('rect', { x: 120, y: 250, width: 120, height: 260, rx: 50, fill: '#5a6470', stroke: '#c8ccd0', 'stroke-width': 2 });
-  el('rect', { x: 140, y: 340, width: 80, height: 120, fill: '#c9a050', stroke: '#8a6a30' });
-  label(110, 238, '原子炉容器'); label(140, 530, '炉心 163 体');
-  val(140, 560, function (g) { return fmt(g.powerFrac * 100, 1) + ' %'; });
-  // 加圧器
-  el('rect', { x: 300, y: 90, width: 46, height: 130, rx: 20, fill: '#4b5f6e', stroke: '#c8ccd0', 'stroke-width': 2 }); label(290, 80, '加圧器');
-  pipe('M323 220 V300 H240', '#d9803a');
-  val(356, 140, function (g) { return fmt(g.p1, 2) + ' MPa'; }); val(356, 162, function (g) { return fmt(g.pzrLevel * 100) + ' %'; });
-  // 4 ループ: 高温管 → 横置き SG → ГЦН → 低温管
-  [0, 1, 2, 3].forEach(function (L) {
-    var y = 250 + L * 75, sx = 520;
-    el('rect', { x: sx, y: y, width: 190, height: 50, rx: 25, fill: '#4b5f6e', stroke: '#c8ccd0', 'stroke-width': 2 }); label(sx + 22, y + 30, 'SG-' + (L + 1));
-    pipe('M240 ' + (300 + L * 12) + ' H420 V' + (y + 18) + ' H' + sx, '#d9803a');
-    el('circle', { cx: 460, cy: y + 52, r: 14, fill: '#46505a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(478, y + 70, 'ГЦН-' + (L + 1));
-    pipe('M' + sx + ' ' + (y + 36) + ' H474 M446 ' + (y + 52) + ' H260 V' + (440 + L * 12) + ' H240', '#6a9fd0');
-    pipe('M' + (sx + 95) + ' ' + y + ' V60', '#e0e0e0');
-  });
-  val(270, 260, function (g) { return fmt(g.tOut, 1) + ' ℃'; }); label(270, 282, '炉出口');
-  val(270, 560, function (g) { return fmt(g.tIn, 1) + ' ℃'; }); label(270, 582, '炉入口');
-  // 主蒸気・タービン
-  pipe('M615 60 H960', '#e0e0e0');
-  el('polygon', { points: '960,20 1080,0 1080,120 960,100', fill: '#56606a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(895, 152, 'タービン 3000 rpm');
-  el('circle', { cx: 1160, cy: 60, r: 40, fill: '#56606a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(1130, 120, '発電機');
-  el('line', { x1: 1080, y1: 60, x2: 1120, y2: 60, stroke: '#c8ccd0', 'stroke-width': 6 });
-  val(740, 50, function (g) { return fmt(g.steamP, 2) + ' MPa'; }); label(740, 32, '主蒸気');
-  val(1120, 160, function (g) { return fmt(g.elecMW) + ' MW'; }); val(1120, 182, function (g) { return fmt(g.rpm) + ' rpm'; });
-  el('rect', { x: 960, y: 240, width: 160, height: 80, fill: '#46505a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(1010, 232, '復水器');
-  pipe('M1020 110 V240', '#e0e0e0'); pipe('M880 60 V200 H990 V240', '#e0e0e0'); label(800, 210, 'БРУ-К'); val(800, 232, function (g) { return fmt(g.bruK * 100) + ' %'; });
-  val(970, 290, function (g) { return fmt(g.vacuum) + ' kPa'; });
-  pipe('M1040 320 V640 H800 V512 H710', '#6ab04c'); label(1050, 600, '給水 (225 ℃, 推定)'); val(1050, 625, function (g) { return fmt(g.feedFlow) + ' kg/s'; });
-  // СПОТ (受動熱除去)
-  el('rect', { x: 760, y: 120, width: 110, height: 44, fill: '#3e5560', stroke: '#c8ccd0', 'stroke-width': 2 }); label(770, 146, 'СПОТ 空冷器');
-  val(770, 186, function (g) { return g.spot ? fmt(g.spotFlow, 1) + ' kg/s' : '待機'; });
-  // ГЕ
-  el('rect', { x: 60, y: 600, width: 60, height: 70, rx: 10, fill: '#4b5f6e', stroke: '#c8ccd0', 'stroke-width': 2 }); label(40, 690, 'ГЕ-1 ×4');
-  pipe('M90 600 V560 H120', '#7fb3d5');
-  setInterval(function () {
-    if (document.getElementById('sysTab').style.display === 'none') return;
-    var g = window.vverSim().getState(); V.forEach(function (v) { v[0].textContent = v[1](g); });
-  }, 300);
-})();
+/* 系統盤の絵は js/np-sysdiag.js */
 (function () { var q = new URLSearchParams(location.search).get('ic'); if (!q) return; document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x.dataset.ic === q); }); })();
 
 (function () {

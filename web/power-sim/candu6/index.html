@@ -130,6 +130,8 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/ctlsw.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/sizes.css">
+<link rel="stylesheet" href="../css/dcstop.css">
+<link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="./candu6-tabs.css">
 <style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}
@@ -168,14 +170,15 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
 </header>
 <main id="simStage"><div id="board">
-<div id="hdr">
- <span class="plate">5号機 CANDU 6 加圧重水炉</span>
- <span class="lbl">電気出力</span><div class="hwin num"><span id="hMWe">728</span><small>MWe</small></div>
- <span class="lbl">熱出力</span><div class="hwin num"><span id="hMWt">2,064</span><small>MWt</small></div>
- <span class="lbl">出力目標</span><div class="hwin num"><span id="hSet">100.0</span><small>%</small></div>
- <span class="lbl">時刻</span><div class="hwin num" id="hClock">00:00:00</div>
+<div class="dcs-top dcs-tall"><div id="hdr" class="dcs-r1">
+ <span class="dcs-badge">NUC-05</span>
+ <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="hClock">00:00:00</span><span class="dcs-m">5号機 CANDU 6&nbsp;&nbsp;加圧重水炉&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no">11-01</span></div>
+ <span class="dcs-lab">電気出力</span><div class="hwin num dcs-val"><span id="hMWe">728</span><small>MWe</small></div>
+ <span class="dcs-lab">熱出力</span><div class="hwin num dcs-val"><span id="hMWt">2,064</span><small>MWt</small></div>
+ <span class="dcs-lab">出力目標</span><div class="hwin num dcs-val"><span id="hSet">100.0</span><small>%</small></div>
+ <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs"><button class="tabbtn on" data-view="main">主操作盤</button><button class="tabbtn" data-view="nis">核計装・反応度</button><button class="tabbtn" data-view="pri">1次系 (重水)</button><button class="tabbtn" data-view="sg">SG・給水</button><button class="tabbtn" data-view="tb">タービン・復水器</button><button class="tabbtn" data-view="saf">停止系 SDS1/2</button><button class="tabbtn" data-view="rec">記録・保守</button><button class="tabbtn" data-view="sys">系統盤</button><span class="tstat num" id="tabStat" style="margin-left:auto;color:#e8e6da"></span></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / REACTIVITY">核計装・反応度</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="PRIMARY HEAT TRANSPORT">1次系 (重水)</button><button class="tabbtn dcs-tab" data-view="sg" data-dcs-en="STEAM GENERATOR / FEEDWATER">SG・給水</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="SHUTDOWN SYSTEMS SDS1/2">停止系 SDS1/2</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
@@ -268,7 +271,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <div id="tbTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="safTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="recTab" class="pps-scope" style="display:none;height:724px"></div>
-<div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" style="height:100%;padding:0;background:#3f4448"><svg id="sysSvg" viewBox="0 0 1268 712" style="width:100%;height:100%"></svg></div></div>
+<div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" style="height:100%;padding:0;background:#3f4448"></div></div>
 </div></main>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
@@ -287,6 +290,9 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="../js/bop-common.js"></script>
 <script src="./candu6-ui.js"></script>
 <script src="./candu6-tabs.js"></script>
+<script src="../js/mimic.js"></script>
+<script src="../js/np-sysdiag.js"></script>
+<script src="../js/dcstop.js"></script>
 <script src="../js/seg.js"></script>
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>

@@ -169,53 +169,7 @@
   requestAnimationFrame(loop);
 })();
 
-/* ---------------- 系統盤 */
-(function () {
-  'use strict';
-  var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('sysSvg'), fmt = window.candu6Fmt;
-  function el(tag, a, txt) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; }
-  function pipe(d, c) { return el('path', { d: d, fill: 'none', stroke: c || '#9aa0a4', 'stroke-width': 6, 'stroke-linejoin': 'round' }); }
-  function label(x, y, t) { return el('text', { x: x, y: y, fill: '#e8e6da', 'font-size': 12, 'font-weight': 700 }, t); }
-  var V = [];
-  function val(x, y, unit, fn) { el('rect', { x: x, y: y - 14, width: 76, height: 18, fill: '#0b0e0b', stroke: '#555' }); var t = el('text', { x: x + 72, y: y, fill: '#9fe870', 'font-size': 12, 'text-anchor': 'end', 'font-family': 'Consolas,monospace' }, ''); V.push([t, fn, unit]); }
-  // カランドリア (横置き)
-  el('rect', { x: 60, y: 260, width: 300, height: 190, fill: '#5a6470', stroke: '#c8ccd0', 'stroke-width': 2, rx: 0 });
-  for (var i = 0; i < 9; i++) el('line', { x1: 70, y1: 278 + i * 20, x2: 350, y2: 278 + i * 20, stroke: '#d0a060', 'stroke-width': 3 });
-  label(70, 250, 'カランドリア (減速材 D2O) / 燃料チャネル 380 本');
-  val(220, 505, '%', function (g) { return fmt(g.powerFrac * 100, 1) + ' %'; }); label(130, 505, '中性子出力');
-  // ヘッダ・SG・ポンプ (2 ループ)
-  [0, 1].forEach(function (L) {
-    var x = 470 + L * 250;
-    el('rect', { x: x, y: 90, width: 70, height: 200, fill: '#4b5f6e', stroke: '#c8ccd0', 'stroke-width': 2 }); label(x + 6, 80, 'SG-' + (L * 2 + 1) + '/' + (L * 2 + 2));
-    el('circle', { cx: x + 35, cy: 390, r: 24, fill: '#46505a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(x + 4, 434, 'HTP-' + (L * 2 + 1) + '/' + (L * 2 + 2));
-    pipe('M360 ' + (300 + L * 60) + ' H' + (x - 30) + ' V110 H' + x, '#d9803a');
-    pipe('M' + (x + 70) + ' 270 H' + (x + 90) + ' V390 H' + (x + 59));
-    pipe('M' + (x + 11) + ' 390 H' + (x - 50) + ' V' + (420 + L * 20) + ' H360', '#6a9fd0');
-    val(x - 20, 150, '℃', function (g) { return fmt(g.tOut) + ' ℃'; });
-    val(x + 20, 482, '℃', function (g) { return fmt(g.tIn) + ' ℃'; }); label(x + 20, 500, '入口ヘッダ');
-  });
-  label(726, 655, '8 の字 2 ループ (出口→SG→HTP→入口)');
-  // 加圧器
-  el('rect', { x: 400, y: 60, width: 40, height: 110, fill: '#4b5f6e', stroke: '#c8ccd0', 'stroke-width': 2 }); label(380, 50, '加圧器');
-  val(380, 195, '', function (g) { return fmt(g.htP, 2) + ' MPa'; }); val(380, 215, '', function (g) { return fmt(g.pzrLevel * 100) + ' %'; });
-  // 蒸気・タービン
-  pipe('M540 100 V40 H960', '#e0e0e0'); pipe('M790 100 V40');
-  el('polygon', { points: '960,20 1080,0 1080,120 960,100', fill: '#56606a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(900, 128, 'タービン');
-  el('circle', { cx: 1160, cy: 60, r: 40, fill: '#56606a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(1130, 120, '発電機');
-  el('line', { x1: 1080, y1: 60, x2: 1120, y2: 60, stroke: '#c8ccd0', 'stroke-width': 6 });
-  val(630, 70, '', function (g) { return fmt(g.steamP, 2) + ' MPa'; }); label(630, 92, '主蒸気'); val(1120, 150, '', function (g) { return fmt(g.elecMW) + ' MW'; }); val(1120, 170, '', function (g) { return fmt(g.rpm) + ' rpm'; });
-  el('rect', { x: 960, y: 220, width: 160, height: 80, fill: '#46505a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(1050, 214, '復水器');
-  pipe('M1020 110 V220', '#e0e0e0'); pipe('M900 40 V180 H990 V220', '#e0e0e0'); label(860, 198, 'CSDV'); val(830, 230, '', function (g) { return fmt(g.csdv * 100) + ' %'; });
-  pipe('M1040 300 V700 H458 V250 H470', '#6ab04c'); pipe('M708 700 V250 H720', '#6ab04c'); label(1060, 640, '給水 (187 ℃, 推定)'); val(1060, 665, '', function (g) { return fmt(g.feedFlow) + ' kg/s'; });
-  val(970, 270, '', function (g) { return fmt(g.vacuum) + ' kPa'; });
-  // 減速材系
-  pipe('M100 450 V600 H330 V450', '#7fb3d5'); el('rect', { x: 180, y: 580, width: 70, height: 40, fill: '#46505a', stroke: '#c8ccd0', 'stroke-width': 2 }); label(160, 640, '減速材 熱交換器');
-  val(260, 560, '', function (g) { return fmt(g.tMod, 1) + ' ℃'; });
-  setInterval(function () {
-    if (document.getElementById('sysTab').style.display === 'none') return;
-    var g = window.candu6Sim().getState(); V.forEach(function (v) { v[0].textContent = v[1](g); });
-  }, 300);
-})();
+/* 系統盤の絵は js/np-sysdiag.js */
 (function () { var q = new URLSearchParams(location.search).get('ic'); if (!q) return; document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x.dataset.ic === q); }); })();
 
 (function () {
