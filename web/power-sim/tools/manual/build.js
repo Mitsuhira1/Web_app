@@ -182,7 +182,7 @@ function link(html, book) {
     // 一覧(綴りの初めの頁)
     const list = res.map(r => [r.d.no, `<a href="#${r.d.id}">${r.d.title}</a>`, String(r.d.rev), String(r.n)]);
     const cover = { id: "top", no: b.no, rev: b.rev, title: W.list, blocks: [
-      ...(b.noList ? [] : [D.h(W.docs), D.tbl([30, 0, 14, 14], [W.no, W.ti, W.rev, W.pages], list, { mid: [0, 2, 3] })]),
+      ...(b.noList ? [] : [D.h(W.docs), D.tbl([W.pages === "Pages" ? 34 : 30, 0, 14, 14], [W.no, W.ti, W.rev, W.pages], list, { mid: [0, 2, 3] })]),
       D.h(W.hist), D.tbl([14, 26, 0], [W.rev, W.date, W.what], b.history, { mid: [0, 1] }), ...(b.front || [])] };
     const c = await pg.evaluate(layout, { doc: prep(cover), cfg });
     const html = shell(`${U.unitShort} ${b.name}`, [c.html, ...res.map(r => r.html)].map(h => link(h, b)).join("\n"));

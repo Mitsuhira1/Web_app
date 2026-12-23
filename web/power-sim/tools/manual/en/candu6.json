@@ -416,7 +416,7 @@
 "⚙ 設定": "⚙ SETTINGS",
 "模擬速度": "SIM RATE",
 "計器の音": "Instrument sound",
-"不規則な「ピッ」は中性子の計数音で、中性子が増えると速くなる。「核計装」の「計数音」で、検出器と分周（何カウントに 1 回鳴らすか）を選ぶ。警報ではない。": "The irregular beep is the neutron count sound. It becomes faster as neutrons increase. COUNT AUDIO in NUC INST selects the detector and the divider (how many counts make 1 beep). It is not an alarm.",
+"不規則な「ピッ」は中性子の計数音で、中性子が増えると速くなる。「核計装」の「計数音」で、検出器と分周（何カウントに 1 回鳴らすか）を選ぶ。警報ではない。": "The irregular beep is the neutron count sound. It becomes faster as neutrons increase. COUNT AUDIO in NIS / REACTIVITY selects the detector and the divider (how many counts make 1 beep). It is not an alarm.",
 "初期条件": "Initial Conditions",
 "状態": "State",
 "IC-01 定格": "IC-01 RATED",
