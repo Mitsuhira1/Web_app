@@ -85,7 +85,8 @@
     ['NA_FIRE', 'Na 火災'], ['NA_LEAK2', '2次Na 漏えい']
   ];
   var HEAVY = { N_HIHI: 1, PERIOD_HIHI: 1, T_OUT_HIHI: 1, SG_H2_HIHI: 1, AZ: 1, PAZ: 1, NA_LVL_LO: 1, NA_FIRE: 1, NA_LEAK2: 1 };
-  var almEls = {}, acked = {}, testUntil = 0;
+  var almEls = {}, acked = {}, testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
+  window.ppsAcked = function () { return acked; };   // js/sound.js が読む
   ALARMS.forEach(function (a) {
     var d = document.createElement('div'); d.className = 'atile'; d.textContent = a[1]; $('alarms').appendChild(d); almEls[a[0]] = d;
   });
@@ -152,6 +153,17 @@
     $('sgOps').appendChild(w); sgEls.push({ lamp: w.querySelector('.lamp'), val: w.querySelector('.dwin span') });
   });
 
+  // マルチプレイ (js/mp-plant.js) が、ホストの画面の変数をそろえるための出し入れ
+  window.bn800Mp = {
+    sim: function () { return sim; }, ic: function () { return icId; }, init: function (id) { var b = document.querySelector('.icbtn[data-ic="' + id + '"]'); if (b) b.click(); },
+    get: function (k) { return k === 'rate' ? rate : k === 'acked' ? Object.keys(acked) : azOpen; },
+    set: function (k, v) {
+      if (k === 'rate' && isFinite(v)) { rate = +v; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', +x.dataset.r === rate); }); }
+      if (k === 'acked' && Array.isArray(v)) { acked = {}; v.forEach(function (x) { if (almEls[x]) acked[x] = 1; }); }
+      if (k === 'azOpen' && typeof v === 'boolean' && v !== azOpen) { azOpen = v; azCover.set(v); $('azBtn').disabled = !v; }
+    }
+  };
+
   // ---------------- 設定 (初期条件)・模擬速度
   $('setBtn').onclick = function () { $('setPop').hidden = !$('setPop').hidden; };
   Array.prototype.forEach.call(document.querySelectorAll('.icbtn'), function (b) {
@@ -217,7 +229,7 @@
     var test = Date.now() < testUntil;
     var al = Object.assign({}, g.alarms, { AP: !!sim.setback });
     for (var k in almEls) {
-      var on = test || al[k]; if (!al[k]) delete acked[k];
+      var on = test || al[k]; if (!al[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1;
       var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : '');   // 点滅は CSS (panel-std.css)。印は消さない (最初の警報・手順書を開く仕組みが読む)
       if (e.className !== ac) e.className = ac;
     }

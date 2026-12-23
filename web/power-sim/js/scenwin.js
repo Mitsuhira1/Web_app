@@ -218,6 +218,7 @@
     "mill.trip": ["ミル停止", "Coal mill trip", "Отключение мельницы"], "fan.trip": ["押込送風機停止", "FD fan trip", "Отключение дутьевого вентилятора"],
     "sgtr": ["SG 伝熱管破断", "SG tube rupture", "Разрыв трубки ПГ"], "leak.tube": ["水壁管の漏れ", "Boiler tube leak", "Течь экранной трубы"], "runback.fail": ["ランバック不作動", "Runback failure", "Отказ разгрузки"],
     "st.trip": ["蒸気タービントリップ", "Steam turbine trip", "Отключение паровой турбины"], "gt.trip": ["ガスタービントリップ", "Gas turbine trip", "Отключение ГТ"],
+    "fuel.press": ["燃料ガスの供給圧力の低下", "Fuel gas supply pressure drop", "Падение давления топл. газа"], "ign.fail": ["点火の失敗", "Ignition failure", "Отказ зажигания"],
     "igv.stuck": ["IGV の固着", "IGV stuck", "Заедание ВНА"], "inlet.clog": ["吸気フィルタの詰まり", "Inlet filter clogging", "Засорение входного фильтра"],
     "unit.trip": ["号機のトリップ", "Unit trip", "Отключение агрегата"], "gv.stuck": ["ガイドベーンの固着", "Guide vane stuck", "Заедание НА"]
   };

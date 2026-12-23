@@ -6,7 +6,7 @@
   var C = PPMimic.C, N = 6, ROWS = [84, 138, 192, 246, 300, 354];
   var EN = {
     "水路": "WATERWAY", "上池": "UPPER RES", "下池": "LOWER RES", "水圧管": "PENSTOCK", "バイパス弁": "BYPASS V", "入口弁": "INLET V", "ポンプ水車": "PUMP-TURBINE",
-    "吸出し管ゲート": "DRAFT GATE", "総流量": "TOTAL FLOW", "有効落差": "NET HEAD", "上池水位": "UPPER LEVEL", "出力": "OUTPUT", "計器": "INSTRUMENTS",
+    "吸出し管ゲート": "DRAFT GATE", "総流量": "TOTAL FLOW", "有効落差": "NET HEAD", "上池水位": "UPPER LEVEL", "水位": "LVL", "出力": "OUTPUT", "計器": "INSTRUMENTS",
     "上池・水圧管 1〜3": "UPPER RES / PENSTOCKS", "主機入口弁・ポンプ水車": "INLET V / UNITS 1-6", "吸出し管ゲート・下池": "DRAFT GATES / LOWER",
     "水撃圧": "SURGE HEAD", "貯水量": "STORAGE", "水": "WATER", "水路 計器": "WATERWAY INST", "水路・水位 記録計": "WATERWAY REC", "入口弁・水路条件": "INLET V / COND",
     "1号 入口弁": "UNIT 1 IV", "2号 入口弁": "UNIT 2 IV", "3号 入口弁": "UNIT 3 IV", "4号 入口弁": "UNIT 4 IV", "5号 入口弁": "UNIT 5 IV", "6号 入口弁": "UNIT 6 IV",
@@ -18,14 +18,14 @@
 
   function pWay(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
-    tag("上池・水圧管 1〜3", 12, 6, "sec"); tag("主機入口弁・ポンプ水車", 434, 6, "sec"); tag("吸出し管ゲート・下池", 856, 6, "sec");
+    tag("上池・水圧管 1〜3", 12, 6, "sec"); tag("主機入口弁・ポンプ水車", 404, 6, "sec"); tag("吸出し管ゲート・下池", 928, 6, "sec");
 
     // 上池(水位塗り＋貯水量＋水位ストリップ)
     m.box(16, 40, 128, 344, null, 2.5);
     m.raw('<rect x="18" y="132" width="124" height="250" fill="#a7cfd6" opacity=".55"/>');
     m.raw('<path d="M18 132 H142" stroke="#2a8a86" stroke-width="2" stroke-dasharray="4 3"/>');
     tag("上池", 80, 48, "eq ca");
-    dig("up", "%", 34, 152, 92, 3, 1); m.strip("up", 28, 180, 104, "0", "100", "%", null, 0.15);
+    note("水位", 34, 138); dig("up", "%", 34, 152, 92, 3, 1); m.strip("up", 28, 180, 104, "0", "100", "%", null, 0.15);
     note("貯水量", 34, 218); dig("uvol", "Mm³", 30, 232, 100, 4, 2);
     note("有効落差", 34, 272); dig("hn", "m", 34, 286, 92, 3);
     note("水撃圧", 34, 324); dig("sh", "m", 34, 338, 92, 3);
@@ -35,7 +35,7 @@
     m.raw('<rect x="1126" y="250" width="120" height="132" fill="#a7cfd6" opacity=".55"/>');
     m.raw('<path d="M1126 250 H1246" stroke="#2a8a86" stroke-width="2" stroke-dasharray="4 3"/>');
     tag("下池", 1186, 48, "eq ca");
-    dig("lo", "%", 1140, 152, 92, 3, 1); m.strip("lo", 1134, 180, 104, "0", "100", "%", 0.9);
+    note("水位", 1140, 138); dig("lo", "%", 1140, 152, 92, 3, 1); m.strip("lo", 1134, 180, 104, "0", "100", "%", 0.9);
     note("貯水量", 1140, 218); dig("lvol", "Mm³", 1136, 232, 100, 4, 2);
 
     // 列見出し
@@ -51,14 +51,14 @@
       p([[374, ya], [374, yb]], C.cw, 10);
     });
 
-    // 6 台の主機列(バイパス弁・入口弁・ポンプ水車・流量・吸出し管ゲート)
+    // 6 台の主機列(バイパス弁・入口弁・ポンプ水車・流量・吸出し管ゲート。号機名札を配管上側へ配置)
     ROWS.forEach(function (y, i) {
       var k = i + 1;
       p([[374, y], [1124, y]], C.cw, 7);
       p([[470, y], [470, y - 20], [608, y - 20], [608, y]], C.cw, 3);
       m.valve("byp" + k, 502, y - 20, "h", false, 7);
       m.valve("iv" + k, 574, y, "h", false, 8);
-      tag(k + "号", 408, y - 8);
+      tag(k + "号", 408, y - 20);
       m.pump(726, y, 13, "r"); m.lamp("u" + k, 750, y + 8);
       dig("q" + k, "m³/s", 790, y - 11, 96, 3);
       m.valve("dg" + k, 988, y, "h", false, 8);
@@ -71,7 +71,7 @@
     W: 1264, H: 400, digCls: "win num",
     legend: [["cw", "水"]],
     pages: [
-      { name: "水路", short: "水路", plate: "61-21", grp: "R", dialTitle: "水路 計器", build: pWay, ma: [],
+      { name: "水路", short: "水路", plate: "61-21", grp: "R", dialTitle: "水路 計器", build: pWay, ma: [], seams: [392, 916],
         dials: [
           ["qt", "総流量", { max: 700, major: 100, minor: 5, div: 1, unit: "m³/s" }, "m³/s", 3],
           ["hn", "有効落差", { max: 500, major: 100, minor: 5, div: 1, unit: "m" }, "m", 3],
@@ -83,7 +83,7 @@
           ["up", "上池水位", 0, 100, "#2f7a3e"], ["mw", "出力", 0, 2000, "#8a5a14"]
         ] },
         valves: [["iv1", "1号 入口弁"], ["iv2", "2号 入口弁"], ["iv3", "3号 入口弁"], ["iv4", "4号 入口弁"], ["iv5", "5号 入口弁"], ["iv6", "6号 入口弁"]],
-        lamps: [["genOn", "発電 運転", "gn"], ["pumpOn", "揚水 運転", "am"], ["bypOp", "バイパス 開", "am"], ["ivAll", "入口弁 全開", "rd"], ["dgAll", "ゲート 全開", "rd"], ["surgeHi", "水撃 監視", "rd"]],
+        lamps: [["genOn", "発電 運転", "rd"], ["pumpOn", "揚水 運転", "rd"], ["bypOp", "バイパス 開", "rd"], ["ivAll", "入口弁 全開", "rd"], ["dgAll", "ゲート 全開", "rd"], ["surgeHi", "水撃 監視", "rd"]],
         rightTitle: "入口弁・水路条件", rightPlate: "61-25",
         secValves: ["iv1", "iv2", "iv3", "iv4", "iv5", "iv6", "dg1", "dg2", "dg3", "dg4", "dg5", "dg6"] }
     ],

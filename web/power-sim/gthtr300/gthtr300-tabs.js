@@ -32,9 +32,9 @@
       (dig ? '<span class="dig"><span data-bv="' + dig + '">0</span><span class="unit">' + unit + '</span></span>' : '') + '</div>';
   }
   function ttl(t, tag, extra) { return '<div class="pttl"><span class="mp">' + t + '</span><span class="tagplate">' + tag + '</span>' + (extra || '') + '</div>'; }
-  function rec(id, tag, pens) {
+  function rec(id, tag, pens, below) {
     return '<div class="panel grow">' + ttl('記録計', tag) + '<div class="tleg">' + pens.map(function (p) { return '<span class="lab"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }).join('') +
-      '</div><div class="tbox"><canvas id="' + id + '"></canvas></div></div>';
+      '</div><div class="tbox"><canvas id="' + id + '"></canvas></div>' + (below || '') + '</div>';
   }
   function ann(tag, it) {
     return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/АЗ 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^ПЗ|УПЗ/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
@@ -55,7 +55,7 @@
   nis += '<div class="col"><div class="panel fix">' + ttl('反応度 内訳', '13-51') + strip('13-52', '制御棒', 'rRod', -15000, 0, 'pcm') + strip('13-53', 'Xe', 'rXe', -3000, 0, 'pcm') +
     strip('13-54', '燃料 ドップラー', 'rFu', -3000, 500, 'pcm') + strip('13-55', '黒鉛 (減速材)', 'rMo', -3000, 500, 'pcm') + strip('13-56', '合計', 'rTot', -300, 300, 'pcm') + '</div>';
   nis += '<div class="panel fix">' + ttl('キセノン・ヨウ素', '13-61') + strip('13-62', 'Xe 相対', 'xe', 0, 2.5, '比') + strip('13-63', 'I 相対', 'iR', 0, 2.5, '比') + '</div>';
-  nis += rec('c8trN', '13-81', [['中性子出力 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['Xe', '#2d7a36'], ['炉心側 挿入', '#8a5a14']]) + '</div>';
+  nis += rec('c8trN', '13-81', [['中性子出力 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['Xe', '#2d7a36'], ['炉心側 挿入', '#8a5a14']], PPPrLamps.html(['PRM-A', 'PRM-B', 'PRM-C'])) + '</div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('制御棒 30 対・後備停止系 (挿入)', '13-71') + strip('13-72', '炉心側', 'ri', 0, 100, '%') + strip('13-73', '反射体側', 'ro', 0, 100, '%') +
     strip('13-74', '後備停止系 RSS', 'rss', 0, 100, '%') + '<div class="pps-cells">' + cell('炉心側', 'ri-in', '挿入', 'riI', 'ri-out', '引抜', 'riO') + cell('反射体側', 'ro-in', '挿入', 'roI', 'ro-out', '引抜', 'roO') +
     cell('停止', 'r-stop', '炉心側', 'rsI', 'ro-stop', '反射体', 'rsO') + '</div></div>';
@@ -305,6 +305,7 @@
       scsOn: g.scs, scsOff: !g.scs, vcsOn: true, sfcOn: g.sfc, sfcOff: !g.sfc, tgTr: g.tgTripped, brkOn: g.brk, brkOff: !g.brk,
       scOn: g.scram, scRdy: !g.scram, rssOn: g.rssTripped, rssRdy: !g.rssTripped, rssLf: g.rssLift
     };
+    PPPrLamps.set(O, [101, 100, 99].map(function (k) { return g.powerFrac * k; }), 105, 110, g.scram, /中性子出力 高/.test(g.scramReason || ''));   // 105 % = 引抜阻止、110 % = スクラム
     Object.assign(O, {
       anN1: A.N_HI, anN2: A.PERIOD, anN3: g.logRate > 1, anN4: lgS > 5.4 && n < 1e-3, anN5: !g.rodAuto, anN6: g.rodBlock, anN7: g.rssTripped, anN8: g.scram,
       anZ1: A.P_HI, anZ2: A.P_LO, anZ3: A.FLOW_LO, anZ4: !g.invAuto, anZ5: A.TANK_LO, anZ6: g.tank > 1.35, anZ7: Math.abs(g.inv - g.invTarget) > 0.05, anZ8: A.T_OUT_HI,

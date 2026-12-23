@@ -16,7 +16,6 @@
 <script src="../js/i18n-canvas.js"></script>
 <link rel="stylesheet" href="../css/simshell.css">
 <link rel="stylesheet" href="../css/ind.css">
-<link rel="stylesheet" href="../css/manual.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;border-radius:0}
 #board{width:1280px;height:800px;overflow:hidden;background:#4c5154}
@@ -401,10 +400,10 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <div class="nsc"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span><span>125</span></div>
    </div>
    <div class="pps-cells">
-    <div><span class="lab">N-41</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="pr1dev">ΔI 逸脱</span><span class="ind sq" data-lens="rd" data-bo="pr1hi">超過</span></span></div>
-    <div><span class="lab">N-42</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="pr2dev">ΔI 逸脱</span><span class="ind sq" data-lens="rd" data-bo="pr2hi">超過</span></span></div>
-    <div><span class="lab">N-43</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="pr3dev">ΔI 逸脱</span><span class="ind sq" data-lens="rd" data-bo="pr3hi">超過</span></span></div>
-    <div><span class="lab">N-44</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="pr4dev">ΔI 逸脱</span><span class="ind sq" data-lens="rd" data-bo="pr4hi">超過</span></span></div>
+    <div><span class="lab">N-41</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="pr1dev">ΔI 逸脱</span></span></div>
+    <div><span class="lab">N-42</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="pr2dev">ΔI 逸脱</span></span></div>
+    <div><span class="lab">N-43</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="pr3dev">ΔI 逸脱</span></span></div>
+    <div><span class="lab">N-44</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="pr4dev">ΔI 逸脱</span></span></div>
    </div>
   </div>
  </div>
@@ -418,7 +417,14 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   <div class="pttl"><span class="mp">核計装 記録計</span><span class="tagplate">11-61</span>
    <div class="tleg" style="margin:0 0 0 10px"><span class="lab"><i style="background:#b8321f"></i>IR 電流 (lgA)</span><span class="lab"><i style="background:#27407e"></i>SR 計数 (lg cps)</span><span class="lab"><i style="background:#2d7a36"></i>PR 出力 (%)</span></div>
   </div>
-  <div class="tbox"><canvas id="trendNisC"></canvas></div>
+  <div class="nrow"><div class="tbox"><canvas id="trendNisC"></canvas></div>
+   <div class="aplamps indp">
+    <span class="pps-npl">N-41</span><span class="pps-npl">N-42</span><span class="pps-npl">N-43</span><span class="pps-npl">N-44</span>
+    <span class="ind sq" data-lens="rd" data-bo="pl0h">高高</span><span class="ind sq" data-lens="rd" data-bo="pl1h">高高</span><span class="ind sq" data-lens="rd" data-bo="pl2h">高高</span><span class="ind sq" data-lens="rd" data-bo="pl3h">高高</span>
+    <span class="ind sq" data-lens="am" data-bo="pl0b">高</span><span class="ind sq" data-lens="am" data-bo="pl1b">高</span><span class="ind sq" data-lens="am" data-bo="pl2b">高</span><span class="ind sq" data-lens="am" data-bo="pl3b">高</span>
+    <span class="ind sq ds" data-lens="wh" data-bo="pl0d">ダウン スケール</span><span class="ind sq ds" data-lens="wh" data-bo="pl1d">ダウン スケール</span><span class="ind sq ds" data-lens="wh" data-bo="pl2d">ダウン スケール</span><span class="ind sq ds" data-lens="wh" data-bo="pl3d">ダウン スケール</span>
+   </div>
+  </div>
  </div>
 </div></section>
 
@@ -899,7 +905,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/mimic.js"></script>
 <script src="./pwr-turbmimic.js"></script>
 <script src="../js/ctlsw.js"></script>
-<script src="./pwr-ui.js"></script>
+<script src="../js/pr-lamps.js"></script><script src="./pwr-ui.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);

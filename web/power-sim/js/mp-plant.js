@@ -1,7 +1,7 @@
 /* =====================================================================
- * 2・3・7〜10号機のマルチプレイのつなぎ口 (mp-plant.js)
+ * 2〜10号機のマルチプレイのつなぎ口 (mp-plant.js)
  * js/multiplayer.js(1号機で作った部屋・ロビー・チャット・カーソル共有)が使う window.PPSHooks を、
- * 2・3・8〜10号機の画面に作る。号機の画面の中身(計算・盤の作り)はそのまま使う。
+ * 2〜10号機の画面に作る。号機の画面の中身(計算・盤の作り)はそのまま使う。
  *
  * しくみ(ホストが計算を回し、ほかの人はその様子を受け取る):
  * - ホスト: 号機の計算(Simulator)の中身を JSON の文字列にして送る(SNAP_MS ごと)。画面の変数(警報の確認・カバーの開閉など)と、
@@ -15,7 +15,7 @@
  * ===================================================================== */
 (function () {
   "use strict";
-  var m = /\/(pwr|bwr|steam|gtcc|hydro|gthtr300)\//.exec(location.pathname);
+  var m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.exec(location.pathname);
   if (!m) return;
   var PLANT = m[1];
 
@@ -72,6 +72,17 @@
       views: {},
       roles: { reactor: ["原子炉操作員", "原子炉"], turbine: ["ガスタービン操作員", "GT"] } }
   };
+  // 4〜6号機も同じ形(<号機>-ui.js の window.<号機>Mp)。2 人目は 2 次系とタービン。
+  // 最後の列: 運転の途中で初めてできる計算の名前(読み込んだ直後のゲストにはまだ無いので、ここに書いた物だけ足して入れる)
+  [["bn800", "BN800", /制御棒|1 次|崩壊熱除去|カバーガス|АЗ/, /2 次|ГЦН-2|SG|給水|タービン|ホットウェル|昇速|発電機|復水|漏えい監視/, ["_rod0"]],
+   ["candu6", "CANDU6", /RRS|1 次ポンプ|加圧器|停止時冷却|調整棒|MCA|減速材|SDS/, /給水|蒸気|タービン|ホットウェル|昇速|発電機|復水/, ["lzcManual", "purifyOn", "_gssIn", "_gssTo", "_adjBusy", "daP"]],
+   ["vver1200", "VVER1200", /АРМ|制御棒|冷却材ポンプ|加圧器|余熱除去|ホウ酸|АЗ|УПЗ|蓄圧注入/, /給水|蒸気|БЗОК|БРУ|タービン|ホットウェル|昇速|発電機|復水/, ["_seq", "_armI", "_gcnT", "sgtrKg", "sgtrSG", "_sgtrAtm", "_sgtrFull", "_hpiHold", "_hpiSig", "_locaOn", "aux", "__mkr"]]].forEach(function (p) {
+    var v = p[0] + "Mp";
+    CFG[p[0]] = { ns: "PowerPlantSim" + p[1], sim: v + ".sim()", ic: v + ".ic()", init: v + ".init",
+      vars: ["rate", "acked", "azOpen"].map(function (k) { return { n: k, get: "return " + v + ".get('" + k + "')", set: v + ".set('" + k + "',v)" }; }),
+      local: ["almTest"], R: p[2], T: p[3], A: /警報/, ids: { azBtn: "X", azCover: "X" }, views: {}, late: p[4],
+      roles: { reactor: ["原子炉操作員", "原子炉"], turbine: ["タービン操作員", "タービン"] } };
+  });
   var C = CFG[PLANT];
   var GROUP_ROLES = {
     R: ["chief", "reactor"], T: ["chief", "turbine"], A: ["chief", "reactor", "turbine", "instructor"],
@@ -117,7 +128,7 @@
   // 押した物から、送る相手のボタンを探す(各自の画面だけの物・盤の外の物は null)
   function control(t) {
     if (!t || !t.closest) return null;
-    if (t.closest("#mpRoot,.w7,#w7host,.setwin,#sysBar")) return null;   // 系統盤の表示の切替は人ごと(送らない)
+    if (t.closest("#mpRoot,.w7,#w7host,.setwin,#sysBar,.cntpan")) return null;   // 系統盤の表示の切替と計数音(検出器・分周)は人ごと(送らない)
     var el = t.closest("button,[role=button]");
     if (!el) return null;
     if (el.hasAttribute("data-ic") && !el.closest("#mpRoot")) return el;
@@ -225,6 +236,7 @@
     var o; try { o = JSON.parse(json); } catch (e) { return; }
     if (!o || typeof o !== "object") return;
     Object.keys(o).forEach(function (k) {
+      if (C.late && C.late.indexOf(k) >= 0 && !(k in sim)) sim[k] = null;
       if (BAD_KEY[k] || !Object.prototype.hasOwnProperty.call(sim, k)) return;
       var v = o[k];
       if (typeof sim[k] === "function" || !sameKind(sim[k], v)) return;

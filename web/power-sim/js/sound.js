@@ -472,7 +472,6 @@
 
   /* ---------- 2・3・8〜10号機: 計算の状態と盤を見て鳴らす ---------- */
   var gsim = null, gprev = null, gT = 0, silenced = false, blinkSeen = {};
-  var ack710 = {};   // 4〜7号機: 確認した警報(盤の「確認」と同じ扱い。消えたら戻す)
   var gPendStart = null, gPendStop = null;   // 数値キー(台数)で数えた最後の始動・停止の模擬時刻。.stat(運転の窓)の遅れた変化を同じ機器の二重数えにしないため
   function wrapStep() {
     if (SIM710) { try { if (typeof window[SIM710] === 'function') gsim = window[SIM710](); } catch (e) {} return; }
@@ -508,10 +507,9 @@
       ['feedPumps', 'feedOn'].forEach(function (k) { if (typeof s[k] === 'number') { o.run[k] = s[k]; o.nRun += s[k]; } });
       var rv = PLANT === 'bn800' ? s.ks : (PLANT === 'gthtr300' ? s.rodIn : (Array.isArray(s.rod) ? s.rod.reduce(function (a, b) { return a + b; }, 0) / s.rod.length : s.rod));
       o.rod = typeof rv === 'number' && isFinite(rv) ? rv : null;
-      var al = s.alarms || {};
+      var al = s.alarms || {}, acked = window.ppsAcked ? window.ppsAcked() : {};   // 確認した警報は盤と同じ物を見る
       Object.keys(al).forEach(function (k) {
-        if (!al[k] || !ALM[k]) { delete ack710[k]; return; }
-        if (!ack710[k]) o.alm[k] = ALM[k].heavy;
+        if (al[k] && ALM[k] && !acked[k]) o.alm[k] = ALM[k].heavy;
       });
     }
     // 警報窓: 点滅している(確認していない)窓
@@ -525,6 +523,7 @@
     return o;
   }
   function genericTick() {
+    if (SIM710) wrapStep();   // 初期条件を選び直すと計算が作り直されるので、毎回今の物を見る
     if (!gsim || !ctx || ctx.state !== 'running') return;
     var now = performance.now(), dt = gT ? Math.min(0.5, (now - gT) / 1000) : 0; gT = now;
     var cur;
@@ -580,13 +579,6 @@
   }
   if (PLANT !== 'rbmk') {
     wrapStep(); setTimeout(wrapStep, 0);
-    if (SIM710) {
-      setInterval(function () { if (!gsim) wrapStep(); }, 500);
-      document.addEventListener('click', function (e) {
-        var b = e.target.closest && e.target.closest('#almAck'); if (!b || !gsim) return;
-        try { var al = gsim.getState().alarms || {}; Object.keys(al).forEach(function (k) { if (al[k]) ack710[k] = 1; }); } catch (er) {}
-      }, true);
-    }
     setInterval(genericTick, 100);
     // A-04: ブザー止は画面文言に依存せず固定ID(全号機共通)で判定し、押下直後に消音する
     var BUZZER_IDS = { buzOff: 1, buzzerBtn: 1, bBuzz: 1, btnBuzzer: 1, buzBtn: 1 };

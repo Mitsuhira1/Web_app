@@ -11,8 +11,8 @@
 .mm .vt.go-c .lc{animation:mmVbC 1s steps(1,end) infinite}
 @keyframes mmVbO{0%{fill:#ff5236}50%{fill:#5b3632}}
 @keyframes mmVbC{0%{fill:#54ec72}50%{fill:#33493a}}
-.mm.op .vt{cursor:pointer}
-.mm.op .vt:active .vt-cap{filter:brightness(.86)}
+.mm.op .vt:not([data-ctl]){cursor:pointer}
+.mm.op .vt:not([data-ctl]):active .vt-cap{opacity:.82}
 /* 弁の四角にフォーカスの枠は出さない(ブラウザ既定の角丸の白い枠が操作した弁だけに付いて見えるため。開閉は三角の色で分かる) */
 .mm .vt:focus,.mm .vt:focus-visible{outline:none}
 /* 名札(銘板)・注記 */
@@ -105,6 +105,7 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #view-pipe .pp-vlist{display:grid;grid-template-columns:1fr 1fr;gap:4px 5px}
 #view-pipe .pp-vlist.col1{grid-template-columns:1fr}
 #view-pipe .pp-vitem{display:flex;align-items:center;gap:4px;background:#c8cabf;border:1px solid #484b44;padding:2px 4px;min-width:0}
+#view-pipe .pp-vitem.span2{grid-column:1 / -1}
 #view-pipe .pp-vitem .vdot{width:10px;height:10px;border:1.5px solid #151715;flex:none;background:#33493a}
 #view-pipe .pp-vitem .vdot.is-o{background:#ff5236}
 #view-pipe .pp-vitem .vdot.is-c{background:#54ec72}
@@ -113,15 +114,21 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #view-pipe .pp-vitem .vnm{font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:10px;line-height:12px;color:#141614;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #view-pipe .pp-vitem .vdig{width:66px;flex:none;box-sizing:border-box}
 #view-pipe .pp-indrow{display:flex;gap:5px;justify-content:space-between;padding-top:4px;border-top:1px solid #5c5f57;flex:none}
+/* 4 字以上の語(バイパス・スプレイ・トリップ)が 40px の灯で切れないように、その灯だけ字を詰める */
+#view-pipe .pp-indrow .ind.sq.lw{padding:0 2px !important;letter-spacing:-.9px}
+html:is([lang="en"],[lang="ru"]) #view-pipe .pp-indrow .ind.sq{padding:0 1px !important;letter-spacing:-.4px}
 #view-pipe .pp-indrow.no-top{border-top:0;padding-top:0}
+#view-pipe .pp-indrow .ind.sq{font-size:8.5px !important;line-height:1.1 !important;letter-spacing:-.02em;padding:1px !important;overflow:hidden}
+html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) #view-pipe .pp-indrow .ind.sq{font-size:8px !important;line-height:1.05 !important;letter-spacing:-.03em}
 #view-pipe .pp-console .ma-bank{flex:1 1 auto;min-height:0;justify-content:space-evenly;margin-top:0;gap:5px}
 #view-pipe .pp-console .ma-mw{min-height:44px}
-#view-pipe .pp-cv{margin:0}
-#view-pipe .pp-cv .r1,#view-pipe .pp-cv .r2{display:flex;align-items:center;gap:6px}
+#view-pipe .pp-cv{margin:0;background:#c8cabf;border:1px solid #484b44;padding:3px 6px}
+#view-pipe .pp-cv .r1,#view-pipe .pp-cv .r2{display:flex;align-items:center;gap:5px}
 #view-pipe .pp-cv .r2{margin-top:4px}
-#view-pipe .pp-cv .pn{flex:1;min-width:0;font-size:11px;white-space:nowrap;color:#141614;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif}
-#view-pipe .pp-cv button{width:48px}
-#view-pipe .pp-cv .dig{width:76px;box-sizing:border-box}
+#view-pipe .pp-cv.inline{display:flex;align-items:center;gap:5px}
+#view-pipe .pp-cv .pn{flex:1;min-width:0;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#141614;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif}
+#view-pipe .pp-cv button{width:42px;flex:none}
+#view-pipe .pp-cv .dig{width:66px;flex:none;box-sizing:border-box}
 /* 系統盤 上の固定帯: 全体監視 / 配管操作 / 状態灯付き区画ボタン列(プルダウン #sysSec は互換用として隠す) */
 #sysBar{position:absolute;left:8px;top:6px;z-index:5;display:flex;align-items:center;gap:4px;height:28px}
 #sysBar[hidden]{display:none}
@@ -150,11 +157,19 @@ html:is([lang="ru"],[data-fl="ru"]) #sysBar .sec-tabs button.sec-btn{font-size:1
 .has-sysbar>.pp-dwrap{margin-top:34px !important;height:calc(100% - 34px) !important;box-sizing:border-box}
 .has-sysbar>#view-pipe{position:absolute;inset:5px 6px 6px;display:none}
 .has-sysbar>#view-pipe.act{display:flex}
-/* スマホ拡大モード: 下段コンソールを縦積み */
-body.sim-mobile #view-pipe .pp-mwrap{height:320px !important;flex:none !important}
+/* スマホ拡大モード: 上部バー折り返し・縦積み・ミミック縦比密着・下段コンソール縦積み */
+body.sim-mobile .has-sysbar{flex-direction:column !important;align-items:stretch !important}
+body.sim-mobile #views{display:flex;flex-direction:column}
+body.sim-mobile #views>#sysBar{order:-1}
+body.sim-mobile #views>#view-pipe.act,
+body.sim-mobile #views>#view-diagram.act{position:relative !important;inset:auto !important;width:100% !important;height:auto !important;padding-top:4px !important;box-sizing:border-box}
+body.sim-mobile #sysBar{flex-wrap:wrap;height:auto;position:relative !important;left:0 !important;top:0 !important;width:100%;margin-bottom:4px;box-sizing:border-box}
+body.sim-mobile #sysBar .sec-tabs{flex-wrap:wrap;margin-left:0;max-width:100%}
+body.sim-mobile .has-sysbar>#view-pipe{position:relative !important;inset:auto !important;width:100% !important;height:auto !important}
+body.sim-mobile .has-sysbar>.pp-dwrap{margin-top:0 !important}
+body.sim-mobile #view-pipe .pp-top{height:auto;min-height:22px;justify-content:flex-start}
+body.sim-mobile #view-pipe .pp-leg{margin-left:0;flex-wrap:wrap;gap:4px 8px}
+body.sim-mobile #view-pipe .pp-mwrap{height:auto !important;aspect-ratio:1264 / 400;min-height:105px;flex:none !important}
 body.sim-mobile #view-pipe .pp-console{grid-template-columns:1fr !important;height:auto !important}
 body.sim-mobile #view-pipe .pp-console .pp-dials{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
 body.sim-mobile #view-pipe .pp-rbox{min-height:140px}
-body.sim-mobile #sysBar{flex-wrap:wrap;height:auto;position:relative;left:0;top:0;margin-bottom:4px}
-body.sim-mobile .has-sysbar>#view-pipe{position:relative;inset:auto}
-body.sim-mobile .has-sysbar>.pp-dwrap{margin-top:0 !important}

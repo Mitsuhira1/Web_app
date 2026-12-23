@@ -2,7 +2,7 @@
 "use strict";
 const F = require("./figs.js"), LD = F.D.load;
 module.exports = ({ h, p, L, tbl, fig, draw }) => {
-  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-GTCC-" + no, title, rev: 6, blocks });
+  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-GTCC-" + no, title, rev: 7, blocks });
 
   add("01", "総則・主要仕様", [
     h("目的"), p("9号機の運転に必要な制限、設備、盤、保護の設定値を定める。操作の順序は OP（起動・停止）、ARP（警報処置）、EOP（非常時）の各手順書による。"),
@@ -139,7 +139,8 @@ module.exports = ({ h, p, L, tbl, fig, draw }) => {
       ["ST の振動・軸受温度（ST 52-22・52-24）", "7.1 mm/s、110 ℃", "ST 300 rpm 超"],
       ["過速度", "3,360 rpm", "常時"],
       ["燃料ガス弁（61-03）", "閉", "点火中"],
-      ["燃料ガス元弁（系統 51-21）", "燃料の上限が 1.2 kg/s 未満（失火）", "点火中"]], { mid: [1] }),
+      ["燃料ガス元弁（系統 51-21）、燃料ガスの供給圧力", "燃料の上限が 1.2 kg/s 未満（失火）", "点火中"],
+      ["火炎検出「点火」（61-02）", "点火の操作から 10 秒で検出しない", "起動中。パージからやり直す"]], { mid: [1] }),
     p("初めの 4 つは、「GT 自動保護トリップ」（補機 65-01）を「除外」にした時も働かない。"),
     h("ST トリップ"), p("ST の蒸気弁を閉じる。GT は運転を続け、蒸気は復水器へ流れる。"), tbl([62, 50, 0], ["項目", "設定値", "条件"], [
       ["復水器真空 低（ST 55-02）", "65 kPa", "真空低 トリップ「使用」"],
@@ -189,7 +190,7 @@ module.exports = ({ h, p, L, tbl, fig, draw }) => {
       ["kPa（復水器真空）", "大気圧からの差。大きいほど良い。ST 盤（ST 55-02）の表示"], ["kPa（復水器圧力）", "絶対圧。小さいほど良い。主操作盤（64-18）の表示"], ["t/h、kg/s", "流量。1 kg/s は 3.6 t/h"], ["mm（ドラム水位）", "通常の水位からの差"], ["ppm", "排ガスの中の NOx・CO・NH3 の濃さ"]], { mid: [0] })]);
 
   return {
-    key: "manual", kind: "detail", no: "OM-GTCC", rev: 6, name: "運転技術規程", docs,
-    history: [["6", "2026-12-23", "書式を改め、章ごとに文書を分けた。警報の設定値は ARP-GTCC、起動の手順は OP-GTCC、異常時の処置は EOP-GTCC、操作画面の説明は SIM-GTCC に移した。"]],
+    key: "manual", kind: "detail", no: "OM-GTCC", rev: 7, name: "運転技術規程", docs,
+    history: [["7", "2026-12-23", "点火の時の火炎検出を加えた。"], ["6", "2026-12-23", "書式を改め、章ごとに文書を分けた。警報の設定値は ARP-GTCC、起動の手順は OP-GTCC、異常時の処置は EOP-GTCC、操作画面の説明は SIM-GTCC に移した。"]],
   };
 };

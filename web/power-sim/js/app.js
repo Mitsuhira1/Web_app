@@ -367,6 +367,8 @@ function render(){
   PPDial.set('syNeedleC',rg.C*7); PPDial.set('syNeedleA',rg.A*7); PPDial.set('syNeedleB',rg.B*7); PPDial.set('syNeedleAll',s.rodInsertion*7);
   // alarms (A05: buzzerOff は音声消音のみで、未確認タイル .unack の点滅表示は維持する)
   var als=alarmsNow(s);var ids=als.map(function(a){return a.id}).join(',');
+  // 停止・待機・低出力の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけで、点滅せず鳴らない。2026-12-23 ユーザーの指示)
+  if(s.t<2&&/^(cold|hot|low)/.test(currentIc))als.forEach(function(a){acked[a.id]=1});
   if(ids!==lastAlmIds){
     var added=false;
     als.forEach(function(a){if(lastAlmIds.indexOf(a.id)<0&&a.id){added=true;almLog.push({t:s.t,id:a.id,tag:a.tag||a.id,st:'ACT'});if(almLog.length>14)almLog.shift()}});
@@ -392,7 +394,8 @@ function render(){
     if(tb._h!==nextH){tb._h=nextH;tb.innerHTML=nextH}
   });
   // 運転の状態: 文字を変えず、決まった窓のどれかを点ける(AZ-5・炉心損傷は警報窓に出る)
-  var mode=(s.icId==='cold_shutdown'&&s.thermalFrac<0.01&&s.drumPressureMPa<0.5)?'cold':((s.turbineTripped||s.azActive||s.damaged)?'startup':'power');
+  // 冷態停止では崩壊熱で thermalFrac が約 1.1% 残るため、核出力 powerFrac・圧力・冷却材温度で判定する
+  var mode=(s.powerFrac<0.005&&s.drumPressureMPa<0.5&&(s.coolantTempC==null||s.coolantTempC<120))?'cold':((s.turbineTripped||s.azActive||s.damaged)?'startup':'power');
   $$('#modeVal [data-mode]').forEach(function(m){setLit(m,m.dataset.mode===mode)});
   // button states
   // 押しても効かない時(インターロック): 見た目は変えない(実物のボタンは薄くならない)。押せば沈んで音もするが、何も起きない
@@ -404,7 +407,7 @@ function render(){
   // 系統図(js/rbmk-sysdiag.js)は開いている時だけ値を入れる
   if(effView()==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivOpen,feedValve:sim.feedValve});
   if(view==='turb'&&window.RbmkTurbMimic)RbmkTurbMimic.update(s);
-  if(effView()==='pipe'&&window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
+  if(window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c'){drawTrend($('#trendC'),mainTrendSeries());if(recMainC)recMainC.update()}
   if(view==='aux'&&style==='c'){if($('#trend9'))RbmkUI.drawT9(drawTrend,hist[hist.length-1]);else drawTrend($('#trendAuxC'),RbmkUI.trendSeries());if(recAuxC)recAuxC.update()}

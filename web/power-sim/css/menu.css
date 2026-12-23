@@ -385,6 +385,7 @@ html,body{background:var(--bg);font-family:var(--f-sans);font-size:12.5px;color:
 .item,.man-item{background:#fff !important;border:0 !important;border-bottom:1px solid #c8ced4 !important;box-shadow:none !important;padding:4px 6px;gap:2px}
 .item:hover,.man-item:hover{background:#e8eef4 !important}
 .item.sel,.man-item.sel{background:#0a246a !important;color:#fff;box-shadow:none !important}
+.item.sel .tagplate,.man-item.sel .tagplate,.item.sel .it-mpnote,.man-item.sel .it-mpnote,.man-head .tagplate{color:#fff}
 .item.sel .it-bot,.man-item.sel .it-bot,.item.sel .it-mw i,.man-item.sel .it-mw i{color:#dfe6f0}
 .it-led{border-radius:0 !important;width:10px;height:10px;background:#00c000 !important;box-shadow:none !important;border:1px solid #000 !important;margin:0 2px}
 .item.sel .it-led,.man-item.sel .it-led{background:#ff0000 !important;box-shadow:none !important;border:1px solid #fff !important}
@@ -480,8 +481,6 @@ html,body{line-height:1.36}
 .st-lamps>.slamp:nth-child(3){width:130px}
 #sideCount,#manCount{min-width:56px;text-align:center;box-sizing:border-box}
 .ppf-hme>span{display:inline-block;width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-.man-actions>.man-pdf{min-width:300px;box-sizing:border-box;justify-content:center}
-.man-actions>.man-launch{min-width:172px}
 .btn[data-fkey^="trouble:"]{width:90px;min-width:0}
 .kpi-v .u:empty::after{content:"\00a0"}
 /* 号機名の帯: 英語の長い説明で札(系統図・トラブル対応…)が折り返して、下が全部動いていた → 説明の方を「…」で切る */

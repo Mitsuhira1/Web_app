@@ -580,18 +580,13 @@ body.sim-page.sim-mobile #views {
   height: auto !important;
   overflow: visible !important;
 }
-body.sim-page.sim-mobile #cols,
-body.sim-page.sim-mobile #main,
-body.sim-page.sim-mobile #mainView,
-body.sim-page.sim-mobile #viewMain,
-body.sim-page.sim-mobile .view .grid {
+body.sim-page.sim-mobile :is(#cols, #main, #mainView, #viewMain, .view .grid):not([style*="display: none"]):not([style*="display:none"]) {
   display: flex !important;
   flex-direction: column !important;
   height: auto !important;
   gap: 8px !important;
 }
-body.sim-page.sim-mobile #desk,
-body.sim-page.sim-mobile #deskRow {
+body.sim-page.sim-mobile :is(#desk, #deskRow):not([style*="display: none"]):not([style*="display:none"]) {
   display: flex !important;
   flex-direction: column !important;
   height: auto !important;

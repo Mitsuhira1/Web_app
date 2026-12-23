@@ -1,10 +1,9 @@
-/* 計器の音(全10基。2026-12-23)。警報とは別に、制御室の計器が出す音。どれも計算で作った音で、互いにも、ほかの音(押ボタン・警報・注意ビープ・弁の「ピッ」)とも音色を変える。
- * 1) 計数音(原子力 7 基): 起動用の中性子検出器のパルスを数え、決めた数(分周 1〜10⁴)ごとに短い「ピッ」を 1 回。澄んだ電子音。
+/* 中性子の計数音(原子力 7 基。2026-12-23)。警報とは別に、制御室の計器が出す音。計算で作った音で、ほかの音(押ボタン・警報・注意ビープ・弁の「ピッ」)とも音色を変える。
+ * 起動用の中性子検出器のパルスを数え、決めた数(分周 1〜10⁴)ごとに短い「ピッ」を 1 回。澄んだ電子音。
  *    パルスはばらばらに来るので、間隔は「分周の数だけパルスがたまるまでの時間」(ガンマ分布)。計数率が上がると速くなる。
  *    根拠: NRC 教材 ML11223A263 の 9.1.3.4 Audio Count Rate(PWR)。検出器の高圧を切る・検出器を引き抜く・範囲を超えると鳴らない。
  *    核計装のタブの「計数音」の枠の「検出器」で聞くチャンネル(切もある)、「分周」で間引きを選ぶ。
- * 2) 記録計の打点(全基): 多点の記録計が紙に点を打つ、低く鈍い「コト」。5 秒ごと(6 点で 30 秒)の一定の間隔。
- * 模擬の時刻が進んでいない間(一時停止)は、どれも鳴らさない。継電器の「カチッ」は押ボタンの音と聞き分けられないので入れない。記録プリンタの音は廃止(2026-12-23 ユーザーの指示)。
+ * 模擬の時刻が進んでいない間(一時停止)は、鳴らさない。継電器の「カチッ」は押ボタンの音と聞き分けられないので入れない。記録計の打点と記録プリンタの音は廃止(2026-12-23 ユーザーの指示)。
  * 読む順: 号機の画面と js/sound.js の後、js/ctl-plants.js の前(切替スイッチにするボタンを先に作る)。 */
 (function () {
   'use strict';
@@ -73,23 +72,16 @@
    
     env(c, g, at, 0.075, 0.035, 0.012); o.connect(g); g.connect(out); o.start(at); o.stop(at + 0.06);
   }
-  var bufs = {};
-  function wave(c, key, sec, f) { if (!bufs[key]) { var n = Math.floor(c.sampleRate * sec), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); f(d, n, c.sampleRate); bufs[key] = b; } return bufs[key]; }
-  function put(c, out, b, gain, at) { var s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = gain; s.connect(g); g.connect(out); s.start(at); }
-  function dot(c, out, at) {   // 打点: 印字の頭が紙と受けの板に当たる低い音
-    put(c, out, wave(c, 'dot', 0.12, function (d, n, r) {
-      for (var i = 0, lp = 0; i < n; i++) { var t = i / r; lp += ((Math.random() * 2 - 1) - lp) * 0.09; d[i] = Math.sin(2 * Math.PI * 210 * t) * Math.exp(-t * 60) * 0.7 + Math.sin(2 * Math.PI * 340 * t) * Math.exp(-t * 85) * 0.35 + lp * Math.exp(-t * 110) * 1.2; }
-    }), 0.13, at);
-  }
+
   /* ---------- 進める ---------- */
-  var lastSim = null, moved = 0, upTo = 0, nextBeep = 0, nextDot = 0;
+  var lastSim = null, moved = 0, upTo = 0, nextBeep = 0;
   function tick() {
     var a = S.bus(), st = null, now = performance.now();
     try { st = S.simState(); } catch (e) {}
     if (st && st.t !== lastSim) { lastSim = st.t; moved = now; }
     if (!a || !st || now - moved > 700) { upTo = 0; return; }
     var c = a.ctx, t0 = c.currentTime, end = t0 + (document.hidden ? 1.4 : 0.4);   // ほかのタブを見ている間は、ブラウザが 1 秒ごとにしか動かさない
-    if (upTo < t0 + 0.03) { upTo = t0 + 0.03; if (nextDot < upTo) nextDot = t0 + 2; }   // 画面が重くて遅れた時も、必ず少し先から鳴らす(もう過ぎた時刻で始めるとプツッと鳴る)
+    if (upTo < t0 + 0.03) { upTo = t0 + 0.03; }   // 画面が重くて遅れた時も、必ず少し先から鳴らす(もう過ぎた時刻で始めるとプツッと鳴る)
     if (CNT && ch >= 0) {
       var r = CNT.cps(st)[ch] || 0, at = upTo;
       while (r > 0) {
@@ -99,7 +91,6 @@
         if (r / DIV[div] > 400) { need = gamma(DIV[div]); at += MIN; }   // 分周が小さすぎて続けて鳴る時に、計算だけが増えないように
       }
     }
-    while (nextDot < end) { dot(c, a.out, nextDot); S.log({ ev: 'dot', at: nextDot }); nextDot += 5; }
     upTo = end;
   }
   build();

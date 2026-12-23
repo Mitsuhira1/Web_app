@@ -72,9 +72,9 @@
       (dig ? '<span class="dig"><span data-bv="' + dig + '">0</span><span class="unit">' + unit + '</span></span>' : '') + '</div>';
   }
   function ttl(t, tag, extra) { return '<div class="pttl"><span class="mp">' + t + '</span><span class="tagplate">' + tag + '</span>' + (extra || '') + '</div>'; }
-  function rec(id, tag, pens) {
+  function rec(id, tag, pens, below) {
     return '<div class="panel grow">' + ttl('記録計', tag) + '<div class="tleg">' + pens.map(function (p) { return '<span class="lab"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }).join('') +
-      '</div><div class="tbox"><canvas id="' + id + '"></canvas></div></div>';
+      '</div><div class="tbox"><canvas id="' + id + '"></canvas></div>' + (below || '') + '</div>';
   }
   function ann(tag, it) {
     return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/АЗ 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^ПЗ|УПЗ/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
@@ -100,7 +100,7 @@
   for (i = 0; i < 14; i++) nis += (i === 7 ? '' : '') + '<span class="lab lh">' + (i + 1) + '</span>' + (i % 7 === 6 ? zrow(i - 6) : '');
   function zrow(a) { var h = ''; for (var j = a; j < a + 7; j++) h += '<span class="dig"><span data-bv="z' + j + '">0</span><span class="unit">%</span></span>'; return h; }
   nis += '</div>' + strip('13-32', 'ゾーン水位 平均', 'lzc', 0, 100, '%', rzL(10) + rzH(90)) + '</div>';
-  nis += rec('c8trN', '13-81', [['中性子出力 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['Xe', '#2d7a36'], ['ゾーン水位', '#8a5a14']]) + '</div>';
+  nis += rec('c8trN', '13-81', [['中性子出力 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['Xe', '#2d7a36'], ['ゾーン水位', '#8a5a14']], PPPrLamps.html(['ROP-D', 'ROP-E', 'ROP-F'])) + '</div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('調整棒 7 バンク (挿入)', '13-51');
   for (i = 0; i < 7; i++) nis += strip('13-5' + (i + 2), 'バンク ' + (i + 1), 'adj' + i, 0, 100, '%');
   nis += '<div class="pps-cells">' + cell('調整棒 全', 'adj-in', '挿入', 'adjIn', 'adj-out', '引抜', 'adjOut') + '</div></div>';
@@ -438,6 +438,7 @@
     cause(SD1, g.sds1Cause); cause(SD2, g.sds2Cause);
     for (j = 0; j < 4; j++) { O['pon' + j] = g.pumpOn[j]; O['poff' + j] = !g.pumpOn[j]; }
     for (j = 0; j < 3; j++) { O['cw' + (j + 1) + 'On'] = f.cond.cw[j].run; O['cw' + (j + 1) + 'Off'] = !f.cond.cw[j].run; O['cp' + (j + 1) + 'On'] = f.cp[j].run; O['cp' + (j + 1) + 'Off'] = !f.cp[j].run; }
+    PPPrLamps.set(O, [100.3, 100, 99.7].map(function (k) { return g.powerFrac * k; }), 104 * sim._nMax(), 122, g.sds1Tripped || g.sds2Tripped, /過出力/.test((sim.sds1Tripped && sim.sds1Cause || '') + (sim.sds2Tripped && sim.sds2Cause || '')));   // 104 % = セットバック(熱出力で較正)、122 % = SDS1
     Object.assign(O, { anA1: g.sds1Tripped, anA2: g.sds2Tripped, anA3: O.a0L, anA4: O.a1L, anA5: O.a2L, anA6: O.a3L, anA7: O.a4L, anA8: O.a5L, anA9: O.a6L, anAA: g.stepback, anAB: g.setback != null, anAC: g.sdcOn });
     [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 最後の段の端数だけ予備窓で埋める (空の段は作らない)
       gd.dataset.fill = '1'; var n = gd.children.length;
@@ -457,11 +458,13 @@
   }
 
   var lastSimT = null, auxSim = null;
+  function syncAux(sim) { if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = sim.t; } auxSim = sim; feedEngine(sim); } }   // 初期条件を選び直した時
+  var aux = window.__candu6Bop = window.PPBopCommon.mpAux(M, fc, step, function () { syncAux(S()); });   // マルチプレイ (js/mp-plant.js) が補機の状態を送る
   setInterval(function () {
     var sim = S(); if (!sim) return; var g = sim.getState();
-    if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = g.t; } auxSim = sim; feedEngine(sim); }
+    syncAux(sim);
     var dt = lastSimT == null ? 0 : clamp(g.t - lastSimT, 0, 30); lastSimT = g.t;
-    if (dt > 0) step(dt);
+    if (dt > 0) aux.step(dt);
     if (!hist.length || g.t - hist[hist.length - 1].t >= 1 || g.t < hist[hist.length - 1].t) {
       if (hist.length && g.t < hist[hist.length - 1].t) hist = [];
       hist.push({ t: g.t, nP: g.powerFrac * 100, lgN: Math.log10(Math.max(g.powerFrac, 1e-10)), xe: g.xeRel, lzc: g.lzc * 100, tOut: g.tOut, tIn: g.tIn, htP: g.htP, pzL: g.pzrLevel * 100,

@@ -20,76 +20,87 @@
     "元弁 A": "STOP V A", "元弁 B": "STOP V B", "CW-1 吐出": "CW-1 DISCH", "CW-2 吐出": "CW-2 DISCH",
     "BFP-A 吐出": "BFP-A DISCH", "BFP-B 吐出": "BFP-B DISCH", "BFP-C 吐出": "BFP-C DISCH",
     "元弁 全開": "STOP OPEN", "ERV 閉": "ERV SHUT", "CW 通水": "CW FLOW", "真空 正常": "VAC OK", "TG 運転": "TG RUN", "バイパス 開": "BYP OPEN",
-    "BFP 運転": "BFP RUN", "給水 自動": "FW AUTO", "水位 正常": "LVL OK"
+    "BFP 運転": "BFP RUN", "給水 自動": "FW AUTO", "水位 正常": "LVL OK",
+    "回転数": "SPEED", "圧力": "PRESS", "主蒸気圧力": "MS PRESS", "再熱蒸気温度": "RH TEMP", "ボイラ・再熱監視": "BOILER / RH MON"
   };
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
   // ---------- 盤 1: 主蒸気・タービン・循環水 (41-21 案C統合) ----------
   function pSteamCw(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
-    tag("ボイラドラム・過熱器", 12, 6, "sec"); tag("タービン・発電機・復水器", 434, 6, "sec"); tag("循環水系 CW", 896, 6, "sec");
+    tag("ボイラドラム・過熱器", 12, 6, "sec"); tag("タービン・発電機・復水器", 448, 6, "sec"); tag("循環水系 CW", 926, 6, "sec");
 
     // 左: 蒸気ドラム + ERV 1/2 + 過熱器 SH + 主蒸気元弁 A/B + 加減弁 + HP バイパス
-    m.drum(24, 134, 166, 48); tag("ドラム", 107, 148, "eq ca");
-    dig("dp", "MPa", 24, 192, 82, 3, 1); dig("dl", "mm", 112, 192, 78, 4);
+    m.drum(24, 128, 166, 46); tag("ドラム", 107, 142, "eq ca");
+    note("ドラム圧力", 24, 180); dig("dp", "MPa", 24, 194, 82, 3, 1);
+    note("ドラム水位", 112, 180); dig("dl", "mm", 112, 194, 78, 4);
     m.strip("dl", 24, 222, 166, "-300", "+300", "mm", 0.85, 0.15);
     [72, 142].forEach(function (x, k) {
-      p([[x, 134], [x, 66]], C.steam, 5); m.arrow(x, 58, "u", C.steam);
-      m.valve("erv" + (k + 1), x, 98, "v", false, 8); tag("ERV-" + (k + 1), x + 14, 88);
+      p([[x, 128], [x, 66]], C.steam, 5); m.arrow(x, 58, "u", C.steam);
+      m.valve("erv" + (k + 1), x, 96, "v", false, 8); tag("ERV-" + (k + 1), x + 14, 86);
     });
     tag("大気へ", 107, 36, "ca");
-    p([[190, 158], [238, 158]], C.steam, 7);
-    m.box(238, 128, 76, 60, null, 2.2);
-    m.raw('<path d="M248 140 H304 L248 158 H304 L248 176 H304" fill="none" stroke="#c0392b" stroke-width="1.4" opacity=".55"/>');
-    tag("過熱器", 276, 194, "ca");
-    p([[314, 158], [344, 158], [344, 102], [344, 214]], C.steam, 7);
+    // 左下のボイラ・再熱監視枠(空きスペース活用・実測値表示)
+    m.raw('<rect x="22" y="264" width="298" height="106" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="6 4"/>');
+    tag("ボイラ・再熱監視", 34, 272);
+    note("主蒸気圧力", 34, 300); dig("msp", "MPa", 34, 314, 86, 3, 1);
+    note("再熱蒸気温度", 130, 300); dig("rht", "℃", 130, 314, 86, 3);
+    note("脱気器温度", 226, 300); dig("datC", "℃", 226, 314, 82, 3);
+
+    p([[190, 152], [238, 152]], C.steam, 7);
+    m.box(238, 122, 76, 60, null, 2.2);
+    m.raw('<path d="M248 134 H304 L248 152 H304 L248 170 H304" fill="none" stroke="#c0392b" stroke-width="1.4" opacity=".55"/>');
+    tag("過熱器", 276, 188, "ca");
+    p([[314, 152], [344, 152], [344, 102], [344, 214]], C.steam, 7);
     [102, 214].forEach(function (y, k) {
       p([[344, y], [546, y]], C.steam, 6, false, [[0, 0.45]]);
-      m.valve("bsv" + (k + 1), 394, y, "h", false, 8); tag("主蒸気元弁", 394, y - 26, "ca"); tag(k ? "B" : "A", 368, y + 12);
-      m.valve("cv" + k, 496, y, "h", true, 8); tag("加減弁", 496, y - 34, "ca");
+      m.valve("bsv" + (k + 1), 388, y, "h", false, 8); tag("主蒸気元弁", 388, y - 26, "ca"); tag(k ? "B" : "A", 362, y + 12);
+      m.valve("cv" + k, 496, y, "h", true, 8); tag("加減弁", 496, y - 40, "ca");
     });
     p([[546, 102], [546, 214]], C.steam, 7); p([[546, 146], [588, 146]], C.steam, 7);
-    // HP バイパス
-    p([[444, 214], [444, 330], [520, 330]], C.steam, 5, false, [[1, 0.5]]);
-    m.arrow(530, 330, "r", C.steam); tag("再熱器へ", 536, 322);
-    m.valve("hpb", 444, 282, "v", true, 8); tag("HP バイパス弁", 460, 266);
-    dig("bpf", "t/h", 460, 286, 80, 4);
+    // HP バイパス(継ぎ目線 x=436 の右側へ 4px 余白を確保)
+    p([[460, 214], [460, 330], [526, 330]], C.steam, 5, false, [[1, 0.5]]);
+    m.arrow(534, 330, "r", C.steam); tag("再熱器へ", 540, 322);
+    m.valve("hpb", 460, 282, "v", true, 8); tag("HP バイパス弁", 478, 266);
+    dig("bpf", "t/h", 478, 286, 80, 4);
 
     // 中: 高圧・中圧・低圧タービン + 発電機 + 復水器
-    m.raw('<path d="M578 146 H882" stroke="' + m.INK + '" stroke-width="2.5"/>');
+    m.raw('<path d="M578 146 H888" stroke="' + m.INK + '" stroke-width="2.5"/>');
     m.raw('<path d="M588 128 L644 114 V178 L588 164 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>'); tag("高圧", 616, 139, "ca");
     m.raw('<path d="M658 124 L718 108 V184 L658 168 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>'); tag("中圧", 688, 139, "ca");
     m.raw('<path d="M732 118 L814 94 V198 L732 174 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>'); tag("低圧", 772, 139, "ca");
     m.box(828, 114, 72, 64, null, 2.2); tag("発電機", 864, 122, "ca"); dig("mw", "MW", 832, 148, 64, 3);
-    dig("mf", "t/h", 590, 56, 86, 4); dig("mt", "℃", 686, 56, 78, 3); dig("rpm", "rpm", 774, 56, 84, 4);
+    note("主蒸気", 590, 42); dig("mf", "t/h", 590, 56, 86, 4);
+    note("主蒸気温度", 686, 42); dig("mt", "℃", 686, 56, 78, 3);
+    note("回転数", 774, 42); dig("rpm", "rpm", 774, 56, 84, 4);
     p([[772, 188], [772, 250]], C.steam, 14);
     m.box(620, 250, 256, 86, null, 2.5);
     m.raw('<path d="M644 268 H852 M644 282 H852 M644 296 H852 M644 310 H852" stroke="#2a8a86" stroke-width="1.4" opacity=".4"/>');
-    tag("復水器", 632, 256, "eq"); dig("cp", "kPa", 740, 276, 84, 3, 1);
+    tag("復水器", 632, 256, "eq"); note("圧力", 740, 266); dig("cp", "kPa", 740, 280, 84, 3, 1);
     m.box(686, 336, 124, 24, "#c8c5b5", 2); note("ホットウェル", 748, 342, "ca");
 
-    // 右: 循環水系(取水 → CWP 1/2 → 吐出弁 1/2 → 復水器 → 放水)
-    p([[1240, 224], [1186, 224]], C.cw, 8, false, [[0, 0.4]]); m.arrow(1248, 224, "l", C.cw); tag("取水", 1244, 200, "ra");
-    p([[1186, 166], [1186, 284]], C.cw, 8);
+    // 右: 循環水系(取水縦管を左寄りの x=1170 に移し露語「ВОДОЗАБ.」のかぶりを解消)
+    p([[1240, 224], [1170, 224]], C.cw, 8, false, [[0, 0.4]]); m.arrow(1248, 224, "l", C.cw); tag("取水", 1252, 198, "ra");
+    p([[1170, 166], [1170, 284]], C.cw, 8);
     [166, 284].forEach(function (y, k) {
-      p([[1186, y], [932, y]], C.cw, 7, false, [[0, 0.14]]);
-      m.pump(1118, y, 14, "l"); tag("CWP-" + (k + 1), 1100, y + 20); m.lamp("cwp" + k, 1146, y + 22);
-      m.check(1062, y, "l");
-      m.valve("cwD" + (k + 1), 1002, y, "h", false, 9); tag("吐出弁", 1002, y - 28, "ca");
+      p([[1170, y], [932, y]], C.cw, 7, false, [[0, 0.14]]);
+      m.pump(1106, y, 14, "l"); tag("CWP-" + (k + 1), 1088, y + 20); m.lamp("cwp" + k, 1134, y + 22);
+      m.check(1052, y, "l");
+      m.valve("cwD" + (k + 1), 994, y, "h", false, 9); tag("吐出弁", 994, y - 28, "ca");
     });
     p([[932, 166], [932, 284]], C.cw, 9); p([[932, 272], [876, 272]], C.cw, 9, false, [[0, 0.5]]);
     p([[876, 314], [932, 314], [932, 366], [1234, 366]], C.cw, 8, false, [[2, 0.55]]);
     m.arrow(1244, 366, "r", C.cw); tag("放水", 1244, 376, "ra");
-    note("循環水", 944, 324); dig("cwf", "t/h", 994, 320, 96, 5);
-    note("循環水温度", 1100, 324); dig("cwt", "℃", 1168, 320, 66, 3);
+    note("循環水", 940, 324); dig("cwf", "t/h", 1004, 320, 90, 5);
+    note("循環水温度", 1102, 324); dig("cwt", "℃", 1168, 320, 66, 3);
   }
 
   // ---------- 盤 2: 給水・ボイラ (42-21) ----------
   function pFeed(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig, PY = [108, 206, 304];
-    tag("脱気器・給水ポンプ BFP A〜C", 12, 6, "sec"); tag("高圧給水加熱器・給水調節弁", 434, 6, "sec"); tag("節炭器・蒸気ドラム", 856, 6, "sec");
+    tag("脱気器・給水ポンプ BFP A〜C", 12, 6, "sec"); tag("高圧給水加熱器・給水調節弁", 528, 6, "sec"); tag("節炭器・蒸気ドラム", 834, 6, "sec");
 
-    m.drum(20, 38, 160, 36); tag("脱気器", 34, 46, "eq"); dig("datC", "℃", 102, 44, 66, 3);
+    m.drum(20, 38, 188, 36); tag("脱気器", 34, 46, "eq"); dig("datC", "℃", 124, 44, 66, 3);
     p([[100, 74], [100, 304]], C.feed, 7);
     PY.forEach(function (y, k) {
       p([[100, y], [534, y]], C.feed, 6, false, [[0, 0.14], [0, 0.9]]);
@@ -102,23 +113,25 @@
     });
     p([[534, PY[0]], [534, PY[2]]], C.feed, 8);
     p([[534, 206], [954, 206]], C.feed, 8, false, [[0, 0.45]]);
+    // 高圧給水加熱器の上下に給水温度・給水流量をバランス配置
+    note("給水温度", 574, 74); dig("ftC", "℃", 574, 88, 92, 3);
     m.box(568, 174, 114, 64, null, 2.2);
     m.raw('<path d="M582 188 H668 L582 206 H668 L582 224 H668" fill="none" stroke="#c0392b" stroke-width="1.4" opacity=".5"/>');
     tag("高圧給水加熱器", 625, 244, "ca");
-    m.valve("fcv", 748, 206, "h", true, 9); tag("給水調節弁", 748, 168, "ca");
-    m.valve("fwStop", 856, 206, "h", false, 9); tag("給水元弁", 856, 176, "ca");
-    note("給水", 574, 278); dig("fwt", "t/h", 574, 292, 92, 4); m.strip("fwt", 676, 294, 128, "0", "2400", "t/h");
-    note("給水温度", 574, 330); dig("ftC", "℃", 574, 344, 84, 3);
+    m.valve("fcv", 748, 206, "h", true, 9); tag("給水調節弁", 748, 162, "ca");
+    m.valve("fwStop", 876, 206, "h", false, 9); tag("給水元弁", 876, 176, "ca");
+    note("給水", 574, 286); dig("fwt", "t/h", 574, 300, 92, 4); m.strip("fwt", 676, 302, 128, "0", "2400", "t/h");
 
-    // 節炭器 → 蒸気ドラム
+    // 節炭器 → 蒸気ドラム(ドラム水位・ドラム圧力のバー計をそれぞれ独立配置)
     m.box(954, 176, 126, 60, null, 2.2);
     m.raw('<path d="M968 190 H1066 L968 206 H1066 L968 222 H1066" fill="none" stroke="#7f9f1f" stroke-width="1.5" opacity=".6"/>');
     tag("節炭器", 1017, 242, "ca");
     p([[1080, 206], [1148, 206], [1148, 134]], C.feed, 8, false, [[1, 0.5]]);
     m.drum(1042, 80, 200, 54); tag("ドラム", 1142, 94, "eq ca");
-    note("ドラム水位", 1052, 268); dig("dl", "mm", 1052, 282, 90, 4);
-    m.strip("dl", 1052, 312, 180, "-300", "+300", "mm", 0.85, 0.15);
-    note("ドラム圧力", 1152, 268); dig("dp", "MPa", 1152, 282, 84, 3, 1);
+    note("ドラム水位", 1044, 268); dig("dl", "mm", 1044, 282, 92, 4);
+    m.strip("dl", 1044, 312, 92, "-300", "+300", "mm", 0.85, 0.15);
+    note("ドラム圧力", 1152, 268); dig("dp", "MPa", 1152, 282, 88, 3, 1);
+    m.strip("dp", 1152, 312, 88, "0", "25", "MPa", 0.82);
   }
 
   function cl(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -128,7 +141,7 @@
     W: 1264, H: 400, digCls: "dwin num",
     legend: [["steam", "蒸気"], ["feed", "給水"], ["cw", "循環水"]],
     pages: [
-      { name: "主蒸気・タービン・循環水", short: "主蒸気・循環水", plate: "41-21", grp: "T", dialTitle: "主蒸気・復水器 計器", build: pSteamCw, ma: [],
+      { name: "主蒸気・タービン・循環水", short: "主蒸気・循環水", plate: "41-21", grp: "T", dialTitle: "主蒸気・復水器 計器", build: pSteamCw, ma: [], seams: [436, 914],
         dials: [
           ["mf", "主蒸気", DT(2400, 400), "t/h", 4],
           ["dp", "ドラム圧力", { max: 25, major: 5, minor: 5, div: 1, unit: "MPa" }, "MPa", 3, 1],
@@ -140,10 +153,10 @@
           ["mt", "主蒸気温度", 0, 600, "#2f7a3e"], ["cp", "復水器圧力", 0, 20, "#8a5a14"]
         ] },
         valves: [["bsv1", "元弁 A"], ["bsv2", "元弁 B"], ["erv1", "ERV-1"], ["erv2", "ERV-2"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"]],
-        lamps: [["bsvAll", "元弁 全開", "rd"], ["ervShut", "ERV 閉", "gn"], ["cwOn", "CW 通水", "gn"], ["vacOk", "真空 正常", "gn"], ["tgRun", "TG 運転", "gn"], ["bypOp", "バイパス 開", "am"]],
+        lamps: [["bsvAll", "元弁 全開", "rd"], ["ervShut", "ERV 閉", "gn"], ["cwOn", "CW 通水", "rd"], ["vacOk", "真空 正常", "gn"], ["tgRun", "TG 運転", "rd"], ["bypOp", "バイパス 開", "rd"]],
         rightTitle: "弁 状態・運転条件", rightPlate: "43-21",
         secValves: ["bsv1", "bsv2", "erv1", "erv2", "cwD1", "cwD2"] },
-      { name: "給水・ボイラ", short: "給水・ボイラ", plate: "42-21", grp: "T", dialTitle: "給水・ボイラ 計器", build: pFeed, ma: ["fw"],
+      { name: "給水・ボイラ", short: "給水・ボイラ", plate: "42-21", grp: "T", dialTitle: "給水・ボイラ 計器", build: pFeed, ma: ["fw"], seams: [516, 822],
         dials: [
           ["fwt", "給水", DT(2400, 400), "t/h", 4], ["bp0", "BFP-A", DT(1600, 400), "t/h", 4],
           ["bp1", "BFP-B", DT(1600, 400), "t/h", 4], ["dl", "ドラム水位", { min: -300, max: 300, major: 100, minor: 5, div: 1, unit: "mm" }, "mm", 4]
@@ -153,7 +166,7 @@
           ["bp0", "BFP-A", 0, 1600, "#2f7a3e"], ["bp1", "BFP-B", 0, 1600, "#8a5a14"]
         ] },
         valves: [["fwStop", "給水元弁"], ["bfpD1", "BFP-A 吐出"], ["bfpD2", "BFP-B 吐出"], ["bfpD3", "BFP-C 吐出"]],
-        lamps: [["fwStopOp", "元弁 全開", "rd"], ["bfpRun", "BFP 運転", "gn"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],
+        lamps: [["fwStopOp", "元弁 全開", "rd"], ["bfpRun", "BFP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],
         rightTitle: "調節弁・給水状態", rightPlate: "42-25",
         secValves: ["bfpS1", "bfpD1", "bfpS2", "bfpD2", "bfpS3", "bfpD3", "fwStop"] }
     ],
@@ -162,7 +175,9 @@
       var fl = function (x, rel, key) { return x > 0.5 ? Math.max(0, x * (1 + n(key, rel, 1.5))) : 0; };
       var mf = Math.max(0, st.steamFlowKgS * 3.6), bp = Math.max(0, (st.bypassKgS || 0) * 3.6), ev = Math.max(0, (st.ervKgS || 0) * 3.6);
       dial.mf = fl(mf, 0.005, "mf"); dial.ev = fl(ev, 0.01, "ev"); dial.dp = Math.max(0, st.drumPressureMPa + n("dp", 0.01, 3)); dial.mt = st.mainSteamTempC + n("mt", 0.3, 4);
-      D.mf = f0(cl(dial.mf, 0, 9999)); D.bpf = f0(cl(fl(bp, 0.01, "bp"), 0, 9999)); D.dp = dial.dp.toFixed(1); D.mt = f0(cl(dial.mt, 0, 999));
+      D.mf = f0(cl(dial.mf, 0, 9999)); D.bpf = f0(cl(fl(bp, 0.01, "bp"), 0, 9999)); D.dp = dial.dp.toFixed(1); Mm.dp = cl(dial.dp / 25, 0, 1); D.mt = f0(cl(dial.mt, 0, 999));
+      D.msp = Math.max(0, st.mainSteamPressureMPa != null ? st.mainSteamPressureMPa : Math.max(0, dial.dp - 1.4)).toFixed(1);
+      D.rht = f0(cl(st.reheatSteamTempC != null ? st.reheatSteamTempC : dial.mt, 0, 999));
       D.mw = f0(cl(st.grossMW || 0, 0, 999)); D.rpm = f0(cl(st.speedRpm || 0, 0, 9999));
       V.bsv1 = v("bsv1"); V.bsv2 = v("bsv2"); V.erv1 = st.drumPressureMPa > 19.6 ? { pos: 1 } : v("erv1"); V.erv2 = st.drumPressureMPa > 19.6 ? { pos: 1 } : v("erv2");
       V.cv0 = V.cv1 = { pos: st.turbineTripped ? 0 : cl(st.govValve || 0, 0, 1) }; V.hpb = { pos: cl(bp / 576, 0, 1) };
