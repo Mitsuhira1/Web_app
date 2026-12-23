@@ -1949,7 +1949,11 @@ function init() {
     },
     info: function () { return { active: MP.active, code: MP.code, isHost: MP.isHost, hostUid: MP.hostUid, uid: MP.uid, phase: MP.roomPhase, plant: MP.active ? roomPlant() : null, players: clone(MP.players) }; }
   };
-  var resuming = !!sessGet();
+  // メニューが裏で先読みしている枠(js/play-host.js)は、ルームへ戻らない。タブの覚え(sessionStorage)はメニューと同じ物なので、
+  // 戻ると同じ人が 2 つになり、「運転開始」で移る時に、枠の古い「ロビー」の中身が部屋を上書きして運転が始まらなかった(2026-12-23)
+  var held = false;
+  try { held = window.parent !== window && !!window.parent.PPSPlayHost && window.parent.PPSPlayHost.isHeld(window); } catch (e) {}
+  var resuming = !held && !!sessGet();
   if (resuming) resumeSession();
   purgeLocalRooms();
   // ルームに入っていない時: メニューで、前に入った部屋の後片付け(覚えている部屋がある時だけ Firebase を読む)

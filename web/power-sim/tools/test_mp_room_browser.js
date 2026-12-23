@@ -47,6 +47,12 @@ async function until(fn, ms, step) { const t0 = Date.now(); while (Date.now() - 
   /* 3. ホストが対象号機を 2号機に替えて開始 → 全員が 2号機の画面へ */
   await A.selectOption("#mpPlantSel", "pwr");
   ok(await until(async () => (await info(B)).plant === "pwr", 4000), "ホストが替えた対象号機がゲストに届く (2号機)");
+  // メニューが先読みしている号機の枠(js/play-host.js)が、同じ人としてルームに入り直さない(入ると、開始の時に古い「ロビー」で部屋を上書きした。2026-12-23)
+  const held = () => A.evaluate(() => { const f = document.querySelector("#playHost iframe"), w = f && f.contentWindow; return w && /\/pwr\//.test(w.location.href) && w.PPSMP ? w.PPSMP.info().active : null; });
+  await A.evaluate(() => PPSPlayHost.preload("pwr/?ic=rated"));   // 部屋を作る直前に始まった先読みと同じ形
+  ok(await until(async () => (await held()) !== null, 10000), "部屋がある時に号機の画面を先読みする");
+  await wait(1500);
+  ok(await held() === false, "先読みの枠はルームに入らない");
   await A.click("#mpStart");
   ok(await until(() => path(A) === "pwr/" && path(B) === "pwr/", 10000), "「運転開始」で全員が対象号機の画面へ移る");
   await wait(3000);
