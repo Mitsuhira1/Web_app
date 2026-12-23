@@ -665,10 +665,6 @@
       wSur: why.indexOf('SUR_HI') >= 0, wSdv: why.indexOf('SDV_HI') >= 0,
       sdvO: nis.sdvDrainOpen, sdvC: !nis.sdvDrainOpen,
       suOn: nis.suOn, suOff: !nis.suOn, suHold: !!(nis.hold && nis.hold.active), suAuto: nis.mode === 'run' && !nis.rodBlock,
-      ap0b: nis.aprm[0].pct >= nis.aprmRodBlockPct, ap0h: nis.aprm[0].pct >= nis.aprmFlowClampPct,
-      ap1b: nis.aprm[1].pct >= nis.aprmRodBlockPct, ap1h: nis.aprm[1].pct >= nis.aprmFlowClampPct,
-      ap2b: nis.aprm[2].pct >= nis.aprmRodBlockPct, ap2h: nis.aprm[2].pct >= nis.aprmFlowClampPct,
-      ap3b: nis.aprm[3].pct >= nis.aprmRodBlockPct, ap3h: nis.aprm[3].pct >= nis.aprmFlowClampPct,
       rc1On: !!rcOn[0], rc1Off: !rcOn[0], rc2On: !!rcOn[1], rc2Off: !rcOn[1],
       rc1Sl: !!rcOn[0] && !rcFast[0], rc1Fs: !!rcOn[0] && !!rcFast[0],
       rc2Sl: !!rcOn[1] && !rcFast[1], rc2Fs: !!rcOn[1] && !!rcFast[1],
@@ -708,6 +704,10 @@
       busA: !sf.loopLost || sf.edg[0].brk, busB: !sf.loopLost || sf.edg[1].brk, busH: !sf.loopLost || sf.edg[2].brk,
       sgtsOn: sg.run, sgtsOff: !sg.run, malOn: bs.malfunctions, malOff: !bs.malfunctions
     };
+    // APRM 1 台ごとの灯(判定は js/bwr-bop.js)。バイパスの操作はまだ無いので、その灯は点かない
+    nis.aprm.forEach(function (c, i) {
+      O['ap' + i + 'h'] = !!c.hh; O['ap' + i + 'b'] = !!c.hi; O['ap' + i + 'd'] = !!c.dn; O['ap' + i + 'y'] = !!c.bypass;
+    });
     Object.keys(bs.byp).forEach(function (k) { O['byp_' + k + '_on'] = !!bs.byp[k]; O['byp_' + k + '_off'] = !bs.byp[k]; });
     $$('[data-bo]', viewEl).forEach(function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
 
