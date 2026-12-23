@@ -714,8 +714,8 @@ function render(){
   /* ランプ */
   const L=(id,on,cls)=>{const e=$(id);if(e)e.className="lamp"+(on?" "+(cls||"g"):"");};
   const canStart=st.seq==="stopped"||st.seq==="tripped"||st.seq==="crank";
-  const stActive=!st.stTripped&&st.stPowerMW>0.5;
-  L("lampSt",stActive);
+  const stRoll=!!st.stRolling,stActive=!st.stTripped&&(stRoll||!!st.stCoupled);   /* 昇速・暖機の間も運転 (点滅) */
+  L("lampSt",stActive,stRoll?"g blink":"g");
   L("lampBrk",st.synchronized);
   L("lampTrip",st.gtTripped,"r");
   L("lampEgtLim",st.titLimitActive||st.exhaustLimitActive,"a");
@@ -739,7 +739,7 @@ function render(){
   sq("sqFsnl",st.seq==="fsnl"||st.seq==="loaded");
   sq("sqSync",st.synchronized);
   sq("sqLoad",st.seq==="loaded");
-  sq("sqStRoll",stActive);
+  sq("sqStRoll",stActive,false,stRoll);
   sq("sqTrip",st.gtTripped,true);
 
   /* ストリップ指示計 */
@@ -761,7 +761,7 @@ function render(){
     alLvlLo:st.hpLevelMm<-200,
     alLvlHi:st.hpLevelMm>200,
     alPrsHi:st.hpSteamPressureMPa>17.5,
-    alStmLo:st.seq==="loaded"&&st.hpSteamTempC<480,
+    alStmLo:!!st.stCoupled&&st.hpSteamTempC<480,
     alVacLo:hasAlm("COND_VAC_LOW"),
     alOilLo:hasAlm("OIL_PRESS_LOW")||nOil===0,
     alFuelLo:fuelP<3.0&&(st.ignited||st.fuelValveOpen),

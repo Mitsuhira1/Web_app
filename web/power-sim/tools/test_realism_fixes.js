@@ -34,7 +34,9 @@ function run(sim, sec) { for (var i = 0; i < sec; i++) sim.step(1, 1); return si
   s = run(sim, 120);
   check('GTCC 並列前: 無負荷定格回転', s.seq === 'fsnl', s.seq);
   check('GTCC 並列前: ST・合計の出力が 0', s.stPowerMW === 0 && s.grossMW === 0, 'ST ' + s.stPowerMW.toFixed(1) + ' 合計 ' + s.grossMW.toFixed(1));
-  sim.commandSynchronize(); sim.setLoadDemandMW(840); s = run(sim, 900);
+  sim.commandSynchronize(); sim.setLoadDemandMW(420); s = run(sim, 900);
+  check('GTCC 並列 15 分後: 冷えた ST は暖機中で出力はわずか', s.stPowerMW < 40, s.stPowerMW.toFixed(0) + ' MW');
+  run(sim, 3600); for (i = 440; i <= 840; i += 20) { sim.setLoadDemandMW(i); run(sim, 40); } s = run(sim, 900);   // 暖めながら蒸気加減弁を開いてから負荷を上げる
   check('GTCC 並列後: 840 MW まで上がる', s.grossMW > 800, s.grossMW.toFixed(0) + ' MW');
 })();
 

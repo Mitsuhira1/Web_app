@@ -6,6 +6,8 @@
 (function () {
   "use strict";
   var PH = {
+    "HRSG HP DRUM LEVEL HI-HI: FEED ISOLATED": "УРОВЕНЬ БАР. ВД КУ ОЧЕНЬ ВЫСОК.: ПИТАНИЕ ОТКЛ.", "HRSG HP DRUM LEVEL HI-HI: ST TRIP": "УРОВЕНЬ БАР. ВД КУ ОЧЕНЬ ВЫСОК.: ОТКЛ. ПТ",
+    "TEMP LIMIT, OUTPUT SHORT 90 s: RUNBACK (LOAD SET LOWERED)": "ОГРАНИЧ. ТЕМП. 90 с: РАЗГРУЗКА (ЗАДАНИЕ СНИЖЕНО)", "ST AT REST (SSS CLUTCH CANNOT ENGAGE)": "ПТ СТОИТ (МУФТА SSS НЕ ВКЛЮЧИТСЯ)", "HP DRUM WATER CARRIED INTO ST: BLADE / BEARING DAMAGE": "ЗАБРОС ВОДЫ В ПТ: ПОВРЕЖД. ЛОПАТОК И ПОДШ.",
     "GLAND STEAM IS OFF": "НЕТ ПАРА НА УПЛОТНЕНИЯ", "SEPARATOR / MAIN STEAM SAFETY VALVES": "ПРЕДОХР. КЛАПАНЫ БС / ОСТР. ПАРА", "DAMAGED BY WATER (ECCS OVERFILL)": "ПОВРЕЖДЁН ВОДОЙ (ПЕРЕЛИВ САОР)", "OVERSPEED": "РАЗНОС", "FLOODED (DEAERATOR LEVEL EMERG. HIGH)": "ЗАЛИТ (АВАР. УРОВЕНЬ ДЕАЭРАТОРА)", "CONDENSATE pH LOW": "pH КОНДЕНСАТА НИЗК.", "MAKEUP PUMP START FAILURE": "ОТКАЗ ПУСКА ПОДПИТ. НАСОСА", "DM WATER TANK LEVEL TOO LOW": "НИЗК. УРОВЕНЬ БАКА ОБЕССОЛ. ВОДЫ", "ECCS DIESEL SPEED HIGH": "ОБОРОТЫ ДГ САОР ВЫСОК.",
     "FIELD CURRENT": "ТОК ВОЗБ.", "EXCITATION HIGH": "ВОЗБУЖД. ВЫСОК.", "EXCITATION LOW": "ВОЗБУЖД. НИЗК.", "EXCITATION": "ВОЗБУЖД.", "STATOR COOLING": "ОХЛ. СТАТОРА", "H2 PRESS": "ДАВЛ. H2",
     "DG SPEED SET": "УСТ. ОБОР. ДГ", "HEPA BYPASS OPEN": "БАЙПАС HEPA ОТКР.", "SYNCHROSCOPE OFF": "СИНХРОНОСКОП ОТКЛ.", "EXHAUST TEMP": "Т ВЫХЛОПА", "BYPASS VLV": "БАЙПАС",

@@ -377,6 +377,7 @@
       // 循環水・復水器真空
       var cwOn = fc.cond.cw.filter(function (c) { return c.run; }).length;
       if (inp.cwBroken && cwOn > 0) cwOn = Math.max(0, cwOn - 1);
+      var cwReal = cwOn; if (inp.airOnly) cwOn = cwRated;   // airOnly: 溜まった空気だけを計算する (冷却水が減った分の圧力は号機の復水器が計算する)
       var vacTgt = 0;
       if (fc.cond.vbOpen || inp.diskBroken) {
         vacTgt = 0;
@@ -397,6 +398,7 @@
       if (fc.cond.vac < 65 && !inp.bypVac && typeof inp.onTripVac === 'function') {
         inp.onTripVac();
       }
+      cwOn = cwReal;
 
       // ホットウェル水位 (-400 .. +400 mm)
       if (fc.hw.auto) {

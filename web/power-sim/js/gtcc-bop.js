@@ -129,7 +129,7 @@
       combDynKPa: cold ? 0 : 1.2, // 燃焼振動 rms [kPa] (>6 警報, >12 失火)
       tcaOn: !cold,               // TCA 冷却空気冷却器
       tcaOutTempC: cold ? 25 : 205,
-      bladeTempC: cold ? 25 : (rated ? 885 : 790), // 1段動翼メタル温度 [℃] (>945℃ トリップ)
+      bladeTempC: cold ? 25 : 380 + (st0.titC - 800) * 0.56, // 1段動翼メタル温度 [℃] (>945℃ トリップ)
       eohHours: 12400             // 等価運転時間 (EOH)
     };
 
@@ -189,11 +189,7 @@
   GtccBOP.prototype._bypFlag = function (k) { return this._byp.isBypassed(k); };
 
   GtccBOP.prototype.injectMalfunction = function (eq, msg) {
-    var self = this;
-    this._maint.reportFault(eq, msg || '機器故障', this.t, function (e) {
-      if (e === 'inletf' && self.sim.injectFault) self.sim.injectFault('inlet.clog', { dpKPa: 2.4 });
-      if (e === 'dln') self.gt.combDynKPa = Math.max(self.gt.combDynKPa, 7.5);
-    });
+    this._maint.reportFault(eq, msg || '機器故障', this.t, null);
     return true;
   };
 
@@ -234,7 +230,9 @@
       gt.compFoulingPct = clamp(gt.compFoulingPct + 0.08 * hr, 0.5, 12);
     }
 
-    // 2. コアエンジン step
+    // 2. コアエンジン step (昇速の設定・クラッチの切替・煙突のダンパを渡す)
+    sim.stExtCoast = true; sim.stHoldRpm = tb.hold; sim.stRateRpmMin = this._tb.rates[tb.rate] || 350;
+    sim.sssBlock = !!broken.sss || (!sss.auto && !sss.engaged); sim.stackOpen = hrS.stackDamperOpen;
     var st = sim.step(dtReal, timeScale);
     this.t = st.t;
 
@@ -244,7 +242,8 @@
     // 3. 吸気差圧・着氷・サージ余裕・DLN 燃焼器・TCA 冷却・1段動翼温度/EOH
     var icingRisk = (gt.baseAmbTempC < 5 && gt.baseAmbRH > 0.65 && !gt.antiIceOn && st.airFlowKgS > 100);
     gt.filterFouling = clamp(gt.filterFouling + (st.airFlowKgS > 50 ? (0.015 + (icingRisk ? 0.8 : 0)) : 0) * hr, 0.02, 1.0);
-    gt.inletDpKPa = clamp(0.05 + (st.airFlowKgS / 975) * (0.40 + gt.filterFouling * 2.2) + (broken.inletf ? 1.8 : 0), 0.02, 4.5);
+    gt.inletDpKPa = clamp(0.05 + (st.airFlowKgS / 975) * (0.40 + gt.filterFouling * 2.2) + (broken.inletf ? 1.8 : 0) + (st.inletDpKPa || 0), 0.02, 4.5);   // st.inletDpKPa は故障 (目詰まり) の分
+    sim.filterDpKPa = Math.max(0, st.airFlowKgS / 975 * (gt.filterFouling - 0.05) * 2.2) + (broken.inletf ? 1.8 : 0);   // きれいなフィルタより増えた分は、圧縮機の入口の圧力を下げる
 
     // 圧縮機抽気弁 & サージ余裕
     if (gt.bleedMode === 'auto') gt.bleedOpen = spdF < 0.88;
@@ -261,15 +260,18 @@
     var fghOk = gt.fghOn && !broken.fgh && st.ignited;
     gt.fuelTempC = clamp(relax(gt.fuelTempC, fghOk ? (180 + loadF * 25) : 18, dt, 25), 10, 230);
 
-    // DLN 燃焼モード遷移 & 燃焼振動 / LBO (希薄失火)
+    // DLN 燃焼モード遷移 & 燃焼振動 / LBO (希薄失火)。切替は GT の出力で決まる (ST の出力は燃焼器に関係しない)
+    var gtF = st.gtPowerMW / 574;
     if (gt.dlnAuto) {
       if (!st.ignited) gt.dlnMode = 'diffusion';
-      else if (loadF >= 0.48) gt.dlnMode = 'premix';
-      else if (loadF >= 0.25) gt.dlnMode = 'pilot_main';
+      else if (gtF >= 0.42) gt.dlnMode = 'premix';
+      else if (gtF >= 0.20) gt.dlnMode = 'pilot_main';
       else gt.dlnMode = 'diffusion';
     }
-    var lboRisk = st.ignited && gt.dlnMode === 'premix' && loadF < 0.34;
-    var dynTgt = !st.ignited ? 0 : (1.1 + (lboRisk ? 10.5 : 0) + (broken.dln ? 6.5 : 0) + (gt.dlnMode === 'pilot_main' ? 0.6 : 0));
+    // 燃焼器の故障の振動は、燃焼の温度 (発熱の密度) が高いほど大きい。負荷を下げると小さくなる
+    var dynHeat = Math.pow(clamp((st.titC - 1000) / 618, 0.1, 1.1), 1.5);
+    var lboRisk = st.ignited && gt.dlnMode === 'premix' && gtF < 0.29;
+    var dynTgt = !st.ignited ? 0 : (1.1 + (lboRisk ? 10.5 : 0) + (broken.dln ? 6.5 * dynHeat : 0) + (gt.dlnMode === 'pilot_main' ? 0.6 : 0));
     gt.combDynKPa = clamp(relax(gt.combDynKPa, dynTgt, dt, 5), 0, 20);
     if (st.ignited && gt.combDynKPa > 9.5 && !this._bypFlag('dln') && !this._bypFlag('gttrip')) {
       sim.tripGT();
@@ -314,9 +316,12 @@
 
     // 5. 復水・復水器真空 (コアエンジン setCoolingWater へ連動)
     var stmTph = (st.hpSteamFlowKgS + st.ipSteamFlowKgS + st.lpSteamFlowKgS) * 3.6;
-    var bypF = st.stTripped || !st.synchronized || !tb.ehc ? 1 : (st.stBypFrac || 0);   // ST に入らない蒸気は全部バイパスで復水器へ
+    var bypF = tb.ehc ? 1 - st.stAdmitF : 1;   // ST に入らない蒸気は全部バイパスで復水器へ
     var cwRun = fc.cond.cw.some(function (c) { return c.run; });
+    // 復水器の圧力は 1 つだけ: 蒸気の分はコア、空気の分は createFeedCond が計算し、足した物を両方の計器が読む
+    fc.cond.vac = this._airVac != null ? this._airVac : fc.cond.vac;
     var fcOut = this._fc.step(dt, {
+      airOnly: true,
       steamFlowTph: stmTph * (1 - bypF),
       feedFlowTph: stmTph,
       bypassFlowTph: stmTph * bypF,
@@ -326,16 +331,16 @@
       cpBroken: !!broken.cep,
       vpBroken: !!broken.vp,
       bypCp: false,
-      bypVac: this._bypFlag('vactrip'),
-      onTripVac: function () {
-        if (!st.stTripped) {
-          sim.tripST();
-          self._maint.pushMsg('復水器真空低 (<65 kPa): ST 保護トリップ', self.t);
-        }
-      }
+      bypVac: true
     });
     sim.setCoolingWater(fcOut.cwFrac, st.cwTempC || 20);
     sim.condAirExtKPa = fcOut.airKPa;
+    this._airVac = fc.cond.vac;
+    fc.cond.vac = clamp(101.325 - sim.condPressureKPa, 0, 98.5);   // 真空計 (ST 55-02) と復水器圧力 (64-18) は同じ圧力を読む
+    if (fc.cond.vac < 65 && !this._bypFlag('vactrip') && !st.stTripped) {
+      sim.tripST();
+      this._maint.pushMsg('復水器真空低 (<65 kPa): ST 保護トリップ', this.t);
+    }
     sim.hrsgFeedCapKgS = bfpOn > 0 ? fcOut.cpCapTph / 3.6 : 0;   // 給水ポンプは 1 台で全量を送れる (100% × 2 台)。復水ポンプが送れる量より多くは送れない
 
     // 蒸気タービンの制御油・低真空の運転・ドラムの空焚き
@@ -350,23 +355,32 @@
     if (broken.brg && !st.stTripped) { sim.tripST(); sss.engaged = false; }
     if (sim.hrsgDry && !this._dryMsg) { this._dryMsg = true; this._maint.pushMsg('HRSG HP ドラム 空焚き (給水なし)', this.t); }
     if (!sim.hrsgDry) this._dryMsg = false;
-    if (st.ignited && sim.hpInvKg < -450 * 14 && !this._bypFlag('hrsglvl') && !this._bypFlag('gttrip')) {
+    // ドラム水位の保護は、盤の指示と同じ水位計で働く (どちらも 2 秒続いたら)
+    this.lvlLoS = st.hpLevelMm <= -450 ? (this.lvlLoS || 0) + dt : 0;
+    this.lvlHiS = st.hpLevelMm >= 350 ? (this.lvlHiS || 0) + dt : 0;
+    if (st.ignited && this.lvlLoS >= 2 && !this._bypFlag('hrsglvl') && !this._bypFlag('gttrip')) {
       sim.tripGT();
       this._maint.pushMsg('HRSG HP ドラム水位 低低: GT 保護トリップ', this.t);
     }
+    // 高高: 水が蒸気管を通って ST へ入る前に、ST を止めて給水を閉める。+200 mm まで下がれば給水を戻す
+    if (this.lvlHiS >= 2 && !this._bypFlag('hrsglvl')) {
+      if (!sim.fwStop && st.ignited) { sim.fwStop = true; this._maint.pushMsg('HRSG HP ドラム水位 高高: 給水遮断', this.t); }
+      if (!st.stTripped && (st.stCoupled || st.stRolling)) { sim.tripST(); this._maint.pushMsg('HRSG HP ドラム水位 高高: ST 保護トリップ', this.t); }
+    }
+    if (sim.fwStop && st.hpLevelMm < 200) sim.fwStop = false;
+    // 保護を除外したまま満水にすると、水が蒸気と一緒に ST へ入り、翼と軸受が傷む
+    this.carryS = st.hpLevelMm >= 450 && st.stAdmitF > 0.05 ? (this.carryS || 0) + dt : 0;
+    if (this.carryS > 60 && !broken.brg) this._maint.reportFault('brg', 'HP ドラムの水が蒸気タービンに入り、翼・軸受 損傷', this.t);
+    if (sim.runback && !this._rbMsg) this._maint.pushMsg('温度制限で出力不足 90 秒: ランバック (負荷設定 降下)', this.t);
+    this._rbMsg = !!sim.runback;
 
     // 6. 一軸 ST & SSS クラッチ & 非常用ブラックスタート DG
-    if (sss.auto) {
-      if (!st.stTripped && st.synchronized && st.hpSteamPressureMPa > 4.0 && !broken.sss) {
-        sss.stRpm = relax(sss.stRpm, st.speedRpm, dt, 12);
-        if (Math.abs(sss.stRpm - st.speedRpm) < 25) sss.engaged = true;
-      } else if (st.stTripped || !st.ignited) {
-        sss.engaged = false;
-        sss.stRpm = Math.max(0, sss.stRpm - 35 * dt);
-      }
-    }
+    // ST の軸 (昇速・クラッチ・車室温度) はコアが計算する
+    var stOn = sim.stRolling || sim.stCoupled;
+    sss.engaged = !!sim.stCoupled;
+    tb.rpm = sim.stRpm; tb.rolling = stOn; tb.brk = false;
     this._tb.step(dt, {
-      tripped: st.stTripped && st.gtTripped,
+      tripped: !stOn,
       steamTempC: st.hpSteamTempC,
       steamPressMPa: st.hpSteamPressureMPa,
       loadFrac: loadF,
@@ -375,8 +389,14 @@
       onTrip: function (msg) { sim.tripGT(); sim.tripST(); self._maint.pushMsg(msg, self.t); },
       onFault: function (eq, msg) { if (sss.engaged && !broken.brg) self._maint.reportFault(eq, msg, self.t); }
     });
-    if (st.synchronized) { tb.brk = true; tb.rolling = true; tb.rpm = st.speedRpm; }
-    else { tb.brk = false; tb.rolling = false; }   // 解列後は蒸気タービンも惰行して止まる (ターニングは 20 rpm 以下で投入)
+    if (stOn) { tb.rpm = sim.stRpm; tb.rpmRef = sim.stCoupled ? RATED_RPM : tb.hold; }
+    else { sim.stRpm = tb.rpm; tb.rpmRef = 0; }   // 蒸気が入っていない間は惰行して止まる (ターニングは 20 rpm 以下で投入)
+    sss.stRpm = tb.rpm; tb.brk = !!sim.synchronized;
+    var metRate = (sim.stMetalC - (this._metPrev == null ? sim.stMetalC : this._metPrev)) / dt; this._metPrev = sim.stMetalC;
+    tb.metalT = sim.stMetalC;
+    this._dexp = this._dexp == null ? tb.dexp : relax(this._dexp, clamp(0.45 * tb.rpm / RATED_RPM + metRate * 5, -3.8, 3.8), dt, 60); tb.dexp = this._dexp;
+    if (!stOn && tb.rpm < 30 && tb.metalT < 150) tb.hold = 1000;   // 冷えた軸は、次も 1,000 rpm の暖機から
+    tb.genHz = sim.speedFrac * GRID_HZ; tb.genKv = tb.avrOn ? clamp(sim.speedFrac * 22, 0, 24.2) : 0;   // 発電機は GT の側の軸
 
     // ブラックスタート EDG
     if (aux.edg.run) {
@@ -395,7 +415,7 @@
     var envPen = (st.ignited && hrS.scr.noxOutPpm > 10) ? 350 : 0;
     this._money.step(dt, st.synchronized ? st.netMW * this.effFactor : 0, st.fuelInputMW || 0, hrS.scr.nh3ValvePct * 0.6 + envPen);
     this._maint.step(dt, this.t, function (eq) {
-      if (eq === 'inletf' && sim.clearFaultByType) { sim.clearFaultByType('inlet.clog'); gt.filterFouling = 0.04; }
+      if (eq === 'inletf') { sim.clearFaultByType('inlet.clog'); gt.filterFouling = 0.04; }
     });
     var alms = this.collectAlarms(st);
     this._hist.recordAlarms(this.t, alms);
@@ -405,7 +425,7 @@
   };
 
   GtccBOP.prototype.collectAlarms = function (st) {
-    var gt = this.gt, hrS = this.hrsg, sss = this.sss, aux = this.aux, fc = this._fc.state;
+    var gt = this.gt, hrS = this.hrsg, sss = this.sss, aux = this.aux, fc = this._fc.state, sim = this.sim;
     var lvs = [
       (gt.bladeTempC > 930 || st.titLimitActive) ? 2 : (gt.bladeTempC > 905 ? 1 : 0),
       st.exhaustLimitActive ? 2 : (st.exhaustTempC > 670 ? 1 : 0),
@@ -416,7 +436,7 @@
       (Math.abs(st.hpLevelMm) > 220 && st.ignited) ? 2 : ((Math.abs(st.hpLevelMm) > 140 && st.ignited) ? 1 : 0),
       (Math.abs(hrS.ipLevelMm) > 150 || Math.abs(hrS.lpLevelMm) > 150) ? 1 : 0,
       hrS.scr.noxOutPpm > 15 ? 2 : ((hrS.scr.noxOutPpm > 10 || hrS.scr.coPpm > 30) ? 1 : 0),
-      (!sss.engaged && st.synchronized && st.hpSteamPressureMPa > 8) ? 1 : 0,
+      (!sss.engaged && st.synchronized && st.hpSteamPressureMPa > 8 && (!st.stRolling || sim.sssBlock)) ? 1 : 0,
       fc.cond.vac < 72 ? 2 : (fc.cond.vac < 88 && st.ignited ? 1 : 0),
       fc.secCond > 0.45 ? 1 : 0,
       (aux.ccwTempC > 50 || !this._tb.state.lube) ? 1 : 0,
@@ -456,8 +476,8 @@
     if (name === 'dln-auto') { gt.dlnAuto = true; return true; }
     if ((m = /^dln-(diffusion|pilot_main|premix)$/.exec(name))) { gt.dlnAuto = false; gt.dlnMode = m[1]; return true; }
     if (name === 'igv-auto') { sim.setIGVAuto(); return true; }
-    if (name === 'igv-up') { sim.setIGV(clamp(sim.igvFrac + 0.05, 0.45, 1.0)); return true; }
-    if (name === 'igv-dn') { sim.setIGV(clamp(sim.igvFrac - 0.05, 0.45, 1.0)); return true; }
+    if (name === 'igv-up') { sim.setIGV(clamp(sim.igvFrac + 0.05, 0.25, 1.0)); return true; }
+    if (name === 'igv-dn') { sim.setIGV(clamp(sim.igvFrac - 0.05, 0.25, 1.0)); return true; }
     if ((m = /^amb-temp-(-?\d+)$/.exec(name))) { gt.baseAmbTempC = clamp(+m[1], -10, 45); return true; }
 
     // GT/ST コア操作
@@ -485,10 +505,11 @@
     if ((m = /^bfp-(start|stop)-(1|2)$/.exec(name))) { this.bfp[+m[2] - 1].run = m[1] === 'start'; return true; }
     if (name === 'sss-auto') { sss.auto = true; return true; }
     if (name === 'sss-engage') {
-      if (!this._bypFlag('sss') && Math.abs(sss.stRpm - sim.speedFrac * RATED_RPM) > 60) return 'GT/ST 回転数不一致 (SSS クラッチ結合不可)';
-      sss.auto = false; sss.engaged = true; return true;
+      if (!this._bypFlag('sss') && Math.abs(sim.stRpm - sim.speedFrac * RATED_RPM) > 60) return 'GT/ST 回転数不一致 (SSS クラッチ結合不可)';
+      if (!sim.stRolling && !sim.stCoupled) return 'ST 停止中 (SSS クラッチ結合不可)';
+      sss.auto = false; sss.engaged = true; sim.sssBlock = false; if (!sim.stCoupled) { sim.stCoupled = true; sim.stRolling = false; sim.stAdm = 0.05; } return true;
     }
-    if (name === 'sss-disengage') { sss.auto = false; sss.engaged = false; return true; }
+    if (name === 'sss-disengage') { sss.auto = false; sss.engaged = false; sim.sssBlock = true; return true; }
 
     // 補機冷却・非常用ブラックスタート DG・LOOP
     if ((m = /^ccw-(start|stop)-(1|2)$/.exec(name))) { aux.ccw[+m[2] - 1].run = m[1] === 'start'; return true; }
@@ -530,7 +551,7 @@
       bop: {
         gt: deepClone(this.gt), hrsg: deepClone(this.hrsg), fc: this._fc.serialize(),
         bfp: deepClone(this.bfp), tb: this._tb.serialize(), sss: deepClone(this.sss), aux: deepClone(this.aux),
-        byp: deepClone(this.byp), maint: this._maint.serialize(), money: this._money.serialize(),
+        airVac: this._airVac, byp: deepClone(this.byp), maint: this._maint.serialize(), money: this._money.serialize(),
         alarmHist: this._hist.serialize()
       }
     });
@@ -550,6 +571,11 @@
     this.broken = this._maint.state.broken;
     this.reports = this._maint.state.reports;
     this.t = this.sim.t;
+    this._airVac = b.airVac != null ? b.airVac : null; this._metPrev = null; this._dexp = null;
+    if (obj.core.stRpm == null) {   // 2026-12-23 より前の保存: ST の軸の状態が無いので、並列中なら暖まってつながっていた物とする
+      var s = this.sim, on = s.synchronized && !s.stTripped; s.stCoupled = !!on; s.stRolling = false; s.stAdm = on ? 1 : 0; s.stRpm = on ? RATED_RPM : (this._tb.state.rpm || 0);
+      s.stMetalC = on ? 540 : (this._tb.state.metalT || 42); if (on) this._tb.state.hold = RATED_RPM; s.hpVoidRef = s.hpVoid; s.condSteamKPa = null;
+    }
     return true;
   };
 
@@ -562,8 +588,8 @@
       gt: this.gt, hrsg: this.hrsg,
       dw: fc.dw, cst: fc.cst, mu: fc.mu, hw: fc.hw, cp: fc.cp, cpFlowTph: fc.cpFlowTph,
       pol: fc.pol, secCond: fc.secCond, bfp: this.bfp,
-      tb: (st.synchronized || this.sss.engaged) ? Object.assign({}, this._tb.state, { rpm: st.speedRpm, genHz: st.speedRpm / 60 }) : this._tb.state, cond: fc.cond,
-      sss: this.sss.engaged ? Object.assign({}, this.sss, { stRpm: st.speedRpm }) : this.sss, aux: this.aux,
+      tb: this._tb.state, cond: fc.cond,
+      sss: this.sss, aux: this.aux,
       byp: this.byp, broken: this._maint.state.broken, reports: this._maint.state.reports,
       money: this._money.state, alarms: alms, alarmHist: this._hist.alarmHist,
       malfunctions: this._maint.state.malfunctions,
