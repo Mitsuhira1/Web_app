@@ -17,7 +17,7 @@
   function initM(cold) { return {
     lube: { run: !cold, p: cold ? 0 : 0.15 }, ehc: { run: !cold, p: cold ? 0 : 4.5 },
     drainOpen: cold, auxSt: !cold, gland: { run: !cold, p: cold ? 0 : 0.03 },
-    tgear: cold, tgRpm: 0, avr: !cold,
+    tgear: false, tgRpm: 0, avr: !cold,
     vib: 1.2, dexp: 0.4, brgT: cold ? 25 : 64, metT: cold ? 30 : 270, phase: 0
   }; }
   var M = initM(cold);
