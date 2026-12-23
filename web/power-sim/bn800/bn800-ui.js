@@ -85,7 +85,8 @@
     ['NA_FIRE', 'Na 火災'], ['NA_LEAK2', '2次Na 漏えい']
   ];
   var HEAVY = { N_HIHI: 1, PERIOD_HIHI: 1, T_OUT_HIHI: 1, SG_H2_HIHI: 1, AZ: 1, PAZ: 1, NA_LVL_LO: 1, NA_FIRE: 1, NA_LEAK2: 1 };
-  var almEls = {}, acked = {}, testUntil = 0;
+  var almEls = {}, acked = {}, testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
+  window.ppsAcked = function () { return acked; };   // js/sound.js が読む
   ALARMS.forEach(function (a) {
     var d = document.createElement('div'); d.className = 'atile'; d.textContent = a[1]; $('alarms').appendChild(d); almEls[a[0]] = d;
   });
@@ -216,7 +217,7 @@
     var test = Date.now() < testUntil;
     var al = Object.assign({}, g.alarms, { AP: !!sim.setback });
     for (var k in almEls) {
-      var on = test || al[k]; if (!al[k]) delete acked[k];
+      var on = test || al[k]; if (!al[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1;
       var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : '');   // 点滅は CSS (panel-std.css)。印は消さない (最初の警報・手順書を開く仕組みが読む)
       if (e.className !== ac) e.className = ac;
     }
