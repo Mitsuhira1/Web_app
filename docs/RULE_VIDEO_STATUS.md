@@ -10,7 +10,7 @@
 - 作り終えて公開したら: `[ ]` を `[x]` にし、本数・動画の名前・台本・公開日・作った AI を書く。手引き 10 章の表も直す。
 - 並びはメニューの順(`js/app.js` の `ORDER`)。ID は `js/rules-steps.js` の名前。見本の HTML(`docs/mockups/rules-video/<名前>-rules.html`)が ID と違う物は「見本」に書いた。
 
-最終更新: 2026-12-23(更新済み 9 / 全 61、公開済みだが録り直しが要る 1)
+最終更新: 2026-12-23(更新済み 9 / 全 61、録り直して公開待ち 1)
 
 ## 一覧
 - [x] **将棋**(`shogi`) — 7 本 `sh-v2-step1` `sh-v2-step2` `sh-v2-step3` `sh-v2-step4` `sh-v2-step5` `sh-v2-step6` `sh-v2-step7` ・台本 `tools/rule_video/shogi.cjs` ・2026-11-28 公開(Claude)
@@ -35,7 +35,7 @@
 - [ ] **人生すごろく**(`life`) — 旧版 3 本 `lf-step1` `lf-step2` `lf-step3`
 - [ ] **花札**(`hanafuda`) — 旧版 3 本 `hn-step1` `hn-step2` `hn-step3`
 - [ ] **7ならべ**(`sevens`) — 旧版 3 本 `sv-step1` `sv-step2` `sv-step3`
-- [ ] **神経衰弱**(`memory`) — 公開ページに載っているが、今のゲームと違うので録り直しが要る(取った札は約1秒後に消える・外れは約1.2秒後に裏へ・「〇組」の表示。台本はリポジトリに無い。2026-12-23 確認) 6 本 `mm-v2-step1`〜`mm-v2-step6` ・台本 `tools/rule_video/memory.cjs` ・2026-11-28 作成(Muse)
+- [ ] **神経衰弱**(`memory`) — 録り直した(作業ブランチ・公開待ち) 6 本 `mm-v3-step1`〜`mm-v3-step6` ・台本 `tools/rule_video/memory.cjs`(局面 `memory-plan.mjs`) ・2026-12-23 作成(Claude)
 - [ ] **スピード**(`speed`) — 旧版 3 本 `sd-step1` `sd-step2` `sd-step3`
 - [ ] **ポーカー**(`poker`) — 旧版 3 本 `po-step1` `po-step2` `po-step3`
 - [ ] **テキサスポーカー**(`holdem`) — 旧版 3 本 `tp-step1` `tp-step2` `tp-step3`・見本 `texas-rules.html`

@@ -80,7 +80,7 @@ const step4 = async () => { // 7 と 7
   await D.end();
 };
 
-const step5 = async () => { // 5 と 4
+const step5 = async () => { // 5 と 2
   D.setup(); await T.sleep(700);
   await T.cap('ペアを取った人は、<em>続けて</em>2枚めくれます');
   await T.sleep(4600);
@@ -88,7 +88,7 @@ const step5 = async () => { // 5 と 4
   await D.flip(1); await T.sleep(1300);
   await D.flip(20);
   await T.until(() => D.open() === 2); await T.until(() => D.open() === 0); await T.sleep(700);
-  await T.cap('今度は<em>5</em>と<em>4</em>で、ちがう数字でした');
+  await T.cap('今度は<em>5</em>と<em>2</em>で、ちがう数字でした');
   await T.sleep(4400);
   await T.cap('ちがえば、そこで番は終わり。<em>相手の番</em>になります');
   await T.sleep(5000);
