@@ -4,12 +4,41 @@
   "version": "1.0.0",
   "private": true,
   "description": "発電所運転シミュレータ Windows アプリ版",
+  "author": "Mitsuhira1",
   "main": "src/main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "test": "node --test test/serve.test.js",
+    "test:app": "node test/app.test.js",
+    "compare": "node test/compare.js",
+    "build": "electron-builder --win --x64"
   },
   "devDependencies": {
     "electron": "45.8.2",
     "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.mitsuhira1.powersim",
+    "directories": { "output": "dist" },
+    "files": [
+      "src/**/*",
+      "package.json",
+      {
+        "from": "../../web/power-sim",
+        "to": "web",
+        "filter": ["**/*", "!tools/**", "!preview/**", "!**/*.md", "!**/.gitkeep"]
+      }
+    ],
+    "electronLanguages": ["ja", "en-US", "ru"],
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "../../web/power-sim/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "PowerSim-Setup-${version}.${ext}"
+    },
+    "portable": { "artifactName": "PowerSim-Portable-${version}.${ext}" }
   }
 }

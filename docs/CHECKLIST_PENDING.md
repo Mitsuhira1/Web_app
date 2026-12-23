@@ -6,6 +6,11 @@
 
 ---
 
+## power-sim 2026-12-24（Claude）Windows アプリ版(作業ブランチ。手順は windows/power-sim/README.md)
+QP131. Windows で `npm install`・`npm start` をして、メニューが出て、号機を開き、音が鳴るか。
+QP132. Firebase のマルチで、アプリとブラウザ版が同じ部屋に入れるか。
+QP133. `npm run build` でインストーラーができ、入れて起動・削除ができるか。
+
 ## power-sim 2026-12-23（Claude）4〜6号機のマルチプレイ
 QP130. Firebase のルールを貼り直した後、4・5・6号機のどれかで部屋を作り、2 台で盤の値と操作がそろうか。
 

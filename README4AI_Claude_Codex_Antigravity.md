@@ -56,6 +56,13 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-24 / Claude / 発電所シミュレータ: Windows アプリ版のソースを作った(作業ブランチ `claude/great-hawking-vxaxoc` だけ。公開していない)
+- ユーザーの指示「発電所シミュレータ自体をwinソフトにする」「中身の動作、見た目は全く同じ」→ Electron で `windows/power-sim/` に作った。**`web/power-sim/` は変えず、写しも持たずにそのまま読む**(ブラウザ版を直せばアプリも同じになる)。
+- `src/main.js`(窓・キー・外のリンク・保存)、`src/serve.js`(`app://power-sim/` でファイルを渡す)、`src/window-state.js`。設定・セーブは `%APPDATA%\PowerSim`。マルチはブラウザ版と同じ Firebase。
+- **ブラウザ版で、絶対 URL・別のフォルダ(`../../`)・新しい CDN を使う時は、アプリでも開けるか確かめる**(アプリに入るのは `web/power-sim/` の中だけ。`tools/`・`preview/`・`.md` は除く)。
+- 確かめたこと(Linux): メニューと全10基の全部のタブが、部品の位置・字・色でブラウザ版と同じ(1600×900 日本語・1280×1024 英語)。起動・運転・音の準備・保存・書き出し・手順書・戻る・F5・2 つの窓のローカルのマルチ。Windows 用の 1 ファイル版 exe の組み立て。
+- 確かめていないこと: 実機の Windows、インストーラー(Linux では作れない)、Firebase のマルチ、耳で聞いた音。手順は `windows/power-sim/README.md`。
+
 ### 2026-12-23 / Antigravity / 発電所シミュレータ(power-sim): 全6号機の配管操作タブ・モバイル・多言語・表示ロジックを詳細監査のうえ全面修正(公開 2026-12-23)
 - ユーザーの指示「全体をみて、不自然にスペースが空いているところ、かぶっているところ、近すぎて違和感があるところ、バグのあるところがないか非常に詳細にチェックして」→ 監査報告 →「1で(全件まとめて修正して再検証・公開)」。
 - **バグ修正(`js/app.js`・`js/rbmk-pipe.js`・`js/bwr-pipe.js`・`js/pwr-pipe.js`・`pwr/pwr-pipe-ext.js`・`js/mimic.js`・`js/plant-pipe.js`・`css/mimic.css`・`css/simshell.css`)**:
