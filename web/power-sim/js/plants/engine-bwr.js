@@ -223,6 +223,8 @@
     this.pumpSpeed = ic.recircSpeed; this.pumpCmd = ic.recircSpeed; this.pumpTripped = false;
     this.pumpOn = [ic.recircSpeed > 0.01, ic.recircSpeed > 0.01]; this.pumpSpd = [ic.recircSpeed, ic.recircSpeed];   // 再循環ポンプは A/B 個別 (速度指令は共通)
     this.pumpFast = [ic.recircSpeed > 0.01, ic.recircSpeed > 0.01];   // 高速運転中か(false = 低速。止まっている間も false: 起動は低速から)
+    this.fcvPos = [ic.recircSpeed, ic.recircSpeed];   // 流量調節弁 FCV-A/B の開度 (0..1)。自動では速度指令へ追随する
+    this.spMean = ic.recircSpeed * ic.recircSpeed;     // 回転と FCV を合わせた実効の回転 (初めから落ち着いた流量にする)
     this.flowFrac = this._flowTarget();
     this.voidRated = this._voidTargetAt(1, 1, d.ratedPressureMPa); // 定格平衡ボイド (反応度の基準)
     this.coolantTempC = isCold ? 35 : this.sat.tsatC;
@@ -238,7 +240,6 @@
     this.feedPumpOn = [!isCold, !isCold, !isCold];   // 給水ポンプ FWP-A/B/C の運転指令(台別。容量は運転台数で決まる)
     // 主操作盤の機器 (2026-12-09 監査で表示だけだったボタンを実働化)
     this.crdPumpOn = [true, false];        // CRD ポンプ: A 運転 / B 待機が通常。全停では通常の棒駆動が止まる (スクラムはアキュムレータの蓄圧で可能)
-    this.fcvPos = [1, 1];                  // 流量調節弁 FCV-A/B の開度 (0..1)。自動では速度指令へ追随する
     this.flowAuto = true;                  // 流量制御 自動/手動
     this.bpvMan = -1;                      // タービンバイパス弁: -1=自動 (圧力制御), 0..1=手動開度 (容量比)
     this.hpcsOn = false; this.lpcsOn = false; this.slcOn = false;   // ECCS の手動起動
@@ -260,6 +261,9 @@
     this.alarms = []; this.events = [];
     this.damaged = false;
     this.maxPowerFrac = n0;
+    this.fwLpOn = this.fwHpOn = !isCold; this.feedTempNowC = this._feedTempEq(tgRun ? n0 : 0);
+    if (!isCold) { this.feedFlowKgS = this.feedLagKgS = this._steamRatedKgS(this.sat) * n0; this.steamFlowKgS = this.feedFlowKgS; }
+    this.voidFrac = isCold ? 0 : this._voidTarget();
 
     this.reactivityOffsetPcm = 0;
     this.reactivityOffsetPcm = -this._reactivityBreakdown().totalPcm - (isCold ? 2500 : 0);
@@ -267,6 +271,12 @@
 
   Simulator.prototype._feedTemp = function () { // 給水温度 (給水加熱器の喪失で下がる。既定は定格値)
     return this.feedTempNowC != null ? this.feedTempNowC : this.def.feedTempC;
+  };
+  // 給水加熱器はタービンの抽気で温める。抽気の圧力はタービンの蒸気量で決まるので、低い出力ほど給水は冷たい (定格 216 ℃、50% 約 180 ℃、25% 約 150 ℃。推定)
+  // タービンが止まっている時・加熱器を切った時は、復水の温度のまま炉へ入る
+  Simulator.prototype._feedTempEq = function (turbFrac) {
+    var rise = (this.fwLpOn === false ? 0 : 106) + (this.fwHpOn === false ? 0 : 68);
+    return this.def.feedTempC - 174 + rise * Math.pow(clamp(turbFrac, 0, 1.1), 0.33);
   };
   Simulator.prototype._satAt = function (p) {
     if (Math.abs(p - this._satCacheP) > 0.01 || !this._satCache) { this._satCache = saturation(p); this._satCacheP = p; }
@@ -607,7 +617,7 @@
     if (this.levelTrueM < -4.5) this.spMean *= clamp((this.levelTrueM + 6.2) / 1.7, 0, 1);
     // 故障: 給水加熱器の喪失。value = 給水温度の低下 [K]。加熱器の熱容量で数分かけて下がる
     var fhl = this._fsum('feed.heaterLoss');
-    var ftTarget = d.feedTempC - fhl;
+    var ftTarget = Math.max(d.feedTempC - 174, this._feedTempEq(this.turbSteamFrac == null ? this.thermalFrac : this.turbSteamFrac) - (this.fwHpOn === false ? 0 : fhl));
     if (this.feedTempNowC == null) this.feedTempNowC = d.feedTempC;
     this.feedTempNowC += (ftTarget - this.feedTempNowC) * (1 - Math.exp(-dt / 90));
     // 故障: 弁の固着
@@ -737,6 +747,7 @@
     var tvEff = this.turbineTripped ? 0 : this.breakerClosed ? this.turbineValve
       : this.tgRoll && rollAvail > 0 ? (this.tgSpeedFrac < 0.999 ? 0.02 : 0) + 0.03 * this.tgSpeedFrac : 0;
     var steamTurb = Math.min(tvEff, msivK) * steamRated * clamp(pRatio, 0, 1.25);
+    this.turbSteamFrac = steamTurb / steamRated;
     // バイパス弁の開度: 自動は圧力設定からのずれに比例。タービン停止中は弁がすぐ開くように利得を上げる
     // (前は停止中に圧力が設定を超えると 18% ぶんが一度に開き、下回ると全閉する動きで、弁が開け閉めを繰り返していた。2026-12-22)。流量は蒸気の圧力に比例
     var bpDem = this.bpvMan != null && this.bpvMan >= 0 ? this.bpvMan
@@ -747,7 +758,8 @@
                Math.max(msivK * 1.25 - Math.min(tvEff, msivK), 0) * steamRated);   // 上限は配管容量 (定格の1.25倍) からタービン分を引いた残り
     var relief = 0;
     if (this.pressureMPa > d.reliefStartMPa) {
-      relief = clamp((this.pressureMPa - d.reliefStartMPa) / (d.reliefFullMPa - d.reliefStartMPa), 0, 1) * 0.9 * steamRated;
+      // 容量は 18 弁の合計で定格蒸気量の約 110% (1 弁 約 6%)。弁の流量は蒸気の圧力に比例する
+      relief = clamp((this.pressureMPa - d.reliefStartMPa) / (d.reliefFullMPa - d.reliefStartMPa), 0, 1) * 1.1 * steamRated * this.pressureMPa / d.reliefFullMPa;
     }
     // 逃し安全弁 (SRV) の手動の開 (逃し弁の働き。1 弁で定格蒸気量の約 6%)
     var srvMan = 0; for (var sv = 1; sv <= 4; sv++) srvMan += this.pvPos('srv' + sv);
@@ -845,8 +857,13 @@
                             / Math.max(this.thermalFrac * d.ratedThermalMW * 1000, 1);
 
     // 発電出力
+    // 定格回転で空回しするだけでも定格の約 3% の蒸気が要る (無負荷損失。推定)。蒸気がこれより少ないと、発電機は系統から電気をもらって回る (逆電力)。
+    // 10 秒続くと保護継電器が発電機の遮断器を開き、タービンを止める (スクラムの後、崩壊熱の蒸気だけになった時がこれに当たる)
+    var netLoad = 1.03 * steamTurb / steamRated - 0.03;
+    this.revPowerS = this.breakerClosed && netLoad < 0 ? (this.revPowerS || 0) + dt : 0;
+    if (this.revPowerS > 10) { this.revPowerS = 0; this._event('REV_POWER', '発電機 逆電力: 遮断器 開・タービントリップ'); this.tripTurbine(); }
     var elecTarget = this.turbineTripped || !this.breakerClosed ? 0
-      : d.ratedElectricMW * (steamTurb / steamRated) * clamp(this.pressureMPa / d.ratedPressureMPa, 0.85, 1.1);
+      : d.ratedElectricMW * netLoad * clamp(this.pressureMPa / d.ratedPressureMPa, 0.85, 1.1);
     this.electricMW += (clamp(elecTarget, 0, d.ratedElectricMW * 1.15) - this.electricMW) * (1 - Math.exp(-dt / (this.turbineTripped ? 0.7 : 3)));   // トリップは止め弁が 0.2 秒で閉じ、車室の蒸気だけが残る
     if (!this.breakerClosed) this.electricMW = 0;   // 遮断器が開いていれば系統へは送れない
 

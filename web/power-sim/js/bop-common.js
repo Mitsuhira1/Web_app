@@ -608,6 +608,13 @@
         tb.bearingT = clamp(relax(tb.bearingT, brgTgt, dt, 45), 24, 130);
       }
 
+      // 保護: 振動・伸び差・軸受温度が限界を超えると止め弁を閉じる。伸び差の限界は号機ごと (dexpTrip。冷えた軸に熱い蒸気を入れる号機は付けない)。制御油 (EHC) の圧力が無くなると止め弁・加減弁は自分で閉じる
+      if (!tripped && typeof inp.onTrip === 'function') {
+        var why = tb.rpm > 300 && (tb.vib > 7.1 ? '振動 高' : inp.dexpTrip && Math.abs(tb.dexp) > inp.dexpTrip ? '伸び差 大' : tb.bearingT > 110 && !inp.bypLube ? '軸受温度 高' : '');
+        if (!why && inp.ehcTrip && !tb.ehc && (tb.rolling || tb.brk)) why = 'EHC 制御油圧 なし';
+        if (why) { tb.rolling = false; tb.brk = false; inp.onTrip('タービントリップ: ' + why); }
+      }
+
       // 発電機周波数・電圧・同期位相
       tb.genHz = spdF * gridHz;
       tb.genKv = tb.avrOn ? clamp(spdF * genRatedKv, 0, genRatedKv * 1.1) : 0;

@@ -10,6 +10,7 @@
  *   盤のボタンを押すと、その押した・離した・クリックをホストへ送り、ホストの画面で同じボタンに同じ操作を起こす。
  * - 誰がどのボタンを押せるかは、盤の欄の見出し(「制御棒」「給水」など)で決める(号機ごとの表 CFG)。
  * 受け取ったデータは文字列のまま実行しない(eval しない)。計算に入れるのは、自分の計算に元からある名前で、型が同じ値だけ。
+ * - 補機のタブの中身(各号機の *-bop.js)も同じく送る。ゲストの間は、こちらの計算も進めない。
  * このファイルは号機の計算(engine-*.js)の直後に読む(scenwin.js・sound.js より先に step を包むため)。
  * ===================================================================== */
 (function () {
@@ -23,6 +24,7 @@
    * vars: 一緒に送る画面の変数(名前・取り出し方・入れ方は、ここに書いた決まった物だけ)
    * local: 各自の画面だけで効くボタン(盤の照明・ランプ試験・記録計の送り・消去)
    * R/T/A: 見出しで分ける。R=1 人目の操作員(原子炉・ボイラ・GT・水車) T=2 人目(タービン・HRSG・系統) A=警報(見学以外の全員)
+   * views: 補機のタブの既定(見出しが R/T/A に合わない欄は、タブの役割にする)。インターロックと異常試験・巻き戻しは当直長だけ
    * ids: ボタンごとの例外。X=トリップ(操作員なら誰でも) C=当直長だけ */
   var CFG = {
     pwr: { ns: "PowerPlantSimPWR", ic: "currentIc", init: "resetSim",
@@ -30,12 +32,14 @@
       local: ["almTest", "lampBtn"],
       R: /一次冷却材|制御棒|化学体積|加圧器|安全系/, T: /給水|タービン/, A: /警報|操作キー/,
       ids: { tripBtn: "X", tripCover: "X", tripReset: "R" },
+      views: { nis: "R", core: "R", safe: "R", feed: "T", turb: "T" },
       roles: { reactor: ["原子炉操作員", "原子炉"], turbine: ["タービン操作員", "タービン"] } },
     bwr: { ns: "PowerPlantSimBWR", ic: "currentIc", init: "initSim",
       vars: ["rate", "coverOpen", "ack", "buzzerSilenced", "rcStarting", "rcWasOn", "savedRecircCmd", "manualFeedValve"],
       local: ["lampTestBtn"],
       R: /再循環|制御棒|非常系/, T: /給水|タービン/, A: /警報/,
       ids: { scramBtnA: "X", scramBtnB: "X", scramCover: "X", scramResetBtn: "R" },
+      views: { nis: "R", core: "R", safe: "R", feed: "T", turb: "T" },
       roles: { reactor: ["原子炉操作員", "原子炉"], turbine: ["タービン操作員", "タービン"] } },
     steam: { ns: "PowerPlantSimSteam", ic: "currentIcId", init: "initSim",
       vars: ["timeScale", "mftLatched", "buzzerSilenced",
@@ -43,18 +47,21 @@
       local: ["bLamp"],
       R: /起動|燃焼/, T: /給水|タービン/, A: /警報/,
       ids: { bAck: "A", bBuzz: "A", tripbtn: "X", bReset: "R" },
+      views: { coal: "R", boil: "R", aqcs: "R", feed: "T", turb: "T" },
       roles: { reactor: ["ボイラ操作員", "ボイラ"], turbine: ["タービン操作員", "タービン"] } },
     gtcc: { ns: "PowerPlantSimGTCC", ic: "currentIc", init: "initSim",
       vars: ["rate", "acked", "buzzerSilenced", "autoStartPending"],
       local: ["btnAlmTest", "btnLight"],
-      R: /吸気|GT操作/, T: /HRSG|ST・発電機/, A: /警報/,
+      R: /吸気|GT操作/, T: /HRSG|ST・発電機/, A: /警報/, X: /GTトリップ/,
       ids: { tripBtn: "X", btnReset: "R", btnBuzzer: "A" },
+      views: { air: "R", comb: "R", safe: "R", hrsg: "T", turb: "T" },
       roles: { reactor: ["GT操作員", "GT"], turbine: ["ST・HRSG操作員", "ST"] } },
     hydro: { ns: "PowerPlantSimHydro", ic: "currentIcId", init: "initSim",
       vars: ["ui.speed", "ui.gvRatePct", "ui.almAck", "ui.buzzerSilenced"],
       local: ["almTest", "lampBtn"],
       R: /ポンプ水車|GV速度|GV 開閉時間/, T: /負荷配分|指令/, A: /警報/,
       ids: { rejBtn: "X" },
+      views: { waterway: "R", units: "R", grid: "T" },
       roles: { reactor: ["水車操作員", "水車"], turbine: ["系統操作員", "系統"] } }
   };
   var C = CFG[PLANT];
@@ -72,6 +79,7 @@
     var n = typeof v === "string" ? v : v.n;
     return { n: n, get: fn("", typeof v === "string" ? "return " + n : v.get), set: fn("v", typeof v === "string" ? n + "=v" : v.set) };
   });
+  function getBop() { return window["__" + PLANT + "Bop"] || null; }   // 補機のタブの計算(js/<号機>-bop.js)
   function safeCall(f, a) { try { return f ? f(a) : undefined; } catch (e) { return undefined; } }
 
   /* ---------- 計算を包む: ゲストの間は進めない ---------- */
@@ -83,6 +91,13 @@
     var step = P.step;
     P.step = function () { return guest ? this.getState() : step.apply(this, arguments); };
   })();
+  function wrapBop() {   // 補機の計算は後から読むので、部屋に入る時に包む
+    var b = getBop(), P = b && Object.getPrototypeOf(b);
+    if (!P || P.__ppsMp || !P.step) return;
+    P.__ppsMp = true;
+    var step = P.step;
+    P.step = function () { return guest ? this.getState() : step.apply(this, arguments); };
+  }
 
   /* ---------- 盤のボタン ---------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -128,22 +143,27 @@
     if (g && /^[RTAXC]$/.test(g)) return g;
     var h = headOf(el);
     if (C.A.test(h)) return "A";
+    if (C.X && C.X.test(h)) return "X";
     if (C.R.test(h)) return "R";
     if (C.T.test(h)) return "T";
+    if (/インターロック|異常試験|偶発故障/.test(h)) return "C";
+    var v = el.closest("[id^=view-]"), vg = v && C.views[v.id.slice(5)];
+    if (vg) return vg;
+    if (/現場報告|修理|SGTS|アニュラス/.test(h)) return "R";   // 記録・保守のタブ: 修理の依頼と換気の系統
     return "C";
   }
   // ボタンの道すじ: id があれば #id、無ければ id のある親から子の番号をたどる
   function pathOf(el) {
     if (el.id) return "#" + el.id;
     var idx = [], cur = el;
-    while (cur && !cur.id && cur.parentElement && idx.length < 8) {
+    while (cur && !cur.id && cur.parentElement && idx.length < 16) {   // 回す切替スイッチ・遮断器などは深い所にある
       idx.unshift(Array.prototype.indexOf.call(cur.parentElement.children, cur));
       cur = cur.parentElement;
     }
     if (!cur || !cur.id) return null;
     return "#" + cur.id + ">" + idx.join(">");
   }
-  var PATH_RE = /^#([A-Za-z][\w-]{0,40})((?:>\d{1,3}){0,8})$/;
+  var PATH_RE = /^#([A-Za-z][\w-]{0,40})((?:>\d{1,3}){0,16})$/;
   function resolve(path) {
     var mm = PATH_RE.exec(String(path || "")); if (!mm) return null;
     var el = document.getElementById(mm[1]);
@@ -180,6 +200,7 @@
   function simJson(sim) {
     var o = {};
     Object.keys(sim).forEach(function (k) { o[k] = sim[k]; });
+    if (o._ppfl) o._ppfl = JSON.parse(JSON.stringify(o._ppfl, function (k, v) { return typeof v === "number" ? +v.toPrecision(4) : v; }));   // 計器の揺らぎは粗くてよい
     if (Array.isArray(o.events)) o.events = o.events.slice(-20);   // 出来事の記録は新しい物だけ(送る量を減らす)
     return JSON.stringify(o, function (k, v) { return typeof v === "number" && !isFinite(v) ? undefined : v; });
   }
@@ -198,6 +219,30 @@
       sim[k] = v;
     });
   }
+  /* 補機のタブの中身: serialize() の bop だけを送り、ゲストは自分の今の値に重ねて restore する(計算の本体は上の sim で送る) */
+  var HIST_MAX = 30;
+  function bopJson() {
+    var b = getBop(); if (!b || !b.serialize) return undefined;
+    var o = JSON.parse(b.serialize()).bop; if (!o) return undefined;
+    if (Array.isArray(o.alarmHist)) o.alarmHist = o.alarmHist.slice(-HIST_MAX);
+    // 表示に足りる 5 桁に丸める(毎回少しずつ変わる値が多く、そのままだと差分が大きい)
+    return JSON.stringify(o, function (k, v) { return typeof v !== "number" || v === Math.floor(v) ? v : Math.abs(v) >= 1e4 ? Math.round(v) : +v.toPrecision(5); });
+  }
+  function clean(v) {   // 文字に入ったタグの印を外し、使ってはいけない名前を落とす
+    if (typeof v === "string") return v.replace(/[<>]/g, "");
+    if (Array.isArray(v)) return v.map(clean);
+    if (v && typeof v === "object") { var o = {}; Object.keys(v).forEach(function (k) { if (!BAD_KEY[k]) o[k] = clean(v[k]); }); return o; }
+    return v;
+  }
+  function applyBop(json) {
+    var b = getBop(); if (!b || !b.restore) return;
+    var x, own; try { x = clean(JSON.parse(json)); own = JSON.parse(b.serialize()); } catch (e) { return; }
+    if (!x || typeof x !== "object" || !own || !own.bop) return;
+    Object.keys(x).forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(own.bop, k) && sameKind(own.bop[k], x[k])) own.bop[k] = x[k];
+    });
+    b.restore(JSON.stringify(own));
+  }
   function icIds() { var seen = {}; return $$("button[data-ic]").map(function (b) { return b.dataset.ic; }).filter(function (id) { if (seen[id]) return false; seen[id] = 1; return true; }); }
   function icList() {
     var seen = {};
@@ -213,7 +258,7 @@
     VARS.forEach(function (v) { var x = safeCall(v.get); if (x !== undefined) vars[v.n] = x; });
     return {
       state: { t: typeof sim.t === "number" ? sim.t : 0, icId: safeCall(getIc) },
-      plant: PLANT, sim: simJson(sim), vars: JSON.stringify(vars), cls: clsString(), ackedBy: ackedBy
+      plant: PLANT, sim: simJson(sim), bop: safeCall(bopJson), vars: JSON.stringify(vars), cls: clsString(), ackedBy: ackedBy
     };
   }
   function applySnapshot(snap) {
@@ -222,6 +267,7 @@
     if (typeof ic === "string" && ic !== safeCall(getIc) && icIds().indexOf(ic) >= 0) safeCall(callInit, ic);
     var sim = safeCall(getSim);
     if (sim && typeof snap.sim === "string") applySim(sim, snap.sim);
+    if (typeof snap.bop === "string") { wrapBop(); safeCall(applyBop, snap.bop); }
     var vars; try { vars = JSON.parse(snap.vars || "{}"); } catch (e) { vars = {}; }
     VARS.forEach(function (v) {
       if (!vars || !Object.prototype.hasOwnProperty.call(vars, v.n)) return;
@@ -291,7 +337,7 @@
     getSnapshot: getSnapshot,
     applySnapshot: applySnapshot,
     execCommand: execCommand,
-    setGuestMode: function (on) { guest = !!on; document.documentElement.classList.toggle("mp-guest", guest); },
+    setGuestMode: function (on) { guest = !!on; wrapBop(); document.documentElement.classList.toggle("mp-guest", guest); },
     isGuest: function () { return guest; },
     saveState: getSnapshot, loadState: applySnapshot,   // ホストが替わった時・開き直した時の続き(ゲストは全体の写しを持つので、ホストになってもそのまま続く)
     noteAck: function () {}, noteAckAll: function () {},

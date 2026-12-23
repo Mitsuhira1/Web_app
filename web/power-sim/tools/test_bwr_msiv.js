@@ -15,7 +15,7 @@ const pos = s => [1, 2, 3, 4].map(k => Math.min(s.pvPos("msivI" + k), s.pvPos("m
   ok(sim.getState().msivLinesOpen === 0 && sim.getState().msivOpenFrac === 0, "外部電源喪失で 0/4 開"); bop.act("loop-ok"); run(60);
   ok(sim.getState().msivLinesOpen === 0, "復電だけでは開かない"); }
 { const { sim, run } = mk(); run(20); [1, 2, 3].forEach(k => sim.valveCmd("msivI" + k, false)); run(3); ok(sim.scramActive, "手で 3 系列閉じるとスクラム"); }
-{ const { sim, bop, run } = mk(); run(20); sim.injectFault({ type: "feed.heaterLoss", value: 35 }); run(600);
-  ok(Math.abs(bop.feedTempC - 181) < 1.5 && Math.abs(bop.feedTempC - sim.getState().feedTempC) < 1.5, "加熱器の喪失で給水温度の指示が 181 ℃ に下がる (" + bop.feedTempC.toFixed(1) + ")"); }
+{ const { sim, bop, run } = mk(); run(20); sim.injectFault({ type: "feed.heaterLoss", value: 35 }); run(350);   // 約 8 分で水位低スクラムになり、その後は抽気が無くなって 42 ℃ まで下がる
+  ok(Math.abs(bop.feedTempC - 183) < 1.5 && Math.abs(bop.feedTempC - sim.getState().feedTempC) < 1.5, "加熱器の喪失で給水温度の指示が 183 ℃ に下がる (" + bop.feedTempC.toFixed(1) + ")"); }
 { const { sim, bop, run } = mk(); run(20); bop.act("hph-off"); bop.act("hph-off"); run(1); ok(sim._fsum("feed.heaterLoss") === 55, "高圧加熱「切」を続けて押しても、低下は 1 回分"); }
 console.log(bad ? bad + " 件 不合格" : "全部合格");

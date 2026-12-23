@@ -191,7 +191,7 @@
     this.lphOn = !cold;
     this.hphOn = !cold && !hzp;
     this.lvlMode = { oneElem: cold || hzp };
-    this.feedTempC = st0.feedTempC || (cold ? 38 : (hzp ? 145 : 216));
+    this.feedTempC = st0.feedTempC;
 
     // 4. タービン・MSR・SJAE・オフガス(OG)・水素水化学(HWC)
     this._tb = C.createTurbineAux({
@@ -260,11 +260,19 @@
 
   BwrBOP.prototype.injectMalfunction = function (eq, msg) {
     var self = this;
-    this._maint.reportFault(eq, msg || '機器故障', this.t, function (e) {
-      if (e === 'rfp' && self.sim.injectFault) self.sim.injectFault('feed.capacity', { scale: 0.72 });
-      if (e === 'hpcsp' && self.sim.hpcsOn) self.sim.hpcsOn = false;
-    });
+    this._maint.reportFault(eq, msg || '機器故障', this.t, function (e) { self._applyBroken(e); });
     return true;
+  };
+  // 故障した機器を実際に止める・弱らせる (修理が終わるまで効き続ける)
+  BwrBOP.prototype._applyBroken = function (e) {
+    var sim = this.sim;
+    if (e === 'rfp' && !this._rfpFault) this._rfpFault = sim.injectFault({ type: 'feed.capacity', value: 0.8 });
+    if (e === 'hpcsp' && sim.hpcsOn) sim.hpcsOn = false;
+    if (e === 'crd') sim.crdPumpOn[0] = false;
+    if (e === 'gen' || e === 'brg') sim.tripTurbine();
+  };
+  BwrBOP.prototype._healBroken = function (e) {
+    if (e === 'rfp' && this._rfpFault) { this.sim.clearFault(this._rfpFault); this._rfpFault = null; }
   };
 
   /* 外部電源喪失 (LOOP) と全交流電源喪失 (SBO)。2 号機 (pwr-bop.js) と同じ考え方:
@@ -329,10 +337,8 @@
       // 除外時はエンジン制約前の強制許可は act 側で処理
     }
     // 給水加熱器(LPH/HPH)喪失による給水温度低下 (BWRは給水低温でボイド減少→正の反応度)
-    // 加熱器が外れる故障では、指示も炉へ入る水と同じだけ下がる (「切」にした時は高圧加熱の分が下がる)
-    var fwLost = this.hphOn && sim._fsum ? sim._fsum('feed.heaterLoss') : 0;
-    var targetFwT = (this.lphOn ? 148 : 42) + (this.hphOn ? 68 : 0) - fwLost;
-    this.feedTempC = clamp(relax(this.feedTempC, targetFwT, dt, fwLost ? 90 : 45), 35, 220);
+    sim.fwLpOn = !!this.lphOn; sim.fwHpOn = !!this.hphOn;   // 給水温度は engine-bwr.js の 1 か所で計算し、炉へ入る水と指示を同じ値にする
+    this.feedTempC = sim.feedTempNowC;
 
     // 出力流量マップ不安定領域 (MELLLA+ 高出力・低流量) の密度波振動
     var pPctPre = sim.thermalFrac * 100;
@@ -522,8 +528,9 @@
       vac: fc.cond.vac,
       bypLube: this._bypFlag('lube'),
       extraVib: broken.msr ? 1.2 : 0,
-      onTrip: function (msg) { sim.tripTurbine(); self._maint.pushMsg(msg, self.t); },
-      onFault: function (eq, msg) { self._maint.reportFault(eq, msg, self.t); }
+      ehcTrip: true, dexpTrip: 3.0,
+      onTrip: function (msg) { if (sim.turbineTripped) return; sim.tripTurbine(); self._maint.pushMsg(msg, self.t); },
+      onFault: function (eq, msg) { self._maint.reportFault(eq, msg, self.t, function (e) { self._applyBroken(e); }); }
     });
     // エンジン側の回転数と並列を同期
     if (!st.turbineTripped && tb.rolling) {
@@ -647,8 +654,8 @@
     var netMW = st.breakerClosed && !st.turbineTripped ? st.electricMW * this.effFactor : 0;
     this._money.step(dt, netMW, st.thermalMW, (og.hwcOn ? 45 : 0) + (rwRun > 0 ? 15 : 0));
     this._maint.step(dt, this.t, function (eq) {
-      if (eq === 'rfp' && sim.clearFaultByType) sim.clearFaultByType('feed.capacity');
-    });
+      self._healBroken(eq);
+    }, function (eq) { self._applyBroken(eq); });
     var alms = this.collectAlarms(st);
     this._hist.recordAlarms(this.t, alms);
     this._hist.maybeSnapshot(this.t, function () { return self.serialize(); });
@@ -692,6 +699,8 @@
 
     // 核計装 (モードスイッチ / SRM / IRM レンジ / SDV / 1/M)
     if ((m = /^mode-(shutdown|refuel|startup|run)$/.exec(name))) {
+      // 「停止」の位置はスクラム信号を出す (実機の原子炉保護系と同じ)
+      if (m[1] === 'shutdown' && nis.mode !== 'shutdown' && !sim.scramActive) { sim.scram(); pushMsg('原子炉モードスイッチ 停止: スクラム'); }
       nis.mode = m[1];
       if (nis.mode === 'run') nis.irmAutoRange = true;
       pushMsg('原子炉モードスイッチ: ' + nis.mode.toUpperCase());
@@ -856,7 +865,7 @@
       bop: {
         nis: deepClone(this.nis), coreMap: deepClone(this.coreMap), rwcu: deepClone(this.rwcu),
         fc: this._fc.serialize(), lphOn: this.lphOn, hphOn: this.hphOn, lvlMode: deepClone(this.lvlMode),
-        feedTempC: this.feedTempC, tb: this._tb.serialize(), msr: deepClone(this.msr), og: deepClone(this.og),
+        feedTempC: this.feedTempC, rfpFault: this._rfpFault, tb: this._tb.serialize(), msr: deepClone(this.msr), og: deepClone(this.og),
         pcv: deepClone(this.pcv), rhr: deepClone(this.rhr), safe: deepClone(this.safe), sgts: deepClone(this.sgts),
         byp: deepClone(this.byp), maint: this._maint.serialize(), money: this._money.serialize(),
         alarmHist: this._hist.serialize()
@@ -874,7 +883,7 @@
     var b = obj.bop;
     this.nis = deepClone(b.nis); this.coreMap = deepClone(b.coreMap); this.rwcu = deepClone(b.rwcu);
     this._fc.restore(b.fc); this.lphOn = b.lphOn; this.hphOn = b.hphOn; this.lvlMode = deepClone(b.lvlMode);
-    this.feedTempC = b.feedTempC; this._tb.restore(b.tb); this.msr = deepClone(b.msr); this.og = deepClone(b.og);
+    this.feedTempC = b.feedTempC; this._rfpFault = b.rfpFault || null; this._tb.restore(b.tb); this.msr = deepClone(b.msr); this.og = deepClone(b.og);
     this.pcv = deepClone(b.pcv); this.rhr = deepClone(b.rhr); this.safe = deepClone(b.safe); this.sgts = deepClone(b.sgts);
     Object.assign(this.byp, deepClone(b.byp));
     this._maint.restore(b.maint);
