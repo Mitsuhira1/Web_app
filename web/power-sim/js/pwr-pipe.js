@@ -192,7 +192,7 @@
     m.box(648, 80, 166, 126, null, 2.5);
     m.raw('<rect x="650" y="162" width="162" height="42" fill="#bfd0dc" opacity=".5"/>');
     tag("逃がしタンク", 731, 90, "eq ca"); tag("PRT", 731, 112, "ca");
-    dig("porvf", "t/h", 688, 138, 86, 3);
+    dig("prtp", "kPa", 688, 138, 86, 3);
 
     // 右ブロック: CVCS 抽出 → 再生熱交換器 → VCT → 充てんポンプ → 充てん隔離弁
     p([[866, 326], [910, 326], [910, 140], [1050, 140]], C.boron, 5, false, [[1, 0.5]]); m.arrow(858, 326, "r", C.boron); tag("低温側から", 848, 296);
@@ -332,7 +332,7 @@
       dial.bor = Math.max(0, st.boronPpm); D.bor = f0(cl(dial.bor, 0, 9999)); Mm.bor = cl(dial.bor / 2500, 0, 1);
       dial.tav = st.tAvgC + n("tav", 0.1, 4); D.tav = dial.tav.toFixed(1);
       D.thot = (st.tHotC || st.tAvgC || 0).toFixed(1); D.tcold = (st.tColdC || st.tAvgC || 0).toFixed(1);
-      D.porvf = f0(cl((st.porvFlow || 0) * 95 * st.primaryPressureMPa / 15.5, 0, 999));   // 1 弁 全開で 210,000 lb/h = 約 95 t/h(NRC Westinghouse Technology Manual)
+      D.prtp = f0(cl(bop && bop.prt ? bop.prt.pressKPa : 120, 0, 999));   // 逃がしタンクの圧力。実機に逃がし弁の流量計は無い(弁の灯が「閉」でも、ここが上がれば漏れている)
       P.htr = (st.pressurizerHeaterFrac || 0) > 0.05;
       for (k = 1; k <= 2; k++) { V["porvB" + k] = v("porvB" + k); var pv = v("porv" + k); V["porv" + k] = st.porvAutoOpen ? { pos: 1, go: null } : pv; }
       V.ltd = v("ltd"); V.chg = v("chg"); V.spray = { pos: st.pressurizerSprayFrac || 0 };

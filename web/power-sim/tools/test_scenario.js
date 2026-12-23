@@ -67,9 +67,9 @@ function runRbmkBop(def, op, opts = {}) {
 }
 // 3) 必要な物が無い号機では始めない(足りない物を返す)
 {
-  const sim = PWR.createSimulator('rated');
-  const run = SC.create(load('pwr.porv-stuck-open.json'), { plant: 'pwr', sim });
-  ok(run.status === 'unsupported' && run.result.missing.indexOf('fault:valve.porvStuck') >= 0, 'PWR の PORV 開固着は未対応として止まる: ' + run.result.missing.join(', '));
+  const sim = require('../js/plants/engine-bwr.js').createSimulator('rated');
+  const run = SC.create(Object.assign(load('pwr.porv-stuck-open.json'), { plants: ['bwr'] }), { plant: 'bwr', sim });
+  ok(run.status === 'unsupported' && run.result.missing.indexOf('fault:valve.porvStuck') >= 0, '故障の無い号機では未対応として止まる: ' + run.result.missing.join(', '));
 }
 // 4) 訓練モード: 同じ seed なら同じ故障が同じ時刻に入る
 {
@@ -125,6 +125,15 @@ const says = (ev) => ev.filter(e => e.type === 'say').length;
     if (t === 40) { x0 = sim.getState().rodInsertion; call('setTurbineValve', 0.5); call('commandRods', x0 + 0.07); }
   });
   ok(r.run.status === 'success', 'PWR 給水ポンプ停止: タービン 50%・棒挿入で成功 (' + why(r.run) + ')');
+}
+// PWR 加圧器逃がし弁の開固着 (TMI 型)
+{
+  let r = runPlant('pwr', 'pwr.porv-stuck-open.json');
+  ok(r.run.status !== 'success', 'PWR 逃がし弁 開固着: 元弁を閉じなければ成功しない (' + why(r.run) + ')');
+  r = runPlant('pwr', 'pwr.porv-stuck-open.json', (t, sim, run, call) => { if (t > 400 && sim.siCmd) call('stopSafety', 'si'); });
+  ok(r.run.status !== 'success' && r.sim.getState().rcsVoidM3 > 40, 'PWR 逃がし弁 開固着: 安全注入を止めると沸騰する (' + why(r.run) + ')');
+  r = runPlant('pwr', 'pwr.porv-stuck-open.json', (t, sim, run, call) => { if (t === 400) call('valveCmd', 'porvB1', false); });
+  ok(r.run.status === 'success', 'PWR 逃がし弁 開固着: 元弁を閉じて注入を続けると成功 (' + why(r.run) + ')');
 }
 // BWR 給水加熱喪失
 {

@@ -23,12 +23,12 @@
     opt = opt || {};
     var L = { base: "", overPipe: "", gaps: "", over: "", arrows: "", tiles: "", top: "" }, ov = [], seams = opt.seams || [];
     var VAL = {};
-    var m = { W: W, H: H, C: C, BG: BG, INK: INK, TURB: TURB, seg: [], arw: [], valves: VAL };
+    var m = { W: W, H: H, C: C, BG: BG, INK: INK, TURB: TURB, seg: [], pipes: [], arw: [], valves: VAL };
     // 配管。arr = [[区間の番号, 位置 0〜1], ...] に流れの向きの三角
     m.pipe = function (pts, c, w, top, arr) {
-      w = w || 6; var d = P(pts);
+      w = w || 6;
       for (var q = 1; q < pts.length; q++) m.seg.push([pts[q - 1][0], pts[q - 1][1], pts[q][0], pts[q][1], w]);
-      var s = '<path d="' + d + '" stroke="' + c + '" stroke-width="' + w + '" fill="none" stroke-linejoin="miter" stroke-linecap="square"/>';
+      var s = "@pipe" + m.pipes.length + "@"; m.pipes.push({ pts: pts, c: c, w: w });   // 端の長さは全部の管がそろってから決める(m.html)
       (arr || []).forEach(function (a) {
         var p0 = pts[a[0]], p1 = pts[a[0] + 1], Ln = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), ux = (p1[0] - p0[0]) / Ln, uy = (p1[1] - p0[1]) / Ln;
         var mx = p0[0] + (p1[0] - p0[0]) * a[1], my = p0[1] + (p1[1] - p0[1]) * a[1], hw = w / 2 + 3;
@@ -38,6 +38,31 @@
       });
       if (top) L.overPipe += s; else L.base += s;
     };
+    // 管の端: 同じ色の管と直角に合う所では、相手の管の外側の面までにそろえる。太さの違う管の角がはみ出したり欠けたりしない
+    // (2026-12-23 ユーザーの指摘「角がずれてるように見える」)。相手がいない端は、太さの半分だけ伸ばす
+    function endPt(k, a, b) {   // b = 端、a = その手前の点
+      var me = m.pipes[k], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / n, uy = (b[1] - a[1]) / n, w2 = 0;
+      m.pipes.forEach(function (o, j) {
+        if (j === k || o.c !== me.c) return;
+        for (var q = 1; q < o.pts.length; q++) {
+          var s = o.pts[q - 1], e = o.pts[q], len = Math.hypot(e[0] - s[0], e[1] - s[1]) || 1, vx = (e[0] - s[0]) / len, vy = (e[1] - s[1]) / len;
+          if (Math.abs(vx * ux + vy * uy) > 0.01) continue;
+          var dx = b[0] - s[0], dy = b[1] - s[1], t = dx * vx + dy * vy;
+          if (Math.abs(dx * vy - dy * vx) < 0.6 && t > -0.6 && t < len + 0.6) {
+            // 相手の途中に合流する時は、外側の面より 1px 手前で止める(縁を二重に塗ると薄い筋が見える)
+            var mid = (t > 1 || q > 1) && (t < len - 1 || q < o.pts.length - 1);
+            w2 = Math.max(w2, mid ? Math.max(o.w - 2, 1) : o.w);
+          }
+        }
+      });
+      var ext = w2 ? (w2 - me.w) / 2 : 0;
+      return [b[0] + ux * ext, b[1] + uy * ext];
+    }
+    function pipeSvg(k) {
+      var o = m.pipes[k], pts = o.pts.slice(), N = pts.length;
+      if (N > 1) { var a = endPt(k, o.pts[1], o.pts[0]), b = endPt(k, o.pts[N - 2], o.pts[N - 1]); pts[0] = a; pts[N - 1] = b; }
+      return '<path d="' + P(pts) + '" stroke="' + o.c + '" stroke-width="' + o.w + '" fill="none" stroke-linejoin="miter" stroke-linecap="square"/>';
+    }
     // 配管が交わる所(つながっていない)。dir = 上を通る配管の向き
     m.hop = function (x, y, dir, w) {
       w = w || 6; var h = w / 2 + 0.5, l = w / 2 + 2.5;
@@ -162,7 +187,7 @@
         }).join("");
       }).join("");
       return '<svg class="mm-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><rect width="' + W + '" height="' + H + '" fill="' + BG + '"/>' + sv + screws
-        + (L.under || "") + L.base + L.overPipe + L.gaps + L.over + L.arrows + L.tiles + L.top + "</svg>" + ov.join("");
+        + (L.under || "") + (L.base + L.overPipe).replace(/@pipe(\d+)@/g, function (_, k) { return pipeSvg(+k); }) + L.gaps + L.over + L.arrows + L.tiles + L.top + "</svg>" + ov.join("");
     };
     // 動く物をつかむ
     var E = null;
