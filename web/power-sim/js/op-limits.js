@@ -1,4 +1,4 @@
-/* 運転上の制限の監視 (2号機 PWR・3号機 BWR、8〜10号機は負荷変化率の目安)
+/* 運転上の制限の監視 (2号機 PWR・3号機 BWR・5号機 CANDU・6号機 VVER、8〜10号機は負荷変化率の目安)
  *
  * 2026-12-19 ユーザーの指示「速く・雑に動かしても失敗にならない」の対策の第 1 段。
  * 画面には何も足さない。逸脱は 2号機のメッセージ欄 (BOP の _msg) に出し、回数と量を記録する。
@@ -204,6 +204,51 @@
     };
   }
 
+  // ---- 5号機 CANDU 6・6号機 VVER-1200: 昇温・降温率と負荷変化率 (2026-12-23) ----
+  // [V1] ВВЭР の起動・停止の解説 (tesiaes.ru): 昇温は 20 K/h 以下 (原文は 1 次系の熱間水圧試験の前の昇温)、降温は 30 K/h を超えない。
+  // [V2] IAEA ARIS VVER-1500(V-448): 計画の負荷変化 3%/分、2 次側からの出力制御は 5%/分以下。1200 も同じとした (推定)。
+  // [C1] CANTEACH 19930205 6.2 節・19930206 6.2 節: 1 次系の昇温・降温率は最大 2.8 ℃/分。
+  // [C2] CANTEACH 19930206 3.1 節: タービンの負荷変化は、フランジの応力から最大 80 MW/分。
+  // 4号機 BN-800 と 7号機 GTHTR300 は、温度変化率の値を確かめられる資料が見つからなかったので入れていない。
+  // トリップの直後と、漏えい・高圧注入中の冷却は保護・事故対応なので数えない。枠の幅 (負荷 10%・温度の区間) は [W] と [WF] に合わせた (推定)。
+  var NEW_CFG = {
+    vver1200: { rated: 1200, up: 20, down: 30, win: 3600, mwMin: 60 },
+    candu6: { rated: 728, up: 2.8 * 5, down: 2.8 * 5, win: 300, mwMin: 80 }
+  };
+  function updateNew(c) {
+    return function (sim, s, dt) {
+      if (!s || !(dt > 0) || typeof sim._event !== 'function') return;
+      var st = sim._oln || (sim._oln = { b: null, last: null, hold: 0, ld: false, ldCount: 0, tq: [], acc: 0, over: null, rateCount: 0 });
+      var trip = !!(s.scram || s.sds1Tripped || s.sds2Tripped), prot = trip || s.tgTripped || s.upz || s.stepback || s.setback != null;
+      if ((trip && !st.trip) || s.hpi || s.sgtrKgS > 0.5) st.quiet = sim.t + 1800;
+      st.trip = trip;
+      var room = c.rated * 0.1;
+      if (!s.brk || prot) { st.hold = 60; st.last = null; st.b = room; }
+      else if (st.hold > 0) { st.hold -= dt; st.last = s.elecMW; }
+      else {
+        if (st.last == null) st.last = s.elecMW;
+        // 出力計の揺れで枠を減らさないよう、0.5% より小さい動きはためてから数える
+        var d = Math.abs(s.elecMW - st.last); if (d < c.rated * 0.005) d = 0; else st.last = s.elecMW;
+        st.b = Math.min(room, st.b + c.mwMin * dt / 60) - d;
+        if (st.b < 0) { st.b = 0; if (!st.ld) { st.ld = true; st.ldCount++; sim._event('OPLIM', '負荷変化率 超過 (限度 ' + c.mwMin + ' MW/分)'); } }
+        else if (st.ld && st.b > room * 0.95) { st.ld = false; sim._event('OPLIM', '負荷変化率 制限内に復帰'); }
+      }
+      st.acc += dt; if (st.acc < 10) return; st.acc = 0;
+      if (s.powerFrac > 0.05 || sim.t < (st.quiet || 0)) { st.tq = []; st.over = null; return; }   // 出力運転中の温度は出力で決まる
+      var T = s.tIn, q = st.tq, i, o = null;
+      q.push({ t: sim.t, T: T }); while (q.length && sim.t - q[0].t > c.win) q.shift();
+      for (i = 0; i < q.length - 1 && !o; i++) { if (T - q[i].T > c.up) o = '昇温'; else if (q[i].T - T > c.down) o = '降温'; }
+      if (o && !st.over) { st.rateCount++; sim._event('OPLIM', '1次系 ' + o + '率 制限逸脱 (限度 ' + (c.win === 3600 ? (o === '昇温' ? c.up : c.down) + ' ℃/h' : '2.8 ℃/分') + '、低温側 ' + T.toFixed(0) + ' ℃)'); }
+      else if (!o && st.over) sim._event('OPLIM', '1次系 昇温・降温率 制限内に復帰');
+      st.over = o;
+    };
+  }
+  function hookSim(proto, fn) {
+    if (!proto || proto.__olHooked) return; var orig = proto.step;
+    Object.defineProperty(proto, '__olHooked', { value: true });
+    proto.step = function () { var t0 = this.t || 0, r = orig.apply(this, arguments); try { fn(this, r, this.t - t0); } catch (e) { if (global.console) console.warn('op-limits', e); } return r; };
+  }
+
   function hookProto(proto, fn) {
     if (!proto || proto.__olHooked) return;
     var orig = proto.step; if (typeof orig !== 'function') return;
@@ -218,6 +263,7 @@
   }
 
   function install() {
+    [['PowerPlantSimVVER1200', 'vver1200'], ['PowerPlantSimCANDU6', 'candu6']].forEach(function (p) { var E = global[p[0]]; if (E && E.Simulator) hookSim(E.Simulator.prototype, updateNew(NEW_CFG[p[1]])); });
     var P = global.PwrBOP;
     if (P && P.PwrBOP) hookProto(P.PwrBOP.prototype, update);
     var Q = global.BwrBOP;
@@ -228,7 +274,7 @@
   }
   install();
 
-  var api = { install: install, state: function (bop) { return bop && (bop._ol || bop._olr); }, RATE_CFG: RATE_CFG, heatLimC: heatLimC, coolLimC: coolLimC };
+  var api = { install: install, state: function (bop) { return bop && (bop._ol || bop._olr); }, RATE_CFG: RATE_CFG, NEW_CFG: NEW_CFG, heatLimC: heatLimC, coolLimC: coolLimC };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.PPOpLimits = api;
 })(typeof window !== 'undefined' ? window : globalThis);
