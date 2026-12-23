@@ -623,8 +623,8 @@
         ],
         startup: [
           'Select STANDBY and set SIM RATE to ×1 or ×5 (hydro responds very quickly).',
-          'To generate: click GEN START on unit trains (initial demand auto-sets to 50% if zero).',
-          'Ensure AFC ON, adjust CMD +50 and UNITS +/- up to 1,932 MW while keeping bars clear of the hatched rough zone.',
+          'To generate: set UNITS to 4 and the demand to 100 MW, then click GEN START (3 units or fewer cannot reach 360 rpm).',
+          'After it synchronizes, reduce to 2 units, raise the demand to 400 MW, then add units one by one up to 1,932 MW, keeping the pulsation index below 50%.',
           'To pump: click PUMP START to reverse flow from lower to upper reservoir (keep upper storage < 97%).'
         ],
         protections: [
@@ -1049,7 +1049,7 @@
   }
 
   // 新しい書式の手順書(tools/manual/)がある号機は 5 冊
-  var PROC_KEYS = { pwr: true, bwr: true, rbmk: true, vver1200: true, gthtr300: true, candu6: true, bn800: true, steam: true, gtcc: true };
+  var PROC_KEYS = { pwr: true, bwr: true, rbmk: true, vver1200: true, gthtr300: true, candu6: true, bn800: true, steam: true, gtcc: true, hydro: true };
   function docKinds(key) {
     return PROC_KEYS[key] ? ['overview', 'emergency', 'alarm', 'quickstart', 'manual', 'guide'] : ['overview', 'manual', 'quickstart', 'emergency'];
   }
