@@ -310,6 +310,7 @@
     for (i = 0; i < 4; i++) {
       var wet = clamp(1 + this.sgLevel[i] / 1.2, 0, 1.1);
       var q = Math.max(0, UA / 4 * wet * ((this.tOut + this.tIn) / 2 - tsatS));
+      if (i === (this.sgtrSG || 0) && this.sgtrP != null && !this.msiv[i]) q = 0;     // 隔離した破損 SG は除熱しない
       this.qSg[i] = q; qSG += q;
     }
     var Cloop = 230e3 * cp / 1e3;
@@ -327,14 +328,36 @@
     if (this.pzrLvlAuto) this.charging = clamp(0.5 + (levelProg - this.pzrLevel) * 8, 0, 1);
     var inj = 0;
     // ГЕ-1 (ハイドロアキュムレータ, 5.9 MPa で注入: 推定) と高圧注入 (1 次圧 < 10 MPa で作動, 推定)
+    // SG 伝熱管・1 次側コレクタからの漏えい (故障 sgtr: 値 = 定格の差圧 9.2 MPa での漏えい量 kg/s)
+    //   伝熱管 16×1.5 mm (内径 13 mm) 1 本の両端破断は約 10 kg/s (臨界流 約 4e4 kg/m2s からの推定)。補給で追いつく。コレクタの漏えいはその数倍以上。
+    //   漏えいは 1 次圧と破損 SG の圧力の差の平方根に比例。БЗОК で隔離した破損 SG は 1 次系に温められて圧力が上がり、1 次圧をそれより下げると止まる
+    var tubeV = this._fsum ? this._fsum('sgtr') : 0, bk = this.sgtrSG || 0, lkLvl = 0;
+    this.sgtrKgS = 0;
+    if (tubeV > 0) {
+      if (this.sgtrP == null) this.sgtrP = this.steamP;
+      if (this.msiv[bk]) this.sgtrP = this.steamP;
+      else {
+        var tgP = Math.max(tsatPress(tAvg), this.steamP), dPk = tgP - this.sgtrP;
+        this.sgtrP = Math.min(7.85, this.sgtrP + dPk * (1 - Math.exp(-h / (dPk > 0 ? 300 : 10800))));   // 保有水が多いので下がる側はゆっくり (3 時間, 推定)
+      }
+      this.sgtrKgS = tubeV * Math.sqrt(Math.max(0, this.p1 - this.sgtrP) / 9.2);
+      this.sgtrKg = (this.sgtrKg || 0) + this.sgtrKgS * h;
+      lkLvl = this.sgtrKgS / 47000 * h;                       // 加圧器 79 m3 × 約 600 kg/m3 = 47 t で水位 100% (推定)
+      if (!this._sgtrMsg && this.sgtrKg > 300) { this._sgtrMsg = true; this._event('SG_RAD', 'ПГ-' + (bk + 1) + ' 主蒸気 放射能 高'); }
+      if (!this._sgtrAtm && ((this.msiv[bk] ? this.steamP : this.sgtrP) > 7.8 || this.bruA[bk] > 0.01)) { this._sgtrAtm = true; this._event('SG_REL', 'ПГ-' + (bk + 1) + ' の蒸気を大気へ放出 (放射能を含む)'); }
+      if (!this._sgtrFull && this.sgLevel[bk] > 1.9) { this._sgtrFull = true; this._event('SG_FULL', 'ПГ-' + (bk + 1) + ' 満水: 主蒸気管に水が入る'); }
+    } else this.sgtrP = null;
     this.geInj = 0;
     if (!this.geIso && this.p1 < 5.9) for (i = 0; i < 4; i++) if (this.ge[i] > 0) { var gi = Math.min(this.ge[i], 0.01 * h); this.ge[i] -= gi; inj += gi * 0.6; this.geInj += 0.25; }
-    this.hpi = this.p1 < 10 && this.tCool > 150; if (this.hpi) inj += 0.0015 * h;
-    this.pzrLevel = clamp(this.pzrLevel + swell + (this.charging - 0.5) * 0.0006 * h - this.loca * 0.02 * h + inj, 0, 1);
+    if (this.pzrLevel > 0.5 && (this.subcool || 0) > 20) this._hpiHold = true;      // 水位とサブクールが戻ったら高圧注入を止め、どちらかが下がれば入れ直す (推定)
+    else if (this.pzrLevel < 0.25 || (this.subcool || 0) < 10) this._hpiHold = false;
+    this.hpi = this.p1 < 10 && this.tCool > 150 && !this._hpiHold; if (this.hpi) inj += 0.0015 * h * Math.sqrt(clamp((7.9 - this.p1) / 3, 0, 1));   // 締切圧 約 7.9 MPa: SG の安全弁の圧力より低くして、破損 SG へ押し込み続けない (推定)
+    this.pzrLevel = clamp(this.pzrLevel + swell + (this.charging - 0.5) * 0.0006 * h - this.loca * 0.02 * h + inj - lkLvl, 0, 1);
     if (this.pzrAuto) {
       var pe = this.p1 - d.p1;
       this.pzrHeater = clamp(-pe * 5 + 0.15, 0, 1); this.pzrSpray = clamp((pe - 0.1) * 3, 0, 1);
     }
+    if (this.pzrLevel < 0.12) this.pzrHeater = 0;            // 水位低でヒータ切 (ヒータの露出を防ぐ, 推定)
     var hot = this.tCool > 200;
     if (!hot) {
       // 低温時: 自動なら加圧器ヒータで蒸気泡を作り、昇温に合わせて加圧する (ГЦН の起動に 3.0 MPa 以上。200 ℃ で約 14.7 MPa。推定)
@@ -344,6 +367,8 @@
     else {
       var dP = (this.pzrHeater * 0.012 - this.pzrSpray * 0.03 - 0.002 + swell / Math.max(h, 1e-3) * 1.2 * h / Math.max(h, 1e-3) * 0 + swell * 9 / Math.max(h, 1e-3) * h - this.loca * 1.5 + (inj > 0 ? 0 : 0)) * h;
       this.p1 = clamp(this.p1 + dP + (this.pzrLevel > 0.98 ? swell * 40 : 0), 0.1, 19);
+      // 漏れた分だけ加圧器の蒸気が広がって圧力が下がり、注入した水は蒸気を縮める。加圧器が空になると高温側の飽和圧力で下げ止まる
+      if (this.sgtrKgS > 0 || this._sgtrMsg) { this.p1 = Math.max(0.1, this.p1 + (inj - lkLvl) * 9); if (this.pzrLevel < 0.02) this.p1 = Math.max(this.p1, tsatPress(this.tOut) * 0.98); }
       if (this.loca > 0) this.p1 = Math.max(this.p1, tsatPress(this.tOut) * 0.98);   // 減圧すると高温側が沸騰して下げ止まる
     }
     this._prv = this.p1 > 18.0; if (this._prv) this.p1 -= 1.0 * h;                     // 加圧器 安全弁 (ИПУ КД) 18.0 MPa (推定)
@@ -361,6 +386,7 @@
       this._ff[i] = ff; steamGen += gen;
       this.sgLevel[i] = clamp(this.sgLevel[i] + (ff - gen) / 22000 * h, -3, 2);        // 横置き SG は水量が多い (≈ 22 t/m, 推定)
     }
+    if (this.sgtrKgS > 0) this.sgLevel[bk] = clamp(this.sgLevel[bk] + this.sgtrKgS / 22000 * h, -3, 2);   // 破損 SG に 1 次冷却材が入る
     this.feedFlow = this._ff[0] + this._ff[1] + this._ff[2] + this._ff[3];
     var msOpen = this.msiv.filter(Boolean).length / 4;
     var gvFlow = this.gv * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msOpen;
@@ -454,7 +480,7 @@
       flowFrac: this.flowFrac || 0, pumpOn: this.pumpOn.slice(), pumpRpm: this.pumpRpm.slice(), rhrOn: this.rhrOn,
       tIn: this.tIn, tOut: this.tOut, tCool: this.tCool, tFuel: this.tFuel, subcool: this.subcool || 0, p1: this.p1,
       pzrLevel: this.pzrLevel, pzrHeater: this.pzrHeater, pzrSpray: this.pzrSpray, pzrAuto: this.pzrAuto, charging: this.charging, pzrLvlAuto: this.pzrLvlAuto,
-      ge: this.ge.slice(), geIso: this.geIso, hpi: !!this.hpi, loca: this.loca,
+      ge: this.ge.slice(), geIso: this.geIso, hpi: !!this.hpi, loca: this.loca, sgtrKgS: this.sgtrKgS || 0, sgtrKg: this.sgtrKg || 0, sgtrSG: this.sgtrSG || 0, sgtrP: this.sgtrP == null ? this.steamP : this.sgtrP, sgtrRel: !!this._sgtrAtm,
       sgLevel: this.sgLevel.slice(), qSg: (this.qSg || [0, 0, 0, 0]).slice(), feedValve: this.feedValve.slice(), feedPumps: this.feedPumps, auxFeed: this.auxFeed, feedAuto: this.feedAuto, feedFlow: this.feedFlow || 0,
       steamP: this.steamP, steamT: this.steamT, steamFlow: this.steamFlow, bruK: this.bruK, bruKAuto: this.bruKAuto, bruA: this.bruA.slice(), bruAAuto: this.bruAAuto, spot: this.spot, spotFlow: this.spotFlow, msiv: this.msiv.slice(),
       gv: this.gv, rpm: this.rpm, speedTarget: this.speedTarget, rpmRef: this.rpmRef, accel: this.accel, brk: this.brk, tgTripped: this.tgTripped, vacuum: this.vacuum, cwOn: this.cwOn,
@@ -465,8 +491,8 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { pressure: ['p1'], tout: ['tOut'], pzr: ['pzrLevel'] },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'boron.dilution'],
-    onInject: function (e) { if (e.type === 'pump.trip') { if (e.target === 'feed') this.setFeedPumps(this.feedPumps - 1); else this.pumpStop(e.target || 0); } },
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'boron.dilution', 'sgtr'],
+    onInject: function (e) { if (e.type === 'sgtr') { this.sgtrSG = clamp(e.target | 0, 0, 3); this.sgtrP = null; this.sgtrKg = 0; this._sgtrMsg = this._sgtrAtm = this._sgtrFull = false; } if (e.type === 'pump.trip') { if (e.target === 'feed') this.setFeedPumps(this.feedPumps - 1); else this.pumpStop(e.target || 0); } },
     onClear: function (e) {  }
   });
 
