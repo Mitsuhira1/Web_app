@@ -1,4 +1,4 @@
-// 新しい盤面(js/boards/nine.js の場面 900×560)のルール動画の共通部分。使う側: incangold.cjs・skull.cjs・coyote.cjs・battleship.cjs
+// 新しい盤面(js/boards/nine.js の場面 900×560)のルール動画の共通部分。使う側: incangold.cjs・skull.cjs・coyote.cjs・battleship.cjs・memory.cjs(o.setup = 設定の画面で選ぶ物)
 // run(id, 略号, 局面の表, ステップの表, ゲームごとの小道具)。局面 = { seed, prefix: [[席, 手]…見せない手], show: [[席, 手]…見せる手] }。席 0 があなた
 const path = require('path');
 const { launch, openGame, replay, record } = require('./engine.cjs');
@@ -35,7 +35,7 @@ exports.run = async (id, short, PLAN, RUN, extra = () => {}, o = {}) => {
     const P = PLAN[n], env = await launch();
     try {
       // CPU の手は、始める前に全部入れておく(後から入れると、CPU が自分で考えた手を打つ)
-      await openGame(env, id, null, { seed: P.seed, cpuQ: [...P.prefix, ...P.show].filter(([s]) => s).map(([, m]) => m), hold: true });
+      await openGame(env, id, o.setup || null, { seed: P.seed, cpuQ: [...P.prefix, ...P.show].filter(([s]) => s).map(([, m]) => m), hold: true });
       await env.page.waitForFunction(() => view && !document.querySelector('#cutlayer .cutin'), null, { timeout: 300000 });
       if (P.prefix.length) await replay(env, P.prefix.map(([, m]) => m), P.prefix.map(([s]) => s === 0), { queued: true });
       const got = await env.page.evaluate(() => ({ moves: view.moves, q: window.__cpuQ.length }));
