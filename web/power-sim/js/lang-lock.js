@@ -230,6 +230,7 @@
   function fzCols() {
     var root = document.querySelector(ROOT) || document.body;
     root.querySelectorAll('#view-fuel .fz, #view-lfd .fz').forEach(function (fz) {
+      if (!fz.getClientRects().length) return;   // 見えていないタブは測れない(測ろうとして入れた写しで見回りがまた動き、毎秒何度も測り直し続けていた)。開いた時に測る
       var labs = fz.querySelectorAll(':scope>.lab'); if (!labs.length) return;
       if (fz.__fzW == null) {
         var wje = 0, wr = 0;

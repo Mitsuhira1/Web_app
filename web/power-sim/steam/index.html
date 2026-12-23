@@ -1001,7 +1001,7 @@ function render() {
   ALM.forEach(a => {
     const el = $("al-" + a.id), lv = a.lv();
     if (lv) { nowIds.add(a.id); if (!prevAlarmIds.has(a.id)) { unacked.add(a.id); buzzerSilenced = false; } } else unacked.delete(a.id);
-    el.className = testing ? "alm warn" : ("alm" + (lv ? " " + lv : "") + (lv && unacked.has(a.id) ? " blink" : ""));
+    PPPut.C(el, testing ? "alm warn" : ("alm" + (lv ? " " + lv : "") + (lv && unacked.has(a.id) ? " blink" : "")));
   });
   prevAlarmIds = nowIds;
   $("bBuzz").classList.toggle("sel", buzzerSilenced);

@@ -376,7 +376,7 @@ function render(){
     lastAlmIds=ids;
   }
   var testOn=performance.now()<almTestUntil;
-  $$('.tile').forEach(function(t){var on=als.some(function(a){return a.id===t.dataset.tile});t.className='tile'+((on||testOn)?' act':'')+(on&&!testOn&&!acked[t.dataset.tile]?' unack':'')});
+  $$('.tile').forEach(function(t){var on=als.some(function(a){return a.id===t.dataset.tile});PPPut.C(t,'tile'+((on||testOn)?' act':'')+(on&&!testOn&&!acked[t.dataset.tile]?' unack':''))});
   $$('[data-act="buzzer"]').forEach(function(b){b.classList.toggle('on',buzzerOff);b.setAttribute('aria-pressed',buzzerOff?'true':'false')});
   $$('[data-act="alm-test"]').forEach(function(b){b.classList.toggle('on',testOn);b.setAttribute('aria-pressed',testOn?'true':'false')});
   panelLamps(s,bs,als);

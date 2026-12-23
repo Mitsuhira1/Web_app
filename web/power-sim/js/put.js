@@ -19,10 +19,13 @@
       clearTimeout(t); due = at; t = setTimeout(function () { t = 0; run(); }, w);
     }
     new MutationObserver(function (L) {
-      for (var i = 0; i < L.length; i++) for (var a = L[i].addedNodes, j = 0; j < a.length; j++) {
-        var n = a[j], c = n.nodeType === 1 ? n.getAttribute('class') : '';
-        if (n.nodeType !== 1 || c === 'seg7' || c === 'seg7sr' || c === 'seg7layer') continue;
-        if (n.matches(sel) || (n.firstElementChild && n.querySelector(sel))) { plan(ms); return; }
+      for (var i = 0; i < L.length; i++) {
+        var tc = L[i].target.classList; if (tc && tc.contains('bz')) continue;   // 数字の窓(js/bezel.js)の中身の書き換え
+        for (var a = L[i].addedNodes, j = 0; j < a.length; j++) {
+          var n = a[j], c = n.nodeType === 1 ? n.getAttribute('class') : '';
+          if (n.nodeType !== 1 || c === 'seg7' || c === 'seg7sr' || c === 'seg7layer') continue;
+          if (n.matches(sel) || (n.firstElementChild && n.querySelector(sel))) { plan(ms); return; }
+        }
       }
       plan(1000);
     }).observe(document.body, { childList: true, subtree: true });

@@ -1105,7 +1105,7 @@ function render(bs){
  bs.alarms.forEach((a,i)=>{
   const lv=testOn?1:a.lv;
   const blk=(!testOn&&a.lv>0&&!acked)?" blink":"";
-  if(almEls[i])almEls[i].className="atile"+(lv===2?" r":lv===1?" y":"")+blk;
+  if(almEls[i])PPPut.C(almEls[i],"atile"+(lv===2?" r":lv===1?" y":"")+blk);
  });
  tog($("buzOff"),buzzerSilenced);
  const mode=(st.icId==="cold_shutdown"&&st.thermalFrac<0.01)?"cold":((st.scramActive||st.thermalFrac<0.01)?"hot":"power");
@@ -1117,11 +1117,11 @@ function render(bs){
  PPDial.set("dialD",steps);
  PPDial.set("dialS",Math.round((1-(st.shutdownBankInsertion||0))*228));
  PPDial.set("dialP",st.primaryPressureMPa);
- tiles.forEach(t=>{if(t.classList.contains("out"))return;const r=Number(t.dataset.r);const heat=st.thermalFrac*(1-0.45*(r/7.5)*(r/7.5));t.className="tile"+(heat>0.82?" hot3":heat>0.62?" hot2":heat>0.42?" hot1":"");});
+ tiles.forEach(t=>{if(t.classList.contains("out"))return;const r=Number(t.dataset.r);const heat=st.thermalFrac*(1-0.45*(r/7.5)*(r/7.5));PPPut.C(t,"tile"+(heat>0.82?" hot3":heat>0.62?" hot2":heat>0.42?" hot1":""));});
 
- for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i]&&!(st.rcpTripped&&st.rcpTripped[i]),st.t,4,8);rcpLit[i]=L.lit;$("rcpLamp"+i).className="lamp"+(L.lit?" g":"")+(L.blink?" blink":"")+(L.blink&&!rcpOn[i]?" dn":"");}
- $("chgLamp").className="lamp"+(st.chgPumpOn?" g":"");
- $("ltdLamp").className="lamp"+(st.ltdOpen?" w":"");
+ for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i]&&!(st.rcpTripped&&st.rcpTripped[i]),st.t,4,8);rcpLit[i]=L.lit;PPPut.C($("rcpLamp"+i),"lamp"+(L.lit?" g":"")+(L.blink?" blink":"")+(L.blink&&!rcpOn[i]?" dn":""));}
+ PPPut.C($("chgLamp"),"lamp"+(st.chgPumpOn?" g":""));
+ PPPut.C($("ltdLamp"),"lamp"+(st.ltdOpen?" w":""));
  $("msvLamp").className="lamp"+(st.msvOpen?" w":"");
  $("cbLamp").className="lamp "+(bs.tb.brk?"g":"");
  $("bpvLamp").className="lamp "+((st.steamDumpFrac||0)>0.002?"w":"");
@@ -1130,7 +1130,7 @@ function render(bs){
  $("sprLamp").className="lamp "+(st.pressurizerSprayFrac>0.01?"w":"");
  for(let i=0;i<2;i++){
   const mRun=!!(st.mfwRun&&st.mfwRun[i]),aRun=!!(st.afwElecRun&&st.afwElecRun[i]);
-  $("fwLamp"+i).className="lamp"+(mRun?" g":"");$("fwLamp"+(i+2)).className="lamp"+(aRun?" g":"");
+  PPPut.C($("fwLamp"+i),"lamp"+(mRun?" g":""));PPPut.C($("fwLamp"+(i+2)),"lamp"+(aRun?" g":""));
   nogo($("fwOn"+i),mRun);nogo($("fwOff"+i),!mRun);nogo($("fwOn"+(i+2)),aRun);nogo($("fwOff"+(i+2)),!aRun);
  }
  nogo($("chgOn"),!!st.chgPumpOn);nogo($("chgOff"),!st.chgPumpOn);

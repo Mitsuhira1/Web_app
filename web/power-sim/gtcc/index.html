@@ -713,7 +713,7 @@ function render(){
   document.querySelectorAll("[data-amb]").forEach(b=>b.classList.toggle("sel",Math.round(st.ambTempC)===+b.dataset.amb));
 
   /* ランプ */
-  const L=(id,on,cls)=>{const e=$(id);if(e)e.className="lamp"+(on?" "+(cls||"g"):"");};
+  const L=(id,on,cls)=>{const e=$(id);if(e)PPPut.C(e,"lamp"+(on?" "+(cls||"g"):""));};
   const canStart=st.seq==="stopped"||st.seq==="tripped"||st.seq==="crank";
   const stRoll=!!st.stRolling,stActive=!st.stTripped&&(stRoll||!!st.stCoupled);   /* 昇速・暖機の間も運転 (点滅) */
   L("lampSt",stActive,stRoll?"g blink":"g");
@@ -732,7 +732,7 @@ function render(){
   L("lampFuel",st.fuelValveOpen); L("lampByp",st.stBypFrac>0);
 
   /* シーケンスタイル */
-  const sq=(id,on,red,blink)=>{const e=$(id);if(e)e.className="stile"+(on?(red?" on-red":" on"+(blink?" blink":"")):"");};   /* 途中の段階は点滅 */
+  const sq=(id,on,red,blink)=>{const e=$(id);if(e)PPPut.C(e,"stile"+(on?(red?" on-red":" on"+(blink?" blink":"")):""));};   /* 途中の段階は点滅 */
   sq("sqReady",!!sim.fanRunning&&!st.gtTripped);
   sq("sqPurge",st.seq==="purge"||st.seq==="crank",false,true);
   sq("sqFire",st.ignited);
@@ -776,7 +776,7 @@ function render(){
     const e=$(k);if(!e)return;
     if(testing){e.className="atile on-amber";return;}
     const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip"||k==="alLvlLo"||k==="alLvlHi"||k==="alOilLo";
-    e.className="atile"+(al[k]?(isRed?" on-red":" on-amber")+(acked?"":" blink"):"");
+    PPPut.C(e,"atile"+(al[k]?(isRed?" on-red":" on-amber")+(acked?"":" blink"):""));
   });
   $("btnBuzzer").classList.toggle("sel",buzzerSilenced);
   $("btnBuzzer").setAttribute("aria-pressed",buzzerSilenced?"true":"false");
