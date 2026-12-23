@@ -13,7 +13,7 @@
   var RATED_TPH = 1030 * 3.6;
 
   /* ---------------- モデル ---------------- */
-  var fc = window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46 });
+  var fc = window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46, hwCtl: true });
   function initM(cold) { return {
     lube: { run: !cold, p: cold ? 0 : 0.15 }, ehc: { run: !cold, p: cold ? 0 : 11.0 },
     drainOpen: cold, auxSt: !cold, gland: { run: !cold, p: cold ? 0 : 0.03 },
@@ -22,22 +22,32 @@
   }; }
   var M = initM(cold);
   // 初期条件を選び直した時は、補機も新しい計算の状態に合わせて初めの状態に戻す
-  function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46 }).serialize()); }
+  function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46, hwCtl: true }).serialize()); }
   var cwSim = null, cwLast = false;
+  function feedEngine(sim, r) {
+    sim.cwN = fc.state.cond.cw.filter(function (c) { return c.run; }).length;
+    if (r) sim.condAir = r.airKPa;
+    sim.daLevel = fc.state.da.level; sim.daP = fc.state.da.press;
+    sim.oilOk = M.lube.p > 0.08; sim.ehcOk = M.ehc.p > 7; sim.avrOk = M.avr;
+  }
   function step(dt) {
     var sim = S(), g = sim.getState();
     var stTph = g.steamFlow * 3.6, fwTph = g.feedFlow * 3.6;
     var cwN = fc.state.cond.cw.filter(function (c) { return c.run; }).length;
     if ((cwN > 0) !== !!sim.cwOn) {
       // 主操作盤の 循環水 入/切 や母線の電圧低下で変わった時はポンプ側を合わせ、復水器の盤のポンプで変わった時はエンジン側を合わせる
-      if (sim === cwSim && !!sim.cwOn !== cwLast) fc.state.cond.cw.forEach(function (c) { c.run = !!sim.cwOn; });
+      if (sim === cwSim && !!sim.cwOn !== cwLast) fc.state.cond.cw.forEach(function (c, i) { c.run = !!sim.cwOn && i < 2; });   // 入 = 2 台
       else sim.setCW(cwN > 0);
     }
     cwSim = sim; cwLast = !!sim.cwOn;
-    var r = fc.step(dt, { steamFlowTph: stTph, feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
+    if (sim._fhas && sim._fhas('sbo')) fc.state.cp.forEach(function (c) { c.run = false; });   // 全交流電源喪失: 復水ポンプも止まる
+    // 復水器に入るのはタービンの排気と CSDV の蒸気。大気へ出した分 (ASDV・安全弁) は戻らない
+    var r = fc.step(dt, { steamFlowTph: Math.min(stTph, g.condFlow * 3.6), feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0, airOnly: true, gland: M.gland.p > 0.01, vpBroken: !fc.state.cp.some(function (c) { return c.run; }) });
     M.lube.p = relax(M.lube.p, M.lube.run ? 0.15 : 0, dt, 4);
     M.ehc.p = relax(M.ehc.p, M.ehc.run ? 11.0 : 0, dt, 6);
     M.gland.p = relax(M.gland.p, M.gland.run && M.auxSt ? 0.03 : 0, dt, 8);
+    // 計算 (engine-candu6.js) へ渡す: 循環水の台数・復水器に溜まった空気・脱気器・タービンの油・励磁
+    feedEngine(sim, r);
     if (g.rpm < 10) M.tgRpm = M.tgear && M.lube.run ? Math.min(4, M.tgRpm + 0.1 * dt) : Math.max(0, M.tgRpm - 0.07 * dt);
     else M.tgRpm = 0;
     var rpm = Math.max(g.rpm, M.tgRpm);
@@ -76,12 +86,12 @@
 
   /* ---- 核計装・反応度 ---- */
   var nis = '<div class="c8v"><div class="vgrid g3c">';
-  nis += '<div class="col"><div class="panel fix">' + ttl('起動計装 (BF3 計数管)', '13-01') + strip('13-02', 'SU-1 計数率', 'su1', 0, 6, 'lg cps', rzH(90)) + strip('13-03', 'SU-2 計数率', 'su2', 0, 6, 'lg cps', rzH(90)) +
+  nis += '<div class="col"><div class="panel fix">' + ttl('起動計装 (BF3 計数管)', '12-11') + strip('12-12', 'SU-1 計数率', 'su1', 0, 6, 'lg cps', rzH(90)) + strip('12-13', 'SU-2 計数率', 'su2', 0, 6, 'lg cps', rzH(90)) +
     '<div class="fz">' + kv('計数', 'suC', 'cps') + kv('起動率', 'sur', 'dpm') + '</div></div>';
-  nis += '<div class="panel fix">' + ttl('電離箱 (対数出力・対数率)', '13-11') + strip('13-12', 'IC-D 対数出力', 'icD', -7, 1, 'lg', rzH(92)) + strip('13-13', 'IC-E 対数出力', 'icE', -7, 1, 'lg', rzH(92)) +
-    strip('13-14', 'IC-F 対数出力', 'icF', -7, 1, 'lg', rzH(92)) + '<div class="fz">' + kv('対数率', 'lr', '%/s') + kv('周期', 'per', 's') + '</div></div>';
-  nis += '<div class="panel grow">' + ttl('炉内検出器 (RRS 出力)', '13-21');
-  ['1–4', '5–7', '8–11', '12–14'].forEach(function (z, j) { nis += strip('13-2' + (j + 2), '区画 ' + z, 'zp' + j, 0, 125, '%', rzH(86)); });
+  nis += '<div class="panel fix">' + ttl('電離箱 (対数出力・対数率)', '12-21') + strip('12-22', 'IC-D 対数出力', 'icD', -7, 1, 'lg', rzH(92)) + strip('12-23', 'IC-E 対数出力', 'icE', -7, 1, 'lg', rzH(92)) +
+    strip('12-24', 'IC-F 対数出力', 'icF', -7, 1, 'lg', rzH(92)) + '<div class="fz">' + kv('対数率', 'lr', '%/s') + kv('周期', 'per', 's') + '</div></div>';
+  nis += '<div class="panel grow">' + ttl('炉内検出器 (RRS 出力)', '12-31');
+  ['1–4', '5–7', '8–11', '12–14'].forEach(function (z, j) { nis += strip('12-3' + (j + 2), '区画 ' + z, 'zp' + j, 0, 125, '%', rzH(86)); });
   nis += '<div class="fz">' + kv('熱出力', 'thMW', 'MW') + kv('崩壊熱', 'dH', 'MW') + '</div></div></div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('反応度 内訳', '13-41') + strip('13-42', '反応度装置', 'rDev', -60, 20, 'mk') + strip('13-43', 'Xe', 'rXe', -40, 10, 'mk') +
     strip('13-44', '燃料温度', 'rFu', -10, 10, 'mk') + strip('13-45', '冷却材温度', 'rCo', -10, 10, 'mk') + strip('13-46', 'ボイド', 'rVo', -5, 15, 'mk') + strip('13-47', '減速材温度', 'rMo', -10, 10, 'mk') +
@@ -125,7 +135,8 @@
     '<div class="pps-cells">' + cell('SDC ポンプ', 'sdc-on', '入', 'sdcOn', 'sdc-off', '切', 'sdcOff', null, null, 1) + '</div></div>';
   pri += '<div class="panel grow">' + ttl('減速材 (重水)', '35-01') + strip('35-02', '減速材 温度', 'tMod', 40, 100, '℃', rzH(78)) + strip('35-03', '減速材 毒物', 'modP', 0, 100, '%') +
     strip('35-04', 'SDS2 毒物', 'sds2', 0, 100, '%') + '<div class="pps-cells">' + cell('減速材 浄化', 'pur-on', '入', 'purOn', 'pur-off', '切', 'purOff') +
-    '<div><span class="lab">保証停止</span><span class="grow">' + ind('保証', 'gssOn') + '</span><button data-bact="gss-rel">解除</button></div></div></div></div>';
+    cell('毒物 添加', 'poi-on', '入', 'poiOn', 'poi-off', '切', 'poiOff') +
+    '<div><span class="lab">保証停止</span><span class="grow">' + ind('保証', 'gssOn') + '</span><button data-bact="gss-set" data-bo="gssS">投入</button><button data-bact="gss-rel" data-bo="gssR">解除</button></div></div></div></div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('炉心', '31-17') + strip('31-18', '中性子出力', 'nP', 0, 120, '%', rzH(92)) + strip('31-19', '燃料 平均温度', 'tF', 0, 2000, '℃', rzH(88)) +
     strip('31-20', '崩壊熱', 'dH', 0, 150, 'MW') + '</div>' + rec('c8trP', '31-51', [['出口ヘッダ', '#b8321f'], ['入口ヘッダ', '#27407e'], ['1 次 圧力', '#2d7a36'], ['加圧器 水位', '#8a5a14']]) + '</div>';
   pri += '</div></div>';
@@ -153,7 +164,7 @@
     cell('給水制御', 'fw-man', '手動', 'fwM', 'fw-auto', '自動', 'fwA') + '</div>' + strip('37-05', '給水 流量', 'fwF', 0, 4000, 't/h') + strip('37-06', '給水弁 平均', 'fwV', 0, 100, '%') +
     strip('37-02', '給水 温度', 'fwTemp', 0, 250, '℃') + '<div class="marow3" style="justify-content:flex-start"><div class="ma" data-ma="c8fw"></div></div></div>';
   sg += '<div class="panel grow">' + ttl('蒸気放出 ASDV', '42-21') + strip('42-22', '主蒸気 圧力', 'stP', 0, 6, 'MPa', rzH(85)) + strip('42-23', 'CSDV 開度', 'cdP', 0, 100, '%') +
-    strip('42-24', 'ASDV 開度', 'asP', 0, 100, '%') + '</div></div>';
+    strip('42-24', 'ASDV 開度', 'asP', 0, 100, '%') + '<div class="pps-cells">' + cell('急速冷却 MSSV', 'ms-open', '開', 'msO', 'ms-close', '閉', 'msC') + '</div></div></div>';
   sg += '<div class="col">' + rec('c8trS', '36-41', [['SG 水位 平均', '#b8321f'], ['主蒸気 圧力', '#2d7a36'], ['給水 流量', '#8a5a14'], ['脱気器 水位', '#27407e']]) + '</div>';
   sg += '</div></div>';
 
@@ -196,13 +207,13 @@
   for (i = 1; i <= 3; i++) tb += cell('循環水 ' + i, 'cw-start-' + i, '起動', 'cw' + i + 'On', 'cw-stop-' + i, '停止', 'cw' + i + 'Off', 'cw' + i + 'f', 'km³/h', 1);
   tb += cell('空気抽出器', 'vp-start', '起動', 'vpOn', 'vp-stop', '停止', 'vpOff', null, null, 1) + cell('真空破壊弁', 'vb-open', '開', 'vbO', 'vb-close', '閉', 'vbC') +
     cell('補給 1', 'mu-start-1', '起動', 'mu1On', 'mu-stop-1', '停止', 'mu1Off', null, null, 1) + cell('補給 2', 'mu-start-2', '起動', 'mu2On', 'mu-stop-2', '停止', 'mu2Off', null, null, 1) + '</div></div>';
-  tb += '<div class="panel fix">' + ttl('蒸気放出 CSDV・ASDV', '42-11') + strip('42-12', '主蒸気 圧力', 'stP', 0, 6, 'MPa', rzH(85)) + strip('42-13', 'CSDV 流量', 'cdF', 0, 3000, 't/h') +
+  tb += '<div class="panel fix">' + ttl('蒸気放出 CSDV・ASDV', '42-01') + strip('42-02', '主蒸気 圧力', 'stP', 0, 6, 'MPa', rzH(85)) + strip('42-03', 'CSDV 流量', 'cdF', 0, 3000, 't/h') +
     '<div class="ma-bank" style="margin-top:4px"><div class="ma" data-ma="c8cd"></div><div class="ma" data-ma="c8as"></div></div></div>';
   tb += rec('c8trT', '55-21', [['回転数', '#b8321f'], ['復水器真空', '#27407e'], ['振動', '#2d7a36'], ['出力', '#8a5a14']]) + '</div>';
   tb += '</div></div>';
 
   /* ---- 停止系 SDS1/2 ---- */
-  var SD1 = [['中性子 過出力 (ROP)', '122 %', 'a0'], ['対数率 高', '10 %/s', 'a1'], ['1 次圧 高', '10.7 MPa', 'a2'], ['1 次圧 低', '8.6 MPa', 'a3'], ['1 次流量 低', '70 %', 'a4'], ['SG 水位 低', '−1.2 m', 'a5'], ['加圧器 水位 低', '8 %', 'a6']];
+  var SD1 = [['中性子 過出力 (ROP)', '122 %', 'a0'], ['対数率 高', '10 %/s', 'a1'], ['1 次圧 高', '10.7 MPa', 'a2'], ['1 次圧 低', '8.6 MPa', 'a3'], ['1 次流量 低', '70 %', 'a4'], ['SG 水位 低', '−1.2 m', 'a5'], ['加圧器 水位 低', '8 %', 'a6'], ['減速材 温度 高', '87 ℃', 'a7']];
   var SD2 = [['中性子 過出力', '125 %', 'b0'], ['対数率 高', '15 %/s', 'b1'], ['1 次圧 高', '11.0 MPa', 'b2'], ['1 次圧 低', '7.0 MPa', 'b3'], ['SG 水位 低低', '−1.6 m', 'b4']];
   function aztbl(rows) {
     var h = '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span></span>';
@@ -235,7 +246,7 @@
   var penOn; try { penOn = JSON.parse(localStorage.getItem('pps-c8-pens')); } catch (e) { penOn = null; }
   if (!Array.isArray(penOn) || penOn.length !== PENS.length) penOn = PENS.map(function (p, j) { return [0, 4, 6, 8].indexOf(j) >= 0; });
   var recH = '<div class="c8v"><div class="vgrid g2r">';
-  recH += '<div class="col"><div class="panel grow">' + ttl('記録計', '42-21') + '<div class="pensel">' +
+  recH += '<div class="col"><div class="panel grow">' + ttl('記録計', '14-31') + '<div class="pensel">' +
     PENS.map(function (p, j) { return '<label class="lab"><input type="checkbox" data-pen="' + j + '"' + (penOn[j] ? ' checked' : '') + '><i style="background:' + p[4] + '"></i>' + p[0] + '</label>'; }).join('') +
     '</div><div class="tbox"><canvas id="c8trR"></canvas></div></div></div>';
   recH += '<div class="col"><div class="panel evp">' + ttl('事象記録', '14-11') + '<div class="evlog" id="c8ev"></div></div>' +
@@ -266,7 +277,9 @@
     if (a === 'pz-a') { sim.setHtPAuto(true); return true; } if (a === 'pz-m') { sim.setHtPAuto(false); return true; }
     if (a === 'sdc-on') { sim.setSdc(true); return true; } if (a === 'sdc-off') { sim.setSdc(false); return true; }
     if (a === 'pur-on') { sim.purify(true); return true; } if (a === 'pur-off') { sim.purify(false); return true; }
-    if (a === 'gss-rel') { sim.gssRemove(); return true; }
+    if (a === 'gss-rel') { sim.gssRemove(); return true; } if (a === 'gss-set') { sim.gssApply(); return true; }
+    if (a === 'poi-on') { sim.addPoison(true); return true; } if (a === 'poi-off') { sim.addPoison(false); return true; }
+    if (a === 'ms-open') { sim.setMssv(true); return true; } if (a === 'ms-close') { sim.setMssv(false); return true; }
     if (a === 'sds2') { sim.tripSDS2('手動'); return true; } if (a === 'rst1') { sim.resetSDS1(); return true; } if (a === 'rst2') { sim.resetSDS2(); return true; }
     if (a === 'fp-up') { sim.setFeedPumps(sim.feedPumps + 1); return true; } if (a === 'fp-dn') { sim.setFeedPumps(sim.feedPumps - 1); return true; }
     if (a === 'fw-auto') { sim.setFeedAuto(true); return true; } if (a === 'fw-man') { sim.feedAuto = false; return true; }
@@ -280,7 +293,7 @@
     if (a === 'tgear-on') { if (!M.lube.run) return '潤滑油ポンプが止まっている'; M.tgear = true; return true; } if (a === 'tgear-off') { M.tgear = false; return true; }
     if (a === 'tg-trip') { sim.tgTrip('手動'); return true; } if (a === 'tg-reset') { sim.tgReset(); return true; }
     if (a === 'avr-on') { M.avr = true; return true; } if (a === 'avr-off') { if (g.brk) return '並列中は切れない'; M.avr = false; return true; }
-    if (a === 'brk-open') { sim.breaker(false); return true; } if (a === 'brk-close') { if (!M.avr) return '励磁が入っていない'; sim.breaker(true); return true; }
+    if (a === 'brk-open') { sim.breaker(false); return true; } if (a === 'brk-close') { sim.avrOk = M.avr; sim.breaker(true); return true; }
     if ((m = /^slot-(save|load)-(\d)$/.exec(a))) { slot(m[1], +m[2]); return true; }
     return null;
   }
@@ -377,9 +390,9 @@
       rDev: rk.device, rXe: rk.xe, rFu: rk.fuel, rCo: rk.cool, rVo: rk.void, rMo: rk.mod, rTot: rk.total, lzc: g.lzc * 100,
       flow: g.flowFrac * 100, tIn: g.tIn, tOut: g.tOut, tCool: g.tCool, tCool2: g.tCool, void: g.void * 100, htP: g.htP, pzL: g.pzrLevel * 100, pzH: g.pzrHeater * 100, pzB: g.pzrBleed * 100,
       tMod: g.tMod, modP: g.modPoison * 100, sds2: g.sds2 * 100, sds1: g.sds1 * 100, nP: g.powerFrac * 100, tF: g.tFuel, dH: dH,
-      stP: g.steamP, stT: g.steamT, stF: g.steamFlow * 3.6, daL: f.da.level, daP: f.da.press, daLv: f.da.lvValve * 100, fwF: g.feedFlow * 3.6, fwV: fvA, fwTemp: g.feedFlow > 1 ? 187 : 60,
-      cdP: g.csdv * 100, asP: g.asdv * 100, cdF: g.csdv * 0.7 * RATED_TPH * Math.max(g.steamP, 0) / 4.7,
-      vib: M.vib, dexp: M.dexp, brgT: M.brgT, metT: M.metT, vac: g.vacuum, hwL: f.hw.level, cst: (f.cst[0] + f.cst[1]) * 50, dwTank: f.dw.tank, secCond: f.secCond,
+      stP: g.steamP, stT: g.steamT, stF: g.steamFlow * 3.6, daL: f.da.level, daP: f.da.press, daLv: f.da.lvValve * 100, fwF: g.feedFlow * 3.6, fwV: fvA, fwTemp: g.feedT,
+      cdP: g.csdv * 100, asP: g.asdv * 100, cdF: g.csdvFlow * 3.6,
+      vib: M.vib, dexp: M.dexp, brgT: M.brgT, metT: M.metT, vac: g.vacuum, hwL: f.hw.level, cst: (f.cst[0] + f.cst[1]) * 50, dwTank: f.dw.tank * 100, secCond: f.secCond,
       pSet: g.powerSet * 100, sgMin: sgMin
     };
     for (var j = 0; j < 7; j++) NUM['adj' + j] = g.adjBank[j] * 100;
@@ -399,8 +412,8 @@
       V['sL' + j] = fmt(g.sgLevel[j], 2); V['sQ' + j] = fmt(g.qSg[j]); V['sV' + j] = fmt(g.feedValve[j] * 100);
     }
     for (j = 0; j < 3; j++) V['cw' + (j + 1) + 'f'] = f.cond.cw[j].run ? '58' : '0';
-    var t1 = [g.powerFrac * 100, g.logRate, g.htP, g.htP, g.flowFrac * 100, Math.min.apply(null, g.sgLevel), g.pzrLevel * 100];
-    var u1 = ['%', '%/s', 'MPa', 'MPa', '%', 'm', '%'], d1 = [1, 2, 2, 2, 0, 2, 0];
+    var t1 = [g.powerFrac * 100, g.logRate, g.htP, g.htP, g.flowFrac * 100, Math.min.apply(null, g.sgLevel), g.pzrLevel * 100, g.tMod];
+    var u1 = ['%', '%/s', 'MPa', 'MPa', '%', 'm', '%', '℃'], d1 = [1, 2, 2, 2, 0, 2, 0, 1];
     SD1.forEach(function (row, k) { V[row[2]] = fmt(t1[k], d1[k]) + ' ' + u1[k]; });
     var t2 = [g.powerFrac * 100, g.logRate, g.htP, g.htP, sgMin], u2 = ['%', '%/s', 'MPa', 'MPa', 'm'], d2 = [1, 2, 2, 2, 2];
     SD2.forEach(function (row, k) { V[row[2]] = fmt(t2[k], d2[k]) + ' ' + u2[k]; });
@@ -409,7 +422,7 @@
     var O = {
       adjIn: g.adjBank.every(function (v) { return v > 0.99; }), adjOut: g.adjBank.every(function (v) { return v < 0.01; }), mcaIn: g.mca.every(function (v) { return v > 0.99; }), mcaOut: g.mca.every(function (v) { return v < 0.01; }),
       rrsA: g.rrsAuto, rrsM: !g.rrsAuto, modeA: g.mode !== 'normal', modeN: g.mode === 'normal', sbOn: g.setback != null, stbOn: g.stepback,
-      pzA: !!sim.htPAuto, pzM: !sim.htPAuto, sdcOn: g.sdcOn, sdcOff: !g.sdcOn, purOn: !!sim.purifyOn, purOff: !sim.purifyOn, gssOn: g.gss,
+      pzA: !!sim.htPAuto, pzM: !sim.htPAuto, sdcOn: g.sdcOn, sdcOff: !g.sdcOn, purOn: g.purifyOn, purOff: !g.purifyOn, poiOn: g.poisonOn, msO: g.mssvOpen, msC: !g.mssvOpen, poiOff: !g.poisonOn, gssOn: g.gss, gssS: g.gss || g.gssIn, gssR: !g.gss && !g.gssIn,
       fpUpO: g.feedPumps > 0, fpDnO: g.feedPumps === 0, fwA: !!sim.feedAuto, fwM: !sim.feedAuto,
       s0: g.speedTarget === 0, s900: g.speedTarget > 0 && g.speedTarget < 1800, s1800: g.speedTarget === 1800, a1: g.accel < 2, a3: g.accel >= 2 && g.accel < 4.5, a6: g.accel >= 4.5,
       lubeOn: M.lube.run, lubeOff: !M.lube.run, ehcOn: M.ehc.run, ehcOff: !M.ehc.run, drnO: M.drainOpen, drnC: !M.drainOpen, auxO: M.auxSt, auxC: !M.auxSt,
@@ -417,11 +430,12 @@
       vpOn: f.cond.vp, vpOff: !f.cond.vp, vbO: !!f.cond.vbOpen, vbC: !f.cond.vbOpen, pol0u: f.pol[0].use, pol0r: f.pol[0].regen > 0, pol1u: f.pol[1].use, pol1r: f.pol[1].regen > 0,
       dwOn: f.dw.run, dwOff: !f.dw.run && !(f.dw.regen > 0), dwRg: f.dw.regen > 0, mu1On: f.mu[0].run, mu1Off: !f.mu[0].run, mu2On: f.mu[1].run, mu2Off: !f.mu[1].run,
       s1On: g.sds1Tripped, s1Rdy: !g.sds1Tripped, s2On: g.sds2Tripped, s2Rdy: !g.sds2Tripped,
-      a0L: g.powerFrac > 1.1, a1L: g.logRate > 5, a2L: g.htP > 10.3, a3L: g.htP < 9.2 && g.tCool > 200, a4L: g.flowFrac < 0.8 && g.powerFrac > 0.1, a5L: sgMin < -0.6, a6L: g.pzrLevel < 0.15,
+      a0L: g.powerFrac > 1.1, a1L: g.logRate > 5, a2L: g.htP > 10.3, a3L: g.htP < 9.2 && g.tCool > 200, a4L: g.flowFrac < 0.8 && g.powerFrac > 0.1, a5L: sgMin < -0.6, a6L: g.pzrLevel < 0.15, a7L: g.tMod > 80,
       b0L: g.powerFrac > 1.1, b1L: g.logRate > 8, b2L: g.htP > 10.5, b3L: g.htP < 8 && g.tCool > 200, b4L: sgMin < -1.0
     };
-    if (g.sds1Tripped) SD1.forEach(function (row) { O[row[2] + 'L'] = true; });
-    if (g.sds2Tripped) SD2.forEach(function (row) { O[row[2] + 'L'] = true; });
+    // 停止系を作動させた信号だけを、復帰するまで点けておく (ほかの信号は、今その値を超えている時だけ点く)
+    var cause = function (rows, why) { if (why) rows.forEach(function (row) { if (why.indexOf(row[0].replace(' (ROP)', '')) === 0) O[row[2] + 'L'] = true; }); };
+    cause(SD1, g.sds1Cause); cause(SD2, g.sds2Cause);
     for (j = 0; j < 4; j++) { O['pon' + j] = g.pumpOn[j]; O['poff' + j] = !g.pumpOn[j]; }
     for (j = 0; j < 3; j++) { O['cw' + (j + 1) + 'On'] = f.cond.cw[j].run; O['cw' + (j + 1) + 'Off'] = !f.cond.cw[j].run; O['cp' + (j + 1) + 'On'] = f.cp[j].run; O['cp' + (j + 1) + 'Off'] = !f.cp[j].run; }
     Object.assign(O, { anA1: g.sds1Tripped, anA2: g.sds2Tripped, anA3: O.a0L, anA4: O.a1L, anA5: O.a2L, anA6: O.a3L, anA7: O.a4L, anA8: O.a5L, anA9: O.a6L, anAA: g.stepback, anAB: g.setback != null, anAC: g.sdcOn });
@@ -429,7 +443,8 @@
       gd.dataset.fill = '1'; var n = gd.children.length;
       while (n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
     });
-    [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
+    var BL = { gssS: g.gssIn, gssR: !g.gss && sim._gssTo != null };
+    [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); if (k in BL) el.classList.toggle('blink', !!BL[k]); });
     if (tab === 'tbTab' && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 60 : g.rpm / 30); PPDial.set('c8dKv', M.avr && g.rpm > 1700 ? 24 : 0); PPDial.set('c8dMW', g.elecMW);
       var nd = $('c8syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
@@ -444,7 +459,7 @@
   var lastSimT = null, auxSim = null;
   setInterval(function () {
     var sim = S(); if (!sim) return; var g = sim.getState();
-    if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = g.t; } auxSim = sim; }
+    if (sim !== auxSim) { if (auxSim) { resetAux(sim); hist.length = 0; lastSimT = g.t; } auxSim = sim; feedEngine(sim); }
     var dt = lastSimT == null ? 0 : clamp(g.t - lastSimT, 0, 30); lastSimT = g.t;
     if (dt > 0) step(dt);
     if (!hist.length || g.t - hist[hist.length - 1].t >= 1 || g.t < hist[hist.length - 1].t) {

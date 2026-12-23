@@ -225,7 +225,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
    <div id="strips"></div>
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
-   <div class="phead"><span class="t">記録計</span><span class="tagno">42-11</span></div>
+   <div class="phead"><span class="t">記録計</span><span class="tagno">21-21</span></div>
    <canvas id="rec" width="440" height="62" style="height:62px"></canvas>
    <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 出口ヘッダ ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
   </div>
@@ -259,7 +259,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">停止時冷却 SDC</span><span class="tagno">34-01</span></div>
-  <div class="row"><span class="lamp" id="sdcLamp"></span><button data-a="sdcOn" class="grn">入</button><button data-a="sdcOff">切</button><span class="lbl">保証停止</span><button data-a="gss">解除</button></div>
+  <div class="row"><span class="lamp" id="sdcLamp"></span><button data-a="sdcOn" class="grn">入</button><button data-a="sdcOff">切</button><span class="lbl">保証停止</span><button data-a="gssSet" id="gssSet">投入</button><button data-a="gss" id="gssRel">解除</button></div>
  </div>
 </div>
 </div>

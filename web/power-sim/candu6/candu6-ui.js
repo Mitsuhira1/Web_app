@@ -17,7 +17,7 @@
     ['33-11', '1 次 圧力', 'MPa', 6, 12, function (g) { return g.htP; }, 10.3, 2],
     ['33-12', '加圧器 水位', '%', 0, 100, function (g) { return g.pzrLevel * 100; }, 85, 0],
     ['41-11', '主蒸気 圧力', 'MPa', 0, 6, function (g) { return g.steamP; }, 5.1, 2],
-    ['36-11', 'SG 水位 (平均)', 'm', -2, 2, function (g) { return (g.sgLevel[0] + g.sgLevel[1] + g.sgLevel[2] + g.sgLevel[3]) / 4; }, 0.8, 2],
+    ['36-02', 'SG 水位 (平均)', 'm', -2, 2, function (g) { return (g.sgLevel[0] + g.sgLevel[1] + g.sgLevel[2] + g.sgLevel[3]) / 4; }, 0.8, 2],
     ['51-11', '電気出力', 'MW', 0, 800, function (g) { return g.elecMW; }, null, 0]
   ];
   var stripEls = [];
@@ -35,7 +35,8 @@
     ['SG_LVL_LO', 'SG 水位 低'], ['SG_LVL_HI', 'SG 水位 高'], ['STEAM_P_HI', '主蒸気圧 高'], ['STEAM_P_LO', '主蒸気圧 低'],
     ['MOD_T_HI', '減速材 温度高'], ['LRV', '液体逃し弁 開'], ['SV', '安全弁 吹出'], ['VOID', 'チャネル ボイド'],
     ['LZC_HI', 'ゾーン水位 高'], ['LZC_LO', 'ゾーン水位 低'], ['XE_OVR', '調整棒 引抜中'], ['SETBACK', 'セットバック'],
-    ['STEPBACK', 'ステップバック'], ['TG_TRIP', 'TG トリップ'], ['SDS1', 'SDS1 作動'], ['SDS2', 'SDS2 作動']
+    ['STEPBACK', 'ステップバック'], ['TG_TRIP', 'TG トリップ'], ['SDS1', 'SDS1 作動'], ['SDS2', 'SDS2 作動'],
+    ['VAC_LO', '復水器真空 低']
   ];
   var HEAVY = { ROP: 1, LOGRATE: 1, SDS1: 1, SDS2: 1, HT_P_LO: 1, STEPBACK: 1, LRV: 1 };
   var almEls = {}, acked = {}, testUntil = 0;
@@ -78,7 +79,7 @@
     pzA: function (s) { s.setHtPAuto(true); }, pzM: function (s) { s.setHtPAuto(false); },
     htDn: function (s) { s.pzrHeaters(s.pzrHeater - 0.1); }, htUp: function (s) { s.pzrHeaters(s.pzrHeater + 0.1); },
     blDn: function (s) { s.pzrBleedSet(s.pzrBleed - 0.1); }, blUp: function (s) { s.pzrBleedSet(s.pzrBleed + 0.1); },
-    sdcOn: function (s) { s.setSdc(true); }, sdcOff: function (s) { s.setSdc(false); }, gss: function (s) { s.gssRemove(); },
+    sdcOn: function (s) { s.setSdc(true); }, sdcOff: function (s) { s.setSdc(false); }, gss: function (s) { s.gssRemove(); }, gssSet: function (s) { s.gssApply(); },
     purOn: function (s) { s.purify(true); }, purOff: function (s) { s.purify(false); },
     fvDn: function (s, b) { var k = +b.dataset.i; s.setFeedValve(k, s.feedValve[k] - 0.05); }, fvUp: function (s, b) { var k = +b.dataset.i; s.setFeedValve(k, s.feedValve[k] + 0.05); },
     pStart: function (s, b) { s.pumpStart(+b.dataset.i); }, pStop: function (s, b) { s.pumpStop(+b.dataset.i); },
@@ -159,6 +160,7 @@
     $('tgLamp').className = 'lamp ' + (g.tgTripped ? 'g' : 'r'); $('cbLamp').className = 'lamp ' + (g.brk ? 'r' : 'g');
     $('wRpm').textContent = fmt(g.rpm) + ' rpm';
     $('bPzA').classList.toggle('on', sim.htPAuto); $('bPzM').classList.toggle('on', !sim.htPAuto); $('wHtP').textContent = fmt(g.htP, 2);
+    $('gssSet').classList.toggle('on', g.gss || g.gssIn); $('gssSet').classList.toggle('blink', !!g.gssIn); $('gssRel').classList.toggle('on', !g.gss && !g.gssIn); $('gssRel').classList.toggle('blink', !g.gss && sim._gssTo != null);
     $('sdcLamp').className = 'lamp ' + (g.sdcOn ? 'r' : 'g');
     $('evlog').innerHTML = g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>');
     if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
@@ -184,7 +186,7 @@
   PPSMA.add({ id: 'c8ps', kind: 'sp', name: '出力目標', tag: '13-12', lo: 0, hi: 100, labels: [0, 50, 100], unit: '%', dec: 1, cells: 4,
     sp: function (s) { return s.powerSet * 100; }, pv: function (s) { return s.getState().powerFrac * 100; },
     dn: function (s) { s.setPowerSet(s.powerSet - 0.01); }, up: function (s) { s.setPowerSet(s.powerSet + 0.01); } });
-  PPSMA.add({ id: 'c8lz', kind: 'sp', name: 'ゾーン水位 (手動)', tag: '13-31', lo: 0, hi: 100, labels: [0, 50, 100], unit: '%', dec: 0, cells: 4,
+  PPSMA.add({ id: 'c8lz', kind: 'sp', name: 'ゾーン水位 (手動)', tag: '13-13', lo: 0, hi: 100, labels: [0, 50, 100], unit: '%', dec: 0, cells: 4,
     sp: function (s) { return (s.lzcManual != null ? s.lzcManual : s.lzc) * 100; }, pv: function (s) { return s.lzc * 100; },
     dn: function (s) { s.setLzc((s.lzcManual != null ? s.lzcManual : s.lzc) - 0.05); }, up: function (s) { s.setLzc((s.lzcManual != null ? s.lzcManual : s.lzc) + 0.05); } });
   PPSMA.add({ id: 'c8fw', name: '給水調節弁', tag: '37-11', auto: true, stroke: 20, ramp: 40,
@@ -206,10 +208,10 @@
   PPSMA.add({ id: 'c8lr', kind: 'sp', name: '負荷変化率', tag: '51-22', lo: 0, hi: 10, labels: [0, 5, 10], unit: 'MW/s', dec: 1, cells: 4,
     sp: function (s) { return s.loadRate; }, pv: function (s) { return s.loadRate; },
     dn: function (s) { s.setLoadRate(s.loadRate - 0.5); }, up: function (s) { s.setLoadRate(s.loadRate + 0.5); } });
-  PPSMA.add({ id: 'c8ht', kind: 'sp', name: '加圧器ヒータ', tag: '33-12', lo: 0, hi: 100, labels: [0, 50, 100], unit: '%', dec: 0, cells: 4,
+  PPSMA.add({ id: 'c8ht', kind: 'sp', name: '加圧器ヒータ', tag: '33-06', lo: 0, hi: 100, labels: [0, 50, 100], unit: '%', dec: 0, cells: 4,
     sp: function (s) { return s.pzrHeater * 100; }, pv: function (s) { return s.pzrHeater * 100; },
     dn: function (s) { s.pzrHeaters(s.pzrHeater - 0.1); }, up: function (s) { s.pzrHeaters(s.pzrHeater + 0.1); } });
-  PPSMA.add({ id: 'c8bl', name: 'ブリード弁', tag: '33-13', auto: true, stroke: 10, ramp: 30,
+  PPSMA.add({ id: 'c8bl', name: 'ブリード弁', tag: '33-07', auto: true, stroke: 10, ramp: 30,
     get: function (s) { return s.pzrBleed; }, set: function (s, v) { s.pzrBleedSet(v); },
     isAuto: function (s) { return s.htPAuto; }, setAuto: function (s, on) { s.setHtPAuto(on); } });
 })();
