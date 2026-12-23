@@ -18,8 +18,6 @@
     var p = (location.pathname || "").toLowerCase(), m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.exec(p);
     return m ? m[1] : "rbmk";
   }
-  function M() { return window.PPSManuals; }
-  function unitData(id) { var u = M().findUnit(id); return { u: u, d: u[en() ? "en" : "ja"] }; }
 
   var KINDS = {
     detail: { ja: "詳細説明", en: "Full Manual", ru: "Полное руководство", w: 820, h: 560, x: 90, y: 46 },
@@ -37,57 +35,10 @@
   var PROC_UNITS = ["pwr", "bwr", "rbmk", "vver1200", "gthtr300", "candu6", "bn800", "steam", "gtcc", "hydro"], isProc = PROC_UNITS.indexOf(plantId()) >= 0;
   if (isProc) KINDS = PROC;
   var open = {};   // 種類 → ウィンドウ
-  var detailUnit = null;
 
   function title(k) { if (isProc) return kname(k); return ((document.documentElement.getAttribute("data-plang") || document.documentElement.lang) === "ru" ? "Справка — " : T("運転マニュアル — ", "Manual — ")) + kname(k); }
 
   /* ---------- 中身 ---------- */
-  function bodyDetail(me) {
-    var id = detailUnit || plantId(), c = me.client;
-    c.innerHTML = '<div class="w7-split"><div class="w7-nav"><div class="w7-tree"></div></div><div class="w7-doc mw-doc" tabindex="0"></div></div>';
-    var tree = $(".w7-tree", c), doc = $(".w7-doc", c);
-    doc.innerHTML = M().renderUnitHTML(id, en() ? "en" : "ja", { showLaunch: false });
-    var secs = $$(".man-sec", doc);
-    tree.innerHTML = M().LIST.map(function (u) {
-      var on = u.id === id;
-      return '<b class="mw-unit' + (on ? " open" : "") + '" role="button" tabindex="0" data-mw-unit="' + esc(u.id) + '">' + (on ? "▾ " : "▸ ") + esc(M().unitLabel(u, en() ? "en" : "ja")) + "</b>"
-        + (on ? secs.map(function (s, i) { var h = $("h3", s); return '<i role="button" tabindex="0" data-mw-sec="' + i + '">' + esc(h ? h.textContent.replace(/^\d+\.\s*/, "") : "") + "</i>"; }).join("") : "");
-    }).join("");
-    function activateTree(target) {
-      var u = target.closest("[data-mw-unit]"), s = target.closest("[data-mw-sec]");
-      if (u && u.dataset.mwUnit !== id) { detailUnit = u.dataset.mwUnit; bodyDetail(me); var nu = $('[data-mw-unit="' + detailUnit + '"]', me.client); if (nu) nu.focus(); return; }
-      if (s) {
-        $$("i.sel", tree).forEach(function (x) { x.classList.remove("sel"); }); s.classList.add("sel");
-        var sec = secs[+s.dataset.mwSec]; if (sec) doc.scrollTop = sec.offsetTop - 8;
-      }
-    }
-    tree.addEventListener("click", function (e) { activateTree(e.target); });
-    tree.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activateTree(e.target); } });
-  }
-  function bodyQuick(me) {
-    var x = unitData(plantId()), u = x.u, d = x.d;
-    me.client.innerHTML = '<div class="w7-doc mw-doc" tabindex="0"><div class="man-doc">'
-      + '<h2 class="mw-h">' + esc(M().unitLabel(u, en() ? "en" : "ja")) + "</h2>"
-      + '<p class="man-lead">' + esc(d.overview) + "</p>"
-      + "<h3>" + T("主な操作", "Main Controls") + '</h3><table class="man-tbl"><tbody>'
-      + d.controls.slice(0, 5).map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("")
-      + "</tbody></table>"
-      + "<h3>" + T("立ち上げの手順", "Startup Steps") + '</h3><ol class="man-steps">'
-      + d.startup.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>"
-      + '<p class="mw-more">' + T("ほかの操作・警報の基準は「詳細説明」に、緊急時の操作は「緊急マニュアル」にあります。", "See the Full Manual for every control and alarm setpoint, and the Emergency Manual for emergency actions.") + "</p>"
-      + "</div></div>";
-  }
-  function bodyEmerg(me) {
-    var x = unitData(plantId()), u = x.u, d = x.d;
-    me.client.innerHTML = '<div class="w7-doc mw-doc mw-emerg" tabindex="0"><div class="man-doc">'
-      + '<h2 class="mw-h">' + esc(M().unitLabel(u, en() ? "en" : "ja")) + "</h2>"
-      + "<h3>" + T("緊急時の操作", "Emergency Actions") + '</h3><ol class="man-steps">'
-      + d.emergency.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>"
-      + "<h3>" + T("警報・自動トリップの基準", "Alarms & Automatic Trips") + '</h3><table class="man-tbl"><thead><tr><th>'
-      + T("警報 / 保護", "Alarm / Protection") + "</th><th>" + T("作動基準", "Threshold") + "</th><th>" + T("挙動・対処", "Action") + "</th></tr></thead><tbody>"
-      + d.protections.map(function (r) { return '<tr><td class="man-k">' + esc(r[0]) + '</td><td class="man-mono">' + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>"; }).join("")
-      + "</tbody></table></div></div>";
-  }
   // 改訂版マニュアル(docs/html/*.html)を、PDF を開かずにウィンドウの中で表示する
   var DOCF = { detail: "manual", quick: "quickstart", emerg: "emergency", alarm: "alarm", guide: "guide" };
   function bodyDoc(k) {
