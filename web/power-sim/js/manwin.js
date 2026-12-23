@@ -34,7 +34,7 @@
     detail: { ja: "運転技術規程", en: "Operating Standards", ru: "Регламент эксплуатации", w: 700, h: 620, x: 90, y: 46 },
     guide: { ja: "シミュレータの操作説明", en: "Simulator Guide", ru: "Описание тренажёра", w: 700, h: 620, x: 160, y: 60 }
   };
-  var PROC_UNITS = ["pwr", "bwr", "rbmk", "vver1200", "gthtr300", "candu6", "bn800"], isProc = PROC_UNITS.indexOf(plantId()) >= 0;
+  var PROC_UNITS = ["pwr", "bwr", "rbmk", "vver1200", "gthtr300", "candu6", "bn800", "steam"], isProc = PROC_UNITS.indexOf(plantId()) >= 0;
   if (isProc) KINDS = PROC;
   var open = {};   // 種類 → ウィンドウ
   var detailUnit = null;
