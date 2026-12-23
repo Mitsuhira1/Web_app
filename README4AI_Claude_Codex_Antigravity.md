@@ -56,7 +56,12 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
-### 2026-12-23 / Claude / あそび箱(pc-firebase): 神経衰弱のルール動画 6 本を録り直した(作業ブランチだけ。公開はまだ)
+### 2026-12-23 / Claude / あそび箱(pc-firebase): ヨットのルール動画 7 本と、動画の一覧の直し(作業ブランチだけ。公開はまだ)
+- 旧版 3 本 → `ya-v2-step1〜7`(何をするゲームか・振る・残して振り直す・書く・ボーナス・役ができない時・おしまい)。台本 `tools/rule_video/yacht.cjs`・局面 `yacht-plan.mjs`。文面(`js/rules-steps.js`)も直した。`sw.js` は `asobipcfb-20261223-yacht-1`。
+- `docs/RULE_VIDEO_STATUS.md` は、ほとんどのゲームが「旧版」のままになっていたが、公開中の `js/rules-steps.js` ではもう新しい動画になっていた → 実際に合わせて直した。旧版のままなのは chinese・ludo・backgammon・go・mahjong の 5 つ。**作業の前は、一覧でなく `js/rules-steps.js` の `src` を見る**。
+- **確かめていない**: 実機、Edge・Safari。
+
+### 2026-12-23 / Claude / あそび箱(pc-firebase): 神経衰弱のルール動画 6 本を録り直した(公開 2026-12-23)
 - 前の `mm-v2`(公開ページに載っていた)は、取った札が表のまま残る・外れは相手がめくると裏に戻る、という古い動きの説明だった。今は、取った 2 枚は約 1 秒後に消え、外れは約 1.2 秒後に裏へ戻る。
 - `mm-v3-step1〜6`。台本 `tools/rule_video/memory.cjs`・局面 `memory-plan.mjs`。`nine.cjs` の `run` に `o.setup`(設定の画面で選ぶ物。ここでは 26 枚)を足した。文面(`js/rules-steps.js`)も直した。`sw.js` は `asobipcfb-20261223-mem-1`。
 - 見た目の動きを変えた時は、ルール動画の説明も古くならないか確かめる。**確かめていない**: 実機、Edge・Safari。
