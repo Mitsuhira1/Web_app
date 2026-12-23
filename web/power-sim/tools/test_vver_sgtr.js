@@ -1,7 +1,7 @@
 // 6号機 SG の 1 次側から 2 次側への漏えい (sgtr): 1 本の破断は補給で追いつく / コレクタの漏えいは АЗ、隔離・冷却・減圧で止まる
 const fs = require('fs'), vm = require('vm'), B = __dirname + '/../js/';
 const sb = { console, Math, Date, JSON }; sb.window = sb; sb.globalThis = sb; vm.createContext(sb);
-['plants/faults.js', 'plants/engine-vver1200.js', 'plants/sbo.js', 'trouble.js'].forEach(f => vm.runInContext(fs.readFileSync(B + f, 'utf8'), sb, { filename: f }));
+['plants/faults.js', 'plants/holdpoint.js', 'plants/engine-vver1200.js', 'plants/sbo.js', 'trouble.js'].forEach(f => vm.runInContext(fs.readFileSync(B + f, 'utf8'), sb, { filename: f }));
 const E = sb.PowerPlantSimVVER1200; let bad = 0; const ok = (c, m) => { console.log((c ? 'ok ' : 'NG ') + m); if (!c) bad++; };
 const mk = v => { const s = E.createSimulator('rated'); for (let i = 0; i < 60; i++) s.step(1); s.injectFault({ type: 'sgtr', value: v, target: 1 }); return s; };
 { const s = mk(10); let g; for (let t = 0; t < 2400; t++) g = s.step(1);

@@ -4,7 +4,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok ' : 'NG ') + m); if (!c
 const N = { bn800: 'PowerPlantSimBN800', candu6: 'PowerPlantSimCANDU6', vver1200: 'PowerPlantSimVVER1200', gthtr300: 'PowerPlantSimGTHTR' };
 const T = require(B + 'trouble.js');
 const go = (u, v, sec, act) => { const sb = { console, Math, Date, JSON }; sb.window = sb; sb.globalThis = sb; vm.createContext(sb);
-  ['plants/faults.js', 'plants/engine-' + u + '.js', 'plants/sbo.js'].forEach(x => vm.runInContext(fs.readFileSync(B + x, 'utf8'), sb, { filename: x }));
+  ['plants/faults.js', 'plants/holdpoint.js', 'plants/engine-' + u + '.js', 'plants/sbo.js'].forEach(x => vm.runInContext(fs.readFileSync(B + x, 'utf8'), sb, { filename: x }));
   const s = sb[N[u]].createSimulator('rated'); let g; for (let i = 0; i < 60; i++) s.step(1);
   T.TROUBLES.filter(t => t.plants.includes(u)).forEach(d => ok(d.faults.every(f => s.faultTypes().includes(f.type)), u + ' ' + d.id + ' は号機の知っている故障'));
   s.injectFault({ type: 'sbo', value: v }); for (let t = 1; t <= sec; t++) { if (t === 600 && act) act(s); g = s.step(1); } return { s, g }; };

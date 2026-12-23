@@ -2,7 +2,7 @@
 const fs = require('fs'), vm = require('vm'), B = __dirname + '/../js/';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok ' : 'NG ') + m); if (!c) bad++; };
 const mk = (f, n) => { const sb = { console, Math, Date, JSON }; sb.window = sb; sb.globalThis = sb; vm.createContext(sb);
-  ['plants/faults.js', 'plants/engine-' + f + '.js', 'op-limits.js'].forEach(x => vm.runInContext(fs.readFileSync(B + x, 'utf8'), sb, { filename: x })); return sb[n]; };
+  ['plants/faults.js', 'plants/holdpoint.js', 'plants/engine-' + f + '.js', 'op-limits.js'].forEach(x => vm.runInContext(fs.readFileSync(B + x, 'utf8'), sb, { filename: x })); return sb[n]; };
 const V = mk('vver1200', 'PowerPlantSimVVER1200'), C = mk('candu6', 'PowerPlantSimCANDU6');
 const n = s => s.events.filter(e => e.code === 'OPLIM').map(e => e.msg);
 const run = (s, t) => { for (let i = 0; i < t; i++) s.step(1); return s; };

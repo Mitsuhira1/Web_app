@@ -26,7 +26,7 @@ for (const u in n) {
 // 画面に出す設定値が、計算の保護の値と同じか
 const E = u => fs.readFileSync(path.join(R, "js/plants/engine-" + u + ".js"), "utf8");
 ok(/n > 1\.10\) trip = '出力 110%'/.test(E("bn800")) && /this\.n > 1\.05/.test(E("bn800")), "4号機: 105・110 %");
-ok(/n > 1\.22\) t1/.test(E("candu6")) && /n > 1\.04 \* nCal/.test(E("candu6")), "5号機: 104・122 %");
+ok(/this\.n \* f > 1\.22\) return/.test(E("candu6")) && /n > 1\.04 \* nCal/.test(E("candu6")), "5号機: 104・122 %");
 ok(/n > 1\.07\) t\.push/.test(E("vver1200")) && /n > 1\.04 \|\|/.test(E("vver1200")), "6号機: 104・107 %");
 ok(/n > 1\.10, '中性子出力 高/.test(E("gthtr300")) && /n > 1\.05 \|\|/.test(E("gthtr300")), "7号機: 105・110 %");
 ok(/n > 1\.18/.test(E("pwr")) && /n >= 1\.03/.test(E("pwr")), "2号機: 103・118 %");

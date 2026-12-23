@@ -7,7 +7,7 @@ function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else
 function load(noTrip) {
   var sb = { console: console, Math: Math, Number: Number, String: String, Array: Array, Object: Object, Boolean: Boolean, Date: Date, JSON: JSON, isFinite: isFinite, isNaN: isNaN };
   sb.window = sb; sb.globalThis = sb;
-  ['js/plants/faults.js', 'js/plants/engine-gthtr300.js'].forEach(function (rel) {
+  ['js/plants/faults.js', 'js/plants/holdpoint.js', 'js/plants/engine-gthtr300.js'].forEach(function (rel) {
     var src = fs.readFileSync(path.join(BASE, rel), 'utf8');
     if (noTrip) src = src.replace('this.tCompIn > 60 && !this.tgTripped', 'false');
     vm.runInNewContext(src, sb, { filename: rel });
