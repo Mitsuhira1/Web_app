@@ -442,6 +442,11 @@
       detection: '1次流量が急に下がり、АП で出力が 60% へ自動で下がる。',
       mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 300 && !s.tgTripped; },
       debrief: '1次主循環ポンプ 1 台のトリップでした。АП の動作を確かめ、残り 2 台で負荷を合わせるのが正解です。' },
+    { id: 'N4-L2', name: '全交流電源喪失 (SBO)', level: 'large', plants: ['bn800'],
+      faults: [{ type: 'sbo', value: 1 }],
+      detection: '1 次・2 次の Na ポンプ、給水、循環水が一度に止まり、АЗ とタービントリップになる。炉の Na 温度が上がり続ける。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 3600 && s.ahx[0] && s.ahx[1] && s.ahxDamper[0] > 0.8 && s.ahxDamper[1] > 0.8; },
+      debrief: '全交流電源喪失でした。空気冷却器 AHX は自然通風で働くので、AHX-1・2 を入れてダンパを全開にし、Na の自然循環で崩壊熱を逃がすのが正解です。遅れるほど Na の温度が高くなります。' },
     // ---- 5号機 CANDU 6
     { id: 'N5-S1', name: '1次系圧力計ドリフト', level: 'small', plants: ['candu6'],
       faults: [{ type: 'sensor', channel: 'pressure', mode: 'drift', value: 0.0004 }],
@@ -468,6 +473,11 @@
       detection: '1次流量が急に下がり、ステップバックで出力が下がる。',
       mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 300; },
       debrief: '1次冷却材ポンプ 1 台のトリップでした。ステップバックの動作と、SDS が必要な状態かを確かめるのが正解です。' },
+    { id: 'N5-L2', name: '全交流電源喪失 (SBO)', level: 'large', plants: ['candu6'],
+      faults: [{ type: 'sbo', value: 1 }],
+      detection: 'HTP・給水・循環水が一度に止まり、SDS1 とタービントリップになる。SG 水位が下がり続ける。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 1800 && s.steamP < 0.35 && s.tOut < 260; },
+      debrief: '全交流電源喪失でした。SG の水が残っているうちに大気放出弁 ASDV を開けて主蒸気圧を下げ、ダウジングタンクの水を落差で SG に入れて冷やすのが正解です。遅れると SG の伝熱が落ちて 1 次系の温度が上がります。' },
     // ---- 6号機 VVER-1200
     { id: 'N6-S1', name: '1次系圧力計ドリフト', level: 'small', plants: ['vver1200'],
       faults: [{ type: 'sensor', channel: 'pressure', mode: 'drift', value: 0.0005 }],
@@ -509,6 +519,11 @@
       detection: '加圧器の水位が下がり続け、補給では追いつかない。事象記録に ПГ-2 主蒸気 放射能 高 が出る。加圧器 水位 低で АЗ になり、その後 ПГ-2 の水位だけが上がる。',
       mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 1200 && s.sgtrKgS < 1 && s.sgLevel[1] < 1.9 && s.subcool > 5; },
       debrief: 'SG の 1 次側から 2 次側への大きな漏えいでした。ПГ-2 の БЗОК を閉じて隔離し、残りの 3 基と БРУ-К で 1 次系を 260 ℃ 前後まで冷やしてから、加圧器スプレイで 1 次圧を ПГ-2 の圧力より下げると漏えいが止まります。隔離だけで 1 次圧を下げないと ПГ-2 が満水になり、主蒸気管に水が入って放射能を含む蒸気が大気へ出ます。' },
+    { id: 'N6-L3', name: '全交流電源喪失と СПОТ の不作動', level: 'large', plants: ['vver1200'],
+      faults: [{ type: 'sbo', value: 2 }],
+      detection: 'ГЦН・給水・循環水が一度に止まり АЗ になる。自動で開くはずの СПОТ が開かず、БРУ-А から蒸気が出続けて SG 水位が下がる。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 1800 && s.spot && s.subcool > 5; },
+      debrief: '全交流電源喪失で、СПОТ の弁が自動で開きませんでした。СПОТ を手動で入れ、SG の水を大気へ捨てずに空冷で凝縮させて戻すのが正解です。' },
     // ---- 7号機 GTHTR300
     { id: 'N7-S1', name: '炉出口温度計ドリフト', level: 'small', plants: ['gthtr300'],
       faults: [{ type: 'sensor', channel: 'tout', mode: 'drift', value: 0.01 }],
@@ -530,7 +545,12 @@
       faults: [{ type: 'he.leak', value: 6.0 }],
       detection: '在庫量と He 圧力が急に下がり、「He 圧力 急減」ですぐにスクラムになる。約 15 分で大気圧まで抜け、在庫量の自動調整が貯蔵タンクから He を送り続ける。タンクが空になると下部から空気が入り、黒鉛の酸化が始まる。',
       mitigateWhen: function (s) { return !!s.scram; },
-      debrief: '1次系の破断による減圧事故でした。スクラムを確かめ、炉容器冷却系の受動的な除熱で燃料温度が上がりすぎないかを見ます。在庫量調整のヘリウム注入は空気の侵入を遅らせますが、タンクが空になると空気が入り、格納容器内の酸素がなくなるまで黒鉛が酸化します。' }
+      debrief: '1次系の破断による減圧事故でした。スクラムを確かめ、炉容器冷却系の受動的な除熱で燃料温度が上がりすぎないかを見ます。在庫量調整のヘリウム注入は空気の侵入を遅らせますが、タンクが空になると空気が入り、格納容器内の酸素がなくなるまで黒鉛が酸化します。' },
+    { id: 'N7-L2', name: '全交流電源喪失 (SBO)', level: 'large', plants: ['gthtr300'],
+      faults: [{ type: 'sbo', value: 1 }],
+      detection: 'スクラムとガスタービントリップになり、送風機が全部止まる。炉心の温度がゆっくり上がる。',
+      mitigateWhen: function (s, ctx) { return ctx.tSinceMain > 3600 && s.scram && s.tFuel < 1400; },
+      debrief: '全交流電源喪失でした。高温ガス炉は受動の炉容器冷却 VCS だけで崩壊熱を逃がせます。温度の上がりが遅いことと燃料温度の余裕を確かめ、電源の復旧を待つのが正解です。' }
   );
   // 号機ごとの「安定している」(ランダムの故障は安定した運転中だけ入れる)
   var STABLE = {

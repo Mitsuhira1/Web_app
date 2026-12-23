@@ -351,7 +351,7 @@
     if (!this.geIso && this.p1 < 5.9) for (i = 0; i < 4; i++) if (this.ge[i] > 0) { var gi = Math.min(this.ge[i], 0.01 * h); this.ge[i] -= gi; inj += gi * 0.6; this.geInj += 0.25; }
     if (this.pzrLevel > 0.5 && (this.subcool || 0) > 20) this._hpiHold = true;      // 水位とサブクールが戻ったら高圧注入を止め、どちらかが下がれば入れ直す (推定)
     else if (this.pzrLevel < 0.25 || (this.subcool || 0) < 10) this._hpiHold = false;
-    this.hpi = this.p1 < 10 && this.tCool > 150 && !this._hpiHold; if (this.hpi) inj += 0.0015 * h * Math.sqrt(clamp((7.9 - this.p1) / 3, 0, 1));   // 締切圧 約 7.9 MPa: SG の安全弁の圧力より低くして、破損 SG へ押し込み続けない (推定)
+    this.hpi = this.p1 < 10 && this.tCool > 150 && !this._hpiHold && !(this._fhas && this._fhas('sbo')); if (this.hpi) inj += 0.0015 * h * Math.sqrt(clamp((7.9 - this.p1) / 3, 0, 1));   // 締切圧 約 7.9 MPa: SG の安全弁の圧力より低くして、破損 SG へ押し込み続けない (推定)
     this.pzrLevel = clamp(this.pzrLevel + swell + (this.charging - 0.5) * 0.0006 * h - this.loca * 0.02 * h + inj - lkLvl, 0, 1);
     if (this.pzrAuto) {
       var pe = this.p1 - d.p1;
@@ -365,11 +365,11 @@
       this.p1 = clamp(this.p1 + clamp(pCold - this.p1, -0.02 * h, 0.02 * h) - this.loca * 1.5 * h, 0.1, 19);
     }
     else {
-      var dP = (this.pzrHeater * 0.012 - this.pzrSpray * 0.03 - 0.002 + swell / Math.max(h, 1e-3) * 1.2 * h / Math.max(h, 1e-3) * 0 + swell * 9 / Math.max(h, 1e-3) * h - this.loca * 1.5 + (inj > 0 ? 0 : 0)) * h;
+      var dP = (this.pzrHeater * 0.012 - this.pzrSpray * 0.03 - (this._fhas && this._fhas('sbo') ? 0.0002 : 0.002) + swell / Math.max(h, 1e-3) * 1.2 * h / Math.max(h, 1e-3) * 0 + swell * 9 / Math.max(h, 1e-3) * h - this.loca * 1.5 + (inj > 0 ? 0 : 0)) * h;
       this.p1 = clamp(this.p1 + dP + (this.pzrLevel > 0.98 ? swell * 40 : 0), 0.1, 19);
       // 漏れた分だけ加圧器の蒸気が広がって圧力が下がり、注入した水は蒸気を縮める。加圧器が空になると高温側の飽和圧力で下げ止まる
       if (this.sgtrKgS > 0 || this._sgtrMsg) { this.p1 = Math.max(0.1, this.p1 + (inj - lkLvl) * 9); if (this.pzrLevel < 0.02) this.p1 = Math.max(this.p1, tsatPress(this.tOut) * 0.98); }
-      if (this.loca > 0) this.p1 = Math.max(this.p1, tsatPress(this.tOut) * 0.98);   // 減圧すると高温側が沸騰して下げ止まる
+      if (this.loca > 0 || (this._fhas && this._fhas('sbo'))) this.p1 = Math.max(this.p1, tsatPress(this.tOut) * 0.98);   // 減圧すると高温側が沸騰して下げ止まる
     }
     this._prv = this.p1 > 18.0; if (this._prv) this.p1 -= 1.0 * h;                     // 加圧器 安全弁 (ИПУ КД) 18.0 MPa (推定)
     // --- 給水・蒸気
