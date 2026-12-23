@@ -647,7 +647,8 @@
       // 停止後: 先行核は解析的に崩壊させ、n は下限に留める (長時間積分の高速化)
       for (var q = 0; q < 6; q++) this.C[q] *= Math.exp(-BETA_GROUPS[q].lambda * dt);
     } else {
-      var kSteps = Math.max(1, Math.ceil(dt / 0.0025));
+      // スクラムで反応度が深く負になると固有値は 1000 /s を超え、0.0025 s では発散して n が 0 に落ちる。固有値 × 刻み <= 0.5 に細かくする
+      var kSteps = Math.max(1, Math.ceil(dt / 0.0025), Math.ceil(dt * (d.beta - rho) / d.generationTime / 0.5));
       var kh = dt / kSteps;
       for (var ks = 0; ks < kSteps; ks++) {
         var dn = ((rho - d.beta) / d.generationTime) * this.n + srcBwr;

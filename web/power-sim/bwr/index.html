@@ -67,6 +67,13 @@
   .atile.blink{animation:annBlink 1s steps(1) infinite}
   @keyframes annBlink{50%{background:#b9b49e;color:#4a4636;box-shadow:none}}
   .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#annunGrid{flex:1;min-width:0}.almkeys{display:flex;flex-direction:column;gap:4px}
+  /* 核計装: APRM の 1 台ごとの灯(高高・高・ダウンスケール・バイパス)。記録計の右に 4×4 で置く(2026-12-23 ユーザーの指示) */
+  #view-nis .nrow{flex:1 1 0;min-height:0;display:flex;gap:10px;align-items:stretch}
+  #view-nis .nrow>.tbox{flex:1 1 0;min-width:0;height:auto}
+  #view-nis .aplamps{flex:none;display:grid;grid-template-columns:repeat(4,44px);grid-template-rows:15px;gap:2px 6px;justify-items:center;align-content:start}
+  #view-nis .aplamps .pps-npl{width:44px;box-sizing:border-box;padding:0;font-size:9px;letter-spacing:0;text-align:center}
+  #view-nis .aplamps .ind.sq{padding:0 1px !important}
+  #view-nis .aplamps .ind.sq:is([data-bo$="d"],[data-bo$="y"]){letter-spacing:-.9px}
   #mainView .strip{display:flex;align-items:center;gap:7px;padding:1px 0;border-bottom:1px solid rgba(0,0,0,.18)}
   #mainView .strip:last-child{border-bottom:none}
   #mainView .strip .stag{width:50px;flex:none;text-align:center}#mainView .strip .slab{width:96px;flex:none;font-size:12px;font-weight:700;color:#26282a;white-space:nowrap}
@@ -356,7 +363,15 @@
       <div class="pttl"><span class="mp">核計装 記録計</span><span class="tagplate">11-61</span>
         <div class="tleg" style="margin:0 0 0 10px"><span class="lab"><i style="background:#b8321f"></i>IRM (%)</span><span class="lab"><i style="background:#27407e"></i>SRM (lg cps)</span><span class="lab"><i style="background:#2d7a36"></i>APRM (%)</span></div>
       </div>
-      <div class="tbox"><canvas id="trendNisC"></canvas></div>
+      <div class="nrow"><div class="tbox"><canvas id="trendNisC"></canvas></div>
+        <div class="aplamps indp">
+          <span class="pps-npl">APRM-A</span><span class="pps-npl">APRM-B</span><span class="pps-npl">APRM-C</span><span class="pps-npl">APRM-D</span>
+          <span class="ind sq" data-lens="rd" data-bo="ap0h">高高</span><span class="ind sq" data-lens="rd" data-bo="ap1h">高高</span><span class="ind sq" data-lens="rd" data-bo="ap2h">高高</span><span class="ind sq" data-lens="rd" data-bo="ap3h">高高</span>
+          <span class="ind sq" data-lens="am" data-bo="ap0b">高</span><span class="ind sq" data-lens="am" data-bo="ap1b">高</span><span class="ind sq" data-lens="am" data-bo="ap2b">高</span><span class="ind sq" data-lens="am" data-bo="ap3b">高</span>
+          <span class="ind sq" data-lens="wh" data-bo="ap0d">ダウン スケール</span><span class="ind sq" data-lens="wh" data-bo="ap1d">ダウン スケール</span><span class="ind sq" data-lens="wh" data-bo="ap2d">ダウン スケール</span><span class="ind sq" data-lens="wh" data-bo="ap3d">ダウン スケール</span>
+          <span class="ind sq" data-lens="wh" data-bo="ap0y">バイパス</span><span class="ind sq" data-lens="wh" data-bo="ap1y">バイパス</span><span class="ind sq" data-lens="wh" data-bo="ap2y">バイパス</span><span class="ind sq" data-lens="wh" data-bo="ap3y">バイパス</span>
+        </div>
+      </div>
     </div>
   </div></section>
 
