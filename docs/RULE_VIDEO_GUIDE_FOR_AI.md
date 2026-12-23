@@ -197,10 +197,11 @@ ffmpeg -v error -y -ss 12 -i out.mp4 -frames:v 1 -vf scale=960:-1 one.png
 | 6ニムト(take6) | 公開済み(2026-12-23) | t6-v3-step1〜6(6 本) | `tools/rule_video/five.cjs` |
 | インカの黄金(incangold) | 公開済み(2026-12-23) | ig-v3-step1〜5(5 本) | `tools/rule_video/five.cjs` |
 | 神経衰弱(memory) | 公開済み(2026-12-23) | mm-v3-step1〜6(6 本) | `tools/rule_video/memory.cjs`(共通 `nine.cjs`) |
-| ヨット(yacht) | 作成済み・公開待ち(2026-12-23) | ya-v2-step1〜7(7 本) | `tools/rule_video/yacht.cjs`(共通 `nine.cjs`) |
-| ほか | `docs/RULE_VIDEO_STATUS.md` を見る(旧版のままは 5 ゲーム) | | |
+| ルドー(ludo) | 作成済み・公開待ち(2026-12-23) | lu-v2-step1〜6(6 本) | `tools/rule_video/ludo.cjs`(共通 `nine.cjs`) |
+| ヨット(yacht) | 公開済み(2026-12-23) | ya-v2-step1〜7(7 本) | `tools/rule_video/yacht.cjs`(共通 `nine.cjs`) |
+| ほか | `docs/RULE_VIDEO_STATUS.md` を見る(旧版のままは 4 ゲーム) | | |
 
-まだのゲーム(`js/rules-steps.js` の ID): chinese・ludo・backgammon・go・mahjong
+まだのゲーム(`js/rules-steps.js` の ID): chinese・backgammon・go・mahjong
 - 作り直したら `tools/build_rule_steps.cjs` の `REMADE` に足し、この表を直す。
 - 盤の種類で、見本にする台本が違う: 盤のマスを押すゲーム(将棋・5五将棋・チェスなど)は `shogi.cjs`(駒を押す → 点 → 行き先、成るかの確認、アプリの「駒の一覧」を開いて見せる形)、盤が SVG(マンカラ・リバーシ・碁など)は `mancala.cjs`、札・HTML の卓(トランプ・花札など)は `daifugo.cjs`。落ち物(ぶにょぶにょ・パクリス)・リアルタイム(スピード)・1 人用(ソリティア・スライド)は時計の扱いに注意(ページの時計を遅くしているので、操作のタイミングもページの時間で考える)。
 

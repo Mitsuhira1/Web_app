@@ -10,7 +10,7 @@
 - 作り終えて公開したら: `[ ]` を `[x]` にし、本数・動画の名前・台本・公開日・作った AI を書く。手引き 10 章の表も直す。
 - 並びはメニューの順(`js/app.js` の `ORDER`)。ID は `js/rules-steps.js` の名前。見本の HTML(`docs/mockups/rules-video/<名前>-rules.html`)が ID と違う物は「見本」に書いた。
 
-最終更新: 2026-12-23(新しい作り方で公開中 55 / 全 61、作成済み・未アップ 1(ヨット)、旧版のまま 5: チャイニーズチェッカー・ルドー・バックギャモン・碁・麻雀)
+最終更新: 2026-12-23(新しい作り方で公開中 56 / 全 61、作成済み・未アップ 1(ルドー)、旧版のまま 4: チャイニーズチェッカー・バックギャモン・碁・麻雀)
 
 ## 一覧
 - [x] **将棋**(`shogi`) — 7 本 `sh-v2-step1` `sh-v2-step2` `sh-v2-step3` `sh-v2-step4` `sh-v2-step5` `sh-v2-step6` `sh-v2-step7` ・台本 `tools/rule_video/shogi.cjs` ・2026-11-28 公開(Claude)
@@ -27,10 +27,10 @@
 - [x] **ヒット＆ブロー**(`hitblow`) — 5 本 `hb-v2-step1`〜`hb-v2-step5` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **ウサギと猟犬**(`hare`) — 6 本 `hr-v2-step1`〜`hr-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [ ] **チャイニーズチェッカー**(`chinese`) — 旧版 3 本 `chx-step1` `chx-step2` `chx-step3`
-- [ ] **ルドー**(`ludo`) — 旧版 3 本 `lu-step1` `lu-step2` `lu-step3`
+- [ ] **ルドー**(`ludo`) — 作成済み・未アップ 6 本 `lu-v2-step1`〜`lu-v2-step6` ・台本 `tools/rule_video/ludo.cjs`(局面 `ludo-plan.mjs`) ・2026-12-23 作成(Claude)
 - [ ] **バックギャモン**(`backgammon`) — 旧版 3 本 `bg-step1` `bg-step2` `bg-step3`
 - [ ] **碁**(`go`) — 旧版 3 本 `go-step1` `go-step2` `go-step3`
-- [ ] **ヨット**(`yacht`) — 作成済み・未アップ 7 本 `ya-v2-step1`〜`ya-v2-step7` ・台本 `tools/rule_video/yacht.cjs`(局面 `yacht-plan.mjs`) ・2026-12-23 作成(Claude)
+- [x] **ヨット**(`yacht`) — 7 本 `ya-v2-step1`〜`ya-v2-step7` ・台本 `tools/rule_video/yacht.cjs`(局面 `yacht-plan.mjs`) ・2026-12-23 作成(Claude) ・2026-12-23 公開
 - [ ] **麻雀**(`mahjong`) — 旧版 3 本 `mj-step1` `mj-step2` `mj-step3`・見本 `mj-rules.html`
 - [x] **人生すごろく**(`life`) — 9 本 `lf-v2-step1`〜`lf-v2-step9` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **花札**(`hanafuda`) — 7 本 `hn-v2-step1`〜`hn-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)

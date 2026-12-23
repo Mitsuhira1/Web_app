@@ -56,7 +56,13 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
-### 2026-12-23 / Claude / あそび箱(pc-firebase): ヨットのルール動画 7 本と、動画の一覧の直し(作業ブランチだけ。公開はまだ)
+### 2026-12-23 / Claude / あそび箱(pc-firebase): ルドーのルール動画 6 本(作業ブランチだけ。公開はまだ)
+- 旧版 3 本 → `lu-v2-step1〜6`(何をするゲームか・6 で出る・取る・星のマス・ゴール・おしまい)。台本 `tools/rule_video/ludo.cjs`・局面 `ludo-plan.mjs`。`js/rules-steps.js` の文も直した。`sw.js` は `asobipcfb-20261223-ludo-1`。
+- `nine.cjs` は、局面に `rec`(対局の記録)と `moves` があれば「続きから」と同じやり方で途中から開く(自動でパスするゲームは、1 手ずつ打ち直すと止まるため)。
+- ババ抜きの動画(`om-v2`)は、ババが左端に出ているが、今の並べ方でも起こる形で、説明も正しいので録り直していない。
+- **確かめていない**: 実機、Edge・Safari。
+
+### 2026-12-23 / Claude / あそび箱(pc-firebase): ヨットのルール動画 7 本と、動画の一覧の直し(公開 2026-12-23)
 - 旧版 3 本 → `ya-v2-step1〜7`(何をするゲームか・振る・残して振り直す・書く・ボーナス・役ができない時・おしまい)。台本 `tools/rule_video/yacht.cjs`・局面 `yacht-plan.mjs`。文面(`js/rules-steps.js`)も直した。`sw.js` は `asobipcfb-20261223-yacht-1`。
 - `docs/RULE_VIDEO_STATUS.md` は、ほとんどのゲームが「旧版」のままになっていたが、公開中の `js/rules-steps.js` ではもう新しい動画になっていた → 実際に合わせて直した。旧版のままなのは chinese・ludo・backgammon・go・mahjong の 5 つ。**作業の前は、一覧でなく `js/rules-steps.js` の `src` を見る**。
 - **確かめていない**: 実機、Edge・Safari。
