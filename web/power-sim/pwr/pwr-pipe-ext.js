@@ -1,73 +1,99 @@
-/* 2号機 PWR 見本用 配管操作拡張 (web/power-sim/preview/pwr/pwr-pipe-ext.js)
- * 既存の js/pwr-pipe.js (主蒸気・主給水・補助給水・加圧器/CVCS) を変更せず、
- * 第5区画「復水・補機冷却・安全系」を追加する。 */
+/* 2号機 PWR 配管操作拡張: 第5区画「復水・補機・安全系」(25-21)。案B ワイド高密度ミミック(1264×400) + 下段記録計・弁状態・40×40条件灯。 */
 (function () {
   'use strict';
   if (!window.PPPipeDef || !window.PPMimic) return;
   var C = PPMimic.C;
   var DEF = window.PPPipeDef;
+  var EN = {
+    '復水・補機・安全系': 'COND / AUX / SAFE', '復水・安全系': 'COND / SAFE', '補機・安全系': 'AUX / SAFETY',
+    '復水器・復水ポンプ': 'CONDENSER / CP', '循環水・MSR・ブローダウン': 'CW / MSR / SGBD', '安全注入・蓄圧・補機冷却': 'SI / ACC / CCW',
+    '真空破壊弁': 'VAC BREAKER', '大気': 'ATM', 'CST 補給': 'CST MAKEUP', '脱気器へ': 'TO DEAERATOR',
+    'MSR 加熱蒸気弁': 'MSR STM V', 'SG ブローダウン弁': 'SGBD V', 'CV サンプ': 'CV SUMP',
+    'RWST 吸込弁': 'RWST SUCT V', 'サンプ再循環弁': 'SUMP RECIRC V', 'SI / CVS へ': 'TO SI / CVS',
+    'ACC 隔離弁': 'ACC ISOL V', 'CCW 隔離弁': 'CCW ISOL V', 'SW 海水弁': 'SW VALVE',
+    '復水器真空': 'COND VAC', 'RWST 水位': 'RWST LVL', 'ACC 圧力': 'ACC PRESS', 'CCW 温度': 'CCW TEMP',
+    '補機・安全系 記録計': 'AUX / SAFE REC', '弁 状態・補機条件': 'VALVES / AUX',
+    '真空 正常': 'VAC OK', 'RWST 正常': 'RWST OK', 'ACC 待機': 'ACC RDY', 'CCW 通水': 'CCW OPEN', 'SW 通水': 'SW OPEN', 'MSR 加熱': 'MSR ON'
+  };
+  if (typeof I18N !== 'undefined') Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== 'undefined' && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
   function pAuxSys(m) {
-    var p = m.pipe, tag = m.tag, dig = m.dig;
-    // 上段: 循環水・復水・真空破壊・MSR・SGBD
-    m.box(30, 40, 140, 86, null, 2.5); tag('復水器', 100, 52, 'eq ca');
-    dig('xvac', 'kPa', 56, 78, 86, 4, 1);
-    p([[170, 62], [350, 62]], C.steam, 5);
-    m.valve('vb', 250, 62, 'h'); tag('真空破壊弁', 250, 32, 'ca');
-    tag('大気', 360, 56);
+    var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
+    tag('復水器・復水ポンプ', 12, 6, 'sec'); tag('循環水・MSR・ブローダウン', 434, 6, 'sec'); tag('安全注入・蓄圧・補機冷却', 856, 6, 'sec');
 
-    p([[170, 102], [440, 102]], C.cond, 5, false, [[0, 0.5]]);
-    m.arrow(176, 102, 'l', C.cond); tag('CST 補給', 446, 96);
+    // 左: 復水器・真空破壊弁・CP 1〜3
+    m.box(24, 48, 152, 82, null, 2.5);
+    m.raw('<path d="M38 66 H162 M38 78 H162 M38 90 H162" stroke="#2a8a86" stroke-width="1.2" opacity=".36"/>');
+    tag('復水器', 100, 56, 'eq ca'); dig('xvac', 'kPa', 56, 86, 88, 4, 1);
+    p([[176, 68], [362, 68]], C.steam, 5);
+    m.valve('vb', 268, 68, 'h', false, 9); tag('真空破壊弁', 268, 38, 'ca'); tag('大気', 374, 62);
+    p([[176, 108], [344, 108]], C.cond, 5, false, [[0, 0.5]]);
+    m.arrow(182, 108, 'l', C.cond); tag('CST 補給', 352, 102);
+
     [0, 1, 2].forEach(function (i) {
-      var y = 152 + i * 54;
-      p([[100, 126], [100, y], [430, y]], C.cond, 5, false, [[1, 0.5]]);
-      m.pump(180, y, 12, 'r'); tag('CP-' + (i + 1), 166, y + 18); m.lamp('xcp' + (i + 1), 210, y + 18);
-      m.valve('cp' + (i + 1), 300, y, 'h'); tag('出口弁', 300, y - 26, 'ca');
+      var y = 186 + i * 74;
+      p([[92, 130], [92, y], [356, y]], C.cond, 5, false, [[1, 0.72]]);
+      m.pump(166, y, 13, 'r'); tag('CP-' + (i + 1), 152, y + 18); m.lamp('xcp' + (i + 1), 198, y + 20);
+      m.valve('cp' + (i + 1), 278, y, 'h', false, 9); tag('出口弁', 278, y - 28, 'ca');
     });
-    p([[430, 152], [430, 260]], C.cond, 6);
-    p([[430, 206], [490, 206]], C.cond, 6); m.arrow(500, 206, 'r', C.cond); tag('脱気器へ', 468, 224);
+    p([[356, 186], [356, 334]], C.cond, 6);
+    p([[356, 260], [398, 260]], C.cond, 6); m.arrow(408, 260, 'r', C.cond); tag('脱気器へ', 398, 274, 'ra');
 
-    // 右上: 循環水・MSR・SGBD
+    // 中: 循環水 CWP 1〜2 + MSR + SGBD
     [0, 1].forEach(function (i) {
-      var y = 60 + i * 64;
-      p([[560, y], [890, y]], C.cool, 6, false, [[0, 0.5]]);
-      m.pump(640, y, 12, 'r'); tag('CWP-' + (i + 1), 620, y + 18); m.lamp('xcw' + (i + 1), 676, y + 18);
-      m.valve('cw' + (i + 1), 760, y, 'h'); tag('吐出弁', 760, y - 26, 'ca');
+      var y = 84 + i * 74;
+      p([[452, y], [810, y]], C.cw, 7, false, [[0, 0.75]]);
+      m.pump(544, y, 14, 'r'); tag('CWP-' + (i + 1), 524, y + 20); m.lamp('xcw' + (i + 1), 580, y + 22);
+      m.valve('cw' + (i + 1), 690, y, 'h', false, 9); tag('吐出弁', 690, y - 28, 'ca');
     });
-    p([[560, 204], [890, 204]], C.steam, 5);
-    m.valve('msrV', 720, 204, 'h'); tag('MSR 加熱蒸気弁', 720, 174, 'ca');
-    p([[560, 274], [890, 274]], C.feed, 5);
-    m.valve('sgbdV', 720, 274, 'h'); tag('SG ブローダウン弁', 720, 244, 'ca');
+    p([[452, 248], [810, 248]], C.steam, 6, false, [[0, 0.75]]);
+    m.valve('msrV', 632, 248, 'h', false, 9); tag('MSR 加熱蒸気弁', 632, 218, 'ca');
+    p([[452, 332], [810, 332]], C.feed, 6, false, [[0, 0.75]]);
+    m.valve('sgbdV', 632, 332, 'h', false, 9); tag('SG ブローダウン弁', 632, 302, 'ca');
 
-    // 下段: RWST / サンプ再循環 / ACC / CCW・SW
-    m.box(30, 360, 120, 86, null, 2.5); tag('RWST', 90, 372, 'eq ca'); dig('xrwst', '%', 52, 404, 76, 3, 1);
-    m.box(30, 480, 120, 86, null, 2.5); tag('CV サンプ', 90, 492, 'eq ca'); dig('xsump', '%', 52, 524, 76, 3, 1);
-    p([[150, 402], [430, 402]], C.boron, 6);
-    m.valve('rwstV', 280, 402, 'h'); tag('RWST 吸込弁', 280, 372, 'ca');
-    p([[150, 522], [430, 522]], C.boron, 6);
-    m.valve('sumpV', 280, 522, 'h'); tag('サンプ再循環弁', 280, 492, 'ca');
-    p([[430, 402], [430, 522]], C.boron, 7);
-    p([[430, 462], [510, 462]], C.boron, 7); m.arrow(520, 462, 'r', C.boron); tag('SI / CVS へ', 466, 480);
+    // 右: RWST / CV サンプ / ACC / CCW / SW
+    m.box(864, 48, 108, 66, null, 2.2);
+    m.raw('<rect x="866" y="70" width="104" height="42" fill="#cfc2dc" opacity=".5"/>');
+    tag('RWST', 918, 54, 'eq ca'); dig('xrwst', '%', 882, 82, 72, 3, 1);
+    p([[972, 82], [1160, 82]], C.boron, 5, false, [[0, 0.72]]);
+    m.valve('rwstV', 1064, 82, 'h', false, 8); tag('RWST 吸込弁', 1064, 54, 'ca');
 
-    // 右下: 蓄圧注入タンク ACC & 補機冷却水 CCW / SW
-    m.box(560, 360, 110, 80, null, 2.5); tag('ACC ×4', 615, 372, 'eq ca'); dig('xacc', 'MPa', 575, 404, 80, 3, 2);
-    p([[670, 400], [890, 400]], C.boron, 6);
-    m.valve('accV', 780, 400, 'h'); tag('ACC 隔離弁', 780, 370, 'ca');
-    p([[560, 500], [890, 500]], C.cool, 6);
-    m.valve('ccwV', 720, 500, 'h'); tag('CCW 隔離弁', 720, 470, 'ca');
-    dig('xccw', '℃', 810, 486, 74, 3, 1);
-    p([[560, 574], [890, 574]], C.cool, 6);
-    m.valve('swV', 720, 574, 'h'); tag('SW 海水弁', 720, 544, 'ca');
+    m.box(864, 134, 108, 66, null, 2.2);
+    tag('CV サンプ', 918, 140, 'eq ca'); dig('xsump', '%', 882, 168, 72, 3, 1);
+    p([[972, 168], [1160, 168]], C.boron, 5, false, [[0, 0.72]]);
+    m.valve('sumpV', 1064, 168, 'h', false, 8); tag('サンプ再循環弁', 1064, 140, 'ca');
+    p([[1160, 82], [1160, 168]], C.boron, 6);
+    p([[1160, 125], [1234, 125]], C.boron, 6); m.arrow(1244, 125, 'r', C.boron); tag('SI / CVS へ', 1240, 138, 'ra');
+
+    m.box(864, 222, 108, 64, null, 2.2);
+    tag('ACC ×4', 918, 228, 'eq ca'); dig('xacc', 'MPa', 878, 256, 80, 3, 2);
+    p([[972, 254], [1234, 254]], C.boron, 6, false, [[0, 0.75]]);
+    m.valve('accV', 1094, 254, 'h', false, 8); tag('ACC 隔離弁', 1094, 226, 'ca');
+
+    p([[864, 316], [1234, 316]], C.cool, 6, false, [[0, 0.2]]);
+    m.valve('ccwV', 1030, 316, 'h', false, 8); tag('CCW 隔離弁', 1030, 288, 'ca');
+    dig('xccw', '℃', 1138, 304, 78, 3, 1);
+
+    p([[864, 370], [1234, 370]], C.cw, 6, false, [[0, 0.2]]);
+    m.valve('swV', 1030, 370, 'h', false, 8); tag('SW 海水弁', 1030, 342, 'ca');
   }
 
   DEF.pages.push({
-    name: '復水・補機・安全系', plate: '25-21', grp: 'R', dialTitle: '補機・安全系', build: pAuxSys, ma: [],
+    name: '復水・補機・安全系', short: '復水・安全系', plate: '25-21', grp: 'R', dialTitle: '補機・安全系', build: pAuxSys, ma: [],
     dials: [
       ['xvac', '復水器真空', { max: 100, major: 20, minor: 4, div: 1, unit: 'kPa' }, 'kPa', 4, 1],
       ['xrwst', 'RWST 水位', { max: 100, major: 20, minor: 4, div: 1, unit: '%' }, '%', 3, 1],
       ['xacc', 'ACC 圧力', { max: 6, major: 1, minor: 5, div: 1, unit: 'MPa' }, 'MPa', 3, 2],
       ['xccw', 'CCW 温度', { max: 80, major: 20, minor: 4, div: 1, unit: '℃' }, '℃', 3, 1]
-    ]
+    ],
+    rec: { title: '補機・安全系 記録計', plate: '25-29', series: [
+      ['xvac', '復水器真空', 0, 100, '#b8321f'], ['xrwst', 'RWST 水位', 0, 100, '#27407e'],
+      ['xacc', 'ACC 圧力', 0, 6, '#2f7a3e'], ['xccw', 'CCW 温度', 0, 80, '#8a5a14']
+    ] },
+    valves: [['vb', '真空破壊弁'], ['rwstV', 'RWST 吸込弁'], ['sumpV', 'サンプ再循環弁'], ['accV', 'ACC 隔離弁'], ['ccwV', 'CCW 隔離弁'], ['swV', 'SW 海水弁']],
+    lamps: [['vacOk', '真空 正常', 'gn'], ['rwstOk', 'RWST 正常', 'gn'], ['accRdy', 'ACC 待機', 'gn'], ['ccwOn', 'CCW 通水', 'gn'], ['swOn', 'SW 通水', 'gn'], ['msrOn', 'MSR 加熱', 'am']],
+    rightTitle: '弁 状態・補機条件', rightPlate: '25-25',
+    secValves: ['vb', 'cp1', 'cp2', 'cp3', 'cw1', 'cw2', 'msrV', 'sgbdV', 'rwstV', 'sumpV', 'accV', 'ccwV', 'swV']
   });
 
   var origValues = DEF.values;
@@ -90,6 +116,13 @@
     });
     for (var i = 0; i < 3; i++) o.s['xcp' + (i + 1)] = { on: !!bs.cp[i].run };
     for (var j = 0; j < 2; j++) o.s['xcw' + (j + 1)] = { on: !!bs.cond.cw[j].run };
+    o.ind = o.ind || {};
+    o.ind.vacOk = bs.cond.vac >= 60;
+    o.ind.rwstOk = bs.safe.rwstPct >= 25;
+    o.ind.accRdy = (bs.xv.accV || 0) > 0.5 && bs.safe.accPressMPa > 2.5;
+    o.ind.ccwOn = (bs.xv.ccwV || 0) > 0.5;
+    o.ind.swOn = (bs.xv.swV || 0) > 0.5;
+    o.ind.msrOn = (bs.xv.msrV || 0) > 0.5;
     return o;
   };
 

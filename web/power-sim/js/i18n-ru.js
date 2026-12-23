@@ -129,8 +129,32 @@
   });
   /* 記録・保守タブの現場報告の欄(2026-12-11。英語が混じって欄の外まで続いていた。欄に入る長さに) */
   Object.assign(PH, {
-    "SHIFT:": "СМЕНА:", "RESTORED": "ВОССТАНОВЛЕНО"
+    "SHIFT:": "СМЕНА:", "RESTORED": "ВОССТАНОВЛЕНО",
+    /* 配管操作タブ(案B+C 2026-12-23) */
+    "LOOP 1 CIRCULATION": "КМПЦ ПЕТЛЯ 1", "CORE / SEPARATORS": "АЗ / БС 1–4", "LOOP 2 CIRCULATION": "КМПЦ ПЕТЛЯ 2",
+    "MAIN STEAM / BYPASS": "ОСТР. ПАР / БРУ", "TURBINE / GEN": "ТУРБИНА / ГЕН.", "CONDENSER / CW": "КОНДЕНС. / ЦВ",
+    "COND / POL / MAKEUP": "КОНД. / БОУ / ПОДП.", "FEED PUMPS FWP 1-5": "ПЭН 1–5",
+    "EMERG POWER / TANK": "АВАР. ПИТ. / БАК", "ECCS INJECTION": "ВПРЫСК САОР", "EMERG BUS": "АВАР. ШИНА",
+    "CORE OUT": "ВЫХ. АЗ", "CST STORAGE": "ЗАПАС КОНД.",
+    "CIRC RECORDER": "РЕГ. КМПЦ", "TURB RECORDER": "РЕГ. ТУРБ.", "ECCS / SDC REC": "РЕГ. САОР / РАСХ.",
+    "ECCS / SDC": "САОР / РАСХ.", "VALVES / COND": "КЛАП. / УСЛОВ.",
+    "SUCT OPEN": "ВСАС ОТКР", "DISCH SHUT": "НАП. ЗАКР", "PRESS LOW": "ДАВЛ. НИЗ.",
+    "ECCS RUN": "САОР РАБ.", "SDC RUN": "РАСХ. РАБ.", "DG READY": "ДГ ГОТОВ", "SDC FLOW": "РАСХ. ОХЛ.",
+    "SDC 1": "ОХЛ. 1", "SDC 2": "ОХЛ. 2",
+    "COND / SAFE": "КОНД. / БЕЗ.", "RECIRC / RCIC": "РЕЦ. / RCIC", "STEAM / CW": "ПАР / ЦВ", "FEED / BOILER": "ПИТ. / КОТЕЛ",
+    "FUEL / GT": "ТОПЛ. / ГТ", "HRSG / CW": "КУ / ЦВ",
+    "MS INST": "ПРИБ. ПАР", "MS REC": "РЕГ. ПАР", "MFW INST": "ПРИБ. ПВ", "MFW REC": "РЕГ. ПВ",
+    "AFW INST": "ПРИБ. АПВ", "AFW REC": "РЕГ. АПВ", "FW INST": "ПРИБ. ПВ", "FW REC": "РЕГ. ПВ",
+    "PZR / CVCS INST": "КД / CVCS", "PZR / CVCS REC": "РЕГ. КД", "AUX / SAFE REC": "РЕГ. БЕЗ.",
+    "VALVE / ISOL": "КЛАП. / ОТС.", "VALVE / FEED": "КЛАП. / ПВ", "VALVES / CTRL": "КЛАП. / РЕГ.",
+    "VALVES / AUX": "КЛАП. / ВСПОМ.", "VALVES / IGN": "КЛАП. / ЗАЖ.", "MSIV / SRV COND": "БЗОК / ПК",
+    "CORE / RCIC REC": "РЕГ. АЗ / RCIC", "MS / COND INST": "ПАР / КОНД.", "MS / COND REC": "РЕГ. ПАР",
+    "FW / DRUM INST": "ПВ / БАР.", "FW / DRUM REC": "РЕГ. ПВ", "GT FUEL / INST": "ТОПЛ. ГТ", "FUEL / EXH REC": "РЕГ. ГТ",
+    "HRSG / COND INST": "КУ / КОНД.", "HRSG / COND REC": "РЕГ. КУ", "WATERWAY INST": "ВОДОВОД", "WATERWAY REC": "РЕГ. ВОД.", "INLET V / COND": "ЗАТВ. / УСЛ.",
+    "HOTWELL LVL SET": "УР. КОНД. ЗАД.", "DRAIN LVL SET": "УР. ДРЕН. ЗАД.", "DA LVL SET": "УР. ДЕАЭР. ЗАД.", "DA PRESS SET": "Р ДЕАЭР. ЗАД.", "HEATING STM V": "ГРЕЮЩ. ПАР",
+    "CONDENSER VACUUM": "ВАК. КОНД.", "OVERFLOW V": "ПЕРЕЛИВ"
   });
+  Object.assign(W, { EMERG: "АВАР.", SUCT: "ВСАС.", REC: "РЕГ.", INST: "ПРИБ.", OK: "НОРМ.", RDY: "ГОТОВ", PENET: "ПРОХ." });
   var KEYS = Object.keys(PH).sort(function (a, b) { return b.length - a.length; });
   var cache = Object.create(null);
   function wordRu(w) {
