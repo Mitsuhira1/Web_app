@@ -365,6 +365,7 @@
       this.p1 = clamp(this.p1 + clamp(pCold - this.p1, -0.02 * h, 0.02 * h) - this.loca * 1.5 * h, 0.1, 19);
     }
     else {
+      // 全交流電源喪失のときの加圧器の自然放熱による減圧 0.0002 MPa/s は推定
       var dP = (this.pzrHeater * 0.012 - this.pzrSpray * 0.03 - (this._fhas && this._fhas('sbo') ? 0.0002 : 0.002) + swell / Math.max(h, 1e-3) * 1.2 * h / Math.max(h, 1e-3) * 0 + swell * 9 / Math.max(h, 1e-3) * h - this.loca * 1.5 + (inj > 0 ? 0 : 0)) * h;
       this.p1 = clamp(this.p1 + dP + (this.pzrLevel > 0.98 ? swell * 40 : 0), 0.1, 19);
       // 漏れた分だけ加圧器の蒸気が広がって圧力が下がり、注入した水は蒸気を縮める。加圧器が空になると高温側の飽和圧力で下げ止まる
