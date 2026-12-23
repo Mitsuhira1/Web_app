@@ -213,7 +213,9 @@
   // トリップの直後と、漏えい・高圧注入中の冷却は保護・事故対応なので数えない。枠の幅 (負荷 10%・温度の区間) は [W] と [WF] に合わせた (推定)。
   var NEW_CFG = {
     vver1200: { rated: 1200, up: 20, down: 30, win: 3600, mwMin: 60 },
-    candu6: { rated: 728, up: 2.8 * 5, down: 2.8 * 5, win: 300, mwMin: 80 }
+    candu6: { rated: 728, up: 2.8 * 5, down: 2.8 * 5, win: 300, mwMin: 80 },
+    // 7号機: 負荷変化 5 %/分 (IAEA ARIS GTHTR300 の負荷追従の計算、GIF 2019 高温ガス炉の柔軟性)。昇温・降温の限度は、根拠になる資料が無いので見ない
+    gthtr300: { rated: 275, mwMin: 13.75 }
   };
   function updateNew(c) {
     return function (sim, s, dt) {
@@ -233,6 +235,7 @@
         if (st.b < 0) { st.b = 0; if (!st.ld) { st.ld = true; st.ldCount++; sim._event('OPLIM', '負荷変化率 超過 (限度 ' + c.mwMin + ' MW/分)'); } }
         else if (st.ld && st.b > room * 0.95) { st.ld = false; sim._event('OPLIM', '負荷変化率 制限内に復帰'); }
       }
+      if (!c.up) return;
       st.acc += dt; if (st.acc < 10) return; st.acc = 0;
       if (s.powerFrac > 0.05 || sim.t < (st.quiet || 0)) { st.tq = []; st.over = null; return; }   // 出力運転中の温度は出力で決まる
       var T = s.tIn, q = st.tq, i, o = null;
@@ -263,7 +266,7 @@
   }
 
   function install() {
-    [['PowerPlantSimVVER1200', 'vver1200'], ['PowerPlantSimCANDU6', 'candu6']].forEach(function (p) { var E = global[p[0]]; if (E && E.Simulator) hookSim(E.Simulator.prototype, updateNew(NEW_CFG[p[1]])); });
+    [['PowerPlantSimVVER1200', 'vver1200'], ['PowerPlantSimCANDU6', 'candu6'], ['PowerPlantSimGTHTR', 'gthtr300']].forEach(function (p) { var E = global[p[0]]; if (E && E.Simulator) hookSim(E.Simulator.prototype, updateNew(NEW_CFG[p[1]])); });
     var P = global.PwrBOP;
     if (P && P.PwrBOP) hookProto(P.PwrBOP.prototype, update);
     var Q = global.BwrBOP;

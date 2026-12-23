@@ -125,7 +125,7 @@
     for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
     $('bRAuto').classList.toggle('on', g.rodAuto); $('blkLamp').className = 'lamp ' + (g.rodBlock ? 'y' : '');
     $('wToSet').textContent = fmt(g.tOutSet);
-    $('bIvA').classList.toggle('on', g.invAuto); $('wInv').textContent = fmt(g.invTarget * 100);
+    $('bIvA').classList.toggle('on', g.invAuto); $('wInv').textContent = fmt(g.inv * 100);
     $('bByA').classList.toggle('on', g.bypassAuto); $('wBy').textContent = fmt(g.bypass * 100);
     ['bRMan','bIvM','bByM'].forEach(function (id, k) { $(id).classList.toggle('on', ![g.rodAuto, g.invAuto, g.bypassAuto][k]); });
     $('sfcOn').classList.toggle('on', g.sfc); $('sfcOff').classList.toggle('on', !g.sfc); $('cbOn').classList.toggle('on', g.brk); $('cbOff').classList.toggle('on', !g.brk);
