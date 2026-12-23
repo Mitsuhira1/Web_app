@@ -436,6 +436,13 @@
         this._maint.pushMsg('サプレッションプール温度高 (>49℃) スクラム', this.t);
       }
     }
+    // APRM 1 台ごとの灯。高高はスクラムの設定値を越えた物を、スクラムの復帰まで覚えておく(出力はすぐ落ちるので、どれで止まったか残す)
+    var hhLim = nis.mode === 'run' ? nis.aprmFlowClampPct : 15;
+    nis.aprm.forEach(function (c) {
+      c.hh = c.pct >= hhLim || (!!c.hh && !!sim.scramActive);
+      c.hi = c.pct >= blkLim;
+      c.dn = c.pct < 3;
+    });
     // SDV 水位: スクラム時に満水化、ドレン弁開で徐々に排水
     if (sim.scramActive) {
       nis.sdvLevelPct = clamp(relax(nis.sdvLevelPct, 88, dt, 6), 0, 100);

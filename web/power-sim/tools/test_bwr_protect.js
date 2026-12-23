@@ -21,4 +21,13 @@ const mk = ic => { const sim = sb.PowerPlantSimBWR.createSimulator(ic || "rated"
 { const o = mk(); o.run(20); o.b.breakEquip ? o.b.breakEquip("rfp") : o.b._applyBroken("rfp"); o.run(30); const n = o.sim._fsum("feed.capacity"); ok(n > 0, "給水ポンプの故障で容量が下がる");
   const s = o.b.serialize(); const p = mk(); p.b.restore(s); ok(p.b._rfpFault != null, "故障は保存・読込の後も残る"); p.b._healBroken("rfp"); ok(!p.sim._fsum("feed.capacity"), "修理で容量が戻る"); }
 { const o = mk("low_power"); const a = o.sim.getState(); o.run(300); const s = o.sim.getState(); ok(Math.abs(a.thermalFrac - .25) < .01 && Math.abs(s.thermalFrac - .25) < .01, "初期条件「低出力(25%)」は 25% で落ち着く (" + (s.thermalFrac * 100).toFixed(1) + "%)"); }
+{ const L = o => o.b.getState().nis.aprm.map(c => (c.hh ? "H" : "") + (c.hi ? "h" : "") + (c.dn ? "d" : "") || "-").join(" "), G = (o, i, g) => { o.b.getState().nis.aprm[i].gain = g; };
+  const o = mk(); o.run(20); ok(L(o) === "- - - -", "APRM の灯: 定格では全部消えている (" + L(o) + ")");
+  G(o, 1, 1.12); o.run(2); ok(L(o) === "- h - -" && !o.sim.scramActive, "APRM-B だけ 112%: B の高だけ点く (" + L(o) + ")");
+  G(o, 1, 1); G(o, 2, 0.01); o.run(2); ok(L(o) === "- - d -", "APRM-C だけ指示が落ちる: C のダウンスケールだけ点く (" + L(o) + ")"); G(o, 2, 1);
+  G(o, 0, 1.25); o.run(60); ok(o.sim.scramActive && L(o) === "Hd d d d", "APRM-A の高高でスクラム: A の高高が残り、全部ダウンスケール (" + L(o) + ")");
+  G(o, 0, 1); o.sim.resetScram(); o.run(2); ok(L(o) === "d d d d", "スクラムの復帰で高高が消える (" + L(o) + ")");
+  const m = mk(); m.run(20); m.b.act("mode-startup"); m.run(5); ok(/H/.test(L(m)) && m.sim.scramActive, "起動モードでは 15% で高高 (" + L(m) + ")"); }
+{ const f = dt => { const o = mk(); for (let i = 0; i < 20; i++) o.b.step(1, 1); o.sim.scram(); const r = []; for (let t = 0, k = 0; k < 2; k++) { while (t < [5, 40][k] - 1e-6) { o.b.step(dt, 1); t += dt; } r.push(o.sim.n * 100); } return r; };
+  const a = f(1), b = f(0.02); ok(b[0] > 4 && b[0] < 7 && b[1] > 1 && b[1] < 3 && Math.abs(a[0] - b[0]) < 0.1, "スクラム後の出力は刻みによらず遅発中性子でゆっくり下がる (5 秒 " + b[0].toFixed(1) + "%、40 秒 " + b[1].toFixed(1) + "%)"); }
 console.log(bad ? bad + " 件 不合格" : "all ok");
