@@ -26,7 +26,7 @@
   STRIPS.forEach(function (s) {
     var row = document.createElement('div'); row.className = 'strip';
     var rz = s[6] != null ? '<div class="rz" style="left:' + ((s[6] - s[3]) / (s[4] - s[3]) * 100) + '%;right:0"></div>' : '';
-    row.innerHTML = '<span class="tg">' + s[0] + '</span><span class="lb">' + s[1] + '</span><div class="scale">' + rz + '<div class="ptr"></div></div><div class="dwin num"><span>0</span><small>' + s[2] + '</small></div>';
+    row.innerHTML = '<span class="tg">' + s[0] + '</span><span class="lb">' + s[1] + '</span><div class="scale" data-range="' + s[3] + ',' + s[4] + '">' + rz + '<div class="ptr"></div></div><div class="dwin num"><span>0</span><small>' + s[2] + '</small></div>';
     $('strips').appendChild(row); stripEls.push({ ptr: row.querySelector('.ptr'), val: row.querySelector('.dwin span') });
   });
 
@@ -48,10 +48,10 @@
   // ---------------- ポンプ
   var pEls = [];
   for (var i = 0; i < 4; i++) (function (i) {
-    var r = document.createElement('div'); r.className = 'pumprow'; r.style.gridTemplateColumns = '54px 12px 40px 40px 1fr';
-    r.innerHTML = '<span class="nm">ГЦН-' + (i + 1) + '</span><span class="lamp"></span><button class="grn">起動</button><button>停止</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
+    var r = document.createElement('div');
+    r.innerHTML = '<span class="lbl">ГЦН-' + (i + 1) + '</span><button class="grn">起動</button><button>停止</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
     var b = r.querySelectorAll('button'); b[0].onclick = function () { sim.pumpStart(i); }; b[1].onclick = function () { sim.pumpStop(i); };
-    $('pOps').appendChild(r); pEls.push({ lamp: r.querySelector('.lamp'), val: r.querySelector('.dwin span') });
+    $('pOps').appendChild(r); pEls.push({ b: b, val: r.querySelector('.dwin span') });
   })(i);
 
   // ---------------- 操作 (data-a)
@@ -94,7 +94,7 @@
   };
   window.vverAct = ACT;
   document.getElementById('board').addEventListener('click', function (e) { var b = e.target.closest('button[data-a]'); if (b && ACT[b.dataset.a]) ACT[b.dataset.a](sim, b); });
-  $('azCover').onclick = function () { $('azCover').classList.add('open'); $('azBtn').hidden = false; setTimeout(function () { $('azCover').classList.remove('open'); $('azBtn').hidden = true; }, 8000); };
+  var azOpen = false, azCover = PPCover($('azGuard'), function () { azOpen = !azOpen; azCover.set(azOpen); $('azBtn').disabled = !azOpen; }); azCover.set(false); $('azBtn').disabled = true;
   $('azBtn').onclick = function () { sim.tripAZ('手動'); };
 
   // ---------------- 設定・模擬速度・タブ
@@ -134,6 +134,7 @@
   }
   var rc = $('rec'), rx = rc.getContext('2d');
   function drawRec() {
+    var rh = rc.clientHeight, rw = rc.clientWidth; if (rh > 20 && (rc.height !== rh || rc.width !== rw)) { rc.height = rh; rc.width = rw; }
     var w = rc.width, h = rc.height; rx.fillStyle = '#ddd6bd'; rx.fillRect(0, 0, w, h); rx.strokeStyle = '#b9b29a'; rx.lineWidth = 1;
     for (var k = 1; k < 5; k++) { rx.beginPath(); rx.moveTo(0, h * k / 5); rx.lineTo(w, h * k / 5); rx.stroke(); }
     [['#c22e1f', function (p) { return p.n / 120; }], ['#2456a8', function (p) { return (p.t - 260) / 80; }], ['#2e7d32', function (p) { return (p.p - 4) / 4; }]].forEach(function (pen) {
@@ -154,7 +155,7 @@
     STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; stripEls[i].val.textContent = fmt(v, s[7]); });
     var test = Date.now() < testUntil, blink = (Date.now() / 500 | 0) % 2;
     for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; var e = almEls[k]; e.className = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') : ''); if (on && !acked[k] && !test && blink) e.className = 'atile'; }
-    g.pumpOn.forEach(function (o, i) { pEls[i].lamp.className = 'lamp ' + (o ? 'r' : 'g'); pEls[i].val.textContent = fmt(g.pumpRpm[i]); });
+    g.pumpOn.forEach(function (o, i) { pEls[i].b[0].classList.toggle('on', !!o); pEls[i].b[1].classList.toggle('on', !o); pEls[i].val.textContent = fmt(g.pumpRpm[i]); });
     $('wPs').textContent = fmt(g.powerSet * 100, 1);
     $('bArmOn').classList.toggle('on', g.armOn); $('bArmOff').classList.toggle('on', !g.armOn);
     $('bArmN').classList.toggle('on', g.armMode === 'N'); $('bArmT').classList.toggle('on', g.armMode === 'T');
@@ -165,7 +166,7 @@
     $('wRpm').textContent = fmt(g.rpm) + ' rpm'; $('wLd').textContent = fmt(g.loadSet);
     $('bPzA').classList.toggle('on', g.pzrAuto); $('bPzM').classList.toggle('on', !g.pzrAuto); $('wP1').textContent = fmt(g.p1, 2);
     $('spotLamp').className = 'lamp ' + (g.spot ? 'r' : 'g'); $('rhrLamp').className = 'lamp ' + (g.rhrOn ? 'r' : 'g');
-    $('evlog').innerHTML = g.events.slice(-5).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>');
+    $('evlog').innerHTML = g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>');
     if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
   }
   var acc = 0, last = performance.now();

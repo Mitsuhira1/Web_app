@@ -118,22 +118,20 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 #coreMap{height:110px !important;width:auto !important;max-width:100%;display:block;margin:0 auto}
 .evlog{height:66px;overflow:hidden;background:#0b0e0b;color:#dce8c8;font-size:10.5px;line-height:13px;padding:2px 5px;font-family:Consolas,monospace}
 .sbtn{min-width:26px}
-#azGuard{display:flex;align-items:center;gap:10px}
-#azCover{width:86px;height:40px;background:rgba(200,40,30,.35);border:2px solid #7a1d14;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;cursor:pointer}
-#azCover.open{display:none}
-#azBtn{width:86px;height:40px;background:#a31f14;color:#fff;font-size:16px;font-weight:700;letter-spacing:2px}
 .panel .lbl,.panel .t{color:#141614 !important}
 </style>
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/ctlsw.css">
+<link rel="stylesheet" href="../css/azcover.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/sizes.css">
 <link rel="stylesheet" href="../css/dcstop.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="./candu6-tabs.css">
+<link rel="stylesheet" href="../css/np-main.css">
 <style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}
 .c8top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px}
 .c8rrs{display:flex;gap:8px;align-items:flex-start}.c8rrs .c8knobs{flex:1;min-width:0}.c8rrs .marow{margin-top:0;flex:none}
@@ -234,7 +232,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
  <div>
   <div class="panel opsec">
-   <div class="phead"><span class="t">1 次ポンプ HTP</span><span class="tagno">31-01</span></div><div id="pOps"></div>
+   <div class="phead"><span class="t">1 次ポンプ HTP</span><span class="tagno">31-01</span></div><div id="pOps" class="pps-cells npumps"></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水・蒸気</span><span class="tagno">37-01</span></div>
@@ -245,15 +243,15 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">1800 rpm</span></div>
    <div class="row c8tg"><span class="lamp" id="tgLamp" hidden></span><button data-a="tgReset" id="tgReset" class="grn">TG 復帰</button><button data-a="tgTrip" id="tgTrip" class="drk">TG トリップ</button>
-    <span class="lbl">昇速</span><button data-a="spd0" id="bSpd0">0</button><button data-a="spd900" id="bSpd900">900</button><button data-a="spd1800" id="bSpd1800">1800</button>
-    <span class="lamp" id="cbLamp" hidden></span><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">遮断器 入</button></div>
+    <div class="row" style="flex-direction:column;gap:0"><span class="lbl">昇速 rpm</span><div class="row"><button data-a="spd0" id="bSpd0">0</button><button data-a="spd900" id="bSpd900">900</button><button data-a="spd1800" id="bSpd1800">1800</button></div></div>
+    <span class="lamp" id="cbLamp" hidden></span><div class="row" style="flex-direction:column;gap:0"><span class="lbl">遮断器</span><div class="row"><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">入</button></div></div></div>
   </div>
  </div>
 </div>
 <div id="desk">
  <div id="tripBox" style="min-width:0">
   <div class="cvttl"><span class="lbl" style="color:#fff">停止系 手動トリップ</span><span class="tagno">63-1</span></div>
-  <div class="tripops"><div id="azGuard"><div id="azCover" title="カバーを開く">カバー</div><button id="azBtn" hidden>SDS1</button></div><button data-a="sds2" id="sds2Btn" class="drk">SDS2</button><button data-a="rst1">SDS1 復帰</button><button data-a="rst2">SDS2 復帰</button></div>
+  <div class="tripops"><div class="azguard" id="azGuard"><div class="azwell"><button id="azBtn">SDS1</button></div><div class="azcover" id="azCover" role="button" tabindex="0" aria-label="カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button data-a="sds2" id="sds2Btn" class="drk">SDS2</button><button data-a="rst1">SDS1 復帰</button><button data-a="rst2">SDS2 復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">加圧器 (1 次圧)</span><span class="tagno">33-01</span></div>
@@ -288,6 +286,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="../js/dial.js"></script>
 <script src="../js/ctlsw.js"></script>
 <script src="../js/bop-common.js"></script>
+<script src="../js/azcover.js"></script>
 <script src="./candu6-ui.js"></script>
 <script src="./candu6-tabs.js"></script>
 <script src="../js/mimic.js"></script>

@@ -117,21 +117,19 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 #coreMap{height:120px !important;width:auto !important;display:block;margin:0 auto}
 .evlog{height:66px;overflow:hidden;background:#0b0e0b;color:#dce8c8;font-size:10.5px;line-height:13px;padding:2px 5px;font-family:Consolas,monospace}
 .sbtn{min-width:26px}
-#azGuard{display:flex;align-items:center;gap:10px}
-#azCover{width:86px;height:40px;background:rgba(200,40,30,.35);border:2px solid #7a1d14;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;cursor:pointer}
-#azCover.open{display:none}
-#azBtn{width:86px;height:40px;background:#a31f14;color:#fff;font-size:16px;font-weight:700;letter-spacing:2px}
 </style>
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/mastation.css">
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/ctlsw.css">
+<link rel="stylesheet" href="../css/azcover.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/sizes.css">
 <link rel="stylesheet" href="../css/dcstop.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="./bn800-tabs.css">
+<link rel="stylesheet" href="../css/np-main.css">
 <style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}
 .pps-scope .b7s{display:grid;grid-template-columns:minmax(0,1fr) 96px 78px;gap:5px;align-items:center;margin-bottom:2px}
 .pps-scope .b7s .lb{font-size:11px;font-weight:700;color:#141614;white-space:nowrap;overflow:hidden}
@@ -248,14 +246,14 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3000 rpm</span></div>
-   <div class="row" style="gap:10px;align-items:flex-end"><span class="lamp" id="tgLamp" hidden></span><button id="tgReset" class="grn">TG 復帰</button><button id="tgTrip" class="drk">TG トリップ</button><div class="dwin num" style="display:none" id="wTv">100</div><span class="lamp" id="cbLamp" hidden></span><button id="cbOn" class="grn">遮断器 入</button><button id="cbOff">切</button><span class="lbl">真空</span><div class="dwin num" style="width:46px" id="wVac">95</div></div>
+   <div class="row" style="gap:10px;align-items:flex-end"><span class="lamp" id="tgLamp" hidden></span><button id="tgReset" class="grn">TG 復帰</button><button id="tgTrip" class="drk">TG トリップ</button><div class="dwin num" style="display:none" id="wTv">100</div><span class="lamp" id="cbLamp" hidden></span><div class="row" style="flex-direction:column;gap:0"><span class="lbl">遮断器</span><div class="row"><button id="cbOff">切</button><button id="cbOn" class="grn">入</button></div></div><span class="lbl">真空</span><div class="dwin num" style="width:46px" id="wVac">95</div></div>
   </div>
  </div>
 </div>
 <div id="desk">
  <div id="tripBox" style="min-width:0">
   <div class="cvttl"><span class="lbl" style="color:#fff">緊急停止 АЗ</span><span class="tagno">A3-1</span></div>
-  <div class="tripops"><div id="azGuard"><div id="azCover" title="カバーを開く">カバー</div><button id="azBtn" hidden>АЗ</button></div><button id="azReset">АЗ 復帰</button></div>
+  <div class="tripops"><div class="azguard" id="azGuard"><div class="azwell"><button id="azBtn">АЗ</button></div><div class="azcover" id="azCover" role="button" tabindex="0" aria-label="カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button id="azReset">АЗ 復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">崩壊熱除去 (空気冷却器 AHX)</span><span class="tagno">62-01</span></div>
@@ -313,6 +311,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
 <script src="../js/dial.js"></script>
 <script src="../js/ctlsw.js"></script>
 <script src="../js/bop-common.js"></script>
+<script src="../js/azcover.js"></script>
 <script src="./bn800-ui.js"></script>
 <script src="../js/mimic.js"></script>
 <script src="./bn800-namimic.js"></script>

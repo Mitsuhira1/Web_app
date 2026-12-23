@@ -14,7 +14,7 @@
     ['13-21', '中性子出力', '%', 0, 120, function (g) { return g.powerFrac * 100; }, 105, 1],
     ['21-11', '炉入口 温度', '℃', 100, 700, function (g) { return g.tCoreIn; }, null, 0],
     ['21-12', '炉出口 温度', '℃', 100, 950, function (g) { return g.tCoreOut; }, 870, 0],
-    ['21-13', '燃料 温度', '℃', 100, 1500, function (g) { return g.tFuel; }, 1250, 0],
+    ['21-13', '燃料 温度', '℃', 0, 1500, function (g) { return g.tFuel; }, 1250, 0],
     ['22-11', 'He 圧力', 'MPa', 0, 8, function (g) { return g.p; }, 7.3, 2],
     ['22-12', 'He 流量', 'kg/s', 0, 500, function (g) { return g.flow; }, null, 0],
     ['24-11', '圧縮機 入口', '℃', 0, 60, function (g) { return g.tCompIn; }, 40, 1],
@@ -24,7 +24,7 @@
   STRIPS.forEach(function (s) {
     var row = document.createElement('div'); row.className = 'strip';
     var rz = s[6] != null ? '<div class="rz" style="left:' + ((s[6] - s[3]) / (s[4] - s[3]) * 100) + '%;right:0"></div>' : '';
-    row.innerHTML = '<span class="tg">' + s[0] + '</span><span class="lb">' + s[1] + '</span><div class="scale">' + rz + '<div class="ptr"></div></div><div class="dwin num"><span>0</span><small>' + s[2] + '</small></div>';
+    row.innerHTML = '<span class="tg">' + s[0] + '</span><span class="lb">' + s[1] + '</span><div class="scale" data-range="' + s[3] + ',' + s[4] + '">' + rz + '<div class="ptr"></div></div><div class="dwin num"><span>0</span><small>' + s[2] + '</small></div>';
     $('strips').appendChild(row); stripEls.push({ ptr: row.querySelector('.ptr'), val: row.querySelector('.dwin span') });
   });
 
@@ -62,7 +62,7 @@
   };
   window.gthtrAct = ACT;
   document.addEventListener('click', function (ev) { var b = ev.target.closest('[data-a]'); if (b && ACT[b.dataset.a]) ACT[b.dataset.a](sim, b); });
-  $('azCover').onclick = function () { $('azCover').classList.add('open'); $('azBtn').hidden = false; setTimeout(function () { $('azCover').classList.remove('open'); $('azBtn').hidden = true; }, 8000); };
+  var azOpen = false, azCover = PPCover($('azGuard'), function () { azOpen = !azOpen; azCover.set(azOpen); $('azBtn').disabled = !azOpen; }); azCover.set(false); $('azBtn').disabled = true;
   $('azBtn').onclick = function () { sim.scramTrip('手動'); };
 
   // ---------------- 設定・模擬速度・タブ
@@ -102,6 +102,7 @@
   }
   var rc = $('rec'), rx = rc.getContext('2d');
   function drawRec() {
+    var rh = rc.clientHeight, rw = rc.clientWidth; if (rh > 20 && (rc.height !== rh || rc.width !== rw)) { rc.height = rh; rc.width = rw; }
     var w = rc.width, h = rc.height; rx.fillStyle = '#ddd6bd'; rx.fillRect(0, 0, w, h); rx.strokeStyle = '#b9b29a'; rx.lineWidth = 1;
     for (var k = 1; k < 5; k++) { rx.beginPath(); rx.moveTo(0, h * k / 5); rx.lineTo(w, h * k / 5); rx.stroke(); }
     [['#c22e1f', function (p) { return p.n / 120; }], ['#2456a8', function (p) { return (p.t - 100) / 850; }], ['#2e7d32', function (p) { return p.e / 300; }]].forEach(function (pen) {
@@ -129,12 +130,12 @@
     ['bRMan','bIvM','bByM'].forEach(function (id, k) { $(id).classList.toggle('on', ![g.rodAuto, g.invAuto, g.bypassAuto][k]); });
     $('sfcOn').classList.toggle('on', g.sfc); $('sfcOff').classList.toggle('on', !g.sfc); $('cbOn').classList.toggle('on', g.brk); $('cbOff').classList.toggle('on', !g.brk);
     $('scsOn').classList.toggle('on', g.scs); $('scsOff').classList.toggle('on', !g.scs);
-    $('wFan').textContent = g.precoolFans; $('scsLamp').className = 'lamp ' + (g.scs ? 'r' : 'g');
+    $('wFan').textContent = g.precoolFans; $('fnUp').classList.toggle('on', g.precoolFans > 0); $('fnDn').classList.toggle('on', !g.precoolFans); $('scsLamp').className = 'lamp ' + (g.scs ? 'r' : 'g');
     $('tgLamp').className = 'lamp ' + (g.tgTripped ? 'g' : 'r'); $('sfcLamp').className = 'lamp ' + (g.sfc ? 'r' : 'g'); $('cbLamp').className = 'lamp ' + (g.brk ? 'r' : 'g');
     $('wRpm').textContent = fmt(g.rpm) + ' rpm'; $('wLd').textContent = fmt(g.loadSet);
     $('wP').firstChild.nodeValue = fmt(g.p, 2); $('wW').firstChild.nodeValue = fmt(g.flow); $('wTank').firstChild.nodeValue = fmt(g.tank / 1.5 * 100);
     $('wVcs').firstChild.nodeValue = fmt(g.vcsMW || 0, 2);
-    $('evlog').innerHTML = g.events.slice(-5).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>');
+    $('evlog').innerHTML = g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>');
     if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
   }
   var acc = 0, last = performance.now();

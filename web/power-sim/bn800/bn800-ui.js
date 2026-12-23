@@ -69,7 +69,7 @@
   STRIPS.forEach(function (s) {
     var row = document.createElement('div'); row.className = 'strip';
     var rz = s[6] != null ? '<div class="rz" style="left:' + ((s[6] - s[3]) / (s[4] - s[3]) * 100) + '%;right:0"></div>' : '';
-    row.innerHTML = '<span class="tg">' + s[0] + '</span><span class="lb">' + s[1] + '</span><div class="scale">' + rz + '<div class="ptr"></div></div><div class="dwin num"><span>0</span><small>' + s[2] + '</small></div>';
+    row.innerHTML = '<span class="tg">' + s[0] + '</span><span class="lb">' + s[1] + '</span><div class="scale" data-range="' + s[3] + ',' + s[4] + '">' + rz + '<div class="ptr"></div></div><div class="dwin num"><span>0</span><small>' + s[2] + '</small></div>';
     $('strips').appendChild(row);
     stripEls.push({ ptr: row.querySelector('.ptr'), val: row.querySelector('.dwin span') });
   });
@@ -95,13 +95,13 @@
   // ---------------- ポンプ
   function pumpRows(box, two) {
     for (var i = 0; i < 3; i++) (function (i) {
-      var r = document.createElement('div'); r.className = 'pumprow';
-      r.innerHTML = '<span class="nm">' + (two ? 'ГЦН-2-' : 'ГЦН-1-') + (i + 1) + '</span><span class="lamp" id="b7p' + (two ? 2 : 1) + i + '"></span><button class="grn">起動</button><button>停止</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
+      var r = document.createElement('div'); r.className = 'pumprow npr';
+      r.innerHTML = '<span class="nm">' + (two ? 'ГЦН-2-' : 'ГЦН-1-') + (i + 1) + '</span><button class="grn">起動</button><button>停止</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
       var b = r.querySelectorAll('button');
       b[0].onclick = function () { two ? sim.pump2Start(i) : sim.pumpStart(i); };
       b[1].onclick = function () { two ? sim.pump2Stop(i) : sim.pumpStop(i); };
       box.appendChild(r);
-      (two ? p2 : p1).push({ lamp: r.querySelector('.lamp'), val: r.querySelector('.dwin span') });
+      (two ? p2 : p1).push({ b: b, val: r.querySelector('.dwin span') });
     })(i);
   }
   var p1 = [], p2 = [];
@@ -134,7 +134,7 @@
   $('cbOff').onclick = function () { sim.breaker(false); };
 
   // ---------------- АЗ・AHX・SG 隔離
-  $('azCover').onclick = function () { $('azCover').classList.add('open'); $('azBtn').hidden = false; setTimeout(function () { $('azCover').classList.remove('open'); $('azBtn').hidden = true; }, 8000); };
+  var azOpen = false, azCover = PPCover($('azGuard'), function () { azOpen = !azOpen; azCover.set(azOpen); $('azBtn').disabled = !azOpen; }); azCover.set(false); $('azBtn').disabled = true;
   $('azBtn').onclick = function () { sim.scram('手動'); };
   $('azReset').onclick = function () { sim.azReset(); };
   var ahxEls = [], sgEls = [];
@@ -186,6 +186,7 @@
   // ---------------- 記録計
   var rc = $('rec'), rx = rc.getContext('2d');
   function drawRec() {
+    var rh = rc.clientHeight, rw = rc.clientWidth; if (rh > 20 && (rc.height !== rh || rc.width !== rw)) { rc.height = rh; rc.width = rw; }
     var w = rc.width, h = rc.height; rx.fillStyle = '#ddd6bd'; rx.fillRect(0, 0, w, h);
     rx.strokeStyle = '#b9b29a'; rx.lineWidth = 1;
     for (var k = 1; k < 5; k++) { rx.beginPath(); rx.moveTo(0, h * k / 5); rx.lineTo(w, h * k / 5); rx.stroke(); }
@@ -216,16 +217,16 @@
       var e = almEls[k]; e.className = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') : '');
       if (on && !acked[k] && !test && blink) e.className = 'atile';
     }
-    g.pumpOn.forEach(function (o, i) { p1[i].lamp.className = 'lamp ' + (o ? 'r' : 'g'); p1[i].val.textContent = fmt(g.pumpRpm[i]); });
-    g.pump2On.forEach(function (o, i) { p2[i].lamp.className = 'lamp ' + (o ? 'r' : 'g'); p2[i].val.textContent = fmt(g.pump2Rpm[i]); });
-    $('wFp').textContent = g.feedOn; $('fwAuto').classList.toggle('on', sim.feedAuto); $('fwMan').classList.toggle('on', !sim.feedAuto);
+    g.pumpOn.forEach(function (o, i) { p1[i].b[0].classList.toggle('on', !!o); p1[i].b[1].classList.toggle('on', !o); p1[i].val.textContent = fmt(g.pumpRpm[i]); });
+    g.pump2On.forEach(function (o, i) { p2[i].b[0].classList.toggle('on', !!o); p2[i].b[1].classList.toggle('on', !o); p2[i].val.textContent = fmt(g.pump2Rpm[i]); });
+    $('wFp').textContent = g.feedOn; $('fpUp').classList.toggle('on', g.feedOn > 0); $('fpDn').classList.toggle('on', !g.feedOn); $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn); $('fwAuto').classList.toggle('on', sim.feedAuto); $('fwMan').classList.toggle('on', !sim.feedAuto);
     $('byAuto').classList.toggle('on', sim.bypassAuto); $('byMan').classList.toggle('on', !sim.bypassAuto); $('wBy').firstChild.nodeValue = fmt(g.bypass * 100);
     $('rsAuto').classList.toggle('on', g.rsAuto); $('rsMan').classList.toggle('on', !g.rsAuto);
     $('tgLamp').className = 'lamp ' + (g.tgTripped ? 'g' : 'r'); $('cbLamp').className = 'lamp ' + (g.brk ? 'r' : 'g');
     $('wRpm').textContent = fmt(g.rpm) + ' rpm'; $('wTv').textContent = fmt(g.tv * 100, 1); $('wVac').textContent = fmt(g.vacuum);
     ahxEls.forEach(function (e, i) { e.lamp.className = 'lamp ' + (g.ahx[i] ? 'r' : 'g'); e.val.textContent = fmt(g.ahxDamper[i] * 100); });
     sgEls.forEach(function (e, i) { e.lamp.className = 'lamp ' + (g.sgIsolated[i] ? 'y' : 'g'); e.val.textContent = fmt(g.h2Sg[i], 2); });
-    $('evlog').innerHTML = g.events.slice(-5).reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>');
+    $('evlog').innerHTML = g.events.slice(-14).reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>');
     drawCore(g); drawRec();
   }
 

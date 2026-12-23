@@ -481,7 +481,12 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #view-nis .g3n>.col:nth-child(2)>.panel:nth-child(2){grid-area:2/2}
 #view-nis .g3n>.col:nth-child(3)>.panel:nth-child(1){grid-area:1/3}
 #view-nis .g3n>.col:nth-child(3)>.panel:nth-child(2){grid-area:2/3}
-#view-nis .g3n>.col:nth-child(3)>.panel:nth-child(3){grid-area:3/3}
+#view-nis .g3n>.col:nth-child(3)>.panel:nth-child(3){grid-area:3/3/5/4}
+/* 3 列目は 1/M の図と記録計で残りの高さを分ける (記録計がつぶれないように) */
+#view-nis .g3n{grid-template-rows:auto minmax(150px,200px) auto minmax(0,1fr) !important}
+#view-nis .g3n>.col:nth-child(-n+2)>.panel:nth-child(2){grid-area:auto;grid-row:2/4}
+#view-nis .g3n>.col:nth-child(1)>.panel:nth-child(2){grid-column:1}
+#view-nis .g3n>.col:nth-child(2)>.panel:nth-child(2){grid-column:2}
 #view-nis .g3n>.col>.panel{min-height:0}
 #view-nis .g3n>.col>.panel:not(.nrec) .nz{flex:none !important;justify-content:flex-start !important;gap:10px !important;padding-bottom:4px}
 /* 窓は名札のすぐ右。左・中の列は 2 つずつ横に、右の列は 1 つずつ */

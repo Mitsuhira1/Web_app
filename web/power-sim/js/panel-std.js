@@ -23,6 +23,8 @@ function jaOf(b){var o="",w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),an
   while(w.nextNode()){var n=w.currentNode;try{if(typeof _orig!=="undefined"&&_orig.has(n)){o+=_orig.get(n);any=true;continue}}catch(e){}o+=n.nodeValue}
   return any?o.replace(/\s+/g," ").trim():ja(b.textContent)}
 var LIT=/(^|\s)(on|g|grn|green|r|red|w|wh|wht|white|y|yel|a|am|amb)(\s|$)/;
+// 4〜7号機のランプは 赤 = 入・運転、緑 = 切・停止(ほかの号機は 緑 = 運転)
+if(/\/(bn800|candu6|vver1200|gthtr300)\//.test(location.pathname))LIT=/(^|\s)(on|r|red|w|y|a|am)(\s|$)/;
 function rows(root){
   root.querySelectorAll(".lamp[id]").forEach(function(lp){
     var row=lp.parentElement; if(!row||row.closest("button")||lp._pps)return;

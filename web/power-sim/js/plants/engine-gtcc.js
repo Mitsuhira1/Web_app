@@ -526,7 +526,7 @@
     this.fuelValveOpen = true;         // 燃料弁 (主操作盤)。閉じれば燃料遮断
     this.fwAuto = true; this.fwValveFrac = L; this.hpLevelMm = 0;   // HRSG 給水制御と HP ドラム見かけ水位 [mm]
     this.hpInvKg = 0;         // HP ドラム＋循環回路の水在庫の定格平衡からの偏差 [kg]
-    this.hpVoid = 0.68;       // ライザボイド率の状態 (初期値は定格の定常値)
+    this.hpVoid = null;       // ライザボイド率の状態 (初回はその時の蒸気流量の定常値。冷態で定格の値から始めて、水位高の警報が誤って出ていた)
     this.hpPrevP = null;      // 前回サブステップの HP 蒸気圧力 [MPa] (圧力微分用, 初回は現在値で初期化)
     this.stBypFrac = 0;                // 蒸気バイパス弁開度 (ST 蒸気を復水器へ逃がす)
     this.vacIn = true; this.condAirKPa = 0;   // 真空エゼクタ: 切ると空気漏入で真空が悪化
@@ -867,6 +867,7 @@
     var dpdt = (pNow - this.hpPrevP) / h; this.hpPrevP = pNow;   // 圧力変化率 [MPa/s]
     var flash = clamp(-dpdt * 2.0, -0.08, 0.30);                 // 減圧で正 (ボイド増)
     var voidTarget = clamp(voidSteady + flash, 0, 0.85);
+    if (this.hpVoid == null) this.hpVoid = voidSteady;
     this.hpVoid += (voidTarget - this.hpVoid) * (1 - Math.exp(-h / 18));
     var swellMm = (this.hpVoid - voidSteady) * 1400;              // ボイド偏差の見かけ水位への寄与 [mm]
     // 給水サブクールによるシュリンク: 給水が蒸気より多いほど見かけ水位が下がる [mm]

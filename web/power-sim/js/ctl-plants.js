@@ -51,7 +51,7 @@
       pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     // 5号機 CANDU 6: TG トリップ・SDS2 手動はカバー付き、運転モード・RRS・変化率・昇速は切替スイッチ、遮断器は開閉器
-    candu6: { guard: [["#tgTrip", { label: "TG トリップ" }], ['[data-bact="tg-trip"]', { label: "TG トリップ" }], ["#sds2Btn", { label: "SDS2 手動" }], ['[data-bact="sds2"]', { label: "SDS2 手動" }]],
+    candu6: { guard: [["#tgTrip", { label: "TG トリップ" }], ['[data-bact="tg-trip"]', { label: "TG トリップ" }], ["#sds2Btn", { label: "SDS2 手動" }], ['[data-bact="sds2"]', { npl: false }]],
       mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
       sel: [["#bModeA", "#bModeN"], ["#bRrsM", "#bRrsA"], ['#mainTab [data-a="rr"][data-v="0.001"]', '#mainTab [data-a="rr"][data-v="0.005"]', '#mainTab [data-a="rr"][data-v="0.01"]'],
         ["#bSpd0", "#bSpd900", "#bSpd1800"], ['[data-bact="spd-0"]', '[data-bact="spd-900"]', '[data-bact="spd-1800"]'], ['[data-bact="acc-1"]', '[data-bact="acc-3"]', '[data-bact="acc-6"]'],
@@ -59,7 +59,7 @@
       pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     // 6号機 VVER-1200: TG トリップ・УПЗ はカバー付き、АРМ・モード・変化率・昇速は切替スイッチ、遮断器は開閉器
-    vver1200: { guard: [["#tgTrip", { label: "TG トリップ" }], ['[data-bact="tg-trip"]', { label: "TG トリップ" }], ["#upzBtn", { label: "УПЗ 手動" }], ['[data-bact="upz"]', { label: "УПЗ 手動" }]],
+    vver1200: { guard: [["#tgTrip", { label: "TG トリップ" }], ['[data-bact="tg-trip"]', { label: "TG トリップ" }], ["#upzBtn", { label: "УПЗ 手動" }], ['[data-bact="upz"]', { npl: false }]],
       mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
       sel: [["#bArmOff", "#bArmOn"], ["#bArmN", "#bArmT"], ['#mainTab [data-a="rr"][data-v="0.0002"]', '#mainTab [data-a="rr"][data-v="0.0005"]', '#mainTab [data-a="rr"][data-v="0.001"]'],
         ["#bSpd0", "#bSpd1500", "#bSpd3000"], ['[data-bact="spd-0"]', '[data-bact="spd-1500"]', '[data-bact="spd-3000"]'], ['[data-bact="acc-2"]', '[data-bact="acc-5"]', '[data-bact="acc-10"]'],
@@ -67,7 +67,7 @@
       pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     // 7号機 GTHTR300: GT トリップ・RSS はカバー付き、在庫量・バイパス弁の手動/自動は切替スイッチ、遮断器・SCS・SFC は開閉器
-    gthtr300: { guard: [["#tgTrip", { label: "GT トリップ" }], ['[data-bact="tg-trip"]', { label: "GT トリップ" }], ["#rssBtn", { label: "RSS 手動" }], ['[data-bact="rss"]', { label: "RSS 手動" }]],
+    gthtr300: { guard: [["#tgTrip", { label: "GT トリップ" }], ['[data-bact="tg-trip"]', { label: "GT トリップ" }], ["#rssBtn", { label: "RSS 手動" }], ['[data-bact="rss"]', { npl: false }]],
       mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
       sel: [["#bIvM", "#bIvA"], ["#bByM", "#bByA"]],
       pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }], ["#scsOff", "#scsOn", { lamp: "#scsLamp", isOn: function () { return lampR("#scsLamp"); } }], ["#sfcOff", "#sfcOn", { lamp: "#sfcLamp", isOn: function () { return lampR("#sfcLamp"); } }],
