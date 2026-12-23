@@ -163,6 +163,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
      <button class="setopt icbtn" data-ic="hotZero">IC-02 高温零出力</button>
      <button class="setopt icbtn" data-ic="cold">IC-03 冷態停止</button>
     </span>
+    <span class="setrow"><span class="setlab">表示言語</span>
+     <button class="setopt langbtn" data-lang="ja">日本語</button>
+     <button class="setopt langbtn" data-lang="en">English</button>
+     <button class="setopt langbtn" data-lang="ru">Русский</button>
+    </span>
    </span>
   </span>
  </div>
@@ -206,7 +211,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
     <div><span class="lbl">АРМ</span><button data-a="armOff" id="bArmOff">切</button><button data-a="armOn" id="bArmOn">入</button></div>
     <div><span class="lbl">モード</span><button data-a="armN" id="bArmN">N</button><button data-a="armT" id="bArmT">T</button></div>
     <div><span class="lbl">変化率</span><button data-a="rr" data-v="0.0002">1.2%/分</button><button data-a="rr" data-v="0.0005" class="on">3%/分</button><button data-a="rr" data-v="0.001">6%/分</button></div>
-    <div><span class="lbl">第10群</span><button data-a="g10In">挿入</button><button data-a="g10Out">引抜</button></div>
+    <div><span class="lbl">第10群</span><button data-a="g10In">挿入</button><button data-a="g10Stop">停止</button><button data-a="g10Out">引抜</button></div>
     <div><span class="lbl">補給 ТК</span><button data-a="dil" id="bDil">希釈</button><button data-a="bor" id="bBor">ホウ酸</button><button data-a="mkOff" id="bMkOff" class="on">停止</button></div>
    </div><div class="row marow"><div class="ma" data-ma="v9ps"></div></div></div>
   </div>
@@ -225,7 +230,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
    <div id="strips"></div>
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
-   <div class="phead"><span class="t">記録計</span><span class="tagno">42-11</span></div>
+   <div class="phead"><span class="t">記録計</span><span class="tagno">42-20</span></div>
    <canvas id="rec" width="440" height="62" style="height:62px"></canvas>
    <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
   </div>
@@ -250,7 +255,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 </div>
 <div id="desk">
  <div id="tripBox" style="min-width:0">
-  <div class="cvttl"><span class="lbl" style="color:#fff">緊急停止 АЗ・УПЗ</span><span class="tagno">63-1</span></div>
+  <div class="cvttl"><span class="lbl" style="color:#fff">緊急停止 АЗ・УПЗ</span><span class="tagno">63-01</span></div>
   <div class="tripops"><div class="azguard" id="azGuard"><div class="azwell"><button id="azBtn">АЗ</button></div><div class="azcover" id="azCover" role="button" tabindex="0" aria-label="カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button data-a="upz" id="upzBtn" class="drk">УПЗ</button><button data-a="azRst">АЗ 復帰</button><button data-a="upzRst">УПЗ 復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
@@ -271,6 +276,8 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <div id="recTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" style="height:100%;padding:0;background:#3f4448"></div></div>
 </div></main>
+<script src="../js/i18n-ru.js"></script>
+<script src="../js/i18n-canvas.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/manuals.js"></script>
@@ -291,10 +298,12 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="../js/ctlsw.js"></script>
 <script src="../js/bop-common.js"></script>
 <script src="../js/azcover.js"></script>
+<script src="./vver1200-i18n.js"></script>
 <script src="./vver1200-ui.js"></script>
 <script src="./vver1200-tabs.js"></script>
 <script src="../js/mimic.js"></script>
 <script src="../js/np-sysdiag.js"></script>
+<script src="../js/i18n-page.js"></script>
 <script src="../js/dcstop.js"></script>
 <script src="../js/seg.js"></script>
 <script src="../js/panel-std.js"></script>

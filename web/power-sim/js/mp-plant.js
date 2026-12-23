@@ -1,5 +1,5 @@
 /* =====================================================================
- * 2・3・8〜10号機のマルチプレイのつなぎ口 (mp-plant.js)
+ * 2・3・7〜10号機のマルチプレイのつなぎ口 (mp-plant.js)
  * js/multiplayer.js(1号機で作った部屋・ロビー・チャット・カーソル共有)が使う window.PPSHooks を、
  * 2・3・8〜10号機の画面に作る。号機の画面の中身(計算・盤の作り)はそのまま使う。
  *
@@ -15,7 +15,7 @@
  * ===================================================================== */
 (function () {
   "use strict";
-  var m = /\/(pwr|bwr|steam|gtcc|hydro)\//.exec(location.pathname);
+  var m = /\/(pwr|bwr|steam|gtcc|hydro|gthtr300)\//.exec(location.pathname);
   if (!m) return;
   var PLANT = m[1];
 
@@ -62,7 +62,15 @@
       R: /ポンプ水車|GV速度|GV 開閉時間/, T: /負荷配分|指令/, A: /警報/,
       ids: { rejBtn: "X" },
       views: { waterway: "R", units: "R", grid: "T" },
-      roles: { reactor: ["水車操作員", "水車"], turbine: ["系統操作員", "系統"] } }
+      roles: { reactor: ["水車操作員", "水車"], turbine: ["系統操作員", "系統"] } },
+    // 7号機は画面の変数が関数の中にあるので、gthtr300-ui.js の window.gthtrMp から出し入れする
+    gthtr300: { ns: "PowerPlantSimGTHTR", sim: "gthtrMp.sim()", ic: "gthtrMp.ic()", init: "gthtrMp.init",
+      vars: ["rate", "acked", "azOpen"].map(function (k) { return { n: k, get: "return gthtrMp.get('" + k + "')", set: "gthtrMp.set('" + k + "',v)" }; }),
+      local: ["almTest"],
+      R: /炉心|制御棒|RSS|炉出口温度|スクラム|停止時冷却|炉容器冷却|崩壊熱|前置冷却器/, T: /インベントリ|バイパス|ヘリウム 1 次系|ガスタービン|起動・負荷|発電機|圧縮機/, A: /警報/,
+      ids: { azBtn: "X", azCover: "X", rssBtn: "X" },
+      views: {},
+      roles: { reactor: ["原子炉操作員", "原子炉"], turbine: ["ガスタービン操作員", "GT"] } }
   };
   var C = CFG[PLANT];
   var GROUP_ROLES = {
@@ -72,7 +80,7 @@
 
   /* ---------- 画面の変数を読む・入れる(決まった名前だけ。関数はここで一度だけ作る) ---------- */
   function fn(args, body) { try { return new Function(args, body); } catch (e) { return null; } }   // eslint-disable-line no-new-func
-  var getSim = fn("", "return typeof sim==='undefined'?null:sim");
+  var getSim = fn("", C.sim ? "return " + C.sim : "return typeof sim==='undefined'?null:sim");
   var getIc = fn("", "return " + C.ic);
   var callInit = fn("ic", C.init + "(ic)");
   var VARS = C.vars.map(function (v) {
@@ -125,6 +133,10 @@
     return $$("button,[role=button]", st).concat($$(RATE_ATTR.map(function (a) { return "#simbar button[" + a + "]"; }).join(","))).filter(function (el) { return control(el) === el; });
   }
   // 見出し(盤の欄の名前)
+  function jaText(el) {   // 英語・ロシア語で表示していても、見出しは日本語の元の字で決める
+    if (typeof _orig === "undefined") return el.textContent;
+    var s = "", w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) s += _orig.has(w.currentNode) ? _orig.get(w.currentNode) : w.currentNode.nodeValue; return s;
+  }
   var headCache = new WeakMap(), heads = null;
   function headOf(el) {
     if (headCache.has(el)) return headCache.get(el);
@@ -132,7 +144,7 @@
     var best = null;
     for (var i = 0; i < heads.length; i++) if (heads[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) best = heads[i];
     var tEl = best && (best.querySelector(".t") || best.querySelector(".nm") || best.querySelector(".tag") || best);
-    var t = tEl ? tEl.textContent.replace(/\s+/g, " ").trim() : "";
+    var t = tEl ? jaText(tEl).replace(/\s+/g, " ").trim() : "";
     headCache.set(el, t);
     return t;
   }

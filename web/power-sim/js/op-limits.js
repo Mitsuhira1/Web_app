@@ -209,11 +209,13 @@
   // [V2] IAEA ARIS VVER-1500(V-448): 計画の負荷変化 3%/分、2 次側からの出力制御は 5%/分以下。1200 も同じとした (推定)。
   // [C1] CANTEACH 19930205 6.2 節・19930206 6.2 節: 1 次系の昇温・降温率は最大 2.8 ℃/分。
   // [C2] CANTEACH 19930206 3.1 節: タービンの負荷変化は、フランジの応力から最大 80 MW/分。
-  // 4号機 BN-800 と 7号機 GTHTR300 は、温度変化率の値を確かめられる資料が見つからなかったので入れていない。
+  // 4号機 BN-800(温度・負荷とも)と 7号機 GTHTR300(温度だけ)は、温度変化率の値を確かめられる資料が見つからなかったので入れていない。
   // トリップの直後と、漏えい・高圧注入中の冷却は保護・事故対応なので数えない。枠の幅 (負荷 10%・温度の区間) は [W] と [WF] に合わせた (推定)。
   var NEW_CFG = {
     vver1200: { rated: 1200, up: 20, down: 30, win: 3600, mwMin: 60 },
-    candu6: { rated: 728, up: 2.8 * 5, down: 2.8 * 5, win: 300, mwMin: 80 }
+    candu6: { rated: 728, up: 2.8 * 5, down: 2.8 * 5, win: 300, mwMin: 80 },
+    // 7号機: 負荷変化 5 %/分 (IAEA ARIS GTHTR300 の負荷追従の計算、GIF 2019 高温ガス炉の柔軟性)。昇温・降温の限度は、根拠になる資料が無いので見ない
+    gthtr300: { rated: 275, mwMin: 13.75 }
   };
   function updateNew(c) {
     return function (sim, s, dt) {
@@ -226,13 +228,14 @@
       if (!s.brk || prot) { st.hold = 60; st.last = null; st.b = room; }
       else if (st.hold > 0) { st.hold -= dt; st.last = s.elecMW; }
       else {
-        if (st.last == null) st.last = s.elecMW;
+        if (st.last == null) st.last = s.elecMW; if (st.b == null) st.b = room;
         // 出力計の揺れで枠を減らさないよう、0.5% より小さい動きはためてから数える
         var d = Math.abs(s.elecMW - st.last); if (d < c.rated * 0.005) d = 0; else st.last = s.elecMW;
         st.b = Math.min(room, st.b + c.mwMin * dt / 60) - d;
         if (st.b < 0) { st.b = 0; if (!st.ld) { st.ld = true; st.ldCount++; sim._event('OPLIM', '負荷変化率 超過 (限度 ' + c.mwMin + ' MW/分)'); } }
         else if (st.ld && st.b > room * 0.95) { st.ld = false; sim._event('OPLIM', '負荷変化率 制限内に復帰'); }
       }
+      if (!c.up) return;
       st.acc += dt; if (st.acc < 10) return; st.acc = 0;
       if (s.powerFrac > 0.05 || sim.t < (st.quiet || 0)) { st.tq = []; st.over = null; return; }   // 出力運転中の温度は出力で決まる
       var T = s.tIn, q = st.tq, i, o = null;
@@ -263,7 +266,7 @@
   }
 
   function install() {
-    [['PowerPlantSimVVER1200', 'vver1200'], ['PowerPlantSimCANDU6', 'candu6']].forEach(function (p) { var E = global[p[0]]; if (E && E.Simulator) hookSim(E.Simulator.prototype, updateNew(NEW_CFG[p[1]])); });
+    [['PowerPlantSimVVER1200', 'vver1200'], ['PowerPlantSimCANDU6', 'candu6'], ['PowerPlantSimGTHTR', 'gthtr300']].forEach(function (p) { var E = global[p[0]]; if (E && E.Simulator) hookSim(E.Simulator.prototype, updateNew(NEW_CFG[p[1]])); });
     var P = global.PwrBOP;
     if (P && P.PwrBOP) hookProto(P.PwrBOP.prototype, update);
     var Q = global.BwrBOP;

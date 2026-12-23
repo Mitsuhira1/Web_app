@@ -188,7 +188,7 @@
       for (i = 0; i < 4; i++) { D["l" + i] = fd(g.sgLevel[i], 2); D["q" + i] = f0(g.qSg[i]); S["p" + i] = g.pumpOn[i]; V["ms" + i] = g.msiv[i]; V["ba" + i] = { pos: g.bruA[i] }; fv += g.feedValve[i] / 4; ge += g.ge[i] / 4; }
       D.pp = fd(g.p1, 2); D.pl = f0(g.pzrLevel * 100); o.p.ht = g.pzrHeater > 0.01; o.p.sp = g.pzrSpray > 0.01; D.pw = fd(g.powerFrac * 100, 1); D.mwt = f0(g.thermalMW); D.to = fd(g.tOut, 1); D.ti = fd(g.tIn, 1); D.bo = fd(g.boron, 2);
       S.spot = g.spot; V.ge = !g.geIso; D.ge = f0(ge * 100); S.rhr = g.rhrOn;
-      bopSet(o, g, fc, { cv: g.gv, bp: g.bruK, ft: 225, fv: fv, fp: g.feedPumps });
+      bopSet(o, g, fc, { cv: g.gv, bp: g.bruK, ft: g.feedT == null ? 225 : g.feedT, fv: fv, fp: g.feedPumps });
     }
   };
   // ==================== 7号機 GTHTR300 ====================
@@ -234,13 +234,12 @@
       return m;
     },
     set: function (o, g) {
-      var D = o.d, S = o.s, i, nf = g.precoolFans;
+      var D = o.d, S = o.s, i;
       D.vcs = fd(g.vcsMW, 2); D.pw = fd(g.powerFrac * 100, 1); D.mwt = f0(g.thermalMW); D.tf = f0(g.tFuel); D.tg = f0(g.tGraph); D.pr = fd(g.p, 2); D.ri = f0(g.rodIn * 100); o.p.rss = g.rssTripped; S.scs = g.scs;
-      D.to = f0(g.tCoreOut); D.ti = f0(g.tCoreIn); D.tt = f0(g.tTurbOut); D.rh = f0(U.gthtr300.rh(g)); D.ci = fd(g.tCompIn, 1); D.co = f0(g.tCompOut); D.fl = f0(g.flow); D.qr = f0(g.flow * 5.193 * Math.max(0, g.tCoreIn - g.tCompOut) / 1000); D.qp = f0(g.qPrecool);
-      for (i = 0; i < 4; i++) S["fan" + i] = i < nf;
-      D.wt = f0(g.wT); D.wc = f0(g.wC); o.v.by = { pos: g.bypass }; D.by = f0(g.bypass * 100); D.mw = f0(g.elecMW); D.rpm = f0(g.rpm); S.brk = g.brk; S.sfc = g.sfc; D.tk = f0(g.tank * 100); D.in = f0(g.inv * 100); o.v.iv = { pos: Math.abs(g.inv - g.invTarget) > 0.005 ? 0.5 : 0 };
-    },
-    rh: function (g) { return g.tCompIn + (g.flow > 1 ? g.qPrecool * 1000 / (g.flow * 5.193) : 0); }   // 再生器 低圧側出口 = 前置冷却器入口 (前置冷却器の熱の釣り合い)
+      D.to = f0(g.tCoreOut); D.ti = f0(g.tCoreIn); D.tt = f0(g.tTurbOut); D.rh = f0(g.tRecOut); D.ci = fd(g.tCompIn, 1); D.co = f0(g.tCompOut); D.fl = f0(g.flow); D.qr = f0(g.flowMain * 5.193 * Math.max(0, g.tRecHp - g.tCompOut) / 1000); D.qp = f0(g.qPrecool);
+      for (i = 0; i < 4; i++) S["fan" + i] = g.fanOn[i];
+      D.wt = f0(g.wT); D.wc = f0(g.wC); o.v.by = { pos: g.bypass }; D.by = f0(g.bypass * 100); D.mw = f0(g.elecMW); D.rpm = f0(g.rpm); S.brk = g.brk; S.sfc = g.sfc; D.tk = f0(g.tank / 1.5 * 100); D.in = f0(g.inv * 100); o.v.iv = { pos: Math.abs(g.inv - g.invTarget) > 0.005 ? 0.5 : 0 };
+    }
   };
 
   var A = U[u], M = A.build(); hops(M);

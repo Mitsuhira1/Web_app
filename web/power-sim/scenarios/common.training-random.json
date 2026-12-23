@@ -8,7 +8,8 @@
     "bwr",
     "steam",
     "gtcc",
-    "hydro"
+    "hydro",
+    "gthtr300"
   ],
   "category": "training",
   "priority": "P1",
@@ -528,6 +529,112 @@
                 "ja": "発電機 1 台 トリップ。",
                 "en": "One generating unit tripped.",
                 "ru": "Отключился гидроагрегат."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "sev": 2,
+        "weight": 3,
+        "plants": [
+          "gthtr300"
+        ],
+        "do": [
+          {
+            "fault": {
+              "type": "sensor",
+              "channel": "tout",
+              "mode": "drift",
+              "value": 0.01
+            }
+          }
+        ]
+      },
+      {
+        "sev": 2,
+        "weight": 2,
+        "plants": [
+          "gthtr300"
+        ],
+        "do": [
+          {
+            "fault": {
+              "type": "sensor",
+              "channel": "pressure",
+              "mode": "bias",
+              "value": 0.4
+            }
+          }
+        ]
+      },
+      {
+        "sev": 1,
+        "weight": 2,
+        "plants": [
+          "gthtr300"
+        ],
+        "do": [
+          {
+            "fault": {
+              "type": "fan.loss",
+              "value": 1
+            }
+          }
+        ]
+      },
+      {
+        "sev": 1,
+        "weight": 2,
+        "plants": [
+          "gthtr300"
+        ],
+        "do": [
+          {
+            "fault": {
+              "type": "amb.hot",
+              "value": 0
+            },
+            "rampTo": 14,
+            "rampSec": 1800
+          }
+        ]
+      },
+      {
+        "sev": 2,
+        "weight": 2,
+        "plants": [
+          "gthtr300"
+        ],
+        "do": [
+          {
+            "fault": {
+              "type": "he.leak",
+              "value": 0.08
+            }
+          }
+        ]
+      },
+      {
+        "sev": 3,
+        "weight": 1,
+        "plants": [
+          "gthtr300"
+        ],
+        "do": [
+          {
+            "fault": {
+              "type": "grid.sag",
+              "value": 0.55
+            }
+          },
+          {
+            "say": {
+              "role": "RO",
+              "text": {
+                "ja": "発電機 同期外れ。遮断器 開放。",
+                "en": "Generator out of step. Breaker open.",
+                "ru": "Генератор выпал из синхронизма. Выключатель отключён."
               }
             }
           }
