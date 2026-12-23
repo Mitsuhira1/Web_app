@@ -273,7 +273,8 @@
   Simulator.prototype._sub = function (h) {
     var d = DEF, i;
     // --- RRS: 出力目標と液体ゾーン・調整棒
-    if (this.setback) { this.powerSet = Math.max(this.setback.to, Math.min(this.powerSet, this.n) - this.setback.rate * h); if (this.n <= this.setback.to + 0.005) { this._event('SETBACK_END', 'セットバック 終了'); this.setback = null; } }
+    if (this.setback) { if (this.powerSet > this.setback.to) this.powerSet = Math.max(this.setback.to, Math.min(this.powerSet, this.n) - this.setback.rate * h);   // 運転員がもっと低い目標にした時は、その値のまま
+      if (this.n <= this.setback.to + 0.005) { this._event('SETBACK_END', 'セットバック 終了'); this.setback = null; } }
     if (this.mode === 'normal' && this.brk && !this.setback) {          // 通常モード: BPC が主蒸気圧を保つよう出力目標を動かす
       var pe = d.steamP - this.steamP; this._bpcI = clamp((this._bpcI || 0) + pe * 0.004 * h, -0.2, 0.2);
       this.powerSet = clamp((this.steamFlow - (this._svFlow || 0)) / d.steamFlowRated + pe * 0.3 + this._bpcI, 0.02, this._nMax());   // 蒸気流量の先行 + 主蒸気圧の PI

@@ -1,5 +1,5 @@
 /* 5号機の手順書(docs/html/*-candu6.html)が盤と合っているか。node tools/test_manual_candu6.js
- *  - 警報処置手順書 24 枚の題・並びが、盤の警報窓(candu6/candu6-ui.js の ALARMS)と同じ
+ *  - 警報処置手順書 25 枚の題・並びが、盤の警報窓(candu6/candu6-ui.js の ALARMS)と同じ
  *  - 停止系の信号・設定値(OM-CANDU6-05)が、盤の表(candu6-tabs.js の SD1・SD2)と計算(engine-candu6.js の _protect)に合う
  *  - 文中の盤の番号(NN-NN)が、5号機の画面・部品のどこかにある
  *  - 文書番号のつなぎ先の頁がある・「手順 N」の N がある・手順書の窓に 5号機がある・PDF 5 冊がある */
@@ -12,21 +12,21 @@ const ui = rd("candu6/candu6-ui.js"), tabs = rd("candu6/candu6-tabs.js"), eng = 
 // 警報窓
 const tile = [...ui.match(/var ALARMS = \[([^]*?)\n {2}\];/)[1].matchAll(/\['([A-Z0-9_]+)', '([^']+)'\]/g)].map(m => sq(m[2]));
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1])));
-ok(tile.length === 24 && wd.length === 24, "警報窓 24 枚");
+ok(tile.length === 25 && wd.length === 25, "警報窓 25 枚");
 tile.forEach((n, i) => { if (n !== wd[i]) ok(false, `ARP-CANDU6-${String(i + 1).padStart(2, "0")} 盤「${n}」 手順書「${wd[i]}」`); });
 // 停止系の盤の警報窓(62-41)
-const an2 = [...tabs.match(/ann\('62-41', \[(.*?)\]\]\)/)[1].matchAll(/\['([^']+)', 'an/g)].map(m => sq(m[1])), t25 = sq(txt(H.alarm.slice(H.alarm.indexOf('id="ARP-CANDU6-25"'), H.alarm.indexOf('id="ARP-CANDU6-26"'))));
+const an2 = [...tabs.match(/ann\('62-41', \[(.*?)\]\]\)/)[1].matchAll(/\['([^']+)', 'an/g)].map(m => sq(m[1])), t25 = sq(txt(H.alarm.slice(H.alarm.indexOf('id="ARP-CANDU6-26"'), H.alarm.indexOf('id="ARP-CANDU6-27"'))));
 const l2 = an2.filter(n => !t25.includes(n)); ok(an2.length === 12 && !l2.length, "停止系の盤の警報窓 12 枚 " + l2.join(" "));
 // 停止系の設定値
 const s5 = sq(txt(H.manual.slice(H.manual.indexOf('id="OM-CANDU6-05"'), H.manual.indexOf('id="OM-CANDU6-06"'))));
 const sd = [...tabs.matchAll(/\['[^']+', '([^']+)', '([ab])\d'\]/g)].map(m => sq(m[1])), ls = sd.filter(v => !s5.includes(v));
-ok(sd.length === 12 && !ls.length, `停止系の設定値 ${sd.length} 個が OM-CANDU6-05 にある ${ls.join(" ")}`);
-const pro = eng.slice(eng.indexOf("prototype._protect")), num = [[/this\.n > 1\.22\)/, "122%"], [/this\.n > 1\.25\)/, "125%"], [/logRate > 10 && this\.n > 1e-5/, "10%/s"], [/logRate > 15/, "15%/s"], [/htP > 10\.7/, "10.7MPa"], [/htP > 11\.0/, "11.0MPa"], [/htP < 8\.6/, "8.6MPa"], [/htP < 7\.0/, "7.0MPa"], [/flowFrac < 0\.7 /, "70%"], [/x < -1\.2;/, "−1.2m"], [/x < -1\.6;/, "−1.6m"], [/pzrLevel < 0\.08/, "8%"], [/1\.08 \* nCal/, "108%"], [/1\.04 \* nCal/, "104%"], [/z > 0\.95/, "95%"], [/tMod > 75/, "75℃"]];
+ok(sd.length === 13 && !ls.length, `停止系の設定値 ${sd.length} 個が OM-CANDU6-05 にある ${ls.join(" ")}`);
+const pro = eng.slice(eng.indexOf("prototype._protect")), num = [[/this\.n > 1\.22\)/, "122%"], [/this\.n > 1\.25\)/, "125%"], [/logRate > 10 && this\.n > 1e-5/, "10%/s"], [/logRate > 15/, "15%/s"], [/htP > 10\.7/, "10.7MPa"], [/htP > 11\.0/, "11.0MPa"], [/htP < 8\.6/, "8.6MPa"], [/htP < 7\.0/, "7.0MPa"], [/flowFrac < 0\.7 /, "70%"], [/x < -1\.2;/, "−1.2m"], [/x < -1\.6;/, "−1.6m"], [/pzrLevel < 0\.08/, "8%"], [/1\.08 \* nCal/, "108%"], [/1\.04 \* nCal/, "104%"], [/zMax > 0\.95/, "95%"], [/tMod > 75/, "75℃"], [/tMod > 87/, "87℃"]];
 const l3 = num.filter(([r, t]) => !r.test(pro) || !s5.includes(t)).map(a => a[1]); ok(!l3.length, `計算の設定値 ${num.length} 個 ${l3.join(" ")}`);
 // 盤の番号
 const tags = new Map(); for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(?<![\d-])(\d\d-\d\d)(?![\d-])/g)) tags.set(m[1], k);
-// 繰り返しで作る番号(13-2n・13-5n・13-6n・36-1n・36-2n・37-1n)は、画面と同じ数だけ足す
-const gen = []; for (let i = 2; i <= 5; i++) gen.push("13-2" + i, "13-6" + i, "36-2" + i, "37-1" + i); for (let i = 2; i <= 8; i++) gen.push("13-5" + i); for (let i = 1; i <= 4; i++) gen.push("36-1" + i);
+// 繰り返しで作る番号(12-3n・13-5n・13-6n・36-1n・36-2n・37-1n)は、画面と同じ数だけ足す
+const gen = []; for (let i = 2; i <= 5; i++) gen.push("12-3" + i, "13-6" + i, "36-2" + i, "37-1" + i); for (let i = 2; i <= 8; i++) gen.push("13-5" + i); for (let i = 1; i <= 4; i++) gen.push("36-1" + i);
 const miss = [...tags].filter(([t]) => !all.includes(t) && !gen.includes(t)); ok(!miss.length, `盤の番号 ${tags.size} 種が盤にある ${miss.map(m => m.join(":")).join(" ")}`);
 // 文書番号のつなぎ
 let n = 0; const bad = []; for (const k of books) for (const m of H[k].matchAll(/href="(?:([a-z]+)-candu6\.html)?#([A-Z]+-CANDU6-\d\d)"/g)) { n++; if (!H[m[1] || k].includes(`id="${m[2]}"`)) bad.push(k + ":" + m[2]); }
