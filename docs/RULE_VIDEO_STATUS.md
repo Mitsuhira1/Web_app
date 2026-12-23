@@ -10,7 +10,7 @@
 - 作り終えて公開したら: `[ ]` を `[x]` にし、本数・動画の名前・台本・公開日・作った AI を書く。手引き 10 章の表も直す。
 - 並びはメニューの順(`js/app.js` の `ORDER`)。ID は `js/rules-steps.js` の名前。見本の HTML(`docs/mockups/rules-video/<名前>-rules.html`)が ID と違う物は「見本」に書いた。
 
-最終更新: 2026-12-23(更新済み 4 / 全 61、作成済み・未アップ 6)
+最終更新: 2026-12-23(更新済み 9 / 全 61、作成済み・未アップ 1)
 
 ## 一覧
 - [x] **将棋**(`shogi`) — 7 本 `sh-v2-step1` `sh-v2-step2` `sh-v2-step3` `sh-v2-step4` `sh-v2-step5` `sh-v2-step6` `sh-v2-step7` ・台本 `tools/rule_video/shogi.cjs` ・2026-11-28 公開(Claude)
@@ -65,13 +65,13 @@
 - [ ] **ラミィキューブ**(`rummikub`) — 旧版 3 本 `rm-step1` `rm-step2-v2` `rm-step3`
 - [ ] **ペグ・ソリティア**(`pegsolitaire`) — 旧版 3 本 `pg-step1` `pg-step2` `pg-step3`
 - [ ] **胸毛絶体絶命**(`munage`) — 旧版 3 本 `mg-step1` `mg-step2` `mg-step3`
-- [ ] **コヨーテ**(`coyote`) — 作成済み・未アップ 5 本 `cy-v3-step1`〜`cy-v3-step5` ・台本 `tools/rule_video/coyote.cjs` ・2026-12-22 作成(Claude。新しい盤面で録り直し)
-- [ ] **スカル**(`skull`) — 作成済み・未アップ 5 本 `sk-v3-step1`〜`sk-v3-step5` ・台本 `tools/rule_video/skull.cjs` ・2026-12-22 作成(Claude。新しい盤面で録り直し)
+- [x] **コヨーテ**(`coyote`) — 5 本 `cy-v3-step1`〜`cy-v3-step5` ・台本 `tools/rule_video/coyote.cjs` ・2026-12-22 作成(Claude。新しい盤面で録り直し) ・2026-12-23 公開
+- [x] **スカル**(`skull`) — 5 本 `sk-v3-step1`〜`sk-v3-step5` ・台本 `tools/rule_video/skull.cjs` ・2026-12-22 作成(Claude。新しい盤面で録り直し) ・2026-12-23 公開
 - [ ] **ライアーズダイス**(`liarsdice`) — 旧版 3 本 `ld-step1-v2` `ld-step2` `ld-step3`
-- [ ] **インカの黄金**(`incangold`) — 作成済み・未アップ 5 本 `ig-v3-step1`〜`ig-v3-step5` ・台本 `tools/rule_video/five.cjs` ・2026-12-23 作成(Claude。新しい盤面で録り直し)
-- [ ] **6ニムト**(`take6`) — 作成済み・未アップ 6 本 `t6-v3-step1`〜`t6-v3-step6` ・台本 `tools/rule_video/five.cjs` ・2026-12-23 作成(Claude。新しい盤面で録り直し)
+- [x] **インカの黄金**(`incangold`) — 5 本 `ig-v3-step1`〜`ig-v3-step5` ・台本 `tools/rule_video/five.cjs` ・2026-12-23 作成(Claude。新しい盤面で録り直し) ・2026-12-23 公開
+- [x] **6ニムト**(`take6`) — 6 本 `t6-v3-step1`〜`t6-v3-step6` ・台本 `tools/rule_video/five.cjs` ・2026-12-23 作成(Claude。新しい盤面で録り直し) ・2026-12-23 公開
 - [ ] **ブロックス**(`blokus`) — 旧版 3 本 `bk-step1-v3` `bk-step2-v2` `bk-step3-v2`
 - [ ] **コリドール**(`quoridor`) — 旧版 3 本 `qd-step1-v2` `qd-step2-v3` `qd-step3-v2`
-- [ ] **バトルシップ**(`battleship`) — 作成済み・未アップ 5 本 `bs-v4-step1`〜`bs-v4-step5` ・台本 `tools/rule_video/battleship.cjs` ・2026-12-22 作成(Claude。新しい盤面で録り直し)
+- [x] **バトルシップ**(`battleship`) — 5 本 `bs-v4-step1`〜`bs-v4-step5` ・台本 `tools/rule_video/battleship.cjs` ・2026-12-22 作成(Claude。新しい盤面で録り直し) ・2026-12-23 公開
 - [ ] **チンチロリン**(`chinchiro`) — 旧版 3 本 `cc-step1-v6` `cc-step2-v5` `cc-step3-v5`
 

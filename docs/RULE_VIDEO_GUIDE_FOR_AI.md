@@ -191,11 +191,11 @@ ffmpeg -v error -y -ss 12 -i out.mp4 -frames:v 1 -vf scale=960:-1 one.png
 | マンカラ(mancala) | **済**(2026-11-28 公開) | mc-v3-step1・mc-v2-step2〜6(6 本) | `tools/rule_video/mancala.cjs` |
 | 大富豪(daifugo) | **済**(2026-11-28 公開) | df-v2-step1〜5,7,8・df-v3-step6(8 本) | `tools/rule_video/daifugo.cjs` |
 | 将棋(shogi) | **済**(2026-11-28 公開) | sh-v2-step1〜7(7 本) | `tools/rule_video/shogi.cjs` |
-| スカル(skull) | 作成済み・公開待ち(2026-12-22) | sk-v3-step1〜5(5 本) | `tools/rule_video/skull.cjs`(共通 `nine.cjs`) |
-| コヨーテ(coyote) | 作成済み・公開待ち(2026-12-22) | cy-v3-step1〜5(5 本) | `tools/rule_video/coyote.cjs`(共通 `nine.cjs`) |
-| バトルシップ(battleship) | 作成済み・公開待ち(2026-12-22) | bs-v4-step1〜5(5 本) | `tools/rule_video/battleship.cjs`(共通 `nine.cjs`) |
-| 6ニムト(take6) | 作成済み・公開待ち(2026-12-23) | t6-v3-step1〜6(6 本) | `tools/rule_video/five.cjs` |
-| インカの黄金(incangold) | 作成済み・公開待ち(2026-12-23) | ig-v3-step1〜5(5 本) | `tools/rule_video/five.cjs` |
+| スカル(skull) | 公開済み(2026-12-23) | sk-v3-step1〜5(5 本) | `tools/rule_video/skull.cjs`(共通 `nine.cjs`) |
+| コヨーテ(coyote) | 公開済み(2026-12-23) | cy-v3-step1〜5(5 本) | `tools/rule_video/coyote.cjs`(共通 `nine.cjs`) |
+| バトルシップ(battleship) | 公開済み(2026-12-23) | bs-v4-step1〜5(5 本) | `tools/rule_video/battleship.cjs`(共通 `nine.cjs`) |
+| 6ニムト(take6) | 公開済み(2026-12-23) | t6-v3-step1〜6(6 本) | `tools/rule_video/five.cjs` |
+| インカの黄金(incangold) | 公開済み(2026-12-23) | ig-v3-step1〜5(5 本) | `tools/rule_video/five.cjs` |
 | ほかの 52(下の一覧) | まだ(以前の作り方の動画 3 本ずつ。2 章の問題がある) | `<略号>-step1〜3.mp4` | なし |
 
 まだのゲーム(`js/rules-steps.js` の ID): gogo・reversi・connect4・gomoku・hex・morris・checkers・chess・dots・hitblow・hare・chinese・ludo・backgammon・go・yacht・mahjong・life・hanafuda・sevens・memory・speed・poker・holdem・blackjack・uno・solitaire・spider・slide・bunyo・pakuris・mine・mineVersus・bozu・wolf・roulette・war・takoyaki・butanoshippo・oldmaid・hearts・ginrummy・vulture・goita・quarto・geister・rummikub・pegsolitaire・munage・liarsdice・blokus・quoridor・chinchiro
