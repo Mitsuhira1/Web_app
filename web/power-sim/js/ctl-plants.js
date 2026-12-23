@@ -81,6 +81,10 @@
   // 正方形の押ボタンの字: 元の日本語に空白がある名前(「パージ 開始」など)は、空白の所でだけ折り返す(単語の途中で折れない)。空白の無い名前は今までどおり
   [].forEach.call(document.querySelectorAll("button"), function (b) { if (/\S \S/.test(PPCtl.src(b))) b.setAttribute("data-kw", ""); });
   var C = CFG[PLANT]; if (!C) return;
+  // 計数音(js/instr-sound.js。原子力の号機だけ): 聞くチャンネルと分周
+  if (document.querySelector("[data-cntch]")) C.sel = (C.sel || []).concat([
+    { b: [].map.call(document.querySelectorAll("[data-cntch]"), function (e) { return '[data-cntch="' + e.dataset.cntch + '"]'; }), step: true },
+    { b: [0, 1, 2, 3, 4].map(function (i) { return '[data-cntdiv="' + i + '"]'; }), step: true }]);
   function q(s) { return [].slice.call(document.querySelectorAll(s)); }
   (C.sel || []).forEach(function (g) {
     // 同じ組が盤に何か所かある時は、それぞれに

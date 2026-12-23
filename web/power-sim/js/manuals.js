@@ -906,12 +906,14 @@
         ['模擬速度（停止 / ×1 / ×5 / ×20）', '上の帯の「設定」で開くウィンドウで進行速度を切替できます。プラント切替・水力「初期状態」でも選択中の速度が引き継がれます。'],
         ['主操作盤 / 系統図タブ', 'タブ切替や初期条件変更は URL に同期され、再読込しても状態を保ちます。'],
         ['ブザー止 / 確認', '「ブザー止」は消音のみ（未確認点滅を維持）、「確認」で警報の点滅を止めます。'],
+        ['計器の音（警報ではない音）', '不規則な「ピッ」＝中性子の計数音（原子力のみ。起動・停止中に鳴り、中性子が増えると速くなる。核計装タブの「計数音」で検出器と分周（何カウントに 1 回鳴らすか）を選ぶ）。5 秒ごとの低い「コト」＝記録計が紙に打点する音。「ジジジッ」＝警報・遮断器・機器の起動停止をプリンタが 1 行印字する音。'],
         ['スマホ・狭幅表示', '画面幅 860px 以下では縦積み拡大モードになり、右上の「全体盤面 / 拡大表示」で 1 タップ切替できます。']
       ]
     },
     en: {
       title: 'Common Simulator Controls (Top Bar & Keyboard)',
       items: [
+        ['Instrument Sounds (not alarms)', 'Irregular beep: neutron count audio (nuclear units only; heard during startup and shutdown, faster as neutrons increase; choose the detector and divider in COUNT AUDIO on the nuclear instrumentation tab). Low knock every 5 s: chart recorder printing a dot. Buzzing burst: printer logging one line for an alarm, breaker or equipment start/stop.'],
         ['SIM RATE (PAUSE / ×1 / ×5 / ×20)', 'Set in the Settings window (top bar); preserved across plant switches and Hydro reset.'],
         ['MAIN CONTROL / DIAGRAM Tabs', 'Active tab, IC, and rate sync to the URL so reloading keeps your current view.'],
         ['Recorder DATA Button', 'Units 2–6 provide a DATA popover table next to the recorder header (press Escape to close).'],

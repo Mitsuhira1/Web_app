@@ -113,7 +113,7 @@
   // 核計装タブ・引抜阻止(2026-12-08 第2段階)。АКНП = аппаратура контроля нейтронного потока。警報の札の番号(ROD_BLOCK など)も
   Object.assign(PH, {
     "NUCLEAR INSTR": "АКНП", "SOURCE RANGE": "ПУСК. ДИАП.", "INTERMEDIATE RANGE": "ПРОМ. ДИАП.", "POWER RANGE": "ЭНЕРГ. ДИАП.",
-    "ROD BLOCK": "ЗАПР. ИЗВЛ.", "COUNT TIME": "ВРЕМЯ СЧЁТА", "OVER": "ЗАШК.", "PERIOD SHORT": "ПЕР. МАЛ", "FLOW LOW": "РАСХ. НИЗК.", "SUR HIGH": "СКОР. ВЫС.",
+    "ROD BLOCK": "ЗАПР. ИЗВЛ.", "COUNT TIME": "ВРЕМЯ СЧЁТА", "COUNT AUDIO": "ЗВУК СЧЁТА", "DIVIDER": "ДЕЛИТЕЛЬ", "DETECTOR": "ДЕТЕКТОР", "OVER": "ЗАШК.", "PERIOD SHORT": "ПЕР. МАЛ", "FLOW LOW": "РАСХ. НИЗК.", "SUR HIGH": "СКОР. ВЫС.",
     "FLUX HIGH": "ПОТОК ВЫС.", "DET FAULT": "ДЕТ. НЕИСП.", "DET FAIL": "ДЕТ. ОТКАЗ", "DET DEV": "ДЕТ. ОТКЛ.", "RANGE IN USE": "ДИАП. В РАБОТЕ",
     "MAIN CIRC FLOW": "РАСХОД КМПЦ", "SR-A SUR": "SR-A СК. ПУСКА", "SR-B SUR": "SR-B СК. ПУСКА",
     "ROD_BLOCK": "ЗАПРЕТ_ИЗВЛ", "SUR_HIGH": "СК_ПУСКА_ВЫС", "PERIOD_SHORT": "ПЕРИОД_МАЛ", "FLUX_HIGH": "ПОТОК_ВЫС", "DET_FAIL": "ДЕТ_ОТКАЗ", "DET_DEV": "ДЕТ_ОТКЛ",
