@@ -1111,7 +1111,7 @@
   }
 
   // 新しい書式の手順書(tools/manual/)がある号機は 5 冊
-  var PROC_KEYS = { pwr: true, bwr: true, rbmk: true, vver1200: true, gthtr300: true, candu6: true, bn800: true };
+  var PROC_KEYS = { pwr: true, bwr: true, rbmk: true, vver1200: true, gthtr300: true, candu6: true, bn800: true, steam: true };
   function docKinds(key) {
     return PROC_KEYS[key] ? ['overview', 'emergency', 'alarm', 'quickstart', 'manual', 'guide'] : ['overview', 'manual', 'quickstart', 'emergency'];
   }
