@@ -1,0 +1,115 @@
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+<system-reminder>
+<tools-used-before-summary>Bash, Read, SendUserFile, Skill, TaskCreate, TaskUpdate, ToolSearch, WebSearch, Write, mcp__claude-code-remote__list_environments, mcp__memory__marker_only_not_a_tool_call, mcp__memory__memory_list, mcp__memory__memory_read</tools-used-before-summary>
+</system-reminder>
+Summary:
+## 1. Primary Request and Intent
+**今の依頼(最新・原文)**: 「公開してよい、ほかの9基と余熱除去の計算も進めて」
+直前の私の問いは「2号機の手順書5冊を公開ページに出すこと、ほかの9基の手順書も同じ形に作り直すこと、2号機の余熱除去の計算を直すこと、この3つを進めてよいですか?」。これへの許可なので、やることは次の3つ:
+1. **2号機の手順書5冊を公開** → **完了**(公開ブランチ `ccr-efc07031-6exjqs` に f25f2b6、Actions run 51062291791 が success。ユーザーへの完了報告はまだしていない)。
+2. **2号機の余熱除去(RHR)の計算を直し、手順書を低温停止まで延ばす** → 作業中(コードはまだ何も変えていない)。
+3. **ほかの9基の手順書を同じ形(5冊)で1基ずつ作り直す** → 未着手。
+- CLAUDE.md の「マニュアルの PDF は別の AI が作る。Claude は作らない」は、この書き直しについてユーザーが例外を認めた(「君がやって」)。CLAUDE.md は書き換えていない。
+- **次に出来る物(RHR の直し・9基の手順書)の公開は、出来てからあらためて許可を聞く**(今回の「公開してよい」は2号機の5冊について)。
+
+これより前の依頼(構造図・物理の直し・英語表示・保存の読込・4号機の記録計・マニュアルの見直し・見本・2号機1基分)はすべて完了。
+
+## 2. Key Technical Concepts / 守る決まり
+- 号機番号: 1 RBMK・2 PWR・3 BWR・4 BN-800・5 CANDU6・6 VVER1200・7 GTHTR300・8 汽力(steam)・9 GTCC・10 揚水(hydro)。
+- **返事は必ず日本語**。画像は `/home/user/Web_app/.preview/`(コミットされない)に置き SendUserFile で1枚ずつ、それぞれ日本語の説明つき。判断してほしい物は1件1枚(番号・題・何をどう変えたか・決めてほしいこと・前後を並べて1枚に)。「決めてほしいこと」は返事の最後の1か所に【1】【2】形式(「1.」を使わない)。先に画像を全部送り、その後に続いた文を書く。許可を求める文は独立した最後の段落(対象と行き先を平易な言葉で、リンクなし)。チェックリストは返事に貼らず `docs/CHECKLIST_PENDING.md`(リポジトリ直下 docs、先頭へ。次の番号は QP78〜)。明らかなことを長く書かない。人の代名詞は中立。
+- 案・見本は画像で見せる。いらないボタンは置かない。表示の文字を書き換えない。盤の外枠の大きさは変えない。1つの号機を直したら他の号機も同じ所を確かめる。**立場(当直長・技師長など)は作らない**(手順書でも「運転員」だけ。難易度名「当直長」・マルチのロールは既存機能なので可)。結果を演出しない。物理的にあり得ない動きはダメ。承認欄などを捏造しない。
+- git: 作業ブランチ `claude/charming-allen-2dggmc`。公開ブランチ `ccr-efc07031-6exjqs`(プッシュで GitHub Pages に出る。**別のセッションも頻繁にプッシュしている** → 公開の直前に必ず fetch し、`git merge` で取り込んでから。force push しない)。公開はユーザーの許可がある時だけ。プッシュ後は `gh api "repos/mitsuhira1/web_app/actions/runs?branch=ccr-efc07031-6exjqs&per_page=4"` で自分のコミットの成功を確かめてから「公開した」と言う。PR は頼まれた時だけ。コミット文末尾に `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` と `Claude-Session: https://claude.ai/code/session_01EAdv11tVLxugcn7yQQgcXd`。モデル名をコード・コミット本文等に書かない(指定行以外)。
+- 取り込みで README4AI と CHECKLIST_PENDING は毎回先頭でぶつかる → `$S/both.py`(両方を残す)で解決 → `git add` → `git commit --no-edit`。
+- 個人情報(メール・名前等)をファイル・コミット・外部サービスに入れない。`web/pc/` は変えない。自分が起動したプログラムだけ PID で止める。サブエージェントはユーザーが頼んだ時だけ。自分が作っていない物を消す前に中身を見る(ユーザーが触れていない物が入っていれば先に聞く)。
+- システムからの指示: 遅いコマンドは分けて同じ呼び出しの中で並列に(CPU は4つ。並べすぎると時間切れになる)、確認用スクリプトは1本1分程度に(試験は省かない)。長く黙っている時は数語で今していることを伝える。次の一手の前に、このセッションでユーザーが直した・頼んだことに合っているか確かめる。
+- 作業したら `README4AI_Claude_Codex_Antigravity.md` 5章の先頭に短く記録。
+- NRC のサイトは自動取得を断られたので開かない・回避しない。
+- 記憶(memory)は1件だけ(今回も読んだ): 盤の字は今の盤面フォント Power Panel Maru が良い。Meiban が出るように直すのは「だめ」(`css/font.css` 先頭のコメントの書き間違いを直さない)。他に保存する依頼は無い。
+- 画像処理を足したら Edge の確認が要る(手元は Chromium だけ)。
+- 「Tool loaded.」「[Image: original …]」は自動メッセージで依頼ではない。ユーザーの PC は接続されていない(必要な時だけ list_computer_folders)。
+- 環境に入れた物: `apt` の fonts-noto-cjk・fonts-ipaexfont-*、`pip install fonttools brotli`(pyftsubset)。コンテナが替わると要再導入。
+- ヒアドキュメントの中に `rm`/`.remove()` 風の文字を含む複雑な bash は安全検査で止まることがある → Write ツールでファイルに書いてから動かす。`node build.js … | head` は EPIPE で組版が途中で止まるので head を付けない。
+
+## 3. Files and Code Sections
+`S=/tmp/claude-0/s/089533778406/scratchpad`。作業場所 `/home/user/Web_app/web/power-sim`(cwd が変わるので毎回 cd)。作業ツリーは clean、HEAD=f25f2b6(作業・公開とも同じ)。
+
+**組版** `tools/manual/build.js`: `cd web/power-sim && NODE_PATH=$(npm root -g) node tools/manual/build.js pwr [--html] [emergency quickstart alarm manual guide]`(約8秒、HTML と PDF)。今回の追加: 機器番号(PCV-21 など)を行の途中で切らない、表の初めの1・2行だけを頁の終わりに残さない、10⁻¹⁰ などを `<sup>` にする。ブロック: `h/p/tbl(cols,head,rows,{mid,whole})/proc(rows,{check})/S(題,[[操作,期待,ならない時]])/N(注記)/draw(svg)` など。
+**原稿** `tools/manual/pwr/`: `index.js`・`eop.js`(EOP-PWR-00〜10、24頁)・`op.js`(OP-PWR-01〜05、9頁)・`arp.js`(ARP-PWR-01〜20、21頁)・`om.js`(OM-PWR-01〜07、15頁)・`sim.js`(SIM-PWR-01〜03、5頁)・`figs.js`・`figdata.js→figdata.json`。今回の直し: 「ほう素」→「ホウ素」に統一、EOP-05 の ΔI の15分の行、EOP-08 の「MSIV を閉じもう一度開く」→「さらに 2 % ずつ開く」、OM-05 を2頁に収めた(インターロックの節を4へ移動)。RHR を直したら書き直す所: `om.js:36`(余熱除去の起動 200℃以下)・`om.js:130`(起動の条件)、OP-05「停止・冷却」(今は200℃まで)、降温中の加圧器水位(今は23%で「加圧器水位 低」が出る記述)など。
+**紙面** `docs/html/proc.css`・`proc.js`・`docs/html/font/proc-400/700.woff2`。
+**つなぎ** `js/manwin.js`(`PROC_UNITS=["pwr"]`、`openAt(kind,番号)`、画面が低い時は窓の高さを縮める)、`js/manuals.js`(`PROC_KEYS={pwr:true}`)、`js/difficulty.js`(`pa-*` の style.order+1 → `openAt("alarm","ARP-PWR-NN")`。番号が ARP-PWR 固定なので、ほかの号機へ広げる時は号機ごとの記号に直す)。9基を作ったら PROC_UNITS と PROC_KEYS に足す。
+**試験(新規)** `tools/test_manual_pwr.js`: 警報窓20枚の題と並び・盤の番号79種・文書番号のつなぎ約370・PDF5冊・プログラム名が本文に無い。ほかの号機も同じ試験を作る(または共通化)。
+**確認用の道具($S)**: `sheet.js`(`node sheet.js <html名> out.png 初頁 終頁 列数`。4列だと右が切れる)、`win.js`・`win2.js`(窓、6つの画面の大きさ・日英露)、`link.js`(OP→OM)、`menu.js`、`pv.js`・`cmp.js`・`cmp.html`(送る画像作り)、`stopbody.js`(停止/`cool` 冷却を画面のボタンで)、`start.js`、`loop2.js [loop|sbo]`、`sgtr_run2.js`・`sgtr_ui.js`、`rhr.js`・`rhr2.js`、`h.js`(node で `mk(ic)` → run/until/show/al/msgs)、`both.py`(記録の両方残し)。サーバー 8400(ルート web)が動作中、PID 534(`$S/srv.pid`)。
+**余熱除去の計算** `js/plants/engine-pwr.js`:
+- 392〜395行 `startSafety('rhr')`: 条件は `tAvgC <= 200` だけ。`js/pwr-bop.js:1330` に断る文「余熱除去起動不可: 一次系平均温度 <= 200℃ 必要」(英訳は `js/i18n-en-tabs.js:527`)。
+- 738行 `if (this.rhrCmd) this.tAvgC += (45 - this.tAvgC) * (1 - Math.exp(-h / 900));`(初め約620℃/h 相当で速すぎる)、739行 `rhrOutletC = tAvgC - 12`。
+- 483行 `qSG`(`lmtdSG<=0` の時、cold_shutdown 以外は SG から一次系へ逆に熱が流れる)、493行 `tAvgC += (qFC + qPump - qSG)/mcCool*h`、503行 サージは `tAvgC - tAvgPrev`(RHR の冷却が入っていない)、640行 `sgPressureMPa += … / d.sgEnergyCapMJperMPa`(1.2e4 MJ/MPa で一定)、641行 `clamp(0.2, 12)`(120℃で無限の熱源になる)。
+- `js/pwr-bop.js:609` `ccwHeat = 1.0 + thermalFrac*2.5 + (rhrCmd ? 3.5 : 0)`、`js/motor-bus.js:96` rhr は SB 母線。
+
+## 4. Errors and fixes
+- 公開の1回目のプッシュが拒否された(別セッションが直前に公開) → 取り込み直して試験 → プッシュ成功。
+- test_op_limits は並べすぎで110秒の時間切れ → 単独で約127秒で合格。test_pwr_sbo も60秒では切れる(110秒以内なら合格)。
+- サーバーの PID が包みの bash を指していた → `ps -eo pid,args | grep "[h]ttp.server"` で python 本体の PID を確かめて止める。
+- スマホ横向き(844×390)でマニュアルの窓の下が画面の外へ出た → manwin.js で高さを縮めた。
+- 前からの教訓: 負荷を下げる時は制御棒「自動」か濃縮と一緒に。引抜は1回1step。初回のプロフィール画面 `.ppf-ov` は隠してから操作。公開の確認の長い待ちループは「遅い」と指摘された。
+
+## 5. Problem Solving
+**確かめた結果(2号機の手順書)**: test_manual_pwr・test_scenario・test_trouble_plants・test_pwr_condrupt・sbo・sglevel・sgtr・test_op_limits・test_save_load_motors・test_interlocks・test_units_permissives・test_english_browser(pwr) 全部合格。窓は 1280×800(日英)・1280×1024(露)・1920×1080・844×390・390×844 ではみ出し無し、画面エラー無し。OP から OM の番号で運転技術規程の窓が開く。1・3号機は今までの3冊のまま。Edge は未確認。
+
+**RHR の不具合の原因(分析済み)**
+1. RHR が熱収支の外で温度を直に下げる → 冷却の分の収縮がサージに入らず、SG が温め戻す分だけ入る → 加圧器水位が上がり続ける・圧力が飛ぶ。
+2. SG 二次側の dU/dP が一定(1.2e4)なので低圧で熱容量が小さすぎ、1秒刻みで振動。定格では 1.2e4/9.9℃/MPa ≒ 1212 MJ/K 相当。
+3. SG 圧力の下限 0.2 MPa(飽和120℃)で無限の熱源になる → 120〜148℃で頭打ち。
+
+**直し方の案(まだ書いていない)**
+- RHR を除熱量 Q[MW] として 493 行の熱収支に入れる: `Q = 弁開度 × 1.06 MW/K(2系統分、実機の設計値 約0.53 MW/K×2) × (tAvg − CCW温度)`。CCW・海水ポンプが止まっていれば除熱なし(bop から温度と可否を渡す)。冷却器の出口弁は降温が1時間50℃を超えないように自動で絞る(弁の動きは約60秒)。新しい操作ボタンは足さない。出口温度 = T − Q/(約1.63 MW/K)。`ccwHeat` は実際の除熱量に比例(例 `rhrMW*0.07`)。
+- SG の熱容量: `cap(P) = 1.2e4 × dTsat/dP(P)/dTsat/dP(6.89)`(熱容量 約1212 MJ/K 一定)。昇温の時間(約10〜10.5h)・SGTR・SBO・停止の冷却の数値が変わるので、試験と手順の通しをやり直す。変化が大きければ低い圧力だけに限る。
+- SG 圧力が下限の時は二次側の水温(飽和より低い温度)を別に持って追う。冷態の初期条件は、一度 tAvg が SG の飽和温度を超えるまで今までどおり切り離す(`sgLinked` のような印)。
+- 加圧器水位: 充填ポンプが水位の不足分を足す(最大 約6 kg/s、chgPumpOn と chg 弁が条件)。ほかの事故の試験に響かないか確かめる。
+- 圧力の下限を一次系の飽和圧力にする(全体に効かせて試験、壊れるなら低温だけ)。
+- RHR の起動条件に圧力(実機 425 psig ≒ 2.8〜2.9 MPa 以下)を足す案(足すなら断る文の英・露訳も)。スプレイだけで 12.6→2.8 MPa は約114分かかる見込みなので、間に合うかを確かめる。
+- 反応度: 定格の初期条件から 60℃・キセノン無しでも、ホウ素 1500 ppm で約 −3150 pcm の余裕 → 今の手順の濃縮(1,128→1,500 ppm)で低温停止まで足りる見込み。BAT(740ppm で空)の直しは要らない。
+- 60℃付近は RCP 4台の発熱(14MW)で下がらないので、RCP を減らす・止める手順が要る。
+- 直した後: 画面のボタンで低温停止まで通す(`stopbody.js cool` を延ばす)、test_pwr_*・test_op_limits・test_scenario・test_trouble_plants・test_save_load_motors など全部、figdata を作り直す、手順書(OP-05・OM-02/05・関係する EOP の数値)を書き直して組み直す。保存データに新しい状態変数が入るかも確かめる。
+
+**見つけた2号機のほかの不具合5件(直していない。CHECKLIST に記載済み、ユーザーに報告済み)**: D群の手動全挿入で68step/PORV(36-11)が元弁で止まらない/計画停止で安全注入の阻止が無い/約740ppm濃縮でBATが空/SGごとの圧力が4基同じ値。
+
+## 6. All user messages
+- 「発電所シミュレータについて、メニュー画面での構造図がおかしい。誤っていたり、配管が接続されていなかったり、浮いていたり、立体的におかしかったりする。今のスタイルを維持した上で、修正（というか作り直し）して。」
+- 「Tool loaded.」(ツール読み込みの自動メッセージ。依頼ではない。複数回)
+- 「だめ。クレーンは説明がなく、見た目もリアルじゃない。復水器は独立したプール状になっていて論外」
+- 「ふ」(途中の誤送信らしいもの)
+- 「復水器はそのままでよい」
+- 「公開してよい」(構造図10基・クレーン)
+- 「リアルなシミュレータとして足りない要素はないか、簡単すぎないか等をチェックしてほしい。マニュアルをみながら進める硬派なシミュレータを目指している。」
+- 「物理のおかしい所4件と4号機の起動手順書を直して」
+- 「[Image: original …, displayed at …. Multiply coordinates by …]」(画像の読み込みに付いた自動の座標メモ。依頼ではない。複数回)
+- 「公開してよい、残りの3件もおすすめ通り直して」(完了)
+- 「公開してよい、保存の読込と4号機の記録計も直して」(完了)
+- 「公開して」(完了)
+- 「マニュアルのスタイルがリアルかどうか、見直して。」(完了)
+- 「君がやって」(マニュアルの書き直しを Claude が担当)
+- 「この書き方で2号機を1基分仕上げて」(完了)
+- 「公開してよい、ほかの9基と余熱除去の計算も進めて」(最新。作業中)
+- セキュリティ関連の追加指示は無し(制約は上の 2 に記載)
+
+## 7. Pending Tasks
+タスク一覧(TaskCreate/TaskUpdate の schema が消えたら ToolSearch `select:TaskCreate,TaskUpdate`): #23 2号機の5冊を公開=完了/#24 2号機の余熱除去の計算を直し手順書を低温停止まで延ばす=進行中/#25 ほかの9基の手順書を同じ形で作り直す(1基ずつ)=未着手。
+- #25 の進め方: 1基ずつ、盤の番号・設定値・警報窓・初期条件・シナリオを洗い出し、手順は盤のボタンか計算で通して確かめ、5冊(非常時運転手順書・警報処置手順書・起動・停止手順書・運転技術規程・シミュレータの操作説明)を `tools/manual/<unit>/` に書き、図の盤の写真を今の画面で撮り直し、PROC_UNITS/PROC_KEYS に足す。1号機は `rbmk.html`、4〜7号機は英語表示が無い。CHECKLIST の「PDF の古い所」(1・2・3・8〜10号機の「現場報告」、3・4・7・8・9号機の項目)を新しい手順書で直す。
+- 終わったら記録(README4AI 5章・CHECKLIST)、作業ブランチへコミット・プッシュ、画像で見せて公開の許可を聞く。サーバー8400(PID 534)を止める。
+- 前に提案して了承されていない物(4〜7号機の英語表示、運転制限の逸脱を結果に響かせる、定格運転中の仕事を増やす、4〜7号機の水準そろえ/新しい事故、2号機の盤に SG ごとの圧力計・ARV を足す)と、上の不具合5件は手を付けない。新しい操作部品は足さない。
+
+## 8. Current Work
+2号機の手順書5冊の公開を終え(f25f2b6、Actions 成功)、#24 の余熱除去の計算に取りかかった所。`engine-pwr.js` の熱収支・SG・加圧器・RHR・反応度の部分と `pwr-bop.js` の CCW・BAT・RHR の操作を読み、原因と直し方の案(上の5)をまとめた。直前に `$S/h.js`(node の確認の道具)と、手順書の中の RHR の記述の場所(om.js:36・130・147)を確かめた。**コードはまだ変えていない**。
+
+## 9. Optional Next Step
+依頼「公開してよい、ほかの9基と余熱除去の計算も進めて」に沿って:
+1. `js/plants/engine-pwr.js` に上の案を書き、`$S/h.js` を使った確認の台本で、定格 → トリップ → 濃縮 1500 ppm → ダンプで 200℃ → スプレイで減圧 → RHR → 60℃ まで、降温率 55℃/h 以内・振動なし・水位と圧力が落ち着くことを見る。
+2. 既存の試験を4つ程度ずつ並列で流し(test_op_limits は単独で約127秒、test_pwr_sbo は約110秒)、変わった数値を手順書に反映、画面のボタンで低温停止まで通す。
+3. 手順書を組み直し、`tools/test_manual_pwr.js` と窓の確認、記録、コミット・プッシュ。
+4. #25 を1基ずつ始める(3号機 BWR など警報・手順の多い号機から)。区切りごとに画像で見せる。
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /root/.claude/projects/-home-user-Web-app/2c2deafd-9a38-5577-a06d-0882b967ecf6.jsonl
+Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
+
+The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.
