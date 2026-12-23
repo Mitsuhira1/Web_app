@@ -33,6 +33,7 @@ function syncSysBar(){
   var bar=document.getElementById('sysBar'); if(!bar)return;
   bar.hidden=view!=='sys';
   bar.querySelectorAll('[data-sysmode]').forEach(function(b){var on=b.dataset.sysmode===sysMode;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false')});
+  bar.querySelectorAll('[data-sec]').forEach(function(b){var on=sysMode==='op'&&+b.dataset.sec===sysSec;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
   var sel=document.getElementById('sysSec'); sel.disabled=false; sel.value=String(sysSec);
 }
 function setSysMode(m){
@@ -43,7 +44,10 @@ function setSysSec(i){
   sysSec=i; sysMode='op'; if(i>=0&&window.RbmkPipe)RbmkPipe.show(i); applyView();
 }
 (function(){var bar=document.getElementById('sysBar'); if(!bar)return;
-  bar.addEventListener('click',function(e){var b=e.target.closest('[data-sysmode]'); if(b)setSysMode(b.dataset.sysmode)});
+  bar.addEventListener('click',function(e){
+    var sb=e.target.closest('[data-sec]'); if(sb){setSysSec(+sb.dataset.sec);return}
+    var b=e.target.closest('[data-sysmode]'); if(b)setSysMode(b.dataset.sysmode);
+  });
   document.getElementById('sysSec').addEventListener('change',function(e){setSysSec(+e.target.value)});
 })();
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'cold_shutdown';   // 既定は止まっている状態(2026-12-07)
