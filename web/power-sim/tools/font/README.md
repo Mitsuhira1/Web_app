@@ -43,7 +43,7 @@ python3 build_meiban.py --src NotoSansJP-Light.otf --fallback PowerPanelMaru-Reg
 ```
 
 - 下書き: https://github.com/notofonts/noto-cjk の `Sans/SubsetOTF/JP/NotoSansJP-Light.otf`
-- 予備(下書きに無い ⁻ ⚙): `src/PowerPanelMaru-Regular-v1.woff2`(盤面フォントの元。画面では `split_maru.py` で 2 つに分けた物を使う)を OTF に戻したもの
+- 予備(下書きに無い ⁻ ⚙): `src/PowerPanelMaru-Regular-v2.woff2`(盤面フォントの元。画面では `split_maru.py` で 2 つに分けた物を使う)を OTF に戻したもの
 - 作った後: `out/PowerPanelMeiban-Regular-v1.woff2` を `../../fonts/` に、OTF と UFO(zip にして `.ufoz`)を `src/` に置く。
   字の形を変えたら、ファイル名の `-v1` を上げ、`css/font.css` の名前も直す(古いキャッシュを使わせないため)。
 - 1 字ずつの結果(内角の埋めをやめた所の数など)は `out/report.json`。
@@ -79,6 +79,7 @@ python3 preview.py src/PowerPanelMeiban-Regular.otf "動力制御盤中継端子
 | `main-panel.png`・`main-panel-states.png` | 主操作盤(定格)と、故障・始動中・運転・停止が出ている所 |
 
 ## 盤面フォント(Power Panel Maru)を 2 つに分ける(2026-12-12)
-元の `src/PowerPanelMaru-{Regular,Bold}-v1.woff2`(合わせて 3.7MB)を、画面に出る字の「主」(`-core`、合わせて 1.3MB)と
+元の `src/PowerPanelMaru-{Regular,Bold}-v2.woff2`(合わせて 3.7MB)を、画面に出る字の「主」(`-core`、合わせて 1.3MB)と
 「残り」(`-rest`、名前などで出た時だけ読まれる)に分けて `../../fonts/` に置く。字の形は元のまま。`css/font.css` の `@font-face` も作る。
 画面の文を足して新しい字が増えたら、`python3 tools/font/split_maru.py`(web/power-sim で。fonttools・brotli が要る)を動かし直す。
+ロシア文字は 2026-12-22 に `add_cyrillic.py` で足した(v2。作り方と使い方はファイルの頭)。

@@ -9,8 +9,8 @@ css/font.css は両方を unicode-range 付きで並べる。字の形は元の�
 使い方(web/power-sim で):
     pip install fonttools brotli
     python3 tools/font/split_maru.py
-元のフォント: tools/font/src/PowerPanelMaru-{Regular,Bold}-v1.woff2
-作る物: fonts/PowerPanelMaru-{Regular,Bold}-v1-{core,rest}.woff2 と、css/font.css の /*@maru-begin*/〜/*@maru-end*/ の間
+元のフォント: tools/font/src/PowerPanelMaru-{Regular,Bold}-v2.woff2
+作る物: fonts/PowerPanelMaru-{Regular,Bold}-v2-{core,rest}.woff2 と、css/font.css の /*@maru-begin*/〜/*@maru-end*/ の間
 画面の文を足して新しい字が出てきたら、もう一度これを動かす(動かさなくても、残りの方から読まれるので字は出る)。
 """
 import os, re, sys
@@ -67,11 +67,11 @@ def main():
     use = used_chars()
     css_ranges = {}
     for w in ('Regular', 'Bold'):
-        src = os.path.join(SRC, 'PowerPanelMaru-%s-v1.woff2' % w)
+        src = os.path.join(SRC, 'PowerPanelMaru-%s-v2.woff2' % w)
         cmap = set(TTFont(src).getBestCmap())
         core = cmap & use; rest = cmap - use
-        a = cut(src, os.path.join(OUT, 'PowerPanelMaru-%s-v1-core.woff2' % w), core)
-        b = cut(src, os.path.join(OUT, 'PowerPanelMaru-%s-v1-rest.woff2' % w), rest)
+        a = cut(src, os.path.join(OUT, 'PowerPanelMaru-%s-v2-core.woff2' % w), core)
+        b = cut(src, os.path.join(OUT, 'PowerPanelMaru-%s-v2-rest.woff2' % w), rest)
         print('%s: core %d 字 %d KB / rest %d 字 %d KB (元 %d KB)' % (w, len(core), a // 1024, len(rest), b // 1024, os.path.getsize(src) // 1024))
         css_ranges[w] = (ranges(core), ranges(rest))
     if css_ranges['Regular'] != css_ranges['Bold']:
@@ -79,7 +79,7 @@ def main():
     core_r, rest_r = css_ranges['Regular']
     # "PP JP"(日本語の字の最後の受け皿)は、漢字・かなだけに効かせる(英数字は字体の一覧の前の字体のまま)
     JP = [(0x3000, 0x30FF), (0x3400, 0x4DBF), (0x4E00, 0x9FFF), (0xF900, 0xFAFF), (0xFF00, 0xFFEF)]
-    src = os.path.join(SRC, 'PowerPanelMaru-Regular-v1.woff2')
+    src = os.path.join(SRC, 'PowerPanelMaru-Regular-v2.woff2')
     cmap = set(TTFont(src).getBestCmap())
     injp = lambda c: any(a <= c <= b for a, b in JP)
     jcore = ranges({c for c in cmap & use if injp(c)})
@@ -91,7 +91,7 @@ def main():
     for fam, cr, rr in (('Power Panel Maru', core_r, ranges(cmap)), ('PP JP', jcore, jall)):
         for w, wt in (('Regular', '100 500'), ('Bold', '600 900')):
             for part, rg in (('rest', rr), ('core', cr)):
-                lines.append('@font-face{font-family:"%s";src:url(../fonts/PowerPanelMaru-%s-v1-%s.woff2) format("woff2");'
+                lines.append('@font-face{font-family:"%s";src:url(../fonts/PowerPanelMaru-%s-v2-%s.woff2) format("woff2");'
                              'font-weight:%s;font-display:swap;unicode-range:%s}' % (fam, w, part, wt, rg))
     s = open(CSS, encoding='utf-8').read()
     a = s.index('/*@maru-begin*/'); b = s.index('/*@maru-end*/')

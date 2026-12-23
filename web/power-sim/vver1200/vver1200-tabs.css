@@ -96,7 +96,7 @@
 .c8v .lp3 .dig{width:auto;height:22px}
 .c8v .marow3{display:flex;gap:5px;justify-content:space-between}
 .c8v .marow3 .ma{flex:none}
-.c8v .strip .nm{width:128px}
+.c8v .strip .nm{width:128px;gap:2px}
 .c8v .gdials svg{width:92px;height:92px}
 .c8v .syncwrap{width:112px}.c8v .syncwrap svg{width:112px;height:112px}
 .c8v .genlow{gap:14px}
