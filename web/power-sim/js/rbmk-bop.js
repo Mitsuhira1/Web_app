@@ -34,12 +34,13 @@
   var EQUIP = {
     disk: '復水器 破裂板', vp: '空気抽出器', sdc1: '停止時冷却 熱交換器 1', sdc2: '停止時冷却 熱交換器 2',
     hepa: 'HEPA フィルタ', cg: 'カバーガス 循環機', tube: '復水器 細管', eccsd: 'ECCS ディーゼル', chan: '燃料チャンネル 破損', gen: '発電機',
-    brg: 'タービン 軸受', tgear: 'ターニング装置', sv: '分離器・主蒸気 安全弁'
+    brg: 'タービン 軸受', tgear: 'ターニング装置', sv: '分離器・主蒸気 安全弁',
+    grid: '所内電源', pipe: '冷却材・主蒸気 配管', rod: '制御棒 駆動装置'
   };
   var REPAIR_LIST = ['disk', 'vp', 'sdc1', 'sdc2', 'hepa', 'cg', 'tube', 'eccsd', 'chan', 'gen', 'brg', 'tgear'];
   /* 修理にかかる時間(模擬の秒)。運転員は作業依頼を出すだけで、直すのは保修(2026-12-12 ユーザーの指示「明らかにゲーム」。
    * 前の「自分で直す(安い・遅い・失敗あり)/業者に頼む(高い・速い)」の 2 択はやめた。fix-self/fix-con は古い保存・試験のために残す) */
-  var REPAIR_T = { disk: 2400, vp: 1800, sdc1: 3600, sdc2: 3600, hepa: 1200, cg: 2400, tube: 3600, eccsd: 3600, chan: 7200, gen: 7200, brg: 7200, tgear: 3600, sv: 3600,
+  var REPAIR_T = { disk: 2400, vp: 1800, sdc1: 3600, sdc2: 3600, hepa: 1200, cg: 2400, tube: 3600, eccsd: 3600, chan: 7200, gen: 7200, brg: 7200, tgear: 3600, sv: 3600, grid: 4500, pipe: 14400, rod: 3600,
     mcp: 3600, fw: 2400, cp: 1800, cw: 1800, mu: 1200 };
   function repairT(eq) { return REPAIR_T[eq] || REPAIR_T[String(eq).replace(/\d+$/, '')] || 2400; }
   /* インターロック(局所出力タブ 65-01。2026-12-11 ユーザーの指示「安全装置を解除できるようにして。じゃないと壊れる意味がない。1 か所に集約」)。
@@ -112,7 +113,7 @@
     this.tb = {
       // auxSt: 所内蒸気(発電所共通の所内蒸気母管)の受入弁。空気抽出器とグランド蒸気の駆動蒸気はここから来る。冷態は閉
       lube: !cold, hyd: !cold, drainOpen: cold || hot, gland: !cold, tgear: hot, auxSt: !cold,
-      rpm: cold ? 0 : (hot ? 4 : 3000), rpmRef: cold || hot ? 0 : 3000, hold: cold || hot ? 750 : 3000, rate: 2, auto: false, main: !(cold || hot),
+      rpm: cold ? 0 : (hot ? 4 : 3000), rpmRef: cold || hot ? 0 : 3000, hold: cold || hot ? 750 : 3000, rate: 2, auto: !(cold || hot || low), main: !(cold || hot),
       pset: cold ? 7.0 : Math.round(p0 * 20) / 20, pInt: 0, brk: !(cold || hot), phase: 0, vib: hot ? 0.8 : 1.6, dexp: hot ? 0 : 0.6, bearingT: cold ? 30 : (hot ? 40 : 68),
       metalT: cold ? 40 : (hot ? 170 : 280), turned: cold ? 0 : 999, bowed: 0,
       // 発電機の励磁(AVR 自動/手動)・同期検定器・水素・固定子冷却水 (2026-12-15 原作の部品)
@@ -138,6 +139,7 @@
     this.broken = {};
     this.reports = [];
     this.repSeq = 0;
+    this.mcpVib = cold ? 0 : 1.8;
     this.peaking = this._peak();
     this.peak0 = this.peaking;
     this.tSinceFault = 0;
@@ -204,7 +206,46 @@
     if (id === 'chan' && this.sim.clearFault) this.sim.clearFault('BOP-CHAN');
     if (id === 'sv' && this.sim.clearFault) this.sim.clearFault('BOP-SV');
     if (id === 'disk') this.cond.vac = 0;
+    var sim = this.sim;
+    if (id === 'grid') sim.clearFaultByType('power.loss');
+    if (id === 'pipe') { sim.clearFaultByType('leak.coolant'); sim.faultList.slice().forEach(function (e) { if (e.type === 'leak.steam' && !/^BOP-/.test(e.id)) sim.clearFault(e.id); }); }
+    if (id === 'rod') { sim.clearFaultByType('rod.stuck'); sim.clearFaultByType('rod.driveFailure'); }
     this._event(eqName(id) + ' 修理 完了');
+  };
+  /* 全交流電源喪失 (power.loss。2026-12-23)。所内母線が落ちると、電動機で回る機器はすべて止まり、受電が戻るまで起動できない。
+   * 潤滑油だけは蓄電池で回る非常用の油ポンプが受け持つ。ECCS ディーゼルは母線と関係なく始動できる。
+   * 機器は壊れていないので「故障」にはしない。受電の復旧は現場報告の「作業 依頼」で頼む(75 分)。 */
+  BOP.prototype._acStep = function () {
+    var off = !!(this.sim.faultState && this.sim.faultState.powerLoss), was = !!this.acOff, self = this;
+    this.acOff = off;
+    if (!off) {
+      if (was) {
+        this._event('所内電源 受電');
+        if (this.broken.grid) { delete this.broken.grid; this.reports.forEach(function (r) { if (r.eq === 'grid' && r.st !== 'done') { r.st = 'done'; r.left = 0; } }); }
+      }
+      return;
+    }
+    if (!was) { this.breakEq('grid', '全交流電源 喪失'); if (this.eccs.vMode === 'auto' && !this.eccs.d.run && !this.broken.eccsd) { this.eccs.d.run = true; this.eccs.d.ts = 0; this.eccs.d.brk = false; } }
+    ['fw', 'cp', 'cw', 'mu', 'sdc'].forEach(function (g) { self[g].forEach(function (q) { q.run = false; }); });
+    this.eccs.p.forEach(function (q) { q.run = false; });
+    if (this.dw) this.dw.run = false;
+    this.cg.run = false; this.tb.hyd = false; this.tb.tgear = false; this.cond.vp = false;   // 空気抽出器は復水で冷やして働く
+  };
+  // 現場の見回りで分かる故障 (配管の漏えい・制御棒の固着) を現場報告に載せる。修理が終わるか故障が消えれば片付く
+  BOP.prototype._patrol = function (dt) {
+    var fs = this.sim.faultState || {}, own = (this.broken.chan ? 0.04 : 0) + (this.broken.sv ? 0.03 : 0), self = this;
+    [['pipe', (fs.coolantLeakRate || 0) > 0.0005 || (fs.steamLeakFrac || 0) > own + 0.005, 600, '漏えい'], ['rod', fs.rodStuckMaxInsertion != null || fs.rodDriveFailure, 120, '固着']].forEach(function (q) {
+      var k = '_pt_' + q[0];
+      self[k] = q[1] ? (self[k] || 0) + dt : 0;
+      if (self[k] > q[2]) self.breakEq(q[0], q[3]);
+      else if (!q[1] && self.broken[q[0]]) { delete self.broken[q[0]]; self.reports.forEach(function (r) { if (r.eq === q[0] && r.st !== 'done') { r.st = 'done'; r.left = 0; } }); }
+    });
+  };
+  // 作業依頼を受けられるか ('' なら可)
+  BOP.prototype._workBlock = function (eq) {
+    var sim = this.sim;
+    if ((eq === 'chan' || eq === 'pipe') && (sim.n > 0.02 || sim.drumPressureMPa > (eq === 'pipe' ? 0.3 : 1.0))) return '原子炉を止めて圧力を下げてから';
+    return '';
   };
   BOP.prototype._randomFault = function (dt) {
     var rate = ROLES[this.role].faultsPerHour;
@@ -391,6 +432,7 @@
     this.t += dt;
     var p = sim.drumPressureMPa, nP = sim.n, ev = function (m) { self._event(m); };
     this._valves(dt);
+    this._acStep(); this._patrol(dt);
 
     // -- 主循環ポンプの弁
     var eff = 0, loopEff = [0, 0];
@@ -415,6 +457,7 @@
       if (!run) m.cavT = 0;
       if (run && !m.prev && m.out) { pumps[i] = 0; run = false; this.lastReject = 'P-' + (i + 1) + ' 起動不可: 出口弁を閉めてから起動する'; ev('P-' + (i + 1) + ' 起動 失敗 (出口弁 開)'); }
       if (run && !m.prev && !m.inl) { pumps[i] = 0; run = false; this.lastReject = 'P-' + (i + 1) + ' 起動不可: 入口弁が閉まっている'; ev('P-' + (i + 1) + ' 起動 失敗 (入口弁 閉)'); }   // 吸込弁が全開でないと起動回路が通らない
+      if (run && this.acOff) { pumps[i] = 0; run = false; if (!m.prev) { this.lastReject = 'P-' + (i + 1) + ' 起動不可: 所内電源が来ていない'; ev(this.lastReject); } }
       if (run && this.broken['mcp' + (i + 1)]) { pumps[i] = 0; run = false; this.lastReject = 'P-' + (i + 1) + ' は故障中'; ev('P-' + (i + 1) + ' 故障中'); }
       if (run && !m.inl) this.breakEq('mcp' + (i + 1), 'キャビテーション');
       if (run && VF(m.outP) < 0.1) { m.outClosedRun += dt; if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)'); }
@@ -425,7 +468,8 @@
     // 故障の「主循環ポンプ トリップ」(engine の pump.trip / 全交流電源喪失) は、運転中のポンプの遮断器を開いて表す
     // (ランプが消え、保護 АЗ-1/АЗ-5 も台数で働く)。台数の多いループから 1 台ずつ。修理は 記録・保守 で
     sim.pumpTripByBop = true;
-    var nTr = (sim.faultState && sim.faultState.pumpsTripped) || 0;
+    var nTr = 0;   // 全交流電源喪失は _acStep と上の起動阻止が受け持つ (ポンプは壊れていない)
+    (sim.faultList || []).forEach(function (e) { if (e.type === 'pump.trip') nTr = Math.max(nTr, Math.round(e.value || 0)); });
     if (this._fTrip == null) this._fTrip = 0;
     if (nTr < this._fTrip) this._fTrip = nTr;
     while (this._fTrip < nTr) {
@@ -442,6 +486,9 @@
     eff = Math.max(0, eff); loopEff[0] = Math.max(0, loopEff[0]); loopEff[1] = Math.max(0, loopEff[1]);
     this._mcpTrip.forEach(function (k) { pumps[k] = 0; self.mcp[k].prev = false; });
     this.mcpEff = eff;
+    // 主循環ポンプの振動 [mm/s]: 8 台のうち一番大きい値。羽根車が傷むと、流量が落ちる前から増える
+    var fs0 = sim.faultState || {}, vb0 = eff > 0.05 ? 1.8 + (fs0.mcpVib || 0) + 12 * dg + 12 * (fs0.pumpDegradation || 0) : 0;
+    this.mcpVib = relax(this.mcpVib == null ? vb0 : this.mcpVib, vb0, dt, 5);
     sim.setPumpsRunning(eff);
     // ループごとの流量の分け方: 並べたポンプの特性(揚程 = H0(1-(q/1.6)^2))と、ループの配管・チャンネルの抵抗(流量の 2 乗)の釣り合い。
     // 定格(1 ループ 3 台)で 1 台 = 1。台数が多いループほど 1 台あたりは減る(2 台 0.82・4 台 1.10 倍のループ流量)。
@@ -601,7 +648,7 @@
     this._lvLT = lvlInd < -0.70 ? (this._lvLT || 0) + dt : 0;
     if (this._lvLT > 2) autoAZ('分離器 水位 低低低');
     var cstOk = (this.cst[0] + this.cst[1]) > 0.02;
-    e.flow = cstOk ? eflow * e.vPos : 0;
+    e.flow = cstOk ? eflow * e.vPos * (1 + 0.8 * clamp(1 - p / 7, 0, 1)) : 0;   // 遠心ポンプは、炉の圧力が下がるほど多く入る
     if (e.flow > 0.02 && sim.coolantTempC > 150) {
       e.shock += e.flow * (sim.coolantTempC - 100) / 150 * dt / 40;
       if (e.shock > 1) { e.shock = 0; this.breakEq('chan', '熱衝撃'); }
@@ -769,15 +816,25 @@
     var vbLeak = VF(cd.vbP == null ? (cd.vbOpen ? 1 : 0) : cd.vbP); // 真空破壊弁の開き具合で空気が入る
     // 蒸気噴射式の空気抽出器とグランド蒸気は所内蒸気で動く。受入弁が閉だと抽出器は空気を引けず、軸封も効かない
     var auxOk = tb.auxSt !== false;
-    var vacMax = (cd.vp && auxOk && !this.broken.vp && !this.broken.disk) ? (tb.gland && auxOk ? 97 : 60) * (1 - vbLeak) : 0;
+    var ejOk = cd.vp && auxOk && !this.broken.vp, glOk = tb.gland && auxOk;
+    // vacMax = 蒸気の凝縮で決まる真空。空気の漏れ込みは下で別に引く
+    var vacMax = this.broken.disk ? 0 : 97 * (1 - vbLeak);
     vacMax -= toCond * (cwEff >= 1.8 ? 3 : (cwEff >= 0.5 ? 18 : 120));
     // ホットウェル 水位 高: 細管が水に浸かって凝縮しなくなる(原作)。+200 mm から浸かり始め、+350 mm で凝縮が止まる
     var hwSub = clamp((this.hw.level - 200) / 150, 0, 1);
     if (hwSub > 0) vacMax -= hwSub * (40 + 60 * Math.min(1, toCond * 5));
     if (cwN === 0 && toCond > 0.05) vacMax = 0;   // 循環水が無いと蒸気は凝縮しない。入ってくる分だけ圧力が上がり、真空は無くなる
     vacMax = Math.max(vacMax, 0);
+    if (ejOk && !glOk) vacMax = Math.min(vacMax, 60);
+    if (!ejOk && vacMax > cd.vac) vacMax = cd.vac;   // 空気を引く物が無ければ、真空は良くならない
     var tauV = vbLeak > 0.02 ? 15 + 45 * (1 - vbLeak) : (vacMax > cd.vac ? 150 : (cwN === 0 && toCond > 0.05 ? 30 : 300));
+    var vac0 = cd.vac;
     cd.vac = relax(cd.vac, vacMax, dt, tauV);
+    // 抽出器が止まっても、真空は少しずつしか落ちない: 漏れ込む空気は毎分 1 kPa ほど (軸封に蒸気が無ければ 4 kPa ほど)。2026-12-23
+    if (vbLeak <= 0.02 && !this.broken.disk) {
+      if (!ejOk) cd.vac = Math.max(0, cd.vac - (glOk ? 1 : 4) / 60 * dt);
+      else if (!glOk && cd.vac < vac0) cd.vac = Math.max(cd.vac, Math.min(vac0, vac0 - 3 / 60 * dt));
+    }
     if (cwN === 0 && toCond > 0.05 && cd.vac < 1 && !this.broken.disk) this.breakEq('disk', '破裂 (復水器 圧力 高)');
     if (!sim.turbineTripped && tb.rpm > 500 && cd.vac < 60 && !this._byp('vactrip')) { sim.tripTurbine(); ev('タービン トリップ (復水器 真空 低)'); }
     // 真空が無いまま蒸気を流し続けると、排気室の圧力が上がって破裂板が割れる
@@ -965,6 +1022,7 @@
   BOP.prototype.act = function (a) {
     var m, sim = this.sim, tb = this.tb, self = this, g80;
     function num(k) { return +m[k]; }
+    if (this.acOff && /^((fw|cp|cw|mu|sdc)-start-\d|eccs-start-\d|dw-start|cg-start|tgear-on|hyd-start|vp-start)$/.test(a)) return '所内電源が来ていない';
     if ((m = /^mcp-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.mcp[num(3) - 1], m[1], m[2] === 'open'); return true; }
     if ((m = /^fw-(in|out)-(open|close)-(\d)$/.exec(a))) { moveValve(this.fw[num(3) - 1], m[1], m[2] === 'open'); return true; }
     // 調節弁を押している間だけ動かす: cv-<弁>-open / cv-<弁>-close(押した時)、cv-stop(離した時)。押すと自動制御は手動に替わる
@@ -1211,7 +1269,7 @@
     if ((m = /^work-req-(\d+)$/.exec(a))) {
       var q = null; this.reports.forEach(function (x) { if (x.id === num(1)) q = x; });
       if (!q || q.st !== 'new') return true;
-      if (q.eq === 'chan' && (sim.n > 0.02 || sim.drumPressureMPa > 1.0)) return '原子炉を止めて圧力を下げてから';
+      if (this._workBlock(q.eq)) return this._workBlock(q.eq);
       q.st = 'fixing'; q.by = 'req'; q.left = repairT(q.eq);
       this.money.repair += PRICE.contractor; this.money.bal -= PRICE.contractor;
       this._event(eqName(q.eq) + ' 作業依頼');
@@ -1220,7 +1278,7 @@
     if ((m = /^fix-(self|con)-(\d+)$/.exec(a))) {
       var r = null; this.reports.forEach(function (x) { if (x.id === num(2)) r = x; });
       if (!r || r.st !== 'new') return true;
-      if (r.eq === 'chan' && (sim.n > 0.02 || sim.drumPressureMPa > 1.0)) return '原子炉を止めて圧力を下げてから';
+      if (this._workBlock(r.eq)) return this._workBlock(r.eq);
       r.st = 'fixing'; r.by = m[1]; r.left = m[1] === 'self' ? 2400 : 900;
       var cost = m[1] === 'self' ? PRICE.self : PRICE.contractor;
       this.money.repair += cost; this.money.bal -= cost;
@@ -1241,7 +1299,7 @@
     });
     return {
       role: this.role, fuelFreeze: this.fuelFreeze,
-      mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out, run: m.prev, inP: m.inP, outP: m.outP, inT: m.inT, outT: m.outT }; }), mcpEff: this.mcpEff,   // run: 前の 1 歩で実際に回っていたか(表示用)
+      mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out, run: m.prev, inP: m.inP, outP: m.outP, inT: m.inT, outT: m.outT }; }), mcpEff: this.mcpEff, mcpVib: this.mcpVib || 0, acOff: !!this.acOff,   // run: 前の 1 歩で実際に回っていたか(表示用)
       fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out, inP: f.inP, outP: f.outP, inT: f.inT, outT: f.outT }; }), fwEff: this.fwEff || 0,
       cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null,
       cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), mu: this.mu.map(function (c) { return c.run; }),
@@ -1289,6 +1347,8 @@
   function alarmsOf(st) {
     var a = [];
     function add(id, tag, value) { a.push({ id: id, tag: tag, value: value || '' }); }
+    if (st.mcpVib > 4.5) add('MCP_VIB', '31-01', '主循環ポンプ 振動 高');
+    if (st.acOff) add('AC_LOSS', '52-01', '所内電源 喪失');
     if (st.hw.level < -200) add('HW_LO', '42-02', 'ホットウェル 水位 低');
     if (st.hw.level > 200) add('HW_HI', '42-02', 'ホットウェル 水位 高');
     if (st.da.level < 1.0) add('DA_LO', '44-02', '脱気器 水位 低');
@@ -1326,7 +1386,7 @@
     if (st.hepa.byp) add('HEPA_BYP', '62-01B', 'HEPA バイパス 開');
     if (st.peaking > st.peak0 + 0.1) add('FUEL_PEAK', '13-24', '出力分布 偏り');
     if (st.overLimit > 0) add('BURN_LIM', '13-01', '燃焼度 上限');
-    Object.keys(st.broken).forEach(function (id) { add('EQ_' + id, eqName(id), '故障'); });
+    Object.keys(st.broken).forEach(function (id) { if (id !== 'grid') add('EQ_' + id, eqName(id), '故障'); });
     return a;
   }
 

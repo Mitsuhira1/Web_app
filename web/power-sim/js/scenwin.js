@@ -211,7 +211,7 @@
     "valve.turbineStuck": ["タービン弁の固着", "Turbine valve stuck", "Заедание клапана турбины"], "valve.feedStuck": ["給水弁の固着", "Feed valve stuck", "Заедание питательного клапана"],
     "feed.capacity": ["給水の能力低下", "Feed capacity loss", "Снижение подачи питательной воды"], "rod.stuck": ["制御棒の固着", "Rod stuck", "Заедание стержня"],
     "rod.driveFailure": ["制御棒駆動の故障", "Rod drive failure", "Отказ привода СУЗ"], "leak.steam": ["蒸気の漏れ", "Steam leak", "Течь пара"],
-    "leak.coolant": ["冷却材の漏れ", "Coolant leak", "Течь теплоносителя"], "power.loss": ["全交流電源喪失", "Station blackout", "Потеря электропитания"],
+    "leak.coolant": ["冷却材の漏れ", "Coolant leak", "Течь теплоносителя"], "mcp.vib": ["主循環ポンプの振動", "MCP vibration", "Вибрация ГЦН"], "power.loss": ["全交流電源喪失", "Station blackout", "Потеря электропитания"],
     "rcp.trip": ["一次冷却材ポンプ停止", "RCP trip", "Отключение ГЦН"], "boron.dilution": ["意図しない希釈", "Inadvertent dilution", "Непреднамеренное разбавление"],
     "recirc.trip": ["再循環ポンプ停止", "Recirculation pump trip", "Отключение ГЦН рециркуляции"], "feed.heaterLoss": ["給水加熱の喪失", "Loss of feedwater heating", "Потеря подогрева питательной воды"],
     "msiv.spuriousClose": ["主蒸気隔離弁の誤閉", "Spurious MSIV closure", "Ложное закрытие БЗОК"], "rod.scramFail": ["スクラム失敗", "Scram failure (ATWS)", "Отказ АЗ"],

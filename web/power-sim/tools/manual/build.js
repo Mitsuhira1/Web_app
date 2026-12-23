@@ -183,9 +183,12 @@ function link(html, book) {
   const files = fs.readdirSync(HTML).filter(f => f.endsWith(".html") && fs.readFileSync(path.join(HTML, f), "utf8").includes('href="proc.css"'));
   const chars = new Set(); for (const f of files) for (const ch of fs.readFileSync(path.join(HTML, f), "utf8")) if (ch > "\u001f") chars.add(ch);
   for (let i = 0x20; i < 0x7f; i++) chars.add(String.fromCharCode(i));
-  const txt = path.join(require("os").tmpdir(), "proc-chars.txt"); fs.writeFileSync(txt, [...chars].sort().join(""));
-  for (const [w, f] of [["400", "Regular"], ["700", "Bold"]])
-    cp.execFileSync("pyftsubset", [`/usr/share/fonts/opentype/noto/NotoSerifCJK-${f}.ttc`, "--font-number=0", "--text-file=" + txt, "--flavor=woff2", "--layout-features=kern", `--output-file=${path.join(HTML, "font", `proc-${w}.woff2`)}`]);
+  // 今の書体に入っている字は proc-chars.txt に書いてある。新しい字が無ければ書体を書き直さない(号機を 1 つ組むたびに共通の書体が変わらないように)
+  const txt = path.join(__dirname, "proc-chars.txt"), had = fs.existsSync(txt) ? fs.readFileSync(txt, "utf8") : "", woff = w => path.join(HTML, "font", `proc-${w}.woff2`);
+  const add = [...chars].filter(ch => !had.includes(ch));
+  if (add.length) { for (const ch of had) chars.add(ch); fs.writeFileSync(txt, [...chars].sort().join("")); console.log("書体に足す字", add.length); }
+  if (add.length || !fs.existsSync(woff("400")) || !fs.existsSync(woff("700"))) for (const [w, f] of [["400", "Regular"], ["700", "Bold"]])
+    cp.execFileSync("pyftsubset", [`/usr/share/fonts/opentype/noto/NotoSerifCJK-${f}.ttc`, "--font-number=0", "--text-file=" + txt, "--flavor=woff2", "--layout-features=kern", `--output-file=${woff(w)}`]);
   // 同梱の書体で開き直して、はみ出しと頁の数を確かめる → PDF
   let ng = 0;
   for (const b of todo) {

@@ -30,7 +30,7 @@
     {
       id: 'S2', name: '主循環ポンプ性能劣化', level: 'small', plants: ['rbmk1000'],
       summary: '運転中ポンプ1台分の性能が徐々に低下する (羽根車劣化/キャビテーション気味)。',
-      precursor: { leadSec: 180, note: '振動が流量低下より先に上昇する', faults: [] },
+      precursor: { leadSec: 180, note: '振動が流量低下より先に上昇する', faults: [{ type: 'mcp.vib', value: 4 }] },
       faults: [{ type: 'pump.degrade', value: 0.22, rampSec: 600 }],
       escalation: { afterSec: 900, note: '劣化が進行する', faults: [{ type: 'pump.degrade', value: 0.45, rampSec: 300 }] },
       detection: '振動の上昇が先行し、やがて循環流量が指令台数の割に合わなくなる。',
@@ -76,7 +76,7 @@
     {
       id: 'M1', name: '主循環ポンプ1台トリップ', level: 'medium', plants: ['rbmk1000'],
       summary: '振動高の前兆の後、運転中ポンプが1台トリップする。',
-      precursor: { leadSec: 120, note: '振動高が先行する', faults: [{ type: 'pump.degrade', value: 0.10 }] },
+      precursor: { leadSec: 120, note: '振動高が先行する', faults: [{ type: 'mcp.vib', value: 5 }, { type: 'pump.degrade', value: 0.10 }] },
       mainReplacesPrecursor: true,
       faults: [{ type: 'pump.trip', value: 1 }],
       escalation: { afterSec: 600, note: '流量低・高出力が続くと2台目がトリップする', faults: [{ type: 'pump.trip', value: 2 }] },
@@ -134,7 +134,7 @@
       escalation: null,
       detection: '前兆期は圧力と水位の緩やかな低下。破断後は水位が急落する。',
       mitigateWhen: function (s) { return s.azActive && s.turbineTripped; },
-      debrief: '配管破断でした。AZ-5 とタービントリップで発熱と蒸気消費を止め、水位の喪失を最小にするのが対処です (ECCS応答は本エンジン未実装)。'
+      debrief: '配管破断でした。AZ-5 とタービントリップで発熱と蒸気消費を止め、減圧して ECCS で水位を戻すのが対処です。減圧が終わると漏えいも止まるので、作業依頼で配管を直します。'
     },
     {
       id: 'L3', name: '全交流電源喪失', level: 'large', plants: ['rbmk1000'],

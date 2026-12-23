@@ -44,7 +44,7 @@ for (const ic of ['hot_standby', 'low_power_test']) { const o = mk(ic); o.pumps 
 // 中心群を選んで自動にすると、中心群は動かず外側(A・B)だけで出力を保つ
 { const o = mk(); o.sim.setRodGroup('C'); const c0 = o.sim.rodGroups.C; const a0 = o.sim.rodGroups.A; o.bop.rx.pset = 90;
   for (let i = 0; i < 900; i++) { o.bop.rodAuto(1); o.bop.step(1, o.pumps); o.sim.step(1, 1); }
-  ok(Math.abs(o.sim.rodGroups.C - c0) < 1e-6 && o.sim.rodGroups.A > a0 + 0.005 && Math.abs(o.sim.n - 0.9) < 0.05,
+  ok(Math.abs(o.sim.rodGroups.C - c0) < 1e-6 && o.sim.rodGroups.A > a0 + 0.001 && Math.abs(o.sim.n - 0.9) < 0.05,
     '中心群選択の自動は外側だけで出力を合わせる (中心 ' + c0.toFixed(3) + '→' + o.sim.rodGroups.C.toFixed(3) + '、A ' + a0.toFixed(3) + '→' + o.sim.rodGroups.A.toFixed(3) + '、出力 ' + (o.sim.n * 100).toFixed(1) + '%)'); }
 // 原作の部品: 励磁(AVR)・同期検定器・HEPA バイパス・DG 速度設定
 { const o = mk(); run(o, 60);

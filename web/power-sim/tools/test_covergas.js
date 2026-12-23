@@ -3,7 +3,7 @@ const E = require('../js/engine.js'), B = require('../js/rbmk-bop.js');
 const pumps = [1, 1, 1, 0, 1, 1, 1, 0];
 function ok(c, m) { if (!c) { console.log('NG', m); process.exitCode = 1; } else console.log('ok', m); }
 function mk() { const sim = E.createSimulator('rbmk1000', 'rated'); const bop = B.create(sim, 'rated', { malfunctions: false }); return { sim, bop }; }
-function run(o, sec) { for (let i = 0; i < sec; i++) { o.bop.step(1, pumps); o.sim.step(1, 1); } }
+function run(o, sec) { for (let i = 0; i < sec; i++) { o.bop.step(1, pumps); o.bop.rodAuto(1); o.sim.step(1, 1); } }
 {
   const o = mk();
   run(o, 3600);

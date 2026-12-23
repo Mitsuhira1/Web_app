@@ -154,7 +154,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         <!-- 記録計の右に調節計(js/mastation.js。押した時の処理は js/app.js の data-act のまま) -->
         <div class="panel" style="flex:1;min-height:0;display:flex;gap:6px">
           <div style="flex:1;min-width:0;display:flex;flex-direction:column">
-            <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">42-11</span></div>
+            <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">21-11</span></div>
             <div class="mtpick" id="mainTrendPick"></div>
             <div style="flex:1;min-height:0"><canvas class="trend" id="trendC"></canvas></div>
           </div>
@@ -163,7 +163,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       </div>
       <div class="col">
         <div class="panel" style="flex:none">
-          <div class="pttl"><span class="mp">主循環ポンプ</span> <span class="tagplate">31-01</span><span style="margin-left:auto" class="lab"><span data-bind="pumpsOn">6</span> 台 運転</span></div>
+          <div class="pttl"><span class="mp">主循環ポンプ</span> <span class="tagplate">31-01</span><span class="mcpvib"><span class="lab" data-en="VIB" data-ru="ВИБР.">振動</span><span class="dig" data-cells="4"><span data-v="mcpVib">0.0</span> <span class="unit" data-nolang>mm/s</span></span></span><span style="margin-left:auto" class="lab"><span data-bind="pumpsOn">6</span> 台 運転</span></div>
           <div class="pumpgrid pps-cells c4" id="pumpsC"></div>
         </div>
         <div class="panel" style="flex:none">
@@ -243,7 +243,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       </div>
       <div class="col">
         <div class="panel">
-          <div class="pttl"><span class="mp">出力調整</span> <span class="tagplate">33-01</span></div>
+          <div class="pttl"><span class="mp">出力調整</span> <span class="tagplate">33-11</span></div>
           <div style="display:flex;gap:10px;align-items:stretch;flex:1;min-height:0">
             <div class="fz" style="flex:1;min-width:0">
               <div class="pps-cells fzc"><div><span class="lab">熱出力補正</span><span class="brow b2"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span></div></div>
@@ -261,7 +261,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
             <div><span class="lab">ループ 2</span><span class="stat" data-s="sdc2" data-lens="am">運転</span><span class="brow b2"><button data-act="sdc-start-2" data-lens="gn" data-sl="sdc2:on">起動</button><button data-act="sdc-stop-2" data-lens="rd" data-sl="sdc2:off">停止</button></span></div></div>
             <span class="lab">流量 1</span><span class="dig"><span data-v="sdc1f">0</span> <span class="unit">t/h</span></span>
             <span class="lab">流量 2</span><span class="dig"><span data-v="sdc2f">0</span> <span class="unit">t/h</span></span>
-            <span class="lab">冷却材温度</span><span class="dig"><span data-v="coolT">0</span> <span class="unit">℃</span></span>
+            <span class="lab">炉心入口</span><span class="dig"><span data-v="coolT">0</span> <span class="unit">℃</span></span>
             <span class="lab">燃料 最高</span><span class="dig"><span data-v="fuelMax">0</span> <span class="unit">℃</span></span>
           </div>
         </div>
@@ -365,6 +365,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="prow"><span class="pn mw2">所内蒸気</span><button data-act="auxst-open" data-o="auxStO">開</button><button data-act="auxst-close" data-o="auxStC">閉</button><span class="dig"><span data-v="auxStP">0</span> <span class="unit">MPa</span></span></div>
           <div class="prow"><span class="pn mw2">グランド蒸気</span><span class="stat" data-s="gland" data-lens="am">運転</span><button data-act="gland-start" data-lens="gn" data-sl="gland:on">起動</button><button data-act="gland-stop" data-lens="rd" data-sl="gland:off">停止</button><span class="dig"><span data-v="glandP">0</span> <span class="unit">MPa</span></span></div>
           <div class="prow"><span class="pn mw2">ターニング</span><span class="stat" data-s="tgear" data-lens="am">運転</span><button data-act="tgear-on" data-o="tgearOn">入</button><button data-act="tgear-off" data-o="tgearOff">切</button><span class="dig"><span data-v="tgRpm">0</span> <span class="unit">rpm</span></span></div>
+          <div class="prow"><span class="pn mw2">所内電源</span><span class="ind sq" data-lens="rd" data-o="acOn">受電</span></div>
           </div>
         </div>
         <div class="panel" style="flex:1">
@@ -520,7 +521,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <section class="view" id="view-lfd"><div class="vgrid g2l">
       <div class="col">
         <div class="panel lfmap">
-          <div class="pttl"><span class="mp">局所中性子束</span> <span class="tagplate">12-01</span></div>
+          <div class="pttl"><span class="mp">局所中性子束</span> <span class="tagplate">12-10</span></div>
           <div class="tbox"><canvas id="lfMapC"></canvas></div>
           <div class="lfrow"><div class="lfb"><span class="lab lfh">上部</span><div class="lfq"><span class="lab" data-nolang>II</span><span class="dig"><span data-v="lf1">---.-</span> <span class="unit" data-nolang>%</span></span><span class="lab" data-nolang>I</span><span class="dig"><span data-v="lf0">---.-</span> <span class="unit" data-nolang>%</span></span><span class="lab" data-nolang>III</span><span class="dig"><span data-v="lf2">---.-</span> <span class="unit" data-nolang>%</span></span><span class="lab" data-nolang>IV</span><span class="dig"><span data-v="lf3">---.-</span> <span class="unit" data-nolang>%</span></span></div></div><div class="lfb"><span class="lab lfh">下部</span><div class="lfq"><span class="lab" data-nolang>II</span><span class="dig"><span data-v="lf5">---.-</span> <span class="unit" data-nolang>%</span></span><span class="lab" data-nolang>I</span><span class="dig"><span data-v="lf4">---.-</span> <span class="unit" data-nolang>%</span></span><span class="lab" data-nolang>III</span><span class="dig"><span data-v="lf6">---.-</span> <span class="unit" data-nolang>%</span></span><span class="lab" data-nolang>IV</span><span class="dig"><span data-v="lf7">---.-</span> <span class="unit" data-nolang>%</span></span></div></div></div>
         </div>
@@ -578,7 +579,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <section class="view" id="aux-c"><div class="vgrid g3d">
       <div class="col">
         <div class="panel" style="flex:1;min-height:0;display:flex;flex-direction:column">
-          <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">42-11</span></div>
+          <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">66-11</span></div>
           <!-- 9 点の記録計(2026-12-15 原作にならう): 1 点ずつ別の記録紙。点ごとに記録する量を選ぶ(js/rbmk-ui.js の T9) -->
           <div class="t9" id="trend9"></div>
           <div hidden><div class="tpick" id="trendPick"></div><canvas class="trend" id="trendAuxC"></canvas></div>
@@ -597,17 +598,17 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       </div>
       <div class="col">
         <div class="panel rep-panel" style="flex:1;min-height:0;overflow:hidden">
-          <div class="pttl"><span class="mp">現場報告</span> <span class="tagplate">61-01</span><button id="repReq" style="margin-left:auto" data-act="work-req-0" class="nogo" aria-disabled="true">作業 依頼</button></div>
+          <div class="pttl"><span class="mp">現場報告</span> <span class="tagplate">64-01</span><button id="repReq" style="margin-left:auto" data-act="work-req-0" class="nogo" aria-disabled="true">作業 依頼</button></div>
           <div class="repbar"><span class="repbar-t">対象:</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div>
           <div class="logholder"><div class="logsheet">
             <div class="loghead">
-              <div class="logtitle"><span>現場機器異常連絡票（運転日誌）</span><span class="logform">様式 保-61-01</span></div>
+              <div class="logtitle"><span>現場機器異常連絡票（運転日誌）</span><span class="logform">様式 保-64-01</span></div>
               <div class="logmeta"><span>号機:<b>1号機 RBMK-1000</b></span><span>担当直:<b>第2直 保修班</b></span><span>件数:<b id="repCnt">0/12</b></span></div>
             </div>
             <div class="logth"><span class="c-no">No.</span><span class="c-tm">時刻</span><span class="c-eq">機器</span><span class="c-st">状態・故障内容</span><span class="c-se">検印</span></div>
             <div class="logrows" id="repBody"></div>
           </div></div>
-          <div class="pttl" style="margin-top:10px"><span class="mp">修理・交換</span> <span class="tagplate">61-11</span><span class="replegend"><i class="lg-n"></i>正常<i class="lg-f"></i>故障<i class="lg-r"></i>修理中</span></div>
+          <div class="pttl" style="margin-top:10px"><span class="mp">修理・交換</span> <span class="tagplate">64-11</span><span class="replegend"><i class="lg-n"></i>正常<i class="lg-f"></i>故障<i class="lg-r"></i>修理中</span></div>
           <div class="repgrid" id="repList"></div>
         </div>
       </div>

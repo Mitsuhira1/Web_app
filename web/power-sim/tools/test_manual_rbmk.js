@@ -1,7 +1,7 @@
 /* 1号機の手順書(docs/html/*-rbmk.html)が盤と合っているか。node tools/test_manual_rbmk.js
- *  - 警報処置手順書 18 枚の題・並びが、盤の警報窓(js/app.js の TILEDEF)と同じ
+ *  - 警報処置手順書 21 枚の題・並びが、盤の警報窓(js/app.js の TILEDEF)と同じ
  *  - 文中の盤の番号(NN-NN)が、1号機の画面・部品のどこかにある
- *  - 警報履歴だけに出る警報(ARP-RBMK-19)が、js/rbmk-bop.js の警報を落としていない
+ *  - 警報履歴だけに出る警報(ARP-RBMK-22)が、js/rbmk-bop.js の警報を落としていない
  *  - 文書番号のつなぎ先の頁がある・「手順 N へ」の N がある・PDF 5 冊がある */
 "use strict";
 const fs = require("fs"), path = require("path"), B = path.join(__dirname, ".."), rd = f => fs.readFileSync(path.join(B, f), "utf8");
@@ -12,15 +12,15 @@ const app = rd("js/app.js"), bop = rd("js/rbmk-bop.js"), all = rd("rbmk.html") +
 // 警報窓
 const tile = [...app.match(/TILEDEF=\[(.*?)\]\];/)[0].matchAll(/\['([A-Z0-9_]+)','([^']+)'\]/g)].map(m => [m[1], m[2]]);
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => txt(m[1]).replace(/\s/g, ""));
-ok(tile.length === 18 && wd.length === 18, "警報窓 18 枚");
+ok(tile.length === 21 && wd.length === 21, "警報窓 21 枚");
 tile.forEach(([, n], i) => { if (n.replace(/\s/g, "") !== wd[i]) ok(false, `ARP-RBMK-${String(i + 1).padStart(2, "0")} 盤「${n}」 手順書「${wd[i]}」`); });
 // 盤の番号
 const tags = new Map(); for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(?<![\d-])(\d\d-\d\d)(?![\d-])/g)) tags.set(m[1], k);
 const miss = [...tags].filter(([t]) => !all.includes(t)); ok(!miss.length, `盤の番号 ${tags.size} 種が盤にある ${miss.join(" ")}`);
-// 履歴だけの警報: 盤の札の番号が ARP-RBMK-19 にある
-const i19 = H.alarm.indexOf('id="ARP-RBMK-19"'), t19 = txt(H.alarm.slice(i19)), his = [...bop.slice(bop.indexOf("function alarmsOf")).matchAll(/add\('[A-Z0-9_]+', '(\d\d-\d\d)[^']*', '([^']+)'/g)].map(m => [m[1], m[2]]);
+// 履歴だけの警報: 盤の札の番号が ARP-RBMK-22 にある
+const iH = H.alarm.indexOf('id="ARP-RBMK-22"'), tH = txt(H.alarm.slice(iH)), his = [...bop.slice(bop.indexOf("function alarmsOf")).matchAll(/add\('([A-Z0-9_]+)', '(\d\d-\d\d)[^']*', '([^']+)'/g)].filter(m => !tile.some(t => t[0] === m[1])).map(m => [m[2], m[3]]);
 const alias = { "43-02": "43-01", "40-05": "補給水ポンプ 起動失敗", "61-02": "61-01", "61-03": "61-01" };
-const lost = his.filter(([t]) => !t19.includes(alias[t] || t)); ok(i19 > 0 && his.length > 25 && !lost.length, `警報履歴だけの警報 ${his.length} 種 ${lost.join(" ")}`);
+const lost = his.filter(([t]) => !tH.includes(alias[t] || t)); ok(iH > 0 && his.length > 25 && !lost.length, `警報履歴だけの警報 ${his.length} 種 ${lost.join(" ")}`);
 // 文書番号のつなぎ
 let n = 0; const bad = []; for (const k of books) for (const m of H[k].matchAll(/href="(?:([a-z]+)-rbmk\.html)?#([A-Z]+-RBMK-\d\d)"/g)) { n++; if (!H[m[1] || k].includes(`id="${m[2]}"`)) bad.push(k + ":" + m[2]); }
 ok(n > 50 && !bad.length, `文書番号のつなぎ ${n} か所 ${bad.join(" ")}`);

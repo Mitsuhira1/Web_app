@@ -48,7 +48,7 @@
     tag("ループ 1", 158, 188); tag("ループ 2", 682, 188);
     MX.forEach(function (x, k) {
       p([[x, 210], [x, 410]], C.cool, 6);
-      m.valve("sv" + k, x, 232, "v"); m.pump(x, 268, 12, "d"); tag("MCP-" + (k + 1), x + 15, 249); m.lamp("mcp" + k, x + 15, 266);
+      m.valve("sv" + k, x, 232, "v"); m.pump(x, 268, 12, "d"); tag("P-" + (k + 1), x + 15, 249); m.lamp("mcp" + k, x + 15, 266);
       m.check(x, 300, "v"); m.valve("dv" + k, x, 326, "v");
       dig("mf" + k, "", x + 4, 340, 58, 5); m.strip("mf" + k, x + 4, 368, 58, "0", "15", "×10³");
     });
@@ -102,7 +102,7 @@
   function pFeed(m) {
     var p = m.pipe, tag = m.tag, dig = m.dig, FX = [120, 260, 400, 540, 680];
     p([[14, 50], [280, 50]], C.cond, 6, false, [[0, 0.3]]); m.arrow(14, 50, "r", C.cond); tag("ホットウェルから", 6, 60);
-    [120, 200, 280].forEach(function (x, k) { p([[x, 50], [x, 150]], C.cond, 6); m.pump(x, 100, 12, "d"); tag("CP-" + (k + 1), x + 15, 82); m.lamp("cp" + k, x + 15, 100); });
+    [120, 200, 280].forEach(function (x, k) { p([[x, 50], [x, 150]], C.cond, 6); m.pump(x, 100, 12, "d"); tag("КЭН-" + (k + 1), x + 15, 82); m.lamp("cp" + k, x + 15, 100); });
     p([[120, 150], [560, 150]], C.cond, 6, false, [[0, 0.75]]); tag("復水流量", 306, 158); dig("cpf", "t/h", 306, 174, 84, 4);
     [480, 560].forEach(function (x, k) { p([[x, 150], [x, 272]], C.cond, 6); m.valve("pol" + k, x, 172, "v"); m.box(x - 18, 196, 36, 54, null, 2); tag(k ? "B" : "A", x - 5, 216); });
     p([[480, 272], [720, 272], [720, 300]], C.cond, 6, false, [[0, 0.35]]);
@@ -117,7 +117,7 @@
     p([[FX[0], 400], [880, 400]], C.feed, 7);
     FX.forEach(function (x, k) {
       p([[x, 400], [x, 548]], C.feed, 6);
-      m.valve("fi" + k, x, 422, "v"); m.pump(x, 458, 12, "d"); tag("FWP-" + (k + 1), x + 15, 440); m.lamp("fw" + k, x + 15, 458);
+      m.valve("fi" + k, x, 422, "v"); m.pump(x, 458, 12, "d"); tag("ПЭН-" + (k + 1), x + 15, 440); m.lamp("fw" + k, x + 15, 458);
       m.check(x, 488, "v"); m.valve("fo" + k, x, 514, "v");
       dig("ff" + k, "t/h", x + 15, 478, 84, 4); m.strip("ff" + k, x + 15, 506, 84, "0", "4", "×10³ t/h");
     });
@@ -141,7 +141,7 @@
     // 停止時冷却
     p([[520, 88], [520, 140], [760, 140]], C.cool, 6, false, [[0, 0.5]]); m.arrow(520, 82, "d", C.cool); tag("RGK から", 532, 76);
     [600, 760].forEach(function (x, k) {
-      p([[x, 140], [x, 290]], C.cool, 6); m.valve("si" + k, x, 166, "v"); m.pump(x, 210, 12, "d"); tag("SDC-" + (k + 1), x + 15, 182); m.lamp("sdc" + k, x + 15, 200);
+      p([[x, 140], [x, 290]], C.cool, 6); m.valve("si" + k, x, 166, "v"); m.pump(x, 210, 12, "d"); tag("ループ " + (k + 1), x + 15, 182); m.lamp("sdc" + k, x + 15, 200);
       m.valve("so" + k, x, 264, "v"); dig("sf" + k, "t/h", x + 15, 224, 84, 4);
     });
     p([[600, 290], [860, 290], [860, 440], [520, 440]], C.cool, 6, false, [[1, 0.8], [2, 0.5]]); m.arrow(512, 440, "l", C.cool); tag("分離器へ", 520, 450);

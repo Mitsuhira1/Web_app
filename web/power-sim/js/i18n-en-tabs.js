@@ -949,6 +949,7 @@ window.PPS_EN_TABS = {
   "格納容器・安全系 記録計": "PCV/SAFETY REC",
   "検出器駆動": "DET DRIVE",
   "検印": "SIGN",
+  "様式 保-64-01": "FORM M-64-01",
   "様式 保-61-01": "FORM M-61-01",
   "様式 第六号": "FORM NO.6",
   "横軸 q/qBEP": "X: q/qBEP",

@@ -42,7 +42,7 @@
           ['IC-04', '冷態停止 (起動前)', '0 MWt / 0 MWe・35 ℃ / 0.101 MPa・全制御棒挿入・MCP全停止・TGトリップ']
         ],
         controls: [
-          ['主循環ポンプ (MCP-1〜8)', '各台の起動/停止で炉心冷却流量を調整。定格は6台運転、低出力〜昇温時は2〜4台から段階起動します。'],
+          ['主循環ポンプ (P-1〜P-8)', '各台の起動/停止で炉心冷却流量を調整。定格は6台運転、低出力〜昇温時は2〜4台から段階起動します。'],
           ['中性子計 (11-05・主操作盤)', 'LOG FLUX（対数アナログ指示計 -7〜+1 dec およびデジタル値）、起動チャンネル計数率（cps）、中性子束（%）、6群遅発中性子 inhour 式による安定周期 T（s）・倍加時間（s）・起動率 SUR（dpm）、総反応度と内訳（制御棒・Xe・ボイド・燃料温度・冷却材温度・黒鉛先端）を同一画面で監視できます。冷態停止（出力 1e-6）から臨界・4% 到達まで途切れなく指示されます。計数率は起動レンジ、中性子束は出力レンジ（使えない所は中間レンジ）、LOG FLUX は中間レンジの検出器の値です（核計装タブ）。周期・倍加時間・起動率は反応度から求めた安定周期で、検出器の値ではありません。記録計（42-11）でも LOG FLUX・周期・棒位置を選んで傾向を追えます。'],
           ['核計装 (核計装タブ)', '中性子の検出器は 3 つのレンジに分かれます。起動レンジ SR-A/B（計数率 1〜10⁵ cps、炉の出力 10⁻⁹〜10⁻³）、中間レンジ IR-A/B（10⁻⁸〜125% を対数 dec で。周期 s も）、出力レンジ PR-A/B/C（1〜125% を直線で）。隣のレンジとは重なる区間があり、そこでは両方の指示が合います。レンジの上を超えると針は上で止まり「超過」が点きます（定格では起動レンジは超過のままで正常）。使っているレンジは「使用レンジ」の灯で分かります。'],
           ['起動レンジの計数時間 (核計装タブ 1 / 10 / 100 s)', '起動レンジは中性子を 1 個ずつ数えるので、数が少ないと指示がばらつきます（計数の統計）。計数時間を長くするとばらつきは小さくなりますが、指示が変わるのが遅れます。目安: 6 cps で 1 s なら ±40%、100 s なら ±3%。'],
@@ -116,7 +116,7 @@
           ['IC-04', 'Cold Shutdown', '0 MWt / 0 MWe, 35 °C / 0.101 MPa, all rods in, MCPs off, TG tripped']
         ],
         controls: [
-          ['Main Circ Pumps (MCP-1..8)', 'Start/stop individual pumps. Rated uses 6 pumps; start 2–4 pumps during cold heat-up.'],
+          ['Main Circ Pumps (P-1..P-8)', 'Start/stop individual pumps. Rated uses 6 pumps; start 2–4 pumps during cold heat-up.'],
           ['Neutron Monitor (11-05, Main Panel)', 'Displays LOG FLUX (analog strip -7..+1 dec + digital), startup count rate (cps), neutron flux (%), 6-group inhour stable period T (s), doubling time (s), startup rate SUR (dpm), and total reactivity with breakdown (control rods, Xe, void, fuel temp, coolant temp, graphite tip). Active from cold shutdown (1e-6) through rated power. Count rate comes from the source range, flux from the power range (intermediate range where the power range cannot be used), and LOG FLUX from the intermediate range detectors (NUCLEAR INSTR tab). Period, doubling time and SUR are the stable period computed from reactivity, not detector readings. Recorder 42-11 also supports LOG FLUX, PERIOD, and ROD POS pens.'],
           ['Nuclear Instrumentation (NUCLEAR INSTR tab)', 'Neutron detectors are split into 3 ranges: source range SR-A/B (count rate 1..10⁵ cps, power 10⁻⁹..10⁻³), intermediate range IR-A/B (10⁻⁸..125% on a log scale in dec, with period in s) and power range PR-A/B/C (1..125%, linear). Neighbouring ranges overlap and agree there. Above its top a channel pegs high and OVER lights (at rated power the source range staying over-range is normal). RANGE IN USE shows which ranges are in use.'],
           ['Source Range Count Time (NUCLEAR INSTR tab, 1 / 10 / 100 s)', 'The source range counts single neutrons, so at low counts the reading scatters (counting statistics). A longer count time reduces the scatter but delays the reading. Example: at 6 cps, about ±40% with 1 s and ±3% with 100 s.'],

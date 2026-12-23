@@ -43,6 +43,8 @@ function system() {
   return svg(1070, 570, -22, -2, o.join(""), 150);
 }
 
+// 線が下がりながら値 v を通る所(引出線の先)
+const at = (d, v) => { for (let i = d.length - 1; i > 0; i--) { const [a, b] = [d[i - 1], d[i]]; if (a[1] >= v && b[1] <= v) return a[0] + (b[0] - a[0]) * (a[1] - v) / ((a[1] - b[1]) || 1); } return d[0][0]; };
 // 縦に並べた線図(1 面に 1 つの量)
 function panels({ w, h, x0, x1, xt, xl, P, wmm, gap = 36 }) {
   const lx = 74, rx = 14, o = [], X = v => lx + (v - x0) / (x1 - x0) * (w - lx - rx); let y = 26;
@@ -53,6 +55,7 @@ function panels({ w, h, x0, x1, xt, xl, P, wmm, gap = 36 }) {
     xt.forEach(v => { o.push(L([[X(v), y + h], [X(v), y + h + 5]], 1)); if (end) o.push(T(X(v), y + h + 21, String(v), { s: 15 })); });
     o.push(`<rect x="${lx}" y="${y}" width="${w - lx - rx}" height="${h}" stroke-width="1"/>`);
     p.S.forEach(s => { o.push(L(s.d.filter(a => a[0] >= x0 && a[0] <= x1).map(a => [X(a[0]).toFixed(1), Y(a[1]).toFixed(1)]), 2, s.dash)); });
+    (p.R || []).forEach(r => o.push(`<path d="M${X(r[0]).toFixed(1)} ${Y(r[1]).toFixed(1)}L${X(r[2]).toFixed(1)} ${Y(r[3]).toFixed(1)}" fill="none" stroke="#000" stroke-width="0.8"/>`));   // 引出線
     (p.N || []).forEach(n => o.push(T(X(n[0]), Y(n[1]), n[2], { a: n[3] || "start", s: 15 })));
     y += h + gap + (end ? 0 : 0);
   });
@@ -61,7 +64,7 @@ function panels({ w, h, x0, x1, xt, xl, P, wmm, gap = 36 }) {
 }
 const N = D.az;
 const az = () => panels({ w: 900, h: 260, x0: 0, x1: 8, xt: [0, 1, 2, 3, 4, 5, 6, 7, 8], xl: "AZ-5 を押してからの時間（秒）", wmm: 140, P: [
-  { t: "中性子束（%）", y0: 0, y1: 300, yt: [0, 50, 100, 150, 200, 250, 300], S: [{ d: N[0].d }, { d: N[3].d, dash: "9 5" }, { d: N[4].d, dash: "3 4" }, { d: N[5].d }], N: [[2.2, 250, "ORM 10.7 本（燃料 損傷）"], [2.2, 158, "ORM 11.3 本"], [1.75, 70, "ORM 11.9 本"], [.12, 22, "ORM 18.9 本"]] }] });
+  { t: "中性子束（%）", y0: 0, y1: 300, yt: [0, 50, 100, 150, 200, 250, 300], S: [{ d: N[0].d }, { d: N[2].d, dash: "9 5" }, { d: N[3].d, dash: "3 4" }, { d: N[4].d }], R: [[4.65, 225, at(N[4].d, 225), 225], [4.65, 175, at(N[3].d, 175), 175], [4.65, 125, at(N[2].d, 125), 125]], N: [[4.7, 220, `ORM ${N[4].orm} 本（燃料 損傷）`], [4.7, 170, `ORM ${N[3].orm} 本`], [4.7, 120, `ORM ${N[2].orm} 本`], [.12, 22, `ORM ${N[0].orm} 本`]] }] });
 const xe = () => panels({ w: 900, h: 210, x0: 0, x1: 48, xt: [0, 6, 12, 18, 24, 30, 36, 42, 48], xl: "出力を下げ始めてからの時間（時間）", wmm: 140, P: [
   { t: "Xe-135（定格の平衡 = 1）", y0: 0, y1: 1.4, yt: [0, .2, .4, .6, .8, 1, 1.2, 1.4], f: 1, S: [{ d: D.xe.trip }, { d: D.xe.half, dash: "9 5" }], N: [[28, .62, "定格からの AZ-5"], [30, .84, "定格から 50 % へ"]] }] });
 module.exports = { system, az, xe };

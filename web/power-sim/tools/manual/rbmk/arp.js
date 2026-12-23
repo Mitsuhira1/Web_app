@@ -1,17 +1,18 @@
 /* 1号機 警報処置手順書。設定値は js/engine.js・js/rbmk-bop.js の alarmsOf・js/nuke-inst.js の値 */
 "use strict";
 module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
-  // 警報窓 12-01 の並び(6 列 × 3 段。js/app.js の TILEDEF と同じ)
-  const ORD = ["ORM_LOW", "POWER_HIGH", "PRESS_HIGH", "LEVEL_LOW", "FLOW_LOW", "FUEL_TEMP_HIGH", "XE_HIGH", "AZ5", "TG_TRIP", "PUMP_LOW", "CORE_DAMAGE", "VOID_HIGH", "PERIOD_SHORT", "SUR_HIGH", "FLUX_HIGH", "DET_FAIL", "DET_DEV", "ROD_BLOCK"];
-  const AZ = "カバーを開け、AZ-5 を押す。", COL = [0, 1, 2, 3, 4, 5];
+  // 警報窓 12-01 の並び(7 列 × 3 段。js/app.js の TILEDEF と同じ。1〜18 は 6 列 × 3 段の順、19〜21 は 7 列目を上から)
+  const ORD = ["ORM_LOW", "POWER_HIGH", "PRESS_HIGH", "LEVEL_LOW", "FLOW_LOW", "FUEL_TEMP_HIGH", "XE_HIGH", "AZ5", "TG_TRIP", "PUMP_LOW", "CORE_DAMAGE", "VOID_HIGH", "PERIOD_SHORT", "SUR_HIGH", "FLUX_HIGH", "DET_FAIL", "DET_DEV", "ROD_BLOCK", "LOCAL_HIGH", "MCP_VIB", "AC_LOSS"];
+  const AT = (r, c) => c < 6 ? r * 6 + c : 18 + r, ROW = i => i < 18 ? Math.floor(i / 6) : i - 18, CL = i => i < 18 ? i % 6 : 6;
+  const AZ = "カバーを開け、AZ-5 を押す。", COL = [0, 1, 2, 3, 4, 5, 6];
   const docs = [], names = [];
   const A = (id, win, det, sets, auto, cause, acts, ref) => {
     const i = ORD.indexOf(id), no = "ARP-RBMK-" + String(i + 1).padStart(2, "0");
     let g = "";
-    for (let r = 0; r < 3; r++) g += "<tr>" + COL.map(c => `<td${r * 6 + c === i ? ' class="on"' : ""}></td>`).join("") + "</tr>";
+    for (let r = 0; r < 3; r++) g += "<tr>" + COL.map(c => `<td${AT(r, c) === i ? ' class="on"' : ""}></td>`).join("") + "</tr>";
     names[i] = [no, win.replace(/<br>/g, " ")];
     docs[i] = { no, title: win.replace(/<br>/g, " "), rev: 0, alarm: id, blocks: [
-      raw(`<div class="al"><div class="wd">${win}</div><table class="wg">${g}</table><table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>主操作盤 12-01　${Math.floor(i / 6) + 1} 段 ${i % 6 + 1} 列</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map((v, k) => `<tr><th>${k ? "" : "設定値"}</th><td>${v}</td></tr>`).join("")}</table></div>`),
+      raw(`<div class="al"><div class="wd">${win}</div><table class="wg">${g}</table><table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>主操作盤 12-01　${ROW(i) + 1} 段 ${CL(i) + 1} 列</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map((v, k) => `<tr><th>${k ? "" : "設定値"}</th><td>${v}</td></tr>`).join("")}</table></div>`),
       h("自動動作"), auto.length ? L(auto) : p("なし"),
       h("考えられる原因"), L(cause),
       h("処置"), proc(acts),
@@ -21,7 +22,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
   A("ORM_LOW", "ORM 低", "ORM（11-01）", ["15 本 未満"],
     ["制御棒 引抜阻止。"],
     ["出力を下げた後、または停止の後に、Xe-135 が増えている。", "燃焼が進み、燃料交換が足りない。", "低い出力を長く続けている。"],
-    [C("ORM が 12 本より少ない時は、AZ-5 も「挿入」も押さないこと。黒鉛の先端が入り、出力が急に上がる。"),
+    [C("ORM が 12 本より少ない時は、AZ-5 を押さないこと。全部の棒が一度に入ると、黒鉛の先端で出力が急に上がる。"),
       S("AZ-5 を使えるかを確かめる", [["ORM（11-01）", "12 本以上", "EOP-RBMK-01 の手順 4 へ。"]]),
       S("ORM の低下を止める", [["出力設定（33-01）を 5 % 下げる。", "ORM 上昇", "OP-RBMK-05 により停止する。"], ["Xe-135（11-01）", "低下、または一定", "ORM が 13 本に減る前に、AZ-5 を押し、EOP-RBMK-00 へ。"]]),
       S("ORM を戻す", [["燃料を交換する（OP-RBMK-06）。", "15 本以上", "OP-RBMK-05 により停止する。"]])],
@@ -128,9 +129,26 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
       S("札が全部消えている時", [["警報「TG 停止」（12-01）", "消灯", "OP-RBMK-03 の手順 1 で復帰する。AZ-5 の後は、熱出力が 2 % 未満になるまで約 3 時間 30 分 待つ。"]])],
     "OP-RBMK-03");
 
+  A("LOCAL_HIGH", "局所出力<br>高", "局所中性子束の最大（12-11）", ["112 % 超"],
+    [], ["炉心の一部の Xe の偏り。", "同じ側の燃料を続けて交換した。", "棒群を 1 つだけ動かした。"],
+    [S("局所の出力を下げる", [["局所自動（12-11）の「入」を押す。", "状態「作動」", "出力設定（33-01）を 5 % 下げる。"], ["局所中性子束の最大（12-11）", "約 5 分で 112 % 未満", "出力設定をさらに 5 % 下げる。"]]),
+      S("偏りの原因を取り除く", [["棒位置（34-60・34-61・34-63）", "3 群の差 50 cm 以内", "棒群を選び、差を縮める（34-01）。"], ["Xe 上部・Xe 下部（12-11）", "差が縮む", "出力設定を下げたまま、1 時間ごとに記録する。"], ["燃料交換は、前のチャンネルから離れた所で行う（OP-RBMK-06）。"]])],
+    "OP-RBMK-06");
+  A("MCP_VIB", "ポンプ振動<br>高", "主循環ポンプの振動（31-01）", ["4.5 mm/s 超（正常は約 1.8 mm/s）"],
+    [], ["羽根車の劣化、または軸受の損傷。", "ポンプの入口の圧力低下（キャビテーション）。"],
+    [N("振動は、循環流量が下がり始める前、またはポンプがトリップする前に上がる。"),
+      S("流量の余裕を作る", [["ORM（11-01）", "15 本以上", "EOP-RBMK-01 の手順 4 へ。"], ["予備の P-4、P-8 を EOP-RBMK-02 の手順 4 の要領で起動する。", "各ループ 4 台 運転", "出力設定（33-01）を 60 % にする。"], ["循環流量（25-02）", "95 % 以上で一定", "EOP-RBMK-02 の手順 3 へ。"]]),
+      S("振動の向きを確かめる", [["振動（31-01）を 10 分ごとに記録する。", "4.5 mm/s 以下に低下", "OP-RBMK-05 により停止する。"]])],
+    "EOP-RBMK-02");
+  A("AC_LOSS", "所内電源<br>喪失", "所内電源（52-01 の「受電」）", ["全ての交流電源が止まった時"],
+    ["主循環ポンプ・給水・復水・循環水・停止時冷却・電動の ECCS が止まる。", "タービントリップ、自動 AZ。", "ECCS のディーゼルが起動する。"],
+    ["系統と所内の電源の喪失。"],
+    [S("原子炉の停止を確かめる", [["全制御棒（34-65）", "700 cm", AZ], ["ディーゼル（61-01）", "運転", "「起動」を押す。"], ["EOP-RBMK-08 へ。"]])],
+    "EOP-RBMK-08");
+
   // 窓の無い警報
   const T = (rows) => tbl([44, 32, 0], ["記録の文", "設定値", "処置"], rows);
-  docs.push({ no: "ARP-RBMK-19", title: "警報履歴だけに出る警報", rev: 0, blocks: [
+  docs.push({ no: "ARP-RBMK-22", title: "警報履歴だけに出る警報", rev: 0, blocks: [
     h("適用"), p("警報窓（12-01）が無く、「記録・保守」の警報履歴（12-02）だけに出る警報の処置を定める。"),
     h("分離器・給水"), T([
       ["分離器 水位 高（23-14）", "+25 mm 超", "給水調節弁（41-21）が「自動」かを確かめる。上がり続ける時は EOP-RBMK-04 の手順 6 へ。"],
@@ -166,20 +184,20 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     h("炉心・機器"), T([
       ["出力分布 偏り（13-24）", "基準より 0.1 大きい", "燃料交換の場所を、前のチャンネルから離す（OP-RBMK-06）。"],
       ["燃焼度 上限（13-01）", "22 MWd/kg", "そのチャンネルの燃料をすぐに交換する（OP-RBMK-06）。超えたままにすると破損する。"],
-      ["機器の名前と「故障」", "―", "予備機を起動し、現場報告（61-01）の「作業 依頼」を押す。"]])] });
+      ["機器の名前と「故障」", "―", "予備機を起動し、現場報告（64-01）の「作業 依頼」を押す。"]])] });
 
-  let map = "<table class=\"t am\"><tr><th></th>" + COL.map(c => `<th>${c + 1} 列</th>`).join("") + "</tr>";
-  for (let r = 0; r < 3; r++) map += `<tr><th>${r + 1} 段</th>` + COL.map(c => `<td class="m">${names[r * 6 + c][1]}<br>${names[r * 6 + c][0]}</td>`).join("") + "</tr>";
+  let map = "<table class=\"t am\" style=\"font-size:7.2pt\"><tr><th></th>" + COL.map(c => `<th>${c + 1} 列</th>`).join("") + "</tr>";
+  for (let r = 0; r < 3; r++) map += `<tr><th>${r + 1} 段</th>` + COL.map(c => `<td class="m">${names[AT(r, c)][1]}<br>${names[AT(r, c)][0]}</td>`).join("") + "</tr>";
   map += "</table>";
   return {
     key: "alarm", kind: "alarm", no: "ARP-RBMK", rev: 0, name: "警報処置手順書", docs, noList: true,
     front: [
       h("手順書の使い方"),
       L(["警報窓が点滅したら「確認」（12-01）を押し、下の表で文書を選ぶ。",
-        "同時に複数点灯した時は、「炉心 損傷」「AZ-5 作動」を先に行い、次に「ORM 低」「水位 低低」「流量 低」の順に行う。",
+        "同時に複数点灯した時は、「炉心 損傷」「AZ-5 作動」「所内電源 喪失」を先に行い、次に「ORM 低」「水位 低低」「流量 低」の順に行う。",
         "左の欄の状態にならない時だけ、右の欄を行う。",
         "警報の原因が分かっている操作（起動・停止の途中など）でも、設定値と自動動作を確かめる。",
-        "警報窓に無い警報は、警報履歴（12-02）に出る。ARP-RBMK-19 を使う。"]),
+        "警報窓に無い警報は、警報履歴（12-02）に出る。ARP-RBMK-22 を使う。"]),
       h("警報窓（12-01）と文書"), raw(map),
     ],
     history: [["0", "2026-12-22", "新規制定"]],

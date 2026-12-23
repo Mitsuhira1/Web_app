@@ -1,4 +1,4 @@
-/* 図の値を計算で作る → figdata.json(約 5 分)。node tools/manual/rbmk/figdata.js
+/* 図の値を計算で作る → figdata.json(約 2 分。1 本ずつ別のプログラムで同時に計算する)。node tools/manual/rbmk/figdata.js
  * az : 定格で、燃焼の反応度を足して ORM を減らし(引抜阻止・自動 AZ は除外)、AZ-5 を押した時の中性子束。{ORM, 値: [秒, %]}
  * xe : 定格の平衡から AZ-5(trip)と、10 分に 5% ずつ 50% まで下げた時(half)の Xe-135。[時間, 比] */
 "use strict";
@@ -26,5 +26,11 @@ function xe(half) {
   for (let t = 1; t <= 48 * 3600; t++) { if (half && t % 600 === 1) h.bop.rx.pset = Math.max(50, h.bop.rx.pset - 5); h.step(1); if (t % 1800 === 0) A.push([t / 3600, x()]); }
   return A;
 }
-const out = { az: [19, 15, 13, 12, 11.4, 10.8].map(az) }; console.log(out.az.map(a => [a.orm, a.max, a.damaged].join("/")).join("  "));
-if (process.argv[2] !== "az") { out.xe = { trip: xe(false), half: xe(true) }; fs.writeFileSync(path.join(__dirname, "figdata.json"), JSON.stringify(out)); console.log("figdata.json"); }
+const AZ = [19, 13, 12, 10.8, 10], JOBS = AZ.map(o => () => az(o)).concat([() => xe(false), () => xe(true)]);
+if (process.argv[2] === "job") { process.stdout.write(JSON.stringify(JOBS[+process.argv[3]]())); return; }
+const cp = require("child_process"), res = []; let next = 0, left = JOBS.length;
+const go = () => { if (next >= JOBS.length) return; const i = next++; cp.execFile(process.execPath, [__filename, "job", String(i)], { maxBuffer: 1e8 }, (e, o) => {
+  if (e) throw e; res[i] = JSON.parse(o); go(); if (--left) return;
+  const out = { az: res.slice(0, AZ.length), xe: { trip: res[AZ.length], half: res[AZ.length + 1] } };
+  console.log(out.az.map(a => [a.orm, a.max, a.damaged].join("/")).join("  ")); fs.writeFileSync(path.join(__dirname, "figdata.json"), JSON.stringify(out)); console.log("figdata.json"); }); };
+for (let k = 0; k < 3; k++) go();

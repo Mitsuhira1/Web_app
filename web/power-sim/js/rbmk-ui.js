@@ -211,7 +211,7 @@ function viewMap(s,bs){
     V.suHoldT=su.hold&&su.hold.active?fmt(Math.min(su.hold.stableT,su.hold.need),0):'--';
   }
   O.ilHold=(s.rodBlockWhy||[]).indexOf('HOLD')>=0;
-  // 局所出力タブ(12-01・12-11): 検出器に信号が無い低い出力では窓は「---」
+  // 局所出力タブ(12-10・12-11): 検出器に信号が無い低い出力では窓は「---」
   var lf=s.local;
   if(lf){
     O.larOn=lf.lar;O.larOff=!lf.lar;O.larAct=lf.act;O.larLim=lf.lim;O.lfHigh=(s.alarms||[]).some(function(a){return a.id==='LOCAL_HIGH'});
@@ -221,7 +221,7 @@ function viewMap(s,bs){
     V.lfXeU=lf.xeU==null?'---':fmt(lf.xeU*100,0);V.lfXeL=lf.xeL==null?'---':fmt(lf.xeL*100,0);   // 定格の釣り合いの Xe = 100
   }
   [0,1].forEach(function(k){var q=bs.sdc[k],n=k+1;L['sdc'+n]=rl('sdc'+n,q.run);vo('sdc'+n,q);V['sdc'+n+'f']=fmt(bs.sdcFlow[k])});
-  V.coolT=fmt(s.coolantTempC); V.fuelMax=fmt(s.fuelTempC);
+  V.coolT=fmt(s.coolantTempC);V.mcpVib=fmt(bs.mcpVib||0,1);O.acOn=!bs.acOff; V.fuelMax=fmt(s.fuelTempC);
   O.drainAuto=bs.drain.mode==='auto';O.drainOpen=bs.drain.mode==='open';O.drainClose=bs.drain.mode==='close';V.drainPos=fmt(bs.drain.pos*100);
   // ECCS
   V.eccsFlow=fmt(e.flow*F); V.eccsP1f=fmt(e.p[0]?0.06*F*e.vPos:0); V.eccsP2f=fmt(e.p[1]?0.06*F*e.vPos:0); V.eccsDrpm=fmt(e.d.rpm);V.eccsDset=fmt(e.d.set);
