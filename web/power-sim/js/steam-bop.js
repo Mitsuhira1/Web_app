@@ -156,6 +156,7 @@
 
     // 3. 給水・復水・脱気器・M-BFP C
     this._fc = C.createFeedCond({
+      hwLow: true,   // 張り込み中にホットウェルを空にして復水ポンプを壊さない
       cold: cold, hot: false, flowRatedTph: F_STEAM_TPH,
       cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, hasDeaerator: true, daRatedP: 0.78
     });

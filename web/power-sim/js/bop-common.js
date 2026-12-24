@@ -433,8 +433,8 @@
         fc.hw.valve = clamp(0.15 + (-fc.hw.level) / 400, 0, 1);
       }
       var cstTot = fc.cst[0] + fc.cst[1];
-      // cfg.hwCtl: ホットウェルの水位が高い時は復水貯蔵タンクへ戻し、低い時は脱気器へ送る量を絞る (復水ポンプが空引きで止まらないように)
-      var hwGuard = cfg.hwCtl ? clamp((fc.hw.level + 330) / 60, 0, 1) : 1;
+      // cfg.hwLow: 低い時に絞る方だけ (8号機)。cfg.hwCtl: ホットウェルの水位が高い時は復水貯蔵タンクへ戻し、低い時は脱気器へ送る量を絞る (復水ポンプが空引きで止まらないように)
+      var hwGuard = cfg.hwCtl || cfg.hwLow ? clamp((fc.hw.level + 330) / 60, 0, 1) : 1;
       if (cfg.hwCtl && fc.hw.auto && fc.hw.level > 60 && fc.cp.some(function (c) { return c.run; }) && cstTot < 1.98) {
         var rejTph = clamp((fc.hw.level - 60) / 150, 0, 1) * 0.35 * flowRatedTph;
         fc.hw.level -= rejTph * hr * 1.4; fc.cst[0] = clamp(fc.cst[0] + rejTph * 0.5 * hr / 1500, 0, 1); fc.cst[1] = clamp(fc.cst[1] + rejTph * 0.5 * hr / 1500, 0, 1);

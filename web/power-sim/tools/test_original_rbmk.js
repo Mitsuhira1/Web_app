@@ -21,7 +21,7 @@ const ids = o => B.alarmsOf(o.bop.getState()).map(a => a.id);
 { const o = mk('cold_shutdown'); const b = o.bop; const i = 0; b.fw.forEach(f => { f.run = false; }); b.da.level = 2.1;
   b.fw[i].inl = true; b.fw[i].out = true;
   ok(b.act('fw-start-1') === '出口弁を閉めてから起動する', '母管が低圧の時は出口弁を閉めて起動する');
-  b.fw[i].out = false; b.fw[i].outP = 0; b.act('fw-start-1'); b.fw[i].out = true; b.fw[i].inP = 1; b.fw[i].outP = 1; b.fw[i].inl = true; b.fwiso.open = true; b.fwiso.p = 1; run(o, 2);
+  b.fw[i].out = false; b.fw[i].outP = 0; b.act('fw-start-1'); b.fw[i].out = true; b.fw[i].inP = 1; b.fw[i].outP = 1; b.fw[i].inl = true; b.fwiso.open = true; b.fwiso.p = 1; b.fill.a = 0;   /* 給水管は満水 */ run(o, 2);
   ok(b.feedCap > 0.6 && b.feedCap <= 0.71, '給水ポンプ 1 台で約 70% (' + b.feedCap.toFixed(2) + ')'); }
 // 6. 停止時冷却ポンプ: 入口 開・出口 閉で起動
 { const o = mk('cold_shutdown'); const b = o.bop; b.sdc[0].run = false; b.sdc[0].inl = false; b.sdc[0].out = false; b.sdc[0].inP = 0; b.sdc[0].outP = 0;
