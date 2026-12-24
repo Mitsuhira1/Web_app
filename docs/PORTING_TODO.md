@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-24 鉄道の運転指令シミュレータ `web/rail-sim/`(Claude。神戸線版)→ Windows ソフト
+- 計算(`js/layout.js`・`track.js`・`interlock.js`・`train.js`・`plan.js`・`ops.js`・`world.js`)は画面に触らない。Windows 版は同じファイルを使い、窓だけを付ける(`tools/build_single.py` で 1 ファイルの HTML になる)。Windows 版はまだ作っていない。
+
 ## 2026-12-22 スマホの対局画面の新しい形(Claude、pc-firebase。規則は不変。全ゲーム)
 - 画面: 共通の部品 `js/mob-play.js`・`css/mob-play.css`、麻雀の役の一覧 `js/mahjong-yaku.js`、縦長の盤の絵(ヘックス・バックギャモンの `-v.webp`)。
 

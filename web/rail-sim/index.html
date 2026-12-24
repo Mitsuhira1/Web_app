@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>神戸線 運転指令 — 鉄道運行管理シミュレータ</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="css/rail.css">
+</head>
+<body>
+<div id="stage">
+  <main id="menu">
+    <form id="f">
+      <h1>神戸線 運転指令</h1>
+      <p>阪急神戸本線 大阪梅田—神戸三宮 32.3km</p>
+      <label>着任時刻<select name="start"><option value="7">7時 朝ラッシュ</option><option value="10" selected>10時 日中</option><option value="17">17時 夕ラッシュ</option><option value="21">21時 夜間</option></select></label>
+      <label>障害<select name="fault"><option value="0">なし</option><option value="1" selected>あり</option><option value="2">多い</option></select></label>
+      <button>着任</button>
+      <small>実在の路線をもとにした個人制作。阪急電鉄とは関係ありません。時刻・列車番号・信号機の番号と位置は実物と異なります。配線は「配線略図.net」(Kitamato、CC BY 4.0)をもとに作成。</small>
+    </form>
+  </main>
+  <main id="room" hidden>
+    <div id="board"></div>
+    <div id="alarms"></div><span id="more"></span>
+    <div id="ctl"><button data-s="0">停止</button><button data-s="1">×1</button><button data-s="2">×2</button><button data-s="5">×5</button><button data-s="10">×10</button><button id="snd">音 入</button><button id="quit">退任</button></div>
+    <div class="mon" id="m1"></div>
+    <div class="mon" id="m2"></div>
+    <div id="over" hidden><div><p id="overt"></p><table id="overs"></table><button id="stay">続ける</button><button id="back">終わる</button></div></div>
+  </main>
+</div>
+<script src="js/layout.js"></script><script src="js/track.js"></script><script src="js/interlock.js"></script><script src="js/train.js"></script><script src="js/plan.js"></script><script src="js/ops.js"></script><script src="js/world.js"></script>
+<script src="js/sound.js"></script><script src="js/draw.js"></script><script src="js/board.js"></script><script src="js/yard.js"></script><script src="js/dia.js"></script><script src="js/desk.js"></script><script src="js/main.js"></script>
+</body>
+</html>
