@@ -13,8 +13,9 @@
   'use strict';
   var C = null, F0 = null, cur = '', PT = 24.5, set = [], els = {}, G = 5, RG = 5, PAD = 5;
   // [CSS, 升の数]。0 = 中身の幅から決める、'*' = 欄の幅いっぱい
-  var LEAF = [['[data-u]', 0], ['.pttl,.tleg,.mtpick,.tbox,.tiles,.logstrip,.tsmimic,.fcbox,.t9,.repbar,.logholder,.repgrid,.almhist-wrap,table,canvas,svg', '*'], ['.vc,.ma,.gdials>div,.ilkg>div', 4], ['.strip,.ngrp', 8], ['.prow,.eccrow,.tgb,.annb,.pps-cells>div,.brow>*,.sy,.pps-guard,.syncwrap,.cask,.ind,.stat,button', 0], ['.f4', 8]];
-  function tagOf(p) { var t = p.querySelector('.pttl>.tagplate,.tno'); return t ? t.textContent.trim() : ''; }
+  var PAN = '.panel,.sect,.azbox,#tripBox', BOX = '.azbox,#tripBox', HEAD = '.pttl,.phead,.secthead,.ptitle';
+  var LEAF = [['[data-u]', 0], ['.pttl,.phead,.secthead,.ptitle,.almwrap,#alarms,.evlog,#rec,.rleg,.pensel,.lp3,.lp4,.azt,.zgrid,.anng,.tleg,.mtpick,.tbox,.tiles,.logstrip,.tsmimic,.fcbox,.t9,.repbar,.logholder,.repgrid,.almhist-wrap,table,canvas,svg', '*'], ['.vc,.ma,.dialbox,.gdials>div,.ilkg>div', 4], ['.strip,.ngrp,.vsg', 8], ['.prow,.eccrow,.tgb,.annb,.pps-cells>div,.brow>*,.sy,.pps-guard,.syncwrap,.cask,.ind,.stat,.gsw,.bg,button', 0], ['.f4', 8]];
+  function tagOf(p) { var t = p.querySelector('.pttl>.tagplate,.tagno,.tag,.tagplate,.tno'); return t ? t.textContent.trim() : ''; }
   function put(e, k, v) { e.style.setProperty(k, v, 'important'); }
   function root(v) { return document.getElementById(C.id(v)); }
   function find(tab, key) {
@@ -22,7 +23,7 @@
     var k = tab + '|' + key;
     if (!els[k]) C.src[tab].some(function (v) {
       var r = root(v);
-      return r && [].some.call(r.querySelectorAll('.panel'), function (p) { if (tagOf(p) !== key) return false; els[k] = p; return true; });
+      return r && [].some.call(r.querySelectorAll(PAN), function (p) { if (tagOf(p) !== key) return false; els[k] = p; return true; });
     });
     if (!els[k]) console.error('board4: 欄が無い ' + tab + ' ' + key);
     return els[k];
@@ -76,9 +77,9 @@
   // 部品の高さ・幅(M)を U 升の欄に詰める。見出し(.pttl)ごとに分け、同じ大きさの部品の並び(組)の順を入れ替えて一番低くなる詰め方を選ぶ(同じなら元の順)
   function arrange(M, U, tries, grow) {
     var y = 0, pos = [], sec = [], rnd = 7;
-    M.forEach(function (m, i) { if (!sec.length || m.e.classList.contains('pttl')) sec.push([]); sec[sec.length - 1].push(i); });
+    M.forEach(function (m, i) { if (!sec.length || m.e.matches(HEAD)) sec.push([]); sec[sec.length - 1].push(i); });
     sec.forEach(function (S, n) {
-      var head = M[S[0]].e.classList.contains('pttl') ? [S[0]] : [], runs = [], best = null;
+      var head = M[S[0]].e.matches(HEAD) ? [S[0]] : [], runs = [], best = null;
       S.slice(head.length).forEach(function (i) {
         var r = runs[runs.length - 1];   // 記録紙は、すぐ上のペンの札と一緒に動かす
         if (r && (M[r[r.length - 1]].e.matches('.tleg,.mtpick') || (M[r[0]].w === M[i].w && Math.abs(M[r[0]].h - M[i].h) < 3))) r.push(i); else runs.push([i]);
@@ -105,7 +106,7 @@
     return { h: y - RG, pos: pos, rows: Object.keys(Y).length };
   }
   function under(M, pos, i) { return M.some(function (m, j) { return j !== i && pos[j][1] > pos[i][1] && pos[j][0] < pos[i][0] + M[i].w && pos[i][0] < pos[j][0] + m.w; }); }
-  var GR = '.tbox,.fcbox,.tsmimic,.t9,.logholder,.almhist-wrap', ST = GR + ',.ma,.tiles,.annb', ROUND = '.sy,.gdials>div,.syncwrap,.cmap,.fcbox';   // ROUND = 幅で高さが変わる物   // 高さを伸ばしてよい物(記録紙・図・調節計・警報窓)/余った高さを受け持つ物
+  var GR = '.tbox,.fcbox,.tsmimic,.t9,.logholder,.almhist-wrap,.evlog,#rec', ST = GR + ',.ma,.tiles,.annb,.almwrap,.anng', ROUND = '.sy,.gdials>div,.syncwrap,.cmap,.fcbox,.dialbox';   // ROUND = 幅で高さが変わる物   // 高さを伸ばしてよい物(記録紙・図・調節計・警報窓)/余った高さを受け持つ物
   function at(m, y, h) { put(m.e, 'grid-area', (y + 1) + '/1/span ' + h + '/2'); }
   // 横の位置と幅(px)。行の右に空きが残る時は、欄の右端までそろうように広げる。
   // 数字の窓と指示計(窓つき)は、欄の中で全部同じ割合で広げる(同じ欄の窓は同じ幅)。残りはボタン・灯・切替スイッチの組を広げる(同じ大きさの組は同じ幅)
@@ -178,16 +179,17 @@
     src.forEach(function (v) { root(v).classList.toggle('b4on', true); });
     L.forEach(function (c, i) {
       if (i && !mob) { br[i - 1].style.display = ''; br[i - 1].style.order = o++; }
-      c.p.forEach(function (key) { var g = /\+$/.test(key), e = find(cur, key.replace(/\+$/, '')); if (!e) return; used.push({ e: own(e), c: c, g: g, last: i === L.length - 1 }); e.classList.toggle('b4p', true); put(e, 'order', o++); });
+      c.p.forEach(function (key) { var g = /\+$/.test(key), e = find(cur, key.replace(/\+$/, '')); if (!e) return; used.push({ e: own(e), c: c, g: g, last: i === L.length - 1 }); e.classList.toggle('b4p', true); put(e, 'order', o++);});
     });
     // このタブの表に無い欄は出さない(ほかのタブに置いた欄)
     src.forEach(function (v) {
-      [].forEach.call(root(v).querySelectorAll('.panel,.azbox'), function (p) { if (!used.some(function (u) { return u.e === p; })) put(own(p), 'display', 'none'); });
+      [].forEach.call(root(v).querySelectorAll(PAN), function (p) { if (!used.some(function (u) { return u.e === p; })) put(own(p), 'display', 'none');
+        for (var q = p.parentNode; q && q !== root(v); q = q.parentNode) if (getComputedStyle(q).display !== 'contents') put(own(q), 'display', 'contents'); });
     });
     used.forEach(function (q) {
       var U = mob ? 16 : q.c.u;
       put(q.e, 'width', mob ? '100%' : (U * pitch - G + 2 * PAD) + 'px'); put(q.e, 'margin', '0 ' + (mob || q.last ? 0 : 4) + 'px 0 0');
-      if (q.e.classList.contains('azbox')) { put(q.e, 'flex', '0 0 auto'); return; }
+      if (q.e.matches(BOX)) { put(q.e, 'flex', '0 0 auto'); return; }
       var h = pack(q.e, U, q.g);
       put(q.e, 'height', h + 'px'); put(q.e, 'min-height', h + 'px'); put(q.e, 'flex', '0 0 ' + h + 'px'); q.h = h;
     });
@@ -250,12 +252,12 @@
       grid.appendChild(c);
     }
     kids.forEach(function (e) {
-      if (e.matches('.kv,.eccsr')) {
-        var l = e.querySelector(':scope>.lab'), d = e.querySelector(':scope>.dig');
+      if (e.matches('.kv,.eccsr') || (e.tagName === 'DIV' && !e.className)) {
+        var l = e.querySelector(':scope>:is(.lab,.lbl)'), d = e.querySelector(':scope>:is(.dig,.dwin)');
         if (l && d && e.children.length === 2) { add(l, d, e); return; }
       }
-      if (e.classList.contains('lab')) { lab = e; return; }
-      if (e.classList.contains('dig') && lab) { add(lab, e); lab = null; return; }
+      if (e.matches('.lab,.lbl')) { lab = e; return; }
+      if (e.matches('.dig,.dwin') && lab) { add(lab, e); lab = null; return; }
       grid = lab = null;
     });
     box.classList.add('vbox');
@@ -263,10 +265,15 @@
   window.PPBoard4 = {
     init: function (c) {
       C = c; F0 = c.forms[0]; document.documentElement.classList.add('b4page');
+      if (c.wrap) {   // 1号機のほか: タブごとの画面(兄弟の箱)を 1 つの #views に入れる
+        var a = c.wrap.map(function (i) { return document.getElementById(i); }).filter(Boolean), V = document.createElement('div'); V.id = 'views'; a[0].parentNode.insertBefore(V, a[0]); a.forEach(function (e) { V.appendChild(e); });
+      }
       (c.cells || []).forEach(function (q) { [].forEach.call(document.querySelectorAll(q), cells); });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (cur) layout(); });
     },
     on: function () { return !!C; },
+    // 元の画面 v(要素の id)の欄が、今の盤に出ているか(各号機の描く処理が使う)
+    seen: function (id) { var e = document.getElementById(id); return !!e && (e.classList.contains('b4on') || (!document.querySelector('#views.b4') && e.style.display !== 'none')); },
     has: function (tab, v) { return !!(C && C.src[tab] && C.src[tab].indexOf(v) >= 0); },
     // 元の画面の名(手順・リンクの ?view=turb など)から、今のタブの名へ
     tabFor: function (v) {
@@ -278,19 +285,20 @@
     // 画面の縦横比に一番大きく収まる盤の形を選び、盤の大きさを返す。top = 盤の上の帯の高さ
     size: function (ratio, top) {
       var best = null;
-      C.forms.forEach(function (f) {
-        if (window.PPBoard4.form && f.n !== window.PPBoard4.form) return;   // 調べる道具用: 形を決めて見る
+      C.forms.forEach(function (f, i) {
+        if (window.PPBoard4.form && f.n !== window.PPBoard4.form && 'i' + i !== window.PPBoard4.form) return;   // 調べる道具用: 形を決めて見る
         var w = Math.max(f.n * 24.5 + 9 * f.main.length + 8, (f.h + 16 + top) * ratio);
         if (!best || w < best.w) best = { w: w, f: f };
       });
       F0 = best.f; return { w: Math.round(best.w), h: Math.round(best.w / ratio) };
     },
+    cur: function () { return cur; },
     fit: function () { again = 0; if (cur) layout(); },
     // 調べる道具: 欄ごとに、升の数を変えた時の高さを出す(割り付けを決める時に使う)
     probe: function (tab, us) {
-      restore(); PT = 24.5; var R = {}; C.src[tab].forEach(function (v) { root(v).classList.toggle('b4on', true); }); C.src[tab].forEach(function (v) { [].forEach.call(root(v).querySelectorAll('.panel'), function (p) {
-        var k = tagOf(p); if (!k || (R[k] && !p.offsetWidth)) return; own(p); p.classList.toggle('b4p', true); put(p, 'display', 'grid'); R[k] = {};
-        us.forEach(function (U) { var s0 = set.length; put(p, 'width', (U * 24.5 - G + 2 * PAD) + 'px'); put(p, 'flex', 'none'); var h = pack(p, U, !!p.querySelector('.tbox,.fcbox')), b = p.__b, a = p.__m.reduce(function (s, m, i) { return s + Math.min(m.nw * 1.35 || 1e9, b.w[i] + G) * m.h; }, 0); R[k][U] = [h, Math.round(100 * a / (b.W * b.h)), U]; for (var i = set.length; i > s0; i--) { var q = set.pop(); q[0].style.cssText = q[1]; } });
+      restore(); PT = 24.5; var R = {}; C.src[tab].forEach(function (v) { root(v).classList.toggle('b4on', true); }); C.src[tab].forEach(function (v) { [].forEach.call(root(v).querySelectorAll(PAN), function (p) {
+        if (p.matches(BOX)) return; var k = tagOf(p); if (!k || (R[k] && !p.offsetWidth)) return; own(p); p.classList.toggle('b4p', true); put(p, 'display', 'grid'); R[k] = {};
+        us.forEach(function (U) { var s0 = set.length; put(p, 'width', (U * 24.5 - G + 2 * PAD) + 'px'); put(p, 'flex', 'none'); var h = pack(p, U, !!p.querySelector('.tbox,.fcbox,.evlog')), b = p.__b, a = p.__m.reduce(function (s, m, i) { return s + Math.min(m.nw * 1.35 || 1e9, b.w[i] + G) * m.h; }, 0); R[k][U] = [h, Math.round(100 * a / (b.W * b.h)), U]; for (var i = set.length; i > s0; i--) { var q = set.pop(); q[0].style.cssText = q[1]; } });
       }); }); return R;
     }
   };

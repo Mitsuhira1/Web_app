@@ -133,6 +133,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="./vver1200-tabs.css">
 <link rel="stylesheet" href="../css/pack.css">
 <link rel="stylesheet" href="../css/np-main.css">
+<link rel="stylesheet" href="../css/board4.css">
 <style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}
 .c8top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px}
 .c8rrs{display:flex;gap:8px;align-items:flex-start}.c8rrs .c8knobs{flex:1;min-width:0}.c8rrs .marow{margin-top:0;flex:none}
@@ -182,14 +183,14 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  <span class="dcs-lab">出力目標</span><div class="hwin num dcs-val"><span id="hSet">100.0</span><small>%</small></div>
  <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / REACTIVITY">核計装・反応度</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="REACTOR COOLANT / STEAM GENERATOR">1次系・SG</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="PROTECTION">保護 АЗ・ПЗ</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / PROTECTION">核計装・保護</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="REACTOR COOLANT / STEAM GENERATOR">1次系・SG</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
   <div class="c8top" style="margin-bottom:6px">
   <div class="panel">
    <div class="phead"><span class="t">炉心 (燃料 163 体)</span><span class="tagno">11-11</span></div>
-   <canvas id="coreMap" width="300" height="180"></canvas>
+   <div class="cmap" data-u="6"><canvas id="coreMap" width="300" height="180"></canvas></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:5px">
     <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
     <div><div class="lbl">周期 s</div><div class="dwin num" id="wPer">∞</div></div>
@@ -199,11 +200,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
    <div class="phead"><span class="t">制御棒 СУЗ</span><span class="tagno">13-01</span></div>
-   <div class="lbl" style="margin-bottom:4px">引抜 %</div>
+   <div class="vsg"><div class="lbl pps-npl">引抜 %</div>
    <div class="vstrip"><span class="lb">1〜9 群</span><div class="rodbar"><i id="barG19"></i></div></div>
    <div class="vstrip"><span class="lb">第10群</span><div class="rodbar"><i id="barG10"></i></div></div>
    <div class="vstrip"><span class="lb">11・12</span><div class="rodbar"><i id="barG1112"></i></div></div>
-   <div class="vstrip"><span class="lb">Xe</span><div class="rodbar"><i id="barXe"></i></div></div>
+   <div class="vstrip"><span class="lb">Xe</span><div class="rodbar"><i id="barXe"></i></div></div></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:auto;padding-top:6px">
     <div><div class="lbl">第10群</div><div class="dwin num" style="font-size:12.5px" id="wG10">85.0</div></div>
     <div><div class="lbl">Xe</div><div class="dwin num" style="font-size:12.5px" id="wXeV">1.00</div></div>
@@ -237,7 +238,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   <div class="panel" style="display:flex;flex-direction:column">
    <div class="phead"><span class="t">記録計</span><span class="tagno">42-20</span></div>
    <canvas id="rec" width="440" height="62" style="height:62px"></canvas>
-   <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
+   <div class="rleg" style="font-size:10px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
   </div>
  </div>
  <div>
@@ -246,15 +247,15 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水・蒸気</span><span class="tagno">37-01</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">給水ポンプ</span><button data-a="fpUp" id="fpUp" class="grn">起動</button><button data-a="fpDn" id="fpDn">停止</button><span class="lbl">運転</span><div class="dwin num" data-cells="2" style="width:46px" id="wFp">2</div><span class="lbl">台</span></div>
-   <div class="row"><span class="lbl" style="width:64px">БРУ-К</span><div class="dwin num" data-cells="3" style="flex:1" id="wBk"><span id="wBkN">0</span><small>%</small></div><span class="lbl">循環水</span><button data-a="cwOn" id="cwOn" class="grn">入</button><button data-a="cwOff" id="cwOff">切</button></div>
+   <div class="pps-cells"><div><span class="lbl">給水ポンプ</span><button data-a="fpUp" id="fpUp" class="grn">起動</button><button data-a="fpDn" id="fpDn">停止</button></div><div><span class="lbl">循環水</span><button data-a="cwOn" id="cwOn" class="grn">入</button><button data-a="cwOff" id="cwOff">切</button></div></div>
+   <div class="vbox"><div class="vc"><span class="lbl pps-npl">運転</span><div class="dwin num" data-cells="2"><span id="wFp">2</span><small>台</small></div></div><div class="vc"><span class="lbl pps-npl">БРУ-К</span><div class="dwin num" data-cells="3" id="wBk"><span id="wBkN">0</span><small>%</small></div></div></div>
    <div class="row marow"><div class="ma" data-ma="v9fw"></div><div class="ma" data-ma="v9bk"></div><div class="ma" data-ma="v9ld"></div></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3000 rpm</span></div>
    <div class="row c8tg"><span class="lamp" id="tgLamp" hidden></span><button data-a="tgReset" id="tgReset" class="grn">TG 復帰</button><button data-a="tgTrip" id="tgTrip" class="drk">TG トリップ</button>
-    <div class="row" style="flex-direction:column;gap:0"><span class="lbl">昇速 rpm</span><div class="row"><button data-a="spd0" id="bSpd0">0</button><button data-a="spd1500" id="bSpd1500">1500</button><button data-a="spd3000" id="bSpd3000">3000</button></div></div>
-    <span class="lamp" id="cbLamp" hidden></span><div class="row" style="flex-direction:column;gap:0"><span class="lbl">遮断器</span><div class="row"><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">入</button></div></div></div>
+    <div class="pps-cells"><div><span class="lbl">昇速 rpm</span><button data-a="spd0" id="bSpd0">0</button><button data-a="spd1500" id="bSpd1500">1500</button><button data-a="spd3000" id="bSpd3000">3000</button></div></div>
+    <span class="lamp" id="cbLamp" hidden></span><div class="pps-cells"><div><span class="lbl">遮断器</span><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">入</button></div></div></div>
   </div>
  </div>
 </div>
@@ -265,11 +266,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">加圧器 (1 次圧)</span><span class="tagno">33-01</span></div>
-  <div class="row"><button data-a="pzA" id="bPzA" class="on">自動</button><button data-a="pzM" id="bPzM">手動</button><span class="lbl">1 次圧</span><div class="dwin num" style="width:76px" id="wP1">16.20</div></div>
+  <div class="pps-cells winb"><div><span class="lbl">1 次圧</span><button data-a="pzA" id="bPzA" class="on">自動</button><button data-a="pzM" id="bPzM">手動</button><div class="dwin num" id="wP1">16.20</div></div></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">СПОТ・余熱除去</span><span class="tagno">34-01</span></div>
-  <div class="row"><span class="lamp" id="spotLamp"></span><button data-a="spotOn" class="grn">СПОТ</button><button data-a="spotOff">停止</button><span class="lamp" id="rhrLamp"></span><button data-a="rhrOn" class="grn">余熱 除去</button><button data-a="rhrOff">切</button></div>
+  <div class="bg"><span class="lamp" id="spotLamp"></span><button data-a="spotOn" class="grn">СПОТ</button><button data-a="spotOff">停止</button></div><div class="bg"><span class="lamp" id="rhrLamp"></span><button data-a="rhrOn" class="grn">余熱 除去</button><button data-a="rhrOff">切</button></div>
  </div>
 </div>
 </div>
@@ -282,7 +283,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 </div></main>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-canvas.js"></script>
-<script src="../js/viewport.js"></script>
+<script src="../js/board4.js"></script><script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/i18n-en-mp.js"></script>
 <script src="../js/manuals.js"></script>
@@ -326,6 +327,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="../js/edgemeter.js"></script>
 <script src="../js/pump-am.js"></script>
 <script src="../js/instr-sound.js"></script><script src="../js/ctl-plants.js"></script>
+<script src="./vver1200-board.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

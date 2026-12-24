@@ -123,6 +123,7 @@
     b.onclick = function () {
       document.querySelectorAll('#tabs .tabbtn').forEach(function (x) { x.classList.toggle('on', x === b); });
       VIEWS.forEach(function (v) { $(v + 'Tab').style.display = v === b.dataset.view ? '' : 'none'; });
+      if (window.PPBoard4 && PPBoard4.on()) PPBoard4.show(b.dataset.view);
     };
   });
 
@@ -185,7 +186,7 @@
     $('bPzA').classList.toggle('on', g.pzrAuto); $('bPzM').classList.toggle('on', !g.pzrAuto); PPPut.T($('wP1'), fmt(g.p1, 2));
     PPPut.C($('spotLamp'), 'lamp ' + (g.spot ? 'r' : 'g')); PPPut.C($('rhrLamp'), 'lamp ' + (g.rhrOn ? 'r' : 'g'));
     PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>'));
-    if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
+    if (PPBoard4.seen('mainTab')) { drawCore(g); drawRec(); }
   }
   var acc = 0, last = performance.now();
   function loop(now) {
