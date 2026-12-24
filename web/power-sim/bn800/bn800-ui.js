@@ -52,7 +52,7 @@
   var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return q && /^(rated|hotStandby|hotZero|cold)$/.test(q) ? q : 'rated'; })(), sim = B.createSimulator(icId), rate = 1, simT = 0;
   var hist = [];
 
-  function fmt(v, d) { return PPPut.F(d || 0).format(isFinite(v) ? v : 0); }
+  function fmt(v, d) { var n = isFinite(v) ? v : 0; if (Math.abs(n) < 0.5 * Math.pow(10, -(d || 0))) n = 0; return PPPut.F(d || 0).format(n); }
 
   // ---------------- 指示 (帯指示計)
   var STRIPS = [
@@ -97,7 +97,7 @@
   function pumpRows(box, two) {
     for (var i = 0; i < 3; i++) (function (i) {
       var r = document.createElement('div'); r.className = 'pumprow npr';
-      r.innerHTML = '<span class="nm">' + (two ? 'ГЦН-2-' : 'ГЦН-1-') + (i + 1) + '</span><button class="grn">起動</button><button>停止</button><div class="dwin num"><span>0</span><small>rpm</small></div>';
+      r.innerHTML = '<span class="nm">' + (two ? 'ГЦН-2-' : 'ГЦН-1-') + (i + 1) + '</span><button class="grn">起動</button><button>停止</button><div class="dwin num" data-cells="4" style="font-size:11.5px"><span>0</span></div>';
       var b = r.querySelectorAll('button');
       b[0].onclick = function () { two ? sim.pump2Start(i) : sim.pumpStart(i); };
       b[1].onclick = function () { two ? sim.pump2Stop(i) : sim.pumpStop(i); };
@@ -141,14 +141,14 @@
   var ahxEls = [], sgEls = [];
   [0, 1].forEach(function (i) {
     var w = document.createElement('span'); w.className = 'row';
-    w.innerHTML = '<span class="lbl">AHX-' + (i + 1) + '</span><span class="lamp" id="b7ahxm' + i + '"></span><button class="grn">起動</button><button>停止</button><span class="lbl">ダンパ</span><div class="dwin num" style="width:40px"><span>0</span></div>';
+    w.innerHTML = '<span class="lbl">AHX-' + (i + 1) + '</span><span class="lamp" id="b7ahxm' + i + '"></span><button class="grn">起動</button><button>停止</button><span class="lbl">ダンパ</span><div class="dwin num" data-cells="3" style="width:48px"><span>0</span></div>';
     var b = w.querySelectorAll('button');
     b[0].onclick = function () { sim.ahxSet(i, true); }; b[1].onclick = function () { sim.ahxSet(i, false); };
     $('ahxOps').appendChild(w); ahxEls.push({ lamp: w.querySelector('.lamp'), val: w.querySelector('.dwin span') });
   });
   [0, 1, 2].forEach(function (i) {
     var w = document.createElement('span'); w.className = 'row';
-    w.innerHTML = '<span class="lbl">SG-' + (i + 1) + '</span><span class="lamp"></span><button class="drk">隔離</button><div class="dwin num" style="width:36px"><span>0</span></div>';
+    w.innerHTML = '<span class="lbl">SG-' + (i + 1) + '</span><span class="lamp"></span><button class="drk">隔離</button><div class="dwin num" data-cells="3" style="width:42px"><span>0</span></div>';
     w.querySelector('button').onclick = function () { sim.sgIsolate(i); };
     $('sgOps').appendChild(w); sgEls.push({ lamp: w.querySelector('.lamp'), val: w.querySelector('.dwin span') });
   });
@@ -243,7 +243,7 @@
     ahxEls.forEach(function (e, i) { PPPut.C(e.lamp, 'lamp' + (g.ahx[i] ? ' r' : '')); PPPut.T(e.val, fmt(g.ahxDamper[i] * 100)); });
     sgEls.forEach(function (e, i) { PPPut.C(e.lamp, 'lamp ' + (g.sgIsolated[i] ? 'y' : 'g')); PPPut.T(e.val, fmt(g.h2Sg[i], 2)); });
     PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>'));
-    drawCore(g); drawRec();
+    if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
   }
 
   var acc = 0, last = performance.now();

@@ -56,6 +56,28 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-24 / Antigravity / 発電所シミュレータ(power-sim) 4〜7号機: 全盤面・系統盤・モバイル・表示ロジックの詳細監査と全面修正(公開 2026-12-24)
+- なぜ: ユーザーの指示「4-7もやって。」→ 監査報告 →「全部直して」→「公開して」。先行コミット(`47feb60` 5号機停止系定期試験・`99fa7ce` 4〜7号機起動保持点・`ce49838` 英語手順書)を取り込んだ上で、物理計算規則や手順書番号・警報題名・PDF を変えず表示バグ・重なり・はみ出し・空き・モバイル崩れを全件解消。
+- **エンジン・冷態初期値・目盛・表示バグ修正(`js/plants/engine-bn800.js`・`js/plants/engine-candu6.js`・`js/edgemeter.js`・`{bn800,candu6,vver1200,gthtr300}/*-ui.js`・`*-tabs.js`)**:
+  - `engine-bn800.js`: `getState()` に `feedT` を公開し冷態給水温度 `210℃` 固定を解消。`engine-candu6.js`: 冷態/高温待機開始時の `mode` を `'alternate'` 初期化に修正。
+  - `edgemeter.js`: 標準刻み候補が合わない範囲(4号機 IR `[-11,-3]`・7号機 `13-14` `[400,950]`)でも中間目盛を描くフォールバックを追加。
+  - 全 4 号機の `fmt()` で `-0` / `-0.0` を抑制。`*-tabs.js` の冷態初期値(`vib`・`dexp`・`brgT`・7号機 `resetAux`)、単位なし `kv()` での空 `<span class="unit">` 除去(`原因`・`停止棒 番号` 窓の継ぎ目解消)、`daLv` の 2 桁小数化誤マッチ修正(`daL$` アンカー)、56-01 `cpF` の見出し移設＋`CP-1..3` の 3 列均等化を実施。4号機 `#mainTab` 非表示時の `drawCore`/`drawRec` 無駄描画を抑止。開度窓は先行の `wByN`/`wCdN`/`wBkN`/`wPN`/`wWN`/`wTankN`/`wVcsN` 実装に統合し幅拡張・動的更新を確認。
+- **主操作盤・多言語(`css/np-main.css`・`{bn800,candu6,vver1200,gthtr300}/index.html`・`vver1200-i18n.js`・`gthtr300-i18n.js`)**:
+  - `#mainTab .strip` の数値窓幅・バイパス窓幅・各数値窓幅(`#wFp`・`#wVac`・`#wHtP`・`#wP1`・`#wFan` 等)を拡張。4号機 `31-01`/`32-01` は見出しへ `rpm` を移し 2 列並列のまま `1,000` 左桁切れと `51-01` 下端見切れを両立解消、`63-01` `SG-1..3` のはみ出しも解消。
+  - 4〜7号機 `13-01` に反応度/制御棒/Xe 数値窓を追加して下部の空きを解消。5号機 `ステップバック` 折り返し・`#wRho` 字寸、7号機初期プレースホルダ(`1,200/3,212→275/600`)・重複 `挿入 %`・英訳短縮(`CORE (90 COLS)`)、6号機 `"11・12"` 訳を追加。全 4 号機 `#sysTab > .panel` に `id="diaWrap"` を付与。
+- **系統盤・Na 模式図(`js/np-sysdiag.js`・`bn800/bn800-namimic.js`)**:
+  - 全 4 号機の系統盤と 4号機 1次/2次 Na 模式図・タービン模式図について、要素重なり・近接・枠外・継ぎ目またぎ・配管かぶり・冷態 `ft` 固定値をすべて解消(日・英・露すべて重なり 0・はみ出し 0・近接 0・継ぎ目またぎ 0)。
+- **サブタブ再配置・空き解消(`{bn800,candu6,vver1200,gthtr300}/*-tabs.{js,css}`)**:
+  - 4号機 `pri`/`sg` のポンプ/MA 整列と `SG-1..3 隔離` 1 行化。
+  - 5・6・7号機の `nis`/`pri`/`sg`/`tb`/`saf` で動的挿入される `計数音` 枠・新設の `起動 保持点 13-91`・5号機チャネル試験/部分落下試験も含めて 3 列配分を再均衡し、既存の定義済み記録計やダイヤル寸法調整で全タブの列空き・縦はみ出し・警報窓の孤立改行を解消。
+- **モバイル対応(`css/simshell.css`)**:
+  - `body.sim-page.sim-mobile` に 4〜7号機サブタブ(`.b7v`/`.c8v`・`.vgrid`・`.tbox`・`.evlog`・`.anng`・`.strip .nm` 118px・`.kv2col`・`.fz`・`.pensel`・`.pps-cells.c4`・`#sysTab > #diaWrap` `aspect-ratio:1264/686`)の縦積みスタイルを追加し、390×844 全 32 画面の横はみ出し・潰れ・文字見切れを解消。
+- **確かめた**:
+  - 変更 JS 全本の構文チェック(`node -c`) OK。
+  - 関連 Node テスト全 19 本(`test_plant_lang.js`・`test_pr_lamps.js`・`test_holdpoint.js`・`test_candu_sdstest.js`・`test_manual_en.js`・`test_bn800_armmin.js`・`test_bn800_naleak.js`・`test_candu_refuel.js`・`test_vver_sgtr.js`・`test_gthtr_airingress.js`・`test_gthtr_precool.js`・`test_manual_{bn800,candu6,vver1200,gthtr300}.js`・`test_sbo47.js`・`test_vver1200_faults.js`・`test_gthtr300_faults.js`・`test_units_permissives.js`) 全 PASS。
+  - Chromium(Playwright)で 3 解像度(`1440×900`・`1280×1024`・`1280×800`)×4号機×8タブ(日)＋日英露(`1440×900`)＋モバイル(`390×844` 全 32 画面)＋冷態 IC・固着窓の動的更新を自動監査＆主要スクリーンショット目視確認: 実行時エラー 0・パネルはみ出し 0・7セグ切れ 0・文字見切れ 0・列空き(>110px) 0・日本語漏れ 0・負ゼロ 0・ミミック重なり/枠外/近接/継ぎ目またぎ 0・モバイル横はみ出し 0。
+- **確かめていない**: Edge・Safari・実機スマホ、マルチプレイ 2 端末同期。
+
 ### 2026-12-24 / Claude / 発電所シミュレータ: 英語の手順書(依頼書 C-12。号機を足すたびにここを直す)
 - 済み: 1・2・3・4・5・6・7・8・9・10号機(各 5 冊)。画面を英語にすると手順書も英語版が開く。ロシア語の画面でも英語版(ロシア語版は作らない=ユーザーの指示)。
 - 原稿は日本語のまま。訳は `tools/manual/en/<号機>.json` と共通の `en/common.json` の対応表(`fig:`=系統図の短い字、`win:`=警報窓、`th:`=表の見出し)。**日本語の原稿を直したら訳も直す**: `node tools/manual/en.js <号機>` で訳の無い文が番号つきで出る → 「番号<TAB>英語」のファイルを作り `node tools/manual/en.js <号機> <ファイル>` → `node tools/manual/build.js <号機> [文書名] --en`(HTML だけ。PDF は作らない)。訳の無い文が残ると組めない。

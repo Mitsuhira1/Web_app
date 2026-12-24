@@ -7,11 +7,13 @@
   var S = function () { return window.gthtrSim && window.gthtrSim(); };
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function relax(v, t, dt, tau) { return v + (t - v) * (1 - Math.exp(-dt / tau)); }
-  function fmt(v, d) { return (isFinite(v) ? v : 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function fmt(v, d) { var n = isFinite(v) ? v : 0; if (Math.abs(n) < 0.5 * Math.pow(10, -(d || 0))) n = 0; return n.toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  var icId = (new URLSearchParams(location.search).get('ic')) || 'rated';
+  var cold = icId === 'cold';
   var RPM = 3600, MWT = 600, FLOW = 443.7;
-  function initM(cold) { return { vib: 1.0, brgT: 60, phase: 0 }; }
-  var M = initM(false);
-  function resetAux() { Object.assign(M, initM()); }
+  function initM(cold) { return { vib: cold ? 0.3 : 1.0, brgT: cold ? 25 : 60, phase: 0 }; }
+  var M = initM(cold);
+  function resetAux(sim) { cold = !!(sim && sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); }
   function step(dt) {
     var g = S().getState();
     M.vib = relax(M.vib, 0.3 + g.rpm / RPM * 0.9 + (Math.abs(g.rpm - 2200) < 150 ? 1.4 : 0), dt, 5);
@@ -40,7 +42,7 @@
     return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/АЗ 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^ПЗ|УПЗ/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
   }
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
-  function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span><span class="unit">' + unit + '</span></span>'; }
+  function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span>' + (unit ? '<span class="unit">' + unit + '</span>' : '') + '</span>'; }
   function nrun(k) { return '<span style="margin-left:auto" class="lab"><span class="num" data-bv="' + k + '">0</span> 台 運転</span>'; }
   var i;
 
@@ -55,13 +57,13 @@
   nis += '<div class="col"><div class="panel fix">' + ttl('反応度 内訳', '13-51') + strip('13-52', '制御棒', 'rRod', -15000, 0, 'pcm') + strip('13-53', 'Xe', 'rXe', -3000, 0, 'pcm') +
     strip('13-54', '燃料 ドップラー', 'rFu', -3000, 500, 'pcm') + strip('13-55', '黒鉛 (減速材)', 'rMo', -3000, 500, 'pcm') + strip('13-56', '合計', 'rTot', -300, 300, 'pcm') + '</div>';
   nis += '<div class="panel fix">' + ttl('キセノン・ヨウ素', '13-61') + strip('13-62', 'Xe 相対', 'xe', 0, 2.5, '比') + strip('13-63', 'I 相対', 'iR', 0, 2.5, '比') + '</div>';
-  nis += rec('c8trN', '13-81', [['中性子出力 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['Xe', '#2d7a36'], ['炉心側 挿入', '#8a5a14']], PPPrLamps.html(['PRM-A', 'PRM-B', 'PRM-C'])) + '</div>';
-  nis += '<div class="col"><div class="panel fix">' + ttl('制御棒 30 対・後備停止系 (挿入)', '13-71') + strip('13-72', '炉心側', 'ri', 0, 100, '%') + strip('13-73', '反射体側', 'ro', 0, 100, '%') +
+  nis += '<div class="panel fix">' + ttl('制御棒 30 対・後備停止系 (挿入)', '13-71') + strip('13-72', '炉心側', 'ri', 0, 100, '%') + strip('13-73', '反射体側', 'ro', 0, 100, '%') +
     strip('13-74', '後備停止系 RSS', 'rss', 0, 100, '%') + '<div class="pps-cells">' + cell('炉心側', 'ri-in', '挿入', 'riI', 'ri-out', '引抜', 'riO') + cell('反射体側', 'ro-in', '挿入', 'roI', 'ro-out', '引抜', 'roO') +
     cell('停止', 'r-stop', '炉心側', 'rsI', 'ro-stop', '反射体', 'rsO') + '</div></div>';
-  nis += '<div class="panel grow">' + ttl('炉出口温度 制御', '13-15') + '<div class="pps-cells">' + cell('制御棒', 'r-man', '手動', 'rM', 'r-auto', '自動', 'rA') +
-    '<div><span class="lab">引抜阻止</span><span class="grow">' + ind('阻止', 'blk', 'am') + '</span></div></div>' + strip('13-14', '炉出口 温度', 'tOut', 400, 950, '℃', rzH(85)) +
-    '<div class="ma-bank"><div class="ma" data-ma="g10to"></div></div></div>' + PPSHold.panel() + '</div>';
+  nis += '<div class="panel grow">' + ttl('炉出口温度 制御', '13-15') + strip('13-14', '炉出口 温度', 'tOut', 400, 950, '℃', rzH(85)) +
+    '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="spd-left" style="flex:none"><div class="pps-cells">' + cell('制御棒', 'r-man', '手動', 'rM', 'r-auto', '自動', 'rA') +
+    '<div><span class="lab">引抜阻止</span><span class="grow">' + ind('阻止', 'blk', 'am') + '</span></div></div></div><div class="ma-bank"><div class="ma" data-ma="g10to"></div></div></div></div></div>';
+  nis += '<div class="col">' + PPSHold.panel() + rec('c8trN', '13-81', [['中性子出力 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['Xe', '#2d7a36'], ['炉心側 挿入', '#8a5a14']], PPPrLamps.html(['PRM-A', 'PRM-B', 'PRM-C'])) + '</div>';
   nis += '</div></div>';
 
   /* ---- 炉心・ヘリウム ---- */
@@ -71,13 +73,15 @@
     '<div class="fz">' + kv('出口設定', 'toSet', '℃') + kv('中性子出力', 'nP', '%') + '</div></div>' + rec('c8trP', '21-21', [['炉出口', '#b8321f'], ['炉入口', '#27407e'], ['燃料', '#2d7a36'], ['黒鉛', '#8a5a14']]) + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('ヘリウム 1 次系', '22-40') + strip('22-07', 'He 圧力', 'p', 0, 8, 'MPa', rzH(91)) + strip('22-03', 'He 流量', 'flow', 0, 500, 'kg/s') +
     strip('22-04', '在庫量', 'inv', 0, 110, '%') + strip('22-05', '在庫量 目標', 'invT', 0, 110, '%') + strip('22-06', 'He 貯蔵タンク', 'tank', 0, 100, '%', rzL(10)) +
-    '<div class="pps-cells">' + cell('在庫量 制御', 'iv-man', '手動', 'ivM', 'iv-auto', '自動', 'ivA') + '</div><div class="ma-bank"><div class="ma" data-ma="g10iv"></div></div></div>' +
-    ann('22-41', [['He 圧力 高', 'anZ1'], ['He 圧力 低', 'anZ2'], ['He 流量 低', 'anZ3'], ['インベントリ 手動', 'anZ4'], ['貯蔵タンク 低', 'anZ5'], ['貯蔵タンク 高', 'anZ6'], ['在庫量 偏差 大', 'anZ7'], ['炉出口 温度 高', 'anZ8']]) + '</div>';
+    '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="spd-left" style="flex:none"><div class="pps-cells">' + cell('在庫量 制御', 'iv-man', '手動', 'ivM', 'iv-auto', '自動', 'ivA') + '</div></div><div class="ma-bank"><div class="ma" data-ma="g10iv"></div></div></div></div>' +
+    ann('22-41', [['He 圧力 高', 'anZ1'], ['He 圧力 低', 'anZ2'], ['He 流量 低', 'anZ3'], ['インベントリ 手動', 'anZ4'], ['貯蔵タンク 低', 'anZ5'], ['貯蔵タンク 高', 'anZ6'], ['在庫量 偏差 大', 'anZ7'], ['炉出口 温度 高', 'anZ8']]) +
+    rec('c8trZ', '22-42', [['He 圧力', '#b8321f'], ['He 流量', '#27407e'], ['在庫量', '#2d7a36'], ['He 貯蔵タンク', '#8a5a14']]) + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('停止時冷却系 SCS', '34-11') + strip('34-12', '崩壊熱', 'dH', 0, 45, 'MW') + strip('34-13', '黒鉛 (平均)', 'tG', 0, 1100, '℃') +
     '<div class="pps-cells">' + cell('SCS', 'scs-on', '起動', 'scsOn', 'scs-off', '停止', 'scsOff', null, null, 1) + '</div></div>';
   pri += '<div class="panel fix">' + ttl('炉容器冷却系 VCS (受動)', '34-21') + strip('34-22', 'VCS 除熱', 'vcs', 0, 6, 'MW') +
     '<div class="pps-cells"><div><span class="lab">VCS</span><span class="grow">' + ind('常時 運転', 'vcsOn', 'gn') + '</span></div></div></div>' +
-    ann('34-31', [['SCS 運転', 'anQ1'], ['VCS 運転', 'anQ2'], ['黒鉛 温度 高', 'anQ3'], ['燃料 温度 高', 'anQ4'], ['崩壊熱 除去 中', 'anQ5'], ['炉心 ΔT 大', 'anQ6'], ['炉入口 温度 高', 'anQ7'], ['炉出口 温度 低', 'anQ8']]) + '</div>';
+    ann('34-31', [['SCS 運転', 'anQ1'], ['VCS 運転', 'anQ2'], ['黒鉛 温度 高', 'anQ3'], ['燃料 温度 高', 'anQ4'], ['崩壊熱 除去 中', 'anQ5'], ['炉心 ΔT 大', 'anQ6'], ['炉入口 温度 高', 'anQ7'], ['炉出口 温度 低', 'anQ8']]) +
+    rec('c8trQ', '34-41', [['崩壊熱', '#b8321f'], ['VCS 除熱', '#27407e'], ['黒鉛', '#2d7a36']]) + '</div>';
   pri += '</div></div>';
 
   /* ---- 再生器・前置冷却器 ---- */
@@ -88,10 +92,12 @@
   sg += '<div class="col"><div class="panel fix">' + ttl('前置冷却器 (乾式空冷)', '24-01') + strip('24-02', '除熱', 'qPc', 0, 400, 'MW') + strip('24-03', '入口 He', 'tRo', 0, 300, '℃') +
     strip('24-04', '圧縮機 入口', 'tCi', 0, 60, '℃', rzH(67)) + '<div class="pps-cells winb c4">';
   for (i = 1; i <= 4; i++) sg += cell('送風機 ' + i, 'fan-start-' + i, '起動', 'fn' + i + 'On', 'fan-stop-' + i, '停止', 'fn' + i + 'Off', null, null, 1);
-  sg += '</div><div class="fz">' + kv('運転台数', 'fanN', '台') + kv('外気', 'amb', '℃') + '</div></div>' + ann('25-21', [['ファン 停止 あり', 'anF1'], ['ファン 全停', 'anF2'], ['圧縮機 入口 温度 高', 'anF3'], ['前置冷却 除熱 低', 'anF4'], ['送風機 1 停止', 'anF5'], ['送風機 2 停止', 'anF6'], ['送風機 3 停止', 'anF7'], ['送風機 4 停止', 'anF8'], ['圧縮機 入口 温度 低', 'anF9'], ['前置冷却器 入口 温度 高', 'anFA'], ['除熱 過大', 'anFB'], ['外気 温度 高', 'anFC']]) + '</div>';
+  sg += '</div><div class="fz">' + kv('運転台数', 'fanN', '台') + kv('外気', 'amb', '℃') + '</div></div>' + ann('25-21', [['ファン 停止 あり', 'anF1'], ['ファン 全停', 'anF2'], ['圧縮機 入口 温度 高', 'anF3'], ['前置冷却 除熱 低', 'anF4'], ['送風機 1 停止', 'anF5'], ['送風機 2 停止', 'anF6'], ['送風機 3 停止', 'anF7'], ['送風機 4 停止', 'anF8'], ['圧縮機 入口 温度 低', 'anF9'], ['前置冷却器 入口 温度 高', 'anFA'], ['除熱 過大', 'anFB'], ['外気 温度 高', 'anFC']]) +
+    rec('c8trF', '24-21', [['除熱', '#b8321f'], ['圧縮機 入口', '#27407e'], ['送風機', '#2d7a36']]) + '</div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('バイパス弁 (圧縮機出口 → 前置冷却器)', '22-21') + strip('22-24', '開度', 'by', 0, 100, '%', rzH(5)) + strip('22-23', '回転数', 'rpm', 0, 4000, 'rpm', rzH(95)) +
-    '<div class="pps-cells">' + cell('制御', 'by-man', '手動', 'byM', 'by-auto', '自動', 'byA') + '</div><div class="ma-bank"><div class="ma" data-ma="g10by"></div></div></div>' +
-    ann('22-31', [['バイパス弁 開', 'anB1'], ['バイパス 手動', 'anB2'], ['再生器 入口 温度 高', 'anB3'], ['タービン 出口 温度 高', 'anB4'], ['バイパス弁 全開', 'anB5'], ['再生器 温度効率 低', 'anB6'], ['再生器 出口 温度 高', 'anB7'], ['炉入口 温度 低', 'anB8'], ['過速度 防止 動作', 'anB9']]) + '</div>';
+    '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="spd-left" style="flex:none"><div class="pps-cells">' + cell('制御', 'by-man', '手動', 'byM', 'by-auto', '自動', 'byA') + '</div></div><div class="ma-bank"><div class="ma" data-ma="g10by"></div></div></div></div>' +
+    ann('22-31', [['バイパス弁 開', 'anB1'], ['バイパス 手動', 'anB2'], ['再生器 入口 温度 高', 'anB3'], ['タービン 出口 温度 高', 'anB4'], ['バイパス弁 全開', 'anB5'], ['再生器 温度効率 低', 'anB6'], ['再生器 出口 温度 高', 'anB7'], ['炉入口 温度 低', 'anB8'], ['過速度 防止 動作', 'anB9']]) +
+    rec('c8trB', '22-51', [['バイパス弁', '#b8321f'], ['回転数', '#27407e'], ['高温側 入口', '#2d7a36']]) + '</div>';
   sg += '</div></div>';
 
   /* ---- ガスタービン・発電機 ---- */
@@ -100,12 +106,13 @@
     strip('51-14', 'タービン 仕事', 'wT', 0, 700, 'MW') + '</div>';
   tb += '<div class="panel fix">' + ttl('圧縮機 (20 段)', '51-20') + strip('51-25', '入口', 'tCi', 0, 60, '℃', rzH(67)) + strip('51-23', '出口', 'tCo', 0, 300, '℃') +
     strip('51-24', '圧縮機 仕事', 'wC', 0, 500, 'MW') + '<div class="fz">' + kv('正味', 'netW', 'MW') + kv('サイクル効率', 'eta', '%') + '</div></div>';
-  tb += '<div class="panel fix">' + ttl('軸振動・軸受', '52-21') + strip('52-22', '軸振動', 'vib', 0, 10, 'mm/s', rzH(70)) + strip('52-23', '軸受温度', 'brgT', 0, 120, '℃', rzH(75)) + '</div>' + ann('52-31', [['軸振動 高', 'anC1'], ['軸受 温度 高', 'anC2'], ['過速度', 'anC3'], ['危険速度 域', 'anC4'], ['軸振動 高高', 'anC5'], ['軸受 温度 高高', 'anC6'], ['低速', 'anC7'], ['圧縮機 出口 温度 高', 'anC8'], ['圧縮機 仕事 過大', 'anC9'], ['タービン 入口 温度 高', 'anCA'], ['タービン 仕事 低', 'anCB'], ['サージ 余裕 低', 'anCC']]) + '</div>';
+  tb += '<div class="panel fix">' + ttl('軸振動・軸受', '52-21') + strip('52-22', '軸振動', 'vib', 0, 10, 'mm/s', rzH(70)) + strip('52-23', '軸受温度', 'brgT', 0, 120, '℃', rzH(75)) + '</div>' + ann('52-31', [['軸振動 高', 'anC1'], ['軸受 温度 高', 'anC2'], ['過速度', 'anC3'], ['危険速度 域', 'anC4'], ['軸振動 高高', 'anC5'], ['軸受 温度 高高', 'anC6'], ['低速', 'anC7'], ['圧縮機 出口 温度 高', 'anC8'], ['圧縮機 仕事 過大', 'anC9'], ['タービン 入口 温度 高', 'anCA'], ['タービン 仕事 低', 'anCB'], ['サージ 余裕 低', 'anCC']]) +
+    rec('c8trC', '51-31', [['炉出口', '#b8321f'], ['高温側 入口', '#27407e'], ['低温側 入口', '#2d7a36'], ['圧縮機 入口', '#8a5a14']]) + '</div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('起動・負荷制御 (3600 rpm)', '53-01') + '<div class="fz">' + kv('回転数', 'rpm', 'rpm') + kv('負荷 指令', 'ldRef', 'MW') + '</div>' +
     '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells">' + cell('起動装置 SFC', 'sfc-off', '切', 'sfcOff', 'sfc-on', '入', 'sfcOn') +
     '<div><span class="lab">ガスタービン</span><span class="brow b2"><button data-bact="tg-trip" data-lens="rd" data-bo="tgTr">トリップ</button><button data-bact="tg-reset">GT 復帰</button></span></div>' +
     '</div></div><div class="ma-bank"><div class="ma" data-ma="g10ld"></div><div class="ma" data-ma="g10lr"></div></div></div></div>';
-  tb += '<div class="panel grow" style="flex:0 0 352px">' + ttl('発電機', '54-01') + '<div class="gdials"><div><svg viewBox="0 0 100 100" id="c8dHz"></svg><span class="lab">周波数</span></div>' +
+  tb += '<div class="panel grow">' + ttl('発電機', '54-01') + '<div class="gdials"><div><svg viewBox="0 0 100 100" id="c8dHz"></svg><span class="lab">周波数</span></div>' +
     '<div><svg viewBox="0 0 100 100" id="c8dKv"></svg><span class="lab">電圧</span></div><div><svg viewBox="0 0 100 100" id="c8dMW"></svg><span class="lab">電力</span></div></div>' +
     '<div class="genlow"><div class="syncwrap"><svg viewBox="0 0 100 100" id="c8sync"></svg><div class="lab" style="text-align:center">同期検定器</div></div><div class="gsw"><div class="kvc">' +
     '<div class="kv"><span class="lab">系統</span><span class="dig w104"><span data-bv="grid">60.00</span><span class="unit">Hz</span></span></div>' +
@@ -129,18 +136,20 @@
   saf += '<div class="col"><div class="panel fix">' + ttl('原子炉 スクラム 信号', '63-11') + aztbl(SD1) +
     '<div class="pps-cells"><div><span class="lab">スクラム</span><span class="grow">' + ind('作動', 'scOn', 'rd') + ind('待機', 'scRdy', 'gn') + '</span></div>' +
     '<div><span class="lab">スクラム 復帰</span><span class="brow b2"><button data-bact="sc-rst">復帰</button></span></div></div>' +
-    '<div class="fz">' + kv('原因', 'why', '') + '</div></div>' + ann('63-12', [['スクラム', 'anA1'], ['RSS 作動', 'anA2'], ['中性子出力 高', 'anA3'], ['周期 短', 'anA4'], ['He 圧力 高', 'anA5'], ['He 圧力 低', 'anA6'], ['He 流量 低', 'anA7'], ['GT トリップ', 'anA8']]) + '</div>';
+    '<div class="fz">' + kv('原因', 'why', '') + '</div></div>';
+  saf += '<div class="panel fix">' + ttl('制御棒 30 対 (挿入)', '63-31') + strip('63-32', '炉心側', 'ri', 0, 100, '%') + strip('63-33', '反射体側', 'ro', 0, 100, '%') + '</div>' +
+    ann('63-12', [['スクラム', 'anA1'], ['RSS 作動', 'anA2'], ['中性子出力 高', 'anA3'], ['周期 短', 'anA4'], ['He 圧力 高', 'anA5'], ['He 圧力 低', 'anA6'], ['He 流量 低', 'anA7'], ['GT トリップ', 'anA8']]) + '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('後備停止系 RSS (B4C ペレット)', '63-21') + strip('63-22', 'RSS 落下', 'rss', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">RSS</span><span class="grow">' + ind('作動', 'rssOn', 'rd') + ind('待機', 'rssRdy', 'gn') + '</span></div>' +
     '<div><span class="lab">RSS 手動</span><span class="brow b2"><button data-bact="rss">作動</button></span></div>' +
     '<div><span class="lab">RSS 復旧</span><span class="brow b2"><button data-bact="rss-rst" data-bo="rssLf">復旧</button></span></div></div></div>';
-  saf += '<div class="panel fix">' + ttl('制御棒 30 対 (挿入)', '63-31') + strip('63-32', '炉心側', 'ri', 0, 100, '%') + strip('63-33', '反射体側', 'ro', 0, 100, '%') + '</div>';
-  saf += '<div class="panel grow">' + ttl('崩壊熱 除去', '63-41') + strip('63-42', '崩壊熱', 'dH', 0, 45, 'MW') + strip('63-43', 'VCS 除熱', 'vcs', 0, 6, 'MW') +
+  saf += '<div class="panel fix">' + ttl('崩壊熱 除去', '63-41') + strip('63-42', '崩壊熱', 'dH', 0, 45, 'MW') + strip('63-43', 'VCS 除熱', 'vcs', 0, 6, 'MW') +
     '<div class="pps-cells">' + cell('SCS', 'scs-on', '起動', 'scsOn', 'scs-off', '停止', 'scsOff', null, null, 1) +
-    '<div><span class="lab">VCS</span><span class="grow">' + ind('常時 運転', 'vcsOn', 'gn') + '</span></div></div></div></div>';
-  saf += '<div class="col"><div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(91)) + strip('62-33', '炉出口 温度', 'tOut', 0, 950, '℃', rzH(94)) +
+    '<div><span class="lab">VCS</span><span class="grow">' + ind('常時 運転', 'vcsOn', 'gn') + '</span></div></div></div>';
+  saf += '<div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(91)) + strip('62-33', '炉出口 温度', 'tOut', 0, 950, '℃', rzH(94)) +
     strip('62-34', '燃料 温度', 'tF', 0, 1500, '℃', rzH(93)) + strip('62-35', 'He 圧力', 'p', 0, 8, 'MPa', rzH(95)) + strip('62-36', 'He 流量', 'flow', 0, 500, 'kg/s') + '</div>' +
-    rec('c8trY', '63-51', [['中性子出力', '#b8321f'], ['燃料', '#27407e'], ['RSS', '#2d7a36'], ['制御棒 炉心側', '#8a5a14']]) + '</div>';
+    rec('c8trA', '62-41', [['中性子出力', '#b8321f'], ['炉出口', '#27407e'], ['He 圧力', '#2d7a36'], ['He 流量', '#8a5a14']]) + '</div>';
+  saf += '<div class="col">' + rec('c8trY', '63-51', [['中性子出力', '#b8321f'], ['燃料', '#27407e'], ['RSS', '#2d7a36'], ['制御棒 炉心側', '#8a5a14']]) + '</div>';
   saf += '</div></div>';
 
   /* ---- 記録・保守 ---- */

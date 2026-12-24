@@ -139,4 +139,12 @@
 .c8v .anng>span.on:is(#_,*){background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%);color:#111;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,55,0,.30)}
 .c8v .anng>span.on.rd:is(#_,*){background:radial-gradient(130% 170% at 50% 45%,#ff9a86 50%,#e0412b 100%);color:#111}
 .c8v .panel.grow:has(>.anng):is(#_,*){flex:none !important;height:auto !important;display:flex !important;flex-direction:column !important;min-height:0}
-#sgTab .c8v .vgrid:is(#_,*){grid-template-columns:minmax(0,1.02fr) minmax(0,1.06fr) minmax(0,1.02fr)}   /* 4:3・5:4 の画面で右の列の調節計 4 つが枠からはみ出さない幅(2026-12-22) */
+.c8v .pps-cells.c3{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px !important}
+#sgTab .c8v .vgrid:is(#_,*){grid-template-columns:minmax(0,1.06fr) minmax(0,1.04fr) minmax(0,1.00fr)}   /* 4:3・5:4 の画面で左列の調節計 4 つが枠からはみ出さない幅 */
+#nisTab .c8v .col:nth-child(3) .strip{margin:0.5px 0;min-height:21px}
+#nisTab .c8v .col:nth-child(3) .panel{padding:4px 7px}
+#priTab .c8v .col:nth-child(2) .strip{margin:1px 0;min-height:22px}
+#priTab .c8v .col:nth-child(2) .panel{padding:4px 7px}
+#sgTab .c8v .col:nth-child(1) .strip{margin:1px 0;min-height:22px}
+#tbTab .c8v .panel.grow>.genlow:is(#_,*){margin:auto 0}
+

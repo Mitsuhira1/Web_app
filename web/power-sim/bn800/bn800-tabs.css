@@ -127,3 +127,11 @@
 .b7v .panel.grow:has(>.anng):is(#_,*){flex:none !important;height:auto !important;display:flex !important;flex-direction:column !important;min-height:0}
 #tbTab .b7v .tsmimic{width:100%;max-width:418px;margin:2px auto 5px}   /* 横長の画面で図が大きくなりすぎ、下の復水ポンプの窓が盤の外に出ないように(2026-12-22) */
 #tbTab .b7v .col:nth-child(1) .strip{margin:1px 0}
+.b7v .pps-cells.c3{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:4px 6px !important}
+.b7v .pps-cells.c3>*>.dig{width:auto !important;font-size:12px}
+#priTab .b7v .marow3,#sgTab .b7v .marow3{justify-content:space-around}
+.b7v .sgiso-wrap{display:flex;align-items:center;gap:8px;margin-top:4px}
+.b7v .sgiso-wrap .ma{flex:none}
+.b7v .sgiso-wrap .pps-cells{flex:1 1 0;display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px !important}
+.b7v .sgiso-wrap .pps-cells>div{min-width:0}
+

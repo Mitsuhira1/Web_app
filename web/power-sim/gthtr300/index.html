@@ -70,7 +70,7 @@ button.drk{background:#5a3f3c;color:#e8ddd8}
 .atile.y{background:#e8b81c;color:#222}.atile.r{background:#d42a1e;color:#fff}
 .atile.blink{animation:pwrBlink 1s steps(1) infinite}
 @keyframes pwrBlink{50%{background:#b9b49e;color:#4a4636;box-shadow:none}}
-#mainTab .strip{display:grid;grid-template-columns:34px 94px 1fr 86px;align-items:center;gap:5px;margin-bottom:2px}
+#mainTab .strip{display:grid;grid-template-columns:34px 86px 1fr 94px;align-items:center;gap:5px;margin-bottom:2px}
 .scwrap{position:relative;padding:10px 13px 0}
 #mainTab .strip .tg{font-size:10px;color:#e8e6da;background:#3c4043;text-align:center;padding:2px 0}
 #mainTab .strip .lb{font-size:11px;color:#f0eee2;font-weight:700;white-space:nowrap}
@@ -107,7 +107,7 @@ canvas#rec{width:100%;height:114px;background:#ddd6bd;display:block;border:1px s
 #diaWrap{background:#3f4448;border:0;height:100%;padding:0;box-shadow:none !important}
 svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,monospace}
 .panel .lbl,.panel .oprow .nm,.pumprow .nm,.vstrip .lb,#strips .strip .lb{color:#141614 !important}
-.vstrip{display:grid;grid-template-columns:44px 1fr;gap:4px;align-items:center;margin-bottom:3px}
+.vstrip{display:grid;grid-template-columns:52px 1fr;gap:4px;align-items:center;margin-bottom:3px}
 .vstrip .lb{font-size:11px;color:#f0eee2;font-weight:700}
 .rodbar{position:relative;height:14px;background:#0b0e0b;border:1px solid #3a3a30}
 .rodbar i{position:absolute;left:0;top:0;bottom:0;background:#69a84f}
@@ -178,8 +178,8 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <div class="dcs-top dcs-tall"><div id="hdr" class="dcs-r1">
  <span class="dcs-badge">NUC-07</span>
  <div class="dcs-msg"><span class="dcs-t num" data-dcs-clock="hClock">00:00:00</span><span class="dcs-m">7号機 GTHTR300&nbsp;&nbsp;高温ガス炉&nbsp;&nbsp;<span class="dcs-view">主操作盤</span></span><span class="dcs-no">11-01</span></div>
- <span class="dcs-lab">電気出力</span><div class="hwin num dcs-val"><span id="hMWe">1,200</span><small>MWe</small></div>
- <span class="dcs-lab">熱出力</span><div class="hwin num dcs-val"><span id="hMWt">3,212</span><small>MWt</small></div>
+ <span class="dcs-lab">電気出力</span><div class="hwin num dcs-val"><span id="hMWe">275</span><small>MWe</small></div>
+ <span class="dcs-lab">熱出力</span><div class="hwin num dcs-val"><span id="hMWt">600</span><small>MWt</small></div>
  <span class="dcs-lab">炉出口</span><div class="hwin num dcs-val"><span id="hTo">850</span><small>℃</small></div>
  <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
@@ -198,13 +198,16 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
     <div><div class="lbl">黒鉛 ℃</div><div class="dwin num" id="wTg">950</div></div>
    </div>
   </div>
-  <div class="panel">
+  <div class="panel" style="display:flex;flex-direction:column">
    <div class="phead"><span class="t">制御棒 (挿入 %)</span><span class="tagno">13-01</span></div>
-   <div class="lbl" style="margin-bottom:4px">挿入 %</div>
-   <div class="vstrip"><span class="lb">炉心側</span><div class="rodbar"><i id="barIn"></i></div></div>
+   <div class="vstrip" style="margin-top:4px"><span class="lb">炉心側</span><div class="rodbar"><i id="barIn"></i></div></div>
    <div class="vstrip"><span class="lb">反射体側</span><div class="rodbar"><i id="barOut"></i></div></div>
    <div class="vstrip"><span class="lb">RSS</span><div class="rodbar"><i id="barRss"></i></div></div>
    <div class="vstrip"><span class="lb">Xe</span><div class="rodbar"><i id="barXe"></i></div></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:auto;padding-top:6px">
+    <div><div class="lbl">炉心側</div><div class="dwin num" data-cells="3" style="font-size:12.5px" id="wRIn">30</div></div>
+    <div><div class="lbl">Xe 相対</div><div class="dwin num" style="font-size:12.5px" id="wXeG">1.00</div></div>
+   </div>
   </div>
   </div>
   <div class="panel opsec" style="margin-bottom:6px">
@@ -245,7 +248,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">前置冷却器・停止時冷却</span><span class="tagno">25-01</span></div>
-   <div class="row"><span class="lbl" style="width:64px">送風機</span><button data-a="fnUp" id="fnUp" class="grn">起動</button><button data-a="fnDn" id="fnDn">停止</button><span class="lbl">運転</span><div class="dwin num" style="width:40px" id="wFan">4</div><span class="lbl">台</span><span class="lbl" style="margin-left:8px">SCS</span><button data-a="scsOff" id="scsOff">切</button><button data-a="scsOn" id="scsOn" class="grn">入</button><span class="lamp" id="scsLamp" hidden style="display:none"></span></div>
+   <div class="row"><span class="lbl" style="width:64px">送風機</span><button data-a="fnUp" id="fnUp" class="grn">起動</button><button data-a="fnDn" id="fnDn">停止</button><span class="lbl">運転</span><div class="dwin num" data-cells="2" style="width:46px" id="wFan">4</div><span class="lbl">台</span><span class="lbl" style="margin-left:8px">SCS</span><button data-a="scsOff" id="scsOff">切</button><button data-a="scsOn" id="scsOn" class="grn">入</button><span class="lamp" id="scsLamp" hidden style="display:none"></span></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">ガスタービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3600 rpm</span></div>
@@ -263,11 +266,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">ヘリウム 圧力・流量</span><span class="tagno">22-10</span></div>
-  <div class="row"><span class="lbl">圧力</span><div class="dwin num" style="width:70px" id="wP"><span id="wPN">7.00</span><small>MPa</small></div><span class="lbl">流量</span><div class="dwin num" style="width:80px" id="wW"><span id="wWN">444</span><small>kg/s</small></div><span class="lbl">タンク</span><div class="dwin num" style="width:60px" id="wTank"><span id="wTankN">50</span><small>%</small></div></div>
+  <div class="row"><span class="lbl">圧力</span><div class="dwin num" data-cells="3" style="width:84px" id="wP"><span id="wPN">7.00</span><small>MPa</small></div><span class="lbl">流量</span><div class="dwin num" data-cells="3" style="width:90px" id="wW"><span id="wWN">444</span><small>kg/s</small></div><span class="lbl">タンク</span><div class="dwin num" data-cells="3" style="width:74px" id="wTank"><span id="wTankN">50</span><small>%</small></div></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">炉容器冷却系 VCS (受動)</span><span class="tagno">34-01</span></div>
-  <div class="row"><span class="lamp r"></span><span class="lbl">常時運転</span><span class="lbl">除熱</span><div class="dwin num" style="width:70px" id="wVcs"><span id="wVcsN">0.6</span><small>MW</small></div></div>
+  <div class="row"><span class="lamp r"></span><span class="lbl">常時運転</span><span class="lbl" style="margin-left:8px">除熱</span><div class="dwin num" data-cells="3" style="width:82px" id="wVcs"><span id="wVcsN">0.6</span><small>MW</small></div></div>
  </div>
 </div>
 </div>

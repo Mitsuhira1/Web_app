@@ -123,7 +123,7 @@
     this.modPoison = this.gss ? 1 : 0;
     // RRS (原子炉出力調整系)
     this._lzcI = 0; this._bpcI = 0; this.rrsAuto = true; this.powerSet = n0 > 0.001 ? n0 : 1e-6; this.powerTarget = this.powerSet; this.rampRate = 0.005;   // /s の上限 (推定: 0.5%/s)
-    this.mode = 'normal';                                    // normal = 原子炉がタービンに追従 (BPC が出力目標を動かす), alternate = タービンが原子炉に追従
+    this.mode = ic.tg ? 'normal' : 'alternate';              // normal = 原子炉がタービンに追従 (BPC が出力目標を動かす), alternate = タービンが原子炉に追従 (未並列は代替モード)
     this.setback = null; this.stepback = false;
     // 1 次系
     this.pumpOn = hot ? [true, true, true, true] : [false, false, false, false];

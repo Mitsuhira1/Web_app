@@ -10,7 +10,7 @@
 #mainTab .npumps:is(#_,*)>div>.dwin:is(#_,*){grid-column:1/3 !important;grid-row:3 !important;width:84px !important;max-width:84px !important;box-sizing:border-box;font-size:12px}
 #mainTab .npumps:is(#_,*)>div>button:is(#_,*){grid-row:2 !important}
 #mainTab .npumps>div>.dwin small{width:20px}
-#mainTab :is(#wCd,#wBk,#wBy:has(small)):is(#_,*){flex:0 0 96px !important;width:96px !important;margin-right:auto}
+#mainTab :is(#wCd,#wBk,#wBy:has(small)):is(#_,*){flex:0 0 104px !important;width:104px !important;margin-right:auto}
 body.ppstd #azGuard .azwell>button{display:flex !important;align-items:center;justify-content:center;width:118px !important;height:34px !important;flex:none !important;min-width:0;background:#a31f14;color:#fff;font-size:15px;font-weight:700}
 #tripBox .tripops:is(#_,*){align-items:flex-end}
 #mainTab .pumprow.npr:is(#_,*){display:grid !important;grid-template-columns:44px 40px 40px minmax(0,1fr) !important;column-gap:3px !important;margin-bottom:2px}

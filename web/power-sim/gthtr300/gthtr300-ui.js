@@ -3,7 +3,7 @@
   var E = window.PowerPlantSimGTHTR;
   var DUM = document.createElement('div'); DUM.appendChild(document.createTextNode(''));
   var $ = function (id) { return document.getElementById(id) || DUM; };
-  function fmt(v, d) { return PPPut.F(d || 0).format(isFinite(v) ? v : 0); }
+  function fmt(v, d) { var n = isFinite(v) ? v : 0; if (Math.abs(n) < 0.5 * Math.pow(10, -(d || 0))) n = 0; return PPPut.F(d || 0).format(n); }
   function hms(t) { t = Math.floor(t || 0); return [t / 3600 | 0, (t / 60 | 0) % 60, t % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':'); }
   var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return q && /^(rated|hotStandby|hotZero|cold)$/.test(q) ? q : 'rated'; })(), sim = E.createSimulator(icId), rate = 1, hist = [], simT = 0;
   window.gthtrSim = function () { return sim; };
@@ -148,6 +148,8 @@
     PPPut.T($('wRpm'), fmt(g.rpm) + ' rpm'); PPPut.T($('wLd'), fmt(g.loadSet));
     PPPut.T($('wPN'), fmt(g.p, 2)); PPPut.T($('wWN'), fmt(g.flow)); PPPut.T($('wTankN'), fmt(g.tank / 1.5 * 100));
     PPPut.T($('wVcsN'), fmt(g.vcsMW || 0, 2));
+    if ($('wRIn') !== DUM) PPPut.T($('wRIn'), fmt(g.rodIn * 100));
+    if ($('wXeG') !== DUM) PPPut.T($('wXeG'), fmt(g.xeRel, 2));
     PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>'));
     if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
   }

@@ -564,7 +564,7 @@
       tIn: this.tCold, tOut: this.tHot, tCoreOut: this.tCoreNaOut || this.tHot, tFuel: this.tFuel,
       secHot: this.secHot.slice(), secCold: this.secCold.slice(), qLoop: (this.qLoop || [0, 0, 0]).slice(), qSgLoop: (this.qSgLoop || [0, 0, 0]).slice(),
       naLevelMm: this.naLevel, coverGasMPa: this.coverGas,
-      steamP: this.steamP, steamT: this.steamT, steamFlow: this.steamFlow, feedFlow: this.feedFlow, feedOn: this.feedOn, feedValve: this.feedValve,
+      steamP: this.steamP, steamT: this.steamT, steamFlow: this.steamFlow, feedFlow: this.feedFlow, feedT: this.feedT(), feedOn: this.feedOn, feedValve: this.feedValve,
       sgWater: this.sgWater.slice(), h2Sg: this.h2Sg.slice(), sgIsolated: this.sgIsolated.slice(),
       tv: this.tv, rpm: this.rpm, brk: this.brk, tgTripped: this.tgTripped, vacuum: this.vacuum, bypass: this.bypass,
       ahx: this.ahx.slice(), ahxDamper: this.ahxDamper.slice(),
