@@ -224,3 +224,8 @@ body.ppstd #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !important;column-ga
 /* 核計装: 計数音は中身の幅の欄にし、記録計を左へ伸ばす */
 body:not(.sim-mobile) #view-nis .g3n>.cntpan{width:238px;justify-self:start}
 body:not(.sim-mobile) #view-nis .g3n>.nrec{grid-column:1/-1 !important;margin-left:244px}
+/* 核計装: 欄に余った高さは行の間へ同じだけ分ける */
+body:not(.sim-mobile) #view-nis .g3n>.panel:has(>.nz):is(#_,*){display:flex;flex-direction:column}
+body:not(.sim-mobile) #view-nis .g3n>.panel>.nz:is(#_,*){flex:1 1 auto;justify-content:space-between}
+body:not(.sim-mobile) #view-nis .g3n>.cntpan>.pps-cells{flex:1 1 auto;align-items:center}
+body:not(.sim-mobile) #view-nis .g3n>.cntpan{display:flex;flex-direction:column}

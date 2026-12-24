@@ -13,7 +13,7 @@
     });
     Object.keys(layout).forEach(function (v) {
       out[v] = '<div class="' + cls + '"><div class="pk">' + layout[v].map(function (col) {
-        return '<div class="pkc">' + col.map(function (t) { var e = P[t]; if (!e) { console.error('欄が無い: ' + t); return ''; } delete P[t]; return e.outerHTML; }).join('') + '</div>';
+        return '<div class="pkc">' + col.map(function one(t) { if (Array.isArray(t)) return '<div class="pkr">' + t.map(one).join('') + '</div>'; var e = P[t]; if (!e) { console.error('欄が無い: ' + t); return ''; } delete P[t]; return e.outerHTML; }).join('') + '</div>';
       }).join('') + '</div></div>';
     });
     Object.keys(P).forEach(function (t) { console.error('割り付け表に無い欄: ' + t); });

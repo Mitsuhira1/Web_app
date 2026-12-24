@@ -44,14 +44,14 @@
     var html = '<div class="panel fix cntpan"><div class="pttl"><span class="mp">計数音</span> <span class="tagplate">' + CNT.tag + '</span></div><div class="pps-cells">' + cells + '</div></div>';
     if (PLANT === 'rbmk' || PLANT === 'pwr' || PLANT === 'bwr') {   // 1〜3号機: 左下。2・3号機は全幅の記録計の左の 1 列を空けて置く
       var pk = document.querySelector('#view-nis .pkc'), g = pk || document.querySelector('#view-nis .g3n'); if (!g) return;
-      var br = PLANT === 'bwr' && pk && [].filter.call(document.querySelectorAll('#view-nis .tagplate'), function (e) { return e.textContent.trim() === '11-51'; })[0], at = br && br.closest('.panel');   // 3号機: モードスイッチ・引抜阻止の下(列の高さがそろう)
+      var br = PLANT === 'bwr' && pk && [].filter.call(document.querySelectorAll('#view-nis .tagplate'), function (e) { return e.textContent.trim() === '11-51'; })[0], at = br && br.closest('.panel');   // 3号機: モードスイッチの右(切替スイッチを縦に並べる)
       if (at) at.insertAdjacentHTML('afterend', html); else g.insertAdjacentHTML('beforeend', html);
       var me = at ? at.nextElementSibling : g.lastElementChild;
       if (pk) me.classList.add('v-nis');   // 欄を積む画面(css/pack.css)は、左の列の一番下に足すだけ
       else if (PLANT === 'rbmk') me.style.cssText = 'grid-area:4/1;align-self:start';
       else { var rc = me.previousElementSibling; rc.style.gridColumn = '2/-1'; rc.style.gridRow = '3'; me.style.cssText = 'grid-area:3/1'; }
     } else {   // 4〜7号機: この枠の下(4号機は左の列に空きが無いので、まん中の列)
-      var after = { bn800: '13-48', candu6: '13-91', vver1200: '13-82', gthtr300: '13-82' }[PLANT];
+      var after = { bn800: '13-48', candu6: '13-71', vver1200: '13-82', gthtr300: '13-82' }[PLANT];
       var el = [].filter.call(document.querySelectorAll('.tagplate'), function (e) { return e.textContent.trim() === after; })[0], p = el && el.closest('.panel');
       var row = p && PLANT === 'bn800' && p.parentNode.querySelector('.cntrow');   // 4号機は「起動 保持点」の左に並べる
       if (row) { row.insertAdjacentHTML('afterbegin', html); row.firstChild.style.flex = 'none'; } else if (p) p.insertAdjacentHTML('afterend', html);

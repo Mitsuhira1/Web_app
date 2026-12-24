@@ -75,3 +75,31 @@ body.sim-page.sim-mobile .pk .cntrow>.panel{min-width:0}
 .pkw>.panel:not(.mrecp):is(#_,*){flex:none !important;width:100% !important;height:auto !important;margin:0 !important}
 .pkw>.ilk12>.ilkg:is(#_,*):is(#_,*){grid-template-columns:repeat(12,minmax(0,1fr)) !important;gap:6px 4px !important}
 .pkw>.ilk12>.ilkg>div>.pps-npl{font-size:10px}
+/* 計数音などの小さい欄は、隣の小さい欄と横に並べる(js/pack.js の割り付けで [ ] に入れる) */
+.pkr>.panel.cntpan:is(#_,*):is(#_,*){flex:0 0 auto !important}
+.pkr>.cntpan>.pps-cells{flex-wrap:nowrap !important}
+/* 欄に余った高さは、行の間へ同じだけ分ける(下に空きを残さない)。伸ばせる物がある欄は、それが受け持つ */
+body:not(.sim-mobile) :is(.pkc,.pkr)>.panel:not(.pkg,.mrecp,.nrec):not(:has(canvas,.genlow,.anng)):is(#_,*):is(#_,*){display:flex;flex-direction:column;justify-content:space-between}
+body:not(.sim-mobile) :is(.pkc,.pkr)>.panel:not(.pkg,.mrecp,.grow):not(:has(canvas))>*{flex:none}
+body:not(.sim-mobile) :is(.pkc,.pkr)>.panel:not(.pkg,.mrecp)>.pps-cells:nth-child(2):last-child{flex:1 0 auto;align-content:space-evenly}
+.pkr>.panel.grow:has(>.anng):is(#_,*):is(#_,*){flex:1 1 0 !important}
+body:not(.sim-mobile) .pkr>.panel>.anng:is(#_,*):is(#_,*){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(21px,1fr);align-self:stretch;width:auto;flex:1 1 auto;margin:2px 0 0}
+/* 3号機: 計数音は切替スイッチを縦に並べた細い欄にして、モードスイッチの右に置く */
+body:not(.sim-mobile) #view-nis .pkr>.cntpan>.pps-cells:is(#_,*):is(#_,*){flex:1 1 auto;flex-direction:column;flex-wrap:nowrap;justify-content:space-evenly;align-items:center}
+#view-nis .pkr>.panel.cntpan:is(#_,*):is(#_,*){flex:0 0 118px !important}
+/* 左に押ボタン、右に数字の窓を 1 段で並べる */
+.btnkv{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.btnkv>.kv{flex:none;margin-bottom:2px}
+/* 警報窓: 欄に余った高さは窓が受け持つ */
+body:not(.sim-mobile) .pkc>.panel.grow>.anng:is(#_,*):is(#_,*){flex:1 1 auto;grid-auto-rows:minmax(38px,1fr);align-content:stretch}
+/* 主操作盤と 1号機も同じ: 見出しの下から欄の下までに、行を均等に置く */
+body:not(.sim-mobile) :is(.rcolfull,.rcolfill,.pps-scope .col)>:is(.opsec,.sect):not(:has(canvas,#almGrid,.pps-sel.brk)):is(#_,*){display:flex;flex-direction:column;justify-content:space-between}
+body:not(.sim-mobile) :is(.rcolfull,.rcolfill,.pps-scope .col)>:is(.opsec,.sect):not(:has(canvas,#almGrid))>:is(.pps-cells,.btnrow,.row):nth-child(2):last-child{flex:1 0 auto;align-content:space-evenly}
+body:not(.sim-mobile) #desk>.panel:has(>.phead+.row:last-child):is(#_,*){display:flex;flex-direction:column}
+body:not(.sim-mobile) #desk>.panel>.phead+.row:last-child{margin-top:auto;margin-bottom:auto}
+body:not(.sim-mobile) .panel:has(>.vstrip):is(#_,*){justify-content:space-between}
+body:not(.sim-mobile) .pkr>.cntpan>.pps-cells{align-items:center}
+body:not(.sim-mobile) #desk>.dgroup:is(#_,*){display:flex;flex-direction:column}
+body:not(.sim-mobile) #desk>.dgroup>.drow{margin-top:auto;margin-bottom:auto}
+body:not(.sim-mobile) #main.pps-scope .col>.panel:has(>#strips2):is(#_,*){display:flex;flex-direction:column;justify-content:space-between}
+body:not(.sim-mobile) .pps-scope .col>.sect:has(#scramBox)>.secthead+div{flex:1 1 auto;align-items:center}

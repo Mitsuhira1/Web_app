@@ -560,3 +560,9 @@ body:not(.sim-mobile) #view-nis .g3n>.col:nth-child(3)>.panel.nrec{grid-area:4/1
 /* 警報履歴: 記録が無い行も罫線のある用紙にする(行の高さ 20px と罫線をそろえる) */
 #aux-c .almhist-wrap{background-image:repeating-linear-gradient(transparent 0 19px,#cbc6b5 19px 20px);background-attachment:local}
 #aux-c .almhist-wrap table.alm :is(th,td){box-sizing:border-box;height:20px;line-height:14px;padding-top:2px;padding-bottom:2px}
+/* 欄に余った高さは、行の間へ同じだけ分ける(下に空きを残さない) */
+body:not(.sim-mobile) #view-nis .g3n .panel>.nz:is(#_,*):is(#_,*){flex:1 1 auto !important;justify-content:space-between !important}
+body:not(.sim-mobile) #view-feed .col>.panel>.pbody:is(#_,*):is(#_,*){flex:1 1 auto !important;justify-content:space-between !important}
+body:not(.sim-mobile) #view-turb .col:last-child>.panel:last-child>.pbody:is(#_,*):is(#_,*){flex:1 1 auto !important;justify-content:space-evenly !important}
+body:not(.sim-mobile) #view-fuel .panel>.fz.drn:is(#_,*){flex:1 1 auto;align-content:space-between}
+body:not(.sim-mobile) #main-c .panel:has(>#selsynC):is(#_,*){display:flex;flex-direction:column;justify-content:space-between}

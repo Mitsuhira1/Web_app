@@ -150,7 +150,9 @@
   /* 下部デスク */
   #desk{height:auto;flex:none;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;align-items:stretch}
   #desk>.dgroup{flex:none}
-  #desk:not([style*="none"]):is(#_,*):is(#_,*){display:grid !important;grid-template-columns:minmax(0,1.04fr) minmax(0,1.24fr) minmax(0,1fr) !important}
+  #desk:not([style*="none"]):is(#_,*):is(#_,*){display:grid !important;grid-template-columns:minmax(0,1fr) max-content max-content calc((100% - 12px)/3.28) !important}
+  body:not(.sim-mobile) #recWrap{flex:1 1 0;min-height:0}
+  body:not(.sim-mobile) #recWrap>canvas{height:100%}
   #desk>.dgroup:is(#_,*){width:auto !important;max-width:none !important}
   .dgroup{flex:1}
   .drow{display:flex;gap:5px;align-items:center;padding:2px 0}
@@ -244,14 +246,10 @@
         <div class="secthead"><span class="tag">池・水路</span><span class="tag y">23-01</span></div>
         <div id="stripsLeft"></div>
       </div>
-      <div class="sect" style="height:204px">
+      <div class="sect" style="flex:1 1 0;min-height:0;display:flex;flex-direction:column">
         <div class="secthead"><span class="tag">記録計</span><span class="tag y">42-11</span>
           <span class="sp"></span><span class="tag pen" style="color:#9c2b1a">― 出力 MW</span><span class="tag pen" style="color:#274b8f">― 鉄管圧 MPa</span></div>
-        <div id="recWrap"><canvas id="rec" width="368" height="128"></canvas></div>
-      </div>
-      <div class="sect" style="flex:1">
-        <div class="secthead"><span class="tag">ランナ負荷・脈動</span><span class="tag y">24-01</span></div>
-        <div id="dmgRows"></div>
+        <div id="recWrap"><canvas id="rec" width="368" height="256"></canvas></div>
       </div>
     </div>
 
@@ -646,6 +644,10 @@
 
   <!-- 下部デスク (主操作盤のみ表示) -->
   <div id="desk" class="pps-scope" data-btnstep="88">
+    <div class="sect dgroup dmgsect">
+        <div class="secthead"><span class="tag">ランナ負荷・脈動</span><span class="tag y">24-01</span></div>
+        <div id="dmgRows"></div>
+      </div>
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">指令</span><span class="tag y">01-22</span></div>
       <div class="drow"><button id="afcBtn">AFC</button><button id="resyncBtn"><span class="lamp" id="resyncLamp"></span>再並列</button><button id="rejBtn" class="redb">負荷 遮断</button></div>
@@ -653,11 +655,11 @@
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">GV 開閉時間</span><span class="tag y">01-07</span><span class="tag">調速機</span></div>
       <div class="drow"><button data-rate="8.333" class="on">12 秒</button><button data-rate="16.667">6 秒</button><button data-rate="28">3.6 秒</button>
-      <button id="airAll" class="grn">給気 全台 入</button><button id="airAllOff">給気 全台 切</button><button id="lampBtn">盤照明 切替</button></div>
+      <button id="airAll" class="grn">給気 全台 入</button><button id="airAllOff">給気 全台 切</button></div>
     </div>
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">警報操作</span><span class="tag y">01-11</span></div>
-      <div class="drow"><button id="ackBtn">確認</button><button id="almTest">試験</button><button id="buzBtn">ブザー止</button><button id="almReset">復帰</button></div>
+      <div class="drow"><button id="ackBtn">確認</button><button id="almTest">試験</button><button id="buzBtn">ブザー止</button><button id="almReset">復帰</button><button id="lampBtn">盤照明 切替</button></div>
     </div>
   </div>
 </div>

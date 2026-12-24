@@ -105,9 +105,10 @@ button.na,button.na:disabled{cursor:default}
 .stw.on.blink{animation:phBlink 1s steps(1) infinite}
 @keyframes phBlink{50%{background:#8f948c;color:#3a3d38;box-shadow:none}}
 .stwin{display:grid;grid-template-columns:repeat(5,40px);gap:4px 6px}
-.stwin+.ops:is(#_,*){margin-top:3px}
+.stpair{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.stpair>.ops:is(#_,*){margin:0}
 .col:has(#phases):is(#_,*){gap:4px;row-gap:4px}
-body.ppstd .ops .row.stwops:is(#_,*){display:grid !important;grid-template-columns:repeat(5,40px);gap:5px 6px;margin:0}
+body.ppstd .ops .row.stwops:is(#_,*){display:grid !important;grid-template-columns:repeat(3,40px);gap:5px 6px;margin:0}
 body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !important;font-size:9px !important;line-height:11px !important;word-break:keep-all;overflow-wrap:normal;white-space:normal}
 .stw{min-width:0;background:#8f948c;color:#3a3d38;font-size:10.5px;font-weight:700;text-align:center;padding:1px;border:1px solid #4a4e4a;height:22px;box-sizing:border-box;line-height:1.05;display:flex;align-items:center;justify-content:center}
 .stw.on{background:#e8e2cc;color:#14161a;box-shadow:inset 0 0 0 2px #57604f}
@@ -251,10 +252,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
     <div class="col" data-btnstep="88">
       <div class="panel">
         <div class="ptitle"><span class="nm">起動操作</span><span class="tagplate">01-01</span></div>
-        <div class="stwin" id="phases"></div>
-        <div class="ops" style="margin-top:5px">
-          <div class="row stwops"><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn" id="bBypass">BPV 開</button></div>
-        </div>
+        <div class="stpair"><div class="stwin" id="phases"></div><div class="ops"><div class="row stwops"><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn" id="bBypass">BPV 開</button></div></div></div>
       </div>
       <div class="panel">
         <div class="ptitle"><span class="nm">燃焼</span><span class="tagplate">32-01</span></div>
@@ -266,8 +264,8 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
       <div class="panel">
         <div class="ptitle"><span class="nm">給水</span><span class="tagplate">22-01</span></div>
         <div class="ops">
-          <div class="pps-cells"><div class="row"><span class="lb2">BFP-A</span><span class="stat" id="sBfpA">運転</span><button class="btn" id="bBfpA">起動</button><button class="btn" id="bBfpAx">停止</button></div><div class="row"><span class="lb2">BFP-B</span><span class="stat" id="sBfpB">運転</span><button class="btn" id="bBfpB">起動</button><button class="btn" id="bBfpBx">停止</button></div><div class="row"><span class="lb2">給水制御</span><button class="btn" id="bFw3">3要素</button><button class="btn" id="bFw1">1要素</button></div></div>
-          <div class="pps-cells"><div class="row"><span class="lb2">高圧給水加熱器</span><button class="btn" id="bHpH">入</button><button class="btn" id="bHpHx">切</button></div><div class="row"><span class="lb2">低圧給水加熱器</span><button class="btn" id="bLpH">入</button><button class="btn" id="bLpHx">切</button></div></div>
+          <div class="pps-cells c4"><div class="row"><span class="lb2">BFP-A</span><span class="stat" id="sBfpA">運転</span><button class="btn" id="bBfpA">起動</button><button class="btn" id="bBfpAx">停止</button></div><div class="row"><span class="lb2">BFP-B</span><span class="stat" id="sBfpB">運転</span><button class="btn" id="bBfpB">起動</button><button class="btn" id="bBfpBx">停止</button></div><div class="row"><span class="lb2">高圧給水加熱器</span><button class="btn" id="bHpH">入</button><button class="btn" id="bHpHx">切</button></div><div class="row"><span class="lb2">低圧給水加熱器</span><button class="btn" id="bLpH">入</button><button class="btn" id="bLpHx">切</button></div></div>
+          <div class="pps-cells"><div class="row"><span class="lb2">給水制御</span><button class="btn" id="bFw3">3要素</button><button class="btn" id="bFw1">1要素</button></div></div>
         </div>
       </div>
       <div class="panel">
