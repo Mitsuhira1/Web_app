@@ -1000,6 +1000,7 @@
     bfpD1: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'BFP-A 吐出弁' },
     bfpD2: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'BFP-B 吐出弁' },
     bfpD3: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'BFP-C 吐出弁' },
+    fwVent: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '給水母管 ベント弁' },
     mfv: { open: 15, close: 15, def: 0, cold: 0, pwr: 'IA', fail: 1, label: 'BFP ミニマムフロー弁' },
     fwStop: { open: 40, close: 40, cold: 0, pwr: 'AC', label: '給水元弁' },
     cwD1: { open: 40, close: 40, cold: 0, pwr: 'AC', label: '循環水ポンプ CW-1 吐出弁' },

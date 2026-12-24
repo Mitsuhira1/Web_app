@@ -1013,6 +1013,7 @@
     fwpS2: { open: 30, close: 30, cold: 0, pwr: 'AC', label: 'MFP-2 吸込弁' },
     fwpD1: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'MFP-1 吐出弁' },
     fwpD2: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'MFP-2 吐出弁' },
+    fwVent: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '給水母管 ベント弁' },
     mfv1: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'MFP-1 ミニマムフロー弁' },
     mfv2: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'MFP-2 ミニマムフロー弁' },
     afwTs: { open: 10, close: 10, def: 0, cold: 0, pwr: 'DC', label: 'TDAFP 蒸気入口弁' },

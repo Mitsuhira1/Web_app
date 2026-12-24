@@ -244,6 +244,9 @@
     p([[1130, 304], [1130, 360], [1082, 360]], C.feed, 4);
     m.valve("fwmfv", 1130, 336, "v", false, 7); tag("ミニマムフロー", 1144, 326);
     m.arrow(1074, 360, "l", C.feed); tag("脱気器へ", 1144, 352);
+    // 高所のベント弁 (水張りの空気抜き) と、管内の水位
+    p([[1104, 304], [1104, 232]], C.feed, 3); m.arrow(1104, 224, "u", C.feed); m.valve("fwvent", 1104, 266, "v", false, 7); tag("ベント弁", 1104, 194, "ca");
+    note("管内水位", 712, 326); dig("fill", "%", 712, 342, 62, 3);
     note("給水流量", 780, 326); dig("fwt", "t/h", 780, 342, 92, 4);
     m.strip("fwt", 884, 344, 160, "0", "8", "×10³ t/h");
   }
@@ -345,8 +348,8 @@
         ["muf", "補給", { max: 800, major: 200, minor: 4, unit: "t/h" }, "t/h", 3]
       ],
       cv: ["fv", "dalv", "dast", "hw", "davent", "daset", "dapset"],
-      valves: [["fwiso", "給水隔離弁"], ["fwmfv", "ミニマムフロー"], ["pol0", "脱塩器 A"], ["pol1", "脱塩器 B"]],
-      secValves: ["fi0", "fo0", "fi1", "fo1", "fi2", "fo2", "fi3", "fo3", "fi4", "fo4", "fwiso", "fwmfv", "pol0", "pol1"] },
+      valves: [["fwiso", "給水隔離弁"], ["fwmfv", "ミニマムフロー"], ["fwvent", "ベント弁"], ["pol0", "脱塩器 A"], ["pol1", "脱塩器 B"]],
+      secValves: ["fi0", "fo0", "fi1", "fo1", "fi2", "fo2", "fi3", "fo3", "fi4", "fo4", "fwiso", "fwmfv", "fwvent", "pol0", "pol1"] },
     { id: "eccs", name: "ECCS・停止時冷却", short: "ECCS・冷却", build: pEccs, plate: "61-21", dialTitle: "ECCS・冷却 計器", seams: [412, 850],
       dials: [
         ["ef", "ECCS 注入", { max: 1000, major: 200, minor: 4, unit: "t/h" }, "t/h", 4],
@@ -425,7 +428,7 @@
     addEventListener("resize", fit); new MutationObserver(fit).observe(view, { attributes: true, attributeFilter: ["class"] });
   }
 
-  var VTN = { msiv: "主蒸気隔離弁", msbyp: "主蒸気 暖管バイパス弁", msdrn: "主蒸気 ドレン弁", fwmfv: "給水 ミニマムフロー弁", vb: "真空破壊弁", dump: "主蒸気ダンプ弁", tcv: "タービン加減弁", einj: "ECCS 注入弁", fv: "給水弁", hw: "ホットウェル 補給弁", dalv: "脱気器 水位調整弁", dast: "脱気器 加熱蒸気弁", davent: "脱気器 ベント弁", daovf: "脱気器 オーバーフロー弁", hwovf: "ホットウェル オーバーフロー弁", fwiso: "給水隔離弁" };
+  var VTN = { msiv: "主蒸気隔離弁", msbyp: "主蒸気 暖管バイパス弁", msdrn: "主蒸気 ドレン弁", fwmfv: "給水 ミニマムフロー弁", fwvent: "給水母管 ベント弁", vb: "真空破壊弁", dump: "主蒸気ダンプ弁", tcv: "タービン加減弁", einj: "ECCS 注入弁", fv: "給水弁", hw: "ホットウェル 補給弁", dalv: "脱気器 水位調整弁", dast: "脱気器 加熱蒸気弁", davent: "脱気器 ベント弁", daovf: "脱気器 オーバーフロー弁", hwovf: "ホットウェル オーバーフロー弁", fwiso: "給水隔離弁" };
   function vtName(id) {
     if (!id) return "";
     var m = /^(sv|dv|fi|fo|si|so|ei|eo|pol)(\d)$/.exec(id);
@@ -567,7 +570,7 @@
     if ((m = /^(si|so)(\d)$/.exec(id))) return "sdc-" + (m[1] === "si" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
     if ((m = /^(ei|eo)(\d)$/.exec(id))) return "eccs-" + (m[1] === "ei" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
     if (id === "msiv") return op === "stop" ? null : ("msiv-" + op);
-    if (id === "msbyp" || id === "msdrn" || id === "fwmfv" || id === "fwiso" || id === "vb") return id + "-" + op;
+    if (id === "msbyp" || id === "msdrn" || id === "fwmfv" || id === "fwvent" || id === "fwiso" || id === "vb") return id + "-" + op;
     if ((m = /^pol(\d)$/.exec(id))) return "pol-" + op + "-" + (m[1] === "0" ? "A" : "B");
     if (id === "einj") return op === "stop" ? "eccs-v-auto" : ("eccs-v-" + op);
     return null;
@@ -643,7 +646,7 @@
     var tvib = cl(bs.tb.vib || 0, 0, 15); D.tvib = fd(tvib, 1); Mm.tvib = cl(tvib / 10, 0, 1);
     V.msiv = !!ui.msivOpen; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 };
     var mb = bs.msByp || { p: 0, t: null }, md = bs.msDrn || { p: 0, t: null }, mf = bs.fwMfv || { p: 0, t: null };
-    V.msbyp = { pos: mb.p, go: mb.t }; V.msdrn = { pos: md.p, go: md.t }; V.fwmfv = { pos: mf.p, go: mf.t };
+    V.msbyp = { pos: mb.p, go: mb.t }; V.msdrn = { pos: md.p, go: md.t }; V.fwmfv = { pos: mf.p, go: mf.t }; V.fwvent = bs.fwVent ? { pos: bs.fwVent.p, go: bs.fwVent.t } : { pos: 0, go: null }; D.fill = f0(100 * (1 - (bs.fill ? bs.fill.a : 0)));
     V.dump = cvv("dump", bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.3, 0, 1) : bs.dump.man);
     PPValves.warmVals(D, bs.msWarm);
     D.rpm = f0(cl(bs.tb.rpm, 0, 9999)); dialVal.rpm = bs.tb.rpm;

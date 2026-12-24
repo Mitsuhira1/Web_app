@@ -715,6 +715,7 @@
       modPur: { open: 15, close: 15, cold: 0, pwr: 'AC', label: '減速材浄化 隔離弁' },
       msByp: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 暖管バイパス弁', dp: c6MsDp },
       msDrn: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '主蒸気管 ドレン弁' },
+      fwVent: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '給水母管 ベント弁' },
       mfv: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'FWP ミニマムフロー弁' },
       vb: { open: 8, close: 8, def: 0, cold: 1, pwr: 'IA', fail: 1, label: '復水器 真空破壊弁' },
       sds2He: { open: 5, close: 5, def: 0, cold: 0, pwr: 'DC', label: 'SDS2 He 加圧弁' },

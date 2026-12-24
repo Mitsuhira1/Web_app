@@ -1040,6 +1040,7 @@
   });
   PV.msByp = { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 暖管バイパス弁', dp: bmsDp };
   PV.msDrn = { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 ドレン弁' };
+  PV.fwVent = { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '給水母管 ベント弁' };
   PV.mfv = { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '給水 ミニマムフロー弁' };
   [1, 2, 3].forEach(function (k) {
     var ch = 'ABC'[k - 1];

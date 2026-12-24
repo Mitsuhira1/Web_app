@@ -84,6 +84,9 @@
     p([[374, 356], [40, 356]], C.feed, 4, false, [[0, 0.72]]);
     m.valve("mfv", 206, 356, "h", false, 7); tag("ミニマムフロー", 206, 370, "ca");
 
+    // 高所のベント弁 (水張りの空気抜き) と、管内の水位
+    p([[374, 86], [374, 42]], C.feed, 3); m.arrow(374, 34, "u", C.feed); m.valve("fwVent", 374, 62, "v", false, 7); tag("ベント弁", 360, 40, "ra");
+    note("管内水位", 200, 24); dig("fill", "%", 200, 37, 76, 3);
     // 中: SG 1..4 (fiv1..4 / SG / msiv1..4)
     p([[374, 186], [452, 186]], C.feed, 7);
     p([[452, 82], [452, 334]], C.feed, 7);
@@ -201,10 +204,10 @@
           ["msp", "主蒸気圧", 0, 6, "#b8321f"], ["msf", "主蒸気流量", 0, 4500, "#27407e"],
           ["fwt", "給水流量", 0, 4500, "#2f7a3e"], ["mw", "電気出力", 0, 800, "#8a5a14"]
         ] },
-        valves: [["msiv1", "MSIV-1"], ["msiv2", "MSIV-2"], ["msiv3", "MSIV-3"], ["msiv4", "MSIV-4"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"], ["mfv", "ミニマムフロー"], ["fiv1", "SG-1 給水"], ["fiv2", "SG-2 給水"], ["fiv3", "SG-3 給水"], ["fiv4", "SG-4 給水"], ["fwpD1", "FWP-1 吐出"], ["fwpD2", "FWP-2 吐出"], ["fwpD3", "FWP-3 吐出"]],
+        valves: [["msiv1", "MSIV-1"], ["msiv2", "MSIV-2"], ["msiv3", "MSIV-3"], ["msiv4", "MSIV-4"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"], ["fwVent", "ベント弁"], ["mfv", "ミニマムフロー"], ["fiv1", "SG-1 給水"], ["fiv2", "SG-2 給水"], ["fiv3", "SG-3 給水"], ["fiv4", "SG-4 給水"], ["fwpD1", "FWP-1 吐出"], ["fwpD2", "FWP-2 吐出"], ["fwpD3", "FWP-3 吐出"]],
         lamps: [["msAll", "MSIV 全開", "rd"], ["fivAll", "FIV 全開", "rd"], ["fpRun", "FWP 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "蒸気・給水 弁操作", rightPlate: "37-25",
-        secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "msByp", "msDrn", "fiv1", "fiv2", "fiv3", "fiv4", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv"] },
+        secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "msByp", "msDrn", "fiv1", "fiv2", "fiv3", "fiv4", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv", "fwVent"] },
       { name: "復水・循環水・SDS2", short: "復水・CW・SDS2", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondSds, ma: [], seams: [432, 862],
         dials: [
           ["vac", "復水器真空", { max: 100, major: 20, minor: 4, div: 1, unit: "kPa" }, "kPa", 3, 1],
@@ -276,6 +279,7 @@
       ind.sds2Ok = sim.pvPos("sds2Iso") > 0.95 && !st.sds2Tripped;
       ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
       PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
+      V.fwVent = v("fwVent"); D.fill = String(Math.round(100 * (1 - (sim._fill ? sim._fill.a : 0))));
       return { d: D, m: Mm, s: S, v: V, dial: dial, ind: ind };
     }
   };

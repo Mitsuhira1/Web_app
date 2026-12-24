@@ -123,6 +123,9 @@
     });
     p([[534, PY[0]], [534, PY[2]]], C.feed, 8);
     p([[534, 206], [954, 206]], C.feed, 8, false, [[0, 0.45]]);
+    // 高所のベント弁 (水張りの空気抜き) と、管内の水位
+    p([[534, 108], [534, 50]], C.feed, 3); m.arrow(534, 42, "u", C.feed); m.valve("fwVent", 534, 76, "v", false, 7); tag("ベント弁", 520, 58, "ra");
+    note("管内水位", 366, 24); dig("fill", "%", 366, 37, 76, 3);
     // 高圧給水加熱器の上下に給水温度・給水流量をバランス配置
     note("給水温度", 574, 74); dig("ftC", "℃", 574, 88, 92, 3);
     m.box(568, 174, 114, 64, null, 2.2);
@@ -175,10 +178,10 @@
           ["fwt", "給水", 0, 2400, "#b8321f"], ["dl", "ドラム水位", -300, 300, "#27407e"],
           ["bp0", "BFP-A", 0, 1600, "#2f7a3e"], ["bp1", "BFP-B", 0, 1600, "#8a5a14"]
         ] },
-        valves: [["fwStop", "給水元弁"], ["mfv", "ミニマムフロー"], ["bfpD1", "BFP-A 吐出"], ["bfpD2", "BFP-B 吐出"], ["bfpD3", "BFP-C 吐出"]],
+        valves: [["fwStop", "給水元弁"], ["mfv", "ミニマムフロー"], ["bfpD1", "BFP-A 吐出"], ["bfpD2", "BFP-B 吐出"], ["bfpD3", "BFP-C 吐出"], ["fwVent", "ベント弁"]],
         lamps: [["fwStopOp", "元弁 全開", "rd"], ["bfpRun", "BFP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],
         rightTitle: "調節弁・給水状態", rightPlate: "42-25",
-        secValves: ["bfpS1", "bfpD1", "bfpS2", "bfpD2", "bfpS3", "bfpD3", "mfv", "fwStop"] }
+        secValves: ["bfpS1", "bfpD1", "bfpS2", "bfpD2", "bfpS3", "bfpD3", "mfv", "fwVent", "fwStop"] }
     ],
     values: function (st, sim, n) {
       var D = {}, Mm = {}, S = {}, V = {}, dial = {}, ind = {}, v = function (id) { return PPPipe.v(sim, id); }, F = function (id) { return sim.pvF(id); }, k;
@@ -226,6 +229,7 @@
       ind.lvOk = Math.abs(st.drumLevelIndicatedMm || 0) < 120;
       ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
       PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
+      V.fwVent = v("fwVent"); D.fill = String(Math.round(100 * (1 - (sim._fill ? sim._fill.a : 0))));
       return { d: D, m: Mm, s: S, v: V, dial: dial, ind: ind };
     }
   };

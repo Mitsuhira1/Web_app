@@ -98,13 +98,32 @@
    *  - 弁座の漏れ (q.lk = 全開に対する割合): 全閉でも下流の圧力がじわじわ上がる。水撃・摩耗・経年で増える
    *  - 逆止弁の不良 (sim._chk): 止まったポンプの前後の弁が開いていると、動いているポンプの水が逆に流れる。給水の能力がポンプ 0.4 台分減り、90 秒で逆転したポンプが壊れる */
   var LOSS = { DRN: 0.015, MFV: 0.30, REV: 0.4, REV_WARN: 5, REV_BREAK: 90, WEAR_H: 6, LEAK_MAX: 0.05, FIND: 1800 };
+  var FEED_P = /^(mfw|fwp|bfp)\d/;   // 給水ポンプの鍵
   var MAIN_V = /^(msiv|msv$|bzok|bsv\d|hpSV|msByp|bsvByp|hpBypW)/, THROTTLE = /(byp|drn|mfv|vnt|vent|spray|^vb$)/i, CHECK_P = /^(fwp|mfw|bfp)\d$/;
   // 主蒸気管のドレンから抜ける蒸気 (定格蒸気に対する割合)。pr = 定格の主蒸気圧
   function drnFrac(sim, id, pr) {
     var w = sim._pw && sim._pw.ms; if (!w || !sim.pvF) return 0;
     return LOSS.DRN * sim.pvF(id) * clamp(w.pDn / pr, 0, 1.2);
   }
-  function mfvF(sim, id) { return 1 - LOSS.MFV * (sim.pvF ? sim.pvF(id) : 0); }
+  function mfvF(sim, id) { return (1 - LOSS.MFV * (sim.pvF ? sim.pvF(id) : 0)) * fillF(sim._fill); }
+  /* 給水系の満水 (水張り・空気抜き。2026-12-24)。f = { a: 管に残った空気 0〜1, ph: 脈動の位相, bind: 空気噛み中 }
+   *  - 冷態は、長い停止で高い所に空気が残った所から始まる (管内の水 65 %)。吸込弁を開け、高所のベント弁を開けておくと、脱気器の水頭で空気が抜けて満水になる (約 3 分)
+   *  - 残したままポンプを回すと、送れる水が減り、流量と吐出圧が脈動する。残った空気は水に巻き込まれて少しずつ抜ける (約 10 分)。半分以上が空気なら、ポンプはキャビテーションで壊れる
+   *  - ベント弁を開けたまま、吸込弁もポンプも閉じておくと、水が落ちて空気が入る。開けたまま運転すると、2 % が逃げる (時間・量は推定) */
+  var FILL = { A0: 0.35, VENT: 480, SWEEP: 1700, DRAIN: 1800, ON: 0.03, BAD: 0.5 };
+  function fillInit(cold) { return { a: cold ? FILL.A0 : 0, ph: 0, bind: false, vent: 0 }; }
+  function stepFill(f, h, o) {
+    var v = VF(o.vent || 0); f.vent = v;
+    if (o.wet && v > 0.02) f.a = Math.max(0, f.a - h / FILL.VENT * v);
+    else if (v > 0.02 && !o.run) f.a = Math.min(1, f.a + h / FILL.DRAIN * v);
+    if (o.run && o.wet && f.a > 0) f.a = Math.max(0, f.a - h / FILL.SWEEP);
+    f.ph = (f.ph + h / 6) % 1;
+    var b = !!o.run && f.a > (f.bind ? 0.005 : FILL.ON);
+    if (b && !f.bind && o.event) o.event("AIR_BIND", "給水ポンプ 空気噛み (給水管 満水未完了)");
+    f.bind = b;
+    return f;
+  }
+  function fillF(f) { return !f ? 1 : Math.max(0.05, 1 - 1.3 * f.a + (f.bind ? 0.35 * f.a * Math.sin(f.ph * 2 * Math.PI) : 0)) * (1 - 0.02 * f.vent); }
   // 逆流している台数 × 0.4 (給水の能力から引く台数)
   function revN(sim, pre) {
     var n = 0, k, g = sim._pg || {}; for (k in g) if (k.indexOf(pre) === 0 && g[k].rev) n++;
@@ -170,6 +189,7 @@
       a.VLV_FAULT = stk;
       var g = this._pg || {}, w = false;
       for (id in g) if (g[id].broken || g[id].cavWarn || g[id].deadWarn || g[id].rev) w = true;
+      if (this._fill && this._fill.bind) w = true;
       a.PUMP_GUARD = w;
     };
 
@@ -301,6 +321,7 @@
       this.pv = pv;
       this._pw = {};
       this._pg = {};
+      this._fill = spec.fwVent ? fillInit(cold) : null;
       if (hasIA) this._ia = airInit();
       this._crew = { v: null, left: 0, at: false };
       this._pvRep = {};
@@ -326,6 +347,14 @@
       this._pvRandom(h);
       if (!this._chk) this._chk = {};
       this._pvWear(h);
+      if (spec.fwVent) {
+        if (!this._fill) this._fill = fillInit(false);
+        var gF = this._pg || {}, rF = false, wF = false, kF, me = this;
+        for (kF in gF) if (FEED_P.test(kF)) { if (gF[kF].run) rF = true; }
+        for (kF = 0; kF < nKeys; kF++) if (/^(fwp|bfp)S\d$/.test(keys[kF]) && this.pvPos(keys[kF]) > 0.12) wF = true;
+        stepFill(this._fill, h, { vent: this.pvPos("fwVent"), wet: wF, run: rF, event: function (c, t) { if (me._event) me._event(c, t); } });
+        if (this._alarm) this._alarm("AIR_BIND", this._fill.bind, "給水ポンプ 空気噛み");
+      }
       if (this._alarm) { var gR = this._pg || {}, rv = false, gk; for (gk in gR) if (gR[gk].rev) rv = true; this._alarm("PUMP_REV", rv, "ポンプ 逆流"); }
       var cw = this._crew, self = this;
       if (cw && cw.v && !cw.at) { crewStep(cw, h, function (c, t) { if (self._event) self._event(c, t); }, lab); if (cw.at && pv[cw.v]) pv[cw.v].t = null; }
@@ -577,10 +606,11 @@
     revStep(sim, key, h, g, o, o.name || key);
     if (g.broken) return g;
     var run = !!o.run;
+    g.run = run;
     var suct = clamp(o.suct != null ? o.suct : 1, 0, 1);
     var disch = clamp(o.disch != null ? o.disch : 1, 0, 1);
     var minF = clamp(o.minFlow != null ? o.minFlow : 0, 0, 1);
-    var headOk = o.headOk !== false;
+    var headOk = o.headOk !== false && !(sim._fill && sim._fill.a > FILL.BAD && FEED_P.test(key));   // 管の半分以上が空気なら吸い込めない
     var cavLim = o.cavSec || 18;
     var deadLim = o.deadSec || 90;
     var nm = o.name || key;
@@ -624,6 +654,8 @@
 
   // 全10号機の 2段階弁操作コンソール (#ppVNm / #ppVIl) の動的テキスト翻訳 (日/英/露)
   var TR_EX = {
+    "ベント弁": ["VENT V", "ВОЗДУШН."], "管内水位": ["PIPE FILL", "ЗАПОЛН. ТРУБ"], "給水母管 ベント弁": ["FW HDR VENT V", "ВОЗДУШНИК КОЛЛ. ПВ"], "給水ポンプ 空気噛み": ["FW PUMP AIR BOUND", "ПЭН ВОЗДУХ"],
+    "給水ポンプ 空気噛み (給水管 満水未完了)": ["FW PUMP AIR BOUND (LINE NOT FILLED)", "ПЭН: ВОЗДУХ В ТРУБЕ (НЕ ЗАПОЛНЕНО)"],
     "メタル温度": ["METAL TEMP", "T МЕТАЛЛА"], "昇温率": ["HEAT-UP RATE", "СКОР. НАГР."], "ドレン温度": ["DRAIN TEMP", "T ДРЕНАЖА"],
     "熱応力 警報": ["THERM STRESS", "ТЕРМО НАПР."], "主蒸気管 昇温率 高": ["MS LINE HEAT-UP HI", "СКОР. НАГР. ПАРОПР."], "主蒸気管 熱応力": ["MS LINE TH STRESS", "ПАРОПР. ТЕРМОНАПР."],
     "主蒸気管 昇温率 高 (熱応力)": ["MS LINE HEAT-UP RATE HI (THERMAL STRESS)", "СКОРОСТЬ НАГРЕВА ПАРОПРОВОДА ВЫСОКА (ТЕРМОНАПР.)"],
@@ -947,7 +979,7 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hookRender);
   }
 
-  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, stepAir: stepAir, airInit: airInit, airCmd: airCmd, IA: IA, LOSS: LOSS, drnFrac: drnFrac, mfvF: mfvF, revN: revN, heatPipe: heatPipe, HEAT: HEAT, warmDraw: warmDraw, warmVals: warmVals, HAND: HAND, handTime: handTime, crewCmd: crewCmd, crewStep: crewStep, linkMaint: linkMaint, FIX_T: FIX_T, tr: tr };
+  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, stepAir: stepAir, airInit: airInit, airCmd: airCmd, IA: IA, LOSS: LOSS, drnFrac: drnFrac, mfvF: mfvF, revN: revN, FILL: FILL, fillInit: fillInit, stepFill: stepFill, fillF: fillF, heatPipe: heatPipe, HEAT: HEAT, warmDraw: warmDraw, warmVals: warmVals, HAND: HAND, handTime: handTime, crewCmd: crewCmd, crewStep: crewStep, linkMaint: linkMaint, FIX_T: FIX_T, tr: tr };
   global.PPValves = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

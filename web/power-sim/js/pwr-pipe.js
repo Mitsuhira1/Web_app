@@ -114,6 +114,9 @@
     });
     p([[490, PY[0]], [490, PY[1]]], C.feed, 8);
     p([[490, 216], [898, 216]], C.feed, 8, false, [[0, 0.45], [0, 0.88]]);
+    // 高所のベント弁 (水張りの空気抜き) と、管内の水位
+    p([[490, 148], [490, 72]], C.feed, 3); m.arrow(490, 64, "u", C.feed); m.valve("fwVent", 490, 106, "v", false, 7); tag("ベント弁", 476, 84, "ra");
+    note("管内水位", 398, 28); dig("fill", "%", 398, 41, 76, 3);
     // 高圧加熱器の上部監視(空きスペース活用: 脱気器圧力・給水温度)
     note("脱気器圧力", 548, 72); dig("dap", "MPa", 548, 86, 86, 3, 2);
     note("給水温度", 662, 72); dig("ftC", "℃", 662, 86, 86, 3);
@@ -272,9 +275,9 @@
           ["fwt", "給水", 0, 8000, "#b8321f"], ["sgl", "SG 水位", 0, 150, "#27407e"],
           ["fp0", "MFP-1", 0, 5000, "#2f7a3e"], ["fp1", "MFP-2", 0, 5000, "#8a5a14"]
         ] },
-        valves: [["fiv1", "FIV-1"], ["fiv2", "FIV-2"], ["fiv3", "FIV-3"], ["fiv4", "FIV-4"], ["mfv1", "MFV-1"], ["mfv2", "MFV-2"]],
+        valves: [["fiv1", "FIV-1"], ["fiv2", "FIV-2"], ["fiv3", "FIV-3"], ["fiv4", "FIV-4"], ["mfv1", "MFV-1"], ["mfv2", "MFV-2"], ["fwVent", "ベント弁", "span2"]],
         lamps: [["fivAll", "FIV 全開", "rd"], ["mfpRun", "MFP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["p14", "P-14 隔離", "rd"]],
-        rightTitle: "調節弁・給水状態", rightPlate: "22-25", secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "mfv1", "mfv2", "fiv1", "fiv2", "fiv3", "fiv4"] },
+        rightTitle: "調節弁・給水状態", rightPlate: "22-25", secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "mfv1", "mfv2", "fwVent", "fiv1", "fiv2", "fiv3", "fiv4"] },
       { name: "補助給水", short: "補助給水", plate: "23-21", grp: "T", dialTitle: "補助給水 計器", build: pAfw, ma: [], seams: [388, 854],
         dials: [
           ["afw", "補助給水", { max: 500, major: 100, minor: 5, div: 1, unit: "t/h" }, "t/h", 3],
@@ -392,6 +395,7 @@
       ind.sprOn = (st.pressurizerSprayFrac || 0) > 0.05;
       ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
       PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
+      V.fwVent = v("fwVent"); D.fill = String(Math.round(100 * (1 - (sim._fill ? sim._fill.a : 0))));
       return { d: D, m: Mm, s: S, v: V, p: P, dial: dial, ind: ind };
     }
   };

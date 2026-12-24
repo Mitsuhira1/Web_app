@@ -113,6 +113,9 @@
     });
     p([[534, PY[0]], [534, PY[2]]], C.feed, 8);
     p([[534, 198], [898, 198]], C.feed, 8, false, [[0, 0.45], [0, 0.88]]);
+    // 高所のベント弁 (水張りの空気抜き) と、管内の水位
+    p([[534, 92], [534, 46]], C.feed, 3); m.arrow(534, 38, "u", C.feed); m.valve("fwVent", 534, 66, "v", false, 7); tag("ベント弁", 520, 40, "ra");
+    note("管内水位", 290, 24); dig("fill", "%", 290, 37, 76, 3);
     // 高圧給水加熱器の上下に給水温度・給水流量をバランス配置
     note("給水温度", 580, 74); dig("ftC", "℃", 580, 88, 92, 3);
     m.box(572, 166, 114, 64, null, 2.2);
@@ -215,10 +218,10 @@
           ["fwt", "給水", 0, 8000, "#b8321f"], ["lv", "原子炉水位", -2000, 2000, "#27407e"],
           ["fp0", "FWP-A", 0, 5000, "#2f7a3e"], ["fp1", "FWP-B", 0, 5000, "#8a5a14"]
         ] },
-        valves: [["fwL1", "A 系 出口弁"], ["fwL2", "B 系 出口弁"], ["fwpD1", "FWP-A 吐出"], ["fwpD2", "FWP-B 吐出"], ["mfv", "ミニマムフロー"]],
+        valves: [["fwL1", "A 系 出口弁"], ["fwL2", "B 系 出口弁"], ["fwpD1", "FWP-A 吐出"], ["fwpD2", "FWP-B 吐出"], ["mfv", "ミニマムフロー"], ["fwVent", "ベント弁"]],
         lamps: [["fwOut", "出口弁 全開", "rd"], ["fwpRun", "FWP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],
         rightTitle: "調節弁・給水状態", rightPlate: "62-25",
-        secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv", "fwL1", "fwL2"] },
+        secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv", "fwVent", "fwL1", "fwL2"] },
       { name: "再循環・RCIC", short: "再循環・RCIC", plate: "63-21", grp: "R", dialTitle: "再循環・RCIC 計器", build: pRecircRcic, ma: [], seams: [396, 712],
         dials: [
           ["cf", "炉心流量", { max: 60000, major: 10000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 5],
@@ -303,6 +306,7 @@
       ind.stmOk = st.pressureMPa >= 1.0;
       ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
       PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
+      V.fwVent = v("fwVent"); D.fill = String(Math.round(100 * (1 - (sim._fill ? sim._fill.a : 0))));
       return { d: D, m: Mm, s: S, v: V, dial: dial, ind: ind };
     }
   };
