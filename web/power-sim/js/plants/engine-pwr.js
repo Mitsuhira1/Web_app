@@ -1050,7 +1050,7 @@
       this._event('RCP_TRIP', 'RCP-' + (k + 1) + ' トリップ');
     },
     onClear: function (e) { if (e._idx != null && this.rcpTrip) this.rcpTrip[e._idx] = false; },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail', 'sgtr', 'valve.porvStuck', 'valve.stuck']
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail', 'sgtr', 'valve.porvStuck', 'ia.leak', 'ia.comp', 'valve.stuck']
   });
 
   function createPWRSimulator(a, b) {

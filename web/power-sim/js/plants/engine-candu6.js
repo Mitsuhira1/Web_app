@@ -629,6 +629,7 @@
     a.TG_TRIP = this.tgTripped; a.SDS1 = this.sds1Tripped; a.SDS2 = this.sds2Tripped; a.GSS = this.gss;
     a.VAC_LO = this.vacuum < 80 && this.steamFlow > 20;
     a.SDC_OVERPRESS = !!this._sdcOver;
+    if (this.pvAlarmMap) this.pvAlarmMap(a);
     a.WATER_HAMMER = !!(this._c6Warm && this._c6Warm.hammer > 0.2);
     a.HTP_DAMAGE = !!(this.htpBroken && this.htpBroken.some(Boolean));
     a.FWP_DAMAGE = !!(this.fwpBroken && this.fwpBroken.some(Boolean));
@@ -741,7 +742,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { pressure: ['htP'], tout: ['tOut'], pzr: ['pzrLevel'] },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'pht.leak', 'mod.cooling', 'valve.stuck'],
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'pht.leak', 'mod.cooling', 'ia.leak', 'ia.comp', 'valve.stuck'],
     onInject: function (e) { if (e.type === 'pump.trip') { if (e.target === 'feed') this.setFeedPumps(this.feedPumps - 1); else this.pumpStop(e.target || 0); } },
     onClear: function (e) {  }
   });

@@ -386,6 +386,10 @@
       + '<div class="r2"><button data-hold="cv-' + c[5] + '-close" aria-label="' + esc(c[0]) + ' 閉">閉</button><span class="dig" data-cells="3"><span data-v="' + c[6] + '">0</span> <span class="unit">%</span></span><button data-hold="cv-' + c[5] + '-open" aria-label="' + esc(c[0]) + ' 開">開</button></div></div>';
   }
 
+  // 計装空気の区画 (js/ia-page.js)
+  var AOV = [["msiv", "主蒸気隔離弁", 0], ["msdrn", "ドレン弁", 1], ["fwmfv", "ミニマムフロー", 1]];
+  if (window.PPIaPage) PAGES.push(PPIaPage.page(function () { return AOV; }, true));
+
   var view = null, wrap = null, inner = null, cons = null, M = null, page = 0, selV = null, N = PPMimic.Noise(), last = null, seq = 0, recs = [];
   PAGES.forEach(function (P, i) { recs[i] = P.rec && P.rec.series && PPMimic.Recorder ? PPMimic.Recorder(P.rec.series) : null; });
 
@@ -511,7 +515,8 @@
     } else {
       rightInner = '<div class="pp-rbody">' + buildVctl() + P.cv.map(cvRow).join("") + vHtml + lHtml + "</div>";
     }
-    var rTitle = P.lamps ? "調節弁・条件" : "調節弁・弁操作";
+    if (P.right) rightInner = P.right("dig", function (u) { return ' <span class="unit">' + u + "</span>"; });
+    var rTitle = P.rightTitle ? P.rightTitle : P.lamps ? "調節弁・条件" : "調節弁・弁操作";
     var rightPanel = '<div class="panel"><div class="pttl"><span class="mp">' + rTitle + '</span> <span class="tagplate">' + P.plate.replace(/1$/, "5") + "</span></div>" + rightInner + "</div>";
 
     cons.innerHTML = dialPanel + recPanel + rightPanel;
@@ -573,9 +578,9 @@
   }
   function valveInfo(id, s, bs, V) {
     var q = V[id], pos = vPct(q) / 100, go = (q && typeof q === "object") ? q.go : null;
-    var pwr = (id === "msiv") ? "IA" : (id === "vb" ? "DC" : "AC");
-    var fail = pwr === "IA" ? 0 : null;
-    var pwrLost = (pwr === "AC" && bs.acOff) ? "AC 電源喪失 (操作不能)" : null;
+    var pwr = (id === "msiv" || id === "msdrn" || id === "fwmfv") ? "IA" : (id === "vb" ? "DC" : "AC");
+    var fail = pwr === "IA" ? (id === "msiv" ? 0 : 1) : null;
+    var pwrLost = (pwr === "AC" && bs.acOff) ? "AC 電源喪失 (操作不能)" : (pwr === "IA" && bs.air && bs.air.lost) ? "計装空気 喪失 (フェイルセーフ動作)" : null;
     var dp = null, lockOpen = null;
     if (id === "msiv" || id === "msbyp") {
       dp = bs.msWarm ? bs.msWarm.dp : 0;
@@ -678,6 +683,8 @@
     bs.sdc.forEach(function (q, k) { V["si" + k] = mv(q, "in"); V["so" + k] = mv(q, "out"); S["sdc" + k] = lamp("sdc" + (k + 1), q.run); dialVal["sf" + k] = fl(bs.sdcFlow[k] || 0, 0.01, "sf" + k); sft += dialVal["sf" + k]; D["sf" + k] = f0(cl(dialVal["sf" + k], 0, 9999)); });
     dialVal.sft = sft;
 
+    var iaO = { d: D, m: Mm, s: S, v: V, dial: dialVal, ind: {} };
+    if (window.PPIaPage && bs.air) PPIaPage.fill(iaO, bs.air, AOV, n, function (id) { var q = V[id]; return q && typeof q === "object" ? { pos: q.pos, go: q.go } : { pos: q ? 1 : 0, go: null }; });
     for (var ri = 0; ri < recs.length; ri++) if (recs[ri]) recs[ri].push(s.t || 0, dialVal);
     var bar = document.getElementById("sysBar");
     if (bar) PAGES.forEach(function (Pg, pi) {
@@ -698,7 +705,14 @@
       var el = cons.querySelector('[data-ppv="' + d[0] + '"]'), t = d[5] ? fd(v, d[5]) : f0(v);
       if (el && el.textContent !== t) el.textContent = t;
     });
-    (PAGES[page].valves || []).forEach(function (vr) {
+    if (PAGES[page].ia) {
+      PPIaPage.buttons(cons, bs.air);
+      ["iaLow", "iaLost", "iaStby"].forEach(function (k) {
+        var el = cons.querySelector('[data-ppi="' + k + '"]'), q = iaO.ind[k]; if (!el) return;
+        el.classList.toggle("on", !!(q && typeof q === "object" ? q.on : q)); el.classList.toggle("blink", !!(q && q.blink));
+      });
+    }
+    (PAGES[page].ia ? AOV.map(function (a) { return ["ia_" + a[0]]; }) : PAGES[page].valves || []).forEach(function (vr) {
       var q = V[vr[0]];
       var dot = cons.querySelector('[data-ppvd="' + vr[0] + '"]');
       if (dot) { var c = "vdot " + vClass(q); if (dot.className !== c) dot.className = c; }
@@ -715,7 +729,7 @@
       var bO = document.getElementById("ppVOpen"), bS = document.getElementById("ppVStop"), bC = document.getElementById("ppVClose");
       var nm = trv(info.label);
       if (nmEl && nmEl.textContent !== nm) nmEl.textContent = nm;
-      var pwrTxt = info.pwr === "IA" ? "AOV FC" : (info.pwr === "DC" ? "MOV DC" : "MOV AC");
+      var pwrTxt = info.pwr === "IA" ? (info.fail ? "AOV FO" : "AOV FC") : (info.pwr === "DC" ? "MOV DC" : "MOV AC");
       if (pwrEl) { if (pwrEl.textContent !== pwrTxt) pwrEl.textContent = pwrTxt; pwrEl.classList.toggle("lost", !!info.powerLost); }
       if (dpEl) {
         if (info.dp != null) {

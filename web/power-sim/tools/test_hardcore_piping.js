@@ -466,6 +466,8 @@ console.log('=== 多言語 PPValves.tr 検証 ===');
     'P-14 SG 水位異常高 隔離信号中',
     'MSIV 隔離信号 継続中',
     '2次 Na ポンプ ГЦН-2-1 締切運転 温度上昇 (吐出弁/ミニマムフロー閉)', '主蒸気母管 ウォーターハンマー発生 (暖管・ドレン抜き不足)', 'HRSG 高圧主蒸気管 ウォーターハンマー発生 (暖管・ドレン抜き不足)',
+    '計装空気圧縮機 A 自動起動 (空気槽 圧力 低)', '計装空気圧縮機 B 停止 (交流電源 喪失)', '計装空気圧縮機 A 故障停止', '計装空気圧縮機 A: AC 電源喪失 (操作不能)', '計装空気圧縮機 B: 故障中 (修理要)',
+    '計装空気圧 低', '計装空気 喪失', '計装空気 喪失: 空気作動弁 フェイルセーフ動作', '計装空気 復旧',
     '弁 固着', '締切運転', 'キャビテーション', '主循環ポンプ P-3 入口弁: 弁 固着故障 (動作不能)',
     'ПЭН-1 キャビテーション (入口弁 閉)', 'P-1 締切運転 温度上昇 (出口弁 閉)', 'BFP-A キャビテーション警報 (吸込弁閉/吸込水頭低)', 'BFP-A 締切運転過熱により破損・トリップ', '主蒸気管 ウォーターハンマー発生 (暖管・ドレン抜き不足)'
   ];
@@ -476,6 +478,57 @@ console.log('=== 多言語 PPValves.tr 検証 ===');
     });
   });
   ok(leaks.length === 0, 'PPValves.tr EN/RU 全号機弁名・インターロック文に日本語漏れ 0 件', leaks.length ? leaks.slice(0, 5).join(' | ') : '0 leaks');
+})();
+
+// ============================================================================
+// 計装空気 (圧縮機 2 台・空気槽・空気作動弁のフェイルセーフ)。1〜9 号機
+// ============================================================================
+console.log('=== 計装空気 ===');
+(function () {
+  var N = 'js/plants/faults.js js/plants/pipe-valves.js js/nuke-inst.js js/plants/holdpoint.js'.split(' ');
+  // [名前, エンジン, 空気が切れると閉まる弁, 開く弁]
+  [['pwr', 'PWR', 'msiv1', null], ['bwr', 'BWR', 'msivI1', null], ['bn800', 'BN800', 'arSupV', 'vb'], ['candu6', 'CANDU6', 'msiv1', 'vb'], ['vver1200', 'VVER1200', 'bzok1', 'vb'],
+   ['gthtr300', 'GTHTR300', 'heChg', null], ['steam', 'Steam', null, 'mfv'], ['gtcc', 'GTCC', 'fgIso', 'fgVent']].forEach(function (c) {
+    var sb = loadCtx(N.concat(['js/plants/engine-' + c[0] + '.js'])), P = sb.PPValves, f0 = P.IA;
+    var key = Object.keys(sb).filter(function (k) { return /^PowerPlantSim/.test(k); })[0], sim = (sb[key].createSimulator || sb[key].createSteamSimulator)('rated');
+    if (!sim) { ok(false, c[1] + ' 計装空気: 計算を作れない', key); return; }
+    // 計算の中の弁・空気だけを進める (炉の動きは関係ない)
+    function run(sec) { for (var t = 0; t < sec; t++) sim._pvStep(1); }
+    run(3600);
+    ok(sim._ia.p > 0.64 && sim._ia.p < 0.73 && !sim._ia.on[1], c[1] + ' 計装空気: 常用 1 台で 0.66〜0.72 MPa', sim._ia.p.toFixed(3));
+    sim.iaCmd(0, false); var t = 0;
+    while (t < 3600 && !sim._ia.on[1] && !sim._ia.on[0]) { run(1); t++; }
+    ok(sim._ia.on[1] || sim._ia.on[0], c[1] + ' 計装空気: 圧力 低で予備機が自動起動', t + ' s / ' + sim._ia.p.toFixed(3) + ' MPa');
+    run(900); ok(!sim._ia.low && sim._ia.p > 0.6, c[1] + ' 計装空気: 予備機で圧力が戻る', sim._ia.p.toFixed(3));
+    // 停電: 圧縮機が止まり、空気槽の残りだけになる
+    sim.acLost = true; t = 0; while (t < 7200 && !sim._ia.lost) { run(1); t++; }
+    ok(t > 500 && t < 1800, c[1] + ' 計装空気: 停電で空気槽の残りが切れるまで', (t / 60).toFixed(1) + ' 分');
+    run(60);
+    if (c[2]) ok(sim.pvPos(c[2]) < 0.01, c[1] + ' 計装空気 喪失: ' + c[2] + ' 閉 (FC)', String(sim.pvPos(c[2])));
+    if (c[3]) ok(sim.pvPos(c[3]) > 0.99, c[1] + ' 計装空気 喪失: ' + c[3] + ' 開 (FO)', String(sim.pvPos(c[3])));
+    var why = sim.valveCmd(c[2] || c[3], !!c[2]);
+    ok(typeof why === 'string' && /計装空気/.test(why), c[1] + ' 計装空気 喪失: 操作できない', String(why));
+    ok(typeof sim.iaCmd(0, true) === 'string', c[1] + ' 停電中は圧縮機を起動できない');
+    var js = JSON.parse(JSON.stringify(sim._ia)); ok(js.lost === true && isFinite(js.p), c[1] + ' 計装空気: 状態が保存できる');
+    sim.acLost = false; run(1200);
+    ok(!sim._ia.lost && !sim._ia.low, c[1] + ' 計装空気: 受電で復旧', sim._ia.p.toFixed(3));
+    // 漏れと圧縮機の故障の注入
+    var id = sim.injectFault && sim.injectFault({ type: 'ia.leak', value: 100, dur: null });
+    run(2400); ok(sim._ia.lost, c[1] + ' 計装空気: 大漏れ (100 Nm3/min) は 2 台でも支えられない', sim._ia.p.toFixed(3));
+    if (id != null) sim.clearFault(typeof id === 'object' ? id.id : id); run(1800); ok(!sim._ia.lost, c[1] + ' 計装空気: 漏れを止めると戻る', sim._ia.p.toFixed(3));
+  });
+  // 1 号機
+  var E = require(path.join(BASE, 'js/engine.js')), B = require(path.join(BASE, 'js/rbmk-bop.js')), z = [0, 0, 0, 0, 0, 0, 0, 0];
+  var sim = E.createSimulator('rbmk1000', 'cold_shutdown'), bop = B.create(sim, 'cold_shutdown', { role: 'op', malfunctions: false }), i;
+  bop.step(5, z); ok(bop.air && bop.air.p > 0.6, 'RBMK 計装空気: 冷態でも圧縮機は運転中', bop.air.p.toFixed(3));
+  ok(bop.act('iac-stop-1') === true && !bop.air.on[0] && bop.act('iac-start-1') === true && bop.air.on[0] === 1, 'RBMK 計装空気: 圧縮機の起動・停止');
+  bop.msivOpen = true; bop.air.p = 0.41; bop.air.auto = false; bop.air.on = [0, 0];
+  for (i = 0; i < 90; i++) bop.step(1, z);
+  ok(bop.air.lost && !bop.msivOpen && bop.msDrn.p > 0.99 && bop.fwMfv.p > 0.99, 'RBMK 計装空気 喪失: 主蒸気隔離弁 閉・ドレン弁とミニマムフロー弁 開');
+  ok(/計装空気/.test(String(bop.act('msdrn-close'))) && /計装空気/.test(bop.msivLock(true)), 'RBMK 計装空気 喪失: 操作できない');
+  ok(B.alarmsOf(bop.getState()).some(function (a) { return a.id === 'IA_LOST'; }), 'RBMK 計装空気 喪失: 警報');
+  bop.air.auto = true; for (i = 0; i < 1200; i++) bop.step(1, z);
+  ok(!bop.air.lost && bop.act('msdrn-close') === true, 'RBMK 計装空気: 復旧すると操作できる', bop.air.p.toFixed(3));
 })();
 
 console.log('\n========================================');

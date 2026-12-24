@@ -22,6 +22,28 @@
   var C = PPMimic.C, W = DEF.W || 1264, H = DEF.H || 400;
   var mode = "mon", sec = 0, selV = null, M = null, seq = 0, N = PPMimic.Noise(), recs = [], lastErr = "", lastErrT = 0;
 
+  // 計装空気の区画 (js/ia-page.js)。空気作動弁のある号機だけ (10 号機は自分の圧縮空気設備を持つ)
+  function aovs() {
+    var sim = getSim(), sp = sim && sim.PV_SPEC, out = [];
+    if (!sp || !sim.PV_HAS_IA) return out;
+    Object.keys(sp).forEach(function (id) {
+      if (sp[id].pwr !== "IA") return;
+      var nm = "";
+      DEF.pages.forEach(function (P) { (P.valves || []).forEach(function (v) { if (v[0] === id) nm = v[1]; }); });
+      out.push([id, nm || (window.PPValves && PPValves.AOV_NM && PPValves.AOV_NM[id]) || sp[id].label || id, sp[id].fail ? 1 : 0]);
+    });
+    var grp = [];   // 同じ種類の弁を並べる (MSIV-1〜4 → FIV-1〜4 → …)
+    out.forEach(function (v) { v[3] = v[0].replace(/\d+$/, ""); if (grp.indexOf(v[3]) < 0) grp.push(v[3]); });
+    out.sort(function (a, b) { return grp.indexOf(a[3]) - grp.indexOf(b[3]); });
+    return out;
+  }
+  if (window.PPIaPage && !/\/hydro\//.test(location.pathname)) DEF.pages.push(PPIaPage.page(aovs));
+  function values(st, sim) {
+    var o = DEF.values(st, sim, N.n);
+    if (window.PPIaPage && sim._ia) PPIaPage.fill(o, sim._ia, aovs(), N.n, function (id) { return { pos: sim.pvPos(id), go: sim.pvGo(id) }; });
+    return o;
+  }
+
   DEF.pages.forEach(function (P, i) {
     recs[i] = P.rec && P.rec.series && PPMimic.Recorder ? PPMimic.Recorder(P.rec.series) : null;
   });
@@ -98,6 +120,7 @@
   function buildRight(P) {
     var ma = P.ma || [], vs = P.valves || [], lps = P.lamps || [];
     var rTitle = P.rightTitle || (ma.length ? (lps.length || vs.length ? "調節弁・弁操作" : "調節弁") : "弁 操作・条件");
+    if (P.right) return '<div class="panel"><div class="pttl"><span class="mp">' + esc(P.rightTitle) + '</span> <span class="tagplate">' + esc(P.rightPlate) + "</span></div>" + P.right(DEF.digCls || "dwin num", function (u) { return "<small>" + u + "</small>"; }) + "</div>";
     var rPlate = P.rightPlate || P.plate.replace(/1$/, "5");
     var dCls = DEF.digCls || "dwin num";
     var col1 = !!(ma.length || P.vlistCol1);
@@ -200,8 +223,10 @@
     var sim = getSim(), target = vid || selV;
     if (!sim || !target) return;
     if (!vid && window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
-    var err = null;
-    if (DEF.cmd) {
+    var err = null, iac = /^iac([AB])$/.exec(target);
+    if (iac) {
+      if (op !== "stop" && sim.iaCmd) sim.iaCmd(iac[1] === "B" ? 1 : 0, op === "open");
+    } else if (DEF.cmd) {
       err = DEF.cmd(target, op, sim);
     } else if (sim.pv && sim.pv[target]) {
       if (op === "open") err = sim.valveCmd(target, true);
@@ -238,7 +263,7 @@
   });
   cons.addEventListener("click", function (e) {
     var cb = e.target.closest("[data-vcmd]");
-    if (cb) { execCmd(cb.dataset.vcmd); return; }
+    if (cb) { execCmd(cb.dataset.vcmd, cb.dataset.vid); return; }
     var vi = e.target.closest("[data-vsel]");
     if (vi) { selectValve(vi.dataset.vsel); }
   });
@@ -324,7 +349,7 @@
     var sim = getSim(); if (!sim) return;
     var st = sim.getState ? sim.getState() : null; if (!st) return;
     N.step(st.t || 0);
-    var o = DEF.values(st, sim, N.n);
+    var o = values(st, sim);
     var rvals = Object.assign({}, o.dial || {}, o.rec || {});
     for (var ri = 0; ri < recs.length; ri++) if (recs[ri]) recs[ri].push(st.t || 0, rvals);
     var V = o.v || {};
@@ -349,7 +374,8 @@
       var el = cons.querySelector('[data-ppv="' + d[0] + '"]'), t = d[5] ? v.toFixed(d[5]) : String(Math.round(v));
       if (el && el.textContent !== t) el.textContent = t;
     });
-    (P.valves || []).forEach(function (vr) {
+    if (P.ia) PPIaPage.buttons(cons, sim._ia);
+    (P.ia ? aovs().map(function (a) { return ["ia_" + a[0]]; }) : P.valves || []).forEach(function (vr) {
       var q = V[vr[0]];
       var dot = cons.querySelector('[data-ppvd="' + vr[0] + '"]');
       if (dot) { var c = "vdot " + vClass(q); if (dot.className !== c) dot.className = c; }
@@ -358,7 +384,7 @@
     });
     updateVctl(P, st, sim, V);
     var ind = o.ind || {};
-    (P.lamps || []).forEach(function (lr) {
+    (P.ia ? [["iaLow"], ["iaLost"], ["iaStby"]] : P.lamps || []).forEach(function (lr) {
       var el = cons.querySelector('[data-ppi="' + lr[0] + '"]'); if (!el) return;
       var q = ind[lr[0]], on = q && typeof q === "object" ? !!q.on : !!q, bl = !!(q && typeof q === "object" && q.blink);
       if (el.classList.contains("on") !== on) el.classList.toggle("on", on);
@@ -375,7 +401,7 @@
       if (st && (st.t || 0) !== (tick._bgT == null ? -1 : tick._bgT)) {
         tick._bgT = st.t || 0;
         N.step(st.t || 0);
-        var o = DEF.values(st, sim, N.n);
+        var o = values(st, sim);
         var rv = Object.assign({}, o.dial || {}, o.rec || {});
         for (var ri = 0; ri < recs.length; ri++) if (recs[ri]) recs[ri].push(st.t || 0, rv);
       }

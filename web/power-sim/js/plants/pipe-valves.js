@@ -14,11 +14,82 @@
     return !!(ic.cold || ic.id === "cold" || ic.id === "cold_shutdown" || ic.id === "standby" || ic.mode === "standby");
   }
 
+  /* 計装空気 (2026-12-24)。圧縮機 A(常用)・B(予備) → 除湿器 → 空気槽 → 空気作動弁(AOV)。
+   * 空気槽の圧力は、圧縮機が送る量と使う量・漏れの差で決まる: dP/dt = (送る量 − 使う量 − 漏れ) × 大気圧 / 空気槽の容積。
+   * 常用機は 0.66 MPa で負荷、0.72 MPa で無負荷。0.60 MPa で予備機が自動起動、0.55 MPa で「計装空気圧 低」。
+   * 0.40 MPa を切ると空気作動弁はばねの力で安全側 (fail) へ動き、0.45 MPa に戻るまで操作できない。
+   * 圧縮機は交流で回るので、全交流電源喪失では空気槽の残りだけになる (約 18 分で 0.40 MPa)。
+   * 圧力の段と容積・流量は推定 (公称 0.7 MPa の計装空気設備の一般的な値にならう)。 */
+  var IA = { VOL: 40, CAP: 20, USE: 8, STROKE: 0.6, LOAD: 0.66, UNLOAD: 0.72, STBY: 0.60, LOW: 0.55, FAIL: 0.40, RECOVER: 0.45, RATED: 0.70 };
+  function airInit() { return { p: 0.69, on: [1, 0], ld: 0, bad: [0, 0], leak: 0, use: IA.USE, sup: 0, low: false, lost: false, stby: false }; }
+  // a = airInit() の状態、o = { power: 所内交流があるか, moving: 動いている空気作動弁の数, leak: 漏れ [Nm3/min], bad: [A,B 故障], event: fn(code, 文) }
+  function stepAir(a, h, o) {
+    var ev = o.event || function () {}, i, n = 0;
+    for (i = 0; i < 2; i++) {
+      a.bad[i] = o.bad && o.bad[i] ? 1 : 0;
+      if (a.on[i] && (!o.power || a.bad[i])) { a.on[i] = 0; ev('IA_COMP', '計装空気圧縮機 ' + 'AB'[i] + (o.power ? ' 故障停止' : ' 停止 (交流電源 喪失)')); }
+      if (a.on[i]) n++;
+    }
+    if (a.p < IA.STBY && o.power && a.auto !== false) {
+      for (i = 0; i < 2; i++) if (!a.on[i] && !a.bad[i]) { a.on[i] = 1; n++; ev('IA_COMP', '計装空気圧縮機 ' + 'AB'[i] + ' 自動起動 (空気槽 圧力 低)'); }
+    }
+    if (a.p <= IA.LOAD) a.ld = 1; else if (a.p >= IA.UNLOAD) a.ld = 0;
+    a.sup = n && a.ld ? n * IA.CAP : 0;
+    a.leak = Math.max(0, +o.leak || 0) * a.p / IA.RATED;
+    a.use = IA.USE * a.p / IA.RATED + (o.moving || 0) * IA.STROKE;
+    a.p = clamp(a.p + (a.sup - a.use - a.leak) / 60 * 0.1013 / IA.VOL * h, 0, 0.8);
+    if (!a.low && a.p < IA.LOW) { a.low = true; ev('IA_LOW', '計装空気圧 低'); }
+    else if (a.low && a.p > IA.LOW + 0.03) a.low = false;
+    if (!a.lost && a.p < IA.FAIL) { a.lost = true; ev('IA_LOST', '計装空気 喪失: 空気作動弁 フェイルセーフ動作'); }
+    else if (a.lost && a.p > IA.RECOVER) { a.lost = false; ev('IA_OK', '計装空気 復旧'); }
+    return a;
+  }
+  // 圧縮機の起動・停止。断った時は理由の文
+  function airCmd(a, i, on, power) {
+    var nm = '計装空気圧縮機 ' + 'AB'[i];
+    if (on && !power) return nm + ': AC 電源喪失 (操作不能)';
+    if (on && a.bad[i]) return nm + ': 故障中 (修理要)';
+    a.on[i] = on ? 1 : 0;
+    return null;
+  }
+
   function install(proto, spec, opts) {
     opts = opts || {};
     var keys = Object.keys(spec), nKeys = keys.length;
     proto.PV_SPEC = spec;
     proto.PV_OPTS = opts;
+    // 計装空気が使えないか: 空気槽の圧力 (_ia) か、試験用の旗 (iaLost)
+    var hasIA = keys.some(function (k) { return spec[k].pwr === "IA"; });
+    proto.PV_HAS_IA = hasIA;
+    function iaGone(sim) { return !!(sim.iaLost || (opts.iaLost && opts.iaLost.call(sim)) || (sim._ia && sim._ia.lost)); }
+    function acGone(sim) { return opts.acLost ? !!opts.acLost.call(sim) : !!(sim.acLost || sim.loopLost || (sim._fhas && (sim._fhas("sbo") || sim._fhas("grid.loss") && sim.edgFailed))); }
+    // 圧縮機の故障 (ia.comp): 値 1 = A、2 = B、3 = 両方。漏れ (ia.leak): 値 = 漏れる量 [Nm3/min]
+    proto._iaStep = function (h) {
+      if (!hasIA) return;
+      if (!this._ia) this._ia = airInit();
+      var self = this, mv = 0, cb = this._fv ? (+this._fv("ia.comp") || 0) : 0;
+      for (var i = 0; i < nKeys; i++) if (spec[keys[i]].pwr === "IA" && this.pv[keys[i]] && this.pv[keys[i]].t != null) mv++;
+      stepAir(this._ia, h, { power: !acGone(this), moving: mv, leak: this._fsum ? this._fsum("ia.leak") : 0, bad: [cb & 1 || this._ia.brkA, cb & 2 || this._ia.brkB],
+        event: function (c, t) { if (self._event) self._event(c, t); } });
+      if (this._alarm) { this._alarm("IA_LO", this._ia.low, "計装空気圧 低"); this._alarm("IA_LOST", this._ia.lost, "計装空気 喪失"); }
+    };
+    proto.iaCmd = function (i, on) {
+      if (!hasIA) return "no valve";
+      if (!this._ia) this._ia = airInit();
+      var why = airCmd(this._ia, i, on, !acGone(this));
+      if (why && this._event) this._event("VALVE_BLOCK", why);
+      return why;
+    };
+    // 4〜7号機: 警報の表 (名前 → 真偽) に、弁と計装空気の警報を足す
+    proto.pvAlarmMap = function (a) {
+      var pv = this.pv || {}, stk = false, id;
+      for (id in pv) if (pv[id].stk != null) stk = true;
+      a.IA_LO = !!(this._ia && this._ia.low);
+      a.VLV_FAULT = stk;
+      var g = this._pg || {}, w = false;
+      for (id in g) if (g[id].broken || g[id].cavWarn || g[id].deadWarn) w = true;
+      a.PUMP_GUARD = w;
+    };
 
     proto._pvPowerLost = function (sp) {
       var pwr = (sp && sp.pwr) || "AC";
@@ -32,8 +103,7 @@
         return dc ? "DC 電源喪失 (操作不能)" : null;
       }
       if (pwr === "IA") {
-        var ia = opts.iaLost ? !!opts.iaLost.call(this) : !!(this.iaLost || (opts.acLost && opts.acLost.call(this) && (opts.dcLost ? opts.dcLost.call(this) : false)));
-        return ia ? "計装空気 喪失 (フェイルセーフ動作)" : null;
+        return iaGone(this) ? "計装空気 喪失 (フェイルセーフ動作)" : null;
       }
       return null;
     };
@@ -50,6 +120,7 @@
       this.pv = pv;
       this._pw = {};
       this._pg = {};
+      if (hasIA) this._ia = airInit();
     };
 
     proto.pvSnap = function () {
@@ -64,11 +135,12 @@
 
     proto._pvStep = function (h) {
       var pv = this.pv; if (!pv) return;
+      this._iaStep(h);
       var stkId = this._fv ? this._fv("valve.stuck") : null;
       var stkStr = stkId ? String(stkId) : null;
       var acL = opts.acLost ? !!opts.acLost.call(this) : !!(this.acLost || this.loopLost || (this._fhas && (this._fhas("sbo") || this._fhas("grid.loss") && this.edgFailed)));
       var dcL = opts.dcLost ? !!opts.dcLost.call(this) : !!this.dcLost;
-      var iaL = opts.iaLost ? !!opts.iaLost.call(this) : !!(this.iaLost || (acL && dcL));
+      var iaL = iaGone(this);
       for (var i = 0; i < nKeys; i++) {
         var id = keys[i], q = pv[id]; if (!q) continue;
         var sp = spec[id];
@@ -301,6 +373,22 @@
 
   // 全10号機の 2段階弁操作コンソール (#ppVNm / #ppVIl) の動的テキスト翻訳 (日/英/露)
   var TR_EX = {
+    "ポンプ 異常": ["PUMP TRBL", "НАСОС НЕИСПР."], "主蒸気管 水撃": ["STEAM HAMMER", "ГИДРОУДАР"], "SDC 過圧": ["SDC OVERPR", "SDC ДАВЛ. В"],
+    "余熱除去 過圧": ["RHR OVERPR", "РАСХ. ДАВЛ. В"], "同期外れ": ["OUT OF STEP", "АСИНХР. ХОД"], "SCS 逆流": ["SCS REVFLOW", "SCS ОБР. ТОК"], "VCS ダンパ 閉": ["VCS CLOSED", "VCS ЗАКР"],
+    "計装空気": ["INSTR AIR", "ВОЗДУХ КИП"],
+    "計装空気圧 低": ["INSTR AIR PRESS LOW", "НИЗК. ДАВЛ. ВОЗД. КИП"],
+    "計装空気 喪失": ["INSTR AIR LOST", "ПОТЕРЯ ВОЗД. КИП"],
+    "計装空気 喪失: 空気作動弁 フェイルセーフ動作": ["INSTR AIR LOST: AOVs TO FAIL-SAFE POSITION", "ПОТЕРЯ ВОЗД. КИП: ПНЕВМОКЛАПАНЫ В БЕЗОП. ПОЛОЖ."],
+    "計装空気 復旧": ["INSTR AIR RESTORED", "ВОЗДУХ КИП ВОССТАНОВЛЕН"],
+    "計装空気 圧縮機・空気槽": ["INSTR AIR COMPRESSORS / RECEIVER", "КОМПРЕССОРЫ / РЕСИВЕР КИП"],
+    "空気作動弁 (AOV)": ["AIR-OPERATED VALVES (AOV)", "ПНЕВМОКЛАПАНЫ (AOV)"],
+    "圧縮機 A": ["COMP A", "КОМПР. A"], "圧縮機 B": ["COMP B", "КОМПР. B"],
+    "圧縮機 A (常用)": ["COMP A (DUTY)", "КОМПР. A (РАБ.)"], "圧縮機 B (予備)": ["COMP B (STBY)", "КОМПР. B (РЕЗ.)"],
+    "除湿器": ["DRYER", "ОСУШИТ."], "空気槽": ["RECEIVER", "РЕСИВЕР"], "空気槽 圧力": ["RECEIVER PRESS", "ДАВЛ. РЕСИВ."],
+    "圧縮機 送気": ["COMP FLOW", "ПОДАЧА"], "空気 使用量": ["AIR USED", "РАСХОД"], "母管": ["HEADER", "МАГИСТР."], "母管 圧力": ["HEADER PRESS", "ДАВЛ. МАГ."],
+    "計装空気 計器": ["INSTR AIR INST", "ПРИБОРЫ КИП"], "計装空気 記録計": ["INSTR AIR RECORDER", "САМОПИСЕЦ КИП"],
+    "圧縮機・空気作動弁": ["COMPRESSORS / AOV", "КОМПРЕССОРЫ / AOV"],
+    "計装空気 低": ["AIR LOW", "КИП НИЗК."], "予備機 運転": ["STBY RUN", "РЕЗ. В РАБ."],
     "弁 固着": ["VALVE STUCK", "ЗАКЛИНИВАНИЕ"],
     "締切運転": ["DEADHEADED", "РАБОТА НА ЗАКР. НАПОР"],
     "キャビテーション": ["CAVITATION", "КАВИТАЦИЯ"],
@@ -399,6 +487,11 @@
   };
   var JA = /[\u3040-\u30ff\u4e00-\u9fff]/;
   var TR_EV = [
+    [/^計装空気圧縮機 ([AB]) 自動起動 \(空気槽 圧力 低\)$/, "IA COMP $1 AUTO START (RECEIVER LOW)", "КОМПР. КИП $1 АВТОПУСК (НИЗК. ДАВЛ.)"],
+    [/^計装空気圧縮機 ([AB]) 停止 \(交流電源 喪失\)$/, "IA COMP $1 STOP (AC LOST)", "КОМПР. КИП $1 ОТКЛ. (НЕТ AC)"],
+    [/^計装空気圧縮機 ([AB]) 故障停止$/, "IA COMP $1 FAILED: TRIP", "КОМПР. КИП $1 ОТКАЗ: ОТКЛ."],
+    [/^計装空気圧縮機 ([AB]): 故障中 \(修理要\)$/, "IA COMP $1 FAILED (REPAIR)", "КОМПР. КИП $1 ОТКАЗ (РЕМОНТ)"],
+    [/^計装空気圧縮機 ([AB])$/, "IA COMP $1", "КОМПР. КИП $1"],
     [/^(.+?) キャビテーション警報 \(.*\)$/, "$1 CAVITATION (LOW SUCTION)", "$1 КАВИТАЦИЯ (НИЗК. ВСАС)"],
     [/^(.+?) キャビテーション \(入口弁 閉\)$/, "$1 CAVITATION (SUCT V CLOSED)", "$1 КАВИТАЦИЯ (ВСАС ЗАКР.)"],
     [/^(.+?) キャビテーション破損・トリップ$/, "$1 DAMAGED BY CAVITATION: TRIP", "$1 РАЗРУШЕН КАВИТАЦИЕЙ: ОТКЛ."],
@@ -489,7 +582,7 @@
       [/^FIV-(\d) 主給水隔離弁$/, function (_, k) { return ru ? ("ПГ-" + k + " ОТСЕЧ. ПВ") : ("FIV-" + k + " MFIV"); }],
       [/^ARV-(\d) 元弁$/, function (_, k) { return ru ? ("БРУ-А-" + k + " ГЗ") : ("ARV-" + k + " BLOCK V"); }],
       [/^AFW-D(\d) 出口弁$/, function (_, k) { return ru ? ("АПВ-D" + k + " ВЫХ.") : ("AFW-D" + k + " OUT V"); }],
-      [/^MSIV-(\d) (内側|外側)弁?$/, function (_, k, s2) { return ru ? ("БЗОК-" + k + (s2 === "内側" ? " ВНУТР." : " НАРУЖ.")) : ("MSIV-" + k + (s2 === "内側" ? " INBOARD" : " OUTBOARD")); }],
+      [/^MSIV-(\d) (内側|外側)弁?$/, function (_, k, s2) { return ru ? ("БЗОК-" + k + (s2 === "内側" ? " ВНУТР." : " НАРУЖ.")) : ("MSIV-" + k + (s2 === "内側" ? " IN" : " OUT")); }],
       [/^SRV-(\d) 逃し安全弁$/, function (_, k) { return ru ? ("ПК SRV-" + k) : ("SRV-" + k + " RELIEF V"); }],
       [/^主蒸気隔離弁 (MSIV|БЗОК)-(\d)$/, function (_, pfx, k) { return ru ? ("БЗОК-" + k) : (pfx + "-" + k); }],
       [/^再循環 ([AB])系? (吸込弁|吐出弁)$/, function (_, ab, io) { return ru ? ("РЕЦИРК. " + ab + (io === "吸込弁" ? " ВСАС" : " НАП.")) : ("RECIRC " + ab + (io === "吸込弁" ? " SUCT V" : " DISCH V")); }],
@@ -584,7 +677,7 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hookRender);
   }
 
-  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, tr: tr };
+  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, stepAir: stepAir, airInit: airInit, airCmd: airCmd, IA: IA, tr: tr };
   global.PPValves = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

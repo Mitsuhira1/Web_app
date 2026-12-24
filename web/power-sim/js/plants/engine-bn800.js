@@ -590,6 +590,7 @@
     a.NA_FIRE = this.naLeak2.some(function (x, k) { return x * (1 - this.loop2Drain_[k]) > 0; }, this);   // 煙・火災感知器
     a.NA_LEAK2 = this.naLeakT.some(function (x, k) { return x > 60 && this.naLeak2[k] * (1 - this.loop2Drain_[k]) > 0; }, this);   // 漏えい検出器 (約 1 分後)
     a.NA_FREEZE = this.tCold < 150 || this.secCold.some(function (x) { return x < 150; });
+    if (this.pvAlarmMap) this.pvAlarmMap(a);
     a.WATER_HAMMER = !!(this._bnWarm && this._bnWarm.hammer > 0.2);
     a.FWP_DAMAGE = !!(this.fwpBroken && this.fwpBroken.some(Boolean));
     if (this.azActive) return;
@@ -684,7 +685,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { tout: ['tOut'], level: ['naLevelMm'], pressure: ['steamP'] },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'sg.leak', 'na.leak', 'valve.stuck'],
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'sg.leak', 'na.leak', 'ia.leak', 'ia.comp', 'valve.stuck'],
     onInject: function (e) { if (e.type === 'na.leak') { var L = e.target || 0; this.naLeak2[L] = e.value || 0.05; this.naLeakT[L] = 0; } if (e.type === 'pump.trip') { if (e.target === 'feed') this.feedPumps(this.feedOn - 1); else this.pumpStop(e.target || 0); } if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = e.value || 0; },
     onClear: function (e) { if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = 0; if (e.type === 'na.leak') this.naLeak2[e.target || 0] = 0; }
   });

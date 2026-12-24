@@ -51,6 +51,10 @@
     vactrip: '真空 低 トリップ', tgreset: 'TG 復帰 阻止', hold: '保持 解除 阻止', dump: '主蒸気ダンプ 開 阻止', tgear: 'ターニング 投入 阻止', sync: '同期 投入 阻止', lube: '潤滑油 保護' };
   var BYPASS = ['rodblk', 'mcp', 'fp', 'cp', 'vactrip', 'tgreset', 'hold', 'dump', 'tgear', 'sync', 'lube'];
 
+  // 計装空気の計算は 2〜9 号機と同じ物 (js/plants/pipe-valves.js)。画面では後から読むので、使う時に取り出す
+  function PV() { return (typeof window !== 'undefined' && window.PPValves) || (typeof require === 'function' ? require('./plants/pipe-valves.js') : null); }
+  // 空気作動弁 (AOV)。空気が切れると、主蒸気隔離弁は閉まり、ドレン弁とミニマムフロー弁は開く (タービンへの水の流れ込み・ポンプの締切を防ぐ側)
+  var AOV = { msiv: 0, msdrn: 1, fwmfv: 1 };
   // 配管操作で動かす弁の名前 (id は js/rbmk-pipe.js と同じ)
   var VALVE_NM = { msiv: '主蒸気隔離弁', msbyp: '主蒸気 暖管バイパス弁', msdrn: '主蒸気管 ドレン弁', fwmfv: '給水 ミニマムフロー弁', fwiso: '給水隔離弁', vb: '復水器 真空破壊弁', einj: 'ECCS 注入弁' };
   function valveName(id) {
@@ -378,7 +382,21 @@
     for (id in was) if (!now[id]) delete this.vstk[id];   // 注入した故障が解除された
     this._vsF = now;
   };
-  BOP.prototype._valves = function (dt) { this._stuckStep(); this._holdStuck(); this._valveMove(dt); this._holdStuck(); };
+  BOP.prototype._valves = function (dt) { this._airStep(dt); this._stuckStep(); this._holdStuck(); this._valveMove(dt); this._holdStuck(); };
+  /* 計装空気。圧縮機 2 台・空気槽 (this.air)。空気が切れたら AOV をばねの力で安全側へ動かす。
+   * 主蒸気隔離弁の開閉は画面側 (app.js の msivOpen) が持つので、ここでは msivAir を立て、app.js が閉める */
+  BOP.prototype._airStep = function (dt) {
+    var P = PV(), self = this, fv = function (t) { var s = 0; (self.sim.faultList || []).forEach(function (e) { if (e.type === t) s += +e.value || 0; }); return s; };
+    if (!P) return;
+    if (!this.air) this.air = P.airInit();
+    var cb = fv('ia.comp'), mv = (this.msDrn && this.msDrn.t != null ? 1 : 0) + (this.fwMfv && this.fwMfv.t != null ? 1 : 0);
+    P.stepAir(this.air, dt, { power: !this.acOff, moving: mv, leak: fv('ia.leak'), bad: [cb & 1, cb & 2], event: function (c, t) { self._event(t); } });
+    if (this.air.lost) {
+      ['msDrn', 'fwMfv'].forEach(function (k) { if (self[k] && self[k].p < 1) self[k].t = 1; });
+      if (this.msivOpen && !(this.vstk && this.vstk.msiv != null)) { this.msivOpen = false; this.msivAir = this.sim.turbineValve || 0; this.sim.setTurbineValve(0); }
+    }
+  };
+  BOP.prototype.airLost = function () { return !!(this.air && this.air.lost); };
   BOP.prototype._valveMove = function (dt) {
     var self = this, acOff = !!this.acOff;
     // ECCS 電動ポンプの吸込弁・吐出弁(原作)。古い保存・初めは待機の系統構成(両方 開)
@@ -440,8 +458,8 @@
     if (!this.msDrn) this.msDrn = { p: 0, t: null };
     if (!this.fwMfv) this.fwMfv = { p: 0, t: null };
     stepSimple(this.msByp, dt, STROKE.msByp, acOff);
-    stepSimple(this.msDrn, dt, STROKE.msDrn, acOff);
-    stepSimple(this.fwMfv, dt, STROKE.fwMfv, acOff);
+    stepSimple(this.msDrn, dt, STROKE.msDrn, false);
+    stepSimple(this.fwMfv, dt, STROKE.fwMfv, false);
   };
   function moveValve(q, side, open) {
     vInit(q);
@@ -1199,6 +1217,7 @@
   // 主蒸気隔離弁の前後差圧インターロック (高圧かつ ΔP > 0.5 MPa 時は暖管バイパスで均圧するまで開阻止)
   BOP.prototype.msivLock = function (open) {
     if (this.vstk && this.vstk.msiv != null) return valveName('msiv') + ': 弁 固着故障 (動作不能)';
+    if (this.airLost()) return '計装空気 喪失 (フェイルセーフ動作)';
     if (!open) return '';
     var p = this.sim ? this.sim.drumPressureMPa : 0;
     var dp = this.msWarm ? this.msWarm.dp : 0;
@@ -1213,7 +1232,15 @@
     if (this.acOff && /^((fw|cp|cw|mu|sdc)-start-\d|eccs-start-\d|dw-start|cg-start|tgear-on|hyd-start|vp-start)$/.test(a)) return '所内電源が来ていない';
     var av = this.vstk && actValve(a);
     if (av && av[1] !== 'stop' && this.vstk[av[0]] != null) { var sm = valveName(av[0]) + ': 弁 固着故障 (動作不能)'; this._event(sm); return sm; }
-    if (this.acOff && /^((mcp|fw|sdc|eccs)-(in|out)-(open|close)-\d|fwiso-(open|close)|msbyp-(open|close)|msdrn-(open|close)|fwmfv-(open|close)|pol-(use|open|close)-[AB])$/.test(a)) return 'AC 電源喪失 (電動弁 操作不能)';
+    if (this.acOff && /^((mcp|fw|sdc|eccs)-(in|out)-(open|close)-\d|fwiso-(open|close)|msbyp-(open|close)|pol-(use|open|close)-[AB])$/.test(a)) return 'AC 電源喪失 (電動弁 操作不能)';
+    if (this.airLost() && /^(msdrn|fwmfv)-/.test(a)) return '計装空気 喪失 (フェイルセーフ動作)';
+    if ((m = /^iac-(start|stop)-([12])$/.exec(a))) {
+      var ik = +m[2] - 1, PA = PV();
+      if (!this.air) this.air = PA.airInit();
+      if (!!this.air.on[ik] === (m[1] === 'start')) return false;
+      var iw = PA.airCmd(this.air, ik, m[1] === 'start', !this.acOff);
+      return iw || true;
+    }
     if ((m = /^mcp-(in|out)-(open|close|stop)-(\d)$/.exec(a))) { if (m[2] === 'stop') stopValve(this.mcp[num(3) - 1], m[1]); else moveValve(this.mcp[num(3) - 1], m[1], m[2] === 'open'); return true; }
     if ((m = /^fw-(in|out)-(open|close|stop)-(\d)$/.exec(a))) { if (m[2] === 'stop') stopValve(this.fw[num(3) - 1], m[1]); else moveValve(this.fw[num(3) - 1], m[1], m[2] === 'open'); return true; }
     if ((m = /^(msbyp|msdrn|fwmfv)-(open|close|stop)$/.exec(a))) {
@@ -1510,7 +1537,7 @@
       role: this.role, fuelFreeze: this.fuelFreeze,
       mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out, run: m.prev, inP: m.inP, outP: m.outP, inT: m.inT, outT: m.outT }; }), mcpEff: this.mcpEff, mcpVib: this.mcpVib || 0, acOff: !!this.acOff,   // run: 前の 1 歩で実際に回っていたか(表示用)
       fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out, inP: f.inP, outP: f.outP, inT: f.inT, outT: f.outT }; }), fwEff: this.fwEff || 0,
-      cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null, vstk: Object.assign({}, this.vstk), pumpWarn: this._pumpWarn(),
+      cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null, vstk: Object.assign({}, this.vstk), air: this.air ? JSON.parse(JSON.stringify(this.air)) : null, pumpWarn: this._pumpWarn(),
       cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), mu: this.mu.map(function (c) { return c.run; }),
       cst: this.cst.slice(), dw: Object.assign({ flow: this.dwFlow || 0 }, this.dw), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve, set: this.hw.set || 0, ovf: this.hw.ovf || 0 }, fwiso: Object.assign({ open: true, p: 1, t: null }, this.fwiso), msByp: Object.assign({ p: 0, t: null }, this.msByp), msDrn: Object.assign({ p: 0, t: null }, this.msDrn), fwMfv: Object.assign({ p: 0, t: null }, this.fwMfv), msWarm: Object.assign({ warm: 1, pDn: 0, dp: 0, hammer: 0, tempC: 285 }, this.msWarm), hwRej: this.hwRej || 0, daRej: this.daRej || 0,
       cpFlow: this.cpFlow || 0, mkFlow: this.mkFlow || 0, muFailT: this.muFailT || 0,
@@ -1568,6 +1595,8 @@
     function add(id, tag, value) { a.push({ id: id, tag: tag, value: value || '' }); }
     if (st.mcpVib > 4.5) add('MCP_VIB', '31-01', '主循環ポンプ 振動 高');
     if (st.acOff) add('AC_LOSS', '52-01', '所内電源 喪失');
+    if (st.air && st.air.low) add('IA_LO', '47-21', '計装空気圧 低');
+    if (st.air && st.air.lost) add('IA_LOST', '47-25', '計装空気 喪失');
     (st.pumpWarn || []).forEach(function (w) { add('PW_' + w[1] + '_' + w[0], eqName(w[0]), w[1] === 'cav' ? 'キャビテーション' : '締切運転'); });
     Object.keys(st.vstk || {}).forEach(function (id) { add('VSTK_' + id, valveName(id), '弁 固着'); });
     if (st.msWarm && st.msWarm.hammer > 0.2) add('WATER_HAMMER', '52-22', '主蒸気管 ウォーターハンマー');

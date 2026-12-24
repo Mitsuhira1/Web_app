@@ -1080,7 +1080,7 @@
     },
     onClear: function (e) { if (e._idx != null && this.loopTrip) this.loopTrip[e._idx] = false; },
     types: ['sensor', 'pump.trip', 'pump.degrade', 'recirc.trip', 'feed.heaterLoss', 'msiv.spuriousClose',
-      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'grid.loss', 'edg.fail', 'valve.stuck']
+      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'grid.loss', 'edg.fail', 'ia.leak', 'ia.comp', 'valve.stuck']
   });
 
   function createBWRSimulator(icId, opts) {
