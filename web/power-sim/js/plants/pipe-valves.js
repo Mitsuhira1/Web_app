@@ -154,6 +154,13 @@
   }
   function addLeak(q, d) { q.lk = Math.min(LOSS.LEAK_MAX, (q.lk || 0) + d); if (q.lkT == null) q.lkT = 0; }
 
+  /* 電動弁 (MOV) の過トルク保護 (2026-12-24)。q.tq = 過大なトルクが続いた秒、q.ot = トルクスイッチが働いて電動機が切れた、q.tv = 動き出してからの動いた量
+   *  - 固着した弁を電動で動かそうとすると、3 秒でトリップ
+   *  - 固着気味の弁 (中間開度で摩耗した弁・故障の注入 valve.sticky) は、全行程の 1/4 動くごとにトリップ
+   *  - 弁座の近く (開度 20 % 以下) で前後差圧が 1 MPa を超えたまま動かすと、3 秒でトリップ (暖管バイパスは全差圧で開けられる弁なので除く)
+   *  - 復帰するまで電動では動かない。前後差圧が 0.5 MPa より高い間は復帰できない。手動ハンドルでは動かせる (値は推定) */
+  var TQ = { SEC: 3, STROKE: 0.25, SEAT: 0.2, DP: 1.0, RESET_DP: 0.5 };
+  function isMov(sp) { var p = (sp && sp.pwr) || "AC"; return p === "AC" || p === "DC"; }
   function install(proto, spec, opts) {
     opts = opts || {};
     var keys = Object.keys(spec), nKeys = keys.length;
@@ -184,7 +191,7 @@
     // 4〜7号機: 警報の表 (名前 → 真偽) に、弁と計装空気の警報を足す
     proto.pvAlarmMap = function (a) {
       var pv = this.pv || {}, stk = false, id;
-      for (id in pv) if (pv[id].stk != null || pv[id].act) stk = true;
+      for (id in pv) if (pv[id].stk != null || pv[id].act || pv[id].ot) stk = true;
       a.IA_LO = !!(this._ia && this._ia.low);
       a.VLV_FAULT = stk;
       var g = this._pg || {}, w = false;
@@ -220,8 +227,8 @@
         return true;
       }
       var q = this.pv && this.pv[id], self = this; if (!q) return false;
-      q.stk = null; q.act = false; q.w = 0; q.wW = false; q.lk = 0; q.lkT = null; q.t = null;
-      (this._fl || []).slice().forEach(function (e) { if ((e.type === "valve.stuck" || e.type === "valve.actuator" || e.type === "valve.leak") && String(e.value) === id && self.clearFault) self.clearFault(e.id); });
+      q.stk = null; q.act = false; q.ot = false; q.tq = 0; q.tw = false; q.w = 0; q.wW = false; q.lk = 0; q.lkT = null; q.t = null;
+      (this._fl || []).slice().forEach(function (e) { if ((e.type === "valve.stuck" || e.type === "valve.actuator" || e.type === "valve.leak" || e.type === "valve.sticky") && String(e.value) === id && self.clearFault) self.clearFault(e.id); });
       return true;
     };
     proto.crewCmd = function (id) {
@@ -292,6 +299,15 @@
       }
     };
 
+    function dpOf(sim, id) { var sp = spec[id], d = null; if (sp && typeof sp.dp === "function" && (sp.dpUnit || "MPa") === "MPa" && !/byp/i.test(id)) { try { d = sp.dp.call(sim); } catch (e) { d = null; } } return d || 0; }
+    function tqTrip(sim, id, q) { q.ot = true; q.t = null; q.tq = 0; q.tv = 0; q.tw = false; if (sim._event) sim._event("MOV_OT", lab(id) + ": 過トルク トリップ"); }
+    proto.tqReset = function (id) {
+      var q = this.pv && this.pv[id]; if (!q || !q.ot) return null;
+      if (dpOf(this, id) > TQ.RESET_DP) return "過トルク 復帰不可 (前後差圧 高)";
+      q.ot = false; q.tq = 0; q.tv = 0;
+      if (this._event) this._event("MOV_OT", lab(id) + ": 過トルク 復帰");
+      return null;
+    };
     proto._pvPowerLost = function (sp) {
       var pwr = (sp && sp.pwr) || "AC";
       if (pwr === "MAN") return null;
@@ -355,13 +371,14 @@
         stepFill(this._fill, h, { vent: this.pvPos("fwVent"), wet: wF, run: rF, event: function (c, t) { if (me._event) me._event(c, t); } });
         if (this._alarm) this._alarm("AIR_BIND", this._fill.bind, "給水ポンプ 空気噛み");
       }
+      if (this._alarm) { var otA = false, oi; for (oi in pv) if (pv[oi].ot) otA = true; this._alarm("MOV_OT", otA, "電動弁 過トルク"); }
       if (this._alarm) { var gR = this._pg || {}, rv = false, gk; for (gk in gR) if (gR[gk].rev) rv = true; this._alarm("PUMP_REV", rv, "ポンプ 逆流"); }
       var cw = this._crew, self = this;
       if (cw && cw.v && !cw.at) { crewStep(cw, h, function (c, t) { if (self._event) self._event(c, t); }, lab); if (cw.at && pv[cw.v]) pv[cw.v].t = null; }
       var actF = this._fv ? this._fv("valve.actuator") : null, actId = actF ? String(actF) : null;
       if (actId && pv[actId]) pv[actId].act = pv[actId].af = true;
       var stkId = this._fv ? this._fv("valve.stuck") : null;
-      var stkStr = stkId ? String(stkId) : null;
+      var stkStr = stkId ? String(stkId) : null, sty = this._fv && this._fv("valve.sticky") ? String(this._fv("valve.sticky")) : null;
       var acL = opts.acLost ? !!opts.acLost.call(this) : !!(this.acLost || this.loopLost || (this._fhas && (this._fhas("sbo") || this._fhas("grid.loss") && this.edgFailed)));
       var dcL = opts.dcLost ? !!opts.dcLost.call(this) : !!this.dcLost;
       var iaL = iaGone(this);
@@ -379,6 +396,7 @@
         if (q.stk != null || (stkStr && stkStr === id)) {
           if (q.stk == null) q.stk = q.p;
           q.t = null;
+          if (q.tw && isMov(sp)) { q.tq = (q.tq || 0) + h; if (q.tq >= TQ.SEC) tqTrip(this, id, q); }   // 動かない弁を電動機が押し続けている
           continue;
         }
         var pwr = sp.pwr || "AC";
@@ -398,7 +416,12 @@
           }
           continue;
         }
-        if (q.t == null) continue;
+        if (q.t == null) { q.tq = 0; q.tv = 0; continue; }
+        if (isMov(sp)) {
+          if (q.p < TQ.SEAT && dpOf(this, id) > TQ.DP) { q.tq = (q.tq || 0) + h; if (q.tq >= TQ.SEC) tqTrip(this, id, q); continue; }   // 差圧に負けて動けない
+          q.tq = 0;
+          if (q.w >= 1 || sty === id) { q.tv = (q.tv || 0) + h / Math.max(q.t > q.p ? (sp.open || 20) : (sp.close || sp.open || 20), 0.2); if (q.tv >= TQ.STROKE) { tqTrip(this, id, q); continue; } }
+        }
         var tr = q.t > q.p ? (sp.open || 20) : (sp.close || sp.open || 20);
         var d = h / Math.max(tr, 0.2);
         if (Math.abs(q.t - q.p) <= d) { q.p = q.t; q.t = null; }
@@ -419,6 +442,7 @@
       var q = this.pv[id], sp = spec[id]; if (!q || !sp) return "no valve";
       if (q.stk != null || (this._fv && String(this._fv("valve.stuck")) === id)) {
         var sm = (sp.label || id) + ": 弁 固着故障 (動作不能)";
+        if (isMov(sp) && !q.ot && !(this._crew && this._crew.at && this._crew.v === id) && !this._pvPowerLost(sp)) q.tw = true;
         if (this._event) this._event("VALVE_BLOCK", sm);
         return sm;
       }
@@ -428,6 +452,11 @@
         var pm = (sp.label || id) + ": " + lost;
         if (this._event) this._event("VALVE_BLOCK", pm);
         return pm;
+      }
+      if (q.ot && !hand) {
+        var om = (sp.label || id) + ": 過トルク トリップ中 (復帰要)";
+        if (this._event) this._event("VALVE_BLOCK", om);
+        return om;
       }
       var why = sp.lock ? sp.lock.call(this, open) : null;
       if (why) {
@@ -444,7 +473,7 @@
     proto.valveStop = function (id) {
       if (!this.pv) this._pvInit();
       var q = this.pv[id]; if (!q) return "no valve";
-      q.t = null;
+      q.t = null; q.tw = false;
       return null;
     };
 
@@ -480,6 +509,7 @@
         lockOpen: sp.lock ? sp.lock.call(this, true) : null,
         lockClose: sp.lock ? sp.lock.call(this, false) : null,
         powerLost: lost,
+        ot: !!q.ot,
         crew: cw ? (cw.at ? "at" : "go") : null,
         stuck: !!stuck
       };
@@ -654,6 +684,7 @@
 
   // 全10号機の 2段階弁操作コンソール (#ppVNm / #ppVIl) の動的テキスト翻訳 (日/英/露)
   var TR_EX = {
+    "復帰": ["RESET", "СБРОС"], "過トルク トリップ中 (復帰要)": ["TORQUE TRIP (RESET REQ)", "ОТКЛ. ПО МОМЕНТУ (СБРОС)"], "過トルク 復帰不可 (前後差圧 高)": ["TORQUE TRIP: RESET BLOCKED (HIGH ΔP)", "СБРОС ЗАПРЕЩЁН (ΔP ВЫС.)"], "電動弁 過トルク": ["MOV TORQUE TRIP", "МОМЕНТ ЗАДВИЖКИ"],
     "ベント弁": ["VENT V", "ВОЗДУШН."], "管内水位": ["PIPE FILL", "ЗАПОЛН. ТРУБ"], "給水母管 ベント弁": ["FW HDR VENT V", "ВОЗДУШНИК КОЛЛ. ПВ"], "給水ポンプ 空気噛み": ["FW PUMP AIR BOUND", "ПЭН ВОЗДУХ"],
     "給水ポンプ 空気噛み (給水管 満水未完了)": ["FW PUMP AIR BOUND (LINE NOT FILLED)", "ПЭН: ВОЗДУХ В ТРУБЕ (НЕ ЗАПОЛНЕНО)"],
     "メタル温度": ["METAL TEMP", "T МЕТАЛЛА"], "昇温率": ["HEAT-UP RATE", "СКОР. НАГР."], "ドレン温度": ["DRAIN TEMP", "T ДРЕНАЖА"],
@@ -681,7 +712,7 @@
     "現場機器異常連絡票（運転日誌）": ["FIELD EQUIPMENT TROUBLE LOG", "ЖУРНАЛ ДЕФЕКТОВ"], "様式 保-61-01": ["FORM M-61-01", "ФОРМА 61-01"], "号機:": ["UNIT:", "БЛОК:"], "担当直:": ["SHIFT:", "СМЕНА:"], "第2直 保修班": ["SHIFT 2 MAINT", "СМ. 2 РЕМОНТ"], "件数:": ["COUNT:", "КОЛ-ВО:"],
     "機器": ["EQUIPMENT", "ОБОРУД."], "状態・故障内容": ["STATUS / FAULT", "СОСТОЯНИЕ / ДЕФЕКТ"], "検印": ["SIGN", "ВИЗА"],
     "4号機 BN-800": ["UNIT 4 BN-800", "№ 4 БН-800"], "5号機 CANDU 6": ["UNIT 5 CANDU 6", "№ 5 CANDU 6"], "6号機 VVER-1200": ["UNIT 6 VVER-1200", "№ 6 ВВЭР-1200"], "7号機 GTHTR300": ["UNIT 7 GTHTR300", "№ 7 GTHTR300"],
-    "現場": ["LOCAL", "МЕСТН"], "作業依頼": ["WORK ORDER", "НАРЯД ВЫДАН"], "復旧": ["RESTORED", "ВОССТ."], "派遣": ["SENT TO", "ВЫСЛАН"], "到着": ["AT", "НА МЕСТЕ"], "引き揚げ": ["RECALLED", "ОТОЗВАН"], "現場員 移動中": ["FIELD OP EN ROUTE", "ОБХОДЧИК В ПУТИ"], "現場 手動ハンドル 操作可": ["LOCAL HANDWHEEL READY", "ШТУРВАЛ ГОТОВ"],
+    "現場": ["LOCAL", "МЕСТ."], "作業依頼": ["WORK ORDER", "НАРЯД ВЫДАН"], "復旧": ["RESTORED", "ВОССТ."], "派遣": ["SENT TO", "ВЫСЛАН"], "到着": ["AT", "НА МЕСТЕ"], "引き揚げ": ["RECALLED", "ОТОЗВАН"], "現場員 移動中": ["FIELD OP EN ROUTE", "ОБХОДЧИК В ПУТИ"], "現場 手動ハンドル 操作可": ["LOCAL HANDWHEEL READY", "ШТУРВАЛ ГОТОВ"],
     "弁 固着": ["VALVE STUCK", "ЗАКЛИНИВАНИЕ"],
     "締切運転": ["DEADHEADED", "РАБОТА НА ЗАКР. НАПОР"],
     "キャビテーション": ["CAVITATION", "КАВИТАЦИЯ"],
@@ -793,6 +824,9 @@
     [/^計装空気圧縮機 ([AB])$/, "IA COMP $1", "КОМПР. КИП $1"],
     [/^(.+?) キャビテーション警報 \(.*\)$/, "$1 CAVITATION (LOW SUCTION)", "$1 КАВИТАЦИЯ (НИЗК. ВСАС)"],
     [/^(.+?) キャビテーション \(入口弁 閉\)$/, "$1 CAVITATION (SUCT V CLOSED)", "$1 КАВИТАЦИЯ (ВСАС ЗАКР.)"],
+    [/^(.+?): 過トルク トリップ$/, "$1: MOV TORQUE TRIP", "$1: ОТКЛ. ПО МОМЕНТУ"],
+    [/^(.+?): 過トルク 復帰$/, "$1: TORQUE TRIP RESET", "$1: СБРОС МОМЕНТА"],
+    [/^(.+?): 過トルク トリップ中 \(復帰要\)$/, "$1: TORQUE TRIP (RESET REQ)", "$1: ОТКЛ. ПО МОМЕНТУ (СБРОС)"],
     [/^(.+?) 昇温率 高 \(熱応力\)$/, "$1 HEAT-UP RATE HI (THERMAL STRESS)", "$1 СКОР. НАГРЕВА ВЫСОКА (ТЕРМОНАПР.)"],
     [/^(.+?) 逆流・逆転 \(逆止弁 不良\)$/, "$1 REVERSE FLOW (CHECK V FAIL)", "$1 ОБРАТНЫЙ ТОК (ОБР. КЛАПАН)"], [/^(.+?) 逆転により破損$/, "$1 DAMAGED BY REVERSE ROTATION", "$1 ПОВРЕЖД. ОТ ОБР. ВРАЩЕНИЯ"],
     [/^(.+): 中間開度の連続使用 \(振動・摩耗\)$/, "$1: LONG THROTTLING (VIBRATION / WEAR)", "$1: ДЛИТ. ДРОССЕЛИР. (ВИБР. / ИЗНОС)"], [/^(.+) 逆止弁$/, "$1 CHECK V", "$1 ОБР. КЛ."],
@@ -979,7 +1013,7 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hookRender);
   }
 
-  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, stepAir: stepAir, airInit: airInit, airCmd: airCmd, IA: IA, LOSS: LOSS, drnFrac: drnFrac, mfvF: mfvF, revN: revN, FILL: FILL, fillInit: fillInit, stepFill: stepFill, fillF: fillF, heatPipe: heatPipe, HEAT: HEAT, warmDraw: warmDraw, warmVals: warmVals, HAND: HAND, handTime: handTime, crewCmd: crewCmd, crewStep: crewStep, linkMaint: linkMaint, FIX_T: FIX_T, tr: tr };
+  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, stepAir: stepAir, airInit: airInit, airCmd: airCmd, IA: IA, LOSS: LOSS, drnFrac: drnFrac, mfvF: mfvF, revN: revN, TQ: TQ, FILL: FILL, fillInit: fillInit, stepFill: stepFill, fillF: fillF, heatPipe: heatPipe, HEAT: HEAT, warmDraw: warmDraw, warmVals: warmVals, HAND: HAND, handTime: handTime, crewCmd: crewCmd, crewStep: crewStep, linkMaint: linkMaint, FIX_T: FIX_T, tr: tr };
   global.PPValves = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

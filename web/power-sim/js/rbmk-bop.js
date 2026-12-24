@@ -403,7 +403,8 @@
     this.valveUnstick(id);
     if (this.vact) delete this.vact[id];
     if (this.vwr) delete this.vwr[id];
-    (this.sim.faultList || []).slice().forEach(function (e) { if ((e.type === 'valve.actuator' || e.type === 'valve.leak') && String(e.value) === id) this.sim.clearFault(e.id); }, this);
+    if (this.vtq) delete this.vtq[id];   // 修理ではトルクスイッチも復帰して返す
+    (this.sim.faultList || []).slice().forEach(function (e) { if ((e.type === 'valve.actuator' || e.type === 'valve.leak' || e.type === 'valve.sticky') && String(e.value) === id) this.sim.clearFault(e.id); }, this);
   };
   /* 中間開度の摩耗・弁座の漏れ・給水ポンプの逆止弁 (2026-12-24。量と時間は pipe-valves.js の LOSS)
    * this.vwr = { 弁: { w: 摩耗 (1 で漏れ始め), lk: 漏れ (全開に対する割合), lkT: 漏れ始めてからの秒 } }、this.chk = { fw1: 1 (不良)・2 (見つかった) } */
@@ -473,6 +474,25 @@
     }
     this._hold(c.v, c.p);
   };
+  // 電動弁の過トルク保護 (値は pipe-valves.js の TQ)。this.vtq = { 弁: { ot: トリップ, tw: 固着した弁を押している, tq: 秒, tv: 動いた量 } }
+  function isMovId(id) { return AOV[id] == null && id !== 'msiv' && id !== 'einj'; }
+  BOP.prototype._tqStep = function (dt) {
+    var T = PV().TQ, self = this, sty = {}, id, q, r;
+    if (!this.vtq) this.vtq = {};
+    (this.sim.faultList || []).forEach(function (e) { if (e.type === 'valve.sticky' && valveName(String(e.value))) sty[String(e.value)] = 1; });
+    for (id in this.vwr) if (this.vwr[id].w >= 1) sty[id] = 1;
+    for (id in sty) if (isMovId(id) && !this.vtq[id]) this.vtq[id] = {};
+    for (id in this.vtq) {
+      q = this.vtq[id]; r = this._vRef(id); if (q.ot || !r) continue;
+      if (q.tw && this.vstk && this.vstk[id] != null) { q.tq = (q.tq || 0) + dt; }
+      else {
+        q.tw = false; q.tq = 0;
+        if (sty[id] && r[2] && r[0][r[2]] != null && !this.acOff) q.tv = (q.tv || 0) + dt / (STROKE[handOf0(id)] || 15); else q.tv = 0;
+      }
+      if (q.tq >= T.SEC || q.tv >= T.STROKE) { if (r[2]) r[0][r[2]] = null; if (id === 'fwiso') this.fwiso.hold = true; this.vtq[id] = { ot: true }; this._event(valveName(id) + ': 過トルク トリップ'); }
+    }
+  };
+  function handOf0(id) { return { sv: 'mcp', dv: 'mcp', fi: 'fw', fo: 'fw', si: 'sdc', so: 'sdc', ei: 'eccs', eo: 'eccs', pol: 'pol' }[String(id).replace(/\d$/, '')] || { msbyp: 'msByp', fwvent: 'fwVent' }[id] || id; }
   BOP.prototype._stuckStep = function () {
     if (!this.vstk) this.vstk = {};
     var now = {}, was = this._vsF || {}, id;
@@ -481,7 +501,7 @@
     for (id in was) if (!now[id]) delete this.vstk[id];   // 注入した故障が解除された
     this._vsF = now;
   };
-  BOP.prototype._valves = function (dt) { this._airStep(dt); this._stuckStep(); this._actStop(); this._holdStuck(); this._valveMove(dt); this._holdStuck(); this._handStep(dt); this._wearStep(dt); this._valveReports(); };
+  BOP.prototype._valves = function (dt) { this._airStep(dt); this._stuckStep(); this._actStop(); this._holdStuck(); this._tqStep(dt); this._valveMove(dt); this._holdStuck(); this._handStep(dt); this._wearStep(dt); this._valveReports(); };
   // 駆動部が壊れた弁は、今の開度で止まる (空気作動弁は、ばねで安全側へ動く)
   BOP.prototype._actStop = function () {
     for (var id in this.vact) { var r = this._vRef(id); if (!r || (this.vstk && this.vstk[id] != null)) continue; if (AOV[id] != null && r[2]) { r[0][r[2]] = r[0][r[1]] < 1 ? 1 : null; } else if (r[2]) this._hold(id, r[0][r[1]] || 0); }
@@ -1338,8 +1358,14 @@
     function num(k) { return +m[k]; }
     if (this.acOff && /^((fw|cp|cw|mu|sdc)-start-\d|eccs-start-\d|dw-start|cg-start|tgear-on|hyd-start|vp-start)$/.test(a)) return '所内電源が来ていない';
     var av = this.vstk && actValve(a);
-    if (av && av[1] !== 'stop' && this.vstk[av[0]] != null) { var sm = valveName(av[0]) + ': 弁 固着故障 (動作不能)'; this._event(sm); return sm; }
+    if (av && av[1] !== 'stop' && this.vstk[av[0]] != null) { if (isMovId(av[0]) && !(this.crew && this.crew.at && this.crew.v === av[0]) && !this.acOff) { if (!this.vtq) this.vtq = {}; if (!this.vtq[av[0]]) this.vtq[av[0]] = {}; this.vtq[av[0]].tw = true; } var sm = valveName(av[0]) + ': 弁 固着故障 (動作不能)'; this._event(sm); return sm; }
     if (this.acOff && /^((mcp|fw|sdc|eccs)-(in|out)-(open|close)-\d|fwiso-(open|close)|msbyp-(open|close)|fwvent-(open|close)|pol-(use|open|close)-[AB])$/.test(a)) return 'AC 電源喪失 (電動弁 操作不能)';
+    if ((m = /^tqrst-([a-z]+\d?)$/.exec(a)) && valveName(m[1])) {
+      if (this.vtq && this.vtq[m[1]] && this.vtq[m[1]].ot) { delete this.vtq[m[1]]; this._event(valveName(m[1]) + ': 過トルク 復帰'); }
+      return true;
+    }
+    var tv = this.vtq && actValve(a);
+    if (tv && tv[1] !== 'stop' && this.vtq[tv[0]] && this.vtq[tv[0]].ot && !(this.crew && this.crew.at && this.crew.v === tv[0])) { var tm = valveName(tv[0]) + ': 過トルク トリップ中 (復帰要)'; this._event(tm); return tm; }
     if ((m = /^crew-([a-z]+\d?)$/.exec(a)) && valveName(m[1])) {
       if (!this.crew) this.crew = { v: null, left: 0, at: false, to: null, p: null };
       this.crew.to = null; this.crew.p = null;
@@ -1657,7 +1683,7 @@
       role: this.role, fuelFreeze: this.fuelFreeze,
       mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out, run: m.prev, inP: m.inP, outP: m.outP, inT: m.inT, outT: m.outT }; }), mcpEff: this.mcpEff, mcpVib: this.mcpVib || 0, acOff: !!this.acOff,   // run: 前の 1 歩で実際に回っていたか(表示用)
       fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out, inP: f.inP, outP: f.outP, inT: f.inT, outT: f.outT }; }), fwEff: this.fwEff || 0,
-      cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null, vstk: Object.assign({}, this.vstk), vact: Object.assign({}, this.vact), crew: this.crew ? Object.assign({}, this.crew) : null, air: this.air ? JSON.parse(JSON.stringify(this.air)) : null, pumpWarn: this._pumpWarn(),
+      cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null, vstk: Object.assign({}, this.vstk), vtq: Object.assign({}, this.vtq), vact: Object.assign({}, this.vact), crew: this.crew ? Object.assign({}, this.crew) : null, air: this.air ? JSON.parse(JSON.stringify(this.air)) : null, pumpWarn: this._pumpWarn(),
       cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), mu: this.mu.map(function (c) { return c.run; }),
       cst: this.cst.slice(), dw: Object.assign({ flow: this.dwFlow || 0 }, this.dw), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve, set: this.hw.set || 0, ovf: this.hw.ovf || 0 }, fwiso: Object.assign({ open: true, p: 1, t: null }, this.fwiso), msByp: Object.assign({ p: 0, t: null }, this.msByp), msDrn: Object.assign({ p: 0, t: null }, this.msDrn), fwMfv: Object.assign({ p: 0, t: null }, this.fwMfv), fwVent: Object.assign({ p: 0, t: null }, this.fwVent), fill: Object.assign({ a: 0, ph: 0, bind: false, vent: 0 }, this.fill), msWarm: Object.assign({ warm: 1, pDn: 0, dp: 0, hammer: 0, tempC: 285 }, this.msWarm), hwRej: this.hwRej || 0, daRej: this.daRej || 0,
       cpFlow: this.cpFlow || 0, mkFlow: this.mkFlow || 0, muFailT: this.muFailT || 0,
@@ -1718,6 +1744,7 @@
     if (st.air && st.air.low) add('IA_LO', '47-21', '計装空気圧 低');
     if (st.air && st.air.lost) add('IA_LOST', '47-25', '計装空気 喪失');
     (st.pumpWarn || []).forEach(function (w) { add('PW_' + w[1] + '_' + w[0], eqName(w[0]), w[1] === 'cav' ? 'キャビテーション' : '締切運転'); });
+    Object.keys(st.vtq || {}).forEach(function (id) { if (st.vtq[id].ot) add('VTQ_' + id, valveName(id), '過トルク トリップ'); });
     Object.keys(st.vstk || {}).forEach(function (id) { add('VSTK_' + id, valveName(id), '弁 固着'); });
     if (st.fill && st.fill.bind) add('AIR_BIND', '42-27', '給水ポンプ 空気噛み');
     if (st.msWarm && st.msWarm.therm) add('MS_THERM', '51-26', '主蒸気管 昇温率 高');

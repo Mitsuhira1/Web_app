@@ -1025,7 +1025,7 @@
         this.fuelFlowKgS *= Math.max(before - 1, 0) / before;
       }
     },
-    types: ['sensor', 'runback.fail', 'pump.trip', 'pump.failStart', 'pump.degrade', 'mill.trip', 'fan.trip', 'leak.tube', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'check.stuck', 'valve.stuck']
+    types: ['sensor', 'runback.fail', 'pump.trip', 'pump.failStart', 'pump.degrade', 'mill.trip', 'fan.trip', 'leak.tube', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'check.stuck', 'valve.sticky', 'valve.stuck']
   });
 
   function createSteamSimulator(icId) {

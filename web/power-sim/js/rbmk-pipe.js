@@ -459,6 +459,7 @@
       + '<button type="button" id="ppVStop" data-vcmd="stop">停止</button>'
       + '<button type="button" id="ppVClose" data-vcmd="close">閉</button>'
       + '<button type="button" id="ppVCrew" data-vcmd="crew">現場</button>'
+      + '<button type="button" id="ppVRst" data-vcmd="reset">復帰</button>'
       + '</div><span class="pp-vctl-il" id="ppVIl" data-nolang>操作許可</span></div></div>';
   }
   function defaultSel(P) {
@@ -565,6 +566,7 @@
   function cmdAct(id, op) {
     var m;
     if (op === "crew") return "crew-" + id;
+    if (op === "reset") return "tqrst-" + id;
     if ((m = /^(sv|dv)(\d)$/.exec(id))) return "mcp-" + (m[1] === "sv" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
     if ((m = /^(fi|fo)(\d)$/.exec(id))) return "fw-" + (m[1] === "fi" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
     if ((m = /^(si|so)(\d)$/.exec(id))) return "sdc-" + (m[1] === "si" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
@@ -596,7 +598,7 @@
         lockOpen = "前後差圧 高 (ΔP " + dp.toFixed(2) + " MPa — 暖管バイパスで均圧)";
       }
     }
-    return { label: vtName(id) || id, pos: pos, go: go, pwr: pwr, fail: fail, dp: dp, powerLost: pwrLost, lockOpen: lockOpen, crew: cr ? (cr.at ? "at" : "go") : null, stuck: !!(bs.vstk && bs.vstk[id] != null) };
+    return { label: vtName(id) || id, pos: pos, go: go, pwr: pwr, fail: fail, dp: dp, powerLost: pwrLost, lockOpen: lockOpen, crew: cr ? (cr.at ? "at" : "go") : null, stuck: !!(bs.vstk && bs.vstk[id] != null), ot: !!(bs.vtq && bs.vtq[id] && bs.vtq[id].ot) };
   }
 
   function f0(v) { return String(Math.round(v)); }
@@ -751,6 +753,7 @@
       if (bO) bO.className = (info.go === 1 ? "on-o blk" : (info.go == null && pct >= 98 ? "on-o" : ""));
       if (bC) bC.className = (info.go === 0 ? "on-c blk" : (info.go == null && pct <= 2 ? "on-c" : ""));
       if (bS) bS.className = (info.go == null && pct > 2 && pct < 98 ? "on-m" : "");
+      var bR = document.getElementById("ppVRst"); if (bR) bR.className = info.ot ? "on-m blk" : "";
       var bW = document.getElementById("ppVCrew");
       if (bW) bW.className = info.crew ? (info.crew === "at" ? "on-m" : "on-m blk") : "";
       if (ilEl) {
@@ -759,6 +762,7 @@
         else if (info.crew === "at") msg = info.go == null ? "現場 手動ハンドル 操作可" : "手動 " + (info.go === 1 ? "開" : "閉") + "動作中 (" + pct + "%)";
         else if (info.crew === "go") msg = "現場員 移動中";
         else if (info.powerLost) { msg = info.powerLost; cls += " err"; }
+        else if (info.ot) { msg = "過トルク トリップ中 (復帰要)"; cls += " err"; }
         else if (info.lockOpen && pct < 98) { msg = "開阻止: " + info.lockOpen; cls += " ng"; }
         else if (info.go === 1) msg = "開動作中 (" + pct + "%)";
         else if (info.go === 0) msg = "閉動作中 (" + pct + "%)";

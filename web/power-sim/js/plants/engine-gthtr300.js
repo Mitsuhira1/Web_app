@@ -476,7 +476,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { tout: ['tCoreOut'], pressure: ['p'], tcomp: ['tCompIn'] },
-    types: ['sensor', 'he.leak', 'fan.loss', 'grid.sag', 'amb.hot', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'valve.stuck'],
+    types: ['sensor', 'he.leak', 'fan.loss', 'grid.sag', 'amb.hot', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'valve.sticky', 'valve.stuck'],
     onInject: function (e) {  },
     onClear: function (e) {  }
   });

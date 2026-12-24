@@ -100,7 +100,7 @@ console.log('=== 1号機 RBMK-1000 ===');
     if (typeof b.act(actOf(id, op)) !== 'string') bad.push(id + ':操作が通る');
     for (var j = 0; j < 45; j++) b.step(1, on6());
     if (Math.abs(b.valvePos(id) - p0) > 1e-6) bad.push(id + ':動いた');
-    b.valveUnstick(id);
+    b.valveUnstick(id); b.act('tqrst-' + id);   // 電動弁は過トルクの復帰が要る
     if (typeof b.act(actOf(id, op)) === 'string') bad.push(id + ':直しても効かない');
     for (j = 0; j < 45; j++) b.step(1, on6());
     if (Math.abs(b.valvePos(id) - (op === 'open' ? 1 : 0)) > 0.01) bad.push(id + ':直しても動かない ' + b.valvePos(id));
