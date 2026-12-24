@@ -50,7 +50,7 @@
     return m;
   }
   window.B7NaMimic = {
-    mount: function () { MP = mount("#priTab .tsmimic", buildPri); MS = mount("#sgTab .tsmimic", buildSec); },
+    mount: function () { MP = mount("#b7mp", buildPri); MS = mount("#b7ms", buildSec); },
     update: function (g) { if (MS) MS.set({ v: { iso0: !g.sgIsolated[0], iso1: !g.sgIsolated[1], iso2: !g.sgIsolated[2] } }); }
   };
 })();

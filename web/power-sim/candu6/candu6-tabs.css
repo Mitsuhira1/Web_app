@@ -27,7 +27,6 @@
 
 /* サブタブ 帯指示計 (.strip: edgemeter.js 自動目盛) */
 .c8v .strip{display:flex;align-items:center;gap:6px;margin:2px 0;min-height:24px}
-#tbTab .c8v .col:nth-child(1) .strip{margin:1px 0}   /* 一番下の脱塩器の窓が盤の外に出ないように詰める(2026-12-22) */
 .c8v .strip .nm{width:118px;flex:none;display:flex;align-items:center;gap:4px;overflow:hidden}
 .c8v .strip .tno{display:inline-block;background:#d9a91f;color:#141614;border:1px solid #352d14;
   font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-size:9px;line-height:11px;padding:0 3px;flex:none}
@@ -141,10 +140,10 @@
 .c8v .anng>span.on.rd:is(#_,*){background:radial-gradient(130% 170% at 50% 45%,#ff9a86 50%,#e0412b 100%);color:#111}
 .c8v .panel.grow:has(>.anng):is(#_,*){flex:none !important;height:auto !important;display:flex !important;flex-direction:column !important;min-height:0}
 .c8v .pps-cells.c3{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px !important}
-#sgTab .c8v .col:nth-child(2) .strip{margin:1px 0;min-height:22px}
-#sgTab .c8v .col:nth-child(2) .panel{padding:4px 7px}
+#priTab .c8v .pkc:nth-child(2) .strip,#tbTab .c8v .pkc:nth-child(1) .strip{margin:1px 0}   /* 4 つの欄を 1 列に入れるため、指示計の間を詰める(2026-12-24) */
+#tbTab .c8v .pkc>.panel:has(.spd-wrap):is(#_,*):is(#_,*){flex:none !important}
+#tbTab .c8v .pkc>.panel:has(.genlow):is(#_,*):is(#_,*){flex:1 0 auto !important;justify-content:space-between}
 #tbTab .c8v .gdials{margin:8px 0 10px}
 #tbTab .c8v .gdials svg{width:122px;height:122px}
 #tbTab .c8v .syncwrap{width:162px}
 #tbTab .c8v .syncwrap svg{width:162px;height:162px}
-#tbTab .c8v .panel.grow>.genlow:is(#_,*){margin:10px 0 8px;gap:20px}

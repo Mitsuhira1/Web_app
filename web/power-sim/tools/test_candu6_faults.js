@@ -76,9 +76,9 @@ async function ui(part) {
   ok(await p.evaluate(() => { const m = __c8bop.M; return !m.lube.run && !m.avr && !__c8bop.fc.state.cond.cw.some(c => c.run) && !candu6Sim().cwOn && candu6Sim().avrOk === false; }), '86 冷態を選ぶと補機も止まった状態');
   await act('slot-load-3'); await p.waitForTimeout(400); ok(await p.evaluate(() => { const m = __c8bop.M; return m.lube.run && !m.gland.run && __c8bop.fc.state.mu[0].run && candu6Sim().n > 0.3; }), '86 読込で補機の状態も戻る');
   // 80・81 ボタン
-  await open('cold'); await tab('pri'); await p.waitForTimeout(300); ok(/\bon\b/.test(await on('pri', 'gssS')), '80 冷態は「投入」が点く'); await p.click('#priTab [data-bact="gss-rel"]'); await p.waitForTimeout(400); ok(/blink/.test(await on('pri', 'gssR')), '80 解除の途中は「解除」が点滅');
+  await open('cold'); await tab('saf'); await p.waitForTimeout(300); ok(/\bon\b/.test(await on('saf', 'gssS')), '80 冷態は「投入」が点く'); await p.click('#safTab [data-bact="gss-rel"]'); await p.waitForTimeout(400); ok(/blink/.test(await on('saf', 'gssR')), '80 解除の途中は「解除」が点滅');
   await p.evaluate(() => { candu6Sim().modPoison = 0.5; });   // 解除の途中。1 に近いままだと、確かめる前に投入が終わることがある
-  await p.click('#priTab [data-bact="gss-set"]'); await p.waitForTimeout(400); ok(/blink/.test(await on('pri', 'gssS')) && /\bon\b/.test(await on('pri', 'poiOn')), '80 投入の途中は「投入」が点滅し、毒物の添加が入る'); await p.click('#priTab [data-bact="poi-off"]'); await p.waitForTimeout(400); ok(/\bon\b/.test(await on('pri', 'poiOff')), '81 毒物の添加を止められる');
+  await p.click('#safTab [data-bact="gss-set"]'); await p.waitForTimeout(400); ok(/blink/.test(await on('saf', 'gssS')) && /\bon\b/.test(await on('saf', 'poiOn')), '80 投入の途中は「投入」が点滅し、毒物の添加が入る'); await p.click('#safTab [data-bact="poi-off"]'); await p.waitForTimeout(400); ok(/\bon\b/.test(await on('saf', 'poiOff')), '81 毒物の添加を止められる');
   // 冷態からの復水系: 復水ポンプが空引きで止まらない
   for (const a of ['auxst-open', 'vb-close', 'cw-start-1', 'cw-start-2', 'cp-start-1', 'lube-start', 'ehc-start']) await act(a); await adv(60); await act('vp-start'); await act('gland-start'); await adv(1500, 30);
   const h = await p.evaluate(() => { const f = __c8bop.fc.state; return [f.cp[0].run, f.hw.level, f.da.level, candu6Sim().vacuum]; }); ok(h[0] && h[3] > 90, '82 冷態から復水ポンプが動き続け、真空が上がる', h.map(x => typeof x === 'number' ? x.toFixed(1) : x).join(' '));

@@ -1,4 +1,4 @@
-/* 7号機 GTHTR300 サブタブ (核計装・反応度 / 炉心・ヘリウム / 再生器・前置冷却器 / ガスタービン・発電機 / 停止系・保護 / 記録・保守) を 4〜6号機と同じ密度の盤にする。
+/* 7号機 GTHTR300 サブタブ (核計装・保護 / 炉心・ヘリウム / タービン・再生器 / 記録・保守) を 4〜6号機と同じ密度の盤にする。
  * 盤部品は 4〜6号機と同じ: 銘板・目盛付き帯指示計・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
  * 値はすべて engine-gthtr300.js から。軸振動・軸受温度だけはこのファイルの簡易モデル。 */
 (function () {
@@ -34,9 +34,9 @@
       (dig ? '<span class="dig"><span data-bv="' + dig + '">0</span><span class="unit">' + unit + '</span></span>' : '') + '</div>';
   }
   function ttl(t, tag, extra) { return '<div class="pttl"><span class="mp">' + t + '</span><span class="tagplate">' + tag + '</span>' + (extra || '') + '</div>'; }
-  function rec(id, tag, pens, below) {
-    return '<div class="panel grow">' + ttl('記録計', tag) + '<div class="tleg">' + pens.map(function (p) { return '<span class="lab"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }).join('') +
-      '</div><div class="tbox"><canvas id="' + id + '"></canvas></div>' + (below || '') + '</div>';
+  function rec(id, tag, pens, below) {   // 小さい記録計(左に札と凡例、右に紙)
+    return '<div class="panel mrecp' + (below ? '' : ' cap') + '"><div class="mrec"><div class="mrecl">' + ttl('記録計', tag) + '<div class="tleg">' + pens.map(function (p) { return '<span class="lab"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }).join('') +
+      '</div></div><div class="mrecb"><div class="tbox"><canvas id="' + id + '"></canvas></div></div></div>' + (below || '') + '</div>';
   }
   function ann(tag, it) {
     return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/АЗ 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^ПЗ|УПЗ/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
@@ -70,34 +70,34 @@
   var pri = '<div class="c8v"><div class="vgrid g3p">';
   pri += '<div class="col"><div class="panel fix">' + ttl('炉心温度', '21-40') + strip('21-02', '燃料 (最高)', 'tF', 0, 1500, '℃', rzH(83)) + strip('21-03', '黒鉛 (平均)', 'tG', 0, 1100, '℃', rzH(91)) +
     strip('21-04', '炉入口 He', 'tIn', 0, 700, '℃') + strip('21-05', '炉出口 He', 'tOut', 0, 950, '℃', rzH(92)) + strip('21-06', '炉内 温度上昇', 'dT', 0, 400, '℃') +
-    '<div class="fz">' + kv('出口設定', 'toSet', '℃') + kv('中性子出力', 'nP', '%') + '</div></div>' + rec('c8trP', '21-21', [['炉出口', '#b8321f'], ['炉入口', '#27407e'], ['燃料', '#2d7a36'], ['黒鉛', '#8a5a14']]) + '</div>';
+    '<div class="fz">' + kv('出口設定', 'toSet', '℃') + kv('中性子出力', 'nP', '%') + '</div></div>' + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('ヘリウム 1 次系', '22-40') + strip('22-07', 'He 圧力', 'p', 0, 8, 'MPa', rzH(91)) + strip('22-03', 'He 流量', 'flow', 0, 500, 'kg/s') +
     strip('22-04', '在庫量', 'inv', 0, 110, '%') + strip('22-05', '在庫量 目標', 'invT', 0, 110, '%') + strip('22-06', 'He 貯蔵タンク', 'tank', 0, 100, '%', rzL(10)) +
     '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="spd-left" style="flex:none"><div class="pps-cells">' + cell('在庫量 制御', 'iv-man', '手動', 'ivM', 'iv-auto', '自動', 'ivA') + '</div></div><div class="ma-bank"><div class="ma" data-ma="g10iv"></div></div></div></div>' +
     ann('22-41', [['He 圧力 高', 'anZ1'], ['He 圧力 低', 'anZ2'], ['He 流量 低', 'anZ3'], ['インベントリ 手動', 'anZ4'], ['貯蔵タンク 低', 'anZ5'], ['貯蔵タンク 高', 'anZ6'], ['在庫量 偏差 大', 'anZ7'], ['炉出口 温度 高', 'anZ8']]) +
-    rec('c8trZ', '22-42', [['He 圧力', '#b8321f'], ['He 流量', '#27407e'], ['在庫量', '#2d7a36'], ['He 貯蔵タンク', '#8a5a14']]) + '</div>';
+    '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('停止時冷却系 SCS', '34-11') + strip('34-12', '崩壊熱', 'dH', 0, 45, 'MW') + strip('34-13', '黒鉛 (平均)', 'tG', 0, 1100, '℃') +
     '<div class="pps-cells">' + cell('SCS', 'scs-on', '起動', 'scsOn', 'scs-off', '停止', 'scsOff', null, null, 1) + '</div></div>';
   pri += '<div class="panel fix">' + ttl('炉容器冷却系 VCS (受動)', '34-21') + strip('34-22', 'VCS 除熱', 'vcs', 0, 6, 'MW') +
     '<div class="pps-cells"><div><span class="lab">VCS</span><span class="grow">' + ind('常時 運転', 'vcsOn', 'gn') + '</span></div></div></div>' +
     ann('34-31', [['SCS 運転', 'anQ1'], ['VCS 運転', 'anQ2'], ['黒鉛 温度 高', 'anQ3'], ['燃料 温度 高', 'anQ4'], ['崩壊熱 除去 中', 'anQ5'], ['炉心 ΔT 大', 'anQ6'], ['炉入口 温度 高', 'anQ7'], ['炉出口 温度 低', 'anQ8']]) +
-    rec('c8trQ', '34-41', [['崩壊熱', '#b8321f'], ['VCS 除熱', '#27407e'], ['黒鉛', '#2d7a36']]) + '</div>';
+    '</div>';
   pri += '</div></div>';
 
   /* ---- 再生器・前置冷却器 ---- */
   var sg = '<div class="c8v"><div class="vgrid g3p">';
   sg += '<div class="col"><div class="panel fix">' + ttl('再生熱交換器 (温度効率 95%)', '23-01') + strip('23-02', '高温側 入口', 'tTo', 0, 700, '℃', rzH(91)) + strip('23-03', '高温側 出口', 'tRo', 0, 700, '℃') +
     strip('23-04', '低温側 入口', 'tCo', 0, 700, '℃') + strip('23-05', '低温側 出口', 'tRh', 0, 700, '℃') + '<div class="fz">' + kv('交換熱量', 'qRec', 'MW') + kv('温度効率', 'eRec', '%') + '</div></div>' +
-    rec('c8trS', '23-21', [['高温側 入口', '#b8321f'], ['高温側 出口', '#27407e'], ['低温側 入口', '#2d7a36'], ['低温側 出口', '#8a5a14']]) + '</div>';
+    '</div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('前置冷却器 (乾式空冷)', '24-01') + strip('24-02', '除熱', 'qPc', 0, 400, 'MW') + strip('24-03', '入口 He', 'tRo', 0, 300, '℃') +
     strip('24-04', '圧縮機 入口', 'tCi', 0, 60, '℃', rzH(67)) + '<div class="pps-cells winb c4">';
   for (i = 1; i <= 4; i++) sg += cell('送風機 ' + i, 'fan-start-' + i, '起動', 'fn' + i + 'On', 'fan-stop-' + i, '停止', 'fn' + i + 'Off', null, null, 1);
   sg += '</div><div class="fz">' + kv('運転台数', 'fanN', '台') + kv('外気', 'amb', '℃') + '</div></div>' + ann('25-21', [['ファン 停止 あり', 'anF1'], ['ファン 全停', 'anF2'], ['圧縮機 入口 温度 高', 'anF3'], ['前置冷却 除熱 低', 'anF4'], ['送風機 1 停止', 'anF5'], ['送風機 2 停止', 'anF6'], ['送風機 3 停止', 'anF7'], ['送風機 4 停止', 'anF8'], ['圧縮機 入口 温度 低', 'anF9'], ['前置冷却器 入口 温度 高', 'anFA'], ['除熱 過大', 'anFB'], ['外気 温度 高', 'anFC']]) +
-    rec('c8trF', '24-21', [['除熱', '#b8321f'], ['圧縮機 入口', '#27407e'], ['送風機', '#2d7a36']]) + '</div>';
+    '</div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('バイパス弁 (圧縮機出口 → 前置冷却器)', '22-21') + strip('22-24', '開度', 'by', 0, 100, '%', rzH(5)) + strip('22-23', '回転数', 'rpm', 0, 4000, 'rpm', rzH(95)) +
     '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="spd-left" style="flex:none"><div class="pps-cells">' + cell('制御', 'by-man', '手動', 'byM', 'by-auto', '自動', 'byA') + '</div></div><div class="ma-bank"><div class="ma" data-ma="g10by"></div></div></div></div>' +
     ann('22-31', [['バイパス弁 開', 'anB1'], ['バイパス 手動', 'anB2'], ['再生器 入口 温度 高', 'anB3'], ['タービン 出口 温度 高', 'anB4'], ['バイパス弁 全開', 'anB5'], ['再生器 温度効率 低', 'anB6'], ['再生器 出口 温度 高', 'anB7'], ['炉入口 温度 低', 'anB8'], ['過速度 防止 動作', 'anB9']]) +
-    rec('c8trB', '22-51', [['バイパス弁', '#b8321f'], ['回転数', '#27407e'], ['高温側 入口', '#2d7a36']]) + '</div>';
+    '</div>';
   sg += '</div></div>';
 
   /* ---- ガスタービン・発電機 ---- */
@@ -107,7 +107,7 @@
   tb += '<div class="panel fix">' + ttl('圧縮機 (20 段)', '51-20') + strip('51-25', '入口', 'tCi', 0, 60, '℃', rzH(67)) + strip('51-23', '出口', 'tCo', 0, 300, '℃') +
     strip('51-24', '圧縮機 仕事', 'wC', 0, 500, 'MW') + '<div class="fz">' + kv('正味', 'netW', 'MW') + kv('サイクル効率', 'eta', '%') + '</div></div>';
   tb += '<div class="panel fix">' + ttl('軸振動・軸受', '52-21') + strip('52-22', '軸振動', 'vib', 0, 10, 'mm/s', rzH(70)) + strip('52-23', '軸受温度', 'brgT', 0, 120, '℃', rzH(75)) + '</div>' + ann('52-31', [['軸振動 高', 'anC1'], ['軸受 温度 高', 'anC2'], ['過速度', 'anC3'], ['危険速度 域', 'anC4'], ['軸振動 高高', 'anC5'], ['軸受 温度 高高', 'anC6'], ['低速', 'anC7'], ['圧縮機 出口 温度 高', 'anC8'], ['圧縮機 仕事 過大', 'anC9'], ['タービン 入口 温度 高', 'anCA'], ['タービン 仕事 低', 'anCB'], ['サージ 余裕 低', 'anCC']]) +
-    rec('c8trC', '51-31', [['炉出口', '#b8321f'], ['高温側 入口', '#27407e'], ['低温側 入口', '#2d7a36'], ['圧縮機 入口', '#8a5a14']]) + '</div>';
+    '</div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('起動・負荷制御 (3600 rpm)', '53-01') + '<div class="fz">' + kv('回転数', 'rpm', 'rpm') + kv('負荷 指令', 'ldRef', 'MW') + '</div>' +
     '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells">' + cell('起動装置 SFC', 'sfc-off', '切', 'sfcOff', 'sfc-on', '入', 'sfcOn') +
     '<div><span class="lab">ガスタービン</span><span class="brow b2"><button data-bact="tg-trip" data-lens="rd" data-bo="tgTr">トリップ</button><button data-bact="tg-reset">GT 復帰</button></span></div>' +
@@ -148,14 +148,14 @@
     '<div><span class="lab">VCS</span><span class="grow">' + ind('常時 運転', 'vcsOn', 'gn') + '</span></div></div></div>';
   saf += '<div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(91)) + strip('62-33', '炉出口 温度', 'tOut', 0, 950, '℃', rzH(94)) +
     strip('62-34', '燃料 温度', 'tF', 0, 1500, '℃', rzH(93)) + strip('62-35', 'He 圧力', 'p', 0, 8, 'MPa', rzH(95)) + strip('62-36', 'He 流量', 'flow', 0, 500, 'kg/s') + '</div>' +
-    rec('c8trA', '62-41', [['中性子出力', '#b8321f'], ['炉出口', '#27407e'], ['He 圧力', '#2d7a36'], ['He 流量', '#8a5a14']]) + '</div>';
-  saf += '<div class="col">' + rec('c8trY', '63-51', [['中性子出力', '#b8321f'], ['燃料', '#27407e'], ['RSS', '#2d7a36'], ['制御棒 炉心側', '#8a5a14']]) + '</div>';
+    '</div>';
   saf += '</div></div>';
 
   /* ---- 記録・保守 ---- */
   var PENS = [['中性子出力', '%', 0, 120, '#b8321f', 'nP'], ['炉出口', '℃', 0, 950, '#27407e', 'tOut'], ['炉入口', '℃', 0, 700, '#4f7fc4', 'tIn'], ['燃料', '℃', 0, 1500, '#2d7a36', 'tF'],
     ['He 圧力', 'MPa', 0, 8, '#8a5a14', 'p'], ['He 流量', 'kg/s', 0, 500, '#6a3d8f', 'flow'], ['在庫量', '%', 0, 110, '#1f7a75', 'inv'], ['バイパス弁', '%', 0, 100, '#a0662a', 'by'],
-    ['電気出力', 'MW', 0, 300, '#c0398a', 'mw'], ['回転数', 'rpm', 0, 4000, '#555a5e', 'rpm'], ['圧縮機 入口', '℃', 0, 60, '#3b6e2a', 'tCi'], ['Xe', '比', 0, 2.5, '#9a7d16', 'xe']];
+    ['電気出力', 'MW', 0, 300, '#c0398a', 'mw'], ['回転数', 'rpm', 0, 4000, '#555a5e', 'rpm'], ['圧縮機 入口', '℃', 0, 60, '#3b6e2a', 'tCi'], ['Xe', '比', 0, 2.5, '#9a7d16', 'xe'],
+    ['中性子出力 (lg)', 'lg', -8, 1, '#2d7a36', 'lgN'], ['黒鉛', '℃', 0, 1100, '#c0398a', 'tG'], ['再生器 高温側 入口', '℃', 0, 700, '#b8321f', 'tTo'], ['再生器 高温側 出口', '℃', 0, 700, '#1f7a75', 'tRo'], ['再生器 低温側 入口', '℃', 0, 700, '#9a7d16', 'tCo'], ['再生器 低温側 出口', '℃', 0, 700, '#8a5a14', 'tRh'], ['He 貯蔵タンク', '%', 0, 100, '#555a5e', 'tank'], ['軸振動', 'mm/s', 0, 10, '#27407e', 'vib'], ['正味出力', 'MW', -300, 300, '#a0662b', 'netW'], ['制御棒 炉心側', '%', 0, 100, '#4f7fc4', 'ri'], ['RSS', '%', 0, 100, '#6a3d8f', 'rss'], ['崩壊熱', 'MW', 0, 45, '#3b6e2a', 'dH'], ['VCS 除熱', 'MW', 0, 6, '#2d7a36', 'vcs']];
   var penOn; try { penOn = JSON.parse(localStorage.getItem('pps-g10-pens')); } catch (e) { penOn = null; }
   if (!Array.isArray(penOn) || penOn.length !== PENS.length) penOn = PENS.map(function (p, j) { return [0, 1, 4, 8].indexOf(j) >= 0; });
   var recH = '<div class="c8v"><div class="vgrid g2r">';
@@ -167,8 +167,16 @@
   for (i = 1; i <= 3; i++) recH += '<div><span class="lab">枠 ' + i + '</span><span class="brow b2"><button data-bact="slot-save-' + i + '">保存</button><button data-bact="slot-load-' + i + '">読込</button></span><span class="lab slotinfo" data-slot="' + i + '">空</span></div>';
   recH += '</div></div></div></div></div>';
 
-  $('nisTab').innerHTML = nis; $('priTab').innerHTML = pri; $('sgTab').innerHTML = sg; $('tbTab').innerHTML = tb; $('safTab').innerHTML = saf; $('recTab').innerHTML = recH;
-  ['priTab', 'sgTab', 'tbTab', 'nisTab', 'safTab', 'recTab'].forEach(function (id) { $(id).style.padding = '0'; });
+  /* ---- 欄の割り付け(列ごとに上から。js/pack.js) ---- */
+  var LAYOUT = {
+    nis: [['13-31', '13-34', '13-41', '13-82', '13-91'], ['13-51', '13-61', '13-71', '13-15'], ['63-11', '63-12', '13-81']],
+    pri: [['21-40', '22-40', '22-41'], ['34-11', '34-21', '34-31', '63-41', '63-21'], ['62-31', '22-21', '22-31', '63-31']],
+    tb: [['51-10', '51-20', '52-21', '52-31', '55-01'], ['53-01', '54-01', '54-21'], ['23-01', '24-01', '25-21', '55-21']]
+  };
+  var packed = window.PPSPack('c8v', { nis: nis, pri: pri, sg: sg, tb: tb, saf: saf }, LAYOUT);
+  Object.keys(packed).forEach(function (v) { $(v + 'Tab').innerHTML = packed[v]; });
+  $('recTab').innerHTML = recH;
+  ['priTab', 'tbTab', 'nisTab', 'recTab'].forEach(function (id) { $(id).style.padding = '0'; });
   if (window.PPSMA && PPSMA.scan) PPSMA.scan(document);
   if (window.PPDial) {
     PPDial.fill('c8dHz', { min: 55, max: 65, major: 2, minor: 4, unit: 'Hz', digits: 0 });
@@ -265,19 +273,8 @@
   function P(lo, hi, unit, color, f, dec) { return { lo: lo, hi: hi, unit: unit, color: color, get: f, dec: dec || 0 }; }
   function G(k) { return function (p) { return p[k]; }; }
   var TR = {
-    c8trC: [P(0, 950, '℃', '#b8321f', G('tOut')), P(0, 700, '℃', '#27407e', G('tTo')), P(0, 300, '℃', '#2d7a36', G('tCo')), P(0, 60, '℃', '#8a5a14', G('tCi'))],
-    c8trL: [P(-2, 2, '%/s', '#b8321f', G('lr'), 1), P(0, 700, 'MW', '#27407e', G('th')), P(0, 45, 'MW', '#2d7a36', G('dH'))],
     c8trN: [P(-8, 1, 'lg', '#b8321f', G('lgN')), P(0, 120, '%', '#27407e', G('nP')), P(0, 2.5, '比', '#2d7a36', G('xe'), 1), P(0, 100, '%', '#8a5a14', G('ri'))],
-    c8trP: [P(0, 950, '℃', '#b8321f', G('tOut')), P(0, 700, '℃', '#27407e', G('tIn')), P(0, 1500, '℃', '#2d7a36', G('tF')), P(0, 1100, '℃', '#8a5a14', G('tG'))],
-    c8trZ: [P(0, 8, 'MPa', '#b8321f', G('p'), 1), P(0, 500, 'kg/s', '#27407e', G('flow')), P(0, 110, '%', '#2d7a36', G('inv')), P(0, 100, '%', '#8a5a14', G('tank'))],
-    c8trQ: [P(0, 45, 'MW', '#b8321f', G('dH')), P(0, 6, 'MW', '#27407e', G('vcs'), 1), P(0, 1100, '℃', '#2d7a36', G('tG'))],
-    c8trS: [P(0, 700, '℃', '#b8321f', G('tTo')), P(0, 700, '℃', '#27407e', G('tRo')), P(0, 700, '℃', '#2d7a36', G('tCo')), P(0, 700, '℃', '#8a5a14', G('tRh'))],
-    c8trF: [P(0, 400, 'MW', '#b8321f', G('qPc')), P(0, 60, '℃', '#27407e', G('tCi')), P(0, 4, '台', '#2d7a36', G('fanN'))],
-    c8trB: [P(0, 100, '%', '#b8321f', G('by')), P(0, 4000, 'rpm', '#27407e', G('rpm')), P(0, 700, '℃', '#2d7a36', G('tTo'))],
-    c8trG: [P(0, 300, 'MW', '#b8321f', G('mw')), P(0, 4000, 'rpm', '#27407e', G('rpm')), P(0, 700, 'MWt', '#2d7a36', G('th'))],
     c8trT: [P(0, 4000, 'rpm', '#b8321f', G('rpm')), P(0, 10, 'mm/s', '#27407e', G('vib')), P(-300, 300, 'MW', '#2d7a36', G('netW')), P(0, 300, 'MW', '#8a5a14', G('mw'))],
-    c8trA: [P(0, 120, '%', '#b8321f', G('nP')), P(0, 950, '℃', '#27407e', G('tOut')), P(0, 8, 'MPa', '#2d7a36', G('p'), 1), P(0, 500, 'kg/s', '#8a5a14', G('flow'))],
-    c8trY: [P(0, 120, '%', '#b8321f', G('nP')), P(0, 1500, '℃', '#27407e', G('tF')), P(0, 100, '%', '#2d7a36', G('rss')), P(0, 100, '%', '#8a5a14', G('ri'))]
   };
 
   /* ---------------- 表示 ---------------- */
@@ -293,7 +290,7 @@
   }
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState();
-    var tab = ['nisTab', 'priTab', 'sgTab', 'tbTab', 'safTab', 'recTab'].filter(vis)[0]; if (!tab) return;
+    var tab = ['nisTab', 'priTab', 'tbTab', 'recTab'].filter(vis)[0]; if (!tab) return;
     var root = $(tab), n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e9), 0, 6), per = g.period > 0 && g.period < 9999 ? g.period : null;
     var NUM = cur(g);
     NUM.su1 = lgS; NUM.su2 = clamp(lgS - 0.03, 0, 6); NUM.pa = NUM.nP * 1.01; NUM.pb = NUM.nP; NUM.pc = NUM.nP * 0.99;
@@ -341,7 +338,7 @@
     }
     if (tab === 'recTab') {
       var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.gthtrHms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));
-      TR.c8trR = PENS.filter(function (p, k) { return penOn[k]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], G(p[5]), p[1] === 'MPa' || p[1] === '比' ? 1 : 0); });
+      TR.c8trR = PENS.filter(function (p, k) { return penOn[k]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], G(p[5]), /^(MPa|比|m|lg|mm\/s|%\/s)$/.test(p[1]) ? 1 : 0); });
     }
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });
   }

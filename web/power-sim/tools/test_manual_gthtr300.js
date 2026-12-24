@@ -21,10 +21,13 @@ anns.forEach(([t, w]) => { const d = docOf(21 + order.indexOf(t)); if (!d.includ
   const p = n.replace(/高高$/, ""); if (!d.includes(n) && !(/^送風機[1-4]停止$/.test(n) && d.includes("送風機1〜4停止")) && !(p !== n && d.includes(p + "高・高高")) && !d.includes(n.replace(/高$/, "高・高高"))) lost.push(t + n); }); });
 ok(anns.length === 8 && !lost.length, `ほかの盤の警報窓 ${anns.length} 面 ${na} 枚 ${lost.join(" ")}`);
 // 盤の番号
-const cut = (a, b) => tabs.slice(tabs.indexOf(`var ${a} =`), b ? tabs.indexOf(`var ${b} =`) : tabs.indexOf("$('nisTab').innerHTML"));
-const PAN = { "核計装": cut("nis", "pri"), "炉心": cut("pri", "sg"), "再生器": cut("sg", "tb"), "タービン": cut("tb", "saf"), "停止系": cut("saf") }; PAN["記録"] = PAN["停止系"];
+// 各画面にある欄(tabs.js の LAYOUT)ごとに、欄の原稿(番号の札から次の欄の札まで)を集める
+const LAY = eval("(" + tabs.match(/LAYOUT = (\{[^]*?\n  \})/)[1] + ")"), src0 = tabs.slice(0, tabs.indexOf("---- 記録"));
+const heads = Object.values(LAY).flat(2).map(t => [t, Math.min(...["'" + t + "'", ">" + t + "<"].map(q => src0.indexOf(q)).filter(i => i >= 0))]).sort((a, b) => a[1] - b[1]);
+const view = v => LAY[v].flat().map(t => { const i = heads.findIndex(h => h[0] === t); return src0.slice(heads[i][1], (heads[i + 1] || [])[1]); }).join("\n");
+const PAN = { "核計装": view("nis"), "炉心": view("pri"), "タービン": view("tb"), "記録": tabs.slice(tabs.indexOf("var recH"), tabs.indexOf("LAYOUT = ")) };
 const main = html + ui; let prev = "", end = -1; const seen = new Set(), miss = new Set();
-for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(核計装|炉心|再生器|タービン|停止系|記録)?( ?)(?<![\d-])(\d\d-\d\d|63-1)(?![\d-])/g)) {
+for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(核計装|炉心|タービン|記録)?( ?)(?<![\d-])(\d\d-\d\d|63-1)(?![\d-])/g)) {
   const p = m[1] && m[2] ? m[1] : m.index === end + 1 && m.input[end] === "・" ? prev : "", src = p ? PAN[p] : main; seen.add(p + m[3]); if (!src.includes(m[3])) miss.add(k + ":" + p + " " + m[3]);
   prev = p; end = m.index + m[0].length;   // 「炉心 22-05・22-06」の後ろの番号は、前と同じ盤
 }

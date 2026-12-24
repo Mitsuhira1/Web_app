@@ -129,6 +129,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="./bn800-tabs.css">
+<link rel="stylesheet" href="../css/pack.css">
 <link rel="stylesheet" href="../css/np-main.css">
 <style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}
 .pps-scope .b7s{display:grid;grid-template-columns:minmax(0,1fr) 96px 78px;gap:5px;align-items:center;margin-bottom:2px}
@@ -187,7 +188,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
  <span class="dcs-lab">負荷設定</span><div class="hwin num dcs-val"><span id="hLoad">880</span><small>MWe</small></div>
  <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / CORE">核計装・炉心</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="PRIMARY SODIUM / IHX">1次系・IHX</button><button class="tabbtn dcs-tab" data-view="sg" data-dcs-en="SECONDARY SODIUM / SG">2次系・SG</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="SAFETY / PROTECTION">安全系・保護</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / CORE">核計装・炉心</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="PRIMARY / SECONDARY SODIUM">1次・2次 Na系</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="SAFETY / SODIUM AUXILIARIES">安全系・Na補機</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
@@ -333,7 +334,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
 <script src="./bn800-ui.js"></script>
 <script src="../js/mimic.js"></script>
 <script src="./bn800-namimic.js"></script>
-<script src="../js/pr-lamps.js"></script><script src="./bn800-tabs.js"></script>
+<script src="../js/pr-lamps.js"></script><script src="../js/pack.js"></script><script src="./bn800-tabs.js"></script>
 <script src="./bn800-turbmimic.js"></script>
 <script src="../js/np-sysdiag.js"></script>
 <script src="../js/i18n-page.js"></script>

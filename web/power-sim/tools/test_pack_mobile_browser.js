@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const { existsSync } = require('fs'), path = require('path');
 const A = process.argv.slice(2), U0 = process.env.PPS_URL || 'http://127.0.0.1:8400/power-sim/';
-const PL = (A.length ? A : ['pwr', 'bwr', 'bn800', 'candu6', 'vver1200', 'gthtr300', 'steam', 'gtcc']).filter(u => existsSync(path.join(__dirname, '..', u, 'index.html')));
+const PL = (A.length ? A : ['pwr', 'bwr', 'bn800', 'candu6', 'vver1200', 'gthtr300', 'steam', 'gtcc']).filter(u => existsSync(path.join(__dirname, "..", u, "index.html")));
 (async()=>{const b=await chromium.launch();const U=PL;let ng=0,seen=0;for(let k=0;k<U.length;k+=3)await Promise.all(U.slice(k,k+3).map(async u=>{const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const p=await c.newPage(),o=[];p.on('pageerror',e=>{ng++;console.log('NG',u,e.message)});await p.goto(U0+u+'/?ic=rated&lang=ja');await p.waitForTimeout(2500);
 const n=await p.evaluate(()=>{document.querySelectorAll('.ppf-ov').forEach(e=>e.remove());return document.querySelectorAll('button.dcs-tab').length});
 for(let i=1;i<n-1;i++){const r=await p.evaluate(async i=>{const t=document.querySelectorAll('button.dcs-tab')[i];t.click();await new Promise(r=>setTimeout(r,500));const ps=[...document.querySelectorAll('.pk .panel')].filter(e=>e.getClientRects().length);

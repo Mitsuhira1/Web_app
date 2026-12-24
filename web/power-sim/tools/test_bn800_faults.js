@@ -71,10 +71,10 @@ async function ui() {
   await act('slot-load-3'); await p.waitForTimeout(400);
   ok(await p.evaluate(() => { const m = __b7bop.M; return m.lube.run && !m.gland.run && m.ct[0].on && !m.ct[1].on && bn800Sim().arVent && __b7bop.fc.state.cond.cw.some(c => c.run) && bn800Sim().n > 0.3; }), '読込で補機の状態も戻る');
   // ドレン・充填のボタン
-  await open('cold'); await tab('2次系・SG'); await act('sec-drain-0'); await p.waitForTimeout(500);
-  const bl = k => p.evaluate(k => { const e = document.querySelector('#sgTab [data-bo="' + k + '"]'); return (e.classList.contains('on') ? 'on' : '') + (e.classList.contains('blink') ? ' blink' : ''); }, k);
+  await open('cold'); await tab('1次・2次 Na系'); await act('sec-drain-0'); await p.waitForTimeout(500);
+  const bl = k => p.evaluate(k => { const e = document.querySelector('#priTab [data-bo="' + k + '"]'); return (e.classList.contains('on') ? 'on' : '') + (e.classList.contains('blink') ? ' blink' : ''); }, k);
   ok(await bl('sdr0') === 'on blink', 'ドレンの途中は「ドレン」が点滅', await bl('sdr0')); await p.evaluate(() => { for (let i = 0; i < 1300; i++) bn800Sim().step(1, 1); }); await p.waitForTimeout(400); ok(await bl('sdr0') === 'on' && await bl('sfl0') === '', 'ドレン完了で点灯');
-  await p.click('#sgTab [data-bact="sec-fill-0"]'); await p.waitForTimeout(400); ok(await bl('sfl0') === 'on blink' && await bl('sdr0') === '', '充填の途中は「充填」が点滅', await bl('sfl0'));
+  await p.click('#priTab [data-bact="sec-fill-0"]'); await p.waitForTimeout(400); ok(await bl('sfl0') === 'on blink' && await bl('sdr0') === '', '充填の途中は「充填」が点滅', await bl('sfl0'));
   await b.close();
 }
 (async () => { if (mode !== 'ui') calc(); if (mode !== 'calc') await ui(); console.log(ng ? 'NG ' + ng : 'すべて ok'); process.exit(ng ? 1 : 0); })();

@@ -139,5 +139,6 @@
 .c8v .anng>span.on:is(#_,*){background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%);color:#111;text-shadow:none;box-shadow:inset 0 0 9px rgba(120,55,0,.30)}
 .c8v .anng>span.on.rd:is(#_,*){background:radial-gradient(130% 170% at 50% 45%,#ff9a86 50%,#e0412b 100%);color:#111}
 .c8v .panel.grow:has(>.anng):is(#_,*){flex:none !important;height:auto !important;display:flex !important;flex-direction:column !important;min-height:0}
-#tbTab .c8v .panel.grow>.genlow:is(#_,*){margin:auto 0}
-
+#nisTab .c8v .pkc:nth-child(1) .strip{margin:1px 0}   /* 6 つの欄を 1 列に入れるため、指示計の間を詰める(2026-12-24) */
+#tbTab .c8v .pkc:has(>.mrecp)>.panel:is(#_,*):is(#_,*){flex:none !important}
+#tbTab .c8v .pkc>.panel.mrecp.cap:is(#_,*):is(#_,*){flex:1 1 0 !important}   /* 残りの高さだけの小さい記録計 */

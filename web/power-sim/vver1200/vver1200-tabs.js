@@ -1,4 +1,4 @@
-/* 6号機 VVER-1200 サブタブ (核計装・反応度 / 1次系・加圧器 / SG・給水 / タービン・復水器 / 保護 АЗ・ПЗ / 記録・保守) を 4・5号機と同じ密度の盤にする。
+/* 6号機 VVER-1200 サブタブ (核計装・反応度 / 1次系・SG / タービン・復水器 / 保護 АЗ・ПЗ / 記録・保守) を 4・5号機と同じ密度の盤にする。
  * 盤部品は 4・5号機と同じ: 銘板・目盛付き帯指示計 (edgemeter.js)・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
  * 復水・純水・脱気器・循環水は全号機共通の PPBopCommon.createFeedCond を VVER-1200 の蒸気・給水流量で動かす。タービン補機はこのファイルのモデル。 */
 (function () {
@@ -71,9 +71,9 @@
       (dig ? '<span class="dig"><span data-bv="' + dig + '">0</span><span class="unit">' + unit + '</span></span>' : '') + '</div>';
   }
   function ttl(t, tag, extra) { return '<div class="pttl"><span class="mp">' + t + '</span><span class="tagplate">' + tag + '</span>' + (extra || '') + '</div>'; }
-  function rec(id, tag, pens, below) {
-    return '<div class="panel grow">' + ttl('記録計', tag) + '<div class="tleg">' + pens.map(function (p) { return '<span class="lab"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }).join('') +
-      '</div><div class="tbox"><canvas id="' + id + '"></canvas></div>' + (below || '') + '</div>';
+  function rec(id, tag, pens, below) {   // 小さい記録計(左に札と凡例、右に紙)
+    return '<div class="panel mrecp' + (below ? '' : ' cap') + '"><div class="mrec"><div class="mrecl">' + ttl('記録計', tag) + '<div class="tleg">' + pens.map(function (p) { return '<span class="lab"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }).join('') +
+      '</div></div><div class="mrecb"><div class="tbox"><canvas id="' + id + '"></canvas></div></div></div>' + (below || '') + '</div>';
   }
   function ann(tag, it) {
     return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/АЗ 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^ПЗ|УПЗ/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
@@ -134,7 +134,6 @@
     strip('31-20', '崩壊熱', 'dH', 0, 220, 'MW') + '</div>';
   pri += '<div class="panel fix">' + ttl('余熱除去', '34-10') + strip('34-02', '冷却材 平均', 'tCool2', 0, 340, '℃') +
     '<div class="pps-cells">' + cell('余熱除去 ポンプ', 'rhr-on', '入', 'rhrOn', 'rhr-off', '切', 'rhrOff', null, null, 1) + '</div></div>' + ann('31-53', [['1 次 圧力 高', 'anZ1'], ['1 次 圧力 低', 'anZ2'], ['加圧器 水位 高', 'anZ3'], ['加圧器 水位 低', 'anZ4'], ['ヒータ 全出力', 'anZ5'], ['スプレイ 作動', 'anZ6'], ['圧力制御 手動', 'anZ7'], ['水位制御 手動', 'anZ8']]) + '</div>';
-  pri += '<div class="col">' + rec('c8trP', '31-51', [['炉出口', '#b8321f'], ['炉入口', '#27407e'], ['1 次 圧力', '#2d7a36'], ['加圧器 水位', '#8a5a14']]) + '</div>';
   pri += '</div></div>';
 
   /* ---- SG・給水 ---- */
@@ -168,7 +167,7 @@
   for (i = 0; i < 4; i++) sg += cell('ПГ-' + (i + 1), 'ms-open-' + i, '開', 'msO' + i, 'ms-close-' + i, '閉', 'msC' + i);
   sg += '</div></div></div>';
   sg += '<div class="col">' + ann('37-21', [['SG 水位 高', 'anF1'], ['SG 水位 低', 'anF2'], ['主蒸気 圧力 高', 'anF3'], ['主蒸気 圧力 低', 'anF4'], ['БРУ-К 開', 'anF5'], ['БРУ-А 開', 'anF6'], ['MSIV 閉', 'anF7'], ['補助給水 運転', 'anF8'], ['給水ポンプ 停止', 'anF9'], ['給水制御 手動', 'anFA'], ['SG 水位 低低', 'anFB'], ['主蒸気 圧力 低低', 'anFC']]) +
-    rec('c8trS', '36-41', [['SG 水位 平均', '#b8321f'], ['主蒸気 圧力', '#2d7a36'], ['給水 流量', '#8a5a14'], ['脱気器 水位', '#27407e']]) + '</div>';
+    '</div>';
   sg += '</div></div>';
 
   /* ---- タービン・復水器 ---- */
@@ -212,7 +211,7 @@
     cell('補給 1', 'mu-start-1', '起動', 'mu1On', 'mu-stop-1', '停止', 'mu1Off', null, null, 1) + cell('補給 2', 'mu-start-2', '起動', 'mu2On', 'mu-stop-2', '停止', 'mu2Off', null, null, 1) + '</div></div>';
   tb += '<div class="panel fix">' + ttl('復水器 蒸気放出 БРУ-К', '42-11') + strip('42-12', '主蒸気 圧力', 'stP', 0, 9, 'MPa', rzH(81)) + strip('42-13', 'БРУ-К 流量', 'bkF', 0, 4000, 't/h') +
     '<div class="ma-bank" style="margin-top:4px"><div class="ma" data-ma="v9bk"></div></div></div>';
-  tb += rec('c8trT', '55-21', [['回転数', '#b8321f'], ['復水器真空', '#27407e'], ['振動', '#2d7a36'], ['出力', '#8a5a14']]) + '</div>';
+  tb += '</div>';
   tb += '</div></div>';
 
   /* ---- 保護 АЗ・ПЗ ---- */
@@ -239,16 +238,17 @@
   for (i = 0; i < 4; i++) saf += strip('63-3' + (i + 2), 'ГЕ-' + (i + 1) + ' 水量', 'ge' + i, 0, 100, '%', rzL(10));
   saf += '<div class="pps-cells">' + cell('ГЕ 隔離', 'ge-iso', '隔離', 'geI', 'ge-norm', '待機', 'geN') +
     '<div><span class="lab">高圧注入</span><span class="grow">' + ind('注入中', 'hpiOn', 'rd') + '</span></div></div></div>' +
-    rec('c8trA', '63-42', [['1 次 圧力', '#b8321f'], ['サブクール', '#27407e'], ['ПГ 水位 最低', '#2d7a36'], ['主蒸気 圧力', '#8a5a14']]) + '</div>';
+    '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(89)) + strip('62-33', '1 次 流量', 'flow', 0, 120, '%', rzL(25)) +
     strip('62-34', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) + strip('62-35', 'サブクール', 'sub', 0, 50, '℃', rzL(10)) + strip('62-36', 'ПГ 水位 最低', 'sgMin', -1.5, 1.5, 'm', rzL(23)) + '</div>' +
-    rec('c8trY', '63-41', [['中性子出力', '#b8321f'], ['1 次 圧力', '#27407e'], ['主蒸気 圧力', '#2d7a36'], ['加圧器 水位', '#8a5a14']]) + '</div>';
+    '</div>';
   saf += '</div></div>';
 
   /* ---- 記録・保守 ---- */
   var PENS = [['中性子出力', '%', 0, 120, '#b8321f', 'nP'], ['炉出口', '℃', 260, 340, '#27407e', 'tOut'], ['炉入口', '℃', 260, 340, '#4f7fc4', 'tIn'], ['1 次 流量', '%', 0, 120, '#2d7a36', 'flow'],
     ['1 次 圧力', 'MPa', 12, 18, '#8a5a14', 'p1'], ['加圧器 水位', '%', 0, 100, '#6a3d8f', 'pzL'], ['主蒸気 圧力', 'MPa', 0, 9, '#1f7a75', 'stP'], ['給水 流量', 't/h', 0, 7000, '#a0662b', 'fw'],
-    ['電気出力', 'MW', 0, 1300, '#c0398a', 'mw'], ['回転数', 'rpm', 0, 3300, '#555a5e', 'rpm'], ['第 10 群', '%', 0, 100, '#3b6e2a', 'g9'], ['Xe', '比', 0, 2.5, '#9a7d16', 'xe']];
+    ['電気出力', 'MW', 0, 1300, '#c0398a', 'mw'], ['回転数', 'rpm', 0, 3300, '#555a5e', 'rpm'], ['第 10 群', '%', 0, 100, '#3b6e2a', 'g9'], ['Xe', '比', 0, 2.5, '#9a7d16', 'xe'],
+    ['中性子出力 (lg)', 'lg', -8, 1, '#2d7a36', 'lgN'], ['対数率', '%/s', -2, 2, '#c0398a', 'lr'], ['SG 水位 平均', 'm', -1.5, 1.5, '#b8321f', 'sgL'], ['脱気器 水位', 'm', 0, 3.2, '#1f7a75', 'daL'], ['復水器真空', 'kPa', 0, 100, '#9a7d16', 'vac'], ['振動', 'mm/s', 0, 10, '#8a5a14', 'vib'], ['崩壊熱', 'MW', 0, 220, '#555a5e', 'dH'], ['サブクール', '℃', 0, 50, '#27407e', 'sub']];
   var penOn; try { penOn = JSON.parse(localStorage.getItem('pps-v9-pens')); } catch (e) { penOn = null; }
   if (!Array.isArray(penOn) || penOn.length !== PENS.length) penOn = PENS.map(function (p, j) { return [0, 4, 6, 8].indexOf(j) >= 0; });
   var recH = '<div class="c8v"><div class="vgrid g2r">';
@@ -260,8 +260,17 @@
   for (i = 1; i <= 3; i++) recH += '<div><span class="lab">枠 ' + i + '</span><span class="brow b2"><button data-bact="slot-save-' + i + '">保存</button><button data-bact="slot-load-' + i + '">読込</button></span><span class="lab slotinfo" data-slot="' + i + '">空</span></div>';
   recH += '</div></div></div></div></div>';
 
-  $('nisTab').innerHTML = nis; $('priTab').innerHTML = pri; $('sgTab').innerHTML = sg; $('tbTab').innerHTML = tb; $('safTab').innerHTML = saf; $('recTab').innerHTML = recH;
-  ['priTab', 'sgTab', 'tbTab', 'nisTab', 'safTab', 'recTab'].forEach(function (id) { $(id).style.padding = '0'; });
+  /* ---- 欄の割り付け(列ごとに上から。js/pack.js) ---- */
+  var LAYOUT = {
+    nis: [['13-31', '13-34', '13-41', '13-82'], ['13-51', '13-61', '13-81'], ['13-71', '13-10', '13-91']],
+    pri: [['33-10', '31-10', '31-11'], ['36-01', '42-31'], ['37-10', '38-01', '31-61', '31-17']],
+    tb: [['52-01', '52-21', '56-01', '56-11'], ['53-01', '54-01', '54-21'], ['55-01', '42-11', '41-01', '41-11']],
+    saf: [['63-11', '62-31'], ['63-21', '63-22', '63-31'], ['63-12', '31-52', '31-53', '37-21', '34-10']]
+  };
+  var packed = window.PPSPack('c8v', { nis: nis, pri: pri, sg: sg, tb: tb, saf: saf }, LAYOUT);
+  Object.keys(packed).forEach(function (v) { $(v + 'Tab').innerHTML = packed[v]; });
+  $('recTab').innerHTML = recH;
+  ['priTab', 'tbTab', 'nisTab', 'safTab', 'recTab'].forEach(function (id) { $(id).style.padding = '0'; });
   if (window.PPSMA && PPSMA.scan) PPSMA.scan(document);
   if (window.PPDial) {
     PPDial.fill('c8dHz', { min: 45, max: 55, major: 2, minor: 4, unit: 'Hz', digits: 0 });
@@ -379,17 +388,7 @@
   function P(lo, hi, unit, color, f, dec) { return { lo: lo, hi: hi, unit: unit, color: color, get: f, dec: dec || 0 }; }
   function G(k) { return function (p) { return p[k]; }; }
   var TR = {
-    c8trQ: [P(0, 1200, 'rpm', '#b8321f', G('pr')), P(0, 120, '%', '#27407e', G('flow')), P(0, 3500, 'MW', '#2d7a36', G('qT'))],
-    c8trZ: [P(0, 100, '%', '#b8321f', G('pzH')), P(0, 100, '%', '#27407e', G('pzS')), P(0, 100, '%', '#2d7a36', G('chg')), P(0, 100, '%', '#8a5a14', G('pzL'))],
-    c8trF: [P(0, 100, '%', '#b8321f', G('fvA')), P(0, 7000, 't/h', '#27407e', G('fw')), P(0, 7000, 't/h', '#2d7a36', G('stF'))],
-    c8trA: [P(12, 18, 'MPa', '#b8321f', G('p1'), 1), P(0, 50, '℃', '#27407e', G('sub')), P(-1.5, 1.5, 'm', '#2d7a36', G('sgMin'), 1), P(0, 9, 'MPa', '#8a5a14', G('stP'), 1)],
-    c8trL: [P(-2, 2, '%/s', '#b8321f', G('lr'), 1), P(0, 3500, 'MW', '#27407e', G('th')), P(0, 220, 'MW', '#2d7a36', G('dH'))],
     c8trN: [P(-8, 1, 'lg', '#b8321f', G('lgN')), P(0, 120, '%', '#27407e', G('nP')), P(0, 2.5, '比', '#2d7a36', G('xe'), 1), P(0, 100, '%', '#8a5a14', G('g9'))],
-    c8trP: [P(260, 340, '℃', '#b8321f', G('tOut')), P(260, 340, '℃', '#27407e', G('tIn')), P(12, 18, 'MPa', '#2d7a36', G('p1'), 1), P(0, 100, '%', '#8a5a14', G('pzL'))],
-    c8trS: [P(-1.5, 1.5, 'm', '#b8321f', G('sgL'), 1), P(0, 9, 'MPa', '#2d7a36', G('stP'), 1), P(0, 7000, 't/h', '#8a5a14', G('fw')), P(0, 3.2, 'm', '#27407e', G('daL'), 1)],
-    c8trG: [P(0, 1300, 'MW', '#b8321f', G('mw')), P(0, 3300, 'rpm', '#27407e', G('rpm')), P(0, 3300, 'MWt', '#2d7a36', G('th'))],
-    c8trT: [P(0, 3300, 'rpm', '#b8321f', G('rpm')), P(0, 100, 'kPa', '#27407e', G('vac')), P(0, 10, 'mm/s', '#2d7a36', G('vib')), P(0, 1300, 'MW', '#8a5a14', G('mw'))],
-    c8trY: [P(0, 120, '%', '#b8321f', G('nP')), P(12, 18, 'MPa', '#27407e', G('p1'), 1), P(0, 9, 'MPa', '#2d7a36', G('stP'), 1), P(0, 100, '%', '#8a5a14', G('pzL'))]
   };
 
   /* ---------------- 表示 ---------------- */
@@ -397,7 +396,7 @@
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState(), f = fc.state;
-    var tab = ['nisTab', 'priTab', 'sgTab', 'tbTab', 'safTab', 'recTab'].filter(vis)[0]; if (!tab) return;
+    var tab = ['nisTab', 'priTab', 'tbTab', 'safTab', 'recTab'].filter(vis)[0]; if (!tab) return;
     var root = $(tab);
     var n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e11), 0, 6), lgI = clamp(Math.log10(n), -7, 1), rp = g.rhoPcm;
     var per = g.period > 0 && g.period < 9999 ? g.period : null, dH = g.decayFrac * MWT, qT = sum(g.qSg);
@@ -480,7 +479,7 @@
     }
     if (tab === 'recTab') {
       var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.vverHms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));
-      TR.c8trR = PENS.filter(function (p, k) { return penOn[k]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], G(p[5]), p[1] === 'MPa' || p[1] === '比' ? 1 : 0); });
+      TR.c8trR = PENS.filter(function (p, k) { return penOn[k]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], G(p[5]), /^(MPa|比|m|lg|mm\/s|%\/s)$/.test(p[1]) ? 1 : 0); });
     }
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });
   }

@@ -269,7 +269,7 @@
       document.getElementById('mainTab').style.display = b.dataset.view === 'main' ? '' : 'none';
       document.getElementById('sysTab').style.display = b.dataset.view === 'sys' ? '' : 'none';
       document.getElementById('nisTab').style.display = b.dataset.view === 'nis' ? '' : 'none';
-      ['sg', 'tb', 'rec', 'pri', 'saf'].forEach(function (v) { document.getElementById(v + 'Tab').style.display = b.dataset.view === v ? '' : 'none'; });
+      ['tb', 'rec', 'pri', 'saf'].forEach(function (v) { document.getElementById(v + 'Tab').style.display = b.dataset.view === v ? '' : 'none'; });
     };
   });
 })();

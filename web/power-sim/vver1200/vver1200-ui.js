@@ -118,7 +118,7 @@
   Array.prototype.forEach.call(document.querySelectorAll('.rateBtn'), function (b) {
     b.onclick = function () { rate = +b.dataset.r; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
   });
-  var VIEWS = ['main', 'nis', 'pri', 'sg', 'tb', 'saf', 'rec', 'sys'];
+  var VIEWS = ['main', 'nis', 'pri', 'tb', 'saf', 'rec', 'sys'];
   Array.prototype.forEach.call(document.querySelectorAll('#tabs .tabbtn'), function (b) {
     b.onclick = function () {
       document.querySelectorAll('#tabs .tabbtn').forEach(function (x) { x.classList.toggle('on', x === b); });

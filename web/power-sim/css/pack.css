@@ -31,6 +31,11 @@
 .pkc>.panel.mrecp.cap:is(#_,*){flex:0 0 230px !important}
 /* 記録・保守: 現場報告・警報履歴・記録計の欄を、列の下まで伸ばす */
 #view-aux.pka .col>.panel.grow:is(#_,*):is(#_,*){flex:1 1 0 !important;height:auto !important}
+/* 4〜7号機(js/pack.js): 発電機の列だけ広くする(昇速の切替スイッチが 2 段に収まる幅) */
+:is(.b7v,.c8v) .pkc:has(.spd-wrap):is(#_,*):is(#_,*){min-width:0}
+#tbTab :is(.b7v,.c8v) .pkc:has(.genlow):is(#_,*):is(#_,*){min-width:454px}
+:is(.b7v,.c8v) .pkc .genlow :is(.gsw,.kvc):is(#_,*){gap:1px;margin:0}
+:is(.b7v,.c8v) .pkc>.panel>.genlow:is(#_,*):is(#_,*){margin:0}
 /* スマホ: 列を縦に積み、欄は中身の高さにする */
 body.sim-page.sim-mobile :is(.pk,.pkt,.pkc,.pkl,.pkr):is(#_,*):is(#_,*):is(#_,*){display:flex;flex-direction:column;flex:none;width:100%;min-width:0;height:auto;min-height:0}
 body.sim-page.sim-mobile .pk .panel:is(#_,*):is(#_,*):is(#_,*){flex:none !important;width:100% !important;height:auto !important;overflow:visible}

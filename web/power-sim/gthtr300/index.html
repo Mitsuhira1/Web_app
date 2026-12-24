@@ -133,6 +133,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="./gthtr300-tabs.css">
+<link rel="stylesheet" href="../css/pack.css">
 <link rel="stylesheet" href="../css/np-main.css">
 <style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}#cols>div:nth-child(3) .marow .ma{height:166px}
 .c8top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px}
@@ -183,7 +184,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  <span class="dcs-lab">炉出口</span><div class="hwin num dcs-val"><span id="hTo">850</span><small>℃</small></div>
  <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / REACTIVITY">核計装・反応度</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="CORE / HELIUM">炉心・ヘリウム</button><button class="tabbtn dcs-tab" data-view="sg" data-dcs-en="RECUPERATOR / PRECOOLER">再生器・前置冷却器</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="GAS TURBINE / GENERATOR">ガスタービン・発電機</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="SHUTDOWN / PROTECTION">停止系・保護</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / PROTECTION">核計装・保護</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="CORE / HELIUM">炉心・ヘリウム</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="GAS TURBINE / RECUPERATOR">タービン・再生器</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
@@ -276,9 +277,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 </div>
 <div id="nisTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="priTab" class="pps-scope" style="display:none;height:724px"></div>
-<div id="sgTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="tbTab" class="pps-scope" style="display:none;height:724px"></div>
-<div id="safTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="recTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" id="diaWrap" style="height:100%;padding:0;background:#3f4448"></div></div>
 </div></main>
@@ -313,7 +312,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="./gthtr300-i18n.js"></script>
 <script src="../js/put.js"></script>
 <script src="./gthtr300-ui.js"></script>
-<script src="../js/pr-lamps.js"></script><script src="./gthtr300-tabs.js"></script>
+<script src="../js/pr-lamps.js"></script><script src="../js/pack.js"></script><script src="./gthtr300-tabs.js"></script>
 <script src="../js/mimic.js"></script>
 <script src="../js/np-sysdiag.js"></script>
 <script src="../js/i18n-page.js"></script>

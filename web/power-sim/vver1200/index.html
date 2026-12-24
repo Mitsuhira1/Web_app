@@ -131,6 +131,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="./vver1200-tabs.css">
+<link rel="stylesheet" href="../css/pack.css">
 <link rel="stylesheet" href="../css/np-main.css">
 <style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}
 .c8top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px}
@@ -181,7 +182,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  <span class="dcs-lab">出力目標</span><div class="hwin num dcs-val"><span id="hSet">100.0</span><small>%</small></div>
  <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / REACTIVITY">核計装・反応度</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="REACTOR COOLANT / PRESSURIZER">1次系・加圧器</button><button class="tabbtn dcs-tab" data-view="sg" data-dcs-en="STEAM GENERATOR / FEEDWATER">SG・給水</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="PROTECTION">保護 АЗ・ПЗ</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / REACTIVITY">核計装・反応度</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="REACTOR COOLANT / STEAM GENERATOR">1次系・SG</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="PROTECTION">保護 АЗ・ПЗ</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
@@ -274,7 +275,6 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 </div>
 <div id="nisTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="priTab" class="pps-scope" style="display:none;height:724px"></div>
-<div id="sgTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="tbTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="safTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="recTab" class="pps-scope" style="display:none;height:724px"></div>
@@ -311,7 +311,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="./vver1200-i18n.js"></script>
 <script src="../js/put.js"></script>
 <script src="./vver1200-ui.js"></script>
-<script src="../js/pr-lamps.js"></script><script src="./vver1200-tabs.js"></script>
+<script src="../js/pr-lamps.js"></script><script src="../js/pack.js"></script><script src="./vver1200-tabs.js"></script>
 <script src="../js/mimic.js"></script>
 <script src="../js/np-sysdiag.js"></script>
 <script src="../js/i18n-page.js"></script>
