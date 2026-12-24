@@ -1,5 +1,5 @@
 {
-"カバーガスを局所出力の盤へ、主蒸気ダンプを給水・復水の盤へ移した。盤の構成の表と図を改めた。": "Cover gas moved to the LOCAL POWER board and steam dump to the FEEDWATER board. Table and figures of the panels revised.",
+"カバーガスを局所出力の盤へ移した。盤の構成の表と図を改めた。": "Cover gas moved to the LOCAL POWER board. Table and figures of the panels revised.",
 "目的": "Purpose",
 "1号機の運転に必要な制限、設備、盤、保護の設定値を定める。操作の順序は OP（起動・停止）、ARP（警報処置）、EOP（非常時）の各手順書による。": "This manual sets the limits, equipment, panels and protection setpoints needed to operate Unit 1. The order of operations is given in OP (startup and shutdown), ARP (alarm response) and EOP (emergency).",
 "手順書の関係": "Procedure Set",
@@ -652,9 +652,9 @@
 "炉心・燃料": "CORE / FUEL",
 "燃料チャンネル、燃料監視、燃料交換機、停止時冷却、炉ドレン": "Fuel channels, fuel monitor, refueling machine, shutdown cooling, reactor drain",
 "給水・復水": "FEED / CONDENSATE",
-"純水、復水貯蔵タンク、ホットウェル、復水ポンプ、復水浄化、脱気器、給水ポンプ、主蒸気ダンプ、分離器 水位制御、記録計": "Demineralized water, condensate storage tanks, hotwell, condensate pumps, polishers, deaerator, feed pumps, steam dump, separator level control, recorder",
+"純水、復水貯蔵タンク、ホットウェル、復水ポンプ、復水浄化、脱気器、給水ポンプ、分離器 水位制御、記録計": "Demineralized water, condensate storage tanks, hotwell, condensate pumps, polishers, deaerator, feed pumps, separator level control, recorder",
 "タービン・復水器": "TURBINE / CONDENSER",
-"タービン補機、振動・伸び差、昇速制御、発電機、復水器、記録計": "Turbine auxiliaries, vibration and expansion, speed control, generator, condenser, recorder",
+"タービン補機、振動・伸び差、昇速制御、発電機、復水器、主蒸気ダンプ、記録計": "Turbine auxiliaries, vibration and expansion, speed control, generator, condenser, steam dump, recorder",
 "系統盤": "SYSTEMS",
 "全体監視と配管操作（主循環 31-21、復水・給水 41-21、主蒸気・タービン 51-21、ECCS・停止時冷却 61-21）": "Overall monitoring and PIPING (main circulation 31-21, condensate and feedwater 41-21, main steam and turbine 51-21, ECCS and shutdown cooling 61-21)",
 "記録・保守": "RECORDS / MAINT",
