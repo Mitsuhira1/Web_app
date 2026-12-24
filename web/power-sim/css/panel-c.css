@@ -518,7 +518,8 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 
 /* 2026-12-24 ユーザーの指示「記録計が多すぎない？」「他の全てのスカスカがある号機も同じやり方で」: 記録計(12-21・46-11・55-21)を小さくし、空いた所へ関係の近い欄を入れた。
    給水・復水の記録計は下に横いっぱい。カバーガスは局所出力へ。計器の間隔は広げない */
-#view-feed .g3b{grid-template-rows:auto minmax(0,1fr)}
+#view-feed .g3b{grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(456px,1fr) minmax(0,1fr)}   /* 中の列は給水ポンプ 5 台が 1 段に入る幅 */
+@container (max-width:470px){#view-feed .pbody>.pps-cells:is(#_,*):is(#_,*){column-gap:4px !important}}
 #view-feed .g3b>.wrec{grid-column:1/-1;display:flex;flex-direction:column;min-height:0}
 #view-feed .g3b>.wrec .tleg{grid-template-columns:repeat(4,max-content);gap:4px 40px;margin:0 0 4px}
 #view-feed .g3b>.col>.panel:last-child{flex:1 1 auto !important}
@@ -537,6 +538,7 @@ body.sim-mobile #view-lfd .strip .dig:is(#_,*){width:92px;min-width:92px}
 body.sim-mobile #view-fuel .fuelwrap:is(#_,*):is(#_,*){display:flex;flex-direction:column;height:auto}
 body.sim-mobile #view-fuel .fcbox:is(#_,*):is(#_,*){flex:none;width:100%;height:auto;aspect-ratio:1}
 body.sim-mobile #view-fuel .caskcol:is(#_,*):is(#_,*){flex:none;width:100%;flex-direction:row}
+body.sim-mobile #view-feed .g3b:is(#_,*){grid-template-columns:none}
 body.sim-mobile #view-feed .g3b>.wrec .tleg:is(#_,*){grid-template-columns:1fr 1fr;gap:4px 14px}
 body.sim-mobile #view-feed .pbody:has(.pps-cells):is(#_,*){flex-wrap:wrap !important}
 body.sim-mobile #view-turb .genlow:is(#_,*){gap:4px}
