@@ -1,16 +1,17 @@
 /* 4号機 警報処置手順書。並びは bn800/bn800-ui.js の ALARMS、設定値は js/plants/engine-bn800.js の _protect */
 "use strict";
+const V = require("../arpvalve.js");
 module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
-  const ORD = ["N_HI", "N_HIHI", "PERIOD", "PERIOD_HIHI", "T_OUT_HI", "T_OUT_HIHI", "T_IN_HI", "FLOW_LO", "PUMP_TRIP", "NA_LVL_LO", "NA_LVL_HI", "COVER_HI", "SG_H2", "SG_H2_HIHI", "STEAM_P_HI", "STEAM_P_LO", "SV", "TG_TRIP", "VAC_LO", "FEED_LO", "NA_FREEZE", "PAZ", "AZ", "AP", "NA_FIRE", "NA_LEAK2"];
+  const ORD = ["N_HI", "N_HIHI", "PERIOD", "PERIOD_HIHI", "T_OUT_HI", "T_OUT_HIHI", "T_IN_HI", "FLOW_LO", "PUMP_TRIP", "NA_LVL_LO", "NA_LVL_HI", "COVER_HI", "SG_H2", "SG_H2_HIHI", "STEAM_P_HI", "STEAM_P_LO", "SV", "TG_TRIP", "VAC_LO", "FEED_LO", "NA_FREEZE", "PAZ", "AZ", "AP", "NA_FIRE", "NA_LEAK2", ...V.IDS];
   const AZ = "カバーを開け、АЗ を押す（A3-1）。", Z = AZ + "EOP-BN800-00 へ。", IN = "КС の速度「高」で「挿入」を押す（13-11）。";
   const docs = [], names = [];
   const A = (id, win, det, sets, auto, cause, acts, ref) => {
     const i = ORD.indexOf(id), no = "ARP-BN800-" + String(i + 1).padStart(2, "0"), title = win.replace(/<br>/g, " ");
     let g = "";
-    for (let r = 0; r < 5; r++) g += "<tr>" + [0, 1, 2, 3, 4, 5].map(c => `<td${r * 6 + c === i ? ' class="on"' : ""}></td>`).join("") + "</tr>";
+    for (let r = 0; r < 5; r++) g += "<tr>" + [0, 1, 2, 3, 4, 5, 6].map(c => `<td${r * 7 + c === i ? ' class="on"' : ""}></td>`).join("") + "</tr>";
     names[i] = [no, title];
     docs[i] = { no, title, rev: 0, alarm: id, blocks: [
-      raw(`<div class="al"><div class="wd">${win}</div><table class="wg">${g}</table><table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>主操作盤 12-01　${Math.floor(i / 6) + 1} 段 ${i % 6 + 1} 列</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map((v, k) => `<tr><th>${k ? "" : "設定値"}</th><td>${v}</td></tr>`).join("")}</table></div>`),
+      raw(`<div class="al"><div class="wd">${win}</div><table class="wg">${g}</table><table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>主操作盤 12-01　${Math.floor(i / 7) + 1} 段 ${i % 7 + 1} 列</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map((v, k) => `<tr><th>${k ? "" : "設定値"}</th><td>${v}</td></tr>`).join("")}</table></div>`),
       h("自動動作"), auto.length ? L(auto) : p("なし"),
       h("考えられる原因"), L(cause),
       h("処置"), proc(acts),
@@ -161,8 +162,10 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     [S("原子炉を止める", [["EOP-BN800-07 の手順 2 へ。"]])],
     "EOP-BN800-07");
 
+  { const O = { S, plate: "37-21", main: "主蒸気元弁", minf: "ミニマムフロー弁", na: true, add: (id, w, d, s, a, c, x) => A(id, w, d, ["黄　" + s], a, c, x, "") }; V.air(O); V.stuck(O); V.pump(O); V.steam(O); }
+
   return {
-    key: "alarm", kind: "alarm", no: "ARP-BN800", rev: 0, name: "警報処置手順書", docs, noList: 1,
+    key: "alarm", kind: "alarm", no: "ARP-BN800", rev: 1, name: "警報処置手順書", docs, noList: 1,
     front: [
       h("手順書の使い方"),
       L(["点灯した窓の番号の文書を開く。番号は、窓の並び（左から右、上から下）の順。",
@@ -170,9 +173,9 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
         "窓は、条件が成立すると点滅する。「確認」（12-01）を押すと点灯に替わり、条件が消えると消える。",
         "右の欄に文書番号がある時は、その文書へ移る。"]),
       h("窓の並び（12-01）"),
-      tbl([28, 28, 28, 28, 28, 0], null, [0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4, 5].map(c => names[r * 6 + c] ? `${names[r * 6 + c][0].slice(-2)}<br>${names[r * 6 + c][1]}` : "")), { mid: [0, 1, 2, 3, 4, 5], whole: 1 }),
-      h("文書の一覧"), tbl([30, 56, 30, 0], ["番号", "窓", "番号", "窓"], Array.from({ length: 13 }, (_, i) => [names[i][0], names[i][1], names[i + 13][0], names[i + 13][1]]), { mid: [0, 2], whole: 1 }),
+      tbl([24, 24, 24, 24, 24, 24, 0], null, [0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4, 5, 6].map(c => names[r * 7 + c] ? `${names[r * 7 + c][0].slice(-2)}<br>${names[r * 7 + c][1]}` : "")), { mid: [0, 1, 2, 3, 4, 5, 6], whole: 1 }),
+      h("文書の一覧"), tbl([30, 56, 30, 0], ["番号", "窓", "番号", "窓"], Array.from({ length: 16 }, (_, i) => [...names[i], ...(names[i + 16] || ["", ""])]), { mid: [0, 2], whole: 1 }),
     ],
-    history: [["0", "2026-12-23", "非常時運転手順書から分けて新規制定"]],
+    history: [["1", "2026-12-25", "計装空気・弁・ポンプ・暖管の 5 文書を追加、窓の並びを 7 列に改訂"], ["0", "2026-12-23", "非常時運転手順書から分けて新規制定"]],
   };
 };

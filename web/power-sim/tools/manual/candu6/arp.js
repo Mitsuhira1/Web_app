@@ -1,17 +1,18 @@
 /* 5号機 警報処置手順書。設定値は js/plants/engine-candu6.js の _protect、窓の並びは candu6/candu6-ui.js の ALARMS */
 "use strict";
+const V = require("../arpvalve.js");
 module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
   // 警報窓 12-01 の並び(画面は 5 列 × 5 段)
-  const ORD = ["N_HI", "ROP", "LOGRATE", "HT_P_HI", "HT_P_LO", "PZR_LVL_LO", "PZR_LVL_HI", "HT_FLOW_LO", "SG_LVL_LO", "SG_LVL_HI", "STEAM_P_HI", "STEAM_P_LO", "MOD_T_HI", "LRV", "SV", "VOID", "LZC_HI", "LZC_LO", "XE_OVR", "SETBACK", "STEPBACK", "TG_TRIP", "SDS1", "SDS2", "VAC_LO"];
-  const SD1 = "カバーを開け、SDS1（63-1）を押す。", E0 = "EOP-CANDU6-00 へ。", COL = [0, 1, 2, 3, 4];
+  const ORD = ["N_HI", "ROP", "LOGRATE", "HT_P_HI", "HT_P_LO", "PZR_LVL_LO", "PZR_LVL_HI", "HT_FLOW_LO", "SG_LVL_LO", "SG_LVL_HI", "STEAM_P_HI", "STEAM_P_LO", "MOD_T_HI", "LRV", "SV", "VOID", "LZC_HI", "LZC_LO", "XE_OVR", "SETBACK", "STEPBACK", "TG_TRIP", "SDS1", "SDS2", "VAC_LO", ...V.IDS, "SDC_OVERPRESS"];
+  const SD1 = "カバーを開け、SDS1（63-1）を押す。", E0 = "EOP-CANDU6-00 へ。", COL = [0, 1, 2, 3, 4, 5, 6];
   const docs = [], names = [];
   const A = (id, win, det, sets, auto, cause, acts, ref) => {
     const i = ORD.indexOf(id), no = "ARP-CANDU6-" + String(i + 1).padStart(2, "0");
     let g = "";
-    for (let r = 0; r < 5; r++) g += "<tr>" + COL.map(c => `<td${r * 5 + c === i ? ' class="on"' : ""}></td>`).join("") + "</tr>";
+    for (let r = 0; r < 5; r++) g += "<tr>" + COL.map(c => `<td${r * 7 + c === i ? ' class="on"' : ""}></td>`).join("") + "</tr>";
     names[i] = [no, win.replace(/<br>/g, " ")];
     docs[i] = { no, title: win.replace(/<br>/g, " "), rev: /^(LOGRATE|PZR_LVL_LO|SG_LVL_LO|SG_LVL_HI|MOD_T_HI|LRV|SV|SETBACK|TG_TRIP)$/.test(id) ? 1 : 0, alarm: id, blocks: [
-      raw(`<div class="al"><div class="wd">${win}</div><table class="wg">${g}</table><table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>主操作盤 12-01　${Math.floor(i / 5) + 1} 段 ${i % 5 + 1} 列</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map((v, k) => `<tr><th>${k ? "" : "設定値"}</th><td>${v}</td></tr>`).join("")}</table></div>`),
+      raw(`<div class="al"><div class="wd">${win}</div><table class="wg">${g}</table><table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>主操作盤 12-01　${Math.floor(i / 7) + 1} 段 ${i % 7 + 1} 列</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map((v, k) => `<tr><th>${k ? "" : "設定値"}</th><td>${v}</td></tr>`).join("")}</table></div>`),
       h("自動動作"), auto.length ? L(auto) : p("なし"),
       h("考えられる原因"), L(cause),
       h("処置"), proc(acts),
@@ -174,14 +175,20 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     "EOP-CANDU6-05");
 
   // 停止系の盤の警報窓・窓の無い知らせ
-  docs.push({ no: "ARP-CANDU6-26", title: "停止系の盤の警報窓（62-41）", rev: 1, blocks: [
+  { const O = { S, plate: "37-21", main: "MSIV", minf: "ミニマムフロー弁", na: false, add: (id, w, d, s, a, c, x) => A(id, w, d, ["黄　" + s], a, c, x, "") }; V.air(O); V.stuck(O); V.pump(O); V.steam(O); }
+  A("SDC_OVERPRESS", "SDC<br>過圧", "停止時冷却系の隔離弁と 1 次圧", ["黄　隔離弁が開いていて、1 次圧が 2.8 MPa を超えた時"],
+    ["停止時冷却系の入口弁と出口弁が自動で閉じる。"],
+    ["1 次圧を下げる前に、停止時冷却系をつないだ。", "停止時冷却系をつないだまま、1 次圧を上げた。"],
+    [S("停止時冷却系を守る", [["SDC 入口・出口弁（系統 31-21）が閉じたことを確かめる。", "閉", "図の弁を押して閉じる。"], ["1 次圧を 2.5 MPa 以下、温度を 177 ℃ 以下に下げる。", "警報が消える", "SG で冷却を続ける。"]]),
+      S("冷却に戻す", [["図の SDC 入口・出口弁を押して開く。", "開", ""]])], "");
+  docs.push({ no: "ARP-CANDU6-32", title: "停止系の盤の警報窓（62-41）", rev: 1, blocks: [
     h("適用"), p("「停止系・減速材」の盤の警報窓（62-41）は、主操作盤（12-01）と設定値が違う物がある。ここでは早めに点く物を示す。処置は右の欄の文書による。"),
     h("警報窓"), tbl([44, 52, 34, 0], ["窓", "設定値（62-41）", "12-01 の設定値", "処置"], [
       ["出力高", "中性子出力 110 % 超", "103 %", "ARP-CANDU6-01"], ["対数率高", "5 %/s 超", "10 %/s", "ARP-CANDU6-03"], ["1次圧力高", "10.3 MPa 超", "10.3 MPa", "ARP-CANDU6-04"], ["1次圧力低", "9.2 MPa 未満（200 ℃ 超）", "9.0 MPa", "ARP-CANDU6-05"],
       ["1次流量低", "80 % 未満（出力 10 % 超）", "80 %", "ARP-CANDU6-08"], ["SG水位低", "−0.6 m 未満", "−0.6 m", "ARP-CANDU6-09"], ["加圧器水位低", "15 % 未満", "15 %", "ARP-CANDU6-06"],
       ["ステップバック", "作動中", "同じ", "ARP-CANDU6-21"], ["セットバック", "作動中", "同じ", "ARP-CANDU6-20"], ["SDS1作動・SDS2作動", "作動", "同じ", "ARP-CANDU6-23、ARP-CANDU6-24"], ["停止時冷却運転", "停止時冷却 SDC（34-01）「入」", "窓なし", "状態の表示。処置は要らない。"]], { mid: [2] }),
     p("SDS1 が作動すると、作動させた信号の窓だけが、復帰するまで点いたままになる。")] });
-  docs.push({ no: "ARP-CANDU6-27", title: "事象記録だけに出る知らせ", rev: 2, blocks: [
+  docs.push({ no: "ARP-CANDU6-33", title: "事象記録だけに出る知らせ", rev: 2, blocks: [
     h("適用"), p("警報窓が無く、事象記録（14-01・14-11）だけに出る知らせの処置を定める。"),
     h("起動・操作の阻止"), tbl([78, 0], ["記録の文", "処置"], [
       ["HTP-n 起動阻止（1 次圧 低: NPSH）", "1次圧力（33-11）を 2 MPa 以上にしてから、もう一度押す。"],
@@ -217,19 +224,19 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
       ["脱塩器（56-11） 10 % 未満", "もう一方の脱塩器を「使用」にし、減った方の「再生」を押す。"]])] });
 
   let map = "<table class=\"t am\"><tr><th></th>" + COL.map(c => `<th>${c + 1} 列</th>`).join("") + "</tr>";
-  for (let r = 0; r < 5; r++) map += `<tr><th>${r + 1} 段</th>` + COL.map(c => { const n = names[r * 5 + c]; return `<td class="m">${n ? n[1] + "<br>" + n[0] : "―"}</td>`; }).join("") + "</tr>";
+  for (let r = 0; r < 5; r++) map += `<tr><th>${r + 1} 段</th>` + COL.map(c => { const n = names[r * 7 + c]; return `<td class="m">${n ? n[0].slice(-2) + "<br>" + n[1] : "―"}</td>`; }).join("") + "</tr>";
   map += "</table>";
   return {
-    key: "alarm", kind: "alarm", no: "ARP-CANDU6", rev: 3, name: "警報処置手順書", docs, noList: true,
+    key: "alarm", kind: "alarm", no: "ARP-CANDU6", rev: 4, name: "警報処置手順書", docs, noList: true,
     front: [
       h("手順書の使い方"),
       L(["警報窓が点滅したら「確認」（12-01）を押し、下の表で文書を選ぶ。",
         "同時に複数点灯した時は、「SDS1 作動」「SDS2 作動」「局所過出力」を先に行い、次に「1次圧 低」「1次流量 低」「SG 水位 低」の順に行う。",
         "左の欄の状態にならない時だけ、右の欄を行う。",
         "警報の原因が分かっている操作（起動・停止の途中など）でも、設定値と自動動作を確かめる。",
-        "停止系の盤の警報窓（62-41）は ARP-CANDU6-26、事象記録だけに出る知らせは ARP-CANDU6-27 を使う。"]),
+        "停止系の盤の警報窓（62-41）は ARP-CANDU6-32、事象記録だけに出る知らせは ARP-CANDU6-33 を使う。"]),
       h("警報窓（12-01）と文書"), raw(map),
     ],
-    history: [["3", "2026-12-24", "事象記録の知らせに、保持点の解除を加えた。"], ["2", "2026-12-24", "停止系の作動の原因と事象記録の知らせに、運転中のチャネル試験・停止棒の試験を加えた。"], ["1", "2026-12-23", "警報窓「復水器真空 低」の追加により ARP-CANDU6-25 を加え、前の 25・26 を 26・27 とした。SG 水位 高高、減速材 温度 高、油圧・脱気器の保護を加えた。"], ["0", "2026-12-22", "新規制定"]],
+    history: [["4", "2026-12-25", "計装空気・弁・ポンプ・暖管・SDC の 6 文書を加え、前の 26・27 を 32・33 とした。窓の並びを 7 列に改めた。"], ["3", "2026-12-24", "事象記録の知らせに、保持点の解除を加えた。"], ["2", "2026-12-24", "停止系の作動の原因と事象記録の知らせに、運転中のチャネル試験・停止棒の試験を加えた。"], ["1", "2026-12-23", "警報窓「復水器真空 低」の追加により ARP-CANDU6-25 を加え、前の 25・26 を 26・27 とした。SG 水位 高高、減速材 温度 高、油圧・脱気器の保護を加えた。"], ["0", "2026-12-22", "新規制定"]],
   };
 };
