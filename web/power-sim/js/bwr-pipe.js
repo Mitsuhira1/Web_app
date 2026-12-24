@@ -25,7 +25,7 @@
     "出口弁 全開": "OUT OPEN", "FWP 運転": "FWP RUN", "給水 自動": "FW AUTO", "水位 正常": "LVL OK",
     "RCIC 待機": "RCIC RDY", "RCIC 運転": "RCIC RUN", "水位 低 L2": "LVL LO L2", "蒸気圧 可": "STM P OK",
     "A系 吸込弁": "LOOP A SUCT", "A系 吐出弁": "LOOP A DISCH", "B系 吸込弁": "LOOP B SUCT", "B系 吐出弁": "LOOP B DISCH",
-    "MSIV-1 内": "MSIV-1 IN", "MSIV-1 外": "MSIV-1 OUT", "MSIV-2 内": "MSIV-2 IN", "MSIV-2 外": "MSIV-2 OUT",
+    "MSIV-1 内": "MSIV-1 IN", "MSIV-1 外": "MSIV-1 OUT", "MSIV-2 内": "MSIV-2 IN", "MSIV-2 外": "MSIV-2 OUT", "MSIV-3 内": "MSIV-3 IN", "MSIV-3 外": "MSIV-3 OUT", "MSIV-4 内": "MSIV-4 IN", "MSIV-4 外": "MSIV-4 OUT",
     "A 系 出口弁": "LINE A OUT", "B 系 出口弁": "LINE B OUT", "FWP-A 吐出": "FWP-A DISCH", "FWP-B 吐出": "FWP-B DISCH",
     "A 系": "LINE A", "B 系": "LINE B", "暖管バイパス": "WARMUP BYP", "ドレン弁": "DRAIN V", "ミニマムフロー": "MIN FLOW"
   };

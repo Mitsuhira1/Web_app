@@ -30,7 +30,7 @@
       if (sp[id].pwr !== "IA") return;
       var nm = "";
       DEF.pages.forEach(function (P) { (P.valves || []).forEach(function (v) { if (v[0] === id) nm = v[1]; }); });
-      out.push([id, nm || (window.PPValves && PPValves.AOV_NM && PPValves.AOV_NM[id]) || sp[id].label || id, sp[id].fail ? 1 : 0]);
+      out.push([id, nm || (window.PPValves && PPValves.AOV_NM && PPValves.AOV_NM[id]) || String(sp[id].label || id).replace(/^(MSIV-\d) ([内外])側$/, "$1 $2"), sp[id].fail ? 1 : 0]);
     });
     var grp = [];   // 同じ種類の弁を並べる (MSIV-1〜4 → FIV-1〜4 → …)
     out.forEach(function (v) { v[3] = v[0].replace(/\d+$/, ""); if (grp.indexOf(v[3]) < 0) grp.push(v[3]); });
