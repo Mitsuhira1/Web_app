@@ -630,7 +630,7 @@ window.PPS_EN_TABS = {
   "入": "ON",
   "入口 NOx": "INLET NOx",
   "入口 SOx": "INLET SOx",
-  "入口弁 均圧 インターロック": "INLET VALVE EQUALIZE",
+  "入口弁 均圧 保護": "INLET VALVE EQUALIZE",
   "入口弁(IV)を開けてください": "OPEN INLET VALVE (IV)",
   "入口弁IV": "INLET V",
   "入熱": "HEAT",

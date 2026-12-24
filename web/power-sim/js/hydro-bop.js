@@ -65,7 +65,7 @@
   var BYP_DEF = [
     { k: 'overspd', ja: '過速度 トリップ保護', sub: '回転数 > 135% (486rpm)', en: 'OVERSPEED TRIP',  subEn: 'RPM > 135%' },
     { k: 'surge',   ja: '水撃・サージ 保護',   sub: 'サージ ±15 m 超 起動阻止', en: 'WATER HAMMER',    subEn: 'SURGE > 15m BLK' },
-    { k: 'presseq', ja: '入口弁 均圧 インターロック', sub: 'BYP 均圧完了後 IV開', en: 'IV EQUALIZE BLK', subEn: 'BYP BEFORE IV' },
+    { k: 'presseq', ja: '入口弁 均圧 保護', sub: 'BYP 均圧完了後 IV開', en: 'IV EQUALIZE BLK', subEn: 'BYP BEFORE IV' },
     { k: 'depress', ja: '水面押下げ 給気許諾', sub: '揚水始動前 給気完了',    en: 'TAILWATER AIR',   subEn: 'DEPRESS BEFORE PUMP' },
     { k: 'brgt',    ja: '軸受高温 保護トリップ', sub: 'スラスト軸受 > 85℃',   en: 'BEARING HI TEMP', subEn: 'THRUST > 85C' },
     { k: 'opulo',   ja: '圧油圧低 保護停止',   sub: 'OPU < 2.8 MPa',          en: 'OPU LOW PRESS',   subEn: 'OPU < 2.8 MPa' },

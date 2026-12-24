@@ -54,7 +54,17 @@
     { k: 'opuP',   label: 'OPU圧油',    color: '#6a3d9a', get: function (p) { return p.opuP; },   lo: 1.0,   hi: 4.5,  dec: 1, unit: 'MPa' },
     { k: 'maxBrg', label: '軸受最大',   color: '#c46a10', get: function (p) { return p.maxBrg; }, lo: 0,     hi: 110,  dec: 0, unit: '℃' },
     { k: 'sumpL',  label: 'サンプ水位', color: '#1b7a7a', get: function (p) { return p.sumpL; },  lo: 0,     hi: 100,  dec: 0, unit: '%' },
-    { k: 'rpm',    label: '回転速度',   color: '#1e6b52', get: function (p) { return p.rpm; },    lo: 0,     hi: 540,  dec: 0, unit: 'rpm' }
+    { k: 'rpm',    label: '回転速度',   color: '#1e6b52', get: function (p) { return p.rpm; },    lo: 0,     hi: 540,  dec: 0, unit: 'rpm' },
+    { k: 'pressP', label: '鉄管圧力', color: '#7a4b1e', get: function (p) { return p.pressP; }, lo: 0, hi: 7.5, dec: 1, unit: 'MPa' },
+    { k: 'maxGBrg', label: 'ガイド軸受', color: '#c2410c', get: function (p) { return p.maxGBrg; }, lo: 0, hi: 110, dec: 0, unit: '℃' },
+    { k: 'gv', label: 'GV 開度', color: '#5b7f1a', get: function (p) { return p.gv; }, lo: 0, hi: 100, dec: 0, unit: '%' },
+    { k: 'slip5', label: '5号 すべり', color: '#8b1e3f', get: function (p) { return p.slip5; }, lo: -8, hi: 8, dec: 1, unit: '%' },
+    { k: 'slip6', label: '6号 すべり', color: '#1f4e5f', get: function (p) { return p.slip6; }, lo: -8, hi: 8, dec: 1, unit: '%' },
+    { k: 'pmpMW', label: '揚水入力', color: '#6b4f9d', get: function (p) { return p.pmpMW; }, lo: 0, hi: 2000, dec: 0, unit: 'MW' },
+    { k: 'eta', label: '水車効率', color: '#b8860b', get: function (p) { return p.eta; }, lo: 0, hi: 100, dec: 0, unit: '%' },
+    { k: 'rough', label: 'ラフ脈動', color: '#8a5a14', get: function (p) { return p.rough; }, lo: 0, hi: 100, dec: 0, unit: '%' },
+    { k: 'airP', label: '空気槽圧力', color: '#3a6ea5', get: function (p) { return p.airP; }, lo: 0.1, hi: 0.85, dec: 2, unit: 'MPa' },
+    { k: 'cwT', label: '冷却水温', color: '#2f855a', get: function (p) { return p.cwT; }, lo: 10, hi: 65, dec: 0, unit: '℃' }
   ];
   var auxTrendOn = { mw: true, netH: true, surgeL: true, upPct: true };
 
@@ -329,7 +339,7 @@
       });
     }
 
-    // 4. 12ch 自由選択記録計
+    // 4. 22ch 自由選択記録計
     var tp = $('#trendPick');
     if (tp) {
       tp.innerHTML = AUX_TRENDS.map(function (t) {
@@ -374,9 +384,9 @@
       var eStop = $('#view-units ' + A('emer-trip'));
       if (eStop) PPCtl.guard(eStop, { label: '全機 緊急停止' });
 
-      var l1o = $('#view-grid ' + A('line-1-open')), l1c = $('#view-grid ' + A('line-1-close'));
+      var l1o = $('#view-units ' + A('line-1-open')), l1c = $('#view-units ' + A('line-1-close'));
       if (l1o && l1c) PPCtl.pistol(l1o, l1c, { offLabel: '開放', onLabel: '投入', poll: true, isOn: function () { return !!(global.__hydroBop && global.__hydroBop.grid.line1Closed); } });
-      var l2o = $('#view-grid ' + A('line-2-open')), l2c = $('#view-grid ' + A('line-2-close'));
+      var l2o = $('#view-units ' + A('line-2-open')), l2c = $('#view-units ' + A('line-2-close'));
       if (l2o && l2c) PPCtl.pistol(l2o, l2c, { offLabel: '開放', onLabel: '投入', poll: true, isOn: function () { return !!(global.__hydroBop && global.__hydroBop.grid.line2Closed); } });
     }
 
@@ -671,18 +681,6 @@
             + '<td class="numv">' + fmt(ps.pressMPa, 2) + '</td></tr>';
         }).join(''));
       }
-      drawTrend($('#trendResC'), [
-        { get: function (p) { return p.upPct; },  lo: 0,    hi: 100, dec: 0, unit: '上%', color: '#27407e' },
-        { get: function (p) { return p.loPct; },  lo: 0,    hi: 100, dec: 0, unit: '下%', color: '#2d7a36' },
-        { get: function (p) { return p.rackDp; }, lo: 0,    hi: 20,  dec: 1, unit: 'kPa', color: '#8a5a14' },
-        { get: function (p) { return p.flow; },   lo: -600, hi: 650, dec: 0, unit: 'm³/s', color: '#b8321f' }
-      ]);
-      drawTrend($('#trendSurgeC'), [
-        { get: function (p) { return p.surgeL; }, lo: -26,  hi: 26,  dec: 1, unit: 'SGm', color: '#b8321f' },
-        { get: function (p) { return p.surgeH; }, lo: -150, hi: 150, dec: 0, unit: '撃m', color: '#27407e' },
-        { get: function (p) { return p.netH; },   lo: 300,  hi: 430, dec: 0, unit: '落差', color: '#2d7a36' },
-        { get: function (p) { return p.pressP; }, lo: 0,    hi: 7.5, dec: 1, unit: 'MPa', color: '#8a5a14' }
-      ]);
       drawHillChart(bs);
     }
 
@@ -700,27 +698,9 @@
             + '<td class="ctr">' + (u.brakeOn ? '作' : '解') + '</td></tr>';
         }).join(''));
       }
-      drawTrend($('#trendUnitC'), [
-        { get: function (p) { return p.maxBrg; },  lo: 0, hi: 110, dec: 0, unit: 'ス℃', color: '#b8321f' },
-        { get: function (p) { return p.maxGBrg; }, lo: 0, hi: 110, dec: 0, unit: 'ガ℃', color: '#8a5a14' },
-        { get: function (p) { return p.rpm; },     lo: 0, hi: 540, dec: 0, unit: 'rpm', color: '#27407e' },
-        { get: function (p) { return p.gv; },      lo: 0, hi: 100, dec: 0, unit: 'GV%', color: '#2d7a36' }
-      ]);
-      drawTrend($('#trendDfimC'), [
-        { get: function (p) { return p.slip5; }, lo: -8,    hi: 8,    dec: 1, unit: '5%',  color: '#b8321f' },
-        { get: function (p) { return p.slip6; }, lo: -8,    hi: 8,    dec: 1, unit: '6%',  color: '#27407e' },
-        { get: function (p) { return p.mw; },    lo: -2000, hi: 2000, dec: 0, unit: 'MW',  color: '#2d7a36' },
-        { get: function (p) { return p.pmpMW; }, lo: 0,     hi: 2000, dec: 0, unit: '揚MW', color: '#8a5a14' }
-      ]);
-      drawTrend($('#trendMachC'), [
-        { get: function (p) { return p.mw; },    lo: -2000, hi: 2000, dec: 0, unit: 'MW',  color: '#b8321f' },
-        { get: function (p) { return p.flow; },  lo: -600,  hi: 650,  dec: 0, unit: 'm³/s', color: '#27407e' },
-        { get: function (p) { return p.eta; },   lo: 0,     hi: 100,  dec: 0, unit: '効%', color: '#2d7a36' },
-        { get: function (p) { return p.rough; }, lo: 0,     hi: 100,  dec: 0, unit: '脈%', color: '#8a5a14' }
-      ]);
     }
 
-    if (activeView === 'grid') {
+    if (activeView === 'units') {
       if (global.PPDial) {
         PPDial.set('dHydHz', genHz);
         PPDial.set('dHydKv', busKv);
@@ -728,12 +708,6 @@
       }
       var nd = $('#syncNeedle');
       if (nd) nd.setAttribute('transform', 'rotate(' + (st.syncPhaseDeg || 0).toFixed(1) + ' 50 50)');
-      drawTrend($('#trendAuxGridC'), [
-        { get: function (p) { return p.opuP; },  lo: 1.0, hi: 4.5,  dec: 1, unit: 'OPU', color: '#b8321f' },
-        { get: function (p) { return p.airP; },  lo: 0.1, hi: 0.85, dec: 2, unit: '空気', color: '#27407e' },
-        { get: function (p) { return p.cwT; },   lo: 10,  hi: 65,   dec: 0, unit: 'CW℃', color: '#2d7a36' },
-        { get: function (p) { return p.sumpL; }, lo: 0,   hi: 100,  dec: 0, unit: '排水', color: '#8a5a14' }
-      ]);
     }
 
     if (activeView === 'aux') {

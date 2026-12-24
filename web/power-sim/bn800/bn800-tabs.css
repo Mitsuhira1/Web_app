@@ -131,4 +131,5 @@
 .b7v .sgiso-wrap .ma{flex:none}
 .b7v .sgiso-wrap .pps-cells{flex:1 1 0;display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px !important}
 .b7v .sgiso-wrap .pps-cells>div{min-width:0}
+#tbTab .b7v .tsmimic{width:100%;max-width:396px;margin:2px auto 5px}
 #priTab .b7v .tsmimic{width:100%;max-width:380px;margin:2px auto 5px}   /* 横長の画面で図が大きくなりすぎ、下の欄が盤の外に出ないように */

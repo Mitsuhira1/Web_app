@@ -170,7 +170,8 @@
     if (C.R.test(h)) return "R";
     if (C.T.test(h)) return "T";
     if (/インターロック|異常試験|偶発故障/.test(h)) return "C";
-    var v = el.closest("[id^=view-]"), vg = v && C.views[v.id.slice(5)];
+    // 欄をまとめた画面(css/pack.css)では、欄に付けた元の画面の印(v-<元の画面>)で決める。印が無い欄は今の画面
+    var pn = el.closest(".panel"), pv = pn && /(?:^|\s)v-([a-z]+)/.exec(pn.className), v = el.closest("[id^=view-]"), vg = pv ? C.views[pv[1]] : v && C.views[v.id.slice(5)];
     if (vg) return vg;
     if (/現場報告|修理|SGTS|アニュラス/.test(h)) return "R";   // 記録・保守のタブ: 修理の依頼と換気の系統
     return "C";

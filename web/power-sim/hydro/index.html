@@ -169,6 +169,7 @@
 <link rel="stylesheet" href="../css/dcstop.css">
 <link rel="stylesheet" href="../css/field-report.css">
 <link rel="stylesheet" href="./hydro-bop.css">
+<link rel="stylesheet" href="../css/pack.css">
 <style>html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}@keyframes ppsReveal{to{opacity:1}}</style>
 <script src="../js/reveal.js"></script>
 </head>
@@ -228,9 +229,8 @@
   </div>
   <div id="tabbar" class="dcs-r2">
     <button class="tabbtn on dcs-tab" id="tabMain" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
-    <button class="tabbtn dcs-tab" id="tabWaterway" data-view="waterway" data-dcs-en="RESERVOIRS / WATERWAY">調整池・水路</button>
-    <button class="tabbtn dcs-tab" id="tabUnits" data-view="units" data-dcs-en="6 UNITS / DFIM">6台機・可変速</button>
-    <button class="tabbtn dcs-tab" id="tabGrid" data-view="grid" data-dcs-en="CAVERN AUX / 500kV GIS">補機・500kV GIS</button>
+    <button class="tabbtn dcs-tab" id="tabWaterway" data-view="waterway" data-dcs-en="WATERWAY / PUMP-TURBINE">水路・ポンプ水車</button>
+    <button class="tabbtn dcs-tab" id="tabUnits" data-view="units" data-dcs-en="6 UNITS / AUX / GIS">6台機・補機・GIS</button>
     <button class="tabbtn dcs-tab" id="tabDia" data-view="dia" data-dcs-en="SYSTEM BOARD">系統盤</button>
     <button class="tabbtn dcs-tab" id="tabAux" data-view="aux" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button>
   </div>
@@ -289,10 +289,9 @@
   </div>
 
   <!-- ========== 2. 調整池・水路 ========== -->
-  <section id="view-waterway" class="bop-view pps-scope">
-    <div class="vgrid g3ww">
-      <div class="col">
-        <div class="panel fix">
+  <section id="view-waterway" class="bop-view pps-scope" data-noalign><div class="pk">
+ <div class="pkc">
+   <div class="panel v-waterway">
           <div class="pttl"><span class="mp">上部調整池・洪水吐</span><span class="tagplate">61-02</span></div>
           <div class="strip"><span class="nm"><span class="tno">LI-61</span>上池水位</span><span class="bar"><span class="rz lft" style="left:0;width:5%"></span><span class="rz" style="left:96%;width:4%"></span><span class="mk" data-bm="upM"></span></span><span class="dig val"><span data-bv="upM">0.0</span><span class="unit">m</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">LI-62</span>上池貯水率</span><span class="bar"><span class="rz lft" style="left:0;width:8%"></span><span class="rz" style="left:96%;width:4%"></span><span class="mk" data-bm="upPct"></span></span><span class="dig val"><span data-bv="upPct">0.0</span><span class="unit">%</span></span></div>
@@ -310,7 +309,7 @@
             <div><span class="pps-npl">黒川 流入</span><span class="brow b3"><button data-bact="inflow-2" data-bo="inf2">渇水</button><button data-bact="inflow-5" data-bo="inf5">平水</button><button data-bact="inflow-25" data-bo="inf25">増水</button></span></div>
           </div>
         </div>
-        <div class="panel fix">
+   <div class="panel v-waterway">
           <div class="pttl"><span class="mp">取水口除塵・下部調整池</span><span class="tagplate">61-03</span></div>
           <div class="strip"><span class="nm"><span class="tno">PD-64</span>除塵差圧</span><span class="bar"><span class="rz" style="left:60%;width:40%"></span><span class="mk" data-bm="rackDp"></span></span><span class="dig val"><span data-bv="rackDp">0.00</span><span class="unit">kPa</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">LI-65</span>下池水位</span><span class="bar"><span class="rz lft" style="left:0;width:5%"></span><span class="rz" style="left:96%;width:4%"></span><span class="mk" data-bm="loM"></span></span><span class="dig val"><span data-bv="loM">0.0</span><span class="unit">m</span></span></div>
@@ -326,24 +325,7 @@
             </div>
           </div>
         </div>
-        <div class="panel grow">
-          <div class="pttl"><span class="mp">調整池・流量 記録計</span><span class="tagplate">61-10</span></div>
-          <div class="tleg">
-            <span class="lab"><i style="background:#27407e"></i>上池 %</span>
-            <span class="lab"><i style="background:#2d7a36"></i>下池 %</span>
-            <span class="lab"><i style="background:#8a5a14"></i>除塵 kPa</span>
-            <span class="lab"><i style="background:#b8321f"></i>全流量 m³/s</span>
-          </div>
-          <div class="tbox"><canvas id="trendResC"></canvas></div>
-        </div>
-      </div>
-
-      <div class="col">
-        <div class="panel fix">
-          <div class="pttl"><span class="mp">揚水水路・サージタンク 模式板</span><span class="tagplate">62-01</span></div>
-          <div class="wwmimic"></div>
-        </div>
-        <div class="panel fix">
+   <div class="panel v-waterway">
           <div class="pttl"><span class="mp">上部サージタンク・水撃監視</span><span class="tagplate">62-02</span></div>
           <div class="strip"><span class="nm"><span class="tno">LI-67</span>サージ偏差</span><span class="bar"><span class="rz lft" style="left:0;width:15%"></span><span class="rz" style="left:85%;width:15%"></span><span class="mk" data-bm="surgeL"></span></span><span class="dig val"><span data-bv="surgeL">0.0</span><span class="unit">m</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">PI-68</span>水撃水頭</span><span class="bar"><span class="rz lft" style="left:0;width:20%"></span><span class="rz" style="left:80%;width:20%"></span><span class="mk" data-bm="surgeH"></span></span><span class="dig val"><span data-bv="surgeH">0.0</span><span class="unit">m</span></span></div>
@@ -356,20 +338,13 @@
             <div class="kv"><span class="lab">直近水撃Peak</span><span class="dig"><span data-bv="surgePk">0.0</span><span class="unit">m</span></span></div>
           </div>
         </div>
-        <div class="panel grow">
-          <div class="pttl"><span class="mp">サージ質量振動・水撃 記録計</span><span class="tagplate">62-10</span></div>
-          <div class="tleg">
-            <span class="lab"><i style="background:#b8321f"></i>サージ m</span>
-            <span class="lab"><i style="background:#27407e"></i>水撃 m</span>
-            <span class="lab"><i style="background:#2d7a36"></i>有効落差 m</span>
-            <span class="lab"><i style="background:#8a5a14"></i>鉄管 MPa</span>
-          </div>
-          <div class="tbox"><canvas id="trendSurgeC"></canvas></div>
+  </div>
+ <div class="pkc">
+   <div class="panel v-waterway">
+          <div class="pttl"><span class="mp">揚水水路・サージタンク 模式板</span><span class="tagplate">62-01</span></div>
+          <div class="wwmimic"></div>
         </div>
-      </div>
-
-      <div class="col">
-        <div class="panel fix">
+   <div class="panel v-waterway">
           <div class="pttl"><span class="mp">3条水圧鉄管 監視</span><span class="tagplate">63-01</span></div>
           <table class="looptbl">
             <thead><tr><th>水圧鉄管</th><th>種別</th><th>稼働</th><th>流速 m/s</th><th>圧力 MPa</th></tr></thead>
@@ -379,7 +354,18 @@
           <div class="strip"><span class="nm"><span class="tno">PI-72</span>PS-2 圧力</span><span class="bar"><span class="rz" style="left:67%;width:33%"></span><span class="mk" data-bm="ps2P"></span></span><span class="dig val"><span data-bv="ps2P">0.00</span><span class="unit">MPa</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">PI-73</span>PS-3 圧力</span><span class="bar"><span class="rz" style="left:67%;width:33%"></span><span class="mk" data-bm="ps3P"></span></span><span class="dig val"><span data-bv="ps3P">0.00</span><span class="unit">MPa</span></span></div>
         </div>
-        <div class="panel fix">
+   <div class="panel v-units">
+          <div class="pttl"><span class="mp">スラスト軸受 温度監視 (6台)</span><span class="tagplate">33-01</span></div>
+          <div class="strip"><span class="nm"><span class="tno">TI-1</span>1号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg1"></span></span><span class="dig val"><span data-bv="brg1">58</span><span class="unit">℃</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">TI-2</span>2号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg2"></span></span><span class="dig val"><span data-bv="brg2">58</span><span class="unit">℃</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">TI-3</span>3号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg3"></span></span><span class="dig val"><span data-bv="brg3">58</span><span class="unit">℃</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">TI-4</span>4号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg4"></span></span><span class="dig val"><span data-bv="brg4">58</span><span class="unit">℃</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">TI-5</span>5号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg5"></span></span><span class="dig val"><span data-bv="brg5">58</span><span class="unit">℃</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">TI-6</span>6号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg6"></span></span><span class="dig val"><span data-bv="brg6">58</span><span class="unit">℃</span></span></div>
+        </div>
+  </div>
+ <div class="pkc">
+   <div class="panel v-waterway">
           <div class="pttl"><span class="mp">キャビテーション・ラフ領域</span><span class="tagplate">63-02</span></div>
           <div class="strip"><span class="nm"><span class="tno">CV-74</span>キャビ余裕</span><span class="bar"><span class="rz lft" style="left:0;width:35%"></span><span class="mk" data-bm="cavM"></span></span><span class="dig val"><span data-bv="cavM">0.00</span><span class="unit">倍</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">VI-75</span>ラフ脈動</span><span class="bar"><span class="rz mid" style="left:50%;width:50%"></span><span class="mk" data-bm="roughPct"></span></span><span class="dig val"><span data-bv="roughPct">0</span><span class="unit">%</span></span></div>
@@ -391,7 +377,20 @@
             <div class="kv"><span class="lab">往復効率</span><span class="dig"><span data-bv="rtEff">---</span><span class="unit">%</span></span></div>
           </div>
         </div>
-        <div class="panel grow">
+   <div class="panel v-units">
+          <div class="pttl"><span class="mp">回転体・冷却・封水監視</span><span class="tagplate">33-02</span></div>
+          <div class="strip"><span class="nm"><span class="tno">SI-11</span>回転速度</span><span class="bar"><span class="rz" style="left:85%;width:15%"></span><span class="mk" data-bm="rpm"></span></span><span class="dig val"><span data-bv="rpm">360</span><span class="unit">rpm</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">ZI-12</span>GV 開度</span><span class="bar"><span class="mk" data-bm="gvPct"></span></span><span class="dig val"><span data-bv="gvPct">0</span><span class="unit">%</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">TI-13</span>軸受冷却水</span><span class="bar"><span class="rz" style="left:58%;width:42%"></span><span class="mk" data-bm="cwT"></span></span><span class="dig val"><span data-bv="cwT">26.0</span><span class="unit">℃</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">FI-14</span>封水流量</span><span class="bar"><span class="mk" data-bm="sealF"></span></span><span class="dig val"><span data-bv="sealF">45</span><span class="unit">L/m</span></span></div>
+          <div class="kv2col">
+            <div class="kv"><span class="lab">回転方向</span><span class="dig"><span data-bv="rotDir">発電正転</span></span></div>
+            <div class="kv"><span class="lab">並列状態</span><span class="dig"><span data-bv="syncSt">並列中</span></span></div>
+            <div class="kv"><span class="lab">制動作動</span><span class="dig" data-cells="1"><span data-bv="brkCnt">0</span><span class="unit">台</span></span></div>
+            <div class="kv"><span class="lab">起動工程</span><span class="dig"><span data-bv="seqSt">定常</span></span></div>
+          </div>
+        </div>
+   <div class="panel pkg v-waterway">
           <div class="pttl"><span class="mp">ポンプ水車 効率・ラフ領域図</span><span class="tagplate">63-10</span></div>
           <div class="tleg">
             <span class="lab"><i style="background:#27407e"></i>水車η</span>
@@ -401,44 +400,30 @@
           </div>
           <div class="tbox"><canvas id="hillChart"></canvas></div>
         </div>
-      </div>
-    </div>
-  </section>
+  </div>
+</div></section>
 
   <!-- ========== 3. 6台機・可変速 ========== -->
-  <section id="view-units" class="bop-view pps-scope">
-    <div class="vgrid g3u">
-      <div class="col">
-        <div class="panel fix">
+  <section id="view-units" class="bop-view pps-scope" data-noalign><div class="pk">
+ <div class="pkl"><div class="pkt">
+   <div class="pkc">
+   <div class="panel v-units">
           <div class="pttl"><span class="mp">6台 ポンプ水車 個別制御</span><span class="tagplate">31-10</span><span class="lab">1–4号 定速303MW / 5–6号 可変速DFIM 360MW</span></div>
           <table class="utbl" data-ui>
             <thead><tr><th>号機</th><th>均圧BYP</th><th>入口弁IV</th><th>押下給気</th><th>運転モード</th><th>状態</th></tr></thead>
             <tbody id="unitCtlBody"></tbody>
           </table>
         </div>
-        <div class="panel fix">
+   <div class="panel v-units">
           <div class="pttl"><span class="mp">6台 ポンプ水車 諸元一覧</span><span class="tagplate">31-11</span></div>
           <table class="looptbl">
             <thead><tr><th>号機</th><th>定格</th><th>運転</th><th>相回転</th><th>IV</th><th>スラスト</th><th>ガイド</th><th>封水</th><th>制動</th></tr></thead>
             <tbody id="unitSpecBody"></tbody>
           </table>
         </div>
-        <div class="panel grow">
-          <div class="pttl"><span class="mp">軸受温度・回転速度 記録計</span><span class="tagplate">31-20</span></div>
-          <div class="tleg">
-            <span class="lab"><i style="background:#b8321f"></i>スラスト℃</span>
-            <span class="lab"><i style="background:#8a5a14"></i>ガイド℃</span>
-            <span class="lab"><i style="background:#27407e"></i>回転 rpm</span>
-            <span class="lab"><i style="background:#2d7a36"></i>GV %</span>
-          </div>
-          <div class="tbox"><canvas id="trendUnitC"></canvas></div>
-        </div>
-      </div>
-
-      <div class="col">
-        <div class="panel fix">
+   <div class="panel v-units">
           <div class="pttl"><span class="mp">全機一括指令・揚水始動方式</span><span class="tagplate">32-01</span></div>
-          <div class="row-lr" style="align-items:center;margin-bottom:4px">
+          <div class="cmdrow"><div class="row-lr" style="align-items:center;margin-bottom:4px">
             <div class="pps-cells" style="justify-content:flex-start;gap:5px">
               <div><span class="pps-npl">全機 発電</span><span class="brow"><button data-bact="plant-gen" data-bo="pGen">一括 発電</button></span></div>
               <div><span class="pps-npl">全機 揚水</span><span class="brow"><button data-bact="plant-pump" data-bo="pPmp">一括 揚水</button></span></div>
@@ -453,8 +438,11 @@
             </div>
             <button data-bact="emer-trip" class="redb">全機 緊急停止</button>
           </div>
+          </div>
         </div>
-        <div class="panel fix">
+  </div>
+   <div class="pkc">
+   <div class="panel v-units">
           <div class="pttl"><span class="mp">可変速 DFIM 5・6号機 揚水調整</span><span class="tagplate">32-02</span></div>
           <div class="strip"><span class="nm"><span class="tno">SL-5</span>5号 すべり</span><span class="bar"><span class="mk" data-bm="u5Slip"></span></span><span class="dig val"><span data-bv="u5Slip">0.0</span><span class="unit">%</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">SL-6</span>6号 すべり</span><span class="bar"><span class="mk" data-bm="u6Slip"></span></span><span class="dig val"><span data-bv="u6Slip">0.0</span><span class="unit">%</span></span></div>
@@ -477,110 +465,7 @@
             </div>
           </div>
         </div>
-        <div class="panel grow">
-          <div class="pttl"><span class="mp">可変速 DFIM すべり・出力 記録計</span><span class="tagplate">32-10</span></div>
-          <div class="tleg">
-            <span class="lab"><i style="background:#b8321f"></i>5号滑%</span>
-            <span class="lab"><i style="background:#27407e"></i>6号滑%</span>
-            <span class="lab"><i style="background:#2d7a36"></i>合計MW</span>
-            <span class="lab"><i style="background:#8a5a14"></i>揚水MW</span>
-          </div>
-          <div class="tbox"><canvas id="trendDfimC"></canvas></div>
-        </div>
-      </div>
-
-      <div class="col">
-        <div class="panel fix">
-          <div class="pttl"><span class="mp">スラスト軸受 温度監視 (6台)</span><span class="tagplate">33-01</span></div>
-          <div class="strip"><span class="nm"><span class="tno">TI-1</span>1号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg1"></span></span><span class="dig val"><span data-bv="brg1">58</span><span class="unit">℃</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">TI-2</span>2号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg2"></span></span><span class="dig val"><span data-bv="brg2">58</span><span class="unit">℃</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">TI-3</span>3号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg3"></span></span><span class="dig val"><span data-bv="brg3">58</span><span class="unit">℃</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">TI-4</span>4号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg4"></span></span><span class="dig val"><span data-bv="brg4">58</span><span class="unit">℃</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">TI-5</span>5号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg5"></span></span><span class="dig val"><span data-bv="brg5">58</span><span class="unit">℃</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">TI-6</span>6号 スラスト</span><span class="bar"><span class="rz" style="left:77%;width:23%"></span><span class="mk" data-bm="brg6"></span></span><span class="dig val"><span data-bv="brg6">58</span><span class="unit">℃</span></span></div>
-        </div>
-        <div class="panel fix">
-          <div class="pttl"><span class="mp">回転体・冷却・封水監視</span><span class="tagplate">33-02</span></div>
-          <div class="strip"><span class="nm"><span class="tno">SI-11</span>回転速度</span><span class="bar"><span class="rz" style="left:85%;width:15%"></span><span class="mk" data-bm="rpm"></span></span><span class="dig val"><span data-bv="rpm">360</span><span class="unit">rpm</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">ZI-12</span>GV 開度</span><span class="bar"><span class="mk" data-bm="gvPct"></span></span><span class="dig val"><span data-bv="gvPct">0</span><span class="unit">%</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">TI-13</span>軸受冷却水</span><span class="bar"><span class="rz" style="left:58%;width:42%"></span><span class="mk" data-bm="cwT"></span></span><span class="dig val"><span data-bv="cwT">26.0</span><span class="unit">℃</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">FI-14</span>封水流量</span><span class="bar"><span class="mk" data-bm="sealF"></span></span><span class="dig val"><span data-bv="sealF">45</span><span class="unit">L/m</span></span></div>
-          <div class="kv2col">
-            <div class="kv"><span class="lab">回転方向</span><span class="dig"><span data-bv="rotDir">発電正転</span></span></div>
-            <div class="kv"><span class="lab">並列状態</span><span class="dig"><span data-bv="syncSt">並列中</span></span></div>
-            <div class="kv"><span class="lab">制動作動</span><span class="dig" data-cells="1"><span data-bv="brkCnt">0</span><span class="unit">台</span></span></div>
-            <div class="kv"><span class="lab">起動工程</span><span class="dig"><span data-bv="seqSt">定常</span></span></div>
-          </div>
-        </div>
-        <div class="panel grow">
-          <div class="pttl"><span class="mp">主機出力・効率・脈動 記録計</span><span class="tagplate">33-10</span></div>
-          <div class="tleg">
-            <span class="lab"><i style="background:#b8321f"></i>出力MW</span>
-            <span class="lab"><i style="background:#27407e"></i>流量m³/s</span>
-            <span class="lab"><i style="background:#2d7a36"></i>効率%</span>
-            <span class="lab"><i style="background:#8a5a14"></i>脈動%</span>
-          </div>
-          <div class="tbox"><canvas id="trendMachC"></canvas></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== 4. 補機・500kV GIS ========== -->
-  <section id="view-grid" class="bop-view pps-scope">
-    <div class="grid-layout">
-      <div class="grid-top">
-        <div class="col">
-          <div class="panel fix">
-            <div class="pttl"><span class="mp">圧油装置 OPU・圧縮空気槽</span><span class="tagplate">41-01</span></div>
-            <div class="strip"><span class="nm"><span class="tno">PI-41</span>OPU 圧油圧</span><span class="bar"><span class="rz lft" style="left:0;width:51%"></span><span class="mk" data-bm="opuP"></span></span><span class="dig val"><span data-bv="opuP">4.05</span><span class="unit">MPa</span></span></div>
-            <div class="strip"><span class="nm"><span class="tno">PI-42</span>空気槽圧力</span><span class="bar"><span class="rz lft" style="left:0;width:53%"></span><span class="mk" data-bm="airP"></span></span><span class="dig val"><span data-bv="airP">0.72</span><span class="unit">MPa</span></span></div>
-            <div class="pps-cells" style="justify-content:space-between">
-              <div><span class="pps-npl">OPU-1</span><span class="brow b2"><button data-bact="opu-start-1" data-bo="opu1On">起動</button><button data-bact="opu-stop-1" data-bo="opu1Off">停止</button></span></div>
-              <div><span class="pps-npl">OPU-2</span><span class="brow b2"><button data-bact="opu-start-2" data-bo="opu2On">起動</button><button data-bact="opu-stop-2" data-bo="opu2Off">停止</button></span></div>
-              <div><span class="pps-npl">空気 CMP-1</span><span class="brow b2"><button data-bact="cmp-start-1" data-bo="cmp1On">起動</button><button data-bact="cmp-stop-1" data-bo="cmp1Off">停止</button></span></div>
-              <div><span class="pps-npl">空気 CMP-2</span><span class="brow b2"><button data-bact="cmp-start-2" data-bo="cmp2On">起動</button><button data-bact="cmp-stop-2" data-bo="cmp2Off">停止</button></span></div>
-            </div>
-          </div>
-          <div class="panel fix">
-            <div class="pttl"><span class="mp">軸受冷却水・地下湧水サンプ</span><span class="tagplate">41-02</span></div>
-            <div class="strip"><span class="nm"><span class="tno">TI-43</span>冷却水温度</span><span class="bar"><span class="rz" style="left:58%;width:42%"></span><span class="mk" data-bm="cwT"></span></span><span class="dig val"><span data-bv="cwT">26.0</span><span class="unit">℃</span></span></div>
-            <div class="strip"><span class="nm"><span class="tno">LI-44</span>地下サンプ</span><span class="bar"><span class="rz" style="left:85%;width:15%"></span><span class="mk" data-bm="sumpL"></span></span><span class="dig val"><span data-bv="sumpL">28</span><span class="unit">%</span></span></div>
-            <div class="row-lr" style="align-items:center;justify-content:space-between;margin-top:2px">
-              <div class="aux2x2">
-                <div class="pps-cells"><div><span class="pps-npl">CW-1</span><span class="brow b2"><button data-bact="cw-start-1" data-bo="cw1On">起動</button><button data-bact="cw-stop-1" data-bo="cw1Off">停止</button></span></div></div>
-                <div class="pps-cells"><div><span class="pps-npl">CW-2</span><span class="brow b2"><button data-bact="cw-start-2" data-bo="cw2On">起動</button><button data-bact="cw-stop-2" data-bo="cw2Off">停止</button></span></div></div>
-                <div class="pps-cells"><div><span class="pps-npl">排水 1</span><span class="brow b2"><button data-bact="sump-start-1" data-bo="sump1On">起動</button><button data-bact="sump-stop-1" data-bo="sump1Off">停止</button></span></div></div>
-                <div class="pps-cells"><div><span class="pps-npl">排水 2</span><span class="brow b2"><button data-bact="sump-start-2" data-bo="sump2On">起動</button><button data-bact="sump-stop-2" data-bo="sump2Off">停止</button></span></div></div>
-              </div>
-              <div><span class="pps-npl">排水 運転</span><span class="brow b2"><button data-bact="sump-auto" data-bo="sumpA">自動</button><button data-bact="sump-man" data-bo="sumpM">手動</button></span></div>
-            </div>
-          </div>
-          <div class="panel grow">
-            <div class="pttl"><span class="mp">ブラックスタート EDG</span><span class="tagplate">41-03</span></div>
-            <div class="edg-row" style="margin:auto 0">
-              <div class="pps-cells" style="justify-content:flex-start;gap:6px">
-                <div><span class="pps-npl">非常用 EDG</span><span class="brow b2"><button data-bact="edg-start" data-bo="edgOn">起動</button><button data-bact="edg-stop" data-bo="edgOff">停止</button></span></div>
-                <div><span class="pps-npl">遮断器</span><span class="ind sq" data-lens="gn" data-bo="edgBrk">EDG 閉</span></div>
-              </div>
-              <div class="kvc">
-                <div class="kv"><span class="lab">EDG 回転</span><span class="dig w100"><span data-bv="edgRpm">0</span><span class="unit">rpm</span></span></div>
-                <div class="kv"><span class="lab">EDG 負荷</span><span class="dig w100"><span data-bv="edgLoad">0</span><span class="unit">%</span></span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="col">
-          <div class="panel fix">
-            <div class="pttl"><span class="mp">500kV GIS・発電電動機 計器</span><span class="tagplate">42-01</span></div>
-            <div class="gdials">
-              <div><span class="lab">発電機周波数</span><svg id="dHydHz"></svg><span class="dig w92"><span data-bv="gridHz">60.00</span><span class="unit">Hz</span></span></div>
-              <div><span class="lab">500kV 母線</span><svg id="dHydKv"></svg><span class="dig w92"><span data-bv="busKv">500</span><span class="unit">kV</span></span></div>
-              <div><span class="lab">有効電力</span><svg id="dHydMW"></svg><span class="dig w92"><span data-bv="totMW">0</span><span class="unit">MW</span></span></div>
-            </div>
-          </div>
-          <div class="panel grow">
+   <div class="panel v-grid">
             <div class="pttl"><span class="mp">500kV 送電線・同期・AFC</span><span class="tagplate">42-02</span></div>
             <div class="gis-low">
               <div class="syncwrap">
@@ -611,45 +496,68 @@
               </div>
             </div>
           </div>
-        </div>
-
-        <div class="col">
-          <div class="panel fix">
-            <div class="pttl"><span class="mp">時間帯別 揚水裁定単価</span><span class="tagplate">43-01</span></div>
-            <div class="row-lr" style="align-items:center">
-              <div><span class="pps-npl">時間帯単価</span><span class="brow b3"><button data-bact="tariff-peak" data-bo="tPeak">ピーク</button><button data-bact="tariff-mid" data-bo="tMid">中間</button><button data-bact="tariff-offpeak" data-bo="tOff">深夜</button></span></div>
-              <div class="kvc" style="flex:1">
-                <div class="kv"><span class="lab">適用単価</span><span class="dig w100"><span data-bv="tariffR">24.0</span><span class="unit">千円</span></span></div>
-                <div class="kv"><span class="lab">送受電電力</span><span class="dig w100"><span data-bv="netFlowMW">0</span><span class="unit">MW</span></span></div>
-                <div class="kv"><span class="lab">裁定損益</span><span class="dig w100"><span data-bv="arbKY">0</span><span class="unit">千円</span></span></div>
+   <div class="panel v-grid">
+            <div class="pttl"><span class="mp">ブラックスタート EDG</span><span class="tagplate">41-03</span></div>
+            <div class="edg-row" style="margin:auto 0">
+              <div class="pps-cells" style="justify-content:flex-start;gap:6px">
+                <div><span class="pps-npl">非常用 EDG</span><span class="brow b2"><button data-bact="edg-start" data-bo="edgOn">起動</button><button data-bact="edg-stop" data-bo="edgOff">停止</button></span></div>
+                <div><span class="pps-npl">遮断器</span><span class="ind sq" data-lens="gn" data-bo="edgBrk">EDG 閉</span></div>
+              </div>
+              <div class="kvc">
+                <div class="kv"><span class="lab">EDG 回転</span><span class="dig w100"><span data-bv="edgRpm">0</span><span class="unit">rpm</span></span></div>
+                <div class="kv"><span class="lab">EDG 負荷</span><span class="dig w100"><span data-bv="edgLoad">0</span><span class="unit">%</span></span></div>
               </div>
             </div>
           </div>
-          <div class="panel grow">
-            <div class="pttl"><span class="mp">地下補機・系統 記録計</span><span class="tagplate">43-10</span></div>
-            <div class="tleg">
-              <span class="lab"><i style="background:#b8321f"></i>OPU MPa</span>
-              <span class="lab"><i style="background:#27407e"></i>空気 MPa</span>
-              <span class="lab"><i style="background:#2d7a36"></i>冷却水℃</span>
-              <span class="lab"><i style="background:#8a5a14"></i>排水 %</span>
+  </div>
+   <div class="pkc">
+   <div class="panel v-grid">
+            <div class="pttl"><span class="mp">圧油装置 OPU・圧縮空気槽</span><span class="tagplate">41-01</span></div>
+            <div class="strip"><span class="nm"><span class="tno">PI-41</span>OPU 圧油圧</span><span class="bar"><span class="rz lft" style="left:0;width:51%"></span><span class="mk" data-bm="opuP"></span></span><span class="dig val"><span data-bv="opuP">4.05</span><span class="unit">MPa</span></span></div>
+            <div class="strip"><span class="nm"><span class="tno">PI-42</span>空気槽圧力</span><span class="bar"><span class="rz lft" style="left:0;width:53%"></span><span class="mk" data-bm="airP"></span></span><span class="dig val"><span data-bv="airP">0.72</span><span class="unit">MPa</span></span></div>
+            <div class="pps-cells" style="justify-content:space-between">
+              <div><span class="pps-npl">OPU-1</span><span class="brow b2"><button data-bact="opu-start-1" data-bo="opu1On">起動</button><button data-bact="opu-stop-1" data-bo="opu1Off">停止</button></span></div>
+              <div><span class="pps-npl">OPU-2</span><span class="brow b2"><button data-bact="opu-start-2" data-bo="opu2On">起動</button><button data-bact="opu-stop-2" data-bo="opu2Off">停止</button></span></div>
+              <div><span class="pps-npl">空気 CMP-1</span><span class="brow b2"><button data-bact="cmp-start-1" data-bo="cmp1On">起動</button><button data-bact="cmp-stop-1" data-bo="cmp1Off">停止</button></span></div>
+              <div><span class="pps-npl">空気 CMP-2</span><span class="brow b2"><button data-bact="cmp-start-2" data-bo="cmp2On">起動</button><button data-bact="cmp-stop-2" data-bo="cmp2Off">停止</button></span></div>
             </div>
-            <div class="tbox"><canvas id="trendAuxGridC"></canvas></div>
           </div>
-        </div>
-      </div>
-
-      <div class="panel fix ilkp">
+   <div class="panel v-grid">
+            <div class="pttl"><span class="mp">軸受冷却水・地下湧水サンプ</span><span class="tagplate">41-02</span></div>
+            <div class="strip"><span class="nm"><span class="tno">TI-43</span>冷却水温度</span><span class="bar"><span class="rz" style="left:58%;width:42%"></span><span class="mk" data-bm="cwT"></span></span><span class="dig val"><span data-bv="cwT">26.0</span><span class="unit">℃</span></span></div>
+            <div class="strip"><span class="nm"><span class="tno">LI-44</span>地下サンプ</span><span class="bar"><span class="rz" style="left:85%;width:15%"></span><span class="mk" data-bm="sumpL"></span></span><span class="dig val"><span data-bv="sumpL">28</span><span class="unit">%</span></span></div>
+            <div class="row-lr" style="align-items:center;justify-content:space-between;margin-top:2px">
+              <div class="aux2x2">
+                <div class="pps-cells"><div><span class="pps-npl">CW-1</span><span class="brow b2"><button data-bact="cw-start-1" data-bo="cw1On">起動</button><button data-bact="cw-stop-1" data-bo="cw1Off">停止</button></span></div></div>
+                <div class="pps-cells"><div><span class="pps-npl">CW-2</span><span class="brow b2"><button data-bact="cw-start-2" data-bo="cw2On">起動</button><button data-bact="cw-stop-2" data-bo="cw2Off">停止</button></span></div></div>
+                <div class="pps-cells"><div><span class="pps-npl">排水 1</span><span class="brow b2"><button data-bact="sump-start-1" data-bo="sump1On">起動</button><button data-bact="sump-stop-1" data-bo="sump1Off">停止</button></span></div></div>
+                <div class="pps-cells"><div><span class="pps-npl">排水 2</span><span class="brow b2"><button data-bact="sump-start-2" data-bo="sump2On">起動</button><button data-bact="sump-stop-2" data-bo="sump2Off">停止</button></span></div></div>
+              </div>
+              <div><span class="pps-npl">排水 運転</span><span class="brow b2"><button data-bact="sump-auto" data-bo="sumpA">自動</button><button data-bact="sump-man" data-bo="sumpM">手動</button></span></div>
+            </div>
+          </div>
+   <div class="panel v-grid">
+            <div class="pttl"><span class="mp">500kV GIS・発電電動機 計器</span><span class="tagplate">42-01</span></div>
+            <div class="gdials">
+              <div><span class="lab">発電機周波数</span><svg id="dHydHz"></svg><span class="dig w92"><span data-bv="gridHz">60.00</span><span class="unit">Hz</span></span></div>
+              <div><span class="lab">500kV 母線</span><svg id="dHydKv"></svg><span class="dig w92"><span data-bv="busKv">500</span><span class="unit">kV</span></span></div>
+              <div><span class="lab">有効電力</span><svg id="dHydMW"></svg><span class="dig w92"><span data-bv="totMW">0</span><span class="unit">MW</span></span></div>
+            </div>
+          </div>
+  </div>
+ </div>
+ <div class="panel ilkp v-grid">
         <div class="pttl"><span class="mp">インターロック</span><span class="tagplate">65-01</span><span class="lab">保護継電・起動許諾 集約除外盤 (10項目)</span></div>
         <div class="ilkg" id="ilkGrid"></div>
       </div>
-    </div>
-  </section>
+ </div>
+</div></section>
 
-  <!-- ========== 5. 系統盤 (既存 HydroSysDiag + hydro-pipe.js) ========== -->
+    <!-- ========== 5. 系統盤 (既存 HydroSysDiag + hydro-pipe.js) ========== -->
   <div id="viewDiagram"><div id="diaWrap"></div></div>
 
   <!-- ========== 6. 記録・保守 ========== -->
-  <section id="view-aux" class="bop-view pps-scope">
+  <section id="view-aux" class="bop-view pka pps-scope">
     <div class="vgrid g3d">
       <div class="col">
         <div class="panel grow">
@@ -704,6 +612,17 @@
             <div class="kv"><span class="lab">収支残高</span><span class="dig yenw"><span class="yen">¥</span><span data-bv="mBal">50,000,000</span></span></div>
           </div>
         </div>
+        <div class="panel v-grid">
+            <div class="pttl"><span class="mp">時間帯別 揚水裁定単価</span><span class="tagplate">43-01</span></div>
+            <div class="row-lr" style="align-items:center">
+              <div><span class="pps-npl">時間帯単価</span><span class="brow b3"><button data-bact="tariff-peak" data-bo="tPeak">ピーク</button><button data-bact="tariff-mid" data-bo="tMid">中間</button><button data-bact="tariff-offpeak" data-bo="tOff">深夜</button></span></div>
+              <div class="kvc" style="flex:1">
+                <div class="kv"><span class="lab">適用単価</span><span class="dig w100"><span data-bv="tariffR">24.0</span><span class="unit">千円</span></span></div>
+                <div class="kv"><span class="lab">送受電電力</span><span class="dig w100"><span data-bv="netFlowMW">0</span><span class="unit">MW</span></span></div>
+                <div class="kv"><span class="lab">裁定損益</span><span class="dig w100"><span data-bv="arbKY">0</span><span class="unit">千円</span></span></div>
+              </div>
+            </div>
+          </div>
         <div class="panel fix">
           <div class="pttl"><span class="mp">偶発故障・巻戻し</span><span class="tagplate">72-01</span></div>
           <div class="pps-cells" style="justify-content:space-between">
@@ -1134,7 +1053,7 @@ document.querySelectorAll("[data-ic]").forEach(b=>b.onclick=()=>{ initSim(b.data
 if($("menuBtn"))$("menuBtn").onclick=()=>{location.href="../";};
 
 /* ---------- 6タブ切替 ---------- */
-const VIEW_IDS = ["main","waterway","units","grid","dia","aux"];
+const VIEW_IDS = ["main","waterway","units","dia","aux"];
 function switchTab(v, updateUrl){
   if(v === "diagram") v = "dia";
   if(VIEW_IDS.indexOf(v) < 0) v = "main";
@@ -1143,7 +1062,7 @@ function switchTab(v, updateUrl){
   $("viewMain").style.display = v === "main" ? "grid" : "none";
   $("desk").style.display = v === "main" ? "flex" : "none";
   $("viewDiagram").style.display = v === "dia" ? "flex" : "none";
-  ["waterway","units","grid","aux"].forEach(id=>{
+  ["waterway","units","aux"].forEach(id=>{
     const el = $("view-" + id);
     if(el) el.classList.toggle("act", v === id);
   });
@@ -1165,7 +1084,6 @@ function switchTab(v, updateUrl){
       { btn: $("tabMain"), active: v==="main", panelId: "viewMain" },
       { btn: $("tabWaterway"), active: v==="waterway", panelId: "view-waterway" },
       { btn: $("tabUnits"), active: v==="units", panelId: "view-units" },
-      { btn: $("tabGrid"), active: v==="grid", panelId: "view-grid" },
       { btn: $("tabDia"), active: v==="dia", panelId: "viewDiagram" },
       { btn: $("tabAux"), active: v==="aux", panelId: "view-aux" }
     ]);
@@ -1245,7 +1163,7 @@ const I18N={"マルチ":"MULTI","出力指令":"MW DEMAND","下げ":"LOWER","上
 "初期条件":"INIT COND","定格発電":"RATED GEN","50%発電":"50% GEN","定格揚水":"RATED PUMP","待機":"STBY",
 "揚水式":"PUMPED STORAGE","立軸フランシス形ポンプ水車 ×6":"FRANCIS P-T ×6",
 "合計出力":"TOTAL OUTPUT","指令":"DEMAND","有効落差":"EFF HEAD","貯蔵":"STORAGE",
-"主操作盤":"MAIN CONTROL","調整池・水路":"WATERWAY","6台機・可変速":"6 UNITS / DFIM","補機・500kV GIS":"AUX / 500kV GIS","系統盤":"SYSTEM BOARD","記録・保守":"RECORDS / MAINT","系統図":"DIAGRAM",
+"主操作盤":"MAIN CONTROL","水路・ポンプ水車":"WATERWAY / P-T","6台機・補機・GIS":"6 UNITS / AUX / GIS","ガイド軸受":"GUIDE BRG","揚水入力":"PUMP INPUT","冷却水温":"CW TEMP","系統盤":"SYSTEM BOARD","記録・保守":"RECORDS / MAINT","系統図":"DIAGRAM",
 "池・水路":"RESERVOIR / WATERWAY","上池水位":"UPR LVL","上池貯水率":"UPR STOR","下池水位":"LWR LVL","発電機周波数":"GEN FREQ",
 "鉄管圧力":"PENSTOCK PRESS","脈動指標":"PULSATION IDX",
 "警報":"ALARMS","鉄管圧 高":"PENSTOCK PRESS HI","鉄管圧 高高":"PENSTOCK PRESS HH","振動 高":"VIBRATION HI",

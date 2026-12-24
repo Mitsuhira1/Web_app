@@ -21,9 +21,9 @@ const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => {
 ok(defs.length === 16 && own.length === 10 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
 // 盤の番号
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('id="view-', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
-const PAN = { "水路": view("waterway"), "号機": view("units"), "補機": view("grid"), "記録": view("aux"), "系統": pipe };
+const PAN = { "水路": view("waterway"), "号機": view("units"), "記録": view("aux"), "系統": pipe };
 const i0 = html.indexOf('id="viewMain"'), main = html.slice(i0, html.indexOf('id="view-', i0)) + html.slice(html.indexOf('id="desk"'), html.indexOf("<script", html.indexOf('id="desk"'))) + html.slice(html.indexOf('$("stripsLeft").innerHTML')) + "31-01 31-02 31-03"; let prev = "", end = -1; const seen = new Set(), miss = new Set();
-for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(水路|号機|補機|系統|記録)?( ?)(?<![\d-])(\d\d-\d\d)(?![\d-])/g)) {
+for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(水路|号機|系統|記録)?( ?)(?<![\d-])(\d\d-\d\d)(?![\d-])/g)) {
   const p = m[1] && m[2] ? m[1] : m.index === end + 1 && /[・〜、]/.test(m.input[end]) ? prev : "", src = p ? PAN[p] : main; seen.add(p + m[3]); if (!src.includes(m[3])) miss.add(k + ":" + p + " " + m[3]);
   prev = p; end = m.index + m[0].length;
 }
@@ -31,7 +31,7 @@ ok(seen.size > 30 && !miss.size, `盤の番号 ${seen.size} 種が、その盤�
 // 「 」を押す・回すのボタンの名
 const ui = sq((html + pipe + rd("js/manwin.js") + rd("js/ctl-plants.js") + rd("js/mastation.js")).replace(/<br\s*\/?>/g, "").replace(/<[^>]*>/g, "§")) + "下げ上げ閉開", btn = new Set(), nob = [];
 const all = books.map(k => txt(H[k])).join("\n");
-for (const k of ["quickstart", "alarm", "emergency"]) for (const m of txt(H[k]).matchAll(/「([^「」]{1,14})」(?:を(?:\d+ 回|続けて|約 \d+ 秒)?押|に回|（(?:号機 |水路 |補機 )?\d\d-\d\d）を押)/g)) btn.add(sq(m[1]));
+for (const k of ["quickstart", "alarm", "emergency"]) for (const m of txt(H[k]).matchAll(/「([^「」]{1,14})」(?:を(?:\d+ 回|続けて|約 \d+ 秒)?押|に回|（(?:号機 |水路 )?\d\d-\d\d）を押)/g)) btn.add(sq(m[1]));
 btn.forEach(b => { if (!ui.includes(b)) nob.push(b); }); ok(btn.size > 15 && !nob.length, `ボタンの名 ${btn.size} 種が画面にある ${nob.join(" ")}`);
 // 文書番号のつなぎ
 let n = 0; const bad = []; for (const k of books) for (const m of H[k].matchAll(/href="(?:([a-z]+)-hydro\.html)?#([A-Z]+-HYDRO-\d\d)"/g)) { n++; if (!H[m[1] || k].includes(`id="${m[2]}"`)) bad.push(k + ":" + m[2]); }
@@ -50,7 +50,7 @@ ok(sn > 60 && !wrong.length, `手順の番号の指し先 ${sn} か所 ${wrong.j
 const om = sq(txt(H.manual)), src = html + eng + bop + com;
 const V = [["鉄管圧高", "5.0MPa", /press > 5\.0\) \? "y"/], ["鉄管圧高高", "5.8MPa", /press > 5\.8 \? "r"/], ["振動高", "脈動指標72%", /roughZoneIndex >= 0\.72/], ["ラフ領域", "脈動指標50%", /roughZoneIndex >= 0\.50/], ["キャビ指標", "余裕1.0", /cav\.margin < 1\.0/], ["上池低水位", "3%", /upperFrac < 0\.03/],
   ["上池高水位", "97%", /upperFrac > 0\.97/], ["下池高水位", "94%", /lowerLevelFrac > 0\.94/], ["過速度", "403rpm", /ratedSpeedRpm \* 1\.12/], ["軸受温高", "72℃・82℃", /maxBrg > 82 \? "r" : \(maxBrg > 72/], ["上池空", "3%", /upperLevelFrac < 0\.03/], ["揚水不可", "空気槽0.50MPa", /pressMPa < 0\.50/],
-  ["圧油圧低（補機41-01）", "2.8MPa", /opu\.pressMPa < 2\.8/], ["スラスト軸受の温度（号機33-01）", "85℃", /thrustBrgC > 85/], ["地下サンプ（補機41-02）", "90%", /levelPct > 90/], ["排水1起動・停止（補機41-02）", "65%・25%", /levelPct > 65[^]{0,90}< 25/], ["排水2起動・停止（補機41-02）", "80%・35%", /levelPct > 80[^]{0,90}< 35/]];
+  ["圧油圧低（号機41-01）", "2.8MPa", /opu\.pressMPa < 2\.8/], ["スラスト軸受の温度（水路33-01）", "85℃", /thrustBrgC > 85/], ["地下サンプ（号機41-02）", "90%", /levelPct > 90/], ["排水1起動・停止（号機41-02）", "65%・25%", /levelPct > 65[^]{0,90}< 25/], ["排水2起動・停止（号機41-02）", "80%・35%", /levelPct > 80[^]{0,90}< 35/]];
 const vb = V.filter(([a, b, r]) => !om.includes(a + b) || !r.test(src)); ok(!vb.length, `設定値 ${V.length} 種 ${vb.map(v => v[0]).join(" ")}`);
 const ar = [[13, "7.5kPa超、12kPa超", /trashRackDpKPa > 12[^\n]*> 7\.5/], [14, "3.5MPa未満、3.0MPa未満", /opu\.pressMPa < 3\.0[^\n]*< 3\.5/], [15, "0.60MPa未満、0.50MPa未満", /air\.pressMPa < 0\.50[^\n]*< 0\.60/], [16, "34℃超、42℃超", /tempC > 42[^\n]*> 34/], [17, "70%超、85%超", /levelPct > 85[^\n]*> 70/]];
 const ab = ar.filter(([n, s, r]) => !docOf(n).includes(s) || !r.test(bop)); ok(!ab.length, `警報履歴の設定値 ${ar.length} 種 ${ab.map(a => a[0]).join(" ")}`);

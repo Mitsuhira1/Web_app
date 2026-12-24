@@ -51,3 +51,10 @@ body.sim-page.sim-mobile .pk .lvsel-wrap>.kvc:is(#_,*):is(#_,*){flex:1 1 100%;ma
 body.sim-page.sim-mobile .pk .kv2col:is(#_,*):is(#_,*):is(#_,*){grid-template-columns:1fr !important}
 body.sim-page.sim-mobile .pk .ilkg:is(#_,*):is(#_,*):is(#_,*){grid-template-columns:repeat(3,minmax(0,1fr)) !important}
 body.sim-page.sim-mobile .pk .panel:has(.genlow):is(#_,*):is(#_,*):is(#_,*):is(#_,*):is(#_,*){padding-bottom:26px !important}
+body.sim-page.sim-mobile .pk .panel:has(.utbl,.looptbl):is(#_,*):is(#_,*):is(#_,*){overflow-x:auto}   /* 1 台ごとの操作の表は横に送って見る */
+body.sim-page.sim-mobile .pk .ilkp>.pttl{flex-wrap:wrap}
+body.sim-page.sim-mobile .pk .cmdrow{flex-wrap:wrap}
+body.sim-page.sim-mobile .pk .syncwrap:is(#_,*):is(#_,*):is(#_,*),body.sim-page.sim-mobile .pk .syncwrap:is(#_,*):is(#_,*):is(#_,*) svg{width:118px;height:118px}
+body.sim-page.sim-mobile .pk .syncwrap:is(#_,*):is(#_,*):is(#_,*){height:auto}
+body.sim-page.sim-mobile .pk .cntrow{flex-direction:column}
+body.sim-page.sim-mobile .pk .cntrow>.panel{min-width:0}
