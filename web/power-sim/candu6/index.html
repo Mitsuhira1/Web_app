@@ -70,7 +70,7 @@ button.drk{background:#5a3f3c;color:#e8ddd8}
 .atile.y{background:#e8b81c;color:#222}.atile.r{background:#d42a1e;color:#fff}
 .atile.blink{animation:pwrBlink 1s steps(1) infinite}
 @keyframes pwrBlink{50%{background:#b9b49e;color:#4a4636;box-shadow:none}}
-#mainTab .strip{display:grid;grid-template-columns:34px 94px 1fr 86px;align-items:center;gap:5px;margin-bottom:2px}
+#mainTab .strip{display:grid;grid-template-columns:34px 86px 1fr 94px;align-items:center;gap:5px;margin-bottom:2px}
 .scwrap{position:relative;padding:10px 13px 0}
 #mainTab .strip .tg{font-size:10px;color:#e8e6da;background:#3c4043;text-align:center;padding:2px 0}
 #mainTab .strip .lb{font-size:11px;color:#f0eee2;font-weight:700;white-space:nowrap}
@@ -137,7 +137,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 .c8rrs{display:flex;gap:8px;align-items:flex-start}.c8rrs .c8knobs{flex:1;min-width:0}.c8rrs .marow{margin-top:0;flex:none}
 .c8tg{gap:10px;align-items:flex-end;flex-wrap:nowrap}
 body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr)) !important}body.ppstd .almwrap>#alarms#alarms:is(#_,*){flex:1 1 0 !important;min-width:0 !important;width:auto !important}
-#alarms .atile:is(#_,*):is(#_,*){height:40px !important;min-height:0 !important;padding:2px !important;font-size:11px !important;line-height:1.15 !important;white-space:normal !important}</style>
+#alarms .atile:is(#_,*):is(#_,*){height:40px !important;min-height:0 !important;padding:2px 1px !important;font-size:10.5px !important;line-height:1.15 !important;letter-spacing:0 !important;white-space:normal !important}</style>
 </head>
 <body class="sim-page ppstd">
 <header id="simbar">
@@ -192,11 +192,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:5px">
     <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
     <div><div class="lbl">対数率 %/s</div><div class="dwin num" id="wLr">0</div></div>
-    <div><div class="lbl">反応度 mk</div><div class="dwin num" id="wRho">0</div></div>
+    <div><div class="lbl">反応度 mk</div><div class="dwin num" style="font-size:12.5px" id="wRho">0</div></div>
     <div><div class="lbl">Xe 相対</div><div class="dwin num" id="wXe">1.00</div></div>
    </div>
   </div>
-  <div class="panel">
+  <div class="panel" style="display:flex;flex-direction:column">
    <div class="phead"><span class="t">反応度装置</span><span class="tagno">13-01</span></div>
    <div class="lbl" style="margin-bottom:4px">挿入 %</div>
    <div class="vstrip"><span class="lb">LZC</span><div class="rodbar"><i id="barLZC"></i></div></div>
@@ -204,6 +204,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
    <div class="vstrip"><span class="lb">MCA</span><div class="rodbar"><i id="barMCA"></i></div></div>
    <div class="vstrip"><span class="lb">SDS1</span><div class="rodbar"><i id="barS1"></i></div></div>
    <div class="vstrip"><span class="lb">SDS2</span><div class="rodbar"><i id="barS2"></i></div></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:auto;padding-top:6px">
+    <div><div class="lbl">LZC</div><div class="dwin num" data-cells="3" style="font-size:12px" id="wLzc">40</div></div>
+    <div><div class="lbl">調整棒</div><div class="dwin num" data-cells="3" style="font-size:12px" id="wAdj">100</div></div>
+    <div><div class="lbl">MCA</div><div class="dwin num" data-cells="3" style="font-size:12px" id="wMca">0</div></div>
+   </div>
   </div>
   </div>
   <div class="panel opsec" style="margin-bottom:6px">
@@ -241,8 +246,8 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水・蒸気</span><span class="tagno">37-01</span></div>
-   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">給水ポンプ</span><button data-a="fpUp" id="fpUp" class="grn">起動</button><button data-a="fpDn" id="fpDn">停止</button><span class="lbl">運転</span><div class="dwin num" style="width:40px" id="wFp">2</div><span class="lbl">台</span></div>
-   <div class="row"><span class="lbl" style="width:64px">CSDV</span><div class="dwin num" style="flex:1" id="wCd"><span id="wCdN">0</span><small>%</small></div><span class="lbl">循環水</span><button data-a="cwOn" id="cwOn" class="grn">入</button><button data-a="cwOff" id="cwOff">切</button></div>
+   <div class="row" style="margin-bottom:3px"><span class="lbl" style="width:64px">給水ポンプ</span><button data-a="fpUp" id="fpUp" class="grn">起動</button><button data-a="fpDn" id="fpDn">停止</button><span class="lbl">運転</span><div class="dwin num" data-cells="2" style="width:46px" id="wFp">2</div><span class="lbl">台</span></div>
+   <div class="row"><span class="lbl" style="width:64px">CSDV</span><div class="dwin num" data-cells="3" style="flex:1" id="wCd"><span id="wCdN">0</span><small>%</small></div><span class="lbl">循環水</span><button data-a="cwOn" id="cwOn" class="grn">入</button><button data-a="cwOff" id="cwOff">切</button></div>
    <div class="row marow"><div class="ma" data-ma="c8fw"></div><div class="ma" data-ma="c8cd"></div><div class="ma" data-ma="c8ld"></div></div>
   </div>
   <div class="panel opsec">
@@ -260,7 +265,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">加圧器 (1 次圧)</span><span class="tagno">33-01</span></div>
-  <div class="row"><button data-a="pzA" id="bPzA" class="on">自動</button><button data-a="pzM" id="bPzM">手動</button><span class="lbl">1 次圧</span><div class="dwin num" style="width:70px" id="wHtP">10.00</div></div>
+  <div class="row"><button data-a="pzA" id="bPzA" class="on">自動</button><button data-a="pzM" id="bPzM">手動</button><span class="lbl">1 次圧</span><div class="dwin num" style="width:76px" id="wHtP">10.00</div></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">停止時冷却 SDC</span><span class="tagno">34-01</span></div>
@@ -274,7 +279,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <div id="tbTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="safTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="recTab" class="pps-scope" style="display:none;height:724px"></div>
-<div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" style="height:100%;padding:0;background:#3f4448"></div></div>
+<div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" id="diaWrap" style="height:100%;padding:0;background:#3f4448"></div></div>
 </div></main>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-canvas.js"></script>

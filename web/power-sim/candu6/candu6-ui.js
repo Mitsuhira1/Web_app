@@ -4,7 +4,7 @@
   var E = window.PowerPlantSimCANDU6;
   var $ = function (id) { return document.getElementById(id); };
   var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return q && /^(rated|hotStandby|hotZero|cold)$/.test(q) ? q : 'rated'; })(), sim = E.createSimulator(icId), rate = 1, simT = 0, hist = [];
-  function fmt(v, d) { return PPPut.F(d || 0).format(isFinite(v) ? v : 0); }
+  function fmt(v, d) { var n = isFinite(v) ? v : 0; if (Math.abs(n) < 0.5 * Math.pow(10, -(d || 0))) n = 0; return PPPut.F(d || 0).format(n); }
   function hms(t) { t = Math.floor(t || 0); return [t / 3600 | 0, (t / 60 | 0) % 60, t % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':'); }
   window.candu6Sim = function () { return sim; };
   window.candu6Fmt = fmt; window.candu6Hms = hms;
@@ -170,6 +170,9 @@
     $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn);
     [0, 900, 1800].forEach(function (r) { $('bSpd' + r).classList.toggle('on', g.speedTarget === r || (r === 900 && g.speedTarget > 0 && g.speedTarget < 1800)); });
     PPPut.T($('wCdN'), fmt(g.csdv * 100));
+    if ($('wLzc')) PPPut.T($('wLzc'), fmt(g.lzc * 100));
+    if ($('wAdj')) PPPut.T($('wAdj'), fmt(adj * 100));
+    if ($('wMca')) PPPut.T($('wMca'), fmt(mca * 100));
     PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
     PPPut.T($('wRpm'), fmt(g.rpm) + ' rpm');
     $('bPzA').classList.toggle('on', sim.htPAuto); $('bPzM').classList.toggle('on', !sim.htPAuto); PPPut.T($('wHtP'), fmt(g.htP, 2));

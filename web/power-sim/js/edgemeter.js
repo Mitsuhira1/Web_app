@@ -41,6 +41,19 @@ function pick(lo,hi,px,text){
     if(best&&(q>0||best.n>=4))break;
   }
   if(!best)best=first;
+  // lo が刻みの倍数でない場合(例: -11〜-3 を 2 刻み)や 2 分割(例: 400〜950 を 200 刻み)を救済
+  if(!best){
+    for(var k0=K-2;k0<=K+1;k0++)[1,2,2.5,5].forEach(function(m){
+      var s=m*Math.pow(10,k0),r=span/s,n=Math.floor(r+1e-9);
+      if(n<2||n>8)return;
+      var exact2=near(Math.round(r),r);
+      if(!exact2&&!near(Math.round(lo/s),lo/s))return;
+      var d=dec(s),cw=0;
+      if(text)for(var j=0;j<=n;j++)cw=Math.max(cw,lbl(lo+s*j,d).length);
+      if(px*s/span<(text?cw*4.9+7:16))return;
+      if(!best||n>best.n)best={s:s,n:n,m:m,d:d,end:!exact2};
+    });
+  }
   // どの間でも数字が入らない狭い帯: 両端(と 0 が中にあれば 0)だけに数字と大目盛
   if(!best){var L=[lo];if(lo<0&&hi>0)L.push(0);L.push(hi);
     var ms=null;for(var k2=K-3;k2<=K&&!ms;k2++)[1,2,5].forEach(function(m){var t=m*Math.pow(10,k2);if(!ms&&px*t/span>=4)ms=t});
