@@ -101,6 +101,7 @@
     updateMobBtn();
 
     if (useMobile) {
+      if (window.PPBoard4 && window.PPBoard4.on()) window.PPBoard4.fit(1);
       if (Z.board) { Z.z = 1; Z.tx = 0; Z.ty = 0; applyFixed(); }
       board.style.clipPath = '';
       board.style.width = '';
@@ -117,12 +118,19 @@
     if (availW < 100 || availH < 100) return;
 
     var ratio = availW / availH;
-    var targetW = clamp(Math.round(BASE_H * ratio), MIN_W, MAX_W);
-    var scale = Math.min(availW / targetW, availH / BASE_H);
+    var targetW = clamp(Math.round(BASE_H * ratio), MIN_W, MAX_W), targetH = BASE_H;
+    // 幅の狭い面を並べる盤(js/board4.js): 1 面の幅を保つため、縦長の画面ほど盤を高くする(面は横長で 4、縦横比 1.5 未満で 3)
+    if (window.PPBoard4 && window.PPBoard4.on()) {
+      var faces = ratio < 1.45 ? 3 : 4;
+      targetW = faces === 3 ? clamp(Math.round(1078 * ratio), 1400, 1570) : clamp(Math.round(BASE_H * ratio), 1620, 1680);
+      targetH = Math.max(BASE_H, Math.round(targetW / ratio));
+      window.PPBoard4.fit(faces, faces === 3 ? 0 : targetH - BASE_H);
+    }
+    var scale = Math.min(availW / targetW, availH / targetH);
 
     board.style.width = targetW + 'px';
-    board.style.height = BASE_H + 'px';
-    Z.s = scale; Z.w = targetW; Z.h = BASE_H; Z.sw = availW; Z.sh = availH; Z.board = board;
+    board.style.height = targetH + 'px';
+    Z.s = scale; Z.w = targetW; Z.h = targetH; Z.sw = availW; Z.sh = availH; Z.board = board;
     watchFixed(board);
     applyZoom();
     document.documentElement.style.setProperty('--board-w', targetW + 'px');

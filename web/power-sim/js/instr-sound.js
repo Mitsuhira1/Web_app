@@ -48,7 +48,7 @@
       if (at) at.insertAdjacentHTML('afterend', html); else g.insertAdjacentHTML('beforeend', html);
       var me = at ? at.nextElementSibling : g.lastElementChild;
       if (pk) me.classList.add('v-nis');   // 欄を積む画面(css/pack.css)は、左の列の一番下に足すだけ
-      else if (PLANT === 'rbmk') me.style.cssText = 'grid-area:4/1;align-self:start';
+      else if (PLANT === 'rbmk') me.querySelector('.pps-cells').appendChild(document.querySelector('[data-act="ctime-1"]').closest('.brow').parentNode);   // 計数時間の切替も同じ欄に
       else { var rc = me.previousElementSibling; rc.style.gridColumn = '2/-1'; rc.style.gridRow = '3'; me.style.cssText = 'grid-area:3/1'; }
     } else {   // 4〜7号機: この枠の下(4号機は左の列に空きが無いので、まん中の列)
       var after = { bn800: '13-48', candu6: '13-71', vver1200: '13-82', gthtr300: '13-82' }[PLANT];

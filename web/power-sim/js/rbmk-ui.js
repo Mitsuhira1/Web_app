@@ -57,6 +57,7 @@ function build(){
   // 同期検定器: 丸い計器は js/dial.js(PPDial)だけで描く
   if($('#syncSvg'))PPDial.syncFill('syncSvg','syncNeedle');
   // 発電機の丸い計器(2026-12-08 案C)
+  [0,1,2,3].forEach(function(i){PPDial.fill('dLfT'+i,{min:-15,max:15,major:5,minor:5,unit:'%'})});   // 局所棒の位置(12-11)
   if($('#dGenHz')){PPDial.fill('dGenHz',{min:46,max:54,major:2,minor:4,unit:'Hz',digits:0});PPDial.fill('dGenKv',{min:0,max:25,major:5,minor:5,unit:'kV'});PPDial.fill('dGenMW',{min:0,max:1200,major:300,minor:5,unit:'MW'});}
 
   // 燃料の格子: クリック・測定子のドラッグでチャンネルを選ぶ
@@ -164,7 +165,7 @@ function viewMap(s,bs){
   function vf(q){return B.VF(q.inP==null?(q.inl?1:0):q.inP)*B.VF(q.outP==null?(q.out?1:0):q.outP)}
   function spd(id,on){var v=sp[id];return v==null?(on?1:0):v}
   // 燃料
-  V.newStock=fmt(bs.newStock);V.spent=fmt(bs.spent);V.avgBurn=fmt(bs.avgBurn,1);V.margin=fmt(bs.margin*100);
+  V.newStock=fmt(bs.newStock);V.spent=fmt(bs.spent);V.avgBurn=fmt(bs.avgBurn,1);V.margin=fmt(bs.margin*100);M.avgBurn=bs.avgBurn/30*100;M.margin=bs.margin*100;
   V.burnPcm=sgn(bs.burnPcm);V.refuelToday=fmt(bs.refuelToday);V.peak=fmt(bs.peaking,2);M.peak=(bs.peaking-0.8)/1.0*100;
   var ok=sel>=0&&bs.cells[sel]!=null, b=ok?bs.cells[sel]:0, rel=ok?bs.rel[sel]:0;
   V.selCh=ok?chName(bs,sel):'--';
@@ -184,6 +185,7 @@ function viewMap(s,bs){
   V.flux=(ni&&nuc)?ni.fmtFluxPct(nuc.fluxPct):fmt(s.powerFrac*100,1);
   V.logn=(ni&&nuc)?ni.fmtLogFlux(nuc.logFlux):sgn(Math.log10(Math.max(s.powerFrac,1e-9)),2);
   V.nrate=sgn(nRate,2);
+  M.flux=(nuc?nuc.fluxPct:s.powerFrac*100)/1.2;M.logn=((nuc?nuc.logFlux:Math.log10(Math.max(s.powerFrac,1e-9)))+8)/9*100;
   // 核計装タブ(起動・中間・出力レンジの各チャンネル、計数時間、引抜阻止の条件)
   var nis=nuc&&nuc.nis;
   if(ni&&nis){
@@ -209,7 +211,7 @@ function viewMap(s,bs){
     O.suOn=su.on;O.suOff=!su.on;O.suHold=!!(su.hold&&su.hold.active);O.suDev=!!su.dev;O.suAuto=!!su.autoOk;
     var cmv=function(v){return v==null?'----':fmt(v,0)};
     V.suEcpRef=cmv(su.ecpRefCm);V.suEcpNow=cmv(su.ecpNowCm);V.suPred=cmv(su.predCm);
-    V.suInvM=su.invM==null?'-.---':Math.min(su.invM,9.999).toFixed(3);
+    V.suInvM=su.invM==null?'----':Math.min(su.invM,9.999).toFixed(3);
     V.suHoldT=su.hold&&su.hold.active?fmt(Math.min(su.hold.stableT,su.hold.need),0):'--';
   }
   O.ilHold=(s.rodBlockWhy||[]).indexOf('HOLD')>=0;
@@ -219,12 +221,13 @@ function viewMap(s,bs){
     O.larOn=lf.lar;O.larOff=!lf.lar;O.larAct=lf.act;O.larLim=lf.lim;O.lfHigh=(s.alarms||[]).some(function(a){return a.id==='LOCAL_HIGH'});
     for(var li=0;li<8;li++)V['lf'+li]=lf.ok?fmt(lf.rel[li],1):'---.-';
     V.lfRad=lf.ok?fmt(lf.radDev,1):'--.-';V.lfAo=lf.ok?fmt(lf.ao,1):'--.-';V.lfMax=fmt(lf.maxPct,1);
-    for(li=0;li<4;li++)V['lfT'+li]=fmt(lf.trim[li],1);
+    M.lfRad=lf.ok?lf.radDev*5:0;M.lfAo=lf.ok?lf.ao+50:50;M.lfMax=lf.maxPct/1.25;M.lfXeU=(lf.xeU||0)*50;M.lfXeL=(lf.xeL||0)*50;
+    for(li=0;li<4;li++)PPDial.set('dLfT'+li,lf.trim[li]);
     V.lfXeU=lf.xeU==null?'---':fmt(lf.xeU*100,0);V.lfXeL=lf.xeL==null?'---':fmt(lf.xeL*100,0);   // 定格の釣り合いの Xe = 100
   }
   [0,1].forEach(function(k){var q=bs.sdc[k],n=k+1;L['sdc'+n]=rl('sdc'+n,q.run);vo('sdc'+n,q);V['sdc'+n+'f']=fmt(bs.sdcFlow[k])});
   V.coolT=fmt(s.coolantTempC);V.mcpVib=fmt(bs.mcpVib||0,1);O.acOn=!bs.acOff; V.fuelMax=fmt(s.fuelTempC);
-  O.drainAuto=bs.drain.mode==='auto';O.drainOpen=bs.drain.mode==='open';O.drainClose=bs.drain.mode==='close';V.drainPos=fmt(bs.drain.pos*100);
+  O.drainAuto=bs.drain.mode==='auto';O.drainOpen=bs.drain.mode==='open';O.drainClose=bs.drain.mode==='close';V.drainPos=fmt(bs.drain.pos*100);M.drainPos=bs.drain.pos*100;
   // ECCS
   V.eccsFlow=fmt(e.flow*F); V.eccsP1f=fmt(e.p[0]?0.06*F*e.vPos:0); V.eccsP2f=fmt(e.p[1]?0.06*F*e.vPos:0); V.eccsDrpm=fmt(e.d.rpm);V.eccsDset=fmt(e.d.set);
   L.eccsP1=rl('eccsP1',e.p[0]); L.eccsP2=rl('eccsP2',e.p[1]);
@@ -245,7 +248,7 @@ function viewMap(s,bs){
   V.fwN=String(bs.fw.filter(function(f){return f.run}).length);
   bs.fw.forEach(function(f,k){var n=k+1;vo('fw'+n,f);
     L['fw'+n]=rl('fw'+n,f.run);V['fw'+n+'f']=fmt(f.run&&f.inl&&f.out&&fwRun>0?s.feedFlowFrac*F*spd('fw'+n,true)*vf(f)/fwRun:0)});
-  O.lvl1e=bs.lvl.oneElem;O.lvl3e=!bs.lvl.oneElem;O.fvStartup=!bs.lvl.main;O.fvMain=bs.lvl.main;V.lvlSet=sgn(bs.lvl.set);V.feedTh=fmt(s.feedFlowFrac*F);
+  O.lvl1e=bs.lvl.oneElem;O.lvl3e=!bs.lvl.oneElem;O.fvStartup=!bs.lvl.main;O.fvMain=bs.lvl.main;V.lvlSet=sgn(bs.lvl.set);V.feedTh=fmt(s.feedFlowFrac*F);M.fvPos=(s.feedValve||0)*100;M.sepLvl=(s.drumLevelIndicated*100+150)/3;
   var eff=1e-3,l1=0,l2=0;
   bs.mcp.forEach(function(q,k){var on=curPumps?!!curPumps[k]:true;if(on&&q.inl&&q.out&&!bs.broken['mcp'+(k+1)])eff+=spd('mcp'+(k+1),true)*vf(q)});
   bs.mcp.forEach(function(q,k){var n=k+1,on=curPumps?!!curPumps[k]:true;vo('mcp'+n,q);

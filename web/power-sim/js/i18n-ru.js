@@ -120,7 +120,7 @@
     "ROD_BLOCK": "ЗАПРЕТ_ИЗВЛ", "SUR_HIGH": "СК_ПУСКА_ВЫС", "PERIOD_SHORT": "ПЕРИОД_МАЛ", "FLUX_HIGH": "ПОТОК_ВЫС", "DET_FAIL": "ДЕТ_ОТКАЗ", "DET_DEV": "ДЕТ_ОТКЛ",
     // 物理起動・1/M(第3段階)。ECP は略号のまま
     "PHYS STARTUP": "ФИЗ. ПУСК", "REF": "БАЗА", "MONITOR": "КОНТРОЛЬ", "HOLD PT": "ПАУЗА", "ECP DEV": "ОТКЛ. ECP",
-    "AUTO PERMIT": "АР РАЗР.", "ECP REF": "ECP БАЗА", "ECP NOW": "ECP ТЕКУЩ.", "1/M PREDICTED CRIT": "1/M ПРОГНОЗ КРИТ.", "HOLD STABLE": "ВЫДЕРЖ. СТАБ.",
+    "AUTO PERMIT": "АР РАЗР.", "ECP REF": "ECP БАЗА", "ECP NOW": "ECP ТЕКУЩ.", "1/M PRED. CRIT": "1/M ПРОГНОЗ", "DN 0.5": "МЕН 0.5", "UP 0.5": "БОЛ 0.5", "DN 5": "МЕН 5", "UP 5": "БОЛ 5", "NUC INST / LOCAL": "АКНП / ЛАР", "FEED / TURBINE": "ПИТ. ВОДА / ТУРБ.", "CHANNEL POWER": "МОЩН. КАНАЛА", "REACTIVITY LEFT": "ЗАПАС РЕАКТ.", "POWER PEAKING": "НЕРАВН. Kr", "BURNUP REACT": "РЕАКТ. ВЫГОР.", "MAKEUP V POS": "КЛ. ПОДПИТКИ", "LEVEL V POS": "КЛ. УРОВНЯ", "HEATING V POS": "КЛ. ПАРА", "HOLD STABLE": "ВЫДЕРЖ. СТАБ.",
     // 局所出力(ЛАР = локальный автоматический регулятор)
     "LOCAL FLUX": "ЛОК. ПОТОК", "LOCAL NEUTRON FLUX": "ЛОКАЛЬНЫЙ ПОТОК", "LOCAL AUTO CONTROL": "ЛАР", "LOCAL AUTO": "ЛАР", "ACTIVE": "РАБ.", "LIMIT": "ПРЕДЕЛ",
     "LOCAL HIGH": "ЛОК. ВЫС.", "RADIAL TILT": "РАДИАЛ. ПЕРЕКОС", "AXIAL OFFSET": "АКС. ОФСЕТ", "LOCAL MAX": "ЛОК. МАКС.", "LOCAL ROD POS": "ПОЛОЖ. ЛАР", "LOCAL ROD I": "ЛАР I", "LOCAL ROD II": "ЛАР II",

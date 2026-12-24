@@ -24,6 +24,9 @@ try{localStorage.setItem('pps-last-plant','rbmk')}catch(e){}
 var style='c';
 var VIEWS=['main','nis','lfd','fuel','feed','turb','diagram','pipe','sys','aux'];
 var view=params.view||'main'; if(VIEWS.indexOf(view)<0)view='main';
+// 盤は幅の狭い面を 4 面並べる(js/board4.js。2026-12-24)。どの欄をどの面に置くかは js/rbmk-board.js の表
+var B4=window.PPBoard4&&PPBoard4.on()?PPBoard4:null;
+function seen(v){return view===v||!!(B4&&B4.has(view,v))}   // 元の画面 v の欄が、今のタブに出ているか
 /* 系統盤(1号機): 全体監視/配管操作 と 区画。配管操作に切り替えると一番上の区画を選んで詳細(view-pipe)を出す */
 var HAS_SYS=!!document.getElementById('tabSys'), sysMode='mon', sysSec=0;
 if(HAS_SYS&&(view==='diagram'||view==='pipe'))view='sys';
@@ -382,7 +385,7 @@ function render(){
   $$('[data-act="buzzer"]').forEach(function(b){b.classList.toggle('on',buzzerOff);b.setAttribute('aria-pressed',buzzerOff?'true':'false')});
   $$('[data-act="alm-test"]').forEach(function(b){b.classList.toggle('on',testOn);b.setAttribute('aria-pressed',testOn?'true':'false')});
   panelLamps(s,bs,als);
-  if(window.RbmkSound)RbmkSound.update(s,bs,{view:view,buzzer:!buzzerOff,unack:als.filter(function(a){return !acked[a.id]}).length,unackIds:als.filter(function(a){return !acked[a.id]}).map(function(a){return a.id}),msiv:msivOpen,fire:!!(bs&&bs.broken&&bs.broken.fire)});
+  if(window.RbmkSound)RbmkSound.update(s,bs,{view:view,turb:seen('turb'),buzzer:!buzzerOff,unack:als.filter(function(a){return !acked[a.id]}).length,unackIds:als.filter(function(a){return !acked[a.id]}).map(function(a){return a.id}),msiv:msivOpen,fire:!!(bs&&bs.broken&&bs.broken.fire)});
   // 警報履歴の状態: 発生中は未確認=ACT / 確認済み=ACK、消えた警報は RTN(復帰)で確定する(ACKしても ACT のまま残さない)
   var curAlm={}; als.forEach(function(a){curAlm[a.id]=1});
   almLog.forEach(function(l){if(l.st!=='RTN'){if(curAlm[l.id])l.st=acked[l.id]?'ACK':'ACT';else if(l.st)l.st='RTN'}});
@@ -406,21 +409,21 @@ function render(){
   $$('[data-pump]').forEach(function(b){setNogo(b,pumps[+b.dataset.pump]===(b.dataset.pumact==='on'?1:0))});
   // 系統図(js/rbmk-sysdiag.js)は開いている時だけ値を入れる
   if(effView()==='diagram'&&window.RbmkSysDiag&&bs)RbmkSysDiag.update(s,bs,{pumps:pumps,msivOpen:msivOpen,feedValve:sim.feedValve});
-  if(view==='turb'&&window.RbmkTurbMimic)RbmkTurbMimic.update(s);
+  if(seen('turb')&&window.RbmkTurbMimic)RbmkTurbMimic.update(s);
   if(window.RbmkPipe&&bs)RbmkPipe.update(s,bs,{pumps:pumps,msivOpen:msivOpen});
   // trends (only visible canvases cheap)
   if(view==='main'&&style==='c'){drawTrend($('#trendC'),mainTrendSeries());if(recMainC)recMainC.update()}
   if(view==='aux'&&style==='c'){if($('#trend9'))RbmkUI.drawT9(drawTrend,hist[hist.length-1]);else drawTrend($('#trendAuxC'),RbmkUI.trendSeries());if(recAuxC)recAuxC.update()}
   // 給水・復水タブの記録計: 分離器水位(−1.5〜+1.5 m)・脱気器 水位(0〜3.2 m)・ホットウェル 水位(−400〜+400 mm)・給水流量(0〜130 %)
-  if(view==='feed'&&style==='c')drawTrend($('#trendFeedC'),[{get:function(p){return (p.level||0)*100},lo:-150,hi:150,unit:'mm',color:'#b8321f'},{get:function(p){return p.da||0},lo:0,hi:3.2,dec:1,unit:'m',color:'#27407e'},
+  if(seen('feed')&&style==='c')drawTrend($('#trendFeedC'),[{get:function(p){return (p.level||0)*100},lo:-150,hi:150,unit:'mm',color:'#b8321f'},{get:function(p){return p.da||0},lo:0,hi:3.2,dec:1,unit:'m',color:'#27407e'},
     {get:function(p){return p.hw||0},lo:-400,hi:400,unit:'mm',color:'#3a7d3a'},{get:function(p){return (p.feed||0)*100},lo:0,hi:120,unit:'%',color:'#8a5a14'}]);
-  if(view==='turb'&&style==='c'){drawTrend($('#trendTurbC'),[{get:function(p){return p.rpm||0},lo:0,hi:4000,unit:'rpm',color:'#b8321f'},{get:function(p){return p.vac||0},lo:0,hi:100,unit:'kPa',color:'#27407e'},
+  if(seen('turb')&&style==='c'){drawTrend($('#trendTurbC'),[{get:function(p){return p.rpm||0},lo:0,hi:4000,unit:'rpm',color:'#b8321f'},{get:function(p){return p.vac||0},lo:0,hi:100,unit:'kPa',color:'#27407e'},
     {get:function(p){return p.vib||0},lo:0,hi:10,dec:1,unit:'mm/s',color:'#3a7d3a'},{get:function(p){return p.mw||0},lo:0,hi:1200,unit:'MW',color:'#8a5a14'}]);if(recTurbC)recTurbC.update()}
   // 核計装タブの記録計: 中間レンジ LOG N(10⁻⁸〜1 → −8〜0 dec)・起動レンジ 計数率(1〜10⁵ cps → 0〜5 dec)・出力レンジ(0〜125 %)
-  if(view==='nis'&&style==='c')drawTrend($('#trendNisC'),[{get:function(p){return p.nisIr==null?-8:p.nisIr},lo:-8,hi:0,unit:'dec',color:'#b8321f'},{get:function(p){return p.nisSr==null?0:p.nisSr},lo:0,hi:5,unit:'log cps',color:'#27407e'},
+  if(seen('nis')&&style==='c')drawTrend($('#trendNisC'),[{get:function(p){return p.nisIr==null?-8:p.nisIr},lo:-8,hi:0,unit:'dec',color:'#b8321f'},{get:function(p){return p.nisSr==null?0:p.nisSr},lo:0,hi:5,unit:'log cps',color:'#27407e'},
     {get:function(p){return p.nisPr||0},lo:0,hi:120,unit:'%',color:'#3a7d3a'}]);
-  if(view==='nis'&&style==='c')drawInvM($('#invMC'),s.startup);
-  if(view==='lfd'&&style==='c'){drawTrend($('#trendLfdC'),[{get:function(p){return p.lfRad==null?0:p.lfRad},lo:0,hi:20,unit:'%',color:'#b8321f'},{get:function(p){return p.lfAo==null?0:p.lfAo},lo:-50,hi:50,unit:'%',color:'#27407e'},
+  if(seen('nis')&&style==='c')drawInvM($('#invMC'),s.startup);
+  if(seen('lfd')&&style==='c'){drawTrend($('#trendLfdC'),[{get:function(p){return p.lfRad==null?0:p.lfRad},lo:0,hi:20,unit:'%',color:'#b8321f'},{get:function(p){return p.lfAo==null?0:p.lfAo},lo:-50,hi:50,unit:'%',color:'#27407e'},
     {get:function(p){return p.lfMax||0},lo:0,hi:125,unit:'%',color:'#3a7d3a'}]);drawLfMap($('#lfMapC'),s.local)}
   var now=performance.now(); if(now-lastCoreDraw>600){lastCoreDraw=now;var c1=$('#coreMapC');if(c1&&view==='main'&&style==='c')drawCore(c1,s)}
 }
@@ -603,6 +606,7 @@ function applyView(){
   $$('.view').forEach(function(v){v.classList.remove('act')});
   var id=viewId(view);
   var el=document.getElementById(id); if(el)el.classList.add('act');
+  if(B4)B4.show(view);
   var tabBtns=$$('#tabs [data-view]');
   tabBtns.forEach(function(b){b.classList.toggle('sel',b.dataset.view===view)});
   if(window.PPSShell&&window.PPSShell.syncTabs){
@@ -615,6 +619,7 @@ function applyView(){
   syncSysBar();
   syncUrlState();
   render();
+  if(el&&B4&&B4.has(view,view))el=el.parentNode;   // 2 つの画面の欄が並ぶタブでは、盤の全部の計器を今の値に
   if(el){
     if(window.PPEdgeMeter)PPEdgeMeter.scan(el);
     if(window.PPNeedle&&PPNeedle.snap)PPNeedle.snap(el);
@@ -622,7 +627,7 @@ function applyView(){
     if(window.PPSMA&&PPSMA.snap)PPSMA.snap(el);
   }
 }
-function setView(v){view=v;applyView()}
+function setView(v){view=B4?B4.tabFor(v):v;applyView()}
 function setStyle(s2){
   style=s2; document.body.dataset.style=s2;
   var m=STYLEMETA[s2]; $('#hdrTitle').innerHTML=m.title; $('#hdrSub').textContent=m.sub;

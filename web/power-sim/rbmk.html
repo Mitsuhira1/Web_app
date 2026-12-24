@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="css/mastation.css">
 <link rel="stylesheet" href="css/edgemeter.css">
 <link rel="stylesheet" href="css/dcstop.css">
+<link rel="stylesheet" href="css/board4.css">
 <style>/* 盤は js が全部動くまで見せない(読み込み中に元の形の盤が見えないように。js/reveal.js が外す。js/reveal.js が読めなかった時も 30 秒で見せる) */
 html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 @keyframes ppsReveal{to{opacity:1}}</style>
@@ -63,7 +64,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   </div>
   <div id="tabs" class="dcs-r2">
     <button data-view="main" class="sel dcs-tab" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
-    <button data-view="nis" id="tabNis" class="dcs-tab" data-dcs-en="NUCLEAR INSTRUMENTATION">核計装</button><button data-view="lfd" id="tabLfd" class="dcs-tab" data-dcs-en="LOCAL POWER DISTRIBUTION">局所出力</button><button data-view="fuel" id="tabFuel" class="dcs-tab" data-dcs-en="CORE / FUEL">炉心・燃料</button><button data-view="feed" id="tabFeed" class="dcs-tab" data-dcs-en="FEEDWATER / CONDENSATE">給水・復水</button><button data-view="turb" id="tabTurb" class="dcs-tab" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button>
+    <button data-view="nis" id="tabNis" class="dcs-tab" data-dcs-en="NUCLEAR INSTRUMENTATION / LOCAL POWER">核計装・局所出力</button><button data-view="fuel" id="tabFuel" class="dcs-tab" data-dcs-en="CORE / FUEL">炉心・燃料</button><button data-view="feed" id="tabFeed" class="dcs-tab" data-dcs-en="FEEDWATER / TURBINE">給水・タービン</button>
     <button data-view="sys" id="tabSys" class="dcs-tab" data-dcs-en="SYSTEM BOARD">系統盤</button>
     <button data-view="aux" id="tabAux" class="dcs-tab" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button>
     <div class="sp"></div>
@@ -184,7 +185,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="eccrow"><span class="pn">ディーゼル</span><span class="stat" data-st="eccsD" data-lens="am">運転</span><button data-act="eccs-start-d" data-lens="gn">起動</button><button data-act="eccs-stop-d" data-lens="rd">停止</button><span class="dig"><span data-v="eccsDrpm">0</span> <span class="unit">rpm</span></span></div></div>
           <div class="eccsum"><div class="eccsr"><span class="lab">注入弁</span><span class="dig"><span data-v="eccsV">0</span> <span class="unit">%</span></span></div>
             <div class="eccsr"><span class="lab">注入</span><span class="dig"><span data-v="eccsFlow">0</span> <span class="unit">t/h</span></span></div></div></div>
-          <div class="pps-cells"><div><span class="lab">ディーゼル 速度設定</span><span class="brow b2"><button data-act="eccs-d-minus">下げ</button><button data-act="eccs-d-plus">上げ</button></span></div><div class="kv" style="align-self:end"><span class="lab">設定値</span><span class="dig"><span data-v="eccsDset">0</span> <span class="unit">rpm</span></span></div></div>
+          <div class="pps-cells edsr"><div><span class="lab">ディーゼル 速度設定</span><span class="brow b2"><button data-act="eccs-d-minus">下げ</button><button data-act="eccs-d-plus">上げ</button></span></div><div class="vc"><span class="lab pps-npl">設定値</span><span class="dig"><span data-v="eccsDset">0</span> <span class="unit">rpm</span></span></div></div>
         </div>
       </div>
     </div></section>
@@ -222,21 +223,16 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         <div class="panel">
           <div class="pttl"><span class="mp">燃料交換機</span> <span class="tagplate">РЗМ</span></div>
           <div class="fz">
-            <span class="lab">チャンネル</span><span class="dig"><span data-v="rzmCh">--</span> <span class="unit"></span></span>
+            <div class="b4r"><div class="vg b41"><div class="vc"><span class="lab pps-npl">チャンネル</span><span class="dig"><span data-v="rzmCh">--</span> <span class="unit"></span></span></div></div><div class="pps-cells"><div><span class="lab">機内</span><span class="grow"><span class="ind sq" data-lens="wh" data-o="rzmEmpty">空</span><span class="ind sq" data-lens="wh" data-o="rzmNew">新燃料</span><span class="ind sq" data-lens="am" data-o="rzmSpent">使用 済み</span></span></div></div></div>
             <div class="f4"><span class="stat" data-l="rzmIdle">待機</span><span class="stat" data-l="rzmConn">接続</span><span class="stat" data-l="rzmExt">抜取</span><span class="stat" data-l="rzmLoad">装荷</span></div>
             <div class="f4"><button id="rzmConnect" data-act="rzm-connect-0" data-dis="rzmConnect">接続</button><button data-act="rzm-extract" data-dis="rzmExtract">抜取</button><button data-act="rzm-load" data-dis="rzmLoad">装荷</button><button data-act="rzm-detach" data-dis="rzmDetach">離脱</button></div>
-            <div class="f4"><span class="lab">機内</span><span class="indp"><span class="ind sq" data-lens="wh" data-o="rzmEmpty">空</span><span class="ind sq" data-lens="wh" data-o="rzmNew">新燃料</span><span class="ind sq" data-lens="am" data-o="rzmSpent">使用 済み</span></span></div>
+            
           </div>
         </div>
         <div class="panel">
           <div class="pttl"><span class="mp">炉全体</span> <span class="tagplate">13-21</span></div>
           <div class="fz">
-            <span class="lab">平均燃焼度</span><span class="dig"><span data-v="avgBurn">0</span> <span class="unit">MWd/kg</span></span>
-            <span class="lab">燃焼度 余裕</span><span class="dig"><span data-v="margin">0</span> <span class="unit">%</span></span>
-            <span class="lab">燃焼度 反応度</span><span class="dig"><span data-v="burnPcm">0</span> <span class="unit">pcm</span></span>
-            <span class="lab">交換 回数</span><span class="dig"><span data-v="refuelToday">0</span> <span class="unit">体</span></span>
-            <span class="lab"><span class="tno">13-24</span>出力分布 偏り</span><span class="dig"><span data-v="peak">1.00</span> <span class="unit"></span></span>
-            <div class="strip fs"><div class="bar" data-range="0.8,1.8"><div class="rz" style="left:60%;right:0"></div><div class="mk" data-m="peak"></div></div></div>
+            <div class="strip"><span class="nm">平均燃焼度</span><div class="bar" data-range="0,30"><div class="mk" data-m="avgBurn"></div></div><span class="dig val"><span data-v="avgBurn">0</span> <span class="unit">MWd/kg</span></span></div><div class="strip"><span class="nm">燃焼度 余裕</span><div class="bar" data-range="0,100"><div class="mk" data-m="margin"></div></div><span class="dig val"><span data-v="margin">0</span> <span class="unit">%</span></span></div><div class="strip"><span class="nm"><span class="tno">13-24</span>出力分布 偏り</span><div class="bar" data-range="0.8,1.8"><div class="rz" style="left:60%;right:0"></div><div class="mk" data-m="peak"></div></div><span class="dig val"><span data-v="peak">0</span> <span class="unit"></span></span></div><span class="lab">燃焼度 反応度</span><span class="dig"><span data-v="burnPcm">0</span> <span class="unit">pcm</span></span><span class="lab">交換 回数</span><span class="dig"><span data-v="refuelToday">0</span> <span class="unit">体</span></span>
           </div>
         </div>
       </div>
@@ -245,10 +241,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="pttl"><span class="mp">出力調整</span> <span class="tagplate">33-11</span></div>
           <div style="display:flex;gap:10px;align-items:stretch;flex:1;min-height:0">
             <div class="fz" style="flex:1;min-width:0">
-              <div class="pps-cells fzc"><div><span class="lab">熱出力補正</span><span class="brow b2"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span></div></div>
-              <span class="lab">中性子束</span><span class="dig"><span data-v="flux">0</span> <span class="unit">%</span></span>
-              <span class="lab">LOG N</span><span class="dig"><span data-v="logn">0</span> <span class="unit"></span></span>
-              <span class="lab">中性子束変化率</span><span class="dig"><span data-v="nrate">0</span> <span class="unit">%/s</span></span>
+              <div class="b4r"><div class="pps-cells fzc"><div><span class="lab">熱出力補正</span><span class="brow b2"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span></div></div><div class="vg b41"><div class="vc"><span class="lab pps-npl">中性子束変化率</span><span class="dig"><span data-v="nrate">0</span> <span class="unit">%/s</span></span></div></div></div>
+              <div class="strip up"><span class="nm">中性子束</span><div class="bar" data-range="0,120"><div class="rz" style="left:91.7%;right:0"></div><div class="mk" data-m="flux"></div></div><span class="dig val"><span data-v="flux">0</span> <span class="unit">%</span></span></div><div class="strip up"><span class="nm">LOG N</span><div class="bar" data-range="-8,1"><div class="mk" data-m="logn"></div></div><span class="dig val"><span data-v="logn">0</span> <span class="unit"></span></span></div>
             </div>
             <div class="ma" data-ma="pset"></div>
           </div>
@@ -256,19 +250,19 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         <div class="panel">
           <div class="pttl"><span class="mp">停止時冷却</span> <span class="tagplate">36-01</span></div>
           <div class="fz">
-            <div class="pps-cells fzc"><div><span class="lab">ループ 1</span><span class="stat" data-s="sdc1" data-lens="am">運転</span><span class="brow b2"><button data-act="sdc-start-1" data-lens="gn" data-sl="sdc1:on">起動</button><button data-act="sdc-stop-1" data-lens="rd" data-sl="sdc1:off">停止</button></span></div>
-            <div><span class="lab">ループ 2</span><span class="stat" data-s="sdc2" data-lens="am">運転</span><span class="brow b2"><button data-act="sdc-start-2" data-lens="gn" data-sl="sdc2:on">起動</button><button data-act="sdc-stop-2" data-lens="rd" data-sl="sdc2:off">停止</button></span></div></div>
-            <span class="lab">流量 1</span><span class="dig"><span data-v="sdc1f">0</span> <span class="unit">t/h</span></span>
-            <span class="lab">流量 2</span><span class="dig"><span data-v="sdc2f">0</span> <span class="unit">t/h</span></span>
+            <div class="pps-cells fzc winb"><div><span class="lab">ループ 1</span><span class="stat" data-s="sdc1" data-lens="am">運転</span><span class="brow b2"><button data-act="sdc-start-1" data-lens="gn" data-sl="sdc1:on">起動</button><button data-act="sdc-stop-1" data-lens="rd" data-sl="sdc1:off">停止</button></span><span class="dig"><span data-v="sdc1f">0</span> <span class="unit">t/h</span></span></div>
+            <div><span class="lab">ループ 2</span><span class="stat" data-s="sdc2" data-lens="am">運転</span><span class="brow b2"><button data-act="sdc-start-2" data-lens="gn" data-sl="sdc2:on">起動</button><button data-act="sdc-stop-2" data-lens="rd" data-sl="sdc2:off">停止</button></span><span class="dig"><span data-v="sdc2f">0</span> <span class="unit">t/h</span></span></div></div>
+            
+            
             <span class="lab">炉心入口</span><span class="dig"><span data-v="coolT">0</span> <span class="unit">℃</span></span>
             <span class="lab">燃料 最高</span><span class="dig"><span data-v="fuelMax">0</span> <span class="unit">℃</span></span>
           </div>
         </div>
         <div class="panel">
           <div class="pttl"><span class="mp">炉ドレン</span> <span class="tagplate">36-11</span></div>
-          <div class="fz drn">
+          <div class="b4r drn">
             <div class="pps-cells fzc"><div><span class="lab">ドレン弁</span><span class="brow b3"><button data-act="drain-auto" data-o="drainAuto">自動</button><button data-act="drain-open" data-o="drainOpen">開</button><button data-act="drain-close" data-o="drainClose">閉</button></span></div></div>
-            <div class="drw"><span class="lab">開度</span><span class="dig"><span data-v="drainPos">0</span> <span class="unit">%</span></span></div>
+            <div class="strip up"><span class="nm">開度</span><div class="bar" data-range="0,100"><div class="mk" data-m="drainPos"></div></div><span class="dig val"><span data-v="drainPos">0</span> <span class="unit">%</span></span></div>
           </div>
         </div>
       </div>
@@ -337,12 +331,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         </div>
         <div class="panel">
           <div class="pttl"><span class="mp">分離器 水位制御</span> <span class="tagplate">35-01</span></div>
-          <div class="lvsel pps-cells"><div><span class="lab">制御</span><span class="brow b2"><button data-act="lvl-1e" data-o="lvl1e">1 要素</button><button data-act="lvl-3e" data-o="lvl3e">3 要素</button></span></div>
-            <div><span class="lab">弁</span><span class="brow b2"><button data-act="fv-startup" data-o="fvStartup">起動弁</button><button data-act="fv-main" data-o="fvMain">主弁</button></span></div></div>
-          <div class="kvc"><div class="kv"><span class="lab">分離器水位</span><span class="dig"><span data-bind="levelMM">0</span> <span class="unit">mm</span></span></div>
-          <div class="kv"><span class="lab">水位設定</span><span class="dig"><span data-v="lvlSet">0</span> <span class="unit">mm</span></span></div>
-          <div class="kv"><span class="lab">給水調節弁 開度</span><span class="dig"><span data-v="fvPos">0</span> <span class="unit">%</span></span></div>
-          <div class="kv"><span class="lab">給水</span><span class="dig"><span data-v="feedTh">0</span> <span class="unit">t/h</span></span></div></div>
+          <div class="b4r"><div class="lvsel pps-cells"><div><span class="lab">制御</span><span class="brow b2"><button data-act="lvl-1e" data-o="lvl1e">1 要素</button><button data-act="lvl-3e" data-o="lvl3e">3 要素</button></span></div>
+            <div><span class="lab">弁</span><span class="brow b2"><button data-act="fv-startup" data-o="fvStartup">起動弁</button><button data-act="fv-main" data-o="fvMain">主弁</button></span></div></div><div class="vg b41"><div class="vc"><span class="lab pps-npl">水位設定</span><span class="dig"><span data-v="lvlSet">0</span> <span class="unit">mm</span></span></div><div class="vc"><span class="lab pps-npl">給水</span><span class="dig"><span data-v="feedTh">0</span> <span class="unit">t/h</span></span></div></div></div>
+          <div class="b4s"><div class="strip"><span class="nm">分離器水位</span><div class="bar" data-range="-150,150"><div class="rz" style="left:90%;right:0"></div><div class="rz lft" style="left:0;width:10%"></div><div class="mk" data-m="sepLvl"></div></div><span class="dig val"><span data-bind="levelMM">0</span> <span class="unit">mm</span></span></div><div class="strip"><span class="nm">給水調節弁 開度</span><div class="bar" data-range="0,100"><div class="mk" data-m="fvPos"></div></div><span class="dig val"><span data-v="fvPos">0</span> <span class="unit">%</span></span></div></div>
         </div>
       </div>
         <div class="panel wrec">
@@ -448,24 +439,15 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="nz">
             <div class="ngrp"><div class="strip"><span class="nm"><span class="tno">11-22</span>SR-A</span><div class="bar"><div class="mk" data-m="nisSRA"></div></div><span class="dig val"><span data-v="nisSRA">0.0</span> <span class="unit" data-nolang>cps</span></span></div><div class="nsc"><span>1</span><span>10</span><span>10²</span><span>10³</span><span>10⁴</span><span>10⁵</span></div></div>
             <div class="ngrp"><div class="strip"><span class="nm"><span class="tno">11-23</span>SR-B</span><div class="bar"><div class="mk" data-m="nisSRB"></div></div><span class="dig val"><span data-v="nisSRB">0.0</span> <span class="unit" data-nolang>cps</span></span></div><div class="nsc"><span>1</span><span>10</span><span>10²</span><span>10³</span><span>10⁴</span><span>10⁵</span></div></div>
-            <div class="fz">
-              <span class="lab">SR-A 起動率</span><span class="dig"><span data-v="nisSRAsur">0.00</span> <span class="unit" data-nolang>dpm</span></span>
-              <span class="lab">SR-B 起動率</span><span class="dig"><span data-v="nisSRBsur">0.00</span> <span class="unit" data-nolang>dpm</span></span>
-            </div>
-            <div class="pps-cells nlc"><div><span class="lab">SR-A</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisSRAf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisSRAd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisSRAo">超過</span></span></div><div><span class="lab">SR-B</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisSRBf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisSRBd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisSRBo">超過</span></span></div><div><span class="lab">計数時間</span><span class="brow b3"><button data-act="ctime-1" data-o="ct1">1 s</button><button data-act="ctime-10" data-o="ct10">10 s</button><button data-act="ctime-100" data-o="ct100">100 s</button></span></div></div>
+            <div class="b4r"><div class="pps-cells nlc"><div><span class="lab">SR-A</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisSRAf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisSRAd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisSRAo">超過</span></span></div><div><span class="lab">SR-B</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisSRBf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisSRBd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisSRBo">超過</span></span></div><div><span class="lab">計数時間</span><span class="brow b3"><button data-act="ctime-1" data-o="ct1">1 s</button><button data-act="ctime-10" data-o="ct10">10 s</button><button data-act="ctime-100" data-o="ct100">100 s</button></span></div></div><div class="vg b41"><div class="vc"><span class="lab pps-npl">SR-A 起動率</span><span class="dig"><span data-v="nisSRAsur">0.00</span> <span class="unit" data-nolang>dpm</span></span></div><div class="vc"><span class="lab pps-npl">SR-B 起動率</span><span class="dig"><span data-v="nisSRBsur">0.00</span> <span class="unit" data-nolang>dpm</span></span></div></div></div>
           </div>
         </div>
         <div class="panel nsu">
           <div class="pttl"><span class="mp">物理起動</span> <span class="tagplate">11-71</span></div>
           <div class="nz">
-            <div class="pps-cells nlc"><div><span class="lab">物理起動</span><span class="brow b2"><button data-act="su-on" data-o="suOn">入</button><button data-act="su-off" data-o="suOff">切</button></span></div><div><span class="lab">1/M</span><span class="brow b2"><button data-act="su-ref">基準</button><button data-act="su-rec" data-en="LOG" data-ru="ЗАП.">記録</button></span></div><div><span class="lab">監視</span><span class="grow"><span class="ind sq" data-lens="am" data-o="suHold">保持点</span><span class="ind sq" data-lens="am" data-o="suDev">ECP 偏差</span><span class="ind sq" data-lens="wh" data-o="suAuto">自動 許可</span></span></div></div>
-            <div class="fz">
-              <span class="lab">ECP 基準</span><span class="dig"><span data-v="suEcpRef">----</span> <span class="unit" data-nolang>cm</span></span>
-              <span class="lab">ECP 現在</span><span class="dig"><span data-v="suEcpNow">----</span> <span class="unit" data-nolang>cm</span></span>
-              <span class="lab">1/M 予測臨界</span><span class="dig"><span data-v="suPred">----</span> <span class="unit" data-nolang>cm</span></span>
-              <span class="lab">1/M</span><span class="dig"><span data-v="suInvM">-.---</span> <span class="unit"></span></span>
-              <span class="lab">保持 安定</span><span class="dig"><span data-v="suHoldT">--</span> <span class="unit" data-nolang>s</span></span>
-            </div>
+            <div class="b4r su4"><div class="sul"><div class="pps-cells nlc"><div><span class="lab">物理起動</span><span class="brow b2"><button data-act="su-on" data-o="suOn">入</button><button data-act="su-off" data-o="suOff">切</button></span></div><div><span class="lab">1/M</span><span class="brow b2"><button data-act="su-ref">基準</button><button data-act="su-rec" data-en="LOG" data-ru="ЗАП.">記録</button></span></div></div><div class="pps-cells nlc"><div><span class="lab">監視</span><span class="grow"><span class="ind sq" data-lens="am" data-o="suHold">保持点</span><span class="ind sq" data-lens="am" data-o="suDev">ECP 偏差</span><span class="ind sq" data-lens="wh" data-o="suAuto">自動 許可</span></span></div></div></div>
+              <div class="vg b41"><div class="vc"><span class="lab pps-npl">ECP 基準</span><span class="dig"><span data-v="suEcpRef">----</span> <span class="unit" data-nolang>cm</span></span></div><div class="vc"><span class="lab pps-npl">ECP 現在</span><span class="dig"><span data-v="suEcpNow">----</span> <span class="unit" data-nolang>cm</span></span></div><div class="vc"><span class="lab pps-npl">保持 安定</span><span class="dig"><span data-v="suHoldT">--</span> <span class="unit" data-nolang>s</span></span></div></div>
+              <div class="vg b41"><div class="vc"><span class="lab pps-npl">1/M 予測臨界</span><span class="dig"><span data-v="suPred">----</span> <span class="unit" data-nolang>cm</span></span></div><div class="vc"><span class="lab pps-npl">1/M</span><span class="dig"><span data-v="suInvM">----</span> <span class="unit"></span></span></div></div></div>
           </div>
         </div>
       </div>
@@ -475,11 +457,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="nz">
             <div class="ngrp"><div class="strip"><span class="nm"><span class="tno">11-32</span>IR-A</span><div class="bar"><div class="mk" data-m="nisIRA"></div></div><span class="dig val"><span data-v="nisIRA">-9.00</span> <span class="unit" data-nolang>dec</span></span></div><div class="nsc"><span>10⁻⁸</span><span>10⁻⁶</span><span>10⁻⁴</span><span>10⁻²</span><span>1</span></div></div>
             <div class="ngrp"><div class="strip"><span class="nm"><span class="tno">11-33</span>IR-B</span><div class="bar"><div class="mk" data-m="nisIRB"></div></div><span class="dig val"><span data-v="nisIRB">-9.00</span> <span class="unit" data-nolang>dec</span></span></div><div class="nsc"><span>10⁻⁸</span><span>10⁻⁶</span><span>10⁻⁴</span><span>10⁻²</span><span>1</span></div></div>
-            <div class="fz">
-              <span class="lab">IR-A 周期</span><span class="dig"><span data-v="nisIRAper">----</span> <span class="unit" data-nolang>s</span></span>
-              <span class="lab">IR-B 周期</span><span class="dig"><span data-v="nisIRBper">----</span> <span class="unit" data-nolang>s</span></span>
-            </div>
-            <div class="pps-cells nlc"><div><span class="lab">IR-A</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisIRAf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisIRAd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisIRAo">超過</span></span></div><div><span class="lab">IR-B</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisIRBf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisIRBd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisIRBo">超過</span></span></div></div>
+            <div class="b4r"><div class="pps-cells nlc"><div><span class="lab">IR-A</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisIRAf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisIRAd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisIRAo">超過</span></span></div><div><span class="lab">IR-B</span><span class="grow"><span class="ind sq" data-lens="am" data-o="nisIRBf" data-en="FAIL" data-ru="ОТКАЗ">故障</span><span class="ind sq" data-lens="am" data-o="nisIRBd">偏差</span><span class="ind sq" data-lens="wh" data-o="nisIRBo">超過</span></span></div></div><div class="vg b41"><div class="vc"><span class="lab pps-npl">IR-A 周期</span><span class="dig"><span data-v="nisIRAper">----</span> <span class="unit" data-nolang>s</span></span></div><div class="vc"><span class="lab pps-npl">IR-B 周期</span><span class="dig"><span data-v="nisIRBper">----</span> <span class="unit" data-nolang>s</span></span></div></div></div>
           </div>
         </div>
         <div class="panel">
@@ -550,14 +528,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
             <div class="pps-cells nlc"><div><span class="lab">局所自動</span><span class="brow b2"><button data-act="lar-on" data-o="larOn">入</button><button data-act="lar-off" data-o="larOff">切</button></span></div><div><span class="lab">状態</span><span class="grow"><span class="ind sq" data-lens="wh" data-o="larAct" data-en="ACTIVE" data-ru="РАБ.">作動</span><span class="ind sq" data-lens="am" data-o="larLim" data-en="LIMIT" data-ru="ПРЕД.">限界</span><span class="ind sq" data-lens="am" data-o="lfHigh">局所 高</span></span></div></div>
             <!-- 2026-12-12 ユーザーが案を採用(1 列 9 行でスカスカだった): 左 = 偏り・最大局所・Xe、右 = 局所棒を左の図と同じ象限の並び(II I / III IV) -->
             <div class="lfwrap">
-              <div class="lfv">
-                <span class="lab">径方向 偏り</span><span class="dig"><span data-v="lfRad">--.-</span> <span class="unit" data-nolang>%</span></span>
-                <span class="lab">軸方向 偏り</span><span class="dig"><span data-v="lfAo">--.-</span> <span class="unit" data-nolang>%</span></span>
-                <span class="lab">最大 局所</span><span class="dig"><span data-v="lfMax">---.-</span> <span class="unit" data-nolang>%</span></span>
-                <span class="lab">Xe 上部</span><span class="dig"><span data-v="lfXeU">---</span> <span class="unit" data-nolang>%</span></span>
-                <span class="lab">Xe 下部</span><span class="dig"><span data-v="lfXeL">---</span> <span class="unit" data-nolang>%</span></span>
-              </div>
-              <div class="lfb"><span class="lab lfh">局所棒 位置</span><div class="lfq"><span class="lab" data-nolang>II</span><span class="dig"><span data-v="lfT1">--.-</span> <span class="unit" data-nolang>%</span></span><span class="lab" data-nolang>I</span><span class="dig"><span data-v="lfT0">--.-</span> <span class="unit" data-nolang>%</span></span><span class="lab" data-nolang>III</span><span class="dig"><span data-v="lfT2">--.-</span> <span class="unit" data-nolang>%</span></span><span class="lab" data-nolang>IV</span><span class="dig"><span data-v="lfT3">--.-</span> <span class="unit" data-nolang>%</span></span></div></div>
+              <div class="b4s"><div class="strip"><span class="nm">径方向 偏り</span><div class="bar" data-range="0,20"><div class="mk" data-m="lfRad"></div></div><span class="dig val"><span data-v="lfRad">0</span> <span class="unit" data-nolang>%</span></span></div><div class="strip"><span class="nm">軸方向 偏り</span><div class="bar" data-range="-50,50"><div class="mk" data-m="lfAo"></div></div><span class="dig val"><span data-v="lfAo">0</span> <span class="unit" data-nolang>%</span></span></div><div class="strip"><span class="nm">最大 局所</span><div class="bar" data-range="0,125"><div class="rz" style="left:89.6%;right:0"></div><div class="mk" data-m="lfMax"></div></div><span class="dig val"><span data-v="lfMax">0</span> <span class="unit" data-nolang>%</span></span></div><div class="strip"><span class="nm">Xe 上部</span><div class="bar" data-range="0,200"><div class="mk" data-m="lfXeU"></div></div><span class="dig val"><span data-v="lfXeU">0</span> <span class="unit" data-nolang>%</span></span></div><div class="strip"><span class="nm">Xe 下部</span><div class="bar" data-range="0,200"><div class="mk" data-m="lfXeL"></div></div><span class="dig val"><span data-v="lfXeL">0</span> <span class="unit" data-nolang>%</span></span></div></div>
+              <div class="lfb"><span class="lab lfh">局所棒 位置</span><div class="lfd4"><div><svg id="dLfT1" role="img" aria-label="局所棒 II"></svg><span class="lab" data-nolang>II</span></div><div><svg id="dLfT0" role="img" aria-label="局所棒 I"></svg><span class="lab" data-nolang>I</span></div><div><svg id="dLfT2" role="img" aria-label="局所棒 III"></svg><span class="lab" data-nolang>III</span></div><div><svg id="dLfT3" role="img" aria-label="局所棒 IV"></svg><span class="lab" data-nolang>IV</span></div></div></div>
             </div>
           </div>
         </div>
@@ -570,8 +542,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="pttl"><span class="mp">カバーガス</span> <span class="tagplate">63-01</span></div>
           <div style="display:flex;gap:10px;align-items:stretch">
             <div class="cgl" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:space-evenly">
-              <div class="strip"><span class="nm" data-en="GRAPH. TEMP" data-ru="Т ГРАФИТА"><span class="tno">63-02</span>黒鉛 温度</span><div class="bar" data-range="0,800"><div class="rz" style="left:87.5%;right:0"></div><div class="mk" data-m="cgTgr"></div></div><span class="dig val"><span data-v="cgTgr">0</span> <span class="unit">℃</span></span></div>
-              <div class="strip"><span class="nm"><span class="tno">63-03</span>湿分</span><div class="bar" data-range="0,3"><div class="rz" style="left:33%;right:0"></div><div class="mk" data-m="cgMoist"></div></div><span class="dig val"><span data-v="cgMoist">0</span> <span class="unit">g/m³</span></span></div>
+              <div class="strip up"><span class="nm" data-en="GRAPH. TEMP" data-ru="Т ГРАФИТА"><span class="tno">63-02</span>黒鉛 温度</span><div class="bar" data-range="0,800"><div class="rz" style="left:87.5%;right:0"></div><div class="mk" data-m="cgTgr"></div></div><span class="dig val"><span data-v="cgTgr">0</span> <span class="unit">℃</span></span></div>
+              <div class="strip up"><span class="nm"><span class="tno">63-03</span>湿分</span><div class="bar" data-range="0,3"><div class="rz" style="left:33%;right:0"></div><div class="mk" data-m="cgMoist"></div></div><span class="dig val"><span data-v="cgMoist">0</span> <span class="unit">g/m³</span></span></div>
               <div class="pps-cells"><div><span class="lab">循環機</span><span class="brow b2"><button data-act="cg-start" data-o="cgOn">運転</button><button data-act="cg-stop" data-o="cgOff">停止</button></span></div></div>
             </div>
             <div class="ma" data-ma="cghe"></div>
@@ -669,6 +641,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 </div>
 </main>
 <script src="js/manuals.js"></script>
+<script src="js/board4.js"></script><script src="js/rbmk-board.js"></script>
 <script src="js/viewport.js"></script>
 <script src="js/setwin.js"></script>
 <script src="js/profile.js"></script>
