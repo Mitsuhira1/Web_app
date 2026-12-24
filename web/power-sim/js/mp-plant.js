@@ -306,7 +306,7 @@
 
   /* ---------- 操作を起こす(ホスト) ---------- */
   var EV = { click: 1, pd: 1, pu: 1, pl: 1, pc: 1 };
-  var VOP = { open: 1, stop: 1, close: 1 };
+  var VOP = { open: 1, stop: 1, close: 1, crew: 1 };
   function cmdFor(el, ev, detail) {
     if (el && el.hasAttribute("data-vcmd")) {
       if (ev !== "click" || !window.PPPipe || !PPPipe.sel) return null;
@@ -365,7 +365,7 @@
     if (!cmd) return "";
     if (cmd.kind === "ic") return "初期条件 " + icName(cmd.ic);
     if (cmd.kind === "vcmd") {
-      var opLbl = cmd.op === "open" ? "開" : cmd.op === "close" ? "閉" : "停止";
+      var opLbl = cmd.op === "open" ? "開" : cmd.op === "close" ? "閉" : cmd.op === "crew" ? "現場員" : "停止";
       var ic = /^iac([AB])$/.exec(cmd.id);
       if (ic) return "計装空気圧縮機 " + ic[1] + (cmd.op === "open" ? " 起動" : " 停止");
       return "弁 " + cmd.id + " " + opLbl;

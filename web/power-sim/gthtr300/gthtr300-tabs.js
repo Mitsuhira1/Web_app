@@ -163,6 +163,7 @@
     PENS.map(function (p, j) { return '<label class="lab"><input type="checkbox" data-pen="' + j + '"' + (penOn[j] ? ' checked' : '') + '><i style="background:' + p[4] + '"></i>' + p[0] + '</label>'; }).join('') +
     '</div><div class="tbox"><canvas id="c8trR"></canvas></div></div></div>';
   recH += '<div class="col"><div class="panel evp">' + ttl('事象記録', '14-11') + '<div class="evlog" id="c8ev"></div></div>' +
+    PPFix.html(ttl, '7号機 GTHTR300') +
     '<div class="panel fix">' + ttl('保存・読込', '14-21') + '<div class="pps-cells">';
   for (i = 1; i <= 3; i++) recH += '<div><span class="lab">枠 ' + i + '</span><span class="brow b2"><button data-bact="slot-save-' + i + '">保存</button><button data-bact="slot-load-' + i + '">読込</button></span><span class="lab slotinfo" data-slot="' + i + '">空</span></div>';
   recH += '</div></div></div></div></div>';
@@ -201,6 +202,7 @@
     if (a === 'tg-trip') { sim.tgTrip('手動'); return true; } if (a === 'tg-reset') { sim.tgReset(); return true; }
     if (a === 'brk-open') { sim.breaker(false); return true; } if (a === 'brk-close') { sim.breaker(true); return true; }
     if (a === 'sc-rst') { sim.resetScram(); return true; } if (a === 'rss') { sim.rssTrip(); return true; } if (a === 'rss-rst') { sim.rssReset(); return true; }
+    var fx = PPFix.act(sim, a); if (fx !== null) return fx;
     if ((m = /^slot-(save|load)-(\d)$/.exec(a))) { slot(m[1], +m[2]); return true; }
     return null;
   }
@@ -337,7 +339,7 @@
       var nd = $('c8syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
     }
     if (tab === 'recTab') {
-      var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.gthtrHms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));
+      PPFix.draw(S()); var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.gthtrHms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));
       TR.c8trR = PENS.filter(function (p, k) { return penOn[k]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], G(p[5]), /^(MPa|比|m|lg|mm\/s|%\/s)$/.test(p[1]) ? 1 : 0); });
     }
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });

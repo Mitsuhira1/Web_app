@@ -114,6 +114,7 @@
       + '<button type="button" id="ppVOpen" data-vcmd="open">開</button>'
       + '<button type="button" id="ppVStop" data-vcmd="stop">停止</button>'
       + '<button type="button" id="ppVClose" data-vcmd="close">閉</button>'
+      + '<button type="button" id="ppVCrew" data-vcmd="crew">現場</button>'
       + '</div><span class="pp-vctl-il" id="ppVIl" data-nolang>操作許可</span></div></div>';
   }
 
@@ -226,6 +227,8 @@
     var err = null, iac = /^iac([AB])$/.exec(target);
     if (iac) {
       if (op !== "stop" && sim.iaCmd) sim.iaCmd(iac[1] === "B" ? 1 : 0, op === "open");
+    } else if (op === "crew") {
+      err = sim.crewCmd ? sim.crewCmd(target) : null;
     } else if (DEF.cmd) {
       err = DEF.cmd(target, op, sim);
     } else if (sim.pv && sim.pv[target]) {
@@ -326,9 +329,14 @@
     if (bO) { bO.className = (go === 1 ? "on-o blk" : (go == null && pct >= 98 ? "on-o" : "")); }
     if (bC) { bC.className = (go === 0 ? "on-c blk" : (go == null && pct <= 2 ? "on-c" : "")); }
     if (bS) { bS.className = (go == null && pct > 2 && pct < 98 ? "on-m" : ""); }
+    var bW = $("ppVCrew");
+    if (bW) bW.className = info && info.crew ? (info.crew === "at" ? "on-m" : "on-m blk") : "";
     if (ilEl) {
-      var msg = "操作許可", cls = "pp-vctl-il";
+      var msg = "操作許可", cls = "pp-vctl-il", lastErrOn = lastErr && Date.now() - lastErrT < 5000;
       if (info && info.stuck) { msg = "故障: 弁固着"; cls += " err"; }
+      else if (info && info.crew === "at" && go == null) { msg = lastErrOn ? "阻止: " + lastErr : "現場 手動ハンドル 操作可"; if (lastErrOn) cls += " ng"; }
+      else if (info && info.crew === "at") { msg = "手動 " + (go === 1 ? "開" : "閉") + "動作中 (" + pct + "%)"; }
+      else if (info && info.crew === "go") { msg = "現場員 移動中"; }
       else if (info && info.powerLost) { msg = info.powerLost; cls += " err"; }
       else if (lastErr && Date.now() - lastErrT < 5000) { msg = "阻止: " + lastErr; cls += " ng"; }
       else if (info && info.lockOpen && pct < 98) { msg = "開阻止: " + info.lockOpen; cls += " ng"; }

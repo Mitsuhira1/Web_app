@@ -592,6 +592,7 @@ window.PPS_EN_TABS = {
   "余熱除去 自動停止 (一次圧力 4.7 MPa 超: 入口弁 閉)": "RHR AUTO STOP (RCS PRESS > 4.7 MPa: SUCTION VLV SHUT)",
   "作": "ON",
   "作動": "ACTIVE",
+  "計装空気": "INSTR AIR",
   "作業 依頼": "WORK REQ",
   "作業依頼": "WORK REQ",
   "使用": "IN SVC",

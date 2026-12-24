@@ -415,6 +415,7 @@
     // 7. 収支・保守・警報履歴・スナップショット
     var envPen = (st.ignited && hrS.scr.noxOutPpm > 10) ? 350 : 0;
     this._money.step(dt, st.synchronized ? st.netMW * this.effFactor : 0, st.fuelInputMW || 0, hrS.scr.nh3ValvePct * 0.6 + envPen);
+    this._maint.valves(this.sim, this.t);
     this._maint.step(dt, this.t, function (eq) {
       if (eq === 'inletf') { sim.clearFaultByType('inlet.clog'); gt.filterFouling = 0.04; }
     });

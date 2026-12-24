@@ -466,6 +466,7 @@
       gtSpec['fanD' + k] = { open: 15, close: 15, cold: 0, pwr: 'AC', label: '空冷送風機-' + k + ' 入口ダンパ' };
     })(fk);
     PPV.install(Simulator.prototype, gtSpec, {
+      maint: true,
       acLost: function () { return !!(this.acLost || (this._fhas && this._fhas('sbo'))); },
       dcLost: function () { return !!this.dcLost; },
       iaLost: function () { return !!this.iaLost; }
@@ -475,7 +476,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { tout: ['tCoreOut'], pressure: ['p'], tcomp: ['tCompIn'] },
-    types: ['sensor', 'he.leak', 'fan.loss', 'grid.sag', 'amb.hot', 'ia.leak', 'ia.comp', 'valve.stuck'],
+    types: ['sensor', 'he.leak', 'fan.loss', 'grid.sag', 'amb.hot', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.stuck'],
     onInject: function (e) {  },
     onClear: function (e) {  }
   });

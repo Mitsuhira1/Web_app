@@ -704,6 +704,7 @@
       vvSpec['cpD' + k] = { open: 20, close: 20, cold: 0, pwr: 'AC', label: '復水ポンプ CP-' + k + ' 吐出弁' };
     })(fk);
     PPV.install(Simulator.prototype, vvSpec, {
+      maint: true,
       acLost: function () { return !!(this.acLost || (this._fhas && this._fhas('sbo'))); },
       dcLost: function () { return !!this.dcLost; },
       iaLost: function () { return !!this.iaLost; }
@@ -713,7 +714,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { pressure: ['p1'], tout: ['tOut'], pzr: ['pzrLevel'] },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'boron.dilution', 'sgtr', 'loca', 'ia.leak', 'ia.comp', 'valve.stuck'],
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'boron.dilution', 'sgtr', 'loca', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.stuck'],
     onInject: function (e) { if (e.type === 'sgtr') { this.sgtrSG = clamp(e.target | 0, 0, 3); this.sgtrP = null; this.sgtrKg = 0; this._sgtrMsg = this._sgtrAtm = this._sgtrFull = false; } if (e.type === 'loca') { this._locaOn = false; this._event('LOCA', '1 次冷却材 漏えい: 格納容器 放射線・湿度 高'); } if (e.type === 'pump.trip') { if (e.target === 'feed') this.setFeedPumps(this.feedPumps - 1); else this.pumpStop(e.target || 0); } },
     onClear: function (e) {  }
   });

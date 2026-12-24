@@ -454,6 +454,7 @@
       + '<button type="button" id="ppVOpen" data-vcmd="open">開</button>'
       + '<button type="button" id="ppVStop" data-vcmd="stop">停止</button>'
       + '<button type="button" id="ppVClose" data-vcmd="close">閉</button>'
+      + '<button type="button" id="ppVCrew" data-vcmd="crew">現場</button>'
       + '</div><span class="pp-vctl-il" id="ppVIl" data-nolang>操作許可</span></div></div>';
   }
   function defaultSel(P) {
@@ -559,6 +560,7 @@
   }
   function cmdAct(id, op) {
     var m;
+    if (op === "crew") return "crew-" + id;
     if ((m = /^(sv|dv)(\d)$/.exec(id))) return "mcp-" + (m[1] === "sv" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
     if ((m = /^(fi|fo)(\d)$/.exec(id))) return "fw-" + (m[1] === "fi" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
     if ((m = /^(si|so)(\d)$/.exec(id))) return "sdc-" + (m[1] === "si" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
@@ -580,7 +582,9 @@
     var q = V[id], pos = vPct(q) / 100, go = (q && typeof q === "object") ? q.go : null;
     var pwr = (id === "msiv" || id === "msdrn" || id === "fwmfv") ? "IA" : (id === "vb" ? "DC" : "AC");
     var fail = pwr === "IA" ? (id === "msiv" ? 0 : 1) : null;
-    var pwrLost = (pwr === "AC" && bs.acOff) ? "AC 電源喪失 (操作不能)" : (pwr === "IA" && bs.air && bs.air.lost) ? "計装空気 喪失 (フェイルセーフ動作)" : null;
+    var pwrLost = (pwr === "AC" && bs.acOff) ? "AC 電源喪失 (操作不能)" : (pwr === "IA" && bs.air && bs.air.lost) ? "計装空気 喪失 (フェイルセーフ動作)" : (bs.vact && bs.vact[id]) ? "駆動部 故障 (操作不能)" : null;
+    var cr = bs.crew && bs.crew.v === id ? bs.crew : null;
+    if (cr && cr.at && cr.to != null) go = cr.to;
     var dp = null, lockOpen = null;
     if (id === "msiv" || id === "msbyp") {
       dp = bs.msWarm ? bs.msWarm.dp : 0;
@@ -588,7 +592,7 @@
         lockOpen = "前後差圧 高 (ΔP " + dp.toFixed(2) + " MPa — 暖管バイパスで均圧)";
       }
     }
-    return { label: vtName(id) || id, pos: pos, go: go, pwr: pwr, fail: fail, dp: dp, powerLost: pwrLost, lockOpen: lockOpen, stuck: !!(bs.vstk && bs.vstk[id] != null) };
+    return { label: vtName(id) || id, pos: pos, go: go, pwr: pwr, fail: fail, dp: dp, powerLost: pwrLost, lockOpen: lockOpen, crew: cr ? (cr.at ? "at" : "go") : null, stuck: !!(bs.vstk && bs.vstk[id] != null) };
   }
 
   function f0(v) { return String(Math.round(v)); }
@@ -742,9 +746,13 @@
       if (bO) bO.className = (info.go === 1 ? "on-o blk" : (info.go == null && pct >= 98 ? "on-o" : ""));
       if (bC) bC.className = (info.go === 0 ? "on-c blk" : (info.go == null && pct <= 2 ? "on-c" : ""));
       if (bS) bS.className = (info.go == null && pct > 2 && pct < 98 ? "on-m" : "");
+      var bW = document.getElementById("ppVCrew");
+      if (bW) bW.className = info.crew ? (info.crew === "at" ? "on-m" : "on-m blk") : "";
       if (ilEl) {
         var msg = "操作許可", cls = "pp-vctl-il";
         if (info.stuck) { msg = "故障: 弁固着"; cls += " err"; }
+        else if (info.crew === "at") msg = info.go == null ? "現場 手動ハンドル 操作可" : "手動 " + (info.go === 1 ? "開" : "閉") + "動作中 (" + pct + "%)";
+        else if (info.crew === "go") msg = "現場員 移動中";
         else if (info.powerLost) { msg = info.powerLost; cls += " err"; }
         else if (info.lockOpen && pct < 98) { msg = "開阻止: " + info.lockOpen; cls += " ng"; }
         else if (info.go === 1) msg = "開動作中 (" + pct + "%)";

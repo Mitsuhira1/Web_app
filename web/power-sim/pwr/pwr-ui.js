@@ -530,7 +530,7 @@
           rr.row.dataset.rep = String(r.id);
           setTxt(rr.tm, fmtClock(r.t));
           setTxt(rr.eq, r.name);
-          setTxt(rr.stx, r.msg);
+          setTxt(rr.stx, r.msg || r.what || "");
           setTxt(rr.rem, r.st === 'fixing' ? (Math.ceil(r.left / 60) + 'm') : '');
           rr.stamp.className = 'stamp' + (r.st === 'fixing' ? ' wip' : (r.st === 'done' ? ' done' : ''));
         }

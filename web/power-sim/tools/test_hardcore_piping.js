@@ -531,6 +531,71 @@ console.log('=== 計装空気 ===');
   ok(!bop.air.lost && bop.act('msdrn-close') === true, 'RBMK 計装空気: 復旧すると操作できる', bop.air.p.toFixed(3));
 })();
 
+// ============================================================================
+// 弁の故障の起票・修理と、現場員の手動ハンドル (1-2)。1〜10 号機
+// ============================================================================
+console.log('=== 弁の修理・現場操作 ===');
+(function () {
+  var N = 'js/plants/faults.js js/plants/pipe-valves.js js/nuke-inst.js js/plants/holdpoint.js js/bop-common.js'.split(' ');
+  // [ファイル, 名前, 電動の弁, 補機の計算 (無ければ自分で持つ)]
+  [['pwr', 'PWR', 'PwrBOP'], ['bwr', 'BWR', 'BwrBOP'], ['bn800', 'BN800'], ['candu6', 'CANDU6'], ['vver1200', 'VVER1200'], ['gthtr300', 'GTHTR300'], ['steam', 'Steam', 'SteamBOP'], ['gtcc', 'GTCC', 'GtccBOP'], ['hydro', 'Hydro', 'HydroBOP']].forEach(function (c) {
+    var sb = loadCtx(N.concat(['js/plants/engine-' + c[0] + '.js'])), P = sb.PPValves;
+    var key = Object.keys(sb).filter(function (k) { return /^PowerPlantSim/.test(k); })[0], K = sb[key], sim = (K.createSimulator || K.createSteamSimulator || K.createHydroSimulator)('rated');
+    var spec = sim.PV_SPEC, id = Object.keys(spec).filter(function (k) { return (spec[k].pwr || 'AC') === 'AC' && !spec[k].lock && !/^(msiv|fiv|porv|bzok|erv)/i.test(k) && sim.pvPos(k) > 0.99; })[0];
+    if (!id) id = Object.keys(spec).filter(function (k) { return (spec[k].pwr || 'AC') === 'AC' && sim.pvPos(k) > 0.99; })[0];
+    if (c[0] === 'hydro') { id = 'byp1'; sim.pv.byp1.p = 1; }   // 10 号機の弁は全部直流
+    var m = sim._mt || { broken: {}, reports: [] }, n = 0;
+    function run(sec) { for (var t = 0; t < sec; t++) { sim._pvStep(1); if (!sim._mt) P.linkMaint(sim, { broken: m.broken, reports: m.reports, report: function (eq, nm, msg, dur) { m.broken[eq] = true; m.reports.unshift({ id: ++n, eq: eq, name: nm, msg: msg, st: 'new', dur: dur }); } }); } }
+    function live(eq) { return m.reports.filter(function (r) { return r.eq === eq && r.st !== 'done'; }); }
+    function repair(eq) { var r = live(eq)[0]; if (sim._mt) { sim.workReq(r.id); run(r.dur + 2); } else { r.st = 'done'; delete m.broken[eq]; run(1); } }
+    // 固着: 1 件だけ起票され、手動でも動かず、修理で直る
+    sim.pvStick(id, 0.5); run(5);
+    ok(live('v-' + id).length === 1 && m.reports[0].msg === '弁 固着', c[1] + ' 固着 → 現場報告に 1 件', id);
+    sim.crewCmd(id); run(P.HAND.GO + 2);
+    ok(typeof sim.valveCmd(id, false) === 'string', c[1] + ' 固着した弁は手動ハンドルでも動かない');
+    sim.crewCmd(id); repair('v-' + id);
+    ok(sim.valveCmd(id, false) === null && !live('v-' + id).length, c[1] + ' 修理が終わると固着が直る'); run(900); ok(sim.pvPos(id) === 0, c[1] + ' 修理の後、電動で全閉');
+    // 駆動部の故障 + 停電: 遠隔では動かず、現場員の手動ハンドルで動く
+    var f = sim.injectFault({ type: 'valve.actuator', value: id, dur: null }); run(2); sim.acLost = true; sim.dcLost = true; if (sim.loopLost != null) sim.loopLost = true;
+    ok(live('v-' + id).length === 1 && typeof sim.valveCmd(id, true) === 'string', c[1] + ' 駆動部 故障 → 起票・遠隔操作不可');
+    ok(sim.crewCmd(id) === null, c[1] + ' 現場員を派遣'); run(P.HAND.GO - 5); ok(typeof sim.valveCmd(id, true) === 'string', c[1] + ' 着くまでは動かせない');
+    run(10); ok(sim.valveCmd(id, true) === null && sim.pvInfo(id).crew === 'at', c[1] + ' 着いたら手動ハンドルで操作できる');
+    var ht = P.handTime(spec[id].open), t = 0; while (sim.pvPos(id) < 1 && t < 9000) { run(1); t++; }
+    ok(Math.abs(t - ht) < 3 && ht > (spec[id].open || 20) * 3, c[1] + ' 手動の行程は電動より長い', t + ' s (電動 ' + (spec[id].open || 20) + ' s)');
+    sim.acLost = false; sim.dcLost = false; if (sim.loopLost != null) sim.loopLost = false; sim.crewCmd(id); repair('v-' + id);
+    ok(sim.valveCmd(id, false) === null && !(sim.faultList || sim._fl || []).some(function (e) { return e.type === 'valve.actuator'; }), c[1] + ' 修理で駆動部が直り、注入も消える');
+    // 偶発故障: 切 では起きない・入 では起きる
+    run(1); sim.pvMalf = false; for (t = 0; t < 40; t++) sim._pvRandom(3600); ok(!sim.pvFaults().length, c[1] + ' 偶発故障 切 では起きない');
+    sim.pvMalf = true; for (t = 0; t < 40; t++) sim._pvRandom(3600); ok(sim.pvFaults().length >= 1 && sim.pvFaults().length <= 6, c[1] + ' 偶発故障 入: 40 時間で', sim.pvFaults().length + ' 件');
+    // 補機の計算の側: 起票 → 作業依頼 → 修理
+    if (c[2]) {
+      var B = require(path.join(BASE, 'js/' + c[0] + '-bop.js')), E2 = require(path.join(BASE, 'js/plants/engine-' + c[0] + '.js')), s2 = (E2.createSimulator || E2.createSteamSimulator || E2.createHydroSimulator)('rated');
+      var b2 = B.create ? B.create(s2, 'rated', { malfunctions: false }) : new B[c[2]](s2, 'rated', { malfunctions: false }), reps = function () { return (b2.reports || b2._maint.state.reports).filter(function (r) { return r.eq === 'v-' + id; }); };
+      var st2 = function (sec) { for (var i = 0; i < sec * 2; i++) b2.step(0.5); };
+      st2(2); s2.pvStick(id, 0.7); st2(2);
+      ok(reps().length === 1 && reps()[0].name === spec[id].label, c[1] + ' 補機: 固着が現場報告に載る', reps().length && reps()[0].name);
+      ok(b2.act('work-req-' + reps()[0].id) === true && reps()[0].st === 'fixing' && reps()[0].left > 5000, c[1] + ' 補機: 作業依頼で修理が始まる');
+      reps()[0].left = 1; st2(3); ok(reps()[0].st === 'done' && s2.pv[id].stk == null, c[1] + ' 補機: 修理完了で固着が解ける');
+    }
+  });
+  // ポンプの損傷も起票され、修理で直る
+  var sb = loadCtx(N.concat(['js/plants/engine-candu6.js'])), sm = sb[Object.keys(sb).filter(function (k) { return /^PowerPlantSim/.test(k); })[0]].createSimulator('rated');
+  sm.pv.htpS1 && (sm.pv.htpS1.p = 0); sm.pv.hS1 && (sm.pv.hS1.p = 0); sm._pg = { htp1: { broken: true, nm: 'HTP-1', cavT: 0, deadT: 0 } }; sm.htpBroken[0] = true; sm._pvStep(1);
+  ok(sm._mt.reports[0].eq === 'p-htp1', 'CANDU6 ポンプ 損傷 → 起票'); sm.workReq(sm._mt.reports[0].id); for (var i = 0; i < 10802; i++) sm._pvStep(1);
+  ok(!sm.htpBroken[0], 'CANDU6 修理でポンプが使えるようになる');
+  // 1 号機
+  var E = require(path.join(BASE, 'js/engine.js')), B1 = require(path.join(BASE, 'js/rbmk-bop.js')), z = [0, 0, 0, 0, 0, 0, 0, 0];
+  var bop = B1.create(E.createSimulator('rbmk1000', 'cold_shutdown'), 'cold_shutdown', { role: 'op', malfunctions: false });
+  function r1(sec) { for (var i = 0; i < sec; i++) bop.step(1, z); }
+  r1(2); bop.valveStick('fwiso', 0.4); r1(2);
+  var rp = bop.reports.filter(function (r) { return r.eq === 'v-fwiso'; }); ok(rp.length === 1 && bop.act('work-req-' + rp[0].id) === true, 'RBMK 固着 → 起票・作業依頼'); rp[0].left = 1; r1(3); ok(bop.vstk.fwiso == null && rp[0].st === 'done', 'RBMK 修理完了で固着が解ける');
+  var up = bop.valvePos('fi0') < 0.5, cmd = 'fw-in-' + (up ? 'open' : 'close') + '-1'; bop.vact.fi0 = 1; r1(2);
+  ok(/駆動部 故障/.test(String(bop.act(cmd))), 'RBMK 駆動部 故障: 遠隔操作不可');
+  ok(bop.act('crew-fi0') === true, 'RBMK 現場員を派遣'); r1(302); ok(bop.crew.at && bop.act(cmd) === true, 'RBMK 現場員 到着 → 手動ハンドルで操作できる');
+  r1(60); var mid = bop.valvePos('fi0'); ok(mid > 0.02 && mid < 0.98, 'RBMK 手動ハンドルはゆっくり動く', mid.toFixed(2));
+  r1(1200); ok(Math.abs(bop.valvePos('fi0') - (up ? 1 : 0)) < 1e-6, 'RBMK 手動ハンドルで全行程'); ok(bop.act('crew-msiv') !== true || !bop.crew || bop.crew.v !== 'msiv', 'RBMK 主蒸気隔離弁に手動ハンドルは無い');
+})();
+
 console.log('\n========================================');
 console.log('HARDCORE PIPING TOTAL: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

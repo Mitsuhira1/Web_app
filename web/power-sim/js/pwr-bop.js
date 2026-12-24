@@ -333,18 +333,18 @@
     if (this.msgs.length > 50) this.msgs.shift();
     if (this.sim && this.sim._event) this.sim._event('BOP', txt);
   };
-  PwrBOP.prototype._reportFault = function (eq, what) {
+  PwrBOP.prototype._reportFault = function (eq, what, name, dur) {
     this.broken[eq] = true;
     var existing = this.reports.some(function (r) { return r.eq === eq && r.st !== 'done'; });
     if (!existing) {
       this.repSeq++;
       this.reports.unshift({
         id: this.repSeq, t: this.sim.t, eq: eq,
-        name: EQUIP[eq] || eq, what: what || '機器異常', st: 'new', left: 0
+        name: name || EQUIP[eq] || eq, what: what || '機器異常', st: 'new', left: 0, dur: dur || 0
       });
       if (this.reports.length > 12) this.reports.pop();
     }
-    this._msg((EQUIP[eq] || eq) + ': ' + (what || '故障'));
+    this._msg((name || EQUIP[eq] || eq) + ': ' + (what || '故障'));
   };
 
   // ---- 外部ラッパー step: sim.step の前後で物理とインターロックを完全統合 ----
@@ -1057,6 +1057,12 @@
 
   // ---- 保守・修理・収支・警報履歴・自動巻き戻し ----
   PwrBOP.prototype._stepMaintenanceAndFinance = function (st, h) {
+    // 弁の故障を現場報告へ (js/plants/pipe-valves.js)
+    var PVM = global.PPValves || (typeof require === 'function' ? require('./plants/pipe-valves.js') : null), self = this;
+    if (PVM && this.sim.pvFaults) {
+      this.sim.pvMalf = !!this.malfunctions;
+      PVM.linkMaint(this.sim, { broken: this.broken, reports: this.reports, report: function (eq, nm, msg, dur) { self._reportFault(eq, msg, nm, dur); } });
+    }
     // 修理タイマー進行
     this.reports.forEach(function (r) {
       if (r.st === 'fixing') {
@@ -1064,7 +1070,7 @@
         if (r.left <= 0) {
           r.st = 'done';
           delete this.broken[r.eq];
-          this._msg((EQUIP[r.eq] || r.eq) + ': 復旧完了');
+          this._msg((r.name || EQUIP[r.eq] || r.eq) + ': 復旧完了');
         }
       }
     }, this);
@@ -1384,7 +1390,7 @@
       this.reports.forEach(function (r) { if (r.id === rid && r.st === 'new') rep = r; });
       if (!rep) this.reports.forEach(function (r) { if (r.st === 'new' && !rep) rep = r; });
       if (!rep) return '未対応報告なし';
-      rep.st = 'fixing'; rep.left = REPAIR_T[rep.eq] || 2400;
+      rep.st = 'fixing'; rep.left = rep.dur || REPAIR_T[rep.eq] || 2400;
       this.money.repair += 450; this.money.bal -= 450;
       this._msg('作業依頼発行: ' + rep.name); return true;
     }

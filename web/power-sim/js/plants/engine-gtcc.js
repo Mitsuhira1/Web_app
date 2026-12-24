@@ -1159,7 +1159,7 @@
       var e = st.trueValues.exhaustTempC != null ? st.exhaustTempC - st.trueValues.exhaustTempC : 0;
       if (e) { if (st.trueValues.titC == null) st.trueValues.titC = st.titC; st.titC += 1.6 * e; }
     },
-    types: ['sensor', 'st.trip', 'gt.trip', 'igv.stuck', 'inlet.clog', 'fuel.press', 'ign.fail', 'ia.leak', 'ia.comp', 'valve.stuck']   // fuel.press 0〜1 = 供給圧の低下、ign.fail = 点火に失敗する回数
+    types: ['sensor', 'st.trip', 'gt.trip', 'igv.stuck', 'inlet.clog', 'fuel.press', 'ign.fail', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.stuck']   // fuel.press 0〜1 = 供給圧の低下、ign.fail = 点火に失敗する回数
   });
 
   function createSimulator(icId) {

@@ -12,9 +12,11 @@ const I18N_RE = PPS_PL.re.concat(window.PPS_EN_MP_RE || []);
 let LANG = "ja"; try { LANG = localStorage.getItem("pps-lang") || "ja"; } catch (e) {}
 const _orig = new WeakMap(), _self = new WeakMap(), _attrOrig = new WeakMap();
 function _norm(s) { return s.replace(/\s+/g, " ").trim(); }
+let _inTr = false;   // 弁の表はこの表を引き返すことがある。行き来が続かないように
 function _word(core) {   // 1 つの言葉。表に無ければ null
   if (core in I18N) return LANG === "ru" ? (I18N_RU[core] != null ? I18N_RU[core] : (window.PPS_ru && PPS_ru(I18N[core])) || I18N[core]) : I18N[core];
   for (const r of I18N_RE) if (r[0].test(core)) { const v = LANG === "ru" && r[2] != null ? r[2] : r[1]; return core.replace(r[0], v); }
+  if (!_inTr && window.PPValves && PPValves.tr && /[ぁ-んァ-ヶ一-龠]/.test(core)) { let v; _inTr = true; try { v = PPValves.tr(core, LANG); } finally { _inTr = false; } if (v !== core && !/[ぁ-んァ-ヶ一-龠]/.test(v)) return v; }   // 弁・計装空気・現場報告の言葉は共通の表
   return null;
 }
 function _render(orig) {

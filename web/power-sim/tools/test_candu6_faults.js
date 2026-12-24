@@ -80,6 +80,7 @@ async function ui(part) {
   await p.evaluate(() => { candu6Sim().modPoison = 0.5; });   // 解除の途中。1 に近いままだと、確かめる前に投入が終わることがある
   await p.click('#safTab [data-bact="gss-set"]'); await p.waitForTimeout(400); ok(/blink/.test(await on('saf', 'gssS')) && /\bon\b/.test(await on('saf', 'poiOn')), '80 投入の途中は「投入」が点滅し、毒物の添加が入る'); await p.click('#safTab [data-bact="poi-off"]'); await p.waitForTimeout(400); ok(/\bon\b/.test(await on('saf', 'poiOff')), '81 毒物の添加を止められる');
   // 冷態からの復水系: 復水ポンプが空引きで止まらない
+  await p.evaluate(() => ['cwD1', 'cwD2', 'cwD3'].forEach(v => candu6Sim().valveCmd(v, true)));   // 冷態は循環水ポンプの吐出弁も閉まっている (配管操作で開ける)
   for (const a of ['auxst-open', 'vb-close', 'cw-start-1', 'cw-start-2', 'cp-start-1', 'lube-start', 'ehc-start']) await act(a); await adv(60); await act('vp-start'); await act('gland-start'); await adv(1500, 30);
   const h = await p.evaluate(() => { const f = __c8bop.fc.state; return [f.cp[0].run, f.hw.level, f.da.level, candu6Sim().vacuum]; }); ok(h[0] && h[3] > 90, '82 冷態から復水ポンプが動き続け、真空が上がる', h.map(x => typeof x === 'number' ? x.toFixed(1) : x).join(' '));
   }

@@ -661,6 +661,7 @@
     // 8. 収支・保守・警報履歴・自動スナップショット
     var netMW = st.breakerClosed && !st.turbineTripped ? st.electricMW * this.effFactor : 0;
     this._money.step(dt, netMW, st.thermalMW, (og.hwcOn ? 45 : 0) + (rwRun > 0 ? 15 : 0));
+    this._maint.valves(this.sim, this.t);
     this._maint.step(dt, this.t, function (eq) {
       self._healBroken(eq);
     }, function (eq) { self._applyBroken(eq); });

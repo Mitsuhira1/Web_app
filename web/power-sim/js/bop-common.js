@@ -57,7 +57,7 @@
       if (maint.msgs.length > 24) maint.msgs.shift();
     }
 
-    function reportFault(eq, msg, simT, onFault) {
+    function reportFault(eq, msg, simT, onFault, name, dur) {
       if (!eq) return null;
       maint.broken[eq] = true;
       var exist = maint.reports.some(function (r) { return r.eq === eq && r.st !== 'done'; });
@@ -66,11 +66,12 @@
         id: maint.repSeq++,
         t: simT || 0,
         eq: eq,
-        name: equip[eq] || eq,
+        name: name || equip[eq] || eq,
         msg: msg || '機器異常',
         st: 'new',
         left: 0
       };
+      if (dur) rec.dur = dur;   // 修理の時間 (弁など、機器ごとの表に無い物)
       maint.reports.unshift(rec);
       if (maint.reports.length > 12) maint.reports.pop();
       pushMsg('現場報告 #' + rec.id + ': ' + rec.name + ' - ' + rec.msg, simT);
@@ -88,7 +89,7 @@
       }
       if (!rep) return '未対応報告なし';
       rep.st = 'fixing';
-      rep.left = repairT[rep.eq] || 2400;
+      rep.left = rep.dur || repairT[rep.eq] || 2400;
       if (money) {
         money.repair += repairCost;
         money.bal -= repairCost;
@@ -156,8 +157,17 @@
       if (d.malfunctions != null) maint.malfunctions = !!d.malfunctions;
     }
 
+    // 弁の故障 (js/plants/pipe-valves.js) を現場報告へ。偶発故障の 入/切 も弁へ伝える
+    function valves(sim, simT) {
+      var P = global.PPValves || (typeof require === 'function' ? require('./plants/pipe-valves.js') : null);
+      if (!P || !sim || !sim.pvFaults) return;
+      sim.pvMalf = maint.malfunctions;
+      P.linkMaint(sim, { broken: maint.broken, reports: maint.reports, report: function (eq, nm, msg, dur) { reportFault(eq, msg, simT, null, nm, dur); } });
+    }
+
     return {
       state: maint,
+      valves: valves,
       pushMsg: pushMsg,
       reportFault: reportFault,
       workReq: workReq,

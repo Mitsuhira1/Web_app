@@ -503,6 +503,7 @@
     // 7. 収支・保守・警報履歴・スナップショット
     var chemRate = (aq.scr.nh3ValvePct * 0.8) + (aq.fgd.limeFeedPct * 0.9) + (aq.envPenaltyActive ? 450 : 0);
     this._money.step(dt, st.synchronized ? st.netMW : 0, st.heatInputMW, chemRate);
+    this._maint.valves(this.sim, this.t);
     this._maint.step(dt, this.t, function (eq) {
       self._healBroken(eq);
     }, function (eq) { self._applyBroken(eq); });
