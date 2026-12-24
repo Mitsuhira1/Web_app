@@ -14,6 +14,7 @@
     "水圧管 1": "PENSTOCK 1", "水圧管 2": "PENSTOCK 2", "水圧管 3": "PENSTOCK 3",
     "1号": "U-1", "2号": "U-2", "3号": "U-3", "4号": "U-4", "5号": "U-5", "6号": "U-6"
   };
+  if (window.PPPipeLang) PPPipeLang();
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
   function pWay(m) {
@@ -22,8 +23,6 @@
 
     // 上池(水位塗り＋貯水量＋水位ストリップ)
     m.box(16, 40, 128, 344, null, 2.5);
-    m.raw('<rect x="18" y="132" width="124" height="250" fill="#a7cfd6" opacity=".55"/>');
-    m.raw('<path d="M18 132 H142" stroke="#2a8a86" stroke-width="2" stroke-dasharray="4 3"/>');
     tag("上池", 80, 48, "eq ca");
     note("水位", 34, 138); dig("up", "%", 34, 152, 92, 3, 1); m.strip("up", 28, 180, 104, "0", "100", "%", null, 0.15);
     note("貯水量", 34, 218); dig("uvol", "Mm³", 30, 232, 100, 4, 2);
@@ -32,8 +31,6 @@
 
     // 下池(水位塗り＋貯水量＋水位ストリップ)
     m.box(1124, 40, 124, 344, null, 2.5);
-    m.raw('<rect x="1126" y="250" width="120" height="132" fill="#a7cfd6" opacity=".55"/>');
-    m.raw('<path d="M1126 250 H1246" stroke="#2a8a86" stroke-width="2" stroke-dasharray="4 3"/>');
     tag("下池", 1186, 48, "eq ca");
     note("水位", 1140, 138); dig("lo", "%", 1140, 152, 92, 3, 1); m.strip("lo", 1134, 180, 104, "0", "100", "%", 0.9);
     note("貯水量", 1140, 218); dig("lvol", "Mm³", 1136, 232, 100, 4, 2);
@@ -60,7 +57,7 @@
       m.valve("iv" + k, 574, y, "h", false, 8);
       tag(k + "号", 408, y - 20);
       m.pump(726, y, 13, "r"); m.lamp("u" + k, 750, y + 8);
-      dig("q" + k, "m³/s", 790, y - 11, 96, 3);
+      dig("q" + k, "m³/s", 790, y - 33, 96, 3);
       m.valve("dg" + k, 988, y, "h", false, 8);
     });
   }
@@ -79,8 +76,8 @@
           ["mw", "出力", { max: 2000, major: 500, minor: 5, div: 1, unit: "MW" }, "MW", 4]
         ],
         rec: { title: "水路・水位 記録計", plate: "61-29", series: [
-          ["qt", "総流量", 0, 700, "#b8321f"], ["hn", "有効落差", 0, 500, "#27407e"],
-          ["up", "上池水位", 0, 100, "#2f7a3e"], ["mw", "出力", 0, 2000, "#8a5a14"]
+          ["qt", "総流量", 0, 700, "#b8321f", "m³/s"], ["hn", "有効落差", 0, 500, "#27407e", "m"],
+          ["up", "上池水位", 0, 100, "#2f7a3e", "%"], ["mw", "出力", 0, 2000, "#8a5a14", "MW"]
         ] },
         valves: [["iv1", "1号 入口弁"], ["iv2", "2号 入口弁"], ["iv3", "3号 入口弁"], ["iv4", "4号 入口弁"], ["iv5", "5号 入口弁"], ["iv6", "6号 入口弁"]],
         lamps: [["genOn", "発電 運転", "rd"], ["pumpOn", "揚水 運転", "rd"], ["bypOp", "バイパス 開", "rd"], ["ivAll", "入口弁 全開", "rd"], ["dgAll", "ゲート 全開", "rd"], ["surgeHi", "水撃 監視", "rd"]],

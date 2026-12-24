@@ -144,7 +144,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 .b7leg{display:flex;gap:14px;font-size:10px;margin-top:2px;font-weight:700}
 
 /* 記録計が下の段に隠れないよう、警報は 6 列×5 段(5・6号機と同じ段数)に並べる(2026-12-22) */
-body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr)) !important}body.ppstd .almwrap>#alarms#alarms:is(#_,*){flex:1 1 0 !important;min-width:0 !important;width:auto !important}
+body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr)) !important}body.ppstd .almwrap>#alarms#alarms:is(#_,*){flex:1 1 0 !important;min-width:0 !important;width:auto !important}
 #alarms .atile:is(#_,*):is(#_,*){height:40px !important;min-height:0 !important;padding:2px !important;font-size:11px !important;line-height:1.15 !important;letter-spacing:0 !important;white-space:normal !important}
 #priTab .col:nth-child(2) .strip:is(#_,*){margin:1px 0}</style>
 </head>
@@ -236,9 +236,8 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
    <div id="strips"></div>
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
-   <div class="phead"><span class="t">記録計</span><span class="tagno">42-11</span></div>
+   <div class="phead"><span class="t">記録計</span><span class="tagno">42-11</span><span class="recleg"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 Na ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></span></div>
    <canvas id="rec" width="440" height="62" style="height:62px"></canvas>
-   <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 Na ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
   </div>
  </div>
  <div class="rcolfill">
@@ -253,7 +252,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
    <div class="row marow"><div class="ma" data-ma="b7fw"></div><div class="ma" data-ma="b7tv"></div><div class="ma" data-ma="b7ld"></div></div>
   </div>
   <div class="panel opsec">
-   <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3000 rpm</span></div>
+   <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span class="nrun"><span class="dig" id="wRpm" data-cells="4">3000 <small>rpm</small></span></span></div>
    <div class="row" style="gap:10px;align-items:flex-end"><span class="lamp" id="tgLamp" hidden></span><button id="tgReset" class="grn">TG 復帰</button><button id="tgTrip" class="drk">TG トリップ</button><div class="dwin num" style="display:none" id="wTv">100</div><span class="lamp" id="cbLamp" hidden></span><div class="row" style="flex-direction:column;gap:0"><span class="lbl">遮断器</span><div class="row"><button id="cbOff">切</button><button id="cbOn" class="grn">入</button></div></div><span class="lbl">真空</span><div class="dwin num" data-cells="3" style="width:54px" id="wVac">95</div></div>
   </div>
  </div>

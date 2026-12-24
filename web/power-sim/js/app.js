@@ -62,13 +62,12 @@ var ROLE_IDS=['op','shift','chief','manager'];
 var role=ROLE_IDS.indexOf(params.role)>=0?params.role:'op';
 var fuelOn=true, malfOn=true;
 try{fuelOn=localStorage.getItem('pps-rbmk-fuel')!=='off';malfOn=localStorage.getItem('pps-rbmk-malf')!=='off'}catch(e){}
-var bop=null, guestBs=null, flashMsg='', flashUntil=0, flashTimer=null;
+var bop=null, guestBs=null;
 function newBop(){bop=RbmkBOP.create(sim,currentIc,{role:role,malfunctions:malfOn});bop.fuelFreeze=!fuelOn;if(window.RbmkUI)RbmkUI.reset()}
 function curBs(){return mpGuest?guestBs:(bop?bop.getState():null)}
 function flash(m){
-  flashMsg=m; flashUntil=performance.now()+5500;
-  var el=document.getElementById('bopNotice');
-  if(el){ el.textContent=m||''; clearTimeout(flashTimer); flashTimer=setTimeout(function(){ if(el.textContent===m)el.textContent=''; },5500); }
+  // 画面の上に浮かぶ文は出さない(2026-12-24 ユーザーの指示「実物の盤にない物はいらない」)。理由は 記録・保守 の事象記録に残し、盤では注意音だけ
+  if(m&&bop&&bop._event&&!mpGuest)bop._event(m);
   if(window.RbmkSound)RbmkSound.caution();
 }
 var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='', almTestUntil=0;
@@ -253,6 +252,7 @@ function drawLfMap(cv,lf){
 var TREND_SPAN=1200;
 function trendLabel(v,dec){var a=Math.abs(v),t=a>=1000?Math.round(a).toLocaleString('en-US'):a.toFixed(dec||0);return (v<0?'−':'')+t}
 function drawTrend(cv,series){
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, TREND_SPAN);
   var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   if(PPPut.sameTrend(cv,hist,series))return;   // 記録が増えた時・大きさや言葉が変わった時だけ描き直す(軽量化)

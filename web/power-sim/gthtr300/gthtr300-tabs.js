@@ -43,7 +43,7 @@
   }
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span>' + (unit ? '<span class="unit">' + unit + '</span>' : '') + '</span>'; }
-  function nrun(k) { return '<span style="margin-left:auto" class="lab"><span class="num" data-bv="' + k + '">0</span> 台 運転</span>'; }
+  function nrun(k) { return '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="' + k + '">0</span><span class="unit">台</span></span></span>'; }
   var i;
 
   /* ---- 核計装・反応度 ---- */
@@ -241,6 +241,7 @@
   var SPAN = 600, hist = [];
   function tlab(v, d) { var a = Math.abs(v); var t = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(d || 0); return (v < 0 ? '−' : '') + t; }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, SPAN);
     if (!cv) return; var cw = cv.clientWidth, ch = cv.clientHeight; if (cw <= 0 || ch <= 0) return;
     var k = 2, W = cw * k, H = ch * k; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var c = cv.getContext('2d'); c.clearRect(0, 0, W, H);

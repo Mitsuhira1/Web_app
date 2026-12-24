@@ -32,6 +32,14 @@
     }).observe(document.body, { childList: true, subtree: true });
   }
   window.PPPut = {
+    // 操作が効かなかった時: 盤に文は出さず、理由を運転の記録に残して注意音だけ鳴らす(実物の盤にない浮き出しの文は使わない。2026-12-24)
+    blocked: function (bop, msg) {
+      try {
+        if (bop && typeof bop._msg === 'function') bop._msg(msg);
+        else if (bop) { var m = bop.msgs || (bop.maint && bop.maint.msgs), t = bop.sim ? bop.sim.t : bop.t || 0; if (m) m.push({ t: t, text: msg, msg: msg }); }
+      } catch (e) {}
+      if (window.RbmkSound && RbmkSound.caution) RbmkSound.caution();
+    },
     watch: watch,
     T: function (el, s) { s = String(s); if (el._ppT !== s || el._ppL !== lang) { el._ppT = s; el._ppL = lang; el.textContent = s; } },
     H: function (el, s) { if (el._ppH !== s || el._ppL !== lang) { el._ppH = s; el._ppL = lang; el.innerHTML = s; } },
@@ -50,4 +58,15 @@
       return this.same(cv, k);
     }
   };
+  // 自動記録の選択: 開く一覧は使わず、窓に出ている時点を「選択」を押すたびに次へ送る(スマホは今までの一覧のまま)
+  function rew() {
+    var s = document.getElementById('rewSel'); if (!s || document.body.classList.contains('sim-mobile')) return;
+    var w = document.createElement('span'), b = document.createElement('button');
+    w.className = 'rewwin'; b.type = 'button'; b.className = 'nosq'; b.id = 'rewNext'; b.textContent = '選択';
+    s.classList.add('rewhid'); s.parentNode.insertBefore(w, s); s.parentNode.insertBefore(b, s);
+    function show() { var o = s.options[s.selectedIndex]; w.textContent = o ? o.textContent : ''; }
+    b.addEventListener('click', function () { var n = s.options.length; if (n) s.selectedIndex = (s.selectedIndex + 1) % n; show(); });
+    new MutationObserver(show).observe(s, { childList: true, subtree: true, characterData: true }); show();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rew); else rew();
 })();

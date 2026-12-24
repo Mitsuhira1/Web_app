@@ -66,6 +66,7 @@
   var auxTrendOn = { aprm: true, rpvP: true, flow: true, spT: true };
 
   function showNotice(msg) {
+    if (!document.body.classList.contains('sim-mobile')) return;   // 盤の上に浮き出る文は出さない(スマホだけ今までどおり)
     var el = $('#bopNotice');
     if (!el || !msg) return;
     el.textContent = msg;
@@ -79,6 +80,7 @@
     return (v < 0 ? '−' : '') + t;
   }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, TREND_SPAN);
     if (!cv || !series || !series.length) return;
     var cw = cv.clientWidth, ch = cv.clientHeight;
     if (cw <= 0 || ch <= 0) return;
@@ -457,7 +459,7 @@
       if (act === 'crd-start-2') { bop.sim.startCrdPump(1); if (global.__bwrRenderNow) global.__bwrRenderNow(); return; }
       if (act === 'crd-stop-2')  { bop.sim.stopCrdPump(1);  if (global.__bwrRenderNow) global.__bwrRenderNow(); return; }
       var res = bop.act(act);
-      if (typeof res === 'string') showNotice(res);
+      if (typeof res === 'string') { showNotice(res); if (!document.body.classList.contains('sim-mobile')) PPPut.blocked(bop, res); }
       if (global.__bwrRenderNow) global.__bwrRenderNow();
     });
 

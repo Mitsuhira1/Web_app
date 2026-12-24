@@ -248,7 +248,7 @@
       </div>
       <div class="sect" style="flex:1 1 0;min-height:0;display:flex;flex-direction:column">
         <div class="secthead"><span class="tag">記録計</span><span class="tag y">42-11</span>
-          <span class="sp"></span><span class="tag pen" style="color:#9c2b1a">― 出力 MW</span><span class="tag pen" style="color:#274b8f">― 鉄管圧 MPa</span></div>
+          <span class="sp"></span><span class="tag pen recleg" style="color:#9c2b1a">― 出力 MW</span><span class="tag pen recleg" style="color:#274b8f">― 鉄管圧 MPa</span></div>
         <div id="recWrap"><canvas id="rec" width="368" height="256"></canvas></div>
       </div>
     </div>
@@ -993,6 +993,8 @@ function draw(s){
     $("almReset").classList.toggle("nogo", Object.keys(ui.almLatched).length===0);
     $("buzBtn").classList.toggle("on", ui.buzzerSilenced);
 
+    if(window.PPMimic&&PPMimic.trend&&!document.body.classList.contains("sim-mobile")) PPMimic.trend($("rec"), ui.recLog.map(h=>({t:h[0],a:h[1],b:h[2]})), [{ label: "合計出力", color: "#9c2b1a", lo: -2000, hi: 2000, unit: "MW", get: function (p) { return p.a; } }, { label: "鉄管圧力", color: "#274b8f", lo: 0, hi: 8, unit: "MPa", get: function (p) { return p.b; } }], 900);
+    else {
     const cv=$("rec"), ctx=cv.getContext("2d"), W=cv.width, Hh=cv.height;
     ctx.fillStyle="#e9e4d0"; ctx.fillRect(0,0,W,Hh);
     ctx.strokeStyle="rgba(120,110,80,.35)"; ctx.lineWidth=1;
@@ -1007,6 +1009,7 @@ function draw(s){
       ctx.strokeStyle="#274b8f"; ctx.lineWidth=1.6; ctx.beginPath();
       ui.recLog.forEach((h,j)=>{ const x=(off+j)/149*W, y=Hh-6-clamp(h[2]/8,0,1)*(Hh-12); j?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke();
     }
+    }
     if(recData) recData.update();
   }
 
@@ -1016,7 +1019,7 @@ function draw(s){
 window.__hydroRenderNow = () => { if(bop){ lastBopState = bop.getState(); lastState = lastBopState.core; draw(lastState); } };
 
 /* ---------- 主操作盤結線 ---------- */
-function doAct(a){ const r=bop.act(a); if(typeof r==="string" && window.HydroPreviewUI) window.HydroPreviewUI.showNotice(r); window.__hydroRenderNow(); }
+function doAct(a){ const r=bop.act(a); if(typeof r==="string" && window.HydroPreviewUI) { window.HydroPreviewUI.showNotice(r); if(!document.body.classList.contains('sim-mobile')) PPPut.blocked(bop, r); } window.__hydroRenderNow(); }
 for(let i=0;i<3;i++){
   [["ugen-","gen"],["upump-","pump"],["ustop-","stop"],["uair-","air-on"],["uairx-","air-off"],["uvalve-","iv-open"],["uvalvex-","iv-close"]].forEach(([id,op])=>{
     $(id+i).onclick=()=>{ if($(id+i).classList.contains("nogo")) return; doAct("grp-"+(i+1)+"-"+op); };

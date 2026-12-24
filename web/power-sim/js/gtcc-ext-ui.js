@@ -42,7 +42,9 @@
     { k: 'vib', label: '振動', color: '#c2410c', get: function (p) { return p.vib; }, lo: 0, hi: 10, dec: 1, unit: 'mm/s' }
   ];
   var auxTrendOn = { mw: true, tit: true, hpP: true, nox: true };
-  function showNotice(msg) { var el = $('#bopNotice'); if (!el || !msg) return; el.textContent = msg; clearTimeout(noticeTimer);
+  function showNotice(msg) {
+    if (!document.body.classList.contains('sim-mobile')) return;   // 盤の上に浮き出る文は出さない(スマホだけ今までどおり)
+    var el = $('#bopNotice'); if (!el || !msg) return; el.textContent = msg; clearTimeout(noticeTimer);
     noticeTimer = setTimeout(function () { if (el.textContent === msg) el.textContent = ''; }, 5500); }
 
   function trendLabel(v, dec) {
@@ -51,6 +53,7 @@
     return (v < 0 ? '−' : '') + t;
   }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, TREND_SPAN);
     if (!cv || !series || !series.length) return;
     var cw = cv.clientWidth, ch = cv.clientHeight;
     if (cw <= 0 || ch <= 0) return;
@@ -302,7 +305,7 @@
       var act = el.dataset.bact;
       if (act === 'ack-hist') return;
       var res = bop.act(act);
-      if (typeof res === 'string') showNotice(res);
+      if (typeof res === 'string') { showNotice(res); if (!document.body.classList.contains('sim-mobile')) PPPut.blocked(bop, res); }
       renderNow();
     });
   }

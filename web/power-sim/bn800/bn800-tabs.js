@@ -95,7 +95,7 @@
 
   /* ---- 1次系・IHX ---- */
   var pri = '<div class="b7v"><div class="vgrid g3p">';
-  pri += '<div class="col"><div class="panel fix">' + ttl('1 次主循環ポンプ ГЦН-1', '31-01', '<span style="margin-left:auto" class="lab"><span class="num" data-bv="p1N">3</span> 台 運転</span>') +
+  pri += '<div class="col"><div class="panel fix">' + ttl('1 次主循環ポンプ ГЦН-1', '31-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="p1N">3</span><span class="unit">台</span></span></span>') +
     strip('31-02', '1 次 Na 流量', 'priF', 0, 120, '%', rzL(25)) + '<div class="pps-cells winb c3">';
   for (var i = 0; i < 3; i++) pri += cell('ГЦН-1-' + (i + 1), 'p1-start-' + i, '起動', 'p1on' + i, 'p1-stop-' + i, '停止', 'p1off' + i, 'p1rpm' + i, 'rpm', 1);
   pri += '</div><div class="pps-cells winb c3" style="margin-top:3px">';
@@ -121,7 +121,7 @@
 
   /* ---- 2次系・SG ---- */
   var sg = '<div class="b7v"><div class="vgrid g3p">';
-  sg += '<div class="col"><div class="panel fix">' + ttl('2 次主循環ポンプ ГЦН-2', '32-01', '<span style="margin-left:auto" class="lab"><span class="num" data-bv="p2N">3</span> 台 運転</span>') + '<div class="pps-cells winb c3">';
+  sg += '<div class="col"><div class="panel fix">' + ttl('2 次主循環ポンプ ГЦН-2', '32-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="p2N">3</span><span class="unit">台</span></span></span>') + '<div class="pps-cells winb c3">';
   for (i = 0; i < 3; i++) sg += cell('ГЦН-2-' + (i + 1), 'p2-start-' + i, '起動', 'p2on' + i, 'p2-stop-' + i, '停止', 'p2off' + i, 'p2rpm' + i, 'rpm', 1);
   sg += '</div><div class="marow3" style="margin-top:4px"><div class="ma" data-ma="b7s2_0"></div><div class="ma" data-ma="b7s2_1"></div><div class="ma" data-ma="b7s2_2"></div></div></div>';
   sg += '<div class="panel grow">' + ttl('2 次 Na ループ温度', '32-11') + '<div class="lp3"><span></span><span class="lh">ループ 1</span><span class="lh">ループ 2</span><span class="lh">ループ 3</span>';
@@ -136,7 +136,7 @@
   for (i = 1; i <= 3; i++) sg += cell('トラップ ' + i, 'ct-on-' + i, '運転', 'cton' + i, 'ct-off-' + i, '停止', 'ctoff' + i, 'ctf' + i, 't/h', 1);
   sg += cell('2 次 予熱', 'heat-sec-on', '入', 'hsOn', 'heat-sec-off', '切', 'hsOff') + '</div></div>';
   sg += '<div class="panel fix">' + ttl('脱気器', '36-01') + strip('36-02', '水位', 'daL', 0, 3.2, 'm', rzL(16) + rzH(90)) + strip('36-03', '圧力', 'daP', 0, 1, 'MPa', rzL(20)) + strip('36-04', '水位調整弁', 'daLv', 0, 100, '%') + '</div>';
-  sg += '<div class="panel grow">' + ttl('主給水', '37-01', '<span style="margin-left:auto" class="lab"><span class="num" data-bv="fpN">3</span> 台 運転</span>') +
+  sg += '<div class="panel grow">' + ttl('主給水', '37-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="fpN">3</span><span class="unit">台</span></span></span>') +
     '<div class="pps-cells winb">' + cell('給水ポンプ', 'fp-up', '起動', 'fpUpO', 'fp-dn', '停止', 'fpDnO', 'fwT', 't/h', 1) + cell('給水制御', 'fw-auto', '自動', 'fwA', 'fw-man', '手動', 'fwM') + '</div>' +
     strip('37-05', '給水 流量', 'fwF', 0, 3600, 't/h') + strip('37-06', '給水調節弁', 'fwV', 0, 100, '%') + strip('37-02', '給水 温度', 'fwTemp', 0, 300, '℃') + strip('37-03', '主蒸気 圧力', 'stP', 0, 18, 'MPa', rzH(85)) + strip('37-04', '主蒸気 温度', 'stT', 0, 550, '℃', rzH(93)) +
     '<div class="sgiso-wrap"><div class="ma" data-ma="b7fw"></div><div class="pps-cells winb">';
@@ -355,6 +355,7 @@
   var SPAN = 600, hist = [];
   function tlab(v, d) { var a = Math.abs(v); var t = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(d || 0); return (v < 0 ? '−' : '') + t; }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, SPAN);
     if (!cv) return; var cw = cv.clientWidth, ch = cv.clientHeight; if (cw <= 0 || ch <= 0) return;
     var k = 2, W = cw * k, H = ch * k; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var c = cv.getContext('2d'); c.clearRect(0, 0, W, H);

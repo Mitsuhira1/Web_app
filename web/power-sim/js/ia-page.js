@@ -9,7 +9,7 @@
   // aov() = [[弁の id, 短い名前, fail(0=閉 1=開)], ...]
   function page(aov, act) {
     return {
-      name: "計装空気", short: "計装空気", plate: "47-21", grp: "T", ia: true, dialTitle: "計装空気 計器", rightTitle: "圧縮機・空気作動弁", rightPlate: "47-25",
+      name: "計装空気", short: "計装空気", plate: "47-21", grp: "T", ia: true, dialTitle: "計装空気 計器", rightTitle: "空気圧縮機", rightPlate: "47-25",
       seams: [560], cv: [], valves: [], secValves: [], build: function (m) { build(m, aov()); }, right: function (dCls, unit) { return right(aov(), dCls, unit, act); },
       dials: [
         ["iaP", "空気槽 圧力", { max: 1, major: 0.2, minor: 4, div: 1, unit: "MPa", digits: 1 }, "MPa", 3, 2],
@@ -18,7 +18,7 @@
         ["iaU", "空気 使用量", { max: 50, major: 10, minor: 5, div: 1, unit: "Nm³/min" }, "Nm³/m", 3, 1]
       ],
       rec: { title: "計装空気 記録計", plate: "47-29", series: [
-        ["iaP", "空気槽 圧力", 0, 1, "#b8321f"], ["iaS", "圧縮機 送気", 0, 50, "#27407e"], ["iaU", "空気 使用量", 0, 50, "#2f7a3e"]
+        ["iaP", "空気槽 圧力", 0, 1, "#b8321f", "MPa"], ["iaS", "圧縮機 送気", 0, 50, "#27407e", "Nm³/min"], ["iaU", "空気 使用量", 0, 50, "#2f7a3e", "Nm³/min"]
       ] }
     };
   }
@@ -57,7 +57,6 @@
   }
   // 右の欄: 圧縮機 2 台の押ボタン・空気作動弁の開度・表示灯
   function right(V, dCls, unit, act) {
-    var dig = V.length <= 5;   // 弁が多い号機は、開度の数字を出さずに名前と灯だけ
     function comp(k) {
       var L = "AB"[k];
       return '<div><span class="mp">' + (k ? "圧縮機 B" : "圧縮機 A") + '</span><button type="button" class="grn" data-lens="gn" ' + (act ? 'data-act="iac-start-' + (k + 1) + '"' : 'data-vcmd="open" data-vid="iac' + L + '"') + ' data-iac="' + L + '" data-iaop="open">起動</button>'
@@ -65,10 +64,7 @@
     }
     var lamps = [["iaLow", "計装空気 低", "am"], ["iaLost", "計装空気 喪失", "rd"], ["iaStby", "予備機 運転", "rd"]];
     return '<div class="pp-rbody pp-ia"><div class="pp-iac"><div class="pps-cells">' + comp(0) + comp(1) + '</div><div class="pp-indrow indp no-top">'
-      + lamps.map(function (l) { return '<span class="ind sq' + (/[^ -~]{4}/.test(l[1]) ? " lw" : "") + '" data-lens="' + l[2] + '" data-ppi="' + l[0] + '">' + l[1] + "</span>"; }).join("") + '</div></div><div class="pp-vlist' + (dig ? " col1" : "") + '">'
-      + V.map(function (v) {
-        return '<div class="pp-vitem ro"><span class="vdot is-c" data-ppvd="ia_' + v[0] + '"></span><span class="vnm">' + esc(v[1]) + '</span>' + (dig ? '<span class="' + dCls + ' vdig" data-nolang data-cells="3"><span data-ppvp="ia_' + v[0] + '">0</span>' + unit("%") + "</span>" : "") + "</div>";
-      }).join("") + "</div></div>";
+      + lamps.map(function (l) { return '<span class="ind sq' + (/[^ -~]{4}/.test(l[1]) ? " lw" : "") + '" data-lens="' + l[2] + '" data-ppi="' + l[0] + '">' + l[1] + "</span>"; }).join("") + '</div></div></div>';
   }
   // 値。a = 計装空気の状態、pos(id) = {pos, go}
   function fill(o, a, V, n, pos) {

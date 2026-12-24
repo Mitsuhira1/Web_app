@@ -504,14 +504,23 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #view-nis .g3n>.col:not(:last-child)>.panel{container-type:inline-size}
 @container (max-width:560px){#view-nis .g3n .fz:is(#_,*){grid-template-columns:minmax(0,1fr) 140px !important}}
 /* 9 点の記録計(記録・保守 66-11。2026-12-15) */
-#trend9{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:5px}
-#trend9 .t9c{display:flex;flex-direction:column;min-height:0;min-width:0;gap:2px}
-#trend9 .t9h{display:flex;align-items:center;gap:4px;flex:none}
-#trend9 .t9n{font-size:10px;width:12px;text-align:center}
-#trend9 select{flex:1;min-width:0;font-size:10.5px;height:20px;padding:0 1px}
-#trend9 .dig{flex:none;width:66px;height:20px;font-size:12px}
-#trend9 .dig.bz>.unit{font-size:8px !important;width:20px;margin-left:0}
-#trend9 canvas{flex:1;min-height:0;width:100%}
+#trend9{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:8px}
+#trend9 .t9c{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:40px minmax(0,1fr);min-height:0;min-width:0;gap:3px}
+#trend9 .t9h{display:grid;grid-template-columns:minmax(0,1fr) 40px;grid-template-rows:14px 24px;gap:2px 6px;align-items:center}
+#trend9 .t9n{display:none}
+#trend9 .t9l{font-size:11px;line-height:14px;font-weight:700;white-space:nowrap;overflow:hidden;color:#111312}
+#trend9 .dig{width:100%;grid-column:1;grid-row:2;box-sizing:border-box}
+#trend9 button{grid-column:2;grid-row:1/3;width:40px;height:40px;margin:0}
+#trend9 canvas{width:100%;height:100%;min-height:0;border:2px solid #171917;box-sizing:border-box;background:#f6f1df}
+/* 盤(スマホ以外)では 1 台のトレンド表示に 9 点。下のボタンで点ごとの量を切り替える */
+#trend9 .t9one,#trend9 .t9h>button>b{display:none}
+body:not(.sim-mobile) #trend9{display:grid;grid-template-columns:repeat(9,40px);grid-template-rows:minmax(0,1fr) 40px;gap:8px 0;justify-content:space-between}
+body:not(.sim-mobile) #trend9 .t9one{display:block;grid-column:1/-1;order:-1;min-height:0;position:relative}
+body:not(.sim-mobile) #trend9 .t9one>canvas{position:absolute;inset:0;width:100%;height:100%}
+body:not(.sim-mobile) #trend9 :is(.t9c,.t9h){display:contents}
+body:not(.sim-mobile) #trend9 :is(.t9n,.t9l,.dig,.t9c>canvas){display:none}
+body:not(.sim-mobile) #trend9 .t9h>button:is(#_,*):is(#_,*){grid-row:2;grid-column:auto;display:flex !important;flex-direction:column;align-items:center;justify-content:center;width:40px !important;height:40px !important;min-width:0 !important;padding:0 !important;margin:0 !important;font-size:10px !important;line-height:12px !important}
+body:not(.sim-mobile) #trend9 .t9h>button>b{display:block}
 
 /* 主循環ポンプ(31-01)の見出しの振動の窓。2026-12-23 */
 #main-c .mcpvib{display:inline-flex;align-items:center;gap:4px;margin-left:4px}

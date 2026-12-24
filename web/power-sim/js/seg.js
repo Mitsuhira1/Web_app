@@ -233,7 +233,7 @@ function convertHTML(el){
   if(el.classList&&el.classList.contains("tg"))return;
   var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement; if(!p)return NodeFilter.FILTER_REJECT;
-    if(p.closest("small,.unit,.seg7,.seg7sr,script,style"))return NodeFilter.FILTER_REJECT;
+    if(p.closest("small,.unit,.seg7,.seg7sr,script,style,table.alm td,.almhist td,#almHistBody td"))return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT;
   }});
   var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);

@@ -128,7 +128,7 @@
   // 押した物から、送る相手のボタンを探す(各自の画面だけの物・盤の外の物は null)
   function control(t) {
     if (!t || !t.closest) return null;
-    if (t.closest("#mpRoot,.w7,#w7host,.setwin,#sysBar,.cntpan,.vt,[data-vsel]")) return null;   // 系統盤の表示・弁の選択・計数音は人ごと(送らない)
+    if (t.closest("#mpRoot,.w7,#w7host,.setwin,#sysBar,.cntpan,.vt:not([data-vcmd]),.pp-arm:not([data-vcmd])")) return null;   // 系統盤の表示・弁の選択・計数音は人ごと(送らない)
     var el = t.closest("button,[role=button]");
     if (!el) return null;
     if (el.hasAttribute("data-ic") && !el.closest("#mpRoot")) return el;
@@ -306,11 +306,12 @@
 
   /* ---------- 操作を起こす(ホスト) ---------- */
   var EV = { click: 1, pd: 1, pu: 1, pl: 1, pc: 1 };
-  var VOP = { open: 1, stop: 1, close: 1, crew: 1 };
+  var VOP = { open: 1, stop: 1, close: 1, crew: 1, reset: 1 };
   function cmdFor(el, ev, detail) {
     if (el && el.hasAttribute("data-vcmd")) {
       if (ev !== "click" || !window.PPPipe || !PPPipe.sel) return null;
       var vid = el.dataset.vid || PPPipe.sel(), op = el.dataset.vcmd;
+      if (op === "tgl") op = PPPipe.opFor(vid);
       if (!vid || !VOP[op]) return null;
       return { kind: "vcmd", id: String(vid).slice(0, 32), op: op };
     }
@@ -368,6 +369,7 @@
       var opLbl = cmd.op === "open" ? "開" : cmd.op === "close" ? "閉" : cmd.op === "crew" ? "現場員" : cmd.op === "reset" ? "過トルク 復帰" : "停止";
       var ic = /^iac([AB])$/.exec(cmd.id);
       if (ic) return "計装空気圧縮機 " + ic[1] + (cmd.op === "open" ? " 起動" : " 停止");
+      if (cmd.id === "ALL") return opLbl;
       return "弁 " + cmd.id + " " + opLbl;
     }
     if (cmd.kind !== "ev") return "";

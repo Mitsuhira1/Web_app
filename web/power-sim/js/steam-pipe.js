@@ -24,6 +24,7 @@
     "回転数": "SPEED", "圧力": "PRESS", "主蒸気圧力": "MS PRESS", "再熱蒸気温度": "RH TEMP", "ボイラ・再熱監視": "BOILER / RH MON",
     "暖管バイパス": "WARMUP BYP", "ドレン弁": "DRAIN V", "ミニマムフロー": "MIN FLOW"
   };
+  if (window.PPPipeLang) PPPipeLang();
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
   // ---------- 盤 1: 主蒸気・タービン・循環水 (41-21 案C統合) ----------
@@ -82,7 +83,6 @@
     note("回転数", 774, 42); dig("rpm", "rpm", 774, 56, 84, 4);
     p([[772, 188], [772, 250]], C.steam, 14);
     m.box(620, 250, 256, 86, null, 2.5);
-    m.raw('<path d="M644 268 H852 M644 282 H852 M644 296 H852 M644 310 H852" stroke="#2a8a86" stroke-width="1.4" opacity=".4"/>');
     tag("復水器", 632, 256, "eq"); note("圧力", 740, 266); dig("cp", "kPa", 740, 280, 84, 3, 1);
     m.box(686, 336, 124, 24, "#c8c5b5", 2); note("ホットウェル", 748, 342, "ca");
 
@@ -111,7 +111,7 @@
     p([[100, 74], [100, 304]], C.feed, 7);
     // BFP ミニマムフロー再循環ライン(脱気器へ戻り)
     p([[326, 304], [326, 366], [42, 366], [42, 74]], C.feed, 3);
-    m.valve("mfv", 236, 366, "h", false, 7); tag("ミニマムフロー", 136, 358, "ca");
+    m.valve("mfv", 236, 366, "h", false, 7); tag("ミニマムフロー", 236, 378, "ca");
     PY.forEach(function (y, k) {
       p([[100, y], [534, y]], C.feed, 6, false, [[0, 0.14], [0, 0.9]]);
       m.valve("bfpS" + (k + 1), 162, y, "h", false, 8); tag("吸込弁", 162, y - 26, "ca");
@@ -119,7 +119,7 @@
       tag(k < 2 ? "タービン駆動" : "電動 (予備)", 236, y - 34, "ca");
       m.check(296, y, "r");
       m.valve("bfpD" + (k + 1), 354, y, "h", false, 8); tag("吐出弁", 354, y - 26, "ca");
-      dig("bp" + k, "t/h", 400, y - 28, 84, 4); m.strip("bp" + k, 400, y + 8, 84, "0", "1600", "t/h");
+      dig("bp" + k, "t/h", 400, y - 33, 84, 4); m.strip("bp" + k, 400, y + 8, 84, "0", "1600", "t/h");
     });
     p([[534, PY[0]], [534, PY[2]]], C.feed, 8);
     p([[534, 206], [954, 206]], C.feed, 8, false, [[0, 0.45]]);
@@ -162,8 +162,8 @@
           ["cp", "復水器圧力", { max: 20, major: 5, minor: 5, div: 1, unit: "kPa" }, "kPa", 3, 1]
         ],
         rec: { title: "主蒸気・復水器 記録計", plate: "41-29", series: [
-          ["mf", "主蒸気", 0, 2400, "#b8321f"], ["dp", "ドラム圧力", 0, 25, "#27407e"],
-          ["mt", "主蒸気温度", 0, 600, "#2f7a3e"], ["cp", "復水器圧力", 0, 20, "#8a5a14"]
+          ["mf", "主蒸気", 0, 2400, "#b8321f", "t/h"], ["dp", "ドラム圧力", 0, 25, "#27407e", "MPa"],
+          ["mt", "主蒸気温度", 0, 600, "#2f7a3e", "℃"], ["cp", "復水器圧力", 0, 20, "#8a5a14", "kPa"]
         ] },
         valves: [["bsv1", "元弁 A"], ["bsv2", "元弁 B"], ["bsvByp", "暖管バイパス"], ["bsvDrn", "ドレン弁"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"]],
         lamps: [["bsvAll", "元弁 全開", "rd"], ["ervShut", "ERV 閉", "gn"], ["cwOn", "CW 通水", "rd"], ["vacOk", "真空 正常", "gn"], ["tgRun", "TG 運転", "rd"], ["bypOp", "バイパス 開", "rd"], ["thAlm", "熱応力 警報", "rd"]],
@@ -175,8 +175,8 @@
           ["bp1", "BFP-B", DT(1600, 400), "t/h", 4], ["dl", "ドラム水位", { min: -300, max: 300, major: 100, minor: 5, div: 1, unit: "mm" }, "mm", 4]
         ],
         rec: { title: "給水・ドラム 記録計", plate: "42-29", series: [
-          ["fwt", "給水", 0, 2400, "#b8321f"], ["dl", "ドラム水位", -300, 300, "#27407e"],
-          ["bp0", "BFP-A", 0, 1600, "#2f7a3e"], ["bp1", "BFP-B", 0, 1600, "#8a5a14"]
+          ["fwt", "給水", 0, 2400, "#b8321f", "t/h"], ["dl", "ドラム水位", -300, 300, "#27407e", "mm"],
+          ["bp0", "BFP-A", 0, 1600, "#2f7a3e", "t/h"], ["bp1", "BFP-B", 0, 1600, "#8a5a14", "t/h"]
         ] },
         valves: [["fwStop", "給水元弁"], ["mfv", "ミニマムフロー"], ["bfpD1", "BFP-A 吐出"], ["bfpD2", "BFP-B 吐出"], ["bfpD3", "BFP-C 吐出"], ["fwVent", "ベント弁"]],
         lamps: [["fwStopOp", "元弁 全開", "rd"], ["bfpRun", "BFP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],

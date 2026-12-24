@@ -43,6 +43,8 @@
   var almEls = {}, acked = {}, testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
   window.ppsAcked = function () { return acked; };   // js/sound.js が読む
   ALARMS.forEach(function (a) { var d = document.createElement('div'); d.className = 'atile'; d.textContent = a[1]; $('alarms').appendChild(d); almEls[a[0]] = d; });
+  ALARMS.forEach(function (a) { if (a[1] === 'ステップバック') almEls[a[0]].style.setProperty('letter-spacing', '-1px', 'important'); });
+  while ($('alarms').children.length % 7) { var z = document.createElement('div'); z.className = 'atile'; $('alarms').appendChild(z); }   // 空きの窓で段をそろえる
   $('almAck').onclick = function () { var g = sim.getState(); for (var k in almEls) if (g.alarms[k]) acked[k] = 1; };
   $('almTest').onclick = function () { testUntil = Date.now() + 3000; };
 
@@ -140,6 +142,7 @@
   }
   var rc = $('rec'), rx = rc.getContext('2d');
   function drawRec() {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(rc, hist, [{ label: "中性子出力", color: "#c22e1f", lo: 0, hi: 120, unit: "%", get: function (p) { return p.n; } }, { label: "出口温度", color: "#2456a8", lo: 200, hi: 330, unit: "℃", get: function (p) { return p.t; } }, { label: "主蒸気圧", color: "#2e7d32", lo: 0, hi: 6, unit: "MPa", get: function (p) { return p.p; } }], 600, "at");
     var rh = rc.clientHeight, rw = rc.clientWidth; if (rh > 20 && (rc.height !== rh || rc.width !== rw)) { rc.height = rh; rc.width = rw; }
     if (PPPut.same(rc, [hist.length, hist[hist.length - 1], hist[0]])) return;
     var w = rc.width, h = rc.height; rx.fillStyle = '#ddd6bd'; rx.fillRect(0, 0, w, h); rx.strokeStyle = '#b9b29a'; rx.lineWidth = 1;
@@ -175,7 +178,7 @@
     if ($('wAdj')) PPPut.T($('wAdj'), fmt(adj * 100));
     if ($('wMca')) PPPut.T($('wMca'), fmt(mca * 100));
     PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
-    PPPut.T($('wRpm'), fmt(g.rpm) + ' rpm');
+    PPPut.H($('wRpm'), fmt(g.rpm) + ' <small>rpm</small>');
     $('bPzA').classList.toggle('on', sim.htPAuto); $('bPzM').classList.toggle('on', !sim.htPAuto); PPPut.T($('wHtP'), fmt(g.htP, 2));
     $('gssSet').classList.toggle('on', g.gss || g.gssIn); $('gssSet').classList.toggle('blink', !!g.gssIn); $('gssRel').classList.toggle('on', !g.gss && !g.gssIn); $('gssRel').classList.toggle('blink', !g.gss && sim._gssTo != null);
     PPPut.C($('sdcLamp'), 'lamp ' + (g.sdcOn ? 'r' : 'g'));
@@ -185,7 +188,7 @@
   var acc = 0, last = performance.now();
   function loop(now) {
     var dt = Math.min(0.5, (now - last) / 1000); last = now;
-    if (rate > 0) { sim.step(dt, rate); simT = sim.t; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ n: g.powerFrac * 100, t: g.tOut, p: g.steamP }); if (hist.length > 300) hist.shift(); } }
+    if (rate > 0) { sim.step(dt, rate); simT = sim.t; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ at: g.t, n: g.powerFrac * 100, t: g.tOut, p: g.steamP }); if (hist.length > 300) hist.shift(); } }
     render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

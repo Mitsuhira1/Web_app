@@ -71,7 +71,7 @@ window.PPS_PAGE_LANG = { t: {
   "前置冷却器・空冷・VCS": ["PRECOOLER / AIR / VCS", "ОХЛАДИТ. / VCS"], "空冷・VCS 計器": ["AIR / VCS INST", "ПРИБ. VCS"], "冷却器除熱": ["PC HEAT", "Q ОХЛ."], "空冷・VCS 記録計": ["AIR / VCS REC", "РЕГ. VCS"],
   "送風機-1 ダンパ": ["FAN-1 DMPR", "ВЕНТ.-1"], "送風機-2 ダンパ": ["FAN-2 DMPR", "ВЕНТ.-2"], "送風機-3 ダンパ": ["FAN-3 DMPR", "ВЕНТ.-3"], "送風機-4 ダンパ": ["FAN-4 DMPR", "ВЕНТ.-4"],
   "冷却器バイパス": ["PC BYPASS", "БАЙП. ОХЛ."], "VCS 吸気ダンパ": ["VCS INTAKE", "ВХ. VCS"], "VCS 排気ダンパ": ["VCS EXHAUST", "ВЫХ. VCS"],
-  "送風機 運転": ["FANS RUN", "ВЕНТ. РАБ."], "VCS 開放": ["VCS OPEN", "VCS ОТКР"], "VCS 閉鎖警報": ["VCS SHUT", "VCS ЗАКР"], "圧縮機入口高": ["COMP IN HI", "Т ВХ. ВЫС."], "空冷・VCS ダンパ操作": ["AIR / VCS DAMPERS", "ШИБЕРЫ VCS"],
+  "送風機 運転": ["FANS RUN", "ВЕНТ. РАБ."], "VCS 開放": ["VCS OPEN", "VCS ОТКР"], "VCS 閉鎖警報": ["VCS SHUT", "VCS ЗАКР"], "入口温度高": ["COMP IN HI", "Т ВХ. ВЫС."], "空冷・VCS ダンパ操作": ["AIR / VCS DAMPERS", "ШИБЕРЫ VCS"],
   "主 He 隔離弁": ["MAIN He ISOL V", "ГЗ КОНТ. He"], "バイパス隔離弁": ["BYPASS ISOL V", "ОТСЕЧ. БАЙП."], "高圧タンク隔離弁": ["HP TANK ISOL V", "КЛ. БАКА ВД"], "低圧タンク隔離弁": ["LP TANK ISOL V", "КЛ. БАКА НД"],
   "He 精製入口弁": ["He PURIF IN V", "ВХ. ОЧ. He"], "He 精製出口弁": ["He PURIF OUT V", "ВЫХ. ОЧ. He"], "SCS 入口隔離弁": ["SCS INLET ISOL V", "ВХ. ОТС. SCS"], "SCS 出口隔離弁": ["SCS OUTLET ISOL V", "ВЫХ. ОТС. SCS"],
   "前置冷却器バイパス弁": ["PRECOOLER BYP V", "БАЙП. ОХЛ."],
