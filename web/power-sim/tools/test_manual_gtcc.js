@@ -1,6 +1,6 @@
 /* 9号機の手順書(docs/html/*-gtcc.html)が盤と合っているか。node tools/test_manual_gtcc.js
  *  - 警報処置手順書 01〜12 の題・並びが主操作盤の警報窓(gtcc/index.html の #annunGrid)と、13〜23 の題・タグが警報履歴(js/gtcc-bop.js の ALARM_DEF)と同じ
- *  - 文中の盤の番号: 番号だけの物は主操作盤に、盤の名(吸気・燃焼・HRSG・ST・補機・系統・記録)が付いた物はその盤にある
+ *  - 文中の盤の番号: 番号だけの物は主操作盤に、盤の名(吸気・HRSG・ST・系統・記録)が付いた物はその盤にある
  *  - 文中の「 」のボタンの名が画面にある
  *  - 警報・保護の設定値が計算の中の値と同じ。動かした値が仕様・負荷の表・トリップまでの時間と合う
  *  - 文書番号のつなぎ先・「手順 N」の指し先・窓とのつなぎ・PDF 5 冊 */
@@ -20,9 +20,9 @@ const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => {
 ok(defs.length === 16 && own.length === 11 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
 // 盤の番号
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('id="view-', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
-const PAN = { "吸気": view("air"), "燃焼": view("comb"), "HRSG": view("hrsg") + ext.match(/tag: '45-06'/), "ST": view("turb"), "補機": view("safe"), "記録": view("aux"), "系統": pipe };
+const PAN = { "吸気": view("air"), "HRSG": view("hrsg") + ext.match(/tag: '45-06'/), "ST": view("turb"), "記録": view("aux"), "系統": pipe };
 const main = html.slice(html.indexOf('id="mainView"'), html.indexOf('id="extView"')) + html.match(/const STRIPS=\[[^]*?\n\];/)[0] + html.match(/PPSMA\.add\(\{id:"load"[^\n]*/)[0]; let prev = "", end = -1; const seen = new Set(), miss = new Set();
-for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(吸気|燃焼|HRSG|ST|補機|系統|記録)?( ?)(?<![\d-])(\d\d-\d\d)(?![\d-])/g)) {
+for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(吸気|HRSG|ST|系統|記録)?( ?)(?<![\d-])(\d\d-\d\d)(?![\d-])/g)) {
   const p = m[1] && m[2] ? m[1] : m.index === end + 1 && /[・〜]/.test(m.input[end]) ? prev : "", src = p ? PAN[p] : main; seen.add(p + m[3]); if (!src.includes(m[3])) miss.add(k + ":" + p + " " + m[3]);
   prev = p; end = m.index + m[0].length;
 }
@@ -49,8 +49,8 @@ ok(sn > 60 && !wrong.length, `手順の番号の指し先 ${sn} か所 ${wrong.j
 const om = sq(txt(H.manual)), src = html + eng + bop + com;
 const V = [["排ガス温度高", "780℃", /'EXH_HIGH', this\.cycle\.exhaustTempC > 780/], ["排ガス温度高高", "800℃", /exhaustTempLimitC: 800/], ["TIT高", "1,645℃", /titC > d\.titLimitC - 5/], ["HP水位低低", "−200mm", /alLvlLo:st\.hpLevelMm<-200/], ["HP水位高高", "＋200mm", /alLvlHi:st\.hpLevelMm>200/],
   ["HP圧力高", "17.5MPa", /alPrsHi:st\.hpSteamPressureMPa>17\.5/], ["主蒸気温度低", "480℃", /hpSteamTempC<480/], ["復水器真空低", "12kPa", /'COND_VAC_LOW', this\.condPressureKPa > 12/], ["燃料ガス圧低", "3.0MPa", /alFuelLo:fuelP<3\.0/],
-  ["HPドラム水位低低", "−450mm以下が2秒", /hpLevelMm <= -450/], ["HPドラム水位高高", "＋350mm以上が2秒", /hpLevelMm >= 350/], ["ランバック", "負荷設定に42MW以上届かず90秒", /stPowerMW > 42/], ["1段動翼メタル（燃焼33-03）", "945℃", /bladeTempC > 945/], ["燃焼振動（燃焼32-02）", "9.5kPa", /combDynKPa > 9\.5/], ["サージ余裕（吸気22-06）", "3.5%", /surgeMarginPct < 3\.5/], ["過速度", "3,360rpm", /speedFrac > 1\.12/],
-  ["復水器真空低（ST55-02）", "65kPa", /cond\.vac < 65/], ["抽気弁開（吸気22-11）", "約2,640rpm未満", /spdF < 0\.88/], ["CEP停止（ST56-01）", "ホットウェル−340mm", /hw\.level < -340/]];
+  ["HPドラム水位低低", "−450mm以下が2秒", /hpLevelMm <= -450/], ["HPドラム水位高高", "＋350mm以上が2秒", /hpLevelMm >= 350/], ["ランバック", "負荷設定に42MW以上届かず90秒", /stPowerMW > 42/], ["1段動翼メタル（吸気33-03）", "945℃", /bladeTempC > 945/], ["燃焼振動（吸気32-02）", "9.5kPa", /combDynKPa > 9\.5/], ["サージ余裕（吸気22-06）", "3.5%", /surgeMarginPct < 3\.5/], ["過速度", "3,360rpm", /speedFrac > 1\.12/],
+  ["復水器真空低（HRSG55-02）", "65kPa", /cond\.vac < 65/], ["抽気弁開（吸気22-11）", "約2,640rpm未満", /spdF < 0\.88/], ["CEP停止（HRSG56-01）", "ホットウェル−340mm", /hw\.level < -340/]];
 const vb = V.filter(([a, b, r]) => !om.includes(a + b) || !r.test(src)); ok(!vb.length, `設定値 ${V.length} 種 ${vb.map(v => v[0]).join(" ")}`);
 const ar = [[13, "905℃超、930℃超", /bladeTempC > 930[^\n]*bladeTempC > 905/], [14, "1.3kPa超、2.2kPa超", /inletDpKPa > 2\.2[^\n]*> 1\.3/], [15, "9%未満、5%未満", /surgeMarginPct < 5[^\n]*< 9/], [16, "4.5kPa超、8kPa超", /combDynKPa > 8[^\n]*> 4\.5/], [17, "250℃超、320℃超", /tcaOutTempC > 320[^\n]*> 250/], [18, "±150mm超", /ipLevelMm\) > 150/], [19, "NOx10ppm超、15ppm超", /noxOutPpm > 15[^\n]*> 10/], [21, "0.45µS超", /secCond > 0\.45/], [22, "CCW50℃超", /ccwTempC > 50/]];
 const ab = ar.filter(([n, s, r]) => !docOf(n).includes(s) || !r.test(bop)); ok(!ab.length, `警報履歴の設定値 ${ar.length} 種 ${ab.map(a => a[0]).join(" ")}`);

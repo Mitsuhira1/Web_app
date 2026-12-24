@@ -143,46 +143,47 @@ body.ppstd :where(#extView) #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !im
 :where(#extView) #view-feed .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
 :where(#extView) #view-feed .lvsel-wrap .dig{width:104px}
 :where(#extView) #view-feed .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
-:where(#extView) #view-turb .g3c{grid-template-columns:minmax(0,1.02fr) minmax(0,1.12fr) minmax(0,0.96fr)}
-:where(#extView) #view-turb .panel.fix{flex:none}
-:where(#extView) #view-turb .panel.grow{flex:1 1 0}
-:where(#extView) #view-turb .strip .nm{width:110px}
-:where(#extView) #view-turb .strip .dig.val{width:100px;min-width:100px}
-:where(#extView) #view-turb .strip .dig.val .unit{width:28px}
-:where(#extView) #view-turb .pps-cells.winb{gap:4px 6px !important}
-:where(#extView) #view-turb .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
-:where(#extView) #view-turb .tsmimic{flex:none;position:relative;aspect-ratio:480/224;overflow:hidden;margin:2px 0 5px;border:1px solid #0f100f;box-shadow:0 1px 2px rgba(0,0,0,.45)}
-:where(#extView) #view-turb .tsmimic .mm{outline:0}
-:where(#extView) #view-turb .tsmimic .mm .mm-tag.no{font-size:9px;line-height:11px;padding:0 2px;background:var(--tag);border-color:#352d14;letter-spacing:0}
-:where(#extView) #view-turb .kv4{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px}
-:where(#extView) #view-turb .spd-wrap{display:flex;gap:8px;align-items:stretch}
-:where(#extView) #view-turb .spd-left{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
-:where(#extView) #view-turb .ma-bank{display:flex;gap:5px;flex:none;align-items:stretch}
-:where(#extView) #view-turb .gdials{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:4px;margin:2px 0}
-:where(#extView) #view-turb .gdials>div{display:flex;flex-direction:column;align-items:center;gap:1px}
-:where(#extView) #view-turb .gdials svg{width:106px;height:106px;display:block}
-:where(#extView) #view-turb .genlow{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:22px;margin-top:2px;min-height:0}
-:where(#extView) #view-turb .syncwrap{width:136px;text-align:center;flex:none}
-:where(#extView) #view-turb .syncwrap svg{width:136px;height:136px;display:block;margin:0 auto}
-:where(#extView) #view-turb .gsw{display:flex;flex-direction:column;align-items:center;gap:6px}
-:where(#extView) #view-turb .gsw-row{display:flex;align-items:center;gap:10px}
-:where(#extView) #view-safe .safe-layout{display:flex;flex-direction:column;gap:6px;height:100%;min-height:0}
-:where(#extView) #view-safe .safe-top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr) minmax(0,1fr);gap:6px;flex:1 1 0;min-height:0}
-:where(#extView) #view-safe .safe-top .col{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
-:where(#extView) #view-safe .panel.fix{flex:none}
-:where(#extView) #view-safe .panel.grow{flex:1 1 0}
-:where(#extView) #view-safe .strip .nm{width:106px}
-:where(#extView) #view-safe .strip .dig.val{width:98px;min-width:98px}
-:where(#extView) #view-safe .strip .dig.val .unit{width:26px}
-:where(#extView) #view-safe .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
-:where(#extView) #view-safe .ilkp{flex:none}
-:where(#extView) #view-safe .ilkg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 6px;padding:1px 0}
-:where(#extView) #view-safe .ilkg>div{display:flex;flex-direction:column;align-items:center;gap:2px}
-:where(#extView) #view-safe .ilkg>div>.pps-npl{align-self:stretch;height:auto !important;line-height:11px !important;padding:2px 2px !important;white-space:normal;min-height:30px;display:flex;flex-direction:column;justify-content:center}
-:where(#extView) #view-safe .ilkg>div>.pps-npl small{display:block;font-size:8.5px;line-height:10px;color:#444}
-:where(#extView) #view-safe .ilkg .pps-sel{height:58px}
+
+
+
+:where(#extView) :is(#_,.v-turb) .strip .nm{width:110px}
+:where(#extView) :is(#_,.v-turb) .strip .dig.val{width:100px;min-width:100px}
+:where(#extView) :is(#_,.v-turb) .strip .dig.val .unit{width:28px}
+:where(#extView) :is(#_,.v-turb) .pps-cells.winb{gap:4px 6px !important}
+:where(#extView) :is(#_,.v-turb) .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+:where(#extView) :is(#_,.v-turb) .tsmimic{flex:none;position:relative;aspect-ratio:480/224;overflow:hidden;margin:2px 0 5px;border:1px solid #0f100f;box-shadow:0 1px 2px rgba(0,0,0,.45)}
+:where(#extView) :is(#_,.v-turb) .tsmimic .mm{outline:0}
+:where(#extView) :is(#_,.v-turb) .tsmimic .mm .mm-tag.no{font-size:9px;line-height:11px;padding:0 2px;background:var(--tag);border-color:#352d14;letter-spacing:0}
+:where(#extView) :is(#_,.v-turb) .kv4{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px}
+:where(#extView) :is(#_,.v-turb) .spd-wrap{display:flex;gap:8px;align-items:stretch}
+:where(#extView) :is(#_,.v-turb) .spd-left{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
+:where(#extView) :is(#_,.v-turb) .ma-bank{display:flex;gap:5px;flex:none;align-items:stretch}
+:where(#extView) :is(#_,.v-turb) .gdials{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:4px;margin:2px 0}
+:where(#extView) :is(#_,.v-turb) .gdials>div{display:flex;flex-direction:column;align-items:center;gap:1px}
+:where(#extView) :is(#_,.v-turb) .gdials svg{width:106px;height:106px;display:block}
+:where(#extView) :is(#_,.v-turb) .genlow{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:22px;margin-top:2px;min-height:0}
+:where(#extView) :is(#_,.v-turb) .syncwrap{width:136px;text-align:center;flex:none}
+:where(#extView) :is(#_,.v-turb) .syncwrap svg{width:136px;height:136px;display:block;margin:0 auto}
+:where(#extView) :is(#_,.v-turb) .gsw{display:flex;flex-direction:column;align-items:center;gap:6px}
+:where(#extView) :is(#_,.v-turb) .gsw-row{display:flex;align-items:center;gap:10px}
+
+
+
+
+
+:where(#extView) :is(#_,.v-safe) .strip .nm{width:106px}
+:where(#extView) :is(#_,.v-safe) .strip .dig.val{width:98px;min-width:98px}
+:where(#extView) :is(#_,.v-safe) .strip .dig.val .unit{width:26px}
+:where(#extView) :is(#_,.v-safe) .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+:where(#extView) :is(#_,.v-safe) .ilkp{flex:none}
+:where(#extView) :is(#_,.v-safe) .ilkg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 6px;padding:1px 0}
+:where(#extView) :is(#_,.v-safe) .ilkg>div{display:flex;flex-direction:column;align-items:center;gap:2px}
+:where(#extView) :is(#_,.v-safe) .ilkg>div>.pps-npl{align-self:stretch;height:auto !important;line-height:11px !important;padding:2px 2px !important;white-space:normal;min-height:30px;display:flex;flex-direction:column;justify-content:center}
+:where(#extView) :is(#_,.v-safe) .ilkg>div>.pps-npl small{display:block;font-size:8.5px;line-height:10px;color:#444}
+:where(#extView) :is(#_,.v-safe) .ilkg .pps-sel{height:58px}
 :where(#extView) #view-aux .g3d{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,0.95fr)}
 :where(#extView) #view-aux .panel.fix{flex:none}
+:where(#extView) #view-aux .col:nth-child(2)>.panel:last-child:is(#_,*){flex:1 0 auto !important}
 :where(#extView) #view-aux .panel.grow{flex:1 1 0}
 :where(#extView) #view-aux .tpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px;font-size:10.5px;color:#141614;margin-bottom:4px;flex:none}
 :where(#extView) #view-aux .tpick label{display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;cursor:pointer}
@@ -210,61 +211,61 @@ body.ppstd :where(#extView) #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !im
 :where(#extView) #saveModal .saveslot .sbtns{display:flex;gap:3px}
 :where(#extView) #saveModal .saveslot button{padding:2px 6px;font-size:10.5px}
 :where(#extView) #bopNotice{margin-left:auto;font-size:10.5px;color:#ffff9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
-:where(#extView) #view-air .g3b{grid-template-columns:minmax(0,1.02fr) minmax(0,1.02fr) minmax(0,0.96fr)}
-:where(#extView) #view-air .col{gap:5px}
-:where(#extView) #view-air .panel.fix{flex:none}
-:where(#extView) #view-air .panel.grow{flex:1 1 0}
-:where(#extView) #view-air .strip .nm{width:118px}
-:where(#extView) #view-air .strip .dig.val{width:100px;min-width:100px}
-:where(#extView) #view-air .strip .dig.val .unit{width:28px}
-:where(#extView) #view-air .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
-:where(#extView) #view-air .row-lr .kvc{margin:0 0 2px auto}
-:where(#extView) #view-air .lvsel-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-:where(#extView) #view-air .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
-:where(#extView) #view-air .lvsel-wrap .dig{width:104px}
-:where(#extView) #view-air .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
-:where(#extView) #view-comb .g3b{grid-template-columns:minmax(0,1.02fr) minmax(0,1.02fr) minmax(0,0.96fr)}
-:where(#extView) #view-comb .col{gap:5px}
-:where(#extView) #view-comb .panel.fix{flex:none}
-:where(#extView) #view-comb .panel.grow{flex:1 1 0}
-:where(#extView) #view-comb .strip .nm{width:128px}   /* 「タービン入口 TIT」が欠けていた(2026-12-16。元 118px) */
-:where(#extView) #view-comb .strip .dig.val{width:100px;min-width:100px}
-:where(#extView) #view-comb .strip .dig.val .unit{width:28px}
-:where(#extView) #view-comb .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
-:where(#extView) #view-comb .row-lr .kvc{margin:0 0 2px auto}
-:where(#extView) #view-comb .lvsel-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-:where(#extView) #view-comb .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
-:where(#extView) #view-comb .lvsel-wrap .dig{width:104px}
-:where(#extView) #view-comb .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
-:where(#extView) #view-hrsg .g3b{grid-template-columns:minmax(0,1.02fr) minmax(0,1.02fr) minmax(0,0.96fr)}
-:where(#extView) #view-hrsg .col{gap:5px}
-:where(#extView) #view-hrsg .panel.fix{flex:none}
-:where(#extView) #view-hrsg .panel.grow{flex:1 1 0}
-:where(#extView) #view-hrsg .strip .nm{width:118px}
-:where(#extView) #view-hrsg .strip .dig.val{width:100px;min-width:100px}
-:where(#extView) #view-hrsg .strip .dig.val .unit{width:28px}
-:where(#extView) #view-hrsg .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
-:where(#extView) #view-hrsg .row-lr .kvc{margin:0 0 2px auto}
-:where(#extView) #view-hrsg .lvsel-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-:where(#extView) #view-hrsg .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
-:where(#extView) #view-hrsg .lvsel-wrap .dig{width:104px}
-:where(#extView) #view-hrsg .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
-:where(#extView) :is(#view-air,#view-comb,#view-hrsg,#view-turb,#view-safe,#view-aux) .col{gap:5px !important}
-:where(#extView) :is(#view-air,#view-comb,#view-hrsg,#view-turb,#view-safe,#view-aux) .col>.panel{flex:none !important;justify-content:flex-start !important;gap:5px;padding-bottom:4px}
-:where(#extView) :is(#view-air,#view-comb,#view-hrsg,#view-turb,#view-safe,#view-aux) .col>.panel:is(:has(.tbox),.rep-panel){flex:1 1 auto !important}
-:where(#extView) :is(#view-air,#view-comb,#view-hrsg,#view-turb,#view-safe,#view-aux) .strip{margin-top:0 !important;margin-bottom:0 !important}
-:where(#extView) :is(#view-air,#view-comb,#view-hrsg,#view-turb,#view-safe,#view-aux) .pps-cells{justify-content:flex-start !important;column-gap:10px !important;margin:0 !important}
-:where(#extView) #view-safe .safe-top{flex:none !important;align-items:start}
-:where(#extView) #view-turb .genlow{flex:none !important}
-:where(#extView) :is(#view-air,#view-comb,#view-hrsg) .vgrid.gtop{grid-template-rows:auto minmax(0,1fr) !important}
-:where(#extView) :is(#view-air,#view-comb) .vgrid.gtop2{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
-:where(#extView) #view-hrsg .vgrid.gtop3{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
-:where(#extView) :is(#view-air,#view-comb,#view-hrsg) .vgrid.gtop>.col{min-height:0}
-:where(#extView) :is(#view-air,#view-comb,#view-hrsg) .vgrid.gtop>.col:last-child{grid-column:1/-1}
-:where(#extView) :is(#view-air,#view-comb,#view-hrsg) .vgrid.gtop>.col:last-child>.panel{flex:1 1 auto !important}
+
+
+
+
+:where(#extView) :is(#_,.v-air) .strip .nm{width:118px}
+:where(#extView) :is(#_,.v-air) .strip .dig.val{width:100px;min-width:100px}
+:where(#extView) :is(#_,.v-air) .strip .dig.val .unit{width:28px}
+:where(#extView) :is(#_,.v-air) .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+:where(#extView) :is(#_,.v-air) .row-lr .kvc{margin:0 0 2px auto}
+:where(#extView) :is(#_,.v-air) .lvsel-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+:where(#extView) :is(#_,.v-air) .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
+:where(#extView) :is(#_,.v-air) .lvsel-wrap .dig{width:104px}
+:where(#extView) :is(#_,.v-air) .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+
+
+
+
+:where(#extView) :is(#_,.v-comb) .strip .nm{width:128px}   /* 「タービン入口 TIT」が欠けていた(2026-12-16。元 118px) */
+:where(#extView) :is(#_,.v-comb) .strip .dig.val{width:100px;min-width:100px}
+:where(#extView) :is(#_,.v-comb) .strip .dig.val .unit{width:28px}
+:where(#extView) :is(#_,.v-comb) .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+:where(#extView) :is(#_,.v-comb) .row-lr .kvc{margin:0 0 2px auto}
+:where(#extView) :is(#_,.v-comb) .lvsel-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+:where(#extView) :is(#_,.v-comb) .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
+:where(#extView) :is(#_,.v-comb) .lvsel-wrap .dig{width:104px}
+:where(#extView) :is(#_,.v-comb) .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+
+
+
+
+:where(#extView) :is(#_,.v-hrsg) .strip .nm{width:118px}
+:where(#extView) :is(#_,.v-hrsg) .strip .dig.val{width:100px;min-width:100px}
+:where(#extView) :is(#_,.v-hrsg) .strip .dig.val .unit{width:28px}
+:where(#extView) :is(#_,.v-hrsg) .row-lr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+:where(#extView) :is(#_,.v-hrsg) .row-lr .kvc{margin:0 0 2px auto}
+:where(#extView) :is(#_,.v-hrsg) .lvsel-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+:where(#extView) :is(#_,.v-hrsg) .lvsel-wrap .kvc{flex:1 1 0;min-width:0}
+:where(#extView) :is(#_,.v-hrsg) .lvsel-wrap .dig{width:104px}
+:where(#extView) :is(#_,.v-hrsg) .pps-cells.winb>*>.dig{width:84px !important;font-size:12px}
+
+
+
+:where(#extView) :is(:is(#_,.v-air),:is(#_,.v-comb),:is(#_,.v-hrsg),:is(#_,.v-turb),:is(#_,.v-safe),#view-aux) .strip{margin-top:0 !important;margin-bottom:0 !important}
+:where(#extView) :is(:is(#_,.v-air),:is(#_,.v-comb),:is(#_,.v-hrsg),:is(#_,.v-turb),:is(#_,.v-safe),#view-aux) .pps-cells{justify-content:flex-start !important;column-gap:10px !important;margin:0 !important}
+
+:where(#extView) :is(#_,.v-turb) .genlow{flex:none !important}
+
+
+
+
+
+
 :where(#extView) #view-aux .col:last-child>.panel:last-child{flex:1 1 auto !important;min-height:0}
-:where(#extView) #view-safe .ilkp{flex:1 1 auto !important;display:flex;flex-direction:column;min-height:0}
-:where(#extView) #view-safe .ilkp>.ilkg{flex:1 1 auto;align-content:space-evenly}
+:where(#extView) :is(#_,.v-safe) .ilkp{flex:1 1 auto !important;display:flex;flex-direction:column;min-height:0}
+:where(#extView) :is(#_,.v-safe) .ilkp>.ilkg{flex:1 1 auto;align-content:space-evenly}
 
 /* 保存・読込モーダル (2・3・8号機・10号機と同形式) */
 #saveModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200}
@@ -279,22 +280,22 @@ body.ppstd :where(#extView) #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !im
 #saveModal .saveslot button{padding:2px 6px;font-size:10.5px}
 
 /* 段そろえ :where(#extView) #view-safe */
-:where(#extView) #view-safe .col>*:is(#_,*){flex:none !important}
-:where(#extView) #view-safe .col:nth-child(1)>*:nth-child(1):is(#_,*){height:160px !important;min-height:0 !important}
-:where(#extView) #view-safe .col:nth-child(1)>*:nth-child(2):is(#_,*){height:190px !important;min-height:0 !important}
-:where(#extView) #view-safe .col:nth-child(2)>*:nth-child(1):is(#_,*){height:160px !important;min-height:0 !important}
-:where(#extView) #view-safe .col:nth-child(2)>*:nth-child(2):is(#_,*){height:190px !important;min-height:0 !important}
-:where(#extView) #view-safe .col:nth-child(2)>*:nth-child(3):is(#_,*){height:100px !important;min-height:0 !important}
-:where(#extView) #view-safe .col:nth-child(3)>*:nth-child(1):is(#_,*){height:160px !important;min-height:0 !important}
-:where(#extView) #view-safe .col:nth-child(3)>*:nth-child(2):is(#_,*){height:190px !important;min-height:0 !important}
-/* 65-01: 盤は中身の高さまで、スイッチは詰めて1段 */
-:where(#extView) #view-safe .ilkp:is(#_,*){flex:none !important}
-:where(#extView) #view-safe .ilkp>.ilkg:is(#_,*){flex:none !important;align-content:start}
-:where(#extView) #view-safe .ilkg>div>.pps-npl{overflow:hidden}
 
-:where(#extView) #view-safe .ilkp:is(#_,*){align-self:flex-start;width:max-content !important}
-:where(#extView) #view-safe .ilkp>.ilkg:is(#_,*){grid-template-columns:repeat(6,150px) !important;justify-content:start !important;gap:6px 8px !important}
+
+
+
+
+
+
+
+/* 65-01: 盤は中身の高さまで、スイッチは詰めて1段 */
+:where(#extView) :is(#_,.v-safe) .ilkp:is(#_,*){flex:none !important}
+:where(#extView) :is(#_,.v-safe) .ilkp>.ilkg:is(#_,*){flex:none !important;align-content:start}
+:where(#extView) :is(#_,.v-safe) .ilkg>div>.pps-npl{overflow:hidden}
+
+:where(#extView) :is(#_,.v-safe) .ilkp:is(#_,*){align-self:flex-start;width:max-content !important}
+:where(#extView) :is(#_,.v-safe) .ilkp>.ilkg:is(#_,*){grid-template-columns:repeat(6,150px) !important;justify-content:start !important;gap:6px 8px !important}
 /* HRSG: 欄は中身の高さ、残りの高さは記録計に使う。HP・LP の下端だけそろえる */
-:where(#extView) #view-hrsg .g3b .col:nth-child(2)>.panel:first-child:is(#_,*){min-height:157px}
+
 /* 記録・保守: 修理・交換が 13 個で 5 段になるので、現場報告の行を少し低くして下が切れないようにする */
 .rep-panel .logrow:is(#_,*):is(#_,*){flex:0 0 17.5px !important}

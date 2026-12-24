@@ -32,7 +32,14 @@
     { k: 'vac',  label: '復水器真空', color: '#1b6d85', get: function (p) { return p.vac; },  lo: 0, hi: 100,  unit: 'kPa' },
     { k: 'rpm',  label: '回転数',     color: '#7a4b1e', get: function (p) { return p.rpm; },  lo: 0, hi: 3600, unit: 'rpm' },
     { k: 'dyn',  label: '燃焼振動',   color: '#b8255f', get: function (p) { return p.dyn; },  lo: 0, hi: 20,   unit: 'kPa' },
-    { k: 'eta',  label: '効率',       color: '#1e6b52', get: function (p) { return p.eta; },  lo: 0, hi: 70,   unit: '%' }
+    { k: 'eta',  label: '効率',       color: '#1e6b52', get: function (p) { return p.eta; },  lo: 0, hi: 70,   unit: '%' },
+    { k: 'inDp', label: 'フィルタ差圧', color: '#0f5c8a', get: function (p) { return p.inDp; }, lo: 0, hi: 4.5, dec: 1, unit: 'kPa' },
+    { k: 'surge', label: 'サージ余裕', color: '#9a3412', get: function (p) { return p.surge; }, lo: 0, hi: 35, dec: 0, unit: '%' },
+    { k: 'cP', label: '吐出圧力', color: '#5b7f1a', get: function (p) { return p.cP; }, lo: 0, hi: 3000, dec: 0, unit: 'kPa' },
+    { k: 'air', label: '空気流量', color: '#7b5ea7', get: function (p) { return p.air; }, lo: 0, hi: 1100, dec: 0, unit: 'kg/s' },
+    { k: 'blade', label: '1段動翼', color: '#a86b00', get: function (p) { return p.blade; }, lo: 0, hi: 1100, dec: 0, unit: '℃' },
+    { k: 'rhT', label: '再熱温度', color: '#3a6ea5', get: function (p) { return p.rhT; }, lo: 0, hi: 650, dec: 0, unit: '℃' },
+    { k: 'vib', label: '振動', color: '#c2410c', get: function (p) { return p.vib; }, lo: 0, hi: 10, dec: 1, unit: 'mm/s' }
   ];
   var auxTrendOn = { mw: true, tit: true, hpP: true, nox: true };
   function showNotice(msg) { var el = $('#bopNotice'); if (!el || !msg) return; el.textContent = msg; clearTimeout(noticeTimer);
@@ -367,8 +374,8 @@
     if (hist.length > 1200) hist.shift();
   }
 
-  var NAMES = { air: ['吸気・圧縮機', 'AIR INLET / COMPRESSOR'], comb: ['燃焼器・冷却', 'COMBUSTOR / COOLING'], hrsg: ['HRSG・排ガス', 'HRSG / FLUE GAS'],
-    turb: ['ST・復水器', 'ST / CONDENSER'], safe: ['補機・電源', 'AUXILIARIES / POWER'], aux: ['記録・保守', 'RECORDS / MAINTENANCE'] };
+  var NAMES = { air: ['吸気・燃焼', 'AIR INLET / COMPRESSOR / COMBUSTOR'], hrsg: ['HRSG・復水', 'HRSG / CONDENSATE'],
+    turb: ['ST・電源', 'STEAM TURBINE / POWER SUPPLY'], aux: ['記録・保守', 'RECORDS / MAINTENANCE'] };
 
   function render(bs) {
     buildOnce();
@@ -388,21 +395,14 @@
     var O = flags(bs);
     $$('[data-bo]', viewEl).forEach(function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     var G = function (k) { return function (p) { return p[k]; }; };
-    if (activeView === 'air') drawTrend($('#trendAirC'), [
-      { get: G('inDp'), lo: 0, hi: 4.5, dec: 1, unit: 'kPa', color: '#b8321f' }, { get: G('surge'), lo: 0, hi: 35, unit: '%', color: '#27407e' },
-      { get: G('cP'), lo: 0, hi: 3000, unit: 'kPa', color: '#2d7a36' }, { get: G('air'), lo: 0, hi: 1100, unit: 'kg/s', color: '#8a5a14' }]);
-    if (activeView === 'comb') drawTrend($('#trendCombC'), [
-      { get: G('tit'), lo: 0, hi: 1800, unit: '℃', color: '#b8321f' }, { get: G('blade'), lo: 0, hi: 1100, unit: '℃', color: '#27407e' },
-      { get: G('dyn'), lo: 0, hi: 20, unit: 'kPa', color: '#2d7a36' }, { get: G('exh'), lo: 0, hi: 700, unit: '℃', color: '#8a5a14' }]);
     if (activeView === 'hrsg') drawTrend($('#trendHrsgC'), [
-      { get: G('hpL'), lo: -300, hi: 300, unit: 'mm', color: '#b8321f' }, { get: G('hpP'), lo: 0, hi: 20, unit: 'MPa', color: '#27407e' },
-      { get: G('nox'), lo: 0, hi: 20, unit: 'ppm', color: '#2d7a36' }, { get: G('rhT'), lo: 0, hi: 650, unit: '℃', color: '#8a5a14' }]);
+      { get: G('hpL'), lo: -300, hi: 300, unit: 'mm', color: '#b8321f' }, { get: G('hpP'), lo: 0, hi: 20, unit: 'MPa', color: '#27407e' }]);
     if (activeView === 'turb') {
       if (global.PPDial) { PPDial.set('dGenHz', bs.tb.genHz); PPDial.set('dGenKv', bs.tb.genKv); PPDial.set('dGenMW', st.grossMW); }
       var nd = $('#syncNeedle'); if (nd) nd.setAttribute('transform', 'rotate(' + (bs.tb.brk ? 0 : bs.tb.phase).toFixed(1) + ' 50 50)');
       drawTrend($('#trendTurbC'), [
-        { get: G('rpm'), lo: 0, hi: 3600, unit: 'rpm', color: '#b8321f' }, { get: G('vac'), lo: 0, hi: 100, unit: 'kPa', color: '#27407e' },
-        { get: G('vib'), lo: 0, hi: 10, dec: 1, unit: 'mm/s', color: '#2d7a36' }, { get: G('stmw'), lo: 0, hi: 400, unit: 'MW', color: '#8a5a14' }]);
+        { get: G('vac'), lo: 0, hi: 100, unit: 'kPa', color: '#27407e' },
+        { get: G('vib'), lo: 0, hi: 10, dec: 1, unit: 'mm/s', color: '#2d7a36' }]);
     }
     if (activeView === 'aux') {
       var on = AUX_TRENDS.filter(function (x) { return auxTrendOn[x.k]; });

@@ -44,7 +44,7 @@
   var built = false;
   var lastBs = null;
 
-  // 12ch 自由選択記録計 (42-21)
+  // 23ch 自由選択記録計 (42-21)
   var AUX_TRENDS = [
     { k: 'th',    label: '熱出力',     color: '#b8321f', get: function (p) { return p.th; },    lo: 0,    hi: 120,  dec: 0, unit: '%' },
     { k: 'mw',    label: '電気出力',   color: '#8a5a14', get: function (p) { return p.mw; },    lo: 0,    hi: 1400, dec: 0, unit: 'MW' },
@@ -57,7 +57,18 @@
     { k: 'afd',   label: 'AFD ΔI',     color: '#b8255f', get: function (p) { return p.afd; },   lo: -30,  hi: 30,   dec: 0, unit: '%' },
     { k: 'rpm',   label: '回転数',     color: '#7a4b1e', get: function (p) { return p.rpm; },   lo: 0,    hi: 2400, dec: 0, unit: 'rpm' },
     { k: 'vac',   label: '復水器真空', color: '#1b6d85', get: function (p) { return p.vac; },   lo: 0,    hi: 100,  dec: 0, unit: 'kPa' },
-    { k: 'logN',  label: 'LOG FLUX',   color: '#1e6b52', get: function (p) { return p.logN; },  lo: -8,   hi: 1,    dec: 0, unit: 'dec' }
+    { k: 'logN',  label: 'LOG FLUX',   color: '#1e6b52', get: function (p) { return p.logN; },  lo: -8,   hi: 1,    dec: 0, unit: 'dec' },
+    { k: 'dnbr', label: 'DNBR', color: '#0f5c8a', get: function (p) { return p.dnbr; }, lo: 0, hi: 4, dec: 1, unit: '' },
+    { k: 'vib', label: '軸振動', color: '#9a3412', get: function (p) { return p.vib; }, lo: 0, hi: 10, dec: 1, unit: 'mm/s' },
+    { k: 'feed', label: '給水流量', color: '#5b7f1a', get: function (p) { return p.feed; }, lo: 0, hi: 120, dec: 0, unit: '%' },
+    { k: 'da', label: '脱気器水位', color: '#7b5ea7', get: function (p) { return p.da; }, lo: 0, hi: 3.2, dec: 1, unit: 'm' },
+    { k: 'hw', label: 'ホットウェル', color: '#a86b00', get: function (p) { return p.hw; }, lo: -400, hi: 400, dec: 0, unit: 'mm' },
+    { k: 'vct', label: 'VCT 水位', color: '#3a6ea5', get: function (p) { return p.vct; }, lo: 0, hi: 100, dec: 0, unit: '%' },
+    { k: 'sealT', label: 'シール温度', color: '#c2410c', get: function (p) { return p.sealT; }, lo: 0, hi: 150, dec: 0, unit: '℃' },
+    { k: 'rwst', label: 'RWST 残量', color: '#20639b', get: function (p) { return p.rwst; }, lo: 0, hi: 100, dec: 0, unit: '%' },
+    { k: 'sump', label: 'CV サンプ', color: '#6b4f9d', get: function (p) { return p.sump; }, lo: 0, hi: 100, dec: 0, unit: '%' },
+    { k: 'ccwT', label: 'CCW 温度', color: '#2f855a', get: function (p) { return p.ccwT; }, lo: 0, hi: 80, dec: 0, unit: '℃' },
+    { k: 'cvP', label: 'CV 圧力', color: '#8b1e3f', get: function (p) { return p.cvP; }, lo: 80, hi: 400, dec: 0, unit: 'kPa' }
   ];
   var auxTrendOn = { th: true, rcsP: true, tAvg: true, afd: true };
 
@@ -853,20 +864,6 @@
             + '<td class="numv">' + fmt(lp.dT, 1) + '</td><td class="numv">' + fmt(lp.sgLevelPct, 0) + '</td></tr>';
         }).join(''));
       }
-      drawTrend($('#trendCoreC'), [
-        { get: function (p) { return p.afd; },   lo: -30, hi: 30,  dec: 0, unit: 'ΔI%', color: '#b8321f' },
-        { get: function (p) { return p.dnbr; },  lo: 0,   hi: 4,   dec: 1, unit: 'DNBR', color: '#27407e' },
-        { get: function (p) { return p.vct; },   lo: 0,   hi: 100, dec: 0, unit: 'VCT%', color: '#2d7a36' },
-        { get: function (p) { return p.sealT; }, lo: 0,   hi: 150, dec: 0, unit: '℃', color: '#8a5a14' }
-      ]);
-    }
-    if (activeView === 'feed') {
-      drawTrend($('#trendFeedC'), [
-        { get: function (p) { return p.sgL; },  lo: 0,    hi: 140, dec: 0, unit: 'SG%', color: '#b8321f' },
-        { get: function (p) { return p.da; },   lo: 0,    hi: 3.2, dec: 1, unit: 'm',   color: '#27407e' },
-        { get: function (p) { return p.hw; },   lo: -400, hi: 400, dec: 0, unit: 'mm',  color: '#2d7a36' },
-        { get: function (p) { return p.feed; }, lo: 0,    hi: 120, dec: 0, unit: 'FW%', color: '#8a5a14' }
-      ]);
     }
     if (activeView === 'turb') {
       if (global.PwrTurbMimic) PwrTurbMimic.update(bs);
@@ -881,17 +878,13 @@
         nd.setAttribute('transform', 'rotate(' + ph.toFixed(1) + ' 50 50)');
       }
       drawTrend($('#trendTurbC'), [
-        { get: function (p) { return p.rpm; }, lo: 0, hi: 2400, dec: 0, unit: 'rpm',  color: '#b8321f' },
         { get: function (p) { return p.vac; }, lo: 0, hi: 100,  dec: 0, unit: 'kPa',  color: '#27407e' },
-        { get: function (p) { return p.vib; }, lo: 0, hi: 10,   dec: 1, unit: 'mm/s', color: '#2d7a36' },
-        { get: function (p) { return p.mw; },  lo: 0, hi: 1400, dec: 0, unit: 'MW',   color: '#8a5a14' }
+        { get: function (p) { return p.vib; }, lo: 0, hi: 10,   dec: 1, unit: 'mm/s', color: '#2d7a36' }
       ]);
     }
     if (activeView === 'safe') {
       drawTrend($('#trendSafeC'), [
-        { get: function (p) { return p.rwst; }, lo: 0,  hi: 100, dec: 0, unit: 'RW%', color: '#27407e' },
         { get: function (p) { return p.sump; }, lo: 0,  hi: 100, dec: 0, unit: 'SP%', color: '#6a3d9a' },
-        { get: function (p) { return p.ccwT; }, lo: 0,  hi: 80,  dec: 0, unit: '℃',   color: '#2d7a36' },
         { get: function (p) { return p.cvP; },  lo: 80, hi: 400, dec: 0, unit: 'kPa', color: '#b8321f' }
       ]);
     }
