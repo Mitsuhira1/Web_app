@@ -56,6 +56,12 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-24 / Claude / 発電所シミュレータ(power-sim): 配管の実装メモ 8 項目(手順書 1-5 を除く)
+- なぜ: ユーザーの指示「その順番で」。手順書は「別でやるので置いといて」と言われたので触っていない(新しい警報窓が手順書に無いため、`test_manual_{rbmk,bn800,candu6,vver1200,gthtr300}` は落ちる)。
+- 入れた物と数字・対象外は `web/power-sim/docs/PIPING_REALISM_TODO.md` の各項の「入れた物」。1号機の弁固着・ポンプ保護、現場報告と修理・手動ハンドル、計装空気、開けっ放し/漏れ/逆流、暖管の温度、給水の満水、電動弁の過トルクと「復帰」、復水・循環水ポンプの保護。
+- 計算は共用の `js/plants/pipe-valves.js`(`stepAir`・`heatPipe`・`stepFill`・`tqReset`・`stepPumpGuard`)、復水側は `js/bop-common.js`、1号機は `js/rbmk-bop.js`・`js/rbmk-pipe.js`。`js/lang-lock.js` は細い弁操作欄のボタンを幅固定の対象から外した。
+- 試験: `tools/test_{warmup,fill,torque,cpcw_guard,piping_loss,hardcore_piping}.js`。
+
 ### 2026-12-24 / Antigravity / 発電所シミュレータ(power-sim): 配管操作リアル化の今後実装メモを保存(公開 2026-12-24)
 - なぜ: ユーザーの指示「ダグアウト/LOTO以外を今後実装する要素としてメモして。メモをリポジトリに保存しといてを」。
 - 変えたファイル: `web/power-sim/docs/PIPING_REALISM_TODO.md` を新設(案4補完の1号機弁固着/ポンプ保護・現場報告/修理連動＆手動ハンドル・計装空気独立系統・開けっ放し実損/中間絞り/シートリーク/逆流・手順書改訂、および拡張の暖管温度勾配/熱応力・フィル＆ベント・MOV過トルク保護・CP/CWポンプ保護横展開を整理。タグアウト/LOTOは対象外として明記)。

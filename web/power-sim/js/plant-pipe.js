@@ -337,13 +337,13 @@
     if (bW) bW.className = info && info.crew ? (info.crew === "at" ? "on-m" : "on-m blk") : "";
     if (ilEl) {
       var msg = "操作許可", cls = "pp-vctl-il", lastErrOn = lastErr && Date.now() - lastErrT < 5000;
-      if (info && info.stuck) { msg = "故障: 弁固着"; cls += " err"; }
+      if (info && info.ot) { msg = "過トルク トリップ中 (復帰要)"; cls += " err"; }
+      else if (info && info.stuck) { msg = "故障: 弁固着"; cls += " err"; }
       else if (info && info.crew === "at" && go == null) { msg = lastErrOn ? "阻止: " + lastErr : "現場 手動ハンドル 操作可"; if (lastErrOn) cls += " ng"; }
       else if (info && info.crew === "at") { msg = "手動 " + (go === 1 ? "開" : "閉") + "動作中 (" + pct + "%)"; }
       else if (info && info.crew === "go") { msg = "現場員 移動中"; }
       else if (info && info.powerLost) { msg = info.powerLost; cls += " err"; }
       else if (lastErr && Date.now() - lastErrT < 5000) { msg = "阻止: " + lastErr; cls += " ng"; }
-      else if (info && info.ot) { msg = "過トルク トリップ中 (復帰要)"; cls += " err"; }
       else if (info && info.lockOpen && pct < 98) { msg = "開阻止: " + info.lockOpen; cls += " ng"; }
       else if (info && info.lockClose && pct > 2) { msg = "閉阻止: " + info.lockClose; cls += " ng"; }
       else if (go === 1) { msg = "開動作中 (" + pct + "%)"; }

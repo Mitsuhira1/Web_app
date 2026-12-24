@@ -762,11 +762,11 @@
       if (bW) bW.className = info.crew ? (info.crew === "at" ? "on-m" : "on-m blk") : "";
       if (ilEl) {
         var msg = "操作許可", cls = "pp-vctl-il";
-        if (info.stuck) { msg = "故障: 弁固着"; cls += " err"; }
+        if (info.ot) { msg = "過トルク トリップ中 (復帰要)"; cls += " err"; }
+        else if (info.stuck) { msg = "故障: 弁固着"; cls += " err"; }
         else if (info.crew === "at") msg = info.go == null ? "現場 手動ハンドル 操作可" : "手動 " + (info.go === 1 ? "開" : "閉") + "動作中 (" + pct + "%)";
         else if (info.crew === "go") msg = "現場員 移動中";
         else if (info.powerLost) { msg = info.powerLost; cls += " err"; }
-        else if (info.ot) { msg = "過トルク トリップ中 (復帰要)"; cls += " err"; }
         else if (info.lockOpen && pct < 98) { msg = "開阻止: " + info.lockOpen; cls += " ng"; }
         else if (info.go === 1) msg = "開動作中 (" + pct + "%)";
         else if (info.go === 0) msg = "閉動作中 (" + pct + "%)";
