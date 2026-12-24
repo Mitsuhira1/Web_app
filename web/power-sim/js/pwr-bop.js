@@ -888,8 +888,10 @@
     if (st.afwFlowFrac > 0) for (var ci = 0; ci < 2; ci++) this.cst[ci] = Math.max(0, this.cst[ci] - st.afwFlowFrac * F_STEAM_TPH / 3600 * h / 1800);
     if (this.cst[0] + this.cst[1] < 0.04 && !this._cstMsg) { this._cstMsg = true; this._msg('復水貯蔵タンク 空: 補助給水 停止'); }
     if (this.cst[0] + this.cst[1] > 0.1) this._cstMsg = false;
+    var drnTph = (this.sim.drnFlowFrac || 0) * F_STEAM_TPH;   // 主蒸気管のドレンから抜けた分は、復水貯蔵タンクから補う
+    if (drnTph > 0) for (ci = 0; ci < 2; ci++) this.cst[ci] = Math.max(0, this.cst[ci] - drnTph / 3600 * h / 1800);
     var cpRun = this.cp.filter(function (c, i) { return c.run && this.xv['cp' + (i + 1)] > 0.1; }, this).length;
-    if (this.hw.auto) this.hw.valve = clamp((-this.hw.level) / 300 + 0.15, 0, 1);
+    if (this.hw.auto) this.hw.valve = clamp((-this.hw.level) / 300 + 0.15 + drnTph / 450, 0, 1);
     var makeupTph = (this.cst[0] + this.cst[1] > 0.08) ? this.hw.valve * 450 : 0;
     var cpFlowTph = cpRun > 0 ? Math.min(cpRun * 3600, Math.max(feedTph, 300) * (this.da.level < 2.6 ? 1.05 : 0.7)) : 0;
     if (this.hw.level < -360) cpFlowTph = 0;

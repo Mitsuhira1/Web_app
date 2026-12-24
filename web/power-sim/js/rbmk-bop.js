@@ -80,6 +80,7 @@
   function eqName(id) {
     if (EQUIP[id]) return EQUIP[id];
     if (String(id).slice(0, 2) === 'v-') return valveName(id.slice(2)) || id;
+    if (String(id).slice(0, 2) === 'c-') return eqName(id.slice(2)) + ' 逆止弁';
     var m = /^(mcp|fw|cp|cw|mu)(\d)$/.exec(id);
     if (!m) return id;
     return ({ mcp: 'P-', fw: 'ПЭН-', cp: 'КЭН-', cw: '循環水 ', mu: '補給 ' })[m[1]] + m[2];
@@ -246,6 +247,10 @@
     r.st = 'done';
     delete this.broken[id];
     if (id.slice(0, 2) === 'v-') this._valveFixed(id.slice(2));
+    if (id.slice(0, 2) === 'c-') {   // 逆止弁
+      delete this.chk[id.slice(2)];
+      this.sim.faultList.slice().forEach(function (e) { if (e.type === 'check.stuck' && String(e.value) === id.slice(2)) this.sim.clearFault(e.id); }, this);
+    }
     if (id === 'hepa') this.hepa.dp = 0.4;
     if (id === 'chan' && this.sim.clearFault) this.sim.clearFault('BOP-CHAN');
     if (id === 'sv' && this.sim.clearFault) this.sim.clearFault('BOP-SV');
@@ -312,7 +317,8 @@
       for (k = 0; k < 8; k++) vl.push('sv' + k, 'dv' + k);
       for (k = 0; k < 5; k++) vl.push('fi' + k, 'fo' + k);
       var vid = vl[Math.floor(Math.random() * vl.length)];
-      if (Math.random() < 0.4) this.valveStick(vid); else { if (!this.vact) this.vact = {}; this.vact[vid] = 1; }
+      var ur = Math.random();
+      if (ur < 0.35) this.valveStick(vid); else if (ur >= 0.85) { if (!this.chk) this.chk = {}; ur = 'fw' + (1 + Math.floor(Math.random() * 5)); if (!this.chk[ur]) this.chk[ur] = 1; } else if (ur >= 0.65) { this._addLeak(vid, 0.02); this.vwr[vid].lkT = PV().LOSS.FIND; } else { if (!this.vact) this.vact = {}; this.vact[vid] = 1; }
       return;
     }
     this.breakEq(pick[0], pick[1]);
@@ -393,7 +399,45 @@
   BOP.prototype._valveFixed = function (id) {
     this.valveUnstick(id);
     if (this.vact) delete this.vact[id];
-    (this.sim.faultList || []).slice().forEach(function (e) { if (e.type === 'valve.actuator' && String(e.value) === id) this.sim.clearFault(e.id); }, this);
+    if (this.vwr) delete this.vwr[id];
+    (this.sim.faultList || []).slice().forEach(function (e) { if ((e.type === 'valve.actuator' || e.type === 'valve.leak') && String(e.value) === id) this.sim.clearFault(e.id); }, this);
+  };
+  /* 中間開度の摩耗・弁座の漏れ・給水ポンプの逆止弁 (2026-12-24。量と時間は pipe-valves.js の LOSS)
+   * this.vwr = { 弁: { w: 摩耗 (1 で漏れ始め), lk: 漏れ (全開に対する割合), lkT: 漏れ始めてからの秒 } }、this.chk = { fw1: 1 (不良)・2 (見つかった) } */
+  BOP.prototype._leak = function (id) { var w = this.vwr && this.vwr[id]; return w && w.lk || 0; };
+  BOP.prototype._addLeak = function (id, d) { if (!this.vwr) this.vwr = {}; var w = this.vwr[id] || (this.vwr[id] = { w: 0 }); w.lk = Math.min(PV().LOSS.LEAK_MAX, (w.lk || 0) + d); if (w.lkT == null) w.lkT = 0; };
+  BOP.prototype._wearStep = function (dt) {
+    var L = PV().LOSS, self = this, hour = false, ids = ['fwiso'], k, f0 = clamp(this.sim.thermalFrac || 0, 0, 1);
+    if (!this.vwr) this.vwr = {}; if (!this.chk) this.chk = {};
+    (this.sim.faultList || []).forEach(function (e) {
+      var v = String(e.value);
+      if (e.type === 'valve.leak' && valveName(v) && !self._leak(v)) self._addLeak(v, 0.03);
+      if (e.type === 'check.stuck' && /^fw[1-5]$/.test(v) && !self.chk[v]) self.chk[v] = 1;
+    });
+    this._wrT = (this._wrT || 0) + dt; if (this._wrT >= 3600) { this._wrT -= 3600; hour = true; }
+    for (k = 0; k < 8; k++) if (this._pumps && this._pumps[k]) ids.push('sv' + k, 'dv' + k);
+    for (k = 0; k < 5; k++) if (this.fw[k].run) ids.push('fi' + k, 'fo' + k);
+    ids.forEach(function (id) {
+      var p = self.valvePos(id), w; if (p <= 0.05 || p >= 0.9 || f0 < 0.05) return;
+      w = self.vwr[id] || (self.vwr[id] = { w: 0 });
+      w.w += dt / 3600 / L.WEAR_H * f0 * f0 * (p < 0.5 ? 1 : 0.4);
+      if (w.w >= 0.5 && !w.wW) { w.wW = true; self._event(valveName(id) + ': 中間開度の連続使用 (振動・摩耗)'); }
+      if (w.w >= 1 && !(w.lk >= 0.01 * w.w)) self._addLeak(id, 0.01 * w.w - (w.lk || 0));
+      if (hour && w.w >= 1 && !(self.vstk && self.vstk[id] != null) && Math.random() < 0.15) self.valveStick(id);
+    });
+    for (k in this.vwr) if (this.vwr[k].lk > 0) this.vwr[k].lkT += dt;
+  };
+  // 逆止弁の不良: 止まった給水ポンプの前後の弁が開いていると、動いているポンプの水が逆に流れる。戻り値 = 給水の能力から引く台数
+  BOP.prototype._chkStep = function (dt) {
+    var L = PV().LOSS, n = 0, self = this, any = this.fw.some(function (f) { return f.run; });
+    this.fw.forEach(function (f, k) {
+      var id = 'fw' + (k + 1);
+      if (!(self.chk && self.chk[id]) || f.run || !any || !(f.inP > 0.1) || !(f.outP > 0.1)) { f.revT = 0; return; }
+      n += L.REV; self.chk[id] = 2; f.revT = (f.revT || 0) + dt;
+      if (f.revT >= L.REV_WARN && f.revT - dt < L.REV_WARN) self._event(eqName(id) + ' 逆流・逆転 (逆止弁 不良)');
+      if (f.revT >= L.REV_BREAK && !self.broken[id]) self.breakEq(id, '逆転により破損');
+    });
+    return n;
   };
   BOP.prototype._valveReports = function () {
     var self = this, now = {}, vf = {}, id;
@@ -403,8 +447,10 @@
     this._vaF = vf;
     Object.keys(this.vstk || {}).forEach(function (v) { now['v-' + v] = '弁 固着'; });
     Object.keys(this.vact).forEach(function (v) { if (!now['v-' + v]) now['v-' + v] = '弁 駆動部 故障'; });
+    for (id in this.vwr) if (this.vwr[id].lk > 0 && this.vwr[id].lkT >= PV().LOSS.FIND && !now['v-' + id]) now['v-' + id] = '弁座 漏れ';   // 巡視で見つかる (30 分)
+    for (id in this.chk) if (this.chk[id] === 2) now['c-' + id] = '逆止弁 不良';
     for (id in now) if (!this.broken[id]) this.breakEq(id, now[id]);
-    for (id in this.broken) if (id.slice(0, 2) === 'v-' && !now[id]) {
+    for (id in this.broken) if (/^[vc]-/.test(id) && !now[id]) {
       delete this.broken[id];
       this.reports.forEach(function (r) { if (r.eq === id && r.st !== 'done') { r.st = 'done'; r.left = 0; } });
     }
@@ -432,7 +478,7 @@
     for (id in was) if (!now[id]) delete this.vstk[id];   // 注入した故障が解除された
     this._vsF = now;
   };
-  BOP.prototype._valves = function (dt) { this._airStep(dt); this._stuckStep(); this._actStop(); this._holdStuck(); this._valveMove(dt); this._holdStuck(); this._handStep(dt); this._valveReports(); };
+  BOP.prototype._valves = function (dt) { this._airStep(dt); this._stuckStep(); this._actStop(); this._holdStuck(); this._valveMove(dt); this._holdStuck(); this._handStep(dt); this._wearStep(dt); this._valveReports(); };
   // 駆動部が壊れた弁は、今の開度で止まる (空気作動弁は、ばねで安全側へ動く)
   BOP.prototype._actStop = function () {
     for (var id in this.vact) { var r = this._vRef(id); if (!r || (this.vstk && this.vstk[id] != null)) continue; if (AOV[id] != null && r[2]) { r[0][r[2]] = r[0][r[1]] < 1 ? 1 : null; } else if (r[2]) this._hold(id, r[0][r[1]] || 0); }
@@ -824,6 +870,8 @@
     var pTgt = flowPass > 0.01 ? p : 0;
     var tauP = msM > 0.05 ? 4 : (bypP > 0.02 ? Math.max(12, 30 / Math.max(bypP, 0.1)) : (drnP > 0.1 ? 35 : 240));
     mw.pDn += (pTgt - mw.pDn) * (1 - Math.exp(-dt / tauP));
+    var mLk = flowPass <= 0.01 ? Math.max(this._leak('msiv'), this._leak('msbyp')) : 0;   // 弁座の漏れ: 全閉でも下流へ少しずつ回り込む
+    if (mLk > 0) { var pLk = p * mLk / (mLk + 0.05 * drnP); if (mw.pDn < pLk) mw.pDn = Math.min(pLk, mw.pDn + p * mLk / 18 * dt); }
     if (mw.pDn < 0.005) mw.pDn = 0;
     mw.dp = Math.max(0, p - mw.pDn);
     if (p > 0.15 && flowPass > 0.01) {
@@ -835,7 +883,7 @@
     mw.tempC = 35 + mw.warm * Math.max(0, (sim.coolantTempC || 285) - 35);
     if (msM > 0.15 && p >= 0.8 && mw.warm < 0.65 && drnP < 0.2) {
       mw.hammer = clamp(mw.hammer + dt * 0.35, 0, 1);
-      if (!mw._hEvt) { mw._hEvt = true; this.tb.vib += 3.5; ev('主蒸気管 ウォーターハンマー発生 (暖管・ドレン抜き不足)'); }
+      if (!mw._hEvt) { mw._hEvt = true; this.tb.vib += 3.5; this._addLeak('msiv', 0.01); this._addLeak('msbyp', 0.01); ev('主蒸気管 ウォーターハンマー発生 (暖管・ドレン抜き不足)'); }
     } else {
       mw.hammer = clamp(mw.hammer - dt * 0.1, 0, 1);
       if (mw.hammer < 0.05) mw._hEvt = false;
@@ -851,8 +899,9 @@
     if (this.da.press < 0.2 && sim.feedFlowFrac > 0.3 && this.fw.some(function (x) { return x.run; })) {
       this.fw.forEach(function (x) { x.run = false; }); ev('給水ポンプ トリップ (脱気器 圧力 低)');
     }
+    fwEff = Math.max(0, fwEff - this._chkStep(dt)) * (1 - PV().LOSS.MFV * VF(this.fwMfv ? this.fwMfv.p : 0));   // 逆流しているポンプと、ミニマムフロー弁から戻る分
     this.fwEff = fwEff;
-    this.feedCap = clamp(fwEff * 0.70, 0, 1) * (this.da.level > 0.3 ? 1 : 0) * VF(this.fwiso ? this.fwiso.p : 1);   // 給水隔離弁
+    this.feedCap = clamp(fwEff * 0.70, 0, 1) * (this.da.level > 0.3 ? 1 : 0) * Math.max(VF(this.fwiso ? this.fwiso.p : 1), this._leak('fwiso') * 0.2);   // 給水隔離弁
 
     // -- ECCS
     var e = this.eccs, eflow = 0;
@@ -1142,6 +1191,7 @@
     x.quadRel = this.quadRel || [1, 1, 1, 1];
     x.fuelTempAdd = Math.max(0, (this.peaking || 1) - (this.peak0 || 1) - 0.1) * 400;
     x.sdcFrac = this.sdcFrac || 0;
+    x.drnFrac = PV().LOSS.DRN * VF(this.msDrn ? this.msDrn.p : 0) * (this.msWarm && this.sim.drumPressureMPa > 0 ? clamp(this.msWarm.pDn / this.sim.drumPressureMPa, 0, 1) : 0);
     x.drainFrac = this.drain.pos * 0.08;
     x.dumpAvail = this.dumpAvail != null ? this.dumpAvail : true;
     x.dumpCap = 0.3;   // 主蒸気ダンプの容量: 原作は定格蒸気の 30%

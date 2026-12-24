@@ -322,7 +322,7 @@
     fc.cond.vac = this._airVac != null ? this._airVac : fc.cond.vac;
     var fcOut = this._fc.step(dt, {
       airOnly: true,
-      steamFlowTph: stmTph * (1 - bypF),
+      steamFlowTph: Math.max(0, stmTph * (1 - bypF) - (this.sim.drnKgS || 0) * 3.6),
       feedFlowTph: stmTph,
       bypassFlowTph: stmTph * bypF,
       condFrac: cwRun ? 1 : 0,   // 冷却水が無いと凝縮せず、大気放出板から逃げて復水に戻らない

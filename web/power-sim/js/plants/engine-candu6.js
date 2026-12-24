@@ -489,6 +489,7 @@
       }
       if (fRun) fwpEffN += (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
     }
+    if (PPV && PPV.revN) fwpEffN = Math.max(0, fwpEffN - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
     var feedCapBase = fwpEffN <= 0 ? 0 : (fwpEffN <= 1 ? 0.55 * fwpEffN : (fwpEffN <= 2 ? 0.55 + 0.50 * (fwpEffN - 1) : 1.05 + 0.35 * (fwpEffN - 2)));
     var feedCap = feedCapBase * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1);
     // 給水温度: 脱気器の温度に、抽気の給水加熱器の分が負荷に応じて加わる (推定)
@@ -520,7 +521,8 @@
     var svFlow = this.steamP > 5.3 ? (this.steamP - 5.3) * 2000 : 0; this.mssv += clamp((this.mssvOpen ? 1 : 0) - this.mssv, -h / 5, h / 5);
     svFlow += this.mssv * 0.3 * d.steamFlowRated * this.steamP / d.steamP * Math.sqrt(clamp((this.steamP - 0.1013) / 0.1, 0, 1));   // 手動で開ける分は定格の 30 % (推定)
     this._sv = svFlow > 0; this._svFlow = svFlow + csdvFlow + asdvFlow;
-    this.steamFlow = gvFlow + csdvFlow + asdvFlow + svFlow; this.condFlow = gvFlow + csdvFlow; this.csdvFlow = csdvFlow; this.asdvFlow = asdvFlow;
+    this.drnFlow = PPV && PPV.drnFrac ? PPV.drnFrac(this, 'msDrn', d.steamP) * d.steamFlowRated : 0;   // 開いたドレン弁から抜ける蒸気 (戻らない)
+    this.steamFlow = gvFlow + csdvFlow + asdvFlow + svFlow + this.drnFlow; this.condFlow = gvFlow + csdvFlow; this.csdvFlow = csdvFlow; this.asdvFlow = asdvFlow;
     this.steamP = Math.max(0.1, this.steamP + (steamGen - this.steamFlow) / 400 * h);   // 蒸気系 + SG 水の蓄熱 (推定)
     this.steamT = tsat(this.steamP);
     if (PPV && PPV.stepWarm) {
@@ -743,7 +745,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { pressure: ['htP'], tout: ['tOut'], pzr: ['pzrLevel'] },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'pht.leak', 'mod.cooling', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.stuck'],
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'pht.leak', 'mod.cooling', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'check.stuck', 'valve.stuck'],
     onInject: function (e) { if (e.type === 'pump.trip') { if (e.target === 'feed') this.setFeedPumps(this.feedPumps - 1); else this.pumpStop(e.target || 0); } },
     onClear: function (e) {  }
   });

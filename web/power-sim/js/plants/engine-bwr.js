@@ -794,7 +794,8 @@
     this.rcicRun = rcicOk > 0.3;
     this.rcicKgS = 0.025 * steamRated * rcicOk * this.pvF('rcicInj');
     var rcicSteam = 0.004 * steamRated * rcicOk;
-    this.steamFlowKgS = steamTurb + bypass + relief + rcicSteam;
+    this.drnKgS = PPV && PPV.drnFrac ? PPV.drnFrac(this, 'msDrn', 6.9) * steamRated : 0;   // 開いたドレン弁から抜ける蒸気 (戻らない)
+    this.steamFlowKgS = steamTurb + bypass + relief + rcicSteam + this.drnKgS;
     this.condSteamKgS = steamTurb + bypass;   // 復水器へ戻る蒸気。逃し安全弁・RCIC の蒸気は S/P へ行き、復水にはならない
     this.bypassKgS = bypass;   // 盤の BPV のランプ用(開いている間 開)
 
@@ -844,6 +845,7 @@
       fwE += (fpOn && !this.fwpBroken[fp - 1] ? 1 : 0) * this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);   // 停止中のポンプは弁が開いていても送らない
     }
     this._alarm('FWP_DAMAGE', this.fwpBroken[0] || this.fwpBroken[1] || this.fwpBroken[2], '給水ポンプ 破損');
+    if (PPV && PPV.revN) fwE = Math.max(0, fwE - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
     var fwCapV = Math.min(1, 0.55 * fwE / 1.15) * (this.pvF('fwL1') + this.pvF('fwL2')) / 2;
     // 復水ポンプが送れる量より多くは給水できない (bwr-bop がホットウェルと復水ポンプから計算)。復水が来なければ吸込圧力低で止まる
     var condAv = this.condAvailKgS == null ? Infinity : this.condAvailKgS;
@@ -1080,7 +1082,7 @@
     },
     onClear: function (e) { if (e._idx != null && this.loopTrip) this.loopTrip[e._idx] = false; },
     types: ['sensor', 'pump.trip', 'pump.degrade', 'recirc.trip', 'feed.heaterLoss', 'msiv.spuriousClose',
-      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'grid.loss', 'edg.fail', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.stuck']
+      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'grid.loss', 'edg.fail', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'check.stuck', 'valve.stuck']
   });
 
   function createBWRSimulator(icId, opts) {

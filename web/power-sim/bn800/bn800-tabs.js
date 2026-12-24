@@ -44,7 +44,7 @@
     }
     cwSim = sim; cwLast = !!sim.cwOn;
     if (S().pvPos) fc.state.cond.vbOpen = S().pvPos('vb') > 0.1;
-    var r = fc.step(dt, { steamFlowTph: stTph, feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
+    var r = fc.step(dt, { steamFlowTph: Math.max(0, stTph - (S().drnFlow || 0) * 3.6), feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
     // Na 純化 (コールドトラップ): 運転で O2 は 1 ppm へ、止めると上がる。閉塞温度は O2 から
     M.ct.forEach(function (c, i) {
       c.flow = c.on ? (i === 0 ? 14 : 9) : 0;

@@ -1000,6 +1000,7 @@
       var sAll = this.hpFlow * 1.0 + this.ipFlow * 0.55 + this.lpFlow * 0.25; // 段落の仕事の重み (概略)
       var sIn = this.hpFlow * 1.0 * this.pvF('hpSV') + this.ipFlow * 0.55 * this.pvF('ipSV') * this.pvF('hpSV') + this.lpFlow * 0.25 * this.pvF('lpSV');
       if (sAll > 0.01) stTarget *= clamp(sIn / sAll, 0, 1);
+      if (PPV && PPV.drnFrac && this.hpFlow > 0.5) { this.drnKgS = PPV.drnFrac(this, 'stDrn', 16.1) * 128; stTarget *= 1 - clamp(this.drnKgS / this.hpFlow, 0, 1) * 0.7; } else this.drnKgS = 0;   // 開いたドレン弁から抜ける高圧蒸気
       stTarget *= (1 - 0.6 * this.stBypFrac); // 蒸気バイパス弁: 開けた分は ST に入らず復水器へ逃がす
       // 並列前 (無負荷定格回転など) は ST へ蒸気を入れない。HRSG の蒸気はすべてバイパスで復水器へ (並列してから ST へ通気する)
       if (!this.synchronized) stTarget = 0;
@@ -1159,7 +1160,7 @@
       var e = st.trueValues.exhaustTempC != null ? st.exhaustTempC - st.trueValues.exhaustTempC : 0;
       if (e) { if (st.trueValues.titC == null) st.trueValues.titC = st.titC; st.titC += 1.6 * e; }
     },
-    types: ['sensor', 'st.trip', 'gt.trip', 'igv.stuck', 'inlet.clog', 'fuel.press', 'ign.fail', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.stuck']   // fuel.press 0〜1 = 供給圧の低下、ign.fail = 点火に失敗する回数
+    types: ['sensor', 'st.trip', 'gt.trip', 'igv.stuck', 'inlet.clog', 'fuel.press', 'ign.fail', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'valve.stuck']   // fuel.press 0〜1 = 供給圧の低下、ign.fail = 点火に失敗する回数
   });
 
   function createSimulator(icId) {

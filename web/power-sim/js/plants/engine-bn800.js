@@ -469,6 +469,7 @@
       }
       if (fRun) fwpEffN += (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
     }
+    if (PPV && PPV.revN) fwpEffN = Math.max(0, fwpEffN - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
     var feedCapBase = fwpEffN <= 0 ? 0 : (fwpEffN <= 1 ? 0.55 * fwpEffN : (fwpEffN <= 2 ? 0.55 + 0.53 * (fwpEffN - 1) : 1.08 + 0.32 * (fwpEffN - 2)));
     var feedCap = feedCapBase * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1);
     if (this.feedAuto && !(this._fhas && this._fhas('valve.feedStuck'))) {
@@ -507,7 +508,8 @@
     var tvFlow = this.tv * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msvF;
     if (this.bypassAuto) { var byT = clamp((this.steamP - this._bySet()) / 0.8, 0, 1) * clamp((this.vacuum - 40) / 20, 0, 1); this.bypass += clamp(byT - this.bypass, -0.1 * h, 0.5 * h); }   // 設定値から 0.8 MPa で全開 (比例)。復水器の真空が悪い時は閉じる
     var byFlow = this.bypass * 0.6 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msvF;   // BRU-K 60% (推定)
-    this.steamFlow = tvFlow + byFlow;
+    this.drnFlow = PPV && PPV.drnFrac ? PPV.drnFrac(this, 'msDrn', d.steamP) * d.steamFlowRated : 0;   // 開いたドレン弁から抜ける蒸気 (戻らない)
+    this.steamFlow = tvFlow + byFlow + this.drnFlow;
     this.steamP = Math.max(0.1, this.steamP + (steamGen - this.steamFlow) / 120 * h);   // 蒸気系の容量 ≈ 120 kg/MPa (推定)
     this.steamT += ((qSG > 1 ? Math.min(this.secHot[0] - 15, 490 + (this.secHot[0] - 505)) : tsatC) - this.steamT) * Math.min(1, h / 30);
     if (PPV && PPV.stepWarm) {
@@ -686,7 +688,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { tout: ['tOut'], level: ['naLevelMm'], pressure: ['steamP'] },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'sg.leak', 'na.leak', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.stuck'],
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'sg.leak', 'na.leak', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'check.stuck', 'valve.stuck'],
     onInject: function (e) { if (e.type === 'na.leak') { var L = e.target || 0; this.naLeak2[L] = e.value || 0.05; this.naLeakT[L] = 0; } if (e.type === 'pump.trip') { if (e.target === 'feed') this.feedPumps(this.feedOn - 1); else this.pumpStop(e.target || 0); } if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = e.value || 0; },
     onClear: function (e) { if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = 0; if (e.type === 'na.leak') this.naLeak2[e.target || 0] = 0; }
   });

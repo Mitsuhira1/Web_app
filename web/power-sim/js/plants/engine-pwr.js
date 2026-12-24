@@ -733,7 +733,9 @@
     }
     if (this.sgPressureMPa > 8.4) arv += clamp((this.sgPressureMPa - 8.4) / 0.4, 0, 1) * d.mdotSteamRatedKgS;
     this.arvFlowFrac = arv / d.mdotSteamRatedKgS;
-    var mdotSteam = mdotTurbine + dump + arv; // SGから出る全蒸気 (収支はこちら)
+    var drnM = PPV && PPV.drnFrac && !(this.sgSubK > 0) ? PPV.drnFrac(this, 'msDrn', d.sgPressureRatedMPa) * d.mdotSteamRatedKgS : 0;   // 開いたドレン弁から抜ける蒸気 (戻らない)
+    this.drnFlowFrac = drnM / d.mdotSteamRatedKgS;
+    var mdotSteam = mdotTurbine + dump + arv + drnM; // SGから出る全蒸気 (収支はこちら)
     this.dumpFrac = dump / d.mdotSteamRatedKgS;
     var mdotFeed;
     if (this.feedAuto) {
@@ -758,8 +760,9 @@
           });
         })(this, fk);
       }
-      if (this.mfwRun[fk - 1]) mfwCap += 0.55 * d.mdotSteamRatedKgS * this.pvF('fwpS' + fk) * this.pvF('fwpD' + fk);
+      if (this.mfwRun[fk - 1]) mfwCap += 0.55 * d.mdotSteamRatedKgS * this.pvF('fwpS' + fk) * this.pvF('fwpD' + fk) * (PPV && PPV.mfvF ? PPV.mfvF(this, 'mfv' + fk) : 1);   // ミニマムフロー弁が開いている分は脱気器へ戻る
     }
+    if (PPV && PPV.revN) mfwCap = Math.max(0, mfwCap - PPV.revN(this, 'mfw') * 0.55 * d.mdotSteamRatedKgS);
     this._alarm('MFP_DAMAGE', this.mfwBroken[0] || this.mfwBroken[1], '主給水ポンプ 破損');
     // 主給水隔離弁 (SG ごと)
     mfwCap *= (this.pvF('fiv1') + this.pvF('fiv2') + this.pvF('fiv3') + this.pvF('fiv4')) / 4;
@@ -1050,7 +1053,7 @@
       this._event('RCP_TRIP', 'RCP-' + (k + 1) + ' トリップ');
     },
     onClear: function (e) { if (e._idx != null && this.rcpTrip) this.rcpTrip[e._idx] = false; },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail', 'sgtr', 'valve.porvStuck', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.stuck']
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail', 'sgtr', 'valve.porvStuck', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'check.stuck', 'valve.stuck']
   });
 
   function createPWRSimulator(a, b) {

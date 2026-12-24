@@ -73,14 +73,14 @@
     return null;
   }
   // 弁の故障の現場報告 (各号機の保守の仕組みへつなぐ)。m = { broken, reports, report(eq, 名前, 内容, 修理の秒) }
-  var FIX_T = { stk: 5400, act: 3600, pump: 10800 };   // 修理の時間 (推定): 固着 = 分解・手入れ 90 分、駆動部 = 60 分、ポンプ = 羽根車・軸封の交換 3 時間
-  var FIX_NM = { stk: "弁 固着", act: "弁 駆動部 故障", pump: "ポンプ 損傷" };
+  var FIX_T = { stk: 5400, act: 3600, pump: 10800, leak: 7200, chk: 7200 };   // 修理の時間 (推定): 固着 = 分解・手入れ 90 分、駆動部 = 60 分、ポンプ = 羽根車・軸封の交換 3 時間、弁座の摺合せ・逆止弁 = 2 時間
+  var FIX_NM = { stk: "弁 固着", act: "弁 駆動部 故障", pump: "ポンプ 損傷", leak: "弁座 漏れ", chk: "逆止弁 不良" };
   var PUMP_ARR = { fwp: "fwpBroken", rrp: "loopTrip", htp: "htpBroken", cw: "cwBroken", mfw: "mfwBroken", bfp: "bfpBroken", gcn: "gcnBroken" };   // ポンプの名前 → 壊れた印の置き場所
   function linkMaint(sim, m) {
     if (!sim.pvFaults) return;
     var now = {}, k = sim._pvRep || (sim._pvRep = {});
     sim.pvFaults().forEach(function (f) {
-      var eq = (f.kind === "pump" ? "p-" : "v-") + f.id; now[eq] = 1;
+      var eq = ({ pump: "p-", chk: "c-" }[f.kind] || "v-") + f.id; now[eq] = 1;
       if (k[eq] && !m.broken[eq]) { sim.pvRepair(f.id); delete k[eq]; delete now[eq]; return; }   // 修理が終わった
       if (!m.reports.some(function (r) { return r.eq === eq && r.st !== "done"; })) m.report(eq, f.label, FIX_NM[f.kind], FIX_T[f.kind]);
       k[eq] = 1;
@@ -90,6 +90,50 @@
       m.reports.forEach(function (r) { if (r.eq === eq && r.st !== "done") { r.st = "done"; r.left = 0; } });
     }
   }
+
+  /* 開けっ放しの損失・絞りの摩耗・弁座の漏れ・逆止弁の不良 (2026-12-24。量と時間は推定)
+   *  - 主蒸気管のドレン弁: 全開・定格圧で定格蒸気の 1.5 % が抜ける。戻らないので、その分の補給水も要る
+   *  - ミニマムフロー弁: 全開でポンプ 1 台の能力の 30 % が脱気器へ戻り、その分だけ給水の能力が減る
+   *  - 絞って使えない弁 (仕切弁) を中間の開度で使い続けると、弁座が流れで削れる。定格の流量で 6 時間 (q.w = 1) を超えると漏れ始め、固着もしやすくなる
+   *  - 弁座の漏れ (q.lk = 全開に対する割合): 全閉でも下流の圧力がじわじわ上がる。水撃・摩耗・経年で増える
+   *  - 逆止弁の不良 (sim._chk): 止まったポンプの前後の弁が開いていると、動いているポンプの水が逆に流れる。給水の能力がポンプ 0.4 台分減り、90 秒で逆転したポンプが壊れる */
+  var LOSS = { DRN: 0.015, MFV: 0.30, REV: 0.4, REV_WARN: 5, REV_BREAK: 90, WEAR_H: 6, LEAK_MAX: 0.05, FIND: 1800 };
+  var MAIN_V = /^(msiv|msv$|bzok|bsv\d|hpSV|msByp|bsvByp|hpBypW)/, THROTTLE = /(byp|drn|mfv|vnt|vent|spray|^vb$)/i, CHECK_P = /^(fwp|mfw|bfp)\d$/;
+  // 主蒸気管のドレンから抜ける蒸気 (定格蒸気に対する割合)。pr = 定格の主蒸気圧
+  function drnFrac(sim, id, pr) {
+    var w = sim._pw && sim._pw.ms; if (!w || !sim.pvF) return 0;
+    return LOSS.DRN * sim.pvF(id) * clamp(w.pDn / pr, 0, 1.2);
+  }
+  function mfvF(sim, id) { return 1 - LOSS.MFV * (sim.pvF ? sim.pvF(id) : 0); }
+  // 逆流している台数 × 0.4 (給水の能力から引く台数)
+  function revN(sim, pre) {
+    var n = 0, k, g = sim._pg || {}; for (k in g) if (k.indexOf(pre) === 0 && g[k].rev) n++;
+    return n * LOSS.REV;
+  }
+  function revStep(sim, key, h, g, o, nm) {
+    var run = !!o.run && !g.broken, on = false, k, G = sim._pg;
+    g.run = run;
+    if (CHECK_P.test(key) && !run && sim._chk && sim._chk[key]) {
+      var pre = key.slice(0, -1);
+      for (k in G) if (k !== key && k.indexOf(pre) === 0 && G[k].run) on = true;
+      on = on && (o.suct == null ? 1 : o.suct) > 0.1 && (o.disch == null ? 1 : o.disch) > 0.1;
+    }
+    g.rev = on;
+    if (!on) { g.revT = 0; return; }
+    g.revT = (g.revT || 0) + h; sim._chk[key] = 2;   // 2 = 見つかった
+    if (g.revT >= LOSS.REV_WARN && g.revT - h < LOSS.REV_WARN && sim._event) sim._event("PUMP_REV", nm + " 逆流・逆転 (逆止弁 不良)");
+    if (!g.broken && g.revT >= LOSS.REV_BREAK) {
+      g.broken = true;
+      if (sim._event) sim._event("PUMP_DAMAGE", nm + " 逆転により破損");
+      if (o.onBreak) o.onBreak("reverse", g);
+    }
+  }
+  function flowOf(sim, id) {   // その弁を流れる量 (定格に対する割合)
+    var m = /^([a-z]+)[SD](\d)$/.exec(id), g = sim._pg || {}, q;
+    if (m) { q = g[m[1] + m[2]] || (m[1] === "fwp" ? g["mfw" + m[2]] : null); if (q && !q.run) return 0; }
+    return clamp(sim.n != null ? sim.n : sim.steamFlowKgS != null ? sim.steamFlowKgS / 530 : sim.hpFlow != null ? sim.hpFlow / 128 : 0, 0, 1);
+  }
+  function addLeak(q, d) { q.lk = Math.min(LOSS.LEAK_MAX, (q.lk || 0) + d); if (q.lkT == null) q.lkT = 0; }
 
   function install(proto, spec, opts) {
     opts = opts || {};
@@ -125,7 +169,7 @@
       a.IA_LO = !!(this._ia && this._ia.low);
       a.VLV_FAULT = stk;
       var g = this._pg || {}, w = false;
-      for (id in g) if (g[id].broken || g[id].cavWarn || g[id].deadWarn) w = true;
+      for (id in g) if (g[id].broken || g[id].cavWarn || g[id].deadWarn || g[id].rev) w = true;
       a.PUMP_GUARD = w;
     };
 
@@ -137,11 +181,18 @@
         var q = pv[keys[i]]; if (!q) continue;
         if (q.stk != null) o.push({ id: keys[i], label: lab(keys[i]), kind: "stk" });
         else if (q.act) o.push({ id: keys[i], label: lab(keys[i]), kind: "act" });
+        else if (q.lk > 0 && q.lkT >= LOSS.FIND) o.push({ id: keys[i], label: lab(keys[i]), kind: "leak" });   // 巡視で見つかる (30 分)
       }
+      for (var c in this._chk) if (this._chk[c] === 2) o.push({ id: "chk-" + c, label: String((this._pg[c] && this._pg[c].nm) || c).replace(/^(主)?給水ポンプ /, "") + " 逆止弁", kind: "chk" });
       for (var k in this._pg) if (this._pg[k].broken) o.push({ id: k, label: this._pg[k].nm || k, kind: "pump" });
       return o;
     };
     proto.pvRepair = function (id) {
+      if (/^chk-/.test(id)) {   // 逆止弁
+        var ck = id.slice(4), me = this; delete this._chk[ck];
+        (this._fl || []).slice().forEach(function (e) { if (e.type === "check.stuck" && String(e.value) === ck) me.clearFault(e.id); });
+        return true;
+      }
       if (this._pg && this._pg[id] && this._pg[id].broken) {   // ポンプ
         var mm = /^([a-z]+\d?_|[a-z]+)(\d)$/.exec(id), arr = mm && this[PUMP_ARR[mm[1]]];
         if (arr) arr[+mm[2] - 1] = false;
@@ -149,8 +200,8 @@
         return true;
       }
       var q = this.pv && this.pv[id], self = this; if (!q) return false;
-      q.stk = null; q.act = false; q.w = 0; q.t = null;
-      (this._fl || []).slice().forEach(function (e) { if ((e.type === "valve.stuck" || e.type === "valve.actuator") && String(e.value) === id && self.clearFault) self.clearFault(e.id); });
+      q.stk = null; q.act = false; q.w = 0; q.wW = false; q.lk = 0; q.lkT = null; q.t = null;
+      (this._fl || []).slice().forEach(function (e) { if ((e.type === "valve.stuck" || e.type === "valve.actuator" || e.type === "valve.leak") && String(e.value) === id && self.clearFault) self.clearFault(e.id); });
       return true;
     };
     proto.crewCmd = function (id) {
@@ -195,7 +246,30 @@
       R.t = 0;
       var id = keys[Math.floor(rnd() * nKeys)], q = this.pv[id];
       if (!q || q.stk != null || q.act) return;
-      if (rnd() < 0.4) { q.stk = q.p; q.t = null; } else q.act = true;
+      var u = rnd(), pk = Object.keys(this._pg || {}).filter(function (k) { return CHECK_P.test(k); });
+      if (u < 0.35) { q.stk = q.p; q.t = null; } else if (u < 0.65) q.act = true;
+      else if (u < 0.85 || !pk.length) { addLeak(q, 0.02); q.lkT = LOSS.FIND; } else { var ck = pk[Math.floor(rnd() * pk.length)]; if (!this._chk[ck]) this._chk[ck] = 1; }
+    };
+    // 弁座の漏れ・絞りの摩耗。1 時間に 1 回、摩耗した弁が固着しないかを引く
+    proto._pvWear = function (h) {
+      var lkF = this._fv ? this._fv("valve.leak") : null, chF = this._fv ? this._fv("check.stuck") : null, pv = this.pv, hour = false;
+      if (lkF && pv[lkF] && !(pv[lkF].lk > 0)) addLeak(pv[lkF], 0.03);
+      if (chF && !this._chk[chF]) this._chk[chF] = 1;
+      this._wrT = (this._wrT || 0) + h; if (this._wrT >= 3600) { this._wrT -= 3600; hour = true; }
+      for (var i = 0; i < nKeys; i++) {
+        var id = keys[i], q = pv[id]; if (!q) continue;
+        if (q.lk > 0) q.lkT = (q.lkT || 0) + h;
+        if (q.p <= 0.05 || q.p >= 0.9 || THROTTLE.test(id)) continue;
+        var f = flowOf(this, id); if (f < 0.05) continue;
+        q.w = (q.w || 0) + h / 3600 / LOSS.WEAR_H * f * f * (q.p < 0.5 ? 1 : 0.4);
+        if (q.w >= 0.5 && !q.wW) { q.wW = true; if (this._event) this._event("VALVE_WEAR", lab(id) + ": 中間開度の連続使用 (振動・摩耗)"); }
+        if (q.w >= 1 && !(q.lk >= 0.01 * q.w)) addLeak(q, 0.01 * q.w - (q.lk || 0));
+        if (hour && q.w >= 1 && q.stk == null) {
+          if (!this._pvR) this._pvR = { rng: 20261224, t: 0 };
+          var x = Math.imul((this._pvR.rng = (this._pvR.rng + 0x6D2B79F5) | 0) ^ (this._pvR.rng >>> 15), 1 | this._pvR.rng);
+          if (((x ^ (x >>> 14)) >>> 0) / 4294967296 < 0.15) { q.stk = q.p; q.t = null; }
+        }
+      }
     };
 
     proto._pvPowerLost = function (sp) {
@@ -230,6 +304,7 @@
       if (hasIA) this._ia = airInit();
       this._crew = { v: null, left: 0, at: false };
       this._pvRep = {};
+      this._chk = {};
       if (this.pvMalf == null) this.pvMalf = false;
       if (opts.maint) this._mt = { broken: {}, reports: [], seq: 0 };
     };
@@ -249,6 +324,9 @@
       this._iaStep(h);
       this._mtStep(h);
       this._pvRandom(h);
+      if (!this._chk) this._chk = {};
+      this._pvWear(h);
+      if (this._alarm) { var gR = this._pg || {}, rv = false, gk; for (gk in gR) if (gR[gk].rev) rv = true; this._alarm("PUMP_REV", rv, "ポンプ 逆流"); }
       var cw = this._crew, self = this;
       if (cw && cw.v && !cw.at) { crewStep(cw, h, function (c, t) { if (self._event) self._event(c, t); }, lab); if (cw.at && pv[cw.v]) pv[cw.v].t = null; }
       var actF = this._fv ? this._fv("valve.actuator") : null, actId = actF ? String(actF) : null;
@@ -303,7 +381,7 @@
       var q = this.pv && this.pv[id];
       return q ? q.p : (spec[id] && spec[id].def != null ? spec[id].def : 1);
     };
-    proto.pvF = function (id) { return VF(this.pvPos(id)); };
+    proto.pvF = function (id) { var q = this.pv && this.pv[id], f = VF(this.pvPos(id)); return q && q.lk > 0 && f < q.lk * 0.2 ? q.lk * 0.2 : f; };   // 弁座の漏れ (流量は全開の 0.2～1 %)
     proto.pvGo = function (id) { var q = this.pv && this.pv[id]; return q ? q.t : null; };
 
     // 開(open=true)/閉(open=false)。電源喪失・固着・インターロックで阻止時は理由文を返す
@@ -421,6 +499,14 @@
     var pTarget = flowPass > 0.01 ? pUp : 0;
     var tauP = main > 0.05 ? 4 : (byp > 0.02 ? Math.max(12, 30 / Math.max(byp, 0.1)) : (drn > 0.1 ? 35 : 240));
     w.pDn += (pTarget - w.pDn) * (1 - Math.exp(-h / tauP));
+    if (flowPass <= 0.01) {   // 弁座の漏れ: 全閉でも下流へ少しずつ回り込む
+      var lk = 0, pv = sim.pv || {}, id;
+      for (id in pv) if (MAIN_V.test(id) && pv[id].lk > lk) lk = pv[id].lk;
+      if (lk > 0) {
+        var pl = pUp * lk / (lk + 0.05 * drn);
+        if (w.pDn < pl) w.pDn = Math.min(pl, w.pDn + pUp * lk / 18 * h);
+      }
+    }
     if (w.pDn < 0.005) w.pDn = 0;
     w.dp = Math.max(0, pUp - w.pDn);
 
@@ -440,6 +526,7 @@
       if (!w._hEvt) {
         w._hEvt = true;
         if (sim._event) sim._event("WATER_HAMMER", (o.name || "主蒸気管") + " ウォーターハンマー発生 (暖管・ドレン抜き不足)");
+        for (var hid in sim.pv || {}) if (MAIN_V.test(hid)) addLeak(sim.pv[hid], 0.01);   // 衝撃で弁座が傷む
         if (o.onHammer) o.onHammer(w);
       }
     } else {
@@ -455,6 +542,7 @@
     if (!sim._pg) sim._pg = {};
     var g = sim._pg[key];
     if (!g) g = sim._pg[key] = { cavT: 0, deadT: 0, broken: false, cavWarn: false, deadWarn: false };
+    revStep(sim, key, h, g, o, o.name || key);
     if (g.broken) return g;
     var run = !!o.run;
     var suct = clamp(o.suct != null ? o.suct : 1, 0, 1);
@@ -520,6 +608,7 @@
     "計装空気 計器": ["INSTR AIR INST", "ПРИБОРЫ КИП"], "計装空気 記録計": ["INSTR AIR RECORDER", "САМОПИСЕЦ КИП"],
     "圧縮機・空気作動弁": ["COMPRESSORS / AOV", "КОМПРЕССОРЫ / AOV"],
     "計装空気 低": ["AIR LOW", "КИП НИЗК."], "予備機 運転": ["STBY RUN", "РЕЗ. В РАБ."],
+    "逆転により破損": ["REVERSE ROT. DAMAGE", "ПОВР. ОБР. ВРАЩ."], "弁座 漏れ": ["SEAT LEAK", "ТЕЧЬ СЕДЛА"], "逆止弁 不良": ["CHECK V FAIL", "ОБР. КЛ. НЕИСПР."], "ポンプ 逆流": ["PUMP REVERSE FLOW", "ОБР. ТОК НАСОСА"],
     "ポンプ 損傷": ["PUMP DAMAGE", "ПОВРЕЖД. НАСОСА"], "弁 駆動部 故障": ["ACTUATOR FAIL", "ОТКАЗ ПРИВОДА"], "駆動部 故障 (操作不能)": ["ACTUATOR FAILED (NO REMOTE CTRL)", "ОТКАЗ ПРИВОДА (НЕТ УПР.)"], "手動ハンドル なし": ["NO HANDWHEEL", "НЕТ ШТУРВАЛА"],
     "現場報告": ["REPORTS", "ЗАЯВКИ"], "修理": ["REPAIR", "РЕМОНТ"], "作業 依頼": ["WORK REQ", "НАРЯД"], "偶発故障": ["FAULTS", "ОТКАЗЫ"], "対象:": ["TARGET:", "ОБЪЕКТ:"], "未対応報告なし": ["NO OPEN REPORT", "НЕТ ЗАЯВОК"],
     "現場機器異常連絡票（運転日誌）": ["FIELD EQUIPMENT TROUBLE LOG", "ЖУРНАЛ ДЕФЕКТОВ"], "様式 保-61-01": ["FORM M-61-01", "ФОРМА 61-01"], "号機:": ["UNIT:", "БЛОК:"], "担当直:": ["SHIFT:", "СМЕНА:"], "第2直 保修班": ["SHIFT 2 MAINT", "СМ. 2 РЕМОНТ"], "件数:": ["COUNT:", "КОЛ-ВО:"],
@@ -624,9 +713,9 @@
   };
   var JA = /[\u3040-\u30ff\u4e00-\u9fff]/;
   var TR_EV = [
-    [/^(.+) \/ (復旧|弁 固着|弁 駆動部 故障|ポンプ 損傷)$/, "$1 / $2", "$1 / $2"],
+    [/^(.+) \/ (復旧|弁 固着|弁 駆動部 故障|ポンプ 損傷|弁座 漏れ|逆止弁 不良)$/, "$1 / $2", "$1 / $2"],
     [/^(.+): (手動ハンドル なし|駆動部 故障 \(操作不能\))$/, "$1: $2", "$1: $2"],
-    [/^(.+): (復旧|作業依頼|弁 固着|弁 駆動部 故障|ポンプ 損傷)$/, "$1: $2", "$1: $2"],
+    [/^(.+): (復旧|作業依頼|弁 固着|弁 駆動部 故障|ポンプ 損傷|弁座 漏れ|逆止弁 不良)$/, "$1: $2", "$1: $2"],
     [/^現場員 (派遣|到着|引き揚げ): (.+)$/, "FIELD OP $1: $2", "ОБХОДЧИК $1: $2"],
     [/^手動 開動作中 \((\d+)%\)$/, "HANDWHEEL OPENING ($1%)", "ШТУРВАЛ ОТКР. ($1%)"],
     [/^手動 閉動作中 \((\d+)%\)$/, "HANDWHEEL CLOSING ($1%)", "ШТУРВАЛ ЗАКР. ($1%)"],
@@ -637,6 +726,8 @@
     [/^計装空気圧縮機 ([AB])$/, "IA COMP $1", "КОМПР. КИП $1"],
     [/^(.+?) キャビテーション警報 \(.*\)$/, "$1 CAVITATION (LOW SUCTION)", "$1 КАВИТАЦИЯ (НИЗК. ВСАС)"],
     [/^(.+?) キャビテーション \(入口弁 閉\)$/, "$1 CAVITATION (SUCT V CLOSED)", "$1 КАВИТАЦИЯ (ВСАС ЗАКР.)"],
+    [/^(.+?) 逆流・逆転 \(逆止弁 不良\)$/, "$1 REVERSE FLOW (CHECK V FAIL)", "$1 ОБРАТНЫЙ ТОК (ОБР. КЛАПАН)"], [/^(.+?) 逆転により破損$/, "$1 DAMAGED BY REVERSE ROTATION", "$1 ПОВРЕЖД. ОТ ОБР. ВРАЩЕНИЯ"],
+    [/^(.+): 中間開度の連続使用 \(振動・摩耗\)$/, "$1: LONG THROTTLING (VIBRATION / WEAR)", "$1: ДЛИТ. ДРОССЕЛИР. (ВИБР. / ИЗНОС)"], [/^(.+) 逆止弁$/, "$1 CHECK V", "$1 ОБР. КЛ."],
     [/^(.+?) キャビテーション破損・トリップ$/, "$1 DAMAGED BY CAVITATION: TRIP", "$1 РАЗРУШЕН КАВИТАЦИЕЙ: ОТКЛ."],
     [/^(.+?) 締切運転 温度上昇 \(.*\)$/, "$1 DEADHEADED: OVERHEATING", "$1 РАБОТА НА ЗАКР. НАПОР: НАГРЕВ"],
     [/^(.+?) 締切運転過熱により破損・トリップ$/, "$1 DAMAGED BY DEADHEAD: TRIP", "$1 ПОВРЕЖД. ОТ ПЕРЕГРЕВА: ОТКЛ."],
@@ -820,7 +911,7 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hookRender);
   }
 
-  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, stepAir: stepAir, airInit: airInit, airCmd: airCmd, IA: IA, HAND: HAND, handTime: handTime, crewCmd: crewCmd, crewStep: crewStep, linkMaint: linkMaint, FIX_T: FIX_T, tr: tr };
+  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, stepAir: stepAir, airInit: airInit, airCmd: airCmd, IA: IA, LOSS: LOSS, drnFrac: drnFrac, mfvF: mfvF, revN: revN, HAND: HAND, handTime: handTime, crewCmd: crewCmd, crewStep: crewStep, linkMaint: linkMaint, FIX_T: FIX_T, tr: tr };
   global.PPValves = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
