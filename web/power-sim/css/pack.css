@@ -31,3 +31,18 @@
 .pkc>.panel.mrecp.cap:is(#_,*){flex:0 0 230px !important}
 /* 記録・保守: 現場報告・警報履歴・記録計の欄を、列の下まで伸ばす */
 #view-aux.pka .col>.panel.grow:is(#_,*):is(#_,*){flex:1 1 0 !important;height:auto !important}
+/* スマホ: 列を縦に積み、欄は中身の高さにする */
+body.sim-page.sim-mobile :is(.pk,.pkt,.pkc,.pkl,.pkr):is(#_,*):is(#_,*):is(#_,*){display:flex;flex-direction:column;flex:none;width:100%;min-width:0;height:auto;min-height:0}
+body.sim-page.sim-mobile .pk .panel:is(#_,*):is(#_,*):is(#_,*){flex:none !important;width:100% !important;height:auto !important;overflow:visible}
+body.sim-page.sim-mobile .pk .panel.pkg:is(#_,*):is(#_,*):is(#_,*):is(#_,*):is(#_,*){flex:none !important;height:260px !important}
+body.sim-page.sim-mobile .pk .panel.mrecp:is(#_,*):is(#_,*):is(#_,*):is(#_,*):is(#_,*){flex:none !important;height:330px !important}
+body.sim-page.sim-mobile .pk .mrec{flex-direction:column}
+body.sim-page.sim-mobile .pk .mrecl{flex:none}
+body.sim-page.sim-mobile .pk .mrecb{flex:1 1 0}
+body.sim-page.sim-mobile .pk .pkrow{flex-wrap:wrap}
+body.sim-page.sim-mobile .pk :is(.b7v,.c8v,.mrecb)>.tbox,body.sim-page.sim-mobile :is(.b7v,.c8v) .mrecb>.tbox:is(#_,*):is(#_,*){flex:1 1 0 !important;height:auto !important;min-height:0 !important}
+body.sim-page.sim-mobile .pk .lvsel-wrap:is(#_,*):is(#_,*){flex-wrap:wrap}
+body.sim-page.sim-mobile .pk .lvsel-wrap>.kvc:is(#_,*):is(#_,*){flex:1 1 100%;margin:0}
+body.sim-page.sim-mobile .pk .kv2col:is(#_,*):is(#_,*):is(#_,*){grid-template-columns:1fr !important}
+body.sim-page.sim-mobile .pk .ilkg:is(#_,*):is(#_,*):is(#_,*){grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+body.sim-page.sim-mobile .pk .panel:has(.genlow):is(#_,*):is(#_,*):is(#_,*):is(#_,*):is(#_,*){padding-bottom:26px !important}
