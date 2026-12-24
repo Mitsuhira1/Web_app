@@ -38,6 +38,7 @@ body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meir
 #mainTab{padding:6px;height:724px}
 #cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:617px}
 #desk{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:86px;margin-top:6px}
+.rcolfill>.opsec{flex:1 0 auto !important}   /* 右の列: 欄の間に下地を出さない */
 .almkeys:is(#_,*){display:grid;grid-template-columns:40px 40px;gap:5px 4px}
 .almwrap:is(#_,*){gap:4px}
 body.dim .panel{background:#7d8386}
@@ -239,7 +240,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr))
    <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 Na ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
   </div>
  </div>
- <div>
+ <div class="rcolfill">
   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px" class="opsec">
   <div class="panel"><div class="phead"><span class="t">1 次 ГЦН-1</span><span class="tagno">31-01</span><span style="margin-left:auto;font-size:10px" class="lbl">rpm</span></div><div id="p1Ops"></div></div>
   <div class="panel"><div class="phead"><span class="t">2 次 ГЦН-2</span><span class="tagno">32-01</span><span style="margin-left:auto;font-size:10px" class="lbl">rpm</span></div><div id="p2Ops"></div></div>

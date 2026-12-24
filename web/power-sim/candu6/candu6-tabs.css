@@ -147,3 +147,5 @@
 #tbTab .c8v .gdials svg{width:122px;height:122px}
 #tbTab .c8v .syncwrap{width:162px}
 #tbTab .c8v .syncwrap svg{width:162px;height:162px}
+#nisTab .c8v .pkc:has(>.mrecp)>.panel:is(#_,*):is(#_,*){flex:1 0 auto !important}
+#nisTab .c8v .pkc>.panel.mrecp:is(#_,*):is(#_,*){flex:0 0 312px !important}

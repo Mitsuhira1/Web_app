@@ -39,6 +39,7 @@ body{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meir
 #cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:617px}
 #tripBox .pps-guard:is(#_,*){flex-direction:row;gap:6px}
 #desk{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.24fr) minmax(0,1fr);gap:6px;height:86px;margin-top:6px}
+.rcolfill>.opsec{flex:1 0 auto !important}   /* 右の列: 欄の間に下地を出さない */
 .almkeys:is(#_,*){display:grid;grid-template-columns:40px 40px;gap:5px 4px}
 .almwrap:is(#_,*){gap:4px}
 body.dim .panel{background:#7d8386}
@@ -241,7 +242,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
    <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 出口ヘッダ ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
   </div>
  </div>
- <div>
+ <div class="rcolfill">
   <div class="panel opsec">
    <div class="phead"><span class="t">1 次ポンプ HTP</span><span class="tagno">31-01</span></div><div id="pOps" class="pps-cells npumps"></div>
   </div>

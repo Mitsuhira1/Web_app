@@ -29,6 +29,18 @@
 /* 小さい記録計が大きくなりすぎない(残りはほかの欄へ) */
 .pkc:has(>.mrecp.cap)>.panel:is(#_,*):not(.mrecp){flex:1 0 auto !important}
 .pkc>.panel.mrecp.cap:is(#_,*){flex:0 0 230px !important}
+/* 記録計を下に横いっぱいに置く画面(1号機の給水・復水と同じ形): 列の高さをそろえ、記録計は残りの高さだけ */
+.pkw{flex-direction:column}
+.pkw>.pkt{flex:none}
+.pkw .pkc:has(.spd-wrap):is(#_,*):is(#_,*){min-width:440px}
+.pkw>.panel.mrecp:is(#_,*){flex:1 1 0 !important;width:100% !important;height:auto !important;min-height:0 !important;margin:0 !important;display:flex !important;flex-direction:column !important}
+.pkw>.mrecp .mrecb{flex:1 1 0}
+.pkw>.mrecp .mrecl{flex:none;width:150px}
+/* 列に余った高さは、警報窓の欄も含めて同じだけ分ける(1 つの欄に集めない) */
+:is(.b7v,.c8v) .pkc:not(:has(>.pkg,>.mrecp))>.panel:is(#_,*):is(#_,*){flex:1 0 auto !important}
+.pkc>.panel.mrecp.cap.v-aqcs:is(#_,*):is(#_,*){flex:0 0 262px !important}
+#safTab .c8v .pkc:has(>.mrecp)>.panel:is(#_,*):is(#_,*){flex:1 0 auto !important}
+#safTab .c8v .pkc>.panel.mrecp:is(#_,*):is(#_,*){flex:0 0 266px !important}
 /* 記録・保守: 現場報告・警報履歴・記録計の欄を、列の下まで伸ばす */
 #view-aux.pka .col>.panel.grow:is(#_,*):is(#_,*){flex:1 1 0 !important;height:auto !important}
 /* 4〜7号機(js/pack.js): 発電機の列だけ広くする(昇速の切替スイッチが 2 段に収まる幅) */
@@ -40,6 +52,7 @@
 body.sim-page.sim-mobile :is(.pk,.pkt,.pkc,.pkl,.pkr):is(#_,*):is(#_,*):is(#_,*){display:flex;flex-direction:column;flex:none;width:100%;min-width:0;height:auto;min-height:0}
 body.sim-page.sim-mobile .pk .panel:is(#_,*):is(#_,*):is(#_,*){flex:none !important;width:100% !important;height:auto !important;overflow:visible}
 body.sim-page.sim-mobile .pk .panel.pkg:is(#_,*):is(#_,*):is(#_,*):is(#_,*):is(#_,*){flex:none !important;height:260px !important}
+body.sim-page.sim-mobile .pkw>.panel.mrecp:is(#_,*):is(#_,*):is(#_,*):is(#_,*):is(#_,*){flex:none !important;height:330px !important}
 body.sim-page.sim-mobile .pk .panel.mrecp:is(#_,*):is(#_,*):is(#_,*):is(#_,*):is(#_,*){flex:none !important;height:330px !important}
 body.sim-page.sim-mobile .pk .mrec{flex-direction:column}
 body.sim-page.sim-mobile .pk .mrecl{flex:none}

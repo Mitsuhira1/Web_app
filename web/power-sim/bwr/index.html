@@ -236,13 +236,13 @@
       </div>
     </div>
     <div class="col" style="flex:1.14;min-width:0">
-      <div class="sect" id="recircSect"><div class="secthead"><span class="tag">再循環</span><span class="tag y">66-01</span><span class="tag" style="margin-left:auto">炉心流量</span><div class="win num hwin2" id="wFlow">100 <small>%</small></div></div>
+      <div class="sect" id="recircSect" style="flex:1 0 auto"><div class="secthead"><span class="tag">再循環</span><span class="tag y">66-01</span><span class="tag" style="margin-left:auto">炉心流量</span><div class="win num hwin2" id="wFlow">100 <small>%</small></div></div>
         <div style="display:flex;gap:6px;align-items:stretch"><div style="flex:1;min-width:0"><div id="recircRows" class="pps-cells winb"></div><div class="btnrow flowrow" id="flowRow"><span class="tag etag">流量制御</span><button class="pbtn cream" id="flowAutoBtn"><span class="lamp" id="flowAutoLamp"></span>自動</button><button class="pbtn cream" id="flowManBtn"><span class="lamp white" id="flowManLamp"></span>手動</button></div></div><div class="ma" data-ma="rcp"></div></div>
       </div>
-      <div class="sect" id="rodSect"><div class="secthead"><span class="tag">制御棒</span><span class="tag y">62-01</span><span class="tag" style="margin-left:auto">引抜</span><div class="win num hwin2" id="wRodPos">45 <small>%</small></div></div>
+      <div class="sect" id="rodSect" style="flex:1 0 auto"><div class="secthead"><span class="tag">制御棒</span><span class="tag y">62-01</span><span class="tag" style="margin-left:auto">引抜</span><div class="win num hwin2" id="wRodPos">45 <small>%</small></div></div>
         <div class="btnrow" style="margin-bottom:6px"><button class="pbtn cream sel" data-grp="0">全棒</button><button class="pbtn cream" data-grp="1">A群</button><button class="pbtn cream" data-grp="2">B群</button><button class="pbtn cream" id="rodHoldBtn">保持</button><button class="pbtn" id="rodOutBtn"><span class="lamp" id="rodOutLamp"></span>引抜</button><button class="pbtn" id="rodInBtn"><span class="lamp" id="rodInLamp"></span>挿入</button><div id="crdRows" class="pps-cells"></div></div>
       </div>
-      <div class="sect" id="feedSect" style="flex:1"><div class="secthead"><span class="tag">給水</span><span class="tag y">67-01</span><span class="tag" style="margin-left:auto">給水流量</span><div class="win num hwin2" id="wFeed">100 <small>%</small></div></div><div id="feedRows" class="pps-cells winb"></div></div>
+      <div class="sect" id="feedSect" style="flex:1 0 auto"><div class="secthead"><span class="tag">給水</span><span class="tag y">67-01</span><span class="tag" style="margin-left:auto">給水流量</span><div class="win num hwin2" id="wFeed">100 <small>%</small></div></div><div id="feedRows" class="pps-cells winb"></div></div>
     </div>
   </div>
   <div id="deskRow" class="pps-scope" style="display:flex;gap:6px">
@@ -305,6 +305,18 @@
         </div>
       </div>
     </div>
+   <div class="panel v-core">
+        <div class="pttl"><span class="mp">制御棒駆動水圧 CRD・SDV</span><span class="tagplate">62-21</span></div>
+        <div class="strip"><span class="nm"><span class="tno">62-22</span>駆動水圧</span><div class="bar" data-range="0,12"><div class="rz lft" style="left:0;width:50%"></div><div class="mk" data-bm="crdP"></div></div><span class="dig val"><span data-bv="crdP">9.8</span><span class="unit">MPa</span></span></div>
+        <div class="strip"><span class="nm"><span class="tno">62-23</span>SDV 水位</span><div class="bar" data-range="0,100"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="sdvLvl"></div></div><span class="dig val"><span data-bv="sdvLvl">0</span><span class="unit">%</span></span></div>
+        <div class="strip"><span class="nm"><span class="tno">62-24</span>冷却材温度</span><div class="bar" data-range="0,350"><div class="rz" style="left:84%;right:0"></div><div class="mk" data-bm="coolT"></div></div><span class="dig val"><span data-bv="coolT">286.0</span><span class="unit">℃</span></span></div>
+        <div class="pps-cells" style="justify-content:space-between">
+          <div><span class="lab">CRD-A</span><button data-bact="crd-start-1" data-lens="gn" data-bo="crd1On">起動</button><button data-bact="crd-stop-1" data-lens="rd" data-bo="crd1Off">停止</button></div>
+          <div><span class="lab">CRD-B</span><button data-bact="crd-start-2" data-lens="gn" data-bo="crd2On">起動</button><button data-bact="crd-stop-2" data-lens="rd" data-bo="crd2Off">停止</button></div>
+          <div><span class="lab">流量制御</span><button data-bact="flow-auto" data-bo="flAuto">自動</button><button data-bact="flow-man" data-bo="flMan">手動</button></div>
+          <div><span class="lab">SDVドレン</span><button data-bact="sdv-open" data-bo="sdvO">開</button><button data-bact="sdv-close" data-bo="sdvC">閉</button></div>
+        </div>
+      </div>
   </div>
  <div class="pkc">
    <div class="panel v-nis">
@@ -373,18 +385,6 @@
         </div>
       </div>
     </div>
-   <div class="panel v-core">
-        <div class="pttl"><span class="mp">制御棒駆動水圧 CRD・SDV</span><span class="tagplate">62-21</span></div>
-        <div class="strip"><span class="nm"><span class="tno">62-22</span>駆動水圧</span><div class="bar" data-range="0,12"><div class="rz lft" style="left:0;width:50%"></div><div class="mk" data-bm="crdP"></div></div><span class="dig val"><span data-bv="crdP">9.8</span><span class="unit">MPa</span></span></div>
-        <div class="strip"><span class="nm"><span class="tno">62-23</span>SDV 水位</span><div class="bar" data-range="0,100"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="sdvLvl"></div></div><span class="dig val"><span data-bv="sdvLvl">0</span><span class="unit">%</span></span></div>
-        <div class="strip"><span class="nm"><span class="tno">62-24</span>冷却材温度</span><div class="bar" data-range="0,350"><div class="rz" style="left:84%;right:0"></div><div class="mk" data-bm="coolT"></div></div><span class="dig val"><span data-bv="coolT">286.0</span><span class="unit">℃</span></span></div>
-        <div class="pps-cells" style="justify-content:space-between">
-          <div><span class="lab">CRD-A</span><button data-bact="crd-start-1" data-lens="gn" data-bo="crd1On">起動</button><button data-bact="crd-stop-1" data-lens="rd" data-bo="crd1Off">停止</button></div>
-          <div><span class="lab">CRD-B</span><button data-bact="crd-start-2" data-lens="gn" data-bo="crd2On">起動</button><button data-bact="crd-stop-2" data-lens="rd" data-bo="crd2Off">停止</button></div>
-          <div><span class="lab">流量制御</span><button data-bact="flow-auto" data-bo="flAuto">自動</button><button data-bact="flow-man" data-bo="flMan">手動</button></div>
-          <div><span class="lab">SDVドレン</span><button data-bact="sdv-open" data-bo="sdvO">開</button><button data-bact="sdv-close" data-bo="sdvC">閉</button></div>
-        </div>
-      </div>
    <div class="panel ninv pkg v-nis">
       <div class="pttl"><span class="mp">1/M 臨界接近曲線</span><span class="tagplate">11-72</span></div>
       <div class="tbox"><canvas id="invMC"></canvas></div>
