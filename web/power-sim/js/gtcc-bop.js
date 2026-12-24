@@ -321,6 +321,7 @@
     // 復水器の圧力は 1 つだけ: 蒸気の分はコア、空気の分は createFeedCond が計算し、足した物を両方の計器が読む
     fc.cond.vac = this._airVac != null ? this._airVac : fc.cond.vac;
     var fcOut = this._fc.step(dt, {
+      sim: this.sim,
       airOnly: true,
       steamFlowTph: Math.max(0, stmTph * (1 - bypF) - (this.sim.drnKgS || 0) * 3.6),
       feedFlowTph: stmTph,

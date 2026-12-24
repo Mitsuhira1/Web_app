@@ -493,6 +493,7 @@
 
     var self = this;
     var fcOut = this._fc.step(dt, {
+      sim: this.sim,
       steamFlowTph: steamTph,
       feedFlowTph: feedTph,
       bypassFlowTph: bypassTph,

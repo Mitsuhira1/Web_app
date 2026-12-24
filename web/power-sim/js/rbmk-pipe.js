@@ -164,7 +164,7 @@
     p([[1160, 196], [1160, 304]], C.cw, 7);
     [196, 304].forEach(function (y, k) {
       p([[1160, y], [940, y]], C.cw, 7, false, [[0, 0.2]]);
-      m.pump(1080, y, 13, "l"); tag("CW-" + (k + 1), 1064, y - 32); m.lamp("cw" + k, 1108, y - 30);
+      m.pump(1114, y, 13, "l"); tag("CW-" + (k + 1), 1098, y - 32); m.lamp("cw" + k, 1142, y - 30); m.valve("wo" + k, 1076, y, "h", false, 8);
       dig("cwf" + k, "m³/h", 960, y - 12, 92, 5);
     });
     p([[940, 196], [940, 304]], C.cw, 8); p([[940, 272], [880, 272]], C.cw, 8, false, [[0, 0.5]]);
@@ -180,7 +180,7 @@
     p([[22, 64], [220, 64]], C.cond, 6, false, [[0, 0.2]]); m.arrow(16, 64, "r", C.cond); tag("ホットウェルから", 14, 40);
     [80, 150, 220].forEach(function (x, k) {
       p([[x, 64], [x, 146]], C.cond, 5);
-      m.pump(x, 102, 11, "d"); tag("КЭН-" + (k + 1), x + 14, 86); m.lamp("cp" + k, x + 14, 102);
+      m.pump(x, 98, 11, "d"); m.valve("co" + k, x, 126, "v", false, 7); tag("КЭН-" + (k + 1), x + 14, 86); m.lamp("cp" + k, x + 14, 102);
     });
     p([[80, 146], [370, 146]], C.cond, 6, false, [[0, 0.68]]);
     note("復水流量", 80, 154); dig("cpf", "t/h", 80, 168, 84, 4);
@@ -338,8 +338,8 @@
         ["vac", "真空", 0, 100, "#2f7a3e"], ["rpm", "回転数", 0, 3600, "#8a5a14"]
       ] },
       cv: ["dumpset", "dump", "hwset"],
-      valves: [["msiv", "主蒸気隔離弁"], ["msbyp", "暖管バイパス"], ["msdrn", "ドレン弁"], ["vb", "真空破壊弁"]],
-      secValves: ["msiv", "msbyp", "msdrn", "vb", "dump"] },
+      valves: [["msiv", "主蒸気隔離弁"], ["msbyp", "暖管バイパス"], ["msdrn", "ドレン弁"], ["vb", "真空破壊弁"], ["wo0", "CW-1 吐出"], ["wo1", "CW-2 吐出"]],
+      secValves: ["msiv", "msbyp", "msdrn", "vb", "wo0", "wo1", "dump"] },
     { id: "feed", name: "復水・給水", short: "復水・給水", build: pFeed, plate: "41-21", dialTitle: "復水・給水 計器", seams: [414, 704],
       dials: [
         ["cpf", "復水流量", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
@@ -348,8 +348,8 @@
         ["muf", "補給", { max: 800, major: 200, minor: 4, unit: "t/h" }, "t/h", 3]
       ],
       cv: ["fv", "dalv", "dast", "hw", "davent", "daset", "dapset"],
-      valves: [["fwiso", "給水隔離弁"], ["fwmfv", "ミニマムフロー"], ["fwvent", "ベント弁"], ["pol0", "脱塩器 A"], ["pol1", "脱塩器 B"]],
-      secValves: ["fi0", "fo0", "fi1", "fo1", "fi2", "fo2", "fi3", "fo3", "fi4", "fo4", "fwiso", "fwmfv", "fwvent", "pol0", "pol1"] },
+      valves: [["fwiso", "給水隔離弁"], ["fwmfv", "ミニマムフロー"], ["fwvent", "ベント弁"], ["pol0", "脱塩器 A"], ["pol1", "脱塩器 B"], ["co0", "КЭН-1 吐出"], ["co1", "КЭН-2 吐出"], ["co2", "КЭН-3 吐出"]],
+      secValves: ["fi0", "fo0", "fi1", "fo1", "fi2", "fo2", "fi3", "fo3", "fi4", "fo4", "fwiso", "fwmfv", "fwvent", "pol0", "pol1", "co0", "co1", "co2"] },
     { id: "eccs", name: "ECCS・停止時冷却", short: "ECCS・冷却", build: pEccs, plate: "61-21", dialTitle: "ECCS・冷却 計器", seams: [412, 850],
       dials: [
         ["ef", "ECCS 注入", { max: 1000, major: 200, minor: 4, unit: "t/h" }, "t/h", 4],
@@ -431,9 +431,11 @@
   var VTN = { msiv: "主蒸気隔離弁", msbyp: "主蒸気 暖管バイパス弁", msdrn: "主蒸気 ドレン弁", fwmfv: "給水 ミニマムフロー弁", fwvent: "給水母管 ベント弁", vb: "真空破壊弁", dump: "主蒸気ダンプ弁", tcv: "タービン加減弁", einj: "ECCS 注入弁", fv: "給水弁", hw: "ホットウェル 補給弁", dalv: "脱気器 水位調整弁", dast: "脱気器 加熱蒸気弁", davent: "脱気器 ベント弁", daovf: "脱気器 オーバーフロー弁", hwovf: "ホットウェル オーバーフロー弁", fwiso: "給水隔離弁" };
   function vtName(id) {
     if (!id) return "";
-    var m = /^(sv|dv|fi|fo|si|so|ei|eo|pol)(\d)$/.exec(id);
+    var m = /^(sv|dv|fi|fo|si|so|ei|eo|co|wo|pol)(\d)$/.exec(id);
     if (!m) return VTN[id] || "";
     var n = +m[2] + 1, io = /^(sv|fi|si)$/.test(m[1]) ? " 入口弁" : " 出口弁";
+    if (m[1] === "co") return "復水ポンプ КЭН-" + n + " 吐出弁";
+    if (m[1] === "wo") return "循環水ポンプ CW-" + n + " 吐出弁";
     if (m[1] === "pol") return "脱塩器 " + (n === 1 ? "A" : "B") + " 入口弁";
     if (m[1] === "sv" || m[1] === "dv") return "主循環ポンプ P-" + n + io;
     if (m[1] === "fi" || m[1] === "fo") return "給水ポンプ " + n + io;
@@ -570,6 +572,7 @@
     if ((m = /^(sv|dv)(\d)$/.exec(id))) return "mcp-" + (m[1] === "sv" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
     if ((m = /^(fi|fo)(\d)$/.exec(id))) return "fw-" + (m[1] === "fi" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
     if ((m = /^(si|so)(\d)$/.exec(id))) return "sdc-" + (m[1] === "si" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
+    if ((m = /^(co|wo)(\d)$/.exec(id))) return (m[1] === "co" ? "cp" : "cw") + "-out-" + op + "-" + (+m[2] + 1);
     if ((m = /^(ei|eo)(\d)$/.exec(id))) return "eccs-" + (m[1] === "ei" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
     if (id === "msiv") return op === "stop" ? null : ("msiv-" + op);
     if (id === "msbyp" || id === "msdrn" || id === "fwmfv" || id === "fwvent" || id === "fwiso" || id === "vb") return id + "-" + op;
@@ -658,9 +661,10 @@
     var vbP = bs.cond.vbP == null ? (bs.cond.vbOpen ? 1 : 0) : bs.cond.vbP;
     V.vb = { pos: vbP, go: (vbT != null && Math.abs(vbP - vbT) > 0.01) ? vbT : null };
     D.hw = f0(cl(bs.hw.level + n("hw", 3, 4), -999, 999));
-    var cwt = 0; bs.cw.forEach(function (r, k) { var v = sp["cw" + (k + 1)], f = fl(40000 * (v == null ? (r ? 1 : 0) : v), 0.008, "cw" + k); cwt += f; D["cwf" + k] = f0(f); S["cw" + k] = lamp("cw" + (k + 1), r); });
+    var cwt = 0; bs.cw.forEach(function (r, k) { var v = sp["cw" + (k + 1)], f = fl(40000 * (v == null ? (r ? 1 : 0) : v) * (bs.cwV ? cl(bs.cwV[k].pos / 0.3, 0, 1) : 1), 0.008, "cw" + k); cwt += f; D["cwf" + k] = f0(f); S["cw" + k] = lamp("cw" + (k + 1), r); });
     dialVal.cwt = cwt;
 
+    (bs.cpV || []).forEach(function (q, k) { V["co" + k] = q; }); (bs.cwV || []).forEach(function (q, k) { V["wo" + k] = q; });
     bs.cp.forEach(function (r, k) { S["cp" + k] = lamp("cp" + (k + 1), r); });
     dialVal.cpf = fl(bs.cpFlow || 0, 0.008, "cpf"); D.cpf = f0(cl(dialVal.cpf, 0, 9999));
     bs.pol.forEach(function (q, k) { var pt = q.vT != null ? q.vT : (q.use ? 1 : 0); V["pol" + k] = { pos: q.vP, go: Math.abs(q.vP - pt) > 0.01 ? pt : null }; });

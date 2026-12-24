@@ -353,7 +353,25 @@
       fc.cond.cw.push({ run: cold ? false : (hot ? j === 0 : j < cwRated) });
     }
 
+    /* 復水ポンプ・循環水ポンプの保護 (2026-12-24)。計算は pipe-valves.js の stepPumpGuard (主給水ポンプと同じ)。
+     * 吐出弁 (cpD*・cwD*) がある号機は、閉じたまま 120 秒回すと締切運転の過熱で壊れる。ホットウェルが -370 mm より低いまま 20 秒回すと、キャビテーションで壊れる (時間は推定) */
+    var gs = null;   // 号機の計算 (inp.sim)
+    function dischOf(id) { return gs && gs.pv && gs.pv[id] ? gs.pv[id].p : 1; }
+    function pumpBad(key) { return !!(gs && gs._pg && gs._pg[key] && gs._pg[key].broken); }
+    function dischOpen(id) { if (gs && gs.pv && gs.pv[id] && gs.pv[id].p < 0.98 && gs.valveCmd) gs.valveCmd(id, true); }   // 起動に連動して吐出弁が開く
+    function guardPumps(dt, inp) {
+      gs = inp.sim || null;
+      var P = global.PPValves || (typeof require === 'function' ? require('./plants/pipe-valves.js') : null);
+      if (!gs || !P) return;
+      var g = function (c, key, id, nm, low) {
+        P.stepPumpGuard(gs, key, dt, { run: c.run, disch: dischOf(id), headOk: !low, cavSec: 20, deadSec: 120, name: nm, onBreak: function () { c.run = false; } });
+        if (c.run && pumpBad(key)) c.run = false;
+      };
+      fc.cp.forEach(function (c, k) { g(c, 'cp' + (k + 1), 'cpD' + (k + 1), '復水ポンプ CP-' + (k + 1), fc.hw.level < -370); });
+      if (inp.cwGuard) fc.cond.cw.forEach(function (c, k) { g(c, 'cw' + (k + 1), 'cwD' + (k + 1), '循環水ポンプ CW-' + (k + 1), false); });   // 8・9号機は engine 側で見ている
+    }
     function step(dt, inp) {
+      guardPumps(dt, inp);
       // inp: { steamFlowTph (タービンの排気), feedFlowTph, auxSt, bypassFlowTph (バイパスで復水器へ入る蒸気), condFrac (復水になって戻る割合), gland (false = グランド蒸気なし), cwBroken, cpBroken, vpBroken, diskBroken, tubeLeak, bypCp, bypVac, onTripCp, onTripVac, money }
       var hr = dt / 3600;
       var steamTph = inp.steamFlowTph || 0;
@@ -428,7 +446,7 @@
       }
 
       // 復水ポンプ (CP)
-      var cpOn = fc.cp.filter(function (c) { return c.run; }).length;
+      var cpOn = fc.cp.reduce(function (n, c, k) { return n + (c.run ? Math.min(1, dischOf('cpD' + (k + 1)) / 0.3) : 0); }, 0);   // 吐出弁を絞った分だけ減る
       if (inp.cpBroken && cpOn > 0) cpOn = Math.max(0, cpOn - 1);
       if (fc.hw.level < -340 && cpOn > 0 && !inp.bypCp) {
         fc.cp.forEach(function (c) { c.run = false; });
@@ -497,7 +515,7 @@
       if (name === 'hw-man') { fc.hw.auto = false; return true; }
       if ((m = /^cp-(start|stop)-(\d)$/.exec(name))) {
         var ci = +m[2] - 1;
-        if (fc.cp[ci]) { if (m[1] === 'start' && !fc.cp[ci].run && fc.hw.level < -340) return 'ホットウェルの水位が低い'; fc.cp[ci].run = m[1] === 'start'; return true; }
+        if (fc.cp[ci]) { if (m[1] === 'start' && !fc.cp[ci].run && fc.hw.level < -340) return 'ホットウェルの水位が低い'; if (m[1] === 'start' && pumpBad('cp' + m[2])) return '故障中 (修理要)'; fc.cp[ci].run = m[1] === 'start'; if (fc.cp[ci].run) dischOpen('cpD' + m[2]); return true; }
       }
       if ((m = /^pol-(0|1)-(use|regen)$/.exec(name))) {
         var pi = +m[1];
@@ -513,7 +531,7 @@
       }
       if ((m = /^cw-(start|stop)-(\d)$/.exec(name))) {
         var wi = +m[2] - 1;
-        if (fc.cond.cw[wi]) { fc.cond.cw[wi].run = m[1] === 'start'; return true; }
+        if (fc.cond.cw[wi]) { if (m[1] === 'start' && pumpBad('cw' + m[2])) return '故障中 (修理要)'; fc.cond.cw[wi].run = m[1] === 'start'; if (fc.cond.cw[wi].run) dischOpen('cwD' + m[2]); return true; }
       }
       if (name === 'vp-start') { if (fc.cp.every(function (c) { return !c.run; })) return '復水ポンプが止まっている'; fc.cond.vp = true; return true; }   // 空気抽出器の冷却器に復水が要る
       if (name === 'vp-stop') { fc.cond.vp = false; return true; }

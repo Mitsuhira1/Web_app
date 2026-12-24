@@ -199,6 +199,16 @@ body.sim-mobile #view-pipe .pp-console .pp-dials{grid-template-columns:repeat(2,
 #view-pipe .pp-console .pp-vlist{max-height:78px;overflow-y:auto}
 #view-pipe .pp-console.has-ma7 .pp-rbody.split{flex-direction:row;align-items:stretch;gap:7px}
 #view-pipe .pp-console.has-ma7 .pp-rcol{flex:0 0 238px;min-width:0}
+/* 弁の操作欄が細い区画: ボタン 5 つ (開・停止・閉・現場・復帰) を欄の幅に等分する */
+#view-pipe .pp-rbody.split .pp-vctl-btns{flex:1 1 100%;min-width:0}
+#view-pipe .pp-rbody.split .pp-vctl-btns button:is(#_,*):is(#_,*){flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:none !important;padding:0 1px !important}
+/* 縦横比の狭い画面 (4:3・5:4・16:10) で、調節計 7 台と弁の操作欄が盤からはみ出さないようにする */
+body:not(.sim-mobile) #view-pipe .pp-body{container-type:inline-size}
+@container (max-width:1500px){
+  body:not(.sim-mobile) #view-pipe .pp-console.has-ma7{grid-template-columns:424px 1fr}
+  body:not(.sim-mobile) #view-pipe .pp-console.has-ma7 .ma-bank{zoom:.88}
+  body:not(.sim-mobile) #view-pipe .pp-console.has-ma7 .pp-rcol{flex:1 1 0}
+}
 body.sim-mobile .has-sysbar{height:auto !important;min-height:0}
 body.sim-mobile #view-pipe .pp-vctl-r1,body.sim-mobile #view-pipe .pp-vctl-r2{flex-wrap:wrap}
 body.sim-mobile #view-pipe .pp-rbody.split,

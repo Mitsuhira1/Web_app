@@ -390,6 +390,7 @@
     var feedTph = st.feedFlowKgS * 3.6;
     var bypTph = (st.condBypKgS || 0) * 3.6;
     var fcOut = this._fc.step(dt, {
+      sim: this.sim,
       steamFlowTph: steamTph,
       feedFlowTph: feedTph + sootSteamTph,
       bypassFlowTph: bypTph,

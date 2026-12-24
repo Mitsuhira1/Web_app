@@ -291,7 +291,7 @@
       ccwV: 1, swV: 1
     };
     this.xvT = {};
-    this._xvDead = { cp: [0, 0, 0], cw: [0, 0, 0], siDry: 0 };
+    this._xvDead = { siDry: 0 };
 
     // ---- 7. 記録・保守・故障・収支 ----
     this.broken = {};
@@ -432,9 +432,10 @@
       powerLost: this._xvPowerLost(id), stuck: false
     };
   };
+  PwrBOP.prototype._pumpBad = function (key) { var g = this.sim._pg; return !!(g && g[key] && g[key].broken); };
   PwrBOP.prototype._stepXv = function (h) {
     if (!this.xvT) this.xvT = {};
-    if (!this._xvDead) this._xvDead = { cp: [0, 0, 0], cw: [0, 0, 0], siDry: 0 };
+    if (!this._xvDead) this._xvDead = { siDry: 0 };
     var self = this, cd = this.cond, tb = this.tb, sf = this.safe;
     Object.keys(this.xvT).forEach(function (k) {
       var to = self.xvT[k]; if (to == null) return;
@@ -448,18 +449,15 @@
       if (k === 'sgbdV') self.sgbd.open = self.xv.sgbdV > 0.05;
       if (k === 'accV') sf.accIsoOpen = self.xv.accV > 0.05;
     });
-    // CP / CWP 吐出弁閉での締切運転過熱保護
-    for (var i = 0; i < 3; i++) {
-      if (this.cp[i].run && (this.xv['cp' + (i + 1)] || 0) < 0.08) {
-        this._xvDead.cp[i] += h;
-        if (this._xvDead.cp[i] > 90) { this.cp[i].run = false; this._xvDead.cp[i] = 0; this._reportFault('cp', 'CP-' + (i + 1) + ' 締切過熱トリップ (出口弁閉)'); }
-      } else this._xvDead.cp[i] = Math.max(0, this._xvDead.cp[i] - h * 2);
-    }
-    for (var j = 0; j < 2; j++) {
-      if (cd.cw[j].run && (this.xv['cw' + (j + 1)] || 0) < 0.08) {
-        this._xvDead.cw[j] += h;
-        if (this._xvDead.cw[j] > 90) { cd.cw[j].run = false; this._xvDead.cw[j] = 0; this._msg('CWP-' + (j + 1) + ' 締切過熱トリップ (吐出弁閉)'); }
-      } else this._xvDead.cw[j] = Math.max(0, this._xvDead.cw[j] - h * 2);
+    // CP / CWP: 吐出弁を閉じたまま回すと締切運転の過熱、ホットウェルが極端に低いまま回すとキャビテーションで壊れる (計算は pipe-valves.js の stepPumpGuard)
+    var PVG = global.PPValves || (typeof require === 'function' ? require('./plants/pipe-valves.js') : null);
+    var pg = function (c, key, xv, nm, low) {
+      PVG.stepPumpGuard(self.sim, key, h, { run: c.run, disch: self.xv[xv] || 0, headOk: !low, cavSec: 20, deadSec: 120, name: nm, onBreak: function () { c.run = false; } });
+      if (c.run && self._pumpBad(key)) c.run = false;
+    };
+    if (PVG) {
+      this.cp.forEach(function (c, k) { pg(c, 'cp' + (k + 1), 'cp' + (k + 1), '復水ポンプ CP-' + (k + 1), self.hw.level < -370); });
+      cd.cw.forEach(function (c, k) { pg(c, 'cw' + (k + 1), 'cw' + (k + 1), '循環水ポンプ CWP-' + (k + 1), false); });
     }
     // 安全注入(SI)運転中に RWST/サンプ両方閉 → 空運転キャビテーション警報・停止
     if (this.sim.siCmd && (this.xv.rwstV || 0) < 0.08 && (this.xv.sumpV || 0) < 0.08) {
@@ -1230,6 +1228,7 @@
     if ((m = /^cp-(start|stop)-(1|2|3)$/.exec(name))) {
       var ci = +m[2] - 1;
       if (m[1] === 'start' && !this._byp('cp') && this.hw.level < -280) return 'ホットウェル水位低 (>-280mm 必要)';
+      if (m[1] === 'start' && this._pumpBad('cp' + m[2])) return '故障中 (修理要)';
       this.cp[ci].run = m[1] === 'start';
       if (this.cp[ci].run) this.xv['cp' + (ci + 1)] = 1;
       return true;
@@ -1282,7 +1281,7 @@
     if (name === 'msr-on') { tb.msrOn = true; this.xv.msrV = 1; return true; }
     if (name === 'msr-off') { tb.msrOn = false; this.xv.msrV = 0; return true; }
     if ((m = /^cw-(start|stop)-(1|2|3)$/.exec(name))) {
-      var wi = +m[2] - 1; cd.cw[wi].run = m[1] === 'start';
+      var wi = +m[2] - 1; if (m[1] === 'start' && this._pumpBad('cw' + m[2])) return '故障中 (修理要)'; cd.cw[wi].run = m[1] === 'start';
       if (cd.cw[wi].run) this.xv['cw' + (wi + 1)] = 1;
       return true;
     }
