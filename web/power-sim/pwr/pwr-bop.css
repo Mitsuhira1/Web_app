@@ -221,3 +221,6 @@ body.ppstd #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !important;column-ga
 .pkc>.panel.v-turb:has(.genlow):is(#_,*){padding-bottom:18px}   /* 遮断器の取っ手が欄の外へ出ないように */
 /* 記録・保守: 現場報告と警報履歴の欄を、列の下まで伸ばす */
 #view-aux .col>.panel.grow:is(#_,*):is(#_,*){flex:1 1 0 !important;height:auto !important}
+/* 核計装: 計数音は中身の幅の欄にし、記録計を左へ伸ばす */
+body:not(.sim-mobile) #view-nis .g3n>.cntpan{width:238px;justify-self:start}
+body:not(.sim-mobile) #view-nis .g3n>.nrec{grid-column:1/-1 !important;margin-left:244px}

@@ -90,6 +90,20 @@ body.ppstd #mainTab .almwrap>#alarms:is(#_a,#_b,*):is(#_c,*){grid-template-colum
 .dial{width:100px;height:100px;margin:0 auto;display:block}
 .dialtag{display:inline-block;background:#e8c832;color:#222;font-size:10px;font-weight:700;padding:1px 6px;margin-top:2px}
 .opsec{margin-bottom:2px}
+.rcolfull{display:flex;flex-direction:column;height:calc(100% + 97px);margin-bottom:-97px}   /* 右の列は、下の段(トリップ・安全系)の高さまで伸ばす */
+.rcolfull>.opsec{flex:1 0 auto}
+.rcolfull>.opsec:last-child{margin-bottom:0}
+.tggov{display:flex;gap:10px;justify-content:space-between}
+.tggov>.pps-cells:is(#_,*):is(#_,*){flex:1 1 0;min-width:0;display:grid !important;grid-template-columns:repeat(2,max-content) !important;gap:20px 16px !important;justify-content:space-evenly !important;align-content:start}
+.mcolfull{display:flex;flex-direction:column;height:100%}
+.mcolfull>.panel{flex:none}
+.mcolfull>.recrow{flex:1 1 0;min-height:0}
+.lcolfull{display:flex;flex-direction:column;height:100%}
+.lcolfull>.panel{flex:1 0 auto}
+body.sim-mobile :is(.mcolfull,.lcolfull){height:auto}
+body.sim-mobile .mcolfull>.recrow{flex:none;height:150px}
+.tggov>.ma-bank{flex:none;display:flex}
+body.sim-mobile .rcolfull{height:auto;margin-bottom:0}
 .rodrow{gap:4px}
 .almwrap{display:flex;align-items:flex-start;gap:8px}.almwrap>#alarms{flex:1;min-width:0}
 .almkeys{display:flex;flex-direction:column;gap:5px}
@@ -204,7 +218,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <!-- ================= 1. 主操作盤 ================= -->
 <div id="mainTab" class="pps-scope"><div id="cols">
  <!-- LEFT -->
- <div>
+ <div class="lcolfull">
   <div class="panel" style="margin-bottom:6px">
    <div class="phead"><span class="t">炉心図</span><span class="lbl">193 体</span><span class="tagno">11-11</span></div>
    <div id="coreMap"></div>
@@ -233,7 +247,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   </div>
  </div>
  <!-- CENTER -->
- <div>
+ <div class="mcolfull">
   <div class="panel" style="margin-bottom:6px">
    <div class="phead"><span class="t">警報</span><span class="tagno">12-01</span></div>
    <div class="almwrap"><div id="alarms"></div><div class="almkeys"><button id="almAck">確認</button><button id="almTest">試験</button><button id="buzOff">ブザー止</button><button id="lampBtn">盤照明 切替</button></div></div>
@@ -242,17 +256,16 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="phead"><span class="t">指示</span><span class="tagno">21-01</span></div>
    <div id="strips"></div>
   </div>
-  <div style="display:flex;gap:6px;align-items:stretch">
+  <div class="recrow" style="display:flex;gap:6px;align-items:stretch">
    <div class="panel" style="flex:1;min-width:0;display:flex;flex-direction:column">
     <div class="phead" id="recHead"><span class="t">記録計</span><span class="tagno">42-11</span></div>
     <canvas id="rec" width="440" height="114" style="flex:1 1 0;min-height:0"></canvas>
     <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 熱出力</span><span style="color:#2456a8">■ 一次圧力</span></div>
    </div>
-   <div class="panel ma-bank"><div class="ma" data-ma="gov"></div></div>
   </div>
  </div>
  <!-- RIGHT -->
- <div>
+ <div class="rcolfull">
   <div class="panel opsec"><div class="phead"><span class="t">一次冷却材ポンプ</span><span class="tagno">31-01</span></div><div id="rcpOps"></div></div>
   <div class="panel opsec">
    <div class="phead"><span class="t">制御棒</span><span class="tagno">34-01</span></div>
@@ -279,11 +292,14 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   <div class="panel opsec"><div class="phead"><span class="t">給水</span><span class="tagno">37-01</span></div><div id="fwOps"></div></div>
   <div class="panel opsec">
    <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm" data-cells="4">1800 rpm</span></div>
+   <div class="tggov">
    <div class="pps-cells tgcells">
     <div class="oprow"><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span><button id="tgOn" class="grn">起動</button><button id="tgOff">停止</button></div>
     <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span><button id="cbOn" class="grn">入</button><button id="cbOff">切</button></div>
     <div class="oprow"><span class="nm">主蒸気弁</span><span class="lamp" id="msvLamp"></span><button id="msvOpen">開</button><button id="msvClose" class="drk">閉</button></div>
     <div class="oprow"><span class="nm">バイパス弁</span><span class="lamp" id="bpvLamp"></span><button id="bpvOpen">開</button><button id="bpvClose" class="drk">閉</button></div>
+   </div>
+   <div class="ma-bank"><div class="ma" data-ma="gov"></div></div>
    </div>
   </div>
  </div>

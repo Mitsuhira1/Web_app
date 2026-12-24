@@ -395,17 +395,10 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
             <div class="ma-bank"><div class="ma" data-ma="tpset"></div><div class="ma" data-ma="tv"></div></div>
           </div>
         </div>
-        <div class="panel" style="flex:none">
-          <div class="pttl"><span class="mp">タービン補機</span> <span class="tagplate">52-01</span></div>
-          <div class="pps-cells winb">
-          <div class="prow"><span class="pn mw2">潤滑油</span><span class="stat" data-s="lube" data-lens="am">運転</span><button data-act="lube-start" data-lens="gn" data-sl="lube:on">起動</button><button data-act="lube-stop" data-lens="rd" data-sl="lube:off">停止</button><span class="dig"><span data-v="lubeP">0</span> <span class="unit">MPa</span></span></div>
-          <div class="prow"><span class="pn mw2">制御油</span><span class="stat" data-s="hyd" data-lens="am">運転</span><button data-act="hyd-start" data-lens="gn" data-sl="hyd:on">起動</button><button data-act="hyd-stop" data-lens="rd" data-sl="hyd:off">停止</button><span class="dig"><span data-v="hydP">0</span> <span class="unit">MPa</span></span></div>
-          <div class="prow"><span class="pn mw2">ドレン</span><button data-act="tdrain-open" data-o="tdrainO">開</button><button data-act="tdrain-close" data-o="tdrainC">閉</button></div>
-          <div class="prow"><span class="pn mw2">所内蒸気</span><button data-act="auxst-open" data-o="auxStO">開</button><button data-act="auxst-close" data-o="auxStC">閉</button><span class="dig"><span data-v="auxStP">0</span> <span class="unit">MPa</span></span></div>
-          <div class="prow"><span class="pn mw2">グランド蒸気</span><span class="stat" data-s="gland" data-lens="am">運転</span><button data-act="gland-start" data-lens="gn" data-sl="gland:on">起動</button><button data-act="gland-stop" data-lens="rd" data-sl="gland:off">停止</button><span class="dig"><span data-v="glandP">0</span> <span class="unit">MPa</span></span></div>
-          <div class="prow"><span class="pn mw2">ターニング</span><span class="stat" data-s="tgear" data-lens="am">運転</span><button data-act="tgear-on" data-o="tgearOn">入</button><button data-act="tgear-off" data-o="tgearOff">切</button><span class="dig"><span data-v="tgRpm">0</span> <span class="unit">rpm</span></span></div>
-          <div class="prow"><span class="pn mw2">所内電源</span><span class="ind sq" data-lens="rd" data-o="acOn">受電</span></div>
-          </div>
+        <div class="panel">
+          <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">55-21</span></div>
+          <div class="tleg"><span class="lab"><i style="background:#b8321f"></i>回転数</span><span class="lab"><i style="background:#27407e"></i>復水器 真空</span><span class="lab"><i style="background:#3a7d3a"></i>振動</span><span class="lab"><i style="background:#8a5a14"></i>発電機 出力</span></div>
+          <div class="tbox"><canvas class="trend" id="trendTurbC"></canvas></div>
         </div>
       </div>
       <div class="col">
@@ -430,10 +423,17 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
             </div>
           </div>
         </div>
-        <div class="panel">
-          <div class="pttl"><span class="mp">記録計</span> <span class="tagplate">55-21</span></div>
-          <div class="tleg"><span class="lab"><i style="background:#b8321f"></i>回転数</span><span class="lab"><i style="background:#27407e"></i>復水器 真空</span><span class="lab"><i style="background:#3a7d3a"></i>振動</span><span class="lab"><i style="background:#8a5a14"></i>発電機 出力</span></div>
-          <div class="tbox"><canvas class="trend" id="trendTurbC"></canvas></div>
+        <div class="panel" style="flex:none">
+          <div class="pttl"><span class="mp">タービン補機</span> <span class="tagplate">52-01</span></div>
+          <div class="pps-cells winb">
+          <div class="prow"><span class="pn mw2">潤滑油</span><span class="stat" data-s="lube" data-lens="am">運転</span><button data-act="lube-start" data-lens="gn" data-sl="lube:on">起動</button><button data-act="lube-stop" data-lens="rd" data-sl="lube:off">停止</button><span class="dig"><span data-v="lubeP">0</span> <span class="unit">MPa</span></span></div>
+          <div class="prow"><span class="pn mw2">制御油</span><span class="stat" data-s="hyd" data-lens="am">運転</span><button data-act="hyd-start" data-lens="gn" data-sl="hyd:on">起動</button><button data-act="hyd-stop" data-lens="rd" data-sl="hyd:off">停止</button><span class="dig"><span data-v="hydP">0</span> <span class="unit">MPa</span></span></div>
+          <div class="prow"><span class="pn mw2">ドレン</span><button data-act="tdrain-open" data-o="tdrainO">開</button><button data-act="tdrain-close" data-o="tdrainC">閉</button></div>
+          <div class="prow"><span class="pn mw2">所内蒸気</span><button data-act="auxst-open" data-o="auxStO">開</button><button data-act="auxst-close" data-o="auxStC">閉</button><span class="dig"><span data-v="auxStP">0</span> <span class="unit">MPa</span></span></div>
+          <div class="prow"><span class="pn mw2">グランド蒸気</span><span class="stat" data-s="gland" data-lens="am">運転</span><button data-act="gland-start" data-lens="gn" data-sl="gland:on">起動</button><button data-act="gland-stop" data-lens="rd" data-sl="gland:off">停止</button><span class="dig"><span data-v="glandP">0</span> <span class="unit">MPa</span></span></div>
+          <div class="prow"><span class="pn mw2">ターニング</span><span class="stat" data-s="tgear" data-lens="am">運転</span><button data-act="tgear-on" data-o="tgearOn">入</button><button data-act="tgear-off" data-o="tgearOff">切</button><span class="dig"><span data-v="tgRpm">0</span> <span class="unit">rpm</span></span></div>
+          <div class="prow"><span class="pn mw2">所内電源</span><span class="ind sq" data-lens="rd" data-o="acOn">受電</span></div>
+          </div>
         </div>
       </div>
     </div></section>
@@ -628,8 +628,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="kv"><span class="lab">浄化 再生・補給水</span><span class="dig w150 yenw"><span class="yen" data-nolang>¥</span><span data-v="mRegen">0</span></span></div>
           <i class="kvsep"></i><div class="kv"><span class="lab" style="font-weight:700">残高</span><span class="dig w150 yenw"><span class="yen" data-nolang>¥</span><span data-v="mBal">0</span></span></div></div>
         </div>
-        <div class="panel" style="flex:1;min-height:0;overflow:hidden"><div class="pttl"><span class="mp">警報履歴</span> <span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-act="ack" data-lens="ye">確認</button></div>
-          <table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody class="almBody"></tbody></table>
+        <div class="panel" style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column"><div class="pttl"><span class="mp">警報履歴</span> <span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-act="ack" data-lens="ye">確認</button></div>
+          <div class="almhist-wrap"><table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody class="almBody"></tbody></table></div>
         </div>
       </div>
     </div></section>

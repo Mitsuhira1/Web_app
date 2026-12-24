@@ -521,23 +521,19 @@
         <div class="strip"><span class="nm"><span class="tno">52-24</span>軸受温度</span><div class="bar" data-range="0,120"><div class="rz" style="left:75%;right:0"></div><div class="mk" data-bm="brgT"></div></div><span class="dig val"><span data-bv="brgT">66</span><span class="unit">℃</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">52-25</span>車室温度</span><div class="bar" data-range="0,400"><div class="mk" data-bm="metT"></div></div><span class="dig val"><span data-bv="metT">278</span><span class="unit">℃</span></span></div>
       </div>
-   <div class="panel mrecp v-turb"><div class="mrec"><div class="mrecl"><div class="pttl"><span class="mp">記録計</span><span class="tagplate">55-21</span></div><div class="tleg"><span class="lab"><i style="background:#27407e"></i>復水器真空</span><span class="lab"><i style="background:#b8321f"></i>OG H₂</span></div></div><div class="mrecb"><div class="tbox"><canvas id="trendTurbC"></canvas></div></div></div></div>
-  </div>
- <div class="pkc">
-   <div class="panel v-turb">
-        <div class="pttl"><span class="mp">昇速制御 (1800 rpm)・EHC 圧力</span><span class="tagplate">53-01</span></div>
-        <div class="kv4"><span class="lab">回転数</span><span class="dig big"><span data-bv="tbRpm">1,800</span><span class="unit">rpm</span></span><span class="lab">目標</span><span class="dig w104"><span data-bv="tbRef">1,800</span><span class="unit">rpm</span></span></div>
-        <div class="spd-wrap">
-          <div class="spd-left">
-            <div class="pps-cells">
-              <div><span class="lab">保持回転数</span><span class="brow b3"><button data-bact="hold-600" data-bo="h600">600</button><button data-bact="hold-1200" data-bo="h1200">1200</button><button data-bact="hold-1800" data-bo="h1800">1800</button></span></div>
-              <div><span class="lab">昇速率</span><span class="brow b3"><button data-bact="rate-1" data-bo="r1">遅</button><button data-bact="rate-2" data-bo="r2">中</button><button data-bact="rate-3" data-bo="r3">速</button></span></div>
-              <div><span class="lab">タービン</span><span class="brow b2"><button data-bact="tg-trip" data-lens="rd" data-bo="tgTrip">TG 停止</button><button data-bact="tg-reset">TG 復帰</button></span></div>
-            </div>
+   <div class="panel v-feed">
+        <div class="pttl"><span class="mp">復水ポンプ CP</span><span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="cpN">2</span> 台 運転</span></div>
+        <div class="row-lr">
+          <div class="pps-cells">
+            <div><span class="lab">CP-1</span><button data-bact="cp-start-1" data-lens="gn" data-bo="cp1On">起動</button><button data-bact="cp-stop-1" data-lens="rd" data-bo="cp1Off">停止</button></div>
+            <div><span class="lab">CP-2</span><button data-bact="cp-start-2" data-lens="gn" data-bo="cp2On">起動</button><button data-bact="cp-stop-2" data-lens="rd" data-bo="cp2Off">停止</button></div>
+            <div><span class="lab">CP-3</span><button data-bact="cp-start-3" data-lens="gn" data-bo="cp3On">起動</button><button data-bact="cp-stop-3" data-lens="rd" data-bo="cp3Off">停止</button></div>
           </div>
-          <div class="ma-bank"><div class="ma" data-ma="ehcp"></div><div class="ma" data-ma="bpv2"></div></div>
+          <div class="kvc"><div class="kv" style="flex-direction:column;align-items:flex-end;gap:2px"><span class="lab">復水流量</span><span class="dig w104"><span data-bv="cpF">6,430</span><span class="unit">t/h</span></span></div></div>
         </div>
       </div>
+  </div>
+ <div class="pkc">
    <div class="panel v-turb">
         <div class="pttl"><span class="mp">発電機</span><span class="tagplate">54-01</span></div>
         <div class="gdials">
@@ -561,8 +557,37 @@
           </div>
         </div>
       </div>
+   <div class="panel v-feed">
+        <div class="pttl"><span class="mp">復水濾過脱塩 CF+CD・給水加熱器</span><span class="tagplate">43-01</span></div>
+        <div class="strip"><span class="nm"><span class="tno">43-02</span>復水導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="secCond"></div></div><span class="dig val"><span data-bv="secCond">0.10</span><span class="unit">µS</span></span></div>
+        <div class="row-lr" style="align-items:flex-start">
+          <div class="pps-cells winb">
+            <div><span class="lab">脱塩器 A</span><button data-bact="pol-0-use" data-bo="pol0u">使用</button><button data-bact="pol-0-regen" data-bo="pol0r">再生</button><span class="dig"><span data-bv="pol0">86</span><span class="unit">%</span></span></div>
+            <div><span class="lab">脱塩器 B</span><button data-bact="pol-1-use" data-bo="pol1u">使用</button><button data-bact="pol-1-regen" data-bo="pol1r">再生</button><span class="dig"><span data-bv="pol1">100</span><span class="unit">%</span></span></div>
+          </div>
+          <div class="pps-cells">
+            <div><span class="lab">低圧加熱</span><button data-bact="lph-on" data-bo="lphOn">入</button><button data-bact="lph-off" data-bo="lphOff">切</button></div>
+            <div><span class="lab">高圧加熱</span><button data-bact="hph-on" data-bo="hphOn">入</button><button data-bact="hph-off" data-bo="hphOff">切</button></div>
+          </div>
+        </div>
+      </div>
+   <div class="panel mrecp v-turb"><div class="mrec"><div class="mrecl"><div class="pttl"><span class="mp">記録計</span><span class="tagplate">55-21</span></div><div class="tleg"><span class="lab"><i style="background:#27407e"></i>復水器真空</span><span class="lab"><i style="background:#b8321f"></i>OG H₂</span></div></div><div class="mrecb"><div class="tbox"><canvas id="trendTurbC"></canvas></div></div></div></div>
   </div>
  <div class="pkc">
+   <div class="panel v-turb">
+        <div class="pttl"><span class="mp">昇速制御 (1800 rpm)・EHC 圧力</span><span class="tagplate">53-01</span></div>
+        <div class="kv4"><span class="lab">回転数</span><span class="dig big"><span data-bv="tbRpm">1,800</span><span class="unit">rpm</span></span><span class="lab">目標</span><span class="dig w104"><span data-bv="tbRef">1,800</span><span class="unit">rpm</span></span></div>
+        <div class="spd-wrap">
+          <div class="spd-left">
+            <div class="pps-cells">
+              <div><span class="lab">保持回転数</span><span class="brow b3"><button data-bact="hold-600" data-bo="h600">600</button><button data-bact="hold-1200" data-bo="h1200">1200</button><button data-bact="hold-1800" data-bo="h1800">1800</button></span></div>
+              <div><span class="lab">昇速率</span><span class="brow b3"><button data-bact="rate-1" data-bo="r1">遅</button><button data-bact="rate-2" data-bo="r2">中</button><button data-bact="rate-3" data-bo="r3">速</button></span></div>
+              <div><span class="lab">タービン</span><span class="brow b2"><button data-bact="tg-trip" data-lens="rd" data-bo="tgTrip">TG 停止</button><button data-bact="tg-reset">TG 復帰</button></span></div>
+            </div>
+          </div>
+          <div class="ma-bank"><div class="ma" data-ma="ehcp"></div><div class="ma" data-ma="bpv2"></div></div>
+        </div>
+      </div>
    <div class="panel v-turb">
         <div class="pttl"><span class="mp">復水器・蒸気エゼクタ SJAE</span><span class="tagplate">55-01</span></div>
         <div class="strip"><span class="nm"><span class="tno">55-02</span>復水器真空</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:65%"></div><div class="mk" data-bm="vac"></div></div><span class="dig val"><span data-bv="vac">96.2</span><span class="unit">kPa</span></span></div>
@@ -580,31 +605,6 @@
         <div class="strip"><span class="nm"><span class="tno">42-02</span>水位</span><div class="bar" data-range="-400,400"><div class="rz lft" style="left:0;width:15%"></div><div class="rz" style="left:85%;right:0"></div><div class="mk" data-bm="hwL"></div></div><span class="dig val"><span data-bv="hwL">0</span><span class="unit">mm</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">42-03</span>補給弁 開度</span><div class="bar" data-range="0,100"><div class="mk" data-bm="hwV"></div></div><span class="dig val"><span data-bv="hwV">15</span><span class="unit">%</span></span></div>
         <div class="pps-cells"><div><span class="lab">水位制御</span><span class="brow b2"><button data-bact="hw-auto" data-bo="hwA">自動</button><button data-bact="hw-man" data-bo="hwM">手動</button></span></div></div>
-      </div>
-   <div class="panel v-feed">
-        <div class="pttl"><span class="mp">復水ポンプ CP</span><span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="cpN">2</span> 台 運転</span></div>
-        <div class="row-lr">
-          <div class="pps-cells">
-            <div><span class="lab">CP-1</span><button data-bact="cp-start-1" data-lens="gn" data-bo="cp1On">起動</button><button data-bact="cp-stop-1" data-lens="rd" data-bo="cp1Off">停止</button></div>
-            <div><span class="lab">CP-2</span><button data-bact="cp-start-2" data-lens="gn" data-bo="cp2On">起動</button><button data-bact="cp-stop-2" data-lens="rd" data-bo="cp2Off">停止</button></div>
-            <div><span class="lab">CP-3</span><button data-bact="cp-start-3" data-lens="gn" data-bo="cp3On">起動</button><button data-bact="cp-stop-3" data-lens="rd" data-bo="cp3Off">停止</button></div>
-          </div>
-          <div class="kvc"><div class="kv" style="flex-direction:column;align-items:flex-end;gap:2px"><span class="lab">復水流量</span><span class="dig w104"><span data-bv="cpF">6,430</span><span class="unit">t/h</span></span></div></div>
-        </div>
-      </div>
-   <div class="panel v-feed">
-        <div class="pttl"><span class="mp">復水濾過脱塩 CF+CD・給水加熱器</span><span class="tagplate">43-01</span></div>
-        <div class="strip"><span class="nm"><span class="tno">43-02</span>復水導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="secCond"></div></div><span class="dig val"><span data-bv="secCond">0.10</span><span class="unit">µS</span></span></div>
-        <div class="row-lr" style="align-items:flex-start">
-          <div class="pps-cells winb">
-            <div><span class="lab">脱塩器 A</span><button data-bact="pol-0-use" data-bo="pol0u">使用</button><button data-bact="pol-0-regen" data-bo="pol0r">再生</button><span class="dig"><span data-bv="pol0">86</span><span class="unit">%</span></span></div>
-            <div><span class="lab">脱塩器 B</span><button data-bact="pol-1-use" data-bo="pol1u">使用</button><button data-bact="pol-1-regen" data-bo="pol1r">再生</button><span class="dig"><span data-bv="pol1">100</span><span class="unit">%</span></span></div>
-          </div>
-          <div class="pps-cells">
-            <div><span class="lab">低圧加熱</span><button data-bact="lph-on" data-bo="lphOn">入</button><button data-bact="lph-off" data-bo="lphOff">切</button></div>
-            <div><span class="lab">高圧加熱</span><button data-bact="hph-on" data-bo="hphOn">入</button><button data-bact="hph-off" data-bo="hphOff">切</button></div>
-          </div>
-        </div>
       </div>
   </div>
 </div></section>

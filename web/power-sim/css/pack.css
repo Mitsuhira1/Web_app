@@ -40,7 +40,7 @@
 :is(.b7v,.c8v) .pkc:not(:has(>.pkg,>.mrecp))>.panel:is(#_,*):is(#_,*){flex:1 0 auto !important}
 .pkc>.panel.mrecp.cap.v-aqcs:is(#_,*):is(#_,*){flex:0 0 262px !important}
 #safTab .c8v .pkc:has(>.mrecp)>.panel:is(#_,*):is(#_,*){flex:1 0 auto !important}
-#safTab .c8v .pkc>.panel.mrecp:is(#_,*):is(#_,*){flex:0 0 266px !important}
+#safTab .c8v .pkc>.panel.mrecp:is(#_,*):is(#_,*){flex:0 0 298px !important}
 /* 記録・保守: 現場報告・警報履歴・記録計の欄を、列の下まで伸ばす */
 #view-aux.pka .col>.panel.grow:is(#_,*):is(#_,*){flex:1 1 0 !important;height:auto !important}
 /* 4〜7号機(js/pack.js): 発電機の列だけ広くする(昇速の切替スイッチが 2 段に収まる幅) */
@@ -71,3 +71,7 @@ body.sim-page.sim-mobile .pk .syncwrap:is(#_,*):is(#_,*):is(#_,*),body.sim-page.
 body.sim-page.sim-mobile .pk .syncwrap:is(#_,*):is(#_,*):is(#_,*){height:auto}
 body.sim-page.sim-mobile .pk .cntrow{flex-direction:column}
 body.sim-page.sim-mobile .pk .cntrow>.panel{min-width:0}
+/* 8号機 排煙処理: インターロック 12 組を 1 段に */
+.pkw>.panel:not(.mrecp):is(#_,*){flex:none !important;width:100% !important;height:auto !important;margin:0 !important}
+.pkw>.ilk12>.ilkg:is(#_,*):is(#_,*){grid-template-columns:repeat(12,minmax(0,1fr)) !important;gap:6px 4px !important}
+.pkw>.ilk12>.ilkg>div>.pps-npl{font-size:10px}

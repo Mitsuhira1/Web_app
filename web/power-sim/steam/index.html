@@ -286,7 +286,8 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
   </div>
 
   <!-- ================= 2. 運炭・燃焼 (5ミル/バンカ・バランスドラフト・PAF/FDF/IDF・GAH) ================= -->
-  <section class="bop-view pps-scope" id="view-coal" data-noalign><div class="pk">
+  <section class="bop-view pps-scope" id="view-coal" data-noalign><div class="pk pkw">
+ <div class="pkt">
  <div class="pkc">
    <div class="panel v-coal">
         <div class="pttl"><span class="mp">石炭バンカ残量 (A〜E)</span><span class="tagplate">31-11</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="millN">5</span>/5 運転</span></div>
@@ -300,6 +301,31 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
           <div class="kv"><span class="lab">平均残量</span><span class="dig"><span data-bv="avgBnk">72</span><span class="unit">%</span></span></div>
         </div>
       </div>
+   <div class="panel v-coal">
+        <div class="pttl"><span class="mp">ミル出口温度 (炭じん発火防止 >85℃)</span><span class="tagplate">33-21</span></div>
+        <div class="strip"><span class="nm"><span class="tno">33-22</span>ミル A 出口</span><div class="bar" data-range="0,110"><div class="rz" style="left:77%;right:0"></div><div class="mk" data-bm="mt0"></div></div><span class="dig val"><span data-bv="mt0">68</span><span class="unit">℃</span></span></div>
+        <div class="strip"><span class="nm"><span class="tno">33-23</span>ミル B 出口</span><div class="bar" data-range="0,110"><div class="rz" style="left:77%;right:0"></div><div class="mk" data-bm="mt1"></div></div><span class="dig val"><span data-bv="mt1">68</span><span class="unit">℃</span></span></div>
+        <div class="strip"><span class="nm"><span class="tno">33-24</span>ミル C 出口</span><div class="bar" data-range="0,110"><div class="rz" style="left:77%;right:0"></div><div class="mk" data-bm="mt2"></div></div><span class="dig val"><span data-bv="mt2">68</span><span class="unit">℃</span></span></div>
+        <div class="strip"><span class="nm"><span class="tno">33-25</span>ミル D 出口</span><div class="bar" data-range="0,110"><div class="rz" style="left:77%;right:0"></div><div class="mk" data-bm="mt3"></div></div><span class="dig val"><span data-bv="mt3">68</span><span class="unit">℃</span></span></div>
+        <div class="strip"><span class="nm"><span class="tno">33-26</span>ミル E 出口</span><div class="bar" data-range="0,110"><div class="rz" style="left:77%;right:0"></div><div class="mk" data-bm="mt4"></div></div><span class="dig val"><span data-bv="mt4">28</span><span class="unit">℃</span></span></div>
+      </div>
+   <div class="panel v-coal">
+        <div class="pttl"><span class="mp">燃焼管理 BMS・軽油助燃</span><span class="tagplate">32-31</span></div>
+        <div class="pps-cells" style="justify-content:space-between">
+          <div><span class="lab">BMS 起動</span><button data-bact="purge" data-bo="prgOn">パージ</button><button data-bact="ignite" data-lens="am" data-bo="ignOn">点火</button></div>
+          <div><span class="lab">軽油助燃</span><button data-bact="oil-on" data-lens="am" data-bo="oilOn">入</button><button data-bact="oil-off" data-bo="oilOff">切</button></div>
+          <div><span class="lab">O₂トリム</span><span class="brow b2"><button data-bact="o2-auto" data-bo="o2A">自動</button><button data-bact="o2-man" data-bo="o2M">手動</button></span></div>
+          <div><span class="lab">MFT 遮断</span><button data-bact="mft" data-lens="rd">遮断</button><button data-bact="mft-reset">復帰</button></div>
+        </div>
+        <div class="kv2col">
+          <div class="kv"><span class="lab">燃焼空気量</span><span class="dig"><span data-bv="airTph">2,530</span><span class="unit">t/h</span></span></div>
+          <div class="kv"><span class="lab">ボイラ効率</span><span class="dig"><span data-bv="bEff">88.5</span><span class="unit">%</span></span></div>
+          <div class="kv"><span class="lab">排ガス温度</span><span class="dig"><span data-bv="flueT">148</span><span class="unit">℃</span></span></div>
+          <div class="kv"><span class="lab">燃料入熱</span><span class="dig"><span data-bv="heatMW">1,525</span><span class="unit">MWt</span></span></div>
+        </div>
+      </div>
+  </div>
+ <div class="pkc">
    <div class="panel v-coal">
         <div class="pttl"><span class="mp">微粉炭機 ミル A〜E・運炭コンベア</span><span class="tagplate">31-21</span></div>
         <table class="looptbl">
@@ -317,13 +343,22 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
           <div><span class="lab">運炭コンベア</span><button data-bact="conv-on" data-lens="gn" data-bo="convOn">起動</button><button data-bact="conv-off" data-lens="rd" data-bo="convOff">停止</button></div>
         </div>
       </div>
-   <div class="panel v-coal">
-        <div class="pttl"><span class="mp">ミル出口温度 (炭じん発火防止 >85℃)</span><span class="tagplate">33-21</span></div>
-        <div class="strip"><span class="nm"><span class="tno">33-22</span>ミル A 出口</span><div class="bar" data-range="0,110"><div class="rz" style="left:77%;right:0"></div><div class="mk" data-bm="mt0"></div></div><span class="dig val"><span data-bv="mt0">68</span><span class="unit">℃</span></span></div>
-        <div class="strip"><span class="nm"><span class="tno">33-23</span>ミル B 出口</span><div class="bar" data-range="0,110"><div class="rz" style="left:77%;right:0"></div><div class="mk" data-bm="mt1"></div></div><span class="dig val"><span data-bv="mt1">68</span><span class="unit">℃</span></span></div>
-        <div class="strip"><span class="nm"><span class="tno">33-24</span>ミル C 出口</span><div class="bar" data-range="0,110"><div class="rz" style="left:77%;right:0"></div><div class="mk" data-bm="mt2"></div></div><span class="dig val"><span data-bv="mt2">68</span><span class="unit">℃</span></span></div>
-        <div class="strip"><span class="nm"><span class="tno">33-25</span>ミル D 出口</span><div class="bar" data-range="0,110"><div class="rz" style="left:77%;right:0"></div><div class="mk" data-bm="mt3"></div></div><span class="dig val"><span data-bv="mt3">68</span><span class="unit">℃</span></span></div>
-        <div class="strip"><span class="nm"><span class="tno">33-26</span>ミル E 出口</span><div class="bar" data-range="0,110"><div class="rz" style="left:77%;right:0"></div><div class="mk" data-bm="mt4"></div></div><span class="dig val"><span data-bv="mt4">28</span><span class="unit">℃</span></span></div>
+   <div class="panel v-boil">
+        <div class="pttl"><span class="mp">過熱・再熱 減温スプレイ制御</span><span class="tagplate">34-11</span></div>
+        <div class="spr-wrap">
+          <div class="spr-left">
+            <div class="pps-cells"><div><span class="lab">減温制御</span><span class="brow b2"><button data-bact="spray-auto" data-bo="spAuto">自動</button><button data-bact="spray-man" data-bo="spMan">手動</button></span></div></div>
+            <div class="kvc">
+              <div class="kv"><span class="lab">ドラム圧力</span><span class="dig w104"><span data-bv="drumP">18.60</span><span class="unit">MPa</span></span></div>
+              <div class="kv"><span class="lab">主蒸気圧力</span><span class="dig w104"><span data-bv="msP">17.20</span><span class="unit">MPa</span></span></div>
+              <div class="kv"><span class="lab">ドラム飽和温</span><span class="dig w104"><span data-bv="tsatC">359.7</span><span class="unit">℃</span></span></div>
+              <div class="kv"><span class="lab">過熱度 ΔT</span><span class="dig w104"><span data-bv="shDeg">178</span><span class="unit">℃</span></span></div>
+              <div class="kv"><span class="lab">SH 減温水</span><span class="dig w104"><span data-bv="shSp">42</span><span class="unit">t/h</span></span></div>
+              <div class="kv"><span class="lab">RH 減温水</span><span class="dig w104"><span data-bv="rhSp">12</span><span class="unit">t/h</span></span></div>
+            </div>
+          </div>
+          <div class="ma-bank"><div class="ma" data-ma="shsp"></div><div class="ma" data-ma="rhsp"></div></div>
+        </div>
       </div>
   </div>
  <div class="pkc">
@@ -343,47 +378,12 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
           <div><span class="lab">誘引 IDF-B</span><button data-bact="idf-start-B" data-lens="gn" data-bo="idfBOn">起動</button><button data-bact="idf-stop-B" data-lens="rd" data-bo="idfBOff">停止</button></div>
         </div>
       </div>
-   <div class="panel v-coal">
-        <div class="pttl"><span class="mp">燃焼管理 BMS・軽油助燃</span><span class="tagplate">32-31</span></div>
-        <div class="pps-cells" style="justify-content:space-between">
-          <div><span class="lab">BMS 起動</span><button data-bact="purge" data-bo="prgOn">パージ</button><button data-bact="ignite" data-lens="am" data-bo="ignOn">点火</button></div>
-          <div><span class="lab">軽油助燃</span><button data-bact="oil-on" data-lens="am" data-bo="oilOn">入</button><button data-bact="oil-off" data-bo="oilOff">切</button></div>
-          <div><span class="lab">O₂トリム</span><span class="brow b2"><button data-bact="o2-auto" data-bo="o2A">自動</button><button data-bact="o2-man" data-bo="o2M">手動</button></span></div>
-          <div><span class="lab">MFT 遮断</span><button data-bact="mft" data-lens="rd">遮断</button><button data-bact="mft-reset">復帰</button></div>
-        </div>
-        <div class="kv2col">
-          <div class="kv"><span class="lab">燃焼空気量</span><span class="dig"><span data-bv="airTph">2,530</span><span class="unit">t/h</span></span></div>
-          <div class="kv"><span class="lab">ボイラ効率</span><span class="dig"><span data-bv="bEff">88.5</span><span class="unit">%</span></span></div>
-          <div class="kv"><span class="lab">排ガス温度</span><span class="dig"><span data-bv="flueT">148</span><span class="unit">℃</span></span></div>
-          <div class="kv"><span class="lab">燃料入熱</span><span class="dig"><span data-bv="heatMW">1,525</span><span class="unit">MWt</span></span></div>
-        </div>
-      </div>
-   <div class="panel mrecp cap v-coal"><div class="mrec"><div class="mrecl"><div class="pttl"><span class="mp">記録計</span><span class="tagplate">32-41</span></div><div class="tleg"><span class="lab"><i style="background:#b8321f"></i>炉内圧</span><span class="lab"><i style="background:#27407e"></i>O₂</span></div></div><div class="mrecb"><div class="tbox"><canvas id="trendDraftC"></canvas></div></div></div></div>
-  </div>
- <div class="pkc">
    <div class="panel v-boil">
         <div class="pttl"><span class="mp">過熱器・再熱器 蒸気・管壁温度</span><span class="tagplate">34-01</span></div>
         <div class="strip"><span class="nm"><span class="tno">34-02</span>主蒸気温度</span><div class="bar" data-range="0,600"><div class="rz" style="left:92%;right:0"></div><div class="mk" data-bm="msT"></div></div><span class="dig val"><span data-bv="msT">538.0</span><span class="unit">℃</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">34-03</span>再熱蒸気温度</span><div class="bar" data-range="0,600"><div class="rz" style="left:92%;right:0"></div><div class="mk" data-bm="rhT"></div></div><span class="dig val"><span data-bv="rhT">538.0</span><span class="unit">℃</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">34-04</span>過熱器管壁</span><div class="bar" data-range="0,650"><div class="rz" style="left:92%;right:0"></div><div class="mk" data-bm="shMet"></div></div><span class="dig val"><span data-bv="shMet">568</span><span class="unit">℃</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">34-05</span>再熱器管壁</span><div class="bar" data-range="0,650"><div class="rz" style="left:92%;right:0"></div><div class="mk" data-bm="rhMet"></div></div><span class="dig val"><span data-bv="rhMet">560</span><span class="unit">℃</span></span></div>
-      </div>
-   <div class="panel v-boil">
-        <div class="pttl"><span class="mp">過熱・再熱 減温スプレイ制御</span><span class="tagplate">34-11</span></div>
-        <div class="spr-wrap">
-          <div class="spr-left">
-            <div class="pps-cells"><div><span class="lab">減温制御</span><span class="brow b2"><button data-bact="spray-auto" data-bo="spAuto">自動</button><button data-bact="spray-man" data-bo="spMan">手動</button></span></div></div>
-            <div class="kvc">
-              <div class="kv"><span class="lab">ドラム圧力</span><span class="dig w104"><span data-bv="drumP">18.60</span><span class="unit">MPa</span></span></div>
-              <div class="kv"><span class="lab">主蒸気圧力</span><span class="dig w104"><span data-bv="msP">17.20</span><span class="unit">MPa</span></span></div>
-              <div class="kv"><span class="lab">ドラム飽和温</span><span class="dig w104"><span data-bv="tsatC">359.7</span><span class="unit">℃</span></span></div>
-              <div class="kv"><span class="lab">過熱度 ΔT</span><span class="dig w104"><span data-bv="shDeg">178</span><span class="unit">℃</span></span></div>
-              <div class="kv"><span class="lab">SH 減温水</span><span class="dig w104"><span data-bv="shSp">42</span><span class="unit">t/h</span></span></div>
-              <div class="kv"><span class="lab">RH 減温水</span><span class="dig w104"><span data-bv="rhSp">12</span><span class="unit">t/h</span></span></div>
-            </div>
-          </div>
-          <div class="ma-bank"><div class="ma" data-ma="shsp"></div><div class="ma" data-ma="rhsp"></div></div>
-        </div>
       </div>
    <div class="panel v-boil">
         <div class="pttl"><span class="mp">ボイラ熱収支・効率監視</span><span class="tagplate">36-11</span></div>
@@ -398,6 +398,8 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
         </div>
       </div>
   </div>
+ </div>
+ <div class="panel mrecp v-coal"><div class="mrec"><div class="mrecl"><div class="pttl"><span class="mp">記録計</span><span class="tagplate">32-41</span></div><div class="tleg"><span class="lab"><i style="background:#b8321f"></i>炉内圧</span><span class="lab"><i style="background:#27407e"></i>O₂</span></div></div><div class="mrecb"><div class="tbox"><canvas id="trendDraftC"></canvas></div></div></div></div>
 </div></section>
 
     <!-- ================= 4. 給水・復水 (1・2号機と完全同一 3列 + 脱気器 DA-1 + T-BFP×2 / M-BFP C) ================= -->
@@ -630,9 +632,9 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 </div></section>
 
   <!-- ================= 6. 排煙処理 AQCS (SCR 脱硝 / ESP 4区画 / 湿式石灰石 FGD / CEMS + 12連インターロック) ================= -->
-  <section class="bop-view pps-scope" id="view-aqcs" data-noalign><div class="pk">
- <div class="pkl"><div class="pkt">
-   <div class="pkc">
+  <section class="bop-view pps-scope" id="view-aqcs" data-noalign><div class="pk pkw">
+ <div class="pkt">
+ <div class="pkc">
    <div class="panel v-aqcs">
           <div class="pttl"><span class="mp">乾式脱硝装置 SCR (NOx 規制 ≦45 ppm)</span><span class="tagplate">61-21</span></div>
           <div class="strip"><span class="nm"><span class="tno">61-22</span>出口 NOx</span><div class="bar" data-range="0,150"><div class="rz" style="left:30%;right:0"></div><div class="mk" data-bm="noxOut"></div></div><span class="dig val"><span data-bv="noxOut">22.0</span><span class="unit">ppm</span></span></div>
@@ -645,36 +647,6 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
               <div><span class="lab">注入弁</span><button data-bact="scr-nh3-dn">閉</button><button data-bact="scr-nh3-up">開</button></div>
             </div>
             <div class="kvc"><div class="kv" style="flex-direction:column;align-items:flex-end;gap:2px"><span class="lab">NH₃ 弁開度</span><span class="dig w96"><span data-bv="nh3V">68</span><span class="unit">%</span></span></div></div>
-          </div>
-        </div>
-   <div class="panel v-aqcs">
-          <div class="pttl"><span class="mp">石灰石スラリー・灰処理・CEMS 適合監視</span><span class="tagplate">62-31</span></div>
-          <div class="pps-cells" style="justify-content:space-between">
-            <div><span class="lab">石灰石制御</span><span class="brow b2"><button data-bact="fgd-lime-auto" data-bo="limeA">自動</button><button data-bact="fgd-lime-man" data-bo="limeM">手動</button></span></div>
-            <div><span class="lab">石灰石供給</span><button data-bact="fgd-lime-dn">減</button><button data-bact="fgd-lime-up">増</button></div>
-            <div><span class="lab">灰抜出</span><button data-bact="ash-evac-on" data-lens="gn" data-bo="ashOn">起動</button><button data-bact="ash-evac-off" data-bo="ashOff">停止</button></div>
-            <div><span class="lab">規制監視</span><span class="grow"><span class="ind sq" data-lens="rd" data-bo="noxHi">NOx超</span><span class="ind sq" data-lens="rd" data-bo="soxHi">SOx超</span><span class="ind sq" data-lens="rd" data-bo="dustHi">煤塵 超</span></span></div>
-          </div>
-          <div class="kv2col">
-            <div class="kv"><span class="lab">脱硝効率</span><span class="dig"><span data-bv="noxEff">90.6</span><span class="unit">%</span></span></div>
-            <div class="kv"><span class="lab">脱硫効率</span><span class="dig"><span data-bv="soxEff">97.7</span><span class="unit">%</span></span></div>
-            <div class="kv"><span class="lab">石灰石開度</span><span class="dig"><span data-bv="limePct">65</span><span class="unit">%</span></span></div>
-            <div class="kv"><span class="lab">ESP 荷電</span><span class="dig" data-cells="2"><span data-bv="espCnt">4</span><span class="unit">/4区</span></span></div>
-          </div>
-        </div>
-  </div>
-   <div class="pkc">
-   <div class="panel v-aqcs">
-          <div class="pttl"><span class="mp">湿式石灰石-石膏 脱硫装置 FGD (SOx ≦25 ppm)</span><span class="tagplate">62-21</span></div>
-          <div class="strip"><span class="nm"><span class="tno">62-22</span>出口 SOx</span><div class="bar" data-range="0,100"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="soxOut"></div></div><span class="dig val"><span data-bv="soxOut">14.0</span><span class="unit">ppm</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">62-23</span>入口 SOx</span><div class="bar" data-range="0,900"><div class="mk" data-bm="soxIn"></div></div><span class="dig val"><span data-bv="soxIn">620</span><span class="unit">ppm</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">62-24</span>吸収液 pH</span><div class="bar" data-range="3.5,7.2"><div class="rz lft" style="left:0;width:40%"></div><div class="rz" style="left:62%;right:0"></div><div class="mk" data-bm="fgdPh"></div></div><span class="dig val"><span data-bv="fgdPh">5.45</span><span class="unit">pH</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">62-25</span>石膏生成</span><div class="bar" data-range="0,20"><div class="mk" data-bm="gypTph"></div></div><span class="dig val"><span data-bv="gypTph">11.5</span><span class="unit">t/h</span></span></div>
-          <div class="pps-cells" style="justify-content:space-between">
-            <div><span class="lab">循環 P-1</span><button data-bact="fgd-cp-start-1" data-lens="gn" data-bo="fgd1On">起動</button><button data-bact="fgd-cp-stop-1" data-lens="rd" data-bo="fgd1Off">停止</button></div>
-            <div><span class="lab">循環 P-2</span><button data-bact="fgd-cp-start-2" data-lens="gn" data-bo="fgd2On">起動</button><button data-bact="fgd-cp-stop-2" data-lens="rd" data-bo="fgd2Off">停止</button></div>
-            <div><span class="lab">循環 P-3</span><button data-bact="fgd-cp-start-3" data-lens="gn" data-bo="fgd3On">起動</button><button data-bact="fgd-cp-stop-3" data-lens="rd" data-bo="fgd3Off">停止</button></div>
-            <div><span class="lab">酸化ブロワ</span><button data-bact="fgd-ox-on" data-lens="gn" data-bo="oxOn">起動</button><button data-bact="fgd-ox-off" data-lens="rd" data-bo="oxOff">停止</button></div>
           </div>
         </div>
    <div class="panel v-aqcs">
@@ -693,13 +665,37 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
           </div>
         </div>
   </div>
- </div>
- <div class="panel ilkp v-aqcs">
-      <div class="pttl"><span class="mp">インターロック</span><span class="tagplate">65-01</span></div>
-      <div class="ilkg" id="ilkGrid"></div>
-    </div>
- </div>
-  <div class="pkc">
+ <div class="pkc">
+   <div class="panel v-aqcs">
+          <div class="pttl"><span class="mp">湿式石灰石-石膏 脱硫装置 FGD (SOx ≦25 ppm)</span><span class="tagplate">62-21</span></div>
+          <div class="strip"><span class="nm"><span class="tno">62-22</span>出口 SOx</span><div class="bar" data-range="0,100"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="soxOut"></div></div><span class="dig val"><span data-bv="soxOut">14.0</span><span class="unit">ppm</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">62-23</span>入口 SOx</span><div class="bar" data-range="0,900"><div class="mk" data-bm="soxIn"></div></div><span class="dig val"><span data-bv="soxIn">620</span><span class="unit">ppm</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">62-24</span>吸収液 pH</span><div class="bar" data-range="3.5,7.2"><div class="rz lft" style="left:0;width:40%"></div><div class="rz" style="left:62%;right:0"></div><div class="mk" data-bm="fgdPh"></div></div><span class="dig val"><span data-bv="fgdPh">5.45</span><span class="unit">pH</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">62-25</span>石膏生成</span><div class="bar" data-range="0,20"><div class="mk" data-bm="gypTph"></div></div><span class="dig val"><span data-bv="gypTph">11.5</span><span class="unit">t/h</span></span></div>
+          <div class="pps-cells" style="justify-content:space-between">
+            <div><span class="lab">循環 P-1</span><button data-bact="fgd-cp-start-1" data-lens="gn" data-bo="fgd1On">起動</button><button data-bact="fgd-cp-stop-1" data-lens="rd" data-bo="fgd1Off">停止</button></div>
+            <div><span class="lab">循環 P-2</span><button data-bact="fgd-cp-start-2" data-lens="gn" data-bo="fgd2On">起動</button><button data-bact="fgd-cp-stop-2" data-lens="rd" data-bo="fgd2Off">停止</button></div>
+            <div><span class="lab">循環 P-3</span><button data-bact="fgd-cp-start-3" data-lens="gn" data-bo="fgd3On">起動</button><button data-bact="fgd-cp-stop-3" data-lens="rd" data-bo="fgd3Off">停止</button></div>
+            <div><span class="lab">酸化ブロワ</span><button data-bact="fgd-ox-on" data-lens="gn" data-bo="oxOn">起動</button><button data-bact="fgd-ox-off" data-lens="rd" data-bo="oxOff">停止</button></div>
+          </div>
+        </div>
+   <div class="panel v-aqcs">
+          <div class="pttl"><span class="mp">石灰石スラリー・灰処理・CEMS 適合監視</span><span class="tagplate">62-31</span></div>
+          <div class="pps-cells" style="justify-content:space-between">
+            <div><span class="lab">石灰石制御</span><span class="brow b2"><button data-bact="fgd-lime-auto" data-bo="limeA">自動</button><button data-bact="fgd-lime-man" data-bo="limeM">手動</button></span></div>
+            <div><span class="lab">石灰石供給</span><button data-bact="fgd-lime-dn">減</button><button data-bact="fgd-lime-up">増</button></div>
+            <div><span class="lab">灰抜出</span><button data-bact="ash-evac-on" data-lens="gn" data-bo="ashOn">起動</button><button data-bact="ash-evac-off" data-bo="ashOff">停止</button></div>
+            <div><span class="lab">規制監視</span><span class="grow"><span class="ind sq" data-lens="rd" data-bo="noxHi">NOx超</span><span class="ind sq" data-lens="rd" data-bo="soxHi">SOx超</span><span class="ind sq" data-lens="rd" data-bo="dustHi">煤塵 超</span></span></div>
+          </div>
+          <div class="kv2col">
+            <div class="kv"><span class="lab">脱硝効率</span><span class="dig"><span data-bv="noxEff">90.6</span><span class="unit">%</span></span></div>
+            <div class="kv"><span class="lab">脱硫効率</span><span class="dig"><span data-bv="soxEff">97.7</span><span class="unit">%</span></span></div>
+            <div class="kv"><span class="lab">石灰石開度</span><span class="dig"><span data-bv="limePct">65</span><span class="unit">%</span></span></div>
+            <div class="kv"><span class="lab">ESP 荷電</span><span class="dig" data-cells="2"><span data-bv="espCnt">4</span><span class="unit">/4区</span></span></div>
+          </div>
+        </div>
+  </div>
+ <div class="pkc">
    <div class="panel v-aux">
         <div class="pttl"><span class="mp">CEMS 排ガス規制 総合サマリ</span><span class="tagplate">63-11</span></div>
         <div class="strip"><span class="nm"><span class="tno">63-12</span>出口 NOx</span><div class="bar" data-range="0,100"><div class="rz" style="left:45%;right:0"></div><div class="mk" data-bm="noxAux"></div></div><span class="dig val"><span data-bv="noxOut">22.0</span><span class="unit">ppm</span></span></div>
@@ -721,8 +717,13 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
           <div style="grid-template-columns:46px !important;justify-items:center"><span class="lab">GAH 煤吹</span><button data-bact="gah-soot">作動</button></div>
         </div>
       </div>
-   <div class="panel mrecp cap v-aqcs"><div class="mrec"><div class="mrecl"><div class="pttl"><span class="mp">記録計</span><span class="tagplate">63-21</span></div><div class="tleg"><span class="lab"><i style="background:#b8321f"></i>NOx</span><span class="lab"><i style="background:#27407e"></i>SOx</span></div></div><div class="mrecb"><div class="tbox"><canvas id="trendAqcsC"></canvas></div></div></div></div>
   </div>
+ </div>
+ <div class="panel ilk12 ilkp v-aqcs">
+      <div class="pttl"><span class="mp">インターロック</span><span class="tagplate">65-01</span></div>
+      <div class="ilkg" id="ilkGrid"></div>
+    </div>
+ <div class="panel mrecp v-aqcs"><div class="mrec"><div class="mrecl"><div class="pttl"><span class="mp">記録計</span><span class="tagplate">63-21</span></div><div class="tleg"><span class="lab"><i style="background:#b8321f"></i>NOx</span><span class="lab"><i style="background:#27407e"></i>SOx</span></div></div><div class="mrecb"><div class="tbox"><canvas id="trendAqcsC"></canvas></div></div></div></div>
 </div></section>
 
   <!-- ================= 7. 系統盤 (既存 SteamSysDiag + steam-pipe.js) ================= -->
