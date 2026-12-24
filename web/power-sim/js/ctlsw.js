@@ -115,6 +115,7 @@
       if (W !== host.__w) { host.__w = W; host.style.width = W + "px"; }
     }
     function relayout() { fixWidth(); layout(); }
+    host.__fix = relayout;   // 盤を詰めて並べる時(js/board4.js)に、先に幅を決める
     if (window.ResizeObserver) new ResizeObserver(relayout).observe(host);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
     new MutationObserver(function () { layout(); }).observe(host, { subtree: true, characterData: true, childList: true });

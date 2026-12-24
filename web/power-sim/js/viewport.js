@@ -101,7 +101,7 @@
     updateMobBtn();
 
     if (useMobile) {
-      if (window.PPBoard4 && window.PPBoard4.on()) window.PPBoard4.fit(1);
+      if (window.PPBoard4 && window.PPBoard4.on()) window.PPBoard4.fit();
       if (Z.board) { Z.z = 1; Z.tx = 0; Z.ty = 0; applyFixed(); }
       board.style.clipPath = '';
       board.style.width = '';
@@ -119,17 +119,14 @@
 
     var ratio = availW / availH;
     var targetW = clamp(Math.round(BASE_H * ratio), MIN_W, MAX_W), targetH = BASE_H;
-    // 幅の狭い面を並べる盤(js/board4.js): 1 面の幅を保つため、縦長の画面ほど盤を高くする(面は横長で 4、縦横比 1.5 未満で 3)
-    if (window.PPBoard4 && window.PPBoard4.on()) {
-      var faces = ratio < 1.45 ? 3 : 4;
-      targetW = faces === 3 ? clamp(Math.round(1078 * ratio), 1400, 1570) : clamp(Math.round(BASE_H * ratio), 1620, 1680);
-      targetH = Math.max(BASE_H, Math.round(targetW / ratio));
-      window.PPBoard4.fit(faces, faces === 3 ? 0 : targetH - BASE_H);
-    }
+    // 部品を升目に詰める盤(js/board4.js): 盤の大きさは、画面の縦横比に一番大きく収まる形から決める
+    var B4 = window.PPBoard4 && window.PPBoard4.on() ? window.PPBoard4 : null;
+    if (B4) { var sz = B4.size(ratio, 72); targetW = sz.w; targetH = sz.h; }
     var scale = Math.min(availW / targetW, availH / targetH);
 
     board.style.width = targetW + 'px';
     board.style.height = targetH + 'px';
+    if (B4) B4.fit();
     Z.s = scale; Z.w = targetW; Z.h = targetH; Z.sw = availW; Z.sh = availH; Z.board = board;
     watchFixed(board);
     applyZoom();

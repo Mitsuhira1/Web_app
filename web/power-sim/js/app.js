@@ -76,6 +76,7 @@ function flash(m){
 }
 var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='', almTestUntil=0;
 var recMainC=null, recAuxC=null, recTurbC=null;
+var TREND_SPAN=1200;   // 記録紙の幅(秒)
 var hist=[]; // {t,power,press,xe,logFlux,period,rodCm,...}
 var demandMW=icDemand(currentIc);
 var MAIN_TRENDS=[
@@ -96,7 +97,18 @@ function syncMainTrendPick(){
   $$('input[data-mtrend]',el).forEach(function(cb){cb.checked=!!mainTrendOn[cb.dataset.mtrend]});
 }
 function mainTrendSeries(){return MAIN_TRENDS.filter(function(t){return mainTrendOn[t.k]})}
-function seedHist(){if(window.RbmkUI)hist=[RbmkUI.histPoint(sim.getState(),curBs())]; else hist=[]}
+var histPast=false;
+function seedHist(){
+  hist=[];histPast=false;if(!window.RbmkUI)return;
+  var st=sim.getState();hist.push(RbmkUI.histPoint(st,curBs()));histPast=currentIc==='rated'&&st.t<5&&!!(window.PPFluct&&PPFluct.past);
+}
+// 定格の初期条件は、定格で運転を続けていた状態。記録紙には、始める前の 20 分ぶんの線も入っている(計器の揺らぎは js/fluct.js と同じ物。2026-12-24)
+function seedPast(){
+  histPast=false;var st=sim.getState(),bs=curBs(),f=PPFluct.past('rbmk'),g=PPFluct.past('bop'),o=[];
+  for(var t=-TREND_SPAN;t<0;t+=10)o.push(RbmkUI.histPoint(f(st,t),g(bs,t)));
+  hist=o.concat(hist.slice(1));
+}
+function histLive(){return hist.filter(function(p){return p.t>=0})}   // 始めてからの記録(データの表)
 
 function syncUrlState(){
   if(window.PPSShell&&window.PPSShell.replaceURL){
@@ -141,7 +153,7 @@ if(mtp){
 // 制御棒の位置の指示計(セルシン): 盤に埋め込んだ角形の計器。0〜7(×100 cm)を 240° に。中心・A群・B群・全棒の 4 連。
 // 丸い計器は全号機で js/dial.js(PPDial)だけで描く(2026-12-06 ユーザーの指示。ケース・ねじ・縁・目盛り・針・ガラスの細かさは dial.js)
 function dialSVG(id,label,tag){
-  return '<div class="sy"><svg id="'+id+'" role="img" aria-label="'+label+'"></svg><div class="lab">'+label+'</div><div><span class="tagplate dialtag" style="background:var(--tag)">'+tag+'</span></div></div>'}
+  return '<div class="sy" data-u="4"><span class="lab pps-npl"><span class="tno">'+tag+'</span>'+label+'</span><svg id="'+id+'" role="img" aria-label="'+label+'"></svg></div>'}
 $('#selsynC').innerHTML=dialSVG('syNeedleC','中心','34-60')+dialSVG('syNeedleA','A群','34-61')+dialSVG('syNeedleB','B群','34-63')+dialSVG('syNeedleAll','全棒','34-65');
 ['syNeedleC','syNeedleA','syNeedleB','syNeedleAll'].forEach(function(id){PPDial.fill(id,{max:7,major:1,minor:10,unit:'×100 cm'})});
 // pumps rows
@@ -253,7 +265,6 @@ function drawLfMap(cv,lf){
       var a=(ang[q][0]+ang[q][1])/2;ctx.fillStyle='#141614';ctx.fillText(lab[q],cx[L]+Math.cos(a)*r*.55,cy+Math.sin(a)*r*.55)}
     ctx.fillText(tit[L],cx[L],cy-r-10)}
 }
-var TREND_SPAN=1200;
 function trendLabel(v,dec){var a=Math.abs(v),t=a>=1000?Math.round(a).toLocaleString('en-US'):a.toFixed(dec||0);return (v<0?'−':'')+t}
 function drawTrend(cv,series){
   var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
@@ -768,7 +779,7 @@ if(window.PPSShell&&PPSShell.attachRecData){
     getCols:function(){return mainTrendSeries().map(function(s){return {labelJa:s.label,labelEn:s.k.toUpperCase(),unit:s.unit||''}})},
     getRows:function(){
       var sers=mainTrendSeries();
-      return hist.map(function(p){
+      return histLive().map(function(p){
         var r=[p.t];
         sers.forEach(function(s){r.push(fmtRecVal(s.get(p),s.dec!=null?s.dec:1))});
         return r;
@@ -781,7 +792,7 @@ if(window.PPSShell&&PPSShell.attachRecData){
     getCols:function(){var sers=(window.RbmkUI&&RbmkUI.trendSeries)?RbmkUI.trendSeries():[];return sers.map(function(s){return {labelJa:s.label||s.k||'',labelEn:(s.label||s.k||'').toUpperCase(),unit:s.unit||''}})},
     getRows:function(){
       var sers=(window.RbmkUI&&RbmkUI.trendSeries)?RbmkUI.trendSeries():[];
-      return hist.map(function(p){
+      return histLive().map(function(p){
         var r=[p.t];
         sers.forEach(function(s){r.push(fmtRecVal(s.get(p),s.dec!=null?s.dec:1))});
         return r;
@@ -798,7 +809,7 @@ if(window.PPSShell&&PPSShell.attachRecData){
       {labelJa:'電気出力',labelEn:'OUTPUT',unit:'MW'}
     ],
     getRows:function(){
-      return hist.map(function(p){return [p.t,fmtRecVal(p.rpm||0,0),fmtRecVal(p.vac||0,1),fmtRecVal(p.vib||0,1),fmtRecVal(p.mw||0,0)]});
+      return histLive().map(function(p){return [p.t,fmtRecVal(p.rpm||0,0),fmtRecVal(p.vac||0,1),fmtRecVal(p.vib||0,1),fmtRecVal(p.mw||0,0)]});
     }
   });
 }
@@ -816,6 +827,7 @@ function advance(dt){
     sim.step(dt,timeScale);
     if(window.TroubleUI)TroubleUI._tick(sim,dt*timeScale);
     if(!mpGuest){btAcc+=dt*timeScale;if(btAcc>=BT_EVERY){btAcc=0;btRecord()}}
+    if(histPast)seedPast();
     histAcc+=dt*timeScale;
     if(histAcc>2){histAcc=0;var st=sim.getState();hist.push(RbmkUI.histPoint(st,curBs()));if(hist.length>600)hist.shift()}
   }

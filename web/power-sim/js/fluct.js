@@ -105,5 +105,6 @@ wrap("PowerPlantSim","rbmk"); wrap("RbmkBOP","bop"); wrap("PowerPlantSimPWR","pw
 wrap("PowerPlantSimSteam","steam"); wrap("PowerPlantSimGTCC","gtcc"); wrap("PowerPlantSimHydro","hydro");
 wrapProto("PwrBOP","PwrBOP","pwrBop"); wrapProto("BwrBOP","BwrBOP","bwrBop");
 wrapProto("SteamBOP","SteamBOP","steamBop"); wrapProto("HydroBOP","HydroBOP","hydroBop");
-window.PPFluct={SPEC:SPEC,wrap:wrap,wrapProto:wrapProto,patch:patch};
+window.PPFluct={SPEC:SPEC,past:function(kind){var f=new Fl(SPEC[kind]);return function(s,t){return f.apply(Object.assign({},s,{t:t}))}},   // 記録紙に始める前の線を入れる時
+  wrap:wrap,wrapProto:wrapProto,patch:patch};
 })();

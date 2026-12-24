@@ -1,130 +1,92 @@
-/* js/board4.js の盤: 幅の狭い面を並べる(2026-12-24) */
-body:not(.sim-mobile) #views.b4{display:flex;flex-flow:column wrap;align-content:flex-start;row-gap:6px;column-gap:0;padding:8px}
+/* js/board4.js の盤: 部品を升目にすき間なく詰める(2026-12-24)。置き場所は board4.js が決め、ここは部品 1 つの形だけ */
+#views.b4{--g:5px}
+body:not(.sim-mobile) #views.b4{display:flex;flex-flow:column wrap;align-content:flex-start;row-gap:4px;column-gap:0;padding:6px}
 #views.b4>.b4br{flex:0 0 100%;width:0;margin:0;padding:0}
-#views.b4 .view.b4on:is(#_,*),#views.b4 .view.b4on>:is(.vgrid,.grid):is(#_,*):is(#_,*),#views.b4 .view.b4on>.vgrid>.col:is(#_,*):is(#_,*){display:contents !important}
-#views.b4 .b4p{--vn:4}
-#views.b4 .b4p.panel{--mw:calc((100% + 6px)/var(--vn,4))}
-#views.b4 .b4p.panel:is(#_,*):is(#_,*){box-sizing:border-box;min-width:0;min-height:0;display:flex;flex-direction:column;container-type:normal;padding:5px 7px 7px}
+#views.b4 .view.b4on:is(#_,*),#views.b4 .view.b4on>:is(.vgrid,.grid):is(#_,*):is(#_,*),#views.b4 .view.b4on>:is(.vgrid,.grid)>.col:is(#_,*):is(#_,*){display:contents !important}
+#views.b4 .b4p.panel:is(#_,*):is(#_,*){box-sizing:border-box;min-width:0;display:grid !important;grid-auto-rows:1px;gap:0 5px !important;align-content:start;align-items:start;justify-items:stretch;overflow:hidden;padding:4px !important;container-type:normal}
+#views.b4 .b4p .b4m:is(#_,*):is(#_,*):is(#_,*){margin:0;min-width:0;max-width:none}
 
-/* 欄の中身は上から詰める。行の間は --g(js/board4.js の fit。盤が高い画面で少し広がる)だけで、引き伸ばして高さを埋めない */
-#views.b4 .b4p.panel:is(#_,*):is(#_,*),#views.b4 .b4p :is(.pbody,.nz,.vbox:not(.vg *)):is(#_,*):is(#_,*){gap:var(--g,6px) !important}
-#views.b4 .b4p :is(.pbody,.nz,.vbox:not(.vg *)):is(#_,*):is(#_,*){display:flex !important;flex-direction:column !important;flex-wrap:nowrap;justify-content:flex-start !important;align-items:stretch !important;padding:0 !important;margin:0 !important;flex:1 1 auto;min-height:0}
-#views.b4 .b4p.panel>.pttl:is(#_,*):is(#_,*){margin:0}
-#views.b4 .b4p .pps-cells:is(#_,*):is(#_,*){justify-content:flex-start !important;margin:0 !important}
+/* 見出し: 欄の幅いっぱいの銘板 1 枚と番号の札 */
+#views.b4 .b4p .pttl:is(#_,*):is(#_,*){display:flex;gap:4px;height:20px;flex-wrap:nowrap;align-items:center;padding:0}
+#views.b4 .b4p .pttl>.mp:is(#_,*):is(#_,*){flex:1 1 auto;min-width:0;margin:0;box-sizing:border-box}
+#views.b4 .b4p .pttl:has(.dig):is(#_,*):is(#_,*){height:24px}
 
-/* 数字の窓のます: 銘板の下に窓。1 段に --vn 個(js/board4.js が面の幅から決める)。2 つ押しの機器の組も同じますに乗せ、銘板・窓・押ボタンの縦の線をそろえる */
-.vg:is(#_,*){display:grid;grid-template-columns:repeat(var(--vn,4),minmax(0,1fr));gap:4px 6px;margin:0}
-.vc:is(#_,*):is(#_,*):is(#_,*){display:grid !important;grid-template-columns:minmax(0,1fr) !important;grid-template-rows:15px 24px !important;gap:2px !important;min-width:0;width:auto !important;margin:0 !important;padding:0 !important}
-.vc:is(#_,*):is(#_,*):is(#_,*)>.dig{width:100% !important;min-width:0 !important;height:24px !important;min-height:24px !important;font-size:14px !important;padding-left:2px !important;padding-right:4px !important;margin:0 !important;box-sizing:border-box}
+/* 数字の窓: 銘板の下に窓 */
+.vc:is(#_,*):is(#_,*):is(#_,*){display:grid !important;grid-template-columns:minmax(0,1fr) !important;grid-template-rows:15px 24px !important;gap:2px !important;min-width:0;width:auto !important;margin:0;padding:0 !important}
+.vc:is(#_,*):is(#_,*):is(#_,*)>.dig{grid-row:2;grid-column:1;width:100% !important;min-width:0 !important;height:24px !important;min-height:24px !important;font-size:14px !important;padding-left:2px !important;padding-right:4px !important;margin:0 !important;box-sizing:border-box}
 .vc:is(#_,*):is(#_,*):is(#_,*)>.dig .unit{width:30px !important;min-width:0 !important;padding:0 !important;flex:none}
 .vc:is(#_,*):is(#_,*):is(#_,*)>.pps-npl .tno{font-size:8.5px;line-height:10px;margin-right:4px}
-#views.b4 .b4p .pps-cells:is(#_,*):is(#_,*):has(>:is(.prow,.eccrow)){display:grid !important;grid-template-columns:repeat(var(--vn,4),minmax(0,1fr)) !important;gap:4px 6px !important}
-#views.b4 .b4p .pps-cells:is(#_,*):is(#_,*)>:is(.prow,.eccrow):not(:has(>button~button~button)){grid-template-columns:40px 40px !important;justify-content:center;column-gap:8px !important}
-#views.b4 .b4p .pps-cells:is(#_,*):is(#_,*)>.prow:has(>button~button~button){grid-template-columns:40px 40px 40px !important;grid-column:span 2}
-/* 左に操作の組、右のますに数字の窓を縦に積む */
-#views.b4 .b4p .b4r:is(#_,*):is(#_,*){display:flex;align-items:flex-end;justify-content:space-between;gap:6px 8px;margin:0}
-#views.b4 .b4p .b41{--vn:1;width:max(92px,calc(var(--mw) - 6px));flex:none}
-#views.b4 .b4p .b4r>.strip.up{flex:1;min-width:0}
-/* 押ボタンの組の右の空いたますに、数字の窓を入れる */
-#views.b4 .b4p .pbody:has(>.pps-cells+.vbox):is(#_,*):is(#_,*){display:grid !important;grid-template-columns:repeat(var(--vn),minmax(0,1fr));gap:var(--g,6px) 6px !important;align-items:end !important;align-content:start}
-#views.b4 .b4p .pbody:has(>.pps-cells+.vbox)>.pps-cells:is(#_,*):is(#_,*){--vn:3;grid-column:span 3}
-#views.b4 .b4p .pbody:has(>.pps-cells+.vbox)>.vbox{--vn:1;grid-column:span 1}
-#views.b4 .b4p .pbody:has(>.pps-cells+.vbox .vc+.vc)>.pps-cells:is(#_,*):is(#_,*){--vn:2;grid-column:span 2}
-#views.b4 .b4p .pbody:has(>.pps-cells+.vbox .vc+.vc)>.vbox{--vn:2;grid-column:span 2}
 
-/* 帯指示計: 短い帯をすき間なく積む(名前 | 帯 | 窓)。窓の左端はますの一番右の列にそろえる */
-#views.b4 .b4p .b4s{display:flex;flex-direction:column;gap:var(--g,6px);grid-column:1/-1}
-#views.b4 .b4p .strip:is(#_,*):is(#_,*){margin:0;gap:6px;align-items:center}
-#views.b4 .b4p .strip>.nm:is(#_,*):is(#_,*){width:var(--nm,136px);min-width:0;flex:none;font-size:12px}
-#views.b4 .b4n:not(:has(.trend)){--nm:118px}   /* 幅の狭い面は、名前を詰めて帯を長く */
-#views.b4 .b4n .strip>.nm:is(#_,*):is(#_,*):is(#_,*){font-size:11px}
-#views.b4 .b4p .strip>.bar:is(#_,*):is(#_,*){flex:1;min-width:0}
-#views.b4 .b4p .strip>.dig.val:is(#_,*):is(#_,*){width:calc((100% + 6px)/var(--vn,4) - 6px);min-width:0;flex:none;box-sizing:border-box;padding-left:2px !important;padding-right:4px !important}
+/* 帯の指示計: 銘板(幅いっぱい)の下に、帯と数字の窓 */
+#views.b4 .b4p .strip:is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(0,1fr) calc(50% - 2.5px);grid-template-rows:15px 24px;gap:2px 5px;align-items:stretch}
+#views.b4 .b4p .strip>.nm:is(#_,*):is(#_,*){grid-column:1/-1;width:auto;box-sizing:border-box;height:15px;line-height:13px;padding:0 3px;text-align:center;overflow:hidden;
+  background:linear-gradient(180deg,#f4f1e4,#dcd8c6);color:#151515;border:1px solid #1a1a1a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.45);font-size:10px;font-weight:400}
+#views.b4 .b4p .strip>.nm .tno:is(#_,*):is(#_,*){font-size:8.5px;line-height:10px;margin-right:5px}
+#views.b4 .b4p .strip>.bar:is(#_,*):is(#_,*){min-width:0;width:auto;height:24px;margin:0;align-self:stretch}
+#views.b4 .b4p .strip>.dig.val:is(#_,*):is(#_,*){width:auto;min-width:0;height:24px;box-sizing:border-box;padding-left:2px !important;padding-right:4px !important;margin:0}
 #views.b4 .b4p .strip>.dig.val .unit:is(#_,*):is(#_,*){width:30px;min-width:0}
-#views.b4 .b4p .nsc:is(#_,*):is(#_,*){margin:-2px calc((100% + 6px)/var(--vn,4) + 10px) 0 calc(var(--nm,136px) + 16px)}
-/* 調節計の横など、幅の無い所の帯指示計: 名前は帯の上 */
-#views.b4 .b4p .strip.up:is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:2px 6px}
-#views.b4 .b4p .strip.up>.nm:is(#_,*):is(#_,*){grid-column:1/-1;width:auto;line-height:14px}
-#views.b4 .b4p .strip.up>.dig.val:is(#_,*):is(#_,*){width:92px}
 
-/* ===== 1号機 ===== */
-/* 主操作盤 */
-#views.b4 #main-c .vbox:is(#_,*):is(#_,*){display:block !important;margin:4px 0 0 !important;border:0;padding:0}
-#views.b4 #main-c .grid>.col>.panel:not(:has(.trend)):is(#_,*):is(#_,*){flex:1 0 auto !important;display:flex;flex-direction:column;justify-content:space-between}
-#views.b4 #main-c .grid>.col:has(.trend)>.panel:not(:has(.trend)):is(#_,*):is(#_,*):is(#_,*){flex:0 0 auto !important}
-#views.b4 #main-c #tilesC:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr)) !important;width:auto;margin:2px 0 0}
-#views.b4 #main-c #stripsC{display:flex;flex-direction:column;gap:5px}
-#views.b4 #main-c .edsr:is(#_,*):is(#_,*):is(#_,*){display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;align-items:end;margin-top:4px !important}
-#views.b4 #main-c .edsr>div:first-child>.lab{font-size:9px !important}
-#views.b4 #main-c .eccwrap:is(#_,*){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#views.b4 #main-c .eccwrap>.ecc3{--vn:3;grid-column:span 3}
-#views.b4 #main-c .eccsum{--vn:1}
-#views.b4 #main-c .grid>.col:nth-child(1){--vn:3 !important}
-#views.b4 #main-c .grid>.col:nth-child(3){--vn:4 !important}
-/* 制御棒(34-01): 左に押ボタン 2 段、右に切替スイッチとその下の窓。左右の下端をそろえて 1 枚の面に収める */
-body:not(.sim-mobile) #views.b4 #main-c .grid>.col>.panel:has(>.rodcells):is(#_,*):is(#_,*):is(#_,*){display:grid !important;grid-template:auto auto auto auto/max-content max-content max-content 1fr max-content;gap:3px 8px;align-content:start}
-body:not(.sim-mobile) #views.b4 #main-c .panel>.pps-cells.rodcells:is(#_,*):is(#_,*):is(#_,*){display:contents !important}
-body:not(.sim-mobile) #views.b4 #main-c .panel:has(>.rodcells)>.pttl:is(#_,*){grid-area:1/1/2/-1}
-body:not(.sim-mobile) #views.b4 #main-c .rodcells>:nth-child(1){grid-area:2/1}
-body:not(.sim-mobile) #views.b4 #main-c .rodcells>:nth-child(2){grid-area:2/2}
-body:not(.sim-mobile) #views.b4 #main-c .rodcells>:nth-child(3){grid-area:3/1/5/3;align-self:end}
-body:not(.sim-mobile) #views.b4 #main-c .rodcells>.rbk:is(#_,*):is(#_,*):is(#_,*){grid-area:3/3/5/4;align-self:end}
-body:not(.sim-mobile) #views.b4 #main-c .rodcells>:nth-child(5){grid-area:2/4/4/5;justify-self:end;align-self:start}
-body:not(.sim-mobile) #views.b4 #main-c .rodcells>:nth-child(6){grid-area:2/5/4/6;align-self:start}
-body:not(.sim-mobile) #views.b4 #main-c .kvg.rodworth:is(#_,*):is(#_,*):is(#_,*){grid-area:4/4/5/6;--vn:2;margin:0 !important}
-#views.b4 .b4p .eccrow>.dig:is(#_,*):is(#_,*):is(#_,*){width:100% !important;min-width:0 !important;justify-self:stretch}
-/* 核計装・局所出力 */
-#views.b4 .b4p .nlc .g6>.grow:is(#_,*):is(#_,*):is(#_,*){grid-template-columns:repeat(3,max-content);gap:3px 2px !important}
-#views.b4 .b4p .nlc.pps-cells:is(#_,*):is(#_,*):has(>.g6){justify-content:space-between !important;column-gap:2px !important;flex-wrap:nowrap}
-/* 物理起動(11-71): 左に押ボタンと灯、右の 2 ますに数字の窓を積む */
-#views.b4 .su4 .sul{flex:1;display:flex;flex-direction:column;gap:var(--g,6px)}
-#views.b4 .b4p .su4:is(#_,*):is(#_,*):is(#_,*){align-items:flex-start;column-gap:6px}
-#views.b4 .b4p .tleg:is(#_,*):is(#_,*){display:flex;flex-wrap:wrap;gap:2px 14px;margin:0}
-#views.b4 .b4p .tleg .lab:is(#_,*){font-size:11px;gap:4px}
-#views.b4 .ilkg:is(#_,*):is(#_,*){grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g,6px) 2px}
-#views.b4 .b4w .ilkg:is(#_,*):is(#_,*){grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--g,6px) 6px}
-#views.b4 .ilkg>div{gap:2px}
-#views.b4 .ilkg>div>.pps-npl{height:36px;min-height:0;line-height:10px !important}
-#views.b4 #view-lfd .lfrow:is(#_,*){gap:6px}
-#views.b4 #view-lfd .lfrow .lfb:is(#_,*){flex:1;min-width:0;gap:3px;--vn:2}
-#views.b4 #view-lfd .lfmap .lfh{display:none}   /* 上部・下部の字はすぐ上の図にある */
-#views.b4 #view-lfd .lfq:is(#_,*):is(#_,*){display:block !important}
-#views.b4 #view-lfd .lfmap .tbox{margin:0}
-#views.b4 #view-lfd .lfwrap:is(#_,*){display:flex;flex-direction:column;align-items:stretch;gap:var(--g,6px);padding:0}
-#views.b4 #view-lfd .lfwrap>.lfb{gap:2px}
-.lfd4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.lfd4>div{display:flex;flex-direction:column;align-items:center;gap:1px}
-.lfd4 svg{width:100%;aspect-ratio:1;display:block}
-/* 昇速制御(53-01): 切替スイッチ 2 つと調節計 2 つを上に、弁の切替と TG 停止・復帰を下の段に */
-#views.b4 #view-turb .pbody>div:has(>.tzc):is(#_,*){display:grid !important;grid-template-columns:max-content 1fr;grid-template-rows:auto auto auto 1fr;gap:var(--g,6px) 14px !important;margin:0 !important;flex:1 1 auto !important}
-#views.b4 #view-turb .pbody>div>.tzc.pps-cells:is(#_,*):is(#_,*){display:contents !important}
-#views.b4 #view-turb .pbody>div>.ma-bank{grid-area:1/2/3/3;justify-self:end;align-self:stretch}
-#views.b4 #view-turb .tzc>:nth-child(4):is(#_,*):is(#_,*){grid-area:3/2/4/3;justify-self:start}
-/* 発電機(54-01) */
-#views.b4 #view-turb .gdials .lab{text-align:center;min-width:0}
-#views.b4 #view-turb .genlow:is(#_,*){gap:12px;align-items:flex-start}
-#views.b4 #view-turb .genlow .gsw{flex:1;min-width:0;align-items:stretch;gap:var(--g,6px);--vn:2}
-/* 給水・タービン */
-#views.b4 #view-turb .kv.kvr>.dig:is(#_,*):is(#_,*){width:calc((100% + 6px)/var(--vn,4) - 6px) !important;min-width:0 !important}
-#views.b4 #view-fuel .b4p:has(.fzc.winb){--vn:3 !important}
-/* 停止時冷却(36-01): ループの組の右のますに温度の窓を積む */
-#views.b4 #view-fuel .vbox:has(>.fzc.winb):is(#_,*):is(#_,*){display:grid !important;grid-template-columns:repeat(var(--vn),minmax(0,1fr)) !important;gap:6px !important;align-items:start !important}
-#views.b4 #view-fuel .fzc.winb:is(#_,*):is(#_,*){--vn:2;grid-column:span 2 !important;display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:6px !important}
-#views.b4 #view-fuel .fzc.winb+.vg{--vn:1}
-#views.b4 #view-fuel .fcbox{background:#585d55;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}   /* 炉心図は盤に埋め込んだ 1 枚の表示盤 */
-#views.b4 #main-c .grid>.col:first-child .nuc-sep{display:none}
-#views.b4 #view-turb .kv.kv4:is(#_,*):is(#_,*){gap:6px;justify-content:space-between}
-#views.b4 #view-turb .kv.kv4>.lab:is(#_,*):is(#_,*){margin:0}
-#views.b4 #view-turb .kv.kv4>.dig:is(#_,*):is(#_,*){width:112px !important;min-width:0 !important;flex:none}
-#views.b4 .vc>.dig:is(#_,*):is(#_,*):is(#_,*){grid-row:2;grid-column:1}
-/* 記録・保守: 収支は名前を左端、窓を右側いっぱいに。中央に寄せて左右を空けない(幅は言語で変わらない) */
-.b4page #aux-c .kvc:has(.yenw):is(#_,*){grid-template-columns:minmax(0,2fr) minmax(190px,3fr);margin:2px 0;padding:0 4px}
-body.sim-mobile #views.b4 .b4p :is(.vc,.strip)>.dig .unit:is(#_,*):is(#_,*):is(#_,*):is(#_,*){width:26px !important}
-body.sim-mobile #views.b4 .b4p :is(.vc,.strip)>.dig:is(#_,*):is(#_,*):is(#_,*):is(#_,*){overflow:hidden}
-/* スマホ: 面は縦に積む。中の並びは盤と同じ(ます 4 つ)で、画面の幅に収める */
-body.sim-mobile #views.b4 .b4p .pbody:is(#_,*):is(#_,*):is(#_,*){flex-wrap:nowrap !important}
-body.sim-mobile #views.b4 #main-c .pps-cells.rodcells:is(#_,*):is(#_,*):is(#_,*){display:flex !important;flex-wrap:wrap;gap:6px 8px !important}
-body.sim-mobile #views.b4 #view-lfd :is(.lfrow,.lfwrap):is(#_,*):is(#_,*):is(#_,*){align-items:stretch;gap:6px}
-body.sim-mobile #views.b4 #view-lfd .lfrow:is(#_,*):is(#_,*):is(#_,*){flex-direction:row}
-body.sim-mobile #views.b4 #view-lfd .strip .nm:is(#_,*):is(#_,*){width:var(--nm,120px)}
-body.sim-mobile #views.b4 .b4p{--nm:120px}
+/* 押ボタン・灯の組: 銘板は組の幅いっぱい、ボタンは左右いっぱいに等間隔 */
+#views.b4 .b4p :is(.prow,.eccrow,.pps-cells>div).b4m:is(#_,*):is(#_,*):is(#_,*){justify-content:space-between;gap:2px 4px !important}
+#views.b4 .b4p .b4m>:is(.brow,.grow,.pps-box):is(#_,*):is(#_,*):is(#_,*):is(#_,*){justify-content:space-between !important;width:100%}
+#views.b4 .b4p .pps-cells>div.b4m:has(>:is(.pps-box,.grow,.brow,.pps-sel,.pps-pistol)):is(#_,*):is(#_,*):is(#_,*){grid-template-columns:minmax(max-content,1fr) !important}
+#views.b4 .b4p .b4m .pps-sel:is(#_,*):is(#_,*){justify-self:stretch;width:100% !important;box-sizing:border-box}
+#views.b4 .b4p :is(.prow,.eccrow)>.dig:is(#_,*):is(#_,*):is(#_,*){width:100% !important;min-width:0 !important;justify-self:stretch}
+
+/* 切替スイッチ・非常停止・灯 */
+#views.b4 .b4p .b4m:not(.pps-guard) .pps-npl:not(.pps-guard *):is(#_,*):is(#_,*),#views.b4 .b4p .b4m:is(.prow,.eccrow,.pps-cells>div)>:first-child:not(button,.pps-sel,.pps-box):is(#_,*):is(#_,*){overflow:hidden;width:0 !important;min-width:100% !important}
+/* 丸い計器: 銘板の下に計器 */
+#views.b4 .b4p :is(.sy,.gdials>div,.syncwrap):is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(0,1fr);gap:2px;width:auto;text-align:center;padding:0}
+#views.b4 .b4p :is(.sy,.gdials>div,.syncwrap) svg:is(#_,*):is(#_,*){width:100%;max-width:none;height:auto;aspect-ratio:1;display:block;margin:0 auto}
+#views.b4 .b4p :is(.syncwrap,.sy) svg:is(#_,*):is(#_,*):is(#_,*){width:100%;max-width:117px;height:117px}   /* 丸い計器は全部同じ大きさ */
+#views.b4 .b4p :is(.gdials>div,.syncwrap)>.lab:is(#_,*):is(#_,*){grid-row:1;height:15px;line-height:13px;margin:0;padding:0;font-size:10px;
+  background:linear-gradient(180deg,#f4f1e4,#dcd8c6);color:#151515;border:1px solid #1a1a1a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.45)}
+.pps-npl .tno{font-size:8.5px;line-height:10px;margin-right:4px}
+/* 対数の指示計(核計装): 目盛の数字は帯の真下 */
+#views.b4 .b4p .ngrp:is(#_,*):is(#_,*){display:grid;gap:1px}
+#views.b4 .b4p .nsc:is(#_,*):is(#_,*){margin:0 calc(50% + 14px) 0 12px;font-size:8.5px;line-height:10px;height:10px}
+#views.b4 .b4p .logstrip:is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(0,1fr) calc((100% - 10px)/3);grid-template-rows:15px 24px;gap:2px 5px;height:41px}
+#views.b4 .b4p .logstrip>.lab:is(#_,*):is(#_,*){grid-column:1/-1;width:auto;height:15px;line-height:13px;text-align:center;font-size:10px;box-sizing:border-box;
+  background:linear-gradient(180deg,#f4f1e4,#dcd8c6);color:#151515;border:1px solid #1a1a1a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.45)}
+#views.b4 .b4p .logstrip>.dig.val:is(#_,*):is(#_,*){width:auto;height:24px;padding-left:2px !important;padding-right:4px !important}
+/* 記録紙・図 */
+#views.b4 .b4p .tbox:is(#_,*):is(#_,*){height:132px !important;min-height:0;box-sizing:border-box;overflow:hidden}
+#views.b4 .b4p .tbox>canvas:is(#_,*):is(#_,*){display:block;width:100%;height:100%}
+#views.b4 .b4p .tbox:has(>#lfMapC):is(#_,*):is(#_,*){height:190px !important}
+#views.b4 .b4p :is(.tleg,.mtpick):is(#_,*):is(#_,*){display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:4px;height:14px;padding:0;overflow:hidden}
+#views.b4 .b4p :is(.tleg .lab,.mtpick label):is(#_,*):is(#_,*){font-size:10px;gap:3px;letter-spacing:0;white-space:nowrap;line-height:14px;height:14px;min-width:0 !important;flex:0 0 auto}
+#views.b4 .b4p .tleg:is(#_,*):is(#_,*){display:grid;grid-template-columns:var(--c);gap:0 4px}
+#views.b4 .b4p .tleg i:is(#_,*):is(#_,*){width:11px;height:3px;flex:none}
+#views.b4 .b4p .cmap:is(#_,*):is(#_,*){background:#585d55;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);aspect-ratio:1/1;box-sizing:border-box}
+#views.b4 .b4p .cmap>canvas{display:block;width:100%;height:100%;object-fit:contain}
+#views.b4 .b4p .fcbox:is(#_,*):is(#_,*){background:#585d55;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);height:auto;aspect-ratio:1/1;container-type:size}
+#views.b4 .b4p .cask:is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;padding:0;border:0;background:none}
+#views.b4 .b4p .cask>.lab:is(#_,*):is(#_,*):is(#_,*){justify-self:stretch;width:auto !important;min-width:0 !important}
+/* 警報窓 */
+#views.b4 .b4p #tilesC:is(#_,*):is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr)) !important;grid-auto-rows:minmax(0,1fr);width:auto;height:142px;box-sizing:border-box}
+#views.b4 .b4p #tilesC .tile:is(#_,*):is(#_,*){line-height:1.25;overflow:hidden}
+/* 調節計: 並んだ部品の高さまで伸びる */
+#views.b4 .b4p .ma.b4m:is(#_,*):is(#_,*){width:auto;height:178px}
+#views.b4 .b4p .ma.b4m>:is(.ma-tag,.ma-mw,.ma-row){align-self:center}
+#views.b4 .b4p .f4:is(#_,*):is(#_,*){display:flex;justify-content:space-between;gap:4px}
+/* 記録・保守 */
+#views.b4 .b4p .pttl:has(>button):is(#_,*):is(#_,*){height:40px}
+#views.b4 .b4p .t9:is(#_,*):is(#_,*){height:360px;min-height:0;flex:none}
+#views.b4 .b4p :is(.logholder,.almhist-wrap):is(#_,*):is(#_,*){height:190px;min-height:0;box-sizing:border-box}
+#views.b4 .b4p .kvsep:is(#_,*):is(#_,*){display:none}
+.vc:is(#_,*):is(#_,*):is(#_,*)>.dig.yenw{padding-left:9px !important}
+/* インターロック: 名前と条件の銘板は全部同じ高さ、つまみの高さをそろえる */
+#views.b4 .b4p .ilkg>div:is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:38px auto;gap:2px;justify-items:stretch}
+#views.b4 .b4p .ilkg>div>.pps-npl:is(#_,*):is(#_,*){height:38px !important;min-height:0;box-sizing:border-box;padding:0 2px !important}
+#views.b4 .b4p .ilkg>div .pps-sel:is(#_,*):is(#_,*){width:100% !important}
+#views.b4 .b4p #tilesC .tile:is(#_,*):is(#_,*){padding:0;letter-spacing:0}
+/* 出力レンジの灯は 1 系統 6 個を横 1 列に */
+#views.b4 .b4p .g6>.grow:is(#_,*):is(#_,*){display:grid;grid-template-columns:repeat(6,max-content);justify-content:space-between !important}
+#views.b4 .b4p .tgb:is(#_,*):is(#_,*){display:flex;flex-wrap:nowrap;justify-content:space-around;gap:6px !important}
+#views.b4 .b4p .annb:is(#_,*):is(#_,*){display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:4px !important}
+#views.b4 .b4p .mtpick input:is(#_,*):is(#_,*){width:11px;height:11px;margin:0}
+#views.b4 .b4p #tilesC .tile[data-tile="MCP_VIB"]:is(#_,*):is(#_,*){font-size:11px;letter-spacing:-.03em}
+/* スマホ: 警報の札は幅が狭いので、5 文字の札も 2 行に収まる大きさに */
+body.sim-mobile #views.b4 .b4p #tilesC .tile:is(#_,*):is(#_,*):is(#_,*){font-size:10px;padding:0;letter-spacing:0}
+body.sim-mobile #views.b4 .b4p #tilesC .tile[data-tile="MCP_VIB"]:is(#_,*):is(#_,*):is(#_,*){font-size:9px;letter-spacing:-.1em}
+html:is([lang="ru"],[data-fl="ru"]) body.sim-mobile #views.b4 .b4p #tilesC .tile:is(#_,*):is(#_,*):is(#_,*){font-size:8px;letter-spacing:-.08em}
