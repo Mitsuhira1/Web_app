@@ -46,6 +46,7 @@
   // ---------- 盤 1: 主蒸気 (21-21) ----------
   function pSteam(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
+    PPValves.warmDraw(m, [[944, 22], [1030, 22], [1140, 22]]);   // 主蒸気管の暖管の監視
     tag("蒸気発生器 SG 1〜4", 12, 6, "sec"); tag("格納容器貫通・MSIV", 478, 6, "sec"); tag("タービン・復水器", 792, 6, "sec");
     m.raw('<rect x="14" y="24" width="444" height="362" fill="none" stroke="#767a70" stroke-width="1.5" stroke-dasharray="7 5"/>');
     note("格納容器 CV-1", 448, 370, "ra");
@@ -258,7 +259,7 @@
           ["df", "ダンプ", 0, 4000, "#2f7a3e"], ["arv", "逃がし弁", 0, 4000, "#8a5a14"]
         ] },
         valves: [["msiv1", "MSIV-1"], ["msiv2", "MSIV-2"], ["msiv3", "MSIV-3"], ["msiv4", "MSIV-4"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"]],
-        lamps: [["msivAll", "MSIV 全開", "rd"], ["arvAuto", "逃がし 自動", "gn"], ["p14", "P-14 隔離", "rd"], ["tgRun", "TG 運転", "rd"]],
+        lamps: [["msivAll", "MSIV 全開", "rd"], ["arvAuto", "逃がし 自動", "gn"], ["p14", "P-14 隔離", "rd"], ["tgRun", "TG 運転", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "調節弁・隔離状態", rightPlate: "21-25", secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "msByp", "msDrn", "arvB1", "arvB2", "arvB3", "arvB4"] },
       { name: "主給水", short: "主給水", plate: "22-21", grp: "T", dialTitle: "主給水 計器", build: pFeed, ma: ["fw"], seams: [502, 856],
         dials: [
@@ -389,6 +390,8 @@
       ind.chgOpen = sim.pvPos("chg") > 0.95;
       ind.htrOn = P.htr;
       ind.sprOn = (st.pressurizerSprayFrac || 0) > 0.05;
+      ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
+      PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
       return { d: D, m: Mm, s: S, v: V, p: P, dial: dial, ind: ind };
     }
   };

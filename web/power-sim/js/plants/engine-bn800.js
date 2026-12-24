@@ -593,6 +593,7 @@
     a.NA_LEAK2 = this.naLeakT.some(function (x, k) { return x > 60 && this.naLeak2[k] * (1 - this.loop2Drain_[k]) > 0; }, this);   // 漏えい検出器 (約 1 分後)
     a.NA_FREEZE = this.tCold < 150 || this.secCold.some(function (x) { return x < 150; });
     if (this.pvAlarmMap) this.pvAlarmMap(a);
+    a.MS_THERM = !!(this._bnWarm && this._bnWarm.therm);
     a.WATER_HAMMER = !!(this._bnWarm && this._bnWarm.hammer > 0.2);
     a.FWP_DAMAGE = !!(this.fwpBroken && this.fwpBroken.some(Boolean));
     if (this.azActive) return;

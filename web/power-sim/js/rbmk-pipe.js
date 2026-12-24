@@ -130,6 +130,7 @@
     note("軸受温度", 32, 284); dig("brgt", "℃", 32, 298, 106, 3);
     note("振動", 152, 284); dig("tvib", "mm/s", 152, 298, 106, 3, 1);
     m.strip("tvib", 32, 336, 226, "0", "10", "mm/s", 0.71);
+    PPValves.warmDraw(m, [[312, 286], [312, 334], [410, 112]]);   // 主蒸気管の暖管の監視
     // バイパスダンプ
     p([[324, 72], [324, 272], [470, 272]], C.steam, 6, false, [[0, 0.72]]);
     m.valve("dump", 324, 174, "v", true); tag("ダンプ弁", 340, 152);
@@ -644,6 +645,7 @@
     var mb = bs.msByp || { p: 0, t: null }, md = bs.msDrn || { p: 0, t: null }, mf = bs.fwMfv || { p: 0, t: null };
     V.msbyp = { pos: mb.p, go: mb.t }; V.msdrn = { pos: md.p, go: md.t }; V.fwmfv = { pos: mf.p, go: mf.t };
     V.dump = cvv("dump", bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.3, 0, 1) : bs.dump.man);
+    PPValves.warmVals(D, bs.msWarm);
     D.rpm = f0(cl(bs.tb.rpm, 0, 9999)); dialVal.rpm = bs.tb.rpm;
     D.mw = f0(cl(s.electricMW || 0, 0, 9999));
     dialVal.vac = cl(bs.cond.vac + n("vac", 0.15, 5), 0, 99.9); D.vac = fd(dialVal.vac, 1); Mm.vac = dialVal.vac / 100;

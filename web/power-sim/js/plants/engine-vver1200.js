@@ -618,6 +618,7 @@
     a.GR10_LO = this.rod[9] < 0.15 && this.armOn;
     a.RHR_OVERPRESS = !!this._rhrOver;
     if (this.pvAlarmMap) this.pvAlarmMap(a);
+    a.MS_THERM = !!(this._vvWarm && this._vvWarm.therm);
     a.WATER_HAMMER = !!(this._vvWarm && this._vvWarm.hammer > 0.2);
     a.GCN_DAMAGE = !!(this.gcnBroken && this.gcnBroken.some(Boolean));
     a.FWP_DAMAGE = !!(this.fwpBroken && this.fwpBroken.some(Boolean));

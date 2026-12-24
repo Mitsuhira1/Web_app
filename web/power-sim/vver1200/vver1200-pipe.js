@@ -115,6 +115,7 @@
     m.valve("gv", 1088, 148, "h", true, 8); tag("加減弁", 1088, 166, "ca");
     m.raw('<path d="M1132 118 L1236 96 V200 L1132 178 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2.5"/>');
     tag("タービン", 1184, 140, "eq ca");
+    PPValves.warmDraw(m, [[1056, 250], [1140, 250], [1054, 54]]);   // 主蒸気管の暖管の監視
     // БРУ-К + СПОТ
     p([[1036, 148], [1036, 214], [1174, 214]], C.steam, 5, false, [[1, 0.7]]);
     m.valve("bruk", 1106, 214, "h", true, 7); tag("БРУ-К", 1106, 230, "ca"); m.arrow(1182, 214, "r", C.steam);
@@ -213,7 +214,7 @@
           ["fwt", "給水流量", 0, 7000, "#2f7a3e"], ["mw", "電気出力", 0, 1300, "#8a5a14"]
         ] },
         valves: [["bzok1", "БЗОК-1"], ["bzok2", "БЗОК-2"], ["bzok3", "БЗОК-3"], ["bzok4", "БЗОК-4"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"], ["spotV", "СПОТ 弁"], ["mfv", "ミニマムフロー"], ["fiv1", "ПГ-1 給水"], ["fiv2", "ПГ-2 給水"], ["fiv3", "ПГ-3 給水"], ["fiv4", "ПГ-4 給水"], ["fwpD1", "ПЭН-1 吐出"], ["fwpD2", "ПЭН-2 吐出"], ["fwpD3", "ПЭН-3 吐出"]],
-        lamps: [["msAll", "БЗОК 全開", "rd"], ["fivAll", "給水隔離 全開", "rd"], ["fpRun", "ПЭН 運転", "rd"], ["spotOn", "СПОТ 作動", "am"], ["whAlm", "水撃警報", "rd"]],
+        lamps: [["msAll", "БЗОК 全開", "rd"], ["fivAll", "給水隔離 全開", "rd"], ["fpRun", "ПЭН 運転", "rd"], ["spotOn", "СПОТ 作動", "am"], ["whAlm", "水撃警報", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "蒸気・給水 弁操作", rightPlate: "37-25",
         secValves: ["bzok1", "bzok2", "bzok3", "bzok4", "msByp", "msDrn", "spotV", "fiv1", "fiv2", "fiv3", "fiv4", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv"] },
       { name: "復水・循環水", short: "復水・循環水", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCond, ma: [], seams: [432, 862],
@@ -287,6 +288,8 @@
       ind.cpOn = !!(S.cp0.on || S.cp1.on || S.cp2.on);
       ind.vacOk = (st.vacuum || 0) >= 85;
       ind.tgRun = !st.tgTripped && (st.rpm || 0) > 1500;
+      ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
+      PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
       return { d: D, m: Mm, s: S, v: V, dial: dial, ind: ind };
     }
   };

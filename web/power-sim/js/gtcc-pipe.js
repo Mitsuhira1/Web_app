@@ -89,6 +89,7 @@
   // ---------- 盤 2: HRSG 蒸気・復水器・循環水 (52-21 案C統合) ----------
   function pSteamCw(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
+    PPValves.warmDraw(m, [[592, 8], [678, 8], [788, 8]]);   // 主蒸気管の暖管の監視
     tag("排熱回収ボイラ HRSG", 12, 6, "sec"); tag("三重圧蒸気・蒸気タービン", 416, 6, "sec"); tag("復水器・循環水系 CW", 910, 6, "sec");
 
     // 左: HRSG 本体(HP/IP/LP ドラム＋3 色伝熱管群＋回収熱＋HP 蒸気圧)
@@ -189,7 +190,7 @@
           ["lpf", "低圧蒸気", 0, 200, "#2f7a3e"], ["cp", "復水器圧力", 0, 20, "#8a5a14"]
         ] },
         valves: [["hpSV", "HP 止め弁"], ["hpBypW", "暖管バイパス"], ["stDrn", "ドレン弁"], ["ipSV", "IP 止め弁"], ["lpSV", "LP 止め弁"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"]],
-        lamps: [["hpOp", "HP弁 開", "rd"], ["ipOp", "IP弁 開", "rd"], ["lpOp", "LP弁 開", "rd"], ["cwOn", "CW 通水", "rd"], ["vacOk", "真空 正常", "gn"], ["stRun", "ST 運転", "rd"]],
+        lamps: [["hpOp", "HP弁 開", "rd"], ["ipOp", "IP弁 開", "rd"], ["lpOp", "LP弁 開", "rd"], ["cwOn", "CW 通水", "rd"], ["vacOk", "真空 正常", "gn"], ["stRun", "ST 運転", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "弁 状態・運転条件", rightPlate: "53-21",
         secValves: ["hpSV", "hpBypW", "stDrn", "ipSV", "lpSV", "cwD1", "cwD2"] }
     ],
@@ -240,6 +241,8 @@
       ind.cwOn = !!(S.cwp0.on || S.cwp1.on);
       ind.vacOk = (st.condPressureKPa || 101) < 15;
       ind.stRun = !st.stTripped && (st.stPowerMW || 0) > 5;
+      ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
+      PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
       return { d: D, m: Mm, s: S, v: V, p: P, dial: dial, rec: rec, ind: ind };
     }
   };

@@ -39,6 +39,7 @@
   // ---------- 盤 1: 主蒸気 (61-21) ----------
   function pSteam(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
+    PPValves.warmDraw(m, [[958, 22], [1044, 22], [1154, 22]]);   // 主蒸気管の暖管の監視
     tag("原子炉・格納容器 PCV", 12, 6, "sec"); tag("主蒸気隔離弁 MSIV", 484, 6, "sec"); tag("タービン・バイパス・復水器", 792, 6, "sec");
     m.raw('<rect x="16" y="28" width="444" height="358" fill="none" stroke="#767a70" stroke-width="1.5" stroke-dasharray="7 5"/>');
     note("格納容器 PCV", 450, 32, "ra");
@@ -202,7 +203,7 @@
           ["bf", "バイパス流量", 0, 4000, "#2f7a3e"], ["rl", "逃し安全弁", 0, 4000, "#8a5a14"]
         ] },
         valves: [["msivI1", "MSIV-1 内"], ["msivO1", "MSIV-1 外"], ["msivI2", "MSIV-2 内"], ["msivO2", "MSIV-2 外"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"]],
-        lamps: [["msivIn", "内側 全開", "rd"], ["msivOut", "外側 全開", "rd"], ["srvShut", "SRV 閉", "gn"], ["pOk", "圧力 正常", "gn"], ["tgRun", "TG 運転", "rd"], ["bypOp", "バイパス 開", "rd"]],
+        lamps: [["msivIn", "内側 全開", "rd"], ["msivOut", "外側 全開", "rd"], ["srvShut", "SRV 閉", "gn"], ["pOk", "圧力 正常", "gn"], ["tgRun", "TG 運転", "rd"], ["bypOp", "バイパス 開", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "MSIV・SRV 状態", rightPlate: "61-25",
         secValves: ["msivI1", "msivO1", "msivI2", "msivO2", "msivI3", "msivO3", "msivI4", "msivO4", "msByp", "msDrn", "srv1", "srv2", "srv3", "srv4"] },
       { name: "給水", short: "給水", plate: "62-21", grp: "T", dialTitle: "給水 計器", build: pFeed, ma: ["fw"], seams: [516, 852],
@@ -300,6 +301,8 @@
       ind.rcicRun = !!st.rcicRun;
       ind.lvlL2 = (st.waterLevelM || 0) < -1.0;
       ind.stmOk = st.pressureMPa >= 1.0;
+      ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
+      PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
       return { d: D, m: Mm, s: S, v: V, dial: dial, ind: ind };
     }
   };

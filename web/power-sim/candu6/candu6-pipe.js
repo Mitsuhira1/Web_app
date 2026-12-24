@@ -106,6 +106,7 @@
     m.valve("gv", 1088, 148, "h", true, 8); tag("加減弁", 1088, 166, "ca");
     m.raw('<path d="M1132 118 L1236 96 V200 L1132 178 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2.5"/>');
     tag("タービン", 1184, 140, "eq ca");
+    PPValves.warmDraw(m, [[882, 180], [882, 228], [1054, 54]]);   // 主蒸気管の暖管の監視
     p([[1006, 148], [1006, 242], [1166, 242]], C.steam, 5, false, [[1, 0.72]]);
     m.valve("csdv", 1086, 242, "h", true, 8); tag("CSDV", 1086, 260, "ca"); m.arrow(1176, 242, "r", C.steam);
     // 右下監視
@@ -201,7 +202,7 @@
           ["fwt", "給水流量", 0, 4500, "#2f7a3e"], ["mw", "電気出力", 0, 800, "#8a5a14"]
         ] },
         valves: [["msiv1", "MSIV-1"], ["msiv2", "MSIV-2"], ["msiv3", "MSIV-3"], ["msiv4", "MSIV-4"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"], ["mfv", "ミニマムフロー"], ["fiv1", "SG-1 給水"], ["fiv2", "SG-2 給水"], ["fiv3", "SG-3 給水"], ["fiv4", "SG-4 給水"], ["fwpD1", "FWP-1 吐出"], ["fwpD2", "FWP-2 吐出"], ["fwpD3", "FWP-3 吐出"]],
-        lamps: [["msAll", "MSIV 全開", "rd"], ["fivAll", "FIV 全開", "rd"], ["fpRun", "FWP 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"]],
+        lamps: [["msAll", "MSIV 全開", "rd"], ["fivAll", "FIV 全開", "rd"], ["fpRun", "FWP 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "蒸気・給水 弁操作", rightPlate: "37-25",
         secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "msByp", "msDrn", "fiv1", "fiv2", "fiv3", "fiv4", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv"] },
       { name: "復水・循環水・SDS2", short: "復水・CW・SDS2", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondSds, ma: [], seams: [432, 862],
@@ -273,6 +274,8 @@
       ind.cpOn = !!(S.cp0.on || S.cp1.on || S.cp2.on);
       ind.vacOk = (st.vacuum || 0) >= 80;
       ind.sds2Ok = sim.pvPos("sds2Iso") > 0.95 && !st.sds2Tripped;
+      ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
+      PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
       return { d: D, m: Mm, s: S, v: V, dial: dial, ind: ind };
     }
   };

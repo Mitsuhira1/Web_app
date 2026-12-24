@@ -632,6 +632,7 @@
     a.VAC_LO = this.vacuum < 80 && this.steamFlow > 20;
     a.SDC_OVERPRESS = !!this._sdcOver;
     if (this.pvAlarmMap) this.pvAlarmMap(a);
+    a.MS_THERM = !!(this._c6Warm && this._c6Warm.therm);
     a.WATER_HAMMER = !!(this._c6Warm && this._c6Warm.hammer > 0.2);
     a.HTP_DAMAGE = !!(this.htpBroken && this.htpBroken.some(Boolean));
     a.FWP_DAMAGE = !!(this.fwpBroken && this.fwpBroken.some(Boolean));

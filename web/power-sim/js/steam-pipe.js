@@ -42,12 +42,13 @@
     });
     tag("大気へ", 107, 36, "ca");
     // 左下のボイラ・再熱監視枠(空きスペース活用・実測値表示)
-    m.raw('<rect x="22" y="264" width="298" height="106" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="6 4"/>');
-    tag("ボイラ・再熱監視", 34, 272);
-    note("主蒸気圧力", 34, 300); dig("msp", "MPa", 34, 314, 86, 3, 1);
-    note("再熱蒸気温度", 130, 300); dig("rht", "℃", 130, 314, 86, 3);
-    note("脱気器温度", 226, 300); dig("datC", "℃", 226, 314, 82, 3);
+    m.raw('<rect x="22" y="262" width="322" height="122" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="6 4"/>');
+    tag("ボイラ・再熱監視", 34, 268);
+    note("主蒸気圧力", 34, 292); dig("msp", "MPa", 34, 305, 86, 3, 1);
+    note("再熱蒸気温度", 130, 292); dig("rht", "℃", 130, 305, 86, 3);
+    note("脱気器温度", 238, 292); dig("datC", "℃", 238, 305, 82, 3);
 
+    PPValves.warmDraw(m, [[34, 338], [130, 338], [238, 338]]);   // 主蒸気管の暖管の監視
     p([[190, 152], [238, 152]], C.steam, 7);
     m.box(238, 122, 76, 60, null, 2.2);
     m.raw('<path d="M248 134 H304 L248 152 H304 L248 170 H304" fill="none" stroke="#c0392b" stroke-width="1.4" opacity=".55"/>');
@@ -162,7 +163,7 @@
           ["mt", "主蒸気温度", 0, 600, "#2f7a3e"], ["cp", "復水器圧力", 0, 20, "#8a5a14"]
         ] },
         valves: [["bsv1", "元弁 A"], ["bsv2", "元弁 B"], ["bsvByp", "暖管バイパス"], ["bsvDrn", "ドレン弁"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"]],
-        lamps: [["bsvAll", "元弁 全開", "rd"], ["ervShut", "ERV 閉", "gn"], ["cwOn", "CW 通水", "rd"], ["vacOk", "真空 正常", "gn"], ["tgRun", "TG 運転", "rd"], ["bypOp", "バイパス 開", "rd"]],
+        lamps: [["bsvAll", "元弁 全開", "rd"], ["ervShut", "ERV 閉", "gn"], ["cwOn", "CW 通水", "rd"], ["vacOk", "真空 正常", "gn"], ["tgRun", "TG 運転", "rd"], ["bypOp", "バイパス 開", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "弁 状態・運転条件", rightPlate: "43-21",
         secValves: ["bsv1", "bsv2", "bsvByp", "bsvDrn", "erv1", "erv2", "cwD1", "cwD2"] },
       { name: "給水・ボイラ", short: "給水・ボイラ", plate: "42-21", grp: "T", dialTitle: "給水・ボイラ 計器", build: pFeed, ma: ["fw"], seams: [516, 822],
@@ -223,6 +224,8 @@
       ind.bfpRun = fwt > 5;
       ind.fwAuto = st.feedAuto !== false;
       ind.lvOk = Math.abs(st.drumLevelIndicatedMm || 0) < 120;
+      ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
+      PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
       return { d: D, m: Mm, s: S, v: V, dial: dial, ind: ind };
     }
   };

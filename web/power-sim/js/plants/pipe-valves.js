@@ -473,6 +473,45 @@
 
   // 主蒸気配管の暖管・前後差圧 ΔP・ウォーターハンマー物理モデル
   // sim._pw[key] = { warm: 0..1, pDn: MPa, dp: MPa, hammer: 0..1, tempC: ℃, _wEvt: bool }
+  /* 主蒸気管の管壁 (メタル) の温度・昇温率・ドレン温度 (2026-12-24)。w = { tempC, rate [℃/min], tDrn, warm 0〜1, therm }
+   *  - 管壁は蒸気の温度へ一次遅れで近づく。速さは流れる蒸気の量で決まる: 暖管バイパスは開度と圧力の平方根、主弁は圧力に比例 (係数は推定)
+   *  - 昇温率 (1 分のならし) が 5 ℃/min を超え、管壁と蒸気の差が 30 ℃ より大きい間は熱応力が高い。高温高圧ではバイパスを 10〜30 % で保ち、差が縮まってから開け足す
+   *  - 蒸気が来なければ、保温された管として約 6 時間の時定数で冷める */
+  var HEAT = { BYP: 0.15, MAIN: 0.6, LIM: 5, DT: 30, COOL: 21600 };
+  function tsat(p) { return 100 * Math.pow(Math.max(p, 0.1013) / 0.1013, 0.25); }   // 近似 (7 MPa までの誤差 3 ℃ 以内)
+  function heatPipe(w, h, o, ev) {
+    var T0 = w.tempC, k = 0, d = Math.max(h, 1e-6), r;
+    if (o.pUp > 0.15) {
+      if (o.byp > 0.02) k += HEAT.BYP * Math.min(1, o.byp) * (0.4 + 0.6 * o.drn) * Math.sqrt(Math.min(1, o.pUp / 7));
+      if (o.main > 0.05) k += HEAT.MAIN * Math.min(1, o.pUp / 7);
+    }
+    if (k > 0) w.tempC += (o.tStm - w.tempC) * (1 - Math.exp(-k * h / 60));
+    else w.tempC += (35 - w.tempC) * (1 - Math.exp(-h / HEAT.COOL));
+    r = (w.tempC - T0) / d * 60;
+    w.rate = (w.rate || 0) + (r - (w.rate || 0)) * (1 - Math.exp(-h / 60));
+    // ドレン: 管壁か、下流の圧力の飽和温度の低い方。流れが無ければ冷める
+    var tD = o.drn > 0.02 && o.pDn > 0.11 ? Math.min(w.tempC, tsat(o.pDn)) : 35;
+    if (w.tDrn == null) w.tDrn = tD;
+    w.tDrn += (tD - w.tDrn) * (1 - Math.exp(-h / (tD > w.tDrn ? 40 : 900)));
+    w.warm = clamp((w.tempC - 35) / Math.max(1, o.tStm - 35), 0, 1);
+    var hi = w.rate > (w.therm ? HEAT.LIM * 0.8 : HEAT.LIM) && (w.therm || o.tStm - w.tempC > HEAT.DT);
+    if (hi && !w.therm && ev) ev();
+    w.therm = hi;
+    return w;
+  }
+  // 配管操作の監視枠: メタル温度・昇温率・ドレン温度。pos = [[x, y] ×3] (y は名前の高さ)
+  function warmDraw(m, pos) {
+    [["メタル温度", "tmt", "℃", 76, 3, 0], ["昇温率", "tmr", "℃/min", 100, 3, 1], ["ドレン温度", "tmd", "℃", 76, 3, 0]].forEach(function (r, i) {
+      m.note(r[0], pos[i][0], pos[i][1]); m.dig(r[1], r[2], pos[i][0], pos[i][1] + 13, r[3], r[4], r[5]);
+    });
+  }
+  function warmVals(D, w, n) {
+    if (!w) { D.tmt = D.tmd = "35"; D.tmr = "0.0"; return; }
+    D.tmt = String(Math.round(clamp(w.tempC + (n ? n("tmt", 0.4, 4) : 0), 0, 999)));
+    D.tmd = String(Math.round(clamp((w.tDrn == null ? 35 : w.tDrn) + (n ? n("tmd", 0.4, 4) : 0), 0, 999)));
+    var r = clamp(w.rate || 0, -9.9, 99.9); D.tmr = (Math.abs(r) < 0.05 ? 0 : r).toFixed(1);
+  }
+
   function stepWarm(sim, key, h, o) {
     if (!sim._pw) sim._pw = {};
     var cold = isCold(sim.ic);
@@ -510,15 +549,8 @@
     if (w.pDn < 0.005) w.pDn = 0;
     w.dp = Math.max(0, pUp - w.pDn);
 
-    // 配管暖管(warm 0→1): 蒸気圧>0.2MPa でバイパス(または主弁)を通すと温まる。ドレン開なら凝縮水が抜けて速く安全に暖管
-    if (pUp > 0.15 && flowPass > 0.01) {
-      var rate = (byp > 0.02 ? (0.016 * (0.4 + 0.6 * drn) * Math.min(1, byp * 2.5)) : 0) + (main > 0.05 ? 0.025 : 0);
-      w.warm = clamp(w.warm + rate * h, 0, 1);
-    } else if (pUp <= 0.15 || flowPass < 0.01) {
-      // 蒸気停止時はゆっくり冷める(時定数 ~30 分)
-      w.warm = clamp(w.warm - h / 1800, 0, 1);
-    }
-    w.tempC = 35 + w.warm * Math.max(0, tStm - 35);
+    heatPipe(w, h, { pUp: pUp, pDn: w.pDn, tStm: tStm, byp: byp, drn: drn, main: main }, function () { if (sim._event) sim._event("MS_THERM", (o.name || "主蒸気管") + " 昇温率 高 (熱応力)"); });
+    if (sim._alarm) sim._alarm("MS_THERM", !!w.therm, "主蒸気管 昇温率 高");
 
     // ウォーターハンマー検出: 高圧(>=0.8MPa)かつ暖管不十分(warm<0.65)かつドレン閉(drn<0.2)の状態で主弁を開く(>0.15)と発生
     if (main > 0.15 && pUp >= 0.8 && w.warm < 0.65 && drn < 0.2) {
@@ -592,6 +624,9 @@
 
   // 全10号機の 2段階弁操作コンソール (#ppVNm / #ppVIl) の動的テキスト翻訳 (日/英/露)
   var TR_EX = {
+    "メタル温度": ["METAL TEMP", "T МЕТАЛЛА"], "昇温率": ["HEAT-UP RATE", "СКОР. НАГР."], "ドレン温度": ["DRAIN TEMP", "T ДРЕНАЖА"],
+    "熱応力 警報": ["THERM STRESS", "ТЕРМО НАПР."], "主蒸気管 昇温率 高": ["MS LINE HEAT-UP HI", "СКОР. НАГР. ПАРОПР."], "主蒸気管 熱応力": ["MS LINE TH STRESS", "ПАРОПР. ТЕРМОНАПР."],
+    "主蒸気管 昇温率 高 (熱応力)": ["MS LINE HEAT-UP RATE HI (THERMAL STRESS)", "СКОРОСТЬ НАГРЕВА ПАРОПРОВОДА ВЫСОКА (ТЕРМОНАПР.)"],
     "ポンプ 異常": ["PUMP TRBL", "НАСОС НЕИСПР."], "主蒸気管 水撃": ["STEAM HAMMER", "ГИДРОУДАР"], "SDC 過圧": ["SDC OVERPR", "SDC ДАВЛ. В"],
     "余熱除去 過圧": ["RHR OVERPR", "РАСХ. ДАВЛ. В"], "同期外れ": ["OUT OF STEP", "АСИНХР. ХОД"], "SCS 逆流": ["SCS REVFLOW", "SCS ОБР. ТОК"], "VCS ダンパ 閉": ["VCS CLOSED", "VCS ЗАКР"],
     "計装空気": ["INSTR AIR", "ВОЗДУХ КИП"],
@@ -726,6 +761,7 @@
     [/^計装空気圧縮機 ([AB])$/, "IA COMP $1", "КОМПР. КИП $1"],
     [/^(.+?) キャビテーション警報 \(.*\)$/, "$1 CAVITATION (LOW SUCTION)", "$1 КАВИТАЦИЯ (НИЗК. ВСАС)"],
     [/^(.+?) キャビテーション \(入口弁 閉\)$/, "$1 CAVITATION (SUCT V CLOSED)", "$1 КАВИТАЦИЯ (ВСАС ЗАКР.)"],
+    [/^(.+?) 昇温率 高 \(熱応力\)$/, "$1 HEAT-UP RATE HI (THERMAL STRESS)", "$1 СКОР. НАГРЕВА ВЫСОКА (ТЕРМОНАПР.)"],
     [/^(.+?) 逆流・逆転 \(逆止弁 不良\)$/, "$1 REVERSE FLOW (CHECK V FAIL)", "$1 ОБРАТНЫЙ ТОК (ОБР. КЛАПАН)"], [/^(.+?) 逆転により破損$/, "$1 DAMAGED BY REVERSE ROTATION", "$1 ПОВРЕЖД. ОТ ОБР. ВРАЩЕНИЯ"],
     [/^(.+): 中間開度の連続使用 \(振動・摩耗\)$/, "$1: LONG THROTTLING (VIBRATION / WEAR)", "$1: ДЛИТ. ДРОССЕЛИР. (ВИБР. / ИЗНОС)"], [/^(.+) 逆止弁$/, "$1 CHECK V", "$1 ОБР. КЛ."],
     [/^(.+?) キャビテーション破損・トリップ$/, "$1 DAMAGED BY CAVITATION: TRIP", "$1 РАЗРУШЕН КАВИТАЦИЕЙ: ОТКЛ."],
@@ -911,7 +947,7 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hookRender);
   }
 
-  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, stepAir: stepAir, airInit: airInit, airCmd: airCmd, IA: IA, LOSS: LOSS, drnFrac: drnFrac, mfvF: mfvF, revN: revN, HAND: HAND, handTime: handTime, crewCmd: crewCmd, crewStep: crewStep, linkMaint: linkMaint, FIX_T: FIX_T, tr: tr };
+  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, stepAir: stepAir, airInit: airInit, airCmd: airCmd, IA: IA, LOSS: LOSS, drnFrac: drnFrac, mfvF: mfvF, revN: revN, heatPipe: heatPipe, HEAT: HEAT, warmDraw: warmDraw, warmVals: warmVals, HAND: HAND, handTime: handTime, crewCmd: crewCmd, crewStep: crewStep, linkMaint: linkMaint, FIX_T: FIX_T, tr: tr };
   global.PPValves = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

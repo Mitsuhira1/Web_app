@@ -124,6 +124,7 @@
     m.valve("cv", 1088, 152, "h", true, 8); tag("加減弁", 1088, 170, "ca");
     m.raw('<path d="M1132 122 L1236 100 V204 L1132 182 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2.5"/>');
     tag("タービン", 1184, 144, "eq ca");
+    PPValves.warmDraw(m, [[882, 190], [882, 236], [1054, 56]]);   // 主蒸気管の暖管の監視
     // БРУ-К バイパス
     p([[1012, 152], [1012, 246], [1166, 246]], C.steam, 5, false, [[1, 0.72]]);
     m.valve("bp", 1088, 246, "h", true, 8); tag("БРУ-К", 1088, 264, "ca"); m.arrow(1176, 246, "r", C.steam);
@@ -218,7 +219,7 @@
           ["fwt", "給水流量", 0, 3500, "#2f7a3e"], ["mw", "電気出力", 0, 1000, "#8a5a14"]
         ] },
         valves: [["msv", "主蒸気元弁"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"], ["mfv", "ミニマムフロー"], ["sgSt1", "SG-1 蒸気"], ["sgSt2", "SG-2 蒸気"], ["sgSt3", "SG-3 蒸気"], ["sgFw1", "SG-1 給水"], ["sgFw2", "SG-2 給水"], ["sgFw3", "SG-3 給水"], ["fwpD1", "ПЭН-1 吐出"], ["fwpD2", "ПЭН-2 吐出"], ["fwpD3", "ПЭН-3 吐出"]],
-        lamps: [["msvOp", "元弁 全開", "rd"], ["sgAll", "SG 3基開", "rd"], ["fpRun", "ПЭН 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"]],
+        lamps: [["msvOp", "元弁 全開", "rd"], ["sgAll", "SG 3基開", "rd"], ["fpRun", "ПЭН 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "蒸気・給水 弁操作", rightPlate: "37-25",
         secValves: ["msv", "msByp", "msDrn", "sgSt1", "sgSt2", "sgSt3", "sgFw1", "sgFw2", "sgFw3", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv"] },
       { name: "復水・循環水", short: "復水・循環水", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondCw, ma: [], seams: [428, 868],
@@ -293,6 +294,8 @@
       ind.cwOn = !!(S.cw0.on || S.cw1.on || S.cw2.on);
       ind.cpOn = !!(S.cp0.on || S.cp1.on || S.cp2.on);
       ind.vacOk = (st.vacuum || 0) >= 80;
+      ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
+      PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
       return { d: D, m: Mm, s: S, v: V, dial: dial, rec: rec, ind: ind };
     }
   };

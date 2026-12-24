@@ -874,13 +874,7 @@
     if (mLk > 0) { var pLk = p * mLk / (mLk + 0.05 * drnP); if (mw.pDn < pLk) mw.pDn = Math.min(pLk, mw.pDn + p * mLk / 18 * dt); }
     if (mw.pDn < 0.005) mw.pDn = 0;
     mw.dp = Math.max(0, p - mw.pDn);
-    if (p > 0.15 && flowPass > 0.01) {
-      var wr = (bypP > 0.02 ? (0.016 * (0.4 + 0.6 * drnP) * Math.min(1, bypP * 2.5)) : 0) + (msM > 0.05 ? 0.025 : 0);
-      mw.warm = clamp(mw.warm + wr * dt, 0, 1);
-    } else {
-      mw.warm = clamp(mw.warm - dt / 1800, 0, 1);
-    }
-    mw.tempC = 35 + mw.warm * Math.max(0, (sim.coolantTempC || 285) - 35);
+    PV().heatPipe(mw, dt, { pUp: p, pDn: mw.pDn, tStm: Math.max(35, sim.coolantTempC || 285), byp: bypP, drn: drnP, main: msM }, function () { ev('主蒸気管 昇温率 高 (熱応力)'); });   // 管壁の温度・昇温率・ドレン温度
     if (msM > 0.15 && p >= 0.8 && mw.warm < 0.65 && drnP < 0.2) {
       mw.hammer = clamp(mw.hammer + dt * 0.35, 0, 1);
       if (!mw._hEvt) { mw._hEvt = true; this.tb.vib += 3.5; this._addLeak('msiv', 0.01); this._addLeak('msbyp', 0.01); ev('主蒸気管 ウォーターハンマー発生 (暖管・ドレン抜き不足)'); }
@@ -1716,6 +1710,7 @@
     if (st.air && st.air.lost) add('IA_LOST', '47-25', '計装空気 喪失');
     (st.pumpWarn || []).forEach(function (w) { add('PW_' + w[1] + '_' + w[0], eqName(w[0]), w[1] === 'cav' ? 'キャビテーション' : '締切運転'); });
     Object.keys(st.vstk || {}).forEach(function (id) { add('VSTK_' + id, valveName(id), '弁 固着'); });
+    if (st.msWarm && st.msWarm.therm) add('MS_THERM', '51-26', '主蒸気管 昇温率 高');
     if (st.msWarm && st.msWarm.hammer > 0.2) add('WATER_HAMMER', '52-22', '主蒸気管 ウォーターハンマー');
     if (st.hw.level < -200) add('HW_LO', '42-02', 'ホットウェル 水位 低');
     if (st.hw.level > 200) add('HW_HI', '42-02', 'ホットウェル 水位 高');

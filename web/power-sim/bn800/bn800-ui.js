@@ -83,7 +83,7 @@
     ['SV', '安全弁 吹出'], ['TG_TRIP', 'TG トリップ'], ['VAC_LO', '真空 低'], ['FEED_LO', '給水 不足'],
     ['NA_FREEZE', 'Na凍結 注意'], ['PAZ', '浮遊棒 落下'], ['AZ', 'АЗ 作動'], ['AP', 'АП 出力降下'],
     ['NA_FIRE', 'Na 火災'], ['NA_LEAK2', '2次Na 漏えい'],
-    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['PUMP_GUARD', 'ポンプ 異常'], ['WATER_HAMMER', '主蒸気管 水撃']
+    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['PUMP_GUARD', 'ポンプ 異常'], ['WATER_HAMMER', '主蒸気管 水撃'], ['MS_THERM', '主蒸気管 熱応力']
   ];
   var HEAVY = { N_HIHI: 1, PERIOD_HIHI: 1, T_OUT_HIHI: 1, SG_H2_HIHI: 1, AZ: 1, PAZ: 1, NA_LVL_LO: 1, NA_FIRE: 1, NA_LEAK2: 1 };
   var almEls = {}, acked = {}, testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)

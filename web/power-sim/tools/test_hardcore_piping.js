@@ -72,14 +72,14 @@ console.log('=== 1号機 RBMK-1000 ===');
   // MSIV ΔP > 0.5 MPa 阻止 → 暖管バイパス均圧で許可 → 暖管不足ウォーターハンマー
   var simR = E.createSimulator('rbmk1000', 'rated');
   var bopR = B.create(simR, 'rated', { role: 'op', malfunctions: false });
-  bopR.msivOpen = false; bopR.msWarm.warm = 0; bopR.msWarm.pDn = 0; bopR.msWarm.dp = simR.drumPressureMPa;
+  bopR.msivOpen = false; bopR.msWarm.warm = 0; bopR.msWarm.tempC = 35; bopR.msWarm.pDn = 0; bopR.msWarm.dp = simR.drumPressureMPa;
   var lockMsg = bopR.msivLock(true);
   ok(!!lockMsg && /差圧/.test(lockMsg), 'RBMK MSIV: ΔP>0.5 MPa で開阻止', lockMsg);
   bopR.act('msbyp-open');
   for (i = 0; i < 240; i++) { bopR.step(1, [1, 1, 1, 0, 1, 1, 1, 0]); if (bopR.msWarm.dp < 0.4) break; }
   ok(bopR.msWarm.dp <= 0.5 && !bopR.msivLock(true), 'RBMK MSIV: 暖管バイパス均圧後に開許可', 'ΔP=' + bopR.msWarm.dp.toFixed(2));
   // ウォーターハンマー: 冷管 (warm=0)・ドレン閉で MSIV 開
-  bopR.msWarm.warm = 0; bopR.msDrn.p = 0; bopR.msivOpen = true;
+  bopR.msWarm.warm = 0; bopR.msWarm.tempC = 35; bopR.msDrn.p = 0; bopR.msivOpen = true;
   for (i = 0; i < 5; i++) bopR.step(1, [1, 1, 1, 0, 1, 1, 1, 0]);
   ok(bopR.msWarm.hammer > 0.2, 'RBMK 主蒸気管: 暖管・ドレン不足でウォーターハンマー発生', bopR.msWarm.hammer.toFixed(2));
 
@@ -171,7 +171,7 @@ console.log('=== 2号機 PWR ===');
   for (var k = 0; k < 240; k++) { simR.step(1, 1); if (simR._pw.ms.dp < 0.4) break; }
   ok(simR._pw.ms.dp <= 0.5 && simR.valveCmd('msiv1', true) === null, 'PWR MSIV: 暖管バイパス均圧後に開許可', 'ΔP=' + simR._pw.ms.dp.toFixed(2));
   // ウォーターハンマー
-  simR._pw.ms.warm = 0; simR.pv.msDrn.p = 0; simR.pv.msiv1.p = 0.5;
+  simR._pw.ms.warm = 0; simR._pw.ms.tempC = 35; simR.pv.msDrn.p = 0; simR.pv.msiv1.p = 0.5;
   stepSim(simR, 5);
   ok(simR._pw.ms.hammer > 0.2, 'PWR 主蒸気管: 暖管・ドレン不足でウォーターハンマー発生');
 

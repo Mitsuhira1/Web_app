@@ -143,7 +143,7 @@
     "ECCS RUN": "САОР РАБ.", "SDC RUN": "РАСХ. РАБ.", "DG READY": "ДГ ГОТОВ", "SDC FLOW": "РАСХ. ОХЛ.",
     "SDC 1": "ОХЛ. 1", "SDC 2": "ОХЛ. 2",
     "COND / SAFE": "КОНД. / БЕЗ.", "RECIRC / RCIC": "РЕЦ. / RCIC", "STEAM / CW": "ПАР / ЦВ", "FEED / BOILER": "ПИТ. / КОТЕЛ",
-    "FUEL / GT": "ТОПЛ. / ГТ", "HRSG / CW": "КУ / ЦВ",
+    "INSTR AIR": "ВОЗДУХ КИП", "FUEL / GT": "ТОПЛ. / ГТ", "HRSG / CW": "КУ / ЦВ",
     "MS INST": "ПРИБ. ПАР", "MS REC": "РЕГ. ПАР", "MFW INST": "ПРИБ. ПВ", "MFW REC": "РЕГ. ПВ",
     "AFW INST": "ПРИБ. АПВ", "AFW REC": "РЕГ. АПВ", "FW INST": "ПРИБ. ПВ", "FW REC": "РЕГ. ПВ",
     "PZR / CVCS INST": "КД / CVCS", "PZR / CVCS REC": "РЕГ. КД", "AUX / SAFE REC": "РЕГ. БЕЗ.",
