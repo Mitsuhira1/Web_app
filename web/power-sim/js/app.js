@@ -478,7 +478,7 @@ function doAct(act,el){
     case 'az-reset': sim.resetAZ(); break;
     case 'tg-trip': sim.tripTurbine(); break;
     case 'tg-reset': if(sim.resetTurbine)sim.resetTurbine(); else {sim.turbineTripped=false; sim._event&&sim._event('TG_RESET','TG復帰');} break;
-    case 'msiv-close': if(msivOpen){msivOpen=false;if(bop)bop.msivOpen=false;savedValve=s.turbineValve;sim.setTurbineValve(0)} break;
+    case 'msiv-close': if(msivOpen){var mk=bop&&bop.msivLock&&bop.msivLock(false);if(mk){flash(mk);break}msivOpen=false;if(bop)bop.msivOpen=false;savedValve=s.turbineValve;sim.setTurbineValve(0)} break;
     case 'msiv-open': if(!msivOpen){var ml=bop&&bop.msivLock&&bop.msivLock(true);if(ml){flash(ml);break}msivOpen=true;if(bop)bop.msivOpen=true;sim.setTurbineValve(savedValve)} break;
     case 'tv-plus': sim.setTurbineValve(s.turbineValve+0.05); if(!msivOpen){savedValve=sim.turbineValve} break;
     case 'tv-minus': sim.setTurbineValve(Math.max(0,s.turbineValve-0.05)); if(!msivOpen){savedValve=sim.turbineValve} break;

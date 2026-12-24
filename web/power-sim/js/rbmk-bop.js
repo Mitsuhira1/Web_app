@@ -51,6 +51,28 @@
     vactrip: '真空 低 トリップ', tgreset: 'TG 復帰 阻止', hold: '保持 解除 阻止', dump: '主蒸気ダンプ 開 阻止', tgear: 'ターニング 投入 阻止', sync: '同期 投入 阻止', lube: '潤滑油 保護' };
   var BYPASS = ['rodblk', 'mcp', 'fp', 'cp', 'vactrip', 'tgreset', 'hold', 'dump', 'tgear', 'sync', 'lube'];
 
+  // 配管操作で動かす弁の名前 (id は js/rbmk-pipe.js と同じ)
+  var VALVE_NM = { msiv: '主蒸気隔離弁', msbyp: '主蒸気 暖管バイパス弁', msdrn: '主蒸気管 ドレン弁', fwmfv: '給水 ミニマムフロー弁', fwiso: '給水隔離弁', vb: '復水器 真空破壊弁', einj: 'ECCS 注入弁' };
+  function valveName(id) {
+    if (VALVE_NM[id]) return VALVE_NM[id];
+    var m = /^(sv|dv|fi|fo|si|so|ei|eo|pol)(\d)$/.exec(id || ''), n;
+    if (!m) return '';
+    n = +m[2] + 1;
+    if (m[1] === 'pol') return '脱塩器 ' + (n === 1 ? 'A' : 'B') + ' 入口弁';
+    if (m[1] === 'sv' || m[1] === 'dv') return '主循環ポンプ P-' + n + (m[1] === 'sv' ? ' 入口弁' : ' 出口弁');
+    if (m[1] === 'fi' || m[1] === 'fo') return '給水ポンプ ' + n + (m[1] === 'fi' ? ' 入口弁' : ' 出口弁');
+    if (m[1] === 'ei' || m[1] === 'eo') return 'ECCS ポンプ P-' + n + (m[1] === 'ei' ? ' 吸込弁' : ' 吐出弁');
+    return '停止時冷却 ループ ' + n + (m[1] === 'si' ? ' 入口弁' : ' 出口弁');
+  }
+  // 操作の名前 (data-act) → [弁の id, 開/閉/停止]。弁の操作でなければ null
+  function actValve(a) {
+    var m;
+    if ((m = /^(mcp|fw|sdc|eccs)-(in|out)-(open|close|stop)-(\d)$/.exec(a))) return [({ mcp: ['sv', 'dv'], fw: ['fi', 'fo'], sdc: ['si', 'so'], eccs: ['ei', 'eo'] })[m[1]][m[2] === 'in' ? 0 : 1] + (+m[4] - 1), m[3]];
+    if ((m = /^(msbyp|msdrn|fwmfv|fwiso|vb|msiv)-(open|close|stop)$/.exec(a))) return [m[1], m[2]];
+    if ((m = /^pol-(use|open|close|stop)-([AB])$/.exec(a))) return ['pol' + (m[2] === 'A' ? 0 : 1), m[1] === 'use' ? 'open' : m[1]];
+    if ((m = /^eccs-v-(open|close)$/.exec(a))) return ['einj', m[1]];
+    return null;
+  }
   function eqName(id) {
     if (EQUIP[id]) return EQUIP[id];
     var m = /^(mcp|fw|cp|cw|mu)(\d)$/.exec(id);
@@ -297,7 +319,67 @@
     if (Math.abs(v.t - v.p) <= d) { v.p = v.t; v.t = null; }
     else v.p += (v.t > v.p ? d : -d);
   }
-  BOP.prototype._valves = function (dt) {
+  /* 弁の固着 (2026-12-24)。this.vstk = { 弁の id: 固着した開度 }。固着した弁は、直すまで今の開度のまま動かない。
+   * 故障の注入 valve.stuck (value = 弁の id) と、弁を直に固着させる valveStick のどちらでも起きる。注入を解除すると固着も消える */
+  BOP.prototype._vRef = function (id) {   // 弁の開度の置き場所 [持ち主, 開度の名前, 行き先の名前]
+    var m = /^(sv|dv|fi|fo|si|so|ei|eo|pol)(\d)$/.exec(id || ''), k;
+    if (m) {
+      k = +m[2];
+      if (m[1] === 'pol') return this.pol[k] ? [this.pol[k], 'vP', 'vT'] : null;
+      var g = { s: this.mcp, d: this.mcp, f: this.fw, e: this.eccs.p }[m[1][0]], inlet = /^(sv|fi|si|ei)$/.test(m[1]);
+      if (m[1] === 'si' || m[1] === 'so') g = this.sdc;
+      if (!g[k]) return null;
+      vInit(g[k]);
+      return [g[k], inlet ? 'inP' : 'outP', inlet ? 'inT' : 'outT'];
+    }
+    if (id === 'msbyp') return [this.msByp, 'p', 't'];
+    if (id === 'msdrn') return [this.msDrn, 'p', 't'];
+    if (id === 'fwmfv') return [this.fwMfv, 'p', 't'];
+    if (id === 'fwiso') return [this.fwiso, 'p', 't'];
+    if (id === 'vb') return [this.cond, 'vbP', 'vbT'];
+    if (id === 'einj') return [this.eccs, 'vPos', null];
+    return null;
+  };
+  BOP.prototype.valvePos = function (id) { if (id === 'msiv') return this.msivOpen ? 1 : 0; var r = this._vRef(id); return r ? (r[0][r[1]] || 0) : 0; };
+  BOP.prototype.valveStick = function (id, pos) {
+    if (!valveName(id)) return false;
+    if (!this.vstk) this.vstk = {};
+    var r = this._vRef(id);
+    if (pos != null && r) r[0][r[1]] = clamp(pos, 0, 1);
+    this.vstk[id] = this.valvePos(id);
+    this._holdStuck();
+    return true;
+  };
+  BOP.prototype.valveUnstick = function (id) {
+    if (!this.vstk || this.vstk[id] == null) return false;
+    delete this.vstk[id];
+    if (this._vsF) delete this._vsF[id];
+    (this.sim.faultList || []).slice().forEach(function (e) { if (e.type === 'valve.stuck' && String(e.value) === id) this.sim.clearFault(e.id); }, this);
+    return true;
+  };
+  // 固着した弁を、固着した開度へ戻して止める
+  BOP.prototype._holdStuck = function () {
+    for (var id in this.vstk) {
+      var r = this._vRef(id); if (!r) continue;
+      var o = r[0], v = this.vstk[id];
+      o[r[1]] = v; if (r[2]) o[r[2]] = null;
+      if (id === 'fwiso') { o.hold = true; o.open = v > 0.02; }
+      else if (id === 'vb') { o.vbHold = true; o.vbOpen = v > 0.02; }
+      else if (id.slice(0, 3) === 'pol') { o.use = v > 0.02; }
+      else if (r[1] === 'inP') o.inl = v > 0.02;
+      else if (r[1] === 'outP') o.out = v > 0.02;
+    }
+  };
+  BOP.prototype._stuckStep = function () {
+    if (!this.vstk) this.vstk = {};
+    var now = {}, was = this._vsF || {}, id;
+    (this.sim.faultList || []).forEach(function (e) { if (e.type === 'valve.stuck' && valveName(String(e.value))) now[String(e.value)] = 1; });
+    for (id in now) if (this.vstk[id] == null) this.valveStick(id);
+    for (id in was) if (!now[id]) delete this.vstk[id];   // 注入した故障が解除された
+    this._vsF = now;
+  };
+  BOP.prototype._valves = function (dt) { this._stuckStep(); this._holdStuck(); this._valveMove(dt); this._holdStuck(); };
+  BOP.prototype._valveMove = function (dt) {
     var self = this, acOff = !!this.acOff;
     // ECCS 電動ポンプの吸込弁・吐出弁(原作)。古い保存・初めは待機の系統構成(両方 開)
     this.eccs.p.forEach(function (q) { if (q.inl == null) { q.inl = true; q.out = true; } });
@@ -371,6 +453,15 @@
     vInit(q);
     q[side === 'in' ? 'inT' : 'outT'] = null;
   }
+
+  // 吸込弁が閉じたまま回すと吸込の圧力が下がり、泡が潰れて羽根車を傷める。5 秒で警報、18 秒で壊れる (2〜8号機の stepPumpGuard と同じ推定の時間)
+  BOP.prototype._suctGuard = function (q, eq, run, dt) {
+    if (run && VF(q.inP) < 0.12) {
+      q.sucT = (q.sucT || 0) + dt;
+      if (q.sucT >= 5 && !q.sW) { q.sW = true; this._event(eqName(eq) + ' キャビテーション (入口弁 閉)'); }
+      if (q.sucT >= 18) this.breakEq(eq, 'キャビテーション');
+    } else { q.sucT = Math.max(0, (q.sucT || 0) - dt * 2); if (q.sucT < 1) q.sW = false; }
+  };
 
   // ---- 1 回分 (dt: 模擬の秒) ----
   BOP.prototype.step = function (dt, pumps) {
@@ -516,9 +607,12 @@
       if (run && !m.prev && !m.inl) { pumps[i] = 0; run = false; this.lastReject = 'P-' + (i + 1) + ' 起動不可: 入口弁が閉まっている'; ev('P-' + (i + 1) + ' 起動 失敗 (入口弁 閉)'); }   // 吸込弁が全開でないと起動回路が通らない
       if (run && this.acOff) { pumps[i] = 0; run = false; if (!m.prev) { this.lastReject = 'P-' + (i + 1) + ' 起動不可: 所内電源が来ていない'; ev(this.lastReject); } }
       if (run && this.broken['mcp' + (i + 1)]) { pumps[i] = 0; run = false; this.lastReject = 'P-' + (i + 1) + ' は故障中'; ev('P-' + (i + 1) + ' 故障中'); }
-      if (run && !m.inl) this.breakEq('mcp' + (i + 1), 'キャビテーション');
-      if (run && VF(m.outP) < 0.1) { m.outClosedRun += dt; if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)'); }
-      else m.outClosedRun = 0;
+      this._suctGuard(m, 'mcp' + (i + 1), run, dt);
+      if (run && VF(m.outP) < 0.1) {   // 出口弁を閉めて起動し 120 秒以内に開く (手順書)。過ぎると締切運転の過熱で壊れる
+        m.outClosedRun += dt;
+        if (m.outClosedRun > 60 && !m.dW) { m.dW = true; ev(eqName('mcp' + (i + 1)) + ' 締切運転 温度上昇 (出口弁 閉)'); }
+        if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)');
+      } else { m.outClosedRun = 0; m.dW = false; }
       m.prev = run;
       if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) { var e1 = VF(m.inP) * VF(m.outP) * this._degMul(i); eff += e1; loopEff[i >> 2] += e1; }
     }
@@ -643,9 +737,12 @@
     var fwEff = 0, fwMinFlow = VF(this.fwMfv ? this.fwMfv.p : 0) >= 0.15;
     for (var j = 0; j < 5; j++) {
       var f = this.fw[j], id = 'fw' + (j + 1);
-      if (f.run && !f.inl) this.breakEq(id, 'キャビテーション');
-      if (f.run && VF(f.outP) < 0.1 && !fwMinFlow) { f.outClosedRun += dt; if (f.outClosedRun > 90) this.breakEq(id, '過熱 (出口弁 閉)'); }
-      else f.outClosedRun = Math.max(0, (f.outClosedRun || 0) - dt * 1.5);
+      this._suctGuard(f, id, f.run, dt);
+      if (f.run && VF(f.outP) < 0.1 && !fwMinFlow) {
+        f.outClosedRun += dt;
+        if (f.outClosedRun > 32 && !f.dW) { f.dW = true; ev(eqName(id) + ' 締切運転 温度上昇 (出口弁・ミニマムフロー弁 閉)'); }
+        if (f.outClosedRun > 90) this.breakEq(id, '過熱 (出口弁 閉)');
+      } else { f.outClosedRun = Math.max(0, (f.outClosedRun || 0) - dt * 1.5); if (f.outClosedRun < 2) f.dW = false; }
       if (f.run && f.inl && f.out && !this.broken[id]) fwEff += VF(f.inP) * VF(f.outP) * this._spdF(id, true);
     }
     // -- 主蒸気管 暖管・前後差圧 ΔP・ウォーターハンマー物理
@@ -708,6 +805,7 @@
       var want = (lvlInd < -0.55 || (sim.azActive && lvlInd < -0.3)) ? 1 : (lvlInd > 0 ? 0 : (e.vPos > 0 ? 1 : 0));
       e.vPos = clamp(e.vPos + (want ? 0.1 : -0.1) * dt, 0, 1);
     } else e.vPos = clamp(e.vPos + (e.vMode === 'open' ? 0.1 : -0.1) * dt, 0, 1);
+    if (this.vstk && this.vstk.einj != null) e.vPos = this.vstk.einj;
     // ECCS ポンプ・ディーゼルの自動起動: 自動の時、分離器 水位 低低 (-55 mm) で起動する(原作の「ECCS ポンプ 自動起動」)
     if (e.vMode === 'auto' && lvlInd < -0.55) {
       var eStart = false;
@@ -1100,6 +1198,7 @@
 
   // 主蒸気隔離弁の前後差圧インターロック (高圧かつ ΔP > 0.5 MPa 時は暖管バイパスで均圧するまで開阻止)
   BOP.prototype.msivLock = function (open) {
+    if (this.vstk && this.vstk.msiv != null) return valveName('msiv') + ': 弁 固着故障 (動作不能)';
     if (!open) return '';
     var p = this.sim ? this.sim.drumPressureMPa : 0;
     var dp = this.msWarm ? this.msWarm.dp : 0;
@@ -1112,6 +1211,8 @@
     var m, sim = this.sim, tb = this.tb, self = this, g80;
     function num(k) { return +m[k]; }
     if (this.acOff && /^((fw|cp|cw|mu|sdc)-start-\d|eccs-start-\d|dw-start|cg-start|tgear-on|hyd-start|vp-start)$/.test(a)) return '所内電源が来ていない';
+    var av = this.vstk && actValve(a);
+    if (av && av[1] !== 'stop' && this.vstk[av[0]] != null) { var sm = valveName(av[0]) + ': 弁 固着故障 (動作不能)'; this._event(sm); return sm; }
     if (this.acOff && /^((mcp|fw|sdc|eccs)-(in|out)-(open|close)-\d|fwiso-(open|close)|msbyp-(open|close)|msdrn-(open|close)|fwmfv-(open|close)|pol-(use|open|close)-[AB])$/.test(a)) return 'AC 電源喪失 (電動弁 操作不能)';
     if ((m = /^mcp-(in|out)-(open|close|stop)-(\d)$/.exec(a))) { if (m[2] === 'stop') stopValve(this.mcp[num(3) - 1], m[1]); else moveValve(this.mcp[num(3) - 1], m[1], m[2] === 'open'); return true; }
     if ((m = /^fw-(in|out)-(open|close|stop)-(\d)$/.exec(a))) { if (m[2] === 'stop') stopValve(this.fw[num(3) - 1], m[1]); else moveValve(this.fw[num(3) - 1], m[1], m[2] === 'open'); return true; }
@@ -1409,7 +1510,7 @@
       role: this.role, fuelFreeze: this.fuelFreeze,
       mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out, run: m.prev, inP: m.inP, outP: m.outP, inT: m.inT, outT: m.outT }; }), mcpEff: this.mcpEff, mcpVib: this.mcpVib || 0, acOff: !!this.acOff,   // run: 前の 1 歩で実際に回っていたか(表示用)
       fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out, inP: f.inP, outP: f.outP, inT: f.inT, outT: f.outT }; }), fwEff: this.fwEff || 0,
-      cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null,
+      cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null, vstk: Object.assign({}, this.vstk), pumpWarn: this._pumpWarn(),
       cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), mu: this.mu.map(function (c) { return c.run; }),
       cst: this.cst.slice(), dw: Object.assign({ flow: this.dwFlow || 0 }, this.dw), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve, set: this.hw.set || 0, ovf: this.hw.ovf || 0 }, fwiso: Object.assign({ open: true, p: 1, t: null }, this.fwiso), msByp: Object.assign({ p: 0, t: null }, this.msByp), msDrn: Object.assign({ p: 0, t: null }, this.msDrn), fwMfv: Object.assign({ p: 0, t: null }, this.fwMfv), msWarm: Object.assign({ warm: 1, pDn: 0, dp: 0, hammer: 0, tempC: 285 }, this.msWarm), hwRej: this.hwRej || 0, daRej: this.daRej || 0,
       cpFlow: this.cpFlow || 0, mkFlow: this.mkFlow || 0, muFailT: this.muFailT || 0,
@@ -1435,6 +1536,16 @@
     };
   };
 
+  // 壊れかけているポンプ (警報に出す): [機器, 'cav' か 'dead']
+  BOP.prototype._pumpWarn = function () {
+    var o = [], self = this;
+    [['mcp', this.mcp], ['fw', this.fw]].forEach(function (g) { g[1].forEach(function (q, i) {
+      var id = g[0] + (i + 1); if (self.broken[id]) return;
+      if (q.sW) o.push([id, 'cav']); if (q.dW) o.push([id, 'dead']);
+    }); });
+    return o;
+  };
+
   BOP.prototype.serialize = function () {
     var o = {};
     for (var k in this) {
@@ -1457,6 +1568,8 @@
     function add(id, tag, value) { a.push({ id: id, tag: tag, value: value || '' }); }
     if (st.mcpVib > 4.5) add('MCP_VIB', '31-01', '主循環ポンプ 振動 高');
     if (st.acOff) add('AC_LOSS', '52-01', '所内電源 喪失');
+    (st.pumpWarn || []).forEach(function (w) { add('PW_' + w[1] + '_' + w[0], eqName(w[0]), w[1] === 'cav' ? 'キャビテーション' : '締切運転'); });
+    Object.keys(st.vstk || {}).forEach(function (id) { add('VSTK_' + id, valveName(id), '弁 固着'); });
     if (st.msWarm && st.msWarm.hammer > 0.2) add('WATER_HAMMER', '52-22', '主蒸気管 ウォーターハンマー');
     if (st.hw.level < -200) add('HW_LO', '42-02', 'ホットウェル 水位 低');
     if (st.hw.level > 200) add('HW_HI', '42-02', 'ホットウェル 水位 高');

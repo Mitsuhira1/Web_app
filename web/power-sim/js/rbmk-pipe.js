@@ -583,7 +583,7 @@
         lockOpen = "前後差圧 高 (ΔP " + dp.toFixed(2) + " MPa — 暖管バイパスで均圧)";
       }
     }
-    return { label: vtName(id) || id, pos: pos, go: go, pwr: pwr, fail: fail, dp: dp, powerLost: pwrLost, lockOpen: lockOpen };
+    return { label: vtName(id) || id, pos: pos, go: go, pwr: pwr, fail: fail, dp: dp, powerLost: pwrLost, lockOpen: lockOpen, stuck: !!(bs.vstk && bs.vstk[id] != null) };
   }
 
   function f0(v) { return String(Math.round(v)); }
@@ -730,7 +730,8 @@
       if (bS) bS.className = (info.go == null && pct > 2 && pct < 98 ? "on-m" : "");
       if (ilEl) {
         var msg = "操作許可", cls = "pp-vctl-il";
-        if (info.powerLost) { msg = info.powerLost; cls += " err"; }
+        if (info.stuck) { msg = "故障: 弁固着"; cls += " err"; }
+        else if (info.powerLost) { msg = info.powerLost; cls += " err"; }
         else if (info.lockOpen && pct < 98) { msg = "開阻止: " + info.lockOpen; cls += " ng"; }
         else if (info.go === 1) msg = "開動作中 (" + pct + "%)";
         else if (info.go === 0) msg = "閉動作中 (" + pct + "%)";

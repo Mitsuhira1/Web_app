@@ -82,6 +82,52 @@ console.log('=== 1号機 RBMK-1000 ===');
   bopR.msWarm.warm = 0; bopR.msDrn.p = 0; bopR.msivOpen = true;
   for (i = 0; i < 5; i++) bopR.step(1, [1, 1, 1, 0, 1, 1, 1, 0]);
   ok(bopR.msWarm.hammer > 0.2, 'RBMK 主蒸気管: 暖管・ドレン不足でウォーターハンマー発生', bopR.msWarm.hammer.toFixed(2));
+
+  // 弁の固着: 注入 (valve.stuck) と直の固着 (valveStick)。操作は理由を返して効かず、開度は動かない。直すと動く
+  var on6 = function () { return [1, 1, 1, 0, 1, 1, 1, 0]; }, k;
+  var mkR = function () { var s0 = E.createSimulator('rbmk1000', 'rated'); return B.create(s0, 'rated', { role: 'op', malfunctions: false }); };
+  var ALLV = ['msbyp', 'msdrn', 'fwmfv', 'fwiso', 'vb', 'pol0', 'pol1'];
+  [['sv', 8], ['dv', 8], ['fi', 5], ['fo', 5], ['si', 2], ['so', 2], ['ei', 2], ['eo', 2]].forEach(function (g) { for (k = 0; k < g[1]; k++) ALLV.push(g[0] + k); });
+  var actOf = function (id, op) {
+    var m = /^(sv|dv|fi|fo|si|so|ei|eo)(\d)$/.exec(id), G = { s: 'mcp', d: 'mcp', f: 'fw', e: 'eccs' };
+    if (m) return ((m[1] === 'si' || m[1] === 'so') ? 'sdc' : G[m[1][0]]) + '-' + (/^(sv|fi|si|ei)$/.test(m[1]) ? 'in' : 'out') + '-' + op + '-' + (+m[2] + 1);
+    return /^pol/.test(id) ? 'pol-' + op + '-' + (id === 'pol0' ? 'A' : 'B') : id + '-' + op;
+  };
+  var bad = [];
+  ALLV.forEach(function (id) {
+    var b = mkR(), p0 = b.valvePos(id), op = p0 > 0.5 ? 'close' : 'open';
+    b.valveStick(id);
+    if (typeof b.act(actOf(id, op)) !== 'string') bad.push(id + ':操作が通る');
+    for (var j = 0; j < 45; j++) b.step(1, on6());
+    if (Math.abs(b.valvePos(id) - p0) > 1e-6) bad.push(id + ':動いた');
+    b.valveUnstick(id);
+    if (typeof b.act(actOf(id, op)) === 'string') bad.push(id + ':直しても効かない');
+    for (j = 0; j < 45; j++) b.step(1, on6());
+    if (Math.abs(b.valvePos(id) - (op === 'open' ? 1 : 0)) > 0.01) bad.push(id + ':直しても動かない ' + b.valvePos(id));
+  });
+  ok(bad.length === 0, 'RBMK 弁固着: 全 ' + ALLV.length + ' 弁で固着・操作阻止・修理後の復帰', bad.slice(0, 5).join(' / '));
+  var bF = mkR(); bF.sim.injectFault({ type: 'valve.stuck', value: 'fwiso', id: 'T1' });
+  bF.step(1, on6()); var blk = bF.act('fwiso-close');
+  ok(typeof blk === 'string' && /固着/.test(blk) && B.alarmsOf(bF.getState()).some(function (a) { return a.id === 'VSTK_fwiso'; }), 'RBMK valve.stuck 注入で固着・警報', String(blk));
+  bF.sim.clearFault('T1'); bF.step(1, on6());
+  ok(bF.act('fwiso-close') === true, 'RBMK valve.stuck 解除で操作できる');
+  var bM = mkR(); bM.valveStick('msiv');
+  ok(/固着/.test(bM.msivLock(false)) && /固着/.test(bM.msivLock(true)), 'RBMK MSIV 固着: 開・閉とも阻止');
+  var bV = B.restore(bF.sim, JSON.parse(JSON.stringify((bF.valveStick('dv0', 0.4), bF.serialize()))));
+  bV.step(1, on6()); ok(Math.abs(bV.valvePos('dv0') - 0.4) < 1e-9, 'RBMK 弁固着: 保存・読込の後も残る');
+
+  // 吸込弁閉のキャビテーション: 5 秒で警報、18 秒で破損。途中で開ければ壊れない
+  var hist = function (b, eq, setup, sec) { setup(b); var w = null, br = null; for (var q = 1; q <= sec; q++) { b.step(1, on6()); if (w == null && b.getState().pumpWarn.some(function (x) { return x[0] === eq; })) w = q; if (br == null && b.broken[eq]) br = q; } return [w, br]; };
+  var c1 = hist(mkR(), 'mcp1', function (b) { b.mcp[0].inP = 0; b.mcp[0].inT = null; }, 40);
+  ok(c1[0] >= 4 && c1[0] <= 7 && c1[1] >= 17 && c1[1] <= 20, 'RBMK MCP-1: 入口弁閉 → 約 5 秒で警報・約 18 秒で破損', c1.join('/'));
+  var c2 = hist(mkR(), 'fw1', function (b) { b.fw[0].inP = 0; }, 40);
+  ok(c2[0] >= 4 && c2[0] <= 7 && c2[1] >= 17 && c2[1] <= 20, 'RBMK ПЭН-1: 入口弁閉 → 約 5 秒で警報・約 18 秒で破損', c2.join('/'));
+  var bO = mkR(); bO.fw[0].inP = 0; for (k = 0; k < 8; k++) bO.step(1, on6()); bO.act('fw-in-open-1'); for (k = 0; k < 40; k++) bO.step(1, on6());
+  ok(!bO.broken.fw1 && bO.fw[0].run, 'RBMK ПЭН-1: 警報の後すぐ入口弁を開ければ壊れない');
+  var c3 = hist(mkR(), 'fw1', function (b) { b.fw[0].outP = 0; }, 110);
+  ok(c3[0] > 25 && c3[0] < 40 && c3[1] > 85 && c3[1] < 96, 'RBMK ПЭН-1: 出口弁閉 → 警報 → 約 90 秒で過熱破損', c3.join('/'));
+  var c4 = hist(mkR(), 'fw1', function (b) { b.fw[0].outP = 0; b.fwMfv.p = 1; }, 110);
+  ok(c4[0] == null && c4[1] == null, 'RBMK ПЭН-1: ミニマムフロー弁 開なら締切でも壊れない');
 })();
 
 // ============================================================================
@@ -418,7 +464,10 @@ console.log('=== 多言語 PPValves.tr 検証 ===');
     'RWST 吸込弁と格納容器サンプ再循環弁は同時開不可',
     'サンプ水位不足 (格納容器サンプ再循環不可)',
     'P-14 SG 水位異常高 隔離信号中',
-    'MSIV 隔離信号 継続中'
+    'MSIV 隔離信号 継続中',
+    '2次 Na ポンプ ГЦН-2-1 締切運転 温度上昇 (吐出弁/ミニマムフロー閉)', '主蒸気母管 ウォーターハンマー発生 (暖管・ドレン抜き不足)', 'HRSG 高圧主蒸気管 ウォーターハンマー発生 (暖管・ドレン抜き不足)',
+    '弁 固着', '締切運転', 'キャビテーション', '主循環ポンプ P-3 入口弁: 弁 固着故障 (動作不能)',
+    'ПЭН-1 キャビテーション (入口弁 閉)', 'P-1 締切運転 温度上昇 (出口弁 閉)', 'BFP-A キャビテーション警報 (吸込弁閉/吸込水頭低)', 'BFP-A 締切運転過熱により破損・トリップ', '主蒸気管 ウォーターハンマー発生 (暖管・ドレン抜き不足)'
   ];
   lockSamples.forEach(function (s) {
     ['en', 'ru'].forEach(function (lang) {

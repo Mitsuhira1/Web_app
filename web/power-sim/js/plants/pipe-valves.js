@@ -301,6 +301,12 @@
 
   // 全10号機の 2段階弁操作コンソール (#ppVNm / #ppVIl) の動的テキスト翻訳 (日/英/露)
   var TR_EX = {
+    "弁 固着": ["VALVE STUCK", "ЗАКЛИНИВАНИЕ"],
+    "締切運転": ["DEADHEADED", "РАБОТА НА ЗАКР. НАПОР"],
+    "キャビテーション": ["CAVITATION", "КАВИТАЦИЯ"],
+    "主蒸気管": ["MS LINE", "ПАРОПРОВОД"],
+    "主蒸気母管": ["MS HEADER", "ГПК"],
+    "HRSG 高圧主蒸気管": ["HRSG HP MS LINE", "ПАРОПРОВОД ВД КУ"],
     "操作許可": ["PERMIT", "РАЗРЕШЕНО"],
     "許可": ["PERMIT", "РАЗР."],
     "故障: 弁固着": ["FAULT: VALVE STUCK", "ОТКАЗ: ЗАКЛИНИВ."],
@@ -391,6 +397,17 @@
     "サンプ水位不足 (格納容器サンプ再循環不可)": ["CV SUMP LEVEL TOO LOW", "НИЗК. УРОВЕНЬ ПРИЯМКА ГО"],
     "燃料ベント弁: 燃焼中または燃料元弁開中は開放不可 (DBB)": ["FUEL VENT: BLOCKED WHILE FIRED / ISOL OPEN (DBB)", "СБРОС ГАЗА: ЗАПРЕТ ПРИ ГОРЕНИИ / ОТКР. ГЗ (DBB)"]
   };
+  var JA = /[\u3040-\u30ff\u4e00-\u9fff]/;
+  var TR_EV = [
+    [/^(.+?) キャビテーション警報 \(.*\)$/, "$1 CAVITATION (LOW SUCTION)", "$1 КАВИТАЦИЯ (НИЗК. ВСАС)"],
+    [/^(.+?) キャビテーション \(入口弁 閉\)$/, "$1 CAVITATION (SUCT V CLOSED)", "$1 КАВИТАЦИЯ (ВСАС ЗАКР.)"],
+    [/^(.+?) キャビテーション破損・トリップ$/, "$1 DAMAGED BY CAVITATION: TRIP", "$1 РАЗРУШЕН КАВИТАЦИЕЙ: ОТКЛ."],
+    [/^(.+?) 締切運転 温度上昇 \(.*\)$/, "$1 DEADHEADED: OVERHEATING", "$1 РАБОТА НА ЗАКР. НАПОР: НАГРЕВ"],
+    [/^(.+?) 締切運転過熱により破損・トリップ$/, "$1 DAMAGED BY DEADHEAD: TRIP", "$1 ПОВРЕЖД. ОТ ПЕРЕГРЕВА: ОТКЛ."],
+    [/^(.+?) ウォーターハンマー発生 \(.*\)$/, "$1 WATER HAMMER (NOT WARMED / DRAINED)", "$1 ГИДРОУДАР (НЕТ ПРОГРЕВА / ДРЕНАЖА)"],
+    [/^[^:。]*ポンプ ([A-Za-zА-Яа-я0-9-]+)$/, "$1", "$1"],
+    [/^(.+?) 過熱 \(出口弁 閉\)$/, "$1 OVERHEATED (DISCH V CLOSED)", "$1 ПЕРЕГРЕВ (НАПОР ЗАКР.)"]
+  ];
   function tr(s, lang) {
     if (s == null) return "";
     var str = String(s);
@@ -448,6 +465,12 @@
     }
     if ((pm = /^(.+?):\s*(AC 電源喪失.*|DC 電源喪失.*|計装空気 喪失.*)$/.exec(str))) {
       return tr(pm[1], l) + ": " + tr(pm[2], l);
+    }
+    // 事象・警報の文: 「<機器> <できごと>」。$1 の機器名は、この表と号機の訳で訳す
+    for (var ei = 0; ei < TR_EV.length; ei++) {
+      if ((pm = TR_EV[ei][0].exec(str))) {
+        return TR_EV[ei][ru ? 2 : 1].replace(/\$(\d)/g, function (_, k) { var g = pm[+k] || ""; return JA.test(g) ? tr(g, l) : g; });
+      }
     }
     // Parameterized valve labels
     var reps = [
@@ -538,6 +561,27 @@
       if (out.indexOf(toks[ti][0]) >= 0) out = out.split(toks[ti][0]).join(toks[ti][1]);
     }
     return out;
+  }
+
+  /* 号機のページの翻訳 (_render) に、弁と配管の事象・警報の文の訳を足す。ページの表で訳せなかった日本語の文だけを受け持つ */
+  function hookRender() {
+    var o = global._render;
+    if (typeof o !== "function" || o._pv) return;
+    var f = function (orig) {
+      var out = o.apply(this, arguments);
+      if (out !== orig || typeof orig !== "string" || !JA.test(orig)) return out;
+      var l = (typeof LANG !== "undefined") ? LANG : "ja";
+      if (l !== "en" && l !== "ru") return out;
+      var core = orig.replace(/\s+/g, " ").trim(), t = tr(core, l);
+      if (t === core || JA.test(t)) return out;
+      var m = /^(\s*)[\s\S]*?(\s*)$/.exec(orig);
+      return m[1] + t + m[2];
+    };
+    f._pv = 1; global._render = f;
+  }
+  if (typeof document !== "undefined") {
+    hookRender();
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hookRender);
   }
 
   var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, tr: tr };
