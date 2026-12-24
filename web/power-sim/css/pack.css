@@ -103,3 +103,5 @@ body:not(.sim-mobile) #desk>.dgroup:is(#_,*){display:flex;flex-direction:column}
 body:not(.sim-mobile) #desk>.dgroup>.drow{margin-top:auto;margin-bottom:auto}
 body:not(.sim-mobile) #main.pps-scope .col>.panel:has(>#strips2):is(#_,*){display:flex;flex-direction:column;justify-content:space-between}
 body:not(.sim-mobile) .pps-scope .col>.sect:has(#scramBox)>.secthead+div{flex:1 1 auto;align-items:center}
+/* 指示計の並びだけの欄は、並びそのものを欄の高さに広げる(見出しの下だけが空かない) */
+body:not(.sim-mobile) .pps-scope .col>:is(.sect,.panel):not(:has(>.ma-bank))>:is(#stripsLeft,#strips,#strips2):last-child,body:not(.sim-mobile) .pps-scope .col>.sect>#strips{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-evenly}
