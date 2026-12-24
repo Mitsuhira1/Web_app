@@ -85,7 +85,7 @@
         valves: [["iv1", "1号 入口弁"], ["iv2", "2号 入口弁"], ["iv3", "3号 入口弁"], ["iv4", "4号 入口弁"], ["iv5", "5号 入口弁"], ["iv6", "6号 入口弁"]],
         lamps: [["genOn", "発電 運転", "rd"], ["pumpOn", "揚水 運転", "rd"], ["bypOp", "バイパス 開", "rd"], ["ivAll", "入口弁 全開", "rd"], ["dgAll", "ゲート 全開", "rd"], ["surgeHi", "水撃 監視", "rd"]],
         rightTitle: "入口弁・水路条件", rightPlate: "61-25",
-        secValves: ["iv1", "iv2", "iv3", "iv4", "iv5", "iv6", "dg1", "dg2", "dg3", "dg4", "dg5", "dg6"] }
+        secValves: ["byp1", "iv1", "dg1", "byp2", "iv2", "dg2", "byp3", "iv3", "dg3", "byp4", "iv4", "dg4", "byp5", "iv5", "dg5", "byp6", "iv6", "dg6"] }
     ],
     values: function (st, sim, n) {
       var D = {}, Mm = {}, S = {}, V = {}, P = {}, dial = {}, ind = {}, v = function (id) { return PPPipe.v(sim, id); }, F = function (id) { return sim.pvF(id); }, k, u = [], su = 0;

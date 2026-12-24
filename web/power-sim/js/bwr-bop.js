@@ -303,6 +303,7 @@
     }
     sim.eccsBus = [!sf.loopLost || sf.edg[0].brk, !sf.loopLost || sf.edg[2].brk];   // 無電圧の間は HPCS・LPCS は回らない
     var sboNow = sf.loopLost && !sf.edg[0].brk && !sf.edg[1].brk;
+    sim.acLost = sboNow;
     this._sboT = sboNow ? (this._sboT || 0) + dt : 0;   // ディーゼルの並列 (約 10 秒) を待ってから宣言
     if (sboNow && this._sboT > 30 && !this._sboMsg) { this._sboMsg = true; say('全交流電源喪失 (SBO): 直流電源 (蓄電池) で対応中。RCIC で注水を続けてください'); }
     if (!sboNow) this._sboMsg = false;

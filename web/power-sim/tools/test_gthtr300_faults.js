@@ -10,9 +10,9 @@ if (part.includes('a')) {
   // 崩壊熱
   s.scramTrip('手動'); g = run(s, 3600); ok(g.decayFrac > 0.010 && g.decayFrac < 0.016, '崩壊熱 停止 1 時間後 1.0〜1.6 %', (g.decayFrac * 100).toFixed(2));
   // 106・110 停止時冷却系
-  s = mk(); s.scramTrip('手動'); run(s, 120); s.setScs(true); a = run(s, 3480); b = run(s, 5 * 3600); ok(b.tGraph < a.tGraph - 150 && b.qScs > b.decayFrac * 600, '106 SCS だけで崩壊熱を取り、炉心が冷え続ける', f0(a.tGraph) + ' → ' + f0(b.tGraph) + ' ℃、除熱 ' + b.qScs.toFixed(1) + ' MW');
+  s = mk(); s.scramTrip('手動'); run(s, 120); s.valveCmd('scsIn', true); s.valveCmd('scsOut', true); s.setScs(true); a = run(s, 3480); b = run(s, 5 * 3600); ok(b.tGraph < a.tGraph - 150 && b.qScs > b.decayFrac * 600, '106 SCS だけで崩壊熱を取り、炉心が冷え続ける', f0(a.tGraph) + ' → ' + f0(b.tGraph) + ' ℃、除熱 ' + b.qScs.toFixed(1) + ' MW');
   ok(b.scsFlow < 9 && b.scsFlow > 7, '110 SCS の流量は圧力に比例', b.scsFlow.toFixed(1) + ' kg/s (' + b.p.toFixed(2) + ' MPa)');
-  s = mk(); s.injectFault({ type: 'he.leak', value: 6 }); run(s, 60); s.setScs(true); g = run(s, 7200); ok(g.scsFlow < 0.3, '110 減圧した後は SCS がほとんど流れない', g.scsFlow.toFixed(2) + ' kg/s');
+  s = mk(); s.injectFault({ type: 'he.leak', value: 6 }); run(s, 60); s.setScs(true); g = run(s, 7200, x => { if (x.tgTripped && x.pvPos && x.pvPos('scsIn') < 0.5 && x.pvGo('scsIn') == null) { x.valveCmd('scsIn', true); x.valveCmd('scsOut', true); } }); ok(g.scsFlow < 0.3, '110 減圧した後は SCS がほとんど流れない', g.scsFlow.toFixed(2) + ' kg/s');
   // 111 減圧後のガスタービン
   s.tgReset(); s.setSfc(true); g = run(s, 600); ok(g.tgTripped && !g.sfc && g.rpm < 100, '111 減圧した後はガスタービンが止まり、復帰も SFC も入らない', f0(g.rpm) + ' rpm');
 }

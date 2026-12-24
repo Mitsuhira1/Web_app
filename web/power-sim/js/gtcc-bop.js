@@ -407,6 +407,7 @@
       aux.edg.rpm = Math.max(0, aux.edg.rpm - dt * 180);
       aux.edg.brk = false; aux.edg.loadPct = 0;
     }
+    sim.acLost = !!(aux.loopLost && !aux.edg.brk);
 
     // 総合効率補正 (FGH・圧縮機汚れ・SSS未結合)
     this.effFactor = (fghOk ? 1.004 : 0.996) * clamp(1 - gt.compFoulingPct * 0.004, 0.92, 1.0);

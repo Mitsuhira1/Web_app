@@ -64,8 +64,9 @@ const mk = (ic = "rated") => { const s = E.createHydroSimulator(ic), b = new HB.
 const lim = (v, a, b) => v >= a && v <= b;
 { const x = mk(); x.run(60); const r = x.g(); ok(lim(r.grossMW, 1925, 1937) && lim(r.flowM3s, 590, 598) && lim(r.plantEfficiency * 100, 85, 87), `定格 ${r.grossMW.toFixed(0)} MW、${r.flowM3s.toFixed(0)} m³/s、効率 ${(r.plantEfficiency * 100).toFixed(1)} %`); }
 { const x = mk("pumping"); x.run(120); const r = x.g(); ok(lim(r.pumpInputMW, 1860, 1880) && lim(Math.abs(r.flowM3s), 445, 453), `揚水 ${r.pumpInputMW.toFixed(0)} MW、${Math.abs(r.flowM3s).toFixed(0)} m³/s`); }
+const hydroLineup = x => { for (let k = 1; k <= 6; k++) x.s.valveCmd("dg" + k, true); x.run(125); for (let k = 1; k <= 6; k++) x.s.valveCmd("byp" + k, true); x.run(22); for (let k = 1; k <= 6; k++) x.s.valveCmd("iv" + k, true); x.run(62); for (let k = 1; k <= 6; k++) x.s.valveCmd("byp" + k, false); x.run(22); x.b.syncUnits(); };
 { // 起動: 台数に関係なく約 2 分で並列する
-  const t = n => { const x = mk("standby"); x.run(10); x.n(n); x.s.setPowerDemandMW(100); x.b.act("grp-1-gen"); const v = x.run(300, g => g.synchronized); x.run(60); return [v, x.g().grossMW, x.b.units.filter(u => u.mode === "gen").length]; }, a = [1, 2, 6].map(t);
+  const t = n => { const x = mk("standby"); hydroLineup(x); x.run(10); x.n(n); x.s.setPowerDemandMW(100); x.b.act("grp-1-gen"); const v = x.run(300, g => g.synchronized); x.run(60); return [v, x.g().grossMW, x.b.units.filter(u => u.mode === "gen").length]; }, a = [1, 2, 6].map(t);
   ok(a.every((v, i) => lim(v[0], 105, 120) && lim(v[1], 97, 103) && v[2] === [1, 2, 6][i]), `1・2・6 台の起動 ${a.map(v => v[0] + " 秒").join("、")}で並列`); }
 { // 保護: 過速度・振動・上池・下池・水が来ない台
   const x = mk(); x.run(10); x.s.injectFault({ type: "gv.stuck" }); x.s.commandLoadRejection(12); let m = 0; x.run(100, g => { m = Math.max(m, g.speedRpm); }); ok(x.s.tripCause === "過速度" && m < 516 && x.s.pvPos("iv1") === 0, `固着+遮断 ${m.toFixed(0)} rpm、入口弁 閉`);
@@ -74,7 +75,7 @@ const lim = (v, a, b) => v >= a && v <= b;
   const w = mk(); w.run(5); w.b.act("unit-2-iv-close"); t = w.run(90, () => w.b.units[1].mode === "stop"); ok(lim(t, 35, 55) && w.b.units[0].mode === "gen", `運転中の 2号の入口弁を閉じると ${t} 秒で 2号だけ止まる`); }
 { // 負荷遮断から並列し直す
   const x = mk(); x.run(10); x.s.commandLoadRejection(12); const t = x.run(300, g => g.speedRpm < 366 && g.t > 30); x.b.act("resync"); const u = x.run(60, g => g.synchronized); ok(lim(t, 100, 125) && u < 20, `${t} 秒で 366 rpm、投入から ${u} 秒で並列`); }
-{ const x = mk("standby"); x.n(6); x.s.setMode("pump"); const t = x.run(400, g => g.synchronized); ok(lim(t, 235, 245), `揚水は ${t} 秒で並列`); }
+{ const x = mk("standby"); hydroLineup(x); x.n(6); x.s.setMode("pump"); const t = x.run(400, g => g.synchronized); ok(lim(t, 235, 245), `揚水は ${t} 秒で並列`); }
 { // 出してよい出力の表: 全水位で帯に入らない
   const T = [...txt(H.quickstart.slice(H.quickstart.indexOf("台数ごとの出してよい出力"))).matchAll(/(\d) 台\s*([\d,]+)(?:〜([\d,]+))? MW(?: 以上)?/g)].slice(0, 6).map(m => [+m[1], +m[2].replace(",", ""), m[3] ? +m[3].replace(",", "") : 9999]);
   const bad = T.filter(([n, lo, hi]) => FD.band.some(r => r[1] === n && (lo < r[4] || (hi < 9999 && hi > r[2])))); ok(T.length === 6 && !bad.length, `台数ごとの保ってよい出力 ${T.map(a => a.join("-")).join(" ")} ${bad.length ? "NG " + bad.join("/") : ""}`); }

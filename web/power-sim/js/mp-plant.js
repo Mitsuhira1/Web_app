@@ -128,7 +128,7 @@
   // 押した物から、送る相手のボタンを探す(各自の画面だけの物・盤の外の物は null)
   function control(t) {
     if (!t || !t.closest) return null;
-    if (t.closest("#mpRoot,.w7,#w7host,.setwin,#sysBar,.cntpan")) return null;   // 系統盤の表示の切替と計数音(検出器・分周)は人ごと(送らない)
+    if (t.closest("#mpRoot,.w7,#w7host,.setwin,#sysBar,.cntpan,.vt,[data-vsel]")) return null;   // 系統盤の表示・弁の選択・計数音は人ごと(送らない)
     var el = t.closest("button,[role=button]");
     if (!el) return null;
     if (el.hasAttribute("data-ic") && !el.closest("#mpRoot")) return el;
@@ -306,7 +306,14 @@
 
   /* ---------- 操作を起こす(ホスト) ---------- */
   var EV = { click: 1, pd: 1, pu: 1, pl: 1, pc: 1 };
+  var VOP = { open: 1, stop: 1, close: 1 };
   function cmdFor(el, ev, detail) {
+    if (el && el.hasAttribute("data-vcmd")) {
+      if (ev !== "click" || !window.PPPipe || !PPPipe.sel) return null;
+      var vid = PPPipe.sel(), op = el.dataset.vcmd;
+      if (!vid || !VOP[op]) return null;
+      return { kind: "vcmd", id: String(vid).slice(0, 32), op: op };
+    }
     var p = pathOf(el); if (!p || !EV[ev]) return null;
     var c = { kind: "ev", ev: ev, path: p };
     if (ev === "click") c.d = Math.max(0, Math.min(3, detail | 0));
@@ -315,6 +322,10 @@
   function rolesFor(cmd) {
     if (!cmd) return ["chief"];
     if (cmd.kind === "ic" || cmd.kind === "scale") return ["chief"];
+    if (cmd.kind === "vcmd") {
+      var g = window.PPPipe && PPPipe.groupOfValve ? PPPipe.groupOfValve(cmd.id) : "T";
+      return GROUP_ROLES[g] || ["chief"];
+    }
     if (cmd.kind !== "ev") return ["chief"];
     var el = resolve(cmd.path);
     return el ? GROUP_ROLES[groupOf(el)] : ["chief"];
@@ -332,13 +343,14 @@
       var b = $("button[data-ic=\"" + cmd.ic + "\"]"); if (b) b.click(); else safeCall(callInit, cmd.ic);
       return true;
     }
-    if (cmd.kind !== "ev" || !EV[cmd.ev]) return false;
-    var el = resolve(cmd.path);
-    if (!el) {   // 系統盤の弁: ホストが別の区画を出していても動かす
-      var pvm = /^#pv-([A-Za-z]\w{0,30})$/.exec(String(cmd.path || ""));
-      if (pvm && cmd.ev === "click" && window.PPPipe && PPPipe.tap) { PPPipe.tap(pvm[1]); return true; }
+    if (cmd.kind === "vcmd") {
+      if (!VOP[cmd.op] || !/^[A-Za-z][\w-]{0,30}$/.test(String(cmd.id || ""))) return false;
+      if (window.PPPipe && PPPipe.exec) { PPPipe.exec(cmd.id, cmd.op); return true; }
       return false;
     }
+    if (cmd.kind !== "ev" || !EV[cmd.ev]) return false;
+    var el = resolve(cmd.path);
+    if (!el) return false;
     var opt = { bubbles: cmd.ev !== "pl", cancelable: true, composed: true, view: window, pointerId: 7, pointerType: "mouse", isPrimary: true, button: 0 };
     if (cmd.ev === "pd") { opt.buttons = 1; el.dispatchEvent(new PointerEvent("pointerdown", opt)); return false; }
     if (cmd.ev === "pu") { opt.buttons = 0; el.dispatchEvent(new PointerEvent("pointerup", opt)); return false; }
@@ -352,6 +364,10 @@
   function describe(cmd) {
     if (!cmd) return "";
     if (cmd.kind === "ic") return "初期条件 " + icName(cmd.ic);
+    if (cmd.kind === "vcmd") {
+      var opLbl = cmd.op === "open" ? "開" : cmd.op === "close" ? "閉" : "停止";
+      return "弁 " + cmd.id + " " + opLbl;
+    }
     if (cmd.kind !== "ev") return "";
     var el = resolve(cmd.path);
     return el ? nameOf(el) : "";

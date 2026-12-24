@@ -663,6 +663,7 @@
   GTCCSim.prototype.commandIgnite = function () {
     if (!this.fuelValveOpen) { this._event('IL_FAIL', '点火不可: 燃料弁 (主操作盤) 閉'); return false; }
     if (this.pvF('fgIso') < 0.95) { this._event('IL_FAIL', '点火不可: 燃料ガス元弁が全開でない'); return false; }
+    if (this.pvPos('fgVent') > 0.05) { this._event('IL_FAIL', '点火不可: 燃料ベント弁が開いている (DBB 閉止要)'); return false; }
     if (!this.purgeDone) { this._event('IL_FAIL', '点火不可: パージ未完了'); return false; }
     if (this.speedFrac < 0.12 || this.speedFrac > 0.35) { this._event('IL_FAIL', '点火不可: 回転数 ' + (this.speedFrac * 100).toFixed(0) + '% が点火帯 (12〜35%) 外'); return false; }
     if (this.ignT != null) return true;   // もう点火の途中
@@ -680,8 +681,8 @@
     if (gas && !bad && this.ignT >= 3) { this.ignT = null; this.ignited = true; this.seq = 'accel'; this._event('IGNITE', '火炎検出 (昇速開始)'); }
     else if (this.ignT >= 10) { this.ignT = null; this.ignFails = (this.ignFails || 0) + 1; this._event('IGN_FAIL', '点火失敗: 10 秒で火炎を検出しない'); this.tripGT(); }
   };
-  // 燃料ガスの供給で流せる燃料の上限 [kg/s] (元弁の開度と、供給圧の低下の故障)
-  GTCCSim.prototype._fgCap = function () { return 40 * this.pvF('fgIso') * Math.max(0, 1 - (this._fsum ? this._fsum('fuel.press') : 0)); };
+  // 燃料ガスの供給で流せる燃料の上限 [kg/s] (元弁の開度・DBB ベント弁のブリード・供給圧の低下の故障)
+  GTCCSim.prototype._fgCap = function () { return 40 * this.pvF('fgIso') * Math.max(0, 1 - 0.8 * this.pvF('fgVent')) * Math.max(0, 1 - (this._fsum ? this._fsum('fuel.press') : 0)); };
   GTCCSim.prototype.commandSynchronize = function () {
     if (this.seq !== 'fsnl') { this._event('IL_FAIL', '並列不可: 無負荷定格回転に未到達 (状態 ' + this.seq + ')'); return false; }
     if (this.speedFrac < 0.99 || this.speedFrac > 1.01) { this._event('IL_FAIL', '並列不可: 回転数が定格±1%外'); return false; }
@@ -1006,11 +1007,33 @@
     }
     this.stPowerMW += (stTarget - this.stPowerMW) * (1 - Math.exp(-h / d.tauSteamChest));
     if (this.stTripped) this.stPowerMW += (0 - this.stPowerMW) * (1 - Math.exp(-h / 0.7));   // 止め弁が閉じると、車室に残った蒸気の分だけ 1〜2 秒で 0
+    if (PPV && PPV.stepWarm) {
+      var gtw = PPV.stepWarm(this, 'ms', h, {
+        pUp: this.hpPMPa || 0, tSteam: this.tHpC || 500,
+        byp: this.pvPos('hpBypW'), drn: this.pvPos('stDrn'), main: this.pvPos('hpSV'),
+        name: 'HRSG 高圧主蒸気管'
+      });
+      this._alarm('WATER_HAMMER', gtw.hammer > 0.2, 'HRSG 主蒸気管 ウォーターハンマー');
+    }
     this.massEnergyResidualMW = hrTarget.residualMW;
     // ===== 復水器 (冷却水との熱収支, 汽力と同形式) =====
     // 冷却水熱容量率: 定格冷却水量 約6,250 kg/s × 4.186 kJ/kgK ≈ 26.2 MW/K (定格排熱 ~210MW で ΔTcw ≈ 8K, 復水圧 ~4.9kPa)
     var exhaustSteamKgS = (this.hpFlow + this.ipFlow + this.lpFlow) * (1 - 0.45 * this.stAdmitF()) + (this.synchronized ? this.stBypFrac * this.hpFlow : 0); // ST に入らない蒸気はバイパスで復水器へ入る (仕事をしない分だけ熱い)
-    var cwEff = this.cwFlowFrac * (this.pvF('cwD1') + this.pvF('cwD2')) / 2; // 循環水ポンプ 2 台 (各 50%) の吐出弁
+    if (!this.cwBroken) this.cwBroken = [false, false];
+    var cwActive = this.cwFlowFrac > 0.2 && (this.ignited || this.speedFrac > 0.2);
+    if (PPV && PPV.stepPumpGuard) {
+      for (var ck = 1; ck <= 2; ck++) {
+        (function (self, idx) {
+          PPV.stepPumpGuard(self, 'cw' + idx, h, {
+            run: cwActive && !self.cwBroken[idx - 1], suct: 1, disch: self.pvPos('cwD' + idx),
+            minFlow: 0, cavSec: 25, deadSec: 120, name: '循環水ポンプ CW-' + idx,
+            onBreak: function () { self.cwBroken[idx - 1] = true; }
+          });
+        })(this, ck);
+      }
+      this._alarm('CWP_DAMAGE', this.cwBroken[0] || this.cwBroken[1], '循環水ポンプ 破損');
+    }
+    var cwEff = this.cwFlowFrac * ((this.cwBroken[0] ? 0 : this.pvF('cwD1')) + (this.cwBroken[1] ? 0 : this.pvF('cwD2'))) / 2; // 循環水ポンプ 2 台 (各 50%) の吐出弁
     this.cwEffFrac = cwEff;
     var cwCap = 26.2 * cwEff; // MW/K
     var cwOut = this.cwTempC + (exhaustSteamKgS * 2100 / 1000) / Math.max(cwCap, 0.5);
@@ -1082,7 +1105,7 @@
       loadDemandMW: this.loadDemandMW,
       condPressureKPa: this.condPressureKPa, cwTempC: this.cwTempC, cwFlowFrac: this.cwFlowFrac,
       cwEffFrac: this.cwEffFrac == null ? this.cwFlowFrac : this.cwEffFrac, fuelCapKgS: this._fgCap(),
-      pv: JSON.parse(JSON.stringify(this.pv || {})),
+      pv: this.pvSnap ? this.pvSnap() : {},
       massEnergyResidualMW: this.massEnergyResidualMW,
       gtTripped: this.gtTripped, stTripped: this.stTripped,
       coolIn: this.coolIn, tInC: this._tIn(),
@@ -1096,11 +1119,35 @@
     };
   };
 
-  // 配管操作の盤の電動弁 (M701JAC 1 軸型の CC にならう。燃料ガス元弁・HRSG 出口の主蒸気止め弁・循環水ポンプ吐出弁)
+  // 配管操作の盤の電動弁・空気弁 (M701JAC 1 軸型の CC にならう。燃料ガス DBB・HRSG 出口の主蒸気止め弁/暖管バイパス/ドレン・循環水ポンプ吐出弁)
   var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
+  var gtMsDp = function () {
+    var w = this._pw && this._pw.ms;
+    if (w) return w.dp;
+    return this.pvPos('hpSV') < 0.05 ? Math.max(0, this.hpPMPa || 0) : 0;
+  };
   PPV.install(GTCCSim.prototype, {
-    fgIso: { open: 20, close: 3 }, hpSV: { open: 60, close: 30 }, ipSV: { open: 60, close: 30 }, lpSV: { open: 45, close: 25 },
-    cwD1: { open: 40 }, cwD2: { open: 40 }
+    fgIso: { open: 20, close: 3, cold: 0, pwr: 'IA', fail: 0, label: '燃料ガス元弁' },
+    fgVent: { open: 5, close: 5, def: 0, cold: 0, pwr: 'IA', fail: 1, label: '燃料ベント弁 (DBB)', lock: function (open) {
+      if (open && this.ignited && this.pvPos('fgIso') > 0.05) return '燃料ベント弁: 燃焼中かつ元弁開のため開阻止 (DBB 保護)';
+      return null;
+    } },
+    hpSV: { open: 60, close: 30, cold: 0, pwr: 'AC', label: 'HP 主蒸気止め弁', dp: gtMsDp, lock: function (open) {
+      if (open && (this.hpPMPa || 0) > 1.0 && gtMsDp.call(this) > 0.5) {
+        return 'HP 主蒸気止め弁: 前後差圧過大 (' + gtMsDp.call(this).toFixed(2) + ' MPa > 0.50 MPa) — 暖管バイパス弁で均圧要';
+      }
+      return null;
+    } },
+    hpBypW: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'HP 暖管バイパス弁', dp: gtMsDp },
+    stDrn: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '主蒸気管 ドレン弁' },
+    ipSV: { open: 60, close: 30, cold: 0, pwr: 'AC', label: 'IP 主蒸気止め弁' },
+    lpSV: { open: 45, close: 25, cold: 0, pwr: 'AC', label: 'LP 主蒸気止め弁' },
+    cwD1: { open: 40, close: 40, cold: 0, pwr: 'AC', label: '循環水ポンプ CW-1 吐出弁' },
+    cwD2: { open: 40, close: 40, cold: 0, pwr: 'AC', label: '循環水ポンプ CW-2 吐出弁' }
+  }, {
+    acLost: function () { return !!this.acLost; },
+    dcLost: function () { return !!this.dcLost; },
+    iaLost: function () { return !!this.iaLost; }
   });
   var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
   PPSF.install(GTCCSim.prototype, {
@@ -1112,7 +1159,7 @@
       var e = st.trueValues.exhaustTempC != null ? st.exhaustTempC - st.trueValues.exhaustTempC : 0;
       if (e) { if (st.trueValues.titC == null) st.trueValues.titC = st.titC; st.titC += 1.6 * e; }
     },
-    types: ['sensor', 'st.trip', 'gt.trip', 'igv.stuck', 'inlet.clog', 'fuel.press', 'ign.fail']   // fuel.press 0〜1 = 供給圧の低下、ign.fail = 点火に失敗する回数
+    types: ['sensor', 'st.trip', 'gt.trip', 'igv.stuck', 'inlet.clog', 'fuel.press', 'ign.fail', 'valve.stuck']   // fuel.press 0〜1 = 供給圧の低下、ign.fail = 点火に失敗する回数
   });
 
   function createSimulator(icId) {

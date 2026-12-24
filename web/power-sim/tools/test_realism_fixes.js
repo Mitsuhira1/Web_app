@@ -27,6 +27,8 @@ function run(sim, sec) { for (var i = 0; i < sec; i++) sim.step(1, 1); return si
 // ---------- GTCC ----------
 (function () {
   var sim = J('engine-gtcc.js').createSimulator('cold'), s;
+  ['fgIso', 'hpSV', 'ipSV', 'lpSV', 'cwD1', 'cwD2'].forEach(function (v) { sim.valveCmd(v, true); });
+  run(sim, 65);
   sim.startFan(); sim.commandPurge();
   for (var i = 0; i < 600 && sim.getState().seq !== 'crank'; i++) sim.step(1, 1);
   sim.commandIgnite();
@@ -43,6 +45,10 @@ function run(sim, sec) { for (var i = 0; i < sec; i++) sim.step(1, 1); return si
 // ---------- 揚水 ----------
 (function () {
   var H = J('engine-hydro.js'), sim = H.createHydroSimulator('standby'), s, maxRpm = 0, maxMW = 0, t;
+  for (var vk = 1; vk <= 6; vk++) sim.valveCmd('dg' + vk, true); run(sim, 125);
+  for (vk = 1; vk <= 6; vk++) sim.valveCmd('byp' + vk, true); run(sim, 22);
+  for (vk = 1; vk <= 6; vk++) sim.valveCmd('iv' + vk, true); run(sim, 62);
+  for (vk = 1; vk <= 6; vk++) sim.valveCmd('byp' + vk, false); run(sim, 22);
   sim.setMode('generate');
   for (t = 0; t < 300 && !sim.getState().synchronized; t++) { sim.step(1, 1); maxRpm = Math.max(maxRpm, sim.getState().speedRpm); if (!sim.getState().synchronized) maxMW = Math.max(maxMW, sim.getState().grossMW); }
   s = sim.getState();

@@ -12,7 +12,7 @@ function calc1() {
   // 75 崩壊熱
   s = mk(); run(s, 60); s.tripSDS1('手動'); run(s, 3600); ok(s.decayFrac > 0.012 && s.decayFrac < 0.0155, '75 崩壊熱 停止 1 時間後 1.2〜1.55 %', (s.decayFrac * 100).toFixed(2));
   // 80 停止時冷却
-  s.setCsdv(0.15); run(s, 7200, x => { if (x.tCool < 185) x.setCsdv(0); if (x.tCool < 190 && x.htPAuto) x.setHtPAuto(false); if (x.htP < 2.45 && !x.sdcOn) x.setSdc(true); });
+  s.setCsdv(0.15); run(s, 7200, x => { if (x.tCool < 175) x.setCsdv(0); if (x.tCool < 190 && x.htPAuto) x.setHtPAuto(false); if (x.htP < 2.45 && x.tCool <= 176 && !x.sdcOn) { x.valveCmd('sdcIn', true); x.valveCmd('sdcOut', true); x.setSdc(true); } });
   a = s.tCool; ok(s.sdcOn && a < 150, '80 停止時冷却で下がる', a.toFixed(0) + ' ℃'); run(s, 14400); ok(s.tCool < 75, '80 6 時間あまりで 75 ℃ より下', s.tCool.toFixed(1)); 
   s.resetSDS1(); s.gssApply(); ok(s.poisonOn, '80 保証停止 投入で毒物の添加が始まる'); run(s, 4900); ok(s.gss && !s.poisonOn && s.modPoison >= 1, '80 保証停止に戻せる'); a = s.tCool; ok(a < 68, '80 約 65 ℃ まで下がる', a.toFixed(1));
   s = mk('cold'); run(s, 7200); ok(Math.abs(s.tCool - 60) < 1.5, '80 冷態のまま 2 時間置いても 60 ℃ のまま', s.tCool.toFixed(1));
@@ -41,7 +41,7 @@ function calc2() {
   s = mk('hotStandby'); s.setPowerSet(0.15); run(s, 1500); s.tgReset(); s.setSpeedTarget(1800); s.setAccel(6); run(s, 900); ok(Math.abs(s.rpm - 1800) < 4, '85 定格回転数で落ち着く', s.rpm.toFixed(1));
   s.avrOk = false; s.breaker(true); ok(!s.brk, '84 励磁 AVR なしでは並列できない'); s.avrOk = true; s.breaker(true); ok(s.brk, '84 並列'); run(s, 600); a = s.elec; ok(Math.abs(s.loadSet - a) < 1, '84 代替モードの間、負荷設定が出力に追従', a.toFixed(0)); s.setMode('normal'); m = 1e9; run(s, 600, x => { m = Math.min(m, x.elec); }); ok(m > a - 8, '84 通常に切り替えても出力が落ちない', a.toFixed(0) + '→最低 ' + m.toFixed(0));
   // 81
-  s = mk('cold'); run(s, 5); s.resetSDS1(); run(s, 200); s.gssRemove(); s.setPowerSet(0.001); m = 0; run(s, 6000, x => { m = Math.max(m, x.logRate); }); ok(m < 5 && !s.sds1Tripped && Math.abs(s.n - 0.001) < 0.0002, '81 深い未臨界で出力目標を上げておいても、対数率高にならずに臨界', '最大 ' + m.toFixed(1) + ' %/s');
+  s = mk('cold'); s.valveCmd('modPur', true); run(s, 20); s.resetSDS1(); run(s, 200); s.gssRemove(); s.setPowerSet(0.001); m = 0; run(s, 6000, x => { m = Math.max(m, x.logRate); }); ok(m < 5 && !s.sds1Tripped && Math.abs(s.n - 0.001) < 0.0002, '81 深い未臨界で出力目標を上げておいても、対数率高にならずに臨界', '最大 ' + m.toFixed(1) + ' %/s');
   s = mk(); run(s, 60); s.tripSDS1('手動'); run(s, 1800); s.resetSDS1(); s.addPoison(true); run(s, 2500); s.addPoison(false); a = s.modPoison; ok(a > 0.45 && a < 0.6, '81 毒物を約 40 分で 30 mk 分足せる', (a * 60).toFixed(0) + ' mk'); s.Xe = 0; s.I = 0; run(s, 1800); ok(s.n < 1e-6, '81 Xe が全部無くなっても未臨界');
 }
 async function ui(part) {

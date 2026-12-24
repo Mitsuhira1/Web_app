@@ -252,7 +252,8 @@
     this.pressurizerLevelFrac = 0.55; // 水位 (全容積比, 定格代表値)
     this.pzrHeaterFrac = 0; this.pzrSprayFrac = 0;
     // 主操作盤の機器 (2026-12-09 監査: 表示だけだったボタンを実働化)
-    this.mfwCmd = [true, true];            // 主給水ポンプ MFP-A/B の運転員指令
+    this.mfwCmd = [ic.id !== 'cold_shutdown', ic.id !== 'cold_shutdown']; // 主給水ポンプ MFP-A/B の運転員指令
+    this.mfwBroken = [false, false];       // キャビテーション/締切過熱破損
     this.afwCmd = [false, false];          // 補助給水 (電動) AFW-A/B の手動指令
     this.afwLatch = [true, true];          // 自動起動ラッチ (手動停止した台は同じ自動要求では再起動しない)
     this.chgPumpOn = true;                 // 充てんポンプ
@@ -435,7 +436,7 @@
   Simulator.prototype.setFeedAuto = function (on) { if (this.feedAuto && !on) this.mfwSetFrac = this.mfwFlowFrac != null ? this.mfwFlowFrac : this.feedFlowFrac; this.feedAuto = !!on; };
   Simulator.prototype.setFeedFlow = function (frac) { this.mfwSetFrac = this.feedFlowFrac = clamp(frac, 0, 1.3); this.feedAuto = false; };
   /* 主操作盤の機器操作 (2026-12-09 監査で表示だけだったボタンを実働化) */
-  Simulator.prototype.startMfw = function (i) { if (this.mfwCmd[i]) return false; if (this.p14) { this._event('IL_FAIL', '主給水ポンプ 起動不可: SG 水位異常高 (P-14)'); return false; } this.mfwCmd[i] = true; this._event('MFW_START', '主給水ポンプ MFP-' + 'AB'[i] + ' 起動'); return true; };
+  Simulator.prototype.startMfw = function (i) { if (this.mfwCmd[i]) return false; if (this.mfwBroken && this.mfwBroken[i]) { this._event('IL_FAIL', '主給水ポンプ MFP-' + 'AB'[i] + ' は破損中'); return false; } if (this.p14) { this._event('IL_FAIL', '主給水ポンプ 起動不可: SG 水位異常高 (P-14)'); return false; } this.mfwCmd[i] = true; this._event('MFW_START', '主給水ポンプ MFP-' + 'AB'[i] + ' 起動'); return true; };
   Simulator.prototype.stopMfw = function (i) { if (!this.mfwCmd[i]) return false; this.mfwCmd[i] = false; this._event('MFW_STOP', '主給水ポンプ MFP-' + 'AB'[i] + ' 停止'); return true; };
   Simulator.prototype.startAfw = function (i) { this.afwLatch[i] = true; if (this.afwCmd[i]) return false; this.afwCmd[i] = true; this._event('AFW_MAN_START', '補助給水ポンプ AFW-' + 'AB'[i] + ' 手動起動'); return true; };
   Simulator.prototype.stopAfw = function (i) { this.afwLatch[i] = false; if (!this.afwCmd[i]) return false; this.afwCmd[i] = false; this._event('AFW_MAN_STOP', '補助給水ポンプ AFW-' + 'AB'[i] + ' 手動停止'); return true; };
@@ -709,6 +710,15 @@
       ? Math.min((this.sgPressureMPa - dumpSet) * (dumpSet < 7.48 ? 1500 : 3000), 0.60 * d.mdotSteamRatedKgS) : 0;
     if (this.bpvMan >= 0) dump = this.bpvMan * 0.60 * d.mdotSteamRatedKgS;   // 主操作盤の手動開度 (ダンプ容量比) が自動に優先する
     // 主蒸気隔離弁 (MSIV、SG ごとに 1 つ)。タービンと復水器ダンプは MSIV の下流、逃がし弁 (ARV) は上流
+    var msOpenAvg = (this.pvPos('msiv1') + this.pvPos('msiv2') + this.pvPos('msiv3') + this.pvPos('msiv4')) / 4;
+    if (PPV && PPV.stepWarm) {
+      var msw = PPV.stepWarm(this, 'ms', h, {
+        pUp: this.sgPressureMPa, tSteam: tSatSG,
+        byp: this.pvPos('msByp'), drn: this.pvPos('msDrn'), main: msOpenAvg,
+        name: '主蒸気管'
+      });
+      this._alarm('WATER_HAMMER', msw.hammer > 0.2, '主蒸気管 ウォーターハンマー');
+    }
     var msF = (this.pvF('msiv1') + this.pvF('msiv2') + this.pvF('msiv3') + this.pvF('msiv4')) / 4 * (this.msvOpen ? 1 : 0);   // 主操作盤の主蒸気弁も直列に入る
     if (this.sgSubK > 0) msF = 0;   // 二次側が飽和温度より冷えていれば蒸気は出ない
     mdotTurbine *= msF; dump *= msF;
@@ -733,9 +743,24 @@
     // 故障: 給水弁の固着 (流量比で固定)・主給水ポンプ停止 (2台×55%)・能力低下
     var fvStuck = this._fv('valve.feedStuck');
     if (fvStuck != null) mdotFeed = fvStuck * d.mdotSteamRatedKgS;
-    // 主給水ポンプ 2 台 (各 55%)。吸込弁・吐出弁 (電動) の開き具合で流せる量が決まる。故障で止まるのは 2 号ポンプから
-    var nTrip = this._fcount('pump.trip', 'feed'), mfwCap = 0; this.mfwRun = [this.mfwCmd[0] && nTrip < 2, this.mfwCmd[1] && nTrip < 1];
-    for (var fk = 1; fk <= 2; fk++) if (this.mfwRun[fk - 1]) mfwCap += 0.55 * d.mdotSteamRatedKgS * this.pvF('fwpS' + fk) * this.pvF('fwpD' + fk);
+    // 主給水ポンプ 2 台 (各 55%)。吸込弁・吐出弁 (電動) の開き具合で流せる量が決まる。吸込閉キャビ・吐出閉締切(ミニマムフロー弁で回避可)を監視
+    if (!this.mfwBroken) this.mfwBroken = [false, false];
+    var nTrip = this._fcount('pump.trip', 'feed'), mfwCap = 0;
+    this.mfwRun = [this.mfwCmd[0] && !this.mfwBroken[0] && nTrip < 2, this.mfwCmd[1] && !this.mfwBroken[1] && nTrip < 1];
+    for (var fk = 1; fk <= 2; fk++) {
+      if (PPV && PPV.stepPumpGuard) {
+        (function (self, idx) {
+          PPV.stepPumpGuard(self, 'mfw' + idx, h, {
+            run: self.mfwRun[idx - 1], suct: self.pvPos('fwpS' + idx), disch: self.pvPos('fwpD' + idx),
+            minFlow: self.pvPos('mfv' + idx), cavSec: 18, deadSec: 90,
+            name: '主給水ポンプ MFP-' + 'AB'[idx - 1],
+            onBreak: function () { self.mfwCmd[idx - 1] = false; self.mfwBroken[idx - 1] = true; self.mfwRun[idx - 1] = false; }
+          });
+        })(this, fk);
+      }
+      if (this.mfwRun[fk - 1]) mfwCap += 0.55 * d.mdotSteamRatedKgS * this.pvF('fwpS' + fk) * this.pvF('fwpD' + fk);
+    }
+    this._alarm('MFP_DAMAGE', this.mfwBroken[0] || this.mfwBroken[1], '主給水ポンプ 破損');
     // 主給水隔離弁 (SG ごと)
     mfwCap *= (this.pvF('fiv1') + this.pvF('fiv2') + this.pvF('fiv3') + this.pvF('fiv4')) / 4;
     var fCap = this._fv('feed.capacity');
@@ -934,7 +959,7 @@
       pressurizerLevelFrac: this.pressurizerLevelFrac, pressurizerHeaterFrac: this.pzrHeaterFrac, pressurizerSprayFrac: this.pzrSprayFrac,
       sgPressureMPa: this.sgPressureMPa, sgTempC: saturationTempC(this.sgPressureMPa),
       sgLevelFrac: this.sgMassKg / d.sgInventoryRatedKg,
-      pv: JSON.parse(JSON.stringify(this.pv || {})), arvAuto: this.arvAuto, arvPos: this.arvPos, arvFlowFrac: this.arvFlowFrac || 0, porvFlow: this.porvFlow || 0, porvAutoOpen: !!this.porvAutoOpen, mfwRun: (this.mfwRun || [true, true]).slice(),
+      pv: this.pvSnap ? this.pvSnap() : {}, arvAuto: this.arvAuto, arvPos: this.arvPos, arvFlowFrac: this.arvFlowFrac || 0, porvFlow: this.porvFlow || 0, porvAutoOpen: !!this.porvAutoOpen, mfwRun: (this.mfwRun || [true, true]).slice(),
       steamFlowFrac: this.steamFlowFrac, feedFlowFrac: this.feedFlowFrac, afwFlowFrac: this.afwFlowFrac || 0, feedAuto: this.feedAuto,
       sgLevelMaxFrac: this.sgLevelMaxFrac != null ? this.sgLevelMaxFrac : this.sgMassKg / d.sgInventoryRatedKg, p14: !!this.p14, mslWaterKg: this.mslWaterKg || 0, sgSpillKgS: this.sgSpillKgS || 0, afwTsWet: !!this.afwTsWet,
       turbineValve: this.turbineValve, turbineTripped: this.turbineTripped, breakerClosed: this.breakerClosed, tgSpeedFrac: this.tgSpeedFrac, tgRoll: this.tgRoll, steamDumpFrac: this.dumpFrac || 0,
@@ -963,15 +988,43 @@
   // RBMK版と同名の入口も用意する (第1引数に 'pwr' 等が来ても受け付ける)
   var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
   // 配管操作の盤の弁 (Westinghouse 4 ループ型にならう。NRC Westinghouse Technology Manual 3.2・7.1・7.2・5.8)。秒は全開 ⇔ 全閉の時間
-  var V4 = function (o) { var r = {}; [1, 2, 3, 4].forEach(function (k) { Object.keys(o).forEach(function (n) { r[n + k] = o[n]; }); }); return r; };
-  var PV = Object.assign({},
-    V4({ arvB: { open: 20, close: 20 }, msiv: { open: 40, close: 5 }, fiv: { open: 20, close: 8 }, afwD: { open: 15, close: 15 } }),
-    { fwpS1: { open: 30, close: 30 }, fwpS2: { open: 30, close: 30 }, fwpD1: { open: 20, close: 20 }, fwpD2: { open: 20, close: 20 },
-      afwTs: { open: 10, close: 10, def: 0 },
-      porvB1: { open: 10, close: 10 }, porvB2: { open: 10, close: 10 },
-      porv1: { open: 2, close: 2, def: 0 }, porv2: { open: 2, close: 2, def: 0 },
-      chg: { open: 10, close: 10 }, ltd: { open: 10, close: 10 } });
-  PPV.install(Simulator.prototype, PV);
+  var msDp = function () { return this._pw && this._pw.ms ? this._pw.ms.dp : 0; };
+  var msLock = function (open) {
+    if (!open) return null;
+    var dp = this._pw && this._pw.ms ? this._pw.ms.dp : 0;
+    if (this.sgPressureMPa > 1.0 && dp > 0.5) return '前後差圧 高 (ΔP ' + dp.toFixed(2) + ' MPa — 暖管バイパスで均圧)';
+    return null;
+  };
+  var fivLock = function (open) { return open && this.p14 ? 'P-14 SG 水位異常高 隔離信号中' : null; };
+  var PV = {};
+  [1, 2, 3, 4].forEach(function (k) {
+    PV['arvB' + k] = { open: 20, close: 20, pwr: 'AC', cold: 0, label: 'ARV-' + k + ' 元弁' };
+    PV['msiv' + k] = { open: 40, close: 5, pwr: 'IA', fail: 0, cold: 0, label: 'MSIV-' + k, dp: msDp, lock: msLock };
+    PV['fiv' + k] = { open: 20, close: 8, pwr: 'IA', fail: 0, cold: 0, label: 'FIV-' + k + ' 主給水隔離弁', lock: fivLock };
+    PV['afwD' + k] = { open: 15, close: 15, pwr: 'DC', cold: 0, label: 'AFW-D' + k + ' 出口弁' };
+  });
+  Object.assign(PV, {
+    msByp: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 暖管バイパス弁', dp: msDp },
+    msDrn: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 ドレン弁' },
+    fwpS1: { open: 30, close: 30, cold: 0, pwr: 'AC', label: 'MFP-1 吸込弁' },
+    fwpS2: { open: 30, close: 30, cold: 0, pwr: 'AC', label: 'MFP-2 吸込弁' },
+    fwpD1: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'MFP-1 吐出弁' },
+    fwpD2: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'MFP-2 吐出弁' },
+    mfv1: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'MFP-1 ミニマムフロー弁' },
+    mfv2: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'MFP-2 ミニマムフロー弁' },
+    afwTs: { open: 10, close: 10, def: 0, cold: 0, pwr: 'DC', label: 'TDAFP 蒸気入口弁' },
+    porvB1: { open: 10, close: 10, cold: 0, pwr: 'AC', label: 'PORV-1 元弁' },
+    porvB2: { open: 10, close: 10, cold: 0, pwr: 'AC', label: 'PORV-2 元弁' },
+    porv1: { open: 2, close: 2, def: 0, cold: 0, pwr: 'IA', fail: 0, label: 'PORV-1 加圧器逃がし弁' },
+    porv2: { open: 2, close: 2, def: 0, cold: 0, pwr: 'IA', fail: 0, label: 'PORV-2 加圧器逃がし弁' },
+    chg: { open: 10, close: 10, cold: 0, pwr: 'AC', label: '充てん隔離弁' },
+    ltd: { open: 10, close: 10, cold: 0, pwr: 'AC', label: '抽出隔離弁' }
+  });
+  PPV.install(Simulator.prototype, PV, {
+    acLost: function () { return !!(this.acLost || (this._fhas && this._fhas('grid.loss') && this._fhas('edg.fail'))); },
+    dcLost: function () { return !!this.dcLost; },
+    iaLost: function () { return !!this.iaLost; }
+  });
   // 加圧器逃がし弁の開固着: 弁は開いたままだが、盤の灯・開度は指令 (電磁弁の励磁) で点くので「閉」を示す (TMI-2 と同じ食い違い)
   Simulator.prototype._porvStuck = function (k) { var v = this._fv ? this._fv('valve.porvStuck') : null; return v != null && (+v || 1) === k; };
   Simulator.prototype.setArvAuto = function (on) { this.arvAuto = !!on; };
@@ -997,7 +1050,7 @@
       this._event('RCP_TRIP', 'RCP-' + (k + 1) + ' トリップ');
     },
     onClear: function (e) { if (e._idx != null && this.rcpTrip) this.rcpTrip[e._idx] = false; },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail', 'sgtr', 'valve.porvStuck']
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'rcp.trip', 'boron.dilution', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'cond.rupture', 'afw.valveStuck', 'grid.loss', 'edg.fail', 'sgtr', 'valve.porvStuck', 'valve.stuck']
   });
 
   function createPWRSimulator(a, b) {

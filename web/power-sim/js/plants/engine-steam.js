@@ -353,7 +353,7 @@
     if (this.bpvMan < 0 && this.burning && this.condPressureKPa < 30) this.bpvPos = this.lpbPos = Math.max(this.bpvPos, clamp(this.steamFlowKgS / PLANT.hpBypassKgS, 0, 1));
   };
   SteamSim.prototype.setOilGun = function (on) { on = !!on; if (this.oilGunOn === on) return false; this.oilGunOn = on; this._event(on ? 'OIL_ON' : 'OIL_OFF', '軽油助燃 ' + (on ? '入' : '切')); return true; };
-  SteamSim.prototype.startMdbfp = function () { this.mdbfpArmed = true; if (this.mdbfpRunning) return false; if (this._fhas('pump.failStart')) { this._event('IL_FAIL', '電動給水ポンプ 起動失敗'); return false; } this.mdbfpRunning = true; this._event('MDBFP_START', '電動給水ポンプ 起動'); return true; };
+  SteamSim.prototype.startMdbfp = function () { this.mdbfpArmed = true; if (this.mdbfpRunning) return false; if (this.bfpBroken && this.bfpBroken[2]) { this._event('IL_FAIL', '電動給水ポンプ 破損のため起動不可'); return false; } if (this._fhas('pump.failStart')) { this._event('IL_FAIL', '電動給水ポンプ 起動失敗'); return false; } this.mdbfpRunning = true; this._event('MDBFP_START', '電動給水ポンプ 起動'); return true; };
   // 止めた時、タービン駆動の 2 台が動いていれば予備 (自動起動) に戻る。足りないまま止めた時は、手で起動するまで動かない
   SteamSim.prototype.stopMdbfp = function () { this.mdbfpArmed = false; this.mdbfpTimer = 0; if (!this.mdbfpRunning) return false; this.mdbfpRunning = false; this._event('MDBFP_STOP', '電動給水ポンプ 停止'); return true; };
   SteamSim.prototype.setBpv = function (f) { this.bpvMan = f == null || f < 0 ? -1 : clamp(f, 0, 1); };
@@ -407,6 +407,7 @@
   SteamSim.prototype.startBfp = function (i) { // 給水ポンプ (タービン駆動) は A/B 個別。駆動蒸気が要る
     if (!this.bfpCmd) this.bfpCmd = [true, true];
     if (this.bfpCmd[i]) return false;
+    if (this.bfpBroken && this.bfpBroken[i]) { this._event('IL_FAIL', '給水ポンプ BFP-' + 'AB'[i] + ' 破損のため起動不可'); return false; }
     if (this.drumPressureMPa < 1.0) { this._event('IL_FAIL', '給水ポンプ BFP-' + 'AB'[i] + ' 起動不可: 駆動蒸気なし (ドラム圧力 1.0MPa 未満)'); return false; }
     this.bfpCmd[i] = true; this._event('BFP', '給水ポンプ BFP-' + 'AB'[i] + ' 起動'); return true;
   };
@@ -730,14 +731,33 @@
     // 故障: 給水ポンプ (2 台×約 62%) の停止・劣化・能力低下
     var nBfpTrip = this._fcount('pump.trip', 'feed');
     var bfpCmd = this.bfpCmd || [true, true];
-    // タービン駆動の給水ポンプ A・B と予備の電動 (C) の吸込弁・吐出弁 (電動)。故障で止まるのは B から
-    this.bfpRun = [!!bfpCmd[0] && nBfpTrip < 2, !!bfpCmd[1] && nBfpTrip < 1];
+    // タービン駆動の給水ポンプ A・B と予備の電動 (C) の吸込弁・吐出弁 (電動)。吸込閉キャビ・吐出閉締切過熱(ミニマムフロー弁で回避可)を監視
+    if (!this.bfpBroken) this.bfpBroken = [false, false, false];
+    this.bfpRun = [!!bfpCmd[0] && !this.bfpBroken[0] && nBfpTrip < 2, !!bfpCmd[1] && !this.bfpBroken[1] && nBfpTrip < 1];
+    if (PPV && PPV.stepPumpGuard) {
+      for (var bk = 1; bk <= 3; bk++) {
+        (function (self, idx) {
+          var isRun = idx <= 2 ? !!self.bfpRun[idx - 1] : !!self.mdbfpRunning;
+          PPV.stepPumpGuard(self, 'bfp' + idx, dt, {
+            run: isRun, suct: self.pvPos('bfpS' + idx), disch: self.pvPos('bfpD' + idx),
+            minFlow: self.pvPos('mfv'), cavSec: 18, deadSec: 90,
+            name: '給水ポンプ BFP-' + 'ABC'[idx - 1],
+            onBreak: function () {
+              self.bfpBroken[idx - 1] = true;
+              if (idx <= 2) { self.bfpRun[idx - 1] = false; if (self.bfpCmd) self.bfpCmd[idx - 1] = false; }
+              else self.mdbfpRunning = false;
+            }
+          });
+        })(this, bk);
+      }
+      this._alarm('BFP_DAMAGE', this.bfpBroken[0] || this.bfpBroken[1] || this.bfpBroken[2], '給水ポンプ 破損');
+    }
     var bfpCap = ((this.bfpRun[0] ? this.pvF('bfpS1') * this.pvF('bfpD1') : 0) + (this.bfpRun[1] ? this.pvF('bfpS2') * this.pvF('bfpD2') : 0)) * 330 * (1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2);
     // 予備の電動給水ポンプ (約 30%): タービン駆動の給水ポンプが止まると 5 秒で自動起動する (起動失敗の故障もある)
     var tdCap = bfpCap;
     if (this.bfpRun[0] && this.bfpRun[1]) this.mdbfpArmed = true;
     this.mdbfpDue = this.mdbfpArmed && (nBfpTrip > 0 || tdCap < 2 * 330 * 0.6);
-    if (this.mdbfpArmed && (nBfpTrip > 0 || tdCap < 2 * 330 * 0.6) && !this.mdbfpRunning && !this._fhas('pump.failStart')) {
+    if (this.mdbfpArmed && (nBfpTrip > 0 || tdCap < 2 * 330 * 0.6) && !this.mdbfpRunning && !this.bfpBroken[2] && !this._fhas('pump.failStart')) {
       this.mdbfpTimer = (this.mdbfpTimer || 0) + dt;
       if (this.mdbfpTimer >= 5) { this.mdbfpRunning = true; this._event('MDBFP_START', '電動給水ポンプ 自動起動'); }
     }
@@ -746,6 +766,14 @@
     var fCapS = this._fv('feed.capacity'); if (fCapS != null) bfpCap = Math.min(bfpCap, fCapS * 640);
     this.bfpCapNow = bfpCap;
     this.feedFlowKgS += (clamp(Math.min(feedCapKgS, bfpCap), 0, 640) - this.feedFlowKgS) * (1 - Math.exp(-dt / 3));
+    if (PPV && PPV.stepWarm) {
+      var stw = PPV.stepWarm(this, 'ms', dt, {
+        pUp: Math.max(0, this.drumPressureMPa - 1.4), tSteam: this.mainSteamTempC,
+        byp: this.pvPos('bsvByp'), drn: this.pvPos('bsvDrn'), main: (this.pvPos('bsv1') + this.pvPos('bsv2')) / 2,
+        name: '主蒸気管'
+      });
+      this._alarm('WATER_HAMMER', stw.hammer > 0.2, '主蒸気管 ウォーターハンマー');
+    }
 
     // ===== 過熱器・再熱器 (金属熱容量つき熱交換, UAモデル) =====
     // ガス→金属→蒸気の直列伝熱。金属温度は両側の熱流の差で動き、定常では自動的に釣り合う。
@@ -838,8 +866,22 @@
     // 排気蒸気の凝縮温度 = 冷却水出口温度 + 端温度差。圧力はその飽和圧。
     // 定格冷却水量 約20,000 kg/s × 4.186 kJ/kgK ≈ 83.7 MW/K (定格排熱 ~668MW で ΔTcw ≈ 8K)
     var exhaustKgS = this.steamFlowKgS * 0.60;
-    // 循環水ポンプ 2 台 (各 50%) の吐出弁
-    var cwEff = Math.max(this.cwFlowFrac * (this.pvF('cwD1') + this.pvF('cwD2')) / 2, 0.02); this.cwEffFrac = cwEff;
+    // 循環水ポンプ 2 台 (各 50%) の吐出弁 (締切過熱監視: 運転中に吐出閉で破損)
+    if (!this.cwBroken) this.cwBroken = [false, false];
+    var cwActive = this.cwFlowFrac > 0.2 && (this.burning || this.synchronized || this.speedRpm > 500);
+    if (PPV && PPV.stepPumpGuard) {
+      for (var ck = 1; ck <= 2; ck++) {
+        (function (self, idx) {
+          PPV.stepPumpGuard(self, 'cw' + idx, dt, {
+            run: cwActive && !self.cwBroken[idx - 1], suct: 1, disch: self.pvPos('cwD' + idx),
+            minFlow: 0, cavSec: 25, deadSec: 120, name: '循環水ポンプ CW-' + idx,
+            onBreak: function () { self.cwBroken[idx - 1] = true; }
+          });
+        })(this, ck);
+      }
+      this._alarm('CWP_DAMAGE', this.cwBroken[0] || this.cwBroken[1], '循環水ポンプ 破損');
+    }
+    var cwEff = Math.max(this.cwFlowFrac * ((this.cwBroken[0] ? 0 : this.pvF('cwD1')) + (this.cwBroken[1] ? 0 : this.pvF('cwD2'))) / 2, 0.02); this.cwEffFrac = cwEff;
     var cwHeatCap = 83.7 * cwEff; // MW/K
     var cwOutC = this.cwTempC + (exhaustKgS * 2100 / 1000 + (this.condBypKgS || 0) * 2.7) / Math.max(cwHeatCap, 1.0);
     var condSatC = cwOutC + 4.5 / Math.max(cwEff, 0.15);
@@ -915,7 +957,7 @@
       hpMetalTempC: this.hpMetalTempC, ipMetalTempC: this.ipMetalTempC,
       allowableLoadRateMWmin: this.allowableLoadRateMWmin || 9,
       lifeConsumption: this.lifeConsumption,
-      pv: JSON.parse(JSON.stringify(this.pv || {})), ervKgS: this.ervKgS || 0, bypassKgS: this.bypassNowKgS || 0, bfpRun: (this.bfpRun || [true, true]).slice(), cwEffFrac: this.cwEffFrac == null ? 1 : this.cwEffFrac,
+      pv: this.pvSnap ? this.pvSnap() : {}, ervKgS: this.ervKgS || 0, bypassKgS: this.bypassNowKgS || 0, bfpRun: (this.bfpRun || [true, true]).slice(), cwEffFrac: this.cwEffFrac == null ? 1 : this.cwEffFrac,
       condPressureKPa: this.condPressureKPa, cwTempC: this.cwTempC, cwFlowFrac: this.cwFlowFrac,
       feedFlowKgS: this.feedFlowKgS, feedValve: this.feedValve, feedTempC: this.feedTempC, deaeratorTempC: this.deaeratorTempC,
       feedAuto: this.feedAuto, feedMode: this.feedMode, feedTripped: !!this.feedTripped,
@@ -931,12 +973,40 @@
 
   var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
   // 配管操作の盤の弁 (亜臨界ドラムボイラ・再熱タービン 600MW 級。火力原子力発電技術協会「火力発電所の運転」・
-  // US DOE/NETL Fossil plant reference にならう)。秒は全開 ⇔ 全閉の時間
+  // US DOE/NETL Fossil plant reference にならう)。秒は全開 ⇔ 全閉の時間。冷態 IC は全難易度で主要弁を初期閉止
+  var stMsDp = function () {
+    var w = this._pw && this._pw.ms;
+    if (w) return w.dp;
+    return (this.pvPos('bsv1') < 0.05 && this.pvPos('bsv2') < 0.05) ? Math.max(0, this.drumPressureMPa - 1.4) : 0;
+  };
+  var stBsvLock = function (open) {
+    if (open && this.drumPressureMPa > 1.0 && stMsDp.call(this) > 0.5) {
+      return '主蒸気元弁: 前後差圧過大 (' + stMsDp.call(this).toFixed(2) + ' MPa > 0.50 MPa) — 暖管バイパス弁で均圧要';
+    }
+    return null;
+  };
   PPV.install(SteamSim.prototype, {
-    bsv1: { open: 60, close: 60 }, bsv2: { open: 60, close: 60 }, erv1: { open: 2, close: 2, def: 0 }, erv2: { open: 2, close: 2, def: 0 },
-    bfpS1: { open: 30, close: 30 }, bfpS2: { open: 30, close: 30 }, bfpS3: { open: 30, close: 30 },
-    bfpD1: { open: 20, close: 20 }, bfpD2: { open: 20, close: 20 }, bfpD3: { open: 20, close: 20 }, fwStop: { open: 40, close: 40 },
-    cwD1: { open: 40, close: 40 }, cwD2: { open: 40, close: 40 } });
+    bsv1: { open: 60, close: 60, cold: 0, pwr: 'AC', label: '主蒸気元弁 A', dp: stMsDp, lock: stBsvLock },
+    bsv2: { open: 60, close: 60, cold: 0, pwr: 'AC', label: '主蒸気元弁 B', dp: stMsDp, lock: stBsvLock },
+    bsvByp: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 暖管バイパス弁', dp: stMsDp },
+    bsvDrn: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '主蒸気管 ドレン弁' },
+    erv1: { open: 2, close: 2, def: 0, cold: 0, pwr: 'DC', label: '電磁逃がし弁 ERV-1' },
+    erv2: { open: 2, close: 2, def: 0, cold: 0, pwr: 'DC', label: '電磁逃がし弁 ERV-2' },
+    bfpS1: { open: 30, close: 30, cold: 0, pwr: 'AC', label: 'BFP-A 吸込弁' },
+    bfpS2: { open: 30, close: 30, cold: 0, pwr: 'AC', label: 'BFP-B 吸込弁' },
+    bfpS3: { open: 30, close: 30, cold: 0, pwr: 'AC', label: 'BFP-C 吸込弁' },
+    bfpD1: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'BFP-A 吐出弁' },
+    bfpD2: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'BFP-B 吐出弁' },
+    bfpD3: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'BFP-C 吐出弁' },
+    mfv: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'BFP ミニマムフロー弁' },
+    fwStop: { open: 40, close: 40, cold: 0, pwr: 'AC', label: '給水元弁' },
+    cwD1: { open: 40, close: 40, cold: 0, pwr: 'AC', label: '循環水ポンプ CW-1 吐出弁' },
+    cwD2: { open: 40, close: 40, cold: 0, pwr: 'AC', label: '循環水ポンプ CW-2 吐出弁' }
+  }, {
+    acLost: function () { return !!this.acLost; },
+    dcLost: function () { return !!this.dcLost; },
+    iaLost: function () { return !!this.iaLost; }
+  });
   var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
   PPSF.install(SteamSim.prototype, {
     channels: { pressure: ['drumPressureMPa', 'mainSteamPressureMPa'], level: ['drumLevelIndicatedMm'],
@@ -952,7 +1022,7 @@
         this.fuelFlowKgS *= Math.max(before - 1, 0) / before;
       }
     },
-    types: ['sensor', 'runback.fail', 'pump.trip', 'pump.failStart', 'pump.degrade', 'mill.trip', 'fan.trip', 'leak.tube', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity']
+    types: ['sensor', 'runback.fail', 'pump.trip', 'pump.failStart', 'pump.degrade', 'mill.trip', 'fan.trip', 'leak.tube', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'valve.stuck']
   });
 
   function createSteamSimulator(icId) {

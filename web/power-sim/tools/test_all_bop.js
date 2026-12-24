@@ -307,6 +307,7 @@ console.log('\n=== 10号機 揚水式水力 奥多々良木型 1,932MW (js/hydro
     bopS.act('byp-presseq-off');
     var blk;
     bopS.act('unit-1-iv-close'); for (var w = 0; w < 50; w++) bopS.step(1, 1);
+    simS.valveCmd('dg1', true); for (w = 0; w < 125; w++) bopS.step(1, 1);   // 待機初期は吸出し管ゲート閉→先に全開
     blk = bopS.act('unit-1-iv-open'); assert.strictEqual(typeof blk, 'string', 'IV blocked before BYP equalization');
     bopS.act('unit-1-byp-open'); for (w = 0; w < 25; w++) bopS.step(1, 1);   // バイパス弁は 20 秒で全開
     assert.strictEqual(bopS.act('unit-1-iv-open'), true, 'IV opened after BYP equalization');

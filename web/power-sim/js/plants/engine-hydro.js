@@ -358,8 +358,10 @@
   // 主操作盤の「入口弁 開・閉」(2 台ずつ)。開は、バイパス弁で均圧 → 入口弁 → バイパス弁 閉 を順に行う(約 80 秒)。系統盤の弁と同じ物を動かす
   HydroSim.prototype.sysValve = function (i, open) {
     for (var k = i * 2; k < i * 2 + 2; k++) {
-      if (open) { if (this.pvPos('iv' + (k + 1)) < 0.999) { this.ivSeq[k] = 'byp'; this.valveCmd('byp' + (k + 1), true); } }
-      else { this.ivSeq[k] = ''; this.valveCmd('byp' + (k + 1), false); this.valveCmd('iv' + (k + 1), false); }
+      if (open) {
+        if (this.pvPos('dg' + (k + 1)) < 0.99) { this._event('VALVE_BLOCK', (k + 1) + '号 入口弁: 吸出し管ゲートが全開でない'); continue; }
+        if (this.pvPos('iv' + (k + 1)) < 0.999) { this.ivSeq[k] = 'byp'; this.valveCmd('byp' + (k + 1), true); }
+      } else { this.ivSeq[k] = ''; this.valveCmd('byp' + (k + 1), false); this.valveCmd('iv' + (k + 1), false); }
     }
     this._event(open ? 'VALVE_OPEN' : 'VALVE_CLOSE', (i + 1) + ' 系統 入口弁 ' + (open ? '開' : '閉'));
     return true;
@@ -752,7 +754,7 @@
       cavitation: this.currentCavitation || null,
       energyGenMWh: this.energyGenMWh, energyPumpMWh: this.energyPumpMWh,
       roundTripEfficiency: rtEff,
-      pv: JSON.parse(JSON.stringify(this.pv || {})), unitsWater: this._uOn(),
+      pv: this.pvSnap ? this.pvSnap() : {}, unitsWater: this._uOn(),
       waveSpeedMs: P.waveSpeedMs, waveRoundTripS: P.waveRoundTripS,
       alarms: this.alarms.slice(), events: this.events.slice(-50)
     };
@@ -763,16 +765,23 @@
   var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
   var VSPEC = {};
   for (var vk = 1; vk <= PLANT.units; vk++) (function (k) {
-    VSPEC['byp' + k] = { open: 20, close: 20, def: 0 };
-    VSPEC['iv' + k] = { open: 60, close: 45, lock: function (open) {
-      if (open && this.pvPos('byp' + k) < 0.99) return k + '号 入口弁: バイパス弁が全開でない (前後の圧力が釣り合っていない)';
+    var headDp = function () {
+      if (this.pvPos('byp' + k) >= 0.95 || this.pvPos('iv' + k) > 0.1) return 0;
+      var hg = (this.currentHead && this.currentHead.gross != null) ? this.currentHead.gross : (this._grossHead ? this._grossHead() : PLANT.grossHeadRatedM);
+      return Math.max(0, hg + (this.surgeHeadM || 0));
+    };
+    VSPEC['byp' + k] = { open: 20, close: 20, def: 0, cold: 0, pwr: 'DC', label: k + '号 バイパス弁', dp: headDp, dpUnit: 'm' };
+    VSPEC['iv' + k] = { open: 60, close: 45, cold: 0, pwr: 'DC', label: k + '号 入口弁', dp: headDp, dpUnit: 'm', lock: function (open) {
+      if (open && this.pvPos('byp' + k) < 0.99) return k + '号 入口弁: バイパス弁が全開でない (前後水圧差 ' + headDp.call(this).toFixed(0) + ' m)';
       if (open && this.pvPos('dg' + k) < 0.99) return k + '号 入口弁: 吸出し管ゲートが全開でない';
       return null; } };
-    VSPEC['dg' + k] = { open: 120, close: 120, lock: function (open) {
+    VSPEC['dg' + k] = { open: 120, close: 120, cold: 0, pwr: 'DC', label: k + '号 吸出し管ゲート', lock: function (open) {
       if (!open && this.pvPos('iv' + k) > 0.01) return k + '号 吸出し管ゲート: 入口弁が全閉でない';
       return null; } };
   })(vk);
-  PPV.install(HydroSim.prototype, VSPEC);
+  PPV.install(HydroSim.prototype, VSPEC, {
+    dcLost: function () { return !!this.dcLost; }
+  });
   var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
   PPSF.install(HydroSim.prototype, {
     channels: { power: ['grossMW', 'netMW'], speed: ['speedRpm'], head: ['netHeadM'], upperLevel: ['upperLevelFrac'],
@@ -791,7 +800,7 @@
       }
       this.uRun[tk] = false; this._uCount();
     },
-    types: ['sensor', 'unit.trip', 'gv.stuck']
+    types: ['sensor', 'unit.trip', 'gv.stuck', 'valve.stuck']
   });
 
   function createHydroSimulator(icId) {

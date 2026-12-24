@@ -23,6 +23,7 @@
 (function (global) {
   'use strict';
   var HP = typeof module !== 'undefined' && module.exports ? require('./holdpoint.js') : global.PPSHold;   // 起動の保持点
+  var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
@@ -174,6 +175,8 @@
     this.sgIsolated = [false, false, false];
     this.rho = { rod: 0, doppler: 0, na: 0, axial: 0, radial: 0, total: 0 };
     this.rhoBias = 0;
+    this.fwpBroken = [false, false, false];
+    if (this._pvInit) this._pvInit();
     this._balance();
   }
 
@@ -257,9 +260,10 @@
    * 出力を下げて約 1 時間半後に手動停止 → ループの Na をタンクへ抜き取り (ドレン) して漏えいが止まった。
    * ここでは漏れる量はループに Na が残っている割合に比例し、ドレンで減る。ドレンは ГЦН-2 停止中だけ。抜き取りの時間 20 分は推定。 */
   Simulator.prototype.loop2Drain = function (i) {
-    if (this.loop2Fill_ && this.loop2Fill_[i]) { this.loop2Fill_[i] = false; this._event('NA_DRAIN', '2 次ループ ' + (i + 1) + ' Na ドレン開始 (ダンプタンクへ)'); return true; }
+    if (this.loop2Fill_ && this.loop2Fill_[i]) { this.loop2Fill_[i] = false; if (this.pv && this.pv['naDrn' + (i + 1)]) this.pv['naDrn' + (i + 1)].t = 1; this._event('NA_DRAIN', '2 次ループ ' + (i + 1) + ' Na ドレン開始 (ダンプタンクへ)'); return true; }
     if (this.loop2Drain_[i] > 0) return false;
     if (this.pump2On[i] || this.pump2Rpm[i] > 0.1 * DEF.pump2RpmRated) { this._event('IL_FAIL', '2 次ループ ' + (i + 1) + ' ドレン阻止 (ГЦН-2-' + (i + 1) + ' 運転中)'); return false; }
+    if (this.pv && this.pv['naDrn' + (i + 1)]) this.pv['naDrn' + (i + 1)].t = 1;
     this.loop2Drain_[i] = 1e-6; this._event('NA_DRAIN', '2 次ループ ' + (i + 1) + ' Na ドレン開始 (ダンプタンクへ)'); return true;
   };
   // 充填: ダンプタンク (約 250 ℃ に保温) の Na をループへ戻す。漏れが続いていれば、また漏れる。時間はドレンと同じ 20 分 (推定)
@@ -267,6 +271,7 @@
     if (!(this.loop2Drain_[i] > 0)) return false;
     if (!this.loop2Fill_) this.loop2Fill_ = [false, false, false];
     if (this.loop2Fill_[i]) return false;
+    if (this.pv && this.pv['naDrn' + (i + 1)]) this.pv['naDrn' + (i + 1)].t = 0;
     this.loop2Fill_[i] = true; this._event('NA_FILL', '2 次ループ ' + (i + 1) + ' Na 充填開始'); return true;
   };
   Simulator.prototype.pump2Stop = function (i) {
@@ -275,20 +280,24 @@
   };
   Simulator.prototype.pump2Speed = function (i, rpm) { this.pump2RpmSet[i] = clamp(rpm, 0.3 * DEF.pump2RpmRated, DEF.pump2RpmRated); };
   Simulator.prototype.feedPumps = function (k) {
-    k = clamp(k | 0, 0, 3); var less = k < this.feedOn; this.feedOn = k;
+    var avail = 3 - (this.fwpBroken ? this.fwpBroken.filter(Boolean).length : 0);
+    k = clamp(k | 0, 0, avail); var less = k < this.feedOn; this.feedOn = k;
     if (less && k < 2 && this.n > (k ? 0.55 : 0.05)) this._ap(k ? 0.5 : 0.3, '給水ポンプ 停止');   // 1 台で送れるのは 55 % まで
   };
   Simulator.prototype.setFeedValve = function (v) { this.feedAuto = false; this.feedValve = clamp(v, 0, 1); };
   Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
   Simulator.prototype.sgIsolate = function (i) {
     if (this.sgIsolated[i]) return; this.sgIsolated[i] = true; this.pump2Stop(i);
+    if (this.pv) { ['na2Iso', 'sgSt', 'sgFw'].forEach(function (p) { if (this.pv[p + (i + 1)]) this.pv[p + (i + 1)].t = 0; }, this); }
     this._event('SG_ISO', 'ループ ' + (i + 1) + ' SG 隔離 (水・蒸気側 遮断, Na 側 排出)');
   };
   // 隔離したループを戻す: 水・蒸気側の弁を開ける。ГЦН-2 を起動すると、2 次 Na の流量に比例して給水が入る。漏れが続いていれば、水素がまた上がる
   Simulator.prototype.sgRestore = function (i) {
     if (!this.sgIsolated[i]) return;
     if (this.h2Sg[i] > 0.3) { this._event('IL_FAIL', 'ループ ' + (i + 1) + ' SG 復旧阻止 (水素 0.3 ppm 超)'); return; }
-    this.sgIsolated[i] = false; this._event('SG_ISO', 'ループ ' + (i + 1) + ' SG 隔離 解除');
+    this.sgIsolated[i] = false;
+    if (this.pv) { ['na2Iso', 'sgSt', 'sgFw'].forEach(function (p) { if (this.pv[p + (i + 1)]) this.valveCmd(p + (i + 1), true); }, this); }
+    this._event('SG_ISO', 'ループ ' + (i + 1) + ' SG 隔離 解除');
   };
   Simulator.prototype.ahxSet = function (i, on) { this.ahx[i] = !!on; };
   Simulator.prototype.ahxDamperSet = function (i, v) { this.ahxDamper[i] = clamp(v, 0, 1); };
@@ -322,6 +331,7 @@
   // ---------------------------------------------------------- 計算
   Simulator.prototype._sub = function (h) {
     var d = DEF, i;
+    if (this._pvStep) this._pvStep(h);
     // --- ポンプ (回転数は時定数で追う。停止は惰性で約 60 s)
     var flow = 0;
     for (i = 0; i < 3; i++) {
@@ -338,7 +348,22 @@
     for (i = 0; i < 3; i++) {
       var t2 = this.pump2On[i] ? this.pump2RpmSet[i] : 0;
       this.pump2Rpm[i] += (t2 - this.pump2Rpm[i]) * Math.min(1, h / (this.pump2On[i] ? 15 : 35));
-      flow2[i] = Math.max(this.pump2Rpm[i] / d.pump2RpmRated, this.ahx[i % 2] && i < 2 ? 0.02 : 0);
+      var iso2 = this.pvF ? this.pvF('na2Iso' + (i + 1)) : 1;
+      var ahxF = (this.ahx[i % 2] && i < 2 ? 0.02 * (this.pvF ? this.pvF('ahxV' + (i + 1)) : 1) : 0);
+      flow2[i] = Math.max(this.pump2Rpm[i] / d.pump2RpmRated * iso2, ahxF);
+      if (PPV && PPV.stepPumpGuard) {
+        (function (self, idx) {
+          PPV.stepPumpGuard(self, 'gcn2_' + (idx + 1), h, {
+            run: !!self.pump2On[idx], suct: 1, disch: self.pvPos ? self.pvPos('na2Iso' + (idx + 1)) : 1,
+            minFlow: 0, cavSec: 20, deadSec: 90, name: '2次 Na ポンプ ГЦН-2-' + (idx + 1),
+            onBreak: function () { self.pump2Stop(idx); }
+          });
+        })(this, i);
+      }
+      if (this.pvPos && this.pvPos('naDrn' + (i + 1)) > 0.5 && !this.pump2On[i] && this.loop2Drain_[i] === 0) {
+        this.loop2Drain_[i] = 1e-6;
+        this._event('NA_DRAIN', '2 次ループ ' + (i + 1) + ' Na ドレン開始 (ドレン弁開)');
+      }
       if (this.loop2Drain_ && this.loop2Drain_[i] > 0) flow2[i] *= 1 - this.loop2Drain_[i];   // 抜き取ったループは熱を運ばない
     }
     this.flow2 = flow2;
@@ -427,7 +452,25 @@
     this.tCoreNaOut = tCoreOut;
     // --- SG (2 次 Na → 水・蒸気) と AHX
     var qSG = 0; this.qSgLoop = [0, 0, 0];
-    var feedCap = [0, 0.55, 1.08, 1.4][this.feedOn] * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1);
+    if (!this.fwpBroken) this.fwpBroken = [false, false, false];
+    var fwpEffN = 0;
+    for (i = 0; i < 3; i++) {
+      var fRun = i < this.feedOn && !this.fwpBroken[i];
+      if (PPV && PPV.stepPumpGuard) {
+        (function (self, idx, run) {
+          PPV.stepPumpGuard(self, 'fwp' + (idx + 1), h, {
+            run: run, suct: self.pvPos ? self.pvPos('fwpS' + (idx + 1)) : 1,
+            disch: self.pvPos ? self.pvPos('fwpD' + (idx + 1)) : 1,
+            minFlow: self.pvPos ? self.pvPos('mfv') : 0, cavSec: 18, deadSec: 90,
+            name: '主給水ポンプ ПЭН-' + (idx + 1),
+            onBreak: function () { self.fwpBroken[idx] = true; self.feedOn = Math.max(0, self.feedOn - 1); }
+          });
+        })(this, i, fRun);
+      }
+      if (fRun) fwpEffN += (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
+    }
+    var feedCapBase = fwpEffN <= 0 ? 0 : (fwpEffN <= 1 ? 0.55 * fwpEffN : (fwpEffN <= 2 ? 0.55 + 0.53 * (fwpEffN - 1) : 1.08 + 0.32 * (fwpEffN - 2)));
+    var feedCap = feedCapBase * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1);
     if (this.feedAuto && !(this._fhas && this._fhas('valve.feedStuck'))) {
       // 給水は炉の熱出力 (崩壊熱を含む) に合わせ、炉入口 Na をその出力の値 (定格 354 ℃、停止中 370 ℃) に、並列中は主蒸気圧を 13.5 MPa に近づける
       var want = clamp(Pth / d.thermalMW * 0.985 + clamp((this.tCold - this._tInSet()) * 0.001, -0.08, 0.08)
@@ -437,18 +480,20 @@
     }
     this.feedFlow = feedCap * this.feedValve * d.steamFlowRated;
     var tsatC = tsat(Math.max(this.steamP, 0.11));
-    var f2sum = 0; for (i = 0; i < 3; i++) if (!this.sgIsolated[i]) f2sum += flow2[i];
-    var feedShare = [0, 0, 0]; for (i = 0; i < 3; i++) feedShare[i] = (!this.sgIsolated[i] && f2sum > 0.01) ? flow2[i] / f2sum : 0;   // 給水は 2 次 Na 流量に比例して各ループへ (給水流量調節)
+    var f2sum = 0; for (i = 0; i < 3; i++) if (!this.sgIsolated[i]) f2sum += flow2[i] * (this.pvF ? this.pvF('sgFw' + (i + 1)) : 1);
+    var feedShare = [0, 0, 0]; for (i = 0; i < 3; i++) feedShare[i] = (!this.sgIsolated[i] && f2sum > 0.01) ? flow2[i] * (this.pvF ? this.pvF('sgFw' + (i + 1)) : 1) / f2sum : 0;   // 給水は 2 次 Na 流量×SG給水弁に比例して各ループへ
+    var sgStSum = 0;
     for (i = 0; i < 3; i++) {
       var m2b = flow2[i] * 2780, C2b = m2b * naCp((this.secHot[i] + this.secCold[i]) / 2);
+      var sgStF = this.pvF ? this.pvF('sgSt' + (i + 1)) : 1;
       var qs = 0;
-      if (!this.sgIsolated[i] && C2b > 1 && this.feedFlow > 1) {
+      if (!this.sgIsolated[i] && C2b > 1 && this.feedFlow > 1 && sgStF > 0.01) {
         var effS = 0.672 * clamp(this.sgSecOn[i] / 10, 0, 1) * clamp(this.feedFlow * feedShare[i] / (DEF.steamFlowRated / 3 * Math.max(flow2[i], 0.05)) * 1.15, 0, 1) * clamp(this.sgWater[i], 0, 2); effS = Math.min(effS, 0.92);   // 定格で 1 ループ 700 MW。水が多いほど伝熱面が長く濡れる (貫流形。入った給水は全部蒸気になる所で落ち着く)
-        qs = effS * C2b * (this.secHot[i] - this.feedT()) / 1e3;
+        qs = effS * C2b * (this.secHot[i] - this.feedT()) / 1e3 * sgStF;
         qs = Math.max(0, qs) * clamp((this.secHot[i] - tsatC) / 12, 0, 1);   // ナトリウムが飽和温度より冷たい間は蒸気にならない
       }
-      var qa = this.ahx[i % 2] && i < 2 ? (0.2 + 7.8 * this.ahxDamper[i]) * clamp((this.secHot[i] - 30) / 470, 0, 1.2) : 0;   // AHX 1 系統 最大 ≈ 8 MW (推定)
-      this.qSgLoop[i] = qs; qSG += qs;
+      var qa = this.ahx[i % 2] && i < 2 ? (0.2 + 7.8 * this.ahxDamper[i]) * clamp((this.secHot[i] - 30) / 470, 0, 1.2) * (this.pvF ? this.pvF('ahxV' + (i + 1)) : 1) : 0;   // AHX 1 系統 最大 ≈ 8 MW (推定)
+      this.qSgLoop[i] = qs; qSG += qs; if (!this.sgIsolated[i]) sgStSum += sgStF;
       var C2c = 120e3 * naCp((this.secHot[i] + this.secCold[i]) / 2) / 1e3;
       var t2c = C2b > 1 ? this.secHot[i] - (qs + qa) * 1e3 / C2b : this.secCold[i];
       this.secCold[i] += (C2b > 1 ? C2b * (t2c - this.secCold[i]) / 1e3 : -(qa) - 0.002 * (this.secCold[i] - 150)) / C2c * h;
@@ -456,14 +501,22 @@
       this.sgWater[i] = clamp(this.sgWater[i] + (this.feedFlow * feedShare[i] - qs * 1e3 / 2430) / 600 * h, 0, 1.8);
     }
     this.qSG = qSG;
-    // --- 主蒸気
+    // --- 主蒸気 (主蒸気元弁 msv・暖管バイパス msByp・ドレン msDrn)
     var steamGen = qSG > 0.5 ? qSG * 1e3 / (3330 - 900) : 0;       // kg/s (給水 210 ℃ → 490 ℃ 過熱蒸気 Δh ≈ 2430 kJ/kg)
-    var tvFlow = this.tv * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP;
+    var msvF = this.pvF ? this.pvF('msv') : 1;
+    var tvFlow = this.tv * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msvF;
     if (this.bypassAuto) { var byT = clamp((this.steamP - this._bySet()) / 0.8, 0, 1) * clamp((this.vacuum - 40) / 20, 0, 1); this.bypass += clamp(byT - this.bypass, -0.1 * h, 0.5 * h); }   // 設定値から 0.8 MPa で全開 (比例)。復水器の真空が悪い時は閉じる
-    var byFlow = this.bypass * 0.6 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP;   // BRU-K 60% (推定)
+    var byFlow = this.bypass * 0.6 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msvF;   // BRU-K 60% (推定)
     this.steamFlow = tvFlow + byFlow;
     this.steamP = Math.max(0.1, this.steamP + (steamGen - this.steamFlow) / 120 * h);   // 蒸気系の容量 ≈ 120 kg/MPa (推定)
     this.steamT += ((qSG > 1 ? Math.min(this.secHot[0] - 15, 490 + (this.secHot[0] - 505)) : tsatC) - this.steamT) * Math.min(1, h / 30);
+    if (PPV && PPV.stepWarm) {
+      this._bnWarm = PPV.stepWarm(this, 'ms', h, {
+        pUp: this.steamP, tSteam: this.steamT,
+        byp: this.pvPos ? this.pvPos('msByp') : 0, drn: this.pvPos ? this.pvPos('msDrn') : 0,
+        main: this.pvPos ? this.pvPos('msv') : 1, name: '主蒸気管'
+      });
+    }
     // 安全弁: 16.0 MPa で開き 15.2 MPa で閉じる。容量は定格の蒸気量の 110 %
     if (this.steamP > 16.0) this._safetyValve = true; else if (this.steamP < 15.2) this._safetyValve = false;
     if (this._safetyValve) this.steamP = Math.max(15.0, this.steamP - 1.1 * d.steamFlowRated * this.steamP / 16 / 120 * h);
@@ -479,7 +532,10 @@
     }
     else { this.elec = 0; this.rpm = clamp(this.rpm + (Pmech * 6 - this.rpm * 0.002 * (this.rpm > 0 ? 1 : 0) - (Pmech < 1 ? 2 : 0)) * h * 0.5, 0, 3300); }
     if (this.rpm > 3300 && !this.tgTripped) this.tgTrip('過速度');
-    this.vacuum = Math.max(0, this.vacuum + ((this.cwOn ? 95 : 0) - this.vacuum) * Math.min(1, h / 60) - (this.steamFlow > 0 && !this.cwOn ? 0.5 * h : 0));
+    var cwF = this.pvF ? (this.pvF('cwD1') + this.pvF('cwD2') + this.pvF('cwD3')) / 3 : 1;
+    var vbOpen = this.pvPos ? this.pvPos('vb') > 0.1 : false;
+    var vacTarget = (this.cwOn && !vbOpen && cwF > 0.1) ? 95 * clamp(cwF * 1.15, 0.5, 1) : 0;
+    this.vacuum = Math.max(0, this.vacuum + (vacTarget - this.vacuum) * Math.min(1, h / (vbOpen ? 12 : 60)) - (this.steamFlow > 0 && (!this.cwOn || cwF <= 0.1) ? 0.5 * h : 0));
     if (this.vacuum < 60 && !this.tgTripped) this.tgTrip('真空 低');
     // --- 炉容器 Na 液位 (熱膨張) とカバーガス
     var rhoAvg = naRho((this.tHot + this.tCold) / 2);
@@ -488,8 +544,8 @@
     // カバーガス: Ar の量 (定格 = 1) と液位で決まる圧力。補給は供給元の 0.08 MPa まで、放出は大気圧まで。1 分で約 1.2 kPa (推定)
     if (this.arMass == null) this.arMass = 1;
     var arP0 = 0.1013 + DEF.coverGasMPa + this.naLevel * 0.00002;
-    if (this.arSup && this.coverGas < 0.08) this.arMass += 0.00002 / arP0 * h;
-    if (this.arVent && this.coverGas > 0) this.arMass -= 0.00002 / arP0 * h;
+    if ((this.arSup || (this.pvPos && this.pvPos('arSupV') > 0.5)) && this.coverGas < 0.08) this.arMass += 0.00002 / arP0 * h;
+    if ((this.arVent || (this.pvPos && this.pvPos('arVntV') > 0.5)) && this.coverGas > 0) this.arMass -= 0.00002 / arP0 * h;
     this.coverGas = arP0 * this.arMass - 0.1013;
     // --- 2 次系 Na 漏えい・SG 水漏えい (故障で入る)
     for (i = 0; i < 3; i++) {
@@ -534,6 +590,8 @@
     a.NA_FIRE = this.naLeak2.some(function (x, k) { return x * (1 - this.loop2Drain_[k]) > 0; }, this);   // 煙・火災感知器
     a.NA_LEAK2 = this.naLeakT.some(function (x, k) { return x > 60 && this.naLeak2[k] * (1 - this.loop2Drain_[k]) > 0; }, this);   // 漏えい検出器 (約 1 分後)
     a.NA_FREEZE = this.tCold < 150 || this.secCold.some(function (x) { return x < 150; });
+    a.WATER_HAMMER = !!(this._bnWarm && this._bnWarm.hammer > 0.2);
+    a.FWP_DAMAGE = !!(this.fwpBroken && this.fwpBroken.some(Boolean));
     if (this.azActive) return;
     var trip = null;
     if (this.n > 1.10) trip = '出力 110%';
@@ -569,15 +627,64 @@
       tv: this.tv, rpm: this.rpm, brk: this.brk, tgTripped: this.tgTripped, vacuum: this.vacuum, bypass: this.bypass,
       ahx: this.ahx.slice(), ahxDamper: this.ahxDamper.slice(),
       naLeaked2: this.naLeaked2.slice(), loop2Drain: this.loop2Drain_.slice(), loop2Fill: (this.loop2Fill_ || [false, false, false]).slice(),
+      pv: this.pvSnap ? this.pvSnap() : {},
       alarms: Object.assign({}, this.alarms), events: this.events.slice(-30)
     };
   };
 
+  // 配管操作の盤の弁 (4号機 BN-800: Na 凍結域 <150℃ 動作阻止・主蒸気暖管/差圧阻止・ПЭН 締切/キャビ保護・AHX 受動崩壊熱除去)
+  if (PPV) {
+    var bnMsDp = function () {
+      var w = this._pw && this._pw.ms;
+      if (w) return w.dp;
+      return this.pvPos('msv') < 0.05 ? Math.max(0, this.steamP - 0.1) : 0;
+    };
+    var bnSpec = {
+      arSupV: { open: 6, close: 6, def: 0, cold: 0, pwr: 'IA', fail: 0, label: 'Ar カバーガス補給弁' },
+      arVntV: { open: 6, close: 6, def: 0, cold: 0, pwr: 'IA', fail: 0, label: 'Ar カバーガス放出弁' },
+      ahxV1: { open: 25, close: 25, def: 1, cold: 1, pwr: 'DC', label: 'AHX-1 隔離弁' },
+      ahxV2: { open: 25, close: 25, def: 1, cold: 1, pwr: 'DC', label: 'AHX-2 隔離弁' },
+      msv: { open: 50, close: 10, cold: 0, pwr: 'AC', label: '主蒸気元弁', dp: bnMsDp, lock: function (open) {
+        if (open && this.steamP > 1.0 && bnMsDp.call(this) > 0.5) {
+          return '主蒸気元弁: 前後差圧過大 (' + bnMsDp.call(this).toFixed(2) + ' MPa > 0.50 MPa) — 暖管バイパス弁で均圧要';
+        }
+        return null;
+      } },
+      msByp: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 暖管バイパス弁', dp: bnMsDp },
+      msDrn: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '主蒸気管 ドレン弁' },
+      mfv: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'ПЭН ミニマムフロー弁' },
+      vb: { open: 8, close: 8, def: 0, cold: 1, pwr: 'IA', fail: 1, label: '復水器 真空破壊弁' }
+    };
+    for (var bl = 1; bl <= 3; bl++) (function (k) {
+      bnSpec['na2Iso' + k] = { open: 45, close: 30, cold: 0, pwr: 'AC', label: '2次 Na ループ' + k + ' 隔離弁', lock: function () {
+        var t = Math.min(this.secCold[k - 1], this.secHot[k - 1]);
+        if (t < 150) return '2次 Na ループ' + k + ' 隔離弁: Na 凍結域 (' + t.toFixed(0) + '℃ < 150℃) のため操作阻止';
+        return null;
+      } };
+      bnSpec['naDrn' + k] = { open: 20, close: 20, def: 0, cold: 0, pwr: 'DC', label: '2次 Na ループ' + k + ' ドレン弁', lock: function (open) {
+        var t = Math.min(this.secCold[k - 1], this.secHot[k - 1]);
+        if (t < 150) return '2次 Na ドレン弁: Na 凍結域 (' + t.toFixed(0) + '℃ < 150℃) のため操作阻止';
+        if (open && (this.pump2On[k - 1] || this.pump2Rpm[k - 1] > 0.1 * DEF.pump2RpmRated)) return '2次 Na ドレン弁: ГЦН-2-' + k + ' 運転中のため開阻止';
+        return null;
+      } };
+      bnSpec['sgSt' + k] = { open: 35, close: 15, cold: 0, pwr: 'AC', label: 'SG-' + k + ' 蒸気隔離弁' };
+      bnSpec['sgFw' + k] = { open: 30, close: 15, cold: 0, pwr: 'AC', label: 'SG-' + k + ' 給水隔離弁' };
+      bnSpec['fwpS' + k] = { open: 25, close: 25, cold: 0, pwr: 'AC', label: 'ПЭН-' + k + ' 吸込弁' };
+      bnSpec['fwpD' + k] = { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'ПЭН-' + k + ' 吐出弁' };
+      bnSpec['cwD' + k] = { open: 35, close: 35, cold: 0, pwr: 'AC', label: '循環水 CW-' + k + ' 吐出弁' };
+      bnSpec['cpD' + k] = { open: 20, close: 20, cold: 0, pwr: 'AC', label: '復水ポンプ CP-' + k + ' 吐出弁' };
+    })(bl);
+    PPV.install(Simulator.prototype, bnSpec, {
+      acLost: function () { return !!(this.acLost || (this._fhas && this._fhas('sbo'))); },
+      dcLost: function () { return !!this.dcLost; },
+      iaLost: function () { return !!this.iaLost; }
+    });
+  }
 
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { tout: ['tOut'], level: ['naLevelMm'], pressure: ['steamP'] },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'sg.leak', 'na.leak'],
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'sg.leak', 'na.leak', 'valve.stuck'],
     onInject: function (e) { if (e.type === 'na.leak') { var L = e.target || 0; this.naLeak2[L] = e.value || 0.05; this.naLeakT[L] = 0; } if (e.type === 'pump.trip') { if (e.target === 'feed') this.feedPumps(this.feedOn - 1); else this.pumpStop(e.target || 0); } if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = e.value || 0; },
     onClear: function (e) { if (e.type === 'sg.leak') this.sgLeak[e.target || 0] = 0; if (e.type === 'na.leak') this.naLeak2[e.target || 0] = 0; }
   });

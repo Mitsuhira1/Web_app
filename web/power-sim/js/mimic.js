@@ -80,6 +80,7 @@
       if (ctl) act = dir === "h" ? '<path d="M0 -' + (r + 1) + " V-" + (r + 7) + '" stroke="' + INK + '" stroke-width="1.4"/><path d="M-7 -' + (r + 7) + " A7 5 0 0 1 7 -" + (r + 7) + ' Z" fill="none" stroke="' + INK + '" stroke-width="1.3"/>'
         : '<path d="M-' + (r + 1) + " 0 H-" + (r + 7) + '" stroke="' + INK + '" stroke-width="1.4"/><path d="M-' + (r + 7) + " -7 A5 7 0 0 0 -" + (r + 7) + ' 7 Z" fill="none" stroke="' + INK + '" stroke-width="1.3"/>';
       L.tiles += '<g class="vt is-c" data-vt="' + id + '"' + (ctl ? ' data-ctl="1"' : '') + ' transform="translate(' + x + " " + y + ')">' + act
+        + '<rect class="vt-sel" x="-' + (r + 4.5) + '" y="-' + (r + 4.5) + '" width="' + (2 * r + 9) + '" height="' + (2 * r + 9) + '" fill="none" stroke="#ffd23a" stroke-width="2" stroke-dasharray="4 2" opacity="0"/>'
         + '<rect x="-' + (r + 1.5) + '" y="-' + (r + 1.5) + '" width="' + (2 * r + 3) + '" height="' + (2 * r + 3) + '" fill="#4a4e49"/><rect x="-' + r + '" y="-' + r + '" width="' + (2 * r) + '" height="' + (2 * r) + '" fill="#151715"/>'
         + '<g class="vt-cap">' + along.map(function (a) { return tri(a, "lo"); }).join("") + across.map(function (a) { return tri(a, "lc"); }).join("")
         + '<path d="M-' + i.toFixed(1) + " -" + i.toFixed(1) + " L" + i.toFixed(1) + " " + i.toFixed(1) + " M" + i.toFixed(1) + " -" + i.toFixed(1) + " L-" + i.toFixed(1) + " " + i.toFixed(1) + '" stroke="#151715" stroke-width="1.4"/></g></g>';
@@ -213,7 +214,12 @@
       Object.keys(o.v || {}).forEach(function (k) {
         var v = o.v[k]; if (typeof v !== "object") v = { pos: v ? 1 : 0 };
         var cls = v.go != null ? (v.go ? "go-o" : "go-c") : (v.pos > 0.98 ? "is-o" : (v.pos < 0.02 ? "is-c" : "is-m"));
-        (E.v[k] || []).forEach(function (e) { var c = "vt " + cls; if (e.getAttribute("class") !== c) e.setAttribute("class", c); });
+        var selOn = o.sel === k;
+        (E.v[k] || []).forEach(function (e) {
+          var keepSel = o.sel !== undefined ? selOn : (e.getAttribute("class") || "").indexOf(" sel") >= 0;
+          var c = "vt " + cls + (keepSel ? " sel" : "");
+          if (e.getAttribute("class") !== c) e.setAttribute("class", c);
+        });
       });
     };
     return m;

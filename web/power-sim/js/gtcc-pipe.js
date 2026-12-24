@@ -27,7 +27,8 @@
     "C-101 15段": "C-101 15-STG", "CC-101 22缶": "CC-101 22-CAN", "GT-101 4段": "GT-101 4-STG",
     "GT 性能・監視": "GT PERF / MON", "プラント効率": "PLANT EFF", "合計出力": "TOTAL PWR", "吸気差圧": "INLET DP",
     "燃料遮断弁": "FUEL STOP V", "蒸気バイパス": "STM BYPASS", "HP 蒸気圧": "HP PRESS",
-    "HRSG・ST 監視": "HRSG / ST MON", "HP ドラム水位": "HP DRUM LVL", "ST ケーシング": "ST CASING"
+    "HRSG・ST 監視": "HRSG / ST MON", "HP ドラム水位": "HP DRUM LVL", "ST ケーシング": "ST CASING",
+    "ベント弁": "VENT V", "燃料ベント弁": "FUEL VENT V", "暖管バイパス": "WARMUP BYP", "ドレン弁": "DRAIN V"
   };
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
@@ -39,6 +40,8 @@
     p([[26, 86], [648, 86], [648, 152]], C.fuel, 8, false, [[0, 0.14], [0, 0.56], [0, 0.88]]);
     m.arrow(18, 86, "r", C.fuel); tag("LNG 気化ガス供給", 22, 98);
     m.valve("fgIso", 200, 86, "h", false, 9); tag("燃料ガス元弁", 200, 54, "ca"); tag("FG-ISO", 200, 102, "ca");
+    p([[252, 86], [252, 184]], C.fuel, 3);
+    m.valve("fgVent", 252, 146, "v", false, 7); tag("ベント弁", 268, 140); m.arrow(252, 192, "d", C.fuel);
     m.box(274, 64, 54, 44, "#c8c5b5", 2); note("ストレーナ", 301, 81, "ca");
     m.valve("fcv", 400, 86, "h", true, 9); tag("燃料調節弁", 400, 44, "ca"); tag("FCV-61", 400, 102, "ca");
     note("流量上限", 464, 40); dig("fcap", "kg/s", 464, 54, 86, 3, 1);
@@ -99,7 +102,7 @@
     note("回収熱", 38, 260); dig("hrsgMW", "MW", 38, 274, 96, 3);
     note("HP 蒸気圧", 38, 308); dig("hpp", "MPa", 38, 322, 96, 3, 1);
 
-    // 中: 高圧・中圧・低圧 主蒸気止め弁 + バイパス弁(銘板を弁の下側 y+54 に配置し傘とのかぶりを解消) → 蒸気タービン
+    // 中: 高圧・中圧・低圧 主蒸気止め弁 + 暖管バイパス/ドレン弁 + バイパス弁 → 蒸気タービン
     // 圧力が違う 3 つの蒸気は混ぜない: 高圧は高圧車室へ、中圧と低圧は中・低圧車室のそれぞれの段へ入る
     var R = [["hp", "高圧", 112, C.steam, [[196, 112], [612, 112], [612, 148], [656, 148]], 0.78], ["ip", "中圧", 214, C.reheat, [[196, 214], [744, 214], [744, 182]], 0.6],
       ["lp", "低圧", 316, C.mix, [[196, 316], [636, 316], [636, 236], [762, 236], [762, 187]], 0.75]];
@@ -112,6 +115,11 @@
       m.valve(id + "BP", 476, y + 40, "h", true, 7); tag("バイパス弁", 476, y + 54, "ca");
       m.arrow(556, y + 40, "r", r[3]);
     });
+    // HP 暖管バイパス弁(hpSV 均圧) + 主蒸気管ドレン弁
+    p([[294, 112], [294, 54], [394, 54], [394, 112]], C.steam, 3);
+    m.valve("hpBypW", 344, 54, "h", false, 7); tag("暖管バイパス", 344, 28, "ca");
+    p([[580, 112], [580, 50]], C.steam, 3);
+    m.valve("stDrn", 580, 78, "v", false, 7); tag("ドレン弁", 564, 70, "ra"); m.arrow(580, 42, "u", C.steam);
     // ST (HP + IP/LP 台形。ST 出力 7 セグを排気赤配管 x=780 の右側 x=804 へ配置し配管とかぶらせない)
     m.raw('<path d="M646 148 H844" stroke="' + m.INK + '" stroke-width="2.5"/>');
     m.raw('<path d="M656 126 L716 112 V184 L656 170 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>'); tag("高圧", 686, 142, "ca");
@@ -165,10 +173,10 @@
           ["ext", "排ガス温度", 0, 800, "#b8321f"], ["gt", "GT 出力", 0, 600, "#27407e"],
           ["ff", "燃料流量", 0, 40, "#2f7a3e"], ["igvp", "IGV 開度", 0, 100, "#8a5a14"]
         ] },
-        valves: [["fgIso", "燃料ガス元弁"], ["fgStop", "燃料遮断弁"], ["fcv", "燃料調節弁"], ["igv", "IGV 開度"]],
+        valves: [["fgIso", "燃料ガス元弁"], ["fgVent", "燃料ベント弁"], ["fgStop", "燃料遮断弁"], ["fcv", "燃料調節弁"], ["igv", "IGV 開度"]],
         lamps: [["fgOpen", "元弁 全開", "rd"], ["purgeOk", "パージ 完了", "gn"], ["flame", "火炎 検出", "am"], ["ignPerm", "点火 許可", "gn"], ["gtTrip", "GT トリップ", "rd"], ["exhHi", "排ガス 過温", "rd"]],
         rightTitle: "弁 状態・着火条件", rightPlate: "51-25",
-        secValves: ["fgIso"] },
+        secValves: ["fgIso", "fgVent"] },
       { name: "HRSG 蒸気・復水器・循環水", short: "HRSG・循環水", plate: "52-21", grp: "T", dialTitle: "HRSG・復水器 計器", build: pSteamCw, ma: [], seams: [404, 898],
         dials: [
           ["hpf", "高圧蒸気", { max: 800, major: 200, minor: 4, div: 1, unit: "t/h" }, "t/h", 4],
@@ -180,10 +188,10 @@
           ["hpf", "高圧蒸気", 0, 800, "#b8321f"], ["ipf", "中圧蒸気", 0, 200, "#27407e"],
           ["lpf", "低圧蒸気", 0, 200, "#2f7a3e"], ["cp", "復水器圧力", 0, 20, "#8a5a14"]
         ] },
-        valves: [["hpSV", "HP 止め弁"], ["ipSV", "IP 止め弁"], ["lpSV", "LP 止め弁"], ["stByp", "蒸気バイパス"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"]],
+        valves: [["hpSV", "HP 止め弁"], ["hpBypW", "暖管バイパス"], ["stDrn", "ドレン弁"], ["ipSV", "IP 止め弁"], ["lpSV", "LP 止め弁"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"]],
         lamps: [["hpOp", "HP弁 開", "rd"], ["ipOp", "IP弁 開", "rd"], ["lpOp", "LP弁 開", "rd"], ["cwOn", "CW 通水", "rd"], ["vacOk", "真空 正常", "gn"], ["stRun", "ST 運転", "rd"]],
         rightTitle: "弁 状態・運転条件", rightPlate: "53-21",
-        secValves: ["hpSV", "ipSV", "lpSV", "cwD1", "cwD2"] }
+        secValves: ["hpSV", "hpBypW", "stDrn", "ipSV", "lpSV", "cwD1", "cwD2"] }
     ],
     values: function (st, sim, n) {
       var D = {}, Mm = {}, S = {}, V = {}, P = {}, dial = {}, rec = {}, ind = {}, v = function (id) { return PPPipe.v(sim, id); }, F = function (id) { return sim.pvF(id); }, k;
@@ -202,13 +210,14 @@
       D.qin = f0(cl(st.fuelInputMW || 0, 0, 9999)); D.tit = f0(cl(st.titC || 15, 0, 2500));
       D.rpm = f0(cl(st.speedRpm || 0, 0, 9999)); D.exf = f0(cl(st.exhaustFlowKgS || 0, 0, 9999));
       P.flm = !!st.ignited;
-      V.fgIso = v("fgIso"); V.fgStop = { pos: st.fuelValveOpen ? 1 : 0 }; V.fcv = { pos: cl((sim.fuelCmdKgS || st.fuelFlowKgS || 0) / 40, 0, 1) }; V.igv = { pos: cl(st.igvFrac || 0, 0, 1) };
+      V.fgIso = v("fgIso"); V.fgVent = v("fgVent"); V.fgStop = { pos: st.fuelValveOpen ? 1 : 0 }; V.fcv = { pos: cl((sim.fuelCmdKgS || st.fuelFlowKgS || 0) / 40, 0, 1) }; V.igv = { pos: cl(st.igvFrac || 0, 0, 1) };
 
       [["hp", st.hpSteamFlowKgS], ["ip", st.ipSteamFlowKgS], ["lp", st.lpSteamFlowKgS]].forEach(function (r) {
         var id = r[0], f = Math.max(0, (r[1] || 0) * 3.6);
         dial[id + "f"] = fl(f, 0.006, id + "f"); D[id + "f"] = f0(cl(dial[id + "f"], 0, 9999));
         V[id + "SV"] = v(id + "SV"); V[id + "BP"] = { pos: f > 1 ? cl(st.stTripped ? 1 : 1 - F(id + "SV"), 0, 1) : 0 };
       });
+      V.hpBypW = v("hpBypW"); V.stDrn = v("stDrn");
       V.stByp = { pos: cl(st.stBypFrac != null ? st.stBypFrac : V.hpBP.pos, 0, 1) };
       dial.st = Math.max(0, st.stPowerMW + n("st", 0.4, 2)); D.st = f0(cl(dial.st, 0, 999));
       D.hpp = Math.max(0, st.hpSteamPressureMPa || 0).toFixed(1); D.hrsgMW = f0(cl(st.hrsgRecoveredMW || 0, 0, 999));
@@ -219,7 +228,7 @@
       dial.cwt = (st.cwTempC == null ? 20 : st.cwTempC) + n("cwt", 0.05, 6); D.cwt = f0(cl(dial.cwt, 0, 99));
       for (k = 0; k < 2; k++) { V["cwD" + (k + 1)] = v("cwD" + (k + 1)); S["cwp" + k] = { on: (st.cwFlowFrac == null ? 1 : st.cwFlowFrac) > 0.05 && (st.cwEffFrac == null || st.cwEffFrac > 0.02) && F("cwD" + (k + 1)) > 0.02 }; }
 
-      ind.fgOpen = sim.pvPos("fgIso") > 0.98;
+      ind.fgOpen = sim.pvPos("fgIso") > 0.98 && sim.pvPos("fgVent") < 0.05;
       ind.purgeOk = !!st.purgeDone;
       ind.flame = !!st.ignited;
       ind.ignPerm = ind.fgOpen && !!st.purgeDone && !st.gtTripped;

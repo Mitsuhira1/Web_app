@@ -14,8 +14,9 @@ function run(b, sec) { for (var i = 0; i < sec; i++) b.step(1, 1); return b.sim;
 function until(b, f, max) { var n = 0; while (n < max && !f(b.sim)) { b.step(1, 1); n++; } return n < max; }
 function acts(b, l) { l.forEach(function (a) { var r = b.act(a); if (r !== true) ok(false, a + ' → ' + r); }); }
 function boiler(b) {   // 通風 → パージ → 点火 → ロールの条件まで
-  var S = b.sim; acts(b, ['conv-on', 'paf-start-1', 'paf-start-2', 'gah-start-1', 'gah-start-2']);
-  S.startFan('idfA'); S.startFan('idfB'); run(b, 30); S.startFan('fdfA'); S.startFan('fdfB'); run(b, 20); S.commandPurge(); run(b, 70); S.commandIgnite();
+  var S = b.sim; ['bfpS1', 'bfpD1', 'bfpS2', 'bfpD2', 'fwStop', 'bsv1', 'bsv2'].forEach(function (v) { S.valveCmd(v, true); });
+  acts(b, ['conv-on', 'paf-start-1', 'paf-start-2', 'gah-start-1', 'gah-start-2']);
+  S.startFan('idfA'); S.startFan('idfB'); run(b, 30); S.startFan('fdfA'); S.startFan('fdfB'); run(b, 35); S.commandPurge(); run(b, 70); S.commandIgnite();
   until(b, function (s) { return s.drumPressureMPa > 1; }, 1800); S.startBfp(0); S.startBfp(1);
   return until(b, function (s) { return s.mainSteamTempC >= 425 && s.drumPressureMPa >= 8.3; }, 3600);
 }
@@ -24,7 +25,8 @@ var a = mk('cold'); ok(a.sim.condPressureKPa > 95, '冷態の復水器は大気�
 ok(Math.abs(a.sim.turbineCal - mk('rated').sim.turbineCal) < 1e-6, 'タービン出力の較正係数は初期条件によらず同じ');
 boiler(a); a.sim.commandRollTurbine(); ok(!a.sim.rolling, '真空が無いとタービンはロールできない');
 // 2) 真空を作って 600 MW まで
-var b = mk('cold'); acts(b, ['mu-start-1']); until(b, function () { return b._fc.state.hw.level > -240; }, 3000);
+var b = mk('cold'); ['cwD1', 'cwD2', 'bfpS1', 'bfpD1', 'bfpS2', 'bfpD2', 'fwStop', 'bsv1', 'bsv2'].forEach(function (v) { b.sim.valveCmd(v, true); });
+acts(b, ['mu-start-1']); until(b, function () { return b._fc.state.hw.level > -240; }, 3000);
 acts(b, ['cp-start-1', 'po4-on', 'avt-on', 'cw-start-1']);   // 脱塩装置は初めから使用。薬注を入れないと、伝熱管が汚れて主蒸気温度が下がる
   run(b, 30); acts(b, ['cw-start-2', 'lube-start', 'ehc-start', 'tdrain-open', 'stator-on']); run(b, 30); acts(b, ['tgear-on']); run(b, 60);
 acts(b, ['auxst-open', 'gland-start', 'vb-close', 'vp-start']); ok(until(b, function (s) { return s.condPressureKPa < 12; }, 600), '真空を引くと 10 分以内に 12 kPa 未満');

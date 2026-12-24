@@ -279,17 +279,19 @@
     this.byp = {};
     BYP_DEF.forEach(function (d) { this.byp[d.k] = false; }, this);
 
-    // 補機配管弁 (5区画目: 復水・MSR・SGBD・安全系・CCW/SW 用、0..1)
+    // 補機配管弁 (5区画目: 復水・MSR・SGBD・安全系・CCW/SW 用、0..1・電動時間ストローク対応)
     this.xv = {
       cw1: !cold ? 1 : 0, cw2: rated ? 1 : 0, cw3: 0,
       cp1: !cold ? 1 : 0, cp2: rated ? 1 : 0, cp3: 0,
       vb: cold ? 1 : 0,
       msrV: rated ? 1 : 0,
       sgbdV: rated ? 1 : 0,
-      rwstV: 1, sumpV: 0,
+      rwstV: !cold ? 1 : 0, sumpV: 0,
       accV: !cold ? 1 : 0,
       ccwV: 1, swV: 1
     };
+    this.xvT = {};
+    this._xvDead = { cp: [0, 0, 0], cw: [0, 0, 0], siDry: 0 };
 
     // ---- 7. 記録・保守・故障・収支 ----
     this.broken = {};
@@ -385,6 +387,7 @@
     sim.afwBus = [sa, sb];
     if (!sa && !sb && sim.chgPumpOn) { sim.setChgPump(false); this._msg('充てんポンプ 停止 (非常用母線 無電圧)'); }
     var sboNow = sf.loopLost && !sa && !sb;
+    sim.acLost = sboNow;
     this._sboT = sboNow ? (this._sboT || 0) + h : 0;   // ディーゼルの並列 (約 10 秒) を待ってから宣言
     if (sboNow && this._sboT > 30 && !this._sboMsg) { this._sboMsg = true; this._msg('全交流電源喪失 (SBO): 直流電源 (蓄電池) で対応中。タービン動補助給水で SG から除熱してください'); }
     if (!sboNow) this._sboMsg = false;
@@ -398,6 +401,71 @@
     var sgF = sim.sgMassKg / sim.def.sgInventoryRatedKg;
     if (sgF < 0.05 && !this._sgDryMsg) { this._sgDryMsg = true; this._msg('SG ドライアウト: 2次側からの除熱 喪失 (1次系 昇温)'); }
     if (sgF > 0.2) this._sgDryMsg = false;
+  };
+
+  var XV_META = {
+    vb: { sec: 10, pwr: 'DC', label: '真空破壊弁' },
+    cp1: { sec: 15, pwr: 'AC', label: 'CP-1 出口弁' }, cp2: { sec: 15, pwr: 'AC', label: 'CP-2 出口弁' }, cp3: { sec: 15, pwr: 'AC', label: 'CP-3 出口弁' },
+    cw1: { sec: 20, pwr: 'AC', label: 'CWP-1 吐出弁' }, cw2: { sec: 20, pwr: 'AC', label: 'CWP-2 吐出弁' }, cw3: { sec: 20, pwr: 'AC', label: 'CWP-3 吐出弁' },
+    msrV: { sec: 15, pwr: 'AC', label: 'MSR 加熱蒸気弁' }, sgbdV: { sec: 12, pwr: 'AC', label: 'SG ブローダウン弁' },
+    rwstV: { sec: 18, pwr: 'DC', label: 'RWST 吸込弁' }, sumpV: { sec: 18, pwr: 'DC', label: 'サンプ再循環弁' },
+    accV: { sec: 20, pwr: 'AC', label: 'ACC 隔離弁' }, ccwV: { sec: 15, pwr: 'AC', label: 'CCW 隔離弁' }, swV: { sec: 15, pwr: 'AC', label: 'SW 海水弁' }
+  };
+  PwrBOP.prototype._xvPowerLost = function (id) {
+    var m = XV_META[id] || { pwr: 'AC' };
+    if (m.pwr === 'DC') return this.sim.dcLost ? 'DC 電源喪失 (操作不能)' : null;
+    return this.sim.acLost ? 'AC 電源喪失 (操作不能)' : null;
+  };
+  PwrBOP.prototype._xvLock = function (id, open) {
+    if (open && id === 'sumpV' && (this.xv.rwstV || 0) > 0.1) return 'RWST 吸込弁を閉めてから開く (逆流防止)';
+    if (open && id === 'rwstV' && (this.xv.sumpV || 0) > 0.1) return 'サンプ再循環弁を閉めてから開く (逆流防止)';
+    if (open && id === 'sumpV' && this.safe.sumpPct < 10) return 'CV サンプ水位低 (<10%)';
+    return null;
+  };
+  PwrBOP.prototype.xvInfo = function (id) {
+    if (!(id in this.xv)) return null;
+    var m = XV_META[id] || { pwr: 'AC', label: id };
+    var t = this.xvT && this.xvT[id] != null ? this.xvT[id] : null;
+    return {
+      id: id, label: m.label, pos: this.xv[id] || 0, go: t, pwr: m.pwr, fail: null, dp: null,
+      lockOpen: this._xvLock(id, true), lockClose: this._xvLock(id, false),
+      powerLost: this._xvPowerLost(id), stuck: false
+    };
+  };
+  PwrBOP.prototype._stepXv = function (h) {
+    if (!this.xvT) this.xvT = {};
+    if (!this._xvDead) this._xvDead = { cp: [0, 0, 0], cw: [0, 0, 0], siDry: 0 };
+    var self = this, cd = this.cond, tb = this.tb, sf = this.safe;
+    Object.keys(this.xvT).forEach(function (k) {
+      var to = self.xvT[k]; if (to == null) return;
+      if (self._xvPowerLost(k)) { self.xvT[k] = null; return; }
+      var sec = (XV_META[k] && XV_META[k].sec) || 15;
+      var d = h / sec, p = self.xv[k] || 0;
+      if (Math.abs(to - p) <= d) { self.xv[k] = to; self.xvT[k] = null; }
+      else self.xv[k] = p + (to > p ? d : -d);
+      if (k === 'vb') cd.vbOpen = self.xv.vb > 0.05;
+      if (k === 'msrV') tb.msrOn = self.xv.msrV > 0.05;
+      if (k === 'sgbdV') self.sgbd.open = self.xv.sgbdV > 0.05;
+      if (k === 'accV') sf.accIsoOpen = self.xv.accV > 0.05;
+    });
+    // CP / CWP 吐出弁閉での締切運転過熱保護
+    for (var i = 0; i < 3; i++) {
+      if (this.cp[i].run && (this.xv['cp' + (i + 1)] || 0) < 0.08) {
+        this._xvDead.cp[i] += h;
+        if (this._xvDead.cp[i] > 90) { this.cp[i].run = false; this._xvDead.cp[i] = 0; this._reportFault('cp', 'CP-' + (i + 1) + ' 締切過熱トリップ (出口弁閉)'); }
+      } else this._xvDead.cp[i] = Math.max(0, this._xvDead.cp[i] - h * 2);
+    }
+    for (var j = 0; j < 2; j++) {
+      if (cd.cw[j].run && (this.xv['cw' + (j + 1)] || 0) < 0.08) {
+        this._xvDead.cw[j] += h;
+        if (this._xvDead.cw[j] > 90) { cd.cw[j].run = false; this._xvDead.cw[j] = 0; this._msg('CWP-' + (j + 1) + ' 締切過熱トリップ (吐出弁閉)'); }
+      } else this._xvDead.cw[j] = Math.max(0, this._xvDead.cw[j] - h * 2);
+    }
+    // 安全注入(SI)運転中に RWST/サンプ両方閉 → 空運転キャビテーション警報・停止
+    if (this.sim.siCmd && (this.xv.rwstV || 0) < 0.08 && (this.xv.sumpV || 0) < 0.08) {
+      this._xvDead.siDry += h;
+      if (this._xvDead.siDry >= 15) { this.sim.siCmd = false; this._xvDead.siDry = 0; this._msg('安全注入ポンプ キャビテーション停止 (RWST/サンプ吸込弁 双方閉)'); }
+    } else this._xvDead.siDry = Math.max(0, this._xvDead.siDry - h * 2);
   };
 
   PwrBOP.prototype.step = function (dtReal, timeScale) {
@@ -419,6 +487,7 @@
     var sim = this.sim;
     var d = sim.def;
     this._acPower(h);
+    this._stepXv(h);
 
     // 1) インターロック「自動トリップ除外」時、sim 内部トリップを抑止するための退避
     var prevScram = sim.scramActive;
@@ -1329,15 +1398,24 @@
     // テスト用: 故障トグル
     if (name === 'mal-toggle') { this.malfunctions = !this.malfunctions; return true; }
 
-    // --- 補機配管弁トグル ---
-    if ((m = /^xv-([a-zA-Z0-9]+)$/.exec(name))) {
-      var xk = m[1];
+    // --- 補機配管弁 (開/閉/停止・互換トグル) ---
+    if ((m = /^xv-([a-zA-Z0-9]+)(?:-(open|close|stop))?$/.exec(name))) {
+      var xk = m[1], xop = m[2];
       if (xk in this.xv) {
-        this.xv[xk] = this.xv[xk] > 0.5 ? 0 : 1;
-        if (xk === 'vb') cd.vbOpen = this.xv.vb > 0.5;
-        if (xk === 'msrV') tb.msrOn = this.xv.msrV > 0.5;
-        if (xk === 'sgbdV') this.sgbd.open = this.xv.sgbdV > 0.5;
-        if (xk === 'accV') sf.accIsoOpen = this.xv.accV > 0.5;
+        if (!this.xvT) this.xvT = {};
+        if (xop === 'stop') { this.xvT[xk] = null; return true; }
+        var toOpen = xop ? (xop === 'open') : ((this.xvT[xk] != null ? this.xvT[xk] : this.xv[xk]) < 0.5);
+        var pl = this._xvPowerLost(xk);
+        if (pl) { this._msg(xk + ': ' + pl); return pl; }
+        var lk = this._xvLock(xk, toOpen);
+        if (lk) { this._msg(xk + ': ' + lk); return lk; }
+        var tgt = toOpen ? 1 : 0;
+        this.xvT[xk] = Math.abs((this.xv[xk] || 0) - tgt) < 1e-4 ? null : tgt;
+        if (this.xvT[xk] == null) this.xv[xk] = tgt;
+        if (xk === 'vb' && this.xvT[xk] == null) cd.vbOpen = this.xv.vb > 0.5;
+        if (xk === 'msrV' && this.xvT[xk] == null) tb.msrOn = this.xv.msrV > 0.5;
+        if (xk === 'sgbdV' && this.xvT[xk] == null) this.sgbd.open = this.xv.sgbdV > 0.5;
+        if (xk === 'accV' && this.xvT[xk] == null) sf.accIsoOpen = this.xv.accV > 0.5;
         return true;
       }
     }
@@ -1359,7 +1437,7 @@
         cvcs: this.cvcs, dw: this.dw, cst: this.cst, mu: this.mu, hw: this.hw, cp: this.cp, pol: this.pol,
         secCond: this.secCond, lphOn: this.lphOn, hphOn: this.hphOn, da: this.da,
         mfwStartPump: this.mfwStartPump, lvlMode: this.lvlMode, sgbd: this.sgbd, feedTempC: this.feedTempC,
-        tb: this.tb, cond: this.cond, dump: this.dump, safe: this.safe, prt: this.prt, vent: this.vent, byp: this.byp, xv: this.xv,
+        tb: this.tb, cond: this.cond, dump: this.dump, safe: this.safe, prt: this.prt, vent: this.vent, byp: this.byp, xv: this.xv, xvT: this.xvT,
         broken: this.broken, reports: this.reports, repSeq: this.repSeq, money: this.money, alarmHist: this.alarmHist
       }
     });
@@ -1445,6 +1523,7 @@
       vent: this.vent,
       byp: this.byp,
       xv: this.xv,
+      xvT: this.xvT || {},
       broken: this.broken,
       reports: this.reports,
       money: this.money,

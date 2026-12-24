@@ -30,7 +30,8 @@
     "出口弁 全開": "OUT OPEN", "CST 正常": "CST OK", "SG水位 低": "SG LVL LO", "主給水 喪失": "MFW LOST", "TD弁 開": "TD V OPEN", "AFW 運転": "AFW RUN",
     "元弁 全開": "BLK OPEN", "PORV 閉": "PORV SHUT", "抽出 開": "LTD OPEN", "充てん 開": "CHG OPEN", "ヒータ 入": "HTR ON", "スプレイ 作動": "SPRAY ON",
     "SG-1 出口弁": "SG-1 OUT V", "SG-2 出口弁": "SG-2 OUT V", "SG-3 出口弁": "SG-3 OUT V", "SG-4 出口弁": "SG-4 OUT V",
-    "抽出隔離弁": "LETDOWN V", "充てん隔離弁": "CHARGING V", "PORV 元弁 1": "PORV BLK 1", "PORV 元弁 2": "PORV BLK 2"
+    "抽出隔離弁": "LETDOWN V", "充てん隔離弁": "CHARGING V", "PORV 元弁 1": "PORV BLK 1", "PORV 元弁 2": "PORV BLK 2",
+    "暖管バイパス": "WARMUP BYP", "ドレン弁": "DRAIN V", "ミニマムフロー": "MIN FLOW"
   };
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
@@ -58,6 +59,11 @@
       m.valve("msiv" + (k + 1), 544, y, "h", false, 9); tag("MSIV-" + (k + 1), 544, y - 28, "ca");
       dig("sf" + k, "t/h", 614, y - 11, 82, 4);
     });
+    // 暖管・均圧バイパス弁 (SG-4 上流 → 主蒸気母管下流) & 主蒸気ドレン弁
+    p([[494, 324], [494, 370], [760, 370], [760, 338]], C.steam, 4);
+    m.valve("msByp", 574, 370, "h", false, 7); tag("暖管バイパス", 574, 344, "ca");
+    p([[760, 244], [860, 244], [860, 272]], C.steam, 4); m.arrow(860, 278, "d", C.steam);
+    m.valve("msDrn", 820, 244, "h", false, 7); tag("ドレン弁", 820, 218, "ca");
     // 集合母管 → ガバナ弁 → HP/LP タービン・発電機
     p([[760, SY[0]], [760, SY[3]]], C.steam, 8);
     p([[760, 164], [872, 164], [872, 128]], C.steam, 7, false, [[0, 0.25]]);
@@ -92,6 +98,11 @@
 
     m.drum(24, 46, 190, 42); tag("脱気器", 40, 58, "eq"); dig("dal", "m", 128, 56, 66, 3, 2);
     p([[102, 88], [102, 286]], C.feed, 7);
+    // ミニマムフロー再循環 (MFP-1/2 吐出逆止弁下流 → 脱気器へ戻り)
+    p([[324, 148], [324, 68], [214, 68]], C.feed, 3);
+    m.valve("mfv1", 272, 68, "h", false, 7); tag("MFV-1", 272, 42, "ca");
+    p([[324, 286], [324, 360], [56, 360], [56, 88]], C.feed, 3);
+    m.valve("mfv2", 272, 360, "h", false, 7); tag("MFV-2", 272, 334, "ca"); tag("ミニマムフロー", 156, 344, "ca");
     PY.forEach(function (y, k) {
       p([[102, y], [490, y]], C.feed, 6, false, [[0, 0.14], [0, 0.88]]);
       m.valve("fwpS" + (k + 1), 166, y, "h", false, 9); tag("吸込弁", 166, y - 28, "ca");
@@ -246,9 +257,9 @@
           ["tf", "主蒸気", 0, 8000, "#b8321f"], ["sgp", "SG 圧力", 0, 10, "#27407e"],
           ["df", "ダンプ", 0, 4000, "#2f7a3e"], ["arv", "逃がし弁", 0, 4000, "#8a5a14"]
         ] },
-        valves: [["msiv1", "MSIV-1"], ["msiv2", "MSIV-2"], ["msiv3", "MSIV-3"], ["msiv4", "MSIV-4"]],
+        valves: [["msiv1", "MSIV-1"], ["msiv2", "MSIV-2"], ["msiv3", "MSIV-3"], ["msiv4", "MSIV-4"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"]],
         lamps: [["msivAll", "MSIV 全開", "rd"], ["arvAuto", "逃がし 自動", "gn"], ["p14", "P-14 隔離", "rd"], ["tgRun", "TG 運転", "rd"]],
-        rightTitle: "調節弁・隔離状態", rightPlate: "21-25", secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "arvB1", "arvB2", "arvB3", "arvB4"] },
+        rightTitle: "調節弁・隔離状態", rightPlate: "21-25", secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "msByp", "msDrn", "arvB1", "arvB2", "arvB3", "arvB4"] },
       { name: "主給水", short: "主給水", plate: "22-21", grp: "T", dialTitle: "主給水 計器", build: pFeed, ma: ["fw"], seams: [502, 856],
         dials: [
           ["fwt", "給水", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
@@ -260,9 +271,9 @@
           ["fwt", "給水", 0, 8000, "#b8321f"], ["sgl", "SG 水位", 0, 150, "#27407e"],
           ["fp0", "MFP-1", 0, 5000, "#2f7a3e"], ["fp1", "MFP-2", 0, 5000, "#8a5a14"]
         ] },
-        valves: [["fiv1", "FIV-1"], ["fiv2", "FIV-2"], ["fiv3", "FIV-3"], ["fiv4", "FIV-4"]],
+        valves: [["fiv1", "FIV-1"], ["fiv2", "FIV-2"], ["fiv3", "FIV-3"], ["fiv4", "FIV-4"], ["mfv1", "MFV-1"], ["mfv2", "MFV-2"]],
         lamps: [["fivAll", "FIV 全開", "rd"], ["mfpRun", "MFP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["p14", "P-14 隔離", "rd"]],
-        rightTitle: "調節弁・給水状態", rightPlate: "22-25", secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "fiv1", "fiv2", "fiv3", "fiv4"] },
+        rightTitle: "調節弁・給水状態", rightPlate: "22-25", secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "mfv1", "mfv2", "fiv1", "fiv2", "fiv3", "fiv4"] },
       { name: "補助給水", short: "補助給水", plate: "23-21", grp: "T", dialTitle: "補助給水 計器", build: pAfw, ma: [], seams: [388, 854],
         dials: [
           ["afw", "補助給水", { max: 500, major: 100, minor: 5, div: 1, unit: "t/h" }, "t/h", 3],
@@ -310,6 +321,7 @@
         D["sgl" + k] = f0(cl((st.sgLevelFrac + ((st.sgtrSG || 1) === k + 1 ? st.sgtrBias || 0 : 0)) * 100 + n("sgl" + k, 0.5, 4), 0, 150));
         D["sgp" + k] = Math.max(0, (st.sgP4 ? st.sgP4[k] : st.sgPressureMPa) + n("sgp" + k, 0.004, 3)).toFixed(2);
       }
+      V.msByp = v("msByp"); V.msDrn = v("msDrn");
       dial.tf = fl(tf, 0.005, "tf"); dial.df = fl(df, 0.01, "df"); dial.arv = fl(arv, 0.01, "arv");
       dial.sgp = Math.max(0, st.sgPressureMPa + n("sgp", 0.004, 3));
       D.tf = f0(cl(dial.tf, 0, 9999)); D.df = f0(cl(dial.df, 0, 9999)); D.sgp = dial.sgp.toFixed(2); D.tsP = D.sgp;
@@ -331,7 +343,7 @@
       D.cstL = f0(cl(cstPct, 0, 100)); Mm.cstL = cl(cstPct / 100, 0, 1);
       // 主給水
       var fwt = Math.max(0, st.feedFlowFrac * Rt), mfw = Math.max(0, fwt - afw), run = st.mfwRun || [true, true], e = [0, 0];
-      for (k = 0; k < 2; k++) { e[k] = run[k] ? F("fwpS" + (k + 1)) * F("fwpD" + (k + 1)) : 0; V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1)); }
+      for (k = 0; k < 2; k++) { e[k] = run[k] ? F("fwpS" + (k + 1)) * F("fwpD" + (k + 1)) : 0; V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1)); V["mfv" + (k + 1)] = v("mfv" + (k + 1)); }
       var es = e[0] + e[1];
       for (k = 0; k < 2; k++) {
         S["fwp" + (k + 1)] = { on: es > 0 && mfw * e[k] / es > 1 };

@@ -1,19 +1,17 @@
-/* 2・3・8〜10号機の「系統盤」(系統図 + 配管操作)。案B(上=ワイド高密度ミミック盤 / 下=丸計器4連・紙記録計・弁状態/条件灯・調節計コンソール) + 区画ボタン列。
- * - 上の帯(#sysBar)に 全体監視 / 配管操作 / 状態灯付き区画ボタン列 を置く(#sysSec は互換用に非表示保持)。
- * - 盤の弁の四角を押すと「ピッ」と鳴り、弁が決まった時間をかけて動く(js/plants/pipe-valves.js)。調節弁(傘付き)は下段右の調節計で動かす。
- * 号機ごとの中身は window.PPPipeDef(js/<号機>-pipe.js):
- *   { W, H, digCls, legend:[[色の名, "名前"]…], pages:[{ name, short, plate, grp, dialTitle, build(m),
- *       dials:[[key, 名前, 目盛, 単位, 桁, 小数]],
- *       rec:{ title, plate, series:[[key, 名前, lo, hi, color]…] },
- *       ma:[調節計の id…],
- *       valves:[[id, 名前]…], lamps:[[key, 名前, lens]…], rightTitle, rightPlate, secValves:[id…] }],
- *     values(st, sim, n) → { d, m, s, v, p, dial:{key:値}, rec:{key:値}, ind:{key:bool|{on,blink}} },
- *     tap(id, sim)(無ければ sim.valveToggle(id)) } */
+/* 2〜10号機の「系統盤」(系統図 + 硬派配管操作)。
+ * 案B(上=ワイド高密度ミミック盤 1264×400 / 下=丸計器4連・紙記録計・2段階弁操作器＋弁一覧/条件灯・調節計コンソール) + 区画ボタン列。
+ * - 硬派2段階操作: ミミックの弁(または右パネルの弁行)をクリックして「選択」→ 右下コンソールの「開 / 停止 / 閉」で操作(中間開度停止・暖管微開対応)。
+ * - 対象弁の駆動電源(MOV AC/DC・AOV FC/FO)・開度 %・前後差圧 ΔP・インターロック成立/阻止理由を常時表示。
+ * - 4〜7号機は DEF.getSim 経由で sim を取得し、2・3・8〜10号機と完全同一フレームワークで動作する。 */
 (function () {
   "use strict";
   var DEF = window.PPPipeDef;
   if (!DEF || !window.PPMimic) return;
-  var getSim = new Function("return typeof sim==='undefined'?null:sim");
+  var defaultGetSim = new Function("return typeof sim==='undefined'?null:sim");
+  function getSim() {
+    if (typeof DEF.getSim === "function") return DEF.getSim();
+    return defaultGetSim();
+  }
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
   var dwrap = $("diaWrap") || $("diagWrap") || $("diagbox"), tab = dwrap && dwrap.parentElement, tbtn = $("tabDiaBtn") || $("tabDiag") || $("tabDia");
@@ -22,9 +20,8 @@
   if (tbtn) tbtn.textContent = "系統盤";
   tab.classList.add("has-sysbar");
   var C = PPMimic.C, W = DEF.W || 1264, H = DEF.H || 400;
-  var mode = "mon", sec = 0, M = null, seq = 0, N = PPMimic.Noise(), recs = [];
+  var mode = "mon", sec = 0, selV = null, M = null, seq = 0, N = PPMimic.Noise(), recs = [], lastErr = "", lastErrT = 0;
 
-  // 各区画のトレンド記録計を裏で常時保持(区画切替時も連続した記録線を表示)
   DEF.pages.forEach(function (P, i) {
     recs[i] = P.rec && P.rec.series && PPMimic.Recorder ? PPMimic.Recorder(P.rec.series) : null;
   });
@@ -53,6 +50,10 @@
     if (window.PPSMA && PPSMA.snap) PPSMA.snap(cons);
     if (window.PPBezel) PPBezel.run();
   }
+  function reapplyLang() {
+    if (typeof applyLang === "function" && typeof LANG !== "undefined") try { applyLang(LANG); } catch (e) {}
+    if (window.PPSPageLang && typeof PPSPageLang.apply === "function") try { PPSPageLang.apply(); } catch (e) {}
+  }
   function sync() {
     [].forEach.call(bar.querySelectorAll("[data-sysmode]"), function (b) {
       var on = b.dataset.sysmode === mode; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -65,7 +66,7 @@
     var showPipe = mode === "op";
     view.classList.toggle("act", showPipe); dwrap.style.display = showPipe ? "none" : "";
     if (!showPipe && window.PwrSysDiag) try { window.PwrSysDiag.fit(); } catch (e) {}
-    if (!showPipe) ["BwrSysDiag", "SteamSysDiag", "GtccSysDiag", "HydroSysDiag"].forEach(function (n) { if (window[n] && window[n].fit) try { window[n].fit(); } catch (e) {} });
+    if (!showPipe) ["BwrSysDiag", "SteamSysDiag", "GtccSysDiag", "HydroSysDiag", "NPSysDiag"].forEach(function (n) { if (window[n] && window[n].fit) try { window[n].fit(); } catch (e) {} });
     if (showPipe) { fit(); tick(); snapView(); }
     else if (window.PPNeedle && PPNeedle.snap) { PPNeedle.snap(dwrap); }
   }
@@ -82,30 +83,53 @@
   });
   $("sysSec").addEventListener("change", function (e) { sec = +e.target.value; mode = "op"; if (sec >= 0) show(sec); sync(); });
 
+  function buildVctl(dCls) {
+    return '<div class="pp-vctl" id="ppVctl">'
+      + '<div class="pp-vctl-r1"><span class="pp-vctl-nm" id="ppVNm" data-nolang>—</span><span class="pp-vctl-pwr" id="ppVPwr" data-nolang>MOV AC</span>'
+      + '<span class="pp-vctl-dp" id="ppVDp" data-nolang>ΔP 0.00</span>'
+      + '<span class="' + dCls + ' pp-vctl-dig" data-nolang data-cells="3"><span id="ppVPct">0</span><small>%</small></span></div>'
+      + '<div class="pp-vctl-r2"><div class="pp-vctl-btns">'
+      + '<button type="button" id="ppVOpen" data-vcmd="open">開</button>'
+      + '<button type="button" id="ppVStop" data-vcmd="stop">停止</button>'
+      + '<button type="button" id="ppVClose" data-vcmd="close">閉</button>'
+      + '</div><span class="pp-vctl-il" id="ppVIl" data-nolang>操作許可</span></div></div>';
+  }
+
   function buildRight(P) {
     var ma = P.ma || [], vs = P.valves || [], lps = P.lamps || [];
-    var rTitle = P.rightTitle || (ma.length ? (lps.length || vs.length ? "調節弁・条件" : "調節弁") : "弁 状態・条件");
+    var rTitle = P.rightTitle || (ma.length ? (lps.length || vs.length ? "調節弁・弁操作" : "調節弁") : "弁 操作・条件");
     var rPlate = P.rightPlate || P.plate.replace(/1$/, "5");
     var dCls = DEF.digCls || "dwin num";
     var col1 = !!(ma.length || P.vlistCol1);
+    var vctlHtml = buildVctl(dCls);
     var vHtml = vs.length ? '<div class="pp-vlist' + (col1 ? " col1" : "") + '">' + vs.map(function (v, idx) {
       var sp = !col1 && (v[2] === "span2" || (vs.length % 2 === 1 && idx === 0)) ? " span2" : "";
-      return '<div class="pp-vitem' + sp + '"><span class="vdot is-c" data-ppvd="' + v[0] + '"></span><span class="vnm">' + esc(v[1]) + '</span>'
+      return '<div class="pp-vitem' + sp + '" data-vsel="' + v[0] + '"><span class="vdot is-c" data-ppvd="' + v[0] + '"></span><span class="vnm">' + esc(v[1]) + '</span>'
         + '<span class="' + dCls + ' vdig" data-nolang data-cells="3"><span data-ppvp="' + v[0] + '">0</span><small>%</small></span></div>';
     }).join("") + "</div>" : "";
     var lHtml = lps.length ? '<div class="pp-indrow indp' + (!vs.length && !ma.length ? " no-top" : "") + '">' + lps.map(function (l) {
       return '<span class="ind sq' + (/[^ -~]{4}/.test(l[1]) ? " lw" : "") + '" data-lens="' + (l[2] || "gn") + '" data-ppi="' + l[0] + '">' + esc(l[1]) + "</span>";
     }).join("") + "</div>" : "";
     var bodyHtml = "";
-    if (ma.length && (vs.length || lps.length)) {
+    if (ma.length) {
       bodyHtml = '<div class="pp-rbody split"><div class="ma-bank" style="flex:none">' + ma.map(function (k) { return '<div class="ma" data-ma="' + k + '"></div>'; }).join("") + '</div>'
-        + '<div class="pp-rcol">' + vHtml + lHtml + "</div></div>";
-    } else if (ma.length) {
-      bodyHtml = '<div class="ma-bank">' + ma.map(function (k) { return '<div class="ma" data-ma="' + k + '"></div>'; }).join("") + "</div>";
+        + '<div class="pp-rcol">' + vctlHtml + vHtml + lHtml + "</div></div>";
     } else {
-      bodyHtml = '<div class="pp-rbody">' + vHtml + lHtml + "</div>";
+      bodyHtml = '<div class="pp-rbody">' + vctlHtml + vHtml + lHtml + "</div>";
     }
     return '<div class="panel"><div class="pttl"><span class="mp">' + esc(rTitle) + '</span> <span class="tagplate">' + esc(rPlate) + "</span></div>" + bodyHtml + "</div>";
+  }
+
+  function defaultSel(P) {
+    var first = inner.querySelector(".vt:not([data-ctl])");
+    if (P.valves && P.valves.length) {
+      for (var i = 0; i < P.valves.length; i++) {
+        var id = P.valves[i][0];
+        var el = inner.querySelector('.vt[data-vt="' + id + '"]:not([data-ctl])');
+        if (el) return id;
+      }
+    }
+    return first ? first.dataset.vt : null;
   }
 
   function show(i) {
@@ -119,6 +143,8 @@
       g.setAttribute("role", "button"); g.setAttribute("tabindex", "0");
       g.setAttribute("aria-label", g.dataset.vt);
     });
+    selV = defaultSel(P);
+    lastErr = "";
     view.setAttribute("data-mp-grp", P.grp || "T");
     var ids = [], dCls = DEF.digCls || "dwin num";
     var nMa = (P.ma || []).length;
@@ -140,7 +166,7 @@
     cons.innerHTML = dialPanel + recPanel + buildRight(P);
     ids.forEach(function (a) { PPDial.fill(a[0], a[1]); });
     if (window.PPSMA) PPSMA.scan(cons);
-    if (typeof applyLang === "function" && typeof LANG !== "undefined") try { applyLang(LANG); } catch (e) {}
+    reapplyLang();
     fit();
     tick();
     snapView();
@@ -160,19 +186,64 @@
   }
   addEventListener("resize", fit);
 
-  function tap(t) { if (t && !t.hasAttribute("data-ctl")) tapId(t.dataset.vt); }
-  function tapId(id) {
-    var sim = getSim(); if (!sim || !id) return;
+  function selectValve(id) {
+    if (!id) return;
+    var el = inner.querySelector('.vt[data-vt="' + id + '"]');
+    if (el && el.hasAttribute("data-ctl")) return;
+    selV = id;
+    lastErr = "";
     if (window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
-    if (DEF.tap && DEF.tap(id, sim)) { tick(); return; }
-    if (sim.pv && sim.pv[id] && sim.valveToggle) sim.valveToggle(id);
     tick();
   }
-  inner.addEventListener("click", function (e) { var t = e.target.closest(".vt"); if (t && !t.hasAttribute("data-ctl")) tap(t); });
+
+  function execCmd(op, vid) {
+    var sim = getSim(), target = vid || selV;
+    if (!sim || !target) return;
+    if (!vid && window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
+    var err = null;
+    if (DEF.cmd) {
+      err = DEF.cmd(target, op, sim);
+    } else if (sim.pv && sim.pv[target]) {
+      if (op === "open") err = sim.valveCmd(target, true);
+      else if (op === "close") err = sim.valveCmd(target, false);
+      else if (op === "stop" && sim.valveStop) err = sim.valveStop(target);
+    } else if (DEF.tap && op !== "stop") {
+      DEF.tap(target, sim, op);
+    }
+    if (!vid || target === selV) {
+      if (typeof err === "string" && err) { lastErr = err; lastErrT = Date.now(); }
+      else { lastErr = ""; }
+    }
+    tick();
+  }
+
+  function groupOfValve(id) {
+    for (var i = 0; i < DEF.pages.length; i++) {
+      var P = DEF.pages[i];
+      if ((P.secValves && P.secValves.indexOf(id) >= 0) || (P.valves && P.valves.some(function (v) { return v[0] === id; }))) {
+        return P.grp || "T";
+      }
+    }
+    return (DEF.pages[sec] && DEF.pages[sec].grp) || "T";
+  }
+
+  inner.addEventListener("click", function (e) {
+    var t = e.target.closest(".vt");
+    if (t && !t.hasAttribute("data-ctl")) selectValve(t.dataset.vt);
+  });
   inner.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" && e.key !== " ") return;
     var t = e.target.closest && e.target.closest(".vt"); if (!t || t.hasAttribute("data-ctl")) return;
-    e.preventDefault(); t.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    e.preventDefault(); selectValve(t.dataset.vt);
+  });
+  cons.addEventListener("click", function (e) {
+    var cb = e.target.closest("[data-vcmd]");
+    if (cb) { execCmd(cb.dataset.vcmd); return; }
+    var vi = e.target.closest("[data-vsel]");
+    if (vi) { selectValve(vi.dataset.vsel); }
+  });
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest(".langbtn,[data-lang]")) setTimeout(tick, 0);
   });
 
   function vClass(v) {
@@ -183,16 +254,79 @@
     if (typeof v !== "object" || v == null) return v ? 100 : 0;
     return Math.round(Math.max(0, Math.min(1, v.pos || 0)) * 100);
   }
+  function labelOf(P, id, info) {
+    if (info && info.label && info.label !== id) return info.label;
+    var found = (P.valves || []).filter(function (vr) { return vr[0] === id; })[0];
+    return found ? found[1] : id;
+  }
+  function tr(s) {
+    return (window.PPValves && PPValves.tr) ? PPValves.tr(s) : String(s || "");
+  }
+
+  function updateVctl(P, st, sim, V) {
+    var vctl = $("ppVctl"); if (!vctl) return;
+    if (!selV) { vctl.style.opacity = "0.55"; return; }
+    vctl.style.opacity = "";
+    var info = (DEF.valveInfo && DEF.valveInfo(selV, st, sim)) || (sim.pvInfo && sim.pvInfo(selV)) || null;
+    var q = info ? { pos: info.pos, go: info.go } : V[selV];
+    var pct = vPct(q);
+    var nmEl = $("ppVNm"), pwrEl = $("ppVPwr"), dpEl = $("ppVDp"), pctEl = $("ppVPct"), ilEl = $("ppVIl");
+    var bO = $("ppVOpen"), bS = $("ppVStop"), bC = $("ppVClose");
+    var nm = tr(labelOf(P, selV, info));
+    if (nmEl && nmEl.textContent !== nm) nmEl.textContent = nm;
+    var pwrTxt = "MOV AC", pwrLost = false;
+    if (info) {
+      if (info.pwr === "DC") pwrTxt = "MOV DC";
+      else if (info.pwr === "IA") pwrTxt = info.fail ? "AOV FO" : "AOV FC";
+      else if (info.pwr === "MAN") pwrTxt = "MAN";
+      pwrLost = !!info.powerLost;
+    }
+    if (pwrEl) {
+      if (pwrEl.textContent !== pwrTxt) pwrEl.textContent = pwrTxt;
+      pwrEl.classList.toggle("lost", pwrLost);
+    }
+    if (dpEl) {
+      if (info && info.dp != null && isFinite(info.dp)) {
+        var u = info.dpUnit || "MPa";
+        var dpt = "ΔP " + (u === "MPa" ? info.dp.toFixed(2) : Math.round(info.dp)) + u;
+        if (dpEl.textContent !== dpt) dpEl.textContent = dpt;
+        dpEl.style.display = "";
+        dpEl.classList.toggle("hi", (u === "MPa" && info.dp > 0.5) || (u === "m" && info.dp > 5));
+      } else {
+        dpEl.style.display = "none";
+      }
+    }
+    if (pctEl && pctEl.textContent !== String(pct)) pctEl.textContent = String(pct);
+    var go = q && typeof q === "object" ? q.go : null;
+    if (bO) { bO.className = (go === 1 ? "on-o blk" : (go == null && pct >= 98 ? "on-o" : "")); }
+    if (bC) { bC.className = (go === 0 ? "on-c blk" : (go == null && pct <= 2 ? "on-c" : "")); }
+    if (bS) { bS.className = (go == null && pct > 2 && pct < 98 ? "on-m" : ""); }
+    if (ilEl) {
+      var msg = "操作許可", cls = "pp-vctl-il";
+      if (info && info.stuck) { msg = "故障: 弁固着"; cls += " err"; }
+      else if (info && info.powerLost) { msg = info.powerLost; cls += " err"; }
+      else if (lastErr && Date.now() - lastErrT < 5000) { msg = "阻止: " + lastErr; cls += " ng"; }
+      else if (info && info.lockOpen && pct < 98) { msg = "開阻止: " + info.lockOpen; cls += " ng"; }
+      else if (info && info.lockClose && pct > 2) { msg = "閉阻止: " + info.lockClose; cls += " ng"; }
+      else if (go === 1) { msg = "開動作中 (" + pct + "%)"; }
+      else if (go === 0) { msg = "閉動作中 (" + pct + "%)"; }
+      else if (pct > 2 && pct < 98) { msg = "中間保持 (" + pct + "%)"; }
+      var trMsg = tr(msg);
+      if (ilEl.textContent !== trMsg) { ilEl.textContent = trMsg; ilEl.title = trMsg; }
+      if (ilEl.className !== cls) ilEl.className = cls;
+    }
+    [].forEach.call(cons.querySelectorAll(".pp-vitem[data-vsel]"), function (el) {
+      el.classList.toggle("sel", el.dataset.vsel === selV);
+    });
+  }
 
   function tick() {
     var sim = getSim(); if (!sim) return;
     var st = sim.getState ? sim.getState() : null; if (!st) return;
     N.step(st.t || 0);
     var o = DEF.values(st, sim, N.n);
-    // 全区画の記録計にサンプルを蓄積(非表示の区画も連続記録)
     var rvals = Object.assign({}, o.dial || {}, o.rec || {});
     for (var ri = 0; ri < recs.length; ri++) if (recs[ri]) recs[ri].push(st.t || 0, rvals);
-    // 上部区画ボタンの状態灯(移動中=橙、いずれかの弁が開=赤、全閉=緑)
     var V = o.v || {};
     DEF.pages.forEach(function (P, pi) {
       var dot = bar.querySelector('[data-sdot="' + pi + '"]'); if (!dot) return;
@@ -207,6 +341,7 @@
       if (dot.className !== cls) dot.className = cls;
     });
     if (sec < 0 || !M || !view.classList.contains("act")) return;
+    o.sel = selV;
     M.set(o);
     var P = DEF.pages[sec];
     P.dials.forEach(function (d) {
@@ -221,6 +356,7 @@
       var el = cons.querySelector('[data-ppvp="' + vr[0] + '"]');
       if (el) { var t = String(vPct(q)); if (el.textContent !== t) el.textContent = t; }
     });
+    updateVctl(P, st, sim, V);
     var ind = o.ind || {};
     (P.lamps || []).forEach(function (lr) {
       var el = cons.querySelector('[data-ppi="' + lr[0] + '"]'); if (!el) return;
@@ -233,7 +369,6 @@
   }
   setInterval(function () {
     var sim = getSim(); if (!sim) return;
-    // 系統盤タブ表示中は 200ms で更新、他タブ表示中も 1s 間隔で記録計サンプルだけ蓄積
     if (tab.style.display !== "none" && tab.offsetParent !== null) tick();
     else {
       var st = sim.getState ? sim.getState() : null;
@@ -248,9 +383,10 @@
   }, 200);
   window.PPPipe = {
     v: function (sim, id) { return { pos: sim.pvPos(id), go: sim.pvGo(id) }; },
-    lamp: function (on, moving) { return { on: !!on, blink: !!moving }; },
-    fit: fit, tick: tick,
-    tap: tapId
+    fit: fit, tick: tick, show: show, select: selectValve, cmd: execCmd,
+    sel: function () { return selV; },
+    exec: function (id, op) { execCmd(op, id); },
+    groupOfValve: groupOfValve,
+    mode: function (m, s) { if (s != null) sec = s; mode = m || mode; if (mode === "op") show(sec); sync(); }
   };
-  sync();
 })();

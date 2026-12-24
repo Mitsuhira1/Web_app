@@ -34,7 +34,10 @@
     "復水貯蔵": "CST STORAGE", "非常用母線": "EMERG BUS", "脱塩器": "POLISHERS", "炉心出口": "CORE OUT", "復水器 真空": "COND VAC",
     "主蒸気・タービン監視": "STEAM / TURB MON", "主蒸気温度": "STEAM TEMP", "軸受温度": "BRG TEMP", "振動": "VIBRATION", "発電機電圧": "GEN VOLT", "ダンプ設定": "DUMP SET",
     "脱気器圧力": "DA PRESS", "脱気器水位": "DA LEVEL", "脱気器設定": "DA SETPOINTS", "水位設定": "LVL SET", "圧力設定": "PRESS SET",
-    "起動インターロック条件": "ECCS INTERLOCK COND", "ECCS-1 吸込": "ECCS-1 SUCT", "ECCS-2 吸込": "ECCS-2 SUCT", "ECCS-1 吐出": "ECCS-1 DISCH", "ECCS-2 吐出": "ECCS-2 DISCH"
+    "起動インターロック条件": "ECCS INTERLOCK COND", "ECCS-1 吸込": "ECCS-1 SUCT", "ECCS-2 吸込": "ECCS-2 SUCT", "ECCS-1 吐出": "ECCS-1 DISCH", "ECCS-2 吐出": "ECCS-2 DISCH",
+    "暖管バイパス": "WARMUP BYP", "ドレン弁": "DRAIN V", "ミニマムフロー": "MIN FLOW V", "脱気器へ": "TO DA",
+    "調節弁・弁操作": "VALVES / CTRL", "操作許可": "PERMIT", "主蒸気 暖管バイパス弁": "MS WARMUP BYP", "主蒸気 ドレン弁": "MS DRAIN V", "給水 ミニマムフロー弁": "FW MIN FLOW V",
+    "P-1 吸込": "P-1 SUCT", "P-1 吐出": "P-1 DISCH", "P-5 吸込": "P-5 SUCT", "P-5 吐出": "P-5 DISCH"
   };
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
@@ -112,15 +115,20 @@
     m.arrow(18, 72, "r", C.steam); tag("分離器から", 12, 84);
     note("発生蒸気", 76, 30); dig("stm", "t/h", 76, 44, 86, 4);
     m.valve("msiv", 220, 72, "h"); tag("主蒸気隔離弁", 220, 44, "ca");
+    // 暖管・均圧バイパス弁 + 主蒸気ドレン弁
+    p([[182, 72], [182, 108], [258, 108], [258, 72]], C.steam, 3);
+    m.valve("msbyp", 220, 108, "h", false, 7); tag("暖管バイパス", 220, 122, "ca");
+    p([[392, 72], [392, 126]], C.steam, 4); m.arrow(392, 132, "d", C.steam);
+    m.valve("msdrn", 392, 98, "v", false, 7); tag("ドレン弁", 406, 91);
     // 左下の主蒸気・タービン監視枠(空きスペース活用・実測値のみ表示)
-    m.raw('<rect x="18" y="138" width="256" height="234" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="6 4"/>');
-    tag("主蒸気・タービン監視", 30, 146);
-    note("ドラム圧力", 32, 174); dig("pdr", "MPa", 32, 188, 106, 3, 2);
-    note("主蒸気温度", 152, 174); dig("tcore", "℃", 152, 188, 106, 3);
-    note("ダンプ設定", 32, 228); dig("dset", "MPa", 32, 242, 106, 3, 2);
-    note("発電機電圧", 152, 228); dig("gkv", "kV", 152, 242, 106, 3, 1);
-    note("軸受温度", 32, 282); dig("brgt", "℃", 32, 296, 106, 3);
-    note("振動", 152, 282); dig("tvib", "mm/s", 152, 296, 106, 3, 1);
+    m.raw('<rect x="18" y="146" width="256" height="226" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="6 4"/>');
+    tag("主蒸気・タービン監視", 30, 154);
+    note("ドラム圧力", 32, 180); dig("pdr", "MPa", 32, 194, 106, 3, 2);
+    note("主蒸気温度", 152, 180); dig("tcore", "℃", 152, 194, 106, 3);
+    note("ダンプ設定", 32, 232); dig("dset", "MPa", 32, 246, 106, 3, 2);
+    note("発電機電圧", 152, 232); dig("gkv", "kV", 152, 246, 106, 3, 1);
+    note("軸受温度", 32, 284); dig("brgt", "℃", 32, 298, 106, 3);
+    note("振動", 152, 284); dig("tvib", "mm/s", 152, 298, 106, 3, 1);
     m.strip("tvib", 32, 336, 226, "0", "10", "mm/s", 0.71);
     // バイパスダンプ
     p([[324, 72], [324, 272], [470, 272]], C.steam, 6, false, [[0, 0.72]]);
@@ -231,6 +239,10 @@
     m.arrow(1230, 58, "u", C.feed); tag("分離器へ", 1220, 40, "ra");
     m.valve("fv", 1230, 214, "v", true, 8); tag("給水調節弁", 1202, 206, "ra");
     m.valve("fwiso", 1230, 276, "v", false, 8); tag("給水隔離弁", 1212, 268, "ra");
+    // 給水ポンプ ミニマムフロー再循環ライン(締切運転過熱防止)
+    p([[1130, 304], [1130, 360], [1082, 360]], C.feed, 4);
+    m.valve("fwmfv", 1130, 336, "v", false, 7); tag("ミニマムフロー", 1144, 326);
+    m.arrow(1074, 360, "l", C.feed); tag("脱気器へ", 1144, 352);
     note("給水流量", 780, 326); dig("fwt", "t/h", 780, 342, 92, 4);
     m.strip("fwt", 884, 344, 160, "0", "8", "×10³ t/h");
   }
@@ -308,6 +320,7 @@
         ["ldr", "分離器水位", -200, 200, "#2f7a3e"], ["fwt", "給水", 0, 8000, "#8a5a14"]
       ] },
       cv: ["fv", "lvlset", "drset"],
+      valves: [["sv0", "P-1 吸込"], ["dv0", "P-1 吐出"], ["sv4", "P-5 吸込"], ["dv4", "P-5 吐出"]],
       secValves: ["sv0", "dv0", "sv1", "dv1", "sv2", "dv2", "sv3", "dv3", "sv4", "dv4", "sv5", "dv5", "sv6", "dv6", "sv7", "dv7"] },
     { id: "steam", name: "主蒸気・タービン", short: "主蒸気", build: pSteam, plate: "51-21", dialTitle: "主蒸気・タービン 計器", seams: [302, 924],
       dials: [
@@ -321,7 +334,8 @@
         ["vac", "真空", 0, 100, "#2f7a3e"], ["rpm", "回転数", 0, 3600, "#8a5a14"]
       ] },
       cv: ["dumpset", "dump", "hwset"],
-      secValves: ["msiv", "vb", "dump"] },
+      valves: [["msiv", "主蒸気隔離弁"], ["msbyp", "暖管バイパス"], ["msdrn", "ドレン弁"], ["vb", "真空破壊弁"]],
+      secValves: ["msiv", "msbyp", "msdrn", "vb", "dump"] },
     { id: "feed", name: "復水・給水", short: "復水・給水", build: pFeed, plate: "41-21", dialTitle: "復水・給水 計器", seams: [414, 704],
       dials: [
         ["cpf", "復水流量", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
@@ -330,7 +344,8 @@
         ["muf", "補給", { max: 800, major: 200, minor: 4, unit: "t/h" }, "t/h", 3]
       ],
       cv: ["fv", "dalv", "dast", "hw", "davent", "daset", "dapset"],
-      secValves: ["fi0", "fo0", "fi1", "fo1", "fi2", "fo2", "fi3", "fo3", "fi4", "fo4", "fwiso", "pol0", "pol1"] },
+      valves: [["fwiso", "給水隔離弁"], ["fwmfv", "ミニマムフロー"], ["pol0", "脱塩器 A"], ["pol1", "脱塩器 B"]],
+      secValves: ["fi0", "fo0", "fi1", "fo1", "fi2", "fo2", "fi3", "fo3", "fi4", "fo4", "fwiso", "fwmfv", "pol0", "pol1"] },
     { id: "eccs", name: "ECCS・停止時冷却", short: "ECCS・冷却", build: pEccs, plate: "61-21", dialTitle: "ECCS・冷却 計器", seams: [412, 850],
       dials: [
         ["ef", "ECCS 注入", { max: 1000, major: 200, minor: 4, unit: "t/h" }, "t/h", 4],
@@ -371,7 +386,7 @@
       + '<div class="r2"><button data-hold="cv-' + c[5] + '-close" aria-label="' + esc(c[0]) + ' 閉">閉</button><span class="dig" data-cells="3"><span data-v="' + c[6] + '">0</span> <span class="unit">%</span></span><button data-hold="cv-' + c[5] + '-open" aria-label="' + esc(c[0]) + ' 開">開</button></div></div>';
   }
 
-  var view = null, wrap = null, inner = null, cons = null, M = null, page = 0, N = PPMimic.Noise(), last = null, seq = 0, recs = [];
+  var view = null, wrap = null, inner = null, cons = null, M = null, page = 0, selV = null, N = PPMimic.Noise(), last = null, seq = 0, recs = [];
   PAGES.forEach(function (P, i) { recs[i] = P.rec && P.rec.series && PPMimic.Recorder ? PPMimic.Recorder(P.rec.series) : null; });
 
   function mount() {
@@ -394,18 +409,24 @@
 
     inner.addEventListener("click", tap);
     inner.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(e); } });
+    cons.addEventListener("click", function (e) {
+      var cb = e.target.closest("[data-vcmd]");
+      if (cb) { execCmd(cb.dataset.vcmd); return; }
+      var vi = e.target.closest("[data-vsel]");
+      if (vi) { selectValve(vi.dataset.vsel); }
+    });
     var sp = 0; try { sp = +sessionStorage.getItem("pps-rbmk-pipe") || 0; } catch (e) {}
     show(sp >= 0 && sp < PAGES.length ? sp : 0);
     addEventListener("resize", fit); new MutationObserver(fit).observe(view, { attributes: true, attributeFilter: ["class"] });
   }
 
-  var VTN = { msiv: "主蒸気隔離弁", vb: "真空破壊弁", dump: "主蒸気ダンプ弁", tcv: "タービン加減弁", einj: "ECCS 注入弁", fv: "給水弁", hw: "ホットウェル 補給弁", dalv: "脱気器 水位調整弁", dast: "脱気器 加熱蒸気弁", davent: "脱気器 ベント弁", daovf: "脱気器 オーバーフロー弁", hwovf: "ホットウェル オーバーフロー弁", fwiso: "給水隔離弁" };
+  var VTN = { msiv: "主蒸気隔離弁", msbyp: "主蒸気 暖管バイパス弁", msdrn: "主蒸気 ドレン弁", fwmfv: "給水 ミニマムフロー弁", vb: "真空破壊弁", dump: "主蒸気ダンプ弁", tcv: "タービン加減弁", einj: "ECCS 注入弁", fv: "給水弁", hw: "ホットウェル 補給弁", dalv: "脱気器 水位調整弁", dast: "脱気器 加熱蒸気弁", davent: "脱気器 ベント弁", daovf: "脱気器 オーバーフロー弁", hwovf: "ホットウェル オーバーフロー弁", fwiso: "給水隔離弁" };
   function vtName(id) {
     if (!id) return "";
     var m = /^(sv|dv|fi|fo|si|so|ei|eo|pol)(\d)$/.exec(id);
     if (!m) return VTN[id] || "";
     var n = +m[2] + 1, io = /^(sv|fi|si)$/.test(m[1]) ? " 入口弁" : " 出口弁";
-    if (m[1] === "pol") return "脱塩器 " + (n === 1 ? "A" : "B") + " 使用";
+    if (m[1] === "pol") return "脱塩器 " + (n === 1 ? "A" : "B") + " 入口弁";
     if (m[1] === "sv" || m[1] === "dv") return "主循環ポンプ P-" + n + io;
     if (m[1] === "fi" || m[1] === "fo") return "給水ポンプ " + n + io;
     if (m[1] === "ei" || m[1] === "eo") return "ECCS ポンプ P-" + n + (m[1] === "ei" ? " 吸込弁" : " 吐出弁");
@@ -420,6 +441,27 @@
     if (typeof v !== "object" || v == null) return v ? 100 : 0;
     return Math.round(Math.max(0, Math.min(1, v.pos || 0)) * 100);
   }
+  function buildVctl() {
+    return '<div class="pp-vctl" id="ppVctl">'
+      + '<div class="pp-vctl-r1"><span class="pp-vctl-nm" id="ppVNm" data-nolang>—</span><span class="pp-vctl-pwr" id="ppVPwr" data-nolang>MOV AC</span>'
+      + '<span class="pp-vctl-dp" id="ppVDp" data-nolang>ΔP 0.00</span>'
+      + '<span class="dig pp-vctl-dig" data-nolang data-cells="3"><span id="ppVPct">0</span> <span class="unit">%</span></span></div>'
+      + '<div class="pp-vctl-r2"><div class="pp-vctl-btns">'
+      + '<button type="button" id="ppVOpen" data-vcmd="open">開</button>'
+      + '<button type="button" id="ppVStop" data-vcmd="stop">停止</button>'
+      + '<button type="button" id="ppVClose" data-vcmd="close">閉</button>'
+      + '</div><span class="pp-vctl-il" id="ppVIl" data-nolang>操作許可</span></div></div>';
+  }
+  function defaultSel(P) {
+    if (P.valves && P.valves.length) {
+      for (var i = 0; i < P.valves.length; i++) {
+        var el = inner.querySelector('.vt[data-vt="' + P.valves[i][0] + '"]:not([data-ctl])');
+        if (el) return P.valves[i][0];
+      }
+    }
+    var f = inner.querySelector(".vt:not([data-ctl])");
+    return f ? f.dataset.vt : null;
+  }
 
   function show(i) {
     page = i; try { sessionStorage.setItem("pps-rbmk-pipe", String(i)); } catch (e) {}
@@ -431,11 +473,13 @@
     M = PPMimic(W, H, { seams: P.seams || [422, 844] }); P.build(M); inner.innerHTML = M.html(); M.bind(inner);
     inner.style.width = W + "px"; inner.style.height = H + "px";
     [].forEach.call(inner.querySelectorAll(".vt, [data-vt], [data-key]"), function (el) {
+      if (el.hasAttribute("data-vt")) el.id = "pv-" + el.getAttribute("data-vt");
       if (el.tagName === "BUTTON" || el.hasAttribute("data-ctl")) return;
       el.setAttribute("role", "button"); el.setAttribute("tabindex", "0");
       var nm = vtName(el.getAttribute("data-vt")) || el.getAttribute("data-key") || el.getAttribute("title") || (el.textContent || "").trim() || "弁操作";
       if (!el.getAttribute("aria-label")) el.setAttribute("aria-label", nm);
     });
+    selV = defaultSel(P);
     var ids = [], maList = P.cv.filter(function (c) { return c !== "eccs"; }), nMa = window.PPSMA ? maList.length : 0;
     cons.className = "pp-console" + (nMa >= 5 ? " has-ma7" : nMa === 3 ? " has-ma3" : nMa > 0 ? " has-ma1" : "");
 
@@ -452,20 +496,22 @@
         + '<div class="pp-rbox"><canvas class="pp-rec-cv"></canvas></div></div>';
     }
 
+    var vHtml = (P.valves || []).length ? '<div class="pp-vlist' + (nMa > 0 ? " col1" : "") + '">' + P.valves.map(function (vr) {
+      return '<div class="pp-vitem" data-vsel="' + vr[0] + '"><span class="vdot is-c" data-ppvd="' + vr[0] + '"></span><span class="vnm">' + esc(vr[1]) + '</span>'
+        + '<span class="dig vdig" data-nolang data-cells="3"><span data-ppvp="' + vr[0] + '">0</span> <span class="unit">%</span></span></div>';
+    }).join("") + "</div>" : "";
+    var lHtml = (P.lamps || []).length ? '<div class="pp-indrow indp">' + P.lamps.map(function (l) {
+      return '<span class="ind sq" data-lens="' + l[2] + '" data-ppi="' + l[0] + '">' + esc(l[1]) + "</span>";
+    }).join("") + "</div>" : "";
+
     var rightInner = "";
     if (nMa > 0) {
-      rightInner = '<div class="ma-bank">' + maList.map(cvRow).join("") + "</div>";
+      rightInner = '<div class="pp-rbody split"><div class="ma-bank" style="flex:none">' + maList.map(cvRow).join("") + '</div>'
+        + '<div class="pp-rcol">' + buildVctl() + vHtml + "</div></div>";
     } else {
-      var vHtml = (P.valves || []).length ? '<div class="pp-vlist">' + P.valves.map(function (vr) {
-        return '<div class="pp-vitem"><span class="vdot is-c" data-ppvd="' + vr[0] + '"></span><span class="vnm">' + esc(vr[1]) + '</span>'
-          + '<span class="dig vdig" data-nolang data-cells="3"><span data-ppvp="' + vr[0] + '">0</span> <span class="unit">%</span></span></div>';
-      }).join("") + "</div>" : "";
-      var lHtml = (P.lamps || []).length ? '<div class="pp-indrow indp">' + P.lamps.map(function (l) {
-        return '<span class="ind sq" data-lens="' + l[2] + '" data-ppi="' + l[0] + '">' + esc(l[1]) + "</span>";
-      }).join("") + "</div>" : "";
-      rightInner = '<div class="pp-rbody">' + P.cv.map(cvRow).join("") + vHtml + lHtml + "</div>";
+      rightInner = '<div class="pp-rbody">' + buildVctl() + P.cv.map(cvRow).join("") + vHtml + lHtml + "</div>";
     }
-    var rTitle = P.lamps ? "調節弁・条件" : "調節弁";
+    var rTitle = P.lamps ? "調節弁・条件" : "調節弁・弁操作";
     var rightPanel = '<div class="panel"><div class="pttl"><span class="mp">' + rTitle + '</span> <span class="tagplate">' + P.plate.replace(/1$/, "5") + "</span></div>" + rightInner + "</div>";
 
     cons.innerHTML = dialPanel + recPanel + rightPanel;
@@ -494,22 +540,50 @@
   }
 
   function mv(q, side) { var P = q[side + "P"], T = q[side + "T"]; if (P == null) P = (side === "in" ? q.inl : q.out) ? 1 : 0; return { pos: P, go: T == null ? null : T }; }
-  function toggleAct(group, k, side, q) { var v = mv(q, side), cur = v.go != null ? v.go : v.pos; return group + "-" + side + "-" + (cur >= 0.5 ? "close" : "open") + "-" + (k + 1); }
+  function selectValve(id) {
+    if (!id) return;
+    var el = inner && inner.querySelector('.vt[data-vt="' + id + '"]');
+    if (el && el.hasAttribute("data-ctl")) return;
+    selV = id;
+    if (window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
+    if (last) update(last[0], last[1], last[2]);
+  }
   function tap(e) {
-    var t = e.target.closest(".vt"); if (!t || t.hasAttribute("data-ctl") || !last) return;
-    var id = t.dataset.vt, bs = last[1], ui = last[2], m, a = null;
-    if ((m = /^(sv|dv)(\d)$/.exec(id))) a = toggleAct("mcp", +m[2], m[1] === "sv" ? "in" : "out", bs.mcp[+m[2]]);
-    else if ((m = /^(fi|fo)(\d)$/.exec(id))) a = toggleAct("fw", +m[2], m[1] === "fi" ? "in" : "out", bs.fw[+m[2]]);
-    else if ((m = /^(si|so)(\d)$/.exec(id))) a = toggleAct("sdc", +m[2], m[1] === "si" ? "in" : "out", bs.sdc[+m[2]]);
-    else if ((m = /^(ei|eo)(\d)$/.exec(id)) && bs.eccsV) a = toggleAct("eccs", +m[2], m[1] === "ei" ? "in" : "out", bs.eccsV[+m[2]]);
-    else if (id === "msiv") a = ui.msivOpen ? "msiv-close" : "msiv-open";
-    else if (id === "vb") a = bs.cond.vbOpen ? "vb-close" : "vb-open";
-    else if ((m = /^pol(\d)$/.exec(id))) a = "pol-use-" + (m[1] === "0" ? "A" : "B");
-    else if (id === "fwiso") { var fq = bs.fwiso || { open: true }; a = fq.open ? "fwiso-close" : "fwiso-open"; }
-    else if (id === "einj") { var e2 = bs.eccs; a = (e2.vMode === "open" || (e2.vMode === "auto" && e2.vPos >= 0.5)) ? "eccs-v-close" : "eccs-v-open"; }
+    var t = e.target.closest(".vt"); if (!t || t.hasAttribute("data-ctl")) return;
+    selectValve(t.dataset.vt);
+  }
+  function cmdAct(id, op) {
+    var m;
+    if ((m = /^(sv|dv)(\d)$/.exec(id))) return "mcp-" + (m[1] === "sv" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
+    if ((m = /^(fi|fo)(\d)$/.exec(id))) return "fw-" + (m[1] === "fi" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
+    if ((m = /^(si|so)(\d)$/.exec(id))) return "sdc-" + (m[1] === "si" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
+    if ((m = /^(ei|eo)(\d)$/.exec(id))) return "eccs-" + (m[1] === "ei" ? "in" : "out") + "-" + op + "-" + (+m[2] + 1);
+    if (id === "msiv") return op === "stop" ? null : ("msiv-" + op);
+    if (id === "msbyp" || id === "msdrn" || id === "fwmfv" || id === "fwiso" || id === "vb") return id + "-" + op;
+    if ((m = /^pol(\d)$/.exec(id))) return "pol-" + op + "-" + (m[1] === "0" ? "A" : "B");
+    if (id === "einj") return op === "stop" ? "eccs-v-auto" : ("eccs-v-" + op);
+    return null;
+  }
+  function execCmd(op) {
+    if (!selV) return;
+    var a = cmdAct(selV, op);
     if (!a) return;
     if (window.RbmkSound && RbmkSound.beep) RbmkSound.beep();
     if (window.RbmkAct) RbmkAct(a);
+  }
+  function valveInfo(id, s, bs, V) {
+    var q = V[id], pos = vPct(q) / 100, go = (q && typeof q === "object") ? q.go : null;
+    var pwr = (id === "msiv") ? "IA" : (id === "vb" ? "DC" : "AC");
+    var fail = pwr === "IA" ? 0 : null;
+    var pwrLost = (pwr === "AC" && bs.acOff) ? "AC 電源喪失 (操作不能)" : null;
+    var dp = null, lockOpen = null;
+    if (id === "msiv" || id === "msbyp") {
+      dp = bs.msWarm ? bs.msWarm.dp : 0;
+      if (id === "msiv" && s.drumPressureMPa > 1.0 && dp > 0.5 && !(bs.byp && bs.byp.dump)) {
+        lockOpen = "前後差圧 高 (ΔP " + dp.toFixed(2) + " MPa — 暖管バイパスで均圧)";
+      }
+    }
+    return { label: vtName(id) || id, pos: pos, go: go, pwr: pwr, fail: fail, dp: dp, powerLost: pwrLost, lockOpen: lockOpen };
   }
 
   function f0(v) { return String(Math.round(v)); }
@@ -541,7 +615,7 @@
     var dr = bs.drums || { lv: [0, 0, 0, 0], dp: [0, 0, 0, 0] };
     for (var k = 0; k < 4; k++) { D["li" + k] = f0(cl((s.drumLevelIndicated + dr.lv[k]) * 100 + n("li" + k, 2, 4), -999, 999)); D["pi" + k] = fd(Math.max(0, s.drumPressureMPa + dr.dp[k] + n("pi" + k, 0.004, 3)), 2); }
     D.mwt = f0(cl(s.thermalMW, 0, 9999));
-    D.tcore = f0(cl(s.coolantTempC + 14 * s.thermalFrac, 0, 999));   // 炉心出口(系統図の outT と同じ式)
+    D.tcore = f0(cl(s.coolantTempC + 14 * s.thermalFrac, 0, 999));
     D.pdr = fd(Math.max(0, s.drumPressureMPa), 2);
     D.ldr = f0(cl(s.drumLevelIndicated * 100, -999, 999));
     dialVal.pdr = Math.max(0, s.drumPressureMPa);
@@ -558,22 +632,27 @@
     D.brgt = f0(cl(bs.tb.bearingT || 30, 0, 250));
     var tvib = cl(bs.tb.vib || 0, 0, 15); D.tvib = fd(tvib, 1); Mm.tvib = cl(tvib / 10, 0, 1);
     V.msiv = !!ui.msivOpen; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 };
+    var mb = bs.msByp || { p: 0, t: null }, md = bs.msDrn || { p: 0, t: null }, mf = bs.fwMfv || { p: 0, t: null };
+    V.msbyp = { pos: mb.p, go: mb.t }; V.msdrn = { pos: md.p, go: md.t }; V.fwmfv = { pos: mf.p, go: mf.t };
     V.dump = cvv("dump", bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.3, 0, 1) : bs.dump.man);
     D.rpm = f0(cl(bs.tb.rpm, 0, 9999)); dialVal.rpm = bs.tb.rpm;
     D.mw = f0(cl(s.electricMW || 0, 0, 9999));
     dialVal.vac = cl(bs.cond.vac + n("vac", 0.15, 5), 0, 99.9); D.vac = fd(dialVal.vac, 1); Mm.vac = dialVal.vac / 100;
-    var vbT = bs.cond.vbOpen ? 1 : 0, vbP = bs.cond.vbP == null ? vbT : bs.cond.vbP; V.vb = { pos: vbP, go: vbP !== vbT ? vbT : null };
+    var vbT = bs.cond.vbT != null ? bs.cond.vbT : (bs.cond.vbHold ? null : (bs.cond.vbOpen ? 1 : 0));
+    var vbP = bs.cond.vbP == null ? (bs.cond.vbOpen ? 1 : 0) : bs.cond.vbP;
+    V.vb = { pos: vbP, go: (vbT != null && Math.abs(vbP - vbT) > 0.01) ? vbT : null };
     D.hw = f0(cl(bs.hw.level + n("hw", 3, 4), -999, 999));
     var cwt = 0; bs.cw.forEach(function (r, k) { var v = sp["cw" + (k + 1)], f = fl(40000 * (v == null ? (r ? 1 : 0) : v), 0.008, "cw" + k); cwt += f; D["cwf" + k] = f0(f); S["cw" + k] = lamp("cw" + (k + 1), r); });
     dialVal.cwt = cwt;
 
     bs.cp.forEach(function (r, k) { S["cp" + k] = lamp("cp" + (k + 1), r); });
     dialVal.cpf = fl(bs.cpFlow || 0, 0.008, "cpf"); D.cpf = f0(cl(dialVal.cpf, 0, 9999));
-    bs.pol.forEach(function (q, k) { V["pol" + k] = { pos: q.vP, go: q.vP !== (q.use ? 1 : 0) ? (q.use ? 1 : 0) : null }; });
+    bs.pol.forEach(function (q, k) { var pt = q.vT != null ? q.vT : (q.use ? 1 : 0); V["pol" + k] = { pos: q.vP, go: Math.abs(q.vP - pt) > 0.01 ? pt : null }; });
     D.cond = fd(cl(bs.conductivity + n("cnd", 0.004, 8), 0, 9.99), 2);
     V.dalv = cvv("dalv", bs.da.lvValve); V.dast = cvv("dast", bs.da.stValve); V.hw = cvv("hw", bs.hw.valve); V.fv = cvv("fv", cl(s.feedValve || 0, 0, 1));
     V.davent = cvv("davent", bs.da.vent || 0); V.daovf = { pos: bs.da.ovf || 0 }; V.hwovf = { pos: bs.hw.ovf || 0 };
-    var fq = bs.fwiso || { open: true, p: 1 }, fT = fq.open ? 1 : 0; V.fwiso = { pos: fq.p, go: fq.p !== fT ? fT : null };
+    var fq = bs.fwiso || { open: true, p: 1, t: null }, fT = fq.t != null ? fq.t : (fq.hold ? null : (fq.open ? 1 : 0));
+    V.fwiso = { pos: fq.p, go: (fT != null && Math.abs(fq.p - fT) > 0.01) ? fT : null };
     dialVal.dal = cl(bs.da.level + n("dal", 0.01, 4), 0, 9.99); D.dal = fd(dialVal.dal, 2); Mm.dal = cl(dialVal.dal / 3.5, 0, 1);
     D.dap = fd(cl(bs.da.press + n("dap", 0.003, 3), 0, 9.99), 2);
     D.dalset = fd(cl(bs.da.lvSet == null ? 2.1 : bs.da.lvSet, 0, 9.99), 2);
@@ -613,7 +692,7 @@
     });
 
     if (!view || !view.classList.contains("act")) return;
-    M.set({ d: D, m: Mm, s: S, v: V, p: P });
+    M.set({ d: D, m: Mm, s: S, v: V, p: P, sel: selV });
     PAGES[page].dials.forEach(function (d) {
       var v = dialVal[d[0]] || 0; PPDial.set(d.dom, v);
       var el = cons.querySelector('[data-ppv="' + d[0] + '"]'), t = d[5] ? fd(v, d[5]) : f0(v);
@@ -626,6 +705,42 @@
       var el = cons.querySelector('[data-ppvp="' + vr[0] + '"]');
       if (el) { var t = String(vPct(q)); if (el.textContent !== t) el.textContent = t; }
     });
+    // 2 段階弁操作コンソール更新
+    var vctl = document.getElementById("ppVctl");
+    if (vctl && selV) {
+      var trv = function (x) { return (window.PPValves && PPValves.tr) ? PPValves.tr(x) : String(x || ""); };
+      var info = valveInfo(selV, s, bs, V);
+      var pct = Math.round(info.pos * 100);
+      var nmEl = document.getElementById("ppVNm"), pwrEl = document.getElementById("ppVPwr"), dpEl = document.getElementById("ppVDp"), pctEl = document.getElementById("ppVPct"), ilEl = document.getElementById("ppVIl");
+      var bO = document.getElementById("ppVOpen"), bS = document.getElementById("ppVStop"), bC = document.getElementById("ppVClose");
+      var nm = trv(info.label);
+      if (nmEl && nmEl.textContent !== nm) nmEl.textContent = nm;
+      var pwrTxt = info.pwr === "IA" ? "AOV FC" : (info.pwr === "DC" ? "MOV DC" : "MOV AC");
+      if (pwrEl) { if (pwrEl.textContent !== pwrTxt) pwrEl.textContent = pwrTxt; pwrEl.classList.toggle("lost", !!info.powerLost); }
+      if (dpEl) {
+        if (info.dp != null) {
+          var dpt = "ΔP " + info.dp.toFixed(2) + "MPa";
+          if (dpEl.textContent !== dpt) dpEl.textContent = dpt;
+          dpEl.style.display = ""; dpEl.classList.toggle("hi", info.dp > 0.5);
+        } else dpEl.style.display = "none";
+      }
+      if (pctEl && pctEl.textContent !== String(pct)) pctEl.textContent = String(pct);
+      if (bO) bO.className = (info.go === 1 ? "on-o blk" : (info.go == null && pct >= 98 ? "on-o" : ""));
+      if (bC) bC.className = (info.go === 0 ? "on-c blk" : (info.go == null && pct <= 2 ? "on-c" : ""));
+      if (bS) bS.className = (info.go == null && pct > 2 && pct < 98 ? "on-m" : "");
+      if (ilEl) {
+        var msg = "操作許可", cls = "pp-vctl-il";
+        if (info.powerLost) { msg = info.powerLost; cls += " err"; }
+        else if (info.lockOpen && pct < 98) { msg = "開阻止: " + info.lockOpen; cls += " ng"; }
+        else if (info.go === 1) msg = "開動作中 (" + pct + "%)";
+        else if (info.go === 0) msg = "閉動作中 (" + pct + "%)";
+        else if (pct > 2 && pct < 98) msg = "中間保持 (" + pct + "%)";
+        var trMsg = trv(msg);
+        if (ilEl.textContent !== trMsg) { ilEl.textContent = trMsg; ilEl.title = trMsg; }
+        if (ilEl.className !== cls) ilEl.className = cls;
+      }
+      [].forEach.call(cons.querySelectorAll(".pp-vitem[data-vsel]"), function (el) { el.classList.toggle("sel", el.dataset.vsel === selV); });
+    }
     if (PAGES[page].lamps) {
       var ev = bs.eccsV || [];
       var ind = {
@@ -644,6 +759,9 @@
     var rcv = cons.querySelector(".pp-rec-cv");
     if (rcv && recs[page]) recs[page].draw(rcv);
   }
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest(".langbtn,[data-lang]") && last) setTimeout(function () { update(last[0], last[1], last[2]); }, 0);
+  });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
-  window.RbmkPipe = { update: update, fit: fit, show: show, mimic: function () { return M; }, W: W, H: H };
+  window.RbmkPipe = { update: update, fit: fit, show: show, select: selectValve, cmd: execCmd, mimic: function () { return M; }, W: W, H: H };
 })();

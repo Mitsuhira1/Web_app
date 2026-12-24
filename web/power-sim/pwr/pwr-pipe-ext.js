@@ -113,7 +113,8 @@
     o.dial.xacc = bs.safe.accPressMPa;
     o.dial.xccw = bs.safe.ccwTempC;
     ['vb', 'cp1', 'cp2', 'cp3', 'cw1', 'cw2', 'msrV', 'sgbdV', 'rwstV', 'sumpV', 'accV', 'ccwV', 'swV'].forEach(function (k) {
-      o.v[k] = { pos: bs.xv[k] || 0 };
+      var gt = bs.xvT && bs.xvT[k] != null ? bs.xvT[k] : null;
+      o.v[k] = { pos: bs.xv[k] || 0, go: gt };
     });
     for (var i = 0; i < 3; i++) o.s['xcp' + (i + 1)] = { on: !!bs.cp[i].run };
     for (var j = 0; j < 2; j++) o.s['xcw' + (j + 1)] = { on: !!bs.cond.cw[j].run };
@@ -127,13 +128,34 @@
     return o;
   };
 
-  var origTap = DEF.tap;
-  DEF.tap = function (id, sim) {
+  var origCmd = DEF.cmd;
+  DEF.cmd = function (id, op, sim) {
     var bop = window.__pwrBop;
     if (bop && id in bop.xv) {
-      bop.act('xv-' + id);
+      var res = bop.act('xv-' + id + '-' + op);
+      return typeof res === 'string' ? res : null;
+    }
+    if (origCmd) return origCmd(id, op, sim);
+    if (sim && sim.pv && sim.pv[id]) {
+      if (op === 'open') return sim.valveCmd(id, true);
+      if (op === 'close') return sim.valveCmd(id, false);
+      if (op === 'stop' && sim.valveStop) return sim.valveStop(id);
+    }
+    return null;
+  };
+  var origInfo = DEF.valveInfo;
+  DEF.valveInfo = function (id, st, sim) {
+    var bop = window.__pwrBop;
+    if (bop && bop.xvInfo && id in bop.xv) return bop.xvInfo(id);
+    return origInfo ? origInfo(id, st, sim) : (sim && sim.pvInfo ? sim.pvInfo(id) : null);
+  };
+  var origTap = DEF.tap;
+  DEF.tap = function (id, sim, op) {
+    var bop = window.__pwrBop;
+    if (bop && id in bop.xv) {
+      bop.act(op ? ('xv-' + id + '-' + op) : ('xv-' + id));
       return true;
     }
-    return origTap ? origTap(id, sim) : false;
+    return origTap ? origTap(id, sim, op) : false;
   };
 })();

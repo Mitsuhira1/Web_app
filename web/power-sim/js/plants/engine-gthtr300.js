@@ -16,6 +16,7 @@
 (function (global) {
   'use strict';
   var HP = typeof module !== 'undefined' && module.exports ? require('./holdpoint.js') : global.PPSHold;   // 起動の保持点
+  var PPV = typeof module !== 'undefined' && module.exports ? require('./pipe-valves.js') : global.PPValves;
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
 
@@ -102,6 +103,8 @@
       var r0 = this._rodRho() + this._xeRho() + this._fbRho() + this.rhoBias; this.n = this.source * 1e-3 / -r0; n0 = this.n;
       this.C = BETA_GROUPS.map(function (g) { return g.beta / (g.lambda * LAMBDA_PROMPT) * n0; }); this.decay = DECAY_GROUPS.map(function (g) { return g.frac * n0; });
     }
+    this._scsRev = false;
+    if (this._pvInit) this._pvInit();
   }
   Simulator.prototype._pT = function () { return this.thermalMW != null ? this.thermalMW / DEF.thermalMW : this.n; };
   Simulator.prototype._nFF = function () { var m = this.flowCore != null ? this.flowCore : this.flow; return clamp(m * CP * (this.tOutSet - this.tCoreIn) / 1e3 / DEF.thermalMW, 0, 1); };
@@ -186,6 +189,7 @@
   // ---------------------------------------------------------- 計算
   Simulator.prototype._sub = function (h) {
     var d = DEF, i;
+    if (this._pvStep) this._pvStep(h);
     HP.step(this, h, this.tCoreOut, 'loadRef');
     // --- 制御棒: 自動は原子炉出口温度を保つ (推定の利得)
     if (this.rodAuto && !this.scram) {
@@ -232,12 +236,16 @@
     var dec = 0; for (i = 0; i < 5; i++) { var g = DECAY_GROUPS[i]; this.decay[i] += (g.frac * this.n - this.decay[i]) * g.lambda * h; dec += this.decay[i]; }
     this.decayFrac = dec;
     var P = d.thermalMW * (this.n * (1 - 0.070) + dec); this.thermalMW = P;
-    // --- インベントリ (ヘリウム貯蔵タンクとの出し入れ, 約 1%/分: 推定)
+    // --- インベントリ (ヘリウム貯蔵タンクとの出し入れ, 約 1%/分: 推定)。充抜弁・タンク弁で流量制限
     if (this.invAuto && this.brk) this.invTarget = clamp(0.12 + 0.88 * this.loadRef / d.electricMW, 0.3, 1.0);
     if (this.invProg == null) this.invProg = this.inv;
     this.invProg += clamp(this.invTarget - this.invProg, -h / 6000, h / 6000);   // 圧力 低の設定は、漏えいが無ければこうなるはずの在庫量に合わせて動かす (可変設定)
+    var chgF = this.pvF ? this.pvF('heChg') * this.pvF('tkHi') : 1;
+    var disF = this.pvF ? this.pvF('heDis') * this.pvF('tkLo') : 1;
     var dInv = clamp(this.invTarget - this.inv, -h / 6000, h / 6000);
-    if (dInv > 0) dInv = Math.min(dInv, this.tank * h / 600); this.inv += dInv; this.tank -= dInv;
+    if (dInv > 0) dInv = Math.min(dInv, this.tank * h / 600) * chgF;
+    else if (dInv < 0) dInv *= disF;
+    this.inv += dInv; this.tank -= dInv;
     // 故障: 1次系からのヘリウム漏えい [在庫量/h]。破断口の流量は内外の圧力差に比例し、最後は大気圧 (在庫量 0.0145) まで抜ける
     var INV_ATM = 0.1013 / 7.0, leak = this._fhas && this._fhas('he.leak') ? this._fsum('he.leak') : 0;
     if (leak > 0) this.inv = Math.max(INV_ATM, this.inv - leak / 3600 * h * Math.min(1, (this.inv - INV_ATM) / 0.05 + 0.02));
@@ -245,13 +253,24 @@
     var dInvMin = (this.inv - (this._invPrev != null ? this._invPrev : this.inv)) / h * 60; this._invPrev = this.inv;
     this.invRate = (this.invRate || 0) + (dInvMin - (this.invRate || 0)) * Math.min(1, h / 10);
     this._airIngress(h, leak > 0, dInv > 0 && this.tank > 0.001, INV_ATM);
-    // --- 流量: 回転数と圧力 (インベントリ) に比例
+    // --- 流量: 回転数と圧力 (インベントリ) に比例 + 主He隔離弁・バイパス隔離弁
     var spdFrac = this.rpm / d.rpmRated;
-    var mdot = Math.max(d.flow * this.inv * spdFrac, 0.5);
-    var mT = mdot * (1 - 0.6 * this.bypass);                          // バイパス分は炉心とタービンを通らない
+    var heIsoF = this.pvF ? this.pvF('heIso') : 1;
+    var bypIsoF = this.pvF ? this.pvF('bypIso') : 1;
+    var effBypass = this.bypass * bypIsoF;
+    var mdot = Math.max(d.flow * this.inv * spdFrac * (0.01 + 0.99 * heIsoF), 0.5);
+    var mT = mdot * (1 - 0.6 * effBypass);                          // バイパス分は炉心とタービンを通らない
+    // 停止時冷却系 SCS: 隔離弁 scsIn/scsOut。主GT運転中(並列中または非トリップ高回転 >600 rpm)で開いていれば自動閉鎖して逆流・過圧防止
+    var gtDrive = this.brk || (!this.tgTripped && this.rpm > 600);
+    if (this.pvPos && (this.pvPos('scsIn') > 0.05 || this.pvPos('scsOut') > 0.05) && gtDrive) {
+      if (this.pv.scsIn && this.pv.scsIn.p > 0) this.pv.scsIn.t = 0;
+      if (this.pv.scsOut && this.pv.scsOut.p > 0) this.pv.scsOut.t = 0;
+      if (!this._scsRev) { this._scsRev = true; this._event('SCS_REVFLOW', '停止時冷却系 SCS 隔離弁 自動閉鎖 (高回転逆流保護)'); }
+    } else if (!gtDrive) { this._scsRev = false; }
+    var scsF = this.pvF ? this.pvF('scsIn') * this.pvF('scsOut') : 1;
     // 停止時冷却系: 主系統と別の循環機と冷却器。回転数一定の循環機なので、流量はヘリウムの密度 (圧力) に比例 (7 MPa で 15 kg/s: 推定)
-    var mS = this.scs ? 15 * this.p / 7.0 : 0;
-    this.scsFlow = mS; this.flow = d.flow * this.inv * spdFrac + mS;
+    var mS = this.scs ? 15 * this.p / 7.0 * scsF : 0;
+    this.scsFlow = mS; this.flow = d.flow * this.inv * spdFrac * heIsoF + mS;
     var mCore = mT + mS; this.flowCore = mCore;
     // --- 炉心: 燃料 → 黒鉛 → ヘリウム (黒鉛の熱容量が大きい)
     var G = d.thermalMW / (this.tFuel0 - this.tGraph0);           // MW/K
@@ -262,8 +281,9 @@
     var ntu = ntu0 * Math.pow(mCore / d.flow, -0.4);
     var tOutCalc = this.tGraph - (this.tGraph - this.tCoreIn) * Math.exp(-ntu);
     var qGH = mCore * CP * (tOutCalc - this.tCoreIn) / 1e3;
-    // 炉容器冷却系 (受動): 炉容器から冷却パネルへのふく射 ∝ T⁴ (推定: 1500 ℃ で 5 MW。減圧事故で燃料を 1600 ℃ 以下に保つ設計 [JAEA])
-    var tk = this.tGraph + 273.15, vcs = this.qVcs = 5.0 * (Math.pow(tk, 4) - Math.pow(313, 4)) / (Math.pow(1773, 4) - Math.pow(313, 4));
+    // 炉容器冷却系 (受動): 炉容器から冷却パネルへのふく射 ∝ T⁴ (推定: 1500 ℃ で 5 MW。ダンパ vcsD1..2 で自然通風)
+    var vcsF = this.pvF ? (this.pvF('vcsD1') + this.pvF('vcsD2')) / 2 : 1;
+    var tk = this.tGraph + 273.15, vcs = this.qVcs = 5.0 * (Math.pow(tk, 4) - Math.pow(313, 4)) / (Math.pow(1773, 4) - Math.pow(313, 4)) * (0.15 + 0.85 * vcsF);
     this.tGraph += (qFG - qGH - vcs + (this.qOx || 0)) / 900 * h;          // 空気侵入時は黒鉛の酸化熱が加わる                      // 黒鉛 約 1500 t × 0.6 kJ/kgK ≈ 900 MJ/K (推定)
     // 停止時冷却系の冷却器: 温度効率 90% (推定)。外気で冷やす
     var tScs = this.tCoreOut - 0.9 * Math.max(0, this.tCoreOut - this.tAmb); this.qScs = mS * CP * (this.tCoreOut - tScs) / 1e3;
@@ -285,13 +305,14 @@
     if (this.tRecF == null) this.tRecF = this.tCoreIn;
     this.tRecF += (tRecOut - this.tRecF) * Math.min(1, h / 20);        // 再生器の金属で遅れる (推定)
     this.tCoreIn = (mT * this.tRecF + mS * tScs) / mCore;              // 主系統と停止時冷却系が炉心の入口で混ざる
-    // 前置冷却器 (乾式空冷): 出口 (圧縮機入口) と外気 20 ℃ との差は、流量に比例し送風機の台数に反比例する (4 台・定格流量で 8 ℃)。
-    // 送風機が 0 台だと自然通風だけ (0.1 台分。推定) なので、ヘリウムはほとんど冷えずに出てくる。入口より冷えない・入口より熱くならない範囲に収める。
-    // 捨てられなかった熱は系統に残り、圧縮機入口 → 圧縮機出口 → 再生器 → 前置冷却器入口と回って温度が上がり続ける (2026-12-21。前は 320 ℃ で止まり、熱が消えていた)
+    // 前置冷却器 (乾式空冷): 送風機台数 × 各入口ダンパ fanD1..4 × (1 - 0.5*pcByp)
     var qPc = mdot * CP * (tPcIn - this.tCompIn) / 1e3;
     if (this._fsum && this._fsum('fan.loss') > 0) for (i = 0; i < 4; i++) if (this.fanOn[i] && this._fanBad(i)) { this.fanOn[i] = false; this._event('FAN_TRIP', '送風機 ' + (i + 1) + ' 停止'); }
     this.tAmb = 20 + (this._fsum ? this._fsum('amb.hot') : 0);         // 外気温度 (amb.hot = 上がった分)
-    var dPc = Math.max(1, tPcIn - this.tAmb), app = 8 * 4 / Math.max(this.precoolFans, 0.1) * Math.max(0.05, mdot / d.flow);
+    var effFans = 0;
+    for (i = 0; i < 4; i++) if (this.fanOn[i]) effFans += this.pvF ? this.pvF('fanD' + (i + 1)) : 1;
+    effFans *= (1 - 0.5 * (this.pvF ? this.pvF('pcByp') : 0));
+    var dPc = Math.max(1, tPcIn - this.tAmb), app = 8 * 4 / Math.max(effFans, 0.1) * Math.max(0.05, mdot / d.flow);
     var tCiTarget = this.tAmb + app / Math.pow(1 + Math.pow(app / dPc, 3), 1 / 3);
     this.tCompIn += (tCiTarget - this.tCompIn) * Math.min(1, h / 30);
     this.qPrecool = Math.max(0, qPc);
@@ -373,6 +394,8 @@
     a.INV_MOVE = Math.abs(this.invTarget - this.inv) > 0.01; a.TANK_LO = this.tank < 0.15; a.STEP_OUT = !!this.stepOut; a.AMB_HI = this.tAmb > 30;
     a.ROD_BLOCK = !!this.rodWithdrawBlock; a.SCS = this.scs;
     a.TG_TRIP = this.tgTripped; a.SCRAM = this.scram; a.RSS = this.rssTripped;
+    a.SCS_REVFLOW = !!this._scsRev;
+    a.VCS_CLOSED = this.pvPos ? (this.pvPos('vcsD1') < 0.8 || this.pvPos('vcsD2') < 0.8) : false;
     // スクラムの信号 (停止系 63-11 の並び)。最初に働いた信号は tripLatch に残り、スクラム復帰で消える
     var T = [
       [this.n > 1.10, '中性子出力 高 (110%)'],
@@ -410,13 +433,48 @@
       tTurbOut: this.tTurbOut || 0, tCompOut: this.tCompOut || 0, tCompIn: this.tCompIn, tRecHotIn: this.tRecHotIn || 0, qPrecool: this.qPrecool || 0, precoolFans: this.precoolFans, fanOn: this.fanOn.slice(), tAmb: this.tAmb, gridV: this._gridV(), tRecOut: this.tRecOut != null ? this.tRecOut : this.tCompIn, tRecHp: this.tRecF != null ? this.tRecF : this.tCoreIn, flowMain: Math.max(0, this.flow - (this.scsFlow || 0)),
       wT: this.wT, wC: this.wC, netW: this.netW || 0, scs: this.scs, scsFlow: this.scsFlow || 0, qScs: this.qScs || 0, rssLift: !!this.rssLift, trips: (this.scram ? this.tripLatch || [] : this.trips || []).slice(0, 8), vcs: this.vcs, vcsMW: this.qVcs || 0,
       rpm: this.rpm, sfc: this.sfc, brk: this.brk, tgTripped: this.tgTripped, loadSet: this.loadSet, loadRef: this.loadRef, loadRate: this.loadRate,
+      pv: this.pvSnap ? this.pvSnap() : {},
       alarms: Object.assign({}, this.alarms), events: this.events.slice(-30)
     };
   };
+
+  // 配管操作の盤の弁 (7号機 GTHTR300: SCS 逆流・過圧阻止 >300rpm/4.5MPa・He インベントリ充抜弁・空冷ダンパ・受動 VCS ダンパ)
+  if (PPV) {
+    var scsLock = function (open) {
+      if (open && (this.brk || (!this.tgTripped && this.rpm > 600))) {
+        return 'SCS 隔離弁: 逆流・過圧阻止 (主GT運転中 ' + Math.round(this.rpm) + ' rpm > 600 rpm)';
+      }
+      return null;
+    };
+    var gtSpec = {
+      heIso: { open: 30, close: 10, cold: 0, pwr: 'AC', label: '主 He 隔離弁' },
+      bypIso: { open: 15, close: 10, cold: 0, pwr: 'AC', label: 'バイパス隔離弁' },
+      heChg: { open: 10, close: 6, cold: 0, pwr: 'IA', fail: 0, label: 'He 充填弁' },
+      heDis: { open: 10, close: 6, cold: 0, pwr: 'IA', fail: 0, label: 'He 抜出弁' },
+      tkHi: { open: 15, close: 15, cold: 0, pwr: 'AC', label: '高圧タンク隔離弁' },
+      tkLo: { open: 15, close: 15, cold: 0, pwr: 'AC', label: '低圧タンク隔離弁' },
+      purIn: { open: 15, close: 15, cold: 0, pwr: 'AC', label: 'He 精製入口弁' },
+      purOut: { open: 15, close: 15, cold: 0, pwr: 'AC', label: 'He 精製出口弁' },
+      scsIn: { open: 20, close: 10, def: 0, cold: 1, pwr: 'DC', label: 'SCS 入口隔離弁', lock: scsLock },
+      scsOut: { open: 20, close: 10, def: 0, cold: 1, pwr: 'DC', label: 'SCS 出口隔離弁', lock: scsLock },
+      pcByp: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '前置冷却器バイパス弁' },
+      vcsD1: { open: 15, close: 15, def: 1, cold: 1, pwr: 'DC', label: 'VCS 吸気ダンパ A' },
+      vcsD2: { open: 15, close: 15, def: 1, cold: 1, pwr: 'DC', label: 'VCS 排気ダンパ B' }
+    };
+    for (var fk = 1; fk <= 4; fk++) (function (k) {
+      gtSpec['fanD' + k] = { open: 15, close: 15, cold: 0, pwr: 'AC', label: '空冷送風機-' + k + ' 入口ダンパ' };
+    })(fk);
+    PPV.install(Simulator.prototype, gtSpec, {
+      acLost: function () { return !!(this.acLost || (this._fhas && this._fhas('sbo'))); },
+      dcLost: function () { return !!this.dcLost; },
+      iaLost: function () { return !!this.iaLost; }
+    });
+  }
+
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { tout: ['tCoreOut'], pressure: ['p'], tcomp: ['tCompIn'] },
-    types: ['sensor', 'he.leak', 'fan.loss', 'grid.sag', 'amb.hot'],
+    types: ['sensor', 'he.leak', 'fan.loss', 'grid.sag', 'amb.hot', 'valve.stuck'],
     onInject: function (e) {  },
     onClear: function (e) {  }
   });

@@ -27,7 +27,7 @@
     "A系 吸込弁": "LOOP A SUCT", "A系 吐出弁": "LOOP A DISCH", "B系 吸込弁": "LOOP B SUCT", "B系 吐出弁": "LOOP B DISCH",
     "MSIV-1 内": "MSIV-1 IN", "MSIV-1 外": "MSIV-1 OUT", "MSIV-2 内": "MSIV-2 IN", "MSIV-2 外": "MSIV-2 OUT",
     "A 系 出口弁": "LINE A OUT", "B 系 出口弁": "LINE B OUT", "FWP-A 吐出": "FWP-A DISCH", "FWP-B 吐出": "FWP-B DISCH",
-    "A 系": "LINE A", "B 系": "LINE B"
+    "A 系": "LINE A", "B 系": "LINE B", "暖管バイパス": "WARMUP BYP", "ドレン弁": "DRAIN V", "ミニマムフロー": "MIN FLOW"
   };
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
@@ -56,6 +56,11 @@
       m.valve("msivO" + (k + 1), 516, y, "h", false, 8); if (k === 0) tag("外側", 516, y - 26, "ca");
       dig("sf" + k, "t/h", 584, y - 11, 82, 4);
     });
+    // 暖管・均圧バイパス弁 + 主蒸気ドレン弁
+    p([[482, 300], [482, 362], [760, 362], [760, 336]], C.steam, 4);
+    m.valve("msByp", 574, 362, "h", false, 7); tag("暖管バイパス", 574, 336, "ca");
+    p([[760, 226], [856, 226], [856, 260]], C.steam, 4); m.arrow(856, 266, "d", C.steam);
+    m.valve("msDrn", 818, 226, "h", false, 7); tag("ドレン弁", 818, 200, "ca");
     // SRV 排気ヘッダ → 圧力抑制室
     p([[234, 336], [234, 348]], C.steam, 4);
     p([[234, 114], [192, 114], [192, 348]], C.steam, 4, true);
@@ -93,6 +98,9 @@
 
     p([[24, 198], [118, 198]], C.cond, 8, false, [[0, 0.4]]); m.arrow(16, 198, "r", C.cond); tag("復水から", 16, 212);
     p([[118, PY[0]], [118, PY[2]]], C.feed, 7);
+    // ミニマムフロー再循環 (締切運転過熱防止 → 復水器へ戻り)
+    p([[324, 304], [324, 366], [48, 366]], C.feed, 3); m.arrow(40, 366, "l", C.feed);
+    m.valve("mfv", 244, 366, "h", false, 7); tag("ミニマムフロー", 150, 358, "ca");
     PY.forEach(function (y, k) {
       p([[118, y], [534, y]], C.feed, 6, false, [[0, 0.14], [0, 0.9]]);
       m.valve("fwpS" + (k + 1), 174, y, "h", false, 8); tag("吸込弁", 174, y - 26, "ca");
@@ -193,10 +201,10 @@
           ["tf", "主蒸気", 0, 8000, "#b8321f"], ["rp", "原子炉圧力", 0, 10, "#27407e"],
           ["bf", "バイパス流量", 0, 4000, "#2f7a3e"], ["rl", "逃し安全弁", 0, 4000, "#8a5a14"]
         ] },
-        valves: [["msivI1", "MSIV-1 内"], ["msivO1", "MSIV-1 外"], ["msivI2", "MSIV-2 内"], ["msivO2", "MSIV-2 外"], ["srv1", "SRV-1"], ["srv2", "SRV-2"]],
+        valves: [["msivI1", "MSIV-1 内"], ["msivO1", "MSIV-1 外"], ["msivI2", "MSIV-2 内"], ["msivO2", "MSIV-2 外"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"]],
         lamps: [["msivIn", "内側 全開", "rd"], ["msivOut", "外側 全開", "rd"], ["srvShut", "SRV 閉", "gn"], ["pOk", "圧力 正常", "gn"], ["tgRun", "TG 運転", "rd"], ["bypOp", "バイパス 開", "rd"]],
         rightTitle: "MSIV・SRV 状態", rightPlate: "61-25",
-        secValves: ["msivI1", "msivO1", "msivI2", "msivO2", "msivI3", "msivO3", "msivI4", "msivO4", "srv1", "srv2", "srv3", "srv4"] },
+        secValves: ["msivI1", "msivO1", "msivI2", "msivO2", "msivI3", "msivO3", "msivI4", "msivO4", "msByp", "msDrn", "srv1", "srv2", "srv3", "srv4"] },
       { name: "給水", short: "給水", plate: "62-21", grp: "T", dialTitle: "給水 計器", build: pFeed, ma: ["fw"], seams: [516, 852],
         dials: [
           ["fwt", "給水", DT(8000, 2000), "t/h", 4], ["fp0", "FWP-A", DT(5000, 1000), "t/h", 4],
@@ -206,10 +214,10 @@
           ["fwt", "給水", 0, 8000, "#b8321f"], ["lv", "原子炉水位", -2000, 2000, "#27407e"],
           ["fp0", "FWP-A", 0, 5000, "#2f7a3e"], ["fp1", "FWP-B", 0, 5000, "#8a5a14"]
         ] },
-        valves: [["fwL1", "A 系 出口弁"], ["fwL2", "B 系 出口弁"], ["fwpD1", "FWP-A 吐出"], ["fwpD2", "FWP-B 吐出"]],
+        valves: [["fwL1", "A 系 出口弁"], ["fwL2", "B 系 出口弁"], ["fwpD1", "FWP-A 吐出"], ["fwpD2", "FWP-B 吐出"], ["mfv", "ミニマムフロー"]],
         lamps: [["fwOut", "出口弁 全開", "rd"], ["fwpRun", "FWP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],
         rightTitle: "調節弁・給水状態", rightPlate: "62-25",
-        secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "fwL1", "fwL2"] },
+        secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv", "fwL1", "fwL2"] },
       { name: "再循環・RCIC", short: "再循環・RCIC", plate: "63-21", grp: "R", dialTitle: "再循環・RCIC 計器", build: pRecircRcic, ma: [], seams: [396, 712],
         dials: [
           ["cf", "炉心流量", { max: 60000, major: 10000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 5],
@@ -239,6 +247,7 @@
         D["sf" + k] = f0(cl(fl(lf, 0.006, "sf" + k), 0, 9999)); V["msivI" + (k + 1)] = v("msivI" + (k + 1)); V["msivO" + (k + 1)] = v("msivO" + (k + 1));
         var sp = v("srv" + (k + 1)); V["srv" + (k + 1)] = st.pressureMPa > 7.9 ? { pos: 1 } : sp;
       }
+      V.msByp = v("msByp"); V.msDrn = v("msDrn"); V.mfv = v("mfv");
       dial.tf = fl(tf, 0.005, "tf"); dial.bf = fl(bf, 0.01, "bf"); dial.rl = fl(rl, 0.01, "rl"); dial.rp = Math.max(0, st.pressureMPa + n("rp", 0.004, 3));
       D.tf = f0(cl(dial.tf, 0, 9999)); D.bf = f0(cl(dial.bf, 0, 9999)); D.rp = dial.rp.toFixed(2);
       D.mw = f0(cl(st.electricMW || 0, 0, 9999));

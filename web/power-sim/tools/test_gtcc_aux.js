@@ -12,7 +12,7 @@ sb.window = sb; sb.globalThis = sb;
 function mk(ic) { var sim = sb.PowerPlantSimGTCC.createSimulator(ic); return new sb.GtccBOP.GtccBOP(sim, ic); }
 function run(b, sec) { for (var i = 0; i < sec; i++) b.step(1, 1); return b.sim.getState(); }
 function msgs(b) { return (b._maint.state.msgs || []).map(function (m) { return m.text; }).join(' | '); }
-function gtStart(b) { var S = b.sim; S.startFan(); S.commandPurge(); run(b, 150); S.commandIgnite(); for (var i = 0; i < 900 && S.seq !== 'fsnl'; i++) b.step(1, 1); S.commandSynchronize(); S.setLoadDemandMW(840); }
+function gtStart(b) { var S = b.sim; S.valveCmd('fgIso', true); S.startFan(); S.commandPurge(); run(b, 150); S.commandIgnite(); for (var i = 0; i < 900 && S.seq !== 'fsnl'; i++) b.step(1, 1); S.commandSynchronize(); S.setLoadDemandMW(840); }
 function acts(b, l) { l.forEach(function (a) { var r = b.act(a); if (r !== true) ok(false, a + ' → ' + r); }); }
 
 // 1) 補機なしの 3 操作 (起動 → 遮断器 → 840 MW)
@@ -23,6 +23,7 @@ ok(a.sim.hrsgDry && /空焚き/.test(msgs(a)) && s.hpSteamFlowKgS < 1, '給水�
 
 // 2) 正しい順番
 var b = mk('cold');
+['cwD1', 'cwD2', 'hpSV', 'ipSV', 'lpSV'].forEach(function (v) { b.sim.valveCmd(v, true); });
 acts(b, ['ccw-start-1', 'mu-start-1']); for (var i = 0; i < 1800 && b._fc.state.hw.level < -240; i++) b.step(1, 1);
 acts(b, ['cp-start-1', 'cw-start-1']); run(b, 20); acts(b, ['cw-start-2', 'lube-start', 'ehc-start', 'tdrain-open', 'tgear-on']); run(b, 60);
 acts(b, ['auxst-open', 'gland-start', 'vb-close', 'vp-start', 'avr-on']); s = run(b, 420);

@@ -21,7 +21,8 @@
     "BFP-A 吐出": "BFP-A DISCH", "BFP-B 吐出": "BFP-B DISCH", "BFP-C 吐出": "BFP-C DISCH",
     "元弁 全開": "STOP OPEN", "ERV 閉": "ERV SHUT", "CW 通水": "CW FLOW", "真空 正常": "VAC OK", "TG 運転": "TG RUN", "バイパス 開": "BYP OPEN",
     "BFP 運転": "BFP RUN", "給水 自動": "FW AUTO", "水位 正常": "LVL OK",
-    "回転数": "SPEED", "圧力": "PRESS", "主蒸気圧力": "MS PRESS", "再熱蒸気温度": "RH TEMP", "ボイラ・再熱監視": "BOILER / RH MON"
+    "回転数": "SPEED", "圧力": "PRESS", "主蒸気圧力": "MS PRESS", "再熱蒸気温度": "RH TEMP", "ボイラ・再熱監視": "BOILER / RH MON",
+    "暖管バイパス": "WARMUP BYP", "ドレン弁": "DRAIN V", "ミニマムフロー": "MIN FLOW"
   };
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
@@ -57,6 +58,11 @@
       m.valve("bsv" + (k + 1), 388, y, "h", false, 8); tag("主蒸気元弁", 388, y - 26, "ca"); tag(k ? "B" : "A", 362, y + 12);
       m.valve("cv" + k, 496, y, "h", true, 8); tag("加減弁", 496, y - 40, "ca");
     });
+    // 主蒸気 暖管バイパス弁 & ドレン弁
+    p([[344, 214], [344, 246], [428, 246], [428, 214]], C.steam, 3);
+    m.valve("bsvByp", 388, 246, "h", false, 7); tag("暖管バイパス", 388, 258, "ca");
+    p([[428, 102], [428, 48], [380, 48]], C.steam, 3); m.arrow(372, 48, "l", C.steam);
+    m.valve("bsvDrn", 404, 48, "h", false, 7); tag("ドレン弁", 358, 42, "ra");
     p([[546, 102], [546, 214]], C.steam, 7); p([[546, 146], [588, 146]], C.steam, 7);
     // HP バイパス(継ぎ目線 x=436 の右側へ 4px 余白を確保)
     p([[460, 214], [460, 330], [526, 330]], C.steam, 5, false, [[1, 0.5]]);
@@ -102,6 +108,9 @@
 
     m.drum(20, 38, 188, 36); tag("脱気器", 34, 46, "eq"); dig("datC", "℃", 124, 44, 66, 3);
     p([[100, 74], [100, 304]], C.feed, 7);
+    // BFP ミニマムフロー再循環ライン(脱気器へ戻り)
+    p([[326, 304], [326, 366], [42, 366], [42, 74]], C.feed, 3);
+    m.valve("mfv", 236, 366, "h", false, 7); tag("ミニマムフロー", 136, 358, "ca");
     PY.forEach(function (y, k) {
       p([[100, y], [534, y]], C.feed, 6, false, [[0, 0.14], [0, 0.9]]);
       m.valve("bfpS" + (k + 1), 162, y, "h", false, 8); tag("吸込弁", 162, y - 26, "ca");
@@ -152,10 +161,10 @@
           ["mf", "主蒸気", 0, 2400, "#b8321f"], ["dp", "ドラム圧力", 0, 25, "#27407e"],
           ["mt", "主蒸気温度", 0, 600, "#2f7a3e"], ["cp", "復水器圧力", 0, 20, "#8a5a14"]
         ] },
-        valves: [["bsv1", "元弁 A"], ["bsv2", "元弁 B"], ["erv1", "ERV-1"], ["erv2", "ERV-2"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"]],
+        valves: [["bsv1", "元弁 A"], ["bsv2", "元弁 B"], ["bsvByp", "暖管バイパス"], ["bsvDrn", "ドレン弁"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"]],
         lamps: [["bsvAll", "元弁 全開", "rd"], ["ervShut", "ERV 閉", "gn"], ["cwOn", "CW 通水", "rd"], ["vacOk", "真空 正常", "gn"], ["tgRun", "TG 運転", "rd"], ["bypOp", "バイパス 開", "rd"]],
         rightTitle: "弁 状態・運転条件", rightPlate: "43-21",
-        secValves: ["bsv1", "bsv2", "erv1", "erv2", "cwD1", "cwD2"] },
+        secValves: ["bsv1", "bsv2", "bsvByp", "bsvDrn", "erv1", "erv2", "cwD1", "cwD2"] },
       { name: "給水・ボイラ", short: "給水・ボイラ", plate: "42-21", grp: "T", dialTitle: "給水・ボイラ 計器", build: pFeed, ma: ["fw"], seams: [516, 822],
         dials: [
           ["fwt", "給水", DT(2400, 400), "t/h", 4], ["bp0", "BFP-A", DT(1600, 400), "t/h", 4],
@@ -165,10 +174,10 @@
           ["fwt", "給水", 0, 2400, "#b8321f"], ["dl", "ドラム水位", -300, 300, "#27407e"],
           ["bp0", "BFP-A", 0, 1600, "#2f7a3e"], ["bp1", "BFP-B", 0, 1600, "#8a5a14"]
         ] },
-        valves: [["fwStop", "給水元弁"], ["bfpD1", "BFP-A 吐出"], ["bfpD2", "BFP-B 吐出"], ["bfpD3", "BFP-C 吐出"]],
+        valves: [["fwStop", "給水元弁"], ["mfv", "ミニマムフロー"], ["bfpD1", "BFP-A 吐出"], ["bfpD2", "BFP-B 吐出"], ["bfpD3", "BFP-C 吐出"]],
         lamps: [["fwStopOp", "元弁 全開", "rd"], ["bfpRun", "BFP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["lvOk", "水位 正常", "gn"]],
         rightTitle: "調節弁・給水状態", rightPlate: "42-25",
-        secValves: ["bfpS1", "bfpD1", "bfpS2", "bfpD2", "bfpS3", "bfpD3", "fwStop"] }
+        secValves: ["bfpS1", "bfpD1", "bfpS2", "bfpD2", "bfpS3", "bfpD3", "mfv", "fwStop"] }
     ],
     values: function (st, sim, n) {
       var D = {}, Mm = {}, S = {}, V = {}, dial = {}, ind = {}, v = function (id) { return PPPipe.v(sim, id); }, F = function (id) { return sim.pvF(id); }, k;
@@ -179,7 +188,8 @@
       D.msp = Math.max(0, st.mainSteamPressureMPa != null ? st.mainSteamPressureMPa : Math.max(0, dial.dp - 1.4)).toFixed(1);
       D.rht = f0(cl(st.reheatSteamTempC != null ? st.reheatSteamTempC : dial.mt, 0, 999));
       D.mw = f0(cl(st.grossMW || 0, 0, 999)); D.rpm = f0(cl(st.speedRpm || 0, 0, 9999));
-      V.bsv1 = v("bsv1"); V.bsv2 = v("bsv2"); V.erv1 = st.drumPressureMPa > 19.6 ? { pos: 1 } : v("erv1"); V.erv2 = st.drumPressureMPa > 19.6 ? { pos: 1 } : v("erv2");
+      V.bsv1 = v("bsv1"); V.bsv2 = v("bsv2"); V.bsvByp = v("bsvByp"); V.bsvDrn = v("bsvDrn"); V.mfv = v("mfv");
+      V.erv1 = st.drumPressureMPa > 19.6 ? { pos: 1 } : v("erv1"); V.erv2 = st.drumPressureMPa > 19.6 ? { pos: 1 } : v("erv2");
       V.cv0 = V.cv1 = { pos: st.turbineTripped ? 0 : cl(st.govValve || 0, 0, 1) }; V.hpb = { pos: cl(bp / 576, 0, 1) };
       dial.dl = cl((st.drumLevelIndicatedMm || 0) + n("dl", 3, 4), -300, 300); D.dl = f0(dial.dl); Mm.dl = cl((dial.dl + 300) / 600, 0, 1);
 

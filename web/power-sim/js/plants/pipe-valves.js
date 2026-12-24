@@ -1,52 +1,547 @@
-/* 2・3・8〜10号機の電動弁(配管操作の盤で動かす弁)の計算。2026-12-09 ユーザーの指示「RBMK と同様の雰囲気(操作方法)で実装」。
- * 1号機(rbmk-bop.js)と同じ決まり:
- * - 弁は一瞬では動かず、決まった時間(全開 ⇔ 全閉)をかけて動く。動いている途中で押すと逆へ動く。
- * - 流れる量は開度で決まる(仕切弁は少し開くと大きく流れる: VF = 1 − (1 − 開度)³)。
- * - 状態は号機の計算の中(sim.pv)に持つので、保存・マルチプレイの同期・訓練の記録にそのまま乗る。
- * 使い方(号機の engine):
- *   PPValves.install(Simulator.prototype, { msiv1: { open: 30, close: 5, init: function (ic) { return 1; }, lock: function (open) { return null|"理由"; } }, ... });
- *   コンストラクタで this._pvInit()、_substep の初めに this._pvStep(h)。流量の係数は this.pvF("msiv1")。
- * 画面からは sim.valveToggle(id) / sim.valveCmd(id, open)。 */
+/* 2〜10号機の電動弁・空気弁(配管操作の盤で動かす弁)の硬派物理・インターロック計算エンジン。
+ * - 全難易度で冷態停止(cold / cold_shutdown / standby)開始時は主要弁を初期閉止(sp.cold ?? 0)にする。
+ * - 3 指令操作: 開(valveCmd true) / 閉(valveCmd false) / 停止(valveStop: 中間開度保持・暖管微開対応)。
+ * - 駆動電源・計装空気連動: AC 電動弁(MOV)は AC 喪失時に現在位置固定(Fail-As-Is)、DC 電動弁は DC 喪失時に固定、
+ *   空気作動弁(AOV, pwr:'IA')は計装空気/電源喪失時にフェイルセーフ開度(fail:0 閉 / fail:1 開)へ移行。
+ * - 共通物理ヘルパー: stepWarm(主蒸気管の暖管・前後差圧 ΔP・水撃検出)、stepPumpGuard(吸込弁閉キャビテーション・吐出弁閉締切過熱＋ミニマムフロー保護)。
+ * - 状態は号機の計算の中(sim.pv / sim._pw / sim._pg)に JSON 保存可能な形で保持(保存・マルチ同期対応)。 */
 (function (global) {
   "use strict";
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function VF(p) { p = clamp(p, 0, 1); return 1 - Math.pow(1 - p, 3); }
-  function install(proto, spec) {
+  function isCold(ic) {
+    if (!ic) return false;
+    return !!(ic.cold || ic.id === "cold" || ic.id === "cold_shutdown" || ic.id === "standby" || ic.mode === "standby");
+  }
+
+  function install(proto, spec, opts) {
+    opts = opts || {};
+    var keys = Object.keys(spec), nKeys = keys.length;
     proto.PV_SPEC = spec;
-    proto._pvInit = function () {
-      var ic = this.ic, pv = {}, self = this;
-      Object.keys(spec).forEach(function (id) { var o = spec[id].init ? spec[id].init.call(self, ic) : (spec[id].def != null ? spec[id].def : 1); pv[id] = { p: o ? 1 : 0, t: null }; });
-      this.pv = pv;
+    proto.PV_OPTS = opts;
+
+    proto._pvPowerLost = function (sp) {
+      var pwr = (sp && sp.pwr) || "AC";
+      if (pwr === "MAN") return null;
+      if (pwr === "AC") {
+        var ac = opts.acLost ? !!opts.acLost.call(this) : !!(this.acLost || this.loopLost || (this._fhas && (this._fhas("sbo") || this._fhas("grid.loss") && this.edgFailed)));
+        return ac ? "AC 電源喪失 (操作不能)" : null;
+      }
+      if (pwr === "DC") {
+        var dc = opts.dcLost ? !!opts.dcLost.call(this) : !!this.dcLost;
+        return dc ? "DC 電源喪失 (操作不能)" : null;
+      }
+      if (pwr === "IA") {
+        var ia = opts.iaLost ? !!opts.iaLost.call(this) : !!(this.iaLost || (opts.acLost && opts.acLost.call(this) && (opts.dcLost ? opts.dcLost.call(this) : false)));
+        return ia ? "計装空気 喪失 (フェイルセーフ動作)" : null;
+      }
+      return null;
     };
+
+    proto._pvInit = function () {
+      var ic = this.ic, cold = isCold(ic), pv = {};
+      for (var i = 0; i < nKeys; i++) {
+        var id = keys[i], sp = spec[id], o;
+        if (sp.init) o = sp.init.call(this, ic, cold);
+        else if (cold) o = sp.cold != null ? sp.cold : 0;
+        else o = sp.def != null ? sp.def : 1;
+        pv[id] = { p: clamp(+o || 0, 0, 1), t: null, stk: null };
+      }
+      this.pv = pv;
+      this._pw = {};
+      this._pg = {};
+    };
+
+    proto.pvSnap = function () {
+      var pv = this.pv, o = {};
+      if (!pv) return o;
+      for (var i = 0; i < nKeys; i++) {
+        var id = keys[i], q = pv[id];
+        if (q) o[id] = { p: q.p, t: q.t, stk: q.stk };
+      }
+      return o;
+    };
+
     proto._pvStep = function (h) {
       var pv = this.pv; if (!pv) return;
-      Object.keys(spec).forEach(function (id) {
-        var q = pv[id]; if (!q || q.t == null) return;
-        var sp = spec[id], tr = q.t > q.p ? (sp.open || 20) : (sp.close || sp.open || 20), d = h / tr;
-        if (Math.abs(q.t - q.p) <= d) { q.p = q.t; q.t = null; } else q.p += q.t > q.p ? d : -d;
-      });
+      var stkId = this._fv ? this._fv("valve.stuck") : null;
+      var stkStr = stkId ? String(stkId) : null;
+      var acL = opts.acLost ? !!opts.acLost.call(this) : !!(this.acLost || this.loopLost || (this._fhas && (this._fhas("sbo") || this._fhas("grid.loss") && this.edgFailed)));
+      var dcL = opts.dcLost ? !!opts.dcLost.call(this) : !!this.dcLost;
+      var iaL = opts.iaLost ? !!opts.iaLost.call(this) : !!(this.iaLost || (acL && dcL));
+      for (var i = 0; i < nKeys; i++) {
+        var id = keys[i], q = pv[id]; if (!q) continue;
+        var sp = spec[id];
+        if (q.stk != null || (stkStr && stkStr === id)) {
+          if (q.stk == null) q.stk = q.p;
+          q.t = null;
+          continue;
+        }
+        var pwr = sp.pwr || "AC";
+        var lost = (pwr === "AC" && acL) || (pwr === "DC" && dcL) || (pwr === "IA" && iaL);
+        if (lost) {
+          if (pwr === "IA") {
+            var ft = sp.fail != null ? sp.fail : 0;
+            if (q.p === ft && q.t == null) continue;
+            var ftr = ft > q.p ? (sp.open || 10) : (sp.close || sp.open || 10);
+            var fd = h / Math.max(ftr, 0.5);
+            if (Math.abs(ft - q.p) <= fd) { q.p = ft; q.t = null; }
+            else { q.p += ft > q.p ? fd : -fd; q.t = ft; }
+          } else {
+            q.t = null;
+          }
+          continue;
+        }
+        if (q.t == null) continue;
+        var tr = q.t > q.p ? (sp.open || 20) : (sp.close || sp.open || 20);
+        var d = h / Math.max(tr, 0.2);
+        if (Math.abs(q.t - q.p) <= d) { q.p = q.t; q.t = null; }
+        else q.p += q.t > q.p ? d : -d;
+      }
     };
-    proto.pvPos = function (id) { var q = this.pv && this.pv[id]; return q ? q.p : (spec[id] && spec[id].def != null ? spec[id].def : 1); };   // 古い保存(弁の無い頃)は通常の開閉
+
+    proto.pvPos = function (id) {
+      var q = this.pv && this.pv[id];
+      return q ? q.p : (spec[id] && spec[id].def != null ? spec[id].def : 1);
+    };
     proto.pvF = function (id) { return VF(this.pvPos(id)); };
     proto.pvGo = function (id) { var q = this.pv && this.pv[id]; return q ? q.t : null; };
-    // 開く(open=true)/閉じる。インターロックで止められたら理由の文を返す
+
+    // 開(open=true)/閉(open=false)。電源喪失・固着・インターロックで阻止時は理由文を返す
     proto.valveCmd = function (id, open) {
       if (!this.pv) this._pvInit();
       var q = this.pv[id], sp = spec[id]; if (!q || !sp) return "no valve";
+      if (q.stk != null || (this._fv && String(this._fv("valve.stuck")) === id)) {
+        var sm = (sp.label || id) + ": 弁 固着故障 (動作不能)";
+        if (this._event) this._event("VALVE_BLOCK", sm);
+        return sm;
+      }
+      var lost = this._pvPowerLost(sp);
+      if (lost) {
+        var pm = (sp.label || id) + ": " + lost;
+        if (this._event) this._event("VALVE_BLOCK", pm);
+        return pm;
+      }
       var why = sp.lock ? sp.lock.call(this, open) : null;
-      if (why) { if (this._event) this._event("VALVE_BLOCK", why); return why; }
+      if (why) {
+        if (this._event) this._event("VALVE_BLOCK", why);
+        return why;
+      }
       var to = open ? 1 : 0;
-      q.t = q.p === to ? null : to;
+      q.t = Math.abs(q.p - to) < 1e-4 ? null : to;
+      if (q.t == null) q.p = to;
       return null;
     };
+
+    // 途中停止(任意の中間開度で保持)
+    proto.valveStop = function (id) {
+      if (!this.pv) this._pvInit();
+      var q = this.pv[id]; if (!q) return "no valve";
+      q.t = null;
+      return null;
+    };
+
+    // 互換用トグル
     proto.valveToggle = function (id) {
       if (!this.pv) this._pvInit();
       var q = this.pv[id]; if (!q) return "no valve";
       var cur = q.t != null ? q.t : q.p;
       return this.valveCmd(id, cur < 0.5);
     };
+
+    // 2 段階操作コンソール用の詳細情報取得
+    proto.pvInfo = function (id) {
+      if (!this.pv) this._pvInit();
+      var q = this.pv[id], sp = spec[id];
+      if (!q || !sp) return null;
+      var lost = this._pvPowerLost(sp);
+      var stuck = q.stk != null || (this._fv && String(this._fv("valve.stuck")) === id);
+      var dpVal = null;
+      if (typeof sp.dp === "function") {
+        try { dpVal = sp.dp.call(this); } catch (e) { dpVal = null; }
+      }
+      return {
+        id: id,
+        label: sp.label || id,
+        pos: q.p,
+        go: q.t,
+        pwr: sp.pwr || "AC",
+        fail: sp.fail != null ? sp.fail : (sp.pwr === "IA" ? 0 : null),
+        dp: dpVal,
+        dpUnit: sp.dpUnit || "MPa",
+        lockOpen: sp.lock ? sp.lock.call(this, true) : null,
+        lockClose: sp.lock ? sp.lock.call(this, false) : null,
+        powerLost: lost,
+        stuck: !!stuck
+      };
+    };
+
+    // テスト・シナリオ用の弁固着注入/解除
+    proto.pvStick = function (id, pos) {
+      if (!this.pv) this._pvInit();
+      var q = this.pv[id]; if (!q) return false;
+      if (pos != null) q.p = clamp(pos, 0, 1);
+      q.stk = q.p; q.t = null;
+      return true;
+    };
+    proto.pvUnstick = function (id) {
+      if (!this.pv || !this.pv[id]) return false;
+      this.pv[id].stk = null;
+      return true;
+    };
   }
-  var api = { install: install, VF: VF };
+
+  // 主蒸気配管の暖管・前後差圧 ΔP・ウォーターハンマー物理モデル
+  // sim._pw[key] = { warm: 0..1, pDn: MPa, dp: MPa, hammer: 0..1, tempC: ℃, _wEvt: bool }
+  function stepWarm(sim, key, h, o) {
+    if (!sim._pw) sim._pw = {};
+    var cold = isCold(sim.ic);
+    var pUp = Math.max(0, o.pUp || 0);
+    var tStm = o.tSteam != null ? o.tSteam : (100 + pUp * 25);
+    var w = sim._pw[key];
+    if (!w) {
+      w = sim._pw[key] = {
+        warm: cold ? 0 : 1,
+        pDn: cold ? 0 : pUp,
+        dp: cold ? pUp : 0,
+        hammer: 0,
+        tempC: cold ? 35 : tStm,
+        _hEvt: false
+      };
+    }
+    var byp = clamp(o.byp || 0, 0, 1);
+    var drn = clamp(o.drn || 0, 0, 1);
+    var main = clamp(o.main || 0, 0, 1);
+    var condOk = o.condOk !== false;
+    var flowPass = Math.max(main, byp * 0.25);
+
+    // 下流圧力: 主弁または均圧バイパスが開くと上流圧へ均圧。両方閉なら徐々に減圧(ドレン開で速く抜ける)
+    var pTarget = flowPass > 0.01 ? pUp : 0;
+    var tauP = main > 0.05 ? 4 : (byp > 0.02 ? Math.max(12, 30 / Math.max(byp, 0.1)) : (drn > 0.1 ? 35 : 240));
+    w.pDn += (pTarget - w.pDn) * (1 - Math.exp(-h / tauP));
+    if (w.pDn < 0.005) w.pDn = 0;
+    w.dp = Math.max(0, pUp - w.pDn);
+
+    // 配管暖管(warm 0→1): 蒸気圧>0.2MPa でバイパス(または主弁)を通すと温まる。ドレン開なら凝縮水が抜けて速く安全に暖管
+    if (pUp > 0.15 && flowPass > 0.01) {
+      var rate = (byp > 0.02 ? (0.016 * (0.4 + 0.6 * drn) * Math.min(1, byp * 2.5)) : 0) + (main > 0.05 ? 0.025 : 0);
+      w.warm = clamp(w.warm + rate * h, 0, 1);
+    } else if (pUp <= 0.15 || flowPass < 0.01) {
+      // 蒸気停止時はゆっくり冷める(時定数 ~30 分)
+      w.warm = clamp(w.warm - h / 1800, 0, 1);
+    }
+    w.tempC = 35 + w.warm * Math.max(0, tStm - 35);
+
+    // ウォーターハンマー検出: 高圧(>=0.8MPa)かつ暖管不十分(warm<0.65)かつドレン閉(drn<0.2)の状態で主弁を開く(>0.15)と発生
+    if (main > 0.15 && pUp >= 0.8 && w.warm < 0.65 && drn < 0.2) {
+      w.hammer = clamp(w.hammer + h * 0.35, 0, 1);
+      if (!w._hEvt) {
+        w._hEvt = true;
+        if (sim._event) sim._event("WATER_HAMMER", (o.name || "主蒸気管") + " ウォーターハンマー発生 (暖管・ドレン抜き不足)");
+        if (o.onHammer) o.onHammer(w);
+      }
+    } else {
+      w.hammer = clamp(w.hammer - h * 0.1, 0, 1);
+      if (w.hammer < 0.05) w._hEvt = false;
+    }
+    return w;
+  }
+
+  // ポンプ保護(吸込弁閉キャビテーション・吐出弁閉締切過熱＋ミニマムフロー回避)
+  // sim._pg[key] = { cavT, deadT, broken, cavWarn, deadWarn }
+  function stepPumpGuard(sim, key, h, o) {
+    if (!sim._pg) sim._pg = {};
+    var g = sim._pg[key];
+    if (!g) g = sim._pg[key] = { cavT: 0, deadT: 0, broken: false, cavWarn: false, deadWarn: false };
+    if (g.broken) return g;
+    var run = !!o.run;
+    var suct = clamp(o.suct != null ? o.suct : 1, 0, 1);
+    var disch = clamp(o.disch != null ? o.disch : 1, 0, 1);
+    var minF = clamp(o.minFlow != null ? o.minFlow : 0, 0, 1);
+    var headOk = o.headOk !== false;
+    var cavLim = o.cavSec || 18;
+    var deadLim = o.deadSec || 90;
+    var nm = o.name || key;
+
+    // 1. 吸込弁閉または吸込水頭不足 → キャビテーション
+    if (run && (suct < 0.12 || !headOk)) {
+      g.cavT += h;
+      if (g.cavT >= 5 && !g.cavWarn) {
+        g.cavWarn = true;
+        if (sim._event) sim._event("CAVITATION", nm + " キャビテーション警報 (吸込弁閉/吸込水頭低)");
+      }
+      if (g.cavT >= cavLim) {
+        g.broken = true;
+        if (sim._event) sim._event("PUMP_DAMAGE", nm + " キャビテーション破損・トリップ");
+        if (o.onBreak) o.onBreak("cavitation", g);
+      }
+    } else {
+      g.cavT = Math.max(0, g.cavT - h * 2);
+      if (g.cavT < 1) g.cavWarn = false;
+    }
+
+    // 2. 吐出弁閉かつミニマムフロー再循環弁も閉 → 締切運転過熱
+    if (!g.broken && run && suct >= 0.12 && disch < 0.08 && minF < 0.15) {
+      g.deadT += h;
+      if (g.deadT >= deadLim * 0.35 && !g.deadWarn) {
+        g.deadWarn = true;
+        if (sim._event) sim._event("DEADHEAD", nm + " 締切運転 温度上昇 (吐出弁/ミニマムフロー閉)");
+      }
+      if (g.deadT >= deadLim) {
+        g.broken = true;
+        if (sim._event) sim._event("PUMP_DAMAGE", nm + " 締切運転過熱により破損・トリップ");
+        if (o.onBreak) o.onBreak("deadhead", g);
+      }
+    } else {
+      g.deadT = Math.max(0, g.deadT - h * 1.5);
+      if (g.deadT < 2) g.deadWarn = false;
+    }
+    return g;
+  }
+
+  // 全10号機の 2段階弁操作コンソール (#ppVNm / #ppVIl) の動的テキスト翻訳 (日/英/露)
+  var TR_EX = {
+    "操作許可": ["PERMIT", "РАЗРЕШЕНО"],
+    "許可": ["PERMIT", "РАЗР."],
+    "故障: 弁固着": ["FAULT: VALVE STUCK", "ОТКАЗ: ЗАКЛИНИВ."],
+    "AC 電源喪失 (操作不能)": ["AC POWER LOST (INOP)", "ПОТЕРЯ AC (НЕТ ПИТ.)"],
+    "DC 電源喪失 (操作不能)": ["DC POWER LOST (INOP)", "ПОТЕРЯ DC (НЕТ ПИТ.)"],
+    "計装空気 喪失 (フェイルセーフ動作)": ["IA LOST (FAIL-SAFE)", "ПОТЕРЯ КИП-ВОЗД. (Ф/С)"],
+    "主蒸気隔離弁": ["MSIV", "БЗОК"],
+    "主蒸気 暖管バイパス弁": ["MS WARMUP BYPASS V", "БАЙПАС ПРОГР. ПАРА"],
+    "主蒸気 ドレン弁": ["MS DRAIN V", "ДРЕНАЖ ПАРА"],
+    "主蒸気管 ドレン弁": ["MS LINE DRAIN V", "ДРЕНАЖ ПАРОПР."],
+    "給水 ミニマムフロー弁": ["FW MIN FLOW V", "РЕЦИРК. ПЭН"],
+    "BFP ミニマムフロー弁": ["BFP MIN FLOW V", "РЕЦИРК. ПЭН"],
+    "FWP ミニマムフロー弁": ["FWP MIN FLOW V", "РЕЦИРК. ПЭН"],
+    "ПЭН ミニマムフロー弁": ["ПЭН MIN FLOW V", "РЕЦИРК. ПЭН"],
+    "MFP-1 ミニマムフロー弁": ["MFP-1 MIN FLOW V", "РЕЦИРК. ПЭН-1"],
+    "MFP-2 ミニマムフロー弁": ["MFP-2 MIN FLOW V", "РЕЦИРК. ПЭН-2"],
+    "真空破壊弁": ["VACUUM BREAKER", "СРЫВ ВАКУУМА"],
+    "復水器 真空破壊弁": ["COND VACUUM BREAKER", "СРЫВ ВАКУУМА КОНД."],
+    "給水隔離弁": ["FEED ISOL V", "ОТСЕЧ. ПВ"],
+    "ECCS 注入弁": ["ECCS INJ V", "КЛ. ВПРЫСКА САОР"],
+    "TDAFP 蒸気入口弁": ["TDAFP STEAM INLET V", "ПАР НА ТПН АПВ"],
+    "RCIC 蒸気入口弁": ["RCIC STEAM INLET V", "ПАР НА RCIC"],
+    "RCIC 注入弁": ["RCIC INJ V", "ВПРЫСК RCIC"],
+    "主蒸気元弁": ["MAIN STEAM STOP V", "ГПЗ ОСТР. ПАРА"],
+    "主蒸気元弁 A": ["MAIN STEAM STOP V A", "ГПЗ-A ОСТР. ПАРА"],
+    "主蒸気元弁 B": ["MAIN STEAM STOP V B", "ГПЗ-B ОСТР. ПАРА"],
+    "給水元弁": ["FEEDWATER ROOT V", "ГЗ ПИТ. ВОДЫ"],
+    "充てん隔離弁": ["CHARGING ISOL V", "ОТСЕЧ. ПОДПИТКИ"],
+    "抽出隔離弁": ["LETDOWN ISOL V", "ОТСЕЧ. ПРОДУВКИ"],
+    "P-14 SG 水位異常高 隔離信号中": ["P-14 SG HI-HI LEVEL ISOL ACTIVE", "P-14 ВЫС. УРОВЕНЬ ПГ (ИЗОЛ.)"],
+    "MSIV 隔離信号 継続中": ["MSIV ISOLATION SIGNAL ACTIVE", "СИГНАЛ ЗАКРЫТИЯ БЗОК"],
+    "燃料ベント弁: 燃焼中かつ元弁開のため開阻止 (DBB 保護)": ["FUEL VENT: BLOCKED WHILE FIRED & ISOL OPEN (DBB)", "СБРОС ГАЗА: ЗАПРЕТ ПРИ ГОРЕНИИ И ОТКР. ГЗ (DBB)"],
+    "SDS2 隔離弁: 運転中の閉止阻止 (安全停止系保護)": ["SDS2 ISOL V: CLOSE BLOCKED WHILE OPERATING", "ОТСЕЧ. SDS2: ЗАПРЕТ ЗАКР. ПРИ РАБОТЕ"],
+    "主循環": ["MAIN CIRCULATION", "ГЦК"],
+    "主蒸気・タービン": ["MAIN STEAM / TURBINE", "ОСТРЫЙ ПАР / ТУРБИНА"],
+    "復水・給水": ["CONDENSATE / FEEDWATER", "КОНДЕНСАТ / ПИТ. ВОДА"],
+    "ECCS・停止時冷却": ["ECCS / SHUTDOWN COOLING", "САОР / РАСХОЛАЖИВ."],
+    "電磁逃がし弁 ERV-1": ["ELECTROMATIC RELIEF ERV-1", "ИПУ ERV-1"],
+    "電磁逃がし弁 ERV-2": ["ELECTROMATIC RELIEF ERV-2", "ИПУ ERV-2"],
+    "燃料ガス元弁": ["FUEL GAS ISOL V", "ГЗ ТОПЛ. ГАЗА"],
+    "燃料ガス遮断弁": ["FUEL GAS STOP V", "СК ТОПЛ. ГАЗА"],
+    "燃料ベント弁 (DBB)": ["FUEL VENT V (DBB)", "СБРОС ГАЗА (DBB)"],
+    "燃料ベント弁": ["FUEL VENT V", "СБРОС ГАЗА"],
+    "HP 主蒸気止め弁": ["HP STEAM STOP V", "СК ПАРА ВД"],
+    "IP 主蒸気止め弁": ["IP STEAM STOP V", "СК ПАРА СД"],
+    "LP 主蒸気止め弁": ["LP STEAM STOP V", "СК ПАРА НД"],
+    "HP 暖管バイパス弁": ["HP WARMUP BYPASS V", "БАЙПАС ПРОГР. ВД"],
+    "PORV-1 元弁": ["PORV-1 BLOCK V", "ОТСЕЧ. ПК КД-1"],
+    "PORV-2 元弁": ["PORV-2 BLOCK V", "ОТСЕЧ. ПК КД-2"],
+    "PORV-1 加圧器逃がし弁": ["PORV-1 RELIEF V", "ПК КД-1"],
+    "PORV-2 加圧器逃がし弁": ["PORV-2 RELIEF V", "ПК КД-2"],
+    "給水 A 系 出口弁": ["FEED LINE A OUTLET V", "ВЫХ. ПВ ЛИНИЯ A"],
+    "給水 B 系 出口弁": ["FEED LINE B OUTLET V", "ВЫХ. ПВ ЛИНИЯ B"],
+    "Ar カバーガス補給弁": ["Ar COVER GAS SUPPLY V", "ПОДАЧА Ar ГАЗА"],
+    "Ar カバーガス放出弁": ["Ar COVER GAS VENT V", "СБРОС Ar ГАЗА"],
+    "2次 Na ドレン弁": ["2ND Na DRAIN V", "СЛИВ Na 2К"],
+    "AHX-1 隔離弁": ["AHX-1 ISOL V", "ОТСЕЧ. САОТ-1"],
+    "AHX-2 隔離弁": ["AHX-2 ISOL V", "ОТСЕЧ. САОТ-2"],
+    "加圧器 隔離弁": ["PZR ISOL V", "ОТСЕЧ. КД"],
+    "抽出ブリード 隔離弁": ["BLEED ISOL V", "ОТСЕЧ. ПРОДУВКИ"],
+    "SDC 入口隔離弁": ["SDC INLET ISOL V", "ВХ. ОТСЕЧ. SDC"],
+    "SDC 出口隔離弁": ["SDC OUTLET ISOL V", "ВЫХ. ОТСЕЧ. SDC"],
+    "減速材浄化 隔離弁": ["MOD PURIF ISOL V", "ОЧИСТКА ЗАМЕДЛ."],
+    "SDS2 He 加圧弁": ["SDS2 He PRESS V", "НАДДУВ He SDS2"],
+    "SDS2 毒物注入隔離弁": ["SDS2 POISON ISOL V", "ОТСЕЧ. ЯДА SDS2"],
+    "加圧器スプレイ 元弁": ["PZR SPRAY ROOT V", "ГЗ ВПРЫСКА КД"],
+    "ИПУ КД 逃し元弁": ["ИПУ КД BLOCK V", "ОТСЕЧ. ИПУ КД"],
+    "ホウ酸注入弁": ["BORON INJ V", "ВВОД БОРА"],
+    "純水希釈弁": ["DILUTION V", "РАЗБАВЛЕНИЕ"],
+    "RHR 入口隔離弁": ["RHR INLET ISOL V", "ВХ. ОТСЕЧ. САОЗ/RHR"],
+    "RHR 出口隔離弁": ["RHR OUTLET ISOL V", "ВЫХ. ОТСЕЧ. RHR"],
+    "高圧注入 HPI 隔離弁": ["HPI ISOL V", "ОТСЕЧ. САОЗ ВД"],
+    "СПОТ 受動熱除去弁": ["СПОТ PASSIVE COOL V", "КЛАПАН СПОТ"],
+    "主 He 隔離弁": ["MAIN He ISOL V", "ГЗ КОНТУРА He"],
+    "バイパス隔離弁": ["BYPASS ISOL V", "ОТСЕЧ. БАЙПАСА"],
+    "He 充填弁": ["He CHARGE V", "ПОДАЧА He"],
+    "He 抜出弁": ["He DISCHARGE V", "ОТБОР He"],
+    "高圧タンク隔離弁": ["HP TANK ISOL V", "КЛ. БАКА ВД"],
+    "低圧タンク隔離弁": ["LP TANK ISOL V", "КЛ. БАКА НД"],
+    "He 精製入口弁": ["He PURIF INLET V", "ВХ. ОЧИСТКИ He"],
+    "He 精製出口弁": ["He PURIF OUTLET V", "ВЫХ. ОЧИСТКИ He"],
+    "SCS 入口隔離弁": ["SCS INLET ISOL V", "ВХ. ОТСЕЧ. SCS"],
+    "SCS 出口隔離弁": ["SCS OUTLET ISOL V", "ВЫХ. ОТСЕЧ. SCS"],
+    "前置冷却器バイパス弁": ["PRECOOLER BYPASS V", "БАЙПАС ОХЛАДИТ."],
+    "VCS 吸気ダンパ A": ["VCS INTAKE DAMPER A", "ШИБЕР ВХ. VCS A"],
+    "VCS 排気ダンパ B": ["VCS EXHAUST DAMPER B", "ШИБЕР ВЫХ. VCS B"],
+    "RWST 吸込弁と格納容器サンプ再循環弁は同時開不可": ["RWST SUCT & SUMP RECIRC INTERLOCK", "БЛОКИР. RWST / ПРИЯМОК"],
+    "サンプ水位不足 (格納容器サンプ再循環不可)": ["CV SUMP LEVEL TOO LOW", "НИЗК. УРОВЕНЬ ПРИЯМКА ГО"],
+    "燃料ベント弁: 燃焼中または燃料元弁開中は開放不可 (DBB)": ["FUEL VENT: BLOCKED WHILE FIRED / ISOL OPEN (DBB)", "СБРОС ГАЗА: ЗАПРЕТ ПРИ ГОРЕНИИ / ОТКР. ГЗ (DBB)"]
+  };
+  function tr(s, lang) {
+    if (s == null) return "";
+    var str = String(s);
+    var l = lang || (typeof global.LANG === "string" ? global.LANG : (typeof document !== "undefined" && document.documentElement ? document.documentElement.lang : "ja"));
+    if (!l || l === "ja") return str;
+    var ru = l === "ru", idx = ru ? 1 : 0;
+    if (TR_EX[str]) return TR_EX[str][idx];
+    // Prefix wrappers (阻止/開阻止/閉阻止)
+    var pm;
+    if ((pm = /^(.+?)\s+(開阻止|閉阻止|阻止):\s*(.+)$/.exec(str))) {
+      var pre0 = pm[2] === "開阻止" ? (ru ? "ЗАПРЕТ ОТКР.: " : "OPEN BLOCK: ") : (pm[2] === "閉阻止" ? (ru ? "ЗАПРЕТ ЗАКР.: " : "CLOSE BLOCK: ") : (ru ? "ЗАПРЕТ: " : "BLOCKED: "));
+      return tr(pm[1], l) + " " + pre0 + tr(pm[3], l);
+    }
+    if ((pm = /^(開阻止|閉阻止|阻止):\s*(.+)$/.exec(str))) {
+      var pre = pm[1] === "開阻止" ? (ru ? "ЗАПРЕТ ОТКР.: " : "OPEN BLOCK: ") : (pm[1] === "閉阻止" ? (ru ? "ЗАПРЕТ ЗАКР.: " : "CLOSE BLOCK: ") : (ru ? "ЗАПРЕТ: " : "BLOCKED: "));
+      return pre + tr(pm[2], l);
+    }
+    if ((pm = /^(開動作中|閉動作中|中間保持)\s*\((\d+%)\)$/.exec(str))) {
+      var act = pm[1] === "開動作中" ? (ru ? "ОТКРЫТИЕ" : "OPENING") : (pm[1] === "閉動作中" ? (ru ? "ЗАКРЫТИЕ" : "CLOSING") : (ru ? "ПРОМЕЖ." : "HOLD"));
+      return act + " (" + pm[2] + ")";
+    }
+    // Dynamic interlocks
+    if ((pm = /^(.+?):\s*前後差圧過大\s*\(([\d.]+)\s*MPa\s*>\s*([\d.]+)\s*MPa\)\s*[—-]\s*暖管バイパス弁で均圧要$/.exec(str))) {
+      return ru ? (tr(pm[1], l) + ": ΔP ВЫС. (" + pm[2] + " MPa) — ПРОГРЕВ БАЙПАСОМ") : (tr(pm[1], l) + ": HIGH ΔP (" + pm[2] + " MPa > " + pm[3] + ") — EQUALIZE VIA BYP");
+    }
+    if ((pm = /^前後差圧 高\s*\(ΔP\s*([\d.]+)\s*MPa\s*[—-]\s*暖管バイパスで均圧\)$/.exec(str))) {
+      return ru ? ("ΔP ВЫС. (" + pm[1] + " MPa) — ВЫРОВНЯТЬ БАЙПАСОМ") : ("HIGH ΔP (" + pm[1] + " MPa — EQUALIZE VIA BYP)");
+    }
+    if ((pm = /^MSIV 隔離信号 継続中\s*(\(.+\))$/.exec(str))) {
+      return (ru ? "СИГНАЛ ЗАКРЫТИЯ БЗОК " : "MSIV ISOL SIGNAL ACTIVE ") + pm[1];
+    }
+    if ((pm = /^(.+?):\s*Na 凍結域\s*\(([\d.-]+)℃\s*<\s*150℃\)(?:\s*のため操作阻止)?$/.exec(str))) {
+      return ru ? (tr(pm[1], l) + ": ЗАМЕРЗ. Na (" + pm[2] + "℃ < 150℃)") : (tr(pm[1], l) + ": Na FREEZE ZONE (" + pm[2] + "℃ < 150℃)");
+    }
+    if ((pm = /^2次 Na ドレン弁:\s*ГЦН-2-(\d)\s*運転中のため開阻止$/.exec(str))) {
+      return ru ? ("СЛИВ Na 2К: ГЦН-2-" + pm[1] + " В РАБОТЕ (ЗАПРЕТ)") : ("2ND Na DRAIN: ГЦН-2-" + pm[1] + " RUNNING (BLOCKED)");
+    }
+    if ((pm = /^(SDC|RHR) 隔離弁:\s*過圧保護阻止\s*\(1次圧\s*([\d.]+)\s*MPa\s*\/\s*([\d.-]+)℃\s*>\s*([\d.]+)\s*MPa・(\d+)℃\)$/.exec(str))) {
+      return ru ? (pm[1] + ": ЗАЩИТА ОТ ДАВЛ. (" + pm[2] + " MPa / " + pm[3] + "℃)") : (pm[1] + " OVERPRESS LOCK (" + pm[2] + " MPa / " + pm[3] + "℃ > " + pm[4] + " MPa)");
+    }
+    if ((pm = /^SCS 隔離弁:\s*逆流・過圧阻止\s*\(.+?(\d+)\s*rpm.*$/.exec(str))) {
+      return ru ? ("SCS: ЗАПРЕТ ОБР. ПОТОКА (" + pm[1] + " rpm)") : ("SCS REV-FLOW LOCK (" + pm[1] + " rpm)");
+    }
+    if ((pm = /^(\d+)号 入口弁:\s*バイパス弁が全開でない.*$/.exec(str))) {
+      return ru ? ("АГР. " + pm[1] + " ЗАТВ.: БАЙПАС НЕ ОТКР.") : ("UNIT " + pm[1] + " IV: BYPASS NOT OPEN");
+    }
+    if ((pm = /^(\d+)号 入口弁:\s*吸出し管ゲートが全開でない.*$/.exec(str))) {
+      return ru ? ("АГР. " + pm[1] + " ЗАТВ.: ЩИТ НБ НЕ ОТКР.") : ("UNIT " + pm[1] + " IV: DRAFT GATE NOT OPEN");
+    }
+    if ((pm = /^(\d+)号 吸出し管ゲート:\s*入口弁が全閉でない.*$/.exec(str))) {
+      return ru ? ("АГР. " + pm[1] + " ЩИТ НБ: ЗАТВОР НЕ ЗАКР.") : ("UNIT " + pm[1] + " DRAFT GATE: IV NOT CLOSED");
+    }
+    if ((pm = /^(.+?):\s*弁 固着故障.*$/.exec(str))) {
+      return ru ? (tr(pm[1], l) + ": ЗАКЛИНИВАНИЕ") : (tr(pm[1], l) + ": VALVE STUCK");
+    }
+    if ((pm = /^(.+?):\s*(AC 電源喪失.*|DC 電源喪失.*|計装空気 喪失.*)$/.exec(str))) {
+      return tr(pm[1], l) + ": " + tr(pm[2], l);
+    }
+    // Parameterized valve labels
+    var reps = [
+      [/^主循環ポンプ P-(\d) (入口弁|出口弁)$/, function (_, n, io) { return ru ? ("ГЦН-" + n + (io === "入口弁" ? " ВСАС" : " НАП.")) : ("MCP-" + n + (io === "入口弁" ? " SUCT V" : " DISCH V")); }],
+      [/^給水ポンプ (\d) (入口弁|出口弁)$/, function (_, n, io) { return ru ? ("ПЭН-" + n + (io === "入口弁" ? " ВСАС" : " НАП.")) : ("FWP-" + n + (io === "入口弁" ? " SUCT V" : " DISCH V")); }],
+      [/^ECCS ポンプ P-(\d) (吸込弁|吐出弁)$/, function (_, n, io) { return ru ? ("САОР-" + n + (io === "吸込弁" ? " ВСАС" : " НАП.")) : ("ECCS-" + n + (io === "吸込弁" ? " SUCT V" : " DISCH V")); }],
+      [/^停止時冷却 ループ (\d) (入口弁|出口弁)$/, function (_, n, io) { return ru ? ("РАСХ. П" + n + (io === "入口弁" ? " ВХ." : " ВЫХ.")) : ("SDC LOOP " + n + (io === "入口弁" ? " IN V" : " OUT V")); }],
+      [/^脱塩器 ([AB]) 入口弁$/, function (_, ab) { return ru ? ("БОУ-" + ab + " ВХ.") : ("POLISHER " + ab + " IN V"); }],
+      [/^2次 Na ループ(\d) 隔離弁$/, function (_, k) { return ru ? ("ОТСЕЧ. Na 2К-" + k) : ("2ND Na LOOP " + k + " ISOL V"); }],
+      [/^2次 Na ループ(\d) ドレン弁$/, function (_, k) { return ru ? ("СЛИВ Na 2К-" + k) : ("2ND Na LOOP " + k + " DRAIN V"); }],
+      [/^2次ループ(\d) Na ドレン弁$/, function (_, k) { return ru ? ("СЛИВ Na 2К-" + k) : ("2ND LOOP " + k + " Na DRAIN V"); }],
+      [/^SG-(\d) (主蒸気隔離弁|主給水隔離弁|蒸気隔離弁|給水隔離弁)$/, function (_, k, t) {
+        var st = t.indexOf("蒸気") >= 0;
+        return ru ? ("ПГ-" + k + (st ? " БЗОК" : " ОТСЕЧ. ПВ")) : ("SG-" + k + (st ? " MSIV" : " MFIV"));
+      }],
+      [/^FIV-(\d) 主給水隔離弁$/, function (_, k) { return ru ? ("ПГ-" + k + " ОТСЕЧ. ПВ") : ("FIV-" + k + " MFIV"); }],
+      [/^ARV-(\d) 元弁$/, function (_, k) { return ru ? ("БРУ-А-" + k + " ГЗ") : ("ARV-" + k + " BLOCK V"); }],
+      [/^AFW-D(\d) 出口弁$/, function (_, k) { return ru ? ("АПВ-D" + k + " ВЫХ.") : ("AFW-D" + k + " OUT V"); }],
+      [/^MSIV-(\d) (内側|外側)弁?$/, function (_, k, s2) { return ru ? ("БЗОК-" + k + (s2 === "内側" ? " ВНУТР." : " НАРУЖ.")) : ("MSIV-" + k + (s2 === "内側" ? " INBOARD" : " OUTBOARD")); }],
+      [/^SRV-(\d) 逃し安全弁$/, function (_, k) { return ru ? ("ПК SRV-" + k) : ("SRV-" + k + " RELIEF V"); }],
+      [/^主蒸気隔離弁 (MSIV|БЗОК)-(\d)$/, function (_, pfx, k) { return ru ? ("БЗОК-" + k) : (pfx + "-" + k); }],
+      [/^再循環 ([AB])系? (吸込弁|吐出弁)$/, function (_, ab, io) { return ru ? ("РЕЦИРК. " + ab + (io === "吸込弁" ? " ВСАС" : " НАП.")) : ("RECIRC " + ab + (io === "吸込弁" ? " SUCT V" : " DISCH V")); }],
+      [/^(BFP|FWP|MFP|HTP|ПЭН)-([A-C1-4]) (吸込弁|吐出弁)$/, function (_, pfx, id2, io) {
+        var rp = (pfx === "BFP" || pfx === "FWP" || pfx === "MFP") ? "ПЭН" : pfx;
+        return ru ? (rp + "-" + id2 + (io === "吸込弁" ? " ВСАС" : " НАП.")) : (pfx + "-" + id2 + (io === "吸込弁" ? " SUCT V" : " DISCH V"));
+      }],
+      [/^1次重水ポンプ HTP-(\d) (吸込弁|吐出弁)$/, function (_, k, io) { return ru ? ("HTP-" + k + (io === "吸込弁" ? " ВСАС" : " НАП.")) : ("HTP-" + k + (io === "吸込弁" ? " SUCT V" : " DISCH V")); }],
+      [/^(?:循環水ポンプ |循環水 )?CW-(\d) 吐出弁$/, function (_, k) { return ru ? ("ЦН-" + k + " НАП.") : ("CW-" + k + " DISCH V"); }],
+      [/^(?:復水ポンプ )?CP-(\d) 吐出弁$/, function (_, k) { return ru ? ("КЭН-" + k + " НАП.") : ("CP-" + k + " DISCH V"); }],
+      [/^主ループ (\d) 隔離弁 ГЗЗ$/, function (_, k) { return ru ? ("ГЗЗ ПЕТЛИ " + k) : ("LOOP " + k + " ISOL ГЗЗ"); }],
+      [/^蓄圧注入 ГЕ-(\d) 隔離弁$/, function (_, k) { return ru ? ("ОТСЕЧ. ГЕ-" + k) : ("ACC ГЕ-" + k + " ISOL V"); }],
+      [/^ПГ-(\d) 給水隔離弁$/, function (_, k) { return ru ? ("ПГ-" + k + " ОТСЕЧ. ПВ") : ("SG-" + k + " FIV"); }],
+      [/^空冷送風機-(\d) 入口ダンパ$/, function (_, k) { return ru ? ("ВЕНТ.-" + k + " ШИБЕР") : ("FAN-" + k + " INLET DAMPER"); }],
+      [/^水圧管 (\d) (入口弁|バイパス弁)$/, function (_, k, t) { return ru ? ("ВОДОВОД " + k + (t === "入口弁" ? " ЗАТВОР" : " БАЙПАС")) : ("PENSTOCK " + k + (t === "入口弁" ? " INLET V" : " BYPASS V")); }],
+      [/^(\d)号 (入口弁|バイパス(?:均圧)?弁|吸出し管ゲート).*$/, function (_, k, t) {
+        if (t === "入口弁") return ru ? ("АГР. " + k + " ЗАТВОР") : ("UNIT " + k + " INLET V");
+        if (t.indexOf("バイパス") === 0) return ru ? ("АГР. " + k + " БАЙПАС") : ("UNIT " + k + " EQ BYP V");
+        return ru ? ("АГР. " + k + " ЩИТ НБ") : ("UNIT " + k + " DRAFT GATE");
+      }]
+    ];
+    for (var ri = 0; ri < reps.length; ri++) {
+      if (reps[ri][0].test(str)) return str.replace(reps[ri][0], reps[ri][1]);
+    }
+    // Page-level dictionary fallback
+    var pageDict = global.PPS_PAGE_LANG && global.PPS_PAGE_LANG.t;
+    if (pageDict && pageDict[str]) return pageDict[str][idx];
+    if (global.I18N && global.I18N[str]) {
+      var en = global.I18N[str];
+      if (!ru) return en;
+      if (global.I18N_RU && global.I18N_RU[str]) return global.I18N_RU[str];
+      return (global.PPS_ru && global.PPS_ru(en)) || en;
+    }
+    if (global.PPS_EN_TABS && global.PPS_EN_TABS[str]) {
+      var en2 = global.PPS_EN_TABS[str];
+      if (!ru) return en2;
+      return (global.PPS_ru && global.PPS_ru(en2)) || en2;
+    }
+    if (typeof global._word === "function") {
+      var w = global._word(str);
+      if (w) return w;
+    }
+    // Token fallback so zero Japanese leaks into #ppVNm / #ppVIl
+    var out = str;
+    var toks = [
+      ["暖管バイパス弁", ru ? "БАЙПАС ПРОГР." : "WARMUP BYP"],
+      ["ミニマムフロー弁", ru ? "РЕЦИРК." : "MIN FLOW V"],
+      ["主蒸気隔離弁", ru ? "БЗОК" : "MSIV"],
+      ["給水隔離弁", ru ? "ОТСЕЧ. ПВ" : "FIV"],
+      ["蒸気隔離弁", ru ? "ОТСЕЧ. ПАРА" : "STM ISOL V"],
+      ["真空破壊弁", ru ? "СРЫВ ВАК." : "VAC BRKR"],
+      ["隔離弁", ru ? "ОТСЕЧ. КЛ." : "ISOL V"],
+      ["吸込弁", ru ? "КЛ. ВСАС." : "SUCT V"],
+      ["吐出弁", ru ? "КЛ. НАП." : "DISCH V"],
+      ["入口弁", ru ? "ВХ. КЛ." : "INLET V"],
+      ["出口弁", ru ? "ВЫХ. КЛ." : "OUTLET V"],
+      ["ドレン弁", ru ? "ДРЕНАЖ" : "DRAIN V"],
+      ["元弁", ru ? "ГЗ" : "ROOT V"],
+      ["ダンパ", ru ? "ШИБЕР" : "DAMPER"],
+      ["開阻止", ru ? "ЗАПРЕТ ОТКР." : "OPEN BLOCK"],
+      ["閉阻止", ru ? "ЗАПРЕТ ЗАКР." : "CLOSE BLOCK"],
+      ["阻止", ru ? "ЗАПРЕТ" : "BLOCKED"],
+      ["運転中", ru ? "В РАБОТЕ" : "RUNNING"],
+      ["閉鎖不可", ru ? "НЕЛЬЗЯ ЗАКР." : "CANNOT CLOSE"],
+      ["開放不可", ru ? "НЕЛЬЗЯ ОТКР." : "CANNOT OPEN"],
+      ["弁", ru ? "КЛ." : "V"]
+    ];
+    for (var ti = 0; ti < toks.length; ti++) {
+      if (out.indexOf(toks[ti][0]) >= 0) out = out.split(toks[ti][0]).join(toks[ti][1]);
+    }
+    return out;
+  }
+
+  var api = { install: install, VF: VF, isCold: isCold, stepWarm: stepWarm, stepPumpGuard: stepPumpGuard, tr: tr };
   global.PPValves = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
+

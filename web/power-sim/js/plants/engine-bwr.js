@@ -439,11 +439,13 @@
   // 起動できる圧力 1.0 MPa・回り続けられる圧力 0.7 MPa は推定(資料に数値が見つからなかった)。同じ蒸気タービン駆動の RCIC が使える下限(約 1 MPa)、8号機のタービン駆動給水ポンプの起動条件(1.0 MPa)に合わせた
   Simulator.prototype.feedPumpBlock = function (i) {
     if (i > 1) return '';
+    if (this.pressureMPa < TDRFP_START_MPA) return '原子炉圧力 ' + TDRFP_START_MPA.toFixed(1) + ' MPa 未満';
     if ((this.msivNowF == null ? 1 : this.msivNowF) < 0.05) return '主蒸気隔離弁 閉';
-    return this.pressureMPa < TDRFP_START_MPA ? '原子炉圧力 ' + TDRFP_START_MPA.toFixed(1) + ' MPa 未満' : '';
+    return '';
   };
   Simulator.prototype.startFeedPump = function (i) {
     if (!this.feedPumpOn || this.feedPumpOn[i]) return false;
+    if (this.fwpBroken && this.fwpBroken[i]) { this._event('IL_FAIL', '給水ポンプ FWP-' + 'ABC'[i] + ' は破損中'); return false; }
     var no = this.feedPumpBlock(i);
     if (no) { this._event('IL_FAIL', '給水ポンプ FWP-' + 'AB'[i] + ' 起動不可: 駆動蒸気なし (' + no + ')'); return false; }
     this.feedPumpOn[i] = true; this._event('FWP_START', '給水ポンプ FWP-' + 'ABC'[i] + ' 起動'); return true;
@@ -605,7 +607,19 @@
     }
     this.pumpSpeed = (this.pumpSpd[0] + this.pumpSpd[1]) / 2;
     this._pvStep(dt);
-    // 再循環ループの吸込弁・吐出弁 (電動、全開 ⇔ 全閉 60 秒)。閉じるとそのループの流れが絞られる
+    // 再循環ループの吸込弁・吐出弁 (電動、全開 ⇔ 全閉 60 秒)。吸込閉キャビ・吐出閉締切過熱監視
+    if (PPV && PPV.stepPumpGuard) {
+      for (var rl2 = 0; rl2 < 2; rl2++) {
+        (function (self, idx) {
+          var runR = !!(self.pumpOn[idx] && !self.pumpTripped && !self.loopTrip[idx] && self.pumpSpd[idx] > 0.05);
+          PPV.stepPumpGuard(self, 'rrp' + (idx + 1), dt, {
+            run: runR, suct: self.pvPos('rcS' + (idx + 1)), disch: self.pvPos('rcD' + (idx + 1)),
+            minFlow: 0, cavSec: 18, deadSec: 90, name: '再循環ポンプ RRP-' + 'AB'[idx],
+            onBreak: function () { self.loopTrip[idx] = true; self.pumpOn[idx] = false; }
+          });
+        })(this, rl2);
+      }
+    }
     this.loopV = [this.pvF('rcS1') * this.pvF('rcD1'), this.pvF('rcS2') * this.pvF('rcD2')];
     this.loopK = (this.loopF[0] * this.loopV[0] + this.loopF[1] * this.loopV[1]) / 2;
     // 流量調節弁 FCV: 自動では速度指令へ追随 (tau 5s)、手動では盤の開度を保持する。開度はループの実効回転に直列に入る
@@ -633,6 +647,14 @@
     var msLine = 0, msShut = 0;
     for (var ml = 1; ml <= 4; ml++) { var lpos = Math.min(this.pvPos('msivI' + ml), this.pvPos('msivO' + ml)); msLine += this.pvF('msivI' + ml) * this.pvF('msivO' + ml); if (lpos < 0.9) msShut++; }
     this.msivOpen = msLine / 4; this.msivShut = msShut;
+    if (PPV && PPV.stepWarm) {
+      var bsw = PPV.stepWarm(this, 'ms', dt, {
+        pUp: this.pressureMPa, tSteam: sat.tsatC,
+        byp: this.pvPos('msByp'), drn: this.pvPos('msDrn'), main: this.msivOpen,
+        name: '主蒸気管'
+      });
+      this._alarm('WATER_HAMMER', bsw.hammer > 0.2, '主蒸気管 ウォーターハンマー');
+    }
     // 流量: 揚程つり合いの目標へ流体慣性 (tau 1.2s) で追随
     this.flowFrac += (this._flowTarget() - this.flowFrac) * (1 - Math.exp(-dt / 1.2));
     this.flowFrac = clamp(this.flowFrac, 0.02, 1.3);
@@ -805,7 +827,23 @@
     var fvS = this._fv('valve.feedStuck'); if (fvS != null) this.feedValve = fvS;
     var fCapB = this._fv('feed.capacity');
     // 給水ポンプ 3 台 (定格の各 55%。BWR-5 のタービン駆動給水ポンプ。50% だと 2 台で余裕がなく、出力がわずかに 100% を超えると水位が下がり続ける) の吸込弁・吐出弁と、給水の A・B 系の出口弁 (電動)
-    var fwE = 0; for (var fp = 1; fp <= 3; fp++) fwE += (this.feedPumpOn && !this.feedPumpOn[fp - 1] ? 0 : 1) * this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);   // 停止中のポンプは弁が開いていても送らない
+    if (!this.fwpBroken) this.fwpBroken = [false, false, false];
+    var fwE = 0;
+    for (var fp = 1; fp <= 3; fp++) {
+      var fpOn = (!this.feedPumpOn || !!this.feedPumpOn[fp - 1]) && !this.fwpBroken[fp - 1];
+      if (PPV && PPV.stepPumpGuard) {
+        (function (self, idx) {
+          PPV.stepPumpGuard(self, 'fwp' + idx, dt, {
+            run: fpOn, suct: self.pvPos('fwpS' + idx), disch: self.pvPos('fwpD' + idx),
+            minFlow: self.pvPos('mfv'), cavSec: 18, deadSec: 90,
+            name: '給水ポンプ FWP-' + 'ABC'[idx - 1],
+            onBreak: function () { if (self.feedPumpOn) self.feedPumpOn[idx - 1] = false; self.fwpBroken[idx - 1] = true; }
+          });
+        })(this, fp);
+      }
+      fwE += (fpOn && !this.fwpBroken[fp - 1] ? 1 : 0) * this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);   // 停止中のポンプは弁が開いていても送らない
+    }
+    this._alarm('FWP_DAMAGE', this.fwpBroken[0] || this.fwpBroken[1] || this.fwpBroken[2], '給水ポンプ 破損');
     var fwCapV = Math.min(1, 0.55 * fwE / 1.15) * (this.pvF('fwL1') + this.pvF('fwL2')) / 2;
     // 復水ポンプが送れる量より多くは給水できない (bwr-bop がホットウェルと復水ポンプから計算)。復水が来なければ吸込圧力低で止まる
     var condAv = this.condAvailKgS == null ? Infinity : this.condAvailKgS;
@@ -953,7 +991,7 @@
       recircLoopTripped: this.loopTrip ? this.loopTrip.slice() : [false, false],
       recircLoopSpeed: this.pumpSpd ? this.pumpSpd.slice() : [this.pumpSpeed, this.pumpSpeed],
       recircPumpFast: this.pumpFast ? this.pumpFast.slice() : [true, true], recircLowSpeed: d.recircLowSpeed,
-      pv: JSON.parse(JSON.stringify(this.pv || {})), rcicRun: !!this.rcicRun, rcicKgS: this.rcicKgS || 0, srvManKgS: this.srvManKgS || 0, reliefKgS: this.reliefKgS || 0, loopV: (this.loopV || [1, 1]).slice(),
+      pv: this.pvSnap ? this.pvSnap() : {}, rcicRun: !!this.rcicRun, rcicKgS: this.rcicKgS || 0, srvManKgS: this.srvManKgS || 0, reliefKgS: this.reliefKgS || 0, loopV: (this.loopV || [1, 1]).slice(),
       feedTempC: this._feedTemp(), msivOpenFrac: this.msivOpen == null ? 1 : this.msivOpen,
       msivLinesOpen: 4 - (this.msivShut || 0),
       flowFrac: this.flowFrac, coreFlowKgS: ct.W,
@@ -984,13 +1022,42 @@
 
   var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
   // 配管操作の盤の弁 (GE BWR/5 にならう。US NRC GE BWR/4 Technology Manual 2.5 主蒸気・2.6 給水・2.4 再循環・2.7 RCIC)。秒は全開 ⇔ 全閉の時間
+  var bmsDp = function () { return this._pw && this._pw.ms ? this._pw.ms.dp : 0; };
   var PV = {};
-  [1, 2, 3, 4].forEach(function (k) { var iso = function (open) { return open && k <= (this.msivTripN || 0) ? 'MSIV 隔離信号 継続中' : null; }; PV['msivI' + k] = { open: 30, close: 4, lock: iso }; PV['msivO' + k] = { open: 30, close: 4, lock: iso }; PV['srv' + k] = { open: 1, close: 1, def: 0 }; });
-  [1, 2, 3].forEach(function (k) { PV['fwpS' + k] = { open: 30, close: 30 }; PV['fwpD' + k] = { open: 20, close: 20 }; });
-  PV.fwL1 = { open: 30, close: 30 }; PV.fwL2 = { open: 30, close: 30 };
-  [1, 2].forEach(function (k) { PV['rcS' + k] = { open: 60, close: 60 }; PV['rcD' + k] = { open: 60, close: 60 }; });
-  PV.rcicSt = { open: 10, close: 10, def: 0 }; PV.rcicInj = { open: 15, close: 15, def: 0 };
-  PPV.install(Simulator.prototype, PV);
+  [1, 2, 3, 4].forEach(function (k) {
+    var iso = function (open) {
+      if (!open) return null;
+      if (k <= (this.msivTripN || 0)) return 'MSIV 隔離信号 継続中';
+      var dp = this._pw && this._pw.ms ? this._pw.ms.dp : 0;
+      if (this.pressureMPa > 1.0 && dp > 0.5) return '前後差圧 高 (ΔP ' + dp.toFixed(2) + ' MPa — 暖管バイパスで均圧)';
+      return null;
+    };
+    PV['msivI' + k] = { open: 30, close: 4, pwr: 'IA', fail: 0, cold: 0, label: 'MSIV-' + k + ' 内側', dp: bmsDp, lock: iso };
+    PV['msivO' + k] = { open: 30, close: 4, pwr: 'IA', fail: 0, cold: 0, label: 'MSIV-' + k + ' 外側', dp: bmsDp, lock: iso };
+    PV['srv' + k] = { open: 1, close: 1, def: 0, cold: 0, pwr: 'DC', label: 'SRV-' + k + ' 逃し安全弁' };
+  });
+  PV.msByp = { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 暖管バイパス弁', dp: bmsDp };
+  PV.msDrn = { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 ドレン弁' };
+  PV.mfv = { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '給水 ミニマムフロー弁' };
+  [1, 2, 3].forEach(function (k) {
+    var ch = 'ABC'[k - 1];
+    PV['fwpS' + k] = { open: 30, close: 30, cold: 0, pwr: 'AC', label: 'FWP-' + ch + ' 吸込弁' };
+    PV['fwpD' + k] = { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'FWP-' + ch + ' 吐出弁' };
+  });
+  PV.fwL1 = { open: 30, close: 30, cold: 0, pwr: 'AC', label: '給水 A 系 出口弁' };
+  PV.fwL2 = { open: 30, close: 30, cold: 0, pwr: 'AC', label: '給水 B 系 出口弁' };
+  [1, 2].forEach(function (k) {
+    var ch = 'AB'[k - 1];
+    PV['rcS' + k] = { open: 60, close: 60, cold: 0, pwr: 'AC', label: '再循環 ' + ch + '系 吸込弁' };
+    PV['rcD' + k] = { open: 60, close: 60, cold: 0, pwr: 'AC', label: '再循環 ' + ch + '系 吐出弁' };
+  });
+  PV.rcicSt = { open: 10, close: 10, def: 0, cold: 0, pwr: 'DC', label: 'RCIC 蒸気入口弁' };
+  PV.rcicInj = { open: 15, close: 15, def: 0, cold: 0, pwr: 'DC', label: 'RCIC 注入弁' };
+  PPV.install(Simulator.prototype, PV, {
+    acLost: function () { return !!(this.acLost || (this._fhas && this._fhas('grid.loss') && this._fhas('edg.fail'))); },
+    dcLost: function () { return !!this.dcLost; },
+    iaLost: function () { return !!this.iaLost; }
+  });
   // RCIC 起動 (主操作盤の押ボタン): 蒸気入口弁と注入弁を開ける (実機の起動の順と同じ)
   Simulator.prototype.rcicStart = function () { this.valveCmd('rcicSt', true); this.valveCmd('rcicInj', true); this._event('RCIC_START', 'RCIC 起動'); };
   var PPSF = global.PPSFaults || (typeof require === 'function' ? require('./faults.js') : null);
@@ -1013,7 +1080,7 @@
     },
     onClear: function (e) { if (e._idx != null && this.loopTrip) this.loopTrip[e._idx] = false; },
     types: ['sensor', 'pump.trip', 'pump.degrade', 'recirc.trip', 'feed.heaterLoss', 'msiv.spuriousClose',
-      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'grid.loss', 'edg.fail']
+      'rod.scramFail', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'grid.loss', 'edg.fail', 'valve.stuck']
   });
 
   function createBWRSimulator(icId, opts) {

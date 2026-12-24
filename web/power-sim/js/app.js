@@ -56,7 +56,7 @@ function icDemand(id){return id==='cold_shutdown'||id==='hot_standby'?0:(id==='r
 var sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);
 var timeScale=(params.scale!==undefined&&!isNaN(parseFloat(params.scale)))?parseFloat(params.scale):1;
 var pumps=icPumps(currentIc);
-var rodAuto=false, rodGroup='ALL', rodSpeed='med', msivOpen=true, savedValve=1.0;
+var rodAuto=false, rodGroup='ALL', rodSpeed='med', msivOpen=(currentIc!=='cold_shutdown'), savedValve=1.0;
 // 発電所の残りの系統 (rbmk-bop.js)。立場(?role=)はメニューから選ばなくなった(2026-12-06 ユーザーの指示。いつも運転員)。古い URL のために受け付けだけ残す
 var ROLE_IDS=['op','shift','chief','manager'];
 var role=ROLE_IDS.indexOf(params.role)>=0?params.role:'op';
@@ -478,8 +478,8 @@ function doAct(act,el){
     case 'az-reset': sim.resetAZ(); break;
     case 'tg-trip': sim.tripTurbine(); break;
     case 'tg-reset': if(sim.resetTurbine)sim.resetTurbine(); else {sim.turbineTripped=false; sim._event&&sim._event('TG_RESET','TG復帰');} break;
-    case 'msiv-close': if(msivOpen){msivOpen=false;savedValve=s.turbineValve;sim.setTurbineValve(0)} break;
-    case 'msiv-open': if(!msivOpen){msivOpen=true;sim.setTurbineValve(savedValve)} break;
+    case 'msiv-close': if(msivOpen){msivOpen=false;if(bop)bop.msivOpen=false;savedValve=s.turbineValve;sim.setTurbineValve(0)} break;
+    case 'msiv-open': if(!msivOpen){var ml=bop&&bop.msivLock&&bop.msivLock(true);if(ml){flash(ml);break}msivOpen=true;if(bop)bop.msivOpen=true;sim.setTurbineValve(savedValve)} break;
     case 'tv-plus': sim.setTurbineValve(s.turbineValve+0.05); if(!msivOpen){savedValve=sim.turbineValve} break;
     case 'tv-minus': sim.setTurbineValve(Math.max(0,s.turbineValve-0.05)); if(!msivOpen){savedValve=sim.turbineValve} break;
     case 'demand-500': case 'demand-750': case 'demand-1000': demandMW=+act.split('-')[1]; sim.setGridDemandMW(demandMW); break;
@@ -510,7 +510,7 @@ document.addEventListener('click',function(e){
   var ao=t.closest('[data-ackone]'); if(ao){acked[ao.dataset.ackone]=1;if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ack',id:ao.dataset.ackone});render();return}
   var vb=t.closest('#tabs [data-view]'); if(vb){setView(vb.dataset.view);return}
   var sc=t.closest('[data-scale]'); if(sc){timeScale=parseFloat(sc.dataset.scale);$$('[data-scale]').forEach(function(b){b.classList.toggle('sel',b===sc)});syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'scale',value:timeScale});return}
-  var ic=t.closest('[data-ic]'); if(ic){btClear();currentIc=ic.dataset.ic;sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
+  var ic=t.closest('[data-ic]'); if(ic){btClear();currentIc=ic.dataset.ic;msivOpen=(currentIc!=='cold_shutdown');sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
 });
 // 調節弁の「＋」「－」(「開」「閉」)は、押している間だけ弁が動く(全開 ⇔ 全閉 30 秒・rbmk-bop.js)。
 // 2026-12-07 ユーザーの指示「調節弁は押している間だけ動く」。押した時に cv-<弁>-open/close、離した時に cv-stop を送る(マルチでも同じ操作として届く)

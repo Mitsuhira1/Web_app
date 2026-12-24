@@ -13,6 +13,9 @@ function last(sim) { var e = sim.events || []; return e.length ? e[e.length - 1]
 
 (function () {
   var s = B.createSimulator('bwr1100', 'cold_shutdown'), st;
+  ['rcS1', 'rcD1', 'rcS2', 'rcD2', 'fwpS1', 'fwpD1', 'fwpS2', 'fwpD2', 'fwpS3', 'fwpD3', 'fwL1', 'fwL2', 'msivI1', 'msivO1', 'msivI2', 'msivO2', 'msivI3', 'msivO3', 'msivI4', 'msivO4']
+    .forEach(function (v) { s.valveCmd(v, true); });
+  run(s, 65);
   s.setRecircSpeed(0.45); s.startRecircPump(0); s.startRecircPump(1); s.startFeedPump(2);
   st = run(s, 60);
   check('起動は低速 25%(速度指令 45% によらない)', Math.abs(st.recircLoopSpeed[0] - 0.25) < 0.01 && !st.recircPumpFast[0], st.recircLoopSpeed.map(function (v) { return v.toFixed(2); }).join('/'));

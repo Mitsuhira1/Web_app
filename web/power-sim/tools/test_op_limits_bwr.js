@@ -12,6 +12,9 @@ function check(name, ok, info) { console.log((ok ? 'ok ' : 'NG ') + name + (info
 function mk() {
   var sim = sb.PowerPlantSimBWR.createSimulator('cold_shutdown'), b = new sb.BwrBOP.BwrBOP(sim, 'cold_shutdown');
   b.act('rhr-stop-1'); b.act('rhr-mode-off');   // 冷態停止は RHR-A が停止時冷却で運転中。昇温の前に止める (2026-12-22 から SDC が炉水を冷やす)
+  ['rcS1', 'rcD1', 'rcS2', 'rcD2', 'fwpS3', 'fwpD3', 'fwL1', 'fwL2', 'msivI1', 'msivO1', 'msivI2', 'msivO2', 'msivI3', 'msivO3', 'msivI4', 'msivO4']
+    .forEach(function (v) { sim.valveCmd(v, true); });
+  for (var w = 0; w < 65; w++) b.step(1, 1);
   sim.setRecircSpeed(0.45); sim.startRecircPump(0); sim.startRecircPump(1);
   for (var i = 0; i < 60; i++) b.step(1, 1);
   sim.startFeedPump(2);

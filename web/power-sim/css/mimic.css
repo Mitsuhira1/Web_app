@@ -63,9 +63,9 @@
 #view-pipe .pp-leg i{display:inline-block;width:15px;height:6px;border:1px solid #141614;border-radius:1px}
 #view-pipe .pp-body{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1}
 #view-pipe .pp-mwrap{position:relative;flex:1 1 auto;min-height:0;width:100%;overflow:hidden;background:#3f4448;border:1px solid #222524;box-sizing:border-box}
-#view-pipe .pp-console{flex:none;height:214px;display:grid;grid-template-columns:442px minmax(220px,1fr) 404px;gap:6px;min-width:0}
-#view-pipe .pp-console.has-ma1{grid-template-columns:442px minmax(200px,1fr) 416px}
-#view-pipe .pp-console.has-ma3{grid-template-columns:442px minmax(220px,1fr) 326px}
+#view-pipe .pp-console{flex:none;height:214px;display:grid;grid-template-columns:442px minmax(200px,1fr) 416px;gap:6px;min-width:0}
+#view-pipe .pp-console.has-ma1{grid-template-columns:442px minmax(180px,1fr) 456px}
+#view-pipe .pp-console.has-ma3{grid-template-columns:442px minmax(180px,1fr) 510px}
 #view-pipe .pp-console.has-ma7{grid-template-columns:442px 1fr}
 /* コンソール内のパネル枠・銘板・タグ番号を全号機で 1号機仕様に統一 */
 #view-pipe .pp-console .panel{
@@ -99,12 +99,12 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #view-pipe .pp-rbox{flex:1 1 auto;min-height:0;border:2px solid #2b2d2a;background:#f3eedc;box-shadow:inset 0 2px 5px rgba(0,0,0,.35);position:relative;overflow:hidden}
 #view-pipe .pp-rbox canvas{width:100%;height:100%;display:block}
 /* 右ブロック: 弁状態一覧・40x40条件灯・調節計 */
-#view-pipe .pp-rbody{display:flex;flex-direction:column;flex:1;min-height:0;justify-content:space-between;gap:5px}
+#view-pipe .pp-rbody{display:flex;flex-direction:column;flex:1;min-height:0;justify-content:space-between;gap:3px}
 #view-pipe .pp-rbody.split{flex-direction:row;align-items:stretch;gap:7px}
-#view-pipe .pp-rcol{display:flex;flex-direction:column;flex:1;min-width:0;justify-content:space-between;gap:4px}
-#view-pipe .pp-vlist{display:grid;grid-template-columns:1fr 1fr;gap:4px 5px}
+#view-pipe .pp-rcol{display:flex;flex-direction:column;flex:1;min-width:0;justify-content:space-between;gap:3px}
+#view-pipe .pp-vlist{display:grid;grid-template-columns:1fr 1fr;gap:2px 4px}
 #view-pipe .pp-vlist.col1{grid-template-columns:1fr}
-#view-pipe .pp-vitem{display:flex;align-items:center;gap:4px;background:#c8cabf;border:1px solid #484b44;padding:2px 4px;min-width:0}
+#view-pipe .pp-vitem{display:flex;align-items:center;gap:4px;background:#c8cabf;border:1px solid #484b44;padding:1px 4px;min-width:0}
 #view-pipe .pp-vitem.span2{grid-column:1 / -1}
 #view-pipe .pp-vitem .vdot{width:10px;height:10px;border:1.5px solid #151715;flex:none;background:#33493a}
 #view-pipe .pp-vitem .vdot.is-o{background:#ff5236}
@@ -172,4 +172,40 @@ body.sim-mobile #view-pipe .pp-leg{margin-left:0;flex-wrap:wrap;gap:4px 8px}
 body.sim-mobile #view-pipe .pp-mwrap{height:auto !important;aspect-ratio:1264 / 400;min-height:105px;flex:none !important}
 body.sim-mobile #view-pipe .pp-console{grid-template-columns:1fr !important;height:auto !important}
 body.sim-mobile #view-pipe .pp-console .pp-dials{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
-body.sim-mobile #view-pipe .pp-rbox{min-height:140px}
+.mm .vt.sel .vt-sel{opacity:1}
+#view-pipe .pp-vitem{cursor:pointer}
+#view-pipe .pp-vitem.sel{background:#e4e1cc;border-color:#b88a12;box-shadow:inset 0 0 0 1px #c9a227}
+#view-pipe .pp-vctl{display:flex;flex-direction:column;gap:2px;background:#bdbeb3;border:1px solid #3c3f39;padding:2px 5px;flex:none;box-sizing:border-box;min-width:0}
+#view-pipe .pp-vctl-r1{display:flex;align-items:center;gap:4px;min-width:0}
+#view-pipe .pp-vctl-nm{font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:10.5px;line-height:13px;color:#121412;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-pipe .pp-vctl-pwr{font-family:Consolas,"Courier New",monospace;font-size:9px;line-height:12px;padding:0 3px;background:#2b2e2a;color:#e6e4d8;border:1px solid #141614;flex:none;white-space:nowrap}
+#view-pipe .pp-vctl-pwr.lost{background:#a82419;color:#fff}
+#view-pipe .pp-vctl-dig{width:62px !important;flex:none;box-sizing:border-box}
+#view-pipe .pp-vctl-dp{font-family:Consolas,"Courier New",monospace;font-size:9.5px;line-height:12px;color:#1a1c19;background:#d8d7c8;border:1px solid #595c54;padding:1px 3px;flex:none;white-space:nowrap}
+#view-pipe .pp-vctl-dp.hi{background:#e6be58;color:#141414;border-color:#7a5208}
+#view-pipe .pp-vctl-r2{display:flex;align-items:center;gap:4px;min-width:0}
+#view-pipe .pp-rbody.split .pp-vctl-r2{flex-wrap:wrap;gap:2px 3px}
+#view-pipe .pp-rbody.split .pp-vctl-il{flex:1 1 100%}
+#view-pipe .pp-vctl-btns{display:flex;gap:3px;flex:none}
+.sim-page #simStage #view-pipe .pp-vctl-btns button,#view-pipe .pp-vctl-btns button{height:20px;min-width:32px;padding:0 5px;font-size:10.5px;line-height:1;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;background:#d8d7cb;color:#141614;border:1px solid #2b2e2a;border-radius:2px;cursor:pointer;box-sizing:border-box}
+#view-pipe .pp-rbody.split .pp-vctl-btns button:is(#_,*):is(#_,*){height:24px !important;min-height:0 !important;padding:0 5px !important;line-height:20px !important}
+.sim-page #simStage #view-pipe .pp-vctl-btns button.on-o,#view-pipe .pp-vctl-btns button.on-o{background:#e0412b;color:#fff;border-color:#5a160c}
+.sim-page #simStage #view-pipe .pp-vctl-btns button.on-c,#view-pipe .pp-vctl-btns button.on-c{background:#2d8b46;color:#fff;border-color:#134220}
+.sim-page #simStage #view-pipe .pp-vctl-btns button.on-m,#view-pipe .pp-vctl-btns button.on-m{background:#d99a1e;color:#141614;border-color:#644406}
+.sim-page #simStage #view-pipe .pp-vctl-btns button.blk,#view-pipe .pp-vctl-btns button.blk{animation:mmLpR 1s steps(1,end) infinite}
+#view-pipe .pp-vctl-il{flex:1;min-width:0;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:9.5px;line-height:12px;padding:1px 4px;background:#cfd2c6;border:1px solid #5c5f57;color:#1b4d27;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-pipe .pp-vctl-il.ng{background:#e8c584;border-color:#8a510c;color:#4a1a05}
+#view-pipe .pp-vctl-il.err{background:#e08a7e;border-color:#7d1c13;color:#2b0502}
+#view-pipe .pp-console .pp-vlist{max-height:78px;overflow-y:auto}
+#view-pipe .pp-console.has-ma7 .pp-rbody.split{flex-direction:row;align-items:stretch;gap:7px}
+#view-pipe .pp-console.has-ma7 .pp-rcol{flex:0 0 238px;min-width:0}
+body.sim-mobile .has-sysbar{height:auto !important;min-height:0}
+body.sim-mobile #view-pipe .pp-vctl-r1,body.sim-mobile #view-pipe .pp-vctl-r2{flex-wrap:wrap}
+body.sim-mobile #view-pipe .pp-rbody.split,
+body.sim-mobile #view-pipe .pp-console.has-ma7 .pp-rbody.split{flex-direction:column !important;gap:6px}
+body.sim-mobile #view-pipe .pp-rcol,
+body.sim-mobile #view-pipe .pp-console.has-ma7 .pp-rcol{flex:none !important;width:100% !important}
+body.sim-mobile #view-pipe .pp-console .pp-vlist{max-height:none;overflow-y:visible}
+body.sim-mobile #view-pipe .pp-console .pp-rbox{min-height:140px}
+
+

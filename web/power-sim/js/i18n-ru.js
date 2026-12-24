@@ -194,7 +194,23 @@
     "UPPER LEVEL": "УР. ВБ", "NET HEAD": "НАПОР", "TOTAL FLOW": "ОБЩ. РАСХ.", "PENSTOCK 1": "ВОДОВОД 1", "PENSTOCK 2": "ВОДОВОД 2", "PENSTOCK 3": "ВОДОВОД 3", "INLET V": "ЗАТВОР", "PUMP-TURBINE": "НАСОС-ТУРБИНА", "DRAFT GATE": "ЩИТ НБ",
     "UNIT 1 IV": "АГР. 1 ЗАТВ.", "UNIT 2 IV": "АГР. 2 ЗАТВ.", "UNIT 3 IV": "АГР. 3 ЗАТВ.", "UNIT 4 IV": "АГР. 4 ЗАТВ.", "UNIT 5 IV": "АГР. 5 ЗАТВ.", "UNIT 6 IV": "АГР. 6 ЗАТВ.",
     "GEN MODE": "ГЕН. РЕЖ.", "PUMP MODE": "НАС. РЕЖ.", "IV OPEN": "ЗАТВ. ОТКР", "GATE OPEN": "ЩИТ ОТКР", "SURGE WARN": "ГИДРОУД.",
-    "TO SG": "К ПГ", "FROM COLD LEG": "ОТ ХОЛ. НИТКИ", "TO COLD LEG": "К ХОЛ. НИТКЕ", "IP/LP": "ЦСД/ЦНД"
+    "TO SG": "К ПГ", "FROM COLD LEG": "ОТ ХОЛ. НИТКИ", "TO COLD LEG": "К ХОЛ. НИТКЕ", "IP/LP": "ЦСД/ЦНД",
+    "DRAIN V": "ДРЕНАЖ", "MIN FLOW V": "РЕЦИРК. ПЭН", "WARMUP BYP": "БАЙП. ПРОГР.",
+    "FUEL VENT V": "СБРОС ГАЗА", "FUEL VENT V (DBB)": "СБРОС ГАЗА (DBB)",
+    "VALVE CTRL / COND": "КЛАП. / УСЛОВ.", "SYSTEM INST": "ПРИБ. СИСТ.", "SYSTEM REC": "РЕГ. СИСТ.",
+    "PERMIT": "РАЗРЕШЕНО", "FAULT: VALVE STUCK": "ОТКАЗ: ЗАКЛИНИВ.",
+    "MS DRAIN V": "ДРЕНАЖ ПАРА", "MS WARMUP BYP": "БАЙПАС ПРОГР.", "MS LINE DRAIN V": "ДРЕНАЖ ПАРОПР.",
+    "FW MIN FLOW V": "РЕЦИРК. ПЭН", "BFP MIN FLOW V": "РЕЦИРК. ПЭН", "MFP-1 MIN FLOW V": "РЕЦИРК. ПЭН-1", "MFP-2 MIN FLOW V": "РЕЦИРК. ПЭН-2",
+    "HP WARMUP BYP": "БАЙПАС ВД", "PORV-1 BLOCK V": "ОТСЕЧ. ПК-1", "PORV-2 BLOCK V": "ОТСЕЧ. ПК-2",
+    "PORV-1 RELIEF V": "ПК КД-1", "PORV-2 RELIEF V": "ПК КД-2",
+    "RCIC INJ V": "ВПРЫСК RCIC", "RCIC STM IN V": "ПАР НА RCIC", "TDAFP STM IN V": "ПАР НА ТПН",
+    "LINE A OUT V": "ЛИН. A ВЫХ.", "LINE B OUT V": "ЛИН. B ВЫХ.",
+    "ERV-1 RELIEF": "ИПУ ERV-1", "ERV-2 RELIEF": "ИПУ ERV-2",
+    "BFP-A SUCT V": "ПЭН-A ВСАС", "BFP-A DISCH V": "ПЭН-A НАП.", "BFP-B SUCT V": "ПЭН-B ВСАС", "BFP-B DISCH V": "ПЭН-B НАП.",
+    "BFP-C SUCT V": "ПЭН-C ВСАС", "BFP-C DISCH V": "ПЭН-C НАП.",
+    "MFP-1 SUCT V": "ПЭН-1 ВСАС", "MFP-1 DISCH V": "ПЭН-1 НАП.", "MFP-2 SUCT V": "ПЭН-2 ВСАС", "MFP-2 DISCH V": "ПЭН-2 НАП.",
+    "CW-1 DISCH V": "ЦН-1 НАП.", "CW-2 DISCH V": "ЦН-2 НАП.", "TO DA": "В ДЕАЭРАТОР",
+    "P-1 SUCT": "ГЦН-1 ВСАС", "P-1 DISCH": "ГЦН-1 НАП.", "P-5 SUCT": "ГЦН-5 ВСАС", "P-5 DISCH": "ГЦН-5 НАП."
   });
   Object.assign(W, { EMERG: "АВАР.", SUCT: "ВСАС.", REC: "РЕГ.", INST: "ПРИБ.", OK: "НОРМ.", RDY: "ГОТОВ", PENET: "ПРОХ." });
   var KEYS = Object.keys(PH).sort(function (a, b) { return b.length - a.length; });
