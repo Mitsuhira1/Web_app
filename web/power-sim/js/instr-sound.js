@@ -43,10 +43,11 @@
       '<div><span class="lab">分周</span><span class="brow">' + DIVT.map(function (t, i) { return '<button type="button" data-cntdiv="' + i + '">' + t + '</button>'; }).join('') + '</span></div>';
     var html = '<div class="panel fix cntpan"><div class="pttl"><span class="mp">計数音</span> <span class="tagplate">' + CNT.tag + '</span></div><div class="pps-cells">' + cells + '</div></div>';
     if (PLANT === 'rbmk' || PLANT === 'pwr' || PLANT === 'bwr') {   // 1〜3号機: 左下。2・3号機は全幅の記録計の左の 1 列を空けて置く
-      var g = document.querySelector('#view-nis .g3n'); if (!g) return;
+      var pk = document.querySelector('#view-nis .pkc'), g = pk || document.querySelector('#view-nis .g3n'); if (!g) return;
       g.insertAdjacentHTML('beforeend', html);
       var me = g.lastElementChild;
-      if (PLANT === 'rbmk') me.style.cssText = 'grid-area:4/1;align-self:start';
+      if (pk) me.classList.add('v-nis');   // 欄を積む画面(css/pack.css)は、左の列の一番下に足すだけ
+      else if (PLANT === 'rbmk') me.style.cssText = 'grid-area:4/1;align-self:start';
       else { var rc = me.previousElementSibling; rc.style.gridColumn = '2/-1'; rc.style.gridRow = '3'; me.style.cssText = 'grid-area:3/1'; }
     } else {   // 4〜7号機: この枠の下(4号機は左の列に空きが無いので、まん中の列)
       var after = { bn800: '13-48', candu6: '12-31', vver1200: '13-82', gthtr300: '13-82' }[PLANT];

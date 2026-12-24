@@ -21,3 +21,13 @@
 .pkr>.panel:is(#_,*){flex:1 1 0 !important;min-width:0;width:auto !important;height:auto !important;min-height:0 !important;margin:0 !important}
 .pkrow{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
 .pkrow>.kv2col{flex:0 1 480px;margin:0}
+/* タービン・復水の画面: 昇速の欄と 5 組のボタンが 1280 の幅でも折り返さないように */
+.pkc:has(.spd-wrap):is(#_,*){min-width:431px}
+.pkc .spd-left>.pps-cells:is(#_,*):is(#_,*){column-gap:4px !important}
+.pkc>.panel:has(.genlow):is(#_,*){padding-bottom:18px}   /* 遮断器の取っ手が欄の外へ出ないように */
+.pkc>.panel>.genlow:is(#_,*){flex:1 0 auto}
+/* 小さい記録計が大きくなりすぎない(残りはほかの欄へ) */
+.pkc:has(>.mrecp.cap)>.panel:is(#_,*):not(.mrecp){flex:1 0 auto !important}
+.pkc>.panel.mrecp.cap:is(#_,*){flex:0 0 230px !important}
+/* 記録・保守: 現場報告・警報履歴・記録計の欄を、列の下まで伸ばす */
+#view-aux.pka .col>.panel.grow:is(#_,*):is(#_,*){flex:1 1 0 !important;height:auto !important}

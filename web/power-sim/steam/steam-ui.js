@@ -53,7 +53,24 @@
     { k: 'sox',   label: '出口SOx',    color: '#4a5568', get: function (p) { return p.sox; },   lo: 0,    hi: 100,  dec: 0, unit: 'ppm' },
     { k: 'dust',  label: 'ばいじん',   color: '#7a4b1e', get: function (p) { return p.dust; },  lo: 0,    hi: 30,   dec: 1, unit: 'mg' },
     { k: 'vac',   label: '復水器真空', color: '#1b6d85', get: function (p) { return p.vac; },   lo: 0,    hi: 100,  dec: 0, unit: 'kPa' },
-    { k: 'ph',    label: '缶水pH',     color: '#1e6b52', get: function (p) { return p.ph; },    lo: 7.5,  hi: 10.8, dec: 1, unit: 'pH' }
+    { k: 'ph',    label: '缶水pH',     color: '#1e6b52', get: function (p) { return p.ph; },    lo: 7.5,  hi: 10.8, dec: 1, unit: 'pH' },
+    { k: 'fuelTph', label: '給炭量', color: '#0f5c8a', get: function (p) { return p.fuelTph; }, lo: 0, hi: 280, dec: 0, unit: 't/h' },
+    { k: 'avgBunk', label: 'バンカ残量', color: '#9a3412', get: function (p) { return p.avgBunk; }, lo: 0, hi: 100, dec: 0, unit: '%' },
+    { k: 'maxMillT', label: 'ミル出口温', color: '#5b7f1a', get: function (p) { return p.maxMillT; }, lo: 0, hi: 110, dec: 0, unit: '℃' },
+    { k: 'co', label: '未燃 CO', color: '#7b5ea7', get: function (p) { return p.co; }, lo: 0, hi: 500, dec: 0, unit: 'ppm' },
+    { k: 'gahDp', label: 'GAH 差圧', color: '#a86b00', get: function (p) { return p.gahDp; }, lo: 0, hi: 5, dec: 1, unit: 'kPa' },
+    { k: 'gahAirT', label: '予熱空気温', color: '#3a6ea5', get: function (p) { return p.gahAirT; }, lo: 0, hi: 360, dec: 0, unit: '℃' },
+    { k: 'gahFoul', label: 'GAH 汚れ', color: '#c2410c', get: function (p) { return p.gahFoul; }, lo: 0, hi: 80, dec: 0, unit: '%' },
+    { k: 'flueT', label: '排ガス温度', color: '#2f855a', get: function (p) { return p.flueT; }, lo: 80, hi: 220, dec: 0, unit: '℃' },
+    { k: 'shm', label: '過熱器管壁', color: '#8b1e3f', get: function (p) { return p.shm; }, lo: 0, hi: 650, dec: 0, unit: '℃' },
+    { k: 'shsp', label: 'SH 減温水', color: '#20639b', get: function (p) { return p.shsp; }, lo: 0, hi: 140, dec: 0, unit: 't/h' },
+    { k: 'po4', label: 'リン酸塩', color: '#6b4f9d', get: function (p) { return p.po4; }, lo: 0, hi: 15, dec: 0, unit: 'mg/L' },
+    { k: 'foulPct', label: 'ボイラ汚れ', color: '#5f6f52', get: function (p) { return p.foulPct; }, lo: 0, hi: 25, dec: 0, unit: '%' },
+    { k: 'daL', label: '脱気器水位', color: '#b8860b', get: function (p) { return p.daL; }, lo: 0, hi: 3.2, dec: 1, unit: 'm' },
+    { k: 'hw', label: 'ホットウェル', color: '#1f4e5f', get: function (p) { return p.hw; }, lo: -400, hi: 400, dec: 0, unit: 'mm' },
+    { k: 'feedTph', label: '給水流量', color: '#7a4b1e', get: function (p) { return p.feedTph; }, lo: 0, hi: 2400, dec: 0, unit: 't/h' },
+    { k: 'metT', label: '金属温度', color: '#4a5568', get: function (p) { return p.metT; }, lo: 0, hi: 600, dec: 0, unit: '℃' },
+    { k: 'slip', label: 'NH₃ スリップ', color: '#8a5a14', get: function (p) { return p.slip; }, lo: 0, hi: 15, dec: 1, unit: 'ppm' }
   ];
   var auxTrendOn = { mw: true, dp: true, mst: true, nox: true };
 
@@ -224,7 +241,7 @@
       });
     }
 
-    // 3. 12ch 自由選択記録計
+    // 3. 29ch 自由選択記録計
     var tp = $('#trendPick');
     if (tp) {
       tp.innerHTML = AUX_TRENDS.map(function (t) {
@@ -610,51 +627,15 @@
             + '<td class="numv">' + fmt(m.flamePct, 0) + '</td></tr>';
         }).join(''));
       }
-      drawTrend($('#trendMillC'), [
-        { get: function (p) { return p.fuelTph; },  lo: 0, hi: 280, dec: 0, unit: 't/h', color: '#b8321f' },
-        { get: function (p) { return p.avgBunk; },  lo: 0, hi: 100, dec: 0, unit: '炭%', color: '#27407e' },
-        { get: function (p) { return p.maxMillT; }, lo: 0, hi: 110, dec: 0, unit: '℃',   color: '#2d7a36' },
-        { get: function (p) { return p.beff; },     lo: 80, hi: 95, dec: 0, unit: '効%', color: '#8a5a14' }
-      ]);
       drawTrend($('#trendDraftC'), [
         { get: function (p) { return p.draft; },   lo: -400, hi: 300, dec: 0, unit: 'Pa',  color: '#b8321f' },
-        { get: function (p) { return p.o2; },      lo: 0,    hi: 10,  dec: 1, unit: 'O2%', color: '#27407e' },
-        { get: function (p) { return p.fuelTph; }, lo: 0,    hi: 280, dec: 0, unit: 't/h', color: '#2d7a36' },
-        { get: function (p) { return p.co; },      lo: 0,    hi: 500, dec: 0, unit: 'CO',  color: '#8a5a14' }
-      ]);
-      drawTrend($('#trendGahC'), [
-        { get: function (p) { return p.gahDp; },   lo: 0, hi: 5,   dec: 1, unit: 'kPa', color: '#b8321f' },
-        { get: function (p) { return p.gahAirT; }, lo: 0, hi: 360, dec: 0, unit: '℃',   color: '#27407e' },
-        { get: function (p) { return p.gahFoul; }, lo: 0, hi: 80,  dec: 0, unit: '汚%', color: '#2d7a36' },
-        { get: function (p) { return p.flueT; },   lo: 80, hi: 220, dec: 0, unit: '排℃', color: '#8a5a14' }
-      ]);
-    }
-    if (activeView === 'boil') {
-      drawTrend($('#trendSprC'), [
-        { get: function (p) { return p.mst; },  lo: 0, hi: 600, dec: 0, unit: 'SH℃', color: '#b8321f' },
-        { get: function (p) { return p.rht; },  lo: 0, hi: 600, dec: 0, unit: 'RH℃', color: '#27407e' },
-        { get: function (p) { return p.shm; },  lo: 0, hi: 650, dec: 0, unit: '管℃', color: '#2d7a36' },
-        { get: function (p) { return p.shsp; }, lo: 0, hi: 140, dec: 0, unit: 't/h', color: '#8a5a14' }
-      ]);
-      drawTrend($('#trendChemC'), [
-        { get: function (p) { return p.ph; },      lo: 7.5, hi: 10.8, dec: 1, unit: 'pH',  color: '#b8321f' },
-        { get: function (p) { return p.po4; },     lo: 0,   hi: 15,   dec: 0, unit: 'PO4', color: '#27407e' },
-        { get: function (p) { return p.foulPct; }, lo: 0,   hi: 25,   dec: 0, unit: '汚%', color: '#2d7a36' },
-        { get: function (p) { return p.flueT; },   lo: 80,  hi: 220,  dec: 0, unit: '排℃', color: '#8a5a14' }
-      ]);
-      drawTrend($('#trendBoilC'), [
-        { get: function (p) { return p.dp; },  lo: 0,    hi: 22,  dec: 1, unit: 'MPa', color: '#b8321f' },
-        { get: function (p) { return p.dl; },  lo: -300, hi: 300, dec: 0, unit: 'mm',  color: '#27407e' },
-        { get: function (p) { return p.mst; }, lo: 0,    hi: 600, dec: 0, unit: 'SH℃', color: '#2d7a36' },
-        { get: function (p) { return p.rht; }, lo: 0,    hi: 600, dec: 0, unit: 'RH℃', color: '#8a5a14' }
+        { get: function (p) { return p.o2; },      lo: 0,    hi: 10,  dec: 1, unit: 'O2%', color: '#27407e' }
       ]);
     }
     if (activeView === 'feed') {
       drawTrend($('#trendFeedC'), [
-        { get: function (p) { return p.dl; },      lo: -300, hi: 300,  dec: 0, unit: 'mm',  color: '#b8321f' },
-        { get: function (p) { return p.daL; },     lo: 0,    hi: 3.2,  dec: 1, unit: 'DA',  color: '#27407e' },
-        { get: function (p) { return p.hw; },      lo: -400, hi: 400,  dec: 0, unit: 'HW',  color: '#2d7a36' },
-        { get: function (p) { return p.feedTph; }, lo: 0,    hi: 2400, dec: 0, unit: 't/h', color: '#8a5a14' }
+        { get: function (p) { return p.dl; },  lo: -300, hi: 300, dec: 0, unit: 'mm',  color: '#b8321f' },
+        { get: function (p) { return p.feedTph; }, lo: 0,    hi: 2400, dec: 0, unit: 't/h', color: '#27407e' }
       ]);
     }
     if (activeView === 'turb') {
@@ -663,18 +644,14 @@
       var nd = $('#syncNeedle');
       if (nd) nd.setAttribute('transform', 'rotate(' + (tb.brk ? 0 : tb.phase).toFixed(1) + ' 50 50)');
       drawTrend($('#trendTurbC'), [
-        { get: function (p) { return p.rpm; },  lo: 0, hi: 3600, dec: 0, unit: 'rpm', color: '#b8321f' },
         { get: function (p) { return p.vac; },  lo: 0, hi: 100,  dec: 0, unit: 'kPa', color: '#27407e' },
-        { get: function (p) { return p.metT; }, lo: 0, hi: 600,  dec: 0, unit: '℃',   color: '#2d7a36' },
-        { get: function (p) { return p.mw; },   lo: 0, hi: 700,  dec: 0, unit: 'MW',  color: '#8a5a14' }
+        { get: function (p) { return p.metT; }, lo: 0, hi: 600,  dec: 0, unit: '℃',   color: '#2d7a36' }
       ]);
     }
     if (activeView === 'aqcs') {
       drawTrend($('#trendAqcsC'), [
         { get: function (p) { return p.nox; },  lo: 0, hi: 150, dec: 0, unit: 'NOx', color: '#b8321f' },
-        { get: function (p) { return p.sox; },  lo: 0, hi: 100, dec: 0, unit: 'SOx', color: '#27407e' },
-        { get: function (p) { return p.dust; }, lo: 0, hi: 30,  dec: 1, unit: 'mg',  color: '#2d7a36' },
-        { get: function (p) { return p.slip; }, lo: 0, hi: 15,  dec: 1, unit: 'NH3', color: '#8a5a14' }
+        { get: function (p) { return p.sox; },  lo: 0, hi: 100, dec: 0, unit: 'SOx', color: '#27407e' }
       ]);
     }
     if (activeView === 'aux') {

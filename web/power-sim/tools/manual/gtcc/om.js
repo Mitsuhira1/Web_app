@@ -2,7 +2,7 @@
 "use strict";
 const F = require("./figs.js"), LD = F.D.load;
 module.exports = ({ h, p, L, tbl, fig, draw }) => {
-  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-GTCC-" + no, title, rev: 7, blocks });
+  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-GTCC-" + no, title, rev: 8, blocks });
 
   add("01", "総則・主要仕様", [
     h("目的"), p("9号機の運転に必要な制限、設備、盤、保護の設定値を定める。操作の順序は OP（起動・停止）、ARP（警報処置）、EOP（非常時）の各手順書による。"),
