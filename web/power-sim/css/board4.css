@@ -191,3 +191,4 @@ body.ppstd #views.b4 .b4p .ngrp>.nsc:is(#_,*):is(#_,*){display:none}
 body.sim-mobile #views.b4 .b4p .pttl>.tleg:is(#_,*):is(#_,*):is(#_,*):is(#_,*){display:flex !important;flex-flow:row nowrap;flex:none;width:auto;height:auto;gap:6px}
 body.sim-mobile #views.b4 .b4p .pttl:has(>.tleg)>.mp:is(#_,*):is(#_,*):is(#_,*){flex:1 1 0;min-width:60px}
 body.sim-mobile #views.b4 .b4p .b4m:has(.pps-pistol):is(#_,*):is(#_,*):is(#_,*){padding-bottom:38px !important}
+body.sim-mobile #views.b4 .b4p .b4m.pps-pistol:is(#_,*):is(#_,*):is(#_,*){height:114px}
