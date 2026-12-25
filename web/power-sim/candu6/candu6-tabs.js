@@ -139,7 +139,7 @@
   pri += '<div class="panel grow">' + ttl('減速材 (重水)', '35-01') + strip('35-02', '減速材 温度', 'tMod', 40, 100, '℃', rzH(78)) + strip('35-03', '減速材 毒物', 'modP', 0, 100, '%') +
     strip('35-04', 'SDS2 毒物', 'sds2', 0, 100, '%') + '<div class="pps-cells">' + cell('減速材 浄化', 'pur-on', '入', 'purOn', 'pur-off', '切', 'purOff') +
     cell('毒物 添加', 'poi-on', '入', 'poiOn', 'poi-off', '切', 'poiOff') +
-    '<div><span class="lab">保証停止</span><span class="grow">' + ind('保証', 'gssOn') + '</span><button data-bact="gss-set" data-bo="gssS">投入</button><button data-bact="gss-rel" data-bo="gssR">解除</button></div></div></div></div>';
+    '<div data-u="5"><span class="lab">保証停止</span><span class="grow">' + ind('保証', 'gssOn') + '</span><button data-bact="gss-set" data-bo="gssS">投入</button><button data-bact="gss-rel" data-bo="gssR">解除</button></div></div></div></div>';
   pri += '</div></div>';
 
   /* ---- SG・給水 ---- */
@@ -240,7 +240,7 @@
   saf += '<div class="panel fix">' + ttl('SDS2 毒物注入', '63-22') + strip('63-23', '減速材の毒物', 'sds2', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">SDS2</span><span class="grow">' + ind('作動', 's2On', 'rd') + ind('待機', 's2Rdy', 'gn') + '</span></div>' +
     '<div data-u="3"><span class="lab">SDS2 手動</span><span class="brow b2"><button data-bact="sds2">SDS2 手動</button></span></div>' +
-    '<div><span class="lab">SDS2 復帰</span><span class="brow b2"><button data-bact="rst2">復帰</button></span></div>' +
+    '<div data-u="3"><span class="lab">SDS2 復帰</span><span class="brow b2"><button data-bact="rst2">復帰</button></span></div>' +
     cell('減速材 浄化', 'pur-on', '入', 'purOn', 'pur-off', '切', 'purOff') + '</div><div class="pps-cells">' + chTest(2, 'GHJ') + '</div></div>';
   saf += '<div class="panel fix">' + ttl('出力降下 (RRS)', '63-31') + '<div class="pps-cells"><div><span class="lab">状態</span><span class="grow">' + ind('セット バック', 'sbOn') + ind('ステップ バック', 'stbOn', 'rd') + '</span></div></div>' +
     strip('63-32', '出力目標', 'pSet', 0, 100, '%') + '</div>' +
