@@ -45,7 +45,7 @@
   function mount(sel, build) {
     var host = document.querySelector(sel); if (!host) return null;
     host.innerHTML = '<div class="mm"></div>'; var inner = host.firstChild, m = build(); inner.innerHTML = m.html(); m.bind(inner);
-    var fit = function () { var k = host.clientWidth / W; if (k) inner.style.transform = "scale(" + k.toFixed(4) + ")"; };
+    var fit = function () { if (host.clientWidth) PPMimic.fit(host, inner, W, H); };
     fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(host);
     return m;
   }

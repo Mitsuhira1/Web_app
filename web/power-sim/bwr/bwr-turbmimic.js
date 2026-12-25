@@ -69,7 +69,7 @@
   function fit() {
     if (!host || !inner) return;
     var k = host.clientWidth / W; if (!k) return;
-    inner.style.transform = "scale(" + k.toFixed(4) + ")";
+    PPMimic.fit(host, inner, W, H);
   }
 
   function mount() {

@@ -152,6 +152,7 @@
       put(p, 'grid-template-columns', 'repeat(' + u + ',minmax(0,1fr))'); widths(u);
       M.forEach(function (m) { put(m.e, 'grid-area', '1/1/2/span ' + m.w); });
       M.forEach(function (m) { if (m.e.matches('.cmap,.fcbox')) put(m.e, 'height', Math.round(m.w * W / u * 24.5 / PT - G) + 'px'); });   // 図の高さは、盤が少し広くなっても変えない
+      M.forEach(function (m) { if (!PT0 && m.e.matches('.tsmimic,.wwmimic')) { put(m.e, 'height', 'auto'); put(m.e, 'height', Math.round(m.e.offsetHeight * Math.min(1, 24.5 / PT)) + 'px'); } });
       M.forEach(function (m) { m.h = m.e.offsetHeight || Math.ceil(m.e.getBoundingClientRect().height / (p.getBoundingClientRect().height / p.offsetHeight || 1)) || 1; });
     }
     M.forEach(function (m) { put(m.e, 'grid-area', '1/1/2/2'); if (m.u === 0) put(m.e, 'width', 'max-content'); });

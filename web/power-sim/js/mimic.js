@@ -414,5 +414,11 @@
       if (crew) { c.setAttribute("data-vcmd", "crew"); c.setAttribute("data-vid", crew.v); } else { c.removeAttribute("data-vcmd"); c.removeAttribute("data-vid"); }
     }
   };
-  window.PPMimic = Mimic; window.PPMimic.C = C; window.PPMimic.Noise = Noise; window.PPMimic.Recorder = Recorder; window.PPMimic.trend = trend;
+  window.PPMimic = Mimic; window.PPMimic.C = C;
+  // 模式板を箱に収まる大きさにして、真ん中に置く(箱の高さが決まっている盤でも、図が切れない)
+  window.PPMimic.fit = function (host, inner, W, H) {
+    var w = host.clientWidth, h = host.clientHeight, k = w / W; if (h && h / H < k * .99) k = h / H;
+    inner.style.transform = "scale(" + k.toFixed(4) + ")"; inner.style.left = Math.max(0, (w - W * k) / 2).toFixed(1) + "px"; inner.style.top = Math.max(0, (h - H * k) / 2).toFixed(1) + "px";
+    if (host.style.backgroundColor === "") host.style.backgroundColor = BG;
+  }; window.PPMimic.Noise = Noise; window.PPMimic.Recorder = Recorder; window.PPMimic.trend = trend;
 })();
