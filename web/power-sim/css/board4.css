@@ -190,7 +190,7 @@ body.ppstd #views.b4 .b4p .ngrp>.nsc:is(#_,*):is(#_,*){display:none}
 /* スマホ: 題の行に入れた記録計の凡例は、題の札の下の行に並べる。遮断器の取っ手は「投入」で下へ出る分をあける */
 body.sim-mobile #views.b4 .b4p .b4m:has(.pps-pistol):is(#_,*):is(#_,*):is(#_,*){padding-bottom:38px !important}
 body.sim-mobile #views.b4 .b4p .b4m.pps-pistol:is(#_,*):is(#_,*):is(#_,*){height:114px}
-body.sim-mobile #views.b4 .b4p .azt:is(#_,*):is(#_,*):is(#_,*){grid-template-columns:minmax(0,1fr) 74px 98px 36px;column-gap:4px}
+body.sim-mobile #views.b4 .b4p .azt:is(#_,*):is(#_,*):is(#_,*){grid-template-columns:minmax(0,1fr) 98px 98px 36px;column-gap:4px}
 body.sim-mobile #views.b4 .b4p .azt>.lab:is(#_,*):is(#_,*):is(#_,*){font-size:10.5px;letter-spacing:-.2px}
 body.sim-mobile #views.b4 .b4p :is(.pttl:has(>.tleg),.phead:has(>.recleg)):is(#_,*):is(#_,*):is(#_,*){flex-wrap:wrap;height:auto;row-gap:2px}
 body.sim-mobile #views.b4 .b4p :is(.pttl>.tleg,.phead>.recleg):is(#_,*):is(#_,*):is(#_,*):is(#_,*){display:flex !important;flex-flow:row wrap;flex:0 0 100%;order:9;width:auto;height:auto;margin:0 !important;gap:2px 10px;font-size:10px;overflow:visible}

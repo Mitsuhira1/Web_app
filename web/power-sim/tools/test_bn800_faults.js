@@ -52,7 +52,7 @@ async function ui() {
   const act = a => p.evaluate(a => window.__b7bop.act(a), a);
   const tab = v => p.evaluate(v => { const e = [...document.querySelectorAll('#tabs [data-view],.dcs-tab,[data-tab]')].find(e => (e.dataset.view || e.dataset.tab) === v || e.textContent.trim() === v); e.click(); }, v);
   await open('rated');
-  const lit = sel => p.evaluate(s => [...document.querySelectorAll(s + ' :is(.pps-row,.npr)')].map(r => [...r.querySelectorAll('button')].map(b => b.classList.contains('on') ? (b.classList.contains('blink') ? 'B' : '1') : '0').join('')).join(), sel);
+  const lit = sel => p.evaluate(s => [...document.querySelectorAll(s + ' :is(.pps-row,.npr),' + s + '.npumps>div')].map(r => [...r.querySelectorAll('button')].map(b => b.classList.contains('on') ? (b.classList.contains('blink') ? 'B' : '1') : '0').join('')).join(), sel);
   ok(await lit('#ahxOps') === '01,01', '停止中の AHX は「停止」が光る', await lit('#ahxOps'));
   await p.click('#ahxOps button'); await p.waitForTimeout(400); ok(/^1/.test(await lit('#ahxOps')), '起動すると「起動」が光る', await lit('#ahxOps'));
   await p.evaluate(() => bn800Sim().pumpStop(0)); await p.waitForTimeout(700); ok(/^0B/.test(await lit('#p1Ops')), '惰性で回っている間は「停止」が点滅', await lit('#p1Ops'));
