@@ -238,7 +238,7 @@
   saf += '<div class="panel fix">' + ttl('蓄圧注入 ГЕ・高圧注入', '63-31');
   for (i = 0; i < 4; i++) saf += strip('63-3' + (i + 2), 'ГЕ-' + (i + 1) + ' 水量', 'ge' + i, 0, 100, '%', rzL(10));
   saf += '<div class="pps-cells">' + cell('ГЕ 隔離', 'ge-iso', '隔離', 'geI', 'ge-norm', '待機', 'geN') +
-    '<div><span class="lab">高圧注入</span><span class="grow">' + ind('注入中', 'hpiOn', 'rd') + '</span></div></div></div>' +
+    '<div data-u="4"><span class="lab">高圧注入</span><span class="grow">' + ind('注入中', 'hpiOn', 'rd') + '</span></div></div></div>' +
     '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(89)) + strip('62-33', '1 次 流量', 'flow', 0, 120, '%', rzL(25)) +
     strip('62-34', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) + strip('62-35', 'サブクール', 'sub', 0, 50, '℃', rzL(10)) + strip('62-36', 'ПГ 水位 最低', 'sgMin', -1.5, 1.5, 'm', rzL(23)) + '</div>' +
