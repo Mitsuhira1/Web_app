@@ -296,7 +296,8 @@
       var best = null;
       C.forms.forEach(function (f, i) {
         if (window.PPBoard4.form && f.n !== window.PPBoard4.form && 'i' + i !== window.PPBoard4.form) return;   // 調べる道具用: 形を決めて見る
-        var w = Math.max(f.n * 24.5 + 9 * f.main.length + 8, (f.h + 16 + top) * ratio);
+        var col = Object.keys(f).reduce(function (m, t) { return Math.max(m, f[t].length || 0); }, 0);   // 列の一番多いタブに合わせる(主操作盤だけで決めると、列の多いタブで部品が入りきらない)
+        var w = Math.max(f.n * 24.5 + 9 * col + 8, (f.h + 16 + top) * ratio);
         if (!best || w < best.w) best = { w: w, f: f };
       });
       F0 = best.f; return { w: Math.round(best.w), h: Math.round(best.w / ratio) };

@@ -381,7 +381,7 @@
     turb: ['ST・電源', 'STEAM TURBINE / POWER SUPPLY'], aux: ['記録・保守', 'RECORDS / MAINTENANCE'] };
 
   function render(bs) {
-    buildOnce();
+    if (!built) { buildOnce(); if (global.PPBoard4 && PPBoard4.on()) PPBoard4.fit(); }   // 作った部品(インターロックなど)を、すぐ盤に並べる
     var st = bs.core;
     if (st.t - lastHistT >= 2) { lastHistT = st.t; pushHist(bs); }
     setTxt($('#hMW'), fmt(st.grossMW, 0)); setTxt($('#hCmd'), fmt(st.loadDemandMW, 0)); setTxt($('#hAmb'), fmt(st.ambTempC, 0));
