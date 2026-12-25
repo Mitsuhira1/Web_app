@@ -240,7 +240,8 @@
     if (g >= 0 && M.some(function (m, i) { return m.e.matches(GR) && !below(b, i); })) g = -1;
     var y = M.map(function (m, i) { return !i ? 0 : g >= 0 ? b.pos[i][1] + (b.pos[i][1] > b.pos[g][1] ? d : 0) : Math.round(b.pos[i][1] * k); });
     M.forEach(function (m, i) {
-      var h = m.h; if (i === g) { h += d; put(m.e, 'height', h + 'px'); } else if (g < 0 && m.e.matches(ST) && !below(b, i)) { h = bot - y[i]; put(m.e, 'height', h + 'px'); }
+      var h = m.h; if (i === g) { h += d; put(m.e, 'height', h + 'px'); } else if (g < 0 && m.e.matches(ST) && !below(b, i) && !(m.e.matches('.ma') && document.body.classList.contains('sim-mobile'))) {   // スマホの調節計は伸ばさない(欄の中で高さが違ってしまう)
+        h = bot - y[i]; put(m.e, 'height', h + 'px'); }
       at(m, y[i], h); m.e.__h = h;
     });
     var t = (bot + 2 * PAD) + 'px'; put(q.e, 'height', t); put(q.e, 'min-height', t); put(q.e, 'flex', '0 0 ' + t);
