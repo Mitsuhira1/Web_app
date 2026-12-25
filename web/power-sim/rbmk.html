@@ -167,7 +167,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       </div>
       <div class="col">
         <div class="panel" style="flex:none">
-          <div class="pttl"><span class="mp">主循環ポンプ</span> <span class="tagplate">31-01</span><span style="margin-left:auto" class="lab"><span data-bind="pumpsOn">6</span> 台 運転</span></div>
+          <div class="pttl"><span class="mp">主循環ポンプ</span> <span class="tagplate">31-01</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bind="pumpsOn">6</span><span class="unit">台</span></span></span></div>
           <div class="pumpgrid pps-cells c4" id="pumpsC"></div>
           <div class="vc"><span class="lab pps-npl" data-en="VIB" data-ru="ВИБР.">振動</span><span class="dig" data-cells="4"><span data-v="mcpVib">0.0</span> <span class="unit" data-nolang>mm/s</span></span></div>
         </div>
@@ -207,7 +207,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
             <div class="fcbox"><canvas id="fuelCore" width="560" height="560"></canvas></div>
             <div class="caskcol">
               <div class="vc"><span class="lab pps-npl">新燃料</span><div class="dig"><span data-v="newStock">24</span> <span class="unit">体</span></div></div>
-              <div class="cask" data-u="4"><span class="lab pps-npl">測定子</span><div class="probe" id="fuelProbe" title="測定子"></div></div>
+              <div class="cask" data-u="4"><span class="lab pps-npl">測定子</span><div class="probe" id="fuelProbe" aria-label="測定子"></div></div>
               <div class="vc"><span class="lab pps-npl">使用済み</span><div class="dig"><span data-v="spent">318</span> <span class="unit">体</span></div></div>
             </div>
           </div>
@@ -290,7 +290,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           </div>
         </div>
         <div class="panel">
-          <div class="pttl"><span class="mp">復水ポンプ</span> <span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span class="num" data-v="cpN">0</span> 台 運転</span></div>
+          <div class="pttl"><span class="mp">復水ポンプ</span> <span class="tagplate">42-11</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-v="cpN">0</span><span class="unit">台</span></span></span></div>
           <div class="pps-cells ">
           <div class="prow"><span class="pn mw2">КЭН-1</span><span class="stat" data-s="cp1" data-lens="am">運転</span><button data-act="cp-start-1" data-lens="gn" data-sl="cp1:on">起動</button><button data-act="cp-stop-1" data-lens="rd" data-sl="cp1:off">停止</button></div>
           <div class="prow"><span class="pn mw2">КЭН-2</span><span class="stat" data-s="cp2" data-lens="am">運転</span><button data-act="cp-start-2" data-lens="gn" data-sl="cp2:on">起動</button><button data-act="cp-stop-2" data-lens="rd" data-sl="cp2:off">停止</button></div>
@@ -315,15 +315,14 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="strip"><span class="nm"><span class="tno">42-03</span>補給弁 開度</span><div class="bar" data-range="0,100"><div class="mk" data-m="hwValve"></div></div><span class="dig val"><span data-v="hwValve">0</span> <span class="unit">%</span></span></div>
         </div>
         <div class="panel dwp">
-          <div class="pttl"><span class="mp">純水製造</span> <span class="tagplate">40-01</span><span style="margin-left:auto" class="lab"><span class="num" data-v="dwFlow">0</span> t/h</span></div>
-          
+          <div class="pttl"><span class="mp">純水製造</span> <span class="tagplate">40-01</span><span class="nrun"><span class="dig" data-cells="4"><span data-v="dwFlow">0</span><span class="unit">t/h</span></span></span></div>
           <div class="strip"><span class="nm" data-en="DM TANK" data-ru="БАК ХОВ"><span class="tno">40-02</span>純水タンク</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" data-m="dwTank"></div></div><span class="dig val"><span data-v="dwTank">0</span> <span class="unit">%</span></span></div>
           <div class="strip"><span class="nm" data-en="RESIN LEFT" data-ru="СМОЛА"><span class="tno">40-03</span>樹脂 残り</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:10%"></div><div class="mk" data-m="dwCap"></div></div><span class="dig val"><span data-v="dwCap">0</span> <span class="unit">%</span></span></div>
           <div class="strip"><span class="nm" data-en="CONDUCT." data-ru="ЭЛ.ПРОВ."><span class="tno">40-04</span>導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-m="dwCond"></div></div><span class="dig val"><span data-v="dwCond">0</span> <span class="unit">µS/cm</span></span></div>
           <div class="pps-cells "><div class="prow"><span class="pn mw2">製造</span><span class="stat" data-s="dw" data-lens="am">運転</span><button data-act="dw-start" data-lens="gn" data-sl="dw:on">起動</button><button data-act="dw-stop" data-lens="rd" data-sl="dw:off">停止</button><button data-act="dw-regen" data-dis="dwRegen">再生</button></div></div>
         </div>
         <div class="panel">
-          <div class="pttl"><span class="mp">給水ポンプ</span> <span class="tagplate">45-01</span><span style="margin-left:auto" class="lab"><span class="num" data-v="fwN">0</span> 台 運転</span></div>
+          <div class="pttl"><span class="mp">給水ポンプ</span> <span class="tagplate">45-01</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-v="fwN">0</span><span class="unit">台</span></span></span></div>
           <div id="fwRows"></div>
         </div>
       </div>
@@ -660,7 +659,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="js/engine.js"></script>
 <script src="js/scenario.js"></script>
 <script src="js/scenwin.js"></script>
-<script src="js/rbmk-bop.js"></script><script src="js/motor-bus.js"></script>
+<script src="js/plants/pipe-valves.js"></script><script src="js/rbmk-bop.js"></script><script src="js/motor-bus.js"></script>
 <script src="js/fluct.js"></script>
 <script src="js/dial.js"></script>
 <script src="js/domq.js"></script>
@@ -673,11 +672,11 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="js/i18n-en-mp.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/mimic.js"></script>
+<script src="js/ia-page.js"></script>
 <script src="js/rbmk-sysdiag.js"></script>
 <script src="js/rbmk-turbmimic.js"></script>
 <script src="js/ctlsw.js"></script>
 <script src="js/instr-sound.js"></script><script src="js/ctl-plants.js"></script>
-<script src="js/plants/pipe-valves.js"></script>
 <script src="js/rbmk-pipe.js"></script>
 <script src="js/trouble.js"></script>
 <script src="js/trouble-ui.js"></script>

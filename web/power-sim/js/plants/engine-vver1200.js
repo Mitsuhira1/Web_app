@@ -478,6 +478,7 @@
       }
       if (fRun) fwpEffN += (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
     }
+    if (PPV && PPV.revN) fwpEffN = Math.max(0, fwpEffN - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
     var feedCapBase = fwpEffN <= 0 ? 0 : (fwpEffN <= 1 ? 0.55 * fwpEffN : (fwpEffN <= 2 ? 0.55 + 0.50 * (fwpEffN - 1) : 1.05 + 0.35 * (fwpEffN - 2)));
     var feedCap = feedCapBase * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1) + (this.auxFeed ? 0.06 : 0);
     var hfg = 1505, steamGen = 0;
@@ -510,9 +511,10 @@
     }
     this._sv = svFlow > 0;
     this.condFlow = gvFlow + bruKFlow;
-    this.steamFlow = gvFlow + bruKFlow + bruAFlow + svFlow + this.spotFlow;
+    this.drnFlow = PPV && PPV.drnFrac ? PPV.drnFrac(this, 'msDrn', d.steamP) * d.steamFlowRated : 0;   // 開いたドレン弁から抜ける蒸気 (戻らない)
+    this.steamFlow = gvFlow + bruKFlow + bruAFlow + svFlow + this.spotFlow + this.drnFlow;
     this._dumpFlow = bruKFlow + bruAFlow + svFlow + this.spotFlow;
-    var net = -gvFlow - bruKFlow, pSum = 0;
+    var net = -gvFlow - bruKFlow - this.drnFlow, pSum = 0;
     for (i = 0; i < 4; i++) {
       if (this.msiv[i]) { net += this._gen[i] - outI[i]; pSum += this.sgP[i]; }
       else if (i === (this.sgtrSG || 0) && this.sgtrP != null) this.sgP[i] = this.sgtrP;
@@ -615,6 +617,8 @@
     a.BORON_LO = this.boron < 0.5 && this.n > 0.01; a.HPI = !!this.hpi; a.GE = this.ge.some(function (x) { return x < 0.99; }); a.SPOT = this.spot;
     a.GR10_LO = this.rod[9] < 0.15 && this.armOn;
     a.RHR_OVERPRESS = !!this._rhrOver;
+    if (this.pvAlarmMap) this.pvAlarmMap(a);
+    a.MS_THERM = !!(this._vvWarm && this._vvWarm.therm);
     a.WATER_HAMMER = !!(this._vvWarm && this._vvWarm.hammer > 0.2);
     a.GCN_DAMAGE = !!(this.gcnBroken && this.gcnBroken.some(Boolean));
     a.FWP_DAMAGE = !!(this.fwpBroken && this.fwpBroken.some(Boolean));
@@ -687,6 +691,7 @@
       spotV: { open: 15, close: 15, def: 1, cold: 1, pwr: 'DC', label: 'СПОТ 受動熱除去弁' },
       msByp: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 暖管バイパス弁', dp: vvMsDp },
       msDrn: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '主蒸気管 ドレン弁' },
+      fwVent: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '給水母管 ベント弁' },
       mfv: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'ПЭН ミニマムフロー弁' },
       vb: { open: 8, close: 8, def: 0, cold: 1, pwr: 'IA', fail: 1, label: '復水器 真空破壊弁' }
     };
@@ -703,6 +708,7 @@
       vvSpec['cpD' + k] = { open: 20, close: 20, cold: 0, pwr: 'AC', label: '復水ポンプ CP-' + k + ' 吐出弁' };
     })(fk);
     PPV.install(Simulator.prototype, vvSpec, {
+      maint: true,
       acLost: function () { return !!(this.acLost || (this._fhas && this._fhas('sbo'))); },
       dcLost: function () { return !!this.dcLost; },
       iaLost: function () { return !!this.iaLost; }
@@ -712,7 +718,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { pressure: ['p1'], tout: ['tOut'], pzr: ['pzrLevel'] },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'boron.dilution', 'sgtr', 'loca', 'valve.stuck'],
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'boron.dilution', 'sgtr', 'loca', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'check.stuck', 'valve.sticky', 'valve.stuck'],
     onInject: function (e) { if (e.type === 'sgtr') { this.sgtrSG = clamp(e.target | 0, 0, 3); this.sgtrP = null; this.sgtrKg = 0; this._sgtrMsg = this._sgtrAtm = this._sgtrFull = false; } if (e.type === 'loca') { this._locaOn = false; this._event('LOCA', '1 次冷却材 漏えい: 格納容器 放射線・湿度 高'); } if (e.type === 'pump.trip') { if (e.target === 'feed') this.setFeedPumps(this.feedPumps - 1); else this.pumpStop(e.target || 0); } },
     onClear: function (e) {  }
   });

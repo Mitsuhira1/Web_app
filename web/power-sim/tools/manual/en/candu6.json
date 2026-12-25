@@ -1801,5 +1801,14 @@
 "fig:復水貯蔵": "Storage",
 "fig:毒物": "Gd",
 "fig:交換器": "exch.",
-"fig:停止時冷却 SDC": "SDC"
+"fig:停止時冷却 SDC": "SDC",
+"核計装・停止系": "NIS / SDS",
+"起動計装、電離箱、炉内検出器、反応度の内訳、液体ゾーン制御、調整棒、MCA、SDS1・SDS2 の信号と設定値、チャネル 試験、停止棒の部分落下 試験、警報窓（62-41）": "Startup instruments, ion chambers, in-core detectors, reactivity breakdown, liquid zone control, adjuster rods, MCA, SDS1 and SDS2 signals and setpoints, channel tests, shutoff rod partial drop test, annunciator windows (62-41)",
+"HTP と電動機、ヘッダの温度、加圧器、SG の水位・伝熱、主蒸気、停止時冷却、減速材、毒物の浄化と添加、保証停止、SDS2 毒物注入、出力降下": "HTP pumps and motors, header temperatures, pressurizer, SG level and heat transfer, main steam, shutdown cooling, moderator, poison removal and addition, guaranteed shutdown, SDS2 poison injection, power setback",
+"脱気器、給水ポンプ、タービン補機、振動・伸び差、昇速・負荷制御、発電機、復水器、CSDV・ASDV、急速冷却 MSSV、復水脱塩・純水": "Deaerator, feedwater pumps, turbine auxiliaries, vibration and differential expansion, speed-up and load control, generator, condenser, CSDV and ASDV, crash cooldown MSSV, condensate polishing and demineralized water",
+"図 2　核計装・停止系": "Fig. 2  NIS / SDS",
+"図 5　記録・保守": "Fig. 5  LOG / MAINT",
+"図 6　系統盤": "Fig. 6  MIMIC",
+"「核計装・停止系」の盤の警報窓（62-41）は、主操作盤（12-01）と設定値が違う物がある。ここでは早めに点く物を示す。処置は右の欄の文書による。": "Some annunciator windows on NIS / SDS (62-41) have setpoints different from those on MAIN (12-01). The ones that light earlier are shown here. For the response use the document in the right column.",
+"盤の画面をまとめ直した。盤の構成の表と図を改めた。": "Panel screens rearranged. Table and figures of the panels revised."
 }

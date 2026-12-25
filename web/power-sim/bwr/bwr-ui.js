@@ -66,6 +66,7 @@
   var auxTrendOn = { aprm: true, rpvP: true, flow: true, spT: true };
 
   function showNotice(msg) {
+    if (!document.body.classList.contains('sim-mobile')) return;   // 盤の上に浮き出る文は出さない(スマホだけ今までどおり)
     var el = $('#bopNotice');
     if (!el || !msg) return;
     el.textContent = msg;
@@ -79,6 +80,7 @@
     return (v < 0 ? '−' : '') + t;
   }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, TREND_SPAN);
     if (!cv || !series || !series.length) return;
     var cw = cv.clientWidth, ch = cv.clientHeight;
     if (cw <= 0 || ch <= 0) return;
@@ -457,7 +459,7 @@
       if (act === 'crd-start-2') { bop.sim.startCrdPump(1); if (global.__bwrRenderNow) global.__bwrRenderNow(); return; }
       if (act === 'crd-stop-2')  { bop.sim.stopCrdPump(1);  if (global.__bwrRenderNow) global.__bwrRenderNow(); return; }
       var res = bop.act(act);
-      if (typeof res === 'string') showNotice(res);
+      if (typeof res === 'string') { showNotice(res); if (!document.body.classList.contains('sim-mobile')) PPPut.blocked(bop, res); }
       if (global.__bwrRenderNow) global.__bwrRenderNow();
     });
 
@@ -561,9 +563,9 @@
       pfTrail.push({ w: st.flowFrac * 100, p: st.thermalFrac * 100 });
       if (pfTrail.length > 60) pfTrail.shift();
     }
-    if (activeView === 'main' || activeView === 'dia') return;
+    if (activeView === 'dia') return;
 
-    var viewEl = $('#view-' + activeView);
+    var viewEl = $('#views');   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
     if (!viewEl) return;
 
     var fpOn = st.feedPumpOn || [false, false, false];
@@ -720,7 +722,7 @@
     Object.keys(bs.byp).forEach(function (k) { O['byp_' + k + '_on'] = !!bs.byp[k]; O['byp_' + k + '_off'] = !bs.byp[k]; });
     $$('[data-bo]', viewEl).forEach(function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
 
-    if (activeView === 'nis') {
+    if (PPBoard4.seen('view-nis')) {
       drawInvMChart(bs);
       drawTrend($('#trendNisC'), [
         { get: function (p) { return p.nisIr; }, lo: 0, hi: 125, dec: 0, unit: 'IRM%', color: '#b8321f' },
@@ -728,7 +730,7 @@
         { get: function (p) { return p.nisAp; }, lo: 0, hi: 125, dec: 0, unit: 'APRM%', color: '#2d7a36' }
       ]);
     }
-    if (activeView === 'core') {
+    if (PPBoard4.seen('view-core')) {
       drawPowerFlowMap(bs);
       var ltb = $('#loopTblBody');
       if (ltb) {
@@ -746,7 +748,7 @@
         { get: function (p) { return p.feedTph; }, lo: 0,     hi: 7000, dec: 0, unit: 't/h', color: '#27407e' }
       ]);
     }
-    if (activeView === 'turb') {
+    if (PPBoard4.seen('view-turb')) {
       if (global.BwrTurbMimic) BwrTurbMimic.update(bs);
       if (global.PPDial) { PPDial.set('dGenHz', tb.genHz); PPDial.set('dGenKv', tb.genKv); PPDial.set('dGenMW', st.electricMW); }
       var nd = $('#syncNeedle');
@@ -756,13 +758,13 @@
         { get: function (p) { return p.ogH2; }, lo: 0, hi: 6,    dec: 1, unit: 'H2%', color: '#b8321f' }
       ]);
     }
-    if (activeView === 'safe') {
+    if (PPBoard4.seen('view-safe')) {
       drawTrend($('#trendSafeC'), [
         { get: function (p) { return p.spT; },   lo: 0,  hi: 100, dec: 0, unit: '℃', color: '#b8321f' },
         { get: function (p) { return p.dwP; },   lo: 80, hi: 320, dec: 0, unit: 'kPa',  color: '#27407e' }
       ]);
     }
-    if (activeView === 'aux') {
+    if (PPBoard4.seen('view-aux')) {
       var activeS = AUX_TRENDS.filter(function (x) { return auxTrendOn[x.k]; });
       drawTrend($('#trendAuxC'), activeS.length ? activeS : [AUX_TRENDS[0]]);
       renderMaintenance(bs);

@@ -65,13 +65,12 @@ var ROLE_IDS=['op','shift','chief','manager'];
 var role=ROLE_IDS.indexOf(params.role)>=0?params.role:'op';
 var fuelOn=true, malfOn=true;
 try{fuelOn=localStorage.getItem('pps-rbmk-fuel')!=='off';malfOn=localStorage.getItem('pps-rbmk-malf')!=='off'}catch(e){}
-var bop=null, guestBs=null, flashMsg='', flashUntil=0, flashTimer=null;
+var bop=null, guestBs=null;
 function newBop(){bop=RbmkBOP.create(sim,currentIc,{role:role,malfunctions:malfOn});bop.fuelFreeze=!fuelOn;if(window.RbmkUI)RbmkUI.reset()}
 function curBs(){return mpGuest?guestBs:(bop?bop.getState():null)}
 function flash(m){
-  flashMsg=m; flashUntil=performance.now()+5500;
-  var el=document.getElementById('bopNotice');
-  if(el){ el.textContent=m||''; clearTimeout(flashTimer); flashTimer=setTimeout(function(){ if(el.textContent===m)el.textContent=''; },5500); }
+  // 画面の上に浮かぶ文は出さない(2026-12-24 ユーザーの指示「実物の盤にない物はいらない」)。理由は 記録・保守 の事象記録に残し、盤では注意音だけ
+  if(m&&bop&&bop._event&&!mpGuest)bop._event(m);
   if(window.RbmkSound)RbmkSound.caution();
 }
 var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='', almTestUntil=0;
@@ -267,6 +266,7 @@ function drawLfMap(cv,lf){
 }
 function trendLabel(v,dec){var a=Math.abs(v),t=a>=1000?Math.round(a).toLocaleString('en-US'):a.toFixed(dec||0);return (v<0?'−':'')+t}
 function drawTrend(cv,series){
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, TREND_SPAN);
   var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   if(PPPut.sameTrend(cv,hist,series))return;   // 記録が増えた時・大きさや言葉が変わった時だけ描き直す(軽量化)
@@ -492,7 +492,7 @@ function doAct(act,el){
     case 'az-reset': sim.resetAZ(); break;
     case 'tg-trip': sim.tripTurbine(); break;
     case 'tg-reset': if(sim.resetTurbine)sim.resetTurbine(); else {sim.turbineTripped=false; sim._event&&sim._event('TG_RESET','TG復帰');} break;
-    case 'msiv-close': if(msivOpen){msivOpen=false;if(bop)bop.msivOpen=false;savedValve=s.turbineValve;sim.setTurbineValve(0)} break;
+    case 'msiv-close': if(msivOpen){var mk=bop&&bop.msivLock&&bop.msivLock(false);if(mk){flash(mk);break}msivOpen=false;if(bop)bop.msivOpen=false;savedValve=s.turbineValve;sim.setTurbineValve(0)} break;
     case 'msiv-open': if(!msivOpen){var ml=bop&&bop.msivLock&&bop.msivLock(true);if(ml){flash(ml);break}msivOpen=true;if(bop)bop.msivOpen=true;sim.setTurbineValve(savedValve)} break;
     case 'tv-plus': sim.setTurbineValve(s.turbineValve+0.05); if(!msivOpen){savedValve=sim.turbineValve} break;
     case 'tv-minus': sim.setTurbineValve(Math.max(0,s.turbineValve-0.05)); if(!msivOpen){savedValve=sim.turbineValve} break;
@@ -815,7 +815,9 @@ if(window.PPSShell&&PPSShell.attachRecData){
 }
 
 // ---------- main loop ----------
-if(params.simsec){var remain=+params.simsec;while(remain>0){var chunk=Math.min(remain,5);bop.step(chunk,pumps);if(rodAuto)bop.rodAuto(chunk);sim.step(chunk/Math.max(timeScale,1),Math.max(timeScale,1));var st0=sim.getState();hist.push(RbmkUI.histPoint(st0,bop.getState()));remain-=chunk}}
+/* 計装空気が切れて閉まった主蒸気隔離弁 (rbmk-bop.js の _airStep) を、画面の側の開閉に写す */
+function airMsiv(){if(bop.msivAir==null)return;if(msivOpen){msivOpen=false;savedValve=bop.msivAir}bop.msivAir=null}
+if(params.simsec){var remain=+params.simsec;while(remain>0){var chunk=Math.min(remain,5);bop.step(chunk,pumps);airMsiv();if(rodAuto)bop.rodAuto(chunk);sim.step(chunk/Math.max(timeScale,1),Math.max(timeScale,1));var st0=sim.getState();hist.push(RbmkUI.histPoint(st0,bop.getState()));remain-=chunk}}
 if(params.pump){params.pump.split(',').forEach(function(p){var kv=p.split(':');pumps[+kv[0]]=+kv[1]});syncPumps()}
 if(params.rod){sim.commandRods(parseFloat(params.rod));sim.step(2,timeScale)}
 var lastTs=performance.now(),histAcc=0,tvHold=0;
@@ -823,7 +825,7 @@ function advance(dt){
   if(tvHold&&timeScale>0&&!mpGuest){var dv=tvHold*dt*timeScale/30;   // タービン弁を押している間(主蒸気弁が閉まっている間は、開ける時の開度を動かす)
     if(msivOpen)sim.setTurbineValve(clamp(sim.turbineValve+dv,0,1)); else savedValve=clamp(savedValve+dv,0,1)}
   if(timeScale>0){
-    if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);if(bop.lastReject){flash(bop.lastReject);bop.lastReject=''}if(rodAuto)bop.rodAuto(dt*timeScale)}
+    if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);airMsiv();if(bop.lastReject){flash(bop.lastReject);bop.lastReject=''}if(rodAuto)bop.rodAuto(dt*timeScale)}
     sim.step(dt,timeScale);
     if(window.TroubleUI)TroubleUI._tick(sim,dt*timeScale);
     if(!mpGuest){btAcc+=dt*timeScale;if(btAcc>=BT_EVERY){btAcc=0;btRecord()}}

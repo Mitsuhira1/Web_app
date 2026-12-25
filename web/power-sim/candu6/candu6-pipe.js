@@ -15,24 +15,25 @@
 
     // 左: カランドリア + 減速材浄化隔離弁 modPur
     m.raw('<rect x="24" y="54" width="212" height="176" rx="22" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2.5"/>');
-    m.box(52, 86, 156, 112, "#d9b36a", 2); tag("カランドリア", 130, 62, "eq ca");
+    m.box(52, 86, 156, 112, null, 2); tag("カランドリア", 130, 62, "eq ca");
     note("出力", 60, 94); dig("pw", "%", 60, 108, 66, 4, 1);
     note("熱出力", 132, 94); dig("mwt", "MW", 132, 108, 68, 4);
     note("出口温度", 60, 146); dig("to", "℃", 60, 160, 66, 3);
     note("減速材", 132, 146); dig("tm", "℃", 132, 160, 68, 3);
-    p([[236, 106], [382, 106]], C.hot, 7, false, [[0, 0.5]]); tag("出口ヘッダ", 252, 80);
-    p([[382, 186], [236, 186]], C.cool, 7, false, [[0, 0.5]]); tag("入口ヘッダ", 252, 198);
+    p([[236, 106], [382, 106]], C.hot, 7, false, [[0, 0.5]]); tag("出口ヘッダ", 252, 80); m.arrow(388, 106, "r", C.hot); tag("SG へ", 388, 80, "ra");
+    p([[382, 186], [236, 186]], C.cool, 7, false, [[0, 0.5]]); tag("入口ヘッダ", 252, 198); m.arrow(386, 186, "l", C.cool); tag("HTP から", 388, 198, "ra");
     dig("ti", "℃", 268, 134, 68, 3);
 
     // 減速材浄化ループ
-    p([[76, 230], [76, 316], [296, 316], [296, 230]], D2O, 5, false, [[1, 0.3]]);
-    m.valve("modPur", 148, 316, "h", false, 8); tag("減速材浄化弁", 148, 286, "ca");
-    m.box(210, 294, 64, 44, "#c8c5b5", 2); note("イオン交換", 242, 310, "ca");
+    p([[60, 230], [60, 316], [200, 316], [200, 230]], D2O, 5, false, [[1, 0.2]]);
+    m.valve("modPur", 116, 316, "h", false, 8); tag("減速材浄化弁", 116, 288, "ca");
+    m.box(168, 252, 64, 36, null, 2); note("イオン交換", 200, 265, "ca");
     note("毒物濃度", 24, 344); dig("mp", "%", 86, 340, 68, 3);
     note("1次流量", 184, 344); dig("fl1", "%", 246, 340, 68, 3);
 
     // 中: HTP 1..4 (吸込弁・ポンプ・逆止弁・吐出弁)
     p([[426, 82], [426, 334]], C.cool, 7);
+    p([[410, 208], [426, 208]], C.cool, 7); m.arrow(410, 208, "r", C.cool); tag("SG から", 432, 220);
     p([[788, 82], [788, 334]], C.cool, 7);
     [82, 166, 250, 334].forEach(function (y, k) {
       var n = k + 1;
@@ -42,7 +43,7 @@
       m.check(632, y, "r");
       m.valve("htpD" + n, 706, y, "h", false, 8); if (k === 0) tag("吐出弁", 706, y - 28, "ca");
     });
-    p([[788, 208], [844, 208]], C.cool, 7); m.arrow(852, 208, "r", C.cool);
+    p([[788, 208], [844, 208]], C.cool, 7); m.arrow(852, 208, "r", C.cool); tag("炉心へ", 800, 222);
 
     // 右上: 加圧器 + pzIso + bldIso
     m.drum(894, 54, 72, 114); tag("加圧器", 930, 66, "ca");
@@ -53,14 +54,15 @@
     m.arrow(1242, 112, "r", D2O);
 
     // 右下: 停止時冷却 SDC (sdcIn / SDC ポンプ / 冷却器 / sdcOut)
-    m.raw('<rect x="884" y="196" width="356" height="178" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="5 4"/>');
+    m.raw('<rect x="884" y="196" width="356" height="178" fill="none" stroke="#5c6058" stroke-width="1.2"/>');
     tag("停止時冷却系 SDC (≤2.5MPa・177℃)", 896, 204);
     p([[904, 260], [1220, 260], [1220, 336], [904, 336]], C.cw, 5, false, [[0, 0.14], [2, 0.5]]);
+    m.arrow(896, 260, "r", C.cw); m.arrow(896, 336, "l", C.cw); tag("出口ヘッダ", 892, 272); tag("入口ヘッダ", 892, 348);
     m.valve("sdcIn", 958, 260, "h", false, 8); tag("SDC 入口", 958, 232, "ca");
     m.pump(1038, 260, 12, "r"); m.lamp("sdc", 1026, 278);
     m.box(1094, 238, 86, 44, "#c8c5b5", 2); note("SDC 冷却器", 1137, 254, "ca");
     m.valve("sdcOut", 1042, 336, "h", false, 8); tag("SDC 出口", 1042, 308, "ca");
-    note("除熱", 1118, 306); dig("qsdc", "MW", 1118, 320, 82, 3, 1);
+    note("除熱", 1118, 289); dig("qsdc", "MW", 1118, 303, 82, 3, 1);
   }
 
   // ---------- 盤 2: SG・主蒸気・給水 (37-21) ----------
@@ -71,7 +73,7 @@
     tag("主蒸気暖管・タービン・CSDV", 870, 6, "sec");
 
     // 左: FWP 1..3 + mfv
-    p([[40, 86], [40, 356]], C.feed, 8); m.arrow(20, 186, "r", C.feed); tag("脱気器", 14, 158);
+    p([[40, 86], [40, 356]], C.feed, 8); m.arrow(20, 186, "r", C.feed); tag("脱気器", 54, 202);
     [86, 186, 286].forEach(function (y, k) {
       var n = k + 1;
       p([[40, y], [374, y]], C.feed, 7, false, [[0, 0.08]]);
@@ -84,6 +86,9 @@
     p([[374, 356], [40, 356]], C.feed, 4, false, [[0, 0.72]]);
     m.valve("mfv", 206, 356, "h", false, 7); tag("ミニマムフロー", 206, 370, "ca");
 
+    // 高所のベント弁 (水張りの空気抜き) と、管内の水位
+    p([[374, 86], [374, 42]], C.feed, 3); m.arrow(374, 34, "u", C.feed); m.valve("fwVent", 374, 62, "v", false, 7); tag("ベント弁", 360, 40, "ra");
+    note("管内水位", 200, 24); dig("fill", "%", 200, 37, 76, 3);
     // 中: SG 1..4 (fiv1..4 / SG / msiv1..4)
     p([[374, 186], [452, 186]], C.feed, 7);
     p([[452, 82], [452, 334]], C.feed, 7);
@@ -106,6 +111,7 @@
     m.valve("gv", 1088, 148, "h", true, 8); tag("加減弁", 1088, 166, "ca");
     m.raw('<path d="M1132 118 L1236 96 V200 L1132 178 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2.5"/>');
     tag("タービン", 1184, 140, "eq ca");
+    PPValves.warmDraw(m, [[882, 180], [882, 228], [1054, 54]]);   // 主蒸気管の暖管の監視
     p([[1006, 148], [1006, 242], [1166, 242]], C.steam, 5, false, [[1, 0.72]]);
     m.valve("csdv", 1086, 242, "h", true, 8); tag("CSDV", 1086, 260, "ca"); m.arrow(1176, 242, "r", C.steam);
     // 右下監視
@@ -126,18 +132,17 @@
 
     // 左上: 復水器 + vb
     m.box(26, 56, 204, 102, null, 2.5);
-    m.raw('<path d="M44 82 H212 M44 100 H212 M44 118 H212 M44 136 H212" stroke="#2a8a86" stroke-width="1.3" opacity=".4"/>');
     tag("復水器", 36, 64, "eq"); note("真空度", 136, 68); dig("vac", "kPa", 136, 82, 84, 3, 1);
     m.box(68, 158, 120, 24, "#c8c5b5", 2); note("ホットウェル", 128, 164, "ca");
-    p([[230, 92], [386, 92]], C.air, 4); m.valve("vb", 308, 92, "h", false, 8); tag("真空破壊弁", 308, 62, "ca"); m.arrow(394, 92, "r", C.air);
+    p([[230, 92], [386, 92]], C.air, 4); m.valve("vb", 308, 92, "h", false, 8); tag("真空破壊弁", 308, 62, "ca"); m.arrow(384, 92, "l", C.air);
     p([[128, 182], [128, 206], [462, 206]], C.cond, 7, false, [[1, 0.55]]);
 
     // 左下: SDS2 ガドリニウム毒物注入系 (He 加圧弁 sds2He + 注入隔離弁 sds2Iso)
-    m.raw('<rect x="26" y="230" width="388" height="144" fill="none" stroke="#767a70" stroke-width="1.4" stroke-dasharray="5 4"/>');
+    m.raw('<rect x="26" y="230" width="388" height="144" fill="none" stroke="#5c6058" stroke-width="1.2"/>');
     tag("第2停止系 SDS2 (Gd 毒物注入)", 38, 238);
     m.drum(42, 276, 54, 62); note("He", 69, 300, "ca");
     p([[96, 306], [198, 306]], HE, 5); m.valve("sds2He", 148, 306, "h", false, 7); tag("He 加圧弁", 148, 278, "ca");
-    m.drum(198, 276, 66, 62); note("Gd 毒物", 231, 294, "ca"); dig("s2p", "%", 204, 312, 54, 3);
+    m.drum(198, 276, 66, 62); note("Gd 毒物", 231, 303, "ca"); dig("s2p", "%", 204, 346, 54, 3);
     p([[264, 306], [386, 306]], C.eccs, 5); m.valve("sds2Iso", 322, 306, "h", false, 8); tag("注入隔離弁", 322, 278, "ca");
     m.arrow(394, 306, "r", C.eccs);
 
@@ -163,7 +168,8 @@
       m.valve("cwD" + n, 1012, y, "h", false, 8); if (k === 0) tag("吐出弁", 1012, y - 28, "ca");
     });
     p([[932, 98], [932, 302]], C.cw, 8);
-    p([[932, 200], [888, 200]], C.cw, 8); m.arrow(880, 200, "l", C.cw); tag("復水器へ", 886, 174);
+    p([[932, 200], [888, 200]], C.cw, 8); m.arrow(880, 200, "l", C.cw); tag("復水器へ", 922, 174, "ra");
+    m.arrow(886, 362, "r", C.cw); tag("復水器から", 884, 334);
     p([[892, 362], [1232, 362]], C.cw, 7, false, [[0, 0.55]]); m.arrow(1242, 362, "r", C.cw); tag("放水", 1246, 370, "ra");
   }
 
@@ -182,8 +188,8 @@
           ["pzl", "加圧器水位", { max: 100, major: 20, minor: 4, div: 1, unit: "%" }, "%", 3]
         ],
         rec: { title: "1次重水 記録計", plate: "31-29", series: [
-          ["htp", "1次圧力", 0, 12, "#b8321f"], ["to", "出口ヘッダ", 0, 350, "#27407e"],
-          ["fl1", "1次流量", 0, 120, "#2f7a3e"], ["pzl", "加圧器水位", 0, 100, "#8a5a14"]
+          ["htp", "1次圧力", 0, 12, "#b8321f", "MPa"], ["to", "出口ヘッダ", 0, 350, "#27407e", "℃"],
+          ["fl1", "1次流量", 0, 120, "#2f7a3e", "%"], ["pzl", "加圧器水位", 0, 100, "#8a5a14", "%"]
         ] },
         valves: [["sdcIn", "SDC 入口弁"], ["sdcOut", "SDC 出口弁"], ["pzIso", "加圧器隔離"], ["bldIso", "抽出隔離"], ["modPur", "減速材浄化"], ["htpD1", "HTP-1 吐出"], ["htpD2", "HTP-2 吐出"], ["htpD3", "HTP-3 吐出"], ["htpD4", "HTP-4 吐出"]],
         lamps: [["htpRun", "HTP 運転", "rd"], ["sdcOp", "SDC 開通", "am"], ["sdcBlk", "SDC 過圧", "rd"], ["gssOn", "保証停止", "gn"], ["sds1T", "SDS1 作動", "rd"]],
@@ -197,13 +203,13 @@
           ["mw", "電気出力", { max: 800, major: 200, minor: 4, div: 1, unit: "MW" }, "MW", 4]
         ],
         rec: { title: "蒸気・給水 記録計", plate: "37-29", series: [
-          ["msp", "主蒸気圧", 0, 6, "#b8321f"], ["msf", "主蒸気流量", 0, 4500, "#27407e"],
-          ["fwt", "給水流量", 0, 4500, "#2f7a3e"], ["mw", "電気出力", 0, 800, "#8a5a14"]
+          ["msp", "主蒸気圧", 0, 6, "#b8321f", "MPa"], ["msf", "主蒸気流量", 0, 4500, "#27407e", "t/h"],
+          ["fwt", "給水流量", 0, 4500, "#2f7a3e", "t/h"], ["mw", "電気出力", 0, 800, "#8a5a14", "MW"]
         ] },
-        valves: [["msiv1", "MSIV-1"], ["msiv2", "MSIV-2"], ["msiv3", "MSIV-3"], ["msiv4", "MSIV-4"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"], ["mfv", "ミニマムフロー"], ["fiv1", "SG-1 給水"], ["fiv2", "SG-2 給水"], ["fiv3", "SG-3 給水"], ["fiv4", "SG-4 給水"], ["fwpD1", "FWP-1 吐出"], ["fwpD2", "FWP-2 吐出"], ["fwpD3", "FWP-3 吐出"]],
-        lamps: [["msAll", "MSIV 全開", "rd"], ["fivAll", "FIV 全開", "rd"], ["fpRun", "FWP 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"]],
+        valves: [["msiv1", "MSIV-1"], ["msiv2", "MSIV-2"], ["msiv3", "MSIV-3"], ["msiv4", "MSIV-4"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"], ["fwVent", "ベント弁"], ["mfv", "ミニマムフロー"], ["fiv1", "SG-1 給水"], ["fiv2", "SG-2 給水"], ["fiv3", "SG-3 給水"], ["fiv4", "SG-4 給水"], ["fwpD1", "FWP-1 吐出"], ["fwpD2", "FWP-2 吐出"], ["fwpD3", "FWP-3 吐出"]],
+        lamps: [["msAll", "MSIV 全開", "rd"], ["fivAll", "FIV 全開", "rd"], ["fpRun", "FWP 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "蒸気・給水 弁操作", rightPlate: "37-25",
-        secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "msByp", "msDrn", "fiv1", "fiv2", "fiv3", "fiv4", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv"] },
+        secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "msByp", "msDrn", "fiv1", "fiv2", "fiv3", "fiv4", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv", "fwVent"] },
       { name: "復水・循環水・SDS2", short: "復水・CW・SDS2", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondSds, ma: [], seams: [432, 862],
         dials: [
           ["vac", "復水器真空", { max: 100, major: 20, minor: 4, div: 1, unit: "kPa" }, "kPa", 3, 1],
@@ -212,8 +218,8 @@
           ["tm", "減速材温度", { max: 100, major: 20, minor: 4, div: 1, unit: "℃" }, "℃", 3]
         ],
         rec: { title: "復水器・タービン 記録計", plate: "53-29", series: [
-          ["vac", "復水器真空", 0, 100, "#b8321f"], ["mw", "電気出力", 0, 800, "#27407e"],
-          ["rpm", "タービン回転", 0, 2000, "#2f7a3e"], ["tm", "減速材温度", 0, 100, "#8a5a14"]
+          ["vac", "復水器真空", 0, 100, "#b8321f", "kPa"], ["mw", "電気出力", 0, 800, "#27407e", "MW"],
+          ["rpm", "タービン回転", 0, 2000, "#2f7a3e", "rpm"], ["tm", "減速材温度", 0, 100, "#8a5a14", "℃"]
         ] },
         valves: [["vb", "真空破壊弁"], ["sds2Iso", "SDS2 隔離弁"], ["sds2He", "SDS2 He弁"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"], ["cwD3", "CW-3 吐出"], ["cpD1", "CP-1 吐出"], ["cpD2", "CP-2 吐出"], ["cpD3", "CP-3 吐出"]],
         lamps: [["vbShut", "破壊弁 閉", "gn"], ["cwOn", "CW 通水", "rd"], ["cpOn", "CP 運転", "rd"], ["vacOk", "真空 正常", "gn"], ["sds2Ok", "SDS2 待機", "gn"]],
@@ -273,6 +279,9 @@
       ind.cpOn = !!(S.cp0.on || S.cp1.on || S.cp2.on);
       ind.vacOk = (st.vacuum || 0) >= 80;
       ind.sds2Ok = sim.pvPos("sds2Iso") > 0.95 && !st.sds2Tripped;
+      ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
+      PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
+      V.fwVent = v("fwVent"); D.fill = String(Math.round(100 * (1 - (sim._fill ? sim._fill.a : 0))));
       return { d: D, m: Mm, s: S, v: V, dial: dial, ind: ind };
     }
   };

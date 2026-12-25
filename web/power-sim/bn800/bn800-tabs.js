@@ -43,7 +43,8 @@
       else sim.setCW(cwN > 0);
     }
     cwSim = sim; cwLast = !!sim.cwOn;
-    var r = fc.step(dt, { steamFlowTph: stTph, feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
+    if (S().pvPos) fc.state.cond.vbOpen = S().pvPos('vb') > 0.1;
+    var r = fc.step(dt, { sim: sim, cwGuard: true, steamFlowTph: Math.max(0, stTph - (S().drnFlow || 0) * 3.6), feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
     // Na 純化 (コールドトラップ): 運転で O2 は 1 ppm へ、止めると上がる。閉塞温度は O2 から
     M.ct.forEach(function (c, i) {
       c.flow = c.on ? (i === 0 ? 14 : 9) : 0;
@@ -94,7 +95,7 @@
 
   /* ---- 1次系・IHX ---- */
   var pri = '<div class="b7v"><div class="vgrid g3p">';
-  pri += '<div class="col"><div class="panel fix">' + ttl('1 次主循環ポンプ ГЦН-1', '31-01', '<span style="margin-left:auto" class="lab"><span class="num" data-bv="p1N">3</span> 台 運転</span>') +
+  pri += '<div class="col"><div class="panel fix">' + ttl('1 次主循環ポンプ ГЦН-1', '31-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="p1N">3</span><span class="unit">台</span></span></span>') +
     strip('31-02', '1 次 Na 流量', 'priF', 0, 120, '%', rzL(25)) + '<div class="pps-cells winb c3">';
   for (var i = 0; i < 3; i++) pri += cell('ГЦН-1-' + (i + 1), 'p1-start-' + i, '起動', 'p1on' + i, 'p1-stop-' + i, '停止', 'p1off' + i, 'p1rpm' + i, 'rpm', 1);
   pri += '</div><div class="pps-cells winb c3" style="margin-top:3px">';
@@ -120,7 +121,7 @@
 
   /* ---- 2次系・SG ---- */
   var sg = '<div class="b7v"><div class="vgrid g3p">';
-  sg += '<div class="col"><div class="panel fix">' + ttl('2 次主循環ポンプ ГЦН-2', '32-01', '<span style="margin-left:auto" class="lab"><span class="num" data-bv="p2N">3</span> 台 運転</span>') + '<div class="pps-cells winb c3">';
+  sg += '<div class="col"><div class="panel fix">' + ttl('2 次主循環ポンプ ГЦН-2', '32-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="p2N">3</span><span class="unit">台</span></span></span>') + '<div class="pps-cells winb c3">';
   for (i = 0; i < 3; i++) sg += cell('ГЦН-2-' + (i + 1), 'p2-start-' + i, '起動', 'p2on' + i, 'p2-stop-' + i, '停止', 'p2off' + i, 'p2rpm' + i, 'rpm', 1);
   sg += '</div><div class="marow3" style="margin-top:4px"><div class="ma" data-ma="b7s2_0"></div><div class="ma" data-ma="b7s2_1"></div><div class="ma" data-ma="b7s2_2"></div></div></div>';
   sg += '<div class="panel grow">' + ttl('2 次 Na ループ温度', '32-11') + '<div class="lp3"><span></span><span class="lh">ループ 1</span><span class="lh">ループ 2</span><span class="lh">ループ 3</span>';
@@ -135,7 +136,7 @@
   for (i = 1; i <= 3; i++) sg += cell('トラップ ' + i, 'ct-on-' + i, '運転', 'cton' + i, 'ct-off-' + i, '停止', 'ctoff' + i, 'ctf' + i, 't/h', 1);
   sg += cell('2 次 予熱', 'heat-sec-on', '入', 'hsOn', 'heat-sec-off', '切', 'hsOff') + '</div></div>';
   sg += '<div class="panel fix">' + ttl('脱気器', '36-01') + strip('36-02', '水位', 'daL', 0, 3.2, 'm', rzL(16) + rzH(90)) + strip('36-03', '圧力', 'daP', 0, 1, 'MPa', rzL(20)) + strip('36-04', '水位調整弁', 'daLv', 0, 100, '%') + '</div>';
-  sg += '<div class="panel grow">' + ttl('主給水', '37-01', '<span style="margin-left:auto" class="lab"><span class="num" data-bv="fpN">3</span> 台 運転</span>') +
+  sg += '<div class="panel grow">' + ttl('主給水', '37-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="fpN">3</span><span class="unit">台</span></span></span>') +
     '<div class="pps-cells winb">' + cell('給水ポンプ', 'fp-up', '起動', 'fpUpO', 'fp-dn', '停止', 'fpDnO', 'fwT', 't/h', 1) + cell('給水制御', 'fw-auto', '自動', 'fwA', 'fw-man', '手動', 'fwM') + '</div>' +
     strip('37-05', '給水 流量', 'fwF', 0, 3600, 't/h') + strip('37-06', '給水調節弁', 'fwV', 0, 100, '%') + strip('37-02', '給水 温度', 'fwTemp', 0, 300, '℃') + strip('37-03', '主蒸気 圧力', 'stP', 0, 18, 'MPa', rzH(85)) + strip('37-04', '主蒸気 温度', 'stT', 0, 550, '℃', rzH(93)) +
     '<div class="sgiso-wrap"><div class="ma" data-ma="b7fw"></div><div class="pps-cells winb">';
@@ -255,6 +256,7 @@
     PENS.map(function (p, i) { return '<label class="lab"><input type="checkbox" data-pen="' + i + '"' + (penOn[i] ? ' checked' : '') + '><i style="background:' + p[4] + '"></i>' + p[0] + '</label>'; }).join('') +
     '</div><div class="tbox"><canvas id="b7trR"></canvas></div></div></div>';
   recH += '<div class="col"><div class="panel evp">' + ttl('事象記録', '14-11') + '<div class="evlog" id="b7ev"></div></div>' +
+    PPFix.html(ttl, '4号機 BN-800') +
     '<div class="panel fix">' + ttl('保存・読込', '14-21') + '<div class="pps-cells">';
   for (i = 1; i <= 3; i++) recH += '<div><span class="lab">枠 ' + i + '</span><span class="brow b2"><button data-bact="slot-save-' + i + '">保存</button><button data-bact="slot-load-' + i + '">読込</button></span><span class="lab slotinfo" data-slot="' + i + '">空</span></div>';
   recH += '</div></div></div></div></div>';
@@ -284,6 +286,8 @@
   function act(a) {
     var sim = S(), m, g = sim.getState();
     if (a === 'hold-rel') { sim.holdRelease(); return true; }
+    var fx = PPFix.act(sim, a); if (fx !== null) return fx;
+    if ((m = /^vb-(open|close)$/.exec(a))) return sim.valveCmd('vb', m[1] === 'open') || true;   // 真空破壊弁は配管操作の弁と同じ 1 つ
     var r = fc.act(a); if (r !== null && r !== undefined) return r;
     if ((m = /^p1-(start|stop)-(\d)$/.exec(a))) { m[1] === 'start' ? sim.pumpStart(+m[2]) : sim.pumpStop(+m[2]); return true; }
     if ((m = /^p2-(start|stop)-(\d)$/.exec(a))) { m[1] === 'start' ? sim.pump2Start(+m[2]) : sim.pump2Stop(+m[2]); return true; }
@@ -351,6 +355,7 @@
   var SPAN = 600, hist = [];
   function tlab(v, d) { var a = Math.abs(v); var t = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(d || 0); return (v < 0 ? '−' : '') + t; }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, SPAN);
     if (!cv) return; var cw = cv.clientWidth, ch = cv.clientHeight; if (cw <= 0 || ch <= 0) return;
     var k = 2, W = cw * k, H = ch * k; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var c = cv.getContext('2d'); c.clearRect(0, 0, W, H);
@@ -388,11 +393,11 @@
   };
 
   /* ---------------- 表示 ---------------- */
-  function vis(id) { var e = $(id); return e && e.style.display !== 'none'; }
+  function vis(id) { return PPBoard4.seen(id); }   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState(), f = fc.state;
-    var tab = ['priTab', 'tbTab', 'nisTab', 'safTab', 'recTab'].filter(vis)[0]; if (!tab) return;
-    var root = $(tab);
+    var tab = ['priTab', 'tbTab', 'nisTab', 'safTab', 'recTab'].some(vis); if (!tab) return;
+    var root = $('views');
     var o2s = Math.max(M.ct[1].o2, M.ct[2].o2, M.ct[3].o2), heatT = M.heat.pri ? Math.max(g.tIn, 230) : g.tIn;
     var cwN = f.cond.cw.filter(function (c) { return c.run; }).length;
     var V = {
@@ -462,13 +467,13 @@
     });
     PPSHold.lamps(sim, O);
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); if (k in BL) el.classList.toggle('blink', !!BL[k]); });
-    if (tab === 'tbTab' && window.PPDial) {
+    if (vis('tbTab') && window.PPDial) {
       PPDial.set('b7dHz', g.brk ? 50 : g.rpm / 60); PPDial.set('b7dKv', M.avr && g.rpm > 2800 ? 24 : 0); PPDial.set('b7dMW', g.elecMW);
       var nd = $('b7syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
     }
     if (window.B7TurbMimic) B7TurbMimic.update(g); if (window.B7NaMimic) B7NaMimic.update(g);
-    if (tab === 'recTab') {
-      var ev = $('b7ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { var t = Math.floor(e.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + e.msg; }).join('<br>'));
+    if (vis('recTab')) {
+      PPFix.draw(S()); var ev = $('b7ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { var t = Math.floor(e.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + e.msg; }).join('<br>'));
       TR.b7trR = PENS.filter(function (p, i) { return penOn[i]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], function (q) { return q[p[5]]; }, p[1] === 'MPa' ? 1 : 0); });
     }
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });

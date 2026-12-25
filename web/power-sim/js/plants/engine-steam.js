@@ -635,7 +635,8 @@
     this.lpStealKgS = this.synchronized ? Math.min(Math.max(0, lpCap - bypassKgS) * clamp(this.steamFlowKgS / P.mainSteamFlowRatedKgS, 0, 1), this.steamFlowKgS * 0.7) : 0;
     this.bypassNowKgS = bypassKgS;
     this.condBypKgS = bypassKgS - this.rhsvKgS + this.drainKgS;   // 復水器に入る分
-    var steamOutKgS = valveFlowKgS + bypassKgS + this.ervKgS + this.svKgS + this.drainKgS;
+    this.pipeDrnKgS = PPV && PPV.drnFrac ? PPV.drnFrac(this, 'bsvDrn', P.mainSteamPressureMPa) * P.mainSteamFlowRatedKgS : 0;   // 開いた主蒸気管ドレン弁から抜ける蒸気 (戻らない)
+    var steamOutKgS = valveFlowKgS + bypassKgS + this.ervKgS + this.svKgS + this.drainKgS + this.pipeDrnKgS;
     this.steamFlowKgS += (valveFlowKgS - this.steamFlowKgS) * (1 - Math.exp(-dt / 2));
 
     // ===== ドラム収支 (本モデルの核) =====
@@ -762,6 +763,7 @@
       if (this.mdbfpTimer >= 5) { this.mdbfpRunning = true; this._event('MDBFP_START', '電動給水ポンプ 自動起動'); }
     }
     if (this.mdbfpRunning) bfpCap += 160 * this.pvF('bfpS3') * this.pvF('bfpD3');
+    if (PPV && PPV.revN) bfpCap = Math.max(0, bfpCap - PPV.revN(this, 'bfp') * 330) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
     bfpCap *= this.pvF('fwStop');   // 給水元弁 (節炭器の入口)
     var fCapS = this._fv('feed.capacity'); if (fCapS != null) bfpCap = Math.min(bfpCap, fCapS * 640);
     this.bfpCapNow = bfpCap;
@@ -989,7 +991,7 @@
     bsv1: { open: 60, close: 60, cold: 0, pwr: 'AC', label: '主蒸気元弁 A', dp: stMsDp, lock: stBsvLock },
     bsv2: { open: 60, close: 60, cold: 0, pwr: 'AC', label: '主蒸気元弁 B', dp: stMsDp, lock: stBsvLock },
     bsvByp: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 暖管バイパス弁', dp: stMsDp },
-    bsvDrn: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '主蒸気管 ドレン弁' },
+    bsvDrn: { open: 10, close: 10, def: 0, cold: 0, pwr: 'IA', fail: 1, label: '主蒸気管 ドレン弁' },
     erv1: { open: 2, close: 2, def: 0, cold: 0, pwr: 'DC', label: '電磁逃がし弁 ERV-1' },
     erv2: { open: 2, close: 2, def: 0, cold: 0, pwr: 'DC', label: '電磁逃がし弁 ERV-2' },
     bfpS1: { open: 30, close: 30, cold: 0, pwr: 'AC', label: 'BFP-A 吸込弁' },
@@ -998,7 +1000,8 @@
     bfpD1: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'BFP-A 吐出弁' },
     bfpD2: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'BFP-B 吐出弁' },
     bfpD3: { open: 20, close: 20, cold: 0, pwr: 'AC', label: 'BFP-C 吐出弁' },
-    mfv: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'BFP ミニマムフロー弁' },
+    fwVent: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '給水母管 ベント弁' },
+    mfv: { open: 15, close: 15, def: 0, cold: 0, pwr: 'IA', fail: 1, label: 'BFP ミニマムフロー弁' },
     fwStop: { open: 40, close: 40, cold: 0, pwr: 'AC', label: '給水元弁' },
     cwD1: { open: 40, close: 40, cold: 0, pwr: 'AC', label: '循環水ポンプ CW-1 吐出弁' },
     cwD2: { open: 40, close: 40, cold: 0, pwr: 'AC', label: '循環水ポンプ CW-2 吐出弁' }
@@ -1022,7 +1025,7 @@
         this.fuelFlowKgS *= Math.max(before - 1, 0) / before;
       }
     },
-    types: ['sensor', 'runback.fail', 'pump.trip', 'pump.failStart', 'pump.degrade', 'mill.trip', 'fan.trip', 'leak.tube', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'valve.stuck']
+    types: ['sensor', 'runback.fail', 'pump.trip', 'pump.failStart', 'pump.degrade', 'mill.trip', 'fan.trip', 'leak.tube', 'valve.turbineStuck', 'valve.feedStuck', 'feed.capacity', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'check.stuck', 'valve.sticky', 'valve.stuck']
   });
 
   function createSteamSimulator(icId) {

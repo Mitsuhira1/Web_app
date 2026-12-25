@@ -3,7 +3,7 @@
  * 調節計(.ma)のキー・画面の切り替え・記録計のデータ・AZ-5 の箱は対象外。 */
 :root{--sq:40px}
 /* ---------- 正方形の押ボタン ---------- */
-:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#aux-c) button:not(.ma button,.pps-hit,#azBtnC,#azCoverBtn,#azResetBtnC,[data-ui],.nosq,#repList button,[data-act^="fix-"],[data-pp]),
+:is(#main-c,#view-pipe .pp-ia,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#aux-c) button:not(.ma button,.pps-hit,#azBtnC,#azCoverBtn,#azResetBtnC,[data-ui],.nosq,#repList button,[data-act^="fix-"],[data-pp]),
 body.ppstd :is(.pps-scope,#pps-id) button:not(.ma button,.pps-hit,.azwell button,.rec-data-btn,.icbtn,.tabbtn,.tab,[role="tab"],[data-ui],.nosq){
   --sqbtn:1;
   width:var(--sq) !important;min-width:var(--sq) !important;max-width:var(--sq) !important;height:var(--sq) !important;

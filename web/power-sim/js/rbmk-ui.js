@@ -50,8 +50,12 @@ function build(){
     repWins={};$$('.repunit',rl).forEach(function(u,i){repWins[B.REPAIR_LIST[i]]={win:u.querySelector('.repwin'),wlt:u.querySelector('.wlt'),wt:u.querySelector('.wt')}});
   }
   var t9=$('#trend9'); if(t9){
-    t9.innerHTML=T9.map(function(k,i){return '<div class="t9c"><div class="t9h"><span class="t9n">'+(i+1)+'</span><select data-t9="'+i+'" aria-label="記録計 '+(i+1)+' 点目">'+TRENDS.map(function(t){return '<option value="'+t.k+'"'+(t.k===k?' selected':'')+'>'+t.label+'</option>'}).join('')+'</select><span class="dig" data-cells="5"><span class="t9v">0</span> <span class="unit"></span></span></div><canvas class="trend"></canvas></div>'}).join('');
-    t9.addEventListener('change',function(e){var s=e.target;if(!s||s.dataset.t9==null)return;T9[+s.dataset.t9]=s.value;try{localStorage.setItem('pps-rbmk-trend9',JSON.stringify(T9))}catch(x){}});
+var t9n=function(k){return TRENDS.filter(function(t){return t.k===k})[0].label};
+    t9.innerHTML=T9.map(function(k,i){return '<div class="t9c"><div class="t9h"><span class="t9n">'+(i+1)+'</span><span class="t9l">'+t9n(k)+'</span><span class="dig" data-cells="5"><span class="t9v">----</span><span class="unit"></span></span><button class="nosq" data-t9="'+i+'"><b>'+(i+1)+'</b><span>選択</span></button></div><canvas></canvas></div>'}).join('')+'<div class="t9one"><canvas></canvas></div>';
+    // 「選択」を押すたびに、ほかの記録計が使っていない次の量へ切り替わる
+    t9.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-t9]');if(!b)return;var i=+b.dataset.t9,n=TRENDS.findIndex(function(t){return t.k===T9[i]});
+      do{n=(n+1)%TRENDS.length}while(T9.indexOf(TRENDS[n].k)>=0);
+      T9[i]=TRENDS[n].k;b.parentNode.querySelector('.t9l').textContent=TRENDS[n].label;if(window.PPLangApply)PPLangApply(b.parentNode);try{localStorage.setItem('pps-rbmk-trend9',JSON.stringify(T9))}catch(x){}});
   }
   var tp=$('#trendPick'); if(tp)tp.innerHTML=TRENDS.map(function(t){return '<label><input type="checkbox" data-trend="'+t.k+'"'+(trendOn[t.k]?' checked':'')+'><i style="background:'+t.color+'"></i>'+t.label+'</label>'}).join('');
   // 同期検定器: 丸い計器は js/dial.js(PPDial)だけで描く
@@ -107,9 +111,13 @@ function histPoint(s,bs){
 function trendSeries(){return TRENDS.filter(function(t){return trendOn[t.k]})}
 // 9 点の記録計: 点ごとに記録する量(既定は 熱出力・圧力・水位・給水・回転数・真空・脱気器・棒位置・Xe)
 var T9=['power','press','level','feed','rpm','vac','da','rodPos','xe'];
-try{var t9j=JSON.parse(localStorage.getItem('pps-rbmk-trend9')||'null');if(Array.isArray(t9j)&&t9j.length===9)T9=t9j.map(function(k,i){return TRENDS.some(function(t){return t.k===k})?k:T9[i]})}catch(e){}
+try{var t9j=JSON.parse(localStorage.getItem('pps-rbmk-trend9')||'null');if(Array.isArray(t9j)&&t9j.length===9)T9=t9j.map(function(k,i){return TRENDS.some(function(t){return t.k===k})?k:T9[i]});
+  T9.forEach(function(k,i){if(T9.indexOf(k)<i)T9[i]=TRENDS.filter(function(t){return T9.indexOf(t.k)<0})[0].k})   // 同じ量を 2 台で記録しない
+}catch(e){}
 function drawT9(draw,last){
   var cs=document.querySelectorAll('#trend9 .t9c');
+  // 盤では 1 台の画面に 9 点を出し、下の 1〜9 のボタンで点ごとの量を切り替える(スマホは 1 点ずつ)
+  if(!document.body.classList.contains('sim-mobile'))return draw(document.querySelector('#trend9 .t9one canvas'),T9.map(function(k){return TRENDS.filter(function(t){return t.k===k})[0]}));
   for(var i=0;i<cs.length;i++){var se=TRENDS.filter(function(t){return t.k===T9[i]})[0];if(!se)continue;
     draw(cs[i].querySelector('canvas'),[se]);
     var v=last?se.get(last):NaN,el=cs[i].querySelector('.t9v'),u=cs[i].querySelector('.t9h .unit'),t=isFinite(v)?v.toFixed(se.dec!=null?se.dec:(Math.abs(v)<10?2:0)):'----';

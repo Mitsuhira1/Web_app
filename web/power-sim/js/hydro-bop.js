@@ -374,6 +374,7 @@
     gr.arbProfitKYen = this._money.state.sales - this._money.state.fuel;
 
     // 7. 保守・警報履歴・自動スナップショット
+    this._maint.valves(this.sim, this.t);
     this._maint.step(dt, this.t);
     var alms = this.collectAlarms(st);
     this._hist.recordAlarms(this.t, alms);

@@ -42,7 +42,9 @@
     { k: 'vib', label: '振動', color: '#c2410c', get: function (p) { return p.vib; }, lo: 0, hi: 10, dec: 1, unit: 'mm/s' }
   ];
   var auxTrendOn = { mw: true, tit: true, hpP: true, nox: true };
-  function showNotice(msg) { var el = $('#bopNotice'); if (!el || !msg) return; el.textContent = msg; clearTimeout(noticeTimer);
+  function showNotice(msg) {
+    if (!document.body.classList.contains('sim-mobile')) return;   // 盤の上に浮き出る文は出さない(スマホだけ今までどおり)
+    var el = $('#bopNotice'); if (!el || !msg) return; el.textContent = msg; clearTimeout(noticeTimer);
     noticeTimer = setTimeout(function () { if (el.textContent === msg) el.textContent = ''; }, 5500); }
 
   function trendLabel(v, dec) {
@@ -51,6 +53,7 @@
     return (v < 0 ? '−' : '') + t;
   }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, TREND_SPAN);
     if (!cv || !series || !series.length) return;
     var cw = cv.clientWidth, ch = cv.clientHeight;
     if (cw <= 0 || ch <= 0) return;
@@ -302,7 +305,7 @@
       var act = el.dataset.bact;
       if (act === 'ack-hist') return;
       var res = bop.act(act);
-      if (typeof res === 'string') showNotice(res);
+      if (typeof res === 'string') { showNotice(res); if (!document.body.classList.contains('sim-mobile')) PPPut.blocked(bop, res); }
       renderNow();
     });
   }
@@ -384,7 +387,7 @@
     setTxt($('#hMW'), fmt(st.grossMW, 0)); setTxt($('#hCmd'), fmt(st.loadDemandMW, 0)); setTxt($('#hAmb'), fmt(st.ambTempC, 0));
     setTxt($('#hClock'), fmtClock(st.t));
     setTxt($('#tabStat'), 'TIT ' + fmt(st.titC, 0) + '℃  効率 ' + fmt(st.ccEtaNet * 100, 1) + '%');
-    var viewEl = $('#view-' + activeView);
+    var viewEl = activeView && $('#extView');   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
     if (!viewEl) return;
     var V = values(bs);
     $$('[data-bv]', viewEl).forEach(function (el) { var k = el.dataset.bv; if (k in V) setTxt(el, fmt(V[k][0], V[k][1])); });
@@ -395,16 +398,16 @@
     var O = flags(bs);
     $$('[data-bo]', viewEl).forEach(function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     var G = function (k) { return function (p) { return p[k]; }; };
-    if (activeView === 'hrsg') drawTrend($('#trendHrsgC'), [
+    if (PPBoard4.seen('view-hrsg')) drawTrend($('#trendHrsgC'), [
       { get: G('hpL'), lo: -300, hi: 300, unit: 'mm', color: '#b8321f' }, { get: G('hpP'), lo: 0, hi: 20, unit: 'MPa', color: '#27407e' }]);
-    if (activeView === 'turb') {
+    if (PPBoard4.seen('view-turb')) {
       if (global.PPDial) { PPDial.set('dGenHz', bs.tb.genHz); PPDial.set('dGenKv', bs.tb.genKv); PPDial.set('dGenMW', st.grossMW); }
       var nd = $('#syncNeedle'); if (nd) nd.setAttribute('transform', 'rotate(' + (bs.tb.brk ? 0 : bs.tb.phase).toFixed(1) + ' 50 50)');
       drawTrend($('#trendTurbC'), [
         { get: G('vac'), lo: 0, hi: 100, unit: 'kPa', color: '#27407e' },
         { get: G('vib'), lo: 0, hi: 10, dec: 1, unit: 'mm/s', color: '#2d7a36' }]);
     }
-    if (activeView === 'aux') {
+    if (PPBoard4.seen('view-aux')) {
       var on = AUX_TRENDS.filter(function (x) { return auxTrendOn[x.k]; });
       drawTrend($('#trendAuxC'), on.length ? on : [AUX_TRENDS[0]]);
       renderMaintenance(bs);
@@ -428,7 +431,7 @@
     if (!NAMES[v]) v = 'air';
     activeView = v;
     $$('.pwr-view').forEach(function (el) { el.classList.toggle('act', el.id === 'view-' + v); });
-    var cur = $('#view-' + v);
+    var cur = $('#views');
     if (bop) renderNow();
     if (global.PPEdgeMeter) PPEdgeMeter.scan(cur);
     if (global.PPNeedle && PPNeedle.snap) PPNeedle.snap(cur);

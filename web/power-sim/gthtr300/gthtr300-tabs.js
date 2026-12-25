@@ -43,7 +43,7 @@
   }
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span>' + (unit ? '<span class="unit">' + unit + '</span>' : '') + '</span>'; }
-  function nrun(k) { return '<span style="margin-left:auto" class="lab"><span class="num" data-bv="' + k + '">0</span> 台 運転</span>'; }
+  function nrun(k) { return '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="' + k + '">0</span><span class="unit">台</span></span></span>'; }
   var i;
 
   /* ---- 核計装・反応度 ---- */
@@ -94,7 +94,7 @@
   for (i = 1; i <= 4; i++) sg += cell('送風機 ' + i, 'fan-start-' + i, '起動', 'fn' + i + 'On', 'fan-stop-' + i, '停止', 'fn' + i + 'Off', null, null, 1);
   sg += '</div><div class="fz">' + kv('運転台数', 'fanN', '台') + kv('外気', 'amb', '℃') + '</div></div>' + ann('25-21', [['ファン 停止 あり', 'anF1'], ['ファン 全停', 'anF2'], ['圧縮機 入口 温度 高', 'anF3'], ['前置冷却 除熱 低', 'anF4'], ['送風機 1 停止', 'anF5'], ['送風機 2 停止', 'anF6'], ['送風機 3 停止', 'anF7'], ['送風機 4 停止', 'anF8'], ['圧縮機 入口 温度 低', 'anF9'], ['前置冷却器 入口 温度 高', 'anFA'], ['除熱 過大', 'anFB'], ['外気 温度 高', 'anFC']]) +
     '</div>';
-  sg += '<div class="col"><div class="panel fix">' + ttl('バイパス弁 (圧縮機出口 → 前置冷却器)', '22-21') + strip('22-24', '開度', 'by', 0, 100, '%', rzH(5)) + strip('22-23', '回転数', 'rpm', 0, 4000, 'rpm', rzH(95)) +
+  sg += '<div class="col"><div class="panel fix">' + ttl('バイパス弁 (圧縮機→前置冷却器)', '22-21') + strip('22-24', '開度', 'by', 0, 100, '%', rzH(5)) + strip('22-23', '回転数', 'rpm', 0, 4000, 'rpm', rzH(95)) +
     '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="spd-left" style="flex:none"><div class="pps-cells">' + cell('制御', 'by-man', '手動', 'byM', 'by-auto', '自動', 'byA') + '</div></div><div class="ma-bank"><div class="ma" data-ma="g10by"></div></div></div></div>' +
     ann('22-31', [['バイパス弁 開', 'anB1'], ['バイパス 手動', 'anB2'], ['再生器 入口 温度 高', 'anB3'], ['タービン 出口 温度 高', 'anB4'], ['バイパス弁 全開', 'anB5'], ['再生器 温度効率 低', 'anB6'], ['再生器 出口 温度 高', 'anB7'], ['炉入口 温度 低', 'anB8'], ['過速度 防止 動作', 'anB9']]) +
     '</div>';
@@ -126,7 +126,7 @@
 
   /* ---- 停止系・保護 ---- */
   var SD1 = [['中性子出力 高', '110 %', 'a0'], ['周期 短 (出力 10% 未満)', '10 s', 'a1'], ['炉出口温度 高', '900 ℃', 'a2'], ['燃料温度 高', '1,400 ℃', 'a3'],
-    ['He 圧力 高', '7.6 MPa', 'a4'], ['He 圧力 低', '在庫量比 65 %', 'a5'], ['He 流量 低', '在庫量比 30 %', 'a6'], ['GT トリップ (出力 30% 超)', '—', 'a7']];
+    ['He 圧力 高', '7.6 MPa', 'a4'], ['He 圧力 低', '在庫量比 65 %', 'a5'], ['He 流量 低', '在庫量比 30 %', 'a6'], ['GT トリップ (出力>30%)', '—', 'a7']];
   function aztbl(rows) {
     var h = '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span></span>';
     rows.forEach(function (r) { h += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('', r[2] + 'L', 'rd'); });
@@ -163,6 +163,7 @@
     PENS.map(function (p, j) { return '<label class="lab"><input type="checkbox" data-pen="' + j + '"' + (penOn[j] ? ' checked' : '') + '><i style="background:' + p[4] + '"></i>' + p[0] + '</label>'; }).join('') +
     '</div><div class="tbox"><canvas id="c8trR"></canvas></div></div></div>';
   recH += '<div class="col"><div class="panel evp">' + ttl('事象記録', '14-11') + '<div class="evlog" id="c8ev"></div></div>' +
+    PPFix.html(ttl, '7号機 GTHTR300') +
     '<div class="panel fix">' + ttl('保存・読込', '14-21') + '<div class="pps-cells">';
   for (i = 1; i <= 3; i++) recH += '<div><span class="lab">枠 ' + i + '</span><span class="brow b2"><button data-bact="slot-save-' + i + '">保存</button><button data-bact="slot-load-' + i + '">読込</button></span><span class="lab slotinfo" data-slot="' + i + '">空</span></div>';
   recH += '</div></div></div></div></div>';
@@ -201,6 +202,7 @@
     if (a === 'tg-trip') { sim.tgTrip('手動'); return true; } if (a === 'tg-reset') { sim.tgReset(); return true; }
     if (a === 'brk-open') { sim.breaker(false); return true; } if (a === 'brk-close') { sim.breaker(true); return true; }
     if (a === 'sc-rst') { sim.resetScram(); return true; } if (a === 'rss') { sim.rssTrip(); return true; } if (a === 'rss-rst') { sim.rssReset(); return true; }
+    var fx = PPFix.act(sim, a); if (fx !== null) return fx;
     if ((m = /^slot-(save|load)-(\d)$/.exec(a))) { slot(m[1], +m[2]); return true; }
     return null;
   }
@@ -239,6 +241,7 @@
   var SPAN = 600, hist = [];
   function tlab(v, d) { var a = Math.abs(v); var t = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(d || 0); return (v < 0 ? '−' : '') + t; }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, SPAN);
     if (!cv) return; var cw = cv.clientWidth, ch = cv.clientHeight; if (cw <= 0 || ch <= 0) return;
     var k = 2, W = cw * k, H = ch * k; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var c = cv.getContext('2d'); c.clearRect(0, 0, W, H);
@@ -278,7 +281,7 @@
   };
 
   /* ---------------- 表示 ---------------- */
-  function vis(id) { var e = $(id); return e && e.style.display !== 'none'; }
+  function vis(id) { return PPBoard4.seen(id); }   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
   function cur(g) {
     return {
       nP: g.powerFrac * 100, lgN: Math.log10(Math.max(g.powerFrac, 1e-10)), xe: g.xeRel, iR: g.iRel, ri: g.rodIn * 100, ro: g.rodOut * 100, rss: g.rss * 100,
@@ -290,8 +293,8 @@
   }
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState();
-    var tab = ['nisTab', 'priTab', 'tbTab', 'recTab'].filter(vis)[0]; if (!tab) return;
-    var root = $(tab), n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e9), 0, 6), per = g.period > 0 && g.period < 9999 ? g.period : null;
+    var tab = ['nisTab', 'priTab', 'tbTab', 'recTab'].some(vis); if (!tab) return;
+    var root = $('views'), n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e9), 0, 6), per = g.period > 0 && g.period < 9999 ? g.period : null;
     var NUM = cur(g);
     NUM.su1 = lgS; NUM.su2 = clamp(lgS - 0.03, 0, 6); NUM.pa = NUM.nP * 1.01; NUM.pb = NUM.nP; NUM.pc = NUM.nP * 0.99;
     var rp = g.rhoPcm; NUM.rRod = rp.rods; NUM.rXe = rp.xe; NUM.rFu = rp.fuel; NUM.rMo = rp.mod; NUM.rTot = rp.total;
@@ -332,12 +335,12 @@
     });
     PPSHold.lamps(sim, O);
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
-    if (tab === 'tbTab' && window.PPDial) {
+    if (vis('tbTab') && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 60 : g.rpm / 60); PPDial.set('c8dKv', g.rpm > 3400 ? 21 : 0); PPDial.set('c8dMW', g.elecMW);
       var nd = $('c8syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
     }
-    if (tab === 'recTab') {
-      var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.gthtrHms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));
+    if (vis('recTab')) {
+      PPFix.draw(S()); var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.gthtrHms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));
       TR.c8trR = PENS.filter(function (p, k) { return penOn[k]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], G(p[5]), /^(MPa|比|m|lg|mm\/s|%\/s)$/.test(p[1]) ? 1 : 0); });
     }
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });

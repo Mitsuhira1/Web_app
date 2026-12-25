@@ -1,4 +1,4 @@
-/* 5号機 CANDU 6 サブタブ (核計装・反応度 / 1次系・SG / タービン・復水器 / 停止系・減速材 / 記録・保守) を 4号機と同じ密度の盤にする。
+/* 5号機 CANDU 6 サブタブ (核計装・停止系 / 1次系・SG / タービン・復水器 / 記録・保守) を 4号機と同じ密度の盤にする。
  * 盤部品は 4号機 (bn800-tabs.js) と同じ: 銘板・目盛付き帯指示計 (edgemeter.js)・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
  * 復水・純水・脱気器・循環水は全号機共通の PPBopCommon.createFeedCond を CANDU 6 の蒸気・給水流量で動かす。タービン補機はこのファイルのモデル。 */
 (function () {
@@ -42,7 +42,8 @@
     cwSim = sim; cwLast = !!sim.cwOn;
     if (sim._fhas && sim._fhas('sbo')) fc.state.cp.forEach(function (c) { c.run = false; });   // 全交流電源喪失: 復水ポンプも止まる
     // 復水器に入るのはタービンの排気と CSDV の蒸気。大気へ出した分 (ASDV・安全弁) は戻らない
-    var r = fc.step(dt, { steamFlowTph: Math.min(stTph, g.condFlow * 3.6), feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0, airOnly: true, gland: M.gland.p > 0.01, vpBroken: !fc.state.cp.some(function (c) { return c.run; }) });
+    if (S().pvPos) fc.state.cond.vbOpen = S().pvPos('vb') > 0.1;
+    var r = fc.step(dt, { sim: sim, cwGuard: true, steamFlowTph: Math.min(stTph, g.condFlow * 3.6), feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0, airOnly: true, gland: M.gland.p > 0.01, vpBroken: !fc.state.cp.some(function (c) { return c.run; }) });
     M.lube.p = relax(M.lube.p, M.lube.run ? 0.15 : 0, dt, 4);
     M.ehc.p = relax(M.ehc.p, M.ehc.run ? 11.0 : 0, dt, 6);
     M.gland.p = relax(M.gland.p, M.gland.run && M.auxSt ? 0.03 : 0, dt, 8);
@@ -81,7 +82,7 @@
   }
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span>' + (unit ? '<span class="unit">' + unit + '</span>' : '') + '</span>'; }
-  function nrun(k) { return '<span style="margin-left:auto" class="lab"><span class="num" data-bv="' + k + '">0</span> 台 運転</span>'; }
+  function nrun(k) { return '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="' + k + '">0</span><span class="unit">台</span></span></span>'; }
   var i;
 
   /* ---- 核計装・反応度 ---- */
@@ -231,14 +232,14 @@
     '<div class="pps-cells"><div><span class="lab">SDS1</span><span class="grow">' + ind('作動', 's1On', 'rd') + ind('待機', 's1Rdy', 'gn') + '</span></div>' +
     chTest(1, 'DEF') + '</div>' + strip('63-14', '選択棒 挿入', 'rodP', 0, 100, '%') +
     '<div style="display:flex;justify-content:space-between;align-items:center"><div class="pps-cells"><div><span class="lab">停止棒 選択</span><span class="brow b2"><button data-bact="rod-prev">前</button><button data-bact="rod-next">次</button></span></div>' +
-    '<div><span class="lab">部分 落下</span><span class="brow b2"><button data-bact="rod-test" data-bo="rodT">試験</button></span></div>' +
-    '<div><span class="lab">SDS1 復帰</span><span class="brow b2"><button data-bact="rst1">復帰</button></span></div></div>' +
+    '<div data-u="3"><span class="lab">部分 落下</span><span class="brow b2"><button data-bact="rod-test" data-bo="rodT">試験</button></span></div>' +
+    '<div data-u="3"><span class="lab">SDS1 復帰</span><span class="brow b2"><button data-bact="rst1">復帰</button></span></div></div>' +
     '<div style="display:flex;align-items:center;gap:10px"><span class="lab">停止棒 番号</span><span class="dig"><span data-bv="rodN">1</span></span></div></div></div>';
   saf += ann('62-41', [['SDS1 作動', 'anA1'], ['SDS2 作動', 'anA2'], ['出力 高', 'anA3'], ['対数率 高', 'anA4'], ['1 次 圧力 高', 'anA5'], ['1 次 圧力 低', 'anA6'], ['1 次 流量 低', 'anA7'], ['SG 水位 低', 'anA8'], ['加圧器 水位 低', 'anA9'], ['ステップバック', 'anAA'], ['セットバック', 'anAB'], ['停止時冷却 運転', 'anAC']]) + '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('SDS2 (ガドリニウム注入 6 ノズル) 信号', '63-21') + aztbl(SD2) + '</div>';
   saf += '<div class="panel fix">' + ttl('SDS2 毒物注入', '63-22') + strip('63-23', '減速材の毒物', 'sds2', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">SDS2</span><span class="grow">' + ind('作動', 's2On', 'rd') + ind('待機', 's2Rdy', 'gn') + '</span></div>' +
-    '<div><span class="lab">SDS2 手動</span><span class="brow b2"><button data-bact="sds2">SDS2 手動</button></span></div>' +
+    '<div data-u="3"><span class="lab">SDS2 手動</span><span class="brow b2"><button data-bact="sds2">SDS2 手動</button></span></div>' +
     '<div><span class="lab">SDS2 復帰</span><span class="brow b2"><button data-bact="rst2">復帰</button></span></div>' +
     cell('減速材 浄化', 'pur-on', '入', 'purOn', 'pur-off', '切', 'purOff') + '</div><div class="pps-cells">' + chTest(2, 'GHJ') + '</div></div>';
   saf += '<div class="panel fix">' + ttl('出力降下 (RRS)', '63-31') + '<div class="pps-cells"><div><span class="lab">状態</span><span class="grow">' + ind('セット バック', 'sbOn') + ind('ステップ バック', 'stbOn', 'rd') + '</span></div></div>' +
@@ -261,6 +262,7 @@
     PENS.map(function (p, j) { return '<label class="lab"><input type="checkbox" data-pen="' + j + '"' + (penOn[j] ? ' checked' : '') + '><i style="background:' + p[4] + '"></i>' + p[0] + '</label>'; }).join('') +
     '</div><div class="tbox"><canvas id="c8trR"></canvas></div></div></div>';
   recH += '<div class="col"><div class="panel evp">' + ttl('事象記録', '14-11') + '<div class="evlog" id="c8ev"></div></div>' +
+    PPFix.html(ttl, '5号機 CANDU 6') +
     '<div class="panel fix">' + ttl('保存・読込', '14-21') + '<div class="pps-cells">';
   for (i = 1; i <= 3; i++) recH += '<div><span class="lab">枠 ' + i + '</span><span class="brow b2"><button data-bact="slot-save-' + i + '">保存</button><button data-bact="slot-load-' + i + '">読込</button></span><span class="lab slotinfo" data-slot="' + i + '">空</span></div>';
   recH += '</div></div></div></div></div>';
@@ -289,6 +291,8 @@
   function act(a) {
     var sim = S(), m, g = sim.getState();
     if (a === 'hold-rel') { sim.holdRelease(); return true; }
+    var fx = PPFix.act(sim, a); if (fx !== null) return fx;
+    if ((m = /^vb-(open|close)$/.exec(a))) return sim.valveCmd('vb', m[1] === 'open') || true;   // 真空破壊弁は配管操作の弁と同じ 1 つ
     var r = fc.act(a); if (r !== null && r !== undefined) return r;
     if ((m = /^htp-(start|stop)-(\d)$/.exec(a))) { m[1] === 'start' ? sim.pumpStart(+m[2]) : sim.pumpStop(+m[2]); return true; }
     if (a === 'adj-in' || a === 'adj-out') { for (var b = 0; b < 7; b++) sim.adjust(b, a === 'adj-in'); return true; }
@@ -355,6 +359,7 @@
   var SPAN = 600, hist = [];
   function tlab(v, d) { var a = Math.abs(v); var t = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(d || 0); return (v < 0 ? '−' : '') + t; }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, SPAN);
     if (!cv) return; var cw = cv.clientWidth, ch = cv.clientHeight; if (cw <= 0 || ch <= 0) return;
     var k = 2, W = cw * k, H = ch * k; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var c = cv.getContext('2d'); c.clearRect(0, 0, W, H);
@@ -394,12 +399,12 @@
   };
 
   /* ---------------- 表示 ---------------- */
-  function vis(id) { var e = $(id); return e && e.style.display !== 'none'; }
+  function vis(id) { return PPBoard4.seen(id); }   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
   function zoneAvg(g, a, b) { var s = 0; for (var j = a; j <= b; j++) s += (1 - (g.lzcZone[j] - g.lzc) * 0.6); return s / (b - a + 1) * g.powerFrac * 100; }
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState(), f = fc.state;
-    var tab = ['nisTab', 'priTab', 'tbTab', 'safTab', 'recTab'].filter(vis)[0]; if (!tab) return;
-    var root = $(tab);
+    var tab = ['nisTab', 'priTab', 'tbTab', 'safTab', 'recTab'].some(vis); if (!tab) return;
+    var root = $('views');
     var n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e6), 0, 6), lgI = clamp(Math.log10(n), -7, 1), rk = g.rhoMk;
     var per = g.period > 0 && g.period < 9999 ? g.period : null, dH = g.decayFrac * 2064, qT = g.qSg.reduce(function (a, b) { return a + b; }, 0);
     var sgAvg = (g.sgLevel[0] + g.sgLevel[1] + g.sgLevel[2] + g.sgLevel[3]) / 4, sgMin = Math.min.apply(null, g.sgLevel), fvA = (g.feedValve[0] + g.feedValve[1] + g.feedValve[2] + g.feedValve[3]) / 4 * 100;
@@ -468,12 +473,12 @@
     var BL = { gssS: g.gssIn, gssR: !g.gss && sim._gssTo != null };
     PPSHold.lamps(sim, O);
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); if (k in BL) el.classList.toggle('blink', !!BL[k]); });
-    if (tab === 'tbTab' && window.PPDial) {
+    if (vis('tbTab') && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 60 : g.rpm / 30); PPDial.set('c8dKv', M.avr && g.rpm > 1700 ? 24 : 0); PPDial.set('c8dMW', g.elecMW);
       var nd = $('c8syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
     }
-    if (tab === 'recTab') {
-      var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.candu6Hms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));
+    if (vis('recTab')) {
+      PPFix.draw(S()); var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.candu6Hms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));
       TR.c8trR = PENS.filter(function (p, k) { return penOn[k]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], G(p[5]), /^(MPa|比|m|lg|mm\/s|%\/s)$/.test(p[1]) ? 1 : 0); });
     }
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });

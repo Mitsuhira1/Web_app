@@ -14,8 +14,8 @@
   var C = null, F0 = null, cur = '', PT = 24.5, set = [], els = {}, G = 5, RG = 5, PAD = 5;
   // [CSS, 升の数]。0 = 中身の幅から決める、'*' = 欄の幅いっぱい
   var PAN = '.panel,.sect,.azbox,#tripBox', BOX = '.azbox,#tripBox', HEAD = '.pttl,.phead,.secthead,.ptitle';
-  var LEAF = [['[data-u]', 0], ['.pttl,.phead,.secthead,.ptitle,.almwrap,#alarms,.evlog,#rec,.rleg,.pensel,.lp3,.lp4,.azt,.zgrid,.anng,.tleg,.mtpick,.tbox,.tiles,.logstrip,.tsmimic,.fcbox,.t9,.repbar,.logholder,.repgrid,.almhist-wrap,table,canvas,svg', '*'], ['.vc,.ma,.dialbox,.gdials>div,.ilkg>div', 4], ['.strip,.ngrp,.vsg', 8], ['.prow,.eccrow,.tgb,.annb,.pps-cells>div,.brow>*,.sy,.pps-guard,.syncwrap,.cask,.ind,.stat,.gsw,.bg,button', 0], ['.f4', 8]];
-  function tagOf(p) { var t = p.querySelector('.pttl>.tagplate,.tagno,.tag,.tagplate,.tno'); return t ? t.textContent.trim() : ''; }
+  var LEAF = [['[data-u]', 0], ['.pttl,.phead,.secthead,.ptitle,.almwrap,#alarms,.evlog,#rec,.rleg,.pensel,.lp3,.lp4,.azt,.zgrid,.anng,.tleg,.mtpick,.tbox,.tiles,.logstrip,.tsmimic,.wwmimic,.fcbox,.t9,.repbar,.logholder,.repgrid,.almhist-wrap,table,canvas,svg', '*'], ['.vc,.ma,.dialbox,.gdials>div,.ilkg>div,.pps-pistol', 4], ['.strip,.ngrp:not(.ppstd .ngrp),.vsg', 8], ['.prow,.eccrow,.tgb,.annb,.pps-cells>div,.gtops>.cl,.brow>*,.sy,.pps-guard,.pps-sel,.syncwrap,.cask,.perm,.ind,.stat,.gsw,.bg,button', 0], ['.f4', 8]];
+  function tagOf(p) { var t = p.querySelector('.secthead>.tag.y') || p.querySelector('.pttl>.tagplate,.tagno,.tag,.tagplate,.tno'); return t ? t.textContent.trim() : ''; }
   function put(e, k, v) { e.style.setProperty(k, v, 'important'); }
   function root(v) { return document.getElementById(C.id(v)); }
   function find(tab, key) {
@@ -105,8 +105,10 @@
     var Y = {}; pos.forEach(function (q) { Y[q[1]] = 1; });
     return { h: y - RG, pos: pos, rows: Object.keys(Y).length };
   }
-  function under(M, pos, i) { return M.some(function (m, j) { return j !== i && pos[j][1] > pos[i][1] && pos[j][0] < pos[i][0] + M[i].w && pos[i][0] < pos[j][0] + m.w; }); }
-  var GR = '.tbox,.fcbox,.tsmimic,.t9,.logholder,.almhist-wrap,.evlog,#rec', ST = GR + ',.ma,.tiles,.annb,.almwrap,.anng', ROUND = '.sy,.gdials>div,.syncwrap,.cmap,.fcbox,.dialbox';   // ROUND = 幅で高さが変わる物   // 高さを伸ばしてよい物(記録紙・図・調節計・警報窓)/余った高さを受け持つ物
+  function under(M, pos, i) { return M.some(function (m, j) { return j !== i && pos[j] && pos[j][1] > pos[i][1] && pos[j][0] < pos[i][0] + M[i].w && pos[i][0] < pos[j][0] + m.w; }); }
+  // 並べた後の横の位置(px)で見た「下に物があるか」。1 段に 1 つだけの部品は左端に寄るので、升目の位置とは違うことがある
+  function below(b, i) { return b.x.some(function (x, j) { return j !== i && b.pos[j][1] > b.pos[i][1] && x < b.x[i] + b.w[i] && b.x[i] < x + b.w[j]; }); }
+  var GR = '.tbox,.fcbox,.tsmimic,.t9,.logholder,.almhist-wrap,.evlog,#rec', ST = GR + ',.azt,.ma,.tiles,.annb,.almwrap,.anng', ROUND = '.sy,.gdials>div,.syncwrap,.cmap,.fcbox,.dialbox';   // ROUND = 幅で高さが変わる物   // 高さを伸ばしてよい物(記録紙・図・調節計・警報窓)/余った高さを受け持つ物
   function at(m, y, h) { put(m.e, 'grid-area', (y + 1) + '/1/span ' + h + '/2'); }
   // 横の位置と幅(px)。行の右に空きが残る時は、欄の右端までそろうように広げる。
   // 数字の窓と指示計(窓つき)は、欄の中で全部同じ割合で広げる(同じ欄の窓は同じ幅)。残りはボタン・灯・切替スイッチの組を広げる(同じ大きさの組は同じ幅)
@@ -118,8 +120,8 @@
       o.forEach(function (i) { if (lo(i) >= end) out.push([]); out[out.length - 1].push(i); end = Math.max(end, hi(i)); }); return out;
     }
     function L(i) { return P[i][0]; } function R(i) { return P[i][0] + M[i].w; } function T(i) { return P[i][1]; } function B(i) { return P[i][1] + M[i].h; }
-    function cls(I) {   // 0 = 幅を変えない(丸い計器・図)、1 = 窓を含む、2 = ボタンなど
-      return I.some(function (i) { return M[i].e.matches(ROUND); }) ? 0 : I.some(function (i) { return M[i].e.matches(STIFF); }) ? 1 : 2;
+    function cls(I) {   // 0 = 幅を変えない(丸い計器・図・調節計)、1 = 窓を含む、2 = ボタンなど
+      return I.some(function (i) { return M[i].e.matches(ROUND); }) || I.every(function (i) { return M[i].e.matches('.ma,.pps-pistol'); }) ? 0 : I.some(function (i) { return M[i].e.matches(STIFF); }) ? 1 : 2;
     }
     var kind = function (q) { return q.map(function (i) { return M[i].w + ':' + Math.round(M[i].h / 4); }).join(); };
     function fit(I, a, z, pass) {
@@ -179,7 +181,7 @@
     src.forEach(function (v) { root(v).classList.toggle('b4on', true); });
     L.forEach(function (c, i) {
       if (i && !mob) { br[i - 1].style.display = ''; br[i - 1].style.order = o++; }
-      c.p.forEach(function (key) { var g = /\+$/.test(key), e = find(cur, key.replace(/\+$/, '')); if (!e) return; used.push({ e: own(e), c: c, g: g, last: i === L.length - 1 }); e.classList.toggle('b4p', true); put(e, 'order', o++);});
+      c.p.forEach(function (key) { var g = /\+$/.test(key), e = find(cur, key.replace(/\+$/, '')); if (!e) return; g = g && !!e.querySelector(GR); used.push({ e: own(e), c: c, g: g, last: i === L.length - 1 }); e.classList.toggle('b4p', true); put(e, 'order', o++);});
     });
     // このタブの表に無い欄は出さない(ほかのタブに置いた欄)
     src.forEach(function (v) {
@@ -200,8 +202,9 @@
       var d = mob ? 0 : Math.max(0, avail - S), g = F.filter(function (q) { return q.g; }), T1 = (g.length ? g : F).filter(function (q) { return q.h; }), sum = T1.reduce(function (a, q) { return a + q.h; }, 0);
       F.forEach(function (q) { if (q.h) stretch(q, T1.indexOf(q) >= 0 ? Math.floor(d * q.h / sum) : 0); });
     });
-    V.__need = need; keep(V, br); watch();
+    V.__need = need; redraw(V); keep(V, br); watch();
   }
+  function redraw(V) { [].forEach.call(V.querySelectorAll('canvas'), function (c) { if (c._re && c.offsetWidth) c._re(); }); }
   // 同じ大きさ・同じ言葉で前に並べたタブは、計算せずにその時の並びを戻す(部品の高さが違っていたら、watch が並べ直す)
   var KEEP = {};
   function keyOf(V) { return [cur, F0.n, V.clientWidth, V.clientHeight, document.body.className.indexOf('sim-mobile'), document.documentElement.lang].join('|'); }
@@ -216,14 +219,14 @@
     k.on.forEach(function (v) { v.classList.toggle('b4on', true); });
     k.a.forEach(function (q) { set.push([q[0], q[1]]); q[0].style.cssText = q[2]; if (q[3]) q[0].classList.toggle('b4p', true); if (q[4]) q[0].classList.toggle('b4m', true); });
     [].forEach.call(breaks(V), function (b, i) { b.style.cssText = k.br[i] || ''; });
-    watch(); return true;
+    redraw(V); watch(); return true;
   }
   // 並べた後で部品の高さが変わったら(後から描かれる計器・言語の切り替え)、もう一度並べる
   var RO = null, again = 0, tm = 0;
   function watch() {
     if (!window.ResizeObserver) return;
     if (!RO) RO = new ResizeObserver(function (E) {
-      if (tm || again > 6 || !E.some(function (e) { var t = e.target; return t.__h && t.offsetHeight && Math.abs(t.offsetHeight - t.__h) > 1; })) return;
+      if (tm || again > 6 || !E.some(function (e) { var t = e.target; return t.__h && t.parentNode && t.parentNode.offsetHeight && Math.abs(t.offsetHeight - t.__h) > 1; })) return;
       tm = setTimeout(function () { tm = 0; again++; layout(); }, 60);
     });
     RO.disconnect(); [].forEach.call(document.querySelectorAll('.b4m'), function (e) { RO.observe(e); });
@@ -232,11 +235,11 @@
   function stretch(q, d) {
     var M = q.e.__m, b = q.e.__b, H = b.h, k = q.g ? 1 : (H + d) / H, bot = H + d, g = -1;
     if (!M || !M.length) return;
-    if (q.g) M.forEach(function (m, i) { if (g < 0 && m.e.matches(GR) && m.u === '*' && under(M, b.pos, i)) g = i; });   // 下に物がある全幅の記録紙・表
-    if (g >= 0 && M.some(function (m, i) { return m.e.matches(GR) && !under(M, b.pos, i); })) g = -1;
+    if (q.g) M.forEach(function (m, i) { if (g < 0 && m.e.matches(GR) && m.u === '*' && below(b, i)) g = i; });   // 下に物がある全幅の記録紙・表
+    if (g >= 0 && M.some(function (m, i) { return m.e.matches(GR) && !below(b, i); })) g = -1;
     var y = M.map(function (m, i) { return !i ? 0 : g >= 0 ? b.pos[i][1] + (b.pos[i][1] > b.pos[g][1] ? d : 0) : Math.round(b.pos[i][1] * k); });
     M.forEach(function (m, i) {
-      var h = m.h; if (i === g) { h += d; put(m.e, 'height', h + 'px'); } else if (g < 0 && m.e.matches(ST) && !under(M, b.pos, i)) { h = bot - y[i]; put(m.e, 'height', h + 'px'); }
+      var h = m.h; if (i === g) { h += d; put(m.e, 'height', h + 'px'); } else if (g < 0 && m.e.matches(ST) && !below(b, i)) { h = bot - y[i]; put(m.e, 'height', h + 'px'); }
       at(m, y[i], h); m.e.__h = h;
     });
     var t = (bot + 2 * PAD) + 'px'; put(q.e, 'height', t); put(q.e, 'min-height', t); put(q.e, 'flex', '0 0 ' + t);
@@ -252,8 +255,8 @@
       grid.appendChild(c);
     }
     kids.forEach(function (e) {
-      if (e.matches('.kv,.eccsr') || (e.tagName === 'DIV' && !e.className)) {
-        var l = e.querySelector(':scope>:is(.lab,.lbl)'), d = e.querySelector(':scope>:is(.dig,.dwin)');
+      if (e.matches('.kv,.eccsr,.cw') || (e.tagName === 'DIV' && !e.className)) {
+        var l = e.querySelector(':scope>:is(.lab,.lbl,.tag)'), d = e.querySelector(':scope>:is(.dig,.dwin,.win)');
         if (l && d && e.children.length === 2) { add(l, d, e); return; }
       }
       if (e.matches('.lab,.lbl')) { lab = e; return; }
@@ -268,6 +271,10 @@
       if (c.wrap) {   // 1号機のほか: タブごとの画面(兄弟の箱)を 1 つの #views に入れる
         var a = c.wrap.map(function (i) { return document.getElementById(i); }).filter(Boolean), V = document.createElement('div'); V.id = 'views'; a[0].parentNode.insertBefore(V, a[0]); a.forEach(function (e) { V.appendChild(e); });
       }
+      // 記録計のペンの名は画面の中に出る(js/mimic.js)。凡例は、描き始めてから隠れて並びが変わらないように、始めから隠す
+      [].forEach.call(document.querySelectorAll('#views .recleg,#views .pp-rleg,#views .tleg'), function (e) { var p = e.closest('.panel,.sect'); if (!e.matches('.tleg') || (p && p.querySelector('.mrec,.tbox') && !p.querySelector('.fcbox,#afdChart,#pfMapChart,#hillChart'))) e.classList.add('lcdleg'); });
+      // ボタンの組の中に混じっている「名前+窓」だけの組も、銘板+窓にする
+      [].forEach.call(document.querySelectorAll('#views .pps-cells>div:not([class])'), function (e) { var k = e.children; if (k.length === 2 && k[0].matches('.lab,.lbl') && k[1].matches('.dig,.dwin,.win')) { e.className = 'vc'; k[0].classList.add('pps-npl'); } });
       (c.cells || []).forEach(function (q) { [].forEach.call(document.querySelectorAll(q), cells); });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (cur) layout(); });
     },
@@ -298,7 +305,8 @@
     probe: function (tab, us) {
       restore(); PT = 24.5; var R = {}; C.src[tab].forEach(function (v) { root(v).classList.toggle('b4on', true); }); C.src[tab].forEach(function (v) { [].forEach.call(root(v).querySelectorAll(PAN), function (p) {
         if (p.matches(BOX)) return; var k = tagOf(p); if (!k || (R[k] && !p.offsetWidth)) return; own(p); p.classList.toggle('b4p', true); put(p, 'display', 'grid'); R[k] = {};
-        us.forEach(function (U) { var s0 = set.length; put(p, 'width', (U * 24.5 - G + 2 * PAD) + 'px'); put(p, 'flex', 'none'); var h = pack(p, U, !!p.querySelector('.tbox,.fcbox,.evlog')), b = p.__b, a = p.__m.reduce(function (s, m, i) { return s + Math.min(m.nw * 1.35 || 1e9, b.w[i] + G) * m.h; }, 0); R[k][U] = [h, Math.round(100 * a / (b.W * b.h)), U]; for (var i = set.length; i > s0; i--) { var q = set.pop(); q[0].style.cssText = q[1]; } });
+        us.forEach(function (U) { var s0 = set.length; put(p, 'width', (U * 24.5 - G + 2 * PAD) + 'px'); put(p, 'flex', 'none'); var h = pack(p, U, !!p.querySelector('.tbox,.fcbox,.evlog')), b = p.__b, a = p.__m.reduce(function (s, m, i) { return s + Math.min(m.nw * 1.35 || 1e9, b.w[i] + G) * m.h; }, 0); var ov = [].filter.call(p.querySelectorAll('.mp,.t,.nm,.lb,.pps-npl,.tagplate~.lab,.lh,.anng>span,.atile,.tile,.tleg .lab,.rleg'), function (e) { if (!e.offsetWidth || !e.textContent.trim()) return false; var g = document.createRange(); g.selectNodeContents(e); var t = g.getBoundingClientRect(), r = e.getBoundingClientRect(), z = r.width / e.offsetWidth; return t.width > r.width + 1.5 * z || t.height > r.height + 3 * z; }).length;
+          R[k][U] = [h, Math.round(100 * a / (b.W * b.h)), U, ov]; for (var i = set.length; i > s0; i--) { var q = set.pop(); q[0].style.cssText = q[1]; } });
       }); }); return R;
     }
   };

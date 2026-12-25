@@ -1736,5 +1736,13 @@
 "win:復水器真空 低": "VACUUM LO",
 "win:潤滑油 圧力 低": "LUBE OIL LO",
 "win:MSIV 閉": "MSIV SHUT",
-"win:ПЗ-1": "ПЗ-1"
+"win:ПЗ-1": "ПЗ-1",
+"核計装・保護": "NIS / PROT",
+"起動領域、出力領域、炉内計装 СВРК、反応度 内訳、制御棒 12 群、АРМ、АЗ・ПЗ・УПЗ の信号と設定値、警報窓": "Startup range, power range, in-core instrumentation СВРК, reactivity breakdown, 12 control rod groups, АРМ, АЗ, ПЗ and УПЗ signals and setpoints, annunciator windows",
+"ГЦН と電動機、1 次冷却材、加圧器の圧力・水位制御、SG 4 基、БРУ-А、余熱除去、ГЕ、高圧注入、警報窓": "ГЦН pumps and motors, primary coolant, pressurizer pressure and level control, 4 SGs, БРУ-А, residual heat removal, ГЕ, high-pressure injection, annunciator windows",
+"主給水、脱気器、タービン補機、振動・伸び差、復水ポンプ、脱塩・純水、昇速・負荷、発電機、復水器、БРУ-К、主蒸気、主蒸気隔離弁 БЗОК、警報窓": "Main feedwater, deaerator, turbine auxiliaries, vibration and differential expansion, condensate pumps, polishing and demineralized water, speed-up and load, generator, condenser, БРУ-К, main steam, main steam isolation valves БЗОК, annunciator windows",
+"図 2　核計装・保護": "Fig. 2  NIS / PROT",
+"図 5　記録・保守": "Fig. 5  LOG / MAINT",
+"図 6　系統盤": "Fig. 6  MIMIC",
+"盤の画面をまとめ直した。盤の構成の表と図を改めた。": "Panel screens rearranged. Table and figures of the panels revised."
 }

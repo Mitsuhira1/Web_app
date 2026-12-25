@@ -34,7 +34,8 @@
     ['FUEL_HI', '燃料温度 高'], ['GRAPH_HI', '黒鉛温度 高'], ['P_HI', 'He 圧力 高'], ['P_LO', 'He 圧力 低'],
     ['FLOW_LO', 'He 流量 低'], ['COMP_IN_HI', '圧縮機入口 高'], ['REC_HI', '再生器入口 高'], ['OVSP', '過速度'],
     ['BYPASS', 'バイパス弁 開'], ['INV_MOVE', '在庫量 調整中'], ['TANK_LO', '貯蔵タンク 低'], ['ROD_BLOCK', '引抜阻止'],
-    ['SCS', '停止時冷却 運転'], ['RSS', '後備停止 作動'], ['TG_TRIP', 'GT トリップ'], ['SCRAM', 'スクラム']
+    ['SCS', '停止時冷却 運転'], ['RSS', '後備停止 作動'], ['TG_TRIP', 'GT トリップ'], ['SCRAM', 'スクラム'],
+    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['STEP_OUT', '同期外れ'], ['SCS_REVFLOW', 'SCS 逆流'], ['VCS_CLOSED', 'VCS ダンパ 閉']
   ];
   var HEAVY = { SCRAM: 1, RSS: 1, N_HI: 1, PERIOD: 1, FUEL_HI: 1, T_OUT_HI: 1, P_LO: 1, OVSP: 1 };
   var almEls = {}, acked = {}, testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
@@ -90,6 +91,7 @@
     b.onclick = function () {
       document.querySelectorAll('#tabs .tabbtn').forEach(function (x) { x.classList.toggle('on', x === b); });
       VIEWS.forEach(function (v) { $(v + 'Tab').style.display = v === b.dataset.view ? '' : 'none'; });
+      if (window.PPBoard4 && PPBoard4.on()) PPBoard4.show(b.dataset.view);
     };
   });
 
@@ -114,6 +116,7 @@
   }
   var rc = $('rec'), rx = rc.getContext('2d');
   function drawRec() {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(rc, hist, [{ label: "中性子出力", color: "#c22e1f", lo: 0, hi: 120, unit: "%", get: function (p) { return p.n; } }, { label: "出口温度", color: "#2456a8", lo: 100, hi: 950, unit: "℃", get: function (p) { return p.t; } }, { label: "電気出力", color: "#2e7d32", lo: 0, hi: 300, unit: "MW", get: function (p) { return p.e; } }], 600, "at");
     var rh = rc.clientHeight, rw = rc.clientWidth; if (rh > 20 && (rc.height !== rh || rc.width !== rw)) { rc.height = rh; rc.width = rw; }
     if (PPPut.same(rc, [hist.length, hist[hist.length - 1], hist[0]])) return;
     var w = rc.width, h = rc.height; rx.fillStyle = '#ddd6bd'; rx.fillRect(0, 0, w, h); rx.strokeStyle = '#b9b29a'; rx.lineWidth = 1;
@@ -145,18 +148,18 @@
     $('scsOn').classList.toggle('on', g.scs); $('scsOff').classList.toggle('on', !g.scs);
     PPPut.T($('wFan'), g.precoolFans); $('fnUp').classList.toggle('on', g.precoolFans > 0); $('fnDn').classList.toggle('on', !g.precoolFans); PPPut.C($('scsLamp'), 'lamp ' + (g.scs ? 'r' : 'g'));
     PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('sfcLamp'), 'lamp ' + (g.sfc ? 'r' : 'g')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
-    PPPut.T($('wRpm'), fmt(g.rpm) + ' rpm'); PPPut.T($('wLd'), fmt(g.loadSet));
+    PPPut.H($('wRpm'), fmt(g.rpm) + ' <small>rpm</small>'); PPPut.T($('wLd'), fmt(g.loadSet));
     PPPut.T($('wPN'), fmt(g.p, 2)); PPPut.T($('wWN'), fmt(g.flow)); PPPut.T($('wTankN'), fmt(g.tank / 1.5 * 100));
     PPPut.T($('wVcsN'), fmt(g.vcsMW || 0, 2));
     if ($('wRIn') !== DUM) PPPut.T($('wRIn'), fmt(g.rodIn * 100));
     if ($('wXeG') !== DUM) PPPut.T($('wXeG'), fmt(g.xeRel, 2));
     PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>'));
-    if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
+    if (PPBoard4.seen('mainTab')) { drawCore(g); drawRec(); }
   }
   var acc = 0, last = performance.now();
   function loop(now) {
     var dt = Math.min(0.5, (now - last) / 1000); last = now;
-    if (rate > 0) { sim.step(dt, rate); simT = sim.t; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ n: g.powerFrac * 100, t: g.tCoreOut, e: g.elecMW }); if (hist.length > 300) hist.shift(); } }
+    if (rate > 0) { sim.step(dt, rate); simT = sim.t; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ at: g.t, n: g.powerFrac * 100, t: g.tCoreOut, e: g.elecMW }); if (hist.length > 300) hist.shift(); } }
     render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

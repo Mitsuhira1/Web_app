@@ -17,8 +17,13 @@ function rangeOf(el){
 // 対数の帯: 下の目盛板の数字の数から大目盛の数を決める
 function logDivs(el){
   var w=el.closest('.logbar-wrap'); if(w){var s=w.querySelector('.logsc');if(s&&s.children.length>1)return s.children.length-1}
-  if(el.closest('#view-nis')){var g=el.closest('.ngrp'),n=g&&g.querySelector('.nsc');if(n&&n.children.length>1)return n.children.length-1}
+  var n=nsc(el);if(n&&n.children.length>1)return n.children.length-1;
   return 0;
+}
+// 核計装の帯: 目盛板(.nsc)は組の最後の 1 台の下にだけ書いてある。同じ欄の帯は、どれも同じ目盛
+function nsc(el){
+  if(!el.closest('#view-nis'))return null;
+  var g=el.closest('.ngrp')||(document.body.classList.contains('ppstd')&&el.closest('.panel'));return g?g.querySelector('.nsc'):null;
 }
 function near(a,b){return Math.abs(a-b)<1e-6*Math.max(1,Math.abs(b))}
 function dec(s){var d=0;while(d<4&&!near(Math.round(s*Math.pow(10,d)),s*Math.pow(10,d)))d++;return d}
@@ -67,7 +72,7 @@ function el(tag,a){var e=document.createElementNS(NS,tag);for(var k in a)e.setAt
 function draw(t){
   var px=t.clientWidth; if(px<20)return;
   var key=Math.round(px/8); if(t._emKey===key)return; t._emKey=key;
-  var rg=rangeOf(t),ld=rg?0:logDivs(t),text=!!rg&&!t.closest('#view-nis,.logbar-wrap');
+  var rg=rangeOf(t),ld=rg?0:logDivs(t),ns=nsc(t),pp=document.body.classList.contains('ppstd'),text=!!rg&&!t.closest('.logbar-wrap')&&(!t.closest('#view-nis')||(pp&&!ns));
   var svg=t.querySelector(':scope>.em-sc'); if(!svg){svg=el('svg',{'class':'em-sc','aria-hidden':'true'});t.insertBefore(svg,t.firstChild)}
   while(svg.firstChild)svg.removeChild(svg.firstChild);
   var B=Math.min(13,(t.clientHeight||15)-2),maj=[],minr=[],lab=[];
@@ -80,7 +85,8 @@ function draw(t){
     for(var m=1;rg[0]+st*m<rg[1]-1e-9*sp;m++)if(m%p.minor)minr.push([(st*m)/sp*100,p.minor%2===0&&m%p.minor===p.minor/2]);
     if(p.end)maj.push(100);}
   }else{var n=ld||4,mi=px/n/5>=3.2?5:(px/n/2>=3.2?2:1);
-    for(var i=0;i<=n;i++){maj.push(i/n*100);if(i<n)for(var k=1;k<mi;k++)minr.push([(i+k/mi)/n*100,mi%2===0&&k===mi/2])}}
+    var nl=pp&&ns&&ld?[].map.call(ns.children,function(e){return e.textContent}):null,cw=nl?Math.max.apply(null,nl.map(function(s){return s.length})):0,sk=nl&&px/n<cw*4.9+3?2:1;   // 2・3号機: 数字は帯の中に(狭い時は 1 つおき)
+    for(var i=0;i<=n;i++){maj.push(i/n*100);if(nl)lab.push(i%sk?null:nl[i]);if(i<n)for(var k=1;k<mi;k++)minr.push([(i+k/mi)/n*100,mi%2===0&&k===mi/2])}}
   svg.appendChild(el('line',{x1:'0%',x2:'100%',y1:B,y2:B,'stroke-width':'.7'}));
   maj.forEach(function(x,i){
     svg.appendChild(el('line',{x1:x+'%',x2:x+'%',y1:B-4.6,y2:B,'stroke-width':'.9'}));

@@ -94,29 +94,29 @@ html:is([lang="ru"],[data-fl="ru"]) body.sim-mobile #views.b4 .b4p #tilesC .tile
 
 /* ===== 2〜10号機: 主操作盤などの部品の名(.dwin=窓、.lbl=名前、.scale=帯) ===== */
 #views.b4>.b4on:is(#_,*):is(#_,*){display:contents !important}
-#views.b4 .b4p .pps-cells>div.b4m>:is(.lbl,.lab):first-child:is(#_,*):is(#_,*):is(#_,*):is(#_,*){grid-column:1/-1 !important;max-width:none !important;box-sizing:border-box}
+#views.b4 .b4p .pps-cells>div.b4m>:is(.lbl,.lab,.etag,.lb2,.tag):first-child:is(#_,*):is(#_,*):is(#_,*):is(#_,*){grid-column:1/-1 !important;max-width:none !important;box-sizing:border-box}
 #board>#views,#panel>#views{position:relative;height:calc(100% - 76px);box-sizing:border-box;min-height:0}
 #views:not(.b4)>*:is(#_,*){height:100% !important}
 #views.b4 .b4p :is(.phead,.secthead,.ptitle):is(#_,*):is(#_,*){display:flex;gap:4px;height:20px;flex-wrap:nowrap;align-items:center;padding:0;margin:0}
-#views.b4 .b4p :is(.phead,.secthead,.ptitle)>:is(.t,.mp):is(#_,*):is(#_,*){flex:1 1 auto;min-width:0;margin:0;box-sizing:border-box}
+#views.b4 .b4p :is(.phead,.secthead,.ptitle)>:is(.t,.mp,.nm):is(#_,*):is(#_,*){flex:1 1 auto;min-width:0 !important;margin:0;box-sizing:border-box}
 #views.b4 .b4p .phead>.tagno:is(#_,*):is(#_,*){margin:0}
-.vc:is(#_,*):is(#_,*):is(#_,*)>.dwin{grid-row:2;grid-column:1;width:100% !important;min-width:0 !important;max-width:none !important;height:24px !important;min-height:24px !important;font-size:14px !important;padding:0 4px 0 2px !important;margin:0 !important;box-sizing:border-box;align-items:center}
-.vc:is(#_,*):is(#_,*):is(#_,*)>.dwin small{width:30px;margin:0;flex:none;text-align:center}
+.vc:is(#_,*):is(#_,*):is(#_,*)>:is(.dwin,.win){grid-row:2;grid-column:1;width:100% !important;min-width:0 !important;max-width:none !important;height:24px !important;min-height:24px !important;font-size:14px !important;padding:0 4px 0 2px !important;margin:0 !important;box-sizing:border-box;align-items:center}
+.vc:is(#_,*):is(#_,*):is(#_,*)>:is(.dwin,.win) small{width:30px;margin:0;flex:none;text-align:center}
 #views.b4 .b4p .vc>.lbl:is(#_,*):is(#_,*){margin:0}
-#views.b4 .b4p .strip:has(>.lb):is(#_,*):is(#_,*){grid-template-columns:max-content minmax(0,1fr) calc(50% - 2.5px);margin:0}
-#views.b4 .b4p .strip>.tg:is(#_,*):is(#_,*){grid-area:1/1;height:15px;line-height:15px;padding:0 4px;font-size:9px}
-#views.b4 .b4p .strip>.lb:is(#_,*):is(#_,*){grid-area:1/2/2/4;height:15px;line-height:13px;padding:0 3px;text-align:center;overflow:hidden;box-sizing:border-box;margin-left:-5px;
+#views.b4 .b4p .strip:has(>:is(.lb,.slab)):is(#_,*):is(#_,*){grid-template-columns:max-content minmax(0,1fr) calc(50% - 2.5px);margin:0}
+#views.b4 .b4p .strip>:is(.tg,.stag):is(#_,*):is(#_,*){grid-area:1/1;height:15px;line-height:15px;padding:0 4px;font-size:9px}
+#views.b4 .b4p .strip>:is(.lb,.slab):is(#_,*):is(#_,*){grid-area:1/2/2/4;height:15px;line-height:13px;padding:0 3px;text-align:center;overflow:hidden;box-sizing:border-box;margin-left:-5px;
   background:linear-gradient(180deg,#f4f1e4,#dcd8c6);color:#151515 !important;border:1px solid #1a1a1a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.45);font-size:10px;font-weight:400}
-#views.b4 .b4p .strip>.scale:is(#_,*):is(#_,*){grid-area:2/1/3/3;min-width:0;width:auto;height:24px;margin:0;align-self:stretch}
-#views.b4 .b4p .strip>.dwin:is(#_,*):is(#_,*){grid-area:2/3;width:auto;min-width:0;height:24px;box-sizing:border-box;padding:0 4px 0 2px !important;margin:0;align-items:center}
-#views.b4 .b4p .strip>.dwin small:is(#_,*):is(#_,*){width:30px;margin:0;text-align:center}
-#views.b4 .b4p .pps-cells>div>.dwin:is(#_,*):is(#_,*):is(#_,*){width:100% !important;max-width:none !important;min-width:0 !important;grid-column:1/-1 !important;justify-self:stretch}
+#views.b4 .b4p .strip>:is(.scale,.track,.gauge):is(#_,*):is(#_,*){grid-area:2/1/3/3;min-width:0;width:auto;height:24px;margin:0;align-self:stretch}
+#views.b4 .b4p .strip>:is(.dwin,.win):is(#_,*):is(#_,*){grid-area:2/3;width:auto;min-width:0;height:24px;box-sizing:border-box;padding:0 4px 0 2px !important;margin:0;align-items:center}
+#views.b4 .b4p .strip>:is(.dwin,.win) small:is(#_,*):is(#_,*){width:30px;margin:0;text-align:center}
+#views.b4 .b4p .pps-cells>div>:is(.dwin,.win,.dig):is(#_,*):is(#_,*):is(#_,*){width:100% !important;max-width:none !important;min-width:0 !important;grid-column:1/-1 !important;justify-self:stretch}
 #views.b4 .b4p .vsg:is(#_,*):is(#_,*){display:grid;gap:3px}
 #views.b4 .b4p .vsg .vstrip:is(#_,*):is(#_,*){margin:0}
 #views.b4 .b4p .cmap>#coreMap:is(#_,*):is(#_,*){width:100% !important;height:100% !important;object-fit:cover;margin:0}
 #views.b4 .b4p .almwrap:is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:5px;align-items:stretch}
 #views.b4 .b4p .almwrap>#alarms:is(#_,*):is(#_,*){height:100%;box-sizing:border-box;grid-auto-rows:minmax(38px,1fr)}
-#views.b4 .b4p .almwrap>#alarms .atile:is(#_,*):is(#_,*){height:auto !important}
+html body.sim-page:not(#_z) #simStage #views.b4 .b4p .almwrap>:is(#alarms,#annunGrid,#almGrid) .atile.atile:is(#_,*):is(#_,*):is(#_,*){height:auto !important;min-height:0 !important}
 #views.b4 .b4p .almkeys:is(#_,*):is(#_,*){display:flex;flex-direction:column;justify-content:flex-start;gap:5px}
 #views.b4 .b4p .evlog:is(#_,*):is(#_,*){height:120px;min-height:0;flex:none;box-sizing:border-box}
 #views.b4 .b4p #rec:is(#_,*):is(#_,*){height:100px !important;min-height:0;flex:none;box-sizing:border-box}
@@ -129,3 +129,54 @@ html:is([lang="ru"],[data-fl="ru"]) body.sim-mobile #views.b4 .b4p #tilesC .tile
 #views.b4 .b4p .anng>span:is(#_,*):is(#_,*):is(#_,*){letter-spacing:0}
 #views.b4 .b4p .pensel:is(#_,*):is(#_,*){grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0}
 #views.b4 #tripBox:is(#_,*):is(#_,*){box-sizing:border-box;height:auto}
+#views.b4 .b4p .fixbar .fixl:is(#_,*):is(#_,*){min-width:0}
+#views.b4 .b4p .cmap>div#coreMap:is(#_,*):is(#_,*){box-sizing:border-box;align-content:stretch;grid-auto-rows:minmax(0,1fr)}
+#views.b4 .b4p .cmap>div#coreMap>*:is(#_,*){aspect-ratio:auto;min-height:0;height:auto}
+#views.b4 .b4p .dials{display:contents}
+#views.b4 .b4p .strip>.scwrap{display:contents !important}
+#views.b4 .b4p .strip>.scwrap>.scale:is(#_,*):is(#_,*){grid-area:2/1/3/3;min-width:0;width:auto;height:24px;margin:0;align-self:stretch}
+html body.sim-page:not(#_z):not(.sim-mobile) #simStage #views.b4 .b4p .almwrap>:is(#alarms,#annunGrid,#almGrid):is(#_,*):is(#_,*):is(#_,*){height:100% !important;box-sizing:border-box;grid-auto-rows:minmax(38px,1fr) !important;align-content:stretch !important}
+#views.b4 .b4p .secthead>.tag:first-child:is(#_,*):is(#_,*){flex:1 0 auto;min-width:max-content !important;margin:0;box-sizing:border-box}
+#views.b4 .b4p .secthead>.tag:is(#_,*):is(#_,*){margin:0 !important}
+#views.b4 .b4p .secthead>.tag.y:is(#_,*):is(#_,*){flex-shrink:0}
+#views.b4 .b4p .secthead>.tag:not(.y):not(:first-child):is(#_,*):is(#_,*){flex:0 1 auto;min-width:0 !important;overflow:hidden}
+#views.b4 .b4p .cmap:has(>div#coreMap>.blade):is(#_,*):is(#_,*){box-sizing:border-box;padding:12px 0 0 14px;background:none;box-shadow:none}
+#views.b4 .b4p .strip>:is(.slab,.stag):is(#_,*):is(#_,*){width:auto}
+#views.b4 .b4p .strip:has(>.slab):is(#_,*):is(#_,*){border:0;padding:0}
+#views.b4 .b4p .strip>:is(.scale,.track,.gauge):is(#_,*):is(#_,*){box-sizing:border-box}
+#views.b4 .b4p .pps-cells>div:has(>.ind.sq:nth-last-child(3)):not(:has(>.ind.sq:nth-last-child(4),>button)):is(#_,*):is(#_,*):is(#_,*){grid-template-columns:repeat(3,40px) !important}
+#views.b4 .b4p .pps-cells>div:has(>.ind.sq:nth-last-child(4)):not(:has(>.ind.sq:nth-last-child(5),>button)):is(#_,*):is(#_,*):is(#_,*){grid-template-columns:repeat(4,40px) !important}
+#views.b4 .b4p .ptitle>.nm:is(#_,*):is(#_,*){max-width:none;width:auto}
+#views.b4 .b4p .strip:has(>.gauge):is(#_,*):is(#_,*){background:none;border:0;padding:0}
+#views.b4 .b4p .strip>.gauge:is(#_,*):is(#_,*){box-sizing:border-box}
+#views.b4 .b4p .stwin:is(#_,*):is(#_,*){display:grid;grid-template-columns:repeat(5,40px);justify-content:space-between;gap:4px;margin:0}
+#views.b4 .b4p .gtops>.cl:is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+#views.b4 .b4p .gtops>.cl>.tag:is(#_,*):is(#_,*):is(#_,*){width:auto !important;height:17px;line-height:15px;padding:0 3px;text-align:center;box-sizing:border-box;margin:0;background:linear-gradient(180deg,#f4f1e4,#dcd8c6);color:#151515;border:1px solid #1a1a1a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.45);font-size:11px;font-weight:400}
+#views.b4 .b4p .b4m.pps-pistol:is(#_,*):is(#_,*){height:88px}
+/* 9号機: 拡張の画面は #extView の中にある */
+#views.b4>#extView:is(#_,*):is(#_,*){display:contents !important}
+#views.b4>#extView>.b4on:is(#_,*):is(#_,*){display:contents !important}
+/* 10号機 */
+#views.b4 .b4p .almwrap:not(:has(>.almkeys)):is(#_,*):is(#_,*){grid-template-columns:minmax(0,1fr)}
+#views.b4 .b4p .strip>.lbar:is(#_,*):is(#_,*){grid-area:2/1/3/3;min-width:0;width:auto;height:24px;margin:0;box-sizing:border-box}
+#views.b4 .b4p .urow:is(#_,*):is(#_,*){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0}
+#views.b4 .b4p .urow>.win:is(#_,*):is(#_,*){width:auto;min-width:0;height:24px;box-sizing:border-box;margin:0}
+#views.b4 .b4p .umode:is(#_,*):is(#_,*){display:flex;justify-content:space-between;margin:0;gap:4px}
+#views.b4 .b4p .wwmimic:is(#_,*):is(#_,*){height:auto;box-sizing:border-box}
+#views.b4 .b4p .pps-cells>div>.pps-pistol:not(:last-child):is(#_,*):is(#_,*){margin-bottom:12px}
+#views.b4 .b4p .b4m.perm.sq:is(#_,*):is(#_,*):is(#_,*):is(#_,*){max-width:40px !important}
+#views.b4 .b4p .gdials>div>.dig:is(#_,*):is(#_,*){width:100%;min-width:0}
+#views.b4 .b4p .rewrow.b4m:is(#_,*):is(#_,*){display:flex;margin:0}
+#panel>#views.b4:is(#_,*){flex:1 1 0;height:auto;margin:-6px -7px -7px}
+#views.b4 .b4p .b4m.pps-pistol:is(#_,*):is(#_,*):is(#_,*){max-width:84px}
+html body.sim-page:not(#_z):not(.sim-mobile) #simStage #views.b4 .b4p .almwrap>:is(#alarms,#annunGrid,#almGrid):is(#_,*):is(#_,*):is(#_,*){width:100% !important;max-width:none;margin:0;grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+/* 現場報告: 12 行が枠の中に収まる高さで割る。修理・交換は 4 列 3 段 */
+#views.b4 .b4p .logrow:is(#_,*):is(#_,*):is(#_,*){flex:1 1 0 !important}
+#views.b4 .b4p.rep-panel .repgrid:is(#_,*):is(#_,*){grid-template-columns:repeat(4,minmax(0,1fr))}
+/* ボタンの組の運転の灯: 銘板の右の端に */
+#views.b4 .b4p .pps-cells>div:has(>button):has(>.ln):is(#_,*){position:relative}
+#views.b4 .b4p .pps-cells>div:has(>button)>.ln:is(#_,*):is(#_,*){position:absolute;right:4px;top:3px;width:auto;height:auto;margin:0;line-height:0}
+/* 2・3号機の核計装: 目盛の数字は、どの帯も帯の中に書く(js/edgemeter.js) */
+body.ppstd #views.b4 .b4p .ngrp>.nsc:is(#_,*):is(#_,*){display:none}
+#views.b4 .b4p.rep-panel .repplate:is(#_,*):is(#_,*){height:24px;line-height:10.5px;white-space:normal;text-align:center}
+#views.b4 .b4p.rep-panel .repgrid:has(>.repunit:nth-child(13)):is(#_,*):is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))}

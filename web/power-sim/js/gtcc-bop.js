@@ -321,8 +321,9 @@
     // 復水器の圧力は 1 つだけ: 蒸気の分はコア、空気の分は createFeedCond が計算し、足した物を両方の計器が読む
     fc.cond.vac = this._airVac != null ? this._airVac : fc.cond.vac;
     var fcOut = this._fc.step(dt, {
+      sim: this.sim,
       airOnly: true,
-      steamFlowTph: stmTph * (1 - bypF),
+      steamFlowTph: Math.max(0, stmTph * (1 - bypF) - (this.sim.drnKgS || 0) * 3.6),
       feedFlowTph: stmTph,
       bypassFlowTph: stmTph * bypF,
       condFrac: cwRun ? 1 : 0,   // 冷却水が無いと凝縮せず、大気放出板から逃げて復水に戻らない
@@ -415,6 +416,7 @@
     // 7. 収支・保守・警報履歴・スナップショット
     var envPen = (st.ignited && hrS.scr.noxOutPpm > 10) ? 350 : 0;
     this._money.step(dt, st.synchronized ? st.netMW * this.effFactor : 0, st.fuelInputMW || 0, hrS.scr.nh3ValvePct * 0.6 + envPen);
+    this._maint.valves(this.sim, this.t);
     this._maint.step(dt, this.t, function (eq) {
       if (eq === 'inletf') { sim.clearFaultByType('inlet.clog'); gt.filterFouling = 0.04; }
     });

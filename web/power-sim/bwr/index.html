@@ -69,10 +69,6 @@
   /* 核計装: APRM の 1 台ごとの灯(高高・高・ダウンスケール・バイパス)。記録計の右に 4×4 で置く(2026-12-23 ユーザーの指示) */
   #view-nis .nrow{flex:1 1 0;min-height:0;display:flex;gap:10px;align-items:stretch}
   #view-nis .nrow>.tbox{flex:1 1 0;min-width:0;height:auto}
-  #view-nis .aplamps{flex:none;display:grid;grid-template-columns:repeat(4,44px);grid-template-rows:15px;gap:2px 6px;justify-items:center;align-content:start}
-  #view-nis .aplamps .pps-npl{width:44px;box-sizing:border-box;padding:0;font-size:9px;letter-spacing:0;text-align:center}
-  #view-nis .aplamps .ind.sq{padding:0 1px !important}
-  #view-nis .aplamps .ind.sq:is([data-bo$="d"],[data-bo$="y"]){letter-spacing:-.9px}
   #mainView .strip{display:flex;align-items:center;gap:7px;padding:1px 0;border-bottom:1px solid rgba(0,0,0,.18)}
   #mainView .strip:last-child{border-bottom:none}
   #mainView .strip .stag{width:50px;flex:none;text-align:center}#mainView .strip .slab{width:96px;flex:none;font-size:12px;font-weight:700;color:#26282a;white-space:nowrap}
@@ -88,18 +84,8 @@
   body.ppstd .pps-cells>.eqrow{padding:0;border-bottom:0}
   .secthead .hwin2{width:62px;padding:1px 5px;font-size:13px}.secthead .hwin2 small{width:12px}
   #rodSect .btnrow{justify-content:flex-start !important;align-items:center;gap:4px;margin-bottom:4px !important}
-  #recircRows.pps-cells:is(#_,*):is(#_,*){display:grid !important;grid-template-columns:repeat(4,max-content);grid-template-rows:auto auto;grid-auto-flow:column;justify-content:space-between;align-content:start;column-gap:4px}
-  #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(1){grid-area:1/1}#recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(2){grid-area:2/1}
-  #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(3){grid-area:1/2;align-self:start}#recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(4){grid-area:2/2;align-self:start}
-  #recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(5){grid-area:1/3}#recircRows.pps-cells:is(#_,*):is(#_,*)>:nth-child(6){grid-area:2/3}
-  #recircRows.pps-cells:is(#_,*):is(#_,*)>#flowRow{grid-area:1/4;align-self:start}
-  #recircSect.rc-narrow>div:nth-child(2){position:relative;display:block !important;min-height:var(--rcH,0px)}
-  #recircSect.rc-narrow .ma[data-ma="rcp"]{position:absolute;right:0;top:var(--rcT,0px)}
   #feedSect>.secthead{margin-bottom:2px}#feedRows{justify-content:space-around}#crdRows{margin-left:auto;flex:none}
   body.ppstd #tgRows.pps-cells{column-gap:6px !important}
-  #tgRows:is(#_,*):is(#_,*)>.eqrow:has(#tgRpm){grid-template-columns:max-content !important}
-  #tgRows:is(#_,*):is(#_,*)>.eqrow:has(#bpvWin){column-gap:8px !important}
-  #tgRows:is(#_,*):is(#_,*)>.eqrow>#tgRpm{grid-row:calc(var(--br) + 1);grid-column:1/-1;width:auto !important;min-width:0 !important}
   #scramBox{position:relative;border:2px solid #3a3c3e;background:#8a8d8f;padding:17px 0 5px;display:flex;justify-content:center}
   body.ppstd #scramGuard .azwell>button.half{width:58px !important;height:34px !important;padding:0 2px !important;font-size:12px !important;line-height:14px !important;white-space:normal !important}
   #scramGuard .azwell{gap:6px}#scramResetRow{justify-content:flex-end}
@@ -125,6 +111,7 @@
 <link rel="stylesheet" href="../css/field-report.css">
 <link rel="stylesheet" href="./bwr-bop.css">
 <link rel="stylesheet" href="../css/pack.css">
+<link rel="stylesheet" href="../css/board4.css">
 <style>html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}@keyframes ppsReveal{to{opacity:1}}</style>
 <script src="../js/reveal.js"></script>
 </head>
@@ -198,7 +185,7 @@
     <div class="col" style="flex:1.02;min-width:0">
       <div class="sect" id="coreSect">
         <div class="secthead"><span class="tag">炉心図</span><span class="tag y">61-11</span><span class="tag" style="margin-left:auto">熱出力</span><div class="win num hwin2" id="wTh">100 <small>%</small></div></div>
-        <div id="coreWrap"><div id="coreMap"></div>
+        <div id="coreWrap"><div class="cmap" data-u="6"><div id="coreMap"></div></div>
           <div id="coreKv">
             <div class="cw"><span class="tag g">APRM</span><div class="win num" id="wAprm" data-cells="4">100.0 <small>%</small></div></div>
             <div class="cw"><span class="tag g">周期 T</span><div class="win num" id="wPer">∞ <small>s</small></div></div>
@@ -209,10 +196,10 @@
       <div class="sect" id="selSect" style="flex:1">
         <div class="secthead"><span class="tag">棒位置</span><span class="tag">ノッチ</span><span class="tag y">0–48</span><span class="tag" id="crdTag" style="margin-left:auto">CRD 水圧系</span></div>
         <div class="selbody">
-          <div class="gauges">
-            <div class="gauge"><svg id="gAll"></svg><div><span class="tag y gtag dialtag">62-11</span></div><div style="font-size:11px;font-weight:700">全棒平均</div></div>
-            <div class="gauge"><svg id="gA"></svg><div><span class="tag y gtag dialtag">62-13</span></div><div style="font-size:11px;font-weight:700">A群</div></div>
-            <div class="gauge"><svg id="gB"></svg><div><span class="tag y gtag dialtag">62-15</span></div><div style="font-size:11px;font-weight:700">B群</div></div>
+          <div class="gdials">
+            <div class="gauge"><span class="lab">全棒平均</span><svg id="gAll"></svg><div><span class="tag y gtag dialtag">62-11</span></div></div>
+            <div class="gauge"><span class="lab">A群</span><svg id="gA"></svg><div><span class="tag y gtag dialtag">62-13</span></div></div>
+            <div class="gauge"><span class="lab">B群</span><svg id="gB"></svg><div><span class="tag y gtag dialtag">62-15</span></div></div>
           </div>
           <div class="crdcol">
             <div class="cw cwv"><span class="tag g">駆動水圧</span><div class="win num" id="wCrdP">9.8 <small>MPa</small></div></div>
@@ -228,11 +215,11 @@
         <div class="almwrap"><div id="annunGrid"></div><div class="almkeys"><button class="pbtn" id="ackBtn">確認</button><button class="pbtn" id="buzzerBtn">ブザー止</button><button class="pbtn" id="lampTestBtn">試験</button></div></div>
       </div>
       <div class="sect" id="stripSect" style="flex:none"><div class="secthead"><span class="tag">指示</span><span class="tag y">64-01</span></div>
-        <div style="display:flex;gap:8px;align-items:flex-start"><div id="stripRows" style="flex:1;min-width:0"></div></div>
+        <div id="stripRows"></div>
       </div>
       <div class="sect" id="recSect" style="flex:1;display:flex;flex-direction:column;min-height:0">
-        <div class="secthead"><span class="tag">記録計</span><span class="tag y">65-11</span><span style="margin-left:auto;display:flex;gap:10px;font-size:11px;font-weight:700"><span><i style="display:inline-block;width:14px;height:3px;background:#c22e14;vertical-align:middle;margin-right:4px"></i>APRM</span><span><i style="display:inline-block;width:14px;height:3px;background:#274b8f;vertical-align:middle;margin-right:4px"></i>圧力</span></span></div>
-        <canvas id="recChart" width="452" height="62" style="width:100%;flex:1 1 0;min-height:40px;background:#e9e4d0;border:1px solid #8f8871"></canvas>
+        <div class="secthead"><span class="tag">記録計</span><span class="tag y">65-11</span><span class="recleg" style="margin-left:auto;display:flex;gap:10px;font-size:11px;font-weight:700"><span><i style="display:inline-block;width:14px;height:3px;background:#c22e14;vertical-align:middle;margin-right:4px"></i>APRM</span><span><i style="display:inline-block;width:14px;height:3px;background:#274b8f;vertical-align:middle;margin-right:4px"></i>圧力</span></span></div>
+        <div class="tbox"><canvas id="recChart" width="452" height="62"></canvas></div>
       </div>
     </div>
     <div class="col" style="flex:1.14;min-width:0">
@@ -240,20 +227,19 @@
         <div style="display:flex;gap:6px;align-items:stretch"><div style="flex:1;min-width:0"><div id="recircRows" class="pps-cells winb"></div><div class="btnrow flowrow" id="flowRow"><span class="tag etag">流量制御</span><button class="pbtn cream" id="flowAutoBtn"><span class="lamp" id="flowAutoLamp"></span>自動</button><button class="pbtn cream" id="flowManBtn"><span class="lamp white" id="flowManLamp"></span>手動</button></div></div><div class="ma" data-ma="rcp"></div></div>
       </div>
       <div class="sect" id="rodSect" style="flex:1 0 auto"><div class="secthead"><span class="tag">制御棒</span><span class="tag y">62-01</span><span class="tag" style="margin-left:auto">引抜</span><div class="win num hwin2" id="wRodPos">45 <small>%</small></div></div>
-        <div class="btnrow" style="margin-bottom:6px"><button class="pbtn cream sel" data-grp="0">全棒</button><button class="pbtn cream" data-grp="1">A群</button><button class="pbtn cream" data-grp="2">B群</button><button class="pbtn cream" id="rodHoldBtn">保持</button><button class="pbtn" id="rodOutBtn"><span class="lamp" id="rodOutLamp"></span>引抜</button><button class="pbtn" id="rodInBtn"><span class="lamp" id="rodInLamp"></span>挿入</button><div id="crdRows" class="pps-cells"></div></div>
+        <div class="pps-cells"><div><span class="tag etag">群</span><button class="pbtn cream sel" data-grp="0">全棒</button><button class="pbtn cream" data-grp="1">A群</button><button class="pbtn cream" data-grp="2">B群</button></div><div><span class="tag etag">制御棒</span><button class="pbtn cream" id="rodHoldBtn">保持</button><button class="pbtn" id="rodOutBtn"><span class="lamp" id="rodOutLamp"></span>引抜</button><button class="pbtn" id="rodInBtn"><span class="lamp" id="rodInLamp"></span>挿入</button></div></div><div id="crdRows" class="pps-cells"></div>
       </div>
       <div class="sect" id="feedSect" style="flex:1 0 auto"><div class="secthead"><span class="tag">給水</span><span class="tag y">67-01</span><span class="tag" style="margin-left:auto">給水流量</span><div class="win num hwin2" id="wFeed">100 <small>%</small></div></div><div id="feedRows" class="pps-cells winb"></div></div>
     </div>
   </div>
   <div id="deskRow" class="pps-scope" style="display:flex;gap:6px">
     <div class="sect" style="flex:1.3;display:flex;flex-direction:column"><div class="secthead"><span class="tag">タービン</span><span class="tag y">68-01</span></div>
-      <div style="display:flex;gap:8px;align-items:stretch;flex:1;min-height:0"><div id="tgRows" class="pps-cells" style="flex:1;min-width:0;align-content:space-evenly"></div><div class="ma-bank"><div class="ma" data-ma="pset"></div><div class="ma" data-ma="load"></div></div></div>
+      <div style="display:flex;gap:8px;align-items:stretch;flex:1;min-height:0"><div id="tgRows" class="pps-cells winb" style="flex:1;min-width:0;align-content:space-evenly"></div><div class="ma-bank"><div class="ma" data-ma="pset"></div><div class="ma" data-ma="load"></div></div></div>
     </div>
     <div class="sect" style="flex:0.95;min-width:0;display:flex;flex-direction:column"><div class="secthead"><span class="tag">格納容器</span><span class="tag y">69-01</span></div>
       <div style="flex:1;display:flex;flex-direction:column;justify-content:space-evenly">
-        <div style="display:flex;gap:6px"><div class="cw"><span class="tag g">DW圧力</span><div class="win num" id="wDwP">103 <small>kPa</small></div></div><div class="cw"><span class="tag g">DW温度</span><div class="win num" id="wDwT">52 <small>℃</small></div></div></div>
-        <div style="display:flex;gap:6px"><div class="cw"><span class="tag g">S/P水温</span><div class="win num" id="wSpT">26.5 <small>℃</small></div></div><div class="cw"><span class="tag g">S/P水位</span><div class="win num" id="wSpL">7.05 <small>m</small></div></div></div>
-        <div style="display:flex;gap:6px"><div class="cw"><span class="tag g">SRV</span><span class="indp"><span class="ind sq" data-lens="rd" id="srvOpenInd">開</span><span class="ind sq" data-lens="gn" id="srvShutInd">全閉</span></span></div><div class="cw"><span class="tag g">MSIV</span><div class="win num" id="wMsiv" style="text-align:center">4/4開</div></div></div>
+        <div class="cwg"><div class="cw"><span class="tag g">DW圧力</span><div class="win num" id="wDwP">103 <small>kPa</small></div></div><div class="cw"><span class="tag g">DW温度</span><div class="win num" id="wDwT">52 <small>℃</small></div></div><div class="cw"><span class="tag g">S/P水温</span><div class="win num" id="wSpT">26.5 <small>℃</small></div></div><div class="cw"><span class="tag g">S/P水位</span><div class="win num" id="wSpL">7.05 <small>m</small></div></div><div class="cw"><span class="tag g">MSIV</span><div class="win num" id="wMsiv">4/4開</div></div></div>
+        <div class="pps-cells"><div><span class="lab">SRV</span><span class="ind sq" data-lens="rd" id="srvOpenInd">開</span><span class="ind sq" data-lens="gn" id="srvShutInd">全閉</span></div></div>
       </div>
     </div>
     <div class="sect" style="flex:0.95"><div class="secthead"><span class="tag">非常系</span><span class="tag y">70-01</span></div>
@@ -263,7 +249,7 @@
           <div class="btnrow"><button class="pbtn green" id="lpcsBtn"><span class="lamp" id="lpcsLamp"></span>LPCS<br>起動</button><button class="pbtn green" id="slcBtn"><span class="lamp" id="slcLamp"></span>SLC<br>起動</button></div>
         </div>
         <div style="width:172px;flex:none;display:flex;flex-direction:column;gap:5px">
-          <div id="scramBox"><div class="azguard" id="scramGuard"><div class="azwell"><button class="pbtn red half" id="scramBtnA">スクラム<br>A</button><button class="pbtn red half" id="scramBtnB">スクラム<br>B</button></div><div class="azcover" id="scramCover" role="button" tabindex="0"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div></div>
+          <div id="scramBox" data-u="6"><div class="azguard" id="scramGuard"><div class="azwell"><button class="pbtn red half" id="scramBtnA">スクラム<br>A</button><button class="pbtn red half" id="scramBtnB">スクラム<br>B</button></div><div class="azcover" id="scramCover" role="button" tabindex="0"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div></div>
           <div class="btnrow" id="scramResetRow"><button class="pbtn cream" id="scramResetBtn"><span class="lamp" id="resetLamp"></span>復帰</button></div>
         </div>
       </div>
@@ -332,7 +318,7 @@
         <div class="pps-cells">
           <div><span class="lab">レンジ切替</span><button data-bact="irm-rng-dn">下げ</button><button data-bact="irm-rng-up">上げ</button><button data-bact="irm-auto-on" data-bo="irmAuto">自動</button></div>
           <div><span class="lab">監視</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="irmHi">IRM 高</span></span></div>
-          <div style="grid-template-columns:68px !important"><span class="lab">現在レンジ</span><span class="dig" style="grid-row:2;grid-column:1/-1;width:68px"><span data-bv="irmRng">10</span><span class="unit" style="width:18px">/10</span></span></div>
+          <div><span class="lab">現在レンジ</span><span class="dig"><span data-bv="irmRng">10</span><span class="unit" style="width:18px">/10</span></span></div>
         </div>
       </div>
     </div>
@@ -357,13 +343,12 @@
         <div class="tleg" style="margin:0 0 0 10px"><span class="lab"><i style="background:#b8321f"></i>IRM (%)</span><span class="lab"><i style="background:#27407e"></i>SRM (lg cps)</span><span class="lab"><i style="background:#2d7a36"></i>APRM (%)</span></div>
       </div>
       <div class="nrow"><div class="tbox"><canvas id="trendNisC"></canvas></div>
-        <div class="aplamps indp">
-          <span class="pps-npl">APRM-A</span><span class="pps-npl">APRM-B</span><span class="pps-npl">APRM-C</span><span class="pps-npl">APRM-D</span>
-          <span class="ind sq" data-lens="rd" data-bo="ap0h">高高</span><span class="ind sq" data-lens="rd" data-bo="ap1h">高高</span><span class="ind sq" data-lens="rd" data-bo="ap2h">高高</span><span class="ind sq" data-lens="rd" data-bo="ap3h">高高</span>
-          <span class="ind sq" data-lens="am" data-bo="ap0b">高</span><span class="ind sq" data-lens="am" data-bo="ap1b">高</span><span class="ind sq" data-lens="am" data-bo="ap2b">高</span><span class="ind sq" data-lens="am" data-bo="ap3b">高</span>
-          <span class="ind sq" data-lens="wh" data-bo="ap0d">ダウン スケール</span><span class="ind sq" data-lens="wh" data-bo="ap1d">ダウン スケール</span><span class="ind sq" data-lens="wh" data-bo="ap2d">ダウン スケール</span><span class="ind sq" data-lens="wh" data-bo="ap3d">ダウン スケール</span>
-          <span class="ind sq" data-lens="wh" data-bo="ap0y">バイパス</span><span class="ind sq" data-lens="wh" data-bo="ap1y">バイパス</span><span class="ind sq" data-lens="wh" data-bo="ap2y">バイパス</span><span class="ind sq" data-lens="wh" data-bo="ap3y">バイパス</span>
-        </div>
+        <div class="pps-cells">
+    <div><span class="lab">APRM-A</span><span class="ind sq" data-lens="rd" data-bo="ap0h">高高</span><span class="ind sq" data-lens="am" data-bo="ap0b">高</span><span class="ind sq" data-lens="wh" data-bo="ap0d">ダウン スケール</span><span class="ind sq" data-lens="wh" data-bo="ap0y">バイパス</span></div>
+    <div><span class="lab">APRM-B</span><span class="ind sq" data-lens="rd" data-bo="ap1h">高高</span><span class="ind sq" data-lens="am" data-bo="ap1b">高</span><span class="ind sq" data-lens="wh" data-bo="ap1d">ダウン スケール</span><span class="ind sq" data-lens="wh" data-bo="ap1y">バイパス</span></div>
+    <div><span class="lab">APRM-C</span><span class="ind sq" data-lens="rd" data-bo="ap2h">高高</span><span class="ind sq" data-lens="am" data-bo="ap2b">高</span><span class="ind sq" data-lens="wh" data-bo="ap2d">ダウン スケール</span><span class="ind sq" data-lens="wh" data-bo="ap2y">バイパス</span></div>
+    <div><span class="lab">APRM-D</span><span class="ind sq" data-lens="rd" data-bo="ap3h">高高</span><span class="ind sq" data-lens="am" data-bo="ap3b">高</span><span class="ind sq" data-lens="wh" data-bo="ap3d">ダウン スケール</span><span class="ind sq" data-lens="wh" data-bo="ap3y">バイパス</span></div>
+   </div>
       </div>
     </div>
   </div>
@@ -444,7 +429,7 @@
         </div>
       </div>
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">給水ポンプ RFP (タービン×2 + 電動)</span><span class="tagplate">45-01</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="rfpN">3</span> 台 運転</span></div>
+        <div class="pttl"><span class="mp">給水ポンプ RFP (タービン×2 + 電動)</span><span class="tagplate">45-01</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="rfpN">3</span><span class="unit">台</span></span></span></div>
         <div class="pps-cells winb" style="justify-content:space-between">
           <div><span class="lab">TDRFP-A</span><button data-bact="rfp-start-1" data-lens="gn" data-bo="rfp1On">起動</button><button data-bact="rfp-stop-1" data-lens="rd" data-bo="rfp1Off">停止</button><span class="dig"><span data-bv="rfpA">2,143</span><span class="unit">t/h</span></span></div>
           <div><span class="lab">TDRFP-B</span><button data-bact="rfp-start-2" data-lens="gn" data-bo="rfp2On">起動</button><button data-bact="rfp-stop-2" data-lens="rd" data-bo="rfp2Off">停止</button><span class="dig"><span data-bv="rfpB">2,143</span><span class="unit">t/h</span></span></div>
@@ -474,7 +459,7 @@
         </table>
       </div>
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">純水製造</span><span class="tagplate">40-01</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="dwFlow">0</span> t/h</span></div>
+        <div class="pttl"><span class="mp">純水製造</span><span class="tagplate">40-01</span><span class="nrun"><span class="dig" data-cells="4"><span data-bv="dwFlow">0</span><span class="unit">t/h</span></span></span></div>
         <div class="strip"><span class="nm"><span class="tno">40-02</span>純水タンク</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" data-bm="dwTank"></div></div><span class="dig val"><span data-bv="dwTank">76</span><span class="unit">%</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">40-03</span>樹脂 残り</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:10%"></div><div class="mk" data-bm="dwCap"></div></div><span class="dig val"><span data-bv="dwCap">90</span><span class="unit">%</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">40-04</span>導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="dwCond"></div></div><span class="dig val"><span data-bv="dwCond">0.08</span><span class="unit">µS</span></span></div>
@@ -522,7 +507,7 @@
         <div class="strip"><span class="nm"><span class="tno">52-25</span>車室温度</span><div class="bar" data-range="0,400"><div class="mk" data-bm="metT"></div></div><span class="dig val"><span data-bv="metT">278</span><span class="unit">℃</span></span></div>
       </div>
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">復水ポンプ CP</span><span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="cpN">2</span> 台 運転</span></div>
+        <div class="pttl"><span class="mp">復水ポンプ CP</span><span class="tagplate">42-11</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="cpN">2</span><span class="unit">台</span></span></span></div>
         <div class="row-lr">
           <div class="pps-cells">
             <div><span class="lab">CP-1</span><button data-bact="cp-start-1" data-lens="gn" data-bo="cp1On">起動</button><button data-bact="cp-stop-1" data-lens="rd" data-bo="cp1Off">停止</button></div>
@@ -756,7 +741,7 @@
           <div><span class="lab">偶発故障</span><button data-bact="mal-toggle" data-bo="malOn" data-lens="am">入</button><button data-bact="mal-toggle" data-bo="malOff">切</button></div>
           <div><span class="lab">外部電源</span><button data-bact="loop-ok" data-lens="gn" data-bo="loopOk">通常</button><button data-bact="loop-lost" data-lens="rd" data-bo="loopLost">喪失</button></div>
         </div>
-        <div class="rewrow"><span class="lab">自動記録</span><select id="rewSel"></select><button class="nosq" id="btnRewind">戻る</button></div>
+        <div class="rewrow" data-u="*"><span class="lab">自動記録</span><select id="rewSel"></select><button class="nosq" id="btnRewind">戻る</button></div>
       </div>
       <div class="panel grow" style="overflow:hidden">
         <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-bact="ack-hist" data-lens="ye">確認</button></div>
@@ -773,6 +758,7 @@
 </div></div>
 
 <script src="../js/manuals.js"></script>
+<script src="../js/board4.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/profile.js"></script>
@@ -797,6 +783,7 @@
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/mimic.js"></script>
+<script src="../js/ia-page.js"></script>
 <script src="./bwr-turbmimic.js"></script>
 <script src="../js/ctlsw.js"></script>
 <script src="./bwr-ui.js"></script>
@@ -841,16 +828,6 @@ $("recircRows").innerHTML = [0, 1].map(i => eqRow("RCP-" + (i ? "B" : "A"), "rcL
   + [0, 1].map(i => `<div class="eqrow"><span class="tag etag">速度切替 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span><span class="grow"><button class="pbtn" id="rcSlow${i}">低速</button><button class="pbtn" id="rcFast${i}">高速</button></span></div>`).join("")
   + [0, 1].map(i => `<div class="eqrow"><span class="tag etag">流量弁 ${i ? "B" : "A"}</span><span class="lamp" style="display:none"></span><span class="grow"><button class="pbtn" id="rcFcvDn${i}">閉</button><button class="pbtn" id="rcFcvUp${i}">開</button></span><div class="win num" id="rcFcv${i}" data-cells="3">100 <small>%</small></div></div>`).join("");
 $("recircRows").appendChild($("flowRow"));
-function fitRecirc() {
-  const sect = $("recircSect"), box = sect && sect.children[1], ma = box && box.querySelector('.ma[data-ma="rcp"]'), fr = $("flowRow");
-  if (!ma || !fr || !box.clientWidth) return;
-  const need = 4 * 84 + 3 * 4 + 6 + ma.offsetWidth;
-  const narrow = box.clientWidth < need;
-  sect.classList.toggle("rc-narrow", narrow);
-  if (narrow) { const top = fr.offsetTop + fr.offsetHeight + 6; sect.style.setProperty("--rcT", top + "px"); sect.style.setProperty("--rcH", (top + ma.offsetHeight) + "px"); }
-}
-addEventListener("resize", () => requestAnimationFrame(fitRecirc));
-addEventListener("load", () => { fitRecirc(); setTimeout(fitRecirc, 300); });
 $("crdRows").innerHTML = [0, 1].map(i => eqRow("CRD-" + (i ? "B" : "A"), "crdLamp" + i, "crdStart" + i, "crdStop" + i, "起動", "停止")).join("");
 $("feedRows").innerHTML = [0, 1, 2].map(i => eqRow("FWP-" + "ABC"[i], "fwLamp" + i, "fwStart" + i, "fwStop" + i, "起動", "停止", `<div class="win num" id="fwShare${i}" data-cells="5">2,143 <small>t/h</small></div>`)).join("");
 $("tgRows").innerHTML = eqRow("TG-1", "tgLamp", "tgStart", "tgStop", "起動", "停止", `<div class="win num" id="tgRpm" data-cells="4">1800 <small>rpm</small></div>`)
@@ -858,20 +835,20 @@ $("tgRows").innerHTML = eqRow("TG-1", "tgLamp", "tgStart", "tgStop", "起動", "
   + eqRow("BPV", "bpvLamp", "bpvOpenBtn", "bpvCloseBtn", "開", "閉", `<div class="win num" id="bpvWin" data-cells="3">0 <small>%</small></div>`);
 
 (function () {
-  const map = $("coreMap"), N = 15, cell = 228 / N;
+  const map = $("coreMap"), N = 15, pc = v => (v / N * 100) + "%";
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const dx = x - (N - 1) / 2, dy = y - (N - 1) / 2, r = Math.sqrt(dx * dx + dy * dy);
     if (r > (N - 1) / 2 + 0.4) continue;
     const d = document.createElement("div"); d.className = "tile"; d.dataset.r = r;
-    d.style.left = (x * cell) + "px"; d.style.top = (y * cell) + "px"; d.style.width = cell + "px"; d.style.height = cell + "px"; map.appendChild(d);
+    d.style.left = pc(x); d.style.top = pc(y); d.style.width = d.style.height = pc(1); map.appendChild(d);
   }
   for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 4; gx++) {
     const b = document.createElement("div"); b.className = "blade"; b.textContent = "＋";
-    b.style.left = ((gx * 4 + 1.5) * cell - 6) + "px"; b.style.top = ((gy * 4 + 1.5) * cell - 7) + "px"; map.appendChild(b);
+    b.style.left = `calc(${pc(gx * 4 + 1.5)} - 6px)`; b.style.top = `calc(${pc(gy * 4 + 1.5)} - 7px)`; map.appendChild(b);
   }
   [[3, "1"], [7, "9"], [11, "17"], [14, "25"]].forEach(([i, t]) => {
-    const c = document.createElement("div"); c.className = "coord"; c.textContent = t; c.style.left = (i * cell + 3) + "px"; c.style.top = "-11px"; map.appendChild(c);
-    const c2 = document.createElement("div"); c2.className = "coord"; c2.textContent = t; c2.style.left = "-14px"; c2.style.top = (i * cell + 3) + "px"; map.appendChild(c2);
+    const c = document.createElement("div"); c.className = "coord"; c.textContent = t; c.style.left = `calc(${pc(i)} + 3px)`; c.style.top = "-11px"; map.appendChild(c);
+    const c2 = document.createElement("div"); c2.className = "coord"; c2.textContent = t; c2.style.left = "-14px"; c2.style.top = `calc(${pc(i)} + 3px)`; map.appendChild(c2);
   });
 })();
 const coreTiles = Array.from(document.querySelectorAll("#coreMap .tile"));
@@ -879,6 +856,7 @@ const coreTiles = Array.from(document.querySelectorAll("#coreMap .tile"));
 
 function drawRec() {
   const cv = $("recChart"); if (!cv || !cv.clientWidth || !cv.clientHeight) return;
+  if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist.map(h => ({ t: h[0], a: h[1], b: h[2] })), [{ label: "出力", color: "#c22e14", lo: 0, hi: 120, unit: "%", get: function (p) { return p.a; } }, { label: "圧力", color: "#274b8f", lo: 0, hi: 10, unit: "MPa", get: function (p) { return p.b; } }], 900);
   if (PPPut.same(cv, [hist.length, hist[0], hist[hist.length - 1]])) return;   // 記録が増えた時だけ描き直す(軽量化)
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
   ctx.fillStyle = "#e9e4d0"; ctx.fillRect(0, 0, W, H);
@@ -1025,10 +1003,11 @@ function switchView(v) {
   $("deskRow").style.display = v === "main" ? "flex" : "none";
   $("diagView").style.display = v === "dia" ? "flex" : "none";
   ["nis", "core", "turb", "safe", "aux"].forEach(k => { const el = $(VIEWS[k]); if (el) el.classList.toggle("act", k === v); });
+  if (window.PPBoard4 && PPBoard4.on()) PPBoard4.show(v);
   document.querySelectorAll("#tabbar .dcs-tab").forEach(b => b.classList.toggle("sel", b.dataset.view === v));
   if (v === "dia" && window.BwrSysDiag && sim) { window.BwrSysDiag.fit(); window.BwrSysDiag.update(sim.getState(), { reliefStartMPa: PLANT.reliefStartMPa }); }
   if (v === "turb" && window.BwrTurbMimic) BwrTurbMimic.fit();
-  const curEl = $(VIEWS[v]);
+  const curEl = v === "dia" ? $("diagView") : $("views") || $(VIEWS[v]);
   refresh();
   if (window.PPEdgeMeter) PPEdgeMeter.scan(curEl);
   if (window.PPNeedle && PPNeedle.snap) PPNeedle.snap(curEl);
@@ -1077,14 +1056,14 @@ const I18N={"流量弁 A":"FCV-A","流量弁 B":"FCV-B","速度切替 A":"SPD SE
 "主操作盤":"MAIN CONTROL","系統図":"SYSTEM DIAGRAM","指令":"DEMAND","時刻":"TIME",
 "運転中":"RUNNING","定格運転":"RATED POWER","待機中":"STANDBY","スクラム":"SCRAM","炉心損傷":"CORE DAMAGE",
 "炉心図":"CORE MAP","熱出力":"THERMAL OUTPUT","電気出力":"ELEC OUTPUT","APRM出力":"APRM OUTPUT","周期 T":"PERIOD T","ボイド":"VOID",
-"棒位置":"ROD POSITION","ノッチ":"NOTCH","全棒平均":"ALL RODS AVG","A群":"GR A","B群":"GR B",
+"棒位置":"ROD POS","ノッチ":"NOTCH","全棒平均":"ALL RODS AVG","A群":"GR A","B群":"GR B",
 "CRD 水圧系":"CRD HYDRAULICS","駆動水圧":"DRIVE PRESS","蓄圧器":"ACCUMULATOR","SDV 水位":"SDV LEVEL",
 "警報":"ALARMS","圧力 高":"PRESS HI","圧力 高高":"PRESS HI-HI","水位 低":"LEVEL LO","水位 低低":"LEVEL LO-LO","水位 高":"LEVEL HI",
 "流量 低":"FLOW LO","APRM 高":"APRM HI","周期 短":"PERIOD SHORT","DW圧力 高":"DW PRESS HI","S/P温度 高":"S/P TEMP HI","CRD圧 低":"CRD PRESS LO",
 "確認":"ACK","ブザー止":"MUTE","試験":"TEST","指示":"INDICATION","記録計":"RECORDER",
 "原子炉圧力":"REACTOR PRESS","原子炉水位":"REACTOR LEVEL","炉心流量":"CORE FLOW","給水流量":"FW FLOW","冷却材温度":"COOLANT T",
-"再循環":"RECIRCULATION","再循環速度":"RCP SPEED","負荷設定":"LOAD SET","給電指令":"GRID DEMAND","下げ":"DOWN","上げ":"UP","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","流量制御":"FLOW CTRL","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
-"制御棒":"CONTROL RODS","全棒":"ALL","保持":"HOLD","引抜":"OUT","挿入":"IN",
+"再循環":"RECIRC","再循環速度":"RCP SPEED","負荷設定":"LOAD SET","給電指令":"GRID DEMAND","下げ":"DOWN","上げ":"UP","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","流量制御":"FLOW CTRL","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
+"制御棒":"CTRL RODS","全棒":"ALL","保持":"HOLD","引抜":"OUT","挿入":"IN",
 "起動":"START","停止":"STOP","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF","全開":"FULL OPEN","全閉":"SHUT",
 "給水":"FEEDWATER","タービン":"TURBINE","遮断器":"BRKR","圧力設定":"PRESS SET","圧力":"PRESS","負荷":"LOAD",
 "格納容器":"CONTAINMENT","DW圧力":"DW PRESS","DW温度":"DW TEMP","S/P水温":"S/P TEMP","S/P水位":"S/P LEVEL",
@@ -1096,6 +1075,7 @@ const I18N_RE=[[/^熱出力 ([\d.,]+) %$/,"THERMAL OUTPUT $1 %"],[/^定格 ([\d.
 [/^自動 ([\d.,]+) %$/,"AUTO $1 %"],[/^手動 ([\d.,]+) %$/,"MANUAL $1 %"],[/^倍率 ×(\d+)$/,"RATE ×$1"]];
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
+if(window.PPPipeLang)PPPipeLang();
 for(const T of [window.PPS_EN_TABS,window.PPS_EN_MP]) for(const k in T||{}) if(!(k in I18N)) I18N[k]=T[k];   /* ほかのタブ・マルチプレイの窓の英語 (js/i18n-en-tabs.js・i18n-en-mp.js) */
 I18N_RE.push(...(window.PPS_EN_TABS_RE||[]),...(window.PPS_EN_MP_RE||[]));
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
@@ -1178,8 +1158,8 @@ new MutationObserver(ms=>{
 <script src="../js/snap-delta.js"></script>
 <script src="../js/multiplayer.js"></script>
 <script src="../js/instr-sound.js"></script><script src="../js/ctl-plants.js"></script>
+<script src="./bwr-board.js"></script>
 <script src="../js/lang-lock.js"></script>
 <script src="../js/dcstop.js"></script>
-<script src="../js/panel-align.js"></script>
 </body>
 </html>

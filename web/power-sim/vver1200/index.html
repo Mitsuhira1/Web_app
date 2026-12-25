@@ -130,6 +130,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/dcstop.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
+<link rel="stylesheet" href="../css/field-report.css">
 <link rel="stylesheet" href="./vver1200-tabs.css">
 <link rel="stylesheet" href="../css/pack.css">
 <link rel="stylesheet" href="../css/np-main.css">
@@ -138,7 +139,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 .c8top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px}
 .c8rrs{display:flex;gap:8px;align-items:flex-start}.c8rrs .c8knobs{flex:1;min-width:0}.c8rrs .marow{margin-top:0;flex:none}
 .c8tg{gap:10px;align-items:flex-end;flex-wrap:nowrap}
-body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr)) !important}body.ppstd .almwrap>#alarms#alarms:is(#_,*){flex:1 1 0 !important;min-width:0 !important;width:auto !important}
+body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr)) !important}body.ppstd .almwrap>#alarms#alarms:is(#_,*){flex:1 1 0 !important;min-width:0 !important;width:auto !important}
 #alarms .atile:is(#_,*):is(#_,*){height:40px !important;min-height:0 !important;padding:2px !important;font-size:11px !important;line-height:1.15 !important;white-space:normal !important}</style>
 </head>
 <body class="sim-page ppstd">
@@ -236,9 +237,8 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
    <div id="strips"></div>
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
-   <div class="phead"><span class="t">記録計</span><span class="tagno">42-20</span></div>
+   <div class="phead"><span class="t">記録計</span><span class="tagno">42-20</span><span class="recleg"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></span></div>
    <canvas id="rec" width="440" height="62" style="height:62px"></canvas>
-   <div class="rleg" style="font-size:10px"><span style="color:#c22e1f">■ 中性子出力 %</span><span style="color:#2456a8">■ 炉出口 ℃</span><span style="color:#2e7d32">■ 主蒸気圧</span></div>
   </div>
  </div>
  <div>
@@ -252,7 +252,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
    <div class="row marow"><div class="ma" data-ma="v9fw"></div><div class="ma" data-ma="v9bk"></div><div class="ma" data-ma="v9ld"></div></div>
   </div>
   <div class="panel opsec">
-   <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm">3000 rpm</span></div>
+   <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span class="nrun"><span class="dig" id="wRpm" data-cells="4">3000 <small>rpm</small></span></span></div>
    <div class="row c8tg"><span class="lamp" id="tgLamp" hidden></span><button data-a="tgReset" id="tgReset" class="grn">TG 復帰</button><button data-a="tgTrip" id="tgTrip" class="drk">TG トリップ</button>
     <div class="pps-cells"><div><span class="lbl">昇速 rpm</span><button data-a="spd0" id="bSpd0">0</button><button data-a="spd1500" id="bSpd1500">1500</button><button data-a="spd3000" id="bSpd3000">3000</button></div></div>
     <span class="lamp" id="cbLamp" hidden></span><div class="pps-cells"><div><span class="lbl">遮断器</span><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">入</button></div></div></div>
@@ -270,7 +270,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">СПОТ・余熱除去</span><span class="tagno">34-01</span></div>
-  <div class="bg"><span class="lamp" id="spotLamp"></span><button data-a="spotOn" class="grn">СПОТ</button><button data-a="spotOff">停止</button></div><div class="bg"><span class="lamp" id="rhrLamp"></span><button data-a="rhrOn" class="grn">余熱 除去</button><button data-a="rhrOff">切</button></div>
+  <div class="bg"><span class="ln"><span class="lamp" id="spotLamp"></span></span><button data-a="spotOn" class="grn">СПОТ</button><button data-a="spotOff">停止</button></div><div class="bg"><span class="ln"><span class="lamp" id="rhrLamp"></span></span><button data-a="rhrOn" class="grn">余熱 除去</button><button data-a="rhrOff">切</button></div>
  </div>
 </div>
 </div>
@@ -313,8 +313,9 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="./vver1200-i18n.js"></script>
 <script src="../js/put.js"></script>
 <script src="./vver1200-ui.js"></script>
-<script src="../js/pr-lamps.js"></script><script src="../js/pack.js"></script><script src="./vver1200-tabs.js"></script>
+<script src="../js/pr-lamps.js"></script><script src="../js/pack.js"></script><script src="../js/fix-page.js"></script><script src="./vver1200-tabs.js"></script>
 <script src="../js/mimic.js"></script>
+<script src="../js/ia-page.js"></script>
 <script src="../js/np-sysdiag.js"></script>
 <script src="./vver1200-pipe.js"></script>
 <script src="../js/plant-pipe.js"></script>

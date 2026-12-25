@@ -930,7 +930,8 @@
     if (subcooledCold) { steamUse = 0; bypass = 0; stLeak = 0; }
     else if (this.drumPressureMPa <= 0.1015 && steamUse + bypass + stLeak > steamGen) { var kOut = steamGen / (steamUse + bypass + stLeak); steamUse *= kOut; bypass *= kOut; stLeak *= kOut; }
     this.dumpFrac = bypass; this.steamUseFrac = steamUse; this.steamLeakNow = stLeak;
-    this.drumPressureMPa += (steamGen - steamUse - bypass - relief - stLeak) * dt * 0.012;
+    var drn = subcooledCold ? 0 : (ext.drnFrac || 0) * leakP;   // 開いた主蒸気管ドレン弁から抜ける蒸気 (復水器へは戻らない)
+    this.drumPressureMPa += (steamGen - steamUse - bypass - relief - stLeak - drn) * dt * 0.012;
     this.drumPressureMPa = clamp(this.drumPressureMPa, 0.1, 9.5);
 
     if (this.feedAuto) {

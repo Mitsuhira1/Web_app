@@ -90,9 +90,6 @@ button.na,button.na:disabled{cursor:default}
 .leg i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:4px}
 /* ===== ops ===== */
 .ops{display:grid;gap:3px}
-.col[data-btnstep]>.panel{flex:1 1 auto;display:flex;flex-direction:column}
-.col[data-btnstep]>.panel>.ops{flex:1;align-content:space-evenly}
-.col[data-btnstep] .ops .lb2{width:100px;min-width:100px !important;max-width:100px;flex:none;white-space:normal !important;line-height:1.15}
 .ops .row{display:flex;gap:4px;align-items:center}
 .ops .row>.lb2:empty{display:none}
 .ops .lb2{font-size:11px;font-weight:700;width:86px;color:#1d2023}
@@ -107,22 +104,16 @@ button.na,button.na:disabled{cursor:default}
 .stwin{display:grid;grid-template-columns:repeat(5,40px);gap:4px 6px}
 .stpair{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .stpair>.ops:is(#_,*){margin:0}
-.col:has(#phases):is(#_,*){gap:4px;row-gap:4px}
 body.ppstd .ops .row.stwops:is(#_,*){display:grid !important;grid-template-columns:repeat(3,40px);gap:5px 6px;margin:0}
 body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !important;font-size:9px !important;line-height:11px !important;word-break:keep-all;overflow-wrap:normal;white-space:normal}
 .stw{min-width:0;background:#8f948c;color:#3a3d38;font-size:10.5px;font-weight:700;text-align:center;padding:1px;border:1px solid #4a4e4a;height:22px;box-sizing:border-box;line-height:1.05;display:flex;align-items:center;justify-content:center}
 .stw.on{background:#e8e2cc;color:#14161a;box-shadow:inset 0 0 0 2px #57604f}
-.kpi{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:5px;padding:2px 2px 0}
-.kpi .k{display:flex;align-items:center;gap:6px;min-width:0}
-.kpi .k .kl{flex:1;min-width:0;font-size:12px;color:#1d2023;font-weight:700;white-space:nowrap}
-.kpi .k .kv{flex:none;width:118px;background:#0b0e0b;color:#dce8c8;font-size:12px;line-height:1;font-weight:700;text-align:right;padding:2px 5px;border:1px solid #26292c;box-sizing:border-box;display:flex;align-items:baseline;justify-content:flex-end}
-.kpi .k .kv small{font-size:9px;color:#9aa48e;flex:none;text-align:left;width:38px;margin-left:3px}
 #tripbtn{background:#7d1f19;color:#f3d9d5;border:2px solid #3d0f0c;font-size:11px;letter-spacing:1px;padding:3px 2px}
 /* ===== diagram ===== */
 #diag{display:none;height:724px;padding:6px}
 #diagbox{background:#3f4448;border:0;height:712px;position:relative;box-shadow:none !important}
-.hwin,.dwin,.kpi .kv{font-family:Consolas,"Courier New",monospace}
-.hwin small,.dwin small,.kpi .kv small{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.hwin,.dwin{font-family:Consolas,"Courier New",monospace}
+.hwin small,.dwin small{font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
 </style>
 <link rel="stylesheet" href="../css/panel-std.css">
 <link rel="stylesheet" href="../css/ctlsw.css">
@@ -138,6 +129,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <link rel="stylesheet" href="../css/field-report.css">
 <link rel="stylesheet" href="./steam-bop.css">
 <link rel="stylesheet" href="../css/pack.css">
+<link rel="stylesheet" href="../css/board4.css">
 <style>html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}@keyframes ppsReveal{to{opacity:1}}</style>
 <script src="../js/reveal.js"></script>
 </head>
@@ -217,48 +209,51 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
     <div class="col">
       <div class="panel">
         <div class="ptitle"><span class="nm">警報</span><span class="tagplate">12-01</span></div>
-        <div id="alarms"></div>
+        <div class="almwrap"><div id="alarms"></div><div class="almkeys"><button class="btn" id="bAck">警報 確認</button><button class="btn" id="bBuzz">ブザー止</button><button class="btn" id="bLamp">ランプ 試験</button></div></div>
       </div>
       <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0">
         <div class="ptitle"><span class="nm">指示</span><span class="tagplate">21-01</span></div>
         <div id="strips"></div>
-        <div class="ma-bank" style="margin-top:8px;flex:1;min-height:0;justify-content:flex-start;gap:12px"><div class="ma" data-ma="bm"></div><div class="ma" data-ma="load"></div></div>
+        <div class="ma-bank"><div class="ma" data-ma="bm"></div><div class="ma" data-ma="load"></div></div>
       </div>
     </div>
     <div class="col">
       <div class="panel">
         <div class="ptitle"><span class="nm">バーナ</span><span class="tagplate">31-01</span></div>
-        <div id="burners"></div>
+        <div id="burners" data-u="*"></div>
       </div>
       <div class="panel">
         <div class="ptitle"><span class="nm">記録計</span><span class="tagplate">28-01</span><span class="val">LIC-101 / PI-201</span></div>
-        <canvas id="chart" width="436" height="132"></canvas>
-        <div class="leg"><span><i style="background:#b3231b"></i>ドラム水位 指示 mm</span><span><i style="background:#2050a0"></i>ドラム水位 保有 mm</span><span><i style="background:#3a7d2c"></i>ドラム圧力 MPa×10</span></div>
+        <div class="tbox"><canvas id="chart" width="436" height="132"></canvas></div>
+        <div class="leg recleg"><span><i style="background:#b3231b"></i>ドラム水位 指示 mm</span><span><i style="background:#2050a0"></i>ドラム水位 保有 mm</span><span><i style="background:#3a7d2c"></i>ドラム圧力 MPa</span></div>
       </div>
       <div class="panel" style="flex:1">
         <div class="ptitle"><span class="nm">金属温度</span><span class="tagplate">27-01</span></div>
         <div id="strips2"></div>
-        <div class="ptitle" style="margin-top:6px"><span class="nm">評価</span><span class="tagplate g">51-01</span></div>
-        <div class="kpi">
-          <div class="k"><div class="kl">熱効率</div><div class="kv"><span id="kEff">39.3</span><small> %</small></div></div>
-          <div class="k"><div class="kl">炉内ドラフト</div><div class="kv"><span id="kDraft">-50</span><small> Pa</small></div></div>
-          <div class="k"><div class="kl">出口 NOx</div><div class="kv"><span id="kNox">22</span><small> ppm</small></div></div>
-          <div class="k"><div class="kl">燃料流量</div><div class="kv"><span id="kFuel">220</span><small> t/h</small></div></div>
-          <div class="k"><div class="kl">負荷変化率 許容</div><div class="kv"><span id="kRamp">9.0</span><small> MW/min</small></div></div>
-          <div class="k"><div class="kl">タービン振動</div><div class="kv"><span id="kVib">1.4</span><small> mm/s</small></div></div>
+      </div>
+      <div class="panel">
+        <div class="ptitle"><span class="nm">評価</span><span class="tagplate g">51-01</span></div>
+        <div class="cwg">
+          <div class="cw"><span class="lbl">熱効率</span><div class="dwin num"><span id="kEff">39.3</span><small>%</small></div></div>
+          <div class="cw"><span class="lbl">炉内ドラフト</span><div class="dwin num"><span id="kDraft">-50</span><small>Pa</small></div></div>
+          <div class="cw"><span class="lbl">出口 NOx</span><div class="dwin num"><span id="kNox">22</span><small>ppm</small></div></div>
+          <div class="cw"><span class="lbl">燃料流量</span><div class="dwin num"><span id="kFuel">220</span><small>t/h</small></div></div>
+          <div class="cw"><span class="lbl">負荷変化率 許容</span><div class="dwin num"><span id="kRamp">9.0</span><small>MW/min</small></div></div>
+          <div class="cw"><span class="lbl">タービン振動</span><div class="dwin num"><span id="kVib">1.4</span><small>mm/s</small></div></div>
         </div>
       </div>
     </div>
     <div class="col" data-btnstep="88">
       <div class="panel">
         <div class="ptitle"><span class="nm">起動操作</span><span class="tagplate">01-01</span></div>
-        <div class="stpair"><div class="stwin" id="phases"></div><div class="ops"><div class="row stwops"><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn" id="bBypass">BPV 開</button></div></div></div>
+        <div class="stpair"><div class="stwin" id="phases" data-u="10"></div><div class="ops"><div class="row stwops"><button class="btn" id="bPurge">パージ 開始</button><button class="btn" id="bIgn">点火</button><button class="btn" id="bBypass">BPV 開</button></div></div></div>
+        <div class="ops"><button class="btn" id="tripbtn">MFT トリップ</button><button class="btn" id="bReset">復帰</button></div>
       </div>
       <div class="panel">
         <div class="ptitle"><span class="nm">燃焼</span><span class="tagplate">32-01</span></div>
         <div class="ops">
           <div class="pps-cells c4"><div class="row"><span class="lb2">FDF-A</span><span class="stat" id="sFdfA">運転</span><button class="btn" id="bFdfA">起動</button><button class="btn" id="bFdfAx">停止</button></div><div class="row"><span class="lb2">FDF-B</span><span class="stat" id="sFdfB">運転</span><button class="btn" id="bFdfB">起動</button><button class="btn" id="bFdfBx">停止</button></div><div class="row"><span class="lb2">IDF-A</span><span class="stat" id="sIdfA">運転</span><button class="btn" id="bIdfA">起動</button><button class="btn" id="bIdfAx">停止</button></div><div class="row"><span class="lb2">IDF-B</span><span class="stat" id="sIdfB">運転</span><button class="btn" id="bIdfB">起動</button><button class="btn" id="bIdfBx">停止</button></div></div>
-          <div class="pps-cells"><div class="row"><span class="lb2">O2トリム</span><button class="btn" id="bO2A">AUTO</button><button class="btn" id="bO2M">MAN</button><span class="dwin num opw" id="o2Val">3.5<small>%</small></span></div></div>
+          <div class="pps-cells winb"><div class="row"><span class="lb2">O2トリム</span><button class="btn" id="bO2A">AUTO</button><button class="btn" id="bO2M">MAN</button><span class="dwin num opw" id="o2Val">3.5<small>%</small></span></div></div>
         </div>
       </div>
       <div class="panel">
@@ -273,11 +268,6 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
         <div class="ops">
           <div class="row"><span class="lb2"></span><button class="btn" id="bMsv">MSV 開</button><button class="btn" id="bRoll">TB 起動</button><button class="btn" id="bSoak">暖機 解除</button><button class="btn" id="bUnsync">解列</button><button class="btn" id="bSync">並列</button><button class="btn" id="bCmd">指令 切替</button><button class="btn" id="bGovA">ガバナ AUTO</button></div>
           <div class="pps-cells"><div class="row b3"><span class="lb2">変化率 MW/min</span><button class="btn rbtn" data-r="3">3</button><button class="btn rbtn" data-r="5">5</button><button class="btn rbtn" data-r="10">10</button></div></div>
-        </div>
-      </div>
-      <div class="panel">
-        <div class="ops">
-          <div class="row"><span class="lb2"></span><button class="btn" id="tripbtn">MFT トリップ</button><button class="btn" id="bReset">復帰</button><button class="btn" id="bAck">警報 確認</button><button class="btn" id="bBuzz">ブザー止</button><button class="btn" id="bLamp">ランプ 試験</button></div>
         </div>
       </div>
     </div>
@@ -412,7 +402,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
         <div class="pps-cells winb" style="justify-content:space-evenly">
           <div><span class="lab">炉壁スート</span><button data-bact="soot-wall" data-lens="gn" data-bo="sootWOn">作動</button><span class="dig"><span data-bv="sootW">0</span><span class="unit">s</span></span></div>
           <div><span class="lab">過熱器スート</span><button data-bact="soot-conv" data-lens="gn" data-bo="sootCOn">作動</button><span class="dig"><span data-bv="sootC">0</span><span class="unit">s</span></span></div>
-          <div style="grid-template-columns:46px !important;justify-items:center"><span class="lab">GAH 煤吹</span><button data-bact="gah-soot">作動</button></div>
+          <div data-u="3" style="grid-template-columns:46px !important;justify-items:center"><span class="lab">GAH 煤吹</span><button data-bact="gah-soot">作動</button></div>
         </div>
       </div>
    <div class="panel v-boil">
@@ -444,7 +434,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
   </div>
  <div class="pkc">
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">給水ポンプ BFP (タービン×2 + 電動)</span><span class="tagplate">45-01</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="bfpN">2</span> 台 運転</span></div>
+        <div class="pttl"><span class="mp">給水ポンプ BFP (タービン×2 + 電動)</span><span class="tagplate">45-01</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="bfpN">2</span><span class="unit">台</span></span></span></div>
         <div class="pps-cells winb" style="justify-content:space-between">
           <div><span class="lab">T-BFP A</span><button data-bact="bfp-start-1" data-lens="gn" data-bo="bfp1On">起動</button><button data-bact="bfp-stop-1" data-lens="rd" data-bo="bfp1Off">停止</button><span class="dig"><span data-bv="bfpAf">954</span><span class="unit">t/h</span></span></div>
           <div><span class="lab">T-BFP B</span><button data-bact="bfp-start-2" data-lens="gn" data-bo="bfp2On">起動</button><button data-bact="bfp-stop-2" data-lens="rd" data-bo="bfp2Off">停止</button><span class="dig"><span data-bv="bfpBf">954</span><span class="unit">t/h</span></span></div>
@@ -614,7 +604,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
         <div class="strip"><span class="nm"><span class="tno">42-03</span>補給弁 開度</span><div class="bar" data-range="0,100"><div class="mk" data-bm="hwV"></div></div><span class="dig val"><span data-bv="hwV">15</span><span class="unit">%</span></span></div>
       </div>
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">復水ポンプ CEP</span><span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="cpN">2</span> 台 運転</span></div>
+        <div class="pttl"><span class="mp">復水ポンプ CEP</span><span class="tagplate">42-11</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="cpN">2</span><span class="unit">台</span></span></span></div>
         <div class="row-lr">
           <div class="pps-cells">
             <div><span class="lab">CEP-1</span><button data-bact="cp-start-1" data-lens="gn" data-bo="cp1On">起動</button><button data-bact="cp-stop-1" data-lens="rd" data-bo="cp1Off">停止</button></div>
@@ -712,7 +702,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
         <div class="pps-cells" style="justify-content:space-evenly">
           <div><span class="lab">GAH-A</span><button data-bact="gah-start-1" data-lens="gn" data-bo="gah1On">起動</button><button data-bact="gah-stop-1" data-lens="rd" data-bo="gah1Off">停止</button></div>
           <div><span class="lab">GAH-B</span><button data-bact="gah-start-2" data-lens="gn" data-bo="gah2On">起動</button><button data-bact="gah-stop-2" data-lens="rd" data-bo="gah2Off">停止</button></div>
-          <div style="grid-template-columns:46px !important;justify-items:center"><span class="lab">GAH 煤吹</span><button data-bact="gah-soot">作動</button></div>
+          <div data-u="3" style="grid-template-columns:46px !important;justify-items:center"><span class="lab">GAH 煤吹</span><button data-bact="gah-soot">作動</button></div>
         </div>
       </div>
   </div>
@@ -770,7 +760,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
           <div><span class="lab">偶発故障</span><button data-bact="mal-toggle" data-bo="malOn" data-lens="am">入</button><button data-bact="mal-toggle" data-bo="malOff">切</button></div>
           <div><span class="lab">スート作動</span><button data-bact="soot-wall" data-lens="gn">炉壁</button><button data-bact="soot-conv" data-lens="gn">過熱</button></div>
         </div>
-        <div class="rewrow"><span class="lab">自動記録</span><select id="rewSel"></select><button class="nosq" id="btnRewind">戻る</button></div>
+        <div class="rewrow" data-u="*"><span class="lab">自動記録</span><select id="rewSel"></select><button class="nosq" id="btnRewind">戻る</button></div>
       </div>
       <div class="panel grow" style="overflow:hidden">
         <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-bact="ack-hist" data-lens="ye">確認</button></div>
@@ -786,6 +776,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 </div></div>
 
 <script src="../js/manuals.js"></script>
+<script src="../js/board4.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/profile.js"></script>
@@ -810,6 +801,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <script src="../js/dial.js"></script>
 <script src="../js/spin.js"></script>
 <script src="../js/mimic.js"></script>
+<script src="../js/ia-page.js"></script>
 <script src="../js/steam-sysdiag.js"></script>
 <script src="../js/steam-pipe.js"></script>
 <script src="../js/plant-pipe.js"></script>
@@ -921,6 +913,7 @@ function derivePhase() {
 }
 const ctx = $("chart").getContext("2d");
 function drawChart() {
+  if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(ctx.canvas, recLog.map(h=>({t:h[0],a:h[1],b:h[2],c:h[3]})), [{ label: "指示水位", color: "#b3231b", lo: -300, hi: 300, unit: "mm", get: function (p) { return p.a; } }, { label: "実水位", color: "#2050a0", lo: -300, hi: 300, unit: "mm", get: function (p) { return p.b; } }, { label: "圧力", color: "#3a7d2c", lo: 0, hi: 30, unit: "MPa", get: function (p) { return p.c; } }], 900);
   const W = 436, H = 132;
   ctx.fillStyle = "#e8e2cc"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "#c9c2a8"; ctx.lineWidth = 1;
@@ -1092,10 +1085,11 @@ function switchView(v) {
   $("main").style.display = v === "main" ? "grid" : "none";
   $("diag").style.display = v === "dia" ? "block" : "none";
   ["coal", "feed", "turb", "aqcs", "aux"].forEach(k => { const el = $(VIEWS[k]); if (el) el.classList.toggle("act", k === v); });
+  if (window.PPBoard4 && PPBoard4.on()) PPBoard4.show(v);
   document.querySelectorAll("#tabs .dcs-tab").forEach(b => b.classList.toggle("on", b.dataset.view === v));
   if (v === "dia" && window.SteamSysDiag && st) { window.SteamSysDiag.fit(); window.SteamSysDiag.update(st); }
   if (v === "turb" && window.SteamTurbMimic) SteamTurbMimic.fit();
-  const curEl = $(VIEWS[v]);
+  const curEl = v === "dia" ? $("diag") : $("views") || $(VIEWS[v]);
   render();
   if (window.PPEdgeMeter) PPEdgeMeter.scan(curEl);
   if (window.PPNeedle && PPNeedle.snap) PPNeedle.snap(curEl);
@@ -1136,7 +1130,7 @@ requestAnimationFrame(loop);
 (function(){
 "use strict";
 var NS="http://www.w3.org/2000/svg";
-var SEL=".hwin,.dwin,.kpi .kv,.dig,.dval";
+var SEL=".hwin,.dwin,.dig,.dval";
 function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+yc+" 7.7,"+(yc+0.95)+" 2.3,"+(yc+0.95);}
 function vs(xc,y1,y2){return xc+","+y1+" "+(xc+0.95)+","+(y1+0.95)+" "+(xc+0.95)+","+(y2-0.95)+" "+xc+","+y2+" "+(xc-0.95)+","+(y2-0.95)+" "+(xc-0.95)+","+(y1+0.95);}
 var SEGP={A:hs(0.95),G:hs(9),D:hs(17.05),F:vs(0.95,1.45,8.55),B:vs(9.05,1.45,8.55),E:vs(0.95,9.45,16.55),C:vs(9.05,9.45,16.55)};
@@ -1294,7 +1288,7 @@ const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWE
 "過熱器管温 高":"SH TUBE TEMP HI","タービン振動 高":"TB VIBRATION HI","復水器真空 低":"COND VACUUM LO","排ガスO2 高":"FLUE GAS O2 HI",
 "指示":"INDICATION","ドラム圧力":"DRUM PRESS","ドラム水位":"DRUM LEVEL","主蒸気圧力":"MAIN STM PRESS","主蒸気温度":"MS TEMP",
 "再熱蒸気温度":"RH TEMP","蒸気流量":"STEAM FLOW","給水流量":"FW FLOW","排ガス O2":"FLUE GAS O2",
-"バーナ":"BURNERS","点火":"LIGHT","記録計":"RECORDER","ドラム水位 指示 mm":"DRUM LVL IND mm","ドラム水位 保有 mm":"DRUM LVL ACT mm","ドラム圧力 MPa×10":"DRUM PRESS MPa×10",
+"バーナ":"BURNERS","点火":"LIGHT","記録計":"RECORDER","ドラム水位 指示 mm":"DRUM LVL IND mm","ドラム水位 保有 mm":"DRUM LVL ACT mm","ドラム圧力 MPa":"DRUM PRESS MPa×10",
 "金属温度":"METAL TEMP","過熱器管壁温":"SH TUBE TEMP","再熱器管壁温":"RH TUBE TEMP","第1段金属温":"1ST STAGE METAL",
 "ドラム上下温度差":"DRUM ΔT U/L","内外温度差":"ΔT IN/OUT",
 "評価":"PERFORMANCE","主蒸気温度逸脱":"STM TEMP DEV","ドラム水位逸脱":"DRUM LVL DEV","燃料流量":"FUEL FLOW",
@@ -1316,6 +1310,7 @@ const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWE
 const I18N_RE=[[/^(\d+) \/ 20 点火$/,"$1 / 20 LIT"],[/^(\d+) 件$/,"$1 ACTIVE"],[/^指令 (\d+)→(\d+)$/,"CMD $1→$2"]];
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
+if(window.PPPipeLang)PPPipeLang();
 for(const T of [window.PPS_EN_TABS,window.PPS_EN_MP]) for(const k in T||{}) if(!(k in I18N)) I18N[k]=T[k];   /* ほかのタブ・マルチプレイの窓の英語 (js/i18n-en-tabs.js・i18n-en-mp.js) */
 I18N_RE.push(...(window.PPS_EN_TABS_RE||[]),...(window.PPS_EN_MP_RE||[]));
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
@@ -1398,8 +1393,8 @@ new MutationObserver(ms=>{
 <script src="../js/snap-delta.js"></script>
 <script src="../js/multiplayer.js"></script>
 <script src="../js/ctl-plants.js"></script>
+<script src="./steam-board.js"></script>
 <script src="../js/lang-lock.js"></script>
 <script src="../js/dcstop.js"></script>
-<script src="../js/panel-align.js"></script>
 </body>
 </html>

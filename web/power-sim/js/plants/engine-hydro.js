@@ -800,7 +800,7 @@
       }
       this.uRun[tk] = false; this._uCount();
     },
-    types: ['sensor', 'unit.trip', 'gv.stuck', 'valve.stuck']
+    types: ['sensor', 'unit.trip', 'gv.stuck', 'valve.actuator', 'valve.leak', 'valve.sticky', 'valve.stuck']
   });
 
   function createHydroSimulator(icId) {

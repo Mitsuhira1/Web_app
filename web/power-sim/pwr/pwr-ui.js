@@ -73,6 +73,7 @@
   var auxTrendOn = { th: true, rcsP: true, tAvg: true, afd: true };
 
   function showNotice(msg) {
+    if (!document.body.classList.contains('sim-mobile')) return;   // 盤の上に浮き出る文は出さない(スマホだけ今までどおり)
     var el = $('#bopNotice');
     if (!el || !msg) return;
     el.textContent = msg;
@@ -87,6 +88,7 @@
     return (v < 0 ? '−' : '') + t;
   }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, TREND_SPAN);
     if (!cv || !series || !series.length) return;
     var cw = cv.clientWidth, ch = cv.clientHeight;
     if (cw <= 0 || ch <= 0) return;
@@ -482,7 +484,7 @@
       if (act === 'rod-step-out') { bop.sim.moveRods(-4 / 228); if (global.__pwrRenderNow) global.__pwrRenderNow(); return; }
       if (act === 'rod-step-in')  { bop.sim.moveRods(4 / 228);  if (global.__pwrRenderNow) global.__pwrRenderNow(); return; }
       var res = bop.act(act);
-      if (typeof res === 'string') showNotice(res);
+      if (typeof res === 'string') { showNotice(res); if (!document.body.classList.contains('sim-mobile')) PPPut.blocked(bop, res); }
       if (global.__pwrRenderNow) global.__pwrRenderNow();
     });
 
@@ -530,7 +532,7 @@
           rr.row.dataset.rep = String(r.id);
           setTxt(rr.tm, fmtClock(r.t));
           setTxt(rr.eq, r.name);
-          setTxt(rr.stx, r.msg);
+          setTxt(rr.stx, r.msg || r.what || "");
           setTxt(rr.rem, r.st === 'fixing' ? (Math.ceil(r.left / 60) + 'm') : '');
           rr.stamp.className = 'stamp' + (r.st === 'fixing' ? ' wip' : (r.st === 'done' ? ' done' : ''));
         }
@@ -596,7 +598,7 @@
       if (afdTrail.length > 60) afdTrail.shift();
     }
 
-    if (activeView === 'main' || activeView === 'dia') return;
+    if (activeView === 'dia') return;
 
     // 共通データ辞書
     var sr0 = nis.sr[0], sr1 = nis.sr[1], ir0 = nis.ir[0], ir1 = nis.ir[1];
@@ -710,7 +712,7 @@
       mBal:   fmt(bs.money.bal * 1000, 0)
     };
 
-    var viewEl = $('#view-' + activeView);
+    var viewEl = $('#views');   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
     if (!viewEl) return;
 
     $$('[data-bv]', viewEl).forEach(function (el) {
@@ -846,7 +848,7 @@
     });
 
     // タブ固有の高度描画
-    if (activeView === 'nis') {
+    if (PPBoard4.seen('view-nis')) {
       drawInvMChart(bs);
       drawTrend($('#trendNisC'), [
         { get: function (p) { return p.nisIr; }, lo: -11, hi: -3, dec: 0, unit: 'lgA', color: '#b8321f' },
@@ -854,7 +856,7 @@
         { get: function (p) { return p.nisPr; }, lo: 0, hi: 120, dec: 0, unit: '%', color: '#2d7a36' }
       ]);
     }
-    if (activeView === 'core') {
+    if (PPBoard4.seen('view-core')) {
       drawAfdChart(bs);
       var ltb = $('#loopTblBody');
       if (ltb) {
@@ -865,7 +867,7 @@
         }).join(''));
       }
     }
-    if (activeView === 'turb') {
+    if (PPBoard4.seen('view-turb')) {
       if (global.PwrTurbMimic) PwrTurbMimic.update(bs);
       if (global.PPDial) {
         PPDial.set('dGenHz', tb.genHz);
@@ -882,13 +884,13 @@
         { get: function (p) { return p.vib; }, lo: 0, hi: 10,   dec: 1, unit: 'mm/s', color: '#2d7a36' }
       ]);
     }
-    if (activeView === 'safe') {
+    if (PPBoard4.seen('view-safe')) {
       drawTrend($('#trendSafeC'), [
         { get: function (p) { return p.sump; }, lo: 0,  hi: 100, dec: 0, unit: 'SP%', color: '#6a3d9a' },
         { get: function (p) { return p.cvP; },  lo: 80, hi: 400, dec: 0, unit: 'kPa', color: '#b8321f' }
       ]);
     }
-    if (activeView === 'aux') {
+    if (PPBoard4.seen('view-aux')) {
       var activeS = AUX_TRENDS.filter(function (x) { return auxTrendOn[x.k]; });
       drawTrend($('#trendAuxC'), activeS.length ? activeS : [AUX_TRENDS[0]]);
       renderMaintenance(bs);
