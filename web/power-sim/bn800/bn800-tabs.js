@@ -213,7 +213,7 @@
   nis += '<div class="col"><div class="panel fix">' + ttl('運転許可・引抜阻止', '13-71') + '<div class="pps-cells">' +
     '<div><span class="lab">КС 引抜</span><span class="grow">' + ind('出力 105%', 'blkP') + ind('周期 短', 'blkT') + ind('АЗ 作動', 'blkA') + '</span></div>' +
     '<div><span class="lab">АРМ (РС)</span><span class="grow">' + ind('投入 許可', 'armOk', 'gn') + ind('自動', 'armA', 'wh') + '</span></div>' +
-    '<div><span class="lab">出力降下</span><span class="grow">' + ind('АП 作動', 'apOn') + '</span></div></div></div>';
+    '<div data-u="3"><span class="lab">出力降下</span><span class="grow">' + ind('АП 作動', 'apOn') + '</span></div></div></div>';
   nis += rec('b7trN', '13-81', [['中性子束 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['周期', '#2d7a36'], ['燃料 温度', '#8a5a14']], PPPrLamps.html(['PR-1', 'PR-2', 'PR-3', 'PR-4'])) + '</div>';
   nis += '</div></div>';
 
@@ -225,7 +225,7 @@
   AZR.forEach(function (r) { saf += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('', r[2] + 'L', 'rd'); });
   saf += '</div></div><div class="panel fix">' + ttl('АЗ・АП', 'A3-21') + strip('A3-22', 'АЗ 棒 挿入', 'azP', 0, 100, '%') + strip('A3-23', 'КС 挿入', 'ksP', 0, 100, '%') + strip('A3-24', '浮遊棒 挿入', 'pazP', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">АЗ</span><span class="grow">' + ind('作動', 'azOn', 'rd') + ind('待機', 'azRdy', 'gn') + '</span></div>' +
-    '<div><span class="lab">АЗ 復帰</span><span class="brow b2"><button data-bact="az-reset">復帰</button></span></div>' +
+    '<div data-u="3"><span class="lab">АЗ 復帰</span><span class="brow b2"><button data-bact="az-reset">復帰</button></span></div>' +
     '<div><span class="lab">АП</span><span class="grow">' + ind('作動', 'apOn') + '</span></div></div></div>';
   saf += '<div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(92)) + strip('62-33', '1 次 Na 流量', 'priF', 0, 120, '%', rzL(25)) +
     strip('62-34', '炉出口 Na', 'tOut', 300, 650, '℃', rzH(83)) + strip('62-35', '炉入口 Na', 'tIn', 250, 450, '℃', rzH(80)) + '</div></div>';
