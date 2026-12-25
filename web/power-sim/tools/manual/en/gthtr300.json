@@ -666,7 +666,7 @@
 "停止余裕（冷態、キセノン無し）": "Shutdown margin (cold, no xenon)",
 "全挿入の時。反射体側を抜き切っても約 1,200 pcm 残る。": "Fully inserted. About 1,200 pcm remains even with the reflector rods fully out.",
 "負荷を下げた時の動き": "Behavior on a Load Reduction",
-"在庫量は 1 分に 1 % しか減らない。負荷を一度に下げると、足りない分をバイパス弁が受け、炉心の流量が減って炉出口 温度が上がる。": "The inventory falls only 1 % per 1 minute. If the load is lowered in one step, the bypass valve takes the difference, the core flow falls and the outlet temperature rises.",
+"在庫量は 1 分に 1 % しか減らない。負荷を一度に下げると、足りない分をバイパス弁が受け、炉心の流量が減って炉出口 温度が上がる。炉出口 温度が 865 ℃ を超えると、負荷を下げる速さを自動で絞る。": "The inventory falls only 1 % per 1 minute. If the load is lowered in one step, the bypass valve takes the difference, the core flow falls and the outlet temperature rises. Above 865 ℃ outlet temperature, the load is lowered more slowly automatically.",
 "電気出力（MW）": "Electrical output (MW)",
 "10 MW ずつ": "10 MW at a time",
 "一度に下げる": "In one step",

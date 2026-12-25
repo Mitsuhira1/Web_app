@@ -303,7 +303,7 @@
       var el = e.target.closest && e.target.closest('[data-bact]');
       if (!el || el.classList.contains('nogo')) return;
       var act = el.dataset.bact;
-      if (act === 'ack-hist') return;
+      if (act === 'ack-hist') { var ab = $('#btnAlmAck'); if (ab) ab.click(); return; }
       var res = bop.act(act);
       if (typeof res === 'string') { showNotice(res); if (!document.body.classList.contains('sim-mobile')) PPPut.blocked(bop, res); }
       renderNow();
@@ -339,7 +339,7 @@
     var st = bs.core, gt = bs.gt, hr = bs.hrsg, tb = bs.tb, cd = bs.cond, aux = bs.aux, sss = bs.sss;
     var O = {
       aiOn: gt.antiIceOn, aiOff: !gt.antiIceOn, fgOn: gt.foggingOn, fgOff: !gt.foggingOn,
-      igvA: true, blA: gt.bleedMode === 'auto', blO: gt.bleedMode === 'open', blC: gt.bleedMode === 'closed', blOpen: gt.bleedOpen,
+      igvA: !st.igvManual, blA: gt.bleedMode === 'auto', blO: gt.bleedMode === 'open', blC: gt.bleedMode === 'closed', blOpen: gt.bleedOpen,
       cwOnl: gt.onlineWashTimer > 0,
       fghOn: gt.fghOn, fghOff: !gt.fghOn, fvO: !!st.fuelValveOpen, fvC: !st.fuelValveOpen,
       dlnA: gt.dlnAuto, dlnD: gt.dlnMode === 'diffusion', dlnP: gt.dlnMode === 'pilot_main', dlnM: gt.dlnMode === 'premix',
@@ -462,7 +462,7 @@
       var raw = null;
       try { raw = localStorage.getItem(SAVE_KEY + i); } catch (e) {}
       var meta = '空き';
-      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '保存済'; } }
+      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '読込不可 (壊れた保存)'; } }
       var div = document.createElement('div');
       div.className = 'saveslot';
       div.innerHTML = '<span class="sn">枠 ' + (i + 1) + '</span><span class="st">' + meta + '</span>'
@@ -490,7 +490,8 @@
         var lslot = +ld.dataset.load, raw = null;
         try { raw = localStorage.getItem(SAVE_KEY + lslot); } catch (err) {}
         if (!raw) { showNotice('枠 ' + (lslot + 1) + ' は空きです'); return; }
-        var obj; try { obj = JSON.parse(raw); } catch (err) { return; }
+        var obj = null; try { obj = JSON.parse(raw); } catch (err) {}
+        if (!obj || !PPBopCommon.checkSave(obj.data, bop.serialize())) { var stx = ld.parentNode.parentNode.querySelector('.st'); if (stx) stx.textContent = '読込不可 (壊れた保存)'; showNotice('枠 ' + (lslot + 1) + ' は壊れていて読み込めません'); return; }
         if (bop.restore(obj.data)) {
           hist = []; lastHistT = -99;
           pushHist(bop.getState());

@@ -755,6 +755,25 @@
   /* ========================================================================
    * 7. コアエンジン シリアライズ補助 (配列・ネスト構造の安全な保存/復元)
    * ======================================================================== */
+  // 保存の中身を、読み込む前に確かめる。今の状態 (ref) と同じ名前の項目の型が違う・数が有限でない・同じ項目がほとんど無い物は読まない
+  function checkSave(snap, ref) {
+    try { if (typeof snap === 'string') snap = JSON.parse(snap); if (typeof ref === 'string') ref = JSON.parse(ref); } catch (e) { return false; }
+    var isO = function (x) { return !!x && typeof x === 'object'; };
+    if (!isO(snap) || !isO(ref) || (snap.plant && ref.plant && snap.plant !== ref.plant)) return false;
+    function bad(a, b) {
+      if (typeof a === 'number' && !(Math.abs(a) < 1e200)) return true;
+      if (a == null || b == null) return false;
+      if (isO(a) || isO(b)) {
+        if (!isO(a) || !isO(b) || Array.isArray(a) !== Array.isArray(b)) return true;
+        return Object.keys(a).some(function (k) { return bad(a[k], Object.prototype.hasOwnProperty.call(b, k) ? b[k] : null); });
+      }
+      var n = function (x) { return typeof x === 'number' || typeof x === 'boolean'; };
+      return (n(a) && typeof b === 'string') || (n(b) && typeof a === 'string');
+    }
+    var ks = Object.keys(ref), hit = ks.filter(function (k) { return Object.prototype.hasOwnProperty.call(snap, k); }).length;
+    return hit >= ks.length * 0.8 && !bad(snap, ref);
+  }
+
   function captureSimProps(sim, excludeKeys) {
     var ex = {};
     (excludeKeys || []).forEach(function (k) { ex[k] = true; });
@@ -817,7 +836,7 @@
     createFeedCond: createFeedCond,
     createTurbineAux: createTurbineAux,
     mpAux: mpAux,
-    captureSimProps: captureSimProps,
+    captureSimProps: captureSimProps, checkSave: checkSave,
     restoreSimProps: restoreSimProps
   };
 

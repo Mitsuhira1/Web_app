@@ -328,7 +328,12 @@
       var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', ic: s.ic && s.ic.id, st: o, aux: { M: M, fc: fc.serialize() } }));
     } else {
       var d = null; try { d = JSON.parse(localStorage.getItem(SLOTKEY + n) || 'null'); } catch (e) { d = null; }
-      if (!d) return; Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
+      if (!d && localStorage.getItem(SLOTKEY + n) == null) return;
+      if (!d || !PPBopCommon.checkSave(d.st, JSON.stringify(s)) || (d.aux && !PPBopCommon.checkSave(d.aux.M, JSON.stringify(M)))) {   // 壊れた保存は読まず、盤の状態を変えない
+        [].forEach.call(document.querySelectorAll('.slotinfo'), function (el) { if (+el.dataset.slot === +n) el.textContent = '読込不可 (壊れた保存)'; });
+        return;
+      }
+      Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
       if (d.aux) { Object.assign(M, d.aux.M); fc.restore(d.aux.fc); }   // 補機 (この盤の状態)。前の版の保存には入っていない
       hist.length = 0;
     }
@@ -473,7 +478,7 @@
     }
     if (window.B7TurbMimic) B7TurbMimic.update(g); if (window.B7NaMimic) B7NaMimic.update(g);
     if (vis('recTab')) {
-      PPFix.draw(S()); var ev = $('b7ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { var t = Math.floor(e.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + e.msg; }).join('<br>'));
+      PPFix.draw(S()); var ev = $('b7ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { var t = Math.max(0, Math.floor(e.t || 0)); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + e.msg; }).join('<br>'));
       TR.b7trR = PENS.filter(function (p, i) { return penOn[i]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], function (q) { return q[p[5]]; }, p[1] === 'MPa' ? 1 : 0); });
     }
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });

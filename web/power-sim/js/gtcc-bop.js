@@ -233,6 +233,8 @@
     // 2. コアエンジン step (昇速の設定・クラッチの切替・煙突のダンパを渡す)
     sim.stExtCoast = true; sim.stHoldRpm = tb.hold; sim.stRateRpmMin = this._tb.rates[tb.rate] || 350;
     sim.sssBlock = !!broken.sss || (!sss.auto && !sss.engaged); sim.stackOpen = hrS.stackDamperOpen;
+    // エンジンの側の保護・許諾にも、つまみの「除外」を渡す
+    sim.purgeByp = this._bypFlag('purge'); sim.gtProtByp = this._bypFlag('gttrip'); sim.oilByp = this._bypFlag('lube') || sim.gtProtByp;
     var st = sim.step(dtReal, timeScale);
     this.t = st.t;
 
@@ -338,7 +340,7 @@
     sim.condAirExtKPa = fcOut.airKPa;
     this._airVac = fc.cond.vac;
     fc.cond.vac = clamp(101.325 - sim.condPressureKPa, 0, 98.5);   // 真空計 (ST 55-02) と復水器圧力 (64-18) は同じ圧力を読む
-    if (fc.cond.vac < 65 && !this._bypFlag('vactrip') && !st.stTripped) {
+    if (fc.cond.vac < 65 && !this._bypFlag('vactrip') && !this._bypFlag('sttrip') && !st.stTripped) {
       sim.tripST();
       this._maint.pushMsg('復水器真空低 (<65 kPa): ST 保護トリップ', this.t);
     }
@@ -366,13 +368,19 @@
     // 高高: 水が蒸気管を通って ST へ入る前に、ST を止めて給水を閉める。+200 mm まで下がれば給水を戻す
     if (this.lvlHiS >= 2 && !this._bypFlag('hrsglvl')) {
       if (!sim.fwStop && st.ignited) { sim.fwStop = true; this._maint.pushMsg('HRSG HP ドラム水位 高高: 給水遮断', this.t); }
-      if (!st.stTripped && (st.stCoupled || st.stRolling)) { sim.tripST(); this._maint.pushMsg('HRSG HP ドラム水位 高高: ST 保護トリップ', this.t); }
+      if (!st.stTripped && !this._bypFlag('sttrip') && (st.stCoupled || st.stRolling)) { sim.tripST(); this._maint.pushMsg('HRSG HP ドラム水位 高高: ST 保護トリップ', this.t); }
     }
     if (sim.fwStop && st.hpLevelMm < 200) sim.fwStop = false;
     // 保護を除外したまま満水にすると、水が蒸気と一緒に ST へ入り、翼と軸受が傷む
     this.carryS = st.hpLevelMm >= 450 && st.stAdmitF > 0.05 ? (this.carryS || 0) + dt : 0;
     if (this.carryS > 60 && !broken.brg) this._maint.reportFault('brg', 'HP ドラムの水が蒸気タービンに入り、翼・軸受 損傷', this.t);
-    if (sim.runback && !this._rbMsg) this._maint.pushMsg('温度制限で出力不足 90 秒: ランバック (負荷設定 降下)', this.t);
+    // 排ガス NOx 保護: 煙突 NOx が 10 ppm を超えたまま 5 分続くと、10 ppm 以下に戻るまで負荷を下げる (下限は定格の 50 %。時間と速さは推定)
+    this.noxS = st.seq === 'loaded' && hrS.scr.noxOutPpm > 10 && !this._bypFlag('scr') && (sim.envOver || st.grossMW > 420) ? (this.noxS || 0) + dt : 0;
+    if (this.noxS > 300 && !sim.envOver) this._maint.pushMsg('煙突 NOx 高 5 分継続: 負荷 降下 (排ガス NOx 保護)', this.t);
+    sim.envOver = this.noxS > 300;
+    // 油圧が無いまま保護を除外して回し続けると、GT の軸受が焼ける
+    if (sim.oilLowTimer > 60 && !broken.brg) this._maint.reportFault('brg', 'GT 軸受 焼損 (潤滑油なしで運転)', this.t);
+    if (sim.runback && !this._rbMsg) this._maint.pushMsg('温度制限で出力不足 90 秒: ランバック (負荷 降下)', this.t);
     this._rbMsg = !!sim.runback;
 
     // 6. 一軸 ST & SSS クラッチ & 非常用ブラックスタート DG
@@ -386,8 +394,8 @@
       steamPressMPa: st.hpSteamPressureMPa,
       loadFrac: loadF,
       vac: fc.cond.vac,
-      bypLube: this._bypFlag('lube'),
-      onTrip: function (msg) { sim.tripGT(); sim.tripST(); self._maint.pushMsg(msg, self.t); },
+      bypLube: this._bypFlag('lube') || (this._bypFlag('gttrip') && this._bypFlag('sttrip')),
+      onTrip: function (msg) { if (!self._bypFlag('gttrip')) sim.tripGT(); if (!self._bypFlag('sttrip')) sim.tripST(); self._maint.pushMsg(msg, self.t); },
       onFault: function (eq, msg) { if (sss.engaged && !broken.brg) self._maint.reportFault(eq, msg, self.t); }
     });
     if (stOn) { tb.rpm = sim.stRpm; tb.rpmRef = sim.stCoupled ? RATED_RPM : tb.hold; }
@@ -494,6 +502,9 @@
     if (name === 'st-reset') { sim.resetST(); return true; }
     if (name === 'sync') { sim.commandSynchronize(); return true; }
     if (name === 'brk-open') { sim.openBreaker(); this._tb.state.brk = false; return true; }
+    if (name === 'brk-close' && this._bypFlag('sync') && !sim.synchronized && sim.speedFrac > 0.3 && Math.abs(sim.speedFrac - 1) > 0.045) {   // 阻止を除外して、回転数が合わないまま投入した
+      this.injectMalfunction('gen', '非同期投入による発電機損傷'); sim.tripGT(); return '非同期投入: 発電機損傷トリップ';
+    }
     if (name === 'brk-close') { sim.commandSynchronize(); this._tb.state.brk = !!sim.synchronized; return true; }
 
     // HRSG / SCR / 煙突ダンパ / 給水ポンプ / SSS クラッチ

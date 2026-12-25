@@ -40,6 +40,18 @@
       } catch (e) {}
       if (window.RbmkSound && RbmkSound.caution) RbmkSound.caution();
     },
+    // 4〜7号機: 押した操作が計算の側で断られた時 (事象記録に理由 XX_BLOCK が付く時) に、1〜3・8〜10号機と同じ注意音を鳴らす (2026-12-25)
+    blockSound: function (getSim) {
+      var last = null, seen = function () { var s = getSim && getSim(), e = s && s.events; return e && e.length ? e[e.length - 1] : null; };
+      var on = function () { last = seen(); }, chk = function () {
+        setTimeout(function () {
+          var s = getSim && getSim(), e = (s && s.events) || [], i = e.length - 1;
+          for (; i >= 0 && e[i] !== last && i > e.length - 6; i--) if (/_BLOCK$/.test(e[i].code)) { last = seen(); if (window.RbmkSound && RbmkSound.caution) RbmkSound.caution(); return; }
+        }, 0);
+      };
+      document.addEventListener('pointerdown', function () { on(); chk(); }, true);
+      document.addEventListener('click', chk, true);
+    },
     watch: watch,
     T: function (el, s) { s = String(s); if (el._ppT !== s || el._ppL !== lang) { el._ppT = s; el._ppL = lang; el.textContent = s; } },
     H: function (el, s) { if (el._ppH !== s || el._ppL !== lang) { el._ppH = s; el._ppL = lang; el.innerHTML = s; } },

@@ -261,7 +261,7 @@
       var raw = null;
       try { raw = localStorage.getItem(SAVE_KEY + i); } catch (e) {}
       var meta = '空き';
-      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '保存済'; } }
+      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '読込不可 (壊れた保存)'; } }
       var div = document.createElement('div');
       div.className = 'saveslot';
       div.innerHTML = '<span class="sn">枠 ' + (i + 1) + '</span><span class="st">' + meta + '</span>'
@@ -414,7 +414,8 @@
         var lslot = +ld.dataset.load, raw = null;
         try { raw = localStorage.getItem(SAVE_KEY + lslot); } catch (err) {}
         if (!raw) { showNotice('枠 ' + (lslot + 1) + ' は空きです'); return; }
-        var obj = JSON.parse(raw);
+        var obj = null; try { obj = JSON.parse(raw); } catch (err) {}
+        if (!obj || !PPBopCommon.checkSave(obj.data, bop.serialize())) { var stx = ld.parentNode.parentNode.querySelector('.st'); if (stx) stx.textContent = '読込不可 (壊れた保存)'; showNotice('枠 ' + (lslot + 1) + ' は壊れていて読み込めません'); return; }
         if (bop.restore(obj.data)) {
           hist = []; hillTrail = []; lastHistT = -99;
           if (sm) sm.classList.remove('act');

@@ -184,7 +184,7 @@
       subJa: '加圧水型原子炉 AES-2006', subEn: 'Pressurized Water Reactor AES-2006',
       ratedNum: '1200', ratedUnit: 'MWe',
       metrics: [
-        { kJa: '熱出力', kEn: 'THERMAL', v: '3200', u: 'MWt', uEn: 'MWt' },
+        { kJa: '熱出力', kEn: 'THERMAL', v: '3212', u: 'MWt', uEn: 'MWt' },
         { kJa: '1次圧力', kEn: 'RCS PRESS', v: '16.2', u: 'MPa', uEn: 'MPa' },
         { kJa: '燃料集合体', kEn: 'FUEL ASSY', v: '163', u: '体', uEn: '' },
         { kJa: '主蒸気圧力', kEn: 'MS PRESS', v: '7.0', u: 'MPa', uEn: 'MPa' }

@@ -544,7 +544,7 @@
       usedStartPumpHack = true;
     }
 
-    sim.p14Byp = this._byp('atrip');
+    sim.p14Byp = this._byp('atrip'); sim.flowByp = this._byp('flow');
     sim.cstEmpty = this.cst[0] + this.cst[1] < 0.04;
     // ---- 3) コア物理ステップ実行 (engine-pwr.js) ----
     sim.step(h, 1);

@@ -527,7 +527,7 @@
     this.stRpm = ic.started ? d.ratedSpeedRpm : 0; this.stCoupled = !!ic.started; this.stRolling = false;
     this.stAdm = ic.started ? 1 : 0; this.stMetalC = ic.started ? 540 : 42;
     this.stHoldRpm = d.ratedSpeedRpm; this.stRateRpmMin = 350; this.sssBlock = false;
-    this.limitS = 0; this.runback = false; this.fwStop = false; this.stackOpen = true;
+    this.limitS = 0; this.runback = false; this.rbCapMW = null; this.fwStop = false; this.stackOpen = true;
     // 主操作盤の機器 (2026-12-09 監査: 未実装 (unimpl) だったボタンを全て実働化)
     this.coolIn = false;               // 吸気冷却 (蒸発式): 入口温度が下がり出力が上がる
     this.oilPumpOn = [true, false];    // 潤滑油ポンプ A/B: A 運転 / B 待機が通常。全停が続くと軸受保護でトリップ
@@ -664,7 +664,7 @@
     if (!this.fuelValveOpen) { this._event('IL_FAIL', '点火不可: 燃料弁 (主操作盤) 閉'); return false; }
     if (this.pvF('fgIso') < 0.95) { this._event('IL_FAIL', '点火不可: 燃料ガス元弁が全開でない'); return false; }
     if (this.pvPos('fgVent') > 0.05) { this._event('IL_FAIL', '点火不可: 燃料ベント弁が開いている (DBB 閉止要)'); return false; }
-    if (!this.purgeDone) { this._event('IL_FAIL', '点火不可: パージ未完了'); return false; }
+    if (!this.purgeDone && !this.purgeByp) { this._event('IL_FAIL', '点火不可: パージ未完了'); return false; }
     if (this.speedFrac < 0.12 || this.speedFrac > 0.35) { this._event('IL_FAIL', '点火不可: 回転数 ' + (this.speedFrac * 100).toFixed(0) + '% が点火帯 (12〜35%) 外'); return false; }
     if (this.ignT != null) return true;   // もう点火の途中
     this.ignT = 0; this.gtTripped = false; this.shuttingDown = false;
@@ -846,18 +846,28 @@
       // 協調: GT が (全体目標 - 現在の ST 出力) を担う。ST は遅れて追随する。
       // 通常停止 (shuttingDown) 中は解列・消火に向けて下限 0 MW まで降下を許す
       var gtMin = this.shuttingDown ? 0 : d.gtRatedMW * 0.15;
-      var gtTarget = clamp(this.loadDemandMW - this.stPowerMW, gtMin, d.gtRatedMW * 1.02);
+      // 実際に追う負荷: 運転員の負荷設定と、ランバックの上限 (rbCapMW) の低い方
+      var dem = this.rbCapMW == null ? this.loadDemandMW : Math.min(this.loadDemandMW, this.rbCapMW);
+      var gtTarget = clamp(dem - this.stPowerMW, gtMin, d.gtRatedMW * 1.02);
       var gtErr = gtTarget - (this.cycle ? this.cycle.gtMW : 0);
       var dFuel = clamp(gtErr * 0.004, -0.05, 0.05) * h * 10;
       // ランプレート制限 (66 MW/min 相当の燃料変化率)
       var maxDFuel = (d.rampMWPerMin / 60) / (d.gtRatedMW / 27) * h; // 概算: 定格燃料27kg/s ↔ 574MW
       this.fuelCmdKgS = clamp(this.fuelCmdKgS + clamp(dFuel, -maxDFuel * 3, maxDFuel * 3), 0, 40);
-      // ランバック: 温度制限で負荷設定に 42 MW (定格の 5 %) 以上届かない状態が 90 秒続くと、制限が外れるまで負荷設定を 1 分に 60 MW で下げる
-      this.limitS = (this.titLimitActive || this.exhaustLimitActive) && this.loadDemandMW - this.cycle.gtMW - this.stPowerMW > 42 ? this.limitS + h : Math.max(0, this.limitS - 2 * h);
-      if (!this.runback && this.limitS > 90 && !this.shuttingDown) { this.runback = true; this.loadDemandMW = Math.min(this.loadDemandMW, this.cycle.gtMW + this.stPowerMW); this._event('RUNBACK', 'ランバック: 温度制限が続くため負荷設定を下げる'); }
+      // ランバック: 温度制限で負荷設定に 42 MW (定格の 5 %) 以上届かない状態が 90 秒続くと、制限が外れるまで追う負荷を 1 分に 60 MW で下げる。
+      // 運転員の負荷設定は書き換えない。制限が外れたら 1 分に 20 MW で負荷設定まで戻す (戻す速さは推定)。
+      // envOver: 排ガス NOx 保護 (gtcc-bop)。定格の 50 % まで下げる
+      this.limitS = (this.titLimitActive || this.exhaustLimitActive) && dem - this.cycle.gtMW - this.stPowerMW > 42 ? this.limitS + h : Math.max(0, this.limitS - 2 * h);
+      if (!this.runback && this.limitS > 90 && !this.shuttingDown) { this.runback = true; this.rbCapMW = Math.min(dem, this.cycle.gtMW + this.stPowerMW); this._event('RUNBACK', 'ランバック: 温度制限が続くため負荷を下げる'); }
       if (this.runback) {
         if (this.shuttingDown || (!this.titLimitActive && !this.exhaustLimitActive && this.cycle.titC < d.titLimitC - 8 && this.cycle.exhaustTempC < d.exhaustTempLimitC - 35)) { this.runback = false; this.limitS = 0; }
-        else this.loadDemandMW = Math.max(this.loadDemandMW - h, d.gtRatedMW * 0.15);
+        else this.rbCapMW = Math.max(this.rbCapMW - h, d.gtRatedMW * 0.15);
+      } else if (this.envOver && !this.shuttingDown) {
+        if (this.rbCapMW == null) this.rbCapMW = Math.min(dem, this.cycle.gtMW + this.stPowerMW);
+        if (this.rbCapMW > d.ccRatedMW * 0.5) this.rbCapMW = Math.max(this.rbCapMW - h / 6, d.ccRatedMW * 0.5);
+      } else if (this.rbCapMW != null) {
+        if (!this.titLimitActive && !this.exhaustLimitActive) this.rbCapMW += h / 3;
+        if (this.rbCapMW >= this.loadDemandMW) this.rbCapMW = null;
       }
       if (this.shuttingDown && this.loadDemandMW <= 0 && (this.cycle.gtMW < 30 || (this.cycle.gtMW + this.stPowerMW) < 60)) {
         this.ignited = false; this.synchronized = false; this.seq = 'stopped'; this.purgeDone = false;
@@ -865,7 +875,7 @@
         this._event('SHUTDOWN_COMPLETE', '通常停止完了: 解列・燃料遮断');
       }
     }
-    if (this.seq !== 'loaded' || !this.govAuto) { this.runback = false; this.limitS = 0; }
+    if (this.seq !== 'loaded' || !this.govAuto) { this.runback = false; this.limitS = 0; this.rbCapMW = null; }
     if (this.gtTripped || this.seq === 'stopped' || this.seq === 'purge' || this.seq === 'crank') this.fuelCmdKgS = 0;
     // TIT/排ガス制限: サイクルを仮計算し、上限超過なら燃料を比例で絞る
     var pr = this._pressureRatioNow();
@@ -1051,7 +1061,7 @@
     var oilNone = !this.oilPumpOn[0] && !this.oilPumpOn[1];
     if (oilNone && (this.ignited || this.speedFrac > 0.2)) {
       this.oilLowTimer += h;
-      if (this.oilLowTimer > 10 && !this.gtTripped) this.tripGT();
+      if (this.oilLowTimer > 10 && !this.gtTripped && !this.oilByp) this.tripGT();
     } else this.oilLowTimer = 0;
     // ===== アラーム =====
     this._alarm('TIT_HIGH', this.cycle.titC > d.titLimitC - 5 && this.ignited, 'タービン入口温度高 (制限動作中)');
@@ -1061,7 +1071,7 @@
     this._alarm('OVERSPEED', this.speedFrac > 1.1, '過速度');
     this._alarm('INLET_DP_HIGH', this._pIn() < this.ambPressureKPa - 1.5, '吸気フィルタ差圧高');
     if (this.cycle.titC > d.titLimitC + 15 && this.ignited) this.hotSectionOverTempS = (this.hotSectionOverTempS || 0) + h; // 高温部の過熱 (振り返り用)
-    if (this.speedFrac > 1.12 && !this.gtTripped) this.tripGT();
+    if (this.speedFrac > 1.12 && !this.gtTripped && !this.gtProtByp) this.tripGT();
   };
 
   GTCCSim.prototype.step = function (dtReal, timeScale) {
@@ -1087,7 +1097,7 @@
       ambTempC: this.ambTempC, ambPressureKPa: this.ambPressureKPa, ambRH: this.ambRH,
       speedRpm: this.speedFrac * d.ratedSpeedRpm, speedFrac: this.speedFrac,
       purgeDone: this.purgeDone, ignited: this.ignited, synchronized: this.synchronized,
-      igvFrac: this.igvFrac, airFlowKgS: this.airFlowKgS,
+      igvFrac: this.igvFrac, igvManual: !!this.igvManual, airFlowKgS: this.airFlowKgS,
       fuelFlowKgS: this.ignT != null ? Math.min(2, this._fgCap()) : this.fuelFlowKgS, fuelInputMW: fuelMW,
       pressureRatio: this._pressureRatioNow(),
       compressorExitC: c.compressorExitC, compressorExitKPa: c.p2KPa,

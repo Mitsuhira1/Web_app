@@ -50,6 +50,14 @@
   function wrapAll() {
     var A = [window.PowerPlantSim, window.PowerPlantSimPWR, window.PowerPlantSimBWR, window.PowerPlantSimSteam, window.PowerPlantSimGTCC, window.PowerPlantSimHydro, window.PowerPlantSimBN800, window.PowerPlantSimCANDU6, window.PowerPlantSimVVER1200, window.PowerPlantSimGTHTR];
     A.forEach(function (a) { if (a) wrapClass(a.Simulator || a.SteamSim || a.HydroSim); });
+    // 補機側の計算 (bop.step など) が自動で主機の設定を動かすのは、運転員の操作ではない (2026-12-25)
+    ["RbmkBOP", "PwrBOP", "BwrBOP", "SteamBOP", "GtccBOP", "HydroBOP"].forEach(function (n) {
+      var o = window[n], C = o && (o[n] || o.BOP), P = C && C.prototype; if (!P || P.__ppsScen) return; P.__ppsScen = true;
+      ["step", "rodAuto"].forEach(function (k) {
+        var f = P[k]; if (typeof f !== "function") return;
+        P[k] = function () { cur.inStep++; try { return f.apply(this, arguments); } finally { cur.inStep--; } };
+      });
+    });
   }
   wrapAll();
   function logCall(name, args) {

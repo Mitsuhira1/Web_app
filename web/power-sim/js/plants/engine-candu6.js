@@ -535,7 +535,7 @@
     }
     // --- タービン発電機 (代替モードは GV が主蒸気圧を保つ)
     this.gv += clamp(this.gvTarget - this.gv, -(this.tgTripped || (!this.brk && this.rpm > 1815) ? 3 : 0.3) * h, 0.02 * h);   // トリップ・負荷遮断では主蒸気止め弁・加減弁が約 0.3 秒で閉まる
-    var Pmech = gvFlow * 0.71 * clamp(1 - 0.008 * (this.condP - 5.03), 0.5, 1.004);                                 // 定格 1040 kg/s → 728 MW (飽和蒸気タービン, 推定)
+    var Pmech = gvFlow * 0.7125 * clamp(1 - 0.008 * (this.condP - 5.03), 0.5, 1.004);                                 // 定格の熱で 1,023 kg/s → 728 MW (飽和蒸気タービン, 推定)
     if (this.brk) {
       this.rpm = 1800; this.elec = Math.max(0, Pmech);
       if (!this.tgTripped) {

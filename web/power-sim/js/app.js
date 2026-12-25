@@ -55,7 +55,7 @@ function setSysSec(i){
 })();
 var currentIc=(params.ic&&PowerPlantSim.INITIAL_CONDITIONS&&PowerPlantSim.INITIAL_CONDITIONS[params.ic])?params.ic:'cold_shutdown';   // 既定は止まっている状態(2026-12-07)
 function icPumps(id){return id==='cold_shutdown'?[0,0,0,0,0,0,0,0]:(id==='hot_standby'?[1,1,0,0,1,1,0,0]:(id==='rated'?[1,1,1,0,1,1,1,0]:[1,1,1,1,1,1,1,1]))}
-function icDemand(id){return id==='cold_shutdown'||id==='hot_standby'?0:(id==='rated'?750:200)}
+function icDemand(id){return id==='cold_shutdown'||id==='hot_standby'?0:(id==='rated'?1000:200)}
 var sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);
 var timeScale=(params.scale!==undefined&&!isNaN(parseFloat(params.scale)))?parseFloat(params.scale):1;
 var pumps=icPumps(currentIc);
@@ -848,6 +848,7 @@ setInterval(function(){
   while(left>1e-6){var d=Math.min(0.12,left);advance(d);left-=d}
   render();
 },250);
+$$('.demBtn').forEach(function(b){b.classList.toggle('on',+b.textContent===demandMW)});   // 開いた時の送電指令 (冷態・高温待機は 0 でどれも点かない)
 render();
 requestAnimationFrame(loop);
 
@@ -877,7 +878,7 @@ window.PPSHooks={
     if(!snap||!snap.state)return;
     var ui=snap.ui||{};
     pumps=(ui.pumps||pumps).slice(); rodAuto=!!ui.rodAuto; rodGroup=ui.rodGroup||'ALL'; rodSpeed=ui.rodSpeed||'med'; msivOpen=ui.msivOpen!==false; coverOpen=!!ui.coverOpen;
-    demandMW=ui.demandMW||750; if(typeof ui.timeScale==='number')timeScale=ui.timeScale;
+    demandMW=ui.demandMW==null?1000:ui.demandMW; if(typeof ui.timeScale==='number')timeScale=ui.timeScale;
     almLog=(snap.almLog||[]).slice(); acked=Object.assign({},snap.acked||{}); mpAckedBy=JSON.parse(JSON.stringify(snap.ackedBy||{}));
     if(mpGuest){guestBs=snap.bop||null;var f=mpFake(); f._state=snap.state; f.events=(snap.events||[]).slice(); f.feedAuto=!!ui.feedAuto; f.feedValve=(typeof ui.feedValve==='number')?ui.feedValve:1; f.azActive=!!ui.azActive; f.turbineTripped=!!ui.turbineTripped;}
     mpSyncToggleLabels(); render();

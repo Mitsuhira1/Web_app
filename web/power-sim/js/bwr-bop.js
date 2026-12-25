@@ -519,6 +519,7 @@
 
     // L8 水位高トリップ (+0.85m)。動作 (タービントリップ・給水ポンプ停止・RCIC/HPCS の注水停止) は engine-bwr.js の 1 か所で行う。
     // 前はここではタービンだけを止め、給水ポンプは +1.5m まで回り続けていた (2026-12-22)
+    sim.scramByp = this._bypFlag('ascram'); sim.msivScByp = this._bypFlag('msivsc');
     sim.l8SetM = this._bypFlag('l8trip') ? Infinity : 0.85;
     if (sim.l8Trip && !this._l8Msg) this._maint.pushMsg('原子炉水位高 L8: タービン・給水ポンプ保護トリップ', this.t);
     this._l8Msg = !!sim.l8Trip;

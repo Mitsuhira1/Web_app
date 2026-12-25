@@ -345,7 +345,7 @@
       this._bypassQuick();
       this.turbineTripped = true; this.synchronized = false; this.rolling = false; this._event('TURBINE_TRIP', 'タービントリップ');
       // タービントリップ → ボイラトリップ (バイパスの容量を超える燃焼中は、蒸気の行き場が無いので MFT)
-      if (this.burning && this.fuelFlowKgS > 61 * 0.3) { this._event('BOILER_TRIP', 'タービントリップによるボイラトリップ (MFT)'); this.mft(); }
+      if (this.burning && this.fuelFlowKgS > 61 * 0.3 && !this.mftByp) { this._event('BOILER_TRIP', 'タービントリップによるボイラトリップ (MFT)'); this.mft(); }
     }
   };
   // タービンが止まった・解列した時は、行き場の無くなった蒸気の分だけバイパス弁を急いで開く
@@ -430,7 +430,7 @@
     return true;
   };
   SteamSim.prototype.commandIgnite = function () {
-    if (!this.purgeDone) { this._event('IL_FAIL', '点火不可: パージ未完了'); return false; }
+    if (!this.purgeDone && !this.purgeByp) { this._event('IL_FAIL', '点火不可: パージ未完了'); return false; }
     if (Math.abs(this.levelIndicatedMm) > 250) { this._event('IL_FAIL', '点火不可: ドラム水位 ' + this.levelIndicatedMm.toFixed(0) + ' mm (±250 mm 以内が必要)'); return false; }
     this.burning = true; this.oilGunOn = true; this.fcb = false; this.flameT = 0; this.lvTripT = 0; if (this.millsRunning < 2) this.millsRunning = 2;
     if (this.fuelCmdKgS < 12) this.fuelCmdKgS = 12;
@@ -552,18 +552,19 @@
     var nFanRB = 2 - Math.min(ef.nFdf, ef.nIdf);
     // ミルが足りない: 燃やせる量に見合う所まで下げ終わるまで続ける (途中で止めると、圧力が下がり続ける)
     this.millRB = this._fcount('mill.trip') + (this.millTripN || 0) > 0 || millsEff * 16 + (this.oilGunOn ? P.oilGunKgS : 0) < 61 * 0.98 * this.loadSlewMW / P.ratedGrossMW || (!!this.millRB && this.loadDemandMW > this._millsEff() * 16 / 61 * 0.9 * P.ratedGrossMW + 0.5);
-    var nMillRB = this.millRB ? 1 : 0, nExt = this.extCapMW != null ? 1 : 0;
+    var nMillRB = this.millRB ? 1 : 0, nExt = this.extCapMW != null ? 1 : 0, nEnv = this.envCapMW != null ? 1 : 0;
     if (nMillRB && this.synchronized && this.burning && millsEff <= 2) this.oilGunOn = true;   // ミルが 2 台以下になったら、助燃で炎と熱を補う
     if (nExt && this.synchronized && this.burning && this.loadDemandMW > this.extCapMW) this.oilGunOn = true;   // 25% まで下げるので、助燃を入れて炎を支える
     // 給水ポンプで送れる量 (前の 1 歩。弁を閉めた・ポンプが止まった) が定格に足りない時もランバック
     var bfpNow = this.bfpCapNow == null ? 1e9 : this.bfpCapNow, nBfpRB = bfpNow < Math.max(P.mainSteamFlowRatedKgS * 1.02, 0) ? 1 : 0;
     if (nBfpRB) { if (this.bfpLowT == null) this.bfpLowT = this.t; } else this.bfpLowT = null;   // 予備が 8 秒たっても起動しない時は、予備を数に入れない
-    if ((nFanRB + nBfpRB + nMillRB + nExt) > 0 && this.govAuto && this.synchronized && !this._fhas('runback.fail')) {
+    if ((nFanRB + nBfpRB + nMillRB + nExt + nEnv) > 0 && this.govAuto && this.synchronized && !this._fhas('runback.fail')) {
       var capMW = P.ratedGrossMW;
       if (nFanRB) capMW = Math.min(capMW, (2 - nFanRB) * 0.55 * P.ratedGrossMW);
       if (nBfpRB) capMW = Math.min(capMW, (bfpNow + (this.mdbfpRunning || !this.mdbfpDue || (this._fhas('pump.failStart') && this.t - (this.bfpLowT || this.t) > 8) ? 0 : 160)) / P.mainSteamFlowRatedKgS * 0.9 * P.ratedGrossMW);
       if (nMillRB) capMW = Math.min(capMW, this._millsEff() * 16 / 61 * 0.9 * P.ratedGrossMW);
       if (nExt) capMW = Math.min(capMW, this.extCapMW);
+      if (nEnv) capMW = Math.min(capMW, this.envCapMW);   // 排ガス規制 保護 (steam-bop)
       if (this.loadDemandMW > capMW + 0.5) {
         if (!this.runbackActive) { this.runbackActive = true; this._event('RUNBACK', 'ランバック: 負荷指令を ' + capMW.toFixed(0) + ' MW へ'); }
         this.loadDemandMW = Math.max(capMW, this.loadDemandMW - P.ratedGrossMW * (nBfpRB ? 1.0 : 0.5) / 60 * dt);   // 給水ポンプは水位に余裕が無いので 2 倍の速さ
@@ -913,9 +914,9 @@
     this.revT = this.synchronized && this.grossMW < 3 ? (this.revT || 0) + dt : 0;
     if (this.revT > 10) { this.revT = 0; this._event('REVERSE_POWER', '逆電力 継電器 動作'); this.tripTurbine(); }
     if (this.lvTripT > 3) {
-      if (this.burning) { this.mft(); this._event('BOILER_TRIP', 'ドラム水位異常によりボイラートリップ (MFT)'); }
+      if (this.burning && !this.mftByp) { this.mft(); this._event('BOILER_TRIP', 'ドラム水位異常によりボイラートリップ (MFT)'); }
     }
-    if (pDrum > 20.6 && this.burning) { this.mft(); this._event('BOILER_TRIP', 'ドラム過圧によりMFT'); }
+    if (pDrum > 20.6 && this.burning && !this.mftByp) { this.mft(); this._event('BOILER_TRIP', 'ドラム過圧によりMFT'); }
   };
 
   SteamSim.prototype.step = function (dtReal, timeScale) {
