@@ -105,7 +105,7 @@
     STARTUP: "ПУСК", STATE: "СОСТОЯНИЕ", STATUS: "СОСТОЯНИЕ", STBY: "РЕЗЕРВ", STD: "СТД", STEAM: "ПАР", STEP: "ШАГ", STG: "СТ.", STM: "ПАР", STOP: "СТОП", STOPPED: "ОСТАНОВЛЕН",
     STOPPING: "ОСТАНОВ", STOR: "ЗАПАС", STORAGE: "ЗАПАС", STRESS: "НАПРЯЖ.", SUCTION: "ВСАС.", SUPERHEATER: "ПАРОПЕРЕГРЕВ.", SUPPLY: "ИСТОЧНИК", SURGE: "ПОМПАЖ", SYNC: "СИНХР.",
     SYNCHRONIZE: "СИНХРОНИЗ.", SYNCHROSCOPE: "СИНХРОНОСКОП", SYSTEM: "СИСТЕМА", SYSTEMS: "СИСТЕМЫ", TAB: "ВКЛАДКА", TAG: "БИРКА", TAILRACE: "НИЖН. БЬЕФ", TANK: "БАК",
-    TARGET: "ЦЕЛЬ", TEMP: "ТЕМП.", TEST: "ПРОВЕРКА", TH: "ТЕПЛ.", THE: "", THERMAL: "ТЕПЛ.", TIME: "ВРЕМЯ", TO: "К", TOO: "СЛИШКОМ", TOTAL: "ВСЕГО", TREND: "ТРЕНД", TRIM: "ПОДСТРОЙКА",
+    TARGET: "ЦЕЛЬ", TEMP: "ТЕМП.", TEST: "ПРОВЕРКА", TH: "ТЕПЛ.", THE: "", THERMAL: "ТЕПЛ.", TIME: "ВРЕМЯ", TO: "К", TOO: "СЛИШКОМ", TOTAL: "ВСЕГО", TREND: "ТРЕНД", TRIM: "КОРР.",
     TRIP: "ОТКЛ.", TRIPLE: "ТРОЙН.", TRIPPED: "ОТКЛЮЧЕН", TROUBLE: "НЕИСПРАВН.", TUBE: "ТРУБКА", TUBES: "ТРУБКИ", TURB: "ТУРБ.", TURBINE: "ТУРБИНА", TURNING: "ВАЛОПОВОРОТ",
     TYPE: "ТИП", UNIT: "БЛОК", UNITS: "БЛОКИ", UP: "ВВЕРХ", UPPER: "ВЕРХН.", UPR: "ВЕРХН.", USE: "РАБОТА", VAC: "ВАКУУМ", VACUUM: "ВАКУУМ", VALVE: "КЛАПАН", VALVES: "КЛАПАНЫ",
     VAR: "КОЛЕБ.", VENT: "ВОЗДУШНИК", VIBRATION: "ВИБРАЦИЯ", VLV: "КЛАП.", VOID: "ПАРОСОД.", VOL: "ОБЪЕМ", VOLTAGE: "НАПРЯЖЕНИЕ", WARMING: "ПРОГРЕВ", WATER: "ВОДА",
