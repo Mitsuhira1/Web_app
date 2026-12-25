@@ -1009,7 +1009,7 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "CST-B 水位":"CST-B LEVEL","DG 負荷":"DG LOAD","DLN 燃焼制御":"DLN COMBUSTION CTRL","EHC 制御油":"EHC OIL",
 "GT 効率":"GT EFF","GT 回転数":"GT SPEED","HP 圧力":"HP PRESS","HP 水位":"HP LEVEL",
 "HRSG 給水":"HRSG FEED","IGV 開度":"IGV POSITION","LNG 燃料":"LNG FUEL","NH3 スリップ":"NH3 SLIP",
-"NH3 注入":"NH3 INJECTION","SSS クラッチ":"SSS CLUTCH","ST 停止":"ST STOP","ST 出力":"ST OUTPUT",
+"NH3 注入":"NH3 INJ","SSS クラッチ":"SSS CLUTCH","ST 停止":"ST STOP","ST 出力":"ST OUTPUT",
 "ST 回転数":"ST SPEED","ST 復帰":"ST RESET","ST 補機":"ST AUXILIARIES","インターロック":"INTERLOCKS",
 "オフライン":"OFFLN","オンライン":"ONLN","クラッチ":"CLUTCH","グランド蒸気":"GLAND STEAM",
 "サージ余裕":"SURGE MRGN","タグ":"TAG","ドラム水位":"DRUM LEVEL","ドレン":"DRAIN",
@@ -1101,7 +1101,7 @@ const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
 for(const T of [window.PPS_EN_TABS,window.PPS_EN_MP]) for(const k in T||{}) if(!(k in I18N)) I18N[k]=T[k];   /* ほかのタブ・マルチプレイの窓の英語 (js/i18n-en-tabs.js・i18n-en-mp.js) */
 I18N_RE.push(...(window.PPS_EN_TABS_RE||[]),...(window.PPS_EN_MP_RE||[]));
 /* 英語表示で欄に収まるよう短縮した名称の、ロシア語変換用の元の英語名 */
-const I18N_RU_SRC={"パルス逆洗":"PULSE CLEAN","フィルタ汚れ":"FILTER FOULING","外気温度":"AMBIENT TEMP","サージ余裕":"SURGE MARGIN","圧縮機汚れ":"COMP FOULING","オンライン":"ONLINE","オフライン":"OFFLINE","燃焼振動":"COMBUSTION DYNAMICS","1段動翼メタル":"1ST BLADE METAL","排気温度":"EXHAUST TEMP","冷却空気温度":"COOLING AIR TEMP","拡散":"DIFFUSION","給水弁開度":"FEED VLV POSITION","NH3 注入弁":"NH3 INJECTION VLV","連続ブロー":"CONT BLOWDOWN","伸び差":"DIFF EXPANSION","軸受温度":"BEARING TEMP","車室温度":"CASING TEMP","結合":"ENGAGE","切離":"DISENGAGE","真空破壊弁":"VACUUM BREAKER","純水タンク":"DM WATER TANK","導電率":"CONDUCTIVITY","通常":"NORMAL","等価運転時間":"EOH","偶発故障":"RANDOM FAULTS"};
+const I18N_RU_SRC={"パルス逆洗":"PULSE CLEAN","フィルタ汚れ":"FILTER FOULING","外気温度":"AMBIENT TEMP","サージ余裕":"SURGE MARGIN","圧縮機汚れ":"COMP FOULING","オンライン":"ONLINE","オフライン":"OFFLINE","燃焼振動":"COMBUSTION DYNAMICS","1段動翼メタル":"1ST BLADE METAL","排気温度":"EXHAUST TEMP","冷却空気温度":"COOLING AIR TEMP","拡散":"DIFFUSION","給水弁開度":"FEED VLV POSITION","NH3 注入弁":"NH3 INJECTION VLV","連続ブロー":"CONT BLDN","伸び差":"DIFF EXPANSION","軸受温度":"BEARING TEMP","車室温度":"CASING TEMP","結合":"ENGAGE","切離":"DISENGAGE","真空破壊弁":"VACUUM BREAKER","純水タンク":"DM WATER TANK","導電率":"CONDUCTIVITY","通常":"NORMAL","等価運転時間":"EOH","偶発故障":"RANDOM FAULTS"};
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
 const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}
