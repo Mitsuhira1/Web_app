@@ -16,6 +16,8 @@
   };
   var BG = "#d3d0c1", INK = "#1b1e1b", SEAM = "#a9a698";
   var TURB = "#9fb3bd";   // タービンの車室の色(盤の地と同じ色だと見分けにくいと言われた。2026-12-12。全号機の系統図・配管操作)
+  var MCR = window.PPMCR;   // 2〜10号機: 濃い灰の盤(js/mcr.js)
+  if (MCR) { C = MCR.C; BG = MCR.BG; INK = MCR.INK; SEAM = MCR.SEAM; TURB = MCR.TURB; }
   function P(pts) { return "M" + pts.map(function (p) { return p[0] + " " + p[1]; }).join(" L"); }
   function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
 
@@ -211,8 +213,9 @@
           return [7, H - 7].map(function (y) { return '<g transform="translate(' + q + " " + y + ')"><circle r="2.4" fill="' + SEAM + '"/><path d="M-1.7 0 H1.7" stroke="#5d625a" stroke-width=".8" transform="rotate(' + ((q * 7 + y) % 180) + ')"/></g>'; }).join("");
         }).join("");
       }).join("");
-      return '<svg class="mm-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><rect width="' + W + '" height="' + H + '" fill="' + BG + '"/>' + sv + screws
-        + (L.under || "") + (L.base + L.overPipe).replace(/@pipe(\d+)@/g, function (_, k) { return pipeSvg(+k); }) + L.gaps + L.over + L.arrows + L.tiles + L.top + "</svg>" + ov.join("");
+      var out = '<svg class="mm-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><rect width="' + W + '" height="' + H + '" fill="' + BG + '"/>' + sv + screws
+        + (L.under || "") + (L.base + L.overPipe).replace(/@pipe(\d+)@/g, function (_, k) { return pipeSvg(+k); }) + L.gaps + L.over + L.arrows + L.tiles + L.top + "</svg>";
+      return (MCR ? MCR.svg(out) : out) + ov.join("");
     };
     // 動く物をつかむ
     var E = null;
@@ -298,12 +301,13 @@
     var pa = cv.closest(".panel,.sect") || cv.parentElement, b = cv.closest(".tbox,.pp-rbox,#recCase,#recWrap"), m = cv.closest(".mrec");
     if (b) b.classList.add("lcdbox"); if (m) { m.classList.add("lcdrec"); if (m.clientHeight > 150) m.classList.add("lcdtall"); }
     if (pa) [].forEach.call(pa.querySelectorAll(".tleg,.recleg,.pp-rleg"), function (e) { e.classList.add("lcdleg"); });
+    if (MCR && pa) [].forEach.call(pa.querySelectorAll("label.lab>i"), function (e) { var c = /#\w{6}/.exec(e.getAttribute("style") || ""); if (c) { e.dataset.c0 = "rgb(" + rgb(c[0]).join(", ") + ")"; e.style.background = glow(c[0]); } });   // 選択の札も画面の線と同じ色
   }
   function names(cv, series) {
     var pa = cv.closest(".panel,.sect") || cv.parentElement, by = {};
     if (cv.closest(".t9one")) return [].map.call(cv.closest("#trend9").querySelectorAll(".t9l"), function (e) { return e.textContent.trim(); });
     [].forEach.call(pa.querySelectorAll(".tleg i,.pp-rleg i,.mtpick i,.pensel i,.recleg i,.recleg span,span.recleg"), function (e) {
-      var isI = e.tagName === "I", col = isI ? e.style.backgroundColor : e.style.color; if (!col || by[col]) return;
+      var isI = e.tagName === "I", col = isI ? e.dataset.c0 || e.style.backgroundColor : e.style.color; if (!col || by[col]) return;
       var t = (isI ? e.parentElement.textContent.slice(e.textContent.length) : e.textContent).replace(/[■―]/g, "").trim(); if (t) by[col] = t;
     });
     return series.map(function (s) {

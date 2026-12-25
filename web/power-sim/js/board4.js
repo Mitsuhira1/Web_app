@@ -313,4 +313,13 @@
       }); }); return R;
     }
   };
+  // 開いた時の最初の画面。号機の側がまだタブを選んでいなければ、主操作盤を並べる(これが無いと、タブを押すまで元の並びのまま)
+  window.addEventListener('load', function () {
+    if (!C || cur) return;
+    window.PPBoard4.show('main');
+    var v = document.querySelector(C.views);
+    if (window.PPEdgeMeter) PPEdgeMeter.scan(v);
+    if (window.PPDial && PPDial.snap) PPDial.snap(v);
+    if (window.PPBezel) PPBezel.run();
+  });
 })();

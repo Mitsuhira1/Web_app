@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" sizes="192x192" href="../icon-192.png">
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../css/font.css">
+<script src="../js/mcr.js"></script>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-en-tabs.js"></script>
 <script src="../js/i18n-en-mp.js"></script>
@@ -143,6 +144,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="./pwr-bop.css">
 <link rel="stylesheet" href="../css/pack.css">
 <link rel="stylesheet" href="../css/board4.css">
+<link rel="stylesheet" href="../css/mcr.css">
 <style>
 html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 @keyframes ppsReveal{to{opacity:1}}
@@ -231,7 +233,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    </div>
   </div>
   <div class="panel" style="margin-bottom:6px">
-   <div class="phead"><span class="t">棒位置 セルシン</span><span class="tagno">34-11</span></div>
+   <div class="phead"><span class="t">棒位置</span><span class="tagno">34-11</span></div>
    <div><div class="dials">
     <div class="dialbox"><svg class="dial" id="dialD" viewBox="0 0 100 100"></svg><div class="lbl">制御群 D</div><div><span class="dialtag">34-61</span></div></div>
     <div class="dialbox"><svg class="dial" id="dialS" viewBox="0 0 100 100"></svg><div class="lbl">停止群 S</div><div><span class="dialtag">34-63</span></div></div>
@@ -1197,7 +1199,7 @@ const I18N={"マルチ":"MULTI","データ":"DATA",
 "確認":"ACK","試験":"TEST","指示":"INDICATION","記録計":"RECORDER","■ 熱出力":"■ THERMAL PWR","■ 一次圧力":"■ RCS PRESS",
 "一次圧力":"RCS PRESS","加圧器水位":"PZR LEVEL","一次平均温度":"TAVG","高温側温度":"HOT LEG TEMP","一次流量":"RCS FLOW","SG圧力":"SG PRESS","SG水位":"SG LEVEL",
 "炉心図":"CORE MAP","出力 %":"OUTPUT %","周期 T s":"PERIOD T s","ホウ素 ppm":"BORON ppm","ホウ素":"BORON",
-"棒位置 セルシン":"ROD POSITION SELSYN","制御群 A":"CTRL GRP A","制御群 B":"CTRL GRP B","制御群 C":"CTRL GRP C","制御群 D":"CTRL GRP D","停止群":"SHDN GRP","停止群 S":"SHDN GRP S","S群":"GR S","一次圧力 MPa":"RCS PRESS MPa",
+"棒位置":"ROD POSITION","制御群 A":"CTRL GRP A","制御群 B":"CTRL GRP B","制御群 C":"CTRL GRP C","制御群 D":"CTRL GRP D","停止群":"SHDN GRP","停止群 S":"SHDN GRP S","S群":"GR S","一次圧力 MPa":"RCS PRESS MPa",
 "格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h","出口 ℃":"OUTLET ℃","流量 t/h":"FLOW t/h",
 "カバー":"COVER","出力運転":"POWER OP","流量指令":"FLOW DEM","トリップ":"TRIP","復帰":"RESET",
 "安全系":"SAFETY SYSTEMS","余熱除去":"RHR","安全注入":"SI","CVスプレイ":"CV SPRAY",

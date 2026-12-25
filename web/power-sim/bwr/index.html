@@ -11,6 +11,7 @@
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../css/font.css">
 <link rel="stylesheet" href="../css/kaisho.css">
+<script src="../js/mcr.js"></script>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-en-tabs.js"></script>
 <script src="../js/i18n-en-mp.js"></script>
@@ -112,6 +113,7 @@
 <link rel="stylesheet" href="./bwr-bop.css">
 <link rel="stylesheet" href="../css/pack.css">
 <link rel="stylesheet" href="../css/board4.css">
+<link rel="stylesheet" href="../css/mcr.css">
 <style>html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}@keyframes ppsReveal{to{opacity:1}}</style>
 <script src="../js/reveal.js"></script>
 </head>
@@ -956,7 +958,7 @@ function refresh() {
   PPDial.set("gAll", wAvg * 48); PPDial.set("gA", (1 - (st.rodGroupA ?? st.rodInsertion)) * 48); PPDial.set("gB", (1 - (st.rodGroupB ?? st.rodInsertion)) * 48);
   coreTiles.forEach(tl => {
     const r = +tl.dataset.r, heat = Math.max(0, 1 - (r * r) / 60) * Math.min(1.2, st.powerFrac);
-    tl.style.background = st.scramActive ? "#8b8d84" : `rgb(${Math.round(196 + heat * 52)},${Math.round(196 - heat * 60)},${Math.round(160 - heat * 105)})`;
+    tl.style.background = st.scramActive || heat < .04 ? "#1d3b34" : heat < .22 ? "#2f8a55" : heat < .4 ? "#58b844" : heat < .8 ? "#c7d63c" : heat < .97 ? "#e6c02f" : "#f0a22f";
   });
   drawRec();
   if (isDiag && window.BwrSysDiag) window.BwrSysDiag.update(st, { reliefStartMPa: PLANT.reliefStartMPa });
