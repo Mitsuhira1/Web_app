@@ -3,7 +3,9 @@
 指令所の仕事だけを再現する。列車の絵・3D は作らない(ユーザーの指示 2026-12-24)。見た目は今(2014〜2021 年)の指令所の画面。古いてこ・モザイク盤にはしない。駅名と路線の形は関西の実物(大阪梅田—神戸三宮 16 駅)。
 
 ## 動かす
-`python3 -m http.server -d web 8400` → http://localhost:8400/rail-sim/ 。`python3 tools/build_single.py 出力.html` で 1 ファイルにもなる。画面は横 1920 の卓を、窓の大きさに合わせて縮める(パソコン用)。
+`python3 -m http.server -d web 8400` → http://localhost:8400/rail-sim/ 。`python3 tools/build_single.py 出力.html` で 1 ファイルにもなる。画面は横 1920 の卓を、窓の大きさに合わせて縮める。**パソコン専用。スマホでの動作は考えない**(2026-12-25 ユーザーの指示)。
+
+公開: https://mitsuhira1.github.io/Web_app/rail-sim/ (`ccr-efc07031-6exjqs` へプッシュすると出る)
 
 ## 作り
 | ファイル | 中身 |
