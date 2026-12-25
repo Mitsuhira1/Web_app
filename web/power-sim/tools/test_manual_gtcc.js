@@ -21,6 +21,11 @@ ok(defs.length === 16 && own.length === 11 && !lost.length, `警報履歴だけ�
 // 盤の番号
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('id="view-', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
 const PAN = { "吸気": view("air"), "HRSG": view("hrsg") + ext.match(/tag: '45-06'/), "ST": view("turb"), "記録": view("aux"), "系統": pipe };
+// 欄は、HTML に書いた所と違うタブに並ぶことがある(gtcc-board.js の割り付け)。割り付けに出てくるタブへ移して調べる
+{ const G = rd("gtcc/gtcc-board.js"), T = { "吸気": "air", "HRSG": "hrsg", "ST": "turb", "記録": "aux" };
+  const on = t => new Set([...G.matchAll(new RegExp(`^ {6}${t}: \\[\\[.*`, "gm"))].flatMap(m => m[0].match(/\d\d-\d\d/g) || []));
+  const tag = x => `<span class="tagplate">${x}</span>`;
+  for (const a in T) for (const x of on(T[a])) for (const b in T) if (b !== a && PAN[b].includes(tag(x)) && !PAN[a].includes(tag(x)) && !on(T[b]).has(x)) { PAN[a] += tag(x); PAN[b] = PAN[b].replace(tag(x), ""); } }
 const main = html.slice(html.indexOf('id="mainView"'), html.indexOf('id="extView"')) + html.match(/const STRIPS=\[[^]*?\n\];/)[0] + html.match(/PPSMA\.add\(\{id:"load"[^\n]*/)[0]; let prev = "", end = -1; const seen = new Set(), miss = new Set();
 for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(吸気|HRSG|ST|系統|記録)?( ?)(?<![\d-])(\d\d-\d\d)(?![\d-])/g)) {
   const p = m[1] && m[2] ? m[1] : m.index === end + 1 && /[・〜]/.test(m.input[end]) ? prev : "", src = p ? PAN[p] : main; seen.add(p + m[3]); if (!src.includes(m[3])) miss.add(k + ":" + p + " " + m[3]);
