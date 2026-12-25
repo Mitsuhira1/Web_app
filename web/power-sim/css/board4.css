@@ -187,3 +187,7 @@ body.ppstd #views.b4 .b4p .ngrp>.nsc:is(#_,*):is(#_,*){display:none}
 #views.b4 .b4p .tbox>#rec:is(#_,*):is(#_,*){height:100% !important}
 /* ボタンの組の下の窓: 枠(js/bezel.js)が付く前から同じ高さにして、並べた後で動かないようにする */
 #views.b4 .b4p .b4m>:is(.dig,.dwin,.win):is(#_,*):is(#_,*){min-height:24px;box-sizing:border-box}
+/* スマホ: 題の行に入れた記録計の凡例は 1 行に並べる(題の札の方を縮める)。遮断器の取っ手は「投入」で下へ出る分をあける */
+body.sim-mobile #views.b4 .b4p .pttl>.tleg:is(#_,*):is(#_,*):is(#_,*):is(#_,*){display:flex !important;flex-flow:row nowrap;flex:none;width:auto;height:auto;gap:6px}
+body.sim-mobile #views.b4 .b4p .pttl:has(>.tleg)>.mp:is(#_,*):is(#_,*):is(#_,*){flex:1 1 0;min-width:60px}
+body.sim-mobile #views.b4 .b4p .b4m:has(.pps-pistol):is(#_,*):is(#_,*):is(#_,*){padding-bottom:38px !important}
