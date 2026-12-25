@@ -1575,5 +1575,12 @@
 "図の弁を押して開く。約 40 秒。": "Press the valve on the diagram to open it. About 40 seconds.",
 "図の弁を押して開く。": "Press the valve on the diagram to open it.",
 "HP・IP・LP 止め弁、暖管バイパス、ドレン、循環水ポンプの弁": "HP, IP and LP stop valves, warm-up bypass, drain, circulating water pump valves",
-"図 7　系統盤の配管操作（HRSG 蒸気・復水器・循環水）": "Fig. 7  Piping operation on the system panel (HRSG steam / condenser / circulating water)"
+"図 7　系統盤の配管操作（HRSG 蒸気・復水器・循環水）": "Fig. 7  Piping operation on the system panel (HRSG steam / condenser / circulating water)",
+"フィルタ、大気条件、圧縮機、IGV、抽気弁、水洗浄、燃料ガス、DLN 燃焼制御、燃焼温度、TCA、インターロック": "Filters, ambient conditions, compressor, IGV, bleed valves, water wash, fuel gas, DLN combustion control, firing temperatures, TCA, interlocks",
+"ST 補機、SSS クラッチ、振動、昇速、発電機、SFC、非常用 DG、外部電源": "ST auxiliaries, SSS clutch, vibration, speed control, generator, SFC, emergency DG, off-site power",
+"インターロック（吸気 65-01）": "INTERLOCKS (INLET 65-01)",
+"初めの 4 つは、「GT 自動保護トリップ」（吸気 65-01）を「除外」にした時も働かない。": "The first 4 do not work when GT AUTO PROTECTIVE TRIP (INLET 65-01) is in BYPASS.",
+"インターロック（吸気 65-01）は 12 個とも「除外」。": "All 12 INTERLOCKS (INLET 65-01) in BYPASS.",
+"保護を使用にする（吸気 65-01）": "Put the protections in service (INLET 65-01)",
+"真空低 トリップ（吸気 65-01）を「除外」に回す。": "Turn LOW VACUUM TRIP (INLET 65-01) to BYPASS."
 }

@@ -175,5 +175,8 @@
 "SG で冷却を続ける。": "Continue cooling with the SGs.",
 "冷却に戻す": "Return to cooling",
 "「配管操作」で区画を選び、図の弁を押す。": "Select a section in \"PIPING\" and press a valve on the diagram.",
-"系統盤の配管操作（弁、暖管、ポンプの保護、計装空気）と画面の写真を、新しい盤に合わせた。": "Matched piping operation on the system panel (valves, warm-up, pump protection, instrument air) and the screen pictures to the new panels."
+"系統盤の配管操作（弁、暖管、ポンプの保護、計装空気）と画面の写真を、新しい盤に合わせた。": "Matched piping operation on the system panel (valves, warm-up, pump protection, instrument air) and the screen pictures to the new panels.",
+"画面の写真を、今の盤に合わせて改めた。": "Screen photographs retaken on the present panels.",
+"画面の写真を、今の盤に合わせて改めた。盤の構成の表とタブの名前を、今の盤に合わせた。": "Screen photographs retaken on the present panels. The table of panels and the tab names match the present panels.",
+"盤のタブの名前を、今の盤に合わせた。": "Tab names match the present panels."
 }

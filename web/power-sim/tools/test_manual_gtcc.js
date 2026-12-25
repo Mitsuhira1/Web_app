@@ -20,7 +20,7 @@ const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => {
 ok(defs.length === 16 && own.length === 11 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
 // 盤の番号
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('id="view-', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
-const PAN = { "吸気": view("air"), "HRSG": view("hrsg") + ext.match(/tag: '45-06'/), "ST": view("turb"), "記録": view("aux"), "系統": pipe + rd("js/ia-page.js") };
+const PAN = { "吸気": view("air") + rd("gtcc/gtcc-board.js").match(/65-01/),  /* インターロックは gtcc-board.js が吸気・燃焼へ移す */ "HRSG": view("hrsg") + ext.match(/tag: '45-06'/), "ST": view("turb"), "記録": view("aux"), "系統": pipe + rd("js/ia-page.js") };
 const main = html.slice(html.indexOf('id="mainView"'), html.indexOf('id="extView"')) + html.match(/const STRIPS=\[[^]*?\n\];/)[0] + html.match(/PPSMA\.add\(\{id:"load"[^\n]*/)[0]; let prev = "", end = -1; const seen = new Set(), miss = new Set();
 for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(吸気|HRSG|ST|系統|記録)?( ?)(?<![\d-])(\d\d-\d\d)(?![\d-])/g)) {
   const p = m[1] && m[2] ? m[1] : m.index === end + 1 && /[・〜]/.test(m.input[end]) ? prev : "", src = p ? PAN[p] : main; seen.add(p + m[3]); if (!src.includes(m[3])) miss.add(k + ":" + p + " " + m[3]);
