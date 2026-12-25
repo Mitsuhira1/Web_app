@@ -1738,5 +1738,22 @@
 "図 4　タービン・復水": "Fig. 4  TURB/COND",
 "図 5　排煙処理 AQCS": "Fig. 5  FLUE GAS AQCS",
 "図 6　系統盤": "Fig. 6  MIMIC",
-"画面のタブを 8 から 7 にまとめ、盤の構成の表と図、盤の名を改めた。": "Merged the screen tabs from 8 to 7 and revised the control board table, the figures and the board names."
+"画面のタブを 8 から 7 にまとめ、盤の構成の表と図、盤の名を改めた。": "Merged the screen tabs from 8 to 7 and revised the control board table, the figures and the board names.",
+"「配管操作」で図の弁を押す。電動弁は 20〜60 秒かかる。": "Press a valve on the \"PIPING\" diagram. Motor valves take 20 to 60 seconds.",
+"主蒸気・タービン・循環水": "Main steam / turbine / circulating water",
+"主蒸気弁、暖管バイパス、ドレン、循環水ポンプの弁": "Main steam valves, warm-up bypass, drain, circulating water pump valves",
+"給水・ボイラ": "Feedwater / boiler",
+"系統 42-21": "System 42-21",
+"暖管バイパス弁（系統 43-21）": "Warm-up bypass valve (System 43-21)",
+"元弁を閉じ、主蒸気管のドレン弁を開く。": "Close the stop valves and open the main steam line drain valve.",
+"メタル温度が蒸気の温度に近づき、前後の圧力がそろったら、元弁を開く。": "When the metal temperature is close to the steam temperature and the pressures on both sides are equal, open the stop valves.",
+"蒸気の圧力が 0.8 MPa 以上の時、管が冷えてドレン弁が閉じたまま元弁を開くと、水撃が起きて弁座が傷む。定格に近い圧力で冷えた管を暖める時は、約 1 時間かける。": "At 0.8 MPa or more, opening the stop valves on a cold line with the drain valve closed causes water hammer and damages the seat. Take about 1 hour to warm a cold line near rated pressure.",
+"元弁 A・B とドレン弁（系統 41-21）を開く。暖管バイパス弁は閉じておく。": "Open stop valves A and B and the drain valve (System 41-21). Leave the warm-up bypass valve closed.",
+"CW-1・CW-2 の吐出弁（系統 41-21）を開く。約 40 秒。": "Open the discharge valves of CW-1 and CW-2 (System 41-21). About 40 seconds.",
+"BFP-A・B・C の吸込弁と吐出弁、ミニマムフロー弁、給水元弁（系統 42-21）を開く。": "Open the suction and discharge valves of BFP-A, B and C, the minimum flow valve and the feedwater stop valve (System 42-21).",
+"ベント弁（系統 42-21）を開き、給水管を水で満たす。約 3 分。満ちたら閉じる。": "Open the vent valve (System 42-21) and fill the feedwater piping. About 3 minutes. Close it when filled.",
+"点火から約 10 分後に、警報「主蒸気管 昇温率 高」が短く点灯する。燃料を増やさなければ消える。長く続く時は、元弁を閉じ、暖管バイパス弁で暖める。": "About 10 minutes after ignition, the \"main steam line heat-up rate high\" alarm lights briefly. It clears if the fuel is not increased. If it stays on, close the stop valves and warm the line with the warm-up bypass valve.",
+"主蒸気管のドレン弁（系統 41-21）とミニマムフロー弁（系統 42-21）を閉じる。": "Close the main steam line drain valve (System 41-21) and the minimum flow valve (System 42-21).",
+"閉じている図の弁を押して開く。20〜40 秒。": "Press the closed valve on the diagram to open it. 20 to 40 seconds.",
+"図 8　系統盤の配管操作（主蒸気・タービン・循環水）": "Fig. 8  Piping operation on the system panel (main steam / turbine / circulating water)"
 }

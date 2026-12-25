@@ -1514,5 +1514,18 @@
 "図 5　安全系・PCV": "Fig. 5  SAFETY/PCV",
 "図 6　系統盤（全体監視）": "Fig. 6  MIMIC (overview)",
 "図 7　記録・保守": "Fig. 7  LOG/MAINT",
-"画面のタブを 8 から 7 にまとめ、盤の構成の表と図を改めた。": "Merged the screen tabs from 8 to 7 and revised the control board table and the figures."
+"画面のタブを 8 から 7 にまとめ、盤の構成の表と図を改めた。": "Merged the screen tabs from 8 to 7 and revised the control board table and the figures.",
+"MSIV、暖管バイパス、ドレン、SRV": "MSIVs, warm-up bypass, drain, SRVs",
+"給水": "Feedwater",
+"系統 62-21": "System 62-21",
+"再循環・RCIC": "Recirculation / RCIC",
+"系統 63-21": "System 63-21",
+"再循環ポンプの弁、RCIC の弁": "Recirculation pump valves, RCIC valves",
+"暖管バイパス弁（系統 61-25）": "Warm-up bypass valve (System 61-25)",
+"MSIV-1〜4 の内側・外側とドレン弁（系統 61-21）を開く。暖管バイパス弁は閉じておく。": "Open the inner and outer valves of MSIV-1 to 4 and the drain valve (System 61-21). Leave the warm-up bypass valve closed.",
+"FWP-A・B・C の吸込弁と吐出弁、A 系・B 系の出口弁、ミニマムフロー弁（系統 62-21）を開く。": "Open the suction and discharge valves of FWP-A, B and C, the A and B outlet valves and the minimum flow valve (System 62-21).",
+"ベント弁（系統 62-21）を開き、給水管を水で満たす。約 3 分。満ちたら閉じる。": "Open the vent valve (System 62-21) and fill the feedwater piping. About 3 minutes. Close it when filled.",
+"再循環ポンプ A 系・B 系の吸込弁と吐出弁（系統 63-21）を開く。": "Open the suction and discharge valves of recirculation pumps A and B (System 63-21).",
+"主蒸気管のドレン弁（系統 61-21）とミニマムフロー弁（系統 62-21）を閉じる。": "Close the main steam line drain valve (System 61-21) and the minimum flow valve (System 62-21).",
+"図 8　系統盤の配管操作（主蒸気）": "Fig. 8  Piping operation on the system panel (main steam)"
 }

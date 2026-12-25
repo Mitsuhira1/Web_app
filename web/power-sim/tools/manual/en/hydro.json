@@ -1391,5 +1391,8 @@
 "fig:3号": "3",
 "fig:4号": "4",
 "fig:5号": "5",
-"fig:6号": "6"
+"fig:6号": "6",
+"水路": "Waterway",
+"取水口・入口弁・放水口のゲート": "Intake, inlet valve and tailrace gates",
+"図 6　系統盤の配管操作（水路）": "Fig. 6  Piping operation on the system panel (waterway)"
 }

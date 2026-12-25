@@ -20,7 +20,7 @@ const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => {
 ok(defs.length === 16 && own.length === 11 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
 // 盤の番号
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('id="view-', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
-const PAN = { "吸気": view("air"), "HRSG": view("hrsg") + ext.match(/tag: '45-06'/), "ST": view("turb"), "記録": view("aux"), "系統": pipe };
+const PAN = { "吸気": view("air"), "HRSG": view("hrsg") + ext.match(/tag: '45-06'/), "ST": view("turb"), "記録": view("aux"), "系統": pipe + rd("js/ia-page.js") };
 // 欄は、HTML に書いた所と違うタブに並ぶことがある(gtcc-board.js の割り付け)。割り付けに出てくるタブへ移して調べる
 { const G = rd("gtcc/gtcc-board.js"), T = { "吸気": "air", "HRSG": "hrsg", "ST": "turb", "記録": "aux" };
   const on = t => new Set([...G.matchAll(new RegExp(`^ {6}${t}: \\[\\[.*`, "gm"))].flatMap(m => m[0].match(/\d\d-\d\d/g) || []));

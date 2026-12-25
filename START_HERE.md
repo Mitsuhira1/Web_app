@@ -72,6 +72,8 @@
 
 (`ORDER` は `js/app.js` 34 行目。ゲームを足したらここと上の表を直す)
 
+**鉄道の運転指令シミュレータ**(`web/rail-sim/`。2026-12-24〜): `web/rail-sim/README.md` だけを読めば直せる。列車の絵・3D は作らない。パソコン専用(スマホは考えない)。公開: https://mitsuhira1.github.io/Web_app/rail-sim/
+
 ## 6. 守ること
 - **規則を勝手に変えない**。ほかの版と一緒に遊ぶ時に、同じ手から同じ局面になる必要がある。
 - `web/pc/`(旧 PC 版)・Android 版のリポジトリは変えない。`Windows-Projects` も今は触らない。

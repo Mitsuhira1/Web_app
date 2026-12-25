@@ -8,7 +8,7 @@ const fs = require("fs"), path = require("path"), B = path.join(__dirname, "..")
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
 const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-rbmk.html`));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/\u00a0/g, " ");
-const app = rd("js/app.js"), bop = rd("js/rbmk-bop.js"), all = rd("rbmk.html") + app + bop + ["rbmk-pipe", "rbmk-ui", "rbmk-sysdiag", "rbmk-turbmimic", "ctl-plants", "trouble-ui"].map(f => rd(`js/${f}.js`)).join("") + [...rd("js/rbmk-pipe.js").matchAll(/plate: "(\d\d-2)1"/g)].map(m => " " + m[1] + "5").join("");   // 配管操作の調節弁の札は、区画の札の末尾を 5 にした物
+const app = rd("js/app.js"), bop = rd("js/rbmk-bop.js"), all = rd("rbmk.html") + app + bop + ["rbmk-pipe", "rbmk-ui", "rbmk-sysdiag", "rbmk-turbmimic", "ctl-plants", "trouble-ui", "ia-page"].map(f => rd(`js/${f}.js`)).join("") + [...rd("js/rbmk-pipe.js").matchAll(/plate: "(\d\d-2)1"/g)].map(m => " " + m[1] + "5").join("");   // 配管操作の調節弁の札は、区画の札の末尾を 5 にした物
 // 警報窓
 const tile = [...app.match(/TILEDEF=\[(.*?)\]\];/)[0].matchAll(/\['([A-Z0-9_]+)','([^']+)'\]/g)].map(m => [m[1], m[2]]);
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => txt(m[1]).replace(/\s/g, ""));

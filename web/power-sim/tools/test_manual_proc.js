@@ -16,7 +16,7 @@ const UNITS = {
 const listed = (f, re) => (rd(f).match(re) || ["", ""])[1], win = listed("js/manwin.js", /PROC_UNITS = \[([^\]]*)\]/), men = listed("js/manuals.js", /PROC_KEYS = \{([^}]*)\}/);
 for (const u of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(UNITS)) {
   const D = UNITS[u], K = u.toUpperCase(), H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-${u}.html`)); console.log("== " + u);
-  const src = rd(u + "/index.html"), bop = rd(`js/${D.js[0]}.js`), all = src + D.js.concat("trouble-plant", "plant-pipe").map(f => rd(`js/${f}.js`)).join("");
+  const src = rd(u + "/index.html"), bop = rd(`js/${D.js[0]}.js`), all = src + D.js.concat("trouble-plant", "plant-pipe", "ia-page").map(f => rd(`js/${f}.js`)).join("");
   const ann = D.ann(src, bop), sp = s => (s || "").replace(/\s/g, ""), wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sp(txt(m[1])));
   const dif = ann.map((n, i) => sp(n) === wd[i] ? "" : `ARP-${K}-${String(i + 1).padStart(2, "0")} 盤「${n}」 手順書「${wd[i]}」`).filter(Boolean);
   ok(ann.length >= 12 && ann.length === wd.length && !dif.length, `警報窓 ${ann.length} 枚 ${dif.join(" ")}`);

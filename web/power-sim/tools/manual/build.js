@@ -65,7 +65,7 @@ function layout({ doc, cfg }) {
   function page() {
     pg = el(`<div class="page"><div class="in"><table class="hd"><colgroup><col style="width:33mm"><col><col style="width:17mm"><col style="width:36mm"></colgroup><tr><td rowspan="3">${cfg.unitName}</td><td>${cfg.binder}</td><td>${W.no}</td><td>${doc.no}</td></tr><tr><td rowspan="2" class="ttl${doc.title.length > (EN ? 34 : 17) ? " l" : ""}">${doc.title}</td><td>${W.rev}</td><td>${doc.rev}</td></tr><tr><td>${W.pg}</td><td>@PG@</td></tr></table><div class="bd"></div><div class="ft"><span>${W.foot}</span><span>${doc.no}　${W.rev} ${doc.rev}</span></div></div></div>`);
     document.body.appendChild(pg); out.push(pg); bd = pg.querySelector(".bd");
-    limit = bd.getBoundingClientRect().bottom;
+    limit = bd.getBoundingClientRect().bottom - 30;   // 測る書体と同梱の書体の差で脚の線に触れないように
   }
   const used = () => bd.lastElementChild ? bd.lastElementChild.getBoundingClientRect().bottom : bd.getBoundingClientRect().top;
   const over = (res = 0) => used() > limit - res;
@@ -161,7 +161,7 @@ function link(html, book) {
   const books = U.books;
   for (const b of books) for (const d of b.docs) { d.id = d.id || d.no; if (bookFile[d.no]) throw new Error("番号が重なる " + d.no); bookFile[d.no] = { key: b.key, kind: b.kind, file: b.key + "-" + SUF }; }
   const br = await chromium.launch(), pg = await br.newPage({ viewport: { width: 900, height: 1200 } });
-  const tmp = path.join(HTML, "_build.html");
+  const tmp = path.join(HTML, `_build-${SUF}.html`);
   const todo = books.filter(b => !only.length || only.includes(b.key));
   for (const b of todo) {
     // 組む時は手元の Noto Serif CJK JP(同梱の書体と同じ字)で測る
@@ -192,7 +192,7 @@ function link(html, book) {
   }
   fs.unlinkSync(tmp);
   // 使う字だけの書体
-  const files = fs.readdirSync(HTML).filter(f => f.endsWith(".html") && fs.readFileSync(path.join(HTML, f), "utf8").includes('href="proc.css"'));
+  const files = fs.readdirSync(HTML).filter(f => f.endsWith(".html") && !f.startsWith("_build") && fs.readFileSync(path.join(HTML, f), "utf8").includes('href="proc.css"'));
   const chars = new Set(); for (const f of files) for (const ch of fs.readFileSync(path.join(HTML, f), "utf8")) if (ch > "\u001f") chars.add(ch);
   for (let i = 0x20; i < 0x7f; i++) chars.add(String.fromCharCode(i));
   // 今の書体に入っている字は proc-chars.txt に書いてある。新しい字が無ければ書体を書き直さない(号機を 1 つ組むたびに共通の書体が変わらないように)
