@@ -90,7 +90,9 @@ function draw(t){
   svg.appendChild(el('line',{x1:'0%',x2:'100%',y1:B,y2:B,'stroke-width':'.7'}));
   maj.forEach(function(x,i){
     svg.appendChild(el('line',{x1:x+'%',x2:x+'%',y1:B-4.6,y2:B,'stroke-width':'.9'}));
-    if(lab[i]!=null){var tx=el('text',{x:x+'%',y:7.4});tx.textContent=lab[i];svg.appendChild(tx)}
+    if(lab[i]!=null){var tx=el('text',{x:x+'%',y:7.4});tx.textContent=lab[i];
+      var hw=lab[i].length*2.45,xp=x/100*px,dx=Math.max(hw-8-xp,0)-Math.max(xp+hw-px-8,0);if(dx)tx.setAttribute('dx',dx.toFixed(1));   // 端の長い数字(-2200 など)は枠に切られない所まで内へ
+      svg.appendChild(tx)}
   });
   minr.forEach(function(a){svg.appendChild(el('line',{x1:a[0]+'%',x2:a[0]+'%',y1:B-(a[1]?2.8:1.8),y2:B,'stroke-width':'.55'}))});
 }

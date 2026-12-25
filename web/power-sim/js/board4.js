@@ -226,7 +226,7 @@
   function watch() {
     if (!window.ResizeObserver) return;
     if (!RO) RO = new ResizeObserver(function (E) {
-      if (tm || again > 6 || !E.some(function (e) { var t = e.target; return t.__h && t.parentNode && t.parentNode.offsetHeight && Math.abs(t.offsetHeight - t.__h) > 1; })) return;
+      if (tm || again > 6 || !E.some(function (e) { var t = e.target; return t.__h && t.getClientRects().length && Math.abs(t.offsetHeight - t.__h) > 1; })) return;
       tm = setTimeout(function () { tm = 0; again++; layout(); }, 60);
     });
     RO.disconnect(); [].forEach.call(document.querySelectorAll('.b4m'), function (e) { RO.observe(e); });

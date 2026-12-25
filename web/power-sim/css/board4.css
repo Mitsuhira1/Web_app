@@ -180,3 +180,10 @@ html body.sim-page:not(#_z):not(.sim-mobile) #simStage #views.b4 .b4p .almwrap>:
 body.ppstd #views.b4 .b4p .ngrp>.nsc:is(#_,*):is(#_,*){display:none}
 #views.b4 .b4p.rep-panel .repplate:is(#_,*):is(#_,*){height:24px;line-height:10.5px;white-space:normal;text-align:center}
 #views.b4 .b4p.rep-panel .repgrid:has(>.repunit:nth-child(13)):is(#_,*):is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))}
+/* 10号機: 「GV」の字が入る窓だけ広くする */
+#views.b4 .b4p .urow:is(#_,*):is(#_,*){display:flex;gap:4px}
+#views.b4 .b4p .urow>.win:is(#_,*):is(#_,*){flex:1 1 0;width:auto;min-width:0;padding-left:3px}
+#views.b4 .b4p .urow>.win:nth-child(2):is(#_,*):is(#_,*){flex-grow:1.45}
+#views.b4 .b4p .tbox>#rec:is(#_,*):is(#_,*){height:100% !important}
+/* ボタンの組の下の窓: 枠(js/bezel.js)が付く前から同じ高さにして、並べた後で動かないようにする */
+#views.b4 .b4p .b4m>:is(.dig,.dwin,.win):is(#_,*):is(#_,*){min-height:24px;box-sizing:border-box}
