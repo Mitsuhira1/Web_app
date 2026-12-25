@@ -201,7 +201,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
            欄の中は 2 列の格子(名前 | 140px の窓・ボタン)。単位の無い窓にも単位の幅(空の .unit)をとり、数字の位置をそろえる。欄は列の下まで伸ばし、行の間を均等に空ける -->
       <div class="col">
         <div class="panel">
-          <div class="pttl"><span class="mp">炉心 燃料チャンネル</span> <span class="tagplate">13-01</span><span style="margin-left:auto" class="lab">燃焼度</span>
+          <div class="pttl"><span class="mp" style="padding:0 4px !important">炉心 燃料チャンネル</span> <span class="tagplate">13-01</span><span style="margin-left:auto" class="lab">燃焼度</span>
             <span class="leg"><i style="background:#cfe0a8"></i>0</span><span class="leg"><i style="background:#d9b550"></i>10</span><span class="leg"><i style="background:#8a6a3a"></i>20 <span class="unit">MWd/kg</span></span><span class="leg"><i style="background:#2c302b"></i>空</span></div>
           <div class="fuelwrap">
             <div class="fcbox"><canvas id="fuelCore" width="560" height="560"></canvas></div>
@@ -576,7 +576,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="strip"><span class="nm"><span class="tno">62-02</span>差圧</span><div class="bar" data-range="0,2.5"><div class="rz" style="left:80%;right:0"></div><div class="mk" data-m="hepaDp"></div></div><span class="dig val"><span data-v="hepaDp">0</span> <span class="unit">kPa</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">62-03</span>排気 放射線</span><div class="bar" data-range="0,4"><div class="rz" style="left:50%;right:0"></div><div class="mk" data-m="hepaRad"></div></div><span class="dig val"><span data-v="hepaRad">0</span> <span class="unit">µSv/h</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">62-04</span>排気 温度</span><div class="bar" data-range="0,120"><div class="rz" style="left:66%;right:0"></div><div class="mk" data-m="hepaT"></div></div><span class="dig val"><span data-v="hepaT">0</span> <span class="unit">℃</span></span></div>
-          <div class="pps-cells"><div><span class="lab">排気 ダンパ</span><span class="brow b2"><button data-act="hepa-open" data-o="hepaO">開</button><button data-act="hepa-close" data-o="hepaC">閉</button></span></div><div><span class="lab">フィルタ</span><span class="brow"><button data-act="repair-hepa" data-dis="rep_hepa">取替</button></span></div><div><span class="lab">バイパス弁</span><span class="brow b2"><button data-act="hepa-byp-open" data-o="hepaBypO">開</button><button data-act="hepa-byp-close" data-o="hepaBypC">閉</button></span></div></div>
+          <div class="pps-cells"><div><span class="lab">排気 ダンパ</span><span class="brow b2"><button data-act="hepa-open" data-o="hepaO">開</button><button data-act="hepa-close" data-o="hepaC">閉</button></span></div><div data-u="3"><span class="lab">フィルタ</span><span class="brow"><button data-act="repair-hepa" data-dis="rep_hepa">取替</button></span></div><div><span class="lab">バイパス弁</span><span class="brow b2"><button data-act="hepa-byp-open" data-o="hepaBypO">開</button><button data-act="hepa-byp-close" data-o="hepaBypC">閉</button></span></div></div>
         </div>
       </div>
       <div class="col">

@@ -135,7 +135,7 @@
   var saf = '<div class="c8v"><div class="vgrid g3c">';
   saf += '<div class="col"><div class="panel fix">' + ttl('原子炉 スクラム 信号', '63-11') + aztbl(SD1) +
     '<div class="pps-cells"><div><span class="lab">スクラム</span><span class="grow">' + ind('作動', 'scOn', 'rd') + ind('待機', 'scRdy', 'gn') + '</span></div>' +
-    '<div><span class="lab">スクラム 復帰</span><span class="brow b2"><button data-bact="sc-rst">復帰</button></span></div></div>' +
+    '<div data-u="4"><span class="lab">スクラム 復帰</span><span class="brow b2"><button data-bact="sc-rst">復帰</button></span></div></div>' +
     '<div class="fz">' + kv('原因', 'why', '') + '</div></div>';
   saf += '<div class="panel fix">' + ttl('制御棒 30 対 (挿入)', '63-31') + strip('63-32', '炉心側', 'ri', 0, 100, '%') + strip('63-33', '反射体側', 'ro', 0, 100, '%') + '</div>' +
     ann('63-12', [['スクラム', 'anA1'], ['RSS 作動', 'anA2'], ['中性子出力 高', 'anA3'], ['周期 短', 'anA4'], ['He 圧力 高', 'anA5'], ['He 圧力 低', 'anA6'], ['He 流量 低', 'anA7'], ['GT トリップ', 'anA8']]) + '</div>';
