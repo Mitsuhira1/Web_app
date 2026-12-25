@@ -1737,14 +1737,6 @@
 "win:潤滑油 圧力 低": "LUBE OIL LO",
 "win:MSIV 閉": "MSIV SHUT",
 "win:ПЗ-1": "ПЗ-1",
-"核計装・保護": "NIS / PROT",
-"起動領域、出力領域、炉内計装 СВРК、反応度 内訳、制御棒 12 群、АРМ、АЗ・ПЗ・УПЗ の信号と設定値、警報窓": "Startup range, power range, in-core instrumentation СВРК, reactivity breakdown, 12 control rod groups, АРМ, АЗ, ПЗ and УПЗ signals and setpoints, annunciator windows",
-"ГЦН と電動機、1 次冷却材、加圧器の圧力・水位制御、SG 4 基、БРУ-А、余熱除去、ГЕ、高圧注入、警報窓": "ГЦН pumps and motors, primary coolant, pressurizer pressure and level control, 4 SGs, БРУ-А, residual heat removal, ГЕ, high-pressure injection, annunciator windows",
-"主給水、脱気器、タービン補機、振動・伸び差、復水ポンプ、脱塩・純水、昇速・負荷、発電機、復水器、БРУ-К、主蒸気、主蒸気隔離弁 БЗОК、警報窓": "Main feedwater, deaerator, turbine auxiliaries, vibration and differential expansion, condensate pumps, polishing and demineralized water, speed-up and load, generator, condenser, БРУ-К, main steam, main steam isolation valves БЗОК, annunciator windows",
-"図 2　核計装・保護": "Fig. 2  NIS / PROT",
-"図 5　記録・保守": "Fig. 5  LOG / MAINT",
-"図 6　系統盤": "Fig. 6  MIMIC",
-"盤の画面をまとめ直した。盤の構成の表と図を改めた。": "Panel screens rearranged. Table and figures of the panels revised.",
 "全体監視と配管操作（1 次系・RHR 31-21、SG・主蒸気・給水 37-21、復水・循環水 53-21、計装空気 47-21）": "Overall monitoring and piping operation (primary / RHR 31-21, SG / main steam / feedwater 37-21, condensate / circulating water 53-21, instrument air 47-21)",
 "1次系・ГЦН・RHR": "Primary / ГЦН / RHR",
 "ГЗЗ、ホウ酸・希釈弁、HPI 隔離、RHR 入口・出口弁": "ГЗЗ, boric acid and dilution valves, HPI isolation, RHR inlet and outlet valves",
@@ -1779,5 +1771,5 @@
 "余熱除去過圧": "RHR OVERPR",
 "計装空気・弁・ポンプ・暖管・余熱除去の 6 文書を加え、前の 26〜28 を 32〜34 とした。窓の並びを 7 列に改めた。": "Added 6 documents for instrument air, valves, pumps, warm-up and RHR; the former 26 to 28 became 32 to 34. Changed the window layout to 7 columns.",
 "メタル温度が蒸気の温度に近づき、前後の圧力がそろってから、БЗОКを開く。": "When the metal temperature is close to the steam temperature and the pressures on both sides are equal, open БЗОК.",
-"図 7　系統盤の配管操作（SG・主蒸気・給水）": "Fig. 7  Piping operation on the system panel (SG / main steam / feedwater)"
+"図 8　系統盤の配管操作（SG・主蒸気・給水）": "Fig. 8  Piping operation on the system panel (SG / main steam / feedwater)"
 }

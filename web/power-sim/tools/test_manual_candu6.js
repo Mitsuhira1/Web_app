@@ -32,7 +32,7 @@ const miss = [...tags].filter(([t]) => !all.includes(t) && !gen.includes(t)); ok
 let n = 0; const bad = []; for (const k of books) for (const m of H[k].matchAll(/href="(?:([a-z]+)-candu6\.html)?#([A-Z]+-CANDU6-\d\d)"/g)) { n++; if (!H[m[1] || k].includes(`id="${m[2]}"`)) bad.push(k + ":" + m[2]); }
 ok(n > 50 && !bad.length, `文書番号のつなぎ ${n} か所 ${bad.join(" ")}`);
 // 「手順 N」の N がある
-const steps = {}, D = {}; ["h", "h3", "p", "L", "tbl", "raw", "draw", "fig", "S", "N", "C", "proc"].forEach(k => D[k] = (...a) => ({ k, a }));
+const steps = {}, D = {}; ["h", "p", "L", "tbl", "raw", "draw", "fig", "S", "N", "C", "proc"].forEach(k => D[k] = (...a) => ({ k, a }));
 const docs = ["op", "arp", "eop", "om", "sim"].flatMap(f => require("./manual/candu6/" + f + ".js")(D).docs);
 docs.forEach(d => { steps[d.no] = d.blocks.filter(b => b && b.k === "proc").flatMap(b => b.a[0]).filter(r => r.k === "S").map(r => r.a[1].length); });
 const wrong = []; let sn = 0;
@@ -42,8 +42,8 @@ docs.forEach(d => {
   for (const m of t.matchAll(/(CANDU6-\d\d の)?手順 (\d+)( へ| へ戻る| の |から| は)/g)) if (!m[1] && +m[2] > steps[d.no].length) wrong.push(d.no + "→" + m[0]);
 });
 ok(sn > 50 && !wrong.length, `手順の番号 ${sn} か所 ${wrong.join(" / ")}`);
-// ほかの号機の言葉が残っていない(MSIV は配管操作の盤に弁の名としてあるので除く)
-const other = books.flatMap(k => (txt(H[k]).match(/RBMK|AZ-5|黒鉛|SKALA|ПЭН|MCP|RCP|PORV|SRV|RHR|ECCS|一次系|ホウ素|気水分離器|制御棒/g) || []).map(x => k + ":" + x)); ok(!other.length, "ほかの号機の言葉 " + [...new Set(other)].join(" "));
+// ほかの号機の言葉が残っていない
+const other = books.flatMap(k => (txt(H[k]).match(/RBMK|AZ-5|黒鉛|SKALA|ПЭН|MCP|RCP|MSIV|PORV|SRV|RHR|ECCS|一次系|ホウ素|気水分離器|制御棒/g) || []).map(x => k + ":" + x)); ok(!other.length, "ほかの号機の言葉 " + [...new Set(other)].join(" "));
 // 画面とのつなぎ
 ok(/PROC_UNITS = \[[^\]]*"candu6"/.test(rd("js/manwin.js")) && /PROC_KEYS = \{[^}]*candu6: true/.test(rd("js/manuals.js")), "手順書の窓に 5号機が入っている");
 ok(books.every(k => fs.existsSync(path.join(B, `docs/${k}-candu6.pdf`))), "PDF 5 冊");
