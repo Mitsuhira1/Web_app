@@ -1,8 +1,9 @@
 /* 10号機 運転技術規程。値は js/plants/engine-hydro.js・js/hydro-bop.js・js/bop-common.js・hydro/index.html の値と、動かして読んだ値 */
 "use strict";
+const PIPE = require("../ompipe.js");
 const F = require("./figs.js"), BD = F.D.band, UN = F.D.unit;
-module.exports = ({ h, p, L, tbl, fig, draw }) => {
-  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-HYDRO-" + no, title, rev: 6, blocks }), n0 = v => v.toLocaleString("en-US");
+module.exports = ({ h, p, L, tbl, fig, draw, h3 }) => {
+  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-HYDRO-" + no, title, rev: 7, blocks }), n0 = v => v.toLocaleString("en-US");
 
   add("01", "総則・主要仕様", [
     h("目的"), p("10号機の運転に必要な制限、設備、盤、保護の設定値を定める。操作の順序は OP（起動・停止）、ARP（警報処置）、EOP（非常時）の各手順書による。"),
@@ -97,8 +98,9 @@ module.exports = ({ h, p, L, tbl, fig, draw }) => {
       ["「全機 緊急停止」（号機 32-01）", "透明のカバーを開けて押す。遮断器を開き、ガイドベーンを 6 秒で閉じ、入口弁も閉じる。"],
       ["警報（12-01、操作は 01-11）", "条件が成立すると点滅し、「確認」で点灯に替わる。条件が消えた後も、「復帰」を押すまで残る。「試験」は全部を点灯し、「ブザー止」は音だけを止める。"],
       ["インターロック（号機 65-01）", "つまみを「使用」「除外」に回す。"],
-      ["系統の弁（系統 61-21）", "「配管操作」で区画を選び、弁の四角を押すと、開と閉が替わる。"]]),
-    fig("hydro-2.webp", "図 2　水路・ポンプ水車"), fig("hydro-3.webp", "図 3　6台機・補機・GIS"), fig("hydro-4.webp", "図 4　系統盤"), fig("hydro-5.webp", "図 5　記録・保守")]);
+      ["系統の弁（系統 61-21）", "「配管操作」で区画を選び、図の弁を押す。"]]),
+    ...PIPE({ h, h3, p, L, tbl }, {"rows": [["水路", "61-21", "取水口・入口弁・放水口のゲート"]]}),
+    fig("hydro-2.webp", "図 2　水路・ポンプ水車"), fig("hydro-3.webp", "図 3　6台機・補機・GIS"), fig("hydro-4.webp", "図 4　系統盤"), fig("hydro-5.webp", "図 5　記録・保守"), fig("hydro-pipe.webp", "図 6　系統盤の配管操作（水路）")]);
 
   add("05", "保護と設定値", [
     h("全機停止"), p("遮断器を開き、ガイドベーンを 6 秒で閉じる。閉じ切ると待機になり、水車は約 6 分で 0 rpm になる。"),
@@ -158,7 +160,7 @@ module.exports = ({ h, p, L, tbl, fig, draw }) => {
       ["MPa（鉄管圧力）", "大気圧からの差。1 MPa は水の高さで約 102 m"], ["m³/s", "流量。毎秒の立方メートル"], ["%（貯水率）", "有効貯水量 1,738 万 m³ に対する割合"], ["%（脈動指標）", "脈動の強さ。100 % が一番強い"], ["倍（キャビ余裕）", "1.0 未満で泡ができる"]], { mid: [0], whole: 1 })]);
 
   return {
-    key: "manual", kind: "detail", no: "OM-HYDRO", rev: 6, name: "運転技術規程", docs,
-    history: [["6", "2026-12-24", "盤の画面をまとめた。盤の構成の表と図を改めた。"], ["5", "2026-12-23", "書式を改め、章ごとに文書を分けた。警報の設定値は ARP-HYDRO、起動の手順は OP-HYDRO、異常時の処置は EOP-HYDRO、操作画面の説明は SIM-HYDRO に移した。"]],
+    key: "manual", kind: "detail", no: "OM-HYDRO", rev: 7, name: "運転技術規程", docs,
+    history: [["7", "2026-12-25", "系統盤の配管操作（弁、暖管、ポンプの保護、計装空気）と画面の写真を、新しい盤に合わせた。"], ["6", "2026-12-24", "盤の画面をまとめた。盤の構成の表と図を改めた。"], ["5", "2026-12-23", "書式を改め、章ごとに文書を分けた。警報の設定値は ARP-HYDRO、起動の手順は OP-HYDRO、異常時の処置は EOP-HYDRO、操作画面の説明は SIM-HYDRO に移した。"]],
   };
 };

@@ -1,8 +1,9 @@
 /* 9号機 運転技術規程。値は js/plants/engine-gtcc.js・js/gtcc-bop.js・js/bop-common.js・gtcc/index.html の値と、動かして読んだ値 */
 "use strict";
+const PIPE = require("../ompipe.js");
 const F = require("./figs.js"), LD = F.D.load;
-module.exports = ({ h, p, L, tbl, fig, draw }) => {
-  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-GTCC-" + no, title, rev: 8, blocks });
+module.exports = ({ h, p, L, tbl, fig, draw, h3 }) => {
+  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-GTCC-" + no, title, rev: 9, blocks });
 
   add("01", "総則・主要仕様", [
     h("目的"), p("9号機の運転に必要な制限、設備、盤、保護の設定値を定める。操作の順序は OP（起動・停止）、ARP（警報処置）、EOP（非常時）の各手順書による。"),
@@ -120,8 +121,9 @@ module.exports = ({ h, p, L, tbl, fig, draw }) => {
       ["警報（62-01）", "条件が成立すると点滅し、「確認」で点灯に替わる。条件が消えると消灯する。赤は重い警報、橙はそのほかの警報。「試験」は全部を点灯する。"],
       ["保持回転数・昇速率（ST 53-01）", "ST の昇速を止めて待つ回転数と、昇速の速さを選ぶ。車室温度が足りないと「2100」「3000」は受け付けない。"],
       ["インターロック（ST 65-01）", "つまみを「使用」「除外」に回す。"],
-      ["系統の弁（系統盤）", "「配管操作」で区画を選び、弁の四角を押すと、開と閉が替わる。"]]),
-    fig("gtcc-2.webp", "図 2　吸気・燃焼"), fig("gtcc-3.webp", "図 3　HRSG・復水"), fig("gtcc-4.webp", "図 4　ST・電源"), fig("gtcc-5.webp", "図 5　系統盤"), fig("gtcc-6.webp", "図 6　記録・保守")]);
+      ["系統の弁（系統盤）", "「配管操作」で区画を選び、図の弁を押す。"]]),
+    ...PIPE({ h, h3, p, L, tbl }, {"rows": [["燃料ガス・ガスタービン", "51-21", "燃料の遮断弁とベント弁"], ["HRSG 蒸気・復水器・循環水", "52-21", "HP・IP・LP 止め弁、暖管バイパス、ドレン、循環水ポンプの弁"], ["計装空気", "47-21", "空気圧縮機 A・B の起動・停止、空気作動弁の位置"]], "main": "HP 止め弁", "warm": "53-21", "air": "計装空気（系統 47-21）"}),
+    fig("gtcc-2.webp", "図 2　吸気・燃焼"), fig("gtcc-3.webp", "図 3　HRSG・復水"), fig("gtcc-4.webp", "図 4　ST・電源"), fig("gtcc-5.webp", "図 5　系統盤"), fig("gtcc-6.webp", "図 6　記録・保守"), fig("gtcc-pipe.webp", "図 7　系統盤の配管操作（HRSG 蒸気・復水器・循環水）")]);
 
   add("05", "保護と設定値", [
     h("GT トリップ"), p("燃料を切り、遮断器を開く。同じ軸の ST もトリップする。"),
@@ -186,7 +188,7 @@ module.exports = ({ h, p, L, tbl, fig, draw }) => {
       ["kPa（復水器真空）", "大気圧からの差。大きいほど良い。HRSG 55-02 の表示"], ["kPa（復水器圧力）", "絶対圧。小さいほど良い。主操作盤（64-18）の表示"], ["t/h、kg/s", "流量。1 kg/s は 3.6 t/h"], ["mm（ドラム水位）", "通常の水位からの差"], ["ppm", "排ガスの中の NOx・CO・NH3 の濃さ"]], { mid: [0] })]);
 
   return {
-    key: "manual", kind: "detail", no: "OM-GTCC", rev: 8, name: "運転技術規程", docs,
-    history: [["8", "2026-12-24", "画面のタブを 8 から 6 にまとめ、盤の構成の表と図、盤の名を改めた。"], ["7", "2026-12-23", "点火の時の火炎検出を加えた。"], ["6", "2026-12-23", "書式を改め、章ごとに文書を分けた。警報の設定値は ARP-GTCC、起動の手順は OP-GTCC、異常時の処置は EOP-GTCC、操作画面の説明は SIM-GTCC に移した。"]],
+    key: "manual", kind: "detail", no: "OM-GTCC", rev: 9, name: "運転技術規程", docs,
+    history: [["9", "2026-12-25", "系統盤の配管操作（弁、暖管、ポンプの保護、計装空気）と画面の写真を、新しい盤に合わせた。"], ["8", "2026-12-24", "画面のタブを 8 から 6 にまとめ、盤の構成の表と図、盤の名を改めた。"], ["7", "2026-12-23", "点火の時の火炎検出を加えた。"], ["6", "2026-12-23", "書式を改め、章ごとに文書を分けた。警報の設定値は ARP-GTCC、起動の手順は OP-GTCC、異常時の処置は EOP-GTCC、操作画面の説明は SIM-GTCC に移した。"]],
   };
 };

@@ -395,6 +395,7 @@
     a.ROD_BLOCK = !!this.rodWithdrawBlock; a.SCS = this.scs;
     a.TG_TRIP = this.tgTripped; a.SCRAM = this.scram; a.RSS = this.rssTripped;
     a.SCS_REVFLOW = !!this._scsRev;
+    if (this.pvAlarmMap) this.pvAlarmMap(a);
     a.VCS_CLOSED = this.pvPos ? (this.pvPos('vcsD1') < 0.8 || this.pvPos('vcsD2') < 0.8) : false;
     // スクラムの信号 (停止系 63-11 の並び)。最初に働いた信号は tripLatch に残り、スクラム復帰で消える
     var T = [
@@ -465,6 +466,7 @@
       gtSpec['fanD' + k] = { open: 15, close: 15, cold: 0, pwr: 'AC', label: '空冷送風機-' + k + ' 入口ダンパ' };
     })(fk);
     PPV.install(Simulator.prototype, gtSpec, {
+      maint: true,
       acLost: function () { return !!(this.acLost || (this._fhas && this._fhas('sbo'))); },
       dcLost: function () { return !!this.dcLost; },
       iaLost: function () { return !!this.iaLost; }
@@ -474,7 +476,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { tout: ['tCoreOut'], pressure: ['p'], tcomp: ['tCompIn'] },
-    types: ['sensor', 'he.leak', 'fan.loss', 'grid.sag', 'amb.hot', 'valve.stuck'],
+    types: ['sensor', 'he.leak', 'fan.loss', 'grid.sag', 'amb.hot', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'valve.sticky', 'valve.stuck'],
     onInject: function (e) {  },
     onClear: function (e) {  }
   });

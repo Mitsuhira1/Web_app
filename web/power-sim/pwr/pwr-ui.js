@@ -73,6 +73,7 @@
   var auxTrendOn = { th: true, rcsP: true, tAvg: true, afd: true };
 
   function showNotice(msg) {
+    if (!document.body.classList.contains('sim-mobile')) return;   // 盤の上に浮き出る文は出さない(スマホだけ今までどおり)
     var el = $('#bopNotice');
     if (!el || !msg) return;
     el.textContent = msg;
@@ -87,6 +88,7 @@
     return (v < 0 ? '−' : '') + t;
   }
   function drawTrend(cv, series) {
+    if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, TREND_SPAN);
     if (!cv || !series || !series.length) return;
     var cw = cv.clientWidth, ch = cv.clientHeight;
     if (cw <= 0 || ch <= 0) return;
@@ -482,7 +484,7 @@
       if (act === 'rod-step-out') { bop.sim.moveRods(-4 / 228); if (global.__pwrRenderNow) global.__pwrRenderNow(); return; }
       if (act === 'rod-step-in')  { bop.sim.moveRods(4 / 228);  if (global.__pwrRenderNow) global.__pwrRenderNow(); return; }
       var res = bop.act(act);
-      if (typeof res === 'string') showNotice(res);
+      if (typeof res === 'string') { showNotice(res); if (!document.body.classList.contains('sim-mobile')) PPPut.blocked(bop, res); }
       if (global.__pwrRenderNow) global.__pwrRenderNow();
     });
 
@@ -530,7 +532,7 @@
           rr.row.dataset.rep = String(r.id);
           setTxt(rr.tm, fmtClock(r.t));
           setTxt(rr.eq, r.name);
-          setTxt(rr.stx, r.msg);
+          setTxt(rr.stx, r.msg || r.what || "");
           setTxt(rr.rem, r.st === 'fixing' ? (Math.ceil(r.left / 60) + 'm') : '');
           rr.stamp.className = 'stamp' + (r.st === 'fixing' ? ' wip' : (r.st === 'done' ? ' done' : ''));
         }

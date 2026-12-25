@@ -6,6 +6,7 @@
 (function () {
   "use strict";
   var PH = {
+    "OVERTORQUE": "ПЕРЕГР.", "FIELD CREW": "ПЕРСОНАЛ", "SEND": "ПОСЛ.", "AIR COMPRESSORS": "КОМПРЕССОРЫ",
     "HRSG HP DRUM LEVEL HI-HI: FEED ISOLATED": "УРОВЕНЬ БАР. ВД КУ ОЧЕНЬ ВЫСОК.: ПИТАНИЕ ОТКЛ.", "HRSG HP DRUM LEVEL HI-HI: ST TRIP": "УРОВЕНЬ БАР. ВД КУ ОЧЕНЬ ВЫСОК.: ОТКЛ. ПТ",
     "TURB BEARING": "ПОДШ. ТУРБИНЫ", "TURB BEARING FAILED": "ПОДШ. ТУРБИНЫ НЕИСПР.", "GENERATOR FAILED": "ГЕНЕРАТОР НЕИСПР.", "TURBINE NOT AT SPEED": "ТУРБИНА НЕ НА НОМИН. ОБОРОТАХ", "EXCITATION AVR ON REQUIRED": "НУЖНО ВКЛ. АРВ", "STATOR TEMP HIGH (>120℃): TURBINE TRIP": "ТЕМП. СТАТОРА ВЫСОК. (>120℃): ОТКЛ. ТУРБ.", "STATOR CW FAULT": "ОХЛ. СТАТОРА НЕИСПР.", "NO FIRE (GOES IN AT IGNITION)": "НЕТ ФАКЕЛА (ВКЛ. ПРИ РОЗЖИГЕ)", "MFT: FLAME LOSS (LOW COAL, NO OIL SUPPORT)": "ОСТАНОВ КОТЛА: ПОГАС ФАКЕЛ", "LOAD REJECTION: FUEL CUT TO 25 %": "СБРОС НАГРУЗКИ: ТОПЛИВО ДО 25 %", "OIL SUPPORT ON": "ПОДСВЕТКА МАЗУТОМ ВКЛ.", "OIL SUPPORT OFF": "ПОДСВЕТКА МАЗУТОМ ОТКЛ.", "REVERSE POWER RELAY OPERATED": "СРАБ. РЕЛЕ ОБРАТНОЙ МОЩН.", "MOTOR BFP STARTED": "ЭПН ПУЩЕН", "MOTOR BFP STOPPED": "ЭПН ОСТАНОВЛЕН", "MOTOR BFP START FAILED": "ЭПН: ОТКАЗ ПУСКА", "MOTOR BFP AUTO START": "ЭПН: АВТОПУСК", "TURBINE BYPASS MANUAL OPEN": "БРОУ ОТКР. ВРУЧНУЮ", "TURBINE BYPASS BACK TO AUTO": "БРОУ НА АВТОМАТЕ", "HOTWELL LEVEL LOW": "НИЗК. УРОВЕНЬ КОНДЕНСАТА", "CONDENSATE PUMP IS STOPPED": "КЭН СТОИТ", "OVER LIMIT": "ВЫШЕ НОРМЫ", "MFT / NO FIRE (PURGE & IGNITION REQUIRED)": "НЕТ ФАКЕЛА (НУЖНЫ ПРОДУВКА И РОЗЖИГ)", "BUNKER LEVEL LOW": "НИЗК. УРОВЕНЬ БУНКЕРА", "PAF REQUIRED": "НУЖЕН ВПВ", "MAIN STEAM TEMP LOW": "ТЕМП. СВЕЖ. ПАРА НИЗК.", "SPEED NOT WITHIN RATED ±1%": "ОБОРОТЫ ВНЕ НОМИН. ±1%",
     "TEMP LIMIT, OUTPUT SHORT 90 s: RUNBACK (LOAD SET LOWERED)": "ОГРАНИЧ. ТЕМП. 90 с: РАЗГРУЗКА (ЗАДАНИЕ СНИЖЕНО)", "ST AT REST (SSS CLUTCH CANNOT ENGAGE)": "ПТ СТОИТ (МУФТА SSS НЕ ВКЛЮЧИТСЯ)", "HP DRUM WATER CARRIED INTO ST: BLADE / BEARING DAMAGE": "ЗАБРОС ВОДЫ В ПТ: ПОВРЕЖД. ЛОПАТОК И ПОДШ.",
@@ -143,7 +144,7 @@
     "ECCS RUN": "САОР РАБ.", "SDC RUN": "РАСХ. РАБ.", "DG READY": "ДГ ГОТОВ", "SDC FLOW": "РАСХ. ОХЛ.",
     "SDC 1": "ОХЛ. 1", "SDC 2": "ОХЛ. 2",
     "COND / SAFE": "КОНД. / БЕЗ.", "RECIRC / RCIC": "РЕЦ. / RCIC", "STEAM / CW": "ПАР / ЦВ", "FEED / BOILER": "ПИТ. / КОТЕЛ",
-    "FUEL / GT": "ТОПЛ. / ГТ", "HRSG / CW": "КУ / ЦВ",
+    "INSTR AIR": "ВОЗДУХ КИП", "FUEL / GT": "ТОПЛ. / ГТ", "HRSG / CW": "КУ / ЦВ",
     "MS INST": "ПРИБ. ПАР", "MS REC": "РЕГ. ПАР", "MFW INST": "ПРИБ. ПВ", "MFW REC": "РЕГ. ПВ",
     "AFW INST": "ПРИБ. АПВ", "AFW REC": "РЕГ. АПВ", "FW INST": "ПРИБ. ПВ", "FW REC": "РЕГ. ПВ",
     "PZR / CVCS INST": "КД / CVCS", "PZR / CVCS REC": "РЕГ. КД", "AUX / SAFE REC": "РЕГ. БЕЗ.",
@@ -180,7 +181,7 @@
     "RPV / CONTAINMENT": "РЕАКТОР / ГЕРМОЗОНА", "MSIV ISOLATION": "БЗОК", "TURB / BYP / COND": "ТУРБ. / БРУ / КОНД.", "CONTAINMENT PCV": "ГЕРМОЗОНА PCV", "RPV": "РЕАКТОР", "REACTOR VESSEL RPV": "КОРПУС РЕАКТОРА RPV", "RX PRESS": "Р РЕАКТ.", "RX LEVEL": "УР. РЕАКТ.", "INBOARD": "ВНУТР.", "OUTBOARD": "НАРУЖН.", "SRV": "ПК",
     "COND / FWP A-C": "КОНД. / ПЭН A–C", "PCV PENET / RPV": "ПРОХОДКИ / РЕАКТОР", "TRAIN A": "ЛИНИЯ A", "TRAIN B": "ЛИНИЯ B", "LINE A OUT": "ЛИН. A ВЫХ.", "LINE B OUT": "ЛИН. B ВЫХ.", "FWP-A DISCH": "ПЭН-A НАП.", "FWP-B DISCH": "ПЭН-B НАП.",
     "RECIRC / RPV": "РЕЦИРК. / РЕАКТОР", "RECIRC B / PCV PENET": "РЕЦИРК. B / ПРОХОДКИ", "RECIRC LOOP A/B": "ПЕТЛИ РЕЦИРК. A/B", "RCIC COOLING": "СИСТЕМА ОХЛ. RCIC", "CORE FLOW": "РАСХ. АЗ", "JET PUMP": "СТРУЙН. НАС.", "RECIRC PUMP": "НАС. РЕЦИРК.", "LOOP A": "ПЕТЛЯ A", "LOOP B": "ПЕТЛЯ B", "SUPP POOL": "БАРБОТЕР", "RCIC FLOW": "РАСХ. RCIC", "LOOP A SUCT": "ПЕТ. A ВСАС", "LOOP A DISCH": "ПЕТ. A НАП.", "LOOP B SUCT": "ПЕТ. B ВСАС", "LOOP B DISCH": "ПЕТ. B НАП.",
-    "MSIV-1 IN": "БЗОК-1 ВН.", "MSIV-1 OUT": "БЗОК-1 НАР.", "MSIV-2 IN": "БЗОК-2 ВН.", "MSIV-2 OUT": "БЗОК-2 НАР.",
+    "MSIV-1 IN": "БЗОК-1 ВН.", "MSIV-1 OUT": "БЗОК-1 НАР.", "MSIV-3 IN": "БЗОК-3 ВН.", "MSIV-4 IN": "БЗОК-4 ВН.", "MSIV-2 IN": "БЗОК-2 ВН.", "MSIV-3 OUT": "БЗОК-3 НАР.", "MSIV-4 OUT": "БЗОК-4 НАР.", "MSIV-2 OUT": "БЗОК-2 НАР.",
     "INB OPEN": "ВНУТ. ОТКР", "OUTB OPEN": "НАР. ОТКР", "SRV SHUT": "ПК ЗАКР", "FWP RUN": "ПЭН РАБ.", "RCIC RDY": "RCIC ГОТ.", "RCIC RUN": "RCIC РАБ.", "LVL LO L2": "УР. Н L2", "STM P OK": "Р ПАРА ОК",
     "STEAM / TURB / CW": "ПАР / ТУРБ. / ЦВ", "DRUM / SUPERHEATER": "БАРАБАН / ПЕРЕГРЕВ.", "TURB / GEN / COND": "ТУРБ. / ГЕН. / КОНД.", "BOILER / RH MON": "КОНТР. КОТЛА / ПП", "MAIN STEAM V": "ГПЗ", "STOP V A": "ГПЗ A", "STOP V B": "ГПЗ B",
     "DA / BFP A-C": "ДЕАЭРАТОР / ПЭН A–C", "ECO / STEAM DRUM": "ЭКОНОМАЙЗЕР / БАРАБАН", "BFP-A DISCH": "ПЭН-A НАП.", "BFP-B DISCH": "ПЭН-B НАП.", "BFP-C DISCH": "ПЭН-C НАП.", "CW-1 DISCH": "ЦВ-1 НАП.", "CW-2 DISCH": "ЦВ-2 НАП.",

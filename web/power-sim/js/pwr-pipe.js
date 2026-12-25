@@ -33,11 +33,11 @@
     "抽出隔離弁": "LETDOWN V", "充てん隔離弁": "CHARGING V", "PORV 元弁 1": "PORV BLK 1", "PORV 元弁 2": "PORV BLK 2",
     "暖管バイパス": "WARMUP BYP", "ドレン弁": "DRAIN V", "ミニマムフロー": "MIN FLOW"
   };
+  if (window.PPPipeLang) PPPipeLang();
   if (typeof I18N !== "undefined") Object.keys(EN).forEach(function (k) { if (I18N[k] == null) I18N[k] = EN[k]; if (typeof I18N_REV !== "undefined" && I18N_REV[EN[k]] == null) I18N_REV[EN[k]] = k; });
 
   function sgBox(m, x, y, k) {
     m.raw('<rect x="' + x + '" y="' + (y - 32) + '" width="110" height="64" rx="14" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
-    m.raw('<path d="M' + (x + 14) + " " + (y + 30) + " V" + (y - 10) + " A14 12 0 0 1 " + (x + 42) + " " + (y - 10) + " V" + (y + 30) + '" fill="none" stroke="#9b988b" stroke-width="1.8"/>');
     m.tag("SG-" + k, x + 26, y - 26, "eq ca");
     m.dig("sgl" + (k - 1), "%", x + 52, y - 24, 52, 3);
     m.dig("sgp" + (k - 1), "MPa", x + 42, y + 4, 64, 3, 2);
@@ -46,6 +46,7 @@
   // ---------- 盤 1: 主蒸気 (21-21) ----------
   function pSteam(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
+    PPValves.warmDraw(m, [[944, 22], [1030, 22], [1140, 22]]);   // 主蒸気管の暖管の監視
     tag("蒸気発生器 SG 1〜4", 12, 6, "sec"); tag("格納容器貫通・MSIV", 478, 6, "sec"); tag("タービン・復水器", 792, 6, "sec");
     m.raw('<rect x="14" y="24" width="444" height="362" fill="none" stroke="#767a70" stroke-width="1.5" stroke-dasharray="7 5"/>');
     note("格納容器 CV-1", 448, 370, "ra");
@@ -57,7 +58,7 @@
       m.valve("arv" + (k + 1), 290, y - 30, "h", true, 7); tag("ARV-" + (k + 1), 342, y - 50, "ca");
       if (k === 0) tag("大気へ", 400, y - 38);
       m.valve("msiv" + (k + 1), 544, y, "h", false, 9); tag("MSIV-" + (k + 1), 544, y - 28, "ca");
-      dig("sf" + k, "t/h", 614, y - 11, 82, 4);
+      dig("sf" + k, "t/h", 614, y - 33, 82, 4);
     });
     // 暖管・均圧バイパス弁 (SG-4 上流 → 主蒸気母管下流) & 主蒸気ドレン弁
     p([[494, 324], [494, 370], [760, 370], [760, 338]], C.steam, 4);
@@ -83,7 +84,6 @@
     p([[760, 324], [760, 338], [920, 338]], C.steam, 6, false, [[1, 0.25]]);
     m.valve("dump", 844, 338, "h", true, 9); tag("ダンプ弁", 844, 296, "ca");
     m.box(920, 286, 316, 76, null, 2.5);
-    m.raw('<path d="M944 304 H1212 M944 316 H1212 M944 328 H1212 M944 340 H1212" stroke="#2a8a86" stroke-width="1.3" opacity=".36"/>');
     tag("復水器", 932, 294, "eq");
     note("ダンプ", 1018, 296); dig("df", "t/h", 1018, 310, 84, 4);
     note("真空", 1124, 296); dig("vac", "kPa", 1124, 310, 84, 3, 1);
@@ -113,6 +113,9 @@
     });
     p([[490, PY[0]], [490, PY[1]]], C.feed, 8);
     p([[490, 216], [898, 216]], C.feed, 8, false, [[0, 0.45], [0, 0.88]]);
+    // 高所のベント弁 (水張りの空気抜き) と、管内の水位
+    p([[490, 148], [490, 72]], C.feed, 3); m.arrow(490, 64, "u", C.feed); m.valve("fwVent", 490, 106, "v", false, 7); tag("ベント弁", 476, 84, "ra");
+    note("管内水位", 398, 28); dig("fill", "%", 398, 41, 76, 3);
     // 高圧加熱器の上部監視(空きスペース活用: 脱気器圧力・給水温度)
     note("脱気器圧力", 548, 72); dig("dap", "MPa", 548, 86, 86, 3, 2);
     note("給水温度", 662, 72); dig("ftC", "℃", 662, 86, 86, 3);
@@ -125,7 +128,7 @@
     SY.forEach(function (y, k) {
       p([[898, y], [1130, y]], C.feed, 6, false, [[0, 0.7]]);
       m.valve("fiv" + (k + 1), 958, y, "h", false, 9); tag("FIV-" + (k + 1), 958, y - 28, "ca");
-      dig("ff" + k, "t/h", 1018, y - 11, 82, 4);
+      dig("ff" + k, "t/h", 1018, y - 33, 82, 4);
       sgBox(m, 1130, y, k + 1);
     });
   }
@@ -140,15 +143,13 @@
     note("格納容器 CV-1", 872, 366);
 
     // 大気圧タンク CST-1(タンク内は CST 水位のみを表示)
-    m.box(24, 96, 140, 210, null, 2.5);
-    m.raw('<rect x="26" y="138" width="136" height="166" fill="#bfd0dc" opacity=".55"/>');
-    m.raw('<path d="M26 138 H162" stroke="#2f5f9e" stroke-width="2" stroke-dasharray="4 3"/>');
-    tag("復水貯蔵タンク", 94, 104, "eq ca"); tag("CST-1", 94, 124, "ca");
+    m.tank(24, 90, 140, 216);
+    tag("復水貯蔵タンク", 94, 110, "eq ca"); tag("CST-1", 94, 132, "ca");
     note("水位", 38, 178); dig("cstL", "%", 38, 192, 84, 3);
     m.strip("cstL", 38, 222, 112, "0", "100", "%", null, 0.2);
 
     // 自動起動条件(SG 平均水位を CST の外・上部空きに明示)
-    m.raw('<rect x="180" y="42" width="128" height="86" fill="none" stroke="#767a70" stroke-width="1.3" stroke-dasharray="5 3"/>');
+    m.raw('<rect x="180" y="42" width="128" height="86" fill="none" stroke="#5c6058" stroke-width="1.2"/>');
     tag("自動起動条件", 190, 48);
     note("SG 平均水位", 190, 76); dig("sgl", "%", 190, 90, 86, 3);
 
@@ -165,7 +166,7 @@
         tag("TDAFP", 510, y + 20); m.lamp("tdp", 564, y + 22);
       }
       tag(k < 2 ? "電動 50%" : "タービン動 100%", 462, y - 34);
-      dig("ap" + k, "t/h", 614, y - 28, 84, 3);
+      dig("ap" + k, "t/h", 614, y - 33, 84, 3);
       m.strip("ap" + k, 614, y + 8, 84, "0", "250", "t/h");
     });
 
@@ -182,7 +183,7 @@
     SY.forEach(function (y, k) {
       p([[896, y], [1130, y]], C.feed, 6, false, [[0, 0.68]]);
       m.valve("afwD" + (k + 1), 960, y, "h", false, 9); tag("AFW-D" + (k + 1), 960, y - 28, "ca");
-      dig("af" + k, "t/h", 1018, y - 11, 78, 3);
+      dig("af" + k, "t/h", 1018, y - 33, 78, 3);
       sgBox(m, 1130, y, k + 1);
     });
   }
@@ -196,7 +197,7 @@
 
     // 低温側 → スプレイ弁 → 加圧器(y=62 にして傘と「スプレイ弁」の余白を確保)
     p([[28, 62], [308, 62], [308, 78]], C.cool, 6, false, [[0, 0.25]]);
-    tag("一次冷却材 低温側", 24, 72); dig("tcold", "℃", 28, 92, 84, 4, 1);
+    m.arrow(20, 62, "r", C.cool); tag("一次冷却材 低温側", 24, 72); dig("tcold", "℃", 28, 92, 84, 4, 1);
     m.valve("spray", 204, 62, "h", true, 8); tag("スプレイ弁", 204, 24, "ca");
     // 加圧器本体(丸み容器＋ヒータ記号＋パイロット灯＋水位/圧力)
     m.raw('<rect x="266" y="78" width="84" height="196" rx="26" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2.5"/>');
@@ -208,7 +209,7 @@
     // サージ管 → 高温側母管
     p([[308, 274], [308, 326]], C.cool, 8);
     p([[28, 326], [778, 326]], C.hot, 9, false, [[0, 0.14], [0, 0.65]]); m.arrow(792, 326, "r", C.hot); tag("SG へ", 772, 338, "ca");
-    tag("一次冷却材 高温側", 24, 338); dig("thot", "℃", 28, 356, 84, 4, 1);
+    m.arrow(20, 326, "r", C.hot); tag("一次冷却材 高温側", 24, 338); dig("thot", "℃", 28, 356, 84, 4, 1);
     note("平均温度", 412, 338); dig("tav", "℃", 412, 352, 84, 4, 1);
 
     // PORV 2 系列 → 逃がしタンク PRT
@@ -218,19 +219,17 @@
       m.valve("porv" + (k + 1), 548, y, "h", false, 9); tag("PORV-" + (k + 1), 548, y - 28, "ca");
     });
     m.box(648, 80, 166, 126, null, 2.5);
-    m.raw('<rect x="650" y="162" width="162" height="42" fill="#bfd0dc" opacity=".5"/>');
     tag("逃がしタンク", 731, 90, "eq ca"); tag("PRT", 731, 112, "ca");
     dig("prtp", "kPa", 688, 138, 86, 3);
 
     // 右ブロック: CVCS 抽出(低温側から) → 再生熱交換器 → VCT → 充てんポンプ → 充てん隔離弁(低温側へ)
     // 「抽出」「隔離弁」を弁の左側へ、「低温側から」を管の下側へ配置し EN/RU でも完全分離
     p([[866, 326], [920, 326], [920, 140], [1050, 140]], C.boron, 5, false, [[1, 0.5]]); m.arrow(858, 326, "r", C.boron); tag("低温側から", 848, 336);
-    m.valve("ltd", 920, 250, "v", false, 9); tag("抽出", 908, 236, "ra"); tag("隔離弁", 908, 252, "ra");
+    m.valve("ltd", 920, 250, "v", false, 9); tag("抽出隔離弁", 904, 243, "ra");
     m.box(890, 166, 60, 44, null, 2);
     m.raw('<path d="M900 176 H940 L900 188 H940 L900 200 H940" fill="none" stroke="#6c4f8a" stroke-width="1.3" opacity=".6"/>');
     tag("再生熱交換器", 958, 180);
     m.box(1050, 102, 166, 76, null, 2.5);
-    m.raw('<rect x="1052" y="138" width="162" height="38" fill="#cfc2dc" opacity=".5"/>');
     tag("体積制御タンク", 1133, 110, "eq ca"); tag("VCT", 1133, 132, "ca");
     p([[1133, 62], [1133, 102]], C.boron, 4); m.arrow(1133, 56, "d", C.boron); tag("補給", 1150, 56);
     p([[1133, 178], [1133, 366], [866, 366]], C.boron, 5, false, [[1, 0.6]]); m.arrow(856, 366, "l", C.boron); tag("低温側へ", 848, 376);
@@ -254,11 +253,11 @@
           ["sgp", "SG 圧力", { max: 10, major: 2, minor: 4, div: 1, unit: "MPa" }, "MPa", 3, 2]
         ],
         rec: { title: "主蒸気 記録計", plate: "21-29", series: [
-          ["tf", "主蒸気", 0, 8000, "#b8321f"], ["sgp", "SG 圧力", 0, 10, "#27407e"],
-          ["df", "ダンプ", 0, 4000, "#2f7a3e"], ["arv", "逃がし弁", 0, 4000, "#8a5a14"]
+          ["tf", "主蒸気", 0, 8000, "#b8321f", "t/h"], ["sgp", "SG 圧力", 0, 10, "#27407e", "MPa"],
+          ["df", "ダンプ", 0, 4000, "#2f7a3e", "t/h"], ["arv", "逃がし弁", 0, 4000, "#8a5a14", "t/h"]
         ] },
         valves: [["msiv1", "MSIV-1"], ["msiv2", "MSIV-2"], ["msiv3", "MSIV-3"], ["msiv4", "MSIV-4"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"]],
-        lamps: [["msivAll", "MSIV 全開", "rd"], ["arvAuto", "逃がし 自動", "gn"], ["p14", "P-14 隔離", "rd"], ["tgRun", "TG 運転", "rd"]],
+        lamps: [["msivAll", "MSIV 全開", "rd"], ["arvAuto", "逃がし 自動", "gn"], ["p14", "P-14 隔離", "rd"], ["tgRun", "TG 運転", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "調節弁・隔離状態", rightPlate: "21-25", secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "msByp", "msDrn", "arvB1", "arvB2", "arvB3", "arvB4"] },
       { name: "主給水", short: "主給水", plate: "22-21", grp: "T", dialTitle: "主給水 計器", build: pFeed, ma: ["fw"], seams: [502, 856],
         dials: [
@@ -268,12 +267,12 @@
           ["sgl", "SG 水位", { max: 150, major: 50, minor: 5, div: 1, unit: "%" }, "%", 3]
         ],
         rec: { title: "主給水 記録計", plate: "22-29", series: [
-          ["fwt", "給水", 0, 8000, "#b8321f"], ["sgl", "SG 水位", 0, 150, "#27407e"],
-          ["fp0", "MFP-1", 0, 5000, "#2f7a3e"], ["fp1", "MFP-2", 0, 5000, "#8a5a14"]
+          ["fwt", "給水", 0, 8000, "#b8321f", "t/h"], ["sgl", "SG 水位", 0, 150, "#27407e", "%"],
+          ["fp0", "MFP-1", 0, 5000, "#2f7a3e", "t/h"], ["fp1", "MFP-2", 0, 5000, "#8a5a14", "t/h"]
         ] },
-        valves: [["fiv1", "FIV-1"], ["fiv2", "FIV-2"], ["fiv3", "FIV-3"], ["fiv4", "FIV-4"], ["mfv1", "MFV-1"], ["mfv2", "MFV-2"]],
+        valves: [["fiv1", "FIV-1"], ["fiv2", "FIV-2"], ["fiv3", "FIV-3"], ["fiv4", "FIV-4"], ["mfv1", "MFV-1"], ["mfv2", "MFV-2"], ["fwVent", "ベント弁", "span2"]],
         lamps: [["fivAll", "FIV 全開", "rd"], ["mfpRun", "MFP 運転", "rd"], ["fwAuto", "給水 自動", "gn"], ["p14", "P-14 隔離", "rd"]],
-        rightTitle: "調節弁・給水状態", rightPlate: "22-25", secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "mfv1", "mfv2", "fiv1", "fiv2", "fiv3", "fiv4"] },
+        rightTitle: "調節弁・給水状態", rightPlate: "22-25", secValves: ["fwpS1", "fwpD1", "fwpS2", "fwpD2", "mfv1", "mfv2", "fwVent", "fiv1", "fiv2", "fiv3", "fiv4"] },
       { name: "補助給水", short: "補助給水", plate: "23-21", grp: "T", dialTitle: "補助給水 計器", build: pAfw, ma: [], seams: [388, 854],
         dials: [
           ["afw", "補助給水", { max: 500, major: 100, minor: 5, div: 1, unit: "t/h" }, "t/h", 3],
@@ -282,8 +281,8 @@
           ["fwt", "給水", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4]
         ],
         rec: { title: "補助給水 記録計", plate: "23-29", series: [
-          ["sgl", "SG 水位", 0, 150, "#b8321f"], ["sgp", "SG 圧力", 0, 10, "#27407e"],
-          ["afw", "補助給水", 0, 500, "#2f7a3e"], ["fwt", "給水", 0, 8000, "#8a5a14"]
+          ["sgl", "SG 水位", 0, 150, "#b8321f", "%"], ["sgp", "SG 圧力", 0, 10, "#27407e", "MPa"],
+          ["afw", "補助給水", 0, 500, "#2f7a3e", "t/h"], ["fwt", "給水", 0, 8000, "#8a5a14", "t/h"]
         ] },
         valves: [["afwTs", "蒸気入口弁", "span2"], ["afwD1", "SG-1 出口弁"], ["afwD2", "SG-2 出口弁"], ["afwD3", "SG-3 出口弁"], ["afwD4", "SG-4 出口弁"]],
         lamps: [["afwOut", "出口弁 全開", "rd"], ["cstOk", "CST 正常", "gn"], ["sgLo", "SG水位 低", "am"], ["mfwLost", "主給水 喪失", "rd"], ["tdOpen", "TD弁 開", "rd"], ["afwRun", "AFW 運転", "rd"]],
@@ -296,8 +295,8 @@
           ["tav", "平均温度", { max: 400, major: 100, minor: 5, div: 1, unit: "℃" }, "℃", 3]
         ],
         rec: { title: "加圧器・CVCS 記録計", plate: "24-29", series: [
-          ["pzp", "一次圧力", 0, 20, "#b8321f"], ["pzl", "加圧器水位", 0, 100, "#27407e"],
-          ["tav", "平均温度", 0, 400, "#2f7a3e"], ["bor", "ホウ素", 0, 2500, "#8a5a14"]
+          ["pzp", "一次圧力", 0, 20, "#b8321f", "MPa"], ["pzl", "加圧器水位", 0, 100, "#27407e", "%"],
+          ["tav", "平均温度", 0, 400, "#2f7a3e", "℃"], ["bor", "ホウ素", 0, 2500, "#8a5a14", "ppm"]
         ] },
         valves: [["porvB1", "PORV 元弁 1"], ["porv1", "PORV-1"], ["porvB2", "PORV 元弁 2"], ["porv2", "PORV-2"], ["ltd", "抽出隔離弁"], ["chg", "充てん隔離弁"]],
         lamps: [["blkOpen", "元弁 全開", "rd"], ["porvShut", "PORV 閉", "gn"], ["ltdOpen", "抽出 開", "rd"], ["chgOpen", "充てん 開", "rd"], ["htrOn", "ヒータ 入", "am"], ["sprOn", "スプレイ 作動", "am"]],
@@ -389,6 +388,9 @@
       ind.chgOpen = sim.pvPos("chg") > 0.95;
       ind.htrOn = P.htr;
       ind.sprOn = (st.pressurizerSprayFrac || 0) > 0.05;
+      ind.thAlm = !!(sim._pw && sim._pw.ms && sim._pw.ms.therm);
+      PPValves.warmVals(D, sim._pw && sim._pw.ms, n);
+      V.fwVent = v("fwVent"); D.fill = String(Math.round(100 * (1 - (sim._fill ? sim._fill.a : 0))));
       return { d: D, m: Mm, s: S, v: V, p: P, dial: dial, ind: ind };
     }
   };

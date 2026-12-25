@@ -1,5 +1,5 @@
 /* 6号機の手順書(docs/html/*-vver1200.html)が盤と合っているか。node tools/test_manual_vver1200.js
- *  - 警報処置手順書 01〜25 の題・並び・窓の位置が主操作盤の警報窓(vver1200/vver1200-ui.js の ALARMS)と、26〜28 の題がほかの盤の警報窓と同じ
+ *  - 警報処置手順書 01〜31 の題・並び・窓の位置が主操作盤の警報窓(vver1200/vver1200-ui.js の ALARMS)と、32〜34 の題がほかの盤の警報窓と同じ
  *  - 文中の盤の番号が、6号機の画面・部品のどこかにある(部品が 1 から数えて作る番号も含む)
  *  - 文書番号のつなぎ先の頁・「手順 k」の指し先がある・6号機の盤が手順書の窓を読み込んでいる */
 "use strict";
@@ -7,14 +7,14 @@ const fs = require("fs"), path = require("path"), B = path.join(__dirname, "..")
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
 const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-vver1200.html`));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/\u00a0/g, " "), sq = s => s.replace(/\s/g, "");
-const src = rd("vver1200/index.html"), ui = rd("vver1200/vver1200-ui.js"), tabs = rd("vver1200/vver1200-tabs.js").replace(/PPSHold\.panel\(/g, "/*>13-91<*/ PPSHold.panel("), all = src + ui + tabs;
+const src = rd("vver1200/index.html"), ui = rd("vver1200/vver1200-ui.js"), tabs = rd("vver1200/vver1200-tabs.js").replace(/PPSHold\.panel\(/g, "/*>13-91<*/ PPSHold.panel("), all = src + ui + tabs + rd("vver1200/vver1200-pipe.js") + rd("js/ia-page.js");
 // 警報
 const ann = [...ui.match(/var ALARMS = \[([^]*?)\n  \];/)[1].matchAll(/\['(\w+)', '([^']+)'\]/g)].map(m => sq(m[2]));
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1])));
-ok(ann.length === 25 && wd.length === 28, `主操作盤の警報窓 ${ann.length} 枚・手順書 ${wd.length} 文書`);
+ok(ann.length === 31 && wd.length === 34, `主操作盤の警報窓 ${ann.length} 枚・手順書 ${wd.length} 文書`);
 const dif = ann.map((n, i) => n === wd[i] ? "" : `ARP-VVER1200-${String(i + 1).padStart(2, "0")} 盤「${n}」 手順書「${wd[i]}」`).filter(Boolean); ok(!dif.length, "警報窓の題と並び " + dif.join(" "));
-const at = txt(H.alarm).match(/主操作盤 12-01\s*\d 段 \d 列/g) || [], pos = at.slice(0, 25).map((s, i) => { const m = s.match(/(\d) 段 (\d) 列/); return (m[1] - 1) * 5 + +m[2] === i + 1; }); ok(pos.length === 25 && pos.every(Boolean), "警報窓の位置(5 列)");
-const rest = wd.slice(25).flatMap(s => s.split("・")), nm = sq(all); ok(rest.every(n => nm.includes(n)), "ほかの盤の警報の名前 " + rest.filter(n => !nm.includes(n)).join(" "));
+const at = txt(H.alarm).match(/主操作盤 12-01\s*\d 段 \d 列/g) || [], pos = at.slice(0, 31).map((s, i) => { const m = s.match(/(\d) 段 (\d) 列/); return (m[1] - 1) * 7 + +m[2] === i + 1; }); ok(pos.length === 31 && pos.every(Boolean), "警報窓の位置(7 列)");
+const rest = wd.slice(31).flatMap(s => s.split("・")), nm = sq(all); ok(rest.every(n => nm.includes(n)), "ほかの盤の警報の名前 " + rest.filter(n => !nm.includes(n)).join(" "));
 // 盤の番号。部品が「'13-4' + (j + 2)」の形で作る番号は、頭が合えばよい
 const pre = [...all.matchAll(/'(\d\d-\d)' ?\+/g)].map(m => m[1]), tags = new Map();
 for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(?<![\dA-Z-])(\d\d-(?:\d[A-L]|\d\d?))(?![\d-])/g)) tags.set(m[1], k);

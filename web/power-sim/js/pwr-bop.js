@@ -291,7 +291,7 @@
       ccwV: 1, swV: 1
     };
     this.xvT = {};
-    this._xvDead = { cp: [0, 0, 0], cw: [0, 0, 0], siDry: 0 };
+    this._xvDead = { siDry: 0 };
 
     // ---- 7. 記録・保守・故障・収支 ----
     this.broken = {};
@@ -333,18 +333,18 @@
     if (this.msgs.length > 50) this.msgs.shift();
     if (this.sim && this.sim._event) this.sim._event('BOP', txt);
   };
-  PwrBOP.prototype._reportFault = function (eq, what) {
+  PwrBOP.prototype._reportFault = function (eq, what, name, dur) {
     this.broken[eq] = true;
     var existing = this.reports.some(function (r) { return r.eq === eq && r.st !== 'done'; });
     if (!existing) {
       this.repSeq++;
       this.reports.unshift({
         id: this.repSeq, t: this.sim.t, eq: eq,
-        name: EQUIP[eq] || eq, what: what || '機器異常', st: 'new', left: 0
+        name: name || EQUIP[eq] || eq, what: what || '機器異常', st: 'new', left: 0, dur: dur || 0
       });
       if (this.reports.length > 12) this.reports.pop();
     }
-    this._msg((EQUIP[eq] || eq) + ': ' + (what || '故障'));
+    this._msg((name || EQUIP[eq] || eq) + ': ' + (what || '故障'));
   };
 
   // ---- 外部ラッパー step: sim.step の前後で物理とインターロックを完全統合 ----
@@ -432,9 +432,10 @@
       powerLost: this._xvPowerLost(id), stuck: false
     };
   };
+  PwrBOP.prototype._pumpBad = function (key) { var g = this.sim._pg; return !!(g && g[key] && g[key].broken); };
   PwrBOP.prototype._stepXv = function (h) {
     if (!this.xvT) this.xvT = {};
-    if (!this._xvDead) this._xvDead = { cp: [0, 0, 0], cw: [0, 0, 0], siDry: 0 };
+    if (!this._xvDead) this._xvDead = { siDry: 0 };
     var self = this, cd = this.cond, tb = this.tb, sf = this.safe;
     Object.keys(this.xvT).forEach(function (k) {
       var to = self.xvT[k]; if (to == null) return;
@@ -448,18 +449,15 @@
       if (k === 'sgbdV') self.sgbd.open = self.xv.sgbdV > 0.05;
       if (k === 'accV') sf.accIsoOpen = self.xv.accV > 0.05;
     });
-    // CP / CWP 吐出弁閉での締切運転過熱保護
-    for (var i = 0; i < 3; i++) {
-      if (this.cp[i].run && (this.xv['cp' + (i + 1)] || 0) < 0.08) {
-        this._xvDead.cp[i] += h;
-        if (this._xvDead.cp[i] > 90) { this.cp[i].run = false; this._xvDead.cp[i] = 0; this._reportFault('cp', 'CP-' + (i + 1) + ' 締切過熱トリップ (出口弁閉)'); }
-      } else this._xvDead.cp[i] = Math.max(0, this._xvDead.cp[i] - h * 2);
-    }
-    for (var j = 0; j < 2; j++) {
-      if (cd.cw[j].run && (this.xv['cw' + (j + 1)] || 0) < 0.08) {
-        this._xvDead.cw[j] += h;
-        if (this._xvDead.cw[j] > 90) { cd.cw[j].run = false; this._xvDead.cw[j] = 0; this._msg('CWP-' + (j + 1) + ' 締切過熱トリップ (吐出弁閉)'); }
-      } else this._xvDead.cw[j] = Math.max(0, this._xvDead.cw[j] - h * 2);
+    // CP / CWP: 吐出弁を閉じたまま回すと締切運転の過熱、ホットウェルが極端に低いまま回すとキャビテーションで壊れる (計算は pipe-valves.js の stepPumpGuard)
+    var PVG = global.PPValves || (typeof require === 'function' ? require('./plants/pipe-valves.js') : null);
+    var pg = function (c, key, xv, nm, low) {
+      PVG.stepPumpGuard(self.sim, key, h, { run: c.run, disch: self.xv[xv] || 0, headOk: !low, cavSec: 20, deadSec: 120, name: nm, onBreak: function () { c.run = false; } });
+      if (c.run && self._pumpBad(key)) c.run = false;
+    };
+    if (PVG) {
+      this.cp.forEach(function (c, k) { pg(c, 'cp' + (k + 1), 'cp' + (k + 1), '復水ポンプ CP-' + (k + 1), self.hw.level < -370); });
+      cd.cw.forEach(function (c, k) { pg(c, 'cw' + (k + 1), 'cw' + (k + 1), '循環水ポンプ CWP-' + (k + 1), false); });
     }
     // 安全注入(SI)運転中に RWST/サンプ両方閉 → 空運転キャビテーション警報・停止
     if (this.sim.siCmd && (this.xv.rwstV || 0) < 0.08 && (this.xv.sumpV || 0) < 0.08) {
@@ -888,8 +886,10 @@
     if (st.afwFlowFrac > 0) for (var ci = 0; ci < 2; ci++) this.cst[ci] = Math.max(0, this.cst[ci] - st.afwFlowFrac * F_STEAM_TPH / 3600 * h / 1800);
     if (this.cst[0] + this.cst[1] < 0.04 && !this._cstMsg) { this._cstMsg = true; this._msg('復水貯蔵タンク 空: 補助給水 停止'); }
     if (this.cst[0] + this.cst[1] > 0.1) this._cstMsg = false;
+    var drnTph = (this.sim.drnFlowFrac || 0) * F_STEAM_TPH;   // 主蒸気管のドレンから抜けた分は、復水貯蔵タンクから補う
+    if (drnTph > 0) for (ci = 0; ci < 2; ci++) this.cst[ci] = Math.max(0, this.cst[ci] - drnTph / 3600 * h / 1800);
     var cpRun = this.cp.filter(function (c, i) { return c.run && this.xv['cp' + (i + 1)] > 0.1; }, this).length;
-    if (this.hw.auto) this.hw.valve = clamp((-this.hw.level) / 300 + 0.15, 0, 1);
+    if (this.hw.auto) this.hw.valve = clamp((-this.hw.level) / 300 + 0.15 + drnTph / 450, 0, 1);
     var makeupTph = (this.cst[0] + this.cst[1] > 0.08) ? this.hw.valve * 450 : 0;
     var cpFlowTph = cpRun > 0 ? Math.min(cpRun * 3600, Math.max(feedTph, 300) * (this.da.level < 2.6 ? 1.05 : 0.7)) : 0;
     if (this.hw.level < -360) cpFlowTph = 0;
@@ -1057,6 +1057,12 @@
 
   // ---- 保守・修理・収支・警報履歴・自動巻き戻し ----
   PwrBOP.prototype._stepMaintenanceAndFinance = function (st, h) {
+    // 弁の故障を現場報告へ (js/plants/pipe-valves.js)
+    var PVM = global.PPValves || (typeof require === 'function' ? require('./plants/pipe-valves.js') : null), self = this;
+    if (PVM && this.sim.pvFaults) {
+      this.sim.pvMalf = !!this.malfunctions;
+      PVM.linkMaint(this.sim, { broken: this.broken, reports: this.reports, report: function (eq, nm, msg, dur) { self._reportFault(eq, msg, nm, dur); } });
+    }
     // 修理タイマー進行
     this.reports.forEach(function (r) {
       if (r.st === 'fixing') {
@@ -1064,7 +1070,7 @@
         if (r.left <= 0) {
           r.st = 'done';
           delete this.broken[r.eq];
-          this._msg((EQUIP[r.eq] || r.eq) + ': 復旧完了');
+          this._msg((r.name || EQUIP[r.eq] || r.eq) + ': 復旧完了');
         }
       }
     }, this);
@@ -1222,6 +1228,7 @@
     if ((m = /^cp-(start|stop)-(1|2|3)$/.exec(name))) {
       var ci = +m[2] - 1;
       if (m[1] === 'start' && !this._byp('cp') && this.hw.level < -280) return 'ホットウェル水位低 (>-280mm 必要)';
+      if (m[1] === 'start' && this._pumpBad('cp' + m[2])) return '故障中 (修理要)';
       this.cp[ci].run = m[1] === 'start';
       if (this.cp[ci].run) this.xv['cp' + (ci + 1)] = 1;
       return true;
@@ -1274,7 +1281,7 @@
     if (name === 'msr-on') { tb.msrOn = true; this.xv.msrV = 1; return true; }
     if (name === 'msr-off') { tb.msrOn = false; this.xv.msrV = 0; return true; }
     if ((m = /^cw-(start|stop)-(1|2|3)$/.exec(name))) {
-      var wi = +m[2] - 1; cd.cw[wi].run = m[1] === 'start';
+      var wi = +m[2] - 1; if (m[1] === 'start' && this._pumpBad('cw' + m[2])) return '故障中 (修理要)'; cd.cw[wi].run = m[1] === 'start';
       if (cd.cw[wi].run) this.xv['cw' + (wi + 1)] = 1;
       return true;
     }
@@ -1384,7 +1391,7 @@
       this.reports.forEach(function (r) { if (r.id === rid && r.st === 'new') rep = r; });
       if (!rep) this.reports.forEach(function (r) { if (r.st === 'new' && !rep) rep = r; });
       if (!rep) return '未対応報告なし';
-      rep.st = 'fixing'; rep.left = REPAIR_T[rep.eq] || 2400;
+      rep.st = 'fixing'; rep.left = rep.dur || REPAIR_T[rep.eq] || 2400;
       this.money.repair += 450; this.money.bal -= 450;
       this._msg('作業依頼発行: ' + rep.name); return true;
     }

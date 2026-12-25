@@ -391,9 +391,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       <div class="sect" id="recSect">
         <div class="secthead"><span class="tag">記録計</span><span class="tag y">62-03</span>
           <span style="margin-left:auto;display:flex;gap:5px">
-            <span class="penchip"><i style="background:#1d1f20"></i>GT出力</span>
-            <span class="penchip"><i style="background:#2050a0"></i>ST出力</span>
-            <span class="penchip"><i style="background:#b03024"></i>合計</span>
+            <span class="penchip recleg"><i style="background:#1d1f20"></i>GT出力</span>
+            <span class="penchip recleg"><i style="background:#2050a0"></i>ST出力</span>
+            <span class="penchip recleg"><i style="background:#b03024"></i>合計</span>
           </span></div>
         <div id="recCase"><canvas id="recCanvas" width="424" height="118"></canvas></div>
       </div>
@@ -830,6 +830,7 @@ function render(){
 /* ---------- 記録計 ---------- */
 const ctx=$("recCanvas").getContext("2d");
 function drawRec(){
+  if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend($("recCanvas"), hist.t.map((t,i)=>({t:t,a:hist.gt[i],b:hist.st[i],c:hist.tot[i]})), [{ label: "GT", color: "#1d1f20", lo: 0, hi: 1000, unit: "MW", get: function (p) { return p.a; } }, { label: "ST", color: "#2050a0", lo: 0, hi: 1000, unit: "MW", get: function (p) { return p.b; } }, { label: "合計", color: "#b03024", lo: 0, hi: 1000, unit: "MW", get: function (p) { return p.c; } }], 900);
   const W=424,H=118;ctx.fillStyle="#f0ead2";ctx.fillRect(0,0,W,H);
   ctx.strokeStyle="rgba(120,110,80,.35)";ctx.lineWidth=1;
   for(let x=0;x<W;x+=22){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
@@ -1199,6 +1200,7 @@ new MutationObserver(ms=>{
 })();
 </script>
 <script src="../js/mimic.js"></script>
+<script src="../js/ia-page.js"></script>
 <script src="../js/gtcc-sysdiag.js"></script>
 <script src="../js/gtcc-pipe.js"></script>
 <script src="../js/plant-pipe.js"></script>

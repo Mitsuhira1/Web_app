@@ -19,7 +19,7 @@ const I18N={
 "分離器圧力":"SEPARATOR PRESS","分離器水位":"SEPARATOR LEVEL","分離器温度":"SEPARATOR TEMP","制御棒":"CONTROL RODS",
 "原子炉出力":"REACTOR POWER","原子炉出力高 (>110%)":"REACTOR POWER HI (>110%)","反応度":"REACTIVITY","台 運転":"UNITS RUNNING",
 "合計":"TOTAL","周期 T":"PERIOD T","圧力":"PRESS","圧力 高":"PRESS HI","定格":"RATED","定格運転中":"AT RATED POWER",
-"崩壊熱":"DECAY HEAT","弁 ＋":"VLV +","弁 －":"VLV -","引抜":"WITHDRAW","復帰":"RESET","復水器真空":"COND VACUUM",
+"崩壊熱":"DECAY HEAT","過トルク":"OVERTORQUE","現場員":"FIELD CREW","出動":"SEND","空気圧縮機":"AIR COMPRESSORS","弁 ＋":"VLV +","弁 －":"VLV -","引抜":"WITHDRAW","復帰":"RESET","復水器真空":"COND VACUUM",
 "循環流量":"CIRC FLOW","手動":"MANUAL","指示":"INDICATION","挿入":"INSERT","時刻":"TIME","本":"RODS",
 "棒位置":"ROD POSITION","棒位置 セルシン":"ROD POSITION (SELSYN)","気水分離器圧力高":"SEPARATOR PRESS HI",
 "気水分離器水位低 (見かけ)":"SEPARATOR LEVEL LO (APPARENT)","水位 低低":"LEVEL LO-LO","流量 低":"FLOW LO","温度 高":"TEMP HI",

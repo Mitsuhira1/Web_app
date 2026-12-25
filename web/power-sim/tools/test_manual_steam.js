@@ -22,7 +22,7 @@ ok(defs.length === 18 && own.length === 12 && !lost.length, `警報履歴だけ�
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('class="bop-view', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
 const ids = [...html.matchAll(/id="view-(\w+)"/g)].map(m => m[1]), firstBop = html.search(/<section class="bop-view/);
 const names = { "燃焼": "31-21", "ボイラ": "35-21", "タービン": "53-01", "排煙": "65-01", "記録": "71-01" }, PAN = {};
-Object.entries(names).forEach(([k, no]) => { PAN[k] = ids.map(view).find(s => s.includes(">" + no + "<") && !s.includes('id="alarms"')) || ""; }); PAN["系統"] = pipe;
+Object.entries(names).forEach(([k, no]) => { PAN[k] = ids.map(view).find(s => s.includes(">" + no + "<") && !s.includes('id="alarms"')) || ""; }); PAN["系統"] = pipe + rd("js/ia-page.js");
 // 目盛りつきの操作部品は、画面が開いた時に PPSMA.add で盤に入る
 const ma = [...html.matchAll(/^PPSMA\.add\(\{ id: "\w+"[^\n]*? tag: "([^"]+)"/gm)].map(m => m[1]); PAN["燃焼"] += ma.filter(t => /^34-/.test(t)); PAN["タービン"] += ma.filter(t => /^53-/.test(t));
 const main = html.slice(html.indexOf('id="simStage"'), firstBop) + ma.filter(t => t === "41-02"); let prev = "", end = -1; const seen = new Set(), miss = new Set();

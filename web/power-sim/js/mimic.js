@@ -22,7 +22,7 @@
   function Mimic(W, H, opt) {
     opt = opt || {};
     var L = { base: "", overPipe: "", gaps: "", over: "", arrows: "", tiles: "", top: "" }, ov = [], seams = opt.seams || [];
-    var VAL = {};
+    var VAL = {}, ends = [];
     var m = { W: W, H: H, C: C, BG: BG, INK: INK, TURB: TURB, seg: [], pipes: [], arw: [], valves: VAL };
     // 配管。arr = [[区間の番号, 位置 0〜1], ...] に流れの向きの三角
     m.pipe = function (pts, c, w, top, arr) {
@@ -80,7 +80,6 @@
       if (ctl) act = dir === "h" ? '<path d="M0 -' + (r + 1) + " V-" + (r + 7) + '" stroke="' + INK + '" stroke-width="1.4"/><path d="M-7 -' + (r + 7) + " A7 5 0 0 1 7 -" + (r + 7) + ' Z" fill="none" stroke="' + INK + '" stroke-width="1.3"/>'
         : '<path d="M-' + (r + 1) + " 0 H-" + (r + 7) + '" stroke="' + INK + '" stroke-width="1.4"/><path d="M-' + (r + 7) + " -7 A5 7 0 0 0 -" + (r + 7) + ' 7 Z" fill="none" stroke="' + INK + '" stroke-width="1.3"/>';
       L.tiles += '<g class="vt is-c" data-vt="' + id + '"' + (ctl ? ' data-ctl="1"' : '') + ' transform="translate(' + x + " " + y + ')">' + act
-        + '<rect class="vt-sel" x="-' + (r + 4.5) + '" y="-' + (r + 4.5) + '" width="' + (2 * r + 9) + '" height="' + (2 * r + 9) + '" fill="none" stroke="#ffd23a" stroke-width="2" stroke-dasharray="4 2" opacity="0"/>'
         + '<rect x="-' + (r + 1.5) + '" y="-' + (r + 1.5) + '" width="' + (2 * r + 3) + '" height="' + (2 * r + 3) + '" fill="#4a4e49"/><rect x="-' + r + '" y="-' + r + '" width="' + (2 * r) + '" height="' + (2 * r) + '" fill="#151715"/>'
         + '<g class="vt-cap">' + along.map(function (a) { return tri(a, "lo"); }).join("") + across.map(function (a) { return tri(a, "lc"); }).join("")
         + '<path d="M-' + i.toFixed(1) + " -" + i.toFixed(1) + " L" + i.toFixed(1) + " " + i.toFixed(1) + " M" + i.toFixed(1) + " -" + i.toFixed(1) + " L-" + i.toFixed(1) + " " + i.toFixed(1) + '" stroke="#151715" stroke-width="1.4"/></g></g>';
@@ -91,7 +90,7 @@
         : dir === "l" ? '<path d="M4 -5 L4 5 L-4 0 Z M-5 -5 V5" fill="' + INK + '" stroke="' + INK + '" stroke-width="1.3"/>'
         : dir === "u" ? '<path d="M-5 4 L5 4 L0 -4 Z M-5 -5 H5" fill="' + INK + '" stroke="' + INK + '" stroke-width="1.3"/>'
         : '<path d="M-4 -5 L-4 5 L4 0 Z M5 -5 V5" fill="' + INK + '" stroke="' + INK + '" stroke-width="1.3"/>';
-      L.over += '<g transform="translate(' + x + " " + y + ')"><rect x="-7" y="-7" width="14" height="14" fill="' + BG + '"/>' + t + "</g>";
+      L.over += '<g transform="translate(' + x + " " + y + ')"><rect x="-8" y="-8" width="16" height="16" fill="#e9e8e0" stroke="' + INK + '" stroke-width="1.5"/>' + t + "</g>";
     };
     // ポンプ(丸と三角。dir = 吐出しの向き d/u/l/r)
     m.pump = function (x, y, r, dir) {
@@ -112,7 +111,9 @@
         + '<rect x="-10" y="-10" width="20" height="20" fill="#4a4e49"/><rect x="-8.5" y="-8.5" width="17" height="17" fill="#151715"/>'
         + '<polygon class="dl-ar" points="' + pts + '"/></g>';
     };
-    m.drum = function (x, y, w, h) { L.over += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + h / 2 + '" fill="' + BG + '" stroke="' + INK + '" stroke-width="2"/>'; };
+    m.drum = function (x, y, w, h) { L.over += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + Math.min(w, h) / 2 + '" fill="' + BG + '" stroke="' + INK + '" stroke-width="2"/>'; };
+    // 屋外の貯蔵タンク(円すい屋根の立形タンクの図面記号)
+    m.tank = function (x, y, w, h) { L.over += '<path d="M' + x + " " + (y + 12) + " L" + (x + w / 2) + " " + y + " L" + (x + w) + " " + (y + 12) + " V" + (y + h) + " H" + x + " Z M" + x + " " + (y + 12) + " H" + (x + w) + '" fill="' + BG + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>'; };
     m.box = function (x, y, w, h, fill, sw) { L.over += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (fill || BG) + '" stroke="' + INK + '" stroke-width="' + (sw || 2) + '"/>'; };
     // 煙突(制御盤ミミック盤の単色図記号: 外筒・開放頂部フランジ・破線内筒・基準底線・煙道フランジ記号・大気放出矢印)
     m.stack = function (cx, yTop, yBot, wTop, wBot, opt) {
@@ -151,7 +152,9 @@
     m.under = function (s) { L.under = (L.under || "") + s; };   // 配管より下に描く物 (中を配管が通る容器など)
     m.raw = function (s, top) { if (top) L.top += s; else L.over += s; };
     // 他の系統へ(配管の端の三角)
+    // 三角と配管の端の間にすき間を残さない: 同じ色の配管の端が近くにあれば、出る矢印は三角の底まで、入る矢印は三角の先まで配管を伸ばす
     m.arrow = function (x, y, dir, c) {
+      ends.push({ x: x, y: y, dir: dir, c: c });
       var p = { l: "M" + x + " " + y + " l8 -6 v12 Z", r: "M" + x + " " + y + " l-8 -6 v12 Z", u: "M" + x + " " + y + " l-6 8 h12 Z", d: "M" + x + " " + y + " l-6 -8 h12 Z" }[dir];
       L.over += '<path d="' + p + '" fill="' + c + '"/>';
     };
@@ -172,15 +175,36 @@
     // 横長の指示計: lo〜hi の目盛り。red = 赤い帯の始まり(0〜1)。redLo = 左端の赤い帯の終わり(0〜1)
     m.strip = function (key, x, y, w, lo, hi, unit, red, redLo) {
       w = w || 62;
-      ov.push('<span class="strip mm-sm" style="left:' + x + "px;top:" + y + "px;width:" + w + 'px"><span class="bar"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i>'
+      var wide = w >= 100, N = wide ? 20 : 10, t = "", mid = (parseFloat(lo) + parseFloat(hi)) / 2;
+      for (var i = 0; i <= N; i++) t += '<i class="' + (i % (N / 2) === 0 ? "mj" : i % (N / (wide ? 4 : 2)) === 0 ? "md" : "") + '" style="left:' + (i / N * 100) + '%"></i>';
+      ov.push('<span class="strip mm-sm" data-nolang style="left:' + x + "px;top:" + y + "px;width:" + w + 'px"><span class="bar">'
         + (redLo != null ? '<span class="rz" style="left:0;width:' + (redLo * 100) + '%"></span>' : "")
-        + (red != null ? '<span class="rz" style="left:' + (red * 100) + '%;right:0"></span>' : "") + '<span class="mk" data-mmm="' + key + '" style="left:0%"></span></span>'
-        + '<span class="sc"><b>' + esc(lo) + "</b><b>" + esc(hi) + "</b><small>" + esc(unit || "") + "</small></span></span>");
+        + (red != null ? '<span class="rz" style="left:' + (red * 100) + '%;right:0"></span>' : "") + t + '<span class="mk" data-mmm="' + key + '" style="left:0%"></span></span>'
+        + '<span class="sc"><b>' + esc(lo) + "</b><b>" + esc(hi) + "</b>" + (wide && isFinite(mid) ? "<b>" + String(+mid.toFixed(2)) + "</b>" : "") + '<small style="left:' + (wide ? 74 : 50) + '%">' + esc(unit || "") + "</small></span></span>");
     };
     m.lamp = function (key, x, y) { ov.push('<span class="mm-lp" data-mms="' + key + '" style="left:' + x + "px;top:" + y + 'px"><i class="r"></i><i class="g"></i></span>'); };
     // 単色パイロットランプ(火炎・着火・ヒータ・クラッチなど。色は変えず点灯/消灯のみ)
     m.pilot = function (key, x, y, col) { ov.push('<span class="mm-pt pt-' + (col || "a") + '" data-mmp="' + key + '" style="left:' + x + "px;top:" + y + 'px"><i></i></span>'); };
+    function joinArrows() {
+      ends.forEach(function (A) {
+        var hz = A.dir === "l" || A.dir === "r", sg = (A.dir === "r" || A.dir === "d") ? 1 : -1, best = null, bd = 24;
+        m.pipes.forEach(function (o) {
+          if (o.c !== A.c) return;
+          [0, o.pts.length - 1].forEach(function (k) {
+            var e = o.pts[k], off = hz ? Math.abs(e[1] - A.y) : Math.abs(e[0] - A.x), d = hz ? e[0] - A.x : e[1] - A.y;
+            var n = o.pts[k === 0 ? 1 : k - 1], along = hz ? Math.abs(n[1] - e[1]) < 0.6 : Math.abs(n[0] - e[0]) < 0.6;
+            if (off < 0.6 && along && Math.abs(d) < bd) { bd = Math.abs(d); best = { o: o, k: k, inn: (hz ? n[0] - e[0] : n[1] - e[1]) * sg > 0 }; }
+          });
+        });
+        if (!best) return;
+        // inn = 三角の向く先へ配管が続く(入る矢印)。端には太さの半分の四角い端が付く
+        var h = best.o.w / 2, t = best.inn ? -3 + h : -7 - h, p = best.o.pts[best.k] = best.o.pts[best.k].slice();
+        if (hz) p[0] = A.x + sg * t; else p[1] = A.y + sg * t;
+      });
+      ends.length = 0;
+    }
     m.html = function () {
+      joinArrows();
       var sv = seams.map(function (x) { return '<path d="M' + x + " 0 V" + H + '" stroke="' + SEAM + '" stroke-width="1"/>'; }).join("");
       var screws = [0].concat(seams, [W]).map(function (x) {
         return [x - 7, x + 7].filter(function (q) { return q > 0 && q < W; }).map(function (q) {
@@ -233,72 +257,160 @@
       n: function (k, sd, tau) { var x = X[k] || 0; if (dt > 0) { var a = Math.exp(-dt / tau); x = x * a + Math.sqrt(1 - a * a) * gauss(); } X[k] = x; return x * sd; }
     };
   }
-  // 帯記録紙トレンド記録計(配管操作タブの下段コンソール用。模擬時間で最大 20 分間を保持し、クリーム紙に 4 色ペンで描く)
-  function Recorder(series) {
-    var SPAN = 1200, buf = [], lastT = null;
+  /* 系統盤の記録計(模擬時間で最大 20 分)。series = [[キー, 名前, 下限, 上限, 色, 単位], ...]。span = 画面に出る長さ(秒) */
+  function Recorder(series, opt) {
+    opt = opt || {};
+    var SPAN = opt.span || 1200, buf = [], lastT = null;
     function reset() { buf = []; lastT = null; }
     function push(t, vals) {
       if (t == null || isNaN(t)) return;
       if (lastT != null && (t < lastT - 0.01 || t - lastT > 3600)) reset();
-      var v = series.map(function (s) {
-        var x = vals && vals[s[0]];
-        return typeof x === "number" && isFinite(x) ? x : s[2];
-      });
+      var v = series.map(function (s) { var x = vals && vals[s[0]]; return typeof x === "number" && isFinite(x) ? x : s[2]; });
       if (!buf.length || t - buf[buf.length - 1].t >= 2) {
         buf.push({ t: t, v: v });
         while (buf.length > 2 && t - buf[0].t > SPAN + 30) buf.shift();
-      } else {
-        buf[buf.length - 1] = { t: t, v: v };
-      }
+      } else buf[buf.length - 1] = { t: t, v: v };
       lastT = t;
     }
-    function draw(cv) {
-      if (!cv || !cv.clientWidth || !cv.clientHeight) return;
-      var dpr = 2, W = cv.clientWidth * dpr, H = cv.clientHeight * dpr;
-      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-      var ctx = cv.getContext("2d");
-      ctx.fillStyle = "#f3eedc";
-      ctx.fillRect(0, 0, W, H);
-      var padL = 7 * dpr, padR = 7 * dpr, padT = 6 * dpr, padB = 15 * dpr;
-      var gw = W - padL - padR, gh = H - padT - padB;
-      if (gw <= 8 || gh <= 8) return;
-      var i, j, x, y;
-      ctx.strokeStyle = "rgba(130,120,95,.24)"; ctx.lineWidth = 1;
-      for (i = 0; i <= 10; i++) { x = padL + gw * i / 10; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gh); ctx.stroke(); }
-      for (j = 0; j <= 8; j++) { y = padT + gh * j / 8; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + gw, y); ctx.stroke(); }
-      ctx.strokeStyle = "rgba(110,95,70,.42)"; ctx.lineWidth = 1.2;
-      for (i = 0; i <= 5; i++) { x = padL + gw * i / 5; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gh); ctx.stroke(); }
-      for (j = 0; j <= 4; j++) { y = padT + gh * j / 4; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + gw, y); ctx.stroke(); }
-      ctx.strokeStyle = "#3b3a33"; ctx.lineWidth = 1.5; ctx.strokeRect(padL, padT, gw, gh);
-      ctx.fillStyle = "#2d2d28"; ctx.font = (8.5 * dpr) + 'px "Power Panel Maru",sans-serif';
-      var tl = ["-20m", "-15m", "-10m", "-5m", "0"];
-      for (i = 0; i < tl.length; i++) {
-        ctx.textAlign = i === 0 ? "left" : (i === tl.length - 1 ? "right" : "center");
-        ctx.fillText(tl[i], padL + gw * i / (tl.length - 1), padT + gh + 11 * dpr);
-      }
-      if (!buf.length) return;
-      var tEnd = buf[buf.length - 1].t, tStart = tEnd - SPAN;
-      var clamp01 = function (u) { return u < 0.02 ? 0.02 : (u > 0.98 ? 0.98 : u); };
-      series.forEach(function (s, si) {
-        var lo = s[2], hi = s[3], span = hi - lo || 1;
-        var yOf = function (val) { return padT + gh * (1 - clamp01((val - lo) / span)); };
-        ctx.strokeStyle = s[4]; ctx.lineWidth = 1.8 * dpr; ctx.lineJoin = "round";
-        ctx.beginPath();
-        // 記録開始前の左端は最初の値で水平に伸ばす(開いた直後も記録紙の線が自然に見える)
-        var y0 = yOf(buf[0].v[si]);
-        ctx.moveTo(padL, y0);
-        for (var k = 0; k < buf.length; k++) {
-          var u = (buf[k].t - tStart) / SPAN;
-          if (u < 0) continue;
-          ctx.lineTo(padL + gw * Math.min(1, u), yOf(buf[k].v[si]));
-        }
-        var yEnd = yOf(buf[buf.length - 1].v[si]);
-        ctx.lineTo(padL + gw, yEnd);
-        ctx.stroke();
-        ctx.fillStyle = s[4]; ctx.beginPath(); ctx.arc(padL + gw, yEnd, 2.6 * dpr, 0, Math.PI * 2); ctx.fill();
-      });
-    }
-    return { push: push, draw: draw, reset: reset };
+    return { push: push, draw: function (cv) { paper(cv, series, buf, SPAN, opt); }, reset: reset };
   }
-  window.PPMimic = Mimic; window.PPMimic.C = C; window.PPMimic.Noise = Noise; window.PPMimic.Recorder = Recorder;
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  function lab(x) { var a = Math.abs(x); return String(+x.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : 2)); }
+  /* 記録計の画面 = 中央制御盤のトレンド表示(女川2号機の中央制御盤のディスプレイ、図12「トレンド表示(例)」と同じ作り)。
+   * 段の付いた黒い枠、黒い画面。上(横長の画面では右)に点の一覧(色の四角・名前・今の値・単位)、枡目は白い実線、
+   * 上の縁に点ごとの目盛の上限、下の縁に下限(点の色)、下に時刻(緑)、今の所に橙の縦線。
+   * buf = [{t, v:[点ごとの値]}, ...](値が無い時は NaN で線を切る)。名前は盤の凡例から取る(言葉の切替に付いていく) */
+  var F = '"Power Panel Meiban",Arial,sans-serif', FN = '"Power Panel Meiban",Arial,sans-serif';
+  var PEN = ["#f6ee3a", "#38dcf2", "#ea52d8", "#46e25a", "#ff9c38", "#f2f2f2", "#8f9bff", "#ff5a50", "#a8b0b8"], GRN = "#46e25a", HUE = {};
+  function rgb(h) { var m = /^#(\w)(\w)(\w)$/.exec(h); if (m) h = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3]; m = /^#(\w\w)(\w\w)(\w\w)$/.exec(h); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null; }
+  // 測定点を選べる記録計は、選択の札と同じ色相で光る色にする
+  function glow(h) {
+    if (HUE[h]) return HUE[h];
+    var q = rgb(h); if (!q) return HUE[h] = h;
+    var r = q[0] / 255, g = q[1] / 255, b = q[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, u;
+    if (d < 0.09) return HUE[h] = "#f2f2f2";
+    u = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return HUE[h] = "hsl(" + Math.round(u * 60) + ",90%," + (u > 3.4 && u < 5 ? 70 : 60) + "%)";
+  }
+  // 名前は画面の中に出るので、盤の凡例(選べない物)と、紙の記録計の時の枠は出さない
+  function setup(cv) {
+    if (cv._lcd) return; cv._lcd = 1; cv.classList.add("lcdcv");
+    var pa = cv.closest(".panel,.sect") || cv.parentElement, b = cv.closest(".tbox,.pp-rbox,#recCase,#recWrap"), m = cv.closest(".mrec");
+    if (b) b.classList.add("lcdbox"); if (m) { m.classList.add("lcdrec"); if (m.clientHeight > 150) m.classList.add("lcdtall"); }
+    if (pa) [].forEach.call(pa.querySelectorAll(".tleg,.recleg,.pp-rleg"), function (e) { e.classList.add("lcdleg"); });
+  }
+  function names(cv, series) {
+    var pa = cv.closest(".panel,.sect") || cv.parentElement, by = {};
+    if (cv.closest(".t9one")) return [].map.call(cv.closest("#trend9").querySelectorAll(".t9l"), function (e) { return e.textContent.trim(); });
+    [].forEach.call(pa.querySelectorAll(".tleg i,.pp-rleg i,.mtpick i,.pensel i,.recleg i,.recleg span,span.recleg"), function (e) {
+      var isI = e.tagName === "I", col = isI ? e.style.backgroundColor : e.style.color; if (!col || by[col]) return;
+      var t = (isI ? e.parentElement.textContent.slice(e.textContent.length) : e.textContent).replace(/[■―]/g, "").trim(); if (t) by[col] = t;
+    });
+    return series.map(function (s) {
+      var q = rgb(s[4]), t = (q && by["rgb(" + q.join(", ") + ")"]) || s[1] || "", un = s[5] || "";
+      t = t.replace(/\s*\((lgA|lg cps|lg|%|ppm|kPa|℃)\)\s*$/, "").trim();
+      if (un && t.length > un.length + 1 && t.slice(-un.length - 1) === " " + un) t = t.slice(0, -un.length - 1);
+      return t;
+    });
+  }
+  var UNIT = { "IRM%": "%", "APRM%": "%", "SP%": "%", "H2%": "%", "O2%": "%", "NOx": "ppm", "SOx": "ppm" };
+  function num(v, s) { var w = Math.abs(s[3] - s[2]), d = w >= 1000 ? 0 : w >= 50 ? 1 : w >= 3 ? 2 : 3, t = v.toFixed(d); return /^-0(\.0*)?$/.test(t) ? t.slice(1) : t; }
+  function fit(c, t, w) { if (c.measureText(t).width <= w) return t; while (t.length > 1 && c.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; }
+  function paper(cv, series, buf, SPAN) {
+    if (!cv || !cv.clientWidth) return;
+    setup(cv);
+    if (!cv.clientHeight) return;
+    var k = 2, W = cv.clientWidth, H = cv.clientHeight, n = series.length, i, j;
+    if (cv.width !== W * k || cv.height !== H * k) { cv.width = W * k; cv.height = H * k; }
+    var c = cv.getContext("2d"); c.setTransform(k, 0, 0, k, 0, 0);
+    // 枠(外の縁・段・画面)
+    var B = H < 130 || W < 240 ? 6 : H < 260 ? 9 : 13, e = Math.round(B * .5), x = B, y = B, w = W - 2 * B, h = H - 2 * B; if (w < 60 || h < 40 || !n) return;
+    c.fillStyle = "#1d1d1f"; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#3b3b3e"; c.fillRect(0, 0, W, 1); c.fillRect(0, 0, 1, H); c.fillStyle = "#0c0c0d"; c.fillRect(0, H - 1, W, 1); c.fillRect(W - 1, 0, 1, H);
+    c.fillStyle = "#101011"; c.fillRect(e, e, W - 2 * e, H - 2 * e); c.fillStyle = "#353538"; c.fillRect(e, H - e - 1, W - 2 * e, 1); c.fillRect(W - e - 1, e, 1, H - 2 * e);
+    c.fillStyle = "#050506"; c.fillRect(x, y, w, h);
+    var sel = !!(cv.closest(".panel,.sect") || cv).querySelector(".pensel,.mtpick"), col = series.map(function (s, si) { return sel ? glow(s[4]) : PEN[si % PEN.length]; });
+    var nm = names(cv, series), last = buf.length ? buf[buf.length - 1] : null, tEnd = last ? last.t : 0;
+    var ss = Math.floor(tEnd), clk = two(Math.floor(ss / 3600) % 24) + ":" + two(Math.floor(ss / 60) % 60) + ":" + two(ss % 60);
+    c.textBaseline = "middle";
+    x += 4; y += 3; w -= 8; h -= 5;
+    // 点の一覧(単位・値の幅は、目盛の両端の桁から決める。名前は切らない)
+    var uW = function (fs) { c.font = fs + "px " + FN; return Math.max.apply(0, series.map(function (s) { return c.measureText(UNIT[s[5]] || s[5] || "").width; })) + Math.round(fs * .7); };   // 単位の列(左端をそろえる)と、値との間
+    var need = function (fs) { var u = uW(fs), a = 0; series.forEach(function (s, si) { c.font = fs + "px " + FN; var v = Math.max(c.measureText(num(s[3], s)).width, c.measureText(num(s[2], s)).width, fs * 3); c.font = fs + "px " + F; a = Math.max(a, v + c.measureText(nm[si]).width); }); return Math.ceil(a + u + fs * 1.1 + 12); };
+    var row = function (si, cx, cy, cw, rh, fs) {
+      var s = series[si], v = last ? last.v[si] : NaN, un = UNIT[s[5]] || s[5] || "", uw = uW(fs), t = isFinite(v) ? num(v, s) : "-----";
+      c.fillStyle = col[si]; c.fillRect(cx, cy + rh / 2 - fs * .55, fs * 1.1, fs * 1.1);
+      c.font = fs + "px " + FN; c.fillStyle = GRN; c.textAlign = "left"; c.fillText(un, cx + cw - uw + Math.round(fs * .7), cy + rh / 2 + .5);
+      c.textAlign = "right"; c.fillText(t, cx + cw - uw, cy + rh / 2 + .5); var vw = Math.max(c.measureText(t).width, fs * 3);
+      c.fillStyle = col[si]; c.textAlign = "left"; c.font = fs + "px " + F; c.fillText(fit(c, nm[si], cw - uw - vw - fs * 1.1 - 9), cx + fs * 1.1 + 4, cy + rh / 2 + .5);
+    };
+    var side = w > h * 1.9, px = x, py = y, pw = w, ph = h, rh, fs;
+    if (side) {
+      rh = Math.min(24, (h - 13) / n); fs = Math.min(12.5, Math.max(8, rh * .74));
+      while (fs > 8.5 && need(fs) > w * .5) fs -= .5;
+      var lw = Math.round(Math.max(118, Math.min(w * .56, Math.max(need(fs), Math.min(190, w * .27)))));
+      c.fillStyle = GRN; c.font = "10px " + FN; c.textAlign = "right"; c.fillText(clk, x + w, y + 5.5);
+      for (i = 0; i < n; i++) row(i, x + w - lw, y + 13 + i * rh, lw, rh, fs);
+      pw = w - lw - 10;
+    } else {
+      var two2 = n > 6, nr = two2 ? Math.ceil(n / 2) : n; rh = Math.min(h >= 300 ? 19 : 15, h * .36 / nr); fs = Math.min(13, Math.max(8, rh * .78));
+      c.fillStyle = GRN; c.font = "10px " + FN; c.textAlign = "right"; c.fillText(clk, x + w, y + 5.5);
+      for (i = 0; i < n; i++) row(i, x + (two2 && i >= nr ? w / 2 + 6 : 0), y + 13 + (i % nr) * rh, two2 ? w / 2 - 6 : w, rh, fs);
+      py = y + 13 + nr * rh + 4; ph = h - (py - y);
+    }
+    // 枡目
+    var y0 = py + 11, y1 = py + ph - 21, x0 = px + 1, x1 = px + pw - (pw > 200 ? 16 : 5), gw = x1 - x0, gh = y1 - y0; if (gw < 30 || gh < 14) return;
+    var pps = gw / SPAN, DV = [10, 30, 60, 120, 300, 600, 1200, 3600], div = DV[DV.length - 1];
+    for (i = 0; i < DV.length; i++) if (DV[i] * pps >= 30) { div = DV[i]; break; }
+    var xT = function (t) { return x1 - (tEnd - t) * pps; }, yOf = function (s, v) { var u = (v - s[2]) / ((s[3] - s[2]) || 1); return y1 - gh * (u < 0 ? 0 : u > 1 ? 1 : u); };
+    c.strokeStyle = "#8b9096"; c.lineWidth = .6; c.beginPath();
+    var hd = gh >= 60 ? 5 : gh >= 32 ? 4 : 2; for (j = 0; j <= hd; j++) { var yy = y1 - gh * j / hd; c.moveTo(x0, yy); c.lineTo(px + pw, yy); }
+    for (i = 0; x1 - i * div * pps >= x0 - .5; i++) { c.moveTo(x1 - i * div * pps, y0); c.lineTo(x1 - i * div * pps, y1); }
+    c.moveTo(x0, y0); c.lineTo(x0, y1); c.stroke();
+    // 時刻(今 = 0、左へ さかのぼる 分・秒)
+    var lb = 1, big = gh > 180 ? 10 : 8; while (lb * div * pps < (big > 8 ? 42 : 34) || SPAN >= 300 && lb * div % 60) lb++;
+    c.fillStyle = GRN; c.font = big + "px " + FN;
+    var sec = div * lb < 60; for (i = 0; i * lb * div <= SPAN; i++) { var a = i * lb * div, xl = x1 - a * pps; if (xl < x0 + (a ? (sec ? 14 : 30) : 0)) break; c.textAlign = "center"; c.fillText(a ? "-" + lab(sec ? a : a / 60) : "0", xl, y1 + 6.5); }
+    c.textAlign = "left"; c.fillText(sec ? "s" : "min", x0, y1 + 6.5);
+    // 点ごとの上限(上の縁)と下限(下の縁)
+    var cwid = Math.min(46, gw / n), cell = div * pps, off = (gw % cell) > 1 && cell - gw % cell > 1; if (!off && Math.ceil(32 / cell) * cell * n <= gw + 1) cwid = Math.ceil(32 / cell) * cell;   // 縦の枡目にそろえる
+    c.textAlign = "left"; c.font = big + "px " + FN;
+    series.forEach(function (s, si) { c.fillStyle = col[si]; var xx = x0 + si * cwid; c.fillText(fit(c, lab(s[3]), cwid - 2), xx, y0 - 5); c.fillText(fit(c, lab(s[2]), cwid - 2), xx, y1 + 16); });
+    // 線
+    c.save(); c.beginPath(); c.rect(x0, y0 - 1, gw + 1, gh + 2); c.clip(); c.lineJoin = "round"; c.lineWidth = 1.2;
+    if (last) for (var si = n - 1; si >= 0; si--) {
+      var s = series[si], on = false; c.strokeStyle = col[si]; c.beginPath();
+      for (var q = buf.length - 1; q >= 0; q--) { var vq = buf[q].v[si]; if (!isFinite(vq)) { on = false; continue; } var X = xT(buf[q].t), Y = yOf(s, vq); if (on) c.lineTo(X, Y); else c.moveTo(X, Y); on = true; if (tEnd - buf[q].t > SPAN) break; }
+      c.stroke();
+    }
+    c.restore();
+    c.strokeStyle = "#ff9c38"; c.lineWidth = 1; c.beginPath(); c.moveTo(x1, y0 - 3); c.lineTo(x1, y1 + 2); c.stroke();
+  }
+  /* 各盤の記録計(hist = 記録の配列、series = [{label,lo,hi,unit,color,get}])を、同じトレンド表示で描く */
+  function trend(cv, hist, series, span, tk) {
+    if (!cv || !cv.clientWidth) return;
+    setup(cv);
+    if (!cv.clientHeight) return;
+    var W = cv.clientWidth * 2, H = cv.clientHeight * 2;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    if (window.PPPut && PPPut.same(cv, ["trd", document.documentElement.getAttribute("data-plang"), hist.length, hist[0], hist[hist.length - 1], series.map(function (q) { return [q.label, q.color, q.lo, q.hi, q.max, q.unit].join(); }).join(";")])) return;
+    var rows = series.map(function (q, i) { return [i, q.label || "", q.lo != null ? q.lo : 0, q.hi != null ? q.hi : q.max != null ? q.max : 100, q.color, q.unit || ""]; });
+    paper(cv, rows, hist.map(function (p) { return { t: p[tk || "t"], v: series.map(function (q) { var v = q.get(p); return typeof v === "number" ? v : NaN; }) }; }), span || 900);
+  }
+  /* 弁の駆動部の盤 (配管操作の右の盤。全号機): 過トルクで止まった電動弁の復帰と、現場員の手動ハンドル。
+   * 出動を押して点いている間に図の弁を押すと、その弁へ現場員が向かう(点滅 = 移動中、点灯 = 着いて手動ハンドルで操作中)。もう一度押すと引き揚げる */
+  Mimic.vsv = {
+    html: function () {
+      return '<div class="pps-cells pp-vsv"><div><span class="lab">過トルク</span><button type="button" data-lens="am" data-vsv="reset" data-vcmd="reset" data-vid="ALL">復帰</button></div>'
+        + '<div><span class="lab">現場員</span><button type="button" class="pp-arm" data-lens="am" data-vsv="crew">出動</button></div></div>';
+    },
+    lit: function (root, ot, crew, armed) {
+      var r = root.querySelector('[data-vsv="reset"]'), c = root.querySelector('[data-vsv="crew"]'); if (!r) return;
+      r.classList.toggle("on", !!ot);
+      var on = !!(armed || crew), go = !!(crew && !crew.at);
+      c.classList.toggle("on", on); c.classList.toggle("blink", go);
+      if (crew) { c.setAttribute("data-vcmd", "crew"); c.setAttribute("data-vid", crew.v); } else { c.removeAttribute("data-vcmd"); c.removeAttribute("data-vid"); }
+    }
+  };
+  window.PPMimic = Mimic; window.PPMimic.C = C; window.PPMimic.Noise = Noise; window.PPMimic.Recorder = Recorder; window.PPMimic.trend = trend;
 })();

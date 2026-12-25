@@ -231,7 +231,7 @@
         <div style="display:flex;gap:8px;align-items:flex-start"><div id="stripRows" style="flex:1;min-width:0"></div></div>
       </div>
       <div class="sect" id="recSect" style="flex:1;display:flex;flex-direction:column;min-height:0">
-        <div class="secthead"><span class="tag">記録計</span><span class="tag y">65-11</span><span style="margin-left:auto;display:flex;gap:10px;font-size:11px;font-weight:700"><span><i style="display:inline-block;width:14px;height:3px;background:#c22e14;vertical-align:middle;margin-right:4px"></i>APRM</span><span><i style="display:inline-block;width:14px;height:3px;background:#274b8f;vertical-align:middle;margin-right:4px"></i>圧力</span></span></div>
+        <div class="secthead"><span class="tag">記録計</span><span class="tag y">65-11</span><span class="recleg" style="margin-left:auto;display:flex;gap:10px;font-size:11px;font-weight:700"><span><i style="display:inline-block;width:14px;height:3px;background:#c22e14;vertical-align:middle;margin-right:4px"></i>APRM</span><span><i style="display:inline-block;width:14px;height:3px;background:#274b8f;vertical-align:middle;margin-right:4px"></i>圧力</span></span></div>
         <canvas id="recChart" width="452" height="62" style="width:100%;flex:1 1 0;min-height:40px;background:#e9e4d0;border:1px solid #8f8871"></canvas>
       </div>
     </div>
@@ -444,7 +444,7 @@
         </div>
       </div>
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">給水ポンプ RFP (タービン×2 + 電動)</span><span class="tagplate">45-01</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="rfpN">3</span> 台 運転</span></div>
+        <div class="pttl"><span class="mp">給水ポンプ RFP (タービン×2 + 電動)</span><span class="tagplate">45-01</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="rfpN">3</span><span class="unit">台</span></span></span></div>
         <div class="pps-cells winb" style="justify-content:space-between">
           <div><span class="lab">TDRFP-A</span><button data-bact="rfp-start-1" data-lens="gn" data-bo="rfp1On">起動</button><button data-bact="rfp-stop-1" data-lens="rd" data-bo="rfp1Off">停止</button><span class="dig"><span data-bv="rfpA">2,143</span><span class="unit">t/h</span></span></div>
           <div><span class="lab">TDRFP-B</span><button data-bact="rfp-start-2" data-lens="gn" data-bo="rfp2On">起動</button><button data-bact="rfp-stop-2" data-lens="rd" data-bo="rfp2Off">停止</button><span class="dig"><span data-bv="rfpB">2,143</span><span class="unit">t/h</span></span></div>
@@ -474,7 +474,7 @@
         </table>
       </div>
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">純水製造</span><span class="tagplate">40-01</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="dwFlow">0</span> t/h</span></div>
+        <div class="pttl"><span class="mp">純水製造</span><span class="tagplate">40-01</span><span class="nrun"><span class="dig" data-cells="4"><span data-bv="dwFlow">0</span><span class="unit">t/h</span></span></span></div>
         <div class="strip"><span class="nm"><span class="tno">40-02</span>純水タンク</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" data-bm="dwTank"></div></div><span class="dig val"><span data-bv="dwTank">76</span><span class="unit">%</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">40-03</span>樹脂 残り</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:10%"></div><div class="mk" data-bm="dwCap"></div></div><span class="dig val"><span data-bv="dwCap">90</span><span class="unit">%</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">40-04</span>導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="dwCond"></div></div><span class="dig val"><span data-bv="dwCond">0.08</span><span class="unit">µS</span></span></div>
@@ -522,7 +522,7 @@
         <div class="strip"><span class="nm"><span class="tno">52-25</span>車室温度</span><div class="bar" data-range="0,400"><div class="mk" data-bm="metT"></div></div><span class="dig val"><span data-bv="metT">278</span><span class="unit">℃</span></span></div>
       </div>
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">復水ポンプ CP</span><span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="cpN">2</span> 台 運転</span></div>
+        <div class="pttl"><span class="mp">復水ポンプ CP</span><span class="tagplate">42-11</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="cpN">2</span><span class="unit">台</span></span></span></div>
         <div class="row-lr">
           <div class="pps-cells">
             <div><span class="lab">CP-1</span><button data-bact="cp-start-1" data-lens="gn" data-bo="cp1On">起動</button><button data-bact="cp-stop-1" data-lens="rd" data-bo="cp1Off">停止</button></div>
@@ -797,6 +797,7 @@
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/mimic.js"></script>
+<script src="../js/ia-page.js"></script>
 <script src="./bwr-turbmimic.js"></script>
 <script src="../js/ctlsw.js"></script>
 <script src="./bwr-ui.js"></script>
@@ -879,6 +880,7 @@ const coreTiles = Array.from(document.querySelectorAll("#coreMap .tile"));
 
 function drawRec() {
   const cv = $("recChart"); if (!cv || !cv.clientWidth || !cv.clientHeight) return;
+  if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist.map(h => ({ t: h[0], a: h[1], b: h[2] })), [{ label: "出力", color: "#c22e14", lo: 0, hi: 120, unit: "%", get: function (p) { return p.a; } }, { label: "圧力", color: "#274b8f", lo: 0, hi: 10, unit: "MPa", get: function (p) { return p.b; } }], 900);
   if (PPPut.same(cv, [hist.length, hist[0], hist[hist.length - 1]])) return;   // 記録が増えた時だけ描き直す(軽量化)
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
   ctx.fillStyle = "#e9e4d0"; ctx.fillRect(0, 0, W, H);
@@ -1096,6 +1098,7 @@ const I18N_RE=[[/^熱出力 ([\d.,]+) %$/,"THERMAL OUTPUT $1 %"],[/^定格 ([\d.
 [/^自動 ([\d.,]+) %$/,"AUTO $1 %"],[/^手動 ([\d.,]+) %$/,"MANUAL $1 %"],[/^倍率 ×(\d+)$/,"RATE ×$1"]];
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
+if(window.PPPipeLang)PPPipeLang();
 for(const T of [window.PPS_EN_TABS,window.PPS_EN_MP]) for(const k in T||{}) if(!(k in I18N)) I18N[k]=T[k];   /* ほかのタブ・マルチプレイの窓の英語 (js/i18n-en-tabs.js・i18n-en-mp.js) */
 I18N_RE.push(...(window.PPS_EN_TABS_RE||[]),...(window.PPS_EN_MP_RE||[]));
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}

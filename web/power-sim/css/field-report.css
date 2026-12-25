@@ -69,3 +69,12 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .logrow .rem{font-size:9.5px}
 html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .logrow.st-fixing .c-st{grid-template-columns:1fr 48px}
 html:is([lang="en"],[data-fl="en"]):not([data-fl="ja"],[data-fl="ru"]) .logrow .c-eq{font-size:10px;letter-spacing:-.2px}
+/* 4〜7号機: 記録・保守の右の列に、事象記録と並べる */
+.panel.fixrep:is(#_,*){flex:0 0 410px !important;min-height:0;overflow:hidden}
+.fixbar{display:flex;align-items:flex-end;gap:8px;margin-bottom:5px}
+.fixl{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}
+.fixl .repbar{margin:0;overflow:hidden}
+.fixbar #repTgtNm{overflow:hidden;text-overflow:ellipsis}
+.fixrep .logrow,.fixrep .logrow>span{min-height:0}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .fixrep .stamp.done::after{content:"✓"}
+html:is([lang="ru"],[data-fl="ru"]):not([data-fl="ja"],[data-fl="en"]) .fixrep .stamp.wip::after{content:"РЕМ."}

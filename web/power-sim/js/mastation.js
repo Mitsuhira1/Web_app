@@ -42,7 +42,7 @@
   function move(s, dt) {
     Object.keys(DEFS).forEach(function (id) {
       var d = DEFS[id];
-      if (d.acts || d.kind === "sp") return;             // 1号機: 弁は号機のページの操作(data-act)で動く。設定器は押した時だけ
+      if (d.acts || d.jog || d.kind === "sp") return;             // 1号機: 弁は号機のページの操作(data-act)で動く。設定器は押した時だけ
       var m = st(s, d), pos = clamp(d.get(s), 0, 1);
       var auto = d.auto && d.isAuto(s), blk = d.blocked && d.blocked(s);
       if (blk && d.tripClose && pos > 0) {               // トリップ: 弁は油圧が抜けて速く全閉する(復帰しても閉のまま。運転員が開けていく)
@@ -276,7 +276,9 @@
     // 押す: 自動・手動は押した時、閉・開は押している間
     el.addEventListener("pointerdown", function (e) {
       var b = e.target.closest && e.target.closest("[data-ma-k]"); if (!b) return;
-      var k = b.getAttribute("data-ma-k"), s = getSim(); if (!s) return;
+      var k = b.getAttribute("data-ma-k");
+      if (d.jog) { hold[d.id] = k === "o" ? 1 : -1; d.holdBtn = b; d.jog(hold[d.id]); log(d, k === "o" ? "open" : "close"); return; }
+      var s = getSim(); if (!s) return;
       if ((k === "a" || k === "m") && d.blocked && d.blocked(s)) return;   // トリップ・待機中は切り替えられない
       if (k === "a" && d.auto) { d.setAuto(s, true); log(d, "auto"); }
       else if (k === "m" && d.auto) { st(s, d).cmd = clamp(d.get(s), 0, 1); d.setAuto(s, false); log(d, "man"); }
@@ -287,9 +289,10 @@
         hold[d.id] = k === "o" ? 1 : -1; d.holdBtn = b; log(d, k === "o" ? "open" : "close");
       }
     });
-    function release(e) { var b = e.target.closest && e.target.closest("[data-ma-k]"); if (b && b === d.holdBtn) { hold[d.id] = 0; d.holdBtn = null; } }
+    function off() { hold[d.id] = 0; d.holdBtn = null; if (d.jog) d.jog(0); }   // jog: 電動弁。押している間だけ動き、離した所で止まる(動かすのは号機の弁の計算)
+    function release(e) { var b = e.target.closest && e.target.closest("[data-ma-k]"); if (b && b === d.holdBtn) off(); }
     ["pointerup", "pointercancel", "pointerleave", "pointerout"].forEach(function (ev) { el.addEventListener(ev, release, true); });
-    document.addEventListener("pointerup", function () { if (d.holdBtn) { hold[d.id] = 0; d.holdBtn = null; } });
+    document.addEventListener("pointerup", function () { if (d.holdBtn) off(); });
   }
   // 訓練の記録(js/scenwin.js が PPSOpLog を受ける)
   function log(d, what) { try { if (window.PPSOpLog) window.PPSOpLog({ kind: "act", act: "mv-" + d.id + "-" + what }); } catch (e) {} }

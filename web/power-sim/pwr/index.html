@@ -260,7 +260,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="panel" style="flex:1;min-width:0;display:flex;flex-direction:column">
     <div class="phead" id="recHead"><span class="t">記録計</span><span class="tagno">42-11</span></div>
     <canvas id="rec" width="440" height="114" style="flex:1 1 0;min-height:0"></canvas>
-    <div style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 熱出力</span><span style="color:#2456a8">■ 一次圧力</span></div>
+    <div class="recleg" style="display:flex;gap:10px;font-size:10px;margin-top:2px"><span style="color:#c22e1f">■ 熱出力</span><span style="color:#2456a8">■ 一次圧力</span></div>
    </div>
   </div>
  </div>
@@ -291,7 +291,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   </div>
   <div class="panel opsec"><div class="phead"><span class="t">給水</span><span class="tagno">37-01</span></div><div id="fwOps"></div></div>
   <div class="panel opsec">
-   <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span style="margin-left:auto" class="lbl num" id="wRpm" data-cells="4">1800 rpm</span></div>
+   <div class="phead"><span class="t">タービン発電機</span><span class="tagno">51-01</span><span class="nrun"><span class="dig" id="wRpm" data-cells="4">1800 <small>rpm</small></span></span></div>
    <div class="tggov">
    <div class="pps-cells tgcells">
     <div class="oprow"><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span><button id="tgOn" class="grn">起動</button><button id="tgOff">停止</button></div>
@@ -519,7 +519,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="strip"><span class="nm"><span class="tno">44-05</span>加熱蒸気弁</span><div class="bar" data-range="0,100"><div class="mk" data-bm="daSt"></div></div><span class="dig val"><span data-bv="daSt">50</span><span class="unit">%</span></span></div>
   </div>
    <div class="panel v-feed">
-   <div class="pttl"><span class="mp">主給水ポンプ</span><span class="tagplate">45-01</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="mfwN">2</span> 台 運転</span></div>
+   <div class="pttl"><span class="mp">主給水ポンプ</span><span class="tagplate">45-01</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="mfwN">2</span><span class="unit">台</span></span></span></div>
    <div class="pps-cells winb" style="justify-content:space-between">
     <div><span class="lab">MFP-A</span><button data-bact="mfw-start-1" data-lens="gn" data-bo="mfwAOn">起動</button><button data-bact="mfw-stop-1" data-lens="rd" data-bo="mfwAOff">停止</button><span class="dig"><span data-bv="mfwAf">3,406</span><span class="unit">t/h</span></span></div>
     <div><span class="lab">MFP-B</span><button data-bact="mfw-start-2" data-lens="gn" data-bo="mfwBOn">起動</button><button data-bact="mfw-stop-2" data-lens="rd" data-bo="mfwBOff">停止</button><span class="dig"><span data-bv="mfwBf">3,406</span><span class="unit">t/h</span></span></div>
@@ -637,7 +637,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    </div>
   </div>
    <div class="panel v-feed">
-   <div class="pttl"><span class="mp">復水ポンプ</span><span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="cpN">2</span> 台 運転</span></div>
+   <div class="pttl"><span class="mp">復水ポンプ</span><span class="tagplate">42-11</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="cpN">2</span><span class="unit">台</span></span></span></div>
    <div class="row-lr">
     <div class="pps-cells">
      <div><span class="lab">CP-1</span><button data-bact="cp-start-1" data-lens="gn" data-bo="cp1On">起動</button><button data-bact="cp-stop-1" data-lens="rd" data-bo="cp1Off">停止</button></div>
@@ -657,7 +657,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    </div>
   </div>
    <div class="panel v-feed">
-   <div class="pttl"><span class="mp">純水製造</span><span class="tagplate">40-01</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="dwFlow">0</span> t/h</span></div>
+   <div class="pttl"><span class="mp">純水製造</span><span class="tagplate">40-01</span><span class="nrun"><span class="dig" data-cells="4"><span data-bv="dwFlow">0</span><span class="unit">t/h</span></span></span></div>
    <div class="strip"><span class="nm"><span class="tno">40-02</span>純水タンク</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" data-bm="dwTank"></div></div><span class="dig val"><span data-bv="dwTank">76</span><span class="unit">%</span></span></div>
    <div class="strip"><span class="nm"><span class="tno">40-03</span>樹脂 残り</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:10%"></div><div class="mk" data-bm="dwCap"></div></div><span class="dig val"><span data-bv="dwCap">90</span><span class="unit">%</span></span></div>
    <div class="strip"><span class="nm"><span class="tno">40-04</span>導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="dwCond"></div></div><span class="dig val"><span data-bv="dwCond">0.08</span><span class="unit">µS</span></span></div>
@@ -880,6 +880,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/dial.js"></script>
 <script src="../js/spin.js"></script>
 <script src="../js/mimic.js"></script>
+<script src="../js/ia-page.js"></script>
 <script src="./pwr-turbmimic.js"></script>
 <script src="../js/ctlsw.js"></script>
 <script src="../js/pr-lamps.js"></script><script src="./pwr-ui.js"></script>
@@ -1049,6 +1050,7 @@ document.querySelectorAll(".icbtn").forEach(b=>b.addEventListener("click",()=>re
 
 const rec=$("rec"),rx=rec.getContext("2d");
 function drawRec(){
+ if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(rec, hist, [{ label: "熱出力", color: "#c22e1f", lo: 0, hi: 120, unit: "%", get: function (p) { return p.p; } }, { label: "一次圧力", color: "#2456a8", lo: 0, hi: 25, unit: "MPa", get: function (p) { return p.pr; } }], 480);
  const W=rec.width,H=rec.height;
  rx.fillStyle="#ddd6bd";rx.fillRect(0,0,W,H);
  rx.strokeStyle="#b9b096";rx.lineWidth=1;
@@ -1108,7 +1110,7 @@ function render(bs){
  $("msvLamp").className="lamp"+(st.msvOpen?" w":"");
  $("cbLamp").className="lamp "+(bs.tb.brk?"g":"");
  $("bpvLamp").className="lamp "+((st.steamDumpFrac||0)>0.002?"w":"");
- setHtml($("wRpm"),Math.round(bs.tb.rpm)+" rpm");
+ setHtml($("wRpm"),Math.round(bs.tb.rpm)+" <small>rpm</small>");
  $("htrLamp").className="lamp "+(st.pressurizerHeaterFrac>0.01?"w":"");
  $("sprLamp").className="lamp "+(st.pressurizerSprayFrac>0.01?"w":"");
  for(let i=0;i<2;i++){
@@ -1219,6 +1221,7 @@ const I18N_RE=[[/^制御棒 ([\d,]+) step$/,"RODS $1 STEP"],[/^ホウ素 ([\d,]+
 [/^真空 ([\d.]+) kPa$/,"VACUUM $1 kPa"],[/^手動 (\d+) %$/,"MANUAL $1 %"]];
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
+if(window.PPPipeLang)PPPipeLang();
 for(const T of [window.PPS_EN_TABS,window.PPS_EN_MP]) for(const k in T||{}) if(!(k in I18N)) I18N[k]=T[k];   /* ほかのタブ・マルチプレイの窓の英語 (js/i18n-en-tabs.js・i18n-en-mp.js) */
 I18N_RE.push(...(window.PPS_EN_TABS_RE||[]),...(window.PPS_EN_MP_RE||[]));
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}

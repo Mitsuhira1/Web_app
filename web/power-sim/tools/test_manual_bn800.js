@@ -1,5 +1,5 @@
 /* 4号機の手順書(docs/html/*-bn800.html)が盤と合っているか。node tools/test_manual_bn800.js
- *  - 警報処置手順書 26 枚の題・並びが、盤の警報窓(bn800/bn800-ui.js の ALARMS)と同じ。赤・黄の別が HEAVY と同じ
+ *  - 警報処置手順書 31 枚の題・並びが、盤の警報窓(bn800/bn800-ui.js の ALARMS)と同じ。赤・黄の別が HEAVY と同じ
  *  - 文中の盤の番号が、4号機の画面のどこかにある。同じ番号が違う物に付いている時は、主操作盤の物か、盤の名(核計装・Na系・安全系)が前に付いている
  *  - 警報・АЗ の設定値が計算(engine-bn800.js)と同じ(窓が点く境目を計算で確かめる)
  *  - 文書番号のつなぎ先の頁がある・「手順 N」の N がある・PDF 5 冊・画面とのつなぎ */
@@ -12,11 +12,11 @@ const ui = rd("bn800/bn800-ui.js"), tabs = rd("bn800/bn800-tabs.js").replace(/PP
 // 警報窓
 const ann = [...ui.match(/var ALARMS = \[([^]*?)\n {2}\];/)[1].matchAll(/\['(\w+)', '([^']+)'\]/g)].map(m => [m[1], sq(m[2])]);
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1]))), heavy = ui.match(/var HEAVY = \{([^}]*)\}/)[1];
-ok(ann.length === 26 && wd.length === 26, "警報窓 26 枚");
+ok(ann.length === 31 && wd.length === 31, "警報窓 31 枚");
 const page = i => { const s = H.alarm.indexOf(`id="ARP-BN800-${String(i + 1).padStart(2, "0")}"`), e = H.alarm.indexOf(`id="ARP-BN800-${String(i + 2).padStart(2, "0")}"`); return txt(H.alarm.slice(s, e < 0 ? undefined : e)); };
 ann.forEach(([id, n], i) => { if (n !== wd[i]) ok(false, `ARP-BN800-${i + 1} 盤「${n}」 手順書「${wd[i]}」`); const red = new RegExp("\\b" + id + ":").test(heavy), t = page(i); if (!new RegExp("設定値" + (red ? "赤" : "黄")).test(sq(t))) ok(false, `ARP-BN800-${i + 1} ${n} の色`); });
 // 盤の番号。主操作盤 = index.html の mainTab と ui.js の STRIPS・調節計、ほかの盤 = tabs.js
-const main = html.slice(html.indexOf('id="mainTab"'), html.indexOf('id="nisTab"')) + ui.slice(ui.indexOf("var STRIPS"), ui.indexOf("var stripEls")), ma = [...ui.matchAll(/tag: '(\d\d-\d\d)'/g)].map(m => m[1]).concat(["31-31", "31-32", "31-33", "32-31", "32-32", "32-33", "62-02", "62-03"]);
+const main = html.slice(html.indexOf('id="mainTab"'), html.indexOf('id="nisTab"')) + ui.slice(ui.indexOf("var STRIPS"), ui.indexOf("var stripEls")), ma = [...ui.matchAll(/tag: '(\d\d-\d\d)'/g)].map(m => m[1]).concat([...(rd("bn800/bn800-pipe.js") + rd("js/ia-page.js")).matchAll(/[pP]late: "(\d\d-\d\d)"/g)].map(m => m[1]), ["31-31", "31-32", "31-33", "32-31", "32-32", "32-33", "62-02", "62-03"]);
 // 各画面にある欄(tabs.js の LAYOUT)ごとに、欄の原稿(番号の札から次の欄の札まで)を集める
 const LAY = eval("(" + tabs.match(/LAYOUT = (\{[^]*?\n  \})/)[1] + ")"), src0 = tabs.slice(0, tabs.indexOf("---- 記録"));
 const heads = Object.values(LAY).flat(2).map(t => [t, Math.min(...["'" + t + "'", ">" + t + "<"].map(q => src0.indexOf(q)).filter(i => i >= 0))]).sort((a, b) => a[1] - b[1]);

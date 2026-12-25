@@ -489,6 +489,7 @@
       }
       if (fRun) fwpEffN += (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
     }
+    if (PPV && PPV.revN) fwpEffN = Math.max(0, fwpEffN - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
     var feedCapBase = fwpEffN <= 0 ? 0 : (fwpEffN <= 1 ? 0.55 * fwpEffN : (fwpEffN <= 2 ? 0.55 + 0.50 * (fwpEffN - 1) : 1.05 + 0.35 * (fwpEffN - 2)));
     var feedCap = feedCapBase * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1);
     // 給水温度: 脱気器の温度に、抽気の給水加熱器の分が負荷に応じて加わる (推定)
@@ -520,7 +521,8 @@
     var svFlow = this.steamP > 5.3 ? (this.steamP - 5.3) * 2000 : 0; this.mssv += clamp((this.mssvOpen ? 1 : 0) - this.mssv, -h / 5, h / 5);
     svFlow += this.mssv * 0.3 * d.steamFlowRated * this.steamP / d.steamP * Math.sqrt(clamp((this.steamP - 0.1013) / 0.1, 0, 1));   // 手動で開ける分は定格の 30 % (推定)
     this._sv = svFlow > 0; this._svFlow = svFlow + csdvFlow + asdvFlow;
-    this.steamFlow = gvFlow + csdvFlow + asdvFlow + svFlow; this.condFlow = gvFlow + csdvFlow; this.csdvFlow = csdvFlow; this.asdvFlow = asdvFlow;
+    this.drnFlow = PPV && PPV.drnFrac ? PPV.drnFrac(this, 'msDrn', d.steamP) * d.steamFlowRated : 0;   // 開いたドレン弁から抜ける蒸気 (戻らない)
+    this.steamFlow = gvFlow + csdvFlow + asdvFlow + svFlow + this.drnFlow; this.condFlow = gvFlow + csdvFlow; this.csdvFlow = csdvFlow; this.asdvFlow = asdvFlow;
     this.steamP = Math.max(0.1, this.steamP + (steamGen - this.steamFlow) / 400 * h);   // 蒸気系 + SG 水の蓄熱 (推定)
     this.steamT = tsat(this.steamP);
     if (PPV && PPV.stepWarm) {
@@ -629,6 +631,8 @@
     a.TG_TRIP = this.tgTripped; a.SDS1 = this.sds1Tripped; a.SDS2 = this.sds2Tripped; a.GSS = this.gss;
     a.VAC_LO = this.vacuum < 80 && this.steamFlow > 20;
     a.SDC_OVERPRESS = !!this._sdcOver;
+    if (this.pvAlarmMap) this.pvAlarmMap(a);
+    a.MS_THERM = !!(this._c6Warm && this._c6Warm.therm);
     a.WATER_HAMMER = !!(this._c6Warm && this._c6Warm.hammer > 0.2);
     a.HTP_DAMAGE = !!(this.htpBroken && this.htpBroken.some(Boolean));
     a.FWP_DAMAGE = !!(this.fwpBroken && this.fwpBroken.some(Boolean));
@@ -711,6 +715,7 @@
       modPur: { open: 15, close: 15, cold: 0, pwr: 'AC', label: '減速材浄化 隔離弁' },
       msByp: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: '主蒸気 暖管バイパス弁', dp: c6MsDp },
       msDrn: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '主蒸気管 ドレン弁' },
+      fwVent: { open: 10, close: 10, def: 0, cold: 0, pwr: 'AC', label: '給水母管 ベント弁' },
       mfv: { open: 15, close: 15, def: 0, cold: 0, pwr: 'AC', label: 'FWP ミニマムフロー弁' },
       vb: { open: 8, close: 8, def: 0, cold: 1, pwr: 'IA', fail: 1, label: '復水器 真空破壊弁' },
       sds2He: { open: 5, close: 5, def: 0, cold: 0, pwr: 'DC', label: 'SDS2 He 加圧弁' },
@@ -732,6 +737,7 @@
       c6Spec['cpD' + k] = { open: 20, close: 20, cold: 0, pwr: 'AC', label: '復水ポンプ CP-' + k + ' 吐出弁' };
     })(fk);
     PPV.install(Simulator.prototype, c6Spec, {
+      maint: true,
       acLost: function () { return !!(this.acLost || (this._fhas && this._fhas('sbo'))); },
       dcLost: function () { return !!this.dcLost; },
       iaLost: function () { return !!this.iaLost; }
@@ -741,7 +747,7 @@
   // 故障の仕組み (js/plants/faults.js。トラブル対応の故障注入。読み込まれていない画面では何もしない)
   if (global.PPSFaults) global.PPSFaults.install(Simulator.prototype, {
     channels: { pressure: ['htP'], tout: ['tOut'], pzr: ['pzrLevel'] },
-    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'pht.leak', 'mod.cooling', 'valve.stuck'],
+    types: ['sensor', 'pump.trip', 'pump.degrade', 'feed.capacity', 'valve.feedStuck', 'pht.leak', 'mod.cooling', 'ia.leak', 'ia.comp', 'valve.actuator', 'valve.leak', 'check.stuck', 'valve.sticky', 'valve.stuck'],
     onInject: function (e) { if (e.type === 'pump.trip') { if (e.target === 'feed') this.setFeedPumps(this.feedPumps - 1); else this.pumpStop(e.target || 0); } },
     onClear: function (e) {  }
   });

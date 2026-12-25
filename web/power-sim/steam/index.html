@@ -233,7 +233,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
       <div class="panel">
         <div class="ptitle"><span class="nm">記録計</span><span class="tagplate">28-01</span><span class="val">LIC-101 / PI-201</span></div>
         <canvas id="chart" width="436" height="132"></canvas>
-        <div class="leg"><span><i style="background:#b3231b"></i>ドラム水位 指示 mm</span><span><i style="background:#2050a0"></i>ドラム水位 保有 mm</span><span><i style="background:#3a7d2c"></i>ドラム圧力 MPa×10</span></div>
+        <div class="leg recleg"><span><i style="background:#b3231b"></i>ドラム水位 指示 mm</span><span><i style="background:#2050a0"></i>ドラム水位 保有 mm</span><span><i style="background:#3a7d2c"></i>ドラム圧力 MPa</span></div>
       </div>
       <div class="panel" style="flex:1">
         <div class="ptitle"><span class="nm">金属温度</span><span class="tagplate">27-01</span></div>
@@ -444,7 +444,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
   </div>
  <div class="pkc">
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">給水ポンプ BFP (タービン×2 + 電動)</span><span class="tagplate">45-01</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="bfpN">2</span> 台 運転</span></div>
+        <div class="pttl"><span class="mp">給水ポンプ BFP (タービン×2 + 電動)</span><span class="tagplate">45-01</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="bfpN">2</span><span class="unit">台</span></span></span></div>
         <div class="pps-cells winb" style="justify-content:space-between">
           <div><span class="lab">T-BFP A</span><button data-bact="bfp-start-1" data-lens="gn" data-bo="bfp1On">起動</button><button data-bact="bfp-stop-1" data-lens="rd" data-bo="bfp1Off">停止</button><span class="dig"><span data-bv="bfpAf">954</span><span class="unit">t/h</span></span></div>
           <div><span class="lab">T-BFP B</span><button data-bact="bfp-start-2" data-lens="gn" data-bo="bfp2On">起動</button><button data-bact="bfp-stop-2" data-lens="rd" data-bo="bfp2Off">停止</button><span class="dig"><span data-bv="bfpBf">954</span><span class="unit">t/h</span></span></div>
@@ -614,7 +614,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
         <div class="strip"><span class="nm"><span class="tno">42-03</span>補給弁 開度</span><div class="bar" data-range="0,100"><div class="mk" data-bm="hwV"></div></div><span class="dig val"><span data-bv="hwV">15</span><span class="unit">%</span></span></div>
       </div>
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">復水ポンプ CEP</span><span class="tagplate">42-11</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="cpN">2</span> 台 運転</span></div>
+        <div class="pttl"><span class="mp">復水ポンプ CEP</span><span class="tagplate">42-11</span><span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="cpN">2</span><span class="unit">台</span></span></span></div>
         <div class="row-lr">
           <div class="pps-cells">
             <div><span class="lab">CEP-1</span><button data-bact="cp-start-1" data-lens="gn" data-bo="cp1On">起動</button><button data-bact="cp-stop-1" data-lens="rd" data-bo="cp1Off">停止</button></div>
@@ -810,6 +810,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <script src="../js/dial.js"></script>
 <script src="../js/spin.js"></script>
 <script src="../js/mimic.js"></script>
+<script src="../js/ia-page.js"></script>
 <script src="../js/steam-sysdiag.js"></script>
 <script src="../js/steam-pipe.js"></script>
 <script src="../js/plant-pipe.js"></script>
@@ -921,6 +922,7 @@ function derivePhase() {
 }
 const ctx = $("chart").getContext("2d");
 function drawChart() {
+  if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(ctx.canvas, recLog.map(h=>({t:h[0],a:h[1],b:h[2],c:h[3]})), [{ label: "指示水位", color: "#b3231b", lo: -300, hi: 300, unit: "mm", get: function (p) { return p.a; } }, { label: "実水位", color: "#2050a0", lo: -300, hi: 300, unit: "mm", get: function (p) { return p.b; } }, { label: "圧力", color: "#3a7d2c", lo: 0, hi: 30, unit: "MPa", get: function (p) { return p.c; } }], 900);
   const W = 436, H = 132;
   ctx.fillStyle = "#e8e2cc"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "#c9c2a8"; ctx.lineWidth = 1;
@@ -1294,7 +1296,7 @@ const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWE
 "過熱器管温 高":"SH TUBE TEMP HI","タービン振動 高":"TB VIBRATION HI","復水器真空 低":"COND VACUUM LO","排ガスO2 高":"FLUE GAS O2 HI",
 "指示":"INDICATION","ドラム圧力":"DRUM PRESS","ドラム水位":"DRUM LEVEL","主蒸気圧力":"MAIN STM PRESS","主蒸気温度":"MS TEMP",
 "再熱蒸気温度":"RH TEMP","蒸気流量":"STEAM FLOW","給水流量":"FW FLOW","排ガス O2":"FLUE GAS O2",
-"バーナ":"BURNERS","点火":"LIGHT","記録計":"RECORDER","ドラム水位 指示 mm":"DRUM LVL IND mm","ドラム水位 保有 mm":"DRUM LVL ACT mm","ドラム圧力 MPa×10":"DRUM PRESS MPa×10",
+"バーナ":"BURNERS","点火":"LIGHT","記録計":"RECORDER","ドラム水位 指示 mm":"DRUM LVL IND mm","ドラム水位 保有 mm":"DRUM LVL ACT mm","ドラム圧力 MPa":"DRUM PRESS MPa×10",
 "金属温度":"METAL TEMP","過熱器管壁温":"SH TUBE TEMP","再熱器管壁温":"RH TUBE TEMP","第1段金属温":"1ST STAGE METAL",
 "ドラム上下温度差":"DRUM ΔT U/L","内外温度差":"ΔT IN/OUT",
 "評価":"PERFORMANCE","主蒸気温度逸脱":"STM TEMP DEV","ドラム水位逸脱":"DRUM LVL DEV","燃料流量":"FUEL FLOW",
@@ -1316,6 +1318,7 @@ const I18N={"マルチ":"MULTI","ボイラマスタ":"BLR MASTER","下げ":"LOWE
 const I18N_RE=[[/^(\d+) \/ 20 点火$/,"$1 / 20 LIT"],[/^(\d+) 件$/,"$1 ACTIVE"],[/^指令 (\d+)→(\d+)$/,"CMD $1→$2"]];
 const I18N_BIDIR=false;
 const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
+if(window.PPPipeLang)PPPipeLang();
 for(const T of [window.PPS_EN_TABS,window.PPS_EN_MP]) for(const k in T||{}) if(!(k in I18N)) I18N[k]=T[k];   /* ほかのタブ・マルチプレイの窓の英語 (js/i18n-en-tabs.js・i18n-en-mp.js) */
 I18N_RE.push(...(window.PPS_EN_TABS_RE||[]),...(window.PPS_EN_MP_RE||[]));
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}

@@ -22,7 +22,7 @@
   var LOG = /[?&]sndlog=1/.test(location.search) ? (window.__sndLog = []) : null;
   function log(o) { if (LOG) { if (o.t == null) o.t = performance.now(); LOG.push(o); } }
 
-  var ctx = null, master = null, cache = {}, decoded = {};
+  var ctx = null, master = null, almBus = null, almCurve = null, cache = {}, decoded = {};
   function audio() {
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
@@ -31,9 +31,19 @@
       // 警報がいくつも重なった時に音が割れないよう、全体の大きさを抑える物を通す
       var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.25;
       master.connect(comp); comp.connect(ctx.destination);
+      // 警報は背景の音をまとめる comp を通さず、別の道で直接出す(2026-12-24 ユーザーの指示「警報はもっとはっきり聞こえるように。曇ったような音は不要」)。
+      // 最後の limit は、重なって 0 dB を超える時だけ働く割れ止め
+      almBus = ctx.createGain(); almBus.gain.value = LEVELS[level];
+      var limit = ctx.createDynamicsCompressor(); limit.threshold.value = -2; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.1;
+      almBus.connect(limit); limit.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume().catch(function () {});
     return ctx;
+  }
+  // 警報の素材はほとんど 1 つの高さだけの音で、小さくすると曇って聞こえる。電子ブザーと同じように倍音(3 倍・5 倍の高さ)を出して、はっきりさせる。高さと打つ間隔は変えない
+  function almShape() {
+    if (!almCurve) { almCurve = new Float32Array(2049); for (var i = 0; i < 2049; i++) almCurve[i] = Math.tanh(5 * (i / 1024 - 1)) / Math.tanh(2.5); }
+    var w = ctx.createWaveShaper(); w.curve = almCurve; w.oversample = '4x'; return w;
   }
   var SWB = ['switch_01', 'switch_02', 'switch_06', 'switch_07'];
   var SWR = ['switch_01', 'switch_06'];   // 切替スイッチ・ピストル形の開閉器の音(2026-12-12 ユーザーの指示: switch_02・07 は軽く聞こえるので除く。押ボタンは SWB の 4 つのまま)
@@ -113,13 +123,13 @@
     if (!L) {
       if (gain <= 0) return;
       L = loops[name] = { g: ctx.createGain(), want: gain, rate: o.rate || 1, src: null, stopped: false };
-      L.g.gain.value = 0; L.g.connect(master);
+      L.g.gain.value = 0; L.g.connect(o.alarm ? almBus : master);
       log({ ev: 'loop', name: name, file: snd, r: L.rate, tau: tau, g: gain });
       buf(file(snd, 1)).then(function (b) {
         if (loops[name] !== L || L.stopped) return;
         L.src = ctx.createBufferSource(); L.src.buffer = b; L.src.loop = true;
         if (L.rate) L.src.playbackRate.value = L.rate;
-        L.src.connect(L.g);
+        if (o.alarm) { var w = almShape(); L.src.connect(w); w.connect(L.g); } else L.src.connect(L.g);
         L.src.start(); L.g.gain.setTargetAtTime(L.want, ctx.currentTime, tau);
       }).catch(function () { if (loops[name] === L) { delete loops[name]; try { L.g.disconnect(); } catch (e) {} } });
       return;
@@ -277,7 +287,7 @@
     if (e.type === 'pointerdown' && e.button !== 0) return;
     unlock();
     var b = e.target.closest && e.target.closest('button');
-    if (b && b.id === 'menuBtn') return;
+    if (b && (b.id === 'menuBtn' || b.closest('#sysBar'))) return;   // 系統盤の画面の切り替え(全体監視・配管操作・区画)は盤の部品ではないので鳴らさない
     // 切替スイッチ・ピストル形は、押した時でなく、つまみが止まる所へ入った時に js/ctlsw.js が鳴らす(PPSSound.sw。2026-12-12 ユーザーの指示)
     if (e.target.closest && e.target.closest('.pps-sel,.pps-pistol')) return;
     // 系統盤の弁・ポンプの四角(.vt)は js/rbmk-pipe.js の tap() が「ピッ」を鳴らすので、ここでは鳴らさない(二重に鳴らないように)
@@ -327,17 +337,18 @@
     gthtr300: '*SCRAM:08 *RSS:07 *N_HI:29 *PERIOD:16 *FUEL_HI:01 *T_OUT_HI:02 *P_LO:06 *OVSP:19@1.19 TG_TRIP:19 T_OUT_LO:14 GRAPH_HI:10 P_HI:13 FLOW_LO:25 COMP_IN_HI:26 REC_HI:22 BYPASS:17 INV_MOVE:12 TANK_LO:15 ROD_BLOCK:11 SCS:23'
   };
   // 音ごとの大きさ(どの音も同じくらいの大きさに聞こえるようにそろえる)
-  var ALM_RMS = { '01': 0.245, '02': 0.225, '06': 0.156, '07': 0.25, '08': 0.222, '10': 0.183, '11': 0.149, '12': 0.216, '13': 0.209, '14': 0.242, '15': 0.161, '16': 0.219, '17': 0.167, '19': 0.196, '22': 0.248, '23': 0.249, '25': 0.179, '26': 0.29, '28': 0.182, '29': 0.181 };
+  var ALM_RMS = { '01': 0.742, '02': 0.698, '06': 0.472, '07': 0.739, '08': 0.707, '10': 0.614, '11': 0.427, '12': 0.689, '13': 0.66, '14': 0.685, '15': 0.537, '16': 0.691, '17': 0.522, '19': 0.605, '22': 0.763, '23': 0.729, '25': 0.606, '26': 0.797, '28': 0.577, '29': 0.557 };
+  var ALM_TEST_G = Math.round(0.2 / ALM_RMS['01'] * 100) / 100;
   var ALM = {};
   ALM_TABLE[PLANT].split(' ').forEach(function (w, i) {
     var m = /^(\*?)([^:]+):(\d\d)(?:@([\d.]+))?$/.exec(w); if (!m) return;
-    ALM[m[2]] = { s: 'alarm/alarm_' + m[3], loop: 1, heavy: !!m[1], pri: i, g: Math.round((m[1] ? 0.028 : 0.022) / ALM_RMS[m[3]] * 100) / 100, r: +(m[4] || 1) };
+    ALM[m[2]] = { s: 'alarm/alarm_' + m[3], loop: 1, heavy: !!m[1], pri: i, g: Math.round((m[1] ? 0.2 : 0.15) / ALM_RMS[m[3]] * 100) / 100, r: +(m[4] || 1) };
   });
   var SIM710 = { bn800: 'bn800Sim', candu6: 'candu6Sim', vver1200: 'vverSim', gthtr300: 'gthtrSim' }[PLANT];
   // 警報窓の音。盤で赤く光っている間は重い警報として扱う
   function winSound(id, red) {
     var a = ALM[id]; if (!a) return null;
-    return red && !a.heavy ? { s: a.s, loop: 1, heavy: true, pri: a.pri, g: Math.round(a.g * 1.27 * 100) / 100, r: a.r } : a;
+    return red && !a.heavy ? { s: a.s, loop: 1, heavy: true, pri: a.pri, g: Math.round(a.g * 1.33 * 100) / 100, r: a.r } : a;
   }
   var almNext = {};
   var almActive = {};   // id -> [{ src, g }] 再生中の断続警報
@@ -386,7 +397,7 @@
     Object.keys(w).forEach(function (id) {
       var a = w[id];
       if (a.loop) {
-        loop('alm:' + id, a.g, { file: a.s, rate: a.r, tau: 0.03 });
+        loop('alm:' + id, a.g, { file: a.s, rate: a.r, tau: 0.01, alarm: true });
       } else if (!almNext[id] || now >= almNext[id]) {
         var gen = (almGen[id] = (almGen[id] || 0) + 1);
         almNext[id] = now + a.every * 1000 / (a.r || 1);
@@ -597,7 +608,7 @@
   function setLevel(n) {
     var prevLevel = level;
     level = n; try { localStorage.setItem('pps-snd', String(n)); localStorage.setItem('pps-rbmk-snd', String(n)); } catch (e) {}
-    if (master) master.gain.setTargetAtTime(LEVELS[n], ctx.currentTime, 0.05);
+    if (master) { master.gain.setTargetAtTime(LEVELS[n], ctx.currentTime, 0.05); almBus.gain.setTargetAtTime(LEVELS[n], ctx.currentTime, 0.05); }
     log({ ev: 'vol', g: LEVELS[n] });
     // A-02: 音量「切」から復帰した時、未確認・未消音の有効な断続警報を即座に再評価する
     if (LEVELS[prevLevel] === 0 && LEVELS[n] > 0) {
@@ -641,7 +652,7 @@
     bus: function () { return ready() ? { ctx: ctx, out: master } : null; }, simState: function () { return PLANT === 'rbmk' ? rbState : gsim && gsim.getState(); }, log: log,
     update: update,
     caution: function () { one(pick('beep', BEEP), 0.5); },          // 押した操作ができない時
-    test: function () { one('alarm/alarm_01', 0.12, true, 1, null, function (h) { h.g.gain.setTargetAtTime(0, ctx.currentTime + 1.4, 0.03); h.src.stop(ctx.currentTime + 1.6); }); },        // 警報の試験
+    test: function () { if (!audio()) return; loop('alm:test', ALM_TEST_G, { file: 'alarm/alarm_01', tau: 0.01, alarm: true }); setTimeout(function () { loop('alm:test', 0, { tau: 0.03 }); }, 1500); },        // 警報の試験(本番と同じ道・同じ大きさ)
     beep: function () {                                                // 配管操作の盤の弁の四角を押した時の「ピッ」
       var c = audio(); if (!c || !ready()) return;
       var o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
