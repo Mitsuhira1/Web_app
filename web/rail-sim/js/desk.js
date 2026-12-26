@@ -23,6 +23,7 @@
       item('番線変更', bar ? w.tracksFor(p, s).map(function (k) { return [k + '号線', function () { return w.opTrack(p, s, k); }]; }) : []);
       item('順序変更', bar ? w.queueAt(s, p.dir).filter(function (z) { return z !== p; }).slice(0, 6).map(function (z) { return [z.no + ' より先発', function () { return w.opOrder(p, s, z); }]; }) : []);
       item(q && q.hold ? '抑止解除' : '抑止', null, function () { return w.opHold(p, s, !q.hold); });
+      var sw = w.swapsFor(p); if (sw.length) item('車両振替', sw.slice(0, 8).map(function (z) { var h = w.stepOf(z, p.steps[0].s); return [z.no + '  ' + D.hm(z.steps[h].dep) + (h > 0 ? '  途中から' : z.prev ? '' : '  充当なし'), function () { return w.opSwap(p, z); }]; }));
       item('折返し変更', live ? w.nextFor(p).slice(0, 8).map(function (z) { var h = w.stepOf(z, p.steps[p.steps.length - 1].s); return [z.no + '  ' + D.hm(z.steps[Math.max(0, h)].dep) + (h > 0 ? '  途中から' : z.prev ? '' : '  充当なし'), function () { return w.opNext(p, z); }]; }) : []);
       item('途中打切り', live ? w.turnsFor(p).map(function (k) { return [nm(k) + ' 折返し', function () { return w.opTurn(p, k); }]; }) : []);
       item('運休', null, function () { return w.opCancel(p); });

@@ -8,6 +8,7 @@
     var g = w.g, t = this, E = g.edges;
     t.p = P; t.len = LEN; t.v = 0; t.last = 'G'; t.state = 'run'; t.dwellT = 0; t.wait = 0; t.need = 20; t.permit = null; t.restrict = 0; t.limp = 0; t.eb = false; t.fault = 0; t.late = 0; t.told = {}; t.done = false; t.dead = false;
     function take(q, i) { t.trip = q; t.i = i || 0; q.state = 'run'; q.train = t; }
+    t.take = function (q) { take(q); t.told = {}; t.wait = t.ready = 0; var f = q.steps[0]; f.aa = w.il.now; f.k = E[t.head()].trk; t.late = w.il.now - f.arr; };   // 発車前に、別の列車として走らせる
     take(trip, spot ? spot.i : 0);
     if (spot) { t.dir = trip.dir; t.path = [spot.edge]; t.pos = E[spot.edge].len - 20; t.state = 'dwell'; }
     else { var b = g.bounds[trip.from]; t.dir = b.side === 'L' ? 'R' : 'L'; t.path = ['out_' + b.id]; t.pos = E[t.path[0]].len - (b.depot ? 1 : 1100); t.v = b.depot ? 0 : 15; if (trip.steps[0].v) { trip.steps[0].aa = trip.steps[0].ad = w.il.now; t.i = 1; } }

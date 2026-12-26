@@ -13,8 +13,8 @@ const mid = {};   // 途中の駅から出せる列車は、その駅の発車�
 function recover() {
   for (const s of [2, 4, 7, 12]) for (const d of ['R', 'L']) { const q = w.queueAt(s, d).slice(0, 4); for (let k = 0; k + 1 < q.length; k++) { const a = q[k], b = q[k + 1]; if (eta(a, s) > eta(b, s) + 180 && eta(b, s) < w.il.now + 900) { const r = w.opOrder(b, s, a); say('順序 ' + nm(s) + ' ' + b.no + '<' + a.no + ' ' + (r || '')); break; } } }
   // ARP-KB-10: 待っている相手が 2 分以内に来なければ、先に出す
-  w.waits.filter(q => q.first && q.t.state === 'dwell').forEach(q => { if (eta(q.first, q.s) > w.il.now + 120 || !q.first.train) say('待ち解消 ' + nm(q.s) + ' ' + q.t.trip.no + '<' + q.first.no + ' ' + (w.opOrder(q.t.trip, q.s, q.first) || '')); });
-  for (const e of [0, 15]) { relink(e); w.trips.filter(p => p.state === 'plan' && !p.train && p.type !== '入換' && !p.prev && p.steps[0].s === e && !p.from && !p.pool && !p.extraWait && p.steps[0].dep < w.il.now + 300 && !(mid[p.dir] !== undefined && w.stepOf(p, mid[p.dir]) > 0 && p.steps[w.stepOf(p, mid[p.dir])].dep > w.il.now + 300)).forEach(p => say('運休 ' + p.no + ' ' + (w.opCancel(p) || ''))); }
+  w.waits.filter(q => q.first && (q.t.state === 'dwell' || q.t.v < 0.1)).forEach(q => { const z = q.first.train; if (eta(q.first, q.s) > w.il.now + 120 || !z || (z.state === 'run' && z.v < 0.1)) say('待ち解消 ' + nm(q.s) + ' ' + q.t.trip.no + '<' + q.first.no + ' ' + (w.opOrder(q.t.trip, q.s, q.first) || '')); });
+  if (!w.sites.length) { if (+A < 7) thin(); shift(0); shift(15); w.trips.filter(p => p.state === 'plan' && !p.train && p.type !== '入換' && !p.prev && !p.from && !p.pool && !p.extraWait && p.steps[0].s !== undefined && ![0, 15].includes(p.steps[0].s) && p.steps[0].dep < w.il.now + 60).forEach(p => say('運休 ' + p.no + ' ' + nm(p.steps[0].s) + ' ' + (w.opCancel(p) || ''))); } else for (const e of [0, 15]) { relink(e); w.trips.filter(p => p.state === 'plan' && !p.train && p.type !== '入換' && !p.prev && p.steps[0].s === e && !p.from && !p.pool && !p.extraWait && p.steps[0].dep < w.il.now + 300 && !(mid[p.dir] !== undefined && w.stepOf(p, mid[p.dir]) > 0 && p.steps[w.stepOf(p, mid[p.dir])].dep > w.il.now + 300)).forEach(p => say('運休 ' + p.no + ' ' + (w.opCancel(p) || ''))); }
 }
 /* 着く列車を早い順に、一番早く出る列車へ充当する */
 const last = p => { let q = p.next; while (q && q.type === '入換') q = q.next; return q; };
@@ -22,6 +22,19 @@ function relink(s, until) {
   const used = new Set(), l = w.trips.filter(p => p.type !== '入換' && (p.state === 'run' || (p.state === 'done' && p.train && p.train.trip === p)) && p.steps[p.steps.length - 1].s === s && !(p.next && p.next.next && p.next.type === '入換' && p.next.state !== 'plan')).map(p => ({ p, a: p.state === 'done' ? 0 : eta(p, s) })).sort((a, b) => a.a - b.a);
   for (const { p, a } of l) { if (a > w.il.now + 2400) continue; const cur = last(p), dep = q => q.steps[w.stepOf(q, s)].dep, c = w.nextFor(p).filter(q => !used.has(q) && (s === 0 || w.stepOf(q, s) === 0 || (until && dep(q) < until)) && dep(q) > w.il.now - 900 && !(q.prev && q.prev.type === '入換')); const b = c[0]; if (b && (!cur || used.has(cur) || dep(b) < dep(cur) - 60)) { const r = w.opNext(p, b); say('折返し ' + nm(s) + ' ' + p.no + '›' + b.no + ' ' + (r || '')); used.add(r ? cur : b); } else if (cur) used.add(cur); }
 }
+/* EOP-KB-11: 発車時刻を 10 分より過ぎて出ることになる列車を運休にし、着く車両を、着く順に、時刻の合う列車へずらす */
+const LATE = 600, far = p => p.train ? p.steps.length - p.train.i : 99;
+function shift(s) {
+  const at = q => w.stepOf(q, s), dep = q => q.steps[at(q)].dep, now = w.il.now, used = new Set();
+  // 発車を待つ車両と、これから着く車両。着く順(同じ時刻なら、近くにいる方が先)
+  const l = w.trips.filter(p => p.type !== '入換' && ((p.state === 'run' && p.train && !p.train.i && p.steps[0].s === s && !p.steps[0].ad) || ((p.state === 'run' || (p.state === 'done' && p.train && p.train.trip === p)) && p.steps[p.steps.length - 1].s === s && !(p.next && p.next.type === '入換')))).map(p => { const here = p.steps[0].s === s; return { p, here, a: here || p.state === 'done' ? now : eta(p, s), f: here ? -1 : far(p) }; }).sort((x, y) => x.a - y.a || x.f - y.f);
+  for (const { p, here, a } of l) { const cur = here ? p : p.next && p.next.state === 'plan' && !p.next.train ? p.next : null; if (a > now + 1500) { if (cur) used.add(cur); continue; }
+    const c = (here ? w.swapsFor(p) : w.nextFor(p).filter(q => at(q) === 0)).concat(cur || []).filter(q => !used.has(q) && dep(q) + LATE >= a + (here ? 0 : 100)).sort((x, y) => dep(x) - dep(y)), b = c[0];
+    if (!b) { if (cur) used.add(cur); continue; } used.add(b); if (b === cur) continue; say('振替 ' + nm(s) + ' ' + p.no + '›' + b.no + ' ' + ((here ? w.opSwap(p, b) : w.opNext(p, b)) || '')); }
+  w.trips.filter(p => p.state === 'plan' && !p.train && p.type !== '入換' && at(p) === 0 && !p.from && !p.pool && !p.extraWait && !used.has(p) && !p.prev && dep(p) + LATE < now + 100).forEach(p => say('運休 ' + p.no + ' ' + (w.opCancel(p) || '')));
+}
+/* 神戸三宮に普通が 8 分より詰まって着く時は、後の方を六甲で折返す(支障が西宮北口より大阪梅田方だった時) */
+function thin() { const l = w.trips.filter(p => p.type === '普通' && p.dir === 'R' && p.state === 'run' && p.steps[p.steps.length - 1].s === 15).map(p => ({ p, a: eta(p, 15) })).sort((x, y) => x.a - y.a || far(x.p) - far(y.p)); let z = -1e9; for (const { p, a } of l) { if (a < z + 480 && w.turnsFor(p).includes(12)) { const r = w.opTurn(p, 12); say('間引き ' + p.no + ' 六甲 ' + (r || (p.next ? '›' + p.next.no : '帰り無し'))); if (!r) { p.turned = 12; continue; } } z = Math.max(a, z + 480); } }
 function spin(min, f) { for (let i = 0; i < min * 4 && !w.over; i++) { if (f) f(i * 15); clean(15); rec(15); } }
 const X = {
   body() { // EOP-KB-01 → 11
@@ -49,6 +62,6 @@ const X = {
     const el = (a, b) => w.trips.filter(p => p.dir === 'R' && w.stepOf(p, 2) >= 0 && w.stepOf(p, 4) > 0 && p.steps[w.stepOf(p, 4)].aa && p.steps[w.stepOf(p, 2)].ad >= a && p.steps[w.stepOf(p, 2)].ad < b).map(p => [p.type, p.steps[w.stepOf(p, 4)].aa - p.steps[w.stepOf(p, 2)].ad]); const av = a => ['普通', '特急'].map(k => { const l = a.filter(q => q[0] === k).map(q => q[1]); return k + (l.reduce((x, y) => x + y, 0) / l.length / 60).toFixed(1); }).join(' '); return '十三—園田 平常 ' + av(el(T0, on)) + ' 徐行中 ' + av(el(on, off)) + ' 規制 ' + hm(on) + '—' + hm(off); }
 };
 const r = X[what](); ok(!w.over, '事故 ' + (w.over && w.over.s)); if (what !== 'spad') ok(!w.logs.some(l => /冒進|割出/.test(l.s)), '冒進'); const a = lateNow();
-if (what === 'body' && act) ok(Math.max(0, ...a) < 5400, '詰まったまま戻らない');
+if (what === 'body' && act) ok(Math.max(0, ...a) < 3600, '詰まったまま戻らない');
 if (V === '2') { w.alarms.forEach(q => console.log('  警報', q.s)); live().filter(t => t.late > 180).forEach(t => console.log('  遅れ', t.trip.no, (t.late / 60).toFixed(0), t.state, t.head())); }
 console.log(what, A, SEED, act ? '手順' : '放置', r || '', '| 最大', (peak.late / 60).toFixed(0), '今', (Math.max(0, ...a) / 60).toFixed(0), '3分以上', a.filter(x => x > 180).length + '/' + a.length, '遅れ計', peak.sum.toFixed(0), '駅間5分', w.stats.mid, '運休', w.stats.cancel, '警報', w.alarms.length, bad.length ? 'NG ' + [...new Set(bad)].join(' / ') : 'OK'); process.exitCode = bad.length ? 1 : 0;

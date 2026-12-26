@@ -22,6 +22,12 @@ function box(w){   // 数字の絵の外形
   w.querySelectorAll("svg.seg7").forEach(function(s){var b=s.getBoundingClientRect();if(b.width){o.l=Math.min(o.l,b.left);o.r=Math.max(o.r,b.right);o.t=Math.min(o.t,b.top);o.b=Math.max(o.b,b.bottom)}});
   return o.r>-1e9?o:null;
 }
+// 数字の無い窓(∞ など)に数字が出たら測り直す(出るまでは、数字を縁から離す量が決まらない)
+function waitDigit(w){
+  if(w._wd||!window.MutationObserver)return;
+  w._wd=new MutationObserver(function(){if(!w.querySelector("svg.seg7"))return;w._wd.disconnect();w._wd=null;one(w)});
+  w._wd.observe(w,{childList:true,subtree:true});
+}
 function one(w){
   if(!w.getClientRects().length)return;
   if(!w.classList.contains("bz"))w.classList.add("bz");
@@ -39,6 +45,7 @@ function one(w){
     rg=document.createRange(); rg.selectNodeContents(u); tw=rg.getBoundingClientRect().width/k;
   }
   var d=box(w);
+  if(!d)waitDigit(w);
   if(d){
     var W=q.width/k, wd=(d.r-d.l)/k, over=function(g){return wd+2*g+3+r-W}, g=G;
     if(over(g)>0)g=Math.max(GMIN,g-over(g)/2);
