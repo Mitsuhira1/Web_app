@@ -67,6 +67,7 @@ var fuelOn=true, malfOn=false;   // 故障模擬は、ほかの号機と同じ�
 try{fuelOn=localStorage.getItem('pps-rbmk-fuel')!=='off';malfOn=localStorage.getItem('pps-rbmk-malf')==='on'}catch(e){}
 var bop=null, guestBs=null;
 function newBop(){bop=RbmkBOP.create(sim,currentIc,{role:role,malfunctions:malfOn});bop.fuelFreeze=!fuelOn;if(window.RbmkUI)RbmkUI.reset()}
+window.__rbmkBop=function(){return bop};
 function curBs(){return mpGuest?guestBs:(bop?bop.getState():null)}
 function flash(m){
   // 画面の上に浮かぶ文は出さない(2026-12-24 ユーザーの指示「実物の盤にない物はいらない」)。理由は 記録・保守 の事象記録に残し、盤では注意音だけ
