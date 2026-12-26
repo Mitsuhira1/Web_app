@@ -675,14 +675,10 @@
       if (global.HydroWaterMimic) HydroWaterMimic.update(bs);
       var pstb = $('#psTblBody');
       if (pstb) {
-        PPPut.H(pstb, ww.penstocks.map(function (ps, idx) {
+        PPPut.tbl(pstb, ['', 'ctr', 'numv', 'numv', 'numv'], ww.penstocks.map(function (ps, idx) {
           var uPair = us.filter(function (u) { return u.penstock === idx + 1 && (u.mode === 'gen' || u.mode === 'pump'); }).length;
-          return '<tr><td>' + ps.id + ' (U' + (idx * 2 + 1) + '-' + (idx * 2 + 2) + ')</td>'
-            + '<td class="ctr">' + (idx === 2 ? '可変速' : '定速') + '</td>'
-            + '<td class="numv">' + uPair + '/2</td>'
-            + '<td class="numv">' + fmt(ps.velMs, 2) + '</td>'
-            + '<td class="numv">' + fmt(ps.pressMPa, 2) + '</td></tr>';
-        }).join(''));
+          return [ps.id + ' (U' + (idx * 2 + 1) + '-' + (idx * 2 + 2) + ')', idx === 2 ? '可変速' : '定速', uPair + '/2', [ps.velMs, 2], [ps.pressMPa, 2]];
+        }));
       }
       drawHillChart(bs);
     }

@@ -55,6 +55,24 @@
     watch: watch,
     T: function (el, s) { s = String(s); if (el._ppT !== s || el._ppL !== lang) { el._ppT = s; el._ppL = lang; el.textContent = s; } },
     H: function (el, s) { if (el._ppH !== s || el._ppL !== lang) { el._ppH = s; el._ppL = lang; el.innerHTML = s; } },
+    /* 表(4 ループ個別監視など): rows = [[欄, …], …]。欄は文字か [値, 小数の桁]。cls = 列ごとの class
+     * 計算機の表示と同じで 1 秒ごとに書く。毎コマ書くと、値が丸めの境目にある時に下の桁が細かく往復する(2026-12-26 ユーザーの指摘「この計器が荒ぶる」)。
+     * 数字は、出ている値から 0.8 目より離れた時だけ替える(境目で往復しない) */
+    tbl: function (tb, cls, rows) {
+      var now = performance.now(); if (tb._ppAt && now - tb._ppAt < 1000 && tb._ppL === lang) return;
+      var L = tb._ppL !== lang; tb._ppAt = now; tb._ppL = lang;
+      while (tb.rows.length < rows.length) { var tr = tb.insertRow(); cls.forEach(function (c) { var td = tr.insertCell(); if (c) td.className = c; }); }
+      rows.forEach(function (r, i) {
+        r.forEach(function (v, j) {
+          var td = tb.rows[i].cells[j], t = v;
+          if (typeof v === 'object') {
+            if (td._ppV != null && Math.abs(v[0] - td._ppV) < 0.8 * Math.pow(10, -v[1])) t = td._ppT;
+            else { var n = isFinite(v[0]) ? +(+v[0]).toFixed(v[1]) + 0 : null; t = n === null ? '---' : window.PPPut.F(v[1]).format(n); td._ppV = n; }
+          } else td._ppV = null;
+          if (td._ppT !== t || L) { td._ppT = t; td.textContent = t; }
+        });
+      });
+    },
     C: function (el, s) { if (el.className !== s) el.className = s; },
     F: function (d) { return nf[d] || (nf[d] = new Intl.NumberFormat('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d })); },
     same: function (cv, key) {
