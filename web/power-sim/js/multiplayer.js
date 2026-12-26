@@ -835,6 +835,8 @@ var CSS = [
   ".mp-chatlog{background:#101216;color:#d8d8d0;font-size:12px;line-height:1.5;height:130px;overflow-y:auto;padding:6px 8px;border:2px solid #2c2e2c}",
   ".mp-chatlog .cn{color:#e8c33a;font-weight:700}",
   ".mp-stamp{display:inline-block;background:#14161a;color:#e8c33a;padding:0 6px;font-weight:700}",
+  ".dcs-tab{position:relative}.dcs-tab:has(>.mp-who),*:has(>.dcs-tab>.mp-who){overflow:visible!important}.mp-who{position:absolute;right:1px;top:-8px;z-index:2;display:flex;gap:1px;pointer-events:none}",
+  ".mp-who i{width:11px;height:11px;border:1px solid #101216;font:700 8px/11px sans-serif;text-align:center;color:#101216;box-sizing:content-box}.mp-who i::before{content:attr(data-n)}",
   ".mp-chips{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}",
   ".mp-chips button{flex:1;padding:4px 2px;font-size:11px}",
   "#mpBanner{position:absolute;top:44px;left:50%;transform:translateX(-50%);background:#7a1d12;color:#ffe1d6;font-weight:700;font-size:13px;padding:6px 18px;border:2px solid #2c2e2c;display:none;pointer-events:none}",
@@ -999,7 +1001,7 @@ async function enterRoomCommon() {
       renderLobby();
     },
     onHost: function (u) { onHostChange(u); },
-    onCursors: function (v) { MP.cursors = v || {}; noteCursors(); },
+    onCursors: function (v) { MP.cursors = v || {}; noteCursors(); drawWhere(); },
     onChat: function (v) { renderChat(v); },
     onOplog: function (v) { renderOplog(v); },
     onNote: function (v) { renderNote(v); },
@@ -1486,8 +1488,8 @@ function renderMembers() {
   var mh = ps.map(function (p) {
     var avm = avHTML(p, 18);
     return '<div><span style="display:inline-block;width:9px;height:9px;background:' + esc(safeColor(p.color, "#888888")) + ';margin-right:5px"></span>' + (avm ? avm + " " : "") +
-      esc(p.name || "") + " ― " + esc(roleName(p.role)) + (p.uid === MP.hostUid ? ' <span class="mp-badge">HOST</span>' : "") + (p.offline ? ' <span class="mp-off">切断中</span>' : "") +
-      (MP.isHost && p.uid !== MP.uid ? ' <button data-pass="' + esc(p.uid) + '">ホストを渡す</button> <button data-kick="' + esc(p.uid) + '">外す</button>' : "") + "</div>";
+      esc(p.name || "") + " ― " + esc(roleName(p.role)) + (whereText(p) ? " ― " + esc(whereText(p)) : "") + (p.uid === MP.hostUid ? ' <span class="mp-badge">HOST</span>' : "") + (p.offline ? ' <span class="mp-off">切断中</span>' : "") +
+      (MP.isHost && p.uid !== MP.uid ? '<div style="margin:2px 0 4px 14px"><button data-pass="' + esc(p.uid) + '">ホストを渡す</button> <button data-kick="' + esc(p.uid) + '">外す</button></div>' : "") + "</div>";
   }).join("") || "―";
   if (el._html !== mh) { el._html = mh; el.innerHTML = mh; }
   var ci = $("#mpConnInfo");
@@ -1594,6 +1596,36 @@ function noteCursors() {
   Object.keys(cursorSeen).forEach(function (u) { if (!MP.cursors[u]) delete cursorSeen[u]; });
 }
 function clearCursorEls() { Object.keys(cursorEls).forEach(function (k) { cursorEls[k].el.remove(); }); cursorEls = {}; }
+/* だれがどのタブを見ているか(2026-12-26 ユーザーの指示)。カーソルと一緒に届く view から求め、引き出しの一覧とタブに出す */
+function viewOf(p) {
+  if (!p || p.offline || (p.pg && p.pg !== myPage())) return "";
+  if (p.uid === MP.uid) return curView().split(":")[0];
+  return String((MP.cursors[p.uid] || {}).view || "").split(":")[0];
+}
+function tabKey(t) { return t.dataset.view || t.dataset.xview || t.id; }
+function whereText(p) {
+  if (p.offline) return "";
+  if (p.pg && p.pg !== myPage()) return p.pg === "menu" ? L("メニュー", "MENU") : PLANT_NAME[p.pg] ? plantLabel(p.pg).split(" ")[0] : "";
+  var v = viewOf(p), t = v ? $$(".dcs-tab").filter(function (x) { return tabKey(x) === v; })[0] : null;
+  return t ? t.textContent.trim() : "";
+}
+var whereSig = "";
+function drawWhere() {
+  var on = MP.active && MP.phase === "playing", by = {};
+  var ps = on ? Object.values(MP.players).filter(function (p) { return p.uid !== MP.uid; }) : [];
+  var sig = on ? ps.map(function (p) { return [p.uid, p.name, p.color, viewOf(p), p.pg, p.offline].join(","); }).join("/") + "@" + curView().split(":")[0] : "";
+  if (sig === whereSig) return;
+  whereSig = sig;
+  ps.forEach(function (p) { var v = viewOf(p); if (v) (by[v] = by[v] || []).push(p); });
+  $$(".dcs-tab").forEach(function (t) {
+    var l = by[tabKey(t)] || [];
+    var w = t.querySelector(".mp-who");
+    if (!w) { if (!l.length) return; w = document.createElement("span"); w.className = "mp-who"; w.setAttribute("aria-hidden", "true"); t.appendChild(w); }
+    /* 文字は data-n から CSS で描く(タブの名前の文字に混ざらないように) */
+    w.innerHTML = l.map(function (p) { return '<i data-n="' + esc((p.name || "?").slice(0, 1)) + '" style="background:' + esc(safeColor(p.color, "#888888")) + '"></i>'; }).join("");
+  });
+  renderMembers();
+}
 /* いま見ている画面: 選んでいるタブと、系統盤ならその中の区画。違う画面にいる人のカーソルは出さない(2026-12-26 ユーザーの指示) */
 function curView() {
   var t = $(".dcs-tab.sel,.dcs-tab.on"), v = t ? t.dataset.view || t.dataset.xview || t.id : "main", bar = document.getElementById("sysBar");
@@ -1714,6 +1746,16 @@ function setupCursorSend() {
   }
   /* 指している物は送る時に決め直す(盤を巻き取った・タブを替えた時も、指先の下の部品になる)。
    * 動いていなくても CURSOR_KEEP_MS ごとに送り直す(相手の画面で消えないように) */
+  var vSent = "", vAt = 0;
+  setInterval(function () {   // タブを替えたら、手を動かしていなくても知らせる
+    drawWhere();
+    if (!MP.active || !MP.transport || MP.phase !== "playing") { vSent = ""; return; }
+    var v = curView(), k = MP.code + v, now = Date.now();
+    if (k === vSent && now - vAt < 15000) return;
+    vSent = k; vAt = now;
+    if (cursorSend.pending) { cursorSend.sig = ""; return; }
+    writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: v, at: now });
+  }, 400);
   setInterval(function () {
     if (!MP.active || !MP.transport || MP.phase !== "playing" || !cursorSend.pending) return;
     var p = cursorSend.pending, now = Date.now();
