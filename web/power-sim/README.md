@@ -72,6 +72,7 @@ web/power-sim/
     (manual/quickstart/emergency とも 2026-12-14 に最新版の画面・手順で作り直し、DCS様式)
     DESIGN-multiplayer.md マルチプレイ設計書
     DESIGN-trouble.md     トラブル対応システム設計書
+  manual/                 スマホのブラウザで開くマニュアル(マルチプレイの部屋番号で開く。チェックは部屋で同じ)
   database-rules.json     Firebase Realtime Database 本番用セキュリティルール
 ```
 

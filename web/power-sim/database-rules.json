@@ -214,6 +214,15 @@
               ".validate": false
             }
           },
+          "checks": {
+            "$unit": {
+              ".validate": "$unit.matches(/^(rbmk|pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)$/)",
+              "$key": {
+                ".write": "auth != null && data.parent().parent().parent().child('hostUid').exists()",
+                ".validate": "$key.matches(/^[A-Z0-9-]{4,40}$/) && newData.val() === true"
+              }
+            }
+          },
           "$other": {
             ".validate": false
           }

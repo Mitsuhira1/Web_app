@@ -322,6 +322,8 @@ function FirebaseTransport() {
     async pushChat(msg) { var r = S.m.push(R("chat")); await S.m.set(r, msg); },
     async pushOplog(entry) { var r = S.m.push(R("oplog")); await S.m.set(r, entry); },
     async setNote(note) { await S.m.set(R("note"), note); },
+    /* 手順書のチェック(checks/号機/手順の番号 = true)。keys をまとめて付ける・消す */
+    async setChecks(unit, keys, on) { var o = {}; keys.forEach(function (k) { o["checks/" + unit + "/" + k] = on ? true : null; }); await S.m.update(R(""), o); },
     async writeCursor(data) { await S.m.set(R("cursors/" + uid), data); },
     watch: function (cbs) {
       var m = S.m;
@@ -332,6 +334,7 @@ function FirebaseTransport() {
       add("chat", function (v) { cbs.onChat && cbs.onChat(v || {}); });
       add("oplog", function (v) { cbs.onOplog && cbs.onOplog(v || {}); });
       add("note", function (v) { cbs.onNote && cbs.onNote(v || null); });
+      add("checks", function (v) { cbs.onChecks && cbs.onChecks(v || {}); });
       var u2 = m.onValue(R("hostUid"), function (s) {
         if (started && !s.exists()) { cbs.onRoomGone && cbs.onRoomGone(); }
         if (s.exists()) { started = true; cbs.onHost && cbs.onHost(s.val()); }
@@ -491,6 +494,7 @@ function LocalTransport(luid) {
   function guestWritable(op, path, from) {
     if (op === "push" && (path === "actions" || path === "chat" || path === "oplog")) return true;
     if (op === "set" && path === "note") return true;
+    if ((op === "set" || op === "remove") && /^checks\/[a-z0-9]+\/[A-Z0-9-]{4,40}$/.test(path)) return true;
     if ((op === "set" || op === "update" || op === "remove") && (path === "players/" + from || path === "cursors/" + from)) return true;
     return false;
   }
@@ -641,10 +645,11 @@ function LocalTransport(luid) {
     async pushChat(msg) { req("push", "chat", msg, uidLocal()); },
     async pushOplog(entry) { if (isHost) apply("push", "oplog", entry, uidLocal()); },
     async setNote(note) { req("set", "note", note); },
+    async setChecks(unit, keys, on) { keys.forEach(function (k) { req(on ? "set" : "remove", "checks/" + unit + "/" + k, on ? true : null); }); },
     async writeCursor(data) { req("set", "cursors/" + uid, data); },
     watch: function (cbs) {
       cbsRef = cbs; lastHostVal = null;
-      var map = { players: cbs.onPlayers, state: cbs.onState, cursors: cbs.onCursors, chat: cbs.onChat, oplog: cbs.onOplog, note: cbs.onNote };
+      var map = { players: cbs.onPlayers, state: cbs.onState, cursors: cbs.onCursors, chat: cbs.onChat, oplog: cbs.onOplog, note: cbs.onNote, checks: cbs.onChecks };
       Object.keys(map).forEach(function (p) { if (map[p]) { (watchers[p] = watchers[p] || []).push(function (v) { map[p](v || (p === "note" ? null : {})); }); } });
       if (cbs.onConnected) cbs.onConnected(true);
       fireWatchers();
@@ -996,6 +1001,7 @@ async function enterRoomCommon() {
     onChat: function (v) { renderChat(v); },
     onOplog: function (v) { renderOplog(v); },
     onNote: function (v) { renderNote(v); },
+    onChecks: function (v) { if (JSON.stringify(v) === JSON.stringify(MP.checks)) return; MP.checks = v; if (window.PPSChecks) PPSChecks.fire(); },
     onRoomGone: function () { if (MP.code) mineSet(MP.code, null); if (MP.active && !MP.isHost) { sessClear(); sessionEnded(L("ホストがルームを解散しました。", "The host closed the room.")); } },
     onConnected: function (on) {
       MP.connected = !!on;
@@ -1352,6 +1358,7 @@ function exitToSolo() {
   if (MP.snapTimer) { clearInterval(MP.snapTimer); MP.snapTimer = null; }
   if (MP.saveTimer) { clearInterval(MP.saveTimer); MP.saveTimer = null; }
   MP.active = false; MP.phase = "lobby"; MP.players = {}; MP.cursors = {}; MP.lastSnap = null; MP.code = null; MP.roomState = null; MP.roomPhase = null; MP.isHost = false;
+  MP.checks = null; if (window.PPSChecks) PPSChecks.fire();
   MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false; MP.snapTemplate = null; noteDirty = false;
   MP.sentBase = null; MP.resyncAt = 0;
   if (wasGuest) { var h = hooks(); if (h) h.setGuestMode(false); }
@@ -1936,6 +1943,9 @@ function init() {
     active: function () { return MP.active; },
     code: function () { return MP.code; },
     leave: doLeave, dissolve: doDissolve,
+    // 手順書のチェック(js/manuals.js の PPSChecks から使う)。部屋にいない時は null
+    checks: function () { return MP.active && MP.transport ? (MP.checks || {}) : null; },
+    setChecks: function (unit, keys, on) { return MP.transport.setChecks(unit, keys, on); },
     // ゲストが系統盤など data-act を持たない所から操作した時(app.js の RbmkAct)。役割を見てホストへ送る
     sendAct: function (act) {
       if (!MP.active || MP.isHost || MP.phase !== "playing" || !MP.transport) return false;
