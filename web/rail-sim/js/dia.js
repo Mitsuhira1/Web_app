@@ -28,14 +28,20 @@
         var y = pts(p, true); if (y.length) { var t = p.train; if (t && t.trip === p && p.state === 'run') { var pos = where(t, p); if (pos !== null) y.push([now, 0, pos]); } if (y.length > 1) line(y, '#f01818', on ? 3.4 : 1.7); lines.push({ p: p, z: y }); }
       });
       // 列車番号
-      var box = []; c.font = '11.5px U'; w.trips.forEach(function (p) {
+      var box = [], sz = []; lines.forEach(function (l) { if (l.p.no === sel) sz.push(l.z); }); c.font = '11.5px U'; w.trips.forEach(function (p) {
         if (p.type === '入換' || p.state === 'cancel') return; var z = pts(p), done = 0; if (!z.length || z[z.length - 1][0] < a || z[0][0] > b) return;
-        for (var i = 1; i < z.length - 1; i += 2) { var q = z[i], r = z[i + 1], x = (gx(q[0]) + gx(r[0])) / 2, y = (ys[q[1]] + ys[r[1]]) / 2; if (x < LEFT + 18 || x > W - 18 || Math.abs(x - gx(now)) < 17 || Math.abs(ys[q[1]] - ys[r[1]]) < 26 || (done && x - done < 330)) continue; if (box.some(function (k) { return Math.abs(k[0] - x) < 30 && Math.abs(k[1] - y) < 26; })) continue; box.push([x, y]); done = x;
-          c.save(); c.translate(x, y); c.rotate(Math.atan2(ys[r[1]] - ys[q[1]], gx(r[0]) - gx(q[0]))); c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(p.no, 0, -4); c.fillStyle = D.fast(p) ? '#c0392b' : p.type === '回送' ? '#6b6f79' : '#33415f'; c.fillText(p.no, 0, -4); c.restore(); }
+        for (var i = 1; i < z.length - 1; i += 2) { var q = z[i], r = z[i + 1], x = (gx(q[0]) + gx(r[0])) / 2, y = (ys[q[1]] + ys[r[1]]) / 2; if (x < LEFT + 18 || x > W - 18 || Math.abs(x - gx(now)) < 17 || Math.abs(ys[q[1]] - ys[r[1]]) < 26 || (done && x - done < 330)) continue; // 番号の置き場所。走った下り列車は、遅れた実績線が上側に来るので計画線の下側へ
+          var an = Math.atan2(ys[r[1]] - ys[q[1]], gx(r[0]) - gx(q[0])), dn = p.dir === 'R' && q[0] < now && p.train, up = dn ? 9 : p.no === sel ? -9 : -8, cx = x - Math.sin(an) * up, cy = y + Math.cos(an) * up;
+          if (box.some(function (k) { return hit(k, [cx, cy, an]); }) || (p.no !== sel && sz.some(function (l) { return cross(l, cx, cy, an); }))) continue; box.push([cx, cy, an]); done = x;
+          c.save(); c.translate(cx, cy); c.rotate(an); c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(p.no, 0, 4); c.fillStyle = D.fast(p) ? '#c0392b' : p.type === '回送' ? '#6b6f79' : '#33415f'; c.fillText(p.no, 0, 4); c.restore(); }
       });
       c.fillStyle = '#1565d8'; c.fillRect(gx(now) - 0.8, TOP, 1.6, H - TOP); c.restore();
       c.fillStyle = '#e9ebf0'; c.fillRect(0, 0, LEFT, H); c.fillStyle = '#1d2430'; c.textAlign = 'right'; S.forEach(function (s, i) { c.font = (s.inter ? '700 ' : '') + '12px U'; c.fillText(s.name, LEFT - 6, ys[i] + 4); });
     };
+    // 傾いた番号(幅 32・高さ 13)どうしの重なり
+    function hit(a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], d = b[2] - a[2], e = Math.abs(Math.cos(d)), s = Math.abs(Math.sin(d)); return [a, b].every(function (k) { var u = Math.cos(k[2]), v = Math.sin(k[2]); return Math.abs(dx * u + dy * v) < 16 + 16 * e + 6.5 * s && Math.abs(dy * u - dx * v) < 6.5 + 16 * s + 6.5 * e; }); }
+    // 選んだ列車の太い線に、ほかの列車の番号が掛かるか
+    function cross(l, x, y, an) { return l.some(function (b, i) { if (!i) return false; var a = l[i - 1], x1 = gx(a[0]), y1 = a[2] || ys[a[1]], x2 = gx(b[0]), y2 = b[2] || ys[b[1]], L = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1); return [-14, 0, 14].some(function (m) { var u = x + Math.cos(an) * m, v = y + Math.sin(an) * m, f = L ? Math.max(0, Math.min(1, ((u - x1) * (x2 - x1) + (v - y1) * (y2 - y1)) / L)) : 0; return Math.hypot(u - x1 - f * (x2 - x1), v - y1 - f * (y2 - y1)) < 9; }); }); }
     function where(t, p) { var e = w.g.edges[t.head()], f = t.pos / e.len; if (t.dir === 'L') f = 1 - f; if (e.gap !== undefined) { f = e.f[0] + (e.f[1] - e.f[0]) * f; return ys[e.gap] + (ys[e.gap + 1] - ys[e.gap]) * f; } if (e.bound) return null; return ys[+e.id.slice(0, 2) - 1]; }
     function near(x, y) { var best = null, bd = 9; lines.forEach(function (l) { for (var i = 1; i < l.z.length; i++) { var a = l.z[i - 1], b = l.z[i], x1 = gx(a[0]), y1 = a[2] || ys[a[1]], x2 = gx(b[0]), y2 = b[2] || ys[b[1]], L = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1), u = L ? Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / L)) : 0, d = Math.hypot(x - x1 - u * (x2 - x1), y - y1 - u * (y2 - y1)); if (d < bd) { bd = d; best = l.p; } } }); return best; }
     function at(e) { var r = cv.getBoundingClientRect(), k = W / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }

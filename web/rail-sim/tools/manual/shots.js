@@ -11,6 +11,7 @@ const { chromium } = require("playwright"), path = require("path"), cp = require
   // 列車のメニュー
   await tab("#m1", "運転整理"); await p.click("#m1 .list tr.on td:nth-child(3)"); await p.selectOption("#menu1 select", "7"); await p.click('#menu1 button:text-is("番線変更")'); await p.waitForTimeout(200);
   const m = await p.evaluate(() => { const a = [...document.querySelectorAll("#menu1,#menu1 .smenu")].map(e => e.getBoundingClientRect()); return { x: Math.min(...a.map(r => r.left)), y: Math.min(...a.map(r => r.top)), r: Math.max(...a.map(r => r.right)), b: Math.max(...a.map(r => r.bottom)) }; });
+  await p.evaluate(() => document.querySelectorAll("#m1 .list").forEach(e => { e.style.visibility = "hidden"; })); // 後ろの表の行が端で切れて写らないように
   const f = path.join(OUT, "menu.png"); await p.screenshot({ path: f, clip: { x: m.x, y: m.y, width: m.r - m.x, height: m.b - m.y } }); cp.execFileSync("python3", ["-c", "import sys;from PIL import Image;f=sys.argv[1];Image.open(f).convert('RGB').save(f[:-3]+'webp',quality=88,method=6)", f]); fs.unlinkSync(f);
   await br.close(); console.log(fs.readdirSync(OUT).join(" "));
 })();
