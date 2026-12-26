@@ -1,15 +1,33 @@
-/* 調節計(M/A ステーション)と設定器。js/mastation.js。実物の縦形の調節計にならう(鋼の枠・名札・縦形の計器・キー)。
- * どれも同じ箱: 幅 96px、上から 名札 / 計器(置いた所の高さまで伸びる) / キーまたは数字の窓 / キー */
-.ma{width:96px;flex:none;box-sizing:border-box;background:#2b2d2a;border:1px solid #0c0d0c;
-  box-shadow:inset 0 0 0 2px #3d403b,0 1px 2px rgba(0,0,0,.5);padding:3px 3px 3px;display:flex;flex-direction:column;align-items:center;gap:2px}
+/* 調節計(M/A ステーション)と設定器。js/mastation.js。川内1号の縦形の調節計にならう(黒い本体・名札・左に縦の計器・右に灯と △▽ のキー。2026-12-26 ユーザーが B 案に決めた)。
+ * どれも同じ箱: 幅 96px、上から 名札 / 計器とキー(置いた所の高さまで伸びる) / 数字の窓(自動にできる弁には無い) */
+.ma{width:96px;flex:none;box-sizing:border-box;background:#191a19;border:1px solid #060706;
+  box-shadow:inset 0 0 0 1px #3a3c39;padding:3px;display:flex;flex-direction:column;align-items:center;gap:3px}
 .ma-tag{width:88px;box-sizing:border-box;background:#e9e8de;color:#151515;border:1px solid #111;text-align:center;flex:none;
   font-family:'Power Panel Meiban','Power Panel Maru',sans-serif;line-height:9.5px;padding:1px 0;display:flex;flex-direction:column}
 .ma-tag b{font-size:10px;font-weight:400;white-space:nowrap}
 .ma-tag span{font-size:7.5px;font-weight:400;letter-spacing:.02em;white-space:nowrap}
-.ma-mw{position:relative;width:88px;flex:1 1 66px;min-height:66px}
+.ma-bd{display:flex;width:88px;flex:1 1 66px;min-height:66px;gap:3px;align-self:center}
+.ma-mw{position:relative;width:47px;flex:none}
 .ma-m{display:block;position:absolute;left:0;top:0}
-.ma-row{display:flex;width:88px;flex:none}
-.ma-row:is(#_,*):is(#_,*) button{width:44px !important;min-width:0 !important;flex:none !important;margin:0 !important;font-size:9px !important}   /* 字は表面の内側に(英露の CLOSE・LOWER が見切れた。2026-12-08) */
+.ma-kc{width:38px;flex:none;display:flex;flex-direction:column;min-height:0}
+.ma-am,.ma-ud{display:grid;gap:3px;grid-template-columns:38px;grid-auto-rows:minmax(0,1fr);min-height:0}
+.ma-am{flex:0 1 47px;margin-bottom:auto}
+.ma-ud{flex:0 1 57px;margin-top:3px}
+.ma-am+.ma-ud{margin-top:3px}
+.ma-ud:first-child{margin:auto 0}
+.ma-ud:has(>:nth-child(4)){flex-basis:117px}
+.ma .ma-kc button:is(#_#_#_#_#_#_#_#_#_#_,*){width:38px !important;min-width:0 !important;max-width:none !important;height:auto !important;min-height:0 !important;max-height:none !important;margin:0 !important;padding:0 !important;
+  display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;font-size:9px !important;line-height:10px !important;letter-spacing:0 !important;white-space:nowrap;
+  background:#d8d6ca !important;color:#1a1b19 !important;border:1px solid #050605 !important;border-radius:1px !important;outline:none;transform:none !important;box-shadow:inset 0 1px 0 #f3f1e6,inset 0 -1px 0 #9d9b90 !important}
+.ma .ma-kc button:is(#_#_#_#_#_#_#_#_#_#_,*)::before,.ma .ma-kc button:is(#_#_#_#_#_#_#_#_#_#_,*)::after{content:none !important}
+.ma .ma-ud button:is(#_#_#_#_#_#_#_#_#_#_,*):active{background:#bdbbaf !important;box-shadow:inset 0 1px 0 #85837a !important}
+.ma .ma-kc button:focus-visible{outline:2px solid #ffb13d !important;outline-offset:-3px}
+.ma-kc svg{width:12px;height:7px;flex:none;display:block}.ma-kc svg path{fill:none;stroke:#1a1b19;stroke-width:1.1}
+/* 自動・手動の灯: 自動 = 緑、手動 = 赤。選んでいる方が点く */
+.ma .ma-am button:is(#_#_#_#_#_#_#_#_#_#_,*){background:#4d5a4e !important;color:#dfe2da !important;box-shadow:inset 0 0 0 1px #2c342d !important}
+.ma .ma-am button[data-ma-k="m"]:is(#_#_#_#_#_#_#_#_#_#_,*){background:#5e4643 !important}
+.ma .ma-am button[data-ma-k="a"].on:is(#_#_#_#_#_#_#_#_#_#_,*){background:#54ec72 !important;color:#0d1a0f !important}
+.ma .ma-am button[data-ma-k="m"].on:is(#_#_#_#_#_#_#_#_#_#_,*){background:#ff6a58 !important;color:#1c0906 !important}
 /* 数字の窓(設定器の設定値・手動だけの弁の開度)。7 セグと枠は号機の仕組み(seg・js/bezel.js)のまま */
 .ma .ma-dig{width:84px !important;min-width:0 !important;max-width:84px !important;height:22px !important;min-height:0 !important;box-sizing:border-box !important;
   margin:0 2px !important;padding:0 4px 0 2px !important;display:flex !important;align-items:center;justify-content:flex-end;flex:none !important;font-size:14px !important;line-height:1 !important}

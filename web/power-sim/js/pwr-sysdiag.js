@@ -17,7 +17,7 @@
     "一次圧力": "RCS PRESS", "加圧器水位": "PZR LEVEL", "ヒータ": "HEATER", "スプレイ弁": "SPRAY V",
     "熱出力": "THERMAL", "燃料温度": "FUEL TEMP", "ホウ素": "BORON",
     "高温側": "HOT LEG", "低温側": "COLD LEG", "一次流量": "RCS FLOW",
-    "CVCS 化学体積制御": "CVCS", "ホウ酸": "BORIC", "抽出弁": "LETDOWN", "充填": "CHG",
+    "CVCS 化学体積制御": "CVCS", "ホウ酸": "BORIC", "抽出弁": "LETDOWN", "純水": "PMW", "充填": "CHG",
     "安全注入・余熱除去": "SI / RHR", "余熱除去": "RHR",
     "主蒸気": "MAIN STEAM", "SG圧力": "SG PRESS", "隔離弁": "MSIV", "ガバナ弁": "GOV V",
     "バイパス弁": "BYPASS V", "高圧": "HP", "低圧": "LP", "復水器": "CONDENSER",
@@ -36,126 +36,105 @@
     });
   }
 
-  var SGX = [264, 360, 456, 552];
+  var SGX = [236, 336, 436, 536];   // SG の左の端(幅 88)
   var MFX = [816, 906];
 
   function build() {
     var m = PPMimic(W, H, { seams: [664, 976] }), p = m.pipe, hop = m.hop, tag = m.tag, note = m.note, dig = m.dig;
+    var hot = 312, cold = 456, riser = 224;
+    function vessel(x, y, w, h, r, sw) { m.raw('<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="' + (sw || 2) + '"/>'); }
 
     // ---------- 格納容器の枠(薄い破線) ----------
-    m.raw('<rect x="14" y="22" width="638" height="494" fill="none" stroke="#767a70" stroke-width="1.5" stroke-dasharray="7 5"/>');
-    note("格納容器 CV-1", 644, 26, "ra");
+    m.raw('<rect x="14" y="22" width="638" height="500" fill="none" stroke="#767a70" stroke-width="1.5" stroke-dasharray="7 5"/>');
+    note("格納容器 CV-1", 644, 28, "ra");
 
-    // ---------- 主蒸気ヘッダ(SG 4基 → 隔離弁 → ガバナ弁 → タービン) ----------
-    p([[SGX[0] + 38, 120], [800, 120], [800, 190]], C.steam, 7, false, [[0, 0.72], [1, 0.8]]);
-    SGX.forEach(function (x) { p([[x + 38, 154], [x + 38, 120]], C.steam, 7, true); });
+    // ---------- 主蒸気ヘッダ・給水ヘッダ ----------
+    p([[SGX[0] + 56, 124], [800, 124], [800, 190]], C.steam, 7, false, [[0, 0.72], [1, 0.8]]);
+    SGX.forEach(function (x) { p([[x + 56, 158], [x + 56, 124]], C.steam, 7, true); });
+    p([[676, 626], [676, 141], [SGX[0] + 24, 141], [SGX[0] + 24, 158]], C.feed, 5, false, [[0, 0.45], [1, 0.1]]);
+    SGX.slice(1).forEach(function (x) { p([[x + 24, 141], [x + 24, 158]], C.feed, 5); });
+    SGX.forEach(function (x) { hop(x + 56, 141, "v", 7); });
 
-    // ---------- 給水ヘッダ(給水調節弁 → SG 4基) ----------
-    p([[676, 626], [676, 138], [SGX[0] + 14, 138], [SGX[0] + 14, 154]], C.feed, 5, false, [[0, 0.45], [1, 0.25]]);
-    SGX.slice(1).forEach(function (x) { p([[x + 14, 138], [x + 14, 154]], C.feed, 5); });
-    SGX.forEach(function (x) { hop(x + 38, 138, "v", 7); });
+    // ---------- 一次高温側(RV-1 → SG 4基)・加圧器サージ管・余熱除去の吸込 ----------
+    p([[132, hot], [SGX[3] + 24, hot]], C.hot, 6, false, [[0, 0.155], [0, 0.58]]);
+    SGX.forEach(function (x) { p([[x + 24, hot], [x + 24, 292]], C.hot, 6); });
+    p([[171, 196], [171, hot]], C.hot, 5);
 
-    // ---------- 一次高温側(RV-1 → SG 4基) & 加圧器サージ管 ----------
-    p([[140, 286], [SGX[3] + 20, 286]], C.hot, 6, false, [[0, 0.28], [0, 0.65]]);
-    SGX.forEach(function (x) { p([[x + 20, 286], [x + 20, 264]], C.hot, 6); });
-    p([[172, 152], [172, 286]], C.hot, 5);
+    // ---------- 一次低温側(SG 4基 → RCP 4台 → RV-1)・スプレイ管 ----------
+    p([[SGX[3] + 64, cold], [riser, cold], [riser, 414], [132, 414]], C.cool, 6, false, [[0, 0.93], [2, 0.5]]);
+    p([[riser, 414], [riser, 60], [196, 60]], C.cool, 4, true, [[0, 0.52]]);
+    hop(riser, hot, "v", 4);
+    m.valve("spr", riser, 96, "v", true, 7);
+    tag("スプレイ弁", 236, 100);
 
-    // ---------- 一次低温側(SG 4基 → RCP 4台 → RV-1) & スプレイ管 ----------
-    p([[SGX[0] + 56, 456], [SGX[3] + 56, 456]], C.cool, 6);
-    p([[SGX[0] + 56, 456], [242, 456], [242, 376], [140, 376]], C.cool, 6, false, [[0, 0.5], [2, 0.55]]);
-    // スプレイ配管(低温側 → 加圧器)
-    p([[242, 376], [242, 114], [196, 114]], C.cool, 4, true, [[0, 0.52]]);
-    hop(242, 286, "v", 4);
-    m.valve("spr", 242, 114, "v", true, 7);
-    tag("スプレイ弁", 256, 98);
-
-    // SG 4基 + RCP 4台
     SGX.forEach(function (x, k) {
-      var cx = x + 56;
-      p([[cx, 264], [cx, 456]], C.cool, 6, true);
-      hop(cx, 286, "v", 6);
-      // 蒸気発生器(SG)
-      m.raw('<rect x="' + x + '" y="154" width="76" height="110" rx="22" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
-      m.raw('<path d="M' + (x + 20) + ' 262 V190 A18 16 0 0 1 ' + (x + 56) + ' 190 V262" fill="none" stroke="#9b988b" stroke-width="2"/>');
-      tag("SG-" + (k + 1), x + 38, 161, "eq ca");
-      dig("sgl" + k, "%", x + 8, 198, 60, 3);
-      dig("sgp" + k, "MPa", x + 3, 228, 70, 3, 2);
-      // RCP ポンプ列
+      var cx = x + 64;
+      p([[cx, 292], [cx, cold]], C.cool, 6, true);
+      hop(cx, hot, "v", 6);
+      vessel(x, 156, 88, 140, 14);
+      tag("SG-" + (k + 1), x + 44, 163, "eq ca");
+      m.level("sg" + k, x + 48, 183, 16, 0, 150, [0, 50, 100, 150], [75, 135], 25);
+      dig("sgl" + k, "%", x + 7, 238, 74, 3);
+      dig("sgp" + k, "MPa", x + 7, 265, 74, 3, 2);
       m.pump(cx, 356, 13, "d");
-      m.check(cx, 394, "v");
-      tag("RCP-" + (k + 1), cx - 44, 326);
-      m.lamp("rcp" + k, cx + 17, 351);
-      dig("rf" + k, "%", cx - 64, 416, 56, 3);
+      m.check(cx, 392, "v");
+      tag("RCP-" + (k + 1), cx - 54, 342);
+      m.lamp("rcp" + k, cx - 48, 358);
+      dig("rf" + k, "%", cx - 66, 412, 56, 3);
     });
 
-    // ---------- 原子炉容器 RV-1 & CRDM ----------
-    m.raw('<path d="M64 176 V214 M82 176 V214 M100 176 V214 M54 176 H110" stroke="' + m.INK + '" stroke-width="2"/>');
-    tag("CRDM", 26, 156);
-    dig("rod", "step", 26, 184, 86, 3);
-    m.raw('<rect x="24" y="214" width="116" height="208" rx="18" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2.5"/>');
-    tag("RV-1", 82, 222, "eq ca");
-    [
-      ["mwt", "MWt", 4, 0, "熱出力"],
-      ["fuelT", "°C", 4, 0, "燃料温度"],
-      ["boron", "ppm", 4, 0, "ホウ素"],
-      ["xe", "", 3, 2, "Xe-135"]
-    ].forEach(function (r, i) {
-      note(r[4], 34, 242 + i * 42);
-      dig(r[0], r[1], 30, 254 + i * 42, 104, r[2], r[3]);
+    // ---------- 原子炉容器 RV-1・CRDM ----------
+    tag("CRDM", 24, 138);
+    dig("rod", "step", 24, 153, 86, 3);
+    m.raw('<path d="M60 184 V214 M78 184 V214 M96 184 V214 M50 184 H106" stroke="' + m.INK + '" stroke-width="2" fill="none"/>');
+    vessel(24, 214, 108, 216, 18, 2.5);
+    tag("RV-1", 78, 222, "eq ca");
+    [["mwt", "MWt", 4, 0, "熱出力"], ["fuelT", "°C", 4, 0, "燃料温度"], ["boron", "ppm", 4, 0, "ホウ素"], ["xe", "", 3, 2, "Xe-135"]].forEach(function (r, i) {
+      note(r[4], 34, 242 + i * 43);
+      dig(r[0], r[1], 32, 254 + i * 43, 92, r[2], r[3]);
     });
-
-    // 高温側・低温側・一次流量計
-    tag("高温側", 148, 294);
-    dig("thot", "°C", 148, 310, 82, 4, 1);
-    tag("低温側", 148, 342);
-    dig("tcold", "°C", 148, 384, 82, 4, 1);
-    tag("一次流量", 206, 466);
-    dig("rcsf", "%", 206, 482, 66, 3);
-    m.strip("rcsf", 278, 482, 74, "0", "130", "%", null, 50 / 130);
+    tag("高温側", 140, 322); dig("thot", "°C", 140, 337, 76, 4, 1);
+    tag("低温側", 140, 366); dig("tcold", "°C", 140, 381, 76, 4, 1);
+    tag("一次流量", 24, 442); dig("rcsf", "%", 24, 458, 66, 3);
+    m.strip("rcsf", 100, 458, 92, "0", "130", "%", null, 50 / 130);
 
     // ---------- 加圧器 PZR-1 ----------
-    m.raw('<rect x="148" y="40" width="48" height="112" rx="22" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="2"/>');
-    tag("PZR-1", 172, 48, "eq ca");
-    m.raw('<path d="M160 124 L166 118 L172 124 L178 118 L184 124" fill="none" stroke="' + m.INK + '" stroke-width="1.6"/>');
-    m.pilot("htr", 167, 134, "a");
-    note("ヒータ", 142, 130, "ra");
-    note("一次圧力", 206, 36);
-    dig("pP", "MPa", 206, 48, 88, 4, 2);
-    m.strip("pP", 206, 74, 88, "0", "20", "MPa", 16.9 / 20);
-    note("加圧器水位", 304, 36);
-    dig("pzrL", "%", 304, 48, 72, 3);
-    m.strip("pzrL", 304, 74, 72, "0", "100", "%", 0.85, 0.15);
+    vessel(146, 34, 50, 164, 22);
+    tag("PZR-1", 171, 44, "ca");
+    m.level("pzr", 174, 66, 27, 0, 100, [0, 50, 100], [15, 85], 10);
+    m.raw('<path d="M159 168 L165 162 L171 168 L177 162 L183 168" fill="none" stroke="' + m.INK + '" stroke-width="1.6"/>');
+    m.pilot("htr", 166.5, 178, "a");
+    note("ヒータ", 141, 193, "ra");
+    note("一次圧力", 240, 36); dig("pP", "MPa", 240, 48, 88, 4, 2);
+    m.strip("pP", 240, 74, 88, "0", "20", "MPa", 16.9 / 20);
+    note("加圧器水位", 340, 36); dig("pzrL", "%", 340, 48, 72, 3);
 
-    // 蓄圧タンク ACC-1/2
-    p([[462, 492], [462, 456]], C.eccs, 4);
-    p([[496, 492], [496, 456]], C.eccs, 4);
-    m.raw('<circle cx="462" cy="494" r="13" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="1.8"/><circle cx="496" cy="494" r="13" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="1.8"/>');
-    tag("ACC-1/2", 516, 486);
+    // ---------- 蓄圧タンク ACC-1/2 ----------
+    [424, 452].forEach(function (x) { p([[x, 484], [x, cold]], C.eccs, 4); m.raw('<circle cx="' + x + '" cy="488" r="11" fill="' + m.BG + '" stroke="' + m.INK + '" stroke-width="1.8"/>'); });
+    tag("ACC-1/2", 438, 505, "ca");
 
-    // ---------- 左盤下部: CVCS & 安全注入・余熱除去 ----------
-    tag("CVCS 化学体積制御", 164, 526, "sec");
-    m.box(164, 554, 62, 32, "#c8c5b5", 2); tag("VCT", 195, 563, "ca");
-    m.box(164, 608, 62, 32, "#c8c5b5", 2); tag("ホウ酸", 195, 617, "ca");
-    p([[226, 570], [364, 570], [364, 456]], C.boron, 4, false, [[1, 0.5]]);
-    p([[226, 624], [268, 624], [268, 570]], C.boron, 4);
-    m.valve("dil", 248, 570, "h", false, 7);
-    m.valve("bor", 248, 624, "h", false, 7);
-    m.pump(312, 570, 11, "r");
-    tag("CHP", 312, 545, "ca");
-    m.lamp("chp", 300, 586);
-    p([[386, 456], [386, 628], [306, 628]], C.boron, 4, false, [[0, 0.55]]);
-    m.valve("ltd", 386, 602, "v", false, 7);
-    note("抽出弁", 374, 597, "ra");
+    // ---------- CVCS: 低温側 → 抽出弁 → VCT → CHP → 低温側。ホウ酸・純水は CHP の吸込へ ----------
+    tag("CVCS 化学体積制御", 150, 668, "sec");
+    p([[312, cold], [312, 566]], C.boron, 4, false, [[0, 0.4]]);
+    m.valve("ltd", 312, 540, "v", false, 7); note("抽出弁", 298, 535, "ra");
+    m.box(281, 562, 62, 28, "#c8c5b5", 2); tag("VCT", 312, 570, "ca");
+    p([[312, 590], [312, 640]], C.boron, 4);
+    m.box(150, 562, 62, 28, "#c8c5b5", 2); tag("ホウ酸", 181, 570, "ca");
+    m.box(150, 626, 62, 28, "#c8c5b5", 2); tag("純水", 181, 634, "ca");
+    p([[212, 576], [262, 576], [262, 640]], C.boron, 4);
+    m.valve("bor", 238, 576, "h", false, 7);
+    p([[212, 640], [388, 640], [388, cold]], C.boron, 4, false, [[1, 0.62]]);
+    m.valve("dil", 238, 640, "h", false, 7);
+    m.pump(350, 640, 11, "r"); tag("CHP", 350, 614, "ca"); m.lamp("chp", 338, 656);
 
-    tag("安全注入・余熱除去", 424, 526, "sec");
-    m.box(424, 554, 64, 32, "#c8c5b5", 2); tag("RWST", 456, 563, "ca");
-    m.box(424, 610, 64, 32, "#c8c5b5", 2); tag("RHX", 456, 619, "ca");
-    p([[488, 570], [594, 570], [594, 456]], C.eccs, 4, false, [[1, 0.5]]);
-    m.pump(534, 570, 11, "r"); m.check(572, 570, "r");
-    tag("SIP", 534, 545, "ca"); m.lamp("sip", 522, 586);
-    p([[488, 626], [624, 626], [624, 456]], C.eccs, 4, false, [[1, 0.45]]);
-    m.pump(552, 626, 11, "r");
-    tag("RHP", 552, 601, "ca"); m.lamp("rhp", 540, 642);
+    // ---------- 余熱除去: 高温側 → RHP → RHX → 低温側。安全注入: RWST → SIP → 低温側 ----------
+    tag("安全注入・余熱除去", 424, 668, "sec");
+    p([[SGX[3] + 27, hot], [636, hot], [636, 576], [520, 576], [520, cold]], C.eccs, 4, false, [[1, 0.6], [3, 0.55]]);
+    m.pump(608, 576, 11, "l"); tag("RHP", 608, 550, "ca"); m.lamp("rhp", 596, 592);
+    m.box(530, 562, 56, 28, "#c8c5b5", 2); tag("RHX", 558, 570, "ca");
+    m.box(590, 626, 58, 28, "#c8c5b5", 2); tag("RWST", 619, 634, "ca");
+    p([[590, 640], [480, 640], [480, cold]], C.eccs, 4, false, [[1, 0.62]]);
+    m.pump(560, 640, 11, "l"); tag("SIP", 560, 614, "ca"); m.lamp("sip", 548, 656); m.check(516, 640, "l");
 
     // 凡例
     [
@@ -174,11 +153,11 @@
     tag("主蒸気", 676, 36); dig("stm", "t/h", 676, 52, 84, 4);
     tag("SG圧力", 772, 36); dig("sgpH", "MPa", 772, 52, 76, 3, 2);
 
-    m.valve("msiv", 718, 120, "h"); tag("隔離弁", 718, 94, "ca");
+    m.valve("msiv", 718, 124, "h"); tag("隔離弁", 718, 98, "ca");
     m.valve("tcv", 800, 152, "v", true); tag("ガバナ弁", 814, 144);
 
     // バイパス弁
-    p([[766, 120], [766, 304], [796, 304]], C.steam, 5, false, [[0, 0.72]]);
+    p([[766, 124], [766, 304], [796, 304]], C.steam, 5, false, [[0, 0.68]]);
     m.valve("bpv", 766, 212, "v", true);
     tag("バイパス弁", 760, 180, "ra");
     dig("bpvf", "t/h", 685, 223, 66, 4);
@@ -186,12 +165,12 @@
     // タービン軸・車室(高圧 + 低圧)
     p([[836, 186], [836, 166], [896, 166], [896, 184]], C.steam, 6);
     p([[918, 250], [918, 286]], C.steam, 12);
-    m.raw('<path d="M786 212 H1092" stroke="' + m.INK + '" stroke-width="2.5"/>');
+    m.raw('<path d="M792 212 H1092" stroke="' + m.INK + '" stroke-width="2.5"/>');
     m.raw('<path d="M788 194 L848 182 V242 L788 230 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
     m.raw('<path d="M874 184 L962 164 V260 L874 240 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>');
     tag("高圧", 818, 204, "ca");
     tag("低圧", 918, 204, "ca");
-    tag("TG-1", 772, 258); dig("rpm", "rpm", 808, 254, 78, 4);
+    tag("TG-1", 888, 112); dig("rpm", "rpm", 888, 127, 80, 4);
 
     // 復水器・ホットウェル
     m.box(796, 286, 168, 46, null, 2.5);
@@ -200,7 +179,7 @@
     note("ホットウェル", 880, 338, "ca");
 
     // 脱気器 DA-1
-    p([[850, 374], [850, 396]], C.steam, 4); m.arrow(850, 368, "d", C.steam); note("抽気", 858, 372);
+    p([[824, 226], [824, 268], [782, 268], [782, 382], [814, 382], [814, 398]], C.steam, 4, true, [[2, 0.7]]); hop(782, 304, "v", 4); note("抽気", 790, 366);
     m.drum(792, 396, 146, 30);
     tag("脱気器 DA-1", 865, 403, "eq ca");
 
@@ -240,7 +219,7 @@
     tag("指令", 1160, 122); dig("cmd", "MWe", 1160, 138, 88, 4);
 
     // 循環水
-    p([[1252, 344], [1116, 344]], C.cw, 6, false, [[0, 0.55]]); note("取水", 1254, 350, "ra");
+    p([[1262, 344], [1116, 344]], C.cw, 6, false, [[0, 0.55]]); note("取水", 1254, 352, "ra");
     [1116, 1188].forEach(function (x, k) {
       p([[x, 344], [x, 294]], C.cw, 6);
       m.pump(x, 318, 11, "u");
@@ -327,7 +306,6 @@
     D.pP = fd(cl(st.primaryPressureMPa, 0, 25), 2);
     Mm.pP = cl(st.primaryPressureMPa / 20, 0, 1);
     D.pzrL = f0(cl(st.pressurizerLevelFrac * 100, 0, 100));
-    Mm.pzrL = cl(st.pressurizerLevelFrac, 0, 1);
     P.htr = st.pressurizerHeaterFrac > 0.01;
     V.spr = { pos: cl(st.pressurizerSprayFrac || 0, 0, 1) };
 
@@ -384,7 +362,8 @@
     var afw = !!st.afwOn;
     S.afw0 = !!(st.afwElecRun && st.afwElecRun[0]); S.afw1 = !!(st.afwElecRun && st.afwElecRun[1]); V.afwv = afw;
 
-    M.set({ d: D, m: Mm, s: S, v: V, p: P });
+    var Lv = { pzr: st.pressurizerLevelFrac * 100 }; for (k = 0; k < 4; k++) Lv["sg" + k] = +D["sgl" + k];
+    M.set({ d: D, m: Mm, s: S, v: V, p: P, l: Lv });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);

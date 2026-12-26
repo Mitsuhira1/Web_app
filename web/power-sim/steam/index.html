@@ -126,6 +126,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/profile.css">
 <link rel="stylesheet" href="../css/mastation.css">
+<link rel="stylesheet" href="../css/rpvlevel.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/dcstop.css">
@@ -800,6 +801,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <script src="../js/scenwin.js"></script>
 <script src="../js/trouble.js"></script>
 <script src="../js/trouble-plant.js"></script>
+<script src="../js/levels.js"></script>
 <script src="../js/mastation.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/put.js"></script>
@@ -830,7 +832,6 @@ let prevAlarmIds = new Set();
 
 const stripsDef = [
   { id: "dp", tg: "PI-201", lb: "ドラム圧力", min: 0, max: 22, unit: "MPa", dec: 2, rz: [19.6, 22], get: () => st.drumPressureMPa },
-  { id: "dl", tg: "LI-101", lb: "ドラム水位", min: -300, max: 300, unit: "mm", dec: 0, rz: [200, 300], rzl: [-300, -200], get: () => st.drumLevelIndicatedMm },
   { id: "mp", tg: "PI-202", lb: "主蒸気圧力", min: 0, max: 20, unit: "MPa", dec: 2, rz: [18.2, 20], get: () => st.mainSteamPressureMPa },
   { id: "mt", tg: "TI-104", lb: "主蒸気温度", min: 0, max: 600, unit: "℃", dec: 0, rz: [552, 600], get: () => st.mainSteamTempC },
   { id: "rt", tg: "TI-105", lb: "再熱蒸気温度", min: 0, max: 600, unit: "℃", dec: 0, rz: [552, 600], get: () => st.reheatSteamTempC },
@@ -854,6 +855,8 @@ function buildStrips(el, defs) {
   });
 }
 buildStrips($("strips"), stripsDef); buildStrips($("strips2"), strips2Def);
+/* ドラム水位(js/levels.js。3号機の原子炉水位と同じ形) */
+PPLev.add($("strips"), 8, [{ key: "drum", shape: "drum", tag: "LI-101", name: "ドラム水位", lo: -300, hi: 300, maj: [-300, 0, 300], step: 50, red: [-200, 200], dh: 43, win: '<div class="dwin"><span id="v-dl">0</span><small>mm</small></div>' }]);
 function updStrips(defs) { defs.forEach(d => { const v = d.get(); setText($("v-" + d.id), fmt(v, d.dec)); $("g-" + d.id).querySelector(".ptr").style.left = (clamp((v - d.min) / (d.max - d.min), 0, 1) * 100) + "%"; }); }
 
 $("burners").innerHTML = Array.from({ length: 20 }, (_, i) => `<div class="brn" id="br${i}"><div class="bl"></div><div class="bt">${"ABCDE"[Math.floor(i / 4)]}-${i % 4 + 1}</div><div class="bf"><i></i></div></div>`).join("");
@@ -961,7 +964,7 @@ function render() {
   $("bBuzz").classList.toggle("sel", buzzerSilenced);
 
   if (activeView === "main") {
-    updStrips(stripsDef); updStrips(strips2Def);
+    updStrips(stripsDef); updStrips(strips2Def); PPLev.set({ drum: [st.drumLevelIndicatedMm] }); setText($("v-dl"), fmt(st.drumLevelIndicatedMm, 0));
     const fire = st.burning && st.fuelFlowKgS > 0.5, millN = bs.coal.mills.filter(m => m.run).length;
     const millLoadPct = fire && millN ? clamp(st.coalKgS / (millN * 16) * 100, 0, 100) : 0;
     for (let i = 0; i < 20; i++) { const b = $("br" + i), lit = fire && bs.coal.mills[i >> 2].run; b.classList.toggle("on", lit); b.querySelector("i").style.width = (lit ? millLoadPct : 0) + "%"; }

@@ -4,3 +4,8 @@
 #views.b4 .b4p .rpvp>.slab:is(#_,*):is(#_,*){grid-area:1/2;height:15px;line-height:13px;padding:0 3px;text-align:center;overflow:hidden;box-sizing:border-box;margin-left:-5px;font-size:10px;font-weight:400;width:auto;border:1px solid}
 .rpvf{grid-area:2/1/3/3;position:relative;min-width:0;height:162px;background:#0b0e0b}
 .rpvf>.rpvs:is(#_,*){position:absolute;left:0;top:0;width:100% !important;height:100% !important;max-width:none !important;display:block;margin:0}
+/* 容器の水位計(js/levels.js。2・5・6・8・9号機)。上から 銘板 / 容器の窓 / 数字の窓 */
+#views.b4 .b4p .lvw:is(#_,*):is(#_,*){display:flex;gap:4px;height:calc(135px + var(--dh,0px))}
+#views.b4 .b4p .lvw>.lvi:is(#_,*):is(#_,*):is(#_,*){grid-template-rows:15px calc(92px + var(--dh,0px)) 24px;min-width:0;margin:0}
+.lvw .rpvf.rpvf{height:calc(92px + var(--dh,0px))}
+.lvw>.lvi>:is(.dwin,.win):is(#_#_#_#_#_,*){grid-area:3/1/4/3 !important;width:auto !important;min-width:0 !important;padding:0 4px 0 2px !important;margin:0 !important;display:flex !important;justify-content:flex-end;align-items:center}
