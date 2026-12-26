@@ -3,33 +3,12 @@
 /* 上の帯の模擬速度は外す(設定のウィンドウの中だけに出す。元のボタンは隠して残し、ウィンドウから押す) */
 html.pps-setwin #simbar .sb-center{display:none !important}
 #w7host{position:absolute;inset:0;pointer-events:none;z-index:400}
-.w7{position:absolute;pointer-events:auto;display:flex;border-radius:8px 8px 5px 5px;box-shadow:0 0 0 1px rgba(10,18,28,.65),0 2px 6px rgba(0,0,0,.35),0 14px 34px rgba(0,0,0,.45);font-family:"Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif}
+/* 枠・題名の字・右上のボタンの見た目は css/win7frame.css(全部の窓で共通) */
+.w7{position:absolute;pointer-events:auto;display:flex;font-family:"Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif}
 .w7-hid{display:none}
-.w7-maxd{left:0 !important;top:0 !important;width:100% !important;height:100% !important;border-radius:0}
-.w7-frame{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 7px 7px;border-radius:inherit;border:1px solid rgba(255,255,255,.6);
-  background:linear-gradient(115deg,rgba(255,255,255,0) 0 22%,rgba(255,255,255,.16) 22% 25%,rgba(255,255,255,0) 25% 55%,rgba(255,255,255,.11) 55% 57.5%,rgba(255,255,255,0) 57.5%),
-             linear-gradient(180deg,#cfe2f3 0,#b4cfe9 28px,#a7c2df 34px,#adc5e0 100%)}
-.w7:not(.w7-act) .w7-frame{background:linear-gradient(115deg,rgba(255,255,255,0) 0 22%,rgba(255,255,255,.14) 22% 25%,rgba(255,255,255,0) 25%),linear-gradient(180deg,#dfe8f2,#cfdbe8)}
-.w7-tb{height:30px;flex:none;display:flex;align-items:center;gap:6px;cursor:default;user-select:none;padding-left:1px}
-.w7-ic{display:inline-flex;width:16px;height:16px}
-.w7-tt{font-size:12.5px;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 9px #fff,0 0 5px #fff,0 0 2px #fff}
-.w7:not(.w7-act) .w7-tt{color:#555}
-.w7-cap{margin-left:auto;align-self:flex-start;display:flex;margin-top:-1px;margin-right:-8px;flex:none}
-.w7-cap button{position:relative;display:block;height:19px;width:27px;padding:0;margin:0;border:1px solid rgba(30,40,55,.75);border-top:none;border-left-width:0;cursor:default;
-  background:linear-gradient(180deg,#e7eef8 0,#ccdcee 45%,#b2c8e2 50%,#c8daee 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);transform:none}
-.w7-cap button:first-child{border-left-width:1px;border-bottom-left-radius:5px}
-.w7-cap .w7-cls{width:45px;border-bottom-right-radius:5px;border-top-right-radius:6px;background:linear-gradient(180deg,#ebab9a 0,#d77b63 45%,#c64a2d 50%,#d4704f 100%)}
-.w7-cap button:hover{background:linear-gradient(180deg,#eaf6fd 0,#c7e6fa 45%,#8ccbf1 50%,#b7e0f8 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 9px rgba(110,195,250,.95)}
-.w7-cap .w7-cls:hover{background:linear-gradient(180deg,#f8b6a3 0,#ee8466 45%,#e0471f 50%,#f2774d 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 11px rgba(255,120,60,.95)}
-.w7-cap button:focus-visible{outline:2px solid #0b4a99;outline-offset:-2px;z-index:1}
-.w7:not(.w7-act) .w7-cap button{background:linear-gradient(180deg,#eef2f7,#d9e2ec)}
-.w7-cap button i{position:absolute;left:50%;top:50%;pointer-events:none}
-.w7-min i{width:10px;height:3px;margin:3px 0 0 -5px;background:#fff;box-shadow:0 1px 1px rgba(20,32,48,.85)}
-.w7-max i{width:9px;height:8px;margin:-5px 0 0 -5px;border:1.5px solid #fff;border-top-width:3px;box-shadow:0 1px 1px rgba(20,32,48,.85)}
-.w7-cls i{width:13px;height:11px;margin:-6px 0 0 -6.5px}
-.w7-cls i::before,.w7-cls i::after{content:"";position:absolute;left:5px;top:-1px;width:3px;height:13px;background:#fff;box-shadow:0 1px 1px rgba(70,20,5,.75);transform:rotate(45deg)}
-.w7-cls i::after{transform:rotate(-45deg)}
-.w7-client{flex:1;min-height:0;display:flex;flex-direction:column;background:#f0f0f0;border:1px solid #6f8299;font-size:12px;color:#000;overflow:hidden}
+.w7-maxd{left:0 !important;top:0 !important;width:100% !important;height:100% !important}
+.w7-frame{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 7px 7px;border:1px solid transparent}
+.w7-client{flex:1;min-height:0;display:flex;flex-direction:column;background:#f0f0f0;font-size:12px;color:#000;overflow:hidden}
 .w7-rs{position:absolute;z-index:2}
 .w7-n{top:-3px;left:10px;right:10px;height:7px;cursor:ns-resize}.w7-s{bottom:-3px;left:10px;right:10px;height:7px;cursor:ns-resize}
 .w7-e{right:-3px;top:10px;bottom:10px;width:7px;cursor:ew-resize}.w7-w{left:-3px;top:10px;bottom:10px;width:7px;cursor:ew-resize}
@@ -68,10 +47,12 @@ html.pps-setwin #simbar .sb-center{display:none !important}
 .w7-doc table{border-collapse:collapse;margin:6px 0 10px}
 .w7-doc td,.w7-doc th{border:1px solid #cfd6de;padding:2px 6px;text-align:left;vertical-align:top}
 .w7-doc h2,.w7-doc h3,.w7-doc h4{color:#1e395b;font-weight:400;margin:10px 0 4px}
-#w7Tasks{display:flex;gap:4px;align-items:center;padding:0 2px 3px}
-#w7Tasks .w7-task{display:inline-flex;align-items:center;gap:6px;height:26px;max-width:240px;padding:0 12px 0 8px;font-family:"Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif;font-size:12px;font-weight:400;color:#fff;
-  border:1px solid rgba(0,0,0,.7);border-radius:3px;text-shadow:0 0 4px rgba(0,0,0,.6);
-  background:linear-gradient(180deg,rgba(255,255,255,.38) 0,rgba(255,255,255,.12) 48%,rgba(0,0,0,.08) 50%,rgba(255,255,255,.1) 100%),#41607f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+#w7Tasks{display:flex;gap:3px;align-items:center;align-self:stretch;padding:0 2px}
+#w7Tasks .w7-task{box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:22px;max-height:100%;min-height:0;max-width:240px;margin:0;padding:0 12px 0 8px;font-family:"Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif;font-size:12px;font-weight:400;line-height:1;color:#fff;
+  border:1px solid rgba(8,16,26,.8);border-radius:3px;text-shadow:0 1px 2px rgba(0,0,0,.75);
+  background:linear-gradient(180deg,rgba(255,255,255,.42) 0,rgba(255,255,255,.16) 48%,rgba(0,0,0,.1) 50%,rgba(255,255,255,.14) 100%),#4a6c8f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.38)}
+#w7Tasks .w7-task:hover{background:radial-gradient(70% 70% at 50% 105%,rgba(170,232,255,.8),rgba(170,232,255,0)),linear-gradient(180deg,rgba(255,255,255,.5) 0,rgba(255,255,255,.24) 48%,rgba(0,0,0,.04) 50%,rgba(255,255,255,.2) 100%),#5a80a6}
+#w7Tasks .w7-task:focus-visible{outline:1px dotted #fff;outline-offset:-4px}
 #w7Tasks .w7-task span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w7grp{display:inline-flex;flex-wrap:wrap;gap:4px 14px}
 .w7r input:disabled+i{opacity:.5}
@@ -114,20 +95,15 @@ html.pps-setwin #simbar .sb-center{display:none !important}
  * 保存・読込モーダル(1号機 #saveModal)を設定・マニュアルと同じ Win7 ウィンドウにする。
  * 機能と DOM は js/app.js のまま。見た目とドラッグ(js/win7win.js)だけを足す。 */
 #saveModal{background:rgba(12,16,20,.28)}
-#saveModal .box{position:relative;width:640px;max-width:94%;padding:0 8px 8px;color:#111;
-  font-family:"Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif;
-  border:1px solid rgba(12,22,36,.78);border-radius:8px 8px 5px 5px;
-  box-shadow:0 0 0 1px rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.35),0 14px 34px rgba(0,0,0,.5);
-  background:linear-gradient(115deg,rgba(255,255,255,0) 0 22%,rgba(255,255,255,.16) 22% 25%,rgba(255,255,255,0) 25% 55%,rgba(255,255,255,.11) 55% 57.5%,rgba(255,255,255,0) 57.5%),
-             linear-gradient(180deg,#cfe2f3 0,#b4cfe9 30px,#f0f0f0 30px,#f0f0f0 100%)}
-#saveModal .box .pttl{height:30px;display:flex;align-items:center;gap:6px;padding:0;font-size:12.5px !important;color:#111;
-  text-shadow:0 0 9px #fff,0 0 5px #fff,0 0 2px #fff;user-select:none}
-#saveTitle{font-weight:400;letter-spacing:.2px;white-space:nowrap}
-#saveClose{align-self:flex-start;flex:none;width:45px;height:19px;margin:0 -9px 0 auto;padding:0;
-  font-size:13px;line-height:16px;color:#fff;text-shadow:0 1px 1px rgba(60,10,0,.7);cursor:pointer;
-  border:1px solid rgba(50,18,8,.85);border-top:none;border-bottom-left-radius:5px;border-bottom-right-radius:5px;border-top-right-radius:6px;
-  background:linear-gradient(180deg,#ebab9a 0,#d77b63 45%,#c64a2d 50%,#d4704f 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
-#saveClose:hover{background:linear-gradient(180deg,#f8b6a3 0,#ee8466 45%,#e0471f 50%,#f2774d 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 10px rgba(255,120,60,.9)}
+#saveModal .w7m.w7m{position:relative;width:640px;max-width:94%;max-height:94%}
+#saveModal .w7m-cl{padding:10px 12px}
+/* 2・3・8〜10号機の保存の枠(5 つ)。中身は白い紙に並べ、ボタンは Windows の物 */
+#saveModal .sbox.w7m .savelist,#saveModal .sbox.w7m #saveSlots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0}
+#saveModal .sbox.w7m .saveslot{display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 4px;background:#fff;border:1px solid #a7b8c8}
+#saveModal .sbox.w7m .saveslot .sn{font-size:12px;font-weight:400;color:#1e395b}
+#saveModal .sbox.w7m .saveslot .st{font:12px/1.35 "Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif;color:#444;white-space:normal;text-align:center}
+#saveModal .sbox.w7m .saveslot .sbtns{display:flex;gap:3px;margin-top:auto}
+#saveModal .sbox.w7m .saveslot .sbtns button{padding:0;min-width:46px}
 /* 巻き戻し(自動の点・直近 1 時間)は窓が縦に伸びすぎないよう、表の中で巻き取る(2026-12-11) */
 #saveModal #btHead{margin:10px 0 3px;font-size:12px;color:#1e395b}
 #saveModal #btWrap{max-height:150px;overflow-y:auto}
@@ -135,10 +111,10 @@ html.pps-setwin #simbar .sb-center{display:none !important}
 #saveModal table.alm{width:100%;border-collapse:collapse;background:#fff;border:1px solid #7d8ea1;font-size:12px;color:#111}
 #saveModal table.alm th{background:linear-gradient(180deg,#fff,#eef1f4);color:#1e395b;font-weight:400;text-align:left;border-bottom:1px solid #cfd6de;padding:3px 6px}
 #saveModal table.alm td{border-top:1px solid #e3e8ee;padding:3px 6px;color:#111}
-#saveModal .box .alm button,#saveModal .box .brow button{font:inherit;font-size:12px;height:23px;padding:0 10px;color:#000;cursor:pointer;
+#saveModal .box .alm button,#saveModal .box .brow button,#saveModal .sbox.w7m .saveslot button{font:inherit;font-size:12px;height:23px;padding:0 10px;color:#000;cursor:pointer;
   border:1px solid #707070;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);
   background:linear-gradient(180deg,#f2f2f2 0,#ebebeb 50%,#dddddd 50%,#cfcfcf 100%)}
-#saveModal .box .alm button:hover,#saveModal .box .brow button:hover{border-color:#3c7fb1;background:linear-gradient(180deg,#eaf6fd 0,#d9f0fc 50%,#bee6fd 50%,#a7d9f5 100%)}
+#saveModal .box .alm button:hover,#saveModal .box .brow button:hover,#saveModal .sbox.w7m .saveslot button:hover{border-color:#3c7fb1;background:linear-gradient(180deg,#eaf6fd 0,#d9f0fc 50%,#bee6fd 50%,#a7d9f5 100%)}
 #saveModal .box .alm button:disabled{opacity:.5;cursor:default}
 #saveModal .box .alm button:disabled:hover{border-color:#707070;background:linear-gradient(180deg,#f2f2f2 0,#ebebeb 50%,#dddddd 50%,#cfcfcf 100%)}
 
@@ -146,31 +122,26 @@ html.pps-setwin #simbar .sb-center{display:none !important}
  * マルチプレイ(js/multiplayer.js の .mp-box)を同じ Win7 ウィンドウにする。
  * multiplayer.js が差し込む盤色のスタイルより詳細度で勝つ指定にする。
  * ドロワー(#mpDrawer)は引き出しでありウィンドウではないので対象外。 */
-#mpRoot .mp-ov{background:rgba(13,17,21,.5)}
-#mpRoot .mp-box{position:relative;color:#111;padding:0 8px 8px;
-  font-family:"Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif;
-  border:1px solid rgba(12,22,36,.78);border-radius:8px 8px 5px 5px;
-  box-shadow:0 0 0 1px rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.35),0 14px 34px rgba(0,0,0,.5);
-  background:linear-gradient(115deg,rgba(255,255,255,0) 0 22%,rgba(255,255,255,.16) 22% 25%,rgba(255,255,255,0) 25% 55%,rgba(255,255,255,.11) 55% 57.5%,rgba(255,255,255,0) 57.5%),
-             linear-gradient(180deg,#cfe2f3 0,#b4cfe9 34px,#f0f0f0 34px,#f0f0f0 100%)}
-#mpRoot .mp-box h2{height:30px;margin:0;padding:0 52px 0 2px;display:flex;align-items:center;gap:8px;
-  font-size:12.5px;font-weight:400;letter-spacing:.2px;color:#111;user-select:none;
-  text-shadow:0 0 9px #fff,0 0 5px #fff,0 0 2px #fff}
-#mpRoot .mp-box h2 .tagplate{font-size:10.5px;padding:0 6px;line-height:16px}
-#mpRoot .mp-box h2 b{font-weight:600}
+#mpRoot .mp-ov.mp-ov{background:rgba(12,16,20,.28)}
+#mpRoot .mp-box.w7m{position:relative}
+#mpRoot .w7m-tb .mp-mini{color:#000;text-shadow:0 0 4px rgba(255,255,255,.85),0 0 9px rgba(255,255,255,.8)}
+#mpRoot .mp-box .w7m-cl{padding:10px 12px}
+/* ロビー: ルームコードと人数は、題名の帯でなく中身の一番上に置く */
+#mpRoot .mp-box .w7m-hd{display:flex;align-items:baseline;gap:12px;margin:0 0 8px}
+#mpRoot .mp-box .w7m-hd b{font-weight:600}
 #mpRoot .mp-mini{color:#4a5560}
 #mpRoot .mp-card{background:#fff;border:1px solid #a7b8c8;box-shadow:none;border-radius:2px;padding:10px 12px}
 #mpRoot .mp-card h3{font-size:13px;font-weight:400;color:#1e395b}
 #mpRoot .mp-card p{color:#3d4750}
-#mpRoot .mp-box button{font:inherit;font-size:12px;font-weight:400;height:auto;min-height:23px;padding:3px 10px;color:#000;cursor:pointer;
+#mpRoot .w7m-cl button{font:inherit;font-size:12px;font-weight:400;height:auto;min-height:23px;padding:3px 10px;color:#000;cursor:pointer;
   border:1px solid #707070;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);
   background:linear-gradient(180deg,#f2f2f2 0,#ebebeb 50%,#dddddd 50%,#cfcfcf 100%)}
-#mpRoot .mp-box button:hover{border-color:#3c7fb1;background:linear-gradient(180deg,#eaf6fd 0,#d9f0fc 50%,#bee6fd 50%,#a7d9f5 100%)}
-#mpRoot .mp-box button.primary{border-color:#2f5e96;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8);
+#mpRoot .w7m-cl button:hover{border-color:#3c7fb1;background:linear-gradient(180deg,#eaf6fd 0,#d9f0fc 50%,#bee6fd 50%,#a7d9f5 100%)}
+#mpRoot .w7m-cl button.primary{border-color:#2f5e96;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8);
   background:linear-gradient(180deg,#eaf6fd 0,#d6eefc 45%,#b9e0f8 50%,#a8d6f4 100%)}
-#mpRoot .mp-box button.primary:hover{border-color:#2f5e96;background:linear-gradient(180deg,#f2faff 0,#e2f3fd 45%,#c9e9fb 50%,#bce2f8 100%)}
-#mpRoot .mp-box button:disabled{opacity:.5;cursor:default}
-#mpRoot .mp-box button:disabled:hover{border-color:#707070;background:linear-gradient(180deg,#f2f2f2 0,#ebebeb 50%,#dddddd 50%,#cfcfcf 100%)}
+#mpRoot .w7m-cl button.primary:hover{border-color:#2f5e96;background:linear-gradient(180deg,#f2faff 0,#e2f3fd 45%,#c9e9fb 50%,#bce2f8 100%)}
+#mpRoot .w7m-cl button:disabled{opacity:.5;cursor:default}
+#mpRoot .w7m-cl button:disabled:hover{border-color:#707070;background:linear-gradient(180deg,#f2f2f2 0,#ebebeb 50%,#dddddd 50%,#cfcfcf 100%)}
 #mpRoot .mp-box input[type=text],#mpRoot .mp-box select,#mpRoot .mp-box textarea{background:#fff;color:#111;border:1px solid #707070;border-radius:2px}
 #mpRoot .mp-err{color:#b3261e}
 #mpRoot .mp-slot{background:#fff;border:1px solid #a7b8c8;box-shadow:none}
@@ -179,10 +150,5 @@ html.pps-setwin #simbar .sb-center{display:none !important}
 #mpRoot .mp-off{color:#b3261e}
 #mpRoot .mp-pub{background:#fff;border:1px solid #a7b8c8;color:#111}
 #mpRoot .mp-pub:hover{background:#eaf3fb}
-/* 入室・終了ボックス右上の閉じるボタン(js/win7win.js が付ける。実物のキャプションボタンと同じ形) */
-#mpRoot .mp-box .w7m-cls{position:absolute;top:0;right:0;z-index:5;width:45px;height:19px;min-height:19px;padding:0;
-  font-size:13px;line-height:16px;color:#fff;text-shadow:0 1px 1px rgba(60,10,0,.7);cursor:pointer;
-  border:1px solid rgba(50,18,8,.85);border-top:none;border-bottom-left-radius:5px;border-bottom-right-radius:5px;border-top-right-radius:7px;
-  background:linear-gradient(180deg,#ebab9a 0,#d77b63 45%,#c64a2d 50%,#d4704f 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
-#mpRoot .mp-box .w7m-cls:hover{border-color:rgba(50,18,8,.85);background:linear-gradient(180deg,#f8b6a3 0,#ee8466 45%,#e0471f 50%,#f2774d 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 10px rgba(255,120,60,.9)}
-.mw-frame{display:block;width:100%;height:100%;border:0;background:#5a6168}
+/* opacity: 不透明だと、Chromium が裏に入る窓枠のぼかし(css/win7frame.css の .w7-g)を省き、枠の縁に後ろの字が残る */
+.mw-frame{display:block;width:100%;height:100%;border:0;background:#5a6168;opacity:.999}
