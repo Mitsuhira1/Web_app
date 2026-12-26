@@ -26,7 +26,14 @@
     ops(w, plan);
 
     /* 始めの時刻に走っている列車を、一番近い駅に置く。置いた時の遅れが消えるまで、1 時間走らせてから着任にする */
-    var T1 = w.t1 = o.start || 25200, PRE = L.pre || 3600, T0 = T1 - PRE; w.il.now = T0;
+    var T1 = w.t1 = o.start || 25200, PRE = L.pre || 3600, T0 = T1 - PRE;
+    // 列車を後ろの駅へ下げて置くほど遅れが残る。始める時刻を 10 分の中で選び、遅れの一番少ない所から走らせる
+    if (L.pre && !o.look) (function () {
+      var best = 1e9, m, b = T0; for (m = 0; m <= 600; m += 60) {
+        var T = T0 - m, used = {}, c = 0; w.trips.forEach(function (p) { var f = p.steps[0], z = p.steps[p.steps.length - 1]; if ((z.x ? z.t : z.arr) < T || (p.from ? p.t : f.dep) > T) return; var i = 0, k; while (i + 1 < p.steps.length && !p.steps[i + 1].x && p.steps[i + 1].arr <= T) i++; for (k = i; k >= 0; k--) { var s = p.steps[k], e = s.x || s.v ? '' : edgeOf(s.s, s.k); if (!e || used[e]) continue; used[e] = 1; break; } var d = k < 0 ? 900 : Math.max(0, T - p.steps[k].dep); c += d * d; });
+        if (c < best) { best = c; b = T; }
+      } T0 = b; })();
+    w.il.now = T0;
     // 始めの画面の盤とダイヤ: 列車を置かず、この時刻までの分を済んだことにする
     if (o.look) { w.il.now = T1; w.trips.forEach(function (p) { p.steps.forEach(function (q) { if (q.s !== undefined) q.ad = q.dep <= T1 ? q.dep : undefined; }); }); }
     else (function () {
@@ -198,7 +205,7 @@
       if (p.burst) return '損傷のため手回しできません'; w.event('手配', nm + ' 手回し ' + (to === 'N' ? '定位' : '反位')); w.radio('駅', nm + ' ' + (to === 'N' ? '定位' : '反位') + ' へ手回し、向かいます');
       w.jobs.push({ key: key, t: w.il.now + 200 + w.rnd() * 100, fn: function () { if (w.il.ptLocked(id) && p.pos !== to) { w.radio('駅', nm + ' 鎖錠中のため転換できません'); return; } p.hand = true; p.fail = false; p.t = 0; p.cmd = p.pos = p.from = to; w.radio('駅', nm + ' ' + (to === 'N' ? '定位' : '反位') + ' 転換、鎖錠よし'); } }); return null;
     };
-    sync(); if (o.look) return; w.il.step(0); w.run(PRE); quiet = false; w.il.now = T1; w.logs = []; w.calls = []; w.stats.mid = 0; w.stats.max = 0;
+    sync(); if (o.look) return; w.il.step(0); w.run(T1 - T0); quiet = false; w.il.now = T1; w.logs = []; w.calls = []; w.stats.mid = 0; w.stats.max = 0;
   }
   World.DT = DT;
   if (node) module.exports = World; else RS.World = World;

@@ -58,7 +58,7 @@
     /* 1 本を引く。o: from(入る境)・exit(出る境)・first/last(始め・終わりの番線)・dest・ori・slack */
     function place(K, dir, a, b, t0, o) {
       o = o || {}; var P = KIND[K], d = dir === 'R' ? 1 : -1, stn = [], i, t00 = t0, hr = Math.floor(t0 / 3600), rush = hr === 7 || hr === 8 || hr === 17 || hr === 18, hold = {}, HW = P.c === 3 ? 100 : 110, day = hr >= 9 && hr < 17; for (i = a; i !== b + d; i += d) stn.push(i);
-      var loop = function (s) { var q = (LOOP[dir][s] || {})[laneIn(s)]; return q; }, laneIn = function (s) { return s === a ? laneOf(K, s, dir) : laneOf(K, s - d, dir); };
+      var loop = function (s) { var q = (LOOP[dir][s] || {})[laneIn(s)]; return q && P.stop.indexOf(s) >= 0 && L.stations[s].nopf[q] ? undefined : q; }, laneIn = function (s) { return s === a ? laneOf(K, s, dir) : laneOf(K, s - d, dir); };
       var normal = function (s) { return s === a && o.first ? o.first : s === b && o.last ? o.last : s === 22 && dir === 'R' && P.c === 3 ? '1' : trackOf(K, s, dir); };
       // その番線が [x, y] の間あいているか
       function clash(s, k, x, y) { return (use[s + '/' + k] || []).filter(function (q) { return x < q.out + 75 && q.inn < y + 75; })[0]; }
@@ -134,6 +134,8 @@
         if (p.dir === 'L' && f.s === 39 && !p.from && !p.prev) { p.from = '40.XD'; f.k = '5'; f.arr = f.dep - 60; p.ori = '網干'; p.t = f.arr - 115; }
         if (!p.from && !p.prev && !p.start) p.pool = true;   // 前の列車の無い始発は、番線に置いてある車両を使う
       });
+      // 姫路 5 番線の上り: 前の列車が出てから入れる
+      var z = null; trips.filter(function (p) { return p.dir === 'L' && p.steps[0].s === 39 && p.steps[0].k === '5'; }).sort(function (a, b) { return a.steps[0].dep - b.steps[0].dep; }).forEach(function (p) { var f = p.steps[0]; if (z && p.from && f.arr < z + 60 && f.dep >= z + 85) { p.t += z + 60 - f.arr; f.arr = z + 60; } z = f.dep; });
     }
     /* 折返し。番線はつなぐ列車どうしで同じにする */
     function pairAt(s, d1, d2, mn, mx, k1, k2) {
