@@ -613,7 +613,7 @@
       sumpL: clamp(aux.sump.levelPct, 0, 100),
       rtEff: clamp(rtPct, 0, 100)
     };
-    $$('[data-bm]', viewEl).forEach(function (el) { var k = el.dataset.bm; if (k in M) el.style.left = clamp(M[k], 0, 100).toFixed(1) + '%'; });
+    $$('[data-bm]', viewEl).forEach(function (el) { var k = el.dataset.bm; if (k in M) PPPut.S(el, 'left', PPPut.P(clamp(M[k], 0, 100))); });
 
     var inf = ww.inflowM3s;
     var O = {

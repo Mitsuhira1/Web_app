@@ -138,6 +138,8 @@
     var gi = 0; fa.forEach(function (f, k) { f.rod = (k % 4 === 1 && gi < 121) ? (gi++ % 12) : -1; });   // 制御棒の入る集合体 (配置は推定)
   })();
   function drawCore(g) {
+    // 色か棒の位置が変わった時だけ描き直す
+    if (PPPut.same(cm, [fa.map(function (f) { var p = (1.12 - 0.5 * Math.pow(f.d / 7.5, 2)) * g.powerFrac; return p > 0.95 ? 4 : p > 0.75 ? 3 : p > 0.4 ? 2 : p > 0.05 ? 1 : 0; }).join(''), g.rod.map(function (r) { return r.toFixed(3); }).join()])) return;
     var w = cm.width, h = cm.height; cx.fillStyle = '#565b54'; cx.fillRect(0, 0, w, h);
     var sc = 11.5, R = sc * 0.55;
     fa.forEach(function (f) {
@@ -170,9 +172,9 @@
     PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 5 : 1));
     PPPut.T($('wPer'), Math.abs(g.period) > 9999 ? '∞' : fmt(g.period, 0));
     PPPut.T($('wRho'), fmt(g.rhoPcm.total, 1)); PPPut.T($('wB'), fmt(g.boron, 2));
-    $('barG19').style.width = (avg(g.rod.slice(0, 9)) * 100) + '%'; $('barG10').style.width = (g.rod[9] * 100) + '%';
-    $('barG1112').style.width = (avg(g.rod.slice(10)) * 100) + '%'; $('barXe').style.width = Math.min(100, g.xeRel / 2.5 * 100) + '%';
-    STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; PPPut.T(stripEls[i].val, fmt(v, s[7])); });
+    PPPut.S($('barG19'), 'width', PPPut.P((avg(g.rod.slice(0, 9)) * 100))); PPPut.S($('barG10'), 'width', PPPut.P((g.rod[9] * 100)));
+    PPPut.S($('barG1112'), 'width', PPPut.P((avg(g.rod.slice(10)) * 100))); PPPut.S($('barXe'), 'width', PPPut.P(Math.min(100, g.xeRel / 2.5 * 100)));
+    STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
     g.pumpOn.forEach(function (o, i) { pumpBtns(pEls[i].b, o, g.pumpRpm[i], sim.def.pumpRpmRated); PPPut.T(pEls[i].val, fmt(g.pumpRpm[i])); });
@@ -195,7 +197,7 @@
   function loop(now) {
     var dt = Math.min(0.5, (now - last) / 1000); last = now;
     if (rate > 0) { sim.step(dt, rate); simT = sim.t; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ at: g.t, n: g.powerFrac * 100, t: g.tOut, p: g.steamP }); if (hist.length > 300) hist.shift(); } }
-    render(); requestAnimationFrame(loop);
+    if (PPPut.due(now)) render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 })();

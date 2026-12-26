@@ -42,17 +42,23 @@
   }
   // 欄の中のモジュールを集める。途中の箱は display:contents にする
   function collect(p) {
-    var out = [];
+    var out = [], P = [];   // 途中の箱は、全部見終わってからまとめて外す(1 つ書くたびに見ると、そのたびに画面の計算がやり直しになる)
     (function walk(e) {
       [].forEach.call(e.children, function (c) {
         if (getComputedStyle(c).display === 'none') return;
-        for (var i = 0; i < LEAF.length; i++) if (c.matches(LEAF[i][0])) { out.push({ e: own(c), u: c.dataset.u ? (c.dataset.u === '*' ? '*' : +c.dataset.u) : LEAF[i][1] }); return; }
-        if (!c.children.length && c.offsetWidth <= 1) return;
-        if (!c.children.length) { if (c.textContent.trim()) out.push({ e: own(c), u: 0 }); else if (c.offsetWidth) put(own(c), 'display', 'none'); return; }
-        put(own(c), 'display', 'contents'); walk(c);
+        for (var i = 0; i < LEAF.length; i++) if (c.matches(LEAF[i][0])) { out.push({ e: c, u: c.dataset.u ? (c.dataset.u === '*' ? '*' : +c.dataset.u) : LEAF[i][1] }); return; }
+        if (!c.children.length) { out.push({ e: c, u: 0, leaf: true }); return; }
+        P.push(c); walk(c);
       });
     })(p);
-    return out;
+    P.forEach(function (c) { put(own(c), 'display', 'contents'); });
+    // 字も中身も無い物は隠す。幅の無い物は触らない(幅は、箱を外した後で見る)
+    var w = out.map(function (m) { return m.leaf ? m.e.offsetWidth : 0; });
+    return out.filter(function (m, i) {
+      if (m.leaf && w[i] <= 1) return false;
+      own(m.e); if (m.leaf && !m.e.textContent.trim()) { put(m.e, 'display', 'none'); return false; }
+      return true;
+    });
   }
   // 下の空きが一番小さくなる順に、低い所から詰める。{h, pos}
   function skyline(M, U, order) {
@@ -145,7 +151,9 @@
   function pack(p, U, grow) {
     var PT0 = document.body.classList.contains('sim-mobile');   // スマホは記録紙を幅いっぱいに
     var M = collect(p), W = p.clientWidth - 2 * PAD + G, u, best = null;
-    M.forEach(function (m) { [].forEach.call(m.e.matches('.pps-sel') ? [m.e] : m.e.querySelectorAll('.pps-sel'), function (q) { if (q.__fix) q.__fix(); put(own(q), 'min-width', (q.__w || 92) + 'px'); }); m.e.classList.toggle('b4m', true); });
+    var Q = [].concat.apply([], M.map(function (m) { return m.e.matches('.pps-sel') ? [m.e] : [].slice.call(m.e.querySelectorAll('.pps-sel')); })), see = Q.map(function (q) { return q.offsetWidth > 0; });
+    Q.forEach(function (q, i) { if (q.__fix && see[i]) q.__fix(true); put(own(q), 'min-width', (q.__w || 92) + 'px'); });
+    M.forEach(function (m) { m.e.classList.toggle('b4m', true); });
     // 升の数 u の時の、部品ごとの升の数。部品の元の幅(1 升 24.5px)より狭くしない
     function widths(u) { var pt = W / u; M.forEach(function (m) { m.w = m.u === '*' || (m.u < -5 && PT0) ? u : m.u < 0 ? Math.max(1, u - Math.ceil((-m.u * 24.5 - 2) / pt)) : Math.min(u, Math.max(1, Math.ceil(((m.u ? m.u * 24.5 : m.nw + G) - 1.5) / pt))); }); }
     function measure(u) {
@@ -185,10 +193,12 @@
       c.p.forEach(function (key) { var g = /\+$/.test(key), e = find(cur, key.replace(/\+$/, '')); if (!e) return; g = g && !!e.querySelector(GR); used.push({ e: own(e), c: c, g: g, last: i === L.length - 1 }); e.classList.toggle('b4p', true); put(e, 'order', o++);});
     });
     // このタブの表に無い欄は出さない(ほかのタブに置いた欄)
+    var D = [], done = new Set();   // 先に全部見てから、まとめて書く
     src.forEach(function (v) {
-      [].forEach.call(root(v).querySelectorAll(PAN), function (p) { if (!used.some(function (u) { return u.e === p; })) put(own(p), 'display', 'none');
-        for (var q = p.parentNode; q && q !== root(v); q = q.parentNode) if (getComputedStyle(q).display !== 'contents') put(own(q), 'display', 'contents'); });
+      [].forEach.call(root(v).querySelectorAll(PAN), function (p) { if (!used.some(function (u) { return u.e === p; })) D.push([p, 'none']);
+        for (var q = p.parentNode; q && q !== root(v); q = q.parentNode) if (!done.has(q)) { done.add(q); if (getComputedStyle(q).display !== 'contents') D.push([q, 'contents']); } });
     });
+    D.forEach(function (d) { put(own(d[0]), 'display', d[1]); });
     used.forEach(function (q) {
       var U = mob ? 16 : q.c.u;
       put(q.e, 'width', mob ? '100%' : (U * pitch - G + 2 * PAD) + 'px'); put(q.e, 'margin', '0 ' + (mob || q.last ? 0 : 4) + 'px 0 0');
@@ -227,7 +237,10 @@
   function watch() {
     if (!window.ResizeObserver) return;
     if (!RO) RO = new ResizeObserver(function (E) {
-      if (tm || again > 6 || !E.some(function (e) { var t = e.target; return t.__h && t.getClientRects().length && Math.abs(t.offsetHeight - t.__h) > 1; })) return;
+      if (tm || again > 6) return;
+      var X = E.filter(function (e) { var t = e.target; return t.__h && t.getClientRects().length && Math.abs(t.offsetHeight - t.__h) > 1; }).map(function (e) { return e.target; });
+      // 並べ直しても、前と同じ部品が同じだけ違う時は、何度並べても同じ(前は 6 回くり返して、タブを開いた時に重かった。2026-12-26)
+      if (!X.some(function (t) { var k = cur + '|' + t.__h + '|' + t.offsetHeight + '|' + t.offsetWidth; if (t.__ro === k) return false; t.__ro = k; return true; })) return;
       tm = setTimeout(function () { tm = 0; again++; layout(); }, 60);
     });
     RO.disconnect(); [].forEach.call(document.querySelectorAll('.b4m'), function (e) { RO.observe(e); });

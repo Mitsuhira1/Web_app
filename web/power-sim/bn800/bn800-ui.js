@@ -20,7 +20,7 @@
       if (!r.offsetParent) return;
       var v = parseFloat((r.querySelector('.dwin span').textContent || '').replace(/,/g, '')); if (!isFinite(v)) return;
       var lo = +r.dataset.lo, hi = +r.dataset.hi, f = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
-      r.querySelector('.ptr').style.left = (f * 100) + '%';
+      PPPut.S(r.querySelector('.ptr'), 'left', PPPut.P(f * 100));
     });
   }, 250);
   // タブの記録計(下の段)。主操作盤 42-11 と同じ紙・格子
@@ -188,13 +188,14 @@
     }
     cells.sort(function (a, b) { return a.ring - b.ring; }); cells = cells.slice(0, 565);
   })();
+  function coreF(c) { return c.ring <= 8 ? 1.05 - c.ring * 0.012 : (c.ring <= 11 ? 0.85 - (c.ring - 9) * 0.05 : 0.15); }   // 低濃縮・中濃縮・高濃縮ゾーン / ブランケット (推定の形)
   function drawCore(g) {
+    var pf = g.powerFrac, lv = function (f) { var p = f * pf; return p > 0.95 ? '#c25e1e' : p > 0.75 ? '#cf8433' : p > 0.4 ? '#c9b458' : '#8b957f'; };
+    if (PPPut.same(cm, [cells.map(function (c) { return lv(coreF(c)); }).join()])) return;   // 色が変わった時だけ描き直す
     var w = cm.width, h = cm.height; cx.fillStyle = '#565b54'; cx.fillRect(0, 0, w, h);
     var sc = 5.8;
     cells.forEach(function (c) {
-      var f = c.ring <= 8 ? 1.05 - c.ring * 0.012 : (c.ring <= 11 ? 0.85 - (c.ring - 9) * 0.05 : 0.15);   // 低濃縮・中濃縮・高濃縮ゾーン / ブランケット (推定の形)
-      var p = f * g.powerFrac;
-      var col = c.ring > 11 ? '#6d7a86' : (p > 0.95 ? '#c25e1e' : p > 0.75 ? '#cf8433' : p > 0.4 ? '#c9b458' : '#8b957f');
+      var col = c.ring > 11 ? '#6d7a86' : lv(coreF(c));
       cx.fillStyle = col; cx.beginPath(); cx.arc(w / 2 + c.x * sc, h / 2 + c.y * sc, sc * 0.45, 0, 6.3); cx.fill();
     });
   }
@@ -229,8 +230,8 @@
     PPPut.T($('wPer'), g.period > 0 && g.period < 9999 ? fmt(g.period, 0) : '∞');
     PPPut.T($('wRho'), fmt(g.rhoPcm.total, 0)); PPPut.T($('wLvl'), fmt(g.naLevelMm, 0));
     PPPut.T($('wDop'), fmt(g.rhoPcm.doppler, 0)); PPPut.T($('wNaR'), fmt(g.rhoPcm.na, 0)); PPPut.T($('wExp'), fmt(g.rhoPcm.axial + g.rhoPcm.radial, 0));
-    $('barKS').style.width = (g.ks * 100) + '%'; $('barRS').style.width = (g.rs * 100) + '%'; $('barAZ').style.width = (g.az * 100) + '%'; $('barPAZ').style.width = (g.paz * 100) + '%';
-    STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; PPPut.T(stripEls[i].val, fmt(v, s[7])); });
+    PPPut.S($('barKS'), 'width', PPPut.P((g.ks * 100))); PPPut.S($('barRS'), 'width', PPPut.P((g.rs * 100))); PPPut.S($('barAZ'), 'width', PPPut.P((g.az * 100))); PPPut.S($('barPAZ'), 'width', PPPut.P((g.paz * 100)));
+    STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     var al = Object.assign({}, g.alarms, { AP: !!sim.setback });
     for (var k in almEls) {
@@ -258,7 +259,7 @@
       sim.step(dt, rate); simT = sim.t; acc += dt * rate;
       if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ at: g.t, n: g.powerFrac * 100, t: g.tOut, p: g.steamP }); if (hist.length > 300) hist.shift(); }
     }
-    render(); requestAnimationFrame(loop);
+    if (PPPut.due(now)) render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
   window.bn800Sim = function () { return sim; };

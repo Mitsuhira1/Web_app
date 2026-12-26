@@ -299,7 +299,7 @@ function paint(s,bs){
   // 起動・停止のボタン: 起動は運転中(回り上がりを含む)、停止は止まっている間(惰性で回り下がりを含む)に光る
   $$('[data-sl]').forEach(function(el){var q=el.dataset.sl.split(':'),v=vm.S[q[0]]||'stop',on=q[1]==='on'?(v==='run'||v==='start'):(v==='stop'||v==='stopping');if(el.classList.contains('on')!==on)el.classList.toggle('on',on)});
   $$('[data-o]').forEach(function(el){var on=!!vm.O[el.dataset.o];if(el.classList.contains('on')!==on)el.classList.toggle('on',on)});
-  $$('[data-m]').forEach(function(el){var v=vm.M[el.dataset.m];if(v!=null){var c=clamp(v,0,100);var l=c.toFixed(1)+'%';if(el.style.left!==l)el.style.left=l;if(el.parentNode)el.parentNode.style.setProperty('--v',c)}});
+  $$('[data-m]').forEach(function(el){var v=vm.M[el.dataset.m];if(v!=null){var c=clamp(v,0,100);var l=c.toFixed(1)+'%';if(el._l!==l){el._l=l;el.style.left=l;if(el.parentNode)el.parentNode.style.setProperty('--v',c.toFixed(1))}}});
   $$('[data-dis]').forEach(function(el){var d=!!vm.D[el.dataset.dis];if(el.classList.contains('nogo')!==d){el.classList.toggle('nogo',d);el.setAttribute('aria-disabled',d?'true':'false')}});   // 効かない時も見た目は変えない
   // 状態に対して無効な操作は nogo(消さず、押せばボタンの音+注意ビープ。data-dis と同じ付け方)
   function setNg(el,ng){if(el.classList.contains('nogo')!==ng){el.classList.toggle('nogo',ng);el.setAttribute('aria-disabled',ng?'true':'false')}}
@@ -312,7 +312,7 @@ function paint(s,bs){
     var run=m[2]==='d'?(bs.eccs&&bs.eccs.d.run):(bs.eccs&&bs.eccs.p[+m[2]-1]===true);
     setNg(el,m[1]==='start'?!!run:!run)});
   var cb=$('#rzmConnect'); if(cb){var a='rzm-connect-'+Math.max(sel,0);if(cb.dataset.act!==a)cb.dataset.act=a}
-  var nd=$('#syncNeedle'); if(nd){var ph=(bs.tb.brk||!bs.tb.syncOn)?0:bs.tb.phase;nd.setAttribute('transform','rotate('+ph.toFixed(1)+' 50 50)')}
+  var nd=$('#syncNeedle'); if(nd){var ph=(bs.tb.brk||!bs.tb.syncOn)?0:bs.tb.phase;var nt='rotate('+ph.toFixed(1)+' 50 50)';if(nd._t!==nt){nd._t=nt;nd.setAttribute('transform',nt)}}
   // 現場報告: 行は報告の一覧(表示)。「作業依頼」は表の上にいつもあるボタンで、選んだ行(選んでいなければ一番新しい未対応の報告)に効く。
   // 押すとボタンが出てくる・消えることはない(2026-12-06 ユーザーの指示)。相手が無い時は押せない
   var rb=$('#repBody'); if(rb&&repRows){
@@ -362,7 +362,7 @@ function render(s,bs,view,pumps){
   if(prevN&&s.t>prevN.t+0.5){var r=(s.powerFrac-prevN.n)/(s.t-prevN.t)/Math.max(prevN.n,1e-9)*100;nRate=nRate*0.7+r*0.3;prevN={t:s.t,n:s.powerFrac}}
   else if(!prevN||s.t<prevN.t){prevN={t:s.t,n:s.powerFrac};nRate=0}
   paint(s,bs);
-  if($('#fuelCore').offsetWidth)drawFuel(bs,false);   // 炉心の図は、出ている時だけ描く
+  if(PPPut.seen($('#fuelCore')))drawFuel(bs,false);   // 炉心の図は、出ている時だけ描く
 }
 function reset(){sel=-1;prevN=null;nRate=0;selRep=null;selEq=null}
 

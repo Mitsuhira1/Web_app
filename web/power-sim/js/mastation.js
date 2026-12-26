@@ -393,7 +393,7 @@
     var dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016; lastT = t;
     var s = getSim();
     // 見えているかは、針を動かす前に全部まとめて読む(読む・書くを交互にすると、そのたびに画面の配置を計算し直させて重い。軽量化。読む値は同じ)
-    Object.keys(DEFS).forEach(function (id) { (DEFS[id].inst || []).forEach(function (q) { q.seen = q.el.offsetParent !== null; }); });
+    Object.keys(DEFS).forEach(function (id) { (DEFS[id].inst || []).forEach(function (q) { q.seen = PPPut.seen(q.el); }); });
     Object.keys(DEFS).forEach(function (id) {
       var d = DEFS[id]; if (!s || !d.inst) return;
       var vis = d.inst.filter(function (q) { return q.el.isConnected; });

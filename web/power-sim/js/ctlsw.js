@@ -31,6 +31,33 @@
   // 押した時の沈み(音は sound.js が盤のボタンとして鳴らす)
   function pressFx(host, cls) { host.addEventListener("pointerdown", function () { host.classList.add(cls); }); ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { host.addEventListener(ev, function () { host.classList.remove(cls); }); }); }
 
+  /* 名前の字の大きさ(日英露)。1 つずつ入れて測ると、そのたびに盤全体の配置の計算が走って重い(タブを初めて開いた時の固まり。2026-12-26)。
+   * 初めて要る時に、盤の切替スイッチの名前を全部まとめて 1 回で測って覚える。字の形が読み込まれた時・言葉やスマホ表示が変わった時は測り直す */
+  var TW = {}, tk = "", ep = 0;
+  if (document.fonts) { if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { ep++; }); if (document.fonts.ready) document.fonts.ready.then(function () { ep++; }); }
+  function fontOf(h) { var c = getComputedStyle(h); return [c.fontFamily, c.fontWeight, c.fontStretch, c.fontStyle, c.wordSpacing, c.textTransform].join("|"); }
+  function sizesOf(host) {
+    var d = document.documentElement, k = [ep, d.lang, d.getAttribute("data-plang"), d.getAttribute("data-fl"), document.body.className].join("|");
+    if (k !== tk) { tk = k; TW = {}; }
+    if (host.__tk !== k) {
+      host.__tk = k; host.__fo = fontOf(host);
+      if (host.__names.some(function (t) { return !TW[host.__fo + t]; })) {
+        var T = TW, f = host.__fo, ps = [];
+        document.querySelectorAll(".pps-sel").forEach(function (h) {
+          if (!h.__names || (h !== host && fontOf(h) !== f)) return;
+          h.__names.forEach(function (t) {
+            if (T[f + t]) return; T[f + t] = [];
+            ["ja", "en", "ru"].forEach(function (l) { ps.push([T[f + t], el("span", "pps-probe", render(t, l))]); });
+          });
+        });
+        ps.forEach(function (p) { host.appendChild(p[1]); });
+        ps.forEach(function (p) { p[0].push([p[1].offsetWidth + 2, p[1].offsetHeight + 4]); });
+        ps.forEach(function (p) { p[1].remove(); });
+      }
+    }
+    return function (t) { return TW[host.__fo + t]; };
+  }
+
   // ---------- 回す切替スイッチ ----------
   function sel(btns, opt) {
     opt = opt || {}; btns = btns.filter(Boolean); if (btns.length < 2) return null;
@@ -39,6 +66,7 @@
     var labels = opt.labels || btns.map(src);
     var host = el("div", "pps-sel n" + n + (opt.cls ? " " + opt.cls : ""));
     if (opt.w) host.style.width = opt.w + "px";
+    host.__names = labels;
     var id = "sk" + (uid++);
     var svg = '<svg class="sk" viewBox="-20 -20 40 40" width="36" height="36" aria-hidden="true"><defs>'
       + '<radialGradient id="' + id + 'b" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#55584f"/><stop offset="1" stop-color="#111210"/></radialGradient>'
@@ -57,8 +85,10 @@
       host.appendChild(hb); return hb;
     });
     var CY = 42, RING = 24;
-    function layout() {
-      if (!host.offsetWidth) return;
+    function layout(seen) {
+      if (seen !== true && !host.offsetWidth) return;
+      // 名前の大きさと幅が前と同じなら、置き場所も同じ
+      if (hits[0].__wh) { var key = hits.map(function (hb) { return hb.__wh.join(); }).join() + "|" + (host.__w || 0); if (host.__lk === key) return; host.__lk = key; }
       if (n === 2) {   // 2 位置は名前をつまみの左右の肩に並べる(目盛の外へ放射状に置くと、つまみの両脇が空いて幅を取る。2026-12-24)
         var w2 = Math.max.apply(null, hits.map(function (hb) { return hb.__wh ? hb.__wh[0] : hb.offsetWidth; }));
         hits.forEach(function (hb, i) { hb.style.left = "calc(50% " + (i ? "+ " : "- ") + (w2 / 2 + 1) + "px)"; hb.style.top = "11px"; });
@@ -91,20 +121,16 @@
     }
     // 盤の幅は日英露の一番広い名前で決める(言葉を変えても欄の中が動かないように)
     function fixWidth() {
-      if (!host.offsetWidth) return;
-      var probe = el("span", "pps-probe"); host.appendChild(probe);
-      var need = 0;
+      var size = sizesOf(host), need = 0;
       labels.forEach(function (t, i) {
         var a = ang(i) * Math.PI / 180, ux = Math.abs(Math.sin(a)), uy = Math.abs(Math.cos(a));
         var mw = 0, mh = 0;
-        ["ja", "en", "ru"].forEach(function (l) {
-          probe.textContent = render(t, l);
-          var w = probe.offsetWidth + 2, h = probe.offsetHeight + 4, d = RING + ux * w / 2 + uy * h / 2;
+        size(t).forEach(function (m) {
+          var w = m[0], h = m[1], d = RING + ux * w / 2 + uy * h / 2;
           need = Math.max(need, ux * d + w / 2); mw = Math.max(mw, w); mh = Math.max(mh, h);
         });
         hits[i].__wh = [mw, mh];
       });
-      probe.remove();
       if (n === 2) need = Math.max(hits[0].__wh[0], hits[1].__wh[0]) + 1;
       else labels.forEach(function (t, i) {   // 対の名前を同じ半径に置いた時の幅
         var j = n - 1 - i, a = ang(i) * Math.PI / 180, ux = Math.abs(Math.sin(a)), uy = Math.abs(Math.cos(a));
@@ -114,7 +140,7 @@
       var W = Math.max(opt.w || 0, Math.ceil(2 * need + 8), 64, host.__w || 0);   // 字の形(読み込んだ字体)が後から変わっても、狭くはしない
       if (W !== host.__w) { host.__w = W; host.style.width = W + "px"; }
     }
-    function relayout() { fixWidth(); layout(); }
+    function relayout(seen) { if (seen !== true && !host.offsetWidth) return; fixWidth(); layout(true); }   // seen === true: 見えていることを確かめ済み(js/board4.js)
     host.__fix = relayout;   // 盤を詰めて並べる時(js/board4.js)に、先に幅を決める
     if (window.ResizeObserver) new ResizeObserver(relayout).observe(host);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);

@@ -448,7 +448,7 @@
     V.z0 = fmt(azq[0], 1) + ' %'; V.z1 = V.per + ' s'; V.z2 = fmt(azq[2]) + ' ℃'; V.z3 = fmt(azq[3]) + ' %'; V.z4 = azq[4] + ' 台'; V.z5 = fmt(azq[5]) + ' mm'; V.z6 = fmt(azq[6], 2) + ' ppm'; V.z7 = fmt(azq[7]) + ' %';
     PPSHold.nums(sim, V);
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
-    [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) el.style.left = clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100).toFixed(1) + '%'; });
+    [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) PPPut.S(el, 'left', PPPut.P(clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100))); });
     // Ar の弁は配管操作の 1 つだけ。前の版の保存で盤のボタンの「開」が残っていたら、その弁に移す
     if (sim.arSup) { sim.arSup = false; sim.pv.arSupV.p = 1; } if (sim.arVent) { sim.arVent = false; sim.pv.arVntV.p = 1; }
     var arO = sim.pvPos('arSupV') > 0.5, arV = sim.pvPos('arVntV') > 0.5;

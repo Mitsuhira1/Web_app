@@ -564,7 +564,7 @@
       fgdPh: clamp((aq.fgd.slurryPh - 3.5) / 3.7 * 100, 0, 100), gypTph: clamp(aq.fgd.gypsumTph / 20 * 100, 0, 100),
       noxAux: clamp(aq.scr.noxOutPpm / 100 * 100, 0, 100), soxAux: clamp(aq.fgd.soxOutPpm / 60 * 100, 0, 100), dustAux: clamp(aq.esp.dustOutMgM3 / 25 * 100, 0, 100)
     };
-    $$('[data-bm]', viewEl).forEach(function (el) { var k = el.dataset.bm; if (k in M) el.style.left = clamp(M[k], 0, 100).toFixed(1) + '%'; });
+    $$('[data-bm]', viewEl).forEach(function (el) { var k = el.dataset.bm; if (k in M) PPPut.S(el, 'left', PPPut.P(clamp(M[k], 0, 100))); });
 
     var ff = st.fans || { fdfA: false, fdfB: false, idfA: false, idfB: false };
     var is1e = st.feedMode === '1element' || st.feedMode === '1e';

@@ -13,7 +13,7 @@ var WN=6.0, ZETA=0.55, REST=0.3;
 var live=[], raf=0, lastT=0;
 var ro=window.ResizeObserver?new ResizeObserver(function(es){
   es.forEach(function(e){
-    var p=e.target, w=e.contentRect?e.contentRect.width:p.clientWidth;
+    var p=e.target, w=p.clientWidth; p._pw=w;   // 幅はここで覚え、針を動かすたびに測らない(測ると画面の配置を計算し直させて重い。2026-12-26)
     var els=p.querySelectorAll?p.querySelectorAll(SEL):[];
     if(w>0){for(var j=0;j<els.length;j++)if(els[j]._pn&&els[j]._pn.x!=null&&els[j].parentElement===p)show(els[j],w);return}
     for(var i=0;i<els.length;i++){
@@ -24,6 +24,7 @@ var ro=window.ResizeObserver?new ResizeObserver(function(es){
   });
 }):null;
 var obsP=new WeakSet();
+function widthOf(p){if(!p)return 0;if(p._pw==null||!ro)p._pw=p.clientWidth;return p._pw}
 function pctOf(s){var m=/(-?[\d.]+)%/.exec(s||"");return m?parseFloat(m[1]):null}
 function read(el,vis,w){
   var st=el._pn, p=pctOf(el.style.left); if(p==null)return;
@@ -36,7 +37,7 @@ function read(el,vis,w){
   if(!raf)raf=requestAnimationFrame(tick);
 }
 function show(el,w){
-  var st=el._pn; if(w==null)w=el.parentElement?el.parentElement.clientWidth:0;
+  var st=el._pn; if(w==null)w=widthOf(el.parentElement);
   if(st.led==null)st.led=!!el.closest(".mcr .em");
   var px=st.x/100*w; if(st.led&&w>0)px=Math.min(w,Math.round(px/3)*3);   // 2〜10号機の LED の棒: 素子(3px)1 個ずつ点く
   var off=Math.round((px-st.t/100*w)*10)/10, s=off?off+"px 0":"";
@@ -62,9 +63,8 @@ function tick(t){
 var mo=new MutationObserver(function(list){
   var els=[],seen=new Set(),i,el;
   for(i=0;i<list.length;i++){el=list[i].target;if(el._pn&&!seen.has(el)){seen.add(el);els.push(el)}}
-  var vis=els.map(function(e){return e.getClientRects().length>0}),
-      w=els.map(function(e){return e.parentElement?e.parentElement.clientWidth:0});
-  for(i=0;i<els.length;i++)read(els[i],vis[i],w[i]);
+  var w=els.map(function(e){return widthOf(e.parentElement)});
+  for(i=0;i<els.length;i++)read(els[i],w[i]>0,w[i]);
 });
 function scan(root){
   (root||document).querySelectorAll(SEL).forEach(function(el){
@@ -88,13 +88,14 @@ function snap(root){
   }
   if(other.length){
     var ovis=other.map(function(e){return e.getClientRects().length>0}),
-        ow=other.map(function(e){return e.parentElement?e.parentElement.clientWidth:0});
+        ow=other.map(function(e){return widthOf(e.parentElement)});
     for(i=0;i<other.length;i++)read(other[i],ovis[i],ow[i]);
   }
   var list=r.querySelectorAll(SEL);
   for(i=0;i<list.length;i++){
     el=list[i]; var st=el._pn; if(!st)continue;
     var p=pctOf(el.style.left), vis=el.getClientRects().length>0;
+    if(el.parentElement)el.parentElement._pw=el.parentElement.clientWidth;   // 開いた直後は測り直す
     if(p!=null){st.t=p;st.x=p}
     st.v=0; st.hid=!vis;
     if(st.x!=null)show(el,vis?null:0);

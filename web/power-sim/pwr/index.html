@@ -1113,7 +1113,7 @@ function render(bs){
  $("indDamage").classList.toggle("on",!!st.damaged);
 
  /* strips & dials */
- stripEls.forEach(o=>{const v=o.cfg[5](st);const f=clamp((v-o.cfg[3])/(o.cfg[4]-o.cfg[3]),0,1);o.ptr.style.left=`calc(${f*100}% - 1px)`;setHtml(o.win,fmt(v,o.cfg[4]<=20?2:0)+`<small>${o.cfg[2]}</small>`);});
+ stripEls.forEach(o=>{const v=o.cfg[5](st);const f=clamp((v-o.cfg[3])/(o.cfg[4]-o.cfg[3]),0,1);PPPut.S(o.ptr,"left",`calc(${PPPut.P(f*100)} - 1px)`);setHtml(o.win,fmt(v,o.cfg[4]<=20?2:0)+`<small>${o.cfg[2]}</small>`);});
  PPDial.set("dialD",steps);
  PPDial.set("dialS",Math.round((1-(st.shutdownBankInsertion||0))*228));
  PPDial.set("dialP",st.primaryPressureMPa);
@@ -1122,12 +1122,12 @@ function render(bs){
  for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i]&&!(st.rcpTripped&&st.rcpTripped[i]),st.t,4,8);rcpLit[i]=L.lit;PPPut.C($("rcpLamp"+i),"lamp"+(L.lit?" g":"")+(L.blink?" blink":"")+(L.blink&&!rcpOn[i]?" dn":""));}
  PPPut.C($("chgLamp"),"lamp"+(st.chgPumpOn?" g":""));
  PPPut.C($("ltdLamp"),"lamp"+(sim.pvPos("ltd")>0.5?" w":""));
- $("msvLamp").className="lamp"+(st.msvOpen?" w":"");
- $("cbLamp").className="lamp "+(bs.tb.brk?"g":"");
- $("bpvLamp").className="lamp "+((st.steamDumpFrac||0)>0.002?"w":"");
+ PPPut.C($("msvLamp"),"lamp"+(st.msvOpen?" w":""));
+ PPPut.C($("cbLamp"),"lamp "+(bs.tb.brk?"g":""));
+ PPPut.C($("bpvLamp"),"lamp "+((st.steamDumpFrac||0)>0.002?"w":""));
  setHtml($("wRpm"),Math.round(bs.tb.rpm)+" <small>rpm</small>");
- $("htrLamp").className="lamp "+(st.pressurizerHeaterFrac>0.01?"w":"");
- $("sprLamp").className="lamp "+(st.pressurizerSprayFrac>0.01?"w":"");
+ PPPut.C($("htrLamp"),"lamp "+(st.pressurizerHeaterFrac>0.01?"w":""));
+ PPPut.C($("sprLamp"),"lamp "+(st.pressurizerSprayFrac>0.01?"w":""));
  for(let i=0;i<2;i++){
   const mRun=!!(st.mfwRun&&st.mfwRun[i]),aRun=!!(st.afwElecRun&&st.afwElecRun[i]);
   PPPut.C($("fwLamp"+i),"lamp"+(mRun?" g":""));PPPut.C($("fwLamp"+(i+2)),"lamp"+(aRun?" g":""));
@@ -1139,25 +1139,24 @@ function render(bs){
  nogo($("rhrOn"),!!st.rhrCmd);nogo($("rhrOff"),!st.rhrCmd);
  nogo($("siOn"),!!st.siCmd);nogo($("siOff"),!st.siCmd);
  nogo($("cvsOn"),!!st.cvsCmd);nogo($("cvsOff"),!st.cvsCmd);
- tog($("htrOn"),st.htrMan===1);tog($("htrOff"),st.htrMan===0);
- tog($("sprOpen"),st.sprMan===1);tog($("sprClose"),st.sprMan===0);
+ // ヒーター・スプレイの押ボタンの光は、灯(htrLamp・sprLamp)から js/panel-std.js が決める(ここでも書くと、毎フレーム付け外しを繰り返して重い)
  tog($("rodAuto"),!!st.rodAuto);
- $("rhrLamp").className="lamp"+(st.rhrCmd?" g":"");
- $("siLamp").className="lamp"+(st.siCmd?" g":"");
- $("cvsLamp").className="lamp"+(st.cvsCmd?" g":"");
+ PPPut.C($("rhrLamp"),"lamp"+(st.rhrCmd?" g":""));
+ PPPut.C($("siLamp"),"lamp"+(st.siCmd?" g":""));
+ PPPut.C($("cvsLamp"),"lamp"+(st.cvsCmd?" g":""));
  setHtml($("wCvp"),Math.round(st.cvPressureKPa)+`<small>kPa</small>`);$("wCvp").classList.remove("offval");
  setHtml($("wCvt"),Math.round(st.cvTempC)+`<small>℃</small>`);$("wCvt").classList.remove("offval");
  setHtml($("wCvs"),st.cvsCmd?"運転":"停止");$("wCvs").classList.toggle("offval",!st.cvsCmd);
  if(st.rhrCmd&&st.rhrOutletC!=null){setHtml($("wRhr"),Math.round(st.rhrOutletC)+`<small>℃</small>`);$("wRhr").classList.remove("offval");}else{setHtml($("wRhr"),"---");$("wRhr").classList.add("offval");}
  if(st.siCmd){setHtml($("wSi"),Math.round(st.siFlowTh)+`<small>t/h</small>`);$("wSi").classList.remove("offval");}else{setHtml($("wSi"),"---");$("wSi").classList.add("offval");}
- {const run=!st.turbineTripped&&bs.tb.rolling,sp=bs.tb.rpm/1800;$("tgLamp").className="lamp"+(run?" g"+(sp<0.99?" blink":""):sp>0.01?" g blink dn":"");}
+ {const run=!st.turbineTripped&&bs.tb.rolling,sp=bs.tb.rpm/1800;PPPut.C($("tgLamp"),"lamp"+(run?" g"+(sp<0.99?" blink":""):sp>0.01?" g blink dn":""));}
  tog($("cvBor"),st.boronMode==="borate");tog($("cvDil"),st.boronMode==="dilute");tog($("cvOff"),st.boronMode==="none");
  nogo($("rodOut"),st.scramActive||bs.nis.rodBlock);nogo($("rodIn"),st.scramActive);
  tog($("rodGrpS"),bs.selBank==="S");tog($("rodGrpD"),bs.selBank!=="S");
  nogo($("tgOn"),!(st.turbineTripped||!bs.tb.rolling)||st.scramActive);
  nogo($("tgOff"),st.turbineTripped);
  nogo($("cbOff"),!bs.tb.brk);nogo($("cbOn"),bs.tb.brk||st.turbineTripped||!bs.tb.rolling);
- $("tripBtn").disabled=!coverOpen;tripCover.set(coverOpen);
+ if($("tripBtn").disabled===coverOpen)$("tripBtn").disabled=!coverOpen;tripCover.set(coverOpen);
  nogo($("tripReset"),!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3));
 
  if(st.t-lastHist>=2||(hist.length<2&&st.t>0.2)){lastHist=st.t;hist.push({t:st.t,p:st.thermalFrac*100,pr:st.primaryPressureMPa});if(hist.length>240)hist.shift();drawRec();}
@@ -1169,7 +1168,7 @@ let lastT=performance.now();
 function frame(now){
  const dtR=Math.min(0.05,Math.max(0,(now-lastT)/1000));lastT=now;
  const bs=(timeScale>0&&dtR>0)?bop.step(dtR,timeScale):bop.getState();
- render(bs);
+ if(PPPut.due(now))render(bs);
  requestAnimationFrame(frame);
 }
 if($("menuBtn"))$("menuBtn").addEventListener("click",()=>{location.href="../";});

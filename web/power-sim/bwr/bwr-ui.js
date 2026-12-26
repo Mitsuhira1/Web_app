@@ -662,7 +662,7 @@
       rcwT: clamp(sf.rcwTempC / 80 * 100, 0, 100),
       rbDp: clamp((sg.rbDpPa + 200) / 200 * 100, 0, 100), sgtsDp: clamp(sg.hepaDpKPa / 2.5 * 100, 0, 100), stkRad: clamp(og.stackRad / 10 * 100, 0, 100)
     };
-    $$('[data-bm]', viewEl).forEach(function (el) { var k = el.dataset.bm; if (k in M) el.style.left = clamp(M[k], 0, 100).toFixed(1) + '%'; });
+    $$('[data-bm]', viewEl).forEach(function (el) { var k = el.dataset.bm; if (k in M) PPPut.S(el, 'left', PPPut.P(clamp(M[k], 0, 100))); });
 
     var why = nis.rodBlockWhy || [];
     var rcOn = st.recircPumpOn || [false, false], rcFast = st.recircPumpFast || [false, false];

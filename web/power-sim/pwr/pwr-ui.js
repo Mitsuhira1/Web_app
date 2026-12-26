@@ -768,7 +768,7 @@
     };
     $$('[data-bm]', viewEl).forEach(function (el) {
       var k = el.dataset.bm;
-      if (k in M) el.style.left = clamp(M[k], 0, 100).toFixed(1) + '%';
+      if (k in M) PPPut.S(el, 'left', PPPut.P(clamp(M[k], 0, 100)));
     });
 
     // 点灯・選択状態フラグ (data-bo)
