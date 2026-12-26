@@ -128,6 +128,7 @@
   // 押した物から、送る相手のボタンを探す(各自の画面だけの物・盤の外の物は null)
   function control(t) {
     if (!t || !t.closest) return null;
+    if (t.closest("#manualBtn,.w7menu,.w7-task")) return null;   // マニュアルは役割に関わらず誰でも開ける(2026-12-26 ユーザーの指示)
     if (t.closest("#mpRoot,.w7,#w7host,.setwin,#sysBar,.cntpan,.vt:not([data-vcmd]),.pp-arm:not([data-vcmd])")) return null;   // 系統盤の表示・弁の選択・計数音は人ごと(送らない)
     var el = t.closest("button,[role=button]");
     if (!el) return null;
