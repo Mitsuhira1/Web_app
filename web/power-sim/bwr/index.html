@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../css/font.css">
 <link rel="stylesheet" href="../css/kaisho.css">
 <script src="../js/mcr.js"></script>
+<script src="../js/rpvlevel.js"></script>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-en-tabs.js"></script>
 <script src="../js/i18n-en-mp.js"></script>
@@ -114,6 +115,7 @@
 <link rel="stylesheet" href="../css/pack.css">
 <link rel="stylesheet" href="../css/board4.css">
 <link rel="stylesheet" href="../css/mcr.css">
+<link rel="stylesheet" href="../css/rpvlevel.css">
 <style>html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}@keyframes ppsReveal{to{opacity:1}}</style>
 <script src="../js/reveal.js"></script>
 </head>
@@ -816,12 +818,13 @@ const STRIPS = [
   { id: "ni", tag: "71-03", lab: "APRM出力", unit: "%", min: 0, max: 130, get: s => s.powerFrac * 100, f: v => fmt(v, 1), rz: [[118, 130]], rl: [118] },
   { id: "ei", tag: "71-05", lab: "電気出力", unit: "MWe", min: 0, max: 1300, get: s => s.electricMW, f: v => fmt(v), rz: [] },
   { id: "pi", tag: "72-11", lab: "原子炉圧力", unit: "MPa", min: 0, max: 9, get: s => s.pressureMPa, f: v => fmt(v, 2), rz: [[7.85, 9]], rl: [7.85] },
-  { id: "li", tag: "72-14", lab: "原子炉水位", unit: "mm", min: -1200, max: 1200, get: s => s.waterLevelM * 1000, f: v => { const r = Math.round(v) || 0; return (r > 0 ? "+" : "") + fmt(r); }, rz: [[-1200, -800], [800, 1200]], rl: [-800, 800] },
+  { id: "li", tag: "72-14", lab: "原子炉水位 狭帯域", unit: "mm", min: -1200, max: 1200, get: s => s.waterLevelM * 1000, f: v => { const r = Math.round(v) || 0; return (r > 0 ? "+" : "") + fmt(r); }, rz: [[-1200, -800], [800, 1200]], rl: [-800, 800] },
   { id: "fi", tag: "73-11", lab: "炉心流量", unit: "%", min: 0, max: 130, get: s => s.flowFrac * 100, f: v => fmt(v, 1), rz: [[0, 45]], rl: [45] },
   { id: "fw", tag: "73-15", lab: "給水流量", unit: "t/h", min: 0, max: 7000, get: s => s.feedFlowKgS * 3.6, f: v => fmt(v), rz: [] },
   { id: "ti", tag: "74-08", lab: "冷却材温度", unit: "℃", min: 0, max: 350, get: s => s.coolantTempC, f: v => fmt(v), rz: [[294, 350]], rl: [294] }
 ];
-$("stripRows").innerHTML = STRIPS.map(s => `<div class="strip"><span class="tag stag">${s.tag}</span><span class="slab">${s.lab}</span><div class="track">${s.rz.map(r => `<div class="rzone" style="left:${(r[0]-s.min)/(s.max-s.min)*100}%;width:${(r[1]-r[0])/(s.max-s.min)*100}%"></div>`).join("")}${(s.rl||[]).map(r=>`<div class="rlim" style="left:${(r-s.min)/(s.max-s.min)*100}%"></div>`).join("")}<span class="scl" style="left:3px">${s.min}</span><span class="scl" style="right:3px">${s.max}</span><div class="ptr" id="ptr_${s.id}"></div></div><div class="win num" id="win_${s.id}">--</div></div>`).join("");
+$("stripRows").innerHTML = PPRpv.html + STRIPS.map(s => `<div class="strip"><span class="tag stag">${s.tag}</span><span class="slab">${s.lab}</span><div class="track">${s.rz.map(r => `<div class="rzone" style="left:${(r[0]-s.min)/(s.max-s.min)*100}%;width:${(r[1]-r[0])/(s.max-s.min)*100}%"></div>`).join("")}${(s.rl||[]).map(r=>`<div class="rlim" style="left:${(r-s.min)/(s.max-s.min)*100}%"></div>`).join("")}<span class="scl" style="left:3px">${s.min}</span><span class="scl" style="right:3px">${s.max}</span><div class="ptr" id="ptr_${s.id}"></div></div><div class="win num" id="win_${s.id}">--</div></div>`).join("");
+PPRpv.init();
 
 function eqRow(tag, lampId, startId, stopId, startLab, stopLab, extra) {
   return `<div class="eqrow"><span class="tag etag">${tag}</span><span class="lamp" id="${lampId}"></span><span class="grow"><button class="pbtn green" id="${startId}">${startLab}</button><button class="pbtn red" id="${stopId}">${stopLab}</button></span>${extra || ""}</div>`;
@@ -919,6 +922,7 @@ function refresh() {
   const srvOpen = st.pressureMPa > PLANT.reliefStartMPa || bs.safe.adsActuated;
   $("srvOpenInd").classList.toggle("on", srvOpen); $("srvShutInd").classList.toggle("on", !srvOpen);
   STRIPS.forEach(s => { const v = s.get(st); setHTML("win_" + s.id, s.f(v) + (s.unit ? " <small>" + s.unit + "</small>" : "")); $("ptr_" + s.id).style.left = "calc(" + clamp((v - s.min) / (s.max - s.min) * 100, 0, 100) + "% - 1px)"; });
+  PPRpv.set(st.waterLevelM * 1000);
 
   const annNow = {
     pressHi: st.pressureMPa > 7.35, pressHiHi: st.pressureMPa > 7.85,
@@ -1063,7 +1067,7 @@ const I18N={"流量弁 A":"FCV-A","流量弁 B":"FCV-B","速度切替 A":"SPD SE
 "警報":"ALARMS","圧力 高":"PRESS HI","圧力 高高":"PRESS HI-HI","水位 低":"LEVEL LO","水位 低低":"LEVEL LO-LO","水位 高":"LEVEL HI",
 "流量 低":"FLOW LO","APRM 高":"APRM HI","周期 短":"PERIOD SHORT","DW圧力 高":"DW PRESS HI","S/P温度 高":"S/P TEMP HI","CRD圧 低":"CRD PRESS LO",
 "確認":"ACK","ブザー止":"MUTE","試験":"TEST","指示":"INDICATION","記録計":"RECORDER",
-"原子炉圧力":"REACTOR PRESS","原子炉水位":"REACTOR LEVEL","炉心流量":"CORE FLOW","給水流量":"FW FLOW","冷却材温度":"COOLANT T",
+"原子炉水位 狭帯域":"RX LEVEL NARROW","広帯域":"WIDE","燃料域":"FUEL Z","原子炉圧力":"REACTOR PRESS","原子炉水位":"REACTOR LEVEL","炉心流量":"CORE FLOW","給水流量":"FW FLOW","冷却材温度":"COOLANT T",
 "再循環":"RECIRC","再循環速度":"RCP SPEED","負荷設定":"LOAD SET","給電指令":"GRID DEMAND","下げ":"DOWN","上げ":"UP","流量制御弁":"FLOW CTRL","流量制御 自動":"FLOW CTRL AUTO","流量制御":"FLOW CTRL","自動":"AUTO","手動":"MAN","給水弁":"FW VLV",
 "制御棒":"CTRL RODS","全棒":"ALL","保持":"HOLD","引抜":"OUT","挿入":"IN",
 "起動":"START","停止":"STOP","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF","全開":"FULL OPEN","全閉":"SHUT",

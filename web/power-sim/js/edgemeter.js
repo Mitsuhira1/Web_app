@@ -39,7 +39,7 @@ function pick(lo,hi,px,text){
       if(exact!==near(Math.round(r),r)||n<(exact?2:3)||n>10||!near(Math.round(lo/s),lo/s))return;
       var d=dec(s),cw=0;
       if(text)for(var j=0;j<=n;j++)cw=Math.max(cw,lbl(lo+s*j,d).length);
-      if(px*s/span<(text?cw*4.9+7:16))return;
+      if(px*s/span<(text?cw*4.9+(window.PPMCR?5:7):16))return;
       if(!best||n>best.n)best={s:s,n:n,m:m,d:d,end:!exact};
     });
     if(q===0)first=best;
@@ -55,7 +55,7 @@ function pick(lo,hi,px,text){
       if(!exact2&&!near(Math.round(lo/s),lo/s))return;
       var d=dec(s),cw=0;
       if(text)for(var j=0;j<=n;j++)cw=Math.max(cw,lbl(lo+s*j,d).length);
-      if(px*s/span<(text?cw*4.9+7:16))return;
+      if(px*s/span<(text?cw*4.9+(window.PPMCR?5:7):16))return;
       if(!best||n>best.n)best={s:s,n:n,m:m,d:d,end:!exact2};
     });
   }
@@ -75,7 +75,7 @@ function draw(t){
   var rg=rangeOf(t),ld=rg?0:logDivs(t),ns=nsc(t),pp=document.body.classList.contains('ppstd'),text=!!rg&&!t.closest('.logbar-wrap')&&(!t.closest('#view-nis')||(pp&&!ns));
   var svg=t.querySelector(':scope>.em-sc'); if(!svg){svg=el('svg',{'class':'em-sc','aria-hidden':'true'});t.insertBefore(svg,t.firstChild)}
   while(svg.firstChild)svg.removeChild(svg.firstChild);
-  var B=Math.min(13,(t.clientHeight||15)-2),maj=[],minr=[],lab=[];
+  var led=!!window.PPMCR,B=led?9.4:Math.min(13,(t.clientHeight||15)-2),maj=[],minr=[],lab=[];
   function tick(x,a){a.push(x)}
   if(rg){var p=pick(rg[0],rg[1],px,text),sp=rg[1]-rg[0];
     if(p.list){p.list.forEach(function(v){maj.push((v-rg[0])/sp*100);if(text)lab.push(lbl(v,p.d))});
@@ -89,12 +89,12 @@ function draw(t){
     for(var i=0;i<=n;i++){maj.push(i/n*100);if(nl)lab.push(i%sk?null:nl[i]);if(i<n)for(var k=1;k<mi;k++)minr.push([(i+k/mi)/n*100,mi%2===0&&k===mi/2])}}
   svg.appendChild(el('line',{x1:'0%',x2:'100%',y1:B,y2:B,'stroke-width':'.7'}));
   maj.forEach(function(x,i){
-    svg.appendChild(el('line',{x1:x+'%',x2:x+'%',y1:B-4.6,y2:B,'stroke-width':'.9'}));
-    if(lab[i]!=null){var tx=el('text',{x:x+'%',y:7.4});tx.textContent=lab[i];
+    svg.appendChild(el('line',{x1:x+'%',x2:x+'%',y1:B-(led?2.8:4.6),y2:B,'stroke-width':'.9'}));
+    if(lab[i]!=null){var tx=el('text',{x:x+'%',y:led?5.6:7.4});tx.textContent=lab[i];
       var hw=lab[i].length*2.45,xp=x/100*px,dx=Math.max(hw-8-xp,0)-Math.max(xp+hw-px-8,0);if(dx)tx.setAttribute('dx',dx.toFixed(1));   // 端の長い数字(-2200 など)は枠に切られない所まで内へ
       svg.appendChild(tx)}
   });
-  minr.forEach(function(a){svg.appendChild(el('line',{x1:a[0]+'%',x2:a[0]+'%',y1:B-(a[1]?2.8:1.8),y2:B,'stroke-width':'.55'}))});
+  minr.forEach(function(a){svg.appendChild(el('line',{x1:a[0]+'%',x2:a[0]+'%',y1:B-(led?(a[1]?1.9:1.3):(a[1]?2.8:1.8)),y2:B,'stroke-width':'.55'}))});
 }
 var ro=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(e){draw(e.target)})}):null;
 function scan(root){

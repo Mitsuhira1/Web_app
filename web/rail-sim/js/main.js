@@ -28,6 +28,8 @@
   }
   function end(t) { $('over').hidden = false; $('overt').textContent = t; var s = w.stats, tb = $('overs'), n = 0, sum = 0; w.trips.forEach(function (p) { var z = p.steps.filter(function (q) { return q.s !== undefined; }).pop(); if (p.state === 'done' && z && z.aa > w.t1 && p.type !== '入換') { n++; sum += Math.max(0, z.aa - z.arr); } }); tb.textContent = ''; [['到着した列車', n + '本'], ['平均の遅れ', (n ? Math.round(sum / n) : 0) + '秒'], ['最大の遅れ', Math.floor(s.max / 60) + '分'], ['駅間停車', s.mid + '件'], ['運休', s.cancel + '本']].forEach(function (q) { var r = H(tb, 'tr'); H(r, 'td', '', q[0]); H(r, 'td', '', q[1]); }); setSpeed(0); }
   document.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { act.click(); if (!w.over) setSpeed(+b.dataset.s); }; });
+  // 押せない(薄い)ボタンは click が来ないので、押した時に鳴らす
+  document.addEventListener('pointerdown', function (e) { var b = e.button === 0 && e.target.closest && e.target.closest('button'); if (b && b.disabled) RS.sound.deny(); }, true);
   $('snd').onclick = function () { RS.sound.set(!RS.sound.get()); this.textContent = RS.sound.get() ? '音 入' : '音 切'; act.click(); };
   $('quit').onclick = function () { act.click(); end(D.hms(w.il.now) + ' 退任'); }; $('back').onclick = function () { act.click(); $('room').hidden = true; $('menu').hidden = false; w = null; mons = []; };
   $('stay').onclick = function () { act.click(); $('over').hidden = true; setSpeed(1); };

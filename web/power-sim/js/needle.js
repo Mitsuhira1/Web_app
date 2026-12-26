@@ -4,6 +4,7 @@
  * 目盛りの両端には止めピンがあり、当たると少し跳ね返る(端を越えては動かない)。
  * 各号機のコードは今までどおり針の style.left を書くだけ。ここでその値を「行き先」として受け取り、
  * 表示は CSS の translate で行き先からずらす(left・transform は各号機の物なので触らない)。
+ * 2〜10号機の横の帯は針でなく LED の棒なので、行き過ぎて振れず(ζ = 1)、素子 1 個ずつ点く(2026-12-26)。
  * 丸い計器の針は js/dial.js(同じ式)。 */
 (function(){
 "use strict";
@@ -13,8 +14,8 @@ var live=[], raf=0, lastT=0;
 var ro=window.ResizeObserver?new ResizeObserver(function(es){
   es.forEach(function(e){
     var p=e.target, w=e.contentRect?e.contentRect.width:p.clientWidth;
-    if(w>0)return;
     var els=p.querySelectorAll?p.querySelectorAll(SEL):[];
+    if(w>0){for(var j=0;j<els.length;j++)if(els[j]._pn&&els[j]._pn.x!=null&&els[j].parentElement===p)show(els[j],w);return}
     for(var i=0;i<els.length;i++){
       var el=els[i], st=el._pn; if(!st)continue;
       st.hid=true; st.v=0;
@@ -36,7 +37,9 @@ function read(el,vis,w){
 }
 function show(el,w){
   var st=el._pn; if(w==null)w=el.parentElement?el.parentElement.clientWidth:0;
-  var off=Math.round((st.x-st.t)/100*w*10)/10, s=off?off+"px 0":"";
+  if(st.led==null)st.led=!!el.closest(".mcr .em");
+  var px=st.x/100*w; if(st.led&&w>0)px=Math.min(w,Math.round(px/3)*3);   // 2〜10号機の LED の棒: 素子(3px)1 個ずつ点く
+  var off=Math.round((px-st.t/100*w)*10)/10, s=off?off+"px 0":"";
   if(el.style.translate!==s)el.style.translate=s;
 }
 function tick(t){
@@ -45,7 +48,7 @@ function tick(t){
   live=live.filter(function(el){
     var st=el._pn; if(!el.isConnected)return false;
     for(var i=0;i<n;i++){
-      st.v+=(WN*WN*(st.t-st.x)-2*ZETA*WN*st.v)*h; st.x+=st.v*h;
+      st.v+=(WN*WN*(st.t-st.x)-2*(st.led?1:ZETA)*WN*st.v)*h; st.x+=st.v*h;
       if(st.x<0){st.x=0;st.v=-st.v*REST} else if(st.x>100){st.x=100;st.v=-st.v*REST}   // 止めピン
     }
     var done=Math.abs(st.t-st.x)<0.02&&Math.abs(st.v)<0.05;
@@ -94,7 +97,7 @@ function snap(root){
     var p=pctOf(el.style.left), vis=el.getClientRects().length>0;
     if(p!=null){st.t=p;st.x=p}
     st.v=0; st.hid=!vis;
-    if(el.style.translate)el.style.translate="";
+    if(st.x!=null)show(el,vis?null:0);
     var ix=live.indexOf(el); if(ix>=0)live.splice(ix,1);
   }
 }
