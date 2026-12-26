@@ -257,7 +257,7 @@
   /* ---------- 押した音 ---------- */
   function boardEl() { return document.querySelector('#simStage > #app, #simStage > #panel, #simStage > #board') || document.querySelector('#app,#panel,#board'); }
   // 盤の押ボタンか(本物の盤にある物)。盤の外・ウィンドウ・画面の切り替え・初期条件・記録計のデータの表は、盤のボタンではない
-  var UI_IN = '#simbar,.w7,#w7host,#w7Tasks,#tabs,.tabs,.tabbar,#settings,#setPop,#mpPanel,[data-ui],.modal,.w7m,[role="dialog"],.dcs-top,.dcs-tab';   // 保存・読込の窓(.modal)も盤の外(2026-12-12 ユーザー「上の UI でボタン音が鳴る」)
+  var UI_IN = '#simbar,.w7,.w7menu,.w7-task,#mpRoot,#w7host,#w7Tasks,#tabs,.tabs,.tabbar,#settings,#setPop,#mpPanel,[data-ui],.modal,.w7m,[role="dialog"],.dcs-top,.dcs-tab';   // 保存・読込の窓(.modal)も盤の外(2026-12-12 ユーザー「上の UI でボタン音が鳴る」)
   var UI_BTN = '[data-ic],.icbtn,.tabbtn,.tab,.rec-data-btn,.langbtn,.setbtn,.setopt,#menuBtn,[role="tab"],[id^="tab"]';
   function physical(b) {
     if (!b || b.tagName !== 'BUTTON') return false;
@@ -445,9 +445,10 @@
     if (started) one('fan_start', 0.2); else one('fan_stop', 0.16);
     quietUntil = now + 300;
   }
+  function mpGuest() { return !!(window.PPSHooks && PPSHooks.isGuest && PPSHooks.isGuest()); }
   function rods(ins, dt, wasIns) {
     var rate = dt > 0 ? Math.abs(ins - wasIns) / dt : 0;
-    if (rate > 0.0004) { rodStill = 0; driveStart(); } else if (drv && (rodStill += dt) >= 0.12) driveStop();
+    if (rate > 0.0004) { rodStill = 0; driveStart(); } else if (drv && (rodStill += dt) >= (mpGuest() ? 0.6 : 0.12)) driveStop();   // マルチプレイの参加者には値が 0.2 秒ごとに届くので、次の値を待ってから止める
   }
   var rbState = null;   // 計器の音(js/instr-sound.js)に渡す 1号機の状態
   function update(s, bs, info) {

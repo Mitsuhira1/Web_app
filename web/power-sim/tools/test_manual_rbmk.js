@@ -10,9 +10,9 @@ const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; b
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/\u00a0/g, " ");
 const app = rd("js/app.js"), bop = rd("js/rbmk-bop.js"), all = rd("rbmk.html") + app + bop + ["rbmk-pipe", "rbmk-ui", "rbmk-sysdiag", "rbmk-turbmimic", "ctl-plants", "trouble-ui", "ia-page"].map(f => rd(`js/${f}.js`)).join("") + [...rd("js/rbmk-pipe.js").matchAll(/plate: "(\d\d-2)1"/g)].map(m => " " + m[1] + "5").join("");   // 配管操作の調節弁の札は、区画の札の末尾を 5 にした物
 // 警報窓
-const tile = [...app.match(/TILEDEF=\[(.*?)\]\];/)[0].matchAll(/\['([A-Z0-9_]+)','([^']+)'\]/g)].map(m => [m[1], m[2]]);
+const tile = [...app.match(/TILEDEF=\[([^]*?)\]\];/)[0].matchAll(/\['([A-Z0-9_]+)','([^']+)'\]/g)].map(m => [m[1], m[2]]);
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => txt(m[1]).replace(/\s/g, ""));
-ok(tile.length === 21 && wd.length === 21, "警報窓 21 枚");
+const grp = tile.splice(21); ok(tile.length === 21 && wd.length === 21 && grp.length === 14, "警報窓 21 枚と、系統ごとの窓 14 枚");
 tile.forEach(([, n], i) => { if (n.replace(/\s/g, "") !== wd[i]) ok(false, `ARP-RBMK-${String(i + 1).padStart(2, "0")} 盤「${n}」 手順書「${wd[i]}」`); });
 // 盤の番号
 const tags = new Map(); for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(?<![\d-])(\d\d-\d\d)(?![\d-])/g)) tags.set(m[1], k);

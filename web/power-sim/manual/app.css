@@ -72,7 +72,7 @@ main{max-width:760px;margin:0 auto}
 .ng>small{display:block;font-size:13px;line-height:1.5}
 .ckb{flex:none;width:64px;border-left:1px solid #999}
 .ckb i{display:block;width:30px;height:30px;margin:auto;border:1.5px solid #000}
-.ckb[aria-checked=true] i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5 10 19 20.5 4.5' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") center/100% no-repeat}
+.ckb[aria-checked=true] i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10.5 L8 16 L17.5 3' fill='none' stroke='%23c01818' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
 .wn{margin:10px 14px 12px;padding:9px 12px;border:1px solid #000}
 .wn.c{border-width:2.5px}
 .wn .h{display:block;text-align:center;letter-spacing:.9em;text-indent:.9em}

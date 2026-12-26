@@ -45,12 +45,11 @@ ol.k li{padding-left:7mm;text-indent:-7mm}
 .t td.g{border-left:0;border-right:0}
 /* 警報窓の位置 */
 .st td .ck{display:block;width:3.4mm;height:3.4mm;border:.6pt solid #000;margin:.5mm auto 0}
-/* 画面でだけ使うチェック(proc.js) */
 .st td.ckc{cursor:pointer}
 .ckx{position:absolute;right:0;top:-7.5mm;font:inherit;font-size:9pt;color:#000;background:#fff;border:.6pt solid #000;padding:.4mm 2.4mm;cursor:pointer}
 .ckx[hidden]{display:none}
-@media print{.ckx{display:none}.st td .ck.on{background:none}}
-.st td .ck.on{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5 10 19 20.5 4.5' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") center/100% no-repeat}
+@media print{.ckx{display:none}.st td .ck.on{background:none!important}}
+.st td .ck.on{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10.5 L8 16 L17.5 3' fill='none' stroke='%23c01818' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
 .al{display:flex;gap:6mm;align-items:stretch;margin-top:4mm}
 .wd{border:1pt solid #000;width:52mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5pt;font-weight:700;line-height:1.35;padding:2mm}
 .wg{border-collapse:collapse;border:1pt solid #000}

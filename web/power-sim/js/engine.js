@@ -1000,7 +1000,8 @@
       if (ext.rodBlockExtra) { il.block = true; il.why.push(ext.rodBlockExtra); }
       var wasBlock = this.rodBlock;
       this.rodBlock = il.block && !this.azActive && !ext.rodBlockByp; this.rodBlockWhy = il.why;   // 引抜阻止は局所出力タブのインターロック(65-01)で除外できる
-      this._alarm('ROD_BLOCK', this.rodBlock, '制御棒引抜阻止: ' + il.why.join(' '));
+      // 臨界操作の保持点(HOLD)と、全棒が入っている停止中は、手順どおりの状態なので警報にしない。引抜阻止の灯と阻止そのものは働く(2026-12-26)
+      this._alarm('ROD_BLOCK', this.rodBlock && il.why.join() !== 'HOLD' && this.rodInsertion < 0.99, '制御棒引抜阻止: ' + il.why.join(' '));
       if (this.rodBlock) {
         // 引いている途中なら、その場で止める
         ROD_GROUPS.forEach(function (k) { if (this.rodTargets[k] < this.rodGroups[k]) this.rodTargets[k] = this.rodGroups[k]; }, this);

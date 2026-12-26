@@ -367,7 +367,18 @@
     if (id === 'einj') return [this.eccs, 'vPos', null];
     return null;
   };
-  BOP.prototype.valvePos = function (id) { if (id === 'msiv') return this.msivOpen ? 1 : 0; var r = this._vRef(id); return r ? (r[0][r[1]] || 0) : 0; };
+  /* 主蒸気隔離弁 (ГПЗ、電動の仕切弁)。全閉 ⇔ 全開 45 秒(推定)。msivOpen = 指令、msivP = 開度(2026-12-26 ユーザーの指示「一瞬で変わるのは論外」)。
+   * 動いている間は、タービン弁を通る蒸気も開度に合わせて絞る。msivTv = 隔離弁を閉める前のタービン弁の開度(開けた時に戻す) */
+  BOP.prototype._msP = function () { return this.msivP == null ? (this.msivOpen ? 1 : 0) : this.msivP; };
+  BOP.prototype._msStep = function (dt) {
+    var p0 = this._msP(), p = p0, to = this.msivOpen ? 1 : 0, sim = this.sim;
+    if (!(this.vstk && this.vstk.msiv != null)) p = to > p0 ? Math.min(1, p0 + dt / 45) : Math.max(0, p0 - dt / 45);
+    this.msivP = p;
+    if (p >= 1) { if (p0 < 1 && this.msivTv != null) sim.setTurbineValve(this.msivTv); this.msivTv = null; return; }
+    if (this.msivTv == null) this.msivTv = sim.turbineValve || 0;
+    var v = this.msivTv * VF(p); if (p > p0 || (sim.turbineValve || 0) > v) sim.setTurbineValve(v);
+  };
+  BOP.prototype.valvePos = function (id) { if (id === 'msiv') return this._msP(); var r = this._vRef(id); return r ? (r[0][r[1]] || 0) : 0; };
   BOP.prototype.valveStick = function (id, pos) {
     if (!valveName(id)) return false;
     if (!this.vstk) this.vstk = {};
@@ -520,7 +531,7 @@
     P.stepAir(this.air, dt, { power: !this.acOff, moving: mv, leak: fv('ia.leak'), bad: [cb & 1, cb & 2], event: function (c, t) { self._event(t); } });
     if (this.air.lost) {
       ['msDrn', 'fwMfv'].forEach(function (k) { if (self[k] && self[k].p < 1) self[k].t = 1; });
-      if (this.msivOpen && !(this.vstk && this.vstk.msiv != null)) { this.msivOpen = false; this.msivAir = this.sim.turbineValve || 0; this.sim.setTurbineValve(0); }
+      if (this.msivOpen && !(this.vstk && this.vstk.msiv != null)) { this.msivOpen = false; this.msivAir = this.sim.turbineValve || 0; }
     }
   };
   BOP.prototype.airLost = function () { return !!(this.air && this.air.lost); };
@@ -902,10 +913,13 @@
         if (f.outClosedRun > 90) this.breakEq(id, '過熱 (出口弁 閉)');
       } else { f.outClosedRun = Math.max(0, (f.outClosedRun || 0) - dt * 1.5); if (f.outClosedRun < 2) f.dW = false; }
       if (f.run && f.inl && f.out && !this.broken[id]) fwEff += VF(f.inP) * VF(f.outP) * this._spdF(id, true);
+      // ミニマムフロー弁を通って脱気器へ戻る水 [t/h](1 台 450 t/h = 定格の約 25 %。推定)。水は脱気器へ戻るので、水位には出ない(2026-12-26)
+      f.rec = f.run && f.out && !this.broken[id] && this.da.level > 0.3 ? 450 * VF(f.inP) * VF(f.outP) * this._spdF(id, true) * VF(this.fwMfv ? this.fwMfv.p : 0) * PV().fillF(this.fill) : 0;
     }
     // -- 主蒸気管 暖管・前後差圧 ΔP・ウォーターハンマー物理
     if (!this.msWarm) this.msWarm = { warm: 1, pDn: p, dp: 0, hammer: 0, tempC: 285, _hEvt: false };
-    var mw = this.msWarm, bypP = this.msByp ? this.msByp.p : 0, drnP = this.msDrn ? this.msDrn.p : 0, msM = this.msivOpen ? 1 : 0;
+    var mw = this.msWarm, bypP = this.msByp ? this.msByp.p : 0, drnP = this.msDrn ? this.msDrn.p : 0, msM;
+    this._msStep(dt); msM = VF(this.msivP);
     var flowPass = Math.max(msM, bypP * 0.25);
     var pTgt = flowPass > 0.01 ? p : 0;
     var tauP = msM > 0.05 ? 4 : (bypP > 0.02 ? Math.max(12, 30 / Math.max(bypP, 0.1)) : (drnP > 0.1 ? 35 : 240));
@@ -1699,7 +1713,8 @@
     return {
       role: this.role, fuelFreeze: this.fuelFreeze,
       mcp: this.mcp.map(function (m) { return { inl: m.inl, out: m.out, run: m.prev, inP: m.inP, outP: m.outP, inT: m.inT, outT: m.outT }; }), mcpEff: this.mcpEff, mcpVib: this.mcpVib || 0, acOff: !!this.acOff,   // run: 前の 1 歩で実際に回っていたか(表示用)
-      fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out, inP: f.inP, outP: f.outP, inT: f.inT, outT: f.outT }; }), fwEff: this.fwEff || 0,
+      msivP: this._msP(),
+      fw: this.fw.map(function (f) { return { run: f.run, inl: f.inl, out: f.out, inP: f.inP, outP: f.outP, inT: f.inT, outT: f.outT, rec: f.rec || 0 }; }), fwEff: this.fwEff || 0,
       cvMove: this.cvMove ? Object.assign({}, this.cvMove) : null, vstk: Object.assign({}, this.vstk), vtq: Object.assign({}, this.vtq), vact: Object.assign({}, this.vact), crew: this.crew ? Object.assign({}, this.crew) : null, air: this.air ? JSON.parse(JSON.stringify(this.air)) : null, pumpWarn: this._pumpWarn(),
       cp: this.cp.map(function (c) { return c.run; }), cw: this.cw.map(function (c) { return c.run; }), cpV: this.cp.map(function (c) { return { pos: c.vP == null ? (c.run ? 1 : 0) : c.vP, go: c.vT == null ? null : c.vT }; }), cwV: this.cw.map(function (c) { return { pos: c.vP == null ? (c.run ? 1 : 0) : c.vP, go: c.vT == null ? null : c.vT }; }), mu: this.mu.map(function (c) { return c.run; }),
       cst: this.cst.slice(), dw: Object.assign({ flow: this.dwFlow || 0 }, this.dw), hw: { level: this.hw.level, auto: this.hw.auto, valve: this.hw.valve, set: this.hw.set || 0, ovf: this.hw.ovf || 0 }, fwiso: Object.assign({ open: true, p: 1, t: null }, this.fwiso), msByp: Object.assign({ p: 0, t: null }, this.msByp), msDrn: Object.assign({ p: 0, t: null }, this.msDrn), fwMfv: Object.assign({ p: 0, t: null }, this.fwMfv), fwVent: Object.assign({ p: 0, t: null }, this.fwVent), fill: Object.assign({ a: 0, ph: 0, bind: false, vent: 0 }, this.fill), msWarm: Object.assign({ warm: 1, pDn: 0, dp: 0, hammer: 0, tempC: 285 }, this.msWarm), hwRej: this.hwRej || 0, daRej: this.daRej || 0,

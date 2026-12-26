@@ -7,5 +7,8 @@ html .man-doc{height:100%}html .man-head{height:30px;flex-wrap:nowrap}html .man-
 <script src="js/overview-data.js"></script><script src="js/manuals.js"></script>
 <script>(function(){var q=new URLSearchParams(location.search),l=q.get("l")==="en"?"en":"ja";document.documentElement.lang=l;
 document.body.innerHTML=PPSManuals.renderUnitHTML(q.get("u")||"rbmk",l);
-var b=document.querySelector(".man-body");b.scrollTop=+(location.hash.slice(1))||0;
-window.PPSpot=function(){return Math.round(b.scrollTop)}})()</script></body></html>
+var b=document.querySelector(".man-body");var K="pps-man-spot:overview-"+(q.get("u")||"rbmk"),keep=0;try{keep=+localStorage.getItem(K)||0}catch(e){}
+b.scrollTop=keep=+(location.hash.slice(1))||keep;
+b.addEventListener("scroll",function(){if(b.clientHeight){keep=b.scrollTop;try{localStorage.setItem(K,Math.round(keep))}catch(e){}}});
+addEventListener("resize",function(){if(b.clientHeight)b.scrollTop=keep});
+window.PPSpot=function(){return Math.round(keep)}})()</script></body></html>

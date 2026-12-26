@@ -399,11 +399,12 @@ body.sim-page {
 
 /* ---------- キーボードフォーカス可視化 (C01 / A11 / B03) ---------- */
 #simbar button:focus-visible,
-.sim-page #simStage button:focus-visible:not(:where(.w7, .w7m, .w7menu, #w7Tasks) *),
 .sim-page #fpPanel:focus-visible {
   outline: 2px solid #f5c842 !important;
   outline-offset: 1px !important;
 }
+/* 盤のボタンを囲む枠は出さない(実際の盤に無い。2026-12-26 ユーザーの指示) */
+.sim-page #simStage button:focus-visible:not(:where(.w7, .w7m, .w7menu, #w7Tasks) *) { outline: none !important; }
 
 /* ---------- 記録計データ表ポップオーバー (C04) ---------- */
 .rec-data-btn {

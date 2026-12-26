@@ -57,16 +57,58 @@
     if (!KINDS[k] || !/^[A-Z]+-[A-Z0-9]+-\d\d$/.test(no || "")) return KINDS[k] ? openKind(k) : null;
     var was = open[k] && open[k].el.isConnected, me = openKind(k, no); if (!me || !was) return me;
     var fr = $("iframe", me.client), d = null; try { d = fr.contentDocument; } catch (e) {}
-    var pg = d && d.getElementById(no); if (pg) pg.scrollIntoView(); else BODY[k](me, no);
+    var pg = d && d.getElementById(no); if (pg) fr.contentWindow.scrollBy({ top: pg.getBoundingClientRect().top, behavior: "instant" }); else BODY[k](me, no);
     return me;
+  }
+  /* 手順書の「確認」の欄のチェック(2026-12-26 ユーザーの指示)。押す・描くのは docs/html/proc.js。
+   * 綴りごとに、付いている欄の番号(その綴りの何番目の欄か)を持つ。日英で同じ。マルチプレイの間はホストの物を部屋の全員で見る(js/multiplayer.js) */
+  var CK = "pps-man-chk", chk = {}, chkRun = 0;
+  function chkClean(o) {
+    var r = {};
+    if (o && typeof o === "object") Object.keys(o).forEach(function (d) { if (/^[a-z]+-[a-z0-9]+$/.test(d) && /^\d{1,3}(\.\d{1,3})*$/.test(o[d]) && o[d].length < 2000) r[d] = o[d]; });
+    return r;
+  }
+  function chkShow() {
+    try { sessionStorage.setItem(CK, JSON.stringify({ run: chkRun, c: chk })); } catch (e) {}
+    $$("iframe").forEach(function (f) { try { if (f.contentWindow.PPSChkDraw) f.contentWindow.PPSChkDraw(); } catch (e) {} });
+  }
+  try { var ck0 = JSON.parse(sessionStorage.getItem(CK)) || {}; chk = chkClean(ck0.c); chkRun = +ck0.run || 0; } catch (e) {}
+  window.PPSManChk = {
+    list: function (d) { return chk[d] ? chk[d].split(".").map(Number) : []; },
+    press: function (d, i, on) {   // 盤の人が押した。参加者の分はホストへ送り、ホストから戻った物を描く
+      if (on === undefined) on = this.list(d).indexOf(i) < 0;
+      if (window.PPSMP && PPSMP.sendCheck && PPSMP.sendCheck(d, i, on)) return;
+      this.set(d, i, on);
+    },
+    set: function (d, i, on) {   // i は番号、または「0.3.5」のように並べた物(文書のチェックをまとめて消す時)
+      if (!/^[a-z]+-[a-z0-9]+$/.test(d) || !/^\d{1,3}(\.\d{1,3})*$/.test(i)) return;
+      var I = String(i).split(".").map(Number), L = this.list(d).filter(function (x) { return I.indexOf(x) < 0; }), n = {}; if (on) L = L.concat(I);
+      n[d] = L.sort(function (a, b) { return a - b; }).join(".");
+      chk = chkClean(Object.assign({}, chk, n));   // 空になった綴りは chkClean が落とす
+      chkShow();
+    },
+    all: function () { return chk; },
+    load: function (o) { o = chkClean(o); if (JSON.stringify(o) === JSON.stringify(chk)) return; chk = o; chkShow(); },
+    run: function (id) { if (!id || id === chkRun) return; chkRun = id; chk = {}; chkShow(); }   // 部屋で運転を始め直した時は、まっさらから
+  };
+  // 窓を置いた場所・大きさ・最大化。閉じて開き直しても、画面を読み直しても、同じ所に出す(2026-12-26 ユーザーの指示)
+  var PL = "pps-man-win";
+  function places() { try { return JSON.parse(localStorage.getItem(PL)) || {}; } catch (e) { return {}; } }
+  function placeOf(k) { var p = places()[k]; return p && [p.x, p.y, p.w, p.h].every(isFinite) && p.w > 0 && p.h > 0 ? p : null; }
+  function keepPlace(k, me) {
+    if (me.min || !me.el.isConnected) return;
+    var o = places(), p = o[k] || {}, s = me.el.style;
+    if (!me.max) p = { x: parseFloat(s.left), y: parseFloat(s.top), w: parseFloat(s.width), h: parseFloat(s.height) };
+    p.max = me.max ? 1 : 0; o[k] = p;
+    try { localStorage.setItem(PL, JSON.stringify(o)); } catch (e) {}
   }
   function openKind(k, no) {
     var me = open[k];
     if (me && me.el.isConnected) { me.show(); return me; }
-    var K = KINDS[k];
+    var K = KINDS[k], P = placeOf(k) || K;
     var opener = $("#manualBtn");
     me = PPSWin.open({
-      title: title(k), icon: PPSWin.icons.man, x: K.x, y: K.y, w: K.w, h: K.h, minW: 360, minH: 220, opener: opener,
+      title: title(k), icon: PPSWin.icons.man, x: P.x, y: P.y, w: P.w, h: P.h, minW: 360, minH: 220, opener: opener,
       onclose: function () {
         if (open[k] === me) delete open[k];
         if (opener && opener.isConnected) opener.focus();
@@ -76,7 +118,13 @@
     me.el.classList.add("mw-" + k);
     // 画面が低い時(スマホの横向きなど)は、窓の下が画面の外へ出ない高さにする
     var R = me.el.getBoundingClientRect(), over = R.bottom - (window.innerHeight - 6);
-    if (over > 0 && R.height > 0) me.el.style.height = Math.max(220, Math.floor((R.height - over) * me.el.offsetHeight / R.height)) + "px";
+    if (P !== K) {   // 開く時の寄せ(窓の全部を盤に入れる)でずれないよう、置いてあった所へ戻す。題名の帯は盤の中に残す
+      var B = me.el.offsetParent || board();
+      me.el.style.width = Math.min(P.w, B.offsetWidth) + "px"; me.el.style.height = Math.min(P.h, B.offsetHeight) + "px";
+      me.el.style.left = Math.max(0, Math.min(P.x, B.offsetWidth - me.el.offsetWidth)) + "px"; me.el.style.top = Math.max(0, Math.min(P.y, B.offsetHeight - 34)) + "px";
+    } else if (over > 0 && R.height > 0) me.el.style.height = Math.max(220, Math.floor((R.height - over) * me.el.offsetHeight / R.height)) + "px";
+    if (P.max) $(".w7-max", me.el).click();
+    new MutationObserver(function () { keepPlace(k, me); }).observe(me.el, { attributes: true, attributeFilter: ["style", "class"] });
     open[k] = me; BODY[k](me, no);
     if (me.focus) me.focus();
     return me;
@@ -134,7 +182,7 @@
       closeMenu();
       Object.keys(open).forEach(function (k) { var me = open[k]; if (!me || !me.el.isConnected) return; me.setTitle(title(k)); 
         var fr = $("iframe", me.client), at = ""; try { if (k === "over") at = fr.contentWindow.PPSpot(); } catch (e) {}   // 概要は送った位置をそのまま残す
-        BODY[k](me, k === "over" ? at : PPSManuals.docSpot(fr).slice(1)); });
+        BODY[k](me, k === "over" ? at : ""); });   // 手順書は docs/html/proc.js が見ていた所を覚えている
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-plang"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

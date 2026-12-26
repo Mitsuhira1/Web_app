@@ -1,7 +1,8 @@
 /* スマホのマニュアル(部屋番号で開く)。
  * - 紙面の元は PC の窓と同じ docs/html/*.html(tools/manual/build.js が作る)。A4 の頁のままだと字が小さいので、読み込んでスマホの幅に組み直す。原稿は 1 つだけ
- * - 部屋には人として入らない(6 人の枠を使わない)。部屋の hostUid・state/plant・checks だけを読み、checks だけを書く
- * - チェックは powersim/rooms/{番号}/checks/{号機}/{手順の id-何番目} = true。PC の窓(docs/html/proc.js)と同じ番号
+ * - 部屋には人として入らない(6 人の枠を使わない)。部屋の hostUid・state の plant・phase・snap/man だけを読む
+ * - チェックはホストの PC が持ち(js/manwin.js の PPSManChk)、snap/man に {綴り: "1.4.7"}(その綴りの何番目の欄か)で配られる。
+ *   スマホの付け外しは manreq に頼みを書き、ホストが受けて全員に配る。配られるまでは手元で先に印を変えておく(pend)
  * - 画面の場所は #/綴り/文書番号。端末の「戻る」がそのまま使える */
 (function () {
   "use strict";
@@ -13,7 +14,7 @@
   var ROOM = "pps-man-room", lang = ls.get("pps-lang") || (/^ja/i.test(navigator.language || "ja") ? "ja" : "en"); if (lang !== "ja") lang = "en";
   var T = function (ja, en) { return lang === "en" ? en : ja; };
   var main = $("#main"), top = $("#top"), net = $("#net");
-  var room = null, unit = null, checks = {}, stack = [], pos = {}, seq = 0;
+  var room = null, unit = null, checks = [], pend = {}, playing = false, stack = [], pos = {}, seq = 0;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function put(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
@@ -30,8 +31,8 @@
     return started;
   }
   function ref(path) { return S.m.ref(S.db, "powersim/rooms/" + room + (path ? "/" + path : "")); }
-  function leave() { offs.forEach(function (f) { f(); }); offs = []; room = unit = null; checks = {}; stack = []; say(""); ls.set(ROOM, null); history.replaceState(null, "", location.pathname); }
-  function say(s) { net.textContent = s; net.hidden = !s; }
+  function leave() { offs.forEach(function (f) { f(); }); offs = []; room = unit = null; checks = []; pend = {}; playing = false; stack = []; say(""); ls.set(ROOM, null); history.replaceState(null, "", location.pathname); }
+  function say(s, ms) { clearTimeout(say.t); net.textContent = s; net.hidden = !s; if (ms) say.t = setTimeout(say, ms, ""); }
   function limit(p) { return Promise.race([p, new Promise(function (_, no) { setTimeout(no, 15000, err("つながりません。通信を確かめてください。", "Could not connect. Check your connection.")); })]); }
   function join(code) {
     var my = ++seq;
@@ -45,26 +46,42 @@
       room = code; unit = plant(v[2]); ls.set(ROOM, code);
       var on = function (r, f) { offs.push(S.m.onValue(r, function (s) { f(s.val()); }, function () {})); };
       on(ref("hostUid"), function (h) { if (h) return; leave(); entry(T("部屋は閉じられました。", "The room was closed.")); });
-      on(ref("state/plant"), function (p) { if (!p || plant(p) === unit) return; unit = plant(p); stack = []; if (location.hash.length > 2) location.replace("#/"); else route(); });   // 部屋の号機が変わった
-      on(ref("checks"), function (c) { checks = c || {}; draw(); });
+      on(ref("state/plant"), function (p) { if (!p || plant(p) === unit) return; unit = plant(p); pend = {}; marks(); stack = []; if (location.hash.length > 2) location.replace("#/"); else route(); });   // 部屋の号機が変わった
+      on(ref("state/phase"), function (p) { playing = p === "playing"; });
+      on(ref("state/snap/man"), function (c) { man = c || {}; marks(); });
       var was = false;
-      on(S.m.ref(S.db, ".info/connected"), function (c) { if (c) { was = true; say(""); } else if (was) say(T("通信が切れています", "Connection lost")); });
+      on(S.m.ref(S.db, ".info/connected"), function (c) { live = !!c; if (c) { was = true; say(""); } else if (was) say(T("通信が切れています", "Connection lost")); });
       route();
     });
   }
   function plant(p) { return PPSManuals.findUnit(p || "rbmk").id; }
-  function setChecks(keys, on) {
-    var o = {}; keys.forEach(function (k) { o["checks/" + unit + "/" + k] = on ? true : null; });
-    S.m.update(ref(""), o).then(function () { if (net.dataset.ng) { delete net.dataset.ng; say(""); } }, function () { net.dataset.ng = 1; say(T("チェックを部屋に保存できませんでした", "The check could not be saved to the room")); });
+  var man = {}, live = true;
+  function marks() {
+    var v = man["quickstart-" + unit]; checks = typeof v === "string" && v ? v.split(".") : [];
+    Object.keys(pend).forEach(function (k) { if (pend[k] === has(k)) delete pend[k]; });   // ホストから戻った
+    draw();
   }
+  function has(k) { return checks.indexOf(k) >= 0; }
+  function isOn(k) { return pend[k] === undefined ? has(k) : pend[k]; }
+  function setChecks(keys, on) {
+    if (!live) return;   // 通信が切れている間は付けない(帯に出ている)
+    if (!playing) { say(T("運転を始めると、チェックを付けられます", "Checks can be used once the run has started"), 4000); return; }
+    var my = {}, ng = function () {
+      var left = keys.filter(function (k) { return pend[k] === on && my[k] === seqs[k]; }); if (!left.length) return;
+      left.forEach(function (k) { delete pend[k]; }); draw(); say(T("チェックを部屋に保存できませんでした", "The check could not be saved to the room"), 5000);
+    };
+    keys.forEach(function (k) { pend[k] = on; my[k] = seqs[k] = (seqs[k] || 0) + 1; }); marks();
+    S.m.set(S.m.push(ref("manreq")), { d: "quickstart-" + unit, i: keys.join("."), on: on }).then(function () { setTimeout(ng, 6000); }, ng);
+  }
+  var seqs = {};
 
   /* ---------- 紙面を読んで組み直す ---------- */
   var cache = {};
   function book(b) {
     var url = "../" + PPSManuals.docFile(unit, b, lang);
     return cache[url] || (cache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(url + " " + r.status); return r.text(); }).then(function (h) {
-      var d = new DOMParser().parseFromString(h, "text/html"), docs = [], cur = null, step = "", n = 0;
-      $$("tr.s[id],i.ck", d).forEach(function (e) { if (e.tagName === "TR") { step = e.id; n = 0; } else e.dataset.k = step + "-" + ++n; });   // proc.js と同じ番号
+      var d = new DOMParser().parseFromString(h, "text/html"), docs = [], cur = null;
+      $$("i.ck", d).forEach(function (e, i) { e.dataset.k = i; });   // docs/html/proc.js と同じ番号
       $$(".page", d).forEach(function (p) {
         if (p.id) docs.push(cur = { id: p.id, title: $(".ttl", p).textContent, pages: [], keys: [] });
         cur.pages.push($(".bd", p)); $$("i.ck", p).forEach(function (e) { cur.keys.push(e.dataset.k); });
@@ -188,9 +205,8 @@
   }
   /* チェックの印と数だけを書き直す(読んでいる所は動かさない) */
   function draw() {
-    var m = checks[unit] || {};
-    $$(".ckb").forEach(function (b) { b.setAttribute("aria-checked", !!m[b.dataset.k]); });
-    $$("[data-n]").forEach(function (e) { var k = e.dataset.n.split(" "), n = k.filter(function (x) { return m[x]; }).length; if (e.className === "cl") e.hidden = !n; else e.textContent = n + "／" + k.length; });
+    $$(".ckb").forEach(function (b) { b.setAttribute("aria-checked", isOn(b.dataset.k)); });
+    $$("[data-n]").forEach(function (e) { var k = e.dataset.n.split(" "), n = k.filter(isOn).length; if (e.className === "cl") e.hidden = !n; else e.textContent = n + "／" + k.length; });
   }
   function route() {
     if (!room) return;

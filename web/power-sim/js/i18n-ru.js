@@ -127,6 +127,8 @@
     "LOCAL FLUX": "ЛОК. ПОТОК", "LOCAL NEUTRON FLUX": "ЛОКАЛЬНЫЙ ПОТОК", "LOCAL AUTO CONTROL": "ЛАР", "LOCAL AUTO": "ЛАР", "ACTIVE": "РАБ.", "LIMIT": "ПРЕДЕЛ",
     "LOCAL HIGH": "ЛОК. ВЫС.", "RADIAL TILT": "РАД. ПЕРЕКОС", "AXIAL OFFSET": "АКС. ОФСЕТ", "LOCAL MAX": "ЛОК. МАКС.", "LOCAL ROD POS": "ПОЛОЖ. ЛАР", "LOCAL ROD I": "ЛАР I", "LOCAL ROD II": "ЛАР II",
     "LOCAL ROD III": "ЛАР III", "LOCAL ROD IV": "ЛАР IV", "UPPER": "ВЕРХ", "LOWER": "НИЗ", "XE UPPER": "XE ВЕРХ", "XE LOWER": "XE НИЗ", "LOCAL_HIGH": "ЛОК_ВЫС",
+    "SEP LEVEL": "УРОВ. БС", "FEED DEAER": "ПИТ. ДЕАЭР.", "COND TROUBLE": "КОНД. НЕИСПР.", "WATER QUALITY": "ХИМ. ВОДА", "STM LINE": "ПАРО- ПРОВОД", "TURB TROUBLE": "ТУРБ. НЕИСПР.", "GEN EXCIT": "ГЕН. ВОЗБ.", "ECCS ACT": "САОР РАБОТА", "RAD HIGH": "РАДИАЦ. ВЫС.", "GRAPH GAS": "ГРАФИТ ГАЗ", "EXH HEPA": "ВЫТЯЖ. HEPA", "FUEL MONITOR": "ТОПЛ. КОНТР.", "VALVE FAULT": "АРМАТ. ОТКАЗ", "EQUIP FAULT": "ОБОРУД. ОТКАЗ",
+    "IN V": "ВХОД", "OUT V": "НАПОР", "DA VENT V": "ВОЗДУШН. ДА", "DEAER VENT V": "ВОЗДУШН. ДА", "FEED PIPE VENT V": "ВОЗДУШН. ПИТ. ТР-ДА",
     "PUMP VIBR": "ВИБР. ГЦН", "STN PWR LOSS": "ОБЕСТ. СН", "STATION PWR": "ПИТ. СН", "LIVE": "ПОД НАПР.", "CORE INLET": "ВХОД АЗ", "MCP VIBRATION HIGH": "ВИБРАЦИЯ ГЦН ВЫСОКАЯ", "LOSS OF ALL AC": "ПОЛНОЕ ОБЕСТОЧИВАНИЕ", "STATION POWER RESTORED": "ПИТАНИЕ СН ВОССТАНОВЛЕНО", "NO STATION POWER": "НЕТ ПИТАНИЯ СН", "COOLANT / STEAM PIPING": "ТРУБОПРОВОДЫ КМПЦ / ПАРА", "ROD DRIVE": "ПРИВОД СУЗ", "LEAKING": "ТЕЧЬ", "JAMMED": "ЗАКЛИНЕН",
     "ECP_DEV": "ECP_ОТКЛ"
   });

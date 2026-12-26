@@ -146,26 +146,6 @@
     });
   });
 
-  /* 起動・停止手順書のチェック。マルチプレイの部屋にいる間は部屋の物(js/multiplayer.js。スマホの manual/ と同じ所)、いない時はこのタブの間だけ覚える。
-   * 紙面(docs/html/proc.js)が枠の中から使う。変わると window に pps-checks を送る */
-  var CK = 'pps-checks', ckOff = false;   // ckOff: 部屋に書けなかった(Firebase の規則が古い)時は、このタブの物を使う
-  function ckRead() { try { return JSON.parse(sessionStorage.getItem(CK) || '{}') || {}; } catch (e) { return {}; } }
-  function ckRoom() { return !ckOff && window.PPSMP && PPSMP.checks ? PPSMP.checks() : null; }
-  function ckSolo(unit, keys, on) {
-    var d = ckRead(), m = d[unit] = d[unit] || {};
-    keys.forEach(function (k) { if (on) m[k] = true; else delete m[k]; });
-    try { sessionStorage.setItem(CK, JSON.stringify(d)); } catch (e) {}
-    window.PPSChecks.fire();
-  }
-  window.PPSChecks = {
-    get: function (unit) { return (ckRoom() || ckRead())[unit] || {}; },
-    set: function (unit, keys, on) {
-      if (!ckRoom()) { ckSolo(unit, keys, on); return; }
-      PPSMP.setChecks(unit, keys, on).catch(function (e) { console.warn('[MP] チェックを部屋に書けない:', e); ckOff = true; ckSolo(unit, keys, on); });
-    },
-    fire: function () { window.dispatchEvent(new CustomEvent('pps-checks')); }
-  };
-
   // openModal: 号機の画面の「マニュアル」ボタン(viewport.js)から。中身は js/manwin.js の窓
   window.PPSManuals = {
     LIST: LIST, findUnit: findUnit, renderUnitHTML: renderUnitHTML, setLang: setLang, docFile: docFile, docSpot: docSpot,

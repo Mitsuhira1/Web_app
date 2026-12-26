@@ -106,5 +106,15 @@ function start(){
   document.addEventListener("visibilitychange",function(){if(document.hidden)return;live.forEach(function(el){var s=el._pn;s.x=s.t;s.v=0;show(el)});live=[]});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+/* 初期条件を選んだ・部屋の運転に加わった・読み込んだ時: 針を前の状態から動かさず、はじめから今の値を指させる(2026-12-26 ユーザーの指示「冷態停止からスタートしてるのに、メーターが動いているところが見えるのはおかしい」) */
+var settleT=0;
+window.PPSettle=function(){
+  settleT=performance.now()+700;
+  (function f(){
+    [window.PPNeedle,window.PPDial,window.PPSMA].forEach(function(k){try{if(k&&k.snap)k.snap(document)}catch(e){}});
+    if(performance.now()<settleT)requestAnimationFrame(f);
+  })();
+};
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-ic]"))setTimeout(window.PPSettle,0)});
 window.PPNeedle={scan:scan,snap:snap,WN:WN,ZETA:ZETA};
 })();
