@@ -27,7 +27,7 @@
   var RX = new RegExp(Object.keys(SVG).join("|"), "g");
   window.PPMCR = {
     C: { steam: "#d8434a", mix: "#e58a2a", cool: "#35a56c", feed: "#a4bf2c", cond: "#4a86d8", cw: "#35aaa4", eccs: "#3f9fdc", oil: "#b08546", hot: "#e06a35", boron: "#9b74cf", reheat: "#e5793a", fuel: "#e0ab30", air: "#7fb9d6", flue: "#a08b74", water: "#4595d6" },
-    BG: "#3a3937", INK: "#e4e2d8", SEAM: "#1d1c1b", TURB: "#5d6a72",
+    BG: "#232527", INK: "#e4e2d8", SEAM: "#0c0d0e", TURB: "#5d6a72",
     svg: function (t) { return t.replace(RX, function (c) { return SVG[c]; }); }
   };
   document.documentElement.classList.add("mcr");

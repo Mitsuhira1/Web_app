@@ -194,7 +194,7 @@
     W: 1264, H: 400, digCls: "win num",
     legend: [["steam", "蒸気"], ["feed", "給水"], ["cond", "復水"], ["cool", "冷却材"]],
     pages: [
-      { name: "主蒸気", short: "主蒸気", plate: "61-21", grp: "T", dialTitle: "主蒸気 計器", build: pSteam, ma: [], seams: [472, 780],
+      { name: "主蒸気", short: "主蒸気", plate: "61-21", grp: "T", dialTitle: "主蒸気 計器", build: pSteam, ma: ["bpv2"], seams: [472, 780],
         dials: [
           ["tf", "主蒸気", DT(8000, 2000), "t/h", 4], ["bf", "バイパス流量", DT(4000, 1000), "t/h", 4],
           ["rl", "逃し安全弁", DT(4000, 1000), "t/h", 4], ["rp", "原子炉圧力", { max: 10, major: 2, minor: 4, div: 1, unit: "MPa" }, "MPa", 3, 2]

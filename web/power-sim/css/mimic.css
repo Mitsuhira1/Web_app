@@ -108,7 +108,7 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #view-pipe .pp-indrow .ind.sq.lw{padding:0 2px !important;letter-spacing:-.9px}
 html:is([lang="en"],[lang="ru"]) #view-pipe .pp-indrow .ind.sq{padding:0 1px !important;letter-spacing:-.4px}
 #view-pipe .pp-indrow.no-top{border-top:0;padding-top:0}
-#view-pipe .pp-indrow .ind.sq{font-size:8.5px !important;line-height:1.1 !important;letter-spacing:-.02em;padding:1px !important;overflow:hidden}
+#view-pipe .pp-indrow .ind.sq{font-size:8.5px !important;line-height:1.1 !important;letter-spacing:-.02em;padding:1px !important;overflow:hidden;word-spacing:300px}   /* 空白の所で必ず 2 行に分ける(1 行に入りかけると、字が灯の縁に触れた。2026-12-26) */
 html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) #view-pipe .pp-indrow .ind.sq{font-size:8px !important;line-height:1.05 !important;letter-spacing:-.03em}
 #view-pipe .pp-console .ma-bank{flex:1 1 auto;min-height:0;justify-content:space-evenly;margin-top:0;gap:5px}
 #view-pipe .pp-console .ma-mw{min-height:44px}

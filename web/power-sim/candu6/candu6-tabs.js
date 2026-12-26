@@ -21,8 +21,10 @@
     vib: cold ? 0.4 : 1.2, dexp: cold ? 0 : 0.4, brgT: cold ? 25 : 62, metT: cold ? 30 : 250, phase: 0
   }; }
   var M = initM(cold);
+  Object.defineProperty(M, 'fc', { get: function () { return fc.state; } });
+  if (window.PPDrive) PPDrive.wrap(M);
   // 初期条件を選び直した時は、補機も新しい計算の状態に合わせて初めの状態に戻す
-  function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46, hwCtl: true }).serialize()); }
+  function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); if (window.PPDrive) PPDrive.reset(M); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46, hwCtl: true }).serialize()); }
   var cwSim = null, cwLast = false;
   function feedEngine(sim, r) {
     sim.cwN = fc.state.cond.cw.filter(function (c) { return c.run; }).length;
@@ -42,6 +44,7 @@
     cwSim = sim; cwLast = !!sim.cwOn;
     if (sim._fhas && sim._fhas('sbo')) fc.state.cp.forEach(function (c) { c.run = false; });   // 全交流電源喪失: 復水ポンプも止まる
     // 復水器に入るのはタービンの排気と CSDV の蒸気。大気へ出した分 (ASDV・安全弁) は戻らない
+    var drv = window.PPDrive ? PPDrive.begin(M, PPDrive.DEV.m710) : null;   // 起動・開閉の途中の補機(js/drive.js)
     if (S().pvPos) fc.state.cond.vbOpen = S().pvPos('vb') > 0.1;
     var r = fc.step(dt, { sim: sim, cwGuard: true, steamFlowTph: Math.min(stTph, g.condFlow * 3.6), feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0, airOnly: true, gland: M.gland.p > 0.01, vpBroken: !fc.state.cp.some(function (c) { return c.run; }) });
     M.lube.p = relax(M.lube.p, M.lube.run ? 0.15 : 0, dt, 4);
@@ -57,6 +60,7 @@
     M.metT = relax(M.metT, g.rpm > 100 || g.steamFlow > 50 ? 150 + 100 * clamp(g.steamFlow / 1030, 0, 1) : 30, dt, 900);   // 飽和蒸気タービン (約 260 ℃)
     M.dexp = relax(M.dexp, (M.metT - 30) / 220 * 0.4 - (M.gland.p < 0.01 && g.vacuum > 50 ? 1.2 : 0), dt, 300);
     M.phase = (M.phase + (g.brk ? 0 : (g.rpm / 1800 * 60 - 60) * 360 * dt)) % 360;
+    if (window.PPDrive) PPDrive.end(M, PPDrive.DEV.m710, drv, dt);
     return r;
   }
 
@@ -67,6 +71,10 @@
   }
   function rzL(p) { return '<div class="rz lft" style="left:0;width:' + p + '%"></div>'; }
   function rzH(p) { return '<div class="rz" style="left:' + p + '%;right:0"></div>'; }
+  // 配管操作の図で動かす弁の、開・閉の灯(押せない)。弁の操作は配管操作の 1 か所だけ(1号機と同じ)
+  function vcell(lab, a1, o1, a2, o2) {
+    return '<div><span class="lab">' + lab + '</span><span class="ind sq vl" data-lens="rd" data-vl="' + a1 + '" data-bo="' + o1 + '">開</span><span class="ind sq vl" data-lens="gn" data-vl="' + a2 + '" data-bo="' + o2 + '">閉</span></div>';
+  }
   function cell(lab, a1, t1, o1, a2, t2, o2, dig, unit, lens) {
     return '<div><span class="lab">' + lab + '</span><button data-bact="' + a1 + '"' + (lens ? ' data-lens="gn"' : '') + ' data-bo="' + o1 + '">' + t1 + '</button>' +
       '<button data-bact="' + a2 + '"' + (lens ? ' data-lens="rd"' : '') + ' data-bo="' + o2 + '">' + t2 + '</button>' +
@@ -207,7 +215,7 @@
     '<div><span class="lab">遮断器</span><span class="brow b2"><button data-bact="brk-open" data-bo="brkOff">開放</button><button data-bact="brk-close" data-bo="brkOn">投入</button></span></div></div></div></div></div></div></div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('復水器', '55-01') + strip('55-02', '復水器真空', 'vac', 0, 100, 'kPa', rzL(60)) + '<div class="pps-cells winb">';
   for (i = 1; i <= 3; i++) tb += cell('循環水 ' + i, 'cw-start-' + i, '起動', 'cw' + i + 'On', 'cw-stop-' + i, '停止', 'cw' + i + 'Off', 'cw' + i + 'f', 'km³/h', 1);
-  tb += cell('空気抽出器', 'vp-start', '起動', 'vpOn', 'vp-stop', '停止', 'vpOff', null, null, 1) + cell('真空破壊弁', 'vb-open', '開', 'vbO', 'vb-close', '閉', 'vbC') +
+  tb += cell('空気抽出器', 'vp-start', '起動', 'vpOn', 'vp-stop', '停止', 'vpOff', null, null, 1) + vcell('真空破壊弁', 'vb-open', 'vbO', 'vb-close', 'vbC') +
     cell('補給 1', 'mu-start-1', '起動', 'mu1On', 'mu-stop-1', '停止', 'mu1Off', null, null, 1) + cell('補給 2', 'mu-start-2', '起動', 'mu2On', 'mu-stop-2', '停止', 'mu2Off', null, null, 1) + '</div></div>';
   tb += '<div class="panel fix">' + ttl('蒸気放出 CSDV・ASDV', '42-01') + strip('42-02', '主蒸気 圧力', 'stP', 0, 6, 'MPa', rzH(85)) + strip('42-03', 'CSDV 流量', 'cdF', 0, 3000, 't/h') +
     '<div class="ma-bank" style="margin-top:4px"><div class="ma" data-ma="c8cd"></div><div class="ma" data-ma="c8as"></div></div></div>';

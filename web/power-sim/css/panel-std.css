@@ -25,17 +25,17 @@ body.ppstd :is(.pps-scope,#pps-id) button{
   color:#111312 !important;font-size:11px !important;line-height:13px;letter-spacing:.02em;white-space:nowrap;text-shadow:none;
   background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%) !important;
   border:1px solid #000 !important;border-radius:2px !important;outline-offset:2px;
-  box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important;
+  box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 0 rgba(255,255,255,.25) !important;
   filter:none !important;transform:none !important;transition:none !important;animation:none !important;
   opacity:1 !important;cursor:pointer
 }
 body.ppstd :is(.pps-scope,#pps-id) button{
   --cap-off:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));
-  --cap-on:radial-gradient(120% 150% at 50% 45%,color-mix(in srgb,var(--key) 35%,#fff) 0%,var(--key) 60%,color-mix(in srgb,var(--key) 82%,#000) 100%)}
+  --cap-on:linear-gradient(180deg,color-mix(in srgb,var(--key) 78%,#fff),var(--key))}
 body.ppstd :is(.pps-scope,#pps-id) button::before{
   content:"";position:absolute;inset:3px;z-index:-1;border-radius:1px;
   background:var(--cap-off);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.2)
 }
 body.ppstd :is(.pps-scope,#pps-id) button::after{content:none !important}
 body.ppstd :is(.pps-scope,#pps-id) button[data-lens="gn"]{--key:#4fe055}
@@ -45,15 +45,16 @@ body.ppstd :is(.pps-scope,#pps-id) button[data-lens="ye"]{--key:#ffe02a}
 /* 点灯: 状態(.on / .sel)と、ボタンの中のランプが点いている時 */
 body.ppstd :is(.pps-scope,#pps-id) :is(button.on,button.sel,button:has(.lamp:is(.on,.g,.grn,.w,.white,.wht,.r,.red,.a,.y,.yel)))::before{
   background:var(--cap-on);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)
 }
 /* 遷移中(回り上がり・惰性で回り下がり・パージ中など)は、光っているキャップがゆっくり点滅(「運転」の窓と同じ間隔) */
-body.ppstd :is(.pps-scope,#pps-id) button.on.blink::before{animation:capBlink 1s steps(1,end) infinite}
+body.ppstd :is(.pps-scope,#pps-id) button:is(.on.blink,.mv)::before{animation:capBlink 1s steps(1,end) infinite}
+body.ppstd :is(.pps-scope,#pps-id) button.mvo::before{background:var(--cap-off) !important;animation:none !important}   /* 動いている途中: 光るのは行き先の方だけ(js/drive.js) */
 @keyframes capBlink{0%{background:var(--cap-on)}62%{background:var(--cap-off)}}
 body.ppstd :is(.pps-scope,#pps-id) button .lamp{display:none !important}
 body.ppstd :is(.pps-scope,#pps-id) button:hover{filter:none !important}
 body.ppstd :is(.pps-scope,#pps-id) button:active,body.ppstd :is(.pps-scope,#pps-id) button.is-pressed{
-  box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 2px rgba(0,0,0,.55) !important
+  box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 0 rgba(255,255,255,.25) !important
 }
 body.ppstd :is(.pps-scope,#pps-id) button:active::before,body.ppstd :is(.pps-scope,#pps-id) button.is-pressed::before{transform:none;filter:brightness(.86);box-shadow:inset 0 2px 4px rgba(0,0,0,.45)}
 body.ppstd :is(.pps-scope,#pps-id) button:disabled{opacity:1 !important;cursor:default}
@@ -66,12 +67,12 @@ body.ppstd .stat{
   display:inline-block;flex:none;width:44px;height:24px;line-height:22px;padding:0;text-align:center;
   color:#111312;font-size:10.5px;letter-spacing:.02em;white-space:nowrap;cursor:default;user-select:none;
   background:#0c0d0c;border:1px solid #000;border-radius:0;
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14)
+  box-shadow:0 1px 0 rgba(255,255,255,.2)
 }
-body.ppstd .stat::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+body.ppstd .stat::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.22)}
 body.ppstd .stat[data-lens="am"]{--lit:#ffbb55}
 body.ppstd .stat:not(.on){color:#2b2d2b}
-body.ppstd .stat.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
+body.ppstd .stat.on::before{background:var(--lit)}
 body.ppstd .stat.on.blink::before{animation:statBlink 1s steps(1,end) infinite}
 @keyframes statBlink{0%{background:var(--lit)}62%{background:var(--lens)}}
 html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) body.ppstd .stat{font-size:10px}
@@ -147,14 +148,14 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 body.ppstd :is(#mainView,#pps-id) .tag.y{background:#d9a91f;color:#141614;border-color:#7a5f10}
 /* 条件・制限のランプ付きの札(.perm)は、1号機と同じ決まった文字の窓にする(点灯=成立。中の小さいランプは見せない) */
 body.ppstd .pps-scope .perm{--lit:#fbf5de;position:relative;isolation:isolate;color:#2b2d2b !important;background:#0c0d0c !important;border:1px solid #000 !important;border-radius:0 !important;
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14) !important;opacity:1 !important;filter:none !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.2) !important;opacity:1 !important;filter:none !important;
   font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400}
-body.ppstd .pps-scope .perm::before{content:"";position:absolute;inset:1px;z-index:-1;background:#a2a39b;box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+body.ppstd .pps-scope .perm::before{content:"";position:absolute;inset:1px;z-index:-1;background:#a2a39b;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.22)}
 body.ppstd .pps-scope .perm:has(>.lamp:is(.on,.g,.w,.white,.a,.y)){color:#111312 !important}
-body.ppstd .pps-scope .perm:has(>.lamp:is(.on,.g,.w,.white,.a,.y))::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
+body.ppstd .pps-scope .perm:has(>.lamp:is(.on,.g,.w,.white,.a,.y))::before{background:var(--lit)}
 body.ppstd .pps-scope .perm:has(>.lamp.a)::before{--lit:#ffbb55}
 body.ppstd .pps-scope .perm:has(>.lamp:is(.r,.red,.trip)){color:#111312 !important}
-body.ppstd .pps-scope .perm:has(>.lamp:is(.r,.red,.trip))::before{background:radial-gradient(140% 170% at 50% 48%,#ff7a66 58%,#c8402e 100%)}
+body.ppstd .pps-scope .perm:has(>.lamp:is(.r,.red,.trip))::before{background:#ff7a66}
 body.ppstd .pps-scope .perm>.lamp{display:none !important}
 body.ppstd :is(#mainView,#pps-id) #tripBox>div{flex:none !important}
 body.ppstd :is(#mainView,#pps-id) #tripBox>div>button{width:88px}
@@ -201,11 +202,11 @@ body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.y,.caution,.warn,.on-amber,.act
 /* 状態の表示窓(GTCC の起動シーケンス .stile、汽力の起動の段階 .stw): 1号機の「運転」の窓と同じ。黒い縁の中の乳白の板が、点く・消える・点滅 */
 body.ppstd :is(.stile,.stw){--lens:#a2a39b;--lit:#fbf5de;position:relative;isolation:isolate;box-sizing:border-box;
   background:#0c0d0c !important;border:1px solid #000 !important;border-radius:0 !important;color:#2b2d2b !important;font-weight:400 !important;
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14) !important;text-shadow:0 1px 0 rgba(255,255,255,.3);animation:none !important}
-body.ppstd :is(.stile,.stw)::before{content:"";position:absolute;inset:2px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+  box-shadow:0 1px 0 rgba(255,255,255,.2) !important;text-shadow:0 1px 0 rgba(255,255,255,.3);animation:none !important}
+body.ppstd :is(.stile,.stw)::before{content:"";position:absolute;inset:2px;z-index:-1;background:var(--lens);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.22)}
 body.ppstd :is(.stile,.stw).on-red{--lit:#ff8a70}
 body.ppstd :is(.stile,.stw):is(.on,.on-red){color:#111312 !important;text-shadow:none}
-body.ppstd :is(.stile,.stw):is(.on,.on-red)::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
+body.ppstd :is(.stile,.stw):is(.on,.on-red)::before{background:var(--lit)}
 body.ppstd :is(.stile,.stw):is(.on,.on-red).blink::before{animation:statBlink 1s steps(1,end) infinite}
 
 /* 明るい盤の上の名前の字(2026-12-12 ユーザーの指摘: 2号機の「指示」の名前・炉心図と格納容器の窓の名前が背景に沈んで読めなかった)。

@@ -1843,5 +1843,8 @@
 "図 5　記録・保守": "Fig. 5  LOG / MAINT",
 "図 6　系統盤": "Fig. 6  MIMIC",
 "図 7　系統盤の配管操作（SG・主蒸気・給水）": "Fig. 7  Piping operation on the system panel (SG / main steam / feedwater)",
-"「核計装・停止系」の盤の警報窓（62-41）は、主操作盤（12-01）と設定値が違う物がある。ここでは早めに点く物を示す。処置は右の欄の文書による。": "Some annunciator windows on NIS / SDS (62-41) have setpoints different from those on MAIN (12-01). The ones that light earlier are listed here. For the action, use the document in the right-hand column."
+"「核計装・停止系」の盤の警報窓（62-41）は、主操作盤（12-01）と設定値が違う物がある。ここでは早めに点く物を示す。処置は右の欄の文書による。": "Some annunciator windows on NIS / SDS (62-41) have setpoints different from those on MAIN (12-01). The ones that light earlier are listed here. For the action, use the document in the right-hand column.",
+"真空破壊弁（53-21）を閉じ、空気抽出器の「起動」を押す。": "Close VAC BRKR (53-21) and press START of AIR EJECT.",
+"真空破壊弁（53-21）": "VAC BRKR (53-21)",
+"図の弁を押して閉じる。": "Click the valve on the diagram to close it."
 }

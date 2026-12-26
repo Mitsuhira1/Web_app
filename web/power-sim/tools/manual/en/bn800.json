@@ -1490,5 +1490,10 @@
 "冷えた管で主蒸気元弁を開いた。": "The main steam stop valve opened on a cold line.",
 "計装空気・弁・ポンプ・暖管の 5 文書を追加、窓の並びを 7 列に改訂": "Added 5 documents for instrument air, valves, pumps and warm-up; changed the window layout to 7 columns",
 "メタル温度が蒸気の温度に近づき、前後の圧力がそろってから、主蒸気元弁を開く。": "When the metal temperature is close to the steam temperature and the pressures on both sides are equal, open the main steam stop valve.",
-"図 8　系統盤の配管操作（SG・主蒸気・給水）": "Fig. 8  Piping operation on the system panel (SG / main steam / feedwater)"
+"図 8　系統盤の配管操作（SG・主蒸気・給水）": "Fig. 8  Piping operation on the system panel (SG / main steam / feedwater)",
+"真空破壊弁（系統盤 53-21）を閉じる。": "Close VAC BRKR (SYSTEM BOARD 53-21).",
+"Ar 補給弁（系統盤 31-21）": "Ar FILL V (SYSTEM BOARD 31-21)",
+"Ar 放出弁（系統盤 31-21）を開く。": "Open Ar VENT V (SYSTEM BOARD 31-21).",
+"54 kPa になったら閉じる。": "Close it when the pressure reaches 54 kPa.",
+"図の弁を押して閉じる。": "Click the valve on the diagram to close it."
 }

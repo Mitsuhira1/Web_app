@@ -177,16 +177,8 @@
 #view-aux .rewrow button.nosq{height:24px;padding:0 10px;font-size:11px}
 
 /* 保存・読込モーダル & 状態通知 */
-#saveModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200}
+#saveModal{position:fixed;inset:0;background:rgba(12,16,20,.28);display:none;align-items:center;justify-content:center;z-index:200}
 #saveModal.act{display:flex}
-#saveModal .sbox{background:#c8c5b5;border:2px solid #2b2d2c;padding:12px 14px;width:540px;color:#141614;box-shadow:0 8px 28px rgba(0,0,0,.55)}
-#saveModal .shd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700;font-size:13px}
-#saveModal .savelist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:8px}
-#saveModal .saveslot{background:#dedacf;border:1px solid #565955;padding:6px 4px;display:flex;flex-direction:column;gap:4px;align-items:center}
-#saveModal .saveslot .sn{font-size:11px;font-weight:700}
-#saveModal .saveslot .st{font-size:9.5px;color:#3d403d;font-family:Consolas,monospace;white-space:nowrap}
-#saveModal .saveslot .sbtns{display:flex;gap:3px}
-#saveModal .saveslot button{padding:2px 6px;font-size:10.5px}
 #bopNotice{margin-left:auto;font-size:10.5px;color:#ffff9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
 .tstat{color:#111;font-size:11px;font-weight:700}
 

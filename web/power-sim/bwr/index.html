@@ -10,7 +10,8 @@
 <link rel="apple-touch-icon" sizes="192x192" href="../icon-192.png">
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../css/font.css">
-<link rel="stylesheet" href="../css/kaisho.css">
+<link rel="stylesheet" href="../css/screen.css">
+<script src="../js/bgrun.js"></script>
 <script src="../js/mcr.js"></script>
 <script src="../js/rpvlevel.js"></script>
 <script src="../js/i18n-ru.js"></script>
@@ -102,6 +103,7 @@
 <link rel="stylesheet" href="../css/ctlsw.css">
 <link rel="stylesheet" href="../css/bezel.css">
 <link rel="stylesheet" href="../css/sizes.css">
+<link rel="stylesheet" href="../css/win7frame.css">
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/profile.css">
 <link rel="stylesheet" href="../css/mastation.css">
@@ -192,7 +194,7 @@
         <div id="coreWrap"><div class="cmap" data-u="6"><div id="coreMap"></div></div>
           <div id="coreKv">
             <div class="cw"><span class="tag g">APRM</span><div class="win num" id="wAprm" data-cells="4">100.0 <small>%</small></div></div>
-            <div class="cw"><span class="tag g">周期 T</span><div class="win num" id="wPer">∞ <small>s</small></div></div>
+            <div class="cw"><span class="tag g">周期 T</span><div class="win num" id="wPer"><span style="margin-right:9px;color:#d9f04c">∞</span> <small>s</small></div></div>
             <div class="cw"><span class="tag g">ボイド</span><div class="win num" id="wVoid">36.9 <small>%</small></div></div>
           </div>
         </div>
@@ -776,7 +778,7 @@
 <script src="../js/plants/engine-bwr.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
-<script src="../js/bwr-bop.js"></script><script src="../js/motor-bus.js"></script><script src="../js/op-limits.js"></script>
+<script src="../js/bwr-bop.js"></script><script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script><script src="../js/op-limits.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/trouble.js"></script>
@@ -904,7 +906,7 @@ function refresh() {
   setText("tabStat", `RPV ${st.pressureMPa.toFixed(2)} MPa  MCPR ${bs.coreMap.mcpr.toFixed(2)}  S/P ${bs.pcv.spTempC.toFixed(1)} ℃`);
   setHTML("wTh", fmt(st.thermalFrac * 100, 0) + " <small>%</small>");
   setHTML("wAprm", fmt(st.powerFrac * 100, 1) + " <small>%</small>");
-  setHTML("wPer", isFinite(per) ? ((per > 0 ? "+" : "") + fmt(per, 0) + " <small>s</small>") : "∞ <small>s</small>");
+  setHTML("wPer", isFinite(per) ? ((per > 0 ? "+" : "") + fmt(per, 0) + " <small>s</small>") : '<span style="margin-right:9px;color:#d9f04c">∞</span> <small>s</small>');
   setHTML("wVoid", fmt(st.voidFrac * 100, 1) + " <small>%</small>");
   setText("wXe", fmt(st.xenon, 2));
   const crdOn = st.crdPumpOn && (st.crdPumpOn[0] || st.crdPumpOn[1]);
@@ -1163,9 +1165,11 @@ new MutationObserver(ms=>{
 </script>
 <script src="../js/snap-delta.js"></script>
 <script src="../js/multiplayer.js"></script>
+<script src="../js/win7win.js"></script>
 <script src="../js/instr-sound.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="./bwr-board.js"></script>
 <script src="../js/lang-lock.js"></script>
+<script src="../js/lampfit.js"></script>
 <script src="../js/dcstop.js"></script>
 </body>
 </html>

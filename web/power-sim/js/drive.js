@@ -1,0 +1,231 @@
+/* 電動機・弁の「動いている途中」(全号機共通。2026-12-26)
+ * ユーザーの指示「ボタンを押すと起動中の概念がなく、一瞬で表示が変わる不具合のあるボタンがある。全面的に見直して」「起動音もない」
+ *   「連打したときにもバグなく、起動中の計算が入るようにする必要がある」。
+ *
+ * 計算: 押した時に変わるのは「指令」だけ。機器の位置 s(0〜1)は時間をかけて動く。
+ *  - 電動機(m): 高圧の物は js/motor-bus.js の回転(電圧と負荷で加速が決まる)をそのまま使う。低圧の小さい物は t 秒で一定に回り上がる。
+ *    回転が定格の 85% に届くまでは、吐出圧が逆止弁を押し開けられず流れが出ないので、計算には「止まっている」と見せる。止めた時はすぐ流れが切れ、惰性で回り下がる。
+ *  - 弁(v): t 秒で全開⇔全閉。半分を越えた所で、計算に見せる開・閉が変わる。
+ *  s は指令の向きへ動くだけなので、途中で何度押し直しても、今の位置から動き続ける(時間を飛ばさない・二重に数えない)。
+ * 計算に見せる方法: 号機の step の間だけ、指令の変数を途中の値に置き換え、終わったら指令に戻す(各号機の式は変えない)。
+ *  step の中で号機が指令を書き換えた時(保護で止めた・自動で起動した)は、その値を残す。
+ * 表示: 途中の間、行き先の押ボタンを点滅させ(class "mv")、もう一方は消す("mvo")。音: 動き始めに遮断器と起動・停止の音(js/sound.js の dev)。 */
+(function (global) {
+  'use strict';
+  var THR = 0.85;
+  var ST = new WeakMap(), OWN = [];   // 持ち主(BOP・エンジン・4〜7号機の補機) → 機器ごとの状態
+
+  function P(path) {   // "safe.ccw.0.run" → [入れ物, 名前]。"fc."・"tb." は各号機の置き場所の違いを吸う
+    var p = path.split('.');
+    return function (b) {
+      var o = b, i = 0;
+      if (p[0] === 'fc') { o = b._fc ? b._fc.state : (b.fc || (b.cond ? b : null)); i = 1; }
+      else if (p[0] === 'tb') { o = b._tb ? b._tb.state : (b.tb || b); i = 1; }
+      for (; o && i < p.length - 1; i++) o = o[p[i]];
+      return o && p[i] in o ? [o, p[i]] : null;
+    };
+  }
+  // 1 台 { k: 名前(motor-bus の id と同じなら、その回転を使う), r: 指令の場所, kind, t: 秒, act: [起動, 停止] の data-bact, ids: 主操作盤のボタン }
+  function D(k, path, kind, t, act, ids, o) {
+    var d = { k: k, r: typeof path === 'string' ? P(path) : path, kind: kind, t: t, act: act || null, ids: ids || null };
+    if (o) for (var i in o) d[i] = o[i];
+    return d;
+  }
+  function A(b, n, s) { s = s || ['start', 'stop']; n = n == null ? '' : '-' + n; return [b + '-' + s[0] + n, b + '-' + s[1] + n]; }
+  var OO = ['on', 'off'], OC = ['open', 'close'];
+  function seq(n, f) { var L = []; for (var i = 0; i < n; i++) L.push(f(i)); return L; }
+
+  // 復水・循環水・補給水・真空・タービン補機(どの号機にもある)
+  function common(ncp, ncw, vb) {
+    var L = seq(ncp, function (i) { return D('cp' + (i + 1), 'fc.cp.' + i + '.run', 'm', 7, A('cp', i + 1)); })
+      .concat(seq(ncw, function (i) { return D('cw' + (i + 1), 'fc.cond.cw.' + i + '.run', 'm', 12, A('cw', i + 1)); }))
+      .concat(seq(2, function (i) { return D('mu' + (i + 1), 'fc.mu.' + i + '.run', 'm', 2, A('mu', i + 1)); }));
+    L.push(D('dw', 'fc.dw.run', 'm', 5, A('dw')), D('vp', 'fc.cond.vp', 'm', 6, A('vp')));
+    if (vb !== false) L.push(D('vb', 'fc.cond.vbOpen', 'v', 8, A('vb', null, OC)));
+    return L;
+  }
+  function turb(m) {   // m: 4〜7号機(入れ物の形が違う)
+    return [D('lube', m ? 'lube.run' : 'tb.lube', 'm', 3, A('lube')), D('ehc', m ? 'ehc.run' : 'tb.ehc', 'm', 3, A('ehc')),
+      D('tdrain', m ? 'drainOpen' : 'tb.drainOpen', 'v', 10, A('tdrain', null, OC)), D('auxst', m ? 'auxSt' : 'tb.auxSt', 'v', 12, A('auxst', null, OC)),
+      D('gland', m ? 'gland.run' : 'tb.gland', 'v', 10, A('gland')), D('tgear', m ? 'tgear' : 'tb.tgear', 'm', 4, A('tgear', null, OO))];
+  }
+  var AB2 = function (k, path, t, act, ids) { return seq(2, function (i) { return D(k + (i + 1), path.replace('#', i), 'm', t, A(act || k, i + 1), ids && [ids[0] + i, ids[1] + i]); }); };
+  function rpm(k, get, rated, act, ids) { return D(k, null, 'r', 0, act, ids, { v: function (b) { var g = get(b); return g ? [g[0], g[1] / rated] : null; } }); }
+
+  var DEV = {
+    pwr: [].concat(
+      seq(3, function (i) { return D('cp' + (i + 1), 'cp.' + i + '.run', 'm', 7, A('cp', i + 1)); }), seq(3, function (i) { return D('cw' + (i + 1), 'cond.cw.' + i + '.run', 'm', 12, A('cw', i + 1)); }),
+      AB2('mu', 'mu.#.run', 2), [D('dw', 'dw.run', 'm', 5, A('dw')), D('vp', 'cond.vp', 'm', 6, A('vp')), pvb('vb', A('vb', null, OC))], turb(),
+      AB2('ccw', 'safe.ccw.#.run', 4), AB2('sw', 'safe.sw.#.run', 6),
+      seq(2, function (i) { return rpm('edg' + (i + 1), function (b) { var g = b.safe.edg[i]; return [g.run, g.rpm]; }, 900, A('edg', i + 1)); }),
+      [D('smfp', 'mfwStartPump', 'm', 10, A('smfp')), D('si', 'sim.siCmd', 'm', 5, A('si'), ['siOn', 'siOff']), D('rhr', 'sim.rhrCmd', 'm', 4, A('rhr'), ['rhrOn', 'rhrOff']), D('cvs', 'sim.cvsCmd', 'm', 5, A('cvs'), ['cvsOn', 'cvsOff'])],
+      seq(2, function (i) { return D('mfw' + (i + 1), 'sim.mfwCmd.' + i, 'm', 15, A('mfw', i + 1), ['fwOn' + i, 'fwOff' + i]); }),
+      seq(2, function (i) { return D('afw' + (i + 1), 'sim.afwCmd.' + i, 'm', 5, null, ['fwOn' + (i + 2), 'fwOff' + (i + 2)]); }),
+      [D('chg', 'sim.chgPumpOn', 'm', 4, null, ['chgOn', 'chgOff']),         D('spr', null, 'r', 0, null, ['sprOpen', 'sprClose'], { v: function (b) { var s = b.sim; return s.sprMan < 0 ? null : [!!s.sprMan, s.pzrSprayFrac]; } }),
+        pvb('sgbdV', A('sgbd', null, OC)), D('msr', 'tb.msrOn', 'v', 20, A('msr', null, OO)), D('lph', 'lphOn', 'v', 20, A('lph', null, OO)), D('hph', 'hphOn', 'v', 20, A('hph', null, OO)),
+        pvb('accV', A('acc', null, OC)), D('hepa', 'vent.damperOpen', 'v', 8, A('hepa', null, OC)), D('h2rec', 'vent.h2Recomb', 'm', 4, A('h2rec', null, OO))]),
+    bwr: [].concat(common(3, 3), turb(),
+      seq(3, function (i) { return D('rfp' + (i + 1), 'sim.feedPumpOn.' + i, 'm', i === 2 ? 10 : 15, A('rfp', i + 1), ['fwStart' + i, 'fwStop' + i], i === 2 ? { mb: 'rfpC' } : null); }),
+      seq(2, function (i) { return D('crd' + (i + 1), 'sim.crdPumpOn.' + i, 'm', 2, A('crd', i + 1), ['crdStart' + i, 'crdStop' + i]); }),
+      seq(2, function (i) { return rpm('recirc' + (i + 1), function (b) { var s = b.sim, on = s.pumpOn && s.pumpOn[i] && !s.pumpTripped, g = on ? Math.max(0.05, s.pumpFast && s.pumpFast[i] === false ? s.def.recircLowSpeed : s.pumpCmd) : 1; return s.pumpSpd ? [on, s.pumpSpd[i] / g] : null; }, 1, A('recirc', i + 1), ['rcStart' + i, 'rcStop' + i]); }),
+      AB2('rwcu', 'rwcu.pumps.#.run', 3), AB2('rhr', 'rhr.pumps.#.run', 5), AB2('rcw', 'safe.rcw.#.run', 4), AB2('rsw', 'safe.rsw.#.run', 6), 
+      seq(2, function (i) { return D('sjae' + (i + 1), 'og.sjae.' + i + '.run', 'v', 10, A('sjae', i + 1)); }),
+      seq(3, function (i) { return rpm('edg' + (i + 1), function (b) { var g = b.safe.edg[i]; return g && [g.run, g.rpm]; }, 900, A('edg', i + 1)); }),
+      [D('sgts', 'sgts.run', 'm', 6, A('sgts')), D('sdv', 'nis.sdvDrainOpen', 'v', 6, A('sdv', null, OC)), D('lph', 'lphOn', 'v', 20, A('lph', null, OO)), D('hph', 'hphOn', 'v', 20, A('hph', null, OO)), D('msr', 'msr.on', 'v', 20, A('msr', null, OO)),
+        D('ogrec', 'og.recombOn', 'v', 10, A('og-rec', null, OO)), D('hwc', 'og.hwcOn', 'v', 8, A('hwc', null, OO)), D('n2', 'pcv.n2Makeup', 'v', 8, A('n2-makeup', null, OO)), D('pcvv', 'pcv.ventOpen', 'v', 10, A('pcv-vent', null, OC))]),
+    steam: [].concat(common(3, 3), turb(), AB2('paf', 'coal.paf.#.run', 18),
+      seq(4, function (i) { var n = ['idfA', 'idfB', 'fdfA', 'fdfB'][i]; return D(n, 'sim.fans.' + n, 'm', 25, A(n.slice(0, 3), n.slice(3)), ['b' + n.charAt(0).toUpperCase() + n.slice(1), 'b' + n.charAt(0).toUpperCase() + n.slice(1) + 'x']); }),
+      seq(2, function (i) { return D('bfp' + (i + 1), 'sim.bfpCmd.' + i, 'm', 15, A('bfp', i + 1), ['bBfp' + 'AB'[i], 'bBfp' + 'AB'[i] + 'x']); }),
+      seq(2, function (i) { return D('gah' + (i + 1), 'coal.gah.run.' + i, 'm', 8, A('gah', i + 1)); }),
+      seq(3, function (i) { return D('fgdcp' + (i + 1), 'aqcs.fgd.circPumps.' + i + '.run', 'm', 6, A('fgd-cp', i + 1)); }),
+      [D('mbfp', 'sim.mdbfpRunning', 'm', 10, A('mbfp')), D('conv', 'coal.conveyorOn', 'm', 6, A('conv', null, OO)), D('po4', 'boiler.po4PumpOn', 'm', 2, A('po4', null, OO)), D('avt', 'boiler.avtPumpOn', 'm', 2, A('avt', null, OO)),
+        D('cbd', 'boiler.cbdOpen', 'v', 10, A('cbd', null, OC)), D('lph', 'sim.lpHeaterOn', 'v', 20, A('lph', null, OO), ['bLpH', 'bLpHx']), D('hph', 'sim.hpHeaterOn', 'v', 20, A('hph', null, OO), ['bHpH', 'bHpHx']),
+        D('stator', 'statorCoolOn', 'm', 4, A('stator', null, OO)), D('oxb', 'aqcs.fgd.oxBlowerOn', 'm', 6, A('fgd-ox', null, OO)), D('ash', 'aqcs.esp.ashEvacOn', 'm', 4, A('ash-evac', null, OO))]),
+    gtcc: [].concat(common(2, 2), turb(), AB2('bfp', 'bfp.#.run', 10), AB2('ccw', 'aux.ccw.#.run', 3),
+      seq(2, function (i) { return D('oil' + i, 'sim.oilPumpOn.' + i, 'm', 3, null, ['btnOil' + 'AB'[i] + 'Start', 'btnOil' + 'AB'[i] + 'Stop']); }),
+      [rpm('edg', function (b) { var g = b.aux.edg; return [g.run, g.rpm]; }, 1500, A('edg')), D('antiice', 'gt.antiIceOn', 'v', 10, A('anti-ice', null, OO)), D('fog', 'gt.foggingOn', 'm', 4, A('fog', null, OO)),
+        D('fgh', 'gt.fghOn', 'v', 10, A('fgh', null, OO)), D('tca', 'gt.tcaOn', 'v', 10, A('tca', null, OO)), D('stack', 'hrsg.stackDamperOpen', 'v', 15, A('stack', null, OC)), D('cbd', 'hrsg.cbdOpen', 'v', 10, A('cbd', null, OC))]),
+    hydro: [].concat(AB2('opu', 'aux.opu.pumps.#.run', 2), AB2('cmp', 'aux.air.cmp.#.run', 2), AB2('cw', 'aux.cw.pumps.#.run', 3), AB2('sump', 'aux.sump.pumps.#.run', 2),
+      [rpm('edg', function (b) { var g = b.aux.edg; return [g.run, g.rpm]; }, 900, A('edg'))]),
+    // 4〜7号機: エンジンの中の機器(sim)と、画面側の補機(m710)に分かれる
+    bn800: [cnt('fw', 'feedOn', 3, A2('fp-up', 'fp-dn'), ['fpUp', 'fpDn']), D('cw', 'cwOn', 'm', 12, null, ['cwOn', 'cwOff'])].concat(
+      seq(3, function (i) { return rpm('p1' + i, function (s) { return [s.pumpOn[i], s.pumpOn[i] ? s.pumpRpm[i] / Math.max(1, s.pumpRpmSet[i]) : s.pumpRpm[i] / 970]; }, 1, A('p1', i)); }),
+      seq(3, function (i) { return rpm('p2' + i, function (s) { return [s.pump2On[i], s.pump2On[i] ? s.pump2Rpm[i] / Math.max(1, s.pump2RpmSet[i]) : s.pump2Rpm[i] / 1000]; }, 1, A('p2', i)); }),
+      seq(3, function (i) { return D('pony' + i, 'ponyOn.' + i, 'm', 4, A('pony', i, OO)); }), seq(2, function (i) { return D('ahx' + i, 'ahx.' + i, 'v', 10, A('ahx', i, OO)); }),
+      [pvb('arSupV', A('ar-sup', null, OC)), pvb('arVntV', A('ar-vent', null, OC)), vbv()]),
+    candu6: [cnt('fw', 'feedPumps', 3, A2('fp-up', 'fp-dn'), ['fpUp', 'fpDn']), D('cw', 'cwOn', 'm', 12, null, ['cwOn', 'cwOff']), D('sdc', 'sdcOn', 'm', 4, A('sdc', null, OO)),
+      D('mssv', 'mssvOpen', 'v', 3, A('ms', null, OC)), D('pur', 'purifyOn', 'v', 8, A('pur', null, OO)), D('poi', 'poisonOn', 'v', 5, A('poi', null, OO)), vbv()].concat(
+      seq(4, function (i) { return rpm('htp' + i, function (s) { return [s.pumpOn[i], s.pumpRpm[i]]; }, 1790, A('htp', i)); })),
+    vver1200: [cnt('fw', 'feedPumps', 3, A2('fp-up', 'fp-dn'), ['fpUp', 'fpDn']), D('cw', 'cwOn', 'm', 12, null, ['cwOn', 'cwOff']), D('rhr', 'rhrOn', 'm', 5, A('rhr', null, OO)), D('afw', 'auxFeed', 'm', 5, A('aux', null, OO)), vbv()].concat(
+      seq(4, function (i) { return pvb('bzok' + (i + 1), A('ms', i, OC)); }),
+      seq(4, function (i) { return rpm('gcn' + i, function (s) { return [s.pumpOn[i], s.pumpRpm[i]]; }, 1000, A('gcn', i)); })),
+    // 送風機: motor-bus は台数で数える(どの台かを持たない)ので、台ごとの回転はここで持つ
+    gthtr300: [D('scs', 'scs', 'm', 10, A('scs', null, OO), ['scsOn', 'scsOff'])].concat(seq(4, function (i) { return D('pcf' + (i + 1), 'fanOn.' + i, 'm', 15, A('fan', i + 1)); })),
+    // 1号機: ポンプの回り上がりは js/rbmk-bop.js が持っている。無かった物だけ足す('s' は始動・停止の音だけ)
+    rbmk: [D('dw', 'dw.run', 'm', 5, A('dw')), D('cg', 'cg.run', 'm', 8, A('cg')), D('tdrain', 'tb.drainOpen', 'v', 10, A('tdrain', null, OC)), D('auxst', 'tb.auxSt', 'v', 12, A('auxst', null, OC)),
+      D('hepa', 'hepa.open', 'v', 8, A('hepa', null, OC)), D('hepab', 'hepa.byp', 'v', 8, A('hepa-byp', null, OC)),
+      D('mu1', 'mu.0.run', 's'), D('mu2', 'mu.1.run', 's'), D('lube', 'tb.lube', 's'), D('hyd', 'tb.hyd', 's')],
+    m710: common(3, 4, false).concat(turb(1), seq(4, function (i) { return D('ct' + i, 'ct.' + i + '.on', 'm', 5, A('ct', i, OO)); }))
+  };
+  function A2(a, b) { return [a, b]; }
+  function vbv() { return pvb('vb', A('vb', null, OC)); }
+  // 配管操作の弁(js/plants/pipe-valves.js)と同じ 1 つの弁
+  function pvb(id, act) { return D(id, null, 'r', 0, act, null, { v: function (s) { if (!s.pvPos && s.sim) s = s.sim; if (!s.pvPos || !s.pv || !s.pv[id]) return null; var x = s.pvPos(id), t = s.pvGo(id); return [(t == null ? x : t) > 0.5, x]; } }); }
+  // 台数で持つ機器: 起動の途中の台は、計算では数えない
+  function cnt(k, path, n, act, ids) { return D(k, path, 'c', 12, act, ids, { n: n }); }
+
+  function state(own) { var s = ST.get(own); if (!s) { ST.set(own, s = {}); OWN.push(own); if (OWN.length > 6) OWN.shift(); } return s; }
+  function reset(own) { if (own) ST.set(own, {}); }
+  function mot(own, k) { return own._mb && own._mb.m[k]; }   // js/motor-bus.js の電動機
+  function speed(own, d, m) {
+    var e = mot(own, d.mb || d.k);
+    return e ? e.s : m.s;
+  }
+  // step の前: 途中の機器だけ、計算に見せる値へ置き換える
+  function begin(own, list) {
+    var st = state(own), T = null;
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i]; if (d.kind === 'r') continue;
+      var r; try { r = d.r(own); } catch (e) { r = null; } if (!r) continue;
+      var raw = r[0][r[1]], m = st[d.k];
+      if (d.kind === 'c') {
+        var c = raw | 0; if (!m) m = st[d.k] = { cmd: c };
+        var up = 0; for (var j = 0; j < c; j++) { var e = mot(own, d.k + (j + 1)); if (e ? e.s >= THR || (j < m.cmd && !e.starting && e.on) : j < m.cmd) up++; }
+        if (c !== m.cmd) { say(d, c > m.cmd); m.cmd = c; }
+        if (up !== c) (T = T || []).push(mask(r, up, c, d));
+        continue;
+      }
+      var cmd = !!raw; if (!m) { m = st[d.k] = { cmd: cmd, s: cmd ? 1 : 0 }; continue; }
+      if (cmd !== m.cmd) { m.cmd = cmd; say(d, cmd); }
+      if (d.kind === 's') continue;
+      var s = speed(own, d, m), eff = d.kind === 'v' ? (cmd ? s >= 0.5 : s > 0.5) : cmd && s >= THR;
+      if (eff !== cmd) (T = T || []).push(mask(r, eff, raw, d));
+    }
+    return T;
+  }
+  function mask(r, v, raw, d) {
+    var x = { o: r[0], k: r[1], raw: raw, v: v, w: false };
+    Object.defineProperty(x.o, x.k, { configurable: true, enumerable: true, get: function () { return v; }, set: function (n) { v = n; x.v = n; x.w = true; } });
+    x.v0 = v; x.c = d.kind === 'c'; return x;
+  }
+  function end(own, list, T, dt) {
+    if (T) T.forEach(function (x) {
+      // 号機が書いた値を優先する。台数は、書かれた増減だけを指令に足す
+      var v = !x.w || x.v === x.v0 ? x.raw : x.c ? (x.v === 0 ? 0 : Math.max(0, x.raw + (x.v - x.v0))) : x.v;
+      Object.defineProperty(x.o, x.k, { configurable: true, enumerable: true, writable: true, value: v });
+    });
+    if (!(dt > 0)) return;
+    var st = state(own);
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i], m = st[d.k]; if (!m || /[crs]/.test(d.kind)) continue;
+      var q = dt / d.t;
+      m.s = m.cmd ? Math.min(1, m.s + q) : Math.max(0, m.s - (d.kind === 'v' ? q : q * 0.6));
+    }
+  }
+  // 今の動き [指令, 途中か]
+  function look(own, d) {
+    var st = state(own), m = st[d.k];
+    if (d.kind === 'r') { var g; try { g = d.v(own); } catch (e) { g = null; } return g ? [!!g[0], g[0] ? g[1] < 0.95 : g[1] > 0.05] : null; }
+    if (!m || d.kind === 's') return null;
+    if (d.kind === 'c') { for (var j = 0, mv = false; j < d.n; j++) { var e2 = mot(own, d.k + (j + 1)); if (e2 && (e2.on ? e2.starting || e2.s < 0.95 : e2.s > 0.05)) mv = true; } return [m.cmd > 0, mv]; }
+    var s = speed(own, d, m);
+    return [m.cmd, d.kind === 'v' ? (m.cmd ? s < 1 : s > 0) : (m.cmd ? s < 0.97 : s > 0.05)];
+  }
+
+  // ---- 号機の step に挟む ----
+  function hook(proto, list) {
+    if (!proto || proto.__drv || typeof proto.step !== 'function') return;
+    Object.defineProperty(proto, '__drv', { value: true });
+    var o = proto.step; proto.step = function () {
+      var t0 = this.t || 0, T = begin(this, list), r;
+      try { r = o.apply(this, arguments); } finally { end(this, list, T, (this.t || 0) - t0); }
+      return r;
+    };
+    var r0 = proto.restore; if (typeof r0 === 'function') proto.restore = function () { var k = r0.apply(this, arguments); reset(this); return k; };
+  }
+  var plant = null, engines = [];
+  function install() {
+    [['PwrBOP', 'pwr'], ['BwrBOP', 'bwr'], ['SteamBOP', 'steam'], ['GtccBOP', 'gtcc'], ['HydroBOP', 'hydro']].forEach(function (p) {
+      var a = global[p[0]]; if (a && a[p[0]]) { hook(a[p[0]].prototype, DEV[p[1]]); plant = p[1]; }
+    });
+    [['PowerPlantSimBN800', 'bn800'], ['PowerPlantSimCANDU6', 'candu6'], ['PowerPlantSimVVER1200', 'vver1200'], ['PowerPlantSimGTHTR', 'gthtr300']].forEach(function (p) {
+      var a = global[p[0]]; if (a && a.Simulator) { hook(a.Simulator.prototype, DEV[p[1]]); plant = p[1]; }
+    });
+  }
+
+  // ---- 画面(押ボタンの点滅)と音 ----
+  var live = typeof document !== 'undefined';
+  function say(d, on) {
+    if (!live || !global.PPSSound || !global.PPSSound.dev) return;
+    global.PPSSound.dev(d.kind === 'v' ? 'valve' : 'motor', on, d.k);
+  }
+  function btn(d, i) {
+    var q = []; if (d.act) q.push('[data-' + (plant === 'rbmk' ? '' : 'b') + 'act="' + d.act[i] + '"],[data-vl="' + d.act[i] + '"]'); if (d.ids) q.push('#' + d.ids[i]);
+    return q.length ? document.querySelectorAll(q.join(',')) : [];
+  }
+  function paint() {
+    var L = OWN.slice(-3), done = {};
+    for (var x = L.length - 1; x >= 0; x--) {
+      var own = L[x], list = own.__drvList || DEV[plant]; if (!list) continue;
+      list.forEach(function (d) {
+        if (done[d.k + '|' + (d.act || d.ids)]) return;
+        var g = look(own, d); if (!g) return; done[d.k + '|' + (d.act || d.ids)] = 1;
+        for (var i = 0; i < 2; i++) { var on = g[1] && (i === 0) === g[0]; [].forEach.call(btn(d, i), function (b) { if (b.classList.contains('mv') !== on) b.classList.toggle('mv', on); var of = g[1] && !on; if (b.classList.contains('mvo') !== of) b.classList.toggle('mvo', of); }); }
+      });
+    }
+  }
+  // 音のため: 非常用ディーゼルが 1 台でも回っているか・押ボタンの電動機が何台回っているか
+  function noise() {
+    var r = { dg: false, n: 0 }, L = OWN.slice(-2);
+    L.forEach(function (own) {
+      var list = own.__drvList || DEV[plant]; if (!list) return;
+      list.forEach(function (d) { if (d.kind === 'm' ? !!(ST.get(own) || {})[d.k] : /^edg/.test(d.k)) { var g = look(own, d); if (g && g[0]) { if (d.kind === 'm') r.n++; else r.dg = true; } } });
+    });
+    return r;
+  }
+  global.PPDrive = { noise: noise, DEV: DEV, begin: begin, end: end, reset: reset, look: look, install: install, rbmk: function (p) { hook(p, DEV.rbmk); plant = 'rbmk'; },
+    wrap: function (own) { try { Object.defineProperty(own, '__drvList', { value: DEV.m710, configurable: true }); } catch (e) {} } };
+  install();
+  if (live) setInterval(function () { if (!document.hidden) paint(); }, 120);
+  if (typeof module !== 'undefined' && module.exports) module.exports = global.PPDrive;
+})(typeof window !== 'undefined' ? window : globalThis);

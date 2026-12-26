@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<!-- 号機の画面の「マニュアル → 概要」の窓の中身(js/manwin.js が iframe で開く。?u=号機&l=ja|en)。中身と作りはメニューの概要と同じ物 -->
+<html lang="ja"><head><meta charset="utf-8"><title>概要</title>
+<link rel="stylesheet" href="css/font.css"><link rel="stylesheet" href="css/menu.css"><link rel="stylesheet" href="css/manual.css">
+<style>html,body{height:100%;margin:0;overflow:hidden;background:#c8ced4}.man-doc{box-sizing:border-box;padding:6px}.man-docs,.man-launch{display:none!important}
+html .man-doc{height:100%}html .man-head{height:30px;flex-wrap:nowrap}html .man-body{overflow:auto}.man-head p{order:0;flex:1}</style></head><body>
+<script src="js/overview-data.js"></script><script src="js/manuals.js"></script>
+<script>(function(){var q=new URLSearchParams(location.search),l=q.get("l")==="en"?"en":"ja";document.documentElement.lang=l;
+document.body.innerHTML=PPSManuals.renderUnitHTML(q.get("u")||"rbmk",l);
+var b=document.querySelector(".man-body");b.scrollTop=+(location.hash.slice(1))||0;
+window.PPSpot=function(){return Math.round(b.scrollTop)}})()</script></body></html>

@@ -76,6 +76,8 @@
     var up = function () { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); if (onend) onend(); };
     window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
   }
+  // ガラスの光の筋は画面に固定(窓を動かすと、筋の上を窓が滑る。css/win7frame.css の --gx/--gy)
+  function glass(w) { w.style.setProperty("--gx", -w.offsetLeft + "px"); w.style.setProperty("--gy", -w.offsetTop + "px"); }
   function clampWin(me) {
     if (!me || !me.el || !me.el.isConnected || me.max || me.min) return;
     var B = board(); if (!B) return;
@@ -97,6 +99,7 @@
     var ny = Math.max(0, Math.min(maxY, oy));
     w.style.left = nx + "px";
     w.style.top = ny + "px";
+    glass(w);
   }
   // 濃い(アクティブ)のは、最後に触ったウィンドウ 1 つだけ。盤(デスクトップにあたる)や上の帯を触ると、どれも薄くなる。
   // 閉じた・最小化した時は、残りの一番上のウィンドウが濃くなる(Windows 7 と同じ。2026-12-12 ユーザー「暗くなる基準がわからない」)
@@ -118,7 +121,7 @@
   function toggleMax(me) {
     me.max = !me.max;
     me.el.classList.toggle("w7-maxd", me.max);
-    capTitles(me);
+    capTitles(me); glass(me.el);
     if (!me.max) clampWin(me);
   }
   function close(me) {
@@ -157,7 +160,7 @@
   function Win(o) {
     if (!ensureHost()) return null;
     var w = document.createElement("div"); w.className = "w7"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "false"); w.setAttribute("aria-label", o.title);
-    w.innerHTML = '<div class="w7-frame"><div class="w7-tb"><span class="w7-ic" aria-hidden="true">' + o.icon + '</span><span class="w7-tt"></span>'
+    w.innerHTML = '<i class="w7-g"></i><i class="w7-g"></i><i class="w7-g"></i><i class="w7-g"></i><div class="w7-frame"><div class="w7-tb"><span class="w7-ic" aria-hidden="true">' + o.icon + '</span><span class="w7-tt"></span>'
       + '<span class="w7-cap"><button type="button" class="w7-min"><i></i></button><button type="button" class="w7-max"><i></i></button><button type="button" class="w7-cls"><i></i></button></span></div>'
       + '<div class="w7-client"></div></div>'
       + ["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(function (d) { return '<div class="w7-rs w7-' + d + '" data-rs="' + d + '"></div>'; }).join("");
@@ -166,7 +169,7 @@
     var W = Math.min(o.w, Math.max(200, bw - 20)), H = Math.min(o.h, Math.max(140, bh - 20));
     var x = Math.max(0, Math.min(o.x, Math.max(0, bw - W))), y = Math.max(0, Math.min(o.y, Math.max(0, bh - H)));
     w.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + W + "px;height:" + H + "px";
-    host.appendChild(w);
+    host.appendChild(w); glass(w);
     var me = { el: w, title: o.title, icon: o.icon, min: false, max: false, tab: null, client: $(".w7-client", w), onclose: o.onclose, onstate: o.onstate, opener: o.opener || null };
     me._layer = { el: w, isOpen: function () { return me.el.isConnected && !me.min; }, close: function () { close(me); } };
     wins.push(me); front(me);
@@ -193,6 +196,7 @@
         var nx = ox + (ev.clientX - sx) / k, ny = oy + (ev.clientY - sy) / k;
         w.style.left = Math.max(0, Math.min(maxX, nx)) + "px";
         w.style.top = Math.max(0, Math.min(maxY, ny)) + "px";
+        glass(w);
       }, function () { clampWin(me); });
     });
     $(".w7-tb", w).addEventListener("dblclick", function (e) { if (!e.target.closest(".w7-cap")) toggleMax(me); });
@@ -209,6 +213,7 @@
           if (d.indexOf("w") >= 0) { ww = Math.max(MW, Math.min(r.x + r.w, r.w - dx)); X = r.x + r.w - ww; }
           if (d.indexOf("n") >= 0) { hh = Math.max(MH, r.h - dy); Y = Math.max(0, r.y + r.h - hh); hh = r.y + r.h - Y; }
           w.style.left = X + "px"; w.style.top = Y + "px"; w.style.width = ww + "px"; w.style.height = hh + "px";
+          glass(w);
         }, function () { clampWin(me); });
       });
     });

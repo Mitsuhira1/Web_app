@@ -200,7 +200,7 @@ body.ppstd :where(#extView) #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !im
 :where(#extView) #view-aux .rewrow{display:flex;align-items:center;gap:5px;margin-top:4px}
 :where(#extView) #view-aux .rewrow select{flex:1;height:24px;font-size:10.5px;background:#ece8d8;border:1px solid #4a4d48;color:#141614}
 :where(#extView) #view-aux .rewrow button.nosq{height:24px;padding:0 10px;font-size:11px}
-:where(#extView) #saveModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200}
+:where(#extView) #saveModal{position:fixed;inset:0;background:rgba(12,16,20,.28);display:none;align-items:center;justify-content:center;z-index:200}
 :where(#extView) #saveModal.act{display:flex}
 :where(#extView) #saveModal .sbox{background:#c8c5b5;border:2px solid #2b2d2c;padding:12px 14px;width:540px;color:#141614;box-shadow:0 8px 28px rgba(0,0,0,.55)}
 :where(#extView) #saveModal .shd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700;font-size:13px}
@@ -268,7 +268,7 @@ body.ppstd :where(#extView) #desk .safe3.pps-cells:is(#_,*){flex-wrap:nowrap !im
 :where(#extView) :is(#_,.v-safe) .ilkp>.ilkg{flex:1 1 auto;align-content:space-evenly}
 
 /* 保存・読込モーダル (2・3・8号機・10号機と同形式) */
-#saveModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200}
+#saveModal{position:fixed;inset:0;background:rgba(12,16,20,.28);display:none;align-items:center;justify-content:center;z-index:200}
 #saveModal.act{display:flex}
 #saveModal .sbox{background:#c8c5b5;border:2px solid #2b2d2c;padding:12px 14px;width:540px;color:#141614;box-shadow:0 8px 28px rgba(0,0,0,.55)}
 #saveModal .shd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700;font-size:13px}

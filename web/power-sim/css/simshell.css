@@ -334,7 +334,8 @@ body.sim-page {
 }
 
 /* ---------- 盤内プッシュボタンの立体キーキャップ造形 ---------- */
-.sim-page #simStage button:not(:disabled):not(.dgEq):not(#tripBtn) {
+/* 浮いた窓(css/win7frame.css・setwin.css)の中のボタンは盤の押ボタンではないので、厚みの影も黄色い枠も付けない */
+.sim-page #simStage button:not(:disabled):not(.dgEq):not(#tripBtn):not(:where(.w7, .w7m, .w7menu, #w7Tasks) *) {
   box-shadow:
     0 2px 0 rgba(16, 18, 20, 0.88),
     0 3px 5px rgba(0, 0, 0, 0.38),
@@ -354,7 +355,7 @@ body.sim-page {
 
 /* ---------- 押している間: 実物と同じく、沈むだけ(色は変えない・光らない)。マウスを乗せても変えない ----------
  * (2026-12-06 ユーザーの指示「物理的にあり得ない挙動はすべてダメ」。前は押すと黄色・赤に光り、乗せると明るくなった) */
-.sim-page #simStage button:active:not(:disabled):not(.dgEq) {
+.sim-page #simStage button:active:not(:disabled):not(.dgEq):not(:where(.w7, .w7m, .w7menu, #w7Tasks) *) {
   filter: brightness(0.90) !important;
   transform: none !important;
   box-shadow:
@@ -398,7 +399,7 @@ body.sim-page {
 
 /* ---------- キーボードフォーカス可視化 (C01 / A11 / B03) ---------- */
 #simbar button:focus-visible,
-.sim-page #simStage button:focus-visible,
+.sim-page #simStage button:focus-visible:not(:where(.w7, .w7m, .w7menu, #w7Tasks) *),
 .sim-page #fpPanel:focus-visible {
   outline: 2px solid #f5c842 !important;
   outline-offset: 1px !important;
@@ -675,7 +676,7 @@ body.sim-page.sim-mobile #sysTab > .panel {
   aspect-ratio: 1264 / 686 !important;
   min-height: 205px !important;
 }
-body.sim-page.sim-mobile #simStage button {
+body.sim-page.sim-mobile #simStage button:not(:where(.w7-cap *)) {
   min-height: 30px;
 }
 
@@ -725,7 +726,7 @@ html #simbar #mpBtn.mp-on,html #simbar button[aria-expanded="true"]{
 html #simbar .setpop{background:#b4bcc4;border:2px outset #eef0f2;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 html #simbar .setlab{color:#000;font-weight:400}
 html #simbar .setpop button{background:#c8ced4}
-html #simbar .setpop button.on{background:#ffff80;font-weight:700;border-style:inset}
+html #simbar .setpop button.on{background:#ffff80;border-style:inset}
 html #simbar button:focus-visible{outline:1px dotted #000 !important;outline-offset:-5px !important}
 @media (max-width:860px){html #simbar button{height:auto;min-height:30px;padding:5px 9px}}
 

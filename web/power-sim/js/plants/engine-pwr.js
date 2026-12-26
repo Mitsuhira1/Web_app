@@ -647,7 +647,9 @@
     this.pzrHeaterFrac = clamp((pSet - pCtl) * 2.0, 0, 1);
     this.pzrSprayFrac = clamp((pCtl - (pSet + 0.07)) * 3.0, 0, 1);
     if (this.htrMan >= 0) this.pzrHeaterFrac = this.htrMan;   // 主操作盤の手動指定が自動制御に優先する
-    if (this.sprMan >= 0) this.pzrSprayFrac = this.sprMan;
+    // 手動の時もスプレイ弁は 5 秒で全開⇔全閉(押した瞬間に開ききらない)
+    if (this.sprMan >= 0) { var spP = this.sprPos == null ? 0 : this.sprPos; this.pzrSprayFrac = spP + clamp(this.sprMan - spP, -h / 5, h / 5); }
+    this.sprPos = this.pzrSprayFrac;
     if (this.pressurizerLevelFrac < 0.17) this.pzrHeaterFrac = 0;   // 加圧器水位低 17%: ヒータ遮断 (ヒータの露出・焼損防止。Westinghouse 標準)
     var hfgPzr = Math.max(hgSatKJkg(saturationTempC(this.primaryPressureMPa)) - hfSatKJkg(saturationTempC(this.primaryPressureMPa)), 800);
     // ヒータ (最大1.8MW) による蒸発で生じる蒸気体積 [m3]: mdot=Q/hfg, 蒸気密度は約65kg/m3 (15.5MPa飽和)

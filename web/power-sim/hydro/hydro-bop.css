@@ -166,15 +166,8 @@
 #view-aux .rewrow button.nosq{height:24px;padding:0 10px;font-size:11px}
 
 /* 保存・読込モーダル & 状態通知 */
-#saveModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200}
+#saveModal{position:fixed;inset:0;background:rgba(12,16,20,.28);display:none;align-items:center;justify-content:center;z-index:200}
 #saveModal.act{display:flex}
-#saveModal .sbox{background:#c8c5b5;border:2px solid #2b2d2c;padding:12px 14px;width:540px;color:#141614;box-shadow:0 8px 28px rgba(0,0,0,.55)}
-#saveModal .shd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700;font-size:13px}
-#saveModal .saveslot{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ece8d8;border:1px solid #6b685c;padding:5px 8px;margin-bottom:5px;font-size:11.5px}
-#saveModal .saveslot .sn{font-weight:700;width:44px}
-#saveModal .saveslot .st{flex:1;font-family:Consolas,monospace;font-size:11px;color:#2b2d2a}
-#saveModal .saveslot .sbtns{display:flex;gap:4px}
-#saveModal button.nosq{height:24px;padding:0 10px;font-size:11px}
 #bopNotice{font-size:10.5px;color:#8f1812;font-weight:700;min-height:14px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ===== 欄をまとめた画面(css/pack.css) ===== */

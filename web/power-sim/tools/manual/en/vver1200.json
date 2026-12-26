@@ -1780,5 +1780,13 @@
 "図 2　核計装・保護": "Fig. 2  NIS / PROT",
 "図 5　記録・保守": "Fig. 5  LOG / MAINT",
 "図 6　系統盤": "Fig. 6  MIMIC",
-"図 7　系統盤の配管操作（SG・主蒸気・給水）": "Fig. 7  Piping operation on the system panel (SG / main steam / feedwater)"
+"図 7　系統盤の配管操作（SG・主蒸気・給水）": "Fig. 7  Piping operation on the system panel (SG / main steam / feedwater)",
+"真空破壊弁（53-21）を閉じる。": "Close VAC BRKR (53-21).",
+"主蒸気隔離弁（37-21）": "MSIV (37-21)",
+"真空破壊弁（53-21）": "VAC BRKR (53-21)",
+"真空破壊弁（53-21）・グランド蒸気・空気抽出器": "Vacuum breaker valve (53-21), gland steam, air ejector",
+"図の弁を閉じ、「起動」を押す。空気抽出器の前に、復水ポンプ（56-01）を起動する。": "Close the valve on the diagram and press START. Start a condensate pump (56-01) before the air ejector.",
+"主蒸気隔離弁の閉止に対処する（37-21）": "Respond to MSIV closure (37-21)",
+"破損した SG の主蒸気隔離弁（37-21）を閉じる。": "Close MSIV (37-21) of the ruptured SG.",
+"図の弁を押して閉じる。": "Click the valve on the diagram to close it."
 }

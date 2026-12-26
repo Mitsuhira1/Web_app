@@ -1,10 +1,12 @@
-/* 3号機の盤と同じ仕上げ: つや消しの濃い灰の盤、黒い銘板に白い彫り文字、黄緑の7セグ */
-.mcr:is(#_#_#_#_#_#_#_#_,*) .panel,.mcr:is(#_#_#_#_#_#_#_#_,*) .opsec,.mcr:is(#_#_#_#_#_#_#_#_,*) #tripBox,.mcr:is(#_#_#_#_#_#_#_#_,*) .ma,.mcr:is(#_#_#_#_#_#_#_#_,*) #view-pipe .pp-console .panel{background:linear-gradient(180deg,#434447 0,#3a3b3e 100%)!important;border:1px solid #111213!important;color:#ecebe4!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 1px 0 0 rgba(255,255,255,.05),inset 0 -1px 0 rgba(0,0,0,.4),0 1px 3px rgba(0,0,0,.5)!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) #board,.mcr:is(#_#_#_#_#_#_#_#_,*) #panel,.mcr:is(#_#_#_#_#_#_#_#_,*) #mainTab,.mcr:is(#_#_#_#_#_#_#_#_,*) #diaTab{background:#232426!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .phead .t,.mcr:is(#_#_#_#_#_#_#_#_,*) .pttl .mp,.mcr:is(#_#_#_#_#_#_#_#_,*) .cvttl .t,.mcr:is(#_#_#_#_#_#_#_#_,*) .cvttl>span:first-child,.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-tag,.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-tag.sec,.mcr:is(#_#_#_#_#_#_#_#_,*) .pps-npl,.mcr:is(#_#_#_#_#_#_#_#_,*) .oplbl,.mcr:is(#_#_#_#_#_#_#_#_,*) .kvl{background:linear-gradient(180deg,#0a0a0a,#141414)!important;color:#f3f2ec!important;border:1px solid #8d8f8a!important;box-shadow:0 0 0 1px #000!important;text-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-tag{border-width:.8px!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .tagno,.mcr:is(#_#_#_#_#_#_#_#_,*) .tagplate,.mcr:is(#_#_#_#_#_#_#_#_,*) .dialtag,.mcr:is(#_#_#_#_#_#_#_#_,*) .strip .tg{background:#0b0b0b!important;color:#f0c23a!important;border:1px solid #6d6240!important;box-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .lbl,.mcr:is(#_#_#_#_#_#_#_#_,*) .lab,.mcr:is(#_#_#_#_#_#_#_#_,*) .strip .lb,.mcr:is(#_#_#_#_#_#_#_#_,*) .phead,.mcr:is(#_#_#_#_#_#_#_#_,*) .phead .lbl{color:#ecebe4!important}
+/* 2〜10号機の盤の仕上げ(js/mcr.js と組。1号機は読まない)。2026-12-26 ユーザーの指示「全面黒はおかしくない？ モニターが黒ベースなのはいいけどそれ以外の配色を見直して」。
+ * 手本: 訓練の映像に写る女川2号機の中央制御室(青みの灰緑の盤・白い銘板・黒い枠の計器)と、浜岡3・4号機の警報窓(黒い枠に白っぽい窓)。
+ * - 黒いのは表示器(横棒の指示計・縦の棒・記録計・配管図・7セグ・一覧表)だけ。盤は塗った鋼板、銘板は白に黒い字、番号の札は黄(panel-std.css のまま)。
+ * - 光や影をぼかして周りににじませない(同じ日の指示「変に周りにぼやけるエフェクトはいらない」)。縁は 1px の線で出す。 */
+.mcr:is(#_#_#_#_#_#_#_#_,*) :is(.panel,.sect,.sect.unit,.opsec,#tripBox,#scramBox){background:#a7b8b5!important;border:1px solid #5a6866!important;color:#111312!important;box-shadow:inset 0 1px 0 #c3d0cd,inset 1px 0 0 #b6c5c2!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) :is(#board,#panel,#mainTab,#diaTab){background:#7d8d8a!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) body.dim :is(.panel,.sect,#tripBox,#scramBox,.opsec){background:#7c8987!important;box-shadow:inset 0 1px 0 #92a09d!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-tag,.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-tag.sec{background:#101110!important;color:#f3f2ec!important;border:.8px solid #8d8f8a!important;box-shadow:none!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .brn{background:#d9ddd6!important;border-color:#3c4543!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .mm{outline-color:#0c0c0c}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-note{color:#e6e4da!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-sm .bar{background:#070807!important;border-color:#8d8f8a!important}
@@ -13,50 +15,30 @@
 .mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-sm .mk{background:#d6ef4a!important;box-shadow:0 0 0 .5px #000}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-sm .sc{color:#e6e4da!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-lp i,.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-pt i{box-shadow:0 0 0 1.2px #0a0a0a,0 0 0 2.4px #8d8f8a}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-lp.on .r{background:radial-gradient(circle at 45% 38%,#ffe3dc 0,#ff7a66 32%,#ff3d2c 75%);box-shadow:0 0 0 1.2px #0a0a0a,0 0 0 2.4px #8d8f8a,0 0 9px 2px rgba(255,70,50,.55)}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-lp:not(.on) .g{background:radial-gradient(circle at 45% 38%,#eafff4 0,#6df0b8 32%,#28cf8c 75%);box-shadow:0 0 0 1.2px #0a0a0a,0 0 0 2.4px #8d8f8a,0 0 9px 2px rgba(50,230,150,.45)}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .vt.is-c .lc{fill:#3fe0a0}.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .vt.is-o .lo,.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .vt.is-m .lo{fill:#ff5546}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .mm-wrap,.mcr:is(#_#_#_#_#_#_#_#_,*) #diaWrap,.mcr:is(#_#_#_#_#_#_#_#_,*) .pp-mwrap{background:#3a3937!important}
-/* 警報窓 */
-.mcr:is(#_#_#_#_#_#_#_#_,*) #alarms{background:#0a0a0a!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) :is(#alarms,#annunGrid,#almGrid)>:is(.atile,.alm){background:linear-gradient(180deg,#1b1b1b,#121212)!important;color:#8f8d86!important;border:1px solid #4e4d49!important;box-shadow:inset 0 1px 2px #000!important;text-shadow:none!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-lp.on .r{background:#ff5236}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-lp:not(.on) .g{background:#54ec72}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .mm-wrap,.mcr:is(#_#_#_#_#_#_#_#_,*) #diaWrap,.mcr:is(#_#_#_#_#_#_#_#_,*) .pp-mwrap{background:#232527!important}
 /* 炉心 */
 .mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap{background:#050706!important}.mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .tile{border-radius:1px}
 .mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .out{background:#101a16!important}.mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .hot1{background:#58b844!important}.mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .hot2{background:#c7d63c!important}.mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .hot3{background:#f0a22f!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) :is(.dwin,.dig,.ma-dig,.mm-d).bz,.mcr:is(#_#_#_#_#_#_#_#_,*) #board .bz,.mcr:is(#_#_#_#_#_#_#_#_,*) .dwin,.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-d{color:#d9f04c!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .bz .unit,.mcr:is(#_#_#_#_#_#_#_#_,*) .bz small{color:#e6e4d8!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .pps-pump>span:first-child,.mcr:is(#_#_#_#_#_#_#_#_,*) .ma-tag,.mcr:is(#_#_#_#_#_#_#_#_,*) .azname,.mcr:is(#_#_#_#_#_#_#_#_,*) .pps-row>.lb,.mcr:is(#_#_#_#_#_#_#_#_,*) .pps-h,.mcr:is(#_#_#_#_#_#_#_#_,*) .kv>.l{background:linear-gradient(180deg,#0a0a0a,#141414)!important;color:#f3f2ec!important;border:1px solid #8d8f8a!important;box-shadow:none!important;text-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .pps-sel{background:linear-gradient(180deg,#2b2c2e,#1d1e20)!important;color:#f3f2ec!important;border:1px solid #0c0c0c!important;box-shadow:inset 0 0 0 1px #56585b,0 1px 2px #000!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .pps-sel *{color:#f3f2ec!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl,.mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl td,.mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl th,.mcr:is(#_#_#_#_#_#_#_#_,*) table.utbl,.mcr:is(#_#_#_#_#_#_#_#_,*) .utbl :is(td,th),.mcr:is(#_#_#_#_#_#_#_#_,*) .almhist-wrap,.mcr:is(#_#_#_#_#_#_#_#_,*) .almhist-wrap *,.mcr:is(#_#_#_#_#_#_#_#_,*) .tbox{background:#050706!important;color:#8ff0ac!important;border-color:#2f7a4d!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .dialbox{background:none!important;border:0!important;box-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .repplate,.mcr:is(#_#_#_#_#_#_#_#_,*) .repbar,.mcr:is(#_#_#_#_#_#_#_#_,*) .wl{background:#0c0c0c!important;color:#f3f2ec!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .repunit{background:#3c3d40!important}
-
-.mcr:is(#_#_#_#_#_#_#_#_,*) .pp-console :is(.lab,.pn){border:0!important;background:none!important}
-
-.mcr:is(#_#_#_#_#_#_#_#_,*) .brn.on .bl{background:radial-gradient(circle at 50% 55%,#fff2c0 0,#ffc23a 45%,#f08a1a 100%)!important;box-shadow:0 0 8px rgba(255,170,40,.6)!important}
-
-/* 新しい並び(css/board4.css)の銘板・盤 */
-.mcr:is(#_#_#_#_#_#_#_#_,*) :is(.panel,.sect,.b4p,.opsec) span:is(.lb,.lbl,.nm,.lab,.slab,.lb2,.etag):not(:has(input)),.mcr:is(#_#_#_#_#_#_#_#_,*) .b4p .syncwrap>.lab,.mcr:is(#_#_#_#_#_#_#_#_,*) .b4p :is(.lp3,.lp4)>.lh,.mcr:is(#_#_#_#_#_#_#_#_,*) .ptitle>.nm,.mcr:is(#_#_#_#_#_#_#_#_,*) .secthead>.tag:not(.y),.mcr:is(#_#_#_#_#_#_#_#_,*) .cl>.tag,.mcr:is(#_#_#_#_#_#_#_#_,*) .brow>.tag,.mcr:is(#_#_#_#_#_#_#_#_,*) .ubadge{background:linear-gradient(180deg,#0a0a0a,#141414)!important;color:#f3f2ec!important;border-color:#8d8f8a!important;box-shadow:0 0 0 1px #000!important;text-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .vstrip>.lb.lb,.mcr:is(#_#_#_#_#_#_#_#_,*) .azt>.lh.lh,.mcr:is(#_#_#_#_#_#_#_#_,*) .strip .vlb{background:none!important;box-shadow:none!important;color:#e6e4da!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .nm>.tno.tno,.mcr:is(#_#_#_#_#_#_#_#_,*) .secthead>.tag.y.y,.mcr:is(#_#_#_#_#_#_#_#_,*) .strip>.stag.stag.stag,.mcr:is(#_#_#_#_#_#_#_#_,*) .rpvp>.stag.stag.stag,.mcr:is(#_#_#_#_#_#_#_#_,*) .ubadge.var.var{background:#0b0b0b!important;color:#f0c23a!important;border-color:#6d6240!important;box-shadow:none!important;text-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .sect,.mcr:is(#_#_#_#_#_#_#_#_,*) .sect.unit,.mcr:is(#_#_#_#_#_#_#_#_,*) #scramBox{background:linear-gradient(180deg,#434447 0,#3a3b3e 100%)!important;border-color:#111213!important;color:#ecebe4!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 1px 0 0 rgba(255,255,255,.05),inset 0 -1px 0 rgba(0,0,0,.4),0 1px 3px rgba(0,0,0,.5)!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .coord,.mcr:is(#_#_#_#_#_#_#_#_,*) .pps-npl>small,.mcr:is(#_#_#_#_#_#_#_#_,*) .replegend{color:#e6e4da!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .pp-console :is(.lab,.pn):not(.pp-vsv *){border:0!important;background:none!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) :is(.panel,.sect,.b4p) .seg7{color:#d9f04c}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .anng.anng.anng>span:not(.on){background:linear-gradient(180deg,#1b1b1b,#121212)!important;color:#8f8d86!important;border-color:#4e4d49!important;box-shadow:inset 0 1px 2px #000!important;text-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .b4p .azt.azt>.lab.lab{background:none!important;border:0!important;box-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .brn{background:#26282a!important;border-color:#0c0c0c!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .brn .bt{color:#e6e4da!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .brn .bf i{background:#86ffc8!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) #wOilSt{color:#d9f04c!important}
-/* 盤照明を落とした時 */
-.mcr:is(#_#_#_#_#_#_#_#_,*) body.dim :is(.panel,.sect,#tripBox,.opsec){background:linear-gradient(180deg,#2a2b2d 0,#232426 100%)!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .strip{background:none!important;border-color:transparent!important;box-shadow:none!important}
-/* 警報窓: 出た時は橙・赤に光り、確認するまで点滅(消えた時は黒い窓) */
-.mcr:is(#_#_#_#_#_#_#_#_,*) :is(#alarms,#annunGrid,#almGrid)>:is(.y,.caution,.warn,.on-amber,.act){background:radial-gradient(130% 170% at 50% 45%,#ffd87d 55%,#f2ae3e 100%)!important;color:#111!important;box-shadow:inset 0 0 9px rgba(120,55,0,.3)!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) :is(#alarms,#annunGrid,#almGrid)>:is(.r,.trip,.on-red){background:linear-gradient(180deg,#ff5a48,#e22a1c)!important;color:#fff!important;box-shadow:inset 0 0 9px rgba(120,25,0,.3)!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) :is(#alarms,#annunGrid,#almGrid)>:is(.y,.caution,.warn,.on-amber,.act,.r,.trip,.on-red).blink{animation:mcrAnn 1s steps(1,end) infinite!important}
-@keyframes mcrAnn{50%{opacity:.18}}   /* 色は !important なので、動かすのは濃さ */
 .mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl :is(td,th){padding-left:2px!important;padding-right:2px!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .pps-cells>*>:first-child:not(button,.pps-sel,.pps-box,.ma,svg){background:linear-gradient(180deg,#0a0a0a,#141414)!important;color:#f3f2ec!important;border-color:#8d8f8a!important;box-shadow:0 0 0 1px #000!important;text-shadow:none!important}
+/* 小さい丸・角の灯(各号機のページの .lamp・.bl)の、周りににじむ光を消す */
+.mcr:is(#_#_#_#_#_#_#_#_,*) :is(.lamp,.brn.on .bl){box-shadow:none!important}
+/* 札の色は 2 種類だけ: 番号の札 = 黄(指示計の上の小さい番号も同じ)、見出しの添え札 = クリームの銘板 */
+.mcr:is(#_#_#_#_#_#_#_#_,*) :is(.strip,.rpvp) :is(.stag,.tg){background:#d9a91f!important;color:#141614!important;border:1px solid #8a6b10!important;font-weight:400!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .secthead>.tag:not(.y):not(:first-child){background:#e9e8e0!important;color:#141614!important;border:1px solid #2c2e2b!important;font-weight:400!important}
+/* 系統盤の上のボタンも、ぼけた影を付けない */
+.mcr:is(#_#_#_#_#_#_#_#_,*) #sysBar button{box-shadow:inset 0 1px 0 rgba(255,255,255,.3)!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) #sysBar button:is(.sel,.on){box-shadow:inset 0 0 0 2px #c9a227!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .pp-leg{color:#141614!important}
 /* 指示計: 縦の棒(js/dial.js)・横の帯・小さい棒・調節計・原子炉水位(js/rpvlevel.js)を、7 セグの窓(css/bezel.css)と同じ枠・同じ黒の窓にそろえる(2026-12-26 ユーザーの指示「そこだけ配色が違うのはだめ」)。
  * 棒は LED の素子(3px)が 1 個ずつ点く(素子ごとに点けるのは js/needle.js)。点いていない素子は暗い緑、区切りは窓の黒 */
 .mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em{height:16px!important;border-width:4px 12px!important;border-image:none!important;outline:none!important;box-shadow:none!important;overflow:visible!important;clip-path:inset(-1px)!important;background:linear-gradient(#1b2821,#1b2821) 0 11.4px/100% 5px no-repeat padding-box,#0b0e0b!important}
@@ -76,3 +58,5 @@
 .mcr:is(#_#_#_#_#_#_#_#_,*) :is(.rodbar,.brn .bf)::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 2.1px,#0b0e0b 2.1px 3px)}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .lbar::after{content:"";position:absolute;left:0;right:0;top:7px;bottom:7px;background:repeating-linear-gradient(90deg,transparent 0 2.1px,#0b0e0b 2.1px 3px)}
 .mcr:is(#_#_#_#_#_#_#_#_,*) :is(.rodbar>i,.brn .bf i,.lbar .fill){clip-path:inset(0 calc(100% - round(down,100%,3px)) 0 0)}
+/* 原子炉水位(3号機 72-15)の銘板も、ほかの指示計と同じクリーム */
+.mcr:is(#_#_#_#_#_#_#_#_,*) .rpvp>.slab{background:linear-gradient(180deg,#f4f1e4,#dcd8c6)!important;color:#141614!important;border-color:#2c2e2b!important}

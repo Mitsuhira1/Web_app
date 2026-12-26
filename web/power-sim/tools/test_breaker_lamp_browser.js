@@ -9,7 +9,7 @@ const PL = { bn800: 'bn800Sim', candu6: 'candu6Sim', vver1200: 'vverSim', gthtr3
     const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
     await p.goto(U + pl + '/index.html?ic=rated'); await p.waitForTimeout(3000);
     const read = () => p.evaluate(k => {
-      const h = document.querySelector('#cbLamp').parentElement.querySelector('.pps-pistol');
+      const h = document.querySelector('#cbOn').parentElement.querySelector('.pps-pistol');   // 7号機は、同じ欄に起動装置 SFC の開閉器もある
       return { brk: !!window[k]().getState().brk, red: h.classList.contains('closed'), green: h.classList.contains('open') };
     }, PL[pl]);
     const a = await read();

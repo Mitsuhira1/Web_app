@@ -201,3 +201,4 @@ body.sim-mobile #views.b4 .b4p :is(.pttl,.phead,.secthead,.ptitle):is(#_,*):is(#
 body.sim-mobile #views.b4 .b4p :is(.pttl,.phead,.secthead,.ptitle)>:is(.t,.mp):is(#_,*):is(#_,*):is(#_,*){min-width:max-content !important}
 /* スマホ: 画面より広い表は、前と同じように横へ動かせる */
 body.sim-mobile #views.b4 .b4p .b4m:has(>table):is(#_,*):is(#_,*):is(#_,*){overflow-x:auto;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
+body.sim-mobile #views.b4 .b4p table.b4m:is(#_,*):is(#_,*):is(#_,*){display:block !important;overflow-x:auto;width:100% !important;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}

@@ -1689,5 +1689,16 @@
 "MSIV を閉じたまま昇温を続けると、約 9 時間で SG 圧力が高くなり、原子炉がトリップする。": "If heat-up continues with the MSIVs closed, SG pressure becomes high in about 9 hours and the reactor trips.",
 "約 14 時間": "About 14 hours",
 "弁が閉じた冷態から始める手順に改めた。給水管の水張り、弁の並べ、主蒸気管の暖管を加えた。": "Changed to start from the cold condition with valves closed. Added filling of the feedwater piping, the valve lineup and the main steam line warm-up.",
-"図 8　系統盤の配管操作（主蒸気）": "Fig. 8  Piping operation on the system panel (main steam)"
+"図 8　系統盤の配管操作（主蒸気）": "Fig. 8  Piping operation on the system panel (main steam)",
+"真空破壊弁（25-21）を閉じる。": "Close VAC BRKR (25-21).",
+"抽出弁（24-21）": "LETDOWN VLV (24-21)",
+"図の弁を押して開く。": "Click the valve on the diagram to open it.",
+"55 % まで戻ったら、抽出弁（24-21）を開く。": "When the level returns to 55 %, open the letdown valve (24-21).",
+"MSIV が閉じた。": "An MSIV closed.",
+"真空破壊弁（25-21）": "VAC BRKR (25-21)",
+"真空破壊弁が開いた。": "Vacuum breaker opened.",
+"主蒸気の図（21-21）で MSIV-1〜4 を閉じる。": "On the main steam diagram (21-21), close MSIV-1 to 4.",
+"低い時は抽出弁（24-21）を閉じ、高い時は充填ポンプを「停止」にする。": "If low, close LETDOWN VLV (24-21); if high, press STOP of the charging pump.",
+"充填ポンプ（35-01）が運転していることを確かめ、抽出弁（24-21）を閉じる。": "Check that CHARGING PUMP (35-01) is running and close the letdown valve (24-21).",
+"図の弁を押して閉じる。": "Click the valve on the diagram to close it."
 }

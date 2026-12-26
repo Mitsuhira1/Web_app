@@ -210,7 +210,7 @@
         lamps: [["p1Run", "1次循環", "rd"], ["p2Run", "2次循環", "rd"], ["naOk", "Na温正常", "gn"], ["ahxOn", "AHX 稼働", "am"], ["azAct", "АЗ 作動", "rd"]],
         rightTitle: "Na 弁操作・条件", rightPlate: "31-25",
         secValves: ["na2Iso1", "na2Iso2", "na2Iso3", "naDrn1", "naDrn2", "naDrn3", "ahxV1", "ahxV2", "arSupV", "arVntV"] },
-      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: [], seams: [436, 864],
+      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: ["b7fw", "b7tv", "b7bk"], seams: [436, 864],
         dials: [
           ["msp", "主蒸気圧", { max: 16, major: 4, minor: 4, div: 1, unit: "MPa" }, "MPa", 4, 2],
           ["mst", "主蒸気温度", { max: 600, major: 100, minor: 5, div: 1, unit: "℃" }, "℃", 3],
