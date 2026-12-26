@@ -15,9 +15,7 @@
     ['21-11', '入口ヘッダ', '℃', 200, 320, function (g) { return g.tIn; }, null, 0],
     ['21-12', '出口ヘッダ', '℃', 200, 330, function (g) { return g.tOut; }, 312, 0],
     ['33-11', '1 次 圧力', 'MPa', 6, 12, function (g) { return g.htP; }, 10.3, 2],
-    ['33-12', '加圧器 水位', '%', 0, 100, function (g) { return g.pzrLevel * 100; }, 85, 0],
     ['41-11', '主蒸気 圧力', 'MPa', 0, 6, function (g) { return g.steamP; }, 5.1, 2],
-    ['36-02', 'SG 水位 (平均)', 'm', -2, 2, function (g) { return (g.sgLevel[0] + g.sgLevel[1] + g.sgLevel[2] + g.sgLevel[3]) / 4; }, 0.8, 2],
     ['51-11', '電気出力', 'MW', 0, 800, function (g) { return g.elecMW; }, null, 0]
   ];
   var stripEls = [];
@@ -27,6 +25,9 @@
     row.innerHTML = '<span class="tg">' + s[0] + '</span><span class="lb">' + s[1] + '</span><div class="scale" data-range="' + s[3] + ',' + s[4] + '">' + rz + '<div class="ptr"></div></div><div class="dwin num"><span>0</span><small>' + s[2] + '</small></div>';
     $('strips').appendChild(row); stripEls.push({ ptr: row.querySelector('.ptr'), val: row.querySelector('.dwin span') });
   });
+  // 加圧器・SG 4 基の水位(js/levels.js。3号機の原子炉水位と同じ形)。SG の数字の窓は 4 基の平均
+  PPLev.add($('strips'), 8, [{ key: 'pzr', shape: 'pzr', tag: '33-12', name: '加圧器水位', w: .52, lo: 0, hi: 100, maj: [0, 50, 100], step: 10, red: [null, 85], win: '<div class="dwin num"><span id="lvPzr">0</span><small>%</small></div>' },
+    { key: 'sg', shape: 'sg', tag: '36-02', name: 'SG水位', w: .48, lo: -2, hi: 2, maj: [-2, 0, 2], step: .5, red: [null, 0.8], win: '<div class="dwin num"><span id="lvSg">0</span><small>m</small></div>' }]);
 
   // ---------------- 警報
   var ALARMS = [
@@ -131,13 +132,17 @@
     all.sort(function (a, b) { return a.d - b.d; }); ch = all.slice(0, 380);
   })();
   function drawCore(g) {
+    var col = ch.map(function (c) {
+      var zone = Math.floor((Math.atan2(c.y, c.x) + Math.PI) / (2 * Math.PI) * 7) % 7 + (c.y > 0 ? 7 : 0);
+      var f = (1.08 - 0.42 * Math.pow(c.d / 11, 2)) * (1 - (g.lzcZone[zone % 14] - g.lzc) * 0.6) * g.powerFrac;
+      return f > 0.95 ? '#c25e1e' : f > 0.75 ? '#cf8433' : f > 0.4 ? '#c9b458' : f > 0.05 ? '#8b957f' : '#6d7a86';
+    });
+    if (PPPut.same(cm, [col.join()])) return;   // 色が変わった時だけ描き直す(380 本を毎フレーム塗り直していた)
     var w = cm.width, h = cm.height; cx.fillStyle = '#565b54'; cx.fillRect(0, 0, w, h);
     var sc = 7.6;
     cx.strokeStyle = '#8a9096'; cx.lineWidth = 2; cx.beginPath(); cx.arc(w / 2, h / 2, 11.4 * sc, 0, 6.3); cx.stroke();
-    ch.forEach(function (c) {
-      var zone = Math.floor((Math.atan2(c.y, c.x) + Math.PI) / (2 * Math.PI) * 7) % 7 + (c.y > 0 ? 7 : 0);
-      var f = (1.08 - 0.42 * Math.pow(c.d / 11, 2)) * (1 - (g.lzcZone[zone % 14] - g.lzc) * 0.6) * g.powerFrac;
-      cx.fillStyle = f > 0.95 ? '#c25e1e' : f > 0.75 ? '#cf8433' : f > 0.4 ? '#c9b458' : f > 0.05 ? '#8b957f' : '#6d7a86';
+    ch.forEach(function (c, i) {
+      cx.fillStyle = col[i];
       cx.fillRect(w / 2 + c.x * sc - sc * 0.4, h / 2 + c.y * sc * 0.72 - sc * 0.3, sc * 0.8, sc * 0.6);
     });
   }
@@ -163,9 +168,10 @@
     PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 4 : 1)); PPPut.T($('wLr'), fmt(g.logRate, 2));
     PPPut.T($('wRho'), fmt(g.rhoMk.total, 2)); PPPut.T($('wXe'), fmt(g.xeRel, 2));
     var adj = g.adjBank.reduce(function (a, b) { return a + b; }, 0) / 7, mca = g.mca.reduce(function (a, b) { return a + b; }, 0) / 4;
-    $('barLZC').style.width = (g.lzc * 100) + '%'; $('barADJ').style.width = (adj * 100) + '%'; $('barMCA').style.width = (mca * 100) + '%';
-    $('barS1').style.width = (g.sds1 * 100) + '%'; $('barS2').style.width = (g.sds2 * 100) + '%';
-    STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; PPPut.T(stripEls[i].val, fmt(v, s[7])); });
+    PPLev.set({ pzr: [g.pzrLevel * 100], sg: g.sgLevel }); PPPut.T($('lvPzr'), fmt(g.pzrLevel * 100, 0)); PPPut.T($('lvSg'), fmt((g.sgLevel[0] + g.sgLevel[1] + g.sgLevel[2] + g.sgLevel[3]) / 4, 2));
+    PPPut.S($('barLZC'), 'width', PPPut.P((g.lzc * 100))); PPPut.S($('barADJ'), 'width', PPPut.P((adj * 100))); PPPut.S($('barMCA'), 'width', PPPut.P((mca * 100)));
+    PPPut.S($('barS1'), 'width', PPPut.P((g.sds1 * 100))); PPPut.S($('barS2'), 'width', PPPut.P((g.sds2 * 100)));
+    STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
     g.pumpOn.forEach(function (o, i) { pumpBtns(pEls[i].b, o, g.pumpRpm[i], sim.def.pumpRpmRated); PPPut.T(pEls[i].val, fmt(g.pumpRpm[i])); });
@@ -190,7 +196,7 @@
   function loop(now) {
     var dt = Math.min(0.5, (now - last) / 1000); last = now;
     if (rate > 0) { sim.step(dt, rate); simT = sim.t; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ at: g.t, n: g.powerFrac * 100, t: g.tOut, p: g.steamP }); if (hist.length > 300) hist.shift(); } }
-    render(); requestAnimationFrame(loop);
+    if (PPPut.due(now)) render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 })();

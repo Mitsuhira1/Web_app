@@ -393,7 +393,7 @@
     $$('[data-bv]', viewEl).forEach(function (el) { var k = el.dataset.bv; if (k in V) setTxt(el, fmt(V[k][0], V[k][1])); });
     $$('[data-bm]', viewEl).forEach(function (el) {
       var k = el.dataset.bm, bar = el.parentNode, rg = (bar.dataset.range || '0,100').split(',').map(Number);
-      if (k in V) el.style.left = (clamp((V[k][0] - rg[0]) / (rg[1] - rg[0]), 0, 1) * 100).toFixed(1) + '%';
+      if (k in V) PPPut.S(el, 'left', PPPut.P(clamp((V[k][0] - rg[0]) / (rg[1] - rg[0]), 0, 1) * 100));
     });
     var O = flags(bs);
     $$('[data-bo]', viewEl).forEach(function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });

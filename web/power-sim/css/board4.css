@@ -72,7 +72,7 @@ body:not(.sim-mobile) #views.b4{display:flex;flex-flow:column wrap;align-content
 #views.b4 .b4p #tilesC .tile:is(#_,*):is(#_,*){line-height:1.25;overflow:hidden}
 /* 調節計: 並んだ部品の高さまで伸びる */
 #views.b4 .b4p .ma.b4m:is(#_,*):is(#_,*){width:auto;height:178px}
-#views.b4 .b4p .ma.b4m>:is(.ma-tag,.ma-mw,.ma-row){align-self:center}
+#views.b4 .b4p .ma.b4m>:is(.ma-tag,.ma-bd){align-self:center}
 #views.b4 .b4p .f4:is(#_,*):is(#_,*){display:flex;justify-content:space-between;gap:4px}
 /* 記録・保守 */
 #views.b4 .b4p .pttl:has(>button):is(#_,*):is(#_,*){height:40px}

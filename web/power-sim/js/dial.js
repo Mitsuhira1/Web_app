@@ -124,6 +124,7 @@ var dialRo=window.ResizeObserver?new ResizeObserver(function(es){
   es.forEach(function(e){
     var svg=e.target, d=svg&&svg._ppd; if(!d)return;
     var w=e.contentRect?e.contentRect.width:svg.clientWidth;
+    d.vis=svg.getClientRects().length>0;   // 見えているかはここで覚え、毎フレーム測らない(2026-12-26)
     if(w<=0){d.hid=true;d.vel=0;var ix=live.indexOf(d);if(ix>=0)live.splice(ix,1);}
   });
 }):null;
@@ -174,7 +175,7 @@ function set(svg,v){
 }
 function flush(){
   var p=pend,vis=new Map(),i; pend=[];
-  for(i=0;i<p.length;i+=3)if(!vis.has(p[i]))vis.set(p[i],p[i].getClientRects().length>0);
+  for(i=0;i<p.length;i+=3)if(!vis.has(p[i]))vis.set(p[i],p[i+1].vis!=null?p[i+1].vis:p[i].getClientRects().length>0);
   for(i=0;i<p.length;i+=3)apply(p[i+1],p[i+2],vis.get(p[i]));
 }
 function apply(d,tg,vis){
@@ -200,6 +201,7 @@ function snap(root){
   for(i=0;i<svgs.length;i++){
     var d=svgs[i]._ppd; if(!d)continue;
     var vis=svgs[i].getClientRects().length>0;
+    if(dialRo)d.vis=vis;
     if(d.cur!=null){
       d.cur=d.target; d.vel=0; d.hid=!vis;
       d.last=Math.round(d.target*10)/10;

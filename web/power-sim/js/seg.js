@@ -14,7 +14,13 @@
  *   - タグ等の識別子（PIC-201、AZ-5 等）は変換せずテキストのまま残す
  *
  * 動作: .num/.dig 要素を走査して数値ランを SVG に置換する。
- * 値の更新は MutationObserver で検出して再描画する（rAF スロットル）。
+ * 値の更新は MutationObserver で検出して再描画する。
+ * 軽量化(2026-12-26): 1 つの値は「点いた所」「消えた所」の 2 本の path だけで描く(前は 1 桁ごとに 7 つの use)。
+ * 一度数字にした要素は、次に textContent / innerHTML で書かれた時に作り直さず、変わった path と読み上げ用の字だけを書き換える
+ * (patch。作り直すと、CSS の :has() のために値が 1 つ変わるたびに盤全体の見た目が計算し直されていた)。
+ * ページごとの違いは、このファイルより先に window.PPSegCfg で渡す(8〜10号機):
+ *   sel … 数字にする要素、sel2 … 警報の表の中を除いて数字にする要素、svg:false … 図の <text> は扱わない、
+ *   dash:false … 数字の無い「---」はそのまま、rej … 数字にしない子、bySel … 桁数を sel の要素ごとに覚える
  * 系統図の SVG <text> はオーバーレイ層で描画し、元テキストは隠す
  * （.seg7src）。言語切替からは data-nolang で除外される。
  * window.PPSeg.apply() は互換用 API（全走査を実行する）。
@@ -23,66 +29,54 @@
 (function(){
 "use strict";
 var NS="http://www.w3.org/2000/svg";
-var SEL=".num,.dig";
-var SVG_ID_ONLY=false;
+var CFG=window.PPSegCfg||{}, ALM=",table.alm td,.almhist td,#almHistBody td";
+var SEL=CFG.sel||".num,.dig", MAIN=CFG.sel2?SEL:null, REJ=CFG.rej||("small,.unit,.seg7,.seg7sr,script,style"+(CFG.sel?"":ALM));
+if(CFG.sel2)SEL+=","+CFG.sel2;
 /* segment geometry: digit cell 10 x 18, hexagonal segments, thickness 1.9, full-height vertical bars */
-function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+yc+" 7.7,"+(yc+0.95)+" 2.3,"+(yc+0.95);}
-function vs(xc,y1,y2){return xc+","+y1+" "+(xc+0.95)+","+(y1+0.95)+" "+(xc+0.95)+","+(y2-0.95)+" "+xc+","+y2+" "+(xc-0.95)+","+(y2-0.95)+" "+(xc-0.95)+","+(y1+0.95);}
-var SEGP={A:hs(0.95),G:hs(9),D:hs(17.05),F:vs(0.95,1.45,8.55),B:vs(9.05,1.45,8.55),E:vs(0.95,9.45,16.55),C:vs(9.05,9.45,16.55)};
+function hs(yc){return [1.35,yc,2.3,yc-0.95,7.7,yc-0.95,8.65,yc,7.7,yc+0.95,2.3,yc+0.95];}
+function vs(xc,y1,y2){return [xc,y1,xc+0.95,y1+0.95,xc+0.95,y2-0.95,xc,y2,xc-0.95,y2-0.95,xc-0.95,y1+0.95];}
+var SEGP={A:hs(0.95),G:hs(9),D:hs(17.05),F:vs(0.95,1.45,8.55),B:vs(9.05,1.45,8.55),E:vs(0.95,9.45,16.55),C:vs(9.05,9.45,16.55),
+  P:[5,5,5.95,5.95,5.95,12.05,5,13,4.05,12.05,4.05,5.95],t:[2.45,15.5,3.15,16,1.75,18,1.05,17.4]};
+var CIR={o:[1.75,16.4,1.35],c:[1.75,14.8,1.25],1:[1.75,6,1.25],2:[1.75,12,1.25]};
 var DIGM={"0":"ABCDEF","1":"BC","2":"ABGED","3":"ABGCD","4":"FGBC","5":"AFGCD","6":"AFGEDC","7":"ABC","8":"ABCDEFG","9":"ABCDFG"};
 var ADV={ghost:11.4,d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
 var GHOST="0.09";
-function ensureDefs(){
+function ensureDefs(){   /* 字の幅を測るための見えない <text>(図の <text> を数字にする時だけ使う) */
   if(document.getElementById("seg7defs"))return;
   var s=document.createElementNS(NS,"svg");
   s.setAttribute("id","seg7defs"); s.setAttribute("aria-hidden","true");
   s.style.cssText="position:absolute;width:0;height:0;overflow:hidden";
-  var defs=document.createElementNS(NS,"defs");
-  function pol(id,pts){var p=document.createElementNS(NS,"polygon");p.setAttribute("id",id);p.setAttribute("points",pts);defs.appendChild(p);}
-  function cir(id,cx,cy,r){var c=document.createElementNS(NS,"circle");c.setAttribute("id",id);c.setAttribute("cx",cx);c.setAttribute("cy",cy);c.setAttribute("r",r);defs.appendChild(c);}
-  for(var k in SEGP) pol("seg7"+k,SEGP[k]);
-  pol("seg7P","5,5.0 5.95,5.95 5.95,12.05 5,13.0 4.05,12.05 4.05,5.95");
-  cir("seg7dot",1.75,16.4,1.35);
-  cir("seg7cdot",1.75,14.8,1.25);
-  pol("seg7ct","2.45,15.5 3.15,16.0 1.75,18.0 1.05,17.4");
-  cir("seg7c1",1.75,6.0,1.25);
-  cir("seg7c2",1.75,12.0,1.25);
-  s.appendChild(defs);
   var sc=document.createElementNS(NS,"text"); sc.setAttribute("id","seg7scratch"); sc.setAttribute("x","0"); sc.setAttribute("y","-50");
   s.appendChild(sc);
   document.body.appendChild(s);
 }
-function use(id,fill,ghost){
-  var u=document.createElementNS(NS,"use");
-  u.setAttribute("href","#"+id);
-  u.setAttribute("fill",fill);
-  if(ghost)u.setAttribute("fill-opacity",GHOST);
-  return u;
+/* 部品 id(SEGP・CIR)を横に x ずらした path の字。同じ物は使い回す */
+var shp={};
+function shape(id,x){
+  var k=id+x, r=shp[k], q, i; if(r)return r;
+  function n(v){return +v.toFixed(3);}
+  if((q=CIR[id]))r="M"+n(q[0]-q[2]+x)+" "+q[1]+"a"+q[2]+" "+q[2]+" 0 1 1 "+2*q[2]+" 0a"+q[2]+" "+q[2]+" 0 1 1 "+-2*q[2]+" 0z";
+  else{q=SEGP[id];r="";for(i=0;i<q.length;i+=2)r+=(i?"L":"M")+n(q[i]+x)+" "+n(q[i+1]);r+="z";}
+  return shp[k]=r;
 }
-function digitGroup(ch,fill){
-  var g=document.createElementNS(NS,"g");
-  var on=DIGM[ch]||"";
-  var letters="ABCDEFG";
-  for(var i=0;i<7;i++){
-    var L=letters[i];
-    g.appendChild(use("seg7"+L,fill,on.indexOf(L)<0));
-  }
-  return g;
+var LIT={minus:"G",plus:"GP",pm:"GPD",dot:"o",colon:"12",comma:"ct"};
+/* 並んだ桁 → [点いた所, 消えた所] の path の字 */
+function paths(cells,x0){
+  var on="",off="",x=x0||0;
+  cells.forEach(function(c){
+    var L=c.k==="d"?DIGM[c.v]||"":c.k==="ghost"?"":LIT[c.k]||"", i, A="ABCDEFG";
+    for(i=0;i<L.length;i++)on+=shape(L[i],x);
+    if(c.k==="d"||c.k==="ghost"||c.k==="minus")for(i=0;i<7;i++)if(L.indexOf(A[i])<0)off+=shape(A[i],x);
+    x+=ADV[c.k]||5.6;
+  });
+  return [on,off];
 }
-function cellGroup(cell,fill){
-  var g=document.createElementNS(NS,"g");
-  if(cell.k==="d") return digitGroup(cell.v,fill);
-  if(cell.k==="ghost") return digitGroup("",fill);   /* 使っていない桁: 全部消えたセグメント */
-  if(cell.k==="minus"){ g.appendChild(use("seg7G",fill,false)); 
-    var letters="ABCDEF"; for(var i=0;i<6;i++) g.appendChild(use("seg7"+letters[i],fill,true));
-    return g; }
-  if(cell.k==="plus"){ g.appendChild(use("seg7G",fill,false)); g.appendChild(use("seg7P",fill,false)); return g; }
-  if(cell.k==="pm"){ g.appendChild(use("seg7G",fill,false)); g.appendChild(use("seg7P",fill,false)); g.appendChild(use("seg7D",fill,false)); return g; }
-  if(cell.k==="dot"){ g.appendChild(use("seg7dot",fill,false)); return g; }
-  if(cell.k==="colon"){ g.appendChild(use("seg7c1",fill,false)); g.appendChild(use("seg7c2",fill,false)); return g; }
-  if(cell.k==="comma"){ g.appendChild(use("seg7cdot",fill,false)); g.appendChild(use("seg7ct",fill,false)); return g; }
-  return g; /* space: empty */
+function pathEl(d,fill,ghost){
+  var p=document.createElementNS(NS,"path");
+  p.setAttribute("d",d); p.setAttribute("fill",fill); if(ghost)p.setAttribute("fill-opacity",GHOST);
+  p._d=d; return p;
 }
+function setD(p,d){if(p._d!==d){p._d=d;p.setAttribute("d",d);}}
 /* tokenizer: splits a string into text runs and segment cells */
 function isD(c){return c>="0"&&c<="9";}
 function tokenize(str){
@@ -182,66 +176,122 @@ function padCells(cells,host,idx){
   while(left>=ADV.d-1e-6){lead.push({k:"ghost",v:""});left-=ADV.d;}
   return {cells:lead.concat(out),extra:left};
 }
+function sizeSVG(svg,vbW){
+  vbW=Math.round(vbW*1000)/1000;   // 足し算の端数だけの違いで書き直さない
+  if(svg._w===vbW)return; svg._w=vbW;
+  svg.setAttribute("viewBox","-1.6 -0.4 "+vbW+" 18.8");
+  svg.style.width=(vbW/18.8*1.03)+"em";
+}
 function buildInlineSVG(cells,extra){
-  var total=runWidth(cells)+(extra||0);
-  var vbW=total+1.9, vbH=18.8;
-  var svg=document.createElementNS(NS,"svg");
+  var svg=document.createElementNS(NS,"svg"), d=paths(cells,extra);
   svg.setAttribute("class","seg7");
-  svg.setAttribute("viewBox","-1.6 -0.4 "+vbW+" "+vbH);
   svg.setAttribute("aria-hidden","true");
-  svg.style.width=(vbW/vbH*1.03)+"em";
+  sizeSVG(svg,runWidth(cells)+(extra||0)+1.9);
   svg.style.height="1.03em";
   var g=document.createElementNS(NS,"g");
   g.setAttribute("transform","skewX(-4)");
-  var x=extra||0;
-  cells.forEach(function(c){
-    if(c.k!=="space"){
-      var cg=cellGroup(c,"currentColor");
-      cg.setAttribute("transform","translate("+x+",0)");
-      g.appendChild(cg);
-    }
-    x+=ADV[c.k]||5.6;
-  });
+  g.appendChild(svg._off=pathEl(d[1],"currentColor",true));
+  g.appendChild(svg._on=pathEl(d[0],"currentColor",false));
   svg.appendChild(g);
   return svg;
 }
+function langKey(){var h=document.documentElement;return h.lang+"|"+h.getAttribute("data-plang");}
+function capHost(p){return CFG.bySel?p&&p.closest(SEL):p;}
 function convertTextNode(node){
   var str=node.nodeValue;
-  if(!str||(!/\d/.test(str)&&!/--/.test(str)))return;
+  if(!str||(!/\d/.test(str)&&(CFG.dash===false||!/--/.test(str))))return;
   var runs=runsOf(str);
   if(!runs.some(function(r){return r.seg&&r.convert;}))return;
   var frag=document.createDocumentFragment();
-  var host=node.parentElement, ri=0;   /* 値を書き換える要素ごとに桁数を覚える */
+  var par=node.parentElement, host=capHost(par), ri=0;   /* 値を書き換える要素ごとに桁数を覚える */
+  var rec={runs:runs,segs:[],first:null,n:0,lang:langKey()}, head=node===par.firstChild;
   runs.forEach(function(r){
     if(r.pre)frag.appendChild(document.createTextNode(r.pre));
     if(r.seg&&r.convert){
       var sr=document.createElement("span");
       sr.className="seg7sr";
       sr.setAttribute("data-nolang","");
-      sr.textContent=r.v;
+      var tx=sr.appendChild(document.createTextNode(r.v));
       frag.appendChild(sr);
-      var pc=padCells(r.cells,host,ri++);
-      frag.appendChild(buildInlineSVG(pc.cells,pc.extra));
+      var pc=padCells(r.cells,host,ri++), svg=buildInlineSVG(pc.cells,pc.extra);
+      frag.appendChild(svg); rec.segs.push({tx:tx,svg:svg});
     }
-    else if(r.seg) frag.appendChild(document.createTextNode(r.v));
     else frag.appendChild(document.createTextNode(r.v));
     if(r.post)frag.appendChild(document.createTextNode(r.post));
   });
+  rec.first=frag.firstChild; rec.last=frag.lastChild;
   node.parentNode.replaceChild(frag,node);
+  par._sg=head?rec:null; hook(par);
+}
+/* ---- 作り直さない書き換え ----
+ * 数字にした要素の textContent・innerHTML の書き込みを受け取り、数字だけが変わる時は path と読み上げ用の字だけを直す。
+ * 形が変わる時(数字以外の字・単位・子の数・言葉が違う)は、今までどおりそのまま書いて、作り直しに任せる。 */
+var DT=Object.getOwnPropertyDescriptor(Node.prototype,"textContent"), DH=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
+function sameRuns(a,b){
+  if(a.length!==b.length)return false;
+  for(var i=0;i<a.length;i++){
+    var p=a[i],q=b[i]; if(!p.seg!==!q.seg||(p.pre||"")!==(q.pre||"")||(p.post||"")!==(q.post||""))return false;
+    if(p.seg?(!p.convert!==!q.convert||(!p.convert&&p.v!==q.v)):p.v!==q.v)return false;
+  }
+  return true;
+}
+function patch(el,str,rest){
+  var rec=el._sg;
+  if(CFG.dash===false&&!/\d/.test(str))return false;   // このページでは「---」は字のまま
+  if(!rec||rec.first!==el.firstChild||rec.last.parentNode!==el||rec.lang!==langKey())return false;
+  if(!rest){if(rec.last!==el.lastChild)return false;}
+  else{
+    if(el._sgRest!==rest||rec.last===el.lastChild)return false;
+    if(rec.alone==null)rec.alone=el.querySelectorAll("svg.seg7").length===rec.segs.length;   // 残り(単位)の中にも数字がある時は使わない
+    if(!rec.alone||(rec.n&&rec.n!==el.childNodes.length))return false;
+  }
+  if(!rec.n)rec.n=el.childNodes.length;
+  var runs=runsOf(str); if(!sameRuns(rec.runs,runs))return false;
+  var host=capHost(el), i=0;
+  runs.forEach(function(r){
+    if(!r.seg||!r.convert)return;
+    var g=rec.segs[i], pc=padCells(r.cells,host,i++), d=paths(pc.cells,pc.extra);
+    sizeSVG(g.svg,runWidth(pc.cells)+(pc.extra||0)+1.9);
+    setD(g.svg._on,d[0]); setD(g.svg._off,d[1]);
+    if(g.tx.data!==r.v)g.tx.data=r.v;
+  });
+  rec.runs=runs; return true;
+}
+function hook(el){
+  if(el._sgHook)return; el._sgHook=true;
+  Object.defineProperty(el,"textContent",{configurable:true,get:function(){return DT.get.call(this);},
+    set:function(v){var s=v==null?"":String(v); if(s&&patch(this,s,""))return; this._sgRest=null; DT.set.call(this,v);}});
+  Object.defineProperty(el,"innerHTML",{configurable:true,get:function(){return DH.get.call(this);},
+    set:function(v){
+      var s=v==null?"":String(v), i=s.indexOf("<"), t=i<0?s:s.slice(0,i), rest=i<0?"":s.slice(i);
+      if(t&&t.indexOf("&")<0&&patch(this,t,rest))return;
+      this._sgRest=rest; DH.set.call(this,v);
+    }});
 }
 function convertHTML(el){
   if(el.classList&&el.classList.contains("tg"))return;
+  var rej=MAIN&&!el.matches(MAIN)?REJ+ALM:REJ;
   var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement; if(!p)return NodeFilter.FILTER_REJECT;
-    if(p.closest("small,.unit,.seg7,.seg7sr,script,style,table.alm td,.almhist td,#almHistBody td"))return NodeFilter.FILTER_REJECT;
+    if(p.closest(rej))return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT;
   }});
   var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
   nodes.forEach(convertTextNode);
 }
 /* ---- SVG <text> overlay ---- */
-var svgRecs=new WeakMap();
+var svgRecs=new WeakMap(), wMemo=new Map();   /* 測った字の幅は覚えておく(測るたびに画面の配置を計算し直させて重い)。書体が読み込まれたら忘れる */
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",function(){wMemo.clear();});
 function measure(txt,ff,fs,fw,ls){
+  var k=[txt,ff,fs,fw,ls].join("|"), v=wMemo.get(k);
+  if(v==null){v=measure1(txt,ff,fs,fw,ls); if(wMemo.size>4000)wMemo.clear(); wMemo.set(k,v);}
+  return v;
+}
+function lookOf(el){   /* 図の <text> の置き場所・見た目を決めている物 */
+  var p=el.parentNode, a=["x","y","fill","font-size","text-anchor","style","class"].map(function(k){return el.getAttribute(k);});
+  return a.concat(p&&p.getAttribute?[p.getAttribute("class"),p.getAttribute("fill"),p.getAttribute("style")]:[],langKey()).join("|");
+}
+function measure1(txt,ff,fs,fw,ls){
   var sc=document.getElementById("seg7scratch");
   if(!sc)return txt.length*fs*0.6;
   sc.setAttribute("font-family",ff); sc.setAttribute("font-size",fs);
@@ -254,7 +304,7 @@ function measure(txt,ff,fs,fw,ls){
   return w>0?w:txt.length*fs*0.6;
 }
 function convertSVG(el){
-  if(SVG_ID_ONLY&&!el.getAttribute("id"))return;
+  if(CFG.svg===false)return;
   var str=el.textContent||"";
   var rec=svgRecs.get(el);
   if(rec&&rec.str===str)return;
@@ -266,6 +316,14 @@ function convertSVG(el){
   if(!runs.some(function(r){return r.seg&&r.convert;})){
     if(rec){rec.layer.remove(); svgRecs.delete(el); el.classList.remove("seg7src");}
     return;
+  }
+  /* 数字だけが変わり、幅も同じ時は path だけを直す */
+  if(rec&&rec.layer.parentNode===el.parentNode&&sameRuns(rec.runs,runs)&&rec.look===lookOf(el)){
+    var sg=runs.filter(function(r){return r.seg&&r.convert;});
+    if(sg.every(function(r,i){return runWidth(r.cells)===rec.segs[i].w;})){
+      sg.forEach(function(r,i){var d=paths(r.cells,0),q=rec.segs[i];setD(q.on,d[0]);setD(q.off,d[1]);});
+      rec.str=str; rec.runs=runs; return;
+    }
   }
   var cs=getComputedStyle(el);
   var fs=parseFloat(el.getAttribute("font-size")||cs.fontSize)||12;
@@ -294,20 +352,13 @@ function convertSVG(el){
   layer.setAttribute("data-nolang","");
   layer.setAttribute("aria-hidden","true");
   layer.setAttribute("pointer-events","none");
-  var cx=startX;
+  var cx=startX, segs=[];
   items.forEach(function(it){
     if(it.seg){
       var g=document.createElementNS(NS,"g");
       g.setAttribute("transform","translate("+cx+","+(Y-fs)+") skewX(-4) scale("+s+")");
-      var x=0;
-      it.cells.forEach(function(c){
-        if(c.k!=="space"){
-          var cg=cellGroup(c,fill);
-          cg.setAttribute("transform","translate("+x+",0)");
-          g.appendChild(cg);
-        }
-        x+=ADV[c.k]||5.6;
-      });
+      var d=paths(it.cells,0), q={w:runWidth(it.cells),off:pathEl(d[1],fill,true),on:pathEl(d[0],fill,false)};
+      g.appendChild(q.off); g.appendChild(q.on); segs.push(q);
       layer.appendChild(g);
     }else{
       var t=document.createElementNS(NS,"text");
@@ -324,7 +375,7 @@ function convertSVG(el){
   if(rec)rec.layer.remove();
   el.parentNode.insertBefore(layer,el.nextSibling);
   el.classList.add("seg7src");
-  svgRecs.set(el,{str:str,layer:layer});
+  svgRecs.set(el,{str:str,layer:layer,runs:runs,segs:segs,look:lookOf(el)});
 }
 var busy=false;
 function convertOne(el){
@@ -347,6 +398,7 @@ function onMut(records){
     var targets=new Set();
     for(var i=0;i<records.length;i++){
       var rec=records[i], t=rec.target;
+      if(rec.type==="characterData"&&t.parentNode&&t.parentNode.className==="seg7sr")continue;   // patch で直した字
       var el=t&&t.nodeType===1?t:(t?t.parentElement:null);
       if(el){
         if(el.matches&&el.matches(SEL)) targets.add(el);

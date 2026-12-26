@@ -454,7 +454,7 @@
     SD2.forEach(function (row, k) { V[row[2]] = fmt(t2[k], d2[k]) + ' ' + u2[k]; });
     PPSHold.nums(sim, V);
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
-    [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) el.style.left = clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100).toFixed(1) + '%'; });
+    [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) PPPut.S(el, 'left', PPPut.P(clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100))); });
     var br = sim.__mkr || 0.0003;
     var O = {
       g10I: g.rodTarget ? g.rodTarget[9] < g.rod[9] - 0.001 : false, g10O: g.rodTarget ? g.rodTarget[9] > g.rod[9] + 0.001 : false, sqI: sim._seq < 0, sqO: sim._seq > 0,

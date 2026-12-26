@@ -564,7 +564,7 @@
       fgdPh: clamp((aq.fgd.slurryPh - 3.5) / 3.7 * 100, 0, 100), gypTph: clamp(aq.fgd.gypsumTph / 20 * 100, 0, 100),
       noxAux: clamp(aq.scr.noxOutPpm / 100 * 100, 0, 100), soxAux: clamp(aq.fgd.soxOutPpm / 60 * 100, 0, 100), dustAux: clamp(aq.esp.dustOutMgM3 / 25 * 100, 0, 100)
     };
-    $$('[data-bm]', viewEl).forEach(function (el) { var k = el.dataset.bm; if (k in M) el.style.left = clamp(M[k], 0, 100).toFixed(1) + '%'; });
+    $$('[data-bm]', viewEl).forEach(function (el) { var k = el.dataset.bm; if (k in M) PPPut.S(el, 'left', PPPut.P(clamp(M[k], 0, 100))); });
 
     var ff = st.fans || { fdfA: false, fdfB: false, idfA: false, idfB: false };
     var is1e = st.feedMode === '1element' || st.feedMode === '1e';
@@ -623,12 +623,9 @@
     if (PPBoard4.seen('view-coal')) {
       var mtb = $('#millTblBody');
       if (mtb) {
-        PPPut.H(mtb, mills.map(function (m) {
-          return '<tr><td>' + m.id + '</td><td class="numv">' + (m.run ? '運転' : '停止') + '</td>'
-            + '<td class="numv">' + fmt(m.feederPct, 0) + '</td>'
-            + '<td class="numv">' + fmt(m.outTempC, 0) + '</td>'
-            + '<td class="numv">' + fmt(m.flamePct, 0) + '</td></tr>';
-        }).join(''));
+        PPPut.tbl(mtb, ['', 'numv', 'numv', 'numv', 'numv'], mills.map(function (m) {
+          return [m.id, m.run ? '運転' : '停止', [m.feederPct, 0], [m.outTempC, 0], [m.flamePct, 0]];
+        }));
       }
       drawTrend($('#trendDraftC'), [
         { get: function (p) { return p.draft; },   lo: -400, hi: 300, dec: 0, unit: 'Pa',  color: '#b8321f' },

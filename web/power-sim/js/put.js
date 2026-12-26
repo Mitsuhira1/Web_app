@@ -4,6 +4,10 @@
  *   T(要素, 文字) … textContent   H(要素, HTML) … innerHTML   C(要素, class) … className   F(桁) … 桁区切りの数字の書式(使い回す)
  * T・H は「前に書いた元の文字」と比べる(窓の中身は js/seg.js が 7 セグの絵に、js/i18n-page.js が訳に置き換えるので、今の中身とは比べられない)。
  * 同じ要素を、この部品とほかの書き方の両方で書かない。
+ *   S(要素, 項目, 値) … style。針・棒の位置は 0.1% まで(P)にして、動いた時だけ書く
+ *   due(時刻) … 盤への書き写しを 1 秒に約 30 回までにする(計算は毎フレーム進める。144Hz の画面でも同じ)
+ *   seen(要素) … 画面に出ているか(幅があるか)。大きさが変わった時に知らせてもらい、毎フレーム測らない(測ると配置の計算が走る)
+ *   rows(配列, 関数) … 記録を書き直した物を使い回す(毎回作ると、same が「変わった」と見て描き直してしまう)
  *   same(canvas, 鍵の配列) … 記録計用。前に描いた時と鍵が全部同じなら true(描き直さなくてよい)。字の形が読み込まれた時は false に戻す */
 (function () {
   'use strict';
@@ -31,7 +35,17 @@
       plan(1000);
     }).observe(document.body, { childList: true, subtree: true });
   }
+  var last = -1e9, memo = new WeakMap(), vis = new WeakMap();
+  var ro = window.ResizeObserver ? new ResizeObserver(function (L) { L.forEach(function (e) { vis.set(e.target, e.target.getClientRects().length > 0); }); }) : null;
   window.PPPut = {
+    S: function (el, k, v) { var o = el._ppS || (el._ppS = {}); if (o[k] !== v) { o[k] = v; el.style[k] = v; } },
+    P: function (v) { return Math.round(v * 10) / 10 + '%'; },
+    due: function (now) { if (now >= last && now - last < 30) return false; last = now; return true; },
+    seen: function (el) {
+      var v = vis.get(el); if (v != null) return v;
+      v = el.getClientRects().length > 0; if (ro) { vis.set(el, v); ro.observe(el); } return v;
+    },
+    rows: function (a, f) { return a.map(function (r) { var o = memo.get(r); if (!o) memo.set(r, o = f(r)); return o; }); },
     // 操作が効かなかった時: 盤に文は出さず、理由を運転の記録に残して注意音だけ鳴らす(実物の盤にない浮き出しの文は使わない。2026-12-24)
     blocked: function (bop, msg) {
       try {
@@ -55,6 +69,24 @@
     watch: watch,
     T: function (el, s) { s = String(s); if (el._ppT !== s || el._ppL !== lang) { el._ppT = s; el._ppL = lang; el.textContent = s; } },
     H: function (el, s) { if (el._ppH !== s || el._ppL !== lang) { el._ppH = s; el._ppL = lang; el.innerHTML = s; } },
+    /* 表(4 ループ個別監視など): rows = [[欄, …], …]。欄は文字か [値, 小数の桁]。cls = 列ごとの class
+     * 計算機の表示と同じで 1 秒ごとに書く。毎コマ書くと、値が丸めの境目にある時に下の桁が細かく往復する(2026-12-26 ユーザーの指摘「この計器が荒ぶる」)。
+     * 数字は、出ている値から 0.8 目より離れた時だけ替える(境目で往復しない) */
+    tbl: function (tb, cls, rows) {
+      var now = performance.now(); if (tb._ppAt && now - tb._ppAt < 1000 && tb._ppL === lang) return;
+      var L = tb._ppL !== lang; tb._ppAt = now; tb._ppL = lang;
+      while (tb.rows.length < rows.length) { var tr = tb.insertRow(); cls.forEach(function (c) { var td = tr.insertCell(); if (c) td.className = c; }); }
+      rows.forEach(function (r, i) {
+        r.forEach(function (v, j) {
+          var td = tb.rows[i].cells[j], t = v;
+          if (typeof v === 'object') {
+            if (td._ppV != null && Math.abs(v[0] - td._ppV) < 0.8 * Math.pow(10, -v[1])) t = td._ppT;
+            else { var n = isFinite(v[0]) ? +(+v[0]).toFixed(v[1]) + 0 : null; t = n === null ? '---' : window.PPPut.F(v[1]).format(n); td._ppV = n; }
+          } else td._ppV = null;
+          if (td._ppT !== t || L) { td._ppT = t; td.textContent = t; }
+        });
+      });
+    },
     C: function (el, s) { if (el.className !== s) el.className = s; },
     F: function (d) { return nf[d] || (nf[d] = new Intl.NumberFormat('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d })); },
     same: function (cv, key) {

@@ -662,7 +662,7 @@
       rcwT: clamp(sf.rcwTempC / 80 * 100, 0, 100),
       rbDp: clamp((sg.rbDpPa + 200) / 200 * 100, 0, 100), sgtsDp: clamp(sg.hepaDpKPa / 2.5 * 100, 0, 100), stkRad: clamp(og.stackRad / 10 * 100, 0, 100)
     };
-    $$('[data-bm]', viewEl).forEach(function (el) { var k = el.dataset.bm; if (k in M) el.style.left = clamp(M[k], 0, 100).toFixed(1) + '%'; });
+    $$('[data-bm]', viewEl).forEach(function (el) { var k = el.dataset.bm; if (k in M) PPPut.S(el, 'left', PPPut.P(clamp(M[k], 0, 100))); });
 
     var why = nis.rodBlockWhy || [];
     var rcOn = st.recircPumpOn || [false, false], rcFast = st.recircPumpFast || [false, false];
@@ -736,13 +736,9 @@
       var ltb = $('#loopTblBody');
       if (ltb) {
         var rOn = st.recircPumpOn || [false, false], rFs = st.recircPumpFast || [false, false];
-        PPPut.H(ltb, [0, 1].map(function (i) {
-          return '<tr><td>Loop ' + (i ? 'B' : 'A') + '</td><td class="numv">' + (rOn[i] ? '運転' : '停止') + '</td>'
-            + '<td class="numv">' + (rOn[i] ? (rFs[i] ? '高速' : '低速') : '---') + '</td>'
-            + '<td class="numv">' + fmt(rcSpd[i] * 100, 0) + '</td>'
-            + '<td class="numv">' + fmt(rcFcv[i] * 100, 0) + '</td>'
-            + '<td class="numv">' + fmt(cm.jetDpKPa, 0) + '</td></tr>';
-        }).join(''));
+        PPPut.tbl(ltb, ['', 'numv', 'numv', 'numv', 'numv', 'numv'], [0, 1].map(function (i) {
+          return ['Loop ' + (i ? 'B' : 'A'), rOn[i] ? '運転' : '停止', rOn[i] ? (rFs[i] ? '高速' : '低速') : '---', [rcSpd[i] * 100, 0], [rcFcv[i] * 100, 0], [cm.jetDpKPa, 0]];
+        }));
       }
       drawTrend($('#trendFeedC'), [
         { get: function (p) { return p.rpvL; },    lo: -1200, hi: 1200, dec: 0, unit: 'mm',  color: '#b8321f' },

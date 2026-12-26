@@ -104,6 +104,8 @@
     var ri = 0; cols.forEach(function (c) { if (c.kind === 'inR' && c.d > 1.5 && c.d < 3.6) c.rod = 'in'; if (c.kind === 'outR' && (ri++ % 3 === 0)) c.rod = 'out'; });
   })();
   function drawCore(g) {
+    // 色か棒の位置が変わった時だけ描き直す
+    if (PPPut.same(cm, [cols.map(function (c) { if (c.kind !== 'fuel') return ''; var p = (1.1 - 0.25 * Math.abs(c.d - 5) / 1.5) * g.powerFrac; return p > 0.95 ? 4 : p > 0.75 ? 3 : p > 0.4 ? 2 : p > 0.05 ? 1 : 0; }).join(''), g.rodIn.toFixed(3), g.rodOut.toFixed(3)])) return;
     var w = cm.width, h = cm.height; cx.fillStyle = '#565b54'; cx.fillRect(0, 0, w, h);
     var sc = 11.5, R = sc * 0.56;
     cols.forEach(function (c) {
@@ -134,9 +136,9 @@
     PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 5 : 1));
     PPPut.T($('wPer'), Math.abs(g.period) > 9999 ? '∞' : fmt(g.period, 0));
     PPPut.T($('wRho'), fmt(g.rhoPcm.total, 1)); PPPut.T($('wTg'), fmt(g.tGraph));
-    $('barIn').style.width = (g.rodIn * 100) + '%'; $('barOut').style.width = (g.rodOut * 100) + '%';
-    $('barRss').style.width = (g.rss * 100) + '%'; $('barXe').style.width = Math.min(100, g.xeRel / 2.5 * 100) + '%';
-    STRIPS.forEach(function (s, i) { var v = s[5](g); stripEls[i].ptr.style.left = Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)) + '%'; PPPut.T(stripEls[i].val, fmt(v, s[7])); });
+    PPPut.S($('barIn'), 'width', PPPut.P((g.rodIn * 100))); PPPut.S($('barOut'), 'width', PPPut.P((g.rodOut * 100)));
+    PPPut.S($('barRss'), 'width', PPPut.P((g.rss * 100))); PPPut.S($('barXe'), 'width', PPPut.P(Math.min(100, g.xeRel / 2.5 * 100)));
+    STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
     $('bRAuto').classList.toggle('on', g.rodAuto); PPPut.C($('blkLamp'), 'lamp ' + (g.rodBlock ? 'y' : ''));
@@ -160,7 +162,7 @@
   function loop(now) {
     var dt = Math.min(0.5, (now - last) / 1000); last = now;
     if (rate > 0) { sim.step(dt, rate); simT = sim.t; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ at: g.t, n: g.powerFrac * 100, t: g.tCoreOut, e: g.elecMW }); if (hist.length > 300) hist.shift(); } }
-    render(); requestAnimationFrame(loop);
+    if (PPPut.due(now)) render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 })();

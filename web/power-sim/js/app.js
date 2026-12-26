@@ -67,6 +67,7 @@ var fuelOn=true, malfOn=false;   // 故障模擬は、ほかの号機と同じ�
 try{fuelOn=localStorage.getItem('pps-rbmk-fuel')!=='off';malfOn=localStorage.getItem('pps-rbmk-malf')==='on'}catch(e){}
 var bop=null, guestBs=null;
 function newBop(){bop=RbmkBOP.create(sim,currentIc,{role:role,malfunctions:malfOn});bop.fuelFreeze=!fuelOn;if(window.RbmkUI)RbmkUI.reset()}
+window.__rbmkBop=function(){return bop};
 function curBs(){return mpGuest?guestBs:(bop?bop.getState():null)}
 function flash(m){
   // 画面の上に浮かぶ文は出さない(2026-12-24 ユーザーの指示「実物の盤にない物はいらない」)。理由は 記録・保守 の事象記録に残し、盤では注意音だけ
@@ -375,9 +376,9 @@ function render(){
   Object.keys(BINDS).forEach(function(k){var val=BINDS[k](s);$$('[data-bind="'+k+'"]').forEach(function(el){setTxt(el,val)})});
   $$('[data-rg]').forEach(function(el){setTxt(el,fmtPcmFixed(s.reactivity[el.dataset.rg]))});
   // LOG FLUX アナログ指示計の針
-  var lmk=$('#logFluxMk'); if(lmk){var lp=clamp(nucOf(s).logMeterPct,0,100);lmk.style.left=lp.toFixed(2)+'%';if(lmk.parentNode)lmk.parentNode.style.setProperty('--v',lp)}
+  var lmk=$('#logFluxMk'); if(lmk){var lp=clamp(nucOf(s).logMeterPct,0,100);lp=lp.toFixed(1);if(lmk._l!==lp){lmk._l=lp;lmk.style.left=lp+'%';if(lmk.parentNode)lmk.parentNode.style.setProperty('--v',lp)}}
   // strips C
-  STRIPS.forEach(function(st,i){var v=st[4](s);var mk=$('#stripMk'+i),val=$('#stripVal'+i);if(mk){var pc=clamp((v-st[2])/(st[3]-st[2]),0,1)*100;mk.style.left=pc+'%';if(mk.parentNode)mk.parentNode.style.setProperty('--v',pc)}if(val){var sv=(st[0]==='23-14')?sgn(v):fmt(v,st[0]==='23-11'?2:0);var h=sv+' <span class="unit">'+st[5]+'</span>';if(val._h!==h){val._h=h;val.innerHTML=h}}});
+  STRIPS.forEach(function(st,i){var v=st[4](s);var mk=$('#stripMk'+i),val=$('#stripVal'+i);if(mk){var pc=clamp((v-st[2])/(st[3]-st[2]),0,1)*100;pc=pc.toFixed(1);if(mk._l!==pc){mk._l=pc;mk.style.left=pc+'%';if(mk.parentNode)mk.parentNode.style.setProperty('--v',pc)}}if(val){var sv=(st[0]==='23-14')?sgn(v):fmt(v,st[0]==='23-11'?2:0);var h=sv+' <span class="unit">'+st[5]+'</span>';if(val._h!==h){val._h=h;val.innerHTML=h}}});
   // E tags
   // lamps & pump buttons
   // 制御棒の「引抜」「挿入」は、その向きに棒が動いている間だけ光る(全号機同じ。2026-12-08)
@@ -847,7 +848,7 @@ function advance(dt){
 function loop(ts){
   var now=performance.now(),dt=Math.min(0.12,(now-lastTs)/1000); lastTs=now;
   advance(dt);
-  render();
+  if(PPPut.due(now))render();
   requestAnimationFrame(loop);
 }
 // ほかのタブ・アプリを見ている間は画面の描き直しが止まるので、時計で模擬を進め続ける(警報の音なども鳴り続ける)。

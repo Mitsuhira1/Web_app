@@ -313,7 +313,7 @@
     SD1.forEach(function (row, k) { V[row[2]] = k === 7 ? (g.tgTripped ? 'トリップ' : '運転') : (k === 1 && !per) ? '∞ s' : fmt(t1[k], d1[k]) + ' ' + u1[k]; });
     PPSHold.nums(sim, V);
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
-    [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) el.style.left = clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100) + '%'; });
+    [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) PPPut.S(el, 'left', PPPut.P(clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100))); });
     var rt = sim.rodTarget || [g.rodIn, g.rodOut], A = g.alarms;
     var O = {
       riI: rt[0] > g.rodIn + 0.001, riO: rt[0] < g.rodIn - 0.001, roI: rt[1] > g.rodOut + 0.001, roO: rt[1] < g.rodOut - 0.001, rsI: false, rsO: false,

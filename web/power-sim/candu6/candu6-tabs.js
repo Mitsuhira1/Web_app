@@ -456,7 +456,7 @@
     SD2.forEach(function (row, k) { V[row[2]] = fmt(t2[k], d2[k]) + ' ' + u2[k]; });
     PPSHold.nums(sim, V);
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
-    [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) el.style.left = clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100).toFixed(1) + '%'; });
+    [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) PPPut.S(el, 'left', PPPut.P(clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100))); });
     var O = {
       adjIn: g.adjBank.every(function (v) { return v > 0.99; }), adjOut: g.adjBank.every(function (v) { return v < 0.01; }), mcaIn: g.mca.every(function (v) { return v > 0.99; }), mcaOut: g.mca.every(function (v) { return v < 0.01; }),
       rrsA: g.rrsAuto, rrsM: !g.rrsAuto, modeA: g.mode !== 'normal', modeN: g.mode === 'normal', sbOn: g.setback != null, stbOn: g.stepback,

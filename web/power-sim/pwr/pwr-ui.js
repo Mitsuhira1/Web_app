@@ -768,7 +768,7 @@
     };
     $$('[data-bm]', viewEl).forEach(function (el) {
       var k = el.dataset.bm;
-      if (k in M) el.style.left = clamp(M[k], 0, 100).toFixed(1) + '%';
+      if (k in M) PPPut.S(el, 'left', PPPut.P(clamp(M[k], 0, 100)));
     });
 
     // 点灯・選択状態フラグ (data-bo)
@@ -861,11 +861,9 @@
       drawAfdChart(bs);
       var ltb = $('#loopTblBody');
       if (ltb) {
-        PPPut.H(ltb, bs.loops.map(function (lp, i) {
-          return '<tr><td>Loop ' + (i + 1) + '</td><td class="numv">' + fmt(lp.flowFrac * 100, 0) + '</td>'
-            + '<td class="numv">' + fmt(lp.tHotC, 1) + '</td><td class="numv">' + fmt(lp.tColdC, 1) + '</td>'
-            + '<td class="numv">' + fmt(lp.dT, 1) + '</td><td class="numv">' + fmt(lp.sgLevelPct, 0) + '</td></tr>';
-        }).join(''));
+        PPPut.tbl(ltb, ['', 'numv', 'numv', 'numv', 'numv', 'numv'], bs.loops.map(function (lp, i) {
+          return ['Loop ' + (i + 1), [lp.flowFrac * 100, 0], [lp.tHotC, 1], [lp.tColdC, 1], [lp.dT, 1], [lp.sgLevelPct, 0]];
+        }));
       }
     }
     if (PPBoard4.seen('view-turb')) {

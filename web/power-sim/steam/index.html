@@ -126,6 +126,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/profile.css">
 <link rel="stylesheet" href="../css/mastation.css">
+<link rel="stylesheet" href="../css/rpvlevel.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/dcstop.css">
@@ -800,6 +801,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <script src="../js/scenwin.js"></script>
 <script src="../js/trouble.js"></script>
 <script src="../js/trouble-plant.js"></script>
+<script src="../js/levels.js"></script>
 <script src="../js/mastation.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/put.js"></script>
@@ -830,7 +832,6 @@ let prevAlarmIds = new Set();
 
 const stripsDef = [
   { id: "dp", tg: "PI-201", lb: "ドラム圧力", min: 0, max: 22, unit: "MPa", dec: 2, rz: [19.6, 22], get: () => st.drumPressureMPa },
-  { id: "dl", tg: "LI-101", lb: "ドラム水位", min: -300, max: 300, unit: "mm", dec: 0, rz: [200, 300], rzl: [-300, -200], get: () => st.drumLevelIndicatedMm },
   { id: "mp", tg: "PI-202", lb: "主蒸気圧力", min: 0, max: 20, unit: "MPa", dec: 2, rz: [18.2, 20], get: () => st.mainSteamPressureMPa },
   { id: "mt", tg: "TI-104", lb: "主蒸気温度", min: 0, max: 600, unit: "℃", dec: 0, rz: [552, 600], get: () => st.mainSteamTempC },
   { id: "rt", tg: "TI-105", lb: "再熱蒸気温度", min: 0, max: 600, unit: "℃", dec: 0, rz: [552, 600], get: () => st.reheatSteamTempC },
@@ -854,7 +855,9 @@ function buildStrips(el, defs) {
   });
 }
 buildStrips($("strips"), stripsDef); buildStrips($("strips2"), strips2Def);
-function updStrips(defs) { defs.forEach(d => { const v = d.get(); setText($("v-" + d.id), fmt(v, d.dec)); $("g-" + d.id).querySelector(".ptr").style.left = (clamp((v - d.min) / (d.max - d.min), 0, 1) * 100) + "%"; }); }
+/* ドラム水位(js/levels.js。3号機の原子炉水位と同じ形) */
+PPLev.add($("strips"), 8, [{ key: "drum", shape: "drum", tag: "LI-101", name: "ドラム水位", lo: -300, hi: 300, maj: [-300, 0, 300], step: 50, red: [-200, 200], dh: 43, win: '<div class="dwin"><span id="v-dl">0</span><small>mm</small></div>' }]);
+function updStrips(defs) { defs.forEach(d => { const v = d.get(); setText($("v-" + d.id), fmt(v, d.dec)); PPPut.S($("g-" + d.id).querySelector(".ptr"), "left", PPPut.P(clamp((v - d.min) / (d.max - d.min), 0, 1) * 100)); }); }
 
 $("burners").innerHTML = Array.from({ length: 20 }, (_, i) => `<div class="brn" id="br${i}"><div class="bl"></div><div class="bt">${"ABCDE"[Math.floor(i / 4)]}-${i % 4 + 1}</div><div class="bf"><i></i></div></div>`).join("");
 const PH = [["STOP", "停止"], ["PURGE", "パージ"], ["IGN", "点火"], ["WARM", "昇温 昇圧"], ["READY", "起動可"], ["ROLL", "起動中"], ["SOAK", "暖機"], ["SYNC", "並列可"], ["LOAD", "負荷 運転"]];
@@ -919,7 +922,7 @@ function derivePhase() {
 }
 const ctx = $("chart").getContext("2d");
 function drawChart() {
-  if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(ctx.canvas, recLog.map(h=>({t:h[0],a:h[1],b:h[2],c:h[3]})), [{ label: "指示水位", color: "#b3231b", lo: -300, hi: 300, unit: "mm", get: function (p) { return p.a; } }, { label: "実水位", color: "#2050a0", lo: -300, hi: 300, unit: "mm", get: function (p) { return p.b; } }, { label: "圧力", color: "#3a7d2c", lo: 0, hi: 30, unit: "MPa", get: function (p) { return p.c; } }], 900);
+  if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(ctx.canvas, PPPut.rows(recLog,h=>({t:h[0],a:h[1],b:h[2],c:h[3]})), [{ label: "指示水位", color: "#b3231b", lo: -300, hi: 300, unit: "mm", get: function (p) { return p.a; } }, { label: "実水位", color: "#2050a0", lo: -300, hi: 300, unit: "mm", get: function (p) { return p.b; } }, { label: "圧力", color: "#3a7d2c", lo: 0, hi: 30, unit: "MPa", get: function (p) { return p.c; } }], 900);
   const W = 436, H = 132;
   ctx.fillStyle = "#e8e2cc"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "#c9c2a8"; ctx.lineWidth = 1;
@@ -961,10 +964,10 @@ function render() {
   $("bBuzz").classList.toggle("sel", buzzerSilenced);
 
   if (activeView === "main") {
-    updStrips(stripsDef); updStrips(strips2Def);
+    updStrips(stripsDef); updStrips(strips2Def); PPLev.set({ drum: [st.drumLevelIndicatedMm] }); setText($("v-dl"), fmt(st.drumLevelIndicatedMm, 0));
     const fire = st.burning && st.fuelFlowKgS > 0.5, millN = bs.coal.mills.filter(m => m.run).length;
     const millLoadPct = fire && millN ? clamp(st.coalKgS / (millN * 16) * 100, 0, 100) : 0;
-    for (let i = 0; i < 20; i++) { const b = $("br" + i), lit = fire && bs.coal.mills[i >> 2].run; b.classList.toggle("on", lit); b.querySelector("i").style.width = (lit ? millLoadPct : 0) + "%"; }
+    for (let i = 0; i < 20; i++) { const b = $("br" + i), lit = fire && bs.coal.mills[i >> 2].run; b.classList.toggle("on", lit); PPPut.S(b.querySelector("i"), "width", PPPut.P(lit ? millLoadPct : 0)); }
     const phase = derivePhase();
     PH.forEach(p => { const e = $("ph-" + p[0]), on = phase === p[0] || (p[0] === "IGN" && st.burning && phase === "WARM"); e.classList.toggle("on", on); e.classList.toggle("blink", on && (p[0] === "PURGE" || p[0] === "WARM" || p[0] === "ROLL")); });
     setText($("kEff"), fmt(effPct, 1));
@@ -1125,156 +1128,14 @@ function loop(now) {
       if (recLog.length > 280) recLog.shift();
     }
   }
-  render();
+  if (PPPut.due(now)) render();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 </script>
 <style>.seg7{flex:none}.seg7src{opacity:0!important}</style>
-<script>
-/* ==== SEG7: true 7-segment rendering with SVG segment polygons ==== */
-(function(){
-"use strict";
-var NS="http://www.w3.org/2000/svg";
-var SEL=".hwin,.dwin,.dig,.dval";
-function hs(yc){return "1.35,"+yc+" 2.3,"+(yc-0.95)+" 7.7,"+(yc-0.95)+" 8.65,"+yc+" 7.7,"+(yc+0.95)+" 2.3,"+(yc+0.95);}
-function vs(xc,y1,y2){return xc+","+y1+" "+(xc+0.95)+","+(y1+0.95)+" "+(xc+0.95)+","+(y2-0.95)+" "+xc+","+y2+" "+(xc-0.95)+","+(y2-0.95)+" "+(xc-0.95)+","+(y1+0.95);}
-var SEGP={A:hs(0.95),G:hs(9),D:hs(17.05),F:vs(0.95,1.45,8.55),B:vs(9.05,1.45,8.55),E:vs(0.95,9.45,16.55),C:vs(9.05,9.45,16.55)};
-var DIGM={"0":"ABCDEF","1":"BC","2":"ABGED","3":"ABGCD","4":"FGBC","5":"AFGCD","6":"AFGEDC","7":"ABC","8":"ABCDEFG","9":"ABCDFG"};
-var ADV={ghost:11.4,d:11.4,dot:4.9,colon:4.9,comma:4.9,minus:11.4,plus:11.4,pm:11.4,space:5.6};
-var GHOST="0.09";
-function ensureDefs(){
-  if(document.getElementById("seg7defs"))return;
-  var s=document.createElementNS(NS,"svg"); s.setAttribute("id","seg7defs"); s.setAttribute("aria-hidden","true"); s.style.cssText="position:absolute;width:0;height:0;overflow:hidden";
-  var defs=document.createElementNS(NS,"defs");
-  function pol(id,pts){var p=document.createElementNS(NS,"polygon");p.setAttribute("id",id);p.setAttribute("points",pts);defs.appendChild(p);}
-  function cir(id,cx,cy,r){var c=document.createElementNS(NS,"circle");c.setAttribute("id",id);c.setAttribute("cx",cx);c.setAttribute("cy",cy);c.setAttribute("r",r);defs.appendChild(c);}
-  for(var k in SEGP) pol("seg7"+k,SEGP[k]);
-  pol("seg7P","5,5.0 5.95,5.95 5.95,12.05 5,13.0 4.05,12.05 4.05,5.95");
-  cir("seg7dot",1.75,16.4,1.35); cir("seg7cdot",1.75,14.8,1.25);
-  pol("seg7ct","2.45,15.5 3.15,16.0 1.75,18.0 1.05,17.4");
-  cir("seg7c1",1.75,6.0,1.25); cir("seg7c2",1.75,12.0,1.25);
-  s.appendChild(defs); document.body.appendChild(s);
-}
-function use(id,fill,ghost){var u=document.createElementNS(NS,"use");u.setAttribute("href","#"+id);u.setAttribute("fill",fill);if(ghost)u.setAttribute("fill-opacity",GHOST);return u;}
-function digitGroup(ch,fill){var g=document.createElementNS(NS,"g"),on=DIGM[ch]||"",L="ABCDEFG";for(var i=0;i<7;i++)g.appendChild(use("seg7"+L[i],fill,on.indexOf(L[i])<0));return g;}
-function cellGroup(cell,fill){
-  var g=document.createElementNS(NS,"g");
-  if(cell.k==="d")return digitGroup(cell.v,fill);
-  if(cell.k==="ghost")return digitGroup("",fill);
-  if(cell.k==="minus"){g.appendChild(use("seg7G",fill,false));var L="ABCDEF";for(var i=0;i<6;i++)g.appendChild(use("seg7"+L[i],fill,true));return g;}
-  if(cell.k==="plus"){g.appendChild(use("seg7G",fill,false));g.appendChild(use("seg7P",fill,false));return g;}
-  if(cell.k==="pm"){g.appendChild(use("seg7G",fill,false));g.appendChild(use("seg7P",fill,false));g.appendChild(use("seg7D",fill,false));return g;}
-  if(cell.k==="dot"){g.appendChild(use("seg7dot",fill,false));return g;}
-  if(cell.k==="colon"){g.appendChild(use("seg7c1",fill,false));g.appendChild(use("seg7c2",fill,false));return g;}
-  if(cell.k==="comma"){g.appendChild(use("seg7cdot",fill,false));g.appendChild(use("seg7ct",fill,false));return g;}
-  return g;
-}
-function isD(c){return c>="0"&&c<="9";}
-function tokenize(str){
-  var cells=[],i=0,n=str.length;
-  function pt(s){var l=cells[cells.length-1];if(l&&l.k==="text")l.v+=s;else cells.push({k:"text",v:s});}
-  while(i<n){
-    var c=str[i];
-    if(isD(c)){cells.push({k:"d",v:c});i++;}
-    else if(c==="."){if((i>0&&isD(str[i-1]))||(i+1<n&&isD(str[i+1]))){cells.push({k:"dot",v:"."});i++;}else{pt(c);i++;}}
-    else if(c===","){if(i>0&&isD(str[i-1])&&i+1<n&&isD(str[i+1])){cells.push({k:"comma",v:","});i++;}else{pt(c);i++;}}
-    else if(c===":"){if(i>0&&isD(str[i-1])&&i+1<n&&isD(str[i+1])){cells.push({k:"colon",v:":"});i++;}else{pt(c);i++;}}
-    else if(c==="-"||c==="\u2212"||c==="\u2013"){if(i+1<n&&isD(str[i+1])){cells.push({k:"minus",v:"-"});i++;}else if(c==="-"&&((i+1<n&&str[i+1]==="-")||(i>0&&str[i-1]==="-"))){cells.push({k:"minus",v:"-",dash:true});i++;}else{pt(c);i++;}}
-    else if(c==="+"){if(i+1<n&&isD(str[i+1])){cells.push({k:"plus",v:"+"});i++;}else{pt(c);i++;}}
-    else if(c==="\u00B1"){if(i+1<n&&isD(str[i+1])){cells.push({k:"pm",v:"\u00B1"});i++;}else{pt(c);i++;}}
-    else if(c===" "||c==="\u00A0"){cells.push({k:"space",v:" "});i++;}
-    else{pt(c);i++;}
-  }
-  return cells;
-}
-function runsOf(str){
-  var cells=tokenize(str),runs=[],cur=null;
-  function flush(){if(cur){runs.push(cur);cur=null;}}
-  for(var i=0;i<cells.length;i++){var c=cells[i];if(c.k==="text"){flush();runs.push({seg:false,v:c.v});}else{if(!cur)cur={seg:true,cells:[]};cur.cells.push(c);}}
-  flush();
-  runs.forEach(function(r){if(!r.seg)return;while(r.cells.length&&r.cells[0].k==="space"){r.cells.shift();r.pre=(r.pre||"")+" ";}while(r.cells.length&&r.cells[r.cells.length-1].k==="space"){r.cells.pop();r.post=" "+(r.post||"");}});
-  var split=[];
-  runs.forEach(function(r){
-    if(!r.seg){split.push(r);return;}
-    if(!r.cells.length){split.push({seg:false,v:(r.pre||"")+(r.post||"")});return;}
-    var mark=split.length,part=null;
-    function fp(){if(part){split.push(part);part=null;}}
-    r.cells.forEach(function(c){if(c.k==="space"){fp();split.push({seg:false,v:" "});}else{if(!part)part={seg:true,cells:[]};part.cells.push(c);}});
-    fp();
-    var segs=split.slice(mark).filter(function(x){return x.seg;});
-    if(r.pre&&segs.length)segs[0].pre=r.pre;
-    if(r.post&&segs.length)segs[segs.length-1].post=r.post;
-  });
-  runs=split;
-  for(var j=0;j<runs.length;j++){
-    var r=runs[j];if(!r.seg)continue;
-    var hasDigit=r.cells.some(function(c){return c.k==="d";});
-    var allDash=r.cells.length>1&&r.cells.every(function(c){return c.dash;});
-    if(allDash){r.convert=true;r.v=r.cells.map(function(c){return c.v;}).join("");continue;}
-    var convert=hasDigit;
-    if(convert){for(var m=0;m<r.cells.length;m++){if(r.cells[m].k==="minus"&&m>0){convert=false;break;}}}
-    if(convert){var prev=j>0?runs[j-1]:null;var pv=(prev&&!prev.seg?prev.v:"")+(r.pre||"");if(/[A-Za-zА-Яа-яЁё]$/.test(pv)||/[A-Za-zА-Яа-яЁё][-\.]$/.test(pv))convert=false;}
-    r.convert=convert;r.v=r.cells.map(function(c){return c.v;}).join("");
-  }
-  return runs;
-}
-function runWidth(cells){var w=0;for(var i=0;i<cells.length;i++)w+=ADV[cells[i].k]||5.6;return w;}
-var capOf=new WeakMap();
-function padCells(cells,host,idx){
-  if(!host||cells.some(function(c){return c.k==="colon";}))return{cells:cells,extra:0};
-  var rec=capOf.get(host);if(!rec){rec={};capOf.set(host,rec);}
-  var w=runWidth(cells),cap=rec[idx];
-  if(cap==null){var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;var dc=host.closest&&host.closest("[data-cells]"),want=+(dc&&dc.getAttribute("data-cells"))||Math.max(4,nd+1);cap=w+Math.max(0,want-nd)*ADV.d;}
-  if(w>cap){cap=w;if(window.PPBezel&&PPBezel.soon)PPBezel.soon();}rec[idx]=cap;
-  var out=cells.slice(),left=cap-w,lead=[];while(left>=ADV.d-1e-6){lead.push({k:"ghost",v:""});left-=ADV.d;}
-  return{cells:lead.concat(out),extra:left};
-}
-function buildInlineSVG(cells,extra){
-  var total=runWidth(cells)+(extra||0),vbW=total+1.9,vbH=18.8;
-  var svg=document.createElementNS(NS,"svg");svg.setAttribute("class","seg7");svg.setAttribute("viewBox","-1.6 -0.4 "+vbW+" "+vbH);svg.setAttribute("aria-hidden","true");
-  svg.style.width=(vbW/vbH*1.03)+"em";svg.style.height="1.03em";
-  var g=document.createElementNS(NS,"g");g.setAttribute("transform","skewX(-4)");
-  var x=extra||0;
-  cells.forEach(function(c){if(c.k!=="space"){var cg=cellGroup(c,"currentColor");cg.setAttribute("transform","translate("+x+",0)");g.appendChild(cg);}x+=ADV[c.k]||5.6;});
-  svg.appendChild(g);return svg;
-}
-function convertTextNode(node){
-  var str=node.nodeValue;if(!str||!/\d/.test(str))return;
-  var runs=runsOf(str);if(!runs.some(function(r){return r.seg&&r.convert;}))return;
-  var frag=document.createDocumentFragment(),host=node.parentElement&&node.parentElement.closest(SEL),ri=0;
-  runs.forEach(function(r){
-    if(r.pre)frag.appendChild(document.createTextNode(r.pre));
-    if(r.seg&&r.convert){var sr=document.createElement("span");sr.className="seg7sr";sr.setAttribute("data-nolang","");sr.textContent=r.v;frag.appendChild(sr);var pc=padCells(r.cells,host,ri++);frag.appendChild(buildInlineSVG(pc.cells,pc.extra));}
-    else frag.appendChild(document.createTextNode(r.v));
-    if(r.post)frag.appendChild(document.createTextNode(r.post));
-  });
-  node.parentNode.replaceChild(frag,node);
-}
-function convertHTML(el){
-  if(el.classList&&el.classList.contains("tg"))return;
-  var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentElement;if(!p)return NodeFilter.FILTER_REJECT;if(p.closest("small,.unit,.seg7,.seg7sr,script,style"))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT;}});
-  var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);nodes.forEach(convertTextNode);
-}
-var busy=false;
-function scan(){if(busy)return;busy=true;try{ensureDefs();var els=document.querySelectorAll(SEL);for(var i=0;i<els.length;i++)if(els[i] instanceof HTMLElement)convertHTML(els[i]);if(obs)obs.takeRecords();}finally{busy=false;}}
-function onMut(records){
-  if(busy)return;busy=true;
-  try{
-    ensureDefs();var targets=new Set();
-    for(var i=0;i<records.length;i++){
-      var rec=records[i],t=rec.target,el=t&&t.nodeType===1?t:(t?t.parentElement:null);
-      if(el){if(el.matches&&el.matches(SEL))targets.add(el);else if(el.closest){var anc=el.closest(SEL);if(anc)targets.add(anc);}}
-      if(rec.addedNodes&&rec.addedNodes.length){for(var j=0;j<rec.addedNodes.length;j++){var nd=rec.addedNodes[j];if(nd.nodeType===1){if(nd.matches&&nd.matches(SEL))targets.add(nd);if(nd.querySelectorAll){var sub=nd.querySelectorAll(SEL);for(var k=0;k<sub.length;k++)targets.add(sub[k]);}}}}
-    }
-    targets.forEach(function(e){if(e instanceof HTMLElement)convertHTML(e);});
-    obs.takeRecords();
-  }finally{busy=false;}
-}
-var obs=new MutationObserver(onMut);obs.observe(document.body,{subtree:true,childList:true,characterData:true});
-scan();setTimeout(scan,600);setTimeout(scan,1800);
-})();
-</script>
+<script>window.PPSegCfg={sel:".hwin,.dwin,.dig,.dval",svg:false,dash:false,bySel:true};</script>   <!-- 7 セグの描き方は js/seg.js(前はこのページにも写しがあった) -->
+<script src="../js/seg.js"></script>
 <script src="../js/panel-std.js"></script>
 <script src="../js/bezel.js"></script>
 <script src="../js/needle.js"></script>
@@ -1403,6 +1264,6 @@ new MutationObserver(ms=>{
 <script src="./steam-board.js"></script>
 <script src="../js/lang-lock.js"></script>
 <script src="../js/lampfit.js"></script>
-<script src="../js/dcstop.js"></script>
+<script src="../js/dcstop.js"></script><script src="../js/ctl-deny.js"></script>
 </body>
 </html>

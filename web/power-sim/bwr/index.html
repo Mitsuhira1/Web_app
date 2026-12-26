@@ -862,7 +862,7 @@ const coreTiles = Array.from(document.querySelectorAll("#coreMap .tile"));
 
 function drawRec() {
   const cv = $("recChart"); if (!cv || !cv.clientWidth || !cv.clientHeight) return;
-  if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist.map(h => ({ t: h[0], a: h[1], b: h[2] })), [{ label: "出力", color: "#c22e14", lo: 0, hi: 120, unit: "%", get: function (p) { return p.a; } }, { label: "圧力", color: "#274b8f", lo: 0, hi: 10, unit: "MPa", get: function (p) { return p.b; } }], 900);
+  if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, PPPut.rows(hist, h => ({ t: h[0], a: h[1], b: h[2] })), [{ label: "出力", color: "#c22e14", lo: 0, hi: 120, unit: "%", get: function (p) { return p.a; } }, { label: "圧力", color: "#274b8f", lo: 0, hi: 10, unit: "MPa", get: function (p) { return p.b; } }], 900);
   if (PPPut.same(cv, [hist.length, hist[0], hist[hist.length - 1]])) return;   // 記録が増えた時だけ描き直す(軽量化)
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
   ctx.fillStyle = "#e9e4d0"; ctx.fillRect(0, 0, W, H);
@@ -922,7 +922,7 @@ function refresh() {
   setHTML("wFeed", fmt(st.feedFlowFrac * 100, 0) + " <small>%</small>");
   const srvOpen = st.pressureMPa > PLANT.reliefStartMPa || bs.safe.adsActuated;
   $("srvOpenInd").classList.toggle("on", srvOpen); $("srvShutInd").classList.toggle("on", !srvOpen);
-  STRIPS.forEach(s => { const v = s.get(st); setHTML("win_" + s.id, s.f(v) + (s.unit ? " <small>" + s.unit + "</small>" : "")); $("ptr_" + s.id).style.left = "calc(" + clamp((v - s.min) / (s.max - s.min) * 100, 0, 100) + "% - 1px)"; });
+  STRIPS.forEach(s => { const v = s.get(st); setHTML("win_" + s.id, s.f(v) + (s.unit ? " <small>" + s.unit + "</small>" : "")); PPPut.S($("ptr_" + s.id), "left", "calc(" + PPPut.P(clamp((v - s.min) / (s.max - s.min) * 100, 0, 100)) + " - 1px)"); });
   PPRpv.set(st.waterLevelM * 1000);
 
   const annNow = {
@@ -958,12 +958,12 @@ function refresh() {
     setHTML("fwShare" + i, (fpOn[i] && nFp > 0 ? fmt(st.feedFlowKgS * 3.6 / nFp) : "---") + " <small>t/h</small>");
     $("fwStart" + i).classList.toggle("nogo", fpOn[i]); $("fwStop" + i).classList.toggle("nogo", !fpOn[i]);
   }
-  ["A", "B"].forEach(c => { const b = $("scramBtn" + c); b.disabled = !coverOpen; b.classList.toggle("on", !!st["rpsHalf" + c] || st.scramActive); });
+  ["A", "B"].forEach(c => { const b = $("scramBtn" + c); if (b.disabled === coverOpen) b.disabled = !coverOpen; b.classList.toggle("on", !!st["rpsHalf" + c] || st.scramActive); });
   scramCover.set(coverOpen);
   PPDial.set("gAll", wAvg * 48); PPDial.set("gA", (1 - (st.rodGroupA ?? st.rodInsertion)) * 48); PPDial.set("gB", (1 - (st.rodGroupB ?? st.rodInsertion)) * 48);
   coreTiles.forEach(tl => {
     const r = +tl.dataset.r, heat = Math.max(0, 1 - (r * r) / 60) * Math.min(1.2, st.powerFrac);
-    tl.style.background = st.scramActive || heat < .04 ? "#1d3b34" : heat < .22 ? "#2f8a55" : heat < .4 ? "#58b844" : heat < .8 ? "#c7d63c" : heat < .97 ? "#e6c02f" : "#f0a22f";
+    const bg = st.scramActive || heat < .04 ? "#1d3b34" : heat < .22 ? "#2f8a55" : heat < .4 ? "#58b844" : heat < .8 ? "#c7d63c" : heat < .97 ? "#e6c02f" : "#f0a22f"; PPPut.S(tl, "background", bg);
   });
   drawRec();
   if (isDiag && window.BwrSysDiag) window.BwrSysDiag.update(st, { reliefStartMPa: PLANT.reliefStartMPa });
@@ -1040,7 +1040,7 @@ function loop(now) {
     const bs = bop.step(real, rate);
     if (bs.t - lastRecT >= 1.0) { lastRecT = bs.t; hist.push([bs.t, bs.core.powerFrac * 100, bs.core.pressureMPa]); if (hist.length > 220) hist.shift(); }
   }
-  refresh();
+  if (PPPut.due(now)) refresh();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -1169,6 +1169,6 @@ new MutationObserver(ms=>{
 <script src="./bwr-board.js"></script>
 <script src="../js/lang-lock.js"></script>
 <script src="../js/lampfit.js"></script>
-<script src="../js/dcstop.js"></script>
+<script src="../js/dcstop.js"></script><script src="../js/ctl-deny.js"></script>
 </body>
 </html>
