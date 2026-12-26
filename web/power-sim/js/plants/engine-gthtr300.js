@@ -418,6 +418,7 @@
 
   Simulator.prototype.step = function (dtReal, timeScale) {
     var dt = dtReal * (timeScale == null ? 1 : timeScale);
+    if (!(dt > 0)) return this.getState();   // 0 秒の計算は進めない(速さを 0 で割って NaN になる。2026-12-26)
     var m = Math.max(1, Math.ceil(dt / 0.1)), h = dt / m;
     for (var i = 0; i < m; i++) { this._sub(h); this.t += h; }
     return this.getState();

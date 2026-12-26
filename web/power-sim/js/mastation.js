@@ -31,6 +31,7 @@
   var MB = "'Power Panel Meiban','Power Panel Maru',sans-serif";
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function deny() { if (window.PPSHooks && PPSHooks.isGuest && PPSHooks.isGuest()) return; if (window.RbmkSound && RbmkSound.caution) RbmkSound.caution(); }   // 効かない操作の注意音(2026-12-26)
   function strokeOf(d, s) { var v = typeof d.stroke === "function" ? d.stroke(s) : d.stroke; return v > 0 ? v : 15; }
   function st(s, d) {
     var m = s.__ma || (s.__ma = {});
@@ -270,6 +271,7 @@
     drawMeter(inst, d, true);
     if (ro) ro.observe(mw);
     if (d.kind === "sp") installSpHold(el, d);           // 設定器の下げ・上げ: 長押しで連続(下の installSpHold)
+    if (d.acts && d.kind !== "sp") installActDeny(el, d);
     if (d.acts) return;                                  // 1号機: 押した時の処理・マルチプレイは号機のページ(js/app.js)の data-act のまま(長押しの繰り返しだけここで足す)
     if (d.kind === "sp") {                               // 設定器: 1 回押すと 1 目
       el.addEventListener("click", function (e) {
@@ -287,11 +289,13 @@
       var k = b.getAttribute("data-ma-k");
       if (d.jog) { hold[d.id] = k === "o" ? 1 : -1; d.holdBtn = b; d.jog(hold[d.id]); log(d, k === "o" ? "open" : "close"); return; }
       var s = getSim(); if (!s) return;
-      if ((k === "a" || k === "m") && d.blocked && d.blocked(s)) return;   // トリップ・待機中は切り替えられない
+      if ((k === "a" || k === "m") && d.blocked && d.blocked(s)) { deny(); return; }   // トリップ・待機中は切り替えられない
+      if (d.auto && ((k === "a" && d.isAuto(s)) || (k === "m" && !d.isAuto(s)))) { deny(); return; }   // もうその状態
       if (k === "a" && d.auto) { d.setAuto(s, true); log(d, "auto"); }
       else if (k === "m" && d.auto) { st(s, d).cmd = clamp(d.get(s), 0, 1); d.setAuto(s, false); log(d, "man"); }
       else if (k === "o" || k === "c") {
-        if (d.blocked && d.blocked(s)) return;             // トリップ・待機中は動かない
+        if (d.blocked && d.blocked(s)) { deny(); return; }   // トリップ・待機中は動かない
+        var c0 = d.auto && d.isAuto(s) ? clamp(d.get(s), 0, 1) : st(s, d).cmd; if (k === "o" ? c0 >= 1 : c0 <= 0) deny();   // もう端まで動いている
         // 自動の時に押すと手動に替わって動き出す(1号機と同じ。2026-12-08 ユーザーの指示「1号機に揃えて」)
         if (d.auto && d.isAuto(s)) { st(s, d).cmd = clamp(d.get(s), 0, 1); d.setAuto(s, false); log(d, "man"); }
         hold[d.id] = k === "o" ? 1 : -1; d.holdBtn = b; log(d, k === "o" ? "open" : "close");
@@ -309,14 +313,22 @@
    * (キーボードのリピートと同じ初回ディレイ+一定レート)。離す・外れる・画面が隠れると即止まる。
    * 1号機(acts)は元のボタン(data-act)をプログラムから押して号機の処理に任せ、2・3・8〜10号機は dn/up を直接呼ぶ。
    * 離した時の本物の click では二重に動かさない(押し始めの 1 目で消費済みにする)。 */
+  // 1号機: 弁は号機の処理(data-act)が押している間だけ動かす。離した後も開度が動いていなければ注意音
+  function installActDeny(el, d) {
+    var p0 = null, at = function (s) { return d.get(s) + 7 * (d.demand ? d.demand(s) : 0); };   // 開度か指令が動いたか
+    el.addEventListener("pointerdown", function (e) { var b = e.target.closest && e.target.closest('[data-ma-k="o"],[data-ma-k="c"]'), s = getSim(); p0 = b && s && !b.disabled && !b.classList.contains("nogo") ? at(s) : null; }, true);
+    el.addEventListener("pointerup", function () { var v = p0; p0 = null; if (v === null) return; setTimeout(function () { var s = getSim(); if (s && Math.abs(at(s) - v) < 1e-6) deny(); }, 80); }, true);
+  }
   function installSpHold(el, d) {
     var timer = null, iv = null, curBtn = null, consumedAt = 0, inStep = false;
     function stepBtn(b) {
       var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up" && k !== "dn2" && k !== "up2") return;
       if (d.acts) { inStep = true; try { b.click(); } finally { inStep = false; } return; }
       var s = getSim(); if (!s) return;
-      if (d.blocked && d.blocked(s)) return;
+      if (d.blocked && d.blocked(s)) { if (!iv) deny(); return; }
+      var v0 = d.sp ? d.sp(s) : null;
       if (k === "dn") { d.dn(s); log(d, "dn"); } else { d.up(s); log(d, "up"); }
+      if (!iv && d.sp && d.sp(s) === v0) deny();   // 設定の端・効かない状態
       if (d.after) d.after(s);
     }
     function stop() {

@@ -1531,5 +1531,16 @@
 "ベント弁（系統 62-21）を開き、給水管を水で満たす。約 3 分。満ちたら閉じる。": "Open the vent valve (System 62-21) and fill the feedwater piping. About 3 minutes. Close it when filled.",
 "再循環ポンプ A 系・B 系の吸込弁と吐出弁（系統 63-21）を開く。": "Open the suction and discharge valves of recirculation pumps A and B (System 63-21).",
 "主蒸気管のドレン弁（系統 61-21）とミニマムフロー弁（系統 62-21）を閉じる。": "Close the main steam line drain valve (System 61-21) and the minimum flow valve (System 62-21).",
-"図 8　系統盤の配管操作（主蒸気）": "Fig. 8  Piping operation on the system panel (main steam)"
+"図 8　系統盤の配管操作（主蒸気）": "Fig. 8  Piping operation on the system panel (main steam)",
+"核反応の熱で、原子炉を定格の圧力の手前（6.8 MPa）まで上げる。約 8 時間 10 分。": "Use nuclear heat to raise the reactor to just below rated pressure (6.8 MPa). About 8 hours 10 minutes.",
+"約 8 時間 10 分": "About 8 hours 10 minutes",
+"出力を保って昇温する（次の b. から e. を繰り返す）": "Heat up while holding power (repeat b. to e. below)",
+"APRM が 0.7 %（原子炉圧力 1.05 MPa 以上では 3 %）まで上がったら、「挿入」を 1 回押す。": "When APRM rises to 0.7 % (3 % at a reactor pressure of 1.05 MPa or more), press IN once.",
+"冷却材温度（74-08）を 10 分ごとに記録する。前の操作から 10 分以上たち、10 分の上昇が 4 ℃ 未満の時は、「引抜」を 1 回押す。": "Record COOLANT T (74-08) every 10 minutes. If 10 minutes or more have passed since the last operation and the rise in 10 minutes is less than 4 °C, press OUT once.",
+"10 分に 4〜9 ℃": "4–9 °C per 10 minutes",
+"10 分の上昇が 9 ℃ を超えた時は、「挿入」を 1 回押す。": "If the rise in 10 minutes exceeds 9 °C, press IN once.",
+"APRM が 0.1〜0.7 % の中で落ち着いても、手順 d. を続けること。何もしないと、約 170〜220 ℃ で温度が上がらなくなる。": "Continue step d. even if APRM settles within 0.1–0.7 %. If nothing is done, the temperature stops rising at about 170–220 °C.",
+"温度が上がるほど、出力の揺れはゆるやかになる。初めの 2 時間は数分おき、200 ℃ を超えると 30 分以上おきの操作になる。": "Power swings become slower as temperature rises. An operation is needed every few minutes for the first 2 hours, and every 30 minutes or longer above 200 °C.",
+"タービン駆動の給水ポンプに切り替える（約 5 時間 20 分後）": "Change to a turbine-driven feedwater pump (after about 5 hours 20 minutes)",
+"OP-BWR-03 に、冷却材温度の上がり方で制御棒を動かす操作を加え、昇温の時間を改めた。": "Added to OP-BWR-03 the rod operations based on the rise of coolant temperature, and corrected the heat-up time."
 }

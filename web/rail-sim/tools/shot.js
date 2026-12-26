@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const [, , out, W = 1920, H = 1080, h = 10, min = 5, a = 'yard', b = 'dia', sc = 1, fault = 0, st = 7, more = ''] = process.argv, br = await chromium.launch(), p = await br.newPage({ viewport: { width: +W, height: +H }, deviceScaleFactor: +sc }), err = [];
   p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
   await p.goto('http://localhost:8400/rail-sim/'); await p.waitForTimeout(300); if (+h) {
-    await p.evaluate(h => { const s = document.querySelector('[name=start]'); s.options[0].value = h; s.value = h; }, h); await p.selectOption('[name=fault]', String(fault)); await p.click('#f button'); await p.waitForSelector('#m1 .bar', { timeout: 60000 }); await p.evaluate(() => RS.hold(true));
+    await p.evaluate(q => RS.pick(q[0], q[1]), [h, fault]); await p.click('#f button'); await p.waitForSelector('#m1 .bar', { timeout: 60000 }); await p.evaluate(() => RS.hold(true));
     const names = { yard: '在線・進路', dia: 'ダイヤ', ops: '運転整理', call: '通告', equip: '設備状態', help: '取扱' };
     for (const [m, t] of [['#m1', a], ['#m2', b]]) await p.click(`${m} .bar button:text-is("${names[t]}")`);
     await p.evaluate(({ min, st, more }) => { RS.w.run(min * 60); if (more) new Function('w', more)(RS.w); document.querySelectorAll('[data-i="' + st + '"]').forEach(b => b.click()); RS.draw.now(); }, { min: +min, st, more }); await p.waitForTimeout(400);

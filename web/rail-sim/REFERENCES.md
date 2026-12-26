@@ -5,6 +5,7 @@
 | 運行表示盤(黒い地・駅名の白い札・PRC の緑の帯・先発/次発/次々発の表・列車番号の枠・在線の赤・進路の黄) | 日立評論 つくばエクスプレス・ATOS(写真) https://www.hitachihyoron.com/jp/archive/2020s/2022/01/10/index.html |
 | 下の 2 画面(詳細在線・手動進路制御の発点/着点/信号機名称・実績ダイヤ) | 日立評論 沖縄都市モノレール(写真) https://www.hitachihyoron.com/jp/archive/2020s/2020/01/10/index.html |
 | 番線の枠(左に番線の番号・中に列車番号・出口の角に信号の灯) | ABCテレビニュース「【メディア初潜入】鉄道運行の"心臓部"JR西日本の指令所」 https://www.youtube.com/watch?v=w9rclAGDthc の公式の画像 4 枚(動画の本編は見ていない) |
+| 列車無線の呼出音(2400 Hz 1 秒 → 1960 Hz 1 秒) | 「三菱デジタル列車無線 標準喚起音」 https://www.youtube.com/watch?v=xfJMYWfQegQ をユーザーが録音した物を `tools/tone.py` で測った |
 | 運転整理の項目(番線変更・順序変更・抑止・折返し変更・運休など)とダイヤの上のメニュー | 日立評論 東京メトロ https://www.hitachihyoron.com/jp/archive/2010s/2018/01/08/index.html 、ATOS の刷新 https://www.hitachihyoron.com/jp/pdf/2014/06/2014_06_05.pdf |
 | 各駅の配線の形 | 配線略図.net 神戸線(作者 Kitamato、**CC BY 4.0**。大阪梅田—十三 2020 年 1 月、十三—神戸三宮 2018 年 2 月の調べ) https://www.haisenryakuzu.net/documents/pr/hankyu/kobe/ 。傾きを 1 種類に整え、一部の線を略した |
 | 駅・キロ程・停車駅・種別・運転間隔・主な所要時間・番線の使い方 | Wikipedia「阪急神戸本線」と各駅の項 |
