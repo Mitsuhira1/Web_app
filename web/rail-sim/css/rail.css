@@ -15,6 +15,7 @@ svg text { font-family: U; }
 /* 警報と時計の横 */
 #alarms { position: absolute; left: 540px; top: 396px; width: 780px; height: 46px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; }
 #alarms div { height: 22px; line-height: 21px; padding: 0 7px; border: 1px solid #34373d; background: #1a1c1f; color: #e8e9ec; font-size: 12px; white-space: nowrap; overflow: hidden; }
+#alarms .l1, #alarms .l2 { cursor: pointer; }
 #alarms .l2 { background: #a31515; border-color: #d84545; color: #fff; }
 #alarms .l1 { background: #4d3d09; border-color: #8d7420; }
 #alarms .new { animation: fl 1s steps(1) infinite; }
@@ -66,8 +67,8 @@ td { border-bottom: 1px solid #d5d8de; } tr.on td { background: #ffe9a0 !importa
 .red { height: 32px; background: #b71c1c; border: 1px solid #7d0f0f; color: #fff; font-size: 14px; } .red.on { background: #ffcf4d; color: #1d2430; }
 .equip { flex: 1; min-height: 0; display: flex; gap: 6px; padding: 6px; } .col { flex: 1; background: #fff; overflow-y: auto; } .col:first-child { flex: .8; } .equip tr { cursor: pointer; } .equip .bad td { background: #c62828; color: #fff; }
 .efoot { flex: none; height: 62px; padding: 0 150px 6px 10px; display: flex; flex-wrap: wrap; gap: 3px; align-content: start; align-items: center; } .efoot b { width: 100%; height: 20px; } .efoot button { height: 27px; padding: 0 9px; background: linear-gradient(#fdfdfd, #e3e5e9); border: 1px solid #8b93a5; } .efoot .msg { margin-left: 8px; min-height: 0; }
-.help { flex: 1; overflow-y: auto; background: #fff; margin: 6px 6px 32px; padding: 4px 18px 12px; } .help h3 { margin: 12px 0 2px; font-size: 14.5px; } .help p { margin: 0; line-height: 1.65; font-size: 13.5px; }
+.help { flex: 1; min-height: 0; border: 0; background: #5a6168; margin: 0 0 32px; }
 
 #menu { display: grid; place-items: center; background: #0b0c0d; } #f { width: 520px; padding: 34px 40px 28px; background: #d6d9df; border-top: 6px solid #24417e; } #f h1 { margin: 0; font-size: 30px; } #f p { margin: 6px 0 24px; font-size: 15px; }
-#f label { display: flex; align-items: center; margin-bottom: 12px; font-size: 16px; } #f select { margin-left: auto; width: 300px; height: 38px; font-size: 16px; background: #fff; border: 1px solid #8b93a5; padding: 0 8px; } #f button { width: 100%; height: 46px; margin: 12px 0 16px; font-size: 18px; background: #24417e; color: #fff; border: 0; } #f small { display: block; line-height: 1.6; font-size: 12px; color: #4a5160; }
+#f label { display: flex; align-items: center; margin-bottom: 12px; font-size: 16px; } #f select { margin-left: auto; width: 300px; height: 38px; font-size: 16px; background: #fff; border: 1px solid #8b93a5; padding: 0 8px; } #f button { width: 100%; height: 46px; margin: 12px 0 16px; font-size: 18px; background: #24417e; color: #fff; border: 0; } #f .docs { display: flex; gap: 14px; margin: 0 0 14px; font-size: 13.5px; } #f .docs a { color: #24417e; } #f small { display: block; line-height: 1.6; font-size: 12px; color: #4a5160; }
 #over { position: absolute; inset: 0; background: rgba(8, 9, 10, .72); display: grid; place-items: center; z-index: 20; } #over > div { width: 560px; background: #d6d9df; padding: 26px 30px; border-top: 6px solid #a31515; } #overt { margin: 0 0 14px; font-size: 19px; font-weight: 700; } #over table { background: #fff; margin-bottom: 16px; } #over td { height: 32px; font-size: 15px; } #over td + td { text-align: right; } #over button { height: 38px; min-width: 130px; margin-right: 8px; font-size: 15px; background: #f7f8fa; border: 1px solid #7d8494; }

@@ -45,7 +45,7 @@
   var ab = [];
   function draw() {
     if (!w) return; board.render(); mons.forEach(function (m) { m.tick(w.unread); });
-    var l = w.alarms.slice().sort(function (a, b) { return b.lv - a.lv || (a.ack - b.ack) || b.t - a.t; }), n = 5, box = $('alarms'); while (ab.length < n) ab.push(H(box, 'div')); ab.forEach(function (e, i) { var a = l[i]; D.set(e, '#', a ? D.hm(a.t) + ' ' + a.s : ''); D.set(e, 'class', a ? 'l' + a.lv + (a.ack ? '' : ' new') : ''); });
+    var l = w.alarms.slice().sort(function (a, b) { return b.lv - a.lv || (a.ack - b.ack) || b.t - a.t; }), n = 5, box = $('alarms'); while (ab.length < n) { ab.push(H(box, 'div')); ab[ab.length - 1].onclick = function () { if (!this.a) return; act.click(); var m = mons[0].tab === 'help' ? mons[0] : mons[1]; m.open('help'); m.v.at('arp', RS.arpOf(this.a)); }; } ab.forEach(function (e, i) { var a = l[i]; e.a = a; D.set(e, '#', a ? D.hm(a.t) + ' ' + a.s : ''); D.set(e, 'class', a ? 'l' + a.lv + (a.ack ? '' : ' new') : ''); });
     $('more').textContent = l.length > n ? '他' + (l.length - n) : '';
   }
   setInterval(advance, 100); setInterval(draw, 250); window.addEventListener('resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); fit(); RS.draw.now = draw;
