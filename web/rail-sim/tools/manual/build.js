@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-/* 取扱書を組む。 node tools/manual/build.js [--html] [綴り...]   (綴り = om st op arp eop)
+/* 取扱書を組む。 node tools/manual/build.js [--jr] [--html] [綴り...]   (綴り = om st op arp eop)。--jr は JR神戸線(docs/jr/ に書く)
  * 原稿は tools/manual/*.js、駅の配線図と進路表は facts.js が連動装置(js/)から作る。Chromium で高さを測って A4 の頁に割り、docs/html/<綴り>.html と docs/<綴り>.pdf を書く。
  * 組み方は発電所シミュレータの web/power-sim/tools/manual/build.js と同じ。
  * 要る物: playwright、fonttools+brotli(pyftsubset)、書体 Noto Serif CJK JP(apt: fonts-noto-cjk)。--html を付けると PDF を作らない。 */
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const { chromium } = require("playwright");
-const ROOT = path.resolve(__dirname, "../.."), DOCS = path.join(ROOT, "docs"), HTML = path.join(DOCS, "html");
-const args = process.argv.slice(2), htmlOnly = args.includes("--html"), only = args.filter(a => !a.startsWith("-"));
+const ROOT = path.resolve(__dirname, "../.."), MAIN = path.join(ROOT, "docs/html"), args = process.argv.slice(2), JR = args.includes("--jr"), DOCS = path.join(ROOT, JR ? "docs/jr" : "docs"), HTML = path.join(DOCS, "html"), REL = JR ? "../../html/" : "";
+if (JR) process.env.LINE = "jr"; fs.mkdirSync(HTML, { recursive: true });
+const htmlOnly = args.includes("--html"), only = args.filter(a => !a.startsWith("-"));
 
 // 紙面の決まった語
 const W = {
@@ -19,6 +20,7 @@ const W = {
 let bookFile = {};   // 文書番号 → 綴り(ほかの綴りの頁へのつなぎ)
 const LET = "abcdefghijklmnopqrstuvwxyz";
 const D = {
+  J: JR,
   h: (t) => ({ k: "h", t }), h3: (t) => ({ k: "b", keep: 1, html: `<h3>${t}</h3>` }),
   p: (t) => ({ k: "b", html: `<div class="p">${t}</div>` }),
   L: (a) => ({ k: "b", html: `<ol class="k">${a.map((x, i) => `<li>(${i + 1})　${x}</li>`).join("")}</ol>` }),
@@ -136,7 +138,7 @@ function layout({ doc, cfg }) {
   return { html, n };
 }
 
-const shell = (title, body) => `<!doctype html><html lang="${"ja"}"><head><meta charset="utf-8"><title>${title}</title><link rel="stylesheet" href="proc.css"><script src="proc.js"></script></head><body>\n${body}\n</body></html>\n`;
+const shell = (title, body) => `<!doctype html><html lang="${"ja"}"><head><meta charset="utf-8"><title>${title}</title><link rel="stylesheet" href="${REL}proc.css"><script src="${REL}proc.js"></script></head><body>\n${body}\n</body></html>\n`;
 // 盤の番号・文書番号・機器の番号(PCV-21 など)・数値と単位を行の途中で切らない
 function nobr(html) {
   return html.replace(/(<svg[^]*?<\/svg>|<[^>]*>)|((?<![\w-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+(?![\w-])|(?<![\d-])\d\d-\d\d(?![\d-]))|(\d) (?=(?:km\/h|km|本|両|件|か所|番線|%|℃|MPa|kPa|MWe|MWt|MW|ppm|step|基|台|分|秒|時間|mm|m³|m\/|m |t\/h|kV|rpm|頁|kg|L\/|dpm|cps|Hz|pcm|系統|時間|日|°C|hours?\b|minutes?\b|seconds?\b|steps?\b|pumps?\b|km³))/g,
@@ -159,7 +161,7 @@ function link(html, book) {
   const todo = books.filter(b => !only.length || only.includes(b.key));
   for (const b of todo) {
     // 組む時は手元の Noto Serif CJK JP(同梱の書体と同じ字)で測る
-    fs.writeFileSync(tmp, shell("x", "").replace("</head>", '<style>body{font-family:"Noto Serif CJK JP",serif!important;padding:0!important}</style></head>').replace('<script src="proc.js"></script>', ""));
+    fs.writeFileSync(tmp, shell("x", "").replace("</head>", '<style>body{font-family:"Noto Serif CJK JP",serif!important;padding:0!important}</style></head>').replace(/<script src="[^"]*proc.js"><\/script>/, ""));
     await pg.goto("file://" + tmp); await pg.evaluate(() => document.fonts.ready);
     const sup = (x) => x.replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (m, e) => "10<sup>" + [...e].map(c => c === "⁻" ? "−" : "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)).join("") + "</sup>").replace(/[₀-₉]/g, (c) => "<sub>" + "₀₁₂₃₄₅₆₇₈₉".indexOf(c) + "</sub>");   // 指数・下付きの字の大きさをそろえる(書体に小さい数字が無い)
     const nb = (x) => typeof x === "string" ? nobr(sup(x)) : Array.isArray(x) ? x.map(nb) : x && x.g ? { ...x, g: nobr(x.g) } : x;
@@ -186,11 +188,11 @@ function link(html, book) {
   }
   fs.unlinkSync(tmp);
   // 使う字だけの書体
-  const files = fs.readdirSync(HTML).filter(f => f.endsWith(".html") && !f.startsWith("_build") && fs.readFileSync(path.join(HTML, f), "utf8").includes('href="proc.css"'));
-  const chars = new Set(); for (const f of files) for (const ch of fs.readFileSync(path.join(HTML, f), "utf8")) if (ch > "\u001f") chars.add(ch);
+  const files = [MAIN, path.join(ROOT, "docs/jr/html")].filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d).filter(f => f.endsWith(".html") && !f.startsWith("_build")).map(f => path.join(d, f)));   // 書体は全部の路線で 1 つ
+  const chars = new Set(); for (const f of files) for (const ch of fs.readFileSync(f, "utf8")) if (ch > "\u001f") chars.add(ch);
   for (let i = 0x20; i < 0x7f; i++) chars.add(String.fromCharCode(i));
   // 今の書体に入っている字は proc-chars.txt に書いてある。新しい字が無ければ書体を書き直さない(号機を 1 つ組むたびに共通の書体が変わらないように)
-  const txt = path.join(__dirname, "proc-chars.txt"), had = fs.existsSync(txt) ? fs.readFileSync(txt, "utf8") : "", woff = w => path.join(HTML, "font", `proc-${w}.woff2`);
+  const txt = path.join(__dirname, "proc-chars.txt"), had = fs.existsSync(txt) ? fs.readFileSync(txt, "utf8") : "", woff = w => path.join(MAIN, "font", `proc-${w}.woff2`);
   const add = [...chars].filter(ch => !had.includes(ch));
   if (add.length) { for (const ch of had) chars.add(ch); fs.writeFileSync(txt, [...chars].sort().join("")); console.log("書体に足す字", add.length); }
   if (add.length || !fs.existsSync(woff("400")) || !fs.existsSync(woff("700"))) for (const [w, f] of [["400", "Regular"], ["700", "Bold"]])

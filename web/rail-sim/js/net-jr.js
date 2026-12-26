@@ -30,7 +30,7 @@
     depotName: { 28: '明石支所' }, depotOk: function (s, k) { return s === 28 && (!k || k === '6'); }, depotIn: function () { return '29.E1'; }, depotOut: function (s, dir) { return s === 28 && dir === 'L' ? ['29.E2', '3'] : null; }
   };
   function make() {
-    var L = { name: 'JR神戸線', stations: [], nodes: {}, edges: [], points: [], signals: [], exits: [], bounds: [], crossings: [], fk: [], yy: [], shape: SH, time: { start: 30, shunt: 30, turnout: 6, tcPick: 1.5 }, wall: {} };
+    var L = { name: 'JR神戸線', stations: [], nodes: {}, edges: [], points: [], signals: [], exits: [], bounds: [], crossings: [], fk: [], yy: [], shape: SH, time: { start: 30, shunt: 30, turnout: 5, tcPick: 1.5 }, wall: {} };
     SH.forEach(function (s, i) {
       var P = pre(i), inter = !s.halt, lab = {}, S = { i: i, id: P, name: s.n || '塚本信', no: s.n ? 'JR-A' + (47 + i - (i > 2 ? 1 : 0)) : '', km: s.km, inter: inter, tracks: [], nopf: {}, yards: [], fake: !s.n }; L.stations.push(S);
       if (s.halt) { // 分岐の無い駅: 本線の数だけホームの線がある

@@ -5,6 +5,8 @@
   var RS = root.RS, D = RS.draw, el = D.el, set = D.set;
   var LAMP = { G: '#1fbf4a', YG: '#ffa81f', Y: '#ff9a00', YY: '#ff9a00', R: '#e02020', S: '#ffffff' };
   var txt = function (p, x, y, s, c, z, a, o) { return el(p, 'text', Object.assign({ x: x, y: y, fill: c, 'font-size': z, 'text-anchor': a || 'middle' }, o || {}), s); };
+  // 列車番号と遅延時分。右の端の位置が決まっていて、桁が変わっても動かない(盤と同じ)
+  var num = function (p, x, y, c) { return txt(p, x, y, '', c, 14.5, 'end', { style: 'font-family:No', stroke: c, 'stroke-width': .25 }); };
   // 端が別の線の札に掛かる線は、この図では曲げずに終わりの高さでまっすぐ出す
   var FLAT = { '29.Bl-c': '29.Bl' };
   RS.YardJR = function (host, w, act) {
@@ -42,9 +44,9 @@
       var ext = function (a, b, y, e) { var q = el(gL, 'path', { d: 'M' + a + ' ' + y + 'H' + b, fill: 'none', 'stroke-width': 4, stroke: '#f2f3f4' }); PL.line([[a, y], [b, y]]); return q; };
       // 番線の枠。中に列車番号と遅延時分
       Object.keys(geo).forEach(function (id) {
-        var e = g.edges[id], q = geo[id]; if (!e.trk) return; var yd = e.yard !== undefined, a = q[0][0], b = q[q.length - 1][0], y = q[0][1], num = /^\d+$/.test(e.trk), n0 = yd ? Math.min(b - a - PS - 8, 96) : pw - 2 * PS - 16, x = yd ? (pp.some(function (z) { return z[0].node === e.b; }) ? a + 3 : b - n0 - 3) : (a + b) / 2 - n0 / 2, m = el(gM, 'g', { class: 'mb trk' }), tw = num ? 18 : e.trk.length * 11 + 6;
-        el(m, 'rect', { x: x, y: y - 9, width: n0, height: 18 }); el(m, 'rect', { x: x + 1, y: y - 8, width: tw, height: 16, class: 'n' }); txt(m, x + 1 + tw / 2, y + 4.3, e.trk, '#fff', 11.5); PL.add(x, y - 9, n0, 18);
-        var z = slot[id] = { m: m, a: txt(m, x + tw + 6, y + 4.6, '', '#ffb340', 12.5, 'start'), b: txt(m, x + n0 - 4, y + 4.4, '', '#ffec3a', 11, 'end'), no: null }; outs.push({ x: id, m: m });
+        var e = g.edges[id], q = geo[id]; if (!e.trk) return; var yd = e.yard !== undefined, a = q[0][0], b = q[q.length - 1][0], y = q[0][1], dig = /^\d+$/.test(e.trk), n0 = yd ? Math.min(b - a - PS - 8, 96) : pw - 2 * PS - 16, x = yd ? (pp.some(function (z) { return z[0].node === e.b; }) ? a + 3 : b - n0 - 3) : (a + b) / 2 - n0 / 2, m = el(gM, 'g', { class: 'mb trk' }), tw = yd ? 0 : dig ? 18 : e.trk.length * 11 + 6;
+        el(m, 'rect', { x: x, y: y - 9, width: n0, height: 18 }); if (yd) { var ty = y < 26 ? y + 10 : y - 23; txt(m, x, ty + 10.5, e.trk, '#fff', 11.5, 'start'); PL.add(x, ty, e.trk.length * 11.5, 13); } else { el(m, 'rect', { x: x + 1, y: y - 8, width: tw, height: 16, class: 'n' }); txt(m, x + 1 + tw / 2, y + 4.3, e.trk, '#fff', 11.5); } PL.add(x, y - 9, n0, 18);
+        var z = slot[id] = { m: m, a: num(m, x + n0 - (n0 - tw) * .365, y + 5.3, '#35cdf6'), b: num(m, x + n0 - 4, y + 5.3, '#ffec3a'), no: null }; outs.push({ x: id, m: m });
         m.onclick = function (ev) { act.click(); if (z.no && !(pick && sigFor(pick, id))) return act.train(z.no, ev); goal(id); };
       });
       (s.pl || []).forEach(function (y) { var c = (fx(s.pf[0]) + fx(s.pf[1])) / 2, q = pw - 2 * PS - 30, h = Math.min(6, r * .5); el(gL, 'rect', { x: c - q / 2, y: fy(y) - h / 2, width: q, height: h, fill: '#c9ccd2' }); });
@@ -69,13 +71,13 @@
       up.sig.forEach(function (s) { var a = s.q.map(function (q) { return w.il.sig[q.id]; }), o = a.filter(function (z) { return z.aspect !== 'R'; })[0] || a.filter(function (z) { return z.route; })[0] || a[0]; set(s.c, 'fill', dead ? '#8d9096' : o.lampOut ? '#1c1d20' : LAMP[o.aspect]); set(s.m.t, '#', s.q[a.indexOf(o)].no); s.m.classList.toggle('set', !!o.route); });
       var n = 0, busy = []; w.trains.forEach(function (t) {
         var e = t.head(), p = up.geo[e]; if (!p || dead) return; var l = D.late(t), no = t.trip.no; if (up.slot[e] && !put[e]) { put[e] = [no, l, t.fault || t.eb]; return; }
-        var c = D.mid(p), q = Math.max(56, no.length * 8.4 + 14) + (l ? 8 + String(l).length * 7 : 0), x = Math.min(Math.max(c[0], q / 2 + 2), up.W - q / 2 - 2), y = c[1], at = null, x0 = x;
+        var c = D.mid(p), q = no.length * 6.1 + 28, x = Math.min(Math.max(c[0], q / 2 + 2), up.W - q / 2 - 2), y = c[1], at = null, x0 = x;
         // 信号機・番線・ほかの列車の札に掛からない、一番近い所
         var hit = function (X, Y) { return X < q / 2 + 2 || X > up.W - q / 2 - 2 || Y < 10 || Y > up.H - 10 || up.wall.concat(busy).some(function (b) { return Math.abs(b[0] - X) < (b[2] + q) / 2 + 1 && Math.abs(b[1] - Y) < 18; }); };
         [0, 19, -19, 38, -38].forEach(function (dy) { for (var h = 0; h < 40; h++) { var X = x0 + (h % 2 ? 1 : -1) * Math.ceil(h / 2) * 5, d = Math.abs(X - x0) + Math.abs(dy) * 2.5; if ((!at || d < at[2]) && !hit(X, y + dy)) at = [X, y + dy, d]; } });
         if (at) { x = at[0]; y = at[1]; } busy.push([x, y, q]);
-        var L = up.pool[n]; if (!L) { var m = el(up.gK, 'g', { class: 'hit' }); L = up.pool[n] = { m: m, r: el(m, 'rect', { height: 17, fill: '#141518', 'stroke-width': .8 }), a: txt(m, 0, 0, '', '#ffb340', 12.5, 'start'), b: txt(m, 0, 0, '', '#ffec3a', 11, 'end') }; m.onclick = function (ev) { act.train(L.no, ev); }; } n++; L.no = no;
-        set(L.m, 'visibility', 'visible'); set(L.r, 'x', x - q / 2); set(L.r, 'y', y - 8.5); set(L.r, 'width', q); set(L.r, 'stroke', t.fault || t.eb ? '#ff4040' : '#fff'); set(L.a, 'x', x - q / 2 + 6); set(L.a, 'y', y + 4.5); set(L.a, '#', no); set(L.b, 'x', x + q / 2 - 5); set(L.b, 'y', y + 4.3); set(L.b, '#', l ? String(l) : '');
+        var L = up.pool[n]; if (!L) { var m = el(up.gK, 'g', { class: 'hit' }); L = up.pool[n] = { m: m, r: el(m, 'rect', { height: 17, fill: '#141518', 'stroke-width': .8 }), a: num(m, 0, 0, '#35cdf6'), b: num(m, 0, 0, '#ffec3a') }; m.onclick = function (ev) { act.train(L.no, ev); }; } n++; L.no = no;
+        set(L.m, 'visibility', 'visible'); set(L.r, 'x', x - q / 2); set(L.r, 'y', y - 8.5); set(L.r, 'width', q); set(L.r, 'stroke', t.fault || t.eb ? '#ff4040' : '#fff'); set(L.a, 'x', x + q / 2 - 21); set(L.a, 'y', y + 5.3); set(L.a, '#', no); set(L.b, 'x', x + q / 2 - 5); set(L.b, 'y', y + 5.3); set(L.b, '#', l ? String(l) : '');
       }); for (; n < up.pool.length; n++) set(up.pool[n].m, 'visibility', 'hidden');
       for (k in up.slot) { var z = up.slot[k], v = put[k]; z.no = v ? v[0] : null; set(z.a, '#', v ? v[0] : ''); set(z.b, '#', v && v[1] ? String(v[1]) : ''); z.m.classList.toggle('bad', !!(v && v[2])); }
       up.lab.forEach(function (z) { set(z[0], 'visibility', busy.some(function (b) { return z[1] < b[0] + b[2] / 2 && z[1] + z[3] > b[0] - b[2] / 2 && z[2] < b[1] + 9 && z[2] + z[4] > b[1] - 9; }) ? 'hidden' : 'visible'); });
