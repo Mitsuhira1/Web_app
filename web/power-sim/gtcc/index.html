@@ -188,6 +188,7 @@
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/profile.css">
 <link rel="stylesheet" href="../css/mastation.css">
+<link rel="stylesheet" href="../css/rpvlevel.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/dcstop.css">
@@ -588,6 +589,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/plants/engine-gtcc.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
+<script src="../js/levels.js"></script>
 <script src="../js/mastation.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
@@ -613,7 +615,6 @@ const STRIPS=[
  {id:"tot",tag:"64-13",lab:"合計出力",unit:"MW", min:0,max:1000, fmt:v=>v.toFixed(0), zones:[]},
  {id:"egt",tag:"64-14",lab:"排ガス温度",unit:"℃", min:0,max:900, fmt:v=>v.toFixed(0), zones:[[780,900]]},
  {id:"hp", tag:"64-15",lab:"HP蒸気圧力",unit:"MPa",min:0,max:20,  fmt:v=>v.toFixed(2), zones:[[17.5,20]]},
- {id:"lvl",tag:"64-16",lab:"HPドラム水位",unit:"mm",min:-300,max:300,fmt:v=>v.toFixed(0), zones:[[-300,-200],[200,300]]},
  {id:"stm",tag:"64-17",lab:"主蒸気温度",unit:"℃", min:0,max:650, fmt:v=>v.toFixed(0), zones:[[615,650]]},
  {id:"cnd",tag:"64-18",lab:"復水器圧力",unit:"kPa",min:0,max:20,  fmt:v=>v.toFixed(1), zones:[[12,20]]},
 ];
@@ -631,6 +632,8 @@ STRIPS.forEach(s=>{
     <span class="win num${s.na?" na":""}" id="sv-${s.id}">${s.na?"---":"0"} <small>${s.unit}</small></span>`;
   stripsEl.appendChild(d);
 });
+/* HP ドラム水位(js/levels.js。3号機の原子炉水位と同じ形) */
+PPLev.add(stripsEl,8,[{key:"drum",shape:"drum",tag:"64-16",name:"HPドラム水位",lo:-300,hi:300,maj:[-300,0,300],step:50,red:[-200,200],win:'<span class="win num" id="sv-lvl">0 <small>mm</small></span>'}]);
 
 /* ---------- 丸計器の目盛 ---------- */
 /* 丸い計器(共通の js/dial.js: 実物の盤の計器と同じ細かさで描く) */
@@ -746,13 +749,15 @@ function render(){
   sq("sqTrip",st.gtTripped,true);
 
   /* ストリップ指示計 */
-  const vals={gt:st.gtPowerMW,st:st.stPowerMW,tot:st.grossMW,egt:st.exhaustTempC,hp:st.hpSteamPressureMPa,lvl:st.hpLevelMm,stm:st.hpSteamTempC,cnd:st.condPressureKPa};
+  const vals={gt:st.gtPowerMW,st:st.stPowerMW,tot:st.grossMW,egt:st.exhaustTempC,hp:st.hpSteamPressureMPa,stm:st.hpSteamTempC,cnd:st.condPressureKPa};
   STRIPS.forEach(s=>{
     if(s.na)return;
     const p=clamp((vals[s.id]-s.min)/(s.max-s.min)*100,0,100);
     PPPut.S($("ptr-"+s.id),"left",`calc(${PPPut.P(p)} - 1px)`);
     setWin($("sv-"+s.id),`${s.fmt(vals[s.id])} <small>${s.unit}</small>`);
   });
+
+  PPLev.set({drum:[st.hpLevelMm]});setWin($("sv-lvl"),`${(+st.hpLevelMm.toFixed(0)+0)} <small>mm</small>`);
 
   /* 警報 */
   const hasAlm=id=>st.alarms.some(a=>a.id===id);

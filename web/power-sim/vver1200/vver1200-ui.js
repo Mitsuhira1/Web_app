@@ -17,9 +17,7 @@
     ['21-11', '炉入口 温度', '℃', 260, 340, function (g) { return g.tIn; }, null, 1],
     ['21-12', '炉出口 温度', '℃', 260, 340, function (g) { return g.tOut; }, 330, 1],
     ['33-11', '1 次 圧力', 'MPa', 12, 18, function (g) { return g.p1; }, 16.8, 2],
-    ['33-15', '加圧器 水位', '%', 0, 100, function (g) { return g.pzrLevel * 100; }, 80, 0],
     ['41-10', '主蒸気 圧力', 'MPa', 4, 8, function (g) { return g.steamP; }, 7.3, 2],
-    ['36-10', 'SG 水位 (平均)', 'm', -1.5, 1.5, function (g) { return avg(g.sgLevel); }, 0.5, 2],
     ['51-11', '電気出力', 'MW', 0, 1300, function (g) { return g.elecMW; }, null, 0]
   ];
   var stripEls = [];
@@ -29,6 +27,9 @@
     row.innerHTML = '<span class="tg">' + s[0] + '</span><span class="lb">' + s[1] + '</span><div class="scale" data-range="' + s[3] + ',' + s[4] + '">' + rz + '<div class="ptr"></div></div><div class="dwin num"><span>0</span><small>' + s[2] + '</small></div>';
     $('strips').appendChild(row); stripEls.push({ ptr: row.querySelector('.ptr'), val: row.querySelector('.dwin span') });
   });
+  // 加圧器・SG 4 基の水位(js/levels.js。3号機の原子炉水位と同じ形)。SG の数字の窓は 4 基の平均
+  PPLev.add($('strips'), 8, [{ key: 'pzr', shape: 'pzr', tag: '33-15', name: '加圧器水位', w: .52, lo: 0, hi: 100, maj: [0, 50, 100], step: 10, red: [null, 80], win: '<div class="dwin num"><span id="lvPzr">0</span><small>%</small></div>' },
+    { key: 'sg', shape: 'sg', tag: '36-10', name: 'SG水位', w: .48, lo: -1.5, hi: 1.5, maj: [-1.5, 0, 1.5], step: .5, red: [null, 0.5], win: '<div class="dwin num"><span id="lvSg">0</span><small>m</small></div>' }]);
 
   // ---------------- 警報
   var ALARMS = [
@@ -172,6 +173,7 @@
     PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 5 : 1));
     PPPut.T($('wPer'), Math.abs(g.period) > 9999 ? '∞' : fmt(g.period, 0));
     PPPut.T($('wRho'), fmt(g.rhoPcm.total, 1)); PPPut.T($('wB'), fmt(g.boron, 2));
+    PPLev.set({ pzr: [g.pzrLevel * 100], sg: g.sgLevel }); PPPut.T($('lvPzr'), fmt(g.pzrLevel * 100, 0)); PPPut.T($('lvSg'), fmt((g.sgLevel[0] + g.sgLevel[1] + g.sgLevel[2] + g.sgLevel[3]) / 4, 2));
     PPPut.S($('barG19'), 'width', PPPut.P((avg(g.rod.slice(0, 9)) * 100))); PPPut.S($('barG10'), 'width', PPPut.P((g.rod[9] * 100)));
     PPPut.S($('barG1112'), 'width', PPPut.P((avg(g.rod.slice(10)) * 100))); PPPut.S($('barXe'), 'width', PPPut.P(Math.min(100, g.xeRel / 2.5 * 100)));
     STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });

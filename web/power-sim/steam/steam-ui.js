@@ -623,12 +623,9 @@
     if (PPBoard4.seen('view-coal')) {
       var mtb = $('#millTblBody');
       if (mtb) {
-        PPPut.H(mtb, mills.map(function (m) {
-          return '<tr><td>' + m.id + '</td><td class="numv">' + (m.run ? '運転' : '停止') + '</td>'
-            + '<td class="numv">' + fmt(m.feederPct, 0) + '</td>'
-            + '<td class="numv">' + fmt(m.outTempC, 0) + '</td>'
-            + '<td class="numv">' + fmt(m.flamePct, 0) + '</td></tr>';
-        }).join(''));
+        PPPut.tbl(mtb, ['', 'numv', 'numv', 'numv', 'numv'], mills.map(function (m) {
+          return [m.id, m.run ? '運転' : '停止', [m.feederPct, 0], [m.outTempC, 0], [m.flamePct, 0]];
+        }));
       }
       drawTrend($('#trendDraftC'), [
         { get: function (p) { return p.draft; },   lo: -400, hi: 300, dec: 0, unit: 'Pa',  color: '#b8321f' },

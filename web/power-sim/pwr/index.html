@@ -138,6 +138,7 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="../css/setwin.css">
 <link rel="stylesheet" href="../css/profile.css">
 <link rel="stylesheet" href="../css/mastation.css">
+<link rel="stylesheet" href="../css/rpvlevel.css">
 <link rel="stylesheet" href="../css/azcover.css">
 <link rel="stylesheet" href="../css/mimic.css">
 <link rel="stylesheet" href="../css/edgemeter.css">
@@ -880,6 +881,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/scenwin.js"></script>
 <script src="../js/trouble.js"></script>
 <script src="../js/trouble-plant.js"></script>
+<script src="../js/levels.js"></script>
 <script src="../js/mastation.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/put.js"></script>
@@ -939,17 +941,18 @@ const STRIPS=[
  ["21-03","熱出力","MWt",0,4200,st=>st.thermalMW,[[3752,4200]]],
  ["21-05","電気出力","MWe",0,1400,st=>st.electricMW,[]],
  ["23-11","一次圧力","MPa",0,20,st=>st.primaryPressureMPa,[[0,14.8],[16.9,20]]],
- ["23-14","加圧器水位","%",0,100,st=>st.pressurizerLevelFrac*100,[[0,15],[85,100]]],
  ["25-02","一次平均温度","℃",260,340,st=>st.tAvgC,[[325,340]]],
  ["25-04","高温側温度","℃",260,360,st=>st.tHotC,[[338,360]]],
  ["27-08","一次流量","%",0,130,st=>st.flowFrac*100,[[0,50]]],
- ["28-01","SG圧力","MPa",0,10,st=>st.sgPressureMPa,[[8.3,10]]],
- ["28-03","SG水位","%",0,150,st=>st.sgLevelFrac*100,[[0,75],[135,150]]]
+ ["28-01","SG圧力","MPa",0,10,st=>st.sgPressureMPa,[[8.3,10]]]
 ];
 const stripBox=$("strips"),stripEls=STRIPS.map(s=>{
  const row=document.createElement("div");row.className="strip";
  row.innerHTML=`<span class="tg">${s[0]}</span><span class="lb">${s[1]}</span><div class="scwrap"><div class="scale">${s[6].map(z=>{const R=s[4]-s[3];let l=(z[0]-s[3])/R*100,w=(z[1]-z[0])/R*100;if(z[0]<=s[3]&&w>25){l=0;w=5;}else if(z[1]>=s[4]&&w>25){l=95;w=5;}else{w=Math.max(1.2,w);}return `<span class="rz" style="left:${l}%;width:${w}%"></span>`;}).join("")}<span class="ptr"></span><span class="tk" style="left:0%">${s[3]}</span><span class="tk" style="left:50%">${(s[3]+s[4])/2}</span><span class="tk" style="left:100%">${s[4]}</span></div></div><div class="dwin num"></div>`;
  stripBox.appendChild(row);return{cfg:s,ptr:row.querySelector(".ptr"),win:row.querySelector(".dwin")};});
+/* 加圧器・SG の水位(js/levels.js。3号機の原子炉水位と同じ形) */
+PPLev.add(stripBox,10,[{key:"pzr",shape:"pzr",tag:"23-14",name:"加圧器水位",w:.43,lo:0,hi:100,maj:[0,50,100],step:10,red:[15,85],win:'<div class="dwin num" id="lvPzr"></div>'},
+ {key:"sg",shape:"sg",tag:"28-03",name:"SG水位",w:.57,lo:0,hi:150,maj:[0,50,100,150],step:25,red:[75,135],win:'<div class="dwin num" id="lvSg"></div>'}]);
 
 PPDial.fill("dialD",{max:240,major:40,minor:4,unit:"step"});
 PPDial.fill("dialS",{max:240,major:40,minor:4,unit:"step"});
@@ -1113,6 +1116,8 @@ function render(bs){
  $("indDamage").classList.toggle("on",!!st.damaged);
 
  /* strips & dials */
+ PPLev.set({pzr:[st.pressurizerLevelFrac*100],sg:bop.loops.map(l=>l.sgLevelPct)});
+ setHtml($("lvPzr"),fmt(st.pressurizerLevelFrac*100,0)+"<small>%</small>");setHtml($("lvSg"),fmt(st.sgLevelFrac*100,0)+"<small>%</small>");
  stripEls.forEach(o=>{const v=o.cfg[5](st);const f=clamp((v-o.cfg[3])/(o.cfg[4]-o.cfg[3]),0,1);PPPut.S(o.ptr,"left",`calc(${PPPut.P(f*100)} - 1px)`);setHtml(o.win,fmt(v,o.cfg[4]<=20?2:0)+`<small>${o.cfg[2]}</small>`);});
  PPDial.set("dialD",steps);
  PPDial.set("dialS",Math.round((1-(st.shutdownBankInsertion||0))*228));
@@ -1213,7 +1218,7 @@ const I18N={"マルチ":"MULTI","データ":"DATA",
 "棒位置":"ROD POSITION","制御群 A":"CTRL GRP A","制御群 B":"CTRL GRP B","制御群 C":"CTRL GRP C","制御群 D":"CTRL GRP D","停止群":"SHDN GRP","停止群 S":"SHDN GRP S","S群":"GR S","一次圧力 MPa":"RCS PRESS MPa",
 "格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h","出口 ℃":"OUTLET ℃","流量 t/h":"FLOW t/h",
 "カバー":"COVER","出力運転":"POWER OP","流量指令":"FLOW DEM","トリップ":"TRIP","復帰":"RESET",
-"安全系":"SAFETY SYSTEMS","余熱除去":"RHR","安全注入":"SI","CVスプレイ":"CV SPRAY",
+"安全系":"SAFETY SYSTEMS","純水":"PMW","余熱除去":"RHR","安全注入":"SI","CVスプレイ":"CV SPRAY",
 "操作キー":"CONTROL KEYS","倍率":"RATE","ブザー止":"MUTE","盤照明 切替":"PANEL LIGHT",
 "一次冷却材ポンプ":"REACTOR COOLANT PUMPS","制御棒":"CONTROL RODS","自動":"AUTO","手動":"MAN","全群":"ALL","D群":"GR D",
 "引抜":"OUT","挿入":"IN","化学体積制御 CVCS":"CVCS","濃縮":"BORATION","希釈":"DILUTION","停止":"STOP",

@@ -182,6 +182,17 @@
     m.dig = function (key, unit, x, y, w, cells, dec) {
       ov.push('<span class="dig mm-d" data-nolang data-cells="' + (cells || 4) + '" style="left:' + x + "px;top:" + y + "px;width:" + w + 'px"><span data-mm="' + key + '">' + (0).toFixed(dec || 0) + "</span>" + (unit ? ' <span class="unit">' + esc(unit) + "</span>" : "") + "</span>");
     };
+    // 水位の棒(3号機の原子炉水位 js/rpvlevel.js と同じ LED の素子・目盛)。x = 棒の左、y0 = 上の端、n = 素子の数、maj = 数字を書く値、red = [低い側, 高い側](この外で棒が赤)
+    m.level = function (key, x, y0, n, lo, hi, maj, red, step) {
+      var Pn = 2.90625, h = n * Pn, y = function (v) { return +(y0 + h - h * (v - lo) / (hi - lo)).toFixed(2); }, t = "", d = "", v;
+      t += '<g data-mml="' + key + '" data-n="' + n + '" data-lo="' + lo + '" data-hi="' + hi + '" data-red="' + (red || []).join() + '"><rect x="' + x + '" y="' + y0 + '" width="8" height="' + h + '" fill="#1b2821"/><rect class="lv" x="' + x + '" y="' + (y0 + h) + '" width="8" height="0" fill="#86ffc8"/>';
+      for (v = 1; v < n; v++) d += "M" + x + " " + (y0 + v * Pn).toFixed(2) + "h8";
+      t += '<path d="' + d + '" stroke="#0b0e0b" stroke-width=".85"/></g>'; d = "M" + (x - 2) + " " + y0 + "V" + (y0 + h);
+      for (v = lo; v <= hi + 1e-9; v += step) d += "M" + (x - 2) + " " + y(v) + "h-2.6";
+      t += '<path d="' + d + '" fill="none" stroke="#e6e4d8" stroke-width=".7"/><path d="' + maj.map(function (q) { return "M" + (x - 2) + " " + y(q) + "h-5"; }).join("") + '" stroke="#e6e4d8" stroke-width="1.1"/>';
+      maj.forEach(function (q) { t += '<text x="' + (x - 9) + '" y="' + (y(q) + 2.8) + '" font-size="7.6" text-anchor="end" fill="#e6e4d8" font-family="Power Panel Maru,Arial,sans-serif">' + q + "</text>"; });
+      L.top += t;
+    };
     // 横長の指示計: lo〜hi の目盛り。red = 赤い帯の始まり(0〜1)。redLo = 左端の赤い帯の終わり(0〜1)
     m.strip = function (key, x, y, w, lo, hi, unit, red, redLo) {
       w = w || 62;
@@ -228,7 +239,8 @@
     // 動く物をつかむ
     var E = null;
     m.bind = function (root) {
-      E = { d: {}, m: {}, s: {}, v: {}, p: {} };
+      E = { d: {}, m: {}, s: {}, v: {}, p: {}, l: {} };
+      [].forEach.call(root.querySelectorAll("[data-mml]"), function (e) { (E.l[e.dataset.mml] = E.l[e.dataset.mml] || []).push(e); });
       [].forEach.call(root.querySelectorAll("[data-mm]"), function (e) { (E.d[e.dataset.mm] = E.d[e.dataset.mm] || []).push(e); });
       [].forEach.call(root.querySelectorAll("[data-mmm]"), function (e) { (E.m[e.dataset.mmm] = E.m[e.dataset.mmm] || []).push(e); });
       [].forEach.call(root.querySelectorAll("[data-mms]"), function (e) { (E.s[e.dataset.mms] = E.s[e.dataset.mms] || []).push(e); });
@@ -240,6 +252,13 @@
       if (!E) return;
       Object.keys(o.d || {}).forEach(function (k) { (E.d[k] || []).forEach(function (e) { var t = String(o.d[k]); if (e.textContent !== t) e.textContent = t; }); });
       Object.keys(o.m || {}).forEach(function (k) { (E.m[k] || []).forEach(function (e) { var l = (Math.max(0, Math.min(1, o.m[k])) * 100).toFixed(1) + "%"; if (e.style.left !== l) e.style.left = l; }); });
+      Object.keys(o.l || {}).forEach(function (k) {
+        (E.l[k] || []).forEach(function (e) {
+          var n = +e.dataset.n, lo = +e.dataset.lo, hi = +e.dataset.hi, r = e.dataset.red.split(","), v = o.l[k], on = Math.round(n * Math.max(0, Math.min(1, (v - lo) / (hi - lo)))), b = e.querySelector(".lv"), f = e.firstChild, H1 = n * 2.90625;
+          var c = r.length > 1 && (v <= +r[0] || v >= +r[1]) ? "#ff6a58" : "#86ffc8"; if (e._q === on + c) return; e._q = on + c;
+          b.setAttribute("y", +f.getAttribute("y") + H1 - on * 2.90625); b.setAttribute("height", on * 2.90625); b.setAttribute("fill", c);
+        });
+      });
       Object.keys(o.s || {}).forEach(function (k) {
         (E.s[k] || []).forEach(function (e) { var v = o.s[k], on = v && typeof v === "object" ? !!v.on : !!v, bl = !!(v && typeof v === "object" && v.blink); if (e.classList.contains("on") !== on) e.classList.toggle("on", on); if (e.classList.contains("blink") !== bl) e.classList.toggle("blink", bl); });
       });

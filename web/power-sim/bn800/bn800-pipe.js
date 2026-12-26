@@ -65,7 +65,7 @@
       p([[1052, y + 14], [886, y + 14]], NA2C, 5, false, [[0, 0.72]]);
       m.arrow(876, y - 14, "r", NA2); m.arrow(876, y + 14, "l", NA2C); tag("2次 Na", 870, y - 42);
       m.valve("ahxV" + n, 962, y - 14, "h", false, 8);
-      tag("AHX-" + n + " 隔離弁", 962, y - 42, "ca");
+      tag("AHX-" + n + " 隔離弁", 982, y - 42, "ca");
       m.box(1052, y - 30, 104, 62, "#c8c5b5", 2.2); tag("AHX-" + n, 1104, y - 22, "ca");
       m.lamp("ahx" + k, 1064, y + 8); note("ダンパ", 1094, y + 8); dig("dm" + k, "%", 1166, y - 8, 74, 3);
       m.arrow(1104, y - 40, "u", C.air);
