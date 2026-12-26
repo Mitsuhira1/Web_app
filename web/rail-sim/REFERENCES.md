@@ -6,6 +6,7 @@
 | 下の 2 画面(詳細在線・手動進路制御の発点/着点/信号機名称・実績ダイヤ) | 日立評論 沖縄都市モノレール(写真) https://www.hitachihyoron.com/jp/archive/2020s/2020/01/10/index.html |
 | 番線の枠(左に番線の番号・中に列車番号・出口の角に信号の灯) | ABCテレビニュース「【メディア初潜入】鉄道運行の"心臓部"JR西日本の指令所」 https://www.youtube.com/watch?v=w9rclAGDthc の公式の画像 4 枚(動画の本編は見ていない) |
 | 列車無線の呼出音(2400 Hz 1 秒 → 1960 Hz 1 秒) | 「三菱デジタル列車無線 標準喚起音」 https://www.youtube.com/watch?v=xfJMYWfQegQ をユーザーが録音した物を `tools/tone.py` で測った |
+| JR神戸線の盤の描き方(白い縁の管を区切って塗る・緑=進路・桃色=在線・分岐の無い駅の黄色い枠・列車の枠の斜めの側が進む側・番号の後の黄色い数字=遅延時分・ホームの白い板・立体の交差の印・手前の窓) | 利用者から渡された、JR西日本の指令所の盤が写った画面の写真 6 枚(ABCテレビの報道の画面。橙の丸と太い赤枠は番組の編集で、盤には無い)。黄色い数字の意味は利用者の説明による。写真そのものは置いていない |
 | JR神戸線の配線 | 配線略図.net「東海道本線(米原～神戸)」「山陽本線(神戸～岡山)」 https://www.haisenryakuzu.net/documents/jr/west/tokaido/ ・ https://www.haisenryakuzu.net/documents/jr/west/sanyo_1/ (Kitamato、CC BY 4.0) |
 | JR神戸線の番線の番号・キロ程 | Wikipedia「JR神戸線」と各駅の記事 |
 | 運転整理の項目(番線変更・順序変更・抑止・折返し変更・運休など)とダイヤの上のメニュー | 日立評論 東京メトロ https://www.hitachihyoron.com/jp/archive/2010s/2018/01/08/index.html 、ATOS の刷新 https://www.hitachihyoron.com/jp/pdf/2014/06/2014_06_05.pdf |
