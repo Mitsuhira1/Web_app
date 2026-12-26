@@ -39,6 +39,18 @@
       var z = tail(p), l = z.steps[z.steps.length - 1], i = stepOf(q, l.s); if (i > 0) { q.steps = q.steps.slice(i); q.steps[0].stop = true; q.steps[0].v = false; q.ori = nm(l.s); q.from = null; q.t = q.steps[0].dep; }
       tie(z, q); q.steps[0].k = l.k; if (z !== p && z.steps[0].y && !z.train) { var o = Math.max(z.steps[0].arr, q.steps[0].dep - 330); z.t = z.steps[0].dep = o; l.arr = l.dep = l.ord = o + 90; } return log(p.no + ' の折返しを ' + q.no + (i > 0 ? '(' + nm(l.s) + 'から)' : '') + ' に変更');
     };
+    /* 始発駅で発車を待つ車両を、同じ向きの別の列車として走らせる。もとの列車は車両なしに戻る */
+    w.swapsFor = function (p) {
+      var t = p.train, f = p.steps[0]; if (p.state !== 'run' || !t || t.trip !== p || t.i || t.state !== 'dwell' || f.ad || f.s === undefined || p.type === '入換' || t.fault > 0) return [];
+      var n = t.nextSignal(); if (n && w.il.sig[n.s.id].route) return [];   // もう出発の進路がある
+      return w.trips.filter(function (q) { var i = stepOf(q, f.s); return q !== p && q.state === 'plan' && !q.train && q.type !== '入換' && q.dir === p.dir && i >= 0 && i < q.steps.length - 1 && !(q.from && !i) && !q.pool && !(q.prev && q.prev.type === '入換') && q.steps[i].dep > w.il.now - 1800 && q.steps[i].dep < w.il.now + 3600; }).sort(function (a, b) { return a.steps[stepOf(a, f.s)].dep - b.steps[stepOf(b, f.s)].dep; });
+    };
+    w.opSwap = function (p, q) {
+      if (w.swapsFor(p).indexOf(q) < 0) return '振替できません'; var t = p.train, s = p.steps[0].s, i = stepOf(q, s);
+      if (i > 0) { q.steps = q.steps.slice(i); q.steps[0].stop = true; q.steps[0].v = false; q.ori = nm(s); q.t = q.steps[0].dep; }
+      if (q.prev) { q.prev.next = null; q.prev = null; } if (p.prev) { q.prev = p.prev; p.prev.next = q; p.prev = null; } q.from = null;
+      p.state = 'plan'; p.train = null; p.steps[0].aa = undefined; t.take(q); return log(nm(s) + ' ' + p.no + ' の車両を ' + q.no + (i > 0 ? '(' + nm(s) + 'から)' : '') + ' に振替');
+    };
     /* 西宮北口に着いた後、車庫へ入れる */
     function depot(p, z) { z.k = p.dir === 'R' ? '1' : '4'; var r = { no: '入' + p.no + 'B', type: '入換', dir: 'L', state: 'plan', t: z.arr + 60, ori: '西宮北口', dest: '西宮車庫', prev: p, next: null, steps: [{ s: 7, k: z.k, arr: z.arr, dep: z.arr + 60, ord: z.arr + 60, stop: true }, { x: p.dir === 'R' ? '08.W1' : '08.W2', t: z.arr + 150 }] }; p.next = r; w.trips.push(r); return r; }
     /* 途中の駅で折返す。帰りは、もとの折返し列車をその駅から始める */
