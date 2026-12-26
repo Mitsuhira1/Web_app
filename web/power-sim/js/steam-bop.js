@@ -264,6 +264,8 @@
       this._wasBurning = false;
     } else if (!this._wasBurning) {
       this._wasBurning = true;
+      // 点火のやり直し: MFT の間に止まったミルのトリップを消す (故障のミルは残す)。残すと自動で起動せず、ランバックも解けない
+      coal.mills.forEach(function (ml) { if (!ml.bad) ml.trip = false; });
       var curOn = coal.mills.filter(function (ml) { return ml.run; }).length;
       if (curOn === 0) {
         for (var k = 0, nOn = 0; k < coal.mills.length && nOn < 2; k++) if (!coal.mills[k].bad) { coal.mills[k].run = true; coal.mills[k].man = coal.mills[k].trip = false; nOn++; }
@@ -579,7 +581,7 @@
       var mc = coal.mills[mi];
       if (on && !mc.run) { mc.warm = true; mc.sweepT = 0; }
       if (!on) { if (mc.run) mc.sweepT = MILL_SWEEP_S; mc.run = mc.warm = false; }
-      mc.man = !on; mc.trip = false;
+      mc.man = !on && (mc.man || sim.burning); mc.trip = false;   // 消火中に押した「停止」は確認の操作なので、手で止めた扱いにしない (再点火の後、自動で起動できる)
       return true;
     }
     if ((m = /^paf-(start|stop)-(1|2)$/.exec(name))) { coal.paf[+m[2] - 1].run = m[1] === 'start'; return true; }

@@ -114,7 +114,7 @@
         return { id: 'SRM-' + String.fromCharCode(65 + i), gain: g, cps: srmIn ? clamp(n0 * 1e8 * g, 0.5, 1e6) : 0, rate: 0, sig: Math.max(n0, 1e-9) };
       }),
       irmRange: rng0, // 1..10
-      irmAutoRange: mode === 'run',
+      irmAutoRange: !cold,   // 高温ゼロ出力も、OP-BWR-02 で「自動」にした後の状態 (手動のままだと、最初の引抜で IRM 高高スクラムになる)
       irm: [0, 1, 2, 3].map(function (i) {
         var g = 0.985 + i * 0.01;
         return { id: 'IRM-' + String.fromCharCode(65 + i), gain: g, pctScale: clamp(pct0 * g / IRM_FULL_PCT[rng0 - 1] * 100, 0, 125) };

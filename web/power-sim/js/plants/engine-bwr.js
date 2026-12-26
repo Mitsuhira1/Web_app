@@ -184,8 +184,8 @@
              recircSpeed: 1.0, iodine: 1.0, xenon: 1.0, promethium: 1.0, samarium: 1.0 },
     low_power: { id: 'low_power', name: '低出力 (25%)', powerFrac: 0.25, rodInsertion: 0.72,
              recircSpeed: 0.62, iodine: 0.30, xenon: 0.42, promethium: 0.9, samarium: 0.98 },
-    hot_zero: { id: 'hot_zero', name: '高温ゼロ出力', powerFrac: 0.001, rodInsertion: 0.88,
-             recircSpeed: 0.45, iodine: 0.02, xenon: 0.02, promethium: 0.5, samarium: 0.9 },
+    hot_zero: { id: 'hot_zero', name: '高温ゼロ出力', powerFrac: 0.001, rodInsertion: 0.77,   // OP-BWR-03 を終えた時と同じ: 約 11 ノッチで臨界、再循環ポンプは低速、給水は FWP-A だけ (2026-12-26。前は 5.8 ノッチ・高速で、OP-BWR-04 の引抜の回数と合わなかった)
+             recircSpeed: 0.45, recircLow: true, feedPumps: [true, false, false], iodine: 0.02, xenon: 0.02, promethium: 0.5, samarium: 0.9 },
     cold_shutdown: { id: 'cold_shutdown', name: '冷態停止 (完全停止)', powerFrac: 1e-6, rodInsertion: 1.0,
              recircSpeed: 0.0, iodine: 0.0, xenon: 0.0, promethium: 0.0, samarium: 0.6, cold: true }
   };
@@ -222,9 +222,10 @@
 
     this.pumpSpeed = ic.recircSpeed; this.pumpCmd = ic.recircSpeed; this.pumpTripped = false;
     this.pumpOn = [ic.recircSpeed > 0.01, ic.recircSpeed > 0.01]; this.pumpSpd = [ic.recircSpeed, ic.recircSpeed];   // 再循環ポンプは A/B 個別 (速度指令は共通)
-    this.pumpFast = [ic.recircSpeed > 0.01, ic.recircSpeed > 0.01];   // 高速運転中か(false = 低速。止まっている間も false: 起動は低速から)
+    if (ic.recircLow) { this.pumpSpd = [d.recircLowSpeed, d.recircLowSpeed]; this.pumpSpeed = d.recircLowSpeed; }
+    this.pumpFast = [ic.recircSpeed > 0.01 && !ic.recircLow, ic.recircSpeed > 0.01 && !ic.recircLow];   // 高速運転中か(false = 低速。止まっている間も false: 起動は低速から)
     this.fcvPos = [ic.recircSpeed, ic.recircSpeed];   // 流量調節弁 FCV-A/B の開度 (0..1)。自動では速度指令へ追随する
-    this.spMean = ic.recircSpeed * ic.recircSpeed;     // 回転と FCV を合わせた実効の回転 (初めから落ち着いた流量にする)
+    this.spMean = this.pumpSpd[0] * ic.recircSpeed;     // 回転と FCV を合わせた実効の回転 (初めから落ち着いた流量にする)
     this.flowFrac = this._flowTarget();
     this.voidRated = this._voidTargetAt(1, 1, d.ratedPressureMPa); // 定格平衡ボイド (反応度の基準)
     this.coolantTempC = isCold ? 35 : this.sat.tsatC;
@@ -237,7 +238,7 @@
     this.inventoryKg = d.vesselLiquidMassKg;
     this.inventory0Kg = this.inventoryKg;
     this.feedAuto = true; this.feedValve = isCold ? 0 : clamp(n0 / 1.15, 0.05, 1); this.feedInt = 0;
-    this.feedPumpOn = [!isCold, !isCold, !isCold];   // 給水ポンプ FWP-A/B/C の運転指令(台別。容量は運転台数で決まる)
+    this.feedPumpOn = ic.feedPumps ? ic.feedPumps.slice() : [!isCold, !isCold, !isCold];   // 給水ポンプ FWP-A/B/C の運転指令(台別。容量は運転台数で決まる)
     // 主操作盤の機器 (2026-12-09 監査で表示だけだったボタンを実働化)
     this.crdPumpOn = [true, false];        // CRD ポンプ: A 運転 / B 待機が通常。全停では通常の棒駆動が止まる (スクラムはアキュムレータの蓄圧で可能)
     this.flowAuto = true;                  // 流量制御 自動/手動
