@@ -214,6 +214,24 @@
               ".validate": false
             }
           },
+          "manreq": {
+            "$rid": {
+              ".write": "auth != null && ((!data.exists() && newData.exists() && data.parent().parent().child('hostUid').exists() && data.parent().parent().child('state').child('phase').val() === 'playing') || (data.exists() && !newData.exists() && data.parent().parent().child('hostUid').val() === auth.uid))",
+              ".validate": "newData.hasChildren(['d', 'i', 'on'])",
+              "d": {
+                ".validate": "newData.isString() && newData.val().matches(/^quickstart-(rbmk|pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)$/)"
+              },
+              "i": {
+                ".validate": "newData.isString() && newData.val().length <= 400 && newData.val().matches(/^[0-9.]+$/)"
+              },
+              "on": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
           "$other": {
             ".validate": false
           }

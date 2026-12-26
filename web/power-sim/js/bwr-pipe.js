@@ -264,9 +264,9 @@
         V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1));
       }
       for (k = 0; k < 3; k++) {
-        var qk = es > 0 ? mfw * e[k] / es : 0;
+        var qk = (es > 0 ? mfw * e[k] / es : 0) + 450 * e[k] * F("mfv");   // ミニマムフロー弁を通って戻る水も、ポンプの流量に入る(1 台 450 t/h。推定)
         dial["fp" + k] = fl(qk, 0.008, "fp" + k); D["fp" + k] = f0(cl(dial["fp" + k], 0, 9999)); Mm["fp" + k] = cl(dial["fp" + k] / 5000, 0, 1);
-        S["fwp" + k] = { on: qk > 1 };
+        S["fwp" + k] = { on: !!(st.feedPumpOn && st.feedPumpOn[k]) || qk > 1 };
       }
       var ls = F("fwL1") + F("fwL2");
       for (k = 0; k < 2; k++) { V["fwL" + (k + 1)] = v("fwL" + (k + 1)); D["fl" + k] = f0(cl(fl(ls > 0 ? mfw * F("fwL" + (k + 1)) / ls : 0, 0.008, "fl" + k), 0, 9999)); }

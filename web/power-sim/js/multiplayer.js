@@ -89,11 +89,13 @@ function actRoles(act) {
   if (act.indexOf("rod-") === 0) return ["chief", "reactor"];
   if (act === "az5" || act === "az-reset" || act === "az-cover") return ["chief", "reactor"];
   // 原子炉側の補機・計装(物理起動・局所自動・計数時間・カバーガス・純水・HEPA・修理依頼)は原子炉操作員も操作する (2026-12-15)
-  if (/^(su-|lar-|ctime|cg-|dw-|hepa-|repair-|work-req)/.test(act)) return ["chief", "reactor"];
+  if (/^(su-|lar-|ctime|cg-|dw-|hepa-)/.test(act)) return ["chief", "reactor"];
+  // 故障した物の修理・過トルクの復帰・現場員は、どの運転員でもできる(2026-12-26)
+  if (/^(repair-|work-req|tqrst-|crew-)/.test(act)) return ["chief", "reactor", "turbine"];
   // 発電所の残りの系統 (rbmk-bop.js)
   if (act.indexOf("byp-") === 0) return ["chief"];   // インターロックの除外は当直長だけ
   if (/^(eccs-|pset-|tcorr-|ascram-|rzm-|sdc-|drain-|mcp-)/.test(act)) return ["chief", "reactor"];
-  if (/^(fw-|cp-|cw-|mu-|hw-|da-|lvl|fv-|lube-|hyd-|tdrain-|auxst-|gland-|tgear-|hold-|rate-|sc-|tvsel-|tpset-|brk-|vp-|vb-|dump|pol-)/.test(act)) return ["chief", "turbine"];
+  if (/^(fw-|cp-|cw-|mu-|hw-|da-|lvl|fv-|lube-|hyd-|tdrain-|auxst-|gland-|tgear-|hold-|rate-|sc-|tvsel-|tpset-|brk-|vp-|vb-|dump|pol-|fwvent-|fwiso-|fwmfv-|msbyp-|msdrn-|iac-|sync-|avr-|exc-)/.test(act)) return ["chief", "turbine"];
   if (act.indexOf("feed-") === 0) return ["chief", "turbine"];
   if (act === "tg-trip" || act === "tg-reset" || act === "msiv-open" || act === "msiv-close" ||
       act === "tv-plus" || act === "tv-minus" || act.indexOf("demand-") === 0) return ["chief", "turbine"];
@@ -171,7 +173,7 @@ function describeCmd(cmd) {
  * ===================================================================== */
 function FirebaseTransport() {
   var S = null; // sdk refs
-  var uid = null, code = null, unsubs = [], dcs = [], started = false, actUnsub = null;
+  var uid = null, code = null, unsubs = [], dcs = [], started = false, actUnsub = null, manUnsub = null;
   var isPublicRoom = false, lastPubSig = "";
 
   async function load() {
@@ -347,8 +349,14 @@ function FirebaseTransport() {
         var v = s.val(); m.remove(R("actions/" + s.key)).catch(function () {});
         if (v) cb(v);
       });
+      // スマホのマニュアル(manual/)からの、手順書のチェックの付け外しの頼み。部屋に人として入っていないので actions とは別の所に届く
+      if (manUnsub) { try { manUnsub(); } catch (e) {} }
+      manUnsub = m.onChildAdded(R("manreq"), function (s) {
+        var v = s.val(); m.remove(R("manreq/" + s.key)).catch(function () {});
+        if (v) cb({ kind: "manreq", doc: v.d, i: v.i, on: v.on });
+      }, function () {});
     },
-    unwatchActions: function () { if (actUnsub) { try { actUnsub(); } catch (e) {} actUnsub = null; } },
+    unwatchActions: function () { [actUnsub, manUnsub].forEach(function (f) { if (f) { try { f(); } catch (e) {} } }); actUnsub = manUnsub = null; },
     registerDisconnect: function (isHost) {
       var m = S.m;
       var old = dcs; dcs = [];
@@ -744,7 +752,7 @@ var MP = {
   snapErr: "", snapErrCount: 0, connected: false, lastPresenceHeal: 0,
   sentBase: null, sentEpoch: 0, resyncAt: 0,
   netStat: { sent: 0, full: 0, bytes: 0, checks: 0, mismatch: 0, resync: 0, lastOk: 0 },
-  myView: "main", started: false,
+  started: false,
   roomPhase: null, seenSelf: false, saveTimer: null, leaving: false, takeoverTry: 0, fresh: false
 };
 /* メニュー(index.html)でも読む(2026-12-12〜)。メニューではルームの中身(ロビー)をマルチプレイのタブに出すだけで、盤は動かさない */
@@ -836,7 +844,6 @@ var CSS = [
   ".mp-cur svg{display:block;filter:drop-shadow(1px 1px 1px rgba(0,0,0,.5))}",
   ".mp-cur-tag{position:absolute;left:14px;top:14px;background:#14161a;color:#f0f0e8;font-size:11px;font-weight:700;padding:1px 6px 1px 2px;white-space:nowrap;display:flex;align-items:center;gap:4px}",
   ".mp-cur-tag i{display:inline-flex;width:14px;height:14px;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:9px;border:1px solid #000}",
-  ".mp-cur-tag .vw{color:#e8c33a;font-weight:400;font-size:10px}",
   ".mp-lock{opacity:.42!important;pointer-events:none!important;filter:grayscale(.5)}",
   ".mp-mini{font-size:11px;color:#2c2e2c}",
   ".mp-acklist{font-size:11px;line-height:1.6}",
@@ -992,7 +999,7 @@ async function enterRoomCommon() {
       renderLobby();
     },
     onHost: function (u) { onHostChange(u); },
-    onCursors: function (v) { MP.cursors = v || {}; },
+    onCursors: function (v) { MP.cursors = v || {}; noteCursors(); },
     onChat: function (v) { renderChat(v); },
     onOplog: function (v) { renderOplog(v); },
     onNote: function (v) { renderNote(v); },
@@ -1186,6 +1193,7 @@ function hostRun() {
   MP.epoch = Math.max(Date.now(), (MP.epoch || 0) + 1);
   MP.seq = 0; MP.sentBase = null;
   MP.snapErr = ""; MP.snapErrCount = 0;
+  if (window.PPSettle) PPSettle();
   MP.transport.watchActions(onGuestAction);
   if (MP.transport && MP.transport.syncPublicRoom) MP.transport.syncPublicRoom({ hostName: MP.name, count: onlineCount(), phase: "playing" });
   publishSnap();
@@ -1220,9 +1228,11 @@ function startRun() {
 
 function startSession() {
   if (MP.phase === "playing" || MENU) return;
+  if (MP.isHost && window.PPSManChk && MP.roomState) PPSManChk.run(MP.roomState.run);
   MP.phase = "playing";
   $("#mpLobby").classList.remove("act"); var en = $("#mpEntry"); if (en) en.classList.remove("act");
   $("#mpDrawer").classList.add("act");
+  if (window.PPSSound && PPSSound.unlock) PPSSound.unlock();   // 見ているだけの人にも音が出るように、音の用意をしておく(ブラウザが止めた時は、最初に押した時に始まる)
   var h = hooks(); if (!h) return;
   if (MP.isHost) {
     // 同じ運転の続き(ホストが画面を開き直した)なら、部屋に書いておいた状態から。新しい運転なら選んだ初期条件から
@@ -1249,6 +1259,7 @@ function publishSnap(forceFull) {
     var raw = h.getSnapshot();
     if (!MP.epoch) MP.epoch = Date.now();
     var seq = ++MP.seq, at = Date.now();
+    if (window.PPSManChk) raw.man = PPSManChk.all();   // 手順書の確認の欄のチェック(全員共通)
     var wire = D.toWire(raw);
     var full = forceFull || !MP.sentBase || MP.sentEpoch !== MP.epoch || seq % FULL_EVERY === 1;
     var meta = { epoch: MP.epoch, seq: seq, at: at };
@@ -1316,11 +1327,16 @@ function receiveSnap(snap) {
   try { checkSnap(snap); } catch (eChk) {}
   snap = window.PPSDelta.fromWire(snap);
   MP.lastSnap = snap;
+  if (window.PPSManChk) { if (MP.roomState && MP.roomState.run) PPSManChk.run(MP.roomState.run); PPSManChk.load(snap.man); }
+  // 模擬速度: 押してからホストに届くまでの古い写しで、選んだ所が前へ戻ったり進んだりしないようにする(2026-12-26 ユーザーの指示)
+  var sh = MP.scaleHold;
+  if (sh && snap.ui) { if (snap.ui.timeScale === sh.v || Date.now() > sh.till) MP.scaleHold = null; else { snap = Object.assign({}, snap, { ui: Object.assign({}, snap.ui, { timeScale: sh.v }) }); } }
   var h = hooks();
   if (h && MP.phase === "playing") {
     if (MP.snapTemplate) { try { snap = fillSnapFromTemplate(MP.snapTemplate, snap); MP.lastSnap = snap; } catch (eFill) {} }
     try {
       h.applySnapshot(snap);
+      var ick = snap.epoch + "|" + (snap.state && snap.state.icId || snap.ui && snap.ui.currentIc || "") ; if (MP.icKey !== ick) { MP.icKey = ick; if (window.PPSettle) PPSettle(); }
       renderAckList(snap);
       if (MP.snapErr) { MP.snapErr = ""; MP.snapErrCount = 0; renderMembers(); }
     } catch (eApply) {
@@ -1332,6 +1348,7 @@ function receiveSnap(snap) {
   }
 }
 function onGuestAction(cmd) {
+  if (cmd && cmd.kind === "manreq") { if (MP.phase === "playing" && window.PPSManChk) { PPSManChk.set(String(cmd.doc), cmd.i, !!cmd.on); publishSnap(); } return; }
   if (MP.phase !== "playing" || !cmd || !cmd.uid || !SAFE_UID_RE.test(String(cmd.uid))) return;
   var sender = MP.players[cmd.uid]; if (!sender) return;
   if (cmd.kind === "resync") {   // ゲストの要約が合わなかった: 次を全量で送る
@@ -1339,6 +1356,7 @@ function onGuestAction(cmd) {
     return;
   }
   if (sender.role === "observer") return;
+  if (cmd.kind === "mancheck") { if (window.PPSManChk) { PPSManChk.set(String(cmd.doc), cmd.i, !!cmd.on); publishSnap(); } return; }
   var roles = rolesOf(cmd);
   if (roles.indexOf(sender.role || "observer") < 0) return; // 権限外は黙って破棄（UI側でもグレーアウト済み）
   var h = hooks(); if (!h) return;
@@ -1392,6 +1410,23 @@ async function doDissolve() {
 }
 
 /* ---------- ロビー / メンバー描画 ---------- */
+/* 席は、変わった所だけ描き直す。部屋の様子が届くたびに全部を作り直すと、開いているロールの一覧が選ぶ前に閉じる(2026-12-26) */
+function drawSlots(slots, cells) {
+  while (slots.children.length < cells.length) slots.appendChild(document.createElement("div"));
+  cells.forEach(function (h, i) {
+    var c = slots.children[i]; if (c._html === h) return;
+    if (c.contains(document.activeElement) && document.activeElement.matches("[data-role-sel]") && h.indexOf("data-role-sel") >= 0) return;   // 選んでいる最中。手を離した後に描き直す
+    c.insertAdjacentHTML("afterend", h); var n = c.nextSibling; c.remove(); n._html = h;
+    var sel = n.querySelector("[data-role-sel]"); if (!sel) return;
+    sel.addEventListener("change", function () {
+      setErr("#mpLobbyErr", "");
+      MP.role = sel.value;   // 当直長も含めて、同じ役割を何人でも選べる(2026-12-26 ユーザーの指示)
+      MP.transport.updatePlayer({ role: sel.value }).catch(function () {});
+      sel.blur();
+    });
+    sel.addEventListener("blur", function () { setTimeout(renderLobby, 0); });
+  });
+}
 function renderLobby() {
   if (!MP.active) { notifyChange(); return; }
   var playing = MP.roomPhase === "playing", plant = roomPlant(), here = myPage() === plant;
@@ -1406,10 +1441,11 @@ function renderLobby() {
   if (MP.phase === "playing") return;   // 盤の上では引き出しの一覧を使う
   var bySlot = {};
   Object.values(MP.players).forEach(function (p) { bySlot[p.slot] = p; });
-  var html = "";
+  var cells = [], html;
   for (var s = 0; s < 6; s++) {
+    html = "";
     var p = bySlot[s];
-    if (!p) { html += '<div class="mp-slot empty">' + L("空き", "OPEN") + "</div>"; continue; }
+    if (!p) { cells.push('<div class="mp-slot empty">' + L("空き", "OPEN") + "</div>"); continue; }
     var initial = esc((p.name || "?").slice(0, 1)), avi = avHTML(p, 28);
     var where = p.pg === "menu" ? L("メニュー", "MENU") : (PLANT_NAME[p.pg] ? plantLabel(p.pg).split(" ")[0] : "");
     html += '<div class="mp-slot">' + (avi ? '<span class="av" style="background:none;padding:0;border:0">' + avi + "</span>" : '<span class="av" style="background:' + esc(safeColor(p.color, SLOT_COLORS[s])) + '">' + initial + "</span>") +
@@ -1422,25 +1458,19 @@ function renderLobby() {
         : esc(roleName(p.role))) + "</div>" +
       (MP.isHost && p.uid !== MP.uid ? '<div class="rl"><button data-pass="' + esc(p.uid) + '">' + L("ホストを渡す", "MAKE HOST") + '</button> <button data-kick="' + esc(p.uid) + '">' + L("外す", "REMOVE") + "</button></div>" : "") +
       "</div>";
+    cells.push(html);
   }
-  slots.innerHTML = html;
-  var sel = slots.querySelector("[data-role-sel]");
-  if (sel) sel.addEventListener("change", function () {
-    var v = sel.value;
-    setErr("#mpLobbyErr", "");
-    MP.role = v;   // 当直長も含めて、同じ役割を何人でも選べる(2026-12-26 ユーザーの指示)
-    MP.transport.updatePlayer({ role: v }).catch(function () {});
-  });
+  drawSlots(slots, cells);
   // 対象号機: ホストはロビーの間いつでも替えられる。ほかの人は表示だけ
   var ps = $("#mpPlantSel"), pt = $("#mpPlantTxt");
   if (ps) {
-    $$("option", ps).forEach(function (o) { o.textContent = plantLabel(o.value); });
-    ps.value = plant; ps.hidden = !MP.isHost || playing;
+    $$("option", ps).forEach(function (o) { var t = plantLabel(o.value); if (o.textContent !== t) o.textContent = t; });
+    if (document.activeElement !== ps && ps.value !== plant) ps.value = plant; ps.hidden = !MP.isHost || playing;
   }
   if (pt) { pt.textContent = plantLabel(plant); pt.hidden = MP.isHost && !playing; }
   // 初期条件は、その号機の画面で選ぶ(メニューでは号機の初期条件の一覧が無いので、号機の画面の初期条件のボタンで替える)
   var icw = $("#mpIcWrap"); if (icw) icw.hidden = MENU || !here || playing;
-  var ic = $("#mpIc"); if (ic) { ic.value = MP.ic; ic.disabled = !MP.isHost; }
+  var ic = $("#mpIc"); if (ic) { if (document.activeElement !== ic && ic.value !== MP.ic) ic.value = MP.ic; ic.disabled = !MP.isHost; }
   var start = $("#mpStart"); if (start) { start.hidden = playing || !MP.isHost; start.disabled = false; }   // 押せない人には出さない
   var gob = $("#mpGoBoard"); if (gob) gob.hidden = !playing;
   var note = $("#mpLobbyNote");
@@ -1453,12 +1483,13 @@ function renderLobby() {
 function renderMembers() {
   var el = $("#mpMembers"); if (!el) return;
   var ps = Object.values(MP.players).sort(function (a, b) { return (a.slot || 0) - (b.slot || 0); });
-  el.innerHTML = ps.map(function (p) {
+  var mh = ps.map(function (p) {
     var avm = avHTML(p, 18);
     return '<div><span style="display:inline-block;width:9px;height:9px;background:' + esc(safeColor(p.color, "#888888")) + ';margin-right:5px"></span>' + (avm ? avm + " " : "") +
       esc(p.name || "") + " ― " + esc(roleName(p.role)) + (p.uid === MP.hostUid ? ' <span class="mp-badge">HOST</span>' : "") + (p.offline ? ' <span class="mp-off">切断中</span>' : "") +
       (MP.isHost && p.uid !== MP.uid ? ' <button data-pass="' + esc(p.uid) + '">ホストを渡す</button> <button data-kick="' + esc(p.uid) + '">外す</button>' : "") + "</div>";
   }).join("") || "―";
+  if (el._html !== mh) { el._html = mh; el.innerHTML = mh; }
   var ci = $("#mpConnInfo");
   if (ci && MP.active) {
     ci.innerHTML = "ルーム <b>" + esc(MP.code || "") + "</b> / " + (MP.transport ? MP.transport.kind : "") + " / あなた: " + esc(MP.name) + "（" + esc(roleName(MP.role)) + "）" + (MP.isHost ? " / ホスト" : "")
@@ -1553,19 +1584,34 @@ function sendChat(text, stamp) {
 
 /* ---------- カーソル共有 ---------- */
 var cursorEls = {}, cursorSend = { last: 0, sig: "", pending: null, legacy: false };
-var CURSOR_KEEP_MS = 3000;   // 動かしていなくても、この間隔で送り直す(6 秒届かないと消える)
+var CURSOR_KEEP_MS = 3000;   // 動かしていなくても、この間隔で送り直す
+var CURSOR_GONE_MS = 10000;  // これだけ届かないと消す
+/* 届いた時刻は自分の時計で控える。相手の時計と比べると、パソコンの時計のずれで出たり消えたりする */
+var cursorSeen = {};
+function noteCursors() {
+  var now = performance.now();
+  Object.keys(MP.cursors).forEach(function (u) { var c = MP.cursors[u] || {}, q = cursorSeen[u]; if (!q || q.at !== c.at) cursorSeen[u] = { at: c.at, t: now }; });
+  Object.keys(cursorSeen).forEach(function (u) { if (!MP.cursors[u]) delete cursorSeen[u]; });
+}
 function clearCursorEls() { Object.keys(cursorEls).forEach(function (k) { cursorEls[k].el.remove(); }); cursorEls = {}; }
-var VIEW_LABEL = { main: "主操作盤", diagram: "系統図", aux: "補助" };
+/* いま見ている画面: 選んでいるタブと、系統盤ならその中の区画。違う画面にいる人のカーソルは出さない(2026-12-26 ユーザーの指示) */
+function curView() {
+  var t = $(".dcs-tab.sel,.dcs-tab.on"), v = t ? t.dataset.view || t.dataset.xview || t.id : "main", bar = document.getElementById("sysBar");
+  if (bar && bar.offsetWidth) v += ":" + $$("button", bar).map(function (b, i) { return b.offsetWidth && (b.classList.contains("sel") || b.classList.contains("on") || b.getAttribute("aria-pressed") === "true") ? i : ""; }).filter(String).join(".");
+  return v.slice(0, 16);
+}
 /* カーソルは「指している部品」と「その部品の中の位置(0〜1)」で送る(2026-12-11)。
  * 部品は、いちばん近い id のある親からの子の番号と名前の並び("id|2.div|0.span")。
  * 盤の DOM はどの画面の大きさ・言語でも同じなので、受け取った側で同じ部品が見つかり、
  * 画面の大きさや縦横比が違っても同じ計器の上に出る。見つからない・見えない時は盤の割合(x,y)。 */
 function anchorOf(target, clientX, clientY) {
   var app = boardEl(); if (!target || !app || !app.contains(target)) return null;
-  var el = target;
-  for (var tries = 0; el && el !== app && tries < 4; tries++) {
-    var r = el.getBoundingClientRect();
-    if (r.width >= 3 && r.height >= 3) {
+  /* 動く物(指針・目盛の印・図の中の部品)や、値で幅が変わる文字には付けない。付けると、手を動かしていなくてもカーソルが動く */
+  var el = target.closest("button") || target;
+  while (el.ownerSVGElement) el = el.ownerSVGElement;
+  for (var tries = 0; el && el !== app && tries < 12; tries++) {
+    var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    if (r.width >= 24 && r.height >= 14 && (el.tagName === "BUTTON" || (cs.display !== "inline" && cs.position !== "absolute"))) {
       var segs = [], e = el;
       while (e && e !== document.body && !e.id) {
         var par = e.parentElement; if (!par) return null;
@@ -1596,12 +1642,13 @@ function cursorLoop() {
   if (layer && app && MP.active) {
     var aw = app.clientWidth || 1280, ah = app.clientHeight || 800;
     var lr = layer.getBoundingClientRect(), sc = (lr.width / (layer.offsetWidth || 1)) || 1;
-    var seen = {};
+    var seen = {}, here = curView();
     Object.keys(MP.cursors || {}).forEach(function (uid) {
       if (uid === MP.uid || !SAFE_UID_RE.test(uid)) return;
       var c = MP.cursors[uid]; if (!c || !c.active) return;
       var p = MP.players[uid]; if (!p || p.offline) return;
-      if (c.at && Date.now() - c.at > 6000) return;
+      if (!cursorSeen[uid] || performance.now() - cursorSeen[uid].t > CURSOR_GONE_MS) return;
+      if (c.view !== here) return;
       var cx = Number(c.x), cy = Number(c.y);
       if (!isFinite(cx) || !isFinite(cy)) return;
       cx = Math.min(1, Math.max(0, cx)); cy = Math.min(1, Math.max(0, cy));
@@ -1621,25 +1668,23 @@ function cursorLoop() {
       var col = safeColor(c.color, safeColor(p.color, "#888888"));
       seen[uid] = 1;
       var rec = cursorEls[uid];
+      if (rec && c.a && !onPart) { ntx = rec.tx; nty = rec.ty; }   // 部品が一瞬見つからない時は、その場に置く(盤の割合の位置へ飛ばさない)
       if (!rec) {
         var el = document.createElement("div"); el.className = "mp-cur";
         el.innerHTML = '<svg width="20" height="26" viewBox="0 0 20 26"><path d="M2 1 L18 12 L10.5 13.5 L14 22 L10.5 24 L7 16 L2.5 20 Z" fill="' + esc(col) + '" stroke="#101216" stroke-width="1.4"/></svg>' +
-          '<span class="mp-cur-tag"><i style="background:' + esc(col) + '">' + esc((c.name || "?").slice(0, 1)) + "</i>" + esc(c.name || "") + '<span class="vw"></span></span>';
+          '<span class="mp-cur-tag"><i style="background:' + esc(col) + '">' + esc((c.name || "?").slice(0, 1)) + "</i>" + esc(c.name || "") + '</span>';
         layer.appendChild(el);
-        rec = cursorEls[uid] = { el: el, x: ntx, y: nty, sx: ntx, sy: nty, tx: ntx, ty: nty, t0: null, at: c.at };
+        rec = cursorEls[uid] = { el: el, x: ntx, y: nty, tx: ntx, ty: nty, at: c.at, t: performance.now() };
       }
-      /* 新しい位置が届いた時だけ、直前の表示位置から 200ms(5Hz 配信の間隔)かけて追う。
+      /* 新しい位置へなめらかに寄せる(届く間隔がばらついても、速さが急に変わらない)。
        * 自分の画面の巻き取り・大きさの変化では、部品に付いたまま動く(追いかけない) */
-      var now = performance.now();
-      if (c.at !== rec.at) { rec.at = c.at; rec.sx = rec.x; rec.sy = rec.y; rec.t0 = now; }
-      else if (rec.t0 != null) { rec.sx += ntx - rec.tx; rec.sy += nty - rec.ty; }
+      var now = performance.now(), k = 1 - Math.exp(-Math.min(200, now - rec.t) / 70); rec.t = now;
+      if (c.at !== rec.at) rec.at = c.at;
+      else { rec.x += ntx - rec.tx; rec.y += nty - rec.ty; }
       rec.tx = ntx; rec.ty = nty;
-      var k = rec.t0 == null ? 1 : Math.min(1, (now - rec.t0) / 200);
-      rec.x = rec.sx + (rec.tx - rec.sx) * k; rec.y = rec.sy + (rec.ty - rec.sy) * k;
+      rec.x += (ntx - rec.x) * k; rec.y += (nty - rec.y) * k;
       rec.el.style.display = hidden ? "none" : "";
       rec.el.style.transform = "translate(" + rec.x.toFixed(1) + "px," + rec.y.toFixed(1) + "px) scale(" + (1 / sc).toFixed(4) + ")";   // 盤を拡大しても矢印・名札は画面の上で同じ大きさ
-      var vw = rec.el.querySelector(".vw");
-      if (vw) vw.textContent = (!onPart && c.view && c.view !== MP.myView) ? "（" + (VIEW_LABEL[c.view] || c.view) + "）" : "";
     });
     Object.keys(cursorEls).forEach(function (uid) { if (!seen[uid]) { cursorEls[uid].el.remove(); delete cursorEls[uid]; } });
   }
@@ -1659,12 +1704,14 @@ function setupCursorSend() {
     if (!MP.active || MP.phase !== "playing") return;
     cursorSend.pending = { cx: e.clientX, cy: e.clientY };
   });
-  app.addEventListener("pointerleave", function () {
-    if (!MP.active || !MP.transport) return;
+  app.addEventListener("pointerleave", gone);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) gone(); });   // 裏に回ると送る間隔がまばらになり、出たり消えたりする
+  function gone() {
+    if (!MP.active || !MP.transport || !cursorSend.pending) return;
     cursorSend.pending = null;
-    writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: MP.myView, at: Date.now() });
+    writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: curView(), at: Date.now() });
     cursorSend.sig = "";
-  });
+  }
   /* 指している物は送る時に決め直す(盤を巻き取った・タブを替えた時も、指先の下の部品になる)。
    * 動いていなくても CURSOR_KEEP_MS ごとに送り直す(相手の画面で消えないように) */
   setInterval(function () {
@@ -1673,20 +1720,19 @@ function setupCursorSend() {
     if (now - cursorSend.last < CURSOR_MS) return;
     var rect = app.getBoundingClientRect(); if (!rect.width) return;
     var x = Math.min(1, Math.max(0, (p.cx - rect.left) / rect.width)), y = Math.min(1, Math.max(0, (p.cy - rect.top) / rect.height));
-    var an = cursorSend.legacy ? null : anchorOf(document.elementFromPoint(p.cx, p.cy), p.cx, p.cy);
-    var sig = x.toFixed(3) + "," + y.toFixed(3) + "," + MP.myView + (an ? "," + an.a + "," + an.ax.toFixed(3) + "," + an.ay.toFixed(3) : "");
+    var under = document.elementFromPoint(p.cx, p.cy), view = curView();
+    if (under && under.closest(".w7,.w7menu")) {   // 自分だけの窓(マニュアル・設定)の上にいる間は出さない
+      if (cursorSend.sig !== "off") { cursorSend.sig = "off"; cursorSend.last = now; writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: view, at: now }); }
+      return;
+    }
+    var an = cursorSend.legacy ? null : anchorOf(under, p.cx, p.cy);
+    var sig = x.toFixed(3) + "," + y.toFixed(3) + "," + view + (an ? "," + an.a + "," + an.ax.toFixed(3) + "," + an.ay.toFixed(3) : "");
     if (sig === cursorSend.sig && now - cursorSend.last < CURSOR_KEEP_MS) return;
     cursorSend.sig = sig; cursorSend.last = now;
-    var data = { x: x, y: y, active: true, name: MP.name, color: myColor(), view: MP.myView, style: document.body.dataset.style || "c", at: now };
+    var data = { x: x, y: y, active: true, name: MP.name, color: myColor(), view: view, style: document.body.dataset.style || "c", at: now };
     if (an) { data.a = an.a; data.ax = +an.ax.toFixed(4); data.ay = +an.ay.toFixed(4); }
     writeMyCursor(data);
   }, 50);
-  document.addEventListener("click", function (e) {
-    var vb = e.target.closest && e.target.closest("#tabs [data-view]");
-    if (vb) MP.myView = vb.dataset.view;
-    else if (e.target.closest && e.target.closest("[id^=tabMain]")) MP.myView = "main";
-    else if (e.target.closest && e.target.closest("[id^=tabDia]")) MP.myView = "diagram";
-  });
 }
 
 /* ---------- 役割グレーアウト / ゲスト操作の横取り ---------- */
@@ -1707,10 +1753,12 @@ function applyRoleLocks() {
     else lockEl(el, canIDo({ kind: "act", act: a }));
   });
 }
+var denyUntil = 0, denyTimer = null;   // 権限外の知らせは 6 秒出す。毎秒の見回り(housekeeping)に途中で消させない
 function denyNote() {
   var b = $("#mpBanner"); if (!b) return;
   b.textContent = "その操作は " + roleName(MP.role) + " の権限外です";
-  b.classList.add("act"); setTimeout(function () { if (!MP.hostOfflineShow) b.classList.remove("act"); }, 1400);
+  b.classList.add("act"); denyUntil = Date.now() + 6000;
+  clearTimeout(denyTimer); denyTimer = setTimeout(function () { denyUntil = 0; if (!MP.hostOfflineShow) b.classList.remove("act"); }, 6000);
 }
 /* 2・3・8〜10号機: 盤のボタンの押す・離す・クリックをホストへ送る。ホストは自分の操作の記録と、役割の確かめだけ */
 function setupPlantIntercept(ph) {
@@ -1769,7 +1817,7 @@ function setupIntercept() {
     else if (ic) cmd = { kind: "ic", ic: ic.dataset.ic };
     if (!cmd) return;
     e.preventDefault(); e.stopPropagation();
-    if (canIDo(cmd)) { cmd.uid = MP.uid; MP.transport.pushAction(cmd); }
+    if (canIDo(cmd)) { if (cmd.kind === "scale") { MP.scaleHold = { v: cmd.value, till: Date.now() + 3000 }; $$("[data-scale]").forEach(function (b) { b.classList.toggle("sel", b === sc); }); } cmd.uid = MP.uid; MP.transport.pushAction(cmd); }
     else denyNote();
   }, true);
 }
@@ -1787,7 +1835,7 @@ function housekeeping() {
   }
   MP.hostOfflineShow = offline;
   var b = $("#mpBanner");
-  if (b) { b.textContent = "ホスト切断 — 再接続待ち"; b.classList.toggle("act", offline); }
+  if (b && (offline || Date.now() >= denyUntil)) { if (offline) b.textContent = "ホスト切断 — 再接続待ち"; b.classList.toggle("act", offline); }
   applyRoleLocks();
   if (MP.isHost && MP.phase === "playing" && MP.lastSnap) renderAckList(MP.lastSnap);
   checkTakeover();
@@ -1937,6 +1985,13 @@ function init() {
     code: function () { return MP.code; },
     leave: doLeave, dissolve: doDissolve,
     // ゲストが系統盤など data-act を持たない所から操作した時(app.js の RbmkAct)。役割を見てホストへ送る
+    // 手順書の確認の欄。参加者の分だけここで受け持つ(true)。見学の人は見るだけ
+    sendCheck: function (doc, i, on) {
+      if (!MP.active || MP.phase !== "playing" || !MP.transport) return false;
+      if (MP.role === "observer") { denyNote(); return true; }
+      if (MP.isHost) return false;
+      MP.transport.pushAction({ kind: "mancheck", uid: MP.uid, doc: doc, i: i, on: !!on, at: Date.now() }).catch(function () {}); return true;
+    },
     sendAct: function (act) {
       if (!MP.active || MP.isHost || MP.phase !== "playing" || !MP.transport) return false;
       var cmd = { kind: "act", act: String(act) };

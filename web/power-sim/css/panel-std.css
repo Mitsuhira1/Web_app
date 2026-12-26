@@ -119,9 +119,8 @@ body.ppstd :is(.pps-scope,#pps-id) button[style*="flex"]{flex:0 0 auto !importan
 body.ppstd :is(#mainTab,#pps-id) .row{gap:4px}
 body.ppstd :is(#mainTab,#pps-id) #tripBtn{width:132px !important}
 body.ppstd :is(#mainTab,#pps-id) :is(#wGov,#wSteps){flex:0 0 100px !important}
-/* 選んでいる印の外枠は使わない(光り方で示す)。キーボードで選んだ時の枠だけ出す */
+/* 選んでいる印の外枠は使わない(光り方で示す) */
 body.ppstd :is(.pps-scope,#pps-id) button{outline:none}
-body.ppstd :is(.pps-scope,#pps-id) button:focus-visible{outline:2px solid #ffd54a;outline-offset:2px}
 
 /* ---------- 3号機 BWR ---------- */
 body.ppstd :is(#mainView,#deskRow,#pps-id) :is(.btnrow,.grow) button{flex:0 0 auto !important;min-width:44px}

@@ -199,31 +199,74 @@
     if (!live || !global.PPSSound || !global.PPSSound.dev) return;
     global.PPSSound.dev(d.kind === 'v' ? 'valve' : 'motor', on, d.k);
   }
+  // 押ボタンの索引。機器ごとに画面全体を探すと、それだけで処理の半分を使っていたので、1 秒に 1 回まとめて作る(2026-12-26)
+  var IDX = null, idxT = 0;
+  function index() {
+    var n = Date.now(); if (IDX && n - idxT < 1000 && n >= idxT) return IDX;
+    var at = plant === 'rbmk' ? 'data-act' : 'data-bact', M = Object.create(null); IDX = M; idxT = n;
+    [].forEach.call(document.querySelectorAll('[' + at + '],[data-vl]'), function (b) {
+      var a = b.getAttribute(at), v = b.getAttribute('data-vl');
+      if (a) (M[a] = M[a] || []).push(b); if (v && v !== a) (M[v] = M[v] || []).push(b);
+    });
+    return M;
+  }
   function btn(d, i) {
-    var q = []; if (d.act) q.push('[data-' + (plant === 'rbmk' ? '' : 'b') + 'act="' + d.act[i] + '"],[data-vl="' + d.act[i] + '"]'); if (d.ids) q.push('#' + d.ids[i]);
-    return q.length ? document.querySelectorAll(q.join(',')) : [];
+    var L = d.act && index()[d.act[i]] || [], e = d.ids && document.getElementById(d.ids[i]);
+    return e ? L.concat(e) : L;
+  }
+  function light(d, g) {
+    for (var i = 0; i < 2; i++) { var on = g[1] && (i === 0) === g[0]; [].forEach.call(btn(d, i), function (b) { if (b.classList.contains('mv') !== on) b.classList.toggle('mv', on); var of = g[1] && !on; if (b.classList.contains('mvo') !== of) b.classList.toggle('mvo', of); }); }
   }
   function paint() {
-    var L = OWN.slice(-3), done = {};
+    var done = {};
+    function each(d, g) { var k = d.k + '|' + (d.act || d.ids); if (done[k]) return; g = g(); if (!g) return; done[k] = 1; light(d, g); }
+    if (RM) { Object.keys(RM.s).reverse().forEach(function (key) { DEV[key].forEach(function (d, i) { each(d, function () { return far(d, RM.s[key][i]); }); }); }); return; }
+    var L = OWN.slice(-3);
     for (var x = L.length - 1; x >= 0; x--) {
       var own = L[x], list = own.__drvList || DEV[plant]; if (!list) continue;
-      list.forEach(function (d) {
-        if (done[d.k + '|' + (d.act || d.ids)]) return;
-        var g = look(own, d); if (!g) return; done[d.k + '|' + (d.act || d.ids)] = 1;
-        for (var i = 0; i < 2; i++) { var on = g[1] && (i === 0) === g[0]; [].forEach.call(btn(d, i), function (b) { if (b.classList.contains('mv') !== on) b.classList.toggle('mv', on); var of = g[1] && !on; if (b.classList.contains('mvo') !== of) b.classList.toggle('mvo', of); }); }
-      });
+      list.forEach(function (d) { each(d, function () { return look(own, d); }); });
     }
   }
+
+  // ---- マルチプレイ ----
+  // 参加者の画面は計算を進めないので、動き始め(音)と途中(点滅)が分からない。ホストが機器ごとの様子を 1 字ずつ送り、参加者はそれを見て鳴らす・点滅させる
+  // 字: 0 不明 / 1 停止 / 2 停止の途中 / 3 運転 / 4 起動の途中
+  var RM = null;   // 受け取った様子 { t: 模擬の時刻, s: { 表の名前: 字の並び } }。ホスト・一人の時は null
+  function far(d, c) { return d.kind === 's' || !(c > 0) ? null : [c > 2, c % 2 === 0]; }
+  function pack() {
+    var o = {};
+    OWN.slice(-3).forEach(function (own) {
+      var list = own.__drvList || DEV[plant]; if (!list) return;
+      o[own.__drvList ? 'm710' : plant] = list.map(function (d) {
+        var g = look(own, d); if (g) return 1 + (g[0] ? 2 : 0) + (g[1] ? 1 : 0);
+        var m = (ST.get(own) || {})[d.k]; return m ? (m.cmd ? 3 : 1) : 0;
+      }).join('');
+    });
+    return Object.keys(o).map(function (k) { return k + ':' + o[k]; }).join(';');
+  }
+  function remote(str, t) {
+    if (str == null) { RM = null; return; }
+    if (typeof str !== 'string' || !/^([a-z0-9]+:[0-4]*(;|$))*$/.test(str)) return;
+    var was = RM && !(t < RM.t) ? RM.s : {}, s = {};   // 時刻が戻った(初期条件・読込)時は、変わった物の音を鳴らさない
+    str.split(';').forEach(function (p) {
+      var q = p.split(':'), list = Object.prototype.hasOwnProperty.call(DEV, q[0]) && DEV[q[0]]; if (!list || q[1].length !== list.length) return;
+      s[q[0]] = q[1];
+      if (was[q[0]]) list.forEach(function (d, i) { var a = +was[q[0]][i], b = +q[1][i]; if (a && b && (a > 2) !== (b > 2) && (d.kind === 'm' || d.kind === 's')) say(d, b > 2); });
+    });
+    RM = { t: t, s: s };
+  }
+
   // 音のため: 非常用ディーゼルが 1 台でも回っているか・押ボタンの電動機が何台回っているか
   function noise() {
     var r = { dg: false, n: 0 }, L = OWN.slice(-2);
+    if (RM) { Object.keys(RM.s).forEach(function (key) { DEV[key].forEach(function (d, i) { if (+RM.s[key][i] > 2) { if (d.kind === 'm') r.n++; else if (/^edg/.test(d.k)) r.dg = true; } }); }); return r; }
     L.forEach(function (own) {
       var list = own.__drvList || DEV[plant]; if (!list) return;
       list.forEach(function (d) { if (d.kind === 'm' ? !!(ST.get(own) || {})[d.k] : /^edg/.test(d.k)) { var g = look(own, d); if (g && g[0]) { if (d.kind === 'm') r.n++; else r.dg = true; } } });
     });
     return r;
   }
-  global.PPDrive = { noise: noise, DEV: DEV, begin: begin, end: end, reset: reset, look: look, install: install, rbmk: function (p) { hook(p, DEV.rbmk); plant = 'rbmk'; },
+  global.PPDrive = { pack: pack, remote: remote, noise: noise, DEV: DEV, begin: begin, end: end, reset: reset, look: look, install: install, rbmk: function (p) { hook(p, DEV.rbmk); plant = 'rbmk'; },
     wrap: function (own) { try { Object.defineProperty(own, '__drvList', { value: DEV.m710, configurable: true }); } catch (e) {} } };
   install();
   if (live) setInterval(function () { if (!document.hidden) paint(); }, 120);

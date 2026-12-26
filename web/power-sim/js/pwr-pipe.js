@@ -345,8 +345,8 @@
       for (k = 0; k < 2; k++) { e[k] = run[k] ? F("fwpS" + (k + 1)) * F("fwpD" + (k + 1)) : 0; V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1)); V["mfv" + (k + 1)] = v("mfv" + (k + 1)); }
       var es = e[0] + e[1];
       for (k = 0; k < 2; k++) {
-        S["fwp" + (k + 1)] = { on: es > 0 && mfw * e[k] / es > 1 };
-        dial["fp" + k] = fl(es > 0 ? mfw * e[k] / es : 0, 0.008, "fp" + k);
+        S["fwp" + (k + 1)] = { on: !!(st.mfwRun ? st.mfwRun[k] : es > 0 && mfw * e[k] / es > 1) };
+        dial["fp" + k] = fl((es > 0 ? mfw * e[k] / es : 0) + 600 * e[k] * F("mfv" + (k + 1)), 0.008, "fp" + k);   // ミニマムフロー弁を通って戻る水も、ポンプの流量に入る(1 台 600 t/h。推定)
         D["fp" + k] = f0(cl(dial["fp" + k], 0, 9999)); Mm["fp" + k] = cl(dial["fp" + k] / 5000, 0, 1);
       }
       var fsum = 0; for (k = 1; k <= 4; k++) fsum += F("fiv" + k);

@@ -12,7 +12,7 @@
       return '<div class="panel rep-panel fixrep">' + 
         '<div class="fixbar"><div class="fixl">' + ttl("現場報告", "61-01") + '<div class="repbar"><span class="repbar-t">対象:</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div></div>' +
         '<div class="pps-cells"><div><span class="lab">修理</span><span class="brow"><button id="repReq" data-bact="work-req-0">作業 依頼</button></span></div>' +
-        '<div><span class="lab">偶発故障</span><span class="brow b2"><button data-bact="mal-on" id="malOn" data-lens="am">入</button><button data-bact="mal-off" id="malOff">切</button></span></div></div></div>' +
+        '<div id="trainCtl" style="display:none !important"><span class="lab">偶発故障</span><span class="brow b2"><button data-bact="mal-on" id="malOn" data-lens="am">入</button><button data-bact="mal-off" id="malOff">切</button></span></div></div></div>' +
         '<div class="logholder"><div class="logsheet"><div class="loghead"><div class="logtitle"><span>現場機器異常連絡票（運転日誌）</span><span class="logform">様式 保-61-01</span></div>' +
         '<div class="logmeta"><span>号機:<b>' + unit + '</b></span><span>担当直:<b>第2直 保修班</b></span><span>件数:<b id="repCnt">0/12</b></span></div></div>' +
         '<div class="logth"><span class="c-no">No.</span><span class="c-tm">時刻</span><span class="c-eq">機器</span><span class="c-st">状態・故障内容</span><span class="c-se">検印</span></div>' +
@@ -25,7 +25,9 @@
       return null;
     },
     draw: function (sim) {
-      var b = document.getElementById("repBody"); if (!b || !b.offsetParent) return;
+      var b = document.getElementById("repBody"); if (!b) return;
+      document.getElementById("malOn").classList.toggle("on", !!sim.pvMalf); document.getElementById("malOff").classList.toggle("on", !sim.pvMalf);
+      if (!b.offsetParent) return;
       if (!b._on) { b._on = 1; b.addEventListener("click", function (e) { var r = e.target.closest("[data-rep]"); if (r) sel = +r.dataset.rep; }); }
       var mt = sim._mt || { reports: [] }, reps = mt.reports, tgt = null;
       reps.forEach(function (r) { if (r.id === sel) tgt = r; });
@@ -34,7 +36,6 @@
       put(document.getElementById("repTgtNo"), tgt ? "#" + (tgt.id < 10 ? "0" : "") + tgt.id : "");
       put(document.getElementById("repTgtNm"), tgt ? tgt.name + " / " + tgt.msg : "未対応報告なし");
       var q = document.getElementById("repReq"), a = "work-req-" + (tgt ? tgt.id : 0); if (q.dataset.bact !== a) q.dataset.bact = a;
-      document.getElementById("malOn").classList.toggle("on", !!sim.pvMalf); document.getElementById("malOff").classList.toggle("on", !sim.pvMalf);
       for (var i = 0; i < N; i++) {
         var row = b.children[i], r = reps[i], c = "logrow" + (r ? " has st-" + r.st + (tgt === r ? " sel" : "") : "");
         if (row.className !== c) row.className = c;

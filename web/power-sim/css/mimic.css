@@ -136,7 +136,7 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 .sim-page #simStage #sysBar .sec-tabs button.sec-btn.on,#sysBar .sec-tabs button.sec-btn.on{
   background:#e9e8e0;color:#121412;box-shadow:inset 0 0 0 2px #c9a227}
 html:is([lang="ru"],[data-fl="ru"]) #sysBar .sec-tabs button.sec-btn{font-size:10px;gap:3px}
-#sysBar :focus-visible{outline:2px solid #ffd23a;outline-offset:1px}
+#sysBar :focus-visible{outline:none}
 #views:is(#views) #view-diagram{padding-top:40px}
 /* 2・3・8〜10号機の系統盤(js/plant-pipe.js) */
 .has-sysbar{position:relative}

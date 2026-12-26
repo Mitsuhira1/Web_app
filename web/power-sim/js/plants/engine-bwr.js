@@ -817,10 +817,11 @@
     if (this.feedAuto) {
       var lerr = 0 - levelCtl;
       this.feedInt = clamp(this.feedInt + lerr * dt * 0.01, -0.3, 0.3);
-      // 冷態停止で水位が低く見えるのはボイド0のため (定格ボイド基準)。蒸気発生0かつ真水位>=0では過剰注水しない
-      if (this.ic.cold && steamGen < 1 && this.steamFlowKgS < 1 && this.levelTrueM >= -0.05) {
-        this.feedValve = 0;
+      // 冷態で蒸気が出ていない間: 出て行く水が無いので、比例だけで水位計の 0 まで静かに張る(積分を効かせると入れ過ぎる)。
+      // 以前は「真の水位は足りている」として弁を閉じたままにしていて、水位計が −430 mm を指しているのに自動で給水できなかった (2026-12-26)
+      if (this.ic.cold && steamGen < 1 && this.steamFlowKgS < 1) {
         this.feedInt = 0;
+        this.feedValve = clamp(lerr * 0.55, 0, 0.1);
       } else {
         this.feedValve = clamp((steamGen / (steamRated * 1.15)) + lerr * 0.55 + this.feedInt, 0, 1);
       }

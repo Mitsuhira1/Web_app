@@ -206,9 +206,9 @@
     D.mwt = f0(cl(s.thermalMW, 0, 9999)); D.orm = fd(s.ormRods, 1); D.fuelT = f0(s.fuelTempC); D.outT = f0(s.coolantTempC + 14 * s.thermalFrac);
     // 主蒸気・タービン
     var gen = Math.max(0, s.thermalFrac * F), dump = Math.max(0, (bs.dumpFrac || 0) * F), tb = bs.tb;
-    var toTurb = (ui.msivOpen && !s.turbineTripped) ? Math.max(0, gen - dump) * cl((s.turbineValve || 0) * 1.6, 0, 1) : 0;
+    var toTurb = ((bs.msivP == null ? ui.msivOpen : bs.msivP > 0.02) && !s.turbineTripped) ? Math.max(0, gen - dump) * cl((s.turbineValve || 0) * 1.6, 0, 1) : 0;
     D.stm = f0(cl(fl(gen, 0.004, "stm"), 0, 9999)); D.dumpf = f0(cl(fl(dump, 0.01, "dmp"), 0, 9999)); D.tf = f0(cl(fl(toTurb, 0.005, "tf"), 0, 9999));
-    V.msiv = !!ui.msivOpen; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 }; V.dump = { pos: bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.3, 0, 1) : bs.dump.man };
+    var mP = bs.msivP == null ? (ui.msivOpen ? 1 : 0) : bs.msivP; V.msiv = { pos: mP, go: ui.msivOpen ? (mP < 1 ? 1 : null) : (mP > 0 ? 0 : null) }; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 }; V.dump = { pos: bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.3, 0, 1) : bs.dump.man };
     D.rpm = f0(cl(tb.rpm, 0, 9999)); D.mwe = f0(cl(s.electricMW, 0, 9999)); D.hz = fd(bs.gridHz, 2); S.brk = !!tb.brk;
     D.vac = fd(cl(bs.cond.vac + n("vac", 0.15, 5), 0, 99.9), 1); D.hw = f0(cl(bs.hw.level + n("hw", 3, 4), -999, 999));
     var cwq = 0;

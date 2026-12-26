@@ -26,8 +26,6 @@
   .num{font-family:Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
   #panel{width:1280px;height:800px;padding:7px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(180deg,#6d7174,#5c6063 60%,#54575a);background-color:#626568}
   .sect{background:#d3d0c1;border:1px solid #43464a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.18);padding:5px 7px;position:relative}
-  .sect::before,.sect::after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#c9cbcc,#5a5d60 70%);top:3px}
-  .sect::before{left:3px}.sect::after{right:3px}
   .secthead{display:flex;align-items:center;gap:6px;margin-bottom:4px;padding:0 6px}
   .tag{display:inline-block;background:#4a4d4f;color:#e8e5d5;font-size:11px;font-weight:700;padding:2px 7px;letter-spacing:.05em;border:1px solid #2f3234;white-space:nowrap}
   .tag.y{background:#8f7a1e;color:#fff8dd}.tag.g{background:#3f6247;color:#e6f0e2}
@@ -656,7 +654,7 @@
             <div><span class="lab">EDG-H (III)</span><button data-bact="edg-start-3" data-lens="gn" data-bo="edg3On">起動</button><button data-bact="edg-stop-3" data-lens="rd" data-bo="edg3Off">停止</button><span class="dig"><span data-bv="edg3rpm">0</span><span class="unit">rpm</span></span></div>
           </div>
           <div class="pps-cells" style="justify-content:space-evenly">
-            <div><span class="lab">外部電源</span><button data-bact="loop-ok" data-lens="gn" data-bo="loopOk">通常</button><button data-bact="loop-lost" data-lens="rd" data-bo="loopLost">喪失</button></div>
+            <div data-train="loop"><span class="lab">外部電源</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="loopOk">受電</span><span class="ind sq" data-lens="rd" data-bo="loopLost">停電</span></span></div>
             <div><span class="lab">6.9kV 非常母線</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="busA">母線 A</span><span class="ind sq" data-lens="gn" data-bo="busB">母線 B</span><span class="ind sq" data-lens="gn" data-bo="busH">HPCS H</span></span></div>
           </div>
         </div>
@@ -741,7 +739,14 @@
           <div class="kv"><span class="lab" style="font-weight:700">残高</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mBal">50,000,000</span></span></div>
         </div>
       </div>
-      <div class="panel fix">
+      <div class="panel grow" style="overflow:hidden">
+        <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-bact="ack-hist" data-lens="ye">確認</button></div>
+        <div class="almhist-wrap"><table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody id="almHistBody"></tbody></table></div>
+      </div>
+    </div>
+  </div></section>
+<!-- 訓練用の操作。盤には出さず、設定の窓から押す(js/train-ctl.js) -->
+<div class="pps-scope" id="trainCtl" style="display:none !important">
         <div class="pttl"><span class="mp">異常試験・巻き戻し</span><span class="tagplate">72-01</span></div>
         <div class="pps-cells" style="justify-content:space-evenly">
           <div><span class="lab">偶発故障</span><button data-bact="mal-toggle" data-bo="malOn" data-lens="am">入</button><button data-bact="mal-toggle" data-bo="malOff">切</button></div>
@@ -749,12 +754,6 @@
         </div>
         <div class="rewrow" data-u="*"><span class="lab">自動記録</span><select id="rewSel"></select><button class="nosq" id="btnRewind">戻る</button></div>
       </div>
-      <div class="panel grow" style="overflow:hidden">
-        <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-bact="ack-hist" data-lens="ye">確認</button></div>
-        <div class="almhist-wrap"><table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody id="almHistBody"></tbody></table></div>
-      </div>
-    </div>
-  </div></section>
 </div>
 </main>
 
@@ -769,7 +768,7 @@
 <script src="../js/setwin.js"></script>
 <script src="../js/profile.js"></script>
 <script src="../js/manwin.js"></script>
-<script src="../js/difficulty.js"></script>
+<script src="../js/difficulty.js"></script><script src="../js/train-ctl.js"></script>
 <script src="../js/azcover.js"></script>
 <script src="../js/nuke-inst.js"></script>
 <script src="../js/bop-common.js"></script>
