@@ -37,7 +37,7 @@
     var n = performance.now(), d = (n - last) / 1000; last = n; if (!w || w.over) return; if (!hold) acc = Math.min(600, acc + d); var c = 0, lim = performance.now() + 80; while (acc >= RS.World.DT && c++ < 400 && performance.now() < lim) { w.tick(); acc -= RS.World.DT; }
     w.alarms.forEach(function (a) { if (!seen[a.key] && !a.ack && a.lv > 1) mute = false; }); var now = {}; w.alarms.forEach(function (a) { now[a.key] = 1; }); seen = now;
     RS.sound.buzzer(!mute && w.alarms.some(function (a) { return a.lv > 1 && !a.ack; }));
-    if (w.calls.length > calls) { calls = w.calls.length; RS.sound.phone(); w.unread = true; } if (mons.some(function (m) { return m.tab === 'call'; })) w.unread = false;
+    if (w.calls.length > calls) { var c1 = w.calls.slice(calls); calls = w.calls.length; if (c1.some(function (q) { return /^\d|^入/.test(q.from); })) RS.sound.radio(); else RS.sound.phone(); w.unread = true; } if (mons.some(function (m) { return m.tab === 'call'; })) w.unread = false;
     if (w.over && $('over').hidden) { $('stay').hidden = true; end(D.hms(w.over.t) + '  ' + w.over.s); } else if (!w.over) $('stay').hidden = false;
   }
   var ab = [];
