@@ -32,6 +32,7 @@ let ng = 0; const ok = (c, m) => { console.log((c ? "ok   " : "NG   ") + m); if 
     const rh = await roles(H), rg = await roles(G), ks = Object.keys(rh);
     ok(!ks.some(k => /^none|^null/.test(k)), "送れないボタンは無い (" + ks.length + " 個)");
     ok(JSON.stringify(rh) === JSON.stringify(rg), "日本語のホストと英語のゲストで、押せる人が同じ" + (JSON.stringify(rh) === JSON.stringify(rg) ? "" : " " + ks.filter(k => rh[k] !== rg[k]).slice(0, 6)));
+    ok(await G.evaluate(() => { document.querySelector("#manualBtn").click(); const b = [...document.querySelectorAll("[data-mw-open]")]; const r = b.length === 6 && b.every(x => !PPSHooks.control(x)); document.querySelector("#manualBtn").click(); return r; }), "マニュアルのメニューは役割で止めない(誰でも開ける)");
     const only = await H.evaluate(() => PPSHooks.controls().filter(el => PPSHooks.rolesFor(PPSHooks.cmdFor(el, "click", 1)).length === 1 && !el.closest("#simbar,#recTab") && !el.hasAttribute("data-ic")).map(e => e.outerHTML.slice(0, 80)));
     ok(!only.length, "当直長だけのボタンは模擬速度・初期条件・保存だけ " + only.join(" / "));
     const cmd = await G.evaluate(b => PPSHooks.cmdFor(document.querySelector(`[data-bact="${b}"]`), "click", 1), X.b);
@@ -43,9 +44,13 @@ let ng = 0; const ok = (c, m) => { console.log((c ? "ok   " : "NG   ") + m); if 
     const A = await open("?noprofile=1"); await start(A, "A"); await A.click("#mpCreateGo"); await until(async () => (await A.evaluate(() => PPSMP.info())).active, 4000);
     const code = await A.evaluate(() => PPSMP.info().code), B = await open("?noprofile=1"); await start(B, "B"); await B.fill("#mpCodeIn", code); await B.click("#mpJoinGo");
     await until(async () => Object.keys((await A.evaluate(() => PPSMP.info())).players).length === 2, 6000);
+    await B.selectOption("[data-role-sel]", "chief");
+    ok(await until(async () => Object.values((await A.evaluate(() => PPSMP.info())).players).filter(p => p.role === "chief").length === 2, 5000), "当直長を 2 人にできる");
     await A.selectOption("#mpPlantSel", U); await until(async () => (await B.evaluate(() => PPSMP.info())).plant === U, 4000); await A.click("#mpStart");
     ok(await until(() => A.url().includes("/" + U) && B.url().includes("/" + U), 10000), "ルームで " + X.n + "号機を選んで開始すると、全員がその画面へ移る");
     ok(await until(async () => (await B.evaluate(() => PPSMPNet().lastSeq)) > 2, 25000), "ゲストに盤の値が届く");
+    await B.evaluate(b => document.querySelector(`[data-bact="${b}"]`).click(), X.b);
+    ok(await until(() => A.evaluate(r => new Function("s", "return " + r)(window[SIM]()), X.r), 8000), "2 人目の当直長の操作 (" + X.b + ") が働く");
     await A.evaluate(() => window[SIM]().setLoad(200));
     ok(await until(async () => (await B.evaluate(() => window[SIM]().loadSet)) === 200, 15000), "ホストの負荷設定がゲストに届く");
   };

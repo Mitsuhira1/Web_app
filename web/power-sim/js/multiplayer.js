@@ -1427,12 +1427,8 @@ function renderLobby() {
   var sel = slots.querySelector("[data-role-sel]");
   if (sel) sel.addEventListener("change", function () {
     var v = sel.value;
-    if (v === "chief") {
-      var taken = Object.values(MP.players).some(function (p) { return p.uid !== MP.uid && p.role === "chief"; });
-      if (taken) { setErr("#mpLobbyErr", L("当直長は既にいます", "There is already a shift supervisor")); sel.value = MP.role; return; }
-    }
     setErr("#mpLobbyErr", "");
-    MP.role = v;
+    MP.role = v;   // 当直長も含めて、同じ役割を何人でも選べる(2026-12-26 ユーザーの指示)
     MP.transport.updatePlayer({ role: v }).catch(function () {});
   });
   // 対象号機: ホストはロビーの間いつでも替えられる。ほかの人は表示だけ
