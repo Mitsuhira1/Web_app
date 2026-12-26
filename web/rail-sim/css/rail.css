@@ -12,19 +12,14 @@ svg text { font-family: U; }
 #room, #menu { position: absolute; inset: 0; }
 #board { position: absolute; left: 0; top: 0; height: 446px; }
 
-/* 警報と時計の横 */
-#alarms { position: absolute; left: 540px; top: 396px; width: 786px; height: 46px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; }
-#alarms div { height: 22px; line-height: 21px; padding: 0 3px; border: 1px solid #34373d; background: #1a1c1f; color: #e8e9ec; font-size: 12px; white-space: nowrap; overflow: hidden; }
+/* 警報 */
+#alarms { position: absolute; left: 540px; top: 396px; width: 1204px; height: 46px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+#alarms div { height: 22px; line-height: 21px; padding: 0 7px; border: 1px solid #34373d; background: #1a1c1f; color: #e8e9ec; font-size: 12px; white-space: nowrap; overflow: hidden; }
 #alarms .l1, #alarms .l2 { cursor: pointer; }
 #alarms .l2 { background: #a31515; border-color: #d84545; color: #fff; }
 #alarms .l1 { background: #4d3d09; border-color: #8d7420; }
 #alarms .new { animation: fl 1s steps(1) infinite; }
 @keyframes fl { 50% { background: #1a1c1f; } }
-#more { position: absolute; left: 1064px; top: 423px; color: #ffd36b; font-size: 12px; }
-#ctl { position: absolute; left: 1336px; top: 414px; display: flex; gap: 3px; }
-#ctl button { height: 26px; min-width: 46px; background: #23262b; border: 1px solid #4b5058; color: #e8e9ec; }
-#ctl button.on { background: #24417e; border-color: #5c7fca; }
-#ctl #snd { margin-left: 10px; }
 
 /* 下の 2 画面 */
 .mon { position: absolute; top: 452px; bottom: 6px; width: 948px; background: #d6d9df; display: flex; flex-direction: column; }
