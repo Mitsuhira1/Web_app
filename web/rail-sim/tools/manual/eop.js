@@ -1,4 +1,4 @@
-/* 異常時取扱手順書。手順は計算の中で障害を入れて通した物(2026-12-26) */
+/* 異常時取扱手順書。04・05・06・08・10 の手順は計算の中で障害を入れて通した(2026-12-26)。ほかは js/ の条件から書いた */
 "use strict";
 module.exports = ({ h, p, tbl, L, S, N, C, proc }) => {
   const docs = [], add = (no, title, why, enter, blocks) => docs.push({ no: "EOP-KB-" + no, title, rev: 0, blocks: [h("目的"), p(why), h("使う時"), L(enter), h("手順"), ...blocks] });
