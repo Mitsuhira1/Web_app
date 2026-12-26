@@ -9,6 +9,10 @@
 .mm .vt.is-c .lc{fill:#54ec72}
 .mm .vt.go-o .lo,.mm .vt.is-m .lo{animation:mmVbO 1s steps(1,end) infinite}
 .mm .vt.go-c .lc{animation:mmVbC 1s steps(1,end) infinite}
+/* 調節弁(押せない弁)は蝶形の記号だけ。閉=緑、開=赤、途中=赤の点滅 */
+.mm .vt.is-c[data-ctl] .lo{fill:#54ec72}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .vt.is-c[data-ctl] .lo{fill:#3fe0a0}
+.mm .vt.go-c[data-ctl] .lo{animation:mmVbC 1s steps(1,end) infinite}
 @keyframes mmVbO{0%{fill:#ff5236}50%{fill:#5b3632}}
 @keyframes mmVbC{0%{fill:#54ec72}50%{fill:#33493a}}
 .mm.op .vt:not([data-ctl]){cursor:pointer}

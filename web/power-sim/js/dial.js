@@ -57,15 +57,19 @@ function body(o){
     +'</g>'
     +top(k);
 }
-/* 縦の棒の表示(2〜10号機。平面表示器の「パラメータ表示画面」: 左に目盛、右に棒、赤い帯=警報域、橙の三角=設定値) */
+/* 縦の棒の指示計(2〜10号機)。枠・ねじ・窓の黒・目盛の色は 7 セグの窓(css/bezel.css)・横の帯(css/mcr.css)・調節計と同じ(2026-12-26 ユーザーの指示「そこだけ配色が違うのはだめ」)。
+ * 棒は LED の素子 25 個(東京電力の動画に写っている大型表示盤の棒。素子の数は推定)。赤い線=警報域 */
 function barBody(o){
-  var min=o.min||0,max=o.max,span=max-min,minor=o.minor||5,N=Math.round(span/o.major)*minor,s='',Y=function(v){return 88-66*(v-min)/span};
-  s+='<rect x="8" y="1" width="84" height="98" rx="2.5" fill="#1c1d1f" stroke="#0a0a0b"/><rect x="8.7" y="1.7" width="82.6" height="96.6" rx="2" fill="none" stroke="#6a6c70" stroke-width=".6"/><rect x="12" y="5" width="76" height="90" fill="#040605" stroke="#000"/>';
-  s+='<rect x="13.6" y="6.6" width="72.8" height="86.8" fill="none" stroke="#35c46f" stroke-width=".8"/>';
-  s+='<text x="83" y="15.6" font-size="7" text-anchor="end" fill="#7df0a2" font-family="Power Panel Maru,Arial,sans-serif">'+(o.div&&o.div!==1?'×'+o.div+' ':'')+(o.unit||'')+'</text>';
-  for(var t=0;t<=N;t++){var v=min+span*t/N,mj=t%minor===0,y=Y(v);s+='<path d="M'+(mj?39:41.5)+' '+f(y)+'H45" stroke="#4fd0e0" stroke-width="'+(mj?1:.6)+'"/>';if(mj){var x=(v/(o.div||1)).toFixed(o.digits||0);s+='<text x="37" y="'+f(y+2.6)+'" font-size="'+(Math.round(span/o.major)>8?6.4:7.4)+'" text-anchor="end" fill="#8fe6f0" font-family="Power Panel Maru,Arial,sans-serif">'+x+'</text>'}}
-  s+='<path d="M45 22V88" stroke="#4fd0e0" stroke-width="1"/><rect x="51" y="22" width="14" height="66" fill="#0a1a11" stroke="#1f5a39" stroke-width=".6"/><rect class="ppd-ndl" x="51.6" width="12.8" y="88" height="0" fill="#a6f59a"/>';
-  (o.red||[]).forEach(function(z){var a=Math.max(min,z[0]),b=Math.min(max,z[1]);if(b<=a)return;s+='<rect x="67.5" y="'+f(Y(b))+'" width="2.6" height="'+f(Y(a)-Y(b))+'" fill="#ff4436"/>';var k=a<=min?b:a;s+='<path d="M72 '+f(Y(k))+'l6 -3v6Z" fill="#ffb13d"/>'});
+  var min=o.min||0,max=o.max,span=max-min,minor=o.minor||5,nM=Math.round(span/o.major),N=nM*minor,s='',Y=function(v){return 91-73*(v-min)/span},fs=nM>8?6.8:7.6,INK='#e6e4d8',FF=' font-family="Power Panel Maru,Arial,sans-serif"';
+  s+='<rect x="16.5" y=".7" width="67" height="98.6" rx="1" fill="#3e413d" stroke="#060706"/><rect x="19.5" y="3.6" width="61" height="92.8" fill="#0b0e0b" stroke="#000" stroke-width=".8"/>';
+  [[18.1,2.2],[81.9,2.2],[18.1,97.8],[81.9,97.8]].forEach(function(c){s+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r=".9" fill="#8d908a" stroke="#1b1c1a" stroke-width=".5"/>'});
+  var u=(o.div&&o.div!==1?'×'+o.div+' ':'')+(o.unit||'');
+  if(u)s+='<text x="50" y="12" font-size="7" text-anchor="middle" fill="'+INK+'"'+FF+'>'+u+'</text>';
+  for(var t=0;t<=N;t++){var v=min+span*t/N,mj=t%minor===0,y=Y(v);if(mj||minor<=5||nM<=5)s+='<path d="M53 '+f(y)+'h-'+(mj?5:2.6)+'" stroke="'+INK+'" stroke-width="'+(mj?1.1:.7)+'"/>';
+    if(mj)s+='<text x="45.5" y="'+f(y+fs*.36)+'" font-size="'+fs+'" text-anchor="end" fill="'+INK+'"'+FF+'>'+(v/(o.div||1)).toFixed(o.digits||0)+'</text>'}
+  s+='<path d="M53 18V91" stroke="'+INK+'" stroke-width=".7"/><rect x="55" y="18" width="8" height="73" fill="#1b2821"/><rect class="ppd-ndl" x="55" width="8" y="91" height="0" fill="#86ffc8"/>';
+  var d='';for(var i=1;i<25;i++)d+='M55 '+f(18+i*2.92)+'h8';s+='<path d="'+d+'" stroke="#0b0e0b" stroke-width=".85"/>';
+  (o.red||[]).forEach(function(z){var a=Math.max(min,z[0]),b=Math.min(max,z[1]);if(b<=a)return;s+='<rect x="65" y="'+f(Y(b))+'" width="2" height="'+f(Y(a)-Y(b))+'" fill="#ff4436"/>'});
   return s;
 }
 /* 同期検定器(1号機のタービン・復水器のタブ)。同じケース・縁・文字板・ガラスで、目盛りは 1 周(30° ごとに太い目盛り、上が同期)。
@@ -138,7 +142,8 @@ function fill(svg,o){
 /* 針を角度 a へ。縦の棒では、同じ割合の長さにする */
 function turn(n,a){
   if(!MCR){n.setAttribute("transform","rotate("+a+" 50 50)");return}
-  var h=66*Math.max(0,Math.min(1,(a-A0)/SPAN)); n.setAttribute("y",(88-h).toFixed(2)); n.setAttribute("height",h.toFixed(2));
+  var h=2.92*Math.round(25*Math.max(0,Math.min(1,(a-A0)/SPAN)));   // LED の素子 25 個。1 個ずつ点く(2026-12-26)
+  n.setAttribute("y",(91-h).toFixed(2)); n.setAttribute("height",h.toFixed(2));
 }
 var live=[], raf=0, lastT=0, WN=6.0, ZETA=0.55, REST=0.3;
 function tick(t){
@@ -146,7 +151,7 @@ function tick(t){
   live=live.filter(function(d){
     if(d.cur==null){d.cur=d.target;d.vel=0}
     for(var i=0;i<n;i++){
-      d.vel+=(WN*WN*(d.target-d.cur)-2*ZETA*WN*d.vel)*h; d.cur+=d.vel*h;
+      d.vel+=(WN*WN*(d.target-d.cur)-2*(MCR?1:ZETA)*WN*d.vel)*h; d.cur+=d.vel*h;
       if(d.cur<A0){d.cur=A0;d.vel=-d.vel*REST} else if(d.cur>A0+SPAN){d.cur=A0+SPAN;d.vel=-d.vel*REST}   // 止めピン
     }
     var done=Math.abs(d.target-d.cur)<0.05&&Math.abs(d.vel)<0.2;
@@ -208,7 +213,7 @@ function syncFill(svg,needleId){
   if(!svg)return null;
   svg.setAttribute("viewBox","0 0 100 100");
   var h=syncBody(needleId);
-  if(MCR)h=h.replace(/#f4f1e4|#e9e5d4|#d6d1bd/g,"#050706").replace(/#141414|#2a2a28/g,"#8fe6f0").replace(/#111\b|#151515/g,"#a6f59a").replace(/#5f9a4c/g,"#3fd37c").replace(/#d9dad5|#8d8f8a|#6c6e6a/g,"#2e302e");   // 表示器の黒に水色の目盛・黄緑の針
+  if(MCR)h=h.replace(/#f4f1e4|#e9e5d4|#d6d1bd/g,"#0b0e0b").replace(/#141414|#2a2a28/g,"#e6e4d8").replace(/#111\b|#151515/g,"#86ffc8").replace(/#5f9a4c/g,"#3fd37c").replace(/#d9dad5|#8d8f8a|#6c6e6a/g,"#2e302e");   // 表示器の黒に水色の目盛・黄緑の針
   svg.innerHTML=h;
   return svg;
 }
