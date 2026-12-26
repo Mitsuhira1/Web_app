@@ -19,7 +19,7 @@
     this.render = function () {
       if (!W) return; var now = w.il.now, a = t0(), b = a + (W - LEFT) / PX * 60, m, sel = RS.sel; back.hidden = off === null; lines = [];
       c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(LEFT, 0, W - LEFT, H); c.clip(); c.textAlign = 'center';
-      for (m = Math.ceil(a / 120) * 120; m <= b; m += 120) { var big = m % 600 === 0; c.fillStyle = big ? '#a9afbb' : '#e3e5ea'; c.fillRect(gx(m) - 0.5, TOP, 1, H - TOP); if (big) { c.fillStyle = '#1d2430'; c.font = '12px U'; c.fillText(D.hm(m), gx(m), 16); } }
+      for (m = Math.ceil(a / 120) * 120; m <= b; m += 120) { var big = m % 600 === 0; c.fillStyle = big ? '#a9afbb' : '#e3e5ea'; c.fillRect(gx(m) - 0.5, TOP, 1, H - TOP); if (big && gx(m) > LEFT + 18 && gx(m) < W - 18) { c.fillStyle = '#1d2430'; c.font = '12px U'; c.fillText(D.hm(m), gx(m), 16); } }
       S.forEach(function (s, i) { c.fillStyle = s.inter ? '#5d6678' : '#c3c8d1'; c.fillRect(LEFT, ys[i] - 0.5, W, 1); });
       w.trips.forEach(function (p) {
         if (p.type === '入換') return; var z = pts(p); if (!z.length || z[z.length - 1][0] < a - 3600 || z[0][0] > b) return; var on = p.no === sel, f = D.fast(p), col = f ? '#c0392b' : p.type === '回送' ? '#8b8f99' : '#33415f';
@@ -30,7 +30,7 @@
       // 列車番号
       var box = [], sz = []; lines.forEach(function (l) { if (l.p.no === sel) sz.push(l.z); }); c.font = '11.5px U'; w.trips.forEach(function (p) {
         if (p.type === '入換' || p.state === 'cancel') return; var z = pts(p), done = 0; if (!z.length || z[z.length - 1][0] < a || z[0][0] > b) return;
-        for (var i = 1; i < z.length - 1; i += 2) { var q = z[i], r = z[i + 1], x = (gx(q[0]) + gx(r[0])) / 2, y = (ys[q[1]] + ys[r[1]]) / 2; if (x < LEFT + 18 || x > W - 18 || Math.abs(x - gx(now)) < 17 || Math.abs(ys[q[1]] - ys[r[1]]) < 26 || (done && x - done < 330)) continue; // 番号の置き場所。走った下り列車は、遅れた実績線が上側に来るので計画線の下側へ
+        for (var mg = 38; mg >= 26 && !done; mg -= 12) for (var i = 1; i < z.length - 1; i += 2) { var q = z[i], r = z[i + 1], x = (gx(q[0]) + gx(r[0])) / 2, y = (ys[q[1]] + ys[r[1]]) / 2; if (x < LEFT + 18 || x > W - 18 || Math.abs(x - gx(now)) < 17 || Math.abs(ys[q[1]] - ys[r[1]]) < mg || (done && x - done < 330)) continue; // 番号の置き場所。走った下り列車は、遅れた実績線が上側に来るので計画線の下側へ
           var an = Math.atan2(ys[r[1]] - ys[q[1]], gx(r[0]) - gx(q[0])), dn = p.dir === 'R' && q[0] < now && p.train, up = dn ? 9 : p.no === sel ? -9 : -8, cx = x - Math.sin(an) * up, cy = y + Math.cos(an) * up;
           if (box.some(function (k) { return hit(k, [cx, cy, an]); }) || (p.no !== sel && sz.some(function (l) { return cross(l, cx, cy, an); }))) continue; box.push([cx, cy, an]); done = x;
           c.save(); c.translate(cx, cy); c.rotate(an); c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(p.no, 0, 4); c.fillStyle = D.fast(p) ? '#c0392b' : p.type === '回送' ? '#6b6f79' : '#33415f'; c.fillText(p.no, 0, 4); c.restore(); }
