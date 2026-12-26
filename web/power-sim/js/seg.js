@@ -176,7 +176,7 @@ function padCells(cells,host,idx){
     var dc=host.closest&&host.closest("[data-cells]"), want=+(dc&&dc.getAttribute("data-cells"))||Math.max(4,nd+1);
     cap=w+Math.max(0,want-nd)*ADV.d;
   }
-  if(w>cap)cap=w;
+  if(w>cap){cap=w;if(window.PPBezel&&PPBezel.soon)PPBezel.soon();}
   rec[idx]=cap;
   var out=cells.slice(), left=cap-w, lead=[];
   while(left>=ADV.d-1e-6){lead.push({k:"ghost",v:""});left-=ADV.d;}

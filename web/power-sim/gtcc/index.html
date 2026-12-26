@@ -29,10 +29,7 @@
   #panel.dim{filter:brightness(.72)}
   .sect{background:#d3d0c1;border:1px solid #43484c;border-radius:2px;
     padding:6px 8px;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 0 1px rgba(0,0,0,.12)}
-  .sect::before,.sect::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;
-    background:radial-gradient(circle at 35% 30%,#a8adb2,#595e63 60%,#33373b);top:3px}
-  .sect::before{left:3px}.sect::after{right:3px}
-  .sect>.secthead{padding-left:7px;padding-right:7px}   /* 四隅のねじに見出しの札がかぶらないように(2026-12-12 ユーザーの指示) */
+  .sect>.secthead{padding-left:7px;padding-right:7px}
   .tag{display:inline-block;background:#ddd5ba;color:#26241c;font-size:10.5px;font-weight:700;letter-spacing:.06em;
     padding:2px 7px;border:1px solid #8f8871;border-radius:1px;box-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap}
   .tag.y{background:#d9b23a;border-color:#9a7d22}
@@ -1373,7 +1370,7 @@ function padCells(cells,host,idx){
     var dc=host.closest&&host.closest("[data-cells]"), want=+(dc&&dc.getAttribute("data-cells"))||Math.max(4,nd+1);
     cap=w+Math.max(0,want-nd)*ADV.d;
   }
-  if(w>cap)cap=w;
+  if(w>cap){cap=w;if(window.PPBezel&&PPBezel.soon)PPBezel.soon();}
   rec[idx]=cap;
   var out=cells.slice(), left=cap-w, lead=[];
   while(left>=ADV.d-1e-6){lead.push({k:"ghost",v:""});left-=ADV.d;}

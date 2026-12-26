@@ -30,9 +30,6 @@
   #panel.dim{background:linear-gradient(180deg,#5d6165,#54585c 30%,#4e5256)}
   .sect{background:#d3d0c1;border:1px solid #43484c;border-radius:2px;
     padding:6px 8px;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 0 1px rgba(0,0,0,.12)}
-  .sect::before,.sect::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;
-    background:radial-gradient(circle at 35% 30%,#a8adb2,#595e63 60%,#33373b);top:3px}
-  .sect::before{left:3px}.sect::after{right:3px}
   .sect>.secthead{padding:0 7px}
   .almsect{padding-top:4px}.almsect>.secthead{margin-bottom:2px}
   .tag{display:inline-block;background:#ddd5ba;color:#26241c;font-size:10.5px;font-weight:700;letter-spacing:.05em;
@@ -54,6 +51,7 @@
   .win.cream{background:#e7e1cb;color:#26241c;box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
   .win.off{color:#5e665c}
   .win small{font-size:9.5px;color:#8a8468;font-family:inherit;flex:none;text-align:left;margin-left:3px;width:30px}
+  #sv-rpm small{min-width:37px}   /* 「min⁻¹」は 30px に入らない。幅を決めておかないと、値が変わるたびに 30px と 37px を行き来して数字が横に動く */
   .win.cream small{color:#7d7663}
   .win.off small{color:#555b52}
   /* 上部帯 */
@@ -755,7 +753,7 @@ $("almGrid").innerHTML = ALMS.map(([k,lab])=>`<div class="alm" id="alm-${k}">${l
 $("unitCol").innerHTML = [0,1,2].map(i=>`
   <div class="sect unit">
     <div class="secthead"><span class="tag">${SERIES_LABELS[i]} ポンプ水車</span><span class="tag y">31-0${i+1}</span>
-      <span class="sp"></span><span class="win num unum" id="un-${i}">0<small>台</small></span></div>
+      <span class="sp"></span><span class="win num unum" id="un-${i}" data-cells="2">0<small>台</small></span></div>
     <div class="urow" data-u="*"><div class="win num" id="up-${i}">0<small> MW</small></div>
       <div class="win num" id="ug-${i}">GV 0<small> %</small></div>
       <div class="win num" id="uq-${i}">0<small> m³/s</small></div></div>
@@ -1357,7 +1355,7 @@ function padCells(cells,host,idx){
   var rec=capOf.get(host);if(!rec){rec={};capOf.set(host,rec);}
   var w=runWidth(cells),cap=rec[idx];
   if(cap==null){var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;var dc=host.closest&&host.closest("[data-cells]"),want=+(dc&&dc.getAttribute("data-cells"))||Math.max(4,nd+1);cap=w+Math.max(0,want-nd)*ADV.d;}
-  if(w>cap)cap=w; rec[idx]=cap;
+  if(w>cap){cap=w;if(window.PPBezel&&PPBezel.soon)PPBezel.soon();} rec[idx]=cap;
   var out=cells.slice(),left=cap-w,lead=[];
   while(left>=ADV.d-1e-6){lead.push({k:"ghost",v:""});left-=ADV.d;}
   return{cells:lead.concat(out),extra:left};

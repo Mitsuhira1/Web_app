@@ -1224,7 +1224,7 @@ function padCells(cells,host,idx){
   var rec=capOf.get(host);if(!rec){rec={};capOf.set(host,rec);}
   var w=runWidth(cells),cap=rec[idx];
   if(cap==null){var nd=cells.filter(function(c){return c.k==="d"||c.k==="minus"||c.k==="plus"||c.k==="pm";}).length;var dc=host.closest&&host.closest("[data-cells]"),want=+(dc&&dc.getAttribute("data-cells"))||Math.max(4,nd+1);cap=w+Math.max(0,want-nd)*ADV.d;}
-  if(w>cap)cap=w;rec[idx]=cap;
+  if(w>cap){cap=w;if(window.PPBezel&&PPBezel.soon)PPBezel.soon();}rec[idx]=cap;
   var out=cells.slice(),left=cap-w,lead=[];while(left>=ADV.d-1e-6){lead.push({k:"ghost",v:""});left-=ADV.d;}
   return{cells:lead.concat(out),extra:left};
 }
