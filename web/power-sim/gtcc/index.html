@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" sizes="192x192" href="../icon-192.png">
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../css/font.css">
+<link rel="stylesheet" href="../css/screen.css">
+<script src="../js/bgrun.js"></script>
 <script src="../js/mcr.js"></script>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-en-tabs.js"></script>
@@ -192,7 +194,6 @@
 <link rel="stylesheet" href="../css/edgemeter.css">
 <link rel="stylesheet" href="../css/dcstop.css">
 <link rel="stylesheet" href="../css/seg.css">
-<link rel="stylesheet" href="../css/kaisho.css">
 <link rel="stylesheet" href="../css/field-report.css">
 <link rel="stylesheet" href="../css/gtcc-ext.css">
 <link rel="stylesheet" href="../css/pack.css">
@@ -598,7 +599,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/bop-common.js"></script>
-<script src="../js/gtcc-bop.js"></script><script src="../js/motor-bus.js"></script><script src="../js/op-limits.js"></script>
+<script src="../js/gtcc-bop.js"></script><script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script><script src="../js/op-limits.js"></script>
 <script src="../js/gtcc-ext-ui.js"></script>
 <script>
 "use strict";
@@ -842,6 +843,7 @@ PPSMA.sim(()=>sim);
 PPSMA.add({id:"fuel",name:"燃料調節弁",tag:"FCV-61",grp:"R",auto:true,stroke:30,ramp:40,
   get:s=>s.fuelCmdKgS/60,set:(s,v)=>s.setFuelFlow(v*60),isAuto:s=>!!s.govAuto,setAuto:(s,on)=>{s.setGovernorAuto(on);render();},
   blocked:s=>s.getState().seq!=="loaded"});
+PPSMA.add({id:"byp",kind:"sp",name:"蒸気バイパス弁",tag:"53-11",grp:"T",lo:0,hi:100,labels:[0,50,100],unit:"%",dec:0,cells:3,sp:s=>s.stBypFrac*100,pv:s=>s.stBypFrac*100,dn:s=>s.bypStep(-1),up:s=>s.bypStep(1),after:()=>render()});
 PPSMA.add({id:"load",kind:"sp",name:"負荷設定",tag:"63-11",grp:"R",lo:0,hi:900,labels:[0,450,900],unit:"MW",dec:0,cells:3,
   sp:s=>s.getState().loadDemandMW,pv:s=>s.getState().grossMW,blocked:s=>s.getState().seq!=="loaded",
   dn:s=>s.setLoadDemandMW(s.getState().loadDemandMW-10),up:s=>s.setLoadDemandMW(s.getState().loadDemandMW+10),after:()=>render()});
@@ -959,8 +961,8 @@ switchTab(_qs.get("view")==="diagram",false,_qs.get("view"));
 readyForUrl=true;
 let last=performance.now();
 setInterval(()=>{
-  const now=performance.now();let dtR=Math.min(0.25,(now-last)/1000);last=now;
-  if(rate>0){
+  const now=performance.now();let left=Math.min(document.hidden?2:0.25,(now-last)/1000),dtR=left;last=now;   // 裏のタブでは時計が 1 秒ごとにしか来ないので、あいた分を 0.25 秒ずつに分けて進める
+  if(rate>0)for(;left>1e-6;left-=dtR){dtR=Math.min(0.25,left);
     let st=window.GtccExt?window.GtccExt.step(dtR,rate):sim.step(dtR,rate);
     if(autoStartPending&&st.purgeDone&&!st.ignited&&st.speedFrac>=0.12&&st.speedFrac<=0.35){
       if(sim.commandIgnite()){autoStartPending=false;st=sim.getState();}
@@ -1582,6 +1584,7 @@ window.PPSeg={mode:"svg-segments",apply:function(root){scan();}};
 <script src="../js/azcover.js"></script><script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="./gtcc-board.js"></script>
 <script src="../js/lang-lock.js"></script>
+<script src="../js/lampfit.js"></script>
 <script src="../js/dcstop.js"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ if (!process.argv[2]) { const bad = ["bn800", "candu6", "vver1200"].filter(u => 
 const U = process.argv[2], X = {   // sim: 計算の名前 / act: ホストで変える物 / st: 比べる物 / g: ゲストの操作と、その結果
   bn800: { n: 4, sim: "bn800Sim", act: 's.scram("手動"); s.pump2Stop(0); __bn800Bop.getState().lube.run=false', st: '[s.az,s.tgTripped,s.pump2On,s.cwOn]', b: "sg-iso-1", r: "s.sgIsolated[1]" },
   candu6: { n: 5, sim: "candu6Sim", act: 's.tripSDS1("手動"); s.pumpStop(1); __candu6Bop.getState().lube.run=false', st: '[s.sds1Tripped,s.tgTripped,s.pumpOn,s.cwOn]', b: "cp-stop-1", r: "!JSON.parse(__candu6Bop.serialize()).bop.fc.cp[0].run" },
-  vver1200: { n: 6, sim: "vverSim", act: 's.tripAZ("手動"); s.pumpStop(1); __vver1200Bop.getState().lube.run=false', st: '[s.scram,s.tgTripped,s.pumpOn,s.cwOn]', b: "ms-close-2", r: "!s.msiv[2]" }
+  vver1200: { n: 6, sim: "vverSim", act: 's.tripAZ("手動"); s.pumpStop(1); __vver1200Bop.getState().lube.run=false', st: '[s.scram,s.tgTripped,s.pumpOn,s.cwOn]', b: "cp-stop-1", r: "!JSON.parse(__vver1200Bop.serialize()).bop.fc.cp[0].run" }
 }[U];
 const { chromium } = require("playwright");
 const URL = (process.env.BASE_URL || "http://127.0.0.1:8400/power-sim/");

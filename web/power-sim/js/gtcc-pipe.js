@@ -164,7 +164,7 @@
     W: 1264, H: 400, digCls: "win num",
     legend: [["fuel", "燃料ガス"], ["air", "吸気"], ["flue", "排ガス"], ["steam", "蒸気"], ["cw", "循環水"]],
     pages: [
-      { name: "燃料ガス・ガスタービン", short: "燃料ガス・GT", plate: "51-21", grp: "R", dialTitle: "GT 燃料・運転計器", build: pFuel, ma: [], seams: [444, 838], vlistCol1: true,
+      { name: "燃料ガス・ガスタービン", short: "燃料ガス・GT", plate: "51-21", grp: "R", dialTitle: "GT 燃料・運転計器", build: pFuel, ma: ["fuel"], seams: [444, 838], vlistCol1: true,
         dials: [
           ["ff", "燃料流量", { max: 40, major: 10, minor: 5, div: 1, unit: "kg/s" }, "kg/s", 3, 1],
           ["gt", "GT 出力", { max: 600, major: 100, minor: 5, div: 1, unit: "MW" }, "MW", 3],
@@ -179,7 +179,7 @@
         lamps: [["fgOpen", "元弁 全開", "rd"], ["purgeOk", "パージ 完了", "gn"], ["flame", "火炎 検出", "am"], ["ignPerm", "点火 許可", "gn"], ["gtTrip", "GT トリップ", "rd"], ["exhHi", "排ガス 過温", "rd"]],
         rightTitle: "弁 状態・着火条件", rightPlate: "51-25",
         secValves: ["fgIso", "fgVent"] },
-      { name: "HRSG 蒸気・復水器・循環水", short: "HRSG・循環水", plate: "52-21", grp: "T", dialTitle: "HRSG・復水器 計器", build: pSteamCw, ma: [], seams: [404, 898],
+      { name: "HRSG 蒸気・復水器・循環水", short: "HRSG・循環水", plate: "52-21", grp: "T", dialTitle: "HRSG・復水器 計器", build: pSteamCw, ma: ["byp"], seams: [404, 898],
         dials: [
           ["hpf", "高圧蒸気", { max: 800, major: 200, minor: 4, div: 1, unit: "t/h" }, "t/h", 4],
           ["st", "ST 出力", { max: 400, major: 100, minor: 5, div: 1, unit: "MW" }, "MW", 3],

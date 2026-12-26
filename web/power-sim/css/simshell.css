@@ -725,7 +725,7 @@ html #simbar #mpBtn.mp-on,html #simbar button[aria-expanded="true"]{
 html #simbar .setpop{background:#b4bcc4;border:2px outset #eef0f2;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 html #simbar .setlab{color:#000;font-weight:400}
 html #simbar .setpop button{background:#c8ced4}
-html #simbar .setpop button.on{background:#ffff80;font-weight:700;border-style:inset}
+html #simbar .setpop button.on{background:#ffff80;border-style:inset}
 html #simbar button:focus-visible{outline:1px dotted #000 !important;outline-offset:-5px !important}
 @media (max-width:860px){html #simbar button{height:auto;min-height:30px;padding:5px 9px}}
 

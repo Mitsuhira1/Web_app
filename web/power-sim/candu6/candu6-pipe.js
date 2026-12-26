@@ -195,7 +195,7 @@
         lamps: [["htpRun", "HTP 運転", "rd"], ["sdcOp", "SDC 開通", "am"], ["sdcBlk", "SDC 過圧", "rd"], ["gssOn", "保証停止", "gn"], ["sds1T", "SDS1 作動", "rd"]],
         rightTitle: "1次重水 弁操作", rightPlate: "31-25",
         secValves: ["htpS1", "htpD1", "htpS2", "htpD2", "htpS3", "htpD3", "htpS4", "htpD4", "pzIso", "bldIso", "sdcIn", "sdcOut", "modPur"] },
-      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: [], seams: [420, 858],
+      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: ["c8cd", "c8ld"], seams: [420, 858],
         dials: [
           ["msp", "主蒸気圧", { max: 6, major: 1, minor: 5, div: 1, unit: "MPa" }, "MPa", 4, 2],
           ["msf", "主蒸気流量", { max: 5000, major: 1000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],

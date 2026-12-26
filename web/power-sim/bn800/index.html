@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#313d36">
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="stylesheet" href="../css/font.css">
+<link rel="stylesheet" href="../css/screen.css">
 <link rel="stylesheet" href="../css/simshell.css">
 <link rel="stylesheet" href="../css/ind.css">
 <style>
@@ -72,7 +73,7 @@ button.drk{background:#5a3f3c;color:#e8ddd8}
 @keyframes pwrBlink{50%{background:#b9b49e;color:#4a4636;box-shadow:none}}
 #mainTab .strip{display:grid;grid-template-columns:34px 86px 1fr 94px;align-items:center;gap:5px;margin-bottom:2px}
 .scwrap{position:relative;padding:10px 13px 0}
-#mainTab .strip .tg{font-size:10px;color:#e8e6da;background:#3c4043;text-align:center;padding:2px 0}
+#mainTab .strip .tg{font-size:10px;color:#1c1d1a;background:#d8b93a;border:1px solid #8a7414;text-align:center;padding:1px 0}
 #mainTab .strip .lb{font-size:11px;color:#f0eee2;font-weight:700;white-space:nowrap}
 #mainTab .strip .dwin small{width:23px}
 .scale{position:relative;height:16px;background:#d8d2bd;border:1px solid #3a3a30}
@@ -262,7 +263,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 </div>
 <div id="desk">
  <div id="tripBox" style="min-width:0">
-  <div class="cvttl"><span class="lbl" style="color:#fff">緊急停止 АЗ</span><span class="tagno">A3-1</span></div>
+  <div class="cvttl"><span class="lbl">緊急停止 АЗ</span><span class="tagno">A3-1</span></div>
   <div class="tripops"><div class="azguard" id="azGuard"><div class="azwell"><button id="azBtn">АЗ</button></div><div class="azcover" id="azCover" role="button" tabindex="0" aria-label="カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button id="azReset">АЗ 復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
@@ -305,6 +306,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 </div></div>
 <div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" id="diaWrap" style="height:100%;padding:0;background:#3f4448"></div></div>
 </div></main>
+<script src="../js/bgrun.js"></script>
 <script src="../js/mcr.js"></script>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-canvas.js"></script>
@@ -323,7 +325,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
 <script src="../js/plants/sbo.js"></script>
-<script src="../js/motor-bus.js"></script>
+<script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/trouble.js"></script>
@@ -358,5 +360,6 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 <script src="../js/instr-sound.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="./bn800-board.js"></script>
 <script src="../js/lang-lock.js"></script>
+<script src="../js/lampfit.js"></script>
 </body>
 </html>

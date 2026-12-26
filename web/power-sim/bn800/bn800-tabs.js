@@ -26,8 +26,10 @@
     vib: cold ? 0.4 : 1.2, dexp: cold ? 0 : 0.4, brgT: cold ? 25 : 64, metT: cold ? 30 : 470, phase: 0
   }; }
   var M = initM(cold);
+  Object.defineProperty(M, 'fc', { get: function () { return fc.state; } });
+  if (window.PPDrive) PPDrive.wrap(M);
   // 初期条件を選び直した時は、補機も新しい計算の状態に合わせて初めの状態に戻す
-  function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.69 }).serialize()); }
+  function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); if (window.PPDrive) PPDrive.reset(M); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.69 }).serialize()); }
   var msg = '';
   function note(t) { msg = t; var el = $('b7note'); if (el) el.textContent = t; }
 
@@ -43,6 +45,7 @@
       else sim.setCW(cwN > 0);
     }
     cwSim = sim; cwLast = !!sim.cwOn;
+    var drv = window.PPDrive ? PPDrive.begin(M, PPDrive.DEV.m710) : null;   // 起動・開閉の途中の補機(js/drive.js)
     if (S().pvPos) fc.state.cond.vbOpen = S().pvPos('vb') > 0.1;
     var r = fc.step(dt, { sim: sim, cwGuard: true, steamFlowTph: Math.max(0, stTph - (S().drnFlow || 0) * 3.6), feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
     // Na 純化 (コールドトラップ): 運転で O2 は 1 ppm へ、止めると上がる。閉塞温度は O2 から
@@ -62,6 +65,7 @@
     M.metT = relax(M.metT, g.rpm > 100 || g.steamFlow > 50 ? 200 + 270 * clamp(g.steamFlow / 876, 0, 1) : 30, dt, 900);
     M.dexp = relax(M.dexp, (M.metT - 30) / 440 * 0.6 - (M.gland.p < 0.01 && g.vacuum > 50 ? 1.2 : 0), dt, 300);
     M.phase = (M.phase + (g.brk ? 0 : (g.rpm / 3000 * 50 - 50) * 360 * dt)) % 360;
+    if (window.PPDrive) PPDrive.end(M, PPDrive.DEV.m710, drv, dt);
     return r;
   }
 
@@ -72,6 +76,10 @@
   }
   function rzL(p) { return '<div class="rz lft" style="left:0;width:' + p + '%"></div>'; }
   function rzH(p) { return '<div class="rz" style="left:' + p + '%;right:0"></div>'; }
+  // 配管操作の図で動かす弁の、開・閉の灯(押せない)。弁の操作は配管操作の 1 か所だけ(1号機と同じ)
+  function vcell(lab, a1, o1, a2, o2) {
+    return '<div><span class="lab">' + lab + '</span><span class="ind sq vl" data-lens="rd" data-vl="' + a1 + '" data-bo="' + o1 + '">開</span><span class="ind sq vl" data-lens="gn" data-vl="' + a2 + '" data-bo="' + o2 + '">閉</span></div>';
+  }
   function cell(lab, a1, t1, o1, a2, t2, o2, dig, unit, lens) {
     return '<div><span class="lab">' + lab + '</span><button data-bact="' + a1 + '"' + (lens ? ' data-lens="gn"' : '') + ' data-bo="' + o1 + '">' + t1 + '</button>' +
       '<button data-bact="' + a2 + '"' + (lens ? ' data-lens="rd"' : '') + ' data-bo="' + o2 + '">' + t2 + '</button>' +
@@ -111,7 +119,7 @@
     strip('31-22', '酸素 濃度', 'o2p', 0, 20, 'ppm', rzH(50)) + strip('31-23', '閉塞温度', 'ptp', 100, 250, '℃', rzH(73)) +
     '<div class="pps-cells winb">' + cell('コールドトラップ', 'ct-on-0', '運転', 'cton0', 'ct-off-0', '停止', 'ctoff0', 'ctf0', 't/h', 1) + '</div></div>';
   pri += '<div class="panel fix">' + ttl('カバーガス Ar・Na ドレン・予熱', '31-31') + strip('31-32', 'Ar 圧力', 'cgP2', 0, 100, 'kPa', rzH(80)) +
-    '<div class="pps-cells winb">' + cell('Ar 補給弁', 'ar-sup-open', '開', 'arsO', 'ar-sup-close', '閉', 'arsC') + cell('Ar 放出弁', 'ar-vent-open', '開', 'arvO', 'ar-vent-close', '閉', 'arvC') + '</div>' + strip('31-42', 'Na ドレン槽', 'drT', 0, 100, '%', rzH(90)) +
+    '<div class="pps-cells winb">' + vcell('Ar 補給弁', 'ar-sup-open', 'arsO', 'ar-sup-close', 'arsC') + vcell('Ar 放出弁', 'ar-vent-open', 'arvO', 'ar-vent-close', 'arvC') + '</div>' + strip('31-42', 'Na ドレン槽', 'drT', 0, 100, '%', rzH(90)) +
     '<div class="pps-cells winb">' + cell('1 次 予熱', 'heat-pri-on', '入', 'hpOn', 'heat-pri-off', '切', 'hpOff', 'heatT', '℃') + '</div></div>';
   pri += '<div class="panel grow">' + ttl('崩壊熱除去 AHX', '33-01') + '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells winb">' +
     cell('AHX-1', 'ahx-on-0', '起動', 'ahxon0', 'ahx-off-0', '停止', 'ahxoff0', 'ahxD0', '%', 1).replace('<div', '<div data-u="5"') + cell('AHX-2', 'ahx-on-1', '起動', 'ahxon1', 'ahx-off-1', '停止', 'ahxoff1', 'ahxD1', '%', 1).replace('<div', '<div data-u="5"') +
@@ -184,7 +192,7 @@
     strip('55-14', 'БРУ-К 流量', 'byF', 0, 2000, 't/h') + '</div></div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('復水器', '55-01') + strip('55-02', '復水器真空', 'vac', 0, 100, 'kPa', rzL(60)) + '<div class="pps-cells winb">';
   for (i = 1; i <= 3; i++) tb += cell('循環水 ' + i, 'cw-start-' + i, '起動', 'cw' + i + 'On', 'cw-stop-' + i, '停止', 'cw' + i + 'Off', 'cw' + i + 'f', 'km³/h', 1);
-  tb += cell('空気抽出器', 'vp-start', '起動', 'vpOn', 'vp-stop', '停止', 'vpOff', null, null, 1) + cell('真空破壊弁', 'vb-open', '開', 'vbO', 'vb-close', '閉', 'vbC') + '</div></div>';
+  tb += cell('空気抽出器', 'vp-start', '起動', 'vpOn', 'vp-stop', '停止', 'vpOff', null, null, 1) + vcell('真空破壊弁', 'vb-open', 'vbO', 'vb-close', 'vbC') + '</div></div>';
   tb += POL;
   tb += '</div>';
   tb += '</div></div>';
@@ -300,8 +308,7 @@
     if ((m = /^sec-fill-(\d)$/.exec(a))) { sim.loop2Fill(+m[1]); return true; }
     if (a === 'heat-pri-on') { M.heat.pri = true; return true; } if (a === 'heat-pri-off') { M.heat.pri = false; return true; }
     if (a === 'heat-sec-on') { M.heat.sec = true; return true; } if (a === 'heat-sec-off') { M.heat.sec = false; return true; }
-    if (a === 'ar-sup-open') { sim.arSup = true; return true; } if (a === 'ar-sup-close') { sim.arSup = false; return true; }
-    if (a === 'ar-vent-open') { sim.arVent = true; return true; } if (a === 'ar-vent-close') { sim.arVent = false; return true; }
+    if ((m = /^ar-(sup|vent)-(open|close)$/.exec(a))) return sim.valveCmd(m[1] === 'sup' ? 'arSupV' : 'arVntV', m[2] === 'open') || true;
     if (a === 'fp-up') { sim.feedPumps(sim.feedOn + 1); return true; } if (a === 'fp-dn') { sim.feedPumps(sim.feedOn - 1); return true; }
     if (a === 'fw-auto') { sim.setFeedAuto(true); return true; } if (a === 'fw-man') { sim.setFeedAuto(false); return true; }
     if (a === 'by-auto') { sim.setBypassAuto(true); return true; } if (a === 'by-man') { sim.setBypassAuto(false); return true; }
@@ -442,9 +449,12 @@
     PPSHold.nums(sim, V);
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
     [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) el.style.left = clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100).toFixed(1) + '%'; });
+    // Ar の弁は配管操作の 1 つだけ。前の版の保存で盤のボタンの「開」が残っていたら、その弁に移す
+    if (sim.arSup) { sim.arSup = false; sim.pv.arSupV.p = 1; } if (sim.arVent) { sim.arVent = false; sim.pv.arVntV.p = 1; }
+    var arO = sim.pvPos('arSupV') > 0.5, arV = sim.pvPos('arVntV') > 0.5;
     var O = {
       fpUpO: g.feedOn > 0, fpDnO: g.feedOn === 0, fwA: sim.feedAuto, fwM: !sim.feedAuto, byA: !!sim.bypassAuto, byM: !sim.bypassAuto,
-      hpOn: M.heat.pri, hpOff: !M.heat.pri, hsOn: M.heat.sec, hsOff: !M.heat.sec, arsO: !!sim.arSup, arsC: !sim.arSup, arvO: !!sim.arVent, arvC: !sim.arVent,
+      hpOn: M.heat.pri, hpOff: !M.heat.pri, hsOn: M.heat.sec, hsOff: !M.heat.sec, arsO: arO, arsC: !arO, arvO: arV, arvC: !arV,
       lubeOn: M.lube.run, lubeOff: !M.lube.run, ehcOn: M.ehc.run, ehcOff: !M.ehc.run, drnO: M.drainOpen, drnC: !M.drainOpen, auxO: M.auxSt, auxC: !M.auxSt,
       glOn: M.gland.run, glOff: !M.gland.run, tgOn: M.tgear, tgOff: !M.tgear, h1000: M.hold === 1000, h2000: M.hold === 2000, h3000: M.hold === 3000,
       r1: M.rate === 1, r2: M.rate === 2, r3: M.rate === 3, tgTr: g.tgTripped, avrOn: M.avr, avrOff: !M.avr, brkOn: g.brk, brkOff: !g.brk,

@@ -158,8 +158,8 @@
     });
     // 上下の帯: 開・閉(弁)、単位、精度の階級
     if (!sp) {
-      t += '<text x="' + TB + '" y="13" font-size="6.2" text-anchor="middle" fill="#171714" style="font-family:' + MB + '">開</text>' +
-        '<text x="' + TB + '" y="' + (h - 8) + '" font-size="6.2" text-anchor="middle" fill="#171714" style="font-family:' + MB + '">閉</text>';
+      t += '<text x="' + TB + '" y="13" font-size="8" text-anchor="middle" fill="#171714" style="font-family:' + MB + '">開</text>' +
+        '<text x="' + TB + '" y="' + (h - 8) + '" font-size="8" text-anchor="middle" fill="#171714" style="font-family:' + MB + '">閉</text>';
     }
     t += '<text x="' + (PX + PW - 2.5) + '" y="' + (h - 6.8) + '" font-size="5.4" text-anchor="end" fill="#4a4a44">' + (sp ? (d.unit || "") : "%") + '</text>' +
       '<g transform="translate(' + (PX + 3.2) + ' ' + (h - 9.2) + ')"><circle r="2.6" fill="none" stroke="#5a5a52" stroke-width=".35"/><text y="1.2" font-size="3.4" text-anchor="middle" fill="#5a5a52">1.5</text></g>';

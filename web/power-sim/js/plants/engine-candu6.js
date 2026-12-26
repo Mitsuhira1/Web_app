@@ -154,7 +154,7 @@
     // 復水器・補機の盤 (candu6-tabs.js) から毎回入る値。盤を読み込まない所では、下の普通の状態で計算する
     this.cwN = 2; this.condAir = 0; this.oilOk = true; this.ehcOk = true; this.avrOk = true; this.daLevel = null; this.daT = hot ? 149 : 40;
     this.feedT = ic.id === 'rated' ? d.feedT : this.daT; this.condP = 5; this.condFlow = this.steamFlow;
-    this.poisonOn = false; this.sds1Cause = null; this.sds2Cause = null; this.sbHold = {}; this.fwIso = [false, false, false, false];
+    this.poisonOn = false; this.purifyOn = false; this.sds1Cause = null; this.sds2Cause = null; this.sbHold = {}; this.fwIso = [false, false, false, false];
     this.speedTarget = ic.tg ? 1800 : 0; this.rpmRef = this.rpm; this.accel = 3;   // 速度目標と昇速率 [rpm/s]
     // 故障
     this.loca = 0; this.sgTubeLeak = [0, 0, 0, 0];

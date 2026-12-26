@@ -207,7 +207,7 @@
         lamps: [["gcnRun", "ГЦН 運転", "rd"], ["rhrOp", "RHR 開通", "am"], ["rhrBlk", "RHR 過圧", "rd"], ["hpiOn", "HPI 注入", "rd"], ["azTrip", "АЗ 作動", "rd"]],
         rightTitle: "1次系 弁操作", rightPlate: "31-25",
         secValves: ["gzz1", "gzz2", "gzz3", "gzz4", "pzrSpB", "porvB", "rhrIn", "rhrOut", "borV", "dilV", "hpiV", "ge1", "ge2", "ge3", "ge4"] },
-      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: [], seams: [420, 858],
+      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: ["v9bk", "v9ld"], seams: [420, 858],
         dials: [
           ["msp", "主蒸気圧", { max: 8, major: 2, minor: 4, div: 1, unit: "MPa" }, "MPa", 4, 2],
           ["msf", "主蒸気流量", { max: 8000, major: 2000, minor: 4, div: 1000, unit: "t/h" }, "t/h", 4],

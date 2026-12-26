@@ -159,16 +159,18 @@
     host.appendChild(kl); host.appendChild(kr);
     var pos = -1;
     // つまみの動き(2026-12-12 ユーザーの指示): 手で回している間はふつうの速さ、止まる目盛に近づくと目盛の力で勝手に加速して入り、
-    // 入った所でぱっと止まって「ガチャッ」と鳴る(行き過ぎて振れない)。角度は requestAnimationFrame で動かす(CSS の transition は使わない)
+    // 入った所でぱっと止まって「ガチャッ」と鳴る(行き過ぎて振れない)。
+    // 速さは手の速さでなく「目盛からの遠さ」だけで決める(2026-12-26 ユーザー「速く回したら見えなく意味ない」): 目盛の山に近づくと重くなって遅くなり(約 0.12 秒)、
+    // 山を越えた残り 4 割を一気に入る(約 0.045 秒)。速く回しても・押しただけでも、1 目盛ごとに必ずこの順に動く。角度は requestAnimationFrame で動かす(CSS の transition は使わない)
     var cur = null, tgt = 0, vel = 0, raf = 0, last = 0, snd = false, path = [], pauseTo = 0;
     function draw() { knob.setAttribute("transform", "rotate(" + cur.toFixed(2) + ")"); knob.style.transform = "rotate(" + cur.toFixed(2) + "deg)"; }
     // 途中の目盛(例: 濃縮→希釈の時の「停止」)も、一度吸い込まれて「カチッ」と鳴り、一瞬止まってから次へ進む(2026-12-12 ユーザーの指示)
     function tick(t) {
       var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
       if (pauseTo) { if (t < pauseTo) { raf = requestAnimationFrame(tick); return; } pauseTo = 0; }
-      var d = tgt - cur, dist = Math.abs(d), zone = Math.min(span / (n - 1) * 0.4, 24), v;
-      if (dist > zone) { v = 420; vel = 420; }                 // 手で回している所
-      else { vel = Math.max(vel, 420) + 9000 * dt; v = vel; }  // 目盛の力で吸い込まれる(加速)
+      var d = tgt - cur, dist = Math.abs(d), st = span / (n - 1), f = dist / st, v;
+      if (f > 0.4) { v = st * (2.4 + 10 * (Math.min(f, 1) - 0.4)); vel = 0; dt = Math.min(dt, 0.02); if (v * dt > dist - 0.39 * st) v = (dist - 0.39 * st) / dt; }   // 手で回している所。目盛の山へ近づくほど重い
+      else { vel = Math.max(vel, 2.4 * st) + 290 * st * dt; v = vel; dt = Math.min(dt, 0.02); }   // 山を越えて、目盛の力で吸い込まれる(加速)
       if (v * dt >= dist) {
         cur = tgt; vel = 0; draw();
         if (snd && window.PPSSound && PPSSound.sw) PPSSound.sw(0.8);
@@ -267,6 +269,7 @@
 
   // ---------- 遮断器の制御開閉器(ピストル形・ばねで戻る) ----------
   var PT_SHORT = { "開放": { en: "OFF", ru: "ОТКЛ" }, "投入": { en: "ON", ru: "ВКЛ" } };
+  function bl(b) { return b.classList.contains("blink") || b.classList.contains("mv"); }   // 点滅(mv は js/drive.js の、動いている途中)
   function pistol(off, on, opt) {
     if (!off || !on) return null; opt = opt || {};
     var host = el("div", "pps-pistol" + (opt.cls ? " " + opt.cls : ""));
@@ -309,20 +312,22 @@
     function draw() { h.setAttribute("transform", "rotate(" + ang.toFixed(2) + ")"); }
     // 止まる所(両端の接点・まん中)に近づくと、カムとばねの力で勝手に加速して入り、ぱっと止まる(行き過ぎて振れない)。
     // 端に入った時は「ガチャッ」、ばねでまん中へ戻った時は小さく「カチッ」と鳴る(2026-12-12 ユーザーの指示)
-    var snapE = 0, armC = false, ZONE = 12;
+    // 速さは切替スイッチと同じ考え: 接点の山へ近づくほど重くて遅く、越えた残り(SNAP)は一気に入る。速く回しても必ずこの順に動く(2026-12-26 ユーザーの指示)
+    var snapE = 0, armC = false, ZONE = 12, SNAP = 18;
     function snd(g) { if (window.PPSSound && PPSSound.sw) PPSSound.sw(g); }
     function moveTo(t2, dt) {
       var d = t2 - ang, dist = Math.abs(d), v;
       if (dist < 0.01) { ang = t2; vel = 0; return true; }
       if (t2 === 0) { vel = vel + 7000 * dt; v = Math.max(vel, 60); }             // ばねで戻る: 端から加速して、まん中で止まる
-      else if (dist > ZONE) { v = 330; vel = 330; }                              // 手で回している所
-      else { vel = Math.max(vel, 330) + 9000 * dt; v = vel; }                    // 接点の手前で吸い込まれる
+      else if (dist > SNAP) { dt = Math.min(dt, 0.02); v = 110 + 10 * Math.min(dist - SNAP, 27); vel = 0; if (v * dt > dist - SNAP + 0.3) v = (dist - SNAP + 0.3) / dt; }   // 手で回している所
+      else { dt = Math.min(dt, 0.02); vel = Math.max(vel, 110) + 14000 * dt; v = vel; }   // 接点の手前で吸い込まれる
       if (v * dt >= dist) { ang = t2; vel = 0; return true; }
       ang += d > 0 ? v * dt : -v * dt; return false;
     }
     function step(t) {
       var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
-      if (!hold && !drag && relT && t >= relT) { goal = 0; relT = 0; }
+      if (!hold && !drag && relT && t >= relT && (fired || !goal || t >= relT + 500)) {   // 接点が入る前には戻さない(速く払っても・連打しても、必ず端まで回る)
+         goal = 0; relT = 0; }
       var arrived;
       if (drag) {
         // 指の角度(goal)が端の手前 12° を越えたら、つまみは端へ入って留まる。指を 20° 戻すまで端から出ない
@@ -361,6 +366,7 @@
       var d = host.__d; if (!d || (e && e.pointerId !== d.id)) return;
       host.__d = null; drag = null; hold = false;
       // 押しただけ(ドラッグしない)の時は、端まで回ってから戻す。ドラッグの時はすぐ戻す
+      if (d.moved && !fired && Math.abs(goal) >= MAX - ZONE) d = { s: goal < 0 ? -1 : 1 };   // 速く払って、つまみが端へ着く前に放した時
       if (!d.moved && d.s) { goal = d.s * MAX; relT = performance.now() + (Math.abs(ang) >= MAX - 0.5 ? 90 : 200); }
       else goal = 0;
       run();
@@ -375,10 +381,10 @@
     var isOn = opt.isOn || function () { return lit(on); };
     // ポンプ(opt.pump): 赤 = 運転(起動の押ボタンが光っている)、緑 = 停止(停止の押ボタンが光っている)。遷移中は光っている方が点滅(js/pump-am.js が押ボタンに写す)
     var sync = opt.pump ? function () {
-      var r = on.classList.contains("on"), g = off.classList.contains("on") || (!r && !on.classList.contains("blink"));
+      var r = on.classList.contains("on"), g = off.classList.contains("on") || (!r && !bl(on));
       host.classList.toggle("closed", r); host.classList.toggle("open", g);
-      host.classList.toggle("rbl", r && on.classList.contains("blink")); host.classList.toggle("gbl", g && off.classList.contains("blink"));
-    } : function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); host.classList.toggle("gbl", !c && on.classList.contains("blink")); };   // 投入を待つ間(自動同期)は、緑が点滅
+      host.classList.toggle("rbl", r && bl(on)); host.classList.toggle("gbl", g && bl(off));
+    } : function () { var c = !!isOn(); host.classList.toggle("closed", c); host.classList.toggle("open", !c); host.classList.toggle("gbl", !c && bl(on)); };   // 投入を待つ間(自動同期)は、緑が点滅
     sync(); watch([off, on].concat(opt.lamp && document.querySelector(opt.lamp) || []), sync);   // opt.lamp: 状態を持つ灯。変わったらすぐ写す
     if (opt.poll) setInterval(sync, 500);
     return host;

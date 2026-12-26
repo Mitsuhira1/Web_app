@@ -13,7 +13,7 @@
 .logtitle{display:flex;justify-content:space-between;align-items:baseline;font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Yu Gothic",sans-serif;font-size:12.5px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
 .logform{font-size:9px}
 .logmeta{display:flex;justify-content:space-between;font-family:"Power Panel Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Yu Gothic",sans-serif;font-size:9.5px;margin-top:2px;white-space:nowrap}
-.logmeta b{font-family:"Power Panel Kaisho","Power Panel Maru";font-weight:400;color:#1a2b49;margin-left:2px}
+.logmeta b{font-family:"PP Screen","Power Panel Maru",sans-serif;font-weight:400;color:#1a2b49;margin-left:2px}
 .logth,.logrow{display:grid;grid-template-columns:20px 52px 116px 1fr 32px}
 .logth{flex:none;height:17px;background:#ebe7d8;border-top:1.5px solid #5c594f;border-bottom:1.5px solid #5c594f;border-left:1px solid #5c594f;border-right:1px solid #5c594f;font-size:9.5px;font-weight:700}
 .logth>span{display:flex;align-items:center;justify-content:center;border-right:1px solid #9e9a8d;white-space:nowrap}
@@ -27,9 +27,9 @@
 .logrow>span:last-child{border-right:none}
 .logrow .c-no{justify-content:center;font-size:9px;color:#6b685e;padding:0}
 .logrow .c-tm{justify-content:center;font-size:10.5px;color:#1a2b49;padding:0 2px}
-.logrow .c-eq{font-family:"Power Panel Kaisho","Power Panel Maru";font-size:11px;color:#1a2b49}
+.logrow .c-eq{font-family:"PP Screen","Power Panel Maru",sans-serif;font-size:11px;color:#1a2b49}
 .logrow .c-eq,.logrow .c-st .stx{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.logrow .c-st{font-family:"Power Panel Kaisho","Power Panel Maru";font-size:11px;color:#1a2b49;display:grid;grid-template-columns:1fr 52px;gap:4px;align-items:center}
+.logrow .c-st{font-family:"PP Screen","Power Panel Maru",sans-serif;font-size:11px;color:#1a2b49;display:grid;grid-template-columns:1fr 52px;gap:4px;align-items:center}
 .logrow.st-new .c-st,.logrow.st-done .c-st{grid-template-columns:1fr 0px}
 .logrow.st-fixing .c-st{font-size:10.5px}
 .logrow.st-new .c-st .stx{color:#8f1d18}

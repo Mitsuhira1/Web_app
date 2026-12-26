@@ -154,7 +154,7 @@
     W: 1264, H: 400, digCls: "dwin num",
     legend: [["steam", "蒸気"], ["feed", "給水"], ["cw", "循環水"]],
     pages: [
-      { name: "主蒸気・タービン・循環水", short: "主蒸気・循環水", plate: "41-21", grp: "T", dialTitle: "主蒸気・復水器 計器", build: pSteamCw, ma: [], seams: [436, 914],
+      { name: "主蒸気・タービン・循環水", short: "主蒸気・循環水", plate: "41-21", grp: "T", dialTitle: "主蒸気・復水器 計器", build: pSteamCw, ma: ["load", "hpbsp"], seams: [436, 914],
         dials: [
           ["mf", "主蒸気", DT(2400, 400), "t/h", 4],
           ["dp", "ドラム圧力", { max: 25, major: 5, minor: 5, div: 1, unit: "MPa" }, "MPa", 3, 1],

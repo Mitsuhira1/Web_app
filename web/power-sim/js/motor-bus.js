@@ -20,7 +20,7 @@
  *    並列前 (起動変圧器から受電) は戻らない (変圧器のタップ切換は遅く、起動の数秒には効かない)。
  *  - 定格出力・起動時間・短絡容量は、各号機と同じ規模の発電所の一般的な値からの概算 (実機の設計値ではない)。
  *  - 起動の判定は「運転の指令が 切→入 に変わった」こと。押した時も、自動起動・予備機起動も同じに扱う。
- *  - 各号機の既存の運転フラグは変えない (流量の計算は今まで通り)。止める時だけ、その号機の止め方で止める。
+ *  - 各号機の運転フラグ (指令) は変えない。回転が 85% に届くまで流量を出さないのは js/drive.js (2026-12-26)。止める時だけ、その号機の止め方で止める。
  */
 (function (global) {
   'use strict';
@@ -379,7 +379,10 @@
     };
   }
 
+  // 起動の途中を計算へ見せる部品 (js/drive.js)。号機の step のすぐ外側に付けてから、その外側にここの計算を付ける (回転は指令を見て進める)
+  if (!global.PPDrive && typeof module !== 'undefined' && module.exports && typeof require === 'function') require('./drive.js');
   function install() {
+    if (global.PPDrive) global.PPDrive.install();
     var pairs = [['PwrBOP', 'PwrBOP', 'pwr'], ['BwrBOP', 'BwrBOP', 'bwr'], ['SteamBOP', 'SteamBOP', 'steam'], ['GtccBOP', 'GtccBOP', 'gtcc'], ['HydroBOP', 'HydroBOP', 'hydro']];
     pairs.forEach(function (p) {
       var api = global[p[0]];
@@ -393,8 +396,8 @@
     if (R && !R.__mbHooked) {
       Object.defineProperty(R, '__mbHooked', { value: true });
       var c0 = R.create, r0 = R.restore;
-      R.create = function () { var b = c0.apply(this, arguments); hookProto(Object.getPrototypeOf(b), PLANTS.rbmk, true); return b; };
-      R.restore = function () { var b = r0.apply(this, arguments); hookProto(Object.getPrototypeOf(b), PLANTS.rbmk, true); return b; };
+      R.create = function () { var b = c0.apply(this, arguments); if (global.PPDrive) global.PPDrive.rbmk(Object.getPrototypeOf(b)); hookProto(Object.getPrototypeOf(b), PLANTS.rbmk, true); return b; };
+      R.restore = function () { var b = r0.apply(this, arguments); if (global.PPDrive) global.PPDrive.rbmk(Object.getPrototypeOf(b)); hookProto(Object.getPrototypeOf(b), PLANTS.rbmk, true); return b; };
     }
   }
 

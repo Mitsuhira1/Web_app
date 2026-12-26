@@ -283,7 +283,7 @@
    * 段の付いた黒い枠、黒い画面。上(横長の画面では右)に点の一覧(色の四角・名前・今の値・単位)、枡目は白い実線、
    * 上の縁に点ごとの目盛の上限、下の縁に下限(点の色)、下に時刻(緑)、今の所に橙の縦線。
    * buf = [{t, v:[点ごとの値]}, ...](値が無い時は NaN で線を切る)。名前は盤の凡例から取る(言葉の切替に付いていく) */
-  var F = '"Power Panel Meiban",Arial,sans-serif', FN = '"Power Panel Meiban",Arial,sans-serif';
+  var F = '"PP Screen","MS Gothic",Consolas,monospace', FN = F;   // 画面(トレンド)の字。css/screen.css
   var PEN = ["#f6ee3a", "#38dcf2", "#ea52d8", "#46e25a", "#ff9c38", "#f2f2f2", "#8f9bff", "#ff5a50", "#a8b0b8"], GRN = "#46e25a", HUE = {};
   function rgb(h) { var m = /^#(\w)(\w)(\w)$/.exec(h); if (m) h = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3]; m = /^#(\w\w)(\w\w)(\w\w)$/.exec(h); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null; }
   // 測定点を選べる記録計は、選択の札と同じ色相で光る色にする

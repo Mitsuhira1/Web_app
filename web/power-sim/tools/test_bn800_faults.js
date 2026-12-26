@@ -69,7 +69,7 @@ async function ui() {
   await p.evaluate(() => document.querySelector('.icbtn[data-ic="cold"]').click()); await p.waitForTimeout(700);
   ok(await p.evaluate(() => { const m = __b7bop.M; return !m.lube.run && !m.avr && m.drainOpen && !m.ct[0].on && !__b7bop.fc.state.cond.cw.some(c => c.run) && !bn800Sim().cwOn; }), '初期条件「冷態」で補機も止まった状態になる');
   await act('slot-load-3'); await p.waitForTimeout(400);
-  ok(await p.evaluate(() => { const m = __b7bop.M; return m.lube.run && !m.gland.run && m.ct[0].on && !m.ct[1].on && bn800Sim().arVent && __b7bop.fc.state.cond.cw.some(c => c.run) && bn800Sim().n > 0.3; }), '読込で補機の状態も戻る');
+  ok(await p.evaluate(() => { const m = __b7bop.M; return m.lube.run && !m.gland.run && m.ct[0].on && !m.ct[1].on && (bn800Sim().arVent || bn800Sim().pvGo('arVntV') === 1) && __b7bop.fc.state.cond.cw.some(c => c.run) && bn800Sim().n > 0.3; }), '読込で補機の状態も戻る');
   // ドレン・充填のボタン
   await open('cold'); await tab('1次・2次 Na系'); await act('sec-drain-0'); await p.waitForTimeout(500);
   const bl = k => p.evaluate(k => { const e = document.querySelector('#priTab [data-bo="' + k + '"]'); return (e.classList.contains('on') ? 'on' : '') + (e.classList.contains('blink') ? ' blink' : ''); }, k);

@@ -47,17 +47,17 @@ button[data-kw]{word-break:keep-all !important}
 .azguard.clear.closing .azcover{animation:azCloseC .45s forwards}
 @keyframes azOpenC{0%{transform:rotateX(0);animation-timing-function:ease-out}12%{transform:rotateX(7deg);animation-timing-function:ease-in-out}72%{transform:rotateX(90deg);animation-timing-function:ease-out}84%{transform:rotateX(84deg);animation-timing-function:ease-in}100%{transform:rotateX(90deg)}}
 @keyframes azCloseC{0%{transform:rotateX(90deg);animation-timing-function:ease-in}74%{transform:rotateX(0);animation-timing-function:ease-out}86%{transform:rotateX(6deg);animation-timing-function:ease-in}100%{transform:rotateX(0)}}
-.azguard.clear .azwell{border-radius:2px;background:#111210;box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.18)}
+.azguard.clear .azwell{border-radius:2px;background:#111210;box-shadow:0 1px 0 rgba(255,255,255,.3)}
 .azguard.clear .azwell::before{inset:2px;border-color:#3c3d3a}
 /* カバーは色の無い透明な樹脂(赤い AZ-5・トリップ・スクラムのカバーと分ける) */
 .azguard.clear .azc-face{border-radius:3px;border:1px solid rgba(200,214,216,.6);
   background:linear-gradient(150deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.07) 34%,rgba(255,255,255,0) 45%,rgba(255,255,255,.12) 92%),rgba(190,205,210,.07);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -4px 6px rgba(0,0,0,.12)}
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .azguard.clear .azc-tab{width:14px;height:4px;margin-left:-7px;bottom:-2px;background:linear-gradient(180deg,#e04434,#9c1a10);border:1px solid #5a0f0a;border-top:none}
 .azguard.clear .azc-top,.azguard.clear .azc-bot{background:linear-gradient(0deg,rgba(225,235,238,.32),rgba(170,185,190,.42));border-left:1px solid rgba(200,214,216,.4);border-right:1px solid rgba(200,214,216,.4)}
 .azguard.clear .azc-l,.azguard.clear .azc-r{background:linear-gradient(90deg,rgba(150,165,170,.42),rgba(225,235,238,.3));border-top:1px solid rgba(200,214,216,.4);border-bottom:1px solid rgba(200,214,216,.4)}
 .azguard.clear .azc-rim{border:1.5px solid rgba(190,205,210,.55);border-radius:3px}
-.azguard.clear .azc-in{border-radius:3px;background:rgba(200,215,220,.10);box-shadow:inset 0 0 4px 1px rgba(0,0,0,.25)}
+.azguard.clear .azc-in{border-radius:3px;background:rgba(200,215,220,.10);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 .azguard.clear .azhinge{left:5px;right:5px;top:-4px;height:4px;border-radius:2px}
 .azguard.clear .azhinge i{height:4px}
 .azguard.clear .azhinge::before,.azguard.clear .azhinge::after{display:none}
@@ -66,18 +66,18 @@ button.pps-hit.gb:is(#_,*):is(#_,*){position:relative;display:block;flex:none;wi
   border:1px solid #000 !important;border-radius:0 !important;background:linear-gradient(180deg,#2b2c2a,#111210) !important;box-shadow:none !important;cursor:pointer;z-index:1}
 button.pps-hit.gb>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border:1px solid #2a0604;
   background:linear-gradient(180deg,#7d1b14,#5a0f0a);color:rgba(240,210,200,.9);font:10px/11px "Power Panel Meiban","Power Panel Maru",sans-serif;text-align:center;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 3px rgba(0,0,0,.3);pointer-events:none}
-button.pps-hit.gb.on>span{background:radial-gradient(ellipse at 50% 45%,#ff8a70,#e2321f 60%,#a8190b);color:#fff;box-shadow:inset 0 0 6px rgba(255,220,200,.5),0 0 6px rgba(255,80,50,.35)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.3);pointer-events:none}
+button.pps-hit.gb.on>span{background:linear-gradient(180deg,#ff6a50,#f0402a);color:#fff;box-shadow:inset 0 1px 0 #ffb09f,inset 0 -1px 0 #8e1a0c}
 button.pps-hit.gb.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.55)}
 /* ---------- カバー付き押ボタンの相方(カバー無し・土台と大きさは guard と同じ。js/ctlsw.js の mate。TG 復帰など) ---------- */
 .azguard.plain{--azw:48px;--azh:48px;width:48px !important;height:48px !important}
-.azguard.plain .azwell{border-radius:2px;background:#111210;box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.18)}
+.azguard.plain .azwell{border-radius:2px;background:#111210;box-shadow:0 1px 0 rgba(255,255,255,.3)}
 .azguard.plain .azwell::before{inset:2px;border-color:#3c3d3a}
 button.pps-hit.gb2:is(#_,*):is(#_,*){position:relative;display:block;flex:none;width:40px !important;height:40px !important;min-width:0 !important;margin:0;padding:3px !important;box-sizing:border-box;
   border:1px solid #000 !important;border-radius:0 !important;background:linear-gradient(180deg,#2b2c2a,#111210) !important;box-shadow:none !important;cursor:pointer;z-index:1}
 button.pps-hit.gb2>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border:1px solid #3a382c;
   background:linear-gradient(180deg,#efece0,#d8d4c4);color:#17181a;font:10px/11px "Power Panel Meiban","Power Panel Maru",sans-serif;text-align:center;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 3px rgba(0,0,0,.18);pointer-events:none}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(0,0,0,.18);pointer-events:none}
 button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 /* riser: guard と同じ行の素の部品を受ける台。高さと上余白は ctlsw.js の riser() が guard に合わせて入れる */
 .pps-riser{display:inline-flex;align-items:flex-start;box-sizing:border-box;flex:none}
@@ -88,14 +88,14 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
   font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;color:#121412}
 /* 銘板: 黒い枠にステンレスの板、四隅のねじ(2026-12-12 ユーザーが選んだ見本) */
 .pps-pistol .esc{position:absolute;left:12px;top:17px;width:60px;height:56px;box-sizing:border-box;padding:4px;pointer-events:none;
-  background:linear-gradient(150deg,#2e2f2e,#0a0a0a 55%,#1d1d1c);border-radius:6px;box-shadow:0 2px 3px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(0,0,0,.6)}
+  background:linear-gradient(150deg,#2e2f2e,#0a0a0a 55%,#1d1d1c);border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(0,0,0,.6)}
 .pps-pistol .esc b{position:relative;display:block;width:100%;height:100%;border-radius:3px;background:linear-gradient(165deg,#f1f2ef,#d3d5d1 38%,#e6e7e4 62%,#bfc2be);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.6),inset 0 1px 1px rgba(0,0,0,.25)}
 .pps-pistol .esc b::after{content:"";position:absolute;inset:2px;border:1px solid #1c1c1c;border-radius:3px}   /* 板の縁の細い黒線(見本の写真) */
 .pps-pistol .esc i{position:absolute;left:12px;top:26px;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6f6f2,#8d8f8a 75%);box-shadow:0 0 0 .5px #222}   /* 左の小ねじ(見本の写真) */
-.pps-pistol .lp{position:absolute;top:2px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #111,inset 0 -2px 3px rgba(0,0,0,.35)}
+.pps-pistol .lp{position:absolute;top:2px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #111,0 0 0 2.5px #8d8f8a}
 .pps-pistol .lp.g{left:20px;background:#22342a}.pps-pistol .lp.r{right:20px;background:#4a201b}
-.pps-pistol.open .lp.g{background:radial-gradient(circle at 40% 35%,#d8ffd8,#36c844 70%)}
-.pps-pistol.closed .lp.r{background:radial-gradient(circle at 40% 35%,#ffd2c8,#e8341e 70%)}
+.pps-pistol.open .lp.g{background:#46dc58}
+.pps-pistol.closed .lp.r{background:#ff4a30}
 .pps-pistol.gbl .lp.g,.pps-pistol.rbl .lp.r{animation:pps-pbl 1s steps(1) infinite}
 @keyframes pps-pbl{50%{background:#22342a}}
 .pps-pistol.rbl .lp.r{animation-name:pps-pbr}

@@ -300,8 +300,10 @@
     }
     // 盤のボタンでない所: 押せる物(ボタン・リンク・入力・スイッチ類)を押した時だけクリック音。
     // 表示灯・盤の地・無効(disabled)のボタンなど、押せない所は無音(2026-12-09 ユーザーの指摘「表示灯なら押せるのが問題」)
-    var ui = e.target.closest && e.target.closest('button,a,select,input,label,summary,[role="button"],[role="tab"],[role="option"],.w7-tb,.pps-sel,.pps-pistol,.pps-guard,.azcover');
-    if (ui && !(ui.tagName === 'BUTTON' && ui.disabled)) mclick(false);
+    // 盤の外(上の帯・画面切替・マニュアルなどのウィンドウ・設定)は、クリック音も出さない。盤のボタンのように聞こえるため
+    // (2026-12-26 ユーザーの指示「マニュアルとか上部のUIボタン押してボタン音なるのおかしい」)。盤の部品の覆い(カバー)だけは音を出す
+    var ui = e.target.closest && e.target.closest('.pps-guard,.azcover');
+    if (ui && !e.target.closest(UI_IN)) mclick(false);
   }
   // 音は押した時だけ(2026-12-09 ユーザーの指示「クリック音は押したときのみ。離したときは不要」)。離した時の音は一切出さない
   document.addEventListener('pointerdown', press, true);
@@ -430,6 +432,12 @@
     if (bs.eccs) { bs.eccs.p.forEach(function (r, i) { o['eccs' + i] = !!r; }); var dd = bs.eccs.d || {}; o.dsl = !!(dd.run && (dd.ts == null || dd.ts >= 0.5)); o.dslBrk = !!(dd.run && (dd.brk || dd.brk === undefined)); }
     return o;
   }
+  // 押ボタンで動かした機器の始動・停止(続けて押しても、押した数だけ遮断器が鳴る。起動・停止の長い音は 0.3 秒に 1 つ)
+  var devT = 0;
+  function devSound(on) {
+    var now = performance.now(); if (now - devT < 90) return; devT = now;
+    if (now < quietUntil) one(pick('brk', BRK), 0.6); else pumpSounds(on ? 1 : 0, on ? 0 : 1);
+  }
   function pumpSounds(started, stopped) {
     var now = performance.now();
     if (now < quietUntil || !(started || stopped)) return;
@@ -529,6 +537,7 @@
       var red = /(^|\s)(r|trip|on-red)(\s|$)/.test(e.className);
       o.alm[e.id || ('a' + i)] = red;
     });
+    var ns = window.PPDrive ? window.PPDrive.noise() : null; o.dg = !!(ns && ns.dg); if (ns) o.nRun += 0.25 * ns.n;   // 補機盤の電動機・非常用ディーゼル(js/drive.js)
     o.flow = num(s.totalFlowM3s != null ? s.totalFlowM3s : 0);
     o.burning = !!s.burning;
     return o;
@@ -539,9 +548,10 @@
     var now = performance.now(), dt = gT ? Math.min(0.5, (now - gT) / 1000) : 0; gT = now;
     var cur;
     try { cur = genericState(); } catch (e) { return; }
-    if (!gprev || cur.t < gprev.t - 1e-6 || gprev.sim !== gsim) { cur.sim = gsim; gprev = cur; blinkSeen = {}; gPendStart = gPendStop = null; return; }   // 初期条件を読み直した時は鳴らさない
+    if (!gprev || cur.t < gprev.t - 1e-6 || gprev.sim !== gsim) { cur.sim = gsim; gprev = cur; blinkSeen = {}; gPendStart = gPendStop = null; if (cur.dg !== !!dg) dgSet(cur.dg, 0, true); return; }   // 初期条件を読み直した時は鳴らさない
     cur.sim = gsim;
     if (cur.brk !== gprev.brk) one(pick('brk', BRK), 0.9);
+    if (cur.dg !== !!dg) dgSet(cur.dg);
     // 始動・停止は 2 つの見方で入る: 計算の台数(指令と同時に変わる)と、盤の運転の窓 .stat(回り上がり・回り下がりが済んでから変わる)。
     // 同じ機器の始動が両方から来ると pumpSounds が 2 回鳴る(押した時と、実際に回り始めた時)ので、数えるのは台数の方を主とし、
     // .stat の変化は「直近の台数の変化の知らせ(確認)」なら数えない。窓は回り上がりの時定数(最大 8 秒、95% まで約 24 秒)より長く取る。
@@ -660,6 +670,8 @@
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + 0.004); g.gain.setValueAtTime(0.07, t + 0.07); g.gain.linearRampToValueAtTime(0, t + 0.08);
       o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.09);
     },
+    // 動き始めの音(js/drive.js から): 電動機は遮断器が入る音+回り始める音、止めた時は遮断器が切れる音+回り下がる音。弁は盤では聞こえないので鳴らさない
+    dev: function (kind, on) { if (kind !== 'motor' || !ready()) return; if (on) gPendStart = gprev ? gprev.t : 0; else gPendStop = gprev ? gprev.t : 0; devSound(on); },
     click: function () { unlock(); mclick(false); },
     sw: function (g) { unlock(); if (ready()) swPlay(pick('swr', SWR), g); },   // 切替スイッチ・ピストル形のつまみが止まる所へ入った時の「ガチャッ」(js/ctlsw.js)
     unlock: unlock,   // メニューの「起動」を押した時に、メニューから呼ぶ(js/play-host.js。盤の中をクリックしなくても音が出るように)

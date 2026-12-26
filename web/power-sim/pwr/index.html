@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" sizes="192x192" href="../icon-192.png">
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../css/font.css">
+<link rel="stylesheet" href="../css/screen.css">
+<script src="../js/bgrun.js"></script>
 <script src="../js/mcr.js"></script>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-en-tabs.js"></script>
@@ -79,7 +81,7 @@ body.ppstd #mainTab .almwrap>#alarms:is(#_a,#_b,*):is(#_c,*){grid-template-colum
 @keyframes pwrBlink{50%{background:#b9b49e;color:#4a4636;box-shadow:none}}
 #mainTab .strip{display:grid;grid-template-columns:34px 94px 1fr 86px;align-items:center;gap:5px;margin-bottom:2px}
 .scwrap{position:relative;padding:10px 13px 0}
-#mainTab .strip .tg{font-size:10px;color:#e8e6da;background:#3c4043;text-align:center;padding:2px 0}
+#mainTab .strip .tg{font-size:10px;color:#1c1d1a;background:#d8b93a;border:1px solid #8a7414;text-align:center;padding:1px 0}
 #mainTab .strip .lb{font-size:11px;color:#f0eee2;font-weight:700;white-space:nowrap}
 #mainTab .strip .dwin small{width:23px}
 .scale{position:relative;height:16px;background:#d8d2bd;border:1px solid #3a3a30}
@@ -279,7 +281,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="pps-cells">
     <div><span class="lbl">ホウ酸</span><button id="cvBor">濃縮</button><button id="cvDil">希釈</button><button id="cvOff" class="on">停止</button></div>
     <div class="oprow w3"><span class="nm">充填ポンプ</span><span class="lamp" id="chgLamp"></span><button id="chgOn" class="grn">起動</button><button id="chgOff">停止</button></div>
-    <div class="oprow"><span class="nm">抽出弁</span><span class="lamp" id="ltdLamp"></span><button id="ltdOpen">開</button><button id="ltdClose" class="drk">閉</button></div>
+    <div class="oprow"><span class="nm">抽出弁</span><span class="lamp" id="ltdLamp"></span><span class="ind sq vl" data-lens="rd" id="ltdOpen">開</span><span class="ind sq vl" data-lens="gn" id="ltdClose">閉</span></div>
    </div>
   </div>
   <div class="panel opsec">
@@ -296,7 +298,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="pps-cells tgcells">
     <div class="oprow"><span class="nm">TG-1</span><span class="lamp g" id="tgLamp"></span><button id="tgOn" class="grn">起動</button><button id="tgOff">停止</button></div>
     <div class="oprow"><span class="nm">遮断器</span><span class="lamp" id="cbLamp"></span><button id="cbOn" class="grn">入</button><button id="cbOff">切</button></div>
-    <div class="oprow"><span class="nm">主蒸気弁</span><span class="lamp" id="msvLamp"></span><button id="msvOpen">開</button><button id="msvClose" class="drk">閉</button></div>
+    <div class="oprow"><span class="nm">主蒸気弁</span><span class="lamp" id="msvLamp"></span><span class="ind sq vl" data-lens="rd" id="msvOpen">開</span><span class="ind sq vl" data-lens="gn" id="msvClose">閉</span></div>
     <div class="oprow"><span class="nm">バイパス弁</span><span class="lamp" id="bpvLamp"></span><button id="bpvOpen">開</button><button id="bpvClose" class="drk">閉</button></div>
    </div>
    <div class="ma-bank"><div class="ma" data-ma="gov"></div></div>
@@ -306,7 +308,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 </div>
 <div id="desk">
  <div id="tripBox" style="min-width:0">
-  <div class="cvttl"><span class="lbl" style="color:#fff">原子炉トリップ</span><span class="tagno">A3-1</span></div>
+  <div class="cvttl"><span class="lbl">原子炉トリップ</span><span class="tagno">A3-1</span></div>
   <div class="tripops"><div class="azguard" id="tripGuard"><div class="azwell"><button id="tripBtn" disabled>トリップ</button></div><div class="azcover" id="tripCover" role="button" tabindex="0" aria-label="トリップ カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button id="tripReset">復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
@@ -534,7 +536,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
      <div class="strip"><span class="nm" style="width:94px"><span class="tno">45-22</span>ブロー流量</span><div class="bar" data-range="0,100"><div class="mk" data-bm="sgbdF"></div></div><span class="dig val" style="width:82px;min-width:82px"><span data-bv="sgbdF">50</span><span class="unit" style="width:22px">%</span></span></div>
      <div class="strip"><span class="nm" style="width:94px"><span class="tno">45-24</span>二次導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="secCond"></div></div><span class="dig val" style="width:82px;min-width:82px"><span data-bv="secCond">0.10</span><span class="unit" style="width:22px">µS</span></span></div>
      <div class="strip"><span class="nm" style="width:94px"><span class="tno">45-25</span>SG 汚れ</span><div class="bar" data-range="0,30"><div class="rz" style="left:50%;right:0"></div><div class="mk" data-bm="sgFoul"></div></div><span class="dig val" style="width:82px;min-width:82px"><span data-bv="sgFoul">0.0</span><span class="unit" style="width:22px">%</span></span></div>
-     <div class="pps-cells"><div><span class="lab">隔離弁</span><button data-bact="sgbd-open" data-bo="sgbdO">開</button><button data-bact="sgbd-close" data-bo="sgbdC">閉</button></div></div>
+     <div class="pps-cells"><div><span class="lab">隔離弁</span><span class="ind sq vl" data-lens="rd" data-vl="sgbd-open" data-bo="sgbdO">開</span><span class="ind sq vl" data-lens="gn" data-vl="sgbd-close" data-bo="sgbdC">閉</span></div></div>
     </div>
     <div class="ma" data-ma="sgbdsp"></div>
    </div>
@@ -634,7 +636,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <div><span class="lab">循環水 2</span><button data-bact="cw-start-2" data-lens="gn" data-bo="cw2On">起動</button><button data-bact="cw-stop-2" data-lens="rd" data-bo="cw2Off">停止</button><span class="dig"><span data-bv="cw2f">58</span><span class="unit">km³/h</span></span></div>
     <div><span class="lab">循環水 3</span><button data-bact="cw-start-3" data-lens="gn" data-bo="cw3On">起動</button><button data-bact="cw-stop-3" data-lens="rd" data-bo="cw3Off">停止</button><span class="dig"><span data-bv="cw3f">0</span><span class="unit">km³/h</span></span></div>
     <div><span class="lab">空気抽出器</span><button data-bact="vp-start" data-lens="gn" data-bo="vpOn">起動</button><button data-bact="vp-stop" data-lens="rd" data-bo="vpOff">停止</button></div>
-    <div><span class="lab">真空破壊弁</span><button data-bact="vb-open" data-lens="am" data-bo="vbO">開</button><button data-bact="vb-close" data-bo="vbC">閉</button></div>
+    <div><span class="lab">真空破壊弁</span><span class="ind sq vl" data-lens="rd" data-vl="vb-open" data-bo="vbO">開</span><span class="ind sq vl" data-lens="gn" data-vl="vb-close" data-bo="vbC">閉</span></div>
    </div>
   </div>
    <div class="panel v-feed">
@@ -693,7 +695,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <div class="strip"><span class="nm"><span class="tno">62-22</span>窒素圧力</span><div class="bar" data-range="0,6"><div class="rz lft" style="left:0;width:55%"></div><div class="mk" data-bm="accP"></div></div><span class="dig val"><span data-bv="accP">4.25</span><span class="unit">MPa</span></span></div>
     <div class="strip"><span class="nm"><span class="tno">62-23</span>タンク水位</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:30%"></div><div class="mk" data-bm="accL"></div></div><span class="dig val"><span data-bv="accL">68</span><span class="unit">%</span></span></div>
     <div style="display:flex;align-items:flex-end;justify-content:space-between">
-     <div class="pps-cells"><div><span class="lab">電動隔離弁</span><button data-bact="acc-open" data-bo="accO">開</button><button data-bact="acc-close" data-bo="accC">閉</button></div><div><span class="lab">圧力低 SI</span><span class="brow b2"><button data-bact="si-blk" data-bo="siBlk">阻止</button><button data-bact="si-unblk" data-bo="siUnblk">解除</button></span></div></div>
+     <div class="pps-cells"><div><span class="lab">電動隔離弁</span><span class="ind sq vl" data-lens="rd" data-vl="acc-open" data-bo="accO">開</span><span class="ind sq vl" data-lens="gn" data-vl="acc-close" data-bo="accC">閉</span></div><div><span class="lab">圧力低 SI</span><span class="brow b2"><button data-bact="si-blk" data-bo="siBlk">阻止</button><button data-bact="si-unblk" data-bo="siUnblk">解除</button></span></div></div>
      <div class="kvc" style="margin:0"><div class="kv"><span class="lab">ACC 注入流量</span><span class="dig w104"><span data-bv="accF">0</span><span class="unit">t/h</span></span></div></div>
     </div>
    </div>
@@ -870,7 +872,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
 <script src="../js/bop-common.js"></script>
-<script src="../js/pwr-bop.js"></script><script src="../js/motor-bus.js"></script><script src="../js/op-limits.js"></script>
+<script src="../js/pwr-bop.js"></script><script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script><script src="../js/op-limits.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/trouble.js"></script>
@@ -981,9 +983,18 @@ bindToggle("cvOff",()=>sim.setBoronMode("none"));
 PPSMA.sim(()=>sim); PPSMA.opt({dig:"dwin num"});
 PPSMA.add({id:"fw",name:"給水弁",tag:"FCV-37",grp:"T",auto:true,stroke:15,ramp:40,get:s=>s.feedFlowFrac/1.3,set:(s,v)=>s.setFeedFlow(v*1.3),isAuto:s=>s.feedAuto,setAuto:(s,on)=>{feedAuto=on;s.setFeedAuto(on);}});
 PPSMA.add({id:"gov",name:"ガバナ弁",tag:"TCV-51",grp:"T",stroke:8,ramp:50,tripClose:0.5,get:s=>s.turbineValve,set:(s,v)=>s.setTurbineValve(v),blocked:s=>s.turbineTripped||!s.breakerClosed});
+PPSMA.add({id:"spr",name:"スプレイ弁",tag:"PCV-24",grp:"R",auto:true,stroke:5,ramp:20,get:s=>s.pzrSprayFrac||0,set:(s,v)=>{s.sprMan=v;},isAuto:s=>s.sprMan<0,setAuto:(s,on)=>s.setSprayMan(on?-1:(s.pzrSprayFrac||0))});
 PPSMA.add({id:"dpset",kind:"sp",name:"圧力設定",tag:"55-15",lo:4.0,hi:8.0,labels:[4,6,8],unit:"MPa",dec:2,sp:()=>bop.dump.pSetMPa,pv:s=>s.sgPressureMPa,dn:()=>bop.act("dump-p-dn"),up:()=>bop.act("dump-p-up")});
 PPSMA.add({id:"sgbdsp",kind:"sp",name:"ブロー設定",tag:"45-23",lo:0,hi:100,labels:[0,50,100],unit:"%",dec:0,sp:()=>bop.sgbd.flowPct,pv:()=>bop.sgbd.open?bop.sgbd.flowPct:0,dn:()=>bop.act("sgbd-dn"),up:()=>bop.act("sgbd-up")});
 
+function valveLamp(o,c,ids){
+ // 前の版の保存で、盤のボタンで閉じてあった弁は、配管操作の弁を閉じた事にする
+ if(!sim.ltdOpen){sim.pv.ltd.p=0;sim.pv.ltd.t=null;sim.ltdOpen=true;}
+ if(!sim.msvOpen){for(let i=1;i<5;i++){sim.pv["msiv"+i].p=0;sim.pv["msiv"+i].t=null;}sim.msvOpen=true;}
+ // 弁が何台かある時: 開へ向かう(開いている)弁があれば「開」、閉へ向かう(閉じている)弁があれば「閉」。点滅は、いま動いている弁の行き先の方
+ let on=[0,0],mv=[0,0];ids.forEach(i=>{const x=sim.pvPos(i),t=sim.pvGo(i),k=(t==null?x:t)>0.5?0:1;on[k]=1;if(t!=null&&Math.abs(t-x)>0.01)mv[k]=1;});
+ [o,c].forEach((id,k)=>{const L=$(id).classList;L.toggle("on",!!on[k]);L.toggle("mv",!!mv[k]);});
+}
 bindToggle("tgOn",()=>bop.act("tg-reset"));
 bindToggle("tgOff",()=>bop.act("tg-trip"));
 bindToggle("cbOn",()=>bop.act("brk-close"));
@@ -991,11 +1002,9 @@ bindToggle("cbOff",()=>bop.act("brk-open"));
 const tripCover=PPCover($("tripGuard"),()=>{coverOpen=!coverOpen;renderAllNow();});
 for(let i=0;i<2;i++){bindToggle("fwOn"+i,()=>sim.startMfw(i));bindToggle("fwOff"+i,()=>sim.stopMfw(i));bindToggle("fwOn"+(i+2),()=>sim.startAfw(i));bindToggle("fwOff"+(i+2),()=>sim.stopAfw(i));}
 bindToggle("chgOn",()=>sim.setChgPump(true));bindToggle("chgOff",()=>sim.setChgPump(false));
-bindToggle("ltdOpen",()=>sim.setLtdOpen(true));bindToggle("ltdClose",()=>sim.setLtdOpen(false));
 bindToggle("htrOn",()=>sim.setHeaterMan(sim.getState().htrMan===1?-1:1));bindToggle("htrOff",()=>sim.setHeaterMan(sim.getState().htrMan===0?-1:0));
 bindToggle("sprOpen",()=>sim.setSprayMan(sim.getState().sprMan===1?-1:1));bindToggle("sprClose",()=>sim.setSprayMan(sim.getState().sprMan===0?-1:0));
 bindToggle("rodAuto",()=>sim.setRodAuto(!sim.getState().rodAuto));
-bindToggle("msvOpen",()=>sim.setMsvOpen(true));bindToggle("msvClose",()=>sim.setMsvOpen(false));
 bindToggle("bpvOpen",()=>bop.act("dump-m-up"));bindToggle("bpvClose",()=>bop.act("dump-m-dn"));
 bindToggle("rhrOn",()=>sim.startSafety("rhr"));bindToggle("rhrOff",()=>sim.stopSafety("rhr"));
 bindToggle("siOn",()=>sim.startSafety("si"));bindToggle("siOff",()=>sim.stopSafety("si"));
@@ -1109,7 +1118,7 @@ function render(bs){
 
  for(let i=0;i<4;i++){const L=PPSpin.lamp("rcp"+i,rcpOn[i]&&!(st.rcpTripped&&st.rcpTripped[i]),st.t,4,8);rcpLit[i]=L.lit;PPPut.C($("rcpLamp"+i),"lamp"+(L.lit?" g":"")+(L.blink?" blink":"")+(L.blink&&!rcpOn[i]?" dn":""));}
  PPPut.C($("chgLamp"),"lamp"+(st.chgPumpOn?" g":""));
- PPPut.C($("ltdLamp"),"lamp"+(st.ltdOpen?" w":""));
+ PPPut.C($("ltdLamp"),"lamp"+(sim.pvPos("ltd")>0.5?" w":""));
  $("msvLamp").className="lamp"+(st.msvOpen?" w":"");
  $("cbLamp").className="lamp "+(bs.tb.brk?"g":"");
  $("bpvLamp").className="lamp "+((st.steamDumpFrac||0)>0.002?"w":"");
@@ -1122,8 +1131,8 @@ function render(bs){
   nogo($("fwOn"+i),mRun);nogo($("fwOff"+i),!mRun);nogo($("fwOn"+(i+2)),aRun);nogo($("fwOff"+(i+2)),!aRun);
  }
  nogo($("chgOn"),!!st.chgPumpOn);nogo($("chgOff"),!st.chgPumpOn);
- nogo($("ltdOpen"),!!st.ltdOpen);nogo($("ltdClose"),!st.ltdOpen);
- nogo($("msvOpen"),!!st.msvOpen);nogo($("msvClose"),!st.msvOpen);
+ valveLamp("ltdOpen","ltdClose",["ltd"]);   // 配管操作の弁(24-21・21-21)の開・閉。押せない灯
+ valveLamp("msvOpen","msvClose",["msiv1","msiv2","msiv3","msiv4"]);
  nogo($("rhrOn"),!!st.rhrCmd);nogo($("rhrOff"),!st.rhrCmd);
  nogo($("siOn"),!!st.siCmd);nogo($("siOff"),!st.siCmd);
  nogo($("cvsOn"),!!st.cvsCmd);nogo($("cvsOff"),!st.cvsCmd);
@@ -1309,6 +1318,7 @@ new MutationObserver(ms=>{
 <script src="../js/instr-sound.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="./pwr-board.js"></script>
 <script src="../js/lang-lock.js"></script>
+<script src="../js/lampfit.js"></script>
 <script src="../js/dcstop.js"></script>
 
 </body>

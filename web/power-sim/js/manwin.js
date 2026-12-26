@@ -2,7 +2,7 @@
  * 2026-12-07 ユーザーの指示: マニュアルは設定と同じ見た目の浮いたウィンドウ。同時に複数開ける。最小化はタブの列の右の空き場所へ。
  * マニュアルは 3 種類: 詳細説明(号機と章を左の木で選ぶ)・クイックスタート(まず読む所)・緊急マニュアル(緊急時の操作と警報の基準)。
  * 上の帯の「マニュアル」を押すと、この 3 つを選ぶメニューが出る。同じ種類は 1 つだけ(もう一度選ぶと前に出す)。
- * 2026-12-22 新しい書式の手順書(tools/manual/ で作る)がある号機は、下の PROC の 5 冊になる。文書番号を押すとその文書の窓が開く。 */
+ * 2026-12-22 新しい書式の手順書(tools/manual/ で作る)がある号機は、下の PROC の 6 つ(概要と手順書 5 冊。概要は overview.html)になる。文書番号を押すとその文書の窓が開く。 */
 (function () {
   "use strict";
   var $ = function (q, r) { return (r || document).querySelector(q); };
@@ -26,6 +26,7 @@
   };
   // 新しい書式の手順書(A4 の紙面なので縦に長い窓)
   var PROC = {
+    over: { ja: "概要", en: "Overview", ru: "Обзор", w: 760, h: 600, x: 120, y: 56 },
     emerg: { ja: "非常時運転手順書", en: "Emergency Operating Procedures", ru: "Аварийные инструкции", w: 700, h: 620, x: 420, y: 70 },
     alarm: { ja: "警報処置手順書", en: "Alarm Response Procedures", ru: "Действия по сигнализации", w: 700, h: 620, x: 360, y: 60 },
     quick: { ja: "起動・停止手順書", en: "Startup and Shutdown Procedures", ru: "Пуск и останов", w: 700, h: 620, x: 260, y: 90 },
@@ -41,9 +42,11 @@
   /* ---------- 中身 ---------- */
   // 改訂版マニュアル(docs/html/*.html)を、PDF を開かずにウィンドウの中で表示する
   var DOCF = { detail: "manual", quick: "quickstart", emerg: "emergency", alarm: "alarm", guide: "guide" };
+  function pfx() { return (window.PPS_BASE_PREFIX != null) ? window.PPS_BASE_PREFIX : (/\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.test(location.pathname) ? "../" : ""); }
   function bodyDoc(k) {
     return function (me, no) {
-      var base = (window.PPS_BASE_PREFIX != null) ? window.PPS_BASE_PREFIX : (/\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.test(location.pathname) ? "../" : "");
+      if (k === "over") { me.client.innerHTML = '<iframe class="mw-frame" src="' + pfx() + "overview.html?u=" + plantId() + "&l=" + (en() ? "en" : "ja") + "#" + (no || 0) + '" title="' + esc(kname(k)) + '"></iframe>'; return; }
+      var base = pfx();
       me.client.innerHTML = '<iframe class="mw-frame" src="' + base + PPSManuals.docFile(plantId(), DOCF[k], en() ? "en" : "ja") + (no ? "#" + no : "") + '" title="' + esc(kname(k)) + '"></iframe>';
     };
   }
@@ -129,7 +132,9 @@
     // 言語を変えたら、開いているマニュアルの文字を作り直す
     new MutationObserver(function () {
       closeMenu();
-      Object.keys(open).forEach(function (k) { var me = open[k]; if (!me || !me.el.isConnected) return; me.setTitle(title(k)); BODY[k](me, PPSManuals.docSpot($("iframe", me.client)).slice(1)); });
+      Object.keys(open).forEach(function (k) { var me = open[k]; if (!me || !me.el.isConnected) return; me.setTitle(title(k)); 
+        var fr = $("iframe", me.client), at = ""; try { if (k === "over") at = fr.contentWindow.PPSpot(); } catch (e) {}   // 概要は送った位置をそのまま残す
+        BODY[k](me, k === "over" ? at : PPSManuals.docSpot(fr).slice(1)); });
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-plang"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

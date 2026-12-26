@@ -245,7 +245,7 @@
     W: 1264, H: 400, digCls: "dwin num",
     legend: [["steam", "蒸気"], ["feed", "給水"], ["cond", "復水"], ["cool", "冷却材"], ["hot", "高温側"], ["boron", "ホウ素"]],
     pages: [
-      { name: "主蒸気", short: "主蒸気", plate: "21-21", grp: "T", dialTitle: "主蒸気 計器", build: pSteam, ma: ["arv"], seams: [466, 780],
+      { name: "主蒸気", short: "主蒸気", plate: "21-21", grp: "T", dialTitle: "主蒸気 計器", build: pSteam, ma: ["arv", "gov", "dpset"], seams: [466, 780],
         dials: [
           ["tf", "主蒸気", { max: 8000, major: 2000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
           ["arv", "逃がし弁", { max: 4000, major: 1000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
@@ -287,7 +287,7 @@
         valves: [["afwTs", "蒸気入口弁", "span2"], ["afwD1", "SG-1 出口弁"], ["afwD2", "SG-2 出口弁"], ["afwD3", "SG-3 出口弁"], ["afwD4", "SG-4 出口弁"]],
         lamps: [["afwOut", "出口弁 全開", "rd"], ["cstOk", "CST 正常", "gn"], ["sgLo", "SG水位 低", "am"], ["mfwLost", "主給水 喪失", "rd"], ["tdOpen", "TD弁 開", "rd"], ["afwRun", "AFW 運転", "rd"]],
         rightTitle: "弁 状態・起動条件", rightPlate: "23-25", secValves: ["afwTs", "afwD1", "afwD2", "afwD3", "afwD4"] },
-      { name: "加圧器・CVCS", short: "加圧器・CVCS", plate: "24-21", grp: "R", dialTitle: "加圧器・CVCS 計器", build: pPzr, ma: [], seams: [396, 838],
+      { name: "加圧器・CVCS", short: "加圧器・CVCS", plate: "24-21", grp: "R", dialTitle: "加圧器・CVCS 計器", build: pPzr, ma: ["spr"], seams: [396, 838],
         dials: [
           ["pzp", "一次圧力", { max: 20, major: 5, minor: 5, div: 1, unit: "MPa" }, "MPa", 3, 2],
           ["pzl", "加圧器水位", { max: 100, major: 20, minor: 4, div: 1, unit: "%" }, "%", 3],

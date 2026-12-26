@@ -1,0 +1,8 @@
+/* モニター(表示器)の字(全号機共通)。2026-12-26 ユーザーの指示「モニタ部分のフォントが制御盤フォントなのはおかしいし、手書きフォントもありえない」。
+ * 盤に刻む銘板・押ボタンは盤面フォント(Power Panel Maru)のまま。画面に映る表・記録計・配管図・横棒の字だけを、
+ * 画面用のゴシック "PP Screen"(BIZ UDGothic。SIL OFL 1.1、fonts/OFL-BIZUDGothic.txt。作り方は tools/font/build_screen_font.py)にする。
+ * 太字は使わない(同じ表の中で太い行と細い行が混ざって見えた)。 */
+@font-face{font-family:"PP Screen";src:url(../fonts/PPScreen-Regular-v1.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+20-7E,U+3000-9FFF,U+FF00-FFEF}
+:is(#_#_#_#_#_#_#_#_,html) :is(.almhist-wrap,.looptbl,.utbl,.tbox,.logrows,.logmeta,.em .em-sc,#coreMap),
+:is(#_#_#_#_#_#_#_#_,html) :is(.almhist-wrap,.looptbl,.utbl,.tbox,.logrows,.logmeta,.em .em-sc,#coreMap) :not(.seg7,.seg7 *,.seg7sr,button,button *,.ind),
+html.mcr:is(#_#_#_#_#_#_#_#_,*) .mm :is(.mm-tag,.mm-note,.mm-sm .sc,.mm-sm .sc *,text):not(.seg7,.seg7 *){font-family:"PP Screen","MS Gothic",Consolas,"Liberation Mono","PP JP",monospace!important;font-weight:400!important}

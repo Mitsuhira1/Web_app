@@ -34,14 +34,14 @@
   color:#111312;font-size:11px;line-height:13px;letter-spacing:.02em;white-space:nowrap;
   background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%);
   border:1px solid #000;border-radius:2px;
-  box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important;
+  box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 0 rgba(255,255,255,.25) !important;
   filter:none !important;transform:none !important;transition:none !important;
   opacity:1
 }
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button::before{
   content:"";position:absolute;inset:3px;z-index:-1;border-radius:1px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.2)
 }
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="gn"]{--key:#4fe055}
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="rd"]{--key:#ff4a3a}
@@ -49,16 +49,17 @@
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button[data-lens="ye"]{--key:#ffe02a}
 /* 点灯: キャップが中から光る */
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on::before{
-  background:radial-gradient(120% 150% at 50% 45%,color-mix(in srgb,var(--key) 35%,#fff) 0%,var(--key) 60%,color-mix(in srgb,var(--key) 82%,#000) 100%);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 5px rgba(255,255,255,.5)
+  background:linear-gradient(180deg,color-mix(in srgb,var(--key) 78%,#fff),var(--key));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)
 }
 /* 遷移中(回り上がり・惰性で回り下がり)は光っている方の押ボタンがゆっくり点滅(js/pump-am.js。「運転」の窓はやめた 2026-12-08) */
-:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:capBlinkC 1s steps(1,end) infinite}
-@keyframes capBlinkC{62%{background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.16)}}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button:is(.on.blink,.mv)::before{background:linear-gradient(180deg,color-mix(in srgb,var(--key) 78%,#fff),var(--key));animation:capBlinkC 1s steps(1,end) infinite}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.mvo::before{background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f)) !important;animation:none !important}   /* 動いている途中: 光るのは行き先の方だけ(js/drive.js) */
+@keyframes capBlinkC{62%{background:linear-gradient(180deg,color-mix(in srgb,var(--key) 28%,#a3a49d),color-mix(in srgb,var(--key) 28%,#86877f));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.2)}}
 @media (prefers-reduced-motion:reduce){:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on.blink::before{animation:none}}
 /* 盤の共通の飾り(simshell.css の立体キーキャップ・押下中のアンバー点灯・ホバーの明るさ)を、この盤では使わない */
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button:hover:not(:disabled){filter:none !important}
-:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on:not(:disabled),:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.sel:not(:disabled){box-shadow:inset 0 0 0 1px #3c3e3a,0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) !important}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.on:not(:disabled),:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.sel:not(:disabled){box-shadow:inset 0 0 0 1px #3c3e3a,0 1px 0 rgba(255,255,255,.25) !important}
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button:active:not(:disabled),:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) button.is-pressed{
   background:linear-gradient(180deg,#2a2b29 0%,#0b0c0b 100%) !important;
   color:#111312 !important;border-color:#000 !important;filter:none !important;transform:none !important;
@@ -94,12 +95,12 @@
   display:inline-block;flex:none;width:44px;height:24px;line-height:22px;padding:0;text-align:center;
   color:#111312;font-size:10.5px;letter-spacing:.02em;white-space:nowrap;cursor:default;user-select:none;
   background:#0c0d0c;border:1px solid #000;border-radius:0;
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14)
+  box-shadow:0 1px 0 rgba(255,255,255,.2)
 }
-:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 0 6px rgba(0,0,0,.3)}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--lens);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.22)}
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat[data-lens="am"]{--lit:#ffbb55}
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat:not(.on){color:#2b2d2b}
-:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on::before{background:radial-gradient(140% 170% at 50% 48%,var(--lit) 58%,color-mix(in srgb,var(--lit) 90%,#5a4a30) 100%)}
+:is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on::before{background:var(--lit)}
 /* 始動中: ゆっくり点滅(文字でも「始動中」と出るので、動きを減らす設定では点けたまま) */
 :is(#main-c,#view-fuel,#view-nis,#view-lfd,#view-feed,#view-turb,#view-pipe,#aux-c) .stat.on.blink::before{animation:statBlink 1s steps(1,end) infinite}
 @keyframes statBlink{0%{background:var(--lit)}62%{background:var(--lens)}}
