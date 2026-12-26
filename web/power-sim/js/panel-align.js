@@ -42,7 +42,7 @@
 
   // 65-01: 盤の右端を上の列の継ぎ目にそろえる
   function ilkFit(){
-    [].slice.call(document.querySelectorAll('.ilkp')).filter(vis).forEach(function(ilk){
+    [].slice.call(document.querySelectorAll('.ilkp:not(.b4p)')).filter(vis).forEach(function(ilk){
       ilk.style.removeProperty('width');var g=ilk.querySelector('.ilkg');if(g)g.style.removeProperty('grid-template-columns');
       var top=ilk.previousElementSibling;if(!top)return;
       var sc=ilk.getBoundingClientRect().width/ilk.offsetWidth||1;

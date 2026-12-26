@@ -42,7 +42,7 @@
 .bop-view .dig.yenw>.yen{font:13px "SF Mono",Consolas,Menlo,monospace;color:#dce8c8;opacity:.85;flex:none}
 
 /* サブタブ 標準帯指示計 (.strip: #viewMain 用の global .strip を完全上書き) */
-.bop-view .strip:is(#_,*){display:flex !important;align-items:center;gap:6px;margin:2px 0;min-height:24px;padding:0;background:transparent;border:none}
+.bop-view .strip:is(#_,*){display:flex;align-items:center;gap:6px;margin:2px 0;min-height:24px;padding:0;background:transparent;border:none}
 .bop-view .strip .nm{width:112px;flex:none;display:flex;align-items:center;gap:4px;overflow:hidden}
 .bop-view .strip .tno{display:inline-block;background:#d9a91f;color:#141614;border:1px solid #352d14;
   font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-weight:400;font-size:9px;line-height:11px;padding:0 3px;flex:none}
@@ -112,8 +112,8 @@
 :is(#_,.v-units) .dfim-wrap{display:flex;gap:8px;align-items:stretch;margin-top:4px}
 :is(#_,.v-units) .dfim-left{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
 :is(#_,.v-units) .ma-bank{display:flex;gap:5px;flex:none;align-items:stretch}
-:is(#_,.v-units) .st-lamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-:is(#_,.v-units) .st-lamps .ind.sq{width:100% !important;min-width:0;padding:0 2px !important;font-size:10px}
+:is(#_,.v-units) .st-lamps{display:flex;justify-content:space-between;gap:4px;margin:0}
+:is(#_,.v-units) .st-lamps .ind.sq:is(#_,*){flex:none;width:40px !important;min-width:40px !important;max-width:40px;height:40px;font-size:9px;line-height:11px;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:normal;word-break:keep-all;padding:0 1px !important}
 
 /* ===== 4. 補機・500kV GIS (#view-grid) ===== */
 :is(#_,.v-grid) .grid-layout{display:flex;flex-direction:column;gap:5px;height:100%;min-height:0}

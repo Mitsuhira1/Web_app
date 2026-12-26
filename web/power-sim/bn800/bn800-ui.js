@@ -51,7 +51,7 @@
   var B = window.PowerPlantSimBN800;
   var $ = function (id) { return document.getElementById(id); };
   window.__b7sim = function () { return sim; };
-  var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return q && /^(rated|hotStandby|hotZero|cold)$/.test(q) ? q : 'rated'; })(), sim = B.createSimulator(icId), rate = 1, simT = 0;
+  var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return /^(hotStandby|hotZero)$/.test(q) ? 'hotStandby' : q === 'cold' ? q : 'rated'; })(), sim = B.createSimulator(icId), rate = 1, simT = 0;
   var hist = [];
 
   function fmt(v, d) { var n = isFinite(v) ? v : 0; if (Math.abs(n) < 0.5 * Math.pow(10, -(d || 0))) n = 0; return PPPut.F(d || 0).format(n); }
@@ -100,8 +100,8 @@
   // ---------------- ポンプ
   function pumpRows(box, two) {
     for (var i = 0; i < 3; i++) (function (i) {
-      var r = document.createElement('div'); r.className = 'pumprow npr';
-      r.innerHTML = '<span class="nm">' + (two ? 'ГЦН-2-' : 'ГЦН-1-') + (i + 1) + '</span><button class="grn">起動</button><button>停止</button><div class="dwin num" data-cells="4" style="font-size:11.5px"><span>0</span></div>';
+      var r = document.createElement('div');
+      r.innerHTML = '<span class="lbl">' + (two ? 'ГЦН-2-' : 'ГЦН-1-') + (i + 1) + '</span><button class="grn">起動</button><button>停止</button><div class="dwin num" data-cells="4"><span>0</span><small>rpm</small></div>';
       var b = r.querySelectorAll('button');
       b[0].onclick = function () { two ? sim.pump2Start(i) : sim.pumpStart(i); };
       b[1].onclick = function () { two ? sim.pump2Stop(i) : sim.pumpStop(i); };
@@ -144,15 +144,15 @@
   $('azReset').onclick = function () { sim.azReset(); };
   var ahxEls = [], sgEls = [];
   [0, 1].forEach(function (i) {
-    var w = document.createElement('span'); w.className = 'row';
-    w.innerHTML = '<span class="lbl">AHX-' + (i + 1) + '</span><span class="lamp" id="b7ahxm' + i + '"></span><button class="grn">起動</button><button>停止</button><span class="lbl">ダンパ</span><div class="dwin num" data-cells="3" style="width:48px"><span>0</span></div>';
+    var w = document.createElement('div');
+    w.innerHTML = '<span class="lbl">AHX-' + (i + 1) + ' ダンパ</span><span class="lamp" id="b7ahxm' + i + '" hidden></span><button class="grn">起動</button><button>停止</button><div class="dwin num" data-cells="3"><span>0</span><small>%</small></div>';
     var b = w.querySelectorAll('button');
     b[0].onclick = function () { sim.ahxSet(i, true); }; b[1].onclick = function () { sim.ahxSet(i, false); };
     $('ahxOps').appendChild(w); ahxEls.push({ lamp: w.querySelector('.lamp'), val: w.querySelector('.dwin span') });
   });
   [0, 1, 2].forEach(function (i) {
-    var w = document.createElement('span'); w.className = 'row';
-    w.innerHTML = '<span style="display:flex;flex-direction:column;align-items:center;gap:5px"><span class="lbl">SG-' + (i + 1) + '</span><span class="lamp"></span></span><button class="drk">隔離</button><div class="dwin num" data-cells="3" style="width:42px"><span>0</span></div>';
+    var w = document.createElement('div');
+    w.innerHTML = '<span class="lbl">SG-' + (i + 1) + '</span><span class="ln"><span class="lamp"></span></span><button class="drk">隔離</button><div class="dwin num" data-cells="3"><span>0</span></div>';
     w.querySelector('button').onclick = function () { sim.sgIsolate(i); };
     $('sgOps').appendChild(w); sgEls.push({ lamp: w.querySelector('.lamp'), val: w.querySelector('.dwin span') });
   });
@@ -247,8 +247,8 @@
     PPPut.H($('wRpm'), fmt(g.rpm) + ' <small>rpm</small>'); PPPut.T($('wTv'), fmt(g.tv * 100, 1)); PPPut.T($('wVac'), fmt(g.vacuum));
     ahxEls.forEach(function (e, i) { PPPut.C(e.lamp, 'lamp' + (g.ahx[i] ? ' r' : '')); PPPut.T(e.val, fmt(g.ahxDamper[i] * 100)); });
     sgEls.forEach(function (e, i) { PPPut.C(e.lamp, 'lamp ' + (g.sgIsolated[i] ? 'y' : 'g')); PPPut.T(e.val, fmt(g.h2Sg[i], 2)); });
-    PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>'));
-    if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
+    PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { var t = Math.max(0, Math.floor(ev.t || 0)); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>'));
+    if (PPBoard4.seen('mainTab')) { drawCore(g); drawRec(); }
   }
 
   var acc = 0, last = performance.now();
@@ -275,6 +275,7 @@
       document.getElementById('sysTab').style.display = b.dataset.view === 'sys' ? '' : 'none';
       document.getElementById('nisTab').style.display = b.dataset.view === 'nis' ? '' : 'none';
       ['tb', 'rec', 'pri', 'saf'].forEach(function (v) { document.getElementById(v + 'Tab').style.display = b.dataset.view === v ? '' : 'none'; });
+      if (window.PPBoard4 && PPBoard4.on()) PPBoard4.show(b.dataset.view);
     };
   });
 })();
@@ -452,8 +453,9 @@
       var g = s.getState(); localStorage.setItem(KEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', ic: s.ic.id, st: o })); show();
     };
     b[1].onclick = function () {
-      var d = JSON.parse(localStorage.getItem(KEY + n) || 'null'); if (!d) return;
-      var s = S(); Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
+      var d = null; try { d = JSON.parse(localStorage.getItem(KEY + n) || 'null'); } catch (e) {}
+      var s = S(); if (!d || !PPBopCommon.checkSave(d.st, JSON.stringify(s))) { if (localStorage.getItem(KEY + n)) info.textContent = '読込不可 (壊れた保存)'; return; }
+      Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
     };
     sl.appendChild(r); show();
   })(n);
@@ -464,7 +466,7 @@
     if ($('tbTab').style.display !== 'none') P.forEach(function (p) { p.rows.forEach(function (r, k) { PPPut.T(p.v[k], r[1](g)); }); });
     if ($('recTab').style.display !== 'none' && $('evlogBig')) {
       drawBig();
-      PPPut.H($('evlogBig'), g.events.slice().reverse().map(function (ev) { var t = Math.floor(ev.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>'));
+      PPPut.H($('evlogBig'), g.events.slice().reverse().map(function (ev) { var t = Math.max(0, Math.floor(ev.t || 0)); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + ev.msg; }).join('<br>'));
     }
   }, 250);
 })();
@@ -539,6 +541,7 @@
 (function () {
   if (!window.PPSMA) return;
   PPSMA.sim(function () { return window.__b7sim && window.__b7sim(); });
+  PPPut.blockSound(window.bn800Sim);
   PPSMA.opt({ dig: 'dwin num' });
   PPSMA.add({ id: 'b7fw', name: '給水調節弁', tag: '37-11', auto: true, stroke: 20, ramp: 40,
     get: function (s) { return s.feedValve; }, set: function (s, v) { s.feedValve = Math.max(0, Math.min(1, v)); },

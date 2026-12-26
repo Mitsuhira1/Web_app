@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" sizes="192x192" href="../icon-192.png">
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../css/font.css">
+<script src="../js/mcr.js"></script>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-en-tabs.js"></script>
 <script src="../js/i18n-en-mp.js"></script>
@@ -79,11 +80,6 @@
   #diagView{flex:1;display:none;min-height:0}
   :where(#mainView,#diagView) .col{display:flex;flex-direction:column;gap:6px;min-height:0}
   /* 丸計器 */
-  #gaugeSect{height:214px;display:flex;flex-direction:column}   /* 丸い計器を 117px にした分(2026-12-08) */
-  #gaugeRow{display:flex;gap:6px;flex:1}
-  .gunit{flex:1;background:#5b6065;border:1px solid #43484c;border-radius:2px;display:flex;flex-direction:column;align-items:center;padding:5px 2px 4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
-  .gunit .tag{margin-top:4px}
-  .gunit .gwin{margin-top:3px;font-size:12.5px;padding:1px 7px;width:96px}
   /* ランプ */
   .lamp{width:11px;height:11px;flex:none;border-radius:2px;background:#33362f;border:1px solid rgba(0,0,0,.55);box-shadow:inset 0 1px 2px rgba(0,0,0,.7)}
   .lamp.g{background:#37d067;box-shadow:0 0 7px rgba(55,208,103,.85)}
@@ -91,8 +87,6 @@
   .lamp.a{background:#f5b52c;box-shadow:0 0 7px rgba(245,181,44,.85)}
   .lamp.w{background:#f2ecd8;box-shadow:0 0 6px rgba(242,236,216,.8)}
   /* シーケンス */
-  #seqSect{height:170px;display:flex;flex-direction:column}   /* 3 段目の灯が欄の下にはみ出していた(2026-12-12)。増えた分は下の 吸気・燃料・潤滑油(flex:1)が縮む */
-  #seqGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:1}
   .stile{background:#7c7f76;border:1px solid #4c4f47;border-radius:2px;display:flex;align-items:center;justify-content:center;gap:6px;
     text-align:center;font-size:12px;font-weight:700;color:#3a3d35;line-height:1.25;padding:2px;
     box-shadow:inset 0 1px 3px rgba(0,0,0,.3);transition:background .2s,color .2s}
@@ -100,10 +94,7 @@
   .stile.on.blink{animation:sqBlink 1s steps(1) infinite}
   @keyframes sqBlink{50%{background:#7c7f76;color:#3a3d35;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}}
   .stile.on-red{background:#c93312;color:#fff2e8;box-shadow:inset 0 0 0 2px rgba(90,10,0,.4),0 0 9px rgba(201,51,18,.55)}
-  #permRow{display:flex;gap:5px;margin-top:5px}
   /* 起動シーケンス・条件の灯は押ボタンと同じ 40×40 の角形(横長の窓はやめた。2026-12-08 ユーザーの指示)。名前は空白の所でだけ折り返す */
-  #seqGrid:is(#_,*){display:grid;grid-template-columns:repeat(5,40px);gap:5px 6px;flex:none}
-  #permRow:is(#_,*){display:grid;grid-template-columns:repeat(5,40px);gap:6px;margin-top:6px}
   body.ppstd :is(#seqGrid>.stile,#permRow>.perm,.perm.sq):is(#_,*){width:40px !important;height:40px !important;flex:none !important;padding:0 4px !important;box-sizing:border-box !important;
     font-size:9px !important;line-height:11px !important;font-weight:400 !important;white-space:normal !important;word-break:keep-all;overflow-wrap:normal;
     display:flex !important;align-items:center;justify-content:center;text-align:center;gap:0 !important}
@@ -128,7 +119,6 @@
   :where(#mainView,#diagView) .brow>.tag:first-child{width:104px;min-width:104px !important;max-width:104px;white-space:normal !important;line-height:1.1}   /* 行の名札は全部同じ幅(言葉の長さでボタンの列がずれないように。2026-12-08 ユーザーの指示「ズレてる」) */
   :where(#mainView,#diagView) .brow .pbtn{flex:1;padding:4px 3px;font-size:12px}
   :where(#mainView,#diagView) .brow .brkInd{margin-left:auto;flex:none;display:flex;gap:4px}.brow .brkInd .ind{flex:none}
-  :where(#mainView,#diagView) .col>.sect#inSect{flex:1;display:flex;flex-direction:column}.col>.sect#inSect>.brow{flex:1 1 0}   /* 吸気・燃料・潤滑油: 欄を下まで、行を同じ高さで(ユーザーの指示「空き」) */
   :where(#mainView,#diagView) .brow .win{width:104px;flex:none;text-align:right;font-size:13.5px;padding:2px 7px;margin-left:auto}   /* 窓は行の右端にそろえる(2026-12-08 ユーザーの指示「7 セグの位置は揃えて」) */
   /* 警報窓 */
   #annunSect{height:164px;display:flex;flex-direction:column}
@@ -136,12 +126,10 @@
   /* 案B(正方形の押ボタン)の並び。2026-12-08 */
   .almwrap{display:flex;align-items:flex-start;gap:8px;flex-direction:row-reverse}.almwrap>#annunGrid{flex:1;min-width:0}
   .almkeys{display:flex;flex-direction:column;gap:6px}
-  .gtops{display:flex;align-items:flex-start;gap:8px;padding:4px 0 0;flex:1 1 auto;min-height:0}
   .secthead>.win{width:104px;flex:none;text-align:right;font-size:13.5px;padding:2px 7px}
   .gtops .cl{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
   .gtops .cl>.tag{width:auto !important;min-width:0 !important;max-width:none;padding:0 8px}
   .gtops .cb{display:flex;gap:4px;align-items:center}
-  #tripBox .tsp{flex:1}
   .atile{background:#7c7f76;border:1px solid #4c4f47;border-radius:2px;display:flex;align-items:center;justify-content:center;
     text-align:center;font-size:12px;font-weight:700;color:#3a3d35;line-height:1.3;padding:2px;
     box-shadow:inset 0 1px 3px rgba(0,0,0,.3);transition:background .2s,color .2s}
@@ -165,15 +153,13 @@
   :where(#mainView,#diagView) .strip .win small{font-size:9.5px}
   /* 記録計 */
   #recSect{height:220px;display:flex;flex-direction:column}
-  #recCase{flex:1;background:#3a3e42;border:1px solid #232629;border-radius:2px;padding:6px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6);min-height:0;position:relative}
-  #recCanvas{display:block;position:absolute;left:6px;top:6px;width:calc(100% - 12px);height:calc(100% - 12px);background:#f0ead2}
+  #recCase{position:relative}
+  #recCanvas{display:block;position:absolute;inset:0;width:100%;height:100%}
   .penchip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#26241c;background:#ddd5ba;border:1px solid #8f8871;padding:2px 6px;border-radius:1px}
   .penchip i{width:12px;height:4px;display:inline-block}
   .penchip{white-space:nowrap}
   html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"]) .penchip{font-size:9.5px}
   /* トリップ箱 */
-  #tripBox{background:#d3d0c1;border:2px solid #3f4449;border-radius:3px;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 5px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;gap:14px;padding:5px 7px}
   #tripBtn{width:54px;height:54px;border-radius:50%;border:3px solid #5d0d02;flex:none;
     background:radial-gradient(circle at 36% 28%,#f0765c,#c93312 55%,#7d1503);color:#fff;font-weight:800;
     box-shadow:0 5px 0 #4d0d02,0 7px 10px rgba(0,0,0,.55),inset 0 3px 5px rgba(255,255,255,.4);cursor:pointer;font-family:inherit;font-size:12px}
@@ -190,10 +176,6 @@
   :where(#mainView,#diagView) .pps-cells>.brow{border-bottom:0 !important}
   :where(#mainView,#diagView) .pps-cells>.brow>.win{width:88px !important}
   :where(#mainView,#diagView) .pps-cells{justify-content:space-between;margin:3px 0}
-  :where(#mainView,#diagView) .pps-cells:is(#_,*):is(#_,*).incells{display:grid !important;grid-template-columns:repeat(2,max-content) !important;justify-content:space-between;align-content:space-evenly;align-items:end;row-gap:6px !important;flex:1 1 auto}
-  /* 可能出力の区画: 温度制限の灯(40×40)は押ボタンと同じ段、窓はその右 */
-  :where(#mainView,#diagView) .incells>.brow>.perm.sq{grid-row:var(--br);grid-column:1}
-  :where(#mainView,#diagView) .col>.sect#inSect>.pps-cells>.brow{flex:none !important}
 /* ==== 7セグメント表示 (DSEG7 Classic, SIL OFL 1.1, subset: 0-9 . - : space) ==== */
 
 .win{font-family:Consolas,"Courier New",monospace}
@@ -214,6 +196,8 @@
 <link rel="stylesheet" href="../css/field-report.css">
 <link rel="stylesheet" href="../css/gtcc-ext.css">
 <link rel="stylesheet" href="../css/pack.css">
+<link rel="stylesheet" href="../css/board4.css">
+<link rel="stylesheet" href="../css/mcr.css">
 <style>/* 盤は js が全部動くまで見せない(読み込み中に元の形の盤が見えないように。js/reveal.js が外す。js/reveal.js が読めなかった時も 30 秒で見せる) */
 html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 @keyframes ppsReveal{to{opacity:1}}</style>
@@ -291,18 +275,15 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <div class="col">
       <div class="sect" id="gaugeSect">
         <div class="secthead"><span class="tag">GT計器</span><span class="tag y">61-01</span></div>
-        <div id="gaugeRow">
+        <div id="gaugeRow" class="gdials">
           <div class="gunit">
-            <svg id="gaSpeed" width="100" height="100"></svg>
-            <span class="tag">回転数</span><span class="win num gwin" id="wSpeed">0 <small>rpm</small></span>
+            <span class="lab">回転数</span><svg id="gaSpeed" width="100" height="100"></svg><span class="win num gwin" id="wSpeed">0 <small>rpm</small></span>
           </div>
           <div class="gunit">
-            <svg id="gaGt" width="100" height="100"></svg>
-            <span class="tag">GT出力</span><span class="win num gwin" id="wGtMw">0 <small>MW</small></span>
+            <span class="lab">GT出力</span><svg id="gaGt" width="100" height="100"></svg><span class="win num gwin" id="wGtMw">0 <small>MW</small></span>
           </div>
           <div class="gunit">
-            <svg id="gaEgt" width="100" height="100"></svg>
-            <span class="tag">排ガス温度</span><span class="win num gwin" id="wEgt">15 <small>℃</small></span>
+            <span class="lab">排ガス温度</span><svg id="gaEgt" width="100" height="100"></svg><span class="win num gwin" id="wEgt">15 <small>℃</small></span>
           </div>
         </div>
       </div>
@@ -310,7 +291,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       <div class="sect" id="seqSect">
         <div class="secthead"><span class="tag">起動シーケンス</span><span class="tag y">61-02</span>
           <span class="tag dark" style="margin-left:auto">SEQ</span></div>
-        <div id="seqGrid">
+        <div id="seqGrid" class="stwin" data-u="10">
           <div class="stile" id="sqReady">準備 完了</div>
           <div class="stile" id="sqPurge">パージ</div>
           <div class="stile" id="sqFire">点火</div>
@@ -321,7 +302,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="stile" id="sqStRoll">ST ロール</div>
           <div class="stile" id="sqTrip">GT TRIP</div>
         </div>
-        <div id="permRow">
+        <div id="permRow" class="stwin" data-u="10">
           <div class="perm"><span class="lamp" id="pmOil"></span>潤滑 油圧</div>
           <div class="perm"><span class="lamp" id="pmFuel"></span>燃料 ガス圧</div>
           <div class="perm"><span class="lamp" id="pmHrsg"></span>HRSG 準備</div>
@@ -329,9 +310,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         </div>
       </div>
 
-      <div class="sect" id="inSect" style="flex:1;display:flex;flex-direction:column">
+      <div class="sect" id="inSect">
         <div class="secthead"><span class="tag">吸気・燃料・潤滑油</span><span class="tag y">61-03</span></div>
-        <div class="pps-cells incells">
+        <div class="pps-cells winb">
         <div class="brow"><span class="tag">気温設定</span>
           <button class="pbtn black" data-amb="5">5 ℃</button>
           <button class="pbtn black sel" data-amb="15">15 ℃</button>
@@ -364,10 +345,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <div class="col">
       <div class="sect" id="annunSect">
         <div class="secthead"><span class="tag">警報</span><span class="tag y">62-01</span></div>
-        <div class="almwrap"><div class="almkeys">
-            <button class="pbtn cream" id="btnAlmAck">確認</button>
-            <button class="pbtn black" id="btnAlmTest">試験</button></div>
-        <div id="annunGrid">
+        <div class="almwrap"><div id="annunGrid">
           <div class="atile" id="alEgtHi">排ガス温度 高</div>
           <div class="atile" id="alEgtHihi">排ガス温度 高高</div>
           <div class="atile" id="alGtTrip">GT トリップ</div>
@@ -380,7 +358,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="atile" id="alOilLo">潤滑油圧 低</div>
           <div class="atile" id="alFuelLo">燃料ガス圧 低</div>
           <div class="atile" id="alStTrip">ST トリップ</div>
-        </div></div>
+        </div><div class="almkeys">
+            <button class="pbtn cream" id="btnAlmAck">確認</button>
+            <button class="pbtn black" id="btnAlmTest">試験</button></div></div>
       </div>
 
       <div class="sect" id="stripSect">
@@ -395,7 +375,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
             <span class="penchip recleg"><i style="background:#2050a0"></i>ST出力</span>
             <span class="penchip recleg"><i style="background:#b03024"></i>合計</span>
           </span></div>
-        <div id="recCase"><canvas id="recCanvas" width="424" height="118"></canvas></div>
+        <div id="recCase" class="tbox"><canvas id="recCanvas" width="424" height="118"></canvas></div>
       </div>
     </div>
 
@@ -412,13 +392,13 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <button class="pbtn black" id="btnDem420" data-dem="420">420 MW</button>
           <button class="pbtn black" id="btnDem588" data-dem="588">588 MW</button>
           <button class="pbtn black sel" id="btnDem840" data-dem="840">840 MW</button></div></div>
-        <div class="ma-bank" style="justify-content:space-evenly;flex:1 1 auto;min-height:0"><div class="ma" data-ma="fuel"></div><div class="ma" data-ma="load"></div></div></div>
+        <div class="ma-bank"><div class="ma" data-ma="fuel"></div><div class="ma" data-ma="load"></div></div></div>
       </div>
 
       <div class="sect">
         <div class="secthead"><span class="tag">HRSG操作</span><span class="tag y">63-02</span>
           <span class="tag" style="margin-left:auto">HP水位</span><span class="win num" id="wLvl">--- <small>mm</small></span></div>
-        <div class="pps-cells">
+        <div class="pps-cells winb">
         <div class="brow"><span class="tag">給水制御</span>
           <button class="pbtn cream" id="btnFwAuto">AUTO</button>
           <button class="pbtn black" id="btnFwMan">MAN</button>
@@ -432,7 +412,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 
       <div class="sect">
         <div class="secthead"><span class="tag">ST・発電機</span><span class="tag y">63-03</span></div>
-        <div class="pps-cells stcells">
+        <div class="pps-cells winb">
         <div class="brow"><span class="tag">ST</span>
           <button class="pbtn green" id="btnStRoll"><span class="lamp" id="lampSt"></span>ロール</button>
           <button class="pbtn red" id="btnStStop">停止</button>
@@ -451,12 +431,11 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       <div class="sect" style="flex:1;display:flex;flex-direction:column">
         <div class="secthead"><span class="tag">GTトリップ</span><span class="tag y">63-04</span>
 </div>
-        <div id="tripBox">
+        <div id="gtTrip">
           <button id="tripBtn">TRIP</button>
           <span class="perm sq"><span class="lamp" id="lampTrip"></span>TRIP</span>
           <button class="pbtn cream" id="btnReset">復帰</button>
           <button class="pbtn black" id="btnBuzzer">ブザー止</button>
-          <span class="tsp"></span>
           <button class="pbtn black" id="btnLight">盤照明 切替</button>
         </div>
       </div>
@@ -472,12 +451,12 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
  <div class="pkc">
    <div class="panel v-air"><div class="pttl"><span class="mp">吸気フィルタ</span><span class="tagplate">21-01</span></div><div class="strip"><span class="nm"><span class="tno">21-02</span>フィルタ差圧</span><div class="bar" data-range="0,4.5"><div class="rz" style="left:49%;right:0"></div><div class="mk" data-bm="inDp"></div></div><span class="dig val"><span data-bv="inDp">0</span><span class="unit">kPa</span></span></div><div class="strip"><span class="nm"><span class="tno">21-03</span>フィルタ汚れ</span><div class="bar" data-range="0,100"><div class="rz" style="left:60%;right:0"></div><div class="mk" data-bm="fFoul"></div></div><span class="dig val"><span data-bv="fFoul">0</span><span class="unit">%</span></span></div><div class="strip"><span class="nm"><span class="tno">21-04</span>吸気温度</span><div class="bar" data-range="-10,45"><div class="mk" data-bm="tIn"></div></div><span class="dig val"><span data-bv="tIn">0</span><span class="unit">℃</span></span></div><div class="pps-cells "><div style="grid-template-columns:60px !important;justify-items:center"><span class="lab">パルス逆洗</span><button data-bact="pulse-clean">清掃</button></div><div><span class="lab">着氷防止</span><button data-bact="anti-ice-on" data-bo="aiOn">入</button><button data-bact="anti-ice-off" data-bo="aiOff">切</button></div><div><span class="lab">フォギング</span><button data-bact="fog-on" data-bo="fgOn">入</button><button data-bact="fog-off" data-bo="fgOff">切</button></div></div></div>
    <div class="panel v-air"style=""><div class="pttl"><span class="mp">大気条件</span><span class="tagplate">21-11</span></div><div class="strip"><span class="nm"><span class="tno">21-12</span>外気温度</span><div class="bar" data-range="-10,45"><div class="mk" data-bm="amb"></div></div><span class="dig val"><span data-bv="amb">0</span><span class="unit">℃</span></span></div><div class="strip"><span class="nm"><span class="tno">21-13</span>相対湿度</span><div class="bar" data-range="0,100"><div class="mk" data-bm="rh"></div></div><span class="dig val"><span data-bv="rh">0</span><span class="unit">%</span></span></div><div class="strip"><span class="nm"><span class="tno">21-14</span>大気圧</span><div class="bar" data-range="95,105"><div class="mk" data-bm="pamb"></div></div><span class="dig val"><span data-bv="pamb">0</span><span class="unit">kPa</span></span></div></div>
-   <div class="panel v-air"><div class="pttl"><span class="mp">圧縮機</span><span class="tagplate">22-01</span></div><div class="strip"><span class="nm"><span class="tno">22-02</span>吐出圧力</span><div class="bar" data-range="0,3000"><div class="mk" data-bm="cPout"></div></div><span class="dig val"><span data-bv="cPout">0</span><span class="unit">kPa</span></span></div><div class="strip"><span class="nm"><span class="tno">22-03</span>吐出温度</span><div class="bar" data-range="0,600"><div class="rz" style="left:87%;right:0"></div><div class="mk" data-bm="cTout"></div></div><span class="dig val"><span data-bv="cTout">0</span><span class="unit">℃</span></span></div><div class="strip"><span class="nm"><span class="tno">22-04</span>圧力比</span><div class="bar" data-range="0,30"><div class="mk" data-bm="pr"></div></div><span class="dig val"><span data-bv="pr">0</span><span class="unit"></span></span></div><div class="strip"><span class="nm"><span class="tno">22-05</span>空気流量</span><div class="bar" data-range="0,1100"><div class="mk" data-bm="air"></div></div><span class="dig val"><span data-bv="air">0</span><span class="unit">kg/s</span></span></div><div class="strip"><span class="nm"><span class="tno">22-06</span>サージ余裕</span><div class="bar" data-range="0,35"><div class="rz lft" style="left:0;width:14%"></div><div class="mk" data-bm="surge"></div></div><span class="dig val"><span data-bv="surge">0</span><span class="unit">%</span></span></div><div class="strip"><span class="nm"><span class="tno">22-07</span>圧縮機汚れ</span><div class="bar" data-range="0,12"><div class="rz" style="left:50%;right:0"></div><div class="mk" data-bm="cFoul"></div></div><span class="dig val"><span data-bv="cFoul">0</span><span class="unit">%</span></span></div></div>
+   <div class="panel v-air"><div class="pttl"><span class="mp">圧縮機</span><span class="tagplate">22-01</span></div><div class="strip" data-u="11"><span class="nm"><span class="tno">22-02</span>吐出圧力</span><div class="bar" data-range="0,3000"><div class="mk" data-bm="cPout"></div></div><span class="dig val"><span data-bv="cPout">0</span><span class="unit">kPa</span></span></div><div class="strip" data-u="11"><span class="nm"><span class="tno">22-03</span>吐出温度</span><div class="bar" data-range="0,600"><div class="rz" style="left:87%;right:0"></div><div class="mk" data-bm="cTout"></div></div><span class="dig val"><span data-bv="cTout">0</span><span class="unit">℃</span></span></div><div class="strip" data-u="11"><span class="nm"><span class="tno">22-04</span>圧力比</span><div class="bar" data-range="0,30"><div class="mk" data-bm="pr"></div></div><span class="dig val"><span data-bv="pr">0</span><span class="unit"></span></span></div><div class="strip" data-u="11"><span class="nm"><span class="tno">22-05</span>空気流量</span><div class="bar" data-range="0,1100"><div class="mk" data-bm="air"></div></div><span class="dig val"><span data-bv="air">0</span><span class="unit">kg/s</span></span></div><div class="strip" data-u="11"><span class="nm"><span class="tno">22-06</span>サージ余裕</span><div class="bar" data-range="0,35"><div class="rz lft" style="left:0;width:14%"></div><div class="mk" data-bm="surge"></div></div><span class="dig val"><span data-bv="surge">0</span><span class="unit">%</span></span></div><div class="strip" data-u="11"><span class="nm"><span class="tno">22-07</span>圧縮機汚れ</span><div class="bar" data-range="0,12"><div class="rz" style="left:50%;right:0"></div><div class="mk" data-bm="cFoul"></div></div><span class="dig val"><span data-bv="cFoul">0</span><span class="unit">%</span></span></div></div>
    <div class="panel v-air"><div class="pttl"><span class="mp">入口案内翼・抽気・洗浄</span><span class="tagplate">22-11</span></div><div class="strip"><span class="nm"><span class="tno">22-08</span>IGV 開度</span><div class="bar" data-range="0,100"><div class="mk" data-bm="igv"></div></div><span class="dig val"><span data-bv="igv">0</span><span class="unit">%</span></span></div><div class="pps-cells "><div><span class="lab">IGV</span><span class="brow b3"><button data-bact="igv-auto" data-bo="igvA">自動</button><button data-bact="igv-dn" data-bo="igvD">閉</button><button data-bact="igv-up" data-bo="igvU">開</button></span></div><div><span class="lab">抽気弁</span><span class="brow b3"><button data-bact="bleed-auto" data-bo="blA">自動</button><button data-bact="bleed-open" data-bo="blO">開</button><button data-bact="bleed-closed" data-bo="blC">閉</button></span></div><div><span class="lab">水洗浄</span><span class="brow b2"><button data-bact="comp-wash-on" data-bo="cwOnl">オンライン</button><button data-bact="comp-wash-off">オフライン</button></span></div><div><span class="lab">抽気弁</span><span class="grow"><span class="ind sq" data-lens="am" data-bo="blOpen">開</span></span></div></div></div>
   </div>
  <div class="pkc">
    <div class="panel v-comb"><div class="pttl"><span class="mp">燃料ガス</span><span class="tagplate">31-01</span></div><div class="strip"><span class="nm"><span class="tno">31-02</span>供給圧力</span><div class="bar" data-range="0,6"><div class="rz lft" style="left:0;width:63%"></div><div class="mk" data-bm="fP"></div></div><span class="dig val"><span data-bv="fP">0</span><span class="unit">MPa</span></span></div><div class="strip"><span class="nm"><span class="tno">31-03</span>燃料温度</span><div class="bar" data-range="0,250"><div class="mk" data-bm="fT"></div></div><span class="dig val"><span data-bv="fT">0</span><span class="unit">℃</span></span></div><div class="strip"><span class="nm"><span class="tno">31-04</span>燃料流量</span><div class="bar" data-range="0,40"><div class="mk" data-bm="fF"></div></div><span class="dig val"><span data-bv="fF">0</span><span class="unit">kg/s</span></span></div><div class="strip"><span class="nm"><span class="tno">31-05</span>入熱</span><div class="bar" data-range="0,1500"><div class="mk" data-bm="fMW"></div></div><span class="dig val"><span data-bv="fMW">0</span><span class="unit">MW</span></span></div><div class="pps-cells "><div><span class="lab">性能加熱器</span><button data-bact="fgh-on" data-lens="gn" data-bo="fghOn">入</button><button data-bact="fgh-off" data-lens="rd" data-bo="fghOff">切</button></div><div><span class="lab">遮断弁</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="fvO">開</span><span class="ind sq" data-lens="rd" data-bo="fvC">閉</span></span></div></div></div>
-   <div class="panel v-comb"><div class="pttl"><span class="mp">DLN 燃焼制御</span><span class="tagplate">32-01</span></div><div class="strip"><span class="nm"><span class="tno">32-02</span>燃焼振動</span><div class="bar" data-range="0,20"><div class="rz" style="left:40%;right:0"></div><div class="mk" data-bm="dyn"></div></div><span class="dig val"><span data-bv="dyn">0</span><span class="unit">kPa</span></span></div><div class="pps-cells "><div><span class="lab">燃焼モード</span><span class="brow b3"><button data-bact="dln-diffusion" data-bo="dlnD">拡散</button><button data-bact="dln-pilot_main" data-bo="dlnP">パイロット</button><button data-bact="dln-premix" data-bo="dlnM">予混合</button></span></div><div><span class="lab">切替</span><button data-bact="dln-auto" data-bo="dlnA">自動</button></div><div><span class="lab">運転中</span><span class="grow"><span class="ind sq" data-lens="wh" data-bo="mD">拡散</span><span class="ind sq" data-lens="wh" data-bo="mP">パイ<wbr>ロット</span><span class="ind sq" data-lens="gn" data-bo="mM">予混合</span></span></div></div></div>
+   <div class="panel v-comb"><div class="pttl"><span class="mp">DLN 燃焼制御</span><span class="tagplate">32-01</span></div><div class="strip"><span class="nm"><span class="tno">32-02</span>燃焼振動</span><div class="bar" data-range="0,20"><div class="rz" style="left:40%;right:0"></div><div class="mk" data-bm="dyn"></div></div><span class="dig val"><span data-bv="dyn">0</span><span class="unit">kPa</span></span></div><div class="pps-cells "><div data-u="8"><span class="lab">燃焼モード</span><span class="brow b3"><button data-bact="dln-diffusion" data-bo="dlnD">拡散</button><button data-bact="dln-pilot_main" data-bo="dlnP">パイロット</button><button data-bact="dln-premix" data-bo="dlnM">予混合</button></span></div><div><span class="lab">切替</span><button data-bact="dln-auto" data-bo="dlnA">自動</button></div><div><span class="lab">運転中</span><span class="grow"><span class="ind sq" data-lens="wh" data-bo="mD">拡散</span><span class="ind sq" data-lens="wh" data-bo="mP">パイ<wbr>ロット</span><span class="ind sq" data-lens="gn" data-bo="mM">予混合</span></span></div></div></div>
    <div class="panel v-comb"><div class="pttl"><span class="mp">燃焼温度</span><span class="tagplate">33-01</span></div><div class="strip"><span class="nm"><span class="tno">33-02</span>タービン入口 TIT</span><div class="bar" data-range="0,1800"><div class="rz" style="left:92%;right:0"></div><div class="mk" data-bm="tit"></div></div><span class="dig val"><span data-bv="tit">0</span><span class="unit">℃</span></span></div><div class="strip"><span class="nm"><span class="tno">33-03</span>1段動翼メタル</span><div class="bar" data-range="0,1100"><div class="rz" style="left:86%;right:0"></div><div class="mk" data-bm="blade"></div></div><span class="dig val"><span data-bv="blade">0</span><span class="unit">℃</span></span></div><div class="strip"><span class="nm"><span class="tno">33-04</span>排気温度</span><div class="bar" data-range="0,700"><div class="rz" style="left:96%;right:0"></div><div class="mk" data-bm="exh"></div></div><span class="dig val"><span data-bv="exh">0</span><span class="unit">℃</span></span></div><div class="strip"><span class="nm"><span class="tno">33-05</span>圧縮機出口</span><div class="bar" data-range="0,600"><div class="mk" data-bm="cTout2"></div></div><span class="dig val"><span data-bv="cTout2">0</span><span class="unit">℃</span></span></div></div>
    <div class="panel v-comb"style=""><div class="pttl"><span class="mp">冷却空気冷却器 TCA</span><span class="tagplate">33-11</span></div><div class="strip"><span class="nm"><span class="tno">33-12</span>冷却空気温度</span><div class="bar" data-range="0,520"><div class="rz" style="left:58%;right:0"></div><div class="mk" data-bm="tca"></div></div><span class="dig val"><span data-bv="tca">0</span><span class="unit">℃</span></span></div><div class="strip"><span class="nm"><span class="tno">33-13</span>CCW 温度</span><div class="bar" data-range="0,85"><div class="rz" style="left:53%;right:0"></div><div class="mk" data-bm="ccwT"></div></div><span class="dig val"><span data-bv="ccwT">0</span><span class="unit">℃</span></span></div><div class="pkrow"><div class="pps-cells "><div><span class="lab">TCA</span><button data-bact="tca-on" data-lens="gn" data-bo="tcaOn">入</button><button data-bact="tca-off" data-lens="rd" data-bo="tcaOff">切</button></div></div><div class="kv2col"><div class="kv"><span class="lab">等価運転時間</span><span class="dig "><span data-bv="eoh">0</span><span class="unit">h</span></span></div><div class="kv"><span class="lab">GT 効率</span><span class="dig "><span data-bv="gtEta">0</span><span class="unit">%</span></span></div></div></div></div>
   </div>
@@ -580,7 +559,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <div><span class="lab">偶発故障</span><button data-bact="mal-toggle" data-bo="malOn" data-lens="am">入</button><button data-bact="mal-toggle" data-bo="malOff">切</button></div>
     <div><span class="lab">外部電源</span><button data-bact="loop-ok" data-lens="gn" data-bo="loopOk">通常</button><button data-bact="loop-lost" data-lens="rd" data-bo="loopLost">喪失</button></div>
    </div>
-   <div class="rewrow"><span class="lab">自動記録</span><select id="rewSel"></select><button class="nosq" id="btnRewind">戻る</button></div>
+   <div class="rewrow" data-u="*"><span class="lab">自動記録</span><select id="rewSel"></select><button class="nosq" id="btnRewind">戻る</button></div>
   </div>
   <div class="panel grow" style="overflow:hidden">
    <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-bact="ack-hist" data-lens="ye">確認</button></div>
@@ -598,6 +577,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
  <div class="savelist" id="saveSlots"></div>
 </div></div>
 <script src="../js/manuals.js"></script>
+<script src="../js/board4.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/profile.js"></script>
@@ -926,10 +906,12 @@ function switchTab(diag,updateUrl,xv){
       {btn:$("tabDiag"),active:isDiag,panelId:"diagView"}
     ].concat(XTABS.map(b=>({btn:b,active:b.dataset.xview===xView,panelId:"view-"+b.dataset.xview}))));
   }
+  const B4=window.PPBoard4&&PPBoard4.on();
+  if(B4)PPBoard4.show(isDiag?"dia":xView||"main");
   if(window.GtccExt){if(xView)window.GtccExt.show(xView);else window.GtccExt.hide();}
   if(main&&sim){
     render();
-    const mv=$("mainView");
+    const mv=$("views")||$("mainView");
     if(window.PPEdgeMeter)PPEdgeMeter.scan(mv);
     if(window.PPNeedle&&PPNeedle.snap)PPNeedle.snap(mv);
     if(window.PPDial&&PPDial.snap)PPDial.snap(mv);
@@ -997,7 +979,7 @@ let xAcc=0;
 </script>
 <script>
 /* ===== 表示言語切替 (日本語 / English) ===== */
-const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手動":"MAN","HP水位":"HP LEVEL","下げ":"LOWER","上げ":"RAISE","運転":"RUN","データ":"DATA",
+const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手動":"MAN","HP水位":"HP LVL","下げ":"LOWER","上げ":"RAISE","運転":"RUN","データ":"DATA",
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","初期条件":"INIT COND",
 "汽力":"STEAM","水力":"HYDRO","定格":"RATED","70%負荷":"70% LOAD","50%負荷":"50% LOAD","冷態停止":"COLD STOP",
 "9号機 GTCC M701JAC":"UNIT 9 GTCC M701JAC","9号機 M701JAC":"UNIT 9 M701JAC","9号機 GTCC-1":"UNIT 9 GTCC-1","GTCC No.1軸 — M701JAC":"GTCC UNIT 1 — M701JAC",
@@ -1029,12 +1011,12 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "CST-B 水位":"CST-B LEVEL","DG 負荷":"DG LOAD","DLN 燃焼制御":"DLN COMBUSTION CTRL","EHC 制御油":"EHC OIL",
 "GT 効率":"GT EFF","GT 回転数":"GT SPEED","HP 圧力":"HP PRESS","HP 水位":"HP LEVEL",
 "HRSG 給水":"HRSG FEED","IGV 開度":"IGV POSITION","LNG 燃料":"LNG FUEL","NH3 スリップ":"NH3 SLIP",
-"NH3 注入":"NH3 INJECTION","SSS クラッチ":"SSS CLUTCH","ST 停止":"ST STOP","ST 出力":"ST OUTPUT",
+"NH3 注入":"NH3 INJ","SSS クラッチ":"SSS CLUTCH","ST 停止":"ST STOP","ST 出力":"ST OUTPUT",
 "ST 回転数":"ST SPEED","ST 復帰":"ST RESET","ST 補機":"ST AUXILIARIES","インターロック":"INTERLOCKS",
 "オフライン":"OFFLN","オンライン":"ONLN","クラッチ":"CLUTCH","グランド蒸気":"GLAND STEAM",
 "サージ余裕":"SURGE MRGN","タグ":"TAG","ドラム水位":"DRUM LEVEL","ドレン":"DRAIN",
 "パイロット":"PILOT","パルス逆洗":"PULSE","フィルタ差圧":"FILTER DP","フィルタ汚れ":"FLTR FOUL",
-"フォギング":"FOGGING","ブラックスタート DG":"BLACK START DG","ホットウェル":"HOTWELL","並列状態":"SYNC STATUS",
+"フォギング":"FOGGING","ブラックスタート DG":"BLACK START DG","ホットウェル":"HOTWELL","並列状態":"SYNC ST",
 "中":"MED","中圧 IP ドラム・再熱":"IP DRUM / REHEAT","予混合":"PREMIX","件数:":"COUNT:",
 "伸び差":"DIFF EXP","低圧 LP ドラム":"LP DRUM","作業 依頼":"WORK REQ","使用":"IN SVC",
 "供給圧力":"SUPPLY PRESS","保存・読込 (9号機 GTCC)":"SAVE / LOAD (UNIT 9 GTCC)","保守管理":"MAINTENANCE","保持回転数":"HOLD SPEED",
@@ -1044,12 +1026,12 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "切替":"TRANSFER","切離":"DISENG","励磁 AVR":"EXCITATION AVR","収支":"BALANCE",
 "受電 喪失":"POWER LOST","号機:":"UNIT:","同期検定器":"SYNCHROSCOPE","吐出圧力":"DISCH PRESS",
 "吐出温度":"DISCH TEMP","吸気温度":"INLET TEMP","周波数":"FREQUENCY","喪失":"LOST",
-"圧力比":"PRESS RATIO","圧縮機出口":"COMP OUTLET","圧縮機汚れ":"COMP FOUL","売電":"POWER SALES",
+"圧力比":"PRESS RATIO","圧縮機出口":"COMP OUTLET","圧縮機汚れ":"COMP FOUL","売電":"SALES",
 "外気温度":"AMB TEMP","外部電源":"OFFSITE POWER","大気圧":"ATM PRESS","大気条件":"AMBIENT CONDITIONS",
 "対象:":"EQUIPMENT:","導電率":"CONDUCT","復水":"CONDENSATE","復水流量":"COND FLOW",
 "復水脱塩":"COND POLISHER","復水貯蔵・補給":"COND STORAGE / MAKEUP","循環水 1":"CIRC WATER 1","循環水 2":"CIRC WATER 2",
 "性能加熱器":"PERF HEATER","戻る":"BACK","所内 健全":"STATION BUS OK","所内電源・外部電源":"STATION POWER",
-"投入":"CLOSE","抽気弁":"BLEED VLV","担当直:":"SHIFT:","拡散":"DIFFUS",
+"投入":"CLOSE","抽気弁":"BLEED","担当直:":"SHIFT:","拡散":"DIFFUS",
 "振動":"VIBRATION","振動・伸び差":"VIBRATION / DIFF EXP","排気温度":"EXH TEMP","故障":"FAULT",
 "昇速制御 (3000 rpm)":"SPEED CONTROL (3000 rpm)","昇速率":"ACCEL RATE","時刻":"TIME","未対応報告なし":"NO OPEN REPORT",
 "検印":"APPROVED","様式 保-61-01":"FORM M-61-01","樹脂 残り":"RESIN LEFT","機器":"EQUIPMENT",
@@ -1063,7 +1045,7 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "純水タンク":"DM TANK","純水製造":"DM WATER PLANT","結合":"ENG","給水弁開度":"FW VLV POS",
 "脱塩器 A":"POLISHER A","脱塩器 B":"POLISHER B","脱硝 SCR":"SCR DeNOx","自動記録":"AUTO LOG",
 "蒸気タービン":"STEAM TURBINE","蒸気圧力":"STEAM PRESS","蒸気流量":"STEAM FLOW","蒸気温度":"STEAM TEMP",
-"薬品・純水":"CHEMICALS / DM WATER","補助蒸気":"AUX STEAM","補給 1":"MAKEUP 1","補給 2":"MAKEUP 2",
+"薬品・純水":"CHEM/DM","補助蒸気":"AUX STEAM","補給 1":"MAKEUP 1","補給 2":"MAKEUP 2",
 "製造":"PRODUCE","警報履歴":"ALARM HISTORY","起動中":"RUN UP","車室温度":"CSG TEMP",
 "軸受温度":"BRG TEMP","通常":"NORM","速":"FAST","連続ブロー":"CONT BLDN",
 "遅":"SLOW","運転中":"RUNNING","遮断弁":"SHUTOFF VLV","閉回路冷却水 CCW":"CLOSED COOLING WATER CCW","蒸気タービン 軸受・低圧翼":"ST BEARING / LP BLADES",
@@ -1121,7 +1103,7 @@ const I18N_REV={}; for(const k in I18N) I18N_REV[I18N[k]]=k;
 for(const T of [window.PPS_EN_TABS,window.PPS_EN_MP]) for(const k in T||{}) if(!(k in I18N)) I18N[k]=T[k];   /* ほかのタブ・マルチプレイの窓の英語 (js/i18n-en-tabs.js・i18n-en-mp.js) */
 I18N_RE.push(...(window.PPS_EN_TABS_RE||[]),...(window.PPS_EN_MP_RE||[]));
 /* 英語表示で欄に収まるよう短縮した名称の、ロシア語変換用の元の英語名 */
-const I18N_RU_SRC={"パルス逆洗":"PULSE CLEAN","フィルタ汚れ":"FILTER FOULING","外気温度":"AMBIENT TEMP","サージ余裕":"SURGE MARGIN","圧縮機汚れ":"COMP FOULING","オンライン":"ONLINE","オフライン":"OFFLINE","燃焼振動":"COMBUSTION DYNAMICS","1段動翼メタル":"1ST BLADE METAL","排気温度":"EXHAUST TEMP","冷却空気温度":"COOLING AIR TEMP","拡散":"DIFFUSION","給水弁開度":"FEED VLV POSITION","NH3 注入弁":"NH3 INJECTION VLV","連続ブロー":"CONT BLOWDOWN","伸び差":"DIFF EXPANSION","軸受温度":"BEARING TEMP","車室温度":"CASING TEMP","結合":"ENGAGE","切離":"DISENGAGE","真空破壊弁":"VACUUM BREAKER","純水タンク":"DM WATER TANK","導電率":"CONDUCTIVITY","通常":"NORMAL","等価運転時間":"EQUIV OP HOURS","偶発故障":"RANDOM FAULTS"};
+const I18N_RU_SRC={"パルス逆洗":"PULSE CLEAN","フィルタ汚れ":"FILTER FOULING","外気温度":"AMBIENT TEMP","サージ余裕":"SURGE MARGIN","圧縮機汚れ":"COMP FOULING","オンライン":"ONLINE","オフライン":"OFFLINE","燃焼振動":"COMBUSTION DYNAMICS","1段動翼メタル":"1ST BLADE METAL","排気温度":"EXHAUST TEMP","冷却空気温度":"COOLING AIR TEMP","拡散":"DIFFUSION","給水弁開度":"FEED VLV POSITION","NH3 注入弁":"NH3 INJECTION VLV","連続ブロー":"CONT BLDN","伸び差":"DIFF EXPANSION","軸受温度":"BEARING TEMP","車室温度":"CASING TEMP","結合":"ENGAGE","切離":"DISENGAGE","真空破壊弁":"VACUUM BREAKER","純水タンク":"DM WATER TANK","導電率":"CONDUCTIVITY","通常":"NORMAL","等価運転時間":"EOH","偶発故障":"RANDOM FAULTS"};
 let LANG="ja"; try{ LANG=localStorage.getItem("pps-lang")||"ja"; }catch(e){}
 const _orig=new WeakMap(), _self=new WeakMap(), _attrOrig=new WeakMap();
 function _norm(s){return s.replace(/\s+/g," ").trim();}
@@ -1598,8 +1580,8 @@ window.PPSeg={mode:"svg-segments",apply:function(root){scan();}};
 <script src="../js/snap-delta.js"></script>
 <script src="../js/multiplayer.js"></script>
 <script src="../js/azcover.js"></script><script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
+<script src="./gtcc-board.js"></script>
 <script src="../js/lang-lock.js"></script>
 <script src="../js/dcstop.js"></script>
-<script src="../js/panel-align.js"></script>
 </body>
 </html>

@@ -526,7 +526,7 @@
     if (!this.turbineTripped) {
       this.turbineTripped = true; this._event('TURBINE_TRIP', 'タービントリップ');
       // 主蒸気止め弁 閉 スクラム (BWR の原子炉保護系。出力 30% 以下ではタービン第 1 段圧力でバイパスされる)
-      if (this.n > 0.30 && !this.scramActive) { this._event('AUTO_SCRAM', '主蒸気止め弁 閉 による自動スクラム'); this.scram(); }
+      if (this.n > 0.30 && !this.scramActive && !this.scramByp) { this._event('AUTO_SCRAM', '主蒸気止め弁 閉 による自動スクラム'); this.scram(); }
     }
   };
   // 発電機の遮断器を入れる (並列)。定格回転 (±0.5%) に達していないと入らない。入れると圧力制御がバイパスの蒸気をタービンへ移す
@@ -927,19 +927,19 @@
     this._alarm('PRESS_HIGH', this.pressureMPa > 7.50, '原子炉圧力高');
     this._alarm('LEVEL_LOW', levelInd < -0.8, '原子炉水位低 (見かけ)');
     // 水位低 L3 で自動スクラム、L2 で RCIC が自動で起動する (BWR の原子炉保護系・ECCS の起動信号)
-    if (!this.scramActive && levelInd < -1.0 && this.levelProt) { this._event('AUTO_SCRAM', '原子炉水位低 (L3) による自動スクラム'); this.scram(); }
+    if (!this.scramActive && levelInd < -1.0 && this.levelProt && !this.scramByp) { this._event('AUTO_SCRAM', '原子炉水位低 (L3) による自動スクラム'); this.scram(); }
     if (levelInd < -2.0 && this.levelProt && this.pvPos('rcicSt') < 0.5 && this.pvGo('rcicSt') == null) { this.valveCmd('rcicSt', true); this.valveCmd('rcicInj', true); this._event('RCIC_START', 'RCIC 自動起動 (水位低 L2)'); }
     this._alarm('LEVEL_HIGH', levelInd > 0.8, '原子炉水位高 (見かけ)');
     this._alarm('FLOW_LOW', this.flowFrac < 0.45 && this.thermalFrac > 0.25, '炉心流量低');
     this._alarm('XE_HIGH', this.xenon > 1.6, 'キセノン蓄積高');
-    if (!this.disableFeedback && !this.scramActive && (this.pressureMPa > 7.85 || this.n > 1.18)) {
+    if (!this.disableFeedback && !this.scramActive && !this.scramByp && (this.pressureMPa > 7.85 || this.n > 1.18)) {
       this._event('AUTO_SCRAM', '保護系による自動スクラム');
       this.scram();
     }
     this._alarm('FEED_TEMP_LOW', this._feedTemp() < d.feedTempC - 15 && this.thermalFrac > 0.2, '給水温度低');
     this._alarm('CRD_PRESS_LOW', !!(this.crdPumpOn && !this.crdPumpOn[0] && !this.crdPumpOn[1]), 'CRD 駆動水圧低 (ポンプ全停)');
     this._alarm('MSIV_CLOSED', msivOpen < 0.99, '主蒸気隔離弁 閉');
-    if (!this.scramActive && this.msivShut >= 3 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
+    if (!this.scramActive && !this.scramByp && !this.msivScByp && this.msivShut >= 3 && this.thermalFrac > 0.05) { // 隔離弁閉スクラム (3 系列以上が 10% 閉)
       this._event('AUTO_SCRAM', '主蒸気隔離弁閉による自動スクラム');
       this.scram();
     }

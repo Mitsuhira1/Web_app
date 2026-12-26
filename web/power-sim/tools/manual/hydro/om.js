@@ -3,7 +3,7 @@
 const PIPE = require("../ompipe.js");
 const F = require("./figs.js"), BD = F.D.band, UN = F.D.unit;
 module.exports = ({ h, p, L, tbl, fig, draw, h3 }) => {
-  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-HYDRO-" + no, title, rev: 7, blocks }), n0 = v => v.toLocaleString("en-US");
+  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-HYDRO-" + no, title, rev: 8, blocks }), n0 = v => v.toLocaleString("en-US");
 
   add("01", "総則・主要仕様", [
     h("目的"), p("10号機の運転に必要な制限、設備、盤、保護の設定値を定める。操作の順序は OP（起動・停止）、ARP（警報処置）、EOP（非常時）の各手順書による。"),
@@ -160,7 +160,7 @@ module.exports = ({ h, p, L, tbl, fig, draw, h3 }) => {
       ["MPa（鉄管圧力）", "大気圧からの差。1 MPa は水の高さで約 102 m"], ["m³/s", "流量。毎秒の立方メートル"], ["%（貯水率）", "有効貯水量 1,738 万 m³ に対する割合"], ["%（脈動指標）", "脈動の強さ。100 % が一番強い"], ["倍（キャビ余裕）", "1.0 未満で泡ができる"]], { mid: [0], whole: 1 })]);
 
   return {
-    key: "manual", kind: "detail", no: "OM-HYDRO", rev: 7, name: "運転技術規程", docs,
-    history: [["7", "2026-12-25", "系統盤の配管操作（弁、暖管、ポンプの保護、計装空気）と画面の写真を、新しい盤に合わせた。"], ["6", "2026-12-24", "盤の画面をまとめた。盤の構成の表と図を改めた。"], ["5", "2026-12-23", "書式を改め、章ごとに文書を分けた。警報の設定値は ARP-HYDRO、起動の手順は OP-HYDRO、異常時の処置は EOP-HYDRO、操作画面の説明は SIM-HYDRO に移した。"]],
+    key: "manual", kind: "detail", no: "OM-HYDRO", rev: 8, name: "運転技術規程", docs,
+    history: [["8", "2026-12-25", "画面の写真を、今の盤に合わせて改めた。"], ["7", "2026-12-25", "系統盤の配管操作（弁、暖管、ポンプの保護、計装空気）と画面の写真を、新しい盤に合わせた。"], ["6", "2026-12-24", "盤の画面をまとめた。盤の構成の表と図を改めた。"], ["5", "2026-12-23", "書式を改め、章ごとに文書を分けた。警報の設定値は ARP-HYDRO、起動の手順は OP-HYDRO、異常時の処置は EOP-HYDRO、操作画面の説明は SIM-HYDRO に移した。"]],
   };
 };

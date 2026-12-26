@@ -361,7 +361,7 @@
 "手順書を窓で開く。盤を操作しながら読める。文書番号を押すと、その文書へ移る。": "Open the procedures in a window and read them while operating the panel. Select a procedure number to go to that procedure.",
 "模擬速度": "SIM RATE",
 "計器の音": "Instrument sound",
-"不規則な「ピッ」は中性子の計数音で、中性子が増えると速くなる。「核計装」の「計数音」で、検出器と分周（何カウントに 1 回鳴らすか）を選ぶ。警報ではない。": "The irregular beep is the neutron count sound. It becomes faster as neutrons increase. COUNT AUDIO in NUC INST selects the detector and the divider (how many counts make 1 beep). It is not an alarm.",
+"不規則な「ピッ」は中性子の計数音で、中性子が増えると速くなる。「核計装」の「計数音」で、検出器と分周（何カウントに 1 回鳴らすか）を選ぶ。警報ではない。": "The irregular beep is the neutron count sound. It becomes faster as neutrons increase. COUNT AUDIO in NIS / PROT selects the detector and the divider (how many counts make 1 beep). It is not an alarm.",
 "初期条件": "Initial Conditions",
 "状態": "State",
 "IC-01 定格": "IC-01 RATED",
@@ -1771,5 +1771,14 @@
 "余熱除去過圧": "RHR OVERPR",
 "計装空気・弁・ポンプ・暖管・余熱除去の 6 文書を加え、前の 26〜28 を 32〜34 とした。窓の並びを 7 列に改めた。": "Added 6 documents for instrument air, valves, pumps, warm-up and RHR; the former 26 to 28 became 32 to 34. Changed the window layout to 7 columns.",
 "メタル温度が蒸気の温度に近づき、前後の圧力がそろってから、БЗОКを開く。": "When the metal temperature is close to the steam temperature and the pressures on both sides are equal, open БЗОК.",
-"図 8　系統盤の配管操作（SG・主蒸気・給水）": "Fig. 8  Piping operation on the system panel (SG / main steam / feedwater)"
+"図 8　系統盤の配管操作（SG・主蒸気・給水）": "Fig. 8  Piping operation on the system panel (SG / main steam / feedwater)",
+"炉心図、制御棒、警報、指示計、АРМ、ホウ酸 調整、ГЦН、給水・蒸気、タービン発電機、АЗ・УПЗ、加圧器、СПОТ・余熱除去": "Core map, control rods, alarms, indicators, АРМ, boron adjustment, ГЦН, feedwater and steam, turbine generator, АЗ and УПЗ, pressurizer, СПОТ and residual heat removal",
+"核計装・保護": "NIS / PROT",
+"起動領域、出力領域、炉内計装 СВРК、反応度 内訳、制御棒 12 群、АРМ、АЗ・ПЗ・УПЗ の信号と設定値、保護の警報窓": "Startup range, power range, in-core monitoring СВРК, reactivity breakdown, 12 rod groups, АРМ, АЗ, ПЗ and УПЗ signals and setpoints, protection annunciators",
+"ГЦН と電動機、1 次冷却材、加圧器の圧力・水位制御、SG 4 基、БРУ-А、ГЕ、高圧注入、余熱除去、1 次系・SG の警報窓": "ГЦН and motors, primary coolant, pressurizer pressure and level control, four SGs, БРУ-А, ГЕ, high-pressure injection, residual heat removal, annunciators of the primary and SG",
+"主給水、補助給水、脱気器、タービン補機、振動・伸び差、復水ポンプ、脱塩・純水、昇速・負荷、発電機、復水器、БРУ-К、主蒸気、主蒸気隔離弁 БЗОК": "Main and auxiliary feedwater, deaerator, turbine auxiliaries, vibration and expansion, condensate pumps, polishing and pure water, speed and load, generator, condenser, БРУ-К, main steam, isolation valves БЗОК",
+"図 2　核計装・保護": "Fig. 2  NIS / PROT",
+"図 5　記録・保守": "Fig. 5  LOG / MAINT",
+"図 6　系統盤": "Fig. 6  MIMIC",
+"図 7　系統盤の配管操作（SG・主蒸気・給水）": "Fig. 7  Piping operation on the system panel (SG / main steam / feedwater)"
 }

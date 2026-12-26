@@ -258,8 +258,9 @@
   Simulator.prototype.setBruA = function (i, v) { this.bruAAuto = false; this.bruA[i] = clamp(v, 0, 1); };
   Simulator.prototype.setSpot = function (on) { this.spot = !!on; this._event('SPOT', 'СПОТ ' + (on ? '作動 (空冷熱交換器の弁 開)' : '停止')); };
   Simulator.prototype.setMsiv = function (i, open) {
-    this.msiv[i] = !!open;
-    if (this.pv && this.pv['bzok' + (i + 1)]) { this.pv['bzok' + (i + 1)].p = open ? 1 : 0; this.pv['bzok' + (i + 1)].t = null; }
+    // 配管操作の弁と同じ 1 つ: 前後差圧などの阻止と動く時間も同じ (2026-12-25)
+    if (this.pv && this.pv['bzok' + (i + 1)]) { var ng = this.valveCmd('bzok' + (i + 1), !!open); if (typeof ng === 'string') return ng; }
+    else this.msiv[i] = !!open;
     this._event('MSIV', 'БЗОК-' + (i + 1) + (open ? ' 開' : ' 閉'));
   };
   Simulator.prototype.setCW = function (on) { this.cwOn = !!on; };
@@ -540,7 +541,7 @@
     }
     // --- タービン発電機
     this.gv += clamp(this.gvTarget - this.gv, -0.4 * h, 0.03 * h);
-    var Pmech = gvFlow * 1200 / d.steamFlowRated, R = d.rpmRated;
+    var Pmech = gvFlow * 1206 / d.steamFlowRated, R = d.rpmRated;
     if (this.brk) {
       this.rpm = R; this.elec = Math.max(0, Pmech);
       if (!this.tgTripped) {

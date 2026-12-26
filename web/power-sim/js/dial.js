@@ -11,10 +11,12 @@
  * 2026-12-06 ユーザーの指示「アナログメータが安っぽい。ディテールこだわって」 */
 (function(){
 "use strict";
+var MCR=!!window.PPMCR;   // 濃い灰の盤(js/mcr.js)では丸い計器の代わりに縦の棒を描く
 var seq=0, A0=-120, SPAN=240, C=50, R=36.5;
 function pt(ang,r){var a=(ang-90)*Math.PI/180;return [C+Math.cos(a)*r,C+Math.sin(a)*r]}
 function f(v){return Math.round(v*100)/100}
 function body(o){
+  if(MCR)return barBody(o);
   var k="pd"+(++seq), min=o.min||0, max=o.max, span=max-min, major=o.major, minor=o.minor||5;
   var nMaj=Math.round(span/major), N=nMaj*minor, ang=function(v){return A0+SPAN*(v-min)/span};
   var ticks="", nums="", bands="";
@@ -54,6 +56,17 @@ function body(o){
     +'<rect x="48.1" y="57.2" width="3.8" height="6.6" rx=".9" fill="#151515"/>'
     +'</g>'
     +top(k);
+}
+/* 縦の棒の表示(2〜10号機。平面表示器の「パラメータ表示画面」: 左に目盛、右に棒、赤い帯=警報域、橙の三角=設定値) */
+function barBody(o){
+  var min=o.min||0,max=o.max,span=max-min,minor=o.minor||5,N=Math.round(span/o.major)*minor,s='',Y=function(v){return 88-66*(v-min)/span};
+  s+='<rect x="8" y="1" width="84" height="98" rx="2.5" fill="#1c1d1f" stroke="#0a0a0b"/><rect x="8.7" y="1.7" width="82.6" height="96.6" rx="2" fill="none" stroke="#6a6c70" stroke-width=".6"/><rect x="12" y="5" width="76" height="90" fill="#040605" stroke="#000"/>';
+  s+='<rect x="13.6" y="6.6" width="72.8" height="86.8" fill="none" stroke="#35c46f" stroke-width=".8"/>';
+  s+='<text x="83" y="15.6" font-size="7" text-anchor="end" fill="#7df0a2" font-family="Power Panel Maru,Arial,sans-serif">'+(o.div&&o.div!==1?'×'+o.div+' ':'')+(o.unit||'')+'</text>';
+  for(var t=0;t<=N;t++){var v=min+span*t/N,mj=t%minor===0,y=Y(v);s+='<path d="M'+(mj?39:41.5)+' '+f(y)+'H45" stroke="#4fd0e0" stroke-width="'+(mj?1:.6)+'"/>';if(mj){var x=(v/(o.div||1)).toFixed(o.digits||0);s+='<text x="37" y="'+f(y+2.6)+'" font-size="'+(Math.round(span/o.major)>8?6.4:7.4)+'" text-anchor="end" fill="#8fe6f0" font-family="Power Panel Maru,Arial,sans-serif">'+x+'</text>'}}
+  s+='<path d="M45 22V88" stroke="#4fd0e0" stroke-width="1"/><rect x="51" y="22" width="14" height="66" fill="#0a1a11" stroke="#1f5a39" stroke-width=".6"/><rect class="ppd-ndl" x="51.6" width="12.8" y="88" height="0" fill="#a6f59a"/>';
+  (o.red||[]).forEach(function(z){var a=Math.max(min,z[0]),b=Math.min(max,z[1]);if(b<=a)return;s+='<rect x="67.5" y="'+f(Y(b))+'" width="2.6" height="'+f(Y(a)-Y(b))+'" fill="#ff4436"/>';var k=a<=min?b:a;s+='<path d="M72 '+f(Y(k))+'l6 -3v6Z" fill="#ffb13d"/>'});
+  return s;
 }
 /* 同期検定器(1号機のタービン・復水器のタブ)。同じケース・縁・文字板・ガラスで、目盛りは 1 周(30° ごとに太い目盛り、上が同期)。
  * 針は 1 周回り続けるので、遅れて追う動きは付けない(位相をそのまま出す)。needleId の g を rotate(位相 50 50) で回す */
@@ -122,6 +135,11 @@ function fill(svg,o){
 /* 針の動き: 実物の可動コイル形の計器と同じ 2 次の系(針の慣性・ばね・制動)。急に値が変わると 1 割ほど行き過ぎて振れ、1.5 秒ほどで落ち着く。
  *   a'' = ωn²(行き先 − a) − 2ζωn a'   ωn = 6 rad/s、ζ = 0.55(横長の指示計の js/needle.js と同じ)
  * 目盛りの両端に止めピン(当たると少し跳ね返る)。2026-12-07 ユーザーの指示「オーバーシュートして振れる感じも物理的に自然に」 */
+/* 針を角度 a へ。縦の棒では、同じ割合の長さにする */
+function turn(n,a){
+  if(!MCR){n.setAttribute("transform","rotate("+a+" 50 50)");return}
+  var h=66*Math.max(0,Math.min(1,(a-A0)/SPAN)); n.setAttribute("y",(88-h).toFixed(2)); n.setAttribute("height",h.toFixed(2));
+}
 var live=[], raf=0, lastT=0, WN=6.0, ZETA=0.55, REST=0.3;
 function tick(t){
   var dt=lastT?Math.min(0.05,(t-lastT)/1000):0.016; lastT=t; var n=Math.max(1,Math.ceil(dt/0.004)), h=dt/n;
@@ -134,7 +152,7 @@ function tick(t){
     var done=Math.abs(d.target-d.cur)<0.05&&Math.abs(d.vel)<0.2;
     if(done){d.cur=d.target;d.vel=0}
     var a=Math.round(d.cur*10)/10;
-    if(a!==d.last){d.last=a;d.ndl.setAttribute("transform","rotate("+a+" 50 50)");}
+    if(a!==d.last){d.last=a;turn(d.ndl,a);}
     return !done;
   });
   raf=live.length?requestAnimationFrame(tick):0; if(!raf)lastT=0;
@@ -157,7 +175,7 @@ function flush(){
 function apply(d,tg,vis){
   if(tg===d.target&&d.cur!=null){d.hid=!vis;return}
   d.target=tg;
-  if(d.cur==null||document.hidden||!vis||d.hid){d.cur=tg;d.vel=0;d.hid=!vis;   /* 見えていない間と、見えるようになって最初の変化は、追いかけず現在値に合わせる(系統図を開いた瞬間に初期位置から動かないように) */d.last=Math.round(tg*10)/10;d.ndl.setAttribute("transform","rotate("+d.last+" 50 50)");return}
+  if(d.cur==null||document.hidden||!vis||d.hid){d.cur=tg;d.vel=0;d.hid=!vis;   /* 見えていない間と、見えるようになって最初の変化は、追いかけず現在値に合わせる(系統図を開いた瞬間に初期位置から動かないように) */d.last=Math.round(tg*10)/10;turn(d.ndl,d.last);return}
   d.hid=false;   // 最初と、見えない間は追いかけない
   if(live.indexOf(d)<0)live.push(d);
   if(!raf)raf=requestAnimationFrame(tick);
@@ -180,7 +198,7 @@ function snap(root){
     if(d.cur!=null){
       d.cur=d.target; d.vel=0; d.hid=!vis;
       d.last=Math.round(d.target*10)/10;
-      if(d.ndl)d.ndl.setAttribute("transform","rotate("+d.last+" 50 50)");
+      if(d.ndl)turn(d.ndl,d.last);
     } else { d.hid=!vis; }
     var ix=live.indexOf(d); if(ix>=0)live.splice(ix,1);
   }
@@ -189,7 +207,9 @@ function syncFill(svg,needleId){
   if(typeof svg==="string")svg=document.getElementById(svg);
   if(!svg)return null;
   svg.setAttribute("viewBox","0 0 100 100");
-  svg.innerHTML=syncBody(needleId);
+  var h=syncBody(needleId);
+  if(MCR)h=h.replace(/#f4f1e4|#e9e5d4|#d6d1bd/g,"#050706").replace(/#141414|#2a2a28/g,"#8fe6f0").replace(/#111\b|#151515/g,"#a6f59a").replace(/#5f9a4c/g,"#3fd37c").replace(/#d9dad5|#8d8f8a|#6c6e6a/g,"#2e302e");   // 表示器の黒に水色の目盛・黄緑の針
+  svg.innerHTML=h;
   return svg;
 }
 window.PPDial={fill:fill,set:set,snap:snap,syncFill:syncFill};

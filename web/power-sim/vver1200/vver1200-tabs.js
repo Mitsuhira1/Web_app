@@ -1,4 +1,4 @@
-/* 6号機 VVER-1200 サブタブ (核計装・反応度 / 1次系・SG / タービン・復水器 / 保護 АЗ・ПЗ / 記録・保守) を 4・5号機と同じ密度の盤にする。
+/* 6号機 VVER-1200 サブタブ (核計装・保護 / 1次系・SG / タービン・復水器 / 記録・保守) を 4・5号機と同じ密度の盤にする。
  * 盤部品は 4・5号機と同じ: 銘板・目盛付き帯指示計 (edgemeter.js)・照光押ボタン・7セグ窓・丸計器 (PPDial)・同期検定器・調節計 (PPSMA)・多軸目盛付き記録計。
  * 復水・純水・脱気器・循環水は全号機共通の PPBopCommon.createFeedCond を VVER-1200 の蒸気・給水流量で動かす。タービン補機はこのファイルのモデル。 */
 (function () {
@@ -238,7 +238,7 @@
   saf += '<div class="panel fix">' + ttl('蓄圧注入 ГЕ・高圧注入', '63-31');
   for (i = 0; i < 4; i++) saf += strip('63-3' + (i + 2), 'ГЕ-' + (i + 1) + ' 水量', 'ge' + i, 0, 100, '%', rzL(10));
   saf += '<div class="pps-cells">' + cell('ГЕ 隔離', 'ge-iso', '隔離', 'geI', 'ge-norm', '待機', 'geN') +
-    '<div><span class="lab">高圧注入</span><span class="grow">' + ind('注入中', 'hpiOn', 'rd') + '</span></div></div></div>' +
+    '<div data-u="4"><span class="lab">高圧注入</span><span class="grow">' + ind('注入中', 'hpiOn', 'rd') + '</span></div></div></div>' +
     '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(89)) + strip('62-33', '1 次 流量', 'flow', 0, 120, '%', rzL(25)) +
     strip('62-34', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) + strip('62-35', 'サブクール', 'sub', 0, 50, '℃', rzL(10)) + strip('62-36', 'ПГ 水位 最低', 'sgMin', -1.5, 1.5, 'm', rzL(23)) + '</div>' +
@@ -329,7 +329,12 @@
       var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', st: o, aux: { M: M, fc: fc.serialize() } }));
     } else {
       var d = null; try { d = JSON.parse(localStorage.getItem(SLOTKEY + n) || 'null'); } catch (e) { d = null; }
-      if (!d || !d.st) return; Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
+      if (!d && localStorage.getItem(SLOTKEY + n) == null) return;
+      if (!d || !PPBopCommon.checkSave(d.st, JSON.stringify(s)) || (d.aux && !PPBopCommon.checkSave(d.aux.M, JSON.stringify(M)))) {   // 壊れた保存は読まず、盤の状態を変えない
+        [].forEach.call(document.querySelectorAll('.slotinfo'), function (el) { if (+el.dataset.slot === +n) el.textContent = '読込不可 (壊れた保存)'; });
+        return;
+      }
+      Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
       if (d.aux) { Object.assign(M, d.aux.M); fc.restore(d.aux.fc); }   // 補機 (この盤の状態)。前の版の保存には入っていない
       hist.length = 0;
     }
@@ -397,12 +402,12 @@
   };
 
   /* ---------------- 表示 ---------------- */
-  function vis(id) { var e = $(id); return e && e.style.display !== 'none'; }
+  function vis(id) { return PPBoard4.seen(id); }   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState(), f = fc.state;
-    var tab = ['nisTab', 'priTab', 'tbTab', 'safTab', 'recTab'].filter(vis)[0]; if (!tab) return;
-    var root = $(tab);
+    var tab = ['nisTab', 'priTab', 'tbTab', 'safTab', 'recTab'].some(vis); if (!tab) return;
+    var root = $('views');
     var n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e11), 0, 6), lgI = clamp(Math.log10(n), -7, 1), rp = g.rhoPcm;
     var per = g.period > 0 && g.period < 9999 ? g.period : null, dH = g.decayFrac * MWT, qT = sum(g.qSg);
     var sgAvg = sum(g.sgLevel) / 4, sgMin = Math.min.apply(null, g.sgLevel), fvA = sum(g.feedValve) / 4 * 100, g10 = g.rod[9];
@@ -478,11 +483,11 @@
     });
     PPSHold.lamps(sim, O);
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
-    if (tab === 'tbTab' && window.PPDial) {
+    if (vis('tbTab') && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 50 : g.rpm / 60); PPDial.set('c8dKv', M.avr && g.rpm > 2850 ? 24 : 0); PPDial.set('c8dMW', g.elecMW);
       var nd = $('c8syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
     }
-    if (tab === 'recTab') {
+    if (vis('recTab')) {
       PPFix.draw(S()); var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.vverHms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));
       TR.c8trR = PENS.filter(function (p, k) { return penOn[k]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], G(p[5]), /^(MPa|比|m|lg|mm\/s|%\/s)$/.test(p[1]) ? 1 : 0); });
     }

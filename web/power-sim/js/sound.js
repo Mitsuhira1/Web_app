@@ -477,7 +477,7 @@
     loop('generator_loop', 0.2 * Math.min(1, rpm / 3000));
     loop('transformer_loop', cur.brk ? 0.08 + 0.1 * Math.min(1, mw / 1000) : 0);
     loop('water_room_loop', info.view === 'feed' ? 0.16 : 0);
-    loop('machine_cycle_loop', info.view === 'turb' ? 0.12 : 0);
+    loop('machine_cycle_loop', info.turb ? 0.12 : 0);
     prev = cur;
   }
 

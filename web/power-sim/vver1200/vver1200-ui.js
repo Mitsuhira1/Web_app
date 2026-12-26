@@ -4,9 +4,9 @@
   var E = window.PowerPlantSimVVER1200;
   var DUM = document.createElement('div'); DUM.appendChild(document.createTextNode(''));
   var $ = function (id) { return document.getElementById(id) || DUM; };
-  var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return q && /^(rated|hotStandby|hotZero|cold)$/.test(q) ? q : 'rated'; })(), sim = E.createSimulator(icId), rate = 1, simT = 0, hist = [];
+  var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return /^(hotStandby|hotZero)$/.test(q) ? 'hotZero' : q === 'cold' ? q : 'rated'; })(), sim = E.createSimulator(icId), rate = 1, simT = 0, hist = [];
   function fmt(v, d) { var n = isFinite(v) ? v : 0; if (Math.abs(n) < 0.5 * Math.pow(10, -(d || 0))) n = 0; return PPPut.F(d || 0).format(n); }
-  function hms(t) { t = Math.floor(t || 0); return [t / 3600 | 0, (t / 60 | 0) % 60, t % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':'); }
+  function hms(t) { t = Math.max(0, Math.floor(t || 0)); return [t / 3600 | 0, (t / 60 | 0) % 60, t % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':'); }
   function avg(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
   window.vverSim = function () { return sim; };
   window.vverFmt = fmt; window.vverHms = hms;
@@ -125,6 +125,7 @@
     b.onclick = function () {
       document.querySelectorAll('#tabs .tabbtn').forEach(function (x) { x.classList.toggle('on', x === b); });
       VIEWS.forEach(function (v) { $(v + 'Tab').style.display = v === b.dataset.view ? '' : 'none'; });
+      if (window.PPBoard4 && PPBoard4.on()) PPBoard4.show(b.dataset.view);
     };
   });
 
@@ -188,7 +189,7 @@
     $('bPzA').classList.toggle('on', g.pzrAuto); $('bPzM').classList.toggle('on', !g.pzrAuto); PPPut.T($('wP1'), fmt(g.p1, 2));
     PPPut.C($('spotLamp'), 'lamp ' + (g.spot ? 'r' : 'g')); PPPut.C($('rhrLamp'), 'lamp ' + (g.rhrOn ? 'r' : 'g'));
     PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>'));
-    if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
+    if (PPBoard4.seen('mainTab')) { drawCore(g); drawRec(); }
   }
   var acc = 0, last = performance.now();
   function loop(now) {
@@ -205,6 +206,7 @@
 (function () {
   if (!window.PPSMA) return;
   PPSMA.sim(function () { return window.vverSim && window.vverSim(); });
+  PPPut.blockSound(window.vverSim);
   PPSMA.opt({ dig: 'dwin num' });
   function avg(a) { return (a[0] + a[1] + a[2] + a[3]) / 4; }
   PPSMA.add({ id: 'v9ps', kind: 'sp', name: '出力目標', tag: '13-12', lo: 0, hi: 104, labels: [0, 50, 100], unit: '%', dec: 1, cells: 4,

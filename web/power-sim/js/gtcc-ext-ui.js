@@ -303,7 +303,7 @@
       var el = e.target.closest && e.target.closest('[data-bact]');
       if (!el || el.classList.contains('nogo')) return;
       var act = el.dataset.bact;
-      if (act === 'ack-hist') return;
+      if (act === 'ack-hist') { var ab = $('#btnAlmAck'); if (ab) ab.click(); return; }
       var res = bop.act(act);
       if (typeof res === 'string') { showNotice(res); if (!document.body.classList.contains('sim-mobile')) PPPut.blocked(bop, res); }
       renderNow();
@@ -339,7 +339,7 @@
     var st = bs.core, gt = bs.gt, hr = bs.hrsg, tb = bs.tb, cd = bs.cond, aux = bs.aux, sss = bs.sss;
     var O = {
       aiOn: gt.antiIceOn, aiOff: !gt.antiIceOn, fgOn: gt.foggingOn, fgOff: !gt.foggingOn,
-      igvA: true, blA: gt.bleedMode === 'auto', blO: gt.bleedMode === 'open', blC: gt.bleedMode === 'closed', blOpen: gt.bleedOpen,
+      igvA: !st.igvManual, blA: gt.bleedMode === 'auto', blO: gt.bleedMode === 'open', blC: gt.bleedMode === 'closed', blOpen: gt.bleedOpen,
       cwOnl: gt.onlineWashTimer > 0,
       fghOn: gt.fghOn, fghOff: !gt.fghOn, fvO: !!st.fuelValveOpen, fvC: !st.fuelValveOpen,
       dlnA: gt.dlnAuto, dlnD: gt.dlnMode === 'diffusion', dlnP: gt.dlnMode === 'pilot_main', dlnM: gt.dlnMode === 'premix',
@@ -381,13 +381,13 @@
     turb: ['ST・電源', 'STEAM TURBINE / POWER SUPPLY'], aux: ['記録・保守', 'RECORDS / MAINTENANCE'] };
 
   function render(bs) {
-    buildOnce();
+    if (!built) { buildOnce(); if (global.PPBoard4 && PPBoard4.on()) PPBoard4.fit(); }   // 作った部品(インターロックなど)を、すぐ盤に並べる
     var st = bs.core;
     if (st.t - lastHistT >= 2) { lastHistT = st.t; pushHist(bs); }
     setTxt($('#hMW'), fmt(st.grossMW, 0)); setTxt($('#hCmd'), fmt(st.loadDemandMW, 0)); setTxt($('#hAmb'), fmt(st.ambTempC, 0));
     setTxt($('#hClock'), fmtClock(st.t));
     setTxt($('#tabStat'), 'TIT ' + fmt(st.titC, 0) + '℃  効率 ' + fmt(st.ccEtaNet * 100, 1) + '%');
-    var viewEl = $('#view-' + activeView);
+    var viewEl = activeView && $('#extView');   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
     if (!viewEl) return;
     var V = values(bs);
     $$('[data-bv]', viewEl).forEach(function (el) { var k = el.dataset.bv; if (k in V) setTxt(el, fmt(V[k][0], V[k][1])); });
@@ -398,16 +398,16 @@
     var O = flags(bs);
     $$('[data-bo]', viewEl).forEach(function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     var G = function (k) { return function (p) { return p[k]; }; };
-    if (activeView === 'hrsg') drawTrend($('#trendHrsgC'), [
+    if (PPBoard4.seen('view-hrsg')) drawTrend($('#trendHrsgC'), [
       { get: G('hpL'), lo: -300, hi: 300, unit: 'mm', color: '#b8321f' }, { get: G('hpP'), lo: 0, hi: 20, unit: 'MPa', color: '#27407e' }]);
-    if (activeView === 'turb') {
+    if (PPBoard4.seen('view-turb')) {
       if (global.PPDial) { PPDial.set('dGenHz', bs.tb.genHz); PPDial.set('dGenKv', bs.tb.genKv); PPDial.set('dGenMW', st.grossMW); }
       var nd = $('#syncNeedle'); if (nd) nd.setAttribute('transform', 'rotate(' + (bs.tb.brk ? 0 : bs.tb.phase).toFixed(1) + ' 50 50)');
       drawTrend($('#trendTurbC'), [
         { get: G('vac'), lo: 0, hi: 100, unit: 'kPa', color: '#27407e' },
         { get: G('vib'), lo: 0, hi: 10, dec: 1, unit: 'mm/s', color: '#2d7a36' }]);
     }
-    if (activeView === 'aux') {
+    if (PPBoard4.seen('view-aux')) {
       var on = AUX_TRENDS.filter(function (x) { return auxTrendOn[x.k]; });
       drawTrend($('#trendAuxC'), on.length ? on : [AUX_TRENDS[0]]);
       renderMaintenance(bs);
@@ -431,7 +431,7 @@
     if (!NAMES[v]) v = 'air';
     activeView = v;
     $$('.pwr-view').forEach(function (el) { el.classList.toggle('act', el.id === 'view-' + v); });
-    var cur = $('#view-' + v);
+    var cur = $('#views');
     if (bop) renderNow();
     if (global.PPEdgeMeter) PPEdgeMeter.scan(cur);
     if (global.PPNeedle && PPNeedle.snap) PPNeedle.snap(cur);
@@ -462,7 +462,7 @@
       var raw = null;
       try { raw = localStorage.getItem(SAVE_KEY + i); } catch (e) {}
       var meta = '空き';
-      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '保存済'; } }
+      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '読込不可 (壊れた保存)'; } }
       var div = document.createElement('div');
       div.className = 'saveslot';
       div.innerHTML = '<span class="sn">枠 ' + (i + 1) + '</span><span class="st">' + meta + '</span>'
@@ -490,7 +490,8 @@
         var lslot = +ld.dataset.load, raw = null;
         try { raw = localStorage.getItem(SAVE_KEY + lslot); } catch (err) {}
         if (!raw) { showNotice('枠 ' + (lslot + 1) + ' は空きです'); return; }
-        var obj; try { obj = JSON.parse(raw); } catch (err) { return; }
+        var obj = null; try { obj = JSON.parse(raw); } catch (err) {}
+        if (!obj || !PPBopCommon.checkSave(obj.data, bop.serialize())) { var stx = ld.parentNode.parentNode.querySelector('.st'); if (stx) stx.textContent = '読込不可 (壊れた保存)'; showNotice('枠 ' + (lslot + 1) + ' は壊れていて読み込めません'); return; }
         if (bop.restore(obj.data)) {
           hist = []; lastHistT = -99;
           pushHist(bop.getState());

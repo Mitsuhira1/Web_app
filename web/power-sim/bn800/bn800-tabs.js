@@ -114,7 +114,7 @@
     '<div class="pps-cells winb">' + cell('Ar 補給弁', 'ar-sup-open', '開', 'arsO', 'ar-sup-close', '閉', 'arsC') + cell('Ar 放出弁', 'ar-vent-open', '開', 'arvO', 'ar-vent-close', '閉', 'arvC') + '</div>' + strip('31-42', 'Na ドレン槽', 'drT', 0, 100, '%', rzH(90)) +
     '<div class="pps-cells winb">' + cell('1 次 予熱', 'heat-pri-on', '入', 'hpOn', 'heat-pri-off', '切', 'hpOff', 'heatT', '℃') + '</div></div>';
   pri += '<div class="panel grow">' + ttl('崩壊熱除去 AHX', '33-01') + '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells winb">' +
-    cell('AHX-1', 'ahx-on-0', '起動', 'ahxon0', 'ahx-off-0', '停止', 'ahxoff0', 'ahxD0', '%', 1) + cell('AHX-2', 'ahx-on-1', '起動', 'ahxon1', 'ahx-off-1', '停止', 'ahxoff1', 'ahxD1', '%', 1) +
+    cell('AHX-1', 'ahx-on-0', '起動', 'ahxon0', 'ahx-off-0', '停止', 'ahxoff0', 'ahxD0', '%', 1).replace('<div', '<div data-u="5"') + cell('AHX-2', 'ahx-on-1', '起動', 'ahxon1', 'ahx-off-1', '停止', 'ahxoff1', 'ahxD1', '%', 1).replace('<div', '<div data-u="5"') +
     '</div></div><div class="ma-bank"><div class="ma" data-ma="b7ahx0"></div><div class="ma" data-ma="b7ahx1"></div></div></div></div>' + MOT('ГЦН-1 電動機', '31-61', 'ГЦН-1', 'm1') + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('1 次系 模式図', '31-50') + '<div class="tsmimic" id="b7mp"></div></div>' + '</div>';
   pri += '</div></div>';
@@ -213,7 +213,7 @@
   nis += '<div class="col"><div class="panel fix">' + ttl('運転許可・引抜阻止', '13-71') + '<div class="pps-cells">' +
     '<div><span class="lab">КС 引抜</span><span class="grow">' + ind('出力 105%', 'blkP') + ind('周期 短', 'blkT') + ind('АЗ 作動', 'blkA') + '</span></div>' +
     '<div><span class="lab">АРМ (РС)</span><span class="grow">' + ind('投入 許可', 'armOk', 'gn') + ind('自動', 'armA', 'wh') + '</span></div>' +
-    '<div><span class="lab">出力降下</span><span class="grow">' + ind('АП 作動', 'apOn') + '</span></div></div></div>';
+    '<div data-u="3"><span class="lab">出力降下</span><span class="grow">' + ind('АП 作動', 'apOn') + '</span></div></div></div>';
   nis += rec('b7trN', '13-81', [['中性子束 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['周期', '#2d7a36'], ['燃料 温度', '#8a5a14']], PPPrLamps.html(['PR-1', 'PR-2', 'PR-3', 'PR-4'])) + '</div>';
   nis += '</div></div>';
 
@@ -225,7 +225,7 @@
   AZR.forEach(function (r) { saf += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('', r[2] + 'L', 'rd'); });
   saf += '</div></div><div class="panel fix">' + ttl('АЗ・АП', 'A3-21') + strip('A3-22', 'АЗ 棒 挿入', 'azP', 0, 100, '%') + strip('A3-23', 'КС 挿入', 'ksP', 0, 100, '%') + strip('A3-24', '浮遊棒 挿入', 'pazP', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">АЗ</span><span class="grow">' + ind('作動', 'azOn', 'rd') + ind('待機', 'azRdy', 'gn') + '</span></div>' +
-    '<div><span class="lab">АЗ 復帰</span><span class="brow b2"><button data-bact="az-reset">復帰</button></span></div>' +
+    '<div data-u="3"><span class="lab">АЗ 復帰</span><span class="brow b2"><button data-bact="az-reset">復帰</button></span></div>' +
     '<div><span class="lab">АП</span><span class="grow">' + ind('作動', 'apOn') + '</span></div></div></div>';
   saf += '<div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(92)) + strip('62-33', '1 次 Na 流量', 'priF', 0, 120, '%', rzL(25)) +
     strip('62-34', '炉出口 Na', 'tOut', 300, 650, '℃', rzH(83)) + strip('62-35', '炉入口 Na', 'tIn', 250, 450, '℃', rzH(80)) + '</div></div>';
@@ -328,7 +328,12 @@
       var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', ic: s.ic && s.ic.id, st: o, aux: { M: M, fc: fc.serialize() } }));
     } else {
       var d = null; try { d = JSON.parse(localStorage.getItem(SLOTKEY + n) || 'null'); } catch (e) { d = null; }
-      if (!d) return; Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
+      if (!d && localStorage.getItem(SLOTKEY + n) == null) return;
+      if (!d || !PPBopCommon.checkSave(d.st, JSON.stringify(s)) || (d.aux && !PPBopCommon.checkSave(d.aux.M, JSON.stringify(M)))) {   // 壊れた保存は読まず、盤の状態を変えない
+        [].forEach.call(document.querySelectorAll('.slotinfo'), function (el) { if (+el.dataset.slot === +n) el.textContent = '読込不可 (壊れた保存)'; });
+        return;
+      }
+      Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
       if (d.aux) { Object.assign(M, d.aux.M); fc.restore(d.aux.fc); }   // 補機 (この盤の状態)。前の版の保存には入っていない
       hist.length = 0;
     }
@@ -393,11 +398,11 @@
   };
 
   /* ---------------- 表示 ---------------- */
-  function vis(id) { var e = $(id); return e && e.style.display !== 'none'; }
+  function vis(id) { return PPBoard4.seen(id); }   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState(), f = fc.state;
-    var tab = ['priTab', 'tbTab', 'nisTab', 'safTab', 'recTab'].filter(vis)[0]; if (!tab) return;
-    var root = $(tab);
+    var tab = ['priTab', 'tbTab', 'nisTab', 'safTab', 'recTab'].some(vis); if (!tab) return;
+    var root = $('views');
     var o2s = Math.max(M.ct[1].o2, M.ct[2].o2, M.ct[3].o2), heatT = M.heat.pri ? Math.max(g.tIn, 230) : g.tIn;
     var cwN = f.cond.cw.filter(function (c) { return c.run; }).length;
     var V = {
@@ -467,13 +472,13 @@
     });
     PPSHold.lamps(sim, O);
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); if (k in BL) el.classList.toggle('blink', !!BL[k]); });
-    if (tab === 'tbTab' && window.PPDial) {
+    if (vis('tbTab') && window.PPDial) {
       PPDial.set('b7dHz', g.brk ? 50 : g.rpm / 60); PPDial.set('b7dKv', M.avr && g.rpm > 2800 ? 24 : 0); PPDial.set('b7dMW', g.elecMW);
       var nd = $('b7syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
     }
     if (window.B7TurbMimic) B7TurbMimic.update(g); if (window.B7NaMimic) B7NaMimic.update(g);
-    if (tab === 'recTab') {
-      PPFix.draw(S()); var ev = $('b7ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { var t = Math.floor(e.t || 0); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + e.msg; }).join('<br>'));
+    if (vis('recTab')) {
+      PPFix.draw(S()); var ev = $('b7ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { var t = Math.max(0, Math.floor(e.t || 0)); return ('0' + (t / 3600 | 0)).slice(-2) + ':' + ('0' + ((t / 60 | 0) % 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2) + ' ' + e.msg; }).join('<br>'));
       TR.b7trR = PENS.filter(function (p, i) { return penOn[i]; }).map(function (p) { return P(p[2], p[3], p[1], p[4], function (q) { return q[p[5]]; }, p[1] === 'MPa' ? 1 : 0); });
     }
     [].forEach.call(root.querySelectorAll('canvas'), function (cv) { if (TR[cv.id]) drawTrend(cv, TR[cv.id]); });

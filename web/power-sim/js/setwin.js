@@ -285,13 +285,35 @@
         rows.push({ key: jaName(l), btns: $$("button", r) });
       });
     }
-    return rows.filter(function (r) { return r.btns.length; });
+    return withUnits(rows.filter(function (r) { return r.btns.length; }));
+  }
+  // 号機の行: どの号機のページでも 10 基を並べる。ページに切替のボタンが無い号機の分は、ここで作る
+  var ORDER = ["rbmk", "pwr", "bwr", "bn800", "candu6", "vver1200", "gthtr300", "steam", "gtcc", "hydro"];
+  function unitOf(b) { var v = (b.dataset && (b.dataset.plant || b.dataset.href)) || ""; return ORDER.filter(function (u) { return v.indexOf(u) >= 0; })[0]; }
+  function withUnits(rows) {
+    var p = location.pathname, me = ORDER.filter(function (u) { return p.indexOf("/" + u + (u === "rbmk" ? ".html" : "/")) >= 0; })[0];
+    if (!me) return rows;
+    var row = rows.filter(function (r) { return r.key === "プラント"; })[0], had = {};
+    if (!row) { row = { key: "プラント", btns: [] }; var at = rows.findIndex(function (r) { return r.key === "初期条件"; }); rows.splice(at < 0 ? rows.length : at, 0, row); }
+    row.btns.forEach(function (b) { had[unitOf(b)] = b; });
+    row.btns = ORDER.map(function (u) {
+      if (had[u]) return had[u];
+      var b = document.createElement("button"); b.dataset.plant = u; if (u === me) b.className = "on";
+      b.addEventListener("click", function () {
+        if (u === me) return;
+        var dest = (me === "rbmk" ? "" : "../") + (u === "rbmk" ? "rbmk.html" : u + "/"), sc = new URLSearchParams(location.search).get("scale");
+        location.href = window.PPSShell && window.PPSShell.plantHref ? window.PPSShell.plantHref(dest, sc) : dest;
+      });
+      return b;
+    });
+    return rows;
   }
 
   // 号機の選択欄は、号機の名前(もとにした型)で出す
   var UNIT = { rbmk: ["1号機 RBMK-1000", "Unit 1 RBMK-1000"], pwr: ["2号機 PWR 412型", "Unit 2 PWR Model 412"], bwr: ["3号機 BWR-5", "Unit 3 BWR-5"],
+    bn800: ["4号機 BN-800", "Unit 4 BN-800"], candu6: ["5号機 CANDU 6", "Unit 5 CANDU 6"], vver1200: ["6号機 VVER-1200", "Unit 6 VVER-1200"], gthtr300: ["7号機 GTHTR300", "Unit 7 GTHTR300"],
     steam: ["8号機 N600-16.7/538/538", "Unit 8 N600-16.7/538/538"], gtcc: ["9号機 M701JAC", "Unit 9 M701JAC"], hydro: ["10号機 奥多々良木型", "Unit 10 Okutataragi Type"] };
-  function optName(b) { var m = /(rbmk|pwr|bwr|steam|gtcc|hydro)/.exec((b.dataset && (b.dataset.plant || b.dataset.href)) || ""), u = m && UNIT[m[1]]; return u ? T(u[0], u[1]) : txt(b); }
+  function optName(b) { var u = UNIT[unitOf(b)]; return u ? T(u[0], u[1]) : txt(b); }
   var setW = null, rows = [], sync = null;
   function syncSetBtnAria() {
     var expanded = !!(setW && setW.el.isConnected && !setW.min);

@@ -184,7 +184,7 @@ body.ppstd :is(#alarms,#annunGrid,#almGrid){display:grid !important;grid-templat
   background:#0c0d0c;padding:3px;border:1px solid #000;border-radius:1px;box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.12)}
 body.ppstd :is(#alarms,#annunGrid,#almGrid)>:is(.atile,.alm){display:flex !important;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;
   height:auto !important;min-width:0;padding:0 2px !important;margin:0 !important;overflow:hidden;white-space:normal !important;
-  word-spacing:100px;line-height:14px !important;font-size:11.5px !important;font-weight:400 !important;letter-spacing:.03em !important;
+  word-spacing:300px;line-height:14px !important;font-size:11.5px !important;font-weight:400 !important;letter-spacing:.03em !important;
   background:#a2a39b !important;color:#2b2d2b !important;border:0 !important;border-radius:0 !important;outline:0 !important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 9px rgba(0,0,0,.32) !important;text-shadow:0 1px 0 rgba(255,255,255,.32);
   font-family:var(--plate-font,inherit);animation:none}

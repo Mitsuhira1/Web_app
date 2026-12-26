@@ -136,6 +136,8 @@ svg text{font-family:"Power Panel Maru",Consolas,"Hiragino Kaku Gothic ProN","Yu
 <link rel="stylesheet" href="./gthtr300-tabs.css">
 <link rel="stylesheet" href="../css/pack.css">
 <link rel="stylesheet" href="../css/np-main.css">
+<link rel="stylesheet" href="../css/board4.css">
+<link rel="stylesheet" href="../css/mcr.css">
 <style>.marow{gap:6px;margin-top:5px;align-items:stretch}.marow .ma{height:172px}#cols>div:nth-child(3) .marow .ma{height:156px}
 .c8top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px}
 .c8rrs{display:flex;gap:8px;align-items:flex-start}.c8rrs .c8knobs{flex:1;min-width:0}.c8rrs .marow{margin-top:0;flex:none}
@@ -192,7 +194,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   <div class="c8top" style="margin-bottom:6px">
   <div class="panel">
    <div class="phead"><span class="t">炉心 (燃料 90 カラム)</span><span class="tagno">11-11</span></div>
-   <canvas id="coreMap" width="300" height="180"></canvas>
+   <div class="cmap" data-u="6"><canvas id="coreMap" width="300" height="180"></canvas></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:5px">
     <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
     <div><div class="lbl">周期 s</div><div class="dwin num" id="wPer">∞</div></div>
@@ -202,10 +204,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
    <div class="phead"><span class="t">制御棒 (挿入 %)</span><span class="tagno">13-01</span></div>
-   <div class="vstrip" style="margin-top:4px"><span class="lb">炉心側</span><div class="rodbar"><i id="barIn"></i></div></div>
+   <div class="vsg">
+   <div class="vstrip"><span class="lb">炉心側</span><div class="rodbar"><i id="barIn"></i></div></div>
    <div class="vstrip"><span class="lb">反射体側</span><div class="rodbar"><i id="barOut"></i></div></div>
    <div class="vstrip"><span class="lb">RSS</span><div class="rodbar"><i id="barRss"></i></div></div>
-   <div class="vstrip"><span class="lb">Xe</span><div class="rodbar"><i id="barXe"></i></div></div>
+   <div class="vstrip"><span class="lb">Xe</span><div class="rodbar"><i id="barXe"></i></div></div></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:auto;padding-top:6px">
     <div><div class="lbl">炉心側</div><div class="dwin num" data-cells="3" style="font-size:12.5px" id="wRIn">30</div></div>
     <div><div class="lbl">Xe 相対</div><div class="dwin num" style="font-size:12.5px" id="wXeG">1.00</div></div>
@@ -242,20 +245,19 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  <div>
   <div class="panel opsec">
    <div class="phead"><span class="t">インベントリ・バイパス</span><span class="tagno">22-01</span></div>
-   <div style="display:flex;gap:6px;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:6px;width:186px">
-    <div><div class="row"><span class="lbl">在庫量</span><div class="dwin num" style="width:52px;margin-left:auto" id="wInv">100</div><span class="lbl">%</span></div><div class="row"><button data-a="ivOff" id="bIvM">手動</button><button data-a="ivOn" id="bIvA">自動</button></div></div>
-    <div><div class="row"><span class="lbl">バイパス弁</span><div class="dwin num" style="width:52px;margin-left:auto" id="wBy">0</div><span class="lbl">%</span></div><div class="row"><button data-a="byOff" id="bByM">手動</button><button data-a="byOn" id="bByA">自動</button></div></div></div>
-   <div class="row marow"><div class="ma" data-ma="g10iv"></div><div class="ma" data-ma="g10by"></div></div></div>
+   <div class="pps-cells winb"><div><span class="lbl">在庫量 %</span><button data-a="ivOff" id="bIvM">手動</button><button data-a="ivOn" id="bIvA">自動</button><div class="dwin num" id="wInv">100</div></div><div><span class="lbl">バイパス弁 %</span><button data-a="byOff" id="bByM">手動</button><button data-a="byOn" id="bByA">自動</button><div class="dwin num" id="wBy">0</div></div></div>
+   <div class="row marow"><div class="ma" data-ma="g10iv"></div><div class="ma" data-ma="g10by"></div></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">前置冷却器・停止時冷却</span><span class="tagno">25-01</span></div>
-   <div class="row"><span class="lbl" style="width:64px">送風機</span><button data-a="fnUp" id="fnUp" class="grn">起動</button><button data-a="fnDn" id="fnDn">停止</button><span class="lbl">運転</span><div class="dwin num" data-cells="2" style="width:46px" id="wFan">4</div><span class="lbl">台</span><span class="lbl" style="margin-left:8px">SCS</span><button data-a="scsOff" id="scsOff">切</button><button data-a="scsOn" id="scsOn" class="grn">入</button><span class="lamp" id="scsLamp" hidden style="display:none"></span></div>
+   <div class="pps-cells"><div><span class="lbl">送風機</span><button data-a="fnUp" id="fnUp" class="grn">起動</button><button data-a="fnDn" id="fnDn">停止</button></div><div><span class="lbl">SCS</span><button data-a="scsOff" id="scsOff">切</button><button data-a="scsOn" id="scsOn" class="grn">入</button><span class="lamp" id="scsLamp" hidden style="display:none"></span></div></div>
+   <div class="vbox"><div class="vc"><span class="lbl pps-npl">運転</span><div class="dwin num" data-cells="2"><span id="wFan">4</span><small>台</small></div></div></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">ガスタービン発電機</span><span class="tagno">51-01</span><span class="nrun"><span class="dig" id="wRpm" data-cells="4">3600 <small>rpm</small></span></span></div>
    <div class="row c8tg" style="margin-bottom:3px;align-items:flex-end"><span class="lamp" id="tgLamp" hidden style="display:none"></span><button data-a="tgReset" id="tgReset" class="grn">GT 復帰</button><button data-a="tgTrip" id="tgTrip" class="drk">トリップ</button>
-    <div style="display:flex;gap:6px"><div class="row" style="flex-direction:column;gap:0"><span class="lbl">SFC</span><div class="row"><button data-a="sfcOff" id="sfcOff">切</button><button data-a="sfcOn" id="sfcOn">入</button><span class="lamp" id="sfcLamp" hidden style="display:none"></span></div></div>
-    <div class="row" style="flex-direction:column;gap:0"><span class="lbl">遮断器</span><div class="row"><span class="lamp" id="cbLamp" hidden style="display:none"></span><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">入</button></div></div></div></div>
+    <div class="pps-cells"><div><span class="lbl">SFC</span><button data-a="sfcOff" id="sfcOff">切</button><button data-a="sfcOn" id="sfcOn">入</button><span class="lamp" id="sfcLamp" hidden style="display:none"></span></div></div>
+    <span class="lamp" id="cbLamp" hidden style="display:none"></span><div class="pps-cells"><div><span class="lbl">遮断器</span><button data-a="cbOff" id="cbOff">切</button><button data-a="cbOn" id="cbOn" class="grn">入</button></div></div></div>
    <div class="row marow"><div class="ma" data-ma="g10ld"></div><div class="ma" data-ma="g10lr"></div></div>
   </div>
  </div>
@@ -267,11 +269,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">ヘリウム 圧力・流量</span><span class="tagno">22-10</span></div>
-  <div class="row"><span class="lbl">圧力</span><div class="dwin num" data-cells="3" style="width:84px" id="wP"><span id="wPN">7.00</span><small>MPa</small></div><span class="lbl">流量</span><div class="dwin num" data-cells="3" style="width:90px" id="wW"><span id="wWN">444</span><small>kg/s</small></div><span class="lbl">タンク</span><div class="dwin num" data-cells="3" style="width:74px" id="wTank"><span id="wTankN">50</span><small>%</small></div></div>
+  <div class="vbox"><div class="vc"><span class="lbl pps-npl">圧力</span><div class="dwin num" data-cells="3" id="wP"><span id="wPN">7.00</span><small>MPa</small></div></div><div class="vc"><span class="lbl pps-npl">流量</span><div class="dwin num" data-cells="3" id="wW"><span id="wWN">444</span><small>kg/s</small></div></div><div class="vc"><span class="lbl pps-npl">タンク</span><div class="dwin num" data-cells="3" id="wTank"><span id="wTankN">50</span><small>%</small></div></div></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">炉容器冷却系 VCS (受動)</span><span class="tagno">34-01</span></div>
-  <div class="row"><span class="lamp r"></span><span class="lbl">常時運転</span><span class="lbl" style="margin-left:8px">除熱</span><div class="dwin num" data-cells="3" style="width:82px" id="wVcs"><span id="wVcsN">0.6</span><small>MW</small></div></div>
+  <div class="bg"><span class="ln"><span class="lamp r"></span></span><span class="lbl">常時運転</span></div><div class="vbox"><div class="vc"><span class="lbl pps-npl">除熱</span><div class="dwin num" data-cells="3" id="wVcs"><span id="wVcsN">0.6</span><small>MW</small></div></div></div>
  </div>
 </div>
 </div>
@@ -281,10 +283,12 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <div id="recTab" class="pps-scope" style="display:none;height:724px"></div>
 <div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" id="diaWrap" style="height:100%;padding:0;background:#3f4448"></div></div>
 </div></main>
+<script src="../js/mcr.js"></script>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-en-mp.js"></script>
 <script src="../js/manuals.js"></script>
 <script src="../js/i18n-canvas.js"></script>
+<script src="../js/board4.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/manwin.js"></script>
@@ -328,6 +332,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="../js/edgemeter.js"></script>
 <script src="../js/pump-am.js"></script>
 <script src="../js/instr-sound.js"></script><script src="../js/ctl-plants.js"></script>
+<script src="./gthtr300-board.js"></script>
 <script src="../js/lang-lock.js"></script>
 </body>
 </html>

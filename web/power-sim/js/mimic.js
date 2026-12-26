@@ -16,6 +16,8 @@
   };
   var BG = "#d3d0c1", INK = "#1b1e1b", SEAM = "#a9a698";
   var TURB = "#9fb3bd";   // タービンの車室の色(盤の地と同じ色だと見分けにくいと言われた。2026-12-12。全号機の系統図・配管操作)
+  var MCR = window.PPMCR;   // 2〜10号機: 濃い灰の盤(js/mcr.js)
+  if (MCR) { C = MCR.C; BG = MCR.BG; INK = MCR.INK; SEAM = MCR.SEAM; TURB = MCR.TURB; }
   function P(pts) { return "M" + pts.map(function (p) { return p[0] + " " + p[1]; }).join(" L"); }
   function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
 
@@ -211,8 +213,9 @@
           return [7, H - 7].map(function (y) { return '<g transform="translate(' + q + " " + y + ')"><circle r="2.4" fill="' + SEAM + '"/><path d="M-1.7 0 H1.7" stroke="#5d625a" stroke-width=".8" transform="rotate(' + ((q * 7 + y) % 180) + ')"/></g>'; }).join("");
         }).join("");
       }).join("");
-      return '<svg class="mm-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><rect width="' + W + '" height="' + H + '" fill="' + BG + '"/>' + sv + screws
-        + (L.under || "") + (L.base + L.overPipe).replace(/@pipe(\d+)@/g, function (_, k) { return pipeSvg(+k); }) + L.gaps + L.over + L.arrows + L.tiles + L.top + "</svg>" + ov.join("");
+      var out = '<svg class="mm-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><rect width="' + W + '" height="' + H + '" fill="' + BG + '"/>' + sv + screws
+        + (L.under || "") + (L.base + L.overPipe).replace(/@pipe(\d+)@/g, function (_, k) { return pipeSvg(+k); }) + L.gaps + L.over + L.arrows + L.tiles + L.top + "</svg>";
+      return (MCR ? MCR.svg(out) : out) + ov.join("");
     };
     // 動く物をつかむ
     var E = null;
@@ -298,12 +301,13 @@
     var pa = cv.closest(".panel,.sect") || cv.parentElement, b = cv.closest(".tbox,.pp-rbox,#recCase,#recWrap"), m = cv.closest(".mrec");
     if (b) b.classList.add("lcdbox"); if (m) { m.classList.add("lcdrec"); if (m.clientHeight > 150) m.classList.add("lcdtall"); }
     if (pa) [].forEach.call(pa.querySelectorAll(".tleg,.recleg,.pp-rleg"), function (e) { e.classList.add("lcdleg"); });
+    if (MCR && pa) [].forEach.call(pa.querySelectorAll("label.lab>i"), function (e) { var c = /#\w{6}/.exec(e.getAttribute("style") || ""); if (c) { e.dataset.c0 = "rgb(" + rgb(c[0]).join(", ") + ")"; e.style.background = glow(c[0]); } });   // 選択の札も画面の線と同じ色
   }
   function names(cv, series) {
     var pa = cv.closest(".panel,.sect") || cv.parentElement, by = {};
     if (cv.closest(".t9one")) return [].map.call(cv.closest("#trend9").querySelectorAll(".t9l"), function (e) { return e.textContent.trim(); });
     [].forEach.call(pa.querySelectorAll(".tleg i,.pp-rleg i,.mtpick i,.pensel i,.recleg i,.recleg span,span.recleg"), function (e) {
-      var isI = e.tagName === "I", col = isI ? e.style.backgroundColor : e.style.color; if (!col || by[col]) return;
+      var isI = e.tagName === "I", col = isI ? e.dataset.c0 || e.style.backgroundColor : e.style.color; if (!col || by[col]) return;
       var t = (isI ? e.parentElement.textContent.slice(e.textContent.length) : e.textContent).replace(/[■―]/g, "").trim(); if (t) by[col] = t;
     });
     return series.map(function (s) {
@@ -388,12 +392,14 @@
   }
   /* 各盤の記録計(hist = 記録の配列、series = [{label,lo,hi,unit,color,get}])を、同じトレンド表示で描く */
   function trend(cv, hist, series, span, tk) {
-    if (!cv || !cv.clientWidth) return;
+    if (!cv) return;
+    cv._re = function () { trend(cv, hist, series, span, tk); };   // 盤を並べ直した時に、新しい大きさで描き直す(js/board4.js)
+    if (!cv.clientWidth) return;
     setup(cv);
     if (!cv.clientHeight) return;
     var W = cv.clientWidth * 2, H = cv.clientHeight * 2;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    if (window.PPPut && PPPut.same(cv, ["trd", document.documentElement.getAttribute("data-plang"), hist.length, hist[0], hist[hist.length - 1], series.map(function (q) { return [q.label, q.color, q.lo, q.hi, q.max, q.unit].join(); }).join(";")])) return;
+    if (window.PPPut && PPPut.same(cv, ["trd", W, H, document.documentElement.getAttribute("data-plang"), hist.length, hist[0], hist[hist.length - 1], series.map(function (q) { return [q.label, q.color, q.lo, q.hi, q.max, q.unit].join(); }).join(";")])) return;
     var rows = series.map(function (q, i) { return [i, q.label || "", q.lo != null ? q.lo : 0, q.hi != null ? q.hi : q.max != null ? q.max : 100, q.color, q.unit || ""]; });
     paper(cv, rows, hist.map(function (p) { return { t: p[tk || "t"], v: series.map(function (q) { var v = q.get(p); return typeof v === "number" ? v : NaN; }) }; }), span || 900);
   }
@@ -412,5 +418,11 @@
       if (crew) { c.setAttribute("data-vcmd", "crew"); c.setAttribute("data-vid", crew.v); } else { c.removeAttribute("data-vcmd"); c.removeAttribute("data-vid"); }
     }
   };
-  window.PPMimic = Mimic; window.PPMimic.C = C; window.PPMimic.Noise = Noise; window.PPMimic.Recorder = Recorder; window.PPMimic.trend = trend;
+  window.PPMimic = Mimic; window.PPMimic.C = C;
+  // 模式板を箱に収まる大きさにして、真ん中に置く(箱の高さが決まっている盤でも、図が切れない)
+  window.PPMimic.fit = function (host, inner, W, H) {
+    var w = host.clientWidth, h = host.clientHeight, k = w / W; if (h && h / H < k * .99) k = h / H;
+    inner.style.transform = "scale(" + k.toFixed(4) + ")"; inner.style.left = Math.max(0, (w - W * k) / 2).toFixed(1) + "px"; inner.style.top = Math.max(0, (h - H * k) / 2).toFixed(1) + "px";
+    if (host.style.backgroundColor === "") host.style.backgroundColor = BG;
+  }; window.PPMimic.Noise = Noise; window.PPMimic.Recorder = Recorder; window.PPMimic.trend = trend;
 })();

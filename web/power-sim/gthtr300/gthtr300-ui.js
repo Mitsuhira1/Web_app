@@ -4,8 +4,8 @@
   var DUM = document.createElement('div'); DUM.appendChild(document.createTextNode(''));
   var $ = function (id) { return document.getElementById(id) || DUM; };
   function fmt(v, d) { var n = isFinite(v) ? v : 0; if (Math.abs(n) < 0.5 * Math.pow(10, -(d || 0))) n = 0; return PPPut.F(d || 0).format(n); }
-  function hms(t) { t = Math.floor(t || 0); return [t / 3600 | 0, (t / 60 | 0) % 60, t % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':'); }
-  var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return q && /^(rated|hotStandby|hotZero|cold)$/.test(q) ? q : 'rated'; })(), sim = E.createSimulator(icId), rate = 1, hist = [], simT = 0;
+  function hms(t) { t = Math.max(0, Math.floor(t || 0)); return [t / 3600 | 0, (t / 60 | 0) % 60, t % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':'); }
+  var icId = (function () { var q = new URLSearchParams(location.search).get('ic'); return /^(hotStandby|hotZero)$/.test(q) ? 'hotStandby' : q === 'cold' ? q : 'rated'; })(), sim = E.createSimulator(icId), rate = 1, hist = [], simT = 0;
   window.gthtrSim = function () { return sim; };
   window.gthtrFmt = fmt; window.gthtrHms = hms;
 
@@ -91,6 +91,7 @@
     b.onclick = function () {
       document.querySelectorAll('#tabs .tabbtn').forEach(function (x) { x.classList.toggle('on', x === b); });
       VIEWS.forEach(function (v) { $(v + 'Tab').style.display = v === b.dataset.view ? '' : 'none'; });
+      if (window.PPBoard4 && PPBoard4.on()) PPBoard4.show(b.dataset.view);
     };
   });
 
@@ -153,7 +154,7 @@
     if ($('wRIn') !== DUM) PPPut.T($('wRIn'), fmt(g.rodIn * 100));
     if ($('wXeG') !== DUM) PPPut.T($('wXeG'), fmt(g.xeRel, 2));
     PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>'));
-    if ($('mainTab').style.display !== 'none') { drawCore(g); drawRec(); }
+    if (PPBoard4.seen('mainTab')) { drawCore(g); drawRec(); }
   }
   var acc = 0, last = performance.now();
   function loop(now) {
@@ -173,6 +174,7 @@ window.gthtrReset = function () {};
 (function () {
   if (!window.PPSMA) return;
   PPSMA.sim(function () { return window.gthtrSim && window.gthtrSim(); });
+  PPPut.blockSound(window.gthtrSim);
   PPSMA.opt({ dig: 'dwin num' });
   PPSMA.add({ id: 'g10to', kind: 'sp', name: '炉出口温度 設定', tag: '13-12', lo: 400, hi: 860, labels: [400, 630, 860], unit: '℃', dec: 0, cells: 4,
     sp: function (s) { return s.tOutSet; }, pv: function (s) { return s.getState().tCoreOut; },

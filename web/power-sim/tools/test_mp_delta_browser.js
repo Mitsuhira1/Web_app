@@ -56,8 +56,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       const app = document.querySelector("#simStage > #app, #simStage > #panel, #simStage > #board") || document.querySelector("#app");
       const cands = [...app.querySelectorAll(".dig, button, .dial, canvas, .bar")].filter(e => { const r = e.getBoundingClientRect(); if (!(r.width > 20 && r.height > 12 && r.top > 120 && r.bottom < innerHeight - 20)) return false; const t = document.elementFromPoint(r.left + r.width * 0.3, r.top + r.height * 0.6); return t && e.contains(t); });
       const e = cands[Math.floor(cands.length / 2)]; const r = e.getBoundingClientRect();
-      e.setAttribute("data-t-pick", "1");
-      return { x: r.left + r.width * 0.3, y: r.top + r.height * 0.6 };
+      /* 比べるのは、指した所にある一番内側の部品(窓の中の数字など)。窓の幅は画面の縦横比で変わり、数字は右寄せなので、窓全体の割合では同じ数字の上でもずれる(2026-12-24)。外側の部品(窓・ボタン)の中にあることも確かめる */
+      const x = r.left + r.width * 0.3, y = r.top + r.height * 0.6, t = document.elementFromPoint(x, y), q = t.getBoundingClientRect();
+      t.setAttribute("data-t-pick", "1"); e.setAttribute("data-t-out", "1");
+      return { x, y, fx: (x - q.left) / q.width, fy: (y - q.top) / q.height };
     });
     await host.mouse.move(pick.x - 5, pick.y - 5); await host.mouse.move(pick.x, pick.y, { steps: 3 });
     await wait(900);
@@ -67,14 +69,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(c.style.transform); if (!m) return null;
       return { x: lr.left + (+m[1]) * sc, y: lr.top + (+m[2]) * sc, vw: c.querySelector(".vw").textContent };
     });
-    const target = await host.evaluate(() => { const e = document.querySelector("[data-t-pick]"); const segs = []; let x = e; while (x && !x.id) { segs.unshift([...x.parentElement.children].indexOf(x) + "." + x.tagName.toLowerCase()); x = x.parentElement; } return x.id + (segs.length ? "|" + segs.join("|") : ""); });
+    const pathOf = sel => host.evaluate(sel => { const e = document.querySelector(sel); const segs = []; let x = e; while (x && !x.id) { segs.unshift([...x.parentElement.children].indexOf(x) + "." + x.tagName.toLowerCase()); x = x.parentElement; } return x.id + (segs.length ? "|" + segs.join("|") : ""); }, sel);
+    const target = await pathOf("[data-t-pick]"), outer = await pathOf("[data-t-out]");
+    const inOuter = p => guest.evaluate(([a, p]) => {
+      const parts = a.split("|"); let e = document.getElementById(parts[0]);
+      for (const s of parts.slice(1)) { const [i] = s.split("."); e = e && e.children[+i]; }
+      const r = e.getBoundingClientRect(); return p.x >= r.left - 1 && p.x <= r.right + 1 && p.y >= r.top - 1 && p.y <= r.bottom + 1;
+    }, [outer, p]);
     const where = cur && await guest.evaluate(([a, p]) => {
       const parts = a.split("|"); let e = document.getElementById(parts[0]);
       for (const s of parts.slice(1)) { const [i] = s.split("."); e = e && e.children[+i]; }
       if (!e) return null; const r = e.getBoundingClientRect();
       return { fx: (p.x - r.left) / r.width, fy: (p.y - r.top) / r.height };
     }, [target, cur]);
-    ok(!!where && Math.abs(where.fx - 0.3) < 0.08 && Math.abs(where.fy - 0.6) < 0.15, `[${plant}] 画面の大きさが違っても、ゲストのカーソルは同じ部品の同じ所 (${where ? where.fx.toFixed(2) + "," + where.fy.toFixed(2) : "なし"} / 0.30,0.60)`);
+    ok(!!where && Math.abs(where.fx - pick.fx) < 0.08 && Math.abs(where.fy - pick.fy) < 0.15 && await inOuter(cur), `[${plant}] 画面の大きさが違っても、ゲストのカーソルは同じ部品の同じ所 (${where ? where.fx.toFixed(2) + "," + where.fy.toFixed(2) : "なし"} / ${pick.fx.toFixed(2)},${pick.fy.toFixed(2)})`);
     /* ゲストが盤を拡大・移動しても、カーソルは同じ部品の同じ所(2026-12-12 盤の拡大・縮小を足した) */
     if (where) {
       await guest.evaluate(([a]) => {
@@ -95,7 +103,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
         for (const s of parts.slice(1)) { const [i] = s.split("."); e = e && e.children[+i]; }
         const r = e.getBoundingClientRect(); return { fx: (p.x - r.left) / r.width, fy: (p.y - r.top) / r.height };
       }, [target, cur2]);
-      ok(!!where2 && Math.abs(where2.fx - 0.3) < 0.08 && Math.abs(where2.fy - 0.6) < 0.15, `[${plant}] ゲストが盤を 2.5 倍に拡大・移動しても、カーソルは同じ部品の同じ所 (${where2 ? where2.fx.toFixed(2) + "," + where2.fy.toFixed(2) : "なし"})`);
+      ok(!!where2 && Math.abs(where2.fx - pick.fx) < 0.08 && Math.abs(where2.fy - pick.fy) < 0.15 && await inOuter(cur2), `[${plant}] ゲストが盤を 2.5 倍に拡大・移動しても、カーソルは同じ部品の同じ所 (${where2 ? where2.fx.toFixed(2) + "," + where2.fy.toFixed(2) : "なし"})`);
       await guest.evaluate(() => PPSViewport.resetZoom());
     }
     ok(errs.length === 0, `[${plant}] ページの例外なし ${errs.slice(0, 2).join(" / ")}`);

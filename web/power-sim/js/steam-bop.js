@@ -302,6 +302,7 @@
     sim.millTripN = coal.mills.filter(function (ml) { return ml.trip && !ml.run; }).length;
     if (sim.burning && sim.millsRunning !== activeMills + nTr) sim.setMillsRunning(activeMills + nTr);
     sim.flameByp = this._bypFlag('flame') || this._bypFlag('mft');
+    sim.purgeByp = this._bypFlag('purge'); sim.mftByp = this._bypFlag('mft');
     sim.drainOpen = !!tb.drainOpen;
     // 固定子冷却が止まったまま大きな出力を続けられない: 25% までランバックし、間に合わなければタービントリップ
     sim.extCapMW = !this.statorCoolOn && sim.synchronized ? 150 : null;
@@ -501,6 +502,12 @@
     aq.fgd.gypsumTph = st.burning ? (aq.fgd.soxInPpm * fgdEff * loadF * 0.019) : 0;
 
     aq.envPenaltyActive = st.burning && (aq.scr.noxOutPpm > 45 || aq.fgd.soxOutPpm > 25 || aq.esp.dustOutMgM3 > 10);
+    // 排ガス規制 保護: 規制値を超えたまま 5 分続くと、戻るまで負荷を 1 分に 10 MW で下げる (下限は定格の 50 %。時間と速さは推定)
+    this.envS = aq.envPenaltyActive && st.synchronized && !this._bypFlag('aqcs') ? (this.envS || 0) + dt : 0;
+    if (this.envS > 300 && (sim.envCapMW != null || st.grossMW > 300)) {
+      if (sim.envCapMW == null) { sim.envCapMW = st.grossMW; this._maint.pushMsg('排ガス 規制値超過 5 分継続: 負荷 降下 (排ガス規制 保護)', this.t); }
+      sim.envCapMW = Math.max(300, sim.envCapMW - dt / 6);
+    } else sim.envCapMW = null;
 
     // 7. 収支・保守・警報履歴・スナップショット
     var chemRate = (aq.scr.nh3ValvePct * 0.8) + (aq.fgd.limeFeedPct * 0.9) + (aq.envPenaltyActive ? 450 : 0);

@@ -524,7 +524,7 @@
     if (this._safetyValve) this.steamP = Math.max(15.0, this.steamP - 1.1 * d.steamFlowRated * this.steamP / 16 / 120 * h);
     // --- タービン発電機
     this.tv += clamp(this.tvTarget - this.tv, -0.3 * h, 0.03 * h); if (this.tvTarget < this.tv - 0.001 && !this.tgTripped) this.tv += clamp(this.tvTarget - this.tv, -0.02 * h, 0);
-    var Pmech = tvFlow * 1.02 * (1 - clamp((490 - this.steamT) * 0.0008, 0, 0.3));   // MW (定格 876 kg/s → 発電端 880 MW)
+    var Pmech = tvFlow * 1.0375 * (1 - clamp((490 - this.steamT) * 0.0008, 0, 0.3));   // MW (定格の熱で 863 kg/s・加減弁 ほぼ全開 → 発電端 880 MW。係数は熱収支に合わせた)
     if (this.brk) {
       this.rpm = 3000; this.elec = Math.max(0, Pmech * 0.985);
       if (!this.tgTripped) {                                    // 出力調節。主蒸気圧が 13.2 MPa を切ると、圧力を守って弁の上限を下げる (前圧調整。12.0 MPa で全閉)

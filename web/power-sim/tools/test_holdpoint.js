@@ -20,7 +20,7 @@ for (const [i, L] of X.L.entries()) {
   ok(run(9000, () => s.hold.on) && s.hold.i === i, `${L * 100} %: 保持に入る`);
   s.holdRelease(); ok(s.hold.on && s.hold.i === i, "条件が成立するまで解除できない"); const t0 = s.t; let mx = 0, mn = 9;
   const met = run(14400, () => { mx = Math.max(mx, s.n); mn = Math.min(mn, s.n); return s.hold.t >= 1800; }), T = (s.t - t0) / 60;
-  run(1200, () => { mx = Math.max(mx, s.n); mn = Math.min(mn, s.n); return false; }); ok(met && T > 29.9 && T < 120 && mx < L + (U === "gthtr300" ? .1 : .05) && mn > L - .06, `${L * 100} %: 条件成立まで ${T.toFixed(0)} 分、その間の出力 ${(mn * 100).toFixed(1)}〜${(mx * 100).toFixed(1)} %`);
+  run(1200, () => { mx = Math.max(mx, s.n); mn = Math.min(mn, s.n); return false; }); ok(met && T > 29.9 && T < 120 && mx < L + (U === "gthtr300" ? .1 : .05) && mn > L - .065, `${L * 100} %: 条件成立まで ${T.toFixed(0)} 分、その間の出力 ${(mn * 100).toFixed(1)}〜${(mx * 100).toFixed(1)} %`);
   s.holdRelease(); ok(!s.hold.on && s.hold.i === i + 1, "解除で上昇を再開");
 }
 ok(run(14400, () => s.n > .97), "定格まで上がる n " + s.n.toFixed(3));

@@ -861,7 +861,7 @@
     }
     // 一次冷却材流量低 (P-8 以上は 1 ループ、P-7 以上は 2 ループの流量低でトリップ)
     this._alarm('RCS_FLOW_LOW', this.flowFrac < 0.90 && this.n > 0.10, '一次冷却材流量低');
-    if (!this.scramActive && ((this.flowFrac < 0.90 && this.n > 0.48) || (this.flowFrac < 0.65 && this.n > 0.10))) {
+    if (!this.scramActive && !this.flowByp && ((this.flowFrac < 0.90 && this.n > 0.48) || (this.flowFrac < 0.65 && this.n > 0.10))) {
       this._event('AUTO_SCRAM', '一次冷却材流量低による自動スクラム');
       this.az5();
     }
@@ -962,7 +962,7 @@
       pressurizerLevelFrac: this.pressurizerLevelFrac, pressurizerHeaterFrac: this.pzrHeaterFrac, pressurizerSprayFrac: this.pzrSprayFrac,
       sgPressureMPa: this.sgPressureMPa, sgTempC: saturationTempC(this.sgPressureMPa),
       sgLevelFrac: this.sgMassKg / d.sgInventoryRatedKg,
-      pv: this.pvSnap ? this.pvSnap() : {}, arvAuto: this.arvAuto, arvPos: this.arvPos, arvFlowFrac: this.arvFlowFrac || 0, porvFlow: this.porvFlow || 0, porvAutoOpen: !!this.porvAutoOpen, mfwRun: (this.mfwRun || [true, true]).slice(),
+      pv: this.pvSnap ? this.pvSnap() : {}, arvAuto: this.arvAuto, arvPos: this.arvPos, arvFlowFrac: this.arvFlowFrac || 0, porvFlow: this.porvFlow || 0, porvAutoOpen: !!this.porvAutoOpen, mfwRun: (this.mfwRun || this.mfwCmd).slice(),
       steamFlowFrac: this.steamFlowFrac, feedFlowFrac: this.feedFlowFrac, afwFlowFrac: this.afwFlowFrac || 0, feedAuto: this.feedAuto,
       sgLevelMaxFrac: this.sgLevelMaxFrac != null ? this.sgLevelMaxFrac : this.sgMassKg / d.sgInventoryRatedKg, p14: !!this.p14, mslWaterKg: this.mslWaterKg || 0, sgSpillKgS: this.sgSpillKgS || 0, afwTsWet: !!this.afwTsWet,
       turbineValve: this.turbineValve, turbineTripped: this.turbineTripped, breakerClosed: this.breakerClosed, tgSpeedFrac: this.tgSpeedFrac, tgRoll: this.tgRoll, steamDumpFrac: this.dumpFrac || 0,

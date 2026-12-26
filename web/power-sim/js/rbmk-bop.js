@@ -1811,7 +1811,7 @@
   var api = {
     create: function (sim, icId, opts) { return new BOP(sim, icId, opts); },
     restore: restore, alarmsOf: alarmsOf, eqName: eqName, VF: VF, STROKE: STROKE,
-    GRID_N: GRID_N, B_LIMIT: B_LIMIT, HOLDS: HOLDS, REPAIR_LIST: REPAIR_LIST, EQUIP: EQUIP, ROLES: ROLES, PRICE: PRICE, F: F
+    BOP: BOP, GRID_N: GRID_N, B_LIMIT: B_LIMIT, HOLDS: HOLDS, REPAIR_LIST: REPAIR_LIST, EQUIP: EQUIP, ROLES: ROLES, PRICE: PRICE, F: F
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.RbmkBOP = api;

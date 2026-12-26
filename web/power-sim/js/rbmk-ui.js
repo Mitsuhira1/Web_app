@@ -217,7 +217,7 @@ function viewMap(s,bs){
     O.suOn=su.on;O.suOff=!su.on;O.suHold=!!(su.hold&&su.hold.active);O.suDev=!!su.dev;O.suAuto=!!su.autoOk;
     var cmv=function(v){return v==null?'----':fmt(v,0)};
     V.suEcpRef=cmv(su.ecpRefCm);V.suEcpNow=cmv(su.ecpNowCm);V.suPred=cmv(su.predCm);
-    V.suInvM=su.invM==null?'-.---':Math.min(su.invM,9.999).toFixed(3);
+    V.suInvM=su.invM==null?'----':Math.min(su.invM,9.999).toFixed(3);
     V.suHoldT=su.hold&&su.hold.active?fmt(Math.min(su.hold.stableT,su.hold.need),0):'--';
   }
   O.ilHold=(s.rodBlockWhy||[]).indexOf('HOLD')>=0;
@@ -362,7 +362,7 @@ function render(s,bs,view,pumps){
   if(prevN&&s.t>prevN.t+0.5){var r=(s.powerFrac-prevN.n)/(s.t-prevN.t)/Math.max(prevN.n,1e-9)*100;nRate=nRate*0.7+r*0.3;prevN={t:s.t,n:s.powerFrac}}
   else if(!prevN||s.t<prevN.t){prevN={t:s.t,n:s.powerFrac};nRate=0}
   paint(s,bs);
-  if(view==='fuel')drawFuel(bs,false);
+  if($('#fuelCore').offsetWidth)drawFuel(bs,false);   // 炉心の図は、出ている時だけ描く
 }
 function reset(){sel=-1;prevN=null;nRate=0;selRep=null;selEq=null}
 

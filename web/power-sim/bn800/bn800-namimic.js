@@ -8,9 +8,9 @@
   var MP = null, MS = null;
   function buildPri() {
     var m = PPMimic(W, H), p = m.pipe, tag = function (t, x, y, c) { m.tag(t, x, y, c); };
-    m.box(8, 14, 464, 204, "#c8c5b5", 2.5); tag("原子炉容器 (プール型)", 14, 2);
+    m.under('<rect x="8" y="14" width="464" height="204" fill="#c8c5b5" stroke="' + (window.PPMCR ? PPMCR.INK : "#141614") + '" stroke-width="2.5"/>'); /* 容器は配管より下に描く(上に描くと中の配管が隠れる) */ tag("原子炉容器 (プール型)", 14, 2);
     m.raw('<rect x="16" y="22" width="448" height="14" fill="#d9d6c6" stroke="#141614" stroke-width="1"/>'); tag("カバーガス Ar", 392, 24);
-    m.box(40, 90, 80, 90, "#e8d29a", 2); tag("炉心", 66, 130);
+    m.box(40, 90, 80, 90, window.PPMCR ? "#7a4a1c" : "#e8d29a", 2); tag("炉心", 66, 130);
     p([[80, 90], [80, 52], [200, 52]], NA1, 7, false, [[1, 0.5]]); tag("上部プレナム (高温 Na)", 90, 62);
     for (var i = 0; i < 3; i++) {
       var y = 62 + i * 52;
@@ -19,7 +19,7 @@
       p([[310, y + 2], [360, y + 2]], NA1C, 5);
       m.pump(372, y + 2, 11, "r"); tag("ГЦН-1-" + (i + 1), 388, y - 16);
       p([[383, y + 2], [440, y + 2], [440, 196]], NA1C, 5);
-      p([[452, y - 6], [470, y - 6]], NA2, 3); 
+      p([[293, y - 10], [293, y - 20], [478, y - 20]], NA2, 3);   // 2 次 Na: IHX から容器の外へ
     }
     p([[440, 196], [80, 196], [80, 180]], NA1C, 7, false, [[1, 0.5]]); tag("圧力プレナム (低温 Na)", 180, 200);
     tag("2 次 Na", 470, 6, "ra");
@@ -45,7 +45,7 @@
   function mount(sel, build) {
     var host = document.querySelector(sel); if (!host) return null;
     host.innerHTML = '<div class="mm"></div>'; var inner = host.firstChild, m = build(); inner.innerHTML = m.html(); m.bind(inner);
-    var fit = function () { var k = host.clientWidth / W; if (k) inner.style.transform = "scale(" + k.toFixed(4) + ")"; };
+    var fit = function () { if (host.clientWidth) PPMimic.fit(host, inner, W, H); };
     fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(host);
     return m;
   }

@@ -261,7 +261,7 @@
       var raw = null;
       try { raw = localStorage.getItem(SAVE_KEY + i); } catch (e) {}
       var meta = '空き';
-      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '保存済'; } }
+      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '読込不可 (壊れた保存)'; } }
       var div = document.createElement('div');
       div.className = 'saveslot';
       div.innerHTML = '<span class="sn">枠 ' + (i + 1) + '</span><span class="st">' + meta + '</span>'
@@ -414,7 +414,8 @@
         var lslot = +ld.dataset.load, raw = null;
         try { raw = localStorage.getItem(SAVE_KEY + lslot); } catch (err) {}
         if (!raw) { showNotice('枠 ' + (lslot + 1) + ' は空きです'); return; }
-        var obj = JSON.parse(raw);
+        var obj = null; try { obj = JSON.parse(raw); } catch (err) {}
+        if (!obj || !PPBopCommon.checkSave(obj.data, bop.serialize())) { var stx = ld.parentNode.parentNode.querySelector('.st'); if (stx) stx.textContent = '読込不可 (壊れた保存)'; showNotice('枠 ' + (lslot + 1) + ' は壊れていて読み込めません'); return; }
         if (bop.restore(obj.data)) {
           hist = []; hillTrail = []; lastHistT = -99;
           if (sm) sm.classList.remove('act');
@@ -543,8 +544,8 @@
       }
     }
 
-    if (activeView === 'main' || activeView === 'dia') return;
-    var viewEl = $('#view-' + activeView);
+    if (activeView === 'dia') return;
+    var viewEl = $('#views');   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
     if (!viewEl) return;
 
     var B = global.HydroBOP;
@@ -670,7 +671,7 @@
       }
     });
 
-    if (activeView === 'waterway') {
+    if (PPBoard4.seen('view-waterway')) {
       if (global.HydroWaterMimic) HydroWaterMimic.update(bs);
       var pstb = $('#psTblBody');
       if (pstb) {
@@ -686,7 +687,7 @@
       drawHillChart(bs);
     }
 
-    if (activeView === 'units') {
+    if (PPBoard4.seen('view-units')) {
       var utb = $('#unitSpecBody');
       if (utb) {
         PPPut.H(utb, us.map(function (u) {
@@ -702,7 +703,7 @@
       }
     }
 
-    if (activeView === 'units') {
+    if (PPBoard4.seen('view-units')) {
       if (global.PPDial) {
         PPDial.set('dHydHz', genHz);
         PPDial.set('dHydKv', busKv);
@@ -712,7 +713,7 @@
       if (nd) nd.setAttribute('transform', 'rotate(' + (st.syncPhaseDeg || 0).toFixed(1) + ' 50 50)');
     }
 
-    if (activeView === 'aux') {
+    if (PPBoard4.seen('view-aux')) {
       var activeS = AUX_TRENDS.filter(function (x) { return auxTrendOn[x.k]; });
       drawTrend($('#trendAuxC'), activeS.length ? activeS : [AUX_TRENDS[0]]);
       renderMaintenance(bs);

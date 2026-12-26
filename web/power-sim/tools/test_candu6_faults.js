@@ -66,7 +66,7 @@ async function ui(part) {
   ok(await p.evaluate(() => [...document.querySelectorAll('#alarms .atile')].some(e => /blink/.test(e.className))), '86 確認前の警報の窓に点滅の印がある');
   await open('rated'); await adv(50); await act('cp-stop-1'); await act('cp-stop-2'); await adv(1000); ok(await g('feedPumps') === 0 && await g('sds1Tripped'), '82 復水ポンプを全部止めると、脱気器が下がって給水が止まり SDS1', await g('sds1Cause'));
   // 79
-  await tab('saf'); await p.waitForTimeout(400); const lit = await p.evaluate(() => ['a0L', 'a1L', 'a2L', 'a4L', 'a5L', 'a6L', 'a7L'].filter(k => document.querySelector('#safTab [data-bo="' + k + '"]').classList.contains('on')).join()); ok(lit === 'a5L', '79 作動させた信号だけが点く', lit);
+  await tab('nis'); await p.waitForTimeout(400); const lit = await p.evaluate(() => ['a0L', 'a1L', 'a2L', 'a4L', 'a5L', 'a6L', 'a7L'].filter(k => document.querySelector('#safTab [data-bo="' + k + '"]').classList.contains('on')).join()); ok(lit === 'a5L', '79 作動させた信号だけが点く', lit);
   }
   if (part !== 1) {
   // 84
@@ -76,7 +76,7 @@ async function ui(part) {
   ok(await p.evaluate(() => { const m = __c8bop.M; return !m.lube.run && !m.avr && !__c8bop.fc.state.cond.cw.some(c => c.run) && !candu6Sim().cwOn && candu6Sim().avrOk === false; }), '86 冷態を選ぶと補機も止まった状態');
   await act('slot-load-3'); await p.waitForTimeout(400); ok(await p.evaluate(() => { const m = __c8bop.M; return m.lube.run && !m.gland.run && __c8bop.fc.state.mu[0].run && candu6Sim().n > 0.3; }), '86 読込で補機の状態も戻る');
   // 80・81 ボタン
-  await open('cold'); await tab('saf'); await p.waitForTimeout(300); ok(/\bon\b/.test(await on('saf', 'gssS')), '80 冷態は「投入」が点く'); await p.click('#safTab [data-bact="gss-rel"]'); await p.waitForTimeout(400); ok(/blink/.test(await on('saf', 'gssR')), '80 解除の途中は「解除」が点滅');
+  await open('cold'); await tab('pri'); await p.waitForTimeout(300); ok(/\bon\b/.test(await on('saf', 'gssS')), '80 冷態は「投入」が点く'); await p.click('#safTab [data-bact="gss-rel"]'); await p.waitForTimeout(400); ok(/blink/.test(await on('saf', 'gssR')), '80 解除の途中は「解除」が点滅');
   await p.evaluate(() => { candu6Sim().modPoison = 0.5; });   // 解除の途中。1 に近いままだと、確かめる前に投入が終わることがある
   await p.click('#safTab [data-bact="gss-set"]'); await p.waitForTimeout(400); ok(/blink/.test(await on('saf', 'gssS')) && /\bon\b/.test(await on('saf', 'poiOn')), '80 投入の途中は「投入」が点滅し、毒物の添加が入る'); await p.click('#safTab [data-bact="poi-off"]'); await p.waitForTimeout(400); ok(/\bon\b/.test(await on('saf', 'poiOff')), '81 毒物の添加を止められる');
   // 冷態からの復水系: 復水ポンプが空引きで止まらない

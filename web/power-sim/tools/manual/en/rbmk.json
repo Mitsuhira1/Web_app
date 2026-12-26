@@ -1794,5 +1794,19 @@
 "5 ℃/min 超（蒸気との差 30 ℃ 超）": "Above 5 ℃/min (more than 30 ℃ below steam)",
 "暖管バイパス弁（51-21）の「閉」を押して絞り、4 ℃/min 未満にする。": "Press \"CLOSE\" of the warm-up bypass valve (51-21) to throttle it below 4 ℃/min.",
 "図 9　系統盤の配管操作（主蒸気）": "Fig. 9  Piping operation on the system panel (main steam)",
-"計装空気・弁・主蒸気管の警報を加えた。": "Added the instrument air, valve and main steam line alarms."
+"計装空気・弁・主蒸気管の警報を加えた。": "Added the instrument air, valve and main steam line alarms.",
+"炉心図、中性子計、棒位置、警報、指示計、制御棒、主循環ポンプ、タービン発電機、給水ポンプ、分離器 水位制御、脱気器、ECCS、停止時冷却、炉ドレン、AZ-5": "Core map, neutron monitors, rod positions, alarms, indicators, control rods, main circulation pumps, turbine generator, feed pumps, separator level control, deaerator, ECCS, shutdown cooling, reactor drain, AZ-5",
+"炉心・核計装": "CORE / NUC INST",
+"燃料チャンネル、燃料監視、燃料交換機、起動・中間・出力レンジ、物理起動（1/M・ECP）、引抜阻止、局所中性子束、局所自動制御、記録計": "Fuel channels, fuel monitor, refueling machine, source, intermediate and power ranges, physics startup (1/M, ECP), rod block, local neutron flux, local auto control, recorders",
+"給水・タービン": "FEED / TURBINE",
+"復水貯蔵タンク、純水、ホットウェル、復水ポンプ、復水浄化、出力調整、タービン補機、昇速制御、振動・伸び差、発電機、復水器、主蒸気ダンプ、カバーガス、記録計": "Condensate storage tanks, demineralized water, hotwell, condensate pumps, polishers, power adjustment, turbine auxiliaries, speed control, vibration and expansion, generator, condenser, steam dump, cover gas, recorders",
+"記録計、現場報告、修理・交換、収支、インターロック（65-01）、HEPA フィルタ、警報履歴": "Recorder, field reports, repair and replacement, budget, interlocks (65-01), HEPA filter, alarm history",
+"図 2　炉心・核計装": "Fig. 2  CORE / NUC INST",
+"図 3　給水・タービン": "Fig. 3  FEED / TURBINE",
+"図 4　系統盤（全体監視）": "Fig. 4  SYSTEMS (overview)",
+"図 5　記録・保守": "Fig. 5  RECORDS / MAINT",
+"図 6　系統盤の配管操作（主蒸気）": "Fig. 6  Piping operation on the system panel (main steam)",
+"チャンネルを選ぶ（炉心・核計装）": "Select a channel (CORE / NUC INST)",
+"炉心・核計装（11-21・11-31・11-41）で「故障」の灯が点いた検出器を記録する。": "On CORE / NUC INST (11-21, 11-31, 11-41) record the detector with FAILURE lit.",
+"不規則な「ピッ」は中性子の計数音で、中性子が増えると速くなる。「炉心・核計装」の「計数音」で、検出器と分周（何カウントに 1 回鳴らすか）を選ぶ。警報ではない。": "The irregular beep is the neutron count sound. It becomes faster as neutrons increase. COUNT AUDIO on CORE / NUC INST selects the detector and the divider (how many counts make 1 beep). It is not an alarm."
 }

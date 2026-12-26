@@ -91,6 +91,13 @@
    *   実物の指針は目盛板に密着して動くため、ずれ落ちる影は付けない。設定側は溝の中の三角ではなく目盛に対向する第 2 の指針で、
    *   色も測定(赤)と区別する(山武式に緑)。溝と軸は測定・設定で別々に持ち、1 本の溝の上で重ならないようにする
    *   (共用すると軸同士が重なって浮いて見えるため)。 */
+  /* 2〜10号機(js/mcr.js): 目盛板を表示器の黒に、目盛を水色、測定の指針を黄緑、設定の指針を橙にする */
+  var DARK = { "#c9c7b8": "#050706", "#ebe9df": "#050706", "#f5f4ec": "#050706", "#e8e6da": "#050706", "#c3c1b2": "#050706", "#171714": "#6fdbe8", "#4a4a44": "#7df0a2",
+    "#a7aeb1": "#123323", "#dde3e5": "#123323", "#bcc3c6": "#123323", "#9aa1a4": "#123323", "#6f7477": "#2f7a4d", "#5a5a52": "#050706", "#b9b7aa": "#050706", "#6a6a60": "#050706", "#55554c": "#050706",
+    "#ff5a45": "#c9ffb8", "#d81e12": "#a6f59a", "#8e0f08": "#5fc46a", "#6e0a05": "#2f7a4d", "#7d0d06": "#2f7a4d", "#ffb3a6": "#e6ffdc",
+    "#3fae62": "#ffcf7a", "#1d7a3a": "#ffb13d", "#0f5525": "#b87a1c", "#0d3d1c": "#6b4510", "#0a3d1e": "#6b4510", "#7ed492": "#ffe3b0" };
+  var DARKX = new RegExp(Object.keys(DARK).join("|"), "g");
+  function darkMeter(t) { return t.replace(DARKX, function (c) { return DARK[c]; }); }
   function meterSvg(d, h) {
     var g = geo(h), t = "", sp = d.kind === "sp", u = "ma" + (++UID), span = g.y1 - g.y0;
     var X0 = 6.5, XW = MW - 13, PX = 11, PW = MW - 22, TB = 44;            // 枠 / 目盛板 / 目盛の基線
@@ -196,6 +203,7 @@
     // ガラス(斜めの映り込みと、上の縁の光)
     t += '<rect x="' + PX + '" y="5" width="' + PW + '" height="' + (h - 10) + '" fill="url(#' + u + 'g)"/>' +
       '<rect x="' + PX + '" y="5" width="' + PW + '" height=".6" fill="#fff" opacity=".35"/>';
+    if (window.PPMCR) t = darkMeter(t);
     return '<svg class="ma-m" width="' + MW + '" height="' + h + '" viewBox="0 0 ' + MW + ' ' + h + '">' + t + '</svg>';
   }
   function fmtv(d, v) {
