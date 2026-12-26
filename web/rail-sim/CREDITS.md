@@ -1,4 +1,3 @@
 - 配線の形: 「配線略図.net」阪急神戸線(作者 Kitamato、CC BY 4.0)https://www.haisenryakuzu.net/documents/pr/hankyu/kobe/ をもとに、傾きをそろえ、一部を略して描き直した
 - 字体 RailUD: BIZ UDPGothic(SIL OFL 1.1、`fonts/OFL-BIZUDPGothic.txt`)から使う字だけを抜いた物
-- ボタンの音: "Mechanical switch (latch) 03" by xkeril(CC0 1.0)https://freesound.org/people/xkeril/sounds/815491/ (`power-sim/sound/` と同じ物)
-- ブザー・電話の音: 計算で作った物
+- 音: 計算で作った物

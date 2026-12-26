@@ -18,7 +18,7 @@
 | `js/ops.js` | 運転整理(番線・順序・抑止・折返し・途中打切り・運休・臨時) |
 | `js/world.js` | 時計(0.25 秒きざみ)・PRC・障害・保守・無線・警報・事故の判定 |
 | `js/draw.js`・`board.js`・`yard.js`・`dia.js`・`desk.js` | 画面: 共通・運行表示盤・在線と手動進路制御・ダイヤ・ほか |
-| `js/sound.js`・`js/main.js` | 音・起動と時計送り |
+| `js/sound.js`・`js/main.js` | 音(全部「ピッ」)・起動と時計送り |
 
 `layout`〜`world` は画面(DOM)に触らず、Node でもそのまま動く。
 
@@ -29,6 +29,7 @@
 ```
 sh tools/test_all.sh                          # 計算の検査 47 件(約 1 分)。NG だけ表示
 node tools/test_ui.js 1920 1080               # 画面の操作(8400 番で web/ を出しておく)
+node tools/check_layout.js 1920 1080 7         # はみ出し・見切れ・重なりを約 60 画面で調べる(幅 高さ 時)
 node tools/shot.js 出力.png 1920 1080 7 9 yard dia 1 1 7   # 撮影と、はみ出し・重なり(最後の数字は駅 0〜15)
 ```
 画面の字を足したら `python3 tools/build_font.py 元のフォルダ`(fonttools・brotli)。`―` と `→` は字体に無いので `—` と `›` を使う。

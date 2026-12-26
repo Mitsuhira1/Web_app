@@ -103,6 +103,7 @@
     function vmaxOf(e) { var z = e.gap !== undefined ? w.tsr[e.gap + t.dir] : 0; return z ? Math.min(z, e.v) : e.v; }
 
     t.step = function (dt) {
+      var s1 = t.step1(); if (s1 && s1.s !== undefined && !s1.v && t.trip.type !== '入換') t.late = Math.max(t.late, w.il.now - (t.state === 'run' ? s1.arr : s1.dep));   // 止まっている間も遅れは増える
       if (t.dead) return; var now = w.il.now; t.stopSig = null;
       if (t.fault > 0) { t.fault -= dt; if (t.fault <= 0) { t.fault = 0; w.radio(t, t.limp ? '応急処置を終わりました。' + t.limp + 'キロ以下で運転できます。営業運転は次の折返せる駅までに願います' : '点検を終わりました。運転を再開します'); } }
       if (t.state === 'dwell') { dwell(dt, now); return; }
