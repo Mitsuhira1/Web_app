@@ -5,7 +5,7 @@
   var opt = function (sel, list, keep) { var key = list.map(function (q) { return q[0] + q[1]; }).join(); if (sel.__k === key) return; sel.__k = key; var v = sel.value; sel.textContent = ''; list.forEach(function (q) { var o = H(sel, 'option', '', q[1]); o.value = q[0]; }); if (list.some(function (q) { return String(q[0]) === v; })) sel.value = v; };
   var pickS = function (p, l) { var s = H(p, 'select'); s.setAttribute('aria-label', l); return s; };
   var btn = function (p, t, f, c) { var b = H(p, 'button', c || '', t); b.type = 'button'; b.onclick = f; return b; };
-  var where = function (w, t) { var e = w.g.edges[t.head()], S = w.L.stations; if (e.gap !== undefined) return S[e.gap].name + '—' + S[e.gap + 1].name; if (e.bound) return w.g.bounds[e.bound].name; var i = +e.id.slice(0, 2) - 1; return S[i].name + (e.trk ? ' ' + e.trk + (e.trk === '折返' ? '線' : '号線') : ' 構内'); };
+  var where = function (w, t) { var e = w.g.edges[t.head()], S = w.L.stations; if (e.gap !== undefined) return S[e.gap].name + '—' + S[e.gap + 1].name; if (e.bound) return w.g.bounds[e.bound].name; var i = +e.id.slice(0, 2) - 1; return S[i].name + (e.trk ? ' ' + (e.trk === '折返' ? '折返線' : w.tk(e.trk)) : ' 構内'); };
   RS.where = where;
 
   /* 列車のメニュー */
@@ -20,7 +20,7 @@
     };
     if (p.type !== '入換') {
       var i = w.stepOf(p, s), q = p.steps[i], live = p.state === 'plan' || p.state === 'run', bar = q && !q.ad && live;
-      item('番線変更', bar ? w.tracksFor(p, s).map(function (k) { return [k + '号線', function () { return w.opTrack(p, s, k); }]; }) : []);
+      item('番線変更', bar ? w.tracksFor(p, s).map(function (k) { return [w.tk(k), function () { return w.opTrack(p, s, k); }]; }) : []);
       item('順序変更', bar ? w.queueAt(s, p.dir).filter(function (z) { return z !== p; }).slice(0, 6).map(function (z) { return [z.no + ' より先発', function () { return w.opOrder(p, s, z); }]; }) : []);
       item(q && q.hold ? '抑止解除' : '抑止', null, function () { return w.opHold(p, s, !q.hold); });
       var sw = w.swapsFor(p); if (sw.length) item('車両振替', sw.slice(0, 8).map(function (z) { var h = w.stepOf(z, p.steps[0].s); return [z.no + '  ' + D.hm(z.steps[h].dep) + (h > 0 ? '  途中から' : z.prev ? '' : '  充当なし'), function () { return w.opSwap(p, z); }]; }));
@@ -36,7 +36,7 @@
   RS.Ops = function (host, w, act) {
     var S = w.L.stations, self = this; H(host, 'div', 'tt', '運転整理'); var g = H(host, 'div', 'ops'), l = H(g, 'div', 'list'), r = H(g, 'div', 'side'), tb = H(l, 'table'), hd = H(tb, 'tr'), rows = []; ['列車', '種別', '行先', '現在位置', '遅れ', '折返し'].forEach(function (t) { H(hd, 'th', '', t); });
     var th = H(r, 'div', 'cap'), tl = H(r, 'div', 'steps'), lg = H(r, 'div', 'chg'), ex = H(r, 'div', 'form'); H(ex, 'b', '', '臨時列車'); var kd = pickS(ex, '種別'), a = pickS(ex, '始発'), b = pickS(ex, '終着'), tm = pickS(ex, '発車'), msg;
-    opt(kd, ['普通', '特急', '回送'].map(function (k) { return [k, k]; })); var inter = S.filter(function (s) { return s.inter; }).map(function (s) { return [s.i, s.name]; }); opt(a, inter); opt(b, inter); b.value = 15;
+    opt(kd, w.L.rule.kinds.map(function (k) { return [k, k]; })); var inter = S.filter(function (s) { return s.inter; }).map(function (s) { return [s.i, s.name]; }); opt(a, inter); opt(b, inter); b.value = inter[inter.length - 1][0];
     btn(ex, '運転', function () { act.click(); var e = w.opExtra(kd.value, +a.value, +b.value, +tm.value); msg.textContent = e || ''; if (e) act.deny(); self.render(); }); msg = H(ex, 'div', 'msg');
     this.show = function () { this.render(); };
     this.render = function () {
@@ -46,7 +46,7 @@
         o.p = p; o.tr.hidden = false; var t = p.train && p.train.trip === p && p.state !== 'plan' ? p.train : null, n = p.next; while (n && n.type === '入換') n = n.next; var end = p.steps[p.steps.length - 1], late = t ? t.late : now - p.steps[0].dep; [p.no, p.type, p.dest, t ? where(w, t) : D.hm(p.steps[0].dep) + ' ' + S[p.steps[0].s].name + '発', late >= 60 ? Math.floor(late / 60) + '分' : '', n ? n.no : end.x ? '' : p.next ? '入庫' : 'なし'].forEach(function (v, k) { D.set(o.c[k], '#', String(v)); });
         D.set(o.tr, 'class', (p.no === RS.sel ? 'on ' : '') + p.dir + (D.fast(p) ? ' f' : '') + (late >= 180 ? ' l' : ''));
       }); for (var i = list.length; i < rows.length; i++) rows[i].tr.hidden = true;
-      var p = w.trip(RS.sel) || list[0], sig = p ? p.no + p.state + p.steps.map(function (q) { return [q.k, q.aa | 0, q.ad | 0, q.hold, q.dep | 0, q.ord].join(); }).join('/') : ''; if (sig !== self.k) { self.k = sig; tl.textContent = ''; th.textContent = p ? p.no + ' ' + p.type + '  ' + (p.ori ? p.ori + '発 ' : '') + p.dest + '行' + (p.state === 'cancel' ? '  運休' : '') : ''; if (p) { var t2 = H(tl, 'table'), h2 = H(t2, 'tr'); ['駅', '番線', '着', '発', '実績'].forEach(function (q) { H(h2, 'th', '', q); }); p.steps.forEach(function (q) { if (q.s === undefined || q.v) return; var tr = H(t2, 'tr', q.ad ? 'p' : ''); H(tr, 'td', '', S[q.s].name); H(tr, 'td', '', q.k); H(tr, 'td', '', q.stop ? D.hms(q.arr) : '通過'); H(tr, 'td', '', q.hold ? '抑止' : D.hms(q.dep)); H(tr, 'td', '', q.ad ? D.hms(q.ad) : q.aa ? '着 ' + D.hms(q.aa) : ''); }); } }
+      var p = w.trip(RS.sel) || list[0], sig = p ? p.no + p.state + p.steps.map(function (q) { return [q.k, q.aa | 0, q.ad | 0, q.hold, q.dep | 0, q.ord].join(); }).join('/') : ''; if (sig !== self.k) { self.k = sig; tl.textContent = ''; th.textContent = p ? p.no + ' ' + p.type + '  ' + (p.ori ? p.ori + '発 ' : '') + p.dest + '行' + (p.state === 'cancel' ? '  運休' : '') : ''; if (p) { var t2 = H(tl, 'table'), h2 = H(t2, 'tr'); ['駅', '番線', '着', '発', '実績'].forEach(function (q) { H(h2, 'th', '', q); }); p.steps.forEach(function (q) { if (q.s === undefined || q.v) return; var tr = H(t2, 'tr', q.ad ? 'p' : ''); H(tr, 'td', '', S[q.s].name); H(tr, 'td', '', q.k); H(tr, 'td', '', q.stop ? D.hms(q.arr) : '通過'); H(tr, 'td', '', q.hold ? '抑止' : D.hms(q.dep)); H(tr, 'td', '', q.ad ? D.hms(q.ad) : q.aa ? '着 ' + D.hms(q.aa) : ''); }); var pa = t2.querySelectorAll('tr.p'); if (pa.length > 2) tl.scrollTop = pa[pa.length - 2].offsetTop - 21; } }
       var m0 = Math.ceil((now + 300) / 300) * 300, T = []; for (i = 0; i < 24; i++) T.push([m0 + i * 300, D.hm(m0 + i * 300)]); opt(tm, T);
       if (self.n !== w.changes.length) { self.n = w.changes.length; lg.textContent = ''; w.changes.slice(-40).reverse().forEach(function (q) { var d = H(lg, 'div'); H(d, 'time', '', D.hm(q.t)); H(d, 'span', '', q.s); }); }
     };
@@ -56,9 +56,9 @@
   RS.Call = function (host, w, act) {
     var S = w.L.stations, self = this; H(host, 'div', 'tt', '通告'); var g = H(host, 'div', 'call'), lg = H(g, 'div', 'log'), f = H(g, 'div', 'side'), n = -1; var msg = H(null, 'div', 'msg'), say = function (e, d) { msg.textContent = e || ''; if (e) d.appendChild(msg); else msg.remove(); if (e) act.deny(); self.render(); }, box = function (t) { var d = H(f, 'div', 'form'); H(d, 'b', '', t); return d; };
     var a = box('列車'), tr = pickS(a, '列車'); [['運転再開 15km/h', 'resume'], ['停止信号越え', 'pass'], ['直ちに停止', 'stop']].forEach(function (q) { btn(a, q[0], function () { act.click(); say(w.cmd(tr.value, q[1]), a); }); });
-    var b = box('徐行'), gp = pickS(b, '区間'), d1 = pickS(b, '上下'), v = pickS(b, '速度'); btn(b, '手配', function () { act.click(); var r = (d1.value === 'RL' ? ['R', 'L'] : [d1.value]).map(function (d) { return w.setTsr(+gp.value, d, +v.value); }); say(r.every(Boolean) ? r[0] : null, b); });
+    var b = box('徐行'), gp = pickS(b, '区間'), d1 = pickS(b, '上下'), v = pickS(b, '速度'); btn(b, '手配', function () { act.click(); var r = d1.value.split('').map(function (d) { return w.setTsr(+gp.value, d, +v.value); }); say(r.every(Boolean) ? r[0] : null, b); });
     var c = box('抑止'), s1 = pickS(c, '駅'), d2 = pickS(c, '上下'); btn(c, '抑止', function () { act.click(); hold(true); }); btn(c, '解除', function () { act.click(); hold(false); }); function hold(on) { var n = 0; (d2.value === 'RL' ? ['R', 'L'] : [d2.value]).forEach(function (d) { (s1.value === 'all' ? S.map(function (s) { return s.i; }) : [+s1.value]).forEach(function (i) { if (!!w.holds[i + d] !== on) { w.setHold(i, d, on); n++; } }); }); say(n ? null : on ? '抑止中です' : '抑止していません', c); }
-    var dirs = [['RL', '上下線'], ['R', '下り線'], ['L', '上り線']]; opt(d1, dirs); opt(d2, dirs); opt(gp, S.slice(0, 15).map(function (s) { return [s.i, s.name + '—' + S[s.i + 1].name]; })); opt(v, [[45, '45km/h'], [25, '25km/h'], [70, '70km/h'], [0, '解除']]); opt(s1, [['all', '全駅']].concat(S.map(function (s) { return [s.i, s.name]; })));
+    var dirs = [['RL', '上下線'], ['R', '下り線'], ['L', '上り線']], big = !!w.L.lname; if (big) d1.setAttribute('aria-label', '線'); function lanes() { var G = +gp.value || 0; opt(d1, big ? [[w.lkAll(G), w.L.lanes[G].length > 2 ? '全線' : '上下線']].concat(w.L.lanes[G].map(function (q) { return [q[0], q[1]]; })) : dirs); } gp.onchange = lanes; opt(d2, dirs); opt(gp, S.slice(0, -1).map(function (s) { return [s.i, s.name + '—' + S[s.i + 1].name]; })); lanes(); opt(v, [[45, '45km/h'], [25, '25km/h'], [70, '70km/h'], [0, '解除']]); opt(s1, [['all', '全駅']].concat(S.map(function (s) { return [s.i, s.name]; })));
     var ph = box('電話'), es = pickS(ph, '電話の駅'), eq = pickS(ph, '設備'), PB = {}; opt(es, S.filter(function (s) { return s.inter; }).map(function (s) { return [s.i, s.name]; }).concat([[-1, '駅間']]));
     [['手回し 定位', 'N'], ['手回し 反位', 'R'], ['手回し 終了', 'off'], ['保守出動', 'go']].forEach(function (q) { PB[q[1]] = btn(ph, q[0], function () { act.click(); var z = eq.value.split('|'); say(q[1] === 'go' ? w.dispatch(z[0], z[1]) : w.crank(z[1], q[1]), ph); }); }); ph.classList.add('tel');
     function gear() { // その駅の設備。警報の出ている物を先に
@@ -72,13 +72,13 @@
     this.render = function () {
       if (document.activeElement !== eq) gear(); var q = w.trains.filter(function (t) { return t.trip; }).sort(function (x, y) { return (y.eb || y.wait > 60 || y.fault ? 1 : 0) - (x.eb || x.wait > 60 || x.fault ? 1 : 0) || (x.trip.no < y.trip.no ? -1 : 1); }).map(function (t) { return [t.trip.no, t.trip.no + '  ' + where(w, t)]; }); if (document.activeElement !== tr) { opt(tr, q); }
       if (n !== w.calls.length) { n = w.calls.length; lg.textContent = ''; w.calls.slice(-60).reverse().forEach(function (k) { var d = H(lg, 'div'); H(d, 'time', '', D.hms(k.t)); H(d, 'b', '', /^\d|^入/.test(k.from) ? k.from + ' 運転士' : k.from); H(d, 'span', '', k.s); if (w.find(k.from)) d.onclick = function () { tr.value = k.from; }; }); }
-      var L = []; for (var i = 0; i < 15; i++) { var r = w.tsr[i + 'R'], l = w.tsr[i + 'L'], z = S[i].name + '—' + S[i + 1].name; if (r && r === l) L.push(z + ' 上下線 徐行' + r); else { if (r) L.push(z + ' 下り 徐行' + r); if (l) L.push(z + ' 上り 徐行' + l); } } var hs = Object.keys(w.holds); if (hs.length > 5) L.push('抑止 ' + hs.length + 'か所'); else hs.forEach(function (k) { L.push(S[parseInt(k, 10)].name + ' ' + DIR[k.slice(-1)] + ' 抑止'); }); var s = L.join('\n'); D.set(on, '#', s); st.classList.toggle('on', w.stop); D.set(st, '#', w.stop ? '全列車 停止手配 解除' : '全列車 停止手配');
+      var L = []; for (var i = 0; i < S.length - 1; i++) { var z = S[i].name + '—' + S[i + 1].name, sp = {}; w.L.lanes[i].forEach(function (q) { var v = w.tsr[i + q[0]]; if (v) sp[v] = (sp[v] || '') + q[0]; }); for (var v0 in sp) L.push(z + ' ' + w.lkName(i, sp[v0], 3) + ' 徐行' + v0); } var hs = Object.keys(w.holds); if (hs.length > 5) L.push('抑止 ' + hs.length + 'か所'); else hs.forEach(function (k) { L.push(S[parseInt(k, 10)].name + ' ' + DIR[k.slice(-1)] + ' 抑止'); }); var s = L.join('\n'); D.set(on, '#', s); st.classList.toggle('on', w.stop); D.set(st, '#', w.stop ? '全列車 停止手配 解除' : '全列車 停止手配');
     };
   };
 
   /* 設備状態 */
   RS.Equip = function (host, w, act) {
-    var S = w.L.stations, self = this, st = 7, sel = null, head = H(host, 'div', 'tt'), g = H(host, 'div', 'equip'), cols, foot = H(host, 'div', 'efoot'), msg; H(head, 'span', '', '設備状態'); var tabs = H(head, 'span', 'st'); S.forEach(function (s) { if (s.inter) { var b = btn(tabs, s.name, function () { act.click(); self.show(s.i); }); b.dataset.i = s.i; } }); btn(tabs, '駅間', function () { act.click(); self.show(-1); }).dataset.i = -1;
+    var S = w.L.stations, self = this, st = w.L.home === undefined ? 7 : w.L.home, sel = null, head = H(host, 'div', 'tt'), g = H(host, 'div', 'equip'), cols, foot = H(host, 'div', 'efoot'), msg; if (!w.L.css) H(head, 'span', '', '設備状態'); var tabs = H(head, 'span', 'st'); S.forEach(function (s) { if (s.inter) { var b = btn(tabs, s.name, function () { act.click(); self.show(s.i); }); b.dataset.i = s.i; } }); btn(tabs, '駅間', function () { act.click(); self.show(-1); }).dataset.i = -1;
     var nm = H(foot, 'b'), F = {}; [['定位', 'N'], ['反位', 'R'], ['単独解除', 'C']].forEach(function (q) { F[q[1]] = btn(foot, q[0], function () { act.click(); if (!sel) return; var r = w.pointCmd(sel[1], q[1]); msg.textContent = r || ''; if (r) act.deny(); self.render(); }); }); msg = H(foot, 'span', 'msg');
     var rows = [];
     this.show = function (i) {
@@ -99,14 +99,14 @@
   };
 
   /* 取扱: 取扱書(docs/html/)の綴りを選んで読む。原稿は tools/manual/ */
-  RS.Help = function (host) {
+  RS.Help = function (host, w) {
     var self = this, head = H(host, 'div', 'tt'), f = H(host, 'iframe', 'help'), book = null, go = null, B = {}; H(head, 'span', '', '取扱'); var st = H(head, 'span', 'st'); f.title = '取扱書';
     [['om', '運転取扱規程'], ['st', '駅構内図・進路表'], ['op', '運転取扱手順'], ['arp', '警報処置'], ['eop', '異常時取扱']].forEach(function (q) { B[q[0]] = btn(st, q[1], function () { RS.sound.click(); self.at(q[0]); }); });
     f.onload = function () { if (go) f.contentWindow.postMessage({ rsGo: go }, '*'); go = null; };
-    this.at = function (b, id) { for (var k in B) B[k].classList.toggle('on', k === b); id = id || 'top'; if (book === b) { f.contentWindow.postMessage({ rsGo: id }, '*'); return; } book = b; go = id; f.src = RS.docs ? URL.createObjectURL(new Blob([RS.docs[b]], { type: 'text/html' })) : 'docs/html/' + b + '.html'; };
+    this.at = function (b, id) { for (var k in B) B[k].classList.toggle('on', k === b); id = id || 'top'; if (book === b) { f.contentWindow.postMessage({ rsGo: id }, '*'); return; } book = b; go = id; f.src = RS.docs ? URL.createObjectURL(new Blob([RS.docs[b]], { type: 'text/html' })) : (w.L.docs || 'docs/') + 'html/' + b + '.html'; };
     window.addEventListener('message', function (e) { if (e.source === f.contentWindow && e.data && B[e.data.rsDoc]) self.at(e.data.rsDoc, e.data.id); });
     this.show = function () { if (!book) self.at('om'); }; this.render = function () {};
   };
   /* 警報に対応する処置の文書 */
-  RS.arpOf = function (a) { var s = a.s, k = a.key, n = /^pt/.test(k) ? (/割出し$/.test(s) ? 2 : 1) : /^lamp/.test(k) ? 3 : /^tc/.test(k) ? 4 : /^ctc/.test(k) ? 5 : /^site/.test(k) ? (/人身/.test(s) ? 7 : 6) : k === 'wind' ? 8 : k === 'stop' || k === 'estop' ? 9 : /^veh/.test(k) ? 14 : /^idle/.test(k) ? 15 : /順序待ち/.test(s) ? 10 : /在線$/.test(s) ? 11 : /進路なし$/.test(s) ? 13 : 12; return 'ARP-KB-' + (n < 10 ? '0' : '') + n; };
+  RS.arpOf = function (a, code) { var s = a.s, k = a.key, n = /^pt/.test(k) ? (/割出し$/.test(s) ? 2 : 1) : /^lamp/.test(k) ? 3 : /^tc/.test(k) ? 4 : /^ctc/.test(k) ? 5 : /^site/.test(k) ? (/人身/.test(s) ? 7 : 6) : k === 'wind' ? 8 : k === 'stop' || k === 'estop' ? 9 : /^veh/.test(k) ? 14 : /^idle/.test(k) ? 15 : /順序待ち/.test(s) ? 10 : /在線$/.test(s) ? 11 : /進路なし$/.test(s) ? 13 : 12; return 'ARP-' + (code || 'KB') + '-' + (n < 10 ? '0' : '') + n; };
 })(window);

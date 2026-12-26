@@ -11,9 +11,12 @@
       r.onclick = function (e) { if (e.target !== i) i.click(); }; i.onchange = function () { click(); fn(); }; return r;
     }
     H(left, 'div', 'tt', '路線'); var lt = table(left, ['路線', '会社', '区間', 'キロ程', '駅', '連動駅', '転てつ器', '信号機', '1日の列車'], 'lines'), dh = H(left, 'section', 'mdia2');
+    function count(l) { if (!l.trips) l.trips = (l.layout.planner || RS.plan)(l.layout); return l.trips.filter(function (p) { return p.type !== '入換'; }).length + '本'; }
+    // 2 つ目からの路線のダイヤは、画面が出た後で作る(引くのに 1〜2 秒かかるため)
+    setTimeout(function () { RS.lines.forEach(function (l, n) { if (n) rows[n].lastChild.textContent = count(l); }); }, 300);
     RS.lines.forEach(function (l, n) {
-      var L = l.layout, S = L.stations, g = RS.buildTrack(L), z = S[S.length - 1]; l.trips = RS.plan(L);
-      rows.push(row(lt, 'line', n, [L.name, l.co, S[0].name + '—' + z.name, z.km + ' km', S.length + '', S.filter(function (s) { return s.inter; }).length + '', Object.keys(new RS.Interlock(g, L, function () {}).pt).length + '', Object.keys(g.signals).length + '', l.trips.filter(function (p) { return p.type !== '入換'; }).length + '本'], !n, function () { line = l; fill(); self.show(); }));
+      var L = l.layout, S = L.stations, g = RS.buildTrack(L), z = S[S.length - 1];
+      rows.push(row(lt, 'line', n, [L.name, l.co, S[0].name + '—' + z.name, z.km + ' km', S.filter(function (s) { return !s.fake; }).length + '', S.filter(function (s) { return s.inter; }).length + '', Object.keys(new RS.Interlock(g, L, function () {}).pt).length + '', Object.keys(g.signals).length + '', n ? '' : count(l)], !n, function () { line = l; fill(); self.show(); }));
     });
     H(f, 'div', 'tt', '着任'); var form = H(f, 'div', 'fbody'), hh = H(form, 'div'), ft = table(form, ['障害', '起きる間隔']);
     [[0, 'なし', '—'], [1, 'あり', '平均 50分に1件'], [2, '多い', '平均 22分に1件']].forEach(function (q) { row(ft, 'fault', q[0], q.slice(1), q[0] === 1, function () {}); });
@@ -24,8 +27,8 @@
     }
     this.line = function () { return line; };
     this.show = function () { // 列車を置かない世界で、盤と計画ダイヤを描く
-      var no = function () {}, act = { click: no, deny: no, scale: scale, station: no, train: no, menu: no }; w = new RS.World(line.layout, { start: +f.elements.start.value * 3600, look: true });
-      bd.textContent = ''; new RS.Board(bd, w, act).render(); dh.textContent = ''; dia = new RS.Dia(dh, w, act); dia.show();
+      var no = function () {}, act = { click: no, deny: no, scale: scale, station: no, train: no, menu: no }; count(line); w = new RS.World(line.layout, { start: +f.elements.start.value * 3600, look: true, trips: line.trips }); host.className = line.layout.css || '';
+      bd.textContent = ''; new RS[line.layout.board || 'Board'](bd, w, act).render(); dh.textContent = ''; dia = new RS.Dia(dh, w, act); dia.show();
     };
     this.size = function () { if (dia) dia.show(); };
     this.busy = function (v) { b.textContent = v ? '準備中' : '着任'; b.disabled = v; };

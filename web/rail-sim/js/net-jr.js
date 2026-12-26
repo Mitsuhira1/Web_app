@@ -24,7 +24,7 @@
 
   /* この路線の運用・放送の決まり(layout.js の RULE と同じ項目)。風の規制の基準は推測 */
   var PLAN = node ? require('./plan-jr.js') : root.RS.planJR, RULE = {
-    tk: '番線', code: 'JK', first: 17, kinds: ['普通', '快速', '新快速', '回送'], endK: { 39: '7' }, dwell: function (s) { return { 0: 35, 3: 30, 15: 35 }[s] || 18; },
+    tk: '番線', code: 'JK', first: 17, kinds: ['普通', '快速', '新快速', '回送'], endK: { 39: '7' }, col: { '特急': '#c0392b', 'こうのとり': '#c0392b', '新快速': '#1f5fc4', '快速': '#c96a00', '外側快速': '#c96a00', '宝塚快速': '#c96a00', '貨物': '#6a4b2a' }, dwell: function (s) { return { 0: 35, 3: 30, 15: 35 }[s] || 18; },
     wind: { name: '加古川橋りょう', short: '加古川', gaps: [33], text: '加古川—宝殿間 徐行 45キロ以下' },
     via: {}, longVia: {}, open: ['40.XD', '01.XA', '01.XB'], turnOk: function () { return true; },
     depotName: { 28: '明石支所' }, depotOk: function (s, k) { return s === 28 && (!k || k === '6'); }, depotIn: function () { return '29.E1'; }, depotOut: function (s, dir) { return s === 28 && dir === 'L' ? ['29.E2', '3'] : null; }
@@ -99,7 +99,7 @@
         }
       });
     }
-    L.big = true; L.pre = 1800; L.rule = RULE; L.planner = PLAN;
+    L.big = true; L.pre = 1800; L.rule = RULE; L.planner = PLAN; L.css = 'jr'; L.board = 'BoardJR'; L.yard = 'YardJR'; L.home = 3; L.dia = [['大阪—兵庫', 0, 18], ['兵庫—西明石', 18, 28], ['西明石—姫路', 28, 39]];
     L.lname = LONG; L.V = V; L.nameOf = nameOf; L.dirOf = dirOf;
     return L;
   }

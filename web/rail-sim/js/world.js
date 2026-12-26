@@ -16,19 +16,19 @@
     w.tcName = function (id) { return /^\d\d\./.test(id) ? S[+id.slice(0, 2) - 1].name + ' ' + id.slice(3) : id.replace(/^(\D+)(\d+)-(\d+)T$/, function (m, a, b, c) { return S[b - 1].name + '—' + S[b].name + ' ' + (L.lname ? L.lname[a] : a === '下' ? '下り' : '上り') + ' ' + c + 'T'; }); };
     w.tk = function (k) { return L.lname && !/^\d/.test(k) ? k : k + rule.tk; };
     /* 駅間の線の名前。k は線の印(全部なら上下線) */
-    w.lkName = function (gap, ks, n) { var a = L.lanes[gap]; return a.length === ks.length ? (a.length > 2 ? '全線' : '上下線') : a.filter(function (q) { return ks.indexOf(q[0]) >= 0; }).map(function (q) { return q[n || 1]; }).join('・'); };
+    w.lkName = function (gap, ks, n) { var a = L.lanes[gap]; return a.length === ks.length ? (a.length > 2 ? '全線' : '上下線') : a.filter(function (q) { return ks.indexOf(q[0]) >= 0; }).map(function (q) { return q[n || 1] || q[1]; }).join('・'); };
     w.lkAll = function (gap) { return L.lanes[gap].map(function (q) { return q[0]; }).join(''); };
     w.record = function (t, s) { if (t.late > w.stats.max && !quiet) w.stats.max = t.late; };
     w.il = new Interlock(w.g, L, function (k, s) { if (k !== '扱い' || !w.auto) w.event(k, s); });
     w.mode = {}; w.ctc = {}; S.forEach(function (s) { if (s.inter) { w.mode[s.i] = 'PRC'; w.ctc[s.i] = true; } });
-    w.trips = plan(L); w.trip = function (no) { return w.trips.filter(function (p) { return p.no === no; })[0]; };
+    w.trips = o.trips || plan(L); w.trip = function (no) { return w.trips.filter(function (p) { return p.no === no; })[0]; };
     var edgeOf = function (s, k) { return S[s].id + k; };
     ops(w, plan);
 
     /* 始めの時刻に走っている列車を、一番近い駅に置く。置いた時の遅れが消えるまで、1 時間走らせてから着任にする */
     var T1 = w.t1 = o.start || 25200, PRE = L.pre || 3600, T0 = T1 - PRE; w.il.now = T0;
     // 始めの画面の盤とダイヤ: 列車を置かず、この時刻までの分を済んだことにする
-    if (o.look) { w.il.now = T1; w.trips.forEach(function (p) { p.steps.forEach(function (q) { if (q.s !== undefined && q.dep <= T1) q.ad = q.dep; }); }); }
+    if (o.look) { w.il.now = T1; w.trips.forEach(function (p) { p.steps.forEach(function (q) { if (q.s !== undefined) q.ad = q.dep <= T1 ? q.dep : undefined; }); }); }
     else (function () {
       var used = {}, put = function (p, i) { var s = p.steps[i]; if (s.x || s.v) return false; var e = edgeOf(s.s, s.k); if (used[e]) return false; used[e] = 1; for (var k = 0; k < i; k++) { p.steps[k].aa = p.steps[k].arr; p.steps[k].ad = p.steps[k].dep; } s.aa = s.arr; var t = new Train(w, p, { edge: e, i: i }); t.dwellT = 30; w.trains.push(t); return true; };
       w.trips.forEach(function (p) {

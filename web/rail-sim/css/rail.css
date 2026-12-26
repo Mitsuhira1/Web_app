@@ -1,5 +1,6 @@
 @font-face { font-family: U; src: url(../fonts/RailUD-Regular.woff2) format("woff2"); font-weight: 400; }
 @font-face { font-family: U; src: url(../fonts/RailUD-Bold.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: No; src: url(../fonts/RailNo.woff2) format("woff2"); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0d; font: 13px U; color: #1d2430; }
@@ -76,3 +77,13 @@ td { border-bottom: 1px solid #d5d8de; } tr.on td { background: #ffe9a0 !importa
 .go { height: 52px; font-size: 20px; background: #24417e; color: #fff; border: 0; } .go:disabled { background: #7f8796; } #f small { margin-top: auto; padding: 0 4px 2px; line-height: 1.6; font-size: 12px; color: #4a5160; }
 #over { position: absolute; inset: 0; background: rgba(8, 9, 10, .72); display: grid; place-items: center; z-index: 20; } #over > div { width: 560px; background: #d6d9df; padding: 26px 30px; border-top: 6px solid #24407e; } #overt { margin: 0 0 14px; font-size: 19px; font-weight: 700; } #over table { background: #fff; margin-bottom: 16px; } #over td { height: 32px; font-size: 15px; } #over td:first-child { width: 130px; } #over td + td { white-space: normal; } #over td { height: auto; padding-top: 5px; padding-bottom: 5px; line-height: 21px; } #over button { height: 38px; min-width: 130px; margin-right: 8px; font-size: 15px; background: #f7f8fa; border: 1px solid #7d8494; }
 .equip tr.bad.on td { color: #c01818; font-weight: 700; }
+
+/* JR: 盤が大きい(650px)ので、警報は 1 段、下の 2 画面は低く */
+.jr #board, .jr .mbd { height: 650px; } .jr #alarms { left: 8px; top: 653px; width: 1904px; height: 22px; grid-template-columns: repeat(8, 1fr); } .jr .mon { top: 679px; } .jr .clk { display: none; } .jr .mbd { top: 0; }
+.jr .bar { height: 30px; padding: 2px 4px; } .jr .dia, .jr .help { margin-bottom: 0; } .jr .ops, .jr .call { padding-bottom: 6px; } .jr .efoot { padding-right: 10px; height: 34px; padding-top: 2px; } .jr .efoot b { width: auto; min-width: 200px; }
+.jr .tt .st { gap: 1px; } .jr .v-yard .tt, .jr .v-equip .tt { padding: 0 4px; } .jr .v-yard .st, .jr .v-equip .st { flex: 1; margin: 0; } .jr .v-yard .st button, .jr .v-equip .st button { flex: 1 1 auto; padding: 0 2px; font-size: 12px; }
+.yj { flex: 1; min-height: 0; display: flex; } .ydia { width: 788px; background: #4b4e53; overflow: hidden; } .yj .mbox { padding: 8px; grid-template-columns: 44px 1fr; } .yj .mbox output { font-size: 12.5px; padding: 0 5px; } .keys.m3 { grid-template-columns: 1fr 1fr 1fr !important; margin-bottom: 6px; } .m3 button { padding: 0; }
+.mb.trk rect { fill: #141518; stroke: #f2f3f4; } .mb.trk .n, .mb.trk.on .n, .mb.trk.can .n { fill: #24417e; stroke: none; } .mb.trk.can rect { stroke: #8fc1ff; } .mb.trk.on rect { fill: #6b5600; stroke: #ffe27a; } .mb.trk.bad rect { stroke: #ff4040; }
+.jr .fbody { display: grid; grid-template-columns: 1fr 262px; align-content: start; gap: 8px; } .jr .fbody > .books, .jr .fbody > .go, .jr .fbody > small { grid-column: 1 / 3; } .jr .pick td { height: 30px; padding: 0 9px; font-size: 14px; } .jr .pick th { padding: 0 9px; } .jr .go { height: 48px; }
+.jr .call { grid-template-columns: 1fr 654px; } .jr .call .form button { padding: 0 5px; } .jr .call .tel select[aria-label="設備"] { flex: 1 1 150px; } .jr .call .side { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto; align-items: start; } .jr .call .side > * { order: 3; align-self: stretch; } .jr .call .side > :first-child { order: 1; } .jr .call .side > .tel { order: 2; } .jr .call .side > .now { order: 4; grid-row: span 2; } .jr .call .side > .red { order: 5; height: 40px; } .jr .call .side > .red + .form { order: 6; } .jr .call .form { align-content: start; }
+.jr .log div { grid-template-columns: 62px 1fr; gap: 0 6px; } .jr .log span { grid-column: 2; }

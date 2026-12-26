@@ -21,7 +21,7 @@
     // 管: 白い縁、紺の中、区切り
     var tube = function (a, b, y, cells) { if (b - a < 1) return; el(gM, 'rect', { x: a, y: y - 3.1, width: b - a, height: 6.2, fill: C.line }); cells.forEach(function (q) { if (q[1] - q[0] > 1.4) col(el(gM, 'rect', { x: q[0] + .6, y: y - 1.7, width: q[1] - q[0] - 1.2, height: 3.4, fill: C.core }), 'fill', q[2], C.core, C.green, C.red); }); };
     /* 列車番号(水色)と遅延時分(黄色)の入る所。x=まん中、r=遅れの右の端 */
-    var hold = function (key, x, y, r) { var q = slot[key] = { x: x, y: y, a: num(x, y + 4, '', C.no), b: num(r, y + 4, '', C.late, 'end'), r: r }; [q.a, q.b].forEach(function (e) { e.setAttribute('class', 'hit'); e.onclick = function (ev) { if (q.no) act.train(q.no, ev); }; }); return q; };
+    var hold = function (key, x, y, r) { var q = slot[key] = { x: x, y: y, a: num(x, y + 4, '', C.no), b: num(r, y + 4, '', C.late, 'end'), r: r, l: 2 * x - r }; [q.a, q.b].forEach(function (e) { e.setAttribute('class', 'hit'); e.onclick = function (ev) { if (q.no) act.train(q.no, ev); }; }); return q; };
     TIERS.forEach(function (q) {
       var A = L.slice(q[0], q[1] + 1), Y = q[2], fy = function (r) { return Y + r * P; }, x0 = q[3], x1 = W - q[4], n = A.length - 1;
       var zone = function (s) { if (s.halt) return { l: 0, b: 0, r: 0, w: 0 }; var k = Object.keys(s.ap || {}), l = k.some(function (r) { return +r <= 5.5; }) ? AW + 9 : 0, r = k.some(function (z) { return +z > 5.5; }) ? AW + 9 : 0, b = s.win ? 44 : PW; return { l: l, b: b, r: r, w: l + b + r }; };
@@ -51,7 +51,7 @@
         var E = s.edges.map(function (e) { return { e: e, key: s.n + '/' + e.k, p: e.pts.map(function (v) { return [f(v[0]), fy(v[1])]; }) }; });
         E.forEach(function (d) {
           var e = d.e, id = ids(d.key); if (e.trk !== undefined) return;
-          if (e.main) { tube(d.p[0][0], d.p[1][0], d.p[0][1], [[d.p[0][0], d.p[1][0], id]]); return; }
+          if (e.main) { tube(d.p[0][0], d.p[1][0], d.p[0][1], [[d.p[0][0], d.p[1][0], id]]); id.forEach(function (z) { if (g.edges[z].trk) cell[z] = { x: f.c, y: d.p[0][1], t: id }; }); return; }
           if (e.over) return; col(path(gL, d.p, C.line, 3.2), 'stroke', id, C.line, C.green2, C.red2);
           if (e.box !== undefined) { var bx = d.p[0][0] + 6, y = d.p[0][1]; win(bx, y, d.p[1][0] - bx, '', id); if (e.box) txt(bx + 1, y - 9, e.box, C.txt, 9, 'start'); }
           else for (var i = 1; i < d.p.length; i++) { var a = d.p[i - 1], b = d.p[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > 26) { var mx = a[0] + (b[0] - a[0]) * .4, my = a[1] + (b[1] - a[1]) * .4, dx = (b[0] - a[0]) / len, dy = (b[1] - a[1]) / len; path(gM, [[mx - dx * .8, my - dy * .8], [mx + dx * .8, my + dy * .8]], C.bg, 4); } }
@@ -80,8 +80,8 @@
       });
       function win(x, y, w, l, id) { el(gB, 'rect', { x: x, y: y - BH / 2, width: w, height: BH, fill: C.bg, stroke: C.line, 'stroke-width': 1.2 }); el(gB, 'rect', { x: x + w - 18, y: y + BH / 2, width: 18, height: 5.6, fill: C.bg, stroke: C.line, 'stroke-width': 1.1 }); if (l) txt(x, y - BH / 2 - (/貨/.test(l) ? 2 : 1.2), l, C.txt, /貨/.test(l) ? 7 : 7.4, 'start').setAttribute('font-family', 'No'); if (id) { var z = hold(id[0], x + w / 2, y, x + w - 9); z.w = 1; z.b.setAttribute('y', y + BH / 2 + 5.3); z.b.setAttribute('font-size', 7); z.b.setAttribute('text-anchor', 'middle'); } }
     });
-    txt(12, H - 6, w.L.name, C.txt, 16, 'start', 700); var clock = txt(W - 14, H - 9, '', C.txt, 24, 'end', 700), pool = [], fixed = null;
-    function put(q, t) { var l = t ? D.late(t) : 0, w = l ? String(l).length * 6.4 : 0; q.no = t ? t.trip.no : null; D.set(q.a, '#', t ? t.trip.no.replace('入', '') : ''); D.set(q.a, 'x', q.w ? q.x : q.x - (w ? w / 2 + 1 : 0)); D.set(q.b, '#', l ? String(l) : ''); }
+    txt(12, H - 6, w.L.name, C.txt, 16, 'start', 700); var clock = txt(W - 14, H - 9, '', C.txt, 24, 'end', 700), pool = [], fixed = null, soft = null;
+    function put(q, t) { var l = t ? D.late(t) : 0, w = l ? String(l).length * 6.4 : 0; q.no = t ? t.trip.no : null; D.set(q.a, '#', t ? t.trip.no.replace('入', '') : ''); if (!q.w) { var n = t ? q.a.textContent.length : 0, v = q.r - q.x + (q.x - q.l) - w - 3, z = Math.min(10.2, v / (n * 7) * 10.2 || 10.2); D.set(q.a, 'x', w ? (q.l + v / 2).toFixed(1) : q.x); D.set(q.a, 'font-size', w ? z.toFixed(1) : 10.2); } else D.set(q.a, 'x', q.x); D.set(q.b, '#', l ? String(l) : ''); }
     /* 列車番号を出す所。駅の中の列車は、入る番線・出てきた番線の枠に出す(枠が塞がっている時は駅の外の線の上) */
     function place(t, used) {
       var e = t.head(), E = g.edges[e], P0; if (slot[e]) return e; if (cell[e]) return null; if (E.bound) return -1; var i = +e.slice(0, 2) - 1; P0 = S[i].id;
@@ -91,12 +91,14 @@
     /* 駅間の列車の枠を、線の上のあいた所へ */
     function float(t, n, busy) {
       var e = t.head(), c = cell[e], up = t.dir === 'L'; if (!c) { c = cell[t.path.filter(function (z) { return cell[z]; })[0]]; } if (!c) { var i = +e.slice(0, 2) - 1, q = g.edges[e].pts; c = near(i, q[0]); } if (!c) return n;
-      if (!fixed) { fixed = []; [].forEach.call(svg.querySelectorAll('rect[stroke]'), function (r) { fixed.push([+r.getAttribute('x'), +r.getAttribute('y'), +r.getAttribute('width'), +r.getAttribute('height')]); }); [].forEach.call(gT.querySelectorAll('text'), function (r) { if (r.textContent && !r.onclick || r.getAttribute('font-weight') === '700') { var b = r.getBBox(); fixed.push([b.x, b.y + 2, b.width, b.height - 4]); } }); }
-      var z = null, ok = function (x, y) { return x >= 2 && x + HW <= W - 2 && y > 1 && !fixed.concat(busy).some(function (r) { return x < r[0] + r[2] + 1 && r[0] < x + HW + 1 && y < r[1] + r[3] + .5 && r[1] < y + BH + .5; }); };
-      for (var h = 0; h < 26 && !z; h++) for (var v = 0; v < 3 && !z; v++) { var x = Math.min(Math.max(c.x + (h % 2 ? 1 : -1) * Math.ceil(h / 2) * 7, HW / 2 + 2), W - HW / 2 - 2) - HW / 2, y = c.y - [17, 36.8, 6 - 17 - 18][v]; if (ok(x, y)) z = [x, y]; }
+      if (!fixed) { fixed = [[0, 242, W, 2], [0, 481, W, 2]]; [].forEach.call(svg.querySelectorAll('rect[stroke]'), function (r) { fixed.push([+r.getAttribute('x'), +r.getAttribute('y'), +r.getAttribute('width'), +r.getAttribute('height')]); }); [].forEach.call(gT.querySelectorAll('text'), function (r) { if (r.textContent && !r.onclick || r.getAttribute('font-weight') === '700') { var b = r.getBBox(); fixed.push([b.x, b.y + 2, b.width, b.height - 4]); } }); }
+      if (!soft) { soft = []; [gL, gO].forEach(function (q) { [].forEach.call(q.querySelectorAll('path'), function (e) { var p = e.getAttribute('d').slice(1).split('L').map(function (v) { return v.split(' ').map(Number); }); for (var i = 1; i < p.length; i++) { var a = p[i - 1], b = p[i]; if (Math.abs(a[1] - b[1]) < 1) continue; var m = Math.ceil(Math.abs(a[1] - b[1]) / 5); for (var k = 0; k <= m; k++) soft.push([a[0] + (b[0] - a[0]) * k / m - 2, a[1] + (b[1] - a[1]) * k / m - 2, 4, 4]); } }); }); }   // 渡り線・立体の交差は、できれば避ける
+      var z = null, wall = fixed.concat(soft), ok = function (x, y) { return x >= 2 && x + HW <= W - 2 && y > 1 && !wall.concat(busy).some(function (r) { return x < r[0] + r[2] + 1 && r[0] < x + HW + 1 && y < r[1] + r[3] + .5 && r[1] < y + BH + .5; }); };
+      var x, y, seek = function () { for (var h = 0; h < 26 && !z; h++) for (var v = 0; v < 4 && !z; v++) { x = Math.min(Math.max(c.x + (h % 2 ? 1 : -1) * Math.ceil(h / 2) * 7, HW / 2 + 2), W - HW / 2 - 2) - HW / 2; y = c.y - [17, -7, 36.8, -29][v]; if (ok(x, y)) z = [x, y]; } }; seek();
+      if (!z && wall.length > fixed.length) { wall = fixed; seek(); }
       if (!z) z = [Math.min(Math.max(c.x, HW / 2 + 2), W - HW / 2 - 2) - HW / 2, c.y - 17]; busy.push([z[0], z[1], HW, BH]);
       var o = pool[n]; if (!o) { var m = el(gN, 'g', { class: 'hit' }); o = pool[n] = { m: m, f: el(m, 'rect', { width: HW, height: BH, fill: C.bg }), p: el(m, 'path', { fill: 'none', stroke: C.box, 'stroke-width': 1.4 }), a: num(0, 0, '', C.no), b: num(0, 0, '', C.late, 'end') }; m.appendChild(o.a); m.appendChild(o.b); m.onclick = function (ev) { act.train(o.no, ev); }; }
-      x = z[0]; y = z[1]; o.no = t.trip.no; o.w = 0; D.set(o.m, 'visibility', 'visible'); D.set(o.f, 'x', x); D.set(o.f, 'y', y); D.set(o.p, 'd', 'M' + (up ? [[x + 4, y], [x + HW, y], [x + HW, y + BH], [x, y + BH]] : [[x, y], [x + HW - 4, y], [x + HW, y + BH], [x, y + BH]]).map(function (v) { return v[0].toFixed(1) + ' ' + v[1].toFixed(1); }).join('L') + 'Z'); o.x = x + HW / 2; D.set(o.a, 'y', y + 9.5); D.set(o.b, 'y', y + 9.5); D.set(o.b, 'x', x + HW - 5); put(o, t); return n + 1;
+      x = z[0]; y = z[1]; o.no = t.trip.no; o.w = 0; D.set(o.m, 'visibility', 'visible'); D.set(o.f, 'x', x); D.set(o.f, 'y', y); D.set(o.p, 'd', 'M' + (up ? [[x + 4, y], [x + HW, y], [x + HW, y + BH], [x, y + BH]] : [[x, y], [x + HW - 4, y], [x + HW, y + BH], [x, y + BH]]).map(function (v) { return v[0].toFixed(1) + ' ' + v[1].toFixed(1); }).join('L') + 'Z'); o.x = x + HW / 2; o.l = x + 3.5; o.r = x + HW - 5; D.set(o.a, 'y', y + 9.5); D.set(o.b, 'y', y + 9.5); D.set(o.b, 'x', x + HW - 5); put(o, t); return n + 1;
     }
     function near(i, p) { var b = null, m = 1e9; Object.keys(slot).forEach(function (k) { if (k.slice(0, 3) !== S[i].id) return; var y = g.edges[k].pts[0][1], d = Math.abs(y - p[1]); if (d < m) { m = d; b = slot[k]; } }); return b; }
     this.render = function () {
