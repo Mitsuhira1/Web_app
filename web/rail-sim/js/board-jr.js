@@ -78,10 +78,16 @@
         });
         if (s.n) { var h = txt(Math.max(f.c, s.n.length * 7 + 3), Y - 12, s.n, C.txt, 13.5, 'middle', 700); h.setAttribute('class', 'hit'); h.onclick = function () { act.station(q[0] + j); }; }
       });
-      function win(x, y, w, l, id) { el(gB, 'rect', { x: x, y: y - BH / 2, width: w, height: BH, fill: C.bg, stroke: C.line, 'stroke-width': 1.2 }); el(gB, 'rect', { x: x + w - 18, y: y + BH / 2, width: 18, height: 5.6, fill: C.bg, stroke: C.line, 'stroke-width': 1.1 }); if (l) txt(x, y - BH / 2 - (/貨/.test(l) ? 2 : 1.2), l, C.txt, /貨/.test(l) ? 7 : 7.4, 'start').setAttribute('font-family', 'No'); if (id) { var z = hold(id[0], x + w / 2, y, x + w - 9); z.w = 1; z.b.setAttribute('y', y + BH / 2 + 5.3); z.b.setAttribute('font-size', 7); z.b.setAttribute('text-anchor', 'middle'); } }
+      function win(x, y, w, l, id) { el(gB, 'rect', { x: x, y: y - BH / 2, width: w, height: BH, fill: C.bg, stroke: C.line, 'stroke-width': 1.2 }); el(gB, 'rect', { x: x + w - 18, y: y + BH / 2, width: 18, height: 5.6, fill: C.bg, stroke: C.line, 'stroke-width': 1.1 }); if (l) txt(x, y - BH / 2 - (/貨/.test(l) ? 2 : 1), l, C.txt, /貨/.test(l) ? 7 : 6.2, 'start').setAttribute('font-family', 'No'); if (id) { var z = hold(id[0], x + w / 2, y, x + w - 9); z.w = 1; z.b.setAttribute('y', y + BH / 2 + 5.3); z.b.setAttribute('font-size', 7); z.b.setAttribute('text-anchor', 'middle'); } }
     });
     txt(12, H - 6, w.L.name, C.txt, 16, 'start', 700); var clock = txt(W - 14, H - 9, '', C.txt, 24, 'end', 700), pool = [], fixed = null, soft = null;
-    function put(q, t) { var l = t ? D.late(t) : 0, w = l ? String(l).length * 6.4 : 0; q.no = t ? t.trip.no : null; D.set(q.a, '#', t ? t.trip.no.replace('入', '') : ''); if (!q.w) { var n = t ? q.a.textContent.length : 0, v = q.r - q.x + (q.x - q.l) - w - 3, z = Math.min(10.2, v / (n * 7) * 10.2 || 10.2); D.set(q.a, 'x', w ? (q.l + v / 2).toFixed(1) : q.x); D.set(q.a, 'font-size', w ? z.toFixed(1) : 10.2); } else D.set(q.a, 'x', q.x); D.set(q.b, '#', l ? String(l) : ''); }
+    // 字の幅(10.2 の時)。1 字ずつ測って覚える
+    var wide = {}, probe = num(-99, -99, '', C.no), long = function (s) { return s.split('').reduce(function (a, c) { if (wide[c] === undefined) { probe.textContent = c + c + c + c; wide[c] = probe.getComputedTextLength() / 4; probe.textContent = ''; if (!wide[c]) { delete wide[c]; return a + 7; } } return a + wide[c]; }, 0); };
+    /* 番号と遅延時分。入りきらない時は、両方を同じ割合で縮める */
+    function put(q, t) {
+      var l = t ? D.late(t) : 0; q.no = t ? t.trip.no : null; D.set(q.a, '#', t ? t.trip.no.replace('入', '') : ''); D.set(q.b, '#', l ? String(l) : ''); if (q.w) { D.set(q.a, 'x', q.x); return; }
+      var V = q.r - q.l, n = t ? long(q.a.textContent) : 1, m = l ? long(String(l)) : 0, z = Math.min(1, (V - (l ? 3.6 : 0)) / (n + m)); D.set(q.a, 'font-size', (10.2 * z).toFixed(1)); D.set(q.b, 'font-size', (10.2 * z).toFixed(1)); D.set(q.a, 'x', l ? (q.l + (V - m * z - 3.6) / 2).toFixed(1) : q.x);
+    }
     /* 列車番号を出す所。駅の中の列車は、入る番線・出てきた番線の枠に出す(枠が塞がっている時は駅の外の線の上) */
     function place(t, used) {
       var e = t.head(), E = g.edges[e], P0; if (slot[e]) return e; if (cell[e]) return null; if (E.bound) return -1; var i = +e.slice(0, 2) - 1; P0 = S[i].id;

@@ -71,14 +71,14 @@
         L.edges.push([P + e.id, P + e.a, P + e.b, e.yard ? 300 : e.trk ? TRK(i) : Math.max(24, Math.round(dx * CELL)), tc, v, o]);
       });
       // 着点・信号機
-      var no = 1, nl = 11, sig = function (R, n, kind, name, main) { L.signals.push({ id: P + (R ? no : nl) + (R ? 'R' : 'L'), st: i, node: P + n, dir: R ? 'R' : 'L', kind: kind, name: name, no: (R ? no++ : nl++) + (R ? 'R' : 'L'), main: main }); }, B = BOUND[i] || {};
+      var no = 1, nl = 11, sig = function (R, n, kind, name, main, ln) { L.signals.push({ ln: ln, id: P + (R ? no : nl) + (R ? 'R' : 'L'), st: i, node: P + n, dir: R ? 'R' : 'L', kind: kind, name: name, no: (R ? no++ : nl++) + (R ? 'R' : 'L'), main: main }); }, B = BOUND[i] || {};
       E.forEach(function (e) { if (e.trk) L.exits.push({ id: P + e.trk, st: i, edge: P + e.id, label: /^\d/.test(e.trk) ? e.trk + '番線' : e.trk }); });
       ['l', 'r'].forEach(function (sd) { lanesAt(i, sd).forEach(function (l) {
         var d = dirOf(i, sd, l), inn = (d === 'R') === (sd === 'l'), nm = nameOf(i, sd, l), n = l + sd;
-        if (inn) sig(d === 'R', n, 'home', LONG[nm] + '場内', 1); else L.exits.push({ id: P + l + d, st: i, node: P + n, dir: d, label: nm, ln: l, main: 1 });
+        if (inn) sig(d === 'R', n, 'home', LONG[nm] + '場内', 1, l); else L.exits.push({ id: P + l + d, st: i, node: P + n, dir: d, label: nm, ln: l, main: 1 });
         if ((i === 0 && sd === 'l') || (i === N - 1 && sd === 'r')) L.bounds.push({ id: P + 'X' + l, node: P + n, side: sd === 'l' ? 'L' : 'R', name: i ? '網干方' : '新大阪方', ln: l, main: 1, io: inn ? 'in' : 'out' });
       }); });
-      Object.keys(B).forEach(function (k) { var b = B[k]; L.bounds.push({ id: P + k, node: P + k, side: b[0], name: b[1], depot: !!b[3], io: b[2] }); if (b[2] !== 'out') sig(b[0] === 'L', k, 'home', b[1] + (b[3] ? '出庫' : '場内')); if (b[2] !== 'in') L.exits.push({ id: P + k, st: i, node: P + k, dir: b[0], label: b[1] }); });
+      Object.keys(B).forEach(function (k) { var b = B[k]; L.bounds.push({ id: P + k, node: P + k, side: b[0], name: b[1], depot: !!b[3], io: b[2] }); if (b[2] !== 'out') sig(b[0] === 'L', k, 'home', b[1] + (b[3] ? '出庫' : '場内'), 0, k); if (b[2] !== 'in') L.exits.push({ id: P + k, st: i, node: P + k, dir: b[0], label: b[1] }); });
       E.forEach(function (e) { if (!e.trk || e.yard) return; var t = /^\d/.test(e.trk) ? e.trk + '番線' : e.trk; sig(true, e.b, 'start', '下り' + t + '出発'); sig(false, e.a, 'start', '上り' + t + '出発'); });
       if (S.yards.length) E.forEach(function (e) { if (!e.trk || e.yard) return; var t = /^\d/.test(e.trk) ? e.trk + '番線' : e.trk; sig(true, e.b, 'shunt', t + '入換'); sig(false, e.a, 'shunt', t + '入換'); });
       E.forEach(function (e) { if (!e.yard) return; var left = !E.some(function (z) { return z.b === e.a; }); sig(left, left ? e.b : e.a, 'shunt', e.trk + '線入換'); });

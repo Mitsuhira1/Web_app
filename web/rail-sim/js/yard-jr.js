@@ -60,7 +60,7 @@
       // 転てつ器の番号
       w.L.points.forEach(function (p) { if (p.st !== i) return; p.ends.forEach(function (e) { var n = g.nodes[e.node], x = fx(n.x), y = fy(n.y), c = []; [5, 9, 14].forEach(function (d) { [0, -9, 9, -16, 16].forEach(function (h) { c.push([x - 7 + h, y + d - 1], [x - 7 + h, y - d - 10]); }); }); var q = PL.put(c, 14, 11, 0); if (q) txt(gM, q[0] + 7, q[1] + 9.5, p.no, '#fff', 11); else (self.miss = self.miss || []).push(S[i].name + p.no); }); });
       (s.tag || []).forEach(function (t) { if (Object.keys(g.bounds).some(function (b) { return b.slice(0, 3) === P0 && g.bounds[b].name.indexOf(t[0]) === 0; })) return; var n = t[0].length * 11.5, x = fx(t[1]), y = fy(t[2]), q = PL.put([[x + 6, y - 7], [x - n - 4, y - 7], [x + 6, y - 20], [x + 6, y + 6]], n, 14); if (q) txt(gM, q[0], q[1] + 11, t[0], '#dfe2e6', 11.5, 'start'); });
-      return { i: i, geo: geo, lines: lines, sig: sig, outs: outs, slot: slot, gK: gK, pool: [], W: W, lab: [].map.call(gM.querySelectorAll('g:not(.mb) > text'), function (e) { var b = e.getBBox(); return [e, b.x, b.y + 2, b.width, b.height - 4]; }) };
+      return { i: i, geo: geo, lines: lines, sig: sig, outs: outs, slot: slot, gK: gK, pool: [], W: W, H: H, wall: [].map.call(gM.querySelectorAll('g.mb > rect:first-child'), function (e) { var b = e.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2, b.width]; }), lab: [].map.call(gM.querySelectorAll('g:not(.mb) > text'), function (e) { var b = e.getBBox(); return [e, b.x, b.y + 2, b.width, b.height - 4]; }) };
     }
     this.show = function (i) { if (i !== undefined && i !== cur) { cur = i; pick = exit = null; msg.textContent = ''; } if (cur === null) cur = 3; up = draw(cur); mark(); tabs.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.dataset.i === cur); }); this.render(); };
     this.render = function () {
@@ -69,7 +69,11 @@
       up.sig.forEach(function (s) { var a = s.q.map(function (q) { return w.il.sig[q.id]; }), o = a.filter(function (z) { return z.aspect !== 'R'; })[0] || a.filter(function (z) { return z.route; })[0] || a[0]; set(s.c, 'fill', dead ? '#8d9096' : o.lampOut ? '#1c1d20' : LAMP[o.aspect]); set(s.m.t, '#', s.q[a.indexOf(o)].no); s.m.classList.toggle('set', !!o.route); });
       var n = 0, busy = []; w.trains.forEach(function (t) {
         var e = t.head(), p = up.geo[e]; if (!p || dead) return; var l = D.late(t), no = t.trip.no; if (up.slot[e] && !put[e]) { put[e] = [no, l, t.fault || t.eb]; return; }
-        var c = D.mid(p), q = Math.max(56, no.length * 8.4 + 14) + (l ? 8 + String(l).length * 7 : 0), x = Math.min(Math.max(c[0], q / 2 + 2), up.W - q / 2 - 2), y = c[1]; while (busy.some(function (b) { return Math.abs(b[0] - x) < (b[2] + q) / 2 && Math.abs(b[1] - y) < 18; })) y += 19; busy.push([x, y, q]);
+        var c = D.mid(p), q = Math.max(56, no.length * 8.4 + 14) + (l ? 8 + String(l).length * 7 : 0), x = Math.min(Math.max(c[0], q / 2 + 2), up.W - q / 2 - 2), y = c[1], at = null, x0 = x;
+        // 信号機・番線・ほかの列車の札に掛からない、一番近い所
+        var hit = function (X, Y) { return X < q / 2 + 2 || X > up.W - q / 2 - 2 || Y < 10 || Y > up.H - 10 || up.wall.concat(busy).some(function (b) { return Math.abs(b[0] - X) < (b[2] + q) / 2 + 1 && Math.abs(b[1] - Y) < 18; }); };
+        [0, 19, -19, 38, -38].forEach(function (dy) { for (var h = 0; h < 40; h++) { var X = x0 + (h % 2 ? 1 : -1) * Math.ceil(h / 2) * 5, d = Math.abs(X - x0) + Math.abs(dy) * 2.5; if ((!at || d < at[2]) && !hit(X, y + dy)) at = [X, y + dy, d]; } });
+        if (at) { x = at[0]; y = at[1]; } busy.push([x, y, q]);
         var L = up.pool[n]; if (!L) { var m = el(up.gK, 'g', { class: 'hit' }); L = up.pool[n] = { m: m, r: el(m, 'rect', { height: 17, fill: '#141518', 'stroke-width': .8 }), a: txt(m, 0, 0, '', '#ffb340', 12.5, 'start'), b: txt(m, 0, 0, '', '#ffec3a', 11, 'end') }; m.onclick = function (ev) { act.train(L.no, ev); }; } n++; L.no = no;
         set(L.m, 'visibility', 'visible'); set(L.r, 'x', x - q / 2); set(L.r, 'y', y - 8.5); set(L.r, 'width', q); set(L.r, 'stroke', t.fault || t.eb ? '#ff4040' : '#fff'); set(L.a, 'x', x - q / 2 + 6); set(L.a, 'y', y + 4.5); set(L.a, '#', no); set(L.b, 'x', x + q / 2 - 5); set(L.b, 'y', y + 4.3); set(L.b, '#', l ? String(l) : '');
       }); for (; n < up.pool.length; n++) set(up.pool[n].m, 'visibility', 'hidden');
