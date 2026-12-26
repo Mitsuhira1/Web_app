@@ -4,7 +4,7 @@
   var RS = root.RS, D = RS.draw, PX = 11.4, TOP = 24, LEFT = 74;
   RS.Dia = function (host, w, act) {
     var self = this, S = w.L.stations, head = D.html(host, 'div', 'tt'), wrap = D.html(host, 'div', 'dia'), cv = D.html(wrap, 'canvas'), c = cv.getContext('2d'), W = 0, H = 0, off = null, ys = [], lines = [], hot = null, drag = null;
-    D.html(head, 'span', '', '実績ダイヤ'); var back = D.html(head, 'button', 'now', '現在時刻へ'); back.onclick = function () { act.click(); off = null; self.render(); };
+    D.html(head, 'span', '', w.opt.look ? '計画ダイヤ' : '実績ダイヤ'); var back = D.html(head, 'button', 'now', '現在時刻へ'); back.onclick = function () { act.click(); off = null; self.render(); };
     function t0() { return off === null ? w.il.now - 25 * 60 : off; }
     var gx = function (t) { return LEFT + (t - t0()) / 60 * PX; };
     this.show = function () {
@@ -19,13 +19,13 @@
     this.render = function () {
       if (!W) return; var now = w.il.now, a = t0(), b = a + (W - LEFT) / PX * 60, m, sel = RS.sel; back.hidden = off === null; lines = [];
       c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(LEFT, 0, W - LEFT, H); c.clip(); c.textAlign = 'center';
-      for (m = Math.ceil(a / 120) * 120; m <= b; m += 120) { var big = m % 600 === 0; c.fillStyle = big ? '#a9afbb' : '#e3e5ea'; c.fillRect(gx(m) - 0.5, TOP, 1, H - TOP); if (big && gx(m) > LEFT + 18 && gx(m) < W - 18) { c.fillStyle = '#1d2430'; c.font = '12px U'; c.fillText(D.hm(m), gx(m), 16); } }
+      for (m = Math.ceil(a / 120) * 120; m <= b; m += 120) { var big = m % 600 === 0; c.fillStyle = big ? '#a9afbb' : '#e3e5ea'; c.fillRect(gx(m) - 0.5, TOP, 1, H - TOP); if (big && gx(m) > LEFT + 18 && gx(m) < W - 24) { c.fillStyle = '#1d2430'; c.font = '12px U'; c.fillText(D.hm(m), gx(m), 16); } }
       S.forEach(function (s, i) { c.fillStyle = s.inter ? '#5d6678' : '#c3c8d1'; c.fillRect(LEFT, ys[i] - 0.5, W, 1); });
       w.trips.forEach(function (p) {
         if (p.type === '入換') return; var z = pts(p); if (!z.length || z[z.length - 1][0] < a - 3600 || z[0][0] > b) return; var on = p.no === sel, f = D.fast(p), col = f ? '#c0392b' : p.type === '回送' ? '#8b8f99' : '#33415f';
         if (p.state === 'cancel') { line(z, '#b5bac4', 1, [3, 4]); return; }
         line(z, col, on ? 3 : f ? 1.4 : 1); lines.push({ p: p, z: z });
-        var y = pts(p, true); if (y.length) { var t = p.train; if (t && t.trip === p && p.state === 'run') { var pos = where(t, p); if (pos !== null) y.push([now, 0, pos]); } if (y.length > 1) line(y, '#f01818', on ? 3.4 : 1.7); lines.push({ p: p, z: y }); }
+        var y = pts(p, true); if (y.length && !w.opt.look) { var t = p.train; if (t && t.trip === p && p.state === 'run') { var pos = where(t, p); if (pos !== null) y.push([now, 0, pos]); } if (y.length > 1) line(y, '#f01818', on ? 3.4 : 1.7); lines.push({ p: p, z: y }); }
       });
       // 列車番号
       var box = [], sz = []; lines.forEach(function (l) { if (l.p.no === sel) sz.push(l.z); }); c.font = '11.5px U'; w.trips.forEach(function (p) {

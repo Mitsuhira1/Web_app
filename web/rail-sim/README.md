@@ -19,7 +19,7 @@
 | `js/world.js` | 時計(0.25 秒きざみ)・PRC・障害・保守・無線・警報・事故の判定 |
 | `js/draw.js`・`board.js`・`yard.js`・`dia.js`・`desk.js` | 画面: 共通・運行表示盤・在線と手動進路制御・ダイヤ・ほか |
 | `docs/*.pdf`・`docs/html/` | 取扱書 5 冊(規程 OM・駅構内 ST・手順 OP・警報 ARP・異常時 EOP)。**手で直さない**。原稿は `tools/manual/*.js` |
-| `js/sound.js`・`js/main.js` | 音(全部「ピッ」)・起動と時計(現実と同じ速さ。止める・速める操作は無い) |
+| `js/sound.js`・`js/main.js` | 音(列車無線は標準喚起音、ほかは全部「ピッ」)・起動と時計(現実と同じ速さ。止める・速める操作は無い) |
 
 `layout`〜`world` は画面(DOM)に触らず、Node でもそのまま動く。
 

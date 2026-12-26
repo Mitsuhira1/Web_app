@@ -203,6 +203,8 @@
       var d = mob ? 0 : Math.max(0, avail - S), g = F.filter(function (q) { return q.g; }), T1 = (g.length ? g : F).filter(function (q) { return q.h; }), sum = T1.reduce(function (a, q) { return a + q.h; }, 0);
       F.forEach(function (q) { if (q.h) stretch(q, T1.indexOf(q) >= 0 ? Math.floor(d * q.h / sum) : 0); });
     });
+    // 列が盤の高さに入りきらない時は、欄が次の列へこぼれて右の盤が画面の外へ出る。形の高さを足りない分だけ足して、盤ごと並べ直す(部品が増えた・言語で背が伸びた時)
+    if (!mob && avail > 0 && need > avail + 1 && (F0.__g = (F0.__g || 0) + 1) <= 4) { F0.h += need - avail; setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }
     V.__need = need; redraw(V); keep(V, br); watch();
   }
   function redraw(V) { [].forEach.call(V.querySelectorAll('canvas'), function (c) { if (c._re && c.offsetWidth) c._re(); }); }
