@@ -157,6 +157,7 @@
 <header id="simbar">
   <div class="sb-left">
     <button id="menuBtn" title="メニュー">◀ メニュー</button>
+    <button id="saveOpenBtn" data-ui="1">保存・読込</button>
     <span class="sb-badge">HYD-01</span>
     <span class="sb-unit">10号機 奥多々良木型</span>
   </div>
@@ -460,7 +461,7 @@
                 <div class="gis-aux-row">
                   <div class="pps-cells"><div><span class="pps-npl">系統 AFC</span><span class="brow b2"><button data-bact="afc-on" data-bo="afcOn">自動</button><button data-bact="afc-off" data-bo="afcOff">手動</button></span></div></div>
                   <div class="pps-cells" style="justify-content:flex-end;gap:4px">
-                    <div><span class="pps-npl">外部系統 LOOP</span><span class="brow b2"><button data-bact="loop-ok" data-bo="loopOk">復旧</button><button data-bact="loop-lost" data-bo="loopLost">喪失</button></span></div>
+                    <div data-train="loop"><span class="pps-npl">外部系統</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="loopOk">受電</span><span class="ind sq" data-lens="rd" data-bo="loopLost">停電</span></span></div>
                   </div>
                 </div>
               </div>
@@ -593,15 +594,6 @@
               </div>
             </div>
           </div>
-        <div class="panel fix">
-          <div class="pttl"><span class="mp">偶発故障・巻戻し</span><span class="tagplate">72-01</span></div>
-          <div class="pps-cells" style="justify-content:space-between">
-            <div><span class="pps-npl">偶発故障</span><span class="brow b2"><button data-bact="mal-toggle" data-bo="malOn">入</button><button data-bact="mal-toggle" data-bo="malOff">切</button></span></div>
-            <div><span class="pps-npl">運転状態</span><span class="brow"><button id="saveOpenBtn">保存・読込</button></span></div>
-          </div>
-          <div class="rewrow" data-u="*"><select id="rewSel"><option value="">5分経過後に自動記録</option></select><button id="btnRewind" class="nosq">巻戻し</button></div>
-          <div id="bopNotice"></div>
-        </div>
         <div class="panel grow">
           <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span>
             <button class="nosq" style="margin-left:auto;height:20px;padding:0 10px;font-size:10.5px" data-bact="ack-hist">確認</button>
@@ -634,6 +626,16 @@
       <div class="drow"><button id="ackBtn">確認</button><button id="almTest">試験</button><button id="buzBtn">ブザー止</button><button id="almReset">復帰</button><button id="lampBtn">盤照明 切替</button></div>
     </div>
   </div>
+<!-- 訓練用の操作。盤には出さず、設定の窓から押す(js/train-ctl.js) -->
+<div class="pps-scope" id="trainCtl" style="display:none !important">
+          <div class="pttl"><span class="mp">偶発故障・巻戻し</span><span class="tagplate">72-01</span></div>
+          <div class="pps-cells" style="justify-content:space-between">
+            <div><span class="pps-npl">偶発故障</span><span class="brow b2"><button data-bact="mal-toggle" data-bo="malOn">入</button><button data-bact="mal-toggle" data-bo="malOff">切</button></span></div>
+            <div><span class="pps-npl">外部系統 LOOP</span><span class="brow b2"><button data-bact="loop-ok" data-bo="loopOk">復旧</button><button data-bact="loop-lost" data-bo="loopLost">喪失</button></span></div>
+          </div>
+          <div class="rewrow" data-u="*"><select id="rewSel"><option value="">5分経過後に自動記録</option></select><button id="btnRewind" class="nosq">巻戻し</button></div>
+          <div id="bopNotice"></div>
+        </div>
 </div>
 </main>
 
@@ -649,7 +651,7 @@
 <script src="../js/setwin.js"></script>
 <script src="../js/profile.js"></script>
 <script src="../js/manwin.js"></script>
-<script src="../js/difficulty.js"></script>
+<script src="../js/difficulty.js"></script><script src="../js/train-ctl.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/pipe-valves.js"></script>
 <script src="../js/plants/engine-hydro.js"></script>

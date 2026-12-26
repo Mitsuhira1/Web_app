@@ -8,7 +8,7 @@ var f = P.fillInit(true), r;
 ok(f.a > 0.3 && P.fillInit(false).a === 0, '冷態は空気が残り、運転中は満水', f.a);
 run(f, 240, { vent: 1, wet: true, run: false }); ok(f.a === 0, '吸込弁とベント弁を開けると 4 分以内に満水');
 r = run(f, 60, { vent: 0, wet: true, run: true }); ok(r.lo === 1 && !r.ev, '満水なら脈動しない');
-f = P.fillInit(true); run(f, 240, { vent: 1, wet: false, run: false }); ok(f.a > 0.35, '吸込弁が閉じたままでは水が張れない', f.a.toFixed(2));
+f = P.fillInit(true); run(f, 240, { vent: 1, wet: false, run: false }); ok(f.a === 0.35, '吸込弁が閉じたままでは、水は増えも減りもしない', f.a.toFixed(2));
 f = P.fillInit(true); r = run(f, 60, { vent: 0, wet: true, run: true }); ok(r.ev === 1 && r.hi - r.lo > 0.15 && r.hi < 0.8, '未満水で回すと流量が落ちて脈動する', r.lo.toFixed(2) + '〜' + r.hi.toFixed(2));
 run(f, 900, { vent: 0, wet: true, run: true }); ok(f.a === 0 && !f.bind, '回し続けると空気は抜けて落ち着く');
 ['pwr', 'bwr', 'bn800', 'candu6', 'vver1200', 'steam'].forEach(function (u) {

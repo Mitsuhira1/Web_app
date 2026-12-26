@@ -412,11 +412,12 @@
     paper(cv, rows, hist.map(function (p) { return { t: p[tk || "t"], v: series.map(function (q) { var v = q.get(p); return typeof v === "number" ? v : NaN; }) }; }), span || 900);
   }
   /* 弁の駆動部の盤 (配管操作の右の盤。全号機): 過トルクで止まった電動弁の復帰と、現場員の手動ハンドル。
+   * 現場員のボタンは実際の盤に無い物なので出さず、設定の窓から押す(js/train-ctl.js。2026-12-26 ユーザーの指示)。
    * 出動を押して点いている間に図の弁を押すと、その弁へ現場員が向かう(点滅 = 移動中、点灯 = 着いて手動ハンドルで操作中)。もう一度押すと引き揚げる */
   Mimic.vsv = {
     html: function () {
       return '<div class="pps-cells pp-vsv"><div><span class="lab">過トルク</span><button type="button" data-lens="am" data-vsv="reset" data-vcmd="reset" data-vid="ALL">復帰</button></div>'
-        + '<div><span class="lab">現場員</span><button type="button" class="pp-arm" data-lens="am" data-vsv="crew">出動</button></div></div>';
+        + '<div style="display:none !important"><span class="lab">現場員</span><button type="button" class="pp-arm" data-lens="am" data-vsv="crew">出動</button></div></div>';
     },
     lit: function (root, ot, crew, armed) {
       var r = root.querySelector('[data-vsv="reset"]'), c = root.querySelector('[data-vsv="crew"]'); if (!r) return;

@@ -22,7 +22,7 @@
     "ECCS 注入": "ECCS INJ", "停止時冷却 1": "SDC 1", "停止時冷却 2": "SDC 2", "ECCS 注入弁": "ECCS INJ V", "気水混合": "STEAM-WATER", "冷却材": "COOLANT",
     "復水": "CONDENSATE", "運転": "RUN", "停止": "STOP", "回転数": "SPEED",
     "ダンプ圧力設定": "DUMP P SET", "下げ": "LOWER", "上げ": "RAISE",
-    "オーバーフロー弁": "OVERFLOW V", "タンクへ": "TO TANK", "ベント弁": "VENT V", "給水隔離弁": "FEED ISOL V", "大気へ": "TO ATMOS",
+    "オーバーフロー弁": "OVERFLOW V", "タンクへ": "TO TANK", "ベント弁": "VENT V", "脱気器ベント弁": "DEAER VENT V", "給水管ベント弁": "FEED PIPE VENT V", "入口弁": "IN V", "出口弁": "OUT V", "給水隔離弁": "FEED ISOL V", "大気へ": "TO ATMOS",
     "炉ドレン設定": "DRAIN LVL SET", "復水器 水位設定": "HOTWELL LVL SET", "脱気器 水位設定": "DA LVL SET", "脱気器 圧力設定": "DA PRESS SET",
     "ループ 1 循環系": "LOOP 1 CIRCULATION", "炉心・汽水分離器": "CORE / SEPARATORS", "ループ 2 循環系": "LOOP 2 CIRCULATION",
     "主蒸気・バイパス": "MAIN STEAM / BYPASS", "タービン・発電機": "TURBINE / GEN", "復水器・循環水": "CONDENSER / CW",
@@ -176,7 +176,7 @@
     p([[22, 64], [220, 64]], C.cond, 6, false, [[0, 0.2]]); m.arrow(16, 64, "r", C.cond); tag("ホットウェルから", 14, 40);
     [80, 150, 220].forEach(function (x, k) {
       p([[x, 64], [x, 146]], C.cond, 5);
-      m.pump(x, 98, 11, "d"); m.valve("co" + k, x, 126, "v", false, 7); tag("КЭН-" + (k + 1), x + 14, 86); m.lamp("cp" + k, x + 14, 102);
+      m.pump(x, 98, 11, "d"); m.valve("co" + k, x, 126, "v", false, 7); tag("出口弁", x + 13, 119); tag("КЭН-" + (k + 1), x + 14, 86); m.lamp("cp" + k, x + 14, 102);
     });
     p([[80, 146], [370, 146]], C.cond, 6, false, [[0, 0.68]]);
     note("復水流量", 80, 154); dig("cpf", "t/h", 80, 168, 84, 4);
@@ -205,7 +205,7 @@
     p([[594, 96], [594, 152]], C.steam, 5); m.arrow(594, 90, "d", C.steam);
     m.valve("dast", 594, 122, "v", true, 8); tag("加熱蒸気", 608, 114);
     p([[536, 152], [536, 96]], C.steam, 4); m.arrow(536, 88, "u", C.steam);
-    m.valve("davent", 536, 122, "v", true, 8); tag("ベント弁", 506, 114, "ra");
+    m.valve("davent", 536, 122, "v", true, 8); tag("脱気器ベント弁", 508, 114, "ra");
     p([[474, 174], [430, 174], [430, 206]], C.cond, 4); m.arrow(430, 214, "d", C.cond);
     m.valve("daovf", 452, 174, "h", true, 8); tag("オーバーフロー弁", 458, 134, "ca");
     m.drum(474, 152, 214, 44); tag("脱気器", 486, 166, "eq");
@@ -224,10 +224,10 @@
     p([[688, 174], [704, 174], [704, 78], [FX[0], 78]], C.feed, 7, false, [[1, 0.5]]);
     FX.forEach(function (x, k) {
       p([[x, 78], [x, 304]], C.feed, 5);
-      m.valve("fi" + k, x, 102, "v", false, 8);
+      m.valve("fi" + k, x, 102, "v", false, 8); tag("入口弁", x + 13, 95);
       m.pump(x, 140, 11, "d"); tag("ПЭН-" + (k + 1), x + 13, 120); m.lamp("fw" + k, x + 13, 138);
       m.check(x, 172, "v");
-      m.valve("fo" + k, x, 202, "v", false, 8);
+      m.valve("fo" + k, x, 202, "v", false, 8); tag("出口弁", x + 13, 195);
       dig("ff" + k, "", x + 9, 224, 60, 4); m.strip("ff" + k, x + 9, 250, 60, "0", "4", "×10³");
     });
     p([[FX[0], 304], [1230, 304], [1230, 66]], C.feed, 7, false, [[0, 0.85], [1, 0.55]]);
@@ -237,9 +237,9 @@
     // 給水ポンプ ミニマムフロー再循環ライン(締切運転過熱防止)
     p([[1130, 304], [1130, 360], [1082, 360]], C.feed, 4);
     m.valve("fwmfv", 1130, 336, "v", false, 7); tag("ミニマムフロー", 1144, 326);
-    m.arrow(1074, 360, "l", C.feed); tag("脱気器へ", 1144, 352);
+    m.arrow(1074, 360, "l", C.feed); tag("脱気器へ", 1144, 350); dig("fmin", "t/h", 1144, 368, 92, 4);
     // 高所のベント弁 (水張りの空気抜き) と、管内の水位
-    p([[1104, 304], [1104, 232]], C.feed, 3); m.arrow(1104, 224, "u", C.feed); m.valve("fwvent", 1104, 266, "v", false, 7); tag("ベント弁", 1104, 194, "ca");
+    p([[1104, 304], [1104, 232]], C.feed, 3); m.arrow(1104, 224, "u", C.feed); m.valve("fwvent", 1104, 266, "v", false, 7); tag("給水管ベント弁", 1114, 232);
     note("管内水位", 712, 326); dig("fill", "%", 712, 342, 62, 3);
     note("給水流量", 780, 326); dig("fwt", "t/h", 780, 342, 92, 4);
     m.strip("fwt", 884, 344, 160, "0", "8", "×10³ t/h");
@@ -339,7 +339,7 @@
         ["muf", "補給", { max: 800, major: 200, minor: 4, unit: "t/h" }, "t/h", 3]
       ],
       cv: ["fv", "dalv", "dast", "hw", "davent", "daset", "dapset"],
-      valves: [["fwiso", "給水隔離弁"], ["fwmfv", "ミニマムフロー"], ["fwvent", "ベント弁"], ["pol0", "脱塩器 A"], ["pol1", "脱塩器 B"], ["co0", "КЭН-1 吐出"], ["co1", "КЭН-2 吐出"], ["co2", "КЭН-3 吐出"]],
+      valves: [["fwiso", "給水隔離弁"], ["fwmfv", "ミニマムフロー"], ["fwvent", "給水管ベント弁"], ["pol0", "脱塩器 A"], ["pol1", "脱塩器 B"], ["co0", "КЭН-1 吐出"], ["co1", "КЭН-2 吐出"], ["co2", "КЭН-3 吐出"]],
       secValves: ["fi0", "fo0", "fi1", "fo1", "fi2", "fo2", "fi3", "fo3", "fi4", "fo4", "fwiso", "fwmfv", "fwvent", "pol0", "pol1", "co0", "co1", "co2"] },
     { id: "eccs", name: "ECCS・停止時冷却", short: "ECCS・冷却", build: pEccs, plate: "61-21", dialTitle: "ECCS・冷却 計器", seams: [412, 850],
       dials: [
@@ -582,14 +582,14 @@
     V.einj = { pos: e.vPos, go: eg };
 
     var gen = Math.max(0, s.thermalFrac * F), dump = Math.max(0, (bs.dumpFrac || 0) * F);
-    var toTurb = (ui.msivOpen && !s.turbineTripped) ? Math.max(0, gen - dump) * cl((s.turbineValve || 0) * 1.6, 0, 1) : 0;
+    var toTurb = ((bs.msivP == null ? ui.msivOpen : bs.msivP > 0.02) && !s.turbineTripped) ? Math.max(0, gen - dump) * cl((s.turbineValve || 0) * 1.6, 0, 1) : 0;
     dialVal.stm = fl(gen, 0.004, "stm"); dialVal.tf = fl(toTurb, 0.005, "tf"); dialVal.dumpf = fl(dump, 0.01, "dmp");
     D.stm = f0(cl(dialVal.stm, 0, 9999)); D.tf = f0(cl(dialVal.tf, 0, 9999)); D.dumpf = f0(cl(dialVal.dumpf, 0, 9999)); Mm.dumpf = cl(dialVal.dumpf / 4000, 0, 1);
     D.dset = fd(cl(bs.dump.set || 7.2, 0, 9.99), 2);
     D.gkv = fd(cl(bs.tb.kv || 0, 0, 30), 1);
     D.brgt = f0(cl(bs.tb.bearingT || 30, 0, 250));
     var tvib = cl(bs.tb.vib || 0, 0, 15); D.tvib = fd(tvib, 1); Mm.tvib = cl(tvib / 10, 0, 1);
-    V.msiv = !!ui.msivOpen; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 };
+    var mP = bs.msivP == null ? (ui.msivOpen ? 1 : 0) : bs.msivP; V.msiv = { pos: mP, go: ui.msivOpen ? (mP < 1 ? 1 : null) : (mP > 0 ? 0 : null) }; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 };
     var mb = bs.msByp || { p: 0, t: null }, md = bs.msDrn || { p: 0, t: null }, mf = bs.fwMfv || { p: 0, t: null };
     V.msbyp = { pos: mb.p, go: mb.t }; V.msdrn = { pos: md.p, go: md.t }; V.fwmfv = { pos: mf.p, go: mf.t }; V.fwvent = bs.fwVent ? { pos: bs.fwVent.p, go: bs.fwVent.t } : { pos: 0, go: null }; D.fill = f0(100 * (1 - (bs.fill ? bs.fill.a : 0)));
     V.dump = cvv("dump", bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.3, 0, 1) : bs.dump.man);
@@ -617,12 +617,13 @@
     D.dap = fd(cl(bs.da.press + n("dap", 0.003, 3), 0, 9.99), 2);
     D.dalset = fd(cl(bs.da.lvSet == null ? 2.1 : bs.da.lvSet, 0, 9.99), 2);
     D.dapset = fd(cl(bs.da.pSet == null ? 0.69 : bs.da.pSet, 0, 9.99), 2);
-    var fwRun = 0, ft = s.feedFlowFrac * F, fsum = 0;
+    var fwRun = 0, ft = s.feedFlowFrac * F, fsum = fl(ft, 0.008, "fwt"), frec = 0;
     bs.fw.forEach(function (f) { if (f.run && f.inl && f.out) fwRun += vf(f); });
     bs.fw.forEach(function (f, k) {
-      var v = f.run && f.inl && f.out && fwRun > 0 ? ft * vf(f) / fwRun : 0, sh = fl(v, 0.008, "fw" + k); fsum += sh;
+      var v = f.run && f.inl && f.out && fwRun > 0 ? ft * vf(f) / fwRun + (f.rec || 0) : 0, sh = fl(v, 0.008, "fw" + k); frec += f.rec || 0;
       D["ff" + k] = f0(cl(sh, 0, 9999)); Mm["ff" + k] = sh / 4000; V["fi" + k] = mv(f, "in"); V["fo" + k] = mv(f, "out"); S["fw" + k] = lamp("fw" + (k + 1), f.run);
     });
+    D.fmin = f0(cl(fl(frec, 0.008, "fmin"), 0, 9999));
     dialVal.fwt = fsum; D.fwt = f0(cl(fsum, 0, 9999)); Mm.fwt = cl(fsum / 8000, 0, 1);
     var cA = cl(bs.cst[0] * 100, 0, 100), cB = cl(bs.cst[1] * 100, 0, 100);
     D.cstA = f0(cA); D.cstB = f0(cB); Mm.cstA = cA / 100; Mm.cstB = cB / 100;

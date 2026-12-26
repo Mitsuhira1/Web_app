@@ -252,7 +252,7 @@ function viewMap(s,bs){
   var fwRun=0;bs.fw.forEach(function(f,k){if(f.run&&f.inl&&f.out)fwRun+=spd('fw'+(k+1),true)*vf(f)});
   V.fwN=String(bs.fw.filter(function(f){return f.run}).length);
   bs.fw.forEach(function(f,k){var n=k+1;vo('fw'+n,f);
-    L['fw'+n]=rl('fw'+n,f.run);V['fw'+n+'f']=fmt(f.run&&f.inl&&f.out&&fwRun>0?s.feedFlowFrac*F*spd('fw'+n,true)*vf(f)/fwRun:0)});
+    L['fw'+n]=rl('fw'+n,f.run);V['fw'+n+'f']=fmt(f.run&&f.inl&&f.out&&fwRun>0?s.feedFlowFrac*F*spd('fw'+n,true)*vf(f)/fwRun+(f.rec||0):0)});
   O.lvl1e=bs.lvl.oneElem;O.lvl3e=!bs.lvl.oneElem;O.fvStartup=!bs.lvl.main;O.fvMain=bs.lvl.main;V.lvlSet=sgn(bs.lvl.set);V.feedTh=fmt(s.feedFlowFrac*F);
   var eff=1e-3,l1=0,l2=0;
   bs.mcp.forEach(function(q,k){var on=curPumps?!!curPumps[k]:true;if(on&&q.inl&&q.out&&!bs.broken['mcp'+(k+1)])eff+=spd('mcp'+(k+1),true)*vf(q)});

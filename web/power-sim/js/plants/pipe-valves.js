@@ -109,13 +109,12 @@
   /* 給水系の満水 (水張り・空気抜き。2026-12-24)。f = { a: 管に残った空気 0〜1, ph: 脈動の位相, bind: 空気噛み中 }
    *  - 冷態は、長い停止で高い所に空気が残った所から始まる (管内の水 65 %)。吸込弁を開け、高所のベント弁を開けておくと、脱気器の水頭で空気が抜けて満水になる (約 3 分)
    *  - 残したままポンプを回すと、送れる水が減り、流量と吐出圧が脈動する。残った空気は水に巻き込まれて少しずつ抜ける (約 10 分)。半分以上が空気なら、ポンプはキャビテーションで壊れる
-   *  - ベント弁を開けたまま、吸込弁もポンプも閉じておくと、水が落ちて空気が入る。開けたまま運転すると、2 % が逃げる (時間・量は推定) */
-  var FILL = { A0: 0.35, VENT: 480, SWEEP: 1700, DRAIN: 1800, ON: 0.03, BAD: 0.5 };
+   *  - 吸込弁が閉じている間は水の入り口も出口も無いので、ベント弁を開けても水位は変わらない。開けたまま運転すると、2 % が逃げる (時間・量は推定) */
+  var FILL = { A0: 0.35, VENT: 480, SWEEP: 1700, ON: 0.03, BAD: 0.5 };
   function fillInit(cold) { return { a: cold ? FILL.A0 : 0, ph: 0, bind: false, vent: 0 }; }
   function stepFill(f, h, o) {
     var v = VF(o.vent || 0); f.vent = v;
     if (o.wet && v > 0.02) f.a = Math.max(0, f.a - h / FILL.VENT * v);
-    else if (v > 0.02 && !o.run) f.a = Math.min(1, f.a + h / FILL.DRAIN * v);
     if (o.run && o.wet && f.a > 0) f.a = Math.max(0, f.a - h / FILL.SWEEP);
     f.ph = (f.ph + h / 6) % 1;
     var b = !!o.run && f.a > (f.bind ? 0.005 : FILL.ON);

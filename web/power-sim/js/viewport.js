@@ -658,6 +658,15 @@
     }
   }
 
+  /* 盤の枠は、はみ出しを隠しているだけで、動かす物ではない。ところがマニュアルの頁へ送る・窓の部品を選ぶなどの時に、
+   * ブラウザが「見える所まで」枠ごと動かし、上の帯とタブが画面の外へ出て戻せなくなる(2026-12-26 3号機で操作不能)。動いたらすぐ戻す */
+  document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t === document) t = document.scrollingElement;
+    if (!t || !t.contains || document.body.classList.contains('sim-mobile')) return;
+    var stage = document.getElementById('simStage'); if (!stage || !(t === stage || t === Z.board || t.contains(stage))) return;
+    if (t.scrollTop) t.scrollTop = 0; if (t.scrollLeft) t.scrollLeft = 0;
+  }, true);
+
   // 盤の大きさは、盤がもうある時はすぐ合わせる(読み込みが全部終わるのを待つと、最初の一瞬だけ盤が小さく出る)
   if (document.getElementById('simStage')) fit();
   if (document.readyState === 'loading') {

@@ -490,7 +490,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   <div class="pkc">
    <div class="panel v-turb"><div class="pttl"><span class="mp">ST 補機</span><span class="tagplate">52-01</span></div><div class="pps-cells winb"><div><span class="lab">潤滑油</span><button data-bact="lube-start" data-lens="gn" data-bo="lubeOn">起動</button><button data-bact="lube-stop" data-lens="rd" data-bo="lubeOff">停止</button><span class="dig"><span data-bv="lubeP">0</span><span class="unit">MPa</span></span></div><div><span class="lab">EHC 制御油</span><button data-bact="ehc-start" data-lens="gn" data-bo="ehcOn">起動</button><button data-bact="ehc-stop" data-lens="rd" data-bo="ehcOff">停止</button><span class="dig"><span data-bv="ehcP">0</span><span class="unit">MPa</span></span></div><div><span class="lab">ドレン</span><button data-bact="tdrain-open" data-bo="drnO">開</button><button data-bact="tdrain-close" data-bo="drnC">閉</button></div><div><span class="lab">補助蒸気</span><button data-bact="auxst-open" data-bo="auxO">開</button><button data-bact="auxst-close" data-bo="auxC">閉</button></div><div><span class="lab">グランド蒸気</span><button data-bact="gland-start" data-lens="gn" data-bo="glOn">起動</button><button data-bact="gland-stop" data-lens="rd" data-bo="glOff">停止</button></div><div><span class="lab">ターニング</span><button data-bact="tgear-on" data-bo="tgOn">入</button><button data-bact="tgear-off" data-bo="tgOff">切</button><span class="dig"><span data-bv="tgRpm">0</span><span class="unit">rpm</span></span></div></div></div>
    <div class="panel v-turb"><div class="pttl"><span class="mp">SSS クラッチ</span><span class="tagplate">52-11</span></div><div class="strip"><span class="nm"><span class="tno">52-12</span>GT 回転数</span><div class="bar" data-range="0,3600"><div class="mk" data-bm="gtRpm"></div></div><span class="dig val"><span data-bv="gtRpm">0</span><span class="unit">rpm</span></span></div><div class="strip"><span class="nm"><span class="tno">52-13</span>ST 回転数</span><div class="bar" data-range="0,3600"><div class="mk" data-bm="stRpm"></div></div><span class="dig val"><span data-bv="stRpm">0</span><span class="unit">rpm</span></span></div><div class="pps-cells "><div><span class="lab">クラッチ</span><span class="brow b3"><button data-bact="sss-auto" data-bo="sssA">自動</button><button data-bact="sss-engage" data-bo="sssE">結合</button><button data-bact="sss-disengage" data-bo="sssD">切離</button></span></div><div><span class="lab">状態</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="sssIn">結合</span><span class="ind sq" data-lens="wh" data-bo="sssOut">切離</span></span></div></div></div>
-   <div class="pkr"><div class="panel v-safe"><div class="pttl"><span class="mp">静止形起動装置 SFC</span><span class="tagplate">63-01</span></div><div class="pps-cells " style="justify-content:space-between"><div><span class="lab">SFC</span><button data-bact="sfc-on" data-lens="gn" data-bo="sfcOn">入</button><button data-bact="sfc-off" data-lens="rd" data-bo="sfcOff">切</button></div><div><span class="lab">状態</span><span class="grow"><span class="ind sq" data-lens="wh" data-bo="sfcRun">起動中</span></span></div></div></div><div class="panel v-safe"style=""><div class="pttl"><span class="mp">所内電源・外部電源</span><span class="tagplate">63-21</span></div><div class="pps-cells " style="justify-content:space-evenly"><div><span class="lab">外部電源</span><button data-bact="loop-ok" data-lens="gn" data-bo="loopOk">通常</button><button data-bact="loop-lost" data-lens="rd" data-bo="loopLost">喪失</button></div><div><span class="lab">母線</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="busOk">所内 健全</span><span class="ind sq" data-lens="rd" data-bo="busLost">受電 喪失</span></span></div></div></div></div>
+   <div class="pkr"><div class="panel v-safe"><div class="pttl"><span class="mp">静止形起動装置 SFC</span><span class="tagplate">63-01</span></div><div class="pps-cells " style="justify-content:space-between"><div><span class="lab">SFC</span><button data-bact="sfc-on" data-lens="gn" data-bo="sfcOn">入</button><button data-bact="sfc-off" data-lens="rd" data-bo="sfcOff">切</button></div><div><span class="lab">状態</span><span class="grow"><span class="ind sq" data-lens="wh" data-bo="sfcRun">起動中</span></span></div></div></div><div class="panel v-safe"style=""><div class="pttl"><span class="mp">所内電源・外部電源</span><span class="tagplate">63-21</span></div><div class="pps-cells " style="justify-content:space-evenly"><div data-train="loop"><span class="lab">外部電源</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="loopOk">受電</span><span class="ind sq" data-lens="rd" data-bo="loopLost">停電</span></span></div><div><span class="lab">母線</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="busOk">所内 健全</span><span class="ind sq" data-lens="rd" data-bo="busLost">受電 喪失</span></span></div></div></div></div>
   </div>
   <div class="pkc">
    <div class="panel v-turb"style=""><div class="pttl"><span class="mp">振動・伸び差</span><span class="tagplate">52-21</span></div><div class="strip"><span class="nm"><span class="tno">52-22</span>振動</span><div class="bar" data-range="0,10"><div class="rz" style="left:71%;right:0"></div><div class="mk" data-bm="vib"></div></div><span class="dig val"><span data-bv="vib">0</span><span class="unit">mm/s</span></span></div><div class="strip"><span class="nm"><span class="tno">52-23</span>伸び差</span><div class="bar" data-range="-4,4"><div class="rz lft" style="left:0;width:13%"></div><div class="rz" style="left:88%;right:0"></div><div class="mk" data-bm="dexp"></div></div><span class="dig val"><span data-bv="dexp">0</span><span class="unit">mm</span></span></div><div class="strip"><span class="nm"><span class="tno">52-24</span>軸受温度</span><div class="bar" data-range="0,120"><div class="rz" style="left:75%;right:0"></div><div class="mk" data-bm="brgT"></div></div><span class="dig val"><span data-bv="brgT">0</span><span class="unit">℃</span></span></div><div class="strip"><span class="nm"><span class="tno">52-25</span>車室温度</span><div class="bar" data-range="0,650"><div class="mk" data-bm="metT"></div></div><span class="dig val"><span data-bv="metT">0</span><span class="unit">℃</span></span></div></div>
@@ -552,20 +552,21 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <div class="kv"><span class="lab" style="font-weight:700">残高</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mBal">50,000,000</span></span></div>
    </div>
   </div>
-  <div class="panel fix">
-   <div class="pttl"><span class="mp">異常試験・巻き戻し</span><span class="tagplate">72-01</span></div>
-   <div class="pps-cells" style="justify-content:space-evenly">
-    <div><span class="lab">偶発故障</span><button data-bact="mal-toggle" data-bo="malOn" data-lens="am">入</button><button data-bact="mal-toggle" data-bo="malOff">切</button></div>
-    <div><span class="lab">外部電源</span><button data-bact="loop-ok" data-lens="gn" data-bo="loopOk">通常</button><button data-bact="loop-lost" data-lens="rd" data-bo="loopLost">喪失</button></div>
-   </div>
-   <div class="rewrow" data-u="*"><span class="lab">自動記録</span><select id="rewSel"></select><button class="nosq" id="btnRewind">戻る</button></div>
-  </div>
   <div class="panel grow" style="overflow:hidden">
    <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-bact="ack-hist" data-lens="ye">確認</button></div>
    <div class="almhist-wrap"><table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody id="almHistBody"></tbody></table></div>
   </div>
  </div>
 </div></section>
+  </div>
+<!-- 訓練用の操作。盤には出さず、設定の窓から押す(js/train-ctl.js) -->
+<div class="pps-scope" id="trainCtl" style="display:none !important">
+   <div class="pttl"><span class="mp">異常試験・巻き戻し</span><span class="tagplate">72-01</span></div>
+   <div class="pps-cells" style="justify-content:space-evenly">
+    <div><span class="lab">偶発故障</span><button data-bact="mal-toggle" data-bo="malOn" data-lens="am">入</button><button data-bact="mal-toggle" data-bo="malOff">切</button></div>
+    <div><span class="lab">外部電源</span><button data-bact="loop-ok" data-lens="gn" data-bo="loopOk">通常</button><button data-bact="loop-lost" data-lens="rd" data-bo="loopLost">喪失</button></div>
+   </div>
+   <div class="rewrow" data-u="*"><span class="lab">自動記録</span><select id="rewSel"></select><button class="nosq" id="btnRewind">戻る</button></div>
   </div>
 </div>
 </main>
@@ -581,7 +582,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/setwin.js"></script>
 <script src="../js/profile.js"></script>
 <script src="../js/manwin.js"></script>
-<script src="../js/difficulty.js"></script>
+<script src="../js/difficulty.js"></script><script src="../js/train-ctl.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/pipe-valves.js"></script>
 <script src="../js/plants/engine-gtcc.js"></script>

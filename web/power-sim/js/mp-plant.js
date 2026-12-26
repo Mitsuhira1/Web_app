@@ -282,6 +282,7 @@
     var sim = safeCall(getSim) || {};
     var vars = {};
     VARS.forEach(function (v) { var x = safeCall(v.get); if (x !== undefined) vars[v.n] = x; });
+    if (window.PPDrive && !guest) vars._drv = safeCall(PPDrive.pack);   // 電動機・弁の動き始めと途中(js/drive.js)
     return {
       state: { t: typeof sim.t === "number" ? sim.t : 0, icId: safeCall(getIc) },
       plant: PLANT, sim: simJson(sim), bop: safeCall(bopJson), vars: JSON.stringify(vars), cls: clsString(), ackedBy: ackedBy
@@ -301,6 +302,7 @@
       if (cur !== undefined && !sameKind(cur, x)) return;
       safeCall(v.set, x);
     });
+    if (guest && window.PPDrive && vars && typeof vars._drv === "string") PPDrive.remote(vars._drv, (snap.state && snap.state.t) || 0);
     applyCls(snap.cls);
     ackedBy = snap.ackedBy && typeof snap.ackedBy === "object" ? snap.ackedBy : {};
   }
@@ -383,7 +385,7 @@
     getSnapshot: getSnapshot,
     applySnapshot: applySnapshot,
     execCommand: execCommand,
-    setGuestMode: function (on) { guest = !!on; wrapBop(); document.documentElement.classList.toggle("mp-guest", guest); },
+    setGuestMode: function (on) { guest = !!on; if (window.PPDrive) PPDrive.remote(null); wrapBop(); document.documentElement.classList.toggle("mp-guest", guest); },
     isGuest: function () { return guest; },
     saveState: getSnapshot, loadState: applySnapshot,   // ホストが替わった時・開き直した時の続き(ゲストは全体の写しを持つので、ホストになってもそのまま続く)
     noteAck: function () {}, noteAckAll: function () {},
