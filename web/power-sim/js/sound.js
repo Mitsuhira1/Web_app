@@ -260,7 +260,7 @@
   var UI_IN = '#simbar,.w7,#w7host,#w7Tasks,#tabs,.tabs,.tabbar,#settings,#setPop,#mpPanel,[data-ui],.modal,[role="dialog"],.dcs-top,.dcs-tab';   // 保存・読込の窓(.modal)も盤の外(2026-12-12 ユーザー「上の UI でボタン音が鳴る」)
   var UI_BTN = '[data-ic],.icbtn,.tabbtn,.tab,.rec-data-btn,.langbtn,.setbtn,.setopt,#menuBtn,[role="tab"],[id^="tab"]';
   function physical(b) {
-    if (!b || b.disabled || b.tagName !== 'BUTTON') return false;
+    if (!b || b.tagName !== 'BUTTON') return false;
     if (b.closest(UI_IN) || b.matches(UI_BTN)) return false;
     var bd = boardEl(); return !!(bd && bd.contains(b));
   }
@@ -291,15 +291,15 @@
     // 切替スイッチ・ピストル形は、押した時でなく、つまみが止まる所へ入った時に js/ctlsw.js が鳴らす(PPSSound.sw。2026-12-12 ユーザーの指示)
     if (e.target.closest && e.target.closest('.pps-sel,.pps-pistol')) return;
     // 系統盤の弁・ポンプの四角(.vt)は js/rbmk-pipe.js の tap() が「ピッ」を鳴らすので、ここでは鳴らさない(二重に鳴らないように)
-    if (e.target.closest && e.target.closest('.vt')) return;
+    if (e.target.closest && e.target.closest('.vt:not([data-ctl])')) return;
     // その時押せないボタン(nogo)は、クリック音ではなく、ボタンの音+注意ビープ(ピピピ)を押した瞬間に出す(2026-12-09 ユーザーの仕様指示)
-    if (b && !b.disabled && b.classList.contains('nogo')) { if (physical(b)) swPlay(pick('sw', SWB)); if (ready()) one(pick('beep', BEEP), 0.5); return; }
+    if (b && (b.disabled || b.classList.contains('nogo') || b.getAttribute('aria-disabled') === 'true')) { if (b.closest(UI_IN) || b.matches(UI_BTN)) return; if (physical(b)) swPlay(pick('sw', SWB)); if (ready()) one(pick('beep', BEEP), 0.5); return; }
     if (physical(b)) {
       swPlay(pick('sw', SWB));
       return;
     }
     // 盤のボタンでない所: 押せる物(ボタン・リンク・入力・スイッチ類)を押した時だけクリック音。
-    // 表示灯・盤の地・無効(disabled)のボタンなど、押せない所は無音(2026-12-09 ユーザーの指摘「表示灯なら押せるのが問題」)
+    // 表示灯・盤の地など、ボタンでない所は無音(2026-12-09 ユーザーの指摘「表示灯なら押せるのが問題」)
     // 盤の外(上の帯・画面切替・マニュアルなどのウィンドウ・設定)は、クリック音も出さない。盤のボタンのように聞こえるため
     // (2026-12-26 ユーザーの指示「マニュアルとか上部のUIボタン押してボタン音なるのおかしい」)。盤の部品の覆い(カバー)だけは音を出す
     var ui = e.target.closest && e.target.closest('.pps-guard,.azcover');

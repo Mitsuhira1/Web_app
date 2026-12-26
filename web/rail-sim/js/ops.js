@@ -45,6 +45,7 @@
       var txt = p.no + ' ' + nm(s) + '打切り';
       if (back && (stepOf(back, s) < 0 || back.state !== 'plan' || back.dir === p.dir)) back = null;
       if (!back) back = w.trips.filter(function (z) { return z.dir !== p.dir && z.state === 'plan' && !z.train && z.from === '16.XU' && stepOf(z, s) >= 0 && z.steps[stepOf(z, s)].dep > Math.max(q.arr, w.il.now) + 200; }).sort(function (a, b) { return a.steps[stepOf(a, s)].dep - b.steps[stepOf(b, s)].dep; })[0];
+      if (back && s === 7 && p.dir === 'R' && back.steps[stepOf(back, s)].dep - Math.max(q.arr, w.il.now) > 540) { k = q.k = '4'; via = ['08.折返', 'R', '4']; }   // 長く待つ時は、待避線をふさがないよう折返し線へ引き上げる
       if (back) {
         back.steps = back.steps.slice(stepOf(back, s)); var f = back.steps[0]; f.v = false; f.stop = true; f.k = via ? via[2] : k; back.ori = nm(s); back.from = null; back.pool = false; back.t = f.dep;
         if (via) {

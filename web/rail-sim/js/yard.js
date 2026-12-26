@@ -47,7 +47,7 @@
       // ホーム
       var hall = function (y, t) { var c = (fx(s.pf[0]) + fx(s.pf[1])) / 2, q = Math.min(150, pw - 60); el(gL, 'rect', { x: c - q / 2, y: fy(y) - 7, width: q, height: 14, fill: '#dfe1e4' }); txt(gL, c, fy(y) + 4.5, t, '#22252b', 11.5); };
       if (i === 0) { hall(-0.5, '8・9号線'); hall(0.5, '7・8号線'); } else if (i === 4 || i === 12) { hall(-0.5, '1・2号線'); hall(1.5, '3・4号線'); } else if (i === 7) { hall(-0.5, '1・2号線'); hall(1.5, '3・4号線'); } else if (i === 15) { hall(0.5, '1・2号線'); hall(1.5, '2・3号線'); } else { hall(-0.42, '1号線'); hall(1.42, '2号線'); }
-      return { i: i, svg: svg, geo: geo, lines: lines, sig: sig, md: md, gK: gK, pool: [] };
+      return { i: i, svg: svg, geo: geo, lines: lines, sig: sig, md: md, gK: gK, pool: [], lab: [].map.call(gM.querySelectorAll('text'), function (e) { var b = e.getBBox(); return [e, b.x, b.y + 2, b.width, b.height - 4]; }) };
     }
     function len(p) { return Math.abs(p[p.length - 1][0] - p[0][0]); }
     /* ---- 手動進路制御 ---- */
@@ -78,6 +78,7 @@
         var L = up.pool[n]; if (!L) { var m = el(up.gK, 'g', { class: 'hit' }); L = up.pool[n] = { m: m, r: el(m, 'rect', { height: 18, fill: '#141518', 'stroke-width': 0.8 }), a: txt(m, 0, 0, '', '#ffb340', 13.5, 'start'), b: txt(m, 0, 0, '', '#fff', 11.5, 'end') }; m.onclick = function (ev) { act.train(L.no, ev); }; } n++; L.no = no;
         set(L.m, 'visibility', 'visible'); set(L.r, 'x', x - q / 2); set(L.r, 'y', y - 9); set(L.r, 'width', q); set(L.r, 'stroke', t.fault || t.eb ? '#ff4040' : '#fff'); set(L.a, 'x', x - q / 2 + 6); set(L.a, 'y', y + 4.8); set(L.a, '#', no); set(L.b, 'x', x + q / 2 - 5); set(L.b, 'y', y + 4.5); set(L.b, '#', l ? '+' + l : '');
       }); for (; n < up.pool.length; n++) set(up.pool[n].m, 'visibility', 'hidden');
+      up.lab.forEach(function (z) { set(z[0], 'visibility', box.some(function (b) { return z[1] < b[0] + b[2] / 2 && z[1] + z[3] > b[0] - b[2] / 2 && z[2] < b[1] + 9 && z[2] + z[4] > b[1] - 9; }) ? 'hidden' : 'visible'); });   // 札の下になる番号は消す
     };
   };
 })(window);

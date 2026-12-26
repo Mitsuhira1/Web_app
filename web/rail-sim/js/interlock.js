@@ -48,13 +48,13 @@
     };
     S.why = function (r) {
       var bad = null;
-      r.tcs.some(function (t) { if (S.tc[t].lock) { bad = t + ' 鎖錠中'; return true; } });
+      r.tcs.some(function (t) { if (S.tc[t].lock) { bad = t.slice(3) + ' 鎖錠中'; return true; } });
       if (!bad) Object.keys(r.pts).some(function (p) {
         var q = S.pt[p], want = r.pts[p];
-        if (q.hand) { bad = p + '号 手回し中'; return true; }
-        if (q.lever !== 'C' && q.lever !== want) { bad = p + '号 単独てこ'; return true; }
-        if (q.burst) { bad = p + '号 割出し'; return true; }
-        if (q.pos !== want && !ptFree(p)) { bad = p + '号 てっ査・進路鎖錠'; return true; }
+        if (q.hand) { bad = p.slice(3) + '号 手回し中'; return true; }
+        if (q.lever !== 'C' && q.lever !== want) { bad = p.slice(3) + '号 単独てこ'; return true; }
+        if (q.burst) { bad = p.slice(3) + '号 割出し'; return true; }
+        if (q.pos !== want && !ptFree(p)) { bad = p.slice(3) + '号 鎖錠中'; return true; }
       });
       var x = g.exits[r.exit];
       if (!bad && x.fk && S.fk[x.fk].dir !== x.fkdir) bad = '方向てこ不一致';

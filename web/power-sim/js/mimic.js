@@ -81,7 +81,15 @@
       var act = "";
       if (ctl) act = dir === "h" ? '<path d="M0 -' + (r + 1) + " V-" + (r + 7) + '" stroke="' + INK + '" stroke-width="1.4"/><path d="M-7 -' + (r + 7) + " A7 5 0 0 1 7 -" + (r + 7) + ' Z" fill="none" stroke="' + INK + '" stroke-width="1.3"/>'
         : '<path d="M-' + (r + 1) + " 0 H-" + (r + 7) + '" stroke="' + INK + '" stroke-width="1.4"/><path d="M-' + (r + 7) + " -7 A5 7 0 0 0 -" + (r + 7) + ' 7 Z" fill="none" stroke="' + INK + '" stroke-width="1.3"/>';
-      L.tiles += '<g class="vt is-c" data-vt="' + id + '"' + (ctl ? ' data-ctl="1"' : '') + ' transform="translate(' + x + " " + y + ')">' + act
+      // 調節弁は図の上では押せない(調節計で動かす)ので、押ボタンの四角にせず、盤に描いた弁の記号(蝶形)で灯を示す(2026-12-26 ユーザーの指示「クリックで操作できない弁は見た目を変えて」)
+      if (ctl) {
+        var bw = r + 1, bh = r * 0.72, bt = dir === "h" ? ["M-" + bw + " -" + bh + "V" + bh + "L0 0Z", "M" + bw + " -" + bh + "V" + bh + "L0 0Z"] : ["M-" + bh + " -" + bw + "H" + bh + "L0 0Z", "M-" + bh + " " + bw + "H" + bh + "L0 0Z"];
+        L.tiles += '<g class="vt is-c" data-vt="' + id + '" data-ctl="1" transform="translate(' + x + " " + y + ')">'
+          + '<rect x="-' + (dir === "h" ? bw : r) + '" y="-' + (dir === "h" ? r : bw) + '" width="' + 2 * (dir === "h" ? bw : r) + '" height="' + 2 * (dir === "h" ? r : bw) + '" fill="' + BG + '"/>'
+          + act.replace("M0 -" + (r + 1), "M0 0").replace("M-" + (r + 1) + " 0", "M0 0") + '<g class="vt-cap">' + bt.map(function (t) { return '<path class="lo" d="' + t + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>'; }).join("") + '</g></g>';
+        return;
+      }
+      L.tiles += '<g class="vt is-c" data-vt="' + id + '" transform="translate(' + x + " " + y + ')">' + act
         + '<rect x="-' + (r + 1.5) + '" y="-' + (r + 1.5) + '" width="' + (2 * r + 3) + '" height="' + (2 * r + 3) + '" fill="#4a4e49"/><rect x="-' + r + '" y="-' + r + '" width="' + (2 * r) + '" height="' + (2 * r) + '" fill="#151715"/>'
         + '<g class="vt-cap">' + along.map(function (a) { return tri(a, "lo"); }).join("") + across.map(function (a) { return tri(a, "lc"); }).join("")
         + '<path d="M-' + i.toFixed(1) + " -" + i.toFixed(1) + " L" + i.toFixed(1) + " " + i.toFixed(1) + " M" + i.toFixed(1) + " -" + i.toFixed(1) + " L-" + i.toFixed(1) + " " + i.toFixed(1) + '" stroke="#151715" stroke-width="1.4"/></g></g>';

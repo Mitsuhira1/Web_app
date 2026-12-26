@@ -192,10 +192,11 @@
       path = stops.concat([a]); tgt = path.shift();
       if (!raf) { last = 0; vel = 0; pauseTo = 0; raf = requestAnimationFrame(tick); }
     }
+    function deny() { if (window.PPSSound && PPSSound.caution) PPSSound.caution(); }   // どの位置へも回せない時は注意音(2026-12-26)
     function show(i, sound) { if (i === pos || i < 0) return; pos = i; animTo(ang(i), sound); }
     function sync() { for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
-    function go(i) { if (i === pos || btns[i].disabled) return; show(i, true); btns[i].click(); }   // 使えない位置(鎖錠)へは回らない
-    function goNext() { for (var s = 1; s < n; s++) { var i = (pos + s) % n; if (!btns[i].disabled) { go(i); return; } } }   // クリックは巡回(端から反対の端へ)。使えない位置は飛ばす
+    function go(i) { if (i === pos) return; if (btns[i].disabled) { deny(); return; } show(i, true); btns[i].click(); }   // 使えない位置(鎖錠)へは回らない
+    function goNext() { for (var s = 1; s < n; s++) { var i = (pos + s) % n; if (!btns[i].disabled) { go(i); return; } } deny(); }   // クリックは巡回(端から反対の端へ)。使えない位置は飛ばす
     btns[0].parentNode.insertBefore(host, btns[0]);
     btns.forEach(hide);
     sync(); watch(btns, sync); relayout();

@@ -90,20 +90,15 @@
     };
   };
 
-  /* 取扱 */
+  /* 取扱: 取扱書(docs/html/)の綴りを選んで読む。原稿は tools/manual/ */
   RS.Help = function (host) {
-    H(host, 'div', 'tt', '取扱'); var d = H(host, 'div', 'help'); [
-      ['PRC', 'ダイヤの番線と順序のとおりに、進路を自動で設定する。順序の前の列車が遅れると、後の列車はその駅で待つ。待たせたくない時は順序変更をする。'],
-      ['手動進路制御', '駅の扱いを「中央」にすると、PRC はその駅の進路を設定しない。発点の信号機、着点、実行の順に押す。取り消す時は「解除」を選び、発点、実行。列車が近づいた後の取消しは、時素が切れるまで解錠しない。'],
-      ['運転整理', 'ダイヤの線、または盤の列車番号を押すとメニューが開く。対象の駅はメニューの上で変えられる。途中打切りは、帰りの列車もその駅の始発に変える(時刻までは待避線・折返し線で待つ)。すぐ折返させる時は、折返し変更で、その駅を先に出る列車を選ぶ。車両の続きが切れた列車は「充当車両なし」の警報になるので、折返し変更で車両を決める。'],
-      ['停止信号越え', '信号機の故障・軌道回路の不正落下で進めない時に、停車した列車へ通告する。先行列車がいないこと、転てつ器の開通方向を、指令が自分で確かめる。装置はこの扱いを守らない。閉塞信号機は停車後 1 分を過ぎてから。'],
-      ['転てつ器 不転換', '「中央」にして単独で反対側へ動かし、戻す。直らなければ保守出動か手回し。手回し中は信号機を使えないので、停止信号越えで通す。'],
-      ['軌道回路 落下', '列車のいない所が赤のままになる。信号機は停止になる。保守出動。それまでは停止信号越えか、別の番線で通す。'],
-      ['伝送断', 'その駅は中央から見えず、操作もできない。扱いを「駅」にすると、駅の係員が進路を扱う(1 本ごとに少し遅れる)。'],
-      ['人身事故・立入り', '支障の無い側も止まる。両側の駅で抑止し、途中打切りで折返し運転にして、残りの区間を動かす。復旧後は、折返しと順序を直してもとのダイヤへ戻す。'],
-      ['風速', '神崎川橋りょうが規制値を超えたら、十三—神崎川と神崎川—園田の上下線を 45km/h 以下の徐行にする。下回ったら解除する。'],
-      ['非常停止した列車', '停止信号を越えた列車は、通告「運転再開」まで動かない。']
-    ].forEach(function (q) { H(d, 'h3', '', q[0]); H(d, 'p', '', q[1]); });
-    this.show = this.render = function () {};
+    var self = this, head = H(host, 'div', 'tt'), f = H(host, 'iframe', 'help'), book = null, go = null, B = {}; H(head, 'span', '', '取扱'); var st = H(head, 'span', 'st'); f.title = '取扱書';
+    [['om', '運転取扱規程'], ['st', '駅構内図・進路表'], ['op', '運転取扱手順'], ['arp', '警報処置'], ['eop', '異常時取扱']].forEach(function (q) { B[q[0]] = btn(st, q[1], function () { RS.sound.click(); self.at(q[0]); }); });
+    f.onload = function () { if (go) f.contentWindow.postMessage({ rsGo: go }, '*'); go = null; };
+    this.at = function (b, id) { for (var k in B) B[k].classList.toggle('on', k === b); id = id || 'top'; if (book === b) { f.contentWindow.postMessage({ rsGo: id }, '*'); return; } book = b; go = id; f.src = RS.docs ? URL.createObjectURL(new Blob([RS.docs[b]], { type: 'text/html' })) : 'docs/html/' + b + '.html'; };
+    window.addEventListener('message', function (e) { if (e.source === f.contentWindow && e.data && B[e.data.rsDoc]) self.at(e.data.rsDoc, e.data.id); });
+    this.show = function () { if (!book) self.at('om'); }; this.render = function () {};
   };
+  /* 警報に対応する処置の文書 */
+  RS.arpOf = function (a) { var s = a.s, k = a.key, n = /^pt/.test(k) ? (/割出し$/.test(s) ? 2 : 1) : /^lamp/.test(k) ? 3 : /^tc/.test(k) ? 4 : /^ctc/.test(k) ? 5 : /^site/.test(k) ? (/人身/.test(s) ? 7 : 6) : k === 'wind' ? 8 : k === 'stop' || k === 'estop' ? 9 : /^veh/.test(k) ? 14 : /^idle/.test(k) ? 15 : /順序待ち/.test(s) ? 10 : /在線$/.test(s) ? 11 : /進路なし$/.test(s) ? 13 : 12; return 'ARP-KB-' + (n < 10 ? '0' : '') + n; };
 })(window);

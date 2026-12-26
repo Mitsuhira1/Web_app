@@ -21,39 +21,42 @@
 /* 炉心 */
 .mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap{background:#050706!important}.mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .tile{border-radius:1px}
 .mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .out{background:#101a16!important}.mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .hot1{background:#58b844!important}.mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .hot2{background:#c7d63c!important}.mcr:is(#_#_#_#_#_#_#_#_,*) #coreMap .hot3{background:#f0a22f!important}
-/* 指示: 平面表示器の横棒 (パラメータ表示画面) */
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em{background:#050706!important;border-image:none!important;outline:none!important;box-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em::before,.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em::after{display:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em .em-sc line{stroke:#4fd0e0!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em .em-sc text{fill:#7df0a2!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) :is(.dwin,.dig,.ma-dig,.mm-d).bz,.mcr:is(#_#_#_#_#_#_#_#_,*) #board .bz,.mcr:is(#_#_#_#_#_#_#_#_,*) .dwin,.mcr:is(#_#_#_#_#_#_#_#_,*) .mm .mm-d{color:#d9f04c!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .bz .unit,.mcr:is(#_#_#_#_#_#_#_#_,*) .bz small{color:#e6e4d8!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl,.mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl td,.mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl th,.mcr:is(#_#_#_#_#_#_#_#_,*) table.utbl,.mcr:is(#_#_#_#_#_#_#_#_,*) .utbl :is(td,th),.mcr:is(#_#_#_#_#_#_#_#_,*) .almhist-wrap,.mcr:is(#_#_#_#_#_#_#_#_,*) .almhist-wrap *,.mcr:is(#_#_#_#_#_#_#_#_,*) .tbox{background:#050706!important;color:#8ff0ac!important;border-color:#2f7a4d!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .dialbox{background:none!important;border:0!important;box-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em{overflow:visible!important;clip-path:inset(0)!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em .em-sc{overflow:visible}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em :is(.ptr,.mk,.needle){top:9px!important;height:7px!important;width:0!important;margin-left:1px!important;background:none!important;z-index:0!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em :is(.ptr,.mk,.needle)::before{content:""!important;display:block!important;position:absolute!important;left:auto!important;right:0!important;top:0!important;bottom:auto!important;margin:0!important;border:0!important;border-radius:0!important;transform:none!important;clip-path:none!important;width:900px!important;height:7px!important;background:#3fd37c!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em :is(.ptr,.mk,.needle)::after{display:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em :is(.ptr,.mk,.needle){clip-path:none!important;transform:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em{height:17px!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em::before{content:""!important;display:block!important;transform:none!important;position:absolute!important;margin:0!important;height:auto!important;left:-22px!important;top:-4px!important;bottom:-4px!important;width:22px!important;right:auto!important;background:#050706!important;z-index:1!important;box-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em .em-sc{z-index:3!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em :is(.rz,.rzone,.redz,.rzl,.pps-lo,.zone){z-index:4!important;bottom:-3px!important;height:2.4px!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em::after{content:""!important;display:block!important;position:absolute!important;inset:-4px -18px!important;border:1px solid #2f8a55!important;background:none!important;box-shadow:none!important;z-index:6!important;border-radius:0!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .pp-console :is(.lab,.pn):not(.pp-vsv *){border:0!important;background:none!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) :is(.panel,.sect,.b4p) .seg7{color:#d9f04c}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar{background:#050706!important;border-color:#2f8a55!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .rodbar{background:#050706!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .rodbar>i{background:#3fd37c!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar .fill.fill:not(.roughf,.neg){background:#3fd37c!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar .roughf{background:#f0a22f!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar .neg{background:#5fb0ff!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar .fill{opacity:1!important;top:7px!important;bottom:7px!important;height:auto!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) #wOilSt{color:#d9f04c!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .strip{background:none!important;border-color:transparent!important;box-shadow:none!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl :is(td,th){padding-left:2px!important;padding-right:2px!important}
 /* 小さい丸・角の灯(各号機のページの .lamp・.bl)の、周りににじむ光を消す */
 .mcr:is(#_#_#_#_#_#_#_#_,*) :is(.lamp,.brn.on .bl){box-shadow:none!important}
 /* 札の色は 2 種類だけ: 番号の札 = 黄(指示計の上の小さい番号も同じ)、見出しの添え札 = クリームの銘板 */
-.mcr:is(#_#_#_#_#_#_#_#_,*) .strip :is(.stag,.tg){background:#d9a91f!important;color:#141614!important;border:1px solid #8a6b10!important;font-weight:400!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) :is(.strip,.rpvp) :is(.stag,.tg){background:#d9a91f!important;color:#141614!important;border:1px solid #8a6b10!important;font-weight:400!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .secthead>.tag:not(.y):not(:first-child){background:#e9e8e0!important;color:#141614!important;border:1px solid #2c2e2b!important;font-weight:400!important}
 /* 系統盤の上のボタンも、ぼけた影を付けない */
 .mcr:is(#_#_#_#_#_#_#_#_,*) #sysBar button{box-shadow:inset 0 1px 0 rgba(255,255,255,.3)!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) #sysBar button:is(.sel,.on){box-shadow:inset 0 0 0 2px #c9a227!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .pp-leg{color:#141614!important}
+/* 指示計: 縦の棒(js/dial.js)・横の帯・小さい棒・調節計・原子炉水位(js/rpvlevel.js)を、7 セグの窓(css/bezel.css)と同じ枠・同じ黒の窓にそろえる(2026-12-26 ユーザーの指示「そこだけ配色が違うのはだめ」)。
+ * 棒は LED の素子(3px)が 1 個ずつ点く(素子ごとに点けるのは js/needle.js)。点いていない素子は暗い緑、区切りは窓の黒 */
+.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em{height:16px!important;border-width:4px 12px!important;border-image:none!important;outline:none!important;box-shadow:none!important;overflow:visible!important;clip-path:inset(-1px)!important;background:linear-gradient(#1b2821,#1b2821) 0 11.4px/100% 5px no-repeat padding-box,#0b0e0b!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em .em-sc{overflow:visible;z-index:3!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em .em-sc line{stroke:#e6e4d8!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em .em-sc text{fill:#e6e4d8!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em :is(.ptr,.mk,.needle){top:11.4px!important;height:5px!important;width:0!important;margin-left:0!important;background:none!important;z-index:0!important;clip-path:none!important;transform:none!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em :is(.ptr,.mk,.needle)::before{content:""!important;display:block!important;position:absolute!important;left:auto!important;right:0!important;top:0!important;bottom:auto!important;margin:0!important;border:0!important;border-radius:0!important;transform:none!important;clip-path:none!important;width:900px!important;height:5px!important;background:#86ffc8!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em :is(.ptr,.mk,.needle)::after{display:none!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em::before{content:""!important;display:block!important;transform:none!important;position:absolute!important;margin:0!important;height:auto!important;left:-22px!important;top:-3px!important;bottom:-3px!important;width:22px!important;right:auto!important;background:#0b0e0b!important;z-index:1!important;box-shadow:none!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em :is(.rz,.rzone,.redz,.rzl,.pps-lo,.zone){z-index:4!important;top:9.7px!important;bottom:auto!important;height:1.4px!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .em.em.em::after{content:""!important;display:block!important;position:absolute!important;inset:-4px -12px!important;box-sizing:border-box!important;border:solid #3e413d!important;border-width:2.5px 3px!important;border-radius:1px!important;z-index:6!important;box-shadow:0 0 0 1px #060706,inset 0 0 0 1px #000!important;background:radial-gradient(circle at 1.5px 1.5px,#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px) border-box,radial-gradient(circle at 1.5px calc(100% - 1.5px),#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px) border-box,radial-gradient(circle at calc(100% - 1.5px) 1.5px,#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px) border-box,radial-gradient(circle at calc(100% - 1.5px) calc(100% - 1.5px),#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px) border-box,repeating-linear-gradient(90deg,transparent 0 2.1px,#0b0e0b 2.1px 3px) 9px 12.9px/calc(100% - 18px) 5px no-repeat padding-box!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .rpvf{border-radius:1px}.mcr:is(#_#_#_#_#_#_#_#_,*) .rpvf::after{content:"";position:absolute;inset:0;box-sizing:border-box;pointer-events:none;border:solid #3e413d;border-width:2.5px 3px;border-radius:1px;box-shadow:0 0 0 1px #060706,inset 0 0 0 1px #000;background:radial-gradient(circle at 1.5px 1.5px,#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px) border-box,radial-gradient(circle at 1.5px calc(100% - 1.5px),#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px) border-box,radial-gradient(circle at calc(100% - 1.5px) 1.5px,#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px) border-box,radial-gradient(circle at calc(100% - 1.5px) calc(100% - 1.5px),#8d908a 0 .6px,#1b1c1a .8px 1.15px,transparent 1.3px) border-box}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .gdials>div{background:none!important;border:0!important;box-shadow:none!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) :is(.rodbar,.brn .bf){background:#1b2821!important;box-shadow:0 0 0 1.5px #0b0e0b,0 0 0 3px #3e413d!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) :is(.rodbar>i,.brn .bf i){background:#86ffc8!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar{background:linear-gradient(#1b2821,#1b2821) 0 50%/100% calc(100% - 14px) no-repeat #0b0e0b!important;border-color:#060706!important;box-shadow:inset 0 0 0 2.5px #3e413d!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar .fill.fill:not(.roughf,.neg){background:#86ffc8!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar .roughf{background:#f0a22f!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar .neg{background:#5fb0ff!important}.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar .fill{opacity:1!important;top:7px!important;bottom:7px!important;height:auto!important}
+.mcr:is(#_#_#_#_#_#_#_#_,*) :is(.rodbar,.brn .bf)::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 2.1px,#0b0e0b 2.1px 3px)}
+.mcr:is(#_#_#_#_#_#_#_#_,*) .lbar::after{content:"";position:absolute;left:0;right:0;top:7px;bottom:7px;background:repeating-linear-gradient(90deg,transparent 0 2.1px,#0b0e0b 2.1px 3px)}
+.mcr:is(#_#_#_#_#_#_#_#_,*) :is(.rodbar>i,.brn .bf i,.lbar .fill){clip-path:inset(0 calc(100% - round(down,100%,3px)) 0 0)}
+/* 原子炉水位(3号機 72-15)の銘板も、ほかの指示計と同じクリーム */
+.mcr:is(#_#_#_#_#_#_#_#_,*) .rpvp>.slab{background:linear-gradient(180deg,#f4f1e4,#dcd8c6)!important;color:#141614!important;border-color:#2c2e2b!important}
