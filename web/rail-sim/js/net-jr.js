@@ -26,7 +26,7 @@
   var PLAN = node ? require('./plan-jr.js') : root.RS.planJR, RULE = {
     tk: '番線', code: 'JK', first: 17, kinds: ['普通', '快速', '新快速', '回送'], endK: { 39: '7' }, col: { '特急': '#c0392b', 'こうのとり': '#c0392b', '新快速': '#1f5fc4', '快速': '#c96a00', '外側快速': '#c96a00', '宝塚快速': '#c96a00', '貨物': '#6a4b2a' }, dwell: function (s) { return { 0: 35, 3: 30, 15: 35 }[s] || 18; },
     wind: { name: '加古川橋りょう', short: '加古川', gaps: [33], text: '加古川—宝殿間 徐行 45キロ以下' },
-    via: {}, longVia: {}, open: ['40.XD', '01.XA', '01.XB'], turnOk: function () { return true; },
+    via: {}, longVia: {}, same: true, open: ['40.XD', '01.XA', '01.XB'], turnOk: function () { return true; },
     depotName: { 28: '明石支所' }, depotOk: function (s, k) { return s === 28 && (!k || k === '6'); }, depotIn: function () { return '29.E1'; }, depotOut: function (s, dir) { return s === 28 && dir === 'L' ? ['29.E2', '3'] : null; }
   };
   function make() {

@@ -1,0 +1,3 @@
+#!/bin/sh
+# JR神戸線の計算の検査を全部(4 つずつ並べて)。画面の検査は test_ui_jr.js と LINE=1 check_layout.js
+cd "$(dirname "$0")" && { echo "test_jr.js plan"; for h in 6 8 10 14 17 20 22; do echo "test_jr.js day $h"; done; for s in 1 2 3 4; do echo "test_jr.js lock $s"; done; for s in 1 2 3 4 5 6 7 8; do echo "test_jr.js ops $s"; done; for t in "wind 33 5" "tc 15 5" "intrude 9 5" "intrude 30 5" "body 3 5" "body 9 5" "body 15 5" "body 22 5" "body 30 8" "body 34 5"; do echo "test_manual_jr.js $t"; done; } | xargs -P 4 -I{} sh -c 'o=$(node {} 2>&1) || echo "NG {}: $(echo "$o" | tail -3)"; echo . >&2' 2>/tmp/rail_nj; echo "検査 $(grep -c . /tmp/rail_nj) 件"

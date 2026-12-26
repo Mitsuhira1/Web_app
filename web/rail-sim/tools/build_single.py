@@ -5,12 +5,12 @@ uri = lambda p, t: 'data:%s;base64,%s' % (t, base64.b64encode(rd(p, 'rb')).decod
 css = re.sub(r'url\(\.\./(fonts/[^)]+)\)', lambda m: 'url(%s)' % uri(m[1], 'font/woff2'), rd('css/rail.css'))
 h = rd('index.html').replace('<link rel="stylesheet" href="css/rail.css">', '<style>' + css + '</style>').replace('href="icon.svg"', 'href="%s"' % uri('icon.svg', 'image/svg+xml'))
 import json
-def doc(k):  # 取扱書も中に入れる(PDF へのつなぎは外す)
-    t = rd('docs/html/%s.html' % k); c = re.sub(r'url\((font/[^)]+)\)', lambda m: 'url(%s)' % uri('docs/html/' + m[1], 'font/woff2'), rd('docs/html/proc.css'))
+def doc(k, d='docs/'):  # 取扱書も中に入れる(PDF へのつなぎは外す)
+    t = rd(d + 'html/%s.html' % k).replace('../../html/', ''); c = re.sub(r'url\((font/[^)]+)\)', lambda m: 'url(%s)' % uri('docs/html/' + m[1], 'font/woff2'), rd('docs/html/proc.css'))
     t = t.replace('<link rel="stylesheet" href="proc.css">', '<style>' + c + '</style>').replace('<script src="proc.js"></script>', '<script>' + rd('docs/html/proc.js') + '</script>')
-    return re.sub(r'src="(img/[^"]+)"', lambda m: 'src="%s"' % uri('docs/html/' + m[1], 'image/webp'), t)
+    return re.sub(r'src="(img/[^"]+)"', lambda m: 'src="%s"' % uri(d + 'html/' + m[1], 'image/webp'), t)
 h = re.sub(r'\s*<p class="docs">.*?</p>', '', h)
-docs = '<script>(window.RS = window.RS || {}).docs = ' + json.dumps({k: doc(k) for k in ('om', 'st', 'op', 'arp', 'eop')}, ensure_ascii=False).replace('</', '<\\/') + ';</script>'
+docs = '<script>(window.RS = window.RS || {}).docs = ' + json.dumps({n + k: doc(k, d) for n, d in (('', 'docs/'), ('jr/', 'docs/jr/')) for k in ('om', 'st', 'op', 'arp', 'eop')}, ensure_ascii=False).replace('</', '<\\/') + ';</script>'
 h = h.replace('<script src="js/layout.js">', docs + '<script src="js/layout.js">')
 h = re.sub(r'<script src="(js/[^"]+)"></script>', lambda m: '<script>' + rd(m[1]).replace('</script', '<\\/script') + '</script>', h)
 open(sys.argv[1], 'w', encoding='utf-8').write(h); print(sys.argv[1], len(h) // 1024, 'KB')

@@ -43,8 +43,9 @@
       if (t.told.wrong !== r.id) { t.told.wrong = r.id; w.radio(t, w.sigName(sg.id) + ' 進路が違います。開通方向 ' + g.exits[r.exit].label + '。停車します'); }
       return false;
     };
+    function inRoute(s) { return s.kind === 'shunt' && (g.sigIn[s.id] || []).some(function (k) { return w.il.act[k] && w.il.act[k].state === 'locked'; }); }
     function sigsAt(node) {
-      var l = g.sigAt[node + t.dir]; if (!l) return null; if (l.length < 2) return l[0];
+      var l = g.sigAt[node + t.dir]; if (l) l = l.filter(function (s) { return !inRoute(s); }); if (!l || !l.length) return null; if (l.length < 2) return l[0];
       return l.filter(function (s) { return w.il.sig[s.id].aspect !== 'R'; })[0] || l.filter(function (s) { return t.permit === s.id; })[0] || l[0];
     }
     t.nextSignal = function () {
@@ -65,7 +66,7 @@
       function ahead(e) { var on = w.onEdge[e]; return on && on.some(function (o) { return o.t !== t && (e !== t.head() || (t.dir === 'R' ? o.s[1] : E[e].len - o.s[2]) >= t.pos); }); }   // 信号機までの間に別の列車がいる時は、その列車が先
       if (ahead(from)) return null;
       for (var i = 0; i < 60 && d < max; i++) {
-        var l = g.sigAt[n + t.dir], es = null;
+        var l = g.sigAt[n + t.dir], es = null; if (l) { l = l.filter(function (s) { return !inRoute(s); }); if (!l.length) l = null; }
         if (l && l[0].kind !== 'block') {
           var r = null; l.forEach(function (s) { if (w.il.sig[s.id].route) r = g.routes[w.il.sig[s.id].route]; });
           if (!r) return { sigs: l, d: d, j: j, target: S[j] };
@@ -165,7 +166,7 @@
       if (t.i >= S.length - 1) { // 終着。次の運用へ
         if (t.trip.state !== 'done') { t.trip.state = 'done'; s.ad = now; if (s.s !== undefined) w.record(t, s, true); w.event('運転', t.trip.no + ' ' + (s.y ? '入換' : w.L.stations[s.s].name) + ' 到着'); }
         var nx = t.trip.next; if (!nx || nx.state !== 'plan' || t.dwellT < (nx.dir === t.dir ? 45 : 100) || t.fault > 0) return;
-        if (nx.dir !== t.dir) flip(); take(nx); t.setP(nx); t.late = Math.max(0, now - nx.steps[0].dep); t.dwellT = 0; t.need = 15; t.told = {}; var f = nx.steps[0]; f.aa = f.aa || now; if (f.s !== undefined) f.k = E[t.head()].trk; return;
+        if (nx.dir !== t.dir) { if (s.s !== undefined && w.L.stations[s.s].inter && nx.type !== '入換' && nx.steps[1] && !w.canLeave(s.s, E[t.head()].trk, nx.dir) && !w.canLeave(s.s, E[t.head()].trk, nx.dir, nx.steps[0].ln)) return; flip(); } take(nx); t.setP(nx); t.late = Math.max(0, now - nx.steps[0].dep); t.dwellT = 0; t.need = 15; t.told = {}; var f = nx.steps[0]; f.aa = f.aa || now; if (f.s !== undefined) f.k = E[t.head()].trk; return;
       }
       if (now < s.dep - 1 || t.dwellT < t.need || s.hold || t.fault > 0 || w.stop || (s.s !== undefined && w.holds[s.s + t.trip.dir])) { t.wait = 0; t.ready = 0; return; }
       var ns = t.nextSignal(); t.wait += dt;

@@ -99,6 +99,8 @@
         });
       })(s.node, null, [], {});
     });
+    // 本線の進路の途中にある入換信号機。その進路で走る列車には関係しない
+    g.sigIn = {}; Object.keys(g.routes).forEach(function (k) { var r = g.routes[k]; if (r.kind === 'shunt') return; r.edges.slice(0, -1).forEach(function (e) { L.signals.forEach(function (z) { if (z.kind === 'shunt' && z.dir === r.dir && z.node === g.endNode(e, r.dir)) (g.sigIn[z.id] = g.sigIn[z.id] || []).push(k); }); }); });
     // 行き先の無い信号機は置かない
     Object.keys(g.signals).forEach(function (k) { var s = g.signals[k]; if (s.kind === 'block' || g.routesOf[k].length) return; delete g.signals[k]; delete g.routesOf[k]; var q = g.sigAt[s.node + s.dir]; q.splice(q.indexOf(s), 1); if (!q.length) delete g.sigAt[s.node + s.dir]; });
     /* 接近鎖錠の範囲と解錠時素。場内は外方 3 閉塞(進行・減速・注意・停止の線区)まで、時素はその区間を最高速度で走る時分以上(10 秒きざみで切り上げ)。

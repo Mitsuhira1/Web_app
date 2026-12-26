@@ -103,7 +103,7 @@
     var self = this, head = H(host, 'div', 'tt'), f = H(host, 'iframe', 'help'), book = null, go = null, B = {}; H(head, 'span', '', '取扱'); var st = H(head, 'span', 'st'); f.title = '取扱書';
     [['om', '運転取扱規程'], ['st', '駅構内図・進路表'], ['op', '運転取扱手順'], ['arp', '警報処置'], ['eop', '異常時取扱']].forEach(function (q) { B[q[0]] = btn(st, q[1], function () { RS.sound.click(); self.at(q[0]); }); });
     f.onload = function () { if (go) f.contentWindow.postMessage({ rsGo: go }, '*'); go = null; };
-    this.at = function (b, id) { for (var k in B) B[k].classList.toggle('on', k === b); id = id || 'top'; if (book === b) { f.contentWindow.postMessage({ rsGo: id }, '*'); return; } book = b; go = id; f.src = RS.docs ? URL.createObjectURL(new Blob([RS.docs[b]], { type: 'text/html' })) : (w.L.docs || 'docs/') + 'html/' + b + '.html'; };
+    this.at = function (b, id) { for (var k in B) B[k].classList.toggle('on', k === b); id = id || 'top'; if (book === b) { f.contentWindow.postMessage({ rsGo: id }, '*'); return; } book = b; go = id; f.src = RS.docs ? URL.createObjectURL(new Blob([RS.docs[(w.L.docs === 'docs/jr/' ? 'jr/' : '') + b]], { type: 'text/html' })) : (w.L.docs || 'docs/') + 'html/' + b + '.html'; };
     window.addEventListener('message', function (e) { if (e.source === f.contentWindow && e.data && B[e.data.rsDoc]) self.at(e.data.rsDoc, e.data.id); });
     this.show = function () { if (!book) self.at('om'); }; this.render = function () {};
   };
