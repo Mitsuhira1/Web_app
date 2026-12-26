@@ -2,13 +2,13 @@
  * 運転士は、通過した信号の現示と、見通し距離に入った次の信号の現示、それと指令の通告だけで運転する。 */
 (function (root) {
   'use strict';
-  var K = 1 / 3.6, CAP = { R: 0, YY: 25, Y: 45, YG: 75, G: 999, S: 25 }, SIGHT = 600, LEN = 152;   // 8 両(19m×8)
-  var P = { v: 115, a: 0.78, vb: 11.5, b: 0.78, eb: 1.15 };
+  var K = 1 / 3.6, CAP = { R: 0, YY: 25, Y: 45, YG: 75, G: 999, S: 25 }, SIGHT = 600;   // 8 両(19m×8)
+  var P0 = { v: 115, a: 0.78, vb: 11.5, b: 0.78, eb: 1.15 };
   function Train(w, trip, spot) {
     var g = w.g, t = this, E = g.edges;
-    t.p = P; t.len = LEN; t.v = 0; t.last = 'G'; t.state = 'run'; t.dwellT = 0; t.wait = 0; t.need = 20; t.permit = null; t.restrict = 0; t.limp = 0; t.eb = false; t.fault = 0; t.late = 0; t.told = {}; t.done = false; t.dead = false;
+    var LEN = t.len = trip.len || 152, P = Object.assign({}, P0, trip.len ? { v: trip.v, a: trip.a } : 0), rule = w.L.rule; t.v = 0; t.last = 'G'; t.state = 'run'; t.dwellT = 0; t.wait = 0; t.need = 20; t.permit = null; t.restrict = 0; t.limp = 0; t.eb = false; t.fault = 0; t.late = 0; t.told = {}; t.done = false; t.dead = false;
     function take(q, i) { t.trip = q; t.i = i || 0; q.state = 'run'; q.train = t; }
-    t.take = function (q) { take(q); t.told = {}; t.wait = t.ready = 0; var f = q.steps[0]; f.aa = w.il.now; f.k = E[t.head()].trk; t.late = w.il.now - f.arr; };   // 発車前に、別の列車として走らせる
+    t.setP = function (q) { if (q.len && q.type !== '入換') { P.v = Math.min(q.v, P.a < 0.4 ? 95 : 130); } }; t.take = function (q) { take(q); t.told = {}; t.wait = t.ready = 0; var f = q.steps[0]; f.aa = w.il.now; f.k = E[t.head()].trk; t.late = w.il.now - f.arr; };   // 発車前に、別の列車として走らせる
     take(trip, spot ? spot.i : 0);
     if (spot) { t.dir = trip.dir; t.path = [spot.edge]; t.pos = E[spot.edge].len - 20; t.state = 'dwell'; }
     else { var b = g.bounds[trip.from]; t.dir = b.side === 'L' ? 'R' : 'L'; t.path = ['out_' + b.id]; t.pos = E[t.path[0]].len - (b.depot ? 1 : 1100); t.v = b.depot ? 0 : 15; if (trip.steps[0].v) { trip.steps[0].aa = trip.steps[0].ad = w.il.now; t.i = 1; } }
@@ -25,13 +25,15 @@
     };
     function flip() { var tail = t.spans().pop(), e = E[tail[0]]; t.path.reverse(); t.dir = t.dir === 'R' ? 'L' : 'R'; t.pos = t.dir === 'R' ? tail[2] : e.len - tail[1]; t.last = 'R'; trim(); }
     function match(e, s) { e = E[e]; return s.x ? e.bound === s.x : s.y ? e.id === s.y : e.plat === s.s; }
-    t.match = match;
+    t.match = match; t.lane = lane;
+    /* 複々線: 予定の線(外側・内側など)へ出る進路か */
+    function lane(q, x) { return !q || !q.ln || q.s !== x.st || q.ln === (x.ln || x.id); }
     /* 今いる所から見た次の目標。番線に止まっている・通り抜ける時は次の予定 */
     t.targetAt = function (r) { var s = t.step1(); if (!s) return null; if (t.state === 'dwell') return t.trip.steps[t.i + 1]; if (r && r.kind === 'home' && s.s !== r.st) for (var i = t.i + 1; i < t.trip.steps.length; i++) if (t.trip.steps[i].s === r.st) return t.trip.steps[i];
       return r && r.kind !== 'home' && s.s === r.st && !(g.exits[r.exit].edge && E[g.exits[r.exit].edge].plat === s.s) ? t.trip.steps[t.i + 1] : s; };
     t.accepts = function (r) {
       var s = t.targetAt(r), x = g.exits[r.exit]; if (!s) return false;
-      if (x.edge) return match(x.edge, s) && !(s.stop && E[x.edge].nopf);
+      if (x.edge) return match(x.edge, s) && !(s.stop && !s.ops && E[x.edge].nopf); if (!lane(t.trip.steps[t.trip.steps.indexOf(s) - 1], x)) return false;
       return Object.keys(g.reach(r.edges[r.edges.length - 1], r.dir)).some(function (e) { return match(e, s); });
     };
     t.canGo = function (sg) {
@@ -103,7 +105,7 @@
       }
       t.cap = cap; return c;
     };
-    function vmaxOf(e) { var z = e.gap !== undefined ? w.tsr[e.gap + t.dir] : 0; return z ? Math.min(z, e.v) : e.v; }
+    function vmaxOf(e) { var z = e.gap !== undefined ? w.tsr[e.gap + e.lk] : 0; return z ? Math.min(z, e.v) : e.v; }
 
     t.step = function (dt) {
       var s1 = t.step1(); if (s1 && s1.s !== undefined && !s1.v && t.trip.type !== '入換' && t.trip.state !== 'done') t.late = Math.max(t.late, w.il.now - (t.state === 'run' ? s1.arr : s1.dep));   // 止まっている間も遅れは増える
@@ -153,9 +155,9 @@
     }
     function arrive(now) {
       var s = t.step1(), e = E[t.head()]; t.state = 'dwell'; t.dwellT = 0; t.wait = 0; t.restrict = 0; t.told = {}; t.ready = 0; s.aa = now;
-      if (s.s !== undefined) { t.late = now - s.arr; if (s.k !== e.trk) { w.event('運転', t.trip.no + ' ' + w.L.stations[s.s].name + ' ' + s.k + '›' + e.trk + '号線'); s.k = e.trk; var o = t.trip.next && t.trip.next.type === '入換' && t.trip.next.steps[1]; if (s.s === 7 && o && o.x === '08.W1' && /[34]/.test(e.trk)) o.x = '08.W2'; } }   // 3・4号線からの入庫は車庫2へ
+      if (s.s !== undefined) { t.late = now - s.arr; if (s.k !== e.trk) { w.event('運転', t.trip.no + ' ' + w.L.stations[s.s].name + ' ' + s.k + '›' + w.tk(e.trk)); s.k = e.trk; var o = t.trip.next && t.trip.next.type === '入換' && t.trip.next.steps[1]; if (o && rule.refit) rule.refit(s.s, e.trk, o); } }
       // 乗り降りの時間。遅れている列車ほど混んで長くなる
-      t.need = s.y ? 40 : (s.s === 2 || s.s === 7 ? 27 : 17) * (0.9 + 0.35 * w.rnd()) + Math.min(25, Math.max(0, t.late - 60) * 0.05) * (t.trip.type === '回送' || t.trip.type === '入換' ? 0 : 1);
+      t.need = s.y ? 40 : rule.dwell(s.s) * (0.9 + 0.35 * w.rnd()) + Math.min(25, Math.max(0, t.late - 60) * 0.05) * (/回送|入換|貨物/.test(t.trip.type) ? 0 : 1);
       if (t.sick) { t.need += t.sick; t.sick = 0; w.radio(t, '急病のお客さまの救護を行います。発車を見合わせます'); }
     }
     function dwell(dt, now) {
@@ -163,11 +165,11 @@
       if (t.i >= S.length - 1) { // 終着。次の運用へ
         if (t.trip.state !== 'done') { t.trip.state = 'done'; s.ad = now; if (s.s !== undefined) w.record(t, s, true); w.event('運転', t.trip.no + ' ' + (s.y ? '入換' : w.L.stations[s.s].name) + ' 到着'); }
         var nx = t.trip.next; if (!nx || nx.state !== 'plan' || t.dwellT < (nx.dir === t.dir ? 45 : 100) || t.fault > 0) return;
-        if (nx.dir !== t.dir) flip(); take(nx); t.late = Math.max(0, now - nx.steps[0].dep); t.dwellT = 0; t.need = 15; t.told = {}; var f = nx.steps[0]; f.aa = f.aa || now; if (f.s !== undefined) f.k = E[t.head()].trk; return;
+        if (nx.dir !== t.dir) flip(); take(nx); t.setP(nx); t.late = Math.max(0, now - nx.steps[0].dep); t.dwellT = 0; t.need = 15; t.told = {}; var f = nx.steps[0]; f.aa = f.aa || now; if (f.s !== undefined) f.k = E[t.head()].trk; return;
       }
       if (now < s.dep - 1 || t.dwellT < t.need || s.hold || t.fault > 0 || w.stop || (s.s !== undefined && w.holds[s.s + t.trip.dir])) { t.wait = 0; t.ready = 0; return; }
       var ns = t.nextSignal(); t.wait += dt;
-      if (ns && ns.d <= E[t.head()].len - t.pos + 0.01 && !t.canGo(ns.s)) { t.stopSig = ns.s; t.ready = 0; if (t.wait > 90 && !t.told.dep) { t.told.dep = 1; w.radio(t, (s.s !== undefined ? w.L.stations[s.s].name + ' ' + s.k + '号線' : '引上線') + ' 発車時刻です。出発信号機 停止現示です'); } return; }
+      if (ns && ns.d <= E[t.head()].len - t.pos + 0.01 && !t.canGo(ns.s)) { t.stopSig = ns.s; t.ready = 0; if (t.wait > 90 && !t.told.dep) { t.told.dep = 1; w.radio(t, (s.s !== undefined ? w.L.stations[s.s].name + ' ' + w.tk(s.k) : '引上線') + ' 発車時刻です。出発信号機 停止現示です'); } return; }
       t.ready = (t.ready || 0) + dt; if (t.ready < 5) return;   // 出発合図から起動まで
       t.ready = 0; t.wait = 0; t.told = {}; s.ad = now; if (s.s !== undefined) { t.late = now - s.dep; w.record(t, s); }
       t.i++; t.state = 'run'; t.last = ns && ns.d < 40 ? 'Y' : 'G';

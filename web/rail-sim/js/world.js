@@ -2,18 +2,22 @@
 (function (root) {
   'use strict';
   var node = typeof module === 'object' && module.exports, RS = node ? {} : root.RS;
-  var build = node ? require('./track.js') : RS.buildTrack, Interlock = node ? require('./interlock.js') : RS.Interlock, Train = node ? require('./train.js') : RS.Train, plan = node ? require('./plan.js') : RS.plan, ops = node ? require('./ops.js') : RS.ops;
+  var build = node ? require('./track.js') : RS.buildTrack, Interlock = node ? require('./interlock.js') : RS.Interlock, Train = node ? require('./train.js') : RS.Train, plan = node ? require('./plan.js') : RS.plan, ops = node ? require('./ops.js') : RS.ops, plan0 = plan;
   var DT = 0.25;
   function World(L, o) {
-    var w = this; o = o || {}; w.L = L; w.opt = o; w.g = build(L); w.trains = []; w.logs = []; w.calls = []; w.jobs = []; w.over = null; w.stop = false; w.stats = { mid: 0, cancel: 0, max: 0 };
+    var w = this; o = o || {}; var plan = L.planner || plan0, rule = L.rule; w.L = L; w.opt = o; w.g = build(L); w.trains = []; w.logs = []; w.calls = []; w.jobs = []; w.over = null; w.stop = false; w.stats = { mid: 0, cancel: 0, max: 0 };
     w.holds = {}; w.tsr = {}; w.obst = {}; w.sites = []; w.onEdge = {}; w.waits = []; w.alarms = []; w.wind = 4; w.rain = 0; w.windGoal = 4; w.rainGoal = 0;
     var seed = (o.seed || 1) >>> 0; w.rnd = function () { seed = (seed + 0x6D2B79F5) >>> 0; var t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     var quiet = true, S = L.stations;
-    w.event = function (kind, text) { if (quiet) return; w.logs.push({ t: w.il.now, k: kind, s: text }); if (w.logs.length > 2000) w.logs.shift(); };
+    w.event = function (kind, text) { if (o.trace) o.trace(w, kind, text); if (quiet) return; w.logs.push({ t: w.il.now, k: kind, s: text }); if (w.logs.length > 2000) w.logs.shift(); };
     w.radio = function (t, s) { if (quiet) return; w.calls.push({ t: w.il.now, from: typeof t === 'string' ? t : t.trip.no, s: s, n: w.calls.length }); };
     w.sigName = function (id) { var s = w.g.signals[id]; return s.st === undefined ? s.name : S[s.st].name + ' ' + s.name + ' ' + s.no; };
     w.ptName = function (id) { return S[+id.slice(0, 2) - 1].name + ' ' + id.slice(3) + '号転てつ器'; };
-    w.tcName = function (id) { return /^\d\d\./.test(id) ? S[+id.slice(0, 2) - 1].name + ' ' + id.slice(3) : id.replace(/^(.)(\d+)-(\d+)T$/, function (m, a, b, c) { return S[b - 1].name + '—' + S[b].name + ' ' + (a === '下' ? '下り' : '上り') + ' ' + c + 'T'; }); };
+    w.tcName = function (id) { return /^\d\d\./.test(id) ? S[+id.slice(0, 2) - 1].name + ' ' + id.slice(3) : id.replace(/^(\D+)(\d+)-(\d+)T$/, function (m, a, b, c) { return S[b - 1].name + '—' + S[b].name + ' ' + (L.lname ? L.lname[a] : a === '下' ? '下り' : '上り') + ' ' + c + 'T'; }); };
+    w.tk = function (k) { return L.lname && !/^\d/.test(k) ? k : k + rule.tk; };
+    /* 駅間の線の名前。k は線の印(全部なら上下線) */
+    w.lkName = function (gap, ks, n) { var a = L.lanes[gap]; return a.length === ks.length ? (a.length > 2 ? '全線' : '上下線') : a.filter(function (q) { return ks.indexOf(q[0]) >= 0; }).map(function (q) { return q[n || 1]; }).join('・'); };
+    w.lkAll = function (gap) { return L.lanes[gap].map(function (q) { return q[0]; }).join(''); };
     w.record = function (t, s) { if (t.late > w.stats.max && !quiet) w.stats.max = t.late; };
     w.il = new Interlock(w.g, L, function (k, s) { if (k !== '扱い' || !w.auto) w.event(k, s); });
     w.mode = {}; w.ctc = {}; S.forEach(function (s) { if (s.inter) { w.mode[s.i] = 'PRC'; w.ctc[s.i] = true; } });
@@ -22,7 +26,7 @@
     ops(w, plan);
 
     /* 始めの時刻に走っている列車を、一番近い駅に置く。置いた時の遅れが消えるまで、1 時間走らせてから着任にする */
-    var T1 = w.t1 = o.start || 25200, PRE = 3600, T0 = T1 - PRE; w.il.now = T0;
+    var T1 = w.t1 = o.start || 25200, PRE = L.pre || 3600, T0 = T1 - PRE; w.il.now = T0;
     // 始めの画面の盤とダイヤ: 列車を置かず、この時刻までの分を済んだことにする
     if (o.look) { w.il.now = T1; w.trips.forEach(function (p) { p.steps.forEach(function (q) { if (q.s !== undefined && q.dep <= T1) q.ad = q.dep; }); }); }
     else (function () {
@@ -51,7 +55,7 @@
     var sec = 0;
     w.tick = function () {
       if (w.over) return;
-      if ((sec += DT) >= 1) { sec = 0; spawn(); prc(); sites(); if (!quiet && o.fault) { weather(); faults(); } alarms(); }
+      if ((sec += DT) >= 1) { sec = 0; if (o.hook) o.hook(w); spawn(); prc(); sites(); if (!quiet && o.fault) { weather(); faults(); } alarms(); }
       w.trains.forEach(function (t) { t.step(DT); }); w.trains = w.trains.filter(function (t) { return !t.done; });
       if (!quiet) w.trains.forEach(function (t) { if (t.trip.type !== '入換' && t.late > w.stats.max) w.stats.max = t.late; }); sync(); collide(); w.il.step(DT);
       if (w.jobs.length) { var due = w.jobs.filter(function (j) { return w.il.now >= j.t; }); if (due.length) { w.jobs = w.jobs.filter(function (j) { return w.il.now < j.t; }); due.forEach(function (j) { j.fn(); }); } }
@@ -70,8 +74,8 @@
 
     /* ---- 自動進路制御(PRC)。ダイヤの番線と順序のとおりに進路をかける。順序の前の列車が遅れると、後の列車は待つ */
     function first(p, j) { // その方面へ、この列車より先に出る予定の列車(無ければ null)。この駅始発で車両がまだ来ない列車は、2 分まで待つ
-      var s = p.steps[j], best = null; if (!p.steps[j + 1] || p.type === '入換') return null; var nx = p.steps[j + 1]; if (nx.y || (nx.x && nx.x.slice(0, 3) === '08.')) return null;
-      w.live.forEach(function (q) { if (q === p || q.dir !== p.dir || q.type === '入換') return; for (var k = 0; k < q.steps.length - 1; k++) { var z = q.steps[k]; if (z.s !== s.s) continue; if (z.ad || z.k === s.k || z.ord >= s.ord || q.steps[k + 1].y) return; if (!k && !q.train && q.state === 'plan' && w.il.now > s.dep + 120) return; var a = p.steps[j - 1], b = q.steps[k - 1]; if (a && b && a.s === b.s && a.ad && !b.ad && b.ord < a.ord) return;   // 手前の駅で順序が変わった列車
+      var s = p.steps[j], best = null; if (!p.steps[j + 1] || p.type === '入換') return null; var nx = p.steps[j + 1]; if (nx.y || (nx.x && w.g.bounds[nx.x].depot)) return null;
+      w.live.forEach(function (q) { if (q === p || q.dir !== p.dir || q.type === '入換') return; for (var k = 0; k < q.steps.length - 1; k++) { var z = q.steps[k]; if (z.s !== s.s) continue; if (z.ln !== s.ln || z.ad || z.k === s.k || z.ord >= s.ord || q.steps[k + 1].y) return; if (!k && !q.train && q.state === 'plan' && w.il.now > s.dep + 120) return; var a = p.steps[j - 1], b = q.steps[k - 1]; if (a && b && a.s === b.s && a.ad && !b.ad && b.ord < a.ord) return;   // 手前の駅で順序が変わった列車
         if (!best || z.ord < best.o) best = { q: q, o: z.ord }; } });
       return best && best.q;
     }
@@ -85,7 +89,7 @@
       w.trains.forEach(function (t, ti) {
         if (t.eb || t.fault > 60) return; var c = ctl[ti]; if (!c || !c.target || c.d > head[c.sigs[0].id]) return; var st = c.sigs[0].st, tg = c.target, cur = t.trip.steps[c.j - 1], start = c.sigs[0].kind !== 'home';
         if (start && cur) { if (cur.hold || w.holds[st + t.trip.dir]) return; if (t.state === 'dwell' && (now < cur.dep - 25 || t.dwellT < t.need - 20)) return; }
-        var r = null; c.sigs.forEach(function (sg) { g.routesOf[sg.id].forEach(function (x) { x = g.routes[x]; var e = g.exits[x.exit]; if (r) return; if (e.edge ? (tg.s === st ? g.edges[e.edge].trk === tg.k && g.edges[e.edge].plat === st : tg.y === e.edge) : !(tg.s === st) && !tg.y && Object.keys(g.reach(x.edges[x.edges.length - 1], x.dir)).some(function (q) { return t.match(q, tg); })) r = x; }); });
+        var r = null; c.sigs.forEach(function (sg) { g.routesOf[sg.id].forEach(function (x) { x = g.routes[x]; var e = g.exits[x.exit]; if (r) return; if (e.edge ? (tg.s === st ? g.edges[e.edge].trk === tg.k && g.edges[e.edge].plat === st : tg.y === e.edge) : !(tg.s === st) && !tg.y && (!start || t.lane(cur, e)) && Object.keys(g.reach(x.edges[x.edges.length - 1], x.dir)).some(function (q) { return t.match(q, tg); })) r = x; }); });
         if (!r) { if (t.state === 'dwell' || t.v < 0.1) w.waits.push({ t: t, s: st, why: '進路なし' }); return; }
         if (start && cur && cur.s === st) { var f = first(t.trip, c.j - 1); if (f) { if (now > cur.dep + 45) w.waits.push({ t: t, s: st, first: f, why: '順序待ち' }); return; } }
         req.push({ t: t, r: r, st: st, o: start ? cur ? cur.ord || cur.dep || now : now : tg.s !== undefined ? tg.arr - 60 : now });
@@ -114,8 +118,8 @@
     /* ---- 線路の支障(人身事故・線路内立入り・倒木)。物があるかぎり列車は手前で止まる */
     w.block = function (gap, dirs, name, min, more) {
       var site = { gap: gap, dirs: dirs, name: name, t: w.il.now, until: w.il.now + min * 60, est: Math.round(min * (0.8 + 0.5 * w.rnd()) / 5) * 5 }; Object.assign(site, more || {});
-      site.edges = Object.keys(w.g.edges).filter(function (k) { var e = w.g.edges[k]; if (e.gap !== gap || dirs.indexOf(e.row ? 'L' : 'R') < 0) return false; return e.f[0] < site.pos + 0.01 && e.f[1] >= site.pos - 0.01; });
-      if (!site.edges.length) site.edges = Object.keys(w.g.edges).filter(function (k) { var e = w.g.edges[k]; return e.gap === gap && dirs.indexOf(e.row ? 'L' : 'R') >= 0 && !e.f[0]; });
+      site.edges = Object.keys(w.g.edges).filter(function (k) { var e = w.g.edges[k]; if (e.gap !== gap || dirs.indexOf(e.lk) < 0) return false; return e.f[0] < site.pos + 0.01 && e.f[1] >= site.pos - 0.01; });
+      if (!site.edges.length) site.edges = Object.keys(w.g.edges).filter(function (k) { var e = w.g.edges[k]; return e.gap === gap && dirs.indexOf(e.lk) >= 0 && !e.f[0]; });
       w.sites.push(site); return site;
     };
     function sites() {
@@ -124,9 +128,9 @@
     function weather() {
       var k = 1 / 600; if (w.rnd() < k) { var h = o.fault >= 2 ? 1 : 0; w.windGoal = w.rnd() < 0.12 + 0.2 * h ? 17 + w.rnd() * 10 : 2 + w.rnd() * 9; w.rainGoal = w.rnd() < 0.2 + 0.2 * h ? 5 + w.rnd() * 40 : 0; }
       w.wind = Math.max(0, w.wind + (w.windGoal - w.wind) / 300 + (w.rnd() - 0.5) * 1.1); w.rain = Math.max(0, w.rain + (w.rainGoal - w.rain) / 400);
-      // 風の規制(神崎川橋りょう): 基準は推測の値
-      var lim = w.wind >= 20 ? 1 : w.wind < 17 ? 0 : w.windOn; if (lim && !w.windOn) { w.radio('防災情報', '神崎川橋りょう 風速 20メートル。十三—園田間 徐行 45キロ以下の規制値です'); w.windT = w.il.now; } if (!lim && w.windOn) w.radio('防災情報', '神崎川橋りょう 風速 規制値を下回りました'); w.windOn = lim;
-      if (lim && w.il.now - w.windT > 300 && !w.windBad && [2, 3].some(function (i) { return ['R', 'L'].some(function (d) { return !(w.tsr[i + d] && w.tsr[i + d] <= 45); }); })) { w.windBad = 1; w.event('重大', '強風の徐行規制が手配されていません'); } if (!lim) w.windBad = 0;
+      // 橋りょうの風の規制: 基準は推測の値
+      var lim = w.wind >= 20 ? 1 : w.wind < 17 ? 0 : w.windOn; if (lim && !w.windOn) { w.radio('防災情報', rule.wind.name + ' 風速 20メートル。' + rule.wind.text + 'の規制値です'); w.windT = w.il.now; } if (!lim && w.windOn) w.radio('防災情報', rule.wind.name + ' 風速 規制値を下回りました'); w.windOn = lim;
+      if (lim && w.il.now - w.windT > 300 && !w.windBad && rule.wind.gaps.some(function (i) { return w.lkAll(i).split('').some(function (d) { return !(w.tsr[i + d] && w.tsr[i + d] <= 45); }); })) { w.windBad = 1; w.event('重大', '強風の徐行規制が手配されていません'); } if (!lim) w.windBad = 0;
     }
 
     /* ---- 故障・できごと */
@@ -137,7 +141,7 @@
       var pick = function (a) { return a[Math.floor(w.rnd() * a.length)]; }, r = w.rnd(), run = w.trains.filter(function (t) { return t.state === 'run' && t.v > 5 && w.g.edges[t.head()].gap !== undefined && !t.fault; });
       if (r < 0.12) w.fail('tc', pick(Object.keys(w.il.tc))); else if (r < 0.32) w.fail('pt', pick(Object.keys(w.il.pt)), pick(['N', 'R', 'both'])); else if (r < 0.38) w.fail('lamp', pick(Object.keys(w.il.sig)));
       else if (r < 0.6) { var a = pick(w.trains.filter(function (t) { return t.trip.type !== '回送' && t.trip.type !== '入換'; })); if (a) w.fail('sick', a); }
-      else if (r < 0.75) w.fail('intrude', Math.floor(w.rnd() * 15)); else if (r < 0.9) { if (run.length) w.fail('train', pick(run)); } else if (r < 0.95) w.fail('ctc', pick(Object.keys(w.mode))); else if (run.length) w.fail('body', pick(run));
+      else if (r < 0.75) w.fail('intrude', Math.floor(w.rnd() * (S.length - 1))); else if (r < 0.9) { if (run.length) w.fail('train', pick(run)); } else if (r < 0.95) w.fail('ctc', pick(Object.keys(w.mode))); else if (run.length) w.fail('body', pick(run));
     }
     w.fail = function (kind, id, v) {
       if (kind === 'tc') w.il.tc[id].fault = true;
@@ -146,8 +150,8 @@
       if (kind === 'sick') { id.sick = 150 + w.rnd() * 300; w.radio(id, '車内で急病のお客さまです。次の停車駅で救護を願います'); }
       if (kind === 'train') { id.fault = 180 + w.rnd() * 600; if (w.rnd() < 0.4) id.limp = 45; w.radio(id, '車両故障の表示が出ました。停車して点検します'); }
       if (kind === 'ctc') { w.ctc[id] = false; w.radio('システム', S[id].name + ' 中央との伝送が切れました。駅扱いに切り替えてください'); w.jobs.push({ t: w.il.now + 900 + w.rnd() * 1800, fn: function () { w.ctc[id] = true; w.radio('システム', S[id].name + ' 伝送が復旧しました'); } }); }
-      if (kind === 'intrude') { var s = w.block(id, w.rnd() < 0.5 ? 'RL' : w.rnd() < 0.5 ? 'R' : 'L', '線路内立入り', 6 + w.rnd() * 9, { pos: w.rnd() }); w.radio('駅', S[id].name + '—' + S[id + 1].name + '間 ' + (s.dirs === 'RL' ? '上下線' : s.dirs === 'R' ? '下り線' : '上り線') + ' 線路内に人が立ち入りました。確認に向かいます'); w.event('支障', S[id].name + '—' + S[id + 1].name + ' ' + s.name); }
-      if (kind === 'body') { var e = w.g.edges[id.head()], m = 45 + w.rnd() * 35; id.fault = m * 60; id.v = Math.min(id.v, 5); var q = w.block(e.gap, 'RL', '人身事故', m, { pos: (e.f[0] + e.f[1]) / 2 }); id.told.mid = 1; w.radio(id, S[e.gap].name + '—' + S[e.gap + 1].name + '間 人と接触し停車しました。上下線の運転を見合わせてください'); w.radio('現地', '人身事故 運転再開見込み 約' + q.est + '分'); w.event('支障', S[e.gap].name + '—' + S[e.gap + 1].name + ' 人身事故 上下線'); }
+      if (kind === 'intrude') { var ak = w.lkAll(id), s = w.block(id, w.rnd() < 0.5 ? ak : ak.length > 2 ? ak[Math.floor(w.rnd() * ak.length)] : w.rnd() < 0.5 ? 'R' : 'L', '線路内立入り', 6 + w.rnd() * 9, { pos: w.rnd() }); w.radio('駅', S[id].name + '—' + S[id + 1].name + '間 ' + w.lkName(id, s.dirs) + ' 線路内に人が立ち入りました。確認に向かいます'); w.event('支障', S[id].name + '—' + S[id + 1].name + ' ' + s.name); }
+      if (kind === 'body') { var e = w.g.edges[id.head()], m = 45 + w.rnd() * 35; id.fault = m * 60; id.v = Math.min(id.v, 5); var q = w.block(e.gap, w.lkAll(e.gap), '人身事故', m, { pos: (e.f[0] + e.f[1]) / 2 }); id.told.mid = 1; w.radio(id, S[e.gap].name + '—' + S[e.gap + 1].name + '間 人と接触し停車しました。' + w.lkName(e.gap, w.lkAll(e.gap)) + 'の運転を見合わせてください'); w.radio('現地', '人身事故 運転再開見込み 約' + q.est + '分'); w.event('支障', S[e.gap].name + '—' + S[e.gap + 1].name + ' 人身事故 ' + w.lkName(e.gap, w.lkAll(e.gap))); }
     };
     function alarms() { // 警報の一覧。key ごとに 1 つ
       var il = w.il, k, on = {}, add = function (key, s, lv) { on[key] = [s, lv || 1]; };
@@ -156,7 +160,7 @@
       for (k in il.tc) { var c = il.tc[k]; if (c.fault && !c.train) { c.odd = c.odd || il.now; if (il.now - c.odd > 60) add('tc' + k, w.tcName(k) + ' 不正落下', 2); } else c.odd = 0; }
       for (k in w.ctc) if (!w.ctc[k]) add('ctc' + k, S[k].name + ' 伝送断', 2);
       w.sites.forEach(function (s) { add('site' + s.t, S[s.gap].name + '—' + S[s.gap + 1].name + ' ' + s.name, 2); });
-      if (w.windOn) add('wind', '神崎川橋りょう 風速規制', 2); if (il.estop) add('estop', '全信号 停止現示', 2); if (w.stop) add('stop', '全列車 停止手配中', 2);
+      if (w.windOn) add('wind', rule.wind.name + ' 風速規制', 2); if (il.estop) add('estop', '全信号 停止現示', 2); if (w.stop) add('stop', '全列車 停止手配中', 2);
       w.waits.forEach(function (q) { add('wait' + q.t.trip.no + q.s, S[q.s].name + ' ' + q.t.trip.no + ' ' + q.why + (q.first ? '(' + q.first.no + ')' : '')); });
       w.trips.forEach(function (p) { if (p.state === 'plan' && !p.prev && !p.from && !p.pool && !p.extraWait && p.steps[0].dep < il.now + 600) add('veh' + p.no, S[p.steps[0].s].name + ' ' + p.no + ' 充当車両なし'); });
       w.trains.forEach(function (t) { if (t.trip.state === 'done' && !t.trip.next && t.dwellT > 120) add('idle' + t.trip.no, t.trip.no + ' 折返し運用なし'); });
@@ -175,7 +179,7 @@
       w.event('通告', no + ' ' + { pass: '停止信号越え', resume: '運転再開', stop: '停止' }[c]); return null;
     };
     w.allStop = function (on) { w.stop = on; w.event('通告', on ? '全列車 停止手配' : '全列車 停止手配 解除'); };
-    w.setTsr = function (gap, dir, v) { if ((w.tsr[gap + dir] || 0) === v) return v ? '手配済みです' : '徐行は手配されていません'; if (v) w.tsr[gap + dir] = v; else delete w.tsr[gap + dir]; w.event('通告', S[gap].name + '—' + S[gap + 1].name + ' ' + (dir === 'R' ? '下り' : '上り') + (v ? ' 徐行 ' + v + 'キロ' : ' 徐行解除')); return null; };
+    w.setTsr = function (gap, dir, v) { if ((w.tsr[gap + dir] || 0) === v) return v ? '手配済みです' : '徐行は手配されていません'; if (v) w.tsr[gap + dir] = v; else delete w.tsr[gap + dir]; w.event('通告', S[gap].name + '—' + S[gap + 1].name + ' ' + w.lkName(gap, dir, 3) + (v ? ' 徐行 ' + v + 'キロ' : ' 徐行解除')); return null; };
     w.setHold = function (st, dir, on) { if (on) w.holds[st + dir] = true; else delete w.holds[st + dir]; w.event('通告', S[st].name + ' ' + (dir === 'R' ? '下り' : '上り') + (on ? ' 出発抑止' : ' 抑止解除')); };
     /* 保守の出動。着いて調べ、直すまで時間がかかる。故障が無ければ「異常なし」 */
     w.dispatch = function (kind, id) {

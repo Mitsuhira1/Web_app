@@ -58,6 +58,17 @@
   // 駅間の最高速度(十三—西宮北口 115、ほか 110。梅田—十三・御影の手前・三宮の手前は曲線)
   var LV = [70, 75, 100, 115, 115, 115, 115, 110, 110, 110, 90, 105, 105, 100, 85];
 
+  /* この路線だけの決まり(運用・放送・盤の区切り)。計算と画面の部品は、ここを見て動く */
+  var RULE = {
+    tk: '号線', code: 'KB', first: 7, kinds: ['普通', '特急', '回送'], endK: { 15: '2' }, dwell: function (s) { return s === 2 || s === 7 ? 27 : 17; },
+    wind: { name: '神崎川橋りょう', short: '神崎川', gaps: [2, 3], text: '十三—園田間 徐行 45キロ以下' },
+    via: { '7L': ['08.折返', 'R', '2', '3'], '2L': ['03.9', 'L', '1', '2'] }, longVia: { 7: ['R', '08.折返', '4'] }, open: ['16.XU'],
+    turnOk: function (s, k) { return !/[23]/.test(k) || s === 15; },
+    depotName: { 7: '西宮車庫' }, depotOk: function (s, k) { return s === 7 && (!k || /[34]/.test(k)); },
+    depotIn: function (s, p, z) { var in4 = z.aa && /[34]/.test(z.k); if (!z.aa) z.k = p.dir === 'R' ? '1' : '4'; return p.dir === 'R' && !in4 ? '08.W1' : '08.W2'; },
+    depotOut: function (s, dir) { return s !== 7 ? null : dir === 'R' ? ['08.W1', '1'] : ['08.W2', '4']; },
+    refit: function (s, k, o) { if (s === 7 && o.x === '08.W1' && /[34]/.test(k)) o.x = '08.W2'; }   // 3・4号線からの入庫は車庫2へ
+  };
   function make() {
     var L = { name: '神戸線', stations: [], nodes: {}, edges: [], points: [], signals: [], exits: [], bounds: [], crossings: [], fk: [], yy: [], shape: ST, time: { start: 30, shunt: 30, turnout: 5, tcPick: 1.5 } };
     var pre = function (i) { return String(i + 1).padStart(2, '0') + '.'; };
@@ -103,11 +114,11 @@
       if (!inter) return;
       // 着点
       E.forEach(function (e) { if (e.trk) L.exits.push({ id: P + e.trk, st: i, edge: P + e.k, label: e.yard ? e.trk + (e.trk === '9' ? '号線' : '') : e.trk + '号線' }); });
-      if (i < 15) L.exits.push({ id: P + 'DR', st: i, node: N('Dr'), dir: 'R', label: ST[i + 1].n + '方' }); else L.exits.push({ id: P + 'DR', st: i, node: N('Dr'), dir: 'R', label: s.out + '方' });
-      if (i > 0) L.exits.push({ id: P + 'UL', st: i, node: N('Ul'), dir: 'L', label: ST[i - 1].n + '方' });
+      if (i < 15) L.exits.push({ id: P + 'DR', st: i, node: N('Dr'), dir: 'R', main: 1, label: ST[i + 1].n + '方' }); else L.exits.push({ id: P + 'DR', st: i, node: N('Dr'), dir: 'R', main: 1, label: s.out + '方' });
+      if (i > 0) L.exits.push({ id: P + 'UL', st: i, node: N('Ul'), dir: 'L', main: 1, label: ST[i - 1].n + '方' });
       Object.keys(s.bounds || {}).forEach(function (k) { var b = s.bounds[k]; if (b[0] === 'L') L.exits.push({ id: P + k, st: i, node: N(k), dir: 'L', label: k === 'W1' ? '車庫1' : '車庫2' }); });
       // 信号機。右向き(下り)=R、左向き=L
-      var no = 1, nl = 11, sig = function (k, n, d, kind, name) { L.signals.push({ id: P + k, st: i, node: N(n), dir: d, kind: kind, name: name, no: k }); };
+      var no = 1, nl = 11, sig = function (k, n, d, kind, name) { L.signals.push({ id: P + k, st: i, node: N(n), dir: d, kind: kind, name: name, no: k, main: kind === 'home' && /^[DU]/.test(n) ? 1 : 0 }); };
       if (i > 0) sig(no++ + 'R', 'Dl', 'R', 'home', '下り場内');
       Object.keys(s.bounds || {}).forEach(function (k) { if (s.bounds[k][0] === 'L') sig(no++ + 'R', k, 'R', 'home', '車庫' + (k === 'W1' ? 1 : 2) + '出庫'); });
       sig(nl++ + 'L', 'Ur', 'L', 'home', '上り場内');
@@ -124,7 +135,7 @@
         var a = pre(i) + q[1], z = pre(i + 1) + q[2], last = a;
         for (var k = 1; k <= n; k++) {
           var nn = k === n ? z : 'g' + i + q[0] + k; if (k < n) L.nodes[nn] = [k / n, q[3], -1 - i];
-          var id = 'g' + i + q[0] + '_' + k; L.edges.push([id, last, nn, Math.round(d / n), q[4] + (i + 1) + '-' + k + 'T', LV[i], { gap: i, f: [(k - 1) / n, k / n], row: q[3] }]);
+          var id = 'g' + i + q[0] + '_' + k; L.edges.push([id, last, nn, Math.round(d / n), q[4] + (i + 1) + '-' + k + 'T', LV[i], { gap: i, f: [(k - 1) / n, k / n], row: q[3], lk: q[3] ? 'L' : 'R' }]);
           if (q[0] === 'D') { if (k > 1 || !ST[i].edges.length) L.signals.push({ id: 'D' + i + '_' + k, node: last, dir: 'R', kind: 'block', name: '下り' + ST[i].n + '—' + ST[i + 1].n + ' 第' + (n - k + 1) + '閉塞', gap: i }); }
           else if (k < n || !ST[i + 1].edges.length) L.signals.push({ id: 'U' + i + '_' + k, node: nn, dir: 'L', kind: 'block', name: '上り' + ST[i].n + '—' + ST[i + 1].n + ' 第' + k + '閉塞', gap: i });
           last = nn;
@@ -132,6 +143,8 @@
       });
       if (!ST[i].edges.length) { L.signals.push({ id: 'D' + i + '_s', node: pre(i) + 'Dl', dir: 'R', kind: 'block', name: ST[i].n + ' 下り閉塞', gap: i }, { id: 'U' + i + '_s', node: pre(i) + 'Ur', dir: 'L', kind: 'block', name: ST[i].n + ' 上り閉塞', gap: i }); }
     }
+    L.lanes = ST.slice(1).map(function () { return [['R', '下り線', 'R', '下り'], ['L', '上り線', 'L', '上り']]; });
+    L.rule = RULE;
     ['7', '8', '9'].forEach(function (t) { L.yy.push('01.' + t); });
     return L;
   }

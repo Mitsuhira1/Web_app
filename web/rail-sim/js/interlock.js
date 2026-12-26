@@ -12,7 +12,7 @@
     Object.keys(g.signals).forEach(function (k) { S.sig[k] = { id: k, lever: 0, route: null, aspect: 'R', lampOut: false, timer: 0, cleared: false, used: false }; });
     L.fk.forEach(function (f) { S.fk[f.id] = { id: f.id, dir: 'R', lever: 'R', t: 0 }; });
     L.bounds.forEach(function (b) { S.bound[b.id] = { last: -1e9 }; });
-    var occ = function (t) { return S.tc[t].down; };
+    var occ = function (t) { return S.tc[t].down; }, bAt = {}; L.bounds.forEach(function (q) { bAt[q.node + (q.side === 'R' ? 'R' : 'L')] = q; });
 
     function ptFree(id) { return g.points[id].tcs.every(function (t) { return !occ(t) && !S.tc[t].lock; }); }
     S.ptLocked = function (id) { return !ptFree(id); };
@@ -82,7 +82,7 @@
       var node = sig.node, from = null, dir = sig.dir, clear = true, first = true;
       for (var i = 0; i < 40; i++) {
         if (!first) {
-          var b = null; L.bounds.forEach(function (q) { if (q.node === node && ((dir === 'R') === (q.side === 'R'))) b = q; });
+          var b = bAt[node + dir];
           if (b) { var dt = S.now - S.bound[b.id].last; return { clear: clear, next: dt < 70 ? 'R' : dt < 130 ? 'Y' : dt < 190 ? 'YG' : 'G' }; }
           var q = (g.sigAt[node + dir] || []).filter(function (z) { return z.kind !== 'shunt'; })[0];
           if (q) return { clear: clear, next: aspect(q.id, memo, depth + 1) };
@@ -113,11 +113,12 @@
       return memo[id] = v;
     }
 
+    var TCS = Object.keys(S.tc).map(function (k) { return S.tc[k]; }), PTS = Object.keys(S.pt), SIGS = Object.keys(S.sig), skip = 9;
     S.step = function (dt) {
       S.now += dt;
-      Object.keys(S.tc).forEach(function (k) { var c = S.tc[k]; if (c.train || c.fault) { c.down = true; c.pick = T.tcPick; } else if (c.down && (c.pick -= dt) <= 0) c.down = false; });
-      Object.keys(S.pt).forEach(function (k) {
-        var p = S.pt[k];
+      var ch = false; TCS.forEach(function (c) { if (c.train || c.fault) { if (!c.down) ch = true; c.down = true; c.pick = T.tcPick; } else if (c.down && (c.pick -= dt) <= 0) { c.down = false; ch = true; } });
+      PTS.forEach(function (k) {
+        var p = S.pt[k]; if (!p.t && !p.fail && p.lever === 'C') return;
         if (p.t > 0) { p.t -= dt; if (p.t <= 0) { p.t = 0; if (p.jam && (p.jam === 'both' || p.jam === p.cmd)) { if (!p.fail) log('障害', k + '号転てつ器 不転換'); p.fail = true; } else p.pos = p.cmd; } }
         if (p.hand || p.burst) return;
         if (p.lever !== 'C' && p.cmd !== p.lever && ptFree(k)) drive(p, p.lever);
@@ -144,8 +145,9 @@
           if (a.cancel.kind === 'time' && live) a.cancel.t = g.signals[r.sig].lockT; else if ((a.cancel.t -= dt) <= 0) { log('連動', r.sig + ' 時素解錠'); release(a, true); }
         }
       });
-      var memo = {};
-      Object.keys(S.sig).forEach(function (k) { S.sig[k].aspect = aspect(k, memo, 0); if (S.sig[k].aspect !== 'R') S.sig[k].cleared = true; });
+      // 信号の多い路線は、軌道回路が変わった時と 1 秒ごとにだけ現示を計算し直す(ほかの変化は 1 秒以内に出る)
+      if (L.big && !ch && ++skip < 4) return; skip = 0; var memo = {};
+      SIGS.forEach(function (k) { S.sig[k].aspect = aspect(k, memo, 0); if (S.sig[k].aspect !== 'R') S.sig[k].cleared = true; });
     };
     function ptFreeOr(k) { return g.points[k].tcs.every(function (t) { return !occ(t); }); }
     /* 停止現示のまま、通告で列車が進路へ入った時も、進路鎖錠を列車で解けるようにする */
