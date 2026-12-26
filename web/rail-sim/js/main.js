@@ -32,7 +32,7 @@
   $('back').onclick = function () { act.click(); $('room').hidden = true; $('menu').hidden = false; w = null; mons = []; };
   $('stay').onclick = function () { act.click(); $('over').hidden = true; };
   $('f').onsubmit = function (e) { e.preventDefault(); start(); };
-  document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.menu') && !e.target.closest('canvas,.hit,tr')) RS.closeMenu(); }); document.addEventListener('keydown', function (e) { if (e.key === 'Escape') RS.closeMenu(); });
+  document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.menu')) RS.closeMenu(); }, true); window.addEventListener('blur', RS.closeMenu); document.addEventListener('keydown', function (e) { if (e.key === 'Escape') RS.closeMenu(); });
   /* 時計は現実と同じ速さで進む。止める・速めることはできない(ユーザーの指示 2026-12-26)。裏のタブで遅れた分は、戻った時に追いつく */
   function advance() {
     var n = performance.now(), d = (n - last) / 1000; last = n; if (!w || w.over) return; if (!hold) acc = Math.min(600, acc + d); var c = 0, lim = performance.now() + 80; while (acc >= RS.World.DT && c++ < 400 && performance.now() < lim) { w.tick(); acc -= RS.World.DT; }

@@ -106,7 +106,7 @@
     function vmaxOf(e) { var z = e.gap !== undefined ? w.tsr[e.gap + t.dir] : 0; return z ? Math.min(z, e.v) : e.v; }
 
     t.step = function (dt) {
-      var s1 = t.step1(); if (s1 && s1.s !== undefined && !s1.v && t.trip.type !== '入換') t.late = Math.max(t.late, w.il.now - (t.state === 'run' ? s1.arr : s1.dep));   // 止まっている間も遅れは増える
+      var s1 = t.step1(); if (s1 && s1.s !== undefined && !s1.v && t.trip.type !== '入換' && t.trip.state !== 'done') t.late = Math.max(t.late, w.il.now - (t.state === 'run' ? s1.arr : s1.dep));   // 止まっている間も遅れは増える
       if (t.dead) return; var now = w.il.now; t.stopSig = null;
       if (t.fault > 0) { t.fault -= dt; if (t.fault <= 0) { t.fault = 0; w.radio(t, t.limp ? '応急処置を終わりました。' + t.limp + 'キロ以下で運転できます。営業運転は次の折返せる駅までに願います' : '点検を終わりました。運転を再開します'); } }
       if (t.state === 'dwell') { dwell(dt, now); return; }
@@ -153,7 +153,7 @@
     }
     function arrive(now) {
       var s = t.step1(), e = E[t.head()]; t.state = 'dwell'; t.dwellT = 0; t.wait = 0; t.restrict = 0; t.told = {}; t.ready = 0; s.aa = now;
-      if (s.s !== undefined) { t.late = now - s.arr; if (s.k !== e.trk) { w.event('運転', t.trip.no + ' ' + w.L.stations[s.s].name + ' ' + s.k + '›' + e.trk + '号線'); s.k = e.trk; } }
+      if (s.s !== undefined) { t.late = now - s.arr; if (s.k !== e.trk) { w.event('運転', t.trip.no + ' ' + w.L.stations[s.s].name + ' ' + s.k + '›' + e.trk + '号線'); s.k = e.trk; var o = t.trip.next && t.trip.next.type === '入換' && t.trip.next.steps[1]; if (s.s === 7 && o && o.x === '08.W1' && /[34]/.test(e.trk)) o.x = '08.W2'; } }   // 3・4号線からの入庫は車庫2へ
       // 乗り降りの時間。遅れている列車ほど混んで長くなる
       t.need = s.y ? 40 : (s.s === 2 || s.s === 7 ? 27 : 17) * (0.9 + 0.35 * w.rnd()) + Math.min(25, Math.max(0, t.late - 60) * 0.05) * (t.trip.type === '回送' || t.trip.type === '入換' ? 0 : 1);
       if (t.sick) { t.need += t.sick; t.sick = 0; w.radio(t, '急病のお客さまの救護を行います。発車を見合わせます'); }
@@ -163,7 +163,7 @@
       if (t.i >= S.length - 1) { // 終着。次の運用へ
         if (t.trip.state !== 'done') { t.trip.state = 'done'; s.ad = now; if (s.s !== undefined) w.record(t, s, true); w.event('運転', t.trip.no + ' ' + (s.y ? '入換' : w.L.stations[s.s].name) + ' 到着'); }
         var nx = t.trip.next; if (!nx || nx.state !== 'plan' || t.dwellT < (nx.dir === t.dir ? 45 : 100) || t.fault > 0) return;
-        if (nx.dir !== t.dir) flip(); take(nx); t.dwellT = 0; t.need = 15; t.told = {}; var f = nx.steps[0]; f.aa = f.aa || now; if (f.s !== undefined) f.k = E[t.head()].trk; return;
+        if (nx.dir !== t.dir) flip(); take(nx); t.late = Math.max(0, now - nx.steps[0].dep); t.dwellT = 0; t.need = 15; t.told = {}; var f = nx.steps[0]; f.aa = f.aa || now; if (f.s !== undefined) f.k = E[t.head()].trk; return;
       }
       if (now < s.dep - 1 || t.dwellT < t.need || s.hold || t.fault > 0 || w.stop || (s.s !== undefined && w.holds[s.s + t.trip.dir])) { t.wait = 0; t.ready = 0; return; }
       var ns = t.nextSignal(); t.wait += dt;
