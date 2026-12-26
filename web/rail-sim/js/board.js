@@ -43,7 +43,7 @@
     // 信号機の番号
     var sigs = []; Object.keys(g.signals).forEach(function (k) { var s = g.signals[k]; if (s.kind === 'block' || s.kind === 'shunt') return; var q = g.nodes[s.node], x = X[s.st](q.x), y = fy(q.y), n = s.no.length * 7, bay = s.kind === 'start' ? 11 : 0, up = s.dir === 'R', c = up ? bay ? [[x - n - 6, y - 21]] : [[x - n - 1, y - 14], [x + 1, y - 14], [x - n / 2, y - 14]] : bay ? [[x + 2, y + 11]] : [[x + 1, y + 4], [x - n - 1, y + 4], [x - n / 2, y + 4]], p = P.put(c, n, 10); if (p) sigs.push([k, txt(gR, p[0], p[1] + 9, s.no, '#8f949e', 10.5, 'start'), p[0], p[1], n]); });
     // 下の帯
-    txt(gN, 14, 432, '神戸線', '#fff', 17, 'start', { 'font-weight': 700 });
+    txt(gN, 14, 432, w.L.name, '#fff', 17, 'start', { 'font-weight': 700 });
     var gauge = function (x, n, u) { txt(gN, x, 431, n, '#dfe2ea', 12, 'end'); el(gN, 'rect', { x: x + 6, y: 417, width: 44, height: 19, fill: 'none', stroke: '#fff' }); txt(gN, x + 55, 431, u, '#dfe2ea', 12, 'start'); return txt(gN, x + 45, 431.5, '', '#fff', 14, 'end'); };
     var wind = gauge(166, '神崎川 風速', 'm/s'), rain = gauge(302, '雨量', 'mm/h'), late = gauge(462, '最大遅れ', '分');
     var clock = txt(gN, 1906, 434, '', '#fff', 26, 'end', { 'font-weight': 700 }), pool = [];
@@ -54,7 +54,8 @@
       for (k in plate) { var m = w.ctc[k] ? w.mode[k] : '断'; set(plate[k][0], 'fill', { PRC: '#35a946', C: '#2f62c9', '駅': '#b07a12', '断': '#c62828' }[m]); set(plate[k][1], '#', { PRC: 'PRC', C: '中央', '駅': '駅扱い', '断': '伝送断' }[m]); }
       sigs.forEach(function (s) { var q = il.sig[s[0]], a = q.route; set(s[1], 'fill', q.lampOut ? '#ff5a5a' : a ? '#41d3e6' : '#8f949e'); });
       tabs.forEach(function (t) { var q = w.queueAt(t[0], t[1]); t[2].forEach(function (r, i) { var p = q[i], z = p && p.steps[w.stepOf(p, t[0])]; set(r[0], '#', p ? p.no : ''); set(r[0], 'fill', p && D.fast(p) ? '#ff8a8a' : '#fff'); set(r[1], '#', p ? p.dest.replace('神戸三宮', '三宮').replace('大阪梅田', '梅田') : ''); set(r[2], '#', p ? D.hm(z.dep) : ''); }); });
-      set(wind, '#', String(Math.round(w.wind))); set(wind, 'fill', w.windOn ? '#ff5a5a' : '#fff'); set(rain, '#', String(Math.round(w.rain))); set(clock, '#', D.hms(il.now)); set(late, '#', String(Math.max(0, w.trains.reduce(function (a, t) { return Math.max(a, D.late(t)); }, 0))));
+      if (w.opt.look) set(clock, '#', D.hms(il.now)); else {   // 始めの画面では計器を出さない(まだ何も測っていない)
+      set(wind, '#', String(Math.round(w.wind))); set(wind, 'fill', w.windOn ? '#ff5a5a' : '#fff'); set(rain, '#', String(Math.round(w.rain))); set(clock, '#', D.hms(il.now)); set(late, '#', String(Math.max(0, w.trains.reduce(function (a, t) { return Math.max(a, D.late(t)); }, 0)))); }
       // 列車番号
       var bayT = {}; w.trains.forEach(function (t) { var e = t.head(); if (bays[e]) bayT[e] = t; });
       for (k in bays) { var b = bays[k], t0 = st[k] === 'g' ? null : bayT[k], c0 = t0 && t0.fault ? '#ff4040' : COL[st[k]] || LINE; b.no = t0 && t0.trip.no; set(b.r, 'stroke', st[k] === 'n' ? '#9a9dab' : c0); set(b.r, 'fill', st[k] === 'r' ? '#5a1414' : '#121314'); set(b.t, '#', t0 ? t0.trip.no.replace('入', '') : ''); set(b.t, 'fill', t0 && D.fast(t0.trip) ? '#ffb0b0' : '#fff'); set(b.l, '#', t0 && D.late(t0) ? '+' + D.late(t0) : ''); b.sg.forEach(function (z) { var q = il.sig[z[0]], on = !q.lampOut && LAMP[q.aspect] && st[k] !== 'g'; set(z[1], 'visibility', on ? 'visible' : 'hidden'); if (on) set(z[1], 'fill', LAMP[q.aspect]); }); }

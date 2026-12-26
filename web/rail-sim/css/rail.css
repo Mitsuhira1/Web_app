@@ -64,7 +64,15 @@ td { border-bottom: 1px solid #d5d8de; } tr.on td { background: #ffe9a0 !importa
 .efoot { flex: none; height: 62px; padding: 0 150px 6px 10px; display: flex; flex-wrap: wrap; gap: 3px; align-content: start; align-items: center; } .efoot b { width: 100%; height: 20px; } .efoot button { height: 27px; padding: 0 9px; background: linear-gradient(#fdfdfd, #e3e5e9); border: 1px solid #8b93a5; } .efoot .msg { margin-left: 8px; min-height: 0; }
 .help { flex: 1; min-height: 0; border: 0; background: #5a6168; margin: 0 0 32px; }
 
-#menu { display: grid; place-items: center; background: #0b0c0d; } #f { width: 520px; padding: 34px 40px 28px; background: #d6d9df; border-top: 6px solid #24417e; } #f h1 { margin: 0; font-size: 30px; } #f p { margin: 6px 0 24px; font-size: 15px; }
-#f label { display: flex; align-items: center; margin-bottom: 12px; font-size: 16px; } #f select { margin-left: auto; width: 300px; height: 38px; font-size: 16px; background: #fff; border: 1px solid #8b93a5; padding: 0 8px; } #f button { width: 100%; height: 46px; margin: 12px 0 16px; font-size: 18px; background: #24417e; color: #fff; border: 0; } #f .docs { display: flex; gap: 14px; margin: 0 0 14px; font-size: 13.5px; } #f .docs a { color: #24417e; } #f small { display: block; line-height: 1.6; font-size: 12px; color: #4a5160; }
+/* 始めの画面。盤と 2 画面は指令所と同じ場所・同じ大きさ */
+.mbd { position: absolute; left: 0; top: 0; height: 446px; pointer-events: none; }
+.ml { left: 8px; } #f { left: 964px; margin: 0; }
+.pick { flex: none; background: #fff; } .pick th { height: 26px; padding: 0 12px; font-size: 13px; } .pick td { height: 33px; padding: 0 12px; font-size: 15px; } .pick tr + tr { cursor: pointer; } .pick tr:has(input:checked) td { background: #ffe9a0; } .pick tr:has(input:focus-visible) td { box-shadow: inset 0 2px #24417e, inset 0 -2px #24417e; }
+.pick input { position: absolute; opacity: 0; pointer-events: none; } .pick td:first-child { font-weight: 700; }
+.lines { max-height: 226px; overflow-y: auto; }
+.mdia2 { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 3px solid #24417e; } .mdia2 .dia { margin-bottom: 0; }
+.fbody { flex: 1; min-height: 0; padding: 8px; display: flex; flex-direction: column; gap: 10px; }
+.books { gap: 6px; padding: 9px 12px 11px; } .books b { font-size: 13px; } .books a { height: 31px; line-height: 29px; padding: 0 12px; font-size: 14px; color: inherit; text-decoration: none; background: linear-gradient(#fdfdfd, #e3e5e9); border: 1px solid #8b93a5; }
+.go { height: 52px; font-size: 20px; background: #24417e; color: #fff; border: 0; } .go:disabled { background: #7f8796; } #f small { margin-top: auto; padding: 0 4px 2px; line-height: 1.6; font-size: 12px; color: #4a5160; }
 #over { position: absolute; inset: 0; background: rgba(8, 9, 10, .72); display: grid; place-items: center; z-index: 20; } #over > div { width: 560px; background: #d6d9df; padding: 26px 30px; border-top: 6px solid #24407e; } #overt { margin: 0 0 14px; font-size: 19px; font-weight: 700; } #over table { background: #fff; margin-bottom: 16px; } #over td { height: 32px; font-size: 15px; } #over td:first-child { width: 130px; } #over td + td { white-space: normal; } #over td { height: auto; padding-top: 5px; padding-bottom: 5px; line-height: 21px; } #over button { height: 38px; min-width: 130px; margin-right: 8px; font-size: 15px; background: #f7f8fa; border: 1px solid #7d8494; }
 .equip tr.bad.on td { color: #c01818; font-weight: 700; }

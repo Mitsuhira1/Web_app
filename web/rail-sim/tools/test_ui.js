@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), assert = (c, s) => { if (!c) { console.log('NG', s); process.exitCode = 1; } };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: +process.argv[2] || 1920, height: +process.argv[3] || 1080 } }), err = []; p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
-  await p.goto('http://localhost:8400/rail-sim/'); await p.selectOption('[name=fault]', '0'); await p.click('#f button'); await p.waitForSelector('#m1 .bar', { timeout: 60000 });
+  await p.goto('http://localhost:8400/rail-sim/'); await p.evaluate(() => RS.pick(10, 0)); await p.click('#f button'); await p.waitForSelector('#m1 .bar', { timeout: 60000 });
   const T0 = await p.evaluate(() => RS.w.il.now); await p.waitForTimeout(3000); const T1 = await p.evaluate(() => RS.w.il.now); assert(Math.abs(T1 - T0 - 3) < 0.8, '時計が現実と同じ速さでない ' + (T1 - T0)); await p.evaluate(() => RS.hold(true));
   // 盤の駅名 → 詳細在線
   await p.click('#board .hit:has(text:text-is("園田"))'); assert(await p.textContent('#m1 .tt .on') === '園田', '駅が開かない');

@@ -23,7 +23,9 @@
 
     /* 始めの時刻に走っている列車を、一番近い駅に置く。置いた時の遅れが消えるまで、1 時間走らせてから着任にする */
     var T1 = w.t1 = o.start || 25200, PRE = 3600, T0 = T1 - PRE; w.il.now = T0;
-    (function () {
+    // 始めの画面の盤とダイヤ: 列車を置かず、この時刻までの分を済んだことにする
+    if (o.look) { w.il.now = T1; w.trips.forEach(function (p) { p.steps.forEach(function (q) { if (q.s !== undefined && q.dep <= T1) q.ad = q.dep; }); }); }
+    else (function () {
       var used = {}, put = function (p, i) { var s = p.steps[i]; if (s.x || s.v) return false; var e = edgeOf(s.s, s.k); if (used[e]) return false; used[e] = 1; for (var k = 0; k < i; k++) { p.steps[k].aa = p.steps[k].arr; p.steps[k].ad = p.steps[k].dep; } s.aa = s.arr; var t = new Train(w, p, { edge: e, i: i }); t.dwellT = 30; w.trains.push(t); return true; };
       w.trips.forEach(function (p) {
         var f = p.steps[0], z = p.steps[p.steps.length - 1], end = z.x ? z.t : z.arr; if (end < T0) { p.state = 'done'; return; }
@@ -192,7 +194,7 @@
       if (p.burst) return '損傷のため手回しできません'; w.event('手配', nm + ' 手回し ' + (to === 'N' ? '定位' : '反位')); w.radio('駅', nm + ' ' + (to === 'N' ? '定位' : '反位') + ' へ手回し、向かいます');
       w.jobs.push({ key: key, t: w.il.now + 200 + w.rnd() * 100, fn: function () { if (w.il.ptLocked(id) && p.pos !== to) { w.radio('駅', nm + ' 鎖錠中のため転換できません'); return; } p.hand = true; p.fail = false; p.t = 0; p.cmd = p.pos = p.from = to; w.radio('駅', nm + ' ' + (to === 'N' ? '定位' : '反位') + ' 転換、鎖錠よし'); } }); return null;
     };
-    sync(); w.il.step(0); w.run(PRE); quiet = false; w.il.now = T1; w.logs = []; w.calls = []; w.stats.mid = 0; w.stats.max = 0;
+    sync(); if (o.look) return; w.il.step(0); w.run(PRE); quiet = false; w.il.now = T1; w.logs = []; w.calls = []; w.stats.mid = 0; w.stats.max = 0;
   }
   World.DT = DT;
   if (node) module.exports = World; else RS.World = World;
