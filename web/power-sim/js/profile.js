@@ -101,15 +101,15 @@
   function mkWin(title, wide) {
     var ov = document.createElement("div"); ov.className = "ppf-ov"; ov.setAttribute("data-nolang", "");
     var w = document.createElement("div"); w.className = "ppf-win" + (wide ? " ppf-wide" : ""); w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", title);
-    w.innerHTML = '<div class="ppf-tb"><span class="ppf-ic">' + IC_APP + '</span><span class="ppf-tt"></span><span class="ppf-cap"><button type="button" class="ppf-x"><i></i></button></span></div><div class="ppf-cl"></div>';
+    w.innerHTML = '<i class="w7-g"></i><i class="w7-g"></i><i class="w7-g"></i><i class="w7-g"></i><div class="ppf-tb"><span class="ppf-ic">' + IC_APP + '</span><span class="ppf-tt"></span><span class="w7-cap"><button type="button" class="w7-cls ppf-x"><i></i></button></span></div><div class="ppf-cl"></div>';
     $(".ppf-tt", w).textContent = title;
     var x = $(".ppf-x", w); x.title = T("閉じる", "Close", "Закрыть"); x.setAttribute("aria-label", x.title);
     ov.appendChild(w); document.body.appendChild(ov);
     // タイトル帯で動かす
     $(".ppf-tb", w).addEventListener("pointerdown", function (e) {
-      if (e.target.closest(".ppf-cap") || e.button !== 0) return; e.preventDefault();
+      if (e.target.closest(".w7-cap") || e.button !== 0) return; e.preventDefault();
       var sx = e.clientX, sy = e.clientY, ox = parseFloat(w.style.left) || 0, oy = parseFloat(w.style.top) || 0;
-      function mv(ev) { w.style.left = (ox + ev.clientX - sx) + "px"; w.style.top = (oy + ev.clientY - sy) + "px"; }
+      function mv(ev) { w.style.left = (ox + ev.clientX - sx) + "px"; w.style.top = (oy + ev.clientY - sy) + "px"; w.style.setProperty("--gx", -(ox + ev.clientX - sx) + "px"); w.style.setProperty("--gy", -(oy + ev.clientY - sy) + "px"); }   // ガラスの光の筋は画面に固定
       function up() { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); }
       window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
     });
