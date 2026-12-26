@@ -13,8 +13,8 @@ svg text { font-family: U; }
 #board { position: absolute; left: 0; top: 0; height: 446px; }
 
 /* 警報と時計の横 */
-#alarms { position: absolute; left: 540px; top: 396px; width: 780px; height: 46px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; }
-#alarms div { height: 22px; line-height: 21px; padding: 0 7px; border: 1px solid #34373d; background: #1a1c1f; color: #e8e9ec; font-size: 12px; white-space: nowrap; overflow: hidden; }
+#alarms { position: absolute; left: 540px; top: 396px; width: 786px; height: 46px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; }
+#alarms div { height: 22px; line-height: 21px; padding: 0 3px; border: 1px solid #34373d; background: #1a1c1f; color: #e8e9ec; font-size: 12px; white-space: nowrap; overflow: hidden; }
 #alarms .l1, #alarms .l2 { cursor: pointer; }
 #alarms .l2 { background: #a31515; border-color: #d84545; color: #fff; }
 #alarms .l1 { background: #4d3d09; border-color: #8d7420; }

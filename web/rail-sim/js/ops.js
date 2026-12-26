@@ -23,14 +23,24 @@
     function tie(a, b) { unlink(a); if (b.prev) b.prev.next = null; a.next = b; b.prev = a; b.from = null; b.pool = false; }
     var end = function (p) { var q = p.steps[p.steps.length - 1]; return q.x || q.y ? -1 : q.s; };
     var tail = function (p) { while (p.next && p.next.type === '入換' && end(p.next) >= 0 && p.next.state === 'plan') p = p.next; if (p.next && p.next.type === '入換' && p.next.next && p.next.next.type === '入換') p = p.next.next; return p; };   // 引込線・折返し線を通る時は、番線へ戻った後
+    /* 折返し線へ引き上げる予定を、まだ使っていない時は、着いた番線からすぐ出る列車も選べる */
+    var plain = function (p) { var a = p.next, b = a && a.next; return a && b && a.type === '入換' && b.type === '入換' && a.steps[1].y && a.state === 'plan' && !a.train ? [a, b] : null; };
     w.nextFor = function (p) {
-      var z = tail(p), s = end(z), l = z.steps[z.steps.length - 1], k = l.k; if (s < 0 || !S[s].inter) return [];
-      return w.trips.filter(function (q) { var i = stepOf(q, s); return q !== p && q !== z.next && q.state === 'plan' && !q.train && q.type !== '入換' && i >= 0 && i < q.steps.length - 1 && !(q.from && !i) && (i === 0 || q.dir !== p.dir) && q.steps[i].dep > Math.max(w.il.now, l.arr) - 3600 * (i ? 0 : 1) + (i ? 150 : 0) && q.steps[i].dep < Math.max(w.il.now, l.arr) + 3600 && w.canLeave(s, k, q.dir); }).sort(function (a, b) { return a.steps[stepOf(a, s)].dep - b.steps[stepOf(b, s)].dep; });
+      var pick = function (z) {
+        var s = end(z), l = z.steps[z.steps.length - 1], k = l.k; if (s < 0 || !S[s].inter) return [];
+        return w.trips.filter(function (q) { var i = stepOf(q, s); return q !== p && q !== z.next && q.state === 'plan' && !q.train && q.type !== '入換' && i >= 0 && i < q.steps.length - 1 && !(q.from && !i) && (i === 0 || q.dir !== p.dir) && q.steps[i].dep > Math.max(w.il.now, l.arr) - 3600 * (i ? 0 : 1) + (i ? 150 : 0) && q.steps[i].dep < Math.max(w.il.now, l.arr) + 3600 && w.canLeave(s, k, q.dir); });
+      }, z = tail(p), out = pick(z), s = end(z); if (plain(p)) pick(p).forEach(function (q) { if (out.indexOf(q) < 0 && q !== z.next && q.steps[stepOf(q, s)].dep < Math.max(w.il.now, p.steps[p.steps.length - 1].arr) + 540) out.push(q); });
+      return out.sort(function (a, b) { return a.steps[stepOf(a, s)].dep - b.steps[stepOf(b, s)].dep; });
     };
     w.opNext = function (p, q) {
-      if (w.nextFor(p).indexOf(q) < 0) return '充当できません'; var z = tail(p), l = z.steps[z.steps.length - 1], i = stepOf(q, l.s); if (i > 0) { q.steps = q.steps.slice(i); q.steps[0].stop = true; q.ori = nm(l.s); q.t = q.steps[0].dep; }
+      if (w.nextFor(p).indexOf(q) < 0) return '充当できません'; var sh = plain(p), e = p.steps[p.steps.length - 1];
+      if (sh && w.canLeave(e.s, e.k, q.dir) && q.steps[stepOf(q, e.s)].dep < Math.max(w.il.now, e.arr) + 540) { unlink(sh[1]); unlink(sh[0]); unlink(p); w.trips = w.trips.filter(function (x) { return sh.indexOf(x) < 0; }); }   // 引き上げをやめる
+      var inn = p.next; if (inn && inn.type === '入換' && inn.steps[1] && inn.steps[1].x && inn.state === 'plan') { unlink(p); w.trips = w.trips.filter(function (x) { return x !== inn; }); }   // 入庫をやめて使う
+      var z = tail(p), l = z.steps[z.steps.length - 1], i = stepOf(q, l.s); if (i > 0) { q.steps = q.steps.slice(i); q.steps[0].stop = true; q.steps[0].v = false; q.ori = nm(l.s); q.from = null; q.t = q.steps[0].dep; }
       tie(z, q); q.steps[0].k = l.k; if (z !== p && z.steps[0].y && !z.train) { var o = Math.max(z.steps[0].arr, q.steps[0].dep - 330); z.t = z.steps[0].dep = o; l.arr = l.dep = l.ord = o + 90; } return log(p.no + ' の折返しを ' + q.no + (i > 0 ? '(' + nm(l.s) + 'から)' : '') + ' に変更');
     };
+    /* 西宮北口に着いた後、車庫へ入れる */
+    function depot(p, z) { z.k = p.dir === 'R' ? '1' : '4'; var r = { no: '入' + p.no + 'B', type: '入換', dir: 'L', state: 'plan', t: z.arr + 60, ori: '西宮北口', dest: '西宮車庫', prev: p, next: null, steps: [{ s: 7, k: z.k, arr: z.arr, dep: z.arr + 60, ord: z.arr + 60, stop: true }, { x: p.dir === 'R' ? '08.W1' : '08.W2', t: z.arr + 150 }] }; p.next = r; w.trips.push(r); return r; }
     /* 途中の駅で折返す。帰りは、もとの折返し列車をその駅から始める */
     var VIA = { '7L': ['08.折返', 'R', '2'], '2L': ['03.9', 'L', '1'] };   // 折返し線・引込線を通って折返す駅
     w.turnsFor = function (p) {
@@ -41,11 +51,14 @@
     w.opTurn = function (p, s) {
       if (w.turnsFor(p).indexOf(s) < 0) return 'その駅では折返せません'; var i = stepOf(p, s), q = p.steps[i], back = p.next, k = turnTrack(p, q), via = VIA[s + p.dir];
       while (back && back.type === '入換') back = back.next;
+      var old = { steps: p.steps, k: q.k, stop: q.stop, dest: p.dest, next: p.next };
       p.steps = p.steps.slice(0, i + 1); q.k = k; q.stop = true; p.dest = nm(s); unlink(p);
       var txt = p.no + ' ' + nm(s) + '打切り';
       if (back && (stepOf(back, s) < 0 || back.state !== 'plan' || back.dir === p.dir)) back = null;
-      if (!back) back = w.trips.filter(function (z) { return z.dir !== p.dir && z.state === 'plan' && !z.train && z.from === '16.XU' && stepOf(z, s) >= 0 && z.steps[stepOf(z, s)].dep > Math.max(q.arr, w.il.now) + 200; }).sort(function (a, b) { return a.steps[stepOf(a, s)].dep - b.steps[stepOf(b, s)].dep; })[0];
-      if (back && s === 7 && p.dir === 'R' && back.steps[stepOf(back, s)].dep - Math.max(q.arr, w.il.now) > 540) { k = q.k = '4'; via = ['08.折返', 'R', '4']; }   // 長く待つ時は、待避線をふさがないよう折返し線へ引き上げる
+      if (!back) back = w.trips.filter(function (z) { return z.dir !== p.dir && z.state === 'plan' && !z.train && z.type !== '入換' && (z.from === '16.XU' || (!z.from && !z.prev && !z.pool)) && stepOf(z, s) >= 0 && stepOf(z, s) < z.steps.length - 1 && z.steps[stepOf(z, s)].dep > Math.max(q.arr, w.il.now) + 200; }).sort(function (a, b) { return a.steps[stepOf(a, s)].dep - b.steps[stepOf(b, s)].dep; })[0];
+      var t1 = Math.max(q.arr, w.il.now), t2 = back ? back.steps[stepOf(back, s)].dep : t1 + 600, used = function (y) { return w.trips.some(function (z) { return z !== p && z.type === '入換' && z.state !== 'cancel' && z.state !== 'done' && z.steps[0].y === y && z.steps[1].arr > t1 && z.steps[0].arr - 200 < t2; }); }, full = function (n) { return w.trips.some(function (z) { var j = z.steps.length - 1, l = z.steps[j]; return z !== p && z.state !== 'cancel' && z.type !== '入換' && l.s === s && l.k === n && z.next && z.next.type !== '入換' && z.next.state === 'plan' && z.next.steps[0].dep > t1 && l.arr < t2; }); };
+      if (!via && full(k)) k = q.k = S[s].tracks.filter(function (n) { return !S[s].nopf[n] && w.canEnter(s, n, p.dir) && w.canLeave(s, n, opp(p.dir)) && !full(n); })[0] || k;
+      if (back && s === 7 && p.dir === 'R' && !used('08.折返') && back.steps[stepOf(back, s)].dep - t1 > 540) { k = q.k = '4'; via = ['08.折返', 'R', '4']; }   // 長く待つ時は、待避線をふさがないよう折返し線へ引き上げる
       if (back) {
         back.steps = back.steps.slice(stepOf(back, s)); var f = back.steps[0]; f.v = false; f.stop = true; f.k = via ? via[2] : k; back.ori = nm(s); back.from = null; back.pool = false; back.t = f.dep;
         if (via) {
@@ -56,6 +69,8 @@
         } else tie(p, back);
         txt += ' › ' + back.no + ' ' + nm(s) + '始発';
       }
+      else if (s === 7) { var r = depot(p, q); txt += ' › ' + r.no + ' 入庫'; }
+      else if (via) { p.steps = old.steps; q.k = old.k; q.stop = old.stop; p.dest = old.dest; if (old.next) { p.next = old.next; p.next.prev = p; } return '帰りの列車がありません'; }   // 引込線から出られなくなる
       return log(txt);
     };
     w.opCancel = function (p) { if (p.state !== 'plan' || p.train) return '走行中の列車は運休にできません'; p.state = 'cancel'; w.stats.cancel++; if (p.prev) { p.prev.next = null; p.prev = null; } unlink(p); return log(p.no + ' ' + p.type + ' ' + nm(p.steps[0].s) + ' 運休'); };
@@ -65,7 +80,7 @@
       var out = S[s0].tracks.filter(function (k) { return !S[s0].nopf[k] && w.canLeave(s0, k, dir); }); if (!out.length) return nm(s0) + 'からその向きへ出発できません'; if (out.indexOf(p.steps[0].k) < 0) p.steps[0].k = out[0];
       if (s1 === 15) p.steps[p.steps.length - 1].k = '2'; w.trips.push(p);
       if (s0 === 7) { var e = dir === 'R' ? '08.W1' : '08.W2', q = { no: '入' + no, type: '入換', dir: 'R', state: 'plan', from: e, t: dep - 260, ori: '西宮車庫', dest: '西宮北口', steps: [{ s: 7, k: p.steps[0].k = dir === 'R' ? '1' : '4', arr: dep - 180, dep: dep - 180, ord: dep - 180, stop: true }] }; w.trips.push(q); q.next = p; p.prev = q; }
-      if (s1 === 7) { var z = p.steps[p.steps.length - 1]; z.k = dir === 'R' ? '1' : '4'; var r = { no: '入' + no + 'B', type: '入換', dir: 'L', state: 'plan', t: z.arr + 60, ori: '西宮北口', dest: '西宮車庫', prev: p, next: null, steps: [{ s: 7, k: z.k, arr: z.arr, dep: z.arr + 60, ord: z.arr + 60, stop: true }, { x: dir === 'R' ? '08.W1' : '08.W2', t: z.arr + 150 }] }; p.next = r; w.trips.push(r); }
+      if (s1 === 7) { depot(p, p.steps[p.steps.length - 1]); }
       return log('臨時 ' + no + ' ' + kind + ' ' + nm(s0) + '›' + nm(s1));
     };
   }

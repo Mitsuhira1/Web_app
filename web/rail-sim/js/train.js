@@ -59,6 +59,8 @@
     t.ctl = function (max) {
       var from = t.head(), n = g.endNode(from, t.dir), d = E[from].len - t.pos, j = t.state === 'dwell' ? t.i + 1 : t.i, S = t.trip.steps, first = true;
       if (t.state !== 'dwell' && E[from].plat !== undefined && S[j] && S[j].s === E[from].plat) { if (t.willStop(S[j])) return null; j++; }
+      function ahead(e) { var on = w.onEdge[e]; return on && on.some(function (o) { return o.t !== t && (e !== t.head() || (t.dir === 'R' ? o.s[1] : E[e].len - o.s[2]) >= t.pos); }); }   // 信号機までの間に別の列車がいる時は、その列車が先
+      if (ahead(from)) return null;
       for (var i = 0; i < 60 && d < max; i++) {
         var l = g.sigAt[n + t.dir], es = null;
         if (l && l[0].kind !== 'block') {
@@ -67,7 +69,7 @@
           var ac = w.il.act[r.id]; if (ac.used || (ac.owner && ac.owner !== t.trip.no)) return null;   // 前の列車の進路
           es = r.edges;
         } else { var q = g.next(n, from, t.dir, w.il.ptPos); if (!q.edge) return null; es = [q.edge]; }
-        for (var k = 0; k < es.length; k++) { from = es[k]; d += E[from].len; if (E[from].plat !== undefined && S[j] && S[j].s === E[from].plat) { if (j === t.i ? t.willStop(S[j]) : S[j].stop || S[j].hold || !S[j + 1]) return null; j++; } if (E[from].yard !== undefined || E[from].bound) return null; }
+        for (var k = 0; k < es.length; k++) { from = es[k]; if (ahead(from)) return null; d += E[from].len; if (E[from].plat !== undefined && S[j] && S[j].s === E[from].plat) { if (j === t.i ? t.willStop(S[j]) : S[j].stop || S[j].hold || !S[j + 1]) return null; j++; } if (E[from].yard !== undefined || E[from].bound) return null; }
         n = g.endNode(from, t.dir);
       }
       return null;

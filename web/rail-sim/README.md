@@ -28,7 +28,8 @@
 
 ## 試験
 ```
-sh tools/test_all.sh                          # 計算の検査 47 件(約 1 分)。NG だけ表示
+sh tools/test_all.sh                          # 計算の検査 59 件(約 1 分半)。NG だけ表示
+node tools/test_manual.js body 9 5            # 取扱書(異常時)の手順を、そのとおりに操作して通す。最後に none で放置と比べる
 node tools/test_ui.js 1920 1080               # 画面の操作(8400 番で web/ を出しておく)
 node tools/check_layout.js 1920 1080 7         # はみ出し・見切れ・重なりを約 60 画面で調べる(幅 高さ 時)
 node tools/shot.js 出力.png 1920 1080 7 9 yard dia 1 1 7   # 撮影と、はみ出し・重なり(最後の数字は駅 0〜15)
