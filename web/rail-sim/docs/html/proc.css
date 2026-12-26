@@ -73,3 +73,5 @@ sub{font-size:.68em;line-height:0;vertical-align:-.18em}
 .mx td,.mx th{padding:.55mm .3mm}.mx td:nth-child(2){padding-left:1.4mm;white-space:nowrap}
 .mx .sf{background:#bbb}
 .fg.mn img{max-width:78mm}
+/* 前の頁から続く表と、題の枠の間 */
+.bd>table:first-child{margin-top:4mm}

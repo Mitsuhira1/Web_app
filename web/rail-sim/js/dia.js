@@ -30,7 +30,7 @@
       // 列車番号
       var box = []; c.font = '11.5px U'; w.trips.forEach(function (p) {
         if (p.type === '入換' || p.state === 'cancel') return; var z = pts(p), done = 0; if (!z.length || z[z.length - 1][0] < a || z[0][0] > b) return;
-        for (var i = 1; i < z.length - 1; i += 2) { var q = z[i], r = z[i + 1], x = (gx(q[0]) + gx(r[0])) / 2, y = (ys[q[1]] + ys[r[1]]) / 2; if (x < LEFT + 18 || x > W - 18 || Math.abs(ys[q[1]] - ys[r[1]]) < 26 || (done && x - done < 330)) continue; if (box.some(function (k) { return Math.abs(k[0] - x) < 30 && Math.abs(k[1] - y) < 26; })) continue; box.push([x, y]); done = x;
+        for (var i = 1; i < z.length - 1; i += 2) { var q = z[i], r = z[i + 1], x = (gx(q[0]) + gx(r[0])) / 2, y = (ys[q[1]] + ys[r[1]]) / 2; if (x < LEFT + 18 || x > W - 18 || Math.abs(x - gx(now)) < 17 || Math.abs(ys[q[1]] - ys[r[1]]) < 26 || (done && x - done < 330)) continue; if (box.some(function (k) { return Math.abs(k[0] - x) < 30 && Math.abs(k[1] - y) < 26; })) continue; box.push([x, y]); done = x;
           c.save(); c.translate(x, y); c.rotate(Math.atan2(ys[r[1]] - ys[q[1]], gx(r[0]) - gx(q[0]))); c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(p.no, 0, -4); c.fillStyle = D.fast(p) ? '#c0392b' : p.type === '回送' ? '#6b6f79' : '#33415f'; c.fillText(p.no, 0, -4); c.restore(); }
       });
       c.fillStyle = '#1565d8'; c.fillRect(gx(now) - 0.8, TOP, 1.6, H - TOP); c.restore();
