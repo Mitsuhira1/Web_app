@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), assert = (c, s) => { if (!c) { conso
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: +process.argv[2] || 1920, height: +process.argv[3] || 1080 } }), err = []; p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
   await p.goto('http://localhost:8400/rail-sim/'); await p.selectOption('[name=fault]', '0'); await p.click('#f button'); await p.waitForSelector('#m1 .bar', { timeout: 60000 });
-  const T0 = await p.evaluate(() => RS.w.il.now); await p.click('[data-s="10"]'); await p.waitForTimeout(2500); await p.click('[data-s="0"]'); const T1 = await p.evaluate(() => RS.w.il.now); assert(T1 - T0 > 12, '10倍速で進まない ' + (T1 - T0));
+  const T0 = await p.evaluate(() => RS.w.il.now); await p.waitForTimeout(3000); const T1 = await p.evaluate(() => RS.w.il.now); assert(Math.abs(T1 - T0 - 3) < 0.8, '時計が現実と同じ速さでない ' + (T1 - T0)); await p.evaluate(() => RS.hold(true));
   // 盤の駅名 → 詳細在線
   await p.click('#board .hit:has(text:text-is("園田"))'); assert(await p.textContent('#m1 .tt .on') === '園田', '駅が開かない');
   // 中央扱い → 1R › 1号線 を設定 → 解除
@@ -22,7 +22,7 @@ const { chromium } = require('playwright'), assert = (c, s) => { if (!c) { conso
   await p.click('#m1 .bar button:text-is("設備状態")'); await p.click('#m1 .equip tr:has-text("11号")'); await p.click('#m1 .efoot button:text-is("保守出動")'); assert(await p.evaluate(() => RS.w.jobs.length) > 0, '保守出動');
   // 運転整理・臨時
   await p.click('#m1 .bar button:text-is("運転整理")'); const n = await p.evaluate(() => RS.w.trips.length); await p.click('#m1 button:text-is("運転")'); assert(await p.evaluate(() => RS.w.trips.length) > n, '臨時列車'); await p.click('#m1 .list tr >> nth=3'); assert(await p.locator('#menu1').count(), '一覧のメニュー'); await p.keyboard.press('Escape');
-  await p.click('#quit'); assert(await p.isVisible('#overs'), '退任'); await p.click('#stay'); await p.click('#quit'); await p.click('#back'); assert(await p.isVisible('#f'), '始めへ戻る');
+  await p.click('#quitm2'); assert(await p.isVisible('#overs'), '退任'); await p.click('#stay'); await p.click('#quitm2'); await p.click('#back'); assert(await p.isVisible('#f'), '始めへ戻る');
   // 描く速さ
   await p.click('#f button'); await p.waitForSelector('#m1 .bar', { timeout: 60000 }); const ms = await p.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) RS.draw.now(); return (performance.now() - t) / 20; }); console.log('描く時間', ms.toFixed(1), 'ms'); assert(ms < 60, '描くのが遅い'); assert(!err.length, err.join()); console.log(process.exitCode ? '' : '操作 OK'); await b.close();
 })();
