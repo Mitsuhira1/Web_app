@@ -60,37 +60,6 @@
     var pg = d && d.getElementById(no); if (pg) fr.contentWindow.scrollBy({ top: pg.getBoundingClientRect().top, behavior: "instant" }); else BODY[k](me, no);
     return me;
   }
-  /* 手順書の「確認」の欄のチェック(2026-12-26 ユーザーの指示)。押す・描くのは docs/html/proc.js。
-   * 綴りごとに、付いている欄の番号(その綴りの何番目の欄か)を持つ。日英で同じ。マルチプレイの間はホストの物を部屋の全員で見る(js/multiplayer.js) */
-  var CK = "pps-man-chk", chk = {}, chkRun = 0;
-  function chkClean(o) {
-    var r = {};
-    if (o && typeof o === "object") Object.keys(o).forEach(function (d) { if (/^[a-z]+-[a-z0-9]+$/.test(d) && /^\d{1,3}(\.\d{1,3})*$/.test(o[d]) && o[d].length < 2000) r[d] = o[d]; });
-    return r;
-  }
-  function chkShow() {
-    try { sessionStorage.setItem(CK, JSON.stringify({ run: chkRun, c: chk })); } catch (e) {}
-    $$("iframe").forEach(function (f) { try { if (f.contentWindow.PPSChkDraw) f.contentWindow.PPSChkDraw(); } catch (e) {} });
-  }
-  try { var ck0 = JSON.parse(sessionStorage.getItem(CK)) || {}; chk = chkClean(ck0.c); chkRun = +ck0.run || 0; } catch (e) {}
-  window.PPSManChk = {
-    list: function (d) { return chk[d] ? chk[d].split(".").map(Number) : []; },
-    press: function (d, i, on) {   // 盤の人が押した。参加者の分はホストへ送り、ホストから戻った物を描く
-      if (on === undefined) on = this.list(d).indexOf(i) < 0;
-      if (window.PPSMP && PPSMP.sendCheck && PPSMP.sendCheck(d, i, on)) return;
-      this.set(d, i, on);
-    },
-    set: function (d, i, on) {   // i は番号、または「0.3.5」のように並べた物(文書のチェックをまとめて消す時)
-      if (!/^[a-z]+-[a-z0-9]+$/.test(d) || !/^\d{1,3}(\.\d{1,3})*$/.test(i)) return;
-      var I = String(i).split(".").map(Number), L = this.list(d).filter(function (x) { return I.indexOf(x) < 0; }), n = {}; if (on) L = L.concat(I);
-      n[d] = L.sort(function (a, b) { return a - b; }).join(".");
-      chk = chkClean(Object.assign({}, chk, n));   // 空になった綴りは chkClean が落とす
-      chkShow();
-    },
-    all: function () { return chk; },
-    load: function (o) { o = chkClean(o); if (JSON.stringify(o) === JSON.stringify(chk)) return; chk = o; chkShow(); },
-    run: function (id) { if (!id || id === chkRun) return; chkRun = id; chk = {}; chkShow(); }   // 部屋で運転を始め直した時は、まっさらから
-  };
   // 窓を置いた場所・大きさ・最大化。閉じて開き直しても、画面を読み直しても、同じ所に出す(2026-12-26 ユーザーの指示)
   var PL = "pps-man-win";
   function places() { try { return JSON.parse(localStorage.getItem(PL)) || {}; } catch (e) { return {}; } }

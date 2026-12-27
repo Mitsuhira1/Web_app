@@ -1,7 +1,9 @@
 /* 中性子の計数音(原子力 7 基。2026-12-23)。警報とは別に、制御室の計器が出す音。計算で作った音で、ほかの音(押ボタン・警報・注意ビープ・弁の「ピッ」)とも音色を変える。
  * 起動用の中性子検出器のパルスを数え、決めた数(分周 1〜10⁴)ごとに短い「ピッ」を 1 回。澄んだ電子音。
  *    パルスはばらばらに来るので、間隔は「分周の数だけパルスがたまるまでの時間」(ガンマ分布)。計数率が上がると速くなる。
- *    根拠: NRC 教材 ML11223A263 の 9.1.3.4 Audio Count Rate(PWR)。検出器の高圧を切る・検出器を引き抜く・範囲を超えると鳴らない。
+ *    根拠: NRC 教材 ML11223A263 の 9.1.3.4 Audio Count Rate(PWR)。検出器の高圧を切る・検出器を引き抜くと鳴らない。
+ *    範囲の上限を超えても、検出器が生きている間は鳴り続ける(上限の速さで頭打ち。2026-12-27 ユーザーの指摘「けたたましくなっていたのに、ピって音がやんだ」)。止めるのは運転員(「検出器」を切)。
+ *    範囲を超えた出力から始めた時は、はじめから切。
  *    核計装のタブの「計数音」の枠の「検出器」で聞くチャンネル(切もある)、「分周」で間引きを選ぶ。
  * 模擬の時刻が進んでいない間(一時停止)は、鳴らさない。継電器の「カチッ」は押ボタンの音と聞き分けられないので入れない。記録計の打点と記録プリンタの音は廃止(2026-12-23 ユーザーの指示)。
  * 読む順: 号機の画面と js/sound.js の後、js/ctl-plants.js の前(切替スイッチにするボタンを先に作る)。 */
@@ -11,16 +13,16 @@
   var m = /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.exec(location.pathname), PLANT = m ? m[1] : 'rbmk';
 
   /* ---------- 計数率(チャンネルごと。鳴らない時は 0) ---------- */
-  function byPower(scale, max, g2) {   // 4〜7号機: 盤の「計数」の窓と同じ式。窓が ------ になる所からは鳴らない
-    return function (st) { var n = st.powerFrac; return n > 0 && n < max ? [n * scale, n * scale * g2] : [0, 0]; };
+  function byPower(scale, max, g2) {   // 4〜7号機: 盤の「計数」の窓と同じ式。窓が ------ になる所からは、上限の計数率のまま
+    return function (st) { var n = Math.min(st.powerFrac, max); return n > 0 ? [n * scale, n * scale * g2, st.powerFrac >= max] : [0, 0]; };
   }
   var CNT = {
     rbmk: { tag: '11-24', ch: ['A', 'B'], cps: function (st) {
       var c = st.nuclear && st.nuclear.nis && st.nuclear.nis.channels || [];
-      return c.filter(function (x) { return x.range === 'SR'; }).map(function (x) { return x.fail || x.ovr ? 0 : x.n * 1e8; });
+      var s = c.filter(function (x) { return x.range === 'SR'; }), r = s.map(function (x) { return x.fail ? 0 : x.n * 1e8; }); r.push(s.some(function (x) { return x.ovr; })); return r;
     } },
     pwr: { tag: '11-24', ch: ['N-31', 'N-32'], cps: function () { var b = window.__pwrBop; return b ? b.nis.sr.map(function (c) { return c.hv ? c.sig * 1e8 : 0; }) : []; } },
-    bwr: { tag: '11-26', ch: ['A', 'B', 'C', 'D'], cps: function () { var b = window.__bwrBop; return b ? b.nis.srm.map(function (c) { return b.nis.srmInserted && c.cps < 1e6 ? c.cps : 0; }) : []; } },
+    bwr: { tag: '11-26', ch: ['A', 'B', 'C', 'D'], cps: function () { var b = window.__bwrBop; return b ? b.nis.srm.map(function (c) { return b.nis.srmInserted ? c.cps : 0; }) : []; } },
     bn800: { ch: ['1', '2'], cps: byPower(1e9, 1e-4, 0.912), tag: '13-04' },
     candu6: { ch: ['1', '2'], cps: byPower(1e6, 1e-3, 0.933), tag: '12-14' },
     vver1200: { ch: ['1', '2'], cps: byPower(1e11, 1e-5, 0.933), tag: '13-38' },
@@ -37,6 +39,7 @@
   var need = gamma(DIV[div]), MIN = 0.06;   // MIN: これより詰まると音が重なるので、間引かれる
 
   /* ---------- 盤の切替スイッチ ---------- */
+  var mark = function () {};
   function build() {
     if (!CNT) return;
     var cells = '<div><span class="lab">検出器</span><span class="brow">' + ['切'].concat(CNT.ch).map(function (t, i) { return '<button type="button" data-cntch="' + (i - 1) + '">' + t + '</button>'; }).join('') + '</span></div>' +
@@ -56,10 +59,10 @@
       var row = p && PLANT === 'bn800' && p.parentNode.querySelector('.cntrow');   // 4号機は「起動 保持点」の左に並べる
       if (row) { row.insertAdjacentHTML('afterbegin', html); row.firstChild.style.flex = 'none'; } else if (p) p.insertAdjacentHTML('afterend', html);
     }
-    function mark() {
+    mark = function () {
       [].forEach.call(document.querySelectorAll('[data-cntch]'), function (e) { e.classList.toggle('on', +e.dataset.cntch === ch); });
       [].forEach.call(document.querySelectorAll('[data-cntdiv]'), function (e) { e.classList.toggle('on', +e.dataset.cntdiv === div); });
-    }
+    };
     document.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-cntch],[data-cntdiv]'); if (!t) return;
       if (t.dataset.cntch != null) ch = +t.dataset.cntch; else div = +t.dataset.cntdiv;
@@ -81,7 +84,10 @@
   function tick() {
     var a = S.bus(), st = null, now = performance.now();
     try { st = S.simState(); } catch (e) {}
-    if (st && st.t !== lastSim) { lastSim = st.t; moved = now; }
+    if (st && st.t !== lastSim) {
+      if (CNT && ch >= 0 && (lastSim === null || st.t < lastSim) && CNT.cps(st)[CNT.ch.length] === true) { ch = -1; mark(); }   // 範囲を超えた出力から始めた
+      lastSim = st.t; moved = now;
+    }
     if (!a || !st || now - moved > 700) { upTo = 0; return; }
     var c = a.ctx, t0 = c.currentTime, end = t0 + (document.hidden ? 1.4 : 0.4);   // ほかのタブを見ている間は、ブラウザが 1 秒ごとにしか動かさない
     if (upTo < t0 + 0.03) { upTo = t0 + 0.03; }   // 画面が重くて遅れた時も、必ず少し先から鳴らす(もう過ぎた時刻で始めるとプツッと鳴る)

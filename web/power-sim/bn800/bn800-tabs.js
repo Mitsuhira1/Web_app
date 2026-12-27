@@ -257,7 +257,7 @@
   var PENS = [['中性子出力', '%', 0, 120, '#b8321f', 'nP'], ['炉出口 Na', '℃', 300, 650, '#27407e', 'tOut'], ['炉入口 Na', '℃', 300, 650, '#4f7fc4', 'tIn'], ['1 次 流量', '%', 0, 120, '#2d7a36', 'flow'],
     ['燃料 平均', '℃', 0, 2500, '#8a5a14', 'tF'], ['Na 液位', 'mm', -400, 400, '#6a3d8f', 'naL'], ['主蒸気 圧力', 'MPa', 0, 18, '#1f7a75', 'stP'], ['給水 流量', 't/h', 0, 3600, '#a0662b', 'fw'],
     ['電気出力', 'MW', 0, 1000, '#c0398a', 'mw'], ['回転数', 'rpm', 0, 3600, '#555a5e', 'rpm'], ['復水器真空', 'kPa', 0, 100, '#3b6e2a', 'vac'], ['崩壊熱', 'MW', 0, 150, '#9a7d16', 'dH'],
-    ['中性子束 (lg)', 'lg', -10, 1, '#2d7a36', 'lgN'], ['周期', 's', 0, 100, '#c0398a', 'per'], ['IHX 出口 (2 次)', '℃', 300, 650, '#b8321f', 'sH'], ['脱気器 水位', 'm', 0, 3.2, '#1f7a75', 'daL'], ['振動', 'mm/s', 0, 10, '#9a7d16', 'vib'], ['反応度 合計', 'pcm', -500, 500, '#8a5a14', 'rT']];
+    ['中性子束 (lg)', 'lg', -10, 1, '#2d7a36', 'lgN'], ['周期', 's', -20, 20, '#c0398a', 'per'], ['IHX 出口 (2 次)', '℃', 300, 650, '#b8321f', 'sH'], ['脱気器 水位', 'm', 0, 3.2, '#1f7a75', 'daL'], ['振動', 'mm/s', 0, 10, '#9a7d16', 'vib'], ['反応度 合計', 'pcm', -500, 500, '#8a5a14', 'rT']];
   var penOn; try { penOn = JSON.parse(localStorage.getItem('pps-b7-pens')); } catch (e) { penOn = null; }
   if (!Array.isArray(penOn) || penOn.length !== PENS.length) penOn = PENS.map(function (p, i) { return [0, 1, 6, 8].indexOf(i) >= 0; });
   var recH = '<div class="b7v"><div class="vgrid g2r">';
@@ -365,7 +365,7 @@
   });
 
   /* ---------------- 記録計 (2号機と同じ多軸目盛) ---------------- */
-  var SPAN = 600, hist = [];
+  var SPAN = 600, hist = []; (window.PPRecs=window.PPRecs||{}).aux=function(){return hist};   // マルチで記録を全員でそろえる(js/multiplayer.js の recTick)
   function tlab(v, d) { var a = Math.abs(v); var t = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(d || 0); return (v < 0 ? '−' : '') + t; }
   function drawTrend(cv, series) {
     if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, SPAN);
@@ -394,15 +394,15 @@
     c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip();
     series.forEach(function (q) {
       c.strokeStyle = q.color; c.lineWidth = 1.4 * k; c.beginPath(); var on = false;
-      hist.forEach(function (p) { if (p.t < t0) return; var v = q.get(p), xx = x1 - (t1 - p.t) / SPAN * (x1 - x0), yy = y1 - clamp((v - q.lo) / (q.hi - q.lo), -0.02, 1.02) * (y1 - y0); if (!on) { c.moveTo(xx, yy); on = true; } else c.lineTo(xx, yy); });
+      hist.forEach(function (p) { if (p.t < t0) return; var v = q.get(p), xx = x1 - (t1 - p.t) / SPAN * (x1 - x0), yy = y1 - clamp(q.inv ? 0.5 + 0.5 * q.hi / v : (v - q.lo) / (q.hi - q.lo), -0.02, 1.02) * (y1 - y0); if (!on) { c.moveTo(xx, yy); on = true; } else c.lineTo(xx, yy); });
       c.stroke();
     });
     c.restore();
-    series.forEach(function (q) { var yy = y1 - clamp((q.get(hist[hist.length - 1]) - q.lo) / (q.hi - q.lo), 0, 1) * (y1 - y0); c.fillStyle = q.color; c.beginPath(); c.moveTo(x1 + 0.5 * k, yy); c.lineTo(x1 + 7 * k, yy - 4 * k); c.lineTo(x1 + 7 * k, yy + 4 * k); c.closePath(); c.fill(); });
+    series.forEach(function (q) { var lv = q.get(hist[hist.length - 1]), yy = y1 - clamp(q.inv ? 0.5 + 0.5 * q.hi / lv : (lv - q.lo) / (q.hi - q.lo), 0, 1) * (y1 - y0); c.fillStyle = q.color; c.beginPath(); c.moveTo(x1 + 0.5 * k, yy); c.lineTo(x1 + 7 * k, yy - 4 * k); c.lineTo(x1 + 7 * k, yy + 4 * k); c.closePath(); c.fill(); });
   }
-  function P(lo, hi, unit, color, f, dec) { return { lo: lo, hi: hi, unit: unit, color: color, get: f, dec: dec || 0 }; }
+  function P(lo, hi, unit, color, f, dec) { return { lo: lo, hi: hi, unit: unit, color: color, get: f, dec: dec || 0, inv: unit === 's' }; }   // inv: 周期計の目盛(1/T。まん中が ∞)
   var TR = {
-    b7trN: [P(-10, 1, 'lg', '#b8321f', function (p) { return p.lgN; }), P(0, 120, '%', '#27407e', function (p) { return p.nP; }), P(0, 100, 's', '#2d7a36', function (p) { return p.per; }), P(0, 2500, '℃', '#8a5a14', function (p) { return p.tF; })],
+    b7trN: [P(-10, 1, 'lg', '#b8321f', function (p) { return p.lgN; }), P(0, 120, '%', '#27407e', function (p) { return p.nP; }), P(-20, 20, 's', '#2d7a36', function (p) { return p.per; }), P(0, 2500, '℃', '#8a5a14', function (p) { return p.tF; })],
   };
 
   /* ---------------- 表示 ---------------- */
@@ -507,7 +507,7 @@
     if (!hist.length || g.t - hist[hist.length - 1].t >= 1) {
       hist.push({ t: g.t, tOut: g.tOut, tIn: g.tIn, flow: g.flowFrac * 100, naL: g.naLevelMm, sH: Math.max.apply(null, g.secHot), stP: g.steamP, fw: g.feedFlow * 3.6,
         daL: fc.state.da.level, rpm: g.rpm, vac: g.vacuum, vib: M.vib, mw: g.elecMW,
-        lgN: Math.log10(Math.max(g.powerFrac, 1e-10)), nP: g.powerFrac * 100, per: g.period > 0 && g.period < 9999 ? g.period : 100, tF: g.tFuel, dH: (g.decayFrac || 0) * 2100,
+        lgN: Math.log10(Math.max(g.powerFrac, 1e-10)), nP: g.powerFrac * 100, per: g.period && Math.abs(g.period) < 9999 ? g.period : Infinity, tF: g.tFuel, dH: (g.decayFrac || 0) * 2100,
         rT: (g.rhoPcm || {}).total || 0, rR: ((g.rhoPcm || {}).rod || 0) - (sim._rod0 || 0), rD: (g.rhoPcm || {}).doppler || 0, rN: (g.rhoPcm || {}).na || 0 });
       if (hist.length > SPAN + 10) hist.shift();
     }

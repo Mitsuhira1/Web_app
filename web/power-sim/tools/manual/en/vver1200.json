@@ -1657,7 +1657,7 @@
 "マニュアル": "MANUALS",
 "⚙ 設定": "⚙ SETTINGS",
 "模擬速度、難易度、シナリオ、音量、初期条件、表示言語（日本語・英語・ロシア語）を変える。": "Change simulation speed, difficulty, scenario, volume, initial condition and display language (Japanese, English, Russian).",
-"停止・×1・×5・×20 から選ぶ。昇温、希釈、キセノンの変化を待つ間は ×20、操作と異常時は ×1 にする。手順書の時間は、模擬の時刻（盤の上の「時刻」）で数える。": "Select stop, ×1, ×5 or ×20. Use ×20 while waiting for heatup, dilution or xenon changes, and ×1 for operations and abnormal conditions. Times in the procedures are in simulated time (TIME at the top of the panel).",
+"停止・×1・×5・×20・×100 から選ぶ。昇温、希釈、キセノンの変化を待つ間は ×20 か ×100、操作と異常時は ×1 にする。手順書の時間は、模擬の時刻（盤の上の「時刻」）で数える。": "Select stop, ×1, ×5, ×20 or ×100. Use ×20 or ×100 while waiting for heatup, dilution or xenon changes, and ×1 for operations and abnormal conditions. Times in the procedures are in simulated time (TIME at the top of the panel).",
 "約 1,200 MWe で運転中。АРМ「T」、H3BO3 4.0 g/kg、キセノン 平衡。": "Operating at about 1,200 MWe. АРМ mode T, H3BO3 4.0 g/kg, xenon in equilibrium.",
 "IC-02 高温零出力": "IC-02 HOT ZERO PWR",
 "約 287 ℃、16.2 MPa、制御棒 全挿入、H3BO3 7.5 g/kg、ГЦН 4 台・給水ポンプ 2 台 運転、タービン停止。OP-VVER1200-03 から始める。": "About 287 °C, 16.2 MPa, control rods fully inserted, H3BO3 7.5 g/kg, 4 ГЦН and 2 feedwater pumps running, turbine stopped. Begin with OP-VVER1200-03.",
@@ -1795,5 +1795,16 @@
 "H3BO3 約 7.2 g/kg": "H3BO3 about 7.2 g/kg",
 "中性子出力（13-21）を待つ。約 30 分。": "Wait for NEUTRON PWR (13-21). About 30 minutes.",
 "定格の第 10 群の初めの位置を 65 % にしたのに合わせて、OP-VVER1200-03 の希釈の時間と H3BO3 濃度を改めた。": "Updated the dilution times and H3BO3 concentration in OP-VVER1200-03, following the change of the initial Group 10 position at rated power to 65 %.",
-"定格の第 10 群の初めの位置を 65 % にし、臨界の H3BO3 濃度と図 2 を改めた。": "Initial Group 10 position at rated power set to 65 %; updated the critical H3BO3 concentrations and Fig. 2."
+"定格の第 10 群の初めの位置を 65 % にし、臨界の H3BO3 濃度と図 2 を改めた。": "Initial Group 10 position at rated power set to 65 %; updated the critical H3BO3 concentrations and Fig. 2.",
+"АРМ モード（13-10）が「T」であることを確かめる。": "Confirm that АРМ MODE (13-10) is T.",
+"模擬速度に ×100 を加えた。": "×100 added to the simulation speeds.",
+"初めから済んでいる操作を「確かめる」に改めた。": "Steps already done at the start changed to confirmations.",
+"全体監視と配管操作（1 次系・RHR、SG・主蒸気・給水、復水・循環水、計装空気）": "Overall monitoring and piping operation (primary / RHR, SG / main steam / feedwater, condensate / circulating water, instrument air)",
+"遮断器（54-01）を「開放」にする。": "Set BRKR (54-01) to OPEN.",
+"開放": "OPEN",
+"補給 流量「大」で「ホウ酸」を押す（13-61）。60 % で「停止」を押す。": "With MKUP RATE at HI, press BOR (13-61). Press STOP at 60 %.",
+"第 10 群（13-7J）が 60 % になったら、補給（13-61）の「停止」を押す。約 4 分。": "When Group 10 (13-7J) reaches 60 %, press STOP of MKUP (13-61). About 4 minutes.",
+"УПЗ 復帰をもう一度押す。": "Press УПЗ RST once more.",
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers.",
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers. Operations in different places are on separate lines."
 }

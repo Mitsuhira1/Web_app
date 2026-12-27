@@ -34,7 +34,7 @@
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 
   var TREND_SPAN = 1200; // 20分窓 (1号機と同一)
-  var hist = [];
+  var hist = []; (window.PPRecs=window.PPRecs||{}).aux=function(){return hist};   // マルチで記録を全員でそろえる(js/multiplayer.js の recTick)
   var lastHistT = -99;
   var afdTrail = [];
   var lastAfdT = -99;

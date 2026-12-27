@@ -88,7 +88,7 @@ var TRENDS=[
   {k:'press',label:'分離器圧力',color:'#27407e',get:function(p){return p.press},lo:0,hi:8,unit:'MPa'},
   {k:'level',label:'分離器水位',color:'#4a7d3a',get:function(p){return (p.level||0)*100},lo:-150,hi:150,unit:'mm'},
   {k:'logFlux',label:'LOG FLUX',color:'#1e6b52',get:function(p){return p.logFlux!=null?p.logFlux:Math.log10(Math.max(p.power||1e-9,1e-9))},lo:-7,hi:1,dec:0,unit:'dec'},
-  {k:'period',label:'周期 T',color:'#b85d19',get:function(p){return (p.period!=null&&isFinite(p.period)&&Math.abs(p.period)<=250)?p.period:NaN},lo:-200,hi:200,dec:0,unit:'s'},
+  {k:'period',label:'周期 T',color:'#b85d19',inv:true,get:function(p){return p.period!=null&&isFinite(p.period)&&p.period?p.period:Infinity},lo:-20,hi:20,dec:0,unit:'s'},
   {k:'rodPos',label:'棒位置',color:'#5b4b8a',get:function(p){return p.rodCm!=null?p.rodCm:0},lo:0,hi:700,dec:0,unit:'cm'},
   {k:'xe',label:'Xe-135',color:'#7a4a8c',get:function(p){return p.xe},lo:0,hi:2,dec:1,unit:'p.u.'},
   {k:'rpm',label:'回転数',color:'#8a6a3a',get:function(p){return p.rpm||0},lo:0,hi:3600,unit:'rpm'},
@@ -114,6 +114,12 @@ var T9=['power','press','level','feed','rpm','vac','da','rodPos','xe'];
 try{var t9j=JSON.parse(localStorage.getItem('pps-rbmk-trend9')||'null');if(Array.isArray(t9j)&&t9j.length===9)T9=t9j.map(function(k,i){return TRENDS.some(function(t){return t.k===k})?k:T9[i]});
   T9.forEach(function(k,i){if(T9.indexOf(k)<i)T9[i]=TRENDS.filter(function(t){return T9.indexOf(t.k)<0})[0].k})   // 同じ量を 2 台で記録しない
 }catch(e){}
+// 9 点の記録計の量を読む・入れる(マルチで全員同じにする。js/multiplayer.js)
+function t9io(v){
+  if(v&&v.length===9&&v.every(function(k,i){return v.indexOf(k)===i&&TRENDS.some(function(t){return t.k===k})}))document.querySelectorAll('#trend9 .t9c').forEach(function(c,i){
+    if(T9[i]===v[i])return;T9[i]=v[i];c.querySelector('.t9l').textContent=TRENDS.filter(function(t){return t.k===v[i]})[0].label;if(window.PPLangApply)PPLangApply(c.querySelector('.t9h'))});
+  return document.getElementById('trend9')?T9.slice():null;
+}
 function drawT9(draw,last){
   var cs=document.querySelectorAll('#trend9 .t9c');
   // 盤では 1 台の画面に 9 点を出し、下の 1〜9 のボタンで点ごとの量を切り替える(スマホは 1 点ずつ)
@@ -367,5 +373,5 @@ function render(s,bs,view,pumps){
 function reset(){sel=-1;prevN=null;nRate=0;selRep=null;selEq=null}
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
-window.RbmkUI={render:render,histPoint:histPoint,trendSeries:trendSeries,drawT9:drawT9,reset:reset,drawFuel:function(){if(lastBs)drawFuel(lastBs,true)}};
+window.RbmkUI={render:render,histPoint:histPoint,trendSeries:trendSeries,drawT9:drawT9,t9:t9io,reset:reset,drawFuel:function(){if(lastBs)drawFuel(lastBs,true)}};
 })();

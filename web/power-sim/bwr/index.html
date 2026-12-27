@@ -130,7 +130,7 @@
   <div class="sb-center">
     <span class="sb-lab">模擬速度</span>
     <div class="sb-rates" id="rateGrid">
-      <button data-rate="0">停止</button><button class="sel" data-rate="1">×1</button><button data-rate="5">×5</button><button data-rate="20">×20</button>
+      <button data-rate="0">停止</button><button class="sel" data-rate="1">×1</button><button data-rate="5">×5</button><button data-rate="20">×20</button><button data-rate="100">×100</button>
     </div>
   </div>
   <div class="sb-right">
@@ -713,8 +713,8 @@
     </div>
     <div class="col">
       <div class="panel rep-panel grow" style="overflow:hidden">
-        <div class="pttl"><span class="mp">現場報告</span><span class="tagplate">61-01</span><button id="repReq" style="margin-left:auto" data-bact="work-req-0" class="nogo" aria-disabled="true">作業 依頼</button></div>
-        <div class="repbar"><span class="repbar-t">対象:</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div>
+        <div class="pttl"><span class="mp">現場報告</span><span class="tagplate">61-01</span></div>
+        <div class="reprow" data-u="*"><div class="repbar"><span class="repbar-t">対象</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div><div class="pps-cells"><div><span class="lab">作業</span><span class="brow"><button id="repReq" data-bact="work-req-0" class="nogo" aria-disabled="true">依頼</button></span></div></div></div>
         <div class="logholder"><div class="logsheet">
           <div class="loghead">
             <div class="logtitle"><span>現場機器異常連絡票（運転日誌）</span><span class="logform">様式 保-61-01</span></div>
@@ -740,7 +740,8 @@
         </div>
       </div>
       <div class="panel grow" style="overflow:hidden">
-        <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-bact="ack-hist" data-lens="ye">確認</button></div>
+        <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span></div>
+<div class="reprow ackrow" data-u="*"><div class="pps-cells"><div><span class="lab">警報</span><span class="brow"><button data-bact="ack-hist" data-lens="ye">確認</button></span></div></div></div>
         <div class="almhist-wrap"><table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody id="almHistBody"></tbody></table></div>
       </div>
     </div>
@@ -805,7 +806,7 @@ function setLamp(id, on, cls) { const e = $(id); if (e) PPPut.C(e, "lamp" + (on 
 function fmtClock(sec) { const s = Math.max(0, Math.floor(sec)); return [s / 3600, s % 3600 / 60, s % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":"); }
 
 let sim = null, bop = null, currentIc = "rated", rate = 1, coverOpen = false, ack = true, buzzerSilenced = false;
-let activeView = "main", isDiag = false, lampTestUntil = 0, prevAlarmKey = "", savedRecircCmd = 1.0, hist = [], lastRecT = -1;
+let activeView = "main", isDiag = false, lampTestUntil = 0, prevAlarmKey = "", savedRecircCmd = 1.0, hist = [], lastRecT = -1; (window.PPRecs=window.PPRecs||{}).main=function(){return hist};
 let rcStarting = [false, false], rcWasOn = [true, true], manualFeedValve = 0.94;
 
 const ANN = [
@@ -1037,7 +1038,8 @@ let last = performance.now();
 function loop(now) {
   const real = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   if (rate > 0 && bop) {
-    const bs = bop.step(real, rate);
+    let bs;
+    for (let k = Math.max(1, Math.ceil(rate / 20)), i = 0; i < k; i++) bs = bop.step(real / k, rate);   // ×100 は 1 こまを 5 つに分け、計算の刻みを ×20 と同じにする
     if (bs.t - lastRecT >= 1.0) { lastRecT = bs.t; hist.push([bs.t, bs.core.powerFrac * 100, bs.core.pressureMPa]); if (hist.length > 220) hist.shift(); }
   }
   if (PPPut.due(now)) refresh();
@@ -1164,6 +1166,7 @@ new MutationObserver(ms=>{
 </script>
 <script src="../js/snap-delta.js"></script>
 <script src="../js/multiplayer.js"></script>
+<script src="../js/fresh.js"></script>
 <script src="../js/win7win.js"></script>
 <script src="../js/instr-sound.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="./bwr-board.js"></script>

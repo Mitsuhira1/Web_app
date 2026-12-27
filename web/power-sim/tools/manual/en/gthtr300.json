@@ -1502,7 +1502,7 @@
 "1 つの指示だけがおかしい": "Only one indication abnormal",
 "EOP-GTHTR300-10　計器の異常": "EOP-GTHTR300-10  Instrument Failure",
 "マニュアル": "MANUALS",
-"停止・×1・×5・×20 から選ぶ。加熱、昇温、冷却、在庫量の変化を待つ間は ×20、制御棒の操作と異常時は ×1 にする。手順書の時間は、模擬の時刻（盤の上の「時刻」）で数える。": "Select stop, ×1, ×5 or ×20. Use ×20 while waiting for heatup, cooldown or inventory changes, and ×1 for rod operations and abnormal conditions. Times in the procedures are in simulated time (TIME at the top of the panel).",
+"停止・×1・×5・×20・×100 から選ぶ。加熱、昇温、冷却、在庫量の変化を待つ間は ×20 か ×100、制御棒の操作と異常時は ×1 にする。手順書の時間は、模擬の時刻（盤の上の「時刻」）で数える。": "Select stop, ×1, ×5, ×20 or ×100. Use ×20 or ×100 while waiting for heatup, cooldown or inventory changes, and ×1 for rod operations and abnormal conditions. Times in the procedures are in simulated time (TIME at the top of the panel).",
 "275 MW で運転中。キセノンは平衡。制御棒・インベントリ・バイパス弁は自動。": "Operating at 275 MW. Xenon in equilibrium. Rods, inventory and bypass valve in automatic.",
 "黒鉛 450 ℃、在庫量 40 %、送風機 4 台、ガスタービン停止、制御棒 全挿入。OP-GTHTR300-02 から始める。": "Graphite 450 °C, inventory 40 %, 4 fans, gas turbine stopped, rods fully inserted. Begin with OP-GTHTR300-02.",
 "黒鉛 50 ℃、在庫量 15 %、送風機 0 台、停止時冷却系 運転。OP-GTHTR300-01 から始める。": "Graphite 50 °C, inventory 15 %, 0 fans, shutdown cooling running. Begin with OP-GTHTR300-01.",
@@ -1632,5 +1632,14 @@
 "回転数（51-01）が 600 rpm を超え、「GT トリップ」が消灯している間は開かない。": "The valves do not open while the speed (51-01) is above 600 rpm and GT TRIP is off.",
 "在庫量（炉心 22-04）40 %、送風機 4 台、SCS「切」、SCS 入口弁・出口弁 閉、警報「GT トリップ」消灯。": "INVENT (CORE 22-04) 40 %, 4 fans running, SCS OFF, SCS inlet and outlet valves closed, alarm GT TRIP clear.",
 "SCS 入口弁と出口弁を、OP-GTHTR300-03 で閉じ、OP-GTHTR300-06 で開く操作を入れた。": "Added closing the SCS inlet and outlet valves in OP-GTHTR300-03 and opening them in OP-GTHTR300-06.",
-"停止時冷却系を使う所に、SCS 入口弁と出口弁を開く操作を入れた。": "Added opening the SCS inlet and outlet valves where the shutdown cooling system is used."
+"停止時冷却系を使う所に、SCS 入口弁と出口弁を開く操作を入れた。": "Added opening the SCS inlet and outlet valves where the shutdown cooling system is used.",
+"模擬速度に ×100 を加えた。": "×100 added to the simulation speeds.",
+"全体監視と配管操作（He 1 次系・SCS、空冷・VCS、計装空気）": "Overall monitoring and piping operation (He primary / SCS, air cooling / VCS, instrument air)",
+"インベントリ（22-02）の「閉」を押す。": "Press CLOSE of INVENTORY (22-02).",
+"在庫量 目標（炉心 22-05）を 5 % 下げる。": "Lower INVENT SET (CORE 22-05) by 5 %.",
+"場所": "Place",
+"0 MW を超えるのを待つ。": "Wait until it exceeds 0 MW.",
+"回転数が 3,582〜3,618 rpm の時に、遮断器（51-01）を「入」にする。": "While the speed is 3,582–3,618 rpm, set BRKR (51-01) to ON.",
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers.",
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers. Operations in different places are on separate lines."
 }

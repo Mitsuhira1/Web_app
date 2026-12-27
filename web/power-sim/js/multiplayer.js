@@ -96,8 +96,8 @@ function actRoles(act) {
   if (/^(repair-|work-req|tqrst-|crew-)/.test(act)) return ["chief", "reactor", "turbine"];
   // 発電所の残りの系統 (rbmk-bop.js)
   if (act.indexOf("byp-") === 0) return ["chief"];   // インターロックの除外は当直長だけ
-  if (/^(eccs-|pset-|tcorr-|ascram-|rzm-|sdc-|drain-|mcp-)/.test(act)) return ["chief", "reactor"];
-  if (/^(fw-|cp-|cw-|mu-|hw-|da-|lvl|fv-|lube-|hyd-|tdrain-|auxst-|gland-|tgear-|hold-|rate-|sc-|tvsel-|tpset-|brk-|vp-|vb-|dump|pol-|fwvent-|fwiso-|fwmfv-|msbyp-|msdrn-|iac-|sync-|avr-|exc-)/.test(act)) return ["chief", "turbine"];
+  if (/^(eccs-|pset-|tcorr-|ascram-|rzm-|sdc-|drain-|drset-|mcp-)/.test(act)) return ["chief", "reactor"];
+  if (/^(fw-|cp-|cw-|mu-|hw-|da-|lvl|fv-|lube-|hyd-|tdrain-|auxst-|gland-|tgear-|hold-|rate-|sc-|tvsel-|tpset-|brk-|vp-|vb-|dump|pol-|fwvent-|fwiso-|fwmfv-|msbyp-|msdrn-|iac-|sync-|avr-|exc-|cv-|dapset-|daset-)/.test(act)) return ["chief", "turbine"];
   if (act.indexOf("feed-") === 0) return ["chief", "turbine"];
   if (act === "tg-trip" || act === "tg-reset" || act === "msiv-open" || act === "msiv-close" ||
       act === "tv-plus" || act === "tv-minus" || act.indexOf("demand-") === 0) return ["chief", "turbine"];
@@ -785,10 +785,33 @@ function canIDo(cmd) {
   if (MP.isHost && (cmd.kind === "scale" || cmd.kind === "ic")) return true; // ホストの技術的権限
   return false;
 }
-function oplog(name, text) {
+/* ほかの人が押したボタンの音(2026-12-27 ユーザーの指摘「ほかプレイヤーの音がくぐもって聞こえる」)。前は押ボタンの「カチッ」が押した本人にしか鳴らず、
+ * ほかの人には遮断器と回転機の低い音だけが聞こえていた。操作の記録の uid に「押した人~音の種類」を書き、受け取った人の所で同じ音を鳴らす。
+ * p = 押ボタン、r = 切替スイッチ・開閉器、b = 配管図の弁(ピッ)。盤の部品でない物(倍率・初期条件・設定)は付けない */
+function sndKind(cmd) {
+  if (!cmd || cmd.q || cmd.kind === "scale" || cmd.kind === "ic" || cmd.kind === "fault" || cmd.kind === "slider" || cmd.kind === "ack") return "";
+  if (cmd.kind === "vcmd") return "b";
+  var ph = plantHooks(), el = null;
+  try { el = cmd.kind === "ev" ? ph && ph.elOf(cmd) : cmd.kind === "act" ? $('[data-act="' + String(cmd.act).replace(/[^\w.-]/g, "") + '"]') : null; } catch (e) {}
+  if (!el) return cmd.kind === "ev" ? "" : "p";
+  if (el.closest(".vt")) return "b";
+  if (el.closest(".pps-sel,.pps-pistol")) return "r";
+  return window.PPSSound && PPSSound.physical(el) ? "p" : "";
+}
+function heard(k) { if (!window.PPSSound) return; if (k === "p" && PPSSound.push) PPSSound.push(); else if (k === "r") PPSSound.sw(0.8); else if (k === "b") PPSSound.beep(); }
+var opSeen = null;
+function opSounds(v) {   // 新しく届いた記録の分だけ。入った時にもうあった分は鳴らさない
+  var ks = Object.keys(v || {}), first = !opSeen, old = opSeen || {}; opSeen = {};
+  ks.forEach(function (k) {
+    opSeen[k] = 1; if (first || old[k] || MP.isHost || MP.phase !== "playing") return;
+    var q = /^(.*)~([prb])$/.exec(String(v[k] && v[k].uid || "")); if (q && q[1] !== MP.uid) heard(q[2]);
+  });
+}
+function oplog(name, text, cmd, who) {
   if (!MP.transport || !MP.isHost) return;
   var t = 0; try { t = hooks().getSnapshot().state.t; } catch (e) {}
-  MP.transport.pushOplog({ uid: MP.uid, name: safeName(name, "システム"), text: String(text || "").slice(0, 200), simt: t, at: Date.now() });
+  var sk = sndKind(cmd);
+  MP.transport.pushOplog({ uid: (who || MP.uid) + (sk ? "~" + sk : ""), name: safeName(name, "システム"), text: String(text || "").slice(0, 200), simt: t, at: Date.now() });
 }
 
 /* ---------- CSS / DOM ---------- */
@@ -992,6 +1015,8 @@ async function enterRoomCommon() {
       if (MP.roomState.ic) MP.ic = MP.roomState.ic;
       var prev = MP.roomPhase, ph = MP.roomState.phase === "playing" ? "playing" : "lobby";
       MP.roomPhase = ph;
+      var pl = roomPlant(); if (pl !== MP.lastPlant) { MP.lastPlant = pl; notifyChange(); }   // メニューの「マニュアル」を部屋の号機に合わせる
+      manState();
       onPhase(prev, ph);
       if (!MENU && !MP.isHost && MP.phase === "playing" && MP.roomState.snap) receiveSnap(MP.roomState.snap);
       renderLobby();
@@ -999,7 +1024,7 @@ async function enterRoomCommon() {
     onHost: function (u) { onHostChange(u); },
     onCursors: function (v) { MP.cursors = v || {}; noteCursors(); drawWhere(); manAsk(); },
     onChat: function (v) { renderChat(v); },
-    onOplog: function (v) { renderOplog(v); },
+    onOplog: function (v) { renderOplog(v); opSounds(v); },
     onNote: function (v) { renderNote(v); },
     onRoomGone: function () { if (MP.code) mineSet(MP.code, null); if (MP.active && !MP.isHost) { sessClear(); sessionEnded(L("ホストがルームを解散しました。", "The host closed the room.")); } },
     onConnected: function (on) {
@@ -1037,6 +1062,7 @@ function onPhase(prev, ph) {
     // 運転は別の画面: ホストはその号機へ移る(押した本人)。ゲストは「運転開始」の瞬間と、ルームに入った直後(新しく入った時)だけ移る
     if (MP.isHost) {
       if (prev === "lobby") { go(plantUrl(plant)); return; }
+      if (prev === null && MP.fresh) { go(plantUrl(plant)); return; }   // タブを閉じたホストが番号で入り直した: 盤へ戻って続ける
       if (prev === null) { hostAway(); return; }
       return;
     }
@@ -1118,6 +1144,7 @@ function onHostChange(u) {
   MP.hostUid = u; MP.isHost = u === MP.uid;
   if (MP.isHost && !was) becomeHost();
   else if (!MP.isHost && was) loseHost();
+  if (MP.isHost !== was) { manOwn = false; manState(); manAsk(); }
   renderLobby(); renderMembers(); notifyChange();
 }
 function becomeHost() {
@@ -1150,13 +1177,13 @@ function loseHost() {
 }
 /* ホストが運転の号機の画面にいない(運転中にメニューへ戻った・画面を閉じた後に別の画面で開いた):
  * その号機の画面にいる人へホストを渡す。いなければロビーに戻す */
-/* ロビーに戻す時は、運転の状態(盤の値・続きのための保存)を部屋から消す */
-var LOBBY_STATE = { phase: "lobby", snap: null, save: null, saveRun: null };
+/* ロビーに戻す時は、運転の状態(盤の値・続きのための保存)を部屋から消し、手順書のチェックもまっさらにする */
+function lobbyState() { return { phase: "lobby", snap: null, save: null, saveRun: null, rec: null, recH: null, man: { r: Date.now() } }; }
 function hostAway() {
   if (!MP.isHost || MP.roomPhase !== "playing") return;
   var c = pickHost(true);
   if (c) MP.transport.setHost(c).catch(function () {});
-  else MP.transport.updateRoomState(LOBBY_STATE).catch(function () {});
+  else MP.transport.updateRoomState(lobbyState()).catch(function () {});
 }
 function alive(p) {
   if (!p || p.offline) return false;
@@ -1188,7 +1215,7 @@ function checkTakeover() {
 }
 function hostRun() {
   var h = hooks(); if (!h) return;
-  MP.epoch = Math.max(Date.now(), (MP.epoch || 0) + 1);
+  MP.epoch = Math.max(Date.now(), (MP.epoch || 0) + 1, (MP.lastEpoch || 0) + 1);   // 引き継いだ人の時計が遅れていても、ほかの人が受け取るように
   MP.seq = 0; MP.sentBase = null;
   MP.snapErr = ""; MP.snapErrCount = 0;
   if (window.PPSettle) PPSettle();
@@ -1218,7 +1245,8 @@ function startRun() {
   if (!MP.isHost || !MP.transport) return;
   var plant = $("#mpPlantSel").value;
   if (!PLANT_NAME[plant]) plant = roomPlant();
-  var st = { phase: "playing", plant: plant, run: Date.now() };
+  var st = { phase: "playing", plant: plant, run: Date.now(), rec: null, recH: null };
+  if (MP.roomPhase === "playing") st.man = { r: Date.now() };   // 運転を始め直した時は、チェックをまっさらに
   if (!MENU && plant === myPlant()) { MP.ic = $("#mpIc").value; st.ic = MP.ic; }
   else st.ic = null;
   MP.transport.updateRoomState(st).catch(function (e) { setErr("#mpLobbyErr", String(e && e.message || e)); });
@@ -1226,7 +1254,6 @@ function startRun() {
 
 function startSession() {
   if (MP.phase === "playing" || MENU) return;
-  if (MP.isHost && window.PPSManChk && MP.roomState) PPSManChk.run(MP.roomState.run);
   MP.phase = "playing";
   $("#mpLobby").classList.remove("act"); var en = $("#mpEntry"); if (en) en.classList.remove("act");
   $("#mpDrawer").classList.add("act");
@@ -1257,7 +1284,7 @@ function publishSnap(forceFull) {
     var raw = h.getSnapshot();
     if (!MP.epoch) MP.epoch = Date.now();
     var seq = ++MP.seq, at = Date.now();
-    if (window.PPSManChk) raw.man = PPSManChk.all();   // 手順書の確認の欄のチェック(全員共通)
+    if (window.PPSManChk) raw.man = PPSManChk.all();   // 前の版の画面(部屋の man を読まない)のための写し
     var wire = D.toWire(raw);
     var full = forceFull || !MP.sentBase || MP.sentEpoch !== MP.epoch || seq % FULL_EVERY === 1;
     var meta = { epoch: MP.epoch, seq: seq, at: at };
@@ -1325,7 +1352,6 @@ function receiveSnap(snap) {
   try { checkSnap(snap); } catch (eChk) {}
   snap = window.PPSDelta.fromWire(snap);
   MP.lastSnap = snap;
-  if (window.PPSManChk) { if (MP.roomState && MP.roomState.run) PPSManChk.run(MP.roomState.run); PPSManChk.load(manBack(snap.man)); }
   // 模擬速度: 押してからホストに届くまでの古い写しで、選んだ所が前へ戻ったり進んだりしないようにする(2026-12-26 ユーザーの指示)
   var sh = MP.scaleHold;
   if (sh && snap.ui) { if (snap.ui.timeScale === sh.v || Date.now() > sh.till) MP.scaleHold = null; else { snap = Object.assign({}, snap, { ui: Object.assign({}, snap.ui, { timeScale: sh.v }) }); } }
@@ -1345,11 +1371,29 @@ function receiveSnap(snap) {
     }
   }
 }
-/* スマホのマニュアル(manual/app.js の flush)からの、手順書のチェックの付け外しの頼み。カーソルの a に man|号機|付ける番号|外す番号 で届く。
- * 規則が前から認めている書き方だけを使うので、Firebase の規則の貼り直しは要らない(2026-12-27) */
-var manSeen = {};
-function manAsk() {
-  if (!MP.isHost || MP.phase !== "playing" || !window.PPSManChk) return;
+/* 手順書のチェックの共有(2026-12-27 作り直し。ユーザーの指示「同時に開いているプレイヤーと同期」)。
+ * - 置き場は部屋の state/man = { r: まっさらにした時刻, c: { 綴り: "1.4.7" } } の 1 つだけ。ホストだけが書き、全員(PC・スマホ)が見る。
+ *   ロビー・運転中・メニュー・盤のどこにいても同じに動く(前は運転中の盤の写し snap に入れていたので、運転を始める前は共有されなかった)
+ * - ホストでない人は、自分のカーソルの a に man|号機|付ける番号|外す番号 を書いて頼む。役によらず(見学の人も)書け、Firebase の規則の貼り直しも要らない。
+ *   配られて返るまで 2 秒ごとに繰り返す。押した印は、返る前でも自分の画面に出す */
+var manSeen = {}, manP = {}, manT = 0, manGot = {}, manR = 0, manOwn = false, joining = false;   // manP: "綴り|番号" → { on, at: 押した時刻, back: 配られている形へ戻す押し方か }。manOwn: ホストとして部屋の物を引き継いだか
+function manKeys() { return Object.keys(manP); }
+function manReset() { manP = {}; clearTimeout(manT); }
+function manState() {   // 部屋の state が届いた・ホストになった
+  var v = MP.roomState; if (!window.PPSManChk || !v || !MP.active) return;
+  var m = v.man, c = (m ? m.c : v.snap && v.snap.man) || {}, r = m ? m.r : MP.isHost ? 0 : v.run || 1;   // man が無いのは、前の版の画面がホストの時(盤の写しから読む)
+  if (MP.isHost) {
+    if (manOwn && !(m && m.r !== manR)) return;   // ホストの手元が正本。ロビーへ戻してまっさらになった時だけ読み直す
+    if (manR && r && r !== manR) manReset();
+    manOwn = true; manR = r || Date.now(); PPSManChk.run(MP.code + ":" + manR); PPSManChk.load(manBack(c)); manReset(); manWrite();
+    return;
+  }
+  manOwn = false; if (manR && r !== manR) manReset();
+  manR = r; PPSManChk.run(MP.code + ":" + r); PPSManChk.load(manBack(c));
+}
+function manWrite() { MP.transport.updateRoomState({ man: { r: manR, c: PPSManChk.all() } }).catch(function () { setTimeout(function () { if (MP.active && MP.isHost && manOwn) manWrite(); }, 3000); }); }
+function manAsk() {   // ホスト: ほかの人のカーソルに頼みがあれば、付け外しして配る
+  if (!MP.isHost || !manOwn) return;
   var got = false;
   Object.keys(MP.cursors).forEach(function (u) {
     var c = MP.cursors[u] || {}, q = /^man\|([a-z0-9]+)\|([\d.]*)\|([\d.]*)$/.exec(c.a || ""); if (!q || manSeen[u] === c.at) return;
@@ -1357,49 +1401,146 @@ function manAsk() {
     if (q[2]) PPSManChk.set("quickstart-" + q[1], q[2], true);
     if (q[3]) PPSManChk.set("quickstart-" + q[1], q[3], false);
   });
-  if (got) publishSnap();
+  if (got) manWrite();
 }
-/* 参加者(PC)が手順書のチェックを押した時。見学の人・途中から入った人も付けられる(2026-12-27 ユーザーの指示「チェックが他プレイヤーと共有されない」)。
- * 役のある人は操作の列で、見学の人は(規則で列に書けないので)スマホと同じくカーソルの a で頼む。ホストから配られて返るまで繰り返す。押した印は、返る前でも自分の画面に出す */
-var manP = {}, manRun = 0, manT = 0, manGot = {}, joining = false;   // manP: "綴り|番号" → { on, at: 押した時刻, back: 配られている形へ戻す押し方か }。manGot: 最後に配られた物
-function manKeys() { return Object.keys(manP); }
-function manReset() { manP = {}; clearTimeout(manT); }
 function manPress(doc, i, on) {
-  var run = (MP.roomState && MP.roomState.run) || 0; if (manRun && run && run !== manRun) manReset(); if (run) manRun = run;
+  if (MP.isHost && manOwn) { PPSManChk.set(doc, i, on); manWrite(); return; }
   String(i).split(".").forEach(function (k) { manP[doc + "|" + k] = { on: !!on, at: Date.now(), back: (String(manGot[doc] || "").split(".").indexOf(k) >= 0) === !!on }; });
   PPSManChk.set(doc, i, on); manSend();
 }
-function manText() {   // 見学の人がカーソルに書く頼み(規則で 200 字まで。残りは次に送る)
-  var ks = manKeys(); if (!ks.length) return "";
+function manText() {   // カーソルに書く頼み(規則で 200 字まで。残りは次に送る)
+  var ks = manKeys(); if (!ks.length || MP.isHost) return "";
   var doc = ks[0].split("|")[0], on = [], off = [], n = 0;
   ks.forEach(function (k) { var q = k.split("|"); if (q[0] !== doc || (n += q[1].length + 1) > 160) return; (manP[k].on ? on : off).push(q[1]); });
   return "man|" + doc.replace(/^quickstart-/, "") + "|" + on.join(".") + "|" + off.join(".");
 }
+function manCursor() { writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: curView(), at: Date.now() }); }
 function manSend() {
   clearTimeout(manT); if (!manKeys().length) return;
-  if (MP.isHost || (!MP.active && !joining)) { manReset(); return; }   // ホストになった時は、押した印がそのまま自分のチェックになる
-  if (!MP.active || MP.phase !== "playing" || !MP.transport) { manT = setTimeout(manSend, 500); return; }   // 部屋へつなぎ終わるのを待って送る
-  if (MP.role === "observer") writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: curView(), at: Date.now() });
-  else {
-    var g = {}; manKeys().forEach(function (k) { var q = k.split("|"), h = q[0] + "|" + (manP[k].on ? 1 : 0); (g[h] = g[h] || []).push(q[1]); });
-    Object.keys(g).forEach(function (h) { var q = h.split("|"); MP.transport.pushAction({ kind: "mancheck", uid: MP.uid, doc: q[0], i: g[h].join("."), on: q[1] === "1", at: Date.now() }).catch(function () {}); });
-  }
+  if (!MP.active && !joining) { manReset(); return; }
+  if (!MP.active || !MP.transport) { manT = setTimeout(manSend, 500); return; }   // 部屋へつなぎ終わるのを待って送る
+  if (!MP.isHost) manCursor();
   manT = setTimeout(manSend, 2000);
 }
 /* 配られたチェックに、まだ返ってきていない自分の印を重ねる。返ってきた印は待つのをやめる(付けてすぐ外した時は、付けた方が後から返ることがあるので 0.8 秒待つ) */
 function manBack(man) {
   manGot = man || {};
-  var ks = manKeys(); if (!ks.length) return man;
-  var run = (MP.roomState && MP.roomState.run) || 0; if (!manRun) manRun = run; if (run !== manRun) { manReset(); return man; }
-  var o = Object.assign({}, man), L = {}, done = false;
+  var ks = manKeys(); if (!ks.length) return manGot;
+  var o = Object.assign({}, manGot), L = {}, done = false;
   ks.forEach(function (k) {
     var q = k.split("|"), l = L[q[0]] = L[q[0]] || (o[q[0]] ? String(o[q[0]]).split(".") : []), at = l.indexOf(q[1]);
     if ((at >= 0) === manP[k].on) { if (!manP[k].back || Date.now() - manP[k].at > 800) { delete manP[k]; done = true; } }
     else if (manP[k].on) l.push(q[1]); else l.splice(at, 1);
   });
   Object.keys(L).forEach(function (d) { o[d] = L[d].map(Number).sort(function (a, b) { return a - b; }).join("."); });
-  if (done) { if (manKeys().length) manSend(); else { clearTimeout(manT); if (MP.role === "observer") writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: curView(), at: Date.now() }); } }   // 届いた頼みは消す
+  if (done && !MP.isHost) { if (manKeys().length) manSend(); else { clearTimeout(manT); manCursor(); } }   // 届いた頼みは消す
   return o;
+}
+/* 記録計を全員で同じにする(2026-12-27 ユーザーの指示「記録計で出してる表示も全プレイヤー共通で同期して」)。
+ * - 選んだ項目: 置き場は部屋の state/rec = { r: 運転の番号, pl: 号機, c: { mtrend: "power,press", t9: "power,press,…" } }。ホストだけが書く。
+ *   ホストは自分の盤の印を見て、変わっていたら配る(初期条件を選び直して印が既定に戻った時も)。ほかの操作員は 1 つずつ頼み(rec)を送り、見学の人は見るだけ
+ * - 線: 各画面が自分で書きためるので、途中から入った人の記録計は空(1号機は作り物の過去)だった。運転を始めた時・人が入った時・初期条件を替えた時に、
+ *   ホストの記録を state/recH = { id, r, d } で配り、全員がそれに入れ替える。記録の配列は各盤が window.PPRecs に名前を付けて置く */
+var REC_G = ["mtrend", "trend", "atrend", "pen"], recC = {}, recSeen = {}, recMine = null, recOwn = false, recP = {}, recHs = "", recHat = 0, recHid = 0, recT0 = null, REC_ROWS = 300;
+function recBoxes(g) { return $$("input[type=checkbox][data-" + g + "]"); }
+function recRead(g) {
+  if (g === "t9") { var v = window.RbmkUI && RbmkUI.t9 && RbmkUI.t9(); return v ? v.join(",") : null; }
+  var b = recBoxes(g); return b.length ? b.filter(function (e) { return e.checked; }).map(function (e) { return e.dataset[g]; }).join(",") : null;
+}
+function recPut(g, v) {
+  var l = String(v).split(",");
+  if (g === "t9") { RbmkUI.t9(l); return; }
+  recBoxes(g).forEach(function (e) { var on = l.indexOf(e.dataset[g]) >= 0; if (e.checked !== on) { e.checked = on; e.dispatchEvent(new Event("change", { bubbles: true })); } });
+}
+function recRoom(k) { var s = MP.roomState, r = s && s[k]; return r && r.r === (s.run || 0) && (!r.pl || r.pl === myPlant()) ? r : null; }
+function recWith(g, v, i, x) {   // 1 つだけ替えた形。印は盤の並びの順にそろえる
+  var l = v ? String(v).split(",") : [], n;
+  if (g === "t9") { n = +i; if (l.length === 9 && l.indexOf(x) < 0 && n >= 0 && n < 9) l[n] = x; return l.join(","); }
+  return recBoxes(g).map(function (e) { return e.dataset[g]; }).filter(function (k) { return k === i ? x : l.indexOf(k) >= 0; }).join(",");
+}
+function recReset() {
+  if (recMine) { var m = recMine; recMine = null; Object.keys(m).forEach(function (g) { try { recPut(g, m[g]); } catch (e) {} }); }   // 部屋を出たら、自分の前の選び方に戻す
+  recC = {}; recSeen = {}; recOwn = false; recP = {}; recHs = ""; recHat = 0; recHid = 0; recT0 = null;
+}
+function recTick() {
+  if (!MP.active || MP.phase !== "playing" || MENU || !MP.transport || !hooks()) return;
+  var room = recRoom("rec"), gs = REC_G.concat("t9"), dirty = false;
+  if (!recMine) recMine = {};
+  if (MP.isHost && !recOwn) { recOwn = true; recSeen = {}; recC = Object.assign({}, room && room.c); recP = {}; recHs = ""; }
+  if (!MP.isHost) { recOwn = false; recC = room ? room.c || {} : {}; }
+  gs.forEach(function (g) {
+    var cur = recRead(g); if (cur == null) return;   // この号機に無い・まだ組み立てていないタブ
+    if (!(g in recMine)) recMine[g] = cur;
+    var want = typeof recC[g] === "string" ? recC[g] : null;
+    if (MP.isHost) {
+      if (!recSeen[g]) { recSeen[g] = 1; if (want != null && want !== cur) { recPut(g, want); return; } }
+      if (cur !== want) { recC[g] = cur; dirty = true; }
+      return;
+    }
+    if (want == null) return;
+    Object.keys(recP).forEach(function (k) { var p = recP[k]; if (p.g !== g) return; var w = recWith(g, want, p.i, p.x); if (w === want || Date.now() > p.till) delete recP[k]; else want = w; });
+    if (want !== cur) recPut(g, want);
+  });
+  if (dirty || MP.isHost && !room && Object.keys(recC).length) recWrite();   // room が無いのは、運転を始め直した時
+  if (MP.isHost) recHostHist(); else recTakeHist();
+}
+function recWrite() { MP.transport.updateRoomState({ rec: { r: (MP.roomState && MP.roomState.run) || 0, pl: myPlant(), c: recC } }).catch(function () { setTimeout(function () { if (MP.active && recOwn) recWrite(); }, 3000); }); }
+function recPress(g, i, x) {   // 自分の盤で選んだ
+  if (MP.isHost || MP.role === "observer" || !recRoom("rec")) return;
+  recP[g + "|" + i] = { g: g, i: i, x: x, till: Date.now() + 4000 };
+  MP.transport.pushAction({ kind: "rec", uid: MP.uid, g: g, i: i, x: x }).catch(function () {});
+}
+function recAsk(c) {   // ホスト: ほかの操作員の頼み
+  if (!recOwn || typeof recC[c.g] !== "string" || recRead(c.g) == null) return;
+  recPut(c.g, recWith(c.g, recC[c.g], String(c.i), c.x)); recTick();
+}
+function recPack(a) {
+  if (!a || typeof a !== "object") return null;
+  var R = function (v, t) { return typeof v !== "number" ? (Array.isArray(v) ? v.map(function (x) { return R(x); }) : typeof v === "string" ? null : v) : isNaN(v) ? null : !isFinite(v) ? (v > 0 ? "I" : "-I") : t ? Math.round(v * 10) / 10 : +v.toPrecision(4); };
+  if (!Array.isArray(a)) { var o = {}; Object.keys(a).forEach(function (k) { o[k] = a[k].map(function (v) { return R(v, k === "t"); }); }); return { o: o }; }
+  var st = Math.ceil(a.length / REC_ROWS), r = a.filter(function (p, i) { return (a.length - 1 - i) % st === 0; }); if (!r.length) return null;
+  if (Array.isArray(r[0])) return { r: r.map(function (p) { return p.map(function (v) { return R(v); }); }) };
+  var ks = Object.keys(r[r.length - 1]); return { k: ks, r: r.map(function (p) { return ks.map(function (k) { return R(p[k], k === "t"); }); }) };
+}
+function recUnpack(a, q, now) {   // 配列はそのまま使い、中身だけ入れ替える
+  if (!a || !q) return;
+  var V = function (x) { return x === "I" ? Infinity : x === "-I" ? -Infinity : Array.isArray(x) ? x.map(V) : typeof x === "number" ? x : NaN; };
+  if (q.o) { Object.keys(a).forEach(function (k) { if (Array.isArray(a[k]) && Array.isArray(q.o[k])) { a[k].length = 0; q.o[k].forEach(function (v) { a[k].push(V(v)); }); } }); return; }
+  if (!Array.isArray(a) || !Array.isArray(q.r)) return;
+  var rows = q.r.map(function (p) { if (!q.k) return V(p); var o = {}; q.k.forEach(function (k, i) { if (/^\w+$/.test(k) && k !== "__proto__") o[k] = V(p[i]); }); return o; }).filter(function (p) { return typeof p.t !== "number" || p.t <= now; });
+  if (!rows.length) return;
+  a.length = 0; rows.forEach(function (p) { a.push(p); });
+}
+function recHostHist() {
+  var s = hooks().getSnapshot().state || {}, t = s.t || 0, back = recT0 != null && t < recT0 - 0.5; recT0 = t;
+  var sig = s.icId + "|" + ((MP.roomState && MP.roomState.run) || 0) + "|" + Object.keys(MP.players).sort().map(function (u) { var p = MP.players[u] || {}; return u + (p.offline ? 0 : 1) + (p.pg || "") + (p.joinedAt || ""); }).join();
+  if (sig !== recHs || back) { recHs = sig; recHat = Date.now() + 1200; }
+  if (!recHat || Date.now() < recHat) return;
+  recHat = 0; if (Object.keys(MP.players).length < 2) return;
+  var d = {}, L = window.PPRecs || {}; Object.keys(L).forEach(function (k) { var v = recPack(L[k]()); if (v) d[k.replace(/[.#$\/\[\]]/g, "_")] = v; });
+  MP.transport.updateRoomState({ recH: { id: Date.now(), r: (MP.roomState && MP.roomState.run) || 0, pl: myPlant(), d: JSON.stringify(d) } }).catch(function () { recHat = Date.now() + 5000; });
+}
+function recTakeHist() {
+  var h = recRoom("recH"), now = MP.lastSnap && MP.lastSnap.state && MP.lastSnap.state.t; if (!h || h.id === recHid || typeof now !== "number") return;
+  recHid = h.id;
+  try { var d = JSON.parse(h.d), L = window.PPRecs || {}; Object.keys(L).forEach(function (k) { recUnpack(L[k](), d[k.replace(/[.#$\/\[\]]/g, "_")], now); }); } catch (e) { console.error("[MP] 記録計の記録を読めなかった:", e); }
+}
+function recBind() {
+  document.addEventListener("click", function (e) {   // 見学の人は選べない(盤のほかのボタンと同じ)
+    if (!e.isTrusted || !MP.active || MP.isHost || MP.phase !== "playing" || MP.role !== "observer" || !recRoom("rec") || !e.target.closest) return;
+    var l = e.target.closest("label,input,[data-t9]"), q = l && REC_G.map(function (g) { return "input[data-" + g + "]"; }).join();
+    if (l && (l.matches("[data-t9]," + q) || l.querySelector(q))) { e.preventDefault(); e.stopPropagation(); denyNote(); }
+  }, true);
+  document.addEventListener("change", function (e) {
+    if (!e.isTrusted || !MP.active || MP.phase !== "playing" || !e.target.dataset) return;
+    REC_G.forEach(function (g) { if (e.target.type === "checkbox" && e.target.dataset[g] != null) recPress(g, e.target.dataset[g], e.target.checked); });
+    recTick();
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-t9]"); if (!b || !MP.active || MP.phase !== "playing" || !window.RbmkUI || !RbmkUI.t9) return;
+    recPress("t9", b.dataset.t9, RbmkUI.t9()[+b.dataset.t9]); recTick();
+  });
+  setInterval(function () { try { recTick(); } catch (e) { console.error("[MP] 記録計の共有:", e); } }, 300);
 }
 function onGuestAction(cmd) {
   if (MP.phase !== "playing" || !cmd || !cmd.uid || !SAFE_UID_RE.test(String(cmd.uid))) return;
@@ -1409,13 +1550,17 @@ function onGuestAction(cmd) {
     return;
   }
   if (sender.role === "observer") return;
-  if (cmd.kind === "mancheck") { if (window.PPSManChk) { PPSManChk.set(String(cmd.doc), cmd.i, !!cmd.on); publishSnap(); } return; }
+  if (cmd.kind === "rec") { try { recAsk(cmd); } catch (e) {} return; }   // 記録計の項目(操作の記録には書かない)
+  if (cmd.kind === "mancheck") { if (window.PPSManChk && manOwn) { PPSManChk.set(String(cmd.doc), cmd.i, !!cmd.on); manWrite(); } return; }   // 前の版の画面からの頼み
   var roles = rolesOf(cmd);
   if (roles.indexOf(sender.role || "observer") < 0) return; // 権限外は黙って破棄（UI側でもグレーアウト済み）
   var h = hooks(); if (!h) return;
   var sname = safeName(sender.name, "ゲスト");
   var ok = h.execCommand(cmd, { name: sname });
-  if (ok) oplog(sname, describeCmd(cmd));
+  // 押し続ける操作の途中で参加者が抜けた・切れた時に、離した事にする(housekeeping)
+  var he = cmd.kind === "ev" ? (cmd.ev === "pd" ? { kind: "ev", ev: "pu", path: cmd.path } : null) : /^cv-.+-(open|close)$/.test(cmd.act) ? { kind: "act", act: "cv-stop" } : /^rod-run-/.test(cmd.act) ? { kind: "act", act: "rod-hold" } : null;
+  if (he) MP.holdBy = { uid: cmd.uid, end: he }; else if (MP.holdBy && MP.holdBy.uid === cmd.uid) MP.holdBy = null;
+  if (ok && !cmd.q) { oplog(sname, describeCmd(cmd), cmd, cmd.uid); if (cmd.kind !== "ev") heard(sndKind(cmd)); }   // ev は押した動きをこの画面で起こすので、もう鳴っている
   publishSnap();
 }
 function exitToSolo() {
@@ -1423,6 +1568,7 @@ function exitToSolo() {
   if (MP.snapTimer) { clearInterval(MP.snapTimer); MP.snapTimer = null; }
   if (MP.saveTimer) { clearInterval(MP.saveTimer); MP.saveTimer = null; }
   MP.active = false; MP.phase = "lobby"; MP.players = {}; MP.cursors = {}; MP.lastSnap = null; MP.code = null; MP.roomState = null; MP.roomPhase = null; MP.isHost = false;
+  recReset(); manReset(); manOwn = false; manR = 0; manGot = {}; manSeen = {}; opSeen = null;
   MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false; MP.snapTemplate = null; noteDirty = false;
   MP.sentBase = null; MP.resyncAt = 0;
   if (wasGuest) { var h = hooks(); if (h) h.setGuestMode(false); }
@@ -1636,7 +1782,7 @@ function sendChat(text, stamp) {
 }
 
 /* ---------- カーソル共有 ---------- */
-var cursorEls = {}, cursorSend = { last: 0, sig: "", pending: null, legacy: false };
+var cursorEls = {}, cursorSend = { last: 0, sig: "", pending: null, legacy: 0 };
 var CURSOR_KEEP_MS = 3000;   // 動かしていなくても、この間隔で送り直す
 var CURSOR_GONE_MS = 10000;  // これだけ届かないと消す
 /* 届いた時刻は自分の時計で控える。相手の時計と比べると、パソコンの時計のずれで出たり消えたりする */
@@ -1700,12 +1846,23 @@ function curView() {
  * 画面の大きさや縦横比が違っても同じ計器の上に出る。見つからない・見えない時は盤の割合(x,y)。 */
 function anchorOf(target, clientX, clientY) {
   var app = boardEl(); if (!target || !app || !app.contains(target)) return null;
-  /* 動く物(指針・目盛の印・図の中の部品)や、値で幅が変わる文字には付けない。付けると、手を動かしていなくてもカーソルが動く */
-  var el = target.closest("button") || target;
+  /* 系統盤の図(.mm)は、窓の縦横比で両脇の空きが変わるので、画面でなく図そのものに付ける(2026-12-27)。
+   * 動く物(指針・目盛の印・図の中の部品)や、値で幅が変わる文字には付けない。付けると、手を動かしていなくてもカーソルが動く */
+  var el = target.closest(".pps-hit,button") || target;
   while (el.ownerSVGElement) el = el.ownerSVGElement;
+  /* 計器と計器の間の地の上では、いちばん近い計器・ボタンに付ける。盤の並びは画面の縦横比で変わるので、欄の割合では別の所を指す */
+  if (!el.closest(".b4m,.mm,.azbox,#tripBox,.dcs-top,#sysBar")) {
+    var near = null, best = 1e9;
+    $$("#views.b4 .b4p .b4m,#views.b4 .azbox button,#views.b4 #tripBox button,#views .mm,#views .pp-console .ma,#views .pp-console button,#views .pp-console .lcdrec,#views .pp-console .win,#views .pp-console canvas,#views .pp-console svg").forEach(function (m) {
+      var q = m.getBoundingClientRect(); if (!q.width || !q.height) return;
+      var dx = Math.max(q.left - clientX, 0, clientX - q.right), dy = Math.max(q.top - clientY, 0, clientY - q.bottom), d = dx * dx + dy * dy;
+      if (d < best) { best = d; near = m; }
+    });
+    if (near) el = near;
+  }
   for (var tries = 0; el && el !== app && tries < 12; tries++) {
     var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-    if (r.width >= 24 && r.height >= 14 && (el.tagName === "BUTTON" || (cs.display !== "inline" && cs.position !== "absolute"))) {
+    if (el.classList.contains("pps-hit") || r.width >= 24 && r.height >= 14 && (el.tagName === "BUTTON" || el.classList.contains("mm") || (cs.display !== "inline" && cs.position !== "absolute"))) {
       var segs = [], e = el;
       while (e && e !== document.body && !e.id) {
         var par = e.parentElement; if (!par) return null;
@@ -1785,12 +1942,13 @@ function cursorLoop() {
   requestAnimationFrame(cursorLoop);
 }
 function writeMyCursor(data) {
-  if (cursorSend.legacy) { delete data.a; delete data.ax; delete data.ay; }
-  var mt = MP.role === "observer" && !MP.isHost ? manText() : ""; if (mt) { data.active = false; data.a = mt; delete data.ax; delete data.ay; }   // チェックの頼みが返ってくるまでは、頼みを優先する
+  if (cursorSend.legacy > Date.now()) { delete data.a; delete data.ax; delete data.ay; }
+  var mt = manText(); if (mt) { data.active = false; data.a = mt; delete data.ax; delete data.ay; }   // チェックの頼みが返ってくるまでは、頼みを優先する
   return MP.transport.writeCursor(data).catch(function (err) {
     /* Firebase の規則がまだ新しい項目(a・ax・ay)を許していない時は、前の送り方(盤の割合)に戻す */
     var m = String((err && (err.code || err.message)) || "");
-    if (!cursorSend.legacy && data.a && /permission/i.test(m)) { cursorSend.legacy = true; cursorSend.sig = ""; console.warn("[MP] カーソルの部品の情報は規則で断られた。盤の割合だけで送る"); }
+    if (data.a && /permission/i.test(m)) { cursorSend.legacy = Date.now() + 5000; cursorSend.sig = "";   // 部屋に入った直後などに一度断られただけのことがあるので、5 秒たったら部品で送り直す
+      console.warn("[MP] カーソルの部品の情報は規則で断られた。盤の割合だけで送る"); }
   });
 }
 function setupCursorSend() {
@@ -1826,11 +1984,11 @@ function setupCursorSend() {
     var rect = app.getBoundingClientRect(); if (!rect.width) return;
     var x = Math.min(1, Math.max(0, (p.cx - rect.left) / rect.width)), y = Math.min(1, Math.max(0, (p.cy - rect.top) / rect.height));
     var under = document.elementFromPoint(p.cx, p.cy), view = curView();
-    if (under && under.closest(".w7,.w7menu")) {   // 自分だけの窓(マニュアル・設定)の上にいる間は出さない
+    if (under && under.closest(".w7,.w7menu,#mpDrawer,#mpRoot")) {   // 自分だけの窓(マニュアル・設定)の上にいる間は出さない
       if (cursorSend.sig !== "off") { cursorSend.sig = "off"; cursorSend.last = now; writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: view, at: now }); }
       return;
     }
-    var an = cursorSend.legacy ? null : anchorOf(under, p.cx, p.cy);
+    var an = cursorSend.legacy > now ? null : anchorOf(under, p.cx, p.cy);
     var sig = x.toFixed(3) + "," + y.toFixed(3) + "," + view + (an ? "," + an.a + "," + an.ax.toFixed(3) + "," + an.ay.toFixed(3) : "");
     if (sig === cursorSend.sig && now - cursorSend.last < CURSOR_KEEP_MS) return;
     cursorSend.sig = sig; cursorSend.last = now;
@@ -1868,6 +2026,15 @@ function denyNote() {
 /* 2・3・8〜10号機: 盤のボタンの押す・離す・クリックをホストへ送る。ホストは自分の操作の記録と、役割の確かめだけ */
 function setupPlantIntercept(ph) {
   var down = null;
+  // 設定器(下げ・上げ): 押し始めと長押しの繰り返しを、参加者の側で数えて 1 目ずつ送る(2026-12-27。離した知らせが遅れて届くと、ホストの盤で押しっぱなしになり行き過ぎた)
+  var rep = 0;
+  function spSend(el, ev, q) { var c = ph.cmdFor(el, ev, 1); if (!c || !canIDo(c)) return false; if (q) c.q = 1; c.uid = MP.uid; MP.transport.pushAction(c); return true; }
+  function spStop() { clearTimeout(rep); rep = 0; }
+  function spDown(el) {
+    spStop(); if (el.disabled || !spSend(el, "tap")) return;
+    rep = setTimeout(function again() { if (!MP.active || MP.isHost || !spSend(el, "click", 1)) { rep = 0; return; } rep = setTimeout(again, 100); }, 450);
+  }
+  addEventListener("blur", spStop); document.addEventListener("visibilitychange", function () { if (document.hidden) spStop(); });
   var MAP = { pointerdown: "pd", pointerup: "pu", pointercancel: "pc", pointerleave: "pl", click: "click" };
   function on(type, e) {
     if (!MP.active || MP.phase !== "playing" || !MP.transport) return;
@@ -1880,11 +2047,15 @@ function setupPlantIntercept(ph) {
       var cmdH = ph.cmdFor(el, "click", 1);
       if (!cmdH) return;
       if (!canIDo(cmdH)) { e.preventDefault(); e.stopPropagation(); if (type === "click") denyNote(); return; }
-      if (type === "click") { oplog(MP.name, describeCmd(cmdH)); if (ph.noteAckEl) ph.noteAckEl(el, MP.name); }
+      if (type === "click") { oplog(MP.name, describeCmd(cmdH), cmdH); if (ph.noteAckEl) ph.noteAckEl(el, MP.name); }
       return;
     }
     e.stopPropagation();
     if (type === "click") e.preventDefault();
+    if (el.closest(".ma-sp") && !(type === "click" && !e.detail)) {   // キーボードで押した時(detail 0)は、下でふつうの click として送る
+      if (type === "pointerdown") { down = el; spDown(el); } else { if (type !== "click") down = null; else if (!canIDo(ph.cmdFor(el, "click", 1))) denyNote(); spStop(); }
+      return;
+    }
     var cmd = ph.cmdFor(el, MAP[type], e.detail);
     if (!cmd) return;
     if (type === "pointerdown") down = el;
@@ -1900,6 +2071,8 @@ function setupIntercept() {
   document.addEventListener("click", function (e) {
     if (!MP.active || MP.isHost || MP.phase !== "playing") return;
     if (e.target.closest && e.target.closest("#mpRoot")) return;
+    if (e.defaultPrevented) return;   // 押している間だけ動く弁・制御棒は、js/app.js が押した時・離した時に送ってある
+    if (e.isTrusted && e.detail && e.target.closest && e.target.closest(".ma-sp [data-act]")) { e.preventDefault(); e.stopPropagation(); return; }   // 設定器は押した瞬間に送ってある(js/mastation.js)。離した時の click でもう 1 回送ると、2 倍動く(2026-12-27)
     var cmd = null, t = e.target;
     var pb = t.closest && t.closest("[data-pump]");
     var ao = t.closest && t.closest("[data-ackone]");
@@ -1923,7 +2096,7 @@ function setupIntercept() {
     else if (ic) cmd = { kind: "ic", ic: ic.dataset.ic };
     if (!cmd) return;
     e.preventDefault(); e.stopPropagation();
-    if (canIDo(cmd)) { if (cmd.kind === "scale") { MP.scaleHold = { v: cmd.value, till: Date.now() + 3000 }; $$("[data-scale]").forEach(function (b) { b.classList.toggle("sel", b === sc); }); } cmd.uid = MP.uid; MP.transport.pushAction(cmd); }
+    if (canIDo(cmd)) { if (cmd.kind === "scale") { MP.scaleHold = { v: cmd.value, till: Date.now() + 3000 }; $$("[data-scale]").forEach(function (b) { b.classList.toggle("sel", b === sc); }); } cmd.uid = MP.uid; if (ab && ab.__rep) cmd.q = 1; MP.transport.pushAction(cmd); }
     else denyNote();
   }, true);
 }
@@ -1933,6 +2106,7 @@ function housekeeping() {
   if (!MP.active) return;
   touchRoom();
   var offline = false;
+  if (MP.isHost && MP.holdBy) { var hp = MP.players[MP.holdBy.uid]; if (!hp || hp.offline) { var hh = hooks(); if (hh) hh.execCommand(MP.holdBy.end, { name: "" }); MP.holdBy = null; } }
   if (!MP.isHost && MP.phase === "playing") {
     if (MP.hostOfflineFlag) offline = true;
     if (MP.transport && MP.transport.kind === "local" && MP.transport.isHostAlive && !MP.transport.isHostAlive()) offline = true;
@@ -1989,7 +2163,7 @@ function bindRoomUI() {
   $("#mpAwayLobby").addEventListener("click", function () {
     away.classList.remove("act");
     flushSave();
-    MP.transport.updateRoomState(LOBBY_STATE).catch(function () {});   // 自分もほかの人も onPhase でメニューへ
+    MP.transport.updateRoomState(lobbyState()).catch(function () {});   // 自分もほかの人も onPhase でメニューへ
   });
   $("#mpAwayPass").addEventListener("click", async function () {
     var c = pickHost(true); if (!c) return;
@@ -2073,13 +2247,13 @@ function init() {
   buildUI(); bindUI();
   if (!MENU) { setupCursorSend(); setupIntercept(); }
   requestAnimationFrame(cursorLoop);
-  setInterval(housekeeping, 1000);
+  setInterval(housekeeping, 1000); if (!MENU) recBind();
   window.PPSOpLog = function (cmd) {
     if (!MP.active || !MP.isHost || MP.phase !== "playing") return;
     var h = hooks();
     if (h && cmd.kind === "ack") h.noteAck(cmd.id, MP.name);
     else if (h && cmd.kind === "act" && (cmd.act === "ack" || cmd.act === "ack-all")) h.noteAckAll(MP.name);
-    var d = describeCmd(cmd); if (d) oplog(MP.name, d);
+    var d = describeCmd(cmd); if (d) oplog(MP.name, d, cmd);
   };
   // 言葉を替えたら、ロビーの文を描き直す
   new MutationObserver(function () { if (MP.active) { renderLobby(); renderMembers(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-plang"] });
@@ -2091,15 +2265,16 @@ function init() {
     code: function () { return MP.code; },
     leave: doLeave, dissolve: doDissolve,
     // ゲストが系統盤など data-act を持たない所から操作した時(app.js の RbmkAct)。役割を見てホストへ送る
-    // 手順書の確認の欄。参加者の分だけここで受け持つ(true)。見学の人も付けられる
+    // 手順書の確認の欄。部屋に入っている間は、ホストも参加者もここで受け持つ(true)
     sendCheck: function (doc, i, on) {
-      if (MP.isHost || !(joining || (MP.active && MP.phase === "playing"))) return false;
+      if (!joining && !MP.active) return false;
       manPress(doc, i, on); return true;
     },
-    sendAct: function (act) {
+    sendAct: function (act, q) {   // q = 離した時など、ほかの人の画面で音を鳴らさず記録にも残さない物
       if (!MP.active || MP.isHost || MP.phase !== "playing" || !MP.transport) return false;
       var cmd = { kind: "act", act: String(act) };
       if (!canIDo(cmd)) { denyNote(); return true; }
+      if (q) cmd.q = 1;
       cmd.uid = MP.uid; MP.transport.pushAction(cmd); return true;
     },
     info: function () { return { active: MP.active, code: MP.code, isHost: MP.isHost, hostUid: MP.hostUid, uid: MP.uid, phase: MP.roomPhase, plant: MP.active ? roomPlant() : null, players: clone(MP.players) }; }
@@ -2110,8 +2285,8 @@ function init() {
   try { held = window.parent !== window && !!window.parent.PPSPlayHost && window.parent.PPSPlayHost.isHeld(window); } catch (e) {}
   var resuming = !held && !!sessGet();
   if (resuming) {
-    joining = !MENU;   // 部屋へつなぎ直している間に付けたチェックは、つながってから送る
-    Promise.resolve(resumeSession()).catch(function () {}).then(function () { var t = setInterval(function () { if (MP.active && MP.phase !== "playing" && !(MP.roomState && MP.roomPhase === "lobby")) return; clearInterval(t); joining = false; }, 200); });
+    joining = true;   // 部屋へつなぎ直している間に付けたチェックは、つながってから送る
+    Promise.resolve(resumeSession()).catch(function () {}).then(function () { joining = false; if (!MP.active) manReset(); });
   }
   purgeLocalRooms();
   // ルームに入っていない時: メニューで、前に入った部屋の後片付け(覚えている部屋がある時だけ Firebase を読む)
@@ -2150,7 +2325,7 @@ function init() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
 else init();
 /* 通信の様子(試験・調べる時用)。PPSMPNet.corrupt() はサーバーの状態だけを 1 か所変える(ホストの覚えとサーバーが食い違った時の試験) */
-window.PPSMPNet = function () { return { stat: MP.netStat, role: MP.role, isHost: MP.isHost, seq: MP.seq, lastSeq: MP.lastSeq, legacyCursor: cursorSend.legacy }; };
+window.PPSMPNet = function () { return { stat: MP.netStat, role: MP.role, isHost: MP.isHost, seq: MP.seq, lastSeq: MP.lastSeq, legacyCursor: cursorSend.legacy > Date.now() }; };
 window.PPSMPNet.corrupt = function () { if (MP.isHost && MP.transport) MP.transport.writeSnapOps([["snap/zzTest", 1]]); };
 window.PPSMPNet.lastOps = function () { return MP.lastOps || []; };
 })();

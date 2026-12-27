@@ -11,7 +11,7 @@
       for (var i = 1; i <= N; i++) r += '<div class="logrow"><span class="c-no">' + (i < 10 ? "0" : "") + i + '</span><span class="c-tm"></span><span class="c-eq"></span><span class="c-st"><span class="stx"></span><span class="rem"></span></span><span class="c-se"><i class="stamp"></i></span></div>';
       return '<div class="panel rep-panel fixrep">' + 
         '<div class="fixbar"><div class="fixl">' + ttl("現場報告", "61-01") + '<div class="repbar"><span class="repbar-t">対象:</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div></div>' +
-        '<div class="pps-cells"><div><span class="lab">修理</span><span class="brow"><button id="repReq" data-bact="work-req-0">作業 依頼</button></span></div>' +
+        '<div class="pps-cells"><div><span class="lab">作業</span><span class="brow"><button id="repReq" data-bact="work-req-0">依頼</button></span></div>' +
         '<div id="trainCtl" style="display:none !important"><span class="lab">偶発故障</span><span class="brow b2"><button data-bact="mal-on" id="malOn" data-lens="am">入</button><button data-bact="mal-off" id="malOff">切</button></span></div></div></div>' +
         '<div class="logholder"><div class="logsheet"><div class="loghead"><div class="logtitle"><span>現場機器異常連絡票（運転日誌）</span><span class="logform">様式 保-61-01</span></div>' +
         '<div class="logmeta"><span>号機:<b>' + unit + '</b></span><span>担当直:<b>第2直 保修班</b></span><span>件数:<b id="repCnt">0/12</b></span></div></div>' +

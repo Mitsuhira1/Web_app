@@ -129,7 +129,7 @@
       rodBlockWhy: [],
       sdvLevelPct: 0,
       sdvDrainOpen: true,
-      suOn: cold || hzp,
+      suOn: false,   // 物理起動は手順書どおり「入」を押してから(2026-12-27)
       refCps: (cold || hzp) ? Math.max(n0 * 1e8, 10) : null,
       invMPoints: [],
       predRodStep: null,

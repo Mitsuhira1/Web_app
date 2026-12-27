@@ -13,12 +13,13 @@ function make(D, unit) {
   // 盤の英語の画面と同じにする字: "win:〇〇"=警報窓、"fig:〇〇"=系統図の中の短い字。無ければふつうの訳
   let ctx = "";
   const fix = s => s.replace(/℃/g, "°C").replace(/ … /g, ": ").replace(/\s*／\s*/g, ", ").replace(/(\d) step(?![\w])/g, (m, d, i, a) => (/(?:^|[^\d.])1$/.test(a.slice(0, i + 1)) ? m : d + " steps"));
-  const one = s => (seen(s), fix(ctx && has(ctx + s) ? dict[ctx + s] : has(s) ? dict[s] : miss(s)));
+  const PL = require("./places.js").make(unit), pl = (e, s) => ctx === "fig:" ? e : PL.put(e, PL.picks(s), true);   // 盤の番号 → タブ・欄の名前(どちらの盤かは、日本語の文で決める)
+  const one = s => (seen(s), pl(fix(ctx && has(ctx + s) ? dict[ctx + s] : has(s) ? dict[s] : miss(s)), s));
   const inCtx = (c, f) => { ctx = c; try { return f(); } finally { ctx = ""; } };
   const T = s => {
     if (typeof s !== "string") return s;
     s = s.replace(/img\/([\w-]+)\.webp/g, (m, n) => fs.existsSync(path.join(__dirname, "../../docs/html/img", n + "-en.webp")) ? `img/${n}-en.webp` : m);
-    if (!JA.test(s)) return fix(s);
+    if (!JA.test(s)) return /<|^\d\d$/.test(s) ? fix(s) : pl(fix(s), s);
     if (/<br>/.test(s) && /class="wd"/.test(s)) s = s.replace(/(class="wd">)([^<]+(?:<br>[^<]+)+)/g, (m, a, t) => a + inCtx("win:", () => one(t.replace(/<br>/g, " "))));   // 警報窓は 1 枚の字をまとめて訳す
     if (!/</.test(s) || has(s)) return one(s);
     return s.replace(/(<style[^]*?<\/style>|<[^>]*>)|([^<]+)/g, (m, tag, t) => { if (tag || !JA.test(t)) return m; const a = t.match(/^\s*/)[0], z = t.match(/\s*$/)[0]; return a + one(t.trim()) + z; });

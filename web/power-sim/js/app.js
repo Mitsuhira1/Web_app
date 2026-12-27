@@ -77,13 +77,13 @@ function flash(m){
 var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='', almTestUntil=0;
 var recMainC=null, recAuxC=null, recTurbC=null;
 var TREND_SPAN=1200;   // 記録紙の幅(秒)
-var hist=[]; // {t,power,press,xe,logFlux,period,rodCm,...}
+(window.PPRecs=window.PPRecs||{}).aux=function(){return hist}; var hist=[]; // {t,power,press,xe,logFlux,period,rodCm,...}
 var demandMW=icDemand(currentIc);
 var MAIN_TRENDS=[
   {k:'power',label:'熱出力',color:'#a0271c',get:function(p){return p.power*100},lo:0,hi:120,unit:'%'},
   {k:'press',label:'圧力',color:'#27407e',get:function(p){return p.press},lo:0,hi:8,unit:'MPa'},
   {k:'logFlux',label:'LOG FLUX',color:'#1e6b52',get:function(p){return p.logFlux!=null?p.logFlux:Math.log10(Math.max(p.power||1e-9,1e-9))},lo:-7,hi:1,dec:0,unit:'dec'},
-  {k:'period',label:'周期',color:'#b85d19',get:function(p){return (p.period!=null&&isFinite(p.period)&&Math.abs(p.period)<=250)?p.period:NaN},lo:-200,hi:200,dec:0,unit:'s'},
+  {k:'period',label:'周期',color:'#b85d19',inv:true,get:function(p){return p.period!=null&&isFinite(p.period)&&p.period?p.period:Infinity},lo:-20,hi:20,dec:0,unit:'s'},
   {k:'rodPos',label:'棒位置',color:'#5b4b8a',get:function(p){return p.rodCm!=null?p.rodCm:0},lo:0,hi:700,dec:0,unit:'cm'}
 ];
 function defaultMainTrend(icId){
@@ -104,7 +104,8 @@ function seedHist(){
 }
 // 定格の初期条件は、定格で運転を続けていた状態。記録紙には、始める前の 20 分ぶんの線も入っている(計器の揺らぎは js/fluct.js と同じ物。2026-12-24)
 function seedPast(){
-  histPast=false;var st=sim.getState(),bs=curBs(),f=PPFluct.past('rbmk'),g=PPFluct.past('bop'),o=[];
+  histPast=false;if(hist.length&&hist[0].t<0)return;   // マルチのホストの記録をもう受け取っている
+  var st=sim.getState(),bs=curBs(),f=PPFluct.past('rbmk'),g=PPFluct.past('bop'),o=[];
   for(var t=-TREND_SPAN;t<0;t+=10)o.push(RbmkUI.histPoint(f(st,t),g(bs,t)));
   hist=o.concat(hist.slice(1));
 }
@@ -272,6 +273,8 @@ function drawLfMap(cv,lf){
     ctx.fillText(tit[L],cx[L],cy-r-10)}
 }
 function trendLabel(v,dec){var a=Math.abs(v),t=a>=1000?Math.round(a).toLocaleString('en-US'):a.toFixed(dec||0);return (v<0?'−':'')+t}
+// 紙の上の高さ(0〜1)。inv は周期計の目盛(1/T): まん中が ∞、上へ +20 s、下へ −20 s
+function trendU(se,lo,hi,v){return se.inv?0.5+0.5*clamp(hi/v,-1,1):(v-lo)/(hi-lo)}
 function drawTrend(cv,series){
     if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, TREND_SPAN);
   var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
@@ -282,7 +285,8 @@ function drawTrend(cv,series){
   ctx.font=fs+'px '+FONT;
   var S=series.map(function(se){var lo=se.lo!=null?se.lo:0,hi=se.hi!=null?se.hi:se.max;return {se:se,lo:lo,hi:hi,dec:se.dec||0}});
   var five=H/k>=150, fr=five?[0,.25,.5,.75,1]:[0,.5,1];
-  S.forEach(function(q){var w=ctx.measureText(q.se.unit||'').width;fr.forEach(function(f){w=Math.max(w,ctx.measureText(trendLabel(q.lo+(q.hi-q.lo)*f,q.dec)).width)});q.w=w+6*k});
+  function tick(q,f){return q.se.inv?(f===.5?'∞':trendLabel(q.hi/(2*f-1),q.dec)):trendLabel(q.lo+(q.hi-q.lo)*f,q.dec)}
+  S.forEach(function(q){var w=ctx.measureText(q.se.unit||'').width;fr.forEach(function(f){w=Math.max(w,ctx.measureText(tick(q,f)).width)});q.w=w+6*k});
   var top=14*k,bot=15*k,x0=4*k,x1=W-9*k;S.forEach(function(q){x0+=q.w});
   var y0=top,y1=H-bot;
   // 記録紙
@@ -301,7 +305,7 @@ function drawTrend(cv,series){
     var xr=xs+q.w-3*k;ctx.fillStyle=q.se.color;ctx.textAlign='right';
     ctx.font='bold '+fs+'px '+FONT;ctx.fillText(q.se.unit||'',xr,top-4*k);
     ctx.font=fs+'px '+FONT;
-    fr.forEach(function(f){var y=y1-(y1-y0)*f;ctx.textBaseline=f===1?'top':f===0?'alphabetic':'middle';ctx.fillText(trendLabel(q.lo+(q.hi-q.lo)*f,q.dec),xr,f===1?y+1*k:f===0?y-1*k:y)});
+    fr.forEach(function(f){var y=y1-(y1-y0)*f;ctx.textBaseline=f===1?'top':f===0?'alphabetic':'middle';ctx.fillText(tick(q,f),xr,f===1?y+1*k:f===0?y-1*k:y)});
     ctx.textBaseline='alphabetic';
     ctx.fillRect(xs,top-2*k,q.w-4*k,1.4*k);
     xs+=q.w;
@@ -314,8 +318,8 @@ function drawTrend(cv,series){
     hist.forEach(function(p){
       if(p.t<t0)return;
       var v=q.se.get(p);
-      if(v==null||!isFinite(v)){on=false;return}
-      var x=x1-(t1-p.t)/TREND_SPAN*(x1-x0),y=y1-clamp((v-q.lo)/(q.hi-q.lo),-0.02,1.02)*(y1-y0);
+      if(v==null||(!isFinite(v)&&!q.se.inv)){on=false;return}
+      var x=x1-(t1-p.t)/TREND_SPAN*(x1-x0),y=y1-clamp(trendU(q.se,q.lo,q.hi,v),-0.02,1.02)*(y1-y0);
       if(!on){ctx.moveTo(x,y);on=true}else ctx.lineTo(x,y);
     });
     ctx.stroke();
@@ -324,8 +328,8 @@ function drawTrend(cv,series){
   // ペンの今の位置(右の端の三角)
   S.forEach(function(q){
     var lv=q.se.get(hist[hist.length-1]);
-    if(lv==null||!isFinite(lv))return;
-    var y=y1-clamp((lv-q.lo)/(q.hi-q.lo),0,1)*(y1-y0);
+    if(lv==null||(!isFinite(lv)&&!q.se.inv))return;
+    var y=y1-clamp(trendU(q.se,q.lo,q.hi,lv),0,1)*(y1-y0);
     ctx.fillStyle=q.se.color;ctx.beginPath();ctx.moveTo(x1+.5*k,y);ctx.lineTo(x1+7*k,y-4*k);ctx.lineTo(x1+7*k,y+4*k);ctx.closePath();ctx.fill();
   });
 }
@@ -383,7 +387,7 @@ function render(){
   // lamps & pump buttons
   // 制御棒の「引抜」「挿入」は、その向きに棒が動いている間だけ光る(全号機同じ。2026-12-08)
   (function(){var tg=s.rodTarget,mo=!s.azActive&&tg!=null&&tg<s.rodInsertion-1e-4,mi=!s.azActive&&tg!=null&&tg>s.rodInsertion+1e-4;
-    $$('[data-act="rod-out"]').forEach(function(b){b.classList.toggle('on',mo)});$$('[data-act="rod-in"]').forEach(function(b){b.classList.toggle('on',mi)});})();
+    $$('[data-act="rod-out"]').forEach(function(b){b.classList.toggle('on',mo)});$$('[data-act="rod-in"]').forEach(function(b){b.classList.toggle('on',mi)});$$('[data-act="rod-hold"]').forEach(function(b){setLit(b,!s.azActive&&!mo&&!mi)});})();   // 止まっている間は「保持」が点く(2026-12-27)
   // セルシン: 挿入 0..1 → 0..7(×100 cm)。中心・A群・B群・全棒それぞれ実位置を表示
   var rg=s.rodGroups||{C:s.rodInsertion,A:s.rodInsertion,B:s.rodInsertion};
   PPDial.set('syNeedleC',rg.C*7); PPDial.set('syNeedleA',rg.A*7); PPDial.set('syNeedleB',rg.B*7); PPDial.set('syNeedleAll',s.rodInsertion*7);
@@ -541,12 +545,12 @@ var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','tv-plus':'cv-t
   'da-st-plus':'cv-dast-open','da-st-minus':'cv-dast-close','dump-plus':'cv-dump-open','dump-minus':'cv-dump-close'};
 (function(){var held=null;
   function holdAct(b){return b.dataset.hold||CV_HOLD[b.dataset.act]||null}
-  function release(){if(!held)return;held=null;doAct('cv-stop')}
+  function release(){if(!held)return;held=null;RbmkAct('cv-stop',1)}   // 参加者(マルチ)の時は、ホストへ送る
   document.addEventListener('pointerdown',function(e){if(e.button!==0)return;var b=e.target.closest('[data-hold],[data-act]');if(!b||b.disabled||b.classList.contains('nogo'))return;
-    var a=holdAct(b);if(!a)return;release();held=b;doAct(a);
+    var a=holdAct(b);if(!a)return;release();held=b;RbmkAct(a);
     try{b.setPointerCapture(e.pointerId)}catch(x){}},true);
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){document.addEventListener(t,release,true)});
-  document.addEventListener('keydown',function(e){if(e.repeat||(e.key!=='Enter'&&e.key!==' '))return;var b=e.target.closest&&e.target.closest('[data-hold],[data-act]');if(!b||!holdAct(b)||b.disabled||b.classList.contains('nogo'))return;release();held=b;doAct(holdAct(b));e.preventDefault()},true);
+  document.addEventListener('keydown',function(e){if(e.repeat||(e.key!=='Enter'&&e.key!==' '))return;var b=e.target.closest&&e.target.closest('[data-hold],[data-act]');if(!b||!holdAct(b)||b.disabled||b.classList.contains('nogo'))return;release();held=b;RbmkAct(holdAct(b));e.preventDefault()},true);
   document.addEventListener('keyup',function(e){if(e.key==='Enter'||e.key===' ')release()},true);
   addEventListener('blur',release); document.addEventListener('visibilitychange',function(){if(document.hidden)release()});
   // 押し続ける操作なので、クリック(離した時)では何もしない
@@ -554,15 +558,15 @@ var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','tv-plus':'cv-t
 })();
 // 制御棒の「引抜」「挿入」: 1 回押すと 5%、押し続けると離すまで続けて動く(2026-12-07 ユーザーの指示)
 (function(){var t=null,run=false,skip=false,SEL='[data-act="rod-in"],[data-act="rod-out"]';
-  function stop(){clearTimeout(t);t=null;if(run){run=false;skip=true;doAct('rod-hold')}}
+  function stop(){clearTimeout(t);t=null;if(run){run=false;skip=true;RbmkAct('rod-hold',1)}}
   document.addEventListener('pointerdown',function(e){if(e.button!==0)return;var b=e.target.closest(SEL);if(!b||b.disabled)return;skip=false;clearTimeout(t);
     try{b.setPointerCapture(e.pointerId)}catch(x){}
-    var a=b.dataset.act;t=setTimeout(function(){t=null;run=true;doAct(a==='rod-in'?'rod-run-in':'rod-run-out')},240)},true);
+    var a=b.dataset.act;t=setTimeout(function(){t=null;run=true;RbmkAct(a==='rod-in'?'rod-run-in':'rod-run-out')},240)},true);
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){document.addEventListener(ev,stop,true)});
   addEventListener('blur',stop);
   document.addEventListener('click',function(e){if(skip&&e.target.closest(SEL)){skip=false;e.stopPropagation();e.preventDefault()}},true);
 })();
-window.RbmkAct=function(a){if(mpGuest&&window.PPSMP&&PPSMP.sendAct&&PPSMP.sendAct(a))return;doAct(a)};
+window.RbmkAct=function(a,q){if(mpGuest&&window.PPSMP&&PPSMP.sendAct&&PPSMP.sendAct(a,q))return;doAct(a)};
 // 主操作盤の調節計(js/mastation.js): 給水調節弁・タービン弁。ボタンは今の data-act(長押しは CV_HOLD)をそのまま使う
 if(window.PPSMA){
   PPSMA.sim(function(){return mpGuest?mpFake():sim}); PPSMA.opt({dig:'dig'});
@@ -584,7 +588,7 @@ if(window.PPSMA){
   // 設定器(前の －/＋。2026-12-08 ユーザーの指示で調節計と同じ形に): 赤い針 = 今の値、黒い三角 = 設定値。下げ・上げ は前の －/＋ の data-act のまま
   var S=function(){var x=mpGuest?mpFake():sim;return x&&x.getState?x.getState():x};
   var spDef=function(o){var g=o.sp;o.kind='sp';o.sp=function(){var b=B();return b?g(b):0};PPSMA.add(o)};
-  spDef({id:'pset',name:'出力設定',tag:'33-01',lo:0,hi:120,labels:[0,60,120],unit:'%',dec:1,cells:4,acts:{dn:'pset-minus',up:'pset-plus',dn2:'pset-minus5',up2:'pset-plus5'},btn:['下げ 0.5','上げ 0.5'],btn2:['下げ 5','上げ 5'],
+  spDef({id:'pset',name:'出力設定',tag:'33-01',lo:0,hi:120,labels:[0,60,120],unit:'%',dec:1,cells:4,acts:{dn:'pset-minus',up:'pset-plus'},btn:['下げ','上げ'],
     sp:function(b){return b.rx.pset},pv:function(){var s=S();return s?s.powerFrac*100:NaN}});
   spDef({id:'lvlset',name:'水位設定',tag:'35-02',lo:-200,hi:200,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'lvlset-minus',up:'lvlset-plus'},
     sp:function(b){return b.lvl.set},pv:function(){var s=S();return s?s.drumLevelIndicated*100:NaN}});
@@ -847,7 +851,7 @@ function advance(dt){
 }
 function loop(ts){
   var now=performance.now(),dt=Math.min(0.12,(now-lastTs)/1000); lastTs=now;
-  advance(dt);
+  for(var k=Math.max(1,Math.ceil(timeScale/20)),i=0;i<k;i++)advance(dt/k);   // ×100 は 1 こまを 5 つに分け、計算の刻みを ×20 と同じにする
   if(PPPut.due(now))render();
   requestAnimationFrame(loop);
 }

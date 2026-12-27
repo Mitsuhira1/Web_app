@@ -4,9 +4,10 @@
  *  - 警報・АЗ の設定値が計算(engine-bn800.js)と同じ(窓が点く境目を計算で確かめる)
  *  - 文書番号のつなぎ先の頁がある・「手順 N」の N がある・PDF 5 冊・画面とのつなぎ */
 "use strict";
+const PL = require("./manual/places.js");   // 紙面の場所の名前(タブ › 欄)を、原稿の番号に戻して調べる
 const fs = require("fs"), path = require("path"), B = path.join(__dirname, ".."), rd = f => fs.readFileSync(path.join(B, f), "utf8");
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
-const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-bn800.html`));
+const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = PL.back(rd(`docs/html/${k}-bn800.html`)));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/\u00a0/g, " "), sq = s => s.replace(/\s/g, "");
 const ui = rd("bn800/bn800-ui.js"), tabs = rd("bn800/bn800-tabs.js").replace(/PPSHold\.panel\(/g, "/*>13-91<*/ PPSHold.panel("), html = rd("bn800/index.html"), nam = rd("bn800/bn800-turbmimic.js") + rd("bn800/bn800-namimic.js");
 // 警報窓

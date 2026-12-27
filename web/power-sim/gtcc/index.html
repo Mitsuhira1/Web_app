@@ -218,6 +218,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       <button class="sel" data-rate="1">×1</button>
       <button data-rate="5">×5</button>
       <button data-rate="20">×20</button>
+      <button data-rate="100">×100</button>
     </div>
   </div>
   <div class="sb-right">
@@ -526,8 +527,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
  <!-- Col 2: 全号機共通スタイル 現場報告 (61-01) + 修理・交換 (61-11) -->
  <div class="col">
   <div class="panel rep-panel grow" style="overflow:hidden">
-   <div class="pttl"><span class="mp">現場報告</span><span class="tagplate">61-01</span><button id="repReq" style="margin-left:auto" data-bact="work-req-0" class="nogo" aria-disabled="true">作業 依頼</button></div>
-   <div class="repbar"><span class="repbar-t">対象:</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div>
+   <div class="pttl"><span class="mp">現場報告</span><span class="tagplate">61-01</span></div>
+   <div class="reprow" data-u="*"><div class="repbar"><span class="repbar-t">対象</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div><div class="pps-cells"><div><span class="lab">作業</span><span class="brow"><button id="repReq" data-bact="work-req-0" class="nogo" aria-disabled="true">依頼</button></span></div></div></div>
    <div class="logholder"><div class="logsheet">
     <div class="loghead">
      <div class="logtitle"><span>現場機器異常連絡票（運転日誌）</span><span class="logform">様式 保-61-01</span></div>
@@ -554,7 +555,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    </div>
   </div>
   <div class="panel grow" style="overflow:hidden">
-   <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-bact="ack-hist" data-lens="ye">確認</button></div>
+   <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span></div>
+<div class="reprow ackrow" data-u="*"><div class="pps-cells"><div><span class="lab">警報</span><span class="brow"><button data-bact="ack-hist" data-lens="ye">確認</button></span></div></div></div>
    <div class="almhist-wrap"><table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody id="almHistBody"></tbody></table></div>
   </div>
  </div>
@@ -644,7 +646,7 @@ PPDial.fill("gaEgt",{max:900,major:100,minor:5,div:100,red:[[780,900]],unit:"℃
 /* ---------- エンジン状態管理 ---------- */
 let sim=null,currentIc="cold",rate=1,acked=true,buzzerSilenced=false,isDiag=false,xView=null,recData=null,readyForUrl=false,autoStartPending=false,feedAcc=0,lampTestUntil=0;
 let prevAlarms=new Set();
-const hist={t:[],gt:[],st:[],tot:[]};
+const hist={t:[],gt:[],st:[],tot:[]}; (window.PPRecs=window.PPRecs||{}).main=function(){return hist};
 
 function syncUrl(){
   if(!readyForUrl||!window.PPSShell)return;
@@ -972,7 +974,7 @@ readyForUrl=true;
 let last=performance.now();
 setInterval(()=>{
   const now=performance.now();let left=Math.min(document.hidden?2:0.25,(now-last)/1000),dtR=left;last=now;   // 裏のタブでは時計が 1 秒ごとにしか来ないので、あいた分を 0.25 秒ずつに分けて進める
-  if(rate>0)for(;left>1e-6;left-=dtR){dtR=Math.min(0.25,left);
+  if(rate>0)for(;left>1e-6;left-=dtR){dtR=Math.min(rate>20?0.05:0.25,left);   // ×100 は細かく分け、計算の刻みを ×20 と同じにする
     let st=window.GtccExt?window.GtccExt.step(dtR,rate):sim.step(dtR,rate);
     if(autoStartPending&&st.purgeDone&&!st.ignited&&st.speedFrac>=0.12&&st.speedFrac<=0.35){
       if(sim.commandIgnite()){autoStartPending=false;st=sim.getState();}
@@ -1030,7 +1032,7 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "パイロット":"PILOT","パルス逆洗":"PULSE","フィルタ差圧":"FILTER DP","フィルタ汚れ":"FLTR FOUL",
 "フォギング":"FOGGING","ブラックスタート DG":"BLACK START DG","ホットウェル":"HOTWELL","並列状態":"SYNC ST",
 "中":"MED","中圧 IP ドラム・再熱":"IP DRUM / REHEAT","予混合":"PREMIX","件数:":"COUNT:",
-"伸び差":"DIFF EXP","低圧 LP ドラム":"LP DRUM","作業 依頼":"WORK REQ","使用":"IN SVC",
+"伸び差":"DIFF EXP","低圧 LP ドラム":"LP DRUM","作業 依頼":"WORK REQ","作業":"WORK","依頼":"REQ","使用":"IN SVC",
 "供給圧力":"SUPPLY PRESS","保存・読込 (9号機 GTCC)":"SAVE / LOAD (UNIT 9 GTCC)","保守管理":"MAINTENANCE","保持回転数":"HOLD SPEED",
 "保温ダンパ":"STACK DAMPER","修理":"REPAIR","修理・交換":"REPAIR / REPLACE","修理中":"REPAIRING",
 "偶発故障":"RANDOM FLT","入口 NOx":"INLET NOx","入口案内翼・抽気・洗浄":"IGV / BLEED / WASH","入熱":"HEAT INPUT",
@@ -1040,7 +1042,7 @@ const I18N={"マルチ":"MULTI","燃料調節弁":"FUEL CV","自動":"AUTO","手
 "吐出温度":"DISCH TEMP","吸気温度":"INLET TEMP","周波数":"FREQUENCY","喪失":"LOST",
 "圧力比":"PRESS RATIO","圧縮機出口":"COMP OUTLET","圧縮機汚れ":"COMP FOUL","売電":"SALES",
 "外気温度":"AMB TEMP","外部電源":"OFFSITE POWER","大気圧":"ATM PRESS","大気条件":"AMBIENT CONDITIONS",
-"対象:":"EQUIPMENT:","導電率":"CONDUCT","復水":"CONDENSATE","復水流量":"COND FLOW",
+"対象:":"EQUIPMENT:","対象":"EQUIPMENT","導電率":"CONDUCT","復水":"CONDENSATE","復水流量":"COND FLOW",
 "復水脱塩":"COND POLISHER","復水貯蔵・補給":"COND STORAGE / MAKEUP","循環水 1":"CIRC WATER 1","循環水 2":"CIRC WATER 2",
 "性能加熱器":"PERF HEATER","戻る":"BACK","所内 健全":"STATION BUS OK","所内電源・外部電源":"STATION POWER",
 "投入":"CLOSE","抽気弁":"BLEED","担当直:":"SHIFT:","拡散":"DIFFUS",
@@ -1212,6 +1214,7 @@ new MutationObserver(ms=>{
 <script src="../js/pump-am.js"></script>
 <script src="../js/snap-delta.js"></script>
 <script src="../js/multiplayer.js"></script>
+<script src="../js/fresh.js"></script>
 <script src="../js/win7win.js"></script>
 <script src="../js/azcover.js"></script><script src="../js/ctlsw.js"></script><script src="../js/ctl-plants.js"></script>
 <script src="./gtcc-board.js"></script>

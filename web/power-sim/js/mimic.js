@@ -196,12 +196,11 @@
     // 横長の指示計: lo〜hi の目盛り。red = 赤い帯の始まり(0〜1)。redLo = 左端の赤い帯の終わり(0〜1)
     m.strip = function (key, x, y, w, lo, hi, unit, red, redLo) {
       w = w || 62;
-      var wide = w >= 100, N = wide ? 20 : 10, t = "", mid = (parseFloat(lo) + parseFloat(hi)) / 2;
-      for (var i = 0; i <= N; i++) t += '<i class="' + (i % (N / 2) === 0 ? "mj" : i % (N / (wide ? 4 : 2)) === 0 ? "md" : "") + '" style="left:' + (i / N * 100) + '%"></i>';
-      ov.push('<span class="strip mm-sm" data-nolang style="left:' + x + "px;top:" + y + "px;width:" + w + 'px"><span class="bar">'
+      // 盤のほかの帯指示計と同じ計器(目盛・数字・枠は js/edgemeter.js と css/edgemeter.css)。単位は近くの 7 セグの窓にあるので、倍率(×10³)だけ下に書く
+      ov.push('<span class="strip mm-em' + (w < 100 ? " nr" : "") + '" data-nolang style="left:' + x + "px;top:" + y + "px;width:" + w + 'px"><span class="bar" data-range="' + parseFloat(lo) + "," + parseFloat(hi) + '">'
         + (redLo != null ? '<span class="rz" style="left:0;width:' + (redLo * 100) + '%"></span>' : "")
-        + (red != null ? '<span class="rz" style="left:' + (red * 100) + '%;right:0"></span>' : "") + t + '<span class="mk" data-mmm="' + key + '" style="left:0%"></span></span>'
-        + '<span class="sc"><b>' + esc(lo) + "</b><b>" + esc(hi) + "</b>" + (wide && isFinite(mid) ? "<b>" + String(+mid.toFixed(2)) + "</b>" : "") + '<small style="left:' + (wide ? 74 : 50) + '%">' + esc(unit || "") + "</small></span></span>");
+        + (red != null ? '<span class="rz" style="left:' + (red * 100) + '%;right:0"></span>' : "") + '<span class="mk" data-mmm="' + key + '" style="left:0%"></span></span>'
+        + (/^×/.test(unit || "") ? "<small>" + esc(unit) + "</small>" : "") + "</span>");
     };
     m.lamp = function (key, x, y) { ov.push('<span class="mm-lp" data-mms="' + key + '" style="left:' + x + "px;top:" + y + 'px"><i class="r"></i><i class="g"></i></span>'); };
     // 単色パイロットランプ(火炎・着火・ヒータ・クラッチなど。色は変えず点灯/消灯のみ)
@@ -298,6 +297,7 @@
     };
   }
   /* 系統盤の記録計(模擬時間で最大 20 分)。series = [[キー, 名前, 下限, 上限, 色, 単位], ...]。span = 画面に出る長さ(秒) */
+  var REC_N = 0;
   function Recorder(series, opt) {
     opt = opt || {};
     var SPAN = opt.span || 1200, buf = [], lastT = null;
@@ -306,12 +306,14 @@
       if (t == null || isNaN(t)) return;
       if (lastT != null && (t < lastT - 0.01 || t - lastT > 3600)) reset();
       var v = series.map(function (s) { var x = vals && vals[s[0]]; return typeof x === "number" && isFinite(x) ? x : s[2]; });
-      if (!buf.length || t - buf[buf.length - 1].t >= 2) {
+      // 一番後ろの点は「今」の点で、2 秒たつまで書き替える。間隔は 1 つ前の点から測る(後ろの点から測ると、いつまでも 1 点のままで線が出ない)
+      if (buf.length < 2 || t - buf[buf.length - 2].t >= 2) {
         buf.push({ t: t, v: v });
         while (buf.length > 2 && t - buf[0].t > SPAN + 30) buf.shift();
       } else buf[buf.length - 1] = { t: t, v: v };
       lastT = t;
     }
+    (window.PPRecs = window.PPRecs || {})["r" + REC_N++ + series.map(function (s) { return s[0]; }).join(".")] = function () { return buf; };   // マルチで記録を全員でそろえる(js/multiplayer.js の recTick)
     return { push: push, draw: function (cv) { paper(cv, series, buf, SPAN, opt); }, reset: reset };
   }
   function two(n) { return (n < 10 ? "0" : "") + n; }
@@ -379,7 +381,7 @@
     var uW = function (fs) { c.font = fs + "px " + FN; return Math.max.apply(0, series.map(function (s) { return c.measureText(UNIT[s[5]] || s[5] || "").width; })) + Math.round(fs * .7); };   // 単位の列(左端をそろえる)と、値との間
     var need = function (fs) { var u = uW(fs), a = 0; series.forEach(function (s, si) { c.font = fs + "px " + FN; var v = Math.max(c.measureText(num(s[3], s)).width, c.measureText(num(s[2], s)).width, fs * 3); c.font = fs + "px " + F; a = Math.max(a, v + c.measureText(nm[si]).width); }); return Math.ceil(a + u + fs * 1.1 + 12); };
     var row = function (si, cx, cy, cw, rh, fs) {
-      var s = series[si], v = last ? last.v[si] : NaN, un = UNIT[s[5]] || s[5] || "", uw = uW(fs), t = isFinite(v) ? num(v, s) : "-----";
+      var s = series[si], v = last ? last.v[si] : NaN, un = UNIT[s[5]] || s[5] || "", uw = uW(fs), t = isFinite(v) ? (s[6] && Math.abs(v) >= 1000 ? "∞" : num(v, s)) : s[6] && last ? "∞" : "-----";
       c.fillStyle = col[si]; c.fillRect(cx, cy + rh / 2 - fs * .55, fs * 1.1, fs * 1.1);
       c.font = fs + "px " + FN; c.fillStyle = GRN; c.textAlign = "left"; c.fillText(un, cx + cw - uw + Math.round(fs * .7), cy + rh / 2 + .5);
       c.textAlign = "right"; c.fillText(t, cx + cw - uw, cy + rh / 2 + .5); var vw = Math.max(c.measureText(t).width, fs * 3);
@@ -403,7 +405,8 @@
     var y0 = py + 11, y1 = py + ph - 21, x0 = px + 1, x1 = px + pw - (pw > 200 ? 16 : 5), gw = x1 - x0, gh = y1 - y0; if (gw < 30 || gh < 14) return;
     var pps = gw / SPAN, DV = [10, 30, 60, 120, 300, 600, 1200, 3600], div = DV[DV.length - 1];
     for (i = 0; i < DV.length; i++) if (DV[i] * pps >= 30) { div = DV[i]; break; }
-    var xT = function (t) { return x1 - (tEnd - t) * pps; }, yOf = function (s, v) { var u = (v - s[2]) / ((s[3] - s[2]) || 1); return y1 - gh * (u < 0 ? 0 : u > 1 ? 1 : u); };
+    var xT = function (t) { return x1 - (tEnd - t) * pps; }, yOf = function (s, v) { var u = s[6] ? .5 + .5 * s[3] / v : (v - s[2]) / ((s[3] - s[2]) || 1);   // s[6]: 周期計の目盛(1/T)。まん中が ∞、上の縁 +20 s、下の縁 −20 s
+      return y1 - gh * (u < 0 ? 0 : u > 1 ? 1 : u); };
     c.strokeStyle = "#8b9096"; c.lineWidth = .6; c.beginPath();
     var hd = gh >= 60 ? 5 : gh >= 32 ? 4 : 2; for (j = 0; j <= hd; j++) { var yy = y1 - gh * j / hd; c.moveTo(x0, yy); c.lineTo(px + pw, yy); }
     for (i = 0; x1 - i * div * pps >= x0 - .5; i++) { c.moveTo(x1 - i * div * pps, y0); c.lineTo(x1 - i * div * pps, y1); }
@@ -421,7 +424,7 @@
     c.save(); c.beginPath(); c.rect(x0, y0 - 1, gw + 1, gh + 2); c.clip(); c.lineJoin = "round"; c.lineWidth = 1.2;
     if (last) for (var si = n - 1; si >= 0; si--) {
       var s = series[si], on = false; c.strokeStyle = col[si]; c.beginPath();
-      for (var q = buf.length - 1; q >= 0; q--) { var vq = buf[q].v[si]; if (!isFinite(vq)) { on = false; continue; } var X = xT(buf[q].t), Y = yOf(s, vq); if (on) c.lineTo(X, Y); else c.moveTo(X, Y); on = true; if (tEnd - buf[q].t > SPAN) break; }
+      for (var q = buf.length - 1; q >= 0; q--) { var vq = buf[q].v[si]; if (!isFinite(vq) && !s[6]) { on = false; continue; } var X = xT(buf[q].t), Y = yOf(s, vq); if (on) c.lineTo(X, Y); else c.moveTo(X, Y); on = true; if (tEnd - buf[q].t > SPAN) break; }
       c.stroke();
     }
     c.restore();
@@ -437,8 +440,8 @@
     var W = cv.clientWidth * 2, H = cv.clientHeight * 2;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     if (window.PPPut && PPPut.same(cv, ["trd", W, H, document.documentElement.getAttribute("data-plang"), hist.length, hist[0], hist[hist.length - 1], series.map(function (q) { return [q.label, q.color, q.lo, q.hi, q.max, q.unit].join(); }).join(";")])) return;
-    var rows = series.map(function (q, i) { return [i, q.label || "", q.lo != null ? q.lo : 0, q.hi != null ? q.hi : q.max != null ? q.max : 100, q.color, q.unit || ""]; });
-    paper(cv, rows, hist.map(function (p) { return { t: p[tk || "t"], v: series.map(function (q) { var v = q.get(p); return typeof v === "number" ? v : NaN; }) }; }), span || 900);
+    var rows = series.map(function (q, i) { return [i, q.label || "", q.lo != null ? q.lo : 0, q.hi != null ? q.hi : q.max != null ? q.max : 100, q.color, q.unit || "", !!q.inv]; });
+    paper(cv, rows, hist.map(function (p) { return { t: p[tk || "t"], v: series.map(function (q) { var v = q.get(p); return typeof v === "number" ? v : q.inv ? Infinity : NaN; }) }; }), span || 900);
   }
   /* 弁の駆動部の盤 (配管操作の右の盤。全号機): 過トルクで止まった電動弁の復帰と、現場員の手動ハンドル。
    * 現場員のボタンは実際の盤に無い物なので出さず、設定の窓から押す(js/train-ctl.js。2026-12-26 ユーザーの指示)。

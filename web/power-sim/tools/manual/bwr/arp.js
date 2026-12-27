@@ -73,7 +73,7 @@ module.exports = (D) => {
     "EOP-BWR-00、EOP-BWR-04");
 
   return {
-    key: "alarm", kind: "alarm", no: "ARP-BWR", rev: 0, name: "警報処置手順書", docs, noList: true,
+    key: "alarm", kind: "alarm", no: "ARP-BWR", rev: 1, name: "警報処置手順書", docs, noList: true,
     front: [
       h("手順書の使い方"),
       L(["警報窓が点滅したら「確認」（63-01）を押し、下の表で文書を選ぶ。",
@@ -82,6 +82,6 @@ module.exports = (D) => {
         "警報の原因が分かっている操作（起動・停止の途中など）でも、設定値と自動動作を確かめる。"]),
       h("警報窓（63-01）と文書"), map(),
     ],
-    history: [["0", "2026-12-23", "新規制定"]],
+    history: [["1", "2026-12-27", "操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。"], ["0", "2026-12-23", "新規制定"]],
   };
 };

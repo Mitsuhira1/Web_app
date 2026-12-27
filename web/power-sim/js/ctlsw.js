@@ -59,6 +59,10 @@
   }
 
   // ---------- 回す切替スイッチ ----------
+  // 断られた(注意音が鳴った)操作では回らない(2026-12-27 ユーザーの指摘「ピピピってなっても回せてしまう」)。元のボタンを先に押し、WAIT の間に断られなければ回す
+  var denyAt = -1e9, WAIT = 25;
+  window.addEventListener("pps-deny", function () { denyAt = performance.now(); });
+  function shut(b) { return b.disabled || b.classList.contains("nogo") || b.getAttribute("aria-disabled") === "true"; }
   function sel(btns, opt) {
     opt = opt || {}; btns = btns.filter(Boolean); if (btns.length < 2) return null;
     var n = btns.length, span = opt.span || (n === 2 ? 90 : n === 3 ? 110 : n === 4 ? 150 : 180);
@@ -81,7 +85,7 @@
     var hits = labels.map(function (t, i) {
       var hb = el("button", "pps-hit pl"); hb.type = "button";
       hb.appendChild(el("span", "", t));
-      hb.addEventListener("click", function () { if (opt.step) go(i); else goNext(); });   // 名前を押しても、つまみを押しても、同じく次へ巡回する(step の時は、押した名前の位置へ回す)
+      hb.addEventListener("click", function () { go(i); });   // 押した名前の位置へ回す(2026-12-27 ユーザー「動作が怪しい」。前は名前を押しても次へ巡回していた)
       host.appendChild(hb); return hb;
     });
     var CY = 42, RING = 24;
@@ -145,13 +149,12 @@
     if (window.ResizeObserver) new ResizeObserver(relayout).observe(host);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
     new MutationObserver(function () { layout(); }).observe(host, { subtree: true, characterData: true, childList: true });
-    // つまみ: 押すと次の位置へ巡回する(端まで行ったら反対の端へ回る)。名前を押しても同じ。
-    // opt.step: 巡回しない(左半分=左へ 1 つ、右半分=右へ 1 つ。端で止まる)。原子炉モードスイッチなど、反対の端へ回ると困る物
+    // つまみ: 左半分を押すと左へ 1 つ、右半分を押すと右へ 1 つ回る。端で止まり、反対の端へは回らない(実物の切替スイッチと同じ。2026-12-27)
     var swTitle = opt.label || (btns[0] && btns[0].parentElement && btns[0].parentElement.previousElementSibling && btns[0].parentElement.previousElementSibling.textContent ? btns[0].parentElement.previousElementSibling.textContent.trim() : labels.join("/"));
     var kl = el("button", "pps-hit kl"), kr = el("button", "pps-hit kr"); kl.type = kr.type = "button";
-    kl.setAttribute("aria-label", swTitle + (opt.step ? " 左へ" : " 次へ")); kr.setAttribute("aria-label", swTitle + (opt.step ? " 右へ" : " 次へ"));
-    kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } if (opt.step) { if (pos > 0) go(pos - 1); } else goNext(); });
-    kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } if (opt.step) { if (pos < n - 1) go(pos + 1); } else goNext(); });
+    kl.setAttribute("aria-label", swTitle + " 左へ"); kr.setAttribute("aria-label", swTitle + " 右へ");
+    kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } turn(-1); });
+    kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } turn(1); });
     // つまみをつかんで左右にドラッグしても回る(1 目 = 44px)。実物の切替スイッチと同じく、ドラッグ中も
     // つまみは目盛の位置にピタッと留まり続け、隣の目盛へ移るのは目盛間の 85% まで明確に引いた時だけ
     // (戻る時も同じだけ引かないと戻らない)。離した時は、目に見えている目盛そのものに止まる。
@@ -164,22 +167,23 @@
       k.addEventListener("pointermove", function (e) {
         if (!drag) return;
         var dx = e.clientX - drag.x;
-        if (!drag.moved && Math.abs(dx) < 3) return;   // 3px まではクリック(巡回)として扱う
+        if (!drag.moved && Math.abs(dx) < 3) return;   // 3px まではクリックとして扱う
         drag.moved = true;
         var stepA = span / (n - 1), gain = stepA / 44;
         var a = Math.max(ang(0), Math.min(ang(n - 1), ang(drag.p0) + dx * gain));
         var cand = Math.max(0, Math.min(n - 1, Math.round((a + span / 2) / stepA)));
         var was = drag.shown;
-        if (cand > drag.shown && a > ang(drag.shown) + stepA * 0.85 && !btns[cand].disabled) drag.shown = cand;        // 目盛間の 85% を越えたら隣へ
-        else if (cand < drag.shown && a < ang(drag.shown) - stepA * 0.85 && !btns[cand].disabled) drag.shown = cand;   // 戻る時も同じだけ越えないと戻らない(境目で震えない)
+        if (cand > drag.shown && a > ang(drag.shown) + stepA * 0.85 && !shut(btns[cand])) drag.shown = cand;        // 目盛間の 85% を越えたら隣へ
+        else if (cand < drag.shown && a < ang(drag.shown) - stepA * 0.85 && !shut(btns[cand])) drag.shown = cand;   // 戻る時も同じだけ越えないと戻らない(境目で震えない)
         // 目盛の手前までは、つまみは指より少し遅れて(目盛の戻す力に逆らって)回り、越えると次の目盛へ勝手に入る(加速して「ガチャッ」)
+        drag.bad = cand !== drag.shown && shut(btns[cand]);
         if (drag.shown !== was) animTo(ang(drag.shown), true);
         else if (!raf) { var off = Math.max(-stepA * 0.3, Math.min(stepA * 0.3, (a - ang(drag.shown)) * 0.3)); cur = ang(drag.shown) + off; draw(); }
       });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { k.addEventListener(ev, function () {
         if (!drag) return;
-        var wasMoved = drag.moved, ni = drag.shown; drag = null;
-        if (wasMoved) { k.__skip = true; if (ni !== pos && !btns[ni].disabled) { pos = ni; animTo(ang(ni), false); btns[ni].click(); } else animTo(ang(pos), false); }   // 目盛へはドラッグ中に入って鳴っている
+        var wasMoved = drag.moved, ni = drag.shown, bad = drag.bad; drag = null;
+        if (wasMoved) { k.__skip = true; if (ni !== pos && !shut(btns[ni])) press(ni, true); else { animTo(ang(pos), false); if (bad) deny(); } }   // 目盛へはドラッグ中に入って鳴っている
       }); });
     });
     host.appendChild(kl); host.appendChild(kr);
@@ -220,9 +224,20 @@
     }
     function deny() { if (window.PPSSound && PPSSound.caution) PPSSound.caution(); }   // どの位置へも回せない時は注意音(2026-12-26)
     function show(i, sound) { if (i === pos || i < 0) return; pos = i; animTo(ang(i), sound); }
-    function sync() { for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
-    function go(i) { if (i === pos) return; if (btns[i].disabled) { deny(); return; } show(i, true); btns[i].click(); }   // 使えない位置(鎖錠)へは回らない
-    function goNext() { for (var s = 1; s < n; s++) { var i = (pos + s) % n; if (!btns[i].disabled) { go(i); return; } } deny(); }   // クリックは巡回(端から反対の端へ)。使えない位置は飛ばす
+    // 元のボタンを押し、断られたら今の位置のまま(手で回した後なら元の位置へ戻る)。参加者(マルチ)はホストの盤で決まるので、しばらく待っても点く所が変わらなければ戻る
+    var pend = null;
+    function press(i, dragged) {
+      var p = pend = { i: i, was: pos }, t0 = performance.now(), l0 = litAt(); btns[i].click();
+      setTimeout(function () {
+        if (denyAt >= t0) { pend = null; animTo(ang(pos), dragged); return; }
+        if (pend === p) { pend = null; if (dragged) { pos = i; animTo(ang(i), false); } else show(i, true); }
+        if (window.PPSHooks && PPSHooks.isGuest && PPSHooks.isGuest()) setTimeout(function () { if (pos === i && l0 >= 0 && l0 !== i && litAt() === l0 && !bl(btns[i])) show(l0, true); }, 2500);
+      }, WAIT);
+    }
+    function litAt() { for (var i = 0; i < n; i++) if (lit(btns[i])) return i; return -1; }
+    function sync() { if (pend) { if (litAt() !== pend.i) return; var pi = pend.i; pend = null; show(pi, true); return; } for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
+    function go(i) { if (i === pos) return; if (shut(btns[i])) { deny(); return; } press(i, false); }   // 使えない位置(鎖錠)へは回らない
+    function turn(d) { for (var i = pos + d; i >= 0 && i < n; i += d) if (!shut(btns[i])) { go(i); return; } if (pos + d >= 0 && pos + d < n) deny(); }   // 使えない位置は飛ばす。端では動かない。回せる位置が無ければ注意音
     btns[0].parentNode.insertBefore(host, btns[0]);
     btns.forEach(hide);
     sync(); watch(btns, sync); relayout();

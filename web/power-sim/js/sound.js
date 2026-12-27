@@ -497,14 +497,16 @@
     alarms(want);
     var nM = 0; for (var i = 0; i < 8; i++) if (cur.run['mcp' + i]) nM++;
     var rpm = bs && bs.tb ? bs.tb.rpm || 0 : 0, mw = s.electricMW || 0;
-    loop('machine_room_loop', 0.1);
     var nO = 0; Object.keys(cur.run).forEach(function (k) { if (k !== 'dsl' && k !== 'dslBrk' && !/^mcp/.test(k) && cur.run[k]) nO++; });
     loop('fan_high_loop', 0.12 * Math.sqrt(nM), { tau: 1.5 });
     loop('fan_low_loop', Math.min(0.3, 0.08 * Math.sqrt(nO)), { tau: 1.5 });
-    loop('generator_loop', 0.2 * Math.min(1, rpm / 3000));
+    // 場内の音は、回っている機器がある分だけ(2026-12-27 ユーザーの指摘「冷態でタービンの環境音が鳴るのはおかしい」。前は止まっていても鳴っていた)
+    var rf1 = Math.min(1, rpm / 3000);
+    loop('machine_room_loop', 0.1 * Math.min(1, Math.max(rf1, (nM + nO) / 6)), { tau: 1.5 });
+    loop('generator_loop', 0.2 * rf1);
     loop('transformer_loop', cur.brk ? 0.08 + 0.1 * Math.min(1, mw / 1000) : 0);
-    loop('water_room_loop', info.view === 'feed' ? 0.16 : 0);
-    loop('machine_cycle_loop', info.turb ? 0.12 : 0);
+    loop('water_room_loop', info.view === 'feed' ? 0.16 * Math.min(1, nO / 3) : 0);
+    loop('machine_cycle_loop', info.turb ? 0.12 * rf1 : 0);
     prev = cur;
   }
 
@@ -606,15 +608,17 @@
     alarms(want);
     // 背景の音
     var rpmN = { steam: 3000, gtcc: 3000, pwr: 1800, hydro: 360, bn800: 3000, candu6: 1800, vver1200: 3000, gthtr300: 3600 }[PLANT] || 1500;
-    // PWR・BWR の計算は回転数を持たないので、タービンが止まっていなければ定格で回っているとする(音は 0.4 秒かけて変わる)
-    var rf = cur.hasRpm ? Math.min(1, cur.rpm / rpmN) : (cur.tripped ? 0 : 1), mwN = { pwr: 1150, bwr: 1100, steam: 600, gtcc: 840, hydro: 1950, bn800: 880, candu6: 728, vver1200: 1200, gthtr300: 275 }[PLANT] || 1000;
-    loop('machine_room_loop', 0.1);
+    // PWR・BWR の計算は回転数を持たないので、補機の計算(bop.tb.rpm、盤の回転数の窓と同じ値)を見る
+    var tbr = null; try { tbr = typeof bop !== 'undefined' && bop && bop.tb && typeof bop.tb.rpm === 'number' ? bop.tb.rpm : null; } catch (e) {}
+    if (PLANT === 'bwr') rpmN = 1800;
+    var rf = cur.hasRpm ? Math.min(1, cur.rpm / rpmN) : tbr !== null ? Math.min(1, tbr / rpmN) : (cur.tripped ? 0 : 1), mwN = { pwr: 1150, bwr: 1100, steam: 600, gtcc: 840, hydro: 1950, bn800: 880, candu6: 728, vver1200: 1200, gthtr300: 275 }[PLANT] || 1000;
+    loop('machine_room_loop', 0.1 * Math.min(1, Math.max(rf, cur.nRun / 6)), { tau: 1.5 });
     loop('fan_high_loop', Math.min(0.3, 0.06 * Math.sqrt(cur.nRun)), { tau: 1.5 });
     loop('generator_loop', 0.2 * rf);
     loop('transformer_loop', cur.brk ? 0.08 + 0.1 * Math.min(1, cur.mw / mwN) : 0);
     if (PLANT === 'gtcc' || PLANT === 'gthtr300') loop('fan_low_loop', 0.22 * rf, { rate: 0.6 + 0.8 * rf, tau: 1.0 });            // ガスタービンの吸気・圧縮機
     if (PLANT === 'steam') loop('boiler_burn', cur.burning ? 0.13 : 0, { tau: 1.5 });              // ボイラの燃焼音
-    if (PLANT === 'hydro') loop('water_room_loop', 0.08 + 0.16 * Math.min(1, cur.mw / mwN));             // 水車・水路の水
+    if (PLANT === 'hydro') loop('water_room_loop', 0.24 * Math.min(1, Math.sqrt(Math.abs(cur.mw) / mwN)));             // 水車・水路の水
     gprev = cur;
   }
   if (PLANT !== 'rbmk') {
@@ -680,7 +684,7 @@
     // js/instr-sound.js(計数音・記録計)が使う: 音を出せる時だけ返す。simState は今の計算の状態
     bus: function () { return ready() ? { ctx: ctx, out: master } : null; }, simState: function () { return PLANT === 'rbmk' ? rbState : gsim && gsim.getState(); }, log: log,
     update: update,
-    caution: function () { one(pick('beep', BEEP), 0.5); },          // 押した操作ができない時
+    caution: function () { one(pick('beep', BEEP), 0.5); window.dispatchEvent(new Event('pps-deny')); },   // 押した操作ができない時。pps-deny は切替スイッチを回さないため(js/ctlsw.js)
     test: almTest,        // 警報の試験(本番と同じ道・同じ大きさ)
     beep: function () {                                                // 配管操作の盤の弁の四角を押した時の「ピッ」
       var c = audio(); if (!c || !ready()) return;
@@ -693,8 +697,10 @@
     dev: function (kind, on) { if (kind !== 'motor' || !ready()) return; if (on) gPendStart = gprev ? gprev.t : 0; else gPendStop = gprev ? gprev.t : 0; devSound(on); },
     click: function () { unlock(); mclick(false); },
     sw: function (g) { unlock(); if (ready()) swPlay(pick('swr', SWR), g); },   // 切替スイッチ・ピストル形のつまみが止まる所へ入った時の「ガチャッ」(js/ctlsw.js)
+    push: function () { if (ready()) swPlay(pick('sw', SWB)); },   // ほかの人が押ボタンを押した時(js/multiplayer.js)
     unlock: unlock,   // メニューの「起動」を押した時に、メニューから呼ぶ(js/play-host.js。盤の中をクリックしなくても音が出るように)
     cover: cover, dg: dgSet,
+    __loops: function () { var o = {}; Object.keys(loops).forEach(function (k) { if (loops[k].want > 0) o[k] = loops[k].want; }); return o; },   // 点検用: いま鳴っている続きの音と大きさ
     level: function () { return level; }, setLevel: setLevel, physical: physical
   };
   window.PPSSound = api;

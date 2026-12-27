@@ -308,7 +308,7 @@
   }
 
   /* ---------- 操作を起こす(ホスト) ---------- */
-  var EV = { click: 1, pd: 1, pu: 1, pl: 1, pc: 1 };
+  var EV = { click: 1, pd: 1, pu: 1, pl: 1, pc: 1, tap: 1 };   // tap = 設定器の 1 回押し(押す+離すを 1 度に起こす。通信の遅れで押しっぱなしにならない)
   var VOP = { open: 1, stop: 1, close: 1, crew: 1, reset: 1 };
   function cmdFor(el, ev, detail) {
     if (el && el.hasAttribute("data-vcmd")) {
@@ -356,6 +356,7 @@
     var el = resolve(cmd.path);
     if (!el) return false;
     var opt = { bubbles: cmd.ev !== "pl", cancelable: true, composed: true, view: window, pointerId: 7, pointerType: "mouse", isPrimary: true, button: 0 };
+    if (cmd.ev === "tap") { opt.buttons = 1; el.dispatchEvent(new PointerEvent("pointerdown", opt)); opt.buttons = 0; el.dispatchEvent(new PointerEvent("pointerup", opt)); return !el.disabled; }
     if (cmd.ev === "pd") { opt.buttons = 1; el.dispatchEvent(new PointerEvent("pointerdown", opt)); return false; }
     if (cmd.ev === "pu") { opt.buttons = 0; el.dispatchEvent(new PointerEvent("pointerup", opt)); return false; }
     if (cmd.ev === "pl") { el.dispatchEvent(new PointerEvent("pointerleave", opt)); return false; }
@@ -391,7 +392,7 @@
     noteAck: function () {}, noteAckAll: function () {},
     noteAckEl: noteAck,
     // multiplayer.js が盤のボタンの操作を送る時に使う
-    control: control, controls: controls, cmdFor: cmdFor, rolesFor: rolesFor, describe: describe,
+    control: control, controls: controls, cmdFor: cmdFor, rolesFor: rolesFor, describe: describe, elOf: function (c) { return resolve(c.path); },
     icList: icList, icName: icName,
     roleName: function (r, short) { var n = C.roles[r]; return n ? n[short ? 1 : 0] : null; }
   };

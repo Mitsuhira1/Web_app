@@ -45,7 +45,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   <div class="sb-center">
     <span class="sb-lab" id="scaleLab">模擬速度</span>
     <div class="sb-rates">
-      <button data-scale="0">停止</button><button data-scale="1" class="sel">×1</button><button data-scale="5">×5</button><button data-scale="20">×20</button>
+      <button data-scale="0">停止</button><button data-scale="1" class="sel">×1</button><button data-scale="5">×5</button><button data-scale="20">×20</button><button data-scale="100">×100</button>
     </div>
   </div>
   <div class="sb-right">
@@ -582,8 +582,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
       </div>
       <div class="col">
         <div class="panel rep-panel" style="flex:1;min-height:0;overflow:hidden">
-          <div class="pttl"><span class="mp">現場報告</span> <span class="tagplate">64-01</span><button id="repReq" style="margin-left:auto" data-act="work-req-0" class="nogo" aria-disabled="true">作業 依頼</button></div>
-          <div class="repbar"><span class="repbar-t">対象:</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div>
+          <div class="pttl"><span class="mp">現場報告</span> <span class="tagplate">64-01</span></div>
+          <div class="reprow" data-u="*"><div class="repbar"><span class="repbar-t">対象</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div><div class="pps-cells"><div><span class="lab">作業</span><span class="brow"><button id="repReq" data-act="work-req-0" class="nogo" aria-disabled="true">依頼</button></span></div></div></div>
           <div class="logholder"><div class="logsheet">
             <div class="loghead">
               <div class="logtitle"><span>現場機器異常連絡票（運転日誌）</span><span class="logform">様式 保-64-01</span></div>
@@ -606,7 +606,8 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="kv"><span class="lab" data-en="REGEN / MU" data-ru="РЕГЕН / ПОДП.">浄化 再生・補給水</span><span class="dig w150 yenw"><span class="yen" data-nolang>¥</span><span data-v="mRegen">0</span></span></div>
           <i class="kvsep"></i><div class="kv"><span class="lab" style="font-weight:700">残高</span><span class="dig w150 yenw"><span class="yen" data-nolang>¥</span><span data-v="mBal">0</span></span></div></div>
         </div>
-        <div class="panel" style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column"><div class="pttl"><span class="mp">警報履歴</span> <span class="tagplate">12-02</span><span style="margin-left:auto"></span><button data-act="ack" data-lens="ye">確認</button></div>
+        <div class="panel" style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column"><div class="pttl"><span class="mp">警報履歴</span> <span class="tagplate">12-02</span></div>
+<div class="reprow ackrow" data-u="*"><div class="pps-cells"><div><span class="lab">警報</span><span class="brow"><button data-act="ack" data-lens="ye">確認</button></span></div></div></div>
           <div class="almhist-wrap"><table class="alm"><thead><tr><th>時刻</th><th>タグ</th><th>状態</th></tr></thead><tbody class="almBody"></tbody></table></div>
         </div>
       </div>
@@ -683,6 +684,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="js/trouble-ui.js"></script>
 <script src="js/snap-delta.js"></script>
 <script src="js/multiplayer.js"></script>
+<script src="js/fresh.js"></script>
 <script src="js/win7win.js"></script>
 <script src="js/bezel.js"></script>
 <script src="js/needle.js"></script>

@@ -178,5 +178,8 @@
 "系統盤の配管操作（弁、暖管、ポンプの保護、計装空気）と画面の写真を、新しい盤に合わせた。": "Matched piping operation on the system panel (valves, warm-up, pump protection, instrument air) and the screen pictures to the new panels.",
 "画面の写真を、今の盤に合わせて改めた。": "Screen photographs retaken on the present panels.",
 "画面の写真を、今の盤に合わせて改めた。盤の構成の表とタブの名前を、今の盤に合わせた。": "Screen photographs retaken on the present panels. The table of panels and the tab names match the present panels.",
-"盤のタブの名前を、今の盤に合わせた。": "Tab names match the present panels."
+"盤のタブの名前を、今の盤に合わせた。": "Tab names match the present panels.",
+"（　）の中は、操作や確認をする場所で、「タブ › 欄」の順に書いてある。「系統盤 › 〇〇」は、系統盤のタブで「〇〇」を押すと出る図。弁は、図の弁を押して動かす。": "The text in parentheses is where to operate or check, written as TAB › SECTION. For the system panel, it is the page button to press on that tab. Press a valve in the diagram to operate it.",
+"操作する場所": "Where to Operate",
+"暖管": "Warm-up"
 }

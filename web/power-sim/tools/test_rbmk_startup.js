@@ -176,7 +176,7 @@ for (const IC of ['cold_shutdown', 'hot_standby']) {
   }
   function prep(xe) {
     const sim = E.createSimulator('rbmk1000', 'cold_shutdown');
-    sim.xenon = xe; sim.setPumpsRunning(4); sim.setCountTime(100);
+    sim.xenon = xe; sim.setPumpsRunning(4); sim.setCountTime(100); sim.setStartupMode(true);   // 手順: 物理起動「入」
     for (let i = 0; i < 400; i++) sim.step(1, 1);
     return sim;
   }
@@ -196,7 +196,7 @@ for (const IC of ['cold_shutdown', 'hot_standby']) {
 
 // ---- 保持点と自動の許可 ----
 {
-  const sim = E.createSimulator('rbmk1000', 'cold_shutdown'); sim.setPumpsRunning(4); for (let i = 0; i < 400; i++) sim.step(1, 1);
+  const sim = E.createSimulator('rbmk1000', 'cold_shutdown'); ok(!sim.getState().startup.on, '冷態停止では物理起動は切で始まる'); sim.setStartupMode(true); sim.setPumpsRunning(4); for (let i = 0; i < 400; i++) sim.step(1, 1);
   sim.commandRods(0.70, 'ALL');
   let holdAt = null, holdLv = null, released = null;
   for (let t = 0; t < 1500 && released == null; t++) {

@@ -67,7 +67,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       const c = document.querySelector("#mpCursors .mp-cur"); if (!c) return null;
       const layer = document.querySelector("#mpCursors"), lr = layer.getBoundingClientRect(), sc = lr.width / layer.offsetWidth;
       const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(c.style.transform); if (!m) return null;
-      return { x: lr.left + (+m[1]) * sc, y: lr.top + (+m[2]) * sc, vw: c.querySelector(".vw").textContent };
+      return { x: lr.left + (+m[1]) * sc, y: lr.top + (+m[2]) * sc, vw: (c.querySelector(".vw") || {}).textContent };
     });
     const pathOf = sel => host.evaluate(sel => { const e = document.querySelector(sel); const segs = []; let x = e; while (x && !x.id) { segs.unshift([...x.parentElement.children].indexOf(x) + "." + x.tagName.toLowerCase()); x = x.parentElement; } return x.id + (segs.length ? "|" + segs.join("|") : ""); }, sel);
     const target = await pathOf("[data-t-pick]"), outer = await pathOf("[data-t-out]");
