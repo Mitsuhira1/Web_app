@@ -10,7 +10,7 @@
   RS.confItems = [
     ['音', [['音量', 'vol', [[0, '切'], [1, '小'], [2, '中'], [3, '大']]], ['操作音', 'click', on], ['列車無線の呼出音', 'radio', on], ['警報音', 'alarm', on]]],
     ['画面', [['着任した時の左の画面', 'm1', tab], ['着任した時の右の画面', 'm2', tab], ['全画面で着任する', 'full', on]]],
-    ['起きる障害', [['信号・転てつ器・伝送の故障', 'off.equip', on], ['車両故障', 'off.train', on], ['急病のお客さま', 'off.sick', on], ['線路内立入り', 'off.intrude', on], ['人身事故', 'off.body', on], ['強風', 'off.wind', on]]]
+    ['起きる障害', [['信号・転てつ器・伝送の故障', 'off.equip', on], ['車両故障', 'off.train', on], ['急病のお客さま', 'off.sick', on], ['線路内立入り', 'off.intrude', on], ['人身事故', 'off.body', on], ['強風', 'off.wind', on], ['地震（新幹線）', 'off.quake', on]]]
   ];
   RS.getConf = function (k) { return k.slice(0, 4) === 'off.' ? (c.off[k.slice(4)] ? 0 : 1) : c[k]; };
   RS.setConf = function (k, v) { if (k.slice(0, 4) === 'off.') { if (v) delete c.off[k.slice(4)]; else c.off[k.slice(4)] = 1; } else c[k] = v; RS.saveConf(); };

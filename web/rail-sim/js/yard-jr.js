@@ -13,7 +13,7 @@
     var self = this, g = w.g, S = w.L.stations, ST = w.L.shape, cur = null, head = D.html(host, 'div', 'tt'), low = D.html(host, 'div', 'yj'), dia = D.html(low, 'div', 'ydia'), box = D.html(low, 'div', 'mbox'), up = null, pick = null, exit = null, mode = '設定';
     var tabs = D.html(head, 'span', 'st'); S.forEach(function (s) { if (s.inter) { var b = D.html(tabs, 'button', '', s.name); b.onclick = function () { act.click(); self.show(s.i); }; b.dataset.i = s.i; } });
     var md = {}, mr = D.html(box, 'div', 'keys m3'); [['PRC', 'PRC'], ['C', '中央'], ['駅', '駅']].forEach(function (q) { md[q[0]] = D.html(mr, 'button', '', q[1]); md[q[0]].onclick = function () { act.click(); var b = w.setMode(cur, q[0]); msg.textContent = b || ''; if (b) act.deny(); self.render(); }; });
-    var F = {}; ['発点', '着点', '信号機'].forEach(function (n) { D.html(box, 'label', '', n); F[n] = D.html(box, 'output'); });
+    var F = {}; ['発点', '着点', '信号機'].forEach(function (n) { D.html(box, 'label', '', n === '信号機' && w.L.atc ? '進路' : n); F[n] = D.html(box, 'output'); });
     var keys = D.html(box, 'div', 'keys'), K = {}; ['設定', '解除', 'クリア', '実行'].forEach(function (n) { K[n] = D.html(keys, 'button', '', n); K[n].onclick = function () { act.click(); if (n === '実行') run(); else if (n === 'クリア') { pick = exit = null; msg.textContent = ''; } else mode = n; mark(); }; }); var msg = D.html(box, 'div', 'msg');
     function sigFor(q, x) { return q.filter(function (s) { return g.routes[s.id + '-' + x]; })[0]; }
     function run() {
@@ -44,8 +44,8 @@
       var ext = function (a, b, y, e) { var q = el(gL, 'path', { d: 'M' + a + ' ' + y + 'H' + b, fill: 'none', 'stroke-width': 4, stroke: '#f2f3f4' }); PL.line([[a, y], [b, y]]); return q; };
       // 番線の枠。中に列車番号と遅延時分
       Object.keys(geo).forEach(function (id) {
-        var e = g.edges[id], q = geo[id]; if (!e.trk) return; var yd = e.yard !== undefined, a = q[0][0], b = q[q.length - 1][0], y = q[0][1], dig = /^\d+$/.test(e.trk), n0 = yd ? Math.min(b - a - PS - 8, 96) : pw - 2 * PS - 16, x = yd ? (pp.some(function (z) { return z[0].node === e.b; }) ? a + 3 : b - n0 - 3) : (a + b) / 2 - n0 / 2, m = el(gM, 'g', { class: 'mb trk' }), tw = yd ? 0 : dig ? 18 : e.trk.length * 11 + 6;
-        el(m, 'rect', { x: x, y: y - 9, width: n0, height: 18 }); if (yd) { var ty = y < 26 ? y + 10 : y - 23; txt(m, x, ty + 10.5, e.trk, '#fff', 11.5, 'start'); PL.add(x, ty, e.trk.length * 11.5, 13); } else { el(m, 'rect', { x: x + 1, y: y - 8, width: tw, height: 16, class: 'n' }); txt(m, x + 1 + tw / 2, y + 4.3, e.trk, '#fff', 11.5); } PL.add(x, y - 9, n0, 18);
+        var e = g.edges[id], q = geo[id]; if (!e.trk) return; var yd = e.yard !== undefined, a = q[0][0], b = q[q.length - 1][0], y = q[0][1], dig = /^\d+$/.test(e.trk), n0 = yd ? Math.min(b - a - PS - 8, 96) : pw - 2 * PS - 16, x = yd ? (pp.some(function (z) { return z[0].node === e.b; }) ? a + 3 : b - n0 - 3) : (a + b) / 2 - n0 / 2, m = el(gM, 'g', { class: 'mb trk' }), out = yd && !w.L.atc, tw = out ? 0 : dig ? 18 : e.trk.length * 11 + 6;
+        el(m, 'rect', { x: x, y: y - 9, width: n0, height: 18 }); if (out) { var ty = y < 26 ? y + 10 : y - 23; txt(m, x, ty + 10.5, e.trk, '#fff', 11.5, 'start'); PL.add(x, ty, e.trk.length * 11.5, 13); } else { el(m, 'rect', { x: x + 1, y: y - 8, width: tw, height: 16, class: 'n' }); txt(m, x + 1 + tw / 2, y + 4.3, e.trk, '#fff', 11.5); } PL.add(x, y - 9, n0, 18);
         var z = slot[id] = { m: m, a: num(m, x + n0 - (n0 - tw) * .365, y + 5.3, '#35cdf6'), b: num(m, x + n0 - 4, y + 5.3, '#ffec3a'), no: null }; outs.push({ x: id, m: m });
         m.onclick = function (ev) { act.click(); if (z.no && !(pick && sigFor(pick, id))) return act.train(z.no, ev); goal(id); };
       });
@@ -68,7 +68,7 @@
     this.render = function () {
       if (!up) return; var i = up.i, st = D.states(w), k, dead = !w.ctc[i], put = {}; for (k in up.lines) { var c = st[k]; set(up.lines[k], 'stroke', { n: '#f2f3f4', x: '#7d8186', y: '#ffe23c', r: '#ff2a2a', g: '#62666d' }[c] || '#f2f3f4'); D.under(up.lines[k], c === 'x'); set(up.lines[k], 'stroke-width', c === 'r' ? 5.5 : 4); }
       for (k in md) md[k].classList.toggle('on', w.mode[i] === k);
-      up.sig.forEach(function (s) { var a = s.q.map(function (q) { return w.il.sig[q.id]; }), o = a.filter(function (z) { return z.aspect !== 'R'; })[0] || a.filter(function (z) { return z.route; })[0] || a[0]; set(s.c, 'fill', dead ? '#8d9096' : o.lampOut ? '#1c1d20' : LAMP[o.aspect]); set(s.m.t, '#', s.q[a.indexOf(o)].no); s.m.classList.toggle('set', !!o.route); });
+      up.sig.forEach(function (s) { var a = s.q.map(function (q) { return w.il.sig[q.id]; }), o = a.filter(function (z) { return z.aspect !== 'R'; })[0] || a.filter(function (z) { return z.route; })[0] || a[0]; set(s.c, 'fill', dead ? '#8d9096' : o.lampOut ? '#1c1d20' : w.L.atc && o.aspect !== 'R' ? LAMP.G : LAMP[o.aspect]); set(s.m.t, '#', s.q[a.indexOf(o)].no); s.m.classList.toggle('set', !!o.route); });
       var n = 0, busy = []; w.trains.forEach(function (t) {
         var e = t.head(), p = up.geo[e]; if (!p || dead) return; var l = D.late(t), no = t.trip.no; if (up.slot[e] && !put[e]) { put[e] = [no, l, t.fault || t.eb]; return; }
         var c = D.mid(p), q = no.length * 6.1 + 28, x = Math.min(Math.max(c[0], q / 2 + 2), up.W - q / 2 - 2), y = c[1], at = null, x0 = x;

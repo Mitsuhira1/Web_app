@@ -31,7 +31,7 @@
       if (a.used) { a.cancel = { t: d.lockT, kind: 'time' }; return; } // 列車が入った後: 列車で順に解錠。列車がいなければ時素
       // 場内=接近鎖錠(接近した列車がいる時だけ)、出発・入換=保留鎖錠(列車の有無によらない)
       // 通過する線の出発は、場内から続けて進路がかかっていて列車が近ければ、場内と同じ時素にする
-      var stick = d.kind !== 'home', t = d.lockT, h = d.pass && S.sig[d.pass], hr = h && h.route && S.act[h.route];
+      var stick = d.kind !== 'home' || (L.atc && !d.approach.length), t = d.lockT, h = d.pass && S.sig[d.pass], hr = h && h.route && S.act[h.route];
       if (hr && g.exits[hr.r.exit].edge === g.nodes[d.node][d.dir === 'R' ? 'L' : 'R'][0] && g.signals[d.pass].approach.concat(hr.r.tcs).some(occ)) t = g.signals[d.pass].lockT;
       if (s.cleared && (stick || d.approach.some(occ))) { a.cancel = { t: t, kind: 'approach' }; log('連動', id + (stick ? ' 保留鎖錠 ' : ' 接近鎖錠 ') + t + '秒'); }
       else release(a, true);
@@ -83,9 +83,9 @@
       for (var i = 0; i < 40; i++) {
         if (!first) {
           var b = bAt[node + dir];
-          if (b) { var dt = S.now - S.bound[b.id].last; return { clear: clear, next: dt < 70 ? 'R' : dt < 130 ? 'Y' : dt < 190 ? 'YG' : 'G' }; }
+          if (b) { var dt = S.now - S.bound[b.id].last; if (L.atc) return { clear: clear && dt > 110, next: 'G' }; return { clear: clear, next: dt < 70 ? 'R' : dt < 130 ? 'Y' : dt < 190 ? 'YG' : 'G' }; }
           var q = (g.sigAt[node + dir] || []).filter(function (z) { return z.kind !== 'shunt'; })[0];
-          if (q) return { clear: clear, next: aspect(q.id, memo, depth + 1) };
+          if (q) return { clear: clear, next: L.atc ? 'G' : aspect(q.id, memo, depth + 1) };
           if (g.sigAt[node + dir] || (from && (g.edges[from].plat !== undefined || g.edges[from].yard !== undefined))) return { clear: clear, next: 'R' };   // 入換信号機だけの番線の終わり
         }
         first = false;
@@ -108,7 +108,7 @@
         if (!Object.keys(r.pts).every(function (p) { return S.pt[p].pos === r.pts[p]; })) return 'R';
         if (d.kind === 'shunt') return memo[id] = 'S';
       }
-      var h = ahead(d, memo, depth); if (!h.clear) return 'R';
+      var h = ahead(d, memo, depth); if (!h.clear) return 'R'; if (L.atc) return memo[id] = 'G';   // 車内信号: 先が開いているかだけ
       var v = h.next === 'R' ? (r && r.yy ? 'YY' : 'Y') : (h.next === 'YY' || h.next === 'Y') ? 'YG' : 'G';
       return memo[id] = v;
     }

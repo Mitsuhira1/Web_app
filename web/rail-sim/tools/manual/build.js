@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-/* 取扱書を組む。 node tools/manual/build.js [--jr] [--html] [綴り...]   (綴り = om st op arp eop)。--jr は JR神戸線(docs/jr/ に書く)
+/* 取扱書を組む。 node tools/manual/build.js [--jr | --sanyo] [--html] [綴り...]   (綴り = om st op arp eop)。--jr は JR神戸線(docs/jr/ に書く)、--sanyo は山陽新幹線(docs/sanyo/)
  * 原稿は tools/manual/*.js、駅の配線図と進路表は facts.js が連動装置(js/)から作る。Chromium で高さを測って A4 の頁に割り、docs/html/<綴り>.html と docs/<綴り>.pdf を書く。
  * 組み方は発電所シミュレータの web/power-sim/tools/manual/build.js と同じ。
  * 要る物: playwright、fonttools+brotli(pyftsubset)、書体 Noto Serif CJK JP(apt: fonts-noto-cjk)。--html を付けると PDF を作らない。 */
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const { chromium } = require("playwright");
-const ROOT = path.resolve(__dirname, "../.."), MAIN = path.join(ROOT, "docs/html"), args = process.argv.slice(2), JR = args.includes("--jr"), DOCS = path.join(ROOT, JR ? "docs/jr" : "docs"), HTML = path.join(DOCS, "html"), REL = JR ? "../../html/" : "";
-if (JR) process.env.LINE = "jr"; fs.mkdirSync(HTML, { recursive: true });
+const ROOT = path.resolve(__dirname, "../.."), MAIN = path.join(ROOT, "docs/html"), args = process.argv.slice(2), SN = args.includes("--sanyo"), JR = args.includes("--jr") || SN, DOCS = path.join(ROOT, SN ? "docs/sanyo" : JR ? "docs/jr" : "docs"), HTML = path.join(DOCS, "html"), REL = JR ? "../../html/" : "";
+if (JR) process.env.LINE = SN ? "sanyo" : "jr"; fs.mkdirSync(HTML, { recursive: true });
 const htmlOnly = args.includes("--html"), only = args.filter(a => !a.startsWith("-"));
 
 // 紙面の決まった語
@@ -20,7 +20,7 @@ const W = {
 let bookFile = {};   // 文書番号 → 綴り(ほかの綴りの頁へのつなぎ)
 const LET = "abcdefghijklmnopqrstuvwxyz";
 const D = {
-  J: JR,
+  J: JR, SN,
   h: (t) => ({ k: "h", t }), h3: (t) => ({ k: "b", keep: 1, html: `<h3>${t}</h3>` }),
   p: (t) => ({ k: "b", html: `<div class="p">${t}</div>` }),
   L: (a) => ({ k: "b", html: `<ol class="k">${a.map((x, i) => `<li>(${i + 1})　${x}</li>`).join("")}</ol>` }),
@@ -188,7 +188,7 @@ function link(html, book) {
   }
   fs.unlinkSync(tmp);
   // 使う字だけの書体
-  const files = [MAIN, path.join(ROOT, "docs/jr/html")].filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d).filter(f => f.endsWith(".html") && !f.startsWith("_build")).map(f => path.join(d, f)));   // 書体は全部の路線で 1 つ
+  const files = [MAIN, path.join(ROOT, "docs/jr/html"), path.join(ROOT, "docs/sanyo/html")].filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d).filter(f => f.endsWith(".html") && !f.startsWith("_build")).map(f => path.join(d, f)));   // 書体は全部の路線で 1 つ
   const chars = new Set(); for (const f of files) for (const ch of fs.readFileSync(f, "utf8")) if (ch > "\u001f") chars.add(ch);
   for (let i = 0x20; i < 0x7f; i++) chars.add(String.fromCharCode(i));
   // 今の書体に入っている字は proc-chars.txt に書いてある。新しい字が無ければ書体を書き直さない(号機を 1 つ組むたびに共通の書体が変わらないように)

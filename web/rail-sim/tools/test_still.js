@@ -1,4 +1,4 @@
-/* 知らせの文が出る・消える、時間がたつ、で部品が動かないこと。web/ を 8400 番で出しておく。node tools/test_still.js [路線 0/1] */
+/* 知らせの文が出る・消える、時間がたつ、で部品が動かないこと。web/ を 8400 番で出しておく。node tools/test_still.js [路線 0/1/2] */
 const { chromium } = require('playwright');
 (async () => {
   const LINE = +process.argv[2] || 0, br = await chromium.launch(), p = await br.newPage({ viewport: { width: 1920, height: 1080 } }), out = new Set(); p.setDefaultTimeout(5000); let n = 0, seen = new Set(); p.on('pageerror', e => out.add('エラー ' + e.message));
@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const same = (a, b, w) => { n++; for (const k in a) if (b[k] && a[k].slice(0, 4).join() !== b[k].slice(0, 4).join()) out.add(w + ': ' + a[k][4] + ' ' + a[k].slice(0, 4) + ' → ' + b[k].slice(0, 4)); };
   const msgs = async w => { for (const [s, over] of await p.evaluate(() => [...document.querySelectorAll('.msg,.mm')].filter(e => e.textContent && e.offsetWidth).map(e => [e.textContent, e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1]))) { seen.add(s); if (over) out.add(w + ': 文が切れる ' + s); } };
   // 始めの画面: 路線を替えても、右の欄の部品が動かない(要素は作り直されるので、並び順で比べる)
-  const L = []; for (const k of [0, 1]) { await p.click(`[data-line="${k}"]`); await p.waitForTimeout(200); L.push(await p.evaluate(() => [...document.querySelectorAll('#f .bar button, #f h1, #f dl, #f .pick, #f .books, #f .go, #menu .net .tt')].map(e => { const b = e.getBoundingClientRect(); return [e.className || e.tagName, Math.round(b.left), Math.round(b.top), Math.round(b.width)].join(); }))); } L[0].forEach((q, i) => { if (q !== L[1][i]) out.add('始めの画面: ' + q + ' → ' + L[1][i]); });
+  const L = []; for (const k of [0, 1, 2]) { await p.click(`[data-line="${k}"]`); await p.waitForTimeout(200); L.push(await p.evaluate(() => [...document.querySelectorAll('#f .bar button, #f h1, #f dl, #f .pick, #f .books, #f .go, #menu .net .tt')].map(e => { const b = e.getBoundingClientRect(); return [e.className || e.tagName, Math.round(b.left), Math.round(b.top), Math.round(b.width)].join(); }))); } L[0].forEach((q, i) => { [1, 2].forEach(k => { if (q !== L[k][i]) out.add("始めの画面 " + k + ": " + q + " → " + L[k][i]); }); });
   await p.click(`[data-line="${LINE}"]`); await p.evaluate(() => RS.pick(8, 2)); await p.click('#f .go'); await p.waitForSelector('#m1 .bar', { timeout: 60000 }); await p.evaluate(() => { RS.hold(true); });
   const now = () => p.evaluate(() => RS.draw.now()), go = async t => { await p.click(`#m1 .bar button:text-is("${t}")`); await now(); };
   for (const t of ['在線・進路', '運転整理', '通告', '設備状態', 'ダイヤ']) {

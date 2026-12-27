@@ -22,7 +22,7 @@
   D.scale = function (s, x0, u, pw) { var a = s.pf[0], b = s.pf[1], f = function (x) { return x0 + (x < a ? x * u : x <= b ? a * u + (x - a) / (b - a) * pw : a * u + pw + (x - b) * u); }; f.w = (s.w - b + a) * u + pw; f.u = u; f.pw = pw; return f; };
   D.hm = function (t) { t = Math.floor(t); return String(Math.floor(t / 3600) % 24).padStart(2, '0') + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0'); };
   D.hms = function (t) { return D.hm(t) + ':' + String(Math.floor(t) % 60).padStart(2, '0'); };
-  D.fast = function (p) { return !/普通|回送|入換/.test(p.type); };
+  D.fast = function (p) { return !/普通|こだま|回送|入換/.test(p.type); };
   /* ダイヤの線の色。路線の決まり(rule.col)に種別が無い時は、速い列車=赤、普通=紺 */
   D.col = function (w, p, dead) { var c = (w.L.rule.col || {})[p.type.replace(/^.*(特急|こうのとり)$/, '特急')]; return c || (p.type === '回送' ? dead : D.fast(p) ? '#c0392b' : '#33415f'); };
   D.late = function (t) { return t.late >= 60 ? Math.floor(t.late / 60) : 0; };

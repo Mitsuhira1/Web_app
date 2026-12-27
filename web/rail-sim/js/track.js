@@ -106,7 +106,7 @@
     /* 接近鎖錠の範囲と解錠時素。場内は外方 3 閉塞(進行・減速・注意・停止の線区)まで、時素はその区間を最高速度で走る時分以上(10 秒きざみで切り上げ)。
      * 出発・入換は保留鎖錠(時素は layout の time)。根拠は REFERENCES.md */
     Object.keys(g.signals).forEach(function (sid) {
-      var s = g.signals[sid], back = s.dir === 'R' ? 'L' : 'R', n = s.node, a = [], sec = 0, want = s.kind === 'home' ? 3 : 1;
+      var s = g.signals[sid], back = s.dir === 'R' ? 'L' : 'R', n = s.node, a = [], sec = 0, want = s.kind === 'home' ? L.approach || 3 : 1;
       for (;;) {
         var e = g.nodes[n][back]; if (e.length !== 1) break; e = g.edges[e[0]]; if (!e.tc) break;
         if (a.indexOf(e.tc) < 0) { if (a.length >= want) break; a.push(e.tc); }
