@@ -249,7 +249,7 @@
   var A = U[u], M = A.build(); hops(M);
   host.classList.add("mm-wrap"); host.innerHTML = '<div class="mm" id="npMimic"></div>';
   var inner = host.firstChild; inner.innerHTML = M.html(); M.bind(inner);
-  function fit() { var cw = host.clientWidth, ch = host.clientHeight; if (!cw || !ch) return; var k = Math.min(cw / W, ch / H); inner.style.transform = "translate(" + Math.max(0, (cw - W * k) / 2).toFixed(1) + "px," + Math.max(0, (ch - H * k) / 2).toFixed(1) + "px) scale(" + k.toFixed(4) + ")"; }
+  function fit() { var cw = host.clientWidth, ch = host.clientHeight; if (!cw || !ch) return; var k = PPMimic.fitK(cw, ch, W, H); inner.style.transform = "translate(" + Math.max(0, (cw - W * k) / 2).toFixed(1) + "px," + Math.max(0, (ch - H * k) / 2).toFixed(1) + "px) scale(" + k.toFixed(4) + ")"; }
   fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(host);
   window.NPSysDiag = { fit: fit };
   setInterval(function () {

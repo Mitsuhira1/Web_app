@@ -52,3 +52,4 @@ CC0 sounds need no credit, but every sound is credited anyway.
 |---|---|
 | Power Panel Maru | Noto Sans CJK JP を元に作成 / Derived from Noto Sans CJK JP — © 2014–2021 Adobe — SIL Open Font License 1.1 (`fonts/OFL-PowerPanelMaru.txt`) |
 | Power Panel Meiban | Noto Sans JP を元に作成 / Derived from Noto Sans JP — © 2014–2021 Adobe — SIL Open Font License 1.1 (`fonts/OFL-PowerPanelMeiban.txt`) |
+| PP Screen | BIZ UDGothic を元に作成 / Derived from BIZ UDGothic — © 2022 The BIZ UDGothic Project Authors — SIL Open Font License 1.1 (`fonts/OFL-BIZUDGothic.txt`) |

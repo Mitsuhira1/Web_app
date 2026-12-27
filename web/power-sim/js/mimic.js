@@ -460,6 +460,8 @@
     }
   };
   window.PPMimic = Mimic; window.PPMimic.C = C;
+  // 図の倍率。スマホの縦積みでは、幅に合わせると字が読めないので高さに合わせ、横は指で送る(css/mimic.css の終わり)
+  window.PPMimic.fitK = function (cw, ch, W, H) { return document.body.classList.contains("sim-mobile") ? ch / H : Math.min(cw / W, ch / H); };
   // 模式板を箱に収まる大きさにして、真ん中に置く(箱の高さが決まっている盤でも、図が切れない)
   window.PPMimic.fit = function (host, inner, W, H) {
     var w = host.clientWidth, h = host.clientHeight, k = w / W; if (h && h / H < k * .99) k = h / H;

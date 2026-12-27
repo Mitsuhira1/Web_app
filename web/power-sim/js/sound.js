@@ -49,7 +49,7 @@
   var SWR = ['switch_01', 'switch_06'];   // 切替スイッチ・ピストル形の開閉器の音(2026-12-12 ユーザーの指示: switch_02・07 は軽く聞こえるので除く。押ボタンは SWB の 4 つのまま)
   // 音はブラウザの決まりで、最初に押すか鍵を打つまで出せない。その時に用意する(押した時に読みに行くと最初の 1 回が遅れるので先に読む)
   // 最初に鳴る音(押ボタン・注意ビープ・遮断器)を先に読んでおく(初回に鳴るのが遅れないように)
-  function unlock() { if (audio()) { SWB.forEach(function (n) { buf(file(n, 1)); }); BEEP.concat(BRK).forEach(function (n) { buf(file(n)); }); if (PLANT === 'steam') { buf(file('boiler_ignite')); buf(file('boiler_burn', 1)); } } }
+  function unlock() { if (audio()) { SWB.forEach(function (n) { pre(n, 1); }); BEEP.concat(BRK).forEach(function (n) { pre(n); }); if (PLANT === 'steam') { pre('boiler_ignite'); pre('boiler_burn', 1); } } }
   ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
   // ほかのタブを見ている間も鳴らし続ける。止められていたら戻った時に鳴らし直す
   document.addEventListener('visibilitychange', function () { if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {}); });
@@ -57,6 +57,7 @@
   function file(name, kind) { return BASE + name + (kind ? '.flac' : '.mp3'); }   // 繰り返す音・押した音・警報は FLAC(WAV と中身がまったく同じで、大きさが約 1/3。2026-12-24)
   var failInfo = {};   // url -> { count, until }
   var MAX_RETRIES = 6;
+  function pre(name, kind) { buf(file(name, kind)).catch(function () {}); }   // 先に読んでおくだけ。読めなければ鳴らす時にまた読む
   function buf(url) {
     if (decoded[url]) return Promise.resolve(decoded[url]);
     if (cache[url]) return cache[url];

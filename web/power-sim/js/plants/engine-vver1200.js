@@ -138,14 +138,14 @@
     // SG (横置き)・給水
     this.sgLevel = [0, 0, 0, 0];                            // 公称水位からの差 [m]
     this.feedPumps = hot ? 2 : 0; this.auxFeed = false; this.feedAuto = true;
-    this.feedValve = [1, 1, 1, 1].map(function () { return rated ? 1 : 0.02; });
+    this.feedValve = [1, 1, 1, 1].map(function () { return rated ? 0.957 : 0.02; });
     this.steamP = rated ? d.steamP : (hot ? tsatPress(this.tIn - 6) : 0.1);
     this.steamFlow = rated ? d.steamFlowRated : 0; this.feedFlow = this.steamFlow;
     this.bruK = 0; this.bruKAuto = true; this.bruA = [0, 0, 0, 0]; this.bruAAuto = true;
     this.spot = false; this.spotFlow = 0;                   // 受動熱除去系 СПОТ
     this.msiv = hot ? [true, true, true, true] : [false, false, false, false];  // БЗОК (主蒸気隔離弁)。冷態は初期閉止
     // タービン発電機
-    this.tgTripped = !ic.tg; this.gv = ic.tg ? 1 : 0; this.gvTarget = this.gv;
+    this.tgTripped = !ic.tg; this.gv = ic.tg ? 0.9911 : 0; this.gvTarget = this.gv;
     this.rpm = ic.tg ? d.rpmRated : 0; this.brk = !!ic.tg;
     this.loadSet = ic.tg ? 1200 : 0; this.loadRef = this.loadSet; this.loadRate = 3; this.elec = ic.tg ? 1200 : 0;
     this.speedTarget = ic.tg ? d.rpmRated : 0; this.rpmRef = this.rpm; this.accel = 5;

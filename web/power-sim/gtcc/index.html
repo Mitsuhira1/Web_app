@@ -677,6 +677,10 @@ function setWin(el,txt){if(el._t!==txt){el._t=txt;el.innerHTML=txt;}}
 function setTxt(el,txt){if(el&&el._t!==txt){el._t=txt;el.textContent=txt;}}
 const SEQ_NAME={stopped:"停止",purge:"パージ",crank:"パージ完了",accel:"昇速",fsnl:"定格回転",loaded:"並列・負荷",tripped:"GTトリップ"};
 
+// 可能出力: 燃料を上限まで上げた時に計算が落ち着く合計出力(気温ごとに回して測った値。15 ℃ 以上は温度制限で決まる)
+const AVAIL=[[-10,870],[0,873],[5,874],[10,879.5],[12,880],[15,867.5],[20,845.5],[25,823.7],[30,802],[35,781]];
+function availOut(amb,tIn){let i=1;while(i<AVAIL.length-1&&amb>AVAIL[i][0])i++;const a=AVAIL[i-1],b=AVAIL[i];
+  return Math.min(880,a[1]+(b[1]-a[1])*(amb-a[0])/(b[0]-a[0])+1.3*(amb-tIn));}
 function render(){
   if(!sim)return;
   const st=sim.getState();
@@ -701,7 +705,7 @@ function render(){
   const bGt=window.GtccExt&&GtccExt.bop&&GtccExt.bop()?GtccExt.bop().gt:null;
   const fuelBaseP=bGt?bGt.fuelPressMPa:4.55;
   const fuelP=st.fuelValveOpen?fuelBaseP*clamp((st.fuelCapKgS!=null?st.fuelCapKgS:40)/40,0,1):0;
-  const availMW=Math.round(840*Math.pow(288.15/(tIn+273.15),0.72)*((st.ambPressureKPa||101.325)/101.325));
+  const availMW=Math.round(availOut(st.ambTempC,tIn)*((st.ambPressureKPa||101.325)/101.325));
   setWin($("wOilP"),`${oilP.toFixed(2)} <small>MPa</small>`);
   setTxt($("wOilSt"),oilSt);
   setWin($("wFuelP"),`${fuelP.toFixed(2)} <small>MPa</small>`);

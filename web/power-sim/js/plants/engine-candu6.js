@@ -146,14 +146,14 @@
     this.tMod = hot ? d.modT : 40; this.modPumps = 2; this.modHxOn = true;
     // SG・給水
     this.sgLevel = [0, 0, 0, 0];                             // 制御水位からの差 [m]
-    this.feedPumps = hot ? 2 : 0; this.feedAuto = true; this.feedValve = [1, 1, 1, 1].map(function () { return ic.id === 'rated' ? 1 : 0.02; });
+    this.feedPumps = hot ? 2 : 0; this.feedAuto = true; this.feedValve = [1, 1, 1, 1].map(function () { return ic.id === 'rated' ? 0.945 : 0.02; });
     this.steamP = ic.id === 'rated' ? d.steamP : (hot ? tsatPress(this.tIn - 5) : 0.1);
     this.steamFlow = ic.id === 'rated' ? d.steamFlowRated : 0; this.feedFlow = this.steamFlow;
     this.csdv = 0; this.csdvAuto = true;                     // 復水器への蒸気放出弁 (CSDV)
     this.mssvOpen = false; this.mssv = 0;                    // 急速冷却で手動で開ける主蒸気安全弁 MSSV
     this.asdv = 0;                                           // 大気放出弁 (ASDV)
     // タービン
-    this.tgTripped = !ic.tg; this.gv = ic.tg ? 1 : 0; this.gvTarget = this.gv;
+    this.tgTripped = !ic.tg; this.gv = ic.tg ? 0.9873 : 0; this.gvTarget = this.gv;
     this.rpm = ic.tg ? 1800 : 0; this.brk = !!ic.tg; this.loadSet = ic.tg ? 728 : 0; this.loadRef = this.loadSet; this.loadRate = 2; this.elec = ic.tg ? 728 : 0;   // 4 極 60 Hz (1800 rpm) は推定
     this.vacuum = ic.id === 'rated' ? 96.3 : (hot ? 99.2 : 0); this.cwOn = hot;
     // 復水器・補機の盤 (candu6-tabs.js) から毎回入る値。盤を読み込まない所では、下の普通の状態で計算する
@@ -183,8 +183,8 @@
     // 燃料交換で保つ余剰反応度は炉心の性質なので、どの初期条件でも定格平衡 (LZC 40%・調整棒 全挿入・Xe 平衡・係数の基準温度) で決める
     var d = DEF;
     this.rhoBias = (0.4 * d.worthLZC + d.worthADJ + XE_EQ_MK) * MK;
-    if (this.ic.id === 'hotStandby') {                        // Xe がない分は減速材のホウ素で打ち消す (Xe なし定格で LZC 40%)。ゾーン水位 90% で未臨界
-      this.lzc = 0.9; this.lzcZone.fill(0.9); this.modPoison = XE_EQ_MK / 60;
+    if (this.ic.id === 'hotStandby') {                        // Xe がない分は減速材のホウ素で打ち消す (Xe なし定格で LZC 40%)。ゾーン水位 84% で未臨界。85% を超えると始めから「ゾーン水位 高」が点く
+      this.lzc = 0.84; this.lzcZone.fill(0.84); this.modPoison = XE_EQ_MK / 60;
     }
   };
   // 出力の上限: 熱出力で 100% (崩壊熱がまだ溜まっていない起動直後は、中性子出力を少し上げて熱出力を合わせる。炉出力の熱較正)

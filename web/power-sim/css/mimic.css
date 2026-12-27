@@ -197,3 +197,7 @@ body.sim-mobile #view-pipe .pp-console .ma-bank:is(#_,*){gap:1px !important}
 .mm .mm-em>small{position:absolute;left:0;right:0;top:25px;text-align:center;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:8.5px;line-height:10px;color:#1b1e1b;white-space:nowrap}
 :root:not(.mcr) .mm .mm-em.nr>small{top:2px;z-index:1}
 #sdMimic .mm-em:not(.nr)>small{left:100%;right:auto;top:7px;padding-left:4px}
+/* スマホの縦積み: 系統図は字が読める高さにし、横は指で送る(倍率は mimic.js の fitK) */
+body.sim-page.sim-mobile #simStage :is(#diaWrap,#diagWrap,#diagbox,#sdWrap):is(#_,*):is(#_,*){position:relative;width:100% !important;height:460px !important;min-height:0 !important;aspect-ratio:auto !important;flex:none !important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+body.sim-page.sim-mobile #simStage #view-pipe .pp-mwrap:is(#_,*):is(#_,*){height:290px !important;min-height:0;aspect-ratio:auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+body.sim-page.sim-mobile #simStage #view-pipe .pp-leg:is(#_,*):is(#_,*){flex-wrap:wrap;min-width:0;max-width:100%;flex:1 1 100%}

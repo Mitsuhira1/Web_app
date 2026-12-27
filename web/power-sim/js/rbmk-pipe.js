@@ -497,9 +497,9 @@
   function fit() {
     if (!view || !view.classList.contains("act")) return;
     var rw = wrap.clientWidth, rh = wrap.clientHeight; if (!rw || !rh) return;
-    var k = Math.min(rw / W, rh / H);
+    var k = PPMimic.fitK(rw, rh, W, H);
     inner.style.width = W + "px"; inner.style.height = H + "px";
-    inner.style.left = ((rw - W * k) / 2).toFixed(1) + "px";
+    inner.style.left = Math.max(0, (rw - W * k) / 2).toFixed(1) + "px";
     inner.style.top = ((rh - H * k) / 2).toFixed(1) + "px";
     inner.style.transform = "scale(" + k.toFixed(4) + ")";
     var rcv = cons && cons.querySelector(".pp-rec-cv");
