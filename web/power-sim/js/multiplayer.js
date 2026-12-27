@@ -831,7 +831,7 @@ var CSS = [
   ".mp-chatlog{background:#101216;color:#d8d8d0;font-size:12px;line-height:1.5;height:130px;overflow-y:auto;padding:6px 8px;border:2px solid #2c2e2c}",
   ".mp-chatlog .cn{color:#e8c33a;font-weight:700}",
   ".mp-stamp{display:inline-block;background:#14161a;color:#e8c33a;padding:0 6px;font-weight:700}",
-  ".dcs-tab{position:relative}.dcs-tab:has(>.mp-who),*:has(>.dcs-tab>.mp-who){overflow:visible!important}.mp-who{position:absolute;right:1px;top:-8px;z-index:2;display:flex;gap:1px;pointer-events:none}",
+  ".dcs-tab,#sysBar button{position:relative}.dcs-tab:has(>.mp-who),*:has(>.dcs-tab>.mp-who){overflow:visible!important}.mp-who{position:absolute;right:1px;top:-8px;z-index:2;display:flex;gap:1px;pointer-events:none}",
   ".mp-who i{width:11px;height:11px;border:1px solid #101216;font:700 8px/11px sans-serif;text-align:center;color:#101216;box-sizing:content-box}.mp-who i::before{content:attr(data-n)}",
   ".mp-chips{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}",
   ".mp-chips button{flex:1;padding:4px 2px;font-size:11px}",
@@ -1616,18 +1616,29 @@ function whereText(p) {
   if (p.offline) return "";
   if (p.pg && p.pg !== myPage()) return p.pg === "menu" ? L("メニュー", "MENU") : PLANT_NAME[p.pg] ? plantLabel(p.pg).split(" ")[0] : "";
   var v = viewOf(p), t = v ? $$(".dcs-tab").filter(function (x) { return tabKey(x) === v; })[0] : null;
-  return t ? t.textContent.trim() : "";
+  var b = t ? secBtn(p) : null;
+  return t ? t.textContent.trim() + (b ? " " + b.textContent.trim() : "") : "";
+}
+/* 系統盤の中のどこか(全体監視・配管操作の区画)。view の「:」の後は、上の帯で選んでいるボタンの番号(2026-12-27 ユーザーの指示) */
+function secBtn(p) {
+  var bar = document.getElementById("sysBar"); if (!bar || !viewOf(p)) return null;
+  var w = p.uid === MP.uid ? curView() : String((MP.cursors[p.uid] || {}).view || ""), n = /:([0-9.]+)$/.exec(w);
+  return n ? $$("button", bar)[+n[1].split(".").pop()] || null : null;
 }
 var whereSig = "";
 function drawWhere() {
   var on = MP.active && MP.phase === "playing", by = {};
   var ps = on ? Object.values(MP.players).filter(function (p) { return p.uid !== MP.uid; }) : [];
-  var sig = on ? ps.map(function (p) { return [p.uid, p.name, p.color, viewOf(p), p.pg, p.offline].join(","); }).join("/") + "@" + curView().split(":")[0] : "";
+  var sig = on ? ps.map(function (p) { return [p.uid, p.name, p.color, String((MP.cursors[p.uid] || {}).view || ""), p.pg, p.offline].join(","); }).join("/") + "@" + curView() : "";
   if (sig === whereSig) return;
   whereSig = sig;
-  ps.forEach(function (p) { var v = viewOf(p); if (v) (by[v] = by[v] || []).push(p); });
-  $$(".dcs-tab").forEach(function (t) {
-    var l = by[tabKey(t)] || [];
+  var bs = [];
+  ps.forEach(function (p) {
+    var v = viewOf(p), b = secBtn(p); if (v) (by[v] = by[v] || []).push(p);
+    if (b) bs.push([b, p]);
+  });
+  $$(".dcs-tab,#sysBar button").forEach(function (t) {
+    var l = t.closest("#sysBar") ? bs.filter(function (x) { return x[0] === t; }).map(function (x) { return x[1]; }) : by[tabKey(t)] || [];
     var w = t.querySelector(".mp-who");
     if (!w) { if (!l.length) return; w = document.createElement("span"); w.className = "mp-who"; w.setAttribute("aria-hidden", "true"); t.appendChild(w); }
     /* 文字は data-n から CSS で描く(タブの名前の文字に混ざらないように) */
@@ -1851,6 +1862,7 @@ function setupIntercept() {
     var ao = t.closest && t.closest("[data-ackone]");
     var fb = t.closest && t.closest("[data-fpact]");
     var ab = t.closest && t.closest("[data-act]");
+    if (ab && ab.dataset.act === "alm-test") return;   // 警報試験は、ほかの号機と同じで人ごと(自分の画面の窓と音だけ)
     var sc = t.closest && t.closest("[data-scale]");
     var ic = t.closest && t.closest("[data-ic]");
     if (pb) cmd = { kind: "pump", idx: +pb.dataset.pump, on: pb.dataset.pumact === "on" };

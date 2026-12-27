@@ -1672,7 +1672,7 @@
 "PORV の元弁、充填・抽出の弁": "PORV block valves, charging and letdown valves",
 "暖管バイパス弁（系統 21-25）": "Warm-up bypass valve (System 21-25)",
 "主給水（22-21）の図で、MFP-1 の吸込弁と吐出弁、FIV-1〜4、ミニマムフロー弁 MFV-1 を開く。": "On the main feedwater diagram (22-21), open the MFP-1 suction and discharge valves, FIV-1 to 4 and minimum flow valve MFV-1.",
-"ベント弁（22-21）を開き、給水管を水で満たす。約 3 分。満ちたら閉じる。": "Open the vent valve (22-21) and fill the feedwater piping. About 3 minutes. Close it when filled.",
+"給水管の「ベント弁」（22-21）を開く。「管内水位」が 100 % になるまで待つ。約 3 分。100 % になったら閉じる。": "Open VENT V (22-21) on the feedwater piping. Wait until PIPE FILL reads 100 %. About 3 minutes. Close it at 100 %.",
 "主蒸気と一次系の弁を並べる": "Line up the main steam and primary valves",
 "主蒸気（21-21）の図で、MSIV-1〜4 と暖管バイパス弁が閉じていることを確かめ、ドレン弁を開く。": "On the main steam diagram (21-21), check that MSIV-1 to 4 and the warm-up bypass valve are closed, and open the drain valve.",
 "ドレン弁だけ 開": "Only the drain valve open",
