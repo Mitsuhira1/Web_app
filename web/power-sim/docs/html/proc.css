@@ -8,6 +8,7 @@ html,body{margin:0;padding:0}
 body{font-family:"PPS Proc","Noto Serif CJK JP","Yu Mincho","YuMincho","Hiragino Mincho ProN",serif;color:#000;font-size:9.6pt;line-height:1.5;font-variant-ligatures:none;font-kerning:normal}
 a{color:inherit;text-decoration:none}
 .q{white-space:nowrap}
+.pl{font-size:.88em;color:#3d4247}   /* 操作する場所(タブ › 欄) */
 .page{width:210mm;height:297mm;background:#fff;position:relative;page-break-after:always;overflow:hidden}
 .page:last-child{page-break-after:auto}
 .in{position:absolute;left:22mm;right:15mm;top:13mm;bottom:12mm;display:flex;flex-direction:column}

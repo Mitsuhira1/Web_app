@@ -3,9 +3,10 @@
  *  - 文中の盤の番号が、6号機の画面・部品のどこかにある(部品が 1 から数えて作る番号も含む)
  *  - 文書番号のつなぎ先の頁・「手順 k」の指し先がある・6号機の盤が手順書の窓を読み込んでいる */
 "use strict";
+const PL = require("./manual/places.js");   // 紙面の場所の名前(タブ › 欄)を、原稿の番号に戻して調べる
 const fs = require("fs"), path = require("path"), B = path.join(__dirname, ".."), rd = f => fs.readFileSync(path.join(B, f), "utf8");
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
-const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-vver1200.html`));
+const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = PL.back(rd(`docs/html/${k}-vver1200.html`)));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/\u00a0/g, " "), sq = s => s.replace(/\s/g, "");
 const src = rd("vver1200/index.html"), ui = rd("vver1200/vver1200-ui.js"), tabs = rd("vver1200/vver1200-tabs.js").replace(/PPSHold\.panel\(/g, "/*>13-91<*/ PPSHold.panel("), all = src + ui + tabs + rd("vver1200/vver1200-pipe.js") + rd("js/ia-page.js");
 // 警報

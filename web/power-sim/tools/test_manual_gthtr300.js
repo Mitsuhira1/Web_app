@@ -4,9 +4,10 @@
  *  - 警報・保護の設定値が js/plants/engine-gthtr300.js を動かした値と同じ
  *  - 文書番号のつなぎ先・「手順 N」の指し先・窓とのつなぎ・PDF 5 冊 */
 "use strict";
+const PL = require("./manual/places.js");   // 紙面の場所の名前(タブ › 欄)を、原稿の番号に戻して調べる
 const fs = require("fs"), path = require("path"), B = path.join(__dirname, ".."), rd = f => fs.readFileSync(path.join(B, f), "utf8");
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
-const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-gthtr300.html`));
+const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = PL.back(rd(`docs/html/${k}-gthtr300.html`)));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/&nbsp;|\u00a0/g, " "), sq = s => s.replace(/\s/g, "");
 const html = rd("gthtr300/index.html"), ui = rd("gthtr300/gthtr300-ui.js"), tabs = rd("gthtr300/gthtr300-tabs.js").replace(/PPSHold\.panel\(/g, "/*>13-91<*/ PPSHold.panel(");
 // 主操作盤の警報窓

@@ -4,9 +4,10 @@
  *  - 文中の盤の番号(NN-NN)が、5号機の画面・部品のどこかにある
  *  - 文書番号のつなぎ先の頁がある・「手順 N」の N がある・手順書の窓に 5号機がある・PDF 5 冊がある */
 "use strict";
+const PL = require("./manual/places.js");   // 紙面の場所の名前(タブ › 欄)を、原稿の番号に戻して調べる
 const fs = require("fs"), path = require("path"), B = path.join(__dirname, ".."), rd = f => fs.readFileSync(path.join(B, f), "utf8");
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
-const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-candu6.html`));
+const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = PL.back(rd(`docs/html/${k}-candu6.html`)));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/\u00a0|&nbsp;/g, " "), sq = s => s.replace(/\s/g, "");
 const ui = rd("candu6/candu6-ui.js"), tabs = rd("candu6/candu6-tabs.js").replace(/PPSHold\.panel\(/g, "/*>13-91<*/ PPSHold.panel("), eng = rd("js/plants/engine-candu6.js"), all = rd("candu6/index.html") + ui + tabs + rd("candu6/candu6-pipe.js") + rd("js/ia-page.js");
 // 警報窓

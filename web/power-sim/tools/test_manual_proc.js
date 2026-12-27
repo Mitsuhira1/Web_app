@@ -4,6 +4,7 @@
  *  - 文書番号のつなぎ先の頁がある・マニュアルの窓とメニューに入っている・PDF がある
  *  - ほかの号機の文書番号、プログラムの名前が本文に無い */
 "use strict";
+const PL = require("./manual/places.js");   // 紙面の場所の名前(タブ › 欄)を、原稿の番号に戻して調べる
 const fs = require("fs"), path = require("path"), B = path.join(__dirname, ".."), rd = f => fs.readFileSync(path.join(B, f), "utf8");
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
 const books = ["manual", "quickstart", "alarm", "emergency", "guide"];
@@ -15,7 +16,7 @@ const UNITS = {
 };
 const listed = (f, re) => (rd(f).match(re) || ["", ""])[1], win = listed("js/manwin.js", /PROC_UNITS = \[([^\]]*)\]/), men = listed("js/manuals.js", /PROC_KEYS = \{([^}]*)\}/);
 for (const u of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(UNITS)) {
-  const D = UNITS[u], K = u.toUpperCase(), H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-${u}.html`)); console.log("== " + u);
+  const D = UNITS[u], K = u.toUpperCase(), H = {}; books.forEach(k => H[k] = PL.back(rd(`docs/html/${k}-${u}.html`))); console.log("== " + u);
   const src = rd(u + "/index.html"), bop = rd(`js/${D.js[0]}.js`), all = src + D.js.concat("trouble-plant", "plant-pipe", "ia-page").map(f => rd(`js/${f}.js`)).join("") + ["pwr/pwr-pipe-ext.js"].filter(f => f.startsWith(u + "/")).map(rd).join("");
   const ann = D.ann(src, bop), sp = s => (s || "").replace(/\s/g, ""), wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sp(txt(m[1])));
   const dif = ann.map((n, i) => sp(n) === wd[i] ? "" : `ARP-${K}-${String(i + 1).padStart(2, "0")} 盤「${n}」 手順書「${wd[i]}」`).filter(Boolean);

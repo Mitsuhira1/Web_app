@@ -39,6 +39,8 @@ const act = (x, i, letters) => {
   const [t, exp] = Array.isArray(x) ? x : [x];
   return `<span class="a">${letters ? LET[i] + (EN ? ".&ensp;" : ".　") : ""}${t}${exp ? `<span class="x">― ${exp}</span>` : ""}</span>`;
 };
+// 名前だけの行(「分離器圧力 ― 6.9〜7.1 MPa」)は、することが分からない → 「〇〇を確かめる。」にする(2026-12-27 ユーザーの指摘「5c も記述不足」)
+const chk = t => !t || (EN ? /[.!?:)]\s*$/.test(t) && /[.!?:]\s*\)?$/.test(t) : /。/.test(t)) ? t : EN ? "Check: " + t : t + (/時$/.test(t) ? "。" : (/[A-Za-z0-9]$/.test(t) ? " " : "") + "を確かめる。");
 function procGroups(b) {
   const g = []; let pre = [], no = b.o.from || 0;
   const col = b.o.check ? 3 : 3;
@@ -48,7 +50,7 @@ function procGroups(b) {
     const rows = [];
     r.acts.forEach((a, i) => {
       const cls = i === r.acts.length - 1 ? ' class="e"' : "";
-      const L = act([a[0], a[1]], i, true), R = b.o.check ? '<i class="ck"></i>' : act(a[2], i, true);
+      const L = act([chk(a[0]), a[1]], i, true), R = b.o.check ? '<i class="ck"></i>' : act(a[2], i, true);
       rows.push(`<tr${cls}><td></td><td>${L}</td><td>${R}</td></tr>`);
     });
     g.push({ no, title: r.s, pre, head: `<tr class="s" id="@@${no}"><td class="n">${no}</td><td>${r.s}</td><td></td></tr>`, cont: `<tr class="s"><td class="n">${no}</td><td>${r.s}${W.cont}</td><td></td></tr>`, rows });
@@ -157,7 +159,8 @@ function link(html, book) {
 (async () => {
   let U;
   if (EN) { const e = require("./en.js").load(D, unit); if (e.missing.length) { console.log(`英訳が無い文 ${e.missing.length}(node tools/manual/en.js ${unit})`); console.log(e.missing.slice(0, 10).join("\n")); process.exit(1); } U = e.U; }
-  else U = require("./" + unit + "/index.js")(D);
+  else { const w = require("./places.js").wrap(D, unit), t0 = w.D.tbl; U = require("./" + unit + "/index.js")(w.D); if (w.D.tbl !== t0) D.tbl = w.D.tbl;   // 号機が表の幅を変えた時は、文書の一覧にも効かせる
+    if (args.includes("--places")) console.log(w.log.join("\n")); }
   const books = U.books;
   for (const b of books) for (const d of b.docs) { d.id = d.id || d.no; if (bookFile[d.no]) throw new Error("番号が重なる " + d.no); bookFile[d.no] = { key: b.key, kind: b.kind, file: b.key + "-" + SUF }; }
   const br = await chromium.launch(), pg = await br.newPage({ viewport: { width: 900, height: 1200 } });

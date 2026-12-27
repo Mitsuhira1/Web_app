@@ -1409,5 +1409,11 @@
 "水路": "Waterway",
 "取水口・入口弁・放水口のゲート": "Intake, inlet valve and tailrace gates",
 "図 6　系統盤の配管操作（水路）": "Fig. 6  Piping operation on the system panel (waterway)",
-"模擬速度に ×100 を加えた。": "×100 added to the simulation speeds."
+"模擬速度に ×100 を加えた。": "×100 added to the simulation speeds.",
+"OPU-2（号機 41-01）の「停止」を押す。": "Press STOP of OPU-2 (UNITS 41-01).",
+"OPU-1 だけ 運転": "Only OPU-1 running",
+"CW-2（号機 41-02）の「停止」を押す。": "Press STOP of CW-2 (UNITS 41-02).",
+"CW-1 だけ 運転": "Only CW-1 running",
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers.",
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers. Operations in different places are on separate lines."
 }

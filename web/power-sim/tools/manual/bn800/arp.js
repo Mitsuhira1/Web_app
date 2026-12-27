@@ -165,7 +165,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
   { const O = { S, plate: "37-21", main: "主蒸気元弁", minf: "ミニマムフロー弁", na: true, add: (id, w, d, s, a, c, x) => A(id, w, d, ["黄　" + s], a, c, x, "") }; V.air(O); V.stuck(O); V.pump(O); V.steam(O); }
 
   return {
-    key: "alarm", kind: "alarm", no: "ARP-BN800", rev: 1, name: "警報処置手順書", docs, noList: 1,
+    key: "alarm", kind: "alarm", no: "ARP-BN800", rev: 2, name: "警報処置手順書", docs, noList: 1,
     front: [
       h("手順書の使い方"),
       L(["点灯した窓の番号の文書を開く。番号は、窓の並び（左から右、上から下）の順。",
@@ -176,6 +176,6 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
       tbl([24, 24, 24, 24, 24, 24, 0], null, [0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4, 5, 6].map(c => names[r * 7 + c] ? `${names[r * 7 + c][0].slice(-2)}<br>${names[r * 7 + c][1]}` : "")), { mid: [0, 1, 2, 3, 4, 5, 6], whole: 1 }),
       h("文書の一覧"), tbl([30, 56, 30, 0], ["番号", "窓", "番号", "窓"], Array.from({ length: 16 }, (_, i) => [...names[i], ...(names[i + 16] || ["", ""])]), { mid: [0, 2], whole: 1 }),
     ],
-    history: [["1", "2026-12-25", "計装空気・弁・ポンプ・暖管の 5 文書を追加、窓の並びを 7 列に改訂"], ["0", "2026-12-23", "非常時運転手順書から分けて新規制定"]],
+    history: [["2", "2026-12-27", "操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。"], ["1", "2026-12-25", "計装空気・弁・ポンプ・暖管の 5 文書を追加、窓の並びを 7 列に改訂"], ["0", "2026-12-23", "非常時運転手順書から分けて新規制定"]],
   };
 };

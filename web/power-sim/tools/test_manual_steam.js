@@ -5,9 +5,10 @@
  *  - 警報・保護の設定値が js/plants/engine-steam.js・js/steam-bop.js・js/bop-common.js の値と同じ。定格を動かした値が仕様の表と合う
  *  - 文書番号のつなぎ先・「手順 N」の指し先・窓とのつなぎ・PDF 5 冊 */
 "use strict";
+const PL = require("./manual/places.js");   // 紙面の場所の名前(タブ › 欄)を、原稿の番号に戻して調べる
 const fs = require("fs"), path = require("path"), B = path.join(__dirname, ".."), rd = f => fs.readFileSync(path.join(B, f), "utf8");
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
-const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-steam.html`));
+const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = PL.back(rd(`docs/html/${k}-steam.html`)));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/&nbsp;|\u00a0/g, " "), sq = s => s.replace(/\s/g, "");
 const html = rd("steam/index.html"), bop = rd("js/steam-bop.js"), com = rd("js/bop-common.js"), eng = rd("js/plants/engine-steam.js"), pipe = rd("js/steam-pipe.js"), pv = rd("js/plants/pipe-valves.js");
 // 警報窓と警報履歴
@@ -35,7 +36,7 @@ ok(seen.size > 70 && !miss.size, `盤の番号 ${seen.size} 種が、その盤�
 const ui = sq((html + pipe + rd("js/manwin.js") + rd("js/ctl-plants.js")).replace(/<br\s*\/?>/g, "").replace(/<[^>]*>/g, "§")), btn = new Set(), nob = [];
 const all = books.map(k => txt(H[k])).join("\n");
 for (const k of ["quickstart", "alarm", "emergency"]) for (const m of txt(H[k]).matchAll(/「([^「」]{1,14})」(?:を(?:\d+ 回|約 \d+ 秒)?押|に回|（\d\d-\d\d）を押)/g)) btn.add(sq(m[1]));
-btn.forEach(b => { if (!ui.includes(b)) nob.push(b); }); ok(btn.size > 20 && !nob.length, `ボタンの名 ${btn.size} 種が画面にある ${nob.join(" ")}`);
+btn.forEach(b => { if (b !== "〇〇" && !ui.includes(b)) nob.push(b); }); ok(btn.size > 20 && !nob.length, `ボタンの名 ${btn.size} 種が画面にある ${nob.join(" ")}`);
 // 文書番号のつなぎ
 let n = 0; const bad = []; for (const k of books) for (const m of H[k].matchAll(/href="(?:([a-z]+)-steam\.html)?#([A-Z]+-STEAM-\d\d)"/g)) { n++; if (!H[m[1] || k].includes(`id="${m[2]}"`)) bad.push(k + ":" + m[2]); }
 ok(n > 50 && !bad.length, `文書番号のつなぎ ${n} か所 ${bad.join(" ")}`);

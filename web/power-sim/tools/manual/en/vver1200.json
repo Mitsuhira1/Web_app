@@ -1798,5 +1798,13 @@
 "定格の第 10 群の初めの位置を 65 % にし、臨界の H3BO3 濃度と図 2 を改めた。": "Initial Group 10 position at rated power set to 65 %; updated the critical H3BO3 concentrations and Fig. 2.",
 "АРМ モード（13-10）が「T」であることを確かめる。": "Confirm that АРМ MODE (13-10) is T.",
 "模擬速度に ×100 を加えた。": "×100 added to the simulation speeds.",
-"初めから済んでいる操作を「確かめる」に改めた。": "Steps already done at the start changed to confirmations."
+"初めから済んでいる操作を「確かめる」に改めた。": "Steps already done at the start changed to confirmations.",
+"全体監視と配管操作（1 次系・RHR、SG・主蒸気・給水、復水・循環水、計装空気）": "Overall monitoring and piping operation (primary / RHR, SG / main steam / feedwater, condensate / circulating water, instrument air)",
+"遮断器（54-01）を「開放」にする。": "Set BRKR (54-01) to OPEN.",
+"開放": "OPEN",
+"補給 流量「大」で「ホウ酸」を押す（13-61）。60 % で「停止」を押す。": "With MKUP RATE at HI, press BOR (13-61). Press STOP at 60 %.",
+"第 10 群（13-7J）が 60 % になったら、補給（13-61）の「停止」を押す。約 4 分。": "When Group 10 (13-7J) reaches 60 %, press STOP of MKUP (13-61). About 4 minutes.",
+"УПЗ 復帰をもう一度押す。": "Press УПЗ RST once more.",
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers.",
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers. Operations in different places are on separate lines."
 }

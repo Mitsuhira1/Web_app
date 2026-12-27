@@ -4,9 +4,10 @@
  *  - 警報履歴だけに出る警報(ARP-RBMK-22)が、js/rbmk-bop.js の警報を落としていない
  *  - 文書番号のつなぎ先の頁がある・「手順 N へ」の N がある・PDF 5 冊がある */
 "use strict";
+const PL = require("./manual/places.js");   // 紙面の場所の名前(タブ › 欄)を、原稿の番号に戻して調べる
 const fs = require("fs"), path = require("path"), B = path.join(__dirname, ".."), rd = f => fs.readFileSync(path.join(B, f), "utf8");
 let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c) ng++; };
-const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = rd(`docs/html/${k}-rbmk.html`));
+const books = ["manual", "quickstart", "alarm", "emergency", "guide"], H = {}; books.forEach(k => H[k] = PL.back(rd(`docs/html/${k}-rbmk.html`)));
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/\u00a0/g, " ");
 const app = rd("js/app.js"), bop = rd("js/rbmk-bop.js"), all = rd("rbmk.html") + app + bop + ["rbmk-pipe", "rbmk-ui", "rbmk-sysdiag", "rbmk-turbmimic", "ctl-plants", "trouble-ui", "ia-page", "instr-sound"].map(f => rd(`js/${f}.js`)).join("") + [...rd("js/rbmk-pipe.js").matchAll(/plate: "(\d\d-2)1"/g)].map(m => " " + m[1] + "5").join("");   // 配管操作の調節弁の札は、区画の札の末尾を 5 にした物
 // 警報窓

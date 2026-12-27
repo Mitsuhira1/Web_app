@@ -1511,5 +1511,15 @@
 "31 窓 点灯（3 秒間）": "31 windows lit (3 seconds)",
 "БРУ-К（37-01）が「自動」であることを確かめる。": "Confirm that БРУ-К (37-01) is AUTO.",
 "模擬速度に ×100 を加えた。": "×100 added to the simulation speeds.",
-"初めから済んでいる操作を「確かめる」に改めた。": "Steps already done at the start changed to confirmations."
+"初めから済んでいる操作を「確かめる」に改めた。": "Steps already done at the start changed to confirmations.",
+"全体監視と配管操作（Na 循環・AHX、SG・主蒸気・給水、復水・循環水、計装空気）": "Overall monitoring and piping operation (Na circulation / AHX, SG / main steam / feedwater, condensate / circulating water, instrument air)",
+"1 次のコールドトラップ（核計装 31-21）の「運転」を押す。": "Press RUN of the primary COLD TRAP (NIS 31-21).",
+"2 次のトラップ 1〜3（32-21）の「運転」を押す。": "Press RUN of secondary traps 1 to 3 (32-21).",
+"各 9 t/h": "9 t/h each",
+"負荷設定 430 MW を超える前に、2 台目の給水ポンプ（37-01）の「起動」を押す。": "Before LOAD SET exceeds 430 MW, press START of the second FEED PUMP (37-01).",
+"続けて、CP-2（56-01）の「起動」を押す。": "Then press START of CP-2 (56-01).",
+"a. から h. を 880 MW まで繰り返す。": "Repeat a. to h. up to 880 MW.",
+"保持回転数（53-01）を「3000」にする。": "Set HOLD SPEED (53-01) to 3000.",
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers.",
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers. Operations in different places are on separate lines."
 }
