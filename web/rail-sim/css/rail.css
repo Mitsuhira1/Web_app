@@ -37,7 +37,7 @@ svg text { font-family: U; }
 .clk { position: absolute; right: 8px; bottom: 5px; background: #04161c; color: #5fe0f2; padding: 3px 9px; font-size: 14px; letter-spacing: .5px; pointer-events: none; }
 .msg { color: #b01212; min-height: 18px; font-size: 12.5px; }
 
-.detail { flex: 1.18 1 0; min-height: 0; background: #4b4e53; overflow: hidden; }
+.detail { flex: 1.18 1 0; min-height: 0; background: #1a3c36; overflow: hidden; }
 .manual { flex: 1 1 0; min-height: 0; display: flex; } .mdia { width: 676px; }
 .mbox { flex: 1; padding: 12px 14px 0 6px; display: grid; grid-template-columns: 52px 1fr; align-content: start; gap: 6px; align-items: center; }
 .mbox output { height: 25px; line-height: 23px; background: #fff; border: 1px solid #8b93a5; padding: 0 7px; font-size: 13.5px; white-space: nowrap; overflow: hidden; }

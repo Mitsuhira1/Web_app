@@ -42,5 +42,7 @@
     this.put = function (c, w, h, m, must) { for (var i = 0; i < c.length; i++) if (this.free(c[i][0] - (m || 0), c[i][1], w + 2 * (m || 0), h)) { this.add(c[i][0], c[i][1], w, h); return c[i]; } return must ? this.put(c, w, h) : null; };
   };
   /* 1 駅の線を画面の座標に: {線の id: 点の列} */
+  /* 阪急の盤のホーム [段の間の位置, 上の線の名前, 下の線の名前] */
+  D.halls = function (i) { return { 0: [[-0.5, '9号線', '8号線'], [0.5, '8号線', '7号線']], 4: [[-0.5, '1号線', '2号線'], [1.5, '3号線', '4号線']], 7: [[-0.5, '1号線', '2号線'], [1.5, '3号線', '4号線']], 12: [[-0.5, '1号線', '2号線'], [1.5, '3号線', '4号線']], 15: [[0.5, '1号線', '2号線'], [1.5, '2号線', '3号線']] }[i] || [[0.5, '1号線', '2号線']]; };
   D.station = function (w, i, fx, fy) { var o = {}, g = w.g, pre = w.L.stations[i].id; for (var k in g.edges) if (k.slice(0, 3) === pre) o[k] = g.edges[k].pts.map(function (p) { return [fx(p[0]), fy(p[1])]; }); return o; };
 })(window);
