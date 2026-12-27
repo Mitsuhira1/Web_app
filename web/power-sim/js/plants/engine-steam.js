@@ -1040,6 +1040,12 @@
     vfSat: vfSat, vgSat: vgSat, sfSat: sfSat, sgSat: sgSat,
     hSuper: hSuper, vSuper: vSuper, sSuper: sSuper, hWater: hWater, hWet: hWet
   };
+  // 数でない設定値 (NaN・無限大) は受け付けない。1 度でも入ると計算の全部が NaN になり、戻せない
+  Object.keys(SteamSim.prototype).forEach(function (k) {
+    var f = SteamSim.prototype[k]; if (!/^set|Speed$|^feedPumps$/.test(k) || typeof f !== 'function') return;
+    SteamSim.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
+  });
+
   var api = { createSteamSimulator: createSteamSimulator, PLANT: PLANT,
               INITIAL_CONDITIONS: INITIAL_CONDITIONS, SteamSim: SteamSim, properties: props };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

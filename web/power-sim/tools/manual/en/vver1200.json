@@ -1788,5 +1788,12 @@
 "図の弁を閉じ、「起動」を押す。空気抽出器の前に、復水ポンプ（56-01）を起動する。": "Close the valve on the diagram and press START. Start a condensate pump (56-01) before the air ejector.",
 "主蒸気隔離弁の閉止に対処する（37-21）": "Respond to MSIV closure (37-21)",
 "破損した SG の主蒸気隔離弁（37-21）を閉じる。": "Close MSIV (37-21) of the ruptured SG.",
-"図の弁を押して閉じる。": "Click the valve on the diagram to close it."
+"図の弁を押して閉じる。": "Click the valve on the diagram to close it.",
+"キセノンの無い高温零出力（287 ℃）では、第 10 群 100 % で約 7.2 g/kg、60 % で約 7.1 g/kg で臨界になる。定格まで上げると約 5.7 g/kg、キセノンが平衡になると 4.0 g/kg になる。": "At hot zero power (287 °C) without xenon, the reactor is critical at about 7.2 g/kg with Group 10 at 100 % and about 7.1 g/kg at 60 %. At rated power this becomes about 5.7 g/kg, and 4.0 g/kg when xenon reaches equilibrium.",
+"補給 流量「大」で「希釈」を押す。約 2 分。": "With MKUP RATE at HI, press DIL. About 2 minutes.",
+"補給 流量を「小」にする。約 7 分。": "Set MKUP RATE to LO. About 7 minutes.",
+"H3BO3 約 7.2 g/kg": "H3BO3 about 7.2 g/kg",
+"中性子出力（13-21）を待つ。約 30 分。": "Wait for NEUTRON PWR (13-21). About 30 minutes.",
+"定格の第 10 群の初めの位置を 65 % にしたのに合わせて、OP-VVER1200-03 の希釈の時間と H3BO3 濃度を改めた。": "Updated the dilution times and H3BO3 concentration in OP-VVER1200-03, following the change of the initial Group 10 position at rated power to 65 %.",
+"定格の第 10 群の初めの位置を 65 % にし、臨界の H3BO3 濃度と図 2 を改めた。": "Initial Group 10 position at rated power set to 65 %; updated the critical H3BO3 concentrations and Fig. 2."
 }

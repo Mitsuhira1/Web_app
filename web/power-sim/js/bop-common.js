@@ -760,12 +760,15 @@
     try { if (typeof snap === 'string') snap = JSON.parse(snap); if (typeof ref === 'string') ref = JSON.parse(ref); } catch (e) { return false; }
     var isO = function (x) { return !!x && typeof x === 'object'; };
     if (!isO(snap) || !isO(ref) || (snap.plant && ref.plant && snap.plant !== ref.plant)) return false;
-    function bad(a, b) {
+    // 量の名前 (温度・圧力・水位・回転数・出力・流量) と数の並びは、正しい保存では空にならない。NaN は保存すると null になる
+    var QTY = /^(n|t|rpm|vacuum|vac|elec)$|(Temp|Press|Pressure|Level|Frac|Rpm|C|MPa|MW|KgS|Tph)$/;
+    function bad(a, b, k, arr) {
       if (typeof a === 'number' && !(Math.abs(a) < 1e200)) return true;
+      if (a === null && typeof b === 'number' && (arr || QTY.test(k || ''))) return true;
       if (a == null || b == null) return false;
       if (isO(a) || isO(b)) {
         if (!isO(a) || !isO(b) || Array.isArray(a) !== Array.isArray(b)) return true;
-        return Object.keys(a).some(function (k) { return bad(a[k], Object.prototype.hasOwnProperty.call(b, k) ? b[k] : null); });
+        return Object.keys(a).some(function (k) { return bad(a[k], Object.prototype.hasOwnProperty.call(b, k) ? b[k] : null, k, Array.isArray(a)); });
       }
       var n = function (x) { return typeof x === 'number' || typeof x === 'boolean'; };
       return (n(a) && typeof b === 'string') || (n(b) && typeof a === 'string');

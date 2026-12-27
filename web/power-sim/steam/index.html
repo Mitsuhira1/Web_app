@@ -1085,7 +1085,7 @@ on("tripbtn", () => { if (!$("tripbtn").classList.contains("nogo")) { sim.mft();
 on("bReset", () => { if (!$("bReset").classList.contains("nogo")) { sim.resetMFT(); render(); } });
 on("bAck", () => { unacked.clear(); buzzerSilenced = true; render(); });
 on("bBuzz", () => { buzzerSilenced = true; render(); });
-on("bLamp", () => { lampTestUntil = performance.now() + 900; render(); setTimeout(() => render(), 920); });
+on("bLamp", () => { lampTestUntil = performance.now() + 3000; render(); setTimeout(() => render(), 920); });
 
 const VIEWS = { main: "main", coal: "view-coal", feed: "view-feed", turb: "view-turb", aqcs: "view-aqcs", dia: "diag", aux: "view-aux" };
 function switchView(v) {

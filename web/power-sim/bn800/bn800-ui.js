@@ -548,7 +548,7 @@
     get: function (s) { return s.feedValve; }, set: function (s, v) { s.feedValve = Math.max(0, Math.min(1, v)); },
     isAuto: function (s) { return s.feedAuto; }, setAuto: function (s, on) { s.feedAuto = !!on; } });
   PPSMA.add({ id: 'b7tv', name: '蒸気加減弁', tag: '51-11', stroke: 10, ramp: 60,
-    get: function (s) { return s.tvTarget; }, set: function (s, v) { s.setTV(v); }, blocked: function (s) { return s.tgTripped || s.brk; } });   // 並列中は負荷設定 (出力調節) が弁を動かす。手動の指令が残って弁を引き戻さないようにする
+    get: function (s) { return s.tvTarget; }, set: function (s, v) { s.setTV(v); }, blocked: function (s) { return s.tgTripped || s.brk; }, follow: function (s) { return !!s.gov; } });   // 並列中は負荷設定 (出力調節) が弁を動かす。手動の指令が残って弁を引き戻さないようにする
   // 復水器への蒸気放出弁。手動にした時の開度は、配管操作(SG・主蒸気・給水)の調節計で決める(6号機と同じ)
   PPSMA.add({ id: 'b7bk', name: 'БРУ-К', tag: '55-13', auto: true, stroke: 10, ramp: 20,
     get: function (s) { return s.bypass; }, set: function (s, v) { s.bypass = Math.max(0, Math.min(1, v)); },

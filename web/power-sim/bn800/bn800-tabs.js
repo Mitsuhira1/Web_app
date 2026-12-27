@@ -22,7 +22,7 @@
     drain: { tank: 12, sec: [8, 8, 8] },
     lube: { run: !cold, p: cold ? 0 : 0.15 }, ehc: { run: !cold, p: cold ? 0 : 11.0 },
     drainOpen: cold, auxSt: !cold, gland: { run: !cold, p: cold ? 0 : 0.03 },
-    tgear: cold, tgRpm: 0, avr: !cold, hold: 3000, rate: 2,
+    tgear: cold, tgRpm: 0, avr: !cold,
     vib: cold ? 0.4 : 1.2, dexp: cold ? 0 : 0.4, brgT: cold ? 25 : 64, metT: cold ? 30 : 470, phase: 0
   }; }
   var M = initM(cold);
@@ -45,6 +45,7 @@
       else sim.setCW(cwN > 0);
     }
     cwSim = sim; cwLast = !!sim.cwOn;
+    sim.cwRun = sim.cwOn ? fc.state.cond.cw.map(function (c) { return !!c.run; }) : null;
     var drv = window.PPDrive ? PPDrive.begin(M, PPDrive.DEV.m710) : null;   // 起動・開閉の途中の補機(js/drive.js)
     if (S().pvPos) fc.state.cond.vbOpen = S().pvPos('vb') > 0.1;
     var r = fc.step(dt, { sim: sim, cwGuard: true, steamFlowTph: Math.max(0, stTph - (S().drnFlow || 0) * 3.6), feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
@@ -318,8 +319,8 @@
     if (a === 'auxst-open') { M.auxSt = true; return true; } if (a === 'auxst-close') { M.auxSt = false; return true; }
     if (a === 'gland-start') { if (!M.auxSt) return '補助蒸気が閉じている'; M.gland.run = true; return true; } if (a === 'gland-stop') { M.gland.run = false; return true; }
     if (a === 'tgear-on') { if (!M.lube.run) return '潤滑油ポンプが止まっている'; M.tgear = true; return true; } if (a === 'tgear-off') { M.tgear = false; return true; }
-    if ((m = /^hold-(\d+)$/.exec(a))) { M.hold = +m[1]; return true; }
-    if ((m = /^rate-(\d)$/.exec(a))) { M.rate = +m[1]; return true; }
+    if ((m = /^hold-(\d+)$/.exec(a))) { if (g.brk) return '並列中は動かせない'; sim.setSpeedTarget(+m[1]); return true; }
+    if ((m = /^rate-(\d)$/.exec(a))) { sim.setAccel(+m[1] * 5); return true; }
     if (a === 'tg-trip') { sim.tgTrip('手動'); return true; } if (a === 'tg-reset') { sim.tgReset(); return true; }
     if (a === 'avr-on') { M.avr = true; return true; } if (a === 'avr-off') { if (g.brk) return '並列中は切れない'; M.avr = false; return true; }
     if (a === 'az-reset') { sim.azReset(); return true; }
@@ -456,8 +457,8 @@
       fpUpO: g.feedOn > 0, fpDnO: g.feedOn === 0, fwA: sim.feedAuto, fwM: !sim.feedAuto, byA: !!sim.bypassAuto, byM: !sim.bypassAuto,
       hpOn: M.heat.pri, hpOff: !M.heat.pri, hsOn: M.heat.sec, hsOff: !M.heat.sec, arsO: arO, arsC: !arO, arvO: arV, arvC: !arV,
       lubeOn: M.lube.run, lubeOff: !M.lube.run, ehcOn: M.ehc.run, ehcOff: !M.ehc.run, drnO: M.drainOpen, drnC: !M.drainOpen, auxO: M.auxSt, auxC: !M.auxSt,
-      glOn: M.gland.run, glOff: !M.gland.run, tgOn: M.tgear, tgOff: !M.tgear, h1000: M.hold === 1000, h2000: M.hold === 2000, h3000: M.hold === 3000,
-      r1: M.rate === 1, r2: M.rate === 2, r3: M.rate === 3, tgTr: g.tgTripped, avrOn: M.avr, avrOff: !M.avr, brkOn: g.brk, brkOff: !g.brk,
+      glOn: M.gland.run, glOff: !M.gland.run, tgOn: M.tgear, tgOff: !M.tgear, h1000: g.speedTarget === 1000, h2000: g.speedTarget === 2000, h3000: g.speedTarget === 3000,
+      r1: g.accel < 7.5, r2: g.accel >= 7.5 && g.accel < 12.5, r3: g.accel >= 12.5, tgTr: g.tgTripped, avrOn: M.avr, avrOff: !M.avr, brkOn: g.brk, brkOff: !g.brk,
       vpOn: f.cond.vp, vpOff: !f.cond.vp, pol0u: f.pol[0].use, pol0r: f.pol[0].regen > 0, pol1u: f.pol[1].use, pol1r: f.pol[1].regen > 0, dwOn: f.dw.run, dwOff: !f.dw.run && !(f.dw.regen > 0), dwRg: f.dw.regen > 0, mu1On: f.mu[0].run, mu1Off: !f.mu[0].run, mu2On: f.mu[1].run, mu2Off: !f.mu[1].run, vbO: f.cond.vbOpen, vbC: !f.cond.vbOpen
     };
     var BL = {};   // 遷移中 (ドレン・充填の途中) は、光っている方の押ボタンが点滅

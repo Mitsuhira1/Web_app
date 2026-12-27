@@ -51,6 +51,8 @@
       }
       if (auto || blk) { m.cmd = pos; return; }          // 自動・トリップ中: 指令は開度を追う
       var dir = hold[id] || 0;
+      if (d.follow && d.follow(s) && !dir && (m.fol == null || m.cmd === m.fol)) { m.cmd = m.fol = pos; return; }   // 調速が弁を動かしている間: 人が指令を変えるまで、指令は開度を追う
+      m.fol = null;
       if (dir) m.cmd = clamp(m.cmd + dir * dt / d.ramp, 0, 1);
       var sk = strokeOf(d, s);
       var np = pos + clamp(m.cmd - pos, -dt / sk, dt / sk);

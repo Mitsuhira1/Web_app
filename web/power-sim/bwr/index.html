@@ -997,7 +997,7 @@ $("brIn").onclick = () => { const r = bop.act("brk-close"); if (typeof r === "st
 const scramCover = PPCover($("scramGuard"), () => { coverOpen = !coverOpen; refresh(); });
 ["A", "B"].forEach(c => { $("scramBtn" + c).onclick = () => { sim.manualScram(c); refresh(); }; });
 $("scramResetBtn").onclick = () => { sim.resetScram(); ack = true; refresh(); };
-$("ackBtn").onclick = () => { ack = true; buzzerSilenced = true; refresh(); }; $("buzzerBtn").onclick = () => { buzzerSilenced = true; refresh(); }; $("lampTestBtn").onclick = () => { lampTestUntil = performance.now() + 900; refresh(); };
+$("ackBtn").onclick = () => { ack = true; buzzerSilenced = true; refresh(); }; $("buzzerBtn").onclick = () => { buzzerSilenced = true; refresh(); }; $("lampTestBtn").onclick = () => { lampTestUntil = performance.now() + 3000; refresh(); };
 document.querySelectorAll("#rateGrid [data-rate]").forEach(b => b.onclick = () => { rate = +b.dataset.rate; document.querySelectorAll("#rateGrid [data-rate]").forEach(x => x.classList.toggle("sel", x === b)); });
 $("icBtns").innerHTML = Object.keys(BWR.INITIAL_CONDITIONS).map(id => `<button class="setbtn${id === currentIc ? " on" : ""}" data-ic="${id}">${BWR.INITIAL_CONDITIONS[id].name}</button>`).join("");
 document.querySelectorAll("#icBtns [data-ic]").forEach(b => b.onclick = () => initSim(b.dataset.ic));

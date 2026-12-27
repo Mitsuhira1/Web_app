@@ -1867,5 +1867,7 @@
 "SDC 入口弁・出口弁（系統 31-21）": "SDC inlet and outlet valves (System 31-21)",
 "停止時冷却を使う条件に、平均温度と SDC の弁を加えた。": "Added the average temperature and the SDC valves to the conditions for using shutdown cooling.",
 "定格から停止、冷却、保証停止（約 6 時間）": "Shutdown from rated power, cooldown and guaranteed shutdown (about 6 hours)",
-"停止・冷却・保証停止にかかる時間を改めた。": "Corrected the time taken for shutdown, cooldown and guaranteed shutdown."
+"停止・冷却・保証停止にかかる時間を改めた。": "Corrected the time taken for shutdown, cooldown and guaranteed shutdown.",
+"31 窓 点灯": "31 windows lit",
+"警報の「試験」で点灯する窓の数を 31 に改めた。": "Corrected the number of windows lit by the alarm TEST to 31."
 }

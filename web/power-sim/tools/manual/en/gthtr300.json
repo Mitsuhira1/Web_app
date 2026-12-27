@@ -789,7 +789,6 @@
 "制御棒の「自動」は、出力 5 % 以上で入る。入れる前に、設定を今の炉出口温度に合わせる。合わせずに入れると、出力が 100 % まで上がる。": "The rods can be set to AUTO at 5 % power or more. First match the setpoint to the present outlet temperature. If not matched, power rises to 100 %.",
 "送風機は 4 台 運転を保つ。": "Keep 4 fans running.",
 "黒鉛温度（11-11）440 ℃ 以上、出力 2〜4 %。": "Graphite temperature (11-11) 440 °C or more, power 2–4 %.",
-"在庫量（炉心 22-04）40 %、送風機 4 台、SCS「切」、警報「GT トリップ」消灯。": "INVENT (CORE 22-04) 40 %, 4 fans running, SCS OFF, alarm GT TRIP clear.",
 "炉出口温度 設定を合わせる（13-12）": "Match the outlet temperature setpoint (13-12)",
 "「下げ」を押し続け、炉出口 温度（21-12）と同じ値にする。": "Hold LOWER until it is the same as OUTLET TEMP (21-12).",
 "ガスタービンを回す（51-01）": "Turn the gas turbine (51-01)",
@@ -1627,5 +1626,11 @@
 "ダンパの固着。": "Stuck damper.",
 "5 段": "Row 5",
 "計装空気・弁・同期外れ・SCS・VCS の 5 文書を加え、前の 21〜28 を 26〜33 とした。": "Added 5 documents for instrument air, valves, out-of-step, SCS and VCS; the former 21 to 28 became 26 to 33.",
-"図 7　系統盤の配管操作（He 1次系・在庫・SCS）": "Fig. 7  Piping operation on the system panel (He primary / inventory / SCS)"
+"図 7　系統盤の配管操作（He 1次系・在庫・SCS）": "Fig. 7  Piping operation on the system panel (He primary / inventory / SCS)",
+"SCS 入口弁と出口弁（系統 31-21）を閉じる。約 10 秒。": "Close the SCS inlet and outlet valves (System 31-21). About 10 seconds.",
+"SCS 入口弁と出口弁（系統 31-21）を開く。約 20 秒。": "Open the SCS inlet and outlet valves (System 31-21). About 20 seconds.",
+"回転数（51-01）が 600 rpm を超え、「GT トリップ」が消灯している間は開かない。": "The valves do not open while the speed (51-01) is above 600 rpm and GT TRIP is off.",
+"在庫量（炉心 22-04）40 %、送風機 4 台、SCS「切」、SCS 入口弁・出口弁 閉、警報「GT トリップ」消灯。": "INVENT (CORE 22-04) 40 %, 4 fans running, SCS OFF, SCS inlet and outlet valves closed, alarm GT TRIP clear.",
+"SCS 入口弁と出口弁を、OP-GTHTR300-03 で閉じ、OP-GTHTR300-06 で開く操作を入れた。": "Added closing the SCS inlet and outlet valves in OP-GTHTR300-03 and opening them in OP-GTHTR300-06.",
+"停止時冷却系を使う所に、SCS 入口弁と出口弁を開く操作を入れた。": "Added opening the SCS inlet and outlet valves where the shutdown cooling system is used."
 }

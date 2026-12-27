@@ -884,7 +884,7 @@ on("btnVacIn",()=>{if($("btnVacIn").classList.contains("nogo"))return;sim.setVac
 on("btnVacOut",()=>{if($("btnVacOut").classList.contains("nogo"))return;sim.setVacIn(false);render();});
 on("btnAlmAck",()=>{acked=true;buzzerSilenced=true;render();});
 on("btnBuzzer",()=>{buzzerSilenced=true;render();});
-on("btnAlmTest",()=>{lampTestUntil=performance.now()+900;render();setTimeout(()=>render(),920);});
+on("btnAlmTest",()=>{lampTestUntil=performance.now()+3000;render();setTimeout(()=>render(),920);});
 on("btnLight",()=>$("panel").classList.toggle("dim"));
 document.querySelectorAll("[data-rate]").forEach(b=>b.addEventListener("click",()=>{
   rate=+b.dataset.rate;

@@ -1184,6 +1184,12 @@
     return createSimulator('rated');
   }
 
+  // 数でない設定値 (NaN・無限大) は受け付けない。1 度でも入ると計算の全部が NaN になり、戻せない
+  Object.keys(GTCCSim.prototype).forEach(function (k) {
+    var f = GTCCSim.prototype[k]; if (!/^set|Speed$|^feedPumps$/.test(k) || typeof f !== 'function') return;
+    GTCCSim.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
+  });
+
   var api = { createSimulator: createGTCCSimulator, createGTCCSimulator: createGTCCSimulator,
     PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: GTCCSim,
     solveGTCycle: solveGTCycle, solveHRSG: solveHRSG, fuelForTIT: fuelForTIT,

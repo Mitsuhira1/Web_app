@@ -1700,5 +1700,10 @@
 "主蒸気の図（21-21）で MSIV-1〜4 を閉じる。": "On the main steam diagram (21-21), close MSIV-1 to 4.",
 "低い時は抽出弁（24-21）を閉じ、高い時は充填ポンプを「停止」にする。": "If low, close LETDOWN VLV (24-21); if high, press STOP of the charging pump.",
 "充填ポンプ（35-01）が運転していることを確かめ、抽出弁（24-21）を閉じる。": "Check that CHARGING PUMP (35-01) is running and close the letdown valve (24-21).",
-"図の弁を押して閉じる。": "Click the valve on the diagram to close it."
+"図の弁を押して閉じる。": "Click the valve on the diagram to close it.",
+"黄　16.0 MPa 超": "Yellow  Above 16.0 MPa",
+"16.0 MPa 未満": "Below 16.0 MPa",
+"16.0 MPa": "16.0 MPa",
+"警報「一次圧力 高」が点灯した（16.0 MPa）。": "Alarm RCS PRESS HI is lit (16.0 MPa).",
+"警報「一次圧力 高」の設定値を、逃がし弁が開く前に知らせる 16.0 MPa に改めた。": "Changed the setpoint of alarm RCS PRESS HI to 16.0 MPa, so that it warns before the relief valve opens."
 }
