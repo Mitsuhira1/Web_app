@@ -42,6 +42,7 @@ node tools/test_ui.js 1920 1080               # 画面の操作(8400 番で web/
 node tools/check_layout.js 1920 1080 7         # はみ出し・見切れ・重なりを約 60 画面で調べる(幅 高さ 時)
 node tools/shot.js 出力.png 1920 1080 7 9 yard dia 1 1 7   # 撮影と、はみ出し・重なり(最後の数字は駅 0〜15)
 sh tools/test_all_sanyo.sh                    # 山陽新幹線の計算の検査 45 件。JR神戸線は test_all_jr.sh
+node tools/voice_script.js                       # 運転士の声の台本(docs/voice/)を作り直す
 node tools/check_wall.js                         # JRの盤の線の途切れを探す
 node tools/test_ui_sanyo.js 1920 1080         # 山陽新幹線の画面で、地震から運転再開まで操作する。はみ出しは LINE=2 check_layout.js
 ```
