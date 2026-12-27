@@ -45,6 +45,7 @@ function operator(st, hand) {
   const l = wants(st).filter(q => !going.some(g => g.t !== q.t && g.r.tcs.some(c => q.r.tcs.includes(c))));
   const claim = new Set();
   for (const q of l) { if (hand && q.r.pts[hand] && !il.pt[hand].hand) continue; const r = q.r, end = G.exits[r.exit].edge && r.tcs[r.tcs.length - 1]; if (r.tcs.some(c => claim.has(c))) continue;
+    if (hand && r.pts[hand] && w.jobs.some(j => j.key === 'crank' + hand)) continue;   // 手回しの返事を待つ間は通さない
     if (hand && r.pts[hand] && il.pt[hand].hand) { // b. 手回し中の転てつ器を通る
       if (r.pts[hand] !== il.pt[hand].pos) continue; r.tcs.forEach(c => claim.add(c)); if (r.tcs.some(c => il.tc[c].down || il.tc[c].lock)) continue; const p = Object.keys(r.pts).find(p => p !== hand && (il.pt[p].lever !== r.pts[p])); if (p) { w.pointCmd(p, r.pts[p]); return; }
       const t = q.t, z = t.nextSignal(); if (!Object.keys(r.pts).every(p => il.pt[p].pos === r.pts[p]) || t.v > 0.1 || !z || z.s.id !== r.sig || t.permit || !clearAhead(r) || (t.state === 'dwell' && (t.dwellT < t.need || il.now < t.step1().dep))) continue; if (cmd(t, r.id + ' 手回し')) { going.push({ t, r }); return; } continue; }
@@ -93,7 +94,7 @@ const X = {
         if (!q.hand && !w.jobs.some(j => j.key === 'crank' + id)) { const a = Object.values(il.act).find(a => a.r.pts[id]); if (a && !a.used && !a.cancel) say('取消 ' + a.r.sig + ' ' + (w.clearRoute(a.r.sig) || '')); if (!il.ptLocked(id)) say('手回し ' + (w.crank(id, to) || to)); } }
       if (!done && jobEnd(T, w.ptName(id))) { done = il.now; say('復旧'); }
       if (done && !off && !going.length && !w.jobs.some(j => j.key === 'crank' + id && !q.hand)) { if (q.hand && !w.jobs.some(j => j.key === 'crank' + id)) w.crank(id, 'off'); if (!q.hand) { off = il.now; H = null; Object.keys(il.pt).filter(p => p.startsWith(S[st].id) && il.pt[p].lever !== 'C').forEach(p => w.pointCmd(p, 'C')); w.setMode(st, 'PRC'); say('PRC'); } }
-      if (n % 60 === 0) recover(); }); if (act) ok(off, 'PRC に戻せない'); ok(!act || np || peak.late < 180, '1 本も通していない'); note = w.ptName(id) + ' 番線変更' + moved + ' 向き変え' + turned + ' 越え' + np + (off ? ' 復旧まで' + Math.round((off - T) / 60) + '分' : ''); },
+      if (n % 60 === 0) recover(); }); if (act) ok(off, 'PRC に戻せない'); ok(!act || np || moved || peak.late < 180, '1 本も通していない'); note = w.ptName(id) + ' 番線変更' + moved + ' 向き変え' + turned + ' 越え' + np + (off ? ' 復旧まで' + Math.round((off - T) / 60) + '分' : ''); },
   burst() { // 04 割出し: 出発の時、列車の後ろから入る転てつ器を逆にして起こす
     const st = +A; let t, r, id; spin(3); w.setMode(st, 'C'); H = () => { if (!t) { operator(st); } };
     for (let i = 0; i < 2400 && !t; i++) { w.run(1); for (const q of wants(st)) { if (q.t.state !== 'dwell' || q.t.dwellT < 5 || G.signals[q.r.sig].kind === 'home' || il.sig[q.r.sig].route) continue; const z = q.t.nextSignal(); if (!z || z.d > 60 || q.r.tcs.some(c => il.tc[c].down || il.tc[c].lock)) continue; const tr = Object.keys(q.r.pts).find(p => { const e = G.ptAt; return Object.values(e).some(x => x.p === p && (q.r.dir === 'R' ? G.nodes[x.node].R.length === 1 : G.nodes[x.node].L.length === 1) && q.r.edges.some(k => k === x.N || k === x.R)); }); if (tr) { t = q.t; r = q.r; id = tr; break; } } }
