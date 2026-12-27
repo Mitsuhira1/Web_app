@@ -1018,7 +1018,7 @@ bindToggle("cvsOn",()=>sim.startSafety("cvs"));bindToggle("cvsOff",()=>sim.stopS
 bindToggle("tripBtn",()=>{bop._manualScram=true;sim.az5();});
 bindToggle("tripReset",()=>{sim.resetAZ();acked=true;buzzerSilenced=true;});
 bindToggle("almAck",()=>{acked=true;buzzerSilenced=true;});
-bindToggle("almTest",()=>{testUntil=performance.now()+900;});
+bindToggle("almTest",()=>{testUntil=performance.now()+3000;});
 bindToggle("buzOff",()=>{buzzerSilenced=true;});
 bindToggle("lampBtn",()=>document.body.classList.toggle("dim"));
 

@@ -824,7 +824,7 @@
     this.samarium += SM_BURN_RATED * (this.promethium - this.n * this.samarium) * h;
     this.promethium = clamp(this.promethium, 0, 30); this.samarium = clamp(this.samarium, 0, 30);
     // ---- アラーム/保護
-    this._alarm('PRESS_HIGH', this.primaryPressureMPa > 16.2, '一次系圧力高 (>16.2MPa)');
+    this._alarm('PRESS_HIGH', this.primaryPressureMPa > 16.0, '一次系圧力高 (>16.0MPa)');   // 逃がし弁 (16.1 MPa) が開く前に知らせる
     this._alarm('PRESS_LOW', this.primaryPressureMPa < 14.8 && (this.ic.id !== 'cold_shutdown' || this.tAvgC > 270), '一次系圧力低 (<14.8MPa)');
     this._alarm('SG_PRESS_HIGH', this.sgPressureMPa > Math.max(7.6, this.sgSetMPa + 0.25), '蒸気発生器圧力高');
     this._alarm('SG_LEVEL_LOW', this.sgMassKg < 0.75 * d.sgInventoryRatedKg, '蒸気発生器水位低');
@@ -1064,6 +1064,12 @@
     if (typeof b === 'string' && INITIAL_CONDITIONS[b]) return createSimulator(b);
     return createSimulator('rated');
   }
+
+  // 数でない設定値 (NaN・無限大) は受け付けない。1 度でも入ると計算の全部が NaN になり、戻せない
+  Object.keys(Simulator.prototype).forEach(function (k) {
+    var f = Simulator.prototype[k]; if (!/^set|Speed$|^feedPumps$/.test(k) || typeof f !== 'function') return;
+    Simulator.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
+  });
 
   var api = { createSimulator: createPWRSimulator, createPWRSimulator: createPWRSimulator,
     PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator,

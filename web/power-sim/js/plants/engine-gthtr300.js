@@ -266,7 +266,7 @@
       if (this.pv.scsIn && this.pv.scsIn.p > 0) this.pv.scsIn.t = 0;
       if (this.pv.scsOut && this.pv.scsOut.p > 0) this.pv.scsOut.t = 0;
       if (!this._scsRev) { this._scsRev = true; this._event('SCS_REVFLOW', '停止時冷却系 SCS 隔離弁 自動閉鎖 (高回転逆流保護)'); }
-    } else if (!gtDrive) { this._scsRev = false; }
+    } else if (!this.pvPos || (this.pvPos('scsIn') <= 0.05 && this.pvPos('scsOut') <= 0.05)) { this._scsRev = false; }   // 閉じ終われば逆流は止まるので、警報も消える
     var scsF = this.pvF ? this.pvF('scsIn') * this.pvF('scsOut') : 1;
     // 停止時冷却系: 主系統と別の循環機と冷却器。回転数一定の循環機なので、流量はヘリウムの密度 (圧力) に比例 (7 MPa で 15 kg/s: 推定)
     var mS = this.scs ? 15 * this.p / 7.0 * scsF : 0;
@@ -484,6 +484,12 @@
   });
 
   function createSimulator(icId) { var ic = INITIAL_CONDITIONS[icId || 'rated']; if (!ic) throw new Error('unknown ic: ' + icId); return new Simulator(ic); }
+  // 数でない設定値 (NaN・無限大) は受け付けない。1 度でも入ると計算の全部が NaN になり、戻せない
+  Object.keys(Simulator.prototype).forEach(function (k) {
+    var f = Simulator.prototype[k]; if (!/^set|Speed$|^feedPumps$/.test(k) || typeof f !== 'function') return;
+    Simulator.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
+  });
+
   var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimGTHTR = api;
 })(typeof window !== 'undefined' ? window : globalThis);

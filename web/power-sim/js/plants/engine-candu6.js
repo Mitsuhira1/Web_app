@@ -262,6 +262,8 @@
   // 急速冷却 (crash cooldown): 主蒸気安全弁 MSSV を手で開ける。弁は蓄圧した空気で動くので、全交流電源喪失でも開く
   Simulator.prototype.setMssv = function (on) { if (this.mssvOpen === !!on) return; this.mssvOpen = !!on; this._event('MSSV', '主蒸気安全弁 MSSV ' + (on ? '手動 開 (急速冷却)' : '手動 閉')); };
   Simulator.prototype.setCW = function (on) { this.cwOn = !!on; };
+  // 循環水の吐出弁の開き: 運転中のポンプの弁だけで見る。止まっているポンプの弁が閉じていても、通水は減らない (cwRun は復水器の盤が書く)
+  Simulator.prototype._cwOpen = function () { var o = 0, r = 0; for (var k = 0; k < 3; k++) if (!this.cwRun || this.cwRun[k]) { r++; o += this.pvF('cwD' + (k + 1)); } return r ? o / r : 0; };
   Simulator.prototype.tgTrip = function (why) {
     if (this.tgTripped) return; this.tgTripped = true; this.gvTarget = 0; this.brk = false;
     this._event('TG_TRIP', 'タービントリップ' + (why ? ' (' + why + ')' : ''));
@@ -563,7 +565,7 @@
     if (!this.tgTripped && !this.oilOk && this.rpm > 50) this.tgTrip('軸受油圧 低');
     if (!this.tgTripped && !this.ehcOk) this.tgTrip('EHC 制御油圧 低');
     // 復水器: 循環水の台数・吐出弁開度と真空破壊弁
-    var cwF = this.pvF ? (this.pvF('cwD1') + this.pvF('cwD2') + this.pvF('cwD3')) / 3 : 1;
+    var cwF = this.pvF ? this._cwOpen() : 1;
     var vbOpen = this.pvPos ? this.pvPos('vb') > 0.1 : false;
     var cw = this.cwOn && !vbOpen && cwF > 0.05 ? this.cwN : 0, vT = 0;
     if (cw > 0) {
@@ -753,6 +755,12 @@
   });
 
   function createSimulator(icId) { var ic = INITIAL_CONDITIONS[icId || 'rated']; if (!ic) throw new Error('unknown ic: ' + icId); return new Simulator(ic); }
+  // 数でない設定値 (NaN・無限大) は受け付けない。1 度でも入ると計算の全部が NaN になり、戻せない
+  Object.keys(Simulator.prototype).forEach(function (k) {
+    var f = Simulator.prototype[k]; if (!/^set|Speed$|^feedPumps$/.test(k) || typeof f !== 'function') return;
+    Simulator.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
+  });
+
   var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimCANDU6 = api;
 })(typeof window !== 'undefined' ? window : this);

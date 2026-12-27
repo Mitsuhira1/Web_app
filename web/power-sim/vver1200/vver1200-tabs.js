@@ -42,6 +42,7 @@
       else sim.setCW(cwN > 0);
     }
     cwSim = sim; cwLast = !!sim.cwOn;
+    sim.cwRun = sim.cwOn ? fc.state.cond.cw.map(function (c) { return !!c.run; }) : null;
     if (sim._fhas && sim._fhas('sbo')) fc.state.cp.forEach(function (c) { c.run = false; });   // 全交流電源喪失: 復水ポンプも止まる
     // 復水器に入るのはタービンの排気と БРУ-К の蒸気。大気へ出した分 (БРУ-А・安全弁) は戻らない。空気抽出器は復水ポンプの水で冷やすので、復水ポンプが全部止まると効かない
     var drv = window.PPDrive ? PPDrive.begin(M, PPDrive.DEV.m710) : null;   // 起動・開閉の途中の補機(js/drive.js)

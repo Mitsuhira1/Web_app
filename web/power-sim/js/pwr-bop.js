@@ -982,7 +982,8 @@
       tb.rolling = false;
       tb.brk = false;
       tb.rpmRef = 0;
-      tb.rpm = Math.max(0, tb.rpm - (1.2 + 0.0022 * tb.rpm) * h);
+      if (tb.tgear && tb.lube && tb.rpm <= 20) { tb.rpmRef = 4; tb.rpm = tb.rpm < 4 ? Math.min(4, tb.rpm + 0.1 * h) : relax(tb.rpm, 4, h, 8); }   // トリップ中でもターニングは軸を回す (0→4 rpm に約 40 秒)
+      else tb.rpm = Math.max(0, tb.rpm - (1.2 + 0.0022 * tb.rpm) * h);
       sim.tgRoll = false;
       sim.breakerClosed = false;
     } else if (tb.brk) {
@@ -1002,7 +1003,7 @@
       sim.breakerClosed = false;
     } else {
       tb.rpmRef = tb.tgear ? 4 : 0;
-      tb.rpm = tb.tgear ? relax(tb.rpm, 4, h, 8) : Math.max(0, tb.rpm - (0.8 + 0.0018 * tb.rpm) * h);
+      tb.rpm = tb.tgear && tb.lube ? (tb.rpm < 4 ? Math.min(4, tb.rpm + 0.1 * h) : relax(tb.rpm, 4, h, 8)) : Math.max(0, tb.rpm - (0.8 + 0.0018 * tb.rpm) * h);
       sim.tgRoll = false;
       sim.breakerClosed = false;
     }

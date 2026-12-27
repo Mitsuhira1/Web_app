@@ -166,6 +166,7 @@
     this.bypass = 0; this.bypassAuto = true;                          // 復水器へのタービンバイパス (BRU-K)
     // タービン発電機
     this.tgTripped = !ic.tg; this.tv = ic.tg ? 1 : 0; this.tvTarget = this.tv;
+    this.speedTarget = ic.tg ? 3000 : 1000; this.accel = 10; this.gov = true;   // 保持回転数・昇速率 [rpm/s]・調速の入切 (弁を手で動かすと切)
     this.rpm = ic.tg ? 3000 : 0; this.brk = !!ic.tg; this.loadSet = ic.tg ? 880 : 0; this.elec = ic.tg ? 880 : 0;
     this.vacuum = hot ? 95 : 0; this.cwOn = hot;
     // 崩壊熱除去 (空気熱交換器 AHX: 2 系統)
@@ -309,16 +310,21 @@
   Simulator.prototype.tgReset = function () {
     if (!this.tgTripped) return;
     if (this.vacuum < 80) { this._event('TG_RESET_BLOCK', '真空 80 kPa 未満'); return; }
-    this.tgTripped = false; this.tvTarget = 0; this._event('TG_RESET', 'タービン復帰');
+    this.tgTripped = false; this.tvTarget = 0; this.gov = true; this.rpmRef = this.rpm; this._event('TG_RESET', 'タービン復帰');
   };
-  Simulator.prototype.setTV = function (v) { if (this.tgTripped) return; this.tvTarget = clamp(v, 0, 1); };
+  Simulator.prototype.setTV = function (v) { if (this.tgTripped) return; this.tvTarget = clamp(v, 0, 1); if (!this.brk) this.gov = false; };   // 弁を手で動かすと、調速は外れる
+  // 調速: TG 復帰の後、保持回転数まで昇速率で上げ、そこで保つ。並列中は 3000 rpm のまま
+  Simulator.prototype.setSpeedTarget = function (rpm) { if (this.brk) return false; this.speedTarget = clamp(rpm, 0, 3000); this.gov = true; this.rpmRef = this.rpm; };
+  Simulator.prototype.setAccel = function (r) { this.accel = clamp(r, 1, 15); };
   Simulator.prototype.breaker = function (on) {
-    if (on) { if (this.tgTripped || Math.abs(this.rpm - 3000) > 15) { this._event('BRK_BLOCK', '同期条件 外れ (3000 ±15 rpm)'); return; } this.brk = true; this._event('BRK', '遮断器 投入'); }
-    else { this.brk = false; this._event('BRK', '遮断器 開放'); }
+    if (on) { if (this.tgTripped || Math.abs(this.rpm - 3000) > 15) { this._event('BRK_BLOCK', '同期条件 外れ (3000 ±15 rpm)'); return; } this.brk = true; this.speedTarget = 3000; this._event('BRK', '遮断器 投入'); }
+    else { if (this.brk) { this.speedTarget = 3000; this.gov = true; this.rpmRef = 3000; } this.brk = false; this._event('BRK', '遮断器 開放'); }   // 負荷遮断: 調速が弁を絞って 3000 rpm に戻す
   };
   Simulator.prototype.setLoad = function (mw) { this.loadSet = clamp(mw, 0, 880); };
   Simulator.prototype.setBypassAuto = function (on) { this.bypassAuto = !!on; };
   Simulator.prototype.setCW = function (on) { this.cwOn = !!on; };
+  // 循環水の吐出弁の開き: 運転中のポンプの弁だけで見る。止まっているポンプの弁が閉じていても、通水は減らない (cwRun は復水器の盤が書く)
+  Simulator.prototype._cwOpen = function () { var o = 0, r = 0; for (var k = 0; k < 3; k++) if (!this.cwRun || this.cwRun[k]) { r++; o += this.pvF('cwD' + (k + 1)); } return r ? o / r : 0; };
 
   // БРУ-К の圧力設定: 並列中 14.2 MPa、解列中 13.0 MPa。2 次ナトリウムが冷えている時は、その温度で沸かせる圧力まで設定も下げる (滑り圧力)
   Simulator.prototype._bySet = function () {
@@ -523,6 +529,14 @@
     if (this.steamP > 16.0) this._safetyValve = true; else if (this.steamP < 15.2) this._safetyValve = false;
     if (this._safetyValve) this.steamP = Math.max(15.0, this.steamP - 1.1 * d.steamFlowRated * this.steamP / 16 / 120 * h);
     // --- タービン発電機
+    var tvGain = 0.35 * 1.0375 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msvF * (1 - clamp((490 - this.steamT) * 0.0008, 0, 0.3)), rpmLoss = this.rpm > 0 ? this.rpm * 0.001 + 1 : 0;   // 弁 全開の加速・風損と軸受の減速 [rpm/s]
+    if (!this.brk && !this.tgTripped && this.gov) {
+      var ref0 = this.rpmRef == null ? this.rpm : this.rpmRef;
+      this.rpmRef = clamp(ref0 + clamp(this.speedTarget - ref0, -this.accel * h, this.accel * h), 0, this.rpm + 60);   // 蒸気が足りない時は基準も待つ
+      var aW = (this.rpmRef - ref0) / h + (this.rpmRef - this.rpm) * 0.15;
+      this.tvTarget = clamp((aW + rpmLoss) / Math.max(tvGain, 1), 0, 0.15);
+      if (this.rpm > this.rpmRef + 15) this.tv += clamp(this.tvTarget - this.tv, -2 * h, 0);   // 急閉 (約 0.5 秒: 推定)
+    }
     this.tv += clamp(this.tvTarget - this.tv, -0.3 * h, 0.03 * h); if (this.tvTarget < this.tv - 0.001 && !this.tgTripped) this.tv += clamp(this.tvTarget - this.tv, -0.02 * h, 0);
     var Pmech = tvFlow * 1.0375 * (1 - clamp((490 - this.steamT) * 0.0008, 0, 0.3));   // MW (定格の熱で 863 kg/s・加減弁 ほぼ全開 → 発電端 880 MW。係数は熱収支に合わせた)
     if (this.brk) {
@@ -532,9 +546,9 @@
         this.tvTarget = clamp(Math.min(this.tvTarget + e / 880 * 0.02 * h, tvMax), 0, 1);
       }
     }
-    else { this.elec = 0; this.rpm = clamp(this.rpm + (Pmech * 6 - this.rpm * 0.002 * (this.rpm > 0 ? 1 : 0) - (Pmech < 1 ? 2 : 0)) * h * 0.5, 0, 3300); }
-    if (this.rpm > 3300 && !this.tgTripped) this.tgTrip('過速度');
-    var cwF = this.pvF ? (this.pvF('cwD1') + this.pvF('cwD2') + this.pvF('cwD3')) / 3 : 1;
+    else { this.elec = 0; this.rpm = clamp(this.rpm + (Pmech * 0.35 - rpmLoss) * h, 0, 3600); }   // 慣性定数 約 4 秒 (推定)
+    if (this.rpm >= 3300 && !this.tgTripped) this.tgTrip('過速度');   // 定格の 110 %
+    var cwF = this.pvF ? this._cwOpen() : 1;
     var vbOpen = this.pvPos ? this.pvPos('vb') > 0.1 : false;
     var vacTarget = (this.cwOn && !vbOpen && cwF > 0.1) ? 95 * clamp(cwF * 1.15, 0.5, 1) : 0;
     this.vacuum = Math.max(0, this.vacuum + (vacTarget - this.vacuum) * Math.min(1, h / (vbOpen ? 12 : 60)) - (this.steamFlow > 0 && (!this.cwOn || cwF <= 0.1) ? 0.5 * h : 0));
@@ -628,7 +642,7 @@
       naLevelMm: this.naLevel, coverGasMPa: this.coverGas,
       steamP: this.steamP, steamT: this.steamT, steamFlow: this.steamFlow, feedFlow: this.feedFlow, feedT: this.feedT(), feedOn: this.feedOn, feedValve: this.feedValve,
       sgWater: this.sgWater.slice(), h2Sg: this.h2Sg.slice(), sgIsolated: this.sgIsolated.slice(),
-      tv: this.tv, rpm: this.rpm, brk: this.brk, tgTripped: this.tgTripped, vacuum: this.vacuum, bypass: this.bypass,
+      tv: this.tv, rpm: this.rpm, speedTarget: this.speedTarget, accel: this.accel, brk: this.brk, tgTripped: this.tgTripped, vacuum: this.vacuum, bypass: this.bypass,
       ahx: this.ahx.slice(), ahxDamper: this.ahxDamper.slice(),
       naLeaked2: this.naLeaked2.slice(), loop2Drain: this.loop2Drain_.slice(), loop2Fill: (this.loop2Fill_ || [false, false, false]).slice(),
       pv: this.pvSnap ? this.pvSnap() : {},
@@ -700,6 +714,12 @@
     if (!ic) throw new Error('unknown ic: ' + icId);
     return new Simulator(ic);
   }
+
+  // 数でない設定値 (NaN・無限大) は受け付けない。1 度でも入ると計算の全部が NaN になり、戻せない
+  Object.keys(Simulator.prototype).forEach(function (k) {
+    var f = Simulator.prototype[k]; if (!/^set|Speed$|^feedPumps$/.test(k) || typeof f !== 'function') return;
+    Simulator.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
+  });
 
   var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator,
     BETA_GROUPS: BETA_GROUPS, BETA_TOTAL: BETA_TOTAL, LAMBDA_PROMPT: LAMBDA_PROMPT, naCp: naCp, naRho: naRho, tsat: tsat };

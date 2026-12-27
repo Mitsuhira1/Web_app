@@ -357,12 +357,14 @@
   HydroSim.prototype.setAirAll = function (on) { var ch = false; for (var i = 0; i < 3; i++) ch = this.setAir(i, on) || ch; return ch; };
   // 主操作盤の「入口弁 開・閉」(2 台ずつ)。開は、バイパス弁で均圧 → 入口弁 → バイパス弁 閉 を順に行う(約 80 秒)。系統盤の弁と同じ物を動かす
   HydroSim.prototype.sysValve = function (i, open) {
+    var blk = 0;
     for (var k = i * 2; k < i * 2 + 2; k++) {
       if (open) {
-        if (this.pvPos('dg' + (k + 1)) < 0.99) { this._event('VALVE_BLOCK', (k + 1) + '号 入口弁: 吸出し管ゲートが全開でない'); continue; }
+        if (this.pvPos('dg' + (k + 1)) < 0.99) { this._event('VALVE_BLOCK', (k + 1) + '号 入口弁: 吸出し管ゲートが全開でない'); blk++; continue; }
         if (this.pvPos('iv' + (k + 1)) < 0.999) { this.ivSeq[k] = 'byp'; this.valveCmd('byp' + (k + 1), true); }
       } else { this.ivSeq[k] = ''; this.valveCmd('byp' + (k + 1), false); this.valveCmd('iv' + (k + 1), false); }
     }
+    if (blk === 2) return false;   // 2 台とも開けられない時は、開いたことにしない
     this._event(open ? 'VALVE_OPEN' : 'VALVE_CLOSE', (i + 1) + ' 系統 入口弁 ' + (open ? '開' : '閉'));
     return true;
   };
@@ -815,6 +817,12 @@
     roughZoneIndex: roughZoneIndex, specificSpeedQ: specificSpeedQ,
     cavitationMargin: cavitationMargin, RHO: RHO, G: G, K_WATER: K_WATER
   };
+  // 数でない設定値 (NaN・無限大) は受け付けない。1 度でも入ると計算の全部が NaN になり、戻せない
+  Object.keys(HydroSim.prototype).forEach(function (k) {
+    var f = HydroSim.prototype[k]; if (!/^set|Speed$|^feedPumps$/.test(k) || typeof f !== 'function') return;
+    HydroSim.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
+  });
+
   var api = { createHydroSimulator: createHydroSimulator, PLANT: PLANT,
               INITIAL_CONDITIONS: INITIAL_CONDITIONS, HydroSim: HydroSim, helpers: helpers };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

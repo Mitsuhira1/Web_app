@@ -108,7 +108,7 @@
     var xeEq = (Y_I + Y_XE) / (L_XE + SIG_PHI); this.xeNorm = xeEq;
     this.I = rated ? Y_I / L_I : 0; this.Xe = rated ? xeEq : 0;
     // 制御棒: 位置 0 = 全挿入, 1 = 全引抜 (表示は % 引抜)
-    this.rod = new Array(12).fill(rated ? 1 : 0); if (rated) this.rod[9] = 0.85;
+    this.rod = new Array(12).fill(rated ? 1 : 0); if (rated) this.rod[9] = 0.65;
     this.rodTarget = this.rod.slice(); this.rodSpeed = 0.02 * 100 / 350;   // 2 cm/s, 炉心高 3.5 m → 0.57%/s (推定)
     this.rodsUp = !hot ? false : rated; this.scram = !hot; this.azReason = hot ? null : '冷態';
     // ホウ素
@@ -172,7 +172,7 @@
   Simulator.prototype._balance = function () {
     // 余剰反応度: 定格でちょうど臨界になるように決める (燃焼度で決まる一定値)
     var saveB = this.boron, saveR = this.rod.slice(), sx = this.Xe, tf = this.tFuel, tc = this.tCool;
-    this.boron = 4.0; this.rod = new Array(12).fill(1); this.rod[9] = 0.85; this.Xe = this.xeNorm; this.tFuel = this.tFuel0; this.tCool = this.tCool0;
+    this.boron = 4.0; this.rod = new Array(12).fill(1); this.rod[9] = 0.65; this.Xe = this.xeNorm; this.tFuel = this.tFuel0; this.tCool = this.tCool0;
     this.rhoBias = -(this._rodRho() + this._boronRho() + this._xeRho() + this._fbRho());
     this.boron = saveB; this.rod = saveR; this.Xe = sx; this.tFuel = tf; this.tCool = tc;
   };
@@ -264,6 +264,8 @@
     this._event('MSIV', 'БЗОК-' + (i + 1) + (open ? ' 開' : ' 閉'));
   };
   Simulator.prototype.setCW = function (on) { this.cwOn = !!on; };
+  // 循環水の吐出弁の開き: 運転中のポンプの弁だけで見る。止まっているポンプの弁が閉じていても、通水は減らない (cwRun は復水器の盤が書く)
+  Simulator.prototype._cwOpen = function () { var o = 0, r = 0; for (var k = 0; k < 4; k++) if (!this.cwRun || this.cwRun[k]) { r++; o += this.pvF('cwD' + (k + 1)); } return r ? o / r : 0; };
   Simulator.prototype.tgTrip = function (why) {
     if (this.tgTripped) return; this.tgTripped = true; this.gvTarget = 0; this.brk = false;
     this._event('TG_TRIP', 'タービントリップ' + (why ? ' (' + why + ')' : ''));
@@ -565,7 +567,7 @@
     if (this.rpm > R * 1.11 && !this.tgTripped) this.tgTrip('過速度');
     // 復水器真空: 循環水吐出弁 cwD1..4 と真空破壊弁 vb
     var ax = this.aux, vT = 0;
-    var cwF = this.pvF ? (this.pvF('cwD1') + this.pvF('cwD2') + this.pvF('cwD3') + this.pvF('cwD4')) / 4 : 1;
+    var cwF = this.pvF ? this._cwOpen() : 1;
     var vbOpen = this.pvPos ? this.pvPos('vb') > 0.1 : false;
     if (this.cwOn && !vbOpen && cwF > 0.05) {
       var cwEff = (ax ? (ax.cwN || 4) / 4 : 1) * cwF;
@@ -725,6 +727,12 @@
   });
 
   function createSimulator(icId) { var ic = INITIAL_CONDITIONS[icId || 'rated']; if (!ic) throw new Error('unknown ic: ' + icId); return new Simulator(ic); }
+  // 数でない設定値 (NaN・無限大) は受け付けない。1 度でも入ると計算の全部が NaN になり、戻せない
+  Object.keys(Simulator.prototype).forEach(function (k) {
+    var f = Simulator.prototype[k]; if (!/^set|Speed$|^feedPumps$/.test(k) || typeof f !== 'function') return;
+    Simulator.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
+  });
+
   var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL, GROUP_WORTH: GROUP_WORTH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimVVER1200 = api;
 })(typeof window !== 'undefined' ? window : this);

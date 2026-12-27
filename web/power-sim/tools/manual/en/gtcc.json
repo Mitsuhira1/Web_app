@@ -1582,5 +1582,7 @@
 "初めの 4 つは、「GT 自動保護トリップ」（吸気 65-01）を「除外」にした時も働かない。": "The first 4 do not work when GT AUTO PROTECTIVE TRIP (INLET 65-01) is in BYPASS.",
 "インターロック（吸気 65-01）は 12 個とも「除外」。": "All 12 INTERLOCKS (INLET 65-01) in BYPASS.",
 "保護を使用にする（吸気 65-01）": "Put the protections in service (INLET 65-01)",
-"真空低 トリップ（吸気 65-01）を「除外」に回す。": "Turn LOW VACUUM TRIP (INLET 65-01) to BYPASS."
+"真空低 トリップ（吸気 65-01）を「除外」に回す。": "Turn LOW VACUUM TRIP (INLET 65-01) to BYPASS.",
+"警報「復水器真空 低」「燃料ガス圧 低」が点灯。警報履歴（記録 12-02）に「CCW / 潤滑油 異常」が出ている。": "Alarms COND VACUUM LO and FUEL GAS PRESS LO are lit. The alarm history (Records 12-02) shows CCW / OIL ABN.",
+"起動準備の初めの状態に、点灯している警報を加えた。": "Added the alarms lit in the initial state of the start-up preparation."
 }

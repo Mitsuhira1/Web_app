@@ -1122,6 +1122,12 @@
     return 1 / (0.5 * (lo + hi));
   }
 
+  // 数でない設定値 (NaN・無限大) は受け付けない。1 度でも入ると計算の全部が NaN になり、戻せない
+  Object.keys(Simulator.prototype).forEach(function (k) {
+    var f = Simulator.prototype[k]; if (!/^set|Speed$|^feedPumps$/.test(k) || typeof f !== 'function') return;
+    Simulator.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
+  });
+
   var api = {
     createBWRSimulator: createBWRSimulator, createSimulator: createSimulator,
     Simulator: Simulator, PLANT: PLANT, PLANT_DEFINITIONS: { bwr1100: PLANT },
