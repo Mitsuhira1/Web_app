@@ -31,9 +31,11 @@ var TAKEOVER_MS = (typeof window !== "undefined" && window.PPS_MP_TAKEOVER_MS) |
  * 入った部屋の番号はこのブラウザに覚えておき(pps-mp-mine-v1)、次にマルチプレイを使う時・メニューを開いた時に、使われなくなった部屋を消す */
 var ALIVE_MS = 60000, ROOM_IDLE_MS = 10 * 60 * 1000, MINE_KEY = "pps-mp-mine-v1";
 var OPLOG_KEEP = 60, CHAT_KEEP = 50;   // 画面に出す件数。これより古い記録は部屋から消す
+/* スマホのマニュアル(manual/)は、チェックを届けるために見学者の席(icon が d:manual)を借りる。部屋の人数・一覧・ホストの引き継ぎには数えない */
+function people(ps) { var o = {}; Object.keys(ps || {}).forEach(function (u) { if (ps[u] && ps[u].icon !== "d:manual") o[u] = ps[u]; }); return o; }
 function roomIdle(r, now) {
   if (!r) return true;
-  if (!r.players) return true;
+  if (!Object.keys(people(r.players)).length) return true;
   if (r.createdAt && now - r.createdAt >= ROOM_TTL_MS) return true;
   return typeof r.aliveAt === "number" && now - r.aliveAt >= ROOM_IDLE_MS;
 }
@@ -173,7 +175,7 @@ function describeCmd(cmd) {
  * ===================================================================== */
 function FirebaseTransport() {
   var S = null; // sdk refs
-  var uid = null, code = null, unsubs = [], dcs = [], started = false, actUnsub = null, manUnsub = null;
+  var uid = null, code = null, unsubs = [], dcs = [], started = false, actUnsub = null;
   var isPublicRoom = false, lastPubSig = "";
 
   async function load() {
@@ -282,7 +284,7 @@ function FirebaseTransport() {
       if (!/^\d{4}$/.test(code)) throw new Error("4桁の数字を入力してください");
       var snap = await S.m.get(R(""));
       if (!snap.exists()) throw new Error("部屋「" + code + "」が見つかりません");
-      var room = snap.val() || {};
+      var room = snap.val() || {}; room.players = people(room.players);
       if (room.createdAt && Date.now() - room.createdAt >= ROOM_TTL_MS) throw new Error("部屋「" + code + "」は有効期限（3時間）が切れています");
       isPublicRoom = !!room.isPublic; lastPubSig = "";
       return room;
@@ -328,7 +330,7 @@ function FirebaseTransport() {
     watch: function (cbs) {
       var m = S.m;
       var add = function (path, cb) { var u = m.onValue(R(path), function (s) { cb(s.val()); }, function () {}); unsubs.push(u); };
-      add("players", function (v) { cbs.onPlayers && cbs.onPlayers(v || {}); });
+      add("players", function (v) { cbs.onPlayers && cbs.onPlayers(people(v)); });
       add("state", function (v) { cbs.onState && cbs.onState(v || {}); });
       add("cursors", function (v) { cbs.onCursors && cbs.onCursors(v || {}); });
       add("chat", function (v) { cbs.onChat && cbs.onChat(v || {}); });
@@ -349,14 +351,8 @@ function FirebaseTransport() {
         var v = s.val(); m.remove(R("actions/" + s.key)).catch(function () {});
         if (v) cb(v);
       });
-      // スマホのマニュアル(manual/)からの、手順書のチェックの付け外しの頼み。部屋に人として入っていないので actions とは別の所に届く
-      if (manUnsub) { try { manUnsub(); } catch (e) {} }
-      manUnsub = m.onChildAdded(R("manreq"), function (s) {
-        var v = s.val(); m.remove(R("manreq/" + s.key)).catch(function () {});
-        if (v) cb({ kind: "manreq", doc: v.d, i: v.i, on: v.on });
-      }, function () {});
     },
-    unwatchActions: function () { [actUnsub, manUnsub].forEach(function (f) { if (f) { try { f(); } catch (e) {} } }); actUnsub = manUnsub = null; },
+    unwatchActions: function () { if (actUnsub) { try { actUnsub(); } catch (e) {} } actUnsub = null; },
     registerDisconnect: function (isHost) {
       var m = S.m;
       var old = dcs; dcs = [];
@@ -415,7 +411,7 @@ function FirebaseTransport() {
           Object.keys(all).forEach(function (k) {
             var r = all[k]; if (!r || !r.isPublic) return;
             if (r.createdAt && now - r.createdAt >= ROOM_TTL_MS) return;
-            var ps = Object.values(r.players || {}).filter(function (p) { return p && !p.offline; });
+            var ps = Object.values(people(r.players)).filter(function (p) { return p && !p.offline; });
             if (!ps.length) return;
             var host = ps.filter(function (p) { return p.uid === r.hostUid; })[0] || ps[0];
             out.push({ code: k, hostName: safeName(host && host.name, "ホスト"), count: ps.length, phase: (r.state && r.state.phase) || "lobby" });
@@ -1001,7 +997,7 @@ async function enterRoomCommon() {
       renderLobby();
     },
     onHost: function (u) { onHostChange(u); },
-    onCursors: function (v) { MP.cursors = v || {}; noteCursors(); drawWhere(); },
+    onCursors: function (v) { MP.cursors = v || {}; noteCursors(); drawWhere(); manAsk(); },
     onChat: function (v) { renderChat(v); },
     onOplog: function (v) { renderOplog(v); },
     onNote: function (v) { renderNote(v); },
@@ -1349,8 +1345,21 @@ function receiveSnap(snap) {
     }
   }
 }
+/* スマホのマニュアル(manual/app.js の flush)からの、手順書のチェックの付け外しの頼み。カーソルの a に man|号機|付ける番号|外す番号 で届く。
+ * 規則が前から認めている書き方だけを使うので、Firebase の規則の貼り直しは要らない(2026-12-27) */
+var manSeen = {};
+function manAsk() {
+  if (!MP.isHost || MP.phase !== "playing" || !window.PPSManChk) return;
+  var got = false;
+  Object.keys(MP.cursors).forEach(function (u) {
+    var c = MP.cursors[u] || {}, q = /^man\|([a-z0-9]+)\|([\d.]*)\|([\d.]*)$/.exec(c.a || ""); if (!q || manSeen[u] === c.at) return;
+    manSeen[u] = c.at; got = true;
+    if (q[2]) PPSManChk.set("quickstart-" + q[1], q[2], true);
+    if (q[3]) PPSManChk.set("quickstart-" + q[1], q[3], false);
+  });
+  if (got) publishSnap();
+}
 function onGuestAction(cmd) {
-  if (cmd && cmd.kind === "manreq") { if (MP.phase === "playing" && window.PPSManChk) { PPSManChk.set(String(cmd.doc), cmd.i, !!cmd.on); publishSnap(); } return; }
   if (MP.phase !== "playing" || !cmd || !cmd.uid || !SAFE_UID_RE.test(String(cmd.uid))) return;
   var sender = MP.players[cmd.uid]; if (!sender) return;
   if (cmd.kind === "resync") {   // ゲストの要約が合わなかった: 次を全量で送る
