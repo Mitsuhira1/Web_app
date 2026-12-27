@@ -12,15 +12,15 @@
   RS.YardJR = function (host, w, act) {
     var self = this, g = w.g, S = w.L.stations, ST = w.L.shape, cur = null, head = D.html(host, 'div', 'tt'), low = D.html(host, 'div', 'yj'), dia = D.html(low, 'div', 'ydia'), box = D.html(low, 'div', 'mbox'), up = null, pick = null, exit = null, mode = '設定';
     var tabs = D.html(head, 'span', 'st'); S.forEach(function (s) { if (s.inter) { var b = D.html(tabs, 'button', '', s.name); b.onclick = function () { act.click(); self.show(s.i); }; b.dataset.i = s.i; } });
-    var md = {}, mr = D.html(box, 'div', 'keys m3'); [['PRC', 'PRC'], ['C', '中央'], ['駅', '駅']].forEach(function (q) { md[q[0]] = D.html(mr, 'button', '', q[1]); md[q[0]].onclick = function () { act.click(); var b = w.setMode(cur, q[0]); msg.textContent = b || ''; if (b) act.deny(); self.render(); }; });
+    var md = {}, mr = D.html(box, 'div', 'keys m3'); [['PRC', 'PRC'], ['C', '中央'], ['駅', '駅']].forEach(function (q) { md[q[0]] = D.html(mr, 'button', '', q[1]); md[q[0]].onclick = function () { act.click(); act.run('setMode', [cur, q[0]], function (b) { msg.textContent = b || ''; if (b) act.deny(); self.render(); }); }; });
     var F = {}; ['発点', '着点', '信号機'].forEach(function (n) { D.html(box, 'label', '', n === '信号機' && w.L.atc ? '進路' : n); F[n] = D.html(box, 'output'); });
     var keys = D.html(box, 'div', 'keys'), K = {}; ['設定', '解除', 'クリア', '実行'].forEach(function (n) { K[n] = D.html(keys, 'button', '', n); K[n].onclick = function () { act.click(); if (n === '実行') run(); else if (n === 'クリア') { pick = exit = null; msg.textContent = ''; } else mode = n; mark(); }; }); var msg = D.html(box, 'div', 'msg');
     function sigFor(q, x) { return q.filter(function (s) { return g.routes[s.id + '-' + x]; })[0]; }
     function run() {
-      if (!pick) { msg.textContent = '発点を選んでください'; act.deny(); return; } var r;
-      if (mode === '解除') { var on = pick.filter(function (s) { return w.il.sig[s.id].route; })[0]; r = on ? w.clearRoute(on.id) : '進路がありません'; }
-      else { if (!exit) { msg.textContent = '着点を選んでください'; act.deny(); return; } r = w.setRoute(sigFor(pick, exit).id, exit); }
-      msg.textContent = r || ''; if (r) act.deny(); else { pick = exit = null; }
+      if (!pick) { msg.textContent = '発点を選んでください'; act.deny(); return; } var p0 = pick;
+      if (mode === '解除') { var on = pick.filter(function (s) { return w.il.sig[s.id].route; })[0]; if (on) act.run('clearRoute', [on.id], fin); else fin('進路がありません'); }
+      else { if (!exit) { msg.textContent = '着点を選んでください'; act.deny(); return; } act.run('setRoute', [sigFor(pick, exit).id, exit], fin); }
+      function fin(r) { msg.textContent = r || ''; if (r) act.deny(); else if (pick === p0) pick = exit = null; mark(); }
     }
     function mark() {
       ['設定', '解除'].forEach(function (n) { K[n].classList.toggle('on', mode === n); });

@@ -13,10 +13,10 @@
     var keys = D.html(box, 'div', 'keys'), K = {}; ['設定', '解除', 'クリア', '実行'].forEach(function (n) { K[n] = D.html(keys, 'button', '', n); K[n].onclick = function () { act.click(); if (n === '実行') run(); else if (n === 'クリア') { pick = exit = null; msg.textContent = ''; } else mode = n; mark(); }; }); var msg = D.html(box, 'div', 'msg');
     function sigFor(q, x) { return q.filter(function (s) { return g.routes[s.id + '-' + x]; })[0]; }
     function run() {
-      if (!pick) { msg.textContent = '発点を選んでください'; return; } var r;
-      if (mode === '解除') { var on = pick.filter(function (s) { return w.il.sig[s.id].route; })[0]; r = on ? w.clearRoute(on.id) : '進路がありません'; }
-      else { if (!exit) { msg.textContent = '着点を選んでください'; return; } r = w.setRoute(sigFor(pick, exit).id, exit); }
-      msg.textContent = r || ''; if (r) act.deny(); else { pick = exit = null; }
+      if (!pick) { msg.textContent = '発点を選んでください'; return; } var p0 = pick;
+      if (mode === '解除') { var on = pick.filter(function (s) { return w.il.sig[s.id].route; })[0]; if (on) act.run('clearRoute', [on.id], fin); else fin('進路がありません'); }
+      else { if (!exit) { msg.textContent = '着点を選んでください'; return; } act.run('setRoute', [sigFor(pick, exit).id, exit], fin); }
+      function fin(r) { msg.textContent = r || ''; if (r) act.deny(); else if (pick === p0) pick = exit = null; mark(); }
     }
     var pills = [], outs = [];
     function mark() {
@@ -37,7 +37,7 @@
       D.cuts(g, geo, 5).forEach(function (d) { el(gM, 'path', { d: d, stroke: '#1a3c36', 'stroke-width': 2 }); }); D.ends(g, geo, dec).forEach(function (p) { el(gM, 'path', { d: 'M' + p[0].toFixed(1) + ' ' + (p[1] - 7) + 'v14', stroke: '#c3d3d0', 'stroke-width': 2.5 }); });
       // 駅名と扱い
       var nm = s.n.length * 17 + 20; el(svg, 'rect', { x: W / 2 - nm / 2, y: 5, width: nm, height: 23, rx: 3, fill: '#fff' }); txt(svg, W / 2, 22.5, s.n, '#101318', 16, 'middle', { 'font-weight': 700 });
-      var md = {}; [['PRC', 'PRC'], ['C', '中央'], ['駅', '駅']].forEach(function (q, j) { var m = el(svg, 'g', { class: 'hit' }), x = W / 2 - 81 + j * 55; md[q[0]] = [el(m, 'rect', { x: x, y: 32, width: 52, height: 19, rx: 2 }), txt(m, x + 26, 46, q[1], '#fff', 12.5)]; m.onclick = function () { act.click(); var b = w.setMode(i, q[0]); if (b) { act.deny(); msg.textContent = b; } self.render(); }; }); P.add(W / 2 - 90, 0, 180, 54);
+      var md = {}; [['PRC', 'PRC'], ['C', '中央'], ['駅', '駅']].forEach(function (q, j) { var m = el(svg, 'g', { class: 'hit' }), x = W / 2 - 81 + j * 55; md[q[0]] = [el(m, 'rect', { x: x, y: 32, width: 52, height: 19, rx: 2 }), txt(m, x + 26, 46, q[1], '#fff', 12.5)]; m.onclick = function () { act.click(); act.run('setMode', [i, q[0]], function (b) { if (b) { act.deny(); msg.textContent = b; } self.render(); }); }; }); P.add(W / 2 - 90, 0, 180, 54);
       // 信号機
       var sig = posts(g, i).map(function (q) { var n = g.nodes[q[0].node], x = fx(n.x), y = fy(n.y), R = q[0].dir === 'R', d = R && !/W[12]$/.test(n.id) ? -1 : 1, yy = y + d * 19, m = el(gM, 'g', {}); el(m, 'path', { d: 'M' + x + ' ' + (y + d * 3) + 'V' + yy + 'h' + (R ? 6 : -6), fill: 'none', stroke: '#d3e6e6', 'stroke-width': 1.5 }); P.add(x - (R ? 1 : 18), yy - 6, 19, 12); var c = el(m, 'circle', { cx: x + (R ? 11 : -11), cy: yy, r: 5 }), tw = q[0].no.length * 8.8, p = P.put(R ? [[x + 18, yy - 7], [x + 4, yy - 20], [x - tw - 3, yy - 9]] : [[x - 18 - tw, yy - 7], [x - tw - 2, yy + 6], [x + 3, yy - 4]], tw, 13, 4, 1) || [R ? x + 18 : x - 18 - tw, yy - 7]; return { q: q, c: c, t: txt(m, p[0], p[1] + 11, q[0].no, '#fff', 12, 'start') }; });
       // 転てつ器の番号、軌道回路の名前(入る所だけ)

@@ -1,9 +1,11 @@
 /* 画面の組み立てと時計 */
 (function () {
   'use strict';
-  var RS = window.RS, D = RS.draw, H = D.html, $ = function (i) { return document.getElementById(i); }, w = null, menu, board, mons = [], acc = 0, last = 0, k = 1, seen = {}, calls = 0, mute = false, hold = false;
+  var RS = window.RS, D = RS.draw, H = D.html, $ = function (i) { return document.getElementById(i); }, w = null, menu, board, mons = [], acc = 0, last = 0, none = function () {}, k = 1, seen = {}, calls = 0, mute = false, hold = false;
   var TABS = [['yard', '在線・進路', 'Yard'], ['dia', 'ダイヤ', 'Dia'], ['ops', '運転整理', 'Ops'], ['call', '通告', 'Call'], ['equip', '設備状態', 'Equip'], ['help', '取扱', 'Help']];
   var act = {
+    /* 操作は全部ここを通す(js/cmd.js の表)。結果(できない理由か null)は done に渡す */
+    run: function (c, a, done) { if (RS.mp && RS.mp.live()) RS.mp.send(c, a, done || none); else (done || none)(RS.cmd.run(w, c, a)); },
     click: function () { RS.sound.click(); }, deny: function () { RS.sound.deny(); }, scale: function () { return k; }, redraw: function () { mons.forEach(function (m) { m.v.render(); }); },
     leave: function () { end('運転指令 引継書  ' + D.hms(w.il.now)); },
     station: function (i) { act.click(); mons[0].open('yard'); mons[0].v.show(i); },
@@ -13,7 +15,7 @@
   };
   function Mon(host, tab) {
     var self = this, bar = H(host, 'div', 'bar'), body = H(host, 'div', 'body'), views = {}, btns = {}; host.textContent = ''; host.appendChild(bar); host.appendChild(body); var clk = H(host, 'div', 'clk');
-    TABS.forEach(function (t) { btns[t[0]] = H(bar, 'button', '', t[1]); btns[t[0]].onclick = function () { act.click(); self.open(t[0]); }; }); H(bar, 'i'); H(bar, 'button', '', '警報確認').onclick = function () { act.click(); w.ack(); }; H(bar, 'button', '', '鳴動停止').onclick = function () { act.click(); mute = true; };
+    TABS.forEach(function (t) { btns[t[0]] = H(bar, 'button', '', t[1]); btns[t[0]].onclick = function () { act.click(); self.open(t[0]); }; }); H(bar, 'i'); H(bar, 'button', '', '警報確認').onclick = function () { act.click(); act.run('ack', [], function (r) { if (r) act.deny(); }); }; H(bar, 'button', '', '鳴動停止').onclick = function () { act.click(); mute = true; };
     if (host.id === 'm2') { var cb = H(bar, 'button', 'sys', '設定'), mb = H(bar, 'button', 'sys', 'メニュー'); cb.id = 'set'; mb.id = 'quit'; cb.onclick = function () { act.click(); confUp(); $('conf').hidden = false; }; mb.onclick = function () { act.click(); act.leave(); }; }
     this.open = function (t) { if (self.tab === t) return; RS.closeMenu(); self.tab = t; TABS.forEach(function (q) { btns[q[0]].classList.toggle('on', q[0] === t); if (views[q[0]]) views[q[0]].host.hidden = q[0] !== t; }); if (!views[t]) { var h = H(body, 'section', 'v-' + t), C = TABS.filter(function (q) { return q[0] === t; })[0][2]; views[t] = new RS[C === 'Yard' && w.L.yard || C](h, w, act); views[t].host = h; } self.v = views[t]; self.v.show(); };
     this.tick = function (un) { D.set(clk, '#', D.hms(w.il.now)); btns.call.classList.toggle('new', un && self.tab !== 'call'); self.v.render(); };

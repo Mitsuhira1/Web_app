@@ -55,7 +55,7 @@
       p.state = 'plan'; p.train = null; p.steps[0].aa = undefined; t.take(q); return log(nm(s) + ' ' + p.no + ' の車両を ' + q.no + (i > 0 ? '(' + nm(s) + 'から)' : '') + ' に振替');
     };
     /* 車庫のある駅に着いた後、車庫へ入れる */
-    function depot(p, z) { var x = rule.depotIn(z.s, p, z, w), r = { no: '入' + p.no + 'B', type: '入換', dir: rule.depotDir || 'L', state: 'plan', t: z.arr + 60, ori: nm(z.s), dest: rule.depotName[z.s], len: p.len, v: p.v, a: p.a, prev: p, next: null, steps: [{ s: z.s, k: z.k, arr: z.arr, dep: z.arr + 60, ord: z.arr + 60, stop: true }, { x: x, t: z.arr + 150 }] }; p.next = r; w.trips.push(r); return r; }
+    function depot(p, z) { var x = rule.depotIn(z.s, p, z, w), r = { no: '入' + p.no + 'B', type: '入換', dir: rule.depotDir || 'L', state: 'plan', t: z.arr + 60, ori: nm(z.s), dest: rule.depotName[z.s], len: p.len, v: p.v, a: p.a, prev: p, next: null, steps: [{ s: z.s, k: z.k, arr: z.arr, dep: z.arr + 60, ord: z.arr + 60, stop: true }, { x: x, t: z.arr + 150 }] }; p.next = r; w.trips.push(w.join(r)); return r; }
     /* 途中の駅で折返す。帰りは、もとの折返し列車をその駅から始める */
     var VIA = rule.via;   // 折返し線・引込線を通って折返す駅
     w.turnsFor = function (p) {
@@ -92,7 +92,7 @@
           var out = Math.max(q.arr + 200, f.dep - 330);   // 折返し線で待ち、発車の5分半前に番線へ出す
           var a = { no: '入' + p.no, type: '入換', len: p.len, v: p.v, a: p.a, dir: via[1], state: 'plan', ori: nm(s), dest: '折返し線', t: q.arr, steps: [{ s: s, k: k, arr: q.arr, dep: q.arr + 60, ord: q.arr, stop: true }, { y: via[0], arr: q.arr + 150, dep: q.arr + 150 }] };
           var b = { no: '入' + back.no, type: '入換', len: p.len, v: p.v, a: p.a, dir: opp(via[1]), state: 'plan', ori: '折返し線', dest: nm(s), t: out, steps: [{ y: via[0], arr: q.arr + 200, dep: out }, { s: s, k: via[2], arr: out + 90, dep: out + 90, ord: out + 90, stop: true }] };
-          w.trips.push(a, b); tie(p, a); tie(a, b); tie(b, back);
+          w.trips.push(w.join(a), w.join(b)); tie(p, a); tie(a, b); tie(b, back);
         } else tie(p, back);
         txt += ' › ' + back.no + ' ' + nm(s) + '始発';
       }
@@ -107,8 +107,8 @@
       if (s0 === s1) return '区間が正しくありません'; if (!S[s0].inter || !S[s1].inter) return '始発・終着にできない駅です'; var dir = s1 > s0 ? 'R' : 'L', n = 9000, no; do { n++; no = String(n * 1); } while (w.trip(no) || (dir === 'R') !== (n % 2 === 1));
       var p = { no: no, type: kind, dir: dir, state: 'plan', steps: plan.simple(w.L, kind, dir, s0, s1, dep), next: null, prev: null, ori: nm(s0), dest: nm(s1), t: dep, extra: true }; if (plan.fit) plan.fit(p, kind);
       var out = S[s0].tracks.filter(function (k) { return !S[s0].nopf[k] && w.canLeave(s0, k, dir, p.steps[0].ln); }); if (!out.length) return nm(s0) + 'からその向きへ出発できません'; if (out.indexOf(p.steps[0].k) < 0) p.steps[0].k = out[0];
-      if (rule.endK[s1]) p.steps[p.steps.length - 1].k = rule.endK[s1]; w.trips.push(p);
-      var e = rule.depotOut(s0, dir); if (e) { var q = { no: '入' + no, type: '入換', dir: rule.depotOutDir || 'R', state: 'plan', from: e[0], t: dep - 260, len: p.len, v: p.v, a: p.a, ori: rule.depotName[s0], dest: nm(s0), steps: [{ s: s0, k: p.steps[0].k = e[1], arr: dep - 180, dep: dep - 180, ord: dep - 180, stop: true }] }; w.trips.push(q); q.next = p; p.prev = q; }
+      if (rule.endK[s1]) p.steps[p.steps.length - 1].k = rule.endK[s1]; w.trips.push(w.join(p));
+      var e = rule.depotOut(s0, dir); if (e) { var q = { no: '入' + no, type: '入換', dir: rule.depotOutDir || 'R', state: 'plan', from: e[0], t: dep - 260, len: p.len, v: p.v, a: p.a, ori: rule.depotName[s0], dest: nm(s0), steps: [{ s: s0, k: p.steps[0].k = e[1], arr: dep - 180, dep: dep - 180, ord: dep - 180, stop: true }] }; w.trips.push(w.join(q)); q.next = p; p.prev = q; }
       if (rule.depotOk(s1) && dir === (L.lname ? 'R' : dir)) { depot(p, p.steps[p.steps.length - 1]); }
       return log('臨時 ' + no + ' ' + kind + ' ' + nm(s0) + '›' + nm(s1));
     };
