@@ -5,7 +5,7 @@
   'use strict';
   var RS = root.RS, D = RS.draw, NS = 'http://www.w3.org/2000/svg', C = { bg: '#2f3635', line: '#f1f1fa', core: '#10125c', red: '#ff6d82', red2: '#f2494f', green: '#a4ee4e', green2: '#7fe01c', halt: '#d8c634', no: '#35cdf6', box: '#3bc4ea', late: '#ffec3a', txt: '#f4f5fa' };
   function el(p, n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; if (p) p.appendChild(e); return e; }
-  var HT = 243, KM = 24, ZOOM = 440 / HT;   // 1 本の長い盤。折り返さず、横に送って見る(ユーザーの指示 2026-12-27)。KM=駅間 1 km の幅、ZOOM=画面での倍率
+  var HT = 248, KM = 24, ZOOM = 440 / HT;   // 1 本の長い盤。折り返さず、横に送って見る(ユーザーの指示 2026-12-27)。KM=駅間 1 km の幅、ZOOM=画面での倍率
   /* 盤の線の印: '駅/線'・'駅=本線'(分岐の無い駅)・'大阪方の駅>本線:区切り'(端の駅の外は '<駅>本線:区切り')。配線のどの線にあたるかは net-jr.js の wall */
   RS.BoardJR = function (host, w, act) {
     var L = w.L.shape, g = w.g, S = w.L.stations, IX = {}, W = 0, H = HT, NR = 19, LR = 2.2, U = 6, PW = 62, PB = 56, AW = 40, P = 18, BH = 11, HW = 54, svg = el(null, 'svg'), look = w.opt.look, TIERS = [[0, L.length - 1, 28, 0, 0]], view; host.textContent = ''; view = D.html(host, 'div', 'wall'); view.appendChild(svg);
@@ -25,8 +25,9 @@
      * 番号の右の端は枠の右から NR、遅延時分は LR(どちらも写真の枠の幅との割合) */
     var hold = function (key, y, r) { var q = slot[key] = { x: r - 27, y: y, a: num(r - NR, y + 3.9, '', C.no, 'end'), b: num(r - LR, y + 3.9, '', C.late, 'end') }; [q.a, q.b].forEach(function (e) { e.setAttribute('class', 'hit'); e.onclick = function (ev) { if (q.no) act.train(q.no, ev); }; }); return q; };
     TIERS.forEach(function (q) {
-      var A = L.slice(q[0], q[1] + 1), Y = q[2], fy = function (r) { return Y + r * P; }, x0 = q[3], x1 = W - q[4], n = A.length - 1;
+      var A = L.slice(q[0], q[1] + 1), Y = q[2], dn = function (s) { return s.lv.C - 7; }, fs = function (s) { var d = dn(s); return function (r) { return Y + ((r > 6 && d ? 6.8 : +r === 11.8 ? 12.3 : +r) - d) * P; }; }, x0 = q[3], x1 = W - q[4], n = A.length - 1;
       var zone = function (s) { if (s.halt) return { l: 0, b: 0, r: 0, w: 0 }; var k = Object.keys(s.ap || {}), l = k.some(function (r) { return +r <= 5.5; }) ? AW + 9 : 0, r = k.some(function (z) { return +z > 5.5; }) ? AW + 9 : 0, b = s.win ? 44 : PW; return { l: l, b: b, r: r, w: l + b + r }; };
+      /* 段は、上り内側(C)がどの駅でも同じ高さになるようにずらす。西明石から先の複線(C・D)も、まっすぐ続く */
       var wd = function (s) { return s.halt ? HW : (s.w - s.pf[1] + s.pf[0]) * U + zone(s).w; }, sum = A.reduce(function (a, s) { return a + wd(s); }, 0), km = A[n].km - A[0].km, base = 13, per = (x1 - x0 - sum - base * n) / km, x = x0, X = [];
       if (per < 0) throw new Error('段に入らない ' + A[0].n + ' ' + Math.round(per * km));
       A.forEach(function (s, j) { var b = x, z = zone(s), a1 = b + s.pf[0] * U, f = function (v) { return s.halt ? b + HW / 2 : v <= s.pf[0] ? b + v * U : v >= s.pf[1] ? a1 + z.w + (v - s.pf[1]) * U : a1 + z.l; }; f.l = b; f.r = b + wd(s); f.z = z; f.bay = a1 + z.l; f.c = s.halt ? b + HW / 2 : a1 + z.l + z.b / 2; X.push(f); CX[q[0] + j] = f.c; x = f.r; if (j < n) x += base + per * (A[j + 1].km - s.km); });
@@ -40,11 +41,11 @@
       var span = function (i, r, a, b, part) { var o = [], k = 1, id; while (g.edges[id = 'g' + i + r + '_' + k]) { var f = g.edges[id].f, m = (f[0] + f[1]) / 2; if (part === undefined) o.push([id, a + (b - a) * f[0], a + (b - a) * f[1]]); else if ((m >= .5) === !!part) o.push([id, a + (b - a) * (f[0] * 2 - part), a + (b - a) * (f[1] * 2 - part)]); k++; } return o; };
       var last = null; A.forEach(function (s, j) { if (s.halt) return; if (last !== null) { var p = A[last]; Object.keys(s.lv).forEach(function (r) { if (p.lv[r] !== undefined && (p.gone || '').indexOf(r) < 0) {
         var E = [], i = last; for (; i < j; i++) { var a = i === last ? X[i].r : X[i].c + HW / 2, b = i + 1 === j ? X[j].l : X[i + 1].c - HW / 2; E = E.concat(span(q[0] + i, r, a, b)); if (i + 1 < j) ids(A[i + 1].n + '=' + r).forEach(function (e) { E.push([e, b, b + HW]); }); }
-        run(X[last].r, X[j].l, r, s.km - p.km, fy(s.lv[r]), E); } }); } last = j; });
-      Object.keys(A[0].lv).forEach(function (r) { if (x0 > 0 && !(q[5] || '').includes(r)) run(0, X[0].l, r, x0 / 40 * .6, fy(A[0].lv[r]), q[0] ? span(q[0] - 1, r, 0, X[0].l, 1) : [['out_01.X' + r, 0, X[0].l]]); });
-      Object.keys(A[n].lv).forEach(function (r) { if (q[4] > 0 && (A[n].gone || '').indexOf(r) < 0) run(X[n].r, W, r, q[4] / 40 * .6, fy(A[n].lv[r]), span(q[1], r, X[n].r, W, 0)); });
+        run(X[last].r, X[j].l, r, s.km - p.km, fs(s)(s.lv[r]), E); } }); } last = j; });
+      Object.keys(A[0].lv).forEach(function (r) { if (x0 > 0 && !(q[5] || '').includes(r)) run(0, X[0].l, r, x0 / 40 * .6, fs(A[0])(A[0].lv[r]), q[0] ? span(q[0] - 1, r, 0, X[0].l, 1) : [['out_01.X' + r, 0, X[0].l]]); });
+      Object.keys(A[n].lv).forEach(function (r) { if (q[4] > 0 && (A[n].gone || '').indexOf(r) < 0) run(X[n].r, W, r, q[4] / 40 * .6, fs(A[n])(A[n].lv[r]), span(q[1], r, X[n].r, W, 0)); });
       A.forEach(function (s, j) {
-        var f = X[j], z = f.z;
+        var f = X[j], z = f.z, fy = fs(s);
         // ホーム
         s.pl.forEach(function (r) { el(gB, 'rect', { x: f.c - 6.5 + (s.halt ? (HW / 2 + 9) : 0), y: fy(r) - 2.4, width: 13, height: 4.8, fill: C.line }); });
         if (s.halt) {
@@ -53,7 +54,7 @@
         var E = s.edges.map(function (e) { return { e: e, key: s.n + '/' + e.k, p: e.pts.map(function (v) { return [f(v[0]), fy(v[1])]; }) }; });
         E.forEach(function (d) {
           var e = d.e, id = ids(d.key); if (e.trk !== undefined) return;
-          if (e.main) { tube(d.p[0][0], d.p[1][0], d.p[0][1], [[d.p[0][0], d.p[1][0], id]]); id.forEach(function (z) { if (g.edges[z].trk) cell[z] = { x: f.c, y: d.p[0][1], t: id }; }); return; }
+          if (e.main && (s.plain || []).indexOf(e.k) < 0) { tube(d.p[0][0], d.p[1][0], d.p[0][1], [[d.p[0][0], d.p[1][0], id]]); id.forEach(function (z) { if (g.edges[z].trk) cell[z] = { x: f.c, y: d.p[0][1], t: id }; }); return; }
           if (e.over) return; col(path(gL, d.p, C.line, 3.2), 'stroke', id, C.line, C.green2, C.red2);
           if (e.box !== undefined) { var bx = d.p[0][0] + 6, y = d.p[0][1]; win(bx, y, d.p[1][0] - bx, '', id); if (e.box) txt(bx + 1, y - 9, e.box, C.txt, 9, 'start'); }
           else for (var i = 1; i < d.p.length; i++) { var a = d.p[i - 1], b = d.p[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > 26) { var mx = a[0] + (b[0] - a[0]) * .4, my = a[1] + (b[1] - a[1]) * .4, dx = (b[0] - a[0]) / len, dy = (b[1] - a[1]) / len; path(gM, [[mx - dx * .8, my - dy * .8], [mx + dx * .8, my + dy * .8]], C.bg, 4); } }
@@ -79,7 +80,7 @@
           el(gB, 'rect', { x: x + .7, y: y - BH / 2, width: PB - 1.4, height: BH, fill: C.bg, stroke: C.line, 'stroke-width': 1.3 }); el(gB, 'rect', { x: x + 1.3, y: y - BH / 2 + .6, width: nw - .6, height: BH - 1.2, fill: C.core }); path(gB, [[x + 1.3 + nw, y - BH / 2], [x + 1.3 + nw, y + BH / 2]], C.line, 1.1);
           if (e.trk) num(x + .9 + nw / 2, y + 3.9, e.trk, C.txt); hold(id[0], y, x + PB);
         });
-        if (s.n) { var h = txt(Math.max(f.c, s.n.length * 7 + 3), Y - 12, s.n, C.txt, 13.5, 'middle', 700); h.setAttribute('class', 'hit'); h.onclick = function () { act.station(q[0] + j); }; }
+        if (s.n) { var h = txt(Math.max(f.c, s.n.length * 7 + 3), Y - dn(s) * P - 12, s.n, C.txt, 13.5, 'middle', 700); h.setAttribute('class', 'hit'); h.onclick = function () { act.station(q[0] + j); }; }
       });
       function win(x, y, w, l, id) { el(gB, 'rect', { x: x, y: y - BH / 2, width: w, height: BH, fill: C.bg, stroke: C.line, 'stroke-width': 1.2 }); el(gB, 'rect', { x: x + w - 18, y: y + BH / 2, width: 18, height: 5.6, fill: C.bg, stroke: C.line, 'stroke-width': 1.1 }); if (l) txt(x, y - BH / 2 - (/貨/.test(l) ? 2 : 1), l, C.txt, /貨/.test(l) ? 7 : 6.8, 'start').style.fontFamily = 'No'; if (id) { var z = hold(id[0], y, x + w); z.a.setAttribute('x', x + w * .86); z.b.setAttribute('x', x + w - 3); z.b.setAttribute('y', y + BH / 2 + 5.1); z.b.setAttribute('font-size', 6.6); } }
     });

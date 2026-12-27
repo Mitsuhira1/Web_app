@@ -1,4 +1,4 @@
-/* 始めの画面。左上=関西の地図(路線を押して選ぶ)、左下=選んだ路線・時刻の系統、右=説明・遊び方・設定と着任 */
+/* 始めの画面。左上=関西の地図(見るだけ)、左下=選んだ路線・時刻の系統、右=路線の表・説明・遊び方・設定と着任 */
 (function (root) {
   'use strict';
   var RS = root.RS, D = RS.draw, H = D.html, el = D.el, ORDER = ['特急', 'こうのとり', 'のぞみ', 'みずほ', 'さくら', 'ひかり', 'こだま', '通勤特急', '準特急', '急行', '新快速', '快速', '準急', '普通'];
@@ -7,21 +7,31 @@
     var mapBox = H(null, 'div', 'map'), net = H(null, 'div', 'net'), play = H(null, 'div', 'howto'); host.insertBefore(mapBox, f); host.insertBefore(net, f); host.insertBefore(play, f);
     function trips(l) { if (!l.trips) l.trips = (l.layout.planner || RS.plan)(l.layout); return l.trips; }
 
-    /* 地図。長い路線は、選んだ時に広い範囲を出す */
+    /* 地図。長い路線を選ぶと、広い範囲までなめらかに引く */
     var VB = M.w * 1.02 + ' ' + M.h * 1.2 + ' ' + M.w * 7.95 + ' ' + M.h * 6.9;
-    var svg = el(mapBox, 'svg', { viewBox: VB, preserveAspectRatio: 'xMidYMid meet' }), gr = el(svg, 'g', { class: 'land' }), top;
+    var num = function (s) { return s.split(' ').map(Number); }, at = num(VB), run = 0, svg = el(mapBox, 'svg', { viewBox: VB, preserveAspectRatio: 'xMidYMid meet' }), gr = el(svg, 'g', { class: 'land' });
     for (var k in M.land) el(gr, 'path', { d: M.land[k] });
     el(svg, 'path', { d: M.rail, class: 'rail' }); var names = (RS.mapNames || []).map(function (q) { return el(svg, 'text', { x: q[1], y: q[2], class: q[3] || 'pref' }, q[0]); });
-    var gl = el(svg, 'g'), gs = el(svg, 'g'), gt = el(svg, 'g');
-    RS.lines.forEach(function (l, n) {
-      var o = M.own[l.layout.name], g = el(gl, 'g', { class: 'ln' }), t = el(gt, 'g', { class: 'tag hit', 'data-line': n, tabindex: 0, role: 'button', 'aria-label': l.layout.name }), pick = function () { if (line === l) return; click(); line = l; fill(); self.show(); };
-      el(g, 'path', { d: o.d, class: 'case' }); el(g, 'path', { d: o.d, stroke: l.color, class: 'core' }); el(g, 'path', { d: o.d, class: 'touch' });
+    var gl = el(svg, 'g'), gs = el(svg, 'g', { class: 'sts' }), gt = el(svg, 'g');
+    RS.lines.forEach(function (l) {
+      var o = M.own[l.layout.name], g = el(gl, 'g', { class: 'ln' }), t = el(gt, 'g', { class: 'tag' });
+      el(g, 'path', { d: o.d, class: 'case' }); el(g, 'path', { d: o.d, stroke: l.color, class: 'core' });
       el(t, 'rect', { x: l.tag[0], y: l.tag[1], width: l.tag[2], height: 330 }); el(t, 'path', { d: 'M' + l.tag[0] + ' ' + l.tag[1] + 'h90v330h-90z', fill: l.color }); el(t, 'text', { x: l.tag[0] + 90 + (l.tag[2] - 90) / 2, y: l.tag[1] + 232, 'text-anchor': 'middle' }, (l.co === '阪急電鉄' ? '阪急' : '') + l.layout.name);
-      g.onclick = t.onclick = pick; t.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; sel.push([g, t]);
+      sel.push([g, t]);
     });
     el(H(mapBox, 'small', 'src'), 'title'); mapBox.lastChild.textContent = '地図: 国土数値情報（国土交通省）、station_database（Seo-4d696b75、CC BY 4.0）を加工';
-    function drawMap() {
-      svg.setAttribute('viewBox', line.view || VB); var vr = svg.getBoundingClientRect(); names.forEach(function (e) { e.style.display = ''; var r = e.getBoundingClientRect(); if (r.left < vr.left || r.right > vr.right || r.top < vr.top || r.bottom > vr.bottom) e.style.display = 'none'; });   // 端で切れる地名は出さない
+    /* 今の範囲 → 次の範囲。大きさは比で、中心は大きさに合わせて動かす(端がずれて見えないように) */
+    function move(to, jump) {
+      cancelAnimationFrame(run); var a = at, t0 = 0, T = 1100, put = function (v) { at = v; svg.setAttribute('viewBox', v.join(' ')); };
+      if (jump || to.join() === a.join() || (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches)) return put(to);
+      run = requestAnimationFrame(function f(t) {
+        t0 = t0 || t; var x = Math.min(1, (t - t0) / T), e = x * x * x * (x * (x * 6 - 15) + 10), w = a[2] * Math.pow(to[2] / a[2], e), h = a[3] * Math.pow(to[3] / a[3], e), m = (w - a[2]) / (to[2] - a[2]); if (!isFinite(m)) m = e;
+        if (x >= 1) return put(to); put([a[0] + (to[0] - a[0]) * m, a[1] + (to[1] - a[1]) * m, w, h]); run = requestAnimationFrame(f);
+      });
+    }
+    function drawMap(jump) {
+      var v = num(line.view || VB), vr = svg.getBoundingClientRect(), z = Math.max(v[2] / vr.width, v[3] / vr.height), hw = vr.width * z / 2, hh = vr.height * z / 2, cx = v[0] + v[2] / 2, cy = v[1] + v[3] / 2; if (vr.width) names.forEach(function (e) { var r = e.getBBox(); e.classList.toggle('off', r.x < cx - hw || r.x + r.width > cx + hw || r.y < cy - hh || r.y + r.height > cy + hh); });   // 端で切れる地名は消す
+      move(v, jump);
       gs.textContent = ''; var o = M.own[line.layout.name], n = RS.lines.indexOf(line); sel.forEach(function (q, i) { q[0].classList.toggle('on', i === n); q[1].classList.toggle('on', i === n); }); gl.appendChild(sel[n][0]);
       var big = {}, s; for (s in line.names) big[line.names[s][3] || s] = 1; for (s in o.st) el(gs, 'circle', { cx: o.st[s][0] * 10, cy: o.st[s][1] * 10, r: big[s] ? 40 : 18, 'stroke-width': big[s] ? 12 : 9 });
       for (s in line.names) { var q = line.names[s], p = o.st[q[3] || s]; el(gs, 'text', { x: p[0] * 10 + q[0], y: p[1] * 10 + q[1], 'text-anchor': q[2] || 'middle' }, s); }
@@ -56,9 +66,11 @@
       r.onclick = function (e) { if (e.target !== i) i.click(); }; i.onchange = function () { click(); fn(val); }; return r;
     }
     function table(p, heads) { var t = H(H(p, 'div', 'pick'), 'table'), r = H(t, 'tr'); heads.forEach(function (h) { H(r, 'th', '', h); }); return t; }
+    var lines = H(pages.info, 'div', 'lines'), info = H(pages.info, 'div', 'about'), lt = table(lines, ['路線', '会社', '区間', '距離']);
+    RS.lines.forEach(function (l, n) { var S = l.layout.stations, z = S[S.length - 1], r = row(lt, 'line', n, [(l.co === '阪急電鉄' ? '阪急' : '') + l.layout.name, l.co, S[0].name + '—' + z.name, z.km + ' km'], l === line, function () { line = l; fill(); self.show(); }); r.setAttribute('data-line', n); var i = H(null, 'i'); i.style.background = l.color; r.firstChild.insertBefore(i, r.firstChild.firstChild); });
     function fill() {
-      var P = pages.info, L = line.layout, S = L.stations, z = S[S.length - 1], g = RS.buildTrack(L), dl, two, t; P.textContent = ''; H(P, 'h1', '', (line.co === '阪急電鉄' ? '阪急' : '') + L.name); H(P, 'p', '', line.text); dl = H(P, 'dl');
-      [['区間', S[0].name + '—' + z.name + '　' + z.km + ' km'], ['1日の列車', trips(line).filter(function (p) { return p.type !== '入換'; }).length + '本'], ['駅', S.filter(function (s) { return !s.fake; }).length + '（進路を扱う駅 ' + S.filter(function (s) { return s.inter; }).length + '）'], L.atc ? ['信号', '車内信号(ATC)'] : ['信号機', Object.keys(g.signals).length + ''], ['転てつ器', Object.keys(new RS.Interlock(g, L, function () {}).pt).length + '']].forEach(function (q) { H(dl, 'dt', '', q[0]); H(dl, 'dd', '', q[1]); });
+      var P = info, L = line.layout, S = L.stations, g = RS.buildTrack(L), dl, two, t; P.textContent = ''; H(P, 'h1', '', (line.co === '阪急電鉄' ? '阪急' : '') + L.name); H(P, 'p', '', line.text); dl = H(P, 'dl');
+      [['1日の列車', trips(line).filter(function (p) { return p.type !== '入換'; }).length + '本'], ['駅', S.filter(function (s) { return !s.fake; }).length + '（進路を扱う駅 ' + S.filter(function (s) { return s.inter; }).length + '）'], L.atc ? ['信号', '車内信号(ATC)'] : ['信号機', Object.keys(g.signals).length + ''], ['転てつ器', Object.keys(new RS.Interlock(g, L, function () {}).pt).length + '']].forEach(function (q) { H(dl, 'dt', '', q[0]); H(dl, 'dd', '', q[1]); });
       two = H(P, 'div', 'two'); t = table(two, ['着任時刻', '時間帯']); line.hours.forEach(function (q) { row(t, 'start', q[0], [q[0] + '時', q[1]], q[0] === hour, function (v) { hour = v; drawNet(); }); });
       t = table(two, ['障害', '起きる間隔']); [[0, 'なし', '—'], [1, 'あり', '平均 50分に1件'], [2, '多い', '平均 22分に1件']].forEach(function (q) { row(t, 'fault', q[0], q.slice(1), q[0] === fault, function (v) { fault = v; }); });
       var bk = H(P, 'div', 'form books'); H(bk, 'b', '', '取扱書'); [['om', '運転取扱規程'], ['st', '駅構内図・進路表'], ['op', '運転取扱手順'], ['arp', '警報処置'], ['eop', '異常時取扱']].forEach(function (q) { var a = H(bk, 'a', '', q[1]); a.href = line.docs + q[0] + '.pdf'; a.target = '_blank'; }); H(P, 'small', '', line.note);
@@ -71,8 +83,9 @@
     /* 設定 */
     var confUp = RS.confPanel(pages.conf, click);
     this.line = function () { return line; };
-    this.show = function () { confUp(); host.className = line.layout.css || ''; drawMap(); drawNet(); };
-    this.size = function () {};
+    var shown = false;
+    this.show = function () { confUp(); host.className = line.layout.css || ''; drawMap(!shown); shown = true; drawNet(); };
+    this.size = function () { drawMap(true); };
     this.busy = function (v) { b.textContent = v ? '準備中' : '着任'; b.disabled = v; };
     this.pick = function (h, e) { hour = h; fault = e; fill(); drawNet(); };   // 検査と撮影だけが使う
     f.onsubmit = function (e) { e.preventDefault(); go(hour, fault); }; fill(); open('info');

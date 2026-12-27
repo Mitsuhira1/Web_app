@@ -1,7 +1,7 @@
 /* 設定。このブラウザに残す(時計の速さだけは残さない)。実物の盤に無い操作は、盤に置かず全部ここに入れる(ユーザーの指示 2026-12-27) */
 (function (root) {
   'use strict';
-  var RS = root.RS, KEY = 'rail-sim.conf', DEF = { vol: 2, click: 1, radio: 1, alarm: 1, m1: 'yard', m2: 'dia', full: 0, off: {} }, c = RS.conf = {}, s = {};
+  var RS = root.RS, KEY = 'rail-sim.conf', DEF = { vol: 2, click: 1, radio: 1, phone: 1, voice: 1, alarm: 1, room: 1, m1: 'yard', m2: 'dia', full: 0, off: {} }, c = RS.conf = {}, s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
   Object.keys(DEF).forEach(function (k) { c[k] = typeof s[k] === typeof DEF[k] && s[k] !== null ? s[k] : DEF[k]; });
   c.speed = 1;
@@ -10,7 +10,7 @@
   var on = [[1, '入'], [0, '切']], tab = [['yard', '在線・進路'], ['dia', 'ダイヤ'], ['ops', '運転整理'], ['call', '通告'], ['equip', '設備状態'], ['help', '取扱']];
   RS.confItems = [
     ['時計', [['時計の速さ', 'speed', [[0, '停止'], [1, '1倍'], [2, '2倍'], [5, '5倍'], [10, '10倍']]]]],
-    ['音', [['音量', 'vol', [[0, '切'], [1, '小'], [2, '中'], [3, '大']]], ['操作音', 'click', on], ['列車無線の呼出音', 'radio', on], ['警報音', 'alarm', on]]],
+    ['音', [['音量', 'vol', [[0, '切'], [1, '小'], [2, '中'], [3, '大']]], ['操作音', 'click', on], ['列車無線の呼出音', 'radio', on], ['指令電話の呼出音', 'phone', on], ['無線・電話の読み上げ', 'voice', on], ['警報音', 'alarm', on], ['室内の音', 'room', on]]],
     ['画面', [['着任した時の左の画面', 'm1', tab], ['着任した時の右の画面', 'm2', tab], ['全画面で着任する', 'full', on]]],
     ['起きる障害', [['信号・転てつ器・伝送の故障', 'off.equip', on], ['車両故障', 'off.train', on], ['急病のお客さま', 'off.sick', on], ['線路内立入り', 'off.intrude', on], ['人身事故', 'off.body', on], ['強風', 'off.wind', on], ['地震（新幹線）', 'off.quake', on]]]
   ];
@@ -24,5 +24,5 @@
     }); var all = function () { U.forEach(function (f) { f(); }); }; all(); return all;
   };
   RS.getConf = function (k) { return k.slice(0, 4) === 'off.' ? (c.off[k.slice(4)] ? 0 : 1) : c[k]; };
-  RS.setConf = function (k, v) { if (k.slice(0, 4) === 'off.') { if (v) delete c.off[k.slice(4)]; else c.off[k.slice(4)] = 1; } else c[k] = v; RS.saveConf(); };
+  RS.setConf = function (k, v) { if (k.slice(0, 4) === 'off.') { if (v) delete c.off[k.slice(4)]; else c.off[k.slice(4)] = 1; } else c[k] = v; RS.saveConf(); if (RS.sound) RS.sound.conf(k, v); };
 })(window);
