@@ -19,10 +19,12 @@
     var H = RS.draw.html, U = []; RS.confItems.forEach(function (g) {
       H(host, 'h2', '', g[0]); g[1].forEach(function (q) {
         var r = H(host, 'div', 'cf'); H(r, 'span', '', q[0]); if (q[2].length > 5) { var s = H(r, 'select'); s.setAttribute('aria-label', q[0]); q[2].forEach(function (o) { var e = H(s, 'option', '', o[1]); e.value = o[0]; }); s.onchange = function () { RS.setConf(q[1], s.value); click(); }; U.push(function () { s.value = RS.getConf(q[1]); }); return; }
-        var w = H(r, 'div', 'seg'), bs = q[2].map(function (o) { var b = H(w, 'button', '', o[1]); b.type = 'button'; b.setAttribute('aria-label', q[0] + ' ' + o[1]); b.onclick = function () { RS.setConf(q[1], o[0]); upd(); click(); }; return b; }), upd = function () { bs.forEach(function (b, i) { b.classList.toggle('on', RS.getConf(q[1]) === q[2][i][0]); }); }; U.push(upd);
+        var lk = q[1] === 'speed' || q[1].slice(0, 4) === 'off.', w = H(r, 'div', 'seg'), bs = q[2].map(function (o) { var b = H(w, 'button', '', o[1]); b.type = 'button'; b.setAttribute('aria-label', q[0] + ' ' + o[1]); b.onclick = function () { RS.setConf(q[1], o[0]); upd(); click(); }; return b; }), upd = function () { bs.forEach(function (b, i) { b.classList.toggle('on', RS.getConf(q[1]) === q[2][i][0]); b.disabled = lk && live() && !RS.mp.host(); }); }; U.push(upd);
       });
     }); var all = function () { U.forEach(function (f) { f(); }); }; all(); return all;
   };
-  RS.getConf = function (k) { return k.slice(0, 4) === 'off.' ? (c.off[k.slice(4)] ? 0 : 1) : c[k]; };
-  RS.setConf = function (k, v) { if (k.slice(0, 4) === 'off.') { if (v) delete c.off[k.slice(4)]; else c.off[k.slice(4)] = 1; } else c[k] = v; RS.saveConf(); if (RS.sound) RS.sound.conf(k, v); };
+  /* マルチプレイの運転中は、時計の速さと起きる障害は部屋の物(ホストだけが変えられる) */
+  function live() { return !!RS.mp && RS.mp.live(); }
+  RS.getConf = function (k) { if (live()) { if (k === 'speed') { var v = RS.mp.room().set.speed; return v === undefined ? 1 : v; } if (k.slice(0, 4) === 'off.') return RS.w && RS.w.opt.off[k.slice(4)] ? 0 : 1; } return k.slice(0, 4) === 'off.' ? (c.off[k.slice(4)] ? 0 : 1) : c[k]; };
+  RS.setConf = function (k, v) { if (live() && k === 'speed') { RS.mp.room().set.speed = v; RS.mp.set({ speed: v }); return; } if (live() && k.slice(0, 4) === 'off.') { RS.mp.send('off', [k.slice(4), !v], function () {}); return; } if (k.slice(0, 4) === 'off.') { if (v) delete c.off[k.slice(4)]; else c.off[k.slice(4)] = 1; } else c[k] = v; RS.saveConf(); if (RS.sound) RS.sound.conf(k, v); };
 })(window);

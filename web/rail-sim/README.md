@@ -20,6 +20,9 @@
 | `js/net-sanyo.js`・`plan-sanyo.js`・`board-sanyo.js` | 山陽新幹線(新大阪—岡山)の配線とき電区分・ダイヤ・総合表示盤 |
 | `js/lines.js` | 路線の一覧。始めの画面の説明・色・札の位置 |
 | `js/world.js` | 時計(0.25 秒きざみ)・PRC・障害・保守・無線・警報・事故の判定 |
+| `js/cmd.js` | 指令員の操作の表。操作は全部ここを通して計算へ入れる(担当・確かめ・記録の文) |
+| `js/net.js`・`mp.js`・`mp-ui.js`・`firebase-config.js` | マルチプレイ。通信・中身(時計と操作を配り、全員が同じ計算をする)・画面 |
+| `database-rules.json` | Firebase の規則(発電所シミュレータの規則+railsim の節)。`python3 tools/build_rules.py` で作る。**コンソールにはこの全文を貼る** |
 | `js/draw.js`・`board.js`・`yard.js`・`dia.js`・`desk.js` | 画面: 共通・運行表示盤・在線と手動進路制御・ダイヤ・ほか |
 | `docs/*.pdf`・`docs/html/` | 取扱書 5 冊(規程 OM・駅構内 ST・手順 OP・警報 ARP・異常時 EOP)。**手で直さない**。原稿は `tools/manual/*.js` |
 | `js/sound.js`・`js/main.js` | 音(列車無線は標準喚起音、操作は「ピッ」、電話・防災情報・警報・室内の音、ブラウザの声での読み上げ)・起動と時計(現実と同じ速さ。止める・速める操作は無い) |
@@ -42,6 +45,10 @@ node tools/test_ui.js 1920 1080               # 画面の操作(8400 番で web/
 node tools/check_layout.js 1920 1080 7         # はみ出し・見切れ・重なりを約 60 画面で調べる(幅 高さ 時)
 node tools/shot.js 出力.png 1920 1080 7 9 yard dia 1 1 7   # 撮影と、はみ出し・重なり(最後の数字は駅 0〜15)
 sh tools/test_all_sanyo.sh                    # 山陽新幹線の計算の検査 45 件。JR神戸線は test_all_jr.sh
+node tools/test_chatter.js 0 7 0 3               # 警報が短い間に付いたり消えたりしないか(路線 時 分 種)
+node tools/test_sound.js                         # 警報と呼出音が重ならないか
+node tools/test_mp_same.js 0 30 5                # 操作を入れても、別々の計算が同じになるか
+RAIL_FB=フォルダ node tools/test_mp.js room       # マルチの通し(room play host cut late rules)。準備は tools/mp_env.js の頭。見た目は test_mp_look.js
 node tools/voice_script.js                       # 運転士の声の台本(docs/voice/)を作り直す
 node tools/check_wall.js                         # JRの盤の線の途切れを探す
 node tools/test_ui_sanyo.js 1920 1080         # 山陽新幹線の画面で、地震から運転再開まで操作する。はみ出しは LINE=2 check_layout.js

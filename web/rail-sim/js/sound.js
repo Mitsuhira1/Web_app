@@ -33,7 +33,7 @@
   /* 声。同じ相手はいつも同じ声・高さにする */
   function voice(from) { var l = speechSynthesis.getVoices().filter(function (v) { return /^ja/i.test(v.lang); }), n = l.filter(function (v) { return /natural|google/i.test(v.name); }), h = 0; if (n.length) l = n; for (var i = 0; i < from.length; i++) h = (h * 31 + from.charCodeAt(i)) % 997; return l.length ? [l[h % l.length], 0.85 + (h % 7) * 0.05] : null; }
   function talk(c, end) {
-    var v = on('voice') && RS.conf.speed <= 2 && root.speechSynthesis && !/了解$/.test(c.s) ? voice(c.from) : null; if (!v) return end();   // 指令への返事は読まない
+    var v = on('voice') && RS.getConf('speed') <= 2 && root.speechSynthesis && !/了解$/.test(c.s) ? voice(c.from) : null; if (!v) return end();   // 指令への返事は読まない
     var u = new SpeechSynthesisUtterance(yomi(c.from) + '。' + yomi(c.s)); u.lang = 'ja-JP'; u.voice = v[0]; u.pitch = v[1]; u.rate = 1.1; u.volume = [0, 0.4, 0.8, 1][RS.conf.vol]; say = u;
     u.onend = u.onerror = end; speechSynthesis.speak(u); busy = setTimeout(end, 4000 + c.s.length * 300);
   }

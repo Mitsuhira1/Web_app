@@ -58,21 +58,21 @@
     }
 
     /* 右 */
-    var bar = H(f, 'div', 'bar'), pages = {}, tabs = {}; [['info', '説明'], ['play', '遊び方'], ['conf', '設定']].forEach(function (q) { var b = tabs[q[0]] = H(bar, 'button', '', q[1]); b.type = 'button'; b.onclick = function () { click(); open(q[0]); }; pages[q[0]] = H(null, 'div', 'fbody ' + q[0]); });
-    ['info', 'play', 'conf'].forEach(function (p) { f.appendChild(pages[p]); }); var foot = H(f, 'div', 'foot'), b = H(foot, 'button', 'go', '着任');
-    function open(t) { for (var p in pages) { pages[p].hidden = p !== t; tabs[p].classList.toggle('on', p === t); } play.hidden = t !== 'play'; mapBox.hidden = net.hidden = t === 'play'; if (t === 'play') showStep(); }
+    var bar = H(f, 'div', 'bar'), pages = {}, tabs = {}; [['info', '説明'], ['multi', 'マルチ'], ['play', '遊び方'], ['conf', '設定']].forEach(function (q) { var b = tabs[q[0]] = H(bar, 'button', '', q[1]); b.type = 'button'; b.onclick = function () { click(); open(q[0]); }; pages[q[0]] = H(null, 'div', 'fbody ' + q[0]); });
+    ['info', 'multi', 'play', 'conf'].forEach(function (p) { f.appendChild(pages[p]); }); var foot = H(f, 'div', 'foot'), b = H(foot, 'button', 'go', '着任');
+    function open(t) { for (var p in pages) { pages[p].hidden = p !== t; tabs[p].classList.toggle('on', p === t); } play.hidden = t !== 'play'; mapBox.hidden = net.hidden = t === 'play'; if (t === 'play') showStep(); if (t === 'multi') lob.open(); }
     function row(t, name, val, cells, on, fn) { // 行を押して選ぶ。中身はラジオボタン(キーボードでも選べる)
       var r = H(t, 'tr'), i = H(null, 'input'); i.type = 'radio'; i.name = name; i.value = val; i.checked = on; cells.forEach(function (c, k) { var d = H(r, 'td', '', c); if (!k) { i.setAttribute('aria-label', c); d.insertBefore(i, d.firstChild); } });
       r.onclick = function (e) { if (e.target !== i) i.click(); }; i.onchange = function () { click(); fn(val); }; return r;
     }
     function table(p, heads) { var t = H(H(p, 'div', 'pick'), 'table'), r = H(t, 'tr'); heads.forEach(function (h) { H(r, 'th', '', h); }); return t; }
     var lines = H(pages.info, 'div', 'lines'), info = H(pages.info, 'div', 'about'), lt = table(lines, ['路線', '会社', '区間', '距離']);
-    RS.lines.forEach(function (l, n) { var S = l.layout.stations, z = S[S.length - 1], r = row(lt, 'line', n, [(l.co === '阪急電鉄' ? '阪急' : '') + l.layout.name, l.co, S[0].name + '—' + z.name, z.km + ' km'], l === line, function () { line = l; fill(); self.show(); }); r.setAttribute('data-line', n); var i = H(null, 'i'); i.style.background = l.color; r.firstChild.insertBefore(i, r.firstChild.firstChild); });
+    RS.lines.forEach(function (l, n) { var S = l.layout.stations, z = S[S.length - 1], r = row(lt, 'line', n, [(l.co === '阪急電鉄' ? '阪急' : '') + l.layout.name, l.co, S[0].name + '—' + z.name, z.km + ' km'], l === line, function () { line = l; fill(); self.show(); tell(); }); r.setAttribute('data-line', n); var i = H(null, 'i'); i.style.background = l.color; r.firstChild.insertBefore(i, r.firstChild.firstChild); });
     function fill() {
       var P = info, L = line.layout, S = L.stations, g = RS.buildTrack(L), dl, two, t; P.textContent = ''; H(P, 'h1', '', (line.co === '阪急電鉄' ? '阪急' : '') + L.name); H(P, 'p', '', line.text); dl = H(P, 'dl');
       [['1日の列車', trips(line).filter(function (p) { return p.type !== '入換'; }).length + '本'], ['駅', S.filter(function (s) { return !s.fake; }).length + '（進路を扱う駅 ' + S.filter(function (s) { return s.inter; }).length + '）'], L.atc ? ['信号', '車内信号(ATC)'] : ['信号機', Object.keys(g.signals).length + ''], ['転てつ器', Object.keys(new RS.Interlock(g, L, function () {}).pt).length + '']].forEach(function (q) { H(dl, 'dt', '', q[0]); H(dl, 'dd', '', q[1]); });
-      two = H(P, 'div', 'two'); t = table(two, ['着任時刻', '時間帯']); line.hours.forEach(function (q) { row(t, 'start', q[0], [q[0] + '時', q[1]], q[0] === hour, function (v) { hour = v; drawNet(); }); });
-      t = table(two, ['障害', '起きる間隔']); [[0, 'なし', '—'], [1, 'あり', '平均 50分に1件'], [2, '多い', '平均 22分に1件']].forEach(function (q) { row(t, 'fault', q[0], q.slice(1), q[0] === fault, function (v) { fault = v; }); });
+      two = H(P, 'div', 'two'); t = table(two, ['着任時刻', '時間帯']); line.hours.forEach(function (q) { row(t, 'start', q[0], [q[0] + '時', q[1]], q[0] === hour, function (v) { hour = v; drawNet(); tell(); }); });
+      t = table(two, ['障害', '起きる間隔']); [[0, 'なし', '—'], [1, 'あり', '平均 50分に1件'], [2, '多い', '平均 22分に1件']].forEach(function (q) { row(t, 'fault', q[0], q.slice(1), q[0] === fault, function (v) { fault = v; tell(); }); });
       var bk = H(P, 'div', 'form books'); H(bk, 'b', '', '取扱書'); [['om', '運転取扱規程'], ['st', '駅構内図・進路表'], ['op', '運転取扱手順'], ['arp', '警報処置'], ['eop', '異常時取扱']].forEach(function (q) { var a = H(bk, 'a', '', q[1]); a.href = line.docs + q[0] + '.pdf'; a.target = '_blank'; }); H(P, 'small', '', line.note);
       steps();
     }
@@ -86,8 +86,14 @@
     var shown = false;
     this.show = function () { confUp(); host.className = line.layout.css || ''; drawMap(!shown); shown = true; drawNet(); };
     this.size = function () { drawMap(true); };
-    this.busy = function (v) { b.textContent = v ? '準備中' : '着任'; b.disabled = v; };
+    this.busy = function (v) { busy = v; foot1(); };
+    /* マルチプレイ: 部屋の路線・時刻・障害はホストが選ぶ。ほかの人の画面は、それに合わせる */
+    var MP = RS.mp, busy = false, lob = new RS.Lobby(pages.multi, { get: function () { return { line: line.id, hour: hour, fault: fault }; } }, click);
+    function tell() { if (MP.host() && !MP.playing()) MP.set(lob.pick = { line: line.id, hour: hour, fault: fault }); }
+    function foot1() { var R = MP.room(), w = R && !MP.host() && !MP.playing(), d = R && (!R.link || w); b.textContent = busy ? '準備中' : w ? 'ホストの着任待ち' : '着任'; b.disabled = busy || !!d; f.querySelectorAll('.lines input, .two input').forEach(function (i) { i.disabled = !!R && (!MP.host() || MP.playing()); }); f.classList.toggle('lock', !!R && (!MP.host() || MP.playing())); }
+    MP.on(function (k) { if (k !== 'room') return; var R = MP.room(), s = R && R.set, l = s && RS.lines.filter(function (q) { return q.id === s.line; })[0]; if (l && !host.hidden && !(MP.host() && !MP.playing()) && (l !== line || s.hour !== hour || s.fault !== fault)) { line = l; hour = s.hour; fault = s.fault; fill(); self.show(); f.querySelector('[data-line="' + RS.lines.indexOf(l) + '"] input').checked = true; } foot1(); });
+    this.multi = function (s) { open('multi'); lob.say(s || ''); };
     this.pick = function (h, e) { hour = h; fault = e; fill(); drawNet(); };   // 検査と撮影だけが使う
-    f.onsubmit = function (e) { e.preventDefault(); go(hour, fault); }; fill(); open('info');
+    f.onsubmit = function (e) { e.preventDefault(); if (!MP.room()) go(hour, fault); else { click(); if (MP.host() && !MP.playing()) MP.start(); else MP.play(); } }; fill(); open('info'); foot1();
   };
 })(window);
