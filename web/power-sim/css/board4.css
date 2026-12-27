@@ -48,7 +48,8 @@ body:not(.sim-mobile) #views.b4{display:flex;flex-flow:column wrap;align-content
 .rep-panel .repplate:lang(ja),#views.b4 .anng>span:lang(ja){word-break:auto-phrase;overflow-wrap:anywhere;text-wrap:balance}
 /* 対数の指示計(核計装): 目盛の数字は帯の真下 */
 #views.b4 .b4p .ngrp:is(#_,*):is(#_,*){display:grid;gap:1px}
-#views.b4 .b4p .nsc:is(#_,*):is(#_,*){margin:0 calc(50% + 14px) 0 12px;font-size:8.5px;line-height:10px;height:10px}
+#views.b4 .b4p .nsc:is(#_,*):is(#_,*){margin:0 calc(50% + 21px) 0 18.5px;font-size:8.5px;line-height:10px;height:10px}
+#views.b4 .b4p .nsc>span:nth-child(even):is(#_,*):is(#_,*){visibility:hidden}   /* 目盛の線の真下に数字を置く。全部書くと重なるので 1 つおき(2026-12-27) */
 #views.b4 .b4p .logstrip:is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(0,1fr) calc((100% - 10px)/3);grid-template-rows:15px 24px;gap:2px 5px;height:41px}
 #views.b4 .b4p .logstrip>.lab:is(#_,*):is(#_,*){grid-column:1/-1;width:auto;height:15px;line-height:13px;text-align:center;font-size:10px;box-sizing:border-box;
   background:linear-gradient(180deg,#f4f1e4,#dcd8c6);color:#151515;border:1px solid #1a1a1a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.45)}
@@ -206,3 +207,14 @@ body.sim-mobile #views.b4 .b4p :is(.pttl,.phead,.secthead,.ptitle)>:is(.t,.mp):i
 /* スマホ: 画面より広い表は、前と同じように横へ動かせる */
 body.sim-mobile #views.b4 .b4p .b4m:has(>table):is(#_,*):is(#_,*):is(#_,*){overflow-x:auto;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
 body.sim-mobile #views.b4 .b4p table.b4m:is(#_,*):is(#_,*):is(#_,*){display:block !important;overflow-x:auto;width:100% !important;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
+
+/* 現場報告・警報履歴: 押ボタンは銘板の列に入れず、下の段に銘板付きの押ボタンとして置く(ほかの盤と同じ形。2026-12-27 ユーザーの指示) */
+.reprow{display:flex;align-items:stretch;gap:8px;margin:0 0 5px}
+.reprow .repbar{flex:1 1 0;min-width:0;margin:0 !important;overflow:hidden;box-sizing:border-box;height:auto;display:grid;align-items:stretch;grid-template:15px 1fr/auto 1fr;gap:2px 0;padding:3px 0 0;border:0;background:none}
+.reprow .repbar-t{grid-column:1/-1;font-weight:400;text-align:center;font-size:10px;line-height:13px;border:1px solid #1a1a1a;background:linear-gradient(180deg,#f4f1e4,#dcd8c6);color:#151515;box-sizing:border-box;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.45)}
+.reprow .repbar>#repTgtNo,.reprow .repbar>#repTgtNm{display:flex;align-items:center;background:#f4f1e4;color:#141614;border:1px solid #1a1a1a;border-width:1px 0;padding:0 6px}
+.reprow .repbar>#repTgtNo{border-left-width:1px}
+.reprow .repbar>#repTgtNm{border-right-width:1px;padding-left:0}
+.reprow #repTgtNm{overflow:hidden;text-overflow:ellipsis}
+.reprow>.pps-cells{flex:none}
+.ackrow{justify-content:flex-end}

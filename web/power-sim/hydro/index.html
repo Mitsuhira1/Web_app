@@ -168,6 +168,7 @@
       <button data-spd="1" class="on">×1</button>
       <button data-spd="5">×5</button>
       <button data-spd="20">×20</button>
+      <button data-spd="100">×100</button>
     </div>
   </div>
   <div class="sb-right">
@@ -550,10 +551,8 @@
 
       <div class="col">
         <div class="panel grow rep-panel">
-          <div class="pttl"><span class="mp">現場報告</span><span class="tagplate">61-01</span>
-            <button id="repReq" class="nosq nogo" style="margin-left:auto;height:20px;padding:0 10px;font-size:10.5px" data-bact="work-req-0">作業依頼</button>
-          </div>
-          <div class="repbar"><span class="repbar-t">対象</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div>
+          <div class="pttl"><span class="mp">現場報告</span><span class="tagplate">61-01</span></div>
+          <div class="reprow" data-u="*"><div class="repbar"><span class="repbar-t">対象</span><span id="repTgtNo"></span><span id="repTgtNm">未対応報告なし</span></div><div class="pps-cells"><div><span class="lab">作業</span><span class="brow"><button id="repReq" data-bact="work-req-0" class="nogo" aria-disabled="true">依頼</button></span></div></div></div>
           <div class="logholder"><div class="logsheet">
             <div class="loghead">
               <div class="logtitle"><span>現場機器異常連絡票</span><span class="logform">様式 第六号</span></div>
@@ -595,9 +594,8 @@
             </div>
           </div>
         <div class="panel grow">
-          <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span>
-            <button class="nosq" style="margin-left:auto;height:20px;padding:0 10px;font-size:10.5px" data-bact="ack-hist">確認</button>
-          </div>
+          <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span></div>
+<div class="reprow ackrow" data-u="*"><div class="pps-cells"><div><span class="lab">警報</span><span class="brow"><button data-bact="ack-hist">確認</button></span></div></div></div>
           <div class="almhist-wrap">
             <table class="alm"><thead><tr><th>時刻</th><th>警報</th><th>内容</th></tr></thead><tbody id="almHistBody"></tbody></table>
           </div>
@@ -1112,7 +1110,7 @@ let last=performance.now();
 function loop(now){
   const dtReal=Math.min(0.1,(now-last)/1000); last=now;
   if(ui.speed>0){
-    lastBopState = bop.step(dtReal, ui.speed);
+    for(let k=Math.max(1,Math.ceil(ui.speed/20)),i=0;i<k;i++) lastBopState = bop.step(dtReal/k, ui.speed);   // ×100 は 1 こまを 5 つに分け、計算の刻みを ×20 と同じにする
     lastState = lastBopState.core;
     const dtSim = dtReal * ui.speed;
     ui.histT += dtSim;

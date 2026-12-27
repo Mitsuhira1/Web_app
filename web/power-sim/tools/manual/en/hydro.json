@@ -1275,13 +1275,13 @@
 "現場報告を受けて修理を頼み、終わるまで運転を保つ。": "Request the repair on a field report, and keep operating until it is finished.",
 "現場報告（記録 61-01）に報告が出た。": "A report appeared in REPORTS (LOG 61-01).",
 "修理・交換（記録 61-11）に「故障」が出た。": "FAULT appeared in REPAIR (LOG 61-11).",
-"現場報告（記録 61-01）の報告を選び、「作業依頼」を押す。": "Select the report in REPORTS (LOG 61-01) and press WORK REQ.",
+"現場報告（記録 61-01）の報告を選び、作業の「依頼」を押す。": "Select the report in REPORTS (LOG 61-01) and press REQ of WORK.",
 "修理・交換（記録 61-11）「修理中」": "REPAIR (LOG 61-11) shows REPAIR",
 "報告をもう一度選んで押す。": "Select the report again and press.",
 "修理が終わるまで運転を保つ": "Keep operating until the repair is finished",
 "下の表の「修理の間の運転」を行う。": "Perform \"Operation during the repair\" in the table below.",
 "表の時間で「正常」": "OK within the time in the table",
-"報告が残っていないかを確かめ、もう一度「作業依頼」を押す。": "Check whether a report remains, and press WORK REQ again.",
+"報告が残っていないかを確かめ、もう一度作業の「依頼」を押す。": "Check whether a report remains, and press REQ of WORK again.",
 "止まっているポンプ（号機 41-01、41-02）の「起動」を押す。": "Press START of the stopped pump (UNITS 41-01, 41-02).",
 "修理の時間と、修理の間の運転": "Repair time and operation during the repair",
 "機器（記録 61-11）": "Equipment (LOG 61-11)",
@@ -1336,7 +1336,7 @@
 "EOP-HYDRO-14　補機の故障と修理": "EOP-HYDRO-14  Auxiliary Equipment Failure and Repair",
 "ルームを作り、コードで、ほかの人と同じ盤を運転する。": "Create a room and operate the same boards with others using a code.",
 "模擬速度、難易度、シナリオ、盤の表記（日本語・英語・ロシア語）、音量、号機、初期条件を変える。": "Change the simulation rate, difficulty, scenario, board language (Japanese, English, Russian), volume, unit and initial condition.",
-"停止・×1・×5・×20 から選ぶ。起動の昇速、停止の後の回転が下がる間、揚水で水位が上がる間は ×5 か ×20、並列、台数の変更、異常時は ×1 にする。手順書の時間は、模擬時刻（上の帯）で数える。": "Select stop, ×1, ×5 or ×20. Use ×5 or ×20 while speed rises at startup, while speed falls after stopping and while level rises in pumping. Use ×1 for synchronizing, changing the number of units and abnormal conditions. Times in the procedures are counted in simulated time (top bar).",
+"停止・×1・×5・×20・×100 から選ぶ。起動の昇速、停止の後の回転が下がる間、揚水で水位が上がる間は ×5 か ×20、並列、台数の変更、異常時は ×1 にする。手順書の時間は、模擬時刻（上の帯）で数える。": "Select stop, ×1, ×5, ×20 or ×100. Use ×5 or ×20 while speed rises at startup, while speed falls after stopping and while level rises in pumping. Use ×1 for synchronizing, changing the number of units and abnormal conditions. Times in the procedures are counted in simulated time (top bar).",
 "定格発電": "RATED GEN",
 "1,932 MW、6 台で発電中。上池 75 %。": "Generating 1,932 MW with 6 units. Upper reservoir 75 %.",
 "50%発電": "50% GEN",
@@ -1408,5 +1408,6 @@
 "fig:6号": "6",
 "水路": "Waterway",
 "取水口・入口弁・放水口のゲート": "Intake, inlet valve and tailrace gates",
-"図 6　系統盤の配管操作（水路）": "Fig. 6  Piping operation on the system panel (waterway)"
+"図 6　系統盤の配管操作（水路）": "Fig. 6  Piping operation on the system panel (waterway)",
+"模擬速度に ×100 を加えた。": "×100 added to the simulation speeds."
 }

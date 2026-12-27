@@ -60,3 +60,5 @@
 .mcr:is(#_#_#_#_#_#_#_#_,*) :is(.rodbar>i,.brn .bf i,.lbar .fill){clip-path:inset(0 calc(100% - round(down,100%,3px)) 0 0)}
 /* 原子炉水位(3号機 72-15)の銘板も、ほかの指示計と同じクリーム */
 .mcr:is(#_#_#_#_#_#_#_#_,*) .rpvp>.slab{background:linear-gradient(180deg,#f4f1e4,#dcd8c6)!important;color:#141614!important;border-color:#2c2e2b!important}
+/* 図の中の帯指示計の倍率(×10³)。暗い盤では明るい字 */
+.mcr .mm .mm-em>small{color:#e6e4d8 !important}

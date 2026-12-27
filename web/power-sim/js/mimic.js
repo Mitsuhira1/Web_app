@@ -196,12 +196,11 @@
     // 横長の指示計: lo〜hi の目盛り。red = 赤い帯の始まり(0〜1)。redLo = 左端の赤い帯の終わり(0〜1)
     m.strip = function (key, x, y, w, lo, hi, unit, red, redLo) {
       w = w || 62;
-      var wide = w >= 100, N = wide ? 20 : 10, t = "", mid = (parseFloat(lo) + parseFloat(hi)) / 2;
-      for (var i = 0; i <= N; i++) t += '<i class="' + (i % (N / 2) === 0 ? "mj" : i % (N / (wide ? 4 : 2)) === 0 ? "md" : "") + '" style="left:' + (i / N * 100) + '%"></i>';
-      ov.push('<span class="strip mm-sm" data-nolang style="left:' + x + "px;top:" + y + "px;width:" + w + 'px"><span class="bar">'
+      // 盤のほかの帯指示計と同じ計器(目盛・数字・枠は js/edgemeter.js と css/edgemeter.css)。単位は近くの 7 セグの窓にあるので、倍率(×10³)だけ下に書く
+      ov.push('<span class="strip mm-em' + (w < 100 ? " nr" : "") + '" data-nolang style="left:' + x + "px;top:" + y + "px;width:" + w + 'px"><span class="bar" data-range="' + parseFloat(lo) + "," + parseFloat(hi) + '">'
         + (redLo != null ? '<span class="rz" style="left:0;width:' + (redLo * 100) + '%"></span>' : "")
-        + (red != null ? '<span class="rz" style="left:' + (red * 100) + '%;right:0"></span>' : "") + t + '<span class="mk" data-mmm="' + key + '" style="left:0%"></span></span>'
-        + '<span class="sc"><b>' + esc(lo) + "</b><b>" + esc(hi) + "</b>" + (wide && isFinite(mid) ? "<b>" + String(+mid.toFixed(2)) + "</b>" : "") + '<small style="left:' + (wide ? 74 : 50) + '%">' + esc(unit || "") + "</small></span></span>");
+        + (red != null ? '<span class="rz" style="left:' + (red * 100) + '%;right:0"></span>' : "") + '<span class="mk" data-mmm="' + key + '" style="left:0%"></span></span>'
+        + (/^×/.test(unit || "") ? "<small>" + esc(unit) + "</small>" : "") + "</span>");
     };
     m.lamp = function (key, x, y) { ov.push('<span class="mm-lp" data-mms="' + key + '" style="left:' + x + "px;top:" + y + 'px"><i class="r"></i><i class="g"></i></span>'); };
     // 単色パイロットランプ(火炎・着火・ヒータ・クラッチなど。色は変えず点灯/消灯のみ)

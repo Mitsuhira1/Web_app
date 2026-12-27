@@ -238,8 +238,8 @@
     this.nis = NukeInst && NukeInst.nisCreate ? NukeInst.nisCreate(n0, 20261208) : null;
     this.rodBlock = false; this.rodBlockWhy = [];
     this.maxPowerFrac = n0;
-    // 物理起動(第3段階): 臨界予測棒位置 ECP・1/M・保持点。冷態停止から始める時は入
-    this.su = newStartup(isCold, n0);
+    // 物理起動(第3段階): 臨界予測棒位置 ECP・1/M・保持点。始めは切で、手順書どおり「入」を押す(2026-12-27)
+    this.su = newStartup(false, n0);
     this.lfd = newLocal(this.n >= 0.1);   // 出力運転中は局所自動制御を入れておく(実機の運転どおり)
 
     // 故障注入 (トラブル対応システム, core/DESIGN-trouble.md §1。コア版 engine.js と同一セマンティクス)
@@ -283,7 +283,7 @@
         this.decayGroups = DECAY_GROUPS.map(function (g) { return g.a * nEq; }); this.decayHeatFrac = DECAY_TOTAL * nEq;
         this.C = BETA_GROUPS.map(function (g) { return g.beta / (def.generationTime * g.lambda) * nEq; });
         if (NukeInst && NukeInst.nisCreate) this.nis = NukeInst.nisCreate(nEq, 20261208);
-        this.su = newStartup(true, nEq); this.lfd = newLocal(false);
+        this.su = newStartup(false, nEq); this.lfd = newLocal(false);
       }
     }
     if (isCold && ic.hot) this._hotStandby(ic.hot);
@@ -316,7 +316,7 @@
     this.n = nEq; this.maxPowerFrac = nEq;
     this.C = BETA_GROUPS.map(function (g) { return g.beta / (def.generationTime * g.lambda) * nEq; });
     if (NukeInst && NukeInst.nisCreate) this.nis = NukeInst.nisCreate(nEq, 20261208);
-    this.su = newStartup(true, nEq);
+    this.su = newStartup(false, nEq);   // 物理起動は手順書どおり「入」を押してから
   };
 
   // ---- 局所中性子束(第3段階の 3): 4 象限(I〜IV)× 上下 2 層 = 8 領域 ----

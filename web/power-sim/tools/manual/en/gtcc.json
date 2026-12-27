@@ -1414,9 +1414,9 @@
 "新しい点灯なし": "No new alarm lit",
 "その警報の ARP へ。": "Go to the ARP for that alarm.",
 "修理を依頼する（記録 61-01）": "Request the repair (LOG 61-01)",
-"報告の行を選び、「作業 依頼」を押す。": "Select the line of the report and press WORK REQ.",
+"報告の行を選び、作業の「依頼」を押す。": "Select the line of the report and press REQ of WORK.",
 "修理の窓 「修理中」": "Repair window REPAIRING",
-"修理の窓（記録 61-11）で機器を押し、もう一度「作業 依頼」を押す。": "Press the equipment in the repair windows (LOG 61-11) and press WORK REQ again.",
+"修理の窓（記録 61-11）で機器を押し、もう一度作業の「依頼」を押す。": "Press the equipment in the repair windows (LOG 61-11) and press REQ of WORK again.",
 "残り時間を待つ。": "Wait for the remaining time.",
 "「正常」": "NORMAL",
 "止めていた機器を戻し、OP-GTCC-04 により負荷を戻す。": "Return the stopped equipment and restore load in accordance with OP-GTCC-04.",
@@ -1471,7 +1471,7 @@
 "EOP-GTCC-13　補機の故障と修理": "EOP-GTCC-13  Auxiliary Equipment Failure and Repair",
 "ルームを作り、コードで、ほかの人と同じ盤を運転する。": "Make a room and use a code to operate the same boards with other people.",
 "模擬速度、難易度、シナリオ、盤の表記（日本語・英語・ロシア語）、音量、号機、初期条件を変える。": "Change the simulation rate, difficulty, scenario, board language (Japanese, English, Russian), volume, unit and initial condition.",
-"停止・×1・×5・×20 から選ぶ。真空の上昇、昇速、暖機、負荷を保つ間、停止後の惰性の回転を待つ間は ×20、並列と異常時は ×1 にする。手順書の時間は、模擬時刻（上の帯の左）で数える。": "Select stop, ×1, ×5 or ×20. Use ×20 while waiting for vacuum, acceleration, warming, holding load and coasting down after a stop. Use ×1 for synchronizing and abnormal conditions. Times in the procedures are counted by the simulated clock (left of the top bar).",
+"停止・×1・×5・×20・×100 から選ぶ。真空の上昇、昇速、暖機、負荷を保つ間、停止後の惰性の回転を待つ間は ×20 か ×100、並列と異常時は ×1 にする。手順書の時間は、模擬時刻（上の帯の左）で数える。": "Select stop, ×1, ×5, ×20 or ×100. Use ×20 or ×100 while waiting for vacuum, acceleration, warming, holding load and coasting down after a stop. Use ×1 for synchronizing and abnormal conditions. Times in the procedures are counted by the simulated clock (left of the top bar).",
 "840 MW で運転中。CEP 1 台、BFP 2 台。": "Operating at 840 MW. 1 CEP, 2 BFP.",
 "70%負荷": "70% LOAD",
 "588 MW で運転中。CEP 1 台、BFP 1 台。": "Operating at 588 MW. 1 CEP, 1 BFP.",
@@ -1584,5 +1584,6 @@
 "保護を使用にする（吸気 65-01）": "Put the protections in service (INLET 65-01)",
 "真空低 トリップ（吸気 65-01）を「除外」に回す。": "Turn LOW VACUUM TRIP (INLET 65-01) to BYPASS.",
 "警報「復水器真空 低」「燃料ガス圧 低」が点灯。警報履歴（記録 12-02）に「CCW / 潤滑油 異常」が出ている。": "Alarms COND VACUUM LO and FUEL GAS PRESS LO are lit. The alarm history (Records 12-02) shows CCW / OIL ABN.",
-"起動準備の初めの状態に、点灯している警報を加えた。": "Added the alarms lit in the initial state of the start-up preparation."
+"起動準備の初めの状態に、点灯している警報を加えた。": "Added the alarms lit in the initial state of the start-up preparation.",
+"模擬速度に ×100 を加えた。": "×100 added to the simulation speeds."
 }

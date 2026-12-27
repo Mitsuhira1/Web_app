@@ -1675,7 +1675,7 @@ function sendChat(text, stamp) {
 }
 
 /* ---------- カーソル共有 ---------- */
-var cursorEls = {}, cursorSend = { last: 0, sig: "", pending: null, legacy: false };
+var cursorEls = {}, cursorSend = { last: 0, sig: "", pending: null, legacy: 0 };
 var CURSOR_KEEP_MS = 3000;   // 動かしていなくても、この間隔で送り直す
 var CURSOR_GONE_MS = 10000;  // これだけ届かないと消す
 /* 届いた時刻は自分の時計で控える。相手の時計と比べると、パソコンの時計のずれで出たり消えたりする */
@@ -1739,12 +1739,23 @@ function curView() {
  * 画面の大きさや縦横比が違っても同じ計器の上に出る。見つからない・見えない時は盤の割合(x,y)。 */
 function anchorOf(target, clientX, clientY) {
   var app = boardEl(); if (!target || !app || !app.contains(target)) return null;
-  /* 動く物(指針・目盛の印・図の中の部品)や、値で幅が変わる文字には付けない。付けると、手を動かしていなくてもカーソルが動く */
-  var el = target.closest("button") || target;
+  /* 系統盤の図(.mm)は、窓の縦横比で両脇の空きが変わるので、画面でなく図そのものに付ける(2026-12-27)。
+   * 動く物(指針・目盛の印・図の中の部品)や、値で幅が変わる文字には付けない。付けると、手を動かしていなくてもカーソルが動く */
+  var el = target.closest(".pps-hit,button") || target;
   while (el.ownerSVGElement) el = el.ownerSVGElement;
+  /* 計器と計器の間の地の上では、いちばん近い計器・ボタンに付ける。盤の並びは画面の縦横比で変わるので、欄の割合では別の所を指す */
+  if (!el.closest(".b4m,.mm,.azbox,#tripBox,.dcs-top,#sysBar")) {
+    var near = null, best = 1e9;
+    $$("#views.b4 .b4p .b4m,#views.b4 .azbox button,#views.b4 #tripBox button,#views .mm,#views .pp-console .ma,#views .pp-console button,#views .pp-console .lcdrec,#views .pp-console .win,#views .pp-console canvas,#views .pp-console svg").forEach(function (m) {
+      var q = m.getBoundingClientRect(); if (!q.width || !q.height) return;
+      var dx = Math.max(q.left - clientX, 0, clientX - q.right), dy = Math.max(q.top - clientY, 0, clientY - q.bottom), d = dx * dx + dy * dy;
+      if (d < best) { best = d; near = m; }
+    });
+    if (near) el = near;
+  }
   for (var tries = 0; el && el !== app && tries < 12; tries++) {
     var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-    if (r.width >= 24 && r.height >= 14 && (el.tagName === "BUTTON" || (cs.display !== "inline" && cs.position !== "absolute"))) {
+    if (el.classList.contains("pps-hit") || r.width >= 24 && r.height >= 14 && (el.tagName === "BUTTON" || el.classList.contains("mm") || (cs.display !== "inline" && cs.position !== "absolute"))) {
       var segs = [], e = el;
       while (e && e !== document.body && !e.id) {
         var par = e.parentElement; if (!par) return null;
@@ -1824,12 +1835,13 @@ function cursorLoop() {
   requestAnimationFrame(cursorLoop);
 }
 function writeMyCursor(data) {
-  if (cursorSend.legacy) { delete data.a; delete data.ax; delete data.ay; }
+  if (cursorSend.legacy > Date.now()) { delete data.a; delete data.ax; delete data.ay; }
   var mt = manText(); if (mt) { data.active = false; data.a = mt; delete data.ax; delete data.ay; }   // チェックの頼みが返ってくるまでは、頼みを優先する
   return MP.transport.writeCursor(data).catch(function (err) {
     /* Firebase の規則がまだ新しい項目(a・ax・ay)を許していない時は、前の送り方(盤の割合)に戻す */
     var m = String((err && (err.code || err.message)) || "");
-    if (!cursorSend.legacy && data.a && /permission/i.test(m)) { cursorSend.legacy = true; cursorSend.sig = ""; console.warn("[MP] カーソルの部品の情報は規則で断られた。盤の割合だけで送る"); }
+    if (data.a && /permission/i.test(m)) { cursorSend.legacy = Date.now() + 5000; cursorSend.sig = "";   // 部屋に入った直後などに一度断られただけのことがあるので、5 秒たったら部品で送り直す
+      console.warn("[MP] カーソルの部品の情報は規則で断られた。盤の割合だけで送る"); }
   });
 }
 function setupCursorSend() {
@@ -1865,11 +1877,11 @@ function setupCursorSend() {
     var rect = app.getBoundingClientRect(); if (!rect.width) return;
     var x = Math.min(1, Math.max(0, (p.cx - rect.left) / rect.width)), y = Math.min(1, Math.max(0, (p.cy - rect.top) / rect.height));
     var under = document.elementFromPoint(p.cx, p.cy), view = curView();
-    if (under && under.closest(".w7,.w7menu")) {   // 自分だけの窓(マニュアル・設定)の上にいる間は出さない
+    if (under && under.closest(".w7,.w7menu,#mpDrawer,#mpRoot")) {   // 自分だけの窓(マニュアル・設定)の上にいる間は出さない
       if (cursorSend.sig !== "off") { cursorSend.sig = "off"; cursorSend.last = now; writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: view, at: now }); }
       return;
     }
-    var an = cursorSend.legacy ? null : anchorOf(under, p.cx, p.cy);
+    var an = cursorSend.legacy > now ? null : anchorOf(under, p.cx, p.cy);
     var sig = x.toFixed(3) + "," + y.toFixed(3) + "," + view + (an ? "," + an.a + "," + an.ax.toFixed(3) + "," + an.ay.toFixed(3) : "");
     if (sig === cursorSend.sig && now - cursorSend.last < CURSOR_KEEP_MS) return;
     cursorSend.sig = sig; cursorSend.last = now;
@@ -2206,7 +2218,7 @@ function init() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
 else init();
 /* 通信の様子(試験・調べる時用)。PPSMPNet.corrupt() はサーバーの状態だけを 1 か所変える(ホストの覚えとサーバーが食い違った時の試験) */
-window.PPSMPNet = function () { return { stat: MP.netStat, role: MP.role, isHost: MP.isHost, seq: MP.seq, lastSeq: MP.lastSeq, legacyCursor: cursorSend.legacy }; };
+window.PPSMPNet = function () { return { stat: MP.netStat, role: MP.role, isHost: MP.isHost, seq: MP.seq, lastSeq: MP.lastSeq, legacyCursor: cursorSend.legacy > Date.now() }; };
 window.PPSMPNet.corrupt = function () { if (MP.isHost && MP.transport) MP.transport.writeSnapOps([["snap/zzTest", 1]]); };
 window.PPSMPNet.lastOps = function () { return MP.lastOps || []; };
 })();
