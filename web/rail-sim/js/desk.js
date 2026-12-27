@@ -67,7 +67,7 @@
       opt(eq, L.sort(function (a, b) { return a[2] - b[2] || a[3] - b[3]; })); ['N', 'R', 'off'].forEach(function (k) { PB[k].disabled = eq.value.slice(0, 2) !== 'pt'; });
     }
     es.onchange = eq.onchange = gear;
-    var on = H(f, 'div', 'now'), st = btn(f, '全列車 停止手配', function () { act.click(); w.allStop(!w.stop); self.render(); }, 'red'); var o = box('次の指令員'); btn(o, '引継ぎ', function () { act.click(); act.leave(); }).id = 'quit' + host.parentNode.parentNode.id;
+    var on = H(f, 'div', 'now'), st = btn(f, '全列車 停止手配', function () { act.click(); w.allStop(!w.stop); self.render(); }, 'red');
     this.show = function () { if (RS.eq) { es.value = RS.eq[0]; gear(); eq.value = RS.eq[1]; RS.eq = null; } this.render(); };
     this.render = function () {
       if (document.activeElement !== eq) gear(); var q = w.trains.filter(function (t) { return t.trip; }).sort(function (x, y) { return (y.eb || y.wait > 60 || y.fault ? 1 : 0) - (x.eb || x.wait > 60 || x.fault ? 1 : 0) || (x.trip.no < y.trip.no ? -1 : 1); }).map(function (t) { return [t.trip.no, t.trip.no + '  ' + where(w, t)]; }); if (document.activeElement !== tr) { opt(tr, q); }

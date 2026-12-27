@@ -21,8 +21,9 @@ const W = 1256, H = 1064, S = 1.5;
   }, B = o => [o.x, o.y, o.width, o.height], cx = (o, w, h) => [Math.max(0, Math.min(1920 - w, o.x + o.width / 2 - w / 2)), Math.max(0, o.y + o.height / 2 - h / 2), w, h];
   const full = [0, 0, 1920, 1080], low = H - 10 - 1080 * W / 1920, zw = 560, zh = low * zw / W;
   // 1 盤を見る
+  await tr().evaluate(e => e.scrollIntoView({ inline: 'center' })); await p.evaluate(() => RS.draw.now());
   let im = await snap(), bd = await box('#board'), al = await box('#alarms'), m1 = await box('#m1'), m2 = await box('#m2'), t = await tr().boundingBox();
-  await page(1, [{ img: im, clip: full, marks: [[...B(bd), '線路と列車', [14, JR ? 380 : 190]], [...B(m1), '駅ごとの進路', [14, 10]], [...B(m2), 'ダイヤ', [14, 10]]].map(m => { m[0] += 6; m[1] += 6; m[2] -= 12; m[3] -= 12; return m; }) }, { img: im, clip: cx(t, zw, zh), marks: [[...B(t), '列車番号と遅れ（分）', [0, -46]]] }]);
+  await page(1, [{ img: im, clip: full, marks: [[...B(bd), '線路と列車', [14, 190]], [...B(m1), '駅ごとの進路', [14, 10]], [...B(m2), 'ダイヤ', [14, 10]]].map(m => { m[0] += 6; m[1] += 6; m[2] -= 12; m[3] -= 12; return m; }) }, { img: im, clip: cx(t, zw, zh), marks: [[...B(t), '列車番号と遅れ（分）', [0, -46]]] }]);
   // 2 列車を押す
   await tr().click(); await p.waitForTimeout(200); im = await snap(); let mn = await box('#menu1'), se = await box('#menu1 select'); const w2 = 560, h2 = H * w2 / W, x2 = Math.max(0, Math.min(1920 - w2, t.x - 130));
   await page(2, [{ img: im, clip: [x2, Math.max(0, t.y - 110), w2, h2], marks: [[...B(t), '1　列車を押す', [0, -46]], [...B(se), '2　駅を選ぶ', [se.width * W / w2 + 22, 14]], [mn.x, se.y + se.height + 5, mn.width, mn.y + mn.height - se.y - se.height - 5, '3　手配を選ぶ', [mn.width * W / w2 + 16, 60]]] }]);
@@ -34,9 +35,8 @@ const W = 1256, H = 1064, S = 1.5;
   const a = p.locator('#alarms div').filter({ hasText: '不正落下' }).first(); await a.click(); await p.waitForTimeout(1800); im = await snap(); const ab = await a.boundingBox(); m2 = await box('#m2');
   for (const f of p.frames()) if (f !== p.mainFrame()) await f.evaluate(() => { const e = [...document.querySelectorAll('h2,h3,p,div')].filter(e => /^2\.?\s*処置/.test(e.textContent.trim()) && e.textContent.length < 20 && e.getBoundingClientRect().top > 0)[0]; if (e) e.scrollIntoView(); }).catch(() => {}); await p.waitForTimeout(300); const im2 = await snap(), fr = await box('#m2 iframe');
   await page(4, [{ img: im, clip: full, marks: [[...B(ab), '1　警報を押す', JR ? [0, -46] : [0, -46]], [m2.x + 6, m2.y + 6, m2.width - 12, m2.height - 12, '2　直し方が開く', [14, 10]]] }, { img: im2, clip: [fr.x + 60, fr.y, 820, Math.min(fr.height, low * 820 / W)] }]);
-  // 5 引継ぎ
-  await p.click('#m1 .bar button:text-is("通告")'); await p.waitForTimeout(200); let q = await snap(); const qb = await box('#quitm1'), tb = await box('#m1 .bar button:text-is("通告")'); await p.click('#quitm1'); await p.waitForTimeout(200); im = await snap(); const ov = await box('#over > div'); m1 = await box('#m1');
-  const h5 = Math.round(H * 0.5), wa = m1.width * h5 / m1.height, hb = H - h5 - 10;
-  await page(5, [{ img: q, w: Math.min(W, wa), clip: B(m1), marks: [[...B(tb), '1　通告', [0, tb.height * h5 / m1.height + 1]], [...B(qb), '2　引継ぎ', [qb.width * h5 / m1.height + 18, -4]]] }, { img: im, clip: [ov.x + ov.width / 2 - W * (ov.height + 16) / hb / 2, ov.y - 8, W * (ov.height + 16) / hb, ov.height + 16] }]);
+  // 5 メニューで終わる
+  let q = await snap(); const qb = await box('#quit'), sb = await box('#set'); await p.click('#quit'); await p.waitForTimeout(200); im = await snap(); const ov = await box('#over > div'), c5 = [1360, m2.y - 130, 560, 220], h5 = c5[3] * W / c5[2], hb = H - h5 - 10;
+  await page(5, [{ img: q, clip: c5, marks: [[...B(qb), 'メニュー', [0, -46]], [...B(sb), '設定', [0, -46]]] }, { img: im, clip: [ov.x + ov.width / 2 - W * (ov.height + 16) / hb / 2, ov.y - 8, W * (ov.height + 16) / hb, ov.height + 16] }]);
   console.log(no, fs.readdirSync(OUT).map(f => f + ' ' + Math.round(fs.statSync(path.join(OUT, f)).size / 1024) + 'KB').join(' ')); await br.close();
 })().catch(e => { console.log('NG', e.message.slice(0, 500)); process.exit(1); });

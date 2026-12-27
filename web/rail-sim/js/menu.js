@@ -67,14 +67,9 @@
     function steps() { var P = pages.play; P.textContent = ''; RS.playSteps.forEach(function (q, i) { var b = H(P, 'button', 'stp'); b.type = 'button'; H(b, 'b', '', i + 1 + ''); var d = H(b, 'span'); H(d, 'strong', '', q[0]); H(d, 'span', '', q[1]); b.onclick = function () { click(); step = i; showStep(); }; }); }
     function showStep() { var s = line.docs + 'play/' + (step + 1) + '.webp'; im.src = RS.playImg ? RS.playImg[s] : s; [].forEach.call(pages.play.children, function (e, i) { e.classList.toggle('on', i === step); }); }
     /* 設定 */
-    RS.confItems.forEach(function (g) {
-      H(pages.conf, 'h2', '', g[0]); g[1].forEach(function (q) {
-        var r = H(pages.conf, 'div', 'cf'); H(r, 'span', '', q[0]); if (q[2].length > 4) { var s = H(r, 'select'); s.setAttribute('aria-label', q[0]); q[2].forEach(function (o) { var e = H(s, 'option', '', o[1]); e.value = o[0]; }); s.value = RS.getConf(q[1]); s.onchange = function () { RS.setConf(q[1], s.value); click(); }; return; }
-        var w = H(r, 'div', 'seg'), bs = q[2].map(function (o) { var b = H(w, 'button', '', o[1]); b.type = 'button'; b.setAttribute('aria-label', q[0] + ' ' + o[1]); b.onclick = function () { RS.setConf(q[1], o[0]); upd(); click(); }; return b; }), upd = function () { bs.forEach(function (b, i) { b.classList.toggle('on', RS.getConf(q[1]) === q[2][i][0]); }); }; upd();
-      });
-    });
+    var confUp = RS.confPanel(pages.conf, click);
     this.line = function () { return line; };
-    this.show = function () { host.className = line.layout.css || ''; drawMap(); drawNet(); };
+    this.show = function () { confUp(); host.className = line.layout.css || ''; drawMap(); drawNet(); };
     this.size = function () {};
     this.busy = function (v) { b.textContent = v ? '準備中' : '着任'; b.disabled = v; };
     this.pick = function (h, e) { hour = h; fault = e; fill(); drawNet(); };   // 検査と撮影だけが使う

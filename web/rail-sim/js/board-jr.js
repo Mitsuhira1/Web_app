@@ -5,13 +5,14 @@
   'use strict';
   var RS = root.RS, D = RS.draw, NS = 'http://www.w3.org/2000/svg', C = { bg: '#2f3635', line: '#f1f1fa', core: '#10125c', red: '#ff6d82', red2: '#f2494f', green: '#a4ee4e', green2: '#7fe01c', halt: '#d8c634', no: '#35cdf6', box: '#3bc4ea', late: '#ffec3a', txt: '#f4f5fa' };
   function el(p, n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; if (p) p.appendChild(e); return e; }
-  var TIERS = [[0, 13, 28, 0, 20], [14, 28, 268, 20, 24], [29, 39, 508, 24, 0]], SEAM = ['M960 0V650', 'M0 243H1920', 'M0 482H1920'], HT = 650;
+  var HT = 243, KM = 24, ZOOM = 440 / HT;   // 1 本の長い盤。折り返さず、横に送って見る(ユーザーの指示 2026-12-27)。KM=駅間 1 km の幅、ZOOM=画面での倍率
   /* 盤の線の印: '駅/線'・'駅=本線'(分岐の無い駅)・'大阪方の駅>本線:区切り'(端の駅の外は '<駅>本線:区切り')。配線のどの線にあたるかは net-jr.js の wall */
   RS.BoardJR = function (host, w, act) {
-    var L = w.L.shape, g = w.g, S = w.L.stations, IX = {}, W = 1920, H = HT, NR = 19, LR = 2.2, U = 6, PW = 62, PB = 56, AW = 40, P = 18, BH = 11, HW = 54, svg = el(null, 'svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H }), look = w.opt.look; host.textContent = ''; host.appendChild(svg);
+    var L = w.L.shape, g = w.g, S = w.L.stations, IX = {}, W = 0, H = HT, NR = 19, LR = 2.2, U = 6, PW = 62, PB = 56, AW = 40, P = 18, BH = 11, HW = 54, svg = el(null, 'svg'), look = w.opt.look, TIERS = [[0, L.length - 1, 28, 0, 0]], view; host.textContent = ''; view = D.html(host, 'div', 'wall'); view.appendChild(svg);
+    W = Math.ceil(L.reduce(function (a, s) { if (s.halt) return a + HW; var k = Object.keys(s.ap || {}); return a + (s.w - s.pf[1] + s.pf[0]) * U + (s.win ? 44 : PW) + (k.some(function (r) { return +r <= 5.5; }) ? AW + 9 : 0) + (k.some(function (r) { return +r > 5.5; }) ? AW + 9 : 0); }, 0) + 13 * (L.length - 1) + KM * (L[L.length - 1].km - L[0].km)); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', W * ZOOM); svg.setAttribute('height', H * ZOOM);
     L.forEach(function (s, i) { IX[s.n] = i; });
-    el(svg, 'rect', { width: W, height: H, fill: C.bg }); SEAM.forEach(function (d) { el(svg, 'path', { d: d, stroke: '#14181a', 'stroke-width': 2.4 }); });
-    var gL = el(svg, 'g', {}), gM = el(svg, 'g', {}), gO = el(svg, 'g', {}), gB = el(svg, 'g', {}), gT = el(svg, 'g', {}), gN = el(svg, 'g', {}), paint = [], slot = {}, cell = {};
+    el(svg, 'rect', { width: W, height: H, fill: C.bg }); for (var sx = 1; sx * 960 / ZOOM < W - 60; sx++) el(svg, 'path', { d: 'M' + (sx * 960 / ZOOM).toFixed(1) + ' 0V' + H, stroke: '#14181a', 'stroke-width': 1.4 });
+    var gL = el(svg, 'g', {}), gM = el(svg, 'g', {}), gO = el(svg, 'g', {}), gB = el(svg, 'g', {}), gT = el(svg, 'g', {}), gN = el(svg, 'g', {}), paint = [], slot = {}, cell = {}, CX = [];
     // 色の変わる物。key の線が在線なら赤、進路なら緑
     var ids = function (key) { var o = []; (w.L.wall[key] || []).forEach(function (e) { if (g.edges[e]) o.push(e); else { if (!g.edges[e + '<']) throw new Error('盤の線が無い ' + key + ' ' + e); o.push(e + '<', e + '>'); } }); return o; };
     var col = function (e, k, id, n, y, r) { paint.push([e, k, id, n, y, r]); return e; };
@@ -28,7 +29,7 @@
       var zone = function (s) { if (s.halt) return { l: 0, b: 0, r: 0, w: 0 }; var k = Object.keys(s.ap || {}), l = k.some(function (r) { return +r <= 5.5; }) ? AW + 9 : 0, r = k.some(function (z) { return +z > 5.5; }) ? AW + 9 : 0, b = s.win ? 44 : PW; return { l: l, b: b, r: r, w: l + b + r }; };
       var wd = function (s) { return s.halt ? HW : (s.w - s.pf[1] + s.pf[0]) * U + zone(s).w; }, sum = A.reduce(function (a, s) { return a + wd(s); }, 0), km = A[n].km - A[0].km, base = 13, per = (x1 - x0 - sum - base * n) / km, x = x0, X = [];
       if (per < 0) throw new Error('段に入らない ' + A[0].n + ' ' + Math.round(per * km));
-      A.forEach(function (s, j) { var b = x, z = zone(s), a1 = b + s.pf[0] * U, f = function (v) { return s.halt ? b + HW / 2 : v <= s.pf[0] ? b + v * U : v >= s.pf[1] ? a1 + z.w + (v - s.pf[1]) * U : a1 + z.l; }; f.l = b; f.r = b + wd(s); f.z = z; f.bay = a1 + z.l; f.c = s.halt ? b + HW / 2 : a1 + z.l + z.b / 2; X.push(f); x = f.r; if (j < n) x += base + per * (A[j + 1].km - s.km); });
+      A.forEach(function (s, j) { var b = x, z = zone(s), a1 = b + s.pf[0] * U, f = function (v) { return s.halt ? b + HW / 2 : v <= s.pf[0] ? b + v * U : v >= s.pf[1] ? a1 + z.w + (v - s.pf[1]) * U : a1 + z.l; }; f.l = b; f.r = b + wd(s); f.z = z; f.bay = a1 + z.l; f.c = s.halt ? b + HW / 2 : a1 + z.l + z.b / 2; X.push(f); CX[q[0] + j] = f.c; x = f.r; if (j < n) x += base + per * (A[j + 1].km - s.km); });
       // 駅間の管。分岐の無い駅は通り抜け。約 600 m ごとに区切る(区切りの位置は推測)。区切りごとに、そこにかかる配線の線を集める
       var run = function (a, b, r, d, y, E) {
         var m = Math.max(1, Math.min(Math.round(d / .6), Math.floor((b - a) / 13))), c = [], n = (b - a) / m; for (var i = 0; i < m; i++) c.push([a + n * i, a + n * (i + 1), []]);
@@ -82,7 +83,7 @@
       });
       function win(x, y, w, l, id) { el(gB, 'rect', { x: x, y: y - BH / 2, width: w, height: BH, fill: C.bg, stroke: C.line, 'stroke-width': 1.2 }); el(gB, 'rect', { x: x + w - 18, y: y + BH / 2, width: 18, height: 5.6, fill: C.bg, stroke: C.line, 'stroke-width': 1.1 }); if (l) txt(x, y - BH / 2 - (/貨/.test(l) ? 2 : 1), l, C.txt, /貨/.test(l) ? 7 : 6.8, 'start').style.fontFamily = 'No'; if (id) { var z = hold(id[0], y, x + w); z.a.setAttribute('x', x + w * .86); z.b.setAttribute('x', x + w - 3); z.b.setAttribute('y', y + BH / 2 + 5.1); z.b.setAttribute('font-size', 6.6); } }
     });
-    txt(12, H - 6, w.L.name, C.txt, 16, 'start', 700); var clock = txt(W - 14, H - 9, '', C.txt, 24, 'end', 700), pool = [], fixed = null, soft = null;
+    var pool = [], fixed = null, soft = null;
     function put(q, t) { var l = t ? D.late(t) : 0; q.no = t ? t.trip.no : null; D.set(q.a, '#', t ? t.trip.no.replace('入', '') : ''); D.set(q.b, '#', l ? String(l) : ''); }
     /* 列車番号を出す所。駅の中の列車は、入る番線・出てきた番線の枠に出す(枠が塞がっている時は駅の外の線の上) */
     function place(t, used) {
@@ -93,9 +94,9 @@
     /* 駅間の列車の枠を、線の上のあいた所へ */
     function float(t, n, busy) {
       var e = t.head(), c = cell[e], up = t.dir === 'L'; if (!c) { c = cell[t.path.filter(function (z) { return cell[z]; })[0]]; } if (!c) { var i = +e.slice(0, 2) - 1, q = g.edges[e].pts; c = near(i, q[0]); } if (!c) return n;
-      if (!fixed) { fixed = [[0, 242, W, 2], [0, 481, W, 2]]; [].forEach.call(svg.querySelectorAll('rect[stroke]'), function (r) { fixed.push([+r.getAttribute('x'), +r.getAttribute('y'), +r.getAttribute('width'), +r.getAttribute('height')]); }); [].forEach.call(gT.querySelectorAll('text'), function (r) { if (r.textContent && !r.onclick || r.getAttribute('font-weight') === '700') { var b = r.getBBox(); fixed.push([b.x, b.y + 2, b.width, b.height - 4]); } }); }
+      if (!fixed) { fixed = []; [].forEach.call(svg.querySelectorAll('rect[stroke]'), function (r) { fixed.push([+r.getAttribute('x'), +r.getAttribute('y'), +r.getAttribute('width'), +r.getAttribute('height')]); }); [].forEach.call(gT.querySelectorAll('text'), function (r) { if (r.textContent && !r.onclick || r.getAttribute('font-weight') === '700') { var b = r.getBBox(); fixed.push([b.x, b.y + 2, b.width, b.height - 4]); } }); }
       if (!soft) { soft = []; [gL, gO].forEach(function (q) { [].forEach.call(q.querySelectorAll('path'), function (e) { var p = e.getAttribute('d').slice(1).split('L').map(function (v) { return v.split(' ').map(Number); }); for (var i = 1; i < p.length; i++) { var a = p[i - 1], b = p[i]; if (Math.abs(a[1] - b[1]) < 1) continue; var m = Math.ceil(Math.abs(a[1] - b[1]) / 5); for (var k = 0; k <= m; k++) soft.push([a[0] + (b[0] - a[0]) * k / m - 2, a[1] + (b[1] - a[1]) * k / m - 2, 4, 4]); } }); }); }   // 渡り線・立体の交差は、できれば避ける
-      var z = null, wall = fixed.concat(soft), ok = function (x, y) { return x >= 2 && x + HW <= W - 2 && y > 1 && !wall.concat(busy).some(function (r) { return x < r[0] + r[2] + 1 && r[0] < x + HW + 1 && y < r[1] + r[3] + .5 && r[1] < y + BH + .5; }); };
+      var z = null, wall = fixed.concat(soft), ok = function (x, y) { return x >= 2 && x + HW <= W - 2 && y > 1 && y + BH < H - 1 && !wall.concat(busy).some(function (r) { return x < r[0] + r[2] + 1 && r[0] < x + HW + 1 && y < r[1] + r[3] + .5 && r[1] < y + BH + .5; }); };
       var x, y, seek = function () { for (var h = 0; h < 26 && !z; h++) for (var v = 0; v < 4 && !z; v++) { x = Math.min(Math.max(c.x + (h % 2 ? 1 : -1) * Math.ceil(h / 2) * 7, HW / 2 + 2), W - HW / 2 - 2) - HW / 2; y = c.y - [17, -7, 36.8, -29][v]; if (ok(x, y)) z = [x, y]; } }; seek();
       if (!z && wall.length > fixed.length) { wall = fixed; seek(); }
       if (!z) z = [Math.min(Math.max(c.x, HW / 2 + 2), W - HW / 2 - 2) - HW / 2, c.y - 17]; busy.push([z[0], z[1], HW, BH]);
@@ -108,7 +109,23 @@
       paint.forEach(function (q) { var y = 0, r = 0; q[2].forEach(function (e) { var c = st[e]; if (e.slice(0, 4) === 'out_') { if (w.onEdge[e] && w.onEdge[e].length) r = 1; } else if (c === 'r') r = 1; else if (c === 'y') y = 1; }); D.set(q[0], q[1], r ? q[5] : y ? q[4] : q[3]); });
       if (!look) w.trains.map(function (t) { return [t, slot[t.head()] ? 0 : 1]; }).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (z) { var t = z[0], e = t.head(), k; if (/^\d\d\./.test(e) && w.ctc[+e.slice(0, 2) - 1] === false) return; k = place(t, used); if (k === -1) return; if (k && !used[k]) used[k] = t; else rest.push(t); });
       for (var k in slot) put(slot[k], used[k]); rest.forEach(function (t) { n = float(t, n, busy); }); for (; n < pool.length; n++) D.set(pool[n].m, 'visibility', 'hidden');
-      D.set(clock, '#', D.hms(w.il.now));
+      overview();
     };
+    /* 全線の縮小図: 盤のどこを見ているか。押す・引くとそこへ送る */
+    var strip = D.html(host, 'div', 'strip'), OW = 1650, OH = 30, os = OW / W, clock, frame, dots = [], osv; D.html(strip, 'b', '', w.L.name); osv = el(strip, 'svg', { width: OW, height: OH, class: 'ov' }); clock = D.html(strip, 'time');
+    el(osv, 'rect', { width: OW, height: OH, fill: C.bg }); [19, 25].forEach(function (y) { el(osv, 'path', { d: 'M0 ' + y + 'H' + OW, stroke: '#8d9599', 'stroke-width': 1.2 }); });
+    S.forEach(function (s, i) { if (!s.inter || !s.name) return; var x = CX[i] * os; el(osv, 'path', { d: 'M' + x + ' 15V29', stroke: '#8d9599', 'stroke-width': 1.2 }); el(osv, 'text', { x: Math.min(OW - 20, Math.max(18, x)), y: 11.5, fill: C.txt, 'font-size': 11, 'text-anchor': 'middle' }, s.name); });
+    var gD = el(osv, 'g'); frame = el(osv, 'rect', { y: 1, height: OH - 2, fill: 'none', stroke: C.txt, 'stroke-width': 2 });
+    function overview() {
+      var n = 0; if (!look) w.trains.forEach(function (t) { var e = t.head(), c = cell[e] || slot[e], x; if (g.edges[e].bound || (/^\d\d\./.test(e) && w.ctc[+e.slice(0, 2) - 1] === false)) return; x = c ? c.x : CX[+e.slice(0, 2) - 1]; if (x === undefined) return; var d = dots[n] || (dots[n] = el(gD, 'rect', { width: 7, height: 5 })); D.set(d, 'visibility', 'visible'); D.set(d, 'x', (x * os - 3.5).toFixed(1)); D.set(d, 'y', t.dir === 'R' ? 16.5 : 22.5); D.set(d, 'fill', t.fault ? C.red2 : t.late >= 180 ? C.late : C.no); n++; }); for (; n < dots.length; n++) D.set(dots[n], 'visibility', 'hidden');
+      D.set(frame, 'x', (view.scrollLeft / ZOOM * os + 1).toFixed(1)); D.set(frame, 'width', (view.clientWidth / ZOOM * os - 2).toFixed(1)); D.set(clock, '#', D.hms(w.il.now));
+    }
+    this.at = function (i) { if (CX[i] !== undefined) view.scrollLeft = CX[i] * ZOOM - view.clientWidth / 2; };
+    view.onscroll = overview; view.addEventListener('wheel', function (e) { e.preventDefault(); view.scrollLeft += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 40 : 1) / act.scale(); }, { passive: false });
+    // 引いて送る。引いた後は、離した所の列車を押したことにしない
+    var dg = null, moved = false; view.addEventListener('pointerdown', function (e) { moved = false; if (e.button === 0) dg = [e.clientX, view.scrollLeft]; });
+    view.addEventListener('pointermove', function (e) { if (!dg) return; if (!(e.buttons & 1)) { dg = null; return; } var d = e.clientX - dg[0]; if (!moved && Math.abs(d) > 5) { moved = true; view.setPointerCapture(e.pointerId); view.classList.add('drag'); } if (moved) view.scrollLeft = dg[1] - d / act.scale(); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { view.addEventListener(n, function () { dg = null; view.classList.remove('drag'); }); }); view.addEventListener('click', function (e) { if (moved) { e.stopPropagation(); moved = false; } }, true);
+    var go = function (e) { var r = osv.getBoundingClientRect(); view.scrollLeft = (e.clientX - r.left) / r.width * W * ZOOM - view.clientWidth / 2; }; osv.addEventListener('pointerdown', function (e) { osv.setPointerCapture(e.pointerId); go(e); }); osv.addEventListener('pointermove', function (e) { if (e.buttons & 1) go(e); });
   };
 })(window);

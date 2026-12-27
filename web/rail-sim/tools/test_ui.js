@@ -22,7 +22,7 @@ const { chromium } = require('playwright'), assert = (c, s) => { if (!c) { conso
   await p.click('#m1 .bar button:text-is("設備状態")'); await p.click('#m1 .equip tr:has-text("11号")'); await p.click('#m1 .bar button:text-is("通告")'); assert((await p.locator('#m1 [aria-label="設備"]').inputValue()).slice(0, 3) === 'pt|', '選んだ設備が電話の欄に入る'); await p.click('#m1 .tel button:text-is("保守出動")'); assert(await p.evaluate(() => RS.w.jobs.length) > 0, '保守出動');
   // 運転整理・臨時
   await p.click('#m1 .bar button:text-is("運転整理")'); const n = await p.evaluate(() => RS.w.trips.length); await p.click('#m1 button:text-is("運転")'); assert(await p.evaluate(() => RS.w.trips.length) > n, '臨時列車'); await p.click('#m1 .list tr >> nth=3'); assert(await p.locator('#menu1').count(), '一覧のメニュー'); await p.keyboard.press('Escape');
-  await p.click('#quitm2'); assert(await p.isVisible('#overs'), '引継ぎ'); await p.click('#stay'); await p.click('#quitm2'); await p.click('#back'); assert(await p.isVisible('#f'), '始めへ戻る');
+  await p.click('#quit'); assert(await p.isVisible('#overs'), '引継ぎ'); await p.click('#stay'); await p.click('#quit'); await p.click('#back'); assert(await p.isVisible('#f'), '始めへ戻る');
   // 描く速さ
   await p.click('#f .go'); await p.waitForSelector('#m1 .bar', { timeout: 60000 }); const ms = await p.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) RS.draw.now(); return (performance.now() - t) / 20; }); console.log('描く時間', ms.toFixed(1), 'ms'); assert(ms < 60, '描くのが遅い'); assert(!err.length, err.join()); console.log(process.exitCode ? '' : '操作 OK'); await b.close();
 })();
