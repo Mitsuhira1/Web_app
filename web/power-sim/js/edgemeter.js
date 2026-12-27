@@ -1,7 +1,7 @@
 /* 帯指示計の目盛(大中小の刻みと数字)を描く。css/edgemeter.css と組。全号機共通(2026-12-11 ユーザーが見本 v7 を選んだ)。
  * 目盛の範囲: data-range="最小,最大" があればそれ。無ければ各号機が帯の中に置いている最小・最大の数字(.tk/.sc/.scl/.tv)から読む。
  * 刻みの間は幅に合わせて 1・2・2.5・5×10ⁿ から選ぶ(数字が重ならない範囲で細かく)。単位は刻まない(単位は 7 セグの窓だけ)。
- * 対数の帯(1号機の LOG FLUX・核計装)は下に専用の目盛板があるので、刻みだけ描いて数字は描かない。
+ * 対数の帯(1号機の LOG FLUX・核計装)の数字は、HTML に書いてある目盛の数字(.logsc・.nsc)を読んで、帯の中の大目盛の上に描く(2026-12-27。帯の下に別に並べると、目盛とずれて見えた)。
  * 針・警報域・数値の窓は各号機のコードが今までどおり動かす(ここでは触らない)。 */
 (function(){
 "use strict";
@@ -72,7 +72,8 @@ function el(tag,a){var e=document.createElementNS(NS,tag);for(var k in a)e.setAt
 function draw(t){
   var px=t.clientWidth; if(px<20)return;
   var key=Math.round(px/8); if(t._emKey===key)return; t._emKey=key;
-  var rg=rangeOf(t),ld=rg?0:logDivs(t),ns=nsc(t),pp=document.body.classList.contains('ppstd'),text=!!rg&&!t.closest('.logbar-wrap')&&(!t.closest('#view-nis')||(pp&&!ns));
+  var rg=rangeOf(t),ld=rg?0:logDivs(t),ns=nsc(t),pp=document.body.classList.contains('ppstd'),text=!!rg&&(!t.closest('#view-nis')||!pp||!ns);
+  if(!pp){var lw=t.closest('.logbar-wrap');if(lw)ns=lw.querySelector('.logsc')||ns}
   var svg=t.querySelector(':scope>.em-sc'); if(!svg){svg=el('svg',{'class':'em-sc','aria-hidden':'true'});t.insertBefore(svg,t.firstChild)}
   while(svg.firstChild)svg.removeChild(svg.firstChild);
   var led=!!window.PPMCR,B=led?9.4:Math.min(13,(t.clientHeight||15)-2),maj=[],minr=[],lab=[];
@@ -85,7 +86,7 @@ function draw(t){
     for(var m=1;rg[0]+st*m<rg[1]-1e-9*sp;m++)if(m%p.minor)minr.push([(st*m)/sp*100,p.minor%2===0&&m%p.minor===p.minor/2]);
     if(p.end)maj.push(100);}
   }else{var n=ld||4,mi=px/n/5>=3.2?5:(px/n/2>=3.2?2:1);
-    var nl=pp&&ns&&ld?[].map.call(ns.children,function(e){return e.textContent}):null,cw=nl?Math.max.apply(null,nl.map(function(s){return s.length})):0,sk=nl&&px/n<cw*4.9+3?2:1;   // 2・3号機: 数字は帯の中に(狭い時は 1 つおき)
+    var nl=ns&&ld?[].map.call(ns.children,function(e){return e.textContent}):null,cw=nl?Math.max.apply(null,nl.map(function(s){return s.length})):0,sk=nl&&px/n<cw*4.9+3?2:1;   // 2・3号機: 数字は帯の中に(狭い時は 1 つおき)
     for(var i=0;i<=n;i++){maj.push(i/n*100);if(nl)lab.push(i%sk?null:nl[i]);if(i<n)for(var k=1;k<mi;k++)minr.push([(i+k/mi)/n*100,mi%2===0&&k===mi/2])}}
   svg.appendChild(el('line',{x1:'0%',x2:'100%',y1:B,y2:B,'stroke-width':'.7'}));
   maj.forEach(function(x,i){
