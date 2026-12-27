@@ -1325,7 +1325,7 @@ function receiveSnap(snap) {
   try { checkSnap(snap); } catch (eChk) {}
   snap = window.PPSDelta.fromWire(snap);
   MP.lastSnap = snap;
-  if (window.PPSManChk) { if (MP.roomState && MP.roomState.run) PPSManChk.run(MP.roomState.run); PPSManChk.load(snap.man); }
+  if (window.PPSManChk) { if (MP.roomState && MP.roomState.run) PPSManChk.run(MP.roomState.run); PPSManChk.load(manBack(snap.man)); }
   // 模擬速度: 押してからホストに届くまでの古い写しで、選んだ所が前へ戻ったり進んだりしないようにする(2026-12-26 ユーザーの指示)
   var sh = MP.scaleHold;
   if (sh && snap.ui) { if (snap.ui.timeScale === sh.v || Date.now() > sh.till) MP.scaleHold = null; else { snap = Object.assign({}, snap, { ui: Object.assign({}, snap.ui, { timeScale: sh.v }) }); } }
@@ -1358,6 +1358,48 @@ function manAsk() {
     if (q[3]) PPSManChk.set("quickstart-" + q[1], q[3], false);
   });
   if (got) publishSnap();
+}
+/* 参加者(PC)が手順書のチェックを押した時。見学の人・途中から入った人も付けられる(2026-12-27 ユーザーの指示「チェックが他プレイヤーと共有されない」)。
+ * 役のある人は操作の列で、見学の人は(規則で列に書けないので)スマホと同じくカーソルの a で頼む。ホストから配られて返るまで繰り返す。押した印は、返る前でも自分の画面に出す */
+var manP = {}, manRun = 0, manT = 0, manGot = {}, joining = false;   // manP: "綴り|番号" → { on, at: 押した時刻, back: 配られている形へ戻す押し方か }。manGot: 最後に配られた物
+function manKeys() { return Object.keys(manP); }
+function manReset() { manP = {}; clearTimeout(manT); }
+function manPress(doc, i, on) {
+  var run = (MP.roomState && MP.roomState.run) || 0; if (manRun && run && run !== manRun) manReset(); if (run) manRun = run;
+  String(i).split(".").forEach(function (k) { manP[doc + "|" + k] = { on: !!on, at: Date.now(), back: (String(manGot[doc] || "").split(".").indexOf(k) >= 0) === !!on }; });
+  PPSManChk.set(doc, i, on); manSend();
+}
+function manText() {   // 見学の人がカーソルに書く頼み(規則で 200 字まで。残りは次に送る)
+  var ks = manKeys(); if (!ks.length) return "";
+  var doc = ks[0].split("|")[0], on = [], off = [], n = 0;
+  ks.forEach(function (k) { var q = k.split("|"); if (q[0] !== doc || (n += q[1].length + 1) > 160) return; (manP[k].on ? on : off).push(q[1]); });
+  return "man|" + doc.replace(/^quickstart-/, "") + "|" + on.join(".") + "|" + off.join(".");
+}
+function manSend() {
+  clearTimeout(manT); if (!manKeys().length) return;
+  if (MP.isHost || (!MP.active && !joining)) { manReset(); return; }   // ホストになった時は、押した印がそのまま自分のチェックになる
+  if (!MP.active || MP.phase !== "playing" || !MP.transport) { manT = setTimeout(manSend, 500); return; }   // 部屋へつなぎ終わるのを待って送る
+  if (MP.role === "observer") writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: curView(), at: Date.now() });
+  else {
+    var g = {}; manKeys().forEach(function (k) { var q = k.split("|"), h = q[0] + "|" + (manP[k].on ? 1 : 0); (g[h] = g[h] || []).push(q[1]); });
+    Object.keys(g).forEach(function (h) { var q = h.split("|"); MP.transport.pushAction({ kind: "mancheck", uid: MP.uid, doc: q[0], i: g[h].join("."), on: q[1] === "1", at: Date.now() }).catch(function () {}); });
+  }
+  manT = setTimeout(manSend, 2000);
+}
+/* 配られたチェックに、まだ返ってきていない自分の印を重ねる。返ってきた印は待つのをやめる(付けてすぐ外した時は、付けた方が後から返ることがあるので 0.8 秒待つ) */
+function manBack(man) {
+  manGot = man || {};
+  var ks = manKeys(); if (!ks.length) return man;
+  var run = (MP.roomState && MP.roomState.run) || 0; if (!manRun) manRun = run; if (run !== manRun) { manReset(); return man; }
+  var o = Object.assign({}, man), L = {}, done = false;
+  ks.forEach(function (k) {
+    var q = k.split("|"), l = L[q[0]] = L[q[0]] || (o[q[0]] ? String(o[q[0]]).split(".") : []), at = l.indexOf(q[1]);
+    if ((at >= 0) === manP[k].on) { if (!manP[k].back || Date.now() - manP[k].at > 800) { delete manP[k]; done = true; } }
+    else if (manP[k].on) l.push(q[1]); else l.splice(at, 1);
+  });
+  Object.keys(L).forEach(function (d) { o[d] = L[d].map(Number).sort(function (a, b) { return a - b; }).join("."); });
+  if (done) { if (manKeys().length) manSend(); else { clearTimeout(manT); if (MP.role === "observer") writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: curView(), at: Date.now() }); } }   // 届いた頼みは消す
+  return o;
 }
 function onGuestAction(cmd) {
   if (MP.phase !== "playing" || !cmd || !cmd.uid || !SAFE_UID_RE.test(String(cmd.uid))) return;
@@ -1744,6 +1786,7 @@ function cursorLoop() {
 }
 function writeMyCursor(data) {
   if (cursorSend.legacy) { delete data.a; delete data.ax; delete data.ay; }
+  var mt = MP.role === "observer" && !MP.isHost ? manText() : ""; if (mt) { data.active = false; data.a = mt; delete data.ax; delete data.ay; }   // チェックの頼みが返ってくるまでは、頼みを優先する
   return MP.transport.writeCursor(data).catch(function (err) {
     /* Firebase の規則がまだ新しい項目(a・ax・ay)を許していない時は、前の送り方(盤の割合)に戻す */
     var m = String((err && (err.code || err.message)) || "");
@@ -2048,12 +2091,10 @@ function init() {
     code: function () { return MP.code; },
     leave: doLeave, dissolve: doDissolve,
     // ゲストが系統盤など data-act を持たない所から操作した時(app.js の RbmkAct)。役割を見てホストへ送る
-    // 手順書の確認の欄。参加者の分だけここで受け持つ(true)。見学の人は見るだけ
+    // 手順書の確認の欄。参加者の分だけここで受け持つ(true)。見学の人も付けられる
     sendCheck: function (doc, i, on) {
-      if (!MP.active || MP.phase !== "playing" || !MP.transport) return false;
-      if (MP.role === "observer") { denyNote(); return true; }
-      if (MP.isHost) return false;
-      MP.transport.pushAction({ kind: "mancheck", uid: MP.uid, doc: doc, i: i, on: !!on, at: Date.now() }).catch(function () {}); return true;
+      if (MP.isHost || !(joining || (MP.active && MP.phase === "playing"))) return false;
+      manPress(doc, i, on); return true;
     },
     sendAct: function (act) {
       if (!MP.active || MP.isHost || MP.phase !== "playing" || !MP.transport) return false;
@@ -2068,7 +2109,10 @@ function init() {
   var held = false;
   try { held = window.parent !== window && !!window.parent.PPSPlayHost && window.parent.PPSPlayHost.isHeld(window); } catch (e) {}
   var resuming = !held && !!sessGet();
-  if (resuming) resumeSession();
+  if (resuming) {
+    joining = !MENU;   // 部屋へつなぎ直している間に付けたチェックは、つながってから送る
+    Promise.resolve(resumeSession()).catch(function () {}).then(function () { var t = setInterval(function () { if (MP.active && MP.phase !== "playing" && !(MP.roomState && MP.roomPhase === "lobby")) return; clearInterval(t); joining = false; }, 200); });
+  }
   purgeLocalRooms();
   // ルームに入っていない時: メニューで、前に入った部屋の後片付け(覚えている部屋がある時だけ Firebase を読む)
   if (!resuming && MENU) {
