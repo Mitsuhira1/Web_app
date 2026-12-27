@@ -508,7 +508,7 @@ function doAct(act,el){
     case 'demand-500': case 'demand-750': case 'demand-1000': demandMW=+act.split('-')[1]; sim.setGridDemandMW(demandMW); break;
     case 'ack': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
     case 'ack-all': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
-    case 'alm-test': almTestUntil=performance.now()+900; if(window.RbmkSound)RbmkSound.test(); break;
+    case 'alm-test': almTestUntil=performance.now()+3000; if(window.RbmkSound)RbmkSound.test(); break;
     case 'buzzer': buzzerOff=true; break;   // 押すたびに入り切りすると、二人で押した時に鳴り直す。新しい警報が出るまで止める(2026-12-26)
   }
 

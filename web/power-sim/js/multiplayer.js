@@ -31,9 +31,11 @@ var TAKEOVER_MS = (typeof window !== "undefined" && window.PPS_MP_TAKEOVER_MS) |
  * 入った部屋の番号はこのブラウザに覚えておき(pps-mp-mine-v1)、次にマルチプレイを使う時・メニューを開いた時に、使われなくなった部屋を消す */
 var ALIVE_MS = 60000, ROOM_IDLE_MS = 10 * 60 * 1000, MINE_KEY = "pps-mp-mine-v1";
 var OPLOG_KEEP = 60, CHAT_KEEP = 50;   // 画面に出す件数。これより古い記録は部屋から消す
+/* スマホのマニュアル(manual/)は、チェックを届けるために見学者の席(icon が d:manual)を借りる。部屋の人数・一覧・ホストの引き継ぎには数えない */
+function people(ps) { var o = {}; Object.keys(ps || {}).forEach(function (u) { if (ps[u] && ps[u].icon !== "d:manual") o[u] = ps[u]; }); return o; }
 function roomIdle(r, now) {
   if (!r) return true;
-  if (!r.players) return true;
+  if (!Object.keys(people(r.players)).length) return true;
   if (r.createdAt && now - r.createdAt >= ROOM_TTL_MS) return true;
   return typeof r.aliveAt === "number" && now - r.aliveAt >= ROOM_IDLE_MS;
 }
@@ -173,7 +175,7 @@ function describeCmd(cmd) {
  * ===================================================================== */
 function FirebaseTransport() {
   var S = null; // sdk refs
-  var uid = null, code = null, unsubs = [], dcs = [], started = false, actUnsub = null, manUnsub = null;
+  var uid = null, code = null, unsubs = [], dcs = [], started = false, actUnsub = null;
   var isPublicRoom = false, lastPubSig = "";
 
   async function load() {
@@ -282,7 +284,7 @@ function FirebaseTransport() {
       if (!/^\d{4}$/.test(code)) throw new Error("4桁の数字を入力してください");
       var snap = await S.m.get(R(""));
       if (!snap.exists()) throw new Error("部屋「" + code + "」が見つかりません");
-      var room = snap.val() || {};
+      var room = snap.val() || {}; room.players = people(room.players);
       if (room.createdAt && Date.now() - room.createdAt >= ROOM_TTL_MS) throw new Error("部屋「" + code + "」は有効期限（3時間）が切れています");
       isPublicRoom = !!room.isPublic; lastPubSig = "";
       return room;
@@ -328,7 +330,7 @@ function FirebaseTransport() {
     watch: function (cbs) {
       var m = S.m;
       var add = function (path, cb) { var u = m.onValue(R(path), function (s) { cb(s.val()); }, function () {}); unsubs.push(u); };
-      add("players", function (v) { cbs.onPlayers && cbs.onPlayers(v || {}); });
+      add("players", function (v) { cbs.onPlayers && cbs.onPlayers(people(v)); });
       add("state", function (v) { cbs.onState && cbs.onState(v || {}); });
       add("cursors", function (v) { cbs.onCursors && cbs.onCursors(v || {}); });
       add("chat", function (v) { cbs.onChat && cbs.onChat(v || {}); });
@@ -349,14 +351,8 @@ function FirebaseTransport() {
         var v = s.val(); m.remove(R("actions/" + s.key)).catch(function () {});
         if (v) cb(v);
       });
-      // スマホのマニュアル(manual/)からの、手順書のチェックの付け外しの頼み。部屋に人として入っていないので actions とは別の所に届く
-      if (manUnsub) { try { manUnsub(); } catch (e) {} }
-      manUnsub = m.onChildAdded(R("manreq"), function (s) {
-        var v = s.val(); m.remove(R("manreq/" + s.key)).catch(function () {});
-        if (v) cb({ kind: "manreq", doc: v.d, i: v.i, on: v.on });
-      }, function () {});
     },
-    unwatchActions: function () { [actUnsub, manUnsub].forEach(function (f) { if (f) { try { f(); } catch (e) {} } }); actUnsub = manUnsub = null; },
+    unwatchActions: function () { if (actUnsub) { try { actUnsub(); } catch (e) {} } actUnsub = null; },
     registerDisconnect: function (isHost) {
       var m = S.m;
       var old = dcs; dcs = [];
@@ -415,7 +411,7 @@ function FirebaseTransport() {
           Object.keys(all).forEach(function (k) {
             var r = all[k]; if (!r || !r.isPublic) return;
             if (r.createdAt && now - r.createdAt >= ROOM_TTL_MS) return;
-            var ps = Object.values(r.players || {}).filter(function (p) { return p && !p.offline; });
+            var ps = Object.values(people(r.players)).filter(function (p) { return p && !p.offline; });
             if (!ps.length) return;
             var host = ps.filter(function (p) { return p.uid === r.hostUid; })[0] || ps[0];
             out.push({ code: k, hostName: safeName(host && host.name, "ホスト"), count: ps.length, phase: (r.state && r.state.phase) || "lobby" });
@@ -835,7 +831,7 @@ var CSS = [
   ".mp-chatlog{background:#101216;color:#d8d8d0;font-size:12px;line-height:1.5;height:130px;overflow-y:auto;padding:6px 8px;border:2px solid #2c2e2c}",
   ".mp-chatlog .cn{color:#e8c33a;font-weight:700}",
   ".mp-stamp{display:inline-block;background:#14161a;color:#e8c33a;padding:0 6px;font-weight:700}",
-  ".dcs-tab{position:relative}.dcs-tab:has(>.mp-who),*:has(>.dcs-tab>.mp-who){overflow:visible!important}.mp-who{position:absolute;right:1px;top:-8px;z-index:2;display:flex;gap:1px;pointer-events:none}",
+  ".dcs-tab,#sysBar button{position:relative}.dcs-tab:has(>.mp-who),*:has(>.dcs-tab>.mp-who){overflow:visible!important}.mp-who{position:absolute;right:1px;top:-8px;z-index:2;display:flex;gap:1px;pointer-events:none}",
   ".mp-who i{width:11px;height:11px;border:1px solid #101216;font:700 8px/11px sans-serif;text-align:center;color:#101216;box-sizing:content-box}.mp-who i::before{content:attr(data-n)}",
   ".mp-chips{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}",
   ".mp-chips button{flex:1;padding:4px 2px;font-size:11px}",
@@ -1001,7 +997,7 @@ async function enterRoomCommon() {
       renderLobby();
     },
     onHost: function (u) { onHostChange(u); },
-    onCursors: function (v) { MP.cursors = v || {}; noteCursors(); drawWhere(); },
+    onCursors: function (v) { MP.cursors = v || {}; noteCursors(); drawWhere(); manAsk(); },
     onChat: function (v) { renderChat(v); },
     onOplog: function (v) { renderOplog(v); },
     onNote: function (v) { renderNote(v); },
@@ -1349,8 +1345,21 @@ function receiveSnap(snap) {
     }
   }
 }
+/* スマホのマニュアル(manual/app.js の flush)からの、手順書のチェックの付け外しの頼み。カーソルの a に man|号機|付ける番号|外す番号 で届く。
+ * 規則が前から認めている書き方だけを使うので、Firebase の規則の貼り直しは要らない(2026-12-27) */
+var manSeen = {};
+function manAsk() {
+  if (!MP.isHost || MP.phase !== "playing" || !window.PPSManChk) return;
+  var got = false;
+  Object.keys(MP.cursors).forEach(function (u) {
+    var c = MP.cursors[u] || {}, q = /^man\|([a-z0-9]+)\|([\d.]*)\|([\d.]*)$/.exec(c.a || ""); if (!q || manSeen[u] === c.at) return;
+    manSeen[u] = c.at; got = true;
+    if (q[2]) PPSManChk.set("quickstart-" + q[1], q[2], true);
+    if (q[3]) PPSManChk.set("quickstart-" + q[1], q[3], false);
+  });
+  if (got) publishSnap();
+}
 function onGuestAction(cmd) {
-  if (cmd && cmd.kind === "manreq") { if (MP.phase === "playing" && window.PPSManChk) { PPSManChk.set(String(cmd.doc), cmd.i, !!cmd.on); publishSnap(); } return; }
   if (MP.phase !== "playing" || !cmd || !cmd.uid || !SAFE_UID_RE.test(String(cmd.uid))) return;
   var sender = MP.players[cmd.uid]; if (!sender) return;
   if (cmd.kind === "resync") {   // ゲストの要約が合わなかった: 次を全量で送る
@@ -1607,18 +1616,29 @@ function whereText(p) {
   if (p.offline) return "";
   if (p.pg && p.pg !== myPage()) return p.pg === "menu" ? L("メニュー", "MENU") : PLANT_NAME[p.pg] ? plantLabel(p.pg).split(" ")[0] : "";
   var v = viewOf(p), t = v ? $$(".dcs-tab").filter(function (x) { return tabKey(x) === v; })[0] : null;
-  return t ? t.textContent.trim() : "";
+  var b = t ? secBtn(p) : null;
+  return t ? t.textContent.trim() + (b ? " " + b.textContent.trim() : "") : "";
+}
+/* 系統盤の中のどこか(全体監視・配管操作の区画)。view の「:」の後は、上の帯で選んでいるボタンの番号(2026-12-27 ユーザーの指示) */
+function secBtn(p) {
+  var bar = document.getElementById("sysBar"); if (!bar || !viewOf(p)) return null;
+  var w = p.uid === MP.uid ? curView() : String((MP.cursors[p.uid] || {}).view || ""), n = /:([0-9.]+)$/.exec(w);
+  return n ? $$("button", bar)[+n[1].split(".").pop()] || null : null;
 }
 var whereSig = "";
 function drawWhere() {
   var on = MP.active && MP.phase === "playing", by = {};
   var ps = on ? Object.values(MP.players).filter(function (p) { return p.uid !== MP.uid; }) : [];
-  var sig = on ? ps.map(function (p) { return [p.uid, p.name, p.color, viewOf(p), p.pg, p.offline].join(","); }).join("/") + "@" + curView().split(":")[0] : "";
+  var sig = on ? ps.map(function (p) { return [p.uid, p.name, p.color, String((MP.cursors[p.uid] || {}).view || ""), p.pg, p.offline].join(","); }).join("/") + "@" + curView() : "";
   if (sig === whereSig) return;
   whereSig = sig;
-  ps.forEach(function (p) { var v = viewOf(p); if (v) (by[v] = by[v] || []).push(p); });
-  $$(".dcs-tab").forEach(function (t) {
-    var l = by[tabKey(t)] || [];
+  var bs = [];
+  ps.forEach(function (p) {
+    var v = viewOf(p), b = secBtn(p); if (v) (by[v] = by[v] || []).push(p);
+    if (b) bs.push([b, p]);
+  });
+  $$(".dcs-tab,#sysBar button").forEach(function (t) {
+    var l = t.closest("#sysBar") ? bs.filter(function (x) { return x[0] === t; }).map(function (x) { return x[1]; }) : by[tabKey(t)] || [];
     var w = t.querySelector(".mp-who");
     if (!w) { if (!l.length) return; w = document.createElement("span"); w.className = "mp-who"; w.setAttribute("aria-hidden", "true"); t.appendChild(w); }
     /* 文字は data-n から CSS で描く(タブの名前の文字に混ざらないように) */
@@ -1842,6 +1862,7 @@ function setupIntercept() {
     var ao = t.closest && t.closest("[data-ackone]");
     var fb = t.closest && t.closest("[data-fpact]");
     var ab = t.closest && t.closest("[data-act]");
+    if (ab && ab.dataset.act === "alm-test") return;   // 警報試験は、ほかの号機と同じで人ごと(自分の画面の窓と音だけ)
     var sc = t.closest && t.closest("[data-scale]");
     var ic = t.closest && t.closest("[data-ic]");
     if (pb) cmd = { kind: "pump", idx: +pb.dataset.pump, on: pb.dataset.pumact === "on" };

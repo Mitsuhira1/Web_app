@@ -48,15 +48,17 @@ const adm = (p, o = {}) => fetch(`${DB}/${p}.json${NS}`, { ...o, headers: { Auth
     await Promise.all([toDoc(a), toDoc(b)]); await shot(a, "4-list");
     await Promise.all([a, b].map(p => p.click('a[href="#/quickstart/OP-PWR-01"]'))); await Promise.all([a, b].map(p => p.waitForSelector(".ckb")));
     const K = "1", is = (p) => p.getAttribute(`.ckb[data-k="${K}"]`, "aria-checked");
-    await a.click(`.ckb[data-k="${K}"]`); ok(await until(async () => /運転を始めると/.test(await a.textContent("#net"))) && await is(a) === "false", "運転が始まる前は、付けられないと知らせる");
+    await a.click(`.ckb[data-k="${K}"]`); ok(await is(a) === "true" && await a.locator("#net").isHidden(), "運転が始まる前でも付けられる"); await a.reload(); await a.waitForSelector(".ckb"); ok(await until(async () => await is(a) === "true"), "読み直しても消えない");
 
     // PC の盤のマニュアルの窓
     await pc.click("#mpStart"); ok(await until(() => pc.url().includes("/pwr"), 15000), "PC は盤へ移る");
     ok(await until(() => pc.evaluate(() => !!(window.PPSMP && PPSMP.active() && window.PPSManWin)), 20000) && await until(async () => !!(await adm(room + "/state/snap/seq")), 20000), "盤でも部屋につながる");
-    await a.waitForTimeout(500);
-    await a.click(`.ckb[data-k="${K}"]`); ok(await is(a) === "true", "押すとすぐ印が付く");
-    ok(await until(async () => await is(b) === "true"), "1 台で付けたチェックが、もう 1 台にも出る");
-    ok((await adm(room + "/state/snap/man"))["quickstart-pwr"] === K && !(await adm(room + "/manreq")), "ホストが受けて部屋に配り、頼みは消える");
+    ok(await until(async () => await is(b) === "true"), "運転前に付けたチェックが、始まると届いて、もう 1 台にも出る");
+    ok(await pc.evaluate(() => Object.keys(PPSMP.info().players).length) === 1, "スマホは PC の人数に数えない");
+    await b.click(`.ckb[data-k="${K}"]`); ok(await is(b) === "false" && await until(async () => await is(a) === "false"), "外すのも同じ");
+    for (let i = 0; i < 7; i++) await a.click(`.ckb[data-k="${K}"]`); ok(await until(async () => await is(b) === "true") && (await sleep(4000), await is(a) === "true" && await is(b) === "true"), "続けて 7 回押しても、最後の形で両方そろう");
+    ok(await until(async () => !Object.values(await adm(room + "/cursors") || {}).some(c => /^man/.test(c.a || ""))), "届いた後は、頼みを消す");
+    ok((await adm(room + "/state/snap/man"))["quickstart-pwr"] === K, "ホストが受けて部屋に配る");
     ok(/^1／/.test(await a.textContent("#top .ct")), "上の帯の数 " + await a.textContent("#top .ct"));
     await pc.evaluate(() => PPSManWin.openAt("quick", "OP-PWR-01"));
     let fr; ok(await until(async () => { fr = pc.frames().find(f => /quickstart-pwr/.test(f.url())); return fr && await fr.locator(`.ck.on`).count() === 1 && await fr.locator("i.ck").nth(+K).getAttribute("aria-checked") === "true"; }, 10000), "PC の窓にも同じチェックが出る");
@@ -79,9 +81,10 @@ const adm = (p, o = {}) => fetch(`${DB}/${p}.json${NS}`, { ...o, headers: { Auth
     await a.reload(); ok(await until(async () => await a.locator(".ckb").count() > 5 && /OP-PWR-01/.test(await a.textContent("#top"))), "読み直しても、同じ部屋の同じ文書");
     // 規則: 入っていない部屋・変な番号・値は書けない
     const deny = async (p, v) => { const r = await fetch(`${DB}/powersim/rooms/${p}.json${NS}&auth=${jwt("evil")}`, { method: "PUT", body: JSON.stringify(v) }); return r.status !== 200; };
-    const q = (o) => ({ d: "quickstart-pwr", i: "3", on: true, ...o }), rq = code + "/manreq/";
-    ok(await deny(none + "/manreq/t1", q()) && await deny(rq + "t2", q({ d: "quickstart-zzz" })) && await deny(rq + "t3", q({ i: "x" })) && await deny(rq + "t4", q({ on: 1 })) && await deny(rq + "t5", q({ z: 1 })) && await deny(code + "/state/snap/man", { a: "1" }) && await deny(code + "/state/plant", "bwr"), "無い部屋・無い号機・変な値は書けない");
-    ok(!(await deny(rq + "t6", q())) && await until(async () => (await adm(room + "/state/snap/man") || {})["quickstart-pwr"] === "3"), "正しい頼みは通る");
+    ok(await deny(none + "/cursors/evil", { x: 0, y: 0, active: false, a: "man|pwr|3|" }) && await deny(code + "/cursors/evil", { x: 0, y: 0, active: false, a: "man|pwr|3|" }) && await deny(code + "/state/snap/man", { a: "1" }) && await deny(code + "/state/plant", "bwr"), "席の無い人は書けない");
+    // PC が閉じている間: 印は残り、知らせが出て、PC が戻ると届く
+    const url = pc.url(); await pc.goto("about:blank"); await a.click('.ckb[data-k="2"]'); ok(await a.getAttribute('.ckb[data-k="2"]', "aria-checked") === "true" && await until(async () => /PC に届いていません/.test(await a.textContent("#net")), 14000), "PC が閉じていると知らせ、印は残る"); await shot(a, "7-late");
+    await pc.goto(url); ok(await until(async () => await b.getAttribute('.ckb[data-k="2"]', "aria-checked") === "true", 25000) && await until(async () => await a.locator("#net").isHidden()), "PC が戻ると届き、知らせも消える"); await a.click('.ckb[data-k="2"]'); ok(await until(async () => await b.getAttribute('.ckb[data-k="2"]', "aria-checked") === "false"), "外して戻す");
 
     // 全号機・日英の全文書: 横にはみ出さない・番号が日英で同じ・つなぎの先がある・字が書体にある
     const chars = new Set(fs.readFileSync(path.join(R, "tools/manual/proc-chars.txt"), "utf8"));
@@ -109,11 +112,6 @@ const adm = (p, o = {}) => fetch(`${DB}/${p}.json${NS}`, { ...o, headers: { Auth
     await run("ja-JP", units); await run("en-US", units);
     units.forEach(u => { const a1 = keys[u + "ja-JP"], b1 = keys[u + "en-US"], h = (fs.readFileSync(path.join(R, `docs/html/quickstart-${u}.html`), "utf8").match(/class="ck"/g) || []).length; if (a1.join() !== b1.join() || a1.length !== h || new Set(a1).size !== h) ok(false, u + " チェックの番号が日英・紙面で合わない " + a1.length + "/" +b1.length + "/" + h); });
     ok(true, "チェックの番号は日英・紙面で同じか見た");
-
-    // Firebase の規則がまだ古い時: 印は付かず、保存できないと知らせる(マニュアルは読める)
-    await adm(room + "/state/plant", { method: "PUT", body: '"pwr"' }); const old = JSON.parse(fs.readFileSync(path.join(R, "database-rules.json"))); delete old.rules.powersim.rooms.$roomId.manreq;
-    await adm(".settings/rules", { method: "PUT", body: JSON.stringify(old) }); const c = await phone(); await enter(c, code); await c.waitForSelector(".li.bk"); await c.evaluate(() => { location.hash = "#/quickstart/OP-PWR-02"; }); await c.waitForSelector(".ckb"); await c.click(".ckb");
-    ok(await until(async () => /保存できません/.test(await c.textContent("#net")) && await c.locator(".ckb[aria-checked=true]").count() === 0), "規則が古い時は、保存できないと知らせる");
 
     // 部屋に入っていない PC(このタブの間だけ覚える)
     const lc = await ctx({ viewport: { width: 1600, height: 900 } }), solo = await lc.newPage(); await solo.goto(BASE + "pwr/?noprofile=1"); await solo.waitForFunction(() => window.PPSManWin && window.PPSManChk);

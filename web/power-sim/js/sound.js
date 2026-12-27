@@ -386,12 +386,30 @@
     lt.forEach(function (id) { var k = want[id].s + want[id].r; if (n < 2 && !seen[k]) { seen[k] = 1; on[id] = want[id]; n++; } });
     return on;
   }
+  /* 警報試験: 盤の「試験」を押すと、窓が点いている間、本番と同じ大きさで鳴らす(2026-12-27 ユーザーの指示。前は 1号機は鳴ってすぐ切れ、2〜10号機は窓だけだった)。
+     読み終わってから鳴らし始めるので、最初の 1 回も同じ長さで鳴る。「ブザー止」「確認」で止まる */
+  var testNo = 0;
+  function almTest(ms) {
+    if (!audio()) return;
+    var no = ++testNo;
+    Promise.all([buf(file('alarm/alarm_01', 1)), ctx.state === 'running' ? 0 : ctx.resume()]).then(function () {
+      if (no !== testNo) return;
+      loop('alm:test', ALM_TEST_G, { file: 'alarm/alarm_01', tau: 0.01, alarm: true });
+      setTimeout(function () { if (no === testNo) almTestStop(); }, ms || 3000);
+    }).catch(function () {});
+  }
+  function almTestStop() { testNo++; loop('alm:test', 0, { tau: 0.03 }); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button'); if (!b) return;
+    if (/^(almTest|lampTestBtn|bLamp|btnAlmTest)$/.test(b.id)) almTest();
+    else if (/^(buzOff|buzzerBtn|bBuzz|btnBuzzer|buzBtn|almAck|ackBtn|bAck|btnAlmAck)$/.test(b.id) || /^(ack|buzzer)$/.test(b.getAttribute('data-act') || '')) almTestStop();
+  }, true);
   function alarms(want) {
     var w = limitAlarms(want || {});
     lastWant = w;
     var now = performance.now();
     // 消音・解除された警報は連続・断続ともに即停止し、取得待ちもキャンセル(R1-12/A-01)
-    Object.keys(loops).forEach(function (k) { if (k.indexOf('alm:') === 0 && !w[k.slice(4)]) loop(k, 0, { tau: 0.03 }); });
+    Object.keys(loops).forEach(function (k) { if (k.indexOf('alm:') === 0 && k !== 'alm:test' && !w[k.slice(4)]) loop(k, 0, { tau: 0.03 }); });
     Object.keys(almActive).forEach(function (id) { if (!w[id]) stopIntermittent(id); });
     Object.keys(almGen).forEach(function (id) { if (!w[id]) { almGen[id]++; delete almGen[id]; } });
     Object.keys(almNext).forEach(function (id) { if (!w[id]) delete almNext[id]; });
@@ -663,7 +681,7 @@
     bus: function () { return ready() ? { ctx: ctx, out: master } : null; }, simState: function () { return PLANT === 'rbmk' ? rbState : gsim && gsim.getState(); }, log: log,
     update: update,
     caution: function () { one(pick('beep', BEEP), 0.5); },          // 押した操作ができない時
-    test: function () { if (!audio()) return; loop('alm:test', ALM_TEST_G, { file: 'alarm/alarm_01', tau: 0.01, alarm: true }); setTimeout(function () { loop('alm:test', 0, { tau: 0.03 }); }, 1500); },        // 警報の試験(本番と同じ道・同じ大きさ)
+    test: almTest,        // 警報の試験(本番と同じ道・同じ大きさ)
     beep: function () {                                                // 配管操作の盤の弁の四角を押した時の「ピッ」
       var c = audio(); if (!c || !ready()) return;
       var o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
