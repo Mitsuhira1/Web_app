@@ -99,7 +99,8 @@
       else if (via || L.lname) { p.steps = old.steps; q.k = old.k; q.stop = old.stop; p.dest = old.dest; if (old.next) { p.next = old.next; p.next.prev = p; } return '帰りの列車がありません'; }   // 引込線から出られなくなる
       return log(txt);
     };
-    w.opCancel = function (p) { if (p.state !== 'plan' || p.train) return '走行中の列車は運休にできません'; p.state = 'cancel'; w.stats.cancel++; if (p.prev) { p.prev.next = null; p.prev = null; } unlink(p); return log(p.no + ' ' + p.type + ' ' + nm(p.steps[0].s) + ' 運休'); };
+    w.opCancel = function (p) { if (p.state !== 'plan' || p.train) return '走行中の列車は運休にできません'; p.state = 'cancel'; w.stats.cancel++; for (var z = p.next, n; z && z.type === '入換'; z = n) { n = z.next; unlink(z); unlink(p); w.trips.splice(w.trips.indexOf(z), 1); if (n) p.next = n, n.prev = p; }   // 運休にした列車の入換も無くす
+      if (p.prev) { p.prev.next = null; p.prev = null; } unlink(p); return log(p.no + ' ' + p.type + ' ' + nm(p.steps[0].s) + ' 運休'); };
     w.opExtra = function (kind, s0, s1, dep) {
       if (s0 === s1) return '区間が正しくありません'; if (!S[s0].inter || !S[s1].inter) return '始発・終着にできない駅です'; var dir = s1 > s0 ? 'R' : 'L', n = 9000, no; do { n++; no = String(n * 1); } while (w.trip(no) || (dir === 'R') !== (n % 2 === 1));
       var p = { no: no, type: kind, dir: dir, state: 'plan', steps: plan.simple(w.L, kind, dir, s0, s1, dep), next: null, prev: null, ori: nm(s0), dest: nm(s1), t: dep, extra: true }; if (plan.fit) plan.fit(p, kind);
