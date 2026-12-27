@@ -50,6 +50,19 @@ const adm = (p, o = {}) => fetch(`${DB}/${p}.json${NS}`, { ...o, headers: { Auth
     const K = "1", is = (p) => p.getAttribute(`.ckb[data-k="${K}"]`, "aria-checked");
     await a.click(`.ckb[data-k="${K}"]`); ok(await is(a) === "true" && await a.locator("#net").isHidden(), "運転が始まる前でも付けられる"); ok(await until(async () => await is(b) === "true"), "運転が始まる前でも、もう 1 台に出る"); await a.reload(); await a.waitForSelector(".ckb"); ok(await until(async () => await is(a) === "true"), "読み直しても消えない");
 
+    // 「戻る」: 目次の、押した所へ戻る。指を離した後の惰性の送りが、押した後も 0.7 秒続くまねをしても同じ
+    { const top = () => b.evaluate(() => scrollY), away = () => b.evaluate(() => { const e = document.querySelector('.li a[href="#/alarm/' + window.__id + '"]'); const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+      const hash0 = await b.evaluate(() => location.hash); await b.evaluate(() => { location.hash = "#/alarm"; }); await b.waitForSelector('.li a[href^="#/alarm/"]'); await sleep(1100);
+      for (const fling of [false, true]) {
+        await b.evaluate(() => { const A = [...document.querySelectorAll('.li a[href^="#/alarm/"]')], e = A[A.length >> 1]; window.__id = e.getAttribute("href").split("/")[2]; e.scrollIntoView({ block: "center" }); }); await sleep(300); const y0 = await top();
+        await b.click('.li a[href="#/alarm/' + await b.evaluate(() => window.__id) + '"]'); await b.waitForSelector("#top small"); await sleep(1100);
+        await b.evaluate(() => scrollTo(0, 1e6)); await sleep(300);
+        const yd = await top(); await b.evaluate(f => { document.querySelector(".bk").click(); if (f) { const t = performance.now(); (function s() { scrollBy(0, 60); if (performance.now() - t < 700) requestAnimationFrame(s); })(); } }, fling); await sleep(1500); const y1 = await top();
+        ok(y0 > 50 && yd > 0 && Math.abs(y1 - y0) < 3 && await away(), "戻ると目次の元の所" + (fling ? "(惰性の送りが続いている時)" : "") + " " + [y0, yd, y1].map(Math.round));
+      }
+      await b.evaluate(() => { location.hash = "#/alarm/" + window.__id; }); await sleep(500); await b.reload(); await b.waitForSelector("#top small"); await b.evaluate(() => { window.__id = location.hash.split("/")[2]; document.querySelector(".bk").click(); }); await sleep(1200); ok(await away(), "読み直した後に戻っても、読んでいた文書の所");
+      await b.evaluate(h => { location.hash = h; }, hash0); await b.waitForSelector(".ckb"); if (process.env.ONLY === "back") throw new Error("ここまで"); }
+
     // PC の盤のマニュアルの窓
     await pc.click("#mpStart"); ok(await until(() => pc.url().includes("/pwr"), 15000), "PC は盤へ移る");
     ok(await until(() => pc.evaluate(() => !!(window.PPSMP && PPSMP.active() && window.PPSManWin)), 20000) && await until(async () => !!(await adm(room + "/state/snap/seq")), 20000), "盤でも部屋につながる");

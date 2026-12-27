@@ -59,6 +59,10 @@
   }
 
   // ---------- 回す切替スイッチ ----------
+  // 断られた(注意音が鳴った)操作では回らない(2026-12-27 ユーザーの指摘「ピピピってなっても回せてしまう」)。元のボタンを先に押し、WAIT の間に断られなければ回す
+  var denyAt = -1e9, WAIT = 25;
+  window.addEventListener("pps-deny", function () { denyAt = performance.now(); });
+  function shut(b) { return b.disabled || b.classList.contains("nogo") || b.getAttribute("aria-disabled") === "true"; }
   function sel(btns, opt) {
     opt = opt || {}; btns = btns.filter(Boolean); if (btns.length < 2) return null;
     var n = btns.length, span = opt.span || (n === 2 ? 90 : n === 3 ? 110 : n === 4 ? 150 : 180);
@@ -170,16 +174,17 @@
         var a = Math.max(ang(0), Math.min(ang(n - 1), ang(drag.p0) + dx * gain));
         var cand = Math.max(0, Math.min(n - 1, Math.round((a + span / 2) / stepA)));
         var was = drag.shown;
-        if (cand > drag.shown && a > ang(drag.shown) + stepA * 0.85 && !btns[cand].disabled) drag.shown = cand;        // 目盛間の 85% を越えたら隣へ
-        else if (cand < drag.shown && a < ang(drag.shown) - stepA * 0.85 && !btns[cand].disabled) drag.shown = cand;   // 戻る時も同じだけ越えないと戻らない(境目で震えない)
+        if (cand > drag.shown && a > ang(drag.shown) + stepA * 0.85 && !shut(btns[cand])) drag.shown = cand;        // 目盛間の 85% を越えたら隣へ
+        else if (cand < drag.shown && a < ang(drag.shown) - stepA * 0.85 && !shut(btns[cand])) drag.shown = cand;   // 戻る時も同じだけ越えないと戻らない(境目で震えない)
         // 目盛の手前までは、つまみは指より少し遅れて(目盛の戻す力に逆らって)回り、越えると次の目盛へ勝手に入る(加速して「ガチャッ」)
+        drag.bad = cand !== drag.shown && shut(btns[cand]);
         if (drag.shown !== was) animTo(ang(drag.shown), true);
         else if (!raf) { var off = Math.max(-stepA * 0.3, Math.min(stepA * 0.3, (a - ang(drag.shown)) * 0.3)); cur = ang(drag.shown) + off; draw(); }
       });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { k.addEventListener(ev, function () {
         if (!drag) return;
-        var wasMoved = drag.moved, ni = drag.shown; drag = null;
-        if (wasMoved) { k.__skip = true; if (ni !== pos && !btns[ni].disabled) { pos = ni; animTo(ang(ni), false); btns[ni].click(); } else animTo(ang(pos), false); }   // 目盛へはドラッグ中に入って鳴っている
+        var wasMoved = drag.moved, ni = drag.shown, bad = drag.bad; drag = null;
+        if (wasMoved) { k.__skip = true; if (ni !== pos && !shut(btns[ni])) press(ni, true); else { animTo(ang(pos), false); if (bad) deny(); } }   // 目盛へはドラッグ中に入って鳴っている
       }); });
     });
     host.appendChild(kl); host.appendChild(kr);
@@ -220,9 +225,20 @@
     }
     function deny() { if (window.PPSSound && PPSSound.caution) PPSSound.caution(); }   // どの位置へも回せない時は注意音(2026-12-26)
     function show(i, sound) { if (i === pos || i < 0) return; pos = i; animTo(ang(i), sound); }
-    function sync() { for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
-    function go(i) { if (i === pos) return; if (btns[i].disabled) { deny(); return; } show(i, true); btns[i].click(); }   // 使えない位置(鎖錠)へは回らない
-    function goNext() { for (var s = 1; s < n; s++) { var i = (pos + s) % n; if (!btns[i].disabled) { go(i); return; } } deny(); }   // クリックは巡回(端から反対の端へ)。使えない位置は飛ばす
+    // 元のボタンを押し、断られたら今の位置のまま(手で回した後なら元の位置へ戻る)。参加者(マルチ)はホストの盤で決まるので、しばらく待っても点く所が変わらなければ戻る
+    var pend = null;
+    function press(i, dragged) {
+      var p = pend = { i: i, was: pos }, t0 = performance.now(), l0 = litAt(); btns[i].click();
+      setTimeout(function () {
+        if (denyAt >= t0) { pend = null; animTo(ang(pos), dragged); return; }
+        if (pend === p) { pend = null; if (dragged) { pos = i; animTo(ang(i), false); } else show(i, true); }
+        if (window.PPSHooks && PPSHooks.isGuest && PPSHooks.isGuest()) setTimeout(function () { if (pos === i && l0 >= 0 && l0 !== i && litAt() === l0 && !bl(btns[i])) show(l0, true); }, 2500);
+      }, WAIT);
+    }
+    function litAt() { for (var i = 0; i < n; i++) if (lit(btns[i])) return i; return -1; }
+    function sync() { if (pend) { if (litAt() !== pend.i) return; var pi = pend.i; pend = null; show(pi, true); return; } for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
+    function go(i) { if (i === pos) return; if (shut(btns[i])) { deny(); return; } press(i, false); }   // 使えない位置(鎖錠)へは回らない
+    function goNext() { for (var s = 1; s < n; s++) { var i = (pos + s) % n; if (!shut(btns[i])) { go(i); return; } } deny(); }   // クリックは巡回(端から反対の端へ)。使えない位置は飛ばす
     btns[0].parentNode.insertBefore(host, btns[0]);
     btns.forEach(hide);
     sync(); watch(btns, sync); relayout();

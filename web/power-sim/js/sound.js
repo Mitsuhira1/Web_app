@@ -680,7 +680,7 @@
     // js/instr-sound.js(計数音・記録計)が使う: 音を出せる時だけ返す。simState は今の計算の状態
     bus: function () { return ready() ? { ctx: ctx, out: master } : null; }, simState: function () { return PLANT === 'rbmk' ? rbState : gsim && gsim.getState(); }, log: log,
     update: update,
-    caution: function () { one(pick('beep', BEEP), 0.5); },          // 押した操作ができない時
+    caution: function () { one(pick('beep', BEEP), 0.5); window.dispatchEvent(new Event('pps-deny')); },   // 押した操作ができない時。pps-deny は切替スイッチを回さないため(js/ctlsw.js)
     test: almTest,        // 警報の試験(本番と同じ道・同じ大きさ)
     beep: function () {                                                // 配管操作の盤の弁の四角を押した時の「ピッ」
       var c = audio(); if (!c || !ready()) return;

@@ -686,6 +686,7 @@
       if ((m = /^hold-(\d+)$/.exec(name))) {
         var hRpm = +m[1];
         if (holds.indexOf(hRpm) < 0) return null;
+        if (tb.brk && hRpm !== ratedRpm) return '並列中';   // 系統につながっている間は、保持回転数は定格から動かない
         if (hRpm > tb.hold && !ctx.bypHold) {
           var tMin = holdTmin[hRpm] || 0;
           if (tb.metalT < tMin) return '車室暖機未完 (' + tMin + '℃以上必要)';

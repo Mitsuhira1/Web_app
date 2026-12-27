@@ -237,12 +237,32 @@
     $$(".ckb").forEach(function (b) { b.setAttribute("aria-checked", isOn(b.dataset.k)); });
     $$("[data-n]").forEach(function (e) { var k = e.dataset.n.split(" "), n = k.filter(isOn).length; if (e.className === "cl") e.hidden = !n; else e.textContent = n + "／" + k.length; });
   }
+  /* 頁を替えた直後は、決めた位置に留める(2026-12-27 ユーザーの指摘「戻るボタンを押すと目次の一番下に飛ぶ」)。
+   * 指を離した後の惰性の送りは、中身を替えても止まらず、替えた後の目次を一番下まで送ってしまう。1 秒の間か、指が触れるまで、動いた分を戻す */
+  var held = 0, last = "";
+  function hold(y) {
+    var my = held = performance.now(), root = document.documentElement;
+    scrollTo(0, y); pos[route.at] = y; root.style.overflow = "hidden";   // 送れなくすると惰性が止まる
+    (function step() {
+      if (held !== my) return;
+      if (Math.abs(scrollY - Math.min(y, root.scrollHeight - innerHeight)) > 1) scrollTo(0, y);
+      if (performance.now() - my > 60) root.style.overflow = "";
+      if (performance.now() - my < 1000) requestAnimationFrame(step); else held = 0;
+    })();
+  }
+  function free() { held = 0; document.documentElement.style.overflow = ""; }
+  ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (t) { addEventListener(t, free, { passive: true, capture: true }); });
   function route() {
     if (!room) return;
     var h = location.hash || "#/", p = h.split("/"), b = p[1] || "", id = p[2] || "", B = BOOKS.filter(function (x) { return x[0] === b; })[0], my = ++seq;
     var back = stack.length > 1 && stack[stack.length - 2] === h; if (back) stack.pop(); else if (stack[stack.length - 1] !== h) stack.push(h);
     var keep = back || route.at === h; route.at = h; setLang(); window.onresize = null;
-    var done = function () { draw(); scrollTo(0, keep ? pos[h] || 0 : 0); };
+    var from = !id && b && last.indexOf("#/" + b + "/") === 0 ? last : ""; if (id) last = h;   // 目次へ戻る前に読んでいた文書
+    var done = function () {
+      draw(); var y = keep ? pos[h] || 0 : 0;
+      if (from && pos[h] == null) { var a = $('.li a[href="' + from + '"]', main); if (a) { a = a.getBoundingClientRect(); y = Math.max(0, a.top + scrollY - (innerHeight - a.height) / 2); } }   // 目次を見た覚えが無い時(読み直した後など)は、その文書の所
+      hold(y);
+    };
     if (!B) { shelf(); done(); return; }
     var name = T(B[1], B[2]);
     if (b === "overview") { bar(name, "", true); overview(); return; }
@@ -254,7 +274,7 @@
     }).catch(function (e) { console.warn(e); if (my !== seq) return; bar(name, "", true); main.innerHTML = ""; var r = el("button", "rm", T("読み込めませんでした。もう一度読む", "Could not load. Try again")); r.type = "button"; r.onclick = route; put(main, r); });
   }
   main.addEventListener("click", function (e) { var k = e.target.closest(".ckb"); if (k) setChecks([k.dataset.k], k.getAttribute("aria-checked") !== "true"); });
-  addEventListener("scroll", function () { if (room && route.at === (location.hash || "#/")) pos[route.at] = scrollY; }, { passive: true });
+  addEventListener("scroll", function () { if (room && !held && route.at === (location.hash || "#/")) pos[route.at] = scrollY; }, { passive: true });
   addEventListener("hashchange", route);
   history.scrollRestoration = "manual";
   var saved = ls.get(ROOM); entry("", /^\d{4}$/.test(saved || "") ? saved : "");
