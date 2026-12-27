@@ -51,7 +51,7 @@
     var r = fc.step(dt, { sim: sim, cwGuard: true, steamFlowTph: Math.max(0, stTph - (S().drnFlow || 0) * 3.6), feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
     // Na 純化 (コールドトラップ): 運転で O2 は 1 ppm へ、止めると上がる。閉塞温度は O2 から
     M.ct.forEach(function (c, i) {
-      c.flow = c.on ? (i === 0 ? 14 : 9) : 0;
+      c.flow = (i === 0 ? 14 : 9) * (window.PPDrive ? PPDrive.f(c, 'on') : +!!c.on);
       c.o2 = clamp(relax(c.o2, c.on ? 1.0 : 12, dt, c.on ? 900 : 4000), 0.5, 20);
     });
     // タービン補機
@@ -408,6 +408,7 @@
   /* ---------------- 表示 ---------------- */
   function vis(id) { return PPBoard4.seen(id); }   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
   function render() {
+    var drF = window.PPDrive ? PPDrive.fr(M) : {};   // 補機の回転・開きの割合(js/drive.js)
     var sim = S(); if (!sim) return; var g = sim.getState(), f = fc.state;
     var tab = ['priTab', 'tbTab', 'nisTab', 'safTab', 'recTab'].some(vis); if (!tab) return;
     var root = $('views');
@@ -428,9 +429,9 @@
       V['p1rpm' + j] = fmt(g.pumpRpm[j]); V['p2rpm' + j] = fmt(g.pump2Rpm[j]);
       V['sH' + j] = fmt(g.secHot[j]); V['sC' + j] = fmt(g.secCold[j]); V['qL' + j] = fmt(g.qLoop[j]); V['h2' + j] = fmt(g.h2Sg[j], 2); V['qS' + j] = fmt(g.qSgLoop[j]);
       var r1 = g.pumpRpm[j] / 970, r2 = g.pump2Rpm[j] / 1000;
-      V['m1A' + j] = fmt(g.pumpOn[j] ? 120 + 380 * r1 * r1 * r1 : 0); V['m1B' + j] = fmt(30 + (g.pumpOn[j] ? 25 * r1 : 0));
-      V['m2A' + j] = fmt(g.pump2On[j] ? 90 + 260 * r2 * r2 * r2 : 0); V['m2B' + j] = fmt(30 + (g.pump2On[j] ? 22 * r2 : 0)); V['m2D' + j] = fmt(M.drain.sec[j] + 84 * (g.loop2Drain ? g.loop2Drain[j] : 0)); V['sw' + j] = fmt(g.sgWater[j] * 100);
-      V['cw' + (j + 1) + 'f'] = f.cond.cw[j].run ? '58' : '0';
+      V['m1A' + j] = fmt(g.pumpOn[j] ? 120 + 380 * r1 * r1 * r1 : 0); V['m1B' + j] = fmt(30 + 25 * r1);
+      V['m2A' + j] = fmt(g.pump2On[j] ? 90 + 260 * r2 * r2 * r2 : 0); V['m2B' + j] = fmt(30 + 22 * r2); V['m2D' + j] = fmt(M.drain.sec[j] + 84 * (g.loop2Drain ? g.loop2Drain[j] : 0)); V['sw' + j] = fmt(g.sgWater[j] * 100);
+      V['cw' + (j + 1) + 'f'] = fmt(58 * drF['cw' + (j + 1)]);
     }
     var NUM = {
       priF: g.flowFrac * 100, tIn: g.tIn, tOut: g.tOut, tCore: g.tCoreOut, naL: g.naLevelMm, cgP: g.coverGasMPa * 1000, cgP2: g.coverGasMPa * 1000,

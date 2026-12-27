@@ -59,6 +59,29 @@ function shape(id,x){
   else{q=SEGP[id];r="";for(i=0;i<q.length;i+=2)r+=(i?"L":"M")+n(q[i]+x)+" "+n(q[i+1]);r+="z";}
   return shp[k]=r;
 }
+/* ---- 一番下の桁が短く往復するのを抑える(2026-12-27) ----
+ * 計器の揺らぎが丸めの境目にあると 7.52 ↔ 7.53 を何度も書き替えて落ち着かない。直前の変化から HOLD 秒たたないうちに、
+ * 一番下の桁 1 つ分だけ逆向きに戻る変化は、すぐには描かない(HOLD がたってもそのままなら描く)。同じ向きの変化・2 つ分以上の変化はすぐ描く。
+ * 読み上げ用の字(textContent)はいつも今の値。 */
+var HOLD=1200, pend=new Set(), pendT=0;
+function numOf(v){   /* "1,234.5" → [12345, 小数の桁]。時刻(:)・「---」は対象外 */
+  var m=/^([-\u2212+]?)([\d,]*)(?:\.(\d+))?$/.exec(v), d; if(!m)return null;
+  d=(m[2]+(m[3]||"")).replace(/,/g,""); return d?[(m[1]&&m[1]!=="+"?-1:1)*+d,(m[3]||"").length]:null;
+}
+function show(g,v,draw){   /* g: 1 つの数字の置き場 */
+  var n=numOf(v), o=g.nv, t=performance.now(), df=n&&o&&n[1]===o[1]?n[0]-o[0]:null;
+  if(df===0){pend.delete(g);g.draw=null;draw();return;}
+  if(df!=null&&Math.abs(df)===1&&g.dir===-df&&t>=g.at&&t-g.at<HOLD){
+    g.draw=function(){show(g,v,draw);}; pend.add(g);
+    if(!pendT)pendT=setTimeout(flush,250);
+    return;
+  }
+  g.dir=df==null?0:df>0?1:-1; g.at=t; g.nv=n; g.draw=null; pend.delete(g); draw();
+}
+function flush(){
+  pendT=0; Array.from(pend).forEach(function(g){pend.delete(g); if(g.svg&&!g.svg.isConnected||g.on&&!g.on.isConnected)return; if(g.draw)g.draw();});
+  if(pend.size&&!pendT)pendT=setTimeout(flush,250);
+}
 var LIT={minus:"G",plus:"GP",pm:"GPD",dot:"o",colon:"12",comma:"ct"};
 /* 並んだ桁 → [点いた所, 消えた所] の path の字 */
 function paths(cells,x0){
@@ -214,7 +237,7 @@ function convertTextNode(node){
       var tx=sr.appendChild(document.createTextNode(r.v));
       frag.appendChild(sr);
       var pc=padCells(r.cells,host,ri++), svg=buildInlineSVG(pc.cells,pc.extra);
-      frag.appendChild(svg); rec.segs.push({tx:tx,svg:svg});
+      frag.appendChild(svg); rec.segs.push({tx:tx,svg:svg,nv:numOf(r.v),dir:0,at:0});
     }
     else frag.appendChild(document.createTextNode(r.v));
     if(r.post)frag.appendChild(document.createTextNode(r.post));
@@ -251,8 +274,10 @@ function patch(el,str,rest){
   runs.forEach(function(r){
     if(!r.seg||!r.convert)return;
     var g=rec.segs[i], pc=padCells(r.cells,host,i++), d=paths(pc.cells,pc.extra);
-    sizeSVG(g.svg,runWidth(pc.cells)+(pc.extra||0)+1.9);
-    setD(g.svg._on,d[0]); setD(g.svg._off,d[1]);
+    show(g,r.v,function(){
+      sizeSVG(g.svg,runWidth(pc.cells)+(pc.extra||0)+1.9);
+      setD(g.svg._on,d[0]); setD(g.svg._off,d[1]);
+    });
     if(g.tx.data!==r.v)g.tx.data=r.v;
   });
   rec.runs=runs; return true;
@@ -321,7 +346,7 @@ function convertSVG(el){
   if(rec&&rec.layer.parentNode===el.parentNode&&sameRuns(rec.runs,runs)&&rec.look===lookOf(el)){
     var sg=runs.filter(function(r){return r.seg&&r.convert;});
     if(sg.every(function(r,i){return runWidth(r.cells)===rec.segs[i].w;})){
-      sg.forEach(function(r,i){var d=paths(r.cells,0),q=rec.segs[i];setD(q.on,d[0]);setD(q.off,d[1]);});
+      sg.forEach(function(r,i){var d=paths(r.cells,0),q=rec.segs[i];show(q,r.v,function(){setD(q.on,d[0]);setD(q.off,d[1]);});});
       rec.str=str; rec.runs=runs; return;
     }
   }
@@ -357,7 +382,7 @@ function convertSVG(el){
     if(it.seg){
       var g=document.createElementNS(NS,"g");
       g.setAttribute("transform","translate("+cx+","+(Y-fs)+") skewX(-4) scale("+s+")");
-      var d=paths(it.cells,0), q={w:runWidth(it.cells),off:pathEl(d[1],fill,true),on:pathEl(d[0],fill,false)};
+      var d=paths(it.cells,0), q={nv:numOf(it.cells.map(function(c){return c.v;}).join("")),dir:0,at:0,w:runWidth(it.cells),off:pathEl(d[1],fill,true),on:pathEl(d[0],fill,false)};
       g.appendChild(q.off); g.appendChild(q.on); segs.push(q);
       layer.appendChild(g);
     }else{

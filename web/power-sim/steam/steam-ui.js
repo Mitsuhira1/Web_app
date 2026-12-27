@@ -409,6 +409,7 @@
   function render(bs, activeView) {
     buildOnce();
     lastBs = bs;
+    var fr = function (k, on) { var x = bs.fr && bs.fr[k]; return x == null ? (on ? 1 : 0) : x; };   // 途中の割合(js/drive.js)
     var st = bs.core, coal = bs.coal, blr = bs.boiler, da = bs.da, tb = bs.tb, cd = bs.cond, bp = bs.bypass, aq = bs.aqcs;
     var mills = coal.mills;
     var avgBunk = mills.reduce(function (a, m) { return a + m.bunkerPct; }, 0) / 5;
@@ -462,7 +463,8 @@
 
     var bfpOn = st.bfpRun || [true, true];
     var bfpN = (bfpOn[0] ? 1 : 0) + (bfpOn[1] ? 1 : 0) + (bs.mbfpRun ? 1 : 0);
-    var perBfp = bfpN > 0 ? feedTph / bfpN : 0;
+    var co = st.bfpCo || [1, 1], bfF = [Math.min(fr('bfp1', bfpOn[0]), co[0]), Math.min(fr('bfp2', bfpOn[1]), co[1]), fr('mbfp', bs.mbfpRun)];
+    var perBfp = feedTph / Math.max(bfF[0] + bfF[1] + bfF[2], 0.05);   // 分け前は回転に合わせる
     var espOnN = aq.esp.fields.filter(Boolean).length;
     var noxEff = aq.scr.noxInPpm > 1 ? clamp((1 - aq.scr.noxOutPpm / aq.scr.noxInPpm) * 100, 0, 100) : 0;
     var soxEff = aq.fgd.soxInPpm > 1 ? clamp((1 - aq.fgd.soxOutPpm / aq.fgd.soxInPpm) * 100, 0, 100) : 0;
@@ -489,7 +491,7 @@
       foulPct: fmt((st.fouling || 0) * 100, 1),
       sootW: blr.sootWallTimer > 0 ? fmt(blr.sootWallTimer, 0) : '0',
       sootC: blr.sootConvTimer > 0 ? fmt(blr.sootConvTimer, 0) : '0',
-      blrPh: fmt(blr.ph, 2), blrPo4: fmt(blr.po4MgL, 1), cbdPct: fmt(blr.cbdOpen ? blr.cbdPct : 0, 0),
+      blrPh: fmt(blr.ph, 2), blrPo4: fmt(blr.po4MgL, 1), cbdPct: fmt(blr.cbdPct * fr('cbd', blr.cbdOpen), 0),
       dlInd: sgn(st.drumLevelIndicatedMm, 0), dlTrue: sgn(st.drumLevelTrueMm, 0),
       bubVol: fmt(st.bubbleVolumeM3, 1), circTph: fmt(st.circulationKgS * 3.6, 0),
       ervTph: fmt((st.ervKgS || 0) * 3.6, 0),
@@ -503,16 +505,16 @@
       pol0: fmt(bs.pol[0].cap * 100, 0), pol1: fmt(bs.pol[1].cap * 100, 0), secCond: fmt(bs.secCond, 2),
       daL: fmt(da ? da.level : 2.1, 2), daP: fmt(da ? da.press : 0.78, 2),
       daLv: fmt(da ? da.lvValve * 100 : 48, 0), daSt: fmt(da ? da.stValve * 100 : 50, 0),
-      bfpN: String(bfpN), bfpAf: fmt(bfpOn[0] ? perBfp : 0, 0), bfpBf: fmt(bfpOn[1] ? perBfp : 0, 0), mbfpF: fmt(bs.mbfpRun ? perBfp : 0, 0),
+      bfpN: String(bfpN), bfpAf: fmt(bfF[0] * perBfp, 0), bfpBf: fmt(bfF[1] * perBfp, 0), mbfpF: fmt(bfF[2] * perBfp, 0),
       feedT: fmt(st.feedTempC, 1), feedTph: fmt(feedTph, 0), fcvPos: fmt((st.feedValve || 0) * 100, 0),
       // Turbine / Cond
-      lubeP: fmt(tb.lube ? 0.15 : 0, 2), ehcP: fmt(tb.ehc ? 11.0 : 0, 1),
-      auxP: fmt(tb.auxSt ? 1.20 : 0, 2), glP: fmt(tb.gland ? 0.03 : 0, 2),
+      lubeP: fmt(0.15 * fr('lube', tb.lube), 2), ehcP: fmt(11.0 * fr('ehc', tb.ehc), 1),
+      auxP: fmt(1.20 * fr('auxst', tb.auxSt), 2), glP: fmt(0.03 * fr('gland', tb.gland) * fr('auxst', tb.auxSt), 2),
       tgRpm: fmt(tb.rpm, 0), statorT: fmt(bs.statorT, 0),
       vib: fmt(tb.vib, 1), dexp: sgn(tb.dexp, 1), brgT: fmt(tb.bearingT, 0), metT: fmt(tb.metalT, 0),
       tbRpm: fmt(tb.rpm, 0), tbRef: fmt(tb.rpmRef, 0), gridHz: fmt(bs.gridHz || 50, 2), h2P: fmt(tb.h2PressMPa, 2),
       vac: fmt(cd.vac, 1),
-      cw1f: fmt(cd.cw[0].run ? 34 : 0, 0), cw2f: fmt(cd.cw[1].run ? 34 : 0, 0), cw3f: fmt(cd.cw[2].run ? 34 : 0, 0),
+      cw1f: fmt(34 * fr('cw1', cd.cw[0].run), 0), cw2f: fmt(34 * fr('cw2', cd.cw[1].run), 0), cw3f: fmt(34 * fr('cw3', cd.cw[2].run), 0),
       hpMet: fmt(st.hpMetalTempC, 0), ipMet: fmt(st.ipMetalTempC, 0),
       allowR: fmt(st.allowableLoadRateMWmin, 1), lifePct: fmt((st.lifeConsumption || 0) * 100, 3),
       hpbPct: fmt(bp.hpbPct, 0), lpbPct: fmt(bp.lpbPct, 0),
@@ -545,7 +547,7 @@
       flueT: clamp((st.flueTempC - 80) / 140 * 100, 0, 100),
       bEff: clamp((st.boilerEff * 100 - 80) / 15 * 100, 0, 100),
       blrPh: clamp((blr.ph - 7.5) / 3.3 * 100, 0, 100), blrPo4: clamp(blr.po4MgL / 15 * 100, 0, 100),
-      cbdPct: clamp(blr.cbdOpen ? blr.cbdPct : 0, 0, 100),
+      cbdPct: clamp(blr.cbdPct * fr('cbd', blr.cbdOpen), 0, 100),
       heatMW: clamp(st.heatInputMW / 1800 * 100, 0, 100), stmTph: clamp(stmTph / 2400 * 100, 0, 100), netEff: clamp(st.netEfficiency * 100 / 45 * 100, 0, 100),
       cstA: bs.cst[0] * 100, cstB: bs.cst[1] * 100, hwL: clamp((bs.hw.level + 400) / 800 * 100, 0, 100), hwV: bs.hw.valve * 100,
       dwTank: bs.dw.tank * 100, dwCap: bs.dw.cap * 100, dwCond: clamp(bs.dw.cond / 2 * 100, 0, 100),

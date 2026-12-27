@@ -696,7 +696,7 @@ function render(){
   const tIn=st.tInC!=null?st.tInC:st.ambTempC;
   setWin($("wInlet"),`${tIn.toFixed(1)} <small>℃</small>`);
   const nOil=(st.oilPumpOn[0]?1:0)+(st.oilPumpOn[1]?1:0);
-  const oilP=nOil===2?0.24:(nOil===1?0.20:0);
+  const oilF=PPDrive.f(sim.oilPumpOn,0)+PPDrive.f(sim.oilPumpOn,1),oilP=0.20*Math.min(1,oilF)+0.04*Math.max(0,oilF-1);   // 回転に合わせて上がる・下がる
   const oilSt=nOil===2?"A/B 運転":(st.oilPumpOn[0]?"A 運転":(st.oilPumpOn[1]?"B 運転":"停止"));
   const bGt=window.GtccExt&&GtccExt.bop&&GtccExt.bop()?GtccExt.bop().gt:null;
   const fuelBaseP=bGt?bGt.fuelPressMPa:4.55;

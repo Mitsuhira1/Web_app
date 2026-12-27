@@ -200,7 +200,7 @@
       var fwt = Math.max(0, st.feedFlowKgS * 3.6), run = st.bfpRun || [true, true], e = [], es = 0;
       for (k = 0; k < 3; k++) {
         var on = k < 2 ? !!run[k] : !!st.mdbfpRunning;
-        e[k] = on ? F("bfpS" + (k + 1)) * F("bfpD" + (k + 1)) * (k < 2 ? 330 : 160) : 0; es += e[k];
+        e[k] = (window.PPDrive ? (k < 2 ? PPDrive.f(sim.bfpCmd, k) * (sim.bfpCo ? sim.bfpCo[k] : 1) : PPDrive.f(sim, "mdbfpRunning")) : +on) * F("bfpS" + (k + 1)) * F("bfpD" + (k + 1)) * (k < 2 ? 330 : 160); es += e[k];
         V["bfpS" + (k + 1)] = v("bfpS" + (k + 1)); V["bfpD" + (k + 1)] = v("bfpD" + (k + 1));
       }
       for (k = 0; k < 3; k++) {

@@ -15,6 +15,9 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
 
   var C = global.PPBopCommon || (typeof require === 'function' ? require('./bop-common.js') : null);
   if (!C) throw new Error('hydro-bop.js requires bop-common.js (PPBopCommon)');
@@ -196,7 +199,7 @@
   // 補機の電気: 500kV 系統(1 回線以上)か、非常用 EDG
   HydroBOP.prototype.auxPower = function () { var g = this.grid; return ((g.line1Closed || g.line2Closed) && !g.loopLost) || this.aux.edg.brk; };
   // 実際に回っている台数(電気が無ければ 0。電気が戻ると、運転にしてあった物が自動で回り出す)
-  HydroBOP.prototype._auxOn = function (L) { return this.auxPower() ? L.filter(function (p) { return p.run && !p.bad; }).length : 0; };
+  HydroBOP.prototype._auxOn = function (L) { var f = this._auxP == null ? +this.auxPower() : this._auxP; return L.reduce(function (n, p) { return n + (p.bad ? 0 : RF(p, 'run')); }, 0) * f; };   // _auxP: 停電・復電で回転が落ちる・上がる途中 (0〜1)
   // 台の状態を計算の中(sim)から写す: 運転中の台・入口弁とバイパス弁の位置
   HydroBOP.prototype.syncUnits = function () {
     var sim = this.sim, on = sim.mode !== 'standby' || sim.synchronized, m = sim.mode === 'pump' ? 'pump' : 'gen';
@@ -243,6 +246,7 @@
 
     // 1. 保護の使用・除外、サージの阻止、可変速の指令、取水ゲート、自然流入/洪水吐をコアへ
     this._auxBad();
+    var pw = +this.auxPower(); this._auxP = this._auxP == null ? pw : clamp(this._auxP + clamp(pw - this._auxP, -dt / 6, dt / 4), 0, 1);
     sim.prot = { overspd: !this._bypFlag('overspd'), sync: !this._bypFlag('sync'), cav: !this._bypFlag('cav') };
     sim.loadHold = Math.abs(ww.surgeLevelM) > 15 && !this._bypFlag('surge');
     sim.gateCmd = ww.intakeOpen ? 1 : 0;
@@ -251,6 +255,10 @@
     // 自然流入 & 洪水吐放流 (上部調整池の収支へ。発電所の外から入る・外へ出る水なので合計も変わる)
     var USABLE = sim.def.usableVolumeM3, upF = sim.upperVolumeM3 / USABLE;
     if (ww.spillwayAuto) ww.spillwayPct = clamp((upF - 1.0) * 100 / 0.015, 0, 100);   // 満水を超えると開き始め、101.5 % で全開
+    // 流入と洪水吐のゲートは、決めた値へ少しずつ動く (ゲートは 1 秒に 1 %)
+    if (ww.inflowSet != null) ww.inflowM3s += clamp(ww.inflowSet - ww.inflowM3s, -0.5 * dt, 0.5 * dt);
+    if (ww.spillwayAuto) ww.spillSet = null;
+    if (!ww.spillwayAuto && ww.spillSet != null) ww.spillwayPct += clamp(ww.spillSet - ww.spillwayPct, -dt, dt);
     var spillM3s = ww.spillwayPct * 2.5 * clamp(upF / 0.02, 0, 1);
     var dUp = Math.max((ww.inflowM3s - spillM3s) * dt, -sim.upperVolumeM3);
     sim.upperVolumeM3 += dUp; sim.totalVolumeM3 += dUp;
@@ -290,8 +298,8 @@
     // 4. 地下発電所 共通補機 (OPU / 圧縮空気 / 冷却水 / 地下排水サンプ / EDG)
     var opuOn = this._auxOn(aux.opu.pumps);
     var opuLoad = activeUnits > 0 ? 0.12 : 0.03;
-    var opuTgt = opuOn >= 2 ? 4.10 : (opuOn === 1 ? 3.92 : 1.5);
-    aux.opu.pressMPa = clamp(relax(aux.opu.pressMPa, opuTgt - opuLoad * (opuOn === 0 ? 1 : 0), dt, opuOn > 0 ? 22 : 65), 1.0, 4.5);
+    var opuTgt = opuOn >= 1 ? 3.92 + 0.18 * Math.min(1, opuOn - 1) : 1.5 + 2.42 * opuOn;
+    aux.opu.pressMPa = clamp(relax(aux.opu.pressMPa, opuTgt - opuLoad * Math.max(0, 1 - opuOn), dt, opuOn > 0.5 ? 22 : 65), 1.0, 4.5);
     if (aux.opu.pressMPa < 2.8 && activeUnits > 0 && !st.stopping && !this._bypFlag('opulo')) {
       sim.commandTrip('圧油圧 低'); this.syncUnits();
       this._maint.pushMsg('圧油装置 OPU 圧低 (<2.8 MPa): 全機保護トリップ', this.t);
@@ -302,10 +310,10 @@
     var airUse = this.units.filter(function (u) {
       return u.depressAir && !(u.mode === 'pump' && (u.pumpT || 0) > 30);
     }).length * 0.04;
-    aux.air.pressMPa = clamp(relax(aux.air.pressMPa, cmpOn > 0 ? (0.74 - airUse) : 0.25, dt, cmpOn > 0 ? 25 : 80), 0.15, 0.85);
+    aux.air.pressMPa = clamp(relax(aux.air.pressMPa, 0.25 + (0.49 - airUse) * Math.min(1, cmpOn), dt, cmpOn > 0.5 ? 25 : 80), 0.15, 0.85);
 
     var cwOn = this._auxOn(aux.cw.pumps);
-    aux.cw.tempC = clamp(relax(aux.cw.tempC, cwOn > 0 ? (19 + (activeUnits / 6) * 8 / cwOn) : 52, dt, 40), 14, 70);
+    aux.cw.tempC = clamp(relax(aux.cw.tempC, cwOn > 0.02 ? Math.min(52, 19 + (activeUnits / 6) * 8 / cwOn) : 52, dt, 40), 14, 70);
 
     // 地下発電所 湧水排水サンプ
     var seepRate = (1.6 + activeUnits * 0.45) * hr;
@@ -326,10 +334,10 @@
     if (aux.edg.run) {
       aux.edg.rpm = clamp(aux.edg.rpm + dt * 150, 0, 1200);
       aux.edg.brk = aux.edg.rpm >= 1170;
-      aux.edg.loadPct = aux.edg.brk ? (gr.loopLost ? 55 : 10) : 0;
+      aux.edg.loadPct = aux.edg.brk ? relax(aux.edg.loadPct, gr.loopLost ? 55 : 10, dt, 1.5) : 0;
     } else {
       aux.edg.rpm = Math.max(0, aux.edg.rpm - dt * 180);
-      aux.edg.brk = false; aux.edg.loadPct = 0;
+      aux.edg.brk = false; aux.edg.loadPct = Math.max(0, aux.edg.loadPct - 20 * dt);
     }
 
     // 5. 6台ユニット個別熱・軸受・DFIM 可変速計算
@@ -338,8 +346,8 @@
       var running = u.mode !== 'stop';
       u.pumpT = u.mode === 'pump' ? (u.pumpT || 0) + dt : 0;
       u.brakeOn = !running && st.speedRpm < 90;
-      u.sealWaterLpm = running && cwOn > 0 ? 45 : 0;
-      var brgTgt = running ? (aux.cw.tempC + 32 + (cwOn === 0 ? 38 : 0) + (broken.brg && u.id === 1 ? 24 : 0)) : 26;
+      u.sealWaterLpm = clamp(relax(u.sealWaterLpm, running ? 45 * Math.min(1, cwOn) : 0, dt, 2), 0, 45);
+      var brgTgt = running ? (aux.cw.tempC + 32 + 38 * Math.max(0, 1 - cwOn) + (broken.brg && u.id === 1 ? 24 : 0)) : 26;
       u.thrustBrgC = clamp(relax(u.thrustBrgC, brgTgt, dt, 35), 18, 110);
       u.guideBrgC = clamp(relax(u.guideBrgC, brgTgt - 6, dt, 35), 18, 105);
       if (u.thrustBrgC > 85 && running) brgTrip = true;
@@ -449,9 +457,9 @@
     if (name === 'intake-close') { ww.intakeOpen = false; return true; }
     if (name === 'rack-clean') { ww.rackCleanTimer = 45; pushMsg('取水口 除塵機運転開始 (45s)'); return true; }
     if (name === 'spill-auto') { ww.spillwayAuto = true; return true; }
-    if (name === 'spill-up') { ww.spillwayAuto = false; ww.spillwayPct = clamp(ww.spillwayPct + 10, 0, 100); return true; }
-    if (name === 'spill-dn') { ww.spillwayAuto = false; ww.spillwayPct = clamp(ww.spillwayPct - 10, 0, 100); return true; }
-    if ((m = /^inflow-(\d+)$/.exec(name))) { ww.inflowM3s = clamp(+m[1], 0, 80); return true; }
+    if (name === 'spill-up') { ww.spillSet = clamp((ww.spillwayAuto || ww.spillSet == null ? ww.spillwayPct : ww.spillSet) + 10, 0, 100); ww.spillwayAuto = false; return true; }
+    if (name === 'spill-dn') { ww.spillSet = clamp((ww.spillwayAuto || ww.spillSet == null ? ww.spillwayPct : ww.spillSet) - 10, 0, 100); ww.spillwayAuto = false; return true; }
+    if ((m = /^inflow-(\d+)$/.exec(name))) { ww.inflowSet = clamp(+m[1], 0, 80); return true; }
 
     // 個別ユニット操作 (均圧弁 BYP / 球形入口弁 IV / 給気 / モード / DFIM 揚水調整)
     if ((m = /^unit-(\d)-(byp-open|byp-close|iv-open|iv-close|air-on|air-off|gen|pump|condenser|stop)$/.exec(name))) {

@@ -194,10 +194,10 @@
     // 1 台の流量 = 全体の流量 × そのループの割合(ポンプの特性で決まる: rbmk-bop.js の loopFlow)÷ ループの台数
     var LF = bs.loopFlow || [1, 1], lfT = Math.max(LF[0] + LF[1], 1e-3), le = [0, 0];
     function spw(k) { var v = (bs.spd || {})["mcp" + (k + 1)]; return v == null ? 1 : v; }   // 回転割合 (始動・停止の過渡では流量も回転に比例)
-    bs.mcp.forEach(function (q, k) { if (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) le[k >> 2] += vf(q) * spw(k); });
+    bs.mcp.forEach(function (q, k) { le[k >> 2] += vf(q) * spw(k); });
     function pumpQ(k, v) { var L = k >> 2; return le[L] > 0 ? s.flowFrac * 48000 * (LF[L] / lfT) * v / le[L] : 0; }
     bs.mcp.forEach(function (q, k) {
-      var on = !!pumps[k], f = (on && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) ? pumpQ(k, vf(q) * spw(k)) : 0;
+      var f = pumpQ(k, vf(q) * spw(k));   // 止めた後も惰性で少しずつ減る
       var shown = fl(f, 0.006, "mf" + k); if (k < 4) l1 += shown; else l2 += shown;
       D["mf" + k] = f0(cl(shown, 0, 9999)); V["sv" + k] = vv(q, "in"); V["dv" + k] = vv(q, "out"); S["mcp" + k] = lamp("mcp" + (k + 1), q.run);
     });
@@ -206,7 +206,7 @@
     D.mwt = f0(cl(s.thermalMW, 0, 9999)); D.orm = fd(s.ormRods, 1); D.fuelT = f0(s.fuelTempC); D.outT = f0(s.coolantTempC + 14 * s.thermalFrac);
     // 主蒸気・タービン
     var gen = Math.max(0, s.thermalFrac * F), dump = Math.max(0, (bs.dumpFrac || 0) * F), tb = bs.tb;
-    var toTurb = ((bs.msivP == null ? ui.msivOpen : bs.msivP > 0.02) && !s.turbineTripped) ? Math.max(0, gen - dump) * cl((s.turbineValve || 0) * 1.6, 0, 1) : 0;
+    var toTurb = Math.max(0, gen - dump) * cl((s.turbineValve || 0) * 1.6, 0, 1) * (bs.msivP == null ? +!!ui.msivOpen : bs.msivP) * (s.svPos == null ? +!s.turbineTripped : s.svPos);
     D.stm = f0(cl(fl(gen, 0.004, "stm"), 0, 9999)); D.dumpf = f0(cl(fl(dump, 0.01, "dmp"), 0, 9999)); D.tf = f0(cl(fl(toTurb, 0.005, "tf"), 0, 9999));
     var mP = bs.msivP == null ? (ui.msivOpen ? 1 : 0) : bs.msivP; V.msiv = { pos: mP, go: ui.msivOpen ? (mP < 1 ? 1 : null) : (mP > 0 ? 0 : null) }; V.tcv = { pos: ui.msivOpen ? (s.turbineValve || 0) : 0 }; V.dump = { pos: bs.dump.auto ? cl((bs.dumpFrac || 0) / 0.3, 0, 1) : bs.dump.man };
     D.rpm = f0(cl(tb.rpm, 0, 9999)); D.mwe = f0(cl(s.electricMW, 0, 9999)); D.hz = fd(bs.gridHz, 2); S.brk = !!tb.brk;
@@ -222,9 +222,10 @@
     V.dalv = { pos: bs.da.lvValve }; V.dast = { pos: bs.da.stValve };
     D.dal = fd(cl(bs.da.level + n("dal", 0.01, 4), 0, 9.99), 2); D.dap = fd(cl(bs.da.press + n("dap", 0.003, 3), 0, 9.99), 2);
     var fwRun = 0, ft = s.feedFlowFrac * F, fsum = 0;
-    bs.fw.forEach(function (f) { if (f.run && f.inl && f.out) fwRun += vf(f); });
+    function sfw(f, k) { var v = (bs.spd || {})["fw" + (k + 1)]; return (v == null ? +!!f.run : v) * vf(f); }   // 回転×弁
+    bs.fw.forEach(function (f, k) { fwRun += sfw(f, k); });
     bs.fw.forEach(function (f, k) {
-      var v = f.run && f.inl && f.out && fwRun > 0 ? ft * vf(f) / fwRun : 0, sh = fl(v, 0.008, "fw" + k); fsum += sh;
+      var v = fwRun > 1e-3 ? ft * sfw(f, k) / fwRun : 0, sh = fl(v, 0.008, "fw" + k); fsum += sh;
       D["ff" + k] = f0(cl(sh, 0, 9999)); V["fi" + k] = vv(f, "in"); V["fo" + k] = vv(f, "out"); S["fw" + k] = lamp("fw" + (k + 1), f.run);
     });
     D.fwt = f0(cl(fsum, 0, 9999)); V.frv = { pos: ui.feedValve == null ? 0 : ui.feedValve }; D.frvp = f0(cl((ui.feedValve || 0) * 100, 0, 100));

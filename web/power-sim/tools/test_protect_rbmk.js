@@ -22,7 +22,7 @@ const msgs = o => o.bop.msgs.map(m => m.msg).join(' / ');
 { const o = mk(); run(o, 3); o.bop.act('eccs-v-open'); o.bop.act('eccs-start-1'); run(o, 15);
   ok(o.sim.azActive, 'ECCS 注入で AZ (' + o.bop.eccs.flow.toFixed(3) + ')');
   ok(ids(o).includes('ECCS_MAN'), 'ECCS が自動でないと警報'); }
-{ const o = mk(); run(o, 3); o.bop.da.level = 2.95; run(o, 1);
+{ const o = mk(); run(o, 3); run(o, 10, o => { o.bop.da.level = 2.95; });   // 弁は約 8 秒かけて閉じる
   ok(o.bop.da.stValve === 0 && o.bop.da.lvValve === 0 && ids(o).includes('DA_HI3'), '脱気器 水位 高高高 で加熱蒸気弁・水位調節弁が閉じる');
   o.bop.da.level = 2.6; run(o, 1); ok(ids(o).includes('DA_HI1') && !ids(o).includes('DA_HI3'), '2.85 m 未満で解け、2.5 m 超は 高 の警報'); }
 { const o = mk(); run(o, 3); o.bop.act('byp-ascram-on'); o.bop.tb.auto = false;

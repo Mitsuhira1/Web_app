@@ -29,7 +29,7 @@
   // 計算 (engine-vver1200.js) へ渡す: 循環水の台数・復水器に溜まった空気・脱気器・タービンの油・励磁
   function feedEngine(sim, r) {
     var a = sim.aux || (sim.aux = { airKPa: 0 });
-    a.cwN = fc.state.cond.cw.filter(function (c) { return c.run; }).length; if (r) a.airKPa = r.airKPa;
+    a.cwN = fc.state.cond.cw.reduce(function (n, c) { return n + (window.PPDrive ? PPDrive.f(c, 'run') : +c.run); }, 0); if (r) a.airKPa = r.airKPa;
     a.daLevel = fc.state.da.level; a.daP = fc.state.da.press; a.oilOk = M.lube.p > 0.08; a.ehcOk = M.ehc.p > 2.5; a.avrOk = M.avr;
   }
   function step(dt) {
@@ -414,6 +414,7 @@
   function vis(id) { return PPBoard4.seen(id); }   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
   function render() {
+    var drF = window.PPDrive ? PPDrive.fr(M) : {};   // 補機の回転・開きの割合(js/drive.js)
     var sim = S(); if (!sim) return; var g = sim.getState(), f = fc.state;
     var tab = ['nisTab', 'priTab', 'tbTab', 'safTab', 'recTab'].some(vis); if (!tab) return;
     var root = $('views');
@@ -443,10 +444,10 @@
     V.pol0 = fmt(f.pol[0].cap * 100); V.pol1 = fmt(f.pol[1].cap * 100); V.azWhy = g.azReason || '—';
     for (j = 0; j < 4; j++) {
       var r = g.pumpRpm[j] / 1000;
-      V['prpm' + j] = fmt(g.pumpRpm[j]); V['mA' + j] = fmt(g.pumpOn[j] ? 250 + 340 * r * r * r : 0); V['mB' + j] = fmt(30 + (g.pumpOn[j] ? 32 * r : 0)); V['mS' + j] = fmt(40 + (g.pumpOn[j] ? 25 * r : 0));
+      V['prpm' + j] = fmt(g.pumpRpm[j]); V['mA' + j] = fmt(g.pumpOn[j] ? 250 + 340 * r * r * r : 0); V['mB' + j] = fmt(30 + 32 * r); V['mS' + j] = fmt(40 + 25 * r);
       V['sL' + j] = fmt(g.sgLevel[j], 2); V['sQ' + j] = fmt(g.qSg[j]); V['sV' + j] = fmt(g.feedValve[j] * 100);
     }
-    for (j = 0; j < 4; j++) V['cw' + (j + 1) + 'f'] = f.cond.cw[j] && f.cond.cw[j].run ? '42' : '0';
+    for (j = 0; j < 4; j++) V['cw' + (j + 1) + 'f'] = fmt(42 * drF['cw' + (j + 1)]);
     var nOn = g.pumpOn.filter(Boolean).length;
     var spMax = Math.max.apply(null, g.sgP), t1 = [npc, per || 0, g.p1, g.p1, g.p1, g.pzrLevel * 100, g.subcool, nOn, sgMin, g.steamP, spMax];
     var u1 = ['%', 's', 'MPa', 'MPa', 'MPa', '%', '℃', '台', 'm', 'MPa', 'MPa'], d1 = [1, 0, 2, 2, 2, 0, 1, 0, 2, 2, 2];

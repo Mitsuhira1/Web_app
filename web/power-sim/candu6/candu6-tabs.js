@@ -27,7 +27,7 @@
   function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); if (window.PPDrive) PPDrive.reset(M); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46, hwCtl: true }).serialize()); }
   var cwSim = null, cwLast = false;
   function feedEngine(sim, r) {
-    sim.cwN = fc.state.cond.cw.filter(function (c) { return c.run; }).length;
+    sim.cwN = fc.state.cond.cw.reduce(function (n, c) { return n + (window.PPDrive ? PPDrive.f(c, 'run') : +c.run); }, 0);   // 台数の代わりに回転の合計
     if (r) sim.condAir = r.airKPa;
     sim.daLevel = fc.state.da.level; sim.daP = fc.state.da.press;
     sim.oilOk = M.lube.p > 0.08; sim.ehcOk = M.ehc.p > 7; sim.avrOk = M.avr;
@@ -416,6 +416,7 @@
   function vis(id) { return PPBoard4.seen(id); }   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
   function zoneAvg(g, a, b) { var s = 0; for (var j = a; j <= b; j++) s += (1 - (g.lzcZone[j] - g.lzc) * 0.6); return s / (b - a + 1) * g.powerFrac * 100; }
   function render() {
+    var drF = window.PPDrive ? PPDrive.fr(M) : {};   // 補機の回転・開きの割合(js/drive.js)
     var sim = S(); if (!sim) return; var g = sim.getState(), f = fc.state;
     var tab = ['nisTab', 'priTab', 'tbTab', 'safTab', 'recTab'].some(vis); if (!tab) return;
     var root = $('views');
@@ -446,10 +447,10 @@
     for (j = 0; j < 14; j++) V['z' + j] = fmt(g.lzcZone[j] * 100);
     for (j = 0; j < 4; j++) {
       var r = g.pumpRpm[j] / 1790;
-      V['prpm' + j] = fmt(g.pumpRpm[j]); V['mA' + j] = fmt(g.pumpOn[j] ? 300 + 213 * r * r * r : 0); V['mB' + j] = fmt(30 + (g.pumpOn[j] ? 28 * r : 0)); V['mS' + j] = fmt(40 + (g.pumpOn[j] ? 28 * r : 0));
+      V['prpm' + j] = fmt(g.pumpRpm[j]); V['mA' + j] = fmt(g.pumpOn[j] ? 300 + 213 * r * r * r : 0); V['mB' + j] = fmt(30 + 28 * r); V['mS' + j] = fmt(40 + 28 * r);
       V['sL' + j] = fmt(g.sgLevel[j], 2); V['sQ' + j] = fmt(g.qSg[j]); V['sV' + j] = fmt(g.feedValve[j] * 100);
     }
-    for (j = 0; j < 3; j++) V['cw' + (j + 1) + 'f'] = f.cond.cw[j].run ? '58' : '0';
+    for (j = 0; j < 3; j++) V['cw' + (j + 1) + 'f'] = fmt(58 * drF['cw' + (j + 1)]);
     var t1 = [g.powerFrac * 100, g.logRate, g.htP, g.htP, g.flowFrac * 100, Math.min.apply(null, g.sgLevel), g.pzrLevel * 100, g.tMod];
     var u1 = ['%', '%/s', 'MPa', 'MPa', '%', 'm', '%', '℃'], d1 = [1, 2, 2, 2, 0, 2, 0, 1];
     SD1.forEach(function (row, k) { V[row[2]] = fmt(t1[k], d1[k]) + ' ' + u1[k]; });

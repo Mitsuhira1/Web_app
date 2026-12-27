@@ -323,10 +323,12 @@
     // 給水・循環水・復水
     var fwTph = Math.max(0, st.feedFlowKgS * 3.6);
     var fwRun = st.feedFlowKgS > 1;
+    // 1 台ごとの分け前は回転に合わせる
+    var fF = [0, 1, 2].map(function (i) { var x = info && info.fr && info.fr["rfp" + (i + 1)]; return x == null ? +!!(!st.feedPumpOn || st.feedPumpOn[i]) : x; }), fS = Math.max(fF[0] + fF[1] + fF[2], 0.05);
     for (var k = 0; k < 3; k++) {
-      S["fw" + k] = fwRun;
-      V["fwi" + k] = fwRun;
-      var share = fwRun ? Math.max(0, fwTph / 3 * (1 + n("fw" + k, 0.008, 2))) : 0;
+      S["fw" + k] = !!(st.feedPumpOn ? st.feedPumpOn[k] : fwRun);
+      V["fwi" + k] = fwRun && fF[k] > 0.02;
+      var share = fwRun ? Math.max(0, fwTph * fF[k] / fS * (1 + n("fw" + k, 0.008, 2))) : 0;
       D["ff" + k] = f0(cl(share, 0, 9999));
     }
     var fv = st.feedValve != null ? st.feedValve : cl(st.feedFlowFrac / 1.06, 0, 1);

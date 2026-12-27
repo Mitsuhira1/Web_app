@@ -22,6 +22,11 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
+  // 指令 g へ、上がり u 秒・下がり w 秒(0⇔1)で動く。ポンプの回り上がり・惰性と、弁の開閉に使う
+  function go(x, g, u, w, h) { return x == null ? g : x + clamp(g - x, -h / w, h / u); }
 
   // ================================================================ 核データ
   // 6群遅発中性子: Keepin (Physics of Nuclear Kinetics, 1965) の U-235 熱核分裂データ。
@@ -67,6 +72,7 @@
     } else { g[0] = clamp(g[0] + dx, 0, 1); g[1] = clamp(g[1] + dx, 0, 1); }
     return (g[0] + g[1]) / 2;
   }
+  function rodWorthInv(w) { if (w >= 1) return 1; var a = 0, b = 1; for (var i = 0; i < 24; i++) { var m = (a + b) / 2; if (rodWorthFrac(m) < w) a = m; else b = m; } return (a + b) / 2; }
   function rodWorthFrac(x) { var s = smoothstep(x); return s * s; } // S字価値曲線 (RBMK版と同型)
 
   // ================================================================ 水・蒸気物性
@@ -594,6 +600,12 @@
     // CRD ポンプ全停では駆動水圧がなく、通常の棒駆動は止まる (スクラム挿入はアキュムレータの蓄圧で行える)
     if (!this.scramActive && this.crdPumpOn && !this.crdPumpOn[0] && !this.crdPumpOn[1]) { goal = this.rodX; this.rodTarget = this.rodX; }
     var dx = clamp(goal - this.rodX, -speed * dt, speed * dt);
+    // スクラム中: 棒の先が炉心の端にある間は効きが小さく、中央を通る所で大きく入る。引く順番の換算 (rodX) を同じ速さで動かすと、始めの 0.1 秒で半分効いてしまう
+    if (this.scramActive && speed > d.rodRatePerS) {
+      if (this.scrP == null || this.scrP < 0) { this.scrP = 0; this.scrW = rodWorthFrac(this.rodX); }
+      this.scrP = Math.min(1, this.scrP + dt / d.scramSeconds);
+      dx = clamp(rodWorthInv(this.scrW + (1 - this.scrW) * rodWorthFrac(this.scrP)) - this.rodX, 0, Math.max(0, goal - this.rodX));
+    } else if (!this.scramActive) this.scrP = -1;
     this.rodX = rodGrpMove(this, dx, one);
 
     // 再循環ポンプ: A/B 個別の回転数。起動/速度変更は一次遅れ (tau 6s)、停止・トリップ時はコーストダウン (tau 15s)
@@ -604,7 +616,7 @@
     for (var lp = 0; lp < 2; lp++) {
       var tgt = (this.pumpOn[lp] && !this.pumpTripped && !this.loopTrip[lp]) ? (this.pumpFast[lp] ? this.pumpCmd : d.recircLowSpeed) * degr : 0;   // 低速は速度指令によらず一定
       this.pumpSpd[lp] += (tgt - this.pumpSpd[lp]) * (1 - Math.exp(-dt / (tgt < this.pumpSpd[lp] ? 15 : 6)));
-      this.loopF[lp] = this.pumpCmd > 0.01 ? clamp(this.pumpSpd[lp] / this.pumpCmd, 0, 1.2) : (this.pumpSpd[lp] > 0.01 ? 1 : 0);
+      this.loopF[lp] = clamp(this.pumpSpd[lp] / (this.pumpCmd > 0.01 ? this.pumpCmd : d.recircLowSpeed), 0, 1.2);
     }
     this.pumpSpeed = (this.pumpSpd[0] + this.pumpSpd[1]) / 2;
     this._pvStep(dt);
@@ -768,8 +780,10 @@
     if (this.breakerClosed) this.tgSpeedFrac = 1;
     else if (!this.turbineTripped && this.tgRoll && rollAvail > 0) this.tgSpeedFrac = Math.min(1, this.tgSpeedFrac + rollAvail * dt / 180);
     else this.tgSpeedFrac = Math.max(0, this.tgSpeedFrac - dt * (0.0004 + 0.0016 * this.tgSpeedFrac));
-    var tvEff = this.turbineTripped ? 0 : this.breakerClosed ? this.turbineValve
-      : this.tgRoll && rollAvail > 0 ? (this.tgSpeedFrac < 0.999 ? 0.02 : 0) + 0.03 * this.tgSpeedFrac : 0;
+    // トリップ・負荷遮断は止め弁が 0.3 秒で閉じ、ふだんは油圧の弁で全開まで 4 秒
+    this.tvPos = go(this.tvPos, this.turbineTripped ? 0 : this.breakerClosed ? this.turbineValve
+      : this.tgRoll && rollAvail > 0 ? 0.02 * clamp((1 - this.tgSpeedFrac) / 0.01, 0, 1) + 0.03 * this.tgSpeedFrac : 0, 4, this.breakerClosed ? 4 : 0.3, dt);
+    var tvEff = this.tvPos;
     var steamTurb = Math.min(tvEff, msivK) * steamRated * clamp(pRatio, 0, 1.25);
     this.turbSteamFrac = steamTurb / steamRated;
     // バイパス弁の開度: 自動は圧力設定からのずれに比例。タービン停止中は弁がすぐ開くように利得を上げる
@@ -844,7 +858,7 @@
           });
         })(this, fp);
       }
-      fwE += (fpOn && !this.fwpBroken[fp - 1] ? 1 : 0) * this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);   // 停止中のポンプは弁が開いていても送らない
+      fwE += (this.feedPumpOn ? RF(this.feedPumpOn, fp - 1) : 1) * this.pvF('fwpS' + fp) * this.pvF('fwpD' + fp);   // 送れる量は回転に合わせる。停止中のポンプは弁が開いていても送らない
     }
     this._alarm('FWP_DAMAGE', this.fwpBroken[0] || this.fwpBroken[1] || this.fwpBroken[2], '給水ポンプ 破損');
     if (PPV && PPV.revN) fwE = Math.max(0, fwE - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
@@ -877,15 +891,21 @@
     } else if (levelInd < l8 - 0.2) this.l8Trip = false;
     if (levelInd < -2.0) this.hpcsL8 = false;
     var eb = this.eccsBus || [true, true];   // 非常用母線 [Div-I (SA: LPCS), Div-III (HPCS 専用 EDG-H)]。bwr-bop が設定
-    this.hpcsKgS = this.hpcsOn && !this.hpcsL8 && eb[1] && !this.eccsLost ? 315 : 0;
+    // 回り上がりと注入弁: HPCS 10 秒・LPCS 10 秒・SLC 3 秒。止める・電源を失うと惰性で減る
+    var ef = this.eccF || (this.eccF = { hpcs: 0, lpcs: 0, slc: 0, inj: 1 });
+    ef.hpcs = go(ef.hpcs, this.hpcsOn && eb[1] && !this.eccsLost ? 1 : 0, 10, 8, dt);
+    ef.lpcs = go(ef.lpcs, this.lpcsOn && eb[0] && !this.eccsLost ? 1 : 0, 10, 8, dt);
+    ef.slc = go(ef.slc, this.slcOn && this.slcTank > 0 ? 1 : 0, 3, 3, dt);
+    ef.inj = go(ef.inj, this.hpcsL8 ? 0 : 1, 10, 10, dt);   // HPCS の注入弁
+    this.hpcsKgS = 315 * ef.hpcs * ef.inj;
     // LPCI (RHR の低圧注水): S/P の水を炉へ入れる。揚程の限界で約 2 MPa 未満でしか入らない
     this.lpciKgS = this.eccsLost ? 0 : 117 * (this.lpciPumps || 0) * clamp((2.0 - this.pressureMPa) / 1.0, 0, 1);
-    this.lpcsKgS = this.lpcsOn && eb[0] && !this.eccsLost ? 900 * clamp((3.0 - this.pressureMPa) / 3.0, 0, 1) : 0;
+    this.lpcsKgS = 900 * ef.lpcs * clamp((3.0 - this.pressureMPa) / 3.0, 0, 1);
     // SLC: ホウ酸タンク (約 30 分で空) から注入。ホウ素の効きは約 25 分で最大に達し、止めても残る
-    this.slcKgS = (this.slcOn && this.slcTank > 0) ? 12 : 0;
+    this.slcKgS = 12 * ef.slc;
     if (this.slcKgS > 0) {
-      this.slcTank = Math.max(0, this.slcTank - dt / 1800);
-      this.slcBoronFrac = Math.min(1, this.slcBoronFrac + dt / 1500);
+      this.slcTank = Math.max(0, this.slcTank - ef.slc * dt / 1800);
+      this.slcBoronFrac = Math.min(1, this.slcBoronFrac + ef.slc * dt / 1500);
       this.slcPcm = -3500 * this.slcBoronFrac;
     }
 

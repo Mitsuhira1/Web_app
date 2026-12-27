@@ -11,13 +11,13 @@ function run(o, sec) { for (let i = 0; i < sec; i++) { o.bop.step(1, pumps); o.b
   ok(t > 580 && t < 690, '定格で黒鉛は 600 ℃台 (' + t.toFixed(0) + ' ℃)');
   ok(!B.alarmsOf(o.bop.getState()).some(a => a.id === 'GR_TEMP'), '定格では黒鉛温度の警報は出ない');
   for (let i = 0; i < 6; i++) o.bop.act('cg-he-minus');
-  ok(o.bop.cg.he === 0.3, 'ヘリウムの割合は 30% で止まる');
+  run(o, 30); ok(Math.abs(o.bop.cg.he - 0.3) < 1e-6, 'ヘリウムの割合は 30% で止まる');
   o.bop.act('cg-stop');
   run(o, 7200);
   ok(o.bop.cg.tgr > t + 50, 'ヘリウムを減らし循環機を止めると黒鉛が熱くなる (' + o.bop.cg.tgr.toFixed(0) + ' ℃)');
   ok(B.alarmsOf(o.bop.getState()).some(a => a.id === 'GR_TEMP'), '黒鉛温度 高 の警報が出る');
   o.bop.act('cg-start'); for (let i = 0; i < 12; i++) o.bop.act('cg-he-plus');
-  ok(o.bop.cg.he === 0.9, 'ヘリウムの割合は 90% で止まる');
+  run(o, 30); ok(Math.abs(o.bop.cg.he - 0.9) < 1e-6, 'ヘリウムの割合は 90% で止まる');
   const hi = o.bop.cg.tgr; run(o, 3600);
   ok(o.bop.cg.tgr < hi - 50, '循環機を回しヘリウムを増やすと冷える (' + o.bop.cg.tgr.toFixed(0) + ' ℃)');
 }

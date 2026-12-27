@@ -17,6 +17,9 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function relax(v, tgt, dt, tau) {
@@ -381,20 +384,20 @@
       // 純水製造 (DW)
       if (fc.dw.regen > 0) {
         fc.dw.regen = Math.max(0, fc.dw.regen - dt);
-        fc.dw.run = false; fc.dw.flow = 0;
+        fc.dw.run = false;
         if (fc.dw.regen === 0) fc.dw.cap = 1.0;
-      } else if (fc.dw.run) {
-        fc.dw.flow = 120;
-        fc.dw.tank = clamp(fc.dw.tank + 120 * hr / 2000, 0, 1);
-        fc.dw.cap = clamp(fc.dw.cap - 0.04 * hr, 0, 1);
-        if (fc.dw.tank >= 0.99) fc.dw.run = false;
-      } else {
-        fc.dw.flow = 0;
+      }
+      var dwF = RF(fc.dw, 'run');
+      fc.dw.flow = 120 * dwF;
+      if (dwF > 0) {
+        fc.dw.tank = clamp(fc.dw.tank + fc.dw.flow * hr / 2000, 0, 1);
+        fc.dw.cap = clamp(fc.dw.cap - 0.04 * hr * dwF, 0, 1);
+        if (fc.dw.run && fc.dw.tank >= 0.99) fc.dw.run = false;
       }
       fc.dw.cond = fc.dw.cap < 0.15 ? 0.65 : (0.07 + (1 - fc.dw.cap) * 0.12);
 
       // 補給ポンプ MU-1/2 (DW → CST A/B)
-      var muRun = fc.mu.filter(function (x) { return x.run; }).length;
+      var muRun = RFN(fc.mu);
       if (muRun > 0 && fc.dw.tank > 0.02) {
         var muTph = muRun * 150;
         fc.dw.tank = clamp(fc.dw.tank - muTph * hr / 2000, 0, 1);
@@ -403,7 +406,7 @@
       }
 
       // 循環水・復水器真空
-      var cwOn = fc.cond.cw.filter(function (c) { return c.run; }).length;
+      var cwOn = RFN(fc.cond.cw);
       if (inp.cwBroken && cwOn > 0) cwOn = Math.max(0, cwOn - 1);
       var cwReal = cwOn; if (inp.airOnly) cwOn = cwRated;   // airOnly: 溜まった空気だけを計算する (冷却水が減った分の圧力は号機の復水器が計算する)
       var vacTgt = 0;
@@ -446,7 +449,7 @@
       }
 
       // 復水ポンプ (CP)
-      var cpOn = fc.cp.reduce(function (n, c, k) { return n + (c.run ? Math.min(1, dischOf('cpD' + (k + 1)) / 0.3) : 0); }, 0);   // 吐出弁を絞った分だけ減る
+      var cpOn = fc.cp.reduce(function (n, c, k) { return n + RF(c, 'run') * Math.min(1, dischOf('cpD' + (k + 1)) / 0.3); }, 0);   // 吐出弁を絞った分だけ減る
       if (inp.cpBroken && cpOn > 0) cpOn = Math.max(0, cpOn - 1);
       if (fc.hw.level < -340 && cpOn > 0 && !inp.bypCp) {
         fc.cp.forEach(function (c) { c.run = false; });
@@ -686,7 +689,7 @@
       if ((m = /^hold-(\d+)$/.exec(name))) {
         var hRpm = +m[1];
         if (holds.indexOf(hRpm) < 0) return null;
-        if (tb.brk && hRpm !== ratedRpm) return '並列中';   // 系統につながっている間は、保持回転数は定格から動かない
+        if (tb.brk && !ctx.stFree && hRpm !== ratedRpm) return '並列中';   // 系統につながっている間は、保持回転数は定格から動かない
         if (hRpm > tb.hold && !ctx.bypHold) {
           var tMin = holdTmin[hRpm] || 0;
           if (tb.metalT < tMin) return '車室暖機未完 (' + tMin + '℃以上必要)';

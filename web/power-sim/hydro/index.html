@@ -902,9 +902,9 @@ function draw(s){
     const cavPen = s.cavitation && s.cavitation.margin < 1.2 ? (1.2 - s.cavitation.margin) * 40 : 0;
     for(let i=0;i<3;i++){
       const ni = (s.unitRun[i*2]?1:0) + (s.unitRun[i*2+1]?1:0);
-      const share = activeMode ? s.unitShare[i*2] + s.unitShare[i*2+1] : 0;
+      const share = activeMode || s.rotDir > 0 ? s.unitShare[i*2] + s.unitShare[i*2+1] : 0;
       const Pi = pTot * share, Qi = s.flowM3s * share;
-      const gvi = (activeMode && ni>0) ? (s.guideVane * 100) : 0;
+      const gvi = ni>0 ? (s.guideVane * 100) : 0;   // 停止の途中も、閉じ切るまでの開度
 
       $("lf-"+i).style.width = clamp(Math.abs(Pi)/LOAD_MAX_MW*100, 0, 100) + "%";
       PPPut.C($("lf-"+i), "fill" + (Pi<0 ? " neg" : (s.mode==="generate" && s.roughZoneIndex>=0.5 && Pi>0 ? " roughf" : "")));

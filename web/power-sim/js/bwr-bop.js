@@ -16,6 +16,11 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
+  // 指令 g へ、上がり u 秒・下がり w 秒(0⇔1)で動く。ポンプの回り上がり・惰性と、弁の開閉に使う
+  function go(x, g, u, w, h) { return x == null ? g : x + clamp(g - x, -h / w, h / u); }
 
   var C = global.PPBopCommon || (typeof require === 'function' ? require('./bop-common.js') : null);
   if (!C) throw new Error('bwr-bop.js requires bop-common.js (PPBopCommon)');
@@ -369,10 +374,12 @@
     var NI = global.PPNukeInst;
     var kin = NI ? NI.solveInhour((st.reactivity ? st.reactivity.totalPcm : 0) * 1e-5) : { omega: 0, periodS: Infinity, surDpm: 0 };
 
+    // 検出器の出し入れ: 炉心の中央から下端の外まで約 60 秒。引き抜くほど届く中性子が減る (全引抜で約 1/10^5。推定)
+    nis.srmPos = go(nis.srmPos, nis.srmInserted ? 1 : 0, 60, 60, dt);
     nis.srm.forEach(function (c) {
-      if (nis.srmInserted) {
+      if (nis.srmPos > 0) {
         var noise = 1 + (C.rngNext(nis) - 0.5) * (0.04 / Math.sqrt(Math.max(nis.countTime, 1)));
-        c.cps = clamp(n * 1e8 * c.gain * noise, 0.5, 1e6);
+        c.cps = clamp(n * 1e8 * c.gain * noise * Math.pow(10, -5 * (1 - nis.srmPos)), 0, 1e6);
         c.rate = kin.omega;
       } else {
         c.cps = 0; c.rate = 0;
@@ -462,11 +469,11 @@
     cm.mcpr = clamp(relax(cm.mcpr, mcprTgt, dt, 6), 0.90, 5.0);
     cm.mlhgrKwM = clamp(relax(cm.mlhgrKwM, pFrac * 36.2 * (1 + cm.oscAmpPct * 0.012), dt, 6), 0, 60);
     var rcRun = (st.recircPumpOn || []).filter(Boolean).length;
-    cm.jetMRatio = rcRun > 0 ? clamp(1.75 + 0.27 * fFrac, 0.5, 2.4) : 0;
-    cm.jetDpKPa = rcRun > 0 ? clamp(175 * fFrac * fFrac, 0, 220) : 0;
+    cm.jetMRatio = relax(cm.jetMRatio, rcRun > 0 ? clamp(1.75 + 0.27 * fFrac, 0.5, 2.4) : 0, dt, 6);   // 駆動水が惰性で減るのに合わせて下がる
+    cm.jetDpKPa = clamp(175 * fFrac * fFrac, 0, 220);
 
     // RWCU 運転・炉水導電率
-    var rwRun = rw.pumps.filter(function (p) { return p.run; }).length;
+    var rwRun = RFN(rw.pumps);
     if (broken.rwcu && rwRun > 0) rwRun = Math.max(0, rwRun - 1);
     var rwDemIn = 0;
     rw.demin.forEach(function (d) {
@@ -525,10 +532,10 @@
     this._l8Msg = !!sim.l8Trip;
 
     // 6. タービン・MSR・オフガス・HWC
-    var msrEff = (this.msr.on && !broken.msr) ? 1.0 : 0.0;
-    this.msr.tempC = clamp(relax(this.msr.tempC, msrEff ? (st.tsatC - 22) : (st.tsatC - 95), dt, 30), 35, 290);
-    this.msr.moisturePct = clamp(relax(this.msr.moisturePct, st.steamFlowKgS > 50 ? (msrEff ? 0.9 : 11.5) : 0, dt, 20), 0, 15);
-    this.effFactor = (msrEff ? 1.0 : 0.92) * (this.hphOn ? 1.0 : 0.965) * clamp(0.85 + fc.cond.vac / 640, 0.78, 1.01);
+    var msrEff = broken.msr ? 0 : RF(this.msr, 'on');   // 加熱蒸気弁の開きに従う
+    this.msr.tempC = clamp(relax(this.msr.tempC, st.tsatC - 95 + 73 * msrEff, dt, 30), 35, 290);
+    this.msr.moisturePct = clamp(relax(this.msr.moisturePct, st.steamFlowKgS > 50 ? 11.5 - 10.6 * msrEff : 0, dt, 20), 0, 15);
+    this.effFactor = (0.92 + 0.08 * msrEff) * (0.965 + 0.035 * RF(this, 'hphOn')) * clamp(0.85 + fc.cond.vac / 640, 0.78, 1.01);
 
     this._tb.step(dt, {
       tripped: st.turbineTripped,
@@ -562,21 +569,21 @@
       og.sjae.forEach(function (s) { s.run = false; });
       this._maint.pushMsg('オフガス H2 > 4%: オフガス隔離 (SJAE 停止)', this.t);
     }
-    og.hwcPpm = og.hwcOn ? 0.8 : 0.0;
+    og.hwcPpm = 0.8 * RF(og, 'hwcOn');
     og.n16Rad = clamp(relax(og.n16Rad, st.thermalFrac * (og.hwcOn ? 1.85 : 0.48), dt, 12), 0.02, 10);
     og.stackRad = clamp(relax(og.stackRad, 0.05 + st.thermalFrac * 0.30 + (st.damaged ? (pcv.failed ? 100 : 45.0) : (pcv.failed ? 3.0 : 0)) - (this.sgts.run ? 0.15 : 0), dt, 25), 0.02, 100);
 
     // 7. Mark-II 格納容器(PCV)・サプレッションプール(S/P)・RHR・RCW/RSW・EDG(A/B/H)・SGTS
-    var rcwOn = sf.rcw.filter(function (c) { return c.run; }).length;
-    var rswOn = sf.rsw.filter(function (c) { return c.run; }).length;
+    var rcwOn = RFN(sf.rcw), rswOn = RFN(sf.rsw);
     if (broken.rcw && rcwOn > 0) rcwOn = Math.max(0, rcwOn - 1);
     if (sf.loopLost) {
       // 外部電源喪失時は EDG-A/B が並列していない系統の補機が停止
       var busA = sf.edg[0].brk, busB = sf.edg[1].brk;
-      if (!busA && !busB) { rcwOn = 0; rswOn = 0; }
-    }
+      this.busF = go(this.busF, busA || busB ? 1 : 0, 6, 8, dt);   // 無電圧になると惰性で止まり、ディーゼルの並列で回り直す
+    } else this.busF = go(this.busF, 1, 6, 8, dt);
+    rcwOn *= this.busF; rswOn *= this.busF;
     var rcwCool = (rcwOn > 0 && rswOn > 0) ? Math.min(rcwOn, rswOn) : 0;
-    sf.rcwTempC = clamp(relax(sf.rcwTempC, rcwCool > 0 ? (24 + (st.thermalFrac * 8 + (st.sdcMW || 0) * 0.07) / rcwCool) : 68, dt, 45), 18, 85);
+    sf.rcwTempC = clamp(relax(sf.rcwTempC, rcwCool > 0.1 ? (24 + (st.thermalFrac * 8 + (st.sdcMW || 0) * 0.07) / rcwCool) : 68, dt, 45), 18, 85);
 
     // 非常用ディーゼル EDG-A / EDG-B / EDG-H (HPCS専用)
     sf.edg.forEach(function (e, idx) {
@@ -584,25 +591,30 @@
       if (e.run) {
         e.rpm = clamp(e.rpm + dt * 115, 0, 900);
         e.brk = e.rpm >= 880;
-        e.loadPct = e.brk ? (sf.loopLost ? (idx === 2 ? (st.hpcsOn ? 78 : 15) : 64) : 12) : 0;
+        e.loadPct = e.brk ? relax(e.loadPct, sf.loopLost ? (idx === 2 ? (st.hpcsOn ? 78 : 15) : 64) : 12, dt, 1.5) : 0;   // 補機が順に入って負荷が増える
       } else {
         e.rpm = Math.max(0, e.rpm - dt * 140);
-        e.brk = false; e.loadPct = 0;
+        e.brk = false; e.loadPct = Math.max(0, e.loadPct - 20 * dt);
       }
     });
 
     // RHR 5モード運転
-    var rhrRun = rhr.pumps.filter(function (p) { return p.run; }).length;
-    var rhrCooling = (rhrRun > 0 && rcwCool > 0 && rhr.mode !== 'off');
+    var rhrRun = RFN(rhr.pumps);
+    var rhrCooling = (rhrRun > 0 && rcwCool > 0.05 && rhr.mode !== 'off');
     // 停止時冷却の配管は低圧用なので、原子炉圧力が 0.95 MPa を超えると入口弁が閉じてポンプも止まる。水位低 L3 でも閉じる
     if (rhr.mode === 'sdc' && rhrRun > 0 && (st.pressureMPa > 0.95 || (st.waterLevelM < -1.0 && sim.levelProt))) {
-      rhr.pumps.forEach(function (p) { p.run = false; }); rhr.mode = 'off'; rhrRun = 0; rhrCooling = false;
+      rhr.pumps.forEach(function (p) { p.run = false; }); rhr.mode = 'off'; rhrCooling = false;
       this._maint.pushMsg('停止時冷却 SDC 自動隔離 (' + (st.pressureMPa > 0.95 ? '原子炉圧力 0.95 MPa 超' : '原子炉水位低 L3') + ')', this.t);
     }
-    sim.sdcPumps = rhr.mode === 'sdc' && !pcv.failed ? rhrRun : 0;   // 炉水の除熱は engine-bwr.js の熱収支に入る
-    sim.sdcSinkC = rcwCool > 0 ? sf.rcwTempC : 200;                   // 補機冷却水が止まると冷やせない
-    sim.lpciPumps = rhr.mode === 'lpci' ? rhrRun : 0;
-    rhr.flowTph = rhrRun > 0 && rhr.mode !== 'off' ? rhrRun * 420 : 0;
+    // 系統の弁 (モードの切替) は約 10 秒で動く。流量は回転と弁の開きに従う
+    var rv = rhr.vF || (rhr.vF = { sdc: rhr.mode === 'sdc' ? 1 : 0, lpci: rhr.mode === 'lpci' ? 1 : 0, any: rhr.mode !== 'off' ? 1 : 0 });
+    rv.sdc = go(rv.sdc, rhr.mode === 'sdc' && !pcv.failed ? 1 : 0, 10, 10, dt);
+    rv.lpci = go(rv.lpci, rhr.mode === 'lpci' ? 1 : 0, 10, 10, dt);
+    rv.any = go(rv.any, rhr.mode !== 'off' ? 1 : 0, 10, 10, dt);
+    sim.sdcPumps = rhrRun * rv.sdc;   // 炉水の除熱は engine-bwr.js の熱収支に入る
+    sim.sdcSinkC = 200 + (sf.rcwTempC - 200) * Math.min(1, rcwCool);                   // 補機冷却水が止まると冷やせない
+    sim.lpciPumps = rhrRun * rv.lpci;
+    rhr.flowTph = rhrRun * rv.any * 420;
     rhr.hxOutTempC = clamp(relax(rhr.hxOutTempC, rhrCooling ? (sf.rcwTempC + 6) : pcv.spTempC, dt, 25), 20, 120);
 
     // 格納容器の限界: 最高使用圧力 310 kPa[gage] (1Pd)、限界圧力はその 2 倍 (2Pd = 620 kPa[gage]、200 ℃)。
@@ -653,6 +665,10 @@
     pcv.h2Pct = clamp(pcv.h2Pct + zrH2 * dt - (pcv.ventOpen ? pcv.h2Pct * dt / 600 : 0), 0, 30);
 
     // SGTS 建屋負圧・HEPA 差圧
+    if (this.sgts.repS > 0) {   // フィルタの取替 (約 1 分)
+      this.sgts.hepaDpKPa += (0.35 - this.sgts.hepaDpKPa) * Math.min(1, dt / this.sgts.repS);
+      this.sgts.repS = Math.max(0, this.sgts.repS - dt); if (this.sgts.repS === 0) this._maint.pushMsg('SGTS フィルタ取替完了', this.t);
+    }
     if (this.sgts.run && !broken.sgts) {
       this.sgts.rbDpPa = clamp(relax(this.sgts.rbDpPa, pcv.failed && outKgS > 1 ? 5 : -120, dt, 12), -200, 5);
       this.sgts.hepaDpKPa = clamp(this.sgts.hepaDpKPa + (dt / 3600) * (0.04 + (st.damaged ? 0.6 : 0)), 0.3, 3.0);
@@ -852,7 +868,7 @@
     if ((m = /^edg-(start|stop)-(1|2|3)$/.exec(name))) { sf.edg[+m[2] - 1].run = m[1] === 'start'; return true; }
     if (name === 'sgts-start') { this.sgts.run = true; return true; }
     if (name === 'sgts-stop') { this.sgts.run = false; return true; }
-    if (name === 'sgts-replace') { this.sgts.hepaDpKPa = 0.35; this._money.charge('chem', 90); pushMsg('SGTS フィルタ取替完了'); return true; }
+    if (name === 'sgts-replace') { if (this.sgts.repS > 0) return '取替中'; this.sgts.repS = 60; this._money.charge('chem', 90); return true; }
     if (name === 'loop-lost') {
       sf.loopLost = true;
       if (this._tb.state.brk) { this._tb.state.brk = false; sim.openBreaker(); }
@@ -916,6 +932,7 @@
     var kin = NI ? NI.solveInhour((st.reactivity ? st.reactivity.totalPcm : 0) * 1e-5) : null;
     var fc = this._fc.state;
     return {
+      fr: global.PPDrive ? global.PPDrive.fr(this) : {},   // 機器ごとの回転・開きの割合(画面の圧力・流量)
       t: this.t, icId: this.icId, core: st,
       nis: this.nis, kin: kin, coreMap: this.coreMap, rwcu: this.rwcu,
       dw: fc.dw, cst: fc.cst, mu: fc.mu, hw: fc.hw, cp: fc.cp, cpFlowTph: fc.cpFlowTph,

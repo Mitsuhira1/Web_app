@@ -110,6 +110,7 @@ console.log('\n=== 2号機 PWR 412型 (js/pwr-bop.js) ===');
     assert.ok(bop.getState().vent.n16Rad > n0 + 1.0, 'N-16 spiked');
     bop.vent.hepaDpKPa = 2.1;
     bop.act('hepa-replace');
+    for (i = 0; i < 40; i++) bop.step(1, 2);   // 取替は約 1 分
     assert.ok(bop.getState().vent.hepaDpKPa <= 0.4, 'HEPA dp reset');
   });
 

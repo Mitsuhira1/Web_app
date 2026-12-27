@@ -15,6 +15,9 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
   var HP = typeof module !== 'undefined' && module.exports ? require('./holdpoint.js') : global.PPSHold;   // 起動の保持点
   var PPV = typeof module !== 'undefined' && module.exports ? require('./pipe-valves.js') : global.PPValves;
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
@@ -257,7 +260,9 @@
     var spdFrac = this.rpm / d.rpmRated;
     var heIsoF = this.pvF ? this.pvF('heIso') : 1;
     var bypIsoF = this.pvF ? this.pvF('bypIso') : 1;
-    var effBypass = this.bypass * bypIsoF;
+    // 弁の実際の開きは、指令(bypass)へ 開 1 秒・閉 2 秒で動く
+    this.byF = this.byF == null ? this.bypass : this.byF + clamp(this.bypass - this.byF, -h / 2, h);
+    var effBypass = this.byF * bypIsoF;
     var mdot = Math.max(d.flow * this.inv * spdFrac * (0.01 + 0.99 * heIsoF), 0.5);
     var mT = mdot * (1 - 0.6 * effBypass);                          // バイパス分は炉心とタービンを通らない
     // 停止時冷却系 SCS: 隔離弁 scsIn/scsOut。主GT運転中(並列中または非トリップ高回転 >600 rpm)で開いていれば自動閉鎖して逆流・過圧防止
@@ -269,7 +274,7 @@
     } else if (!this.pvPos || (this.pvPos('scsIn') <= 0.05 && this.pvPos('scsOut') <= 0.05)) { this._scsRev = false; }   // 閉じ終われば逆流は止まるので、警報も消える
     var scsF = this.pvF ? this.pvF('scsIn') * this.pvF('scsOut') : 1;
     // 停止時冷却系: 主系統と別の循環機と冷却器。回転数一定の循環機なので、流量はヘリウムの密度 (圧力) に比例 (7 MPa で 15 kg/s: 推定)
-    var mS = this.scs ? 15 * this.p / 7.0 * scsF : 0;
+    var mS = RF(this, 'scs') * 15 * this.p / 7.0 * scsF;
     this.scsFlow = mS; this.flow = d.flow * this.inv * spdFrac * heIsoF + mS;
     var mCore = mT + mS; this.flowCore = mCore;
     // --- 炉心: 燃料 → 黒鉛 → ヘリウム (黒鉛の熱容量が大きい)
@@ -310,7 +315,7 @@
     if (this._fsum && this._fsum('fan.loss') > 0) for (i = 0; i < 4; i++) if (this.fanOn[i] && this._fanBad(i)) { this.fanOn[i] = false; this._event('FAN_TRIP', '送風機 ' + (i + 1) + ' 停止'); }
     this.tAmb = 20 + (this._fsum ? this._fsum('amb.hot') : 0);         // 外気温度 (amb.hot = 上がった分)
     var effFans = 0;
-    for (i = 0; i < 4; i++) if (this.fanOn[i]) effFans += this.pvF ? this.pvF('fanD' + (i + 1)) : 1;
+    for (i = 0; i < 4; i++) effFans += RF(this.fanOn, i) * (this.pvF ? this.pvF('fanD' + (i + 1)) : 1);
     effFans *= (1 - 0.5 * (this.pvF ? this.pvF('pcByp') : 0));
     var dPc = Math.max(1, tPcIn - this.tAmb), app = 8 * 4 / Math.max(effFans, 0.1) * Math.max(0.05, mdot / d.flow);
     var tCiTarget = this.tAmb + app / Math.pow(1 + Math.pow(app / dPc, 3), 1 / 3);
@@ -431,7 +436,7 @@
       rhoPcm: { rods: pc(r.rods), xe: pc(r.xe), fuel: pc(r.fuel), mod: pc(r.mod), total: pc(r.total) }, xeRel: this.Xe / this.xeNorm, iRel: this.I / (Y_I / L_I),
       rodIn: this.rodIn, rodOut: this.rodOut, rodAuto: this.rodAuto, nDem: this.nDem, rodBlock: !!this.rodWithdrawBlock, rss: this.rss, rssTripped: this.rssTripped, scram: this.scram, scramReason: this.scramReason, tOutSet: this.tOutSet,
       tFuel: this.tFuel, tGraph: this.tGraph, tCoreIn: this.tCoreIn, tCoreOut: this.tCoreOut, flow: this.flow, flowCore: this.flowCore || 0, p: this.p,
-      inv: this.inv, invTarget: this.invTarget, invAuto: this.invAuto, tank: this.tank, bypass: this.bypass, bypassAuto: this.bypassAuto,
+      inv: this.inv, invTarget: this.invTarget, invAuto: this.invAuto, tank: this.tank, bypass: this.byF == null ? this.bypass : this.byF, bypassAuto: this.bypassAuto,
       invRate: this.invRate || 0, airFrac: this.airFrac || 0, qOx: this.qOx || 0, cOxKg: this.cOx || 0, o2Left: this.o2Left == null ? 8000 : this.o2Left, depressT: this.depT || 0,
       tTurbOut: this.tTurbOut || 0, tCompOut: this.tCompOut || 0, tCompIn: this.tCompIn, tRecHotIn: this.tRecHotIn || 0, qPrecool: this.qPrecool || 0, precoolFans: this.precoolFans, fanOn: this.fanOn.slice(), tAmb: this.tAmb, gridV: this._gridV(), tRecOut: this.tRecOut != null ? this.tRecOut : this.tCompIn, tRecHp: this.tRecF != null ? this.tRecF : this.tCoreIn, flowMain: Math.max(0, this.flow - (this.scsFlow || 0)),
       wT: this.wT, wC: this.wC, netW: this.netW || 0, scs: this.scs, scsFlow: this.scsFlow || 0, qScs: this.qScs || 0, rssLift: !!this.rssLift, trips: (this.scram ? this.tripLatch || [] : this.trips || []).slice(0, 8), vcs: this.vcs, vcsMW: this.qVcs || 0,

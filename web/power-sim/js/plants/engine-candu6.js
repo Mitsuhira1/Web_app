@@ -16,6 +16,11 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
+  // 指令 g へ、上がり u 秒・下がり w 秒(0⇔1)で動く。ポンプの回り上がり・惰性と、弁の開閉に使う
+  function go(x, g, u, w, h) { return x == null ? g : x + clamp(g - x, -h / w, h / u); }
   var HP = typeof module !== 'undefined' && module.exports ? require('./holdpoint.js') : global.PPSHold;   // 起動の保持点
   var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
@@ -267,7 +272,7 @@
   Simulator.prototype.tgTrip = function (why) {
     if (this.tgTripped) return; this.tgTripped = true; this.gvTarget = 0; this.brk = false;
     this._event('TG_TRIP', 'タービントリップ' + (why ? ' (' + why + ')' : ''));
-    if (this.csdvAuto) this.csdv = Math.max(this.csdv, 0.7);
+    if (this.csdvAuto) this.csdvQ = 0.7;   // 急開 (約 1.5 秒)
     this.mode = 'alternate';
     if (!this.sds1Tripped && !this.sds2Tripped && this.n > 0.6) this.doSetback(0.6, 'タービントリップ', 0.01);   // CSDV で受けられる出力まで下げる (推定)
   };
@@ -415,7 +420,7 @@
       if (this.pv.sdcOut && this.pv.sdcOut.t !== 0) this.pv.sdcOut.t = 0;
     }
     var nat = 0.04 * Math.sqrt(clamp((this.tOut - this.tIn) / 44, 0, 4)) * (this.sgCoolable ? 1 : 1);   // 熱サイフォン (推定)
-    this.flowFrac = Math.max(flow, this.sdcOn && sdcF > 0.05 ? 0.03 * sdcF : 0, nat);
+    this.flowFrac = Math.max(flow, 0.03 * RF(this, 'sdcOn') * sdcF, nat);
     var mdot = this.flowFrac * d.htFlow, cp = 5.4;           // 重水 10 MPa 290 ℃ 付近 kJ/kgK (推定)
     var G = d.thermalMW / 450;                               // 燃料→冷却材 [MW/K]
     var qFC = G * (this.tFuel - this.tCool);
@@ -440,7 +445,7 @@
       this.qSg[i] = q; qSG += q; sgInv += wet;
     }
     // 停止時冷却: 熱交換器 0.45 MW/℃ (冷却水 30 ℃)、最大 40 MW。SDC 入口/出口隔離弁が両方開で熱交換する
-    var qSdc = this.sdcOn ? Math.min(40, 0.45 * Math.max(0, this.tIn - 30)) * clamp((this.tIn - 60) / 4, 0, 1) * sdcF : 0; this.qSdc = qSdc;
+    var qSdc = RF(this, 'sdcOn') * Math.min(40, 0.45 * Math.max(0, this.tIn - 30)) * clamp((this.tIn - 60) / 4, 0, 1) * sdcF; this.qSdc = qSdc;
     var Chot = 120e3 * cp / 1e3;                              // 出口ヘッダ・SG 1 次側 (推定)
     this.tIn += ((mdot * cp * ((this.tOut - qSG * 1e3 / Math.max(mdot * cp, 50)) - this.tIn)) / 1e3 + -qSdc - (this.flowFrac < 0.05 ? qSG - 0 : 0) * 0) / Chot * h;
     this.tIn = Math.max(this.tIn, 20);
@@ -489,7 +494,10 @@
           });
         })(this, i, fRun);
       }
-      if (fRun) fwpEffN += (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
+      // 台ごとの回転 (数えて i 番目の台の割合)。送れる量はこれに合わせる。破損した台も惰性で止まる
+      if (!this.fwF) this.fwF = [null, null, null];
+      this.fwF[i] = go(this.fwF[i], this.fwpBroken[i] ? 0 : clamp(RF(this, 'feedPumps') - i, 0, 1), 1, 12, h);
+      if (this.fwF[i] > 0) fwpEffN += this.fwF[i] * (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
     }
     if (PPV && PPV.revN) fwpEffN = Math.max(0, fwpEffN - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
     var feedCapBase = fwpEffN <= 0 ? 0 : (fwpEffN <= 1 ? 0.55 * fwpEffN : (fwpEffN <= 2 ? 0.55 + 0.50 * (fwpEffN - 1) : 1.05 + 0.35 * (fwpEffN - 2)));
@@ -509,7 +517,9 @@
         this._event('SG_HI', 'SG-' + (i + 1) + ' 水位 高高 (+1.2 m): 給水 遮断'); this.tgTrip('SG 水位 高高'); }
       else if (this.sgLevel[i] < 0.2) this.fwIso[i] = false;
       var fivF = this.pvF ? this.pvF('fiv' + (i + 1)) : 1;
-      var ff = this.fwIso[i] ? 0 : feedCap * this.feedValve[i] * d.steamFlowRated / 4 * fivF;
+      if (!this.fwIsoF) this.fwIsoF = [1, 1, 1, 1];
+      this.fwIsoF[i] = go(this.fwIsoF[i], this.fwIso[i] ? 0 : 1, 6, 6, h);   // 給水遮断弁 約 6 秒
+      var ff = this.fwIsoF[i] * feedCap * this.feedValve[i] * d.steamFlowRated / 4 * fivF;
       var gen = this.qSg[i] * 1e3 / (hfg + (tsatS - this.feedT) * 4.6);
       steamGen += gen; this._ff = (this._ff || [0, 0, 0, 0]); this._ff[i] = ff;
       this.sgLevel[i] = clamp(this.sgLevel[i] + (ff - Math.max(0, gen)) / 9000 * h, -3, 2);   // SG 内の水 ~9 t/m (推定)
@@ -518,7 +528,8 @@
     var msivF = this.pvF ? (this.pvF('msiv1') + this.pvF('msiv2') + this.pvF('msiv3') + this.pvF('msiv4')) / 4 : 1;
     var gvFlow = this.gv * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msivF;
     if (this.csdvAuto) { var over = this.steamP - (this.brk ? d.steamP + 0.25 : d.steamP + 0.1); this.csdv = clamp(this.csdv + over * 0.5 * h, 0, 1); }
-    var csdvFlow = this.csdv * 0.7 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * (this.vacuum > 70 ? 1 : 0) * msivF;   // CSDV 70% (推定)
+    if (this.csdvQ > 0) { this.csdv = Math.min(1, Math.max(this.csdv, Math.min(this.csdvQ, this.csdv + 0.5 * h))); if (this.csdv >= this.csdvQ || !this.csdvAuto) this.csdvQ = 0; }
+    var csdvFlow = this.csdv * 0.7 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * clamp((this.vacuum - 68) / 4, 0, 1) * msivF;   // CSDV 70% (推定)
     var asdvFlow = Math.min(1, this.asdv + (this.steamP > 5.1 ? clamp((this.steamP - 5.1) * 2, 0, 1) : 0)) * 0.1 * d.steamFlowRated * this.steamP / d.steamP * Math.sqrt(clamp((this.steamP - 0.1013) / 0.1, 0, 1));   // 流量は主蒸気圧に比例し、大気圧で 0
     var svFlow = this.steamP > 5.3 ? (this.steamP - 5.3) * 2000 : 0; this.mssv += clamp((this.mssvOpen ? 1 : 0) - this.mssv, -h / 5, h / 5);
     svFlow += this.mssv * 0.3 * d.steamFlowRated * this.steamP / d.steamP * Math.sqrt(clamp((this.steamP - 0.1013) / 0.1, 0, 1));   // 手動で開ける分は定格の 30 % (推定)
@@ -569,7 +580,7 @@
     var vbOpen = this.pvPos ? this.pvPos('vb') > 0.1 : false;
     var cw = this.cwOn && !vbOpen && cwF > 0.05 ? this.cwN : 0, vT = 0;
     if (cw > 0) {
-      var wf = (cw === 1 ? 0.55 : cw === 2 ? 1 : 1.3) * clamp(cwF, 0.2, 1), rise = 10 * this.condFlow / d.steamFlowRated / wf, ntu = 1.1 * Math.pow(wf, -0.4);
+      var wf = (cw < 1 ? Math.max(0.05, 0.55 * cw) : cw < 2 ? 0.55 + 0.45 * (cw - 1) : 1 + 0.3 * (cw - 2)) * clamp(cwF, 0.2, 1), rise = 10 * this.condFlow / d.steamFlowRated / wf, ntu = 1.1 * Math.pow(wf, -0.4);
       vT = Math.max(0, 101.3 - Math.min(101.3, psat(18 + rise / (1 - Math.exp(-ntu)) + 273.15) * 1e3 + this.condAir));
     }
     this.vacuum += (vT - this.vacuum) * Math.min(1, h / (vbOpen ? 12 : (cw > 0 && this.condAir > 0.5 ? 10 : 60))); this.condP = 101.3 - this.vacuum;

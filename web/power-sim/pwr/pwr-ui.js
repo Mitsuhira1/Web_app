@@ -556,6 +556,7 @@
   function render(bs, activeView) {
     buildOnce();
     lastBs = bs;
+    var fr = function (k, on) { var x = bs.fr && bs.fr[k]; return x == null ? (on ? 1 : 0) : x; };   // 途中の割合(js/drive.js)
     var st = bs.core, nis = bs.nis, cv = bs.cvcs, tb = bs.tb, cd = bs.cond, sf = bs.safe, prt = bs.prt || {}, vt = bs.vent || {};
     var porvP = st.porvAutoOpen ? 1 : Math.max(st.pv.porv1 ? st.pv.porv1.p : 0, st.pv.porv2 ? st.pv.porv2.p : 0);
 
@@ -609,7 +610,8 @@
     var mfwAOn = !!(st.mfwRun && st.mfwRun[0]), mfwBOn = !!(st.mfwRun && st.mfwRun[1]);
     var mfwCount = (mfwAOn ? 1 : 0) + (mfwBOn ? 1 : 0) + (bs.mfwStartPump ? 1 : 0);
     var totalFeedTh = st.feedFlowFrac * 6812;
-    var perMfw = mfwCount > 0 ? totalFeedTh / mfwCount : 0;
+    var mfS = st.mfwF || [mfwAOn ? 1 : 0, mfwBOn ? 1 : 0], mfF = [mfS[0], mfS[1], fr('smfp', bs.mfwStartPump)];
+    var perMfw = totalFeedTh / Math.max(mfF[0] + mfF[1] + mfF[2], 0.05);   // 分け前は回転に合わせる
     var cwRunN = cd.cw.filter(function (c) { return c.run; }).length;
     var avgFoul = bs.loops.reduce(function (a, l) { return a + l.sgFouling; }, 0) / 4 * 100;
 
@@ -668,23 +670,23 @@
       daL: fmt(bs.da.level, 2), daP: fmt(bs.da.press, 2),
       daLv: fmt(bs.da.lvValve * 100, 0), daSt: fmt(bs.da.stValve * 100, 0),
       mfwN: String(mfwCount),
-      mfwAf: fmt(mfwAOn ? perMfw : 0, 0), mfwBf: fmt(mfwBOn ? perMfw : 0, 0), smfpF: fmt(bs.mfwStartPump ? perMfw : 0, 0),
+      mfwAf: fmt(mfF[0] * perMfw, 0), mfwBf: fmt(mfF[1] * perMfw, 0), smfpF: fmt(mfF[2] * perMfw, 0),
       sgLvl: fmt(st.sgLevelFrac * 100, 1),
       feedTh: fmt(totalFeedTh, 0),
       stmTh: fmt(st.steamFlowFrac * 6812, 0),
-      sgbdF: fmt(bs.sgbd.open ? bs.sgbd.flowPct : 0, 0),
+      sgbdF: fmt(bs.xv.sgbdV * bs.sgbd.flowPct, 0),
       sgFoul: fmt(avgFoul, 1),
 
       // タービン・復水器
-      lubeP: fmt(tb.lube ? 0.15 : 0, 2), ehcP: fmt(tb.ehc ? 11.0 : 0, 1),
-      auxP: fmt(tb.auxSt ? 1.20 : 0, 2), glP: fmt(tb.gland ? 0.03 : 0, 2),
+      lubeP: fmt(0.15 * fr('lube', tb.lube), 2), ehcP: fmt(11.0 * fr('ehc', tb.ehc), 1),
+      auxP: fmt(1.20 * fr('auxst', tb.auxSt), 2), glP: fmt(0.03 * fr('gland', tb.gland) * fr('auxst', tb.auxSt), 2),
       tgRpm: fmt(tb.rpm, 0),
       msrT: fmt(tb.msrTempC, 0), moist: fmt(tb.moisturePct, 1),
       tbRpm: fmt(tb.rpm, 0), tbRef: fmt(tb.rpmRef, 0),
       vib: fmt(tb.vib, 1), dexp: sgn(tb.dexp, 1), brgT: fmt(tb.bearingT, 0), metT: fmt(tb.metalT, 0),
       gridHz: fmt(bs.gridHz || 60, 2), h2P: fmt(tb.h2PressMPa, 2),
       vac: fmt(cd.vac, 1),
-      cw1f: fmt(cd.cw[0].run ? 58 : 0, 0), cw2f: fmt(cd.cw[1].run ? 58 : 0, 0), cw3f: fmt(cd.cw[2].run ? 58 : 0, 0),
+      cw1f: fmt(58 * fr('cw1', cd.cw[0].run), 0), cw2f: fmt(58 * fr('cw2', cd.cw[1].run), 0), cw3f: fmt(58 * fr('cw3', cd.cw[2].run), 0),
       dumpF: fmt((st.steamDumpFrac || 0) * 6812, 0),
       dumpPos: fmt((st.steamDumpFrac || 0) * 100, 0),
       dumpSet: fmt(bs.dump.pSetMPa, 2),
@@ -698,7 +700,7 @@
       busAKv: fmt((!sf.loopLost || sf.edg[0].brk) ? 6.90 : 0.00, 2),
       busBKv: fmt((!sf.loopLost || sf.edg[1].brk) ? 6.90 : 0.00, 2),
       cvP2: fmt(st.cvPressureKPa, 1), cvT2: fmt(st.cvTempC, 1),
-      cvH2: fmt(clamp((st.damaged ? 2.4 : 0.05) + (cv.sealLeakKgS > 0 ? 0.35 : 0) - (vt.h2Recomb ? 0.8 : 0), 0.02, 5.0), 2),
+      cvH2: fmt(clamp((st.damaged ? 2.4 : 0.05) + (cv.sealLeakKgS > 0 ? 0.35 : 0) - 0.8 * fr('h2rec', vt.h2Recomb), 0.02, 5.0), 2),
       siFlow2: st.siCmd ? fmt(st.siFlowTh, 0) : '---',
       rhrOut2: (st.rhrCmd && st.rhrOutletC != null) ? fmt(st.rhrOutletC, 0) : '---',
       cvsSt2: st.cvsCmd ? '散水' : '停止',
@@ -723,7 +725,7 @@
 
     // 帯指示計マーク位置 (0..100%)
     var bS = (1 - (st.shutdownBankInsertion || 0)) * 228;
-    var cvH2Val = clamp((st.damaged ? 2.4 : 0.05) + (cv.sealLeakKgS > 0 ? 0.35 : 0) - (vt.h2Recomb ? 0.8 : 0), 0.02, 5.0);
+    var cvH2Val = clamp((st.damaged ? 2.4 : 0.05) + (cv.sealLeakKgS > 0 ? 0.35 : 0) - 0.8 * fr('h2rec', vt.h2Recomb), 0.02, 5.0);
     var M = {
       sr1: sr0.hv ? clamp(Math.log10(Math.max(sr0.cps, 1)) / 6 * 100, 0, 100) : 0,
       sr2: sr1.hv ? clamp(Math.log10(Math.max(sr1.cps, 1)) / 6 * 100, 0, 100) : 0,
@@ -750,7 +752,7 @@
       secCond: clamp(bs.secCond / 2 * 100, 0, 100),
       daL: clamp(bs.da.level / 3.2 * 100, 0, 100), daP: clamp(bs.da.press / 1.0 * 100, 0, 100),
       daLv: bs.da.lvValve * 100, daSt: bs.da.stValve * 100,
-      sgbdF: bs.sgbd.open ? bs.sgbd.flowPct : 0,
+      sgbdF: bs.xv.sgbdV * bs.sgbd.flowPct,
       sgFoul: clamp(avgFoul / 30 * 100, 0, 100),
       vib: clamp(tb.vib / 10 * 100, 0, 100), dexp: clamp((tb.dexp + 4) / 8 * 100, 0, 100),
       brgT: clamp(tb.bearingT / 120 * 100, 0, 100), metT: clamp(tb.metalT / 400 * 100, 0, 100),

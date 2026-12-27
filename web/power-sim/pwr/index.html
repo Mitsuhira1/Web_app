@@ -993,7 +993,7 @@ PPSMA.add({id:"fw",name:"給水弁",tag:"FCV-37",grp:"T",auto:true,stroke:15,ram
 PPSMA.add({id:"gov",name:"ガバナ弁",tag:"TCV-51",grp:"T",stroke:8,ramp:50,tripClose:0.5,get:s=>s.turbineValve,set:(s,v)=>s.setTurbineValve(v),blocked:s=>s.turbineTripped||!s.breakerClosed});
 PPSMA.add({id:"spr",name:"スプレイ弁",tag:"PCV-24",grp:"R",auto:true,stroke:5,ramp:20,get:s=>s.pzrSprayFrac||0,set:(s,v)=>{s.sprMan=v;},isAuto:s=>s.sprMan<0,setAuto:(s,on)=>s.setSprayMan(on?-1:(s.pzrSprayFrac||0))});
 PPSMA.add({id:"dpset",kind:"sp",name:"圧力設定",tag:"55-15",lo:4.0,hi:8.0,labels:[4,6,8],unit:"MPa",dec:2,sp:()=>bop.dump.pSetMPa,pv:s=>s.sgPressureMPa,dn:()=>bop.act("dump-p-dn"),up:()=>bop.act("dump-p-up")});
-PPSMA.add({id:"sgbdsp",kind:"sp",name:"ブロー設定",tag:"45-23",lo:0,hi:100,labels:[0,50,100],unit:"%",dec:0,sp:()=>bop.sgbd.flowPct,pv:()=>bop.sgbd.open?bop.sgbd.flowPct:0,dn:()=>bop.act("sgbd-dn"),up:()=>bop.act("sgbd-up")});
+PPSMA.add({id:"sgbdsp",kind:"sp",name:"ブロー設定",tag:"45-23",lo:0,hi:100,labels:[0,50,100],unit:"%",dec:0,sp:()=>bop.sgbd.flowPct,pv:()=>bop.xv.sgbdV*bop.sgbd.flowPct,dn:()=>bop.act("sgbd-dn"),up:()=>bop.act("sgbd-up")});
 
 function valveLamp(o,c,ids){
  // 前の版の保存で、盤のボタンで閉じてあった弁は、配管操作の弁を閉じた事にする
