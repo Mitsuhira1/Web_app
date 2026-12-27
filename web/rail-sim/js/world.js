@@ -210,7 +210,7 @@
     w.find = function (no) { return w.trains.filter(function (t) { return t.trip.no === no; })[0]; };
     w.cmd = function (no, c) {
       var t = w.find(no); if (!t) return '在線していません';
-      if (c === 'pass') { var n = t.nextSignal(); if (!n || t.v > 0.1 || n.d > (t.state === 'dwell' ? 60 : 80) || w.il.sig[n.s.id].aspect !== 'R') return L.atc ? '停止限界の手前に停車していません' : '停止現示の信号機の手前に停車していません'; if (n.s.kind === 'block' && t.wait < 60) return '停車後1分を経過していません'; t.permit = n.s.id; w.radio(t, w.sigName(n.s.id) + (n.s.kind === 'block' ? (L.atc ? ' 30キロ以下で次の閉塞まで' : ' 15キロ以下で次の信号機まで') : L.atc ? ' 確認扱いにより進行、30キロ以下' : ' 代用手信号により進行、45キロ以下') + '、了解'); }
+      if (c === 'pass') { var n = t.nextSignal(); if (!n || t.v > 0.1 || n.d > (t.state === 'dwell' ? (L.atc ? 320 : 60) : 80) || w.il.sig[n.s.id].aspect !== 'R') return L.atc ? '停止限界の手前に停車していません' : '停止現示の信号機の手前に停車していません'; if (n.s.kind === 'block' && t.wait < 60) return '停車後1分を経過していません'; t.permit = n.s.id; w.radio(t, w.sigName(n.s.id) + (n.s.kind === 'block' ? (L.atc ? ' 30キロ以下で次の閉塞まで' : ' 15キロ以下で次の信号機まで') : L.atc ? ' 確認扱いにより進行、30キロ以下' : ' 代用手信号により進行、45キロ以下') + '、了解'); }
       if (c === 'resume') { if (t.v > 0) return '走行中です'; if (!t.eb) return '運転再開の指示は要りません'; if (w.dark && w.dark(w.g.edges[t.head()])) return '停電中です'; t.eb = false; t.restrict = L.atc ? 30 : 15; w.radio(t, t.restrict + 'キロ以下で運転再開、了解'); }
       if (c === 'stop') { t.eb = true; t.permit = null; w.radio(t, '直ちに停止、了解'); }
       w.event('通告', no + ' ' + { pass: '停止信号越え', resume: '運転再開', stop: '停止' }[c]); return null;
