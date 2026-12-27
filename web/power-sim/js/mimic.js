@@ -379,7 +379,7 @@
     var uW = function (fs) { c.font = fs + "px " + FN; return Math.max.apply(0, series.map(function (s) { return c.measureText(UNIT[s[5]] || s[5] || "").width; })) + Math.round(fs * .7); };   // 単位の列(左端をそろえる)と、値との間
     var need = function (fs) { var u = uW(fs), a = 0; series.forEach(function (s, si) { c.font = fs + "px " + FN; var v = Math.max(c.measureText(num(s[3], s)).width, c.measureText(num(s[2], s)).width, fs * 3); c.font = fs + "px " + F; a = Math.max(a, v + c.measureText(nm[si]).width); }); return Math.ceil(a + u + fs * 1.1 + 12); };
     var row = function (si, cx, cy, cw, rh, fs) {
-      var s = series[si], v = last ? last.v[si] : NaN, un = UNIT[s[5]] || s[5] || "", uw = uW(fs), t = isFinite(v) ? num(v, s) : "-----";
+      var s = series[si], v = last ? last.v[si] : NaN, un = UNIT[s[5]] || s[5] || "", uw = uW(fs), t = isFinite(v) ? (s[6] && Math.abs(v) >= 1000 ? "∞" : num(v, s)) : s[6] && last ? "∞" : "-----";
       c.fillStyle = col[si]; c.fillRect(cx, cy + rh / 2 - fs * .55, fs * 1.1, fs * 1.1);
       c.font = fs + "px " + FN; c.fillStyle = GRN; c.textAlign = "left"; c.fillText(un, cx + cw - uw + Math.round(fs * .7), cy + rh / 2 + .5);
       c.textAlign = "right"; c.fillText(t, cx + cw - uw, cy + rh / 2 + .5); var vw = Math.max(c.measureText(t).width, fs * 3);
@@ -403,7 +403,8 @@
     var y0 = py + 11, y1 = py + ph - 21, x0 = px + 1, x1 = px + pw - (pw > 200 ? 16 : 5), gw = x1 - x0, gh = y1 - y0; if (gw < 30 || gh < 14) return;
     var pps = gw / SPAN, DV = [10, 30, 60, 120, 300, 600, 1200, 3600], div = DV[DV.length - 1];
     for (i = 0; i < DV.length; i++) if (DV[i] * pps >= 30) { div = DV[i]; break; }
-    var xT = function (t) { return x1 - (tEnd - t) * pps; }, yOf = function (s, v) { var u = (v - s[2]) / ((s[3] - s[2]) || 1); return y1 - gh * (u < 0 ? 0 : u > 1 ? 1 : u); };
+    var xT = function (t) { return x1 - (tEnd - t) * pps; }, yOf = function (s, v) { var u = s[6] ? .5 + .5 * s[3] / v : (v - s[2]) / ((s[3] - s[2]) || 1);   // s[6]: 周期計の目盛(1/T)。まん中が ∞、上の縁 +20 s、下の縁 −20 s
+      return y1 - gh * (u < 0 ? 0 : u > 1 ? 1 : u); };
     c.strokeStyle = "#8b9096"; c.lineWidth = .6; c.beginPath();
     var hd = gh >= 60 ? 5 : gh >= 32 ? 4 : 2; for (j = 0; j <= hd; j++) { var yy = y1 - gh * j / hd; c.moveTo(x0, yy); c.lineTo(px + pw, yy); }
     for (i = 0; x1 - i * div * pps >= x0 - .5; i++) { c.moveTo(x1 - i * div * pps, y0); c.lineTo(x1 - i * div * pps, y1); }
@@ -421,7 +422,7 @@
     c.save(); c.beginPath(); c.rect(x0, y0 - 1, gw + 1, gh + 2); c.clip(); c.lineJoin = "round"; c.lineWidth = 1.2;
     if (last) for (var si = n - 1; si >= 0; si--) {
       var s = series[si], on = false; c.strokeStyle = col[si]; c.beginPath();
-      for (var q = buf.length - 1; q >= 0; q--) { var vq = buf[q].v[si]; if (!isFinite(vq)) { on = false; continue; } var X = xT(buf[q].t), Y = yOf(s, vq); if (on) c.lineTo(X, Y); else c.moveTo(X, Y); on = true; if (tEnd - buf[q].t > SPAN) break; }
+      for (var q = buf.length - 1; q >= 0; q--) { var vq = buf[q].v[si]; if (!isFinite(vq) && !s[6]) { on = false; continue; } var X = xT(buf[q].t), Y = yOf(s, vq); if (on) c.lineTo(X, Y); else c.moveTo(X, Y); on = true; if (tEnd - buf[q].t > SPAN) break; }
       c.stroke();
     }
     c.restore();
@@ -437,8 +438,8 @@
     var W = cv.clientWidth * 2, H = cv.clientHeight * 2;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     if (window.PPPut && PPPut.same(cv, ["trd", W, H, document.documentElement.getAttribute("data-plang"), hist.length, hist[0], hist[hist.length - 1], series.map(function (q) { return [q.label, q.color, q.lo, q.hi, q.max, q.unit].join(); }).join(";")])) return;
-    var rows = series.map(function (q, i) { return [i, q.label || "", q.lo != null ? q.lo : 0, q.hi != null ? q.hi : q.max != null ? q.max : 100, q.color, q.unit || ""]; });
-    paper(cv, rows, hist.map(function (p) { return { t: p[tk || "t"], v: series.map(function (q) { var v = q.get(p); return typeof v === "number" ? v : NaN; }) }; }), span || 900);
+    var rows = series.map(function (q, i) { return [i, q.label || "", q.lo != null ? q.lo : 0, q.hi != null ? q.hi : q.max != null ? q.max : 100, q.color, q.unit || "", !!q.inv]; });
+    paper(cv, rows, hist.map(function (p) { return { t: p[tk || "t"], v: series.map(function (q) { var v = q.get(p); return typeof v === "number" ? v : q.inv ? Infinity : NaN; }) }; }), span || 900);
   }
   /* 弁の駆動部の盤 (配管操作の右の盤。全号機): 過トルクで止まった電動弁の復帰と、現場員の手動ハンドル。
    * 現場員のボタンは実際の盤に無い物なので出さず、設定の窓から押す(js/train-ctl.js。2026-12-26 ユーザーの指示)。

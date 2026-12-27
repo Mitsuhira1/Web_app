@@ -391,7 +391,7 @@
     noteAck: function () {}, noteAckAll: function () {},
     noteAckEl: noteAck,
     // multiplayer.js が盤のボタンの操作を送る時に使う
-    control: control, controls: controls, cmdFor: cmdFor, rolesFor: rolesFor, describe: describe,
+    control: control, controls: controls, cmdFor: cmdFor, rolesFor: rolesFor, describe: describe, elOf: function (c) { return resolve(c.path); },
     icList: icList, icName: icName,
     roleName: function (r, short) { var n = C.roles[r]; return n ? n[short ? 1 : 0] : null; }
   };

@@ -83,7 +83,7 @@ var MAIN_TRENDS=[
   {k:'power',label:'熱出力',color:'#a0271c',get:function(p){return p.power*100},lo:0,hi:120,unit:'%'},
   {k:'press',label:'圧力',color:'#27407e',get:function(p){return p.press},lo:0,hi:8,unit:'MPa'},
   {k:'logFlux',label:'LOG FLUX',color:'#1e6b52',get:function(p){return p.logFlux!=null?p.logFlux:Math.log10(Math.max(p.power||1e-9,1e-9))},lo:-7,hi:1,dec:0,unit:'dec'},
-  {k:'period',label:'周期',color:'#b85d19',get:function(p){return (p.period!=null&&isFinite(p.period)&&Math.abs(p.period)<=250)?p.period:NaN},lo:-200,hi:200,dec:0,unit:'s'},
+  {k:'period',label:'周期',color:'#b85d19',inv:true,get:function(p){return p.period!=null&&isFinite(p.period)&&p.period?p.period:Infinity},lo:-20,hi:20,dec:0,unit:'s'},
   {k:'rodPos',label:'棒位置',color:'#5b4b8a',get:function(p){return p.rodCm!=null?p.rodCm:0},lo:0,hi:700,dec:0,unit:'cm'}
 ];
 function defaultMainTrend(icId){
@@ -272,6 +272,8 @@ function drawLfMap(cv,lf){
     ctx.fillText(tit[L],cx[L],cy-r-10)}
 }
 function trendLabel(v,dec){var a=Math.abs(v),t=a>=1000?Math.round(a).toLocaleString('en-US'):a.toFixed(dec||0);return (v<0?'−':'')+t}
+// 紙の上の高さ(0〜1)。inv は周期計の目盛(1/T): まん中が ∞、上へ +20 s、下へ −20 s
+function trendU(se,lo,hi,v){return se.inv?0.5+0.5*clamp(hi/v,-1,1):(v-lo)/(hi-lo)}
 function drawTrend(cv,series){
     if (window.PPMimic && PPMimic.trend && !document.body.classList.contains("sim-mobile")) return PPMimic.trend(cv, hist, series, TREND_SPAN);
   var ctx=cv.getContext('2d'),k=2,W=cv.clientWidth*k,H=cv.clientHeight*k;if(W<=0||H<=0)return;
@@ -282,7 +284,8 @@ function drawTrend(cv,series){
   ctx.font=fs+'px '+FONT;
   var S=series.map(function(se){var lo=se.lo!=null?se.lo:0,hi=se.hi!=null?se.hi:se.max;return {se:se,lo:lo,hi:hi,dec:se.dec||0}});
   var five=H/k>=150, fr=five?[0,.25,.5,.75,1]:[0,.5,1];
-  S.forEach(function(q){var w=ctx.measureText(q.se.unit||'').width;fr.forEach(function(f){w=Math.max(w,ctx.measureText(trendLabel(q.lo+(q.hi-q.lo)*f,q.dec)).width)});q.w=w+6*k});
+  function tick(q,f){return q.se.inv?(f===.5?'∞':trendLabel(q.hi/(2*f-1),q.dec)):trendLabel(q.lo+(q.hi-q.lo)*f,q.dec)}
+  S.forEach(function(q){var w=ctx.measureText(q.se.unit||'').width;fr.forEach(function(f){w=Math.max(w,ctx.measureText(tick(q,f)).width)});q.w=w+6*k});
   var top=14*k,bot=15*k,x0=4*k,x1=W-9*k;S.forEach(function(q){x0+=q.w});
   var y0=top,y1=H-bot;
   // 記録紙
@@ -301,7 +304,7 @@ function drawTrend(cv,series){
     var xr=xs+q.w-3*k;ctx.fillStyle=q.se.color;ctx.textAlign='right';
     ctx.font='bold '+fs+'px '+FONT;ctx.fillText(q.se.unit||'',xr,top-4*k);
     ctx.font=fs+'px '+FONT;
-    fr.forEach(function(f){var y=y1-(y1-y0)*f;ctx.textBaseline=f===1?'top':f===0?'alphabetic':'middle';ctx.fillText(trendLabel(q.lo+(q.hi-q.lo)*f,q.dec),xr,f===1?y+1*k:f===0?y-1*k:y)});
+    fr.forEach(function(f){var y=y1-(y1-y0)*f;ctx.textBaseline=f===1?'top':f===0?'alphabetic':'middle';ctx.fillText(tick(q,f),xr,f===1?y+1*k:f===0?y-1*k:y)});
     ctx.textBaseline='alphabetic';
     ctx.fillRect(xs,top-2*k,q.w-4*k,1.4*k);
     xs+=q.w;
@@ -314,8 +317,8 @@ function drawTrend(cv,series){
     hist.forEach(function(p){
       if(p.t<t0)return;
       var v=q.se.get(p);
-      if(v==null||!isFinite(v)){on=false;return}
-      var x=x1-(t1-p.t)/TREND_SPAN*(x1-x0),y=y1-clamp((v-q.lo)/(q.hi-q.lo),-0.02,1.02)*(y1-y0);
+      if(v==null||(!isFinite(v)&&!q.se.inv)){on=false;return}
+      var x=x1-(t1-p.t)/TREND_SPAN*(x1-x0),y=y1-clamp(trendU(q.se,q.lo,q.hi,v),-0.02,1.02)*(y1-y0);
       if(!on){ctx.moveTo(x,y);on=true}else ctx.lineTo(x,y);
     });
     ctx.stroke();
@@ -324,8 +327,8 @@ function drawTrend(cv,series){
   // ペンの今の位置(右の端の三角)
   S.forEach(function(q){
     var lv=q.se.get(hist[hist.length-1]);
-    if(lv==null||!isFinite(lv))return;
-    var y=y1-clamp((lv-q.lo)/(q.hi-q.lo),0,1)*(y1-y0);
+    if(lv==null||(!isFinite(lv)&&!q.se.inv))return;
+    var y=y1-clamp(trendU(q.se,q.lo,q.hi,lv),0,1)*(y1-y0);
     ctx.fillStyle=q.se.color;ctx.beginPath();ctx.moveTo(x1+.5*k,y);ctx.lineTo(x1+7*k,y-4*k);ctx.lineTo(x1+7*k,y+4*k);ctx.closePath();ctx.fill();
   });
 }

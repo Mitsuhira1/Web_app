@@ -785,10 +785,33 @@ function canIDo(cmd) {
   if (MP.isHost && (cmd.kind === "scale" || cmd.kind === "ic")) return true; // ホストの技術的権限
   return false;
 }
-function oplog(name, text) {
+/* ほかの人が押したボタンの音(2026-12-27 ユーザーの指摘「ほかプレイヤーの音がくぐもって聞こえる」)。前は押ボタンの「カチッ」が押した本人にしか鳴らず、
+ * ほかの人には遮断器と回転機の低い音だけが聞こえていた。操作の記録の uid に「押した人~音の種類」を書き、受け取った人の所で同じ音を鳴らす。
+ * p = 押ボタン、r = 切替スイッチ・開閉器、b = 配管図の弁(ピッ)。盤の部品でない物(倍率・初期条件・設定)は付けない */
+function sndKind(cmd) {
+  if (!cmd || cmd.kind === "scale" || cmd.kind === "ic" || cmd.kind === "fault" || cmd.kind === "slider" || cmd.kind === "ack") return "";
+  if (cmd.kind === "vcmd") return "b";
+  var ph = plantHooks(), el = null;
+  try { el = cmd.kind === "ev" ? ph && ph.elOf(cmd) : cmd.kind === "act" ? $('[data-act="' + String(cmd.act).replace(/[^\w.-]/g, "") + '"]') : null; } catch (e) {}
+  if (!el) return cmd.kind === "ev" ? "" : "p";
+  if (el.closest(".vt")) return "b";
+  if (el.closest(".pps-sel,.pps-pistol")) return "r";
+  return window.PPSSound && PPSSound.physical(el) ? "p" : "";
+}
+function heard(k) { if (!window.PPSSound) return; if (k === "p" && PPSSound.push) PPSSound.push(); else if (k === "r") PPSSound.sw(0.8); else if (k === "b") PPSSound.beep(); }
+var opSeen = null;
+function opSounds(v) {   // 新しく届いた記録の分だけ。入った時にもうあった分は鳴らさない
+  var ks = Object.keys(v || {}), first = !opSeen, old = opSeen || {}; opSeen = {};
+  ks.forEach(function (k) {
+    opSeen[k] = 1; if (first || old[k] || MP.isHost || MP.phase !== "playing") return;
+    var q = /^(.*)~([prb])$/.exec(String(v[k] && v[k].uid || "")); if (q && q[1] !== MP.uid) heard(q[2]);
+  });
+}
+function oplog(name, text, cmd, who) {
   if (!MP.transport || !MP.isHost) return;
   var t = 0; try { t = hooks().getSnapshot().state.t; } catch (e) {}
-  MP.transport.pushOplog({ uid: MP.uid, name: safeName(name, "システム"), text: String(text || "").slice(0, 200), simt: t, at: Date.now() });
+  var sk = sndKind(cmd);
+  MP.transport.pushOplog({ uid: (who || MP.uid) + (sk ? "~" + sk : ""), name: safeName(name, "システム"), text: String(text || "").slice(0, 200), simt: t, at: Date.now() });
 }
 
 /* ---------- CSS / DOM ---------- */
@@ -1001,7 +1024,7 @@ async function enterRoomCommon() {
     onHost: function (u) { onHostChange(u); },
     onCursors: function (v) { MP.cursors = v || {}; noteCursors(); drawWhere(); manAsk(); },
     onChat: function (v) { renderChat(v); },
-    onOplog: function (v) { renderOplog(v); },
+    onOplog: function (v) { renderOplog(v); opSounds(v); },
     onNote: function (v) { renderNote(v); },
     onRoomGone: function () { if (MP.code) mineSet(MP.code, null); if (MP.active && !MP.isHost) { sessClear(); sessionEnded(L("ホストがルームを解散しました。", "The host closed the room.")); } },
     onConnected: function (on) {
@@ -1427,7 +1450,7 @@ function onGuestAction(cmd) {
   var h = hooks(); if (!h) return;
   var sname = safeName(sender.name, "ゲスト");
   var ok = h.execCommand(cmd, { name: sname });
-  if (ok) oplog(sname, describeCmd(cmd));
+  if (ok) { oplog(sname, describeCmd(cmd), cmd, cmd.uid); if (cmd.kind !== "ev") heard(sndKind(cmd)); }   // ev は押した動きをこの画面で起こすので、もう鳴っている
   publishSnap();
 }
 function exitToSolo() {
@@ -1435,7 +1458,7 @@ function exitToSolo() {
   if (MP.snapTimer) { clearInterval(MP.snapTimer); MP.snapTimer = null; }
   if (MP.saveTimer) { clearInterval(MP.saveTimer); MP.saveTimer = null; }
   MP.active = false; MP.phase = "lobby"; MP.players = {}; MP.cursors = {}; MP.lastSnap = null; MP.code = null; MP.roomState = null; MP.roomPhase = null; MP.isHost = false;
-  manReset(); manOwn = false; manR = 0; manGot = {}; manSeen = {};
+  manReset(); manOwn = false; manR = 0; manGot = {}; manSeen = {}; opSeen = null;
   MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false; MP.snapTemplate = null; noteDirty = false;
   MP.sentBase = null; MP.resyncAt = 0;
   if (wasGuest) { var h = hooks(); if (h) h.setGuestMode(false); }
@@ -1893,7 +1916,7 @@ function setupPlantIntercept(ph) {
       var cmdH = ph.cmdFor(el, "click", 1);
       if (!cmdH) return;
       if (!canIDo(cmdH)) { e.preventDefault(); e.stopPropagation(); if (type === "click") denyNote(); return; }
-      if (type === "click") { oplog(MP.name, describeCmd(cmdH)); if (ph.noteAckEl) ph.noteAckEl(el, MP.name); }
+      if (type === "click") { oplog(MP.name, describeCmd(cmdH), cmdH); if (ph.noteAckEl) ph.noteAckEl(el, MP.name); }
       return;
     }
     e.stopPropagation();
@@ -2092,7 +2115,7 @@ function init() {
     var h = hooks();
     if (h && cmd.kind === "ack") h.noteAck(cmd.id, MP.name);
     else if (h && cmd.kind === "act" && (cmd.act === "ack" || cmd.act === "ack-all")) h.noteAckAll(MP.name);
-    var d = describeCmd(cmd); if (d) oplog(MP.name, d);
+    var d = describeCmd(cmd); if (d) oplog(MP.name, d, cmd);
   };
   // 言葉を替えたら、ロビーの文を描き直す
   new MutationObserver(function () { if (MP.active) { renderLobby(); renderMembers(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-plang"] });

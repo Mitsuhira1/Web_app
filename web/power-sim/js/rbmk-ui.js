@@ -88,7 +88,7 @@ var TRENDS=[
   {k:'press',label:'分離器圧力',color:'#27407e',get:function(p){return p.press},lo:0,hi:8,unit:'MPa'},
   {k:'level',label:'分離器水位',color:'#4a7d3a',get:function(p){return (p.level||0)*100},lo:-150,hi:150,unit:'mm'},
   {k:'logFlux',label:'LOG FLUX',color:'#1e6b52',get:function(p){return p.logFlux!=null?p.logFlux:Math.log10(Math.max(p.power||1e-9,1e-9))},lo:-7,hi:1,dec:0,unit:'dec'},
-  {k:'period',label:'周期 T',color:'#b85d19',get:function(p){return (p.period!=null&&isFinite(p.period)&&Math.abs(p.period)<=250)?p.period:NaN},lo:-200,hi:200,dec:0,unit:'s'},
+  {k:'period',label:'周期 T',color:'#b85d19',inv:true,get:function(p){return p.period!=null&&isFinite(p.period)&&p.period?p.period:Infinity},lo:-20,hi:20,dec:0,unit:'s'},
   {k:'rodPos',label:'棒位置',color:'#5b4b8a',get:function(p){return p.rodCm!=null?p.rodCm:0},lo:0,hi:700,dec:0,unit:'cm'},
   {k:'xe',label:'Xe-135',color:'#7a4a8c',get:function(p){return p.xe},lo:0,hi:2,dec:1,unit:'p.u.'},
   {k:'rpm',label:'回転数',color:'#8a6a3a',get:function(p){return p.rpm||0},lo:0,hi:3600,unit:'rpm'},

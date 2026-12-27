@@ -693,6 +693,7 @@
     dev: function (kind, on) { if (kind !== 'motor' || !ready()) return; if (on) gPendStart = gprev ? gprev.t : 0; else gPendStop = gprev ? gprev.t : 0; devSound(on); },
     click: function () { unlock(); mclick(false); },
     sw: function (g) { unlock(); if (ready()) swPlay(pick('swr', SWR), g); },   // 切替スイッチ・ピストル形のつまみが止まる所へ入った時の「ガチャッ」(js/ctlsw.js)
+    push: function () { if (ready()) swPlay(pick('sw', SWB)); },   // ほかの人が押ボタンを押した時(js/multiplayer.js)
     unlock: unlock,   // メニューの「起動」を押した時に、メニューから呼ぶ(js/play-host.js。盤の中をクリックしなくても音が出るように)
     cover: cover, dg: dgSet,
     level: function () { return level; }, setLevel: setLevel, physical: physical
