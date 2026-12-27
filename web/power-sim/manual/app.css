@@ -85,6 +85,7 @@ html[lang=en] .wn .h{letter-spacing:.12em;text-indent:.12em}
 .t.wide{min-width:620px}
 .t.am{table-layout:fixed;font-size:12.5px;line-height:1.35;border-width:0 0 1.5px}
 html[lang=en] .t.am{font-size:10.5px}
+@media (max-width:480px){.t.am8{font-size:11px;word-break:keep-all}.t.am8 td a{overflow-wrap:anywhere;min-width:0}html[lang=en] .t.am8{font-size:8.5px}.t.am8 th:first-child{width:24px}}   /* 7 列の警報窓も、横に送らずに全部見えるようにする */
 .t.am th:first-child{width:34px}
 .dc>.tw:has(>.am){margin:0}
 .t.am th,.t.am td{padding:3px 2px;vertical-align:middle;text-align:center;overflow-wrap:normal}

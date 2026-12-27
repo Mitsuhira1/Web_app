@@ -155,7 +155,7 @@
         { id: 'cold', tag: 'IC-03', ja: '停止 (Na 250 ℃ 保温)', en: 'Shutdown (Na 250 ℃)', out: '0 MWe', stJa: '停止', stEn: 'STOP' }
       ],
       skins: ['c'],
-      features: { diagram: false, trouble: true, scenario: true, multi: false }
+      features: { diagram: true, trouble: true, scenario: true, multi: true }
     },
     {
       unitNo: 5,
@@ -175,7 +175,7 @@
         { id: 'cold', tag: 'IC-03', ja: '停止 (GSS)', en: 'Shutdown (GSS)', out: '0 MWe', stJa: '停止', stEn: 'STOP' }
       ],
       skins: ['c'],
-      features: { diagram: false, trouble: true, scenario: true, multi: false }
+      features: { diagram: true, trouble: true, scenario: true, multi: true }
     },
     {
       unitNo: 6,
@@ -195,7 +195,7 @@
         { id: 'cold', tag: 'IC-03', ja: '冷態停止', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
-      features: { diagram: false, trouble: true, scenario: true, multi: false }
+      features: { diagram: true, trouble: true, scenario: true, multi: true }
     },
     {
       unitNo: 7,
@@ -215,7 +215,7 @@
         { id: 'cold', tag: 'IC-03', ja: '冷態停止', en: 'Cold Shutdown', out: '0 MWe', stJa: '冷態', stEn: 'COLD' }
       ],
       skins: ['c'],
-      features: { diagram: false, trouble: true, scenario: true, multi: false }
+      features: { diagram: true, trouble: true, scenario: true, multi: true }
     }
   ];
   PLANTS.sort(function (a, b) { return a.unitNo - b.unitNo; });   // 号機の番号順 (一覧・タブ・矢印キー)
@@ -1107,8 +1107,10 @@
         return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>';
       }).join('') + '</tbody></table>' +
       '<h2 class="lic-h">' + esc(t.licFont) + '</h2>' +
-      '<p class="lic-p">' + esc(ja ? 'Noto Sans CJK JP・Noto Sans JP を元に作成 — © 2014–2021 Adobe — SIL Open Font License 1.1'
-        : 'Derived from Noto Sans CJK JP and Noto Sans JP — © 2014–2021 Adobe — SIL Open Font License 1.1') + '</p>';
+      '<p class="lic-p">' + esc(ja ? 'Power Panel Maru・Power Panel Meiban: Noto Sans CJK JP・Noto Sans JP を元に作成 — © 2014–2021 Adobe — SIL Open Font License 1.1'
+        : 'Power Panel Maru, Power Panel Meiban: derived from Noto Sans CJK JP and Noto Sans JP — © 2014–2021 Adobe — SIL Open Font License 1.1') + '</p>' +
+      '<p class="lic-p">' + esc(ja ? 'PP Screen: BIZ UDGothic を元に作成 — © 2022 The BIZ UDGothic Project Authors — SIL Open Font License 1.1'
+        : 'PP Screen: derived from BIZ UDGothic — © 2022 The BIZ UDGothic Project Authors — SIL Open Font License 1.1') + '</p>';
     var body = $('#licBody');
     if (body.innerHTML !== h) body.innerHTML = h;
   }

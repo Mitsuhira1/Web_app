@@ -265,7 +265,7 @@
       var div = document.createElement('div');
       div.className = 'saveslot';
       div.innerHTML = '<span class="sn">枠 ' + (i + 1) + '</span><span class="st">' + meta + '</span>'
-        + '<div class="sbtns"><button class="nosq" data-save="' + i + '">保存</button><button class="nosq" data-load="' + i + '">読込</button></div>';
+        + '<div class="sbtns"><button class="nosq" data-save="' + i + '">保存</button><button class="nosq" data-load="' + i + '"' + (raw ? '' : ' disabled') + '>読込</button></div>';
       box.appendChild(div);
     }
   }

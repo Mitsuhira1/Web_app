@@ -160,7 +160,7 @@
   function fit() {
     if (!host || !inner) return;
     var cw = host.clientWidth, ch = host.clientHeight; if (!cw || !ch) return;
-    var k = Math.min(cw / W, ch / H);
+    var k = PPMimic.fitK(cw, ch, W, H);
     inner.style.transform = "translate(" + Math.max(0, (cw - W * k) / 2).toFixed(1) + "px," + Math.max(0, (ch - H * k) / 2).toFixed(1) + "px) scale(" + k.toFixed(4) + ")";
   }
   function mount() {

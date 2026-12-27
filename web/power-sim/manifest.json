@@ -1,7 +1,7 @@
 {
   "name": "発電所運転シミュレータ",
   "short_name": "発電所シミュ",
-  "description": "原子力・火力・揚水式水力の全6機を操作できる発電所運転シミュレータ",
+  "description": "原子力・火力・揚水式水力の全10機を操作できる発電所運転シミュレータ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

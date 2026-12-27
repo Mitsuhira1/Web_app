@@ -125,7 +125,7 @@
       if (first && last && last.head === head && last.cols === $$("col", t).length) { [].slice.call(t.tBodies[0].rows).forEach(function (r) { last.t.tBodies[0].appendChild(r); }); return null; }   // 頁で切れた表の続き
       var w = el("div", "tw"), cols = $$("col", t), all = cols.length; t.removeAttribute("style");
       if (t.classList.contains("am")) {   // 警報窓の並び: 番号は一覧に出ているので、窓の名前をそのまま押せるようにする
-        cols.forEach(function (c) { c.remove(); }); all = t.rows[0].cells.length; if (all > 7) t.style.minWidth = all * 66 + "px";
+        cols.forEach(function (c) { c.remove(); }); all = t.rows[0].cells.length; if (all > 7) t.classList.add("am8");
         $$("td", t).forEach(function (c) { var a = $("a", c), q = a && a.closest(".q"); if (!a) return; (q || a).remove(); a.textContent = ""; $$("br", c).forEach(function (n) { n.replaceWith(" "); }); a.textContent = c.textContent.trim().replace(/\//g, "/\u200b"); c.textContent = ""; c.appendChild(a); });
       }
       else if (all > 3) t.classList.add("wide"); else cols.forEach(function (c, i) { var mm = parseFloat(c.style.width); c.style.width = mm ? Math.round(mm / 1.62) + "%" : ""; });

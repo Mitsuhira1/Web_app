@@ -162,7 +162,7 @@
     // SG・給水・主蒸気 (3 ループ, 1 ループ 10 セクション)
     this.sgSecOn = [10, 10, 10];
     this.feedOn = ic.id === 'rated' ? 2 : (hot ? 1 : 0);              // 主給水ポンプ (ПЭН) 運転台数 (3 台のうち 2 台で定格, 推定)
-    this.feedValve = ic.id === 'rated' ? 1 : 0; this.feedAuto = true;
+    this.feedValve = ic.id === 'rated' ? 0.915 : 0; this.feedAuto = true;
     this.steamP = ic.id === 'rated' ? d.steamP : (hot ? 5 : 0.1);
     this.steamT = ic.id === 'rated' ? d.steamT : Tin - 20;
     this.steamFlow = ic.id === 'rated' ? d.steamFlowRated : 0;
@@ -170,7 +170,7 @@
     this.sgWater = [1, 1, 1];                                         // 蒸発器内の水量の目安 (1 = 定格)
     this.bypass = 0; this.bypassAuto = true;                          // 復水器へのタービンバイパス (BRU-K)
     // タービン発電機
-    this.tgTripped = !ic.tg; this.tv = ic.tg ? 1 : 0; this.tvTarget = this.tv;
+    this.tgTripped = !ic.tg; this.tv = ic.tg ? 0.984 : 0; this.tvTarget = this.tv;
     this.speedTarget = ic.tg ? 3000 : 1000; this.accel = 10; this.gov = true;   // 保持回転数・昇速率 [rpm/s]・調速の入切 (弁を手で動かすと切)
     this.rpm = ic.tg ? 3000 : 0; this.brk = !!ic.tg; this.loadSet = ic.tg ? 880 : 0; this.elec = ic.tg ? 880 : 0;
     this.vacuum = hot ? 95 : 0; this.cwOn = hot;

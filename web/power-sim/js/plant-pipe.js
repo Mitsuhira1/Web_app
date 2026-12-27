@@ -188,9 +188,9 @@
     if (!view.classList.contains("act") || sec < 0) return;
     var P = DEF.pages[sec], pw = P.W || W, ph = P.H || H;
     var rw = wrap.clientWidth, rh = wrap.clientHeight; if (!rw || !rh) return;
-    var k = Math.min(rw / pw, rh / ph);
+    var k = PPMimic.fitK(rw, rh, pw, ph);
     inner.style.width = pw + "px"; inner.style.height = ph + "px";
-    inner.style.left = ((rw - pw * k) / 2).toFixed(1) + "px";
+    inner.style.left = Math.max(0, (rw - pw * k) / 2).toFixed(1) + "px";
     inner.style.top = ((rh - ph * k) / 2).toFixed(1) + "px";
     inner.style.transform = "scale(" + k.toFixed(4) + ")";
     var rcv = cons.querySelector(".pp-rec-cv");

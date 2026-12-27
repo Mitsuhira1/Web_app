@@ -540,7 +540,7 @@
       sim.bpvMan = clamp(errP / 0.35, 0, 1);
     } else {
       // Tavg モード (負荷喪失・過温度時に Tavg > Tref + 3℃ で自動開)
-      var tRef = sim.tRefC != null ? sim.tRefC : 291.7;
+      var tRef = sim.tRefC != null ? sim.tRefC : sim.tAvgC;   // 始めの 1 刻みは基準の温度がまだ無いので、ダンプを開けない
       var errT = sim.tAvgC - (tRef + 3.0);
       sim.dumpTavg = clamp(errT / 10.0, 0, 1); sim.bpvMan = -1;   // 圧力の制御と、開きの大きい方が効く (前は切り替わる時に弁が一度閉じて、また開いていた)
     }
