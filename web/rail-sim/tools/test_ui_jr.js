@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), assert = (c, s) => { if (!c) { console.log('NG', s); process.exitCode = 1; } };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: +process.argv[2] || 1920, height: +process.argv[3] || 1080 } }), err = []; p.setDefaultTimeout(8000); p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
-  await p.goto('http://localhost:8400/rail-sim/'); await p.waitForTimeout(300); await p.click('.lines tr:nth-child(3)'); await p.waitForTimeout(300); await p.evaluate(() => RS.pick(10, 0)); await p.click('#f button'); await p.waitForSelector('#m1 .bar', { timeout: 60000 });
+  await p.goto('http://localhost:8400/rail-sim/'); await p.waitForTimeout(300); await p.click('[data-line="1"]'); await p.waitForTimeout(300); await p.evaluate(() => RS.pick(10, 0)); await p.click('#f .go'); await p.waitForSelector('#m1 .bar', { timeout: 60000 });
   const T0 = await p.evaluate(() => [RS.w.il.now, performance.now()]); await p.waitForTimeout(3000); const T1 = await p.evaluate(() => [RS.w.il.now, performance.now()]); assert(Math.abs(T1[0] - T0[0] - (T1[1] - T0[1]) / 1000) < 1, '時計が現実と同じ速さでない ' + (T1[0] - T0[0])); await p.evaluate(() => RS.hold(true));
   const tab = (m, t) => p.click(`${m} .bar button:text-is("${t}")`), key = t => p.click(`#m1 .mbox .keys button:text-is("${t}")`);
   // 盤の駅名 → 在線・進路
@@ -31,5 +31,5 @@ const { chromium } = require('playwright'), assert = (c, s) => { if (!c) { conso
   await tab('#m1', '運転整理'); const n = await p.evaluate(() => RS.w.trips.length); await p.click('#m1 button:text-is("運転")'); assert(await p.evaluate(() => RS.w.trips.length) > n || (await p.locator('#m1 .msg').count()), '臨時列車'); assert(await p.evaluate(() => RS.w.trips.length) > n, '臨時列車が足されない'); await p.click('#m1 .list tr >> nth=3'); assert(await p.locator('#menu1').count(), '一覧のメニュー'); await p.keyboard.press('Escape');
   // 引継ぎ → 始めへ
   await p.click('#quitm2'); assert(await p.isVisible('#overs'), '引継ぎ'); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT }); await p.click('#stay'); await p.click('#quitm2'); await p.click('#back'); assert(await p.isVisible('#f'), '始めへ戻る');
-  await p.click('#f button'); await p.waitForSelector('#m1 .bar', { timeout: 60000 }); const ms = await p.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) RS.draw.now(); return (performance.now() - t) / 20; }); console.log('描く時間', ms.toFixed(1), 'ms'); assert(ms < 100, '描くのが遅い'); assert(!err.length, err.join()); console.log(process.exitCode ? '' : '操作 OK'); await b.close();
+  await p.click('#f .go'); await p.waitForSelector('#m1 .bar', { timeout: 60000 }); const ms = await p.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) RS.draw.now(); return (performance.now() - t) / 20; }); console.log('描く時間', ms.toFixed(1), 'ms'); assert(ms < 100, '描くのが遅い'); assert(!err.length, err.join()); console.log(process.exitCode ? '' : '操作 OK'); await b.close();
 })().catch(e => { console.log('NG', e.message.slice(0, 600)); process.exit(1); });

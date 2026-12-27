@@ -9,7 +9,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); src = sys.ar
 rd = lambda f: open(f, encoding='utf-8').read()
 js = ''.join(re.sub(r'/\*.*?\*/', '', rd(f), flags=re.S) for f in glob.glob(root + '/js/*.js')) + re.sub(r'<title>.*?</title>', '', rd(root + '/index.html')) + rd(root + '/css/rail.css')
 js = re.sub(r'//[^\n]*', '', js)
-chars = {c for c in js if ord(c) > 126} | {chr(c) for c in range(32, 127)}
+chars = {c for c in js if ord(c) > 126 and c not in 'ｲﾛ'} | {chr(c) for c in range(32, 127)}  # ｲﾛ は番号の書体(RailNo)の方で描く
 for w, n in (('Regular', '400'), ('Bold', '700')):
     f = TTFont(os.path.join(src, sys.argv[2 + (n == '700')] if len(sys.argv) > 3 else 'biz-udpgothic-japanese-%s-normal.woff2' % n))
     lack = chars - {chr(c) for c in f.getBestCmap()}

@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const [, , W = 1920, H = 1080, h = 7, fault = 2] = process.argv, br = await chromium.launch(), p = await br.newPage({ viewport: { width: +W, height: +H } }), err = [], found = {}, shot = process.env.SHOT, LINE = +process.env.LINE || 0; let n = 0;
-  p.on('pageerror', e => err.push(e.message)); await p.goto('http://localhost:8400/rail-sim/'); await p.waitForTimeout(300); if (LINE) { await p.click(`.lines tr:nth-child(${LINE + 2})`); await p.waitForTimeout(300); }
+  p.on('pageerror', e => err.push(e.message)); await p.goto('http://localhost:8400/rail-sim/'); await p.waitForTimeout(300); if (LINE) { await p.click(`[data-line="${LINE}"]`); await p.waitForTimeout(300); }
   const scan = async where => { n++; const bad = await p.evaluate(() => {
     const o = [], q = s => [...document.querySelectorAll(s)], vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }, ov = (a, c, k, x0 = 1, y0 = 3) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > x0 * k && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > y0 * k;
     if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight) o.push('ページのはみ出し');
@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
         const L = [...s.querySelectorAll('path')].filter(e => vis(e) && +(e.getAttribute('stroke-width') || 1) >= 3); T.filter(t => !t.g && !t.e.dataset.back).forEach(t => { if (L.some(l => { const n = l.getTotalLength(), m = l.getScreenCTM(); for (let d = 0; d <= n; d += 2) { const a = l.getPointAtLength(d), x = a.x * m.a + m.e, y = a.y * m.d + m.f; if (x > t.r.left + 1 * k && x < t.r.right - 1 * k && y > t.r.top + 3 * k && y < t.r.bottom - 3 * k) return true; } return false; })) o.push('字と線 ' + t.s); });
       } });
     return [...new Set(o)]; }); for (const b of bad) if (!found[b]) { found[b] = where; if (shot && Object.keys(found).length < 6) await p.screenshot({ path: shot + Object.keys(found).length + '.png' }); } };
-  await scan('始め'); await p.evaluate(q => RS.pick(q[0], q[1]), [h, fault]); await p.click('#f button'); await p.waitForSelector('#m1 .bar', { timeout: 60000 }); await p.evaluate(() => RS.hold(true));
+  for (const t of ['遊び方', '設定', '説明']) { await p.click(`#f .bar button:text-is("${t}")`); await p.waitForTimeout(150); await scan('始め ' + t); } await p.evaluate(q => RS.pick(q[0], q[1]), [h, fault]); await p.click('#f .go'); await p.waitForSelector('#m1 .bar', { timeout: 60000 }); await p.evaluate(() => RS.hold(true));
   const tabs = ['在線・進路', 'ダイヤ', '運転整理', '通告', '設備状態', '取扱'], go = (m, t) => p.click(`${m} .bar button:text-is("${t}")`), T0 = Date.now();
   for (const [i, s] of (await p.evaluate(() => RS.w.L.stations.filter(s => s.inter).map(s => s.i))).entries()) { await p.evaluate(s => { RS.closeMenu(); RS.w.run(170); document.querySelectorAll('[data-i="' + s + '"]').forEach(b => b.click()); RS.draw.now(); }, s); await go('#m1', tabs[0]); await go('#m2', tabs[1 + i % 5]); await p.evaluate(() => RS.draw.now()); await scan('駅' + s + ' ' + tabs[1 + i % 5]); }
   await go('#m1', tabs[2]); await go('#m2', tabs[3]); await p.evaluate(() => { const w = RS.w; w.setTsr(3, 'R', 45); w.setTsr(3, 'L', 45); w.setTsr(10, 'R', 25); w.fail('body', w.trains.find(t => t.v > 8 && w.g.edges[t.head()].gap !== undefined)); RS.draw.now(); });

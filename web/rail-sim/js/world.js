@@ -133,7 +133,7 @@
       var o2 = {}; w.sites = w.sites.filter(function (s) { if (w.il.now >= s.until) { w.radio('現地', S[s.gap].name + '—' + S[s.gap + 1].name + '間 ' + s.name + ' 支障なくなりました。線路に異常ありません'); w.event('支障', S[s.gap].name + '—' + S[s.gap + 1].name + ' ' + s.name + ' 復旧'); return false; } s.edges.forEach(function (e) { o2[e] = s; }); return true; }); w.obst = o2;
     }
     function weather() {
-      var k = 1 / 600; if (w.rnd() < k) { var h = o.fault >= 2 ? 1 : 0; w.windGoal = w.rnd() < 0.12 + 0.2 * h ? 17 + w.rnd() * 10 : 2 + w.rnd() * 9; w.rainGoal = w.rnd() < 0.2 + 0.2 * h ? 5 + w.rnd() * 40 : 0; }
+      var k = 1 / 600; if (w.rnd() < k) { var h = o.fault >= 2 ? 1 : 0; w.windGoal = w.rnd() < 0.12 + 0.2 * h ? 17 + w.rnd() * 10 : 2 + w.rnd() * 9; if (o.off && o.off.wind) w.windGoal = Math.min(w.windGoal, 11); w.rainGoal = w.rnd() < 0.2 + 0.2 * h ? 5 + w.rnd() * 40 : 0; }
       w.wind = Math.max(0, w.wind + (w.windGoal - w.wind) / 300 + (w.rnd() - 0.5) * 1.1); w.rain = Math.max(0, w.rain + (w.rainGoal - w.rain) / 400);
       // 橋りょうの風の規制: 基準は推測の値
       var lim = w.wind >= 20 ? 1 : w.wind < 17 ? 0 : w.windOn; if (lim && !w.windOn) { w.radio('防災情報', rule.wind.name + ' 風速 20メートル。' + rule.wind.text + 'の規制値です'); w.windT = w.il.now; } if (!lim && w.windOn) w.radio('防災情報', rule.wind.name + ' 風速 規制値を下回りました'); w.windOn = lim;
@@ -146,6 +146,7 @@
       if (!o.fault) return; var mean = o.fault === 1 ? 2700 : 1100; if (next === null) next = w.il.now + 200 - Math.log(1 - w.rnd()) * mean * 0.5;
       if (w.il.now < next) return; next = w.il.now + 240 - Math.log(1 - w.rnd()) * mean;
       var pick = function (a) { return a[Math.floor(w.rnd() * a.length)]; }, r = w.rnd(), run = w.trains.filter(function (t) { return t.state === 'run' && t.v > 5 && w.g.edges[t.head()].gap !== undefined && !t.fault; });
+      var off = o.off || {}, no = function () { return off[r < 0.38 || (r >= 0.9 && r < 0.95) ? 'equip' : r < 0.6 ? 'sick' : r < 0.75 ? 'intrude' : r < 0.9 ? 'train' : 'body']; }; for (var n = 0; no() && n < 200; n++) r = w.rnd(); if (no()) return;   // 設定で切った障害は起こさない
       if (r < 0.12) w.fail('tc', pick(Object.keys(w.il.tc))); else if (r < 0.32) w.fail('pt', pick(Object.keys(w.il.pt)), pick(['N', 'R', 'both'])); else if (r < 0.38) w.fail('lamp', pick(Object.keys(w.il.sig)));
       else if (r < 0.6) { var a = pick(w.trains.filter(function (t) { return t.trip.type !== '回送' && t.trip.type !== '入換'; })); if (a) w.fail('sick', a); }
       else if (r < 0.75) w.fail('intrude', Math.floor(w.rnd() * (S.length - 1))); else if (r < 0.9) { if (run.length) w.fail('train', pick(run)); } else if (r < 0.95) w.fail('ctc', pick(Object.keys(w.mode))); else if (run.length) w.fail('body', pick(run));

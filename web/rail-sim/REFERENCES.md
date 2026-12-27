@@ -11,6 +11,7 @@
 | JR神戸線の番線の番号・キロ程 | Wikipedia「JR神戸線」と各駅の記事 |
 | 運転整理の項目(番線変更・順序変更・抑止・折返し変更・運休など)とダイヤの上のメニュー | 日立評論 東京メトロ https://www.hitachihyoron.com/jp/archive/2010s/2018/01/08/index.html 、ATOS の刷新 https://www.hitachihyoron.com/jp/pdf/2014/06/2014_06_05.pdf |
 | 各駅の配線の形 | 配線略図.net 神戸線(作者 Kitamato、**CC BY 4.0**。大阪梅田—十三 2020 年 1 月、十三—神戸三宮 2018 年 2 月の調べ) https://www.haisenryakuzu.net/documents/pr/hankyu/kobe/ 。傾きを 1 種類に整え、一部の線を略した |
+| 始めの画面の地図 | 地形: 国土交通省 国土数値情報(行政区域)を加工した smartnews-smri/japan-topography https://github.com/smartnews-smri/japan-topography 。線路と駅の位置: Seo-4d696b75/station_database(**CC BY 4.0**。国土数値情報・鉄道など) https://github.com/Seo-4d696b75/station_database 。`tools/build_map.py` で間引いて `js/map-kansai.js` に入れた。画面の右下に出典を出している |
 | 駅・キロ程・停車駅・種別・運転間隔・主な所要時間・番線の使い方 | Wikipedia「阪急神戸本線」と各駅の項 |
 | 連動(進路の順序・てっ査・接近/保留鎖錠・時素) | 保原光雄「鉄道信号の制御(1) 継電連動装置」(1958) https://www.jstage.jst.go.jp/article/sicejl1954/5/2/5_2_84/_pdf/-char/ja 、JIS E 3013:2001 https://kikakurui.com/e/E3013-2001-01.html 、「鉄道信号入門: 連動表作成の基礎」(2020) https://mc.yukigaya-8.net/extra/files/tptk/2001handout.pdf |
 | 開通方向の確認もれは連動装置が守らない | 鉄道重大インシデント調査報告書 2002-2(京都駅) https://jtsb.mlit.go.jp/railway/rep-inci/2002-2-1.pdf |
